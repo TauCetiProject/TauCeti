@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.SetTheory.Cardinal.Finite
+public import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition
 public import TauCeti.Combinatorics.Young.SemistandardTableau
 public import TauCeti.Combinatorics.Young.StandardTableau.Descent
@@ -36,11 +38,21 @@ linear extension of a standard tableau `T` are the descents of `T`
 * `TauCeti.BoundedSSYT.pPartitionEquiv`: bounded semistandard tableaux are P-partitions.
 * `TauCeti.StandardYoungTableau.linearExtensionEquiv`: standard tableaux are linear extensions.
 
+## Main results
+
+* `TauCeti.natCard_linExt_cells`: the poset of cells of `μ` has `standardCount μ` linear extensions.
+
 ## References
 
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984).
-* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, §7.19, the proof of Theorem 7.19.7.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 2, Proposition 7.10.3(b), and §7.19, the proof
+  of Theorem 7.19.7.
+* `TauCeti.natCard_linExt_cells` is the statement `numSYT_eq_numLinearExtensions` of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa`, file
+  `EnumerativeCombinatorics/YoungTableau/StandardTableauCount.lean`, by Colin Defant
+  (Apache-2.0).
 
 The two equivalences and the labelling by rows from the bottom up are adapted, for straight shapes,
 from the skew-shape formalization by Jeremy Meza in Tau Ceti pull request #56448.
@@ -222,5 +234,13 @@ theorem descentSet_bottomUpLabel_comp (T : StandardYoungTableau μ) :
   exact absurd ((T.lt_iff_colIndex_lt hrow).mpr hcol) (by simp [Fin.lt_def])
 
 end StandardYoungTableau
+
+/-- The poset of cells of `μ` has as many linear extensions as there are standard Young tableaux of
+shape `μ`. -/
+@[simp]
+theorem natCard_linExt_cells (μ : YoungDiagram) :
+    Nat.card (LinExt ↥μ.cells μ.card) = standardCount μ := by
+  rw [standardCount_def, ← Nat.card_eq_fintype_card]
+  exact Nat.card_congr StandardYoungTableau.linearExtensionEquiv.symm
 
 end TauCeti

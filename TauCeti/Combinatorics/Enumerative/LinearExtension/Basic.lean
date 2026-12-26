@@ -68,6 +68,10 @@ theorem lt_of_apply_lt [Preorder P] (w : LinExt P n) {a b : Fin n} (h : w.val a 
     a < b := by
   simpa using w.property h
 
+/-- Linear extensions are equal when they list every element at the same position. -/
+theorem ext_symm [Preorder P] {v w : LinExt P n} (h : ∀ x, v.val.symm x = w.val.symm x) : v = w :=
+  Subtype.ext <| Equiv.symm_bijective.injective <| Equiv.ext h
+
 /-- Two elements of a partial order are incomparable exactly when the one that comes earlier in a
 linear extension is not smaller than the other. -/
 theorem incompRel_iff_not_lt [PartialOrder P] (w : LinExt P n) {a b : Fin n} (hab : a < b) :
