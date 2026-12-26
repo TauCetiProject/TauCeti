@@ -17,8 +17,9 @@ import TauCeti.GroupTheory.Perm.Cycle.SameCycle
 
 Let `(W, S)` be a Coxeter system with finitely many simple reflections and let `e` be a permutation
 of `S`. Let `j : W →* G` be a homomorphism to a group with an endomorphism `τ` that restricts to `e`
-on `S`, and let `u : G`. This file studies the elements `j x * u * j y` of `G`
-under `τ`-twisted conjugation by the simple reflections of `W`.
+on `S`, and let `u : G`. This file studies the elements `j x * u * j y` of `G` under the steps of a
+reduction path (`MonoidHom.HasReductionPath`), which are `τ`-twisted conjugations and left
+multiplications by the simple reflections of `W`.
 
 Suppose `G` has a length function `ℓ'` with `ℓ' (j x * u * j y) = ℓ x + ℓ' u - ℓ y` whenever `y⁻¹`
 is minimal in its coset `y⁻¹ W_I`. Suppose moreover that `W_I` commutes with `u`, and that `I`
@@ -39,18 +40,21 @@ the finite Weyl group, `τ` is the Frobenius, `u` is the translation by a domina
 
 The proof keeps track of two words `L` and `l` without common orbits that together meet every orbit
 of `e`, where `l` meets each orbit at most once, and of the element `j (π L) * u * j (π l)`.
-Conjugation by the first letter `i` of `L` either removes `i` from `L`, and then appends `e i` to
-`l` if the orbit of `i` is no longer represented in `L`, or it rotates `L` by moving `i` to the end
-as `e i`. In the second case `e i` belongs to `I` and commutes with `π l`. If only the second case
-occurs, the orbits represented in `L` form an `e`-stable union of components in `I`, which was
-excluded. The assumption on `ℓ'` makes `j` injective, so `e` preserves the Coxeter matrix; this is
-not a separate hypothesis.
+Let `i` be the first letter of `L`. Suppose first that twisted conjugation by `s i` lowers the length
+by two. If the orbit of `i` is still represented in the rest of `L`, left multiplication by `s i`
+removes `i`; otherwise twisted conjugation by `s i` moves `i` to the end of `l`, as `e i`. If the
+length does not drop, then `e i` belongs to `I` and commutes with `π l`, and twisted conjugation by
+`s i` rotates `L`: it moves `i` to the end of `L`, as `e i`. If only rotations occur, the orbits
+represented in `L` form an `e`-stable union of components in `I`, which was excluded.
+
+The assumption on `ℓ'` makes `j` injective, so `e` preserves the Coxeter matrix; this is not a
+separate hypothesis.
 
 ## References
 
 * X. He, *Geometric and homological properties of affine Deligne–Lusztig varieties*, Ann. of Math.
   179 (2014), 367–404, Proposition 11.6. The argument here is a version of He's proof in which the
-  reduction only uses conjugation by simple reflections of the finite Weyl group.
+  reduction only uses simple reflections of the finite Weyl group.
 * X. He, *Cordial elements and dimensions of affine Deligne–Lusztig varieties*, Forum Math. Pi 9
   (2021), e9, §6.3.
 -/

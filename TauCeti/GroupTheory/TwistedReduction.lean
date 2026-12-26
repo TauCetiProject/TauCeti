@@ -268,8 +268,8 @@ protected theorem trans (hfg : τ.HasReductionPath ℓ s m f g) (hgh : τ.HasRed
   | mul k hk hk' _ ih => rw [Nat.add_right_comm]; exact .mul k hk hk' (ih hgh)
   | conj_of_lt k hk hk' _ ih => exact .conj_of_lt k hk hk' (ih hgh)
 
-/-- A reduction path only depends on the set of the elements by which it conjugates: a path for the
-family `s` is a path for every family `t` that contains the elements of `s`. -/
+/-- A reduction path for the family `s` is a reduction path for every family `t` that contains the
+elements of `s`. -/
 theorem of_forall_exists_eq {κ' : Type*} {t : κ' → G} (ht : ∀ k, ∃ k', t k' = s k)
     (hfg : τ.HasReductionPath ℓ s n f g) : τ.HasReductionPath ℓ t n f g := by
   choose r hr using ht

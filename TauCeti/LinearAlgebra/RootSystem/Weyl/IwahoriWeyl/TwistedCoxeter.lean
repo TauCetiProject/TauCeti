@@ -20,8 +20,9 @@ Let `b` be a base of a finite reduced root datum `P` with cocharacter lattice `N
 group. It acts on the Iwahori–Weyl group `N ⋊ W` by conjugation. Let `λ ∈ N` be dominant, and let
 `a ∈ W` have full `σ`-support, that is, `a` lies in no proper `σ`-stable standard parabolic
 subgroup. If `λ` is not orthogonal to any nonempty `σ`-stable union of components of `P`, this file
-constructs a `σ`-twisted Coxeter element `c` of `W` and a reduction path from `a t_λ` to `t_λ c`,
-all of whose steps are `σ`-conjugations by simple reflections of `W`
+constructs a `σ`-twisted Coxeter element `c` of `W` and a reduction path from `a t_λ` to `t_λ c`.
+Its steps are `σ`-conjugations and left multiplications by simple reflections of `W`, and exactly
+`ℓ(a) - ℓ(c)` of them are left multiplications
 (`RootPairing.Base.exists_hasReductionPath_isTwistedCoxeterElement`).
 
 In the Iwahori–Hecke algebra this gives He's comparison
