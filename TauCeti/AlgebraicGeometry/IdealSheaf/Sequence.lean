@@ -48,7 +48,12 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
   (`Scheme.IdealSheafData.toPushforwardSubscheme_pushforwardSubschemeMap`). On sections it is the
   pullback of functions along the inclusion `V(J) ⟶ V(I)`
   (`Scheme.IdealSheafData.pushforwardSubschemeMap_app`).
-* `Scheme.IdealSheafData.isQuasicoherent_sheaf`: the ideal sheaf `I` is quasi-coherent.
+* `Scheme.IdealSheafData.exact_app_toPushforwardSubscheme_iff`: for `φ : M ⟶ 𝒪_X` that vanishes on
+  `V(I)`, the sections of `M ⟶ 𝒪_X ⟶ ι_* 𝒪_{V(I)}` over `U` are exact if and only if every section
+  of `I` over `U` is a value of `φ`.
+* `Scheme.IdealSheafData.isQuasicoherent_pushforwardSubscheme` and
+  `Scheme.IdealSheafData.isQuasicoherent_sheaf`: the direct image `ι_* 𝒪_{V(I)}` and the ideal sheaf
+  `I` are quasi-coherent.
 * `Scheme.IdealSheafData.isFiniteType_sheaf`: on a locally Noetherian scheme, `I` is of finite
   type.
 
@@ -125,6 +130,21 @@ lemma sheafι_toPushforwardSubscheme_of_le {J : X.IdealSheafData} (h : I ≤ J) 
     (I.sheafι : I.sheaf ⟶ Scheme.Modules.unit X) ≫ J.toPushforwardSubscheme = 0 :=
   Scheme.Modules.hom_ext _ _ fun U ↦ ConcreteCategory.hom_ext _ _ fun t ↦
     (J.subschemeι_app_eq_zero_iff).mpr (sections_mono h U (I.sheafι_app_mem U t))
+
+/-- Let `φ : M ⟶ 𝒪_X` be a morphism that vanishes on `V(I)`. The sequence of sections
+`Γ(M, U) → Γ(X, U) → Γ(V(I), ι⁻¹ U)` over an open `U` is exact if and only if every section of `I`
+over `U` is a value of `φ`. -/
+theorem exact_app_toPushforwardSubscheme_iff {M : X.Modules} {φ : M ⟶ Scheme.Modules.unit X}
+    (hφ : φ ≫ I.toPushforwardSubscheme = 0) (U : X.Opens) :
+    Function.Exact (Scheme.Modules.Hom.app φ U)
+        (Scheme.Modules.Hom.app I.toPushforwardSubscheme U) ↔
+      ∀ a ∈ I.sections U, ∃ m, Scheme.Modules.Hom.app φ U m = a := by
+  refine ⟨fun h a ha ↦ (h a).1 (I.subschemeι_app_eq_zero_iff.2 ha), fun h a ↦
+    ⟨fun ha ↦ h a (I.subschemeι_app_eq_zero_iff.1 ha), ?_⟩⟩
+  rintro ⟨m, rfl⟩
+  have hm := ConcreteCategory.congr_hom (congrArg (Scheme.Modules.Hom.app · U) hφ) m
+  rwa [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply, Scheme.Modules.Hom.zero_app,
+    AddCommGrpCat.zero_apply] at hm
 
 /-- `I` is the kernel of the restriction `𝒪_X ⟶ ι_* 𝒪_{V(I)}`. -/
 def isLimitKernelForkSheafι :
@@ -234,14 +254,15 @@ lemma pushforwardSubschemeMap_app (h : I ≤ J) (U : X.Opens)
 
 end PushforwardSubschemeMap
 
+/-- The direct image `ι_* 𝒪_{V(I)}` is quasi-coherent, as `ι` is affine. -/
+-- Instance search does not find `Scheme.Modules.isQuasicoherent_pushforward` for it.
+instance isQuasicoherent_pushforwardSubscheme : I.pushforwardSubscheme.IsQuasicoherent :=
+  Scheme.Modules.isQuasicoherent_pushforward _ I.subschemeι
+
 /-- An ideal sheaf is quasi-coherent: it is the kernel of the morphism `𝒪_X ⟶ ι_* 𝒪_{V(I)}`
 between quasi-coherent sheaves, the target being quasi-coherent as `ι` is affine. -/
-instance isQuasicoherent_sheaf : I.sheaf.IsQuasicoherent := by
-  -- The quasi-coherence of the target `ι_* 𝒪_{V(I)}` is supplied by hand, as instance search
-  -- does not find `Scheme.Modules.isQuasicoherent_pushforward` for it.
-  have : I.pushforwardSubscheme.IsQuasicoherent :=
-    Scheme.Modules.isQuasicoherent_pushforward _ I.subschemeι
-  exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
+instance isQuasicoherent_sheaf : I.sheaf.IsQuasicoherent :=
+  (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
     (IsLimit.conePointUniqueUpToIso (kernelIsKernel _) I.isLimitKernelForkSheafι)
     (Scheme.Modules.isQuasicoherent_kernel (N := I.pushforwardSubscheme) I.toPushforwardSubscheme)
 
