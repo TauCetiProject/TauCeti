@@ -190,6 +190,13 @@ theorem realUnitsCharacter_add (s t : ℂ) (ε η : ZMod 2) :
     ZMod.val_add, ← pow_eq_pow_mod _ realSignCharacter_sq, pow_add]
   exact mul_mul_mul_comm (normCpowCharacter ℝ s) _ _ _
 
+/-- Negating the radial exponent inverts a real character, since its sign has order at most two. -/
+theorem realUnitsCharacter_neg (s : ℂ) (ε : ZMod 2) :
+    realUnitsCharacter (-s) ε = (realUnitsCharacter s ε)⁻¹ := by
+  apply eq_inv_of_mul_eq_one_left
+  rw [← realUnitsCharacter_add, neg_add_cancel, CharTwo.add_self_eq_zero]
+  simp
+
 /-- Restricting `realUnitsCharacter s ε` to the positive reals gives `expUnitHom s`; the sign
 parameter is invisible on the identity component. -/
 theorem realUnitsCharacter_comp_expUnitHom (s : ℂ) (ε : ZMod 2) :
