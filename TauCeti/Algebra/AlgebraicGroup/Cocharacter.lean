@@ -189,6 +189,12 @@ theorem pairing_zpow_left (m : M) (n : ℤ) (ψ : M →* Multiplicative ℤ) :
     pairing (m ^ n) ψ = n * pairing m ψ := by
   simp only [pairing_def, map_zpow, toAdd_zpow, smul_eq_mul]
 
+/-- The pairing negates under inverting the character: `⟨m⁻¹, ψ⟩ = -⟨m, ψ⟩`. -/
+@[simp]
+theorem pairing_inv_left (m : M) (ψ : M →* Multiplicative ℤ) :
+    pairing m⁻¹ ψ = -pairing m ψ := by
+  simp only [pairing_def, map_inv, toAdd_inv]
+
 /-- The pairing with a quotient of characters: `⟨m / m', ψ⟩ = ⟨m, ψ⟩ - ⟨m', ψ⟩`. -/
 @[simp]
 theorem pairing_div_left (m m' : M) (ψ : M →* Multiplicative ℤ) :
@@ -235,6 +241,15 @@ theorem pointsMulEquiv_charPoints_cocharPoints (m : M) (ψ : M →* Multiplicati
   have := DFunLike.congr_fun (charPoints_comp_cocharPoints (R := R) (A := A) m ψ) f
   rw [MonoidHom.comp_apply] at this
   rw [this, pointsMulEquiv_powEnd]
+
+/-- **The value of a cocharacter at a unit.** The character `m` takes the value `u ^ ⟨m, ψ⟩` at the
+image of the unit `u` under the cocharacter `ψ`. -/
+-- Not `@[simp]`: `pointsMulEquiv_apply` already simplifies the left-hand side.
+theorem pointsMulEquiv_cocharPoints_symm_zpowersHom (ψ : M →* Multiplicative ℤ) (u : Aˣ) (m : M) :
+    pointsMulEquiv (cocharPoints (R := R) ψ
+      ((pointsMulEquiv (R := R)).symm (zpowersHom Aˣ u))) m = u ^ pairing m ψ := by
+  rw [pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply, zpowersHom_apply, toAdd_ofAdd,
+    zpow_one, pairing_def]
 
 /-- **The rank-`1` pairing is multiplication.** For `𝔾ₘ = D(Multiplicative ℤ)`, with character
 lattice `X*(𝔾ₘ) = ℤ` (via `Multiplicative.ofAdd`) and cocharacter lattice `X_*(𝔾ₘ) = ℤ` (via
