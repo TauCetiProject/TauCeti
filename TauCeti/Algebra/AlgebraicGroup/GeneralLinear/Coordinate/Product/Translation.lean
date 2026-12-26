@@ -15,8 +15,7 @@ import Mathlib.RingTheory.MvPolynomial.Tower
 
 Let `G = ∏_τ GL(N_τ)` be a finite product of general linear groups over a commutative ring `R`,
 with coordinate ring `TauCeti.GeneralLinear.Product.CoordinateRing R N`. A regular function on `G`
-is determined by its values at the points of `G` in all commutative `R`-algebras, and already by
-its value at the generic point. This file uses the generic point to define three operations on
+can be evaluated at the generic point. This file uses that point to define three operations on
 regular functions by their effect on values:
 
 * left translation `(a · F)(g) = F(a⁻¹ g)` by the rational points `a` of `G`
@@ -31,8 +30,6 @@ It also computes them on polynomials in the matrix entries and on the units `∏
 
 ## Main declarations
 
-* `TauCeti.GeneralLinear.Product.genericPoint`: the generic point of `∏_τ GL(N_τ)`.
-* `TauCeti.GeneralLinear.Product.ext_eval`: regular functions with the same values are equal.
 * `TauCeti.GeneralLinear.Product.leftTranslation`: the action of `∏_τ GL(N_τ, R)` on regular
   functions by left translation.
 * `TauCeti.GeneralLinear.Product.inverseTransposeAlgEquiv`: pullback along `g ↦ g⁻ᵀ`.
@@ -53,46 +50,6 @@ universe u v
 
 variable {R : Type u} [CommRing R] {Φ : Type v} [Fintype Φ] {N : Φ → ℕ}
 variable {A B : Type*} [CommRing A] [Algebra R A] [CommRing B] [Algebra R B]
-
-/-! ### The generic point -/
-
-/-- Values of regular functions are natural in the value algebra. -/
-theorem map_eval (φ : A →ₐ[R] B) (g : ∀ τ, GL (Fin (N τ)) A) (F : CoordinateRing R N) :
-    φ (eval g F) = eval (fun τ ↦ GeneralLinearGroup.map (φ : A →+* B) (g τ)) F := by
-  refine DFunLike.congr_fun (f := φ.comp (eval g)) (algHom_ext fun τ i j ↦ ?_) F
-  simp
-
-variable (R N) in
-/-- The generic point of `∏_τ GL(N_τ)`: the family of the generic invertible matrices over the
-coordinate ring. -/
-noncomputable def genericPoint (τ : Φ) : GL (Fin (N τ)) (CoordinateRing R N) :=
-  pointsEquiv R N (CoordinateRing R N) (AlgHom.id R _) τ
-
-/-- The matrix of the generic point at a place is the generic matrix. -/
-@[simp]
-theorem coe_genericPoint (τ : Φ) : (genericPoint R N τ).val = genericMatrix R N τ := by
-  ext i j
-  simp [genericPoint]
-
-/-- The value of a regular function at the generic point is the function itself. -/
-@[simp]
-theorem eval_genericPoint (F : CoordinateRing R N) : eval (genericPoint R N) F = F :=
-  DFunLike.congr_fun (eval_pointsEquiv (AlgHom.id R (CoordinateRing R N))) F
-
-/-- Every point is the specialization of the generic point along evaluation. -/
-@[simp]
-theorem map_eval_genericPoint (g : ∀ τ, GL (Fin (N τ)) A) (τ : Φ) :
-    GeneralLinearGroup.map (eval (R := R) g : CoordinateRing R N →+* A) (genericPoint R N τ) =
-      g τ := by
-  ext i j
-  simp
-
-/-- A regular function on `∏_τ GL(N_τ)` is determined by its values at the points in all
-commutative `R`-algebras. -/
-theorem ext_eval {F F' : CoordinateRing R N}
-    (h : ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] (g : ∀ τ, GL (Fin (N τ)) A),
-      eval g F = eval g F') : F = F' := by
-  simpa using h _ (genericPoint R N)
 
 /-! ### Left translation -/
 
@@ -142,6 +99,7 @@ theorem eval_leftTranslation (a : ∀ τ, GL (Fin (N τ)) R) (g : ∀ τ, GL (Fi
 
 /-- On polynomials in the matrix entries, left translation by `a` is the row substitution
 `p(X) ↦ p(a⁻¹ X)`. -/
+@[simp]
 theorem leftTranslation_coordinateRingMap (a : ∀ τ, GL (Fin (N τ)) R)
     (p : MvPolynomial (Σ τ, Fin (N τ) × Fin (N τ)) R) :
     leftTranslation a (coordinateRingMap R N p) =
@@ -152,6 +110,7 @@ theorem leftTranslation_coordinateRingMap (a : ∀ τ, GL (Fin (N τ)) R)
   simp [Matrix.mul_apply, -map_inv]
 
 /-- Left translation by `a` multiplies the unit `∏_τ det_τ ^ e_τ` by `∏_τ det(a_τ) ^ (-e_τ)`. -/
+@[simp]
 theorem leftTranslation_detZPow (a : ∀ τ, GL (Fin (N τ)) R) (e : Φ → ℤ) :
     leftTranslation a (detZPow R N e : CoordinateRing R N) =
       ((∏ τ, GeneralLinearGroup.det (a τ) ^ (-e τ) : Rˣ) : R) •
