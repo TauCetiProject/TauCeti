@@ -185,10 +185,9 @@ theorem rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates
   have h₁ : W.j = j τ := by
     rw [← weierstrassCurve_j_periodPair]
     exact (j_eq_of_degree_eq_one β hβ).symm
-  have h₂ : (veluCurve W.toAffine C).j = j (TauCeti.scaleGL n • τ) := by
-    rw [← weierstrassCurve_j_quotientPeriodPair]
-    exact j_eq_of_ker_eq (φ := veluIsogeny W.toAffine C) (ψ := (τ.quotientIsogeny n).comp β)
-      (card_ker_eq_degree _) (card_ker_eq_degree _) ((ker_veluIsogeny _ _).trans hC.symm)
+  have h₂ : (veluCurve W.toAffine C).j = j (TauCeti.scaleGL n • τ) :=
+    (τ.j_scaleGL_smul_eq_of_ker_comp_eq n (ψ := veluIsogeny W.toAffine C)
+      (hC.trans (ker_veluIsogeny _ _).symm)).symm
   rw [rationalModularFunctionsEval_rationalModularPolynomialRegularCoordinates_mk, h₁, h₂]
 
 /-- **A cyclic pair determines one point of the normalization**: let `W` be a complex elliptic curve

@@ -83,9 +83,7 @@ private theorem modularPolynomial_eq_zero_of_cyclicIsogeny {W W' : WeierstrassCu
   refine (aevalAeval_modularPolynomial_eq_zero_iff_exists_j_eq _ _).mpr ⟨z, ?_, ?_⟩
   · rw [← weierstrassCurve_j_periodPair]
     exact j_eq_of_degree_eq_one β hβ
-  · rw [← weierstrassCurve_j_quotientPeriodPair]
-    exact j_eq_of_ker_eq (φ := (z.quotientIsogeny n).comp β) (ψ := φ)
-      (card_ker_eq_degree _) (card_ker_eq_degree _) hker
+  · exact z.j_scaleGL_smul_eq_of_ker_comp_eq n hker
 
 /-! ### Fields of characteristic zero -/
 
