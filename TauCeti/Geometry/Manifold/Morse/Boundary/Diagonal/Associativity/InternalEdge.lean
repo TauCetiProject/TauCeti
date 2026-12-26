@@ -70,8 +70,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop` and
-  `eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot`: near a tree broken
+* `eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop` and
+  `eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot`: near a tree broken
   along its internal edge, the sign of a long tree at fixed length is the product of the signs of
   the two Y-flow lines.
 * `finsum_mem_morseLeftBrokenTreeSign`, `finsum_mem_morseRightBrokenTreeSign`: the signed counts of
@@ -223,7 +223,8 @@ Morse–Smale triples, with `f₀` and `g'` Morse, and let `v` and `w` be the ve
 restricts to an isomorphism on `0 × Vp`, and the sign of the tree at fixed length is the product of
 the signs of the Y-flow lines at `v` and at `w`, for any orientation `oₑ` of the unstable manifold
 of `Y'` at `e`. -/
-theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseChart E g' e}
+theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop
+    {φe : MorseChart E g' e}
     (hφe : ∀ y ∈ φe.toChart.source,
       φe.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φe.toChart y (Y' y)) =
         fun i ↦ -(φe.weight i * φe.coord (φe.toChart y) i))
@@ -285,7 +286,8 @@ Morse–Smale triples, with `f₀` and `g` Morse, and let `v` and `w` be the ver
 restricts to an isomorphism on `0 × Vp`, and the sign of the tree at fixed length is the product of
 the signs of the Y-flow lines at `v` and at `w`, for any orientation `oₑ` of the unstable manifold
 of `Y` at `e`. -/
-theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseChart E g e}
+theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot
+    {φe : MorseChart E g e}
     (hφe : ∀ y ∈ φe.toChart.source,
       φe.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φe.toChart y (Y y)) =
         fun i ↦ -(φe.weight i * φe.coord (φe.toChart y) i))
@@ -546,10 +548,10 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
   have hmem : ∀ᶠ t in atTop, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
     hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseRightBrokenTreeSign_of_morseIndex_eq hpe her]
-  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)
-    (𝔬ₑ.coord_mfderiv_chart b.1) hR hR' hf₀ hg' _ _ _ _ _ hpe her hv hw hmem tendsto_id hu
-    hu').mono fun _ ht ↦ ht.2
+  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atTop
+    (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
+    (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart b.1) hR hR' hf₀ hg' _ _ _ _ _ hpe her hv hw
+    hmem tendsto_id hu hu').mono fun _ ht ↦ ht.2
 
 /-- **The signed count of the trees of a very negative signed length.** Let `X₀`, `X₁`, `X₂`, `X₃`
 and `Y` be Morse–Smale pseudo-gradients adapted to Morse functions, with orientation data and
@@ -588,10 +590,10 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
   have hmem : ∀ᶠ t in atBot, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
     hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseLeftBrokenTreeSign_of_morseIndex_eq hpe heq]
-  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot (𝔬₀.coord_mfderiv_chart p)
-    (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)
-    (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hpe heq hv hw hmem tendsto_id hu
-    hu').mono fun _ ht ↦ ht.2
+  exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_of_tendsto_atBot
+    (𝔬₀.coord_mfderiv_chart p) (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r)
+    (𝔬₃.coord_mfderiv_chart s) (𝔬ₑ.coord_mfderiv_chart b.1) hL hL' hf₀ hg _ _ _ _ _ hpe heq hv hw
+    hmem tendsto_id hu hu').mono fun _ ht ↦ ht.2
 
 end Count
 
