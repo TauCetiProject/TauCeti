@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LocalLimit.Stable.TailAttraction
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Examples.Probability.LocalLimit.Stable.PowerTail
 import TauCeti.Probability.Distributions.Pareto.Basic
 
@@ -36,26 +37,6 @@ namespace TauCeti.Examples.LocalLimitStableIndexOne
 private instance : IsProbabilityMeasure (paretoMeasure 1 1) :=
   isProbabilityMeasure_paretoMeasure one_pos one_pos
 
-/-- `P(Y ≥ x) = 1 / x` for `x ≥ 1`. -/
-private theorem pareto_real_Ici {x : ℝ} (hx : 1 ≤ x) :
-    (paretoMeasure 1 1).real (Ici x) = 1 / x := by
-  rw [← measureReal_congr Ioi_ae_eq_Ici, measureReal_paretoMeasure_Ioi zero_le_one one_pos hx,
-    rpow_one]
-
-/-- `P(⌊Y⌋ = k + 1) = 1 / ((k + 1) (k + 2))`. -/
-private theorem pareto_real_floor_eq (k : ℕ) :
-    (paretoMeasure 1 1).real {y | ⌊y⌋ = (k + 1 : ℕ)} = 1 / ((k + 1) * (k + 2)) := by
-  have hset : {y : ℝ | ⌊y⌋ = (k + 1 : ℕ)} = Ici ((k : ℝ) + 1) \ Ici ((k : ℝ) + 2) := by
-    ext y
-    simp only [mem_ofPred_eq, Int.floor_eq_iff, Set.mem_sdiff, mem_Ici, not_le]
-    push_cast
-    rw [add_assoc, one_add_one_eq_two]
-  rw [hset, measureReal_sdiff (Ici_subset_Ici.2 (by linarith)) measurableSet_Ici,
-    pareto_real_Ici (by linarith [k.cast_nonneg (α := ℝ)]),
-    pareto_real_Ici (by linarith [k.cast_nonneg (α := ℝ)])]
-  field_simp
-  ring
-
 /-- The truncated means `E[⌊Y⌋; ⌊Y⌋ ≤ N] = 1 + 1 / 2 + ⋯ + 1 / (N + 1) - 1`. -/
 private theorem integral_truncate_floor (N : ℕ) :
     ∫ y, truncate N (⌊y⌋ : ℝ) ∂paretoMeasure 1 1 = harmonic (N + 1) - 1 := by
@@ -78,8 +59,13 @@ private theorem integral_truncate_floor (N : ℕ) :
     have hint : Integrable (fun y : ℝ ↦ truncate N (⌊y⌋ : ℝ)) (paretoMeasure 1 1) :=
       .of_bound ((measurable_truncate _).comp (by fun_prop)).aestronglyMeasurable N
         (.of_forall fun y ↦ abs_truncate_le N.cast_nonneg _)
+    have hatom : (paretoMeasure 1 1).real {y | ⌊y⌋ = (N + 1 : ℕ)} = 1 / ((N + 1) * (N + 2)) := by
+      rw [measureReal_paretoMeasure_floor_eq zero_le_one one_pos (by simp), rpow_one, rpow_one]
+      push_cast
+      field_simp
+      ring
     rw [integral_congr_ae hstep, integral_add hint ((integrable_const _).indicator hm), ih,
-      integral_indicator_const _ hm, pareto_real_floor_eq, harmonic_succ (N + 1)]
+      integral_indicator_const _ hm, hatom, harmonic_succ (N + 1)]
     push_cast
     rw [smul_eq_mul]
     field_simp
@@ -105,12 +91,8 @@ private theorem tendsto_integral_truncate_sub (hd : 0 < d) :
   have hN : Tendsto (fun n : ℕ ↦ n / d + 1) atTop atTop :=
     (tendsto_add_atTop_nat 1).comp (Nat.tendsto_div_const_atTop hd.ne')
   have hratio : Tendsto (fun n : ℕ ↦ ((n / d + 1 : ℕ) : ℝ) / n) atTop (𝓝 (d : ℝ)⁻¹) := by
-    have h := ((tendsto_nat_floor_mul_div_atTop (R := ℝ) (inv_pos.2 hd').le).comp
-      tendsto_natCast_atTop_atTop).add (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))
-    rw [add_zero] at h
-    refine h.congr fun n ↦ ?_
-    rw [Function.comp_apply, inv_mul_eq_div, Nat.floor_div_eq_div, Nat.cast_add_one, add_div,
-      one_div]
+    simpa only [inv_mul_eq_div, Nat.floor_div_eq_div] using
+      tendsto_nat_floor_mul_add_one_div_atTop (inv_pos.2 hd').le
   have hlog := (continuousAt_log (inv_pos.2 hd').ne').tendsto.comp hratio
   rw [log_inv] at hlog
   have h := ((((tendsto_harmonic_sub_log.comp hN).add hlog).sub_const 1).const_mul (d : ℝ))

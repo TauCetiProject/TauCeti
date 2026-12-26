@@ -39,7 +39,9 @@ continuity at `0` (`TauCeti.mem_Ioc_of_tendsto_one_sub_charFun_div`).
 
 In the other direction, an absolute moment of order `p ∈ [0, 1]` of a measure `μ` on a real inner
 product space `E` gives the bound `‖charFun μ t - μ(E)‖ ≤ 2 ‖t‖ ^ p ∫ ‖x‖ ^ p dμ`
-(`MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`).
+(`MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`). If `0 < α < 2p`, it follows that
+`n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0`
+(`MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`).
 
 For higher orders, if `μ` has a moment of order `2k`, the finite measure `x ^ (2k) • μ` has the
 characteristic function `(-1) ^ k iteratedDeriv (2k) (charFun μ)`, the `2k`-th derivative of
@@ -51,6 +53,8 @@ induction on `k` gives `ContDiffAt.memLp_id_of_charFun`.
 
 * `MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow`: the modulus of continuity
   at `0` given by an absolute moment of order `p ≤ 1`.
+* `MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ`: its consequence
+  `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0` for `0 < α < 2p`.
 * `TauCeti.lintegral_ofReal_sq_le_liminf_charFun`: Fatou's bound for the second moment.
 * `TauCeti.memLp_two_iff_isBigO_sub_re_charFun`: `μ` has a second moment if and only if
   `μ(ℝ) - Re (charFun μ t) = O(t²)` as `t → 0`.
@@ -106,6 +110,43 @@ theorem _root_.MeasureTheory.norm_charFun_sub_measureReal_univ_le_rpow {E : Type
         exact (abs_real_inner_le_norm x t).trans_eq (mul_comm _ _)
     _ = 2 * ‖t‖ ^ p * ‖x‖ ^ p := by
         rw [Real.mul_rpow (norm_nonneg _) (norm_nonneg _), mul_assoc]
+
+/-- If a measure `μ` on a real inner product space `E` has an absolute moment of an order `p ≤ 1`,
+and `0 < α < 2 p`, then `n ‖charFun μ (t / n ^ (1 / α)) - μ(E)‖ ^ 2 → 0` for every `t`, where `μ(E)`
+is read as `0` if it is infinite: the moment bounds the left side by a multiple of
+`n ^ (1 - 2 p / α)`. -/
+theorem _root_.MeasureTheory.tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {α p : ℝ} (hα : 0 < α) (hαp : α < 2 * p) (hp1 : p ≤ 1)
+    (hint : Integrable (fun x ↦ ‖x‖ ^ p) μ) (t : E) :
+    Tendsto (fun n : ℕ ↦ n * ‖charFun μ (((n : ℝ) ^ α⁻¹)⁻¹ • t) - μ.real univ‖ ^ 2) atTop
+      (𝓝 0) := by
+  have hp0 : 0 ≤ p := by linarith
+  set M := ∫ x, ‖x‖ ^ p ∂μ
+  have hexp : 0 < 2 * p / α - 1 := by rwa [sub_pos, one_lt_div hα]
+  have hlim : Tendsto (fun n : ℕ ↦ (2 * ‖t‖ ^ p * M) ^ 2 * (n : ℝ) ^ (-(2 * p / α - 1))) atTop
+      (𝓝 0) := by
+    simpa using ((tendsto_rpow_neg_atTop hexp).comp tendsto_natCast_atTop_atTop).const_mul
+      ((2 * ‖t‖ ^ p * M) ^ 2)
+  refine squeeze_zero' (.of_forall fun n ↦ by positivity) ?_ hlim
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hpow : ‖((n : ℝ) ^ α⁻¹)⁻¹ • t‖ ^ p = (n : ℝ) ^ (-(p / α)) * ‖t‖ ^ p := by
+    rw [norm_smul, Real.norm_of_nonneg (by positivity), Real.mul_rpow (by positivity)
+      (norm_nonneg t), ← Real.rpow_neg hn'.le, ← Real.rpow_mul hn'.le, neg_mul, inv_mul_eq_div]
+  have hn2 : (n : ℝ) * ((n : ℝ) ^ (-(p / α))) ^ 2 = (n : ℝ) ^ (-(2 * p / α - 1)) := by
+    rw [← Real.rpow_mul_natCast hn'.le]
+    nth_rw 1 [← Real.rpow_one (n : ℝ)]
+    rw [← Real.rpow_add hn']
+    congr 1
+    push_cast
+    ring
+  calc (n : ℝ) * ‖charFun μ (((n : ℝ) ^ α⁻¹)⁻¹ • t) - μ.real univ‖ ^ 2
+      ≤ n * (2 * ‖((n : ℝ) ^ α⁻¹)⁻¹ • t‖ ^ p * M) ^ 2 := by
+        gcongr
+        exact norm_charFun_sub_measureReal_univ_le_rpow hp0 hp1 hint _
+    _ = (2 * ‖t‖ ^ p * M) ^ 2 * (n * ((n : ℝ) ^ (-(p / α))) ^ 2) := by rw [hpow]; ring
+    _ = _ := by rw [hn2]
 
 /-- **Fatou's bound for the second moment.** For a finite measure `μ` on `ℝ`, the second moment
 of `μ` is at most the `liminf` of `2 (μ(ℝ) - Re (charFun μ t)) / t²` as `t → 0` with `t ≠ 0`. -/

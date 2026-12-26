@@ -125,43 +125,6 @@ private theorem levyMeasure_real_rowTriplet (n : ℕ) (a b : ℝ) {A : Set ℝ}
     measureReal_nnreal_smul_apply, map_measureReal_apply (by fun_prop) hA]
   simp
 
-/-- If `μ` has absolute moments of all orders `p ∈ (0, α)`, where `0 < α < 2`, and `φ` is its
-characteristic function, then `n ‖φ(t / n ^ (1 / α)) - 1‖ ^ 2 → 0`: a moment of an order
-`p ∈ (α / 2, 1]`, `p < α`, bounds the left side by a multiple of `n ^ (1 - 2 p / α)`. -/
-private theorem tendsto_natCast_mul_sq_norm_charFun_sub_one (hα : α ∈ Ioo 0 2)
-    (hint : ∀ p, 0 < p → p < α → Integrable (fun x ↦ |x| ^ p) μ) (t : ℝ) :
-    Tendsto (fun n : ℕ ↦ 2 * n * ‖charFun μ (t / (n : ℝ) ^ α⁻¹) - 1‖ ^ 2) atTop (𝓝 0) := by
-  obtain ⟨hα0, hα2⟩ := hα
-  obtain ⟨p, hp, hp'⟩ := exists_between (lt_min (by linarith : α / 2 < α) (by linarith : α / 2 < 1))
-  have hp0 : 0 < p := by linarith
-  obtain ⟨hpα, hp1⟩ := lt_min_iff.1 hp'
-  set M := ∫ x, |x| ^ p ∂μ
-  have hexp : 0 < 2 * p / α - 1 := by rw [sub_pos, one_lt_div hα0]; linarith
-  have hlim : Tendsto (fun n : ℕ ↦ 2 * (2 * |t| ^ p * M) ^ 2 * (n : ℝ) ^ (-(2 * p / α - 1)))
-      atTop (𝓝 0) := by
-    simpa using ((tendsto_rpow_neg_atTop hexp).comp tendsto_natCast_atTop_atTop).const_mul
-      (2 * (2 * |t| ^ p * M) ^ 2)
-  refine squeeze_zero' (.of_forall fun n ↦ by positivity) ?_ hlim
-  filter_upwards [eventually_gt_atTop 0] with n hn
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
-  have h := norm_charFun_sub_measureReal_univ_le_rpow hp0.le hp1.le
-    (by simpa only [norm_eq_abs] using hint p hp0 hpα) (t / (n : ℝ) ^ α⁻¹)
-  simp only [probReal_univ, Complex.ofReal_one, norm_eq_abs] at h
-  have hpow : |t / (n : ℝ) ^ α⁻¹| ^ p = |t| ^ p * (n : ℝ) ^ (-(p / α)) := by
-    rw [abs_div, abs_of_pos (rpow_pos_of_pos hn' _), div_rpow (abs_nonneg t) (by positivity),
-      ← rpow_mul hn'.le, rpow_neg hn'.le, div_eq_mul_inv, inv_mul_eq_div]
-  have hn2 : (n : ℝ) * ((n : ℝ) ^ (-(p / α))) ^ 2 = (n : ℝ) ^ (-(2 * p / α - 1)) := by
-    rw [← rpow_mul_natCast hn'.le]
-    nth_rw 1 [← rpow_one (n : ℝ)]
-    rw [← rpow_add hn']
-    congr 1
-    push_cast
-    ring
-  calc 2 * (n : ℝ) * ‖charFun μ (t / (n : ℝ) ^ α⁻¹) - 1‖ ^ 2
-      ≤ 2 * n * (2 * |t / (n : ℝ) ^ α⁻¹| ^ p * M) ^ 2 := by gcongr
-    _ = 2 * (2 * |t| ^ p * M) ^ 2 * (n * ((n : ℝ) ^ (-(p / α))) ^ 2) := by rw [hpow]; ring
-    _ = _ := by rw [hn2]
-
 /-- Let `A x`, `x > 0`, be measurable sets without `0` such that dilation by `a > 0` maps `A x` to
 `A (x a)`. If `x ^ α μ(A x) → c` as `x → ∞`, then the masses of `A x` under the Lévy measures of the
 triplets `rowTriplet μ n (n ^ (1 / α)) (b n)` tend to `c x ^ (-α)`. -/
@@ -252,11 +215,18 @@ private theorem tendsto_charFun_pow_of_tendsto_tails
       charFun μ (t / (n : ℝ) ^ α⁻¹) ^ n) atTop (𝓝 (charFun ν₀ t)) := by
   refine (tendsto_iff_of_dist ?_).1
     (tendsto_exp_exponent_rowTriplet hα hT₀ hg hR hL hright hleft hb t)
-  refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_
-    (tendsto_natCast_mul_sq_norm_charFun_sub_one (μ := μ) hα
-      (fun p hp hpα ↦
-        aemeasurable_id'.integrable_abs_rpow_of_isBigO_tails hp.le hpα (hright.isBigO_one ℝ)
-          (hleft.isBigO_one ℝ)) t)
+  -- `μ` has a moment of an order `p` with `α / 2 < p < min α 1`.
+  obtain ⟨p, hp, hp'⟩ := exists_between
+    (lt_min (by linarith [hα.1] : α / 2 < α) (by linarith [hα.2] : α / 2 < 1))
+  obtain ⟨hpα, hp1⟩ := lt_min_iff.1 hp'
+  have hint : Integrable (fun x ↦ ‖x‖ ^ p) μ :=
+    aemeasurable_id'.integrable_abs_rpow_of_isBigO_tails (by linarith [hα.1]) hpα
+      (hright.isBigO_one ℝ) (hleft.isBigO_one ℝ)
+  have hlim := (tendsto_natCast_mul_sq_norm_charFun_sub_measureReal_univ hα.1 (by linarith) hp1.le
+    hint t).const_mul 2
+  simp only [smul_eq_mul, inv_mul_eq_div, probReal_univ, Complex.ofReal_one, mul_zero,
+    ← mul_assoc] at hlim
+  refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ hlim
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hsplit : Complex.exp ((rowTriplet μ n ((n : ℝ) ^ α⁻¹) (b n)).exponent t) =
       Complex.exp (-(b n / ((n : ℝ) ^ α⁻¹ : ℝ) * t) * Complex.I) *
