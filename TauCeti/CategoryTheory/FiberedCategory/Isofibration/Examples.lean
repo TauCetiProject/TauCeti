@@ -10,7 +10,7 @@ public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
-public import TauCeti.CategoryTheory.FiberedCategory.Isofibration.Basic
+public import TauCeti.CategoryTheory.FiberedCategory.Isofibration
 
 /-!
 # Standard examples of isofibrations
@@ -18,7 +18,7 @@ public import TauCeti.CategoryTheory.FiberedCategory.Isofibration.Basic
 This file collects the standard examples of isofibrations: isomorphisms of categories, the
 projections from inserters and from categorical pullbacks, and the forgetful functors from
 categories of algebras and coalgebras. The inclusions of replete full subcategories are treated in
-`TauCeti.CategoryTheory.FiberedCategory.Isofibration.Basic`.
+`TauCeti.CategoryTheory.FiberedCategory.Isofibration`.
 
 These examples are collected because isofibrations are the functors along which strict pullbacks of
 categories agree with pseudopullbacks up to equivalence (Joyal–Street).
