@@ -9,7 +9,6 @@ import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
 public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.LinearAlgebra.Dimension.OrzechProperty
-import Mathlib.RingTheory.FiniteType
 import TauCeti.LinearAlgebra.Basis.SMul
 import TauCeti.LinearAlgebra.Basis.Basic
 
