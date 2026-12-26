@@ -201,7 +201,9 @@ structure on a finite torus of nonzero periods, the isomorphism
 `TauCeti.IsAspherical.singularHomologyIsoGroupHomology` of the torus, based at `0`, with its
 fundamental group identified with `ℤ^ι` by the winding numbers
 `AddCircle.piFundamentalGroupMulEquivZero`, although `TauCeti.torusHomotopyEquivClassifyingSpace`
-need not send `0` to the base point of the classifying space. -/
+need not send `0` to the base point of the classifying space. The comparison is defined for a CW
+complex, and the torus has a CW structure by `TauCeti.exists_finite_cwComplex_pi`, applied to
+`TauCeti.addCircleCWComplex` on each factor. -/
 theorem torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology
     [Topology.CWComplex (Set.univ : Set (∀ i, AddCircle (p i)))] (n : ℕ) :
     torusSingularHomologyIsoGroupHomology k p hp n =
@@ -213,17 +215,21 @@ theorem torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomolog
       (torusClassifyingSpaceBasepointPath p hp)
       (classifyingSpaceFundamentalGroupMulEquiv_map_torusHomotopyEquivClassifyingSpace p hp)]
 
-/-- For every CW structure on a finite torus of nonzero periods and every commutative ring `k`, the
-isomorphism `TauCeti.torusSingularHomologyIsoGroupHomology` sends the class of the straight loop
+/-- For every finite torus of nonzero periods and every commutative ring `k`, the isomorphism
+`TauCeti.torusSingularHomologyIsoGroupHomology` sends the class of the straight loop
 `TauCeti.torusLoop p m` of winding vector `m` to the class in `H₁(ℤ^ι, k)` of the `1`-cycle, with
 coefficient `1`, at `-m`. -/
-theorem torusSingularHomologyIsoGroupHomology_hom_torusLoop
-    [Topology.CWComplex (Set.univ : Set (∀ i, AddCircle (p i)))] (m : ι → ℤ) :
+theorem torusSingularHomologyIsoGroupHomology_hom_torusLoop (m : ι → ℤ) :
     (torusSingularHomologyIsoGroupHomology k p hp 1).hom
         (H₁AddEquivHomology k (TopCat.of (∀ i, AddCircle (p i))) (loopClass k (torusLoop p m))) =
       groupHomology.H1π (Rep.trivial k (ι → Multiplicative ℤ) k)
         ((groupHomology.cycles₁IsoOfIsTrivial (Rep.trivial k (ι → Multiplicative ℤ) k)).inv
           (Finsupp.single (fun i ↦ Multiplicative.ofAdd (-m i)) 1)) := by
+  -- The comparison needs a CW structure on the torus: take a product of the circles' structures.
+  let (i : ι) : NeZero (p i) := ⟨hp i⟩
+  let (i : ι) := addCircleCWComplex (p i)
+  have (i : ι) := finite_addCircleCWComplex (p i)
+  obtain ⟨_, _⟩ := exists_finite_cwComplex_pi fun i ↦ AddCircle (p i)
   rw [torusSingularHomologyIsoGroupHomology_eq_singularHomologyIsoGroupHomology,
     IsAspherical.singularHomologyIsoGroupHomology_hom_loopClass,
     AddCircle.piFundamentalGroupMulEquivZero_torusLoop]
