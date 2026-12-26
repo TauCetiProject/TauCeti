@@ -224,6 +224,16 @@ theorem functionFieldHom_genY (h : γ • W = W') :
   conv_lhs => rw [Model.genY_def, functionFieldHom]
   rw [AdjoinRoot.liftAlgHom_root]
 
+/-- The image of `y` with its denominator cleared: `(c x' + d) ^ (g + 1) φ(y) = e y' + t(x')` for
+the induced homomorphism `φ`. -/
+private theorem pow_mul_functionFieldHom_genY (h : γ • W = W') :
+    (algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
+        algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)) ^ (g + 1) *
+        γ.functionFieldHom h W.genY =
+      algebraMap k W'.FunctionField γ.e * W'.genY + aeval W'.genX γ.t := by
+  rw [functionFieldHom_genY,
+    mul_div_cancel₀ _ (pow_ne_zero _ (W'.algebraMap_mul_genX_add_ne_zero γ.M))]
+
 /-- **The homomorphism induced by a change of coordinates is surjective.** -/
 theorem functionFieldHom_surjective (h : γ • W = W') :
     Function.Surjective (γ.functionFieldHom h) := by
@@ -234,20 +244,17 @@ theorem functionFieldHom_surjective (h : γ • W = W') :
     (φ.mem_range).mpr ⟨algebraMap (RatFunc k) W.FunctionField ((mobiusAut γ.M).symm r), by
       rw [functionFieldHom_algebraMap, AlgEquiv.apply_symm_apply]⟩
   set D := algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
-    algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1)
-  have hD : D ≠ 0 := W'.algebraMap_mul_genX_add_ne_zero γ.M
+    algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1) with hDdef
   have he : algebraMap k W'.FunctionField γ.e ≠ 0 := by simp
   -- `y' = (D ^ (g + 1) φ(y) - t(x')) / e`, and `D`, `t(x')`, `1 / e` lie in the image of `k(x')`.
   have hy : W'.genY ∈ φ.range := by
-    have hφy := γ.functionFieldHom_genY h
-    rw [eq_div_iff (pow_ne_zero _ hD)] at hφy
     have hy' : W'.genY = (algebraMap k W'.FunctionField γ.e)⁻¹ *
-        (φ W.genY * D ^ (g + 1) - aeval W'.genX γ.t) := by
-      rw [hφy]
+        (D ^ (g + 1) * φ W.genY - aeval W'.genX γ.t) := by
+      rw [γ.pow_mul_functionFieldHom_genY h]
       field_simp
       ring
     have hD' : D ∈ φ.range := by
-      rw [show D = _ from W'.algebraMap_mul_genX_add_eq_algebraMap γ.M]
+      rw [hDdef, W'.algebraMap_mul_genX_add_eq_algebraMap γ.M]
       exact hK _
     have ht : aeval W'.genX γ.t ∈ φ.range := by
       rw [← Model.algebraMap_algebraMap_eq_aeval_genX]
@@ -256,94 +263,11 @@ theorem functionFieldHom_surjective (h : γ • W = W') :
       rw [IsScalarTower.algebraMap_apply k (RatFunc k) W'.FunctionField, ← map_inv₀]
       exact hK _
     rw [hy']
-    exact mul_mem he' (sub_mem (mul_mem (φ.mem_range_self W.genY) (pow_mem hD' _)) ht)
+    exact mul_mem he' (sub_mem (mul_mem (pow_mem hD' _) (φ.mem_range_self W.genY)) ht)
   intro z
   obtain ⟨s, r, rfl⟩ := Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul _ _
     W'.genY_notMem_range_algebraMap z
   exact add_mem (hK r) (mul_mem (hK s) hy)
-
-/-- Two changes of coordinates differing by a scalar triple induce the same homomorphism. -/
-private theorem functionFieldHom_eq_functionFieldHom_scalar_mul (l : kˣ) (h : γ • W = W')
-    (h' : (scalar l * γ) • W = W') : γ.functionFieldHom h = (scalar l * γ).functionFieldHom h' := by
-  have hM : (scalar l * γ).M = γ.M * Matrix.GeneralLinearGroup.scalar (Fin 2) l := by
-    rw [mul_M, scalar_M]
-  obtain ⟨D, hDdef⟩ : ∃ D,
-      D = algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
-        algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1) := ⟨_, rfl⟩
-  have hD : D ≠ 0 := hDdef ▸ W'.algebraMap_mul_genX_add_ne_zero γ.M
-  refine AdjoinRoot.algHom_ext' (TauCeti.RatFunc.algHom_ext ?_) ?_
-  · simp only [AlgHom.comp_apply, AdjoinRoot.coe_ofAlgHom, ← AdjoinRoot.algebraMap_eq,
-      functionFieldHom_algebraMap, mobiusAut_X, hM]
-    rw [← mobiusAut_mobius, (mobiusAut_eq_one_iff _).mpr
-      (Subgroup.mem_center_iff.mpr fun A ↦ (scalar_commute l A).symm), AlgEquiv.one_apply]
-  · rw [← Model.genY_def, functionFieldHom_genY, functionFieldHom_genY,
-      algebraMap_mul_add_of_eq_mul_scalar _ W'.genX hM, ← hDdef]
-    have hl0 : algebraMap k W'.FunctionField (l : k) ≠ 0 := by simp
-    rw [div_eq_div_iff (pow_ne_zero _ hD) (pow_ne_zero _ (mul_ne_zero hl0 hD))]
-    simp only [mul_e, scalar_e, mul_t, scalar_t, mul_zero, zero_add, scalar_M, coe_scalar,
-      homogSubst_scalar _ γ.natDegree_t_le, Units.val_mul, Units.val_pow_eq_pow_val, map_mul,
-      map_pow, aeval_C]
-    ring
-
-/-- Two changes of coordinates inducing the same homomorphism differ by a scalar triple: their
-matrices give the same linear fractional transformation, so differ by a scalar `λ`, and comparing
-the images of `y` gives `e' = λ ^ (g + 1) e` and `t' = λ ^ (g + 1) t`. -/
-private theorem exists_eq_scalar_mul_of_functionFieldHom_eq {γ' : CoordChange k g}
-    (h : γ • W = W') (h' : γ' • W = W') (hφ : γ.functionFieldHom h = γ'.functionFieldHom h') :
-    ∃ l : kˣ, γ' = scalar l * γ := by
-  -- The Möbius parts give the same automorphism of `k(x)`, so they differ by a scalar `λ`.
-  have hmob : mobius γ.M = mobius γ'.M := (algebraMap (RatFunc k) W'.FunctionField).injective (by
-    rw [← γ.functionFieldHom_genX h, ← γ'.functionFieldHom_genX h', hφ])
-  have hker : TauCeti.RatFunc.mobiusAutHom γ.M⁻¹ = TauCeti.RatFunc.mobiusAutHom γ'.M⁻¹ :=
-    TauCeti.RatFunc.algEquiv_ext (by
-      rw [mobiusAutHom_apply_X, mobiusAutHom_apply_X, inv_inv, inv_inv, hmob])
-  rw [MonoidHom.eq_iff, TauCeti.RatFunc.ker_mobiusAutHom, center_eq_range_scalar, inv_inv] at hker
-  obtain ⟨l, hl⟩ := hker
-  have hM : γ'.M = γ.M * Matrix.GeneralLinearGroup.scalar (Fin 2) l := by
-    rw [← scalar_commute, ← mul_inv_eq_iff_eq_mul, hl]
-  -- The images of `y` then give `e' = λ ^ (g + 1) e` and `t' = λ ^ (g + 1) t`.
-  obtain ⟨D, hDdef⟩ : ∃ D,
-      D = algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
-        algebraMap k W'.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 1) := ⟨_, rfl⟩
-  have hD : D ≠ 0 := hDdef ▸ W'.algebraMap_mul_genX_add_ne_zero γ.M
-  have hl0 : algebraMap k W'.FunctionField (l : k) ≠ 0 := by simp
-  have hY := DFunLike.congr_fun hφ W.genY
-  rw [functionFieldHom_genY, functionFieldHom_genY,
-    algebraMap_mul_add_of_eq_mul_scalar _ W'.genX hM, ← hDdef,
-    div_eq_div_iff (pow_ne_zero _ hD) (pow_ne_zero _ (mul_ne_zero hl0 hD))] at hY
-  have hlin : algebraMap k W'.FunctionField ((γ'.e : k) - l ^ (g + 1) * γ.e) * W'.genY =
-      aeval W'.genX (C ((l : k) ^ (g + 1)) * γ.t - γ'.t) := by
-    refine mul_right_cancel₀ (pow_ne_zero (g + 1) hD) ?_
-    simp only [map_sub, map_mul, map_pow, aeval_C]
-    linear_combination -hY
-  have he : (γ'.e : k) = l ^ (g + 1) * γ.e := by
-    by_contra hne
-    refine W'.genY_notMem_range_algebraMap ⟨algebraMap k[X] (RatFunc k)
-      (C ((l : k) ^ (g + 1)) * γ.t - γ'.t) /
-        algebraMap k (RatFunc k) ((γ'.e : k) - l ^ (g + 1) * γ.e), ?_⟩
-    rw [map_div₀, Model.algebraMap_algebraMap_eq_aeval_genX, ← hlin,
-      ← IsScalarTower.algebraMap_apply,
-      mul_div_cancel_left₀ _ ((_root_.map_ne_zero _).mpr (sub_ne_zero.mpr hne))]
-  have ht : γ'.t = C ((l : k) ^ (g + 1)) * γ.t := by
-    rw [he, sub_self, map_zero, zero_mul] at hlin
-    exact (sub_eq_zero.mp (transcendental_iff.mp W'.transcendental_genX _ hlin.symm)).symm
-  refine ⟨l, CoordChange.ext ?_ ?_ ?_⟩
-  · rw [mul_M, scalar_M, hM]
-  · ext
-    simp [he]
-  · rw [mul_t, scalar_t, mul_zero, zero_add, scalar_M, coe_scalar,
-      homogSubst_scalar _ γ.natDegree_t_le, ht]
-
-/-- **Two changes of coordinates induce the same homomorphism exactly when they differ by a scalar
-triple** `(λ, λ ^ (g + 1), 0)`, which acts trivially on models (`CoordChange.scalar_smul`). So the
-change of coordinates inducing an isomorphism of function fields is unique up to the scalar
-triples. -/
-theorem functionFieldHom_eq_functionFieldHom_iff {γ' : CoordChange k g} (h : γ • W = W')
-    (h' : γ' • W = W') :
-    γ.functionFieldHom h = γ'.functionFieldHom h' ↔ ∃ l : kˣ, γ' = scalar l * γ := by
-  refine ⟨γ.exists_eq_scalar_mul_of_functionFieldHom_eq h h', ?_⟩
-  rintro ⟨l, rfl⟩
-  exact γ.functionFieldHom_eq_functionFieldHom_scalar_mul l h h'
 
 /-- **Recognising the homomorphism induced by a change of coordinates.** If a homomorphism `σ`
 acts on `k(x)` by the linear fractional transformation of `γ.M`, satisfies
@@ -383,6 +307,90 @@ private theorem exists_functionFieldHom_eq (σ : W.FunctionField →ₐ[k] W'.Fu
   · simp only [AlgHom.comp_apply, AdjoinRoot.coe_ofAlgHom, ← AdjoinRoot.algebraMap_eq,
       functionFieldHom_algebraMap, hA]
   · rw [← Model.genY_def, functionFieldHom_genY, div_eq_iff (pow_ne_zero _ hD), ← hY, mul_comm]
+
+/-- If `B = λ γ.M`, then multiplying the image of `y` by the power of the denominator of `B`
+multiplies the cleared numerator by `λ ^ (g + 1)`. -/
+private theorem pow_mul_functionFieldHom_genY_of_eq_mul_scalar {B : GL (Fin 2) k} {l : kˣ}
+    (hB : B = γ.M * Matrix.GeneralLinearGroup.scalar (Fin 2) l) (h : γ • W = W') :
+    (algebraMap k W'.FunctionField ((B : Matrix (Fin 2) (Fin 2) k) 1 0) * W'.genX +
+        algebraMap k W'.FunctionField ((B : Matrix (Fin 2) (Fin 2) k) 1 1)) ^ (g + 1) *
+        γ.functionFieldHom h W.genY =
+      algebraMap k W'.FunctionField l ^ (g + 1) *
+        (algebraMap k W'.FunctionField γ.e * W'.genY + aeval W'.genX γ.t) := by
+  rw [algebraMap_mul_add_of_eq_mul_scalar _ W'.genX hB, mul_pow, mul_assoc,
+    γ.pow_mul_functionFieldHom_genY h]
+
+/-- Two changes of coordinates differing by a scalar triple induce the same homomorphism. -/
+private theorem functionFieldHom_eq_functionFieldHom_scalar_mul (l : kˣ) (h : γ • W = W')
+    (h' : (scalar l * γ) • W = W') : γ.functionFieldHom h = (scalar l * γ).functionFieldHom h' := by
+  have hM : (scalar l * γ).M = γ.M * Matrix.GeneralLinearGroup.scalar (Fin 2) l := by
+    rw [mul_M, scalar_M]
+  have hmob : mobiusAut (scalar l * γ).M = mobiusAut γ.M := TauCeti.RatFunc.algEquiv_ext (by
+    rw [hM, mobiusAut_X, ← mobiusAut_mobius, (mobiusAut_eq_one_iff _).mpr
+      (Subgroup.mem_center_iff.mpr fun A ↦ (scalar_commute l A).symm), AlgEquiv.one_apply,
+      mobiusAut_X])
+  obtain ⟨_, hφ⟩ := (scalar l * γ).exists_functionFieldHom_eq (γ.functionFieldHom h)
+    (fun r ↦ by rw [functionFieldHom_algebraMap, hmob])
+    (by
+      rw [γ.pow_mul_functionFieldHom_genY_of_eq_mul_scalar hM h]
+      simp only [mul_e, scalar_e, mul_t, scalar_t, mul_zero, zero_add, scalar_M, coe_scalar,
+        homogSubst_scalar _ γ.natDegree_t_le, Units.val_mul, Units.val_pow_eq_pow_val, map_mul,
+        map_pow, aeval_C]
+      ring)
+    (by rw [h'])
+  exact hφ.symm
+
+/-- Two changes of coordinates inducing the same homomorphism differ by a scalar triple: their
+matrices give the same linear fractional transformation, so differ by a scalar `λ`, and comparing
+the images of `y` gives `e' = λ ^ (g + 1) e` and `t' = λ ^ (g + 1) t`. -/
+private theorem exists_eq_scalar_mul_of_functionFieldHom_eq {γ' : CoordChange k g}
+    (h : γ • W = W') (h' : γ' • W = W') (hφ : γ.functionFieldHom h = γ'.functionFieldHom h') :
+    ∃ l : kˣ, γ' = scalar l * γ := by
+  -- The Möbius parts give the same automorphism of `k(x)`, so they differ by a scalar `λ`.
+  have hmob : mobius γ.M = mobius γ'.M := (algebraMap (RatFunc k) W'.FunctionField).injective (by
+    rw [← γ.functionFieldHom_genX h, ← γ'.functionFieldHom_genX h', hφ])
+  have hker : TauCeti.RatFunc.mobiusAutHom γ.M⁻¹ = TauCeti.RatFunc.mobiusAutHom γ'.M⁻¹ :=
+    TauCeti.RatFunc.algEquiv_ext (by
+      rw [mobiusAutHom_apply_X, mobiusAutHom_apply_X, inv_inv, inv_inv, hmob])
+  rw [MonoidHom.eq_iff, TauCeti.RatFunc.ker_mobiusAutHom, center_eq_range_scalar, inv_inv] at hker
+  obtain ⟨l, hl⟩ := hker
+  have hM : γ'.M = γ.M * Matrix.GeneralLinearGroup.scalar (Fin 2) l := by
+    rw [← scalar_commute, ← mul_inv_eq_iff_eq_mul, hl]
+  -- The images of `y` then give `e' = λ ^ (g + 1) e` and `t' = λ ^ (g + 1) t`.
+  have hY := γ.pow_mul_functionFieldHom_genY_of_eq_mul_scalar hM h
+  rw [hφ, γ'.pow_mul_functionFieldHom_genY h'] at hY
+  have hlin : algebraMap k W'.FunctionField ((γ'.e : k) - l ^ (g + 1) * γ.e) * W'.genY =
+      aeval W'.genX (C ((l : k) ^ (g + 1)) * γ.t - γ'.t) := by
+    simp only [map_sub, map_mul, map_pow, aeval_C]
+    linear_combination hY
+  have he : (γ'.e : k) = l ^ (g + 1) * γ.e := by
+    by_contra hne
+    refine W'.genY_notMem_range_algebraMap ⟨algebraMap k[X] (RatFunc k)
+      (C ((l : k) ^ (g + 1)) * γ.t - γ'.t) /
+        algebraMap k (RatFunc k) ((γ'.e : k) - l ^ (g + 1) * γ.e), ?_⟩
+    rw [map_div₀, Model.algebraMap_algebraMap_eq_aeval_genX, ← hlin,
+      ← IsScalarTower.algebraMap_apply,
+      mul_div_cancel_left₀ _ ((_root_.map_ne_zero _).mpr (sub_ne_zero.mpr hne))]
+  have ht : γ'.t = C ((l : k) ^ (g + 1)) * γ.t := by
+    rw [he, sub_self, map_zero, zero_mul] at hlin
+    exact (sub_eq_zero.mp (transcendental_iff.mp W'.transcendental_genX _ hlin.symm)).symm
+  refine ⟨l, CoordChange.ext ?_ ?_ ?_⟩
+  · rw [mul_M, scalar_M, hM]
+  · ext
+    simp [he]
+  · rw [mul_t, scalar_t, mul_zero, zero_add, scalar_M, coe_scalar,
+      homogSubst_scalar _ γ.natDegree_t_le, ht]
+
+/-- **Two changes of coordinates induce the same homomorphism exactly when they differ by a scalar
+triple** `(λ, λ ^ (g + 1), 0)`, which acts trivially on models (`CoordChange.scalar_smul`). So the
+change of coordinates inducing an isomorphism of function fields is unique up to the scalar
+triples. -/
+theorem functionFieldHom_eq_functionFieldHom_iff {γ' : CoordChange k g} (h : γ • W = W')
+    (h' : γ' • W = W') :
+    γ.functionFieldHom h = γ'.functionFieldHom h' ↔ ∃ l : kˣ, γ' = scalar l * γ := by
+  refine ⟨γ.exists_eq_scalar_mul_of_functionFieldHom_eq h h', ?_⟩
+  rintro ⟨l, rfl⟩
+  exact γ.functionFieldHom_eq_functionFieldHom_scalar_mul l h h'
 
 end FunctionFieldHom
 
@@ -444,10 +452,8 @@ theorem functionFieldHom_mul {W'' : Model k g} [Fact (Irreducible W'.equationPol
       Fin.sum_univ_two]
     linear_combination algebraMap k W''.FunctionField ((γ.M : Matrix (Fin 2) (Fin 2) k) 1 0) * hm
   -- The images of `y` under `φ`, `φ'` and the composite.
-  have hY := γ.functionFieldHom_genY h
-  rw [eq_div_iff (pow_ne_zero _ (W'.algebraMap_mul_genX_add_ne_zero γ.M))] at hY
-  have hY' := γ'.functionFieldHom_genY h'
-  rw [eq_div_iff (pow_ne_zero _ (W''.algebraMap_mul_genX_add_ne_zero γ'.M))] at hY'
+  have hY := γ.pow_mul_functionFieldHom_genY h
+  have hY' := γ'.pow_mul_functionFieldHom_genY h'
   have hY₂ := congrArg φ' hY
   simp only [map_mul, map_add, map_pow, AlgHom.commutes, ← aeval_algHom_apply, hx] at hY₂
   have hT := aeval_homogSubst_of_eq_mul γ.natDegree_t_le γ'.M hm

@@ -10,15 +10,21 @@ public import Mathlib.RingTheory.Localization.NumDen
 import TauCeti.Algebra.Squarefree
 
 /-!
-# What the reduced denominator of a fraction measures
+# Denominators and square ratios in the fraction field of a unique factorization domain
 
 Over a unique factorization domain `R` with fraction field `K`, Mathlib's `IsFractionRing.num` and
 `IsFractionRing.den` write `x : K` as a fraction in lowest terms. This file records what `den`
 measures: it is exactly the obstruction to `x` being integral, in the sense that scaling `x` by
-`d : R` lands in the image of `R` **precisely** when `den x` divides `d`. The forward direction
-holds for any denominator; the converse is where being in *lowest terms* matters, and it is the
-reason this is an `Iff` rather than a one-way bound. Mathlib's `isUnit_den_iff` is the case
-`d = 1`: `den x` is a unit exactly when `x` itself is integral.
+`d : R` lands in the image of `R` **precisely** when `den x` divides `d`
+(`IsFractionRing.den_dvd_iff_isInteger_mul`). The forward direction holds for any denominator; the
+converse is where being in *lowest terms* matters, and it is the reason this is an `Iff` rather
+than a one-way bound. Mathlib's `isUnit_den_iff` is the case `d = 1`: `den x` is a unit exactly
+when `x` itself is integral.
+
+That statement is in the `*`-form `algebraMap R K d * x` rather than the `•`-form `d • x` that
+Mathlib's `isInteger_smul` uses. The two are equal (`Algebra.smul_def`), and the choice follows the
+consumers: a denominator bound is applied with `d` a numeral, where `IsInteger R (4 * x)` needs no
+rewriting and the `•`-form would need `algebraMap_smul` at every call site.
 
 The file also records when a square in `K` relates two squarefree elements of `R`: if
 `x ^ 2 * P = Q` with `P` and `Q` squarefree, then `x` has no denominator at all and is the image
@@ -31,11 +37,6 @@ differ by the square of a rational function.
 * `IsFractionRing.den_dvd_iff_isInteger_mul`: `den x ∣ d ↔ IsLocalization.IsInteger R (d * x)`.
 * `IsFractionRing.exists_isUnit_algebraMap_eq_of_sq_mul_eq`: if `x² P = Q` for squarefree
   `P, Q ∈ R`, then `x` is the image of a unit of `R`.
-
-The statement is in the `*`-form `algebraMap R K d * x` rather than the `•`-form `d • x` that
-Mathlib's `isInteger_smul` uses. The two are equal (`Algebra.smul_def`), and the choice follows the
-consumers: a denominator bound is applied with `d` a numeral, where `IsInteger R (4 * x)` needs no
-rewriting and the `•`-form would need `algebraMap_smul` at every call site.
 -/
 
 public section
