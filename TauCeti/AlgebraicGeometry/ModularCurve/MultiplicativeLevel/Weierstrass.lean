@@ -442,8 +442,8 @@ theorem ofSection_affineSection_eq_ofPoint {W W' : WeierstrassCurve F} [W.IsElli
 
 /-- **Base change to a field of the marked curve given by affine coordinates.** For a homomorphism
 `φ : A → F` to a field, the marked curve given by `ξ` and the section `(x, y)` of `W` maps to the
-one given by the image `ζ` of `ξ` and the point `(φ x, φ y)`. All images are allowed to be presented by
-equal data. -/
+one given by the image `ζ` of `ξ` and the point `(φ x, φ y)`. All images are allowed to be presented
+by equal data. -/
 theorem map_ofSection_affineSection {ξ : 𝟙_ (Over (Spec (.of A))) ⟶ (mu (Spec (.of A)) N).X}
     (hξ : IsPrimitiveSection ξ) {W : WeierstrassCurve A} [W.IsElliptic] {x y : A}
     (h : W.toAffine.Equation x y)

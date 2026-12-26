@@ -137,7 +137,8 @@ theorem mk_tateCuspParameter_eq_of_intCast_eq {N M : ℕ} {ζ : Lˣ} (hζ : ζ ^
       Units.map (algebraMap L L⸨X⸩ : L →* L⸨X⸩) (ζ ^ (d' - d)) * unitX ^ (b' - b) := by
     simp only [tateCuspParameter_def, zpow_sub, map_mul, map_inv, mul_inv]
     ac_rfl
-  rw [QuotientGroup.eq, h, map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm, zpow_mul, zpow_natCast, hζ,
+  rw [QuotientGroup.eq, h,
+    map_algebraMap_mul_unitX_zpow_mem_zpowers_iff, hm, zpow_mul, zpow_natCast, hζ,
     one_zpow]
   exact ⟨rfl, (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hb⟩
 
