@@ -73,6 +73,10 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 * The affine closed subscheme argument is adapted from
   [QPainleve's ampleness criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/AmpleCriterion.lean)
   (Apache-2.0), following [The Stacks Project, Tag 0B5P](https://stacks.math.columbia.edu/tag/0B5P).
+* Global generation from an effective Cartier divisor, by lifting sections on the divisor and
+  twisting by its canonical section off it, follows `eventually_isGloballyGenerated_of_isAmple` in
+  [QPainleve's global generation from an ample Cartier restriction](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/EffectiveCartierDivisor/GlobalGeneration.lean)
+  (Apache-2.0).
 -/
 
 public section

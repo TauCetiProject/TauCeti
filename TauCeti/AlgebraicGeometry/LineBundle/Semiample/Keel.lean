@@ -101,7 +101,7 @@ theorem IsGloballyGenerated.eventually_pow_of_isAmple_mul
       eqToIso (L.objTensorPow_obj _) ≪≫ (λ_ _).symm
   · rwa [← isGloballyGenerated_mk_iff, hMJ, hL, ← one_mul (_ ^ _)]
   · rw [← isGloballyGenerated_mk_iff, ← pullback_mk, hM]
-    exact hb.pullback_subschemeι_of_pow_le hX le_rfl
+    exact hb.pullback_subschemeι_pow_of_pow_le hX le_rfl
 
 /-- The case of the extension theorem in which `b(-D)` is moreover globally generated. -/
 private theorem isSemiample_of_isAmple_mul_of_isGloballyGenerated

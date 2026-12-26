@@ -65,7 +65,7 @@ include hX
 
 /-- If `a` is globally generated on `V(I)` and `I ^ p ^ n ≤ J`, then `a ^ p ^ n` is globally
 generated on `V(J)`. -/
-theorem IsGloballyGenerated.pullback_subschemeι_of_pow_le {n : ℕ} (hIJ : I ^ p ^ n ≤ J)
+theorem IsGloballyGenerated.pullback_subschemeι_pow_of_pow_le {n : ℕ} (hIJ : I ^ p ^ n ≤ J)
     (h : (LineBundleClass.pullback I.subschemeι a).IsGloballyGenerated) :
     (LineBundleClass.pullback J.subschemeι (a ^ p ^ n)).IsGloballyGenerated := by
   have hF : I ≤ J.map (X.iterateFrobenius p hX n) :=
@@ -84,7 +84,7 @@ theorem IsSemiample.pullback_subschemeι_of_pow_le {n : ℕ} (hIJ : I ^ n ≤ J)
   rw [← pullback_pow] at hgen
   refine .of_pow (Nat.mul_pos hm (Nat.pow_pos (n := n) hp.le)) ?_
   rw [← pullback_pow, pow_mul]
-  exact (hgen.pullback_subschemeι_of_pow_le hX
+  exact (hgen.pullback_subschemeι_pow_of_pow_le hX
     ((IdealSheafData.pow_le_pow_right I (Nat.lt_pow_self hp).le).trans hIJ)).isSemiample
 
 /-- Semiampleness on a closed subscheme `V(I)` is the same as semiampleness on its thickening
