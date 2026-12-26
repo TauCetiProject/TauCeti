@@ -101,26 +101,6 @@ private theorem exists_representatives [Finite Φ]
   · rw [derivWeierstrassP_eq_tsum_quotient hle, ← e.symm.tsum_eq, tsum_fintype]
     simp only [sub_eq_add_neg]
 
-/-- A sum of translates by the points of `Φ`, less a constant, in terms of elliptic functions. -/
-private theorem functionFieldEquiv_sum_translation_sub [Finite Φ] {r : Φ → ℂ}
-    (hr : ∀ P, Point.equivBaseChangeSelf _ (L.weierstrassPoint (r P)) = P) {f F : ℂ → ℂ}
-    (hf : L.IsEllipticFunction f) (hF : L.IsEllipticFunction F)
-    {g : L.weierstrassCurve.toAffine.FunctionField}
-    (hg : L.functionFieldEquiv g = hf.toMeromorphicFunction) (c : ℂ)
-    (h : ∀ z, F z = ∑ P, f (z + r P) - c) :
-    L.functionFieldEquiv ((∑ P : Φ, translation L.weierstrassCurve.toAffine P g) -
-      algebraMap ℂ _ c) = hF.toMeromorphicFunction := by
-  have ht (P : Φ) : L.functionFieldEquiv (translation L.weierstrassCurve.toAffine P g) =
-      L.toMeromorphicFunctionAlgHom ⟨_, mem_ellipticSubalgebra.mpr (hf.comp_add_const (r P))⟩ := by
-    rw [← hr P, functionFieldEquiv_translation, hg, hf.translateAlgEquiv_toMeromorphicFunction,
-      toMeromorphicFunctionAlgHom_apply]
-  rw [map_sub, map_sum, AlgEquiv.commutes, Finset.sum_congr rfl fun P _ ↦ ht P, ← map_sum,
-    ← AlgHom.commutes L.toMeromorphicFunctionAlgHom c, ← map_sub,
-    ← L.toMeromorphicFunctionAlgHom_apply ⟨F, mem_ellipticSubalgebra.mpr hF⟩]
-  congr 1
-  ext z
-  simp [h z]
-
 /-- **The lattice isogeny in Vélu's coordinates**: if `Λ_M` is the inverse image of `Φ` under
 uniformization, then the isogeny `E_Λ → E_{Λ_M}` induced by `Λ ⊆ Λ_M` pulls the `x`-coordinate back
 to Vélu's `x`-coordinate for `Φ`. -/
