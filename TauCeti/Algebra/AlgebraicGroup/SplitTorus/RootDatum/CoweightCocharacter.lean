@@ -1,0 +1,90 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
+public import Mathlib.LinearAlgebra.RootSystem.Defs
+
+/-!
+# The cocharacter of a coweight
+
+Let `P` be a root pairing over `ℤ` with weight lattice `M` and coweight lattice `N`. Its perfect
+pairing identifies `N` with the cocharacters of the diagonalizable group `D(M)`: the coweight `y`
+gives the cocharacter `P.coweightCocharacter y`, which pairs with a character `m` to `⟨m, y⟩`.
+
+## Main declarations
+
+* `RootPairing.coweightCocharacter`: the cocharacter of `D(M)` given by a coweight.
+* `RootPairing.pairing_ofAdd_coweightCocharacter`: its pairings with the characters.
+* `RootPairing.coweightCocharacter_bijective`: every cocharacter comes from exactly one coweight.
+
+## References
+
+* J. S. Milne, *Algebraic Groups* (2017), Chapter 21 (root data of split reductive groups).
+-/
+
+public section
+
+open TauCeti
+
+namespace RootPairing
+
+variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+
+/-- **The cocharacter of a coweight**: the cocharacter of the diagonalizable group `D(M)` which
+sends the character `m` to its pairing with the coweight `y`, written multiplicatively. -/
+noncomputable def coweightCocharacter (y : N) : Multiplicative M →* Multiplicative ℤ :=
+  (P.toLinearMap.flip y).toAddMonoidHom.toMultiplicative
+
+/-- A character pairs with the cocharacter of a coweight as it pairs with the coweight. -/
+@[simp]
+theorem pairing_ofAdd_coweightCocharacter (m : M) (y : N) :
+    DiagonalizableGroup.pairing (Multiplicative.ofAdd m) (P.coweightCocharacter y) =
+      P.toLinearMap m y := by
+  simp [DiagonalizableGroup.pairing_def, coweightCocharacter]
+
+/-- The value of the cocharacter of a coweight at a character. -/
+@[simp]
+theorem coweightCocharacter_apply (y : N) (m : Multiplicative M) :
+    P.coweightCocharacter y m = Multiplicative.ofAdd (P.toLinearMap m.toAdd y) := by
+  simp [coweightCocharacter]
+
+/-- The coweight zero gives the trivial cocharacter. -/
+@[simp]
+theorem coweightCocharacter_zero : P.coweightCocharacter 0 = 1 :=
+  MonoidHom.ext fun m ↦ by simp [coweightCocharacter_apply]
+
+/-- The cocharacter of a sum of coweights is the product of their cocharacters. -/
+@[simp]
+theorem coweightCocharacter_add (y z : N) :
+    P.coweightCocharacter (y + z) = P.coweightCocharacter y * P.coweightCocharacter z :=
+  MonoidHom.ext fun m ↦ by simp [coweightCocharacter_apply]
+
+/-- The cocharacter of the opposite coweight is the inverse cocharacter. -/
+@[simp]
+theorem coweightCocharacter_neg (y : N) :
+    P.coweightCocharacter (-y) = (P.coweightCocharacter y)⁻¹ :=
+  MonoidHom.ext fun m ↦ by simp [coweightCocharacter_apply]
+
+/-- The cocharacter of a difference of coweights is the quotient of their cocharacters. -/
+@[simp]
+theorem coweightCocharacter_sub (y z : N) :
+    P.coweightCocharacter (y - z) = P.coweightCocharacter y / P.coweightCocharacter z := by
+  rw [sub_eq_add_neg, coweightCocharacter_add, coweightCocharacter_neg, div_eq_mul_inv]
+
+/-- **The coweights are the cocharacters of `D(M)`**, because the root pairing is perfect. -/
+theorem coweightCocharacter_bijective : Function.Bijective P.coweightCocharacter := by
+  refine ⟨fun y z h ↦ P.flip.toLinearMap.toPerfPair.injective (LinearMap.ext fun m ↦ ?_),
+    fun ψ ↦ ?_⟩
+  · have := congrArg (DiagonalizableGroup.pairing (Multiplicative.ofAdd m)) h
+    simpa using this
+  · obtain ⟨y, hy⟩ := P.flip.toLinearMap.toPerfPair.surjective
+      (AddMonoidHom.toMultiplicative.symm ψ).toIntLinearMap
+    refine ⟨y, MonoidHom.ext fun m ↦ ?_⟩
+    simpa [coweightCocharacter_apply] using
+      congrArg Multiplicative.ofAdd (DFunLike.congr_fun hy m.toAdd)
+
+end RootPairing
