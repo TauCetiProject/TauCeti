@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.Basic
-public import TauCeti.Geometry.Variational.PolynomialJet.Substitution
+public import TauCeti.Geometry.Variational.PolynomialJet.Maxwell.GaugeShift
 
 /-!
 # Maxwell stress and the translation current
@@ -48,58 +47,7 @@ open MvPolynomial
 
 noncomputable section
 
-variable {R ι β : Type*} [CommRing R]
-
-variable [Fintype ι]
-
-/-- Finite gauge substitution `A ↦ A + dε`, prolonged to every jet. Extra fields
-are fixed. The parameter can itself be a differential polynomial. -/
-def maxwellGaugeShift (ε : PolynomialJet R ι (ι ⊕ β)) :
-    PolynomialJet R ι (ι ⊕ β) →ₐ[R] PolynomialJet R ι (ι ⊕ β) :=
-  substitution (fun a ↦ X (Sum.inr (a, 0)) + maxwellGauge ε a)
-
-theorem maxwellGaugeShift_def (ε : PolynomialJet R ι (ι ⊕ β)) :
-    maxwellGaugeShift ε = substitution (fun a ↦ X (Sum.inr (a, 0)) + maxwellGauge ε a) :=
-  (rfl)
-
-@[simp]
-theorem maxwellGaugeShift_X_base (ε : PolynomialJet R ι (ι ⊕ β)) (j : ι) :
-    maxwellGaugeShift ε (X (Sum.inl j)) = X (Sum.inl j) :=
-  substitution_X_base _ _
-
-@[simp]
-theorem maxwellGaugeShift_X_inl (ε : PolynomialJet R ι (ι ⊕ β)) (a : ι) (K : ι →₀ ℕ) :
-    maxwellGaugeShift ε (X (Sum.inr (Sum.inl a, K))) =
-      X (Sum.inr (Sum.inl a, K)) + iteratedTotalDeriv K (totalDeriv a ε) := by
-  rw [maxwellGaugeShift_def, substitution_X_field, map_add, iteratedTotalDeriv_X_field,
-    zero_add, maxwellGauge_inl]
-
-@[simp]
-theorem maxwellGaugeShift_X_inr (ε : PolynomialJet R ι (ι ⊕ β)) (b : β) (K : ι →₀ ℕ) :
-    maxwellGaugeShift ε (X (Sum.inr (Sum.inr b, K))) = X (Sum.inr (Sum.inr b, K)) := by
-  rw [maxwellGaugeShift_def, substitution_X_field, maxwellGauge_inr, add_zero,
-    iteratedTotalDeriv_X_field, zero_add]
-
-@[simp]
-theorem totalDeriv_maxwellGaugeShift (ε : PolynomialJet R ι (ι ⊕ β)) (j : ι)
-    (p : PolynomialJet R ι (ι ⊕ β)) :
-    totalDeriv j (maxwellGaugeShift ε p) = maxwellGaugeShift ε (totalDeriv j p) :=
-  totalDeriv_substitution _ _ _
-
-@[simp]
-theorem maxwellGaugeShift_fieldStrength (ε : PolynomialJet R ι (ι ⊕ β)) (μ ν : ι) :
-    maxwellGaugeShift ε (fieldStrength μ ν) = fieldStrength μ ν := by
-  simp only [fieldStrength_def, map_sub, maxwellGaugeShift_X_inl, iteratedTotalDeriv_single,
-    pow_one, Derivation.coeFn_coe]
-  rw [totalDeriv_comm μ ν, add_sub_add_right_eq_sub]
-
-@[simp]
-theorem maxwellGaugeShift_raisedFieldStrength (ε : PolynomialJet R ι (ι ⊕ β))
-    (g : Matrix ι ι R) (μ ν : ι) :
-    maxwellGaugeShift ε (raisedFieldStrength g μ ν) = raisedFieldStrength g μ ν := by
-  simp only [raisedFieldStrength_def, map_sum, map_smul, maxwellGaugeShift_fieldStrength]
-
-variable [Invertible (2 : R)]
+variable {R ι β : Type*} [CommRing R] [Fintype ι] [Invertible (2 : R)]
 
 /-- The canonical Maxwell current of translations in the direction `j`, using the explicit
 boundary term of the first variation of the Maxwell Lagrangian. -/
@@ -149,13 +97,6 @@ theorem maxwellTranslationCurrent_eq_sum_pderiv [DecidableEq ι] {g : Matrix ι 
       if i = j then maxwellLagrangian g else 0 := by
   simp only [maxwellTranslationCurrent_apply, pderiv_maxwellLagrangian hg, neg_mul,
     Finset.sum_neg_distrib]
-
-@[simp]
-theorem maxwellGaugeShift_maxwellLagrangian (ε : PolynomialJet R ι (ι ⊕ β))
-    (g : Matrix ι ι R) :
-    maxwellGaugeShift ε (maxwellLagrangian g) = maxwellLagrangian g := by
-  simp only [maxwellLagrangian_def, map_smul, map_sum, map_mul, maxwellGaugeShift_fieldStrength,
-    maxwellGaugeShift_raisedFieldStrength]
 
 /-- The improved stress is unchanged by a finite gauge substitution. -/
 @[simp]
