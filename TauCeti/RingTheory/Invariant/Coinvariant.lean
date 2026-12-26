@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.RingTheory.FiniteType.EqualizerIdeal
 import TauCeti.SetTheory.Cardinal.Finite
@@ -103,6 +104,13 @@ theorem coinvariantIdeal_le_ker_iff {B : Type*} [Ring B] (f : A →+* B) :
     coinvariantIdeal Θ A ≤ RingHom.ker f ↔ ∀ (θ : Θ) (a : A), f (θ • a) = f a := by
   rw [coinvariantIdeal_le_iff]
   exact forall₂_congr fun _ _ ↦ by rw [RingHom.mem_ker, map_sub, sub_eq_zero]
+
+/-- The coinvariant ideal of an action on a local ring is contained in the maximal ideal if and only
+if the action is trivial on the residue field. -/
+theorem coinvariantIdeal_le_maximalIdeal_iff [IsLocalRing A] :
+    coinvariantIdeal Θ A ≤ IsLocalRing.maximalIdeal A ↔
+      ∀ (θ : Θ) (a : A), IsLocalRing.residue A (θ • a) = IsLocalRing.residue A a := by
+  rw [← IsLocalRing.ker_residue, coinvariantIdeal_le_ker_iff]
 
 /-- In `A ⧸ coinvariantIdeal Θ A`, every `θ • a` equals `a`. -/
 @[simp]

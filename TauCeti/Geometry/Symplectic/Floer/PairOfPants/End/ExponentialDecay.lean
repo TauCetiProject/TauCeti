@@ -156,9 +156,9 @@ theorem norm_fderiv_comp_endChart_sub_smulRight (q : Puncture) (u : ℝ × ℝ �
   rw [h, norm_smul, Real.norm_eq_abs, abs_endSign, one_mul]
 
 /-- **The ends of a Floer pair of pants converge exponentially to nondegenerate orbits.** Let `K`
-be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C²` Hamiltonians `H_q`, and
+be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for a `1`-periodic `C²` Hamiltonian `H_q`, and
 let `u` be `C²` on `S`, solving the Floer equation `(du - X_K)^{0,1} = 0` on `S` with finite energy.
-Fix an end `q`, and suppose that on some half-cylinder `s > b` of the positive end chart `φ'_q` the
+Suppose that on some half-cylinder `s > b` of the positive end chart `φ'_q` the
 `s`-derivative `∂_s(u ∘ φ'_q)` is bounded and the almost complex structures are uniformly tame,
 `c ‖v‖² ≤ ω(v, J v)` and `‖J v‖ ≤ M ‖v‖`. Suppose that the loops `t ↦ u(φ_q(±s, t))` converge
 uniformly, as `s → ∞`, to a `1`-periodic orbit `y` of `H_q` which is nondegenerate: the suspension
@@ -166,9 +166,9 @@ of the Hamiltonian vector field of `H_q` is globally Lipschitz and `y(0)` is a n
 point of the time-one map. Then the convergence is exponentially fast: for some `κ > 0` and `C`,
 eventually `‖u(φ_q(±s, t)) - y(t)‖ ≤ C exp (-κ s)` for every `t`. -/
 theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q)))
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal)
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
@@ -176,7 +176,7 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z : ℝ × ℝ →ₗ[ℝ] V))
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤) (q : Puncture)
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
     {L : ℝ≥0} (hL : LipschitzWith L (ω.timeDependentHamiltonianSuspension (H q))) {y : ℝ → V}
     (hyper : Periodic y 1) (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H q t) (y t)) t)
     (hnd : IsNondegenerateFixedPt 𝓘(ℝ, V) (ω.timeDependentHamiltonianFlow (H q) hL 0 1) (y 0))
@@ -191,13 +191,13 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
   have ha₀ : 0 ≤ a := (le_max_right _ _).trans (le_max_left _ _)
   have haT : T₀ ≤ a := (le_max_left _ _).trans (le_max_left _ _)
   have hab (z : ℝ × ℝ) (hz : a < z.1) : b < z.1 := (le_max_right _ _).trans_lt hz
-  have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
-    ((hHs q).differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
+  have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
+    (hHs.differentiable two_ne_zero).comp (differentiable_const t |>.prodMk differentiable_id)
   have hmem (z : ℝ × ℝ) (hz : a < z.1) : positiveEndChart q z ∈ thricePuncturedSphereReal :=
     positiveEndChart_mem_thricePuncturedSphereReal (ha₀.trans_lt hz)
   -- In the positive end chart, `u` is a Floer half-cylinder for `H'_q` asymptotic to `y(±t)`.
   obtain ⟨κ, hκ, A, hdecay⟩ := exists_pos_eventually_norm_sub_le_exp (a := a) (L := C)
-    (J := J ∘ positiveEndChart q) (contDiff_uncurry_positiveEndHamiltonian (hHs q))
+    (J := J ∘ positiveEndChart q) (contDiff_uncurry_positiveEndHamiltonian hHs)
     (hu.comp (contDiff_positiveEndChart q 2).contDiffOn fun z hz ↦ hmem z hz.1)
     (fun s _ t ↦ by simp only [comp_apply, positiveEndChart_add_one]) hc
     (fun z hz v ↦ hJc z (hab z hz.1) v) (fun z hz v ↦ hJM z (hab z hz.1) v)
@@ -207,10 +207,10 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer
         (isOpen_thricePuncturedSphereReal.mem_nhds (hmem z hz.1)))
       (hfloer _ (hmem z hz.1)))
     (ne_top_of_le_ne_top hE (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le hKH hH hHd
-      (hu.differentiableOn two_ne_zero) q ha₀ haT))
+      (hu.differentiableOn two_ne_zero) ha₀ haT))
     (fun z hz ↦ hC z (hab z hz.1))
     (periodic_comp_endSign_mul hyper) (hasDerivAt_comp_endSign_mul_positiveEndHamiltonian hy)
-    (fun v hv ↦ eq_zero_of_dysonSeriesLeft_positiveEndHamiltonian_apply_eq_self hL (hHs q) (hH q)
+    (fun v hv ↦ eq_zero_of_dysonSeriesLeft_positiveEndHamiltonian_apply_eq_self hL hHs hH
       hy hyper hnd hv) (tendstoUniformly_comp_positiveEndChart hconv)
   refine ⟨κ, hκ, A, hdecay.mono fun s hs t ↦ ?_⟩
   -- The end loop at the height `±s` is the loop of `u ∘ φ'_q` at the height `s`, read with the
@@ -227,9 +227,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   {u : ℝ × ℝ → V} {J : ℝ × ℝ → AlmostComplexStructure V} {B : Set V} {W : Set (ℝ × V)}
 
 /-- **Exponential `C¹` convergence on a cylindrical end, in the positive end chart.** Let `K` be
-equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C³` Hamiltonians `H_q`, and
+equal to `H_q(t) dt` beyond `T₀` on the end `q`, for a `1`-periodic `C³` Hamiltonian `H_q`, and
 let `u` be `C³` on `S`, with image in a compact set `B`, solving the Floer equation
-`(du - X_K)^{0,1} = 0` on `S` with finite energy. Fix an end `q`, and suppose that on it beyond `T₀`
+`(du - X_K)^{0,1} = 0` on `S` with finite energy. Suppose that on the end `q` beyond `T₀`
 the almost complex structure is cylindrical, `J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))`, for a
 `1`-periodic family `J_q(t, x)` which is `C²` on an open set `W ⊇ ℝ × B` and tamed by `ω` on
 `ℝ × B`. Suppose that the loops `t ↦ u(φ_q(±s, t))` converge uniformly to a `1`-periodic orbit `y`
@@ -242,9 +242,9 @@ Hamiltonian `H'_q` of the positive end: for some `κ > 0` and `C`, eventually
 `‖d(u ∘ φ'_q)(s, t) - dt ⊗ X_{H'_q(t)}(y(±t))‖ ≤ C exp (-κ s)` for every `t`. -/
 theorem exists_pos_eventually_norm_fderiv_comp_positiveEndChart_sub_le_exp_of_cylindrical
     {Jq : ℝ → V → AlmostComplexStructure V}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q)))
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 3 (uncurry (H q)))
     (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal) (hB : IsCompact B)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -254,7 +254,7 @@ theorem exists_pos_eventually_norm_fderiv_comp_positiveEndChart_sub_le_exp_of_cy
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
-    (q : Puncture) (hW : IsOpen W)
+    (hW : IsOpen W)
     (hJq : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap) W)
     (hJqper : Periodic Jq 1) (hBW : univ ×ˢ B ⊆ W) (hJqt : ∀ t, ∀ x ∈ B, ω.Tames (Jq t x))
     (hJ : ∀ s t, T₀ ≤ s →
@@ -268,8 +268,8 @@ theorem exists_pos_eventually_norm_fderiv_comp_positiveEndChart_sub_le_exp_of_cy
       ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (y (q.endSign * t)))‖ ≤
           C * Real.exp (-(κ * s)) := by
-  have hHd : ∀ q t, Differentiable ℝ (H q t) := fun q t ↦
-    ((hHs q).differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
+  have hHd (t : ℝ) : Differentiable ℝ (H q t) :=
+    (hHs.differentiable (by norm_num)).comp (differentiable_const t |>.prodMk differentiable_id)
   -- In the positive end chart the end is a finite-energy Floer half-cylinder for `H'_q` and the
   -- structure `J'(t, x) = J_q(±t, x)`, asymptotic to the orbit `t ↦ y(±t)` of `H'_q`.
   obtain ⟨hW', hJq', hJqper', hBW', hJqt', hu', hper', huB', hfloer', hE'⟩ :=
@@ -277,17 +277,17 @@ theorem exists_pos_eventually_norm_fderiv_comp_positiveEndChart_sub_le_exp_of_cy
       hJqper hBW hJqt hJ
   exact exists_pos_eventually_norm_fderiv_sub_smulRight_le_exp
     (J := fun t x ↦ Jq (q.endSign * t) x)
-    (contDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
+    (contDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH)
     hW' hJq' hJqper' hB hBW' hJqt' hu' hper' huB' hfloer' hE'
     (periodic_comp_endSign_mul hyper) (hasDerivAt_comp_endSign_mul_positiveEndHamiltonian hy)
     (fun v hv ↦ eq_zero_of_dysonSeriesLeft_positiveEndHamiltonian_apply_eq_self hL
-      ((hHs q).of_le (by norm_num)) (hH q) hy hyper hnd hv)
+      (hHs.of_le (by norm_num)) hH hy hyper hnd hv)
     (tendstoUniformly_comp_positiveEndChart hconv)
 
 /-- **The ends of a Floer pair of pants with cylindrical ends converge exponentially in `C¹`.** Let
-`K` be equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C³` Hamiltonians `H_q`,
+`K` be equal to `H_q(t) dt` beyond `T₀` on the end `q`, for a `1`-periodic `C³` Hamiltonian `H_q`,
 and let `u` be `C³` on `S`, with image in a compact set `B`, solving the Floer equation
-`(du - X_K)^{0,1} = 0` on `S` with finite energy. Fix an end `q`, and suppose that on it beyond `T₀`
+`(du - X_K)^{0,1} = 0` on `S` with finite energy. Suppose that on the end `q` beyond `T₀`
 the almost complex structure is cylindrical, `J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))`, for a
 `1`-periodic family `J_q(t, x)` which is `C²` on an open set `W ⊇ ℝ × B` and tamed by `ω` on
 `ℝ × B`. Suppose moreover that the suspension of the Hamiltonian vector field of `H_q` is globally
@@ -300,9 +300,9 @@ a `1`-periodic orbit `y` of `H_q`: for some `κ > 0` and `C`, eventually
 for every `t`. -/
 theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical
     {Jq : ℝ → V → AlmostComplexStructure V}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q)))
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 3 (uncurry (H q)))
     (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal) (hB : IsCompact B)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -312,7 +312,7 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cy
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
-    (q : Puncture) (hW : IsOpen W)
+    (hW : IsOpen W)
     (hJq : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap) W)
     (hJqper : Periodic Jq 1) (hBW : univ ×ˢ B ⊆ W) (hJqt : ∀ t, ∀ x ∈ B, ω.Tames (Jq t x))
     (hJ : ∀ s t, T₀ ≤ s →
@@ -328,11 +328,11 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cy
               (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H q t) (y t))‖ ≤
           A * Real.exp (-(κ * s)) := by
   obtain ⟨b, C, c, hc, M, hC, hJc, hJM⟩ :=
-    exists_forall_norm_fderiv_comp_positiveEndChart_le_and_tame hKH hH hHs hu hB huB hfloer hE q
-      hW hJq hJqper hBW hJqt hJ
+    exists_forall_norm_fderiv_comp_positiveEndChart_le_and_tame hKH hH hHs hu hB huB hfloer hE hW
+      hJq hJqper hBW hJqt hJ
   obtain ⟨y, hyper, hy, hconv⟩ :=
     exists_periodic_hasDerivAt_tendstoUniformly_endChart_atTop_of_floer_of_cylindrical hKH hH hHs
-      hu hB huB hfloer hE q hW hJq hJqper hBW hJqt hJ hL hnd
+      hu hB huB hfloer hE hW hJq hJqper hBW hJqt hJ hL hnd
   -- The limit orbit lies in `B`, so it is nondegenerate.
   have hyB (t : ℝ) : y t ∈ B := by
     refine hB.isClosed.mem_of_tendsto (hconv.tendsto_at t)
@@ -342,12 +342,12 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cy
   have hndy := hnd y hyper hy hyB
   -- The loops and the derivative converge exponentially, at possibly different rates.
   obtain ⟨κ₀, hκ₀, A₀, h₀⟩ := exists_pos_eventually_norm_sub_le_exp_endChart_of_floer hKH hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) (hu.of_le (by norm_num)) hfloer hE q hL hyper hy hndy
+    (hHs.of_le (by norm_num)) (hu.of_le (by norm_num)) hfloer hE hL hyper hy hndy
     hconv (fun z hz ↦ ((fderiv ℝ (u ∘ positiveEndChart q) z).le_opNorm _).trans <| by
       simpa using hC z hz) hc hJc hJM
   obtain ⟨κ₁, hκ₁, A₁, h₁⟩ :=
     exists_pos_eventually_norm_fderiv_comp_positiveEndChart_sub_le_exp_of_cylindrical hKH
-      hH hHs hu hB huB hfloer hE q hW hJq hJqper hBW hJqt hJ hL hyper hy hndy hconv
+      hH hHs hu hB huB hfloer hE hW hJq hJqper hBW hJqt hJ hL hyper hy hndy hconv
   -- Both bounds hold with one rate and one constant, so their sum is bounded by twice it.
   obtain ⟨κ, hκ, A, h⟩ := exists_pos_eventually_forall_le_mul_exp (ι := Bool)
     (f := fun b s t ↦ bif b then
@@ -362,9 +362,9 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cy
   exact add_le_add (hs false t) (hs true t)
 
 /-- **The ends of a Floer pair of pants with cylindrical ends converge exponentially.** Let `K` be
-equal to `H_q(t) dt` beyond `T₀` on each end `q`, for `1`-periodic `C³` Hamiltonians `H_q`, and
+equal to `H_q(t) dt` beyond `T₀` on the end `q`, for a `1`-periodic `C³` Hamiltonian `H_q`, and
 let `u` be `C³` on `S`, with image in a compact set `B`, solving the Floer equation
-`(du - X_K)^{0,1} = 0` on `S` with finite energy. Fix an end `q`, and suppose that on it beyond `T₀`
+`(du - X_K)^{0,1} = 0` on `S` with finite energy. Suppose that on the end `q` beyond `T₀`
 the almost complex structure is cylindrical, `J(φ_q(±s, t)) = J_q(t, u(φ_q(±s, t)))`, for a
 `1`-periodic family `J_q(t, x)` which is `C²` on an open set `W ⊇ ℝ × B` and tamed by `ω` on
 `ℝ × B`. Suppose moreover that the suspension of the Hamiltonian vector field of `H_q` is globally
@@ -373,9 +373,9 @@ Lipschitz and that every `1`-periodic orbit `y` of `H_q` in `B` is nondegenerate
 `κ > 0` and `C`, eventually `‖u(φ_q(±s, t)) - y(t)‖ ≤ C exp (-κ s)` for every `t`. -/
 theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer_of_cylindrical
     {Jq : ℝ → V → AlmostComplexStructure V}
-    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+    {q : Puncture} (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
       K w x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 3 (uncurry (H q)))
+    (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 3 (uncurry (H q)))
     (hu : ContDiffOn ℝ 3 u thricePuncturedSphereReal) (hB : IsCompact B)
     (huB : ∀ z ∈ thricePuncturedSphereReal, u z ∈ B)
     (hfloer : ∀ z ∈ thricePuncturedSphereReal,
@@ -385,7 +385,7 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer_of_cylindrical
     (hE : ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≠ ⊤)
-    (q : Puncture) (hW : IsOpen W)
+    (hW : IsOpen W)
     (hJq : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap) W)
     (hJqper : Periodic Jq 1) (hBW : univ ×ˢ B ⊆ W) (hJqt : ∀ t, ∀ x ∈ B, ω.Tames (Jq t x))
     (hJ : ∀ s t, T₀ ≤ s →
@@ -399,7 +399,7 @@ theorem exists_pos_eventually_norm_sub_le_exp_endChart_of_floer_of_cylindrical
         ‖u (endChart q (q.endSign * s, t)) - y t‖ ≤ A * Real.exp (-(κ * s)) := by
   obtain ⟨y, hyper, hy, κ, hκ, A, h⟩ :=
     exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical hKH
-      hH hHs hu hB huB hfloer hE q hW hJq hJqper hBW hJqt hJ hL hnd
+      hH hHs hu hB huB hfloer hE hW hJq hJqper hBW hJqt hJ hL hnd
   exact ⟨y, hyper, hy, κ, hκ, A,
     h.mono fun s hs t ↦ (le_add_of_nonneg_right (norm_nonneg _)).trans (hs t)⟩
 
@@ -449,8 +449,8 @@ theorem exists_pos_forall_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChar
                 (ω.hamiltonianVectorField (H q t) (y q t))‖ ≤
           A * Real.exp (-(κ * s)) := by
   choose y hyper hy hdecay using fun q ↦
-    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical hKH
-      hH hHs hu hB huB hfloer hE q hW (hJq q) (hJqper q) hBW (hJqt q) (hJ q) (hL q) (hnd q)
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_le_exp_endChart_of_cylindrical (hKH q)
+      (hH q) (hHs q) hu hB huB hfloer hE hW (hJq q) (hJqper q) hBW (hJqt q) (hJ q) (hL q) (hnd q)
   exact ⟨y, fun q ↦ ⟨hyper q, hy q⟩, exists_pos_eventually_forall_le_mul_exp hdecay⟩
 
 /-- **One exponential rate for all three ends.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on
@@ -493,8 +493,8 @@ theorem exists_pos_forall_eventually_norm_sub_le_exp_endChart_of_floer_of_cylind
       ∃ κ > 0, ∃ A, ∀ᶠ s in atTop, ∀ q t,
         ‖u (endChart q (q.endSign * s, t)) - y q t‖ ≤ A * Real.exp (-(κ * s)) := by
   choose y hyper hy hdecay using fun q ↦
-    exists_pos_eventually_norm_sub_le_exp_endChart_of_floer_of_cylindrical hKH hH hHs hu hB huB
-      hfloer hE q hW (hJq q) (hJqper q) hBW (hJqt q) (hJ q) (hL q) (hnd q)
+    exists_pos_eventually_norm_sub_le_exp_endChart_of_floer_of_cylindrical (hKH q) (hH q) (hHs q)
+      hu hB huB hfloer hE hW (hJq q) (hJqper q) hBW (hJqt q) (hJ q) (hL q) (hnd q)
   exact ⟨y, fun q ↦ ⟨hyper q, hy q⟩, exists_pos_eventually_forall_le_mul_exp hdecay⟩
 
 end InnerProductSpace

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.HopfModule
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Reynolds
+import TauCeti.LinearAlgebra.Projection.IdealSMul
 
 /-!
 # Coinvariants of relative Hopf modules for a normalized left cointegral
@@ -21,7 +22,8 @@ acting on an affine scheme `Spec A` over `Spec B`.
 ## Main declarations
 
 * `TauCeti.IsRelativeHopfModule.cointegralAverage`: the average `n ↦ ∑ I(n₁) n₀` of the coaction
-  of a relative Hopf module, as a `B`-linear map onto the coinvariants.
+  of a relative Hopf module, as a `B`-linear map into the coinvariants. Since `I 1 = 1`, it is
+  onto (`TauCeti.IsRelativeHopfModule.range_cointegralAverage`).
 * `TauCeti.IsRelativeHopfModule.range_lTensor_coinvariants_subtype` and
   `TauCeti.IsRelativeHopfModule.lTensor_coinvariants_subtype_injective`: for a `B`-module `M`, the
   natural map `M ⊗[B] N^{co H} → M ⊗[B] N` is injective, and its image consists of the
@@ -78,8 +80,9 @@ private theorem rid_lTensor_coactLinearMap (I : H →ₗ[R] R) (n : N) :
 
 variable (B N) in
 /-- The average `n ↦ ∑ I(n₁) n₀` of the coaction of a relative Hopf module `N` against a left
-cointegral `I`, as a `B`-linear map onto the coinvariants, for an algebra `B` acting on `A` by
-coinvariants. -/
+cointegral `I`, as a `B`-linear map into the coinvariants, for an algebra `B` acting on `A` by
+coinvariants. If `I 1 = 1`, it fixes the coinvariants (`cointegralAverage_apply_coe`), so it is a
+projection onto them. -/
 noncomputable def cointegralAverage (hI : IsLeftCointegral I) :
     N →ₗ[B] coinvariants B N hB :=
   LinearMap.codRestrict (coinvariants B N hB)
@@ -103,6 +106,12 @@ theorem cointegralAverage_apply_coe (hI : IsLeftCointegral I) (h1 : I 1 = 1)
   Subtype.ext <| (coe_cointegralAverage_apply hB hI (n : N)).trans <|
     (hI.isProj_coactComponent h1 N).map_id _ <| mem_fixedSubcomodule.mpr <|
       (mem_coinvariants hB).mp n.property
+
+/-- The average against a normalized left cointegral is onto the coinvariants. -/
+@[simp]
+theorem range_cointegralAverage (hI : IsLeftCointegral I) (h1 : I 1 = 1) :
+    LinearMap.range (cointegralAverage B N hB hI) = ⊤ :=
+  LinearMap.range_eq_top.mpr fun n ↦ ⟨n, cointegralAverage_apply_coe hB hI h1 n⟩
 
 variable (M : Type*) [AddCommMonoid M] [Module B M]
 
@@ -148,18 +157,11 @@ theorem range_lTensor_coinvariants_subtype (hI : IsLeftCointegral I) (h1 : I 1 =
 
 /-- For an ideal `J` of `B`, the coinvariants in `J N` are `J N^{co H}`. -/
 theorem smul_top_inf_coinvariants (hI : IsLeftCointegral I) (h1 : I 1 = 1) (J : Ideal B) :
-    J • (⊤ : Submodule B N) ⊓ coinvariants B N hB = J • coinvariants B N hB := by
-  refine le_antisymm (fun n hn ↦ ?_)
-    (le_inf (Submodule.smul_mono le_rfl le_top) Submodule.smul_le_right)
-  have hr : LinearMap.range (cointegralAverage B N hB hI) = ⊤ :=
-    LinearMap.range_eq_top.mpr fun m ↦ ⟨m, cointegralAverage_apply_coe hB hI h1 m⟩
-  have h : (J • (⊤ : Submodule B N)).map
-      ((coinvariants B N hB).subtype ∘ₗ cointegralAverage B N hB hI) =
-        J • coinvariants B N hB := by
-    rw [Submodule.map_comp, Submodule.map_smul'', Submodule.map_top, hr, Submodule.map_smul'',
-      Submodule.map_top, Submodule.range_subtype]
-  rw [← h]
-  exact ⟨n, hn.left, congrArg Subtype.val (cointegralAverage_apply_coe hB hI h1 ⟨n, hn.right⟩)⟩
+    J • (⊤ : Submodule B N) ⊓ coinvariants B N hB = J • coinvariants B N hB :=
+  LinearMap.IsProj.smul_top_inf_eq_smul
+    (f := (coinvariants B N hB).subtype ∘ₗ cointegralAverage B N hB hI)
+    ⟨fun n ↦ (cointegralAverage B N hB hI n).property, fun n hn ↦
+      congrArg Subtype.val (cointegralAverage_apply_coe hB hI h1 ⟨n, hn⟩)⟩ J
 
 end Coinvariants
 
@@ -179,30 +181,30 @@ variable {k : Type u} [Field k] {H : Type v} [Ring H] [Bialgebra k H]
   [Module B N] [IsScalarTower B A N] [IsScalarTower k B N]
   (hB : ∀ b : B, algebraMap B A b ∈ ComoduleAlgebra.coinvariants k H A)
 
-/-- Sweedler's invariant integral is a left cointegral. -/
-private theorem isLeftCointegral_sweedlerIntegral :
-    IsLeftCointegral (sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top) :=
-  LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp
-    (isLeftInvariantIntegral_sweedlerIntegral _)
-
 variable (B N) in
 /-- The **Reynolds operator** of a relative Hopf module `N`, as a `B`-linear map onto the
 coinvariants, for an algebra `B` acting on `A` by coinvariants. -/
 noncomputable def reynoldsHopfModule : N →ₗ[B] coinvariants B N hB :=
-  cointegralAverage B N hB hH.isLeftCointegral_sweedlerIntegral
+  cointegralAverage B N hB
+    (isLeftCointegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
 
 /-- The underlying element of `reynoldsHopfModule` is given by the Reynolds operator. -/
 @[simp]
 theorem coe_reynoldsHopfModule_apply (n : N) :
     (hH.reynoldsHopfModule B N hB n : N) = hH.reynolds N n :=
-  (coe_cointegralAverage_apply hB hH.isLeftCointegral_sweedlerIntegral n).trans
+  (coe_cointegralAverage_apply hB (isLeftCointegral_sweedlerIntegral _) n).trans
     (hH.reynolds_apply n).symm
 
 /-- The Reynolds operator of a relative Hopf module fixes the coinvariants. -/
 @[simp]
 theorem reynoldsHopfModule_apply_coe (n : coinvariants B N hB) :
     hH.reynoldsHopfModule B N hB n = n :=
-  cointegralAverage_apply_coe hB hH.isLeftCointegral_sweedlerIntegral (sweedlerIntegral_one _) n
+  cointegralAverage_apply_coe hB (isLeftCointegral_sweedlerIntegral _) (sweedlerIntegral_one _) n
+
+/-- The Reynolds operator of a relative Hopf module is onto the coinvariants. -/
+@[simp]
+theorem range_reynoldsHopfModule : LinearMap.range (hH.reynoldsHopfModule B N hB) = ⊤ :=
+  range_cointegralAverage hB (isLeftCointegral_sweedlerIntegral _) (sweedlerIntegral_one _)
 
 variable (M : Type*) [AddCommMonoid M] [Module B M]
 
@@ -211,7 +213,8 @@ include hH in
 theorem lTensor_coinvariants_subtype_injective :
     Function.Injective ((coinvariants B N hB).subtype.lTensor M) :=
   IsRelativeHopfModule.lTensor_coinvariants_subtype_injective hB M
-    hH.isLeftCointegral_sweedlerIntegral (sweedlerIntegral_one _)
+    (isLeftCointegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
+    (sweedlerIntegral_one _)
 
 include hH in
 /-- **Coinvariants commute with base change.** For a `B`-module `M`, the image of
@@ -221,14 +224,16 @@ theorem range_lTensor_coinvariants_subtype :
       LinearMap.eqLocus ((coactLinearMap B N hB).lTensor M)
         (((TensorProduct.AlgebraTensorModule.mk k B N H).flip 1).lTensor M) :=
   IsRelativeHopfModule.range_lTensor_coinvariants_subtype hB M
-    hH.isLeftCointegral_sweedlerIntegral (sweedlerIntegral_one _)
+    (isLeftCointegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
+    (sweedlerIntegral_one _)
 
 include hH in
 /-- For an ideal `J` of `B`, the coinvariants in `J N` are `J N^{co H}`. -/
 theorem smul_top_inf_coinvariants (J : Ideal B) :
     J • (⊤ : Submodule B N) ⊓ coinvariants B N hB = J • coinvariants B N hB :=
   IsRelativeHopfModule.smul_top_inf_coinvariants hB
-    hH.isLeftCointegral_sweedlerIntegral (sweedlerIntegral_one _) J
+    (isLeftCointegral_sweedlerIntegral hH.sSup_simpleCoefficientSubmodules_eq_top)
+    (sweedlerIntegral_one _) J
 
 end Coinvariants
 

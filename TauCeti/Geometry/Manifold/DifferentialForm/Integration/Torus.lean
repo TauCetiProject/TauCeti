@@ -35,6 +35,8 @@ measure `|dt_0 ∧ ⋯ ∧ dt_(n-1)|` (`TauCeti.measureReal_univ_torusVolumeForm
 * `TauCeti.integralTopForm_torusOrientation_eq_setIntegral`: the integral of a top form over the
   torus is its integral over a fundamental box.
 * `TauCeti.integralTopForm_torusVolumeForm`: `∫_{Tⁿ} dt_0 ∧ ⋯ ∧ dt_(n-1) = ∏ i, p i`.
+* `TauCeti.integralTopForm_wedge_torusVolumeForm_timeForm`: the same for the product of the torus
+  `Tⁿ` with a circle, oriented as a product, and the form `vol ∧ dt`.
 * `TauCeti.measureReal_univ_torusVolumeForm`: the measure `|dt_0 ∧ ⋯ ∧ dt_(n-1)|` gives the torus
   mass `∏ i, p i`.
 
@@ -49,7 +51,7 @@ public section
 noncomputable section
 
 open Module Set MeasureTheory
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -112,6 +114,24 @@ theorem integralTopForm_torusVolumeForm :
       rw [setIntegral_const, smul_eq_mul, mul_one, measureReal_def, Real.volume_pi_Ico,
         ENNReal.toReal_prod]
       exact Finset.prod_congr rfl fun i _ ↦ by simp [(Fact.out : 0 < p i).le]
+
+/-- **Integration over a torus times a circle.** The form `vol ∧ dt` on the product of the torus
+`∏ ℝ / pᵢℤ`, `i < n`, with the circle `ℝ / pₙℤ` has integral `∏ pᵢ` for the product of the
+orientations of the torus and the circle. -/
+theorem integralTopForm_wedge_torusVolumeForm_timeForm (p : Fin (n + 1) → ℝ)
+    [∀ i, Fact (0 < p i)] :
+    integralTopForm ((torusOrientation fun i : Fin n ↦ p i.castSucc).prod
+        (AddCircle.orientation (p (Fin.last n))))
+      (SmoothForm.wedge
+        (SmoothForm.mpullback Prod.fst contMDiff_fst (torusVolumeForm fun i : Fin n ↦ p i.castSucc))
+        (SmoothForm.mpullback Prod.snd contMDiff_snd (AddCircle.timeForm (p (Fin.last n))))).val =
+      ∏ i, p i := by
+  rw [← mpullback_piSnoc_torusVolumeForm, ← integralTopForm_torusVolumeForm p,
+    SmoothForm.coe_mpullback]
+  exact (Diffeomorph.piSnoc (fun _ ↦ 𝓘(ℝ))
+    (fun i ↦ AddCircle (p i)) ∞).toHomeomorph.isOpenEmbedding
+      |>.integralTopForm_mpullback_of_isOrientationPreservingAt
+        (isOrientationPreservingAt_piSnoc_torusOrientation p ∞) (by simp)
 
 /-- The model space `Fin n → ℝ` of the torus has dimension `n`, so a top form on the torus has a
 measure `TauCeti.RoughForm.measure`. -/

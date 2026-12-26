@@ -56,6 +56,8 @@ complement of `S`.
   contains its double orthogonal complement.
 * `Submodule.orthogonalBilin_compr₂_of_injective`: composing a pairing with an injective
   linear map preserves orthogonal complements.
+* `LinearEquiv.map_orthogonalBilin`: a linear equivalence carrying one form to another, up to an
+  injective map of values, carries orthogonal complements to orthogonal complements.
 * `Submodule.map_comap_orthogonalBilin_of_isometry` and
   `Submodule.finrank_inf_orthogonalBilin_eq_of_isometry`: a linear isomorphism of subspaces
   carrying one form to the other, up to an injective map of values, matches the radicals
@@ -266,6 +268,24 @@ theorem orthogonalBilin_compr₂_of_injective {R M₁ M₂ Q Q' : Type*} [CommSe
   ext v
   simp only [mem_orthogonalBilin, LinearMap.compr₂_apply]
   exact forall₂_congr fun w _ ↦ by rw [← map_zero e, he.eq_iff]
+
+/-- **Orthogonals are natural.** A linear equivalence `e : M ≃ M'` that carries `B` to `B'` up to an
+injective linear map `eQ` of the value modules, `B' (e u) (e v) = eQ (B u v)`, carries the
+orthogonal complement of `W` for `B` onto the orthogonal complement of `e(W)` for `B'`. -/
+theorem _root_.LinearEquiv.map_orthogonalBilin {R M M' Q Q' : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid M'] [Module R M'] [AddCommMonoid Q] [Module R Q]
+    [AddCommMonoid Q'] [Module R Q'] {I₁ I₂ : R →+* R} {B : M →ₛₗ[I₁] M →ₛₗ[I₂] Q}
+    {B' : M' →ₛₗ[I₁] M' →ₛₗ[I₂] Q'} (e : M ≃ₗ[R] M') {eQ : Q →ₗ[R] Q'}
+    (heQ : Function.Injective eQ) (he : ∀ u v, B' (e u) (e v) = eQ (B u v)) (W : Submodule R M) :
+    (W.orthogonalBilin B).map (e : M →ₗ[R] M') = (W.map (e : M →ₗ[R] M')).orthogonalBilin B' := by
+  ext y
+  obtain ⟨v, rfl⟩ := e.surjective y
+  rw [mem_map_equiv, LinearEquiv.symm_apply_apply, mem_orthogonalBilin, mem_orthogonalBilin]
+  refine ⟨fun h _ hw' ↦ ?_, fun h w hw ↦ heQ ?_⟩
+  · obtain ⟨w, hw, rfl⟩ := hw'
+    rw [LinearEquiv.coe_toLinearMap, he, h w hw, map_zero]
+  · rw [← he, map_zero]
+    exact h _ (mem_map_of_mem hw)
 
 section Isometry
 

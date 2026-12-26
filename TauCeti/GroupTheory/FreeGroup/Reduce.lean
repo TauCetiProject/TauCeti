@@ -156,6 +156,21 @@ theorem isReduced_of_forall_snd_eq {w : List (α × Bool)} {e : Bool} (h : ∀ x
   (List.pairwise_of_forall_mem_list (r := fun a b : α × Bool ↦ a.1 = b.1 → a.2 = b.2)
     fun a ha b hb _ ↦ (h a ha).trans (h b hb).symm).isChain
 
+/-- Distinct positive words in a free family have distinct products, even when their lengths
+differ. -/
+theorem injective_prod_map_of_injective_lift {ι G : Type*} [Group G] {f : ι → G}
+    (hf : Function.Injective (lift f)) :
+    Function.Injective (fun w : List ι ↦ (w.map f).prod) := by
+  let pos : ι → ι × Bool := fun i ↦ (i, true)
+  have red (w : List ι) : IsReduced (w.map pos) := by
+    apply isReduced_of_forall_snd_eq (e := true)
+    simp [pos]
+  intro u v h
+  have heq : mk (u.map pos) = mk (v.map pos) := by
+    apply hf
+    simpa only [lift_mk, List.map_map, Function.comp_def, pos, Bool.cond_true] using h
+  exact (Prod.mk_left_injective true).list_map ((red u).eq_of_mk_eq (red v) heq)
+
 /-- The formal inverse of a word is empty exactly when the word is. -/
 @[simp]
 theorem invRev_eq_nil_iff {w : List (α × Bool)} : invRev w = [] ↔ w = [] := by
@@ -494,12 +509,18 @@ theorem mk_append_cons_cons_of_ne {X Y : List (α × Bool)} {x : α} {b c : Bool
   obtain rfl := Bool.eq_not_of_ne hbc.symm
   exact Red.Step.not.mk_eq
 
+/-- Two letters are not inverse to each other exactly when they satisfy the condition on consecutive
+letters in Mathlib's `FreeGroup.IsReduced`. -/
+theorem ne_inv_letter_iff {a b : α × Bool} : b ≠ (a.1, !a.2) ↔ (a.1 = b.1 → a.2 = b.2) := by
+  rw [Ne, Prod.ext_iff, not_and, eq_comm]
+  refine imp_congr_right fun _ ↦ ?_
+  cases a.2 <;> cases b.2 <;> simp
+
 /-- In a reduced word, the second letter is not the inverse of the first: a letter is never
 immediately followed by its inverse. -/
 theorem ne_inv_of_isReduced_cons_cons {a b : α × Bool} {l : List (α × Bool)}
-    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) := by
-  rintro rfl
-  simpa using (isReduced_cons_cons.1 h).1 rfl
+    (h : IsReduced (a :: b :: l)) : b ≠ (a.1, !a.2) :=
+  ne_inv_letter_iff.2 (isReduced_cons_cons.1 h).1
 
 section Prefix
 

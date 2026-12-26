@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
+import TauCeti.Analysis.InnerProductSpace.Coercive
 
 /-!
 # The Rayleigh principle for a coercive variational problem
@@ -55,6 +56,8 @@ statement does not require attainment.
   the Rayleigh quotient.
 * `IsCoercive.isGreatest_inv_norm_formSolutionOperator`: `‖S‖⁻¹` is the optimal constant in
   the inequality `C ‖J v‖² ≤ B v v`.
+* `IsCoercive.le_inv_norm_formSolutionOperator`: every constant in that inequality is at most
+  `‖S‖⁻¹`, also for a form that is not symmetric.
 
 ## References
 
@@ -163,6 +166,19 @@ theorem isLeast_rayleighQuotient (hB : IsCoercive B) {J : V →L[ℝ] H}
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < ‖J v‖ ^ 2)]
     exact hB.inv_norm_formSolutionOperator_mul_norm_apply_sq_le J hsymm v
 
+/-- **A constant in the Poincaré inequality is at most `‖S‖⁻¹`**: if `J ≠ 0` and
+`C ‖J v‖² ≤ B v v` for every `v`, then `C ≤ ‖S‖⁻¹`. Symmetry of `B` is not used. -/
+theorem le_inv_norm_formSolutionOperator (hB : IsCoercive B) {J : V →L[ℝ] H} (hJne : J ≠ 0)
+    {C : ℝ} (hC : ∀ v : V, C * ‖J v‖ ^ 2 ≤ B v v) : C ≤ ‖hB.formSolutionOperator J‖⁻¹ := by
+  rcases le_or_gt C 0 with hCnonpos | hCpos
+  · exact hCnonpos.trans (inv_nonneg.mpr (norm_nonneg _))
+  · rw [le_inv_comm₀ hCpos (norm_pos_iff.mpr (hB.formSolutionOperator_ne_zero hJne))]
+    refine ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.mpr hCpos.le) fun h => ?_
+    rw [inv_mul_eq_div, le_div_iff₀' hCpos]
+    refine TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (𝕜 := ℝ) ?_
+    rw [RCLike.re_to_real, hB.inner_formSolutionOperator_self, formSolutionOperator_apply]
+    exact hC _
+
 /-- **The reciprocal solution-operator norm is the optimal constant** in the inequality
 `C ‖J v‖² ≤ B v v`: it satisfies the inequality, and no larger constant does.  For the Dirichlet
 problem this identifies the quantity defined as `firstDirichletEigenvalue` with the best Poincaré
@@ -170,33 +186,8 @@ constant.  Unlike attainment of the Rayleigh minimum, this characterization does
 compactness of `J`. -/
 theorem isGreatest_inv_norm_formSolutionOperator (hB : IsCoercive B) {J : V →L[ℝ] H}
     (hsymm : ∀ u v : V, B u v = B v u) (hJne : J ≠ 0) :
-    IsGreatest {C : ℝ | ∀ v : V, C * ‖J v‖ ^ 2 ≤ B v v} ‖hB.formSolutionOperator J‖⁻¹ := by
-  obtain ⟨w, hw⟩ : ∃ w : V, J w ≠ 0 := by
-    simpa only [zero_apply] using DFunLike.ne_iff.mp hJne
-  have _ : Nontrivial H := nontrivial_of_ne (J w) 0 hw
-  set S := hB.formSolutionOperator J with hS
-  have hSne : S ≠ 0 := by
-    rw [hS]
-    exact hB.formSolutionOperator_ne_zero hJne
-  have hnorm_pos : 0 < ‖S‖ := norm_pos_iff.mpr hSne
-  refine ⟨fun v => hB.inv_norm_formSolutionOperator_mul_norm_apply_sq_le J hsymm v, fun C hC => ?_⟩
-  rcases le_or_gt C 0 with hCnonpos | hCpos
-  · exact hCnonpos.trans (inv_nonneg.mpr (norm_nonneg S))
-  · have hop : ‖C • S‖ ≤ 1 := (C • S).opNorm_le_bound zero_le_one fun h => by
-      rw [smul_apply, norm_smul, Real.norm_eq_abs, abs_of_pos hCpos]
-      rcases eq_or_ne (S h) 0 with hzero | hne
-      · simp [hzero]
-      · have henergy : C * ‖S h‖ ^ 2 ≤ ⟪h, S h⟫_ℝ := calc
-          C * ‖S h‖ ^ 2 = C * ‖J (hB.formSolutionMap J h)‖ ^ 2 := by
-            rw [hS, formSolutionOperator_apply]
-          _ ≤ B (hB.formSolutionMap J h) (hB.formSolutionMap J h) :=
-            hC (hB.formSolutionMap J h)
-          _ = ⟪h, S h⟫_ℝ := by
-            rw [hS, inner_formSolutionOperator_self]
-        have hinner : ⟪h, S h⟫_ℝ ≤ ‖h‖ * ‖S h‖ := real_inner_le_norm _ _
-        exact le_of_mul_le_mul_right (by nlinarith) (norm_pos_iff.mpr hne)
-    rw [norm_smul, Real.norm_eq_abs, abs_of_pos hCpos] at hop
-    rw [inv_eq_one_div]
-    exact (le_div_iff₀ hnorm_pos).mpr hop
+    IsGreatest {C : ℝ | ∀ v : V, C * ‖J v‖ ^ 2 ≤ B v v} ‖hB.formSolutionOperator J‖⁻¹ :=
+  ⟨hB.inv_norm_formSolutionOperator_mul_norm_apply_sq_le J hsymm,
+    fun _ hC => hB.le_inv_norm_formSolutionOperator hJne hC⟩
 
 end IsCoercive

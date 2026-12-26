@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Embedding
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
 -- Proof-only: finiteness of the Selmer group cut out at the finite places.
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Selmer.Finite
+import TauCeti.AlgebraicGeometry.EllipticCurve.MordellWeil.FinitelyGenerated
 
 /-!
 # The Shafarevich–Tate group of an elliptic curve over a number field
@@ -40,6 +41,8 @@ conjecture.
   place.
 * `WeierstrassCurve.finite_selmerGroup_place`: the `m`-Selmer group with local conditions at all
   places is finite for `m ≠ 0`.
+* `WeierstrassCurve.pow_rank_mul_card_ker_le_card_selmerGroup_place`: for `W` elliptic and
+  `m ≠ 0`, this group has at least `m^rank · #E(K)[m]` elements.
 * `WeierstrassCurve.finite_torsionBy_sha`: `Sha(E/K)[m]` is finite for `m ≠ 0`.
 
 ## References
@@ -87,6 +90,18 @@ theorem finite_selmerGroup_place [W.IsElliptic] (m : ℕ) [NeZero m]
     Finite (W.selmerGroup τ m) :=
   have := W.finite_selmerGroup m fun v ↦ τ (.inl v)
   Finite.of_injective _ (AddSubgroup.inclusion_injective (W.selmerGroup_le_comp τ m Sum.inl))
+
+/-- **The Mordell–Weil rank bound.** For an elliptic curve over a number field `K` and
+positive `m`, the Selmer group at all places has at least `m^rank W(K) · #W(K)[m]` elements. -/
+theorem pow_rank_mul_card_ker_le_card_selmerGroup_place [DecidableEq K] [W.IsElliptic]
+    (m : ℕ) [NeZero m]
+    (τ : ∀ v : Place K, SeparableClosure K →ₐ[K] SeparableClosure v.Completion) :
+    m ^ Module.finrank ℤ W.toAffine.Point * Nat.card (nsmulAddMonoidHom
+      (α := W.toAffine.Point) m).ker ≤ Nat.card (W.selmerGroup τ m) := by
+  have := W.finite_selmerGroup_place m τ
+  have := Affine.fg_point_of_numberField (W := W.toAffine)
+  have hm : IsUnit (m : K) := (Nat.cast_ne_zero.mpr (NeZero.ne m)).isUnit
+  exact W.pow_rank_mul_card_ker_le_card_selmerGroup τ hm
 
 /-- **The `m`-torsion `Sha(E/K)[m]` of the Shafarevich–Tate group is finite** for every
 `m ≠ 0`. -/

@@ -10,10 +10,12 @@ public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Prod.Lex.Basic
 public import Mathlib.Order.Sum.Order
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Descent
 import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.Order.SuccPred.Nat
 import TauCeti.Data.Fintype.Sort
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # P-partitions
@@ -39,11 +41,19 @@ union, over the linear extensions `w`, of the partitions of the chain of `w`
 This is the combinatorial core of the expansion of the P-partition enumerator in fundamental
 quasisymmetric functions.
 
-Two further facts:
+Further facts:
 
+* the `(P, γ)`-partitions depend on `γ` only through the comparable pairs `s < t` it labels
+  decreasingly (`TauCeti.isPPartition_congr_label_of_lt`). For a *natural* labelling (strictly
+  monotone, or just monotone) there are no such pairs and the `(P, γ)`-partitions are the monotone
+  maps (`TauCeti.isPPartition_iff_monotone`); for a *dual natural* labelling (strictly antitone)
+  every pair is one, and they are the strictly monotone maps
+  (`TauCeti.isPPartition_iff_strictMono`);
 * on a locally finite poset, the strictness conditions need only be imposed on covering pairs
   `s ⋖ t`, so the `(P, γ)`-partitions depend on `γ` only through the covering pairs it labels
-  decreasingly (`TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`); for a
+  decreasingly (`TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`). On a finite
+  poset this is exact: two labellings have the same partitions `f : P → ℕ` if and only if they
+  label the same covering pairs decreasingly (`TauCeti.isPPartition_congr_label_iff`); for a
   chain `Fin (n + 1)` these are the adjacent pairs (`TauCeti.isPPartition_fin_iff`), so the
   partitions of the chain `Fin n` labelled by a word `u` are the monotone maps that increase
   strictly from `i` to `i + 1` at each descent `i` of `u`, a position with `u (i + 1) < u i`
@@ -61,12 +71,18 @@ Two further facts:
   `s ↦ (f s, γ s)` is monotone for the lexicographic order; for an injective labelling, strictly
   monotone (`TauCeti.isPPartition_iff_strictMono_toLex`).
 * `TauCeti.existsUnique_isPPartition_comp`: the fundamental theorem of P-partitions.
+* `TauCeti.existsUnique_monotone_comp`: a finite poset with an injective monotone labelling has
+  exactly one linear extension along which the labels increase.
 * `TauCeti.setOf_isPPartition_eq_iUnion`, `TauCeti.pairwise_disjoint_setOf_isPPartition_comp`:
   the decomposition of the set of `(P, γ)`-partitions over the linear extensions, and
   `TauCeti.sum_filter_isPPartition_eq_sum_comp`, the resulting splitting of finite sums.
+* `TauCeti.isPPartition_const_iff`: the constant P-partitions, which exist when `γ` is monotone.
 * `TauCeti.isPPartition_orderDual_iff`: the P-partitions of the dual poset.
+* `TauCeti.isPPartition_iff_monotone`, `TauCeti.isPPartition_iff_strictMono`: the P-partitions for
+  natural and for dual natural labellings.
 * `TauCeti.isPPartition_iff_covBy`, `TauCeti.isPPartition_congr_label`: only covering pairs
-  matter.
+  matter; `TauCeti.isPPartition_congr_label_iff`: on a finite poset, two labellings have the same
+  P-partitions exactly when they label the same covering pairs decreasingly.
 * `TauCeti.isPPartition_fin_iff`: the P-partitions of a labelled chain `Fin (n + 1)`.
 * `TauCeti.isPPartition_fin_iff_monotone_descentSet`: the P-partitions of the chain `Fin n`
   labelled by a word, through the descent set of the word.
@@ -77,6 +93,8 @@ Two further facts:
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, §3.15, and Volume 2, §7.19.
 * I. M. Gessel, *Multipartite P-partitions and inner products of skew Schur functions*,
   Contemporary Mathematics 34 (1984), Theorem 1.
+* I. M. Gessel, *A historical survey of P-partitions*, in *The Mathematical Legacy of Richard P.
+  Stanley*, American Mathematical Society, 2016, p. 12 (equivalent labellings); arXiv:1506.03508.
 * D. Grinberg and V. Reiner, *Hopf algebras in combinatorics*, §5.2.
 -/
 
@@ -160,7 +178,33 @@ theorem isPPartition_sumElim_iff {Q : Type*} [PartialOrder Q] {δ : Q → L} {f 
     · exact absurd hst Sum.not_inr_lt_inl
     · exact hr.lt (Sum.inr_lt_inr_iff.mp hst) hγ
 
+/-- **The P-partitions depend on the labelling only through its relative order on comparable
+pairs**: if two labellings `γ` and `γ'` label the same pairs `s < t` decreasingly, then they have
+the same P-partitions. On a locally finite poset only the covering pairs matter
+(`TauCeti.isPPartition_congr_label`). -/
+theorem isPPartition_congr_label_of_lt {L' : Type*} [LT L'] {γ' : P → L'}
+    (h : ∀ ⦃s t⦄, s < t → (γ t < γ s ↔ γ' t < γ' s)) :
+    IsPPartition γ f ↔ IsPPartition γ' f :=
+  ⟨fun hf => ⟨hf.monotone, fun _ _ hst hγ => hf.lt hst ((h hst).mpr hγ)⟩,
+    fun hf => ⟨hf.monotone, fun _ _ hst hγ => hf.lt hst ((h hst).mp hγ)⟩⟩
+
 end Basic
+
+section Natural
+
+variable [Preorder L] [Preorder σ] {γ : P → L} {f : P → σ}
+
+/-- **P-partitions for a natural labelling**: for a monotone labelling `γ`, in particular for a
+natural (strictly monotone) one, the `(P, γ)`-partitions are the monotone functions. -/
+theorem isPPartition_iff_monotone (hγ : Monotone γ) : IsPPartition γ f ↔ Monotone f :=
+  ⟨IsPPartition.monotone, fun hf => ⟨hf, fun _ _ hst hγ' => absurd hγ' (hγ hst.le).not_gt⟩⟩
+
+/-- **P-partitions for a dual natural labelling**: for a strictly antitone labelling `γ`, the
+`(P, γ)`-partitions are the strictly monotone functions. -/
+theorem isPPartition_iff_strictMono (hγ : StrictAnti γ) : IsPPartition γ f ↔ StrictMono f :=
+  ⟨fun hf _ _ hst => hf.lt hst (hγ hst), fun hf => ⟨hf.monotone, fun _ _ hst _ => hf hst⟩⟩
+
+end Natural
 
 section Covering
 
@@ -196,6 +240,34 @@ theorem isPPartition_congr_label [LocallyFiniteOrder P] {L' : Type*} [LinearOrde
     IsPPartition γ f ↔ IsPPartition γ' f := by
   simp only [isPPartition_iff_covBy]
   exact forall₂_congr fun s t => forall_congr' fun hst => and_congr_right' (imp_congr_left (h hst))
+
+/-- For a monotone `f` with `f s = f t` for a pair `s < t`, increasing strictly along every other
+pair, `f` is a `(P, δ)`-partition exactly when `δ` does not label `s < t` decreasingly. -/
+private theorem isPPartition_iff_not_lt_of_eq {L' : Type*} [LT L'] {δ : P → L'} {f : P → ℕ}
+    {s t : P} (hf : Monotone f) (heq : f s = f t)
+    (hlt : ∀ ⦃u v⦄, u < v → (u ≠ s ∨ v ≠ t) → f u < f v) (hst : s < t) :
+    IsPPartition δ f ↔ ¬ δ t < δ s :=
+  ⟨fun h hδ => (h.lt hst hδ).ne heq, fun h => ⟨hf, fun u v huv hδ => hlt huv <| by
+    by_contra! hne
+    obtain ⟨rfl, rfl⟩ := hne
+    exact h hδ⟩⟩
+
+/-- **When two labellings have the same P-partitions**: on a finite poset, two labellings `γ` and
+`γ'` have the same partitions `f : P → ℕ` exactly when they label the same covering pairs `s ⋖ t`
+decreasingly. Such labellings are called *equivalent* in Gessel's survey of P-partitions (2016,
+p. 12). -/
+theorem isPPartition_congr_label_iff [Finite P] {L' : Type*} [LinearOrder L'] {γ' : P → L'} :
+    (∀ f : P → ℕ, IsPPartition γ f ↔ IsPPartition γ' f) ↔
+      ∀ ⦃s t⦄, s ⋖ t → (γ t < γ s ↔ γ' t < γ' s) := by
+  refine ⟨fun h s t hst => ?_, fun h f => ?_⟩
+  · obtain ⟨f, hf, heq, hlt⟩ := exists_monotone_eq_of_covBy hst
+    rw [← not_iff_not, ← isPPartition_iff_not_lt_of_eq hf heq hlt hst.lt,
+      ← isPPartition_iff_not_lt_of_eq hf heq hlt hst.lt]
+    exact h f
+  · classical
+    have := Fintype.ofFinite P
+    let := Fintype.toLocallyFiniteOrder (α := P)
+    exact isPPartition_congr_label h
 
 /-- **P-partitions of a labelled chain through its descent set**: on the chain `Fin n`, `f` is a
 `(Fin n, u)`-partition exactly when it is monotone and increases strictly from `i` to `i + 1` at
@@ -250,6 +322,14 @@ theorem isPPartition_iff_strictMono_toLex [PartialOrder σ] (hγ : Injective γ)
   isPPartition_iff_monotone_toLex.trans ⟨fun h => h.strictMono_of_injective fun _ _ hst =>
     hγ (congrArg (fun x => (ofLex x).2) hst), StrictMono.monotone⟩
 
+/-- A constant function is a `(P, γ)`-partition exactly when the labelling `γ` is monotone. -/
+@[simp]
+theorem isPPartition_const_iff [Preorder σ] (c : σ) :
+    IsPPartition γ (fun _ => c) ↔ Monotone γ := by
+  rw [monotone_iff_forall_lt]
+  exact ⟨fun h _ _ hst => not_lt.1 fun hγ => lt_irrefl _ (h.lt hst hγ),
+    fun h => ⟨monotone_const, fun _ _ hst hγ => absurd hγ (h hst).not_gt⟩⟩
+
 variable [Fintype P] [LinearOrder σ]
 
 /-- **The fundamental theorem of P-partitions**: for an injective labelling `γ` and values in a
@@ -282,6 +362,22 @@ theorem existsUnique_isPPartition_comp (hγ : Injective γ) {f : P → σ} (hf :
         using (hcomp w.val).mp hw
     exact Subtype.ext <| by
       simp only [← hq, Equiv.trans_assoc, Equiv.symm_trans_self, Equiv.trans_refl]
+
+omit [Fintype P] in
+/-- **The increasing linear extension of a naturally labelled poset**: a finite poset `P` with an
+injective monotone labelling `γ` has exactly one linear extension along which `γ` increases, the
+listing of `P` sorted by `γ`. This is the fundamental theorem of P-partitions for a constant
+partition. -/
+theorem existsUnique_monotone_comp [Finite P] {n : ℕ} (hn : Nat.card P = n) (hγi : Injective γ)
+    (hγ : Monotone γ) :
+    ∃! w : {w : Fin n ≃ P // StrictMono w.symm}, Monotone (γ ∘ w.val) := by
+  have := Fintype.ofFinite P
+  rw [Nat.card_eq_fintype_card] at hn
+  subst hn
+  -- `γ ∘ w` is monotone exactly when a constant function is a partition of the chain of `w`
+  refine (existsUnique_congr fun w => ?_).1
+    (existsUnique_isPPartition_comp hγi ((isPPartition_const_iff ()).2 hγ))
+  exact isPPartition_const_iff (γ := γ ∘ w.val) ()
 
 /-- **The `(P, γ)`-partitions are the union of the partitions of the chains of the linear
 extensions**: for an injective labelling and values in a linear order, `f` is a

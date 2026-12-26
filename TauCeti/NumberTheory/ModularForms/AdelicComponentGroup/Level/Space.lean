@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Arithmetic
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Components
 import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # The adelic quotient for `GL₂` over `ℚ` as a union of quotients of the upper half-plane
@@ -281,17 +280,15 @@ the component `Γ_{g,U}\ℍ`. -/
 def quotientComponentHomeomorph {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {Γ : Subgroup SL(2, ℤ)}
     (h : componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ)) :
     orbitRel.Quotient Γ ℍ ≃ₜ orbitRel.Quotient (componentGroupReal U g) ℍ :=
-  (Γ.orbitRelQuotientHomeomorphMap SpecialLinearGroup.mapGL_smul).trans <|
-    Homeomorph.Quotient.congrRight fun _ _ ↦ by rw [h]
+  Γ.orbitRelQuotientHomeomorphMap SpecialLinearGroup.mapGL_smul h.symm
 
 /-- `quotientComponentHomeomorph` sends the orbit of `z` to the orbit of `z`. -/
 @[simp]
 theorem quotientComponentHomeomorph_mk {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)}
     {Γ : Subgroup SL(2, ℤ)}
     (h : componentGroupReal U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℝ))
-    (z : ℍ) : quotientComponentHomeomorph h (Quotient.mk _ z) = Quotient.mk _ z := by
-  rw [quotientComponentHomeomorph, Homeomorph.trans_apply,
-    Subgroup.orbitRelQuotientHomeomorphMap_mk, Homeomorph.Quotient.congrRight_mk]
+    (z : ℍ) : quotientComponentHomeomorph h (Quotient.mk _ z) = Quotient.mk _ z :=
+  Subgroup.orbitRelQuotientHomeomorphMap_mk _ _ _ z
 
 /-- For compact open `U`, the level space is Hausdorff. -/
 theorem t2Space_levelSpace (hU : IsOpen (U : Set (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))))

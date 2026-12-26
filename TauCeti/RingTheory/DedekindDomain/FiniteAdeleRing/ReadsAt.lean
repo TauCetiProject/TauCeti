@@ -54,6 +54,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
 * `TauCeti.ReadsAt.mem_integralAdeles_iff_mem_sIntegralAdeles`: a finite adele `x` is integral
   exactly when it is integral outside `A` and `π x ∈ O`.
+* `TauCeti.ReadsAt.preimage_univ_pi_inter_integralBox_compl`: a vector has entries in `Ô` exactly
+  when it is integral outside `A` and `π` maps its entries into `O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
   conductor `O`.
 * `TauCeti.ReadsAt.commute`: `F` is commutative.
@@ -259,6 +261,19 @@ theorem mem_integralBox_iff_forall_map_mem {ι : Type*} [Finite ι] {x : ι → 
   simp only [FiniteAdeleRing.mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply,
     smul_eq_mul, h.mem_iff]
 
+include h in
+/-- **`Ô^ι` splits at `A`**: a vector has integral entries exactly when `π` maps its entries into
+`O` and it is integral at every place outside `A`. -/
+theorem preimage_univ_pi_inter_integralBox_compl {ι : Type*} [Finite ι] :
+    (fun x : ι → FiniteAdeleRing R K ↦ π ∘ x) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) ∩
+        (integralBox (K := K) (ι := ι) Aᶜ : Set (ι → FiniteAdeleRing R K)) =
+      Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
+  have h_box : (fun x : ι → FiniteAdeleRing R K ↦ π ∘ x) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) =
+      (integralBox (K := K) (ι := ι) A : Set (ι → FiniteAdeleRing R K)) := by
+    ext x
+    simp [h.mem_integralBox_iff_forall_map_mem]
+  rw [h_box, coe_integralBox_inter_coe_integralBox_compl, coe_piIntegralAdeles]
+
 /-- A map reading `A` takes the same value at an invertible matrix `g` and at the matrix equal to
 `g` at the places of `A` and to `1` elsewhere. -/
 theorem map_cutGL {ι F : Type*} [Fintype ι] [DecidableEq ι] [CommRing F] [TopologicalSpace F]
@@ -402,19 +417,11 @@ theorem measurePreserving_comp [Countable (HeightOneSpectrum R)]
         projectPlaces_mem_integralBox_compl (K := K) A (h.lift ∘ z), ?_⟩
     simp only [h_coe, h.comp_projectPlaces]
     exact funext fun i ↦ h.apply_lift (z i)
-  have h_box : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) =
-      (integralBox (K := K) (ι := p) A : Set (p → FiniteAdeleRing R K)) := by
-    ext b
-    simp [mem_integralBox_iff, projectPlaces_eq_smul, h.mem_iff]
-  have h_pre : (π.toAddMonoidHom.compLeft p) ⁻¹' Set.univ.pi (fun _ ↦ (O : Set F)) ∩
-      (integralBox (K := K) (ι := p) Aᶜ : Set (p → FiniteAdeleRing R K)) =
-        Set.univ.pi fun _ ↦ (integralAdeles R K : Set (FiniteAdeleRing R K)) := by
-    rw [h_box, coe_integralBox_inter_coe_integralBox_compl, coe_piIntegralAdeles]
   have h_eq := Measure.addMeasure_smul_map_restrict_eq_smul
     (finiteVectorMeasure R K p) (Measure.pi fun _ : p ↦ μ) (by rw [h_coe]; exact h_meas) h_lift
     (MeasurableSet.univ_pi fun _ ↦ h.isOpen.measurableSet)
-  rwa [h_pre, h_coe, finiteVectorMeasure_integral, Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ,
-    one_smul, one_smul] at h_eq
+  rwa [h_coe, h.preimage_univ_pi_inter_integralBox_compl, finiteVectorMeasure_integral,
+    Measure.pi_pi, Finset.prod_eq_one fun _ _ ↦ hμ, one_smul, one_smul] at h_eq
 
 open MeasureTheory in
 open scoped Classical in

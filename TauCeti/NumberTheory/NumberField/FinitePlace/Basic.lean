@@ -26,7 +26,8 @@ This file records general facts about the finite places of a number field.
 
 The nonzero values of a finite place are exactly the integer powers of its prime norm
 (`apply_eq_absNorm_zpow`, `exists_ne_zero_apply_eq_absNorm_zpow`), using Mathlib's
-`HeightOneSpectrum.valuation_surjective` for attainment.
+`HeightOneSpectrum.valuation_surjective` for attainment. Hence an element of the completion of norm
+greater than `1` has norm at least the prime norm (`FinitePlace.absNorm_le_norm_of_one_lt_norm`).
 
 The valuation dictionary `FinitePlace.mk_apply_le_one_iff` and
 `FinitePlace.mk_apply_eq_one_iff` compares the finite-place absolute value with the adic valuation.
@@ -190,6 +191,18 @@ theorem norm_adicCompletion_eq_absNorm_zpow (v : HeightOneSpectrum (𝓞 K))
     ‖x‖ = (v.asIdeal.absNorm : ℝ) ^ WithZero.log (Valued.v x) := by
   rw [norm_def, WithZeroMulInt.toNNReal_neg_apply _ ((Valued.v).ne_zero_iff.mpr hx),
     NNReal.coe_zpow, NNReal.coe_natCast]
+
+/-- An element of the `v`-adic completion of norm greater than `1` has norm at least the norm of
+`v`. -/
+theorem absNorm_le_norm_of_one_lt_norm (v : HeightOneSpectrum (𝓞 K)) {x : v.adicCompletion K}
+    (hx : 1 < ‖x‖) : (v.asIdeal.absNorm : ℝ) ≤ ‖x‖ := by
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact hx.not_ge (by simp)
+  have hN : (1 : ℝ) < v.asIdeal.absNorm :=
+    mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top
+  rw [norm_adicCompletion_eq_absNorm_zpow v hx0] at hx ⊢
+  simpa using zpow_le_zpow_right₀ hN.le (Int.add_one_le_iff.2 ((one_lt_zpow_iff_right₀ hN).1 hx))
 
 /-- Every integer power of the prime norm occurs as a nonzero finite-place value. -/
 theorem exists_ne_zero_apply_eq_absNorm_zpow (v : FinitePlace K) (n : ℤ) :

@@ -11,12 +11,12 @@ public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Length.Free
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
-import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 import TauCeti.Order.Interval.Set.OrdConnected
 import TauCeti.RingTheory.LocalRing.CovBy
+import TauCeti.RingTheory.OrderOfVanishing.Basic
 
 /-!
 # The length index of two lattices
@@ -69,6 +69,11 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_inv_smul_inf`: `idx(t⁻¹B ⊓ W, B ⊓ W) = v(t) · dim W` for a subspace `W`.
 * `Submodule.lengthIndex_inf_mono`, `Submodule.lengthIndex_inf_le`: for `B ≤ A`, the index of
   `B ⊓ P` in `A ⊓ P` increases with the submodule `P` and is at most `idx(A, B)`.
+* `Submodule.Commensurable.lengthIndex_inf_add_lengthIndex_inf`,
+  `Submodule.lengthIndex_inf_add_lengthIndex_inf`: the index is additive on the intersections of
+  three commensurable submodules, for instance three full lattices, with a submodule.
+* `Submodule.lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul`: if `tA ≤ B`, then
+  `idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P) ≤ v(t) · (dim Q - dim P)` for subspaces `P ≤ Q`.
 * `Submodule.lengthIndex_inf_le_log_ordFrac_mul_finrank_add`: for every subspace `W` and `t ∈ Kˣ`,
   `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) / B)`; with `t = ϖ ^ d` this is
   `Submodule.lengthIndex_inf_le_mul_finrank_add`, the bound of the index on subspaces.
@@ -225,6 +230,13 @@ theorem Commensurable.lengthIndex_add_lengthIndex {A B C : Submodule R M}
   rw [hA.lengthIndex_eq_sub hB hDA hDB, hB.lengthIndex_eq_sub hC hDB inf_le_right,
     hA.lengthIndex_eq_sub hC hDA inf_le_right]
   ring
+
+/-- The index is additive on the intersections of three commensurable submodules with a submodule
+`P`: `idx(A ⊓ P, B ⊓ P) + idx(B ⊓ P, C ⊓ P) = idx(A ⊓ P, C ⊓ P)`. -/
+theorem Commensurable.lengthIndex_inf_add_lengthIndex_inf {A B C : Submodule R M}
+    (hAB : A.Commensurable B) (hBC : B.Commensurable C) (P : Submodule R M) :
+    lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
+  (hAB.inf (.refl P)).lengthIndex_add_lengthIndex (hBC.inf (.refl P))
 
 end Ring
 
@@ -494,6 +506,33 @@ theorem lengthIndex_inv_smul_inf [Nontrivial O] (B : Submodule O V) [B.IsFullLat
     lengthIndex_map (f := W.subtype.restrictScalars O) W.injective_subtype,
     lengthIndex_comap_inv_smul K B W t]
 
+/-- The index is additive on the intersections of three full lattices with a submodule `P` (for
+instance a subspace of `V`, as an `O`-submodule):
+`idx(A ⊓ P, B ⊓ P) + idx(B ⊓ P, C ⊓ P) = idx(A ⊓ P, C ⊓ P)`. -/
+theorem lengthIndex_inf_add_lengthIndex_inf (A B C : Submodule O V) [A.IsFullLattice K]
+    [B.IsFullLattice K] [C.IsFullLattice K] (P : Submodule O V) :
+    lengthIndex (A ⊓ P) (B ⊓ P) + lengthIndex (B ⊓ P) (C ⊓ P) = lengthIndex (A ⊓ P) (C ⊓ P) :=
+  (IsFullLattice.commensurable K A B).lengthIndex_inf_add_lengthIndex_inf
+    (IsFullLattice.commensurable K B C) P
+
+/-- **Growth of the index along subspaces.** For full lattices `A`, `B` and `t ∈ Kˣ` with
+`t A ≤ B`, and for subspaces `P ≤ Q` of `V`, the difference
+`idx(A ⊓ Q, B ⊓ Q) - idx(A ⊓ P, B ⊓ P)` is at most `v(t) · (dim Q - dim P)`, with
+`v = log ∘ Ring.ordFrac O`. -/
+theorem lengthIndex_inf_sub_lengthIndex_inf_le_log_ordFrac_mul [Nontrivial O] {A B : Submodule O V}
+    [A.IsFullLattice K] [B.IsFullLattice K] {t : Kˣ} (h : t • A ≤ B) {P Q : Submodule K V}
+    (hPQ : P ≤ Q) :
+    lengthIndex (A ⊓ Q.restrictScalars O) (B ⊓ Q.restrictScalars O) -
+        lengthIndex (A ⊓ P.restrictScalars O) (B ⊓ P.restrictScalars O) ≤
+      WithZero.log (Ring.ordFrac O (t : K)) * (finrank K Q - finrank K P) := by
+  -- Both sides are compared with the index of `A` in `t⁻¹B`, which increases with the subspace.
+  have hmono := lengthIndex_inf_mono K (A := t⁻¹ • B) (B := A)
+    (pointwise_smul_le_iff.1 h) (restrictScalars_mono O hPQ)
+  have hadd (W : Submodule K V) := lengthIndex_inf_add_lengthIndex_inf K (t⁻¹ • B) A B
+    (W.restrictScalars O)
+  simp only [lengthIndex_inv_smul_inf] at hadd
+  linarith [hadd P, hadd Q]
+
 /-- **The index on subspaces.** For full lattices `A`, `B`, a subspace `W` of `V` and `t ∈ Kˣ`,
 `idx(A ⊓ W, B ⊓ W) ≤ v(t) · dim W + length ((tA + B) ⧸ B)`, with `v = log ∘ Ring.ordFrac O`. -/
 theorem lengthIndex_inf_le_log_ordFrac_mul_finrank_add [Nontrivial O] {A B : Submodule O V}
@@ -554,8 +593,8 @@ theorem lengthIndex_inf_le_mul_finrank_add {A B : Submodule O V} [A.IsFullLattic
     lengthIndex (A ⊓ W.restrictScalars O) (B ⊓ W.restrictScalars O) ≤
       d * finrank K W + (length O (↥(t • A ⊔ B) ⧸ B.comap (t • A ⊔ B).subtype)).toNat := by
   have h := lengthIndex_inf_le_log_ordFrac_mul_finrank_add K (A := A) (B := B) W t
-  rwa [ht, map_zpow₀, Ring.ordFrac_irreducible hϖ, WithZero.log_zpow, WithZero.log_exp,
-    smul_eq_mul, mul_one] at h
+  rwa [ht, Ring.log_ordFrac_zpow_of_prime hϖ.prime] at h
+
 end DiscreteValuationRing
 
 end Submodule
