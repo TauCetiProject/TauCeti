@@ -126,39 +126,25 @@ theorem nodal_error_tendsto_zero_of_forall_norm_oneStepDefect_le (hh₀ : 0 < h�
     (hH : Tendsto H l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ i in l, ∀ n, ‖y (adaptiveRun Φ (w i) (P i) (θ i) T (H i) (s₀ i) n).time -
       (adaptiveRun Φ (w i) (P i) (θ i) T (H i) (s₀ i) n).value‖ < ε := by
-  -- The Grönwall bound over the whole interval, of length `x = max (T - a) 0`, tends to the one
-  -- without initial error, which is at most `ε / 2` for a small rate `τ`.
-  set x := max (T - a) 0
-  obtain ⟨τ, hτ, hτε⟩ := exists_pos_gronwallBound_le L x (half_pos hε)
-  obtain ⟨δ, hδ, hdefτ⟩ := hdef τ hτ
-  have hbound : ∀ᶠ i in l, gronwallBound ‖y a - (s₀ i).value‖ L τ x < ε := by
-    have h₁ := ((tendsto_const_nhds.sub hy).norm (a := y a - y a)).mul_const (Real.exp (L * x))
-    rw [sub_self, norm_zero, zero_mul] at h₁
-    filter_upwards [h₁.eventually (gt_mem_nhds (half_pos hε))] with i hi
-    rw [gronwallBound_eq_mul_exp_add_mul] at hτε ⊢
-    linarith
-  filter_upwards [hbound, hθ, hP, hp₀, ha, hH.eventually (Iic_mem_nhds hh₀),
-    hH.eventually (Iic_mem_nhds hδ)] with i hbound hθ hP hp₀ ha hHi hHδ n
+  obtain ⟨δ, hδ, hconv⟩ := exists_forall_norm_sub_oneStepSeq_le_of_forall_norm_oneStepDefect_le hh₀
+    hΦ hdef (half_pos hε)
+  have hinit : ∀ᶠ i in l, ‖y a - (s₀ i).value‖ < min δ ε := by
+    simpa only [dist_eq_norm, norm_sub_rev] using Metric.tendsto_nhds.1 hy _ (lt_min hδ hε)
+  filter_upwards [hinit, hθ, hP, hp₀, ha, hH.eventually (Iic_mem_nhds hδ)]
+    with i hinit hθ hP hp₀ ha hHδ n
   subst ha
-  have hH₀ := hp₀.1.trans hp₀.2
-  have hle (k : ℕ) (h : (s₀ i).time ≤ T) :=
-    adaptiveRun_time_le (Φ := Φ) (w := w i) (P := P i) (Hmax := H i) hθ.1 hθ.2 h k
-  have hmono := monotone_adaptiveRun_time (Φ := Φ) (w := w i) (T := T) hθ.1 hH₀ hP hp₀.1
-  have hge (k : ℕ) : (s₀ i).time ≤ (adaptiveRun Φ (w i) (P i) (θ i) T (H i) (s₀ i) k).time := by
-    simpa using hmono k.zero_le
-  refine (norm_sub_adaptiveRun_value_le (L := L) (C := τ) (p := 0) hθ.1 hθ.2 hP hp₀.1 hp₀.2
-    (fun k hk ↦ ?_)
-    (fun t h ht hh hhH hhT ↦ by simpa using hdefτ t h ht hh (hhH.trans hHδ) hhT) n).trans_lt ?_
-  · refine hΦ _ _ (hge k) (adaptiveStepSeq_nonneg hθ.1 hH₀ hP hp₀.1 k)
-      ((adaptiveStepSeq_le hθ.1 hθ.2 hH₀ hp₀.2 k).trans hHi) ?_
-    rw [adaptiveStepSeq_def, add_sub_cancel]
-    exact hle _ ((hge k).trans hk.le)
-  · rw [pow_zero, mul_one]
-    refine (gronwallBound_mono (norm_nonneg _) hτ.le L.coe_nonneg ?_).trans_lt hbound
-    rcases le_total (s₀ i).time T with h | h
-    · exact le_max_of_le_left (sub_le_sub_right (hle n h) _)
-    · rw [adaptiveRun_eq_of_le_time (n := 0) (by simpa using h) n.zero_le]
-      simp [x]
+  rcases le_total (s₀ i).time T with hT | hT
+  · have hH₀ := hp₀.1.trans hp₀.2
+    have htime := adaptiveRun_time_le (Φ := Φ) (w := w i) (P := P i) (Hmax := H i) hθ.1 hθ.2 hT n
+    rw [adaptiveRun_time_eq_meshNode] at htime
+    rw [adaptiveRun_value_eq_oneStepSeq, adaptiveRun_time_eq_meshNode]
+    exact (hconv _ _ n (hinit.le.trans (min_le_left _ _)) (fun k _ ↦
+      ⟨adaptiveStepSeq_nonneg hθ.1 hH₀ hP hp₀.1 k,
+        (adaptiveStepSeq_le hθ.1 hθ.2 hH₀ hp₀.2 k).trans hHδ⟩) htime n le_rfl).trans_lt
+      (half_lt_self hε)
+  · -- The run does not move, so its error is the initial one.
+    rw [adaptiveRun_eq_of_le_time (n := 0) (by simpa using hT) n.zero_le]
+    simpa using hinit.trans_le (min_le_right _ _)
 
 /-- **Convergence without estimator reliability, for a method of positive order.** This is
 `TauCeti.nodal_error_tendsto_zero_of_forall_norm_oneStepDefect_le` for a defect of at most
