@@ -12,7 +12,7 @@ import TauCeti.Analysis.SpecificLimits.Averaging
 /-!
 # Weak ergodicity of time-inhomogeneous Markov chains
 
-A time-inhomogeneous Markov chain on a finite state space, with transition `P k` from time `k`
+A time-inhomogeneous Markov chain on a measurable space, with transition `P k` from time `k`
 to time `k + 1`, is *weakly ergodic* (`TauCeti.IsWeaklyErgodic`) if it forgets its initial
 state from every starting time: for every `m`, the Dobrushin coefficient of the transition
 kernel `TauCeti.inhomProd P m n` from time `m` to time `m + n` tends to `0` as `n → ∞`. The
@@ -90,7 +90,7 @@ theorem IsWeaklyErgodic.exists_strictMono_not_summable {P : ℕ → Kernel S S}
     linarith [hle j.lt_succ_self]
   exact absurd (ge_of_tendsto' hs.tendsto_atTop_zero hterm) (by norm_num)
 
-variable [Finite S] {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
+variable {P : ℕ → Kernel S S} [∀ k, IsMarkovKernel (P k)]
 
 /-- The coefficient of an interval is at most the product of the coefficients of two consecutive
 subintervals. -/
@@ -163,7 +163,7 @@ theorem IsWeaklyErgodic.of_not_summable {k : ℕ → ℕ} (hk : StrictMono k)
   exact (tendsto_iff_tendsto_subseq_of_antitone (dobrushinCoeff_inhomProd_antitone m) hφ).2
     (squeeze_zero (fun _ ↦ Kernel.tvBetweenStarts_nonneg) hle hprod)
 
-/-- **The block criterion.** A sequence of Markov kernels on a finite state space is weakly
+/-- **The block criterion.** A sequence of Markov kernels on a measurable space is weakly
 ergodic if and only if, for some strictly increasing sequence of times `k`, the coefficients `δ_j`
 of the blocks from `k j` to `k (j + 1)` satisfy `∑ j, (1 - δ_j) = ∞`
 (Mitra–Romeo–Sangiovanni-Vincentelli, Theorem 4.1, after Seneta and Isaacson–Madsen). -/

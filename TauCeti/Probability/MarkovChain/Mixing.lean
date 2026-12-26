@@ -25,10 +25,11 @@ laws. Both are real-valued suprema of half of Mathlib's total variation distance
 zero for an empty or unbounded family. For a Markov kernel, the distance between starts lies
 in `[0, 1]`, as does the distance to a reference probability measure.
 
-For a Markov kernel on a finite state space with measurable singletons, both distances are
-nonincreasing. If the space is also nonempty, point starts attain the worst-case distances over
-all initial probability laws. The distance between starts is submultiplicative and bounds the
-factor by which additional steps contract the distance to an invariant probability measure.
+For a Markov kernel on any measurable space, the distance between starts is nonincreasing and
+submultiplicative, and it bounds the factor by which additional steps contract the distance to an
+invariant probability measure. On a finite state space with measurable singletons the distance to
+a reference measure is nonincreasing too. If the space is also nonempty, point starts attain the
+worst-case distances over all initial probability laws.
 
 `Kernel.mixingTime κ π ε` is the least time `t` with `κ.tvToStationary π t ≤ ε`, as an element
 of `ℕ∞`, with value `⊤` if there is no such time.
@@ -45,10 +46,9 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   finite space with measurable singletons, point starts attain the worst-case distances over
   all initial probability laws.
 * `Kernel.tvToStationary_antitone` and `Kernel.tvBetweenStarts_antitone`: for a Markov kernel
-  on a finite space with measurable singletons, both distances are nonincreasing.
+  both distances are nonincreasing, the first on a finite space with measurable singletons.
 * `Kernel.dobrushinCoeff_comp_le`: the coefficient of a composition is at most the product of
-  the coefficients when the first kernel is Markov and the second is finite, on a finite state
-  space with measurable singletons.
+  the coefficients when the first kernel is Markov and the second is finite.
 * `Kernel.tvBetweenStarts_eq_dobrushinCoeff_pow`: `D(t)` is the Dobrushin coefficient of `κ ^ t`.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
@@ -215,14 +215,14 @@ theorem tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (κ : Kern
 
 /-- The worst-case distance between starts is at most twice the distance to any fixed finite
 measure. -/
-theorem tvBetweenStarts_le_two_mul_tvToStationary [Finite α] [IsFiniteMeasure π] :
+theorem tvBetweenStarts_le_two_mul_tvToStationary [IsFiniteKernel κ] [IsFiniteMeasure π] :
     κ.tvBetweenStarts t ≤ 2 * κ.tvToStationary π t := by
   rw [tvBetweenStarts_def]
   refine Real.iSup_le (fun ⟨x, y⟩ ↦ ?_) (mul_nonneg (by norm_num) tvToStationary_nonneg)
   have h := tvDist_triangle ((κ ^ t) x) π ((κ ^ t) y)
   rw [tvDist_comm π] at h
-  linarith [κ.tvDist_pow_apply_div_two_le_tvToStationary (π := π) (t := t) x,
-    κ.tvDist_pow_apply_div_two_le_tvToStationary (π := π) (t := t) y]
+  linarith [κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (π := π) (t := t) x,
+    κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel (π := π) (t := t) y]
 
 section ProbabilityBounds
 
@@ -362,11 +362,11 @@ theorem mixingTime_eq_zero_of_one_le [IsProbabilityMeasure π] (hε : 1 ≤ ε) 
 
 end MixingTime
 
-variable [Finite α] (κ)
+variable (κ)
 
 /-- The distance after `t` steps from any initial distribution to a fixed measure is bounded
 by the worst-case distance from point starts. -/
-theorem tvDist_pow_comp_div_two_le_tvToStationary [MeasurableSingletonClass α]
+theorem tvDist_pow_comp_div_two_le_tvToStationary [Finite α] [MeasurableSingletonClass α]
     [IsFiniteKernel κ] (μ : Measure α) [IsProbabilityMeasure μ] :
     tvDist ((κ ^ t : Kernel α α) ∘ₘ μ) π / 2 ≤ κ.tvToStationary π t := by
   by_cases hπ : IsFiniteMeasure π
@@ -394,7 +394,7 @@ theorem tvDist_pow_comp_le_mul_tvBetweenStarts [IsFiniteKernel κ] (μ ν : Meas
       tvDist μ ν / 2 * κ.tvBetweenStarts t := by
   have h := Measure.tvDist_comp_le_mul (κ ^ t) (μ := μ) (ν := ν) (by simp) (.of_forall mem_univ)
     (.of_forall mem_univ) (c := κ.tvBetweenStarts t) fun x _ y _ ↦ by
-      linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := t) x y]
+      linarith [κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := t) x y]
   linarith
 
 /-- After `t` steps, any two initial distributions have distance at most the worst-case
@@ -407,7 +407,8 @@ theorem tvDist_pow_comp_div_two_le_tvBetweenStarts [IsFiniteKernel κ] (μ ν : 
 
 /-- The worst-case distance to the reference measure is attained over all initial
 probability laws, including point masses. -/
-theorem isGreatest_tvToStationary [MeasurableSingletonClass α] [Nonempty α] [IsFiniteKernel κ] :
+theorem isGreatest_tvToStationary [Finite α] [MeasurableSingletonClass α] [Nonempty α]
+    [IsFiniteKernel κ] :
     IsGreatest (range fun μ : ProbabilityMeasure α ↦
       tvDist ((κ ^ t : Kernel α α) ∘ₘ (μ : Measure α)) π / 2)
       (κ.tvToStationary π t) := by
@@ -421,7 +422,7 @@ theorem isGreatest_tvToStationary [MeasurableSingletonClass α] [Nonempty α] [I
 
 /-- The worst-case distance between starts is attained over all pairs of initial
 probability laws, including pairs of point masses. -/
-theorem isGreatest_tvBetweenStarts [Nonempty α] [IsFiniteKernel κ] :
+theorem isGreatest_tvBetweenStarts [Finite α] [Nonempty α] [IsFiniteKernel κ] :
     IsGreatest (range fun z : ProbabilityMeasure α × ProbabilityMeasure α ↦
       tvDist ((κ ^ t : Kernel α α) ∘ₘ (z.1 : Measure α))
         ((κ ^ t : Kernel α α) ∘ₘ (z.2 : Measure α)) / 2)
@@ -440,14 +441,13 @@ worst-case distance between starts. -/
 theorem tvToStationary_le_tvBetweenStarts [IsFiniteKernel κ] [IsProbabilityMeasure π]
     (hπ : κ.Invariant π) :
     κ.tvToStationary π t ≤ κ.tvBetweenStarts t := by
-  have : Nonempty α := nonempty_of_isProbabilityMeasure π
-  refine tvToStationary_le_iff.mpr fun x ↦ ?_
+  rw [tvToStationary_def]
+  refine Real.iSup_le (fun x ↦ ?_) tvBetweenStarts_nonneg
   simpa only [Measure.dirac_bind (κ ^ t).measurable, hπ.pow_comp] using
     κ.tvDist_pow_comp_div_two_le_tvBetweenStarts (t := t) (Measure.dirac x) π
 
 /-- The Dobrushin coefficient of a composition is at most the product of the coefficients
-when the first kernel is Markov and the second is finite, on a finite state space with
-measurable singletons. -/
+when the first kernel is Markov and the second is finite. -/
 theorem dobrushinCoeff_comp_le (κ η : Kernel α α) [IsMarkovKernel κ] [IsFiniteKernel η] :
     (η ∘ₖ κ).dobrushinCoeff ≤ κ.dobrushinCoeff * η.dobrushinCoeff := by
   have hκ : 0 ≤ κ.dobrushinCoeff := tvBetweenStarts_nonneg
@@ -458,7 +458,8 @@ theorem dobrushinCoeff_comp_le (κ η : Kernel α α) [IsMarkovKernel κ] [IsFin
       tvDist (η ∘ₘ κ x) (η ∘ₘ κ y) / 2 ≤ tvDist (κ x) (κ y) / 2 * η.dobrushinCoeff := by
     simpa only [pow_one] using η.tvDist_pow_comp_le_mul_tvBetweenStarts (t := 1) (κ x) (κ y)
   have hrows : tvDist (κ x) (κ y) / 2 ≤ κ.dobrushinCoeff := by
-    simpa only [pow_one] using κ.tvDist_pow_apply_div_two_le_tvBetweenStarts (t := 1) x y
+    simpa only [pow_one] using
+      κ.tvDist_pow_apply_div_two_le_tvBetweenStarts_of_isFiniteKernel (t := 1) x y
   rw [comp_apply, comp_apply]
   exact hcontract.trans (mul_le_mul_of_nonneg_right hrows hη)
 
@@ -475,16 +476,17 @@ theorem tvBetweenStarts_add_le :
 most the distance to stationarity at time `s` times the distance between starts at time `t`. -/
 theorem tvToStationary_add_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) :
     κ.tvToStationary π (s + t) ≤ κ.tvToStationary π s * κ.tvBetweenStarts t := by
-  have : Nonempty α := nonempty_of_isProbabilityMeasure π
-  refine tvToStationary_le_iff.mpr fun x ↦ ?_
+  rw [tvToStationary_def]
+  refine Real.iSup_le (fun x ↦ ?_) (mul_nonneg tvToStationary_nonneg tvBetweenStarts_nonneg)
   rw [Nat.add_comm, Kernel.pow_add, Kernel.comp_apply]
   have h := κ.tvDist_pow_comp_le_mul_tvBetweenStarts (t := t) ((κ ^ s) x) π
   rw [hπ.pow_comp] at h
-  exact h.trans (mul_le_mul_of_nonneg_right (κ.tvDist_pow_apply_div_two_le_tvToStationary x)
-    tvBetweenStarts_nonneg)
+  exact h.trans (mul_le_mul_of_nonneg_right
+    (κ.tvDist_pow_apply_div_two_le_tvToStationary_of_isFiniteKernel x) tvBetweenStarts_nonneg)
 
 /-- The worst-case distance to any fixed measure is nonincreasing in time. -/
-theorem tvToStationary_antitone [MeasurableSingletonClass α] : Antitone (κ.tvToStationary π) := by
+theorem tvToStationary_antitone [Finite α] [MeasurableSingletonClass α] :
+    Antitone (κ.tvToStationary π) := by
   intro s t hst
   obtain ⟨u, rfl⟩ := Nat.exists_eq_add_of_le hst
   rw [tvToStationary_def]
@@ -502,7 +504,7 @@ theorem tvBetweenStarts_antitone : Antitone κ.tvBetweenStarts := by
 /-- The mixing time is at most `t` exactly when the distance to the reference measure is at most
 `ε` at time `t`, since this distance is nonincreasing in time. -/
 @[simp]
-theorem mixingTime_le_iff [MeasurableSingletonClass α] {ε : ℝ} :
+theorem mixingTime_le_iff [Finite α] [MeasurableSingletonClass α] {ε : ℝ} :
     κ.mixingTime π ε ≤ t ↔ κ.tvToStationary π t ≤ ε :=
   mixingTime_le_iff_exists.trans
     ⟨fun ⟨_, hst, hs⟩ ↦ (tvToStationary_antitone hst).trans hs, fun h ↦ ⟨t, le_rfl, h⟩⟩
@@ -533,7 +535,7 @@ theorem tvToStationary_mul_le [IsProbabilityMeasure π] (hπ : κ.Invariant π) 
   (tvToStationary_le_tvBetweenStarts κ hπ).trans <| (tvBetweenStarts_mul_le k).trans <|
     pow_le_pow_left₀ tvBetweenStarts_nonneg tvBetweenStarts_le_two_mul_tvToStationary k
 
-variable [MeasurableSingletonClass α]
+variable [Finite α] [MeasurableSingletonClass α]
 
 /-- For an invariant probability measure and `0 < ε`, the mixing time `t_mix(ε)` is at most
 `⌈log₂ ε⁻¹⌉ t_mix(1/4)`. -/

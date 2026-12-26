@@ -158,11 +158,6 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
     (hν : ∀ᵐ x ∂ν, x ∈ s) {c : ℝ} (h : ∀ x ∈ s, ∀ y ∈ s, tvDist (κ x) (κ y) ≤ 2 * c) :
     tvDist (κ ∘ₘ μ) (κ ∘ₘ ν) ≤ c * tvDist μ ν := by
   have : IsFiniteMeasure ν := ⟨hmass ▸ measure_lt_top μ univ⟩
-  rcases eq_or_ne μ 0 with rfl | hμ0
-  · obtain rfl : ν = 0 := measure_univ_eq_zero.1 (hmass.symm.trans (by simp))
-    simp
-  have : NeZero μ := ⟨hμ0⟩
-  obtain ⟨x₀, hx₀⟩ := hμ.exists
   -- The distance of the mixtures is the difference of the means of `G x = κ x tᶜ - κ x t`.
   obtain ⟨t, ht⟩ := exists_isHahnDecomposition (κ ∘ₘ μ) (κ ∘ₘ ν)
   have hm {A : Set β} (hA : MeasurableSet A) : Measurable fun x ↦ (κ x).real A :=
@@ -175,19 +170,15 @@ theorem tvDist_comp_le_mul (κ : Kernel α β) [IsFiniteKernel κ] {μ ν : Meas
       bind_apply_real κ.aemeasurable ht.measurableSet (.of_forall fun _ ↦ measure_ne_top _ _),
       bind_apply_real κ.aemeasurable ht.measurableSet.compl
         (.of_forall fun _ ↦ measure_ne_top _ _)]
-  have hosc {x y : α} (hx : x ∈ s) (hy : y ∈ s) : G x - 2 * c ≤ G y := by
+  have hosc (x : α) (hx : x ∈ s) (y : α) (hy : y ∈ s) : G x - G y ≤ 2 * c := by
     have h1 := abs_measureReal_sub_le_tvDist (μ := (κ x).restrict t) (ν := (κ y).restrict t) .univ
     have h2 := abs_measureReal_sub_le_tvDist (μ := (κ x).restrict tᶜ) (ν := (κ y).restrict tᶜ) .univ
     have h3 := tvDist_restrict_add_compl (μ := κ x) (ν := κ y) ht.measurableSet
     simp only [measureReal_restrict_apply_univ] at h1 h2
     linarith [h x hx y hy, (abs_le.1 h1).1, (abs_le.1 h2).2]
-  have hmem (x : α) (hx : x ∈ s) : G x ∈ Icc (sInf (G '' s)) (sInf (G '' s) + 2 * c) := by
-    refine ⟨csInf_le ⟨G x₀ - 2 * c, forall_mem_image.2 fun y hy ↦ hosc hx₀ hy⟩
-      (mem_image_of_mem G hx), ?_⟩
-    linarith [le_csInf ⟨_, mem_image_of_mem G hx₀⟩ (forall_mem_image.2 fun y hy ↦ hosc hx hy)]
   have hGm : Measurable G := (hm ht.measurableSet.compl).sub (hm ht.measurableSet)
-  have hint := abs_integral_sub_integral_le_mul_tvDist_div_two hmass
-    hGm.aestronglyMeasurable hGm.aestronglyMeasurable (hμ.mono hmem) (hν.mono hmem)
+  have hint := abs_integral_sub_integral_le_mul_tvDist_div_two_of_sub_le hmass
+    hGm.aestronglyMeasurable hGm.aestronglyMeasurable hμ hν hosc
   rw [hG μ, hG ν] at hint
   rw [ht.tvDist_eq]
   linarith [(abs_le.1 hint).2]
