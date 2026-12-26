@@ -50,6 +50,36 @@ namespace CategoryTheory.InjectiveResolution
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {X Y : C}
   (R : InjectiveResolution Y)
 
+omit [HasExt C] in
+/-- The degree-zero cocycle `R.ι.f 0` of the cochain complex `Hom(Y, R)`, as a morphism
+`Y ⟶ R` of complexes in the homotopy category, is the augmentation `R.ι'`. -/
+private lemma equivHomShift_symm_fromSingleMk_ι :
+    Cocycle.equivHomShift.symm (Cocycle.fromSingleMk
+      (R.ι.f 0 ≫ (R.cochainComplexXIso (0 : ℕ) 0 rfl).inv) (zero_add _) ((1 : ℕ) : ℤ) (by simp)
+        (by rw [R.cochainComplex_d _ _ 0 1 rfl rfl]
+            simp [reassoc_of% R.ι_f_zero_comp_complex_d])) =
+      ShiftedHom.mk₀ ((0 : ℕ) : ℤ) Nat.cast_zero R.ι' := by
+  apply Cocycle.equivHomShift.injective
+  rw [AddEquiv.apply_symm_apply]
+  ext p q hpq
+  by_cases hp : p = 0
+  · subst hp
+    obtain rfl : q = 0 := by lia
+    simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, Cochain.fromSingleMk_v, ι'_f_zero,
+      Cochain.rightUnshift_v _ _ _ _ _ _ _ (add_zero _), shiftFunctorZero'_eq_shiftFunctorZero,
+      shiftFunctorZero_inv_app_f]
+  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hp).eq_of_src _ _
+
+/-- The class of the augmentation `Y ⟶ R⁰` of an injective resolution `R` of `Y`, a cocycle of
+degree zero, is the identity of `Y` in `Ext⁰(Y, Y)`. -/
+lemma extMk_ι_f_zero :
+    R.extMk (R.ι.f 0) 1 rfl R.ι_f_zero_comp_complex_d = Ext.mk₀ (𝟙 Y) := by
+  have := HasDerivedCategory.standard C
+  ext
+  rw [extMk_hom, Ext.mk₀_hom, equivHomShift_symm_fromSingleMk_ι, ShiftedHom.map_mk₀,
+    ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀]
+  simp
+
 /-- The class of a degree-zero cocycle `f : X ⟶ I⁰` of an injective resolution in `Ext⁰` vanishes
 only if `f` is zero. This is the degree-zero counterpart of
 `CategoryTheory.InjectiveResolution.extMk_eq_zero_iff`. -/

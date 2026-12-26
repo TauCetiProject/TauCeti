@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Injective.Ext
-public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import TauCeti.Algebra.Homology.Ext.Map.AcyclicResolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Ext
 
 /-!
 # Exact functors and classes of cocycles of injective resolutions
@@ -46,36 +45,6 @@ namespace CategoryTheory.InjectiveResolution
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C] {Y : C}
   (R : InjectiveResolution Y)
-
-omit [HasExt C] in
-/-- The degree-zero cocycle `R.ι.f 0` of the cochain complex `Hom(Y, R)`, as a morphism
-`Y ⟶ R` of complexes in the homotopy category, is the augmentation `R.ι'`. -/
-private lemma equivHomShift_symm_fromSingleMk_ι :
-    Cocycle.equivHomShift.symm (Cocycle.fromSingleMk
-      (R.ι.f 0 ≫ (R.cochainComplexXIso (0 : ℕ) 0 rfl).inv) (zero_add _) ((1 : ℕ) : ℤ) (by simp)
-        (by rw [R.cochainComplex_d _ _ 0 1 rfl rfl]
-            simp [reassoc_of% R.ι_f_zero_comp_complex_d])) =
-      ShiftedHom.mk₀ ((0 : ℕ) : ℤ) Nat.cast_zero R.ι' := by
-  apply Cocycle.equivHomShift.injective
-  rw [AddEquiv.apply_symm_apply]
-  ext p q hpq
-  by_cases hp : p = 0
-  · subst hp
-    obtain rfl : q = 0 := by lia
-    simp [Cocycle.equivHomShift_apply, ShiftedHom.mk₀, Cochain.fromSingleMk_v, ι'_f_zero,
-      Cochain.rightUnshift_v _ _ _ _ _ _ _ (add_zero _), shiftFunctorZero'_eq_shiftFunctorZero,
-      shiftFunctorZero_inv_app_f]
-  · exact (HomologicalComplex.isZero_single_obj_X _ _ _ _ hp).eq_of_src _ _
-
-/-- The class of the augmentation `Y ⟶ R⁰` of an injective resolution `R` of `Y`, a cocycle of
-degree zero, is the identity of `Y` in `Ext⁰(Y, Y)`. -/
-lemma extMk_ι_f_zero :
-    R.extMk (R.ι.f 0) 1 rfl R.ι_f_zero_comp_complex_d = Ext.mk₀ (𝟙 Y) := by
-  have := HasDerivedCategory.standard C
-  ext
-  rw [extMk_hom, Ext.mk₀_hom, equivHomShift_symm_fromSingleMk_ι, ShiftedHom.map_mk₀,
-    ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀]
-  simp
 
 /-- The extension class of the `n`-th truncation `Y ⟶ R⁰ ⟶ ⋯ ⟶ Rⁿ ⟶ Zⁿ⁺¹` of an injective resolution
 is Mathlib's class of the inclusion of the cocycles `Zⁿ⁺¹ ⟶ Rⁿ⁺¹`, up to the sign
@@ -127,7 +96,7 @@ private lemma extMk_congr {X : C} {n : ℕ} {f g : X ⟶ R.cocomplex.X n} (h : f
 
 /-- The class `CochainComplex.extMk` of a cocycle of an injective resolution is Mathlib's class of
 the same cocycle multiplied by the sign `(-1)^(n(n + 1)/2)`. -/
-lemma cochainComplex_extMk_eq {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
+lemma cocomplex_extMk_eq_negOnePow_smul {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
     (hf : f ≫ R.cocomplex.d n (n + 1) = 0) :
     R.cocomplex.extMk (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ f hf =
       R.extMk (((n * (n + 1) / 2 : ℕ) : ℤ).negOnePow • f) (n + 1) rfl (by simp [hf]) := by
@@ -146,12 +115,12 @@ lemma cochainComplex_extMk_eq {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
 
 /-- The class of a cocycle, written as the class `CochainComplex.extMk` computed from the
 truncated resolution, up to the sign `(-1)^(n(n + 1)/2)`. -/
-private lemma extMk_eq_cochainComplex_extMk {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
+private lemma extMk_eq_cocomplex_extMk {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
     (hf : f ≫ R.cocomplex.d n (n + 1) = 0) :
     R.extMk f (n + 1) rfl hf =
       R.cocomplex.extMk (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
         (((n * (n + 1) / 2 : ℕ) : ℤ).negOnePow • f) (by simp [hf]) := by
-  rw [cochainComplex_extMk_eq]
+  rw [cocomplex_extMk_eq_negOnePow_smul]
   exact R.extMk_congr (by rw [smul_smul, Int.units_mul_self, one_smul]) _ _ _
 
 variable {D : Type*} [Category* D] [Abelian D] [HasExt.{w'} D] (G : C ⥤ D) [G.Additive]
@@ -171,7 +140,7 @@ theorem mapExactFunctor_extMk (R' : InjectiveResolution (G.obj Y))
         ← G.map_comp, hf, G.map_zero, zero_comp]) := by
   subst hm
   have : Mono (G.map (R.ι.f 0)) := Functor.map_mono _ _
-  rw [extMk_eq_cochainComplex_extMk, CochainComplex.mapExactFunctor_extMk G R.cocomplex
+  rw [extMk_eq_cocomplex_extMk, CochainComplex.mapExactFunctor_extMk G R.cocomplex
     (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
     (CochainComplex.map_augmentation_comp_d G R.ι_f_zero_comp_complex_d)
     (CochainComplex.map_augmentation_exact G R.exact₀)
@@ -179,7 +148,7 @@ theorem mapExactFunctor_extMk (R' : InjectiveResolution (G.obj Y))
   refine (Ext.comp_mk₀_id _).symm.trans ?_
   rw [CochainComplex.extMk_comp_mk₀ _ _ _ _ (R'.ι.f 0) R'.ι_f_zero_comp_complex_d R'.exact₀
       R'.cocomplex_exactAt_succ (ψ := φ) (by rw [hφ, Category.id_comp]),
-    cochainComplex_extMk_eq]
+    cocomplex_extMk_eq_negOnePow_smul]
   exact R'.extMk_congr (by
     rw [Functor.map_units_smul, Linear.units_smul_comp, smul_smul, Int.units_mul_self,
       one_smul]) _ _ _
