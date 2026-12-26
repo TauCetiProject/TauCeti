@@ -8,10 +8,9 @@ module
 public import Mathlib.RingTheory.LinearDisjoint
 public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 
-import Mathlib.Algebra.Polynomial.Basis
-import Mathlib.RingTheory.Adjoin.Polynomial.Transcendental
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
+import TauCeti.RingTheory.Adjoin.Polynomial.Transcendental
 
 /-!
 # Kernels of the skew derivatives of the half algebra
@@ -24,6 +23,7 @@ Lusztig's form are not zero divisors.
 ## Main definitions and results
 
 * `halfRemoveRightKer`, `halfRemoveKer`: the kernels of `Rᵢ` and `Lᵢ` as subalgebras.
+* `halfRemoveRightKerEquiv`: the reversal, as a linear equivalence `ker Rᵢ ≃ ker Lᵢ`.
 * `halfAd_mem_halfRemoveRightKer`: `ker Rᵢ` is stable under the skew commutator
   `x ↦ θᵢ x - σᵢ(x) θᵢ` with `θᵢ` (`halfAd`).
 * `toSubmodule_mul_adjoin_halfGenerator_eq_top`: `A · R[θᵢ] = f` for a subalgebra `A` containing the
@@ -35,6 +35,10 @@ Lusztig's form are not zero divisors.
   `adjoin_halfGenerator_mul_halfRemoveKer_eq_top`: the factorization `R[θᵢ] ⊗ ker Lᵢ ≃ f`, under
   the same assumption for the linear disjointness.
 * `eq_halfRemoveRightKer`: a subalgebra `A ≤ ker Rᵢ` as above is all of `ker Rᵢ`, with no
+  hypothesis on the norms.
+* `isCompl_halfRemoveRightKer_range_mulRight`: `f` is the direct sum of `ker Rᵢ` and `f θᵢ`, with no
+  hypothesis on the norms.
+* `isCompl_halfRemoveKer_range_mulLeft`: `f` is the direct sum of `ker Lᵢ` and `θᵢ f`, with no
   hypothesis on the norms.
 
 ## References
@@ -98,6 +102,32 @@ theorem halfReverse_mem_halfRemoveKer_iff {x : Half χ hχ} :
 /-- The reversal exchanges the kernels of the two skew derivatives. -/
 theorem halfReverse_mem_halfRemoveRightKer_iff {x : Half χ hχ} :
     halfReverse χ hχ x ∈ halfRemoveRightKer χ hχ i ↔ x ∈ halfRemoveKer χ hχ i := by
+  simp
+
+variable (χ hχ i) in
+/-- The kernel of `Lᵢ` is the image of the kernel of `Rᵢ` under the reversal. -/
+theorem map_halfReverse_toSubmodule_halfRemoveRightKer :
+    (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i)).map (halfReverse χ hχ).toLinearMap =
+      Subalgebra.toSubmodule (halfRemoveKer χ hχ i) := by
+  ext x
+  rw [Submodule.mem_map_equiv, halfReverse_symm, Subalgebra.mem_toSubmodule,
+    Subalgebra.mem_toSubmodule, halfReverse_mem_halfRemoveRightKer_iff]
+
+variable (χ hχ i) in
+/-- The reversal, as a linear equivalence from the kernel of `Rᵢ` to the kernel of `Lᵢ`. -/
+def halfRemoveRightKerEquiv : halfRemoveRightKer χ hχ i ≃ₗ[R] halfRemoveKer χ hχ i :=
+  (halfReverse χ hχ).ofSubmodules (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))
+    (Subalgebra.toSubmodule (halfRemoveKer χ hχ i))
+    (map_halfReverse_toSubmodule_halfRemoveRightKer χ hχ i)
+
+@[simp]
+theorem coe_halfRemoveRightKerEquiv (x : halfRemoveRightKer χ hχ i) :
+    (halfRemoveRightKerEquiv χ hχ i x : Half χ hχ) = halfReverse χ hχ x := (rfl)
+
+@[simp]
+theorem coe_halfRemoveRightKerEquiv_symm (x : halfRemoveKer χ hχ i) :
+    ((halfRemoveRightKerEquiv χ hχ i).symm x : Half χ hχ) = halfReverse χ hχ x := by
+  obtain ⟨y, rfl⟩ := (halfRemoveRightKerEquiv χ hχ i).surjective x
   simp
 
 /-- Diagonal scalings preserve the kernel of `Lᵢ`. -/
@@ -196,10 +226,7 @@ theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
     (halfRemoveRightKer χ hχ i).LinearDisjoint (Algebra.adjoin R {θ i}) := by
   have ht : Transcendental R (θ i) := transcendental_iff_injective.2
     (aeval_halfGenerator_injective χ hχ i h)
-  let b := (basisMonomials R).map (algEquivOfTranscendental R (θ i) ht).toLinearEquiv
-  have hb : ∀ n, ((b n : Algebra.adjoin R {θ i}) : Half χ hχ) = θ i ^ n := by
-    intro n; simp [b]
-  refine Submodule.LinearDisjoint.of_basis_right' _ _ b ?_
+  refine Submodule.LinearDisjoint.of_basis_right' _ _ ht.basisAdjoin ?_
   rw [injective_iff_map_eq_zero]
   intro a ha
   ext n
@@ -210,7 +237,7 @@ theorem linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator
       (Nat.lt_succ_of_le (Finset.le_sup (f := id) hn))
     rw [← ha, Submodule.mulRightMap_apply, Finsupp.sum_of_support_subset _
       (Finset.subset_range_sup_succ _) _ (by simp)]
-    exact Finset.sum_congr rfl fun n _ => by rw [← hb n]
+    exact Finset.sum_congr rfl fun n _ => by rw [← ht.coe_basisAdjoin n]
   · simp [Finsupp.notMem_support_iff.1 hn]
 
 /-- The reversal of a submodule, as a submodule of the opposite algebra. -/
@@ -257,6 +284,35 @@ theorem mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer {z : Half χ hχ}
   rw [mem_halfRemoveRightKer] at hz
   rw [map_add, halfPairing_mul_generator_left, ha, map_zero, zero_add,
     ← (isSymm_halfPairing χ hχ).eq, halfPairing_mul_generator_left, hz, map_zero]
+
+variable (χ hχ i) in
+/-- The half algebra is the direct sum of the kernel of `Rᵢ` and the left ideal `f θᵢ`. In
+particular, the kernel of `Rᵢ` is a direct summand. -/
+theorem isCompl_halfRemoveRightKer_range_mulRight :
+    IsCompl (Subalgebra.toSubmodule (halfRemoveRightKer χ hχ i))
+      (LinearMap.range (LinearMap.mulRight R (θ i))) := by
+  refine ⟨Submodule.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ => ?_)⟩
+  · rintro _ hx ⟨z, rfl⟩
+    exact mul_halfGenerator_eq_zero_of_mem_halfRemoveRightKer hx
+  · obtain ⟨a, ha, z, rfl⟩ := Submodule.exists_add_mul_eq
+      ((halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i).ge (Submodule.mem_top (x := x)))
+    exact Submodule.add_mem_sup ha ⟨z, rfl⟩
+
+variable (χ hχ i) in
+/-- The half algebra is the direct sum of the kernel of `Lᵢ` and the right ideal `θᵢ f`. In
+particular, the kernel of `Lᵢ` is a direct summand. -/
+theorem isCompl_halfRemoveKer_range_mulLeft :
+    IsCompl (Subalgebra.toSubmodule (halfRemoveKer χ hχ i))
+      (LinearMap.range (LinearMap.mulLeft R (θ i))) := by
+  have hr : (LinearMap.range (LinearMap.mulRight R (θ i))).map (halfReverse χ hχ).toLinearMap =
+      LinearMap.range (LinearMap.mulLeft R (θ i)) := by
+    have h : (halfReverse χ hχ).toLinearMap ∘ₗ LinearMap.mulRight R (θ i) =
+        LinearMap.mulLeft R (θ i) ∘ₗ (halfReverse χ hχ).toLinearMap :=
+      LinearMap.ext fun x => by simp [halfReverse_mul]
+    rw [← LinearMap.range_comp, h, LinearMap.range_comp_of_range_eq_top _ (LinearEquiv.range _)]
+  rw [← map_halfReverse_toSubmodule_halfRemoveRightKer, ← hr]
+  exact (Submodule.orderIsoMapComap (halfReverse χ hχ)).isCompl_iff.1
+    (isCompl_halfRemoveRightKer_range_mulRight χ hχ i)
 
 /-- If a subalgebra `A` of `ker Rᵢ` contains the generators other than `θᵢ`, and for every `x ∈ A`
 there is `y ∈ A` with `θᵢ x - y θᵢ ∈ A`, then `A` is all of `ker Rᵢ`. -/
