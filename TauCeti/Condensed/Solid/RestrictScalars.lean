@@ -78,10 +78,14 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_naturality {S S' : Profinite.{u
       f.mapLocallyConstantIntDual S ≫
         (CondensedMod.restrictScalars f).map (locallyConstantIntDualMap R' g) := by
   ext T μ : 4
-  exact (congrArg ((f.mapLocallyConstantIntDual S').hom.app T)
-    (locallyConstantIntDualMap_hom_app_apply g T μ)).trans
-      (locallyConstantIntDualMap_hom_app_apply (R := R') g T
-        ((LocallyConstant.mapAddMonoidHom f.toAddMonoidHom).comp μ)).symm
+  -- The components of the two composites are the composites of the components, by definition.
+  refine (congrArg ((f.mapLocallyConstantIntDual S').hom.app T)
+    (locallyConstantIntDualMap_hom_app_apply g T μ)).trans ?_
+  refine (f.mapLocallyConstantIntDual_hom_app_apply S' T _).trans ?_
+  refine Eq.trans ?_ (congrArg ((locallyConstantIntDualMap R' g).hom.app T)
+    (f.mapLocallyConstantIntDual_hom_app_apply S T μ)).symm
+  exact (locallyConstantIntDualMap_hom_app_apply (R := R') g T
+    ((LocallyConstant.mapAddMonoidHom f.toAddMonoidHom).comp μ)).symm
 
 /-- The change of coefficients of measures along the identity is the identity, under
 `CondensedMod.restrictScalarsId`. -/
@@ -90,6 +94,7 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_id (S : Profinite.{u}) :
     (RingHom.id R).mapLocallyConstantIntDual S =
       (CondensedMod.restrictScalarsId R).inv.app (locallyConstantIntDual R S) := by
   ext T μ : 4
+  refine ((RingHom.id R).mapLocallyConstantIntDual_hom_app_apply S T μ).trans ?_
   refine Eq.trans ?_ (congrArg (fun k ↦ k.hom μ)
     (CondensedMod.restrictScalarsId_inv_app_hom_app (locallyConstantIntDual R S) T)).symm
   exact AddMonoidHom.ext fun φ ↦ LocallyConstant.ext fun t ↦ rfl
@@ -103,6 +108,9 @@ theorem _root_.RingHom.mapLocallyConstantIntDual_comp {R'' : Type (u + 1)} [Ring
         (CondensedMod.restrictScalars f).map (g.mapLocallyConstantIntDual S) ≫
           (CondensedMod.restrictScalarsComp f g).inv.app (locallyConstantIntDual R'' S) := by
   ext T μ : 4
+  refine ((g.comp f).mapLocallyConstantIntDual_hom_app_apply S T μ).trans ?_
+  -- The component of the composite on the right is, by definition, the component of
+  -- `restrictScalarsComp` applied to the two successive changes of coefficients of `μ`.
   refine Eq.trans ?_ (congrArg (fun k ↦ k.hom ((LocallyConstant.mapAddMonoidHom
     g.toAddMonoidHom).comp ((LocallyConstant.mapAddMonoidHom f.toAddMonoidHom).comp μ)))
     (CondensedMod.restrictScalarsComp_inv_app_hom_app f g (locallyConstantIntDual R'' S) T)).symm
@@ -139,6 +147,8 @@ theorem bijective_mapLocallyConstantIntDual_comp (A : Type (u + 1)) {B : Type (u
   · refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun T ↦ ModuleCat.hom_ext ?_))
     refine locallyConstantHomMapCoeff_ext A fun μ ↦ ?_
     rw [← mapLocallyConstantIntDual_algebraMap_app_apply]
+    -- By definition, the component of each composite in `h` sends `μ` to the component of `g` or
+    -- `g'` at the image of `μ`, since restriction of scalars does not change the underlying map.
     exact congrArg (fun k ↦ k.hom.app T μ) h
   · -- The component of `g` over `T`, and its extension to the `B`-valued measures.
     let φ (T : CompHaus.{u}ᵒᵖ) :
@@ -154,9 +164,12 @@ theorem bijective_mapLocallyConstantIntDual_comp (A : Type (u + 1)) {B : Type (u
       -- Both `A`-linear maps are the component of `g` over `T'` after restriction along `k`.
       have h₁ := hψ T' ((LocallyConstant.comapAddMonoidHom k.unop.hom.hom).comp μ)
       rw [locallyConstantHomMapCoeff_comapAddMonoidHom_comp] at h₁
+      -- By definition, the `A`-module structure on the sections chosen above is that of the
+      -- restriction of scalars of `M`, so naturality of `g` applies to `M.obj.map k`.
       have h₂ := congrArg (M.obj.map k) (hψ T μ)
       exact h₁.trans ((CondensedMod.hom_naturality_apply A g k μ).trans h₂.symm)
     · ext T μ : 4
+      -- The component of the composite is, by definition, the composite of the components.
       exact (congrArg (locallyConstantHomLift A (φ T))
         (mapLocallyConstantIntDual_algebraMap_app_apply S T μ)).trans (hψ T μ)
 
@@ -184,6 +197,9 @@ theorem isSolid_restrictScalars_iff {A B : Type (u + 1)} [CommRing A] [Ring B] [
         LocallyConstant S ℤ →+ LocallyConstant S B) := by
     ext φ x
     simp
-  exact congrArg (g.hom.app (op (profiniteToCompHaus.obj S))) h
+  -- The component of the composite is, by definition, the component of `g` applied to the
+  -- component of the change of coefficients, since restriction of scalars keeps the underlying map.
+  exact congrArg (g.hom.app (op (profiniteToCompHaus.obj S)))
+    (((algebraMap A B).mapLocallyConstantIntDual_hom_app_apply S _ _).trans h)
 
 end CondensedMod

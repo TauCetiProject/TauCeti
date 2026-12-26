@@ -113,6 +113,13 @@ theorem finFreeIso_hom_app (F : FintypeCat.{u}) :
         (locallyConstantCompFreeIso R).hom.app (ULift.{u + 1} F) := by
   simp [finFreeIso]
 
+/-- The restriction maps of the discrete condensed module of `(F →₀ R)`-valued functions are the
+pullbacks of locally constant functions. -/
+private theorem finLocallyConstant_obj_map_apply (F : FintypeCat.{u}) {T T' : CompHaus.{u}ᵒᵖ}
+    (g : T ⟶ T') (w : LocallyConstant T.unop (ULift.{u + 1} F →₀ R)) :
+    dsimp% ((finLocallyConstant R).obj F).obj.map g w = w.comap g.unop.hom.hom :=
+  (rfl)
+
 /-- The canonical generator of the free condensed module `R[F]` on a finite set `F`, regarded by
 `finFreeIso` as a locally constant function `F → (F →₀ R)`, sends `x` to the basis vector of `x`. -/
 @[simp]
@@ -157,7 +164,7 @@ theorem freeModuleHomEquiv_finFreeIso_hom_app_apply (F : FintypeCat.{u})
       (h₂.trans
         (ModuleCat.locallyConstantAdjunction_unit_app_apply _ (ModuleCat.freeMk (R := R) y)))
   exact congrArg (fun f : LocallyConstant PUnit.{u + 1} (ULift.{u + 1} F →₀ R) ↦ f PUnit.unit)
-    (h₁.symm.trans h₃)
+    ((finLocallyConstant_obj_map_apply R F c.op _).symm.trans (h₁.symm.trans h₃))
 
 variable (S : Profinite.{u})
 
@@ -536,8 +543,8 @@ theorem freeModuleHomEquiv_profiniteSolidification_app_comp :
     refine (CompHaus.freeModuleHomEquiv_postcomp _ _ _).symm.trans ?_
     exact (congrArg (profiniteToCompHaus.obj S).freeModuleHomEquiv
       (profiniteSolidification_app_comp_profiniteSolidToFin R S j)).trans
-      (CompHaus.freeModuleHomEquiv_comp (profiniteToCompHaus.map j.hom)
-        ((finFreeIso R).hom.app j.right))
+      ((CompHaus.freeModuleHomEquiv_comp (profiniteToCompHaus.map j.hom)
+        ((finFreeIso R).hom.app j.right)).trans (finLocallyConstant_obj_map_apply R j.right _ _))
   refine (congrArg (fun μ : LocallyConstant S ℤ →+ LocallyConstant S R ↦
     μ (LocallyConstant.comap j.hom.hom.hom φ))
       (CompHaus.freeModuleHomEquiv_postcomp _ _ _)).trans ?_
