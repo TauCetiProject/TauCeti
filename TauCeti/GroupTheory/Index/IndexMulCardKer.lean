@@ -24,8 +24,8 @@ Tate–Shafarevich groups. An infinite cokernel or kernel counts as `0`.
 
 ## Main results
 
-* `MonoidHom.indexMulCardKer_ne_zero_iff`: `Q(f, g) ≠ 0` exactly when the cokernel of `f` and
-  the kernel of `g` are finite.
+* `MonoidHom.indexMulCardKer_ne_zero_iff`: `Q(f, g) ≠ 0` exactly when the range of `f` has
+  finite index and the kernel of `g` is finite.
 * `MonoidHom.indexMulCardKer_id`: `Q(id, id) = 1`.
 * `MonoidHom.indexMulCardKer_comp`: `Q(f' ∘ f, g' ∘ g) = Q(f', g') · Q(f, g)` when
   `ker f' ≤ f(M)` and `ker g' ≤ g(D)`, for instance when `f'` is injective and `g` is surjective.
