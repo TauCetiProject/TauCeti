@@ -79,8 +79,13 @@ decreases to `t`, and to `Iio t` as `u` increases to `t`.
 * `Dense.exists_mem_Icc_apply_mem_iff_of_isOpen`: if `D` contains the points isolated on the right
   and `a ≤ t`, visiting an open set `U` on `[a, t]` is equivalent to visiting `U` at `t` or at a
   point of `D ∩ [a, t]`.
+* `Dense.monotoneOn_of_continuousWithinAt_inter_Ioi`: a function right-continuous within an
+  order-connected set `S` and monotone on `D ∩ S` is monotone on `S`, if the dense set `D` contains
+  the points of `S` isolated on the right in `S`.
 * `Dense.monotone_of_isRightContinuous`: a right-continuous function which is monotone on a dense
   set containing the points isolated on the right is monotone.
+* `Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi`: the version on an interval `[a, b]`, where the
+  dense set is only used in `[a, b]` and has to be completed by `b`.
 * `TopologicalSpace.exists_countable_dense_forall_nhdsGT_eq_bot_mem`: every second countable linear
   order with the order topology has a countable dense set containing the points isolated on the
   right.
@@ -405,6 +410,36 @@ theorem Dense.exists_mem_Icc_apply_mem_iff_of_isOpen {ι α : Type*} [LinearOrde
     · exact ⟨t, ⟨hat, le_rfl⟩, ht⟩
     · exact ⟨x, hx, hfx⟩
 
+/-- Let `S` be an order-connected set, such as an interval, and let `D` be a dense set containing
+the points of `S` isolated on the right in `S`. A function into a preorder with closed rays which is
+right-continuous within `S` at every point of `S` is monotone on `S` if it is monotone on `D ∩ S`.
+The condition on `D` cannot be dropped: right-continuity gives no information at a point isolated on
+the right, such as a greatest element of `S`. -/
+theorem Dense.monotoneOn_of_continuousWithinAt_inter_Ioi {ι β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] {D S : Set ι} (hD : Dense D)
+    (hS : S.OrdConnected) (hiso : ∀ t ∈ S, 𝓝[S ∩ Ioi t] t = ⊥ → t ∈ D) {f : ι → β}
+    (hf : ∀ t ∈ S, ContinuousWithinAt f (S ∩ Ioi t) t) (hm : MonotoneOn f (D ∩ S)) :
+    MonotoneOn f S := by
+  have happrox {u v : ι} (hu : u ∈ S) (hv : v ∈ S) (huv : u < v) {U : Set β} (hU : U ∈ 𝓝 (f u)) :
+      ∃ x ∈ D ∩ S, x ∈ Ico u v ∧ f x ∈ U := by
+    have hSu : 𝓝[S ∩ Ioi u] u = 𝓝[>] u := nhdsWithin_inter_of_mem <|
+      Filter.mem_of_superset (Ioo_mem_nhdsGT huv) fun x hx ↦ hS.out hu hv (Ioo_subset_Icc_self hx)
+    obtain ⟨x, hxD, hx, hfx⟩ := hD.exists_mem_Ico_apply_mem (hSu ▸ hiso u hu) huv
+      ((hf u hu).mono_left hSu.ge) hU
+    exact ⟨x, ⟨hxD, hS.out hu hv (Ico_subset_Icc_self hx)⟩, hx, hfx⟩
+  have hleD {s d : ι} (hs : s ∈ S) (hd : d ∈ D ∩ S) (hsd : s < d) : f s ≤ f d := by
+    by_contra h
+    obtain ⟨e, heD, he, hed⟩ := happrox hs hd.2 hsd (isClosed_Iic.isOpen_compl.mem_nhds h)
+    exact hed (hm heD hd he.2.le)
+  refine monotoneOn_iff_forall_lt.2 fun s hs t ht hst ↦ ?_
+  obtain htS | htS := Filter.eq_or_neBot (𝓝[S ∩ Ioi t] t)
+  · exact hleD hs ⟨hiso t ht htS, ht⟩ hst
+  obtain ⟨v, hvS, htv⟩ := htS.nonempty_of_mem self_mem_nhdsWithin
+  by_contra h
+  obtain ⟨d, hdD, hd, hsd⟩ := happrox ht hvS htv (isClosed_Ici.isOpen_compl.mem_nhds h)
+  exact hsd (hleD hs hdD (hst.trans_le hd.1))
+
 /-- A right-continuous function into a preorder with closed rays is monotone if it is monotone on a
 dense set `D` containing the points isolated on the right. The condition on `D` cannot be dropped:
 right-continuity gives no information at a point isolated on the right, such as a greatest
@@ -413,17 +448,30 @@ theorem Dense.monotone_of_isRightContinuous {ι β : Type*} [LinearOrder ι] [To
     [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β] [TopologicalSpace β]
     [ClosedIicTopology β] [ClosedIciTopology β] {D : Set ι} (hD : Dense D)
     (hiso : ∀ t, 𝓝[>] t = ⊥ → t ∈ D) {f : ι → β} (hf : IsRightContinuous f)
-    (hm : MonotoneOn f D) : Monotone f := by
-  have hleD {s d : ι} (hd : d ∈ D) (hsd : s < d) : f s ≤ f d := by
-    by_contra h
-    obtain ⟨e, heD, he, hed⟩ :=
-      hD.exists_mem_Ico_apply_mem (hiso s) hsd (hf s) (isClosed_Iic.isOpen_compl.mem_nhds h)
-    exact hed (hm heD hd he.2.le)
-  refine monotone_iff_forall_lt.2 fun s t hst ↦ ?_
-  by_contra h
-  obtain ⟨d, hdD, htd, hd⟩ :=
-    hD.exists_mem_Ici_apply_mem (hiso t) (hf t) (isClosed_Ici.isOpen_compl.mem_nhds h)
-  exact hd (hleD hdD (hst.trans_le htd))
+    (hm : MonotoneOn f D) : Monotone f :=
+  monotoneOn_univ.1 <| hD.monotoneOn_of_continuousWithinAt_inter_Ioi ordConnected_univ
+    (by simpa using hiso) (fun t _ ↦ (hf t).mono inter_subset_right) (hm.mono inter_subset_left)
+
+/-- Let `D` be a dense set containing the points of `[a, b)` isolated on the right. A function into
+a preorder with closed rays which is right-continuous at every point of `[a, b)` is monotone on
+`[a, b]` if it is monotone on `D ∩ [a, b]` completed by `b`. The endpoint `b` has to be added
+because nothing is assumed on the right of `b`. -/
+theorem Dense.monotoneOn_Icc_of_continuousWithinAt_Ioi {ι β : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [ClosedIicTopology ι] [ClosedIciTopology ι] [Preorder β]
+    [TopologicalSpace β] [ClosedIicTopology β] [ClosedIciTopology β] {D : Set ι} (hD : Dense D)
+    {a b : ι} (hiso : ∀ t ∈ Ico a b, 𝓝[>] t = ⊥ → t ∈ D) {f : ι → β}
+    (hf : ∀ t ∈ Ico a b, ContinuousWithinAt f (Ioi t) t)
+    (hm : MonotoneOn f (insert b (D ∩ Icc a b))) : MonotoneOn f (Icc a b) := by
+  refine (hD.mono (subset_insert b D)).monotoneOn_of_continuousWithinAt_inter_Ioi ordConnected_Icc
+    (fun t ht htS ↦ ?_) (fun t ht ↦ ?_)
+    (hm.mono fun t ht ↦ ht.1.imp_right fun htD ↦ ⟨htD, ht.2⟩)
+  · refine ht.2.eq_or_lt.imp_right fun htb ↦ hiso t ⟨ht.1, htb⟩ ?_
+    rwa [nhdsWithin_inter_of_mem (Filter.mem_of_superset (Ioo_mem_nhdsGT htb)
+      (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left ht.1)))] at htS
+  · obtain rfl | htb := ht.2.eq_or_lt
+    · have h : Icc a t ∩ Ioi t = ∅ := by grind
+      simp [h, ContinuousWithinAt]
+    · exact (hf t ⟨ht.1, htb⟩).mono inter_subset_right
 
 /-- A second countable linear order with the order topology has a countable dense set containing
 every point isolated on the right, in particular the greatest element if there is one. -/
