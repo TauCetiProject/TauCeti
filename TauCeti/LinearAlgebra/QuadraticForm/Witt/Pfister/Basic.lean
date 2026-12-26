@@ -49,7 +49,7 @@ The positivity condition is necessary: `I(K)^0 = W(K)`, while the sole zero-fold
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter II, §1 and
-  Chapter X, with the convention `<<a>> = <1, -a>`.
+  Chapter X, with the convention `<<a>> = <1, a>`. Here `<<a>> = <1, -a>`.
 -/
 
 public section

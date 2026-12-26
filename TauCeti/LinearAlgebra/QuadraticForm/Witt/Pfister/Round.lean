@@ -32,7 +32,7 @@ quadratic Pfister form.
 ## References
 
 * T. Y. Lam, *Introduction to Quadratic Forms over Fields* (2005), Chapter X, §1, with the
-  convention `⟨⟨a⟩⟩ = ⟨1, -a⟩`.
+  convention `⟨⟨a⟩⟩ = ⟨1, a⟩`. Here `⟨⟨a⟩⟩ = ⟨1, -a⟩`.
 * R. Elman, N. Karpenko, and A. Merkurjev, *The Algebraic and Geometric Theory of Quadratic Forms*,
   American Mathematical Society Colloquium Publications 56 (2008), Chapter II, §9: Proposition 9.8
   (p. 54) for the inductive step, and Corollary 9.9 (p. 54), the same theorem for quadratic Pfister
