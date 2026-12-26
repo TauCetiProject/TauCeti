@@ -7,9 +7,13 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Functoriality
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import TauCeti.RingTheory.AdicCompletion.AlgHom
 import Mathlib.RingTheory.Regular.Category
+import TauCeti.LinearAlgebra.Quotient.BoundedTorsion
 import TauCeti.RingTheory.AdicCompletion.Exactness
+import TauCeti.RingTheory.AdicCompletion.Extended
 import TauCeti.RingTheory.AdicCompletion.Map
+import TauCeti.RingTheory.AdicCompletion.Quotient
 
 /-!
 # Regular sequences and principal-adic completion under bounded torsion
@@ -31,7 +35,10 @@ sequence, `M̂ ⧸ (r₁, …, rₙ) M̂ ≃ (M ⧸ (r₁, …, rₙ) M)^` (`Adi
 and if `rs` is weakly regular on `M` then it is weakly regular on `M̂`
 (`RingTheory.Sequence.IsWeaklyRegular.adicCompletion_of_bounded_torsion`). For `M = R` this says
 that a weakly regular sequence of `R` stays weakly regular in the completed ring
-(`RingTheory.Sequence.IsWeaklyRegular.map_algebraMap_adicCompletion_of_bounded_torsion`).
+(`RingTheory.Sequence.IsWeaklyRegular.map_algebraMap_adicCompletion_of_bounded_torsion`), and
+that `R̂ ⧸ (r₁, …, rₙ) R̂ ≃ (R ⧸ (r₁, …, rₙ))^` as `R`-algebras
+(`AdicCompletion.quotientOfListEquiv`), the bounded-torsion analogue of the Noetherian
+`AdicCompletion.quotientEquiv`.
 Neither Noetherianity nor finite generation is assumed; over a Noetherian ring every finite
 module has bounded `a`-power torsion.
 
@@ -112,11 +119,8 @@ private theorem bounded_torsion_cons {r : R} {rs : List R}
   -- bounded torsion transfers along linear equivalences
   have transfer {P Q : Type _} [AddCommGroup P] [Module R P] [AddCommGroup Q] [Module R Q]
       (e : P ≃ₗ[R] Q) (h : ∃ k, ∀ (n : ℕ) (y : P), a ^ n • y = 0 → a ^ k • y = 0) :
-      ∃ k, ∀ (n : ℕ) (y : Q), a ^ n • y = 0 → a ^ k • y = 0 := by
-    obtain ⟨k, hk⟩ := h
-    refine ⟨k, fun n y hy ↦ e.symm.injective ?_⟩
-    rw [map_smul, _root_.map_zero]
-    exact hk n _ (by rw [← map_smul, hy, _root_.map_zero])
+      ∃ k, ∀ (n : ℕ) (y : Q), a ^ n • y = 0 → a ^ k • y = 0 :=
+    h.imp fun _ hk n _ ↦ e.pow_smul_eq_zero_of_bounded_torsion (hk n)
   refine ⟨?_, fun i hi ↦ ?_⟩
   · refine transfer (Submodule.quotEquivOfEq _ _ ?_) (htors 0 (by simp))
     rw [List.take_succ_cons, List.take_zero, Ideal.ofList_singleton,
@@ -240,3 +244,63 @@ theorem map_algebraMap_adicCompletion_of_bounded_torsion {A : Type*} [CommRing A
     fun i hi ↦ by rw [Ideal.smul_eq_mul, Ideal.mul_top]; exact htors i hi)
 
 end RingTheory.Sequence.IsWeaklyRegular
+
+namespace AdicCompletion
+
+variable {A : Type*} [CommRing A] {a : A} {rs : List A}
+
+/-- If each quotient `A ⧸ (r₁, …, rᵢ)`, `1 ≤ i ≤ n`, has bounded `a`-power torsion, then the kernel
+of the map of `(a)`-adic completions induced by `A → A ⧸ (r₁, …, rₙ)` is the extension of
+`(r₁, …, rₙ)` to the completed ring. -/
+theorem ker_mapₐ_ofId_quotient_ofList_of_bounded_torsion
+    (htors : ∀ i < rs.length, ∃ k, ∀ (n : ℕ) (y : A ⧸ Ideal.ofList (rs.take (i + 1))),
+        a ^ n • y = 0 → a ^ k • y = 0) :
+    RingHom.ker (mapₐ (I := Ideal.span {a})
+        (I' := (Ideal.span {a}).map (algebraMap A (A ⧸ Ideal.ofList rs)))
+        (Algebra.ofId A (A ⧸ Ideal.ofList rs))
+        (fun _ hx ↦ Ideal.mem_comap.mpr (Ideal.mem_map_of_mem _ hx)) :
+        AdicCompletion (Ideal.span {a}) A →+* AdicCompletion
+          ((Ideal.span {a}).map (algebraMap A (A ⧸ Ideal.ofList rs))) (A ⧸ Ideal.ofList rs)) =
+      (Ideal.ofList rs).map (algebraMap A (AdicCompletion (Ideal.span {a}) A)) := by
+  have hJ : (Ideal.ofList rs • ⊤ : Submodule A A) = Ideal.ofList rs := by
+    rw [Ideal.smul_eq_mul, Ideal.mul_top]
+  have hker := ker_map_mkQ_ofList_smul_top_of_bounded_torsion (M := A) (a := a) (rs := rs)
+    fun i hi ↦ by rw [Ideal.smul_eq_mul, Ideal.mul_top]; exact htors i hi
+  rw [hJ, Ideal.smul_top_eq_map] at hker
+  refine Ideal.ext fun x ↦ ?_
+  rw [RingHom.mem_ker, ← Submodule.restrictScalars_mem A, ← hker, LinearMap.mem_ker,
+    LinearMap.restrictScalars_apply, RingHom.coe_coe,
+    ← mapAlgebraMapLinearEquiv_map_algebraLinearMap,
+    map_eq_zero_iff _ (mapAlgebraMapLinearEquiv _ _ _).injective]
+  -- `Algebra.linearMap A (A ⧸ J)` and `J.mkQ` both send `x` to its class in `A ⧸ J`
+  rfl
+
+/-- If each quotient `A ⧸ (r₁, …, rᵢ)`, `1 ≤ i ≤ n`, has bounded `a`-power torsion, then
+`(a)`-adic completion of the ring `A` commutes with the quotient by `rs = [r₁, …, rₙ]`:
+`Â ⧸ (r₁, …, rₙ) Â ≃ (A ⧸ (r₁, …, rₙ))^` as `A`-algebras. -/
+noncomputable def quotientOfListEquiv
+    (htors : ∀ i < rs.length, ∃ k, ∀ (n : ℕ) (y : A ⧸ Ideal.ofList (rs.take (i + 1))),
+        a ^ n • y = 0 → a ^ k • y = 0) :
+    (AdicCompletion (Ideal.span {a}) A ⧸
+        (Ideal.ofList rs).map (algebraMap A (AdicCompletion (Ideal.span {a}) A))) ≃ₐ[A]
+      AdicCompletion ((Ideal.span {a}).map (Ideal.Quotient.mk (Ideal.ofList rs)))
+        (A ⧸ Ideal.ofList rs) :=
+  (Ideal.quotientEquivAlgOfEq A
+    (ker_mapₐ_ofId_quotient_ofList_of_bounded_torsion htors).symm).trans
+    (Ideal.quotientKerAlgEquivOfSurjective (mapₐ_ofId_quotient_surjective _ _))
+
+/-- The equivalence `Â ⧸ (r₁, …, rₙ) Â ≃ (A ⧸ (r₁, …, rₙ))^` is induced by the map of
+completions of the quotient map `A → A ⧸ (r₁, …, rₙ)`. -/
+@[simp]
+theorem quotientOfListEquiv_mk
+    (htors : ∀ i < rs.length, ∃ k, ∀ (n : ℕ) (y : A ⧸ Ideal.ofList (rs.take (i + 1))),
+        a ^ n • y = 0 → a ^ k • y = 0)
+    (x : AdicCompletion (Ideal.span {a}) A) :
+    quotientOfListEquiv htors (Ideal.Quotient.mk _ x) =
+      mapₐ (I := Ideal.span {a})
+        (I' := (Ideal.span {a}).map (algebraMap A (A ⧸ Ideal.ofList rs)))
+        (Algebra.ofId A (A ⧸ Ideal.ofList rs))
+        (fun _ hx ↦ Ideal.mem_comap.mpr (Ideal.mem_map_of_mem _ hx)) x := by
+  simp [quotientOfListEquiv]
+
+end AdicCompletion

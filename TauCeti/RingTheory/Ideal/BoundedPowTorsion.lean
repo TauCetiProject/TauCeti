@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Ideal.ArtinRees
 import Mathlib.RingTheory.Finiteness.Small
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Module.Torsion.Finite
+import TauCeti.LinearAlgebra.Quotient.BoundedTorsion
 import TauCeti.RingTheory.Valuation.AdicSeparated
 import TauCeti.RingTheory.Valuation.ValuationRing.Free
 
@@ -115,9 +116,7 @@ theorem HasBoundedPowTorsion.exists_pow_smul_eq_zero {f : R} (hf : HasBoundedPow
   have : Small.{u} N := Module.Finite.small.{u} R N
   let e := Shrink.linearEquiv.{u} R N
   obtain ⟨c, hc⟩ := hf (Shrink.{u} N)
-  refine ⟨c, fun y k hy ↦ e.symm.injective ?_⟩
-  rw [map_smul, map_zero]
-  exact hc _ k (by rw [← map_smul, hy, map_zero])
+  exact ⟨c, fun y k ↦ e.pow_smul_eq_zero_of_bounded_torsion (fun z ↦ hc z k)⟩
 
 /-- **Bounded power torsion implies Artin–Rees.** If `f` has bounded power torsion, then the
 principal ideal `(f)` has the Artin–Rees property. -/
