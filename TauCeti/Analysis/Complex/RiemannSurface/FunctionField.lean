@@ -50,6 +50,8 @@ neighbourhood and its inverse is a multiplicative inverse.
   affine chart of the sphere, with value `0` at the poles.
 * `TauCeti.RiemannSurface.MeromorphicFunction.ofMeromorphic`: the meromorphic function defined by
   a function `X → ℂ` meromorphic at every point.
+* `TauCeti.RiemannSurface.MeromorphicFunction.ofMDifferentiable`: a holomorphic function `X → ℂ` as
+  a meromorphic function.
 * `TauCeti.RiemannSurface.MeromorphicFunction.instField` and
   `TauCeti.RiemannSurface.MeromorphicFunction.instAlgebra`: the field and `ℂ`-algebra structures
   on a connected Riemann surface.
@@ -324,6 +326,32 @@ theorem ofMeromorphic_finitePart [IsManifold 𝓘(ℂ) 1 X] [PreconnectedSpace X
   DFunLike.coe_injective (sphereMap_finitePart f)
 
 end OfMeromorphic
+
+section OfMDifferentiable
+
+omit [IsManifold 𝓘(ℂ) 1 X]
+
+variable [Nonempty X] {h : X → ℂ} (hh : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h)
+
+/-- A holomorphic function `h : X → ℂ` on a nonempty Riemann surface, regarded as a meromorphic
+function: the composite of `h` with the inclusion of `ℂ` into the Riemann sphere. -/
+def ofMDifferentiable : MeromorphicFunction X where
+  toFun x := h x
+  mdifferentiable' := (OnePoint.contMDiff_coe.mdifferentiable (by simp)).comp hh
+  ne_infty' heq := OnePoint.coe_ne_infty _ (congrFun heq (Classical.arbitrary X))
+
+/-- A holomorphic function has the same values as a meromorphic function. -/
+@[simp]
+theorem ofMDifferentiable_apply (x : X) : ofMDifferentiable hh x = h x :=
+  (rfl)
+
+/-- The finite part of a holomorphic function, regarded as a meromorphic function, is the
+function. -/
+@[simp]
+theorem finitePart_ofMDifferentiable : (ofMDifferentiable hh).finitePart = h :=
+  funext fun x ↦ finitePart_of_eq_coe (ofMDifferentiable_apply hh x)
+
+end OfMDifferentiable
 
 /-! ### The field operations -/
 
@@ -653,6 +681,14 @@ theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) 
 /-- If `f` takes a nonzero value `a` at `x`, then `f⁻¹` takes the value `a⁻¹`. -/
 theorem inv_apply_of_eq_coe {a : ℂ} (hf : f x = a) (ha : a ≠ 0) : f⁻¹ x = ↑a⁻¹ := by
   rw [inv_apply (by simp [hf]) (by simpa [hf] using ha), finitePart_of_eq_coe hf]
+
+/-- The meromorphic functions defined by `h⁻¹` and `h` are inverse to each other, for a holomorphic
+function `h` without zeros. -/
+theorem ofMDifferentiable_inv_mul {h : X → ℂ} (hh : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h)
+    (h₀ : ∀ x, h x ≠ 0) : ofMDifferentiable (hh.inv h₀) * ofMDifferentiable hh = 1 :=
+  ext fun x ↦ by
+    rw [mul_apply_of_eq_coe (ofMDifferentiable_apply _ x) (ofMDifferentiable_apply _ x),
+      Pi.inv_apply, inv_mul_cancel₀ (h₀ x), coe_one]
 
 /-- If `f` and `g` take the values `a` and `b ≠ 0` at `x`, then `f / g` takes the value
 `a / b`. -/

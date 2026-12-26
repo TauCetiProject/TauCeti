@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Compactified
 public import TauCeti.NumberTheory.ModularForms.MeromorphicForm.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
@@ -76,26 +77,27 @@ for `H`. -/
 def IsWeakForm.meromorphicFormsEquiv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0) :
     MeromorphicFunction X_H ≃ₗ[ℂ] meromorphicForms H k :=
   LinearEquiv.ofBijective
-    (((LinearMap.mulRight ℂ hu.toMeromorphicFunction).comp (PullH).toLinearMap).codRestrict _
-      fun Ψ ↦ by simpa using
-        mul_mem_meromorphicForms (comap_mem_meromorphicForms_zero Ψ) hu.toMeromorphicFunction_mem)
+    (((LinearMap.mulRight ℂ (ofMDifferentiable hu.mdifferentiable)).comp
+      (PullH).toLinearMap).codRestrict _ fun Ψ ↦ by
+        simpa using mul_mem_meromorphicForms (comap_mem_meromorphicForms_zero Ψ)
+          hu.ofMDifferentiable_mem_meromorphicForms)
     ⟨fun Ψ Ψ' h ↦ (PullH).injective <| mul_right_cancel₀
-        (right_ne_zero_of_mul_eq_one (hu.toMeromorphicFunction_inv_mul hu₀))
+        (right_ne_zero_of_mul_eq_one (ofMDifferentiable_inv_mul hu.mdifferentiable hu₀))
         (congrArg Subtype.val h),
       fun ⟨F, hF⟩ ↦ by
-        have hF' := mul_mem_meromorphicForms hF (hu.inv hu₀).toMeromorphicFunction_mem
+        have hF' := mul_mem_meromorphicForms hF (hu.inv hu₀).ofMDifferentiable_mem_meromorphicForms
         rw [add_neg_cancel, mem_meromorphicForms_zero_iff,
           Subgroup.mem_upperHalfPlaneModularFunctionField_iff] at hF'
         obtain ⟨Ψ, hΨ⟩ := hF'
         refine ⟨Ψ, Subtype.ext ?_⟩
-        simp [hΨ, mul_assoc, hu.toMeromorphicFunction_inv_mul hu₀]⟩
+        simp [hΨ, mul_assoc, ofMDifferentiable_inv_mul hu.mdifferentiable hu₀]⟩
 
 variable (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0)
 
 /-- The form attached to `Ψ` is the product of the pullback of `Ψ` to `ℍ` and `u`. -/
 theorem IsWeakForm.coe_meromorphicFormsEquiv (Ψ : MeromorphicFunction X_H) :
     (hu.meromorphicFormsEquiv hu₀ Ψ : MeromorphicFunction ℍ) =
-      PullH Ψ * hu.toMeromorphicFunction :=
+      PullH Ψ * ofMDifferentiable hu.mdifferentiable :=
   (rfl)
 
 /-- The order at `z` of the form attached to `Ψ` is the order of `Ψ` at the orbit of `z` times the
@@ -105,7 +107,7 @@ theorem IsWeakForm.order_meromorphicFormsEquiv (Ψ : MeromorphicFunction X_H) (z
       Nat.card (MulAction.stabilizer (H.map sl2zToPSL2R) z) *
         order (ofQuotient (Quotient.mk _ z)) Ψ := by
   rw [coe_meromorphicFormsEquiv, AddValuation.map_mul,
-    hu.order_toMeromorphicFunction_eq_zero_iff.2 (hu₀ z), add_zero,
+    (order_ofMDifferentiable_eq_zero_iff hu.mdifferentiable).2 (hu₀ z), add_zero,
     Subgroup.order_compactifiedQuotientUpperHalfPlaneComap]
 
 /-- The form attached to `Ψ` has a pole at `z` exactly when `Ψ` has one at the orbit of `z`. -/
@@ -114,7 +116,7 @@ theorem IsWeakForm.meromorphicFormsEquiv_apply_eq_infty_iff {Ψ : MeromorphicFun
     (hu.meromorphicFormsEquiv hu₀ Ψ : MeromorphicFunction ℍ) z = ∞ ↔
       Ψ (ofQuotient (Quotient.mk _ z)) = ∞ := by
   rw [← order_neg_iff, coe_meromorphicFormsEquiv, AddValuation.map_mul,
-    hu.order_toMeromorphicFunction_eq_zero_iff.2 (hu₀ z), add_zero, order_neg_iff,
+    (order_ofMDifferentiable_eq_zero_iff hu.mdifferentiable).2 (hu₀ z), add_zero, order_neg_iff,
     Subgroup.compactifiedQuotientUpperHalfPlaneComap_apply]
 
 /-- The finite part at `z` of the form attached to `Ψ` is the finite part of `Ψ` at the orbit of `z`
@@ -129,6 +131,6 @@ theorem IsWeakForm.finitePart_meromorphicFormsEquiv (Ψ : MeromorphicFunction X_
   · refine finitePart_of_eq_coe ?_
     rw [coe_meromorphicFormsEquiv]
     exact mul_apply_of_eq_coe (((H.map sl2zToPSL2R).compactifiedQuotientUpperHalfPlaneComap_apply
-      Ψ z).trans (coe_finitePart h).symm) (hu.toMeromorphicFunction_apply z)
+      Ψ z).trans (coe_finitePart h).symm) (ofMDifferentiable_apply hu.mdifferentiable z)
 
 end TauCeti

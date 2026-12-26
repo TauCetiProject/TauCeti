@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Order
+public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 import TauCeti.NumberTheory.ModularForms.LevelOne.FunctionField.UpperHalfPlane
 
@@ -29,7 +29,6 @@ no poles, `F` satisfies the transformation law exactly when its finite part does
 
 * `TauCeti.meromorphicForms Γ k`: the complex vector space of meromorphic modular forms of weight
   `k` for `Γ`.
-* `TauCeti.IsWeakForm.toMeromorphicFunction`: a weak form as a meromorphic function on `ℍ`.
 
 ## Main results
 
@@ -38,6 +37,8 @@ no poles, `F` satisfies the transformation law exactly when its finite part does
   `k + l`.
 * `TauCeti.eventually_smul_ne_infty_of_mem_meromorphicForms`: a meromorphic modular form has no
   poles near a cusp, except possibly at the cusp.
+* `TauCeti.IsWeakForm.ofMDifferentiable_mem_meromorphicForms`: a weak form, regarded as a
+  meromorphic function on `ℍ`, is a meromorphic modular form.
 * `TauCeti.isWeakForm_finitePart_iff_of_mem_meromorphicForms`: a meromorphic modular form is a weak
   form exactly when it has no poles on `ℍ`.
 -/
@@ -56,12 +57,11 @@ variable {Γ Γ' : Subgroup SL(2, ℤ)} {k l : ℤ} {F G : MeromorphicFunction �
 
 /-- The factor `c z + d` of `γ ∈ SL₂(ℤ)` as a meromorphic function on `ℍ`. -/
 private def denomFunction (γ : SL(2, ℤ)) : MeromorphicFunction ℍ :=
-  ofMeromorphic (h := fun z ↦ denom γ z) fun _ ↦
-    meromorphicAt_of_eventually_mdifferentiableAt (.of_forall (mdifferentiable_denom _))
+  ofMDifferentiable (h := fun z ↦ denom γ z) (mdifferentiable_denom _)
 
 private theorem denomFunction_apply (γ : SL(2, ℤ)) (z : ℍ) :
     denomFunction γ z = (denom γ z : ℂ) :=
-  ofMeromorphic_apply_of_continuousAt _ (mdifferentiable_denom _).continuous.continuousAt
+  ofMDifferentiable_apply _ z
 
 private theorem denomFunction_zpow_apply (γ : SL(2, ℤ)) (k : ℤ) (z : ℍ) :
     (denomFunction γ ^ k) z = ((denom γ z ^ k : ℂ) : OnePoint ℂ) :=
@@ -218,54 +218,20 @@ theorem mul_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) (hG : G ∈ 
 
 /-! ### Weak forms -/
 
-/-- A weak form, regarded as a meromorphic function on the upper half-plane. -/
-def IsWeakForm.toMeromorphicFunction {u : ℍ → ℂ} (hu : IsWeakForm Γ k u) : MeromorphicFunction ℍ :=
-  ofMeromorphic (h := u) fun _ ↦
-    meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hu.mdifferentiable)
-
-variable {u : ℍ → ℂ}
-
-/-- A weak form has the same values as a meromorphic function. -/
-@[simp]
-theorem IsWeakForm.toMeromorphicFunction_apply (hu : IsWeakForm Γ k u) (z : ℍ) :
-    hu.toMeromorphicFunction z = (u z : OnePoint ℂ) :=
-  ofMeromorphic_apply_of_continuousAt _ hu.mdifferentiable.continuous.continuousAt
-
-/-- The finite part of a weak form, regarded as a meromorphic function, is the weak form. -/
-@[simp]
-theorem IsWeakForm.finitePart_toMeromorphicFunction (hu : IsWeakForm Γ k u) :
-    hu.toMeromorphicFunction.finitePart = u :=
-  funext fun z ↦ finitePart_of_eq_coe (hu.toMeromorphicFunction_apply z)
-
-/-- A weak form, regarded as a meromorphic function, has order `0` at `z` exactly when it does not
-vanish at `z`. -/
-@[simp]
-theorem IsWeakForm.order_toMeromorphicFunction_eq_zero_iff (hu : IsWeakForm Γ k u) {z : ℍ} :
-    order z hu.toMeromorphicFunction = 0 ↔ u z ≠ 0 := by
-  simp [order_eq_zero_iff]
-
-/-- The meromorphic functions attached to `u⁻¹` and `u` are inverse to each other, for a weak form
-`u` without zeros on `ℍ`. -/
-theorem IsWeakForm.toMeromorphicFunction_inv_mul [Γ.FiniteIndex] (hu : IsWeakForm Γ k u)
-    (hu₀ : ∀ z, u z ≠ 0) : (hu.inv hu₀).toMeromorphicFunction * hu.toMeromorphicFunction = 1 :=
-  MeromorphicFunction.ext fun z ↦ by
-    rw [mul_apply_of_eq_coe ((hu.inv hu₀).toMeromorphicFunction_apply z)
-      (hu.toMeromorphicFunction_apply z), Pi.inv_apply, inv_mul_cancel₀ (hu₀ z),
-      MeromorphicFunction.coe_one]
-
-/-- A weak form is a meromorphic modular form of the same weight. -/
-theorem IsWeakForm.toMeromorphicFunction_mem (hu : IsWeakForm Γ k u) :
-    hu.toMeromorphicFunction ∈ meromorphicForms Γ k := by
-  rw [mem_meromorphicForms_iff, hu.finitePart_toMeromorphicFunction]
+/-- A weak form, regarded as a meromorphic function on the upper half-plane, is a meromorphic
+modular form of the same weight. -/
+theorem IsWeakForm.ofMDifferentiable_mem_meromorphicForms {u : ℍ → ℂ} (hu : IsWeakForm Γ k u) :
+    ofMDifferentiable hu.mdifferentiable ∈ meromorphicForms Γ k := by
+  rw [mem_meromorphicForms_iff, finitePart_ofMDifferentiable]
   exact ⟨hu.slash_eq, hu.exists_isBigO_exp⟩
 
 /-- A meromorphic modular form is a weak form exactly when it has no poles on `ℍ`. -/
 theorem isWeakForm_finitePart_iff_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) :
     IsWeakForm Γ k F.finitePart ↔ ∀ z, F z ≠ ∞ := by
   refine ⟨fun h z ↦ ?_, fun h ↦ ⟨fun z ↦ mdifferentiableAt_finitePart (h z), hF.1, hF.2⟩⟩
-  have hF' : F = h.toMeromorphicFunction :=
-    eq_of_eventuallyEq_finitePart fun z ↦ by rw [h.finitePart_toMeromorphicFunction]
-  rw [hF', h.toMeromorphicFunction_apply]
+  have hF' : F = ofMDifferentiable h.mdifferentiable :=
+    eq_of_eventuallyEq_finitePart fun z ↦ by rw [finitePart_ofMDifferentiable]
+  rw [hF', ofMDifferentiable_apply]
   exact OnePoint.coe_ne_infty _
 
 end TauCeti
