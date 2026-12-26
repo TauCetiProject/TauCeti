@@ -221,11 +221,21 @@ theorem isBoundedParabolicPoint_congr (φ : G ≃* H) (e : Y ≃ₜ Z)
 
 end Transfer
 
+/-- Bounded parabolicity is invariant under a single translation that is a homeomorphism,
+even if other elements act discontinuously. -/
+theorem isBoundedParabolicPoint_smul_iff_of_continuous {g : G} {p : Y}
+    (hg : Continuous (fun y : Y ↦ g • y)) (hi : Continuous (fun y : Y ↦ g⁻¹ • y)) :
+    IsBoundedParabolicPoint G (g • p) ↔ IsBoundedParabolicPoint G p := by
+  let e : Y ≃ₜ Y := ⟨MulAction.toPerm g, hg, hi⟩
+  exact isBoundedParabolicPoint_congr (MulAut.conj g) e fun k y ↦ by
+    change g • (k • y) = (g * k * g⁻¹) • (g • y)
+    simp [mul_smul]
+
 /-- The set of bounded parabolic points of an action by homeomorphisms is invariant. -/
 @[simp]
 theorem isBoundedParabolicPoint_smul_iff [ContinuousConstSMul G Y] (g : G) {p : Y} :
     IsBoundedParabolicPoint G (g • p) ↔ IsBoundedParabolicPoint G p :=
-  isBoundedParabolicPoint_congr (MulAut.conj g) (Homeomorph.smul g) fun k y ↦ by
-    simp [mul_smul]
+  isBoundedParabolicPoint_smul_iff_of_continuous (continuous_const_smul g)
+    (continuous_const_smul g⁻¹)
 
 end TauCeti
