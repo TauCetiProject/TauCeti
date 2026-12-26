@@ -88,9 +88,7 @@ normalizes `Γ₁(N)` too, and acts on the diamond labels through `Nat.IsExactDi
   character takes the value `χ_Q(-1) χ_{N/Q}(u) ^ 2 χ_{N/Q}(Q)⁻¹` on it
   (`TauCeti.IsAtkinLehnerMatrix.mul_comp_unitsMap_toHomUnits_gamma0Map_of_mul_self_eq`). Under the
   Atkin–Li normalization `u = 1` the label is `Q⁻¹` modulo `N / Q`
-  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq`); under Ribet's
-  normalization `u = Q` it is `Q` modulo `N / Q`
-  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime`).
+  (`TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq`).
 * `TauCeti.IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_one`: if `γ W` and `W` have the
   same lower-right entry modulo `N / Q`, the diamond label of `γ ∈ Γ₀(N)` is `1` modulo `N / Q`.
 * `TauCeti.IsAtkinLehnerMatrix.mul`: the multiplicativity of the family in the divisor.
@@ -619,18 +617,6 @@ theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq (hQ
       (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime)⁻¹ := by
   rw [h.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv hQ hQN (u := 1)
     (by rw [hM, Units.val_one]) hγ hsq, one_pow, one_mul]
-
-/-- **The diamond label of `W ^ 2 / Q`, under Ribet's normalization**: if the lower-right entry of
-`W` is `Q` modulo `N / Q` and `W * W = Q • γ` with `γ ∈ Γ₀(N)`, the diamond label of `γ` is `Q`
-modulo `N / Q`. -/
-theorem IsAtkinLehnerMatrix.unitsMap_div_toHomUnits_gamma0Map_eq_unitOfCoprime (hQ : Q ≠ 0)
-    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q M) (hM : ((M 1 1 : ℤ) : ZMod (N / Q)) = Q)
-    {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma0 N) (hsq : M * M = (Q : ℤ) • (γ : Matrix (Fin 2) (Fin 2) ℤ)) :
-    ZMod.unitsMap (Nat.div_dvd_of_dvd hQN) ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
-      ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime := by
-  rw [h.unitsMap_div_toHomUnits_gamma0Map_eq_sq_mul_inv hQ hQN
-    (u := ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime)
-    (by rw [hM, ZMod.coe_unitOfCoprime]) hγ hsq, sq, mul_inv_cancel_right]
 
 /-- **Left multiplication fixing the lower-right entry modulo `N / Q`**: if `γ ∈ Γ₀(N)` and `γ W`
 has the same lower-right entry as `W` modulo `N / Q`, then the diamond label of `γ` is `1` modulo

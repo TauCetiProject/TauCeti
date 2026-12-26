@@ -46,8 +46,8 @@ old subspace, without imposing a nebentypus condition.
   again old.
 * `TauCeti.atkinLehnerOperatorGamma1Cusp_mem_cuspFormsOld`: for an arbitrary cusp form on
   `Γ₁(N)`, its image under any choice of the operator `W_Q` is old whenever it is old.
-* `TauCeti.atkinLehnerOperatorGamma1Cusp_restrict`: `W_Q g = Q ^ (k - 1) χ₀(Q) V_Q g` for `g` of
-  level `N / Q` and nebentypus `χ₀`, under the normalization `W₁₁ ≡ Q` modulo `N / Q`.
+* `TauCeti.atkinLehnerOperatorGamma1Cusp_restrict`: `W_Q g = Q ^ (k - 1) χ₀(u) V_Q g` for `g` of
+  level `N / Q` and nebentypus `χ₀`, when `W₁₁ ≡ u` modulo `N / Q`.
 
 ## References
 
@@ -296,27 +296,27 @@ end OldSpace
 /-! ### `W_Q` on forms of level `N / Q` -/
 
 /-- **`W_Q` on a form of level `N / Q`**: if the lower-right entry of the Atkin–Lehner matrix `W`
-for `Q` is `Q` modulo `N / Q`, then `W_Q` sends a cusp form `g ∈ S_k(Γ₁(N / Q), χ₀)`, read at
-level `N`, to `Q ^ (k - 1) χ₀(Q) V_Q g`. -/
+for `Q` is a unit `u` modulo `N / Q`, then `W_Q` sends a cusp form `g ∈ S_k(Γ₁(N / Q), χ₀)`, read
+at level `N`, to `Q ^ (k - 1) χ₀(u) V_Q g`. Under the Atkin–Li normalization `u = 1` this is
+`Q ^ (k - 1) V_Q g`; under Ribet's normalization `u = Q` it is `Q ^ (k - 1) χ₀(Q) V_Q g`. -/
 theorem atkinLehnerOperatorGamma1Cusp_restrict {W : Matrix (Fin 2) (Fin 2) ℤ} (hQ : 0 < Q)
-    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q W) (hW : ((W 1 1 : ℤ) : ZMod (N / Q)) = Q)
+    (hQN : Q ∣ N) (h : IsAtkinLehnerMatrix N Q W) {u : (ZMod (N / Q))ˣ}
+    (hW : ((W 1 1 : ℤ) : ZMod (N / Q)) = u)
     {χ₀ : (ZMod (N / Q))ˣ →* ℂˣ} {g : CuspForm ((Gamma1 (N / Q)).map (mapGL ℝ)) k}
     (hg : g ∈ cuspFormCharSpace k χ₀) :
     haveI : NeZero Q := ⟨hQ.ne'⟩
     atkinLehnerOperatorGamma1Cusp hQ hQN h k
         (CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hQN)) g) =
-      ((Q : ℂ) ^ (k - 1) *
-          ↑(χ₀ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime))) •
+      ((Q : ℂ) ^ (k - 1) * ↑(χ₀ u)) •
         CuspForm.levelRaise Q
           (Gamma1_map_le_conjAct_scaleGL_of_dvd (dvd_of_eq (Nat.mul_div_cancel' hQN))) g := by
   have : NeZero Q := ⟨hQ.ne'⟩
-  set u := ZMod.unitOfCoprime Q (h.isExactDivisor hQ.ne' hQN).coprime
   obtain ⟨γ, hγ, h11, hGL⟩ := h.exists_mem_Gamma0_mapGL_mul_scaleGL_eq_atkinLehnerGL hQ hQN
   have hlabel : (Gamma0Map (N / Q)).toHomUnits ⟨γ, hγ⟩ = u :=
     Units.ext (by
-      rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, ZMod.coe_unitOfCoprime, h11]
+      rw [MonoidHom.coe_toHomUnits, Gamma0Map_apply, h11]
       exact hW)
-  -- `W = γ diag(Q, 1)` and `g ∣ γ = χ₀(Q) g`
+  -- `W = γ diag(Q, 1)` and `g ∣ γ = χ₀(u) g`
   have hslash :
       (g : ℍ → ℂ) ∣[k] atkinLehnerGL hQ h = (χ₀ u : ℂ) • ((g : ℍ → ℂ) ∣[k] scaleGL Q) := by
     rw [← hGL, SlashAction.slash_mul,

@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.BadPrime.Descent
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.LevelSupported
 
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.HeckeSlash.BadPrime.Eigenvector
 import TauCeti.NumberTheory.ModularForms.QExpansion.Basic
 
 /-!
@@ -41,7 +42,7 @@ argument of Ribet's level removal consumes, once the coefficients of `W_p f` are
 divisible by a large power of `p`.
 
 On a form `g` of level `N / p`, `W_p g = p ^ (k - 1) χ₀(p) V_p g`
-(`atkinLehnerOperatorGamma1Cusp_restrict`), so the trace expression of `g`
+(`atkinLehnerOperatorGamma1Cusp_restrict` at `W₁₁ ≡ p`), so the trace expression of `g`
 is `(p + 1) g`, the index of `Γ₁(N / p) ∩ Γ₀(p)` in `Γ₁(N / p)` times `g`, as it must be for a
 trace.
 
@@ -78,12 +79,9 @@ private theorem qExpansion_coeff_add_smul_heckeUCuspNat (hp : p.Prime) (hpN : p 
     (F G : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (c : ℂ) (n : ℕ) :
     (qExpansion 1 ⇑(F + c • heckeUCuspNat k p hp hpN G)).coeff n =
       (qExpansion 1 F).coeff n + c * (qExpansion 1 G).coeff (p * n) := by
-  have : NeZero p := ⟨hp.ne_zero⟩
   rw [FunLike.coe_add, ModularForm.qExpansion_add one_pos (one_mem_strictPeriods_Gamma1_map N),
     FunLike.coe_smul, ModularForm.qExpansion_smul one_pos (one_mem_strictPeriods_Gamma1_map N),
-    map_add, PowerSeries.coeff_smul, smul_eq_mul, heckeUCuspNat_eq_heckeTCuspNat,
-    qExpansion_coeff_heckeTCuspNat_of_primeFactors_subset k p
-      (Nat.primeFactors_mono hpN (NeZero.ne N))]
+    map_add, PowerSeries.coeff_smul, smul_eq_mul, qExpansion_coeff_heckeUCuspNat]
 
 /-- **Ribet's trace formula at `Γ₁(N / p) ∩ Γ₀(p)`.** Let `p` be a prime, `W` an Atkin–Lehner
 matrix for `p` at level `N` whose lower-right entry is `p` modulo `N / p`, and `f` a cusp form on
@@ -162,7 +160,8 @@ theorem restrict_add_smul_heckeUCuspNat_atkinLehnerOperatorGamma1Cusp_restrict (
         CuspForm.restrict (Gamma1_map_le_Gamma1_map_of_dvd (Nat.div_dvd_of_dvd hpN)) g := by
   have : NeZero p := ⟨hp.ne_zero⟩
   set u := ZMod.unitOfCoprime p (h.isExactDivisor hp.ne_zero hpN).coprime
-  rw [atkinLehnerOperatorGamma1Cusp_restrict hp.pos hpN h hM hg, map_smul, smul_smul]
+  rw [atkinLehnerOperatorGamma1Cusp_restrict hp.pos hpN h (u := u)
+    (by rw [hM, ZMod.coe_unitOfCoprime]) hg, map_smul, smul_smul]
   have hc : (p : ℂ) ^ (2 - k) * ↑(χ₀ u)⁻¹ * ((p : ℂ) ^ (k - 1) * ↑(χ₀ u)) = p := by
     rw [mul_mul_mul_comm, ← zpow_add₀ (Nat.cast_ne_zero.mpr hp.ne_zero),
       show 2 - k + (k - 1) = 1 by ring, zpow_one, ← Units.val_mul, inv_mul_cancel, Units.val_one,
