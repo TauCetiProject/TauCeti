@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Chow.Cubical.Basic
-public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection
+public import TauCeti.AlgebraicGeometry.Chow.Cubical.FlatPullback
+public import TauCeti.AlgebraicGeometry.Chow.PrincipalIntersection.FlatPullback
+import TauCeti.AlgebraicGeometry.AlgebraicCycle.PreimmersionBaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 
 /-!
 # Face maps on cubical cycles
@@ -26,6 +28,11 @@ equations commute (`Chow.principalIntersection_comm`). This gives the cubical id
 `∂_l^δ ∘ ∂_i^ε = ∂_{i'}^ε ∘ ∂_{l'}^δ` as an identity of cycles, not only of cycle classes. Here `l'`
 is `i.succAbove l` and `i'` is `l.predAbove i`, the indexing of `TauCeti.CubicalModule`.
 
+The face maps commute with flat pullback along a morphism of bases, and so with open restriction.
+The square formed by the faces of the two cubes and the induced maps of cubes is cartesian, so this
+follows from the compatibility of intersections with functions and flat pullback
+(`Chow.pullback_principalIntersection`).
+
 The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`. In the coordinate
 `t / (t - 1)` on `ℙ¹ \ {1}` these are the faces `t = 0` and `t = ∞`.
 
@@ -35,13 +42,15 @@ The parameter `ε` is `false` for the face at `0` and `true` for the face at `1`
 * `Chow.map_cubicalFace`: the pushforward of `∂_i^ε α` to the larger cube is `(x_i - ε) · α`;
 * `Chow.cubicalFace_single_apply`: the coefficients of a face of an integral closed subscheme `W`
   are orders of vanishing of `x_i - ε` on `W`;
-* `Chow.cubicalFace_comp_cubicalFace`: the cubical identity.
+* `Chow.cubicalFace_comp_cubicalFace`: the cubical identity;
+* `Chow.cubicalCyclesPullback_cubicalFace` and `Chow.cubicalCyclesRestrict_cubicalFace`: the face
+  maps commute with flat pullback and with open restriction.
 
 ## References
 
 * J. I. Burgos Gil and E. Feliu, [*Higher arithmetic Chow groups*](https://arxiv.org/abs/0907.5169),
   §2.1.
-* W. Fulton, *Intersection Theory*, 2nd ed., Theorem 2.4.
+* W. Fulton, *Intersection Theory*, 2nd ed., Proposition 2.3 and Theorem 2.4.
 -/
 
 public section
@@ -210,5 +219,46 @@ theorem cubicalFace_comp_cubicalFace (i : Fin (n + 2)) (l : Fin (n + 1)) (ε δ 
     Fin.succAbove_succAbove_predAbove]
   exact principalIntersection_comm k _ _ fun v hv x hvx hl hi ↦
     height_add_one_ne_of_mem_support i l ε δ hv hvx hi hl
+
+section Pullback
+
+variable {Y : Scheme.{u}} [IsLocallyNoetherian Y] [Y.Over (Spec (.of k))]
+  [LocallyOfFiniteType (Y ↘ Spec (.of k))]
+
+/-- **The face maps commute with flat pullback** of cubical cycles: for `f` flat of pure relative
+dimension `e`, `∂_i^ε (f^* α) = f^* (∂_i^ε α)`. -/
+theorem cubicalCyclesPullback_cubicalFace (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.of k))] (e : ℕ)
+    [PureRelativeDimension e f] (i : Fin (n + 1)) (ε : Bool) (α : cubicalCycles X j (n + 1)) :
+    cubicalCyclesPullback k f e j n (cubicalFace k j i ε α) =
+      cubicalFace k (j + e) i ε (cubicalCyclesPullback k f e j (n + 1) α) := by
+  have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
+  have he : f.appTop (if ε then 1 else 0) = (if ε then 1 else 0) := by cases ε <;> simp
+  have H := isPullback_map_cubeFace (n := n) i (if ε then 1 else 0) f
+  rw [he] at H
+  apply Subtype.ext
+  refine AlgebraicCycle.map_height_injective_of_isClosedImmersion
+    (cubeFace Y i (if ε then 1 else 0)) ?_
+  rw [map_cubicalFace, coe_cubicalCyclesPullback, coe_cubicalCyclesPullback,
+    AlgebraicCycle.map_height_pullback_of_isClosedImmersion H.flip, map_cubicalFace,
+    pullback_principalIntersection k _ e, map_appTop_cubeFaceEquation, he]
+
+/-- The face maps commute with restriction of cubical cycles to an open subscheme. -/
+theorem cubicalCyclesRestrict_cubicalFace (f : Y ⟶ X) [IsOpenImmersion f] (i : Fin (n + 1))
+    (ε : Bool) (α : cubicalCycles X j (n + 1)) :
+    cubicalCyclesRestrict k f j n (cubicalFace k j i ε α) =
+      cubicalFace k j i ε (cubicalCyclesRestrict k f j (n + 1) α) := by
+  apply Subtype.ext
+  ext y
+  rw [cubicalCyclesRestrict_apply, cubicalFace_apply, cubicalFace_apply]
+  -- Restriction is the flat pullback for the structure over `k` induced from `X`; the faces do not
+  -- depend on the structure over `k`.
+  refine f.induced_over (Spec (.of k)) ?_
+  intro _ _ _
+  have h := congr(($(cubicalCyclesPullback_cubicalFace k f 0 i ε α) : AlgebraicCycle _ ℤ) y)
+  rwa [cubicalFace_apply, coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict,
+    cubicalCyclesRestrict_apply, cubicalFace_apply,
+    coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict] at h
+
+end Pullback
 
 end TauCeti.AlgebraicGeometry.Chow
