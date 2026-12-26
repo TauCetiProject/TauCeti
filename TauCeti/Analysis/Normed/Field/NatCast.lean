@@ -14,7 +14,6 @@ import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.NumberTheory.Ostrowski
-import TauCeti.Algebra.Order.Field.Power
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -27,10 +26,6 @@ size: `‖n⁻¹‖ ≤ n ^ c` for a constant `c ≥ 0`. In the `p`-adic case `c
 the other two cases `c = 0`. In positive characteristic the natural numbers lie in a finite field,
 so every nonzero one has norm `1` and again `c = 0`.
 
-Together with `‖n‖ ≤ n`, in characteristic zero this bounds every integer power `‖n ^ k‖` above
-and below by powers of `n`, so the polylogarithm series `∑ zⁿ / nᵏ` has radius of convergence
-exactly `1` over every normed field of characteristic zero.
-
 Consequently `‖n⁻¹‖ qⁿ → 0` for every `0 ≤ q < 1`. In characteristic zero this is the estimate
 that makes termwise integration of power series lose only an arbitrarily small amount of
 convergence radius; the norm estimates themselves hold in every characteristic.
@@ -40,8 +35,6 @@ convergence radius; the norm estimates themselves hold in every characteristic.
 * `NormedField.charZero_of_norm_natCast_ne_one`: a nonzero natural-number cast whose norm
   differs from one forces characteristic zero, even in a normed division ring.
 * `NormedField.exists_norm_inv_natCast_le_rpow`: `‖(n : K)⁻¹‖ ≤ n ^ c` for some `c ≥ 0`.
-* `NormedField.exists_norm_natCast_zpow_mem_Icc`: in characteristic zero,
-  `(n ^ N)⁻¹ ≤ ‖(n : K) ^ k‖ ≤ n ^ N` for some `N`, for each integer `k`.
 * `NormedField.tendsto_norm_inv_natCast_mul_pow`: `‖(n : K)⁻¹‖ * q ^ n → 0` for `0 ≤ q < 1`.
 * `NormedField.tendsto_norm_inv_intCast_mul_zpow_atTop`,
   `NormedField.tendsto_norm_inv_intCast_mul_zpow_atBot`: the same along the integers, as `n → ∞`
@@ -138,28 +131,6 @@ theorem exists_norm_inv_natCast_le_rpow :
       refine ⟨0, le_rfl, fun n hn ↦ ?_⟩
       rw [AbsoluteValue.not_isNontrivial_iff] at hnt
       rw [hnt n (by exact_mod_cast hn.ne'), neg_zero, Real.rpow_zero]
-
-/-- **Integer powers of positive integers have polynomial size.** In a normed field of
-characteristic zero, for every integer `k` there is `N` with `(n ^ N)⁻¹ ≤ ‖(n : K) ^ k‖ ≤ n ^ N`
-for every positive integer `n`. -/
-theorem exists_norm_natCast_zpow_mem_Icc [CharZero K] (k : ℤ) :
-    ∃ N : ℕ, ∀ n : ℕ, 0 < n → ‖(n : K) ^ k‖ ∈ Set.Icc ((n : ℝ) ^ N)⁻¹ ((n : ℝ) ^ N) := by
-  obtain ⟨c, -, hc⟩ := exists_norm_inv_natCast_le_rpow K
-  refine ⟨(⌈c⌉₊ + 1) * k.natAbs, fun n hn ↦ ?_⟩
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hpos : 0 < ‖(n : K)‖ := norm_pos_iff.mpr (Nat.cast_ne_zero.mpr hn.ne')
-  -- `‖n‖` and `‖n‖⁻¹` are both at most `n ^ (⌈c⌉₊ + 1)`.
-  have hle' : ‖(n : K)‖ ≤ n := by simpa using Nat.norm_cast_le (α := K) n
-  have hle : ‖(n : K)‖ ≤ (n : ℝ) ^ (⌈c⌉₊ + 1) := hle'.trans (le_self_pow₀ hn1 (by omega))
-  have hinv : ‖(n : K)‖⁻¹ ≤ (n : ℝ) ^ (⌈c⌉₊ + 1) := by
-    calc ‖(n : K)‖⁻¹ = ‖(n : K)⁻¹‖ := (norm_inv _).symm
-      _ ≤ (n : ℝ) ^ c := hc n
-      _ ≤ (n : ℝ) ^ (⌈c⌉₊ : ℝ) := Real.rpow_le_rpow_of_exponent_le hn1 (Nat.le_ceil c)
-      _ ≤ (n : ℝ) ^ (⌈c⌉₊ + 1) := by
-        rw [Real.rpow_natCast]
-        exact pow_le_pow_right₀ hn1 (by omega)
-  rw [norm_zpow, pow_mul]
-  exact TauCeti.zpow_mem_Icc_of_le_of_inv_le hpos hle hinv k
 
 /-- In a normed field, `‖(n : K)⁻¹‖ * q ^ n → 0` for every `0 ≤ q < 1`:
 the inverses of the natural numbers grow more slowly than any exponential. -/

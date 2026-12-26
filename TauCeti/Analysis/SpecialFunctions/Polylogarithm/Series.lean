@@ -17,12 +17,12 @@ import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Ring.Ultra
 import Mathlib.Analysis.SpecificLimits.Normed
-import TauCeti.Analysis.Normed.Field.NatCast
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.HasFPowerSeriesOnBall
 import TauCeti.RingTheory.PowerSeries.Log.Basic
 import TauCeti.RingTheory.PowerSeries.Log.Eval
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Eval
+import TauCeti.RingTheory.PowerSeries.OpenDisc.Primitive
 import TauCeti.RingTheory.PowerSeries.OpenDisc.Radius
 
 /-!
@@ -39,12 +39,13 @@ germ at `0` of Coleman's `p`-adic polylogarithm, which continues it beyond the o
 Coleman integration; the function here is defined by the series alone.
 
 Over every normed field of characteristic zero the series has radius of convergence exactly `1`:
-the coefficients `n ^ (-k)` have norm between `n ^ (-N)` and `n ^ N` for some `N`, whatever the
-norm. Over a complete nontrivially normed field it is therefore the power series of `Li_k` on the
-open unit disc, where it satisfies the differential recursion `z Li_{k+1}' = Li_k`. In weight `0`
-it is the rational function `z / (1 - z)`, and in weight `1` it is Mathlib's `-log (1 - z)` (this
-holds at every point, junk values included). Its values at points of a closed subfield lie in that
-subfield, and continuous ring homomorphisms commute with it. Over an ultrametric field the series
+the formal recursion `X q_k' = q_{k-1}` shows that the radius does not depend on `k`, and `q_0` is
+the geometric series `X / (1 - X)`. Over a complete nontrivially normed field it is therefore the
+power series of `Li_k` on the open unit disc, where it satisfies the differential recursion
+`z Li_{k+1}' = Li_k`. On the open unit disc `Li_0` is the rational function `z / (1 - z)`, while
+`Li_1` is Mathlib's `-log (1 - z)` at every point, junk values included. The values of `Li_k` at
+points of a closed subfield lie in that subfield, and over a complete field continuous ring
+homomorphisms commute with `Li_k` on the open unit disc. Over an ultrametric field the series
 diverges at every point of norm at least `1`, where `Li_k` takes the junk value `0`; over `ℂ` it
 converges on the unit circle for `k ≥ 2`.
 
@@ -62,11 +63,12 @@ converges on the unit circle for `k ≥ 2`.
 * `TauCeti.hasDerivAt_polylogSer_add_one`, `TauCeti.mul_deriv_polylogSer_add_one` and
   `TauCeti.hasDerivAt_polylogSer_zero`: `Li_{k+1}' = Li_k / z` on the punctured disc,
   `z Li_{k+1}' = Li_k` on the disc, and `Li_k'(0) = 1`.
-* `TauCeti.polylogSer_weight_zero`, `TauCeti.polylogSer_weight_one`: `Li_0(z) = z / (1 - z)` and
-  `Li_1(z) = -log (1 - z)`; `TauCeti.IsLogBranch.polylogSer_weight_one`: `Li_1(z) = -L (1 - z)`
-  for every branch `L` of the logarithm, such as the branches `log_a` of the `p`-adic logarithm.
+* `TauCeti.polylogSer_weight_zero`: `Li_0(z) = z / (1 - z)` for `‖z‖ < 1`.
+* `TauCeti.polylogSer_weight_one`: `Li_1(z) = -log (1 - z)` at every point;
+  `TauCeti.IsLogBranch.polylogSer_weight_one`: `Li_1(z) = -L (1 - z)` for `‖z‖ < 1` and every
+  branch `L` of the logarithm, such as the branches `log_a` of the `p`-adic logarithm.
 * `TauCeti.polylogSer_mem`, `TauCeti.map_polylogSer`: values at points of a closed subfield lie in
-  it, and continuous ring homomorphisms commute with `Li_k` on the disc.
+  it, and continuous ring homomorphisms commute with `Li_k` on the open unit disc.
 * `TauCeti.not_summable_pow_div_zpow_of_one_le_norm`, `TauCeti.polylogSer_of_one_le_norm`: over an
   ultrametric field the series diverges where `1 ≤ ‖z‖`, and `Li_k` is the junk value `0` there.
 
@@ -169,45 +171,24 @@ variable {K : Type*} [NormedField K] [CharZero K]
 
 variable (K) in
 /-- **The radius of the polylogarithm series.** Over every normed field of characteristic zero
-the series `∑_{n ≥ 1} Xⁿ / nᵏ` has radius of convergence exactly `1`. -/
+the series `∑_{n ≥ 1} Xⁿ / nᵏ` has radius of convergence exactly `1`: the recursion
+`X q_k' = q_{k-1}` preserves the radius, and `q_0 = X / (1 - X)` is a shifted geometric series. -/
 @[simp]
 theorem radius_map_rationalPolylogSeries (k : ℤ) :
     ((rationalPolylogSeries k).map (algebraMap ℚ K)).radius = 1 := by
-  set f := (rationalPolylogSeries k).map (algebraMap ℚ K)
-  obtain ⟨N, hN⟩ := NormedField.exists_norm_natCast_zpow_mem_Icc K (-k)
-  have hcoeff (n : ℕ) (hn : 0 < n) : ‖coeff n f‖ = ‖(n : K) ^ (-k)‖ := by
-    simp [f, hn.ne']
-  refine le_antisymm ?_ (ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_)
-  · -- Beyond radius `1` the weighted coefficients `‖aₙ‖ rⁿ ≥ rⁿ / n ^ N` do not tend to zero.
-    by_contra! h
-    obtain ⟨r, hr0, h1r, hr⟩ := ENNReal.lt_iff_exists_real_btwn.mp h
-    have hr1 : 1 < r := by simpa using h1r
-    have hres := (isRestricted_iff' r f).mp (isRestricted_of_lt_radius (f := f) (r := r)
-      (by rwa [Real.eNorm_of_nonneg hr0]))
-    obtain ⟨n, hn, hsmall, hbig⟩ := ((eventually_gt_atTop 0).and
-      ((hres.eventually_lt_const zero_lt_one).and
-        ((tendsto_pow_const_div_const_pow_of_one_lt N hr1).eventually_lt_const
-          zero_lt_one))).exists
-    have hrn : 0 < r ^ n := pow_pos (zero_lt_one.trans hr1) n
-    have hnN : 0 < (n : ℝ) ^ N := pow_pos (by exact_mod_cast hn) N
-    rw [div_lt_one hrn] at hbig
-    have := (hN n hn).1
-    rw [← hcoeff n hn] at this
-    have : r ^ n / (n : ℝ) ^ N ≤ ‖coeff n f‖ * r ^ n := by
-      rw [div_eq_inv_mul]
-      exact mul_le_mul_of_nonneg_right this hrn.le
-    rw [← one_lt_div hnN] at hbig
-    linarith
-  · -- Below radius `1` the weighted coefficients are bounded by `n ^ N rⁿ`.
-    have hr1 : (r : ℝ) < 1 := by exact_mod_cast ENNReal.coe_lt_one_iff.mp hr
-    obtain ⟨B, hB⟩ := (tendsto_pow_const_mul_const_pow_of_abs_lt_one N
-      (by rwa [abs_of_nonneg r.coe_nonneg])).bddAbove_range
-    refine le_radius_of_bound (max B 0) fun n ↦ ?_
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · simp [f]
-    · rw [hcoeff n hn]
-      exact (mul_le_mul_of_nonneg_right (hN n hn).2 (by positivity)).trans
-        ((hB ⟨n, rfl⟩).trans (le_max_left _ _))
+  have hstep (j : ℤ) : ((rationalPolylogSeries (j - 1)).map (algebraMap ℚ K)).radius =
+      ((rationalPolylogSeries j).map (algebraMap ℚ K)).radius := by
+    rw [← X_mul_derivative_rationalPolylogSeries, map_mul, map_X, ← derivative_map, radius_X_mul,
+      radius_derivative]
+  induction k using Int.induction_on with
+  | zero =>
+    have h : (rationalPolylogSeries 0).map (algebraMap ℚ K) = X * mk fun n ↦ (1 : K) ^ n := by
+      ext n
+      cases n <;> simp [coeff_succ_X_mul]
+    rw [h, radius_X_mul, radius_mk_pow]
+    simp
+  | succ n ih => rw [← hstep, add_sub_cancel_right, ih]
+  | pred n ih => rw [hstep, ih]
 
 /-- The image of `q_k` in `K⟦X⟧` converges on the open unit disc. -/
 private theorem onOpenDisc_map_rationalPolylogSeries (k : ℤ) :
