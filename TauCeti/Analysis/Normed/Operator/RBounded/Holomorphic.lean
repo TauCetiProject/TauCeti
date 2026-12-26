@@ -86,8 +86,8 @@ theorem familyBound_image_closure_eq_frontier {E : Type*} [NormedAddCommGroup E]
     refine Complex.norm_le_of_forall_mem_frontier_norm_le hD (hF x f) (fun z hz ↦ ?_) hw
     rw [← toReal_eNorm]
     exact ENNReal.toReal_mono hC (le_iSup₂ (f := fun z _ ↦ ‖f (F z x)‖ₑ) z hz)
-  rw [← ofReal_norm, ← ENNReal.ofReal_toReal hC]
-  exact ENNReal.ofReal_le_ofReal hle
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_of_le_toReal hle
 
 /-- **Cauchy estimate for family bounds.** Let `Y` be complete and let every orbit `z ↦ F z x`
 be holomorphic on the open disc `ball c R` and continuous on its closure. Then for `r < R` and
@@ -101,7 +101,7 @@ theorem familyBound_image_closedBall_le [CompleteSpace Y] (hν : SymmetricLaw �
       ENNReal.ofReal (R / (R - r)) * ⨆ z ∈ sphere c R, ‖F z‖ₑ := by
   rcases (closedBall c r).eq_empty_or_nonempty with h | ⟨w₀, hw₀⟩
   · simp [h]
-  have hR : 0 < R := (dist_nonneg.trans (mem_closedBall.1 hw₀)).trans_lt hrR
+  have hR : 0 < R := (nonneg_of_mem_closedBall hw₀).trans_lt hrR
   have hRr : 0 < R - r := sub_pos.2 hrR
   -- The values of `F` on the circle, scaled so that the Cauchy weights have modulus at most one.
   set A : AddCircle (1 : ℝ) → X →L[ℂ] Y := fun t ↦
@@ -111,10 +111,9 @@ theorem familyBound_image_closedBall_le [CompleteSpace Y] (hν : SymmetricLaw �
   refine (familyBound_le_lintegral_eNorm_of_forall_eq_integral_smul
     (μ := AddCircle.haarAddCircle) (A := A) hν hp (fun x ↦ ?_) ?_).trans ?_
   · -- The orbits on the circle are continuous.
-    refine (((hF x).continuousOn.comp_continuous (by fun_prop) fun t ↦ ?_).const_smul
-      ((R / (R - r) : ℝ) : ℂ)).aestronglyMeasurable
-    rw [closure_ball c hR.ne']
-    exact mem_closedBall_iff_norm.2 (hdist t).le
+    exact (((hF x).continuousOn_ball.comp_continuous (by fun_prop) fun t ↦
+      mem_closedBall_iff_norm.2 (hdist t).le).const_smul
+        ((R / (R - r) : ℝ) : ℂ)).aestronglyMeasurable
   · rintro _ ⟨w, hw, rfl⟩
     have hcircle : Measurable fun t : AddCircle (1 : ℝ) ↦ R * (t.toCircle : ℂ) :=
       Continuous.measurable (by fun_prop)
@@ -140,8 +139,7 @@ theorem familyBound_image_closedBall_le [CompleteSpace Y] (hν : SymmetricLaw �
     simp only [hA, smul_apply, smul_smul]
     rw [mul_right_comm, hcancel, one_mul]
   · -- The scaled operator norms are bounded on the circle, which has total mass one.
-    refine (lintegral_mono (g := fun _ ↦ ENNReal.ofReal (R / (R - r)) * ⨆ z ∈ sphere c R, ‖F z‖ₑ)
-      fun t ↦ ?_).trans_eq (by rw [lintegral_const, measure_univ, mul_one])
+    refine lintegral_le_const (ae_of_all _ fun t ↦ ?_)
     rw [hA, eNorm_smul, ← ofReal_norm, Complex.norm_real, Real.norm_of_nonneg (by positivity)]
     exact mul_le_mul_right (le_iSup₂ (f := fun z _ ↦ ‖F z‖ₑ) _
       (mem_sphere_iff_norm.2 (hdist t))) _
@@ -163,13 +161,13 @@ theorem familyBound_image_lt_top_of_isCompact [CompleteSpace Y] (hν : Symmetric
   obtain ⟨ε, hε, hεD⟩ := nhds_basis_closedBall.mem_iff.1 (hD.mem_nhds (hKD hz))
   refine ⟨closedBall z (ε / 2),
     mem_nhdsWithin_of_mem_nhds (closedBall_mem_nhds z (half_pos hε)), ?_⟩
-  obtain ⟨C, hC⟩ := (isCompact_sphere z ε).exists_bound_of_continuousOn
-    (hF.continuousOn.mono (sphere_subset_closedBall.trans hεD))
+  have hc : ContinuousOn F (sphere z ε) :=
+    hF.continuousOn.mono (sphere_subset_closedBall.trans hεD)
   refine (familyBound_image_closedBall_le hν hp (half_lt_self hε) fun x ↦
     (hF.clm_apply (differentiableOn_const x)).diffContOnCl_ball hεD).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top ?_)
-  refine (iSup₂_le fun w hw ↦ ?_).trans_lt (ENNReal.ofReal_lt_top (r := C))
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal (hC w hw)
+  rw [← sSup_image, (isCompact_sphere z ε).sSup_lt_iff_of_continuous
+    (NormedSpace.sphere_nonempty.mpr hε.le) hc.eNorm]
+  exact fun _ _ ↦ eNorm_lt_top
 
 end TauCeti.RBounded
