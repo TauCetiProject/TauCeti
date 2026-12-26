@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.Mass.Extension
 public import TauCeti.Analysis.Distribution.Mass.Normal
 import TauCeti.Analysis.Distribution.Mass.Measurable
+import TauCeti.Analysis.Distribution.Mass.Restriction
 import TauCeti.Analysis.Calculus.BumpFunction.SmoothApprox.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.SecondCountable
@@ -62,6 +63,7 @@ of a normal current by a Lipschitz function is normal.
 * `Distribution.massRestrict_lt_comp_extDerivCLM`: the boundary of a sublevel restriction,
   `∂(T ⌞ {u < t}) = ⟨T, u, t⟩ + (∂T) ⌞ {u < t}`.
 * `Distribution.slice_comp_extDerivCLM`: the boundary law `∂⟨T, u, t⟩ = -⟨∂T, u, t⟩`.
+* `Distribution.slice_comp_monoCLM`: slicing commutes with restriction to an open subset.
 * `Distribution.measurable_slice_apply`: slices depend measurably on the level, and on a parameter
   on which the current depends measurably; `Distribution.measurable_slice_apply_level` is the case
   of a fixed current.
@@ -194,6 +196,24 @@ theorem slice_comp_extDerivCLM (T : 𝓓(Ω, E [⋀^Fin (k + 2)]→L[ℝ] F) →
         ContinuousLinearMap.comp_zero]
     simp [slice_apply _ hu, hdd]
   · simp [hu]
+
+/-- **Slices are local.** Slicing the restriction of a locally normal current `T` to an open
+`Ω' ≤ Ω` gives the restriction of the slice to `Ω'`. -/
+theorem slice_comp_monoCLM {T : 𝓓(Ω, E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] ℝ} (hT : IsLocallyNormal T)
+    {Ω' : Opens E} (h : Ω' ≤ Ω) (u : E → ℝ) (t : ℝ) :
+    slice (T ∘L (monoCLM ℝ : 𝓓(Ω', E [⋀^Fin (k + 1)]→L[ℝ] F) →L[ℝ] _)) u t =
+      slice T u t ∘L monoCLM ℝ := by
+  by_cases hu : Measurable u
+  swap
+  · simp [slice_of_not_measurable _ hu]
+  have hA : MeasurableSet {x : Ω | u x < t} :=
+    measurableSet_lt (hu.comp measurable_subtypeVal) measurable_const
+  ext φ
+  rw [slice_apply _ hu, ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
+    ContinuousLinearMap.comp_apply, slice_apply _ hu, extDerivCLM_monoCLM]
+  exact congrArg₂ (· - ·)
+    (congrArg (· (extDerivCLM φ)) (massRestrict_comp_monoCLM hT.hasLocallyFiniteMass h hA))
+    (congrArg (· φ) (massRestrict_comp_monoCLM (isLocallyNormal_succ_iff.1 hT).2 h hA))
 
 /-- **Slices are measurable in the level.** Let `a ↦ T a` be a family of currents such that
 `a ↦ T a φ` is measurable for every test form `φ`. Then `⟨T a, u, t⟩ φ` is measurable in
