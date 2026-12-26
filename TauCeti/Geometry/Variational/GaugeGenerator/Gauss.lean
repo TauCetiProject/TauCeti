@@ -9,6 +9,7 @@ module
 public import TauCeti.Geometry.Variational.GaugeGenerator.Interval
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Add
+import TauCeti.Analysis.Calculus.Deriv.Affine
 import Mathlib.Tactic.Abel
 
 /-!
@@ -29,41 +30,30 @@ namespace TauCeti.GaugeGenerator
 
 variable {L : Type*} [NormedAddCommGroup L] [NormedSpace ℝ L] (B : L →L[ℝ] L →L[ℝ] L)
 
-theorem hasDerivAt_bracket {α β : C(ℝ, L)} {a b : L} {x : ℝ}
-    (ha : HasDerivAt α a x) (hb : HasDerivAt β b x) :
-    HasDerivAt (bracket B α β) (B a (β x) + B (α x) b) x := by
-  have h := (B.hasFDerivAt.comp_hasDerivAt x ha).clm_apply hb
-  rw [funext (bracket_apply B α β)]
-  simpa only [Function.comp_apply] using h
-
-private theorem affine_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (v w : E) :
-    HasDerivAt (fun t : ℝ ↦ v + t • w) w 0 := by
-  simpa only [one_smul] using ((hasDerivAt_id' (0 : ℝ)).smul_const w).const_add v
-
+/-- The differential of the Gauss covector along an affine variation of the data. -/
 theorem hasDerivAt_gauss (q v : L) (p dp w dw : StrongDual ℝ L) :
     HasDerivAt (fun t : ℝ ↦ gauss B (q + t • v) (p + t • w) (dp + t • dw))
       (dw + (w.comp (B.flip q) + p.comp (B.flip v))) 0 := by
-  have h := B.flip.hasFDerivAt.comp_hasDerivAt 0 (affine_line q v)
+  have h := B.flip.hasFDerivAt.comp_hasDerivAt 0 (TauCeti.hasDerivAt_add_smul q v (0 : ℝ))
   have hg (a : L) (b db : StrongDual ℝ L) : gauss B a b db = db + b.comp (B.flip a) := by
     ext u
     exact gauss_apply _ _ _ _ _
   simpa only [hg, Function.comp_apply, zero_smul, add_zero] using!
-    (affine_line dp dw).add ((affine_line p w).clm_comp h)
+    (TauCeti.hasDerivAt_add_smul dp dw (0 : ℝ)).add
+      ((TauCeti.hasDerivAt_add_smul p w (0 : ℝ)).clm_comp h)
 
 variable {α dα : C(ℝ, L)} {p : C(ℝ, StrongDual ℝ L)} {dp : StrongDual ℝ L} {x : ℝ}
   (hα : HasDerivAt α (dα x) x) (hp : HasDerivAt p dp x)
 
 include hα hp in
+/-- The momentum variation has spatial derivative given by the negative product
+rule for composition of momentum with the parameter action. -/
 theorem hasDerivAt_variation_snd (q : C(ℝ, L)) :
     HasDerivAt (fun y ↦ (variation B α dα (q.prodMk p) y).2)
       (-(dp.comp (B (α x)) + (p x).comp (B (dα x)))) x := by
   have h := (hp.clm_comp (B.hasFDerivAt.comp_hasDerivAt x hα)).neg
   simp only [Function.comp_apply] at h
-  -- Compare the two momentum curves by evaluation on each test vector.
-  convert h using 1
-  ext y u
-  rw [variation_snd]
-  rfl
+  simpa only [variation_snd_eq_neg_comp, ContinuousMap.prod_eval] using! h
 
 variable (hB : ∀ a b, B a b = -B b a)
   (hJ : ∀ a b u, B a (B b u) = B (B a b) u + B b (B a u))
@@ -95,8 +85,7 @@ theorem hasDerivAt_gauss_variation (q : C(ℝ, L)) :
   apply (hasDerivAt_gauss _ _ _ _ _ _ _).congr_deriv
   have hq : (V x).1 = B (α x) (q x) - dα x := variation_fst _ _ _ _ _
   have hw' : (V x).2 = -(p x).comp (B (α x)) := by
-    ext u
-    exact variation_snd B α dα (q.prodMk p) x u
+    simp only [V, variation_snd_eq_neg_comp, ContinuousMap.prod_eval]
   rw [hq, hw', gauss_cancel B hB hJ]
 
 end TauCeti.GaugeGenerator

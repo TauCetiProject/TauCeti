@@ -8,7 +8,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 public import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Action
-public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path
+public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Path.Connection
 public import TauCeti.Geometry.Variational.GaugeGenerator.Interval
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Tactic.Abel
@@ -35,27 +35,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {J : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   (γ : C^1⟮𝓘(ℝ, ℝ), ℝ; J, M⟯)
 
-section Form
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold J 1 M]
-  (A : SmoothForm J M F 1)
-
-/-- Spatial component of a one-form on the parameter line. -/
-def connectionAlong : C(ℝ, F) :=
-  ⟨fun x ↦ A.val (γ x) fun _ ↦ Manifold.curveVelocity J γ x,
-    (A.isSmoothForm.of_le (by simp)).continuous_apply_curveVelocity γ.contMDiff⟩
-
-theorem connectionAlong_apply (x : ℝ) :
-    connectionAlong γ A x = A.val (γ x) fun _ ↦ Manifold.curveVelocity J γ x :=
-  (rfl)
-
-end Form
-
 variable {𝔸 : Type*} [NormedRing 𝔸] [NormedAlgebra ℝ 𝔸] [IsManifold J 2 M]
   [ContMDiffRing 𝓘(ℝ, 𝔸) ∞ 𝔸] [CompleteSpace 𝔸]
   (ξ : C^∞⟮J, M; 𝓘(ℝ, 𝔸), 𝔸⟯) (A : SmoothForm J M 𝔸 1)
 
-theorem hasDerivAt_gaugeAlong (x : ℝ) :
+/-- The velocity of the gauge action on the connection along the curve is the
+commutator with the parameter minus its derivative along the curve. -/
+theorem hasDerivAt_connectionAlong_mgaugeAction_gaugeExp_smul (x : ℝ) :
     HasDerivAt (fun t : ℝ ↦ connectionAlong γ (mgaugeAction (gaugeExp (t • ξ)) A) x)
       (Lie.continuousCommutator ℝ (ξ (γ x)) (connectionAlong γ A x) - deriv (ξ ∘ γ) x) 0 := by
   rw [Manifold.deriv_comp_curve ((ξ.contMDiff (γ x)).mdifferentiableAt (by simp))
@@ -66,9 +52,10 @@ theorem hasDerivAt_gaugeAlong (x : ℝ) :
   rw [gaugeCovariantDeriv_ofFunction_val]
   abel
 
-/-- The two endpoint terms from the spatial derivative are both retained. -/
+/-- The bulk plus the signed endpoint term is the integral of momentum against
+the velocity at zero of the action of `exp(tξ)` on the connection along the curve. -/
 theorem bulk_add_surface_eq_integral_gaugeVelocity
-    (p dp : C(ℝ, StrongDual ℝ 𝔸)) (hp : ∀ x ∈ I, HasDerivAt p (dp x) x) :
+    (p dp : C(ℝ, StrongDual ℝ 𝔸)) (hp : ∀ x ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt p (dp x) x) :
     let α := ξ.toContinuousMap.comp γ.toContinuousMap
     bulk (Lie.continuousCommutator ℝ) α (connectionAlong γ A) p dp +
         surface (α.restrict I) (onInterval (connectionAlong γ A) p) =
@@ -78,10 +65,11 @@ theorem bulk_add_surface_eq_integral_gaugeVelocity
   have h : ContDiff ℝ 1 (ξ ∘ γ) :=
     contMDiff_iff_contDiff.mp ((ξ.contMDiff.of_le (by simp)).comp γ.contMDiff)
   let dα : C(ℝ, 𝔸) := ⟨deriv (ξ ∘ γ), h.continuous_deriv_one⟩
-  have ha (x : ℝ) (_ : x ∈ I) : HasDerivAt α (dα x) x :=
+  have ha (x : ℝ) (_ : x ∈ Set.Ioo (0 : ℝ) 1) : HasDerivAt α (dα x) x :=
     (h.differentiable one_ne_zero x).hasDerivAt
-  rw [bulk_add_surface _ _ _ _ _ _ ha hp, current_onInterval]
-  simp_rw [fun x ↦ (hasDerivAt_gaugeAlong γ ξ A x).deriv]
+  rw [bulk_add_surface _ _ _ _ _ _ ha hp, gaugeGenerator_onInterval]
+  simp_rw [fun x ↦ (hasDerivAt_connectionAlong_mgaugeAction_gaugeExp_smul γ ξ A x).deriv]
+  -- The bundled α is the composition of ξ and γ. The value of dα is its derivative.
   rfl
 
 end TauCeti.GaugeGenerator

@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import TauCeti.Geometry.Symplectic.Cotangent.ContinuousMap
 import Mathlib.Analysis.Calculus.FDeriv.Add
+import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 
 /-!
 # Hamiltonian generators for affine variations of fields
@@ -27,41 +28,44 @@ noncomputable section
 open MeasureTheory ContinuousLinearMap
 open scoped ContDiff
 
-namespace TauCeti.GaugeGenerator
-
-/-- A continuous configuration and a continuous momentum, in a fixed spatial density. -/
-abbrev Phase (X E : Type*) [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] :=
-  C(X, E × StrongDual ℝ E)
+namespace TauCeti.CotangentField
 
 variable {X E : Type*} [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   (A : C(X, E →L[ℝ] E)) (c : C(X, E))
 
-/-- The variation of the momentum is minus the transpose of the linear part. -/
+/-- The cotangent lift of the affine variation `q ↦ A q + c` sends
+`(q, p)` to `(A q + c, -p ∘ A)` pointwise. -/
 def lift (z : Phase X E) : Phase X E :=
   ⟨fun x ↦ (A x (z x).1 + c x, -((z x).2.comp (A x))),
     ((A.continuous.clm_apply z.continuous.fst).add c.continuous).prodMk
       (z.continuous.snd.clm_comp A.continuous).neg⟩
 
-theorem lift_apply (z : Phase X E) (x : X) :
+@[simp] theorem lift_apply (z : Phase X E) (x : X) :
     lift A c z x = (A x (z x).1 + c x, -((z x).2.comp (A x))) :=
   (rfl)
-
-variable [CompactSpace X]
-
-private def position : Phase X E →L[ℝ] C(X, E) where
-  toFun z := ⟨fun x ↦ A x (z x).1, A.continuous.clm_apply z.continuous.fst⟩
-  map_add' v w := by ext x; simp
-  map_smul' r v := by ext x; simp
-  cont := by
-    apply ContinuousMap.continuous_of_continuous_uncurry
-    exact (A.continuous.comp continuous_snd).clm_apply (continuous_fst.eval continuous_snd).fst
 
 private def momentum : Phase X E →L[ℝ] C(X, StrongDual ℝ E) :=
   (ContinuousLinearMap.snd ℝ E (StrongDual ℝ E)).compLeftContinuous ℝ X
 
+private theorem momentum_apply (z : Phase X E) (x : X) : momentum z x = (z x).2 := by
+  simp [momentum]
+
+variable [CompactSpace X]
+
+private def position : Phase X E →L[ℝ] C(X, E) :=
+  (ContinuousMap.applyContinuousLinearMap A).comp
+    ((ContinuousLinearMap.fst ℝ E (StrongDual ℝ E)).compLeftContinuous ℝ X)
+
+private theorem position_apply (z : Phase X E) (x : X) :
+    position A z x = A x (z x).1 := by
+  simp [position]
+
 variable [MeasurableSpace X] [OpensMeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
 
 private def evaluation : E →L[ℝ] StrongDual ℝ E →L[ℝ] ℝ := .apply ℝ ℝ
+
+private theorem evaluation_apply (q : E) (p : StrongDual ℝ E) : evaluation q p = p q :=
+  (rfl)
 
 /-- The integral of the momentum against the affine variation of the configuration. -/
 def generator (z : Phase X E) : ℝ :=
@@ -69,9 +73,10 @@ def generator (z : Phase X E) : ℝ :=
 
 theorem generator_eq_integral (z : Phase X E) :
     generator A c μ z = ∫ x, (z x).2 (A x (z x).1 + c x) ∂μ := by
-  rw [generator, integralPairing_apply]
-  rfl
+  simp only [generator, integralPairing_apply, evaluation_apply, add_apply,
+    position_apply, momentum_apply]
 
+/-- The affine generator is smooth in the uniform topology on phase fields. -/
 theorem contDiff_generator : ContDiff ℝ ∞ (generator A c μ) := by
   have hq : ContDiff ℝ ∞ (position A) :=
     ContinuousLinearMap.contDiff (𝕜 := ℝ) (E := Phase X E) (F := C(X, E)) (position A)
@@ -96,15 +101,17 @@ theorem hasFDerivAt_generator (z : Phase X E) :
   rw [add_apply, precompR_apply, compL_apply, comp_apply, precompL_apply]
   dsimp only [B]
   rw [integralPairing_apply, integralPairing_apply, integralPairing_apply,
-    ← integral_add (evaluation.integrable_pairing μ _ _) (evaluation.integrable_pairing μ _ _)]
+    ← integral_add (evaluation.integrable_bilin_continuousMap_left _ ((P v).integrable μ))
+      (evaluation.integrable_bilin_continuousMap_left _ ((P z).integrable μ))]
   simp only [strongDualCotangentSymplecticFormL_apply, strongDualCotangentSymplecticForm_apply,
-    lift_apply, neg_apply, comp_apply, sub_neg_eq_add]
-  rfl
+    lift_apply, neg_apply, comp_apply, sub_neg_eq_add, evaluation_apply, P,
+    add_apply, position_apply, momentum_apply]
 
+/-- The derivative on a test field is its symplectic pairing with the lifted field. -/
 theorem fderiv_generator_apply [μ.IsOpenPosMeasure] (z v : Phase X E) :
     fderiv ℝ (generator A c μ) z v = fieldSymplecticForm μ (lift A c z) v := by
   simp only [(hasFDerivAt_generator A c μ z).fderiv, integralPairing_apply,
     strongDualCotangentSymplecticFormL_apply, strongDualCotangentSymplecticForm_apply,
     fieldSymplecticForm_apply]
 
-end TauCeti.GaugeGenerator
+end TauCeti.CotangentField

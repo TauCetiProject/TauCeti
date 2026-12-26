@@ -8,7 +8,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
-import Mathlib.Tactic.GCongr
+import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 
 /-!
 # Integrating a pairing of continuous sections
@@ -26,38 +26,36 @@ open MeasureTheory Set
 
 namespace ContinuousLinearMap
 
-variable {X E F : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
-  [OpensMeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X]
+  [OpensMeasurableSpace X] {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+
+section Pairing
+
+variable {𝕜 G : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedSpace 𝕜 F]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedSpace ℝ G] [SMulCommClass ℝ 𝕜 G]
+  (B : E →L[𝕜] F →L[𝕜] G) (μ : Measure X) [IsFiniteMeasure μ]
+
+/-- The integral of a continuous bilinear map on a pair of continuous fields, with
+the uniform topology on both inputs. -/
+def integralPairing : C(X, E) →L[𝕜] C(X, F) →L[𝕜] G :=
+  let T : C(X, G) →L[𝕜] G := (lsmul 𝕜 𝕜 (E := G)).flip.continuousMapIntegralCLM
+    (integrable_const (μ := μ) (1 : 𝕜))
+  (compL 𝕜 C(X, F) C(X, G) G T).comp
+    (ContinuousMap.applyContinuousLinearMap.comp (B.compLeftContinuous 𝕜 X))
+
+@[simp] theorem integralPairing_apply (f : C(X, E)) (g : C(X, F)) :
+    B.integralPairing μ f g = ∫ x, B (f x) (g x) ∂μ := by
+  simp [integralPairing, compL_apply]
+  -- The additive homomorphism underlying composition on the left evaluates to B (f x).
+  rfl
+
+end Pairing
+
+variable [NormedSpace ℝ E] [NormedSpace ℝ F]
   (B : E →L[ℝ] F →L[ℝ] ℝ) (μ : Measure X) [IsFiniteMeasure μ]
 
-theorem integrable_pairing (f : C(X, E)) (g : C(X, F)) :
-    Integrable (fun x ↦ B (f x) (g x)) μ :=
-  ((B.continuous.comp f.continuous).clm_apply g.continuous).integrable_of_compactSpace
-
-/-- The integral pairing with the uniform topology on both spaces of sections. -/
-def integralPairing : C(X, E) →L[ℝ] C(X, F) →L[ℝ] ℝ :=
-  let T := LinearMap.mk₂ ℝ (fun (f : C(X, E)) (g : C(X, F)) ↦ ∫ x, B (f x) (g x) ∂μ)
-    (fun f h g ↦ by
-      simp only [add_apply, map_add]
-      exact integral_add (B.integrable_pairing μ f g) (B.integrable_pairing μ h g))
-    (fun r f g ↦ by simp only [smul_apply, map_smul, integral_smul])
-    (fun f g h ↦ by
-      simp only [add_apply, map_add]
-      exact integral_add (B.integrable_pairing μ f g) (B.integrable_pairing μ f h))
-    (fun r f g ↦ by simp only [smul_apply, map_smul, integral_smul])
-  T.mkContinuous₂ (μ.real univ * ‖B‖) fun f g ↦ by
-    rw [mul_assoc, mul_assoc, mul_comm (μ.real univ), ← mul_assoc]
-    refine norm_integral_le_of_norm_le_const (Filter.Eventually.of_forall fun x ↦ ?_)
-    exact (B.le_opNorm₂ (f x) (g x)).trans (by
-      gcongr
-      · exact f.norm_coe_le_norm x
-      · exact g.norm_coe_le_norm x)
-
-theorem integralPairing_apply (f : C(X, E)) (g : C(X, F)) :
-    B.integralPairing μ f g = ∫ x, B (f x) (g x) ∂μ :=
-  (rfl)
-
+/-- With full support, a field pairs to zero against all continuous tests exactly
+when its value at each point belongs to the left kernel of the pairing. -/
 theorem integralPairing_eq_zero_iff [μ.IsOpenPosMeasure] (f : C(X, E)) :
     B.integralPairing μ f = 0 ↔ ∀ x, B (f x) = 0 := by
   constructor
@@ -72,8 +70,10 @@ theorem integralPairing_eq_zero_iff [μ.IsOpenPosMeasure] (f : C(X, E)) :
     exact congrFun (hu.eq_zero_of_integral_inner_self_eq_zero hz) x
   · intro h
     ext g
-    simp [integralPairing_apply, h]
+    simp [h]
 
+/-- A left-separating pairing remains left-separating after integration against
+an open-positive finite measure. -/
 theorem integralPairing_injective [μ.IsOpenPosMeasure] (hB : Function.Injective B) :
     Function.Injective (B.integralPairing μ) := by
   intro f g h
