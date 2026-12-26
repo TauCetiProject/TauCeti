@@ -41,6 +41,8 @@ The planar inequality with the sharp Poisson-kernel constant is
   `u x ≤ (s / r) ^ n * u y` when `r + dist x y ≤ s`.
 * `InnerProductSpace.HarmonicOnNhd.le_three_pow_mul_of_nonneg`: the local Harnack inequality
   `u x ≤ 3 ^ n * u y` on `ball c r`, for `u` harmonic and nonnegative on `ball c (4 * r)`.
+* `InnerProductSpace.HarmonicOnNhd.exists_const_forall_eq_of_bddBelow`: **Liouville's theorem** for
+  harmonic functions on the whole space that are bounded below.
 * `IsCompact.harnack_inequality`: **Harnack's inequality** on a compact subset of a
   preconnected open set.
 
@@ -102,6 +104,25 @@ theorem _root_.InnerProductSpace.HarmonicOnNhd.le_three_pow_mul_of_nonneg
   have := (hu.mono hsub).le_div_pow_mul_of_nonneg
     (fun z hz ↦ hnonneg z (hsub (ball_subset_closedBall hz))) hr hxy
   rwa [mul_div_cancel_right₀ 3 hr.ne'] at this
+
+/-- **Liouville's theorem for functions bounded below.** A harmonic function on the whole space that
+is bounded below is constant. -/
+theorem _root_.InnerProductSpace.HarmonicOnNhd.exists_const_forall_eq_of_bddBelow
+    (hu : HarmonicOnNhd u univ) (hb : BddBelow (range u)) : ∃ c, ∀ x, u x = c := by
+  refine ⟨⨅ y, u y, fun x ↦ le_antisymm (le_of_forall_pos_le_add fun ε hε ↦ ?_) (ciInf_le hb x)⟩
+  -- Compare `u - inf u ≥ 0` at `x` and at a point `y` where it is at most `ε / 3 ^ n`.
+  obtain ⟨y, hy⟩ := exists_lt_of_ciInf_lt (lt_add_of_pos_right (⨅ y, u y)
+    (div_pos hε (pow_pos three_pos (finrank ℝ E))))
+  have h := ((hu.sub (harmonicOnNhd_const (⨅ y, u y))).mono
+    (subset_univ (ball 0 (4 * (‖x‖ + ‖y‖ + 1))))).le_three_pow_mul_of_nonneg (x := x) (y := y)
+    (fun z _ ↦ sub_nonneg.2 (ciInf_le hb z))
+    (mem_ball_zero_iff.2 (by linarith [norm_nonneg y]))
+    (mem_ball_zero_iff.2 (by linarith [norm_nonneg x]))
+  have h' := mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.2 hy.le)
+    (pow_nonneg zero_le_three (finrank ℝ E) : (0 : ℝ) ≤ 3 ^ finrank ℝ E)
+  rw [mul_div_cancel₀ _ (by positivity)] at h'
+  simp only [Pi.sub_apply] at h
+  linarith
 
 /-- **Harnack's inequality.** Let `K` be a compact subset of a preconnected open set `U`. There
 is a constant `C`, depending only on `K` and `U`, such that every function `u` harmonic and
