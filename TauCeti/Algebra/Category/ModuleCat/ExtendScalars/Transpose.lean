@@ -6,17 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Module.Projective
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
 # Tensors in an extension of scalars and semilinear families of maps
 
 Let `σ : A →+* B` be a ring homomorphism and `P` an `A`-module. A linear form `f` on `P` induces the
-`B`-linear form `b ⊗ x ↦ b * σ (f x)` on `B ⊗_{A,σ} P`. If `P` is finite projective, contracting
-with these forms determines a `B`-linear map `M → N ⊗ (B ⊗_{A,σ} P)`, and every family of
-`B`-linear maps `M → N` that depends `σ`-semilinearly on the linear form `f` arises from exactly one
-such map.
+`B`-linear form `b ⊗ x ↦ b * σ (f x)` on `B ⊗_{A,σ} P`, depending `σ`-semilinearly on `f`. If `P`
+is finite projective, contracting with these forms determines a `B`-linear map
+`M → N ⊗ (B ⊗_{A,σ} P)`, and every family of `B`-linear maps `M → N` that depends `σ`-semilinearly
+on the linear form `f` arises from exactly one such map.
 
 For the Frobenius endomorphism of a ring of characteristic `p`, this is the passage between maps
 that are `p`-linear in a derivation and tensors with values in the Frobenius pullback of the
@@ -24,74 +26,96 @@ differentials.
 
 ## Main declarations
 
-* `ModuleCat.ExtendScalars.extendForm`: the linear form on `B ⊗_{A,σ} P` induced by a linear form
-  on `P`.
-* `ModuleCat.ExtendScalars.existsUnique_lTensor_extendForm_eq`: the transposition.
+* `ModuleCat.ExtendScalars.extendForm`: the `σ`-semilinear map sending a linear form on `P` to the
+  induced `B`-linear form on `B ⊗_{A,σ} P`.
+* `ModuleCat.ExtendScalars.tensorComponent_extendForm_sum_tmul_oneTmul`: the explicit transpose in
+  any finite dual family of `P`.
+* `ModuleCat.ExtendScalars.existsUnique_tensorComponent_extendForm_eq`: the transposition.
 -/
 
 public section
 
-universe u
+universe u v w
 
 open CategoryTheory TensorProduct ChangeOfRings
 
 namespace ModuleCat.ExtendScalars
 
-variable {A B : Type u} [CommRing A] [CommRing B] (σ : A →+* B) {P : ModuleCat.{u} A}
+variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] (σ : A →+* B) {P : ModuleCat.{w} A}
+
+private noncomputable def extendFormFun (f : P →ₗ[A] A) : (extendScalars σ).obj P →ₗ[B] B :=
+  letI := σ.toAlgebra
+  (TensorProduct.AlgebraTensorModule.rid A B B).toLinearMap.comp (f.baseChange B)
+
+private theorem extendFormFun_tmul (f : P →ₗ[A] A) (b : B) (x : P) :
+    extendFormFun σ f (b ⊗ₜ[A,σ] x) = b * σ (f x) := by
+  let := σ.toAlgebra
+  change (TensorProduct.AlgebraTensorModule.rid A B B) (b ⊗ₜ[A] f x) = b * σ (f x)
+  rw [TensorProduct.AlgebraTensorModule.rid_tmul, Algebra.smul_def, mul_comm]
+  rfl
+
+private theorem extendFormFun_oneTmul (f : P →ₗ[A] A) (x : P) :
+    extendFormFun σ f (oneTmul σ P x) = σ (f x) := by
+  rw [oneTmul_apply]
+  exact (extendFormFun_tmul σ f 1 x).trans (one_mul _)
 
 /-- The extension to `B ⊗_{A,σ} P` of a linear form `f` on `P`: the `B`-linear form
-with `1 ⊗ x ↦ σ (f x)`. -/
-noncomputable def extendForm (f : P →ₗ[A] A) : (extendScalars σ).obj P →ₗ[B] B :=
-  ((extendScalarsHomEquivSemilinearMap σ P (.of B B)).symm (σ.toSemilinearMap.comp f)).hom
+with `b ⊗ x ↦ b * σ (f x)`, bundled as a `σ`-semilinear map in `f`. -/
+noncomputable def extendForm : (P →ₗ[A] A) →ₛₗ[σ] ((extendScalars σ).obj P →ₗ[B] B) where
+  toFun := extendFormFun σ
+  map_add' f g := linearMap_ext σ fun x ↦ by
+    simp [extendFormFun_oneTmul]
+  map_smul' a f := linearMap_ext σ fun x ↦ by
+    simp [extendFormFun_oneTmul]
+
+@[simp]
+theorem extendForm_tmul (f : P →ₗ[A] A) (b : B) (x : P) :
+    extendForm σ f (b ⊗ₜ[A,σ] x) = b * σ (f x) :=
+  extendFormFun_tmul σ f b x
 
 @[simp]
 theorem extendForm_oneTmul (f : P →ₗ[A] A) (x : P) :
-    extendForm σ f (oneTmul σ P x) = σ (f x) :=
-  extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul σ (N := .of B B) _ x
-
-/-- Two `B`-linear maps out of `B ⊗_{A,σ} P` agree if they agree on the elements `1 ⊗ x`. -/
-theorem linearMap_ext {Q : ModuleCat.{u} B} {l l' : (extendScalars σ).obj P →ₗ[B] Q}
-    (h : ∀ x, l (oneTmul σ P x) = l' (oneTmul σ P x)) : l = l' := by
-  simp only [oneTmul_apply] at h
-  exact congrArg ModuleCat.Hom.hom (hom_ext (α := ConcreteCategory.ofHom l)
-    (β := ConcreteCategory.ofHom l') h)
+    extendForm σ f (oneTmul σ P x) = σ (f x) := by
+  rw [oneTmul_apply]
+  exact (extendForm_tmul σ f 1 x).trans (one_mul _)
 
 variable {M N : Type*} [AddCommGroup M] [Module B M] [AddCommGroup N] [Module B N]
+
+/-- Contracting the transpose built from a finite dual family `(x, y)` of `P` with any linear form
+`f` recovers `φ f`. -/
+theorem tensorComponent_extendForm_sum_tmul_oneTmul {ι : Type*} [Fintype ι]
+    (x : ι → P) (y : ι → P →ₗ[A] A) (hx : ∀ z, ∑ i, y i z • x i = z)
+    (φ : (P →ₗ[A] A) →ₛₗ[σ] (M →ₗ[B] N)) (f : P →ₗ[A] A) (m : M) :
+    LinearMap.tensorComponent (extendForm σ f)
+      (∑ i, φ (y i) m ⊗ₜ[B] oneTmul σ P (x i)) = φ f m := by
+  have hf : ∑ i, f (x i) • y i = f := LinearMap.ext fun z ↦ by
+    conv_rhs => rw [← hx z, map_sum]
+    simp [mul_comm]
+  conv_rhs => rw [← hf]
+  simp [LinearMap.sum_apply, map_sum, LinearMap.tensorComponent_tmul]
 
 /-- **Transposition along extension of scalars.** Let `P` be a finite projective `A`-module. A
 `σ`-semilinear map `φ` from the dual of `P` to `Hom_B(M, N)` is the same as a `B`-linear map
 `M → N ⊗ (B ⊗_{A,σ} P)`: there is exactly one whose contraction with each linear form `f` on `P`
 is `φ f`. -/
-theorem existsUnique_lTensor_extendForm_eq [Module.Finite A P] [Module.Projective A P]
+theorem existsUnique_tensorComponent_extendForm_eq [Module.Finite A P] [Module.Projective A P]
     (φ : (P →ₗ[A] A) →ₛₗ[σ] (M →ₗ[B] N)) :
     ∃! t : M →ₗ[B] N ⊗[B] (extendScalars σ).obj P,
-      ∀ f m, TensorProduct.rid B N ((extendForm σ f).lTensor N (t m)) = φ f m := by
-  obtain ⟨n, a, g, -, -, hag⟩ := Module.Finite.exists_comp_eq_id_of_projective A P
-  let x (i : Fin n) : P := a (Pi.single i 1)
-  let y (i : Fin n) : P →ₗ[A] A := (LinearMap.proj i).comp g
-  have hx (z : P) : ∑ i, y i z • x i = z := by
-    simp only [x, ← map_smul, ← map_sum, ← Pi.single_smul, smul_eq_mul, mul_one]
-    exact (congrArg a (Finset.univ_sum_single (g z))).trans (LinearMap.congr_fun hag z)
-  -- The dual basis `x`, `y` of `P` recovers an element of `N ⊗ (B ⊗ P)` from its contractions.
+      ∀ f m, LinearMap.tensorComponent (extendForm σ f) (t m) = φ f m := by
+  obtain ⟨n, x, y, hx⟩ := TauCeti.exists_sum_dual_smul_eq (R := A) (M := P)
   have hP : ∑ i, (extendForm σ (y i)).smulRight (oneTmul σ P (x i)) = LinearMap.id := by
     refine linearMap_ext σ fun z ↦ ?_
     conv_rhs => rw [← hx z, map_sum]
     simp [LinearMap.sum_apply]
   have hz (z : N ⊗[B] (extendScalars σ).obj P) :
-      ∑ i, TensorProduct.rid B N ((extendForm σ (y i)).lTensor N z) ⊗ₜ[B] (oneTmul σ P (x i)) =
-        z := by
-    induction z using TensorProduct.inductionOn with
-    | add z w hz hw => simp only [map_add, add_tmul, Finset.sum_add_distrib, hz, hw]
-    | tmul n z =>
-      simp only [LinearMap.lTensor_tmul, TensorProduct.rid_tmul, smul_tmul, ← tmul_sum]
-      exact congrArg (n ⊗ₜ[B] ·) (by simpa using LinearMap.congr_fun hP z)
+      ∑ i, LinearMap.tensorComponent (extendForm σ (y i)) z ⊗ₜ[B] (oneTmul σ P (x i)) = z :=
+    LinearMap.sum_tensorComponent_tmul (fun i ↦ oneTmul σ P (x i)) (fun i ↦ extendForm σ (y i))
+      (fun w ↦ by simpa using LinearMap.congr_fun hP w) z
   refine ⟨∑ i, ((TensorProduct.mk B N _).flip (oneTmul σ P (x i))).comp (φ (y i)),
     fun f m ↦ ?_, fun t ht ↦ LinearMap.ext fun m ↦ ?_⟩
-  · have hf : ∑ i, f (x i) • y i = f := LinearMap.ext fun z ↦ by
-      conv_rhs => rw [← hx z, map_sum]
-      simp [mul_comm]
-    conv_rhs => rw [← hf]
-    simp [LinearMap.sum_apply, map_sum]
+  · simpa only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.flip_apply,
+      TensorProduct.mk_apply] using
+      tensorComponent_extendForm_sum_tmul_oneTmul σ x y hx φ f m
   · rw [← hz (t m)]
     simp [ht, LinearMap.sum_apply]
 

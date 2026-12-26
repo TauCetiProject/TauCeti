@@ -670,6 +670,12 @@ theorem ExtendScalars.span_range_oneTmul (M : ModuleCat.{w} R) :
   rw [hom_ofHom, hom_zero] at h'
   rw [← P.ker_mkQ, h', LinearMap.ker_zero]
 
+/-- Two `S`-linear maps out of `S ⊗_{R,f} M` agree if they agree on the elements `1 ⊗ m`. -/
+theorem ExtendScalars.linearMap_ext {M : ModuleCat.{w} R} {Q : Type*}
+    [AddCommGroup Q] [Module S Q] {l l' : (extendScalars f).obj M →ₗ[S] Q}
+    (h : ∀ m, l (ExtendScalars.oneTmul f M m) = l' (ExtendScalars.oneTmul f M m)) : l = l' :=
+  LinearMap.ext_on_range (ExtendScalars.span_range_oneTmul f M) h
+
 variable {f} in
 /-- For `f I ⊆ I'`, the map `m ↦ 1 ⊗ m` carries `I M` into `I' (S ⊗_{R,f} M)`. -/
 theorem ExtendScalars.oneTmul_mem_smul_top {M : ModuleCat.{w} R} {I : Ideal R} {I' : Ideal S}
