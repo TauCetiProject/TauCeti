@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -16,7 +17,6 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FractionalIdeal
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
@@ -36,6 +36,9 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.mem_finiteAdelicIdeal_iff_forall_norm_le`: a finite adele `x` lies in
+  the adelic extension of the fractional ideal of `t` exactly when `‖x_v‖ ≤ ‖t_v‖` at every finite
+  place `v`.
 * `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
   fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
 * `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
@@ -71,6 +74,9 @@ properties `genIndex_eq_cardQuot`, `genIndex_det_map_eq_one` and `genIndex_map` 
 they come from the fractional ideal of a finite idele instead.
 `genIndex_units_eq_inv_norm` is adapted from
 https://github.com/TauCetiProject/TauCeti/pull/47174 by Dharmavati213.
+`exists_forall_norm_sub_le` and `forall_norm_sub_le_iff_sub_mem` are the treatment of the finite
+places in the proof of Lemma 16.3 (pp. 78–79) of OpenAI, *Arithmetic tensor geometry*, December 11,
+2026 edition; not peer reviewed.
 -/
 
 public section
@@ -133,19 +139,27 @@ theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     finprod_congr hnorm, finprod_inv_distrib, inv_inv]
   simp
 
+/-- **Membership in the adelic ideal of a finite idele, through norms.** A finite adele `x` lies in
+the finite adelic extension of the fractional ideal of the finite idele `t` exactly when
+`‖x_v‖ ≤ ‖t_v‖` at every finite place `v`. -/
+theorem mem_finiteAdelicIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {x : 𝔸ᶠ[K]} :
+    x ∈ finiteAdelicIdeal (toFractionalIdeal t) ↔
+      ∀ v : HeightOneSpectrum (𝓞 K), ‖x v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
+  rw [mem_finiteAdelicIdeal_iff t rfl, mem_integralAdeles]
+  refine forall_congr' fun v ↦ ?_
+  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
+    IsDedekindDomain.FiniteAdeleRing.mul_apply, coe_units_inv_apply, norm_mul, norm_inv,
+    inv_mul_le_iff₀ ht, mul_one]
+
 /-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
 lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
 completion at every finite place `v`. -/
 theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
     a ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) ↔
       ∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
-  rw [mem_toFractionalIdeal_iff]
-  refine forall_congr' fun v ↦ ?_
-  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
-  have hcoe : algebraMap K (v.adicCompletion K) a = a := by
-    simp [HeightOneSpectrum.algebraMap_adicCompletion]
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    hcoe, FiniteAdeleRing.coe_units_inv_apply, norm_mul, norm_inv, inv_mul_le_iff₀ ht, mul_one]
+  simp_rw [← algebraMap_mem_finiteAdelicIdeal_iff, mem_finiteAdelicIdeal_iff_forall_norm_le,
+    algebraMap_apply]
 
 /-- **The finite balls of a finite adele meet `K`.** For a finite adele `c` and a finite idele `t`,
 some `y ∈ K` has `‖y - c_v‖_v ≤ ‖t_v‖` at every finite place `v`: `K` is dense in the finite
@@ -154,15 +168,9 @@ theorem exists_forall_norm_sub_le (c : 𝔸ᶠ[K]) (t : 𝔸ᶠ[K]ˣ) :
     ∃ y : K, ∀ v : HeightOneSpectrum (𝓞 K),
       ‖(y : v.adicCompletion K) - c v‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
   obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_finiteAdelicIdeal (toFractionalIdeal t) c
-  rw [mem_finiteAdelicIdeal_iff t rfl, mem_integralAdeles] at hy
   refine ⟨y, fun v ↦ ?_⟩
-  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
-  have := hy v
-  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
-    IsDedekindDomain.FiniteAdeleRing.mul_apply, coe_units_inv_apply,
-    IsDedekindDomain.FiniteAdeleRing.sub_apply, algebraMap_apply, norm_mul, norm_inv,
-    inv_mul_le_iff₀ ht, mul_one, norm_sub_rev] at this
-  exact this
+  simpa only [IsDedekindDomain.FiniteAdeleRing.sub_apply, algebraMap_apply, norm_sub_rev] using
+    (mem_finiteAdelicIdeal_iff_forall_norm_le t).mp hy v
 
 /-- **The finite balls of a finite adele cut out a coset.** Let `c` be a finite adele, `t` a
 finite idele and `y₀ ∈ K` with `‖y₀ - c_v‖_v ≤ ‖t_v‖` at every finite place `v`. Then `a ∈ K` has

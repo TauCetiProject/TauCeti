@@ -82,6 +82,9 @@ at a complex place (`Tr (i * i) = -2` over `ℚ(i)`), so it carries no Gaussian.
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter VII, §3.
+* OpenAI, *Arithmetic tensor geometry*, December 11, 2026 edition, Lemma 16.3 (p. 78, proof
+  pp. 78–79); not peer reviewed. The proof uses the arithmetic–geometric mean inequality
+  `finrank_mul_rpow_le_mixedInner_self`, with each complex coordinate split into two equal terms.
 -/
 
 public section

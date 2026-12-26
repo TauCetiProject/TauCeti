@@ -80,6 +80,11 @@ approximation with explicit radii is proved.
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §5 and Chapter VII, §3.
+* OpenAI, *Arithmetic tensor geometry*, December 11, 2026 edition, Lemma 16.3 (p. 78, proof
+  pp. 78–79); not peer reviewed. The lower bound for the dual of a scaled ideal lattice
+  (`finrank_mul_rpow_le_mixedInner_self_of_mem_mixedDual`) follows this proof: the dual is computed
+  from the trace dual, and the arithmetic–geometric mean inequality is combined with
+  `|N(β)| ≥ (|d_K| N(I))⁻¹`.
 * grh-lean (https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic PBC), file
   `grh/src/Lib/Adelic/Adeles/StrongApproximation.lean`:
