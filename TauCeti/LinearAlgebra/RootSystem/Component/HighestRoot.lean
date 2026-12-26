@@ -13,7 +13,6 @@ import TauCeti.LinearAlgebra.RootSystem.Dominance
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Positive.Criteria
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The highest root of an irreducible component
