@@ -92,6 +92,14 @@ theorem conjugationCoeff_apply (l : H →ₐc[R] LaurentPolynomial R) (j : ℤ) 
     conjugationCoeff l j h = (conjugationAlgHom l h).coeff j :=
   LaurentPolynomial.lcoeff_apply R j _
 
+/-- For a point `g` of the dynamic parabolic, the coefficients of the extension of `l(t) g l(t)⁻¹`
+over the origin are the values at `g` of the coefficients of universal conjugation. -/
+theorem coeff_extend {l : H →ₐc[R] LaurentPolynomial R} (g : parabolic A l) (h : H) (n : ℕ) :
+    ((extend A l g).ofConv h).coeff n = g.val.ofConv (conjugationCoeff l n h) := by
+  rw [conjugationCoeff_apply, ← coeff_conjugate, ← ofPolyPoint_extend, ofPolyPoint_apply,
+    ofConv_toConv, AlgHom.comp_apply, AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg,
+    LaurentPolynomial.coeff_toLaurent_natCast]
+
 /-- **The coefficients of universal conjugation are weight vectors.** Conjugating the `n`-th
 coefficient of `h` produces only the monomial of degree `n`, whose coefficient is that same
 coefficient. -/

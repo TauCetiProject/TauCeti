@@ -5,8 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Translation
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.PointConjugation
+public import TauCeti.Algebra.HopfAlgebra.Integral
+import TauCeti.RingTheory.FiniteType.PointSeparation
 
 /-!
 # Left translations of an affine group
@@ -20,6 +23,12 @@ comultiplication, and it fixes a point valued in an algebra with injective struc
 when the translating point is the identity. Over a field this makes the translation by a
 rational point `g ≠ 1` free: the differences `leftTranslationAlgEquiv g a - a` generate the unit
 ideal (`TauCeti.HopfAlgebra.span_range_leftTranslationAlgEquiv_sub_eq_top`).
+
+A left invariant integral is invariant under these translations
+(`LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv`). For a reduced group of finite
+type over a field, this compares the integrals of two functions when the translate of one of them
+differs from the other by a constant on geometric points
+(`LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq`).
 
 Right translation and conjugation by the same point are related by
 `(ρ_g f)(x (g y g⁻¹)) = f((x g) y)`
@@ -112,6 +121,16 @@ theorem leftTranslationAlgEquiv_apply (g : WithConv (H →ₐ[R] R)) (x : H) :
   | tmul a b => simp [Algebra.smul_def]
   | add y z hy hz => simp only [map_add, hy, hz]
 
+/-- A left invariant integral is invariant under left translation by a point. -/
+@[simp]
+theorem _root_.LinearMap.IsLeftInvariantIntegral.apply_leftTranslationAlgEquiv {I : H →ₗ[R] R}
+    (hI : I.IsLeftInvariantIntegral) (g : WithConv (H →ₐ[R] R)) (x : H) :
+    I (leftTranslationAlgEquiv g x) = I x := by
+  have h := congr($((LinearMap.isLeftInvariantIntegral_iff_isLeftCointegral.mp hI).convMul
+    (toConv g.ofConv.toLinearMap)).ofConv x)
+  rw [ConvolutionDual.mul_apply_eq_rTensor] at h
+  simpa [leftTranslationAlgEquiv_apply] using h
+
 /-- Left translation scales a group-like element by its value at the translating point. -/
 theorem leftTranslationAlgEquiv_of_isGroupLikeElem (g : WithConv (H →ₐ[R] R))
     {x : H} (hx : IsGroupLikeElem R x) :
@@ -188,5 +207,25 @@ theorem span_range_leftTranslationAlgEquiv_sub_eq_top {k H : Type*} [Field k] [C
   refine hg ((comp_leftTranslationAlgEquiv_eq_self_iff (algebraMap k (H ⧸ m)).injective g
     (Ideal.Quotient.mkₐ k m)).1 (AlgHom.ext fun a ↦ ?_))
   exact Ideal.Quotient.eq.2 (hle (Ideal.subset_span ⟨a, rfl⟩))
+
+/-- Let `G = Spec C` be a reduced affine group of finite type over a field `k`, and let `K` be an
+algebraically closed extension of `k`. If the left translate of the function `a` by the rational
+point `r` is `z + b` on `K`-valued points, with `z` constant, then a left invariant integral `I`
+satisfies `I a = z * I 1 + I b`. -/
+theorem _root_.LinearMap.IsLeftInvariantIntegral.apply_eq_add_of_forall_mul_apply_eq
+    {k C K : Type*} [Field k] [CommRing C] [_root_.HopfAlgebra k C] [Algebra.FiniteType k C]
+    [IsReduced C] [Field K] [Algebra k K] [IsAlgClosed K] {I : C →ₗ[k] k}
+    (hI : I.IsLeftInvariantIntegral) {a b : C} {r : WithConv (C →ₐ[k] k)} {z : k}
+    (h : ∀ s : WithConv (C →ₐ[k] K),
+      (AlgHom.mapValue (Algebra.ofId k K) r * s).ofConv a = algebraMap k K z + s.ofConv b) :
+    I a = z * I 1 + I b := by
+  -- Points separate the elements of the reduced algebra `C`.
+  have hab : leftTranslationAlgEquiv r a = algebraMap k C z + b := by
+    refine eq_of_forall_algHom_apply_eq (k := k) (K := K) fun s ↦ ?_
+    have hs := congr(($(toConv_comp_leftTranslationAlgEquiv r (toConv s))).ofConv a)
+    rw [h (toConv s)] at hs
+    simpa using hs
+  rw [← hI.apply_leftTranslationAlgEquiv r a, hab, map_add, Algebra.algebraMap_eq_smul_one,
+    map_smul, smul_eq_mul]
 
 end TauCeti.HopfAlgebra
