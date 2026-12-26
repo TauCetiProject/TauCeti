@@ -317,20 +317,6 @@ theorem apply_self_sub_apply_canonicalClass_eq_of_prod_ne_zero
   · simp [hy S h]
   · rfl
 
-/-- A class with a configuration of nonzero weight is good. -/
-theorem isGoodClass_of_prod_ne_zero
-    (hl : l ∈ pointConfigurations Disjoint (embeddedCurveClass J)
-      (fun S ↦ (toFinite {i | y i ∈ S}).toFinset) {S | IsEmbeddedPseudoholomorphicImage J S} A)
-    (hw : l.prod (embeddedCurveWeight J hE BJ fun S ↦ J.pointIncidenceSign hE y S) ≠ 0) :
-    IsGoodClass J BJ A := by
-  by_contra hA
-  obtain ⟨S, hS, hlt⟩ := not_isGoodClass_iff.1 hA
-  exact hw (prod_eq_zero_of_mem_compatibleConfigurations_of_apply_lt_neg_one
-    (fun _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc)
-    (apply_self_eq_neg_one_of_mem_exceptionalImages hS).ge
-    (fun _ hk ↦ embeddedCurveWeight_of_mem_exceptionalImages_of_two_le hS hk) hlt
-    (pointConfigurations_subset hl))
-
 /-- **The configurations that contribute are good cycles.** If no point lies on a square-zero torus,
 the components of a configuration of nonzero weight, with their multiplicities and the points on
 them, form a good cycle (`TauCeti.IsGoodCycle`). No transversality, and no condition on the class,
@@ -345,7 +331,7 @@ theorem isGoodCycle_of_prod_ne_zero {P : Type*} [Fintype P] {y : P → X}
   have hc := mem_compatibleConfigurations.1 (pointConfigurations_subset hl)
   refine J.isGoodCycle_of_mem_pointConfigurations_of_isGoodClass G' hE (s := ↑l.support)
     (pts := fun S ↦ (toFinite {i | y i ∈ S}).toFinset) (fun S hS ↦ hc.1 hS) (fun S hS ↦ ?_)
-    (isGoodClass_of_prod_ne_zero hl hw)
+    (isGoodClass_of_prod_embeddedCurveWeight_ne_zero hE (pointConfigurations_subset hl) hw)
     (mem_pointConfigurations.2 ⟨mem_compatibleConfigurations.2 ⟨subset_rfl, hc.2⟩,
       (mem_pointConfigurations.1 hl).2⟩) ?_
   · rw [← ncard_eq_toFinset_card]

@@ -64,7 +64,9 @@ become consequences:
   of `X` by `J` the adjunction formula holds for every exceptional image, so the count vanishes in
   every bad class with no hypothesis left
   (`TauCeti.configurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`,
-  `TauCeti.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`).
+  `TauCeti.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass`). Likewise a
+  class with a configuration of nonzero weight is good
+  (`TauCeti.isGoodClass_of_prod_embeddedCurveWeight_ne_zero`).
 * **Negative virtual dimension.** Only images of square zero carry higher multiplicities, so the
   count vanishes in classes `A` with `A · A - κ · A < 0` as soon as every candidate has
   nonnegative virtual dimension
@@ -550,6 +552,23 @@ theorem pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass {
     HomologicalOrientation.pointConfigurationCount_embeddedCurveWeight_eq_zero_of_not_isGoodClass
     (Fin 2 → ℂ) ((J.orientation hE).toHomologicalOrientation hE) hE
     (fun _ ↦ singularKronecker_firstChernClass_eq_one_of_mem_exceptionalImages (Fin 2 → ℂ)) hA
+
+/-- **A class with a configuration of nonzero weight is good.** Let `X` be a closed almost complex
+four-manifold, oriented by `J`. If some configuration in class `A` has nonzero product of the
+weights `TauCeti.embeddedCurveWeight`, then `A` is good, whatever the signs `ε` of the ordinary
+components: exceptional spheres occur with multiplicity one only, and distinct images meet
+nonnegatively. -/
+theorem isGoodClass_of_prod_embeddedCurveWeight_ne_zero {l : Set X →₀ ℕ}
+    (hl : l ∈ compatibleConfigurations r (embeddedCurveClass J) s A)
+    (hw : l.prod (embeddedCurveWeight J hE
+      (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) ε) ≠ 0) :
+    IsGoodClass J (((J.orientation hE).toHomologicalOrientation hE).intersectionForm hE rfl) A := by
+  by_contra hA
+  obtain ⟨S, hS, hlt⟩ := not_isGoodClass_iff.1 hA
+  exact hw (prod_eq_zero_of_mem_compatibleConfigurations_of_apply_lt_neg_one
+    (fun _ _ hc ↦ J.intersectionForm_embeddedCurveClass_nonneg hE hc)
+    (apply_self_eq_neg_one_of_mem_exceptionalImages hS).ge
+    (fun _ hk ↦ embeddedCurveWeight_of_mem_exceptionalImages_of_two_le hS hk) hlt hl)
 
 end ComplexOrientation
 
