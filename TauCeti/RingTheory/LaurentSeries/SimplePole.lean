@@ -17,7 +17,7 @@ import TauCeti.RingTheory.PowerSeries.Derivative
 A Laurent series `f` has at most a simple pole if it is `r X⁻¹ + g` with a power series `g`; the
 constant `r` is its residue. This file characterizes these series by their coefficients, and
 computes the residue when `f` is the quotient of a power series by one with a simple zero, for
-instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`.
+instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`, where `a` is a unit.
 
 ## Main results
 
@@ -29,9 +29,9 @@ instance by `(ζ + X) ^ a - 1` for an `a`-th root of unity `ζ`.
   `TauCeti.LaurentSeries.exists_eq_single_add_of_C_add_X_pow_sub_one_mul_eq`: if `ζ ^ a = 1` and `a`
   is a unit, then `(ζ + X) ^ a - 1` is a unit of the ring of Laurent series, and division by it.
 * `PowerSeries.isUnit_C_add_X_pow_sub_one_of_isRoot_cyclotomic`,
-  `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic`: for a root
-  `ζ` of the cyclotomic polynomial `Φ_m`, the first one if `m ∤ a`, and the second one for every
-  unit `a`.
+  `TauCeti.LaurentSeries.isUnit_ofPowerSeries_C_add_X_pow_sub_one_of_isRoot_cyclotomic`: if `m` is a
+  unit and `ζ` is a root of the cyclotomic polynomial `Φ_m`, then `(ζ + X) ^ a - 1` is a unit power
+  series for `m ∤ a`, and a unit of the ring of Laurent series for every unit `a`.
 -/
 
 public section
