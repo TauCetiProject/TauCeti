@@ -105,10 +105,8 @@ variable {lam : X}
 weight `λ`. -/
 theorem mk_one_mem_weightSpace (hI : vermaRelations D q lam ⊆ I) :
     (Submodule.Quotient.mk 1 : _ ⧸ I) ∈ weightSpace D q (_ ⧸ I) lam :=
-  mem_weightSpace.mpr fun y => by
-    rw [← sub_eq_zero, ← algebraMap_smul (QuantizedEnvelopingAlgebra D q) (q ^ D.pairing lam y),
-      ← sub_smul, ← Submodule.Quotient.mk_eq_smul_mk_one, Submodule.Quotient.mk_eq_zero]
-    exact hI (Or.inl ⟨y, rfl⟩)
+  mk_one_mem_weightSpace_iff.2 (weightLeftIdeal_le_iff.2 fun y =>
+    hI (k_sub_mem_vermaRelations D q lam y))
 
 /-- If the left ideal `I` contains the Verma relations, every `Eᵢ` kills the class of `1` in
 `U ⧸ I`. -/
