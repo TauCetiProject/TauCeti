@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.Norm.Endpoints
 public import TauCeti.Probability.RandomSums.Symmetry
+public import Mathlib.Data.Matrix.Diagonal
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -29,7 +30,9 @@ sign-symmetric unimodular law, such as real signs or complex phases, the double 
 nonzero moment vanishes only at the zero array
 (`MeasureTheory.Measure.doubleNorm_eq_zero_iff_of_ae_norm_eq_one`). Inserting zero rows and
 columns preserves the double norm of a probability law
-(`MeasureTheory.Measure.doubleNorm_extend_zero`).
+(`MeasureTheory.Measure.doubleNorm_extend_zero`). On a diagonal array the double norm is the
+norm of the diagonal random sum `∑ i, εᵢ ε'ᵢ • x i`
+(`MeasureTheory.Measure.doubleNorm_diagonal`).
 
 For a sigma-finite law `g` invariant under every scalar of norm one and a unimodular probability
 law `u`, the random norm with independent `g`-distributed entry coefficients is the Lˢ average
@@ -84,6 +87,16 @@ theorem doubleNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι × κ → E)
 @[simp]
 theorem doubleNorm_zero : doubleNorm ν s (0 : ι × κ → E) = 0 := by
   simp [doubleNorm_def]
+
+/-- The double random norm of a diagonal array is the norm of the diagonal random sum
+`∑ i, εᵢ ε'ᵢ • x i`, which pairs each row coefficient with the column coefficient of the same
+index. -/
+theorem doubleNorm_diagonal [DecidableEq ι] (x : ι → E) :
+    doubleNorm ν s (fun ij : ι × ι ↦ Matrix.diagonal x ij.1 ij.2) =
+      eLpNorm (fun z : (ι → 𝕜) × (ι → 𝕜) ↦ ∑ i, (z.1 i * z.2 i) • x i) s
+        ((Measure.pi fun _ : ι ↦ ν).prod (Measure.pi fun _ : ι ↦ ν)) := by
+  simp only [doubleNorm_def, Matrix.diagonal_apply, smul_ite, smul_zero, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true]
 
 section Bounded
 
