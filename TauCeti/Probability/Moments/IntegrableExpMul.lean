@@ -45,6 +45,8 @@ moments are dominated by those of a measure for which it is finite.
   `e^{a|X|}` puts `(-a, a)` inside the exponential-integrability domain.
 * `TauCeti.integrable_exp_of_ae_le_add` — `exp ∘ f` is integrable when `f` is bounded above a.e.
   by `g + b` for some `g` with `exp ∘ g` integrable;
+* `TauCeti.integrable_exp_of_ae_abs_le` — under a finite measure, `exp ∘ f` is integrable when `f`
+  is bounded a.e.;
 * `TauCeti.integrableExpSet_eq_univ_of_mem_Icc` — a bounded real statistic has exponential
   moments at every rate;
 * `TauCeti.isFiniteMeasure_of_integrable_exp_mul` — a statistic bounded below with an integrable
@@ -144,6 +146,13 @@ theorem integrable_exp_of_ae_le_add {f g : Ω → ℝ} (hf : AEMeasurable f μ)
   refine (hg.const_mul (Real.exp b)).mono' (by fun_prop) (hfg.mono fun ω hω ↦ ?_)
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
   exact Real.exp_le_exp.mpr (by linarith)
+
+/-- Under a finite measure `exp ∘ f` is integrable when `f` is a.e.-measurable and bounded a.e. This
+is `ProbabilityTheory.integrable_exp_mul_of_mem_Icc` at rate `1`. -/
+theorem integrable_exp_of_ae_abs_le [IsFiniteMeasure μ] {f : Ω → ℝ} (hf : AEMeasurable f μ) {C : ℝ}
+    (hC : ∀ᵐ ω ∂μ, |f ω| ≤ C) : Integrable (fun ω ↦ Real.exp (f ω)) μ := by
+  simpa only [one_mul] using
+    integrable_exp_mul_of_mem_Icc (t := 1) hf (hC.mono fun ω hω ↦ abs_le.1 hω)
 
 /-- A statistic bounded below with an integrable exponential at a nonnegative rate lives on a
 finite measure: the exponential is bounded below by a positive constant. -/
