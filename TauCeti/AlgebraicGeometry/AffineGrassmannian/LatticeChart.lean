@@ -75,16 +75,8 @@ private theorem rankAtStalk_latticeChartWindow (p : PrimeSpectrum R) :
   rw [rankAtStalk_latticeQuotient, Module.finrank_fin_fun,
     show ((N : ℤ) - -(N : ℤ)).toNat = 2 * N by omega]
 
-/-- The structure morphism of the chart over `Spec R`, descended from its summands, is
-`latticeChartToSpec`. -/
-theorem over_latticeChart : latticeChart R n N ↘ Spec (.of R) = latticeChartToSpec R n N := by
-  rw [over_sigma]
-  exact Sigma.hom_ext _ _ fun r ↦ by
-    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec,
-      Scheme.IdealSheafData.over_eq_subschemeι_comp, over_scheme]
-
 /-- The chart of pole order `N` is projective over `Spec R`, with structure morphism
-`latticeChartToSpec` (`TauCeti.AffineGrassmannian.over_latticeChart`). -/
+`latticeChartToSpec` (`Module.Grassmannian.over_schemeStableLocusCoproduct`). -/
 instance isProjectiveOver_latticeChart : (latticeChart R n N).IsProjectiveOver R :=
   isProjectiveOver_sigma_schemeStableLocus _ _
 

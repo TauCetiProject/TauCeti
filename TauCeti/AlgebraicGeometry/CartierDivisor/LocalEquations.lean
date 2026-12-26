@@ -35,7 +35,14 @@ differ by a unique regular unit.
   `x`; every point has one (`Scheme.CartierDivisor.exists_isLocalEquationAt`), two of them differ
   by a unit of the local ring `𝒪_{X,x}`
   (`Scheme.CartierDivisor.IsLocalEquationAt.exists_unit_mul_eq`), and they only depend on the
-  divisor near `x` (`Scheme.CartierDivisor.isLocalEquationAt_congr`).
+  divisor near `x` (`Scheme.CartierDivisor.isLocalEquationAt_congr`);
+* `Scheme.CartierDivisor.IsLocalEquationAt.of_specializes`: a local equation at a point is one at
+  every generization, and `Scheme.CartierDivisor.isLocalEquationAt_genericPoint`: at the generic
+  point, every nonzero rational function is a local equation;
+* `Scheme.CartierDivisor.eq_of_forall_exists_isLocalEquationAt`: a Cartier divisor is determined
+  by a local equation at every point;
+* `Scheme.CartierDivisor.IsLocalEquationAt.sub_principalCartierDivisor`: subtracting a principal
+  divisor moves the support of a Cartier divisor away from a given point.
 
 The sheaf `𝒪_X(D)` is built in `TauCeti/AlgebraicGeometry/CartierDivisor/Sheaf.lean` as the
 subsheaf of `𝒦_X` cut out by the local equations, through
@@ -330,6 +337,85 @@ lemma isLocalEquationAt_congr {D E : CartierDivisor X} {V : X.Opens} (h : D |_ V
   rw [rationalUnitClass_eq_of_le inf_le_left hW,
     ← TopCat.Presheaf.restrict_restrict (inf_le_right : W ⊓ V ≤ V) le_top D, h,
     TopCat.Presheaf.restrict_restrict]
+
+/-- Two Cartier divisors with a common local equation at every point are equal. -/
+theorem eq_of_forall_exists_isLocalEquationAt {D E : CartierDivisor X}
+    (h : ∀ x, ∃ g, D.IsLocalEquationAt x g ∧ E.IsLocalEquationAt x g) : D = E := by
+  have key (x : X) : ∃ V : X.Opens, x ∈ V ∧ D |_ V = E |_ V := by
+    obtain ⟨g, hD, hE⟩ := h x
+    obtain ⟨V, hxV, hV⟩ := isLocalEquationAt_iff.mp hD
+    obtain ⟨W, hxW, hW⟩ := isLocalEquationAt_iff.mp hE
+    have : Nonempty V := ⟨⟨x, hxV⟩⟩
+    have : Nonempty W := ⟨⟨x, hxW⟩⟩
+    have : Nonempty (V ⊓ W : X.Opens) := ⟨⟨x, hxV, hxW⟩⟩
+    exact ⟨V ⊓ W, ⟨hxV, hxW⟩, (rationalUnitClass_eq_of_le inf_le_left hV).symm.trans
+      (rationalUnitClass_eq_of_le inf_le_right hW)⟩
+  choose V hxV hV using key
+  exact (cartierDivisorSheaf X).eq_of_locally_eq' V ⊤ (fun _ ↦ homOfLE le_top)
+    (fun x _ ↦ Opens.mem_iSup.mpr ⟨x, hxV x⟩) D E hV
+
+/-- A local equation at a point is a local equation at every generization of the point. -/
+theorem IsLocalEquationAt.of_specializes {D : CartierDivisor X} {x y : X} {g : X.functionFieldˣ}
+    (hg : D.IsLocalEquationAt y g) (h : x ⤳ y) : D.IsLocalEquationAt x g := by
+  obtain ⟨V, hyV, hV⟩ := isLocalEquationAt_iff.mp hg
+  exact isLocalEquationAt_iff.mpr ⟨V, h.mem_open V.isOpen hyV, hV⟩
+
+/-- Multiplying a local equation by a unit of the local ring gives a local equation. -/
+theorem IsLocalEquationAt.unit_mul {D : CartierDivisor X} {x : X} {g : X.functionFieldˣ}
+    (hg : D.IsLocalEquationAt x g) (a : (X.presheaf.stalk x)ˣ) :
+    D.IsLocalEquationAt x
+      (Units.map (algebraMap (X.presheaf.stalk x) X.functionField).toMonoidHom a * g) := by
+  obtain ⟨V, hxV, hV⟩ := isLocalEquationAt_iff.mp hg
+  obtain ⟨U, hxU, r, hr⟩ := X.presheaf.exists_germ_eq (a : X.presheaf.stalk x)
+  -- `a` is the germ of a unit on a neighbourhood of `x`.
+  have hr' : x ∈ X.basicOpen r := (X.mem_basicOpen r x hxU).mpr (hr ▸ a.isUnit)
+  let W : X.Opens := V ⊓ X.basicOpen r
+  have hxW : x ∈ W := ⟨hxV, hr'⟩
+  have hWU : W ≤ U := inf_le_right.trans (X.basicOpen_le r)
+  have : Nonempty V := ⟨⟨x, hxV⟩⟩
+  have : Nonempty W := ⟨⟨x, hxW⟩⟩
+  have hu : IsUnit (X.presheaf.map (homOfLE hWU).op r) :=
+    X.isUnit_res_of_le_basicOpen r inf_le_right
+  refine isLocalEquationAt_iff.mpr ⟨W, hxW, ?_⟩
+  rw [← rationalUnitClass_eq_of_le inf_le_left hV]
+  refine (rationalUnitClass_eq_rationalUnitClass_iff X W _ g).mpr ⟨hu.unit, ?_⟩
+  congr 1
+  ext
+  rw [regularUnitToFunctionField_apply, Units.coe_map, Units.coe_map, IsUnit.unit_spec]
+  refine (_root_.AlgebraicGeometry.Scheme.algebraMap_germ_eq_germToFunctionField X hxW _).symm.trans
+    (congrArg (algebraMap (X.presheaf.stalk x) X.functionField) ?_)
+  exact (X.presheaf.germ_res_apply (homOfLE hWU) x hxW r).trans hr
+
+/-- If `1` is a local equation of `D` at `x`, then every local equation at `x` is the image of a
+unit of the local ring. -/
+theorem IsLocalEquationAt.exists_unit_eq {D : CartierDivisor X} {x : X} {g : X.functionFieldˣ}
+    (hg : D.IsLocalEquationAt x g) (h : D.IsLocalEquationAt x 1) :
+    ∃ a : (X.presheaf.stalk x)ˣ,
+      Units.map (algebraMap (X.presheaf.stalk x) X.functionField).toMonoidHom a = g := by
+  obtain ⟨a, ha⟩ := hg.exists_unit_mul_eq h
+  exact ⟨a, Units.ext (by simpa using ha)⟩
+
+/-- Every nonzero rational function is a local equation of `D` at the generic point. -/
+theorem isLocalEquationAt_genericPoint (D : CartierDivisor X) (g : X.functionFieldˣ) :
+    D.IsLocalEquationAt (genericPoint X) g := by
+  obtain ⟨h, hh⟩ := D.exists_isLocalEquationAt (genericPoint X)
+  -- The function field is the local ring at the generic point. The algebra structure is given
+  -- explicitly, since instance search finds `Algebra.id` here.
+  have hid (a : X.functionField) :
+      @algebraMap (X.presheaf.stalk (genericPoint X)) X.functionField _ _
+        (stalkFunctionFieldAlgebra X (genericPoint X)) a = a := by
+    simp [RingHom.algebraMap_toAlgebra]
+  convert hh.unit_mul (g / h) using 1
+  ext
+  rw [Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, hid,
+    ← Units.val_mul, div_mul_cancel]
+
+/-- If `g` is a local equation of `D` at `x`, then `1` is a local equation at `x` of `D - div g`:
+the support of a Cartier divisor can be moved away from a point by a principal divisor. -/
+theorem IsLocalEquationAt.sub_principalCartierDivisor {D : CartierDivisor X} {x : X}
+    {g : X.functionFieldˣ} (hg : D.IsLocalEquationAt x g) :
+    (D - principalCartierDivisor X g).IsLocalEquationAt x 1 := by
+  simpa [sub_eq_add_neg] using hg.mul (isLocalEquationAt_principalCartierDivisor x g).inv
 
 end CartierDivisor
 

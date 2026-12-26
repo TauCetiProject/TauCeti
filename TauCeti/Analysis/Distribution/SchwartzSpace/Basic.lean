@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Star.Conjneg
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
@@ -35,6 +36,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
 * `SchwartzMap.norm_le_add_seminorm_mul_inv_one_add_norm_pow`: `‖f x‖` is bounded by the sum of its
   `(0, 0)` and `(k, 0)` seminorms times `(1 + ‖x‖ ^ k)⁻¹`.
 * `SchwartzMap.integrable_norm_pow_mul_norm_sq`: `‖x‖ ^ k ‖f x‖²` is integrable.
+* `SchwartzMap.integrable_smul_of_integrable_weighted`: `φ x • g x` is integrable if
+  `(1 + ‖x‖²)⁻ᵏ • g x` is integrable for some natural number `k`.
 * `SchwartzMap.integrable_inner`: `⟪f x, g x⟫` is integrable.
 * `SchwartzMap.integrable_mul`: `f x * g x` is integrable for Schwartz functions with values in a
   normed ring.
@@ -43,6 +46,8 @@ Schwartz functions is integrable, which justifies splitting `L²` pairings of Sc
   for every real `r`.
 * `SchwartzMap.integrable_one_add_norm_smul_sq_rpow_mul_norm`: `⟨c x⟩ ^ m ‖f x‖` is integrable
   against any measure of temperate growth.
+* `SchwartzMap.lintegral_one_add_norm_pow_mul_norm_le`: the moment `∫ (1 + ‖x‖) ^ k ‖f x‖` against
+  a measure of temperate growth is bounded by a finite supremum of Schwartz seminorms of `f`.
 * `SchwartzMap.integrable_norm_iteratedFDeriv`: `‖D^k f x‖` is integrable.
 * `SchwartzMap.integrable_smul_apply`: a Schwartz function times a homogeneous polynomial
   `A (x, …, x)` is integrable.
@@ -174,6 +179,22 @@ theorem exists_ball_eq_and_norm_sub_le {f : 𝓢(E, F)} {a : F} (hf : ∀ᶠ x i
 
 end Weight
 
+/-- A Schwartz function times a function integrable with weight `(1 + ‖x‖²)⁻ᵏ` is integrable. -/
+theorem integrable_smul_of_integrable_weighted {E F 𝕜 : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F]
+    {μ : Measure E} {g : E → F} {k : ℕ}
+    (φ : 𝓢(E, 𝕜)) (hg : Integrable (fun x ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • g x) μ) :
+    Integrable (fun x ↦ φ x • g x) μ := by
+  obtain ⟨C, hC⟩ := φ.exists_one_add_norm_sq_rpow_mul_norm_le (2 * k)
+  have h := hg.bdd_smul (φ := fun x ↦ (1 + ‖x‖ ^ 2) ^ k • φ x) C
+    (by fun_prop) (.of_forall fun x ↦ by
+      rw [norm_smul, Real.norm_of_nonneg (by positivity)]
+      simpa only [mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0), Real.rpow_natCast] using hC x)
+  refine h.congr (.of_forall fun x ↦ ?_)
+  simp only [Pi.smul_apply', smul_assoc]
+  rw [smul_comm (φ x), smul_inv_smul₀ (by positivity)]
+
 section SmulLeftPow
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAlgebra ℝ 𝕜] [NormedAddCommGroup E]
@@ -220,6 +241,30 @@ theorem integrable_norm_pow_mul_norm_sq (f : 𝓢(E, F)) (k : ℕ) :
     norm_iteratedFDeriv_zero]
   gcongr
   exact f.norm_le_seminorm ℝ x
+
+section SecondMoment
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [MeasurableSpace V]
+  [BorelSpace V] {ν : Measure V} [ν.HasTemperateGrowth]
+
+/-- The directional second moment of `‖f‖²` about `y` is integrable against any measure of
+temperate growth. -/
+theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, F)) (v y : V) :
+    Integrable (fun x ↦ ⟪x - y, v⟫_ℝ ^ 2 * ‖f x‖ ^ 2) ν := by
+  have hg : (fun x ↦ ⟪x - y, v⟫_ℝ).HasTemperateGrowth := by
+    simp only [inner_sub_left]; fun_prop
+  simpa [smulLeftCLM_apply_apply hg, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs] using
+    (smulLeftCLM F (fun x ↦ ⟪x - y, v⟫_ℝ) f).integrable_norm_pow_mul_norm_sq (μ := ν) 0
+
+/-- The second moment of `‖f‖²` about `y` is the sum of its moments in the directions of an
+orthonormal basis. -/
+theorem sum_integral_inner_sq_mul_norm_sq {ι : Type*} [Fintype ι]
+    (f : 𝓢(V, F)) (b : OrthonormalBasis ι ℝ V) (y : V) :
+    ∑ i, ∫ x, ⟪x - y, b i⟫_ℝ ^ 2 * ‖f x‖ ^ 2 ∂ν = ∫ x, ‖x - y‖ ^ 2 * ‖f x‖ ^ 2 ∂ν := by
+  rw [← integral_finsetSum _ fun i _ ↦ f.integrable_inner_sq_mul_norm_sq (b i) y]
+  simp_rw [← Finset.sum_mul, b.sum_sq_inner_left]
+
+end SecondMoment
 
 omit [BorelSpace E] [SecondCountableTopology E] in
 /-- The squared `L²` norm of a Schwartz function is the integral of its squared pointwise norm. -/
@@ -294,6 +339,40 @@ theorem integrable_one_add_norm_smul_sq_rpow_mul_norm (c m : ℝ) (f : 𝓢(E, F
     (.of_forall fun x ↦ by
       rw [Real.norm_of_nonneg (by positivity)]
       exact f.one_add_norm_smul_sq_rpow_mul_norm_le (𝕜 := ℝ) c m μ.integrablePower x)
+
+omit [BorelSpace E] [SecondCountableTopology E] in
+/-- For a Schwartz function `f` and a measure `μ` of temperate growth, with
+`p = μ.integrablePower`, the moment `∫ (1 + ‖x‖) ^ k ‖f x‖ dμ` is at most
+`2 ^ (k + p) ∫ (1 + ‖x‖) ^ (-p) dμ` times the supremum of the Schwartz seminorms of `f` of index at
+most `(k + p, 0)`. -/
+theorem lintegral_one_add_norm_pow_mul_norm_le {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
+    [SMulCommClass ℝ 𝕜 F] (f : 𝓢(E, F)) (k : ℕ) :
+    ∫⁻ x, ENNReal.ofReal ((1 + ‖x‖) ^ k * ‖f x‖) ∂μ ≤
+      ENNReal.ofReal (2 ^ (k + μ.integrablePower) *
+        (∫ x, (1 + ‖x‖) ^ (-(μ.integrablePower : ℝ)) ∂μ) *
+        (Finset.Iic (k + μ.integrablePower, 0)).sup
+          (fun m ↦ SchwartzMap.seminorm 𝕜 m.1 m.2) f) := by
+  set p := μ.integrablePower
+  set S := (Finset.Iic (k + p, 0)).sup (fun m ↦ SchwartzMap.seminorm 𝕜 m.1 m.2) f
+  -- `(1 + ‖x‖) ^ (k + p) ‖f x‖ ≤ 2 ^ (k + p) S`, so the weighted values are at most `2 ^ (k + p) S`
+  -- times the integrable function `(1 + ‖x‖) ^ (-p)`.
+  have h_le (x : E) : (1 + ‖x‖) ^ k * ‖f x‖ ≤ 2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ)) := by
+    have hx : 0 < 1 + ‖x‖ := by positivity
+    have h := f.one_add_le_sup_seminorm_apply (𝕜 := 𝕜) (m := (k + p, 0)) le_rfl le_rfl x
+    rw [norm_iteratedFDeriv_zero] at h
+    calc (1 + ‖x‖) ^ k * ‖f x‖ = (1 + ‖x‖) ^ (-(p : ℝ)) * ((1 + ‖x‖) ^ (k + p) * ‖f x‖) := by
+          rw [Real.rpow_neg hx.le, Real.rpow_natCast, pow_add]
+          field_simp
+      _ ≤ (1 + ‖x‖) ^ (-(p : ℝ)) * (2 ^ (k + p) * S) := mul_le_mul_of_nonneg_left h (by positivity)
+      _ = 2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ)) := by ring
+  calc ∫⁻ x, ENNReal.ofReal ((1 + ‖x‖) ^ k * ‖f x‖) ∂μ
+      ≤ ∫⁻ x, ENNReal.ofReal (2 ^ (k + p) * S * (1 + ‖x‖) ^ (-(p : ℝ))) ∂μ :=
+        lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (h_le x)
+    _ = ENNReal.ofReal (2 ^ (k + p) * S * ∫ x, (1 + ‖x‖) ^ (-(p : ℝ)) ∂μ) := by
+        rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal
+          ((Measure.integrable_pow_neg_integrablePower μ).const_mul _)
+          (.of_forall fun x ↦ by positivity)]
+    _ = _ := by rw [mul_right_comm]
 
 omit [SecondCountableTopology E] in
 /-- For a Schwartz function `f` and every real `r`, the function `(1 + ‖x‖ ^ 2) ^ r ‖f x‖` is

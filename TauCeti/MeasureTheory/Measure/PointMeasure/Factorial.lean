@@ -112,25 +112,16 @@ private theorem measurable_factorialMeasure_restrict [StandardBorelSpace S] {K :
     replace hA (j : Fin n) : MeasurableSet (A j) := hA j (mem_univ j)
     -- the cell of `x` records which of the sets `A j` contain `x`
     let f : S → Fin n → Bool := fun x j ↦ decide (x ∈ A j)
-    have hf : Measurable f := TauCeti.measurable_pi_decide_mem hA
-    have hB (t : Fin n → Bool) : MeasurableSet (f ⁻¹' {t}) := hf (measurableSet_singleton t)
-    let F : Finset (Fin n → Fin n → Bool) := {c | ∀ i, c i i = true}
-    have hbox : univ.pi A = (fun x i ↦ f (x i)) ⁻¹' F := by
-      ext x
-      simp [f, F]
-    have hcell (c : Fin n → Fin n → Bool) :
-        (fun x i ↦ f (x i)) ⁻¹' {c} = univ.pi fun i ↦ f ⁻¹' {c i} := by
-      ext x
-      simp [funext_iff]
+    have hB (t : Fin n → Bool) : MeasurableSet (f ⁻¹' {t}) :=
+      TauCeti.measurable_pi_decide_mem hA (measurableSet_singleton t)
     have heq (ξ : PointMeasure S) :
         ((ξ.restrict K : PointMeasure S) : Measure S).factorialMeasure n (univ.pi A) =
-          ∑ c ∈ F, (ξ.restrict K).factorialCountMoment (fun t ↦ f ⁻¹' {t}) c := by
-      rw [hbox, ← sum_measure_preimage_singleton F fun c _ ↦ by
-        rw [hcell]
-        exact .univ_pi fun i ↦ hB (c i)]
-      refine Finset.sum_congr rfl fun c _ ↦ ?_
-      rw [hcell, factorialMeasure_pi_eq_factorialCountMoment _ hB (fun _ ↦ measure_ne_top _ _)
-        (pairwise_disjoint_fiber f)]
+          ∑ c ∈ Finset.univ.filter (fun c : Fin n → Fin n → Bool ↦ ∀ i, c i i = true),
+            (ξ.restrict K).factorialCountMoment (fun t ↦ f ⁻¹' {t}) c := by
+      rw [Measure.apply_univ_pi_eq_sum_mem_partition _ hA]
+      refine Finset.sum_congr (by ext c; simp) fun c _ ↦
+        factorialMeasure_pi_eq_factorialCountMoment _ hB (fun _ ↦ measure_ne_top _ _)
+          (pairwise_disjoint_fiber f) c
     simp_rw [heq]
     exact Finset.measurable_sum _ fun c _ ↦
       (measurable_factorialCountMoment hB c).comp (measurable_restrict hK)
