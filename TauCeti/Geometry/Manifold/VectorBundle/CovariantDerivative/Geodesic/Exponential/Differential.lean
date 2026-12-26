@@ -89,6 +89,16 @@ theorem mfderivExp_apply (p : M) (v w : TangentSpace I p) :
         (tangentSpaceCastModel I p v) (tangentSpaceCastModel I p w) :=
   (rfl)
 
+/-- Where the exponential map is a local diffeomorphism, its differential is invertible. -/
+theorem isInvertible_mfderivExp_of_isLocalDiffeomorphAt {p : M} {v : TangentSpace I p}
+    {n : ℕ∞ω} (hn : n ≠ 0)
+    (h : IsLocalDiffeomorphAt 𝓘(ℝ, E) I n
+      (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
+      (tangentSpaceCastModel I p v)) :
+    (cov.mfderivExp p v).IsInvertible :=
+  -- By definition `mfderivExp` is the composite of the differential with `tangentSpaceCastModel`.
+  (h.isInvertible_mfderiv hn).comp ContinuousLinearMap.isInvertible_equiv
+
 end Definition
 
 variable [T2Space M] [IsManifold I ∞ M] [I.Boundaryless]
@@ -170,16 +180,6 @@ theorem isLocalDiffeomorphAt_exp {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffCovariant
   exact ((DFunLike.congr_fun he ((tangentSpaceCastModel I p).symm w)).trans
     (cov.mfderivExp_apply p v _)).trans
       (congrArg _ ((tangentSpaceCastModel I p).apply_symm_apply w))
-
-omit [ContMDiffCovariantDerivative cov 1] [T2Space M] [I.Boundaryless] in
-/-- Where the exponential map is a local diffeomorphism, its differential is invertible. -/
-theorem isInvertible_mfderivExp_of_isLocalDiffeomorphAt {n : ℕ∞ω} (hn : n ≠ 0)
-    (h : IsLocalDiffeomorphAt 𝓘(ℝ, E) I n
-      (fun w : E ↦ cov.exp p ((tangentSpaceCastModel I p).symm w))
-      (tangentSpaceCastModel I p v)) :
-    (cov.mfderivExp p v).IsInvertible :=
-  -- By definition `mfderivExp` is the composite of the differential with `tangentSpaceCastModel`.
-  (h.isInvertible_mfderiv hn).comp ContinuousLinearMap.isInvertible_equiv
 
 /-! ### Radial variations -/
 

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Normal
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Flat
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Flat.Basic
-import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.ModelSpace
 
 /-!
 # The exponential map of the flat connection on a normed space

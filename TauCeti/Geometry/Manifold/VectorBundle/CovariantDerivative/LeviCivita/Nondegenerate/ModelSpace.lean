@@ -7,17 +7,11 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
-# The flat connection on a normed space, and the Levi-Civita connection of a constant metric
-
-The flat connection on a normed space is the Fréchet derivative of vector fields. It is of class
-`C^n` for every `n`. As a covariant derivative has unspecified values on vector fields that are not
-differentiable, flatness is the hypothesis that `cov V x v = fderiv ℝ V x v` for `V` differentiable
-at `x`.
+# The Levi-Civita connection of a constant metric on a normed space
 
 A nondegenerate metric on a normed space whose value at every point is one bilinear form, of any
 signature, is flat: a torsion-free connection compatible with it is the Fréchet derivative on
@@ -26,9 +20,6 @@ applies to the Minkowski metric. For the positive-definite standard metric the s
 `TauCeti.Manifold.leviCivitaConnection_eq_fderiv_model_space`.
 
 ## Main results
-
-* `CovariantDerivative.contMDiffCovariantDerivative_of_eq_fderiv`: the flat connection is of
-  class `C^n` for every `n`.
 
 In the namespace `TauCeti.Manifold.ContMDiffNondegenerateMetric`:
 
@@ -45,28 +36,6 @@ public section
 
 open Bundle VectorField
 open scoped ContDiff Manifold
-
-namespace CovariantDerivative
-
-open TauCeti TauCeti.Manifold
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {cov : _root_.CovariantDerivative 𝓘(ℝ, E) E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x)}
-
-/-- **The flat connection on a normed space is of class `C^n`** for every `n`. -/
-theorem contMDiffCovariantDerivative_of_eq_fderiv
-    (hcov : ∀ (V : Π x : E, TangentSpace 𝓘(ℝ, E) x) (x : E) (v : TangentSpace 𝓘(ℝ, E) x),
-      DifferentiableAt ℝ V x → cov V x v = fderiv ℝ V x v) (n : ℕ∞ω) :
-    ContMDiffCovariantDerivative cov n where
-  contMDiff := ⟨fun {V} hV ↦ by
-    have hV' : ContDiff ℝ (n + 1) V := contMDiff_vectorSpace_iff_contDiff.1 (contMDiffOn_univ.1 hV)
-    have hcovV : cov V = fderiv ℝ V := funext fun x ↦ ContinuousLinearMap.ext fun v ↦
-      hcov V x v (hV'.differentiable (by simp) x)
-    rw [hcovV]
-    simpa only [tangentEndomorphismOfModel_apply] using (tangentEndomorphismOfModel (fderiv ℝ V)
-      (hV'.fderiv_right le_rfl)).contMDiff.contMDiffOn⟩
-
-end CovariantDerivative
 
 namespace TauCeti.Manifold.ContMDiffNondegenerateMetric
 

@@ -14,6 +14,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # The Riemannian distance on a normal ball
@@ -140,6 +141,7 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
   let g := ContMDiffNondegenerateMetric.ofRiemannianBundle I M
   have hg : g.IsLeviCivitaConnection (leviCivitaConnection I M) :=
     ContMDiffNondegenerateMetric.isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
+  have := hg.contMDiffCovariantDerivative (n := 2) (by simp) (by simp)
   have hq : (fun x ↦ ‖riemannianLog I M p U x‖ ^ 2) =
       g.normalQuadratic (leviCivitaConnection I M) p U := funext fun x ↦ by
     rw [ContMDiffNondegenerateMetric.normalQuadratic_apply,
@@ -150,7 +152,7 @@ theorem mvfderiv_norm_riemannianLog_sq_riemannianExp_apply (h : IsNormalDomain I
       mvfderiv I (g.normalQuadratic (leviCivitaConnection I M) p U) x a =
         2 * g x ((leviCivitaConnection I M).positionField p U x) a := by
     subst hx
-    exact hg.mvfderiv_normalQuadratic (WithTop.coe_le_coe.2 le_top) hU hv (hinv v hv) a
+    exact hg.mvfderiv_normalQuadratic (by simp) hU hv (hinv v hv) a
   have hP : ((leviCivitaConnection I M).positionField p U (riemannianExp I M p v) : E) =
       mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v v := by
     rw [mfderiv_riemannianExp_eq_mfderivExp (h.subset_expDomain hv) v, ← hU.positionField_exp hv,

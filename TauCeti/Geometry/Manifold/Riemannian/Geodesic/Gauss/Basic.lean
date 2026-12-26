@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Exponential
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Geodesic.Gauss
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 
 /-!
 # The Gauss lemma for the Riemannian exponential map
@@ -67,7 +68,8 @@ theorem inner_mfderiv_riemannianExp_radial [I.Boundaryless]
       inner ℝ v w := by
   open ContMDiffNondegenerateMetric in
   have hg := isLeviCivitaConnection_ofRiemannianBundle_leviCivitaConnection I M
-  have h := hg.apply_mfderivExp_radial (WithTop.coe_le_coe.2 le_top)
+  have := hg.contMDiffCovariantDerivative (n := 2) (by simp) (by simp)
+  have h := hg.apply_mfderivExp_radial (by simp)
     (by rwa [← expDomain_eq_expDomain_leviCivitaConnection] : v ∈ _) w
   -- The two exponential maps are equal, and so are their differentials, read on the model space.
   rw [← ContMDiffNondegenerateMetric.apply_congr _
