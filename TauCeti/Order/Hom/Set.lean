@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Subsingleton
 public import Mathlib.Order.Hom.Set
 import Mathlib.Data.Set.Monotone
+import Mathlib.Order.Bounds.Basic
 import Mathlib.Order.Monotone.Union
 import TauCeti.Data.Set.Function
 import TauCeti.Order.Interval.Set.Piecewise
@@ -42,7 +43,8 @@ order embedding of `Q` with range `[a, b]`, sending `⊥` to `a` and `⊤` to `b
 
 An order automorphism fixing every point outside a set `s` fixes the least and the greatest
 element of `s` (`OrderIso.apply_eq_self_of_isLeast`, `OrderIso.apply_eq_self_of_isGreatest`);
-for instance, an order automorphism that is the identity outside `[a, b]` fixes `a` and `b`.
+for instance, an order automorphism that is the identity outside `[a, b]` fixes `a` and `b`, so
+it is the identity outside `(a, b)` (`OrderIso.apply_eq_self_of_notMem_Ioo`).
 
 Two order isomorphisms `f` and `g` out of a linear order that agree at a point `a` glue to an order
 isomorphism that agrees with `f` below `a` and with `g` above `a`
@@ -147,6 +149,19 @@ theorem apply_eq_self_of_isGreatest (h : ∀ x ∉ s, f x = x) (ha : IsGreatest 
   have h' : ∀ x ∉ s, f.symm x = x := fun x hx ↦ f.symm_apply_eq.2 (h x hx).symm
   refine le_antisymm (ha.2 (f.injective.mapsTo_of_eq_self h ha.1)) ?_
   simpa using f.monotone (ha.2 (f.symm.injective.mapsTo_of_eq_self h' ha.1))
+
+/-- An order automorphism that is the identity outside `[a, b]` is the identity outside
+`(a, b)`. -/
+theorem apply_eq_self_of_notMem_Ioo {b x : α} (h : ∀ x ∉ Set.Icc a b, f x = x)
+    (hx : x ∉ Set.Ioo a b) : f x = x := by
+  by_cases hxs : x ∈ Set.Icc a b
+  · have hab : a ≤ b := hxs.1.trans hxs.2
+    rcases eq_or_ne x a with rfl | hxa
+    · exact apply_eq_self_of_isLeast h (isLeast_Icc hab)
+    rcases eq_or_ne x b with rfl | hxb
+    · exact apply_eq_self_of_isGreatest h (isGreatest_Icc hab)
+    exact absurd ⟨hxs.1.lt_of_ne hxa.symm, hxs.2.lt_of_ne hxb⟩ hx
+  · exact h x hxs
 
 /-- **Gluing order isomorphisms at a point.** If two order isomorphisms `f` and `g` out of a linear
 order agree at `a`, then some order isomorphism agrees with `f` on `(-∞, a]` and with `g` on
