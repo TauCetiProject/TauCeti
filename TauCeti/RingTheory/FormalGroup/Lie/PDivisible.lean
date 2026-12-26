@@ -77,6 +77,11 @@ as a module over itself through the pullback `[p]^* : φ ↦ φ([p](X))` along m
 def IsPDivisible : Prop :=
   (p : F.End).pullback.toRingHom.Free ∧ (p : F.End).pullback.toRingHom.Finite
 
+/-- Unfolding `IsPDivisible`: `F` is `p`-divisible exactly when `[p]^*` is free and finite. -/
+theorem isPDivisible_iff : F.IsPDivisible p ↔
+    (p : F.End).pullback.toRingHom.Free ∧ (p : F.End).pullback.toRingHom.Finite :=
+  Iff.rfl
+
 /-- The *height* of a commutative formal Lie group `F` at `p`: the base-`p` logarithm of the rank
 of its coordinate ring `R⟦X⟧` as a module over itself through `[p]^*`. When `F` is `p`-divisible
 of rank `p ^ h` with `p > 1`, this is `h`; it is `0` when the rank is not finite. -/
@@ -85,6 +90,15 @@ noncomputable def height : ℕ :=
     (p : F.End).pullback.toRingHom.toAlgebra.toModule
   Nat.log p (Module.finrank (MvPowerSeries (Fin F.dimension) R)
     (MvPowerSeries (Fin F.dimension) R))
+
+/-- Unfolding `height`: the height of `F` at `p` is the base-`p` logarithm of the rank of the
+coordinate ring as a module over itself through `[p]^*`. -/
+theorem height_def :
+    letI : Module (MvPowerSeries (Fin F.dimension) R) (MvPowerSeries (Fin F.dimension) R) :=
+      (p : F.End).pullback.toRingHom.toAlgebra.toModule
+    F.height p = Nat.log p (Module.finrank (MvPowerSeries (Fin F.dimension) R)
+      (MvPowerSeries (Fin F.dimension) R)) :=
+  (rfl)
 
 /-- **`p`-divisibility by a finite basis.** A formal Lie group `F` is `p`-divisible exactly when
 there are series `b₁, …, b_r` such that every series is uniquely of the form
@@ -186,30 +200,12 @@ private theorem pullback_pullback_natCast (f : Hom F G)
   rw [← AlgHom.comp_apply, ← Hom.pullback_comp, ← Hom.comp_natCast, Hom.pullback_comp,
     AlgHom.comp_apply]
 
-/-- The pullback along an isomorphism of formal Lie groups is an algebra isomorphism. -/
-private noncomputable def pullbackEquiv (f : Hom F G) (g : Hom G F) (hgf : g.comp f = Hom.id F)
-    (hfg : f.comp g = Hom.id G) :
-    MvPowerSeries (Fin G.dimension) R ≃ₐ[R] MvPowerSeries (Fin F.dimension) R :=
-  .ofAlgHom f.pullback g.pullback (by rw [← Hom.pullback_comp, hgf, Hom.pullback_id])
-    (by rw [← Hom.pullback_comp, hfg, Hom.pullback_id])
-
-/-- The equivalence `pullbackEquiv` is the pullback along `f`. -/
-private theorem pullbackEquiv_apply (f : Hom F G) (g : Hom G F) (hgf : g.comp f = Hom.id F)
-    (hfg : f.comp g = Hom.id G) (φ : MvPowerSeries (Fin G.dimension) R) :
-    pullbackEquiv f g hgf hfg φ = f.pullback φ :=
-  AlgHom.congr_fun (AlgEquiv.toAlgHom_ofAlgHom _ _ _ _) φ
-
-/-- The pullback along an isomorphism of formal Lie groups is bijective. -/
-private theorem bijective_pullback (f : Hom F G) (g : Hom G F) (hgf : g.comp f = Hom.id F)
-    (hfg : f.comp g = Hom.id G) : Function.Bijective f.pullback :=
-  funext (pullbackEquiv_apply f g hgf hfg) ▸ (pullbackEquiv f g hgf hfg).bijective
-
 /-- `p`-divisibility transports along an isomorphism of formal Lie groups. -/
 private theorem IsPDivisible.of_comp_eq_id (f : Hom F G) (g : Hom G F)
     (hgf : g.comp f = Hom.id F) (hfg : f.comp g = Hom.id G) (hG : G.IsPDivisible p) :
     F.IsPDivisible p := by
-  have hf := bijective_pullback f g hgf hfg
-  have hg := bijective_pullback g f hfg hgf
+  have hf := Hom.bijective_pullback f g hgf hfg
+  have hg := Hom.bijective_pullback g f hfg hgf
   -- `[p]_F = g ∘ [p]_G ∘ f`, so `[p]_F^* = f^* ∘ [p]_G^* ∘ g^*` with `f^*` and `g^*` bijective.
   have hp : (p : F.End).pullback.toRingHom =
       (f.pullback.toRingHom.comp (p : G.End).pullback.toRingHom).comp g.pullback.toRingHom := by
@@ -235,10 +231,10 @@ theorem height_eq_of_comp_eq_id (f : Hom F G) (g : Hom G F)
     (hgf : g.comp f = Hom.id F) (hfg : f.comp g = Hom.id G) : F.height p = G.height p := by
   let _ := (p : F.End).pullback.toRingHom.toAlgebra
   let _ := (p : G.End).pullback.toRingHom.toAlgebra
-  let e := (pullbackEquiv f g hgf hfg).toRingEquiv
+  let e := (Hom.pullbackEquiv f g hgf hfg).toRingEquiv
   -- `f^*` is a ring isomorphism intertwining `[p]_G^*` with `[p]_F^*`.
   rw [height, height, Algebra.finrank_eq_of_equiv_equiv e e <| RingHom.ext fun φ ↦ by
-    simp [e, RingHom.algebraMap_toAlgebra, pullbackEquiv_apply, pullback_pullback_natCast]]
+    simp [e, RingHom.algebraMap_toAlgebra, pullback_pullback_natCast]]
 
 end Iso
 

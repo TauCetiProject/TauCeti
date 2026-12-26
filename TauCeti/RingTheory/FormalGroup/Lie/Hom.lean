@@ -15,7 +15,8 @@ laws of two `FormalLieGroup`s. The coordinate variables give `FormalLieGroup.Hom
 and `MvPowerSeries.subst` gives `FormalLieGroup.Hom.comp`. Use `FormalLieGroup.Hom.ext`
 to compare maps coordinatewise. Contravariantly, `f : F → G` induces the algebra map
 `FormalLieGroup.Hom.pullback f` between coordinate rings, `φ ↦ φ(f(X))`, which reverses
-composition (`FormalLieGroup.Hom.pullback_comp`). `FormalLieGroup.Hom.instAddCommMonoid` uses
+composition (`FormalLieGroup.Hom.pullback_comp`); along an isomorphism it is an algebra
+isomorphism (`FormalLieGroup.Hom.pullbackEquiv`). `FormalLieGroup.Hom.instAddCommMonoid` uses
 substitution into the codomain law for pointwise addition and the all-zero tuple for zero.
 Composition preserves both in each argument, as shown by `FormalLieGroup.Hom.add_comp`,
 `FormalLieGroup.Hom.comp_add`, `FormalLieGroup.Hom.zero_comp`, and
@@ -184,6 +185,33 @@ theorem pullback_comp (g : Hom G H) (f : Hom F G) :
   ext φ : 1
   simp only [pullback_apply, comp_toPowerSeries, AlgHom.coe_comp, Function.comp_apply]
   exact (subst_comp_subst_apply g.hasSubst f.hasSubst φ).symm
+
+/-- The pullback along an isomorphism `f : F → G` of formal Lie groups with inverse `g` is an
+algebra isomorphism from the coordinate ring of `G` to that of `F`, with inverse `g^*`. -/
+noncomputable def pullbackEquiv (f : Hom F G) (g : Hom G F) (hgf : g.comp f = id F)
+    (hfg : f.comp g = id G) :
+    MvPowerSeries (Fin G.dimension) R ≃ₐ[R] MvPowerSeries (Fin F.dimension) R :=
+  .ofAlgHom f.pullback g.pullback (by rw [← pullback_comp, hgf, pullback_id])
+    (by rw [← pullback_comp, hfg, pullback_id])
+
+/-- The isomorphism `pullbackEquiv f g hgf hfg` is the pullback along `f`. -/
+@[simp]
+theorem pullbackEquiv_apply (f : Hom F G) (g : Hom G F) (hgf : g.comp f = id F)
+    (hfg : f.comp g = id G) (φ : MvPowerSeries (Fin G.dimension) R) :
+    pullbackEquiv f g hgf hfg φ = f.pullback φ := by
+  rw [pullbackEquiv, AlgEquiv.ofAlgHom_apply]
+
+/-- The inverse of `pullbackEquiv f g hgf hfg` is the pullback along `g`. -/
+@[simp]
+theorem pullbackEquiv_symm_apply (f : Hom F G) (g : Hom G F) (hgf : g.comp f = id F)
+    (hfg : f.comp g = id G) (φ : MvPowerSeries (Fin F.dimension) R) :
+    (pullbackEquiv f g hgf hfg).symm φ = g.pullback φ := by
+  rw [pullbackEquiv, AlgEquiv.ofAlgHom_symm_apply]
+
+/-- The pullback along an isomorphism of formal Lie groups is bijective. -/
+theorem bijective_pullback (f : Hom F G) (g : Hom G F) (hgf : g.comp f = id F)
+    (hfg : f.comp g = id G) : Function.Bijective f.pullback :=
+  funext (pullbackEquiv_apply f g hgf hfg) ▸ (pullbackEquiv f g hgf hfg).bijective
 
 /-- The homomorphism from `F` to `G` that is zero in every coordinate. -/
 noncomputable instance : Zero (Hom F G) where
