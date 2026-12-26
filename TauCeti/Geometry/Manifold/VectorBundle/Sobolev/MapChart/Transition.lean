@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.MapChart.Basic
 import TauCeti.Data.Bundle.PartialEquiv
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Superposition
 
 /-!

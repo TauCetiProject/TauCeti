@@ -15,7 +15,9 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Local
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Sobolev.Local.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.CompactOpen
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -114,6 +116,8 @@ over surfaces.
   continuous representative at a point is a continuous linear map to the fibre, and
   `TauCeti.SobolevSection.toSectionL`: the continuous representative as a continuous linear map to
   sections with the topology of pointwise convergence.
+* `TauCeti.SobolevSection.isOpen_setOfPred_forall_mk_toSection_mem`: the elements whose continuous
+  representative has values in an open subset of the total space form an open set.
 * `TauCeti.SobolevSection.HasContinuousRepresentatives.of_finrank_lt`: continuous representatives
   in `W^{1,p}(V)` for `p` above the dimension.
 * `TauCeti.SobolevSection.repr_coord_toSection`: at order one, in chart `i`, the components of the
@@ -513,6 +517,42 @@ def toSectionL (h : HasContinuousRepresentatives A μ p k) :
 theorem toSectionL_apply (h : HasContinuousRepresentatives A μ p k)
     (w : SobolevSection A μ p k) : toSectionL h w = toSection w :=
   (rfl)
+
+/-- **Sections with values in an open set.** Suppose the elements of `W^{k,p}(V)` have continuous
+representatives. For an open subset `U` of the total space of `V`, the elements whose continuous
+representative takes values in `U` form an open set. -/
+theorem isOpen_setOfPred_forall_mk_toSection_mem (h : HasContinuousRepresentatives A μ p k)
+    {U : Set (TotalSpace F V)} (hU : IsOpen U) :
+    IsOpen {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} := by
+  -- In chart `i` the condition says that the graph of the reading over the compact space
+  -- `closure (A.image i)` lies in an open subset `O i` of `closure (A.image i) × F`.
+  let O (i : Fin A.n) : Set (closure (A.image i : Set E) × F) :=
+    (fun z ↦ A.totalSpaceChart i (z.1, z.2)) ⁻¹' U
+  have hO (i : Fin A.n) : IsOpen (O i) :=
+    hU.preimage ((A.continuousOn_totalSpaceChart i).comp_continuous (by fun_prop) fun z ↦
+      ⟨A.closure_image_subset_target_inter_preimage_baseSet i z.1.property, mem_univ _⟩)
+  have hc (i : Fin A.n) (s : ∀ x, V x) {y : E} (hy : y ∈ closure (A.image i : Set E)) :
+      A.totalSpaceChart i (y, A.coord i s y) =
+        ⟨(A.chart i).symm y, s ((A.chart i).symm y)⟩ :=
+    A.totalSpaceChart_coord s (A.closure_image_subset_target_inter_preimage_baseSet i hy).2
+  have key : {w : SobolevSection A μ p k | ∀ x, TotalSpace.mk' F x (toSection w x) ∈ U} =
+      ⋂ i, coordRestrictL h i (A.closure_image_subset_target_inter_preimage_baseSet i) ⁻¹'
+        {f | ∀ y ∈ univ, (y, f y) ∈ O i} := by
+    ext w
+    simp only [mem_ofPred_eq, mem_iInter, mem_preimage, coordRestrictL_apply, mem_univ,
+      true_imp_iff, O]
+    refine ⟨fun hw i y ↦ ?_, fun hw x ↦ ?_⟩
+    · rw [hc i _ y.property]
+      exact hw _
+    · obtain ⟨i, hx⟩ := A.exists_mem_dom x
+      have hy : A.chart i x ∈ closure (A.image i : Set E) :=
+        subset_closure (A.mem_image.2 ⟨x, hx, rfl⟩)
+      have := hw i ⟨_, hy⟩
+      rwa [hc i _ hy, (A.chart i).left_inv (A.dom_subset_chart_source i hx)] at this
+  rw [key]
+  exact isOpen_iInter_of_finite fun i ↦
+    (ContinuousMap.isOpen_setOfPred_forall_prodMk_mem isCompact_univ (hO i)).preimage
+      (ContinuousLinearMap.continuous _)
 
 /-- The continuous representative of `0` is the zero section. -/
 @[simp]

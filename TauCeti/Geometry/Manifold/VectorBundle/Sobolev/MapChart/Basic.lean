@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Data.Bundle.PartialEquiv
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.SobolevMap
 
 /-!
