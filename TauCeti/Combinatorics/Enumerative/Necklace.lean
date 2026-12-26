@@ -12,7 +12,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.GroupTheory.GroupAction.Quotient
 import Mathlib.Data.Vector.Basic
-import TauCeti.Data.List.RotateZMod
+import TauCeti.Data.List.Rotate.ZMod
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.QuotientGroup.Periodic
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.OrderCount

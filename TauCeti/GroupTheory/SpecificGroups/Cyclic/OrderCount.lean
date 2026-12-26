@@ -75,11 +75,10 @@ divisor `d` of the group order contributes its `φ d` elements of `addOrderOf` e
 theorem IsCyclic.sum_comp_orderOf {M : Type*} [AddCommMonoid M] (f : ℕ → M) :
     ∑ τ : α, f (orderOf τ) = ∑ d ∈ (Fintype.card α).divisors, φ d • f d := by
   classical
-  rw [← sum_fiberwise_of_maps_to fun τ _ ↦
-    Nat.mem_divisors.2 ⟨orderOf_dvd_card (x := τ), Fintype.card_ne_zero⟩]
+  rw [← sum_fiberwise_of_maps_to' (fun τ _ ↦
+    Nat.mem_divisors.2 ⟨orderOf_dvd_card (x := τ), Fintype.card_ne_zero⟩) f]
   refine sum_congr rfl fun d hd ↦ ?_
-  rw [sum_congr rfl fun τ hτ ↦ by rw [(mem_filter.1 hτ).2], sum_const,
-    IsCyclic.card_orderOf_eq_totient (Nat.dvd_of_mem_divisors hd)]
+  rw [sum_const, IsCyclic.card_orderOf_eq_totient (Nat.dvd_of_mem_divisors hd)]
 
 /-- **The elements of a cyclic group whose order satisfies `p`, counted by order.**
 Each divisor `d` of the group order contributes its `φ d` elements of order exactly `d`, and the

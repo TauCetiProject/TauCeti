@@ -16,7 +16,7 @@ A function `F` on `ZMod n` has the list of values `F 0, F 1, …, F (n - 1)`. Ro
 functions are rotations of each other exactly when the functions are translates of each other.
 
 The counterpart for functions on `Fin n` and the permutation `finRotate n` is
-`List.ofFn_comp_finRotate_pow` in `TauCeti.Data.List.Rotate`.
+`List.ofFn_comp_finRotate_pow` in `TauCeti.Data.List.Rotate.Basic`.
 
 ## Main results
 
