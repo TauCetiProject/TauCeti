@@ -145,6 +145,10 @@ theorem arrowPoint_bijective : Function.Bijective (arrowPoint G k) := by
     exact congrArg (fun a : C(Spec (.of Ω), G) × (Spec (.of Ω) ⟶ Spec (.of k)) ↦ a.1 s) h
   · intro p
     induction p using Spaces.pointSet.ind with | mk K x =>
+    -- The sections of the presheaf of arrows of an action groupoid are by definition the pairs of a
+    -- section of the group and a section of the sheaf it acts on, here a continuous map to `G` and
+    -- a morphism to `Spec k`. The type of `x` is stated through the sheaf `arrows`, whose sections
+    -- have no projections, so `x'` restates it as a pair.
     let x' : C(Spec (.of K), G) × (Spec (.of K) ⟶ Spec (.of k)) := x
     obtain ⟨s⟩ : Nonempty (Spec (.of K)) := inferInstance
     obtain ⟨i, hi⟩ := Spec.map_surjective x'.2

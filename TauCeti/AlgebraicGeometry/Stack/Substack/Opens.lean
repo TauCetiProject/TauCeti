@@ -92,7 +92,7 @@ point it represents lies in `W`. -/
 theorem ofOpens_prop_iff_toPoint_mem {W : Opens X.toSchPseudofunctor.pointSet} {K : Type u}
     [Field K] {x : X.toSchPseudofunctor.obj (.mk (op (Spec (.of K))))} :
     (ofOpens W).prop _ x ↔ FieldValuedObject.toPoint ⟨K, x⟩ ∈ W := by
-  simp only [ofOpens_prop_iff, pointSetOfObj_spec, forall_const]
+  simp only [ofOpens_prop_iff, pointSetOfObj_Spec, forall_const]
 
 @[simp]
 theorem ofOpens_le_iff {W W' : Opens X.toSchPseudofunctor.pointSet} :
@@ -132,27 +132,6 @@ theorem comap_ofOpens_eq_ofOpenImmersion (W : Opens X.toSchPseudofunctor.pointSe
   rintro ⟨g, hg⟩ _ ⟨s, rfl⟩
   rw [← hg]
   exact (g s).property
-
-/-- The open substack of the stack of `S` given by an open immersion `j` is the range of the
-morphism of stacks induced by `j`. -/
-theorem ofOpenImmersion_eq_range {U S : Scheme.{u}} (j : U ⟶ S) [IsOpenImmersion j] :
-    ofOpenImmersion j = range (X := ofScheme S) (Y := ofScheme U)
-      (ofSheafMap (Scheme.fppfTopology.yoneda.map j))
-      (isOpenImmersion_ofSheafMap_yoneda_map j).isImmersion.isFiberwiseFullyFaithful := by
-  refine Substack.ext fun T M ↦ ?_
-  rw [ofOpenImmersion_prop_iff, ofScheme.objEquiv_def]
-  exact (range_ofSheafMap_prop_iff (Scheme.fppfTopology.yoneda.map j) _ M).symm
-
-/-- A substack is open as soon as its inverse images in schemes are open subschemes. -/
-theorem isOpen_of_forall_comap_eq {Z : Substack X}
-    (H : ∀ ⦃T : Scheme.{u}⦄ (y : (ofScheme T).Hom X), ∃ V : T.Opens,
-      Z.comap y = ofOpenImmersion V.ι) : Z.IsOpen := by
-  refine Z.isOpen_iff.2 ((StackInGroupoids.Hom.isOpenImmersion_iff _).2 fun T y ↦ ?_)
-  obtain ⟨V, hV⟩ := H y
-  obtain ⟨e, he, ⟨i⟩⟩ := range_eq_range_iff.1 <|
-    (ofOpenImmersion_eq_range V.ι).symm.trans (hV.symm.trans (range_twoFiberProduct_fst y Z).symm)
-  exact ⟨V.toScheme, V.ι, e, fun S ↦ (Hom.isFiberwiseEquiv_iff e).1 he S.as.unop,
-    Pseudofunctor.StrongTrans.eq_of_iso_of_isDiscrete i, inferInstance⟩
 
 /-- The substack attached to an open set of points is open. -/
 theorem isOpen_ofOpens (W : Opens X.toSchPseudofunctor.pointSet) : (ofOpens W).IsOpen :=

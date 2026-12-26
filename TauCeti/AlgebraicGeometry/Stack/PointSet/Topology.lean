@@ -169,17 +169,18 @@ universe u
 variable {X Y Z : SchPseudofunctor.{u}} {U : Scheme.{u}}
 
 /-- The topological space of the stack of a scheme `U` is that of `U`. -/
-def schemeHomeomorphPointSet (U : Scheme.{u}) : U ≃ₜ (ofScheme U).toSchPseudofunctor.pointSet :=
-  (Spaces.pointSet.homeomorphOfScheme U).trans
-    (Spaces.pointSet.homeomorphOfStack (Scheme.fppfTopology.yoneda.obj U)).symm
+def schemeHomeomorphPointSet (U : Scheme.{u}) : U ≃ₜ (ofScheme U).toSchPseudofunctor.pointSet where
+  toEquiv := schemeEquivPointSet U
+  continuous_toFun := (continuous_pointSetOfHom (𝟙 _)).congr pointSetOfHom_id
+  continuous_invFun := continuous_pointSet_iff.2 fun V a ↦ by
+    obtain ⟨g, rfl⟩ := exists_ofSheafMap_yoneda_map_eq a
+    exact g.continuous.congr fun v ↦
+      ((schemeEquivPointSet U).symm_apply_eq.2 (pointSetOfHom_ofSheafMap_yoneda_map g v)).symm
 
 @[simp]
 theorem coe_schemeHomeomorphPointSet (U : Scheme.{u}) :
-    ⇑(schemeHomeomorphPointSet U) = schemeEquivPointSet U := by
-  ext u
-  apply (Spaces.pointSet.ofStackEquiv (Scheme.fppfTopology.yoneda.obj U)).injective
-  rw [ofStackEquiv_schemeEquivPointSet, ← Spaces.pointSet.homeomorphOfScheme_apply]
-  exact (Spaces.pointSet.homeomorphOfStack _).apply_symm_apply _
+    ⇑(schemeHomeomorphPointSet U) = schemeEquivPointSet U :=
+  (rfl)
 
 /-! ### Surjective and open morphisms -/
 
@@ -215,7 +216,8 @@ theorem pointSetMap_surjective_iff {f : X ⟶ Y} (hf : IsRepresentableBySpaces f
         schemeEquivPointSet T t :=
       (congrFun (pointSetMap_comp φ _) r).symm.trans
         ((congrArg (fun g ↦ pointSetMap g r) hα).trans hr)
-    exact ⟨_, by rw [← pointSetMap_pointSetMap_fst y f, hr', pointSetMap_schemeEquivPointSet]⟩
+    refine ⟨_, (pointSetMap_fst_eq_pointSetMap_snd y f (pointSetMap φ r)).symm.trans ?_⟩
+    rw [hr', pointSetMap_schemeEquivPointSet]
 
 /-- **A criterion for openness on points.** Let `f : X ⟶ Y` be a morphism such that for every scheme
 `T` over `Y` there are a scheme `W` over `T ×_Y X`, surjective on points, whose structure map
@@ -398,6 +400,7 @@ theorem map_id (X : SchPseudofunctor.{u}) : map (𝟙 X) = 𝟙 X.points := by
   ext p
   exact congrFun (pointSetMap_id X) p
 
+@[simp]
 theorem map_comp (f : X ⟶ Y) (g : Y ⟶ Z) : map (f ≫ g) = map f ≫ map g := by
   ext p
   exact congrFun (pointSetMap_comp f g) p

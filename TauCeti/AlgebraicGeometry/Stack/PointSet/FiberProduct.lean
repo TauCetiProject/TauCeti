@@ -58,19 +58,17 @@ theorem exists_pointSetMap_fst_eq_pointSetMap_snd_eq (f : X ⟶ Z) (g : Y ⟶ Z)
         pointSetMap (twoFiberProduct.snd.{u + 1, u} f g) r = q := by
   induction p using pointSetInductionOn with | _ x =>
   induction q using pointSetInductionOn with | _ y =>
-  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
-    FieldValuedObject.related_iff] at h
-  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := h
+  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := exists_iso_restrict_of_pointSetMap_toPoint_eq f g h
   -- The pullbacks of `x` and `y` to `Spec Ω`, with the isomorphism `e` of their images in `Z`.
   refine ⟨FieldValuedObject.toPoint (X := twoFiberProduct.{u + 1, u} f g)
-    ⟨Ω, ⟨x.restrict i, y.restrict j,
-      f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
-        (g.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm⟩⟩, ?_, ?_⟩
-  · exact (pointSetMap_toPoint _ _).trans (x.toPoint_restrict i)
-  · exact (pointSetMap_toPoint _ _).trans (y.toPoint_restrict j)
+    ⟨Ω, ⟨x.restrict i, y.restrict j, e⟩⟩, ?_, ?_⟩
+  · have hx : FieldValuedObject.toPoint ⟨Ω, x.restrict i⟩ = x.toPoint := by simp
+    exact (pointSetMap_toPoint _ _).trans hx
+  · have hy : FieldValuedObject.toPoint ⟨Ω, y.restrict j⟩ = y.toPoint := by simp
+    exact (pointSetMap_toPoint _ _).trans hy
 
 /-- The two projections of a point of a 2-fibre product have the same image. -/
-theorem pointSetMap_pointSetMap_fst (f : X ⟶ Z) (g : Y ⟶ Z)
+theorem pointSetMap_fst_eq_pointSetMap_snd (f : X ⟶ Z) (g : Y ⟶ Z)
     (r : pointSet (twoFiberProduct.{u + 1, u} f g)) :
     pointSetMap f (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g) r) =
       pointSetMap g (pointSetMap (twoFiberProduct.snd.{u + 1, u} f g) r) := by
@@ -83,24 +81,12 @@ theorem pointSetMap_pointSetMap_fst (f : X ⟶ Z) (g : Y ⟶ Z)
 theorem pointSetMap_fst_pointSetMap_snd_surjective (f : X ⟶ Z) (g : Y ⟶ Z) :
     Function.Surjective fun r : pointSet (twoFiberProduct.{u + 1, u} f g) ↦
       (⟨(pointSetMap (twoFiberProduct.fst.{u + 1, u} f g) r,
-        pointSetMap (twoFiberProduct.snd.{u + 1, u} f g) r), pointSetMap_pointSetMap_fst f g r⟩ :
+        pointSetMap (twoFiberProduct.snd.{u + 1, u} f g) r),
+        pointSetMap_fst_eq_pointSetMap_snd f g r⟩ :
         Function.Pullback (pointSetMap f) (pointSetMap g)) := by
   rintro ⟨⟨p, q⟩, h⟩
   obtain ⟨r, rfl, rfl⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq f g h
   exact ⟨r, rfl⟩
-
-/-- **The image of a base change.** The image in `|X|` of the base change `X ×_Z Y ⟶ X` of
-`g : Y ⟶ Z` along `f : X ⟶ Z` is the inverse image under `|f|` of the image of `|g|`. -/
-theorem range_pointSetMap_fst (f : X ⟶ Z) (g : Y ⟶ Z) :
-    Set.range (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g)) =
-      pointSetMap f ⁻¹' Set.range (pointSetMap g) := by
-  ext p
-  constructor
-  · rintro ⟨r, rfl⟩
-    exact ⟨_, (pointSetMap_pointSetMap_fst f g r).symm⟩
-  · rintro ⟨q, hq⟩
-    obtain ⟨r, hr, -⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq f g hq.symm
-    exact ⟨r, hr⟩
 
 /-- The image in `|X|` of the inverse image in `|X ×_Z Y|` of a set of points `W` of `Y` is the
 inverse image under `|f|` of the image of `W` under `|g|`. -/
@@ -111,9 +97,16 @@ theorem image_pointSetMap_fst_preimage_snd (f : X ⟶ Z) (g : Y ⟶ Z) (W : Set 
   ext p
   constructor
   · rintro ⟨r, hr, rfl⟩
-    exact ⟨_, hr, (pointSetMap_pointSetMap_fst f g r).symm⟩
+    exact ⟨_, hr, (pointSetMap_fst_eq_pointSetMap_snd f g r).symm⟩
   · rintro ⟨q, hq, hqp⟩
     obtain ⟨r, rfl, rfl⟩ := exists_pointSetMap_fst_eq_pointSetMap_snd_eq f g hqp.symm
     exact ⟨r, hq, rfl⟩
+
+/-- **The image of a base change.** The image in `|X|` of the base change `X ×_Z Y ⟶ X` of
+`g : Y ⟶ Z` along `f : X ⟶ Z` is the inverse image under `|f|` of the image of `|g|`. -/
+theorem range_pointSetMap_fst (f : X ⟶ Z) (g : Y ⟶ Z) :
+    Set.range (pointSetMap (twoFiberProduct.fst.{u + 1, u} f g)) =
+      pointSetMap f ⁻¹' Set.range (pointSetMap g) := by
+  simpa only [Set.preimage_univ, Set.image_univ] using image_pointSetMap_fst_preimage_snd f g .univ
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor

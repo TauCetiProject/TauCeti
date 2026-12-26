@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Stack.Gerbe.Over
 public import TauCeti.AlgebraicGeometry.Stack.PointSet.Topology
-import TauCeti.AlgebraicGeometry.Sites.Fppf.Points
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
 import TauCeti.AlgebraicGeometry.Stack.LocallyEssSurj
 
 /-!
@@ -26,6 +26,8 @@ the same points as `S`.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsGerbeOver.pointSetMap_bijective`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.Hom.IsGerbeOver.isHomeomorph_pointSetMap`: a gerbe
   is a homeomorphism on points.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.twoFiberProduct.isHomeomorph_pointSetMap_fst`: so are
+  its base changes, that is, a gerbe is a universal homeomorphism.
 
 ## References
 
@@ -54,21 +56,17 @@ theorem pointSetMap_bijective (hp : p.IsGerbeOver) : Function.Bijective (pointSe
     Scheme.fppfTopology_le_fpqcTopology p⟩
   induction q using pointSetInductionOn with | _ x =>
   induction q' using pointSetInductionOn with | _ x' =>
-  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
-    FieldValuedObject.related_iff] at h
-  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := h
+  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := exists_iso_restrict_of_pointSetMap_toPoint_eq p p h
   -- The images of `x` and `x'` are isomorphic over `Spec Ω`, and the isomorphism lifts over an
   -- extension `L` of `Ω`.
-  obtain ⟨R, hR, h⟩ := hp.exists_covering_liftIso
-    (p.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
-      (p.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc x'.obj).symm)
+  obtain ⟨R, hR, h⟩ := hp.exists_covering_liftIso e
   obtain ⟨L, _, k, hk⟩ := Scheme.exists_field_of_mem_fpqcTopology
     (Scheme.fppfTopology_le_fpqcTopology _ hR)
   obtain ⟨a, -⟩ := h _ hk
-  have hx := FieldValuedObject.toPoint_restrict (X := X.toSchPseudofunctor) ⟨Ω, x.restrict i⟩ k
-  have hx' := FieldValuedObject.toPoint_restrict (X := X.toSchPseudofunctor) ⟨Ω, x'.restrict j⟩ k
-  rw [← x.toPoint_restrict i, ← x'.toPoint_restrict j, ← hx, ← hx']
-  exact FieldValuedObject.toPoint_eq_of_iso a
+  have key (z : X.toSchPseudofunctor.FieldValuedObject) (l : z.K →+* Ω) :
+      FieldValuedObject.toPoint ⟨L, (⟨Ω, z.restrict l⟩ : FieldValuedObject _).restrict k⟩ =
+        z.toPoint := by simp
+  exact (key x i).symm.trans ((FieldValuedObject.toPoint_eq_of_iso a).trans (key x' j))
 
 /-- A gerbe is open on points. -/
 theorem isOpenMap_pointSetMap (hp : p.IsGerbeOver) : IsOpenMap (pointSetMap p) := by
@@ -96,5 +94,12 @@ theorem isHomeomorph_pointSetMap (hp : p.IsGerbeOver) : IsHomeomorph (pointSetMa
   ⟨continuous_pointSetMap p, hp.isOpenMap_pointSetMap, hp.pointSetMap_bijective⟩
 
 end StackInGroupoids.Hom.IsGerbeOver
+
+/-- **A gerbe is a universal homeomorphism** (Stacks, Lemma 101.28.13): for a gerbe `g : X ⟶ Y` and
+every morphism `f : Y' ⟶ Y`, the projection `|Y' ×_Y X| → |Y'|` is a homeomorphism. -/
+theorem StackInGroupoids.twoFiberProduct.isHomeomorph_pointSetMap_fst
+    {X Y Y' : StackInGroupoids.{u}} (f : Y'.Hom Y) {g : X.Hom Y} (hg : g.IsGerbeOver) :
+    IsHomeomorph (pointSetMap (Stack.twoFiberProduct.fst.{u + 1, u} f g)) :=
+  (isGerbeOver_fst f g hg).isHomeomorph_pointSetMap
 
 end TauCeti.AlgebraicGeometry

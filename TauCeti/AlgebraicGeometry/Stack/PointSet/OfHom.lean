@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Points.Stack
 public import TauCeti.AlgebraicGeometry.Stack.Yoneda
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # The map on points of a morphism from a scheme to a stack
@@ -71,6 +72,8 @@ theorem pointSetOfHom_eq_toPoint (a : (ofScheme U).toSchPseudofunctor ⟶ X) (u 
 theorem pointSetMap_pointSetOfHom (a : (ofScheme U).toSchPseudofunctor ⟶ X) (f : X ⟶ Y) (u : U) :
     pointSetMap f (pointSetOfHom a u) = pointSetOfHom (a ≫ f) u := by
   rw [pointSetOfHom_eq_toPoint, pointSetMap_toPoint, pointSetOfHom_eq_toPoint]
+  -- The component of `a ≫ f` at `S` is the composite of the functors `a.app S` and `f.app S` by
+  -- definition, so both sides are represented by the same object.
   rfl
 
 /-- 2-isomorphic morphisms from a scheme induce the same map on points. -/
@@ -82,22 +85,6 @@ theorem pointSetOfHom_eq_of_iso {a b : (ofScheme U).toSchPseudofunctor ⟶ X} (e
     ((Cat.Hom.toNatIso (Pseudofunctor.StrongTrans.isoApp e _)).app _)
 
 end TauCeti.AlgebraicGeometry.SchPseudofunctor
-
-namespace TauCeti.AlgebraicGeometry.StackInGroupoids
-
-open _root_.AlgebraicGeometry
-
-universe u
-
-/-- The section of the sheaf `h_U` given by the object of the stack of `U` attached to a morphism
-`p : T ⟶ U` is `p`. -/
-theorem ofSheaf.objEquiv_ofScheme_objEquiv_symm
-    {U T : Scheme.{u}} (p : T ⟶ U) :
-    ofSheaf.objEquiv (Scheme.fppfTopology.yoneda.obj U) T ((ofScheme.objEquiv U T).symm p) = p := by
-  rw [ofScheme.objEquiv_def]
-  exact Equiv.apply_symm_apply _ p
-
-end TauCeti.AlgebraicGeometry.StackInGroupoids
 
 namespace TauCeti.AlgebraicGeometry.Spaces.pointSet
 
@@ -234,19 +221,15 @@ theorem pointSetOfObj_apply_eq_toPoint (x : X.obj (.mk (op U))) {K : Type u} [Fi
       FieldValuedObject.toPoint ⟨K, (X.map p.op.toLoc).toFunctor.obj x⟩ := by
   refine (pointSetOfHom_apply_eq_toPoint _ p s).trans ?_
   rw [ofScheme.objEquiv_eq_ofPresheaf_objEquiv]
+  -- The morphism `yonedaPullback.obj x` sends the object `p` to the pullback `X.map p.op.toLoc x`
+  -- by definition of `Pseudofunctor.yonedaPullback`.
   rfl
 
 /-- The point represented by an object `x` over the spectrum of a field. -/
 @[simp]
-theorem pointSetOfObj_spec {K : Type u} [Field K] (x : X.obj (.mk (op (Spec (.of K)))))
+theorem pointSetOfObj_Spec {K : Type u} [Field K] (x : X.obj (.mk (op (Spec (.of K)))))
     (s : Spec (.of K)) : pointSetOfObj x s = FieldValuedObject.toPoint ⟨K, x⟩ :=
   pointSetOfHom_yonedaPullback_obj x s
-
-/-- Every point of a scheme is the image of the point of the spectrum of a field. -/
-private theorem exists_eq_apply_spec (u : U) :
-    ∃ (K : Type u) (_ : Field K) (p : Spec (.of K) ⟶ U) (s : Spec (.of K)), p s = u :=
-  ⟨U.residueField u, inferInstance, U.fromSpecResidueField u, IsLocalRing.closedPoint _,
-    U.fromSpecResidueField_apply u _⟩
 
 /-- Isomorphic objects over a scheme induce the same map on points. -/
 theorem pointSetOfObj_eq_of_iso {x y : X.obj (.mk (op U))} (e : x ≅ y) :
@@ -258,21 +241,21 @@ precomposed with `g`. -/
 @[simp]
 theorem pointSetOfObj_map_obj (g : V ⟶ U) (x : X.obj (.mk (op U))) (v : V) :
     pointSetOfObj ((X.map g.op.toLoc).toFunctor.obj x) v = pointSetOfObj x (g v) := by
-  obtain ⟨K, _, p, s, rfl⟩ := exists_eq_apply_spec v
+  obtain ⟨K, _, p, s, rfl⟩ := Scheme.exists_specField_apply_eq v
   rw [← Scheme.Hom.comp_apply, pointSetOfObj_apply_eq_toPoint, pointSetOfObj_apply_eq_toPoint]
   exact FieldValuedObject.toPoint_eq_of_iso (X.compIso g.op p.op (p ≫ g).op rfl x).symm
 
 @[simp]
 theorem pointSetMap_pointSetOfObj (f : X ⟶ Y) (x : X.obj (.mk (op U))) (u : U) :
     pointSetMap f (pointSetOfObj x u) = pointSetOfObj ((f.app (.mk (op U))).toFunctor.obj x) u := by
-  obtain ⟨K, _, p, s, rfl⟩ := exists_eq_apply_spec u
+  obtain ⟨K, _, p, s, rfl⟩ := Scheme.exists_specField_apply_eq u
   rw [pointSetOfObj_apply_eq_toPoint, pointSetOfObj_apply_eq_toPoint, pointSetMap_toPoint]
   exact FieldValuedObject.toPoint_eq_of_iso (f.naturalityObjIso p.op.toLoc x)
 
 /-- The map on points of the object `g : V ⟶ U` of the stack of a scheme `U` is `g`. -/
 theorem pointSetOfObj_ofScheme (M : (ofScheme U).toSchPseudofunctor.obj (.mk (op V))) (v : V) :
     pointSetOfObj M v = schemeEquivPointSet U (ofScheme.objEquiv U V M v) := by
-  obtain ⟨K, _, p, s, rfl⟩ := exists_eq_apply_spec v
+  obtain ⟨K, _, p, s, rfl⟩ := Scheme.exists_specField_apply_eq v
   rw [pointSetOfObj_apply_eq_toPoint, ← Scheme.Hom.comp_apply, ← pointSetOfHom_id,
     pointSetOfHom_apply_eq_toPoint]
   refine congrArg (fun y ↦ FieldValuedObject.toPoint ⟨K, y⟩) ?_
@@ -299,7 +282,7 @@ universe u
 theorem ofStackEquiv_pointSetOfObj {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U : Scheme.{u}}
     (M : (ofSheaf F).toSchPseudofunctor.obj (.mk (op U))) (u : U) :
     ofStackEquiv F (pointSetOfObj M u) = ofHom (yonedaEquiv.symm (ofSheaf.objEquiv F U M)) u := by
-  obtain ⟨K, _, p, s, rfl⟩ := exists_eq_apply_spec u
+  obtain ⟨K, _, p, s, rfl⟩ := Scheme.exists_specField_apply_eq u
   rw [pointSetOfObj_apply_eq_toPoint, ofStackEquiv_toPoint, ofHom_apply_eq_mk]
   exact congrArg mk ((ofSheaf.objEquiv_map_toFunctor_obj F p M).trans
     (yonedaEquiv_symm_app_apply _ _ p).symm)

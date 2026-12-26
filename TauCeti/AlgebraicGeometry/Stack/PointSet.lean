@@ -93,6 +93,13 @@ theorem extend_obj (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →
     HEq (x.extend f).obj (x.restrict f) :=
   (HEq.rfl)
 
+/-- The pullback of `x` to an extension `L` of its field of definition, regarded as a field-valued
+object, is `x.extend f`. -/
+@[simp]
+theorem mk_restrict (x : X.FieldValuedObject) {L : Type u} [Field L] (f : x.K →+* L) :
+    (⟨L, x.restrict f⟩ : X.FieldValuedObject) = x.extend f :=
+  (rfl)
+
 /-- Restricting along the identity field homomorphism gives back the original object. -/
 def restrictIdIso (x : X.FieldValuedObject) : x.restrict (RingHom.id x.K) ≅ x.obj := by
   unfold restrict restrictFunctor
@@ -226,6 +233,23 @@ theorem pointSetMap_toPoint (f : X ⟶ Y) (x : X.FieldValuedObject) :
   unfold pointSetMap
   rfl
 
+/-- If the images of field-valued objects `x` of `X` and `y` of `Y` under `f : X ⟶ Z` and
+`g : Y ⟶ Z` represent the same point of `Z`, then the images of the pullbacks of `x` and `y` to some
+common field extension `Ω` are isomorphic. -/
+theorem exists_iso_restrict_of_pointSetMap_toPoint_eq (f : X ⟶ Z) (g : Y ⟶ Z)
+    {x : X.FieldValuedObject} {y : Y.FieldValuedObject}
+    (h : pointSetMap f x.toPoint = pointSetMap g y.toPoint) :
+    ∃ (Ω : Type u) (_ : Field Ω) (i : x.K →+* Ω) (j : y.K →+* Ω),
+      Nonempty ((f.app (.mk (op (Spec (.of Ω))))).toFunctor.obj (x.restrict i) ≅
+        (g.app (.mk (op (Spec (.of Ω))))).toFunctor.obj (y.restrict j)) := by
+  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff,
+    FieldValuedObject.related_iff] at h
+  obtain ⟨Ω, _, i, j, ⟨e⟩⟩ := h
+  -- Pulling back commutes with `f` and `g` up to isomorphism.
+  exact ⟨Ω, inferInstance, i, j,
+    ⟨f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
+      (g.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm⟩⟩
+
 /-- A strong transformation which is fully faithful over the spectrum of every field is injective
 on point sets: if the images of two field-valued objects become isomorphic over a common field
 extension `L`, then so do the objects themselves (Stacks, Lemma 100.8.5). -/
@@ -236,16 +260,13 @@ theorem pointSetMap_injective (f : X ⟶ Y)
   intro p q hpq
   induction p using pointSetInductionOn with | _ x =>
   induction q using pointSetInductionOn with | _ y =>
-  rw [pointSetMap_toPoint, pointSetMap_toPoint, FieldValuedObject.toPoint_eq_iff] at hpq
-  obtain ⟨L, _, i, j, ⟨e⟩⟩ := FieldValuedObject.related_iff.1 hpq
+  obtain ⟨L, _, i, j, ⟨e⟩⟩ := exists_iso_restrict_of_pointSetMap_toPoint_eq f f hpq
   have := (hf L).1
   have := (hf L).2
-  -- Pulling back commutes with `f` up to isomorphism, so `e` compares the images of the two
-  -- pulled-back objects, and the fully faithful component of `f` over `Spec L` lifts it.
-  refine FieldValuedObject.toPoint_eq_iff.2 <| FieldValuedObject.related_iff.2 ⟨L, inferInstance,
-    i, j, ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso ?_⟩⟩
-  exact f.naturalityObjIso (Spec.map (CommRingCat.ofHom i)).op.toLoc x.obj ≪≫ e ≪≫
-    (f.naturalityObjIso (Spec.map (CommRingCat.ofHom j)).op.toLoc y.obj).symm
+  -- `e` compares the images of the two pulled-back objects, and the fully faithful component of `f`
+  -- over `Spec L` lifts it.
+  exact FieldValuedObject.toPoint_eq_iff.2 <| FieldValuedObject.related_iff.2 ⟨L, inferInstance,
+    i, j, ⟨(f.app (.mk (op (Spec (CommRingCat.of L))))).toFunctor.preimageIso e⟩⟩
 
 /-- The identity transformation induces the identity function on point sets. -/
 @[simp]
@@ -360,12 +381,6 @@ theorem FieldValuedObject.toPoint_eq_of_iso {K : Type u} [Field K]
     {x y : X.obj (.mk (op (Spec (.of K))))} (e : x ≅ y) :
     toPoint (X := X) ⟨K, x⟩ = toPoint ⟨K, y⟩ := by
   rw [← pointOfObject_moduliClass, X.moduliClass_eq_iff.2 ⟨e⟩, pointOfObject_moduliClass]
-
-/-- The pullback of a field-valued object to an extension of its field represents the same point.
-This is `FieldValuedObject.toPoint_extend` for the object `(L, x.restrict i)` written out. -/
-theorem FieldValuedObject.toPoint_restrict (x : X.FieldValuedObject) {L : Type u} [Field L]
-    (i : x.K →+* L) : toPoint (X := X) ⟨L, x.restrict i⟩ = x.toPoint := by
-  rw [← pointOfObject_moduliClass, pointOfObject_moduliClass_restrict]
 
 /-- A morphism which is essentially surjective over the spectrum of every field is surjective on
 points. -/

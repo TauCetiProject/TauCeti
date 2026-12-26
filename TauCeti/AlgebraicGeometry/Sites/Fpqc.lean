@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Sites.Etale.Subcanonical
 public import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import TauCeti.CategoryTheory.Sites.ComparableTopologies
 public import TauCeti.CategoryTheory.Sites.Over.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import Mathlib.AlgebraicGeometry.Sites.QuasiCompact
 import Mathlib.AlgebraicGeometry.Sites.SheafQuasiCompact
 
@@ -41,6 +42,10 @@ therefore also continuous for the fpqc topology on `Over S`, so a sheaf on the b
   and families are jointly surjective on points.
 * `AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fppfTopology`: fppf covering sieves of a
   scheme are jointly surjective.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_field_of_mem_fpqcTopology`: an fpqc covering sieve of the
+  spectrum of a field `K` contains `Spec L ⟶ Spec K` for some field extension `L` of `K`.
+* `TauCeti.AlgebraicGeometry.Scheme.exists_isOpenMap_mem_range_of_mem_fppfTopology`: the open maps
+  in an fppf covering sieve are jointly surjective on points.
 * `AlgebraicGeometry.Scheme.zariskiTopology_le_fppfTopology`: Zariski coverings are fppf
   coverings.
 * `AlgebraicGeometry.Scheme.etaleTopology_le_fppfTopology`: étale coverings are fppf coverings.
@@ -120,6 +125,33 @@ theorem exists_mem_range_of_mem_fppfTopology {T : Scheme.{u}} {S : Sieve T}
     ∃ (Y : Scheme.{u}) (g : Y ⟶ T), S g ∧ t ∈ Set.range g :=
   TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology
     (fppfTopology_le_fpqcTopology _ hS) t
+
+/-- Every fpqc covering sieve of the spectrum of a field `K` contains the morphism `Spec L ⟶ Spec K`
+of some field extension. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_field_of_mem_fpqcTopology
+    {K : Type u} [Field K] {R : Sieve (Spec (.of K))}
+    (hR : R ∈ Scheme.fpqcTopology (Spec (.of K))) :
+    ∃ (L : Type u) (_ : Field L) (i : K →+* L), R (Spec.map (CommRingCat.ofHom i)) := by
+  obtain ⟨V, g, hg, v, -⟩ :=
+    TauCeti.AlgebraicGeometry.Scheme.exists_mem_range_of_mem_fpqcTopology hR
+      (IsLocalRing.closedPoint K)
+  obtain ⟨i, hi⟩ := Spec.map_surjective (V.fromSpecResidueField v ≫ g)
+  refine ⟨V.residueField v, inferInstance, i.hom, ?_⟩
+  rw [CommRingCat.ofHom_hom, hi]
+  exact R.downward_closed hg _
+
+/-- Every point of a scheme `T` lies in the image of an open map `g : V ⟶ T` belonging to a given
+fppf covering sieve of `T`. -/
+theorem _root_.TauCeti.AlgebraicGeometry.Scheme.exists_isOpenMap_mem_range_of_mem_fppfTopology
+    {T : Scheme.{u}} {R : Sieve T} (hR : R ∈ Scheme.fppfTopology T) (t : T) :
+    ∃ (V : Scheme.{u}) (g : V ⟶ T), IsOpenMap g ∧ R g ∧ t ∈ Set.range g := by
+  rw [Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hR
+  obtain ⟨Q, ⟨hs, hQ⟩, hle⟩ := hR
+  obtain ⟨_, _, hg, hv⟩ := hs t
+  cases hg with
+  | @of V g hg =>
+  obtain ⟨_, _⟩ := hQ hg
+  exact ⟨V, g, g.isOpenMap, hle _ _ hg, hv⟩
 
 /-- **Zariski coverings are fppf coverings**: the big Zariski topology is coarser than the big
 fppf topology, as open immersions are flat and locally of finite presentation. Combined with
