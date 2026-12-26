@@ -12,6 +12,7 @@ import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Algebra.Order.Field.GeomSum
 
 /-!
 # Elementary bounds for the real logarithm
@@ -110,6 +111,7 @@ polynomial rate `x² / 2 - x³ / 3`.
 * `Real.min_one_le_logb_two_one_add`: `min 1 t ≤ logb 2 (1 + t)` for `t ≥ 0`.
 * `Real.neg_two_le_mul_log_one_add_div`: `-2 ≤ t * log (1 + (z - 1) / t)` for `0 ≤ z` and
   `2 ≤ t`.
+* `Real.geom_sum_le_pow_div_log`: `∑_{j < J} x ^ j ≤ x ^ J / log x` for `x > 1`.
 -/
 
 public section
@@ -351,6 +353,13 @@ theorem neg_two_le_mul_log_one_add_div {z t : ℝ} (hz : 0 ≤ z) (ht : 2 ≤ t)
     linarith
   have hinv0 : 0 ≤ y⁻¹ := (inv_pos.2 hy0).le
   nlinarith [mul_le_mul_of_nonneg_left hlog ht0.le]
+
+/-- The sum of the first `J` powers `1, x, …, x ^ (J - 1)` of a real number `x > 1` is at most
+`x ^ J / log x`. -/
+theorem geom_sum_le_pow_div_log {x : ℝ} (hx : 1 < x) (J : ℕ) :
+    ∑ j ∈ Finset.range J, x ^ j ≤ x ^ J / log x :=
+  (TauCeti.geom_sum_le_pow_div_sub_one hx J).trans <| div_le_div_of_nonneg_left (by positivity)
+    (log_pos hx) (log_le_sub_one_of_pos (zero_lt_one.trans hx))
 
 end Real
 

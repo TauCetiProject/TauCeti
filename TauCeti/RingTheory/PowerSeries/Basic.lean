@@ -44,6 +44,8 @@ coefficients `map f` acts on the constant coefficient.
   most one solution `D`.
 * `PowerSeries.constantCoeffAlgHom_comp_toAlgHom`: evaluation at `X = 0` is a retraction of the
   inclusion of constants.
+* `PowerSeries.map_map_intCastRingHom`: mapping an integral power series to `R` and then along
+  `R →+* S` is mapping it to `S`.
 * `PowerSeries.constantCoeff_map`: a change of coefficients `map f` acts on the constant
   coefficient by `f`, as `MvPowerSeries.constantCoeff_map` does for multivariate power series.
 * `PowerSeries.map_symm_map` and `PowerSeries.map_map_symm` cancel inverse coefficient changes.
@@ -235,6 +237,13 @@ theorem map_eq_mvPowerSeries_map (f : R →+* S) :
   refine RingHom.ext fun φ ↦ PowerSeries.ext fun n ↦ ?_
   exact (PowerSeries.coeff_map f n φ).trans
     (MvPowerSeries.coeff_map f (Finsupp.single () n) φ).symm
+
+/-- An integral power series mapped to `R` and then along `f : R →+* S` is the same series mapped
+directly to `S`. -/
+@[simp]
+theorem map_map_intCastRingHom {R S : Type*} [Ring R] [Ring S] (f : R →+* S) (φ : ℤ⟦X⟧) :
+    map f (map (Int.castRingHom R) φ) = map (Int.castRingHom S) φ := by
+  rw [← RingHom.comp_apply, ← map_comp, RingHom.ext_int (f.comp (Int.castRingHom R))]
 
 /-- A change of coefficients `map f` acts on the constant coefficient by `f`. -/
 @[simp]

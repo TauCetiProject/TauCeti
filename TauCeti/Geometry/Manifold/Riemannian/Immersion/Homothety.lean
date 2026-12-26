@@ -154,17 +154,6 @@ theorem immersionMeanCurvatureVector_rescale
         (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p =
       (u p.ofWithMetric)⁻¹ • immersionMeanCurvatureVector (I := I)
         (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric := by
-  by_cases hf : ContMDiffAt I 𝓘(ℝ, F) 2 f p.ofWithMetric
-  swap
-  · -- Both second fundamental forms vanish: `f = (f ∘ ofWithMetric) ∘ toWithMetric`.
-    have hf' : ¬ ContMDiffAt I 𝓘(ℝ, F) 2
-        (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p := fun h ↦
-      hf (h.comp_of_eq WithMetric.contMDiff_toWithMetric.contMDiffAt
-        (WithMetric.toWithMetric_ofWithMetric _ p))
-    rw [immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf'),
-      immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero
-        (immersionSecondFundamentalFormAt_of_not_contMDiffAt hf), smul_zero]
   set a := u p.ofWithMetric
   have ha : 0 < a := hu_pos _
   set b := stdOrthonormalBasis ℝ (TangentSpace I p.ofWithMetric)
@@ -189,12 +178,12 @@ theorem immersionMeanCurvatureVector_rescale
       (fun q : WithMetric (g.rescale u hu hu_pos) ↦ f q.ofWithMetric) p (e i) (e i) =
       a⁻¹ • immersionSecondFundamentalFormAt (leviCivitaConnection 𝓘(ℝ, F) F) f p.ofWithMetric
         (b i) (b i) := by
-    have h := immersionSecondFundamentalFormAt_comp (cov := leviCivitaConnection 𝓘(ℝ, F) F)
-      (f := f) (ψ := WithMetric.ofWithMetric) (x' := p) hf
-      WithMetric.contMDiff_ofWithMetric.contMDiffAt
-      (Filter.Eventually.of_forall fun y ↦ by
-        rw [WithMetric.mfderiv_ofWithMetric]; exact ⟨ContinuousLinearEquiv.refl ℝ _, rfl⟩)
-      (e i) (e i)
+    have hψ : IsLocalDiffeomorphAt I I 2
+        (WithMetric.ofWithMetric : WithMetric (g.rescale u hu hu_pos) → M) p := by
+      simpa only [WithMetric.coe_diffeomorph] using
+        (WithMetric.diffeomorph (g.rescale u hu hu_pos) 2).isLocalDiffeomorph p
+    have h := hψ.immersionSecondFundamentalFormAt_comp (cov := leviCivitaConnection 𝓘(ℝ, F) F)
+      (f := f) (e i) (e i)
     have h2 : mfderiv I I WithMetric.ofWithMetric p (e i) =
         (s • b i : TangentSpace I p.ofWithMetric) :=
       WithMetric.mfderiv_ofWithMetric_apply p (e i)

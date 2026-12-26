@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Group.MeasurableEquiv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 
 /-!
@@ -34,11 +35,18 @@ the correction term is typically the integral over `[-n, n] × T` of a function 
 the strip, and then `L` is the integral of `g` over the strip
 (`TauCeti.tendsto_setIntegral_Icc_neg_prod`,
 `TauCeti.setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral`).
-Likewise the half-strip `[b, ∞) × T` is exhausted by the rectangles `[b, b + n] × T`: if the
-integral over `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`,
-then the integral over the half-strip is `ENNReal.ofReal (L - F(b))`
+Likewise the half-strip `[b, ∞) × T` is exhausted by the increasing rectangles `[b, b + n] × T`
+(`TauCeti.monotone_Icc_add_prod`, `TauCeti.iUnion_Icc_add_prod`): if the integral over
+`[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))` and `F` tends to `L` at `∞`, then the
+integral over the half-strip is `ENNReal.ofReal (L - F(b))`
 (`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto`), and symmetrically for the half-strip
 `(-∞, b] × T` and a limit of `F` at `-∞` (`TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto`).
+On either half-strip, a convergent correction term, or the integral of a function integrable on the
+half-strip, may be subtracted on each rectangle
+(`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub`,
+`TauCeti.setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub_integral`,
+`TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub`,
+`TauCeti.setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral`).
 
 This is the passage from the energy identity on finite rectangles to the energy of a
 holomorphic strip or a Floer cylinder, whose energy is the difference of the limiting actions at
@@ -100,6 +108,17 @@ theorem iUnion_Icc_neg_prod {β : Type*} (T : Set β) :
   refine (iUnion_subset fun n ↦ prod_mono (subset_univ _) le_rfl).antisymm fun z hz ↦ ?_
   obtain ⟨n, hn⟩ := exists_nat_ge |z.1|
   exact mem_iUnion.mpr ⟨n, ⟨abs_le.mp hn, hz.2⟩⟩
+
+/-- The rectangles `[b, b + n] × T` increase with `n`. -/
+theorem monotone_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
+    Monotone fun n : ℕ ↦ Icc b (b + n) ×ˢ T := fun _ _ hmn ↦
+  Set.prod_mono (Icc_subset_Icc le_rfl (by simpa using hmn)) le_rfl
+
+/-- The rectangles `[b, b + n] × T` exhaust the half-strip `[b, ∞) × T`. -/
+theorem iUnion_Icc_add_prod {β : Type*} (b : ℝ) (T : Set β) :
+    ⋃ n : ℕ, Icc b (b + n) ×ˢ T = Ici b ×ˢ T := by
+  rw [← iUnion_prod_const, iUnion_Icc_eq_Ici_self_iff.2 fun x _ ↦ ?_]
+  exact (exists_nat_ge (x - b)).imp fun _ ↦ sub_le_iff_le_add'.1
 
 /-- The lower Lebesgue integrals of an `ℝ≥0∞`-valued function `f` over the rectangles
 `[-n, n] × T` converge to its lower Lebesgue integral over the strip `ℝ × T`. -/
@@ -166,6 +185,24 @@ theorem setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [M
   setLIntegral_univ_prod_eq_ofReal_of_tendsto_sub hE hbot htop
     (tendsto_setIntegral_Icc_neg_prod hT hg)
 
+/-- **Integrals over a half-strip by exhaustion, with a correction term.** If the integral of `f`
+over each rectangle `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b) - G(n))`, where `F` tends
+to `L` at `∞` and `G(n)` tends to `K`, then the integral of `f` over the half-strip `[b, ∞) × T` is
+`ENNReal.ofReal (L - F(b) - K)`. -/
+theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {T : Set β} {f : ℝ × β → ℝ≥0∞} {F : ℝ → ℝ} {G : ℕ → ℝ} {b L K : ℝ}
+    (hE : ∀ n : ℕ, ∫⁻ z in Icc b (b + n) ×ˢ T, f z ∂μ = ENNReal.ofReal (F (b + n) - F b - G n))
+    (htop : Tendsto F atTop (𝓝 L)) (hG : Tendsto G atTop (𝓝 K)) :
+    ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b - K) := by
+  -- The integrals over the rectangles increase to the integral over the half-strip.
+  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) (monotone_Icc_add_prod b T)
+  rw [iUnion_Icc_add_prod] at hlim
+  refine tendsto_nhds_unique hlim ?_
+  simp only [hE]
+  exact (ENNReal.continuous_ofReal.tendsto _).comp
+    (((htop.comp (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop)).sub_const _).sub
+      hG)
+
 /-- **Integrals over a half-strip by exhaustion.** If the integral of `f` over each rectangle
 `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b))`, where `F` tends to `L` at `∞`, then the
 integral of `f` over the half-strip `[b, ∞) × T` is `ENNReal.ofReal (L - F(b))`, that is
@@ -175,20 +212,53 @@ theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto {β : Type*} [MeasurableSpace
     (hE : ∀ n : ℕ, ∫⁻ z in Icc b (b + n) ×ˢ T, f z ∂μ = ENNReal.ofReal (F (b + n) - F b))
     (htop : Tendsto F atTop (𝓝 L)) :
     ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b) := by
-  set R : ℕ → Set (ℝ × β) := fun n ↦ Icc b (b + n) ×ˢ T
-  have hmono : Monotone R := fun m n hmn ↦
-    prod_mono (Icc_subset_Icc le_rfl (by simpa using hmn)) le_rfl
-  have hunion : ⋃ n, R n = Ici b ×ˢ T := by
-    refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Ici_self le_rfl).antisymm fun z hz ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge (z.1 - b)
-    exact mem_iUnion.2 ⟨n, ⟨hz.1, by linarith⟩, hz.2⟩
+  simpa using setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub (G := 0) (K := 0)
+    (by simpa using hE) htop tendsto_const_nhds
+
+/-- **Integrals over a half-strip by exhaustion, with an integral correction term.** Let `g` be
+integrable on the half-strip `[b, ∞) × T`, for measurable `T`. If the integral of `f` over each
+rectangle `[b, b + n] × T` is `ENNReal.ofReal (F(b + n) - F(b) - ∫_{[b, b + n] × T} g)`, where `F`
+tends to `L` at `∞`, then the integral of `f` over the half-strip is
+`ENNReal.ofReal (L - F(b) - ∫_{[b, ∞) × T} g)`. -/
+theorem setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {T : Set β} (hT : MeasurableSet T) {f : ℝ × β → ℝ≥0∞} {g : ℝ × β → ℝ}
+    {F : ℝ → ℝ} {b L : ℝ} (hg : IntegrableOn g (Ici b ×ˢ T) μ)
+    (hE : ∀ n : ℕ, ∫⁻ z in Icc b (b + n) ×ˢ T, f z ∂μ =
+      ENNReal.ofReal (F (b + n) - F b - ∫ z in Icc b (b + n) ×ˢ T, g z ∂μ))
+    (htop : Tendsto F atTop (𝓝 L)) :
+    ∫⁻ z in Ici b ×ˢ T, f z ∂μ = ENNReal.ofReal (L - F b - ∫ z in Ici b ×ˢ T, g z ∂μ) :=
+  setLIntegral_Ici_prod_eq_ofReal_of_tendsto_sub hE htop
+    (tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod
+      (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop) hT hg)
+
+/-- The rectangles `[b - n, b] × T` increase with `n`. -/
+theorem monotone_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
+    Monotone fun n : ℕ ↦ Icc (b - n) b ×ˢ T := fun _ _ hmn ↦
+  Set.prod_mono (Icc_subset_Icc (sub_le_sub_left (Nat.cast_le.2 hmn) b) le_rfl) le_rfl
+
+/-- The rectangles `[b - n, b] × T` exhaust the half-strip `(-∞, b] × T`. -/
+theorem iUnion_Icc_sub_prod {β : Type*} (b : ℝ) (T : Set β) :
+    ⋃ n : ℕ, Icc (b - n) b ×ˢ T = Iic b ×ˢ T := by
+  rw [← iUnion_prod_const, iUnion_Icc_eq_Iic_self_iff.2 fun x _ ↦ ?_]
+  exact (exists_nat_ge (b - x)).imp fun _ ↦ sub_le_comm.1
+
+/-- **Integrals over a negative half-strip by exhaustion, with a correction term.** If the integral
+of `f` over each rectangle `[b - n, b] × T` is `ENNReal.ofReal (F(b) - F(b - n) - G(n))`, where `F`
+tends to `L` at `-∞` and `G(n)` tends to `K`, then the integral of `f` over the half-strip
+`(-∞, b] × T` is `ENNReal.ofReal (F(b) - L - K)`. -/
+theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {T : Set β} {f : ℝ × β → ℝ≥0∞} {F : ℝ → ℝ} {G : ℕ → ℝ} {b L K : ℝ}
+    (hE : ∀ n : ℕ, ∫⁻ z in Icc (b - n) b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - F (b - n) - G n))
+    (hbot : Tendsto F atBot (𝓝 L)) (hG : Tendsto G atTop (𝓝 K)) :
+    ∫⁻ z in Iic b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - L - K) := by
   -- The integrals over the rectangles increase to the integral over the half-strip.
-  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) hmono
-  rw [hunion] at hlim
+  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) (monotone_Icc_sub_prod b T)
+  rw [iUnion_Icc_sub_prod] at hlim
   refine tendsto_nhds_unique hlim ?_
-  simp only [R, hE]
+  simp only [hE]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
-    ((htop.comp (tendsto_atTop_add_const_left _ b tendsto_natCast_atTop_atTop)).sub_const _)
+    (((hbot.comp (tendsto_atBot_add_const_left _ b
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).const_sub _).sub hG)
 
 /-- **Integrals over a negative half-strip by exhaustion.** If the integral of `f` over each
 rectangle `[b - n, b] × T` is `ENNReal.ofReal (F(b) - F(b - n))`, where `F` tends to `L` at `-∞`,
@@ -199,21 +269,24 @@ theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto {β : Type*} [MeasurableSpace
     (hE : ∀ n : ℕ, ∫⁻ z in Icc (b - n) b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - F (b - n)))
     (hbot : Tendsto F atBot (𝓝 L)) :
     ∫⁻ z in Iic b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - L) := by
-  set R : ℕ → Set (ℝ × β) := fun n ↦ Icc (b - n) b ×ˢ T
-  have hmono : Monotone R := fun m n hmn ↦
-    prod_mono (Icc_subset_Icc (sub_le_sub_left (Nat.cast_le.2 hmn) b) le_rfl) le_rfl
-  have hunion : ⋃ n, R n = Iic b ×ˢ T := by
-    refine (iUnion_subset fun n ↦ Set.prod_mono Icc_subset_Iic_self le_rfl).antisymm fun z hz ↦ ?_
-    obtain ⟨n, hn⟩ := exists_nat_ge (b - z.1)
-    exact mem_iUnion.2 ⟨n, ⟨by linarith, hz.1⟩, hz.2⟩
-  -- The integrals over the rectangles increase to the integral over the half-strip.
-  have hlim := tendsto_setLIntegral_of_monotone (μ := μ) (f := f) hmono
-  rw [hunion] at hlim
-  refine tendsto_nhds_unique hlim ?_
-  simp only [R, hE]
-  exact (ENNReal.continuous_ofReal.tendsto _).comp
-    ((hbot.comp (tendsto_atBot_add_const_left _ b
-      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop))).const_sub _)
+  simpa using setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub (G := 0) (K := 0)
+    (by simpa using hE) hbot tendsto_const_nhds
+
+/-- **Integrals over a negative half-strip by exhaustion, with an integral correction term.** Let
+`g` be integrable on the half-strip `(-∞, b] × T`, for measurable `T`. If the integral of `f` over
+each rectangle `[b - n, b] × T` is `ENNReal.ofReal (F(b) - F(b - n) - ∫_{[b - n, b] × T} g)`, where
+`F` tends to `L` at `-∞`, then the integral of `f` over the half-strip is
+`ENNReal.ofReal (F(b) - L - ∫_{(-∞, b] × T} g)`. -/
+theorem setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub_integral {β : Type*} [MeasurableSpace β]
+    {μ : Measure (ℝ × β)} {T : Set β} (hT : MeasurableSet T) {f : ℝ × β → ℝ≥0∞} {g : ℝ × β → ℝ}
+    {F : ℝ → ℝ} {b L : ℝ} (hg : IntegrableOn g (Iic b ×ˢ T) μ)
+    (hE : ∀ n : ℕ, ∫⁻ z in Icc (b - n) b ×ˢ T, f z ∂μ =
+      ENNReal.ofReal (F b - F (b - n) - ∫ z in Icc (b - n) b ×ˢ T, g z ∂μ))
+    (hbot : Tendsto F atBot (𝓝 L)) :
+    ∫⁻ z in Iic b ×ˢ T, f z ∂μ = ENNReal.ofReal (F b - L - ∫ z in Iic b ×ˢ T, g z ∂μ) :=
+  setLIntegral_Iic_prod_eq_ofReal_of_tendsto_sub hE hbot
+    (tendsto_setIntegral_Icc_prod_setIntegral_Iic_prod (tendsto_atBot_add_const_left _ b
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)) hT hg)
 
 /-- A function on the strip `ℝ × T`, periodic in the first variable with period `c` and with
 finite integral over the strip, has zero integral over each period rectangle `(a, a + c] × T`:

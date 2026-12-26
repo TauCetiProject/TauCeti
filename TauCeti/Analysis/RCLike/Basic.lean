@@ -13,6 +13,7 @@ public import Mathlib.Analysis.RCLike.Basic
 ## Main results
 
 * `RCLike.norm_natCast_inv_lt_one`: for a natural number `n > 1`, `‖(n : K)⁻¹‖ < 1`.
+* `RCLike.norm_natCast_inv_lt_one_of_ne_one`: for a natural number `n ≠ 1`, `‖(n : K)⁻¹‖ < 1`.
 * `RCLike.re_eq_self_of_im_eq_zero`: a scalar with zero imaginary part equals its real part.
 * `RCLike.re_mul_star_pos`: `re (z * star z) > 0` for a nonzero scalar `z`.
 * `RCLike.re_eq_self_of_nonneg`: a nonnegative scalar equals its real part.
@@ -43,6 +44,7 @@ public import Mathlib.Analysis.RCLike.Basic
 * `RCLike.re_sub_inv_le_sq_mul_re_sub_inv`: for real points `σ ≤ σ'` right of `re z`, with
   `σ' - σ ≤ κ δ` and `δ ≤ σ - re z`, `re (σ' - z)⁻¹` is at least `re (σ - z)⁻¹ / (1 + κ) ^ 2`.
 * `RCLike.one_sub_re_le_norm_sub_one`: `1 - re z ≤ ‖z - 1‖`.
+* `RCLike.norm_one_sub_sq_le`: `‖1 - z‖ ^ 2 ≤ 2 * (1 - re z)` for `‖z‖ ≤ 1`.
 * `RCLike.norm_I_le_one`: `‖I‖ ≤ 1`, uniformly over `ℝ` (where `I = 0`) and `ℂ` (where `‖I‖ = 1`).
 * `RCLike.reCLM_comp_ofRealCLM`, `RCLike.imCLM_comp_ofRealCLM`: taking the real part of a cast
   real number gives it back, and taking its imaginary part gives zero, as continuous `ℝ`-linear
@@ -112,6 +114,13 @@ theorem norm_I_le_one : ‖(I : K)‖ ≤ 1 := by
 theorem norm_natCast_inv_lt_one {n : ℕ} (hn : 1 < n) : ‖(n : K)⁻¹‖ < 1 := by
   rw [norm_inv, norm_natCast]
   exact inv_lt_one_of_one_lt₀ (by exact_mod_cast hn)
+
+/-- For a natural number `n ≠ 1`, the scalar `(n : K)⁻¹` has norm less than `1`: the case `n = 0`
+holds because `0⁻¹ = 0`. -/
+theorem norm_natCast_inv_lt_one_of_ne_one {n : ℕ} (hn : n ≠ 1) : ‖(n : K)⁻¹‖ < 1 := by
+  rcases Nat.lt_or_gt_of_ne hn with h | h
+  · simp [Nat.lt_one_iff.1 h]
+  · exact norm_natCast_inv_lt_one h
 
 /-- A scalar with zero imaginary part is the image of its real part. -/
 theorem re_eq_self_of_im_eq_zero {z : K} (h : im z = 0) : (re z : K) = z :=
@@ -273,6 +282,14 @@ theorem re_sub_inv_le_sq_mul_re_sub_inv {δ κ σ σ' : ℝ} {z : K} (hδ : 0 < 
 /-- The real part of a scalar falls short of `1` by at most its distance to `1`. -/
 theorem one_sub_re_le_norm_sub_one (z : K) : 1 - re z ≤ ‖z - 1‖ := by
   simpa [norm_sub_rev] using re_le_norm (1 - z)
+
+/-- For `z` in the closed unit ball, `‖1 - z‖ ^ 2 ≤ 2 * (1 - re z)`, with equality when
+`‖z‖ = 1`. -/
+theorem norm_one_sub_sq_le {z : K} (hz : ‖z‖ ≤ 1) : ‖1 - z‖ ^ 2 ≤ 2 * (1 - re z) := by
+  have hz2 : ‖z‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg z) hz
+  have h := normSq_sub 1 z
+  simp only [normSq_eq_def', one_mul, conj_re, norm_one] at h
+  linarith
 
 /-- Two scalars in an `RCLike` field are equal if they have the same real part and their products
 with `RCLike.I` also have the same real part. Over `ℝ` the second hypothesis is `0 = 0`; over `ℂ`

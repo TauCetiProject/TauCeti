@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Euclidean.Volume.Measure
-public import TauCeti.Analysis.MvPolynomial.RaviartThomasTrace
+public import TauCeti.Analysis.MvPolynomial.RaviartThomas.Trace
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.Combinatorics.SimpleGraph.Connectivity.Connected
 
 /-!
 # Weighted graphs and their Laplacians
@@ -557,16 +558,11 @@ positive weights has a second vertex exactly when `v` has nonzero degree. -/
 theorem supp_nontrivial_iff_degree_ne_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
     (hloop : ∀ i, W i i = 0) {c : (positiveGraph W).ConnectedComponent} {v : V}
     (hv : v ∈ c.supp) : c.supp.Nontrivial ↔ degree W v ≠ 0 := by
+  obtain rfl : (positiveGraph W).connectedComponentMk v = c := hv
+  rw [SimpleGraph.nontrivial_supp_connectedComponentMk_iff, SimpleGraph.mem_support]
   constructor
-  · rintro ⟨x, hx, y, hy, hxy⟩ hd
-    -- Every vertex reachable from the isolated vertex `v` is `v` itself.
-    have hreach {w : V} (hw : w ∈ c.supp) : w = v := by
-      obtain ⟨p⟩ := SimpleGraph.ConnectedComponent.exact
-        (((c.mem_supp_iff v).1 hv).trans ((c.mem_supp_iff w).1 hw).symm)
-      cases p with
-      | nil => rfl
-      | cons h _ => exact absurd h (not_positiveGraph_adj_of_degree_eq_zero hW hd)
-    exact hxy ((hreach hx).trans (hreach hy).symm)
+  · rintro ⟨w, hw⟩ hd
+    exact not_positiveGraph_adj_of_degree_eq_zero hW hd hw
   · intro hd
     obtain ⟨w, hw⟩ : ∃ w, 0 < W v w := by
       by_contra! h
@@ -574,8 +570,7 @@ theorem supp_nontrivial_iff_degree_ne_zero {W : Matrix V V ℝ} (hW : IsWeighted
     have hvw : v ≠ w := by
       rintro rfl
       exact (hloop v ▸ hw).false
-    exact ⟨v, hv, w, (c.mem_supp_congr_adj ((positiveGraph_adj_of_isSymm hW.symm).2
-      ⟨hvw, hw⟩)).1 hv, hvw⟩
+    exact ⟨w, (positiveGraph_adj_of_isSymm hW.symm).mpr ⟨hvw, hw⟩⟩
 
 end Fintype
 

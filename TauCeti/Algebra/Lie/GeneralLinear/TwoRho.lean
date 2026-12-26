@@ -12,6 +12,7 @@ public import Mathlib.Algebra.GroupWithZero.Defs
 public import Mathlib.Data.Fintype.Card
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Data.Finset.Basic
@@ -48,6 +49,9 @@ lowest `K`-type parameter combinatorics and in `gl_n` Casimir eigenvalues).
   `TauCeti.twoRhoOn_sub_twoRhoOn_le`: under `∀ c, r a c ↔ r b c`, the difference formula for
   `l b ≤ l a` and the lower bound `2` when `l b < l a` with `r a a` and `r a b`, together with the
   general upper bound `2 * (card n - 1)`.
+* `TauCeti.twoRhoOn_top_injective`: for an injective ordering `l` into a linear order,
+  `twoRhoOn l (fun _ _ ↦ True)` is injective.
+* `TauCeti.sum_twoRhoOn_eq_zero`: for a symmetric relation the entries of `2ρ_r` sum to zero.
 * `TauCeti.prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq`: for `d` with nonzero entries, the
   product over all pairs of the ratio of `d` at the index with the larger value of `l` to `d` at
   the other index is `(∏ a, d a ^ twoRhoOn l ⊤ a) ^ 2`.
@@ -67,6 +71,8 @@ arbitrary decidable relation `r` and ordering map `l : n → α`. `TauCeti.twoRh
 leanprover-community/riemann-hypothesis at `bc0e48a9c6`
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, descended from grh-lean),
 for any commutative group with zero in place of `ℝ` and without injectivity of `l`.
+`TauCeti.sum_twoRhoOn_eq_zero` is adapted from `New.sum_twoRho_eq_zero` in
+`src/Lib/DiscreteSeries/Theta/CasimirComparison.lean` of the same repository at the same commit.
 -/
 
 public section
@@ -257,6 +263,26 @@ theorem twoRhoOn_sub_twoRhoOn_le {α : Type*} [LT α] [DecidableLT α] (l : n �
   have ha := (abs_le.mp (abs_twoRhoOn_le_card_sub_one l r a)).2
   have hb := (abs_le.mp (abs_twoRhoOn_le_card_sub_one l r b)).1
   omega
+
+/-- For an injective ordering `l` into a linear order, the entries of
+`2ρ = twoRhoOn l (fun _ _ ↦ True)` are pairwise distinct. -/
+theorem twoRhoOn_top_injective {α : Type*} [LinearOrder α] {l : n → α} (hl : l.Injective) :
+    (twoRhoOn l fun _ _ ↦ True).Injective := by
+  intro a b hab
+  by_contra hne
+  rcases lt_or_gt_of_ne (hl.ne hne) with h | h <;>
+  · have := two_le_twoRhoOn_sub_twoRhoOn l (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) trivial trivial h
+    omega
+
+open Finset in
+/-- For a symmetric relation `r`, the entries of `twoRhoOn l r` sum to zero. -/
+theorem sum_twoRhoOn_eq_zero {α : Type*} [LT α] [DecidableLT α] (l : n → α)
+    (r : n → n → Prop) [DecidableRel r] (hr : ∀ a b, r a b → r b a) :
+    ∑ a, twoRhoOn l r a = 0 := by
+  simp only [twoRhoOn_def, sum_sub_distrib, card_filter, Nat.cast_sum, sub_eq_zero]
+  rw [sum_comm]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
+  simp only [Iff.intro (hr a b) (hr b a)]
 
 /-- Let `d` be a vector with nonzero entries. The product over all pairs `(a, b)` of the ratio of
 `d` at the index with the larger value of `l` to `d` at the other index (of `d a / d b` when

@@ -24,12 +24,18 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
 * `CommAlgCat.restrictScalarsMap`: the underlying `k`-algebra morphism of a morphism of
   commutative `K`-algebras, along a fixed ring homomorphism `k →+* K`.
 * `CommAlgCat.restrictScalars`: the restriction-of-scalars functor
-  `CommAlgCat K ⥤ CommAlgCat k` along a fixed ring homomorphism `k →+* K`.
+  `CommAlgCat K ⥤ CommAlgCat k` along a fixed ring homomorphism `k →+* K`; it is faithful
+  (`CommAlgCat.faithful_restrictScalars`).
 * `CommAlgCat.restrictScalarsMap_hom`: the underlying algebra hom of a restricted
   categorical morphism.
 * `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
   `k`-algebra `C` and the restriction of scalars of `C` equipped with a compatible `K`-algebra
   structure.
+* `CommAlgCat.structureMap`: the structure map `S ⟶ T` of an algebra `T` over a `k`-algebra `S`, as
+  a morphism of `k`-algebras; `CommAlgCat.homOfRestrictScalars`: a morphism of `k`-algebras between
+  `S`-algebras which is compatible with the structure maps, as a morphism of `S`-algebras.
+* `TauCeti.CommAlgCat.restrictScalarsHomMk`: the morphism from a restriction of scalars given by a
+  compatible ring homomorphism.
 * `RingHom.commAlgCatRestrictScalarsId` and `RingHom.commAlgCatRestrictScalarsComp`: identity
   and composition natural isomorphisms for `CommAlgCat.restrictScalars`.
 * `CommAlgCat.restrictScalarsEquivalenceOfRingEquiv`: a ring isomorphism induces an equivalence of
@@ -104,6 +110,13 @@ lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B
     (restrictScalars f).map χ = restrictScalarsMap f χ :=
   (rfl)
 
+/-- Restriction of scalars is faithful: it does not change the underlying maps. -/
+instance faithful_restrictScalars (f : k →+* K) : (restrictScalars.{x} f).Faithful where
+  map_injective {A B φ ψ} h := by
+    ext a
+    rw [← restrictScalarsMap_hom_apply f φ, ← restrictScalarsMap_hom_apply f ψ]
+    exact congr($(h).hom a)
+
 /-- Restricting scalars does not change the underlying commutative ring functor. -/
 @[simp]
 lemma restrictScalars_comp_forget₂ (f : k →+* K) :
@@ -135,8 +148,97 @@ lemma isoRestrictScalarsObjOfHom_inv_hom_apply (f : k →+* K) (C : CommAlgCat.{
     (isoRestrictScalarsObjOfHom f C φ hφ).inv.hom c = c :=
   (rfl)
 
+section StructureMap
+
+variable {S : CommAlgCat.{x} k}
+
+/-- The structure map `S ⟶ T` of an algebra `T` over a `k`-algebra `S`, as a morphism of
+`k`-algebras to the restriction of scalars of `T`. -/
+noncomputable def structureMap (T : CommAlgCat.{x} S) :
+    S ⟶ restrictScalarsObj (algebraMap k S) T :=
+  ofHom (Y := restrictScalarsObj (algebraMap k S) T)
+    { algebraMap S T with
+      commutes' r := (algebraMap_restrictScalarsObj (algebraMap k S) T r).symm }
+
+/-- The structure map acts as the algebra map. -/
+@[simp]
+lemma structureMap_hom_apply (T : CommAlgCat.{x} S) (s : S) :
+    (structureMap T).hom s = algebraMap S T s :=
+  (rfl)
+
+/-- Structure maps are natural. -/
+@[reassoc (attr := simp)]
+lemma structureMap_comp_restrictScalarsMap {T T' : CommAlgCat.{x} S} (φ : T ⟶ T') :
+    structureMap T ≫ restrictScalarsMap (algebraMap k S) φ = structureMap T' := by
+  ext s
+  exact φ.hom.commutes s
+
+/-- Up to `isoRestrictScalarsObjOfHom`, every morphism `φ : S ⟶ C` of `k`-algebras is a structure
+map. -/
+lemma comp_isoRestrictScalarsObjOfHom_hom {C : CommAlgCat.{x} k} (φ : S ⟶ C) :
+    φ ≫ (isoRestrictScalarsObjOfHom (algebraMap k S) C (φ.hom : S →+* C)
+        φ.hom.comp_algebraMap).hom =
+      structureMap (letI : Algebra S C := (φ.hom : S →+* C).toAlgebra; of S C) := by
+  let : Algebra S C := (φ.hom : S →+* C).toAlgebra
+  -- The `S`-algebra structure on `C` is `φ` by definition.
+  exact CommAlgCat.hom_ext <| DFunLike.ext _ _ fun s ↦
+    (isoRestrictScalarsObjOfHom_hom_hom_apply _ C _ φ.hom.comp_algebraMap (φ.hom s)).trans
+      (structureMap_hom_apply (of S C) s).symm
+
+/-- A morphism of `k`-algebras between `S`-algebras which is compatible with the structure maps, as
+a morphism of `S`-algebras. -/
+noncomputable def homOfRestrictScalars {T T' : CommAlgCat.{x} S}
+    (ψ : restrictScalarsObj (algebraMap k S) T ⟶ restrictScalarsObj (algebraMap k S) T')
+    (h : structureMap T ≫ ψ = structureMap T') : T ⟶ T' :=
+  ofHom { (ψ.hom.toRingHom : T →+* T') with commutes' s := congr($(h).hom s) }
+
+/-- `homOfRestrictScalars ψ h` acts as `ψ`. -/
+@[simp]
+lemma homOfRestrictScalars_hom_apply {T T' : CommAlgCat.{x} S}
+    (ψ : restrictScalarsObj (algebraMap k S) T ⟶ restrictScalarsObj (algebraMap k S) T')
+    (h : structureMap T ≫ ψ = structureMap T') (t : T) :
+    (homOfRestrictScalars ψ h).hom t = ψ.hom t :=
+  (rfl)
+
+/-- Restricting the scalars of `homOfRestrictScalars ψ h` gives back `ψ`. -/
+@[simp]
+lemma restrictScalarsMap_homOfRestrictScalars {T T' : CommAlgCat.{x} S}
+    (ψ : restrictScalarsObj (algebraMap k S) T ⟶ restrictScalarsObj (algebraMap k S) T')
+    (h : structureMap T ≫ ψ = structureMap T') :
+    restrictScalarsMap (algebraMap k S) (homOfRestrictScalars ψ h) = ψ := by
+  ext t
+  exact (restrictScalarsMap_hom_apply (algebraMap k S) (homOfRestrictScalars ψ h) t).trans
+    (homOfRestrictScalars_hom_apply ψ h t)
+
+end StructureMap
+
 
 end CommAlgCat
+
+namespace TauCeti.CommAlgCat
+
+open _root_.CommAlgCat
+
+universe x u w
+
+variable {k : Type u} {K : Type w} [CommRing k] [CommRing K]
+
+/-- A ring homomorphism `g` from a `K`-algebra `A` to a `k`-algebra `D` which is compatible with
+`f : k →+* K`, as a morphism of `k`-algebras from the restriction of scalars of `A` along `f`. -/
+noncomputable def restrictScalarsHomMk (f : k →+* K) {A : CommAlgCat.{x} K} {D : CommAlgCat.{x} k}
+    (g : A →+* D) (hg : (g.comp (algebraMap K A)).comp f = algebraMap k D) :
+    restrictScalarsObj f A ⟶ D :=
+  letI : Algebra k A := Algebra.compHom A f
+  ofHom { g with commutes' r := RingHom.congr_fun hg r }
+
+/-- `restrictScalarsHomMk f g hg` acts as `g`. -/
+@[simp]
+lemma restrictScalarsHomMk_hom_apply (f : k →+* K) {A : CommAlgCat.{x} K} {D : CommAlgCat.{x} k}
+    (g : A →+* D) (hg : (g.comp (algebraMap K A)).comp f = algebraMap k D) (a : A) :
+    (restrictScalarsHomMk f g hg).hom a = g a :=
+  (rfl)
+
+end TauCeti.CommAlgCat
 
 namespace RingHom
 

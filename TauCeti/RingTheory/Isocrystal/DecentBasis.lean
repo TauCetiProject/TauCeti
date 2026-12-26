@@ -6,17 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Basis
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Valuation.Discrete.Basic
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Module.LinearMap.Iterate
 public import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 public import TauCeti.RingTheory.Isocrystal.NewtonVector
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.Data.Matrix.Mul
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.GroupAction.Hom
-import TauCeti.RingTheory.Valuation.ZPow
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Newton slopes of a decent basis
@@ -52,19 +53,29 @@ whether or not `σ` fixes it:
   semilinear maps, such as `σ`-conjugation of the matrix of `Φ`.
 * `LinearMap.hasNewtonSlopes_mulVecSemilinear_toMatrix_iff`: a semilinear map and the map
   `x ↦ A σ(x)` given by its matrix `A` have the same Newton slopes.
+* `LinearMap.hasNewtonSlopes_mulVecSemilinear_diagonal_zpow`: the map `x ↦ diag(π ^ w) σ(x)` has the
+  integral Newton slopes `w i`.
+* `Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal`: if
+  `g⁻¹ M σ(g) = diag(π ^ d i)`, then the `d i` are Newton slopes of `x ↦ M σ(x)`.
 * `LinearMap.HasNewtonSlopes.comp_equiv`: Newton slopes can be reindexed, for instance sorted.
 * `LinearMap.HasNewtonSlopes.exists_basis_iterate_mul`: if `σ` fixes `π`, the period of a decent
   basis may be replaced by any multiple.
+* `LinearMap.HasNewtonSlopes.semilinearIterate`: if `σ` fixes `π`, the iterate `Φ ^ f` has the
+  Newton slopes `f * s i`.
+* `LinearMap.hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal`: for `r ≠ 0`, if the `r`-fold
+  twisted norm of the matrix of `Φ` in a basis is the diagonal matrix of the `π ^ a i`, then `Φ` has
+  the Newton slopes `a i / r`.
 * `LinearMap.hasNewtonSlopes_of_forall_iterate_eq`: if `σ` fixes `π`, the vectors of a decent basis
   may have different periods: `Φ ^ n i (e i) = π ^ c i • e i` gives the Newton slopes `c i / n i`.
 * `LinearMap.repr_iterate`: if `Φ ^ r` multiplies the members `e i` of a basis that occur in `x` by
-  `π ^ a i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`.
-* `LinearMap.repr_eq_zero_of_iterate_eq`, `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if
-  `Φ ^ r` multiplies every member `e i` of a basis by `π ^ a i`, and if `π ≠ 0` and `σ` preserves a
-  valuation `v` with `v π ≠ 1`, a vector with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i`
-  with `a i ≠ c`; it suffices that `Φ ^ r x = d • x` with `v d = v π ^ c`.
-* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: under the same hypotheses on `e`, `π` and
-  `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
+  scalars `d i`, it acts on the coordinates of `x` by `σ ^ r` followed by multiplication by `d i`.
+* `LinearMap.repr_eq_zero_of_iterate_eq_smul`: if `Φ ^ r` multiplies every member `e i` of a basis
+  by a scalar `d i` and `σ` preserves a valuation `v`, a vector with `Φ ^ r x = c • x` has no
+  coordinate at the `e i` with `v (d i) ≠ v c`. If `π ≠ 0`, `v π ≠ 1` and `d i = π ^ a i`, a vector
+  with `Φ ^ r x = π ^ c • x` has no coordinate at the `e i` with `a i ≠ c`
+  (`LinearMap.repr_eq_zero_of_iterate_eq`).
+* `LinearMap.basis_toMatrix_comp_eq_zero_of_iterate_eq`: for scalars `π ^ a i`, under the same
+  hypotheses on `π` and `σ`, `Φ (e k)` has no coordinate at the `e j` with `a j ≠ a k`.
 
 The denominator bound works with the matrix `e.toMatrix (Φ ∘ e)` of `Φ`, whose `r`-fold Frobenius
 norm is diagonal in a decent basis (`LinearMap.twistedNorm_toMatrix_eq_diagonal`, in
@@ -143,16 +154,54 @@ theorem hasNewtonSlopes_mulVecSemilinear_toMatrix_iff [Fintype ι] (Φ : V →�
     hs.of_linearEquiv e.equivFun h⟩
   rw [LinearEquiv.symm_apply_eq, h, LinearEquiv.apply_symm_apply]
 
+/-- For integers `w i`, the map `x ↦ diag(π ^ w) σ(x)` has the Newton slopes `w i`. -/
+theorem hasNewtonSlopes_mulVecSemilinear_diagonal_zpow [Fintype ι] [DecidableEq ι] (σ : L →+* L)
+    (π : L) (w : ι → ℤ) :
+    ((Matrix.diagonal fun i ↦ π ^ w i).mulVecSemilinear σ).HasNewtonSlopes π
+      fun i ↦ (w i : ℚ) := by
+  refine hasNewtonSlopes_iff.2 ⟨Pi.basisFun L ι, 1, w, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, Pi.basisFun_apply, Matrix.mulVecSemilinear_single_one, Matrix.col_diagonal,
+    ← Pi.single_smul, smul_eq_mul, mul_one]
+
+/-- Let `r ≠ 0`, and let `A` be the matrix of `Φ` in a basis `e`. If the `r`-fold twisted norm
+`A σ(A) ⋯ σ ^ (r - 1)(A)` is the diagonal matrix of the `π ^ a i`, then `e` is a decent basis and
+`Φ` has the Newton slopes `a i / r`. Conversely, the twisted norm of the matrix in a decent basis is
+computed by `LinearMap.twistedNorm_toMatrix_eq_diagonal`. -/
+theorem hasNewtonSlopes_of_twistedNorm_toMatrix_eq_diagonal [Fintype ι] [DecidableEq ι]
+    {Φ : V →ₛₗ[σ] V} (e : Basis ι L V) {π : L} {r : ℕ} (hr : r ≠ 0) {a : ι → ℤ}
+    (h : (σ.mapMatrix : Matrix ι ι L →+* Matrix ι ι L).toMonoidHom.twistedNorm r
+      (e.toMatrix (Φ ∘ e)) = Matrix.diagonal fun i ↦ π ^ a i) :
+    Φ.HasNewtonSlopes π fun i ↦ (a i / r : ℚ) := by
+  refine ⟨e, r, a, Nat.pos_of_ne_zero hr, fun i ↦ by field_simp, fun i ↦ e.ext_elem fun j ↦ ?_⟩
+  rw [repr_iterate_eq_twistedNorm, h]
+  obtain rfl | hij := eq_or_ne j i <;> simp [*]
+
+/-- **Newton slopes of a diagonalized semilinear map.** If a change of basis `g` brings the matrix
+`M` of the semilinear map `x ↦ M σ(x)` to the diagonal matrix with entries `π ^ d i`, that is, if
+`g⁻¹ M σ(g) = diag(π ^ d i)`, then the exponents `d i` are Newton slopes of the map. The basis of
+columns of `g` is a decent basis of period one, so no condition on `σ` and `π` is needed. -/
+theorem _root_.Matrix.hasNewtonSlopes_mulVecSemilinear_of_inv_mul_mul_map_eq_diagonal [Fintype ι]
+    [DecidableEq ι] {π : L} {M : Matrix ι ι L} {g : Matrix.GeneralLinearGroup ι L} {d : ι → ℤ}
+    (h : g⁻¹.val * M * g.val.map σ = Matrix.diagonal fun i ↦ π ^ d i) :
+    (M.mulVecSemilinear σ).HasNewtonSlopes π fun i ↦ (d i : ℚ) := by
+  rw [Matrix.mul_assoc, Units.inv_mul_eq_iff_eq_mul] at h
+  refine hasNewtonSlopes_iff.2
+    ⟨g • Pi.basisFun L ι, 1, d, one_pos, fun i ↦ by simp, fun i ↦ ?_⟩
+  rw [iterate_one, Matrix.GeneralLinearGroup.coe_smul_basisFun, Matrix.mulVecSemilinear_apply,
+    ← Matrix.col_map, ← Matrix.col_mul_eq_mulVec_col, h]
+  ext j
+  simp [mul_comm]
+
 section Coordinates
 
 /-! ### Coordinates in a basis on which an iterate of `Φ` is diagonal -/
 
-variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ}
+variable {Φ : V →ₛₗ[σ] V} {π : L} {e : Basis ι L V} {r : ℕ} {a : ι → ℤ} {d : ι → L}
 
-/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `π ^ a i`, then it acts
-on the coordinates of `x` by `σ ^ r` followed by multiplication by `π ^ a i`. -/
-theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = π ^ a i • e i) (i : ι) :
-    e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * π ^ a i := by
+/-- If `Φ ^ r` multiplies each member `e i` of a basis that occurs in `x` by `d i`, then it acts on
+the coordinates of `x` by `σ ^ r` followed by multiplication by `d i`. -/
+theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = d i • e i) (i : ι) :
+    e.repr (Φ^[r] x) i = σ^[r] (e.repr x i) * d i := by
   conv_lhs => rw [← e.linearCombination_repr x, Finsupp.linearCombination_apply, Finsupp.sum]
   rw [TauCeti.iterate_map_sum, map_sum, sum_apply, sum_eq_single i]
   · by_cases hi : e.repr x i = 0
@@ -165,21 +214,21 @@ theorem repr_iterate (x : V) (he : ∀ i ∈ (e.repr x).support, Φ^[r] (e i) = 
 
 variable {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀}
 
-/-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
-multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = d • x`, where
-`v d = v π ^ c`, has no coordinate at the `e i` with `a i ≠ c`. -/
-theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
-    (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {d : L}
-    (hd : v d = v π ^ c) {x : V} (hx : Φ^[r] x = d • x) {i : ι} (hi : a i ≠ c) :
-    e.repr x i = 0 := by
-  -- In coordinates, `σ ^ r (xᵢ) π ^ a i = d xᵢ`. The valuations of the two sides differ unless
+/-- Let `σ` preserve a valuation `v`, and suppose that `Φ ^ r` multiplies every member `e i` of a
+basis by a scalar `d i`. A vector with `Φ ^ r x = c • x` has no coordinate at the `e i` with
+`v (d i) ≠ v c`. -/
+theorem repr_eq_zero_of_iterate_eq_smul (hv : ∀ x, v (σ x) = v x)
+    (he : ∀ i, Φ^[r] (e i) = d i • e i) {c : L} {x : V} (hx : Φ^[r] x = c • x) {i : ι}
+    (hi : v (d i) ≠ v c) : e.repr x i = 0 := by
+  -- In coordinates, `σ ^ r (xᵢ) d i = c xᵢ`. The valuations of the two sides differ unless
   -- `xᵢ = 0`.
   have h := repr_iterate x (fun i _ ↦ he i) i
   rw [hx, map_smul, smul_apply, smul_eq_mul] at h
   by_contra hxi
   have hvσ : v (σ^[r] (e.repr x i)) = v (e.repr x i) := congrFun (iterate_invariant (funext hv) _) _
-  exact hi (v.eq_of_mul_eq_mul_of_map_eq_zpow ((map_ne_zero v).2 hπ) hvπ hxi hvσ (map_zpow₀ v π _)
-    hd h.symm)
+  have hv' := congrArg v h
+  rw [map_mul, map_mul, hvσ, mul_comm (v c)] at hv'
+  exact hi (mul_left_cancel₀ ((map_ne_zero v).2 hxi) hv'.symm)
 
 /-- Let `π ≠ 0`, let `σ` preserve a valuation `v` with `v π ≠ 1`, and suppose that `Φ ^ r`
 multiplies every member `e i` of a basis by `π ^ a i`. A vector with `Φ ^ r x = π ^ c • x` has no
@@ -187,7 +236,8 @@ coordinate at the `e i` with `a i ≠ c`. -/
 theorem repr_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0)
     (hvπ : v π ≠ 1) (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) {c : ℤ} {x : V}
     (hx : Φ^[r] x = π ^ c • x) {i : ι} (hi : a i ≠ c) : e.repr x i = 0 :=
-  repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (map_zpow₀ v π c) hx hi
+  repr_eq_zero_of_iterate_eq_smul hv he hx <| by
+    simpa only [map_zpow₀] using (zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ).ne hi
 
 /-- **Multiples of a decent period.** If `σ` fixes `π`, Newton slopes `s` of `Φ` are computed
 by a basis `f` and a period `n` that may be replaced by any multiple: with `b i = n * s i`, the
@@ -216,6 +266,17 @@ theorem hasNewtonSlopes_of_forall_iterate_eq [Finite ι] (hσπ : σ π = π) (e
     field_simp
   · rw [hm i, iterate_mul_apply_eq_zpow_smul hσπ (he i)]
 
+/-- **Newton slopes of an iterate.** If `σ` fixes `π` and `Φ` has Newton slopes `s`, then the
+iterate `Φ ^ f`, as a semilinear map for `τ = σ ^ f`, has Newton slopes `f * s i`. -/
+theorem HasNewtonSlopes.semilinearIterate {τ : L →+* L} {f : ℕ} (hσπ : σ π = π)
+    (hf : (σ : L → L)^[f] = τ) {s : ι → ℚ} (h : Φ.HasNewtonSlopes π s) :
+    (Φ.semilinearIterate hf).HasNewtonSlopes π fun i => f * s i := by
+  obtain ⟨e, n, a, hn, ha, he⟩ := h.exists_basis_iterate_mul hσπ
+  refine hasNewtonSlopes_iff.2 ⟨e, n, fun i => a i * f, hn, fun i => ?_, fun i => ?_⟩
+  · rw [Int.cast_mul, ha, Int.cast_natCast]
+    ring
+  · rw [coe_semilinearIterate, ← Function.iterate_mul, Nat.mul_comm f n, he]
+
 end Coordinates
 
 /-! ### Denominators of Newton slopes -/
@@ -237,7 +298,8 @@ theorem basis_toMatrix_comp_eq_zero_of_iterate_eq (hv : ∀ x, v (σ x) = v x)
   have hx : Φ^[r] (Φ (e k)) = σ (π ^ a k) • Φ (e k) := by
     rw [← iterate_succ_apply, iterate_succ_apply', he, map_smulₛₗ]
   rw [Basis.toMatrix_apply, Function.comp_apply]
-  exact repr_eq_zero_of_iterate_eq_smul hv hπ hvπ he (by rw [hv, map_zpow₀]) hx hjk
+  refine repr_eq_zero_of_iterate_eq_smul hv he hx ?_
+  simpa only [hv, map_zpow₀] using (zpow_right_injective₀ (v.pos_iff.2 hπ) hvπ).ne hjk
 
 /-- The determinant of the block of the matrix of `Φ` on the basis vectors with exponent `c`
 has `r`-fold Frobenius norm `π ^ (c m)`, where `m` is the number of these basis vectors. -/

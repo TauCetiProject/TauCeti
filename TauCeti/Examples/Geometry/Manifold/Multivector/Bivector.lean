@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
-public import TauCeti.Geometry.Manifold.Multivector.Bivector
+public import TauCeti.Geometry.Manifold.Multivector.Schouten
 public import TauCeti.Geometry.Manifold.VectorField.Constant
 
 /-!
@@ -16,10 +16,12 @@ public import TauCeti.Geometry.Manifold.VectorField.Constant
   linear functions `ℓ₁`, `ℓ₂` to the constant `ℓ₁(u) ℓ₂(v) - ℓ₂(u) ℓ₁(v)`
   (`TauCeti.MultivectorField.constWedge_poissonBracket_apply`).
 * On the plane `ℝ × ℝ` with coordinates `(x, p)`, the bivector field `∂_x ∧ ∂_p` has `{x, p} = 1`,
-  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`.
+  and its sharp map takes `dx` to `∂_p`, so the derivation `{x, ·}` is `∂_p`. Like every bivector
+  field on a surface, it is Poisson (`TauCeti.MultivectorField.isPoisson_planeBivector`).
 * On `ℝ³` with coordinates `(x, y, z)`, the bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` has
   `{x, y} = 1`, `{y, z} = y` and `{x, z} = 0`. Its bracket violates the Jacobi identity:
-  `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field.
+  `{x, {y, z}} + {y, {z, x}} + {z, {x, y}} = 1`, so it is not a Poisson bivector field
+  (`TauCeti.MultivectorField.not_isPoisson_notPoissonBivector`).
 -/
 
 public section
@@ -91,6 +93,11 @@ example : planeBivector.sharp (mvfderivDerivation 𝓘(ℝ, ℝ × ℝ) (ℝ × 
   rw [sharp_constWedge_mvfderivDerivation]
   norm_num
 
+/-- The bivector field `∂_x ∧ ∂_p` on the plane is Poisson, as is every bivector field on a
+surface. -/
+theorem isPoisson_planeBivector : planeBivector.IsPoisson :=
+  isPoisson_of_finrank_le_two _ (by simp)
+
 end Plane
 
 /-! ### A bivector field on `ℝ³` that is not Poisson -/
@@ -158,6 +165,10 @@ theorem not_jacobi_notPoissonBivector :
   have h₁ := congr($(notPoissonBivector_jacobiator.symm.trans (h (coord 0) (coord 1) (coord 2)))
     (0 : Fin 3 → ℝ))
   simp at h₁
+
+/-- The bivector field `∂_x ∧ ∂_y + y ∂_y ∧ ∂_z` on `ℝ³` is not Poisson: `[π, π] ≠ 0`. -/
+theorem not_isPoisson_notPoissonBivector : ¬ notPoissonBivector.IsPoisson :=
+  fun h ↦ not_jacobi_notPoissonBivector h.jacobi
 
 end NotPoisson
 

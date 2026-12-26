@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.SymplecticOLattice.PolarizationType
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # The integral symplectic plane
@@ -17,7 +18,8 @@ integer lattice for each nonzero integer `d`. Its dual consists exactly of vecto
 whose coordinates become integral after multiplication by `d`. In particular the
 principal plane is self-dual (`SymplecticOLattice.dual_plane_one`). This also supplies
 nonprincipal examples without requiring the integral pairing to be perfect: the plane of
-weight `d` has rank two, polarization type `(|d|)` and dual index `d²`.
+weight `d` has rank two, polarization type `(|d|)` and dual index `d²`, and its pairing vanishes
+after base change to a ring in which `d = 0` (`SymplecticOLattice.baseChange_plane_eq_zero`).
 -/
 
 public section
@@ -78,6 +80,23 @@ theorem pairing_plane (d : ℤ) (hd : d ≠ 0) : (plane d hd).pairing = planePai
 theorem mem_plane {d : ℤ} {hd : d ≠ 0} {x : ℚ × ℚ} :
     x ∈ (plane d hd).toSubmodule ↔ x.1 ∈ (1 : Submodule ℤ ℚ) ∧
       x.2 ∈ (1 : Submodule ℤ ℚ) := Iff.rfl
+
+/-- The integral pairing of the plane of weight `d` takes values divisible by `d`. -/
+theorem dvd_integralPairing_plane {d : ℤ} (hd : d ≠ 0) (x y : (plane d hd).lattice) :
+    d ∣ (plane d hd).integralPairing x y := by
+  -- The pairing is `d` times that of the principal plane, which has the same lattice.
+  have h (z : (plane d hd).lattice) : (z : ℚ × ℚ) ∈ (plane 1 one_ne_zero).toSubmodule :=
+    mem_plane.mpr (mem_plane.mp ((plane d hd).mem_lattice.mp z.property))
+  obtain ⟨k, hk⟩ := Submodule.mem_one.mp ((plane 1 one_ne_zero).integral x (h x) y (h y))
+  refine ⟨k, Int.cast_injective (α := ℚ) ?_⟩
+  simpa using congrArg ((d : ℚ) * ·) hk.symm
+
+/-- The pairing of the plane of weight `d` vanishes over a ring in which `d = 0`. -/
+theorem baseChange_plane_eq_zero {R : Type*} [CommRing R] {d : ℤ} (hd : d ≠ 0) (hR : (d : R) = 0) :
+    (plane d hd).baseChange R = 0 := by
+  refine LinearMap.ext_one_tmul₂ fun x y ↦ ?_
+  obtain ⟨k, hk⟩ := dvd_integralPairing_plane hd x y
+  simp [hk, hR]
 
 /-- In the dual plane, multiplying either coordinate by the weight gives an integer. -/
 @[simp]

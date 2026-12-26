@@ -56,7 +56,7 @@ namespace TauCeti
 /-- A comparator network on `n` wires: a list of comparators, each a pair of wires. -/
 abbrev ComparatorNetwork (n : ℕ) : Type := List (Fin n × Fin n)
 
-variable {n : ℕ} {β γ : Type*} [LinearOrder β] [LinearOrder γ]
+variable {m n : ℕ} {β γ : Type*} [LinearOrder β] [LinearOrder γ]
 
 /-- The comparator `p` puts the smaller of the values of `x` on the wires `p.1` and `p.2` on the
 wire `p.1` and the larger on the wire `p.2`, and leaves the other wires unchanged. When
@@ -124,6 +124,15 @@ theorem comparator_eq_comp_swap_of_lt {i j : Fin n} {x : Fin n → β} (h : x j 
     Equiv.swap_apply_def]
   split_ifs <;> simp_all
 
+/-- The comparator `(j, i)` puts the values on the wires `i` and `j` the other way round than the
+comparator `(i, j)`. -/
+theorem comparator_swap (i j : Fin n) (x : Fin n → β) :
+    comparator (j, i) x = comparator (i, j) x ∘ Equiv.swap i j := by
+  funext k
+  simp only [comparator_apply, Function.comp_apply, Equiv.swap_apply_def, min_comm (x j),
+    max_comm (x j)]
+  split_ifs <;> simp_all
+
 /-- A comparator either keeps the input or exchanges its two wires, according to the
 comparison of their values. Equal values follow the exchange branch, which has no effect. -/
 theorem comparator_eq_ite (p : Fin n × Fin n) (x : Fin n → β) :
@@ -137,6 +146,14 @@ theorem comparator_eq_ite (p : Fin n × Fin n) (x : Fin n → β) :
 theorem comparator_comp_of_monotone {f : β → γ} (hf : Monotone f) (p : Fin n × Fin n)
     (x : Fin n → β) : comparator p (f ∘ x) = f ∘ comparator p x := by
   simp [comparator, Function.comp_update, hf.map_min, hf.map_max]
+
+/-- Renaming wires: a comparator `p` acts on the input `x ∘ f`, for an injective map `f` of wires,
+as the comparator `(f p.1, f p.2)` acts on `x`. -/
+theorem comparator_comp_of_injective {f : Fin m → Fin n} (hf : Function.Injective f)
+    (p : Fin m × Fin m) (x : Fin n → β) :
+    comparator p (x ∘ f) = comparator (f p.1, f p.2) x ∘ f := by
+  funext k
+  simp only [comparator_apply, Function.comp_apply, hf.eq_iff]
 
 namespace ComparatorNetwork
 
@@ -196,6 +213,12 @@ def Sorts (c : ComparatorNetwork n) (β : Type*) [LinearOrder β] : Prop :=
 /-- The definition of `Sorts` as a statement. -/
 theorem sorts_iff {c : ComparatorNetwork n} : c.Sorts β ↔ ∀ x : Fin n → β, Monotone (c.apply x) :=
   Iff.rfl
+
+/-- A network that sorts `β` leaves every monotone input from `β` unchanged. -/
+theorem Sorts.apply_eq_self {c : ComparatorNetwork n} (hc : c.Sorts β) {x : Fin n → β}
+    (hx : Monotone x) : c.apply x = x := by
+  rw [c.apply_eq_comp_sort_of_monotone x (sorts_iff.1 hc x), Tuple.sort_eq_refl_iff_monotone.2 hx,
+    Equiv.coe_refl, Function.comp_id]
 
 /-- Every network sorts a linear order with at most one element. -/
 @[simp]

@@ -57,7 +57,10 @@ series `∑' y, κ x {y} * h y`, the familiar form of the equations
 * `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_one` and
   `TauCeti.Probability.lintegral_markovChainLaw_dirac_hittingAfter_of_notMem`: first-step analysis
   for any function of the first entrance time after time one, and of the first entrance time from
-  a state outside `A`.
+  a state outside `A`; `TauCeti.Probability.markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem`
+  is the form for the probability of entering `A` by a given time.
+* `ProbabilityTheory.Kernel.add_one_mul_markovChainLaw_lt_hittingAfter_le_meanHittingTime`:
+  Markov's inequality, `(m + 1) * ℙ_ν(m < τ_A) ≤ E_ν τ_A`.
 * `ProbabilityTheory.Kernel.meanHittingTime_dirac_of_notMem`: first-step analysis,
   `E_x τ_A = 1 + ∫⁻ y, E_y τ_A ∂κ x` for `x ∉ A`;
   `ProbabilityTheory.Kernel.one_le_meanHittingTime_dirac_of_notMem`: hence `1 ≤ E_x τ_A` there;
@@ -117,6 +120,21 @@ theorem lintegral_markovChainLaw_dirac_hittingAfter_of_notMem (hA : MeasurableSe
   refine lintegral_congr_ae ?_
   filter_upwards [markovChainLaw_dirac_ae_apply_zero_mem_iff κ hA x] with ω hω
   rw [hittingAfter_succ_of_notMem (u := fun n (ω : ℕ → S) ↦ ω n) ((not_congr hω).2 hxA)]
+
+/-- **First-step analysis of the law of a hitting time.** For a state `x ∉ A`, the probability that
+the chain started at `x` enters `A` by time `m + 1` is the probability of entering `A` by time `m`,
+averaged over the first step. -/
+theorem markovChainLaw_dirac_hittingAfter_le_add_one_of_notMem (hA : MeasurableSet A) {x : S}
+    (hxA : x ∉ A) (m : ℕ) :
+    markovChainLaw (Measure.dirac x) κ {ω | Function.hittingAfter ω A 0 ≤ m + 1} =
+      ∫⁻ y, markovChainLaw (Measure.dirac y) κ {ω | Function.hittingAfter ω A 0 ≤ m} ∂κ x := by
+  have h := lintegral_markovChainLaw_dirac_hittingAfter_of_notMem (κ := κ) hA hxA
+    ((Set.Iic (m + 1 : WithTop ℕ)).indicator fun _ ↦ 1)
+  have hF (t : WithTop ℕ) : (Set.Iic (m + 1 : WithTop ℕ)).indicator (fun _ ↦ (1 : ℝ≥0∞)) (t + 1) =
+      (Set.Iic (m : WithTop ℕ)).indicator (fun _ ↦ 1) t := by
+    simp only [Set.indicator_apply, Set.mem_Iic, WithTop.add_le_add_iff_right WithTop.one_ne_top]
+  simpa only [hF, lintegral_indicator_const_comp (measurable_hittingAfter_coord hA 0)
+    measurableSet_Iic, one_mul, Set.preimage, Set.mem_Iic] using h
 
 end TauCeti.Probability
 
@@ -186,6 +204,19 @@ theorem meanHittingTime_eq_top_of_measure_ne_zero {ν : Measure S} (hA : Measura
     Set.ext fun _ => ENat.toENNReal_eq_top
   exact lintegral_eq_top_of_measure_eq_top_ne_zero
     (measurable_toENNReal_hittingAfter hA).aemeasurable (hset ▸ h)
+
+/-- **Markov's inequality for a hitting time.** For every initial measure and every `m ∈ ℕ`, the
+mean hitting time of `A` is at least `m + 1` times the mass of the paths that have not entered `A`
+by time `m`. -/
+theorem add_one_mul_markovChainLaw_lt_hittingAfter_le_meanHittingTime (hA : MeasurableSet A)
+    (ν : Measure S) (m : ℕ) :
+    (m + 1) * markovChainLaw ν κ {ω | m < Function.hittingAfter ω A 0} ≤
+      κ.meanHittingTime ν A := by
+  rw [meanHittingTime_def]
+  refine le_trans ?_ (mul_meas_ge_le_lintegral (measurable_toENNReal_hittingAfter hA) (m + 1))
+  gcongr with ω
+  intro h
+  exact_mod_cast ENat.toENNReal_mono (Order.add_one_le_of_lt h)
 
 /-- The empty set is never entered: from every nonzero initial measure its mean hitting time is
 `⊤`. -/

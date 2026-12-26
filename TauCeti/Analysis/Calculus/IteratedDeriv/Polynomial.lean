@@ -10,11 +10,12 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.RingTheory.Polynomial.DegreeLT
 
 /-!
-# Functions with vanishing iterated derivative
+# Iterated derivatives and polynomials
 
 If a function on `ℝ` or `ℂ` is sufficiently differentiable everywhere and its `k`-th iterated
 derivative vanishes identically, then it is a polynomial function of degree strictly less than `k`.
@@ -24,6 +25,8 @@ constant.
 
 ## Main results
 
+* `TauCeti.iteratedDeriv_sum_range_pow_sub_smul`: the iterated derivative of a finite sum of
+  powers about a centre, with arbitrary vector coefficients.
 * `TauCeti.exists_mem_degreeLT_of_iteratedDeriv_eq_zero`: a function whose `k`-th iterated
   derivative vanishes everywhere is a polynomial of degree `< k`.
 -/
@@ -33,6 +36,18 @@ public section
 open Polynomial
 
 namespace TauCeti
+
+/-- Termwise differentiation of a finite sum of powers about `c` with vector coefficients. -/
+theorem iteratedDeriv_sum_range_pow_sub_smul {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] (a : ℕ → E) (N j : ℕ) (c q : 𝕜) :
+    iteratedDeriv j (fun z ↦ ∑ n ∈ Finset.range N, (z - c) ^ n • a n) q =
+      ∑ n ∈ Finset.range N, ((n.descFactorial j : 𝕜) * (q - c) ^ (n - j)) • a n := by
+  rw [iteratedDeriv_fun_sum]
+  · refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [iteratedDeriv_smul_const (by fun_prop)]
+    simp only [iteratedDeriv_comp_sub_const j (fun z : 𝕜 ↦ z ^ n) c, iteratedDeriv_pow]
+  · intro n _
+    fun_prop
 
 /-- A function on `ℝ` or `ℂ` whose `k`-th iterated derivative vanishes everywhere, and whose
 lower iterated derivatives are differentiable everywhere, is a polynomial function of degree

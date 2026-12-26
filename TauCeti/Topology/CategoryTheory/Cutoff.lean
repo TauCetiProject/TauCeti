@@ -8,6 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Groupoid
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 public import TauCeti.CategoryTheory.Category.QuiverTotal
 public import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -43,7 +44,10 @@ nonzero and `β` satisfies the compactness condition (`TauCeti.Quiver.isCutoff_d
 sums are constant along orbits, by `Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`.
 In a groupoid, the values of a cutoff function on the isomorphism class of `x` sum to the inverse
 of the number of automorphisms of `x`
-(`TauCeti.Quiver.IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv`).
+(`TauCeti.Quiver.IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv`, and as extended nonnegative
+numbers `TauCeti.Quiver.IsCutoff.tsum_ofReal_eq_inv`). If a compact set of objects meets every
+isomorphism class, every cutoff function has compact support
+(`TauCeti.Quiver.IsCutoff.hasCompactSupport`).
 
 Cutoff functions turn sums over the arrows of a proper groupoid into locally finite sums, as needed
 to average data along its orbits. Smooth cutoff functions of proper étale manifold groupoids are
@@ -60,6 +64,7 @@ discrete group, `TauCeti.MulAction.IsCutoff` is the corresponding notion.
 public section
 
 open Set Topology
+open scoped ENNReal
 
 namespace TauCeti.Quiver
 
@@ -181,6 +186,14 @@ theorem isCompact_tsupport_smul {β : Type*} [Zero β] [SMulWithZero ℝ β] (hc
   obtain ⟨a, haK, rfl⟩ := hωK (tsupport_smul_subset_right _ _ hx)
   exact ⟨a, ⟨haK, tsupport_smul_subset_left _ _ hx⟩, rfl⟩
 
+/-- If every object is the target of an arrow with source in a compact set and the target map is
+continuous, then every cutoff function has compact support. -/
+theorem hasCompactSupport (hc : IsCutoff c)
+    (ht : Continuous (Quiver.Total.right : Quiver.Total C → C)) {K : Set C} (hK : IsCompact K)
+    (hKC : ∀ y, ∃ x ∈ K, Nonempty (x ⟶ y)) : HasCompactSupport c := by
+  simpa [HasCompactSupport] using hc.isCompact_tsupport_smul ht hK (ω := fun _ ↦ (1 : ℝ))
+    fun y _ ↦ let ⟨x, hx, ⟨a⟩⟩ := hKC y; ⟨⟨x, y, a⟩, hx, rfl⟩
+
 end IsCutoff
 
 end TauCeti.Quiver
@@ -245,5 +258,23 @@ theorem IsCutoff.finsum_mem_setOf_nonempty_hom_eq_inv {c : C → ℝ} (hc : IsCu
   rw [Quiver.Total.finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul c x hfin,
     finsum_congr hcard, ← finsum_mem_def, ← mul_finsum_mem] at h
   exact eq_inv_of_mul_eq_one_right h
+
+/-- In a groupoid whose source map is a local homeomorphism, the values of a cutoff function at the
+objects isomorphic to an object `x` with finitely many automorphisms sum, as extended nonnegative
+numbers, to the inverse of the number of automorphisms of `x`. -/
+theorem IsCutoff.tsum_ofReal_eq_inv {c : C → ℝ} (hc : IsCutoff c)
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total C → C)) {x : C} [Finite (Aut x)] :
+    ∑' y : {y | Nonempty (x ⟶ y)}, ENNReal.ofReal (c y) = (Nat.card (Aut x) : ℝ≥0∞)⁻¹ := by
+  let f : {y | Nonempty (x ⟶ y)} → ℝ := fun y ↦ c y
+  have hpos : (0 : ℝ) < Nat.card (Aut x) := Nat.cast_pos.2 Nat.card_pos
+  have h1 : ∑ᶠ y, f y = (Nat.card (Aut x) : ℝ)⁻¹ := by
+    rw [finsum_set_coe_eq_finsum_mem, hc.finsum_mem_setOf_nonempty_hom_eq_inv hs x]
+  have hfin : Function.HasFiniteSupport f := by
+    by_contra h
+    rw [finsum_of_infinite_support h] at h1
+    exact (inv_pos.2 hpos).ne h1
+  rw [← ENNReal.ofReal_tsum_of_nonneg (f := f) (fun y ↦ hc.nonneg y)
+    (summable_of_hasFiniteSupport hfin), tsum_eq_finsum hfin, h1, ENNReal.ofReal_inv_of_pos hpos,
+    ENNReal.ofReal_natCast]
 
 end TauCeti.Quiver
