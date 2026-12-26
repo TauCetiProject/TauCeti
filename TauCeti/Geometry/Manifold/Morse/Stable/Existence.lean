@@ -444,7 +444,7 @@ the Morse function `f`, and let `C` be a finite set of regular values of `f` sep
 different critical values. For every neighbourhood `V` of `C` there is a Morse–Smale
 pseudo-gradient adapted to `f` which equals `X` outside `f⁻¹(V)`. No closeness to `X` inside
 `f⁻¹(V)` is asserted; for metrics near a given one, see
-`Bundle.ContMDiffRiemannianMetric.exists_mem_nhds_isMorseSmale`. -/
+`TauCeti.IsMorse.exists_mem_isMorseSmale_inner_eq_of_notMem`. -/
 theorem exists_isMorseSmale_eq_of_notMem (hX : IsAdaptedPseudoGradient f X)
     (hf : IsMorse 𝓘(ℝ, E) f) {C V : Set ℝ} (hC : C.Finite)
     (hreg : ∀ c ∈ C, IsRegularValue 𝓘(ℝ, E) 𝓘(ℝ) f c)
