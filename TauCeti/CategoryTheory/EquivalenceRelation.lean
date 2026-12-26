@@ -29,6 +29,9 @@ is an equivalence relation (Stacks, Definition 39.3.1 (022P), for schemes).
   and transitivity morphisms of an internal equivalence relation, with their laws.
 * `CategoryTheory.IsEquivalenceRelation.swap`: exchanging the projections of an internal
   equivalence relation gives an internal equivalence relation.
+* `CategoryTheory.IsEquivalenceRelation.map`: a functor that preserves pullbacks and the joint
+  monicity of the projections preserves internal equivalence relations, and
+  `CategoryTheory.IsEquivalenceRelation.yoneda_map`: so does the Yoneda embedding.
 * `CategoryTheory.IsKernelPair.isEquivalenceRelation`: a kernel pair is an internal equivalence
   relation, and `CategoryTheory.IsEquivalenceRelation.id`: so is the diagonal.
 * `TauCeti.CategoryTheory.restrictRel f p₁ p₂`: the restriction `R ×_{X × X} (Y × Y)` of a pair
@@ -193,6 +196,24 @@ theorem swap (h : IsEquivalenceRelation p₁ p₂) : IsEquivalenceRelation p₂ 
       t := e.t
       transitivity₁ := e.transitivity₂
       transitivity₂ := e.transitivity₁ }⟩⟩
+
+/-- A functor which preserves pullbacks preserves an internal equivalence relation if the images of
+its two projections are jointly monic. -/
+theorem map {D : Type*} [Category* D] (h : IsEquivalenceRelation p₁ p₂) (F : C ⥤ D)
+    [JointlyMono₂ (F.map p₁) (F.map p₂)] [PreservesLimitsOfShape WalkingCospan F] :
+    IsEquivalenceRelation (F.map p₁) (F.map p₂) :=
+  let e := h.equivalenceRelation
+  ⟨⟨{ e.toReflexiveRelation.map F, e.toSymmetricRelation.map F,
+      e.toTransitiveRelation.map F with }⟩⟩
+
+/-- An internal equivalence relation defines an internal equivalence relation of the represented
+presheaves. -/
+theorem yoneda_map (h : IsEquivalenceRelation p₁ p₂) :
+    IsEquivalenceRelation (yoneda.map p₁) (yoneda.map p₂) :=
+  have : JointlyMono₂ (yoneda.map p₁) (yoneda.map p₂) := ⟨fun Y f g h₁ h₂ ↦ by
+    ext U y
+    exact h.hom_ext congr($(h₁).app U y) congr($(h₂).app U y)⟩
+  h.map yoneda
 
 /-- The chosen reflexivity morphism `X ⟶ R` of an internal equivalence relation, a section of both
 projections. -/
