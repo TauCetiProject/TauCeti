@@ -27,7 +27,7 @@ agree for every `X`. A faithful spherical state thus gives one faithful positive
 `End X`, although the two traces with values in `End (𝟙_ C)` can differ.
 
 Suppose that `End (𝟙_ C)` has a finite basis of orthogonal idempotents. The faithful states are then
-given by positive weights with sum `1` (`PositiveContinuousLinearMap.ofWeights`,
+given by positive weights with sum `1` (`PositiveContinuousLinearMap.eq_ofWeights`,
 `PositiveContinuousLinearMap.isFaithfulTrace_iff_forall_basis_pos`). The left and the right
 dimension of a nonzero object on which one of them acts as the identity have a positive
 coefficient there, and `TauCeti.isSphericalFunctional_iff_repr_smul_eq` gives the equations between
@@ -38,9 +38,10 @@ C*-category with unitary splittings and finite-dimensional morphism spaces, by
 
 ## Main declarations
 
-* `TauCeti.of_leftTrace_pivotalCategoryOfUnitaryDual`,
-  `TauCeti.of_rightTrace_pivotalCategoryOfUnitaryDual`: the traces are the closures;
-* `TauCeti.of_leftDim_pos`, `TauCeti.of_rightDim_pos`: the dimensions of a nonzero object are
+* `TauCeti.leftTrace_eq_evaluationClosure`, `TauCeti.rightTrace_eq_coevaluationClosure`: the
+  traces are the closures;
+* `TauCeti.leftDim_pivotalCategoryOfUnitaryDual_pos`,
+  `TauCeti.rightDim_pivotalCategoryOfUnitaryDual_pos`: the dimensions of a nonzero object are
   strictly positive;
 * `TauCeti.leftTraceFunctional`, `TauCeti.rightTraceFunctional`: the positive tracial functionals
   given by a positive functional on `End (𝟙_ C)`;
@@ -51,8 +52,11 @@ C*-category with unitary splittings and finite-dimensional morphism spaces, by
 
 ## References
 
-* D. Penneys, *Unitary dual functors for unitary multitensor categories*,
-  Higher Structures 4 (2020), 22–56.
+* D. Penneys, *Unitary dual functors for unitary multitensor categories*, Higher Structures 4
+  (2020), no. 2, 22–56, [arXiv:1808.00323](https://arxiv.org/abs/1808.00323). Numbers refer to the
+  arXiv version. Definition 3.11 is the notion of a unitary dual functor, Remark 3.14 has the
+  positivity of the two traces, Fact 3.22 their faithfulness, and Definition 5.5 the faithful
+  spherical states.
 -/
 
 public section
@@ -73,25 +77,27 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
 attribute [local instance] pivotalCategoryOfUnitaryDual
 
 /-- The left trace of a unitary dual functor is the closure with the chosen evaluation. -/
-theorem of_leftTrace_pivotalCategoryOfUnitaryDual {X : C} (f : X ⟶ X) :
+theorem leftTrace_eq_evaluationClosure {X : C} (f : X ⟶ X) :
     End.of (leftTrace f) = (HasRightDual.exact (X := X)).evaluationClosure (End.of f) := by
   ext
   rw [ExactPairing.evaluationClosure_asHom, leftTrace_pivotalCategoryOfUnitaryDual]
 
 /-- The right trace of a unitary dual functor is the closure with the chosen coevaluation. -/
-theorem of_rightTrace_pivotalCategoryOfUnitaryDual {X : C} (f : X ⟶ X) :
+theorem rightTrace_eq_coevaluationClosure {X : C} (f : X ⟶ X) :
     End.of (rightTrace f) = (HasRightDual.exact (X := X)).coevaluationClosure (End.of f) := by
   ext
   rw [ExactPairing.coevaluationClosure_asHom, rightTrace_pivotalCategoryOfUnitaryDual]
 
 /-- For a unitary dual functor, the left dimension of a nonzero object is strictly positive. -/
-theorem of_leftDim_pos {X : C} (hX : ¬ IsZero X) : 0 < End.of (leftDim X) := by
-  rw [← leftTrace_id, of_leftTrace_pivotalCategoryOfUnitaryDual, End.of_id]
+theorem leftDim_pivotalCategoryOfUnitaryDual_pos {X : C} (hX : ¬ IsZero X) :
+    0 < End.of (leftDim X) := by
+  rw [← leftTrace_id, leftTrace_eq_evaluationClosure, End.of_id]
   exact ExactPairing.evaluationClosure_one_pos _ hX
 
 /-- For a unitary dual functor, the right dimension of a nonzero object is strictly positive. -/
-theorem of_rightDim_pos {X : C} (hX : ¬ IsZero X) : 0 < End.of (rightDim X) := by
-  rw [← rightTrace_id, of_rightTrace_pivotalCategoryOfUnitaryDual, End.of_id]
+theorem rightDim_pivotalCategoryOfUnitaryDual_pos {X : C} (hX : ¬ IsZero X) :
+    0 < End.of (rightDim X) := by
+  rw [← rightTrace_id, rightTrace_eq_coevaluationClosure, End.of_id]
   exact ExactPairing.coevaluationClosure_one_pos _ hX
 
 /-! ### The functionals on the endomorphisms of an object -/
@@ -108,7 +114,7 @@ noncomputable def leftTraceFunctional : PositiveTracialFunctional (End X) where
   map_mul_comm' a b := by
     have h : (HasRightDual.exact (X := X)).evaluationClosure (a * b) =
         (HasRightDual.exact (X := X)).evaluationClosure (b * a) := by
-      simpa only [of_leftTrace_pivotalCategoryOfUnitaryDual, End.of_comp] using
+      simpa only [leftTrace_eq_evaluationClosure, End.of_comp] using
         congrArg End.of (leftTrace_comm b.asHom a.asHom)
     simp [h]
 
@@ -120,7 +126,7 @@ noncomputable def rightTraceFunctional : PositiveTracialFunctional (End X) where
   map_mul_comm' a b := by
     have h : (HasRightDual.exact (X := X)).coevaluationClosure (a * b) =
         (HasRightDual.exact (X := X)).coevaluationClosure (b * a) := by
-      simpa only [of_rightTrace_pivotalCategoryOfUnitaryDual, End.of_comp] using
+      simpa only [rightTrace_eq_coevaluationClosure, End.of_comp] using
         congrArg End.of (rightTrace_comm b.asHom a.asHom)
     simp [h]
 
@@ -130,13 +136,13 @@ variable {X}
 @[simp]
 theorem leftTraceFunctional_apply (a : End X) :
     leftTraceFunctional ψ X a = ψ (End.of (leftTrace a.asHom)) := by
-  simp [leftTraceFunctional, of_leftTrace_pivotalCategoryOfUnitaryDual]
+  simp [leftTraceFunctional, leftTrace_eq_evaluationClosure]
 
 /-- The value of `rightTraceFunctional ψ X` is the value of `ψ` at the right trace. -/
 @[simp]
 theorem rightTraceFunctional_apply (a : End X) :
     rightTraceFunctional ψ X a = ψ (End.of (rightTrace a.asHom)) := by
-  simp [rightTraceFunctional, of_rightTrace_pivotalCategoryOfUnitaryDual]
+  simp [rightTraceFunctional, rightTrace_eq_coevaluationClosure]
 
 variable {ψ}
 
@@ -147,7 +153,7 @@ theorem isFaithfulTrace_leftTraceFunctional (hψ : ψ.IsFaithfulTrace) :
   rw [PositiveContinuousLinearMap.isFaithfulTrace_iff_map_pos] at hψ ⊢
   intro a ha
   rw [PositiveTracialFunctional.toPositiveContinuousLinearMap_apply, leftTraceFunctional_apply,
-    of_leftTrace_pivotalCategoryOfUnitaryDual]
+    leftTrace_eq_evaluationClosure]
   exact hψ _ (ExactPairing.evaluationClosure_pos _ ha)
 
 variable (X) in
@@ -157,7 +163,7 @@ theorem isFaithfulTrace_rightTraceFunctional (hψ : ψ.IsFaithfulTrace) :
   rw [PositiveContinuousLinearMap.isFaithfulTrace_iff_map_pos] at hψ ⊢
   intro a ha
   rw [PositiveTracialFunctional.toPositiveContinuousLinearMap_apply, rightTraceFunctional_apply,
-    of_rightTrace_pivotalCategoryOfUnitaryDual]
+    rightTrace_eq_coevaluationClosure]
   exact hψ _ (ExactPairing.coevaluationClosure_pos _ ha)
 
 variable (ψ) in
@@ -184,10 +190,10 @@ of `X` for a unitary dual functor is strictly positive. -/
 theorem basis_repr_leftDim_pos (hb : OrthogonalIdempotents b)
     {X : C} (hX : ¬ IsZero X) {i : ι} (hi : (scalarRightRingHom C (b i)).isIdentityOn X) :
     0 < b.repr (End.of (leftDim X)) i := by
-  have hpos := of_leftDim_pos hX
+  have hpos := leftDim_pivotalCategoryOfUnitaryDual_pos hX
   refine ((hb.nonneg_iff_basis_repr_nonneg).mp hpos.le i).lt_of_ne' fun h ↦ hpos.ne' ?_
   rw [← leftTrace_id] at h ⊢
-  rw [of_leftTrace_eq_repr_smul hb hi, h, zero_smul]
+  rw [leftTrace_eq_repr_smul hb hi, h, zero_smul]
 
 /-- Let `b` be a basis of `End (𝟙_ C)` of orthogonal idempotents, and let `X` be a nonzero object on
 which `b j` acts as the identity from the left. Then the coefficient at `b j` of the right dimension
@@ -195,10 +201,10 @@ of `X` for a unitary dual functor is strictly positive. -/
 theorem basis_repr_rightDim_pos (hb : OrthogonalIdempotents b)
     {X : C} (hX : ¬ IsZero X) {j : ι} (hj : (scalarLeftRingHom C (b j)).isIdentityOn X) :
     0 < b.repr (End.of (rightDim X)) j := by
-  have hpos := of_rightDim_pos hX
+  have hpos := rightDim_pivotalCategoryOfUnitaryDual_pos hX
   refine ((hb.nonneg_iff_basis_repr_nonneg).mp hpos.le j).lt_of_ne' fun h ↦ hpos.ne' ?_
   rw [← rightTrace_id] at h ⊢
-  rw [of_rightTrace_eq_repr_smul hb hj, h, zero_smul]
+  rw [rightTrace_eq_repr_smul hb hj, h, zero_smul]
 
 end Coefficient
 

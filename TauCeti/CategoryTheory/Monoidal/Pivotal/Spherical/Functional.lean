@@ -42,6 +42,13 @@ exactly when `l = r` for every simple object.
   trace is supported where the unit acts on the right, the right trace where it acts on the left;
 * `TauCeti.isSphericalFunctional_iff_repr_smul_eq`: the equations for the weights `ψ (b i)`;
 * `TauCeti.isSphericalFunctional_iff_repr_eq_of_forall_eq`: the case of equal weights.
+
+## References
+
+* D. Penneys, *Unitary dual functors for unitary multitensor categories*, Higher Structures 4
+  (2020), no. 2, 22–56, [arXiv:1808.00323](https://arxiv.org/abs/1808.00323). Numbers refer to the
+  arXiv version. Definition 5.5 is the notion of a spherical state, Step 1 of the proof of Theorem D
+  in §5.3 has the equations for the weights, and Remark 5.6 treats equal weights.
 -/
 
 public section
@@ -166,7 +173,7 @@ variable {R M ι : Type*} [CommSemiring R] [Linear R C] [AddCommMonoid M] [Modul
 
 /-- If a member `b i` of a basis of orthogonal idempotents of `End (𝟙_ C)` acts on `X` from the
 right as the identity, then the left trace of every endomorphism of `X` is a multiple of `b i`. -/
-theorem of_leftTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {i : ι}
+theorem leftTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {i : ι}
     (hi : (scalarRightRingHom C (b i)).isIdentityOn X) (f : X ⟶ X) :
     End.of (leftTrace f) = b.repr (End.of (leftTrace f)) i • b i := by
   rw [← hb.basis_mul]
@@ -174,7 +181,7 @@ theorem of_leftTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {i : ι
 
 /-- If a member `b j` of a basis of orthogonal idempotents of `End (𝟙_ C)` acts on `X` from the
 left as the identity, then the right trace of every endomorphism of `X` is a multiple of `b j`. -/
-theorem of_rightTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {j : ι}
+theorem rightTrace_eq_repr_smul (hb : OrthogonalIdempotents b) {X : C} {j : ι}
     (hj : (scalarLeftRingHom C (b j)).isIdentityOn X) (f : X ⟶ X) :
     End.of (rightTrace f) = b.repr (End.of (rightTrace f)) j • b j := by
   rw [← hb.mul_basis]
@@ -189,7 +196,7 @@ theorem map_leftDim_eq_iff_repr_smul_eq (hb : OrthogonalIdempotents b) {X : C} {
     ψ (End.of (leftDim X)) = ψ (End.of (rightDim X)) ↔
       b.repr (End.of (leftDim X)) i • ψ (b i) = b.repr (End.of (rightDim X)) j • ψ (b j) := by
   rw [← map_smul ψ, ← map_smul ψ, ← leftTrace_id, ← rightTrace_id,
-    ← of_leftTrace_eq_repr_smul hb hi, ← of_rightTrace_eq_repr_smul hb hj]
+    ← leftTrace_eq_repr_smul hb hi, ← rightTrace_eq_repr_smul hb hj]
 
 end Coefficients
 
@@ -216,15 +223,7 @@ theorem isSphericalFunctional_iff_repr_smul_eq (hC : ∀ X : C, IsSemisimpleObje
   refine forall₂_congr fun X _ ↦ ⟨fun h i j hi hj ↦
     (map_leftDim_eq_iff_repr_smul_eq hb hi hj ψ).mp h, fun h ↦ ?_⟩
   have := Fintype.ofFinite ι
-  -- An idempotent scalar endomorphism is `0` or the identity.
-  have hp (p : X ⟶ X) (hp : p ≫ p = p) : p = 0 ∨ p = 𝟙 X := by
-    obtain ⟨c, rfl⟩ := End.exists_smul_id_eq_of_surjective (hS X) p
-    have hc : (c * c - c) • 𝟙 X = 0 := by
-      rw [sub_smul, sub_eq_zero]
-      simpa [smul_smul] using hp
-    rcases smul_eq_zero.mp hc with hc | hc
-    · rcases IsIdempotentElem.iff_eq_zero_or_one.1 (sub_eq_zero.mp hc) with rfl | rfl <;> simp
-    · simp [hc]
+  have hp (p : X ⟶ X) (hp : p ≫ p = p) := End.idempotent_eq_zero_or_id_of_surjective (hS X) hp
   obtain ⟨i, hi, -⟩ := CatCenter.existsUnique_isIdentityOn
     (hb.completeOrthogonalIdempotents_basis.map (scalarRightRingHom C)) (Simple.not_isZero X) hp
   obtain ⟨j, hj, -⟩ := CatCenter.existsUnique_isIdentityOn
