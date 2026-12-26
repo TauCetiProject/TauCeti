@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basic
+import TauCeti.LinearAlgebra.Span.GroupAction
 
 /-!
 # The integral form on weight vectors
@@ -22,7 +23,10 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` with weight spaces
 * the toral part `U_A^0` acts on a weight vector by scalars from `A`
   (`exists_smul_eq_of_mem_integralFormTorus`);
 * the positive part `U_A^+` acts by scalars from `A` on a vector killed by every `Eᵢ`
-  (`exists_smul_eq_of_mem_integralFormPositive`).
+  (`exists_smul_eq_of_mem_integralFormPositive`);
+* the `A`-span of a set of weight vectors is stable under the generators of `U_A` if the divided
+  powers `Eᵢ^(m)` and `Fᵢ^(m)` map the set into the span
+  (`integralFormGenerators_subset_smul_mem_span`).
 
 ## References
 
@@ -122,6 +126,36 @@ theorem exists_smul_eq_of_mem_integralFormPositive {m : M} (hm : ∀ i, e D v i 
   rcases n with _ | n
   · exact ⟨1, by simp⟩
   · exact ⟨0, by simpa using quantumDividedPower_e_succ_smul_eq_zero (hm i) n _⟩
+
+/-- The `ℤ[v, v⁻¹]`-span of a set `s` of weight vectors is stable under the generators of `U_A` if
+the divided powers `Eᵢ^(m)` and `Fᵢ^(m)` map `s` into the span. -/
+theorem integralFormGenerators_subset_smul_mem_span [Module ℤ[T;T⁻¹] M]
+    [IsScalarTower ℤ[T;T⁻¹] K M] {s : Set M} (hs : ∀ w ∈ s, ∃ mu, w ∈ weightSpace D v M mu)
+    (he : ∀ i m, ∀ w ∈ s, quantumDividedPower (v ^ D.symmetrizer i) (e D v i) m • w ∈
+      Submodule.span ℤ[T;T⁻¹] s)
+    (hf : ∀ i m, ∀ w ∈ s, quantumDividedPower (v ^ D.symmetrizer i) (f D v i) m • w ∈
+      Submodule.span ℤ[T;T⁻¹] s) :
+    integralFormGenerators D K ⊆
+      {x | ∀ w ∈ Submodule.span ℤ[T;T⁻¹] s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s} := by
+  have _ : IsScalarTower ℤ[T;T⁻¹] U M := .to₁₃₄ _ K _ _
+  have htorus (x : U) (hx : x ∈ integralFormTorus D K) :
+      ∀ w ∈ s, x • w ∈ Submodule.span ℤ[T;T⁻¹] s := fun w hw => by
+    obtain ⟨mu, hmu⟩ := hs w hw
+    obtain ⟨a, ha⟩ := exists_smul_eq_of_mem_integralFormTorus hmu hx
+    rw [ha, algebraMap_smul]
+    exact Submodule.smul_mem _ a (Submodule.subset_span hw)
+  refine (integralFormGenerators_subset_iff D K).mpr
+    ⟨fun i m _ => smul_mem_span_of_forall_smul_mem (he i m),
+      fun i m _ => smul_mem_span_of_forall_smul_mem (hf i m),
+      fun y _ => smul_mem_span_of_forall_smul_mem (htorus _ (k_mem_integralFormTorus D y)),
+      fun i m _ => smul_mem_span_of_forall_smul_mem fun w hw => ?_,
+      fun y c m _ => smul_mem_span_of_forall_smul_mem
+        (htorus _ (toralBinomial_mem_integralFormTorus D y c m))⟩
+  -- For general `v` the simple-coroot binomials need not lie in the toral part.
+  obtain ⟨mu, hmu⟩ := hs w hw
+  obtain ⟨a, ha⟩ := exists_toralBinomial_simpleTorus_smul_eq hmu i 0 m
+  rw [simpleToralBinomial_def, ha, algebraMap_smul]
+  exact Submodule.smul_mem _ a (Submodule.subset_span hw)
 
 end IntegralForm
 
