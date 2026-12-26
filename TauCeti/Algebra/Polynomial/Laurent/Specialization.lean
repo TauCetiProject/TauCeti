@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangeFree
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+import TauCeti.Algebra.Polynomial.Laurent.Augmentation
 
 /-!
 # Specializing Laurent modules at a unit
@@ -38,6 +39,8 @@ turning multiplication by `q` into multiplication by `ε`.
 ## Main results
 
 * `TauCeti.LaurentSpecialization.mk_smul`: a Laurent scalar acts on `N_ε` by its value at `ε`.
+* `TauCeti.LaurentSpecialization.mk_eq_zero_iff`: the elements that vanish at `q = ε` are the
+  differences `q y - ε y`.
 * `TauCeti.LaurentSpecialization.lift_mk` and `TauCeti.LaurentSpecialization.hom_ext`: the
   universal property.
 * `TauCeti.LaurentSpecialization.isBaseChange`: the specialization is the base change along
@@ -91,6 +94,13 @@ theorem mk_smul (p : R[T;T⁻¹]) (x : N) : p • mk ε x = laurentEval ε p •
   rw [sub_smul, algebraMap_smul] at hmem
   rw [mk_apply, mk_apply, ← Submodule.Quotient.mk_smul, Submodule.Quotient.eq]
   exact hmem
+
+/-- **The elements that vanish at `q = ε` are the differences `q y - ε y`.** -/
+theorem mk_eq_zero_iff {x : N} :
+    mk ε x = 0 ↔ ∃ y : N, (T 1 : R[T;T⁻¹]) • y - (ε : R) • y = x := by
+  rw [mk_apply, Submodule.Quotient.mk_eq_zero, ker_laurentEval,
+    Submodule.ideal_span_singleton_smul, Submodule.mem_smul_pointwise_iff_exists]
+  simp only [Submodule.mem_top, true_and, sub_smul, C_eq_algebraMap, algebraMap_smul]
 
 variable {A : Type*} [AddCommGroup A] [Module R A]
 

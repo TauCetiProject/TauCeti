@@ -197,6 +197,18 @@ theorem semilinearEndOfPoint_injective [Module.Flat A (A ⊗[R] V)] {σ : A →�
   funext x
   rw [Function.comp_apply, semilinearEndOfPoint_apply, h]
 
+/-- For an automorphism `σ` of `A`, the semilinear action of a point of a Hopf algebra is
+bijective. -/
+theorem semilinearEndOfPoint_bijective (σ : A ≃ₐ[R] A) (b : WithConv (H →ₐ[R] A)) :
+    Function.Bijective (semilinearEndOfPoint V (σ : A →ₐ[R] A) b) := by
+  have h (c : WithConv (H →ₐ[R] A)) :
+      Function.LeftInverse (endOfPoint V c⁻¹.ofConv) (endOfPoint V c.ofConv) :=
+    LinearMap.congr_fun (endOfPoint_inv_comp V c)
+  have hb : Function.Bijective (endOfPoint V b.ofConv) :=
+    ⟨(h b).injective, fun x ↦ ⟨endOfPoint V b⁻¹.ofConv x, by simpa only [inv_inv] using h b⁻¹ x⟩⟩
+  rw [funext (semilinearEndOfPoint_apply (V := V) (σ : A →ₐ[R] A) b)]
+  exact hb.comp (σ.toLinearEquiv.rTensor V).bijective
+
 end HopfAlgebra
 
 end Comodule

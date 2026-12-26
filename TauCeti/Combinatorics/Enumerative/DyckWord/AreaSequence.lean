@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Composition
 public import Mathlib.Combinatorics.Enumerative.DyckWord
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Data.List.ChainOfFn
 
 /-!
 # Area sequences of Dyck paths
@@ -270,16 +271,26 @@ theorem apply_le (a : DyckArea n) (j : Fin n) : a j ≤ j := by
     simp only at *
     omega
 
+/-- The lists of areas of the rows of a Dyck path of size `n`, from the bottom row up, are the lists
+of length `n` whose first entry, if any, is `0` and in which each entry is at most one more than the
+previous one. -/
+theorem exists_ofFn_eq_iff {l : List ℕ} :
+    (∃ a : DyckArea n, List.ofFn a = l) ↔
+      l.length = n ∧ (∀ x ∈ l.head?, x = 0) ∧ l.IsChain fun x y => y ≤ x + 1 := by
+  constructor
+  · rintro ⟨a, rfl⟩
+    refine ⟨length_ofFn, ?_, isChain_ofFn.2 fun _ _ => a.apply_le_apply_add_one rfl⟩
+    cases n <;> simp
+  · rintro ⟨rfl, h0, hc⟩
+    refine ⟨⟨l.get, fun j hj => ?_, fun i j hij => ?_⟩, by simp⟩
+    · cases l with
+      | nil => exact j.elim0
+      | cons x l => simpa [Fin.ext (a := j) (b := 0) hj] using h0
+    · simpa [hij] using isChain_iff_getElem.1 hc i (by omega)
+
 private theorem validFrom_ofFn (a : DyckArea n) : ValidFrom 0 (List.ofFn a) := by
-  rw [validFrom_iff, isChain_iff_getElem]
-  refine ⟨fun x hx => ?_, fun i hi => ?_⟩
-  · cases n with
-    | zero => simp at hx
-    | succ m =>
-      simp only [ofFn_succ, head?_cons, Option.mem_def, Option.some.injEq] at hx
-      exact hx ▸ (a.apply_eq_zero_of_val_eq_zero rfl).le
-  · simp only [List.getElem_ofFn]
-    exact a.apply_le_apply_add_one rfl
+  obtain ⟨-, h0, hc⟩ := exists_ofFn_eq_iff.1 ⟨a, rfl⟩
+  exact validFrom_iff.2 ⟨fun x hx => (h0 x hx).le, hc⟩
 
 /-- The Dyck word of an area sequence: North steps are `U` and East steps are `D`, and the path
 is at height `a j` just before its `j`-th `U` step (`TauCeti.DyckArea.ofDyckWord_toDyckWord`,
