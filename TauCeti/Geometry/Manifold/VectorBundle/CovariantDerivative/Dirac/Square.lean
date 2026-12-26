@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Basic
 
 /-!
@@ -29,12 +28,11 @@ On a product `X = S¹ × Y` with the product metric and `T = ∂ₛ`, this is th
 
 `D² = -∇_T² + B_T² + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ)`,
 
-where `eᵢ` completes `T` to an orthonormal frame and `R` is the curvature of `∇`
-(`CovariantDerivative.curvatureOperator`). For the spin connection of a unitary connection `A`
-on the determinant line, the Riemannian part of `R(T, eᵢ)` vanishes on a product and
-`R(T, eᵢ) = F_A(T, eᵢ) / 2`, so that the last term is `(1 / 2) c₂(ds ∧ ι_T F_A)`; that
-identification of the curvature is not made here. The pairing of this term with a Seiberg–Witten
-spinor is computed in
+where `eᵢ` is an orthonormal basis of the tangent space and `R` is the curvature of `∇`. For the
+spin connection of a unitary connection `A` on the determinant line, the Riemannian part of
+`R(T, eᵢ)` vanishes on a product and `R(T, eᵢ) = F_A(T, eᵢ) / 2`, so that the last term is
+`(1 / 2) c₂(ds ∧ ι_T F_A)`; that identification of the curvature is not made here. The pairing of
+this term with a Seiberg–Witten spinor is computed in
 `TauCeti.SeibergWitten.re_inner_I_div_two_smul_ι_mul_ι_twoVectorContraction`.
 
 The identity rests on two properties of the product, assumed here at a single point `x`:
@@ -53,16 +51,13 @@ Expanding `D (D σ)` then gives
 
 `D² σ = -∇_T ∇_T σ + B_T (B_T σ) + c(T) (∇_T (B_T σ) - B_T (∇_T σ))`
 
-(`CovariantDerivative.diracOperator_diracOperator_eq`). The commutator of `∇_T` with `B_T` is a
-curvature term: if near `x` the fields `T, e₁, …, eₖ` form an orthonormal frame, each `c(eᵢ)` is
-parallel along `T` at `x` and the brackets `[T, eᵢ]` vanish at `x`, as for the coordinate
-field `∂ₛ` and fields lifted from `Y`, then
-
-`∇_T (B_T σ) - B_T (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ`
-
-at `x` (`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`), and the
-square of the Dirac operator is the displayed product formula
-(`CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureOperator`).
+(`CovariantDerivative.diracOperator_diracOperator_eq`). When `T` is parallel at `x` for a
+connection on the tangent bundle whose torsion vanishes there, the commutator of `∇_T` with `B_T`
+is the curvature term `∑ᵢ c(eᵢ) R(T, eᵢ) σ` in every orthonormal basis, and the square of the
+Dirac operator is the displayed product formula; both are proved in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Dirac.Weitzenbock`
+(`CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum` and
+`CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureTensor`).
 
 ## Main definitions
 
@@ -81,10 +76,6 @@ square of the Dirac operator is the displayed product formula
   unit vector `T`.
 * `CovariantDerivative.diracOperator_diracOperator_eq`:
   `D² σ = -∇_T ∇_T σ + B_T² σ + c(T) (∇_T (B_T σ) - B_T (∇_T σ))`.
-* `CovariantDerivative.covariantDerivative_transverseDiracOperator_sub_eq_sum`: the commutator
-  `∇_T B_T - B_T ∇_T` is `∑ᵢ c(eᵢ) R(T, eᵢ)` in a frame commuting with `T`.
-* `CovariantDerivative.diracOperator_diracOperator_eq_sum_curvatureOperator`:
-  `D² σ = -∇_T ∇_T σ + B_T² σ + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ`.
 
 ## References
 
@@ -273,76 +264,5 @@ theorem diracOperator_diracOperator_eq {x : M} (hTx : ‖T x‖ = 1)
     cov.diracOperator_eq_add_transverseDiracOperator c T (cov.transverseDiracOperator c T σ) x,
     map_add, hsq, map_sub]
   module
-
-/-- **The commutator of `∇_T` with the transverse Dirac operator is a curvature term.** Let
-`e₁, …, eₖ` be vector fields which, together with `T`, form an orthonormal frame near `x`.
-Suppose that at `x` each `c(eᵢ)` is parallel along `T` on the section `∇_{eᵢ} σ` and each
-bracket `[T, eᵢ]` vanishes. If `B_T σ` and the sections `c(eᵢ) ∇_{eᵢ} σ` are differentiable at
-`x`, then at `x`
-
-`∇_T (B_T σ) - B_T (∇_T σ) = ∑ᵢ c(eᵢ) R(T, eᵢ) σ`. -/
-theorem covariantDerivative_transverseDiracOperator_sub_eq_sum [VectorBundle ℝ F V]
-    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) {x : M}
-    (hframe : ∀ᶠ y in 𝓝 x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I y),
-      b none = T y ∧ ∀ i, b (some i) = e i y)
-    (hpar : ∀ i, cov (fun y ↦ c y (e i y) (cov σ y (e i y))) x (T x) =
-      c x (e i x) (cov (fun y ↦ cov σ y (e i y)) x (T x)))
-    (hbr : ∀ i, VectorField.mlieBracket I T (e i) x = 0)
-    (hdiff : ∀ i, MDiffAt (T% (fun y ↦ c y (e i y) (cov σ y (e i y)))) x)
-    (hB : MDiffAt (T% (cov.transverseDiracOperator c T σ)) x) :
-    cov (cov.transverseDiracOperator c T σ) x (T x) -
-        cov.transverseDiracOperator c T (fun y ↦ cov σ y (T y)) x =
-      ∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x) := by
-  -- Near `x` the transverse Dirac operator of `σ` is the frame sum `∑ᵢ c(eᵢ) ∇_{eᵢ} σ`.
-  set S : ι → Π y : M, V y := fun i y ↦ c y (e i y) (cov σ y (e i y)) with hS
-  have hsum : ∀ᶠ y in 𝓝 x, cov.transverseDiracOperator c T σ y = (∑ i, S i) y := by
-    filter_upwards [hframe] with y ⟨b, hb, he⟩
-    rw [cov.transverseDiracOperator_eq_sum c T σ b hb, Finset.sum_apply]
-    simp only [he, hS]
-  have hsumdiff : MDiffAt (T% (∑ i, S i)) x := by
-    simpa [Finset.sum_apply] using
-      MDifferentiableAt.sum_section (s := Finset.univ) fun i _ ↦ hdiff i
-  obtain ⟨b, hb, he⟩ := hframe.self_of_nhds
-  rw [cov.isCovariantDerivativeOnUniv.congr_of_eventuallyEq hB hsumdiff univ_mem hsum,
-    cov.isCovariantDerivativeOnUniv.sum fun i _ ↦ hdiff i,
-    cov.transverseDiracOperator_eq_sum c T _ b hb]
-  simp only [he, FunLike.coe_sum, Finset.sum_apply, hpar, ← Finset.sum_sub_distrib,
-    ← map_sub, curvatureOperator_def, hbr, map_zero, sub_zero]
-
-/-- **The square of the Dirac operator on a product.** Let `T` be a vector field and
-`e₁, …, eₖ` vector fields forming with `T` an orthonormal frame near `x`. Suppose that at `x`
-Clifford multiplication satisfies the Clifford relation `c(u) c(T) + c(T) c(u) = -2 ⟪u, T⟫` with
-`T`, that `c(T)` is parallel on `∇_T σ` and each `c(eᵢ)` parallel along `T` on `∇_{eᵢ} σ`, and that
-the brackets `[T, eᵢ]` vanish. Under the differentiability hypotheses at `x`, the square of the
-Dirac operator is
-
-`D (D σ) = -∇_T ∇_T σ + B_T (B_T σ) + c(T) ∑ᵢ c(eᵢ) R(T, eᵢ) σ`
-
-at `x`. These are the hypotheses met by the coordinate field `T = ∂ₛ` of a product `S¹ × Y`
-with the product metric, fields `eᵢ` lifted from an orthonormal frame of `Y`, and a Clifford
-multiplication compatible with `∇` and the Levi-Civita connection; checking them in that
-setting is not done here. -/
-theorem diracOperator_diracOperator_eq_sum_curvatureOperator [VectorBundle ℝ F V]
-    {ι : Type*} [Fintype ι] (e : ι → Π y : M, TangentSpace I y) {x : M}
-    (hframe : ∀ᶠ y in 𝓝 x, ∃ b : OrthonormalBasis (Option ι) ℝ (TangentSpace I y),
-      b none = T y ∧ ∀ i, b (some i) = e i y)
-    (hc : ∀ u w, c x u (c x (T x) w) + c x (T x) (c x u w) = -(2 * ⟪u, T x⟫) • w)
-    (hT : cov (fun y ↦ c y (T y) (cov σ y (T y))) x =
-      c x (T x) ∘L cov (fun y ↦ cov σ y (T y)) x)
-    (hpar : ∀ i, cov (fun y ↦ c y (e i y) (cov σ y (e i y))) x (T x) =
-      c x (e i x) (cov (fun y ↦ cov σ y (e i y)) x (T x)))
-    (hbr : ∀ i, VectorField.mlieBracket I T (e i) x = 0)
-    (h₁ : MDiffAt (T% (fun y ↦ c y (T y) (cov σ y (T y)))) x)
-    (hdiff : ∀ i, MDiffAt (T% (fun y ↦ c y (e i y) (cov σ y (e i y)))) x)
-    (hB : MDiffAt (T% (cov.transverseDiracOperator c T σ)) x) :
-    cov.diracOperator c (cov.diracOperator c σ) x =
-      -cov (fun y ↦ cov σ y (T y)) x (T x) +
-        cov.transverseDiracOperator c T (cov.transverseDiracOperator c T σ) x +
-          c x (T x) (∑ i, c x (e i x) (curvatureOperator cov T (e i) σ x)) := by
-  -- The unit length of `T x` is the norm of the basis vector `b none`.
-  obtain ⟨b, hb, -⟩ := hframe.self_of_nhds
-  have hTx : ‖T x‖ = 1 := hb ▸ b.orthonormal.1 none
-  rw [cov.diracOperator_diracOperator_eq c T hTx hc hT h₁ hB,
-    cov.covariantDerivative_transverseDiracOperator_sub_eq_sum c T e hframe hpar hbr hdiff hB]
 
 end CovariantDerivative

@@ -147,15 +147,21 @@ theorem toMvPowerSeries_unit (i : Unit) (w : PowerSeries R) : w.toMvPowerSeries 
 
 omit [DecidableEq σ] in
 /-- Substituting `χ(X_t)` for every variable `X_t` in a one-variable series `g` placed in the
-variable `X_s` gives the composite `g(χ)` placed in `X_s`. -/
-theorem subst_toMvPowerSeries_toMvPowerSeries {R : Type*} [CommRing R] {χ : PowerSeries R}
-    (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
+variable `X_s` gives the composite `g(χ)` placed in `X_s`. The series `χ` may have coefficients in
+an algebra over the coefficient ring of `g`. -/
+theorem subst_toMvPowerSeries_toMvPowerSeries {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {χ : PowerSeries S} (hχ : constantCoeff χ = 0) (g : PowerSeries R) (s : σ) :
     (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t) =
       toMvPowerSeries s (g.subst χ) := by
-  rw [subst_toMvPowerSeries (MvPowerSeries.HasSubst.toMvPowerSeries hχ),
-    toMvPowerSeries_eq_subst (f := g.subst χ),
-    subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s),
-    ← toMvPowerSeries_eq_subst]
+  have hb := MvPowerSeries.HasSubst.toMvPowerSeries (σ := σ) hχ
+  calc (g.toMvPowerSeries s).subst (fun t ↦ χ.toMvPowerSeries t)
+      = g.subst (χ.toMvPowerSeries s) := by
+        rw [toMvPowerSeries_eq_subst, subst_def,
+          MvPowerSeries.subst_comp_subst_apply (HasSubst.X s).const hb, MvPowerSeries.subst_X hb,
+          subst_def]
+    _ = toMvPowerSeries s (g.subst χ) := by
+        rw [toMvPowerSeries_eq_subst, toMvPowerSeries_eq_subst,
+          subst_comp_subst_apply (HasSubst.of_constantCoeff_zero' hχ) (HasSubst.X s)]
 
 end PowerSeries
 

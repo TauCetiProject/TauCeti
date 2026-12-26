@@ -12,6 +12,7 @@ import Mathlib.Algebra.AddConstMap.Basic
 import Mathlib.Dynamics.FixedPoints.Topology
 import Mathlib.Tactic.Ring
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.SpecificLimits.Basic
 
@@ -57,7 +58,9 @@ Finite products of geometric series converge unconditionally over all exponent v
 giving the product Cauchy kernel expansion. Over a complete normed field, the Lambert series
 `∑_{n ≥ 1} f(qⁿw)` is the power series `∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)` in `w` for every
 power series `f(z) = ∑_{k ≥ 0} c(k) z^(k + 1)` whose coefficients grow slowly enough. This applies
-to `z / (1 - z)²`, `z² / (1 - z)³` and `z / (1 - z)³`, whose coefficients are binomial.
+to `z / (1 - z)²`, `z² / (1 - z)³` and `z / (1 - z)³`, whose coefficients are binomial. The
+underlying double series converges in every complete seminormed ring
+(`Summable.summable_lambert`).
 
 The geometric weights `(1 - q) qᵏ` sum to `1` and have mean `q / (1 - q)`, so over a normed
 field they average an affine function `c k + B` of `k` to `c q / (1 - q) + B`. For `‖d‖ > 1` the
@@ -489,6 +492,28 @@ theorem hasSum_prod_geometric_div {𝕜 ι : Type*} [NormedField 𝕜] [Fintype 
     simp only [← Finset.prod_mul_distrib, div_eq_mul_inv]
   · simp only [← Finset.prod_mul_distrib, ← div_eq_mul_inv, heq]
 
+/-- If `∑ₖ ‖c(k)‖ ‖q w‖ᵏ` converges and `‖q‖ < 1`, then the double series
+`∑_{n, k ≥ 1} c(k - 1) (qⁿw)ᵏ` behind a Lambert series is summable. -/
+theorem _root_.Summable.summable_lambert {R : Type*} [SeminormedRing R] [CompleteSpace R]
+    {c : ℕ → R} {q w : R} (hc : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ k) (hq : ‖q‖ < 1) :
+    Summable fun p : ℕ × ℕ ↦ c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1) := by
+  have hz (n : ℕ) : ‖q ^ (n + 1) * w‖ ≤ ‖q‖ ^ n * ‖q * w‖ := by
+    rcases n.eq_zero_or_pos with rfl | hn
+    · simp
+    · rw [pow_succ, mul_assoc]
+      exact norm_mul_le_of_le (norm_pow_le' q hn) le_rfl
+  have hc' : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ (k + 1) := by
+    simpa only [pow_succ, mul_assoc] using hc.mul_right ‖q * w‖
+  refine .of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg _) hq).mul_of_nonneg hc'
+    (fun _ ↦ by positivity) (fun _ ↦ by positivity)) fun p ↦ ?_
+  calc ‖c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1)‖
+      ≤ ‖c p.2‖ * (‖q‖ ^ p.1 * ‖q * w‖) ^ (p.2 + 1) :=
+        norm_mul_le_of_le le_rfl ((norm_pow_le' _ p.2.succ_pos).trans (by gcongr; exact hz _))
+    _ ≤ ‖q‖ ^ p.1 * (‖c p.2‖ * ‖q * w‖ ^ (p.2 + 1)) := by
+        rw [mul_pow, mul_left_comm]
+        gcongr
+        exact pow_le_of_le_one (by positivity) (pow_le_one₀ (norm_nonneg _) hq.le) p.2.succ_ne_zero
+
 /-- **Lambert series.** If `f(z) = ∑_{k ≥ 0} c(k) z^(k + 1)` on the open unit disc and
 `∑ₖ ‖c(k)‖ ‖q w‖ᵏ` converges, then `∑_{n ≥ 1} f(qⁿw) = ∑_{k ≥ 1} c(k - 1) qᵏ wᵏ / (1 - qᵏ)`
 for `‖q‖ < 1` and `‖q w‖ < 1`. -/
@@ -499,24 +524,9 @@ theorem _root_.Summable.hasSum_lambert [CompleteSpace K] {c : ℕ → K} {f : K 
     HasSum (fun k : ℕ ↦ c k * q ^ (k + 1) / (1 - q ^ (k + 1)) * w ^ (k + 1))
       (∑' n : ℕ, f (q ^ (n + 1) * w)) := by
   set F : ℕ × ℕ → K := fun p ↦ c p.2 * (q ^ (p.1 + 1) * w) ^ (p.2 + 1) with hF
-  have hz (n : ℕ) : ‖q ^ (n + 1) * w‖ = ‖q‖ ^ n * ‖q * w‖ := by
-    rw [pow_succ, mul_assoc, norm_mul, norm_pow]
-  have hqn (n : ℕ) : ‖q‖ ^ n ≤ 1 := pow_le_one₀ (norm_nonneg _) hq.le
-  have hbound (p : ℕ × ℕ) : ‖F p‖ ≤ ‖q‖ ^ p.1 * (‖c p.2‖ * ‖q * w‖ ^ (p.2 + 1)) := by
-    rw [hF, norm_mul, norm_pow, hz, mul_pow, mul_left_comm]
-    gcongr
-    exact pow_le_of_le_one (by positivity) (hqn p.1) (Nat.succ_ne_zero _)
-  have hc' : Summable fun k ↦ ‖c k‖ * ‖q * w‖ ^ (k + 1) := by
-    simpa only [pow_succ, mul_assoc] using hc.mul_right ‖q * w‖
-  have hs : Summable F :=
-    Summable.of_norm_bounded ((summable_geometric_of_lt_one (norm_nonneg _) hq).mul_of_nonneg hc'
-      (fun _ ↦ by positivity) (fun _ ↦ by positivity)) hbound
-  have hrow (n : ℕ) : HasSum (fun k ↦ F (n, k)) (f (q ^ (n + 1) * w)) := by
-    have hlt : ‖q ^ (n + 1) * w‖ < 1 := by
-      rw [hz]
-      calc ‖q‖ ^ n * ‖q * w‖ ≤ 1 * ‖q * w‖ := by gcongr; exact hqn n
-        _ < 1 := by rwa [one_mul]
-    exact hf _ hlt
+  have hs : Summable F := hc.summable_lambert hq
+  have hrow (n : ℕ) : HasSum (fun k ↦ F (n, k)) (f (q ^ (n + 1) * w)) :=
+    hf _ ((norm_pow_mul_le_norm_pow_mul hq.le w (Nat.le_add_left 1 n)).trans_lt (by rwa [pow_one]))
   have hcol (k : ℕ) :
       HasSum (fun n ↦ F (n, k)) (c k * q ^ (k + 1) / (1 - q ^ (k + 1)) * w ^ (k + 1)) := by
     have hξ : ‖q ^ (k + 1)‖ < 1 := by

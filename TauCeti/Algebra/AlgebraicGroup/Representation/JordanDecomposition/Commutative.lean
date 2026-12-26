@@ -390,9 +390,7 @@ theorem semisimplePartBialgHom_comp_self :
 /-- The points fixed by the semisimple-part endomorphism are exactly the semisimple points. -/
 theorem mapDomain_semisimplePartBialgHom_eq_self_iff (g : WithConv (H →ₐ[k] k)) :
     BialgHom.mapDomain (semisimplePartBialgHom k H) g = g ↔ IsSemisimplePoint g := by
-  rw [mapDomain_semisimplePartBialgHom]
-  refine ⟨fun h ↦ h ▸ isSemisimplePoint_semisimplePart g, fun h ↦ ?_⟩
-  exact semisimplePart_eq_self k H k ((isSemisimplePoint_def g).mp h)
+  rw [mapDomain_semisimplePartBialgHom, isSemisimplePoint_iff_semisimplePart_eq_self]
 
 /-- The kernel of the semisimple-part endomorphism on points consists exactly of the unipotent
 points. -/

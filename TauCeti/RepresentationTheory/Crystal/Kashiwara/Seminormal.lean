@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Option.Iterate
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Hom
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.UpperSeminormal
 
 /-!
 # Seminormal Kashiwara crystals
@@ -40,6 +40,8 @@ seminormal crystals inducing a bijection `B₁ ⊔ {0} → B₂ ⊔ {0}` is a st
 * `TauCeti.KashiwaraCrystal.IsSeminormal.trivial`: the trivial crystal is seminormal.
 * `TauCeti.KashiwaraCrystal.not_isSeminormal_ofWeight`,
   `TauCeti.KashiwaraCrystal.not_isSeminormal_elementary`: `T_λ` and `Bᵢ` are not seminormal.
+* `TauCeti.KashiwaraCrystal.not_isSeminormal_of_f_ne_none`: neither is a nonempty crystal in which
+  some lowering operator never vanishes.
 * `TauCeti.KashiwaraCrystal.tensor_e_eq_none_iff`, `TauCeti.KashiwaraCrystal.tensor_f_eq_none_iff`:
   the vanishing of the root operators on a tensor product of seminormal crystals.
 * `TauCeti.KashiwaraCrystal.IsSeminormal.tensor`: the tensor product of seminormal crystals is
@@ -94,15 +96,23 @@ namespace IsSeminormal
 variable {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) (i : ι) (x : B)
 include hc
 
-theorem zero_le_ε : 0 ≤ c.ε i x := (isSeminormal_iff.1 hc i x).1
+/-- Seminormal crystals are upper seminormal. -/
+theorem isUpperSeminormal : c.IsUpperSeminormal := ⟨hc.isSome_iterate_e_iff⟩
+
+theorem zero_le_ε : 0 ≤ c.ε i x := hc.isUpperSeminormal.zero_le_ε i x
 
 theorem zero_le_φ : 0 ≤ c.φ i x := (isSeminormal_iff.1 hc i x).2.2.1
 
 /-- In a seminormal crystal `eᵢ b = 0` exactly when `εᵢ b = 0`. -/
-theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 := (isSeminormal_iff.1 hc i x).2.1
+theorem e_eq_none_iff : c.e i x = none ↔ c.ε i x = 0 :=
+  hc.isUpperSeminormal.e_eq_none_iff i x
 
 /-- In a seminormal crystal `fᵢ b = 0` exactly when `φᵢ b = 0`. -/
 theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 hc i x).2.2.2
+
+/-- In a seminormal crystal every `fᵢ`-string stops. -/
+theorem exists_iterate_f_eq_none : ∃ n, Option.iterate (c.f i) n x = none :=
+  Option.exists_iterate_eq_none_of_isSome_imp_le fun n => (hc.isSome_iterate_f_iff i n x).1
 
 end IsSeminormal
 
@@ -127,6 +137,14 @@ theorem not_isSeminormal_elementary [DecidableEq ι] (i : ι) : ¬(elementary D 
   have := h.zero_le_ε i 1
   rw [elementary_ε_self] at this
   exact absurd (WithBot.coe_le_coe.1 this) (by norm_num)
+
+/-- A nonempty crystal in which some lowering operator never vanishes is not seminormal. -/
+theorem not_isSeminormal_of_f_ne_none [Nonempty B] {c : KashiwaraCrystal D B} {i : ι}
+    (hf : ∀ x, c.f i x ≠ none) : ¬c.IsSeminormal := by
+  intro hc
+  obtain ⟨n, hn⟩ := hc.exists_iterate_f_eq_none i (Classical.arbitrary B)
+  exact Option.isSome_iff_ne_none.1
+    (Option.isSome_iterate (fun x => Option.isSome_iff_ne_none.2 (hf x)) n _) hn
 
 /-! ### Tensor products -/
 

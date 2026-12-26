@@ -23,6 +23,7 @@ import TauCeti.Topology.Algebra.Module.AutomaticContinuity
 import TauCeti.Topology.Algebra.Module.Finite
 import TauCeti.Topology.Algebra.Module.Submodule
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.FiniteModule
+import TauCeti.Topology.Maps.OpenQuotient
 
 /-!
 # Functions that are continuous into a finitely generated submodule
@@ -68,6 +69,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   disjoint unions, and on finite jointly surjective families of continuous maps from compact spaces
   to a Hausdorff space.
 * `TauCeti.FGContinuous.of_iUnion_isOpen`: FG-continuity can be tested on a finite open cover.
+* `IsLocallyConstant.fgContinuous_apply`: a locally constant choice among FG-continuous functions on
+  a compact space is FG-continuous.
 * `TauCeti.fgContinuous_pi_iff`: a function to a finite product of modules is FG-continuous exactly
   when its coordinates are.
 * `TauCeti.fgContinuous_iff_continuous_and_exists_fg`: comparison with continuity for a Hausdorff
@@ -77,6 +80,8 @@ FG-continuous functions with a linear or bilinear map that is a local variable; 
   generated open submodule.
 * `IsAdic.fgContinuous_iff`: over an `I`-adic ring, the topology on the finitely generated submodule
   is the `I`-adic one.
+* `IsAdic.fgContinuous_comp_iff_of_injective`: over a noetherian `I`-adic ring, FG-continuity can be
+  tested after an injective linear map.
 * `TauCeti.fgContinuous_iff_exists_sum_smul`: over a noetherian profinite ring, the FG-continuous
   functions are the finite sums `s ↦ ∑ i, c i s • m i` with `c i` continuous.
 * `TauCeti.fgContinuous_comp_iff_of_injective`: over a noetherian profinite ring, FG-continuity can
@@ -272,13 +277,22 @@ theorem of_iUnion_isOpen {ι : Type*} [Finite ι] {U : ι → Set S} (hU : ∀ i
         ⟨⟨i, s, hi⟩, rfl⟩
   exact hq.fgContinuous_iff.2 (fgContinuous_sigma_iff.2 hf)
 
+/-- On a compact space, a function that is chosen among FG-continuous functions `F i` by a locally
+constant index `q` is FG-continuous. -/
+theorem _root_.IsLocallyConstant.fgContinuous_apply [CompactSpace S] {ι : Type*} {q : S → ι}
+    (hq : IsLocallyConstant q) {F : ι → S → M} (hF : ∀ i, FGContinuous R (F i)) :
+    FGContinuous R fun s ↦ F (q s) s := by
+  have := hq.range_finite.to_subtype
+  refine (isOpenQuotientMap_sigma_val_of_isOpen (U := fun i : Set.range q ↦ q ⁻¹' {i.val})
+    (fun i ↦ hq.isOpen_fiber i) fun s ↦ ⟨⟨q s, s, rfl⟩, rfl⟩).isQuotientMap.fgContinuous_iff.2
+      (fgContinuous_sigma_iff.2 fun i ↦ ?_)
+  have h (s : q ⁻¹' {i.val}) : q s = i := s.property
+  simpa only [h] using (hF i).comp continuous_subtypeVal
+
 /-- A locally constant function on a compact space is FG-continuous. -/
 theorem of_isLocallyConstant [CompactSpace S] (hf : IsLocallyConstant f) :
     FGContinuous R f :=
-  ⟨.span R (Set.range f), fun s ↦ Submodule.subset_span ⟨s, rfl⟩,
-    Submodule.fg_span hf.range_finite,
-    @IsLocallyConstant.continuous _ _ _ (moduleTopology R _) _
-      (IsLocallyConstant.desc _ Subtype.val hf Subtype.val_injective)⟩
+  hf.fgContinuous_apply (F := fun m _ ↦ m) .const
 
 /-- An FG-continuous function to a topological module is continuous. -/
 protected theorem continuous [TopologicalSpace M] [ContinuousAdd M] [ContinuousSMul R M]
@@ -443,6 +457,31 @@ theorem _root_.IsAdic.fgContinuous_iff {R S M : Type*} [CommRing R] [Topological
   refine TauCeti.fgContinuous_iff.trans (exists₂_congr fun N _ ↦ and_congr_right fun hN ↦ ?_)
   have : Module.Finite R N := .of_fg hN
   rw [hI.adicModuleTopology_eq_moduleTopology]
+
+/-- Over a noetherian `I`-adic ring, FG-continuity can be tested after an injective linear map. -/
+theorem _root_.IsAdic.fgContinuous_comp_iff_of_injective {R S M M' : Type*} [CommRing R]
+    [TopologicalSpace R] [IsNoetherianRing R] [TopologicalSpace S] [AddCommGroup M] [Module R M]
+    [AddCommGroup M'] [Module R M'] {I : Ideal R} (hI : IsAdic I) {f : S → M} (φ : M →ₗ[R] M')
+    (hφ : Function.Injective φ) :
+    FGContinuous R (fun s ↦ φ (f s)) ↔ FGContinuous R f := by
+  refine ⟨fun hf ↦ ?_, fun hf ↦ hf.map φ⟩
+  obtain ⟨N, h, hN, hf⟩ := hI.fgContinuous_iff.1 hf
+  have : Module.Finite R N := .of_fg hN
+  -- `P` is the part of `N` in the range of `φ`; it is finitely generated because `R` is noetherian.
+  let P : Submodule R N := (LinearMap.range φ).comap N.subtype
+  let _ : TopologicalSpace N := I.adicModuleTopology N
+  let _ : TopologicalSpace P := I.adicModuleTopology P
+  have : IsModuleTopology R P := ⟨hI.adicModuleTopology_eq_moduleTopology⟩
+  -- By the Artin–Rees lemma, the `I`-adic topology of `P` is the subspace topology.
+  have hP : IsEmbedding P.subtype := P.isEmbedding_subtype_adicModuleTopology I
+  have hfP (s : S) : (⟨φ (f s), h s⟩ : N) ∈ P := by simp [P]
+  have hg : Continuous fun s ↦ (⟨_, hfP s⟩ : P) := hP.continuous_iff.2 hf
+  let ψ : P →ₗ[R] M := (LinearEquiv.ofInjective φ hφ).symm ∘ₗ
+    (N.subtype ∘ₗ P.subtype).codRestrict (LinearMap.range φ) fun x ↦
+      Submodule.mem_comap.1 x.property
+  have hψ (s : S) : ψ ⟨_, hfP s⟩ = f s := by
+    simp [ψ, LinearEquiv.symm_apply_eq, Subtype.ext_iff]
+  simpa only [hψ] using FGContinuous.of_continuous hg ψ
 
 /-- Over a noetherian profinite ring, the FG-continuous functions are the finite linear combinations
 of elements of the module with continuous coefficients. -/

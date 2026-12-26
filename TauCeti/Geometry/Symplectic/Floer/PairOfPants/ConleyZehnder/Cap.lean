@@ -45,8 +45,9 @@ along `γ_∞`, so the frame carries the propagator of `S_∞` to the reversal o
 enters with the opposite sign.
 
 The hypothesis on the jet coefficient field `C` is about its values on the ends in the frame.
-That the linearized Floer operator of a solution satisfies it is not proved here. The loops `S_q`
-are asked to be `C³`, as in the index formula in terms of propagators.
+The linearized Floer operator along a solution on a closed symplectic manifold, read in a unitary
+frame, satisfies it (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization`).
+The loops `S_q` are asked to be `C³`, as in the index formula in terms of propagators.
 
 ## Main results
 

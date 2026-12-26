@@ -62,6 +62,9 @@ determined by `wt`, `eᵢ` and `εᵢ`.
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
   operator fixes an element.
+* `TauCeti.KashiwaraCrystal.reflTransGen_f`: if only one element is sent to `0` by every raising
+  operator, and the raising operators lower a function with values in the natural numbers, then
+  every element is obtained from that one by lowering operators.
 
 ## References
 
@@ -197,6 +200,21 @@ theorem φ_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) 
 theorem ε_of_iterate_f_eq_some {n : ℕ} {x y : B} (h : Option.iterate (c.f i) n x = some y) :
     c.ε i y = c.ε i x + (n : WithBot ℤ) := by
   rw [Option.eq_add_nsmul_of_iterate_eq_some (fun _ _ => c.ε_of_f_eq_some) h, nsmul_one]
+
+/-- **Generation by lowering operators.** Suppose that the raising operators of a crystal lower a
+function `r` with values in the natural numbers, and that `u` is the only element that every raising
+operator sends to `0`. Then every element is obtained from `u` by lowering operators. -/
+theorem reflTransGen_f {c : KashiwaraCrystal D B} {r : B → ℕ}
+    (hr : ∀ {i x y}, c.e i x = some y → r y < r x) {u : B}
+    (hu : ∀ x, (∀ i, c.e i x = none) → x = u) (x : B) :
+    Relation.ReflTransGen (fun x y => ∃ i, c.f i x = some y) u x := by
+  induction hk : r x using Nat.strong_induction_on generalizing x with
+  | _ k ih =>
+    by_cases h : ∀ i, c.e i x = none
+    · exact hu x h ▸ Relation.ReflTransGen.refl
+    · obtain ⟨i, hi⟩ := not_forall.1 h
+      obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 hi
+      exact (ih (r y) (hk ▸ hr hy) y rfl).tail ⟨i, c.f_eq_some_iff.2 hy⟩
 
 end Basic
 

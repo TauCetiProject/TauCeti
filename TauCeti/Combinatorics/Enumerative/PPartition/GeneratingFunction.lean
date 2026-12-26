@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Antidiag.Pi
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import TauCeti.Algebra.Order.Antidiag.Pi
 public import TauCeti.Combinatorics.Enumerative.PPartition
-import Mathlib.Order.Interval.Finset.Fin
+import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -109,13 +109,7 @@ theorem pPartitionGenFun_eq_sum_pPartitionGenFun_comp [LinearOrder L] {γ : P �
   rw [← card_eq_sum_ones]
   -- composing with `w` matches the functions on `P` with the functions on `Fin n`, preserving
   -- the size
-  refine card_nbij' (· ∘ w.val) (· ∘ w.val.symm) (fun f hf => ?_) (fun g hg => ?_)
-    (fun f _ => by simp [Function.comp_assoc]) (fun g _ => by simp [Function.comp_assoc])
-  · rw [mem_coe, mem_filter, mem_piAntidiag] at hf ⊢
-    exact ⟨⟨(Equiv.sum_comp w.val f).trans hf.1.1, by simp⟩, hf.2⟩
-  · rw [mem_coe, mem_filter, mem_piAntidiag] at hg ⊢
-    refine ⟨⟨(Equiv.sum_comp w.val.symm g).trans hg.1.1, by simp⟩, ?_⟩
-    simpa [Function.comp_assoc] using hg.2
+  exact card_filter_piAntidiag_univ_comp m w.val (IsPPartition (γ ∘ w.val))
 
 end GenFun
 
@@ -349,16 +343,9 @@ theorem pPartitionGenFun_orderDual_mul_prod_one_sub_X_pow {P : Type*} [PartialOr
     (OrderDual.toDual.injective.comp (hγ.comp OrderDual.ofDual.injective))
     ((Fintype.card_orderDual P).trans hn)]
   -- reading a linear extension of `P` backwards gives one of `Pᵒᵈ`
-  refine (Fintype.sum_equiv ((Equiv.equivCongr Fin.revPerm OrderDual.toDual).subtypeEquiv
-    fun w => ?_) _ _ fun w => ?_).symm
-  · have hw : ⇑(Equiv.equivCongr Fin.revPerm OrderDual.toDual w).symm =
-        Fin.rev ∘ w.symm ∘ OrderDual.ofDual :=
-      funext fun s => (Equiv.symm_apply_eq _).mpr (by simp)
-    rw [hw]
-    exact ⟨fun h => Fin.rev_strictAnti.comp h.dual_left, fun h s t hst =>
-      Fin.rev_lt_rev.mp (h (OrderDual.toDual_lt_toDual.mpr hst))⟩
-  · rw [← comaj_descentSet_toDual_comp_rev]
-    exact congrArg (fun u => (X : R⟦X⟧) ^ comaj (descentSet u) n) (funext fun i => by simp)
+  refine (Fintype.sum_equiv (LinExt.dualEquiv P n) _ _ fun w => ?_).symm
+  rw [← comaj_descentSet_toDual_comp_rev]
+  exact congrArg (fun u => (X : R⟦X⟧) ^ comaj (descentSet u) n) (funext fun i => by simp)
 
 end Stanley
 

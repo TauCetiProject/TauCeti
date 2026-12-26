@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.HittingTime
 import Mathlib.Order.Int.ConditionallyCompleteOrder
 import TauCeti.Order.SuccPred.IntermediateValue
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Basic properties and composition identities for hitting times
@@ -57,6 +58,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   values since the start below `y`.
 * `MeasureTheory.hittingAfter_comp`: postcomposing the process pulls back the target set.
 * `Set.MapsTo.hittingAfter_comp_le`: monotonicity under `Set.MapsTo`.
+* `Function.hittingAfter_le_natCast_iff`, `Function.hittingAfter_eq_natCast_iff`: in discrete time,
+  the sublevel and exact-hit characterizations at a time cast from `ℕ`.
 * `Function.Injective.hittingAfter_singleton`: singleton hitting times under injective state
   maps.
 * `MeasureTheory.hittingAfter_succ_of_notMem`, `MeasureTheory.hittingBtwn_succ_of_notMem`:
@@ -133,6 +136,18 @@ theorem Function.hittingAfter_eq_of_le_hittingAfter {ι α : Type*}
   intro t ht htB
   have hnt := h.trans (hittingAfter_le_of_mem ht htB)
   exact hittingAfter_le_of_mem (WithTop.coe_le_coe.mp hnt) htB
+
+/-- In discrete time, the first hit from time `m` on is at most `n` exactly when the path hits the
+target at some time in `[m, n]`, with `n` cast to `WithTop ℕ` as a natural number. -/
+theorem Function.hittingAfter_le_natCast_iff {α : Type*} {f : ℕ → α} {A : Set α} {m n : ℕ} :
+    hittingAfter f A m ≤ n ↔ ∃ j ∈ Set.Icc m n, f j ∈ A := by
+  rw [Nat.cast_withTop, hittingAfter_le_iff]
+
+/-- In discrete time, the first hit from time `m` on is at `n` exactly when the path hits the target
+at `n` and avoids it at the times in `[m, n)`, with `n` cast to `WithTop ℕ` as a natural number. -/
+theorem Function.hittingAfter_eq_natCast_iff {α : Type*} {f : ℕ → α} {A : Set α} {m n : ℕ} :
+    hittingAfter f A m = n ↔ m ≤ n ∧ f n ∈ A ∧ ∀ j ∈ Set.Ico m n, f j ∉ A := by
+  rw [Nat.cast_withTop, hittingAfter_eq_iff]
 
 namespace MeasureTheory
 
@@ -351,13 +366,10 @@ theorem eNorm_stoppedProcess_hittingAfter_le_max (u : ι → Ω → E) (a : ℝ�
     (hnj : n ≤ j) (hjk : j ≤ k) (ω : Ω) :
     ‖stoppedProcess u (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) j ω‖ₑ ≤
       max a ‖stoppedProcess u
-        (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) k ω‖ₑ := by
-  set τ := fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n
-  rcases le_or_gt (τ ω) j with h | h
-  · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
-    exact le_max_right _ _
-  · rw [stoppedProcess_eq_of_le h.le]
-    exact (Set.notMem_Ioi.1 (Function.notMem_of_lt_hittingAfter hnj h)).trans (le_max_left _ _)
+        (fun ω ↦ Function.hittingAfter (fun i ↦ ‖u i ω‖ₑ) (Set.Ioi a) n) k ω‖ₑ :=
+  eNorm_stoppedProcess_le_max
+    (fun h ↦ Set.notMem_Ioi.1
+      (Function.notMem_of_lt_hittingAfter (f := fun i ↦ ‖u i ω‖ₑ) hnj h)) hjk
 
 end FirstCrossing
 

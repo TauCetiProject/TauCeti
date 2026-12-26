@@ -21,9 +21,10 @@ that a section of `M^~` over `D(f)` vanishing on `D(f g)` is killed by a power o
 
 If multiplication by `r : R` is bijective on an `R`-module `M`, then every power of `r` acts
 invertibly. Consequently the identity of `M` is a localization map at the powers of `r`, and `M`
-inherits a module structure over `Localization.Away r`. This is useful when a module is described
-by divisibility rather than by an existing action of the localized ring; in particular, it turns a
-uniquely `r`-divisible abelian group into a module over `R[r⁻¹]`.
+inherits a module structure over every localization `E` of `R` away from `r`. This is useful when a
+module is described by divisibility rather than by an existing action of the localized ring; in
+particular, for `R = ℤ` it turns a uniquely `r`-divisible abelian group into a module over
+`ℤ[r⁻¹]`.
 
 ## Main statements
 
@@ -36,10 +37,11 @@ uniquely `r`-divisible abelian group into a module over `R[r⁻¹]`.
   element of a submonoid `S` acts bijectively, the identity is a localization map at `S`.
 * `Function.Bijective.isLocalizedModule_id_powers`: if multiplication by `r` is bijective, the
   identity is a localization map at the powers of `r`.
-* `Function.Bijective.localizationAwayModule`: the induced `Localization.Away r`-module structure,
-  extending the original action by `Function.Bijective.isScalarTower_localizationAwayModule`.
+* `Function.Bijective.localizationAwayModule`: the induced module structure over a localization
+  `E` of `R` away from `r`, extending the original action by
+  `Function.Bijective.isScalarTower_localizationAwayModule`.
 * `TauCeti.bijective_smul_of_localizationAwayModule`: conversely, multiplication by `r` is bijective
-  on any `Localization.Away r`-module extending the `R`-action.
+  on any module over such an `E` extending the `R`-action.
 -/
 
 public section
@@ -90,21 +92,22 @@ theorem isLocalizedModule_id_powers (h : Function.Bijective fun x : M ↦ r • 
     rw [← smul_iterate]
     exact h.iterate n
 
-/-- The module structure over `R[r⁻¹]` on an `R`-module on which multiplication by `r` is
-bijective. Its restriction to `R` is the original module structure, as recorded by
+/-- The module structure over a localization `E = R[r⁻¹]` on an `R`-module on which multiplication
+by `r` is bijective. Its restriction to `R` is the original module structure, as recorded by
 `Function.Bijective.isScalarTower_localizationAwayModule`. -/
 @[instance_reducible]
-noncomputable def localizationAwayModule (h : Function.Bijective fun x : M ↦ r • x) :
-    Module (Localization.Away r) M := by
+noncomputable def localizationAwayModule (h : Function.Bijective fun x : M ↦ r • x) (E : Type*)
+    [CommSemiring E] [Algebra R E] [IsLocalization.Away r E] : Module E M := by
   let _ : IsLocalizedModule (Submonoid.powers r) (LinearMap.id : M →ₗ[R] M) :=
     h.isLocalizedModule_id_powers
   exact IsLocalizedModule.module (Submonoid.powers r) (LinearMap.id : M →ₗ[R] M)
 
 /-- The localized scalar action supplied by `Function.Bijective.localizationAwayModule` extends
 the original `R`-module structure. -/
-theorem isScalarTower_localizationAwayModule (h : Function.Bijective fun x : M ↦ r • x) :
-    letI : Module (Localization.Away r) M := h.localizationAwayModule
-    IsScalarTower R (Localization.Away r) M := by
+theorem isScalarTower_localizationAwayModule (h : Function.Bijective fun x : M ↦ r • x)
+    (E : Type*) [CommSemiring E] [Algebra R E] [IsLocalization.Away r E] :
+    letI : Module E M := h.localizationAwayModule E
+    IsScalarTower R E M := by
   let _ : IsLocalizedModule (Submonoid.powers r) (LinearMap.id : M →ₗ[R] M) :=
     h.isLocalizedModule_id_powers
   exact IsLocalizedModule.isScalarTower_module (Submonoid.powers r)
@@ -118,11 +121,11 @@ variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {r : R}
 
 /-- Conversely, an `R[r⁻¹]`-module whose scalar action extends that of `R` has bijective scalar
 multiplication by `r`. -/
-theorem bijective_smul_of_localizationAwayModule [Module (Localization.Away r) M]
-    [IsScalarTower R (Localization.Away r) M] :
+theorem bijective_smul_of_localizationAwayModule (E : Type*) [CommSemiring E] [Algebra R E]
+    [IsLocalization.Away r E] [Module E M] [IsScalarTower R E M] :
     Function.Bijective fun x : M ↦ r • x := by
   have hloc : IsLocalizedModule (Submonoid.powers r) (LinearMap.id : M →ₗ[R] M) :=
-    isLocalizedModule_id (Submonoid.powers r) M (Localization.Away r)
+    isLocalizedModule_id (Submonoid.powers r) M E
   have hr : r ∈ Submonoid.powers r := ⟨1, pow_one r⟩
   exact (Module.End.isUnit_iff _).mp (hloc.map_units ⟨r, hr⟩)
 

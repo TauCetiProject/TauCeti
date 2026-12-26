@@ -288,6 +288,64 @@ theorem blockMap_e_mul_e (i : Fin n → I) (l : Fin m → I) :
 
 end Block
 
+/-- The idempotent selecting the sequences with last colour `i`. -/
+def lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
+    QuiverHeckeAlgebra P (n + 1) :=
+  blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i)
+
+/-- The last-colour idempotent is the placement of a one-strand idempotent on the final strand. -/
+theorem lastColorIdempotent_def (P : Parameters A k) (n : ℕ) (i : I) :
+    lastColorIdempotent P n i = blockMap P n 1 (n + 1) (by omega) (e fun _ ↦ i) := (rfl)
+
+omit [Fintype I] [DecidableEq I] in
+private theorem lastBlock_eq_const_iff {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    (fun r : Fin 1 ↦ s ⟨n + r, by omega⟩) = (fun _ ↦ i) ↔ s (Fin.last n) = i := by
+  refine ⟨fun h ↦ ?_, fun h ↦ funext fun r ↦ ?_⟩
+  · simpa [Fin.last] using congrFun h 0
+  · simpa [Subsingleton.elim r (0 : Fin 1), Fin.last] using h
+
+/-- Cutting a sequence idempotent on the right selects its last colour. -/
+@[simp]
+theorem e_mul_lastColorIdempotent {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    e (P := P) s * lastColorIdempotent P n i = if s (Fin.last n) = i then e s else 0 := by
+  simp only [lastColorIdempotent, e_mul_blockMap_e, lastBlock_eq_const_iff]
+
+/-- Cutting a sequence idempotent on the left selects its last colour. -/
+@[simp]
+theorem lastColorIdempotent_mul_e {n : ℕ} (s : Fin (n + 1) → I) (i : I) :
+    lastColorIdempotent P n i * e s = if s (Fin.last n) = i then e s else 0 := by
+  simp only [lastColorIdempotent, blockMap_e_mul_e, lastBlock_eq_const_iff]
+
+/-- Last-colour idempotents are pairwise orthogonal and square to themselves. -/
+@[simp]
+theorem lastColorIdempotent_mul_lastColorIdempotent {n : ℕ} (i j : I) :
+    lastColorIdempotent P n i * lastColorIdempotent P n j =
+      if i = j then lastColorIdempotent P n i else 0 := by
+  simp only [lastColorIdempotent, ← map_mul, e_mul_e]
+  by_cases hij : i = j
+  · subst j
+    simp
+  · have h : (fun _ : Fin 1 ↦ i) ≠ fun _ ↦ j := fun he ↦ hij (congrFun he 0)
+    simp [hij, h]
+
+/-- A last-colour idempotent squares to itself. -/
+theorem isIdempotentElem_lastColorIdempotent (P : Parameters A k) (n : ℕ) (i : I) :
+    IsIdempotentElem (lastColorIdempotent P n i) :=
+  (lastColorIdempotent_mul_lastColorIdempotent (P := P) i i).trans (ite_eq_left rfl)
+
+/-- The last-colour idempotents sum to the unit. -/
+theorem sum_lastColorIdempotent (P : Parameters A k) (n : ℕ) :
+    ∑ i, lastColorIdempotent P n i = 1 := by
+  apply eq_of_forall_e_mul_eq
+  intro s
+  simp only [Finset.mul_sum, e_mul_lastColorIdempotent, Finset.sum_ite_eq, Finset.mem_univ,
+    ite_true, mul_one]
+
+/-- A last-colour idempotent commutes with elements placed on the initial strands. -/
+theorem commute_lastColorIdempotent_blockMap {n : ℕ} (i : I) (z : QuiverHeckeAlgebra P n) :
+    Commute (lastColorIdempotent P n i) (blockMap P 0 n (n + 1) (by omega) z) :=
+  (commute_blockMap _ _ (by omega) z (e fun _ ↦ i)).symm
+
 section Small
 
 /-- Placing all the strands in their original positions is the identity. -/
@@ -558,6 +616,13 @@ theorem commute_blockMap_last_of_mem_range_concat {n : ℕ} (b : QuiverHeckeAlge
   | add x x' hx hx' =>
     rw [map_add]
     exact hx.add_right hx'
+
+/-- A last-colour idempotent commutes with the image of `Rₙ ⊗ R₁`. -/
+theorem commute_lastColorIdempotent_of_mem_range_concat {n : ℕ} (i : I)
+    {c : QuiverHeckeAlgebra P (n + 1)} (hc : c ∈ (concat P n 1).range) :
+    Commute (lastColorIdempotent P n i) c := by
+  rw [lastColorIdempotent_def]
+  exact commute_blockMap_last_of_mem_range_concat _ hc
 
 
 end Concat

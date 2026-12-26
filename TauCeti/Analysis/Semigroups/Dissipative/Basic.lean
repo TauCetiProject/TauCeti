@@ -24,10 +24,8 @@ The elementary API records what the inequality buys: an a priori estimate `‖x�
 for solutions of `lambda x - A x = y`, injectivity of `lambda • I - A` on `D(A)`, and stability
 under restriction and under nonnegative scalar multiples. Adding the range condition —
 `lambda • I - A` onto `X` for *some* `lambda > 0` — gives **m-dissipativity**
-(`IsMDissipative`). On a Banach space that single point is enough: inverting `lambda • I - A`
-and expanding a Neumann series propagates the range condition from `lambda` to every
-`mu ∈ (0, 2 lambda)`, and iterating that step along the geometric sequence `(3/2)^n lambda`
-covers all of `(0, ∞)`, so `mu • I - A : D(A) → X` is bijective for every `mu > 0`.
+(`IsMDissipative`). On a Banach space that single point is enough: `mu • I - A : D(A) → X` is
+bijective for every `mu > 0`.
 Equivalently, every positive `mu` belongs to the resolvent set, and the resolvent satisfies
 `‖R(mu, A)‖ ≤ 1 / mu`; conversely, these resolvent conditions imply m-dissipativity.
 
@@ -48,8 +46,7 @@ condition does need completeness.
 
 * `TauCeti.Semigroups.IsDissipative`, `TauCeti.Semigroups.IsMDissipative`: the dissipativity
   and m-dissipativity predicates.
-* `TauCeti.Semigroups.IsDissipative.smul_sub_surjective_of_lt_two_mul` and
-  `TauCeti.Semigroups.IsMDissipative.smul_sub_surjective`: on a Banach space the range
+* `TauCeti.Semigroups.IsMDissipative.smul_sub_surjective`: on a Banach space the range
   condition at one positive `lambda` propagates to every positive `lambda`.
 * `TauCeti.Semigroups.IsMDissipative.mem_continuousResolventSet` and
   `TauCeti.Semigroups.IsMDissipative.norm_resolvent_le`: every positive real is a resolvent
@@ -190,28 +187,6 @@ theorem IsMDissipative.exists_smul_sub_surjective {A : X →ₗ.[ℝ] X} (hA : I
       Function.Surjective fun x : A.domain => lambda • (x : X) - A x :=
   hA.2
 
-/-- **A bounded right inverse at a point of the range condition.** If `A` is dissipative and
-`lambda • I - A` maps `D(A)` onto `X`, then it admits a right inverse `g` into `D(A)` which, read
-as a map into `X`, is a bounded operator `J` of norm at most `1 / lambda`. Keeping `g` separate
-from `J` is what lets `A` be applied to the result, since `A` only accepts elements of `D(A)`.
-
-Dissipativity makes `g` a genuine two-sided inverse (`IsDissipative.smul_sub_injective`), but only
-the right-inverse property is exposed, that being what the Neumann-series argument consumes.
-
-Completeness of `X` is not needed: the bound comes from dissipativity
-(`IsDissipative.norm_le_of_smul_sub_eq`) rather than from the open mapping theorem. -/
-private theorem IsDissipative.exists_bounded_rightInverse {A : X →ₗ.[ℝ] X} (hA : IsDissipative A)
-    {lambda : ℝ} (hlambda : 0 < lambda)
-    (hrange : Function.Surjective fun x : A.domain => lambda • (x : X) - A x) :
-    ∃ (g : X → A.domain) (J : X →L[ℝ] X), ‖J‖ ≤ lambda⁻¹ ∧ (∀ y : X, (g y : X) = J y) ∧
-      ∀ y : X, lambda • (g y : X) - A (g y) = y := by
-  have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le
-    hrange hlambda (hA lambda hlambda)
-  have hR := LinearPMap.isResolventAt_resolvent hmem
-  exact ⟨fun y => ⟨A.resolvent lambda y, LinearPMap.resolvent_mem_domain hmem y⟩,
-    A.resolvent lambda, hR.norm_le_inv hlambda (hA lambda hlambda),
-    fun _ => rfl, hR.smul_sub_apply⟩
-
 /-- **m-dissipativity from resolvent bounds.** If every `lambda > 0` lies in the resolvent set
 of `A` and `‖R(lambda, A)‖ ≤ 1 / lambda`, then `A` is m-dissipative: the resolvent bound is the
 dissipativity inequality, and any one resolvent point supplies the range condition. -/
@@ -227,73 +202,20 @@ section CompleteSpace
 
 variable [CompleteSpace X]
 
-/-- **The range condition propagates along a Neumann series.** If `A` is dissipative and
-`lambda • I - A` maps `D(A)` onto `X`, then so does `mu • I - A` for every `mu` in the interval
-`(0, 2 lambda)`.
-
-Dissipativity makes `lambda • I - A : D(A) → X` a bijection whose inverse `J` is bounded by
-`1 / lambda`, and `mu • I - A = (I - (lambda - mu) • J) ∘ (lambda • I - A)`. The first factor is
-invertible because `‖(lambda - mu) • J‖ ≤ |lambda - mu| / lambda < 1`, which is exactly the
-constraint `0 < mu < 2 lambda`. -/
-theorem IsDissipative.smul_sub_surjective_of_lt_two_mul {A : X →ₗ.[ℝ] X} (hA : IsDissipative A)
-    {lambda mu : ℝ} (hlambda : 0 < lambda)
-    (hrange : Function.Surjective fun x : A.domain => lambda • (x : X) - A x)
-    (hmu : 0 < mu) (hmu' : mu < 2 * lambda) :
-    Function.Surjective fun x : A.domain => mu • (x : X) - A x := by
-  obtain ⟨g, Jc, hJcnorm, hgJ, he⟩ := hA.exists_bounded_rightInverse hlambda hrange
-  -- `I - (lambda - mu) • Jc` is invertible, by the geometric series
-  let T : X →L[ℝ] X := (lambda - mu) • Jc
-  have hTapp : ∀ y : X, T y = (lambda - mu) • (g y : X) := by
-    intro y; simp [T, hgJ]
-  have hTnorm : ‖T‖ < 1 := by
-    have h1 : ‖T‖ ≤ |lambda - mu| * lambda⁻¹ := by
-      have h2 : ‖T‖ = |lambda - mu| * ‖Jc‖ := by simp [T, norm_smul, Real.norm_eq_abs]
-      rw [h2]; gcongr
-    have h3 : |lambda - mu| < lambda := by rw [abs_lt]; constructor <;> linarith
-    calc ‖T‖ ≤ |lambda - mu| * lambda⁻¹ := h1
-      _ < lambda * lambda⁻¹ := mul_lt_mul_of_pos_right h3 (by positivity)
-      _ = 1 := mul_inv_cancel₀ hlambda.ne'
-  obtain ⟨u, hu⟩ := isUnit_one_sub_of_norm_lt_one hTnorm
-  -- solve `y - T y = z` and push the solution through `(lambda • I - A)⁻¹`
-  intro z
-  obtain ⟨y, hyz⟩ : ∃ y : X, y - T y = z := by
-    refine ⟨(↑u⁻¹ : X →L[ℝ] X) z, ?_⟩
-    have h1 : ((u : X →L[ℝ] X) * (↑u⁻¹ : X →L[ℝ] X)) z = z := by rw [u.mul_inv]; rfl
-    rw [hu] at h1
-    simpa using h1
-  refine ⟨g y, ?_⟩
-  -- the surjectivity goal is the beta-redex `(fun x => mu • ↑x - A x) (g y) = z`, which
-  -- `rw` cannot see through; `change` beta-reduces it (the style linter reserves `show` for
-  -- goals that are already displayed in this form)
-  change mu • (g y : X) - A (g y) = z
-  have hsplit : mu • (g y : X) - A (g y)
-      = (lambda • (g y : X) - A (g y)) - (lambda - mu) • (g y : X) := by module
-  rw [hsplit, he y, ← hTapp y, hyz]
-
 /-- The range condition of an m-dissipative operator holds at *every* positive `lambda`, not
-just at the one its definition provides: propagate the given `lambda₀` through
-`IsDissipative.smul_sub_surjective_of_lt_two_mul` along the geometric sequence
-`(3/2)^n lambda₀`, which passes every positive real. -/
+just at the one its definition provides. -/
 theorem IsMDissipative.smul_sub_surjective {A : X →ₗ.[ℝ] X} (hA : IsMDissipative A)
     {lambda : ℝ} (hlambda : 0 < lambda) :
     Function.Surjective fun x : A.domain => lambda • (x : X) - A x := by
   obtain ⟨lambda₀, hlambda₀, hrange⟩ := hA.exists_smul_sub_surjective
-  have hstep : (0 : ℝ) < 3 / 2 := by norm_num
-  have key : ∀ n : ℕ, Function.Surjective
-      fun x : A.domain => ((3 / 2 : ℝ) ^ n * lambda₀) • (x : X) - A x := by
-    intro n
-    induction n with
-    | zero => simpa using hrange
-    | succ n ih =>
-        have hpow : (0 : ℝ) < (3 / 2 : ℝ) ^ n := pow_pos hstep n
-        refine hA.isDissipative.smul_sub_surjective_of_lt_two_mul (by positivity) ih
-          (by positivity) ?_
-        rw [pow_succ]
-        nlinarith
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (lambda / (2 * lambda₀)) (by norm_num : (1 : ℝ) < 3 / 2)
-  rw [div_lt_iff₀ (by positivity)] at hn
-  refine hA.isDissipative.smul_sub_surjective_of_lt_two_mul (by positivity) (key n) hlambda ?_
-  linarith
+  have hmem := LinearPMap.mem_continuousResolventSet_of_surjective_of_norm_le hrange hlambda₀
+    (hA.isDissipative lambda₀ hlambda₀)
+  -- The shifts by positive reals are bounded below, so the resolvent point `lambda₀` propagates
+  -- along the connected set `(0, ∞)`.
+  exact (LinearPMap.isResolventAt_resolvent
+    (isPreconnected_Ioi.subset_continuousResolventSet
+      (fun mu hmu => ⟨mu, hmu, hA.isDissipative mu hmu⟩) ⟨lambda₀, hlambda₀, hmem⟩
+      (Set.mem_Ioi.mpr hlambda))).smul_sub_surjective
 
 /-- For an m-dissipative operator, every positive real belongs to its resolvent set. Moreover,
 the inverse of `lambda • I - A` has norm at most `1 / lambda`.

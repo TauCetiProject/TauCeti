@@ -35,6 +35,7 @@ admissible single-site measure makes every coupling stable, with
 
 ## Main declarations
 
+* `TauCeti.LatticeFieldTheory.Edge V`: the unordered pairs of distinct sites.
 * `TauCeti.LatticeFieldTheory.hamiltonian J φ`: the pair Hamiltonian, a sum over the
   non-diagonal unordered pairs; `hamiltonian_eq_sum_sum` writes it as minus one half of the sum
   over ordered pairs of distinct sites. The Hamiltonian, the partition function and the Gibbs
@@ -81,6 +82,10 @@ open MeasureTheory Finset
 open scoped ENNReal
 
 namespace TauCeti.LatticeFieldTheory
+
+/-- The edges of a set of sites: the unordered pairs of distinct sites, over which the Hamiltonian
+sums. -/
+abbrev Edge (V : Type*) : Type _ := {e : Sym2 V // ¬ e.IsDiag}
 
 variable {V W : Type*} [Fintype V] [DecidableEq V] [Fintype W] [DecidableEq W]
 

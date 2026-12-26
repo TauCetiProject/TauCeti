@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Smooth.Basic
 import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Etale.SeparablePoint
+import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
 /-!
 # Smooth algebras over a field have points with separable residue field
@@ -25,10 +27,16 @@ After inverting an element `f` outside some maximal ideal, `A` becomes étale ov
 `q` of `A[1/f]` whose residue field is finite and separable over `k`. Contracting `q` to `A` gives
 a maximal ideal of `A` with the same property.
 
+Applied to the localizations `A[1/a]`, this shows that the points of `A` with values in a separably
+closed extension `K` of `k` detect the nonzero elements of `A`: for `a ≠ 0` the localization is
+nonzero because `A` is reduced, and its point with separable residue field embeds in `K`.
+
 ## Main results
 
 * `TauCeti.Algebra.Smooth.exists_isMaximal_isSeparable`: a nonzero smooth algebra over a field
   `k` has a maximal ideal whose residue field is a finite separable extension of `k`.
+* `TauCeti.Algebra.Smooth.exists_algHom_apply_ne_zero`: a nonzero element of a smooth `k`-algebra is
+  nonzero at some point with values in a given separably closed extension of `k`.
 * `TauCeti.Algebra.Smooth.isSeparable`: a field extension that is smooth is separable.
 
 ## References
@@ -67,6 +75,27 @@ theorem Smooth.exists_isMaximal_isSeparable (k A : Type*) [Field k] [CommRing A]
     (Algebra.IsIntegral.isField_iff_isField (algebraMap k _).injective).mp (Field.toIsField k)
   exact ⟨_, Ideal.Quotient.maximal_of_isField _ hfield, inferInstance,
     ⟨fun x ↦ (isSeparable_map_iff _ hφ).mp (Algebra.IsSeparable.isSeparable k _)⟩⟩
+
+/-- **Separably closed points detect nonzero elements of a smooth algebra.** Let `A` be a smooth
+algebra over a field `k` and `K` a separably closed extension of `k`. For every nonzero `a : A`
+there is a `k`-algebra map `A → K` that does not vanish at `a`. -/
+theorem Smooth.exists_algHom_apply_ne_zero {k A : Type*} [Field k] [CommRing A] [Algebra k A]
+    [Algebra.Smooth k A] (K : Type*) [Field K] [Algebra k K] [IsSepClosed K] {a : A}
+    (ha : a ≠ 0) : ∃ x : A →ₐ[k] K, x a ≠ 0 := by
+  have := isReduced_of_smooth k A
+  have : Nontrivial (Localization.Away a) :=
+    (IsLocalization.toLocalizationMap (Submonoid.powers a) _).nontrivial <| by
+      rintro ⟨n, hn⟩
+      exact ha (eq_zero_of_pow_eq_zero hn)
+  have : Algebra.Smooth A (Localization.Away a) := .of_isLocalization_Away a
+  have : Algebra.Smooth k (Localization.Away a) := .comp k A _
+  obtain ⟨m, hm, -, hsep⟩ := exists_isMaximal_isSeparable k (Localization.Away a)
+  let := Ideal.Quotient.field m
+  let ψ : (Localization.Away a ⧸ m) →ₐ[k] K := IsSepClosed.lift
+  refine ⟨(ψ.comp (IsScalarTower.toAlgHom k (Localization.Away a) _)).comp
+    (IsScalarTower.toAlgHom k A (Localization.Away a)), ?_⟩
+  exact ((IsLocalization.Away.algebraMap_isUnit a).map
+    (ψ.comp (IsScalarTower.toAlgHom k (Localization.Away a) _))).ne_zero
 
 /-- A field extension `K / k` with `K` smooth over `k` is separable. -/
 theorem Smooth.isSeparable (k K : Type*) [Field k] [Field K] [Algebra k K] [Algebra.Smooth k K] :

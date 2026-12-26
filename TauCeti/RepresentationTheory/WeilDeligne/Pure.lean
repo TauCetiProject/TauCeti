@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.GradedPure
 public import TauCeti.RepresentationTheory.WeilDeligne.Special
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.Dual
+import TauCeti.LinearAlgebra.End.MonodromyFiltration.TensorProduct
 import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.WeilDeligne.Geometric.Basic
 
@@ -29,7 +31,10 @@ weight `w` means that every geometric Frobenius lift is pure of weight `w` in th
 `q ≥ 2`, the special parameter `Sp(n)` (`TauCeti.WeilDeligneParameter.special`) has Frobenius
 weights `0, -2, …, -2 (n - 1)` and is pure of weight `1 - n`, the eigenvector `eᵢ` of weight `-2 i`
 spanning the graded piece of degree `n - 1 - 2 i`. Purity is invariant under isomorphism, and a
-direct sum is pure of weight `w` exactly when both summands are.
+direct sum is pure of weight `w` exactly when both summands are. Weights add under tensor products
+and change sign under duals. A direct summand of a pure parameter is pure of the same weight, but a
+subobject or a quotient need not be: the kernel of `N` on `Sp(2)`, for `q ≥ 2`, is pure of weight
+`-2` and the quotient by it is pure of weight `0`, while `Sp(2)` is pure of weight `-1`.
 
 If the inertia image is finite, purity can be read off the weight decomposition of `V` under one
 geometric Frobenius lift: the parameter is pure of weight `w` exactly when the weight parts span `V`
@@ -57,6 +62,10 @@ and `N ^ j` maps the part of weight `w + j` isomorphically onto the part of weig
   a monodromy grading of `N` centred at `w`.
 * `TauCeti.WeilDeligneParameter.IsPure.isMonodromyGrading`: the weight parts of a geometric
   Frobenius lift of a pure parameter of weight `w` are a monodromy grading of `N` centred at `w`.
+* `TauCeti.WeilDeligneParameter.IsPure.tensor`, `TauCeti.WeilDeligneParameter.isPure_dual_iff`:
+  weights add under tensor products and change sign under duals.
+* `TauCeti.WeilDeligneParameter.isPure_of_sum_comp_eq_id`: a direct summand of a finite direct sum
+  of parameters pure of weight `w` is pure of weight `w`.
 * `TauCeti.WeilDeligneParameter.isPure_special`: for `q ≥ 2`, `Sp(n)` is pure of weight `1 - n`.
 
 ## References
@@ -199,6 +208,54 @@ theorem IsPure.one_lt [Nontrivial V] (h : D.IsPure w) (hΦ : deg Φ = Multiplica
   exact fun k ↦ weightPart_eq_bot_iff.2 fun α _ hα ↦ hq (by exact_mod_cast hα.one_lt)
 
 end WeightPart
+
+/-- **Purity of a tensor product.** If `D` is pure of weight `w` and `D'` is pure of weight `w'`,
+then `D ⊗ D'` is pure of weight `w + w'` (Deligne, *Weil II*, (1.6.9)): the monodromy filtration of
+`N ⊗ 1 + 1 ⊗ N'` is the tensor product of the two monodromy filtrations. -/
+theorem IsPure.tensor [SeparatelyContinuousMul W] {D : WeilDeligneParameter E W V deg q}
+    {D' : WeilDeligneParameter E W V' deg q} {w' : ℤ} (h : D.IsPure w) (h' : D'.IsPure w') :
+    (D.tensor D').IsPure (w + w') := by
+  have : CharZero E := algebraRat.charZero E
+  intro Φ hΦ
+  rw [tensor_N, funext (Module.End.monodromyFiltration_rTensor_add_lTensor D.isNilpotent_N
+    D'.isNilpotent_N), tensor_r, Representation.tprod_apply]
+  exact (h Φ hΦ).tensorProduct (h' Φ hΦ)
+
+/-- **Purity of a dual.** The dual of a parameter pure of weight `w` is pure of weight `-w`: the
+monodromy filtration of `-Nᵗ` is the dual filtration, and a geometric Frobenius lift `Φ` acts by the
+transpose of `r(Φ)⁻¹`. -/
+theorem IsPure.dual {D : WeilDeligneParameter E W V deg q} (h : D.IsPure w) :
+    D.dual.IsPure (-w) := by
+  intro Φ hΦ
+  have hneg := Module.End.monodromyFiltration_neg
+    (D.N.dualMap : Module.End E (Module.Dual E V))
+  rw [dual_N, hneg, funext (Module.End.monodromyFiltration_dualMap D.isNilpotent_N),
+    dual_r, Representation.dual_apply]
+  exact (h Φ hΦ).dualMap (by rw [← map_mul, inv_mul_cancel, map_one])
+
+/-- The dual of a parameter is pure of weight `w` exactly when the parameter is pure of
+weight `-w`. -/
+@[simp]
+theorem isPure_dual_iff {D : WeilDeligneParameter E W V deg q} : D.dual.IsPure w ↔ D.IsPure (-w) :=
+  ⟨fun h ↦ D.dualDualIso.isPure_iff.2 h.dual, fun h ↦ by simpa using h.dual⟩
+
+/-- **Purity from a decomposition of the identity.** Let `uᵢ : Dᵢ → D` and `vᵢ : D → Dᵢ` be
+morphisms of parameters with `∑ uᵢ (vᵢ x) = x` for all `x`. If every `Dᵢ` is pure of weight `w`,
+then so is `D`. With one index this says that a direct summand of a pure parameter is pure. -/
+theorem isPure_of_sum_comp_eq_id {ι : Type*} [Fintype ι] {V : ι → Type*} [∀ i, AddCommGroup (V i)]
+    [∀ i, Module E (V i)] [∀ i, FiniteDimensional E (V i)]
+    {D : ∀ i, WeilDeligneParameter E W (V i) deg q} {D' : WeilDeligneParameter E W V' deg q}
+    (h : ∀ i, (D i).IsPure w) (u : ∀ i, Hom (D i) D') (v : ∀ i, Hom D' (D i))
+    (huv : ∀ x, ∑ i, u i (v i x) = x) : D'.IsPure w := by
+  intro Φ hΦ
+  refine IsGradedPure.of_sum_comp_eq_id (fun i ↦ h i Φ hΦ) (fun i ↦ (u i).toLinearMap)
+    (fun i ↦ (v i).toLinearMap) (fun i a ↦ ?_) (fun i a ↦ ?_)
+    (fun i ↦ ((u i).isIntertwining' Φ).symm) ?_
+  · exact Submodule.map_le_iff_le_comap.1
+      (Module.End.map_monodromyFiltration_le_of_comp_eq (u i).comp_N a)
+  · exact Submodule.map_le_iff_le_comap.1
+      (Module.End.map_monodromyFiltration_le_of_comp_eq (v i).comp_N a)
+  · exact LinearMap.ext fun x ↦ by simpa using huv x
 
 /-! ### The special parameters -/
 

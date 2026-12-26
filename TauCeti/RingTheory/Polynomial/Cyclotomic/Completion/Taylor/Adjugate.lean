@@ -61,6 +61,11 @@ Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the m
   power of `(N - 1)!`.
 * `TauCeti.CycloCompletion.taylorSignedAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times
   the digit vector of `x`.
+* `TauCeti.CycloCompletion.taylorMatrix_mulVec_injective`,
+  `TauCeti.CycloCompletion.taylorMatrix_mulVec_eq_jet_iota_iff`: the digits of `x` are the only
+  solution of `M_N a = γ_N(ι(x))` when `(N - 1)!` is not a zero divisor.
+* `TauCeti.CycloCompletion.jet_iota_eq_jet_iota_iff`: the digits below `N - 1` and the jets at
+  precision `N` determine each other when `(N - 1)!` is not a zero divisor.
 * `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
   `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
 * `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
@@ -216,6 +221,34 @@ theorem taylorSignedAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n
       (taylorAbsDet N : R) • fun c ↦ (x.factorialDigit c.1).coeff c.2 := by
   rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec,
     taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec, Matrix.one_mulVec]
+
+/-- If `(N - 1)!` is not a zero divisor of `R`, a vector is determined by its image under `M_N`. -/
+theorem taylorMatrix_mulVec_injective {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R)) :
+    Function.Injective (taylorMatrix R N *ᵥ ·) := fun a b h ↦ by
+  have h' := congrArg ((taylorSignedAdjugate N).map Int.cast *ᵥ ·) h
+  simp only [Matrix.mulVec_mulVec, taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec,
+    Matrix.one_mulVec] at h'
+  exact funext fun c ↦ isLeftRegular_taylorAbsDet hN (congrFun h' c)
+
+/-- **Digits as the solution of the matrix equation.** If `(N - 1)!` is not a zero divisor of `R`,
+the only solution `a` of `M_N a = γ_N(ι(x))` is the vector of the coefficients of the digits of `x`
+below `N - 1`. -/
+theorem taylorMatrix_mulVec_eq_jet_iota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {a : (Σ n : Fin (N - 1), Fin (n + 1)) → R} {x : CycloCompletion R {n | 0 < n}} :
+    taylorMatrix R N *ᵥ a = jet N (iota R x) ↔ ∀ c, (x.factorialDigit c.1).coeff c.2 = a c := by
+  rw [← taylorMatrix_mulVec_factorialDigit, (taylorMatrix_mulVec_injective hN).eq_iff, eq_comm,
+    funext_iff]
+
+/-- If `(N - 1)!` is not a zero divisor of `R`, the Taylor collections of two elements have the same
+jet coordinates at precision `N` exactly when the elements have the same digits below `N - 1`. -/
+theorem jet_iota_eq_jet_iota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
+    {x y : CycloCompletion R {n | 0 < n}} :
+    jet N (iota R x) = jet N (iota R y) ↔
+      ∀ n < N - 1, x.factorialDigit n = y.factorialDigit n := by
+  rw [← sub_eq_zero, ← map_sub, ← map_sub, ← LinearMap.mem_ker, ker_jet,
+    Submodule.restrictScalars_mem, iota_mem_weightIdeal_iff hN,
+    mem_factorialIdeal_iff_factorialDigit_eq_zero]
+  simp only [factorialDigit_sub, sub_eq_zero, Nat.lt_sub_iff_add_lt]
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/

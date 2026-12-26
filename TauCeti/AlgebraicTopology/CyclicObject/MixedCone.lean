@@ -89,7 +89,8 @@ variable [HasBinaryBiproducts C]
 
 /-- The mixed cone of a precyclic object `X`: the mapping cone of `1 - T : (X, b') ⟶ (X, b)`,
 extended by zero to negative degrees, with the operator `B` given by the norm `N`. -/
-@[implicit_reducible]
+-- The body is exposed so that the results on `MixedComplex.cofiber` apply to the mixed cone.
+@[expose, implicit_reducible]
 noncomputable def mixedCone : MixedComplex C :=
   .cofiber (extendMap X.oneSubCyclicOperatorHom e) (extendMap X.cyclicNormHom e)
     X.extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom
@@ -268,12 +269,37 @@ lemma isZero_mixedCone_X_of_isZero (h : ∀ n, IsZero (X.obj n)) (i : ℤ) :
 
 variable {X}
 
+omit [HasBinaryBiproducts C] in
+/-- After extension by zero to negative degrees, morphisms of precyclic objects commute with
+`1 - T`. -/
+lemma extendMap_barComplexMap_comp_extendMap_oneSubCyclicOperatorHom (f : X ⟶ Y) :
+    extendMap (barComplexMap f) e ≫ extendMap Y.oneSubCyclicOperatorHom e =
+      extendMap X.oneSubCyclicOperatorHom e ≫ extendMap (hochschildComplexMap f) e := by
+  rw [← extendMap_comp, ← extendMap_comp, barComplexMap_comp_oneSubCyclicOperatorHom]
+
+omit [HasBinaryBiproducts C] in
+/-- After extension by zero to negative degrees, morphisms of precyclic objects commute with the
+norms `N`. -/
+lemma extendMap_hochschildComplexMap_comp_extendMap_cyclicNormHom (f : X ⟶ Y) :
+    extendMap (hochschildComplexMap f) e ≫ extendMap Y.cyclicNormHom e =
+      extendMap X.cyclicNormHom e ≫ extendMap (barComplexMap f) e := by
+  rw [← extendMap_comp, ← extendMap_comp, hochschildComplexMap_comp_cyclicNormHom]
+
 /-- The map of mixed cones induced by a morphism of precyclic objects. -/
 noncomputable def mixedConeMap (f : X ⟶ Y) : X.mixedCone ⟶ Y.mixedCone :=
   MixedComplex.cofiberMap _ _ _ _ (extendMap (barComplexMap f) e)
     (extendMap (hochschildComplexMap f) e)
-    (by rw [← extendMap_comp, ← extendMap_comp, barComplexMap_comp_oneSubCyclicOperatorHom])
-    (by rw [← extendMap_comp, ← extendMap_comp, hochschildComplexMap_comp_cyclicNormHom])
+    (extendMap_barComplexMap_comp_extendMap_oneSubCyclicOperatorHom f)
+    (extendMap_hochschildComplexMap_comp_extendMap_cyclicNormHom f)
+
+/-- The map of mixed cones is the map `MixedComplex.cofiberMap` given by the maps of bar and
+Hochschild complexes. -/
+lemma mixedConeMap_def (f : X ⟶ Y) :
+    mixedConeMap f = MixedComplex.cofiberMap _ _ _ _ (extendMap (barComplexMap f) e)
+      (extendMap (hochschildComplexMap f) e)
+      (extendMap_barComplexMap_comp_extendMap_oneSubCyclicOperatorHom f)
+      (extendMap_hochschildComplexMap_comp_extendMap_cyclicNormHom f) :=
+  (rfl)
 
 @[simp]
 lemma mixedConeMap_id : mixedConeMap (𝟙 X) = 𝟙 _ := by
@@ -388,10 +414,8 @@ noncomputable def mixedComplexMap {Y : CyclicObject C} (f : X ⟶ Y) :
   MixedComplex.ofContractionMap _ _ _ _ _ _ _
     (extendMap (PrecyclicObject.barComplexMap (toPrecyclicMap f)) e)
     (extendMap (PrecyclicObject.hochschildComplexMap (toPrecyclicMap f)) e)
-    (by rw [← extendMap_comp, ← extendMap_comp,
-      PrecyclicObject.barComplexMap_comp_oneSubCyclicOperatorHom])
-    (by rw [← extendMap_comp, ← extendMap_comp,
-      PrecyclicObject.hochschildComplexMap_comp_cyclicNormHom])
+    (PrecyclicObject.extendMap_barComplexMap_comp_extendMap_oneSubCyclicOperatorHom _)
+    (PrecyclicObject.extendMap_hochschildComplexMap_comp_extendMap_cyclicNormHom _)
     (extendMap_barComplexMap_comp_extendBarContraction f)
 
 /-- The chain map underlying `mixedComplexMap` is the extension by zero of the induced map of
@@ -427,6 +451,15 @@ variable [HasBinaryBiproducts C]
 `(x, y) ↦ x + (1 - T) s y`. -/
 noncomputable def mixedConeComparison : X.toPrecyclic.mixedCone ⟶ X.mixedComplex :=
   MixedComplex.cofiberToOfContraction ..
+
+/-- The comparison is the map `MixedComplex.cofiberToOfContraction` given by the contraction of the
+bar complex. -/
+lemma mixedConeComparison_def :
+    X.mixedConeComparison = MixedComplex.cofiberToOfContraction _ _
+      X.toPrecyclic.extendMap_oneSubCyclicOperatorHom_comp_extendMap_cyclicNormHom
+      X.toPrecyclic.extendMap_cyclicNormHom_comp_extendMap_oneSubCyclicOperatorHom
+      X.extendBarContraction :=
+  (rfl)
 
 /-- On `Xₙ` in degree `n`, the comparison is the identity. -/
 @[reassoc (attr := simp)]

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.Algebra.Lie.GeneralLinear.QuantumMinor.Basic
 
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.Perm.Basic
 
@@ -287,20 +288,10 @@ theorem quantumMinor_mul_transpose_eq_columnDet_mul_columnDet {n : ℕ}
     (hDX : ∀ b t a s, D b t * X a s = X a s * D b t + if a = b ∧ s = t then 1 else 0) :
     (X * Dᵀ).quantumMinor ((n : K) - 1) id id = X.columnDet * D.columnDet := by
   rw [quantumMinor_mul_transpose_eq_sum X D hXX hDX]
-  rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.filter Function.Injective))
-    (fun s _ hs ↦ by
-      rw [columnDet_submatrix_eq_zero_of_not_injective X hXX id (by simpa using hs), zero_mul])]
-  have hbij : ∑ s ∈ Finset.univ.filter Function.Injective,
-      (X.submatrix id s).columnDet * (List.ofFn fun j ↦ D (id j) (s j)).prod =
-      ∑ τ : Perm (Fin n),
-        (X.submatrix id τ).columnDet * (List.ofFn fun j ↦ D j (τ j)).prod :=
-    Finset.sum_bij (fun s hs ↦ Equiv.ofBijective s
-      (Finite.injective_iff_bijective.mp (Finset.mem_filter.mp hs).right))
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ _ _ h ↦ funext fun i ↦ Equiv.congr_fun h i)
-      (fun τ _ ↦ ⟨τ, Finset.mem_filter.mpr ⟨Finset.mem_univ _, τ.injective⟩, by ext i; simp⟩)
-      (fun _ _ ↦ rfl)
-  rw [hbij]
-  simp_rw [columnDet_permute' X hXX, smul_mul_assoc, ← mul_smul_comm, ← Finset.mul_sum]
+  rw [Fintype.sum_eq_sum_perm _ fun s hs ↦ by
+    rw [columnDet_submatrix_eq_zero_of_not_injective X hXX id
+      (mt Finite.injective_iff_bijective.mp hs), zero_mul]]
+  simp_rw [columnDet_permute' X hXX, id_eq, smul_mul_assoc, ← mul_smul_comm, ← Finset.mul_sum]
   congr 1
   rw [← columnDet_transpose_of_commute D hDD, columnDet_apply]
   refine Finset.sum_congr rfl fun τ _ ↦ ?_
