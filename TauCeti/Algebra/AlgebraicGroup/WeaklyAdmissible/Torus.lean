@@ -205,13 +205,15 @@ theorem isWeaklyAdmissiblePair_iff_cocharacterAverage_eq :
   simp only [smul_inv', ofMul_inv, map_neg, Finset.sum_neg_distrib, neg_le_neg_iff] at hinv
   rw [hinv.antisymm (hle χ)]
 
+omit ho in
 include hsplit in
 /-- **Tori on which `σ` acts by inversion.** If `σ` preserves the valuation `v` and acts on the
 characters by inversion, every pair `(b, l)` is weakly admissible, since all averages are `0`. -/
 theorem isWeaklyAdmissiblePair_of_smul_eq_inv
     (hinv : ∀ χ : CharacterGroup E L H, σ • χ = χ⁻¹) :
     IsWeaklyAdmissiblePair v (σ : L →ₐ[E] L) b l := by
-  rw [isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit hv ho,
+  rw [isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit hv (o := v.powChar (.ofAdd (-1)))
+      fun u ↦ by simp [Valuation.ord_def],
     cocharacterAverage_eq_zero_of_smul_eq_inv hinv, cocharacterAverage_eq_zero_of_smul_eq_inv hinv]
 
 end TauCeti.MultiplicativeType

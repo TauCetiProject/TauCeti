@@ -88,7 +88,7 @@ theorem isWeaklyAdmissiblePair_of_smul_eq_inv
     IsWeaklyAdmissiblePair (valuation (Breve E)).discreteNormalization
       (frobenius E : Breve E →ₐ[E] Breve E) b l :=
   MultiplicativeType.isWeaklyAdmissiblePair_of_smul_eq_inv hsplit
-    (discreteNormalization_frobenius E) (Valuation.toAdd_normalizedValuation_apply _) hinv
+    (discreteNormalization_frobenius E) hinv
 
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
