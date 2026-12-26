@@ -45,14 +45,10 @@ theorem isRegularSingular_of_slopeMultiplicity_zero_eq (q : ℂˣ) :
   have hr (z : K) (hz : 0 ≤ (meromorphicGerms.orderValuation q).val z) :
       z ∈ (algebraMap O K).range := by
     apply mem_range_toMeromorphicGerms_iff_order_nonneg.mpr
-    rw [meromorphicGerms.orderValuation_apply] at hz
-    cases he : meromorphicGerms.order z with
-    | top => exact le_top
-    | coe k => simpa [he] using hz
+    exact (meromorphicGerms.orderValuation_nonneg_iff q z).mp hz
   refine hasInvariantLattice_iff.mpr ⟨Submodule.span O (Set.range h.basis), inferInstance, ?_⟩
   have hi := invariant_span_of_slopeMultiplicity_zero_eq (meromorphicGerms.orderValuation q)
-    (M := M) h (ρ := (holomorphicStructureSheaf.rescale q).toRingEquiv)
-    (toMeromorphicGerms_rescale _) hr hm
+    (M := M) h hr hm
   -- Both presentations of the dilation have the same forward map. Compare their
   -- inverses on images of Frobenius, which exhaust the module.
   refine ⟨hi.1, fun z hz ↦ ?_⟩

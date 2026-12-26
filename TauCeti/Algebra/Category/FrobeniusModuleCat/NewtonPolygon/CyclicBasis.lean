@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.NewtonPolygon.Basic
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.InvariantLattice
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -82,7 +83,7 @@ theorem slopeMultiplicity_eq_iff_valuation_cyclicOperator_coeff (t : ℝ) :
 
 /-- If slope `t` has full multiplicity `n`, the cyclic basis has weights `-i * t`
 making Frobenius raise the weight cutoff by `t`. -/
-theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
+private theorem le_valuation_repr_frobenius_basis_of_slopeMultiplicity_eq (t : ℝ)
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) t = n)
     (i j : Fin n) :
     ↑(-((i.val : ℝ) * t) - -((j.val : ℝ) * t) + t) ≤
@@ -142,11 +143,26 @@ theorem slopeMultiplicity_zero_eq_iff_valuation_det_systemMatrix_eq_zero_and_for
       ∀ i j, 0 ≤ v.val (h.basis.repr (M.frobenius (h.basis j)) i) := by
   simpa using slopeMultiplicity_eq_iff_valuation_det_systemMatrix_eq_and_forall_le v h 0
 
+/-- A subring containing the valuation ring is stable under the shift:
+the ratio of an element and its translate is a unit of the valuation ring. -/
+private theorem mem_iff_shift_mem_of_nonneg {S : Subring K}
+    (hs : ∀ z : K, 0 ≤ v.val z → z ∈ S) (z : K) : z ∈ S ↔ σ z ∈ S := by
+  have he : v.val (σ z) = v.val z := v.prop (ofAdd (1 : ℤ)) z
+  by_cases hz : z = 0
+  · simp [hz]
+  have hd : 0 ≤ v.val z - v.val z := LinearOrderedAddCommGroupWithTop.sub_self_nonneg
+  constructor
+  · intro h
+    simpa only [div_mul_cancel₀ _ hz] using
+      S.mul_mem (hs (σ z / z) (by rwa [AddValuation.map_div, he])) h
+  · intro h
+    simpa only [div_mul_cancel₀ _ ((map_ne_zero σ).mpr hz)] using
+      S.mul_mem (hs (z / σ z) (by rwa [AddValuation.map_div, he])) h
+
 /-- If all slopes are zero, the cyclic basis generates an invariant lattice over any
-ring of definition containing the valuation ring and preserved by the shift. -/
+coefficient ring whose image contains the valuation ring. -/
 theorem invariant_span_of_slopeMultiplicity_zero_eq
-    {R : Type u} [CommRing R] [Algebra R K] [FaithfulSMul R K] {ρ : R ≃+* R}
-    (hρ : Function.Semiconj (algebraMap R K) ρ σ)
+    {R : Type u} [CommRing R] [Algebra R K]
     (hR : ∀ z : K, 0 ≤ v.val z → z ∈ (algebraMap R K).range)
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n) :
     Set.MapsTo M.frobenius (Submodule.span R (Set.range h.basis))
@@ -160,18 +176,19 @@ theorem invariant_span_of_slopeMultiplicity_zero_eq
     rw [show A = M.systemMatrix h.basis from rfl, coe_systemMatrix_inv_eq_toMatrix,
       Basis.toMatrix_apply, Function.comp_apply]
     exact hR _ (hf i j)
-  choose C hC using he
-  have hc : (Matrix.of C).map (algebraMap R K) = (A⁻¹).val := Matrix.ext hC
-  obtain ⟨r, hr⟩ := hR _ hd.ge
-  have hu : IsUnit (Matrix.of C).det := by
-    refine isUnit_iff_exists_inv.mpr ⟨r, ?_⟩
-    apply FaithfulSMul.algebraMap_injective R K
-    rw [map_mul, RingHom.map_det, RingHom.mapMatrix_apply, hc, hr, map_one (algebraMap R K),
-      ← Matrix.det_mul, Units.inv_mul, Matrix.det_one]
-  let B := Matrix.GeneralLinearGroup.mk'' (Matrix.of C) hu
-  apply invariant_span_of_systemMatrix_eq_map hρ h.basis B⁻¹
+  let S : Subalgebra R K := ⊥
+  obtain ⟨B, hB⟩ :=
+    (Matrix.GeneralLinearGroup.mem_range_map_val_iff_inv_det_mem S A⁻¹).mpr
+      ⟨he, by rw [map_inv, inv_inv]; exact hR _ hd.ge⟩
+  let ρ := RingEquiv.restrict σ S.toSubring S.toSubring
+    (mem_iff_shift_mem_of_nonneg v (S := S.toSubring) hR)
+  have hs : Function.Surjective (algebraMap R S) := by
+    rintro ⟨z, r, rfl⟩
+    exact ⟨r, rfl⟩
+  rw [← Submodule.restrictScalars_span R S hs]
+  apply invariant_span_of_systemMatrix_eq_map (ρ := ρ) (fun _ ↦ rfl) h.basis B⁻¹
   rw [map_inv, ← inv_inj, inv_inv]
-  exact Units.ext hc.symm
+  exact hB.symm
 
 /-- A cyclic module with full multiplicity at zero admits an invariant lattice
 over the valuation ring, without a discreteness assumption. -/
@@ -179,12 +196,8 @@ theorem hasInvariantLattice_of_slopeMultiplicity_zero_eq
     (hm : M.slopeMultiplicity v (hasCyclicPresentation_of_isCyclicVector h) 0 = n) :
     M.HasInvariantLattice (τ := σ) v.val.toValuation.integer := by
   let R := v.val.toValuation.integer
-  have he (z : K) : z ∈ R ↔ σ z ∈ R := by
-    rw [AddValuation.mem_integer_toValuation_iff, AddValuation.mem_integer_toValuation_iff]
-    exact (v.prop (ofAdd (1 : ℤ)) z).symm ▸ Iff.rfl
-  let ρ := RingEquiv.restrict σ R R he
   refine hasInvariantLattice_iff.mpr ⟨Submodule.span R (Set.range h.basis), inferInstance,
-    invariant_span_of_slopeMultiplicity_zero_eq v h (ρ := ρ) (fun _ ↦ rfl) ?_ hm⟩
+    invariant_span_of_slopeMultiplicity_zero_eq v h ?_ hm⟩
   exact fun z hz ↦ ⟨⟨z, (AddValuation.mem_integer_toValuation_iff v.val).mpr hz⟩, rfl⟩
 
 end TauCeti.FrobeniusModuleCat

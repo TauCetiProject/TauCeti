@@ -172,4 +172,11 @@ def orderValuation (q : 𝕜ˣ) :
   change LaurentSeries.realAddVal 𝕜 (laurentSeries 0 z) = _
   rw [LaurentSeries.realAddVal_apply, orderTop_laurentSeries]
 
+/-- The nonnegative part of the shift-invariant valuation consists of germs of
+nonnegative order, including the zero germ. -/
+theorem orderValuation_nonneg_iff (q : 𝕜ˣ) (z : K) :
+    0 ≤ (orderValuation q).val z ↔ 0 ≤ order z := by
+  rw [orderValuation_apply]
+  cases order z <;> simp
+
 end TauCeti.meromorphicGerms
