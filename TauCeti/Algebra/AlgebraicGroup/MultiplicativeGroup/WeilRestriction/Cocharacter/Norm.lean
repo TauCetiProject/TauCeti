@@ -266,8 +266,8 @@ theorem cocharacterNorm_convOne :
   rw [eq_comm, eq_cocharacterNorm_iff]
   apply WithConv.toConv_injective
   simpa using map_one
-    ((BialgHom.convPostcompHom (L ⊗[K] H) (multiplicativeGroupCocharacter τ₀)).comp
-      (BialgHom.convBaseChangeHom (WeilRestriction K B B[T;T⁻¹]) H L))
+    ((BialgHom.convPostcomp (L ⊗[K] H) (multiplicativeGroupCocharacter τ₀)).comp
+      (BialgHom.convBaseChange (WeilRestriction K B B[T;T⁻¹]) H L))
 
 /-- The norm of a product of cocharacters is the product of the norms. -/
 theorem cocharacterNorm_convMul {μ ν : WithConv (L ⊗[K] H →ₐc[L] L[T;T⁻¹])}
@@ -280,8 +280,8 @@ theorem cocharacterNorm_convMul {μ ν : WithConv (L ⊗[K] H →ₐc[L] L[T;T�
   rw [eq_comm, eq_cocharacterNorm_iff]
   apply WithConv.toConv_injective
   simpa using map_mul
-    ((BialgHom.convPostcompHom (L ⊗[K] H) (multiplicativeGroupCocharacter τ₀)).comp
-      (BialgHom.convBaseChangeHom (WeilRestriction K B B[T;T⁻¹]) H L))
+    ((BialgHom.convPostcomp (L ⊗[K] H) (multiplicativeGroupCocharacter τ₀)).comp
+      (BialgHom.convBaseChange (WeilRestriction K B B[T;T⁻¹]) H L))
     (toConv (cocharacterNorm τ₀ μ.ofConv hμ)) (toConv (cocharacterNorm τ₀ ν.ofConv hν))
 
 /-- The case of `mapDomain_cocharacterNorm_baseChangeCocharacter` for points in an `L`-algebra. -/
@@ -318,8 +318,7 @@ theorem mapDomain_cocharacterNorm_baseChangeCocharacter (l : H →ₐc[K] K[T;T�
     mapValue_pointsHom]
   congr 1
   rw [AlgHom.mapValue_apply, multiplicativeGroupPoints_naturality, NormTorus.norm_unitsMap_lTensor]
-  -- the two sides use different coercions of `i` to a monoid homomorphism
-  rfl
+  exact Units.ext (by simp [i])
 
 end Norm
 

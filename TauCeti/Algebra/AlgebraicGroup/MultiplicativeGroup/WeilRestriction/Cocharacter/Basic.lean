@@ -108,7 +108,7 @@ theorem cocharacterProd_comp [Finite (B →ₐ[K] L)] {C' : Type*} [Semiring C']
     [Coalgebra.IsCocomm L C'] (μ : (B →ₐ[K] L) → (C →ₐc[L] L[T;T⁻¹])) (f : C' →ₐc[L] C) :
     (cocharacterProd μ).comp f = cocharacterProd fun τ ↦ (μ τ).comp f := by
   apply WithConv.toConv_injective
-  trans BialgHom.convPrecompHom _ f (toConv (cocharacterProd μ))
+  trans BialgHom.convPrecomp _ f (toConv (cocharacterProd μ))
   · simp
   rw [cocharacterProd, toConv_ofConv, MonoidHom.map_finprod _ (Set.toFinite _), cocharacterProd,
     toConv_ofConv]
@@ -163,21 +163,22 @@ noncomputable def multiplicativeGroupCocharacter (τ : B →ₐ[K] L) :
     (FunLike.evalAddMonoidHom ((B →ₐ[K] L) →₀ ℤ) τ).toMultiplicative
 
 /-- The composite of `λ_τ` with the character `∏ ρ, χ_ρ ^ m ρ` is `t ↦ t ^ m τ`. -/
-theorem multiplicativeGroupCocharacter_prod (τ : B →ₐ[K] L) (m : (B →ₐ[K] L) →₀ ℤ) :
+theorem multiplicativeGroupCocharacter_apply_prod_multiplicativeGroupCharacter (τ : B →ₐ[K] L)
+    (m : (B →ₐ[K] L) →₀ ℤ) :
     multiplicativeGroupCocharacter τ (m.prod fun ρ n ↦ multiplicativeGroupCharacter ρ ^ n).val =
       LaurentPolynomial.T (m τ) := by
   rw [multiplicativeGroupCocharacter, ← BialgHom.cocharacter_id_comp, BialgHom.comp_apply,
     ← multiplicativeGroupSplitting_single_one, BialgEquiv.coe_toBialgHom,
     BialgEquiv.symm_apply_apply, BialgHom.cocharacter_id_single]
-  -- both sides are the monomial of exponent `m τ`, as `T n` abbreviates `single n 1`
-  rfl
+  simp
 
 /-- The cocharacters `λ_τ` are dual to the characters `χ_ρ`. -/
 @[simp]
-theorem multiplicativeGroupCocharacter_apply_character [DecidableEq (B →ₐ[K] L)] (τ ρ : B →ₐ[K] L) :
+theorem multiplicativeGroupCocharacter_apply_multiplicativeGroupCharacter
+    [DecidableEq (B →ₐ[K] L)] (τ ρ : B →ₐ[K] L) :
     multiplicativeGroupCocharacter τ (multiplicativeGroupCharacter ρ).val =
       LaurentPolynomial.T (if τ = ρ then 1 else 0) := by
-  have h := multiplicativeGroupCocharacter_prod τ (.single ρ 1)
+  have h := multiplicativeGroupCocharacter_apply_prod_multiplicativeGroupCharacter τ (.single ρ 1)
   rwa [Finsupp.prod_single_index (zpow_zero _), zpow_one, Finsupp.single_apply] at h
 
 variable {C : Type*} [Semiring C] [Bialgebra L C] [Coalgebra.IsCocomm L C]
@@ -191,7 +192,7 @@ theorem multiplicativeGroupCocharacter_comp_cocharacterProd
   have := Algebra.IsFiniteSplit.finite_algHom K L B
   have := Fintype.ofFinite (B →ₐ[K] L)
   apply WithConv.toConv_injective
-  trans BialgHom.convPostcompHom C (multiplicativeGroupCocharacter τ) (toConv (cocharacterProd μ))
+  trans BialgHom.convPostcomp C (multiplicativeGroupCocharacter τ) (toConv (cocharacterProd μ))
   · simp
   rw [cocharacterProd, toConv_ofConv, finprod_eq_prod_of_fintype, map_prod,
     Finset.prod_eq_single τ]
@@ -209,8 +210,8 @@ theorem multiplicativeGroupCocharacter_comp_cocharacterProd
       apply BialgHom.coe_toAlgHom_injective
       apply LaurentPolynomial.algHom_ext
       simp [hρ.symm]
-    rw [BialgHom.convPostcompHom_apply, ofConv_toConv, ← BialgHom.comp_assoc, this]
-    simpa using map_one (BialgHom.convPrecompHom L[T;T⁻¹] (μ ρ))
+    rw [BialgHom.convPostcomp_apply, ofConv_toConv, ← BialgHom.comp_assoc, this]
+    simpa using map_one (BialgHom.convPrecomp L[T;T⁻¹] (μ ρ))
   · simp
 
 /-- **The product decomposition of the identity.** Over a field that splits `B`, the identity of
@@ -234,20 +235,18 @@ theorem cocharacterProd_multiplicativeGroupCocharacter :
     have h (τ : B →ₐ[K] L) (u : (L ⊗[K] WeilRestriction K B B[T;T⁻¹])ˣ) :
         χ.characterValue _ (pointsHom _ (multiplicativeGroupCocharacter τ) u) = u ^ m τ :=
       Units.ext <| by
-        simp [pointsHom_apply, BialgHom.mapDomain_apply, hχ, multiplicativeGroupCocharacter_prod,
-          laurentEval_T]
+        simp [pointsHom_apply, BialgHom.mapDomain_apply, hχ, laurentEval_T,
+          multiplicativeGroupCocharacter_apply_prod_multiplicativeGroupCharacter]
     rw [toConv_toAlgHom_cocharacterProd, finprod_eq_prod_of_fintype, map_prod,
       Finset.prod_congr rfl fun τ _ ↦ h τ _, hχ,
       Finsupp.prod_fintype _ _ fun _ ↦ zpow_zero _]
-    simp only [← map_zpow, ← map_prod]
-    -- the unit attached to a group-like element has that element as its value
-    rfl
+    simp only [← map_zpow, ← map_prod, GroupLike.val_toUnits_apply]
   have he : (cocharacterProd fun τ : B →ₐ[K] L ↦ multiplicativeGroupCocharacter τ).comp
       e.toBialgHom = e.toBialgHom :=
     MonoidAlgebra.bialgHom_ext (fun m ↦ key m.toAdd) (Subsingleton.elim _ _)
   refine BialgHom.ext fun x ↦ ?_
   obtain ⟨x, rfl⟩ := EquivLike.surjective e x
-  exact DFunLike.congr_fun he x
+  simpa using DFunLike.congr_fun he x
 
 /-- Every homomorphism `F` from `Res_{B/K} 𝔾ₘ` over `L` is the product of its restrictions along the
 cocharacters `λ_τ`. -/
@@ -293,7 +292,7 @@ noncomputable def multiplicativeGroupHomEquiv :
   right_inv μ := funext fun τ ↦ WithConv.ofConv_injective <|
     multiplicativeGroupCocharacter_comp_cocharacterProd _ τ
   map_mul' F G := funext fun τ ↦ by
-    simpa using map_mul (BialgHom.convPostcompHom C (multiplicativeGroupCocharacter τ)) F G
+    simpa using map_mul (BialgHom.convPostcomp C (multiplicativeGroupCocharacter τ)) F G
 
 /-- The family attached to `F` consists of the composites of `F` with the cocharacters `λ_τ`. -/
 @[simp]

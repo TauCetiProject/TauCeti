@@ -35,8 +35,9 @@ theorem smul_cocharacterClass_ofTorus_eq_self_iff (σ : Gal(ℂ/ℚ)) :
     σ • (ofTorus T h).cocharacterClass = (ofTorus T h).cocharacterClass ↔
       CocharacterClass.scalarConjCocharacter σ (cocharacter (ofTorus.point T h)) =
         cocharacter (ofTorus.point T h) := by
-  have : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj :=
-    inferInstanceAs (Coalgebra.IsCocomm ℚ T.obj.obj)
+  have : Coalgebra.IsCocomm ℚ (ofTorus T h).G.obj.obj := by
+    rw [ofTorus_G]
+    infer_instance
   rw [← ofHom_cocharacter (ofTorus.point T h), CocharacterClass.smul_ofHom,
     CocharacterClass.ofHom_inj_of_isCocomm]
 

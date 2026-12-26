@@ -627,8 +627,7 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal
   rw [multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     finiteAdelicPointsContinuousMulEquiv_finiteDiagonal, AdelicPoints.finiteDiagonal_def,
     MultiplicativeGroup.pointsContinuousMulEquiv_apply, MultiplicativeGroup.pointsMulEquiv_mapValue]
-  -- the structure map `E → 𝔸_E^f` is the same as an algebra map and as a ring homomorphism
-  rfl
+  exact Units.ext (by simp)
 
 variable {F E} in
 /-- The idele attached to an `𝔸_F`-point of `Res_{E/F} 𝔾ₘ` has underlying adele obtained by

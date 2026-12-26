@@ -20,9 +20,9 @@ homomorphisms, so that they can be moved through finite products.
 ## Main definitions
 
 * `BialgHom.convToAlgHom`: the algebra morphism underlying a bialgebra morphism.
-* `BialgHom.convPostcompHom`: composition with a bialgebra morphism `A → B`.
-* `BialgHom.convPrecompHom`: composition with a bialgebra morphism `D → C`.
-* `BialgHom.convBaseChangeHom`: scalar extension along `R → S`.
+* `BialgHom.convPostcomp`: composition with a bialgebra morphism `A → B`.
+* `BialgHom.convPrecomp`: composition with a bialgebra morphism `D → C`.
+* `BialgHom.convBaseChange`: scalar extension along `R → S`.
 -/
 
 public section
@@ -54,7 +54,7 @@ theorem convToAlgHom_injective : Function.Injective (convToAlgHom R A C) := fun 
 variable (C) in
 /-- Composition with a fixed bialgebra morphism `g : A → B`, as a homomorphism of convolution
 monoids. -/
-def convPostcompHom (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithConv (C →ₐc[R] B) where
+def convPostcomp (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithConv (C →ₐc[R] B) where
   toFun f := toConv (g.comp f.ofConv)
   map_one' := by ext; simpa using AlgHomClass.commutes g _
   map_mul' f₁ f₂ := convToAlgHom_injective <| WithConv.ofConv_injective <| by
@@ -63,41 +63,54 @@ def convPostcompHom (g : A →ₐc[R] B) : WithConv (C →ₐc[R] A) →* WithCo
     simp [comp_toAlgHom]
 
 @[simp]
-theorem convPostcompHom_apply (g : A →ₐc[R] B) (f : WithConv (C →ₐc[R] A)) :
-    convPostcompHom C g f = toConv (g.comp f.ofConv) := (rfl)
+theorem convPostcomp_apply (g : A →ₐc[R] B) (f : WithConv (C →ₐc[R] A)) :
+    convPostcomp C g f = toConv (g.comp f.ofConv) := (rfl)
 
 variable (A) in
 /-- Composition with a fixed bialgebra morphism `g : D → C`, as a homomorphism of convolution
 monoids. -/
-def convPrecompHom (g : D →ₐc[R] C) : WithConv (C →ₐc[R] A) →* WithConv (D →ₐc[R] A) where
+def convPrecomp (g : D →ₐc[R] C) : WithConv (C →ₐc[R] A) →* WithConv (D →ₐc[R] A) where
   toFun f := toConv (f.ofConv.comp g)
   map_one' := by ext; simp
-  map_mul' f₁ f₂ := WithConv.ofConv_injective <| BialgHom.ext fun x ↦
-    -- the linear map underlying a composite is the composite of the underlying linear maps
-    DFunLike.congr_fun (LinearMap.convMul_comp_coalgHom_distrib
-      (toConv f₁.ofConv.toLinearMap) (toConv f₂.ofConv.toLinearMap) g.toCoalgHom) x
+  map_mul' f₁ f₂ := by
+    have h (f : WithConv (C →ₐc[R] A)) : (f.ofConv.comp g).toAlgHom.toLinearMap =
+        f.ofConv.toAlgHom.toLinearMap.comp g.toCoalgHom.toLinearMap := by ext; simp
+    refine convToAlgHom_injective <| WithConv.ofConv_injective <|
+      AlgHom.toLinearMap_injective <| WithConv.toConv_injective ?_
+    rw [map_mul, AlgHom.toLinearMap_convMul]
+    simp only [convToAlgHom_apply, ofConv_toConv, h]
+    rw [← ofConv_toConv (f₁ * f₂).ofConv.toAlgHom, toAlgHom_convMul,
+      ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul,
+      LinearMap.convMul_comp_coalgHom_distrib]
 
 @[simp]
-theorem convPrecompHom_apply (g : D →ₐc[R] C) (f : WithConv (C →ₐc[R] A)) :
-    convPrecompHom A g f = toConv (f.ofConv.comp g) := (rfl)
+theorem convPrecomp_apply (g : D →ₐc[R] C) (f : WithConv (C →ₐc[R] A)) :
+    convPrecomp A g f = toConv (f.ofConv.comp g) := (rfl)
 
 variable (A C) in
 /-- Scalar extension along `R → S`, as a homomorphism of convolution monoids. -/
-noncomputable def convBaseChangeHom (S : Type*) [CommSemiring S] [Algebra R S] :
+noncomputable def convBaseChange (S : Type*) [CommSemiring S] [Algebra R S] :
     WithConv (C →ₐc[R] A) →* WithConv (S ⊗[R] C →ₐc[S] S ⊗[R] A) where
   toFun f := toConv (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv)
   map_one' := convToAlgHom_injective <| WithConv.ofConv_injective <|
     Algebra.TensorProduct.ext_ring <| AlgHom.ext fun c ↦ by
       simp [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def]
-  map_mul' f g := WithConv.ofConv_injective <| BialgHom.ext fun x ↦
-    -- the linear map underlying the scalar extension of `f` is `LinearMap.baseChange S f`
-    DFunLike.congr_fun (congrArg ofConv <| LinearMap.toConv_baseChange_convMul S
-      (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)) x
+  map_mul' f g := by
+    have h (f : WithConv (C →ₐc[R] A)) :
+        (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv).toAlgHom.toLinearMap =
+          f.ofConv.toAlgHom.toLinearMap.baseChange S := by ext; simp
+    refine convToAlgHom_injective <| WithConv.ofConv_injective <|
+      AlgHom.toLinearMap_injective <| WithConv.toConv_injective ?_
+    rw [map_mul, AlgHom.toLinearMap_convMul]
+    simp only [convToAlgHom_apply, ofConv_toConv, h]
+    rw [← ofConv_toConv (f * g).ofConv.toAlgHom, toAlgHom_convMul,
+      ← ofConv_toConv (AlgHom.toLinearMap _), AlgHom.toLinearMap_convMul,
+      LinearMap.toConv_baseChange_convMul]
 
 @[simp]
-theorem convBaseChangeHom_apply (S : Type*) [CommSemiring S] [Algebra R S]
+theorem convBaseChange_apply (S : Type*) [CommSemiring S] [Algebra R S]
     (f : WithConv (C →ₐc[R] A)) :
-    convBaseChangeHom A C S f =
+    convBaseChange A C S f =
       toConv (Bialgebra.TensorProduct.map (BialgHom.id S S) f.ofConv) := (rfl)
 
 end BialgHom

@@ -111,8 +111,8 @@ theorem baseChangePointsMulEquiv_mapDomain_reflexNorm [Fintype (E →ₐ[ℚ] �
       ∏ ρ, pointsHom (H := ℂ ⊗[ℚ] T.obj.obj) A (BialgHom.scalarConjCocharacter (s ρ) μ)
         ((multiplicativeGroupCharacter ρ).characterValue A
           (AlgHom.baseChangePointsMulEquiv (K := ℂ) x)) :=
-  baseChangePointsMulEquiv_mapDomain_cocharacterNorm _ _ _ 
-    (fun ρ ↦ AlgHom.ext fun a ↦ by rw [AlgEquiv.smul_algHom_apply]; exact hs ρ a) x
+  baseChangePointsMulEquiv_mapDomain_cocharacterNorm _ _ _
+    (fun ρ ↦ AlgHom.ext fun a ↦ by simpa using hs ρ a) x
 
 /-- **The reflex norm of a cocharacter defined over `ℚ`.** If `μ_h` is the base change of a
 cocharacter `l` of `T` over `ℚ`, the reflex norm is `x ↦ l (N_{E/ℚ}(x))`. For `T = 𝔾ₘ` and
