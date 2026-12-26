@@ -11,7 +11,7 @@ public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.LinearAlgebra.Basis.ExtendedIdeal
-import TauCeti.LinearAlgebra.Basis.MapSpan
+import TauCeti.LinearAlgebra.Basis.LeftInverse
 import TauCeti.LinearAlgebra.LinearIndependent.Quotient.SMul
 import TauCeti.LinearAlgebra.Submodule.Independent
 import TauCeti.RingTheory.Ideal.Operations.LinearMap
