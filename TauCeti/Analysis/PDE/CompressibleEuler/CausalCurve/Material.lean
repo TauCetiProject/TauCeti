@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.CompressibleEuler.CausalCurve.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.ODE.Maximal
+import TauCeti.Order.Interval.Set.OrdConnected
 
 /-!
 # Material curves in domains of dependence
@@ -165,9 +166,8 @@ theorem IsPastInextendible.of_material_curve [CompleteSpace E] (hD : IsHalfSpace
     htJ (hx.ordConnected.out hs hp ⟨h, hy.isGreatest.2 ht⟩)
   have hbdd : BddBelow J := ⟨t, fun s hs ↦ (hbelow s hs).le⟩
   have hta : t ≤ sInf J := le_csInf ⟨_, hp⟩ fun s hs ↦ (hbelow s hs).le
-  have hlt : ∀ s ∈ J', sInf J < s → s ∈ J := fun s hs h ↦ by
-    obtain ⟨r, hr, hrs⟩ := exists_lt_of_csInf_lt ⟨_, hp⟩ h
-    exact hx.ordConnected.out hr hp ⟨hrs.le, hy.isGreatest.2 hs⟩
+  have hlt : ∀ s ∈ J', sInf J < s → s ∈ J := fun s hs h ↦
+    hx.ordConnected.Ioc_subset_of_isGLB hp (isGLB_csInf ⟨_, hp⟩ hbdd) ⟨h, hy.isGreatest.2 hs⟩
   have haJ' : sInf J ∈ J' := hy.ordConnected.out ht hy.isGreatest.1 ⟨hta, csInf_le hbdd hp⟩
   -- By continuity the curve is a material curve up to the time `a`, so `a ∈ J`.
   have haJ : sInf J ∈ J := (hinext _ _ (hx.insert_left hy hJ hyx haJ' hlt)
