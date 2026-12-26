@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.InvariantForm
+public import Mathlib.Algebra.Lie.TensorProduct
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Algebra.Lie.Schur
+import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -45,6 +48,10 @@ module is itself such an equivalence: the linear equivalence `LinearMap.BilinFor
 with the actions. For the Killing form of a semisimple Lie algebra this identifies the adjoint and
 coadjoint modules.
 
+Finally, contraction of `Module.Dual R V ⊗[R] M` against `V` intertwines the diagonal tensor action
+with the commutator action on linear maps from `V` to `M`. This gives equivariance of evaluation in
+iterated dual tensor powers.
+
 ## Main results
 
 * `LieSubmodule.dualCoannihilator`: the Lie submodule of `M` annihilated by every functional
@@ -77,6 +84,8 @@ coadjoint modules.
   the dual span the dual.
 * `Module.Dual.apply_eq_zero_of_mem_eigenspace`: over an integral domain, eigenvectors of `x`
   on a module and its dual pair to zero unless their weights sum to zero.
+* `TauCeti.dualTensorHom_lie_apply`: contraction `Module.Dual R V ⊗[R] M → (V →ₗ[R] M)` carries the
+  diagonal action to the commutator action.
 
 ## References
 
@@ -425,3 +434,32 @@ theorem apply_eq_zero_of_mem_eigenspace (φ : Dual K M) {x : L} {μ ν : K} {m :
   exact (mul_eq_zero.mp hprod).resolve_left hμν
 
 end Module.Dual
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+variable {R L V M : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
+  [AddCommGroup V] [Module R V] [LieRingModule L V] [LieModule R L V]
+  [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
+
+/-- The contraction of `⁅a, u⁆` against `X` is `a` applied to the contraction of `u` against `X`,
+minus the contraction of `u` against `⁅a, X⁆`. -/
+@[simp]
+theorem dualTensorHom_lie_apply (a : L) (u : Module.Dual R V ⊗[R] M) (X : V) :
+    dualTensorHom R V M ⁅a, u⁆ X =
+      ⁅a, dualTensorHom R V M u X⁆ - dualTensorHom R V M u ⁅a, X⁆ := by
+  induction u using TensorProduct.inductionOn with
+  | tmul f m =>
+    rw [TensorProduct.LieModule.lie_tmul_right]
+    simp only [map_add, LinearMap.add_apply, dualTensorHom_apply, Module.Dual.lie_apply,
+      neg_smul, lie_smul, sub_eq_add_neg, add_comm]
+  | add u v hu hv =>
+    -- Pin the tensor bracket rather than letting rewriting infer the instance.
+    have h : ⁅a, u + v⁆ = ⁅a, u⁆ + ⁅a, v⁆ :=
+      (TensorProduct.LieModule.hasBracketAux (R := R) a).map_add u v
+    rw [h, map_add, LinearMap.add_apply, hu, hv]
+    simp only [map_add, LinearMap.add_apply, lie_add]
+    abel
+
+end TauCeti

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Algebra.Lie.Matrix.Single
 
 /-!
@@ -31,6 +32,7 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 
 ## Main definitions
 
+* `TauCeti.relationCasimirOf`: the Casimir-type sum of an arbitrary family over a relation.
 * `TauCeti.glRelationCasimir`: the Casimir-type sum `∑ a, ∑ b with r a b, ρ (E a b) * ρ (E b a)`.
 * `TauCeti.glBlockCasimir`: the block-diagonal Casimir operator for a signature `ε : n → Bool`.
 * `TauCeti.glBlockCasimirEigenvalue`: the compact Casimir scalar
@@ -41,6 +43,8 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
 * `TauCeti.glRelationCasimir_top_eq_lift_glCasimir`: for the universal relation,
   `glRelationCasimir` equals the image of `TauCeti.glCasimir`.
 * `TauCeti.commute_map_single_glBlockCasimir`: compact matrix units commute with `glBlockCasimir`.
+* `TauCeti.relationCasimirOf_intertwines`: a linear map intertwining two families on the selected
+  pairs intertwines their Casimir-type sums.
 * `TauCeti.glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul`: normal-ordering
   decomposition of `glRelationCasimir` for a symmetric relation `r` and an ordering `l` injective
   on `r`-related pairs.
@@ -79,6 +83,42 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 section RelationCasimir
 
+/-- The Casimir-type sum of ordered products from an indexed family. The relation selects
+the pairs in the sum. -/
+def relationCasimirOf {n A : Type*} [Fintype n] [AddCommMonoid A] [Mul A]
+    (r : n → n → Prop) [DecidableRel r] (T : n → n → A) : A :=
+  ∑ a, ∑ b ∈ univ.filter (r a), T a b * T b a
+
+/-- Expand a family Casimir as a filtered sum of products. -/
+theorem relationCasimirOf_def {n A : Type*} [Fintype n] [AddCommMonoid A] [Mul A]
+    (r : n → n → Prop) [DecidableRel r] (T : n → n → A) :
+    relationCasimirOf r T = ∑ a, ∑ b ∈ univ.filter (r a), T a b * T b a :=
+  (rfl)
+
+section LinearAction
+variable {R n M N : Type*} [Semiring R] [Fintype n]
+  [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
+
+/-- Apply the family Casimir of endomorphisms by composing their actions in each summand. -/
+@[simp]
+theorem relationCasimirOf_apply (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End R M) (x : M) :
+    relationCasimirOf r T x = ∑ a, ∑ b ∈ univ.filter (r a), T a b (T b a x) := by
+  simp only [relationCasimirOf_def, LinearMap.sum_apply, mul_apply_eq_comp]
+
+/-- A linear map intertwining the family on the selected pairs and their transposes
+also intertwines the Casimir. -/
+theorem relationCasimirOf_intertwines (r : n → n → Prop) [DecidableRel r]
+    (T : n → n → Module.End R M) (U : n → n → Module.End R N) (P : M →ₗ[R] N)
+    (h : ∀ a b, r a b ∨ r b a → ∀ x, P (T a b x) = U a b (P x)) (x : M) :
+    P (relationCasimirOf r T x) = relationCasimirOf r U (P x) := by
+  simp only [relationCasimirOf_apply, map_sum]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  rw [h a b (Or.inl hab), h b a (Or.inr hab)]
+
+end LinearAction
+
 variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
   {M : Type*} [AddCommGroup M] [Module R M]
 
@@ -86,21 +126,27 @@ variable {R : Type*} [CommRing R] {n : Type*} [Fintype n] [DecidableEq n]
 relation `r` on `n`, given by `∑ a, ∑ b with r a b, ρ (E a b) * ρ (E b a)`. -/
 def glRelationCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] : Module.End R M :=
-  ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) * ρ (single b a 1)
+  relationCasimirOf r (fun a b ↦ ρ (single a b 1))
+
+/-- A representation's relation Casimir is the family Casimir of its matrix-unit actions. -/
+theorem glRelationCasimir_eq_relationCasimirOf
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop) [DecidableRel r] :
+    glRelationCasimir ρ r = relationCasimirOf r (fun a b ↦ ρ (single a b 1)) :=
+  (rfl)
 
 /-- The defining matrix-unit sum of `glRelationCasimir`. -/
 theorem glRelationCasimir_def (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] :
     glRelationCasimir ρ r =
       ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) * ρ (single b a 1) :=
-  (rfl)
+  (glRelationCasimir_eq_relationCasimirOf ρ r).trans (relationCasimirOf_def r _)
 
 /-- Applying `glRelationCasimir` to a vector expands to the double sum of matrix-unit actions. -/
 theorem glRelationCasimir_apply (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (r : n → n → Prop)
     [DecidableRel r] (x : M) :
     glRelationCasimir ρ r x =
       ∑ a : n, ∑ b ∈ Finset.univ.filter (r a), ρ (single a b 1) (ρ (single b a 1) x) := by
-  simp [glRelationCasimir_def, LinearMap.sum_apply]
+  rw [glRelationCasimir_eq_relationCasimirOf, relationCasimirOf_apply]
 
 /-- For the universal relation, `glRelationCasimir` agrees with the image of `TauCeti.glCasimir`
 under the universal enveloping algebra lift. -/
@@ -168,6 +214,16 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
       simp [h1, h2]
     exact (hdisj a b ha' hb').mul_right (hdisj b a hb' ha')
 
+/-- The compact Casimir preserves a submodule stable under the compact matrix units. -/
+theorem glBlockCasimir_mem_of_compact_stable {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M}
+    {ε : n → Bool} {S : Submodule R M}
+    (hstable : ∀ a b, ε a = ε b → ∀ v ∈ S, ρ (single a b 1) v ∈ S)
+    {v : M} (hv : v ∈ S) : glBlockCasimir ρ ε v ∈ S := by
+  rw [glBlockCasimir_def, glRelationCasimir_apply]
+  refine Submodule.sum_mem _ fun a _ ↦ Submodule.sum_mem _ fun b hb ↦ ?_
+  have hab := (mem_filter.mp hb).2
+  exact hstable a b hab _ (hstable b a hab.symm v hv)
+
 /-- A linear map `f` with `σ Y (f y) = f (ρ Y y)` intertwines the relation Casimir operators:
 `glRelationCasimir σ r (f x) = f (glRelationCasimir ρ r x)`. -/
 theorem glRelationCasimir_map {N : Type*} [AddCommGroup N] [Module R N]
@@ -218,6 +274,30 @@ theorem glBlockCasimirEigenvalue_def {R : Type*} [CommRing R] {α : Type*} [LT �
     glBlockCasimirEigenvalue l ε ν =
       ∑ a : n, ν a * (ν a + twoRhoOn l (fun a b ↦ ε a = ε b) a) :=
   (rfl)
+
+/-- Casting the integral weight to a commutative ring commutes with its Casimir eigenvalue. -/
+theorem glBlockCasimirEigenvalue_intCast {R : Type*} [CommRing R] {α : Type*}
+    [LT α] [DecidableLT α] (l : n → α) (ε : n → Bool) (ν : n → ℤ) :
+    glBlockCasimirEigenvalue l ε (fun i ↦ (ν i : R)) =
+      (glBlockCasimirEigenvalue (R := ℤ) l ε ν : R) := by
+  simp only [glBlockCasimirEigenvalue_def, Int.cast_sum, Int.cast_mul, Int.cast_add, Int.cast_id]
+
+/-- Shifting the weight `Λ` by the root `Eₐ - E_b`, `a ≠ b`, changes the compact Casimir eigenvalue
+by `2 + (2 Λ a + 2ρ a) - (2 Λ b + 2ρ b)`, where `2ρ` is the signed root count of the blocks. -/
+theorem glBlockCasimirEigenvalue_add_root_sub_glBlockCasimirEigenvalue
+    {R : Type*} [CommRing R] {α : Type*} [LT α] [DecidableLT α] (l : n → α) (e : n → Bool)
+    (Λ : n → R) [DecidableEq n] (a b : n) (hne : a ≠ b) :
+    glBlockCasimirEigenvalue l e (Λ + (Pi.single a 1 - Pi.single b 1)) -
+        glBlockCasimirEigenvalue l e Λ =
+      2 + (2 * Λ a + (twoRhoOn l (fun j k ↦ e j = e k) a : R)) -
+        (2 * Λ b + (twoRhoOn l (fun j k ↦ e j = e k) b : R)) := by
+  have h := Fintype.sum_pi_single_sub_pi_single_mul a b fun i ↦
+    (Pi.single a 1 - Pi.single b 1 : n → R) i +
+      (2 * Λ i + (twoRhoOn l (fun j k ↦ e j = e k) i : R))
+  simp only [Pi.sub_apply, Pi.single_eq_same, Pi.single_eq_of_ne hne,
+    Pi.single_eq_of_ne hne.symm] at h
+  simp only [glBlockCasimirEigenvalue_def, Pi.add_apply, Pi.sub_apply, ← sum_sub_distrib]
+  refine (sum_congr rfl fun i _ ↦ ?_).trans (h.trans ?_) <;> ring
 
 end TwoRho
 

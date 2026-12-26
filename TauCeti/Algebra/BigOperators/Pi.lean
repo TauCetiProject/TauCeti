@@ -113,6 +113,12 @@ theorem Fintype.prod_pow_pi_single [Fintype ι] [DecidableEq ι] {M : Type*} [Co
   rw [prod_eq_single i (fun j _ hj ↦ by simp [hj]) (by simp)]
   simp
 
+/-- Pairing `f` with the difference of two unit vectors is the difference of two values of `f`. -/
+theorem Fintype.sum_pi_single_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*}
+    [NonAssocRing R] (a b : ι) (f : ι → R) :
+    ∑ i, (Pi.single a 1 - Pi.single b 1 : ι → R) i * f i = f a - f b := by
+  simp [Pi.single_apply, sub_mul]
+
 /-- Lowering the integer weight `χ i` by `c` lowers the weighted sum `∑ j, χ j g j` by `c g i`. -/
 theorem Fintype.sum_intCast_sub_pi_single_mul [Fintype ι] [DecidableEq ι] {R : Type*} [Ring R]
     (χ : ι → ℤ) (i : ι) (c : ℤ) (g : ι → R) :
