@@ -114,11 +114,15 @@ theorem memLp_conjugatePoissonKernel_ofReal {y : ℝ} (hy : y ≠ 0) {p : ℝ≥
     have h₂ : |x| / (|x| ^ 2 + |y| ^ 2) * |x| ≤ 1 := by
       rw [div_mul_eq_mul_div, div_le_one hd]
       nlinarith [sq_nonneg |y|]
-    have h₃ : √(1 + |x| ^ 2) ≤ 1 + |x| :=
-      Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith [abs_nonneg x]⟩
-    rw [norm_real, Real.norm_eq_abs, Real.norm_eq_abs, conjugatePoissonKernel_def, abs_mul,
-      abs_of_pos (inv_pos.2 Real.pi_pos), abs_div, ← sq_abs x, ← sq_abs y, abs_of_pos hd, mul_assoc,
-      neg_div, Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow, ← div_eq_mul_inv]
+    have h₃ : √(1 + |x| ^ 2) ≤ 1 + |x| := by
+      simpa only [Real.norm_eq_abs] using sqrt_one_add_norm_sq_le x
+    have hnorm : ‖(conjugatePoissonKernel y x : ℂ)‖ =
+        π⁻¹ * (|x| / (|x| ^ 2 + |y| ^ 2)) := by
+      simp only [norm_real, Real.norm_eq_abs, conjugatePoissonKernel_def, abs_mul,
+        abs_of_pos (inv_pos.2 Real.pi_pos), abs_div, ← sq_abs x, ← sq_abs y, abs_of_pos hd]
+    have hweight : (1 + ‖x‖ ^ 2) ^ (-1 / 2 : ℝ) = (√(1 + |x| ^ 2))⁻¹ := by
+      rw [Real.norm_eq_abs, neg_div, Real.rpow_neg (by positivity), Real.sqrt_eq_rpow]
+    rw [hnorm, hweight, mul_assoc, ← div_eq_mul_inv]
     refine mul_le_mul_of_nonneg_left ((le_div_iff₀ (by positivity)).2 ?_) (by positivity)
     calc |x| / (|x| ^ 2 + |y| ^ 2) * √(1 + |x| ^ 2)
         ≤ |x| / (|x| ^ 2 + |y| ^ 2) * (1 + |x|) := by gcongr
