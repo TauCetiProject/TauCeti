@@ -522,7 +522,7 @@ theorem isoModSerre_singularHomologyMap_of_prop_fiber (hQP : Q ≤ P) (hp : serr
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
   · -- In degree zero the fibre and the point are path-connected, so the map is an isomorphism.
-    have := IsIso.of_isIso_fac_right (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) t)
+    have := isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) t
     exact ⟨Q.prop_of_isZero (isZero_kernel_of_mono _), Q.prop_of_isZero (isZero_cokernel_of_epi _)⟩
   · -- In positive degrees the homology of the point vanishes: the map is zero, its kernel is the
     -- homology of the fibre and its cokernel vanishes.
@@ -599,9 +599,8 @@ theorem isIso_singularHomologyMap_of_isZero_fiber (hp : serreFibrations p) (R : 
   refine isIso_singularHomologyMap_of_isIso_fiber_to_point hp R k fun b q hq ↦ ?_
   have := hconn b
   rcases eq_or_ne q 0 with rfl | hq0
-  · -- In degree zero both augmentations are isomorphisms, and the map commutes with them.
-    exact IsIso.of_isIso_fac_right
-      (singularHomologyMap_singularHomology₀ε (ModuleCat.of R R) _)
+  · -- In degree zero the fibre and the point are path-connected.
+    exact isIso_singularHomologyMap_zero_of_pathConnectedSpace (ModuleCat.of R R) _
   · -- In positive degrees both groups vanish; the point is contractible.
     exact (hfib b q hq0 hq).isIso
       (isZero_singularHomologyFunctor_of_contractibleSpace _ (_root_.TopCat.of PUnit) hq0) _
