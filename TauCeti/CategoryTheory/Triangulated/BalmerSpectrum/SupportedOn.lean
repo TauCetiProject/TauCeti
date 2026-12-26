@@ -117,20 +117,6 @@ lemma supportedOn_le_inverseImage (Y : Set (Spc C)) :
   rw [inverseImage_supportedOn]
   exact supportedOn_mono (Set.preimage_kernImage.le_u_l Y)
 
-/-- The spectral map is surjective exactly when `F` reflects support containment for every
-subset. For the converse it suffices to test the tensor unit on the range of the map. -/
-theorem surjective_comap_iff_forall_supportedOn :
-    Function.Surjective (comap F) ↔ ∀ Y : Set (Spc C),
-      (supportedOn (comap F ⁻¹' Y)).inverseImage F = supportedOn Y := by
-  constructor
-  · intro h Y
-    rw [inverseImage_supportedOn, kernImage_preimage_eq_iff.mpr (by simp [h.range_eq])]
-  · intro h
-    have hu : supportedOn (range (comap F)) (𝟙_ C) := by
-      rw [← h, preimage_range, supportedOn_univ]
-      trivial
-    rwa [supportedOn_iff, supp_unit, univ_subset_iff, range_eq_univ] at hu
-
 end Functor
 
 /-! ### The support of a class of objects -/
