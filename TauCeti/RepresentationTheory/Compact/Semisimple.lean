@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RepresentationTheory.Continuous.Character
 
 import TauCeti.RepresentationTheory.Semisimple
+import TauCeti.RepresentationTheory.Subrepresentation.Map
 
 /-!
 # Complete reducibility for compact groups
@@ -87,22 +88,14 @@ theorem isSemisimpleRepresentation_of_continuous (ρ : Representation 𝕜 G V)
   have hT' (g : G) (v : V) : e.congr π g (T' v) = T' (ρ g v) := by
     rw [ContinuousLinearEquiv.congr_apply]
     simp [T', hπT]
+  let E : ρ.Equiv (e.congr π).toRepresentation :=
+    .mk T' fun g ↦ LinearMap.ext fun v ↦ (hT' g v).symm
   refine ⟨fun p => ?_⟩
-  let S : Subrepresentation (e.congr π).toRepresentation :=
-    { toSubmodule := p.toSubmodule.map T'
-      apply_mem_toSubmodule g := by
-        rintro _ ⟨v, hv, rfl⟩
-        refine ⟨ρ g v, p.apply_mem_toSubmodule g hv, ?_⟩
-        exact (hT' g v).symm }
-  let q : Subrepresentation ρ :=
-    { toSubmodule := (he.orthogonalSubrepresentation S).toSubmodule.comap (T' : V →ₗ[𝕜] _)
-      apply_mem_toSubmodule g v hv := by
-        simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap] at hv ⊢
-        rw [← hT']
-        exact (he.orthogonalSubrepresentation S).apply_mem_toSubmodule g hv }
+  let S := p.map E.toIntertwiningMap
+  let q := (he.orthogonalSubrepresentation S).comap E.toIntertwiningMap
   refine ⟨q, Subrepresentation.isCompl_toSubmodule.mp ?_⟩
   have hc := Subrepresentation.isCompl_toSubmodule.mpr (he.isCompl_orthogonalSubrepresentation S)
-  simpa [S, q, Submodule.comap_map_eq_of_injective T'.injective] using
+  simpa [S, q, E, Submodule.comap_map_eq_of_injective T'.injective] using
     (Submodule.orderIsoMapComap T').symm.isCompl hc
 
 /-- **Complete reducibility for continuous representations of compact groups.** A representation

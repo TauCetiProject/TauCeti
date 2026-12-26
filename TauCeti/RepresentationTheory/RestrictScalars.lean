@@ -30,6 +30,8 @@ taken in `Rep ℤ G`.
   compatible semiring `R` with the same operators.
 * `Representation.restrictScalars_prod`: restriction of scalars commutes with products of
   representations.
+* `Representation.IntertwiningMap.restrictScalars`: a `k`-linear intertwining map, read as an
+  intertwining map of the scalar-restricted representations.
 -/
 
 public section
@@ -73,5 +75,38 @@ no product instance for `LinearMap.CompatibleSMul` (only the pi-type instance
 theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k G W) :
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
+
+namespace IntertwiningMap
+
+variable {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module k V₁] [Module R V₁]
+  [AddCommMonoid V₂] [Module k V₂] [Module R V₂] [LinearMap.CompatibleSMul V₁ V₁ R k]
+  [LinearMap.CompatibleSMul V₂ V₂ R k] [LinearMap.CompatibleSMul V₁ V₂ R k]
+  {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
+
+/-- An intertwining map of representations over `k`, read as an intertwining map of the
+representations with scalars restricted to `R`: the representation counterpart of
+`LinearMap.restrictScalars`. -/
+-- Exposed because the exposed functor `Rep.restrictScalars` acts on morphisms by it, and the
+-- adjunction and comparison isomorphisms of that functor hold by unfolding its values.
+@[expose]
+def restrictScalars (f : IntertwiningMap ρ₁ ρ₂) :
+    IntertwiningMap (ρ₁.restrictScalars R) (ρ₂.restrictScalars R) :=
+  (f.toLinearMap.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun g v ↦ by
+    simpa using f.isIntertwining _ _ g v
+
+/-- Restricting scalars does not change the values of an intertwining map. -/
+@[simp]
+theorem restrictScalars_apply (f : IntertwiningMap ρ₁ ρ₂) (v : V₁) :
+    f.restrictScalars R v = f v :=
+  (rfl)
+
+/-- The linear map underlying `f.restrictScalars R` is the scalar restriction of the linear map
+underlying `f`. -/
+@[simp]
+theorem restrictScalars_toLinearMap (f : IntertwiningMap ρ₁ ρ₂) :
+    (f.restrictScalars R).toLinearMap = f.toLinearMap.restrictScalars R :=
+  (rfl)
+
+end IntertwiningMap
 
 end Representation
