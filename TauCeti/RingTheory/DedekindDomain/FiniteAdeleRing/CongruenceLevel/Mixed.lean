@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Product
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CongruenceLevel.Local.Factor
-import TauCeti.Topology.Algebra.Algebra.Basic
 
 /-!
 # Integral factors of mixed GL₂ levels
@@ -94,6 +93,7 @@ variable {K}
 
 /-- The lower-left entry satisfies the depth condition everywhere, and the lower-right
 entry is congruent to one at the K₁ places. -/
+@[simp low]
 theorem mem_mixedLevelFactor_iff {g : GL (Fin 2) (v.adicCompletionIntegers K)} :
     g ∈ mixedLevelFactor K n T v ↔
       g 1 0 ∈ IsLocalRing.maximalIdeal (v.adicCompletionIntegers K) ^ n v ∧
@@ -128,10 +128,7 @@ belong to the prescribed factors. -/
 theorem integralGL_mem_mixedLevel_iff {g : GL (Fin 2) (integralAdeles R K)} :
     integralGL K (Fin 2) g ∈ mixedLevel K n T ↔
       ∀ v, GeneralLinearGroup.map (integralProj K v) g ∈ mixedLevelFactor K n T v := by
-  rw [mem_mixedLevel_iff_forall_map]
-  exact forall_congr' fun v ↦ by
-    rw [← map_subtype_map_integralProj, Subgroup.mem_map_iff_mem
-      (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))]
+  rw [mixedLevel_eq_iInf, integralGL_mem_iInf_iff]
 
 variable (K n T)
 
@@ -148,10 +145,7 @@ theorem map_proj_mixedLevel (v : HeightOneSpectrum R) :
     (mixedLevel K n T).map (GeneralLinearGroup.map (proj K v)) =
       (mixedLevelFactor K n T v).map
         (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype) := by
-  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr fun g hg ↦
-    mem_mixedLevel_iff_forall_map.mp hg v) fun g hg ↦ ?_
-  refine Subgroup.mem_map.mpr ⟨ofAdicCompletionGL K v g, ?_, map_proj_ofAdicCompletionGL_self v g⟩
-  rwa [← Subgroup.mem_comap, comap_ofAdicCompletionGL_mixedLevel]
+  rw [mixedLevel_eq_iInf, map_proj_iInf]
 
 variable {n T} {m : HeightOneSpectrum R →₀ ℕ} {U : Set (HeightOneSpectrum R)}
 
@@ -159,15 +153,7 @@ variable {n T} {m : HeightOneSpectrum R →₀ ℕ} {U : Set (HeightOneSpectrum 
 theorem mixedLevel_le_iff :
     mixedLevel K n T ≤ mixedLevel K m U ↔
       ∀ v, mixedLevelFactor K n T v ≤ mixedLevelFactor K m U v := by
-  constructor
-  · intro h v
-    have hv := Subgroup.map_mono
-      (f := GeneralLinearGroup.map (proj K v : _ →+* v.adicCompletion K)) h
-    rwa [map_proj_mixedLevel, map_proj_mixedLevel, Subgroup.map_le_map_iff_of_injective
-      (GeneralLinearGroup.map_injective (ValuationSubring.subtype_injective _))] at hv
-  · intro h g hg
-    exact mem_mixedLevel_iff_forall_map.mpr fun v ↦
-      Subgroup.map_mono (h v) (mem_mixedLevel_iff_forall_map.mp hg v)
+  rw [mixedLevel_eq_iInf, mixedLevel_eq_iInf, iInf_comap_map_le_iff]
 
 variable (n T)
 
@@ -178,18 +164,7 @@ under the assembly map for integral matrices. -/
 theorem map_pi_mixedLevelFactor :
     (Subgroup.pi Set.univ (mixedLevelFactor K n T)).map (ofLocalIntegralGL K (Fin 2)) =
       mixedLevel K n T := by
-  ext g
-  rw [Subgroup.mem_map, mem_mixedLevel_iff_forall_map]
-  constructor
-  · rintro ⟨k, hk, rfl⟩ v
-    rw [map_proj_ofLocalIntegralGL]
-    exact Subgroup.mem_map_of_mem _ ((Subgroup.mem_pi _).mp hk v (Set.mem_univ v))
-  · intro h
-    simp only [Subgroup.mem_map] at h
-    choose k hk he using h
-    refine ⟨k, (Subgroup.mem_pi _).mpr fun v _ ↦ hk v, generalLinearGroup_ext fun v ↦ ?_⟩
-    rw [AlgHom.toRingHom_eq_coe, ContinuousAlgHom.toAlgHom_toRingHom,
-      map_proj_ofLocalIntegralGL, he v]
+  rw [mixedLevel_eq_iInf, map_pi_ofLocalIntegralGL]
 
 variable {K n T}
 
@@ -235,8 +210,7 @@ theorem scalar_mem_mixedLevelFactor_iff {u : (v.adicCompletionIntegers K)ˣ} :
 
 variable (n T)
 
-/-- The extended upper transvection with parameter one distinguishes every mixed level
-from a principal congruence condition at any positive depth. -/
+/-- No mixed level is contained in a principal prime-power level of positive depth. -/
 theorem mixedLevel_not_le_principalLevel_asIdeal_pow (v : HeightOneSpectrum R)
     {r : ℕ} (hr : 0 < r) :
     ¬ mixedLevel K n T ≤ principalLevel K (Fin 2) (v.asIdeal ^ r) := by
@@ -249,7 +223,7 @@ theorem mixedLevel_not_le_principalLevel_asIdeal_pow (v : HeightOneSpectrum R)
 
 variable (K) {n T}
 
-/-- The lower transvection with parameter one detects every nonzero depth. -/
+/-- The mixed level equals the full integral subgroup exactly when all depths vanish. -/
 theorem mixedLevel_eq_range_integralGL_iff :
     mixedLevel K n T = (integralGL K (Fin 2)).range ↔ n = 0 := by
   refine ⟨fun h ↦ ?_, fun hn ↦ hn ▸ mixedLevel_zero K T⟩

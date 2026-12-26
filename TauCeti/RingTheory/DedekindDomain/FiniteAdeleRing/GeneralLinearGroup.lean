@@ -309,6 +309,15 @@ theorem comap_ofAdicCompletionGL_iInf (U : ∀ v : HeightOneSpectrum R,
   · rw [map_proj_ofAdicCompletionGL_of_ne hw]
     exact one_mem _
 
+/-- The projection at `v` of a product of local subgroups is the entire factor at `v`. -/
+theorem map_proj_iInf (U : ∀ v : HeightOneSpectrum R,
+    Subgroup (GL ι (v.adicCompletion K))) (v : HeightOneSpectrum R) :
+    (⨅ w, (U w).comap (GeneralLinearGroup.map (proj K w : _ →+* w.adicCompletion K))).map
+      (GeneralLinearGroup.map (proj K v : 𝔸ᶠ[R, K] →+* v.adicCompletion K)) = U v := by
+  refine le_antisymm (Subgroup.map_le_iff_le_comap.mpr (iInf_le _ v)) fun g hg ↦ ?_
+  refine Subgroup.mem_map.mpr ⟨ofAdicCompletionGL K v g, ?_, map_proj_ofAdicCompletionGL_self v g⟩
+  rwa [← Subgroup.mem_comap, comap_ofAdicCompletionGL_iInf]
+
 /-- The determinant of the element of `GL_n(𝔸ᶠ)` with component `g` at `v` and `1` elsewhere is
 the finite idele with component `det g` at `v` and `1` elsewhere. -/
 @[simp]
