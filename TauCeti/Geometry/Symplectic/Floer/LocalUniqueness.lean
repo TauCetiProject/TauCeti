@@ -53,11 +53,10 @@ The proof has an abstract and a Floer-specific half.
   size `R⁻¹`. Letting `R → ∞`, the `W^{1,2}` energy of `ξ` on every compact piece of the cylinder
   vanishes. For `ε = 0` this says that a square-integrable `C²` solution of `P ξ = 0` vanishes.
 * **The quadratic estimate.** If `F(u) = 0` and `F(u + ξ) = 0`, then
-  `D_u ξ = -(F(u + ξ) - F(u) - D_u ξ)`, which the quadratic estimate of the namespace
-  `TauCeti.SymplecticForm`,
-  (`exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLinearization_le`),
-  bounds by `C' (‖ξ‖² (1 + B) + ‖ξ‖ ‖∂t ξ‖) ≤ C' (1 + B) ε (‖∂t ξ‖ + ‖ξ‖)` when `‖ξ‖ ≤ ε`. For
-  small `ε` the first half applies to `P = D_u`.
+  `D_u ξ = -(F(u + ξ) - F(u) - D_u ξ)`, which the quadratic estimate bounds by
+  `A ‖ξ‖ (‖∂t ξ‖ + ‖ξ‖) ≤ A ε (‖∂t ξ‖ + ‖ξ‖)` when `‖ξ‖ ≤ ε`, for a constant `A` depending on `B`
+  (`exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero` in the namespace
+  `TauCeti.SymplecticForm`). For small `ε` the first half applies to `P = D_u`.
 
 The data are pulled back along an arbitrary parameter map `φ : ℝ × ℝ → P`, as in the quadratic
 estimate: `φ z = z.2` gives `t`-dependent data with constants uniform over the cylinder, and data
@@ -344,26 +343,6 @@ variable {V P : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensi
   [NormedAddCommGroup P] [NormedSpace ℝ P] (ω : SymplecticForm V)
   {J : P → V → V →L[ℝ] V} {Ks Kt : P → V → ℝ} {K : Set (P × V)}
 
-/-- The arithmetic of the quadratic estimate: if `N ≤ c (x² (1 + d) + x y)` with `d ≤ B`,
-`0 ≤ x ≤ ε` and `0 ≤ y`, then `N ≤ (max c 0 (1 + max B 0) + 1) ε (y + x)`. -/
-private theorem norm_le_of_le_quadratic {N c x d y B ε : ℝ} (hN : N ≤ c * (x ^ 2 * (1 + d) + x * y))
-    (hd : d ≤ B) (hx : 0 ≤ x) (hxε : x ≤ ε) (hy : 0 ≤ y) (hd0 : 0 ≤ d) :
-    N ≤ (max c 0 * (1 + max B 0) + 1) * ε * (y + x) := by
-  have hε : 0 ≤ ε := hx.trans hxε
-  have hc : c ≤ max c 0 := le_max_left _ _
-  have hc0 : 0 ≤ max c 0 := le_max_right _ _
-  have hB0 : 0 ≤ max B 0 := le_max_right _ _
-  have hdB : d ≤ max B 0 := hd.trans (le_max_left _ _)
-  have hinner : x ^ 2 * (1 + d) + x * y ≤ ε * ((1 + max B 0) * x + y) := by
-    nlinarith [mul_le_mul_of_nonneg_left hdB (sq_nonneg x), mul_le_mul_of_nonneg_right hxε hy,
-      mul_le_mul_of_nonneg_right hxε hx, mul_nonneg hε hx]
-  calc N ≤ max c 0 * (ε * ((1 + max B 0) * x + y)) :=
-        hN.trans ((mul_le_mul_of_nonneg_right hc (by positivity)).trans
-          (mul_le_mul_of_nonneg_left hinner hc0))
-    _ ≤ _ := by
-        nlinarith [mul_nonneg (mul_nonneg hc0 hε) hy, mul_nonneg hε hy, mul_nonneg hε hx,
-          mul_nonneg (mul_nonneg (mul_nonneg hc0 hB0) hε) hy, mul_nonneg (mul_nonneg hc0 hε) hx]
-
 /-- The smallness condition of `Floer.eq_zero_of_forall_norm_le_of_integrableOn` for the threshold
 chosen in `exists_pos_forall_eq_zero_of_floerOperator_add_eq_zero`: if `A > 0` and
 `0 ≤ ε ≤ 1 / (4 A (max C 0 + 1))`, then `16 C (A ε)² ≤ 1`. -/
@@ -409,23 +388,18 @@ theorem exists_pos_forall_eq_zero_of_floerOperator_add_eq_zero (hK : IsCompact K
         (∀ z, ω.floerOperator (fun z ↦ J (φ z)) (fun z ↦ Ks (φ z)) (fun z ↦ Kt (φ z)) (u + ξ) z =
           0) →
         ξ = 0 := by
-  obtain ⟨δ, hδ, Cq, hq⟩ :=
-    ω.exists_pos_forall_norm_floerOperator_add_sub_floerOperator_sub_floerLinearization_le
-      hK hJ hKs hKt
-  -- The constant `A` controls `D_u ξ` by `A ε (‖∂t ξ‖ + ‖ξ‖)`.
-  set A := max Cq 0 * (1 + max B 0) + 1
-  have hA : 0 < A := by positivity
+  obtain ⟨δ, hδ, A, hA, hq⟩ :=
+    ω.exists_pos_forall_norm_floerLinearization_le_of_floerOperator_eq_zero hK hJ hKs hKt B
   refine ⟨min δ (1 / (4 * A * (max C 0 + 1))), lt_min hδ (by positivity), fun φ u hu huK hdef hFu
     hest ξ hξ hper hL2 hξε hFuξ ↦ Floer.eq_zero_of_forall_norm_le_of_integrableOn
       (ContinuousLinearMap.id ℝ V) (fun η hη β β' hβ z ↦ ω.floerLinearization_smul_fst _ _ _ u η
         (hβ z.1) (hη.differentiable two_ne_zero z)) hest
       (sixteen_mul_sq_le_one hA (le_min hδ.le (by positivity)) (min_le_right _ _)) hξ hper hL2
       fun z ↦ ?_⟩
-  -- `D_u ξ = -(F(u + ξ) - F(u) - D_u ξ)`, which the quadratic estimate bounds.
-  have h := hq φ u ξ z (hu z) (hξ.differentiable two_ne_zero z) (huK z)
-    ((hξε z).trans (min_le_left _ _))
-  rw [hFuξ z, hFu z, sub_zero, zero_sub, norm_neg] at h
-  exact norm_le_of_le_quadratic h (hdef z) (norm_nonneg _) (hξε z) (norm_nonneg _) (norm_nonneg _)
+  refine (hq φ u ξ z (hu z) (hξ.differentiable two_ne_zero z) (huK z) (hdef z)
+    ((hξε z).trans (min_le_left _ _)) (hFu z) (hFuξ z)).trans ?_
+  gcongr
+  exact hξε z
 
 end SymplecticForm
 

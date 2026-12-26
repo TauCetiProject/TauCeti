@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Basic
+public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Principal
 
 /-!
 # The automorphism group acting on Riemann–Roch spaces
@@ -19,9 +20,17 @@ over the constants, so the dimension `ℓ(D)` is constant on the orbit of `D`.
 Together with the invariance of the degree, this says that `deg` and `ℓ` are constant on
 automorphism orbits of divisors.
 
+Composing with multiplication by a unit `u`, which identifies `L(σ • D)` with
+`L(σ • D - div u)`, gives the **twist** `f ↦ u σ(f)`. For `D' = σ • D - div u` it carries `L(nD)`
+into `L(nD')` with multiplier `uⁿ`, and in degree one it is a linear isomorphism `L(D) ≃ L(D')`.
+For `D' = D` this is how `σ` acts linearly on the space of sections of a divisor whose class it
+fixes.
+
 ## Main definitions
 
 * `TauCeti.riemannRochSpaceEquivSmul`: the isomorphism `L(D) ≃ₗ[k] L(σ • D)` induced by `σ`.
+* `TauCeti.Divisor.riemannRochSpaceTwistEquiv σ hF u hD`: for `D' = σ • D - div u`, the linear
+  isomorphism `f ↦ u σ(f)` from `L(D)` to `L(D')`, with inverse `f ↦ σ⁻¹(u⁻¹ f)`.
 
 ## Main results
 
@@ -29,7 +38,9 @@ automorphism orbits of divisors.
   `L(D)` onto `L(σ • D)`, pointwise and as a submodule;
 * `TauCeti.apply_eq_self_of_mem_riemannRochSpace_of_degree_lt_card`: an automorphism fixing more
   rational places than the degree of a fixed divisor acts trivially on its Riemann–Roch space;
-* `TauCeti.Divisor.dim_smul`: `ℓ(σ • D) = ℓ(D)`.
+* `TauCeti.Divisor.dim_smul`: `ℓ(σ • D) = ℓ(D)`;
+* `TauCeti.Divisor.pow_mul_apply_mem_riemannRochSpace_nsmul`: for `D' = σ • D - div u`,
+  `uⁿ σ(f) ∈ L(nD')` for `f ∈ L(nD)`.
 
 ## References
 
@@ -141,6 +152,42 @@ identifies `L(D)` with `L(σ • D)` over the constants. -/
 theorem dim_smul : (σ • D).dim = D.dim := by
   rw [dim_def, dim_def]
   exact ((riemannRochSpaceEquivSmul σ D).finrank_eq).symm
+
+/-! ### Twisting by an automorphism and a multiplier -/
+
+variable (hF : IsFunctionField k F') (u : F'ˣ) {D} {D' : Divisor k F'}
+  (hD : D' = σ • D - principal hF u)
+
+include hD in
+/-- **The twist preserves Riemann–Roch spaces**: if `D' = σ • D - div u`, then `uⁿ σ(f) ∈ L(nD')`
+for every `f ∈ L(nD)`. -/
+theorem pow_mul_apply_mem_riemannRochSpace_nsmul (n : ℕ) {f : F'}
+    (hf : f ∈ riemannRochSpace (n • D)) : (u : F') ^ n * σ f ∈ riemannRochSpace (n • D') := by
+  have h := mul_mem_riemannRochSpace_sub_principal hF (u ^ n)
+    ((mem_riemannRochSpace_smul_iff σ (n • D)).mpr hf)
+  rwa [← zpow_natCast, principal_zpow, natCast_zsmul, smul_comm σ n D, ← smul_sub, ← hD,
+    zpow_natCast, Units.val_pow_eq_pow_val] at h
+
+/-- **The twist in degree one** `L(D) ≃ L(D')`, `f ↦ u σ(f)`, for `D' = σ • D - div u`: the
+isomorphism `L(D) ≃ L(σ • D)` induced by `σ`, followed by multiplication by `u`, which identifies
+`L(σ • D)` with `L(σ • D - div u) = L(D')`. Its inverse is `f ↦ σ⁻¹(u⁻¹ f)`. -/
+noncomputable def riemannRochSpaceTwistEquiv : riemannRochSpace D ≃ₗ[k] riemannRochSpace D' :=
+  (riemannRochSpaceEquivSmul σ D).trans ((riemannRochSpaceEquivSubPrincipal hF u (σ • D)).trans
+    (LinearEquiv.ofEq _ _ (congrArg riemannRochSpace hD.symm)))
+
+/-- The degree-one twist sends `f` to `u σ(f)`. -/
+@[simp]
+theorem coe_riemannRochSpaceTwistEquiv_apply (f : riemannRochSpace D) :
+    (riemannRochSpaceTwistEquiv σ hF u hD f : F') = u * σ f := by
+  simp [riemannRochSpaceTwistEquiv]
+
+/-- The inverse of the degree-one twist sends `f` to `σ⁻¹(u⁻¹ f)`. -/
+@[simp]
+theorem coe_riemannRochSpaceTwistEquiv_symm_apply (f : riemannRochSpace D') :
+    ((riemannRochSpaceTwistEquiv σ hF u hD).symm f : F') = σ.symm ((u : F')⁻¹ * f) := by
+  obtain ⟨g, rfl⟩ := (riemannRochSpaceTwistEquiv σ hF u hD).surjective f
+  rw [LinearEquiv.symm_apply_apply, coe_riemannRochSpaceTwistEquiv_apply,
+    inv_mul_cancel_left₀ u.ne_zero, AlgEquiv.symm_apply_apply]
 
 end Divisor
 

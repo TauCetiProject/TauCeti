@@ -17,6 +17,8 @@ import TauCeti.Topology.Algebra.GroupAction.Quotient
 /-!
 # Borel sections and measurable embeddings of orbit maps
 
+`IsOpenQuotientMap.measurableEmbedding_of_injective` applies to continuous injections
+from open quotients of Polish spaces into Hausdorff spaces.
 For a Polish group and a continuous orbit map,
 `MulAction.measurableEmbedding_ofQuotientStabilizer` gives a measurable embedding
 from the quotient by the stabilizer into the ambient Hausdorff space.
@@ -35,6 +37,35 @@ public section
 
 open Set Topology MulAction
 
+/-- A continuous injection from an open quotient of a Polish space into a Hausdorff
+space is a measurable embedding for the Borel measurable spaces. -/
+theorem IsOpenQuotientMap.measurableEmbedding_of_injective
+    {E Z X : Type*} [TopologicalSpace E] [PolishSpace E] [TopologicalSpace Z]
+    [MeasurableSpace Z] [BorelSpace Z] [TopologicalSpace X] [T2Space X]
+    [MeasurableSpace X] [BorelSpace X] {q : E → Z} (hq : IsOpenQuotientMap q)
+    {f : Z → X} (hf : Continuous f) (hi : Function.Injective f) : MeasurableEmbedding f := by
+  have := T2Space.of_injective_continuous hi hf
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  obtain ⟨r, hr, hri⟩ := hq.exists_measurable_rightInverse
+  refine ⟨hi, hf.measurable, ?_⟩
+  intro B hB
+  let T := {e : E | r (q e) = e}
+  have hT : MeasurableSet T :=
+    measurableSet_eq_fun (hr.comp hq.continuous.measurable) measurable_id
+  have he : f '' B = (f ∘ q) '' (q ⁻¹' B ∩ T) := by
+    ext x
+    constructor
+    · rintro ⟨a, ha, rfl⟩
+      exact ⟨r a, ⟨show q (r a) ∈ B from (hri a).symm ▸ ha, congrArg r (hri a)⟩, congrArg f (hri a)⟩
+    · rintro ⟨e, ⟨he, -⟩, rfl⟩
+      exact ⟨q e, he, rfl⟩
+  rw [he]
+  apply ((hq.continuous.measurable hB).inter hT).image_of_continuousOn_injOn
+    (hf.comp hq.continuous).continuousOn
+  intro a ha b hb hab
+  exact (show r (q a) = a from ha.2).symm.trans ((congrArg r (hi hab)).trans hb.2)
+
 namespace MulAction
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
@@ -49,34 +80,8 @@ variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
 of `y` to the ambient space is a measurable embedding. -/
 theorem measurableEmbedding_ofQuotientStabilizer (hc : Continuous (fun g : G ↦ g • y)) :
     MeasurableEmbedding (ofQuotientStabilizer G y) := by
-  have hq := TauCeti.continuous_ofQuotientStabilizer G y hc
-  have := T2Space.of_injective_continuous (injective_ofQuotientStabilizer G y) hq
-  let _ : MeasurableSpace G := borel G
-  have : BorelSpace G := ⟨rfl⟩
-  let q : G → G ⧸ stabilizer G y := QuotientGroup.mk
-  have ho : IsOpenQuotientMap q := QuotientGroup.isOpenQuotientMap_mk
-  obtain ⟨r, hr, hri⟩ := ho.exists_measurable_rightInverse
-  refine ⟨injective_ofQuotientStabilizer G y, hq.measurable, ?_⟩
-  intro B hB
-  let T := {g : G | r (q g) = g}
-  have hT : MeasurableSet T :=
-    measurableSet_eq_fun (hr.comp ho.continuous.measurable) measurable_id
-  have he : ofQuotientStabilizer G y '' B = (fun g : G ↦ g • y) '' (q ⁻¹' B ∩ T) := by
-    ext x
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      refine ⟨r a, ⟨show q (r a) ∈ B from (hri a).symm ▸ ha, congrArg r (hri a)⟩, ?_⟩
-      simpa only [q, ofQuotientStabilizer_mk] using
-        congrArg (ofQuotientStabilizer G y) (hri a)
-    · rintro ⟨g, ⟨hg, -⟩, rfl⟩
-      exact ⟨q g, hg, ofQuotientStabilizer_mk G y g⟩
-  rw [he]
-  apply ((ho.continuous.measurable hB).inter hT).image_of_continuousOn_injOn hc.continuousOn
-  intro a ha b hb hab
-  have h : q a = q b := by
-    apply injective_ofQuotientStabilizer G y
-    simpa only [q, ofQuotientStabilizer_mk] using hab
-  exact (show r (q a) = a from ha.2).symm.trans ((congrArg r h).trans hb.2)
+  exact (QuotientGroup.isOpenQuotientMap_mk (N := stabilizer G y)).measurableEmbedding_of_injective
+    (TauCeti.continuous_ofQuotientStabilizer G y hc) (injective_ofQuotientStabilizer G y)
 
 end MulAction
 

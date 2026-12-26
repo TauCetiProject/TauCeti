@@ -26,7 +26,13 @@ Serre's theorem compares orthonormal families of `M` with bases of `M~`. For a f
 
 * `e` is orthonormal exactly when the residues `ē` are linearly independent over `R~`
   (`TauCeti.ResidueModule.linearIndependent_mk_iff`). Orthonormal families always have
-  independent residues, without the condition on the norms.
+  independent residues, without the condition on the norms. The equivalence also holds in an
+  ultrametric normed space over any ultrametric normed field, discretely valued or not, if each norm
+  less than one of the space is at most the norm of a scalar of norm less than one
+  (`TauCeti.ResidueModule.linearIndependent_mk_iff_of_forall_exists_norm_le`). This adapts Serre's
+  argument: a combination is divided by its largest coefficient instead of by a power of a
+  pseudo-uniformiser. Both equivalences are cases of
+  `TauCeti.ResidueModule.linearIndependent_mk_iff_of_forall_exists_unit_norm_eq`.
 * if the residues span `M~`, then `e` has dense span
   (`TauCeti.ResidueModule.dense_span_of_span_mk_eq_top`). The proof is successive
   approximation: a vector of `M⁰` agrees with a combination of the `e i` modulo `ϖM⁰`, the error
@@ -71,13 +77,6 @@ variable {R M I : Type*} [SeminormedCommRing R] [IsUltrametricDist R] [NormOneCl
 
 namespace ResidueModule
 
-/-- The residue of a finite combination of vectors of the closed unit ball with coefficients in
-the closed unit ball of `R` is the combination of their residues. -/
-private theorem mk_sum_smul (e : I → unitClosedBallSubmodule R M) (s : Finset I)
-    (a : I → Subring.unitClosedBall R) :
-    mk (∑ i ∈ s, a i • e i) = ∑ i ∈ s, Ideal.Quotient.mk (unitBallIdeal R) (a i) • mk (e i) := by
-  simp [map_sum]
-
 /-- **Orthonormal families have independent residues.** -/
 theorem linearIndependent_mk_of_isOrthonormalFamily {e : I → unitClosedBallSubmodule R M}
     (he : IsOrthonormalFamily R fun i ↦ (e i : M)) :
@@ -93,31 +92,34 @@ theorem linearIndependent_mk_of_isOrthonormalFamily {e : I → unitClosedBallSub
   rw [← ha i, Ideal.Quotient.eq_zero_iff_mem, mem_unitBallIdeal]
   exact (he.norm_le_norm_sum_smul (fun i ↦ (a i : R)) hi).trans_lt hlt
 
-variable (ϖ : NormedRing.PseudoUniformizer R)
-
-/-- If the residues of a family of the closed unit ball are independent, then a combination of
-the family with coefficients in the closed unit ball of `R`, one of norm one, has norm at least
-one. -/
-private theorem one_le_norm_sum_smul (hM : ∀ m : M, zpowCeil ‖(ϖ.unit : R)‖ ‖m‖ = ‖m‖)
-    {e : I → unitClosedBallSubmodule R M}
+/-- Let the residues of a family of the closed unit ball be independent, and take a combination of
+the family with coefficients in the closed unit ball of `R`, one of norm one. If this combination
+has residue zero in case its norm is less than one, then its norm is at least one. -/
+private theorem one_le_norm_sum_smul {e : I → unitClosedBallSubmodule R M}
     (hli : LinearIndependent (Subring.unitClosedBall R ⧸ unitBallIdeal R) (mk ∘ e))
-    {s : Finset I} {b : I → Subring.unitClosedBall R} {j : I} (hj : j ∈ s)
-    (hbj : ‖(b j : R)‖ = 1) :
+    {s : Finset I} {b : I → Subring.unitClosedBall R}
+    (hM : ‖((∑ i ∈ s, b i • e i : unitClosedBallSubmodule R M) : M)‖ < 1 →
+      mk (∑ i ∈ s, b i • e i) = 0)
+    {j : I} (hj : j ∈ s) (hbj : ‖(b j : R)‖ = 1) :
     1 ≤ ‖∑ i ∈ s, (b i : R) • (e i : M)‖ := by
   by_contra! hlt
   have h0 : mk (∑ i ∈ s, b i • e i) = 0 := by
-    rw [mk_eq_zero_iff ϖ hM, Submodule.coe_sum]
-    simpa only [Submodule.coe_smul, Subring.smul_def] using hlt
+    refine hM ?_
+    simpa only [Submodule.coe_sum, Submodule.coe_smul, Subring.smul_def] using hlt
   rw [mk_sum_smul] at h0
   have := linearIndependent_iff'.1 hli s (fun i ↦ Ideal.Quotient.mk _ (b i)) h0 j hj
   rw [Ideal.Quotient.eq_zero_iff_mem, mem_unitBallIdeal, hbj] at this
   exact lt_irrefl _ this
 
-/-- **Serre: orthonormality is independence of the residues.** For norms with values in
-`‖ϖ‖ ^ ℤ ∪ {0}`, a family of the closed unit ball is orthonormal exactly when its residues are
-linearly independent over the residue ring. -/
-theorem linearIndependent_mk_iff (hR : ∀ a : R, zpowCeil ‖(ϖ.unit : R)‖ ‖a‖ = ‖a‖)
-    (hM : ∀ m : M, zpowCeil ‖(ϖ.unit : R)‖ ‖m‖ = ‖m‖) {e : I → unitClosedBallSubmodule R M} :
+/-- **Orthonormality is independence of the residues.** Suppose that every positive norm of `R` is
+the norm of a unit by which multiplication scales the norm of `R` exactly, and that the vectors of
+the closed unit ball of `M` of norm less than one have residue zero. Then a family of the closed
+unit ball is orthonormal exactly when its residues are linearly independent over the residue
+ring. -/
+theorem linearIndependent_mk_iff_of_forall_exists_unit_norm_eq
+    (hR : ∀ a : R, 0 < ‖a‖ → ∃ u : Rˣ, ‖(u : R)‖ = ‖a‖ ∧ ∀ x : R, ‖(u : R) * x‖ = ‖(u : R)‖ * ‖x‖)
+    (hM : ∀ m : unitClosedBallSubmodule R M, ‖(m : M)‖ < 1 → mk m = 0)
+    {e : I → unitClosedBallSubmodule R M} :
     LinearIndependent (Subring.unitClosedBall R ⧸ unitBallIdeal R) (mk ∘ e) ↔
       IsOrthonormalFamily R fun i ↦ (e i : M) := by
   refine ⟨fun hli ↦ isOrthonormalFamily_def.2 fun s a ↦ le_antisymm ?_ ?_,
@@ -136,34 +138,61 @@ theorem linearIndependent_mk_iff (hR : ∀ a : R, zpowCeil ‖(ϖ.unit : R)‖ �
   rcases (norm_nonneg (a j)).eq_or_lt with h0 | hpos
   · rw [← h0]
     exact norm_nonneg _
-  set c := ‖(ϖ.unit : R)‖
-  obtain ⟨n, hn⟩ := ((zpowCeil_eq_self_iff ϖ.norm_pos).mp
-    (hR (a j))).resolve_left hpos.ne'
-  -- The coefficients `b i = ϖ ^ (-n) * a i` lie in the unit ball, and `‖b j‖ = 1`.
-  have hnorm_b (i : I) : ‖((ϖ.unit ^ (-n) : Rˣ) : R) * a i‖ = c ^ (-n) * ‖a i‖ := by
-    rw [← smul_eq_mul, ϖ.norm_zpow_smul]
-  have hb (i : I) (hi : i ∈ s) : ‖((ϖ.unit ^ (-n) : Rˣ) : R) * a i‖ ≤ 1 := by
-    have hai : ‖a i‖ ≤ c ^ n := by
-      rw [hn, ← coe_nnNorm, ← coe_nnNorm, NNReal.coe_le_coe, ← hjsup]
+  obtain ⟨u, hu, hmul⟩ := hR (a j) hpos
+  -- The coefficients `b i = u⁻¹ * a i` lie in the unit ball, and `‖b j‖ = 1`.
+  have hnorm_b (i : I) : ‖((u⁻¹ : Rˣ) : R) * a i‖ = ‖a j‖⁻¹ * ‖a i‖ := by
+    rw [← smul_eq_mul, NormedRing.norm_units_inv_smul_of_norm_mul hmul, hu]
+  have hb (i : I) (hi : i ∈ s) : ‖((u⁻¹ : Rˣ) : R) * a i‖ ≤ 1 := by
+    have hai : ‖a i‖ ≤ ‖a j‖ := by
+      rw [← coe_nnNorm, ← coe_nnNorm, NNReal.coe_le_coe, ← hjsup]
       exact Finset.le_sup (f := fun i ↦ ‖a i‖₊) hi
-    rw [hnorm_b, zpow_neg]
-    exact inv_mul_le_one_of_le₀ hai (zpow_nonneg ϖ.norm_pos.le n)
-  have hbj : ‖((ϖ.unit ^ (-n) : Rˣ) : R) * a j‖ = 1 := by
-    rw [hnorm_b, ← hn, zpow_neg, inv_mul_cancel₀ (zpow_pos ϖ.norm_pos n).ne']
+    rw [hnorm_b]
+    exact inv_mul_le_one_of_le₀ hai (norm_nonneg _)
+  have hbj : ‖((u⁻¹ : Rˣ) : R) * a j‖ = 1 := by
+    rw [hnorm_b, inv_mul_cancel₀ hpos.ne']
   let b (i : I) : Subring.unitClosedBall R :=
-    if hi : i ∈ s then ⟨((ϖ.unit ^ (-n) : Rˣ) : R) * a i, Subring.mem_unitClosedBall.mpr (hb i hi)⟩
+    if hi : i ∈ s then ⟨((u⁻¹ : Rˣ) : R) * a i, Subring.mem_unitClosedBall.mpr (hb i hi)⟩
     else 0
-  have hb_coe {i : I} (hi : i ∈ s) : (b i : R) = ((ϖ.unit ^ (-n) : Rˣ) : R) * a i := by
+  have hb_coe {i : I} (hi : i ∈ s) : (b i : R) = ((u⁻¹ : Rˣ) : R) * a i := by
     simp [b, hi]
   -- By independence of the residues, the combination `∑ b i • e i` has norm one.
-  have hx := one_le_norm_sum_smul ϖ hM hli hj (b := b) (by rw [hb_coe hj, hbj])
-  have hsum : ∑ i ∈ s, a i • (e i : M) =
-      ((ϖ.unit ^ n : Rˣ) : R) • ∑ i ∈ s, (b i : R) • (e i : M) := by
+  have hx := one_le_norm_sum_smul hli (b := b) (hM _) hj (by rw [hb_coe hj, hbj])
+  have hsum : ∑ i ∈ s, a i • (e i : M) = (u : R) • ∑ i ∈ s, (b i : R) • (e i : M) := by
     rw [Finset.smul_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    rw [hb_coe hi, mul_smul, zpow_smul_zpow_smul_of_add_eq_zero ϖ.unit (add_neg_cancel n)]
-  rw [hsum, ϖ.norm_zpow_smul, hn]
+    rw [hb_coe hi, smul_smul, Units.mul_inv_cancel_left]
+  rw [hsum, NormedRing.norm_units_smul_of_norm_mul hmul, hu]
   exact le_mul_of_one_le_right (norm_nonneg _) hx
+
+/-- **Orthonormality is independence of the residues over any ultrametric normed field** `K`,
+discretely valued or not. Let `V` be an ultrametric normed space over `K` such that for each vector
+`v` with `‖v‖ < 1` some scalar `a` satisfies `‖v‖ ≤ ‖a‖ < 1`. This holds if the norm of `K` is
+dense, or if each norm of `V` is the norm of a scalar. Then a family of the closed unit ball is
+orthonormal exactly when its residues are linearly independent over the residue field. -/
+theorem linearIndependent_mk_iff_of_forall_exists_norm_le {K V : Type*} [NormedField K]
+    [IsUltrametricDist K] [NormedAddCommGroup V] [IsUltrametricDist V] [NormedSpace K V]
+    (hV : ∀ v : V, ‖v‖ < 1 → ∃ a : K, ‖v‖ ≤ ‖a‖ ∧ ‖a‖ < 1)
+    {e : I → unitClosedBallSubmodule K V} :
+    LinearIndependent (Subring.unitClosedBall K ⧸ unitBallIdeal K) (mk ∘ e) ↔
+      IsOrthonormalFamily K fun i ↦ (e i : V) :=
+  linearIndependent_mk_iff_of_forall_exists_unit_norm_eq
+    (fun a ha ↦ ⟨Units.mk0 a (norm_pos_iff.1 ha), by rw [Units.val_mk0], norm_mul _⟩)
+    fun _ hm ↦ (mk_eq_zero_iff_of_exists_norm_le (hV _)).2 hm
+
+variable (ϖ : NormedRing.PseudoUniformizer R)
+
+/-- **Serre: orthonormality is independence of the residues.** For norms with values in
+`‖ϖ‖ ^ ℤ ∪ {0}`, a family of the closed unit ball is orthonormal exactly when its residues are
+linearly independent over the residue ring. -/
+theorem linearIndependent_mk_iff (hR : ∀ a : R, zpowCeil ‖(ϖ.unit : R)‖ ‖a‖ = ‖a‖)
+    (hM : ∀ m : M, zpowCeil ‖(ϖ.unit : R)‖ ‖m‖ = ‖m‖) {e : I → unitClosedBallSubmodule R M} :
+    LinearIndependent (Subring.unitClosedBall R ⧸ unitBallIdeal R) (mk ∘ e) ↔
+      IsOrthonormalFamily R fun i ↦ (e i : M) := by
+  refine linearIndependent_mk_iff_of_forall_exists_unit_norm_eq (fun a ha ↦ ?_)
+    fun _ hm ↦ (mk_eq_zero_iff ϖ hM).2 hm
+  obtain ⟨n, hn⟩ := ((zpowCeil_eq_self_iff ϖ.norm_pos).mp (hR a)).resolve_left ha.ne'
+  refine ⟨ϖ.unit ^ n, (ϖ.norm_zpow n).trans hn, fun x ↦ ?_⟩
+  rw [← smul_eq_mul, ϖ.norm_zpow_smul, ϖ.norm_zpow]
 
 /-- **Successive approximation.** If the residues of a family of the closed unit ball span the
 residue module, then every vector of the closed unit ball is approximated by combinations of the
@@ -177,17 +206,10 @@ private theorem exists_mem_span_norm_sub_le (hM : ∀ m : M, zpowCeil ‖(ϖ.uni
   set c := ‖(ϖ.unit : R)‖
   -- One step: a vector of the unit ball agrees with a combination modulo `ϖM⁰`.
   have step (y : M) (hy : ‖y‖ ≤ 1) : ∃ t ∈ V, ‖y - t‖ ≤ c := by
-    let y₀ : unitClosedBallSubmodule R M := ⟨y, mem_unitClosedBallSubmodule.mpr hy⟩
-    have hmem : mk y₀ ∈
-        Submodule.span (Subring.unitClosedBall R ⧸ unitBallIdeal R) (Set.range (mk ∘ e)) :=
-      hspan ▸ Submodule.mem_top
-    obtain ⟨g, hg⟩ := Finsupp.mem_span_range_iff_exists_finsupp.mp hmem
-    choose a ha using fun i ↦ Ideal.Quotient.mk_surjective (g i)
-    refine ⟨∑ i ∈ g.support, (a i : R) • (e i : M),
+    obtain ⟨s, a, heq⟩ := exists_mk_eq_mk_sum_smul
+      (y := ⟨y, mem_unitClosedBallSubmodule.mpr hy⟩) (hspan ▸ Submodule.mem_top)
+    refine ⟨∑ i ∈ s, (a i : R) • (e i : M),
       Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩), ?_⟩
-    have heq : mk y₀ = mk (∑ i ∈ g.support, a i • e i) := by
-      rw [← hg, mk_sum_smul, Finsupp.sum]
-      simp only [ha, Function.comp_apply]
     rw [mk_eq_mk_iff ϖ hM, Submodule.coe_sum] at heq
     simp only [Submodule.coe_smul, Subring.smul_def] at heq
     exact le_of_zpowCeil_eq_self_of_lt_one ϖ.norm_pos (hM _) heq

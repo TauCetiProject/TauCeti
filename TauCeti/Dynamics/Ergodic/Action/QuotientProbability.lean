@@ -16,9 +16,9 @@ import TauCeti.Dynamics.Ergodic.Action.Map
 import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 
 /-!
-# Invariant probabilities on stabilizer quotients
+# Invariant measures on stabilizer quotients
 
-An invariant probability carried by an orbit lifts to the quotient by the
+An invariant measure carried by an orbit lifts to the quotient by the
 point stabilizer. The orbit can fail to be closed. This is the measure
 transfer step before the closed orbit argument in Ratner's theorem.
 -/
@@ -37,6 +37,20 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable {y : X} [MeasurableSpace (G ⧸ stabilizer G y)]
   [BorelSpace (G ⧸ stabilizer G y)]
 
+/-- Any invariant measure carried by the orbit of `y` lifts to an invariant measure
+on the quotient by its stabilizer. -/
+theorem exists_smulInvariantMeasure_measurePreserving_ofQuotientStabilizer
+    [SMulInvariantMeasure G X μ] (hc : Continuous (fun g : G ↦ g • y))
+    (hy : μ (orbit G y)ᶜ = 0) :
+    ∃ ν : Measure (G ⧸ stabilizer G y),
+      SMulInvariantMeasure G (G ⧸ stabilizer G y) ν ∧
+      MeasurePreserving (ofQuotientStabilizer G y) ν μ := by
+  have hf := measurableEmbedding_ofQuotientStabilizer hc
+  have hr : Set.range (ofQuotientStabilizer G y) = orbit G y := by
+    rw [TauCeti.range_eq_orbit (ofQuotientStabilizer_smul G y), ofQuotientStabilizer_mk, one_smul]
+  exact (hf.exists_smulInvariantMeasure_measurePreserving_iff
+    (ν := μ) (ofQuotientStabilizer_smul G y)).mpr (by rw [hr]; exact hy)
+
 /-- An invariant probability on an orbit gives an invariant probability
 on the quotient by the point stabilizer. The orbit map preserves these measures
 even when the orbit is not closed. -/
@@ -47,11 +61,7 @@ theorem exists_isProbabilityMeasure_measurePreserving_ofQuotientStabilizer
     ∃ ν : Measure (G ⧸ stabilizer G y), IsProbabilityMeasure ν ∧
       SMulInvariantMeasure G (G ⧸ stabilizer G y) ν ∧
       MeasurePreserving (ofQuotientStabilizer G y) ν μ := by
-  have hf := measurableEmbedding_ofQuotientStabilizer hc
-  have hr : Set.range (ofQuotientStabilizer G y) = orbit G y := by
-    rw [TauCeti.range_eq_orbit (ofQuotientStabilizer_smul G y), ofQuotientStabilizer_mk, one_smul]
-  obtain ⟨ν, hi, hp⟩ := (hf.exists_smulInvariantMeasure_measurePreserving_iff
-    (ν := μ) (ofQuotientStabilizer_smul G y)).mpr (by rw [hr]; exact hy)
+  obtain ⟨ν, hi, hp⟩ := exists_smulInvariantMeasure_measurePreserving_ofQuotientStabilizer hc hy
   have : IsProbabilityMeasure (ν.map (ofQuotientStabilizer G y)) := by
     rw [hp.map_eq]
     infer_instance
