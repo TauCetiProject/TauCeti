@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Grading
-public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian.Basic
 import TauCeti.Algebra.Module.GradedModule.Basis
 import TauCeti.Algebra.NilHecke.Matrix.Grading
 

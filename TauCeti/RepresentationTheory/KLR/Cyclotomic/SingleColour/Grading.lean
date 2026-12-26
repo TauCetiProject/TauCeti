@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SingleColour.Matrix
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.GradedFinite
-public import TauCeti.Algebra.NilHecke.Cyclotomic.GrassmannianGrading
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian.Grading
 import TauCeti.RepresentationTheory.KLR.SingleColour.Grading
 import TauCeti.Algebra.Module.GradedModule.Basis
 

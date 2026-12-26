@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.SingleColour.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
-public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian
+public import TauCeti.Algebra.NilHecke.Cyclotomic.Grassmannian.Basic
 import TauCeti.Algebra.NilHecke.Cyclotomic.Finite
 
 /-!
@@ -165,6 +165,16 @@ theorem contentNilHeckeEquiv_symm_grassmannianBasis (h : n ≤ Λ c)
   rw [contentGrassmannianMatrixEquiv_contentGrassmannianBasis, contentGrassmannianMatrixEquiv,
     AlgEquiv.trans_apply, AlgEquiv.apply_symm_apply,
     CyclotomicNilHeckeAlgebra.grassmannianMatrixAlgEquiv_grassmannianBasis]
+
+/-- The single-colour projection sends the Grassmannian basis of the block to that of the
+cyclotomic nilHecke algebra. -/
+@[simp]
+theorem toNilHecke_contentGrassmannianBasis (h : n ≤ Λ c)
+    (x : ArtinExponent n × ArtinExponent n × Set.Iic (YoungDiagram.rect n (Λ c - n))) :
+    toNilHecke P n Λ c (contentGrassmannianBasis P n Λ c h x).val =
+      CyclotomicNilHeckeAlgebra.grassmannianBasis k n (Λ c) h x := by
+  rw [← contentNilHeckeEquiv_apply, ← contentNilHeckeEquiv_symm_grassmannianBasis,
+    AlgEquiv.apply_symm_apply]
 
 /-- The coordinates of a single-colour block element are the Schur coordinates of its
 Grassmannian matrix entries. -/
