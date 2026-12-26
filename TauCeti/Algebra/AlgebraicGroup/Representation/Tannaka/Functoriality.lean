@@ -344,15 +344,13 @@ theorem fiberFunctorTensorAutEquiv_tensorAutMapOfIso
   -- The identifications with `A ⊗ M` turn the scalar extension of `ι` into that of `e`.
   have hE (y : A ⊗[R] U.obj M) :
       E₁ (f (E₂.symm y)) = (fiberLinearEquiv U e M).toLinearMap.baseChange A y := by
-    induction y using TensorProduct.inductionOn with
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | tmul a x =>
-      have h₂ := FGComoduleCat.scalarExtensionForgetEquiv_symm_tmul R H₂ A (U.obj M) a x
-      have h₁ := FGComoduleCat.scalarExtensionForgetEquiv_tmul R H₁ A M a ((ι.hom.app M).hom x)
-      rw [LinearMap.baseChange_tmul]
-      exact (congrArg (fun z ↦ E₁ (f z)) h₂).trans
-        ((congrArg E₁ (ModuleCat.ExtendScalars.map_tmul (algebraMap R A) (ι.hom.app M) a x)).trans
-          (h₁.trans (congrArg (a ⊗ₜ[R] ·) (h M x).symm)))
+    have hι : (fiberLinearEquiv U e M).toLinearMap = (ι.hom.app M).hom := LinearMap.ext (h M)
+    simp only [E₁, E₂, f, F, FGComoduleCat.scalarExtensionForgetEquiv_def, hι]
+    refine (ConcreteCategory.congr_hom
+      (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (S := A) (ι.hom.app M)) _).trans ?_
+    exact congrArg ((ι.hom.app M).hom.baseChange A) ((ModuleCat.extendScalarsAlgebraMapIso
+      (S := A) ((FGComoduleCat.moduleFiberFunctor R H₂).obj (U.obj M))).toLinearEquiv
+      |>.apply_symm_apply y)
   refine LinearMap.ext fun y ↦ ?_
   have hy : (F.map (ι.inv.app M)).hom
       (E₁.symm ((fiberLinearEquiv U e M).toLinearMap.baseChange A y)) = E₂.symm y :=

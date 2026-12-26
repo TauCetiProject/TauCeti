@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.KZero.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.ScalarChange
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.RingTheory.Patching.Projective
 
 /-!
@@ -128,10 +128,8 @@ canonical isomorphism through `P ⊗_D Q`, and a map to the pair of its extensio
 -- extensions, as recorded by the `simps` lemmas.
 @[expose, simps! obj_fst obj_snd obj_iso map_fst map_snd]
 def patchingFunctor : FiniteProjectiveRight (π₁.pullback π₂) ⥤ π₁.PatchingTriples π₂ :=
-  (CategoricalPullback.CatCommSqOver.toFunctorToCategoricalPullback _ _ _).obj
-    { fst := (RingHom.op (π₁.pullbackFst π₂)).finiteProjectiveModulesExtendScalars
-      snd := (RingHom.op (π₁.pullbackSnd π₂)).finiteProjectiveModulesExtendScalars
-      iso := finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ (op_pullback_comm_sq π₁ π₂) }
+  CategoricalPullback.patchingFunctor
+    (finiteProjectiveModulesExtendScalarsCompIso _ _ _ _ (op_pullback_comm_sq π₁ π₂))
 
 /-- The first component of the image of a map `f` under the patching functor is, on underlying
 modules, the extension `TauCeti.BalancedExtension.map` of `f` along the first projection. -/

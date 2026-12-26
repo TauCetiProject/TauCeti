@@ -49,6 +49,15 @@ theorem pPowerRootsOfUnity_eq_bot (R : Type*) [CommRing R] [IsReduced R] [ExpCha
   obtain ⟨n, hn⟩ := (mem_pPowerRootsOfUnity_iff p R x).1 hx
   simpa using (mem_rootsOfUnity_prime_pow_mul_iff' R p n 1).1 (by rwa [mul_one])
 
+/-- In a reduced ring in which the prime `p` is zero, the only root of unity of `p`-power order is
+`1`. -/
+theorem pPowerRootsOfUnity_eq_bot_of_natCast_eq_zero {p : ℕ} (hp : p.Prime) {R : Type*}
+    [CommRing R] [IsReduced R] (hpR : (p : R) = 0) : pPowerRootsOfUnity p R = ⊥ := by
+  nontriviality R
+  have : CharP R p := (CharP.charP_iff_prime_eq_zero hp).2 hpR
+  have : ExpChar R p := .prime hp
+  exact pPowerRootsOfUnity_eq_bot p R
+
 /-- If `ζ` is a primitive `p ^ n`-th root of unity and `m ≤ n`, then `ζ ^ p ^ (n - m)` is a
 primitive `p ^ m`-th root of unity. -/
 theorem _root_.IsPrimitiveRoot.pow_pow_sub {M : Type*} [CommMonoid M] {ζ : M} {p n : ℕ}
