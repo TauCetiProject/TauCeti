@@ -11,6 +11,8 @@ public import TauCeti.Topology.Algebra.InfiniteSum.Automorphize
 public import TauCeti.Topology.Instances.AddCircle.Flow
 
 import TauCeti.Algebra.Group.ZMultiples
+import TauCeti.Analysis.ODE.PeriodicAveraging.Primitive
+import TauCeti.MeasureTheory.Function.ToIntervalMod
 
 /-!
 # Densities on the additive circle
@@ -41,15 +43,28 @@ This is how wrapped laws on the circle obtain their densities.
 
 Reading the circle in the symmetric chart `(-T/2, T/2]`, on which the distance to `0` is `|x|`,
 also bounds the integral of a radial function `h ↦ g ‖h‖` by twice the integral of `g` over the
-half line (`AddCircle.lintegral_comp_norm_le`).
+half line (`AddCircle.lintegral_comp_norm_le`). In the same way a function integrable for the
+normalized Haar measure lifts to a function integrable on every closed period `[a, a + T]` of the
+real line (`AddCircle.integrableOn_comp_coe_Icc`), and almost-everywhere properties lift likewise
+(`AddCircle.ae_comp_coe_Icc`).
 
 Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`AddCircle.vadd_eq_add`),
 is jointly measurable and preserves every additively left-invariant measure, such as circle
 volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
 time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
-measure (`AddCircle.measurePreserving_translationFlow`). For the
-normalized Haar measure, the Fourier mode `fourier n` has integral `1` for `n = 0` and `0`
-otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function
+along an orbit of this flow is its integral over the circle
+(`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
+the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
+
+For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
+(`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
+`1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+
+## References
+
+`AddCircle.integrableOn_comp_coe_Icc` is adapted from the closed Tau Ceti PR #62527 by bjbraams
+(<https://github.com/TauCetiProject/TauCeti/pull/62527>).
 -/
 
 public section
@@ -101,6 +116,46 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
 
+/-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
+theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
+    (haarAddCircle (T := T)).real (Metric.closedBall x r) = min T (2 * r) / T := by
+  have hT₀ : 0 < T := hT.out
+  have h : (volume : Measure (AddCircle T)).real (Metric.closedBall x r) = min T (2 * r) := by
+    rw [measureReal_def, volume_closedBall, ENNReal.toReal_ofReal (by positivity)]
+  rw [volume_eq_smul_haarAddCircle, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal hT₀.le] at h
+  rw [← h, mul_div_cancel_left₀ _ hT₀.ne']
+
+section OrbitIntegral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Over one period, the integral of a function along an orbit of the translation flow is its
+integral over the circle. -/
+theorem intervalIntegral_translationFlow_period (f : AddCircle T → E) (x : AddCircle T) :
+    ∫ s in (0 : ℝ)..T, f (translationFlow T s x) = ∫ y, f y := by
+  have h := AddCircle.intervalIntegral_preimage T 0 fun b ↦ f (x + b)
+  rw [zero_add, integral_add_left_eq_self] at h
+  simpa only [translationFlow_apply] using h
+
+/-- The integral of a continuous function `f` along an orbit piece of length `t` of the translation
+flow differs from `t` times the average of `f` by at most `2 * T * ‖f‖`. -/
+theorem norm_intervalIntegral_translationFlow_sub_le [CompleteSpace E] (f : C(AddCircle T, E))
+    (x : AddCircle T) (t : ℝ) :
+    ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • T⁻¹ • ∫ y, f y‖ ≤ 2 * T * ‖f‖ := by
+  have hint (a b : ℝ) : IntervalIntegrable (fun s ↦ f (translationFlow T s x)) volume a b :=
+    (f.continuous.comp' ((translationFlow T).continuous continuous_id'
+      continuous_const)).intervalIntegrable a b
+  have h := TauCeti.PeriodicAveraging.norm_primitive_le hT.out
+    (fun s ↦ by simp only [translationFlow_add_period]) (hint 0 T)
+    (fun s ↦ f.norm_coe_le_norm _) t
+  rwa [TauCeti.PeriodicAveraging.primitive_def,
+    intervalIntegral.integral_sub (hint 0 t) intervalIntegrable_const,
+    intervalIntegral.integral_const, sub_zero, TauCeti.PeriodicAveraging.mean_eq_smul_integral,
+    intervalIntegral_translationFlow_period] at h
+
+end OrbitIntegral
+
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
 `n = 0` and `0` otherwise. -/
 theorem integral_fourier_haarAddCircle (n : ℤ) :
@@ -136,7 +191,7 @@ theorem _root_.TauCeti.measurePreserving_toIcoMod_restrict_Ioc (a b : ℝ) :
   have hmod : toIcoMod hT.out b =
       (fun θ : AddCircle T ↦ (equivIco T b θ : ℝ)) ∘ ((↑) : ℝ → AddCircle T) :=
     rfl
-  refine ⟨hmod ▸ hg.comp AddCircle.measurable_mk', ?_⟩
+  refine ⟨TauCeti.measurable_toIcoMod hT.out b, ?_⟩
   rw [hmod, ← Measure.map_map hg AddCircle.measurable_mk',
     (AddCircle.measurePreserving_mk T a).map_eq, map_coe_equivIco_volume]
 
@@ -274,5 +329,27 @@ theorem lintegral_comp_norm_le {g : ℝ → ℝ≥0∞} (hg : Measurable g) :
         rw [lintegral_add_left (hg.indicator measurableSet_Ici),
           lintegral_neg_eq_self fun x ↦ (Ici 0).indicator g x,
           lintegral_indicator measurableSet_Ici, Measure.restrict_congr_set Ioi_ae_eq_Ici, two_mul]
+
+/-- A function integrable for the normalized Haar measure of `AddCircle T` lifts to a function
+integrable on every closed period `[a, a + T]` of the real line: the covering map is measure
+preserving from `(a, a + T]` to the circle, and the endpoint `a` is a null set. -/
+theorem integrableOn_comp_coe_Icc {E : Type*} [NormedAddCommGroup E] {f : AddCircle T → E}
+    (hf : Integrable f haarAddCircle) (a : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ f t) (Icc a (a + T)) := by
+  have hv : Integrable f := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact hf.smul_measure ENNReal.ofReal_ne_top
+  rw [integrableOn_Icc_iff_integrableOn_Ioc]
+  exact ((AddCircle.measurePreserving_mk T a).integrable_comp hv.aestronglyMeasurable).2 hv
+
+/-- A property that holds almost everywhere on `AddCircle T` for the normalized Haar measure holds
+at the image of almost every point of each closed period `[a, a + T]` of the real line. -/
+theorem ae_comp_coe_Icc {p : AddCircle T → Prop} (hp : ∀ᵐ x ∂haarAddCircle, p x) (a : ℝ) :
+    ∀ᵐ t : ℝ ∂volume.restrict (Icc a (a + T)), p t := by
+  have hv : ∀ᵐ x : AddCircle T, p x := by
+    rw [volume_eq_smul_haarAddCircle]
+    exact Measure.ae_smul_measure hp _
+  rw [← Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  exact (AddCircle.measurePreserving_mk T a).quasiMeasurePreserving.ae hv
 
 end AddCircle

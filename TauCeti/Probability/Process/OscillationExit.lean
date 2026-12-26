@@ -10,6 +10,8 @@ public import TauCeti.Probability.Process.Progressive
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.Probability.Process.HittingTime
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Oscillation exit stopping times and step-process ray measurability
@@ -28,6 +30,14 @@ strong progressive measurability
 and specializing immediately to adapted càdlàg processes
 (`MeasureTheory.Adapted.isStoppingTime_oscillationExitAfter`,
 `MeasureTheory.Adapted.isStoppingTime_oscillationExit`).
+
+If the paths are only right-continuous and the time axis is densely ordered, then for every stopping
+time `σ` and every `c` there is a stopping time for the right-continuation of `ℱ` that, on each path
+which is more than `c` away from its value at `σ` at some time after `σ`, comes no earlier than `σ`
+and no later than any such time, and at which the distance is at least `c`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_le_dist`). For càdlàg paths such a
+time comes no later than the first oscillation exit after `σ` of a threshold larger than `c`
+(`MeasureTheory.StronglyAdapted.exists_isStoppingTime_rightCont_of_oscillationExitAfter_le`).
 
 Specializing `MeasureTheory.Filtration.measurable_rayMeasurableSpace_of_eq_on_Ico` to the
 deterministic step approximation `TauCeti.oscillationApprox` (defined in
@@ -112,6 +122,85 @@ theorem Adapted.isStoppingTime_oscillationExit
     (hX : Adapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) {ε : ℝ} (hε : 0 < ε) (n : ℕ) :
     IsStoppingTime ℱ (fun ω ↦ TauCeti.oscillationExit (X · ω) ε n) :=
   hX.stronglyAdapted.isStoppingTime_oscillationExit hc hε n
+
+/-- For a strongly adapted process with right-continuous paths, a stopping time `σ` and a real `c`,
+there is a stopping time `ρ` for the right-continuation of the filtration with the following
+property. Whenever some `t ≥ σ` satisfies `c < dist (X t) (X σ)`, `ρ` is a finite time in `[σ, t]`,
+and the distance between `X ρ` and `X σ` is at least `c`. Nothing is claimed about `ρ` on the paths
+without such a time `t`. -/
+theorem StronglyAdapted.exists_isStoppingTime_rightCont_le_dist
+    (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsRightContinuous (X · ω)) {σ : Ω → WithTop ι}
+    (hσ : IsStoppingTime ℱ σ) (c : ℝ) :
+    ∃ ρ : Ω → WithTop ι, IsStoppingTime ℱ.rightCont ρ ∧
+      ∀ ω (s t : ι), σ ω = s → s ≤ t → c < dist (X t ω) (X s ω) →
+        ∃ p ∈ Icc s t, ρ ω = p ∧ c ≤ dist (X p ω) (X s ω) := by
+  -- If `c ≤ 0`, take `ρ = σ`. Otherwise `ρ` is the first time of deviation above `c` after `σ`.
+  obtain hc0 | hc0 := le_or_gt c 0
+  · exact ⟨σ, fun i ↦ ℱ.le_rightCont i _ (hσ i),
+      fun ω s t hs hst _ ↦ ⟨s, left_mem_Icc.2 hst, hs, by rwa [dist_self]⟩⟩
+  borelize ι
+  -- `Y t` is the distance between `X t` and `X (min t σ)`.
+  let Y : ι → Ω → ℝ := fun t ω ↦ dist (X t ω) (MeasureTheory.stoppedProcess X σ t ω)
+  have hYrc (ω : Ω) : IsRightContinuous (Y · ω) :=
+    (hc ω).continuous_comp₂ (hc ω).stoppedProcess continuous_dist
+  have hY : Adapted ℱ.rightCont Y := fun t ↦
+    (((hX t).dist ((hX.isStronglyProgressive_of_isRightContinuous hc).stronglyAdapted_stoppedProcess
+      hσ t)).mono (ℱ.le_rightCont t)).measurable
+  refine ⟨fun ω ↦ Function.hittingAfter (Y · ω) (Ioi c) ⊥,
+    hY.isStoppingTime_hittingAfter_of_isOpen_of_isRightContinuous hYrc isOpen_Ioi ⊥,
+    fun ω s t hs hst hdist ↦ ?_⟩
+  have hYs {u : ι} (hu : s ≤ u) : Y u ω = dist (X u ω) (X s ω) := by
+    simp only [Y, MeasureTheory.stoppedProcess_eq_of_ge (hs.trans_le (WithTop.coe_le_coe.2 hu)), hs,
+      WithTop.untopA, WithTop.untopD_coe]
+  have hle : Function.hittingAfter (Y · ω) (Ioi c) ⊥ ≤ (t : WithTop ι) :=
+    Function.hittingAfter_le_of_mem bot_le (by rwa [mem_Ioi, hYs hst])
+  obtain ⟨p, hp, -, hpc⟩ := (hYrc ω).exists_hittingAfter_eq_and_mem_closure
+    (ne_top_of_le_ne_top WithTop.coe_ne_top hle)
+  rw [closure_Ioi, mem_Ici] at hpc
+  have hsp : s ≤ p := by
+    by_contra! hps
+    have hzero : Y p ω = 0 := by
+      simp only [Y, dist_self,
+        MeasureTheory.stoppedProcess_eq_of_le (hs.ge.trans' (WithTop.coe_le_coe.2 hps.le))]
+    exact (hc0.trans_le hpc).ne' hzero
+  exact ⟨p, ⟨hsp, WithTop.coe_le_coe.1 (hp ▸ hle)⟩, hp, hYs hsp ▸ hpc⟩
+
+/-- **A large move before an oscillation exit, at a stopping time.** Let `X` be a strongly adapted
+process with càdlàg paths, `σ` a stopping time and `c < r`. For any horizons `T` and `T'` there are
+a stopping time `S ≤ T` and a stopping time `R ≤ T'` for the right-continuation of the filtration
+with the following property. On each path with `σ = s ≤ T` whose first `r`-oscillation exit after
+`s` comes by a time `t ≤ T'`, `S = s ≤ R ≤ t` and the distance between `X R` and `X s` is at least
+`c`. Nothing more is claimed on the other paths. -/
+theorem StronglyAdapted.exists_isStoppingTime_rightCont_of_oscillationExitAfter_le
+    (hX : StronglyAdapted ℱ X) (hc : ∀ ω, IsCadlag (X · ω)) {r c : ℝ} (hcr : c < r)
+    {σ : Ω → WithTop ι} (hσ : IsStoppingTime ℱ σ) (T T' : ι) :
+    ∃ S R : Ω → ι, IsStoppingTime ℱ (fun ω ↦ (S ω : WithTop ι)) ∧
+      IsStoppingTime ℱ.rightCont (fun ω ↦ (R ω : WithTop ι)) ∧ (∀ ω, S ω ≤ T) ∧ (∀ ω, R ω ≤ T') ∧
+      ∀ ω (s t : ι), σ ω = s → s ≤ T → t ≤ T' →
+        TauCeti.oscillationExitAfter (X · ω) r s ≤ t →
+          S ω = s ∧ s ≤ R ω ∧ R ω ≤ t ∧ c ≤ dist (X (R ω) ω) (X s ω) := by
+  obtain ⟨ρ, hρ, hρspec⟩ :=
+    hX.exists_isStoppingTime_rightCont_le_dist (fun ω ↦ (hc ω).isRightContinuous) hσ c
+  -- `S` and `R` are `σ` and `ρ` cut off at the horizons.
+  choose S hS hST using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (σ ω) (T : WithTop ι))
+  choose R hR hRT using fun ω ↦ WithTop.le_coe_iff.1 (min_le_right (ρ ω) (T' : WithTop ι))
+  refine ⟨S, R, by simpa only [← hS] using hσ.min_const T,
+    by simpa only [← hR] using hρ.min_const T', hST, hRT, fun ω s t hs hsT htT' hexit ↦ ?_⟩
+  -- For `r ≤ 0` the value at `s` itself is more than `c` away from the one at `s`, as `c < 0`.
+  obtain ⟨t', hst', ht't, hdist⟩ : ∃ t', s ≤ t' ∧ t' ≤ t ∧ c < dist (X t' ω) (X s ω) := by
+    obtain hr | hr := le_or_gt r 0
+    · refine ⟨s, le_rfl, WithTop.coe_le_coe.1 ((TauCeti.le_oscillationExitAfter _ _ _).trans hexit),
+        ?_⟩
+      simpa only [dist_self] using hcr.trans_le hr
+    · obtain ⟨t', ht', hdist⟩ := (hc ω).exists_lt_dist_of_oscillationExitAfter_le_coe hr hcr hexit
+      exact ⟨t', ht'.1.le, ht'.2, hdist⟩
+  obtain ⟨p, hp, hρp, hpc⟩ := hρspec ω s t' hs hst' hdist
+  have hpt : p ≤ t := hp.2.trans ht't
+  have hSs : S ω = s :=
+    WithTop.coe_injective (by rw [← hS, hs, min_eq_left (WithTop.coe_le_coe.2 hsT)])
+  have hRp : R ω = p :=
+    WithTop.coe_injective (by rw [← hR, hρp, min_eq_left (WithTop.coe_le_coe.2 (hpt.trans htT'))])
+  exact ⟨hSs, hRp ▸ hp.1, hRp ▸ hpt, hRp ▸ hpc⟩
 
 end StoppingTime
 

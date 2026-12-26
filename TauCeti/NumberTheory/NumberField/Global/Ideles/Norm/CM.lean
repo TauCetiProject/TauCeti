@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Norm.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Extension
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
-public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 import Mathlib.Topology.Algebra.Group.OpenMapping
@@ -41,6 +41,9 @@ are the diagonal images of the roots of unity congruent to one. At modulus one t
 where a character on the integral norm-one ideles must be trivial to extend to an automorphic
 character. This is the compatibility condition in `New.AutChar.exists_hasWeight_of_prod_eq_one`
 in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72fead1`).
+A unit of `E` whose principal idele has norm one and is integral at every finite place is the image
+of a root of unity of the integers
+(`TauCeti.GlobalNumberFields.exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one`).
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. An infinite or finite idele
@@ -50,6 +53,8 @@ The kernel of the idele norm to the maximal real subfield consists of the ideles
 is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
 and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
 characters of the ideles trivial on its kernel descend to the torus.
+On a norm-one idele `x` it is `x ↦ x²`
+(`TauCeti.GlobalNumberFields.ideleDivConj_coe_normOneIdeles`).
 On finite ideles, division by the conjugate `y ↦ y / star y`
 (`TauCeti.GlobalNumberFields.finiteIdeleDivConj`) maps onto the norm-one finite ideles, the
 `unitarySubgroup` of the finite ideles (`TauCeti.GlobalNumberFields.finiteIdeleDivConj_surjective`,
@@ -142,6 +147,17 @@ theorem ideleCongruenceSubgroup_inf_principalSubgroup_inf_normOneIdeles (𝔪 : 
     exact ⟨⟨unitEmbedding_mem_ideleCongruenceSubgroup_iff.mpr (Subgroup.mem_map.mpr ⟨u, hu, rfl⟩),
       MonoidHom.mem_range.mpr ⟨_, rfl⟩⟩,
       u.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mpr htor⟩
+
+/-- A unit `u` of a CM field whose principal idele has norm one to the maximal real subfield and
+whose principal finite idele is integral is the image of a root of unity `u'` of the integers. -/
+theorem exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one {u : Eˣ}
+    (hU : ideleNormMap (maximalRealSubfield E) E (IdeleGroup.unitEmbedding (𝓞 E) E u) = 1)
+    (hu : FiniteAdeleRing.unitEmbedding (𝓞 E) E u ∈ integralUnits (𝓞 E) E) :
+    ∃ u' : (𝓞 E)ˣ, Units.map (algebraMap (𝓞 E) E) u' = u ∧ IsOfFinOrder ((u' : 𝓞 E) : E) := by
+  obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp ((comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
+  have htor := u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp hU
+  exact ⟨u', rfl, (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
+    ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))⟩
 
 end IntegralPrincipal
 
@@ -295,6 +311,17 @@ noncomputable def ideleDivConj :
 theorem coe_ideleDivConj_apply (y : IdeleGroup (𝓞 E) E) :
     (ideleDivConj y : IdeleGroup (𝓞 E) E) = y / (complexConj E • y) :=
   (complexConj E).coe_normOneIdeleDivSmul_apply y
+
+/-- A norm-one idele `x` has `x / conj x = x²`. -/
+@[simp]
+theorem ideleDivConj_coe_normOneIdeles (x : normOneIdeles (maximalRealSubfield E) E) :
+    ideleDivConj (x : IdeleGroup (𝓞 E) E) = x ^ 2 := by
+  have h1 : (x : IdeleGroup (𝓞 E) E) * complexConj E • (x : IdeleGroup (𝓞 E) E) = 1 := by
+    rw [← ideleExtension_ideleNormMap_eq_mul_complexConj_smul, mem_normOneIdeles_iff.1 x.property,
+      map_one]
+  apply Subtype.ext
+  rw [coe_ideleDivConj_apply, eq_inv_of_mul_eq_one_right h1, div_inv_eq_mul,
+    SubmonoidClass.coe_pow, pow_two]
 
 /-- Dividing a finite idele `y` by its conjugate gives the finite idele `y / conj y`, with trivial
 infinite component. -/

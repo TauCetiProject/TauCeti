@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 
 /-!
 # Rescaling the variables of a multivariate polynomial
@@ -28,8 +29,12 @@ presentation by rescaled generators.
 * `MvPolynomial.coeff_rescale`: the coefficient of `X^n` is multiplied by `∏ i, a i ^ n i`.
 * `MvPolynomial.aeval_rescale`: evaluating a rescaled polynomial at `x` is evaluating it at
   `a i • x i`.
+* `MvPolynomial.IsHomogeneous.rescale_const`: rescaling every variable by the same `a` multiplies a
+  homogeneous polynomial of degree `n` by `a ^ n`.
 * `MvPolynomial.rescale_mul`: rescalings compose multiplicatively.
 * `MvPolynomial.rescale_rename`: rescaling commutes with renaming the variables.
+* `MvPolynomial.eval_rescale_rename_map_rescale`: evaluating a polynomial after rescaling, a change
+  of coefficients along a ring isomorphism, renaming and rescaling again.
 * `MvPolynomial.map_rescale`: rescaling commutes with a change of coefficients, which is applied to
   the scaling factors.
 * `MvPolynomial.rescaleEquiv`: for units `u`, rescaling by `u` as an algebra automorphism, with
@@ -94,6 +99,13 @@ theorem support_rescale_subset (a : σ → R) (p : MvPolynomial σ R) :
   rw [mem_support_iff, coeff_rescale] at hn
   exact mem_support_iff.2 (right_ne_zero_of_mul hn)
 
+/-- Rescaling every variable by `a` multiplies a homogeneous polynomial of degree `n` by `a ^ n`. -/
+theorem IsHomogeneous.rescale_const {p : MvPolynomial σ R} {n : ℕ} (hp : p.IsHomogeneous n)
+    (a : R) : rescale (fun _ ↦ a) p = a ^ n • p := by
+  have h : (fun i ↦ C a * X i : σ → MvPolynomial σ R) = a • X :=
+    _root_.funext fun i ↦ (smul_eq_C_mul (X i) a).symm
+  rw [rescale_eq_aeval, h, hp.aeval_smul, aeval_X_left_apply]
+
 @[simp]
 theorem rescale_one : rescale (1 : σ → R) = AlgHom.id R (MvPolynomial σ R) :=
   algHom_ext fun i ↦ by simp
@@ -106,6 +118,24 @@ theorem rescale_rescale (a b : σ → R) (p : MvPolynomial σ R) :
 
 theorem rescale_mul (a b : σ → R) : rescale (a * b) = (rescale b).comp (rescale a) :=
   AlgHom.ext fun p ↦ (rescale_rescale a b p).symm
+
+/-- Evaluating a rescaled polynomial at `x` is evaluating the polynomial at `a i * x i`. -/
+theorem eval_rescale (a : σ → R) (x : σ → R) (p : MvPolynomial σ R) :
+    eval x (rescale a p) = eval (fun i ↦ a i * x i) p := by
+  simpa only [aeval_eq_eval, smul_eq_mul] using aeval_rescale a x p
+
+/-- Evaluating a polynomial obtained from `p` by rescaling by `c`, mapping the coefficients along a
+ring isomorphism `φ`, renaming by `f` and rescaling by `t` at `ζ` is `φ` of `p` evaluated at
+`i ↦ c i * φ⁻¹ (t (f i) * ζ (f i))`. -/
+theorem eval_rescale_rename_map_rescale {S τ : Type*} [CommSemiring S] (φ : R ≃+* S)
+    (f : σ → τ) (c : σ → R) (t ζ : τ → S) (p : MvPolynomial σ R) :
+    eval ζ (rescale t (rename f (map (φ : R →+* S) (rescale c p)))) =
+      φ (eval (fun i ↦ c i * φ.symm (t (f i) * ζ (f i))) p) := by
+  have hg : (fun j ↦ t j * ζ j) ∘ f =
+      (φ : R →+* S) ∘ fun i ↦ φ.symm (t (f i) * ζ (f i)) := by
+    funext i
+    simp
+  rw [eval_rescale, eval_rename, hg, ← map_eval, eval_rescale, RingHom.coe_coe]
 
 /-- Rescaling commutes with renaming: rescaling `rename e p` by `a` is renaming the rescaling of
 `p` by `a ∘ e`. -/

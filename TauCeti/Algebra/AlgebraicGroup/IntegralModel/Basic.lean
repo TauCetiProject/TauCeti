@@ -37,7 +37,11 @@ to `K` and to `κ`, are geometrically connected; other fibers of `Spec A → Spe
   with membership criterion `SmoothModel.mem_integralPoints_iff`.
 * `TauCeti.IntegralModel.SmoothModel.Hom`: morphisms of models, at most one between two models
   when `O → K` is injective (`SmoothModel.Hom.instSubsingleton`);
-  `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism.
+  `SmoothModel.Hom.integralPoints_le` compares integral points along a morphism, and
+  `SmoothModel.integralPointsHom` is the homomorphism `𝒢(O) → G(K)` with this range.
+* `TauCeti.IntegralModel.SmoothModel.pointsIn`: the points of a model with values in a subring `B`
+  of a `K`-algebra `L`, as a subgroup of `G(L)`; `SmoothModel.integralPoints_eq_pointsIn_bot` is
+  the case of the image of `O` in `K`.
 * `TauCeti.IntegralModel.SmoothModel.specialFiber` and `SmoothModel.HasConnectedFibers`: the
   special fiber and the connectedness condition on the two selected base changes.
 
@@ -107,6 +111,71 @@ theorem mem_integralPoints_iff [FaithfulSMul O K] (g : WithConv (H →ₐ[K] K))
   simp only [mem_integralPoints_iff_mapDomain, IntegralModel.mem_integralPoints_iff,
     BialgHom.mapDomain_apply_apply, RingHom.mem_rangeS, RingHom.mem_range]
 
+/-- The homomorphism `𝒢(O) → G(K)`: base change of a point to `K`, followed by the identification
+of the generic fiber of `𝒢` with `G`. Its range is `𝒢.integralPoints`. -/
+noncomputable def integralPointsHom : WithConv (𝒢.coord →ₐ[O] O) →* WithConv (H →ₐ[K] K) :=
+  (BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :
+    WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) →* WithConv (H →ₐ[K] K)).comp
+      (AlgHom.pointsBaseChange (k := O) (A := 𝒢.coord) K)
+
+/-- The point of `G(K)` given by `x ∈ 𝒢(O)` takes the value `x a` on the image of `a ∈ O[𝒢]`. -/
+@[simp]
+theorem integralPointsHom_apply (x : WithConv (𝒢.coord →ₐ[O] O)) (a : 𝒢.coord) :
+    𝒢.integralPointsHom x (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) =
+      algebraMap O K (x a) := by
+  rw [integralPointsHom, MonoidHom.comp_apply, BialgHom.mapDomain_apply_apply,
+    FiniteTypeCommHopfAlgCat.toBialgHom_inv_hom_apply, AlgHom.pointsBaseChange_apply_tmul, one_mul]
+
+/-- The range of `𝒢(O) → G(K)` is the subgroup of integral points. -/
+theorem range_integralPointsHom : 𝒢.integralPointsHom.range = 𝒢.integralPoints := by
+  let e : WithConv (H →ₐ[K] K) ≃* WithConv (K ⊗[O] 𝒢.coord →ₐ[K] K) :=
+    BialgEquiv.mapDomainMulEquiv (CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso
+      𝒢.genericFiberIso))
+  have he : e.toMonoidHom =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom) :=
+    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_apply _)
+  have he' : e.symm.toMonoidHom =
+      BialgHom.mapDomain (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.inv) :=
+    MonoidHom.ext (BialgEquiv.mapDomainMulEquiv_symm_apply _)
+  rw [integralPointsHom, ← he', ← MonoidHom.map_range, ← IntegralModel.integralPoints_def,
+    ← Subgroup.comap_equiv_eq_map_symm', he, integralPoints_def]
+
+section PointsIn
+
+variable {L : Type*} [CommRing L] [Algebra K L] [Algebra O L] [IsScalarTower O K L]
+  (B : Subalgebra O L)
+
+/-- The points `𝒢(B)` of a smooth model with values in an `O`-subalgebra `B` of a commutative
+`K`-algebra `L`, as a subgroup of the points `G(L) = Hom_K(H, L)` of its generic fiber: the image of
+`Hom_O(O[𝒢], B)` under `IntegralModel.pointsMap`. For `L` the fraction field of a strict
+henselization `B` of `O`, this is the subgroup `𝒢(O^sh) ≤ G(K^sh)`. -/
+noncomputable def pointsIn : Subgroup (WithConv (H →ₐ[K] L)) :=
+  (pointsMap (_root_.CommHopfAlgCat.ofIso ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)) B).range
+
+/-- Unfolding lemma for `SmoothModel.pointsIn`. -/
+theorem pointsIn_def :
+    𝒢.pointsIn B = (pointsMap (_root_.CommHopfAlgCat.ofIso
+      ((ObjectProperty.ι _).mapIso 𝒢.genericFiberIso)) B).range :=
+  (rfl)
+
+/-- A point `g` of `G(L)` lies in `𝒢(B)` exactly when it takes values in `B` on the image of every
+`a ∈ O[𝒢]` in `H`. -/
+theorem mem_pointsIn_iff {g : WithConv (H →ₐ[K] L)} :
+    g ∈ 𝒢.pointsIn B ↔ ∀ a : 𝒢.coord,
+      g (FiniteTypeCommHopfAlgCat.toBialgHom 𝒢.genericFiberIso.hom (1 ⊗ₜ[O] a)) ∈ B := by
+  rw [pointsIn_def, MonoidHom.mem_range, ← MonoidHom.mem_mrange, mem_mrange_pointsMap_iff,
+    ← FiniteTypeCommHopfAlgCat.toBialgHom_ofIso_ι_mapIso, BialgEquiv.coe_toBialgHom]
+
+/-- When `O → K` is injective, the integral points of a smooth model are its points with values in
+the image of `O` in `K`. -/
+theorem integralPoints_eq_pointsIn_bot [FaithfulSMul O K] :
+    𝒢.integralPoints = 𝒢.pointsIn (⊥ : Subalgebra O K) := by
+  ext g
+  simp only [mem_integralPoints_iff, mem_pointsIn_iff, Algebra.mem_bot, RingHom.mem_range,
+    Set.mem_range]
+
+end PointsIn
+
 /-- A smooth model as an object of `CostructuredArrow FiniteTypeCommHopfAlgCat.baseChangeFunctor H`:
 its coordinate algebra together with its generic fiber isomorphism. -/
 noncomputable abbrev toCostructuredArrow :
@@ -162,6 +231,16 @@ theorem integralPoints_le (f : Hom 𝒢 𝒢') :
   have := integralPoints_le_comap (K := K) (FiniteTypeCommHopfAlgCat.toBialgHom f.left) hg
   rwa [Subgroup.mem_comap, ← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
     toBialgHom_genericFiberIso_hom_comp] at this
+
+/-- A morphism of models `𝒢' → 𝒢` gives an inclusion `𝒢'(B) ≤ 𝒢(B)` of points with values in every
+`O`-subalgebra `B` of a commutative `K`-algebra. -/
+theorem pointsIn_le {L : Type*} [CommRing L] [Algebra K L] [Algebra O L] [IsScalarTower O K L]
+    (f : Hom 𝒢 𝒢') (B : Subalgebra O L) : 𝒢'.pointsIn B ≤ 𝒢.pointsIn B := by
+  intro g hg
+  rw [mem_pointsIn_iff] at hg ⊢
+  intro a
+  rw [← f.genericFiberIso_hom_one_tmul a]
+  exact hg _
 
 end Hom
 

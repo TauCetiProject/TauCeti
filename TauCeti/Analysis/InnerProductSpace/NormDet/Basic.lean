@@ -50,12 +50,17 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 
 * `ContinuousLinearMap.continuous_normDet`, `ContinuousLinearMap.continuous_normDet_adjoint`:
   the Jacobian `normDet` and the coarea Jacobian `A ↦ A†.normDet` are continuous.
+* `LinearMap.normDet_eq_sqrt_det_gram`: `normDet A` is the square root of the Gram determinant of
+  the images of an orthonormal basis.
+* `ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self`: `normDet B = √(det (B† B))`.
 * `LinearMap.normDet_eq_norm_apply_one`, `LinearMap.normDet_toSpanSingleton`: for a map from an
   `RCLike` scalar field `𝕜`, the Jacobian is the norm of the image of `1`.
 * `LinearMap.normDet_adjoint`: between spaces of equal dimension, the adjoint has the same
   Jacobian.
 * `LinearMap.normDet_adjoint_eq_normDet_comp_subtype`: the Jacobian of the adjoint of a surjective
   map is the Jacobian of its restriction to the orthogonal complement of the kernel.
+* `LinearMap.normDet_adjoint_comp_subtype_of_orthogonal_le_ker`: restricting a map to a subspace
+  does not change the Jacobian of its adjoint if the map vanishes on the orthogonal complement.
 * `LinearMap.normDet_adjoint_pos_iff`, `LinearMap.normDet_adjoint_ne_zero_iff`,
   `LinearMap.normDet_adjoint_eq_zero_iff` (and their `ContinuousLinearMap` counterparts): the
   Jacobian of the adjoint is positive (nonzero) exactly for surjective maps, and vanishes exactly
@@ -86,6 +91,8 @@ basis `b` of `U`, and hence by `‖A‖ ^ Module.finrank 𝕜 U`. Equality holds
 * `LinearMap.pow_finrank_le_normDet_of_mul_norm_le`, `LinearMap.normDet_le_pow_finrank_of_norm_le`,
   `LinearMap.normDet_eq_pow_finrank_of_norm_eq`: uniform lower, upper, and exact norm bounds on a
   linear map control its `normDet` by the `finrank`-th power of the factor.
+* `ContinuousLinearMap.normDet_domRestrict_le_norm_pow`: the `normDet` of the restriction of `L` to
+  a submodule `S` is at most `‖L‖ ^ dim S`.
 * `LinearMap.normDet_comp_comp_le_prod_singularValues`: cutting a map `A` down by contractions on
   both sides to a source of dimension `k` leaves a `normDet` of at most `∏_{i < k} σᵢ(A)`.
 * `LinearMap.normDet_eq_mul_normDet_orthogonal`,
@@ -113,6 +120,16 @@ theorem normDet_eq_norm_apply_one {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommG
     RCLike.ofReal_injective (K := 𝕜) (by simpa using h)
   exact (sq_eq_sq₀ A.normDet_nonneg (norm_nonneg (A 1))).mp hreal
 
+/-- The norm determinant of a map between real inner product spaces is the square root of the Gram
+determinant of the images of an orthonormal basis. -/
+theorem normDet_eq_sqrt_det_gram {ι U V : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup U]
+    [InnerProductSpace ℝ U] [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ U]
+    (A : U →ₗ[ℝ] V) (b : OrthonormalBasis ι ℝ U) :
+    A.normDet = √(Matrix.gram ℝ fun i ↦ A (b i)).det := by
+  have hsq := A.normDet_sq_eq_det_gram b
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
+
 /-- Over any `RCLike` scalar field, the one-dimensional `normDet` of `a ↦ a • y` is `‖y‖`. -/
 @[simp]
 theorem normDet_toSpanSingleton {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
@@ -131,6 +148,22 @@ theorem normDet_adjoint {𝕜 U W : Type*} [RCLike 𝕜] [NormedAddCommGroup U] 
   rw [f.normDet_eq_norm_det_toMatrix bu bw, f.adjoint.normDet_eq_norm_det_toMatrix bw bu,
     toMatrix_adjoint, Matrix.det_conjTranspose, norm_star]
 
+/-- If a linear map vanishes on the orthogonal complement of `P`, then its restriction to `P` has
+the same Jacobian of the adjoint. -/
+theorem normDet_adjoint_comp_subtype_of_orthogonal_le_ker {𝕜 U W : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup U] [InnerProductSpace 𝕜 U] [FiniteDimensional 𝕜 U] [NormedAddCommGroup W]
+    [InnerProductSpace 𝕜 W] [FiniteDimensional 𝕜 W] (f : U →ₗ[𝕜] W) {P : Submodule 𝕜 U}
+    (hf : Pᗮ ≤ ker f) : (f ∘ₗ P.subtype).adjoint.normDet = f.adjoint.normDet := by
+  have hmem (y : W) : f.adjoint y ∈ P := by
+    rw [← P.orthogonal_orthogonal, Submodule.mem_orthogonal]
+    intro v hv
+    rw [adjoint_inner_right, mem_ker.1 (hf hv), inner_zero_left]
+  have hM : f.adjoint.codRestrict _ hmem = (f ∘ₗ P.subtype).adjoint := by
+    rw [eq_adjoint_iff]
+    intro y w
+    simp [adjoint_inner_left]
+  rw [← normDet_codRestrict hmem, hM]
+
 /-- The Jacobian of the adjoint of a surjective linear map is the Jacobian of the restriction of
 the map to the orthogonal complement of its kernel. This restriction is a linear isomorphism onto
 the codomain. -/
@@ -139,14 +172,8 @@ theorem normDet_adjoint_eq_normDet_comp_subtype {𝕜 U W : Type*} [RCLike 𝕜]
     [InnerProductSpace 𝕜 W] [FiniteDimensional 𝕜 W] (f : U →ₗ[𝕜] W)
     (hf : Function.Surjective f) :
     f.adjoint.normDet = (f ∘ₗ (ker f)ᗮ.subtype).normDet := by
-  have hmem (y : W) : f.adjoint y ∈ (ker f)ᗮ := by
-    rw [orthogonal_ker]
-    exact mem_range_self _ y
-  have hM : f.adjoint.codRestrict _ hmem = (f ∘ₗ (ker f)ᗮ.subtype).adjoint := by
-    rw [eq_adjoint_iff]
-    intro y w
-    simp [adjoint_inner_left]
-  rw [← normDet_codRestrict hmem, hM,
+  rw [← normDet_adjoint_comp_subtype_of_orthogonal_le_ker f (P := (ker f)ᗮ)
+      (ker f).orthogonal_orthogonal.le,
     normDet_adjoint _ (f.finrank_orthogonal_ker_of_surjective hf)]
 
 /-- The Jacobian of the adjoint of a linear map is positive exactly when the map is surjective. -/
@@ -212,16 +239,18 @@ omit [FiniteDimensional ℝ V] in
 continuously on the map. -/
 theorem ContinuousLinearMap.continuous_normDet :
     Continuous fun A : U →L[ℝ] V => A.normDet := by
-  let b := stdOrthonormalBasis ℝ U
-  have h (A : U →L[ℝ] V) :
-      A.normDet = √(Matrix.gram ℝ fun i => A (b i)).det := by
-    have hsq := (A : U →ₗ[ℝ] V).normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id] at hsq
-    exact (hsq ▸ Real.sqrt_sq A.normDet_nonneg).symm
-  simp_rw [h]
+  simp_rw [LinearMap.normDet_eq_sqrt_det_gram _ (stdOrthonormalBasis ℝ U)]
   refine Continuous.sqrt (Continuous.matrix_det (continuous_matrix fun i j => ?_))
-  simp only [Matrix.gram_apply]
+  simp only [Matrix.gram_apply, ContinuousLinearMap.coe_coe]
   fun_prop
+
+omit [FiniteDimensional ℝ V] in
+/-- The norm determinant is the square root of the Gram determinant `det (B† B)`. -/
+theorem ContinuousLinearMap.normDet_eq_sqrt_det_adjoint_comp_self [CompleteSpace V]
+    (B : U →L[ℝ] V) : B.toLinearMap.normDet = √(B.adjoint ∘L B).det := by
+  have hsq := B.normDet_sq
+  simp only [RCLike.ofReal_real_eq_id, _root_.id] at hsq
+  rw [← hsq, Real.sqrt_sq B.toLinearMap.normDet_nonneg]
 
 omit [FiniteDimensional ℝ U] in
 /-- The coarea Jacobian `A ↦ A.adjoint.normDet` of a continuous linear map `U →L[ℝ] V` depends
@@ -341,11 +370,8 @@ theorem ContinuousLinearMap.normDet_normalGraphL (A : U →L[ℝ] ℝ) :
     simp [Matrix.mul_apply, u, Matrix.one_apply, mul_comm, add_comm]
   have hu : u ⬝ᵥ u = ‖A‖ ^ 2 := by
     simpa [u, dotProduct, Real.norm_eq_abs, sq] using b.sum_sq_norm_apply_eq_norm_sq A
-  have hsq : A.normalGraphL.normDet ^ 2 = 1 + ‖A‖ ^ 2 := by
-    have h := A.normalGraphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
-  rw [← Real.sqrt_sq A.normalGraphL.normDet_nonneg, hsq]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram,
+    Matrix.det_one_add_replicateCol_mul_replicateRow, hu]
 
 /-- **The Jacobian of a linear graph.** The graph map `v ↦ (v, A v)` into `WithLp 2 (U × V)` has
 Jacobian `sqrt (det (I + A† A))`. -/
@@ -361,12 +387,7 @@ theorem ContinuousLinearMap.normDet_graphL (A : U →L[ℝ] V) :
       OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
       LinearMap.add_apply, one_apply_eq_self, LinearMap.comp_apply, inner_add_right,
       LinearMap.adjoint_inner_right]
-  have hsq : A.graphL.normDet ^ 2 =
-      LinearMap.det (1 + LinearMap.adjoint (A : U →ₗ[ℝ] V) ∘ₗ A) := by
-    have h := A.graphL.toLinearMap.normDet_sq_eq_det_gram b
-    simp only [RCLike.ofReal_real_eq_id, id_eq] at h
-    rw [h, hgram, LinearMap.det_toMatrix]
-  rw [← hsq, Real.sqrt_sq A.graphL.normDet_nonneg]
+  rw [LinearMap.normDet_eq_sqrt_det_gram _ b, hgram, LinearMap.det_toMatrix]
 
 /-- **The graph of the identity of a plane.** If `dim U = 2`, the graph map `x ↦ (x, x)` has
 Jacobian `2 = sqrt (det (2 I))`, whereas the codimension-one factor `sqrt (1 + ‖A‖²)` with
@@ -645,6 +666,23 @@ theorem normDet_eq_norm_mul_normDet_orthogonal (f : E →ₗ[𝕜] F) {u : E} (h
   rw [f.normDet_eq_div_mul_normDet_orthogonal hu0 horth, hu, div_one]
 
 end Orthogonal
+
+/-- The norm determinant of the restriction of a map to a submodule depends only on the submodule,
+not on how it is written. -/
+theorem normDet_domRestrict_congr {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] (M : E →ₗ[𝕜] F)
+    {R R' : Submodule 𝕜 E} [FiniteDimensional 𝕜 R] [FiniteDimensional 𝕜 R'] (h : R = R') :
+    (M.domRestrict R).normDet = (M.domRestrict R').normDet := by
+  subst h
+  rfl
+
+/-- The norm determinant of the restriction of a continuous linear map `L` to a finite-dimensional
+submodule `S` is at most `‖L‖ ^ dim S`. -/
+theorem _root_.ContinuousLinearMap.normDet_domRestrict_le_norm_pow {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    (L : E →L[𝕜] F) (S : Submodule 𝕜 E) [FiniteDimensional 𝕜 S] :
+    (L.toLinearMap.domRestrict S).normDet ≤ ‖L‖ ^ Module.finrank 𝕜 S :=
+  normDet_le_pow_finrank_of_norm_le _ fun u ↦ by simpa using L.le_opNorm (u : E)
 
 /-- Postcomposition by an operator with norm bounded by r scales the norm determinant by
 at most the corresponding power of r. -/

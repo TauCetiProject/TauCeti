@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
+public import Mathlib.LinearAlgebra.Eigenspace.Zero
 public import Mathlib.LinearAlgebra.Semisimple
 public import TauCeti.LinearAlgebra.End.DiagonalAction
 
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Eigenspace.Aeval
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.Submodule.EqOn
@@ -29,6 +31,8 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
 
 ## Main results
 
+* `Module.End.maxGenEigenspace_ne_bot_iff`: the scalars with a nonzero maximal generalized
+  eigenspace are the eigenvalues.
 * `Module.End.maxGenEigenspace_zero_eq_bot_of_injective`: an injective endomorphism has no
   generalized eigenvectors with eigenvalue `0`.
 * `Module.End.HasEigenvalue.of_restrict_biSup_maxGenEigenspace`: an eigenvalue of the
@@ -36,6 +40,9 @@ characteristic (equivalently minimal) polynomial of the endomorphism splits over
   set `s` is an eigenvalue of the endomorphism lying in `s`.
 * `Module.End.isInternal_maxGenEigenspace`: over an algebraically closed field, the generalized
   eigenspaces form an internal direct sum.
+* `Module.End.finrank_iSup_maxGenEigenspace`: in finite dimension, the sum of the generalized
+  eigenspaces at the eigenvalues satisfying a predicate has as dimension the number of roots of the
+  characteristic polynomial satisfying it, counted with multiplicity.
 * `Module.End.scalarOn`: when the generalized eigenspaces of `F` span, the endomorphism acting on
   the generalized `μ`-eigenspace of `F` by a scalar `s μ`, with
   `Module.End.scalarOn_of_iSup_eq_top`, `Module.End.scalarOn_apply`, `Module.End.scalarOn_one`,
@@ -51,6 +58,12 @@ public section
 namespace Module.End
 
 open Function
+
+/-- The maximal generalized eigenspace for `μ` is nonzero exactly when `μ` is an eigenvalue. -/
+theorem maxGenEigenspace_ne_bot_iff {K M : Type*} [CommRing K] [AddCommGroup M] [Module K M]
+    {f : End K M} {μ : K} :
+    f.maxGenEigenspace μ ≠ ⊥ ↔ f.HasEigenvalue μ :=
+  hasUnifEigenvalue_iff_hasUnifEigenvalue_one ENat.top_pos
 
 /-- An injective endomorphism has no generalized eigenvectors with eigenvalue `0`. -/
 theorem maxGenEigenspace_zero_eq_bot_of_injective {R M : Type*} [CommRing R] [AddCommGroup M]
@@ -84,6 +97,29 @@ theorem isInternal_maxGenEigenspace [IsAlgClosed K] [FiniteDimensional K V] [Dec
     (F : End K V) : DirectSum.IsInternal fun μ ↦ F.maxGenEigenspace μ :=
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top F.independent_maxGenEigenspace
     (iSup_maxGenEigenspace_eq_top F)
+
+/-- In finite dimension, the sum of the generalized eigenspaces of `F` at the eigenvalues
+satisfying `p` has as dimension the number of roots of the characteristic polynomial of `F`
+satisfying `p`, counted with multiplicity: the sum of the algebraic multiplicities of those
+eigenvalues. No splitting of the characteristic polynomial is needed. -/
+theorem finrank_iSup_maxGenEigenspace [FiniteDimensional K V] (F : End K V) (p : K → Prop)
+    [DecidablePred p] :
+    Module.finrank K ↥(⨆ (μ : K) (_ : p μ), F.maxGenEigenspace μ) =
+      Multiset.card (F.charpoly.roots.filter p) := by
+  classical
+  have hind : iSupIndep fun μ : K ↦ ⨆ (_ : p μ), F.maxGenEigenspace μ :=
+    F.independent_maxGenEigenspace.mono fun _ ↦ iSup_le fun _ ↦ le_rfl
+  have hcount (μ : K) : Module.finrank K ↥(⨆ (_ : p μ), F.maxGenEigenspace μ) =
+      (F.charpoly.roots.filter p).count μ := by
+    rw [Multiset.count_filter, Polynomial.count_roots]
+    split_ifs with h
+    · rw [iSup_pos h, LinearMap.finrank_maxGenEigenspace_eq]
+    · rw [iSup_neg h, finrank_bot]
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hind
+      (Submodule.finite_ne_bot_of_iSupIndep hind), finsum_congr hcount,
+    finsum_eq_sum_of_support_subset _ (s := (F.charpoly.roots.filter p).toFinset)
+      fun _ hμ ↦ Multiset.mem_toFinset.2 (Multiset.count_ne_zero.1 hμ),
+    Multiset.toFinset_sum_count_eq]
 
 open scoped Classical in
 /-- The endomorphism acting on the generalized `μ`-eigenspace of `F` by the scalar `s μ`, when the

@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+public import TauCeti.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.Topology.Instances.Matrix
 public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.UnitaryGroup
@@ -23,12 +24,13 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 # Lebesgue measure under matrix vectorization
 
 Matrices over a measure space inherit the product measure on their entries via
-`Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive
-Haar volume from its entries. The volume of the matrices with entries in a set is the volume
-of that set raised to the number of entries. Reindexing rows and columns along equivalences,
-joining two matrices by rows or columns, and reading a vector as a one-column matrix
-only regroup the entries, so they preserve volume. So does the inverse of the last, reading the
-single column of a matrix as a vector (`Matrix.volume_preserving_replicateColHomeomorph_symm`).
+`Matrix.ofMeasurableEquiv`. It is sigma-finite when the entry measure is and inherits additive Haar
+volume from its entries. The volume of the matrices with entries in a set is the volume of that set
+raised to the number of entries. Reindexing rows and columns along equivalences, joining two
+matrices by rows or columns, appending a column (`Matrix.snocCol`), and reading a vector as a
+one-column matrix only regroup the entries, so they preserve volume. So does the inverse of the
+last, reading the single column of a matrix as a vector
+(`Matrix.volume_preserving_replicateColHomeomorph_symm`).
 
 Assembling a matrix from its corner, first row and column, and trailing block preserves product
 volume. The corresponding lower integral splits into four iterated lower integrals.
@@ -191,6 +193,16 @@ theorem volume_preserving_replicateCol (ι : Type*) [Fintype ι] [Unique ι] :
   ext i j
   -- Both sides unfold to `w i`.
   rfl
+
+/-- Appending a column to a matrix preserves product volume. -/
+theorem volume_preserving_snocCol {n : ℕ} :
+    MeasurePreserving fun p : Matrix r (Fin n) A × (r → A) ↦ snocCol p.1 p.2 := by
+  have h := ((volume_preserving_submatrix (A := A) (Equiv.refl r)
+    (finSumFinEquiv (m := n) (n := 1)).symm).comp volume_preserving_fromCols).comp
+      ((MeasurePreserving.id volume).prod (volume_preserving_replicateCol (Fin 1)))
+  convert h using 1
+  funext p
+  exact (reindex_fromCols_replicateCol p.1 p.2).symm
 
 /-- Reading the single column of a matrix as a vector preserves product volume. -/
 theorem volume_preserving_replicateColHomeomorph_symm (ι : Type*) [Fintype ι] [Unique ι]

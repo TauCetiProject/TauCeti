@@ -11,8 +11,13 @@ public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.End.Basic
 public import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.Algebra.Ring.Commutator.Binomial
+import TauCeti.Data.Nat.Choose.Cast
+import TauCeti.LinearAlgebra.End.TensorProduct
 import TauCeti.RingTheory.Nilpotent.Exp.Basic
 public import Mathlib.Algebra.Algebra.Tower
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
 /-!
 # The exponential of a nilpotent or locally nilpotent endomorphism
@@ -54,6 +59,8 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
 * `Module.End.locallyNilpotentExp_symm`: the inverse is the exponential of `-f`.
 * `Module.End.map_locallyNilpotentExp`: an additive map intertwining two locally nilpotent
   endomorphisms intertwines their exponentials.
+* `Module.End.locallyNilpotentExp_apply_sub_self_mem`: the exponential moves `x` by an element of
+  every submodule containing the vectors `fⁿ (f x)`.
 * `Module.End.exists_restrict_toRatLinearMap_pow_eq_zero`: a vector killed by `f ^ n` lies in an
   `f`-stable `ℚ`-subspace on which `f ^ n` vanishes.
 * `Module.End.exists_pow_locallyNilpotentExp_sub_one_apply_eq_zero`: the exponential of a locally
@@ -64,6 +71,12 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   `e^{(y + z) t} = e^{y t} e^{z t}`.
 * `Module.End.locallyNilpotentExp_eq_exp`: for nilpotent `f` the exponential is
   `IsNilpotent.exp f`.
+* `Module.End.locallyNilpotentExp_apply_eq_sum_of_mul_eq_add`: conjugating an operator by the
+  exponential of `f` applies the exponential series of its iterated commutators with `f`.
+* `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`: a Leibniz-compatible biadditive pairing
+  intertwines the exponentials of locally nilpotent endomorphisms.
+* `Module.End.locallyNilpotentExp_mul_of_leibniz`: the exponential of a locally nilpotent
+  derivation of a possibly noncommutative, nonassociative algebra is multiplicative.
 * `Module.End.map_exp`: an additive map intertwining two nilpotent endomorphisms intertwines
   their exponentials `IsNilpotent.exp`.
 * `Module.End.restrictScalars_exp`: scalar restriction commutes with `IsNilpotent.exp`.
@@ -71,6 +84,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   submodule stable under it whose coefficient semiring carries a compatible `ℚ`-action.
 * `Module.End.exp_apply_of_apply_eq_zero`: the exponential of a nilpotent endomorphism fixes the
   vectors in its kernel.
+* `IsNilpotent.exp_eq_sum_range_finrank`: on a finite free module over an integral domain, the
+  exponential of a nilpotent endomorphism `N` is its exponential series truncated at the rank;
+  over a field, `IsNilpotent.exp_smul_eq_sum_range_finrank` is the form for `x • N`, with
+  coefficients `x ^ i / i!` in the field.
 * `LinearMap.exp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing intertwines the
   exponentials of nilpotent endomorphisms.
 -/
@@ -169,6 +186,19 @@ noncomputable def locallyNilpotentExp : M ≃ₗ[R] M :=
 theorem locallyNilpotentExp_apply_eq_sum {x : M} {k : ℕ} (hk : (f ^ k) x = 0) :
     locallyNilpotentExp f hf x = ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • (f ^ i) x :=
   locallyNilpotentSeries_apply_eq_sum f hf _ hk
+
+/-- **The displacement of the exponential.** The exponential of `f` moves `x` by an element of every
+submodule which contains the vectors `fⁿ (f x)` and whose coefficient semiring carries a compatible
+`ℚ`-action. The submodule need not be stable under `f`. -/
+theorem locallyNilpotentExp_apply_sub_self_mem {K : Type*} [Semiring K] [Module K M] [SMul ℚ K]
+    [IsScalarTower ℚ K M] (S : Submodule K M) {x : M} (hx : ∀ n, (f ^ n) (f x) ∈ S) :
+    locallyNilpotentExp f hf x - x ∈ S := by
+  obtain ⟨k, hk⟩ := hf x
+  rw [locallyNilpotentExp_apply_eq_sum f hf (pow_map_zero_of_le k.le_succ hk), sum_range_succ']
+  simp only [Nat.factorial_zero, Nat.cast_one, inv_one, one_smul, pow_zero,
+    _root_.one_apply_eq_self, add_sub_cancel_right]
+  exact S.sum_mem fun n _ ↦ S.smul_of_tower_mem _ (by
+    simpa only [pow_succ, _root_.mul_apply_eq_comp] using hx n)
 
 /-- **The exponential on a nilpotent piece.** On an `f`-stable `ℚ`-subspace `V` on which `f` is
 nilpotent, the exponential of `f` at a vector of `V` is Mathlib's `IsNilpotent.exp` of the
@@ -337,6 +367,113 @@ end Lsmul
 
 end Module.End
 
+section BiadditivePairings
+
+open TensorProduct
+
+/-- **A Leibniz-compatible biadditive pairing intertwines locally nilpotent exponentials.** If
+`D₃ (B x y) = B x (D₂ y) + B (D₁ x) y` for locally nilpotent `D₁`, `D₂` and `D₃`, then
+`exp D₃ (B x y) = B (exp D₁ x) (exp D₂ y)`. The three endomorphisms may be linear over different
+semirings. -/
+theorem AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz {R₁ R₂ R₃ M N P : Type*}
+    [Semiring R₁] [Semiring R₂] [Semiring R₃]
+    [AddCommGroup M] [Module R₁ M] [Module ℚ M] [AddCommGroup N] [Module R₂ N] [Module ℚ N]
+    [AddCommGroup P] [Module R₃ P] [Module ℚ P] (B : M →+ N →+ P)
+    {D₁ : Module.End R₁ M} {D₂ : Module.End R₂ N} {D₃ : Module.End R₃ P}
+    (h : ∀ x y, D₃ (B x y) = B x (D₂ y) + B (D₁ x) y)
+    (h₁ : ∀ x, ∃ n, (D₁ ^ n) x = 0) (h₂ : ∀ y, ∃ n, (D₂ ^ n) y = 0)
+    (h₃ : ∀ z, ∃ n, (D₃ ^ n) z = 0) (x : M) (y : N) :
+    D₃.locallyNilpotentExp h₃ (B x y) =
+      B (D₁.locallyNilpotentExp h₁ x) (D₂.locallyNilpotentExp h₂ y) := by
+  -- As in `Module.End.exp_mul_of_derivation`, the pairing carries the sum of the commuting
+  -- endomorphisms `1 ⊗ D₂` and `D₁ ⊗ 1` of `M ⊗ N` to `D₃`.
+  let DL : Module.End ℤ (M ⊗[ℤ] N) := D₂.toAddMonoidHom.toIntLinearMap.lTensor M
+  let DR : Module.End ℤ (M ⊗[ℤ] N) := D₁.toAddMonoidHom.toIntLinearMap.rTensor N
+  have hL (x : M) : Function.Semiconj (TensorProduct.mk ℤ M N x) D₂ DL := fun y ↦ by simp [DL]
+  have hR (y : N) : Function.Semiconj ((TensorProduct.mk ℤ M N).flip y) D₁ DR := fun x ↦ by
+    simp [DR]
+  have hDL : ∀ t, ∃ n, (DL ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
+    (h₂ y).imp fun n hn ↦ by
+      rw [pow_apply_eq_iterate] at hn ⊢
+      simpa [hn] using ((hL x).iterate_right n y).symm
+  have hDR : ∀ t, ∃ n, (DR ^ n) t = 0 := Module.End.exists_pow_apply_eq_zero_of_tmul fun x y ↦
+    (h₁ x).imp fun n hn ↦ by
+      rw [pow_apply_eq_iterate] at hn ⊢
+      simpa [hn] using ((hR y).iterate_right n x).symm
+  have hc : Commute DL DR := (Module.End.commute_rTensor_lTensor _ _).symm
+  let m : M ⊗[ℤ] N →+ P := TensorProduct.liftAddHom B fun r x y ↦ by simp
+  have hm (t) : m ((DL + DR) t) = D₃ (m t) := by
+    induction t with
+    | tmul x y => simp [DL, DR, m, h]
+    | add a b ha hb => simp only [map_add, ha, hb]
+  have key := Module.End.map_locallyNilpotentExp (DL + DR)
+    (Module.End.exists_pow_add_apply_eq_zero_of_commute hc hDL hDR) h₃ m hm (x ⊗ₜ y)
+  have e₁ := Module.End.map_locallyNilpotentExp D₁ h₁ hDR _ (hR y) x
+  have e₂ := Module.End.map_locallyNilpotentExp D₂ h₂ hDL _ (hL (D₁.locallyNilpotentExp h₁ x)) y
+  simp only [LinearMap.flip_apply, TensorProduct.mk_apply] at e₁ e₂
+  rw [Module.End.locallyNilpotentExp_add_of_commute DL hDL hc hDR, ← e₁, ← e₂] at key
+  simpa [m] using key.symm
+
+namespace Module.End
+
+/-- **Conjugation by an exponential.** Let `f` be a locally nilpotent endomorphism and let
+`g 0, g 1, …` be the iterated commutators `g (i + 1) = f * g i - g i * f` of `f` with `g 0`. If the
+operators `g i` with `i ≥ k` kill all the vectors `fʲ x`, then
+`exp f (g 0 x) = (∑_{i < k} g i / i!) (exp f x)`. The iterated commutators need only be nilpotent on
+the orbit of `x`, not as operators. -/
+theorem locallyNilpotentExp_apply_eq_sum_of_mul_eq_add {R M : Type*} [Semiring R] [AddCommGroup M]
+    [Module R M] [Module ℚ M] (f : Module.End R M) (hf : ∀ x, ∃ n, (f ^ n) x = 0)
+    {g : ℕ → Module.End R M} (hg : ∀ i, f * g i = g (i + 1) + g i * f) {k : ℕ} {x : M}
+    (hk : ∀ i ≥ k, ∀ j, g i ((f ^ j) x) = 0) :
+    locallyNilpotentExp f hf (g 0 x) =
+      ∑ i ∈ range k, (i.factorial : ℚ)⁻¹ • g i (locallyNilpotentExp f hf x) := by
+  obtain ⟨m, hm⟩ := hf x
+  let F (p : ℕ × ℕ) : M := (p.1.factorial : ℚ)⁻¹ • (p.2.factorial : ℚ)⁻¹ • g p.1 ((f ^ p.2) x)
+  have hF {p : ℕ × ℕ} (hp : p ∉ range k ×ˢ range m) : F p = 0 := by
+    rw [mem_product, mem_range, mem_range, not_and_or, not_lt, not_lt] at hp
+    rcases hp with hp | hp
+    · simp [F, hk _ hp]
+    · simp [F, pow_map_zero_of_le hp hm]
+  have hterm (n : ℕ) : (n.factorial : ℚ)⁻¹ • (f ^ n) (g 0 x) = ∑ p ∈ antidiagonal n, F p := by
+    rw [← mul_apply_eq_comp, TauCeti.Associative.pow_mul_eq_sum_of_mul_eq_add
+      (fun i ↦ (hg i).trans (add_comm _ _)), LinearMap.sum_apply, smul_sum]
+    refine sum_congr rfl fun p hp ↦ ?_
+    simp only [F, LinearMap.smul_apply, mul_apply_eq_comp, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul,
+      Nat.inv_factorial_mul_choose n p.1 p.2 (mem_antidiagonal.1 hp)]
+  have hzero : (f ^ (k + m)) (g 0 x) = 0 := by
+    have h : ∑ p ∈ antidiagonal (k + m), F p = 0 := sum_eq_zero fun p hp ↦ hF <| by
+      have := mem_antidiagonal.1 hp
+      simp only [mem_product, mem_range]
+      omega
+    rwa [← hterm, smul_eq_zero_iff_right (by positivity)] at h
+  rw [locallyNilpotentExp_apply_eq_sum f hf hzero, locallyNilpotentExp_apply_eq_sum f hf hm]
+  calc _ = ∑ n ∈ range (k + m), ∑ p ∈ range k ×ˢ range m with p.1 + p.2 = n, F p := by
+        refine sum_congr rfl fun n _ ↦ (hterm n).trans (sum_subset_zero_on_sdiff ?_ ?_ ?_).symm
+        · exact fun p hp ↦ mem_antidiagonal.2 (mem_filter.1 hp).2
+        · refine fun p hp ↦ hF fun hp' ↦ (mem_sdiff.1 hp).2 (mem_filter.2 ⟨hp', ?_⟩)
+          exact mem_antidiagonal.1 (mem_sdiff.1 hp).1
+        · exact fun _ _ ↦ rfl
+    _ = ∑ p ∈ range k ×ˢ range m, F p := sum_fiberwise_of_maps_to (fun p hp ↦ by
+        simp only [mem_product, mem_range] at hp ⊢; omega) F
+    _ = _ := by
+        rw [sum_product]
+        exact sum_congr rfl fun i _ ↦ by simp [F, map_sum, smul_sum, map_rat_smul]
+
+variable {R A : Type*} [Semiring R] [NonUnitalNonAssocRing A] [Module R A] [Module ℚ A]
+  {f : Module.End R A}
+
+/-- **The exponential of a locally nilpotent derivation is multiplicative.** Neither associativity
+nor commutativity of the multiplication is required. -/
+theorem locallyNilpotentExp_mul_of_leibniz (hleib : ∀ x y : A, f (x * y) = f x * y + x * f y)
+    (hf : ∀ x, ∃ n, (f ^ n) x = 0) (x y : A) :
+    locallyNilpotentExp f hf (x * y) = locallyNilpotentExp f hf x * locallyNilpotentExp f hf y :=
+  AddMonoidHom.mul.locallyNilpotentExp_biadditive_of_leibniz
+    (fun x y ↦ (hleib x y).trans (add_comm _ _)) hf hf hf x y
+
+end Module.End
+
+end BiadditivePairings
+
 /-!
 ### Nilpotent exponentials and algebra automorphisms
 
@@ -351,7 +488,7 @@ section BilinearPairings
 
 namespace LinearMap
 
-open IsNilpotent TensorProduct
+open IsNilpotent
 
 variable {R M N P : Type*} [CommSemiring R]
   [AddCommGroup M] [Module R M] [Module ℚ M]
@@ -361,7 +498,7 @@ variable {R M N P : Type*} [CommSemiring R]
 /-- A Leibniz-compatible bilinear pairing intertwines nilpotent exponentials.
 
 This generalizes `Module.End.exp_mul_of_derivation` from algebra multiplication to an `R`-bilinear
-pairing. -/
+pairing. It is the nilpotent case of `AddMonoidHom.locallyNilpotentExp_biadditive_of_leibniz`. -/
 theorem exp_bilinear_of_leibniz
     (f : M →ₗ[R] N →ₗ[R] P)
     (D₁ : Module.End R M) (D₂ : Module.End R N) (D₃ : Module.End R P)
@@ -369,26 +506,10 @@ theorem exp_bilinear_of_leibniz
     (h₁ : IsNilpotent D₁) (h₂ : IsNilpotent D₂) (h₃ : IsNilpotent D₃)
     (x : M) (y : N) :
     exp D₃ (f x y) = f (exp D₁ x) (exp D₂ y) := by
-  -- The tensor-product argument follows `Module.End.exp_mul_of_derivation`.
-  let DL : Module.End R (M ⊗[R] N) := D₂.lTensor M
-  let DR : Module.End R (M ⊗[R] N) := D₁.rTensor N
-  have h_nilL : IsNilpotent DL := h₂.map <| Module.End.lTensorAlgHom R N M
-  have h_nilR : IsNilpotent DR := h₁.map <| Module.End.rTensorAlgHom R M N
-  have h_comm : Commute DL DR := by ext; simp [DL, DR]
-  let m : M ⊗[R] N →ₗ[R] P := TensorProduct.lift f
-  have h_nil : IsNilpotent (DL + DR) := h_comm.isNilpotent_add h_nilL h_nilR
-  have hm : D₃ ∘ₗ m = m ∘ₗ (DL + DR) := by
-    ext
-    simp [DL, DR, m, h]
-  -- Over a commutative semiring, `Module.End.map_exp` replaces Mathlib's
-  -- `Module.End.commute_exp_left_of_commute`, which needs a commutative ring.
-  have he := Module.End.map_exp (DL + DR) h_nil h₃ m
-    (fun w ↦ (LinearMap.congr_fun hm w).symm) (x ⊗ₜ[R] y)
-  have hl : exp DL = (exp D₂).lTensor M :=
-    (h₂.map_exp (Module.End.lTensorAlgHom R N M)).symm
-  have hr : exp DR = (exp D₁).rTensor N :=
-    (h₁.map_exp (Module.End.rTensorAlgHom R M N)).symm
-  simpa [exp_add_of_commute h_comm h_nilL h_nilR, hl, hr, m] using he.symm
+  simpa only [← Module.End.locallyNilpotentExp_eq_exp, h₁, h₂, h₃, LinearEquiv.coe_toLinearMap,
+    AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, LinearMap.toAddMonoidHom'_apply] using
+    (LinearMap.toAddMonoidHom'.comp f.toAddMonoidHom).locallyNilpotentExp_biadditive_of_leibniz h
+      h₁.exists_pow_apply_eq_zero h₂.exists_pow_apply_eq_zero h₃.exists_pow_apply_eq_zero x y
 
 end LinearMap
 
@@ -525,3 +646,29 @@ theorem restrictScalars_expAlgEquiv (D : Module.End S A)
 end RestrictScalars
 
 end Module.End
+
+section FiniteFree
+
+/-- On a finite free module over an integral domain, the exponential of a nilpotent endomorphism
+`N` is the sum of `(i!)⁻¹ • N ^ i` over `i < finrank R M`. -/
+theorem IsNilpotent.exp_eq_sum_range_finrank {R M : Type*} [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M] [Module ℚ M]
+    {N : Module.End R M} (hN : IsNilpotent N) :
+    IsNilpotent.exp N =
+      ∑ i ∈ range (Module.finrank R M), (i.factorial : ℚ)⁻¹ • N ^ i := by
+  refine IsNilpotent.exp_eq_sum ?_
+  have h := N.aeval_self_charpoly
+  rwa [hN.charpoly_eq_X_pow_finrank, map_pow, Polynomial.aeval_X] at h
+
+/-- On a finite-dimensional vector space, the exponential of a multiple `x • N` of a nilpotent
+endomorphism `N` is the sum of `(x ^ i / i!) • N ^ i` over `i < finrank K V`. -/
+theorem IsNilpotent.exp_smul_eq_sum_range_finrank {K V : Type*} [Field K] [AddCommGroup V]
+    [Module K V] [FiniteDimensional K V] [Module ℚ V] {N : Module.End K V} (hN : IsNilpotent N)
+    (x : K) :
+    IsNilpotent.exp (x • N) =
+      ∑ i ∈ range (Module.finrank K V), (x ^ i / (i.factorial : K)) • N ^ i := by
+  rw [(hN.smul x).exp_eq_sum_range_finrank]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smul_pow, inv_natCast_smul_eq ℚ K, smul_smul, div_eq_inv_mul]
+
+end FiniteFree

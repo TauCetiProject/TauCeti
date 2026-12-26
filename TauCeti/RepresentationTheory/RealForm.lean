@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RingTheory.Finiteness.Descent
 public import TauCeti.LinearAlgebra.Complex.Conjugation
 public import TauCeti.RepresentationTheory.InvariantForm.BaseChange
+import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 
 /-!
 # Real forms of a complex representation
@@ -208,7 +209,7 @@ theorem IsRealForm.exists_isInvariantForm_isSymm_ne_zero (h : IsRealForm ρ σ) 
     simp only [BilinForm.congr_apply, hsymm']
     exact (hB.baseChange (A := ℂ)).apply g _ _
   · have hDsymm : (B.baseChange ℂ).IsSymm :=
-      BilinForm.isSymm_iff.mpr (BilinForm.IsSymm.baseChange ℂ (BilinForm.isSymm_iff.mp hsymm))
+      BilinForm.isSymm_baseChange ℂ hsymm
     exact ⟨fun x y => by
       simpa only [BilinForm.congr_apply] using
         hDsymm.eq (φ.toLinearEquiv.symm x) (φ.toLinearEquiv.symm y)⟩
