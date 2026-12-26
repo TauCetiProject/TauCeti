@@ -72,14 +72,13 @@ one, every rational trivialization admits a frame idele. -/
 theorem exists_isFrameIdele [IsNoetherian X] [X.IsSeparated] :
     ∃ x : IdeleGroup k X.functionField, IsFrameIdele L e hU x := by
   obtain ⟨D, hD⟩ := exists_coeff_eq_neg_ord L.obj e hU
-  let f := Function.Embedding.mk _ (CodimensionOnePoint.toPlace_injective (X := X) (k := k))
-  obtain ⟨x, hx⟩ := IdeleGroup.divisor_surjective (-Finsupp.embDomain f D)
+  obtain ⟨x, hx⟩ := IdeleGroup.divisor_surjective
+    (-WeilDivisor.pushforward (fun y : CodimensionOnePoint X ↦ X.toPlace (k := k) (y : X)) D)
   refine ⟨x, ?_⟩
   intro V _ t y hy
-  rw [hx, WeilDivisor.coeff_neg, CodimensionOnePoint.toPlace_ord]
-  have hf : f y = X.toPlace (k := k) (y : X) := rfl
-  rw [WeilDivisor.coeff_eq_apply, ← hf, Finsupp.embDomain_apply_self]
-  exact neg_eq_iff_eq_neg.mpr (hD V t y hy)
+  rw [hx, WeilDivisor.coeff_neg, WeilDivisor.coeff_pushforward_of_injective
+    (CodimensionOnePoint.toPlace_injective (X := X) (k := k)) D y,
+    CodimensionOnePoint.toPlace_ord, hD V t y hy, neg_neg]
 
 /-- It suffices to check one local generator at each codimension-one point. -/
 theorem isFrameIdele_iff_exists_generator (z : IdeleGroup k X.functionField) :
