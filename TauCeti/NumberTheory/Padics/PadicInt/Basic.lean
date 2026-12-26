@@ -91,6 +91,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
 * `PadicInt.norm_smul_le_norm`: scalars in `ℤ_p` do not increase norms. On an ultrametric
   module this only needs a continuous scalar action
   (`PadicInt.norm_smul_le_norm_of_continuousSMul`).
+* `PadicInt.normSMulClass_of_continuousSMul`: on a normed space over `ℚ_p`, a continuous
+  `ℤ_p`-module action satisfies `‖r • x‖ = ‖r‖ * ‖x‖`.
 * `PadicInt.norm_algebraMap_le_one`: a `p`-adic integer has norm at most `1` in every normed
   field extension of `ℚ_p`.
 * `PadicInt.valuation_eq_zero_of_isUnit`: a unit of `ℤ_[p]` has valuation `0`.
@@ -333,6 +335,14 @@ theorem norm_smul_le_norm_of_continuousSMul {E : Type*} [SeminormedAddCommGroup 
     (isClosed_le ((continuous_id.smul continuous_const).norm) continuous_const) fun n ↦ ?_
   rw [Nat.cast_smul_eq_nsmul]
   exact IsUltrametricDist.norm_nsmul_le e n
+
+/-- A `ℤ_p`-module structure with continuous scalar action on a normed space over `ℚ_p` satisfies
+`‖r • x‖ = ‖r‖ * ‖x‖`. No compatibility with the action of `ℚ_p` is assumed. -/
+theorem normSMulClass_of_continuousSMul {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℚ_[p] E]
+    [Module ℤ_[p] E] [ContinuousSMul ℤ_[p] E] : NormSMulClass ℤ_[p] E where
+  norm_smul r x :=
+    denseRange_natCast.induction_on r (isClosed_eq (by fun_prop) (by fun_prop)) fun n ↦ by
+      rw [Nat.cast_smul_eq_nsmul, ← Nat.cast_smul_eq_nsmul ℚ_[p], norm_def, coe_natCast, norm_smul]
 
 /-- A `p`-adic integer has norm at most `1` in every normed field extension of `ℚ_p`. -/
 theorem norm_algebraMap_le_one {K : Type*} [NormedField K] [NormedAlgebra ℚ_[p] K] (y : ℤ_[p]) :

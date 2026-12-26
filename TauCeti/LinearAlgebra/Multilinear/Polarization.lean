@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-import TauCeti.Data.Finset.Basic
+import TauCeti.Combinatorics.Enumerative.InclusionExclusion
 
 /-!
 # Polarization for multilinear maps
@@ -41,9 +41,6 @@ values are the pure powers `⨂ₜ i, x`, the tensors with the same vector in ev
   torsion-free group that vanishes on the diagonal is zero.
 * `PiTensorProduct.sum_neg_one_pow_card_smul_tprod_sum_compl`: its tensor-power instance, writing
   the full symmetrization of a pure tensor as an alternating sum of pure powers.
-* `TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`: the signed sum of a function `F` over
-  the maps into the complements `Sᶜ` of the subsets `S ⊆ ι` reduces to its sum over the
-  permutations of `ι`.
 * `TauCeti.factorial_nsmul_eq_sum_neg_one_pow_zsmul`: polarization for a function of `ι`
   arguments in a commutative additive monoid, additive in each argument and symmetric at `h`.
 * `TauCeti.map_add_add_sub_map_add_of_map_add`: the explicit three-variable polarization identity
@@ -80,54 +77,6 @@ theorem map_add_add_sub_map_add_of_map_add {V W : Type*} [Add V] [AddCommGroup W
   abel
 
 variable {ι : Type w} [DecidableEq ι]
-
-/-- The functions into a fixed finset, as a filter on all functions. -/
-private theorem piFinset_const [Fintype ι] (T : Finset ι) :
-    (Fintype.piFinset fun _ : ι => T) =
-      {g ∈ (Finset.univ : Finset (ι → ι)) | Finset.image g Finset.univ ⊆ T} := by
-  ext g
-  simp [Fintype.mem_piFinset, Finset.image_subset_iff]
-
-/-- The subsets whose complement contains a fixed finset are the subsets of its complement. -/
-private theorem filter_subset_compl [Fintype ι] (A : Finset ι) :
-    {S ∈ (Finset.univ : Finset (Finset ι)) | A ⊆ Sᶜ} = Aᶜ.powerset := by
-  ext S
-  simp [Finset.mem_powerset, Finset.subset_compl_comm]
-
-/-- **The combinatorial core of polarization.** Summing a function `F` of the maps `g : ι → ι`
-over the maps into `Sᶜ`, with the sign `(-1)^{#S}`, and then over all `S ⊆ ι`, leaves exactly
-the sum of `F` over the permutations of `ι`: a map `g` is counted with the weight
-`∑_{S ⊆ (range g)ᶜ} (-1)^{#S}`, which is `1` if `g` is onto and `0` otherwise. -/
-theorem sum_neg_one_pow_card_smul_sum_piFinset_compl {R N : Type*} [Ring R] [AddCommMonoid N]
-    [Module R N] [Fintype ι] (F : (ι → ι) → N) :
-    ∑ S : Finset ι, (-1 : R) ^ #S • ∑ g ∈ Fintype.piFinset (fun _ : ι => Sᶜ), F g =
-      ∑ σ : Equiv.Perm ι, F σ := by
-  classical
-  have expand : ∀ S : Finset ι,
-      (-1 : R) ^ #S • ∑ g ∈ Fintype.piFinset (fun _ : ι => Sᶜ), F g =
-        ∑ g : ι → ι, if Finset.image g Finset.univ ⊆ Sᶜ then (-1 : R) ^ #S • F g else 0 := by
-    intro S
-    rw [Finset.smul_sum, piFinset_const, Finset.sum_filter]
-  have collapse : ∀ g : ι → ι, (∑ S : Finset ι, if Finset.image g Finset.univ ⊆ Sᶜ then
-      (-1 : R) ^ #S • F g else 0) = (if Function.Bijective g then (1 : R) else 0) • F g := by
-    intro g
-    have hiff : (Finset.image g Finset.univ)ᶜ = ∅ ↔ Function.Bijective g := by
-      rw [Finset.compl_eq_empty_iff]
-      refine Iff.trans ?_ (Finite.surjective_iff_bijective (f := g))
-      simp [Finset.eq_univ_iff_forall, Finset.mem_image, Function.Surjective]
-    rw [← Finset.sum_filter, filter_subset_compl, ← Finset.sum_smul,
-      Finset.sum_powerset_neg_one_pow_card_of_ring]
-    exact congrArg (fun r : R => r • F g) (if_congr hiff rfl rfl)
-  have unweight : ∀ g : ι → ι, (if Function.Bijective g then (1 : R) else 0) • F g =
-      if Function.Bijective g then F g else 0 := by
-    intro g
-    split <;> simp
-  rw [Finset.sum_congr rfl fun S _ => expand S, Finset.sum_comm,
-    Finset.sum_congr rfl fun g _ => (collapse g).trans (unweight g), ← Finset.sum_filter]
-  refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ => (σ : ι → ι))
-    (fun σ _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.bijective⟩)
-    (fun σ _ τ _ h => Equiv.coe_fn_injective h) (fun g hg => ?_) fun σ _ => rfl).symm
-  exact ⟨Equiv.ofBijective g (Finset.mem_filter.mp hg).2, Finset.mem_univ _, rfl⟩
 
 /-- **Polarization for maps additive in each argument.** Let `ρ` be a function of `ι` arguments in
 a commutative additive monoid `K`, with values in an additive commutative group, that is additive

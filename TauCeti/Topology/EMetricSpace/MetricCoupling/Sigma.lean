@@ -21,11 +21,12 @@ of the shortest path through a point of `Y`. This is an extended pseudometric on
 `Σ i, X i` (`TauCeti.IsMetricCoupling.sigmaPseudoEMetricSpace`), and the cross distances `f i` are
 together a metric coupling of `Σ i, X i` with `Y` (`TauCeti.IsMetricCoupling.sigma`).
 
-When the spaces are compact and the `X i` approach `Y` along the cofinite filter, the glued space
-is compact. Its metric quotient is therefore one compact metric space containing isometric copies
-of all the `X i` and of `Y`, with the prescribed cross distances
+If every point of the `X i` is at finite distance from some point of `Y`, the metric quotient of the
+glued space is one metric space containing isometric copies of all the `X i` and of `Y`, with the
+prescribed cross distances (`TauCeti.IsMetricCoupling.exists_isometry`). It is compact when the
+spaces are compact and the `X i` approach `Y` along the cofinite filter
 (`TauCeti.IsMetricCoupling.exists_compactSpace_isometry`). This turns a sequence of comparisons of
-`X n` with `Y`, each in its own common space, into convergence inside a single compact space.
+`X n` with `Y`, each in its own common space, into convergence inside a single space.
 
 ## Main definitions
 
@@ -36,8 +37,10 @@ of all the `X i` and of `Y`, with the prescribed cross distances
 
 * `TauCeti.IsMetricCoupling.sigma`: the cross distances `f i` form a metric coupling of
   `Σ i, X i` with `Y`.
-* `TauCeti.IsMetricCoupling.exists_compactSpace_isometry`: the compact realization of a family of
-  metric couplings.
+* `TauCeti.IsMetricCoupling.exists_isometry`: the realization of a family of metric couplings in one
+  metric space.
+* `TauCeti.IsMetricCoupling.exists_compactSpace_isometry`: the realization in one compact metric
+  space, for compact spaces approaching `Y`.
 -/
 
 public section
@@ -154,24 +157,19 @@ theorem sigma (hf : ∀ i, IsMetricCoupling (f i)) :
 
 end PseudoEMetric
 
-section Compact
+section Realization
 
 variable {ι : Type w} {X : ι → Type u} {Y : Type v} [∀ i, PseudoEMetricSpace (X i)]
-  [∀ i, CompactSpace (X i)] [PseudoMetricSpace Y] [CompactSpace Y]
-  {f : ∀ i, X i → Y → ℝ≥0∞}
+  [PseudoMetricSpace Y] {f : ∀ i, X i → Y → ℝ≥0∞}
 
-/-- **One compact space for a family of metric couplings.** Let `f i` be metric couplings of
-compact spaces `X i` with one compact space `Y`, such that every point of `X i` is at finite
-distance from some point of `Y`. If the `X i` approach `Y`, in the sense that the largest distance
-`⨆ x, ⨅ y, f i x y` from a point of `X i` to `Y` tends to `0` along the cofinite filter, then some
-compact metric space contains isometric copies of `Y` and of all the `X i` with the cross distances
-`f i`. -/
-theorem exists_compactSpace_isometry (hf : ∀ i, IsMetricCoupling (f i))
-    (hfin : ∀ i x, ∃ y, f i x y ≠ ∞)
-    (hlim : Tendsto (fun i ↦ ⨆ x, ⨅ y, f i x y) cofinite (𝓝 0)) :
-    ∃ (W : Type (max w u v)) (_ : MetricSpace W) (_ : CompactSpace W) (φ : ∀ i, X i → W)
-      (ψ : Y → W), (∀ i, Isometry (φ i)) ∧ Isometry ψ ∧
-      ∀ i x y, edist (φ i x) (ψ y) = f i x y := by
+/-- **One metric space for a family of metric couplings.** Let `f i` be metric couplings of extended
+pseudometric spaces `X i` with one pseudometric space `Y`, such that every point of `X i` is at
+finite distance from some point of `Y`. Then some metric space is covered by isometric copies of `Y`
+and of all the `X i` with the cross distances `f i`. -/
+theorem exists_isometry (hf : ∀ i, IsMetricCoupling (f i)) (hfin : ∀ i x, ∃ y, f i x y ≠ ∞) :
+    ∃ (W : Type (max w u v)) (_ : MetricSpace W) (φ : ∀ i, X i → W) (ψ : Y → W),
+      (∀ i, Isometry (φ i)) ∧ Isometry ψ ∧ (∀ i x y, edist (φ i x) (ψ y) = f i x y) ∧
+      range ψ ∪ ⋃ i, range (φ i) = univ := by
   let _ := sigmaPseudoEMetricSpace hf
   have hF := sigma hf
   let _ : PseudoEMetricSpace ((Σ i, X i) ⊕ Y) := hF.pseudoEMetricSpace
@@ -191,28 +189,41 @@ theorem exists_compactSpace_isometry (hf : ∀ i, IsMetricCoupling (f i))
         (edist_triangle_right z z' (.inr y₀))
   have hφ (i : ι) : Isometry (fun x : X i ↦ (.inl ⟨i, x⟩ : (Σ i, X i) ⊕ Y)) := fun x x' ↦
     (hF.pseudoEMetricSpace_edist_inl_inl _ _).trans (sigmaPseudoEMetricSpace_edist_mk_mk hf i x x')
-  have hψ : Isometry (.inr : Y → (Σ i, X i) ⊕ Y) := hF.isometry_inr
-  -- The glued space is the union of the compact copies of `Y` and of the `X i`, which approach `Y`.
-  have hcompact : CompactSpace ((Σ i, X i) ⊕ Y) := by
-    refine ⟨?_⟩
-    have hL : IsCompact (range (.inr : Y → (Σ i, X i) ⊕ Y)) := isCompact_range hψ.continuous
-    convert hL.union_iUnion_of_eventually_subset (fun i ↦ isCompact_range (hφ i).continuous) ?_
-    · rw [← range_sigma_eq_iUnion_range (Sum.inl : (Σ i, X i) → (Σ i, X i) ⊕ Y),
-        range_inr_union_range_inl]
-    · intro U hU hLU
-      obtain ⟨δ, hδ, hδU⟩ := hL.exists_thickening_subset_open hU hLU
-      filter_upwards [hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with i hi
-      rintro _ ⟨x, rfl⟩
-      obtain ⟨y, hy⟩ := iInf_lt_iff.1 ((le_iSup (fun x ↦ ⨅ y, f i x y) x).trans_lt hi)
-      exact hδU ((mem_thickening_iff_exists_edist_lt _ _).2 ⟨.inr y, ⟨y, rfl⟩,
-        (hF.pseudoEMetricSpace_edist_inl_inr ⟨i, x⟩ y).trans_lt hy⟩)
   have hmk : Isometry (SeparationQuotient.mk : (Σ i, X i) ⊕ Y → _) := SeparationQuotient.edist_mk
-  exact ⟨SeparationQuotient ((Σ i, X i) ⊕ Y), inferInstance,
-    SeparationQuotient.surjective_mk.compactSpace SeparationQuotient.continuous_mk,
+  refine ⟨SeparationQuotient ((Σ i, X i) ⊕ Y), inferInstance,
     fun i x ↦ SeparationQuotient.mk (.inl ⟨i, x⟩), fun y ↦ SeparationQuotient.mk (.inr y),
-    fun i ↦ hmk.comp (hφ i), hmk.comp hψ,
-    fun i x y ↦ (hmk _ _).trans (hF.pseudoEMetricSpace_edist_inl_inr ⟨i, x⟩ y)⟩
+    fun i ↦ hmk.comp (hφ i), hmk.comp hF.isometry_inr,
+    fun i x y ↦ (hmk _ _).trans (hF.pseudoEMetricSpace_edist_inl_inr ⟨i, x⟩ y),
+    eq_univ_of_forall fun w ↦ ?_⟩
+  obtain ⟨⟨i, x⟩ | y, rfl⟩ := SeparationQuotient.surjective_mk w
+  · exact .inr (mem_iUnion.2 ⟨i, x, rfl⟩)
+  · exact .inl ⟨y, rfl⟩
 
-end Compact
+/-- **One compact space for a family of metric couplings.** Let `f i` be metric couplings of
+compact spaces `X i` with one compact space `Y`, such that every point of `X i` is at finite
+distance from some point of `Y`. If the `X i` approach `Y`, in the sense that the largest distance
+`⨆ x, ⨅ y, f i x y` from a point of `X i` to `Y` tends to `0` along the cofinite filter, then some
+compact metric space contains isometric copies of `Y` and of all the `X i` with the cross distances
+`f i`. -/
+theorem exists_compactSpace_isometry [∀ i, CompactSpace (X i)] [CompactSpace Y]
+    (hf : ∀ i, IsMetricCoupling (f i)) (hfin : ∀ i x, ∃ y, f i x y ≠ ∞)
+    (hlim : Tendsto (fun i ↦ ⨆ x, ⨅ y, f i x y) cofinite (𝓝 0)) :
+    ∃ (W : Type (max w u v)) (_ : MetricSpace W) (_ : CompactSpace W) (φ : ∀ i, X i → W)
+      (ψ : Y → W), (∀ i, Isometry (φ i)) ∧ Isometry ψ ∧
+      ∀ i x y, edist (φ i x) (ψ y) = f i x y := by
+  obtain ⟨W, _, φ, ψ, hφ, hψ, hφψ, huniv⟩ := exists_isometry hf hfin
+  refine ⟨W, inferInstance, ⟨?_⟩, φ, ψ, hφ, hψ, hφψ⟩
+  -- The space is the union of the compact copies of `Y` and of the `X i`, which approach `Y`.
+  have hL : IsCompact (range ψ) := isCompact_range hψ.continuous
+  rw [← huniv]
+  refine hL.union_iUnion_of_eventually_subset (fun i ↦ isCompact_range (hφ i).continuous)
+    fun U hU hLU ↦ ?_
+  obtain ⟨δ, hδ, hδU⟩ := hL.exists_thickening_subset_open hU hLU
+  filter_upwards [hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ))] with i hi
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨y, hy⟩ := iInf_lt_iff.1 ((le_iSup (fun x ↦ ⨅ y, f i x y) x).trans_lt hi)
+  exact hδU ((mem_thickening_iff_exists_edist_lt _ _).2 ⟨ψ y, ⟨y, rfl⟩, (hφψ i x y).trans_lt hy⟩)
+
+end Realization
 
 end TauCeti.IsMetricCoupling

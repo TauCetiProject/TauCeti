@@ -43,6 +43,8 @@ neighbourhood inside any given identity neighbourhood.
   contains `V * K` for an open superset `V` of `A`. Outer regularity arguments use it to thicken
   an arbitrary set to an open one.
 * `IsClosed.div_right_of_isCompact`, with its additive form `IsClosed.sub_right_of_isCompact`.
+* `IsCompact.closure_range_mul` and `IsCompact.closure_range_inv`, with their additive forms:
+  families with relatively compact range are closed under pointwise products and inverses.
 -/
 
 public section
@@ -142,5 +144,25 @@ theorem IsClosed.div_right_of_isCompact {G : Type*} [TopologicalSpace G] [Group 
     IsClosed (t / s) := by
   rw [div_eq_mul_inv]
   exact ht.mul_right_of_isCompact hs.inv
+
+/-- The pointwise product of two families with relatively compact range has relatively compact
+range. -/
+@[to_additive /-- The pointwise sum of two families with relatively compact range has relatively
+compact range. -/]
+theorem IsCompact.closure_range_mul {ι M : Type*} [TopologicalSpace M] [Mul M] [ContinuousMul M]
+    [R1Space M] {f g : ι → M} (hf : IsCompact (closure (range f)))
+    (hg : IsCompact (closure (range g))) : IsCompact (closure (range fun i ↦ f i * g i)) := by
+  refine (hf.mul hg).closure_of_subset ?_
+  rintro _ ⟨i, rfl⟩
+  exact mul_mem_mul (subset_closure ⟨i, rfl⟩) (subset_closure ⟨i, rfl⟩)
+
+/-- The pointwise inverse of a family with relatively compact range has relatively compact range. -/
+@[to_additive /-- The pointwise negative of a family with relatively compact range has relatively
+compact range. -/]
+theorem IsCompact.closure_range_inv {ι G : Type*} [TopologicalSpace G] [InvolutiveInv G]
+    [ContinuousInv G] {f : ι → G} (hf : IsCompact (closure (range f))) :
+    IsCompact (closure (range fun i ↦ (f i)⁻¹)) := by
+  rw [← inv_range, ← inv_closure]
+  exact hf.inv
 
 end

@@ -112,18 +112,14 @@ private theorem exists_comp_ofPreBloch_eq_mk' :
   have hs {x : F} (hx : x ≠ 0) : s (x : OnePoint F) = q (preBlochSymbol x) := by simp [s, hx]
   have hs_zero : s ((0 : F) : OnePoint F) = q (blochC F) := by simp [s]
   have hs_one : s ((1 : F) : OnePoint F) = 0 := by simp [hs]
-  refine ⟨lift s fun X Y => lift_projFiveTerm_eq_zero (c := q (blochC F)) hs_one (by simp [s])
-    ?_ (fun x hx => ?_) (fun x => ?_) fun x y hxy => ?_,
+  refine ⟨lift s fun X Y => lift_projFiveTerm_eq_zero hs_one (by simp [s])
+    ?_ (fun x hx _ => ?_) (fun x hx hx1 => ?_) fun x y hxy => ?_,
     preBloch.hom_ext fun x hx => ?_⟩
-  · rw [← map_nsmul, hq three_nsmul_blochC_mem_preBlochInvSubgroup]
+  · rw [hs_zero, ← map_nsmul, hq three_nsmul_blochC_mem_preBlochInvSubgroup]
   · rw [hs hx, hs (inv_ne_zero hx), eq_neg_iff_add_eq_zero, add_comm, ← map_add,
       ← preBlochInvSymbol_eq_preBlochSymbol_add_preBlochSymbol_inv,
       hq (preBlochInvSymbol_mem_preBlochInvSubgroup x)]
-  · rcases eq_or_ne x 0 with rfl | hx
-    · simp [hs_zero, hs_one]
-    rcases eq_or_ne x 1 with rfl | hx1
-    · simp [hs_zero, hs_one]
-    rw [hs hx, hs (sub_ne_zero.2 hx1.symm), blochC_eq hx hx1, map_add, add_sub_cancel_left]
+  · rw [hs_zero, hs hx, hs (sub_ne_zero.2 hx1.symm), blochC_eq hx hx1, map_add, add_sub_cancel_left]
   · have hu {z : F} (hz : z ∈ exceptionalUnits F) : s (z : OnePoint F) = q (preBlochSymbol z) :=
       hs (mem_exceptionalUnits_iff_ne.1 hz).1
     rw [hu hxy.left_mem, hu hxy.right_mem, hu hxy.mul_ringInverse_mem,

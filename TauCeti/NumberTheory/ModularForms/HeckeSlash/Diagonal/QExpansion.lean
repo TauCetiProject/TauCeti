@@ -7,8 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Degeneracy
 public import TauCeti.NumberTheory.ModularForms.HeckeSlash.Diagonal.Basic
-
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # The `q`-expansion of a rational diagonal slash
@@ -87,11 +87,11 @@ theorem hasSum_slash_natDiagGL_d_one [NeZero d] (k : ℤ) {N : ℕ} (hN : 0 < N)
   have hs := (UpperHalfPlane.hasSum_qExpansion hN' hfper hfhol hfbdd (scaleGL d • τ)).mul_left
     ((d : ℂ) ^ (k - 1))
   rw [qParam_scaleGL_smul] at hs
-  have hinj : Injective fun j : ℕ ↦ d * j := fun _ _ h ↦ Nat.eq_of_mul_eq_mul_left hd h
-  refine (hinj.hasSum_iff fun x hx ↦ ?_).mp (hs.congr_fun fun j ↦ ?_)
-  · have hnd : ¬d ∣ x := fun ⟨j, hj⟩ ↦ hx ⟨j, hj.symm⟩
-    simp [hnd]
-  · simp [Dvd.intro j rfl, pow_mul, hd.ne', mul_assoc]
+  have h := (TauCeti.hasSum_ite_dvd_iff hd.ne'
+    (fun m ↦ ((d : ℂ) ^ (k - 1) * (qExpansion N f).coeff (m / d)) *
+      Function.Periodic.qParam N (τ : ℂ) ^ m) _).mp (hs.congr_fun fun j ↦ by
+        simp [pow_mul, hd.ne', mul_assoc, smul_eq_mul])
+  simpa only [ite_mul, zero_mul, smul_eq_mul] using h
 
 /-- **The rational diagonal slash is a scaled degeneracy map.** The target group hypothesis is
 exactly the one needed to package `τ ↦ f (dτ)` as `V_d f`; the equality itself is pointwise and

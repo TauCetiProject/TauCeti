@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.SerreAlgebra
-public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.Basic
+public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol.SymbolGroup
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Algebra.Ring.Units
 
@@ -65,6 +66,8 @@ since `Π y = (-1) ^ (n - 1) y Π` for `y ∈ K_{n-1}ᴹ(k)`, his residue is `(-
   units of the valuation ring.
 * `Valuation.milnorResidue_ofUnit`, `Valuation.milnorResidue_ofUnit_mul_ofUnit`: in degree one the
   residue is the order, in degree two the tame symbol.
+* `Valuation.milnorResidue_degreeTwoEquiv_symm`: under Matsumoto's presentation the residue on
+  `K_2ᴹ(F)` is the homomorphism `Valuation.tameSymbolHom`.
 * `Valuation.milnorSpecialization_mem_degree`, `Valuation.milnorResidue_mem_degree`: `λ_t`
   preserves degrees and `∂_v` lowers them by one.
 * `Valuation.milnorSpecialization_surjOn_degree`, `Valuation.milnorResidue_surjOn_degree`: both maps
@@ -290,6 +293,16 @@ symbol `Valuation.tameSymbol` read in `K_1ᴹ(k) = kˣ`, and with no inversion. 
 theorem milnorResidue_ofUnit_mul_ofUnit (f g : Fˣ) :
     v.milnorResidue t ht (ofUnit f * ofUnit g) = ofUnit (v.tameSymbol f g) := by
   simp [milnorResidue_apply, serreMap_ofUnit_mul_ofUnit]
+
+/-- **The residue in degree two is the tame symbol homomorphism.** Under Matsumoto's presentation of
+`K_2ᴹ(F)` by the symbol group of `F`, the residue `∂_v : K_2ᴹ(F) → K_1ᴹ(k) = kˣ` is
+`Valuation.tameSymbolHom`. -/
+@[simp]
+theorem milnorResidue_degreeTwoEquiv_symm (x : SymbolGroup F) :
+    v.milnorResidue t ht ((degreeTwoEquiv F).symm x) = ofUnit (v.tameSymbolHom x).toMul := by
+  induction x using SymbolGroup.induction_on with
+  | symbol f g => simp
+  | add x y hx hy => simp [hx, hy]
 
 /-- The residue of a symbol of units of the valuation ring vanishes: `∂_v{u₁, …, uₙ} = 0`. -/
 theorem milnorResidue_symbol_of_forall_ord_eq_zero {l : List Fˣ}

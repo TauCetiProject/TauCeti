@@ -16,7 +16,7 @@ import Mathlib.GroupTheory.QuotientGroup.Simple
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
 import Mathlib.Order.Atoms.Finite
 import TauCeti.Algebra.Group.Subgroup.Map
-import TauCeti.GroupTheory.Index.Two
+import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
 # Derived words and solvable groups
@@ -204,7 +204,7 @@ theorem _root_.Group.isSolvable_of_forall_notMem_mul_self_eq_one {G : Type*} [Gr
       · rw [(QuotientGroup.eq_one_iff g).mpr hg, one_mul]
       · rw [← QuotientGroup.mk_mul, h g hg, QuotientGroup.mk_one]
   rw [Group.isSolvable_iff_subgroup_quotient M]
-  have := TauCeti.isMulCommutative_of_conj_eq_inv (hinv x hx)
+  have := Subgroup.isMulCommutative_of_conj_eq_inv (hinv x hx)
   exact ⟨inferInstance, Group.isSolvable_of_comm fun a b ↦ (Commute.of_orderOf_dvd_two
     (fun q ↦ orderOf_dvd_of_pow_eq_one ((sq q).trans (hsq q))) a b).eq⟩
 

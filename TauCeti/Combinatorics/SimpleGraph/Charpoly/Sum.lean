@@ -14,8 +14,9 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Block
 
 The adjacency, Laplacian and signless Laplacian characteristic polynomials multiply under
 disjoint union and factor over the subgraphs induced on connected components. Isomorphic graphs
-have the same adjacency characteristic polynomial. These identities hold over any commutative
-ring and supply the algebraic decompositions used for graph spectra.
+have the same adjacency characteristic polynomial, and so do a graph and the subgraph induced on
+the image of an embedding of it. These identities hold over any commutative ring and supply the
+algebraic decompositions used for graph spectra.
 
 The disjoint-union and isomorphism proofs are adapted from B. Braams, `lean-ASGT`
 (https://github.com/bjbraams/lean-ASGT), `ASGT/GraphSpectra/SpectralTheory.lean`
@@ -65,6 +66,18 @@ theorem Iso.charpoly_adjMatrix_eq [Fintype V] [Fintype W] [DecidableEq V] [Decid
     [DecidableRel G.Adj] [DecidableRel H.Adj] (R : Type*) [CommRing R] (e : G ≃g H) :
     (G.adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
   rw [← e.reindex_adjMatrix R, charpoly_reindex]
+
+variable {G H} in
+/-- An embedding `f` of `H` into `G` identifies `H` with the subgraph of `G` induced on the range
+of `f`, so the two have the same characteristic polynomial of the adjacency matrix, over any
+commutative ring. The range is given as a set `s` with `Set.range f = s`, so that the induced
+graph may be stated on whatever description of the vertex set is at hand. -/
+theorem Embedding.charpoly_adjMatrix_induce_of_range_eq [Fintype W] [DecidableEq V]
+    [DecidableEq W] [DecidableRel H.Adj] (R : Type*) [CommRing R] (f : H ↪g G) {s : Set V}
+    [Fintype s] [DecidableRel (G.induce s).Adj] (hs : Set.range f = s) :
+    ((G.induce s).adjMatrix R).charpoly = (H.adjMatrix R).charpoly := by
+  subst hs
+  convert (Iso.charpoly_adjMatrix_eq R f.isoInduceRange).symm
 
 section ConnectedComponent
 

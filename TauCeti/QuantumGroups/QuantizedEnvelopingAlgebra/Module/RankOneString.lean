@@ -52,6 +52,9 @@ integrable modules behind Lusztig's braid operators on them.
   `[j+r]_(qᵢ)! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul`:
   `Eᵢ^(p-n) Fᵢ^(p) m = Fᵢ^(n) m` for such a vector and `n ≤ p`, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
+* `quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`:
+  the vectors `Fᵢ^(n) m`, `n ≤ ⟨λ, hᵢ⟩`, for the same `m`, are eigenvectors of `Fᵢ^(a) Eᵢ^(a)` for
+  `a ≤ n`, with eigenvalues products of Gaussian binomials.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_ne_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.linearIndependent_f_pow_smul`: for generic parameters, the
   `Fᵢʲ m` with `j ≤ ⟨λ, hᵢ⟩` are nonzero and linearly independent, for a nonzero
@@ -59,6 +62,8 @@ integrable modules behind Lusztig's braid operators on them.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_quantumDividedPower_normalizedF_smul`: on a
+  weight vector, words in the `fᵢ^(n)` and in the `Fᵢ^(n)` differ by a power of `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isStringDecomposition_normalizedF_iff`: rescaling turns a
   decomposition for `Fᵢ` into one for `fᵢ` and back.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_reflection_ne_bot`: for generic `qᵢ`, if `M_λ`
@@ -180,6 +185,34 @@ theorem quantumDividedPower_e_sub_smul_quantumDividedPower_f_smul (hm : m ∈ we
     (Units.val_mk0 hq) hm he (r := p - n) (j := n) (by rwa [Nat.add_sub_cancel' hn])
   rw [Nat.add_sub_cancel' hn, hp, ← Nat.cast_sub hn] at h
   simpa using h
+
+/-- On a vector `m ∈ M_λ` with `Eᵢm = 0` and `⟨λ, hᵢ⟩ = b + a + c`, the vector `Fᵢ^(b + a) m` is an
+eigenvector of `Fᵢ^(a) Eᵢ^(a)`, with eigenvalue `[c + a choose a]ᵢ [b + a choose a]ᵢ`. There is no
+assumption on `qᵢ`, but `quantumDividedPower` is `0` when `[n]ᵢ! = 0`, so at a root of unity this
+says nothing about Lusztig's divided powers of such orders. -/
+theorem quantumDividedPower_f_smul_quantumDividedPower_e_smul_quantumDividedPower_f_add_smul
+    (hm : m ∈ weightSpace D q M lam)
+    (he : e D q i • m = 0) {a b c : ℕ} (hp : D.pairing lam (D.coroot i) = b + a + c) :
+    quantumDividedPower (q ^ D.symmetrizer i) (f D q i) a •
+        quantumDividedPower (q ^ D.symmetrizer i) (e D q i) a •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m =
+      (quantumBinomial (q ^ D.symmetrizer i) (c + a) a *
+        quantumBinomial (q ^ D.symmetrizer i) (b + a) a) •
+          quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (b + a) • m := by
+  rcases eq_or_ne (quantumFactorial (q ^ D.symmetrizer i) (b + a)) 0 with h0 | h0
+  · -- Here the divided power `Fᵢ^(b + a)` is zero.
+    simp [quantumDividedPower_def _ _ (b + a), h0]
+  rcases Nat.eq_zero_or_pos (b + a) with hab | hab
+  · obtain ⟨rfl, rfl⟩ : b = 0 ∧ a = 0 := by omega
+    simp
+  have hq : q ≠ 0 := ne_zero_pow (D.symmetrizer_pos i).ne'
+    (ne_zero_of_quantumFactorial_ne_zero hab.ne' h0)
+  have hc : D.pairing lam (D.coroot i) - b = ((c + a : ℕ) : ℤ) := by rw [hp]; push_cast; ring
+  rw [quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq) hm he h0, hc,
+    signedLaurentQuantumBinomial_natCast, laurentEval_laurentQuantumBinomial,
+    Units.val_pow_eq_pow_val, Units.val_mk0, smul_comm, ← mul_smul,
+    quantumDividedPower_mul_quantumDividedPower _ (by rwa [add_comm]), add_comm a b, smul_assoc,
+    smul_smul]
 
 /-- For generic `qᵢ`, `Eᵢᵃ Fᵢᵃ m ≠ 0` for a nonzero `m ∈ M_λ` with `Eᵢm = 0` and
 `a ≤ ⟨λ, hᵢ⟩`. -/
@@ -717,6 +750,37 @@ theorem quantumDividedPower_normalizedF_smul {n : ℕ} {w : M} (hw : w ∈ weigh
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • w := by
   rw [quantumDividedPower_normalizedF, smul_assoc, mul_smul,
     pow_smul_eq_of_smul_eq (simpleK_smul_of_mem_weightSpace hw i) n, smul_comm _ (_ ^ n), smul_smul]
+
+/-- On a weight vector, a word in the divided powers of the `fᵢ` agrees with the same word in the
+divided powers of the `Fᵢ` up to a power of `q`. -/
+theorem exists_list_prod_quantumDividedPower_normalizedF_smul
+    (hm : m ∈ weightSpace D q M lam) (l : List (ι × ℕ)) :
+    ∃ N : ℤ, (l.map fun p =>
+        quantumDividedPower (q ^ D.symmetrizer p.1) (normalizedF D q p.1) p.2).prod • m =
+      q ^ N • (l.map fun p =>
+        quantumDividedPower (q ^ D.symmetrizer p.1) (f D q p.1) p.2).prod • m := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · -- For `q = 0` the divided powers with positive exponents are zero, because `[1]! = 0`.
+    refine ⟨0, ?_⟩
+    rw [zpow_zero, one_smul]
+    congr 3
+    funext p
+    rcases Nat.eq_zero_or_pos p.2 with h | h
+    · simp [h]
+    · rw [zero_pow (D.symmetrizer_pos p.1).ne', quantumDividedPower_zero_left_of_ne_zero _ h.ne',
+        quantumDividedPower_zero_left_of_ne_zero _ h.ne']
+  induction l with
+  | nil => exact ⟨0, by simp⟩
+  | cons p l ih =>
+    obtain ⟨N, hN⟩ := ih
+    have hw := list_prod_quantumDividedPower_f_smul_mem_weightSpace hm
+      (fun i => q ^ D.symmetrizer i) l
+    simp only [List.map_cons, List.prod_cons, mul_smul]
+    rw [hN, smul_comm, quantumDividedPower_normalizedF_smul p.1 hw, smul_smul]
+    refine ⟨N + (D.symmetrizer p.1 * -(p.2 * (p.2 - 1) : ℕ) + D.symmetrizer p.1 *
+      (D.pairing (lam - (l.map fun p => p.2 • D.root p.1).sum) (D.coroot p.1) * p.2)), ?_⟩
+    congr 1
+    simp only [zpow_add₀ hq, zpow_mul, zpow_natCast, zpow_neg, inv_pow]
 
 /-- On `M_(λ+nαᵢ)`, `fᵢ^(n) w = c Fᵢ^(n) w` with `c = stringScalar D q i λ n`. -/
 theorem quantumDividedPower_normalizedF_smul_eq_stringScalar {n : ℕ} {w : M}

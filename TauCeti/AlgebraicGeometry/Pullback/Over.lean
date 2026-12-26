@@ -90,6 +90,13 @@ instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : S
   MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
     (Over.isPullback_whiskerLeft G p) inferInstance
 
+/-- Left whiskering in the slice preserves open immersions on underlying morphisms. -/
+instance CategoryTheory.Over.isOpenImmersion_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsOpenImmersion p.left] :
+    IsOpenImmersion (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsOpenImmersion) (Over.isPullback_whiskerLeft G p)
+    inferInstance
+
 /-- The tensor product of morphisms over `S` with flat underlying morphisms has flat underlying
 morphism. -/
 instance CategoryTheory.Over.flat_tensorHom_left {S : Scheme.{u}} {X Y U V : Over S}

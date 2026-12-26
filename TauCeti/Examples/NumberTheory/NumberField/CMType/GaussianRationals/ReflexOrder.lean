@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Examples.NumberTheory.NumberField.CMType.GaussianRationals.Basic
-public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Order
+public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Discriminant
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.FieldTheory.Trace
 
 /-!
-# The reflex order of `ℚ(i)` and the order of conductor three
+# The reflex order of `ℚ(i)`, its relative discriminant and the order of conductor three
 
 This file checks the reflex-order API (`TauCeti.CMType.reflexOrder`) on `ℚ(i)` with the CM type
 `Φ = {i ↦ I}` of `TauCeti.GaussianRationalsCMType`, over its reflex field `ℚ(I)`.
@@ -24,6 +25,12 @@ smaller than the ring of integers `ℤ[i]` (`conductorThreeOrder_lt_integralClos
 order is nevertheless the same as that of `ℤ[i]` (`reflexOrder_conductorThreeOrder`). The
 conductor of the input order is not visible in the reflex order of an imaginary quadratic
 field.
+
+The relative discriminant `d_Φ` of the reflex order of `ℤ[3i]` (`TauCeti.CMType.reflexDiscr`) is
+the unit ideal of the ring of integers of `ℚ(I)` (`reflexDiscr_conductorThreeOrder`), whereas the
+absolute discriminant of `ℤ[3i]`, that of its `ℤ`-basis `1, 3i`, is `-36`
+(`discr_one_three_mul_ζ`): the absolute discriminant of the input order is not the relative
+discriminant of its reflex order.
 -/
 
 public section
@@ -85,5 +92,31 @@ theorem reflexOrder_conductorThreeOrder :
     Φ.reflexOrder Φ.reflexField conductorThreeOrder =
       Φ.reflexOrder Φ.reflexField (integralClosure ℤ K) := by
   rw [reflexOrder_Φ_eq_bot conductorThreeOrder_le_integralClosure, reflexOrder_Φ_eq_bot le_rfl]
+
+/-- **The relative discriminant of the reflex order of `ℤ[3i]` is the unit ideal.** -/
+theorem reflexDiscr_conductorThreeOrder :
+    Φ.reflexDiscr Φ.reflexField conductorThreeOrder = ⊤ :=
+  CMType.reflexDiscr_eq_top_of_natCard_eq_one (natCard_eq_one Φ) le_rfl _
+
+/-- **The absolute discriminant of `ℤ[3i]` is `-36`**: the trace form of `ℚ(i)` on the
+`ℤ`-basis `1, 3i` of `ℤ[3i]` (`mem_conductorThreeOrder_iff`) has Gram matrix `diag(2, -18)`. It is
+not the relative discriminant of the reflex order, which is the unit ideal
+(`reflexDiscr_conductorThreeOrder`). -/
+theorem discr_one_three_mul_ζ : Algebra.discr ℚ ![1, 3 * ζ] = -36 := by
+  have hζ : ζ ^ 2 = -1 := φ.injective (by simp [φ_ζ])
+  have h9 : (3 * ζ) ^ 2 = algebraMap ℚ K (-9) := by
+    rw [mul_pow, hζ]
+    norm_num
+  -- No rational number squares to `-9`, so `3 i` is not rational.
+  have hirr : 3 * ζ ∉ (algebraMap ℚ K).range := by
+    rintro ⟨q, hq⟩
+    have hq2 : q ^ 2 = -9 := (algebraMap ℚ K).injective (by rw [map_pow, hq, h9])
+    nlinarith [sq_nonneg q]
+  -- `ℚ(i)` has degree `2 · |Φ| = 2`; the cyclotomic instance behind
+  -- `finrank_eq_two_of_isCyclotomicExtension_four` is local to the file defining `K`.
+  have h2 : Module.finrank ℚ K = 2 := by
+    rw [← Φ.two_mul_card_eq_finrank, natCard_eq_one]
+  rw [TauCeti.Algebra.discr_one_elem_eq_of_sq_algebraMap h2 h9 hirr]
+  norm_num
 
 end TauCeti.GaussianRationalsCMType

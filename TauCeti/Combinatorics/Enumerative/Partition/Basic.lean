@@ -27,7 +27,8 @@ being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: part
 different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
 most `n` parts (`Nat.Partition.card_parts_le`), and at most `n / (u + 1)` parts when every part
 exceeds `u` (`Nat.Partition.add_one_mul_card_parts_le`), while every positive power of its parts
-sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers,
+sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). The first column of its Young diagram has
+one cell for each part (`Nat.Partition.sum_map_min_one`). Two partitions, even of different numbers,
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
@@ -60,7 +61,10 @@ counts ordered pairs of distinct cells in the same row
 Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
 multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
 predicate `S` the sum may be restricted to the `d` with `S d`
-(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). For `0 < a` and `j a ≤ n`, removing `j`
+(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). Likewise a product over the parts is a
+product of powers over `d ∈ [1, n]`, the exponents being the multiplicities
+(`Nat.Partition.prod_map_parts_eq_prod_pow_count`, with the additive form
+`Nat.Partition.sum_map_parts_eq_sum_count_nsmul`). For `0 < a` and `j a ≤ n`, removing `j`
 copies of `a` is an equivalence `Nat.Partition.partitionWithReplicatePartEquiv` from the
 partitions of `n` with at least `j` parts equal to `a` onto the partitions of `n - j a`,
 generalizing Mathlib's `Nat.Partition.partitionWithPartEquiv` from `j = 1`. Write `p_S(m)` for
@@ -187,6 +191,14 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
+
+/-- **The first column of a partition has one cell for each part**: every part is at least `1`, so
+truncating the parts at `1` and summing counts them. -/
+@[simp]
+theorem sum_map_min_one {n : ℕ} (μ : n.Partition) :
+    (μ.parts.map (min 1)).sum = Multiset.card μ.parts := by
+  rw [Multiset.map_congr rfl fun i hi => min_eq_left (μ.parts_pos hi), Multiset.map_const',
+    Multiset.sum_replicate, smul_eq_mul, mul_one]
 
 /-- A partition of `n` has at most one part if and only if it is the coarsest partition
 `Nat.Partition.indiscrete n`. -/
@@ -488,16 +500,25 @@ section Multiplicity
 
 open Finset
 
+/-- **A product over the parts of a partition of `n`, by multiplicity**: the product of `f i` over
+the parts `i` is the product of `f i ^ mᵢ` over `i ∈ [1, n]`, where `mᵢ` is the multiplicity of
+`i`. -/
+@[to_additive sum_map_parts_eq_sum_count_nsmul
+/-- **A sum over the parts of a partition of `n`, by multiplicity**: the sum of `f i` over the parts
+`i` is the sum of `mᵢ • f i` over `i ∈ [1, n]`, where `mᵢ` is the multiplicity of `i`. -/]
+theorem prod_map_parts_eq_prod_pow_count {M : Type*} [CommMonoid M] {n : ℕ} (μ : n.Partition)
+    (f : ℕ → M) : (μ.parts.map f).prod = ∏ i ∈ Icc 1 n, f i ^ μ.parts.count i := by
+  rw [prod_multiset_map_count]
+  refine prod_subset (fun i hi => ?_) fun i _ hi => ?_
+  · rw [Multiset.mem_toFinset] at hi
+    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+  · rw [Multiset.count_eq_zero.2 (mt Multiset.mem_toFinset.2 hi), pow_zero]
+
 /-- **The parts of a partition, counted with multiplicity, sum to `n`**: summing `d` times the
 multiplicity of `d` over `d ∈ [1, n]` gives `n`. -/
 theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
     ∑ d ∈ Icc 1 n, d * μ.parts.count d = n := by
-  conv_rhs => rw [← μ.parts_sum]
-  rw [Finset.sum_multiset_count_of_subset μ.parts (Icc 1 n)]
-  · simp only [smul_eq_mul, mul_comm]
-  · intro i hi
-    rw [Multiset.mem_toFinset] at hi
-    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+  simpa [mul_comm, μ.parts_sum] using (μ.sum_map_parts_eq_sum_count_nsmul id).symm
 
 /-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
 restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum

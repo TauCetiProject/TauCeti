@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Map
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
 
 /-!
@@ -54,8 +55,9 @@ summands with an infinite second moment. If `μ` is only assumed not to be a poi
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
 A translation does not change the modulus of the characteristic function
 (`MeasureTheory.Measure.norm_charFun_map_add_const`, and
-`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), and on `ℝ` the
-modulus is an even function (`MeasureTheory.Measure.norm_charFun_abs`).
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), since it only
+multiplies it by a phase (`AEMeasurable.charFun_map_sub_const`), and on `ℝ` the modulus is an even
+function (`MeasureTheory.Measure.norm_charFun_abs`).
 
 ## References
 
@@ -102,10 +104,7 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
     · simp
     rw [Measure.map_of_not_aemeasurable_of_ne_zero hX hP,
       Measure.map_of_not_aemeasurable_of_ne_zero hXm hP]
-  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
-    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
-    simp only [Function.comp_def, sub_eq_add_neg]
-  rw [h, Measure.norm_charFun_map_add_const]
+  simp [hX.charFun_map_sub_const, Complex.norm_exp]
 
 /-- The modulus of the characteristic function of a measure on `ℝ` is an even function. -/
 @[simp]
