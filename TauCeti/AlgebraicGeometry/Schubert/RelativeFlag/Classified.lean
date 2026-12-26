@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Family
 import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 import TauCeti.AlgebraicGeometry.Modules.Epi
 import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Product
+import TauCeti.AlgebraicGeometry.VectorBundle.Epimorphism
 
 /-!
 # Morphisms to the flag bundle and nested families of quotients
@@ -38,7 +39,8 @@ does not state the corresponding result for classifying morphisms, that
 `h ≫ flagBundleClassifyingHom p hq hp` classifies the pullback of the family `p` along `h`.
 
 The list of ranks may be empty or have repeated entries. If `T` is nonempty, the ranks `q i` of a
-nested family are weakly decreasing.
+nested family are weakly decreasing. So the flag bundle is empty unless `q` is antitone. If `E` is
+finite locally free, its rank below a point of the flag bundle is at least each `q i`.
 
 ## Main definitions
 
@@ -61,6 +63,10 @@ nested family are weakly decreasing.
   of the flag corresponds to selecting members of the family of quotients.
 * `AlgebraicGeometry.Scheme.Hom.isPullbackAlong_flagKernelData`: the kernels of a family of flags
   commute with base change.
+* `AlgebraicGeometry.Scheme.Modules.antitone_of_nonempty_flagBundle`: the ranks of a nonempty flag
+  bundle are weakly decreasing.
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.le_rank_flagBundleToBase`: the ranks of a flag
+  are at most the rank of the vector bundle.
 
 ## References
 
@@ -300,4 +306,26 @@ theorem Modules.flagBundleClassifyingHom_grassmannianClassifiedQuotientπ (g : T
       (fun _ _ ↦ g.exists_grassmannianClassifiedQuotientπ_comp_eq F hF) = F :=
   ((eq_flagBundleClassifyingHom_iff _ _ _ F hF).mpr (by simp)).symm
 
+/-- **The quotient ranks of a flag decrease.** If the flag bundle has a point, then `q` is
+antitone. -/
+theorem Modules.antitone_of_nonempty_flagBundle (h : Nonempty (E.flagBundle q)) :
+    Antitone q := fun i j hij ↦ by
+  obtain ⟨r, hr⟩ :=
+    (E.flagBundleToBase q).exists_grassmannianClassifiedQuotientπ_comp_eq (𝟙 _) (by simp) hij
+  have := epi_of_epi_fac hr
+  obtain ⟨y⟩ := h
+  simpa using r.rank_le_of_epi y
+
 end AlgebraicGeometry.Scheme
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry
+
+/-- At a point of the flag bundle, the rank of `E` is at least each of the quotient ranks. -/
+theorem le_rank_flagBundleToBase {X : Scheme.{u}} (E : FiniteLocallyFreeSheaf X) {n : ℕ}
+    {q : Fin n → ℕ} (y : E.obj.flagBundle q) (i : Fin n) :
+    q i ≤ E.rank (E.obj.flagBundleToBase q y) := by
+  simpa [← Scheme.Hom.comp_apply] using E.le_rank_grassmannianToBase (E.obj.flagBundleπ q i y)
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

@@ -65,6 +65,8 @@ itself, so the bridge needs a vertex.
 * `SimpleGraph.card_disagree_union_lt` and `SimpleGraph.IsGood.union`: adding a set `L` to `P`
   costs a vote on `P` at most `#L` disagreements, so if `P` is `η`-good then `P ∪ L` is
   `(η + #L / #P)`-good.
+* `SimpleGraph.IsUniformPair.pos` and `SimpleGraph.IsUniformPair.nonempty`: the tolerance of a
+  uniform pair is positive and its first set is nonempty.
 * `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
   neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
@@ -232,6 +234,18 @@ theorem IsGood.union [DecidableEq V] {η : ℝ} {P : Finset V} (h : G.IsGood η 
   refine ⟨v, (card_disagree_union_lt hv L).trans_le ?_⟩
   calc η * #P + #L = (η + #L / #P) * #P := by field_simp
     _ ≤ (η + #L / #P) * #(P ∪ L) := by gcongr; exact subset_union_left
+
+/-- The tolerance of a uniform pair is positive. -/
+theorem IsUniformPair.pos {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) : 0 < ε := by
+  obtain ⟨σ, hσ⟩ := h
+  exact pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hσ) (Nat.cast_nonneg _)
+
+/-- The first set of a uniform pair is nonempty. -/
+theorem IsUniformPair.nonempty {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) :
+    A.Nonempty := by
+  obtain ⟨σ, hσ⟩ := id h
+  have : (0 : ℝ) < #A := pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hσ) h.pos.le
+  exact card_pos.1 (mod_cast this)
 
 /-- An excellent set is good. -/
 theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=

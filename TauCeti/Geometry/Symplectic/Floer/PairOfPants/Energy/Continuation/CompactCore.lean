@@ -182,8 +182,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_add_l
           -ᵥ κ) + (∑ q, (B q + D q) + C) := by
   -- The perturbed datum `K_L + δ` as a one-form on `ℂ`, and its components.
   set K : ℂ → M → ℂ →L[ℝ] ℝ := fun w x ↦ pairOfPantsContinuationPerturbation G H L w x +
-    (δs (Complex.equivRealProdCLM w) x • Complex.reCLM +
-      δt (Complex.equivRealProdCLM w) x • Complex.imCLM) with hKdef
+    perturbationOfComponents δs δt w x with hKdef
   have hKs : (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1) = fun z x ↦
       pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1 + δs z x := by
     funext z x

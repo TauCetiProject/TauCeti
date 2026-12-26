@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Generic conditional-expectation facts
@@ -47,6 +48,8 @@ import Mathlib.MeasureTheory.Function.LpSpace.CompleteOfCompleteLp
   integrable a.e. `m`-measurable function, `‖μ[f | m] - g‖_p ≤ ‖f - g‖_p` for `1 ≤ p`.
 - `lintegral_ofReal_posPart_condExp_sub_le`: the positive part of `μ[f | m] - a` integrates to at
   most `‖f‖₁ + ‖a‖ₑ · μ univ`, uniformly in the σ-algebra `m`.
+- `setLIntegral_ofReal_le_of_condExp_le_condExp`: if `f ≥ 0` is integrable and
+  `μ[f | m] ≤ μ[g | m]`, then `∫⁻ f ≤ ∫⁻ g⁺` over every `m`-measurable set.
 - `condExp_smul_eq_zero_of_condExp_eq_zero`: if `μ[g | m] = 0` and `f` is `m`-measurable, then
   `μ[f • g | m] = 0`.
 - `integral_mul_le_of_condExp_le`: if `Z` is a.e. `m`-measurable and `Z * μ[W | m] ≤ K * Z`
@@ -419,6 +422,24 @@ theorem lintegral_ofReal_posPart_condExp_sub_le {Ω : Type*} {m m₀ : Measurabl
           eLpNorm_one_eq_lintegral_eNorm integrable_condExp.aestronglyMeasurable]
     _ ≤ eLpNorm f 1 μ + ‖a‖ₑ * μ Set.univ := by
         grw [eLpNorm_condExp_le_eLpNorm f le_rfl]
+
+/-- **Comparing set integrals through conditional expectations.** If `f` is integrable and almost
+everywhere nonnegative and `μ[f | m] ≤ μ[g | m]` almost everywhere, then over every `m`-measurable
+set the integral of `f` is at most that of the positive part of `g`. Nothing is assumed of `g`: if
+it is not integrable, then `μ[g | m] = 0`, and so `f = 0` almost everywhere. -/
+theorem setLIntegral_ofReal_le_of_condExp_le_condExp {Ω : Type*} {m m₀ : MeasurableSpace Ω}
+    {μ : Measure Ω} (hm : m ≤ m₀) [SigmaFinite (μ.trim hm)] {f g : Ω → ℝ} (hf : Integrable f μ)
+    (hf0 : 0 ≤ᵐ[μ] f) (hfg : μ[f | m] ≤ᵐ[μ] μ[g | m]) {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫⁻ ω in s, ENNReal.ofReal (f ω) ∂μ ≤ ∫⁻ ω in s, ENNReal.ofReal (g ω) ∂μ := by
+  have hle : ∫ ω in s, f ω ∂μ ≤ ∫ ω in s, μ[g | m] ω ∂μ :=
+    (setIntegral_condExp hm hf hs).symm.trans_le
+      (setIntegral_mono_ae integrable_condExp.integrableOn integrable_condExp.integrableOn hfg)
+  rw [← ofReal_integral_eq_lintegral_ofReal hf.integrableOn (ae_restrict_of_ae hf0)]
+  refine (ENNReal.ofReal_le_ofReal hle).trans ?_
+  by_cases hg : Integrable g μ
+  · rw [setIntegral_condExp hm hg hs]
+    exact ofReal_integral_le_lintegral_ofReal
+  · simp [condExp_of_not_integrable hg]
 
 /-- If `μ[g | m] = 0` and `f` is `m`-measurable, then `μ[f • g | m] = 0`: a measurable factor
 times a martingale difference is again a martingale difference. -/
