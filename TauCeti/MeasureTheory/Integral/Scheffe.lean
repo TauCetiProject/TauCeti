@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 
 /-!
 # Scheffé's lemma
@@ -27,6 +28,10 @@ are integrable and `‖f i‖ ≤ g i` almost everywhere, if `f i → 0` and `g 
 for an integrable `G`, and if `∫ g i → ∫ G`, then `∫ ‖f i‖ → 0`. Indeed
 `‖f i‖ ≤ min ‖f i‖ (max G 0) + ‖g i - G‖`; the first term is dominated by `‖G‖` and the second
 tends to zero in `L¹` by Scheffé's lemma.
+
+For the counting measure, Scheffé's lemma is a statement about series
+(`TauCeti.tendsto_tsum_norm_sub_of_tendsto_tsum`): for probability distributions on a discrete
+space, pointwise convergence of the masses implies convergence in total variation.
 
 ## References
 
@@ -142,3 +147,23 @@ theorem tendsto_integral_norm_of_norm_le_of_tendsto_integral {E ι : Type*}
     (hg_lim.mono fun a ha ↦ ha.comp tendsto_comap) (hint.comp tendsto_comap)
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- **Scheffé's lemma for series.** If nonnegative summable families `f i` converge pointwise to a
+summable family `g` and their sums converge to the sum of `g`, then `∑' a, ‖f i a - g a‖ → 0`. -/
+theorem tendsto_tsum_norm_sub_of_tendsto_tsum {α ι : Type*} {l : Filter ι}
+    [l.IsCountablyGenerated] {f : ι → α → ℝ} {g : α → ℝ} (hf : ∀ i, Summable (f i))
+    (hg : Summable g) (hf₀ : ∀ i a, 0 ≤ f i a) (hlim : ∀ a, Tendsto (fun i ↦ f i a) l (𝓝 (g a)))
+    (hsum : Tendsto (fun i ↦ ∑' a, f i a) l (𝓝 (∑' a, g a))) :
+    Tendsto (fun i ↦ ∑' a, ‖f i a - g a‖) l (𝓝 0) := by
+  let : MeasurableSpace α := ⊤
+  have hint {u : α → ℝ} (hu : Summable u) : MeasureTheory.Integrable u .count :=
+    MeasureTheory.integrable_count_iff.2 hu.norm
+  have h := MeasureTheory.tendsto_integral_norm_sub_of_tendsto_integral (μ := .count)
+    (fun i ↦ hint (hf i)) (hint hg) (fun i ↦ .of_forall (hf₀ i)) (.of_forall hlim)
+    (by simpa only [MeasureTheory.integral_count_eq_tsum (hint hg),
+      MeasureTheory.integral_count_eq_tsum (hint (hf _))] using hsum)
+  exact h.congr fun i ↦ MeasureTheory.integral_count_eq_tsum (hint ((hf i).sub hg)).norm
+
+end TauCeti
