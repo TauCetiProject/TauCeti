@@ -94,8 +94,8 @@ theorem toSubmodule_grassmannianOrbitPoint_le_iff (W : G(k, M; R)) (g : WithConv
       ∀ m ∈ W.toSubmodule, endOfPoint M g.ofConv (1 ⊗ₜ m) ∈ N := by
   rw [toSubmodule_grassmannianOrbitPoint, Submodule.map_le_iff_le_comap,
     Submodule.baseChange_le_iff_le_comap]
-  -- unfold membership in the two preimages
-  exact Iff.rfl
+  simp only [IsMemLE.le_iff_mem_imp_mem, Submodule.restrictScalars_mem, Submodule.mem_comap,
+    TensorProduct.mk_apply]
 
 /-- The translate of `W` by `g` is the point `N` of the Grassmannian exactly when `N` contains
 `g (1 ⊗ m)` for all `m ∈ W`: an inclusion between points of the Grassmannian is an equality. -/

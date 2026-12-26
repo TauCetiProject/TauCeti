@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Representation.GrassmannianOrbit.GeneralLinear
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.GrassmannianOrbit
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Polynomial.LatticeChart
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
@@ -58,8 +58,11 @@ from `N`.
 * `TauCeti.AffineGrassmannian.polynomialSchubertClosure`: the closure, with
   `isProjectiveOver_polynomialSchubertClosure`, `isIntegral_polynomialSchubertClosure` and
   `flat_polynomialSchubertClosureToSpec`.
+* `TauCeti.AffineGrassmannian.polynomialSchubertClosureToStableLocus`: the closed immersion into the
+  scheme of submodules of the window that are stable under `X`.
 * `TauCeti.AffineGrassmannian.polynomialSchubertClosureToChart`: the closed immersion into the
-  chart of lattices with poles bounded by `S`.
+  chart of lattices with poles bounded by `S`, which is the previous one followed by the inclusion
+  of a component (`polynomialSchubertClosureToChart_eq`).
 * `TauCeti.AffineGrassmannian.isPullback_polynomialSchubertClosureBaseChange`: compatibility with
   flat base change, in particular the description of the generic fibre.
 * `TauCeti.AffineGrassmannian.isSchemeTheoreticallyDominant_polynomialSchubertClosureBaseChange` and
@@ -101,6 +104,20 @@ noncomputable def splitDivisor (j : Fin n) : R[X] := ∏ i, (X - C (a i)) ^ (N +
 /-- The rank `∑ i j, (N + ν i j)` of the quotient of the window by the lattice of the coweights
 `ν`. -/
 def splitRank : ℕ := ∑ j, ∑ i, (N + ν i j).toNat
+
+/-- `splitPole a N` is the product `∏ i, (X - a i) ^ N`. -/
+theorem splitPole_def : splitPole a N = ∏ i, (X - C (a i)) ^ N :=
+  (rfl)
+
+/-- `splitDivisor a N ν j` is the product `∏ i, (X - a i) ^ (N + ν i j)`, with exponents truncated
+at zero. -/
+theorem splitDivisor_def (j : Fin n) :
+    splitDivisor a N ν j = ∏ i, (X - C (a i)) ^ (N + ν i j).toNat :=
+  (rfl)
+
+/-- `splitRank N ν` is the sum `∑ i j, (N + ν i j)`, with summands truncated at zero. -/
+theorem splitRank_def : splitRank N ν = ∑ j, ∑ i, (N + ν i j).toNat :=
+  (rfl)
 
 /-- The polynomial `splitPole a N` is monic. -/
 theorem monic_splitPole : (splitPole a N).Monic :=
@@ -193,9 +210,8 @@ private theorem splitWindowQuotient_mk (x : Fin n → R[X]) (j : Fin n) :
 
 private theorem splitWindowQuotient_surjective :
     Function.Surjective (splitWindowQuotient a hν) := fun y ↦ by
-  choose x hx using fun j ↦ AdjoinRoot.mk_surjective (y j)
-  exact ⟨fun j ↦ AdjoinRoot.mk _ (x j),
-    funext fun j ↦ (splitWindowQuotient_mk a hν x j).trans (hx j)⟩
+  obtain ⟨x, rfl⟩ := Function.Surjective.piMap (fun _ ↦ AdjoinRoot.mk_surjective) y
+  exact ⟨_, funext (splitWindowQuotient_mk a hν x)⟩
 
 private theorem rankAtStalk_splitQuotient (p : PrimeSpectrum R) :
     Module.rankAtStalk (R := R) (∀ j, AdjoinRoot (splitDivisor a N ν j)) p = splitRank N ν := by
@@ -222,6 +238,11 @@ theorem mk_mem_splitWindowPoint_iff (x : Fin n → R[X]) :
   rw [splitWindowPoint, toSubmodule_ofSurjective, LinearMap.mem_ker, funext_iff]
   simp only [splitWindowQuotient_mk, Pi.zero_apply, AdjoinRoot.mk_eq_zero]
 
+/-- Every vector of the window lifts to a vector of polynomials. -/
+private theorem exists_mk_eq (m : Fin n → SplitWindowRing a N) :
+    ∃ x : Fin n → R[X], (fun j ↦ AdjoinRoot.mk _ (x j)) = m :=
+  AdjoinRoot.mk_surjective.comp_left m
+
 variable (N) in
 /-- Multiplication by the class of a polynomial on the window. -/
 private theorem mk_smul_mk (b : R[X]) (x : Fin n → R[X]) :
@@ -234,8 +255,7 @@ theorem smul_mem_splitWindowPoint (b : SplitWindowRing a N) {m : Fin n → Split
     (hm : m ∈ (splitWindowPoint a hν).toSubmodule) :
     b • m ∈ (splitWindowPoint a hν).toSubmodule := by
   obtain ⟨b, rfl⟩ := AdjoinRoot.mk_surjective b
-  choose x hx using fun j ↦ AdjoinRoot.mk_surjective (m j)
-  obtain rfl : (fun j ↦ AdjoinRoot.mk _ (x j)) = m := funext hx
+  obtain ⟨x, rfl⟩ := exists_mk_eq a m
   rw [mk_smul_mk, mk_mem_splitWindowPoint_iff]
   exact fun j ↦ ((mk_mem_splitWindowPoint_iff a hν x).1 hm j).mul_left b
 
@@ -295,13 +315,11 @@ theorem isIso_polynomialSchubertClosureToSpec {c : ι → ℤ} (hc : ∀ i j, ν
   have hD (j) : splitDivisor a N ν j = D := Finset.prod_congr rfl fun i _ ↦ by rw [hc]
   refine Algebra.WeilRestriction.isIso_grassmannianOrbitClosureToSpec_of_mem_iff _
     (AdjoinRoot.mk _ D) fun m ↦ ⟨fun hm ↦ ?_, ?_⟩
-  · choose x hx using fun j ↦ AdjoinRoot.mk_surjective (m j)
-    obtain rfl : (fun j ↦ AdjoinRoot.mk _ (x j)) = m := funext hx
+  · obtain ⟨x, rfl⟩ := exists_mk_eq a m
     choose y hy using fun j ↦ hD j ▸ (mk_mem_splitWindowPoint_iff a hν x).1 hm j
     exact ⟨fun j ↦ AdjoinRoot.mk _ (y j), (mk_smul_mk a N D y).trans (by simp only [← hy])⟩
   · rintro ⟨m, rfl⟩
-    choose y hy using fun j ↦ AdjoinRoot.mk_surjective (m j)
-    obtain rfl : (fun j ↦ AdjoinRoot.mk _ (y j)) = m := funext hy
+    obtain ⟨y, rfl⟩ := exists_mk_eq a m
     rw [mk_smul_mk, mk_mem_splitWindowPoint_iff]
     exact fun j ↦ hD j ▸ dvd_mul_right D (y j)
 
@@ -317,17 +335,52 @@ theorem schemeStableLocus_le_ker_polynomialSchubertClosureι :
   exact Algebra.WeilRestriction.schemeStableLocus_lsmul_le_ker_grassmannianOrbitClosureι _ _ fun _ ↦
     smul_mem_splitWindowPoint a hν _
 
+/-- The morphism from the polynomial Schubert closure to the closed subscheme of the Grassmannian of
+the window whose points are the submodules stable under `X`. -/
+noncomputable def polynomialSchubertClosureToStableLocus :
+    polynomialSchubertClosure a hν ⟶ (schemeStableLocus (splitRank N ν)
+      (windowShift (splitPole a N * splitPole a N) (Fin n))).subscheme :=
+  IsClosedImmersion.lift (schemeStableLocus (splitRank N ν)
+      (windowShift (splitPole a N * splitPole a N) (Fin n))).subschemeι
+    (polynomialSchubertClosureι a hν)
+    ((Scheme.IdealSheafData.ker_subschemeι _).trans_le
+      (schemeStableLocus_le_ker_polynomialSchubertClosureι a hν))
+
+/-- The morphism to the subscheme of `X`-stable submodules is the restriction of the closed
+immersion into the Grassmannian of the window. -/
+@[reassoc (attr := simp)]
+theorem polynomialSchubertClosureToStableLocus_comp_subschemeι :
+    polynomialSchubertClosureToStableLocus a hν ≫ (schemeStableLocus (splitRank N ν)
+      (windowShift (splitPole a N * splitPole a N) (Fin n))).subschemeι =
+        polynomialSchubertClosureι a hν :=
+  IsClosedImmersion.lift_fac _ _ _
+
+/-- The polynomial Schubert closure is a closed subscheme of the scheme of `X`-stable submodules of
+the window. -/
+instance isClosedImmersion_polynomialSchubertClosureToStableLocus :
+    IsClosedImmersion (polynomialSchubertClosureToStableLocus a hν) := by
+  rw [polynomialSchubertClosureToStableLocus]
+  infer_instance
+
 /-- The morphism from the polynomial Schubert closure to the chart of lattices with poles bounded by
 `S = splitPole a N`, whose points are the `R[X]`-lattices between `S R[X]ⁿ` and `S⁻¹ R[X]ⁿ`. -/
 noncomputable def polynomialSchubertClosureToChart [Nontrivial R] :
     polynomialSchubertClosure a hν ⟶ polynomialLatticeChart (splitPole a N) n :=
-  IsClosedImmersion.lift (schemeStableLocus (splitRank N ν) (windowShift _ (Fin n))).subschemeι
-    (polynomialSchubertClosureι a hν)
-    ((Scheme.IdealSheafData.ker_subschemeι _).trans_le
-      (schemeStableLocus_le_ker_polynomialSchubertClosureι a hν)) ≫
+  polynomialSchubertClosureToStableLocus a hν ≫
   Sigma.ι (fun r : Fin ((splitPole a N * splitPole a N).natDegree * n + 1) ↦
     (schemeStableLocus (r : ℕ) (windowShift (splitPole a N * splitPole a N) (Fin n))).subscheme)
     ⟨splitRank N ν, Nat.lt_succ_of_le (splitRank_le a fun i j ↦ (le_abs_self _).trans (hν i j))⟩
+
+/-- The morphism to the chart is `polynomialSchubertClosureToStableLocus`, followed by the inclusion
+of the component of submodules with quotient of rank `splitRank N ν`. -/
+theorem polynomialSchubertClosureToChart_eq [Nontrivial R] :
+    polynomialSchubertClosureToChart a hν = polynomialSchubertClosureToStableLocus a hν ≫
+      Sigma.ι (fun r : Fin ((splitPole a N * splitPole a N).natDegree * n + 1) ↦
+        (schemeStableLocus (r : ℕ)
+          (windowShift (splitPole a N * splitPole a N) (Fin n))).subscheme)
+        ⟨splitRank N ν,
+          Nat.lt_succ_of_le (splitRank_le a fun i j ↦ (le_abs_self _).trans (hν i j))⟩ :=
+  (rfl)
 
 /-- The morphism to the chart is a morphism over `Spec R`. -/
 @[reassoc (attr := simp)]
@@ -335,7 +388,7 @@ theorem polynomialSchubertClosureToChart_toSpec [Nontrivial R] :
     polynomialSchubertClosureToChart a hν ≫ polynomialLatticeChartToSpec (splitPole a N) n =
       polynomialSchubertClosureToSpec a hν := by
   rw [polynomialSchubertClosureToChart, Category.assoc, ι_schemeStableLocusCoproductToSpec,
-    IsClosedImmersion.lift_fac_assoc]
+    polynomialSchubertClosureToStableLocus_comp_subschemeι_assoc]
 
 /-- The polynomial Schubert closure is a closed subscheme of the chart of lattices with poles
 bounded by `S = splitPole a N`. -/
@@ -392,8 +445,7 @@ private theorem algebraMap_comp_mem_splitWindowPoint (m : Fin n → SplitWindowR
     (hm : m ∈ (splitWindowPoint a hν).toSubmodule) :
     algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) ∘ m ∈
       (splitWindowPoint (algebraMap R R' ∘ a) hν).toSubmodule := by
-  choose x hx using fun j ↦ AdjoinRoot.mk_surjective (m j)
-  obtain rfl : (fun j ↦ AdjoinRoot.mk _ (x j)) = m := funext hx
+  obtain ⟨x, rfl⟩ := exists_mk_eq a m
   have h : algebraMap (SplitWindowRing a N) (SplitWindowRing (algebraMap R R' ∘ a) N) ∘
       (fun j ↦ AdjoinRoot.mk _ (x j)) =
         fun j ↦ AdjoinRoot.mk _ ((x j).map (algebraMap R R')) :=

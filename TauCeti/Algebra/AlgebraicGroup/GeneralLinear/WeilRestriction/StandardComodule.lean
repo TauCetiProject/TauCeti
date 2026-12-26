@@ -122,8 +122,7 @@ theorem coordinatesEquiv_cancelBaseChange {T : Type u} [CommRing T] [Algebra R' 
   | tmul t v =>
     rw [IsBaseChange.cancelBaseChange_tmul, coordinatesEquiv_tmul, coordinatesEquiv_tmul,
       ← AlgEquiv.symm_apply_eq, Algebra.IsPushout.cancelBaseChangeAlg_symm_tmul]
-    -- `compLeft` applies the algebra map `B → B'` to every entry
-    rfl
+    simp
 
 end BaseChange
 

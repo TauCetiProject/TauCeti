@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Coordinate.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.WeilRestriction.Basic
 public import Mathlib.AlgebraicGeometry.Pullbacks
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+import TauCeti.RingTheory.WeilRestriction.Semilinear
 
 /-!
 # Base change of the Weil restriction of `GLₙ`
@@ -56,10 +57,12 @@ attribute [local instance] Algebra.TensorProduct.rightAlgebra in
 noncomputable def generalLinearBaseChangeAlgEquiv :
     R' ⊗[R] WeilRestriction R B (GeneralLinear.coordinateHopfAlgebra B n) ≃ₐ[R']
       WeilRestriction R' B' (GeneralLinear.coordinateHopfAlgebra B' n) :=
-  (baseChangeAlgEquiv R B (GeneralLinear.coordinateHopfAlgebra B n) R' B'
-    (B' ⊗[B] GeneralLinear.coordinateHopfAlgebra B n)).trans
-      (mapAlgEquiv R' B'
-        (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv B B' n).toAlgEquiv)
+  let e : B' ⊗[B] GeneralLinear.coordinateHopfAlgebra B n ≃ₐ[B']
+      GeneralLinear.coordinateHopfAlgebra B' n :=
+    (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv B B' n).toAlgEquiv
+  (baseChangeAlgEquiv R B (GeneralLinear.coordinateHopfAlgebra B n) R' B' _).trans
+    (semilinearEquiv .refl e.toRingEquiv fun b ↦
+      (congrFun e.coe_toRingEquiv _).trans (e.commutes b))
 
 variable {R B R' B' n}
 
@@ -79,6 +82,7 @@ theorem generalLinearPoints_comp_generalLinearBaseChangeAlgEquiv {T : Type*} [Co
     (GeneralLinear.coordinateHopfAlgebraBaseChangeBialgEquiv B B' n).toAlgEquiv
   have he : (generalLinearBaseChangeAlgEquiv R B R' B' n).toAlgHom =
       (map R' B' e.toAlgHom).comp (baseChangeAlgEquiv R B C R' B' (B' ⊗[B] C)).toAlgHom := by
+    rw [← semilinearMap_refl]
     ext x
     simp [generalLinearBaseChangeAlgEquiv, e, C]
   ext i j

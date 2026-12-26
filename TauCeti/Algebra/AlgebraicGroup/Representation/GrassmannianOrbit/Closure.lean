@@ -257,9 +257,7 @@ theorem isIso_grassmannianOrbitClosureToSpec (W : G(k, M; R))
     have h : grassmannianOrbitPoint W (toConv (AlgHom.id R H)) = W.baseChange H :=
       (grassmannianOrbitPoint_eq_iff W _ _).2 (by simpa using hW)
     rw [grassmannianOrbitMap_eq_toSchemeHom, h, ← map_baseChange (Algebra.ofId R H),
-      toSchemeHom_map]
-    -- the underlying ring homomorphism of `Algebra.ofId R H` is `algebraMap R H`
-    rfl
+      toSchemeHom_map, Algebra.toRingHom_ofId]
   have : IsSchemeTheoreticallyDominant j :=
     (AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff _).2
       (Bialgebra.algebraMap_injective H)

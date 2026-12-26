@@ -86,8 +86,7 @@ private theorem unitPoints_comp {T T' : Type*} [CommRing T] [Algebra A T] [CommR
   refine h.trans ?_
   refine Eq.trans ?_ (matrixCoeffTensorAlgEquiv_map g _).symm
   rw [← coe_generalLinearPoints_unitPoints]
-  -- the entries of `GeneralLinearGroup.map` are the images of the entries
-  rfl
+  exact Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply ..
 
 /-- **`Res_{B/A} GLₙ` is the unit group of `Mₙ(B)`.** The coordinate ring of the Weil restriction
 of `GLₙ` is isomorphic as an `A`-algebra to the coordinate ring `A[X][1 / N]` of the unit group of
