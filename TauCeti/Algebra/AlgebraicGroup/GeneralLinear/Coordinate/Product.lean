@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.Basic
+import Mathlib.Algebra.Algebra.Shrink
+import Mathlib.Logic.Small.Set
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
@@ -261,6 +263,30 @@ theorem ext_eval {F F' : CoordinateRing R N}
     (h : ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] (g : ∀ τ, GL (Fin (N τ)) A),
       eval g F = eval g F') : F = F' := by
   simpa using h _ (genericPoint R N)
+
+/-- A finite family of general linear points over a commutative `R`-algebra `A`
+lifts along an injective algebra map from a commutative `R`-algebra in
+`Type (max u v)`, where `u` and `v` are the universes of `R` and the index type. -/
+theorem exists_small_point_lift {J : Type v} [Finite J] {dims : J → ℕ}
+    {A : Type*} [CommRing A] [Algebra R A] (points : ∀ j, GL (Fin (dims j)) A) :
+    ∃ (B : Type (max u v)) (_ : CommRing B) (_ : Algebra R B)
+      (φ : B →ₐ[R] A) (_ : Function.Injective φ) (lifts : ∀ j, GL (Fin (dims j)) B),
+        ∀ j, GeneralLinearGroup.map φ.toRingHom (lifts j) = points j := by
+  let := Fintype.ofFinite J
+  let f := eval (R := R) (N := dims) points
+  have : Small.{max u v} f.range := small_range f
+  let e : Shrink.{max u v} f.range ≃ₐ[R] f.range := Shrink.algEquiv R _
+  let φ := (Subalgebra.val f.range).comp e.toAlgHom
+  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
+  let lifts := pointsEquiv R dims _ (e.symm.toAlgHom.comp f.rangeRestrict)
+  refine ⟨_, inferInstance, inferInstance, φ, hφ, lifts, fun j ↦ ?_⟩
+  have hcomp : φ.comp (e.symm.toAlgHom.comp f.rangeRestrict) = f := by
+    ext x
+    simp [φ]
+  have h := pointsEquiv_comp φ (e.symm.toAlgHom.comp f.rangeRestrict)
+  have hf : pointsEquiv R dims A f = points := pointsEquiv_eval points
+  rw [hcomp, hf] at h
+  exact (congrFun h j).symm
 
 variable (R N)
 

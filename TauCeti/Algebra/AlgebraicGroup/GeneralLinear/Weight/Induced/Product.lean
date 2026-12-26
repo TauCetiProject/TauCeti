@@ -10,8 +10,6 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Induc
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Product.Rep
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 public import Mathlib.RepresentationTheory.Basic
-import Mathlib.Algebra.Algebra.Shrink
-import Mathlib.Logic.Small.Set
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.InverseTranspose
@@ -118,28 +116,6 @@ theorem mem_lowerBorelInduced_iff {d : ∀ τ, Fin (N τ) → ℤ} {F : Coordina
         (∀ τ, (b τ).val.IsLowerTriangular) → (∀ τ i, (t τ i : A) = b τ i i) →
         eval (g * b) F = (((∏ τ, ∏ i, t τ i ^ d τ i)⁻¹ : Aˣ) : A) * eval g F :=
   Iff.rfl
-
-/-- A family of points lifts to the small algebra given by the range of joint evaluation. -/
-private theorem exists_small_point_lift {J : Type v} [Finite J] {dims : J → ℕ}
-    {A : Type*} [CommRing A] [Algebra R A] (points : ∀ j, GL (Fin (dims j)) A) :
-    ∃ (B : Type (max u v)) (_ : CommRing B) (_ : Algebra R B)
-      (φ : B →ₐ[R] A) (_ : Function.Injective φ) (lifts : ∀ j, GL (Fin (dims j)) B),
-        ∀ j, GeneralLinearGroup.map φ.toRingHom (lifts j) = points j := by
-  let := Fintype.ofFinite J
-  let f := eval (R := R) (N := dims) points
-  have : Small.{max u v} f.range := small_range f
-  let e : Shrink.{max u v} f.range ≃ₐ[R] f.range := Shrink.algEquiv R _
-  let φ := (Subalgebra.val f.range).comp e.toAlgHom
-  have hφ : Function.Injective φ := Subtype.val_injective.comp e.injective
-  let lifts := pointsEquiv R dims _ (e.symm.toAlgHom.comp f.rangeRestrict)
-  refine ⟨_, inferInstance, inferInstance, φ, hφ, lifts, fun j ↦ ?_⟩
-  have hcomp : φ.comp (e.symm.toAlgHom.comp f.rangeRestrict) = f := by
-    ext x
-    simp [φ]
-  have h := pointsEquiv_comp φ (e.symm.toAlgHom.comp f.rangeRestrict)
-  have hf : pointsEquiv R dims A f = points := pointsEquiv_eval points
-  rw [hcomp, hf] at h
-  exact (congrFun h j).symm
 
 /-- The defining identity of a lower-Borel induced function holds over a commutative
 value algebra in any universe. -/
