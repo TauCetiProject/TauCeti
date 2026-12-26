@@ -136,7 +136,7 @@ theorem mapIndex_mem_center (e : κ ↪ ι) (he : ¬ Function.Surjective e)
   have hpq' : (⟨p, by simp [F]⟩ : F) ≠ ⟨q, by simp [F]⟩ := fun h ↦ hpq (Subtype.mk.inj h)
   have := (mem_center_iff_forall_commute_x.1 hcenter hpq' b).map
     (mapIndex (Function.Embedding.subtype (· ∈ F)))
-  rwa [mapIndex_mapIndex, hcomp, mapIndex_x] at this
+  simpa only [mapIndex_mapIndex, hcomp, mapIndex_x, Function.Embedding.subtype_apply] using this
 
 end IndexedSteinbergGroup
 
@@ -156,7 +156,10 @@ theorem ker_toStableGL_le_center :
   obtain ⟨n, -, u, hu, rfl⟩ := exists_ofFin_of_toStableGL_eq_one (MonoidHom.mem_ker.1 hz) 0
   rw [ofFin_eq_mapIndex]
   exact IndexedSteinbergGroup.mapIndex_mem_center _
-    (fun h ↦ by obtain ⟨i, hi⟩ := h n; exact i.isLt.ne hi) hu
+    (fun h ↦ by
+      obtain ⟨i, hi⟩ := h n
+      rw [Fin.valEmbedding_apply] at hi
+      exact i.isLt.ne hi) hu
 
 variable (R) in
 /-- **`ker (St(R) →* GL_∞(R))` is the center of the Steinberg group `St(R)`.** The kernel is

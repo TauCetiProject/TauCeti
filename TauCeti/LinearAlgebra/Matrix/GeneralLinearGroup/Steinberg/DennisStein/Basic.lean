@@ -263,12 +263,14 @@ theorem dennisStein_mem_center (hι : 3 ≤ ENat.card ι) {i j : ι} (hij : i �
   let e : ({i, j} : Finset ι) ↪ ι := Function.Embedding.subtype _
   have hij' : (⟨i, by simp⟩ : ({i, j} : Finset ι)) ≠ ⟨j, by simp⟩ :=
     fun h ↦ hij (Subtype.mk.inj h)
+  have he_apply (m) : e m = m := Function.Embedding.subtype_apply m
   have he : ¬ Function.Surjective e := fun h ↦ by
     obtain ⟨⟨m, hm⟩, rfl⟩ := h k
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
+    rw [he_apply] at hki hkj
     exact hm.elim hki hkj
   have h := mapIndex_mem_center e he (toGL_dennisStein hij' hrs hu)
-  rwa [mapIndex_dennisStein] at h
+  simpa only [mapIndex_dennisStein, he_apply] using h
 
 /-! ### The Dennis–Stein word of a unit -/
 

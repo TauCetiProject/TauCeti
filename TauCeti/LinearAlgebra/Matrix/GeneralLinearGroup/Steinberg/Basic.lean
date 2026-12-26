@@ -225,6 +225,11 @@ theorem xHom_apply {i j : ι} (hij : i ≠ j) (a : Multiplicative R) :
     xHom hij a = x hij a.toAdd :=
   (rfl)
 
+/-- Each generator `x_{ij}(a)` lies in the root subgroup, the range of `xHom hij`. -/
+@[simp]
+theorem x_mem_range_xHom {i j : ι} (hij : i ≠ j) (a : R) : x hij a ∈ (xHom (R := R) hij).range :=
+  ⟨Multiplicative.ofAdd a, by rw [xHom_apply, toAdd_ofAdd]⟩
+
 /-- Powers of a Steinberg generator: `x_{ij}(a)^m = x_{ij}(m • a)`. -/
 @[simp]
 theorem x_pow {i j : ι} (hij : i ≠ j) (a : R) (m : ℕ) : x hij a ^ m = x hij (m • a) := by

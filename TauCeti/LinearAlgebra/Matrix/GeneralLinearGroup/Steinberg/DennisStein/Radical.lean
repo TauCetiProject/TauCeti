@@ -332,9 +332,8 @@ private theorem isLDU_x_mul_mul_inv (hι : 3 ≤ Fintype.card ι) (hI : I ≤ Ri
     ((Subgroup.mem_normalizer_iff.1 (hn a) l').1 hl')
   have hl₂ := (Subgroup.mem_normalizer_iff.1
     (torusSubgroup_le_normalizer_rootClosure hι _ he) _).1 hl₁
-  have hu₁ := (Subgroup.mem_normalizer_iff.1 (x_mem_normalizer_rootClosure (I := I) hij
-    (fun m hm ↦ ⟨fun h ↦ asymm_of s hs (h ▸ hm), trans_of s hs hm⟩)
-    (fun m hm ↦ ⟨fun h ↦ asymm_of s hs (h ▸ hm), trans_of s hm hs⟩) a) u).1 hu
+  have hu₁ := (Subgroup.mem_normalizer_iff.1
+    (x_mem_normalizer_rootClosure_of_rel (I := I) hij hs a) u).1 hu
   refine ⟨_, mul_mem (x_mem_rootClosure hij.symm hs hq')
       (rootClosure_mono (fun _ _ h ↦ h.1) le_rfl hl₂), e * d, mul_mem he hd, _,
     mul_mem (mul_mem (mul_mem (x_mem_rootClosure hij hs hc₂) (x_mem_rootClosure hij hs hc))
@@ -355,7 +354,7 @@ private theorem normalizer_isLDU_eq_top [LinearOrder ι] (hι : 3 ≤ Fintype.ca
       IsLDU (· < ·) I g → IsLDU (· < ·) I (x hij a * g * (x hij a)⁻¹)) (a : R) :
       x hij a ∈ Subgroup.normalizer {g : IndexedSteinbergGroup ι R | IsLDU (· < ·) I g} := by
     refine Subgroup.le_set_normalizer_iff (H := (xHom hij).range).2 ?_
-      ⟨Multiplicative.ofAdd a, by rw [xHom_apply, toAdd_ofAdd]⟩
+      (x_mem_range_xHom hij a)
     rintro _ ⟨b, rfl⟩ g hg
     rw [xHom_apply]
     exact h _ g hg
@@ -461,7 +460,11 @@ theorem rootNormalClosure_inf_ker_toGL_eq_dennisSteinSubgroup [Fintype ι] [Deci
     obtain rfl : ‹DecidableEq ι› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
     obtain ⟨l, hl, d, hd, u, hu, rfl⟩ := isLDU_of_mem_rootNormalClosure hι hI hz
     obtain ⟨δ, hδ⟩ := exists_toGL_eq_diagonal_of_mem_torusSubgroup hd
-    obtain ⟨rfl, rfl⟩ := eq_one_and_eq_one_of_toGL_mul_mul_eq_one hl hδ hu hz₁
+    have hl' := rootClosure_mono (fun _ _ ↦ id) le_top hl
+    have hu' : u ∈ upperUnipotentSubgroup ι R := by
+      rw [upperUnipotentSubgroup_def]
+      exact rootClosure_mono (fun _ _ ↦ id) le_top hu
+    obtain ⟨rfl, rfl⟩ := eq_one_and_eq_one_of_toGL_mul_mul_eq_one hl' hδ hu' hz₁
     rw [one_mul, mul_one] at hz₁ ⊢
     exact mem_dennisSteinSubgroup_of_mem_torusSubgroup hι hd hz₁
   · rw [← Ideal.mk_ker (I := I), ← ker_map_of_surjective Ideal.Quotient.mk_surjective]
