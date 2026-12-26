@@ -20,13 +20,14 @@ import TauCeti.RingTheory.WittVector.Frobenius.Basic
 Let `S` be a commutative ring, `M` a commutative additive monoid and `n` a length. The ring map
 `Wₙ(S)[M] → Wₙ(S[M])` which is the coefficient map on `Wₙ(S)` and sends the monomial of exponent
 `m` to its Teichmüller representative compares the monoid algebra over `Wₙ(S)` with the truncated
-Witt vectors of the monoid algebra over `S`. It is usually not surjective: for `M = ℕ` the element
-`V[T]` of `W₂(S[T])` is not in its range.
+Witt vectors of the monoid algebra over `S`. It is usually not surjective: for `M = ℕ` and `S ≠ 0`
+the element `V[T]` of `W₂(S[T])` is not in its range.
 
 For `x = ∑ xₘ m` whose coefficients all lie in `Vⁱ`, the coordinate `i` of the image of `x` is
 `∑ xₘ,ᵢ (pⁱ m)`. This gives injectivity when multiplication by `p` is injective on `M`, with no
-hypothesis on the `p`-torsion of `S`. Injectivity can fail without the condition on `M`: if
-`p • m = 0` and `m ≠ 0`, then `V(1) · (m - 0)` is sent to `V([p • m] - [0]) = 0`.
+hypothesis on the `p`-torsion of `S`. The condition on `M` is needed when `n ≥ 2` and `S ≠ 0`: if
+`p • m = p • m'` and `m ≠ m'`, then `V(1) · (m - m')` is not zero but its image is
+`V([p • m] - [p • m']) = 0`.
 
 In the other direction `Vⁱ[s · pᵏ m] = Vⁱ[s] · [pᵏ⁻ⁱ m]` for `i ≤ k`, and such elements generate
 `Wₙ(S[pᵏ M])` additively when `n ≤ k + 1`. So the range contains `Wₙ(S[pᵏ M])` for `n ≤ k + 1`.
