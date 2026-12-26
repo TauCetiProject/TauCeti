@@ -137,8 +137,15 @@ theorem map_transitionMatrix_hypercubeWalk :
     Matrix.smul_apply, mixer_apply, Matrix.one_apply]
   by_cases h : x = y <;> simp [h, div_eq_inv_mul]
 
+omit [NeZero n] in
 /-- The hypercube walk is reversible for the uniform law. -/
 theorem isReversible_hypercubeWalk : (hypercubeWalk n).IsReversible (uniformOn Set.univ) := by
+  obtain rfl | hn := eq_or_ne n 0
+  · -- The kernel is zero.
+    rw [hypercubeWalk_eq_coordinateKernel]
+    intro A B _ _
+    simp [Kernel.coordinateKernel_apply]
+  have : NeZero n := ⟨hn⟩
   refine (Kernel.isReversible_iff_measureReal_mul_transitionMatrix _ _).2 fun x y ↦ ?_
   have h (i : Fin n) : bitFlip i x = y ↔ bitFlip i y = x := by
     rw [← Equiv.eq_symm_apply, bitFlip_symm, eq_comm]
@@ -203,9 +210,14 @@ theorem absSpectralGap_hypercubeWalk : (hypercubeWalk n).absSpectralGap = 1 / n 
       gcongr
   rw [Kernel.absSpectralGap_def, h.csSup_eq, sub_sub_cancel]
 
-/-- For `n ≥ 1`, the spectral gap of the hypercube walk is `1/n`. -/
+omit [NeZero n] in
+/-- The spectral gap of the hypercube walk is `1/n`. For `n = 0` there is only one state, and both
+sides are `0`. -/
 theorem spectralGap_hypercubeWalk :
     (hypercubeWalk n).spectralGap (uniformOn Set.univ) = 1 / n := by
+  obtain rfl | hn := eq_or_ne n 0
+  · simp
+  have : NeZero n := ⟨hn⟩
   have hbool (b : Bool) : (uniformOn (Set.univ : Set Bool)).real {b} < 1 := by
     rw [uniformOn_univ_real_singleton, Fintype.card_bool]
     norm_num
@@ -213,12 +225,18 @@ theorem spectralGap_hypercubeWalk :
     Kernel.spectralGap_coordinateKernel _ _ _ fun _ ↦ hbool, Kernel.spectralGap_const _ hbool]
   simp
 
-/-- **The bottleneck ratio of the hypercube walk** is `1/(2n)`, for `n ≥ 1`: half the spectral gap,
-the least value allowed by Cheeger's inequality `γ ≤ 2 Φ⋆`. It is attained at the half cube of the
-vertices with a given coordinate equal to `true`. -/
+omit [NeZero n] in
+/-- **The bottleneck ratio of the hypercube walk** is `1/(2n)`: half the spectral gap, the least
+value allowed by Cheeger's inequality `γ ≤ 2 Φ⋆`. For `n ≥ 1` it is attained at the half cube of the
+vertices with a given coordinate equal to `true`. For `n = 0` no set of states has mass between `0`
+and `1/2`, and both sides are `0`. -/
 theorem bottleneckRatio_hypercubeWalk :
     (hypercubeWalk n).bottleneckRatio (uniformOn Set.univ) = 1 / (2 * n) := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
+  obtain rfl | hn₀ := eq_or_ne n 0
+  · refine (Kernel.bottleneckRatio_eq_zero_of_forall fun A _ hA ↦ ?_).trans (by simp)
+    rw [Subsingleton.eq_univ_of_nonempty (nonempty_of_measureReal_ne_zero hA.ne'), probReal_univ]
+    norm_num
+  have : NeZero n := ⟨hn₀⟩
   refine le_antisymm ?_ ?_
   · -- The half cube `A` of the vertices whose coordinate `i` is `true`.
     let i : Fin n := ⟨0, NeZero.pos n⟩

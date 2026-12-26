@@ -407,11 +407,18 @@ private theorem bottleneckRatioOf_cycleWalk (p : I) (A : Finset (ZMod n)) :
     Finset.uniformOn_univ_real_finset, ZMod.card]
   field_simp
 
+omit [NeZero n] in
 /-- The sets of states of the cycle with uniform mass in `(0, 1/2]` are those with at least `1` and
 at most `⌊n/2⌋` elements. -/
 private theorem uniformOn_univ_real_pos_and_le_half_iff (A : Finset (ZMod n)) :
     0 < (uniformOn (Set.univ : Set (ZMod n))).real A ∧
       (uniformOn (Set.univ : Set (ZMod n))).real A ≤ 1 / 2 ↔ 0 < A.card ∧ A.card ≤ n / 2 := by
+  obtain rfl | hn₀ := eq_or_ne n 0
+  · -- The type `ZMod 0` is infinite, so the measure is zero.
+    have : Infinite (ZMod 0) := inferInstanceAs (Infinite ℤ)
+    rw [uniformOn_eq_zero.2 (.inl Set.infinite_univ)]
+    simp
+  have : NeZero n := ⟨hn₀⟩
   have hn : (0 : ℝ) < n := by exact_mod_cast NeZero.pos n
   rw [Finset.uniformOn_univ_real_finset, ZMod.card, div_pos_iff_of_pos_right hn, Nat.cast_pos,
     div_le_div_iff₀ hn two_pos, one_mul, Nat.le_div_iff_mul_le two_pos]
@@ -432,15 +439,16 @@ private theorem inv_le_bottleneckRatioOf_cycleWalk (p : I) {A : Finset (ZMod n)}
     _ = 2 / (4 * A.card) := by field_simp; norm_num
     _ ≤ _ := by gcongr
 
-/-- An arc of `m` states, `1 ≤ m ≤ n`, has bottleneck ratio at most `1 / (2m)`. -/
-private theorem bottleneckRatioOf_cycleWalk_arc_le (p : I) {m : ℕ} (hm₀ : 0 < m) (hm : m ≤ n) :
+/-- An arc of `⌊n/2⌋` states has bottleneck ratio at most `1 / (2 ⌊n/2⌋)`. -/
+private theorem bottleneckRatioOf_cycleWalk_arc_le (p : I) :
     (cycleWalk n p).bottleneckRatioOf (uniformOn Set.univ)
-      ({x | (x - 1).val < m} : Finset (ZMod n)) ≤ (2 * m : ℝ)⁻¹ := by
-  rw [bottleneckRatioOf_cycleWalk, ZMod.card_filter_val_sub_one_lt hm, Finset.coe_filter_univ,
-    div_le_iff₀ (by positivity)]
-  refine (sum_indicator_val_sub_one_lt_sub_sq_le m).trans_eq ?_
-  field_simp
-  norm_num
+      ({x | (x - 1).val < n / 2} : Finset (ZMod n)) ≤ (2 * (n / 2 : ℕ) : ℝ)⁻¹ := by
+  rw [bottleneckRatioOf_cycleWalk, ZMod.card_filter_val_sub_one_lt (Nat.div_le_self n 2),
+    Finset.coe_filter_univ]
+  calc _ ≤ 2 / (4 * (n / 2 : ℕ) : ℝ) := by
+        gcongr
+        exact sum_indicator_val_sub_one_lt_sub_sq_le _
+    _ = _ := by ring
 
 /-- **The bottleneck ratio of the lazy walk on the cycle** is `1 / (2 ⌊n/2⌋)`, for every drift: the
 worst set is an arc of `⌊n/2⌋` states. For `n = 1` no set of states has mass between `0` and
@@ -455,15 +463,14 @@ theorem bottleneckRatio_cycleWalk (p : I) :
     refine lt_of_not_ge fun h ↦ ?_
     have := (uniformOn_univ_real_pos_and_le_half_iff A).1 ⟨hA, h⟩
     omega
-  have hle : n / 2 ≤ n := Nat.div_le_self n 2
   -- The arc of `⌊n/2⌋` states.
   set B : Finset (ZMod n) := {x | (x - 1).val < n / 2}
   obtain ⟨hB₀, hB₁⟩ := (uniformOn_univ_real_pos_and_le_half_iff B).2 <| by
-    rw [ZMod.card_filter_val_sub_one_lt hle]
+    rw [ZMod.card_filter_val_sub_one_lt (Nat.div_le_self n 2)]
     exact ⟨hn, le_rfl⟩
   refine le_antisymm ?_ ?_
   · exact (Kernel.bottleneckRatio_le_bottleneckRatioOf B.measurableSet hB₀ hB₁).trans
-      (bottleneckRatioOf_cycleWalk_arc_le p hn hle)
+      (bottleneckRatioOf_cycleWalk_arc_le p)
   · refine (Kernel.le_bottleneckRatio_iff ⟨B, B.measurableSet, hB₀, hB₁⟩).2 fun A _ h₀ h₁ ↦ ?_
     obtain ⟨A, rfl⟩ := A.toFinite.exists_finset_coe
     obtain ⟨hA₀, hA₁⟩ := (uniformOn_univ_real_pos_and_le_half_iff A).1 ⟨h₀, h₁⟩
@@ -479,10 +486,12 @@ theorem bottleneckRatio_cycleWalk_of_even (hn : Even n) (p : I) :
 
 /-! ### A lower bound on the mixing time -/
 
-/-- For `n ≥ 2`, the absolute spectral gap of the lazy walk on the `n`-cycle is positive, for every
-drift. -/
-theorem absSpectralGap_cycleWalk_pos (hn : 2 ≤ n) (p : I) :
-    0 < (cycleWalk n p).absSpectralGap := by
+/-- The absolute spectral gap of the lazy walk on the cycle is positive, for every drift. -/
+theorem absSpectralGap_cycleWalk_pos (p : I) : 0 < (cycleWalk n p).absSpectralGap := by
+  rcases (NeZero.one_le (n := n)).eq_or_lt with rfl | hn
+  · have : Subsingleton (ZMod 1) := inferInstanceAs (Subsingleton (Fin 1))
+    rw [Kernel.absSpectralGap_of_subsingleton]
+    exact one_pos
   have hc := cos_two_pi_div_lt_one hn
   have hq : (2 * (p : ℝ) - 1) ^ 2 ≤ 1 := by nlinarith [nonneg p, le_one p]
   have h : √((1 + cos (2 * π / n)) ^ 2 + ((2 * p - 1) * sin (2 * π / n)) ^ 2) < 2 := by
@@ -492,10 +501,14 @@ theorem absSpectralGap_cycleWalk_pos (hn : 2 ≤ n) (p : I) :
   rw [absSpectralGap_cycleWalk hn]
   linarith
 
-/-- For `n ≥ 2`, the absolute spectral gap of the lazy walk on the `n`-cycle is at most `π² / n²`,
-for every drift. -/
-theorem absSpectralGap_cycleWalk_le (hn : 2 ≤ n) (p : I) :
+/-- The absolute spectral gap of the lazy walk on the `n`-cycle is at most `π² / n²`, for every
+drift. -/
+theorem absSpectralGap_cycleWalk_le (p : I) :
     (cycleWalk n p).absSpectralGap ≤ π ^ 2 / n ^ 2 := by
+  rcases (NeZero.one_le (n := n)).eq_or_lt with rfl | hn
+  · have : Subsingleton (ZMod 1) := inferInstanceAs (Subsingleton (Fin 1))
+    rw [Kernel.absSpectralGap_of_subsingleton, Nat.cast_one, one_pow, div_one]
+    nlinarith [Real.pi_gt_three]
   have h : 1 + cos (2 * π / n) ≤
       √((1 + cos (2 * π / n)) ^ 2 + ((2 * p - 1) * sin (2 * π / n)) ^ 2) :=
     Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
@@ -516,18 +529,11 @@ theorem ceil_mul_log_le_mixingTime_cycleWalk (p : I) {ε : ℝ} (hε : ε ≤ 1 
     rcases hε₀.eq_or_lt with rfl | hε₀
     · simp
     · exact Real.log_nonneg ((one_le_div (by positivity)).2 (by linarith))
-  rcases (NeZero.one_le (n := n)).eq_or_lt with hn | hn
-  · have : ((n : ℝ) ^ 2 / π ^ 2 - 1) * Real.log (1 / (2 * ε)) ≤ 0 := by
-      refine mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 ?_) hlog
-      rw [← hn, Nat.cast_one, div_le_one (by positivity)]
-      nlinarith [Real.pi_gt_three]
-    rw [Nat.ceil_eq_zero.2 this]
-    exact zero_le
   refine le_trans (Nat.cast_le.2 (Nat.ceil_mono (mul_le_mul_of_nonneg_right ?_ hlog)))
     ((cycleWalk_invariant_uniformOn p).ceil_inv_absSpectralGap_sub_one_mul_log_le_mixingTime
-      (absSpectralGap_cycleWalk_pos hn p) ε)
+      (absSpectralGap_cycleWalk_pos p) ε)
   gcongr
   rw [← inv_div]
-  exact inv_anti₀ (absSpectralGap_cycleWalk_pos hn p) (absSpectralGap_cycleWalk_le hn p)
+  exact inv_anti₀ (absSpectralGap_cycleWalk_pos p) (absSpectralGap_cycleWalk_le p)
 
 end TauCeti.Probability

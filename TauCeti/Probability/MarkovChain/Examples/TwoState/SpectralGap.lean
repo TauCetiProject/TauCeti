@@ -109,10 +109,12 @@ theorem twoStateChain_dirichletForm (f : Bool → ℝ) :
     twoStateEquilibrium_real_true]
   ring
 
-/-- The variance of a function under the equilibrium law of the two-state chain, for
-`a + b ≠ 0`. -/
-private theorem variance_twoStateEquilibrium (hab : (a : ℝ) + b ≠ 0) (f : Bool → ℝ) :
+/-- The variance of a function under the equilibrium law of the two-state chain. For `a = b = 0`
+both sides are `0`. -/
+private theorem variance_twoStateEquilibrium (f : Bool → ℝ) :
     Var[f; twoStateEquilibrium a b] = a * b / (a + b) ^ 2 * (f false - f true) ^ 2 := by
+  by_cases hab : (a : ℝ) + b = 0
+  · simp [Measure.variance_bool, twoStateEquilibrium_real_true, hab]
   rw [Measure.variance_bool, twoStateEquilibrium_real_true,
     twoStateEquilibrium_real_false_of_add_ne_zero a b hab]
   field_simp
@@ -131,10 +133,10 @@ theorem twoStateChain_spectralGap (ha : a ≠ 0) (hb : b ≠ 0) :
   have hquot (f : Bool → ℝ) (hf : Var[f; twoStateEquilibrium a b] ≠ 0) :
       (twoStateChain a b).dirichletForm (twoStateEquilibrium a b) f /
         Var[f; twoStateEquilibrium a b] = a + b := by
-    rw [div_eq_iff hf, twoStateChain_dirichletForm, variance_twoStateEquilibrium a b hab]
+    rw [div_eq_iff hf, twoStateChain_dirichletForm, variance_twoStateEquilibrium]
     field_simp
   have hf : Var[fun x ↦ bif x then 1 else 0; twoStateEquilibrium a b] ≠ 0 := by
-    rw [variance_twoStateEquilibrium a b hab]
+    rw [variance_twoStateEquilibrium]
     have : (a * b / (a + b) ^ 2 : ℝ) ≠ 0 := by positivity
     simpa using this
   exact le_antisymm ((Kernel.spectralGap_le_dirichletForm_div_variance hf).trans_eq (hquot _ hf))
@@ -144,24 +146,37 @@ theorem twoStateChain_spectralGap (ha : a ≠ 0) (hb : b ≠ 0) :
 
 /-- The sets of states of the two-state chain with equilibrium mass in `(0, 1/2]` have bottleneck
 ratio `max a b`: such a set consists of a single state, the one of smaller mass. -/
-private theorem bottleneckRatioOf_twoStateChain (ha : (0 : ℝ) < a) (hb : (0 : ℝ) < b) {A : Set Bool}
+private theorem bottleneckRatioOf_twoStateChain {A : Set Bool}
     (h₀ : 0 < (twoStateEquilibrium a b).real A) (h₁ : (twoStateEquilibrium a b).real A ≤ 1 / 2) :
     (twoStateChain a b).bottleneckRatioOf (twoStateEquilibrium a b) A = max (a : ℝ) b := by
-  have hab : (0 : ℝ) < a + b := by positivity
-  have hfalse := twoStateEquilibrium_real_false_of_add_ne_zero a b hab.ne'
   have htrue := twoStateEquilibrium_real_true a b
   have hA : A = ∅ ∨ A = {false} ∨ A = {true} ∨ A = Set.univ := by
     by_cases hf : false ∈ A <;> by_cases ht : true ∈ A <;> simp [Set.ext_iff, hf, ht]
+  -- For `a = b = 0` the equilibrium law is a point mass, so no set has mass in `(0, 1/2]`.
+  have hab : (0 : ℝ) < a + b := by
+    refine (add_nonneg (unitInterval.nonneg a) (unitInterval.nonneg b)).lt_of_ne' fun h ↦ ?_
+    rw [h, div_zero] at htrue
+    have hfalse : (twoStateEquilibrium a b).real {false} = 1 := by
+      linarith [probReal_singleton_true_eq_one_sub (μ := twoStateEquilibrium a b)]
+    rcases hA with rfl | rfl | rfl | rfl
+    · simp at h₀
+    · norm_num [hfalse] at h₁
+    · simp [htrue] at h₀
+    · rw [probReal_univ] at h₁
+      norm_num at h₁
+  have hfalse := twoStateEquilibrium_real_false_of_add_ne_zero a b hab.ne'
   rw [Kernel.bottleneckRatioOf_def,
     ← (twoStateChain_invariant_twoStateEquilibrium a b).dirichletForm_indicator_one,
     twoStateChain_dirichletForm]
   rcases hA with rfl | rfl | rfl | rfl
   · simp at h₀
-  · rw [hfalse, div_le_div_iff₀ hab two_pos] at h₁
+  · have hb : (0 : ℝ) < b := (div_pos_iff_of_pos_right hab).1 (hfalse ▸ h₀)
+    rw [hfalse, div_le_div_iff₀ hab two_pos] at h₁
     rw [hfalse, max_eq_left (by linarith)]
     simp
     field_simp
-  · rw [htrue, div_le_div_iff₀ hab two_pos] at h₁
+  · have ha : (0 : ℝ) < a := (div_pos_iff_of_pos_right hab).1 (htrue ▸ h₀)
+    rw [htrue, div_le_div_iff₀ hab two_pos] at h₁
     rw [htrue, max_eq_right (by linarith)]
     simp
     field_simp
@@ -192,9 +207,9 @@ theorem twoStateChain_bottleneckRatio (ha : a ≠ 0) (hb : b ≠ 0) :
       · rw [hfalse, div_le_div_iff₀ hab two_pos]
         linarith
   refine le_antisymm ?_ ((Kernel.le_bottleneckRatio_iff hex).2 fun A _ h₀ h₁ ↦
-    (bottleneckRatioOf_twoStateChain ha' hb' h₀ h₁).ge)
+    (bottleneckRatioOf_twoStateChain h₀ h₁).ge)
   obtain ⟨A, hA, h₀, h₁⟩ := hex
   exact (Kernel.bottleneckRatio_le_bottleneckRatioOf hA h₀ h₁).trans_eq
-    (bottleneckRatioOf_twoStateChain ha' hb' h₀ h₁)
+    (bottleneckRatioOf_twoStateChain h₀ h₁)
 
 end TauCeti.Probability
