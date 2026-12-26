@@ -8,6 +8,8 @@ module
 public import TauCeti.GroupTheory.Divisible.Classification
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.NumberTheory.Padics.PruferQuotient
+import TauCeti.GroupTheory.Divisible.Torsion
+import TauCeti.GroupTheory.Torsion.Basic
 
 /-!
 # Classification of divisible abelian groups using p-adic quotients
@@ -16,13 +18,19 @@ A divisible abelian group is a direct sum of copies of `ℚ` and of `ℚ_p/ℤ_p
 The multiplicities are indexed by bases of its torsion-free quotient and its `p`-torsion.
 This also classifies the maximal divisible subgroup of an arbitrary abelian group. Conversely,
 an arbitrary decomposition into rational and p-adic quotient copies determines both
-multiplicities as the corresponding module ranks.
+multiplicities as the corresponding module ranks. The primary statements transport
+`IsAddPGroup.exists_addEquiv_ratCirclePrimarySum` and
+`AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum` through
+`ratCirclePrimaryEquivPadicQuotient`.
 
 ## Main results
 
 * `Module.Basis.exists_addEquiv_rat_padicQuotientSum`: classification of divisible groups.
 * `Module.Basis.exists_addEquiv_maxDivisible_rat_padicQuotientSum`: classification of the maximal
   divisible subgroup, with summands labelled by the caller's basis index types.
+* `IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum`: the p-primary classification.
+* `AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotientPrimarySum`: recover the primary
+  multiplicity.
 * `AddEquiv.lift_rank_quotient_torsion_eq_lift_mk_of_padicQuotient` and
   `AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient`: recover the rational and
   p-primary multiplicities from any p-adic quotient decomposition.
@@ -32,7 +40,7 @@ public section
 
 namespace TauCeti
 
-open scoped AddSubgroup DirectSum
+open scoped _root_.AddSubgroup DirectSum
 
 private noncomputable def pruferSumEquivPadicQuotientSum {ι : Nat.Primes → Type*} :
     (⨁ p : Nat.Primes, (ι p →₀ ratCirclePrimaryComponent p)) ≃+
@@ -137,5 +145,58 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotient
       Cardinal.lift.{u} (Cardinal.mk (ι p)) :=
   AddEquiv.lift_rank_torsionBy_eq_lift_mk
     (e.trans (AddEquiv.prodCongr (AddEquiv.refl _) pruferSumEquivPadicQuotientSum.symm)) p
+
+/-- A p-primary group with surjective multiplication by p is a direct sum of p-adic quotients,
+indexed by a basis of its p-torsion. The inverse identifies the canonical cyclic elements
+with the basis lines. -/
+theorem _root_.IsAddPGroup.exists_addEquiv_padicQuotientPrimarySum {p : ℕ} [Fact p.Prime]
+    {A ι : Type*} [AddCommGroup A] [Module (ZMod p) A[(p : ℤ)]]
+    (hA : IsAddPGroup p A) (hpdiv : Function.Surjective (fun x : A ↦ p • x))
+    (b : Module.Basis ι (ZMod p) A[(p : ℤ)]) :
+    ∃ e : A ≃+ (ι →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])),
+      ∀ (i : ι) (a : ZMod p),
+        e.symm (Finsupp.single i (Submodule.Quotient.mk ((a.val : ℚ_[p]) / p))) =
+          ((a • b i : A[(p : ℤ)]) : A) := by
+  have hdiv := AddCommGroup.isDivisible_primaryComponent_of_surjective_prime_nsmul
+    (A := A) p (fun q hq hqp ↦ by
+      have h : q = p := ((Nat.dvd_prime (Fact.out : p.Prime)).mp hqp).resolve_left hq.ne_one
+      simpa [h] using hpdiv)
+  rw [isAddPGroup_iff_primaryComponent_eq_top.mp hA] at hdiv
+  have : IsDivisibleBy A ℕ := (isDivisibleBy_iff_smul_surjective A ℕ).mpr
+    fun hn ↦ AddSubgroup.isDivisible_top_iff.mp hdiv _ hn
+  obtain ⟨e, he⟩ := hA.exists_addEquiv_ratCirclePrimarySum b
+  let E := Finsupp.mapRange.addEquiv (ι := ι) (ratCirclePrimaryEquivPadicQuotient p)
+  refine ⟨e.trans E, fun i a ↦ ?_⟩
+  rw [← ratCirclePrimaryEquivPadicQuotient_toRatCirclePrimaryComponent,
+    AddEquiv.symm_trans_apply]
+  have h : E (Finsupp.single i (ZMod.toRatCirclePrimaryComponent p a)) =
+      Finsupp.single i (ratCirclePrimaryEquivPadicQuotient p
+        (ZMod.toRatCirclePrimaryComponent p a)) := by
+    simp [E, Finsupp.mapRange.addEquiv_apply, Finsupp.mapRange_single]
+  rw [← h, AddEquiv.symm_apply_apply]
+  exact he i a
+
+/-- Every p-primary group with surjective multiplication by p admits a p-adic quotient
+decomposition whose index type lies in the universe of the original group. -/
+theorem _root_.IsAddPGroup.exists_nonempty_addEquiv_padicQuotientPrimarySum
+    {p : ℕ} [Fact p.Prime] {A : Type u} [AddCommGroup A]
+    (hA : IsAddPGroup p A) (hpdiv : Function.Surjective (fun x : A ↦ p • x)) :
+    ∃ ι : Type u, Nonempty (A ≃+ (ι →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))) := by
+  let := _root_.AddSubgroup.torsionBy.zmodModule (A := A) (n := p)
+  obtain ⟨s, ⟨b⟩⟩ := Module.Basis.exists_basis (K := ZMod p) (V := A[(p : ℤ)])
+  obtain ⟨e, _⟩ := hA.exists_addEquiv_padicQuotientPrimarySum hpdiv b
+  exact ⟨s, ⟨e⟩⟩
+
+/-- Any decomposition of an abelian group into copies of the p-adic quotient determines
+the index cardinality as the dimension of the p-torsion. -/
+theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotientPrimarySum
+    {p : ℕ} [Fact p.Prime] {A : Type u} {ι : Type v} [AddCommGroup A]
+    [Module (ZMod p) A[(p : ℤ)]]
+    (e : A ≃+ (ι →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))) :
+    Cardinal.lift.{v} (Module.rank (ZMod p) A[(p : ℤ)]) =
+      Cardinal.lift.{u} (Cardinal.mk ι) :=
+  AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum
+    (e.trans (Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient p).symm))
+    (Fact.out : p.Prime).one_lt
 
 end TauCeti

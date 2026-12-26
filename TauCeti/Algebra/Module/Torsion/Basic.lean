@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.PGroup
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.Algebra.GroupWithZero.Basic
@@ -63,6 +65,8 @@ submodule.
 ## Main definitions
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
+* `TauCeti.AddSubgroup.torsionByFinsuppEquiv`: torsion of a direct sum is the direct sum
+  of torsions.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
 * `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
   equals torsion by `gcd m n`.
@@ -199,6 +203,12 @@ theorem torsionBy_zero (A : Type*) [AddCommGroup A] :
     _root_.AddSubgroup.torsionBy A (0 : ℤ) = ⊤ :=
   _root_.Submodule.toAddSubgroup_eq_top.mpr (Submodule.torsionBy_zero ℤ A)
 
+/-- The subgroups killed by successive powers of an integer form an increasing family. -/
+theorem monotone_torsionBy_pow {A : Type*} [AddCommGroup A] (p : ℤ) :
+    Monotone (fun n : ℕ ↦ _root_.AddSubgroup.torsionBy A (p ^ n)) := by
+  intro m n h
+  exact Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow p h)
+
 end AddSubgroup
 
 end TauCeti
@@ -247,6 +257,15 @@ theorem torsionBy_pow_succ_le_zmultiples {A : Type*} [AddCommGroup A] {n : ℤ} 
 
 end AddSubgroup
 
+/-- The subgroups killed by powers of `p` exhaust an abelian `p`-group. -/
+theorem IsAddPGroup.iSup_torsionBy_pow_eq_top {p : ℕ} {A : Type*} [AddCommGroup A]
+    (hA : IsAddPGroup p A) : ⨆ n : ℕ, AddSubgroup.torsionBy A ((p : ℤ) ^ n) = ⊤ := by
+  apply top_unique
+  intro x _
+  obtain ⟨n, hn⟩ := hA x
+  apply AddSubgroup.mem_iSup_of_mem n
+  rwa [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]
+
 namespace TauCeti
 
 /-- The kernel of the `n`-th power map on a commutative group is the `n`-torsion subgroup of its
@@ -289,6 +308,36 @@ theorem torsionByPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, 
     (((torsionByPiEquiv A n).symm x : _root_.AddSubgroup.torsionBy (∀ i, A i) n) :
       ∀ i, A i) i = (x i).val :=
   by simp [torsionByPiEquiv]
+
+/-- Fixed-order torsion in a finitely supported direct sum is the direct sum of the
+fixed-order torsion subgroups. -/
+noncomputable def torsionByFinsuppEquiv (ι A : Type*) [AddCommGroup A] (n : ℤ) :
+    (ι →₀ _root_.AddSubgroup.torsionBy A n) ≃+
+      _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
+  let f := Finsupp.mapRange.addMonoidHom (ι := ι) (_root_.AddSubgroup.torsionBy A n).subtype
+  have hf : Function.Injective f :=
+    Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
+  have hr : f.range = _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
+    ext x
+    simp only [AddMonoidHom.mem_range, f, Finsupp.mapRange.addMonoidHom_apply]
+    rw [← Set.mem_range, Finsupp.range_mapRange]
+    simp [Finsupp.ext_iff, _root_.AddSubgroup.torsionBy, Submodule.mem_torsionBy_iff]
+  exact (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
+
+/-- The direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : ι →₀ _root_.AddSubgroup.torsionBy A n) (i : ι) :
+    (torsionByFinsuppEquiv ι A n x : ι →₀ A) i = (x i : A) := by
+  rfl
+
+/-- The inverse of the direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_symm_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : _root_.AddSubgroup.torsionBy (ι →₀ A) n) (i : ι) :
+    ((torsionByFinsuppEquiv ι A n).symm x i : A) = (x : ι →₀ A) i := by
+  simpa only [AddEquiv.apply_symm_apply] using
+    (torsionByFinsuppEquiv_apply_coe ι A n ((torsionByFinsuppEquiv ι A n).symm x) i).symm
 
 /-- Torsion by `a` inside the `b`-torsion subgroup is the ambient `a`-torsion when `a ∣ b`. -/
 def torsionByTorsionByEquiv {A : Type*} [AddCommGroup A] {a b : ℤ} (hab : a ∣ b) :

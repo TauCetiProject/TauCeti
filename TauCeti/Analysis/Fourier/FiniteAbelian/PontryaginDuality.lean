@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The standard pairing on `ℤ/n`, and the characters of a finite ring
@@ -41,6 +42,7 @@ any fixed nontrivial one.
   group preserves values.
 * `TauCeti.zmodPairing_apply`: `zmodPairing n a b = ZMod.toCircle (a b)`.
 * `TauCeti.zmodPairing_comm`: the pairing is symmetric.
+* `ZMod.isPrimitive_toCircle`: the standard circle-valued character is primitive.
 * `TauCeti.zmodPairing_eq_one_iff`: `e(a b / n) = 1` exactly when `a b = 0`; taking `b = 1`,
   the pairing is nondegenerate.
 * `AddChar.IsPrimitive.existsUnique_mulShift_eq`: every character is the shift of a given
@@ -82,6 +84,30 @@ theorem zmodPairing_eq_one_iff (a b : Multiplicative (ZMod n)) :
     zmodPairing n a b = 1 ↔ a.toAdd * b.toAdd = 0 := by
   rw [zmodPairing_apply]
   exact ZMod.injective_toCircle.eq_iff' (map_zero_eq_one _)
+
+/-- The standard `Circle`-valued additive character of `ZMod n` is primitive. -/
+theorem _root_.ZMod.isPrimitive_toCircle (n : ℕ) [NeZero n] :
+    (ZMod.toCircle (N := n)).IsPrimitive := by
+  apply AddChar.IsPrimitive.of_compMulHom (f := Circle.coeHom)
+  simpa only [ZMod.stdAddChar] using ZMod.isPrimitive_stdAddChar n
+
+variable {n} in
+/-- The dual of the inclusion of a cyclic group of order `m` into one of order `n`
+is reduction of residues modulo `m`. The inclusion multiplies a representative by `n / m`. -/
+theorem zmodPairing_natCast_div_mul {m : ℕ} [NeZero m] (h : m ∣ n)
+    (a : ZMod n) (b : ZMod m) :
+    zmodPairing n (ofAdd a) (ofAdd ((n / m * b.val : ℕ) : ZMod n)) =
+      zmodPairing m (ofAdd (ZMod.cast a)) (ofAdd b) := by
+  simp only [zmodPairing_apply, toAdd_ofAdd]
+  rw [← ZMod.natCast_zmod_val a, ZMod.cast_natCast h]
+  conv_rhs => rw [← ZMod.natCast_zmod_val b]
+  rw [← Nat.cast_mul, ← Nat.cast_mul]
+  apply Subtype.ext
+  rw [← ZMod.stdAddChar_apply, ← ZMod.stdAddChar_apply]
+  have he := ZMod.stdAddChar_intCast_natCast_mul (m := m) (n := n / m)
+    (Nat.mul_div_cancel' h).symm ((a.val * b.val : ℕ) : ℤ)
+  rw [← Int.natCast_mul, Int.cast_natCast, Int.cast_natCast] at he
+  simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using he
 
 end TauCeti
 
