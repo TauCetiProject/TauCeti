@@ -42,10 +42,13 @@ drafts [#31449](https://github.com/leanprover-community/mathlib4/pull/31449),
 * `FundamentalGroup.mapOfEq_comp`: the induced map of a composite is the composite of the
   induced maps.
 * `FundamentalGroup.mapOfEq_rfl`: along the reflexivity proof, `mapOfEq` is `map`.
+* `FundamentalGroup.ker_mapOfEq`: `mapOfEq` and `map` have the same kernel.
 * `FundamentalGroup.mapOfEq_id`: the identity map induces the identity under `mapOfEq`.
 * `FundamentalGroup.mapOfEq_congr`: `mapOfEq` depends only on the underlying continuous map.
 * `FundamentalGroup.mulEquivCast_apply_eq_mapOfEq`: transport along an equality of indices of a
   family of pointed spaces is induced by the cast homeomorphism.
+* `ContinuousMap.mapOfEq_fromPath_mk`: the induced map sends the class of a loop to the class
+  of its image.
 * `FundamentalGroup.mapOfEq_fromPath_eq_one_iff`: the induced map kills the class of a loop
   exactly when the image of the loop is nullhomotopic.
 * `FundamentalGroup.mapOfEq_fromPath_trans_symm`: the induced map on the class of a loop which runs
@@ -167,6 +170,13 @@ theorem mapOfEq_rfl (f : C(X, Y)) :
   rw [FundamentalGroup.mapOfEq_apply]
   exact Path.Homotopic.Quotient.cast_rfl_rfl _
 
+/-- Transporting the target basepoint does not change the kernel of the induced map. -/
+@[simp]
+theorem ker_mapOfEq (f : C(X, Y)) (h : f x = y) :
+    (FundamentalGroup.mapOfEq f h).ker = (FundamentalGroup.map f x).ker := by
+  subst h
+  rw [mapOfEq_rfl]
+
 /-- The map induced on fundamental groups by the identity continuous map is the identity. -/
 @[simp]
 theorem mapOfEq_id (h : (ContinuousMap.id X) x = x) (p : FundamentalGroup X x) :
@@ -230,6 +240,15 @@ theorem mapOfEq_mapOfEq_eq_mapOfEq_mapOfEq {A B C D : Type*} [TopologicalSpace A
       FundamentalGroup.mapOfEq g₂ hg₂ (FundamentalGroup.mapOfEq f₂ hf₂ p) := by
   rw [FundamentalGroup.mapOfEq_comp, FundamentalGroup.mapOfEq_comp]
   exact FundamentalGroup.mapOfEq_congr h _ _ p
+
+/-- The induced map `mapOfEq f h` sends the class of a loop `q` at `x` to the class of the image of
+`q` under `f`, read as a loop at `y` along `h : f x = y`. -/
+theorem _root_.ContinuousMap.mapOfEq_fromPath_mk (f : C(X, Y)) (h : f x = y) (q : Path x x) :
+    FundamentalGroup.mapOfEq f h (FundamentalGroup.fromPath (Path.Homotopic.Quotient.mk q)) =
+      FundamentalGroup.fromPath
+        (Path.Homotopic.Quotient.mk ((q.map f.continuous).cast h.symm h.symm)) := by
+  rw [FundamentalGroup.mapOfEq_apply, Path.Homotopic.Quotient.asHom_fromPath,
+    Path.Homotopic.Quotient.mk_cast, Path.Homotopic.Quotient.mk_map]
 
 /-- **A loop is killed exactly when its image is nullhomotopic.** The induced map `mapOfEq f h`
 sends the class of a loop `q` to `1` if and only if the image of `q` under `f` is homotopic,

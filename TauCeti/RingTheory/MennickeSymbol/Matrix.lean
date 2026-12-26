@@ -11,7 +11,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.OrientedRel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 public import TauCeti.RingTheory.MennickeSymbol.Dedekind
+import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Coprime
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
@@ -67,8 +69,9 @@ matrices, which Kubota and Bass–Milnor–Serre show to be a homomorphism over 
   by its conjugates under elementary matrices
   (`Ideal.IsMennickeSymbol.map_ofGL_conj_transvectionUnit_mul`).
 * `Ideal.IsMennickeSymbol.map_ofGL_conj_of_mem_elementarySubgroup`,
-  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`: conjugation by elementary and by diagonal
-  matrices of `GL₂(A)` preserves the value of a Mennicke symbol.
+  `Ideal.IsMennickeSymbol.map_ofGL_conj_diagonal`,
+  `Ideal.IsMennickeSymbol.map_ofGL_conj_permutationGL`: conjugation by elementary, diagonal and
+  permutation matrices of `GL₂(A)` preserves the value of a Mennicke symbol.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_orientedRel`: a Mennicke symbol takes equal values on
   matrices in oriented relation.
 * `Ideal.IsMennickeSymbol.map_ofGL_eq_of_row_one`: over a Dedekind domain, the value on
@@ -459,6 +462,33 @@ theorem map_ofGL_conj_diagonal (hs : IsMennickeSymbol s) (d : Fin 2 → Aˣ)
   · rw [ofGL_fst, hx', diagGL_mul_mul_inv_apply_self, ofGL_fst]
   · rw [ofGL_snd, hx', diagGL_mul_mul_inv_apply, ofGL_snd, Units.val_mul]
     ring
+
+open MennickePair TauCeti in
+/-- Conjugation by the permutation matrices of `GL₂(A)` does not change a Mennicke symbol on the
+matrices of `GL₂(A, I)`. -/
+theorem map_ofGL_conj_permutationGL (hs : IsMennickeSymbol s) (σ : Equiv.Perm (Fin 2))
+    (x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker)
+    (hx' : (x' : GL (Fin 2) A) =
+      permutationGL σ * (x : GL (Fin 2) A) * (permutationGL σ)⁻¹) :
+    s (ofGL x') = s (ofGL x) := by
+  rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+  · rw [_root_.map_one, one_mul, inv_one, mul_one] at hx'
+    exact congrArg (s ∘ ofGL) (Subtype.ext hx')
+  · let w : GL (Fin 2) A := transvectionWeylElement (zero_ne_one : (0 : Fin 2) ≠ 1)
+    let d : Fin 2 → Aˣ := (Pi.mulSingle (1 : Fin 2) (-1 : Aˣ))⁻¹
+    have hp : permutationGL (k := A) (Equiv.swap 0 1) = GeneralLinearGroup.diagonal d * w := by
+      dsimp only [w, d]
+      rw [transvectionWeylElement_eq_diagGL_mul_permutationGL, ← mul_assoc, ← _root_.map_mul,
+        inv_mul_cancel, _root_.map_one, one_mul]
+    let y : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker :=
+      MulAut.conjNormal w x
+    have hy : (x' : GL (Fin 2) A) =
+        GeneralLinearGroup.diagonal d * y * (GeneralLinearGroup.diagonal d)⁻¹ := by
+      simp only [hx', hp, y, MulAut.conjNormal_apply, _root_.mul_inv_rev, mul_assoc]
+    rw [hs.map_ofGL_conj_diagonal d y x' hy]
+    exact hs.map_ofGL_conj_of_mem_elementarySubgroup
+      (transvectionWeylElement_mem_elementarySubgroup (zero_ne_one : (0 : Fin 2) ≠ 1)) x y
+      (by simp [y, w])
 
 open MennickePair TauCeti in
 /-- Left multiplication by a conjugate `e k e⁻¹`, for `k` an elementary matrix at level `I` and `e`

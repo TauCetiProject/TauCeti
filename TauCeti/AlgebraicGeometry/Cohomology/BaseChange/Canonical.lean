@@ -18,7 +18,13 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 For any commuting square over `Spec R' ⟶ Spec R`, `cohomologyBaseChange` extends pullback
 to `R' ⊗_R Hⁿ(X, M) →ₗ[R'] Hⁿ(Y, g^* M)`.
 It is natural, commutes with connecting maps, and in degree zero agrees with scalar extension
-of pullback on global sections. On an open `U`, `cohomologyOnBaseChange` extends pullback to
+of pullback on global sections. If it is surjective in degree `n` and `R → R'` is surjective, every
+class in `Hⁿ(Y, g^* M)` lifts to `Hⁿ(X, M)`
+(`surjective_cohomologyPullback_of_surjective_cohomologyBaseChange`), and for `n = 0` every global
+section of `g^* M` lifts to `M`
+(`surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero`). Whether it is bijective
+depends only on the isomorphism class of `M` (`bijective_cohomologyBaseChange_of_iso`).
+On an open `U`, `cohomologyOnBaseChange` extends pullback to
 `R' ⊗_R Hⁿ(U, M) →ₗ[R'] Hⁿ(g⁻¹ U, g^* M)`. These maps commute with restriction and the
 Mayer-Vietoris connecting maps. On the top open this recovers the whole-scheme map via
 `cohomologyOnTopBaseLinearEquiv_comp_cohomologyOnBaseChange`.
@@ -130,6 +136,24 @@ theorem cohomologyMapBaseLinear_comp_cohomologyBaseChange {M N : X.Modules} (α 
     rw [cohomologyMapBaseLinear_apply, cohomologyMapBaseLinear_apply, cohomologyFunctor_map,
       cohomologyFunctor_map]
     exact (g.cohomologyPullback_cohomologyMap α n x).symm
+
+/-- Bijectivity of the base change map on `Hⁿ` is unchanged when the coefficient sheaf is
+replaced by an isomorphic one. -/
+theorem bijective_cohomologyBaseChange_of_iso {M N : X.Modules} (e : M ≅ N) (n : ℕ)
+    (h : Function.Bijective (cohomologyBaseChange H M n)) :
+    Function.Bijective (cohomologyBaseChange H N n) := by
+  set f := cohomologyBaseLinearEquivOfIso R e n
+  set f' := cohomologyBaseLinearEquivOfIso R' ((Scheme.Modules.pullback g).mapIso e) n
+  have hw : f'.toLinearMap ∘ₗ cohomologyBaseChange H M n =
+      cohomologyBaseChange H N n ∘ₗ (f.baseChange R R' _ _).toLinearMap := by
+    have h₁ : f.toLinearMap = cohomologyMapBaseLinear R X e.hom n :=
+      LinearMap.ext fun x ↦ cohomologyBaseLinearEquivOfIso_apply R e n x
+    have h₂ : f'.toLinearMap =
+        cohomologyMapBaseLinear R' Y ((Scheme.Modules.pullback g).map e.hom) n :=
+      LinearMap.ext fun x ↦ cohomologyBaseLinearEquivOfIso_apply R' _ n x
+    rw [h₂, LinearEquiv.coe_baseChange, h₁]
+    exact cohomologyMapBaseLinear_comp_cohomologyBaseChange H e.hom n
+  exact (LinearEquiv.bijective_iff_of_comp_eq (f.baseChange R R' _ _) f' hw).mpr h
 
 /-- The canonical base change map commutes with the connecting maps of a short exact sequence whose
 pullback is short exact. -/
@@ -323,6 +347,33 @@ theorem span_range_pullbackSections_of_surjective_cohomologyBaseChange_zero
   exact (range_sectionsPullbackExtend_app H M ⊤).symm.trans
     ((ModuleCat.epi_iff_range_eq_top _).mp
       (epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero H M h))
+
+/-- **Classes lift along a surjective base change.** If `R → R'` is surjective and the base change
+map on `Hⁿ` is surjective, then every class in `Hⁿ(Y, g^* M)` is the pullback of a class in
+`Hⁿ(X, M)`. -/
+theorem surjective_cohomologyPullback_of_surjective_cohomologyBaseChange (M : X.Modules) (n : ℕ)
+    (hR : Function.Surjective (algebraMap R R'))
+    (h : Function.Surjective (cohomologyBaseChange H M n)) :
+    Function.Surjective (g.cohomologyPullback M n) := by
+  intro y
+  obtain ⟨x, hx⟩ := h y
+  obtain ⟨w, rfl⟩ := TensorProduct.mk_surjective R (Cohomology M n) R' hR x
+  refine ⟨w, ?_⟩
+  simpa only [TensorProduct.mk_apply, cohomologyBaseChange_tmul, one_smul] using hx
+
+/-- **Sections lift along a surjective base change.** If `R → R'` is surjective and the base
+change map on `H⁰` is surjective, then every global section of `g^* M` is the pullback of a
+global section of `M`. -/
+theorem surjective_pullbackSections_of_surjective_cohomologyBaseChange_zero (M : X.Modules)
+    (hR : Function.Surjective (algebraMap R R'))
+    (h : Function.Surjective (cohomologyBaseChange H M 0)) :
+    Function.Surjective (g.pullbackSections M ⊤) := by
+  intro y
+  obtain ⟨x, hx⟩ := surjective_cohomologyPullback_of_surjective_cohomologyBaseChange H M 0 hR h
+    ((cohomologyZeroEquiv ((Scheme.Modules.pullback g).obj M)).symm y)
+  refine ⟨cohomologyZeroEquiv M x, ?_⟩
+  apply (cohomologyZeroEquiv ((Scheme.Modules.pullback g).obj M)).symm.injective
+  rw [← g.cohomologyZeroEquiv_cohomologyPullback, AddEquiv.symm_apply_apply, hx]
 
 /-- Under surjective zeroth cohomology base change, some global section has nonzero
 pullback if the base-changed module has nontrivial zeroth cohomology. -/

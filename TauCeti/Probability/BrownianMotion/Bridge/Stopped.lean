@@ -41,6 +41,8 @@ law of the bridge at time `a`.
 
 * `TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`: before time `a < 1`, the law of the bridge
   is the law of Brownian motion with density `p_{1-a}(f a, 0) / p_1(0, 0)`.
+* `TauCeti.IsBrownianBridge.absolutelyContinuous_map_stopAt`: before time `a < 1`, the law of the
+  bridge is absolutely continuous with respect to the law of Brownian motion.
 
 ## References
 
@@ -289,5 +291,14 @@ theorem IsBrownianBridge.map_stopAt_eq_withDensity {Ω Ω' : Type*} [MeasurableS
   have hJ := congrArg (fun μ : Measure (I → ℝ) ↦ μ.map J.restrict) (map_coe_stopAt_eq hb hB ha)
   rwa [Measure.map_map (Finset.measurable_restrict J) ContinuousMap.measurable_coeFun,
     Measure.map_map (Finset.measurable_restrict J) ContinuousMap.measurable_coeFun] at hJ
+
+/-- Before a fixed time `a < 1` the law of a Brownian bridge is absolutely continuous with respect
+to the law of Brownian motion: a null event of Brownian motion which depends only on the path up to
+time `a` is null for the bridge. -/
+theorem IsBrownianBridge.absolutelyContinuous_map_stopAt {Ω Ω' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] {b : Ω → C(I, ℝ)} {P : Measure Ω} {B : Ω' → C(I, ℝ)} {P' : Measure Ω'}
+    (hb : IsBrownianBridge b P) (hB : IsBrownianOnUnit B P') {a : I} (ha : (a : ℝ) < 1) :
+    P.map (fun ω ↦ stopAt a (b ω)) ≪ P'.map (fun ω ↦ stopAt a (B ω)) :=
+  hb.map_stopAt_eq_withDensity hB ha ▸ withDensity_absolutelyContinuous _ _
 
 end TauCeti

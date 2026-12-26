@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+public import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 public import TauCeti.Algebra.DualNumber.Units
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
 import Mathlib.Algebra.DualNumber

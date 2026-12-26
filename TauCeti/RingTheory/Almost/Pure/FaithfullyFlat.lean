@@ -11,10 +11,10 @@ public import TauCeti.RingTheory.Almost.Pure.Basic
 /-!
 # Almost faithfully flat algebras are almost pure
 
-Let `(V, m)` be a basic setup and `A` a commutative `V`-algebra whose almostification is a
-faithfully flat almost module. Then the structure map `V → A` is almost pure. This is the almost
-form of the purity of faithfully flat ring maps. For an algebra over a `V`-algebra `R`, the result
-applies to the setup `S.baseChange R`.
+Let `(V, m)` be a basic setup and `A` a `V`-algebra, not necessarily commutative, whose
+almostification is a faithfully flat almost module. Then the structure map `V → A` is almost pure.
+This is the almost form of the purity of faithfully flat ring maps. For an algebra over a
+`V`-algebra `R`, the result applies to the setup `S.baseChange R`.
 
 ## Main results
 
@@ -35,7 +35,7 @@ universe u
 
 namespace TauCeti.Almost.Module
 
-variable {V : Type u} [CommRing V] {S : BasicSetup V} {A : Type u} [CommRing A] [Algebra V A]
+variable {V : Type u} [CommRing V] {S : BasicSetup V} {A : Type u} [Ring A] [Algebra V A]
 
 /-- **An almost faithfully flat algebra is almost pure.** If the almostification of the `V`-algebra
 `A` is faithfully flat, then the structure map `V → A` is almost pure. -/
