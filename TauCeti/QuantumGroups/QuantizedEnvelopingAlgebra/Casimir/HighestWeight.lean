@@ -75,7 +75,7 @@ theorem eq_of_forall_e_smul_eq_zero_of_span_singleton_eq_top (hq : IsGenericQuan
     (hem : ∀ i, e D q i • m = 0) (hm0 : m ≠ 0) : mu = lam := by
   obtain ⟨φ, hφ⟩ := D.exists_isCasimirExponent
   have hM := isTypeOneWeightModule_of_span_singleton_eq_top hv he hspan
-  have hfin := isPositiveLocallyFinite_of_span_singleton_eq_top hq hv he hspan
+  have hfin := isPositiveLocallyFinite_of_span_singleton_eq_top hv he hspan
   obtain ⟨δ, hδ⟩ := exists_add_eq_of_weightSpace_ne_bot hq hv he hspan (mu := mu)
     fun h => hm0 (by simpa [h] using hm)
   have hmem : lam - mu ∈ AddSubmonoid.closure (Set.range D.root) :=
@@ -89,7 +89,10 @@ theorem eq_of_forall_e_smul_eq_zero_of_span_singleton_eq_top (hq : IsGenericQuan
 
 end HighestWeight
 
-/-- The quantum Casimir is `q^(φ(λ))` on `V(λ)`. -/
+/-- The quantum Casimir is `q^(φ(λ))` on `V(λ)`. The hypotheses `hM` and `hfin` hold by
+`isTypeOneWeightModule_irreducibleIntegrable` and `isPositiveLocallyFinite_irreducibleIntegrable`.
+-/
+@[simp]
 theorem casimirOperator_irreducibleIntegrable_apply (hq : IsGenericQuantumParameter q)
     (hM : IsTypeOneWeightModule D q (IrreducibleIntegrable D q lam))
     (hfin : IsPositiveLocallyFinite D q (IrreducibleIntegrable D q lam)) {φ : X → ℤ}

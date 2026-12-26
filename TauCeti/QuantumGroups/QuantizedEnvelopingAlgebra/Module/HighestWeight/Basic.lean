@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.GradedAction
 public import TauCeti.RingTheory.KrullSchmidt.Indecomposable
+import Mathlib.Data.Finsupp.Interval
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.LinearIndependent.NatSpan
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
@@ -35,6 +36,10 @@ and to the modules `V(λ)`.
   highest-weight vector is its `U⁻`-span.
 * `TauCeti.QuantizedEnvelopingAlgebra.span_list_prod_f_smul_eq_top`: a highest-weight module is
   spanned by the `F`-words `Fᵢ₁ ⋯ Fᵢₙ v`.
+* `TauCeti.QuantizedEnvelopingAlgebra.list_prod_e_smul_list_prod_f_smul_eq_zero`: on `v`, an
+  `E`-word kills an `F`-word whose degree in `Q⁺` is not at least its own.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: the
+  positive half acts locally finitely on a highest-weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_list_prod_e_smul_eq_zero_of_span_singleton_eq_top`:
   every vector of a highest-weight module is killed by all words of some length in the `Eᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.isTypeOneWeightModule_of_span_singleton_eq_top`:
@@ -44,8 +49,6 @@ and to the modules `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_add_eq_of_weightSpace_ne_bot`,
   `TauCeti.QuantizedEnvelopingAlgebra.finite_weightSpace_of_span_singleton_eq_top`: for generic
   `q`, a highest-weight module has weights in `λ - Q⁺` and finite-dimensional weight spaces.
-* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: for
-  generic `q`, the positive half acts locally finitely on a highest-weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_self_of_span_singleton_eq_top`: `M_λ = K v` for
   generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_of_span_singleton_eq_top`,
@@ -152,81 +155,100 @@ theorem span_list_prod_f_smul_eq_top (hv : v ∈ weightSpace D q M lam)
   rintro _ ⟨w, rfl⟩
   exact Submodule.subset_span ⟨w, rfl⟩
 
+/-- The degree in `Q⁺` of a word in the simple generators. -/
+local notation "deg" w => List.sum (List.map (fun i => Finsupp.single i (1 : ℕ)) w)
+
 variable (D q) in
-/-- The span of the `F`-words of length less than `n` on `v`. -/
-private noncomputable abbrev shortWords (v : M) (n : ℕ) : Submodule K M :=
-  Submodule.span K {m | ∃ w : List ι, w.length < n ∧ (w.map (f D q)).prod • v = m}
+/-- The span of the vectors `F_w v` for the words `w` with `deg w + δ = γ`. It is zero unless
+`δ ≤ γ`. -/
+private noncomputable abbrev wordsOfDegree (v : M) (δ γ : ι →₀ ℕ) : Submodule K M :=
+  Submodule.span K {m | ∃ w : List ι, (deg w) + δ = γ ∧ (w.map (f D q)).prod • v = m}
 
-omit [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] in
-private theorem shortWords_mono {m n : ℕ} (h : m ≤ n) :
-    shortWords D q v m ≤ shortWords D q v n :=
-  Submodule.span_mono fun _ ⟨w, hw, hv⟩ => ⟨w, hw.trans_le h, hv⟩
-
-/-- `Fⱼ` maps the span of the `F`-words of length less than `n` into that of length less than
-`n + 1`. -/
-private theorem f_smul_mem_shortWords (j : ι) {n : ℕ} {m : M} (hm : m ∈ shortWords D q v n) :
-    f D q j • m ∈ shortWords D q v (n + 1) := by
+private theorem f_smul_mem_wordsOfDegree (j : ι) {δ γ : ι →₀ ℕ} {m : M}
+    (hm : m ∈ wordsOfDegree D q v δ γ) :
+    f D q j • m ∈ wordsOfDegree D q v δ (Finsupp.single j 1 + γ) := by
   refine (Submodule.image_span_subset (Algebra.lsmul K K M (f D q j)) _ _).mpr ?_ ⟨m, hm, rfl⟩
-  rintro _ ⟨w, hw, rfl⟩
-  refine Submodule.subset_span ⟨j :: w, by simpa using hw, ?_⟩
+  rintro _ ⟨w, rfl, rfl⟩
+  refine Submodule.subset_span ⟨j :: w, by simp [add_assoc], ?_⟩
   rw [List.map_cons, List.prod_cons, mul_smul, Algebra.lsmul_coe]
 
-/-- `Eᵢ` sends an `F`-word of length `n` on `v` into the span of the shorter ones: it commutes past
-`Fⱼ` for `j ≠ i`, and it meets `Fᵢ` in a scalar on a weight vector. -/
-private theorem e_smul_list_prod_f_smul_mem_shortWords (hv : v ∈ weightSpace D q M lam)
+/-- `Eᵢ` lowers the degree of an `F`-word on `v` by `αᵢ`: it commutes past `Fⱼ` for `j ≠ i`, and it
+meets `Fᵢ` in a scalar on a weight vector. -/
+private theorem e_smul_list_prod_f_smul_mem_wordsOfDegree (hv : v ∈ weightSpace D q M lam)
     (he : ∀ i, e D q i • v = 0) (i : ι) (w : List ι) :
-    e D q i • (w.map (f D q)).prod • v ∈ shortWords D q v w.length := by
+    e D q i • (w.map (f D q)).prod • v ∈ wordsOfDegree D q v (Finsupp.single i 1) (deg w) := by
   induction w with
   | nil => simp [he]
   | cons j w ih =>
-    rw [List.map_cons, List.prod_cons, mul_smul, List.length_cons]
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, mul_smul]
     rcases eq_or_ne i j with rfl | hij
     · have h := e_smul_f_pow_succ_smul (list_prod_f_smul_mem_weightSpace hv w) i 0
       rw [zero_add, pow_one, pow_zero, one_smul] at h
       rw [h]
-      exact add_mem (f_smul_mem_shortWords i ih)
-        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨w, by simp, rfl⟩))
+      exact add_mem (f_smul_mem_wordsOfDegree i ih)
+        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨w, add_comm _ _, rfl⟩))
     · rw [← mul_smul, (commute_e_f D q hij).eq, mul_smul]
-      exact f_smul_mem_shortWords j ih
+      exact f_smul_mem_wordsOfDegree j ih
 
-private theorem e_smul_mem_shortWords (hv : v ∈ weightSpace D q M lam)
-    (he : ∀ i, e D q i • v = 0) (i : ι) {n : ℕ} {m : M} (hm : m ∈ shortWords D q v (n + 1)) :
-    e D q i • m ∈ shortWords D q v n := by
-  refine (Submodule.image_span_subset (Algebra.lsmul K K M (e D q i)) _ _).mpr ?_ ⟨m, hm, rfl⟩
-  rintro _ ⟨w, hw, rfl⟩
-  exact shortWords_mono (by omega) (e_smul_list_prod_f_smul_mem_shortWords hv he i w)
+private theorem list_prod_e_smul_mem_wordsOfDegree (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0) (u w : List ι) :
+    (u.map (e D q)).prod • (w.map (f D q)).prod • v ∈ wordsOfDegree D q v (deg u) (deg w) := by
+  induction u with
+  | nil => exact Submodule.subset_span ⟨w, by simp, by simp⟩
+  | cons i u ih =>
+    simp only [List.map_cons, List.prod_cons, List.sum_cons, mul_smul]
+    refine (Submodule.image_span_subset (Algebra.lsmul K K M (e D q i)) _ _).mpr ?_ ⟨_, ih, rfl⟩
+    rintro _ ⟨w', hw', rfl⟩
+    refine Submodule.span_mono ?_ (e_smul_list_prod_f_smul_mem_wordsOfDegree hv he i w')
+    rintro _ ⟨w'', hw'', rfl⟩
+    exact ⟨w'', by rw [← add_assoc, hw'', hw'], rfl⟩
 
-/-- Every word of length `n` in the `Eᵢ` kills the `F`-words of length less than `n` on `v`. -/
-private theorem list_prod_e_smul_eq_zero_of_mem_shortWords (hv : v ∈ weightSpace D q M lam)
-    (he : ∀ i, e D q i • v = 0) (w : List ι) {m : M} (hm : m ∈ shortWords D q v w.length) :
-    (w.map (e D q)).prod • m = 0 := by
-  induction w using List.reverseRecOn generalizing m with
-  | nil =>
-    have : shortWords D q v 0 = ⊥ :=
-      Submodule.span_eq_bot.mpr fun _ ⟨w, hw, _⟩ => absurd hw (Nat.not_lt_zero _)
-    simpa [this] using hm
-  | append_singleton w i ih =>
-    rw [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton, mul_smul]
-    exact ih (e_smul_mem_shortWords hv he i (by simpa using hm))
+/-- On a vector `v` of some weight killed by every `Eᵢ`, an `E`-word kills an `F`-word unless each
+letter occurs at least as often in the `F`-word as in the `E`-word. -/
+theorem list_prod_e_smul_list_prod_f_smul_eq_zero (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0) {u w : List ι} (h : ¬ (deg u) ≤ deg w) :
+    (u.map (e D q)).prod • (w.map (f D q)).prod • v = 0 := by
+  have hbot : wordsOfDegree D q v (deg u) (deg w) = ⊥ :=
+    Submodule.span_eq_bot.mpr fun _ ⟨_, hw, _⟩ => (h (hw ▸ le_add_self)).elim
+  exact (Submodule.mem_bot K).mp (hbot ▸ list_prod_e_smul_mem_wordsOfDegree hv he u w)
 
 /-- Every vector of a highest-weight module is killed by all words of some length in the `Eᵢ`. -/
 theorem exists_list_prod_e_smul_eq_zero_of_span_singleton_eq_top
     (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
     (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) (m : M) :
     ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0 := by
-  suffices h : ∃ n, m ∈ shortWords D q v n by
-    obtain ⟨n, hn⟩ := h
-    exact ⟨n, fun w hw => list_prod_e_smul_eq_zero_of_mem_shortWords hv he w (hw ▸ hn)⟩
-  rw [← Submodule.mem_iSup_of_directed (shortWords D q v)
-    (Monotone.directed_le fun _ _ => shortWords_mono)]
-  have hle : Submodule.span K (Set.range fun w : List ι => (w.map (f D q)).prod • v) ≤
-      ⨆ n, shortWords D q v n := by
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨w, rfl⟩
-    exact Submodule.mem_iSup_of_mem (w.length + 1)
-      (Submodule.subset_span ⟨w, Nat.lt_succ_self _, rfl⟩)
-  rw [span_list_prod_f_smul_eq_top hv he hspan] at hle
-  exact hle Submodule.mem_top
+  suffices h : ∃ l : ℕ, ∀ w : List ι, l ≤ w.length → (w.map (e D q)).prod • m = 0 by
+    obtain ⟨l, hl⟩ := h
+    exact ⟨l, fun w hw => hl w hw.ge⟩
+  have hm := span_list_prod_f_smul_eq_top hv he hspan ▸ Submodule.mem_top (x := m)
+  induction hm using Submodule.span_induction with
+  | mem _ h =>
+    obtain ⟨w, rfl⟩ := h
+    refine ⟨w.length + 1, fun u hu => list_prod_e_smul_list_prod_f_smul_eq_zero hv he fun h => ?_⟩
+    have := Finsupp.degree_mono h
+    simp [map_list_sum, Function.comp_def] at this
+    omega
+  | zero => exact ⟨0, fun _ _ => smul_zero _⟩
+  | add a b _ _ ha hb =>
+    obtain ⟨l, hl⟩ := ha
+    obtain ⟨l', hl'⟩ := hb
+    exact ⟨max l l', fun w hw => by rw [smul_add, hl w (by omega), hl' w (by omega), add_zero]⟩
+  | smul c a _ ha =>
+    obtain ⟨l, hl⟩ := ha
+    exact ⟨l, fun w hw => by rw [smul_comm, hl w hw, smul_zero]⟩
+
+/-- The positive half acts locally finitely on a highest-weight module, for every `q`. -/
+theorem isPositiveLocallyFinite_of_span_singleton_eq_top (hv : v ∈ weightSpace D q M lam)
+    (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
+    IsPositiveLocallyFinite D q M := by
+  refine isPositiveLocallyFinite_of_span_eq_top (span_list_prod_f_smul_eq_top hv he hspan) ?_
+  rintro _ ⟨w, rfl⟩
+  refine (Set.finite_Iic (deg w)).subset fun γ ⟨x, hx, hxm⟩ => Set.mem_Iic.mpr ?_
+  by_contra hγ
+  refine hxm ((Submodule.mem_bot K).mp (positiveHalf_smul_mem_of_forall_words ?_ hx))
+  rintro u rfl
+  exact (Submodule.mem_bot K).mpr (list_prod_e_smul_list_prod_f_smul_eq_zero hv he hγ)
 
 /-- A subspace of a highest-weight module containing every `(f_γ)⁻ v` is everything. -/
 private theorem eq_top_of_forall_mem (hv : v ∈ weightSpace D q M lam)
@@ -286,15 +308,6 @@ theorem exists_add_eq_of_weightSpace_ne_bot (hq : IsGenericQuantumParameter q)
       Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ⟨γ, sub_add_cancel lam _⟩
         (negativeHalf_smul_mem_weightSpace hv hx (sub_add_cancel lam _)))
   exact (iSupIndep_weightSpace hq).mem_of_biSup_eq_top htop h
-
-/-- For generic `q`, the positive half acts locally finitely on a highest-weight module. -/
-theorem isPositiveLocallyFinite_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
-    (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
-    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
-    IsPositiveLocallyFinite D q M :=
-  (isTypeOneWeightModule_of_span_singleton_eq_top hv he
-    hspan).isPositiveLocallyFinite_of_forall_exists_add_eq fun _ =>
-      exists_add_eq_of_weightSpace_ne_bot hq hv he hspan
 
 /-- For generic `q`, the weight spaces of a highest-weight module are finite-dimensional. -/
 theorem finite_weightSpace_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
