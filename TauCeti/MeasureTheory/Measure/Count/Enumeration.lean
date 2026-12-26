@@ -50,8 +50,8 @@ theorem sum_dirac_apply_singleton {ι X : Type*}
 mass `k`. -/
 theorem sum_ite_dirac_apply_univ {X : Type*} [MeasurableSpace X] (k : ℕ∞) (x : ℕ → X) :
     (Measure.sum fun n : ℕ ↦ if (n : ℕ∞) < k then Measure.dirac (x n) else 0) univ = k := by
-  rw [Measure.sum_apply _ .univ, ← Set.encard_setOf_natCast_lt k, ← ENNReal.tsum_set_one,
-    tsum_subtype _ fun _ ↦ (1 : ℝ≥0∞), Set.encard_setOf_natCast_lt]
+  rw [Measure.sum_apply _ .univ]
+  conv_rhs => rw [← Set.encard_setOf_natCast_lt k, ← ENNReal.tsum_indicator_one]
   refine tsum_congr fun n ↦ ?_
   by_cases hn : (n : ℕ∞) < k <;> simp [hn]
 

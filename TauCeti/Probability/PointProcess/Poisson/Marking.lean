@@ -170,6 +170,8 @@ theorem IsPoissonRandomMeasure.sum_ite_dirac_prodMk_of_map_eq_prod
   have hjoint := hgerm.prodMk (Measurable.of_eval hG)
   have hmeas := hF.comp hjoint
   refine hmarked.of_identDistrib hmeas ⟨measurable_id.aemeasurable, hmeas.aemeasurable, ?_⟩
+  -- By definition the germ-grain measure is uncurry F applied to the enumeration and marks.
+  -- Expose this composition so map_map lets us use the joint law hind.
   change _ = P.map (Function.uncurry F ∘ fun ω ↦ ((κ ω, X ω), G ω))
   rw [Measure.map_id, ← Measure.map_map hF hjoint, hind,
     Measure.map_uncurry_prod_eq_bind_map _ _ hF.aemeasurable,
