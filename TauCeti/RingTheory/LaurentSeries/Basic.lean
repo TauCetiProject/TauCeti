@@ -353,6 +353,7 @@ theorem mapRingHom_comp_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring 
 
 open Matrix in
 /-- Coefficientwise maps commute with the maps `GLₙ(R⟦X⟧) → GLₙ(R⸨X⸩)`. -/
+@[simp]
 theorem map_mapRingHom_map_algebraMap {R S n : Type*} [CommRing R] [CommRing S] [Fintype n]
     [DecidableEq n] (f : R →+* S) (g : GL n R⟦X⟧) :
     GeneralLinearGroup.map (HahnSeries.mapRingHom f)

@@ -227,9 +227,8 @@ theorem majorizes_robinHood_right [Fintype ι] [IsOrderedAddMonoid M] {x : ι �
   -- The reverse transfer is a Robin Hood transfer.
   suffices δ ≤ robinHood x i j δ j - robinHood x i j δ i by
     simpa using majorizes_robinHood hδ this
-  rw [robinHood_apply_left x hij, robinHood_apply_right x hij, ← sub_nonneg]
-  convert sub_nonneg.2 hδ' using 1
-  abel
+  rw [robinHood_apply_left x hij, robinHood_apply_right x hij]
+  grind
 
 /-- A transfer of a positive amount larger than the difference `x i - x j` from the coordinate `i`
 to a different coordinate `j` gives a vector that is not majorized by `x`. -/
@@ -237,21 +236,12 @@ theorem not_majorizes_robinHood_left [Fintype ι] [IsOrderedAddMonoid M] {x : ι
     {δ : M} (hij : i ≠ j) (hδ : 0 < δ) (hδ' : x i - x j < δ) :
     ¬ Majorizes (robinHood x i j δ) x := by
   intro h
-  -- Truncate at the larger of the two coordinates.
+  -- Truncate at the larger of the two coordinates; only the summands at `i` and `j` differ.
   have hle := (majorizes_iff_forall_sum_min_le.1 h).2 (max (x i) (x j))
   rw [← sub_nonneg, ← sum_sub_distrib, Fintype.sum_eq_add i j hij fun k hk ↦ by
       rw [robinHood_apply_of_ne x hk.1 hk.2, sub_self],
-    robinHood_apply_left x hij, robinHood_apply_right x hij, min_eq_right (le_max_left _ _),
-    min_eq_right (le_max_right _ _),
-    min_eq_right ((sub_le_self _ hδ.le).trans (le_max_left _ _)),
-    min_eq_left (max_le (sub_lt_iff_lt_add'.1 hδ').le (le_add_of_nonneg_right hδ.le))] at hle
-  rcases max_cases (x i) (x j) with ⟨hm, _⟩ | ⟨hm, _⟩ <;> rw [hm] at hle
-  · refine (sub_neg.2 hδ').not_ge ?_
-    convert hle using 1
-    abel
-  · refine (neg_lt_zero.2 hδ).not_ge ?_
-    convert hle using 1
-    abel
+    robinHood_apply_left x hij, robinHood_apply_right x hij] at hle
+  grind
 
 end LinearOrder
 

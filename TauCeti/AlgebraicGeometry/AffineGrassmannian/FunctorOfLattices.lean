@@ -140,7 +140,7 @@ theorem latticeFunctor_map_apply {A B : CommAlgCat.{u} R} (f : A ⟶ B)
   ConcreteCategory.congr_hom ((latticeFunctor R n).map_id A) Λ
 
 /-- Base change of lattices along a composite is the composite of the base changes. -/
-theorem latticeMap_comp {A B C : CommAlgCat.{u} R} (f : A ⟶ B) (g : B ⟶ C)
+@[simp] theorem latticeMap_comp {A B C : CommAlgCat.{u} R} (f : A ⟶ B) (g : B ⟶ C)
     (Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩)) :
     latticeMap n (f ≫ g) Λ = latticeMap n g (latticeMap n f Λ) :=
   ConcreteCategory.congr_hom ((latticeFunctor R n).map_comp f g) Λ
@@ -162,7 +162,7 @@ theorem latticeMap_map_algebraMap_smul {A B : CommAlgCat.{u} R} (f : A ⟶ B)
     latticeMap n f (GeneralLinearGroup.map (algebraMap A⟦X⟧ A⸨X⸩) g • Λ) =
       GeneralLinearGroup.map (algebraMap B⟦X⟧ B⸨X⸩)
         (GeneralLinearGroup.map (PowerSeries.map f.hom.toRingHom) g) • latticeMap n f Λ := by
-  rw [latticeMap_smul, LaurentSeries.map_mapRingHom_map_algebraMap]
+  simp
 
 /-- The standard lattice is preserved by every coefficient map. -/
 @[simp] theorem latticeMap_standard {A B : CommAlgCat.{u} R} (f : A ⟶ B) :

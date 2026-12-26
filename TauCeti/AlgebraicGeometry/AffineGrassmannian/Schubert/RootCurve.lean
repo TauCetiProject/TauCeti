@@ -74,12 +74,11 @@ private theorem latticeMap_mul_transvectionUnit_smul_standard (g : GL (Fin n) R�
       (GeneralLinearGroup.map (HahnSeries.mapRingHom (algebraMap R B)) g *
         transvectionUnit hij (HahnSeries.single (-m) (f.hom a))) •
           standard B⟦X⟧ B⸨X⸩ (Fin n) := by
-  have hf : (f.hom.toRingHom : A →+* B).comp (algebraMap R A) = algebraMap R B :=
-    f.hom.comp_algebraMap
-  rw [latticeMap_smul, latticeMap_standard, map_mul, map_transvectionUnit,
-    HahnSeries.mapRingHom_single, ← MonoidHom.comp_apply, ← GeneralLinearGroup.map_comp,
-    ← HahnSeries.mapRingHom_comp, hf]
-  simp
+  have hf : HahnSeries.mapRingHom (Γ := ℤ) (algebraMap R B) =
+      (HahnSeries.mapRingHom f.hom.toRingHom).comp (HahnSeries.mapRingHom (algebraMap R A)) := by
+    rw [← HahnSeries.mapRingHom_comp]
+    exact congrArg _ f.hom.comp_algebraMap.symm
+  simp [hf]
 
 /-- **The root curve** through the lattice `g R⟦X⟧ⁿ` in the direction of the root `eᵢ - eⱼ`: the
 morphism from the affine line over `R` to the lattice functor of `GL_n` which sends `a ∈ A` to the
@@ -143,10 +142,13 @@ private theorem hasRelativePosition_latticeRootCurve_app (g : GL (Fin n) R⟦X�
         HahnSeries.single (-m : ℤ) c := by
       simp [HahnSeries.ofPowerSeries_C, HahnSeries.C_apply]
     have hr : robinHood lam i j (m : ℤ) = lam - m • (Pi.single i 1 - Pi.single j 1) := by
-      rw [robinHood_def, smul_sub, ← Pi.single_smul, ← Pi.single_smul, nsmul_one,
-        sub_sub_eq_add_sub, sub_add_eq_add_sub]
-    rw [← one_smul (GL (Fin n) K⸨X⸩) (standard K⟦X⟧ K⸨X⸩ (Fin n)), smul_smul, mul_one,
-      hasRelativePosition_smul_standard_iff, inv_one, one_mul, hr, ← hC]
+      ext l
+      simp only [robinHood_def, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, Pi.single_apply]
+      split_ifs <;> simp
+    -- Write the standard lattice as its translate by `1` to apply the double coset form.
+    suffices HasRelativePosition _ _ ((1 : GL (Fin n) K⸨X⸩) • standard K⟦X⟧ K⸨X⸩ (Fin n)) _ by
+      simpa only [one_smul] using this
+    rw [hasRelativePosition_smul_standard_iff, inv_one, one_mul, hr, ← hC]
     simp only [LaurentSeries.algebraMap_isUnit_X_unit_eq_unitX]
     exact diagGL_zpow_mul_transvectionUnit_mem_doubleCoset_sub hπ hij hm
       (Units.map (PowerSeries.C : K →+* K⟦X⟧).toMonoidHom (Units.mk0 c hc))
