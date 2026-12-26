@@ -18,14 +18,15 @@ import TauCeti.CategoryTheory.Comma.Over.Pullback
 Let `R` be a henselian local ring with residue field `κ` and `G` a smooth group scheme over
 `Spec R`. A `G`-torsor `X`, for any topology coarser than the fpqc topology, is smooth over `R`, so
 by Hensel's lemma every `κ`-point of its special fibre lifts to a section: `X` has a section exactly
-when its special fibre has one. From here on, let all torsors be for the fppf topology. The special
-fibre determines a `G`-torsor up to isomorphism when `G` is affine: the equivariant morphisms
-`X ⟶ Y` are the sections of the contracted product `X ×^G Y`, which is again smooth over `R`, so an
-equivariant morphism of special fibres implies an equivariant morphism over `R`. This is the
-injectivity of the restriction map `H¹(R, G) → H¹(κ, G)`.
+when its special fibre has one. When `G` is affine, the special fibre determines an fppf `G`-torsor
+up to isomorphism: for fppf torsors `X` and `Y` the equivariant morphisms `X ⟶ Y` are the sections
+of the contracted product `X ×^G Y`, which is again smooth over `R`, so an equivariant morphism of
+special fibres implies an equivariant morphism over `R`. This is the injectivity of the restriction
+map `H¹(R, G) → H¹(κ, G)` for the fppf topology.
 
 When `κ` is finite, Lang's theorem supplies `κ`-points. So for `G` smooth and commutative with
-connected special fibre every `G`-torsor has a section over `R`, and `H¹(R, G) = 1` for `G` affine.
+connected special fibre every `G`-torsor, for any topology coarser than the fpqc topology, has a
+section over `R`, and `H¹(R, G) = 1` for the fppf topology and `G` affine.
 This applies to the completed local rings `𝒪_v` of a curve over a finite field. Smoothness of `G`
 cannot be dropped: over `R = 𝔽_p⟦t⟧`, the kernel `α_p` of Frobenius on the additive group is
 connected and finite flat, but `x ^ p = t` defines an `α_p`-torsor with no section.

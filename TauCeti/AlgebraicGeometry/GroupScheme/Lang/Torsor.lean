@@ -14,10 +14,11 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 # Torsors over a finite field
 
 Let `G` be a group scheme over a finite field `k` with `q` elements, `F` the `q`-power Frobenius and
-`X` a `G`-torsor for any topology on schemes. A point `x` of `X` over a nonempty `k`-scheme `T`
-differs from its Frobenius transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is
-fixed by Frobenius exactly when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational
-point. So `X` has a rational point if and only if this equation has a solution `g` over `T`
+`X` a pseudo-torsor under `G`: the morphism `(g, x) ↦ (g • x, x)` is an isomorphism
+`G × X ≅ X × X`. A point `x` of `X` over a nonempty `k`-scheme `T` differs from its Frobenius
+transform by a point `c` of `G`, `F(x) = c • x`. The point `g • x` is fixed by Frobenius exactly
+when `F(g) * c = g`, and a Frobenius-fixed point comes from a rational point. So `X` has a rational
+point if and only if this equation has a solution `g` over `T`
 (`TauCeti.GroupScheme.nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq`).
 
 For commutative `G` the equation says `F(g) / g = c⁻¹`, so it is solved over an algebraic closure
@@ -30,8 +31,7 @@ the fppf topology this says that there is a single class of torsors under the sh
 ## Main results
 
 * `TauCeti.GroupScheme.nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq`: the
-  Frobenius criterion for a torsor under an arbitrary group scheme, for any topology, to have a
-  rational point.
+  Frobenius criterion for a pseudo-torsor under an arbitrary group scheme to have a rational point.
 * `TauCeti.GroupScheme.nonempty_rationalPoint_of_isTorsor`: torsors under a connected commutative
   group scheme locally of finite presentation over a finite field have a rational point, for every
   topology coarser than the fpqc topology.
@@ -57,13 +57,14 @@ variable (k : Type u) [Field k] {p : ℕ} [Fact p.Prime] [CharP k p] (a : ℕ)
   (ha : Nat.card k = p ^ a) {G : Grp (Over (Spec (.of k)))} {X : Over (Spec (.of k))}
   [ModObj G.X X]
 
-/-- **The Frobenius criterion for rational points of a torsor.** Let `J` be any topology on schemes,
-`X` a torsor for `J` under a group scheme `G` over the finite field `k`, `x` a point of `X` over a
-nonempty `k`-scheme `T`, and `c` the point of `G` with `F(x) = c • x`. Then `X` has a rational
-point if and only if `F(g) * c = g` for some point `g` of `G` over `T`. -/
+/-- **The Frobenius criterion for rational points of a pseudo-torsor.** Let `G` be a group scheme
+over the finite field `k` and `X` a `k`-scheme with an action of `G` for which
+`(g, x) ↦ (g • x, x)` is an isomorphism, for example a `G`-torsor for any topology. Let `x` be a
+point of `X` over a nonempty `k`-scheme `T`, and `c` a point of `G` over `T` with `F(x) = c • x`.
+Then `X` has a rational point if and only if `F(g) * c = g` for some point `g` of `G` over `T`. -/
 theorem nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq
-    {J : GrothendieckTopology Scheme.{u}} (h : (J.over (Spec (.of k))).IsTorsor G X)
-    {T : Over (Spec (.of k))} [Nonempty T.left] (x : T ⟶ X) (c : T ⟶ G.X)
+    [IsIso (ModObj.leftSMul G.X X)] {T : Over (Spec (.of k))} [Nonempty T.left] (x : T ⟶ X)
+    (c : T ⟶ G.X)
     (hc : qPowerFrobeniusOver k a ha _ ≫ x = c • x) :
     Nonempty (𝟙_ (Over (Spec (.of k))) ⟶ X) ↔
       ∃ g : T ⟶ G.X, (qPowerFrobeniusOver k a ha _ ≫ g) * c = g := by
@@ -73,9 +74,8 @@ theorem nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq
     rw [ModObj.comp_smul, hc, mul_smul]
   constructor
   · rintro ⟨y⟩
-    obtain ⟨g, hg, -⟩ := h.existsUnique_smul_eq x (toUnit _ ≫ y)
-    refine ⟨g, (h.existsUnique_smul_eq x (toUnit _ ≫ y)).unique ?_ hg⟩
-    rw [← key, hg, ← Category.assoc, comp_toUnit]
+    refine ⟨lift x (toUnit _ ≫ y) ≫ ModObj.diff G.X X, (ModObj.eq_lift_diff_iff G.X x _ _).2 ?_⟩
+    rw [← key, ModObj.lift_diff_smul, ← Category.assoc, comp_toUnit]
   · rintro ⟨g, hg⟩
     -- Restrict the fixed point `g • x` to the residue field of a point of `T`.
     obtain ⟨t⟩ := ‹Nonempty T.left›
@@ -124,7 +124,8 @@ theorem nonempty_rationalPoint_of_isTorsor [Finite k] [IsCommMonObj G.X]
   let g : T ⟶ G.X := Over.homMk g₀ (by rw [← Over.w L, reassoc_of% hg₀, Over.w])
   have hg : (qPowerFrobeniusOver k a ha T ≫ g) / g = c⁻¹ :=
     (comp_langMap_hom_hom_hom k a ha (G := G') g).symm.trans (Over.OverMorphism.ext hg₀)
-  refine (nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq k a ha h x c
+  have := h.isIso_leftSMul
+  refine (nonempty_rationalPoint_iff_exists_qPowerFrobeniusOver_comp_mul_eq k a ha x c
     hc.symm).2 ⟨g, ?_⟩
   rw [div_eq_iff_eq_mul.1 hg, inv_mul_cancel_comm]
 
