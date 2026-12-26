@@ -938,6 +938,38 @@ theorem inr_biprodGenericIso_hom :
   exact Prod.ext (congrArg (fun k ↦ k.hom v) (biprodGenericIso_hom_fst g h))
     (congrArg (fun k ↦ k.hom v) (biprodGenericIso_hom_snd g h))
 
+@[reassoc (attr := simp)]
+theorem biprodGenericIso_inv_fst :
+    (biprodGenericIso g h).inv ≫ (genericFiber X).map biprod.fst =
+      (genericFiber X).map biprod.fst ≫ g.inv := by
+  rw [← Iso.symm_hom, biprodGenericIso_symm, biprodGenericIso_hom_fst, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem biprodGenericIso_inv_snd :
+    (biprodGenericIso g h).inv ≫ (genericFiber X).map biprod.snd =
+      (genericFiber X).map biprod.snd ≫ h.inv := by
+  rw [← Iso.symm_hom, biprodGenericIso_symm, biprodGenericIso_hom_snd, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem inl_biprodGenericIso_inv :
+    (genericFiber X).map biprod.inl ≫ (biprodGenericIso g h).inv =
+      g.inv ≫ (genericFiber X).map biprod.inl := by
+  rw [← Iso.symm_hom, biprodGenericIso_symm, inl_biprodGenericIso_hom, Iso.symm_hom]
+
+@[reassoc (attr := simp)]
+theorem inr_biprodGenericIso_inv :
+    (genericFiber X).map biprod.inr ≫ (biprodGenericIso g h).inv =
+      h.inv ≫ (genericFiber X).map biprod.inr := by
+  rw [← Iso.symm_hom, biprodGenericIso_symm, inr_biprodGenericIso_hom, Iso.symm_hom]
+
+@[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_inv
+    (v : ((genericFiber X).obj (E' ⊞ F')).obj) :
+    genericFiberBiprodEquiv E F ((biprodGenericIso g h).inv.hom v) =
+      (g.inv.hom ((genericFiberBiprodEquiv E' F' v).1),
+        h.inv.hom ((genericFiberBiprodEquiv E' F' v).2)) := by
+  rw [← Iso.symm_hom, biprodGenericIso_symm, genericFiberBiprodEquiv_biprodGenericIso_hom,
+    Iso.symm_hom, Iso.symm_hom]
+
 end Biprod
 
 end
