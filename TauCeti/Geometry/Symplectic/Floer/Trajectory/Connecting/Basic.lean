@@ -106,6 +106,11 @@ theorem right_mem (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : IsClos
     x₁ t ∈ K :=
   hK.mem_of_tendsto (h.tendstoUniformly_atTop.tendsto_at t) (.of_forall fun _ ↦ h.mem _)
 
+/-- A connecting trajectory in `K` is a connecting trajectory in every larger set. -/
+theorem mono {K' : Set V} (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) (hK : K ⊆ K') :
+    ω.IsConnectingTrajectory H J K' x₀ x₁ u :=
+  { h with mem := fun z ↦ hK (h.mem z) }
+
 /-- The negative end of a connecting trajectory has period one. -/
 theorem left_periodic (h : ω.IsConnectingTrajectory H J K x₀ x₁ u) : Periodic x₀ 1 := fun t ↦
   tendsto_nhds_unique (h.tendstoUniformly_atBot.tendsto_at (t + 1))

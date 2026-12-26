@@ -42,14 +42,15 @@ sections `ξ` for which `w_R + ξ` still does so are the kernel of the neck cons
 Conversely, given the uniqueness property above, a sequence of Floer cylinders converging to the
 broken trajectory eventually lies in this family, after translations tending to zero: this is
 proved in `TauCeti.Geometry.Symplectic.Floer.Gluing.Surjectivity`, with the precise notion of
-convergence. The regularity of the family in `R`, and whether different large `R` give cylinders
-that differ by more than a translation, are not addressed here.
+convergence. The family depends continuously on `R`
+(`TauCeti.Geometry.Symplectic.Floer.Gluing.Family`). Whether different large `R` give cylinders that
+differ by more than a translation is not addressed here.
 
 The proof is the Newton step of `TauCeti.Geometry.Symplectic.Floer.Gluing` for the right inverse of
 `D_{w_R}` whose range is the kernel of the neck constraints. That right inverse is bounded
 independently of `R`, since `D_{w_R}` together with the neck constraints is uniformly invertible
 (`TauCeti.SymplecticForm.`
-`exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint`).
+`exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint_of_fderiv`).
 
 ## References
 
@@ -67,7 +68,7 @@ open scoped ENNReal NNReal
 namespace TauCeti.SymplecticForm
 
 open Floer CylinderSobolev
-open StripSobolev (stripMeasure jet nontrivial_Lp_stripMeasure)
+open StripSobolev (stripMeasure jet)
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {J : ℝ → V → V →L[ℝ] V} {H : ℝ → V → ℝ} {x : ℝ → V}
@@ -133,21 +134,12 @@ theorem exists_eventually_exists_neckConstraint_eq_zero_ae_floer_preglue_add (ω
             0) ↔ η = ξ R) := by
   have hu1 : ContDiff ℝ 1 u := hu.of_le (by norm_num)
   have hv1 : ContDiff ℝ 1 v := hv.of_le (by norm_num)
-  have : Nontrivial V := ⟨_, 0, fun h ↦ hlu ((congrArg lu h).trans (map_zero lu))⟩
-  have : Nontrivial (Lp V q stripMeasure) := nontrivial_Lp_stripMeasure hqt
   obtain ⟨hux, hdux, hvx, hdvx⟩ := ω.tendstoUniformly_atTop_and_atBot_of_exp_bounds hHp hxp huper
     hvper hκ hue hdue hve hdve
-  -- The infinitesimal translations lie in the kernels, and cross the levels of `lu` and `lv`.
-  obtain ⟨ζu, hζu, hζu0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
-    hH hJ hu huper huF (ω.memLp_floerJetCoeff_of_comp_eq_id hQu) hju
-  obtain ⟨ζv, hζv, hζv0⟩ := ω.exists_mem_ker_floerSobolevOperator_continuousValue_eq_fderiv hq hqt
-    hH hJ hv hvper hvF (ω.memLp_floerJetCoeff_of_comp_eq_id hQv) hjv
   obtain ⟨A, hA⟩ :=
-    ω.exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint hq hqt hJ hH
-      hJp hHp hx hxp hu1 hv1 hux hdux hvx hdvx hQu hQv hiu hiv
-      (LinearMap.mem_ker.1 hζu) (LinearMap.mem_ker.1 hζv)
-      (by rwa [hζu0] : lu (continuousValue q ζu zu) ≠ 0)
-      (by rwa [hζv0] : lv (continuousValue q ζv zv) ≠ 0)
+    ω.exists_eventually_exists_inverse_floerSobolevOperator_preglue_prod_neckConstraint_of_fderiv hq
+      hqt hJ hH hJp hHp hx hxp hu hv hux hdux hvx hdvx hQu hQv hiu hiv huper hvper huF hvF hju hjv
+      hlu hlv
   obtain ⟨C', r, hr, h⟩ := ω.exists_eventually_forall_exists_mem_range_ae_floer_preglue_add hq hqt
     hJ hH hJC hJ'K hJ'L hG'K hG'L hx hxp hu1 hv1 hκ huB hvB hue hdue hve hdve (fun z _ ↦ huF z)
     (fun z _ ↦ hvF z) A.toNNReal
