@@ -31,7 +31,10 @@ morphisms are equal if they agree on a scheme surjecting onto `X`. Applied to th
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq`: rigidity of invariant morphisms.
+* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq_of_preconnectedSpace`: for connected `X`
+  and `Y` and a separated target, invariant morphisms are determined on any nonempty test scheme.
+* `AlgebraicGeometry.Scheme.ext_of_partialFrobenius_comp_eq`: for connected `Y`, invariant morphisms
+  are determined on any test scheme that surjects onto `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq`: invariant
   morphisms descend to `X`.
 * `AlgebraicGeometry.Scheme.existsUnique_pullback_fst_comp_eq_of_mapSnd_comp_eq`: morphisms between
@@ -59,13 +62,16 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y Z B 
   {fst : P ⟶ X} {snd : P ⟶ Y} {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of k)}
   (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card k = p ^ a)
 
-/-- The case of `ext_of_partialFrobenius_comp_eq` where `X` is connected and `Z` is separated over
-`B`: the two morphisms agree on an open and closed subset stable under the partial Frobenius. -/
-private theorem ext_of_partialFrobenius_comp_eq_of_isSeparated [PreconnectedSpace X]
+/-- **Invariant morphisms are determined on any nonempty test scheme.** Let `X` and `Y` be connected
+and `Z ⟶ B` separated and unramified, for instance finite étale. Two morphisms from `X ×_k Y` to `Z`
+over the same morphism to `B` which are invariant under the partial Frobenius `id × Frob_Y` are
+equal if they agree on some nonempty scheme `W ⟶ X ×_k Y`, for instance a geometric point. -/
+theorem ext_of_partialFrobenius_comp_eq_of_preconnectedSpace [PreconnectedSpace X]
     [PreconnectedSpace Y] (s : Z ⟶ B) [IsSeparated s] [FormallyUnramified s]
     [LocallyOfFiniteType s] {u v : P ⟶ Z} (huv : u ≫ s = v ≫ s) (hu : partialFrobenius h ha ≫ u = u)
     (hv : partialFrobenius h ha ≫ v = v) {W : Scheme.{u}} [Nonempty W] (q : W ⟶ P)
     (hq : q ≫ u = q ≫ v) : u = v := by
+  -- The two morphisms agree on an open and closed subset stable under the partial Frobenius.
   obtain ⟨E, hE, hEq⟩ := exists_isClopen_forall_comp_eq_iff_range_subset s huv
   have hmem (x : P) {T : Scheme.{u}} (t : T ⟶ P) (ht : Set.range t = {x}) :
       x ∈ E ↔ t ≫ u = t ≫ v := by rw [hEq, ht, Set.singleton_subset_iff]
@@ -120,7 +126,7 @@ theorem ext_of_partialFrobenius_comp_eq [PreconnectedSpace Y] (b : X ⟶ B) {u v
     rw [partialFrobenius_paste_vert h]
     exact pullback.mapSnd_snd ..
   have key : pullback.lift _ _ hub' = pullback.lift _ _ hvb' := by
-    refine ext_of_partialFrobenius_comp_eq_of_isSeparated hi ha s' ?_ ?_ ?_
+    refine ext_of_partialFrobenius_comp_eq_of_preconnectedSpace hi ha s' ?_ ?_ ?_
       (pullback.fst (j x) q) ?_
     · rw [pullback.lift_snd, pullback.lift_snd]
     · apply pullback.hom_ext <;> simp [reassoc_of% hF, hu]
@@ -190,7 +196,7 @@ theorem existsUnique_prod_of_partialFrobenius_comp_eq [ConnectedSpace X] {Q Z' B
   -- the second factor.
   have hsnd : partialFrobenius h.flip ha ≫ α ≫ snd' = α ≫ snd' := by
     have : Surjective (partialFrobenius h ha) :=
-      ⟨fun x ↦ ⟨_, partialFrobenius_partialFrobenius_flip_apply h.flip ha x⟩⟩
+      ⟨fun x ↦ ⟨_, partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha x⟩⟩
     refine ext_of_surjective_of_formallyUnramified s' ?_ (partialFrobenius h ha) ?_
     · rw [Category.assoc, Category.assoc, hb', partialFrobenius_fst_assoc]
     · rw [partialFrobenius_comp_partialFrobenius_flip_assoc, reassoc_of% hα, partialFrobenius_snd,

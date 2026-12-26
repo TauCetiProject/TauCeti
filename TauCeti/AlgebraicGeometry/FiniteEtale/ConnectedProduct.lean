@@ -5,28 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.FiniteEtale.MorphismProperty
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Clopen
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Invariant
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 
 /-!
 # Finite étale covers of a product of connected schemes equivariant for a partial Frobenius
 
 Let `k` be a finite field and `P = X ×_k Y` a product of `k`-schemes. Drinfeld's lemma describes the
 finite étale covers of `P` equivariant for the partial Frobenius `id × Frob_Y` in terms of covers of
-`X` and of `Y`. This file proves the parts of it which only use that `P` has no nontrivial open and
-closed subset stable under the partial Frobenius
-(`AlgebraicGeometry.Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self`).
+`X` and of `Y`. This file proves the parts of it which follow from the connectedness of `X` and `Y`.
 
 If `Y` is connected, base change from the finite étale covers of `X` to the equivariant covers of
-`P` is fully faithful. If `X` and `Y` are connected, equivariant covers of `P` behave as finite
-étale covers of a connected scheme, although `P` itself is in general not connected: they have
-constant rank, and a morphism between them is an isomorphism as soon as it is one at a single point
-of `P`. The latter is the axiom that a geometric fibre functor reflects isomorphisms, for the
-category of equivariant covers.
+`P` is fully faithful. Fullness is the descent to `X` of morphisms invariant under the partial
+Frobenius (`AlgebraicGeometry.Scheme.existsUnique_fst_comp_eq_of_partialFrobenius_comp_eq`), and
+faithfulness only needs `Y` to be nonempty.
+
+If `X` and `Y` are both connected, `P` is in general not connected, but it has no nontrivial open
+and closed subset stable under the partial Frobenius
+(`AlgebraicGeometry.Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self`). Therefore
+equivariant covers of `P` have constant rank, and a morphism between them is an isomorphism as soon
+as it is one at a single point of `P`. The latter is the axiom that a geometric fibre functor
+reflects isomorphisms, for the category of equivariant covers.
 
 ## Main results
 

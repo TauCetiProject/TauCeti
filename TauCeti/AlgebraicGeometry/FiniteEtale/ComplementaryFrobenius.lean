@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Equivariant
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
 import TauCeti.AlgebraicGeometry.Frobenius.Etale
-import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 
 /-!
 # Finite étale covers equivariant for a factor of the Frobenius
@@ -19,19 +18,18 @@ composites in both orders are the `n`-fold absolute Frobenius of `S`. The main e
 `id × Frob_Y` and `Frob_X × id`.
 
 A finite étale `S`-scheme `T` equivariant for `φ` has an endomorphism `F` over `φ` forming a
-cartesian square. The absolute Frobenius of `T` factors uniquely as `G ≫ F` with `G` over `ψ`
-(`TauCeti.FiniteEtaleScheme.Equivariant.complementAct`). This `G` commutes with `F`, it makes `T`
-equivariant for `ψ`, and morphisms commuting with `F` commute with `G`. Hence the finite étale
+cartesian square. The `n`-fold absolute Frobenius of `T` factors uniquely as `G ≫ F` with `G` over
+`ψ` (`TauCeti.FiniteEtaleScheme.Equivariant.complementAct`). This `G` commutes with `F`, it makes
+`T` equivariant for `ψ`, and morphisms commuting with `F` commute with `G`. Hence the finite étale
 schemes equivariant for `φ` and those equivariant for `ψ` form equivalent categories
 (`TauCeti.FiniteEtaleScheme.Equivariant.complementEquivalence`).
 
-Conversely, let `T` be étale over `S` with endomorphisms `F` over `φ` and `G` over `ψ` whose
-composites in both orders are the Frobenius of `T`. Then the squares of `F` and `G` are cartesian
-(`TauCeti.FiniteEtaleScheme.isPullback_of_comp_eq_iterateFrobenius`).
-
-For a product of two schemes this shows that a finite étale cover with two commuting partial
-Frobenius maps, whose composite is the Frobenius of the cover, is the same as a cover equivariant
-for one of the two partial Frobenius maps.
+Conversely, let `T` be étale over `S`, and let `F` be an endomorphism of `T` over `φ` whose
+composites in both orders with some endomorphism `G` are the `n`-fold Frobenius of `T`. Then the
+square of `F` is cartesian
+(`AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`), so `F` makes a finite étale
+`T` equivariant for `φ`. For the partial Frobenius maps of a product this is
+`AlgebraicGeometry.Scheme.isPullback_of_comp_eq_qPowerFrobenius`.
 
 ## Main definitions
 
@@ -57,28 +55,6 @@ universe u
 namespace TauCeti.FiniteEtaleScheme
 
 variable {S : Scheme.{u}} {p : ℕ} [Fact p.Prime] {hS : (p : Γ(S, ⊤)) = 0} {n : ℕ} {φ ψ : S ⟶ S}
-
-/-- **The partial Frobenius maps of an étale cover form cartesian squares.** Let `T ⟶ S` be étale,
-and let `φ` be an endomorphism of `S` such that `φ ≫ ψ` is the `n`-fold Frobenius for some `ψ`. If
-`F` is an endomorphism of `T` over `φ` whose composites in both orders with some `G` are the
-`n`-fold Frobenius of `T`, then the square formed by `F` and `φ` is cartesian. -/
-theorem isPullback_of_comp_eq_iterateFrobenius (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n)
-    {T : Scheme.{u}} (π : T ⟶ S) [Etale π] {F G : T ⟶ T} (hF : F ≫ π = π ≫ φ)
-    (hFG : F ≫ G = T.iterateFrobenius p (Scheme.natCast_eq_zero_of_hom π hS) n)
-    (hGF : G ≫ F = T.iterateFrobenius p (Scheme.natCast_eq_zero_of_hom π hS) n) :
-    IsPullback F π π φ := by
-  -- The Frobenius is universally injective and surjective, so `F` is too, and `φ` is universally
-  -- injective.
-  have : UniversallyInjective φ :=
-    have : UniversallyInjective (φ ≫ ψ) := hφψ ▸ inferInstance
-    .of_comp φ ψ
-  have : UniversallyInjective F :=
-    have : UniversallyInjective (F ≫ G) := hFG ▸ inferInstance
-    .of_comp F G
-  have : Surjective F :=
-    have : Surjective (G ≫ F) := hGF ▸ inferInstance
-    .of_comp G F
-  exact Scheme.Hom.isPullback_of_etale_of_universallyInjective_of_surjective φ π π F hF
 
 namespace Equivariant
 
@@ -204,20 +180,6 @@ section PartialFrobenius
 variable {k : Type u} [Field k] [CharP k p] {P X Y : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y}
   {f : X ⟶ Spec (.of k)} {g : Y ⟶ Spec (.of k)} (h : IsPullback fst snd f g) {a : ℕ}
   (ha : Nat.card k = p ^ a)
-
-/-- **Covers with commuting partial Frobenius maps.** Let `T` be étale over a product `X ×_k Y` over
-a finite field, and `F` an endomorphism of `T` over the partial Frobenius `id × Frob_Y`. If `F`
-commutes with an endomorphism `G`, for instance one over `Frob_X × id`, and `F ≫ G` is the `q`-power
-Frobenius of `T`, then the square formed by `F` and `id × Frob_Y` is cartesian. -/
-theorem isPullback_of_comp_eq_qPowerFrobenius {T : Scheme.{u}} (π : T ⟶ P) [Etale π] {F G : T ⟶ T}
-    (hF : F ≫ π = π ≫ Scheme.partialFrobenius h ha) (hcomm : F ≫ G = G ≫ F)
-    (hFG : F ≫ G = Scheme.qPowerFrobenius k (π ≫ fst ≫ f) a ha) :
-    IsPullback F π π (Scheme.partialFrobenius h ha) :=
-  isPullback_of_comp_eq_iterateFrobenius
-    ((Scheme.partialFrobenius_comp_partialFrobenius_flip h ha).trans
-      (Scheme.qPowerFrobenius_eq_iterated ..))
-    π hF (hFG.trans (Scheme.qPowerFrobenius_eq_iterated ..))
-    (hcomm.symm.trans (hFG.trans (Scheme.qPowerFrobenius_eq_iterated ..)))
 
 /-- **The two partial Frobenius maps carry the same covers.** The finite étale covers of a product
 `X ×_k Y` over a finite field equivariant for the partial Frobenius `id × Frob_Y` are equivalent to

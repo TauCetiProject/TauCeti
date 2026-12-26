@@ -33,6 +33,9 @@ universally injective surjective morphism is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_iterateFrobenius_of_etale` and
   `AlgebraicGeometry.Scheme.Hom.isPullback_frobenius_of_etale`: for `π` étale, the square of
   (iterated) absolute Frobenii over `π` is cartesian.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_of_comp_eq_iterateFrobenius`: for `π` étale, the square
+  over `π` formed by a factor of the `n`-fold Frobenius of `X` and a factor of that of `S` is
+  cartesian.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_relativeFrobenius_of_etale`: for an étale morphism
   `g : X ⟶ Y` over `S`, the relative Frobenius of `X` is the base change of that of `Y` along
   `g^{(p)} : X^{(p)} ⟶ Y^{(p)}`. This reduces properties of the relative Frobenius of a scheme
@@ -119,6 +122,29 @@ copies of `π` is cartesian. -/
 theorem isPullback_frobenius_of_etale :
     IsPullback (X.frobenius p (natCast_eq_zero_of_hom π hS)) π π (S.frobenius p hS) :=
   (π.isIso_relativeFrobenius_iff_isPullback p hS).1 inferInstance
+
+variable {p hS} in
+/-- **Factors of the Frobenius of an étale scheme form cartesian squares.** Let `π : X ⟶ S` be
+étale, and let `φ` be an endomorphism of `S` such that `φ ≫ ψ` is the `n`-fold Frobenius for some
+`ψ`. If `F` is an endomorphism of `X` over `φ` whose composites in both orders with some `G` are the
+`n`-fold Frobenius of `X`, then the square formed by `F` and `φ` is cartesian. -/
+theorem isPullback_of_comp_eq_iterateFrobenius {n : ℕ} {φ ψ : S ⟶ S}
+    (hφψ : φ ≫ ψ = S.iterateFrobenius p hS n) {F G : X ⟶ X} (hF : F ≫ π = π ≫ φ)
+    (hFG : F ≫ G = X.iterateFrobenius p (natCast_eq_zero_of_hom π hS) n)
+    (hGF : G ≫ F = X.iterateFrobenius p (natCast_eq_zero_of_hom π hS) n) :
+    IsPullback F π π φ := by
+  -- The Frobenius is universally injective and surjective, so `F` is too, and `φ` is universally
+  -- injective.
+  have : UniversallyInjective φ :=
+    have : UniversallyInjective (φ ≫ ψ) := hφψ ▸ inferInstance
+    .of_comp φ ψ
+  have : UniversallyInjective F :=
+    have : UniversallyInjective (F ≫ G) := hFG ▸ inferInstance
+    .of_comp F G
+  have : Surjective F :=
+    have : Surjective (G ≫ F) := hGF ▸ inferInstance
+    .of_comp G F
+  exact isPullback_of_etale_of_universallyInjective_of_surjective φ π π F hF
 
 omit [Etale π]
 

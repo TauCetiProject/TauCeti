@@ -59,7 +59,7 @@ variable {p : ℕ} [Fact p.Prime] {k : Type u} [Field k] [CharP k p] {P X Y : Sc
   (h : IsPullback fst snd f g) {a : ℕ} (ha : Nat.card k = p ^ a)
 
 /-- The two partial Frobenius maps are inverse to each other on points. -/
-theorem partialFrobenius_partialFrobenius_flip_apply (x : P) :
+theorem partialFrobenius_flip_apply_partialFrobenius_apply (x : P) :
     partialFrobenius h.flip ha (partialFrobenius h ha x) = x := by
   rw [← Hom.comp_apply, partialFrobenius_comp_partialFrobenius_flip, qPowerFrobenius_eq_iterated,
     iterateFrobenius_apply]
@@ -69,9 +69,9 @@ other. -/
 theorem partialFrobenius_flip_preimage_eq_self_iff {W : Set P} :
     partialFrobenius h.flip ha ⁻¹' W = W ↔ partialFrobenius h ha ⁻¹' W = W := by
   have hl : Function.LeftInverse (partialFrobenius h.flip ha) (partialFrobenius h ha) :=
-    partialFrobenius_partialFrobenius_flip_apply h ha
+    partialFrobenius_flip_apply_partialFrobenius_apply h ha
   have hr : Function.LeftInverse (partialFrobenius h ha) (partialFrobenius h.flip ha) :=
-    partialFrobenius_partialFrobenius_flip_apply h.flip ha
+    partialFrobenius_flip_apply_partialFrobenius_apply h.flip ha
   exact ⟨fun hW ↦ (congrArg _ hW).symm.trans (hl.preimage_preimage W),
     fun hW ↦ (congrArg _ hW).symm.trans (hr.preimage_preimage W)⟩
 
