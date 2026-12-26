@@ -7,31 +7,26 @@ module
 
 public import Mathlib.AlgebraicGeometry.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Generic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
+import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 
 /-!
 # Spreading out smoothness from the generic fibre
 
-Let `f : X ⟶ S` be quasi-compact with `S` irreducible. An open subset of `X` that contains the
-generic fibre contains the preimage of a dense open subset of `S`: its complement is closed, and by
-quasi-compactness every point in the closure of the image of a closed subset is a specialization of
-a point of that image, so the generic point of `S` is not in this closure.
-
-If `S` is integral and `f` is locally of finite presentation with smooth generic fibre, then `f` is
-smooth over a dense open subset of `S`. By generic flatness we may assume that `f` is flat, and then
-`f` is smooth at every point of its generic fibre.
+If `S` is integral and `f : X ⟶ S` is quasi-compact and locally of finite presentation with smooth
+generic fibre, then `f` is smooth over a dense open subset of `S`. By generic flatness we may
+assume that `f` is flat, and then `f` is smooth at every point of its generic fibre; the result
+then follows from
+`AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset`.
 
 The file `TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.GenericFiber` treats closed maps whose
 smooth locus contains the generic fibre. Here `f` need not be closed.
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.exists_dense_preimage_le_of_preimage_genericPoint_subset`: an open
-  neighbourhood of the generic fibre contains the preimage of a dense open.
-* `AlgebraicGeometry.Scheme.Hom.exists_dense_smooth_restrict_of_smooth_fiber_genericPoint`: a
-  morphism with smooth generic fibre is smooth over a dense open.
+* `AlgebraicGeometry.Scheme.Hom.exists_dense_smooth_restrict_of_smooth_fiberToSpecResidueField_genericPoint`:
+  a morphism with smooth generic fibre is smooth over a dense open.
 
 ## References
 
@@ -48,31 +43,10 @@ universe u
 
 variable {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f]
 
-/-- **An open neighbourhood of the generic fibre contains the fibres over a dense open.** Let `f` be
-quasi-compact with irreducible target `S`. If an open `W` contains the fibre over the generic point
-of `S`, then it contains the preimage of a dense open subset of `S`. -/
-theorem exists_dense_preimage_le_of_preimage_genericPoint_subset [IrreducibleSpace S]
-    {W : X.Opens} (hW : f ⁻¹' {genericPoint S} ⊆ W) :
-    ∃ U : S.Opens, Dense (U : Set S) ∧ f ⁻¹ᵁ U ≤ W := by
-  let Z : Closeds X := W.compl
-  let i := (IdealSheafData.vanishingIdeal Z).subschemeι
-  have hi : Set.range i = (W : Set X)ᶜ := by
-    rw [IdealSheafData.range_subschemeι, IdealSheafData.coe_support_vanishingIdeal]
-    rfl
-  have hη : genericPoint S ∉ closure (Set.range (i ≫ f)) := fun h ↦ by
-    obtain ⟨z, hz⟩ := (i ≫ f).exists_specializes_of_mem_closure_range h
-    have hz' : i z ∈ (W : Set X)ᶜ := hi.subset ⟨z, rfl⟩
-    exact hz' (hW (hz.antisymm (genericPoint_specializes _)).eq)
-  refine ⟨⟨(closure (Set.range (i ≫ f)))ᶜ, isClosed_closure.isOpen_compl⟩,
-    isClosed_closure.isOpen_compl.dense ⟨_, hη⟩, fun x hx ↦ ?_⟩
-  by_contra hxW
-  obtain ⟨z, rfl⟩ := hi.symm.subset hxW
-  exact hx (subset_closure ⟨z, rfl⟩)
-
 /-- **Smoothness spreads out from the generic fibre.** Let `f` be quasi-compact and locally of
 finite presentation with integral target `S`. If the generic fibre of `f` is smooth, then `f` is
 smooth over a dense open subset of `S`. -/
-theorem exists_dense_smooth_restrict_of_smooth_fiber_genericPoint [IsIntegral S]
+theorem exists_dense_smooth_restrict_of_smooth_fiberToSpecResidueField_genericPoint [IsIntegral S]
     [LocallyOfFinitePresentation f]
     (h : Smooth (f.fiberToSpecResidueField (genericPoint S))) :
     ∃ U : S.Opens, Dense (U : Set S) ∧ Smooth (f ∣_ U) := by
