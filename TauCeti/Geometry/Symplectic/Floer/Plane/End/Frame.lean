@@ -13,8 +13,8 @@ import TauCeti.Analysis.Normed.Operator.ComplexSmulI
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Pullback
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
+import TauCeti.Geometry.Symplectic.Floer.Plane.End.Lift
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
@@ -38,9 +38,6 @@ of a Cauchy–Riemann operator on a PSS plane is computed.
 
 ## Main results
 
-* `isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift_of_le`, in the
-  namespace `TauCeti.Floer.PSSPlane`: the end of a solution of the Floer equation on a PSS plane is
-  a Floer half-cylinder.
 * `TauCeti.Floer.PSSPlane.tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift`: the limit of the
   zeroth-order coefficient of the linearized Floer operator at the end of a PSS plane.
 
@@ -69,56 +66,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
   {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ} {H : ℝ → M → ℝ} {T₀ : ℝ}
   {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)}
   {Jₑ : ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x)} {u : ℝ × ℝ → M}
-
-omit [TopologicalSpace M] in
-/-- Beyond `T₀` on the end, where `K = H(t) dt`, the pullback of `K` along the end lift has
-vanishing `ds` component and `dt` component `H(t)`. -/
-private theorem perturbationPullback_stdComplexLine_of_le (p : PSSPlane)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
-    perturbationPullback (realChart p.cylindricalEndLift)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal ζ =
-      (fun _ ↦ 0) ∧
-    perturbationPullback (realChart p.cylindricalEndLift)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag ζ =
-      H ζ.2 := by
-  constructor <;> funext x <;>
-    rw [p.perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH hζ]
-  · simp [stdComplexLineReal_eq]
-  · simp [stdComplexLineImag_eq]
-
-omit [FiniteDimensional ℝ E] in
-/-- **The end of a Floer plane is a Floer half-cylinder.** Let `K` be equal to `H(t) dt` beyond `T₀`
-on the end, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` for the almost complex
-structure `J₀` at the image `φ(ζ)` under the end lift of a point `ζ` beyond `T₀`. Then `u ∘ φ`
-solves at `ζ` the Floer equation `∂_s v + J₀ (∂_t v - X_{H_t}(v)) = 0` of the cylinder. -/
-theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift_of_le
-    (ω : SmoothTwoForm I M) (p : PSSPlane)
-    (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
-      K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1)
-    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (realChart p.cylindricalEndLift ζ))
-    (hK : ∀ v : ℂ, MDifferentiableAt I 𝓘(ℝ)
-      (fun y ↦ K (Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)) y v)
-      (u (realChart p.cylindricalEndLift ζ)))
-    {J₀ : AlmostComplexStructure (TangentSpace I (u (realChart p.cylindricalEndLift ζ)))}
-    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀
-      (ω.perturbedMFDeriv (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y 1)
-        (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
-        (realChart p.cylindricalEndLift ζ)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J₀
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u ∘ realChart p.cylindricalEndLift)
-        ζ).toLinearMap := by
-  have hφ := p.hasDerivAt_cylindricalEndLift (Complex.equivRealProdCLM.symm ζ)
-  have h := ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
-    (TauCeti.Complex.hasFDerivAt_realChart hφ).differentiableAt hu (hK 1) (hK Complex.I)
-    (isComplexLinearMap_fderiv_realChart hφ) hfl
-  obtain ⟨hs, ht⟩ := p.perturbationPullback_stdComplexLine_of_le hKH hH hζ
-  rwa [ω.perturbedMFDeriv_congr_perturbation _ (Ks' := fun _ _ ↦ 0) (Kt' := fun w ↦ H w.2)
-    hs ht] at h
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
   {Φ : ∀ z, F ≃L[ℝ] TangentSpace I (u z)} {Θ : ℝ → ∀ y : M, F →L[ℝ] TangentSpace I y}
@@ -181,7 +128,10 @@ private theorem conj_smul_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondege
     (((hJ _).comp _ (hslice.of_le one_le_two)).mdifferentiableAt one_ne_zero)
     (hKd 1) (hKd Complex.I) (hXd 1) (hXd Complex.I)
     ((ω.floerOperator_eq_zero_iff J _ _ hu).2 (hfl _))
-  obtain ⟨hs, ht⟩ := p.perturbationPullback_stdComplexLine_of_le hKH hH hζ.le
+  have hs :=
+    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hH hζ.le
+  have ht :=
+    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ.le
   -- Far out on the end the pulled-back data are the data of the cylinder.
   refine .trans ?_ (h.symm.trans (ω.floerFrameCoeff_congr cov _ _ _ _
     (funext fun y ↦ by rw [hJe ζ hζ.le]) hs ht ?_))
