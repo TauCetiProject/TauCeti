@@ -93,7 +93,9 @@ private theorem exists_eval_eq_and_laurent_eq_evalIntSeries (F : ℤ⟦X⟧) {f 
   refine exists_eval_eq_and_laurent_eq M (G := expand M hM (map (Int.castRingHom ℂ) F))
     (fun z ↦ ?_) ?_
   · refine (PowerSeries.hasSum_expand_iff (RingHom.id ℂ) M hM).mpr ?_
-    rw [← mul_one (M : ℝ), TauCeti.Periodic.qParam_nat_mul_pow hM]
+    have h := TauCeti.Periodic.qParam_nat_mul_pow (h := 1) hM z
+    rw [mul_one] at h
+    rw [h]
     simpa [Function.Periodic.qParam] using hf z
   · refine (PowerSeries.hasSum_expand_iff (HahnSeries.C : ℂ →+* ℂ⸨X⸩) M hM).mpr ?_
     simp only [coeff_map, eq_intCast, map_intCast]
@@ -169,7 +171,7 @@ private theorem isOfExactOrder_of_forall_eval
     exact Nat.not_dvd_of_pos_of_lt h0 hn
 
 /-- The root of unity `exp (2 π i / N)`, as a unit of `ℂ`. -/
-private noncomputable def cuspRoot (N : ℕ) [NeZero N] : ℂˣ :=
+private noncomputable abbrev cuspRoot (N : ℕ) [NeZero N] : ℂˣ :=
   (Complex.isPrimitiveRoot_exp N (NeZero.ne N)).toRootsOfUnity
 
 /-- The value of the root of unity `cuspRoot N`. -/
@@ -252,6 +254,9 @@ private theorem exists_tateFamilyPoint (d b : ℤ) :
   obtain ⟨y, hy₁, hy₂⟩ := exists_eval_eq_and_laurent_eq M
     (fun z ↦ hy ℂ (RingHom.id ℂ) (Units.mk0 _ (Function.Periodic.qParam_ne_zero z)) hε (hw z))
     (hy ℂ⸨X⸩ HahnSeries.C unitX hC xAdicNormedField_norm_unitX_lt_one)
+  have hid : Units.map ((RingHom.id ℂ : ℂ →+* ℂ) : ℂ →* ℂ) (cuspRoot N ^ d) = cuspRoot N ^ d :=
+    Units.ext (by simp)
+  simp only [hid] at hx₁ hy₁
   exact ⟨x, y, fun z ↦ ⟨hx₁ z, hy₁ z⟩, hu ▸ hx₂, hu ▸ hy₂⟩
 
 /-- **The family of marked Tate curves.** Let `γ ∈ SL₂(ℤ)` have bottom row `(c, d)` and let
@@ -282,8 +287,9 @@ theorem exists_tateFamily (γ : SL(2, ℤ)) {b : ℤ} (hb : M * γ 1 0 = N * b) 
   obtain ⟨x, y, hxy, hxΦ, hyΦ⟩ := exists_tateFamilyPoint (N := N) M (γ 1 1) b
   have hq (z : ℍ) : ((Units.mk0 _ (Function.Periodic.qParam_ne_zero (h := M) z) ^ M : ℂˣ) : ℂ) =
       cexp (2 * Real.pi * I * z) := by
-    rw [Units.val_pow_eq_pow_val, Units.val_mk0, ← mul_one (M : ℝ),
-      TauCeti.Periodic.qParam_nat_mul_pow (NeZero.ne M)]
+    have h := TauCeti.Periodic.qParam_nat_mul_pow (h := 1) (NeZero.ne M) z
+    rw [mul_one] at h
+    rw [Units.val_pow_eq_pow_val, Units.val_mk0, h]
     simp [Function.Periodic.qParam]
   choose hns hP hfib using fun z ↦ exists_smul_ofPoint_eq M hN γ hb z (hq z) rfl
   have hWz' (z : ℍ) : W.map (eval (h := M) z : periodicCuspMeromorphicSubalgebra M →+* ℂ) =

@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Laurent
 public import TauCeti.AlgebraicGeometry.ModularCurve.MultiplicativeLevel.Weierstrass
 public import TauCeti.RingTheory.LaurentSeries.PeriodQuotient
 public import TauCeti.RingTheory.LaurentSeries.Ramified
-import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.ModularForms.EisensteinSeries.GammaSet
 
 /-!
@@ -145,8 +144,8 @@ theorem mk_tateCuspParameter_eq_of_intCast_eq {N M : ℕ} {ζ : Lˣ} (hζ : ζ ^
     zpow_natCast, hζ, one_zpow]
   exact ⟨rfl, (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ _).mp hb⟩
 
-/-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b`, `d` and `N` have no common
-prime divisor. -/
+/-- If `ζ ^ d X ^ b` has order `N` modulo the powers of `X ^ N`, then `b`, `d` and `N` have no
+common prime divisor. -/
 private theorem coprime_gcd_of_orderOf_mk_tateCuspParameter [Nontrivial L] {N : ℕ} [NeZero N]
     {ζ : Lˣ} (hζ : IsPrimitiveRoot ζ N) {d b : ℤ}
     (h : orderOf (tateCuspParameter ζ d b : L⸨X⸩ˣ ⧸ Subgroup.zpowers (unitX ^ N : L⸨X⸩ˣ)) = N) :
@@ -342,7 +341,7 @@ theorem map_tateMarkedCurve {ξ' : 𝟙_ (Over (Spec (.of L'⸨X⸩))) ⟶ (mu (
   have hW : (tateCurveAt (unitX ^ M) hq).map (HahnSeries.mapRingHom σ : L⸨X⸩ →+* L'⸨X⸩) =
       tateCurveAt (unitX ^ M) hq' := by
     rw [map_tateCurveAt_of_continuous _ hcont _ hq (by exact hX ▸ hq')]
-    congr 1
+    simp only [hX]
   obtain rfl | hN := eq_or_ne N 1
   · exact MuMarkedWeierstrassCurve.eq_of_curve_eq (by simpa [tateMarkedCurve] using hW)
   obtain ⟨h, hP, he⟩ := exists_tateMarkedCurve_eq_ofPoint hξ M hu hN
