@@ -8,13 +8,15 @@ module
 public import TauCeti.Combinatorics.ButcherTree.Basic
 public import TauCeti.Data.Finset.Finsupp
 public import TauCeti.Data.Finsupp.Multiset
+public import Mathlib.Data.Set.Countable
 
 /-!
 # Finiteness of rooted trees of bounded order
 
 Removing the root of a tree of order `n + 1` gives a multiset of children of total order `n`.
 Their multiplicities form a weighted antidiagonal on the trees of order at most `n`, so
-induction gives finiteness of every order class.
+induction gives finiteness of every order class. In particular there are countably many rooted
+trees.
 -/
 
 public section
@@ -71,6 +73,12 @@ theorem finite_setOf_order_le (n : ℕ) : {t : ButcherTree | t.order ≤ n}.Fini
       apply Set.finite_coe_iff.mp
       exact Finite.of_equiv _ (childMultiplicityEquiv fun t ht ↦ ih.mem_toFinset.mpr ht)
     exact (ih.union he).subset fun t ht ↦ (Nat.lt_or_eq_of_le ht).imp_left Nat.le_of_lt_succ
+
+/-- There are countably many rooted trees: finitely many of each order. -/
+instance : Countable ButcherTree :=
+  Set.countable_univ_iff.mp <|
+    (Set.countable_iUnion fun n ↦ (finite_setOf_order_le n).countable).mono
+      fun t _ ↦ Set.mem_iUnion.mpr ⟨t.order, le_refl t.order⟩
 
 /-- Each order gives a finite index type for the corresponding terms of a B-series. -/
 instance finite_order_eq (n : ℕ) : Finite {t : ButcherTree // t.order = n} :=
