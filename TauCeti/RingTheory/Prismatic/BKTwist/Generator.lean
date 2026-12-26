@@ -114,17 +114,20 @@ private theorem toSpanSingleton_twist_surjective :
   rw [LinearMap.toSpanSingleton_apply, map_smul, ← sub_add_cancel L (a r), add_smul,
     Cotangent.smul_eq_zero_of_mem (hL r), zero_add, ha]
 
+private theorem toSpanSingleton_twist_bijective :
+    Function.Bijective (LinearMap.toSpanSingleton B _ e) :=
+  ⟨hP.toSpanSingleton_twist_injective e he, hP.toSpanSingleton_twist_surjective e he⟩
+
 /-- If the projections of `e ∈ A{1}` generate every conormal module `I_r / I_r ^ 2`, then
 `a ↦ a e` is an isomorphism from `A` onto the Breuil–Kisin twist `A{1}`: `e` is a basis of
 `A{1}`. -/
 noncomputable def twistEquivOfSpan : B ≃ₗ[B] hP.twist :=
   LinearEquiv.ofBijective (LinearMap.toSpanSingleton B _ e)
-    ⟨hP.toSpanSingleton_twist_injective e he, hP.toSpanSingleton_twist_surjective e he⟩
+    (hP.toSpanSingleton_twist_bijective e he)
 
 @[simp]
 theorem twistEquivOfSpan_apply (a : B) : hP.twistEquivOfSpan e he a = a • e := by
-  unfold twistEquivOfSpan
-  exact LinearMap.toSpanSingleton_apply ..
+  rw [twistEquivOfSpan, LinearEquiv.ofBijective_apply, LinearMap.toSpanSingleton_apply]
 
 @[simp]
 theorem twistEquivOfSpan_symm_smul (x : hP.twist) :
@@ -233,8 +236,9 @@ noncomputable def twistQuotEquiv (hO : P.IsOrientable) (r : ℕ) :
 
 @[simp]
 theorem twistQuotEquiv_mk (hO : P.IsOrientable) (r : ℕ) (x : hP.twist) :
-    hP.twistQuotEquiv hO r (Submodule.Quotient.mk x) = hP.twistProj r x :=
-  (rfl)
+    hP.twistQuotEquiv hO r (Submodule.Quotient.mk x) = hP.twistProj r x := by
+  rw [twistQuotEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotKerEquivOfSurjective_apply_mk]
 
 end Orientable
 
