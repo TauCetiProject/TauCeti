@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SpecificGroups.Dihedral
-public import TauCeti.NumberTheory.Redei.ConicField
+public import TauCeti.NumberTheory.Redei.ConicField.Basic
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
@@ -18,7 +18,8 @@ import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 
 Let `(x, y, z) ≠ 0` be a point of the conic `x² - a y² - b z² = 0` over a field `K`, and let
 `F = K(√a, √b, √(x + y √a))` be a conic field at this point (`TauCeti.IsConicFieldOf`). This file
-shows that such a field exists and is unique up to isomorphism, and determines the Galois group of
+shows that such a field exists and, when `a` is not a square and `y ≠ 0`, is unique up to
+isomorphism. In characteristic not two with `a`, `b` not squares, it determines the Galois group of
 `F / K`, which has order `4` or `8` by `TauCeti.IsConicFieldOf.finrank_eq`.
 
 ## Main results
@@ -27,15 +28,17 @@ shows that such a field exists and is unique up to isomorphism, and determines t
   `TauCeti.IsConicFieldOf.of_algEquiv`: the three square roots generate a conic field in any
   extension containing them, every nonzero point of the conic has a conic field, and a field
   `K`-isomorphic to a conic field is a conic field.
-* `TauCeti.IsConicFieldOf.exists_sq_eq_and_adjoin_eq_top`: any chosen `√a`, `√b` in a conic field
-  extend to generators `√a`, `√b`, `√(x + y √a)`.
-* `TauCeti.IsConicFieldOf.isSplittingField`: `F` is the splitting field of `X⁴ - 2x X² + b z²`,
-  whose roots are the square roots of `x + y √a` and of `x - y √a`.
-* `TauCeti.IsConicFieldOf.nonempty_algEquiv`: two conic fields at the same point are isomorphic.
-* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `a b` is a square, then `F / K` is
-  cyclic.
-* `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `a b` is not a square, then the
-  Galois group of `F / K` is dihedral of order `8`.
+* `TauCeti.IsConicFieldOf.exists_sq_eq_and_adjoin_eq_top`: for `a` not a square, any chosen `√a`,
+  `√b` in a conic field extend to generators `√a`, `√b`, `√(x + y √a)`.
+* `TauCeti.IsConicFieldOf.isSplittingField`: for `a` not a square and `y ≠ 0` (for example `b` not a
+  square, by `TauCeti.IsConicFieldOf.y_ne_zero`), `F` is the splitting field of
+  `X⁴ - 2x X² + b z²`, whose roots are the square roots of `x + y √a` and of `x - y √a`.
+* `TauCeti.IsConicFieldOf.nonempty_algEquiv`: for `a` not a square and `y ≠ 0`, two conic fields at
+  the same point are isomorphic over `K`.
+* `TauCeti.IsConicFieldOf.isCyclic_algEquiv_of_isSquare_mul`: if `2 ≠ 0` in `K`, `a`, `b` are not
+  squares and `a b` is a square, then the Galois group of `F / K` is cyclic (of order `4`).
+* `TauCeti.IsConicFieldOf.nonempty_dihedralGroup_mulEquiv`: if `2 ≠ 0` in `K` and none of `a`, `b`,
+  `a b` is a square, then the Galois group of `F / K` is dihedral of order `8`.
 
 For the last result, let `σ` be a generator of the cyclic group of order `4` of `F / K(√a √b)`, and
 let `τ` be an automorphism fixing `√a` and negating `√b`. An automorphism that fixes `√a` sends
@@ -85,31 +88,6 @@ theorem exists_isConicFieldOf (hne : (x, y, z) ≠ 0) (hpt : x ^ 2 - a * y ^ 2 -
     (algebraMap K (AlgebraicClosure K) x + algebraMap K _ y * sa) two_pos
   exact ⟨_, _, _, isConicFieldOf_adjoin hne hpt hsa hsb hr⟩
 
-/-! ### The two conjugate square roots -/
-
-/-- For every square root `r` of `x + y √a` there is a square root `r'` of `x - y √a` with
-`r r' = z √b`. -/
-private theorem exists_conj_sqrt (ha : ¬IsSquare a) (hpt : x ^ 2 - a * y ^ 2 - b * z ^ 2 = 0)
-    {sa sb r : F} (hsa : sa ^ 2 = algebraMap K F a) (hsb : sb ^ 2 = algebraMap K F b)
-    (hr : r ^ 2 = algebraMap K F x + algebraMap K F y * sa) :
-    ∃ r' : F, r' ^ 2 = algebraMap K F x - algebraMap K F y * sa ∧
-      r * r' = algebraMap K F z * sb := by
-  have hpt' := congrArg (algebraMap K F) hpt
-  simp only [map_sub, map_mul, map_pow, map_zero] at hpt'
-  have hmul : r ^ 2 * (algebraMap K F x - algebraMap K F y * sa) = (algebraMap K F z * sb) ^ 2 := by
-    rw [hr]
-    linear_combination hpt' - algebraMap K F y ^ 2 * hsa - algebraMap K F z ^ 2 * hsb
-  by_cases hr0 : r = 0
-  · -- Then `x = y = 0`, and `r' = 0` works.
-    subst hr0
-    obtain ⟨hx, hy⟩ := (algebraMap_add_algebraMap_mul_eq_zero_iff ha hsa (A := x) (B := y)).mp
-      (by rw [← hr]; ring)
-    refine ⟨0, by simp [hx, hy], ?_⟩
-    rw [zero_pow two_ne_zero, zero_mul] at hmul
-    rw [mul_zero, (pow_eq_zero_iff two_ne_zero).mp hmul.symm]
-  · refine ⟨algebraMap K F z * sb / r, ?_, mul_div_cancel₀ _ hr0⟩
-    rw [div_pow, ← hmul, mul_div_cancel_left₀ _ (pow_ne_zero 2 hr0)]
-
 namespace IsConicFieldOf
 
 /-- A field isomorphic over `K` to a conic field is a conic field at the same point. -/
@@ -143,7 +121,7 @@ theorem exists_sq_eq_and_adjoin_eq_top (h : IsConicFieldOf a b x y z F) (ha : ¬
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp (hsa'.trans hsa.symm) with rfl | rfl
   · exact ⟨r, hr, hgen (subset_adjoin K _ (by simp))⟩
   -- For the other sign of `√a`, take the conjugate root `r'`; then `r = z √b / r'`.
-  obtain ⟨r', hr', hrr'⟩ := exists_conj_sqrt ha hpt hsa' hsb hr
+  obtain ⟨r', hr', hrr'⟩ := exists_sq_eq_sub_and_mul_eq hsa' hsb hpt hr (.inl ha)
   rw [mul_neg, sub_neg_eq_add] at hr'
   refine ⟨r', hr', hgen ?_⟩
   by_cases hr0 : r' = 0
@@ -166,17 +144,8 @@ theorem isSplittingField (h : IsConicFieldOf a b x y z F) (ha : ¬IsSquare a) (h
   have hz' : algebraMap K F z ≠ 0 := (_root_.map_ne_zero _).mpr (h.z_ne_zero ha)
   have hy' : algebraMap K F y ≠ 0 := (_root_.map_ne_zero _).mpr hy
   obtain ⟨-, hpt, sa, sb, r, hsa, hsb, hr, htop⟩ := isConicFieldOf_iff.mp h
-  obtain ⟨r', hr', hrr'⟩ := exists_conj_sqrt ha hpt hsa hsb hr
-  have h2x : algebraMap K F (2 * x) = r ^ 2 + r' ^ 2 := by
-    rw [hr, hr', map_mul, map_ofNat]; ring
-  have hbz : algebraMap K F (b * z ^ 2) = r ^ 2 * r' ^ 2 := by
-    rw [← mul_pow, hrr', mul_pow, hsb, map_mul, map_pow, mul_comm]
-  have hmap : (X ^ 4 - C (2 * x) * X ^ 2 + C (b * z ^ 2)).map (algebraMap K F) =
-      (X - C r) * (X + C r) * ((X - C r') * (X + C r')) := by
-    simp only [Polynomial.map_mul, Polynomial.map_sub, Polynomial.map_add, Polynomial.map_pow,
-      map_X, map_C, h2x, hbz]
-    simp only [C_add, C_mul, C_pow]
-    ring
+  obtain ⟨r', hr', hrr'⟩ := exists_sq_eq_sub_and_mul_eq hsa hsb hpt hr (.inl ha)
+  have hmap := map_X_pow_four_sub_add_eq_mul hsb hr hr' hrr'
   refine IsSplittingField.of_adjoin_eq_top (S := {r, r'}) ?_ ?_ ?_
   · rw [hmap]
     exact ((Splits.X_sub_C r).mul (Splits.X_add_C r)).mul
