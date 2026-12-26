@@ -16,7 +16,9 @@ import TauCeti.RingTheory.Valuation.Continuous.Horizontal
 
 Compatible points of two Huber pairs over a Tate ring lift to their completed tensor product.
 There is no sheafiness or finite-type hypothesis, and valuations can have arbitrary rank.
-The lift is not asserted to be unique.
+The lift is not asserted to be unique. Consequently the image of the adic spectrum of the completed
+pair under the left projection consists of the points whose restriction to `A` comes from the
+second factor.
 
 Algebraic valuation amalgamation gives a valuation on the uncompleted tensor product. Its
 horizontal restriction is continuous and preserves the two factor valuations. Finally the
@@ -172,6 +174,25 @@ theorem exists_spaPoint_completedTensor (S : Pair B) (T : Pair C)
     rw [Pair.completedTensor.mem_spa_iff S T hz'cont, hleft, hright]
     exact ⟨y.property, x.property⟩
   exact ⟨⟨z', hzmem⟩, hleft, hright⟩
+
+variable {A} in
+open Huber in
+/-- **The image of the adic spectrum of a completed tensor product over a Tate ring**: it is the
+set of points of `Spa (B, B⁺)` whose restriction to `A` comes from a point of `Spa (C, C⁺)`. -/
+theorem range_spaComap_completedTensor_inl (S : Pair B) (T : Pair C) :
+    Set.range (Pair.completedTensor.inl A S T).spaComap =
+      {y | comap (algebraMap A B) y.val ∈
+        Set.range fun x : spa T.plus ↦ comap (algebraMap A C) x.val} := by
+  ext y
+  constructor
+  · rintro ⟨z, rfl⟩
+    refine ⟨(Pair.completedTensor.inr A S T).spaComap z, ?_⟩
+    simp only [Pair.Hom.spaComap_val, Pair.completedTensor.toRingHom_inl,
+      Pair.completedTensor.toRingHom_inr, comap_comap, CompletedTensor.inl_comp_algebraMap]
+  · rintro ⟨x, hx⟩
+    obtain ⟨z, hz, -⟩ := exists_spaPoint_completedTensor A S T y x hx.symm
+    refine ⟨z, Subtype.ext ?_⟩
+    rw [Pair.Hom.spaComap_val, Pair.completedTensor.toRingHom_inl, hz]
 
 end TauCeti.ValuationSpectrum
 

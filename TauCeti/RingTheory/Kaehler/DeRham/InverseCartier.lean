@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
+public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Cohomology
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Derivation.AddPow
@@ -61,6 +62,9 @@ isomorphism.
   with `a ^ p = a`.
 * `TauCeti.KaehlerDeRham.units_inv_smul_ι_D_mem_logarithmicForms`: `u⁻¹ du` is a logarithmic
   `1`-form.
+* `TauCeti.KaehlerDeRham.cohomologyMap_inverseCartier`,
+  `TauCeti.KaehlerDeRham.map_mem_logarithmicForms`: naturality of `C⁻¹` along the cohomology map
+  `(KaehlerDeRham.map f).cohomologyMap`, and preservation of logarithmic `n`-forms.
 
 ## References
 
@@ -374,5 +378,50 @@ theorem units_inv_smul_ι_D_mem_logarithmicForms (u : Sˣ) :
   refine (mem_logarithmicForms_iff p R S).mpr
     ⟨?_, _, (inverseCartier_units_inv_smul_ι_D p R S u).symm⟩
   exact Submodule.smul_mem _ _ (ExteriorAlgebra.ι_mem_exteriorPower_one _)
+
+section Naturality
+
+variable (p : ℕ) [hp : Fact p.Prime] {R S T : Type*} [CommRing R] [CommRing S] [Algebra R S]
+  [CommRing T] [Algebra R T] [CharP S p] [CharP T p]
+
+/-- **Naturality of the inverse Cartier operator.** For every `R`-algebra homomorphism
+`f : S →ₐ[R] T`, the induced cohomology map intertwines the inverse Cartier operators. -/
+theorem cohomologyMap_comp_inverseCartier (f : S →ₐ[R] T) :
+    ((map f).cohomologyMap : _ →+* _).comp (inverseCartier p R S) =
+      (inverseCartier p R T).comp (map f : _ →+* _) := by
+  refine ringHom_ext (fun a ↦ ?_) (fun b ↦ ?_)
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_algebraMap,
+      DGAlgHom.cohomologyMap_mk, map_algebraMap]
+    refine congrArg _ (Subtype.ext ?_)
+    rw [DGAlgHom.cyclesMap_apply_coe, map_algebraMap, map_pow]
+  · simp only [RingHom.comp_apply, RingHom.coe_coe, inverseCartier_ι_D,
+      DGAlgHom.cohomologyMap_mk, map_ι, KaehlerDifferential.mapSemilinear_D]
+    refine congrArg _ (Subtype.ext ?_)
+    rw [DGAlgHom.cyclesMap_apply_coe, map_smul, map_pow, map_ι,
+      KaehlerDifferential.mapSemilinear_D]
+
+/-- Pointwise naturality of the inverse Cartier operator. -/
+@[simp]
+theorem cohomologyMap_inverseCartier (f : S →ₐ[R] T) (ω : ExteriorAlgebra S Ω[S⁄R]) :
+    (map f).cohomologyMap (inverseCartier p R S ω) = inverseCartier p R T (map f ω) := by
+  simpa only [RingHom.comp_apply, RingHom.coe_coe] using
+    RingHom.congr_fun (cohomologyMap_comp_inverseCartier p f) ω
+
+/-- `KaehlerDeRham.map f` carries logarithmic `n`-forms of `S` into logarithmic `n`-forms of `T`. -/
+theorem map_mem_logarithmicForms (f : S →ₐ[R] T) {n : ℕ} {ω : ExteriorAlgebra S Ω[S⁄R]}
+    (hω : ω ∈ logarithmicForms p R S n) :
+    map f ω ∈ logarithmicForms p R T n := by
+  rw [mem_logarithmicForms_iff] at hω ⊢
+  obtain ⟨hdeg, hcyc, hfix⟩ := hω
+  have hcyc' : map f ω ∈ (isDGAlgebra R T).cycles := by
+    rw [← DGAlgHom.cyclesMap_apply_coe (map f) ⟨ω, hcyc⟩]
+    exact ((map f).cyclesMap ⟨ω, hcyc⟩).property
+  refine ⟨ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mp (GradedFunLike.map_mem
+    (map f) (ExteriorAlgebra.mem_restrictScalarsIntegerGrading_natCast.mpr hdeg)),
+    hcyc', ?_⟩
+  rw [← cohomologyMap_inverseCartier, ← hfix, DGAlgHom.cohomologyMap_mk]
+  exact congrArg _ (Subtype.ext ((map f).cyclesMap_apply_coe ⟨ω, hcyc⟩).symm)
+
+end Naturality
 
 end TauCeti.KaehlerDeRham
