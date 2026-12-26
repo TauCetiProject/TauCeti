@@ -43,7 +43,7 @@ special points of a Shimura variety is stated in terms of this homomorphism.
 * `TauCeti.Shimura.baseChangePointsMulEquiv_mapDomain_reflexNorm`: the product formula.
 * `TauCeti.Shimura.mapDomain_reflexNorm_of_eq_baseChangeCocharacter`: if `μ_h` is defined over `ℚ`,
   the reflex norm is `μ_h ∘ N_{E/ℚ}`.
-* `TauCeti.Shimura.finiteIdelicReflexNorm_algebraMap`: the reflex norm of a principal finite idele.
+* `TauCeti.Shimura.finiteIdelicReflexNorm_unitEmbedding`: the reflex norm of a principal finite idele.
 
 ## References
 
@@ -127,7 +127,7 @@ theorem mapDomain_reflexNorm_of_eq_baseChangeCocharacter {l : T.obj.obj →ₐc[
   rw [eq_cocharacterNorm_iff, multiplicativeGroupCocharacter_comp_map_reflexNorm, hl]
 
 /-- If `μ_h` is trivial, so is the reflex norm. -/
-theorem reflexNorm_eq_one
+theorem reflexNorm_eq_convOne
     (hμ : μ = (1 : WithConv (ℂ ⊗[ℚ] T.obj.obj →ₐc[ℂ] ℂ[T;T⁻¹])).ofConv) :
     reflexNorm T h = (1 : WithConv (T.obj.obj →ₐc[ℚ] WeilRestriction ℚ E (E)[T;T⁻¹])).ofConv := by
   rw [← cocharacterNorm_convOne (L := ℂ) (E).val, eq_cocharacterNorm_iff,
@@ -164,11 +164,10 @@ theorem finiteIdelicReflexNorm_apply (a : (FiniteAdeleRing (𝓞 E) E)ˣ) :
 /-- **The reflex norm of a principal finite idele is rational.** For `b ∈ Eˣ`, the reflex norm of
 the principal finite idele of `b` is the diagonal image of the rational point `r_h(b) ∈ T(ℚ)`. -/
 @[simp]
-theorem finiteIdelicReflexNorm_algebraMap (b : (E)ˣ) :
-    finiteIdelicReflexNorm T h
-        (Units.map (algebraMap E (FiniteAdeleRing (𝓞 E) E) : E →* FiniteAdeleRing (𝓞 E) E) b) =
+theorem finiteIdelicReflexNorm_unitEmbedding (b : (E)ˣ) :
+    finiteIdelicReflexNorm T h (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
       AdelicPoints.finiteDiagonal (𝓞 ℚ) ℚ T.obj.obj (rationalReflexNorm T h b) :=
-  finiteIdelePointsHom_algebraMap ..
+  finiteIdelePointsHom_unitEmbedding ..
 
 /-- **The reflex norm of a special pair** `(T, h)` of a pure Shimura datum. -/
 abbrev PureDatum.SpecialPair.reflexNorm {D : PureDatum} (P : D.SpecialPair) :

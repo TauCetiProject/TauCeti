@@ -153,7 +153,7 @@ noncomputable def homOfCocharacters (μ : (B →ₐ[K] L) → (L ⊗[K] H →ₐ
   (cocharacterProd μ).galoisDescend fun σ x ↦ by
     simp only [ScalarAut.tensorProductMap_eq_smul]
     refine (BialgHom.scalarConj_eq_self_iff σ _).mp ?_ x
-    simp [scalarConj_cocharacterProd, hμ]
+    simp [hμ]
 
 omit [Algebra.IsFiniteSplit L (L ⊗[K] B)] in
 /-- Over `L`, the descended homomorphism is the product of the family. -/
@@ -274,7 +274,7 @@ theorem cocharacterNorm_convMul {μ ν : WithConv (L ⊗[K] H →ₐc[L] L[T;T�
     (hμ : ∀ σ : L ≃ₐ[K] L, σ • τ₀ = τ₀ → μ.ofConv.scalarConjCocharacter σ = μ.ofConv)
     (hν : ∀ σ : L ≃ₐ[K] L, σ • τ₀ = τ₀ → ν.ofConv.scalarConjCocharacter σ = ν.ofConv) :
     cocharacterNorm τ₀ (μ * ν).ofConv
-        (fun σ hσ ↦ by simp [BialgHom.scalarConjCocharacter_convMul, hμ σ hσ, hν σ hσ]) =
+        (fun σ hσ ↦ by simp [hμ σ hσ, hν σ hσ]) =
       (toConv (cocharacterNorm τ₀ μ.ofConv hμ) *
         toConv (cocharacterNorm τ₀ ν.ofConv hν)).ofConv := by
   rw [eq_comm, eq_cocharacterNorm_iff]

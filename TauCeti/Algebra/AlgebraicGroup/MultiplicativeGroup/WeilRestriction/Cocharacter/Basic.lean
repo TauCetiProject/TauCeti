@@ -119,6 +119,7 @@ theorem cocharacterProd_comp [Finite (B →ₐ[K] L)] {C' : Type*} [Semiring C']
 /-- **Scalar conjugation of the product.** The conjugate of `cocharacterProd μ` by an automorphism
 `σ` of `L` over `K` is the homomorphism attached to the family `τ ↦ σ (μ (σ⁻¹ ∘ τ))`, because `σ`
 permutes the characters `χ_τ`. -/
+@[simp]
 theorem scalarConj_cocharacterProd {H : Type*} [Semiring H] [Bialgebra K H]
     [Coalgebra.IsCocomm K H] (σ : L ≃ₐ[K] L)
     (μ : (B →ₐ[K] L) → (L ⊗[K] H →ₐc[L] L[T;T⁻¹])) :
@@ -185,6 +186,7 @@ theorem multiplicativeGroupCocharacter_apply_multiplicativeGroupCharacter
 
 /-- **Duality of the characters `χ_ρ` and the cocharacters `λ_τ`.** The composite `χ_ρ ∘ λ_τ` is the
 identity of `𝔾ₘ` if `τ = ρ` and is trivial otherwise. -/
+@[simp]
 theorem multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom
     [DecidableEq (B →ₐ[K] L)] (τ ρ : B →ₐ[K] L) :
     (multiplicativeGroupCocharacter τ).comp
@@ -210,7 +212,7 @@ theorem multiplicativeGroupCocharacter_comp_cocharacterProd
   · simp
   rw [cocharacterProd, toConv_ofConv, finprod_eq_prod_of_fintype, map_prod,
     Finset.prod_eq_single τ]
-  · simp [← BialgHom.comp_assoc, multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom]
+  · simp [← BialgHom.comp_assoc]
   · intro ρ _ hρ
     rw [BialgHom.convPostcomp_apply, ofConv_toConv, ← BialgHom.comp_assoc,
       multiplicativeGroupCocharacter_comp_groupLikeMulEquivBialgHom, ite_eq_right hρ.symm]

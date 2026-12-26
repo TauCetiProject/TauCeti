@@ -57,7 +57,7 @@ compatibly with the place projections from the finite, infinite, and full adele 
 * `TauCeti.Algebra.WeilRestriction.localPointsContinuousMulEquiv_finiteLocalProjection`
   and `infiniteLocalPointsContinuousMulEquiv_infiniteLocalProjection`: compatibility of the
   adelic comparisons with projections to completions at single places.
-* `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom_algebraMap`: `finiteIdelePointsHom` sends
+* `TauCeti.Algebra.WeilRestriction.finiteIdelePointsHom_unitEmbedding`: `finiteIdelePointsHom` sends
   principal finite ideles to rational points.
 
 ## References
@@ -626,7 +626,7 @@ theorem multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv_finiteDiagonal
     (x : WithConv (WeilRestriction F E E[T;T⁻¹] →ₐ[F] F)) :
     multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv F E
         (AdelicPoints.finiteDiagonal (𝓞 F) F _ x) =
-      Units.map (algebraMap E (FiniteAdeleRing (𝓞 E) E) : E →* FiniteAdeleRing (𝓞 E) E)
+      FiniteAdeleRing.unitEmbedding (𝓞 E) E
         (MultiplicativeGroup.pointsMulEquiv (basePointsMulEquiv F E E[T;T⁻¹] x)) := by
   rw [multiplicativeGroupFiniteAdelicPointsContinuousMulEquiv, ContinuousMulEquiv.trans_apply,
     finiteAdelicPointsContinuousMulEquiv_finiteDiagonal, AdelicPoints.finiteDiagonal_def,
@@ -660,9 +660,8 @@ theorem finiteIdelePointsHom_apply (f : H →ₐc[F] WeilRestriction F E E[T;T�
 the principal finite idele of `b` to the diagonal image of the rational point `unitsPointsHom f b`.
 -/
 @[simp]
-theorem finiteIdelePointsHom_algebraMap (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹]) (b : Eˣ) :
-    finiteIdelePointsHom f
-        (Units.map (algebraMap E (FiniteAdeleRing (𝓞 E) E) : E →* FiniteAdeleRing (𝓞 E) E) b) =
+theorem finiteIdelePointsHom_unitEmbedding (f : H →ₐc[F] WeilRestriction F E E[T;T⁻¹]) (b : Eˣ) :
+    finiteIdelePointsHom f (FiniteAdeleRing.unitEmbedding (𝓞 E) E b) =
       AdelicPoints.finiteDiagonal (𝓞 F) F H (unitsPointsHom f b) := by
   rw [finiteIdelePointsHom_apply, unitsPointsHom_apply, AdelicPoints.finiteDiagonal_def,
     ← BialgHom.mapDomain_mapValue_apply, ← AdelicPoints.finiteDiagonal_def]

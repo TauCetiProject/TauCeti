@@ -121,6 +121,7 @@ theorem scalarConjCocharacter_powCocharacter (σ : S ≃ₐ[R] S)
 
 /-- The automorphisms of the coefficients act on the cocharacters of a commutative group by
 homomorphisms. -/
+@[simp]
 theorem scalarConjCocharacter_convMul [Coalgebra.IsCocomm R H] (σ : S ≃ₐ[R] S)
     (l l' : WithConv (S ⊗[R] H →ₐc[S] LaurentPolynomial S)) :
     (l * l').ofConv.scalarConjCocharacter σ =
