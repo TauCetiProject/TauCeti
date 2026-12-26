@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.FiveLemma
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.Algebra.Exact.ShortFive
 
 /-!
 # Square-zero extensions of algebras and their isomorphism classes
@@ -138,16 +139,11 @@ theorem toAlgHom_injective : Function.Injective (toAlgHom : Hom E F → E.Ring �
 /-- The five lemma for square-zero extensions: a morphism of extensions of `B` by `M` is
 bijective. -/
 theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
-  -- Mathlib's five lemma for the exact rows `M →0→ M →ι→ E →π→ B →0→ B`, with identity maps
-  -- on the outer four terms and `f` in the middle.
-  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    0 E.ι E.π.toAddMonoidHom 0 0 F.ι F.π.toAddMonoidHom 0 (.id M) (.id M)
-    f.toAlgHom.toAddMonoidHom (.id B) (.id B) (by ext; simp) (by ext; simp) (by ext; simp)
-    (by ext; simp) (fun _ ↦ by simp) E.exact
-    (fun b ↦ iff_of_true rfl (E.π_surjective b))
-    (fun _ ↦ by simp) F.exact
-    (fun b ↦ iff_of_true rfl (F.π_surjective b))
-    Function.surjective_id Function.bijective_id Function.bijective_id Function.injective_id
+  AddMonoidHom.bijective_of_bijective_of_bijective_of_shortExact
+    (f₁ := E.ι) (f₂ := E.π.toAddMonoidHom) (g₁ := F.ι) (g₂ := F.π.toAddMonoidHom)
+    (i₁ := .id M) (i₂ := f.toAlgHom.toAddMonoidHom) (i₃ := .id B)
+    (by ext; simp) (by ext; simp) E.exact E.π_surjective F.exact F.ι_injective
+    Function.bijective_id Function.bijective_id
 
 /-- The `A`-algebra isomorphism underlying a morphism of square-zero extensions. -/
 noncomputable def toAlgEquiv (f : Hom E F) : E.Ring ≃ₐ[A] F.Ring :=

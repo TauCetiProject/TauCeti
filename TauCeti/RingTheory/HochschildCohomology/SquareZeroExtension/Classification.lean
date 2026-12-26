@@ -7,8 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import TauCeti.RingTheory.HochschildCohomology.SquareZeroExtension.Twisted
-import Mathlib.Algebra.FiveLemma
 import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Exact.ShortFive
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 
 /-!
@@ -145,14 +145,12 @@ theorem toAlgHom_injective :
 /-- The five lemma for square-zero extensions: a morphism of extensions of `A` by `M` is
 bijective. -/
 theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
-  -- The rows are `M →0→ M →ι→ E →π→ A →0→ A`, with identity maps on the outer four terms.
-  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    0 E.ι.toAddMonoidHom E.π.toAddMonoidHom 0 0 F.ι.toAddMonoidHom F.π.toAddMonoidHom 0
-    (.id M) (.id M) f.toAlgHom.toAddMonoidHom (.id A) (.id A)
-    (by ext; simp) (by ext; simp) (by ext; simp) (by ext; simp) (fun _ ↦ by simp) E.exact
-    (fun a ↦ iff_of_true rfl (E.π_surjective a)) (fun _ ↦ by simp) F.exact
-    (fun a ↦ iff_of_true rfl (F.π_surjective a))
-    Function.surjective_id Function.bijective_id Function.bijective_id Function.injective_id
+  AddMonoidHom.bijective_of_bijective_of_bijective_of_shortExact
+    (f₁ := E.ι.toAddMonoidHom) (f₂ := E.π.toAddMonoidHom)
+    (g₁ := F.ι.toAddMonoidHom) (g₂ := F.π.toAddMonoidHom)
+    (i₁ := .id M) (i₂ := f.toAlgHom.toAddMonoidHom) (i₃ := .id A)
+    (by ext; simp) (by ext; simp) E.exact E.π_surjective F.exact F.ι_injective
+    Function.bijective_id Function.bijective_id
 
 /-- The `R`-algebra isomorphism underlying a morphism of extensions. -/
 def toAlgEquiv (f : Hom E F) : E.Carrier ≃ₐ[R] F.Carrier :=

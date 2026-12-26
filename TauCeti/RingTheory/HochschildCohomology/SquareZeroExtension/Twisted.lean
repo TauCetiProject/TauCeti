@@ -9,6 +9,7 @@ public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.RingTheory.HochschildCohomology.Bimodule
 import Mathlib.Tactic.Abel
 import TauCeti.LinearAlgebra.BilinearMap.Multilinear
+import TauCeti.RingTheory.HochschildCohomology.Normalized.Basic
 
 /-!
 # Square-zero extensions twisted by a Hochschild `2`-cochain
@@ -304,13 +305,13 @@ instance instRing : Ring (TwistedSqZeroExt φ.val) where
     ext
     · simp
     · rw [snd_mul, fst_one, snd_one,
-        apply_one_left_of_mem_hochschildBimoduleCocycles_two φ.property x.fst, one_smul,
+        apply_one_left_eq_op_smul_of_mem_hochschildBimoduleCocycles_two φ.property x.fst, one_smul,
         smul_neg, neg_add_cancel_right]
   mul_one x := by
     ext
     · simp
     · rw [snd_mul, fst_one, snd_one,
-        apply_one_right_of_mem_hochschildBimoduleCocycles_two φ.property x.fst, op_one,
+        apply_one_right_eq_smul_of_mem_hochschildBimoduleCocycles_two φ.property x.fst, op_one,
         one_smul, smul_neg, add_right_comm, neg_add_cancel, zero_add]
 
 instance instAlgebra : Algebra R (TwistedSqZeroExt φ.val) :=
