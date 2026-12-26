@@ -153,6 +153,7 @@ noncomputable def wirtingerLift (f : Fin (4 * n) → G) (g : Fin D.crossinglessC
         f (D.crossing i (D.overSlot i)) ^ (-D.crossingSign i)) :
     D.WirtingerGroup →* G :=
   PresentedGroup.toGroup (f := Sum.elim f g) (by
+    rw [wirtingerRels_def]
     rintro r ((⟨h, rfl⟩ | ⟨i, rfl⟩) | ⟨i, rfl⟩)
     · simp [hedge]
     · simp [hover, -crossing_apply]
