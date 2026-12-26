@@ -64,7 +64,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
 
 public section
 
-open CategoryTheory Set Module MulOpposite
+open CategoryTheory Set Module
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -140,30 +140,11 @@ theorem dgMorseComplex_d_eq_zero_negMorseTwistingChainSystem {k : ℤ} (hk : k +
         (neg_apply_ne_of_forall_criticalPoints_ne hc)
         (hX.negMorseTwistingChainSystem hf hc S)
         (classicalDGLocalSystem y₀ ((LocalCoefficientSystem.constantFunctor Y).obj V))).d
-          k (k + 1) = 0 := by
-  -- The DG Morse complex is the twisted complex of the backward cocycle (`dgMorseComplex_def`),
-  -- with the carrier, grading and action of the fibre of `classicalDGLocalSystem`. The density
-  -- hypothesis passed to it and to the cocycle has its stated type only after unfolding the
-  -- identification of the critical points of `-f` with those of `f`, so the motive of a rewrite in
-  -- this goal (with `dgMorseComplex_def`, `classicalDGLocalSystem_differential`,
-  -- `op_smul_constantFunctor` or the vanishing of a value) is not type-correct, and these lemmas
-  -- are applied as terms, matched by unification.
-  refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
-    (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl g).2 (funext fun y ↦ ?_))
-  -- The fibre has zero differential, so only the entries of the cocycle contribute.
-  refine (twistedDifferential_apply _ _ _ _).trans ((congrArg₂ (· + ·)
-    (LinearMap.congr_fun (classicalDGLocalSystem_differential _) _)
-    (Finset.sum_eq_zero fun x _ ↦ ?_)).trans (add_zero 0))
-  by_cases hx : x = zmax
-  · subst hx
-    exact (op_smul_constantFunctor V _ _).trans ((congrArg (· • _)
-      (h.loopChainAugmentation_barraudCorneaCocycle_negMorseTwistingChainSystem_m_eq_zero hf hdense
-        hθ hc S 𝔬 hS huniq y)).trans (zero_smul R _))
-  · -- Away from the maximum the value has degree `ind x - n ≠ 0` in the trivial grading.
-    have hx0 := ((mem_trivialGrading_iff R _).1 (mem_twistedTotalGrading_iff.1
-      (twistedCochainComplexXEquiv _ _ (isDGRightModule_fiber _) k g).property x)).resolve_left
-        fun h0 ↦ hx (huniq x (by omega))
-    exact (congrArg _ ((congrArg _ hx0).trans (map_zero _))).trans (smul_zero _)
+          k (k + 1) = 0 :=
+  (hX.neg hf).dgMorseComplex_d_eq_zero_classical hf.neg _ _ _ _ _ huniq (fun y a ↦
+    (op_smul_constantFunctor V _ a).trans (by
+      rw [h.loopChainAugmentation_barraudCorneaCocycle_negMorseTwistingChainSystem_m_eq_zero hf
+        hdense hθ hc S 𝔬 hS huniq y, zero_smul])) hk
 
 include h hS huniq in
 /-- **The top homology with constant coefficients.** For the backward system of a signed chain
@@ -178,9 +159,10 @@ theorem bijective_dgMorseMaxComponent_negMorseTwistingChainSystem {k : ℤ}
         (fun x ↦ (hθ (Set.equivOfEq criticalPoints_neg x) : θ x = y₀))
         (neg_apply_ne_of_forall_criticalPoints_ne hc) (hX.negMorseTwistingChainSystem hf hc S)
         (classicalDGLocalSystem y₀ ((LocalCoefficientSystem.constantFunctor Y).obj V)) hzmax k) :=
-  ⟨(hX.neg hf).injective_dgMorseMaxComponent_classical hf.neg _ _ _ _ _ hzmax huniq hk,
-    (hX.neg hf).surjective_dgMorseMaxComponent_classical hf.neg _ _ _ _ _ hzmax hk
-      (h.dgMorseComplex_d_eq_zero_negMorseTwistingChainSystem hf hdense hθ hc S 𝔬 hS V huniq hk)⟩
+  (hX.neg hf).bijective_dgMorseMaxComponent_classical hf.neg _ _ _ _ _ hzmax huniq (fun y a ↦
+    (op_smul_constantFunctor V _ a).trans (by
+      rw [h.loopChainAugmentation_barraudCorneaCocycle_negMorseTwistingChainSystem_m_eq_zero hf
+        hdense hθ hc S 𝔬 hS huniq y, zero_smul])) hk
 
 include h hS huniq in
 /-- **The top homology with coefficients in the inverse twist.** Let `K * L = 1`. For the backward
