@@ -70,8 +70,6 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCo
     (θ : A →* O.val) [Module.Free O.val (CharCoinvariants δ θ)]
     [TopologicalSpace (CharCoinvariants δ θ)]
     [IsModuleTopology O.val (CharCoinvariants δ θ)]
-    [TopologicalSpace (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)]
-    [IsModuleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)]
     [TopologicalSpace (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ)]
     [ContinuousAdd (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ)]
     [IsModuleTopology 𝓀[PadicAlgCl ℓ] (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ)]
@@ -79,6 +77,9 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_semisimplification_charCo
     Nonempty (Iso ((ρ.baseChangeCharEigenspace δ hρδ (PadicAlgCl ℓ) χ).residual
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ))
       ((ρ.charCoinvariants δ hρδ θ).baseChange 𝓀[PadicAlgCl ℓ]).semisimplification) :=
+  -- Give the extension of scalars of `M_θ` to `PadicAlgCl ℓ` its module topology.
+  let := moduleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)
+  have : IsModuleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ) := ⟨rfl⟩
   nonempty_iso_residual_semisimplification_baseChange _ _
     (ρ.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace δ hρδ θ χ h
       (Nat.cast_ne_zero.2 Nat.card_pos.ne').isUnit)
@@ -97,17 +98,13 @@ theorem nonempty_iso_residual_baseChangeCharEigenspace_of_residue_eq {θ θ₂ :
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ))
       ((ρ.baseChangeCharEigenspace δ hρδ (PadicAlgCl ℓ) χ₂).residual
         (V := (δ.baseChange (PadicAlgCl ℓ)).charEigenspace χ₂))) := by
-  -- Give the coinvariants and their extensions of scalars their module topologies.
+  -- Give the coinvariants and their reductions their module topologies.
   let := moduleTopology O.val (CharCoinvariants δ θ)
   let := moduleTopology O.val (CharCoinvariants δ θ₂)
-  let := moduleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ)
-  let := moduleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ₂)
   let := moduleTopology 𝓀[PadicAlgCl ℓ] (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ)
   let := moduleTopology 𝓀[PadicAlgCl ℓ] (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ₂)
   have : IsModuleTopology O.val (CharCoinvariants δ θ) := ⟨rfl⟩
   have : IsModuleTopology O.val (CharCoinvariants δ θ₂) := ⟨rfl⟩
-  have : IsModuleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ) := ⟨rfl⟩
-  have : IsModuleTopology (PadicAlgCl ℓ) (PadicAlgCl ℓ ⊗[O.val] CharCoinvariants δ θ₂) := ⟨rfl⟩
   have : IsModuleTopology 𝓀[PadicAlgCl ℓ] (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ) :=
     ⟨rfl⟩
   have : IsModuleTopology 𝓀[PadicAlgCl ℓ] (𝓀[PadicAlgCl ℓ] ⊗[O.val] CharCoinvariants δ θ₂) :=

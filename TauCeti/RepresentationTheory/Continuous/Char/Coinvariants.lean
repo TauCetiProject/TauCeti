@@ -27,9 +27,9 @@ is again jointly continuous, which gives the continuous representation
 
 On the other side, for a character `χ : A →* Lˣ` with values in a topological ring `L`, the
 `χ`-eigenspace of `L ⊗[R] M` with its subspace topology is a continuous representation of `Γ`,
-`TauCeti.ContinuousRep.baseChangeCharEigenspace`. If `χ` is the image of `θ` under a map `O → L`
-and the order of `A` is invertible in `L`, the two are related by extension of scalars:
-`L ⊗[O] M_θ` is isomorphic to the `χ`-eigenspace
+`TauCeti.ContinuousRep.baseChangeCharEigenspace`. If `A` is a commutative group whose order is
+invertible in `L`, and `χ` is the image of `θ` under a map `O → L`, the two are related by
+extension of scalars: `L ⊗[O] M_θ` is isomorphic to the `χ`-eigenspace
 (`TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace`).
 
 The typical case is that of the integral cohomology `M` of a cyclic cover of curves with its deck
@@ -45,7 +45,7 @@ holds also when `ℓ` divides the order of `A`, where `V_χ` has no integral pro
 * `TauCeti.ContinuousRep.baseChangeCharEigenspace`: the continuous representation of `Γ` on the
   `χ`-eigenspace of `L ⊗[R] M`.
 * `TauCeti.ContinuousRep.baseChangeCharCoinvariantsIsoBaseChangeCharEigenspace`: the isomorphism
-  of `L ⊗[O] M_θ` with the `χ`-eigenspace.
+  of `L ⊗[O] M_θ` with the `χ`-eigenspace, for a group `A` whose order is invertible in `L`.
 * `TauCeti.ContinuousRep.charCoinvariantsBaseChangeIso`: the isomorphism of `k ⊗[O] M_θ` with the
   coinvariants `M_θ'` for the composite `θ'` of `θ` with `O → k`.
 * `TauCeti.ContinuousRep.charCoinvariantsResidualIso`: characters `θ` and `θ₂` with the same

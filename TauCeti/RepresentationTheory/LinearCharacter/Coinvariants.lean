@@ -26,9 +26,9 @@ where eigensubmodules are not. If `M` is free over `R[A]`, then `M_θ` is free o
 rank for *every* `θ`. Its formation commutes with every extension `O → k` of the coefficients, so
 two characters with the same composite `A → O → k` have the same reduction `k ⊗[O] M_θ`. If `A` is
 a finite commutative group whose order is a unit in `O`, and `θ` takes values in `Oˣ`, then `M_θ` is
-the `θ`-eigensubmodule of `O ⊗[R] M`. More generally, if `θ` takes values in an `R`-algebra `S`,
-`O` is an `S`-algebra in which the order of `A` is a unit, and `χ : A →* Oˣ` is the image of `θ`,
-then `O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`.
+the `θ`-eigensubmodule of `O ⊗[R] M`. More generally, for such `A` and `O`, if `θ` takes values in
+an `R`-algebra `S` over which `O` is an algebra, and `χ : A →* Oˣ` is the image of `θ`, then
+`O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`.
 
 If a monoid `G` acts on `M` through a representation `ρ` commuting with `δ`, it acts on `M_θ`, and
 all these comparisons are `G`-equivariant. The basic example is the integral cohomology of a cyclic
@@ -60,9 +60,9 @@ operators; freeness and the rank come from the group algebra.
   `Representation.charEigenspaceRepEquivCharCoinvariantsRep`: when `A` is a finite commutative group
   whose order is a unit in `O` and `θ` takes values in `Oˣ`, the projection identifies the
   `θ`-eigensubmodule of `O ⊗[R] M` with `M_θ`, compatibly with `G`.
-* `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep`: for `θ` with values in `S`
-  and image `χ` in `Oˣ`, and the order of `A` a unit in `O`, `O ⊗[S] M_θ` is the
-  `χ`-eigensubmodule of `O ⊗[R] M`, compatibly with `G`.
+* `Representation.baseChangeCharCoinvariantsRepEquivCharEigenspaceRep`: when `A` is a finite
+  commutative group whose order is a unit in `O` and `θ` takes values in `S` with image `χ` in `Oˣ`,
+  `O ⊗[S] M_θ` is the `χ`-eigensubmodule of `O ⊗[R] M`, compatibly with `G`.
 
 ## Main results
 
@@ -619,19 +619,22 @@ theorem baseChangeCharCoinvariantsRepEquivCharEigenspaceRep_symm_apply
         (v : O ⊗[R] M) := by
   have hχ (a : A) : algebraMap S O (θ a) = (Units.coeHom O).comp χ a := by
     rw [h, MonoidHom.comp_apply, Units.coeHom_apply]
-  have h₁ (w : O ⊗[R] M) : charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ) hχ
-      (((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O w) =
-      (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O w := by
-    induction w using TensorProduct.inductionOn with
-    | add v w hv hw => simp only [map_add, hv, hw]
-    | tmul c m => simp
-  have h₂ : baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA
+  have h₁ : (charCoinvariantsBaseChangeEquiv ρ δ hρδ θ ((Units.coeHom O).comp χ)
+      hχ).toLinearEquiv.toLinearMap ∘ₗ
+        ((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O =
+      (mk δ ((Units.coeHom O).comp χ)).liftBaseChange O := by
+    ext m
+    simp
+  have h₂ := LinearMap.congr_fun h₁ v
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Equiv.toLinearEquiv_apply,
+    Equiv.coe_toIntertwiningMap] at h₂
+  have h₃ : baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA
       (((TensorProduct.mk S O _ 1).restrictScalars R ∘ₗ mk δ θ).liftBaseChange O
         (v : O ⊗[R] M)) = v := by
-    rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply, h₁,
+    rw [baseChangeCharCoinvariantsRepEquivCharEigenspaceRep, Equiv.trans_apply, h₂,
       ← charEigenspaceRepEquivCharCoinvariantsRep_apply δ χ ρ hρδ hA, Equiv.symm_apply_apply]
   simpa only [Equiv.symm_apply_apply] using
-    (congrArg (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm h₂).symm
+    (congrArg (baseChangeCharCoinvariantsRepEquivCharEigenspaceRep δ χ ρ hρδ θ h hA).symm h₃).symm
 
 end Rational
 

@@ -69,7 +69,7 @@ theorem Representation.isModuleTopology_charEigenspace {k Δ V : Type*} [CommRin
     rw [Nat.card_eq_zero_of_infinite, Nat.cast_zero, isUnit_zero_iff] at hΔ
     have := subsingleton_of_zero_eq_one hΔ
     have := Module.subsingleton k (ρ.charEigenspace χ)
-    exact IsModuleTopology.submodule_of_retraction _ 0 fun _ ↦ Subsingleton.elim _ _
+    infer_instance
   | inl _ =>
     have := Fintype.ofFinite Δ
     exact IsModuleTopology.submodule_of_retraction _
