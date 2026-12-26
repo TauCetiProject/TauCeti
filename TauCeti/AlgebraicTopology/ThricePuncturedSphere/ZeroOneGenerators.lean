@@ -109,19 +109,8 @@ private theorem map_direction_bijective
   have hstar := (convex_ball c R).starConvex (mem_ball_self hR)
   have h := hstar.fundamentalGroup_map_directionFrom_bijective (r := R / 2) (by positivity)
     (sphere_subset_ball (by linarith)) (ballHomeomorph hS hsub z)
-  have hcomp : ⇑(FundamentalGroup.map (direction hS hsub) z) =
-      FundamentalGroup.map (c.directionFrom (ball c R)) (ballHomeomorph hS hsub z) ∘
-        FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
-          C(S, ↥(ball c R \ {c}))) z :=
-    funext fun γ => CategoryTheory.End.ext (FundamentalGroupoid.map_comp_map _ _ γ.asHom)
-  rw [hcomp]
-  have hhome : ⇑(FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z) =
-      ⇑(FundamentalGroup.map (⟨ballHomeomorph hS hsub, (ballHomeomorph hS hsub).continuous⟩ :
-          C(S, ↥(ball c R \ {c}))) z) := by
-    funext γ
-    rw [FundamentalGroup.homeomorphMulEquiv_apply, FundamentalGroup.mapOfEq_rfl]
-    rfl
-  exact h.comp (hhome ▸ (FundamentalGroup.homeomorphMulEquiv (ballHomeomorph hS hsub) z).bijective)
+  rw [direction, FundamentalGroup.map_comp, MonoidHom.coe_comp]
+  exact h.comp ((ballHomeomorph hS hsub).toHomotopyEquiv.fundamentalGroup_map_bijective z)
 
 /-- A loop running once counterclockwise around a circle about the puncture has direction of
 degree one. -/
