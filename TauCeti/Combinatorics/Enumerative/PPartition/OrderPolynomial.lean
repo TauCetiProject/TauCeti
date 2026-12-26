@@ -35,18 +35,20 @@ its word of labels:
 
 `Ω_(P,γ)(m) = ∑_w C(m + p - 1 - des(γ ∘ w), p)`.
 
-Two theorems of Stanley follow. If `P` is nonempty, the generating function of the values is
-rational, and its numerator is the **`(P, γ)`-Eulerian polynomial**
-`A_(P,γ) = ∑_w x^(des(γ ∘ w) + 1)` (`TauCeti.pPartitionEulerianPolynomial`):
+Two theorems of Stanley follow, both for an injective labelling `γ`. If moreover `P` is nonempty,
+the generating function of the values is rational, and its numerator is the
+**`(P, γ)`-Eulerian polynomial** `A_(P,γ) = ∑_w x^(des(γ ∘ w) + 1)`
+(`TauCeti.pPartitionEulerianPolynomial`):
 
 `(∑_m Ω_(P,γ)(m) x^m) (1 - x)^(p + 1) = A_(P,γ)(x)`.
 
-**Reciprocity** is the identity `Ω_(P,γ)(-x) = (-1)^p Ω_(P,γ')(x)`, where `γ'` is the
-*complementary* labelling, `γ` with the order of the labels reversed (`OrderDual.toDual ∘ γ`): the
-descents of its words are the ascents of those of `γ`. For a *natural* labelling `γ`, one that is
-injective and monotone, the `(P, γ)`-partitions are the monotone maps and the `(P, γ')`-partitions
-are the strictly monotone ones. So the polynomial that counts the monotone maps `P → Fin m` counts,
-up to the sign `(-1)^p`, the strictly monotone ones at `-m`.
+**Reciprocity** is the identity `Ω_(P,γ)(-x) = (-1)^p Ω_(P,γ')(x)` for an injective labelling `γ` of
+any finite poset `P`, where `γ'` is the *complementary* labelling, `γ` with the order of the labels
+reversed (`OrderDual.toDual ∘ γ`): the descents of its words are the ascents of those of `γ`. For a
+*natural* labelling `γ`, one that is injective and monotone, the `(P, γ)`-partitions are the
+monotone maps and the `(P, γ')`-partitions are the strictly monotone ones. So the polynomial that
+counts the monotone maps `P → Fin m` counts, up to the sign `(-1)^p`, the strictly monotone ones at
+`-m`.
 
 ## Main definitions
 
@@ -60,16 +62,21 @@ up to the sign `(-1)^p`, the strictly monotone ones at `-m`.
   order polynomial count the `(P, γ)`-partitions with values in a finite linear order.
 * `TauCeti.natDegree_orderPolynomial`, `TauCeti.leadingCoeff_orderPolynomial`: its degree and
   leading coefficient.
-* `TauCeti.orderPolynomial_congr`: labellings with the same `(P, γ)`-partitions have the same order
-  polynomial. Two cases are `TauCeti.orderPolynomial_congr_label`, for labellings that decrease
-  along the same covering pairs, and `Monotone.orderPolynomial_eq`, for monotone labellings.
+* `TauCeti.orderPolynomial_congr`: labellings with the same `(P, γ)`-partitions `P → Fin s` for
+  every `s` have the same order polynomial. Two cases are `TauCeti.orderPolynomial_congr_label`,
+  for labellings in linear orders that decrease along the same covering pairs, and
+  `Monotone.orderPolynomial_eq`, for monotone labellings.
 * `TauCeti.natCard_isPPartition_eq_sum_choose`, `TauCeti.orderPolynomial_eq_sum_preHilbertPoly`: the
-  expansion over linear extensions, for the values and for the polynomial.
-* `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: the generating function of the values, with
-  the `(P, γ)`-Eulerian polynomial as its numerator.
-* `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity.
+  expansion over linear extensions for an injective labelling, for the values and for the
+  polynomial.
+* `TauCeti.mk_natCard_isPPartition_mul_one_sub_X_pow`: for an injective labelling of a nonempty
+  poset, the generating function of the values, with the `(P, γ)`-Eulerian polynomial as its
+  numerator.
+* `TauCeti.orderPolynomial_comp_neg_X`, `TauCeti.eval_neg_natCast_orderPolynomial`: reciprocity
+  for an injective labelling.
 * `Monotone.eval_natCast_orderPolynomial`, `Monotone.eval_neg_natCast_orderPolynomial`: for a
-  natural labelling, the values at `m` and `-m` count the monotone and the strictly monotone maps.
+  monotone labelling, the values at `m` and, up to the sign `(-1)^p`, at `-m` count the monotone and
+  the strictly monotone maps `P → Fin m`.
 
 ## References
 
@@ -250,7 +257,8 @@ theorem _root_.Monotone.orderPolynomial_eq {L' : Type*} [Preorder L] [Preorder L
   orderPolynomial_congr fun _ _ =>
     hγ.isPPartition_iff_monotone.trans hγ'.isPPartition_iff_monotone.symm
 
-/-- For a monotone labelling, the order polynomial counts the monotone maps `P → Fin m`. -/
+/-- For a monotone labelling, the value of the order polynomial at a natural number `m` is the
+number of monotone maps `P → Fin m`. -/
 theorem _root_.Monotone.eval_natCast_orderPolynomial [Preorder L] {γ : P → L} (hγ : Monotone γ)
     (m : ℕ) : (orderPolynomial γ).eval (m : ℚ) = Nat.card (P →o Fin m) := by
   rw [TauCeti.eval_natCast_orderPolynomial]
@@ -262,8 +270,8 @@ theorem _root_.Monotone.eval_natCast_orderPolynomial [Preorder L] {γ : P → L}
 
 variable [LinearOrder L] {γ : P → L}
 
-/-- The order polynomial depends on the labelling only through the covering pairs `s ⋖ t` that it
-labels decreasingly. -/
+/-- For labellings in linear orders, the order polynomial depends on the labelling only through the
+covering pairs `s ⋖ t` that it labels decreasingly. -/
 theorem orderPolynomial_congr_label {L' : Type*} [LinearOrder L'] {γ' : P → L'}
     (h : ∀ ⦃s t⦄, s ⋖ t → (γ t < γ s ↔ γ' t < γ' s)) :
     orderPolynomial γ = orderPolynomial γ' := by
