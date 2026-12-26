@@ -31,9 +31,12 @@ with `P(ζ) = 1`, is a minimum, equal to the reciprocal of the kernel at `z = ζ
 ## Main statements
 
 * `MeasureTheory.Measure.christoffelDarboux`: the Christoffel-Darboux formula.
+* `MeasureTheory.Measure.christoffelDarboux'`: the same kernel through `Φₙ` and `Φₙ*`.
 * `TauCeti.polyInner_sum_monicOP_eq_mul_eval`: the reproducing property of the kernel.
 * `TauCeti.isLeast_integral_norm_sq_eval` and `MeasureTheory.Measure.christoffel_eq`:
   the least value of `∫ |P|² dμ` is `μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`.
+* `MeasureTheory.Measure.christoffel_pos`: the Christoffel function of a finite nontrivial measure
+  is positive.
 
 ## References
 
@@ -99,6 +102,23 @@ theorem _root_.MeasureTheory.Measure.christoffelDarboux (μ : Measure Circle) (h
     rw [christoffelDarboux_step hμ 0]
     simp
   | succ n ih => rw [christoffelDarboux_step hμ (n + 1), sum_range_succ, mul_add, ih]
+
+/-- **The Christoffel-Darboux formula at equal index.** For a nontrivial measure on the unit circle
+and all complex `z`, `ζ`, the kernel of degree `n` is also given by `Φₙ` and `Φₙ*`:
+`(1 - conj ζ z) ∑_{k≤n} conj (Φₖ(ζ)) Φₖ(z) / Pₖ
+  = (conj (Φₙ*(ζ)) Φₙ*(z) - conj ζ z conj (Φₙ(ζ)) Φₙ(z)) / Pₙ`. -/
+theorem _root_.MeasureTheory.Measure.christoffelDarboux' (μ : Measure Circle) (hμ : IsNontrivial μ)
+    (n : ℕ) (z ζ : ℂ) :
+    (1 - conj ζ * z) * ∑ k ∈ range (n + 1),
+        conj ((monicOP μ k).eval ζ) * (monicOP μ k).eval z / (verblunskyProd μ k : ℂ) =
+      (conj ((reversedPoly n (monicOP μ n)).eval ζ) * (reversedPoly n (monicOP μ n)).eval z -
+          conj ζ * z * (conj ((monicOP μ n).eval ζ) * (monicOP μ n).eval z)) /
+        (verblunskyProd μ n : ℂ) := by
+  cases n with
+  | zero => simp
+  | succ n =>
+    rw [sum_range_succ, mul_add, μ.christoffelDarboux hμ]
+    ring
 
 /-! ## The reproducing property -/
 
@@ -201,6 +221,12 @@ namespace TauCeti
 
 variable {μ : Measure Circle}
 
+/-- The diagonal `∑_{k≤n} |Φₖ(ζ)|² / Pₖ` of the Christoffel-Darboux kernel is positive. -/
+theorem sum_norm_sq_eval_monicOP_div_pos (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) :
+    0 < ∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k :=
+  sum_pos' (fun k _ ↦ div_nonneg (by positivity) (verblunskyProd_pos hμ k).le)
+    ⟨0, by simp, by simp⟩
+
 /-- **The extremal problem of the Christoffel function.** For a nontrivial measure on the unit
 circle, the least value of `∫ |P|² dμ` over the polynomials `P` of degree at most `n` with
 `P(ζ) = 1` is `μ(circle) (∑_{k≤n} |Φₖ(ζ)|² / Pₖ)⁻¹`, where `Pₖ = ∏_{j<k} (1 - |αⱼ|²)`; in
@@ -221,8 +247,7 @@ theorem isLeast_integral_norm_sq_eval (hμ : IsNontrivial μ) (n : ℕ) (ζ : �
   set S := ∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k with hS
   set K := ∑ k ∈ range (n + 1),
     C (conj ((monicOP μ k).eval ζ) / (verblunskyProd μ k : ℂ)) * monicOP μ k with hK
-  have hS0 : S ≠ 0 := ne_of_gt <| sum_pos'
-    (fun k _ ↦ div_nonneg (by positivity) (verblunskyProd_pos hμ k).le) ⟨0, by simp, by simp⟩
+  have hS0 : S ≠ 0 := (sum_norm_sq_eval_monicOP_div_pos hμ n ζ).ne'
   have hKζ : K.eval ζ = S := by
     simp [hK, hS, eval_finsetSum, div_mul_eq_mul_div, Complex.conj_mul']
   have hKdeg : K.natDegree ≤ n := natDegree_sum_le_of_forall_le _ _ fun k hk ↦
@@ -257,5 +282,12 @@ theorem _root_.MeasureTheory.Measure.christoffel_eq (μ : Measure Circle) (hμ :
     μ.christoffel n ζ = μ.real Set.univ *
       (∑ k ∈ range (n + 1), ‖(monicOP μ k).eval ζ‖ ^ 2 / verblunskyProd μ k)⁻¹ :=
   (isLeast_integral_norm_sq_eval hμ n ζ).csInf_eq
+
+/-- The Christoffel function of a finite nontrivial measure on the unit circle is positive. -/
+theorem _root_.MeasureTheory.Measure.christoffel_pos (μ : Measure Circle) [IsFiniteMeasure μ]
+    (hμ : IsNontrivial μ) (n : ℕ) (ζ : ℂ) : 0 < μ.christoffel n ζ := by
+  have : NeZero μ := ⟨by rintro rfl; exact isNontrivial_iff.1 hμ ∅ (by simp)⟩
+  rw [μ.christoffel_eq hμ]
+  exact mul_pos measureReal_univ_pos (inv_pos.2 (sum_norm_sq_eval_monicOP_div_pos hμ n ζ))
 
 end TauCeti
