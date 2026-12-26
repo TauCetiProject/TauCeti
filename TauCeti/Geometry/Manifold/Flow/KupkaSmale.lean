@@ -210,7 +210,7 @@ theorem _root_.ContMDiff.exists_ae_not_hasEigenvalue_returnDerivative_flowOf_of_
   have : FiniteDimensional ℝ E := (isRegularPoint_iff.2 hs).finiteDimensional
   let φ := chartAt (ModelProd Λ (ModelProd ℝ H)) (a, t, p)
   obtain ⟨U, hU, hreg⟩ := eventually_iff_exists_mem.1
-    (hV.eventually_surjective_mfderiv_flowOf_param hP hs)
+    (hV.eventually_surjective_mfderiv_flowOf_param BoundarylessManifold.isInteriorPoint hP hs)
   let S := {q : Λ × ℝ × M | q ∈ U ∩ φ.source ∧ flowOf (V q.1) q.2.1 q.2.2 = q.2.2 ∧
     V q.1 q.2.2 ≠ 0}
   -- Restricting to one chart makes the set of nonstationary returns Lindelöf.
