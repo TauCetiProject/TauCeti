@@ -44,6 +44,7 @@ def walk (h : G.Active d) (n : ℕ) : Path (G.node d) (G.node (G.map.σ^[n] d)) 
 @[simp]
 theorem walk_zero (h : G.Active d) : walk h 0 = .nil := by
   simp only [walk, Path.ofFn_zero]
+  rfl
 
 theorem walk_succ (h : G.Active d) (n : ℕ) :
     walk h (n + 1) = (walk h n).cons
@@ -52,6 +53,7 @@ theorem walk_succ (h : G.Active d) (n : ℕ) :
   -- The prefix uses the same iterates since castSucc preserves the index value.
   unfold walk
   rw [Path.ofFn_succ]
+  rfl
 
 /-- A one-step walk is the path of the initial successor arrow. -/
 theorem walk_one (h : G.Active d) :
@@ -63,14 +65,17 @@ theorem walk_one (h : G.Active d) :
     -- At iterate zero the constructed arrow has dart d.
     exact (arrow_dart h).symm
   have hs := walk_succ h 0
-  rw [walk_zero, he] at hs
+  rw [walk_zero] at hs
   -- A singleton path is the empty path followed by its only arrow.
   exact congrArg (fun p : Path (G.node d) (G.node (G.map.σ d)) =>
-    (⟨_, _, p⟩ : TauCeti.Quiver.TotalPath G.Node)) hs
+    (⟨_, _, p⟩ : TauCeti.Quiver.TotalPath G.Node))
+    (hs.trans (congrArg (fun a : G.node d ⟶ G.node (G.map.σ d) => a.toPath) he))
 
 @[simp]
 theorem length_walk (h : G.Active d) (n : ℕ) : (walk h n).length = n := by
-  simp only [walk, Path.length_ofFn]
+  induction n with
+  | zero => rw [walk_zero, Path.length_nil]
+  | succ n ih => rw [walk_succ, Path.length_cons, ih]
 
 /-- A full turn about the incident graph vertex for a periodic dart, or the empty path
 on an infinite rotation orbit. -/
