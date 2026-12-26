@@ -38,7 +38,8 @@ of their inputs. The equations below hold for all completed elements, not only f
   compatible maps of the coefficient ring and the root algebra.
 * `TauCeti.CycloCompletion.evalRoot_algHom_apply`, `TauCeti.CycloCompletion.taylorAt_algHom_apply`:
   naturality in the root algebra.
-* `TauCeti.CycloCompletion.evalRoot_pi_apply`, `TauCeti.CycloCompletion.map_evalRingHom_taylorAt`:
+* `TauCeti.CycloCompletion.evalRoot_pi_apply`, `TauCeti.CycloCompletion.map_evalRingHom_taylorAt`,
+  `TauCeti.CycloCompletion.coeff_taylorAt_pi_apply`:
   the components of the value and of the Taylor expansion at a root in a product algebra are those
   at its components.
 * `TauCeti.CycloCompletion.taylorAt_eq_map_taylorAt_root`: every Taylor expansion at a root of
@@ -168,6 +169,16 @@ theorem map_evalRingHom_taylorAt {ι : Type*} {C : ι → Type*} [∀ i, CommRin
       taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x := by
   simpa using (taylorAt_map (φ := RingHom.id R) (ψ := Pi.evalRingHom C i) hn (by ext; simp) hζ
     x).symm
+
+/-- The component at `i` of a coefficient of the Taylor expansion at a root `ζ` of `Φ_n` in a
+product algebra is the coefficient of the expansion at `ζ i`. -/
+@[simp]
+theorem coeff_taylorAt_pi_apply {ι : Type*} {C : ι → Type*} [∀ i, CommRing (C i)]
+    [∀ i, Algebra R (C i)] {ζ : ∀ i, C i} (hζ : aeval ζ (cyclotomic n R) = 0)
+    (x : CycloCompletion R S) (k : ℕ) (i : ι) :
+    PowerSeries.coeff k (taylorAt hn ζ hζ x) i =
+      PowerSeries.coeff k (taylorAt hn (ζ i) (by rw [← aeval_pi_apply₂, hζ, Pi.zero_apply]) x) := by
+  rw [← map_evalRingHom_taylorAt hn hζ, PowerSeries.coeff_map, Pi.evalRingHom_apply]
 
 /-- The Taylor expansion at a root `ζ` of `Φ_n` is the image of the Taylor expansion at the
 universal root of `AdjoinRoot (cyclotomic n R)` under the evaluation of that quotient at `ζ`. -/

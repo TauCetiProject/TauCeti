@@ -31,6 +31,8 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `IsPrimitiveRoot.aeval_cyclotomic` is the case of an algebra map, and
   `IsPrimitiveRoot.aeval_sub_one_cyclotomic_comp_X_add_one` says that `ζ - 1` is a root of
   `Φ_e(X + 1)` for such a root `ζ`.
+* `Polynomial.aeval_primitiveRoots_val_cyclotomic`: the primitive `n`-th roots of unity `ξ` of a
+  domain `A` form together a root of `Φ_n` in `∏_ξ A`.
 * `IsPrimitiveRoot.cyclotomic_dvd_iff_forall_aeval_eq_zero`: over a subring of a domain `A`
   containing a primitive `n`-th root of unity, `Φ_n` divides exactly the polynomials vanishing at
   all primitive `n`-th roots of unity of `A`.
@@ -108,6 +110,14 @@ theorem cyclotomic_dvd_iff_forall_aeval_eq_zero {n : ℕ} {R A : Type*} [CommRin
 end IsPrimitiveRoot
 
 namespace Polynomial
+
+/-- The primitive `n`-th roots of unity of a domain `A` form together a root of `Φ_n` in the product
+algebra `∏_ξ A`. -/
+theorem aeval_primitiveRoots_val_cyclotomic {n : ℕ} [NeZero n] {R A : Type*}
+    [CommRing R] [CommRing A] [IsDomain A] [Algebra R A] :
+    aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) (cyclotomic n R) = 0 := by
+  rw [aeval_pi_apply]
+  exact _root_.funext fun ξ ↦ (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).aeval_cyclotomic
 
 /-- In an integral domain `K`, the `n`-th roots of unity (`n ≠ 0`) are `1` together with the roots
 of `∑ k ∈ Finset.range n, X ^ k`, since that sum times `X - 1` is `X ^ n - 1`. -/
