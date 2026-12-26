@@ -44,11 +44,13 @@ part is every real place, `U_𝔣` is the group of totally positive units
 the unit sequence of the narrow ray class tower of `p^∞`, where `Ū⁺` consists of the families
 that agree at every level with the image of a totally positive unit.
 
-Exactness in the middle is the only step that is not levelwise. A family `(xₙ)` in the kernel of
-the map to `Cl_𝔣` has each `xₙ` in the image of `(𝓞 K ⧸ pⁿ)ˣ`, and these preimages can be chosen
-compatibly because the kernels at consecutive levels are the images of the same group `U_𝔣`, so
-reduction maps the kernel at level `n + 1` onto the kernel at level `n`
-(`TauCeti.GroupTower.Hom.mem_range_limMap_iff`).
+Exactness at `lim_n Cl_{pⁿ 𝔣}` requires choosing preimages compatibly. A family `(xₙ)` in the
+kernel of the map to `Cl_𝔣` has each `xₙ` in the image of `(𝓞 K ⧸ pⁿ)ˣ`, and these preimages can
+be chosen compatibly because the kernels at consecutive levels are the images of the same group
+`U_𝔣`, so reduction maps the kernel at level `n + 1` onto the kernel at level `n`
+(`TauCeti.GroupTower.Hom.mem_range_limMap_iff`). Surjectivity onto `Cl_𝔣`
+(`TauCeti.ClassFieldTheory.rayTowerClassMap_surjective`) uses that the projections from the limit
+are surjective (`TauCeti.ClassFieldTheory.proj_rayTowerClassGroupTower_surjective`).
 
 ## Main definitions
 
@@ -58,8 +60,8 @@ reduction maps the kernel at level `n + 1` onto the kernel at level `n`
   `(𝓞 K)ˣ →* lim_n (𝓞 K ⧸ pⁿ)ˣ`.
 * `TauCeti.ClassFieldTheory.rayTowerUnitsTowerHom p 𝔣 hcop`: the morphism of towers given at level
   `n` by `rayTowerUnitsRayClass`; its `TauCeti.GroupTower.Hom.limMap` is the map
-  `lim_n (𝓞 K ⧸ pⁿ)ˣ →* lim_n Cl_{pⁿ 𝔣}`.
-* `TauCeti.ClassFieldTheory.rayTowerClassMap p 𝔣`: the map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`.
+  `lim_n (𝓞 K ⧸ pⁿ)ˣ →* lim_n Cl_{pⁿ 𝔣}`, followed by the map
+  `TauCeti.ClassFieldTheory.rayTowerClassMap p 𝔣 : lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`.
 
 ## Main results
 
@@ -68,7 +70,6 @@ reduction maps the kernel at level `n + 1` onto the kernel at level `n`
   unit in `U_𝔣`.
 * `TauCeti.ClassFieldTheory.range_limMap_rayTowerUnitsTowerHom`: exactness at
   `lim_n Cl_{pⁿ 𝔣}`.
-* `TauCeti.ClassFieldTheory.rayTowerClassMap_surjective`: exactness at `Cl_𝔣`.
 * `TauCeti.ClassFieldTheory.range_rayTowerArtinEquiv_comp_limMap_rayTowerUnitsTowerHom`: the image
   of `lim_n (𝓞 K ⧸ pⁿ)ˣ` in `Gal(K(p^∞ 𝔣)/K)` is the kernel of restriction to `K(𝔣)`.
 * `TauCeti.ClassFieldTheory.mem_ker_limMap_rayTowerUnitsTowerHom_narrowModulus_iff`: for the
@@ -144,32 +145,6 @@ theorem rayTowerUnitsTowerHom_app (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) 
     (n : ℕ) : (rayTowerUnitsTowerHom p 𝔣 hcop).app n = rayTowerUnitsRayClass p 𝔣 hcop n :=
   (rfl)
 
-/-- **The map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`**: the class of the coordinate at level `0`, read in
-`Cl_𝔣`. By `rayTowerClassMap_apply` it is the image of the coordinate at any level. -/
-def rayTowerClassMap : (rayTowerClassGroupTower p 𝔣).lim →* RayClassGroup 𝔣 :=
-  (classMap (dvd_rayTowerModulus p 𝔣 0)).comp ((rayTowerClassGroupTower p 𝔣).proj 0)
-
-/-- `rayTowerClassMap` sends a compatible family to the image in `Cl_𝔣` of its coordinate at any
-level `n`. -/
-theorem rayTowerClassMap_apply (x : (rayTowerClassGroupTower p 𝔣).lim) (n : ℕ) :
-    rayTowerClassMap p 𝔣 x = classMap (dvd_rayTowerModulus p 𝔣 n) (x.val n) := by
-  rw [rayTowerClassMap, MonoidHom.comp_apply, GroupTower.proj_apply,
-    ← classMap_rayTowerClassGroupTower_lim p 𝔣 x (Nat.zero_le n), classMap_classMap]
-
-/-- **Exactness at `Cl_𝔣`**: the map `lim_n Cl_{pⁿ 𝔣} → Cl_𝔣` is surjective. -/
-theorem rayTowerClassMap_surjective : Function.Surjective (rayTowerClassMap p 𝔣) :=
-  (classMap_surjective _).comp (proj_rayTowerClassGroupTower_surjective 0)
-
-/-- **`rayTowerClassMap` is restriction to `K(𝔣)`**: the restriction of `rayTowerArtinEquiv p 𝔣 x`
-to the ray class field `K(𝔣)` is the Artin symbol of `rayTowerClassMap p 𝔣 x`. -/
-@[simp]
-theorem restrictNormalHom_rayTowerArtinEquiv_self (x : (rayTowerClassGroupTower p 𝔣).lim) :
-    (inclusion (rayClassField_le_rayTowerField_self p 𝔣)).restrictNormalHom
-        (rayTowerArtinEquiv p 𝔣 x) =
-      rayClassArtinEquiv 𝔣 (rayTowerClassMap p 𝔣 x) := by
-  rw [rayTowerClassMap_apply p 𝔣 x 0, ← restrictNormalHom_inclusion_rayClassArtinEquiv,
-    ← restrictNormalHom_rayTowerArtinEquiv, restrictNormalHom_inclusion_restrictNormalHom_inclusion]
-
 /-! ### Exactness -/
 
 /-- **Exactness at `lim_n (𝓞 K ⧸ pⁿ)ˣ`.** For `𝔣` prime to `p`, a compatible family of units modulo
@@ -229,12 +204,6 @@ theorem range_rayTowerArtinEquiv_comp_limMap_rayTowerUnitsTowerHom
     (rayClassArtinEquiv 𝔣), ← restrictNormalHom_rayTowerArtinEquiv_self, MulEquiv.apply_symm_apply]
 
 /-! ### The narrow modulus -/
-
-/-- The finite part `𝓞 K` of the narrow modulus is coprime to every ideal. -/
-theorem isCoprime_narrowModulus_finitePart (I : Ideal (𝓞 K)) :
-    IsCoprime I (narrowModulus K).finitePart := by
-  rw [narrowModulus_finitePart, ← Ideal.one_eq_top]
-  exact isCoprime_one_right
 
 /-- **The unit kernel of the narrow ray class tower of `p^∞`.** A compatible family of units modulo
 `pⁿ` has trivial image in `lim_n Cl⁺_{pⁿ} ≃* Gal(K(p^∞ ∞)/K)` exactly when at every level it agrees

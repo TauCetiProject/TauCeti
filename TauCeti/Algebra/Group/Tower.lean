@@ -349,24 +349,32 @@ theorem Hom.mem_range_limMap_iff (f : Hom r s)
     x ∈ f.limMap.range ↔ ∀ n, s.proj n x ∈ (f.app n).range := by
   refine ⟨fun ⟨g, hg⟩ n ↦ ⟨r.proj n g, by rw [← hg, proj_apply, proj_apply, coe_limMap_apply]⟩,
     fun hx ↦ ?_⟩
-  -- A preimage `g` of the `n`-th coordinate extends to a preimage of the `(n + 1)`-st one lying
-  -- over `g`: correct an arbitrary preimage `u` by a kernel element over `(rₙ u)⁻¹ g`.
-  have step (n : ℕ) (g : G n) (hg : f.app n g = s.proj n x) :
-      ∃ g' : G (n + 1), f.app (n + 1) g' = s.proj (n + 1) x ∧ r n g' = g := by
-    obtain ⟨u, hu⟩ := hx (n + 1)
-    have hk : (r n u)⁻¹ * g ∈ (f.app n).ker := by
-      rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hg, proj_apply, proj_apply,
-        map_coe_succ, inv_mul_cancel]
-    obtain ⟨k, hk, hkg⟩ := hker n hk
-    exact ⟨u * k, by rw [map_mul, hu, (f.app (n + 1)).mem_ker.mp hk, mul_one],
-      by rw [map_mul, hkg, mul_inv_cancel_left]⟩
-  choose next hnext hr using step
-  obtain ⟨g₀, hg₀⟩ := hx 0
-  -- Starting from `g₀`, the successive extensions form a compatible family of preimages; by the
-  -- definition of `Nat.rec`, `seq (n + 1)` is the extension of `seq n`.
-  let seq (n : ℕ) : {g : G n // f.app n g = s.proj n x} :=
-    Nat.rec ⟨g₀, hg₀⟩ (fun n g ↦ ⟨next n g.val g.property, hnext n g.val g.property⟩) n
-  exact ⟨⟨fun n ↦ (seq n).val, fun n ↦ hr n _ _⟩, s.lim_ext fun n ↦ (seq n).property⟩
+  choose u hu using hx
+  -- The tower of kernels of `f`, along the restrictions of the `rₙ`; `hker` says its transition
+  -- maps are surjective.
+  let κ : GroupTower fun n ↦ (f.app n).ker := fun n ↦
+    ((r n).comp (f.app (n + 1)).ker.subtype).codRestrict _ fun k ↦ by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← f.comm,
+        (f.app (n + 1)).mem_ker.mp k.property, map_one]
+  have hκ (n : ℕ) : Function.Surjective (κ n) := fun k ↦ by
+    obtain ⟨k', hk', hk'k⟩ := hker n k.property
+    exact ⟨⟨k', hk'⟩, Subtype.ext hk'k⟩
+  -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels; the twisted action of the
+  -- kernel tower carries the identity family to them, and correcting `u` accordingly gives a
+  -- compatible family of preimages.
+  have hd (n : ℕ) : (u n)⁻¹ * r n (u (n + 1)) ∈ (f.app n).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hu, proj_apply, proj_apply,
+      map_coe_succ, inv_mul_cancel]
+  have := κ.isPretransitive_of_surjective hκ
+  obtain ⟨c, hc⟩ := MulAction.exists_smul_eq (∀ n, (f.app n).ker) (⟨1⟩ : κ.Twisted)
+    ⟨fun n ↦ ⟨_, hd n⟩⟩
+  refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
+  · have hcn := congrArg Subtype.val (congrFun (congrArg Twisted.val hc) n)
+    simp only [val_smul, Pi.one_apply, mul_one, Subgroup.coe_mul, Subgroup.coe_inv] at hcn
+    -- On underlying elements, `κ n` is `r n`.
+    change _ * (r n (c (n + 1)))⁻¹ = _ at hcn
+    rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
+  · simp [hu, (f.app n).mem_ker.mp (c n).property]
 
 /-- The map `∏ₙ Gₙ → ∏ₙ Hₙ` of twisted products given levelwise by a morphism of towers. -/
 def Hom.twistedMap (f : Hom r s) (x : r.Twisted) : s.Twisted :=
