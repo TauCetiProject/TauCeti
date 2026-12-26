@@ -91,6 +91,9 @@ def tensorCoefficientsRestrictScalarsIso {S : Type u} [CommRing S] (f : A →+* 
         ((((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
           P).tensorCoefficients.obj N) ≅
       P.tensorCoefficients.obj ((ModuleCat.restrictScalars f).obj N) :=
+  -- by definition, the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` and its differential is
+  -- `N ◁ P.d i j` (`tensorCoefficients_obj_X`, `tensorCoefficients_obj_d`), so both complexes are
+  -- the images of `P` under the functors that `extendScalarsCompTensorLeftIso` compares
   Hom.isoOfComponents (fun i ↦ (ModuleCat.extendScalarsCompTensorLeftIso f N).app (P.X i))
     fun i j _ ↦ ((ModuleCat.extendScalarsCompTensorLeftIso f N).hom.naturality (P.d i j)).symm
 
@@ -156,7 +159,8 @@ theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S]
   let e := P.tensorCoefficientsRestrictScalarsIso f N
   let K := (((ModuleCat.extendScalars.{u, u, u} f).mapHomologicalComplex c).obj
     P).tensorCoefficients.obj N
-  -- Restriction of scalars is exact and faithful, so it neither creates nor destroys exactness.
+  -- Restriction of scalars is exact and faithful, so it neither creates nor destroys exactness. The
+  -- short complex of the image of `K` in degree `i` is by definition the image of `K.sc i`.
   have h : (((ModuleCat.restrictScalars.{u} f).mapHomologicalComplex c).obj K).ExactAt i ↔
       K.ExactAt i :=
     (K.sc i).exact_map_iff_of_faithful (ModuleCat.restrictScalars.{u} f)
@@ -168,6 +172,7 @@ theorem exactAt_tensorCoefficients_restrictScalars_iff {S : Type u} [CommRing S]
 @[simp]
 theorem tensorCoefficientsUnitIso_hom_f_tmul (i : ι) (a : A) (x : P.X i) :
     P.tensorCoefficientsUnitIso.hom.f i (a ⊗ₜ[A] x) = a • x :=
+  -- the term of `𝟙_ ⊗ P` in degree `i` is `A ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_hom_f i) _).trans
     (ModuleCat.MonoidalCategory.leftUnitor_hom_apply a x)
 
@@ -175,6 +180,7 @@ theorem tensorCoefficientsUnitIso_hom_f_tmul (i : ι) (a : A) (x : P.X i) :
 @[simp]
 theorem tensorCoefficientsUnitIso_inv_f_apply (i : ι) (x : P.X i) :
     P.tensorCoefficientsUnitIso.inv.f i x = (1 : A) ⊗ₜ[A] x :=
+  -- the term of `𝟙_ ⊗ P` in degree `i` is `A ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   (ConcreteCategory.congr_hom (P.tensorCoefficientsUnitIso_inv_f i) x).trans
     (ModuleCat.MonoidalCategory.leftUnitor_inv_apply x)
 
@@ -235,6 +241,10 @@ theorem isZero_homologyCoefficients_restrictScalars_iff {S : Type u} [CommRing S
 /-! ### The long exact sequence -/
 
 section LongExactSequence
+
+/-! By definition, `P.homologyCoefficients i` is `P.tensorCoefficients` followed by homology in
+degree `i`. So the results below are the exactness statements of the homology sequence of the short
+exact sequence of complexes `S.map P.tensorCoefficients`. -/
 
 variable (hP : ∀ i, Module.Flat A (P.X i)) {S : ShortComplex (ModuleCat.{u} A)}
   (hS : S.ShortExact)

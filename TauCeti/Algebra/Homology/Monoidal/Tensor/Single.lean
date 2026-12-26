@@ -147,6 +147,8 @@ variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [Monoida
 /-- The complex `N ⊗ P` is the tensor product of `N`, placed in degree zero, with `P`. -/
 def tensorCoefficientsIsoSingleTensor :
     P.tensorCoefficients.obj N ≅ tensorObj ((single C (.up ℤ) 0).obj N) P :=
+  -- For the bifunctor `F = curriedTensor C`, the left side is by definition the image of `P` under
+  -- `F.obj N`, applied to each term, and the right side is the totalization of `F`.
   (((curriedTensor C).mapBifunctorSingleRowZeroNatIso N).app P).symm
 
 /-- In degree `n`, `tensorCoefficientsIsoSingleTensor` identifies `N` with the term in degree zero
@@ -155,6 +157,7 @@ of the single complex and includes the summand of bidegree `(0, n)`. -/
 theorem tensorCoefficientsIsoSingleTensor_hom_f (n : ℤ) :
     (P.tensorCoefficientsIsoSingleTensor N).hom.f n =
       (singleObjXSelf (.up ℤ) 0 N).inv ▷ P.X n ≫ ιTensorObj _ P 0 n n (zero_add n) :=
+  -- `ιTensorObj` is by definition `ιMapBifunctor` for the bifunctor `curriedTensor C`
   (curriedTensor C).mapBifunctorSingleRowZeroNatIso_inv_app_f N P n
 
 /-- On the summand of bidegree `(0, n)`, the inverse of `tensorCoefficientsIsoSingleTensor` is the
@@ -164,6 +167,7 @@ theorem ι_tensorCoefficientsIsoSingleTensor_inv_f (n : ℤ) :
     ιTensorObj ((single C (.up ℤ) 0).obj N) P 0 n n (zero_add n) ≫
         (P.tensorCoefficientsIsoSingleTensor N).inv.f n =
       (singleObjXSelf (.up ℤ) 0 N).hom ▷ P.X n :=
+  -- `ιTensorObj` is by definition `ιMapBifunctor` for the bifunctor `curriedTensor C`
   (curriedTensor C).ι_mapBifunctorSingleRowZeroNatIso_hom_app_f N P n
 
 variable {N} in

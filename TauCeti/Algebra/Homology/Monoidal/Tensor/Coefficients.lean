@@ -77,6 +77,8 @@ variable {P} {P' P'' : HomologicalComplex C c}
 def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCoefficients where
   app N := (((tensoringLeft C).obj N).mapHomologicalComplex c).map φ
   naturality _ _ f :=
+    -- `P.tensorCoefficients.map f` is by definition the component at `P` of the natural
+    -- transformation induced by `(tensoringLeft C).map f`
     ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
 
 /-- At `N`, `tensorCoefficientsMap φ` is the image of `φ` under the functor `N ⊗ -`, applied to each
@@ -109,6 +111,8 @@ end Map
 
 /-- The complex `𝟙_ C ⊗ P` is `P`. -/
 def tensorCoefficientsUnitIso : P.tensorCoefficients.obj (𝟙_ C) ≅ P :=
+  -- by definition, the term of `𝟙_ C ⊗ P` in degree `i` is `𝟙_ C ⊗ P.X i` and its differential is
+  -- `𝟙_ C ◁ P.d i j` (`tensorCoefficients_obj_X`, `tensorCoefficients_obj_d`)
   Hom.isoOfComponents (fun i ↦ λ_ (P.X i)) fun i j _ ↦ (leftUnitor_naturality (P.d i j)).symm
 
 /-- In each degree, `tensorCoefficientsUnitIso` is the left unitor. -/

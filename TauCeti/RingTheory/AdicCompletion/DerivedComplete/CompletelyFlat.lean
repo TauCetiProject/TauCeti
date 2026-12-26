@@ -91,6 +91,7 @@ private lemma homologyCoefficients_of_isSMulRegular {N : ModuleCat.{u} A} (hr : 
     (h : ∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj (.of A (QuotSMulTop r N)))) :
     (∀ n ≠ 0, IsZero ((P.homologyCoefficients n).obj N)) ∧
       IsSMulRegular ((P.homologyCoefficients 0).obj N) r := by
+  -- the third term of `ModuleCat.smulShortComplex N r` is `N ⧸ r N` by definition
   have hS := hr.smulShortComplex_shortExact
   have hmap (n : ℤ) (y : (P.homologyCoefficients n).obj N) :
       (P.homologyCoefficients n).map (ModuleCat.smulShortComplex N r).f y = r • y := by
@@ -280,6 +281,7 @@ private lemma homology_of_isCompletelyFlat
           r ^ k • x ∈ I • (⊤ : Submodule A ((homologyFunctor (ModuleCat.{u} A) 0).obj M)) := by
   obtain ⟨P, π, _, _, hP⟩ := CochainComplex.exists_quasiIso_isKFlat_moduleCat (Q.objPreimage M)
   let e : Q.obj P ≅ M := asIso (Q.map π) ≪≫ Q.objObjPreimageIso M
+  -- the monoidal unit of `ModuleCat A` is `A` by definition
   let e' (n : ℤ) : (P.homologyCoefficients n).obj (.of A A) ≅
       (homologyFunctor (ModuleCat.{u} A) n).obj M :=
     P.homologyCoefficientsUnitIso n ≪≫ ((homologyFunctorFactors _ n).app P).symm ≪≫

@@ -150,7 +150,7 @@ theorem invOfBijective_toRingHom :
 /-- A bijective map of prisms, followed by its inverse, is the identity. -/
 @[simp]
 theorem comp_invOfBijective : f ≫ invOfBijective f hf = 𝟙 X :=
-  Prism.Hom.ofComp_comp ..
+  hom_ext (by rw [comp_toRingHom, invOfBijective_toRingHom, id_toRingHom, symm_comp_toRingHom])
 
 /-- The inverse of a bijective map of prisms, followed by the map, is the identity. -/
 @[simp]

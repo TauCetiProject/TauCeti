@@ -267,6 +267,7 @@ lemma ProjectiveResolution.torFlipIsoHomologyCoefficients_inv_app {Y : C}
 with coefficients in `X` does. -/
 lemma ProjectiveResolution.isZero_Tor_iff {Y : C} (P : ProjectiveResolution Y) (X : C) (n : ℕ) :
     IsZero (((Tor C n).obj X).obj Y) ↔ IsZero ((P.complex.homologyCoefficients n).obj X) :=
+  -- `((Tor C n).flip.obj Y).obj X` is `((Tor C n).obj X).obj Y` by definition
   ((P.torFlipIsoHomologyCoefficients n).app X).isZero_iff
 
 /-- When colimits of shape `J` are exact and preserved by tensoring on the right, `Torₙ(-, Y)`

@@ -420,6 +420,7 @@ theorem isZero_Tor_restrictScalars_iff (hf : f.Flat) (M : ModuleCat.{u} B) (N : 
   let Q := projectiveResolution N
   let Q' := (extendScalars.{u, u, u} f).mapProjectiveResolution Q
   rw [Q.isZero_Tor_iff, Q'.isZero_Tor_iff]
+  -- `Q'.complex` is by definition the extension of scalars of `Q.complex`
   exact Q.complex.isZero_homologyCoefficients_restrictScalars_iff f M n
 
 /-- If `Torₙ^A(B, N) = 0` along `f : A →+* B`, then `Torₙ^A(P, N) = 0` for every projective
