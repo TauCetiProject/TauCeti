@@ -116,30 +116,21 @@ theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
     ⟨i, Nat.lt_succ_of_le hi⟩ ⟨k, Nat.lt_succ_of_le hk⟩ β
   simp only [matrixElement_eulerMiddle] at h
   refine (Complex.reCLM.hasFDerivAt.comp_hasDerivAt β h).congr_deriv ?_
-  -- only the neighbouring columns `μ = k - 1` and `μ = k + 1` contribute
-  have hterm (μ : Fin (d + 1)) : ((wignerSmallD d i μ β : ℂ) *
-      lieMatrixY d μ ⟨k, Nat.lt_succ_of_le hk⟩).re =
-      (if (μ : ℕ) = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) *
-          wignerSmallD d i μ β else 0) -
-        (if (μ : ℕ) + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
-          wignerSmallD d i μ β else 0) := by
-    simp only [lieMatrixY_apply, Complex.re_ofReal_mul]
-    split_ifs <;> first | omega | (simp; ring) | simp
-  rw [Complex.reCLM_apply, Complex.re_sum, sum_congr rfl fun μ _ ↦ hterm μ,
-    Fin.sum_univ_eq_sum_range (fun μ ↦ (if μ = k + 1 then
-        1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) * wignerSmallD d i μ β else 0) -
-      (if μ + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
-        wignerSmallD d i μ β else 0)), sum_sub_distrib, sum_ite_eq', mul_sub]
-  congr 1
-  · split_ifs with h
-    · ring
-    · rw [show d - k = 0 by rw [mem_range] at h; omega, Nat.cast_zero, zero_mul, Real.sqrt_zero,
-        zero_mul, mul_zero]
-  · rcases k with - | k
-    · simp
-    · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, add_tsub_cancel_right]
-      rw [ite_eq_left (by omega)]
-      ring
+  -- The lowering matrix is the transpose of the raising matrix.
+  let X : ℕ → ℂ := fun μ ↦ wignerSmallD d i μ β
+  let j : Fin (d + 1) := ⟨k, Nat.lt_succ_of_le hk⟩
+  have hlow (μ : Fin (d + 1)) :
+      X μ * loweringMatrix d μ j = raisingMatrix d j μ * X μ := by
+    rw [mul_comm, loweringMatrix_apply, raisingMatrix_apply]
+    by_cases hμ : j.val = μ.val + 1
+    · rw [ite_eq_left hμ.symm, ite_eq_left hμ, show d - j.val + 1 = d - μ.val by omega, hμ,
+        Nat.cast_add, Nat.cast_one, mul_comm ((μ.val : ℝ) + 1)]
+    · rw [ite_eq_right (Ne.symm hμ), ite_eq_right hμ]
+  simp only [lieMatrixY_eq, Matrix.smul_apply, Matrix.sub_apply, smul_eq_mul,
+    mul_left_comm _ (1 / 2 : ℂ), mul_sub, ← mul_sum, sum_sub_distrib]
+  rw [sum_mul_raisingMatrix d X j, sum_congr rfl (fun μ _ ↦ hlow μ), sum_raisingMatrix_mul d X j]
+  simp [j, X, show d + 1 - k = d - k + 1 by omega, mul_comm ((k : ℝ) + 1),
+    Complex.mul_re]
 
 /-! ### The algebraic three-term relation -/
 
