@@ -39,7 +39,8 @@ theorem wronskian_pow_twelve_slash {r : ℕ} (k : ℤ)
   -- The power-slash API uses a natural exponent and its integral weight multiplier.
   change (modularWronskian k F ^ (12 : ℕ)) ∣[((12 : ℕ) : ℤ) * modularWronskianWeight r k] γ = _
   rw [ModularForm.pow_slash_SL2]
-  rw [modularWronskian_slash_sum_mul hF (hρ γ)]
+  rw [modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
+    simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)]
   funext τ
   simp only [Pi.pow_apply]
   rw [mul_pow, determinant_pow_twelve_eq_one ρ γ]
@@ -56,8 +57,9 @@ theorem periodic_modularWronskian_comp_ofComplex {r : ℕ} (k : ℤ)
   apply (UpperHalfPlane.periodic_comp_ofComplex_iff (c := (12 : ℝ))).2
   intro τ
   have hslash := congrFun
-    (modularWronskian_slash_sum_mul hF
-      (hρ (ModularGroup.T ^ (12 : ℤ)))) τ
+    (modularWronskian_slash hF (γ := ModularGroup.T ^ (12 : ℤ)) (fun i ↦ by
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using
+        hρ (ModularGroup.T ^ (12 : ℤ)) i)) τ
   have hdet : Matrix.det
       (ρ (ModularGroup.T ^ (12 : ℤ)) : Matrix (Fin r) (Fin r) ℂ) = 1 := by
     rw [zpow_ofNat, map_pow, Units.val_pow_eq_pow_val, Matrix.det_pow,

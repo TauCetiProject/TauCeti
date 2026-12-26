@@ -259,7 +259,9 @@ theorem wronskianCuspMass_linear_change {r : ℕ} (k : ℤ)
           (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) z ^ 12) =
         fun z => c * modularWronskian k F z ^ 12 := by
     funext z
-    rw [congrFun (modularWronskian_sum_mul hF (A : Matrix (Fin r) (Fin r) ℂ) k) z, mul_pow]
+    have hW := modularWronskian_sum_smul hF (A : Matrix (Fin r) (Fin r) ℂ) k
+    simp only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] at hW
+    rw [congrFun hW z, mul_pow]
   have heq :
       cuspFunction 1 (fun z => modularWronskian k
           (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ) z ^ 12) =ᶠ[

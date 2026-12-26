@@ -37,7 +37,9 @@ theorem orderOfVanishingAt_wronskian_linear_change {r : ℕ} (k : ℤ)
     orderOfVanishingAt
         (modularWronskian k (fun i τ => ∑ j, (A : Matrix (Fin r) (Fin r) ℂ) i j * F j τ)) z =
       orderOfVanishingAt (modularWronskian k F) z := by
-  rw [modularWronskian_sum_mul hF (A : Matrix (Fin r) (Fin r) ℂ) k]
+  have hW := modularWronskian_sum_smul hF (A : Matrix (Fin r) (Fin r) ℂ) k
+  simp only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] at hW
+  rw [hW]
   exact orderOfVanishingAt_const_mul _ (Matrix.GeneralLinearGroup.det_ne_zero A) _ z
 
 /-- The local order of the actual Wronskian is constant along every `SL₂(ℤ)` orbit. -/
@@ -53,8 +55,11 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     det_pos_of_mem_slGL (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
   rw [MulAction.compHom_smul_def,
     ← orderOfVanishingAt_slash (k := modularWronskianWeight r k) (modularWronskian k F) hdet z]
-  rw [← ModularForm.SL_slash, modularWronskian_slash_sum_mul hF (hρ γ)]
-  rw [← modularWronskian_sum_mul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k]
+  rw [← ModularForm.SL_slash, modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
+    simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)]
+  have hW := modularWronskian_sum_smul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k
+  simp only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] at hW
+  rw [← hW]
   exact orderOfVanishingAt_wronskian_linear_change k (ρ γ) F hF z
 
 /-- Vanishing order of the actual Wronskian on the `SL₂(ℤ)` orbit space.

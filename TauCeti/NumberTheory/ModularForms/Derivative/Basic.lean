@@ -80,7 +80,6 @@ theorem isBigO_exp_serreDerivative (k : ℂ) {F : ℍ → ℂ}
     have hπ : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
     funext z
     field_simp [hπ, Complex.I_ne_zero]
-    <;> ring
   have hprod := Derivative.serreDerivative_mul k 0 hF he
   rw [add_zero, htwist] at hprod
   have hserre := Derivative.isBoundedAtImInfty_serreDerivative k (hF.mul he) hb
