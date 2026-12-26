@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.JonesWenzl.ClebschGordan
 public import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Basic
+import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.CategoryTheory.Preadditive.AdditiveClosure.Semisimple
-import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
 # Semisimplicity of the Temperley–Lieb algebras at generic parameters
@@ -20,7 +20,8 @@ integers `[1], …, [n]` are nonzero (`TauCeti.TemperleyLieb.isSemisimpleRing_of
 Write `X_c` for the object cut out by the Jones–Wenzl projection `f_c`. By the Clebsch–Gordan rule
 `X_(c+1) ⊗ X_1 ≅ X_c ⊞ X_(c+2)` and induction on `n`, the object `of n`, the `n`-th tensor power of
 `X_1`, is a direct summand of a finite biproduct of the objects `X_0, …, X_n`, in the additive and
-idempotent envelope `Karoubi (Mat_ (TLCat R δ))` (`TauCeti.TLCat.additiveClosure_jonesWenzlObj`).
+idempotent envelope `Karoubi (Mat_ (TLCat R δ))`
+(`TauCeti.TLCat.additiveClosure_jonesWenzlFamily_toKaroubi_of`).
 There are no nonzero morphisms between distinct `X_c`, and the endomorphisms of each are the
 scalars, so the endomorphism ring of `of n` is semisimple; it is the Temperley–Lieb algebra. No Gram
 determinant is computed. The argument works over every semisimple commutative ring in which
@@ -31,9 +32,9 @@ but the algebra on three strands is semisimple over every field.
 
 ## Main results
 
-* `TauCeti.TLCat.additiveClosure_jonesWenzlObj`: `of n` is a direct summand of a finite biproduct
-  of the `X_c` with `c ≤ n`.
-* `TauCeti.TLCat.isSemisimpleRing_tlAlg`: the diagram algebra is semisimple.
+* `TauCeti.TLCat.additiveClosure_jonesWenzlFamily_toKaroubi_of`: `of n` is a direct summand of a
+  finite biproduct of the `X_c` with `c ≤ n`.
+* `TauCeti.TLAlg.isSemisimpleRing_of_isUnit_qInt`: the diagram algebra is semisimple.
 * `TauCeti.TemperleyLieb.isSemisimpleRing_of_isUnit_qInt` and
   `TauCeti.TemperleyLieb.isSemisimpleRing_of_qInt_ne_zero`: the presented algebra is semisimple.
 
@@ -85,11 +86,13 @@ private theorem additiveClosure_jonesWenzlFamily_tensor
 
 /-- **`of n` is a direct summand of a finite biproduct of the objects `X_0, …, X_n`**, in the
 additive and idempotent envelope, when `[1], …, [n]` are units. -/
-theorem additiveClosure_jonesWenzlObj (n : ℕ) (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
+theorem additiveClosure_jonesWenzlFamily_toKaroubi_of (n : ℕ)
+    (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) :
     additiveClosure (⨁ jonesWenzlFamily n h)
       ((Karoubi.toEnvelope (TLCat R δ)).obj ((toKaroubi (TLCat R δ)).obj (of n))) := by
   induction n with
   | zero =>
+    rw [← tensorUnit_eq]
     exact (additiveClosure _).prop_of_iso ((Karoubi.toEnvelope (TLCat R δ)).mapIso
       (eqToIso (jonesWenzlObj_zero h) ≪≫ Functor.Monoidal.εIso (toKaroubi (TLCat R δ))))
       (additiveClosure_biproduct_summand (jonesWenzlFamily _ h) 0)
@@ -104,6 +107,7 @@ theorem additiveClosure_jonesWenzlObj (n : ℕ) (h : ∀ k ∈ Finset.Icc 1 n, I
           additiveClosure_jonesWenzlFamily_tensor h c (by omega)
     have := additiveClosure_le_iff.2 hG _
       (G.additiveClosure_le_inverseImage _ _ (ih (isUnit_qInt_of_le n.le_succ h)))
+    rw [← tensorObj_of n 1]
     refine (additiveClosure _).prop_of_iso ?_ this
     exact whiskerLeftIso _ ((Karoubi.toEnvelope (TLCat R δ)).mapIso
         (eqToIso (jonesWenzlObj_one h₁))) ≪≫
@@ -113,24 +117,20 @@ theorem additiveClosure_jonesWenzlObj (n : ℕ) (h : ∀ k ∈ Finset.Icc 1 n, I
 
 /-- **The diagram algebra on `n` strands over a semisimple commutative ring is a semisimple ring**
 when `[1], …, [n]` are units. -/
-theorem isSemisimpleRing_tlAlg [IsSemisimpleRing R] (n : ℕ)
+theorem _root_.TauCeti.TLAlg.isSemisimpleRing_of_isUnit_qInt [IsSemisimpleRing R] (n : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) : IsSemisimpleRing (TLAlg R δ n) := by
   let F := Karoubi.toEnvelope (TLCat R δ)
   have hF : F.FullyFaithful := Karoubi.fullyFaithfulToEnvelope _
   have (c : Fin (n + 1)) : IsSemisimpleRing (End (jonesWenzlFamily n h c)) :=
-    ((endJonesWenzlObjEquiv (c : ℕ) _).toRingEquiv.trans
-      (RingEquiv.ofBijective (F.mapEndRingHom _)
-        ((F.mapEndRingHom_bijective_iff _).2 (hF.map_bijective _ _)))).isSemisimpleRing
+    ((endJonesWenzlObjEquiv (c : ℕ) _).toRingEquiv.trans (hF.ringEquivEnd _)).isSemisimpleRing
   have o : HomOrthogonal (jonesWenzlFamily n h) := fun a b hab ↦
     ⟨fun g g' ↦ hF.homEquiv.symm.injective <|
       (jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab) _).trans
         (jonesWenzlObj_hom_eq_zero (Fin.val_ne_of_ne hab) _).symm⟩
   have : IsSemisimpleRing (End (⨁ jonesWenzlFamily n h)) := o.isSemisimpleRing_end_biproduct id
   have : IsSemisimpleRing (End ((toKaroubi (TLCat R δ) ⋙ F).obj (of n))) :=
-    isSemisimpleRing_end_of_additiveClosure (additiveClosure_jonesWenzlObj n h)
-  exact (RingEquiv.ofBijective ((toKaroubi _ ⋙ F).mapEndRingHom (of n))
-    (((toKaroubi _ ⋙ F).mapEndRingHom_bijective_iff _).2
-      (((fullyFaithfulToKaroubi _).comp hF).map_bijective _ _))).symm.isSemisimpleRing
+    isSemisimpleRing_end_of_additiveClosure (additiveClosure_jonesWenzlFamily_toKaroubi_of n h)
+  exact (((fullyFaithfulToKaroubi _).comp hF).ringEquivEnd (of n)).symm.isSemisimpleRing
 
 end TLCat
 
@@ -140,7 +140,7 @@ namespace TemperleyLieb
 ring** when `[1], …, [n]` are units. -/
 theorem isSemisimpleRing_of_isUnit_qInt [IsSemisimpleRing R] (n : ℕ)
     (h : ∀ k ∈ Finset.Icc 1 n, IsUnit (qInt R δ k)) : IsSemisimpleRing (TemperleyLieb R δ n) :=
-  have := TLCat.isSemisimpleRing_tlAlg n h
+  have := TLAlg.isSemisimpleRing_of_isUnit_qInt n h
   (presentedTLEquiv R δ n).symm.toRingEquiv.isSemisimpleRing
 
 /-- **The Temperley–Lieb algebra on `n` strands over a field is a semisimple ring** when the quantum

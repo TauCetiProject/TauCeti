@@ -108,8 +108,7 @@ theorem _root_.CategoryTheory.Retract.additiveClosure_le {N : C} (h : Retract M 
 /-- Each summand of a finite biproduct lies in the additive closure of the biproduct. -/
 theorem additiveClosure_biproduct_summand {ι : Type*} [Finite ι] (f : ι → C) (i : ι) :
     additiveClosure (⨁ f) (f i) :=
-  (additiveClosure _).prop_of_retract { i := biproduct.ι f i, r := biproduct.π f i }
-    (additiveClosure_self _)
+  (additiveClosure _).prop_of_retract ((biproduct.bicone f).retract i) (additiveClosure_self _)
 
 /-- Isomorphic objects generate the same additive closure. -/
 theorem _root_.CategoryTheory.Iso.additiveClosure_eq {X Y : C} (e : X ≅ Y) :

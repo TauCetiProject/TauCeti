@@ -30,7 +30,8 @@ morphisms between them in either direction). In an `R`-linear category this is a
 
 In the opposite case, where all summands are copies of one object `M`, the endomorphism ring of the
 biproduct is the matrix ring over `End M`
-(`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`).
+(`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`, and
+`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` as `R`-algebras).
 
 The isomorphism with a product is the step in the description of the endomorphism algebra of a
 semisimple object that separates its isotypic components: the summands collecting the copies of
@@ -268,6 +269,35 @@ entries and the inclusions. -/
 lemma Bicone.IsBilimit.endRingEquivMatrix_symm_apply_asHom (hb : b.IsBilimit)
     (A : Matrix J J (End M)) :
     (hb.endRingEquivMatrix.symm A).asHom = ∑ i, ∑ j, b.π j ≫ (A i j).asHom ≫ b.ι i :=
+  (rfl)
+
+/-- In an `R`-linear category, the endomorphism algebra of a finite biproduct of copies of `M` is
+the matrix algebra over `End M`. -/
+noncomputable def Bicone.IsBilimit.endAlgEquivMatrix (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) : End b.pt ≃ₐ[R] Matrix J J (End M) :=
+  AlgEquiv.ofCommutes hb.endRingEquivMatrix fun r ↦ by
+    ext i j
+    obtain rfl | h := eq_or_ne i j
+    · simp [Matrix.algebraMap_matrix_apply, Algebra.algebraMap_eq_smul_one]
+    · simp [Matrix.algebraMap_matrix_apply, Algebra.algebraMap_eq_smul_one, h,
+        bicone_ι_π_ne b h.symm]
+
+/-- The algebra isomorphism `CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` has the
+underlying function of the ring isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`. -/
+@[simp]
+lemma Bicone.IsBilimit.endAlgEquivMatrix_apply (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) (φ : End b.pt) :
+    hb.endAlgEquivMatrix R φ = hb.endRingEquivMatrix φ :=
+  (rfl)
+
+/-- The inverse of the algebra isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endAlgEquivMatrix` is the inverse of the ring isomorphism
+`CategoryTheory.Limits.Bicone.IsBilimit.endRingEquivMatrix`. -/
+@[simp]
+lemma Bicone.IsBilimit.endAlgEquivMatrix_symm_apply (R : Type*) [CommSemiring R] [Linear R C]
+    [DecidableEq J] (hb : b.IsBilimit) (A : Matrix J J (End M)) :
+    (hb.endAlgEquivMatrix R).symm A = hb.endRingEquivMatrix.symm A :=
   (rfl)
 
 end Copies
