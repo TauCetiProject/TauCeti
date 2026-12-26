@@ -7,6 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.CoinvariantsTensor
 public import TauCeti.Algebra.Homology.Kronecker
+public import TauCeti.RepresentationTheory.Rep.Dual
+import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
 # The Kronecker pairing for group (co)homology
@@ -355,6 +357,37 @@ theorem sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (n : ℕ)
   -- Use the two chain map identities in the presentations with `.d` of the complexes.
   rw [← groupCohomology.inhomogeneousCochains.d_def, ← groupHomology.inhomogeneousChains.d_def,
     ← hκ, TauCeti.ChainComplex.linearYonedaObj_d_apply, ConcreteCategory.comp_apply, hc]
+
+open _root_.groupCohomology in
+/-- Inhomogeneous cochains of the contragredient and chains of the original
+representation have adjoint differentials under the evaluation pairing. -/
+theorem sum_inhomogeneousCochains_d_dual (M : Rep.{u} k G) (n : ℕ)
+    (κ : (Fin n → G) → M.dual) (c : (Fin (n + 1) → G) →₀ M) :
+    c.sum (fun g a ↦ inhomogeneousCochains.d M.dual n κ g a) =
+      (groupHomology.inhomogeneousChains.d M n c).sum (fun g a ↦ κ g a) := by
+  -- The scalar internal hom and the contragredient have the same carrier of linear forms.
+  let differential (ρ : Representation k G (Module.Dual k M)) :
+      ModuleCat.of k ((Fin n → G) → Module.Dual k M) ⟶
+        ModuleCat.of k ((Fin (n + 1) → G) → Module.Dual k M) :=
+    inhomogeneousCochains.d (Rep.of ρ) n
+  have hd : inhomogeneousCochains.d ((Rep.ihom M).obj (Rep.trivial k G k)) n =
+      inhomogeneousCochains.d M.dual n :=
+    congrArg differential M.ρ.linHom_trivial_eq_dual
+  have he := M.sum_inhomogeneousCochains_d_eq_sum_inhomogeneousChains_d (N := k) n κ c
+  rw [hd] at he
+  exact he
+
+open _root_.groupCohomology in
+/-- The inhomogeneous coboundary commutes with evaluation into the double contragredient. -/
+theorem inhomogeneousCochains_d_eval (M : Rep.{u} k G) (n : ℕ) (x : (Fin n → G) → M)
+    (g : Fin (n + 1) → G) (φ : Module.Dual k M) :
+    inhomogeneousCochains.d M.dual.dual n (M.doubleDualEval.hom ∘ x) g φ =
+      φ (inhomogeneousCochains.d M n x g) := by
+  have h := (cochainsMap (A := M) (MonoidHom.id G) M.doubleDualEval).comm n (n + 1)
+  rw [inhomogeneousCochains.d_def, inhomogeneousCochains.d_def] at h
+  have hx := LinearMap.congr_fun (congrArg ModuleCat.Hom.hom h) x
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply, cochainsMap_id_f_hom_eq_compLeft] at hx
+  exact (congrArg (fun y ↦ y g φ) hx).trans (M.doubleDualEval_hom_apply _ _)
 
 variable (A) in
 /-- In degree zero an invariant functional evaluates on the image of an element in the
