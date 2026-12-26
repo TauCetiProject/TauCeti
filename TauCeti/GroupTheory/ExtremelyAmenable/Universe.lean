@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.ExtremelyAmenable.Basic
-import Mathlib.Topology.Instances.Shrink
 import TauCeti.Topology.Algebra.MulAction.Orbit.Closure
 import TauCeti.Topology.Algebra.MulAction.ULift
+import TauCeti.Topology.Instances.Shrink
 
 /-!
 # Extreme amenability does not depend on the universe
@@ -61,8 +61,6 @@ theorem ExtremelyAmenable.of_self_universe (h : ExtremelyAmenable.{u, u} G) :
   -- that of `equivShrink S`
   have hsmul (g : G) (y : Shrink.{u} S) : e.symm (g • y) = g • e.symm y :=
     equivShrink_symm_smul g y
-  have : CompactSpace (Shrink.{u} S) := e.compactSpace
-  have : T2Space (Shrink.{u} S) := e.t2Space
   have : Nonempty (Shrink.{u} S) := ⟨e ⟨x₀, self_mem_orbitClosure G x₀⟩⟩
   have : ContinuousSMul G (Shrink.{u} S) :=
     e.symm.isInducing.continuousSMul continuous_id (hsmul _ _)
