@@ -39,8 +39,8 @@ We prove the basic theory:
   `(sn′)² = (cn dn)² = (1 - sn²)(1 - k² sn²)`, with `hasDerivAt_deriv_jacobiSn_sq`
   giving the second derivative of `sn²`;
 * the antiperiods `2K` of `sn` and `cn`, hence their period `4K`, the period `2K` of `dn`, the
-  reflections `sn(2K - u) = sn(u)`, `cn(2K - u) = -cn(u)`, `dn(2K - u) = dn(u)`, and the
-  values at `u = K`;
+  reflections `sn(2K - u) = sn(u)`, `cn(2K - u) = -cn(u)`, `dn(2K - u) = dn(u)`, the
+  values at `u = K` and `sn(2K) = 0`;
 * the points where `sn = 1`, and hence that `4K` is the least positive period of `sn`; `sn` maps
   the principal interval `(-K, K)` into `(-1, 1)` and is strictly increasing on `[-K, K]`, `sn²` is
   strictly increasing on `[0, K]`, `sn` is positive on `(0, 2K)` and `cn` is positive on `(-K, K)`;
@@ -413,6 +413,11 @@ theorem jacobiSn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiSn k (legendreK k)
 @[simp]
 theorem jacobiCn_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiCn k (legendreK k) = 0 := by
   rw [jacobiCn_def, jacobiAm_legendreK hk, cos_pi_div_two]
+
+/-- `sn(2K) = 0`. -/
+@[simp]
+theorem jacobiSn_two_mul_legendreK {k : ℝ} (hk : k ^ 2 < 1) : jacobiSn k (2 * legendreK k) = 0 := by
+  simpa using jacobiSn_antiperiodic hk 0
 
 /-- `dn(K, k) = √(1 - k²)`, the complementary modulus. -/
 @[simp]
