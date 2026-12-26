@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Group.AddChar.Bilinear
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
@@ -44,11 +45,17 @@ the bicharacter `β(y, z) = t^B(y, z)` (`AddChar.zpowBichar`). It is symmetric, 
   `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_left`,
   `TauCeti.CartanDatum.ToralForm.bichar_simpleTorus_right`: `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩`.
-* `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the same on `κ(ν) = Σ νᵢ dᵢhᵢ`.
+* `TauCeti.CartanDatum.ToralForm.bichar_inv_simpleTorus_left`,
+  `TauCeti.CartanDatum.ToralForm.bichar_inv_simpleTorus_right`: over a field, the bicharacter
+  `t^(-B(y, z))` takes the value `q^(-⟨αᵢ, y⟩)` at `(dᵢhᵢ, y)` and at `(y, dᵢhᵢ)` when `tᴺ = q`.
+* `TauCeti.CartanDatum.ToralForm.bichar_degreeTorus_left`: the values `u^⟨Σ νᵢ αᵢ, y⟩` at
+  `κ(ν) = Σ νᵢ dᵢhᵢ`.
 * `TauCeti.CartanDatum.ToralForm.forall_bichar_eq_one_iff`: the radical of the bicharacter is the
   radical of `B`.
 * `TauCeti.CartanDatum.instNonemptyToralForm`: every datum with finitely many simple roots has a
   toral form.
+* `TauCeti.CartanDatum.exists_bichar_simpleTorus_eq_zpow_neg`: over an algebraically closed field,
+  such a datum has a bicharacter with the values `q^(-⟨αᵢ, y⟩)`, for every `q ≠ 0`.
 
 ## Existence
 
@@ -212,6 +219,19 @@ theorem bichar_simpleTorus_right {t u : Mˣ} (ht : t ^ T.scale = u) (i : ι) (y 
     T.bichar t y (D.simpleTorus i) = ↑(u ^ D.pairing (D.root i) y) := by
   rw [bichar_comm, T.bichar_simpleTorus_left ht]
 
+/-- For `β(y, z) = t^(-B(y, z))`, `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩)` when `tᴺ = q`. -/
+theorem bichar_inv_simpleTorus_left {K : Type*} [Field K] {q : K} {t : Kˣ}
+    (ht : (t : K) ^ T.scale = q) (i : ι) (y : Y) :
+    T.bichar t⁻¹ (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y) := by
+  rw [T.bichar_simpleTorus_left rfl, Units.val_zpow_eq_zpow_val, Units.val_pow_eq_pow_val,
+    Units.val_inv_eq_inv_val, inv_pow, ht, inv_zpow, zpow_neg]
+
+/-- For `β(y, z) = t^(-B(y, z))`, `β(y, dᵢhᵢ) = q^(-⟨αᵢ, y⟩)` when `tᴺ = q`. -/
+theorem bichar_inv_simpleTorus_right {K : Type*} [Field K] {q : K} {t : Kˣ}
+    (ht : (t : K) ^ T.scale = q) (i : ι) (y : Y) :
+    T.bichar t⁻¹ y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y) := by
+  rw [T.bichar_comm, T.bichar_inv_simpleTorus_left ht]
+
 /-- `β(κ(ν), y) = u^⟨Σ νᵢ αᵢ, y⟩` when `tᴺ = u`. -/
 theorem bichar_degreeTorus_left {t u : Mˣ} (ht : t ^ T.scale = u) (ν : ι →₀ ℕ) (y : Y) :
     T.bichar t (D.degreeTorus ν) y =
@@ -243,6 +263,19 @@ instance instNonemptyToralForm [Finite ι] : Nonempty D.ToralForm := by
     D.pairing_root_simpleTorus_comm (fun i j => by simpa using hx i j)
   refine ⟨⟨B, a.natAbs ^ 2, pow_pos (Int.natAbs_pos.2 ha) 2, hB, fun i y => ?_⟩⟩
   rw [h, Nat.cast_pow, Int.natCast_natAbs, sq_abs]
+
+/-- Over an algebraically closed field and for `q ≠ 0`, a Cartan datum with finitely many simple
+roots has a bicharacter `β` on `Y` with `β(dᵢhᵢ, y) = β(y, dᵢhᵢ) = q^(-⟨αᵢ, y⟩)`. -/
+theorem exists_bichar_simpleTorus_eq_zpow_neg [Finite ι] {K : Type*} [Field K] [IsAlgClosed K]
+    {q : K} (hq : q ≠ 0) :
+    ∃ β : AddChar Y (AddChar Y K),
+      (∀ i y, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y)) ∧
+        ∀ i y, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y) := by
+  obtain ⟨T⟩ := D.instNonemptyToralForm
+  obtain ⟨t, ht⟩ := IsAlgClosed.exists_pow_nat_eq q T.scale_pos
+  have ht0 : t ≠ 0 := fun h ↦ hq (by rw [← ht, h, zero_pow T.scale_pos.ne'])
+  exact ⟨T.bichar (Units.mk0 t ht0)⁻¹, T.bichar_inv_simpleTorus_left ht,
+    T.bichar_inv_simpleTorus_right ht⟩
 
 end CartanDatum
 
