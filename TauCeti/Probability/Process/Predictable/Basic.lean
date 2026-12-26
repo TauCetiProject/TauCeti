@@ -100,6 +100,18 @@ theorem MeasureTheory.Filtration.stronglyMeasurable_indicator_Ioi_predictable
       (fun p : ι × Ω ↦ (Ioi s).indicator (fun _ ↦ a p.2) p.1) :=
   ha.indicator_prod (fun _ hA ↦ measurableSet_predictable_Ioi_prod hA)
 
+/-- The process `1_(s, t](r) a(ω)` is strongly predictable when `a` is strongly measurable for the
+filtration at the left endpoint `s`. -/
+theorem MeasureTheory.isStronglyPredictable_indicator_Ioc_mul
+    {ι Ω E : Type*} {m : MeasurableSpace Ω} [LinearOrder ι] [OrderBot ι]
+    [TopologicalSpace E] [MulZeroOneClass E] {ℱ : Filtration ι m} {s : ι} {a : Ω → E}
+    (ha : StronglyMeasurable[ℱ s] a) (t : ι) :
+    IsStronglyPredictable ℱ fun r ω ↦ (Ioc s t).indicator 1 r * a ω := by
+  rw [IsStronglyPredictable]
+  convert ℱ.stronglyMeasurable_indicator_Ioc_predictable s t ha using 1
+  ext ⟨r, ω⟩
+  by_cases hr : r ∈ Ioc s t <;> simp [hr]
+
 section Arithmetic
 
 variable {ι Ω E : Type*} {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι]
