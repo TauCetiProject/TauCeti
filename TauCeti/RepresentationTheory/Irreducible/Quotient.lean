@@ -36,12 +36,12 @@ maximal**, that is, a coatom of the lattice of subrepresentations. -/
 theorem isIrreducible_quotient_iff_isCoatom {σ : Subrepresentation ρ} :
     σ.quotient.IsIrreducible ↔ IsCoatom σ := by
   let f := IntertwiningMap.equivLinearMapAsModule _ _ σ.mkQ
+  have hmk (v : V) : σ.mkQ v = 0 ↔ v ∈ σ := by
+    rw [coe_mkQ, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, mem_toSubmodule]
   have hker : LinearMap.ker f = σ.asSubmodule := by
     ext v
-    -- `f` and `σ.mkQ` are the same function
-    have hf : f v = σ.toSubmodule.mkQ v := congrFun σ.coe_mkQ v
-    rw [LinearMap.mem_ker, hf]
-    exact Submodule.Quotient.mk_eq_zero σ.toSubmodule
+    rw [LinearMap.mem_ker, IntertwiningMap.equivLinearMapAsModule_apply]
+    exact (hmk (ρ.asModuleEquiv v)).trans mem_asSubmodule_iff.symm
   rw [irreducible_iff_isSimpleModule_asModule,
     ← (f.quotKerEquivOfSurjective σ.mkQ_surjective).isSimpleModule_iff, isSimpleModule_iff_isCoatom,
     hker]

@@ -31,9 +31,12 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 field every finite-dimensional irreducible representation is absolutely irreducible
 (`Representation.IsIrreducible.isAbsolutelyIrreducible`), and over any field so is one whose
 endomorphism ring is one-dimensional
-(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`). Absolute
-irreducibility is invariant under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`),
-so it suffices to know it for representations on the coordinate spaces `Fin n → k`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`). The equivariant
+endomorphisms are scalars as soon as some element of the monoid algebra acts with rank one
+(`Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul`).
+Absolute irreducibility is invariant under equivalence
+(`Representation.Equiv.isAbsolutelyIrreducible_iff`), so it suffices to know it for
+representations on the coordinate spaces `Fin n → k`
 (`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
@@ -128,6 +131,35 @@ theorem IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surj
     (h : Function.Surjective (algebraMap k (IntertwiningMap ρ ρ))) :
     ρ.IsAbsolutelyIrreducible :=
   ⟨hρ.finrank_pos, span_range_eq_top_of_algebraMap_intertwiningMap_surjective hρ h⟩
+
+open scoped MonoidAlgebra in
+/-- **An irreducible representation on which some element of the monoid algebra acts as an operator
+of rank one has only scalar equivariant endomorphisms.** If `a` acts with values in the line of `e`,
+then an equivariant endomorphism `f` multiplies a nonzero value of `a` by a scalar `c`, so `f - c`
+is not injective, and it vanishes by Schur's lemma. -/
+theorem IsIrreducible.algebraMap_intertwiningMap_bijective_of_asAlgebraHom_eq_smul
+    {ρ : Representation k G V} (hρ : ρ.IsIrreducible) {a : k[G]} {e : V}
+    (ha : ∀ v, ∃ c : k, ρ.asAlgebraHom a v = c • e) (ha0 : ρ.asAlgebraHom a ≠ 0) :
+    Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)) := by
+  obtain ⟨v, hv⟩ : ∃ v, ρ.asAlgebraHom a v ≠ 0 := by
+    by_contra! h
+    exact ha0 (LinearMap.ext h)
+  obtain ⟨c, hc⟩ := ha v
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hv (by rw [hc, zero_smul])
+  refine ⟨fun x y hxy ↦ ?_, fun f ↦ ?_⟩
+  · have h := DFunLike.congr_fun hxy (ρ.asAlgebraHom a v)
+    simp only [IntertwiningMap.algebraMap_apply, IntertwiningMap.smul_apply,
+      IntertwiningMap.coe_one, id_eq] at h
+    exact smul_left_injective k hv h
+  · obtain ⟨d, hd⟩ := ha (f v)
+    have hf : f (ρ.asAlgebraHom a v) = (d * c⁻¹) • ρ.asAlgebraHom a v := by
+      rw [f.apply_asAlgebraHom, hd, hc, mul_smul, inv_smul_smul₀ hc0]
+    refine ⟨d * c⁻¹, (sub_eq_zero.mp <| (IsIrreducible.injective_or_eq_zero
+      (f - algebraMap k _ _)).resolve_left fun hinj ↦ hv (hinj ?_)).symm⟩
+    rw [map_zero, IntertwiningMap.coe_sub, Pi.sub_apply, hf, IntertwiningMap.algebraMap_apply,
+      IntertwiningMap.smul_apply, IntertwiningMap.coe_one, id_eq, sub_self]
 
 open scoped MonoidAlgebra in
 /-- **An irreducible representation with one-dimensional endomorphism ring is absolutely

@@ -149,7 +149,7 @@ private theorem sum_take_rowLens_le_of_intertwiningMap_ne_zero
     YoungTableau.exists_mem_asAlgebraHom_columnAntisymmetrizer_eq_polytabloid t
   let v' : (spechtSubrepresentation (R := ℚ) lam).toSubmodule := ⟨v, hv⟩
   have : (spechtSubrepresentation (R := ℚ) lam).toRepresentation.IsIrreducible :=
-    isIrreducible_spechtSubrepresentation lam
+    isIrreducible_spechtSubrepresentation (isCompl_orthogonalSubrepresentation _).disjoint
   have hinj : Function.Injective f :=
     (Representation.IsIrreducible.injective_or_eq_zero f).resolve_right hf
   have hmap : f
