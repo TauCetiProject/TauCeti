@@ -14,6 +14,7 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Subalge
 public import TauCeti.Analysis.InnerProductSpace.Complexification
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RealImaginaryPart
@@ -71,6 +72,8 @@ so it intertwines the two calculi (`ContinuousLinearMap.restrictScalars_cfc`).
   functional calculus.
 * `ContinuousLinearMap.restrictScalarsStarAlgHom`: realification of the bounded operators on a
   Hilbert space over `RCLike 𝕜`, as a `⋆`-algebra homomorphism over `ℝ`.
+* `IsSelfAdjoint.cfc_apply_of_apply_eq_smul`: if `a x = μ x` for a self-adjoint operator `a`, then
+  `cfc f a` multiplies `x` by `f μ`, for `f` continuous on the spectrum of `a`.
 * `ContinuousLinearMap.restrictScalars_cfc`: realification commutes with the continuous functional
   calculus.
 * `ContinuousLinearMap.IsPositive.adjoint_comp_cfc_sqrt`: `(C^{1/2})† C^{1/2} = C` for a positive
@@ -277,6 +280,46 @@ theorem restrictScalars_cfc (f : ℝ → ℝ) (T : E →L[𝕜] E) :
   · rw [cfc_apply_of_not_predicate _ hT, cfc_apply_of_not_predicate]
     · rfl
     · exact fun h ↦ hT (isSelfAdjoint_restrictScalars_iff.1 h)
+
+/-- The eigenvector action on a real Hilbert space, the case `𝕜 = ℝ` of
+`IsSelfAdjoint.cfc_apply_of_apply_eq_smul`. -/
+private theorem cfc_apply_of_apply_eq_smul_real {X : Type*} [NormedAddCommGroup X]
+    [InnerProductSpace ℝ X] [CompleteSpace X] {a : X →L[ℝ] X} (ha : IsSelfAdjoint a) {x : X}
+    {μ : ℝ} (f : ℝ → ℝ) (hx : a x = μ • x) (hf : ContinuousOn f (spectrum ℝ a)) :
+    cfc f a x = f μ • x := by
+  obtain rfl | hx0 := eq_or_ne x 0
+  · simp
+  have : Nontrivial X := ⟨x, 0, hx0⟩
+  set b := algebraMap ℝ (X →L[ℝ] X) μ with hb
+  have hbs : IsSelfAdjoint b := .algebraMap _ (.all μ)
+  -- The rank-one operator onto the line of `x` intertwines the scalar `μ` with `a`.
+  set P := InnerProductSpace.rankOne ℝ x x
+  have hP : P ∘L b = a ∘L P := by
+    ext; simp [P, hb, Algebra.algebraMap_eq_smul_one, hx, smul_smul, mul_comm]
+  have h := P.comp_cfc_eq_cfc_comp (a := b) (b := a) hP (by rwa [hbs.star_eq, ha.star_eq]) f
+    (by rw [spectrum.scalar_eq]; exact continuousOn_singleton _ _) hf hbs ha
+  rw [cfc_algebraMap μ f] at h
+  have key : inner ℝ x x • f μ • x = inner ℝ x x • cfc f a x := by
+    simpa [P, Algebra.algebraMap_eq_smul_one, inner_smul_right, smul_smul, mul_comm] using
+      DFunLike.congr_fun h x
+  exact (smul_right_injective X (inner_self_ne_zero.2 hx0) key).symm
+
+/-- If `a x = μ x` for a self-adjoint operator `a` on a Hilbert space over `RCLike 𝕜`, then
+`cfc f a` multiplies `x` by `f μ`, for every real function `f` continuous on the spectrum of
+`a`. -/
+theorem _root_.IsSelfAdjoint.cfc_apply_of_apply_eq_smul {a : E →L[𝕜] E} (ha : IsSelfAdjoint a)
+    {x : E} {μ : ℝ} (f : ℝ → ℝ) (hx : a x = (μ : 𝕜) • x)
+    (hf : ContinuousOn f (spectrum ℝ a) := by cfc_cont_tac) :
+    cfc f a x = (f μ : 𝕜) • x := by
+  -- Synthesized before the real inner product is introduced, as in `restrictScalars_cfc`.
+  have : IsScalarTower ℝ ℝ (E →L[𝕜] E) := inferInstance
+  have h := restrictScalars_cfc f a
+  let := InnerProductSpace.rclikeToReal 𝕜 E
+  have hreal := cfc_apply_of_apply_eq_smul_real (isSelfAdjoint_restrictScalars_iff.2 ha) f
+    (x := x) (μ := μ) (hx.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) μ x).symm)
+    (by rwa [spectrum_restrictScalars])
+  rw [← h] at hreal
+  exact hreal.trans (RCLike.real_smul_eq_coe_smul (K := 𝕜) (f μ) x)
 
 -- The bounded operators on a Hilbert space over `RCLike 𝕜` form a star-ordered ring for the
 -- Loewner order: the positive operators are exactly the sums of operators `S† S`. Mathlib proves
