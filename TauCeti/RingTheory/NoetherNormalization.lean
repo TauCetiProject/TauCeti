@@ -21,7 +21,7 @@ import TauCeti.RingTheory.IsTensorProduct.Pushout
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.MvPolynomial.Basic
 import TauCeti.RingTheory.MvPolynomial.GenericShear
-import TauCeti.RingTheory.MvPolynomial.LineRestriction
+import TauCeti.RingTheory.MvPolynomial.Line.Restriction
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!

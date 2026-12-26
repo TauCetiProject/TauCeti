@@ -9,6 +9,8 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Fun
 public import TauCeti.Algebra.AlgebraicGroup.Torus.CharacterLattice.Basic
 public import TauCeti.RepresentationTheory.GaloisLattice.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Finite
+import TauCeti.RepresentationTheory.Dual
+import TauCeti.RepresentationTheory.Intertwining
 
 /-!
 # The character-lattice functor of tori
@@ -28,6 +30,8 @@ character-lattice functor from tori themselves.
 
 * `TauCeti.TorusCommHopfAlgCat.characterLatticeFunctor`: the character-lattice functor on
   coordinate Hopf algebras of tori.
+* `TauCeti.TorusCommHopfAlgCat.characterLatticeDualEquiv`: functionals on the character lattice of a
+  torus are functionals on its group of geometric characters, Galois equivariantly.
 
 ## References
 
@@ -110,6 +114,56 @@ theorem characterLatticeFunctor_map_hom {S T : TorusCommHopfAlgCat k} (f : S ⟶
   -- After explicitly identifying the two object-equality proofs, both composites are the same
   -- morphism definitionally.
   rfl
+
+/-- Integral functionals on the character lattice of a torus, as an object of `GaloisLatticeCat k`,
+are integral functionals on its group of geometric characters. The identification is Galois
+equivariant (`characterDualRepresentation_characterLatticeDualEquiv`). -/
+noncomputable def characterLatticeDualEquiv (T : TorusCommHopfAlgCat k) :
+    Module.Dual ℤ (characterLatticeFunctor.obj T).obj ≃ₗ[ℤ]
+      Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :=
+  (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual.toLinearEquiv
+
+/-- `characterLatticeDualEquiv` is precomposition with the identification of
+`characterLatticeFunctor_obj_obj`. -/
+@[simp]
+theorem characterLatticeDualEquiv_apply_apply (T : TorusCommHopfAlgCat k)
+    (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj)
+    (x : CommHopfAlgCat.additiveCharacterGroup T.obj.obj) :
+    characterLatticeDualEquiv T μ x =
+      μ ((eqToHom (characterLatticeFunctor_obj_obj T).symm).hom x) :=
+  -- By definition, the carrier of `geometricCharacterRepresentation H` is
+  -- `additiveCharacterGroup H`, and the inverse of `equivOfIso (eqToIso h)` is the map underlying
+  -- `eqToHom h.symm`.
+  (Representation.equivOfIso (eqToIso (characterLatticeFunctor_obj_obj T))).dual_apply_apply μ x
+
+/-- The inverse of `characterLatticeDualEquiv` is precomposition with the identification of
+`characterLatticeFunctor_obj_obj`. -/
+@[simp]
+theorem characterLatticeDualEquiv_symm_apply_apply (T : TorusCommHopfAlgCat k)
+    (μ : Module.Dual ℤ (CommHopfAlgCat.additiveCharacterGroup T.obj.obj))
+    (x : (characterLatticeFunctor.obj T).obj) :
+    (characterLatticeDualEquiv T).symm μ x =
+      μ ((eqToHom (characterLatticeFunctor_obj_obj T)).hom x) := by
+  obtain ⟨μ, rfl⟩ := (characterLatticeDualEquiv T).surjective μ
+  rw [LinearEquiv.symm_apply_apply]
+  -- By definition, but not for `rw`, `geometricCharacterRepresentation H` has the carrier
+  -- `additiveCharacterGroup H`.
+  refine Eq.trans ?_ (characterLatticeDualEquiv_apply_apply T μ _).symm
+  rw [← Rep.comp_apply, eqToHom_trans, eqToHom_refl, Rep.id_apply]
+
+/-- `characterLatticeDualEquiv` is equivariant for the contragredient Galois actions. -/
+@[simp]
+theorem characterDualRepresentation_characterLatticeDualEquiv (T : TorusCommHopfAlgCat k)
+    (σ : Field.absoluteGaloisGroup k) (μ : Module.Dual ℤ (characterLatticeFunctor.obj T).obj) :
+    CommHopfAlgCat.characterDualRepresentation T.obj.obj σ (characterLatticeDualEquiv T μ) =
+      characterLatticeDualEquiv T ((characterLatticeFunctor.obj T).obj.ρ.dual σ μ) := by
+  ext x
+  rw [CommHopfAlgCat.characterDualRepresentation_apply_apply, characterLatticeDualEquiv_apply_apply,
+    characterLatticeDualEquiv_apply_apply, Representation.dual_apply_apply,
+    ← CommHopfAlgCat.geometricCharacterRepresentation_ρ_apply_apply]
+  -- By definition, but not for `rw`, `geometricCharacterRepresentation H` has the carrier
+  -- `additiveCharacterGroup H`.
+  exact congr(μ $(Rep.hom_comm_apply (eqToHom (characterLatticeFunctor_obj_obj T).symm) σ⁻¹ x))
 
 end TorusCommHopfAlgCat
 

@@ -38,6 +38,8 @@ determinant formula.
 * `TauCeti.exists_eLpNorm_rpow_sub_lt_iff_prod`: some combination of the `x ^ λₖ`, `k ∈ s`, is
   within `ε` of `x ^ q` in the `L²[0, 1]` seminorm if and only if this squared distance is less
   than `ε ^ 2`.
+* `TauCeti.sq_mul_prod_le_integral_sq_sum_rpow`: the resulting explicit bound for a coefficient of a
+  combination of powers in terms of its `L²[0, 1]` norm.
 
 ## References
 
@@ -224,5 +226,59 @@ theorem exists_eLpNorm_rpow_sub_lt_iff_prod {ι : Type*} {q : ℝ} (hq : -1 / 2 
     hinj.injective, ciInf_lt_iff hbdd,
     (Subtype.val_injective.surjective_comp_right (γ := ℝ)).exists]
   exact exists_congr hnorm
+
+/-- **Coefficients of combinations of powers.** For exponents `λⱼ > -1/2`, a coefficient `cₖ` of the
+combination `∑ⱼ cⱼ x ^ λⱼ` satisfies
+`cₖ² (2λₖ + 1)⁻¹ ∏_{j ≠ k} ((λₖ - λⱼ) / (λₖ + λⱼ + 1)) ^ 2 ≤ ∫₀¹ (∑ⱼ cⱼ x ^ λⱼ) ^ 2`. The exponents
+need not be distinct; the left side vanishes if `λₖ` is repeated. -/
+theorem sq_mul_prod_le_integral_sq_sum_rpow {ι : Type*} [DecidableEq ι] {lam : ι → ℝ}
+    {s : Finset ι} (hlam : ∀ j ∈ s, -1 / 2 < lam j) {k : ι} (hk : k ∈ s) (c : ι → ℝ) :
+    c k ^ 2 * ((2 * lam k + 1)⁻¹ *
+        ∏ j ∈ s.erase k, ((lam k - lam j) / (lam k + lam j + 1)) ^ 2) ≤
+      ∫ x in (0 : ℝ)..1, (∑ j ∈ s, c j * x ^ lam j) ^ 2 := by
+  rcases eq_or_ne (c k) 0 with h0 | h0
+  · rw [h0, zero_pow two_ne_zero, zero_mul]
+    exact intervalIntegral.integral_nonneg zero_le_one fun x _ ↦ sq_nonneg _
+  have hk' := hlam k hk
+  -- Apply the distance formula to the set `T` of the other exponents, collecting equal powers.
+  set T := (s.erase k).image lam
+  have hT : ∀ r ∈ T, -1 / 2 < r :=
+    forall_mem_image.2 fun j hj ↦ hlam j (mem_of_mem_erase hj)
+  have hprod : ∏ j ∈ s.erase k, ((lam k - lam j) / (lam k + lam j + 1)) ^ 2 ≤
+      ∏ r ∈ T, ((lam k - r) / (lam k + r + 1)) ^ 2 := by
+    rw [prod_comp (fun r ↦ ((lam k - r) / (lam k + r + 1)) ^ 2) lam]
+    refine Finset.prod_le_prod₀ (fun r _ ↦ by positivity) fun r hr ↦ ?_
+    have hr' := hT r hr
+    obtain ⟨j, hj, hjr⟩ := Finset.mem_image.1 hr
+    refine pow_le_of_le_one (sq_nonneg _) ?_
+      (card_ne_zero_of_mem (Finset.mem_filter.2 ⟨hj, hjr⟩))
+    rw [sq_le_one_iff_abs_le_one, abs_div, abs_of_pos (by linarith : 0 < lam k + r + 1),
+      div_le_one (by linarith), abs_le]
+    constructor <;> linarith
+  have hbdd : BddBelow (range fun d : T → ℝ ↦
+      ∫ x in (0 : ℝ)..1, (x ^ lam k - ∑ r, d r * x ^ (r : ℝ)) ^ 2) :=
+    ⟨0, by
+      rintro _ ⟨d, rfl⟩
+      exact intervalIntegral.integral_nonneg zero_le_one fun x _ ↦ sq_nonneg _⟩
+  have hle := ciInf_le hbdd fun r ↦ -((∑ j ∈ s.erase k with lam j = r, c j) / c k)
+  rw [iInf_integral_sq_rpow_sub_sum hk' (lam := fun r : T ↦ (r : ℝ)) (fun r ↦ hT r r.property)
+    Subtype.val_injective, prod_coe_sort T fun r ↦ ((lam k - r) / (lam k + r + 1)) ^ 2] at hle
+  have h2 : 0 ≤ (2 * lam k + 1)⁻¹ := inv_nonneg.2 (by linarith)
+  refine (mul_le_mul_of_nonneg_left ((mul_le_mul_of_nonneg_left hprod h2).trans hle)
+    (sq_nonneg _)).trans_eq ?_
+  rw [← intervalIntegral.integral_const_mul]
+  congr 1 with x
+  have hsum : ∑ r ∈ T, (∑ j ∈ s.erase k with lam j = r, c j) * x ^ r =
+      ∑ j ∈ s.erase k, c j * x ^ lam j := by
+    rw [← sum_fiberwise_of_maps_to (fun j hj ↦ mem_image_of_mem lam hj)]
+    refine sum_congr rfl fun r _ ↦ ?_
+    rw [sum_mul]
+    exact sum_congr rfl fun j hj ↦ by rw [(Finset.mem_filter.1 hj).2]
+  rw [← mul_pow, ← add_sum_erase s _ hk, ← hsum,
+    sum_coe_sort T fun r ↦ -((∑ j ∈ s.erase k with lam j = r, c j) / c k) * x ^ r]
+  simp only [neg_mul, sum_neg_distrib, sub_neg_eq_add, mul_add, mul_sum]
+  congr 2
+  refine sum_congr rfl fun r _ ↦ ?_
+  field_simp
 
 end TauCeti

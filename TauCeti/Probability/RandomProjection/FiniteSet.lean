@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.Data.Nat.Choose.Basic
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.HasLaw
+public import Mathlib.Probability.Independence.Basic
 import Mathlib.Data.Fintype.Prod
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Probability.HasLawExists
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.RandomProjection.Gaussian
 
 /-!
@@ -36,6 +40,15 @@ squared distances between `N` points within a factor `[1 - ε, 1 + ε]`.
   entries: by the distributional lemma `TauCeti.Probability.gaussian_jl_tail` each pair fails with
   probability at most `2 exp (-k g(ε) / 2) ≤ 2 / N²`, so some pair fails with probability at most
   `N (N - 1) / N² < 1`. For `ε ≥ 1` the zero matrix works.
+* `TauCeti.Probability.jl_finite_set_of_tail` is the high-probability form of the union bound: if
+  each pair is distorted with probability at most `2 exp (-k g / 2)` and
+  `(4 + 2β) log N ≤ k g`, then no pair is distorted with probability at least `1 - N ^ (-β)`,
+  since `(N choose 2) · 2 exp (-k g / 2) ≤ N (N - 1) N ^ (-(2 + β)) ≤ N ^ (-β)`. Any entry law
+  with the distributional Johnson–Lindenstrauss bound `g = ε² / 2 - ε³ / 3` feeds it.
+* `TauCeti.Probability.gaussian_jl_finite_set` is its instance for a matrix with independent
+  standard Gaussian entries: for `0 < ε < 3 / 2`, every real `β` and
+  `k ≥ (4 + 2β) log N / g(ε)`, the sketch `x ↦ Rx / √k` keeps every squared distance within the
+  factor `[1 - ε, 1 + ε]` with probability at least `1 - N ^ (-β)`.
 
 Squared Euclidean norms are written `v ⬝ᵥ v`. The points are indexed by a finite type `ι`, the
 rows of the matrices by a finite type `m` and the coordinates by a finite type `n`. In the prose,
@@ -44,6 +57,9 @@ rows of the matrices by a finite type `m` and the coordinates by a finite type `
 
 ## References
 
+* D. Achlioptas, *Database-friendly random projections: Johnson–Lindenstrauss with binary
+  coins*, Journal of Computer and System Sciences 66 (2003), 671–687, Theorem 1.1, where the
+  failure probability `N ^ (-β)` for `k ≥ (4 + 2β) log N / (ε² / 2 - ε³ / 3)` appears.
 * S. Dasgupta and A. Gupta, *An elementary proof of a theorem of Johnson and Lindenstrauss*,
   Random Structures and Algorithms 22 (2003), 60–65, Theorem 2.1 (p. 61) for `0 < ε < 1`, with
   the same union bound over pairs. Dasgupta and Gupta project onto a uniformly random subspace;
@@ -109,25 +125,81 @@ theorem measureReal_exists_jl_deviation_le [MeasurableSpace Ω] {μ : Measure Ω
     _ = (Fintype.card ι).choose 2 * c := by
         rw [Fintype.card_product_filter_lt, nsmul_eq_mul]
 
-/-- For `N` points and `k g ≥ 4 log N`, the union bound `(N choose 2) · 2 exp (-k g / 2)` is
-below `1`. -/
-private lemma choose_two_mul_exp_lt_one {N : ℕ} {k g : ℝ} (hk : 4 * log N ≤ k * g) :
-    (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) < 1 := by
+/-- For `N` points and `(4 + 2β) log N ≤ k g`, the union bound `(N choose 2) · 2 exp (-k g / 2)`
+is at most `(1 - 1 / N) N ^ (-β)`, since `(N choose 2) · 2 = N² (1 - 1 / N)` and
+`exp (-k g / 2) ≤ N ^ (-(2 + β))`. -/
+private lemma choose_two_mul_exp_le {N : ℕ} {k g β : ℝ} (hk : (4 + 2 * β) * log N ≤ k * g) :
+    (N.choose 2 : ℝ) * (2 * exp (-k * g / 2)) ≤ (1 - (N : ℝ)⁻¹) * (N : ℝ) ^ (-β) := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
+  · simpa using rpow_nonneg le_rfl (-β)
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  -- `exp (-k g / 2) ≤ exp (-2 log N) = 1 / N²`.
-  have hexp : exp (-k * g / 2) ≤ ((N : ℝ) ^ 2)⁻¹ := by
-    rw [← exp_log (pow_pos hN' 2), ← exp_neg, log_pow, exp_le_exp]
-    push_cast
-    linarith
+  -- `exp (-k g / 2) ≤ exp (log N * (-2 - β)) = N ^ (-2) N ^ (-β)`.
+  have hexp : exp (-k * g / 2) ≤ ((N : ℝ) ^ 2)⁻¹ * (N : ℝ) ^ (-β) := by
+    rw [← rpow_two, ← rpow_neg hN'.le, ← rpow_add hN', rpow_def_of_pos hN', exp_le_exp]
+    nlinarith
   calc (N.choose 2 : ℝ) * (2 * exp (-k * g / 2))
-      ≤ N * (N - 1) / 2 * (2 * ((N : ℝ) ^ 2)⁻¹) := by
+      ≤ N * (N - 1) / 2 * (2 * (((N : ℝ) ^ 2)⁻¹ * (N : ℝ) ^ (-β))) := by
         rw [Nat.cast_choose_two]
         gcongr
         nlinarith [show (1 : ℝ) ≤ N from Nat.one_le_cast.2 hN]
-    _ = (N - 1) / N := by field_simp
-    _ < 1 := by rw [div_lt_one hN']; linarith
+    _ = (1 - (N : ℝ)⁻¹) * (N : ℝ) ^ (-β) := by field_simp
+
+/-- **The Johnson–Lindenstrauss lemma for a finite set, from the distributional lemma.** Let `R`
+be a random `k × d` matrix and `x : ι → n → ℝ` a family of `N = Fintype.card ι` points of `ℝ^d`,
+where `k = Fintype.card m` and `d = Fintype.card n`. Suppose that, for every pair of points, the
+squared length `‖R(xᵢ - xⱼ)‖² / k` of the sketch of their difference differs from `‖xᵢ - xⱼ‖²` by
+more than `ε ‖xᵢ - xⱼ‖²` with probability at most `2 exp (-k g / 2)`. If
+`(4 + 2β) log N ≤ k g`, then with probability at least `1 - N ^ (-β)` the sketch keeps every
+squared distance within `ε ‖xᵢ - xⱼ‖²`, that is
+`|‖R(xᵢ - xⱼ)‖² / k - ‖xᵢ - xⱼ‖²| ≤ ε ‖xᵢ - xⱼ‖²` for all `i`, `j`. -/
+theorem jl_finite_set_of_tail [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {R : Ω → Matrix m n ℝ} (x : ι → n → ℝ) {ε g β : ℝ}
+    (hk : (4 + 2 * β) * log (Fintype.card ι) ≤ Fintype.card m * g)
+    (htail : ∀ i j, μ.real {ω | ε * ((x i - x j) ⬝ᵥ (x i - x j)) <
+        |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
+          (x i - x j) ⬝ᵥ (x i - x j)|} ≤ 2 * exp (-(Fintype.card m : ℝ) * g / 2)) :
+    1 - (Fintype.card ι : ℝ) ^ (-β) ≤ μ.real {ω | ∀ i j,
+      |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
+          (x i - x j) ⬝ᵥ (x i - x j)| ≤ ε * ((x i - x j) ⬝ᵥ (x i - x j))} := by
+  set G := {ω | ∀ i j,
+    |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
+        (x i - x j) ⬝ᵥ (x i - x j)| ≤ ε * ((x i - x j) ⬝ᵥ (x i - x j))}
+  set B := {ω | ∃ i j, ε * ((x i - x j) ⬝ᵥ (x i - x j)) <
+    |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
+        (x i - x j) ⬝ᵥ (x i - x j)|}
+  -- Some pair is distorted with probability at most `N ^ (-β)`, by the union bound.
+  have hB : μ.real B ≤ (Fintype.card ι : ℝ) ^ (-β) :=
+    (measureReal_exists_jl_deviation_le x htail).trans <| (choose_two_mul_exp_le hk).trans <|
+      mul_le_of_le_one_left (rpow_nonneg (Nat.cast_nonneg _) _)
+        (sub_le_self _ (inv_nonneg.2 (Nat.cast_nonneg _)))
+  -- An outcome distorts some pair exactly when it does not keep every pair.
+  have hGB : Gᶜ = B := by
+    ext ω
+    simp [G, B]
+  linarith [Measure.one_sub_measureReal_compl_le μ G, hGB ▸ hB]
+
+/-- **The Johnson–Lindenstrauss lemma for a finite set, Gaussian matrices.** Let `R` be a random
+`k × d` matrix with independent standard Gaussian entries and `x : ι → n → ℝ` a family of
+`N = Fintype.card ι` points of `ℝ^d`, where `k = Fintype.card m` and `d = Fintype.card n`. For
+`0 < ε < 3 / 2`, every real `β` and `k ≥ (4 + 2β) log N / (ε² / 2 - ε³ / 3)`, with probability at
+least `1 - N ^ (-β)` the sketch `x ↦ Rx / √k` keeps every squared distance between the points
+within the factor `[1 - ε, 1 + ε]`:
+`|‖R(xᵢ - xⱼ)‖² / k - ‖xᵢ - xⱼ‖²| ≤ ε ‖xᵢ - xⱼ‖²` for all `i`, `j`.
+
+The bound `ε < 3 / 2` is where `ε² / 2 - ε³ / 3` is positive; for `β ≤ 0` the statement says
+nothing. -/
+theorem gaussian_jl_finite_set [MeasurableSpace Ω] {μ : Measure Ω}
+    {R : Ω → Matrix m n ℝ} (x : ι → n → ℝ) {ε β : ℝ} (hε₀ : 0 < ε) (hε₁ : ε < 3 / 2)
+    (hk : (4 + 2 * β) * log (Fintype.card ι) / (ε ^ 2 / 2 - ε ^ 3 / 3) ≤ Fintype.card m)
+    (hind : iIndepFun (fun (p : m × n) ω ↦ R ω p.1 p.2) μ)
+    (hlaw : ∀ p : m × n, HasLaw (fun ω ↦ R ω p.1 p.2) (gaussianReal 0 1) μ) :
+    1 - (Fintype.card ι : ℝ) ^ (-β) ≤ μ.real {ω | ∀ i j,
+      |(Fintype.card m : ℝ)⁻¹ * ((R ω *ᵥ (x i - x j)) ⬝ᵥ (R ω *ᵥ (x i - x j))) -
+          (x i - x j) ⬝ᵥ (x i - x j)| ≤ ε * ((x i - x j) ⬝ᵥ (x i - x j))} := by
+  have := hind.isProbabilityMeasure
+  have hg : 0 < ε ^ 2 / 2 - ε ^ 3 / 3 := by nlinarith [pow_pos hε₀ 2]
+  exact jl_finite_set_of_tail x ((div_le_iff₀ hg).1 hk)
+    fun i j ↦ gaussian_jl_tail (x i - x j) hε₀.le hind hlaw
 
 /-- **The Johnson–Lindenstrauss lemma.** For `N = Fintype.card ι` points `x : ι → n → ℝ` of
 `ℝ^d`, where `d = Fintype.card n`, every `ε > 0` and every `k = Fintype.card m` with
@@ -156,7 +228,14 @@ theorem exists_jl_embedding (x : ι → n → ℝ) {ε : ℝ} (hε : 0 < ε)
   have hbad := measureReal_exists_jl_deviation_le (R := R) (μ := μ) x
     (c := 2 * exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2))
     fun i j ↦ gaussian_jl_tail (x i - x j) hε.le hind hlaw
-  have hlt := hbad.trans_lt (choose_two_mul_exp_lt_one ((div_le_iff₀ hg).1 hk))
+  have hc :
+      ((Fintype.card ι).choose 2 : ℝ) * (2 * exp (-k * (ε ^ 2 / 2 - ε ^ 3 / 3) / 2)) < 1 := by
+    rcases (Fintype.card ι).eq_zero_or_pos with hN | hN
+    · simp [hN]
+    refine (choose_two_mul_exp_le (β := 0) (by simpa using (div_le_iff₀ hg).1 hk)).trans_lt ?_
+    rw [neg_zero, rpow_zero, mul_one]
+    exact sub_lt_self _ (inv_pos.2 (Nat.cast_pos.2 hN))
+  have hlt := hbad.trans_lt hc
   -- So some outcome `R ω` distorts no pair, and `L = R ω / √k` works.
   obtain ⟨ω, hω⟩ := nonempty_compl.2 <| ne_of_apply_ne μ.real (hlt.trans_eq probReal_univ.symm).ne
   refine ⟨(√k)⁻¹ • R ω, fun i j ↦ ?_⟩
