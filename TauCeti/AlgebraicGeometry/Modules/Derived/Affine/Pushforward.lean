@@ -10,7 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Derived.OpenImmersion
 import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
 import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 /-!
@@ -18,7 +19,9 @@ import TauCeti.CategoryTheory.ObjectProperty.Homology
 
 On an affine morphism, applying direct image degreewise to a termwise quasi-coherent
 complex and to its K-injective replacement gives quasi-isomorphic complexes. The comparison
-can be checked on sections over the affine opens of the target.
+can be checked on sections over the affine opens of the target. Hence, on such a complex, the
+total direct image is computed by applying the direct image termwise
+(`AlgebraicGeometry.Scheme.Hom.isIso_rightDerivedFunctorUnith_pushforward`).
 -/
 
 public section
@@ -27,7 +30,7 @@ open CategoryTheory AlgebraicGeometry Scheme.Modules HomologicalComplex
 
 noncomputable section
 
-universe u
+universe w w' u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -99,5 +102,15 @@ theorem quasiIso_map_pushforward_of_isKInjective [IsAffineHom f]
   have hexact := (CochainComplex.quasiIso_iff_acyclic_mappingCone _).mp h n
   exact (G.mapHomologicalComplex_obj_exactAt_iff _ n).mp
     (hexact.of_iso (CochainComplex.mappingCone.mapHomologicalComplexIso q G).symm)
+
+/-- On a complex with quasi-coherent terms, the comparison from the termwise direct image along
+an affine morphism to the total direct image is an isomorphism. -/
+theorem isIso_rightDerivedFunctorUnith_pushforward [HasDerivedCategory.{w} X.Modules]
+    [HasDerivedCategory.{w'} Y.Modules] [IsAffineHom f] {P : CochainComplex X.Modules ℤ}
+    (hP : ∀ n, (P.X n).IsQuasicoherent) :
+    IsIso ((pushforward f).rightDerivedFunctorUnith.app
+      ((HomotopyCategory.quotient _ _).obj P)) :=
+  (pushforward f).isIso_rightDerivedFunctorUnith_app_of_quasiIso_map fun g ↦
+    f.quasiIso_map_pushforward_of_isKInjective hP g
 
 end AlgebraicGeometry.Scheme.Hom

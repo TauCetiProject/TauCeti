@@ -29,6 +29,8 @@ without zero divisors and `H` is torsion-free over `R`.
   and on an arbitrary finite linear combination.
 * `TauCeti.GroupLike.range_liftGroupLikeBialgHom` and
   `TauCeti.GroupLike.map_top_liftGroupLikeBialgHom` identify the linear and coalgebra images.
+* `AlgHom.ext_of_span_groupLike`: algebra homomorphisms out of a bialgebra spanned by its
+  group-like elements are determined by their values on these.
 * `TauCeti.GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop` gives the equivalence
   from independence and spanning.
 * `TauCeti.GroupLike.evaluationBialgEquiv` specializes this equivalence to torsion-free
@@ -133,6 +135,14 @@ theorem liftGroupLikeBialgHom_surjective_iff_groupLikeSetSpan_eq_top :
     liftGroupLikeBialgHom_surjective_iff_span_eq_top]
 
 end TauCeti.GroupLike
+
+variable {R H} in
+/-- Two algebra homomorphisms out of a bialgebra spanned by its group-like elements are equal when
+they agree on these elements. -/
+theorem AlgHom.ext_of_span_groupLike {A : Type*} [Semiring A] [Algebra R A]
+    (hspan : Submodule.span R (Set.range (GroupLike.val : GroupLike R H → H)) = ⊤)
+    {f g : H →ₐ[R] A} (h : ∀ χ : GroupLike R H, f χ = g χ) : f = g :=
+  AlgHom.toLinearMap_injective <| LinearMap.ext_on_range hspan h
 
 variable (hlinear : LinearIndependent R (GroupLike.val : GroupLike R H → H))
   (hspan : Submodule.span R (Set.range (GroupLike.val : GroupLike R H → H)) = ⊤)

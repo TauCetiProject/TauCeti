@@ -36,6 +36,8 @@ mention a derived category at all.
   quasi-isomorphism (`isPerfectComplex_iff_of_quasiIso`).
 * `isPerfect_iff_exists_free`: perfect objects are locally represented by bounded complexes of
   finite free modules (Stacks, Lemma 20.49.3, Tag 0BCJ).
+* `exists_isAffineOpen_of_isPerfect`: the neighbourhoods carrying the strictly perfect complexes
+  may be taken affine, and any models of their derived categories may be used.
 * `isPerfect_derivedRestrict`, `isPerfect_iff_of_isOpenCover`: perfectness is preserved by
   restriction along open immersions and is local on `X`; likewise `isPerfectComplex_restrict`
   and `isPerfectComplex_iff_of_isOpenCover` for complexes.
@@ -172,17 +174,17 @@ theorem isPerfect_iff_exists_isOpenImmersion (E : DerivedCategory X.Modules) :
     exact ⟨j.opensRange, hx, _, isStrictlyPerfect_restrict _ hP,
       ⟨Scheme.Hom.restrictIsoDerivedRestrict j j.isoOpensRange.inv _ j.isoOpensRange_inv_comp e⟩⟩
 
-/-- The open neighbourhoods in the definition of a perfect object may be taken affine. -/
-theorem exists_isAffineOpen_of_isPerfect {E : DerivedCategory X.Modules} (hE : isPerfect X E)
-    (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
+/-- The open neighbourhoods in the definition of a perfect object may be taken affine, and any
+model of the derived categories `D(𝒪_U)` may be used. -/
+theorem exists_isAffineOpen_of_isPerfect
+    [∀ U : X.Opens, HasDerivedCategory.{w'} U.toScheme.Modules] {E : DerivedCategory X.Modules}
+    (hE : isPerfect X E) (x : X) : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧
       ∃ P : CochainComplex U.toScheme.Modules ℤ, isStrictlyPerfect U P ∧
-        letI := HasDerivedCategory.standard U.toScheme.Modules
         Nonempty (Q.obj P ≅ U.ι.derivedRestrict.obj E) := by
   obtain ⟨V, hx, P, hP, ⟨e⟩⟩ := hE x
   obtain ⟨U, hU, hxU, hUV⟩ : ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ U ≤ V :=
     TopologicalSpace.Opens.isBasis_iff_nbhd.1 X.isBasis_affineOpens hx
   let := HasDerivedCategory.standard V.toScheme.Modules
-  let := HasDerivedCategory.standard U.toScheme.Modules
   exact ⟨U, hU, hxU, _, isStrictlyPerfect_restrict (X.homOfLE hUV) hP,
     ⟨Scheme.Hom.restrictIsoDerivedRestrict V.ι (X.homOfLE hUV) U.ι (X.homOfLE_ι hUV) e⟩⟩
 
@@ -353,7 +355,7 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
       (Arrow.isoMk ((F.app P₁).symm ≪≫ j.derivedRestrict.mapIso e₁)
         ((F.app P₂).symm ≪≫ j.derivedRestrict.mapIso e₂) (by simp [hg']))
     exact ⟨V, j ≫ U.ι, inferInstance, ⟨v, by simp [hv]⟩, _,
-      isStrictlyPerfect_mappingCone g (isStrictlyPerfect_restrict j hP₁)
+      (isStrictlyPerfect _).prop_mappingCone g (isStrictlyPerfect_restrict j hP₁)
         (isStrictlyPerfect_restrict j hP₂),
       ⟨Triangle.π₃.mapIso e ≪≫ (Scheme.Hom.derivedRestrictComp j U.ι _ rfl).app T.obj₃⟩⟩
 

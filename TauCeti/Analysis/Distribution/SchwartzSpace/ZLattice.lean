@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.ZLattice.Summable
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 public import TauCeti.Algebra.Module.ZLattice.Dual
+import TauCeti.Algebra.Module.ZLattice.Periodization
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
@@ -77,15 +78,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 subgroup `L` of a finite-dimensional real normed space. -/
 theorem summable_norm_poisson_left (f : 𝓢(E, F)) (v : E) :
     Summable fun ℓ : L ↦ ‖f (v + ℓ)‖ := by
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r < -finrank ℤ L := ⟨-finrank ℤ L - 1, by linarith⟩
-  -- The points `v + ℓ` leave every compact set of `E`, because `L` is closed and discrete.
-  have hL : Tendsto ((↑) : L → E) cofinite (cocompact E) :=
-    L.toAddSubgroup.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.mpr ‹_›)
-  have ht : Tendsto (fun ℓ : L ↦ v + (ℓ : E)) cofinite (cocompact E) :=
-    (Homeomorph.addLeft v).isClosedEmbedding.tendsto_cocompact.comp hL
-  refine summable_of_isBigO ((summable_norm_sub_rpow L r hr (-v)).congr fun ℓ ↦ ?_)
-    ((f.isBigO_cocompact_rpow r).comp_tendsto ht).norm_left
-  simp [add_comm]
+  obtain ⟨C, hC⟩ := f.exists_norm_le_mul_one_add_norm_rpow (-(finrank ℤ L : ℝ) - 1)
+  exact summable_norm_apply_add_of_norm_le L (by linarith) hC v
 
 /-- The translates `ℓ ↦ f (v + ℓ)` of a Schwartz function with values in a Banach space are
 summable over a discrete subgroup `L` of a finite-dimensional real normed space. -/
@@ -107,30 +101,15 @@ closed ball, by a single summable family over a discrete subgroup `L`. -/
 theorem exists_summable_forall_norm_poisson_left_le (f : 𝓢(E, F)) (R : ℝ) :
     ∃ u : L → ℝ, Summable u ∧
       ∀ ℓ : L, ∀ x ∈ Metric.closedBall (0 : E) R, ‖f (x + ℓ)‖ ≤ u ℓ := by
-  set k := finrank ℤ L + 1
-  obtain ⟨C, -, hC⟩ := f.exists_norm_le_mul_one_add_norm_pow_inv (E' := E) k
-  refine ⟨fun ℓ ↦ C * (1 + R) ^ k * ((1 + ‖(ℓ : E)‖) ^ k)⁻¹,
-    (summable_one_add_norm_pow_inv L (r := k) (by omega)).mul_left _, fun ℓ x hx ↦ ?_⟩
-  rw [mem_closedBall_zero_iff] at hx
-  refine hC (1 + R) (x + ℓ) (ℓ : E) ?_
-  -- Peetre's inequality: `1 + ‖ℓ‖ ≤ (1 + R) * (1 + ‖x + ℓ‖)` for `‖x‖ ≤ R`.
-  have := norm_sub_le (x + ℓ) x
-  rw [add_sub_cancel_left] at this
-  nlinarith [norm_nonneg x, norm_nonneg (x + ℓ)]
+  obtain ⟨C, hC⟩ := f.exists_norm_le_mul_one_add_norm_rpow (-(finrank ℤ L : ℝ) - 1)
+  exact exists_summable_forall_norm_apply_add_le L (by linarith) hC R
 
 /-- The periodization `x ↦ ∑' ℓ : L, f (x + ℓ)` of a Schwartz function over a discrete subgroup
 `L` is continuous. -/
 theorem continuous_tsum_poisson_left [CompleteSpace F] (f : 𝓢(E, F)) :
     Continuous fun x : E ↦ ∑' ℓ : L, f (x + ℓ) := by
-  refine continuous_iff_continuousAt.2 fun x₀ ↦ ?_
-  obtain ⟨u, hu, hle⟩ := exists_summable_forall_norm_poisson_left_le L f (‖x₀‖ + 1)
-  have : ContinuousOn (fun x : E ↦ ∑' ℓ : L, f (x + ℓ)) (Metric.ball x₀ 1) :=
-    continuousOn_tsum (fun ℓ ↦ (f.continuous.comp (continuous_add_const _)).continuousOn) hu
-      fun ℓ x hx ↦ hle ℓ x <| mem_closedBall_zero_iff.2 <| by
-        have := norm_le_norm_add_norm_sub' x x₀
-        rw [Metric.mem_ball, dist_eq_norm] at hx
-        linarith
-  exact this.continuousAt (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self one_pos))
+  obtain ⟨C, hC⟩ := f.exists_norm_le_mul_one_add_norm_rpow (-(finrank ℤ L : ℝ) - 1)
+  exact continuous_tsum_apply_add_of_norm_le L f.continuous (by linarith) hC
 
 end Left
 

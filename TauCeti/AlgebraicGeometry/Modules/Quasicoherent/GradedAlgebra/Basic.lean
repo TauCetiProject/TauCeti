@@ -63,6 +63,11 @@ symmetric algebras of quasicoherent sheaves, enter this category.
   maps between families identified with the homogeneous components;
 * `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.isoMkOfEq`: the isomorphism given by
   componentwise isomorphisms between such families.
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.one_eq_comp_eqToHom` and
+  `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.mul_eq_comp_eqToHom`: the unit and
+  multiplication in the form `homMkOfEq` takes for the trivial identification of components;
+* `TauCeti.AlgebraicGeometry.GradedQuasicoherentAlgebra.comp_hom_hom_hom`: the homogeneous
+  components of a composite are the composites of the components.
 -/
 
 public section
@@ -485,6 +490,26 @@ theorem homMkOfEq_comp {A B C : GradedQuasicoherentAlgebra X} {M N P : ℕ → X
     -- The composite of graded morphisms is displayed through the middle object
     -- `B.obj.toMon.X n`, which is `B.obj.X n` by definition of `CommMon.toMon`.
     rfl
+
+/-- The unit of a graded quasicoherent algebra, in the form required by `homMkOfEq` and
+`isoMkOfEq` for the trivial identification of its components. -/
+theorem one_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) :
+    P.obj.toMon.one = P.obj.toMon.one ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) 0).symm :=
+  (Category.comp_id _).symm
+
+/-- The homogeneous multiplication of a graded quasicoherent algebra, in the form required by
+`homMkOfEq` and `isoMkOfEq` for the trivial identification of its components. -/
+theorem mul_eq_comp_eqToHom (P : GradedQuasicoherentAlgebra X) (i j : ℕ) :
+    P.obj.toMon.mul i j = (eqToHom (by rfl) : P.obj.X i ⊗ P.obj.X j ⟶ P.obj.X i ⊗ P.obj.X j) ≫
+      P.obj.toMon.mul i j ≫ eqToHom (congrFun (rfl : P.obj.X = P.obj.X) (i + j)).symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The homogeneous components of a composite of morphisms of graded quasicoherent algebras are
+the composites of the components. -/
+@[simp]
+theorem comp_hom_hom_hom {P Q R : GradedQuasicoherentAlgebra X} (g : P ⟶ Q) (h : Q ⟶ R)
+    (n : ℕ) : (g ≫ h).hom.hom.hom n = g.hom.hom.hom n ≫ h.hom.hom.hom n :=
+  (rfl)
 
 /-- An isomorphism of graded quasicoherent algebras whose homogeneous components are identified
 with families `M` and `N` carrying units and multiplications, given by componentwise isomorphisms

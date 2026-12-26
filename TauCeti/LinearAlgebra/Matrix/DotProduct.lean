@@ -54,7 +54,10 @@ Over a strictly linearly ordered commutative ring, `u ⬝ᵥ u ≤ Λ² (v ⬝�
 `|v ⬝ᵥ u| ≤ Λ (v ⬝ᵥ v)`, and two vectors of squared length two with integral dot product, neither
 equal nor opposite, have dot product `-1`, `0`, or `1`. Over a linearly ordered field, if the form
 of a symmetric matrix `M` is nonpositive at `z` and `(M *ᵥ z) u < 0`, then a small push of `z` at
-the coordinate `u` makes the form negative.
+the coordinate `u` makes the form negative. Lower bounds `λ |ξ|² ≤ ξ ⬝ᵥ A *ᵥ ξ`,
+`|b *ᵥ ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ᵥ c *ᵥ v` give, for every `ε > 0`, the lower bound
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²` on `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v`, by Young's
+inequality on the cross term.
 
 ## Main results
 
@@ -64,8 +67,12 @@ the coordinate `u` makes the form negative.
 * `Matrix.dotProduct_smul_transpose_mul_self_mulVec`: the quadratic form of `a • (Xᵀ * X)`
   is `a` times the sum of squares of the entries of `X *ᵥ v`.
 * `Matrix.star_smul_dotProduct_smul`: `(c x)* (c y) = c c* (x* y)`.
+* `Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul`: the four-term expansion of the
+  sesquilinear form `⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v` at `u = a • x + b • y`, `v = a' • x' + b' • y'`.
 * `Matrix.conjTranspose_mul_mul_apply`: an entry of `Aᴴ * M * B` pairs columns of `A` and `B`
   through `M`.
+* `Matrix.conjTranspose_mul_mul_eq_iff_of_unique`: for a single column `X`, the Gram equation
+  `Xᴴ * G * X = B` is the equation `star v ⬝ᵥ G *ᵥ v = b` on the column `v` and entry `b`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec`: the sesquilinear form of `Aᴴ * M * B`
   pulls back to `M` along `A` and `B`.
 * `Matrix.star_dotProduct_submatrix_mulVec`: the form of a principal submatrix along an injection
@@ -103,6 +110,8 @@ the coordinate `u` makes the form negative.
 * `Matrix.dotProduct_eq_zero_of_mem_span`, `Matrix.dotProduct_mulVec_eq_zero_of_mem_span`,
   `Matrix.star_dotProduct_eq_zero_of_mem_span`, `Matrix.star_dotProduct_eq_of_sub_mem_span`:
   orthogonality to a set extends to its span.
+* `Matrix.star_dotProduct_eq_zero_of_mem_sup_span`: orthogonality to a submodule `K` and to a set
+  `s` extends to `K ⊔ span R s`.
 * `RingHom.star_dotProduct_map_mulVec_eq_zero_of_mem_span`: if the pairing of `J` vanishes on
   `s × t`, the pairing of `J.map f` vanishes on the spans of their images under a ring
   homomorphism `f` commuting with `star`.
@@ -116,6 +125,9 @@ the coordinate `u` makes the form negative.
 * `Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg`: over a linearly ordered field, a
   nonpositive symmetric form at `z` becomes negative after a small push of `z` at a coordinate
   where `M *ᵥ z` is negative.
+* `Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec`: over a linearly
+  ordered field, Young's inequality bounds the block quadratic form
+  `ξ ⬝ᵥ A *ᵥ ξ + v ⬝ᵥ b *ᵥ ξ + v ⬝ᵥ c *ᵥ v` below by `(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|²`.
 * `TauCeti.mem_signedCoordinateVectors_iff_dotProduct_self_eq_one`: the integral vectors of norm
   one are the signed coordinate vectors `±eₐ` (`TauCeti.signedCoordinateVectors`); there are
   `2 |ι|` of them and they sum to zero.
@@ -142,6 +154,15 @@ theorem TauCeti.dotProduct_mem {n α S : Type*} [Fintype n] [Mul α] [AddCommMon
     [AddSubmonoidClass S α] [MulMemClass S α] {s : S} {v w : n → α} (hv : ∀ i, v i ∈ s)
     (hw : ∀ i, w i ∈ s) : v ⬝ᵥ w ∈ s :=
   sum_mem fun i _ ↦ mul_mem (hv i) (hw i)
+
+/-- For a set closed under addition, multiplication and the involution, such as a star-stable
+subring, the sesquilinear form of a matrix with entries in the set takes values in it at vectors
+with coordinates in it. -/
+theorem Matrix.star_dotProduct_mulVec_mem {m n α S : Type*} [Fintype m] [Fintype n]
+    [NonUnitalNonAssocSemiring α] [Star α] [SetLike S α] [AddSubmonoidClass S α] [MulMemClass S α]
+    {s : S} (hs : ∀ x ∈ s, star x ∈ s) {J : Matrix m n α} (hJ : ∀ i j, J i j ∈ s) {v : m → α}
+    {w : n → α} (hv : ∀ i, v i ∈ s) (hw : ∀ i, w i ∈ s) : star v ⬝ᵥ J *ᵥ w ∈ s :=
+  TauCeti.dotProduct_mem (fun i ↦ hs _ (hv i)) fun i ↦ TauCeti.dotProduct_mem (hJ i) hw
 
 /-- **Scaling by a matrix and by its transpose transforms the dot product.** If `A` sends `x` to
 `a • x'` and `Aᵀ` sends `y'` to `b • y`, then `a * (x' ⬝ᵥ y') = b * (x ⬝ᵥ y)`. For the
@@ -174,6 +195,20 @@ theorem Matrix.star_smul_dotProduct_smul {n R : Type*} [Fintype n] [NonUnitalCom
   simp only [dotProduct, Finset.mul_sum, Pi.star_apply, Pi.smul_apply, smul_eq_mul, star_mul']
   exact Finset.sum_congr rfl fun i _ ↦ by ac_rfl
 
+/-- **Expansion of a sesquilinear form at linear combinations of two vectors**: for
+`⟨u, v⟩ = star u ⬝ᵥ K *ᵥ v`, the value `⟨a • x + b • y, a' • x' + b' • y'⟩` is the sum of
+`star a * a' * ⟨x, x'⟩`, `star a * b' * ⟨x, y'⟩`, `star b * a' * ⟨y, x'⟩` and
+`star b * b' * ⟨y, y'⟩`. -/
+theorem Matrix.star_smul_add_smul_dotProduct_mulVec_smul_add_smul {m n R : Type*} [Fintype m]
+    [Fintype n] [CommSemiring R] [StarRing R] (K : Matrix m n R) (a b a' b' : R) (x y : m → R)
+    (x' y' : n → R) :
+    star (a • x + b • y) ⬝ᵥ K *ᵥ (a' • x' + b' • y') =
+      star a * a' * (star x ⬝ᵥ K *ᵥ x') + star a * b' * (star x ⬝ᵥ K *ᵥ y') +
+      star b * a' * (star y ⬝ᵥ K *ᵥ x') + star b * b' * (star y ⬝ᵥ K *ᵥ y') := by
+  simp only [star_add, star_smul, add_dotProduct, smul_dotProduct, mulVec_add, mulVec_smul,
+    dotProduct_add, dotProduct_smul, smul_eq_mul]
+  ring
+
 /-- An entry of `Aᴴ * M * B` pairs the corresponding columns of `A` and `B` through `M`. -/
 theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fintype l]
     [NonUnitalSemiring R] [Star R] (A : Matrix k m R) (M : Matrix k l R) (B : Matrix l n R)
@@ -184,6 +219,16 @@ theorem Matrix.conjTranspose_mul_mul_apply {k l m n R : Type*} [Fintype k] [Fint
     _ = star (A.col i) ⬝ᵥ (M *ᵥ B.col j) := by
       rw [Matrix.col_mul_eq_mulVec_col]
       rfl
+
+/-- For a singleton column index type, the Gram equation `Xᴴ * G * X = B` is the equation
+`star v ⬝ᵥ G *ᵥ v = B default default` on the column `v` of `X`. -/
+theorem Matrix.conjTranspose_mul_mul_eq_iff_of_unique {m n R : Type*} [Fintype m] [Unique n]
+    [NonUnitalSemiring R] [Star R] (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
+    Xᴴ * G * X = B ↔ star (X.col default) ⬝ᵥ G *ᵥ X.col default = B default default := by
+  rw [← conjTranspose_mul_mul_apply]
+  refine ⟨fun h ↦ by rw [h], fun h ↦ ?_⟩
+  ext i j
+  rwa [Unique.eq_default i, Unique.eq_default j]
 
 /-- The sesquilinear form of a framed matrix `Aᴴ * M * B` pulls back the form of `M` along `A` and
 `B`: `star x ⬝ᵥ (Aᴴ * M * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ M *ᵥ (B *ᵥ y)`. -/
@@ -410,6 +455,15 @@ theorem Matrix.star_dotProduct_eq_zero_of_mem_span {n R : Type*} [Fintype n] [Co
   | add x y _ _ hx hy => simp [add_dotProduct, hx, hy]
   | smul c x _ hx => simp [star_smul, smul_dotProduct, hx]
 
+/-- If `star v ⬝ᵥ w = 0` for every `v` in a submodule `K` and for every `v` in a set `s`, then
+`star u ⬝ᵥ w = 0` for every `u` in the sum of `K` and the span of `s`. -/
+theorem Matrix.star_dotProduct_eq_zero_of_mem_sup_span {n R : Type*} [Fintype n] [CommSemiring R]
+    [StarRing R] {K : Submodule R (n → R)} {s : Set (n → R)} {w u : n → R}
+    (hK : ∀ v ∈ K, star v ⬝ᵥ w = 0) (hs : ∀ v ∈ s, star v ⬝ᵥ w = 0)
+    (hu : u ∈ K ⊔ Submodule.span R s) : star u ⬝ᵥ w = 0 := by
+  rw [← Submodule.span_eq K, ← Submodule.span_union] at hu
+  exact star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_union.2 ⟨hK, hs⟩) hu
+
 /-- If `w` is orthogonal to every element of `s`, then `star u ⬝ᵥ w` takes the same value at any
 two vectors `u` and `u'` that differ by an element of the span of `s`. -/
 theorem Matrix.star_dotProduct_eq_of_sub_mem_span {n R : Type*} [Fintype n] [CommRing R]
@@ -485,6 +539,14 @@ theorem Matrix.abs_dotProduct_le_mul_dotProduct_self_of_dotProduct_self_le {n R 
     _ ≤ (v ⬝ᵥ v) * (Λ ^ 2 * (v ⬝ᵥ v)) := mul_le_mul_of_nonneg_left huv hv
     _ = (Λ * (v ⬝ᵥ v)) ^ 2 := by ring
 
+/-- Two vectors are equal if their dot product equals both squared lengths. -/
+theorem Matrix.eq_of_dotProduct_eq_self {I R : Type*} [Fintype I] [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] {v w : I → R} {a : R} (hv : v ⬝ᵥ v = a) (hw : w ⬝ᵥ w = a)
+    (h : v ⬝ᵥ w = a) : v = w := by
+  apply sub_eq_zero.mp
+  rw [← dotProduct_self_eq_zero, sub_dotProduct, dotProduct_sub, dotProduct_sub,
+    dotProduct_comm w v, hv, hw, h, sub_self]
+
 /-- **Two vectors of squared length two with integral dot product, neither equal nor opposite,
 have dot product `-1`, `0` or `1`.** This is the analogue of `Matrix.PosDef.dotProduct_mulVec_cases`
 for the standard dot product over a strictly linearly ordered commutative ring, where
@@ -536,6 +598,33 @@ theorem Matrix.IsSymm.exists_pos_dotProduct_mulVec_add_single_neg {n R : Type*} 
       _ = ε * (ε * |b|) := by ring
       _ ≤ ε * (-r) := mul_le_mul_of_nonneg_left hεb hε.le
   nlinarith
+
+/-- **Young's inequality for a block quadratic form.** Over a linearly ordered field, if
+`λ |ξ|² ≤ ξ ⬝ A ξ`, `|b ξ|² ≤ K² |ξ|²` and `-γ |v|² ≤ v ⬝ c v`, then for every `ε > 0`
+`(λ - ε) |ξ|² - (K²/(4ε) + γ) |v|² ≤ ξ ⬝ A ξ + v ⬝ b ξ + v ⬝ c v`. This is the pointwise bound on
+the energy integrand in Gårding's inequality for elliptic systems under the Legendre condition. -/
+theorem Matrix.sub_le_dotProduct_mulVec_add_dotProduct_mulVec_add_dotProduct_mulVec
+    {m n R : Type*} [Fintype m] [Fintype n] [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {A : Matrix m m R} {b : Matrix n m R} {c : Matrix n n R} {lam K γ ε : R} (hε : 0 < ε)
+    {ξ : m → R} {v : n → R}
+    (hA : lam * (ξ ⬝ᵥ ξ) ≤ ξ ⬝ᵥ (A *ᵥ ξ)) (hb : (b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ) ≤ K ^ 2 * (ξ ⬝ᵥ ξ))
+    (hc : -γ * (v ⬝ᵥ v) ≤ v ⬝ᵥ (c *ᵥ v)) :
+    (lam - ε) * (ξ ⬝ᵥ ξ) - (K ^ 2 / (4 * ε) + γ) * (v ⬝ᵥ v) ≤
+      ξ ⬝ᵥ (A *ᵥ ξ) + v ⬝ᵥ (b *ᵥ ξ) + v ⬝ᵥ (c *ᵥ v) := by
+  have hξ := dotProduct_self_nonneg ξ
+  have hv := dotProduct_self_nonneg v
+  -- Young's inequality for the cross term, from Cauchy–Schwarz and `4 ε (K²/(4ε)) = K²`.
+  have hY := two_mul_le_add_of_sq_le_mul (r := -(v ⬝ᵥ (b *ᵥ ξ)))
+    (a := 2 * (ε * (ξ ⬝ᵥ ξ))) (b := 2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v)))
+    (by positivity) (by positivity) <| by
+      calc (-(v ⬝ᵥ (b *ᵥ ξ))) ^ 2 ≤ (v ⬝ᵥ v) * ((b *ᵥ ξ) ⬝ᵥ (b *ᵥ ξ)) := by
+            rw [neg_sq]
+            exact dotProduct_sq_le_dotProduct_self_mul_dotProduct_self _ _
+        _ ≤ (v ⬝ᵥ v) * (K ^ 2 * (ξ ⬝ᵥ ξ)) := mul_le_mul_of_nonneg_left hb hv
+        _ = 2 * (ε * (ξ ⬝ᵥ ξ)) * (2 * (K ^ 2 / (4 * ε) * (v ⬝ᵥ v))) := by
+            field_simp
+            ring
+  linarith
 
 /-! ### Signed coordinate vectors -/
 

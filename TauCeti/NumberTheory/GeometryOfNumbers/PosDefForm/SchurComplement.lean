@@ -26,8 +26,8 @@ so `S` is again positive definite, and `det A = a · det S` (Chiò's condensatio
 
 These are the steps of Hermite's induction on the rank, which proves Hermite's inequality
 `TauCeti.PosDefForm.three_pow_mul_minimum_pow_le_four_pow_mul_det` (in
-`TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Hermite`). A minimal vector is primitive, so
-after a change of basis by `GL_n(ℤ)` it is the first basis vector and `a = min A`. For a nonzero
+`TauCeti.NumberTheory.GeometryOfNumbers.PosDefForm.Hermite.Basic`). A minimal vector is primitive,
+so after a change of basis by `GL_n(ℤ)` it is the first basis vector and `a = min A`. For a nonzero
 integer vector `y`, choosing the integer `t` nearest to `-bᵀy / a` gives
 `min A ≤ A[(t, y)] ≤ a / 4 + S[y]`, so the minimum of the Schur complement is at least
 `min A - a / 4`.

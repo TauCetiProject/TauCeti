@@ -33,6 +33,10 @@ cofilteredness or limit assumption.
 For a property local on the target, inheritance by a finite stage reduces to diagrams of affine
 schemes (`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_forall_isAffine`): cover a
 quasi-compact member by finitely many affine opens and base change the diagram to each of them.
+For a property inherited by locally finite type morphisms of quasi-compact quasi-separated schemes
+over a member, this gives inheritance for a single quasi-compact, quasi-separated, locally finite
+type morphism `q : Y ⟶ Dᵢ` to a quasi-compact member, without assuming `Dᵢ` quasi-separated
+(`CategoryTheory.Limits.IsLimit.exists_pullback_snd_of_overPullbackMap`).
 -/
 
 public section
@@ -156,5 +160,45 @@ theorem exists_pullback_snd_of_forall_isAffine (P R : MorphismProperty Scheme.{u
   have hbase : P (pullback.snd p (e' ≫ D.map (a b))) :=
     MorphismProperty.pullback_snd_comp_of_iterated_pullback _ _ _ (hp b)
   exact MorphismProperty.pullback_snd_pullback_snd p (D.map t) e _ l hfac hbase
+
+/-- **Single morphisms from morphisms over a member.** Let `P` be a property of morphisms of
+schemes, local on the target and stable under base change. Suppose that for every cofiltered limit
+with affine transition maps, `P` passes from the base change to the limit to the base change to a
+stage, for locally finite type morphisms of quasi-compact quasi-separated schemes over a member.
+Let `q : Y ⟶ Dᵢ` be quasi-compact, quasi-separated and locally of finite type over a quasi-compact
+member. If `Y ×_{Dᵢ} S ⟶ S` has `P`, then so does `Y ×_{Dᵢ} Dⱼ ⟶ Dⱼ` for some `j ⟶ i`. -/
+theorem exists_pullback_snd_of_overPullbackMap (P : MorphismProperty Scheme.{u})
+    [IsZariskiLocalAtTarget P] [P.IsStableUnderBaseChange]
+    (H : ∀ {J : Type u} [SmallCategory J] [IsCofiltered J] (E : J ⥤ Scheme.{u})
+      [∀ {i j : J} (a : i ⟶ j), IsAffineHom (E.map a)] (d : Cone E), IsLimit d → ∀ (j₀ : J)
+      {A B : Over (E.obj j₀)} (v : A ⟶ B) [CompactSpace A.left] [QuasiSeparatedSpace A.left]
+      [CompactSpace B.left] [QuasiSeparatedSpace B.left] [LocallyOfFiniteType v.left],
+      P ((Over.pullback (d.π.app j₀)).map v).left →
+        ∃ (j : J) (a : j ⟶ j₀), P ((Over.pullback (E.map a)).map v).left)
+    (hc : IsLimit c) {i : I} [CompactSpace (D.obj i)] {Y : Scheme.{u}} (q : Y ⟶ D.obj i)
+    [QuasiCompact q] [QuasiSeparated q] [LocallyOfFiniteType q]
+    (hq : P (pullback.snd q (c.π.app i))) :
+    ∃ (j : I) (a : j ⟶ i), P (pullback.snd q (D.map a)) := by
+  have : P.RespectsIso := MorphismProperty.IsStableUnderBaseChange.respectsIso
+  let R : MorphismProperty Scheme.{u} :=
+    @QuasiCompact ⊓ @QuasiSeparated ⊓ @LocallyOfFiniteType
+  have : (@QuasiCompact ⊓ @QuasiSeparated : MorphismProperty Scheme.{u}).IsStableUnderBaseChange :=
+    MorphismProperty.IsStableUnderBaseChange.inf
+  have : R.IsStableUnderBaseChange := MorphismProperty.IsStableUnderBaseChange.inf
+  refine hc.exists_pullback_snd_of_forall_isAffine P R (fun E _ _ d hd j₀ _ q hR hq ↦ ?_) q
+    ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩ hq
+  -- Over an affine member, view `q` as the morphism `Over.mk q ⟶ Over.mk (𝟙 _)` of
+  -- quasi-compact quasi-separated schemes over it.
+  have : QuasiCompact q := hR.1.1
+  have : QuasiSeparated q := hR.1.2
+  let q₀ : Over.mk q ⟶ Over.mk (𝟙 (E.obj j₀)) := Over.homMk q
+  have : CompactSpace (Over.mk q).left := QuasiCompact.compactSpace_of_compactSpace q
+  have : QuasiSeparatedSpace (Over.mk q).left := quasiSeparatedSpace_of_quasiSeparated q
+  have : CompactSpace (Over.mk (𝟙 (E.obj j₀))).left := inferInstanceAs (CompactSpace (E.obj j₀))
+  have : QuasiSeparatedSpace (Over.mk (𝟙 (E.obj j₀))).left :=
+    inferInstanceAs (QuasiSeparatedSpace (E.obj j₀))
+  have : LocallyOfFiniteType q₀.left := hR.2
+  obtain ⟨j, a, h⟩ := H E d hd j₀ q₀ ((P.overPullbackMap_homMk_iff q _).2 hq)
+  exact ⟨j, a, (P.overPullbackMap_homMk_iff q _).1 h⟩
 
 end CategoryTheory.Limits.IsLimit

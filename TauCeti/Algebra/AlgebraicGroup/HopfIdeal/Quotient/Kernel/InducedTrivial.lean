@@ -1,0 +1,108 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
+public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Trivial.Pullback
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.InducedTrivial
+
+/-!
+# Induction from the kernel of a morphism of affine groups
+
+Let `G → Q` be a morphism of affine groups with kernel `N`, and assume that the functions on `G`
+invariant under `N` are the functions pulled back from `Q`. This holds when `G → Q` is faithfully
+flat, and when it has a section. Then the elements of the comodule `O(G/N)` induced from the
+trivial comodule of `N` are the functions pulled back from `Q`. If moreover `O(Q) → O(G)` is
+injective, as in the two cases above, `O(G/N)` is the regular comodule `O(Q)`.
+
+`TauCeti.HopfIdeal.coinvariants` consists of the functions with `f (g n) = f g`, and the induced
+comodule of the functions with `f (n g) = f g`. The antipode exchanges the two conditions, by
+`TauCeti.HopfIdeal.one_tmul_mem_inducedTrivial_iff_antipode_mem_coinvariants`, and the range of a
+morphism of Hopf algebras is stable under the antipode.
+
+## Main definitions
+
+* `TauCeti.CommHopfAlgCat.IsShortExact.equivInducedTrivial`: for a short exact sequence
+  `1 → N → G → Q → 1`, the isomorphism of algebras `O(Q) ≃ O(G/N)`.
+
+## Main results
+
+* `TauCeti.CommHopfAlgCat.one_tmul_mem_inducedTrivial_iff_mem_range`: the elements of the induced
+  comodule are the functions pulled back from `Q`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.pullbackToInducedTrivial_bijective`: for a short exact
+  sequence, the morphism of comodules `O(Q) → O(G/N)` is bijective.
+
+## References
+
+* J. C. Jantzen, *Representations of Algebraic Groups*, 2nd ed., I.3.3 and I.5.
+-/
+
+public section
+
+open CategoryTheory
+open scoped TensorProduct
+
+namespace TauCeti
+
+universe u v
+
+namespace CommHopfAlgCat
+
+variable {R : Type u} [CommRing R] {Q G N : _root_.CommHopfAlgCat.{v} R} [Module.Flat R G]
+variable {p : Q ⟶ G} {i : G ⟶ N}
+
+/-- Let `N` be the kernel of `G → Q`, and assume that every function on `G` invariant under `N` is
+pulled back from `Q`. Then `1 ⊗ c` lies in the comodule induced from the trivial comodule of `N`
+exactly when `c` is pulled back from `Q`. -/
+theorem one_tmul_mem_inducedTrivial_iff_mem_range (hi : Function.Surjective i.hom)
+    (hker : HopfIdeal.kerOfSurjective i.hom hi = kernelHopfIdeal p)
+    (hp : (kernelHopfIdeal p).coinvariants = p.hom.toAlgHom.range) {c : G} :
+    (1 : R) ⊗ₜ[R] c ∈ Comodule.inducedTrivial i.hom ↔ c ∈ Set.range p.hom := by
+  rw [HopfIdeal.one_tmul_mem_inducedTrivial_iff_antipode_mem_coinvariants _ hi, hker, hp]
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨HopfAlgebra.antipode R x, ?_⟩
+    rw [BialgHomClass.map_antipode, ← HopfAlgebra.antipode_antipode (R := R) c]
+    exact congrArg _ hx
+  · rintro ⟨x, rfl⟩
+    exact ⟨HopfAlgebra.antipode R x, BialgHomClass.map_antipode p.hom x⟩
+
+namespace IsShortExact
+
+/-- For a short exact sequence `1 → N → G → Q → 1`, the tensor `1 ⊗ c` lies in the comodule induced
+from the trivial comodule of `N` exactly when `c` is pulled back from `Q`. -/
+theorem one_tmul_mem_inducedTrivial_iff (h : IsShortExact p i) {c : G} :
+    (1 : R) ⊗ₜ[R] c ∈ Comodule.inducedTrivial i.hom ↔ c ∈ Set.range p.hom :=
+  one_tmul_mem_inducedTrivial_iff_mem_range h.surjective h.kerOfSurjective_eq_kernelHopfIdeal
+    (coinvariants_kernelHopfIdeal_eq_range p h.faithfullyFlat)
+
+/-- For a short exact sequence `1 → N → G → Q → 1`, the morphism of comodules `O(Q) → O(G/N)` is
+bijective. -/
+theorem pullbackToInducedTrivial_bijective (h : IsShortExact p i) :
+    Function.Bijective (Comodule.pullbackToInducedTrivial p.hom i.hom fun x ↦
+      h.one_tmul_mem_inducedTrivial_iff.mpr ⟨x, rfl⟩) :=
+  Comodule.pullbackToInducedTrivial_bijective h.faithfullyFlat.injective
+    fun _ ↦ h.one_tmul_mem_inducedTrivial_iff
+
+/-- **Functions on the quotient.** For a short exact sequence `1 → N → G → Q → 1`, the pullback of
+functions is an isomorphism of algebras from `O(Q)` to the algebra `O(G/N)` induced from the
+trivial comodule of `N`. -/
+noncomputable def equivInducedTrivial (h : IsShortExact p i) :
+    Q ≃ₐ[R] Comodule.inducedTrivialSubalgebra i.hom :=
+  Comodule.pullbackEquivInducedTrivial (p := p.hom) h.faithfullyFlat.injective
+    fun _ ↦ h.one_tmul_mem_inducedTrivial_iff
+
+/-- The isomorphism `O(Q) ≃ O(G/N)` sends `x` to `1 ⊗ p x`. -/
+@[simp]
+theorem coe_equivInducedTrivial_apply (h : IsShortExact p i) (x : Q) :
+    (h.equivInducedTrivial x : R ⊗[R] G) = 1 ⊗ₜ[R] p.hom x :=
+  Comodule.coe_pullbackEquivInducedTrivial_apply _ _ x
+
+end IsShortExact
+
+end CommHopfAlgCat
+
+end TauCeti

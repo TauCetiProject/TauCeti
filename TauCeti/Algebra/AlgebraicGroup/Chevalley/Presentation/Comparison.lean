@@ -48,6 +48,8 @@ kernel is `{±1}` over `ℚ` and trivial over `𝔽₂`.
 All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 
 * `elementaryComparison`: the homomorphism `E'_D(K) → E.points K` with `x_γ(u) ↦ x_γ(u)`.
+* `elementaryComparisonEquiv`: the isomorphism `E'_D(K) ≃* E'_E(K)` when the comparison is
+  injective.
 * `extendedElementaryComparison`: its extension to `E_D(K) = E'_D(K) T_D(K)` by restriction of
   characters on the actual torus.
 * `extendedElementaryComparisonEquiv`: the isomorphism `E_D(K) ≃* E_E(K)` when `Λ(E) = Λ(D)`.
@@ -57,9 +59,10 @@ All declarations are in the namespace `TauCeti.DynkinType.ChevalleyDatum`.
 * `elementaryComparison_rootSubgroupPoints`, `elementaryComparison_torusPoints` and
   `eq_elementaryComparison`: the comparison matches root subgroups, restricts characters on the
   elementary torus points, and is determined by its values on the simple root subgroups.
-* `range_elementaryComparison`, `ker_elementaryComparison_le_center` and
-  `elementaryComparison_injective`: its image is `E'_E(K)`, its kernel is central, and it is
-  injective when `Λ(E) = Λ(D)`.
+* `range_elementaryComparison`, `ker_elementaryComparison_le_center`,
+  `elementaryComparison_injective` and `elementaryComparison_injective_of_center_eq_bot`: its
+  image is `E'_E(K)`, its kernel is central, and it is injective when `Λ(E) = Λ(D)` or when
+  `E'_D(K)` has trivial centre.
 * `extendedElementaryComparison_mul_torusPoints`: the extension is `e t ↦ φ(e) res(t)`.
 * `extendedElementaryComparison_rootSubgroupPoints` and
   `extendedElementaryComparison_torusPoints`: the extension matches root subgroups and restricts
@@ -228,6 +231,56 @@ theorem elementaryComparison_injective (heq : E.weightLattice = D.weightLattice)
     exact MonoidHom.mem_ker.mpr hx
   rw [← MonoidHom.mem_ker, ker_steinbergLiftElementary]
   exact ker_steinbergLiftElementary_le D heq.ge hg
+
+/-- **The comparison is injective when `E'_D(K)` has trivial centre**, because its kernel is
+central. For the simply connected datum this happens when `Hom(P / Q, Kˣ)` is trivial, as for
+`SL₂` in characteristic two. -/
+theorem elementaryComparison_injective_of_center_eq_bot
+    (hD : Subgroup.center (D.elementarySubgroup K) = ⊥) :
+    Function.Injective (elementaryComparison K E h) :=
+  (MonoidHom.ker_eq_bot_iff _).mp
+    (le_bot_iff.mp ((ker_elementaryComparison_le_center E h).trans_eq hD))
+
+variable (K) in
+/-- **Chevalley's comparison as an isomorphism of elementary subgroups**: when the comparison
+`E'_D(K) → E.points K` is injective, it is an isomorphism `E'_D(K) ≃* E'_E(K)` onto the elementary
+subgroup of `E`, matching every root subgroup. It is injective when `Λ(E) = Λ(D)`
+(`elementaryComparison_injective`) and when `E'_D(K)` has trivial centre
+(`elementaryComparison_injective_of_center_eq_bot`). -/
+noncomputable def elementaryComparisonEquiv
+    (hinj : Function.Injective (elementaryComparison K E h)) :
+    D.elementarySubgroup K ≃* E.elementarySubgroup K :=
+  (MonoidHom.ofInjective hinj).trans (MulEquiv.subgroupCongr (range_elementaryComparison E h))
+
+/-- The isomorphism of elementary subgroups is the comparison. -/
+@[simp]
+theorem coe_elementaryComparisonEquiv_apply
+    (hinj : Function.Injective (elementaryComparison K E h)) (g : D.elementarySubgroup K) :
+    (elementaryComparisonEquiv K E h hinj g : E.points K) = elementaryComparison K E h g :=
+  (rfl)
+
+/-- The isomorphism of elementary subgroups matches every root subgroup, retaining its
+parameter. -/
+@[simp]
+theorem elementaryComparisonEquiv_rootSubgroupPoints
+    (hinj : Function.Injective (elementaryComparison K E h)) (γ : Fin t.numRoots)
+    (u : Multiplicative K) :
+    elementaryComparisonEquiv K E h hinj
+        ⟨D.rootSubgroupPoints γ K u, D.rootSubgroupPoints_mem_elementarySubgroup K γ u⟩ =
+      ⟨E.rootSubgroupPoints γ K u, E.rootSubgroupPoints_mem_elementarySubgroup K γ u⟩ :=
+  Subtype.ext ((coe_elementaryComparisonEquiv_apply E h hinj _).trans
+    (elementaryComparison_rootSubgroupPoints E h γ u))
+
+/-- The inverse of the isomorphism of elementary subgroups matches every root subgroup, retaining
+its parameter. -/
+@[simp]
+theorem elementaryComparisonEquiv_symm_rootSubgroupPoints
+    (hinj : Function.Injective (elementaryComparison K E h)) (γ : Fin t.numRoots)
+    (u : Multiplicative K) :
+    (elementaryComparisonEquiv K E h hinj).symm
+        ⟨E.rootSubgroupPoints γ K u, E.rootSubgroupPoints_mem_elementarySubgroup K γ u⟩ =
+      ⟨D.rootSubgroupPoints γ K u, D.rootSubgroupPoints_mem_elementarySubgroup K γ u⟩ := by
+  rw [MulEquiv.symm_apply_eq, elementaryComparisonEquiv_rootSubgroupPoints]
 
 /-! ## Extension by the actual torus -/
 

@@ -145,6 +145,25 @@ theorem polynomialNilCoxeterTerm_mul [DecidableEq X] (i j : X) (u v : Equiv.Perm
   rw [← Pi.single_mul_left]
   split_ifs <;> simp_all [polynomialNilCoxeterTerm_apply]
 
+/-- Moving a monomial and its label through a permutation gives the indices of the
+corresponding polynomial–nilCoxeter basis vector. -/
+def polynomialNilCoxeterBasisIndexEquiv {X : Type*} (n : ℕ)
+    (σ : Equiv.Perm (Fin n) →* Equiv.Perm X) :
+    Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × X ≃
+      (Σ _ : X, Fin n →₀ ℕ) × Equiv.Perm (Fin n) where
+  toFun x := (⟨σ x.1 x.2.2, Finsupp.domCongr x.1 x.2.1⟩, x.1)
+  invFun y := (y.2, (Finsupp.domCongr y.2).symm y.1.2, (σ y.2).symm y.1.1)
+  left_inv x := by simp only [Equiv.symm_apply_apply, AddEquiv.symm_apply_apply]
+  right_inv y := by simp only [Equiv.apply_symm_apply, AddEquiv.apply_symm_apply]
+
+/-- The basis reindexing moves the label and monomial by the given permutation. -/
+@[simp]
+theorem polynomialNilCoxeterBasisIndexEquiv_apply {X : Type*} (n : ℕ)
+    (σ : Equiv.Perm (Fin n) →* Equiv.Perm X)
+    (x : Equiv.Perm (Fin n) × (Fin n →₀ ℕ) × X) :
+    polynomialNilCoxeterBasisIndexEquiv n σ x =
+      (⟨σ x.1 x.2.2, Finsupp.domCongr x.1 x.2.1⟩, x.1) := by rfl
+
 /-- For finitely many labels, label idempotents, monomials and permutations give a basis
 of the polynomial–nilCoxeter algebra over the coefficient semiring. -/
 def polynomialNilCoxeterBasis [Finite X] :

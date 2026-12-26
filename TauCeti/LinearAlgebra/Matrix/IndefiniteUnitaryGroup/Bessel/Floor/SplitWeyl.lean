@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 import TauCeti.Data.Matrix.Basic
 import TauCeti.Data.Matrix.Commute
 
@@ -32,7 +33,7 @@ decomposition of `G_T` rests on.
 
 * `TauCeti.frameMinor_splitWeylElement`, `TauCeti.commute_splitWeylElement`: the leading principal
   minors of the frame Gram matrix of `w_p`, and `w_p` commutes with `H_l`;
-  `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`;
+  `TauCeti.splitWeylElement_inv`: `w_p⁻¹ = w_{star p}`; `TauCeti.splitWeylElement_zero`: `w_0 = 1`;
   `TauCeti.splitWeylElement_congr`: `w_p` depends only on the `p_a` with `a < l`;
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup`,
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
@@ -47,6 +48,11 @@ decomposition of `G_T` rests on.
   `e_c` to `p_c e*_c` for `c < l`.
 * `TauCeti.det_submatrix_mul_splitWeylElement`: for `s ∈ Q_j` and `a < j`, the minor of `s w_p`
   on the rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` is `p₀ ⋯ p_a s_{i, e*_a}`.
+* `TauCeti.splitWeylElement_mulVec_apply_eStar`: the coordinate of `w_p v` at `e*_a`, `a < l`.
+* `TauCeti.frameGram_splitWeylElement_mul`, `TauCeti.besselFrameDiscriminant_splitWeylElement_mul`:
+  for `σ ∈ H_ϱ`, the frame Gram matrix of `w_p σ` is diagonal with entries `p_a` and the entry
+  `t = h(z, σ z)` of the frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)`, and its frame
+  discriminant is `d (star d) (t (star t) - N²)` for `d = ∏ p_a`.
 
 ## References
 
@@ -66,7 +72,11 @@ rows `e*₀, …, e*_{a-1}, i` and the columns `e₀, …, e_a` follows a step o
 `New.Floors.Size.head_prod_mul_dual_mem_ofSize` in the file
 `src/New/Spanning/Frames/TwoGauges.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (Apache 2.0) at commit `bc0e48a9c6`,
-which descends from grh-lean.
+which descends from grh-lean. That `w_0 = 1` is used there in
+`New.Floors.FloorGroups.weylElem_succ` (`src/Lib/DiscreteSeries/Bruhat/FloorGroups.lean`).
+The frame Gram matrix and the frame discriminant of `w_p σ` follow
+`New.Filling.frameDisc_weylElem_mul` in `src/New/Spanning/Unfolding/Link.lean` of the same
+repository at the same commit.
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -317,6 +327,16 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
     simpa only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, Subgroup.coe_one,
       Units.val_one] using splitWeylMatrix_mul_splitWeylMatrix_star l p
 
+/-- The Weyl element of no hyperbolic pair is `1`. -/
+@[simp]
+theorem splitWeylElement_zero : splitWeylElement 0 p T = 1 := by
+  refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))
+  rw [coe_splitWeylElement, Subgroup.coe_one, Units.val_one]
+  rcases j with b | j | b
+  · exact splitWeylMatrix_apply_inl_of_not_lt 0 p (Nat.not_lt_zero _) i
+  · exact splitWeylMatrix_apply_middle 0 p i j
+  · exact splitWeylMatrix_apply_eStar_of_not_lt 0 p (Nat.not_lt_zero _) i
+
 /-- The quotient `w_q⁻¹ w_p` of two Weyl elements of the first `l` hyperbolic pairs is the
 diagonal isometry with entries `p_a / q_a` at `e_a` and `star (q_a / p_a)` at `e*_a` for `a < l`,
 and `1` elsewhere. -/
@@ -463,6 +483,14 @@ theorem splitWeylElement_mul_apply_inl {l : ℕ} (p : Fin ϱ → Rˣ)
     · simp [hc]
     · simp [hdc]
 
+/-- The coordinate of `w_p v` at `e*_a`, `a < l`, is `p_a` times that of `v` at `e_a`. -/
+theorem splitWeylElement_mulVec_apply_eStar {l : ℕ} (p : Fin ϱ → Rˣ) {a : Fin ϱ} (ha : (a : ℕ) < l)
+    (v : BesselIndex ϱ κ → R) :
+    (((splitWeylElement l p T : GL (BesselIndex ϱ κ) R) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) *ᵥ v) (.inr (.inr a)) = p a * v (.inl a) := by
+  rw [coe_splitWeylElement]
+  simp [mulVec, dotProduct, Fintype.sum_sum_type, diagonal_apply, ha]
+
 /-- The quotient `w_p⁻¹ w'_p` of the Weyl elements of the first `a` and `a + 1` pairs fixes the
 basis vectors of floor below `a`. -/
 theorem inv_splitWeylElement_mul_splitWeylElement_succ_mem_floorFixingSubgroup (p : Fin ϱ → Rˣ)
@@ -584,5 +612,66 @@ theorem det_submatrix_mul_splitWeylElement {j : ℕ} (p : Fin ϱ → Rˣ)
   ring
 
 end WeylMinor
+
+section WeylFrame
+
+variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
+  {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {σ : unitaryGroupOf (splitGram ϱ T)}
+
+/-- **The frame Gram matrix of `w_p σ`.** For `σ ∈ H_ϱ` it is diagonal, with the entries `p_a`
+followed by the entry `h(z, σ z)` of the frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)`. -/
+theorem frameGram_splitWeylElement_mul (hσ : σ ∈ floorFixingSubgroup ϱ T ϱ) (p : Fin ϱ → Rˣ) :
+    frameGram T (((splitWeylElement ϱ p T * σ : unitaryGroupOf (splitGram ϱ T)) :
+        GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      diagonal (Fin.snoc (fun a ↦ (p a : R)) (frameGram T
+        ((σ : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
+        (Fin.last ϱ) (Fin.last ϱ))) := by
+  ext i j
+  cases j using Fin.lastCases with
+  | cast b =>
+    -- the column `e_b` of `w_p σ` is `p_b e*_b`
+    have hcol (k : BesselIndex ϱ κ) := splitWeylElement_mul_apply_inl p hσ k b.isLt
+    cases i using Fin.lastCases with
+    | last =>
+      rw [frameGram_apply_last, diagonal_apply_ne _ (Fin.castSucc_lt_last b).ne']
+      simp only [besselFrame_castSucc, hcol]
+      simp
+    | cast a =>
+      rw [frameGram_apply_castSucc, besselFrame_castSucc, hcol]
+      obtain rfl | hab := eq_or_ne a b
+      · simp
+      · simp [hab]
+  | last =>
+    cases i using Fin.lastCases with
+    | last =>
+      rw [frameGram_apply_last, diagonal_apply_eq, Fin.snoc_last, frameGram_apply_last]
+      simp [splitWeylMatrix_mul_apply_middle]
+    | cast a =>
+      rw [frameGram_apply_castSucc, diagonal_apply_ne _ (Fin.castSucc_lt_last a).ne]
+      simp [splitWeylMatrix_mul_apply_eStar, BesselIndex.z,
+        apply_inl_row_of_mem_floorFixingSubgroup hσ a.isLt]
+
+/-- **The frame discriminant of `w_p σ`.** For `σ ∈ H_ϱ`, let `t = h(z, σ z)` be the entry of the
+frame Gram matrix of `σ` at `(Fin.last ϱ, Fin.last ϱ)` and `d = p_0 ⋯ p_{ϱ-1}`. The frame
+discriminant of `w_p σ` is `d (star d) (t (star t) - N²)`. -/
+theorem besselFrameDiscriminant_splitWeylElement_mul {N : R}
+    {σ : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))}
+    (hσ : σ ∈ floorFixingSubgroup ϱ (middleGram N) ϱ) (p : Fin ϱ → Rˣ) :
+    besselFrameDiscriminant N
+        (((splitWeylElement ϱ p (middleGram N) * σ :
+          unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))) : GL (BesselIndex ϱ κ) R) :
+          Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) =
+      (∏ a, (p a : R)) * star (∏ a, (p a : R)) *
+        (frameGram (middleGram N) ((σ : GL (BesselIndex ϱ κ) R) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (Fin.last ϱ) (Fin.last ϱ) *
+          star (frameGram (middleGram N) ((σ : GL (BesselIndex ϱ κ) R) :
+            Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (Fin.last ϱ) (Fin.last ϱ)) - N ^ 2) := by
+  rw [besselFrameDiscriminant_def, frameGram_splitWeylElement_mul hσ,
+    submatrix_diagonal _ _ (Fin.castSucc_injective ϱ), det_diagonal, det_diagonal,
+    Fin.prod_univ_castSucc]
+  simp only [Function.comp_def, Fin.snoc_castSucc, Fin.snoc_last, star_mul']
+  ring
+
+end WeylFrame
 
 end TauCeti

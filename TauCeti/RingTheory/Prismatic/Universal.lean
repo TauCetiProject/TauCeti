@@ -201,7 +201,8 @@ be a `δ`-map with `f d ∈ J`. This is the map of prisms `(Â, (d)) → (B, J)`
 def orientedCompletionLift (hf : IsDeltaMap p f) (hfd : f d ∈ Q.ideal) :
     Hom (orientedCompletion hd hreg) Q :=
   letI : Algebra A B := f.toAlgebra
-  let g := (hreg.uniqueAlgHomAdicCompletion (.of_map (S := B) (isDerivedComplete_map hfd))).default
+  let g := (hreg.uniqueAlgHomAdicCompletion
+    ((isDerivedComplete_map_iff (S := B)).1 (isDerivedComplete_map hfd))).default
   have hgf : g.toRingHom.comp (algebraMap A (OrientedCompletion p d)) = f := RingHom.ext g.commutes
   -- The `δ`-structure `instDeltaRing` is `DeltaRing.adicCompletion` by definition.
   { toRingHom := g.toRingHom
@@ -238,7 +239,8 @@ theorem orientedCompletion_hom_ext {g g' : Hom (orientedCompletion hd hreg) Q}
     rw [orientedCompletion_ideal]
     exact Ideal.mem_span_singleton_self _
   let _ : Algebra A B := f.toAlgebra
-  let U := hreg.uniqueAlgHomAdicCompletion (.of_map (S := B) (isDerivedComplete_map hfd))
+  let U := hreg.uniqueAlgHomAdicCompletion
+    ((isDerivedComplete_map_iff (S := B)).1 (isDerivedComplete_map hfd))
   -- For the algebra structure `f.toAlgebra`, `algebraMap A B` is `f` by definition.
   have h' := (U.uniq { g.toRingHom with commutes' := fun _ ↦ rfl }).trans
     (U.uniq { g'.toRingHom with commutes' := RingHom.congr_fun h.symm }).symm

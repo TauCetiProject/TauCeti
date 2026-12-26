@@ -40,6 +40,11 @@ composing on either side with a weak homotopy equivalence neither creates nor de
   equivalence exactly when it is `n`-connected for every `n`.
 * `ContinuousMap.IsNConnected.of_homotopic`, `ContinuousMap.IsNConnected.comp`: invariance under
   homotopy and closure under composition.
+* `ContinuousMap.IsNConnected.joined_iff`,
+  `ContinuousMap.IsNConnected.surjective_fundamentalGroupMap`: a `1`-connected map is injective on
+  path components and surjective on fundamental groups.
+* `ContinuousMap.IsNConnected.pathConnectedSpace_iff`: a `1`-connected map relates path-connected
+  spaces only to path-connected spaces.
 * `ContinuousMap.IsNConnected.simplyConnectedSpace_iff`: a `2`-connected map relates simply
   connected spaces only to simply connected spaces.
 * `ContinuousMap.IsWeakHomotopyEquivalence.isNConnected_iff_of_comp_eq`: in a square
@@ -128,21 +133,50 @@ theorem comp (hg : g.IsNConnected n) (hf : f.IsNConnected n) : (g.comp f).IsNCon
     HomotopyGroup.map_comp_map g rfl f rfl ▸
       (hg.surjective k hk (f x)).comp (hf.surjective k hk x)
 
-/-- **Simple connectivity is invariant under `2`-connected maps.** If `f : X → Y` is `n`-connected
-with `2 ≤ n`, then `X` is simply connected exactly when `Y` is: `f` is bijective on path
-components and on fundamental groups. -/
-theorem simplyConnectedSpace_iff (hf : f.IsNConnected n) (hn : 2 ≤ n) :
-    SimplyConnectedSpace X ↔ SimplyConnectedSpace Y := by
-  -- `π_0` and `π_1` are read through path-connectedness and the fundamental group.
+/-- An `n`-connected map with `1 ≤ n` is injective on path components: two points of the source are
+joined by a path exactly when their images are. -/
+theorem joined_iff (hf : f.IsNConnected n) (hn : 1 ≤ n) {a b : X} :
+    Joined (f a) (f b) ↔ Joined a b :=
+  f.joined_iff_of_injective_homotopyGroupMap (hf.injective 0 hn a)
+
+/-- An `n`-connected map with `1 ≤ n` is surjective on fundamental groups, at every base point. -/
+theorem surjective_fundamentalGroupMap (hf : f.IsNConnected n) (hn : 1 ≤ n) (x : X) :
+    Function.Surjective (FundamentalGroup.map f x) := by
+  rw [← FundamentalGroup.mapOfEq_rfl, ← HomotopyGroup.surjective_map_iff_surjective_mapOfEq]
+  exact hf.surjective 1 hn x
+
+/-- **Path-connectedness is invariant under `1`-connected maps.** If `f : X → Y` is `n`-connected
+with `1 ≤ n`, then `X` is path-connected exactly when `Y` is: `f` is bijective on path
+components. -/
+theorem pathConnectedSpace_iff (hf : f.IsNConnected n) (hn : 1 ≤ n) :
+    PathConnectedSpace X ↔ PathConnectedSpace Y := by
   constructor
   · intro _
     obtain ⟨x⟩ := (inferInstance : Nonempty X)
     have : Subsingleton (π_ 0 X x) :=
       (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).1 inferInstance
+    exact (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).2
+      (hf.surjective 0 n.zero_le x).subsingleton
+  · intro _
+    obtain ⟨y⟩ := (inferInstance : Nonempty Y)
+    obtain ⟨x, -⟩ := hf.exists_joined y
+    have : Subsingleton (π_ 0 Y (f x)) :=
+      (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).1 inferInstance
+    exact (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2
+      (hf.injective 0 hn x).subsingleton
+
+/-- **Simple connectivity is invariant under `2`-connected maps.** If `f : X → Y` is `n`-connected
+with `2 ≤ n`, then `X` is simply connected exactly when `Y` is: `f` is bijective on path
+components and on fundamental groups. -/
+theorem simplyConnectedSpace_iff (hf : f.IsNConnected n) (hn : 2 ≤ n) :
+    SimplyConnectedSpace X ↔ SimplyConnectedSpace Y := by
+  -- `π_1` is read through the fundamental group.
+  have h₀ := hf.pathConnectedSpace_iff (one_le_two.trans hn)
+  constructor
+  · intro _
+    obtain ⟨x⟩ := (inferInstance : Nonempty X)
     have : Subsingleton (π_ 1 X x) := HomotopyGroup.pi1EquivFundamentalGroup.subsingleton
-    have : PathConnectedSpace Y :=
-      (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).2
-        (hf.surjective 0 (by omega) x).subsingleton
+    have : PathConnectedSpace Y := h₀.1 inferInstance
     have : Subsingleton (FundamentalGroup Y (f x)) :=
       HomotopyGroup.pi1EquivFundamentalGroup.subsingleton_congr.1
         (hf.surjective 1 (by omega) x).subsingleton
@@ -150,12 +184,8 @@ theorem simplyConnectedSpace_iff (hf : f.IsNConnected n) (hn : 2 ≤ n) :
   · intro _
     obtain ⟨y⟩ := (inferInstance : Nonempty Y)
     obtain ⟨x, -⟩ := hf.exists_joined y
-    have : Subsingleton (π_ 0 Y (f x)) :=
-      (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero (f x)).1 inferInstance
     have : Subsingleton (π_ 1 Y (f x)) := HomotopyGroup.pi1EquivFundamentalGroup.subsingleton
-    have : PathConnectedSpace X :=
-      (TauCeti.pathConnectedSpace_iff_subsingleton_homotopyGroup_zero x).2
-        (hf.injective 0 (by omega) x).subsingleton
+    have : PathConnectedSpace X := h₀.2 inferInstance
     have : Subsingleton (FundamentalGroup X x) :=
       HomotopyGroup.pi1EquivFundamentalGroup.subsingleton_congr.1
         (hf.injective 1 (by omega) x).subsingleton

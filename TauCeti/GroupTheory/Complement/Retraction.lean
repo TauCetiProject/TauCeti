@@ -11,14 +11,32 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 import Mathlib.LinearAlgebra.Projection
 
 /-!
-# Complements from additive retractions
+# Complements from sections and retractions
 
-The kernel of an additive retraction onto a subgroup of an abelian group is a complement of
-that subgroup. The retraction and quotient map together identify the ambient group with the
-product of the subgroup and its quotient.
+The kernel of a group homomorphism with a homomorphic section is a complement of the range of the
+section. In particular, the kernel of an additive retraction onto a subgroup of an abelian group is
+a complement of that subgroup. The retraction and quotient map together identify the ambient group
+with the product of the subgroup and its quotient.
 -/
 
 public section
+
+namespace MonoidHom
+
+/-- If `s` is a section of a group homomorphism `f`, the kernel of `f` and the range of `s` are
+complements in the lattice of subgroups. -/
+@[to_additive /-- If `s` is a section of a homomorphism `f` of additive groups, the kernel of `f`
+and the range of `s` are complements in the lattice of additive subgroups. -/]
+theorem isCompl_ker_range_of_comp_eq_id {G H : Type*} [Group G] [Group H] {f : G →* H}
+    {s : H →* G} (h : f.comp s = .id H) : IsCompl f.ker s.range := by
+  have hs (x : H) : f (s x) = x := DFunLike.congr_fun h x
+  refine ⟨Subgroup.disjoint_def.2 ?_, codisjoint_iff.2 (eq_top_iff.2 fun x _ ↦ ?_)⟩
+  · rintro _ hx ⟨a, rfl⟩
+    rw [← hs a, mem_ker.1 hx, map_one]
+  · rw [← inv_mul_cancel_right x (s (f x))]
+    exact Subgroup.mul_mem_sup (by simp [mem_ker, hs]) ⟨f x, rfl⟩
+
+end MonoidHom
 
 namespace AddSubgroup
 
@@ -27,13 +45,9 @@ variable {A : Type*} [AddCommGroup A]
 /-- The kernel of a retraction `r : A →+ D` onto a subgroup `D` of an abelian group
 is a complement of `D`. -/
 theorem isCompl_ker_of_retraction {D : AddSubgroup A} (r : A →+ D) (hr : ∀ x : D, r x = x) :
-    IsCompl D r.ker :=
-  -- `LinearMap.isCompl_of_proj` for the `ℤ`-linear map `r.toIntLinearMap`. The carrier of
-  -- `D.toIntSubmodule` is that of `D`, so `↥D.toIntSubmodule` is `↥D` by definition. Thus `r` is
-  -- a retraction onto `D.toIntSubmodule`; likewise `ker r.toIntLinearMap` is
-  -- `r.ker.toIntSubmodule`.
-  toIntSubmodule.isCompl_iff.2 <|
-    LinearMap.isCompl_of_proj (p := D.toIntSubmodule) (f := r.toIntLinearMap) hr
+    IsCompl D r.ker := by
+  simpa using (AddMonoidHom.isCompl_ker_range_of_comp_eq_id (s := D.subtype)
+    (AddMonoidHom.ext hr)).symm
 
 /-- A retraction onto `D` splits the ambient group as the product of `D` and its quotient.
 The forward map pairs the retraction with the quotient map. -/

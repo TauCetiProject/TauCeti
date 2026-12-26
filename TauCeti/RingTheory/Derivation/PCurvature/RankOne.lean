@@ -14,7 +14,6 @@ import TauCeti.Data.Nat.Factorial.NatCast
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Derivation.FirstOrder
 import TauCeti.RingTheory.Derivation.Localization
-import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!
 # The `p`-curvature of a rank-one connection
@@ -35,9 +34,8 @@ connection has a horizontal unit (`Derivation.pow_add_iterate_eq_of_unit`).
 Clearing denominators in the last statement for the connection `D - x⁻¹ D x`, which kills a unit
 `x`, gives Hochschild's identity
 `D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -(D x) ^ p`, and this holds for every
-`x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`): the case of a unit applies to the image
-of `X + x` in the localization of `A[X]` at this monic polynomial, with `D` acting
-coefficientwise, and the identity for `X + x` specializes at `X = 0`.
+`x : A` (`Derivation.iterate_pow_mul_sub_pow_mul_iterate`), since an identity of this kind can be
+checked on units (`Derivation.eq_zero_of_semiconj_of_forall_unit`).
 
 In one variable the converse holds without any smoothness hypothesis. If `A` is a local ring,
 `D^[p] = 0` and `D x = 1` for some `x : A`, then `D + a` kills a unit of `A` if and only if
@@ -56,6 +54,9 @@ operator `d/dx + 1` kills no unit, since `1 ^ p + 0 = 1`.
 * `Derivation.exists_unit_horizontal_iff`: over a local ring with a coordinate `x`, `D x = 1`,
   and `D^[p] = 0`, the operator `D + a` has a horizontal unit if and only if
   `a ^ p + D^[p - 1] a = 0`.
+* `Derivation.exists_unit_mem_horizontal`: if `a ^ p + D^[p - 1] a = 0`, the operator `D + a` has a
+  horizontal unit in any local subring that is stable under `D` and contains `a` and an element `x`
+  with `D x = 1`, whether or not `D^[p] = 0`.
 
 ## Implementation notes
 
@@ -188,8 +189,6 @@ end Jacobson
 
 section Hochschild
 
-open Polynomial
-
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A]
 
 /-- Hochschild's identity for a unit `u`: it is the vanishing `p`-curvature of the rank-one
@@ -235,33 +234,12 @@ rank-one connection `D - x⁻¹ D x`, which kills `x` (`Derivation.pow_add_itera
 theorem iterate_pow_mul_sub_pow_mul_iterate (p : ℕ) [Fact p.Prime] [CharP A p]
     (D : Derivation R A A) (x : A) :
     D^[p - 1] (x ^ (p - 1) * D x) - x ^ (p - 1) * D^[p] x = -D x ^ p := by
-  -- Pass to `A[X]` with `D` acting coefficientwise, where `y = X + C x` is monic, hence a
-  -- nonzerodivisor, and invert `y`. The identity for the unit `y` pulls back to `A[X]`, and
-  -- evaluating at `0` gives it for `x`.
   rw [← sub_eq_zero, sub_neg_eq_add]
-  let D' : Derivation ℤ A[X] A[X] := (D.restrictScalars ℤ).mapCoeffsToPolynomial
-  let y : A[X] := X + C x
-  let L := Localization.Away y
-  -- `E` must be a derivation for the `ℤ`-module structure of the `ℤ`-algebra `L`, which
-  -- `Derivation.pow_add_iterate_eq_of_unit` uses; the default `AddCommGroup.toIntModule L` is not
-  -- definitionally equal to it here, since the addition of a localization is not exposed.
-  let : Module ℤ L := Algebra.toModule
-  let E : Derivation ℤ L L :=
-    ((Algebra.linearMap A[X] L).compDer D').extendOfIsLocalization (Submonoid.powers y)
-  have hinj : Function.Injective (algebraMap A[X] L) :=
-    IsLocalization.injective L (Submonoid.powers_le.mpr (monic_X_add_C x).mem_nonZeroDivisors)
-  have : CharP L p := charP_of_injective_algebraMap hinj p
-  have hE : Function.Semiconj (algebraMap A[X] L) D' E := fun f ↦ by
-    simp [E]
-  have hD' : Function.Semiconj (constantCoeff (R := A)) D' D := fun f ↦ by
-    simp [D']
-  have hy := iterate_pow_mul_sub_pow_mul_iterate_of_unit p E
-    (IsLocalization.Away.algebraMap_isUnit (S := L) y).unit
-  rw [IsUnit.unit_spec, ← sub_eq_zero, sub_neg_eq_add, ← map_hochschild _ hE,
-    map_eq_zero_iff _ hinj] at hy
-  have h0 := congr(constantCoeff $hy)
-  rwa [map_hochschild _ hD', map_zero, constantCoeff_apply, coeff_add, coeff_X_zero, coeff_C_zero,
-    zero_add] at h0
+  refine eq_zero_of_semiconj_of_forall_unit p
+    (fun B _ f b ↦ f^[p - 1] (b ^ (p - 1) * f b) - b ^ (p - 1) * f^[p] b + f b ^ p)
+    (fun φ _ _ h b ↦ map_hochschild φ h p b) (fun E u ↦ ?_) D x
+  rw [← sub_neg_eq_add, sub_eq_zero]
+  exact iterate_pow_mul_sub_pow_mul_iterate_of_unit p E u
 
 end Hochschild
 
@@ -393,6 +371,62 @@ theorem exists_unit_horizontal_iff (p : ℕ) [Fact p.Prime] [CharP A p] [IsLocal
   rw [Nat.sub_add_cancel hp.pos, hN, LinearMap.zero_apply, mul_zero] at hproj
   rw [IsUnit.unit_spec]
   simpa only [N, LinearMap.add_apply, coeFn_coe, LinearMap.mulLeft_apply] using hproj
+
+/-- The case of `exists_unit_mem_horizontal` in which `D^[p]` vanishes on the subring `S`. -/
+private theorem exists_unit_mem_horizontal_of_pPow_eq_zero (p : ℕ) [Fact p.Prime] [CharP A p]
+    (D : Derivation R A A) (S : Subring A) [IsLocalRing S] (hS : ∀ y ∈ S, D y ∈ S)
+    (hD : ∀ y ∈ S, D.pPow p y = 0) {x a : A} (hxS : x ∈ S) (hx : D x = 1) (haS : a ∈ S)
+    (h : a ^ p + D^[p - 1] a = 0) : ∃ u : Aˣ, (u : A) ∈ S ∧ D u + a * u = 0 := by
+  have : CharP S p := S.subtype.charP Subtype.val_injective p
+  -- The restriction of `D` to `S`.
+  let E : Derivation ℤ S S := Derivation.mk' (AddMonoidHom.toIntLinearMap
+    { toFun := fun y ↦ ⟨D y, hS y y.property⟩
+      map_zero' := Subtype.ext (by simp)
+      map_add' := fun y z ↦ Subtype.ext (by simp) }) fun y z ↦ Subtype.ext (by simp)
+  have hE : Function.Semiconj (Subtype.val : S → A) E D := fun y ↦ by
+    simp [E, Derivation.coe_mk']
+  obtain ⟨u, hu⟩ := (exists_unit_horizontal_iff p E (x := ⟨x, hxS⟩)
+    (Derivation.ext fun y ↦ Subtype.ext (by
+      rw [pPow_apply, (hE.iterate_right p).eq, ← pPow_apply, hD y y.property]
+      simp))
+    (Subtype.ext hx) ⟨a, haS⟩).mpr (Subtype.ext (by
+      rw [Subring.coe_add, (hE.iterate_right (p - 1)).eq]
+      simpa using h))
+  exact ⟨Units.map S.subtype.toMonoidHom u, u.val.property, congr(Subtype.val $hu)⟩
+
+/-- **Horizontal units in a subring.** Let `D` be a derivation of a ring `A` of characteristic `p`,
+and let `S` be a local subring stable under `D` that contains `a` and an element `x` with `D x = 1`.
+If `a ^ p + D^[p - 1] a = 0`, then `D + a` kills a unit of `A` lying in `S`. There is no hypothesis
+on `D^[p]`, as `D` preserves its kernel, which contains `x` and `a`. -/
+theorem exists_unit_mem_horizontal (p : ℕ) [Fact p.Prime] [CharP A p] (D : Derivation R A A)
+    (S : Subring A) [IsLocalRing S] (hS : ∀ y ∈ S, D y ∈ S) {x a : A}
+    (hxS : x ∈ S) (hx : D x = 1) (haS : a ∈ S) (h : a ^ p + D^[p - 1] a = 0) :
+    ∃ u : Aˣ, (u : A) ∈ S ∧ D u + a * u = 0 := by
+  have hp : p - 1 + 1 = p := Nat.sub_add_cancel (Fact.out : p.Prime).pos
+  -- The kernel `T` of `D^[p]` in `S`, a local ring stable under `D`. The derivation is viewed over
+  -- `ℤ` because a subalgebra is a subring only over a ring of scalars.
+  let T : Subring A := S ⊓ ((D.pPow p).restrictScalars ℤ).kerSubalgebra.toSubring
+  have hT {y : A} : y ∈ T ↔ y ∈ S ∧ D.pPow p y = 0 := by simp [T, Subring.mem_inf]
+  have hunit (y : T) (hy : IsUnit (⟨y, y.property.1⟩ : S)) : IsUnit y := by
+    obtain ⟨z, hz⟩ := hy.exists_left_inv
+    have hz' : (z : A) * y = 1 := congr(Subtype.val $hz)
+    exact .of_mul_eq_one_right ⟨z, hT.mpr ⟨z.property, by
+      simpa [(hT.mp y.property).2] using ((D.pPow p).restrictScalars ℤ).leibniz_of_mul_eq_one hz'⟩⟩
+      (Subtype.ext hz')
+  have : Nontrivial A := S.subtype_injective.nontrivial
+  have : IsLocalRing T := .of_isUnit_or_isUnit_one_sub_self fun y ↦
+    (IsLocalRing.isUnit_or_isUnit_one_sub_self (⟨y, y.property.1⟩ : S)).imp (hunit y)
+      (hunit (1 - y))
+  have hTD (y : A) (hy : y ∈ T) : D y ∈ T := hT.mpr ⟨hS y (hT.mp hy).1, by
+    rw [pPow_apply, (Function.Commute.iterate_self D p).eq, ← pPow_apply, (hT.mp hy).2, map_zero]⟩
+  have hxT : x ∈ T := hT.mpr ⟨hxS, pPow_apply_eq_zero_of_apply_apply_eq_zero p
+    (Fact.out : p.Prime).ne_one D (by rw [hx, map_one_eq_zero])⟩
+  have haT : a ∈ T := hT.mpr ⟨haS, by
+    rw [pPow_apply, ← hp, Function.iterate_succ_apply', eq_neg_of_add_eq_zero_right h, map_neg,
+      D.map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p), neg_zero]⟩
+  obtain ⟨u, hu, hDu⟩ := D.exists_unit_mem_horizontal_of_pPow_eq_zero p T hTD
+    (fun y hy ↦ (hT.mp hy).2) hxT hx haT h
+  exact ⟨u, (hT.mp hu).1, hDu⟩
 
 end Projector
 

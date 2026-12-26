@@ -65,9 +65,9 @@ This `δ`-structure on `W(k)` is the only one. Ring homomorphisms out of `W(k)` 
 separated ring are determined modulo `p` (`TauCeti.WittVector.eq_of_mk_comp_eq`), and every
 Frobenius lift agrees modulo `p` with the Witt vector Frobenius; so every Frobenius lift of `W(k)`
 is the Witt vector Frobenius, and a `δ`-structure on `W(k)`, which `p`-torsion-freeness makes
-determined by its Frobenius lift, is the one above. Likewise every ring homomorphism from `W(k)`
-to a `p`-torsion-free, `p`-adically separated `δ`-ring intertwines the Frobenius lifts, hence is a
-`δ`-map.
+determined by its Frobenius lift, is the one above. Ring homomorphisms from `W(k)`, as from every
+perfect `δ`-ring, to a `p`-adically separated `δ`-ring are `δ`-maps
+(`TauCeti.DeltaRing.IsPerfect.isDeltaMap` in `TauCeti.RingTheory.DeltaRing.PerfectComplete`).
 
 ## Main declarations
 
@@ -102,9 +102,6 @@ to a `p`-torsion-free, `p`-adically separated `δ`-ring intertwines the Frobeniu
   Frobenius lift of `W(k)`, in particular the Frobenius of every `δ`-structure, is the Witt vector
   Frobenius.
 * `TauCeti.instUniqueDeltaRingWittVector`: `W(k)` has exactly one `δ`-structure.
-* `TauCeti.isDeltaMap_of_wittVector`, `TauCeti.isDeltaMap_wittVector`: every ring homomorphism
-  from `W(k)` to a `p`-torsion-free, `p`-adically separated `δ`-ring, for instance `W(k')` with
-  `k'` perfect, is a `δ`-map.
 
 ## References
 
@@ -636,25 +633,5 @@ instance instUniqueDeltaRingWittVector : Unique (DeltaRing p (WittVector p k)) w
   default := instDeltaRingWittVector
   uniq d := ext_of_frobenius WittVector.isRegular_natCast fun x ↦ by
     rw [frobenius_wittVector_eq d, ← frobenius_wittVector (p := p)]
-
-/-- **Every ring homomorphism out of `W(k)` is a `δ`-map**, into a `δ`-ring `B` in which `p` is a
-nonzerodivisor and which is `p`-adically separated. -/
-theorem isDeltaMap_of_wittVector {B : Type*} [CommRing B] [DeltaRing p B]
-    [IsHausdorff (Ideal.span {(p : B)}) B] (hB : IsRegular (p : B))
-    (f : WittVector p k →+* B) : IsDeltaMap p f := by
-  refine (isDeltaMap_iff_comp_frobenius hB f).2 <|
-    WittVector.eq_of_mk_comp_eq (Ideal.mem_span_singleton_self _) <| RingHom.ext fun x ↦
-      Ideal.Quotient.eq.2 <| Ideal.mem_span_singleton.2 ?_
-  -- both sides are congruent to `f x ^ p` modulo `p`
-  have h₁ := map_dvd f (natCast_dvd_frobenius_sub_pow (p := p) x)
-  have h₂ := natCast_dvd_frobenius_sub_pow (p := p) (f x)
-  rw [map_natCast, map_sub, map_pow] at h₁
-  simpa using dvd_sub h₁ h₂
-
-/-- **Every ring homomorphism `W(k) → W(k')` is a `δ`-map**, for perfect rings `k`, `k'` of
-characteristic `p`. -/
-theorem isDeltaMap_wittVector {k' : Type*} [CommRing k'] [CharP k' p] [PerfectRing k' p]
-    (f : WittVector p k →+* WittVector p k') : IsDeltaMap p f :=
-  isDeltaMap_of_wittVector WittVector.isRegular_natCast f
 
 end TauCeti

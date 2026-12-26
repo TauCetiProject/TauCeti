@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Determinant.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
@@ -46,6 +46,9 @@ reductivity, or base-change theorem is asserted here.
 * `TauCeti.SpecialLinear.definingHopfIdeal_toIdeal_le_ker_iff`: a ring homomorphism kills the
   defining ideal of `SLₙ` exactly when it sends the generic determinant to one.
 * `TauCeti.SpecialLinear.coordinateHopfAlgebra`: the determinant-one quotient Hopf algebra.
+* `TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra`: the same Hopf algebra bundled with its
+  finite-type property, which is `FiniteTypeCommHopfAlgCat.of` of `coordinateHopfAlgebra`
+  (`TauCeti.SpecialLinear.finiteTypeCoordinateHopfAlgebra_eq_of`).
 * `TauCeti.SpecialLinear.det_map_genericMatrix_coordinateMap` and
   `TauCeti.SpecialLinear.adjoin_range_map_genericMatrix`: the generic matrix of `SLₙ` has
   determinant one, and its entries generate `O(SLₙ)`.
@@ -139,6 +142,21 @@ theorem coordinateMap_determinantGroupLike :
     definingHopfIdeal_toIdeal]
   exact Ideal.mem_span_singleton_self _
 
+/-- The coordinate morphism `O(GLₙ) ⟶ O(SLₙ)` sends the determinant, as a group-like element,
+to `1`. -/
+@[simp↓]
+theorem mapGroupLike_coordinateMap_determinantGroupLike :
+    (coordinateMap R n).hom.mapGroupLike (GeneralLinear.determinantGroupLike R n) = 1 :=
+  GroupLike.val_injective <| by
+    rw [BialgHom.val_mapGroupLike, coordinateMap_determinantGroupLike, GroupLike.val_one]
+
+/-- The coordinate morphism `O(GLₙ) ⟶ O(SLₙ)` sends every power of the determinant, as a
+group-like element, to `1`. -/
+@[simp↓]
+theorem mapGroupLike_coordinateMap_determinantGroupLike_zpow (a : ℤ) :
+    (coordinateMap R n).hom.mapGroupLike (GeneralLinear.determinantGroupLike R n ^ a) = 1 := by
+  rw [map_zpow, mapGroupLike_coordinateMap_determinantGroupLike, one_zpow]
+
 /-- The generic matrix of `SLₙ`, the image in `O(SLₙ)` of the generic matrix of `GLₙ`, has
 determinant one. -/
 @[simp↓]
@@ -180,6 +198,14 @@ quotient. -/
 @[simp]
 theorem finiteTypeCoordinateHopfAlgebra_obj :
     (finiteTypeCoordinateHopfAlgebra R n).obj = coordinateHopfAlgebra R n :=
+  (rfl)
+
+/-- The finite-type object is `coordinateHopfAlgebra R n`, bundled by
+`FiniteTypeCommHopfAlgCat.of`. The points of that object are those of `coordinateHopfAlgebra R n`,
+so rewriting with this equation gives access to `pointsMulEquiv`. -/
+theorem finiteTypeCoordinateHopfAlgebra_eq_of :
+    finiteTypeCoordinateHopfAlgebra R n =
+      FiniteTypeCommHopfAlgCat.of R (coordinateHopfAlgebra R n) :=
   (rfl)
 
 /-! ### Algebra-valued points -/
@@ -321,6 +347,15 @@ theorem pointsMulEquiv_mapValue (phi : A →ₐ[R] B)
   rw [← pointsMulEquiv_toGL, ← CommHopfAlgCat.mapValue_quotientPointsHom]
   rw [GeneralLinear.pointsMulEquiv_mapValue, pointsMulEquiv_toGL,
     Matrix.SpecialLinearGroup.toGL_map, AlgHom.toRingHom_eq_coe]
+
+/-- Extending scalars along `φ` applies `φ` to the matrix entries of a point of `SLₙ`. -/
+theorem pointsMulEquiv_mapValue_apply (φ : A →ₐ[R] B)
+    (g : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A))
+    (i j : Fin n) :
+    pointsMulEquiv (R := R) (A := B) n (AlgHom.mapValue φ g) i j =
+      φ (pointsMulEquiv (R := R) (A := A) n g i j) := by
+  rw [pointsMulEquiv_mapValue, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply,
+    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- Specializing the universal `SLₙ` point at the coordinate homomorphism of a matrix
 recovers that matrix. The universal point corresponds to the identity coordinate map. -/

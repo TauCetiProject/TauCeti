@@ -110,15 +110,8 @@ theorem prod_map_milnorBoundary (x : Additive (AlgebraicK1 Q)) :
   obtain ⟨x, rfl⟩ := Additive.ofMul.surjective x
   obtain ⟨k, u, rfl⟩ := AlgebraicK1.exists_mk x
   rw [← AlgebraicK1.mkOfFintype_fin]
-  rcases h with h₁ | h₂
-  · obtain ⟨X, -, hX⟩ :=
-      π₁.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv h₁ u
-    exact prod_map_milnorBoundary_of_transition (.inl h₁) (X := X) (Y := 1) (v := u⁻¹)
-      (by rw [map_one, one_mul, hX])
-  · obtain ⟨Y, -, hY⟩ :=
-      π₂.exists_mem_elementarySubgroup_unitsMap_mapMatrix_eq_fromBlocksGL_inv h₂ u
-    exact prod_map_milnorBoundary_of_transition (.inr h₂) (X := 1) (Y := Y⁻¹) (v := u⁻¹)
-      (by rw [map_one, map_inv, hY, inv_mul_cancel])
+  obtain ⟨_, _, hXY⟩ := exists_unitsMap_eq_mul_fromBlocksGL_inv h u
+  exact prod_map_milnorBoundary_of_transition h hXY
 
 /-- An idempotent whose endpoint images are both equivalent to the identity of size `n`
 comes from a transition matrix of that size, after subtracting the free class. -/

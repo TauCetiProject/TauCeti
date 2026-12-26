@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
+import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 
 /-!
 # Bochner integrals along simple-function fibres
@@ -15,6 +16,10 @@ For any function `g` of a simple function `f`,
 `MeasureTheory.SimpleFunc.integral_comp_eq_sum` computes its integral as the sum of `g`'s values
 weighted by the measures of `f`'s fibres. No regularity of `g` or zero-preserving condition is
 required.
+
+`MeasureTheory.SimpleFunc.integral_norm_sq_comp_eq_sum` expresses the squared norm integral
+after a continuous linear map as a sum over the values weighted by square roots of fibre masses.
+It applies on arbitrary measure spaces to square-integrable simple functions.
 
 For a simple function `f : SimpleFunc X (Z → E)` taking values in a function space `Z → E` over a
 normed `ℝ`-vector space `E` under a finite measure `μ`:
@@ -52,6 +57,27 @@ theorem integral_comp_eq_sum {β : Type*} [CompleteSpace E] [IsFiniteMeasure μ]
         (integrable_const (g b)).indicator (f.measurableSet_fiber b)
     _ = _ := Finset.sum_congr rfl fun b _ ↦
       integral_indicator_const (g b) (f.measurableSet_fiber b)
+
+/-- The weighted values `√m_c • c` of a square-integrable simple function, where `m_c` is the
+measure of the cell on which it takes the value `c`, compute the integral of its squared norm
+after any continuous linear map. -/
+theorem integral_norm_sq_comp_eq_sum {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (G : SimpleFunc X E) (hG : MemLp G 2 μ) (ψ : E →L[ℝ] F) :
+    ∫ ω, ‖ψ (G ω)‖ ^ 2 ∂μ =
+      ∑ c : G.range, ‖ψ (√(μ.real (G ⁻¹' {(c : E)})) • (c : E))‖ ^ 2 := by
+  have hGi : Integrable G μ := (SimpleFunc.memLp_iff_integrable (by simp)).mp hG
+  have hint : Integrable (G.map fun c ↦ ‖ψ c‖ ^ 2) μ := by
+    simpa [SimpleFunc.coe_map, Function.comp_def] using
+      (ψ.comp_memLp' hG).integrable_norm_pow two_ne_zero
+  rw [Finset.sum_coe_sort G.range (fun c ↦ ‖ψ (√(μ.real (G ⁻¹' {c})) • c)‖ ^ 2)]
+  calc ∫ ω, ‖ψ (G ω)‖ ^ 2 ∂μ = (G.map fun c ↦ ‖ψ c‖ ^ 2).integral μ := by
+        rw [SimpleFunc.integral_eq_integral _ hint]
+        simp [SimpleFunc.coe_map]
+    _ = _ := by
+        rw [SimpleFunc.map_integral G _ hGi (by simp)]
+        refine Finset.sum_congr rfl fun c _ ↦ ?_
+        rw [map_smul, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+          Real.sq_sqrt measureReal_nonneg, smul_eq_mul]
 
 /-- The pointwise Bochner integral of a simple function `f : SimpleFunc X (Z → E)` into a complete
 normed `ℝ`-vector space equals the finite sum of its values weighted by the real measures of their

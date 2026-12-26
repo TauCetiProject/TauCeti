@@ -39,6 +39,7 @@ The set `S` is fixed throughout: enlarging `S` usually changes the commensurabil
 ## Main declarations
 
 * `TauCeti.AdelicPoints.IsSArithmetic`: the `S`-arithmetic subgroups of `G(K)`.
+* `TauCeti.AdelicPoints.exists_isSArithmetic`: a group of finite type has `S`-arithmetic subgroups.
 * `TauCeti.IntegralModel.SIntegerModel.commensurable_globalPoints`: the global integral points of
   two models are commensurable.
 * `TauCeti.AdelicPoints.isSArithmetic_iff_commensurable_globalPoints`: independence of the model.
@@ -154,6 +155,14 @@ theorem commensurable_globalPoints (M : SIntegerModel R K H S₀) (N : SIntegerM
 end IntegralModel.SIntegerModel
 
 namespace AdelicPoints
+
+variable (K H) in
+/-- An affine group of finite type has an `S`-arithmetic subgroup, for every `S`: the integral
+points of an integral model. -/
+theorem exists_isSArithmetic [Algebra.FiniteType K H] (S : Set (HeightOneSpectrum R)) :
+    ∃ Γ : Subgroup (WithConv (H →ₐ[K] K)), IsSArithmetic S Γ :=
+  let ⟨M⟩ := SIntegerModel.nonempty (R := R) (K := K) (H := H) S
+  ⟨M.globalPoints S subset_rfl, M.isSArithmetic_globalPoints subset_rfl⟩
 
 variable [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)]
 

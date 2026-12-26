@@ -93,8 +93,6 @@ theorem _root_.AlgHom.exists_isSemisimpleRepresentation_tupleEval_eq [IsAlgClose
       (Representation.ofGL (FreeGroup.lift g)).IsSemisimpleRepresentation ∧
         ∀ f, tupleEval (fun i ↦ (pointsMulEquiv n).symm (g i)) f.val = χ f := by
   have : Infinite k := IsAlgClosed.instInfinite
-  have : Infinite kˣ :=
-    unitsEquivNeZero.infinite_iff.mpr (Set.finite_singleton (0 : k)).infinite_compl.to_subtype
   obtain ⟨g, hg⟩ := χ.exists_tupleEval_eq
   obtain ⟨l, hl, σ, hσ, hs⟩ := (FreeGroup.lift g).exists_isSemisimpleRepresentation_limit
   refine ⟨σ ∘ FreeGroup.of, ?_, fun f ↦ ?_⟩

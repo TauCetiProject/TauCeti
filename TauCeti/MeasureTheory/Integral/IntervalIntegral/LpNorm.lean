@@ -48,7 +48,7 @@ theorem eLpNorm_intervalIntegral_le_lintegral_eLpNorm {α : Type*} [MeasurableSp
       = ‖(if a ≤ b then 1 else -1 : ℝ)‖ₑ * eLpNorm (fun x ↦ ∫ s in Ι a b, F x s) p μ :=
         eLpNorm_const_smul _ (fun x ↦ ∫ s in Ι a b, F x s) p μ
     _ = eLpNorm (fun x ↦ ∫ s in Ι a b, F x s) p μ := by split_ifs <;> simp
-    _ ≤ _ := eLpNorm_integral_le_lintegral_eLpNorm hF hc hp
+    _ ≤ _ := eLpNorm_integral_le_lintegral_eLpNorm (by simp [Measure.support_eq_univ]) hF hc hp
 
 /-- **The `Lᵖ` bound for integrals over a moving window.** For `1 ≤ p ≤ ∞` and every `τ`, the
 function `x ↦ ∫_{x - τ}^{x + τ} g` on the real line has `Lᵖ` norm at most `2 |τ| ‖g‖_p`. The

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Module.Equiv.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 
 /-!
@@ -105,6 +107,12 @@ theorem isSymm_freePairingWithNorms (hχ : ∀ i j, χ i j = χ j i) :
   intro x y
   simp only [freePairingWithNorms_apply]
   rw [freePairing_diagScale_left, (isSymm_freePairing χ hχ).eq x]
+
+/-- The form with generator norms is invariant under word reversal, for a symmetric braiding. -/
+theorem freePairingWithNorms_star_star (hχ : ∀ i j, χ i j = χ j i) (x y : FreeAlgebra R I) :
+    freePairingWithNorms χ c (star x) (star y) = freePairingWithNorms χ c x y := by
+  rw [freePairingWithNorms_apply, freePairingWithNorms_apply, ← star_diagScale,
+    freePairing_star_star χ hχ]
 
 /-- The weighted free pairing is uniquely determined by the unit and left-skew-derivative rules. -/
 theorem eq_freePairingWithNorms_iff {B : LinearMap.BilinForm R (FreeAlgebra R I)} :
@@ -203,6 +211,22 @@ theorem halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ} {
   rw [halfPairingWithNorms_apply, halfScale_eq_smul_of_mem_halfGradedPiece χ hχ c hx, map_smul,
     LinearMap.smul_apply, smul_eq_mul]
 
+/-- If the form with generator norms `1` is perfect on a multidegree component, then so is the form
+with any generator norms that are units. -/
+theorem isPerfPair_halfPairingWithNorms_restrict {c : I → R} (hc : ∀ i, IsUnit (c i)) (ν : I →₀ ℕ)
+    [((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).IsPerfPair] :
+    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair := by
+  obtain ⟨u, hu⟩ : IsUnit (ν.prod fun i n => c i ^ n) :=
+    IsUnit.prod_iff.mpr fun i _ => (hc i).pow _
+  have h : (halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν) =
+      ((halfPairing χ hχ).restrict (halfGradedPiece χ hχ ν)).compl₁₂
+        (LinearEquiv.smulOfUnit u).toLinearMap (LinearEquiv.refl R _).toLinearMap :=
+    LinearMap.ext₂ fun x y => by
+      simpa [← hu] using
+        halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece χ hχ c x.property y
+  rw [h]
+  infer_instance
+
 /-- The form with generator norms pairs distinct multidegree components to zero. -/
 theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
     {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
@@ -231,16 +255,6 @@ theorem halfPairingWithNorms_restrict_nondegenerate (hc : ∀ i, IsUnit (c i)) (
     ν
 
 end Half
-
-/-- Over a field, Lusztig's form with nonzero generator norms is perfect on each multidegree
-component. -/
-theorem isPerfPair_halfPairingWithNorms_restrict {K I : Type*} [Field K] [DecidableEq I]
-    (χ : I → I → K) (hχ : ∀ i j, χ i j = χ j i) (c : I → K) (hc : ∀ i, IsUnit (c i))
-    (ν : I →₀ ℕ) :
-    ((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).IsPerfPair :=
-  have h := halfPairingWithNorms_restrict_nondegenerate χ hχ c hc ν
-  .of_bijective _ (((halfPairingWithNorms χ hχ c).restrict (halfGradedPiece χ hχ ν)).toDual
-    h).bijective
 
 namespace CartanDatum
 

@@ -76,8 +76,8 @@ theorem relSieve_mem {T : Scheme.{u}} (a b : T ⟶ S ⨿ S)
 `(𝟙, swap)`, the quotient sheaf `U/R` is `h_S`, through the fold map. -/
 noncomputable def quotientSheafIso :
     TauCeti.AlgebraicGeometry.Spaces.quotientSheaf (𝟙 (S ⨿ S)) (coprod.braiding S S).hom ≅
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.obj S :=
-  quotientSheaf.isoOfRelSieveMem.{u + 1} (by ext <;> simp)
+      Scheme.fppfTopology.uliftYoneda.{0}.obj S :=
+  quotientSheaf.isoOfRelSieveMem.{0} (by ext <;> simp)
     (Sheaf.isLocallySurjective_uliftYoneda_map_of_mem (by
       refine Scheme.fppfTopology.superset_covering ?_ (Scheme.fppfTopology.top_mem S)
       intro T g _
@@ -90,7 +90,7 @@ noncomputable def quotientSheafIso :
 theorem π_quotientSheafIso_hom :
     quotientSheaf.π Scheme.fppfTopology (𝟙 (S ⨿ S)) (coprod.braiding S S).hom ≫
         (quotientSheafIso S).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map (codiag S) :=
+      Scheme.fppfTopology.uliftYoneda.{0}.map (codiag S) :=
   quotientSheaf.π_isoOfRelSieveMem_hom _ _ _
 
 end TauCeti.QuotientSheafSwapExample

@@ -22,6 +22,10 @@ Gaussian law `N(b, 0)`. These are checked by examples at the end of the file.
 
 * `TauCeti.IsLevyProcessInLaw.map_eval_eq_gaussianReal`: if `X 1` has law `N(b, v)`, then `X t`
   has law `N(t b, t v)`.
+* `TauCeti.IsLevyProcessInLaw.isPreBrownianReal`: if `X 1` has law `N(0, 1)`, then `X` is a
+  pre-Brownian motion.
+* `TauCeti.IsLevyProcessInLaw.isPreBrownianReal_sub_div`: if `X 1` has law `N(b, v)` with `v ≠ 0`,
+  then `(X t - b t) / √v` is a pre-Brownian motion.
 -/
 
 public section
@@ -39,6 +43,26 @@ theorem map_eval_eq_gaussianReal (hX : IsLevyProcessInLaw X P) {b : ℝ} {v : �
     P.map (X t) = gaussianReal (t * b) (t * v) := by
   rw [← hasLevyTriplet_gaussian_iff, ← LevyTriplet.smul_gaussian]
   exact hX.hasLevyTriplet_map (h1 ▸ hasLevyTriplet_gaussianReal b v) t
+
+/-- A Lévy process in law whose value at time `1` has the standard Gaussian law is a pre-Brownian
+motion. -/
+theorem isPreBrownianReal (hX : IsLevyProcessInLaw X P) (h1 : P.map (X 1) = gaussianReal 0 1) :
+    IsPreBrownianReal X P :=
+  hX.hasIndepIncrements.isPreBrownianReal_of_hasLaw fun t ↦
+    ⟨hX.aemeasurable t, by simpa using hX.map_eval_eq_gaussianReal h1 t⟩
+
+/-- **Normalization.** If `X 1` has the Gaussian law `N(b, v)` with `v ≠ 0`, then
+`(X t - b t) / √v` is a pre-Brownian motion. -/
+theorem isPreBrownianReal_sub_div (hX : IsLevyProcessInLaw X P) {b : ℝ} {v : ℝ≥0}
+    (h1 : P.map (X 1) = gaussianReal b v) (hv : v ≠ 0) :
+    IsPreBrownianReal (fun t ω ↦ (X t ω - b * t) / √v) P := by
+  have hX1 : HasLaw (X 1) (gaussianReal b v) P := ⟨hX.aemeasurable 1, h1⟩
+  have hlin (t : ℝ≥0) (ω : Ω) : -(b / √v) * t + (√v)⁻¹ * X t ω = (X t ω - b * t) / √v := by ring
+  have hY := hX.affine (-(b / √v)) (√v)⁻¹
+  simp_rw [hlin] at hY
+  refine hY.isPreBrownianReal ?_
+  have h := (gaussianReal_div_const (gaussianReal_sub_const hX1 b) √v).map_eq
+  simpa [hv] using h
 
 end TauCeti.IsLevyProcessInLaw
 

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.ContinuousMap.Basic
+public import TauCeti.Data.Set.Prod
 import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.SeparatedMap
-import TauCeti.Data.Set.Prod
 
 /-!
 # Quotients by setoids, fibre products, and subtypes of topological spaces
@@ -29,6 +29,8 @@ subtype-topology API for continuous maps on and into subtypes.
   that is closed in `X × X` is a closed map.
 * `Function.Pullback.continuous_fst`, `Function.Pullback.continuous_snd`: the projections of the
   fibre product are continuous.
+* `Function.Pullback.fstPreimageHomeomorph`: the fibre of the projection `X ×_Y Z → X` over `x`
+  is homeomorphic to the fibre of `g` over `f x`.
 * `Topology.IsInducing.isOpenMap_rangeFactorization_snd_comp`: open maps are stable under
   pullback; the projection of a fibre product to one factor is open onto its range when the map
   from the other factor is.
@@ -133,6 +135,39 @@ theorem Function.Pullback.continuous_fst : Continuous (Pullback.fst : f.Pullback
 @[fun_prop]
 theorem Function.Pullback.continuous_snd : Continuous (Pullback.snd : f.Pullback g → Z) :=
   _root_.continuous_snd.comp continuous_subtypeVal
+
+/-- The fibre over `x` of the projection `X ×_Y Z → X` is homeomorphic to the fibre of `g` over
+`f x`: this is `Function.Pullback.fstPreimageEquiv` with its continuity. -/
+def Function.Pullback.fstPreimageHomeomorph (x : X) :
+    (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ≃ₜ g ⁻¹' {f x} where
+  toEquiv := Pullback.fstPreimageEquiv x
+  continuous_toFun := by
+    have h : Subtype.val ∘ Pullback.fstPreimageEquiv x =
+        fun y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x} ↦ y.val.snd :=
+      funext (Pullback.fstPreimageEquiv_apply_coe x)
+    exact continuous_induced_rng.2 (h ▸ by fun_prop)
+  continuous_invFun := by
+    have h : Subtype.val ∘ Subtype.val ∘ (Pullback.fstPreimageEquiv x).symm =
+        fun z : g ⁻¹' {f x} ↦ (x, z.val) :=
+      funext fun z ↦ Prod.ext (Pullback.fst_fstPreimageEquiv_symm_apply x z)
+        (Pullback.snd_fstPreimageEquiv_symm_apply x z)
+    exact continuous_induced_rng.2 (continuous_induced_rng.2 (h ▸ by fun_prop))
+
+@[simp]
+theorem Function.Pullback.fstPreimageHomeomorph_apply_coe (x : X)
+    (y : (Pullback.fst : f.Pullback g → X) ⁻¹' {x}) :
+    (Pullback.fstPreimageHomeomorph x y : Z) = y.val.snd :=
+  Pullback.fstPreimageEquiv_apply_coe x y
+
+@[simp]
+theorem Function.Pullback.fst_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).fst = x :=
+  Pullback.fst_fstPreimageEquiv_symm_apply x z
+
+@[simp]
+theorem Function.Pullback.snd_fstPreimageHomeomorph_symm_apply (x : X) (z : g ⁻¹' {f x}) :
+    ((Pullback.fstPreimageHomeomorph x).symm z : f.Pullback g).snd = z :=
+  Pullback.snd_fstPreimageEquiv_symm_apply x z
 
 /-- **Open maps are stable under pullback.** Let `f : X → Y` be open onto its range and
 `g : Z → Y` continuous, and let `ι : P → X × Z` induce the topology of `P` and have image the

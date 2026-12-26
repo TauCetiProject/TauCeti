@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Representation
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.LinearlyReductive.Basic
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.PointSeparation
+import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.GeometricReductivity
 import TauCeti.RingTheory.FiniteType.FaithfullyFlatPoints
 
@@ -30,7 +30,7 @@ Reynolds operator. No finite generation of the coinvariants is necessary.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.mem_coinvariants_iff_forall_rationalPointAct`: the coinvariants are the
+* `TauCeti.GeneralLinear.mem_coinvariants_iff_forall_matrixAction`: the coinvariants are the
   elements that the group `GL_n(k)` fixes.
 * `Ideal.comap_map_coinvariants_le_radical`: the contraction of the extension of an
   ideal of the coinvariants is contained in the radical of the ideal.
@@ -55,12 +55,21 @@ universe u w
 variable {k : Type u} [Field k] {n : ℕ} {A : Type w} [CommRing A] [Algebra k A]
   [ComoduleAlgebra k (coordinateHopfAlgebra k n) A]
 
+/-- An invertible matrix acts on a commutative comodule algebra by the algebra homomorphism of the
+rational point that it names. -/
+private theorem rationalPointAct_generalLinearToPoint_apply (g : GL (Fin n) k) (a : A) :
+    rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a =
+      matrixAction A g a := by
+  rw [matrixAction_apply, Comodule.basePointsRepresentation_eq_convolutionAction,
+    ← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply]
+
 /-- Over an infinite field, an element of a comodule algebra over the coordinate ring of `GL_n` is a
 coinvariant if and only if each matrix in `GL_n(k)` fixes it. -/
-theorem mem_coinvariants_iff_forall_rationalPointAct [Infinite k] {a : A} :
-    a ∈ coinvariants k (coordinateHopfAlgebra k n) A ↔ ∀ g : GL (Fin n) k,
-      rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a = a :=
-  ComoduleAlgebra.mem_coinvariants_iff_forall_rationalPointAct fun _ hx ↦
+theorem mem_coinvariants_iff_forall_matrixAction [Infinite k] {a : A} :
+    a ∈ coinvariants k (coordinateHopfAlgebra k n) A ↔
+      ∀ g : GL (Fin n) k, matrixAction A g a = a := by
+  simp only [← rationalPointAct_generalLinearToPoint_apply]
+  exact mem_coinvariants_iff_forall_rationalPointAct fun _ hx ↦
     eq_of_forall_generalLinearToPoint_apply_eq fun g ↦ (hx g).trans (map_zero _).symm
 
 /-- **Extended ideals and invariants of `GL_n`.** Let `k` be an infinite field of any characteristic
@@ -78,22 +87,22 @@ theorem _root_.Ideal.comap_map_coinvariants_le_radical [Infinite k]
       (rationalPointAct k (coordinateHopfAlgebra k n) A).comp (pointsMulEquiv n).symm.toMonoidHom
     let : MulSemiringAction (GL (Fin n) k) A :=
       .compHom A ((AlgEquiv.algHomUnitsEquiv k A).toMonoidHom.comp ρ.toHomUnits)
-    have hsmul (g : GL (Fin n) k) (a : A) : g • a =
-        rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a := by
+    have hsmul (g : GL (Fin n) k) (a : A) : g • a = matrixAction A g a := by
       -- The action is the restriction along `ρ` of the action of the automorphisms.
       refine (AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply ρ g a).trans ?_
-      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, pointsMulEquiv_symm_apply]
+      rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, pointsMulEquiv_symm_apply,
+        rationalPointAct_generalLinearToPoint_apply]
     have : SMulCommClass (GL (Fin n) k) k A := ⟨fun g c a ↦ by simp only [hsmul, map_smul]⟩
     have hS : coinvariants k (coordinateHopfAlgebra k n) A =
         FixedPoints.subalgebra k A (GL (Fin n) k) := by
       ext a
-      exact mem_coinvariants_iff_forall_rationalPointAct.trans
+      exact mem_coinvariants_iff_forall_matrixAction.trans
         ⟨fun h g ↦ (hsmul g a).trans (h g), fun h g ↦ (hsmul g a).symm.trans (h g)⟩
     have key (S : Subalgebra k A) (hS : S = FixedPoints.subalgebra k A (GL (Fin n) k))
         (I : Ideal S) : (I.map (algebraMap S A)).comap (algebraMap S A) ≤ I.radical := by
       subst hS
       refine TauCeti.GeneralLinearGroup.comap_map_le_radical p (fun a ↦ ?_) I
-      simp only [hsmul, rationalPointAct_apply]
+      simp only [hsmul, ← rationalPointAct_generalLinearToPoint_apply, rationalPointAct_apply]
       exact exists_eval_eq_det_pow_mul_lift _
     exact key _ hS I
   · have := CharP.charP_to_charZero k

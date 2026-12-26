@@ -120,9 +120,7 @@ theorem isForestCode_one_rotate_vervaatIndex {w : List ℕ} (hsum : w.sum + 1 = 
   have hw : w ≠ [] := by rintro rfl; simp at hsum
   have hmn := vervaatIndex_le_length hw
   obtain ⟨-, -, hlt, hle⟩ := (vervaatIndex_eq_iff hw).1 rfl
-  have hend : w.lukasiewiczPath w.length = -1 := by
-    rw [lukasiewiczPath_length]
-    omega
+  have hend := lukasiewiczPath_length_eq_neg_one hsum
   rw [isForestCode_iff, length_rotate]
   refine ⟨fun k hk ↦ ?_, ?_⟩
   · rw [lukasiewiczPath_rotate_of_le hmn hk.le]
@@ -131,9 +129,7 @@ theorem isForestCode_one_rotate_vervaatIndex {w : List ℕ} (hsum : w.sum + 1 = 
       omega
     · have h := hlt (k - (w.length - w.vervaatIndex)) (by omega) (by omega)
       omega
-  · have h := lukasiewiczPath_length (w.rotate w.vervaatIndex)
-    rw [length_rotate, (rotate_perm w w.vervaatIndex).sum_eq] at h
-    omega
+  · simpa using lukasiewiczPath_length_eq_neg_one (w := w.rotate w.vervaatIndex) (by simpa)
 
 /-- **The discrete Vervaat transform.** Under the sum condition, exactly one rotation with index
 below `w.length` codes a tree: the rotation by the Vervaat index, normalized modulo the length. -/

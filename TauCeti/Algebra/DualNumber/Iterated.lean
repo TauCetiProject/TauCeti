@@ -38,6 +38,7 @@ the presentation `R[X₀, X₁] / (X₀², X₁²) ≃ₐ[R] R[ε][ε]`
 * `TauCeti.iteratedDualNumberMvPolynomialQuotientAlgEquiv`: for a commutative ring `R`, the
   `R`-algebra equivalence
   `MvPolynomial (Fin 2) R ⧸ Ideal.span {X 0 ^ 2, X 1 ^ 2} ≃ₐ[R] R[ε][ε]`.
+* `TauCeti.epsMulEpsAlgHom`: the homomorphism `B[ε] → B[ε][ε]` over `B` with `ε ↦ ε₁ ε₂`.
 
 ## Main results
 
@@ -47,6 +48,7 @@ the presentation `R[X₀, X₁] / (X₀², X₁²) ≃ₐ[R] R[ε][ε]`
   `StrongRankCondition R`.
 * `TauCeti.ker_aeval_inl_eps_eps`: over a commutative semiring `R`, the kernel of
   `MvPolynomial.aeval ![inl ε, ε]` is `Ideal.span {X 0 ^ 2, X 1 ^ 2}`.
+* `TauCeti.epsMulEpsAlgHom_injective`: the homomorphism `ε ↦ ε₁ ε₂` is injective.
 -/
 
 public section
@@ -174,6 +176,47 @@ theorem iteratedDualNumber_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R
     fin_cases i <;> fin_cases j <;> simpa [← inl_eps_mul_eps]
 
 end Basis
+
+section EpsMulEps
+
+variable (R B : Type*) [CommSemiring R] [Semiring B] [Algebra R B]
+
+/-- The algebra homomorphism `B[ε] → B[ε][ε]` that is the inclusion on `B` and sends `ε` to the
+product `ε₁ ε₂ = inl ε * ε` of the two generators. -/
+def epsMulEpsAlgHom : B[ε] →ₐ[R] B[ε][ε] :=
+  DualNumber.lift ⟨((inlAlgHom R B[ε] B[ε]).comp (inlAlgHom R B B), inl ε * ε),
+    by rw [← sq, inl_eps_mul_eps_pow_two],
+    fun _ ↦ by rw [commute_iff_eq]; ext <;> simp⟩
+
+/-- The homomorphism `epsMulEpsAlgHom` sends `ε` to `ε₁ ε₂`. -/
+@[simp]
+theorem epsMulEpsAlgHom_eps : epsMulEpsAlgHom R B ε = inl ε * ε :=
+  DualNumber.lift_apply_eps _
+
+/-- The homomorphism `epsMulEpsAlgHom` is the inclusion on the constants. -/
+@[simp]
+theorem epsMulEpsAlgHom_inl (b : B) : epsMulEpsAlgHom R B (inl b) = inl (inl b) :=
+  DualNumber.lift_apply_inl _ b
+
+/-- The homomorphism `epsMulEpsAlgHom` restricts to the inclusion of the constants. -/
+@[simp]
+theorem epsMulEpsAlgHom_comp_inlAlgHom :
+    (epsMulEpsAlgHom R B).comp (inlAlgHom R B B) =
+      (inlAlgHom R B[ε] B[ε]).comp (inlAlgHom R B B) :=
+  AlgHom.ext (epsMulEpsAlgHom_inl R B)
+
+/-- The homomorphism `epsMulEpsAlgHom` sends `a + b ε` to `a + b ε₁ ε₂`. -/
+theorem epsMulEpsAlgHom_apply (z : B[ε]) :
+    epsMulEpsAlgHom R B z = inl (inl z.fst) + inr (inr z.snd) := by
+  rw [AlgHom.apply_dualNumber, epsMulEpsAlgHom_eps, epsMulEpsAlgHom_inl, epsMulEpsAlgHom_inl]
+  ext <;> simp
+
+/-- The homomorphism `epsMulEpsAlgHom` is injective: `a + b ε₁ ε₂` determines `a` and `b`. -/
+theorem epsMulEpsAlgHom_injective : Function.Injective (epsMulEpsAlgHom R B) := fun z w h ↦ by
+  simp only [epsMulEpsAlgHom_apply] at h
+  exact TrivSqZeroExt.ext (by simpa using congr(($h).fst.fst)) (by simpa using congr(($h).snd.snd))
+
+end EpsMulEps
 
 end TauCeti
 

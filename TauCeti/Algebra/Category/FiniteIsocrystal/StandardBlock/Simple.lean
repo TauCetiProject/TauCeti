@@ -127,7 +127,7 @@ theorem standardBlock_den_dvd_finrank {Γ₀ : Type*} [LinearOrderedCommGroupWit
     (hW : ∀ x ∈ W, (standardBlock σ hπ s r).frobenius x ∈ W) :
     ((s : ℚ) / r).den ∣ finrank L W := by
   have h := (hasNewtonSlopes_restrict_standardBlock hσπ hW).den_dvd_card_filter
-    (σ := (σ : L →+* L)) hv hπu hσπ ((s : ℚ) / r)
+    (σ := (σ : L →+* L)) hv hπu ((s : ℚ) / r)
   simpa using h
 
 end Sub

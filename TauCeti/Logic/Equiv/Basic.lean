@@ -33,11 +33,14 @@ fiber equivalences `{a // f a = c} ≃ {b // g b = c}` (`Equiv.fiberEquiv`), upg
 The file also records that the transposition of two points of a linear order is the transposition
 of their minimum and maximum (`Equiv.swap_min_max`), that an adjacent transposition
 `Equiv.swap a b` (`a ⋖ b`) preserves the order of every pair other than `(a, b)`
-(`Equiv.swap_apply_lt_swap_apply`), that an equivalence and an injective map
-intertwining two functions transport preimage witnesses (`Equiv.exists_eq_and_iff_of_injective`),
+(`Equiv.swap_apply_lt_swap_apply`), so that precomposing an equivalence with it changes the order of
+the preimages of at most one pair (`Equiv.swap_trans_symm_apply_lt_iff`), that an equivalence and an
+injective map intertwining two functions transport preimage witnesses
+(`Equiv.exists_eq_and_iff_of_injective`),
 and that an equivalence intertwining two endomaps transports involutivity
 (`Equiv.involutive_iff_of_intertwine`). Inverting both equivalences in a commuting square
-retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`). The permutation
+retains its commutativity (`Equiv.comp_eq_comp_iff_symm_comp_eq_comp_symm`), and two equivalences
+that agree away from one point are equal (`Equiv.ext_of_forall_ne`). The permutation
 `Equiv.subtypeCongr e f`, glued from an equivalence `e` of two subtypes and an equivalence `f` of
 their complements, acts by `e` on the first subtype and by `f` off it
 (`Equiv.subtypeCongr_apply_of_pos`, `Equiv.subtypeCongr_apply_of_neg`, and their forms
@@ -166,6 +169,14 @@ theorem swap_apply_lt_swap_apply_iff {α : Type*} [LinearOrder α] {a b i j : α
   simpa only [swap_apply_self] using swap_apply_lt_swap_apply hab hlt fun h =>
     hne' ⟨by simpa using congrArg (swap a b) h.1, by simpa using congrArg (swap a b) h.2⟩
 
+/-- Precomposing an equivalence `p` with an adjacent transposition `(a b)` (`a ⋖ b`) preserves and
+reflects the order of the preimages of every pair other than `(p a, p b)` and `(p b, p a)`. -/
+theorem swap_trans_symm_apply_lt_iff {α β : Type*} [LinearOrder α] {a b : α} (hab : a ⋖ b)
+    (p : α ≃ β) {i j : β} (hne : ¬(p a = i ∧ p b = j)) (hne' : ¬(p a = j ∧ p b = i)) :
+    ((swap a b).trans p).symm i < ((swap a b).trans p).symm j ↔ p.symm i < p.symm j := by
+  rw [symm_trans_apply, symm_trans_apply, symm_swap]
+  refine swap_apply_lt_swap_apply_iff hab ?_ ?_ <;> simp only [symm_apply_eq] <;> tauto
+
 /-- Equivalences `e : α ≃ β` intertwining `f : α → γ` and `g : β → γ` correspond to
 families of equivalences between the corresponding fibers `{a // f a = c} ≃ {b // g b = c}`. -/
 def fiberEquiv {α β γ : Type*} (f : α → γ) (g : β → γ) :
@@ -279,5 +290,16 @@ theorem comp_eq_comp_iff_symm_comp_eq_comp_symm {α β γ δ : Sort*}
     eB ∘ f = g ∘ eA ↔ eB.symm ∘ g = f ∘ eA.symm := by
   rw [eB.symm_comp_eq, ← Function.comp_assoc, eA.eq_comp_symm]
   exact eq_comm
+
+/-- Two equivalences that agree away from one point are equal: at that point both take the one
+value that they do not take elsewhere. -/
+theorem ext_of_forall_ne {α β : Sort*} {e f : α ≃ β} {a : α} (h : ∀ x ≠ a, e x = f x) :
+    e = f := by
+  ext x
+  by_cases hx : x = a
+  · subst hx
+    refine f.symm_apply_eq.1 (by_contra fun hy => hy ?_)
+    exact e.injective ((h _ hy).trans (f.apply_symm_apply _))
+  · exact h x hx
 
 end Equiv

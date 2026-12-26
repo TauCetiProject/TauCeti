@@ -44,6 +44,7 @@ theorem ricciDeTurckSecondJet_mul_smul_eq_toQuadraticForm'_inv_smul
   rw [G.ricciDeTurckSecondJet_eq hG _
     (fun a b i j ↦ by simp only [Matrix.smul_apply, hH.apply i j])
     (fun a b i j ↦ by rw [mul_comm (ξ a) (ξ b)]) i j,
+    TauCeti.RicciDeTurck.secondJetContraction_apply,
     ← matrixBilinearForm_self, matrixBilinearForm_apply_eq_sum, Finset.sum_mul]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [Finset.sum_mul]

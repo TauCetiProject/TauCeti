@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Geometry.Manifold.MFDeriv.Inner
 
 /-!
 # The closed ball of a symplectic vector space as a Liouville domain
@@ -138,15 +139,8 @@ end RadialCoordinate
 
 namespace SymplecticForm
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {r : ℝ}
-
-/-- The derivative of `‖x‖²` along the Liouville field `Z(x) = x / 2` is `‖x‖²`. -/
-private theorem mvfderiv_norm_sq_two_inv_smul (x : E) :
-    mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x ((2⁻¹ : ℝ) • x) = ‖x‖ ^ 2 := by
-  refine (mvfderiv_eq_fderiv_apply _ x _).trans ?_
-  simp [fderiv_norm_sq_apply]
-
-variable [FiniteDimensional ℝ E] (ω : SymplecticForm E)
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {r : ℝ}
+  (ω : SymplecticForm E)
 
 /-- **A closed ball of a symplectic vector space is a Liouville domain.** For a linear symplectic
 form `ω` on a finite-dimensional real inner product space and `r > 0`, the closed ball of radius
@@ -165,7 +159,7 @@ theorem isLiouvilleDomain_closedBall (hr : 0 < r) :
       fun x hx ↦ ⟨(contDiff_norm_sq ℝ).contMDiff.contMDiffAt, ?_⟩⟩
     · rw [mem_closedBall_zero_iff, Set.mem_ofPred_eq, sq_le_sq₀ (norm_nonneg x) hr.le]
     · beta_reduce at hx
-      rw [mvfderiv_norm_sq_two_inv_smul, hx]
+      rw [mvfderiv_norm_sq_model_space_smul_self, mul_inv_cancel₀ two_ne_zero, one_mul, hx]
       exact pow_pos hr 2
 
 /-- **A symplectic vector space is the completion of each of its closed balls.** The flow
@@ -187,8 +181,7 @@ theorem isHomogeneousAtInfinity_two_inv_smul_norm_sq {E : Type*} [NormedAddCommG
     [InnerProductSpace ℝ E] :
     IsHomogeneousAtInfinity (I := 𝓘(ℝ, E)) (fun y : E ↦ (2⁻¹ : ℝ) • y) 1 (fun y ↦ ‖y‖ ^ 2) :=
   .of_forall fun x ↦ by
-    rw [one_mul]
-    exact SymplecticForm.mvfderiv_norm_sq_two_inv_smul x
+    rw [mvfderiv_norm_sq_model_space_smul_self, mul_inv_cancel₀ two_ne_zero]
 
 /-- **Linear functions are homogeneous of degree `1 / 2`.** A continuous linear functional on a
 real normed space is homogeneous of degree `1 / 2` at infinity for the radial Liouville field

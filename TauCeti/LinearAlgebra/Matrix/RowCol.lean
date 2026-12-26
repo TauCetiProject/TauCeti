@@ -15,12 +15,18 @@ public import Mathlib.LinearAlgebra.Matrix.ToLin
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
 one column as the transpose of the row matrix of that column.
+`Matrix.updateCol_submatrix_eq_submatrix_update` replaces a column of a submatrix of `A` by the
+chosen rows of a column of `A`: the result is again a submatrix of `A`.
 `Matrix.submatrix_zero_succAbove_of_vecCons` and `Matrix.submatrix_succ_succAbove_of_vecCons`
 delete a column of the matrix `(v, A)` obtained by prepending a column `v` to `A`.
 `Matrix.mul_of_label_eq_of_label_mul` assembles an intertwining identity row by row when the
 left multiplier preserves the row labels.
+`Matrix.transpose_submatrix_id_mul` reads the columns of `A * B` at `f` as the images under `A` of
+the columns of `B` at `f`.
 
-For the single column `vc = replicateCol ι v` of a vector `v` (`ι` with one element) and a square
+For single columns `uc = replicateCol ι u` and `wc = replicateCol ι w` (`ι` with one element),
+`Matrix.conjTranspose_replicateCol_mul_replicateCol` computes the `1 × 1` matrix `ucᴴ wc` as the
+scalar `star u ⬝ᵥ w`. For the single column `vc = replicateCol ι v` of a vector `v` and a square
 matrix `A`, `Matrix.conjTranspose_replicateCol_mul_mul_replicateCol` computes the `1 × 1` matrix
 `vcᴴ A vc` as the scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A`, and
 `Matrix.replicateCol_mul_conjTranspose_replicateCol_mul` the rank-one matrix `vc (vcᴴ A)` as
@@ -63,6 +69,14 @@ theorem updateCol_mul_updateCol_apply_self {l p T : Type*} [NonAssocSemiring T] 
   rw [Finset.sum_congr rfl fun k _ ↦ hterm k, Finset.sum_add_distrib, Finset.sum_ite_eq',
     ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
   simp
+
+/-- Replacing the column `a` of a submatrix of `A` by the chosen rows of the column `j` of `A` gives
+the submatrix that selects the column `j` at `a`. -/
+theorem updateCol_submatrix_eq_submatrix_update {l m n o α : Type*} [DecidableEq o]
+    (A : Matrix m n α) (r : l → m) (c : o → n) (a : o) (j : n) :
+    (A.submatrix r c).updateCol a (fun b ↦ A (r b) j) = A.submatrix r (Function.update c a j) := by
+  ext b k
+  by_cases hk : k = a <;> simp [hk]
 
 /-- A matrix with one column is the transpose of the row matrix of its column `0`. -/
 theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :
@@ -127,16 +141,27 @@ theorem replicateCol_col_default (X : Matrix m ι R) : replicateCol ι (X.col de
 
 /-- The column range of a matrix with the single column `v` is the span of `v`. -/
 @[simp]
-theorem range_mulVecLin_replicateCol [CommSemiring R] (v : m → R) :
+theorem range_mulVecLin_replicateCol [Fintype ι] [CommSemiring R] (v : m → R) :
     LinearMap.range (replicateCol ι v).mulVecLin = Submodule.span R {v} := by
   rw [range_mulVecLin, Set.range_unique, col_replicateCol]
 
 /-- Over a domain, multiplication by a matrix with the single column `v` is injective exactly when
 `v` is nonzero. -/
 @[simp]
-theorem mulVec_replicateCol_injective_iff [CommRing R] [IsDomain R] {v : m → R} :
+theorem mulVec_replicateCol_injective_iff [Fintype ι] [Semiring R] [IsDomain R] {v : m → R} :
     Function.Injective (replicateCol ι v).mulVec ↔ v ≠ 0 := by
-  rw [mulVec_injective_iff, linearIndependent_unique_iff, col_replicateCol]
+  have h (x : ι → R) (i : m) : (replicateCol ι v *ᵥ x) i = v i * x default := by
+    rw [mulVec, dotProduct, Fintype.sum_unique, replicateCol_apply]
+  refine ⟨fun hinj hv ↦ ?_, fun hv x y hxy ↦ ?_⟩
+  · -- the zero column sends `0` and `1` to the same vector
+    subst hv
+    refine zero_ne_one (congrFun (hinj (a₁ := 0) (a₂ := 1) (funext fun i ↦ ?_)) default)
+    rw [h, h, Pi.zero_apply, zero_mul, zero_mul]
+  · -- cancel a nonzero entry of the column
+    obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
+    funext j
+    rw [Unique.eq_default j]
+    exact mul_left_cancel₀ hi (by rw [← h, ← h, hxy])
 
 end SingleColumn
 
@@ -144,15 +169,21 @@ section Form
 
 variable {ι m R : Type*} [Unique ι] [Fintype m] [Semiring R] [StarRing R]
 
+/-- For the columns `uc = replicateCol ι u` and `wc = replicateCol ι w` of vectors `u` and `w`, the
+`1 × 1` matrix `ucᴴ wc` is the scalar `star u ⬝ᵥ w`. -/
+theorem conjTranspose_replicateCol_mul_replicateCol [DecidableEq ι] (u w : m → R) :
+    (replicateCol ι u)ᴴ * replicateCol ι w = (star u ⬝ᵥ w) • (1 : Matrix ι ι R) := by
+  rw [conjTranspose_replicateCol, replicateRow_mul_replicateCol]
+  ext i i'
+  obtain rfl := Subsingleton.elim i i'
+  simp
+
 /-- For the column `vc = replicateCol ι v` of a vector `v`, the `1 × 1` matrix `vcᴴ A vc` is the
 scalar `star v ⬝ᵥ A *ᵥ v`, the value at `v` of the sesquilinear form of `A`. -/
 theorem conjTranspose_replicateCol_mul_mul_replicateCol [DecidableEq ι] (v : m → R)
     (A : Matrix m m R) :
     (replicateCol ι v)ᴴ * A * replicateCol ι v = (star v ⬝ᵥ A *ᵥ v) • (1 : Matrix ι ι R) := by
-  ext i i'
-  obtain rfl := Subsingleton.elim i i'
-  rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol]
-  simp [Matrix.mul_apply, dotProduct]
+  rw [Matrix.mul_assoc, ← replicateCol_mulVec, conjTranspose_replicateCol_mul_replicateCol]
 
 /-- For the column `vc = replicateCol ι v` of a vector `v`, the matrix `vcᴴ A vc` vanishes exactly
 when `v` is isotropic for the sesquilinear form of `A`, that is `star v ⬝ᵥ A *ᵥ v = 0`. -/
@@ -171,5 +202,20 @@ theorem replicateCol_mul_conjTranspose_replicateCol_mul (v : m → R) (A : Matri
   rw [vecMulVec_eq ι, replicateRow_vecMul, conjTranspose_replicateCol]
 
 end Form
+
+section Columns
+
+variable {l m n p R : Type*} [CommSemiring R] [Fintype m]
+
+/-- The columns of a product at `f` are the images under `A` of the columns of `B` at `f`. -/
+theorem transpose_submatrix_id_mul (A : Matrix l m R) (B : Matrix m n R) (f : p → n) :
+    ((A * B).submatrix id f)ᵀ = A.mulVecLin ∘ (B.submatrix id f)ᵀ := by
+  funext b i
+  -- The left side is the family of columns of `A * B` at `f`; unfold it to the entry at `(i, f b)`
+  -- and the right side to `A` applied to the column of `B` at `f b`.
+  change (A * B) i (f b) = (A *ᵥ fun k ↦ B k (f b)) i
+  simp only [Matrix.mul_apply, mulVec, dotProduct]
+
+end Columns
 
 end Matrix

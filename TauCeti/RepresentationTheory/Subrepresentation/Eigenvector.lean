@@ -35,6 +35,8 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
 
 * `Representation.IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul`: an irreducible
   representation with a nonzero common eigenvector is one-dimensional.
+* `Representation.IsIrreducible.finrank_eq_one_of_subsingleton`: so is an irreducible
+  representation of a trivial monoid.
 * `Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`,
   `Representation.IsIrreducible.finrank_eq_one_of_closure_eq_top`: it suffices that the vector is
   an eigenvector of a set of generators of the monoid, or of the group.
@@ -101,6 +103,15 @@ theorem IsIrreducible.finrank_eq_one_of_forall_exists_apply_eq_smul {ρ : Repres
     (eq_bot_or_eq_top _).resolve_left (isAtom_lineSubrepresentation ρ hv hv0).1
   refine (finrank_eq_one_iff_of_ne_zero v hv0).2 ?_
   rw [← toSubmodule_lineSubrepresentation ρ v hv, hline, Subrepresentation.toSubmodule_top]
+
+omit ρ in
+/-- An irreducible representation of a trivial monoid is one-dimensional. -/
+theorem IsIrreducible.finrank_eq_one_of_subsingleton [Subsingleton G] {ρ : Representation k G V}
+    (h : ρ.IsIrreducible) : finrank k V = 1 := by
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv
+    fun g ↦ ⟨1, by simp [Subsingleton.elim g 1]⟩
 
 omit ρ in
 /-- **An irreducible representation in which the generators have a common eigenvector is a

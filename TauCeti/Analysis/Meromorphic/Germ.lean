@@ -116,6 +116,11 @@ theorem mk_add {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicA
   Subtype.ext (Germ.coe_add f g)
 
 @[simp]
+theorem mk_sub {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
+    mk (f - g) (hf.sub hg) = mk f hf - mk g hg :=
+  Subtype.ext (Germ.coe_sub f g)
+
+@[simp]
 theorem mk_mul {f g : 𝕜 → 𝕜} (hf : MeromorphicAt f a) (hg : MeromorphicAt g a) :
     mk (f * g) (hf.mul hg) = mk f hf * mk g hg :=
   Subtype.ext (Germ.coe_mul f g)

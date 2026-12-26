@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Tactic.FinCases
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
@@ -19,6 +21,8 @@ finite index type and `T = univ`.
 
 * `Module.Basis.sum_coord_smul_of_support_subset`: `∑ l ∈ T, b.coord l x • b l = x` when the
   coordinates of `x` vanish outside `T`.
+* `Module.Basis.repr_smul_add_repr_smul`: `b.repr x i • b i + b.repr x j • b j = x` for a basis `b`
+  with two elements and `i ≠ j`.
 -/
 
 public section
@@ -34,5 +38,16 @@ theorem sum_coord_smul_of_support_subset (b : Basis ι R M) {x : M} {T : Finset 
   simp only [coord_apply]
   rw [← Finset.sum_coe_sort, ← Finsupp.linearCombination_eq_sum_coe_of_support_subset h,
     b.linearCombination_repr]
+
+/-- A vector is the sum of its two coordinates times the basis vectors, for a basis with two
+elements. The two indices may come in either order. -/
+theorem repr_smul_add_repr_smul (b : Basis (Fin 2) R M) {i j : Fin 2} (hij : i ≠ j) (x : M) :
+    b.repr x i • b i + b.repr x j • b j = x := by
+  conv_rhs => rw [← b.sum_repr x, Fin.sum_univ_two]
+  fin_cases i <;> fin_cases j
+  · exact absurd rfl hij
+  · rfl
+  · exact add_comm _ _
+  · exact absurd rfl hij
 
 end Module.Basis

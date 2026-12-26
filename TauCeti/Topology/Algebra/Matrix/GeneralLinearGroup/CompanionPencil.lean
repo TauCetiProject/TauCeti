@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Connected.PathConnected
-public import TauCeti.LinearAlgebra.Matrix.CompanionPencil
+public import TauCeti.LinearAlgebra.Matrix.Companion.Pencil
 import TauCeti.Topology.Algebra.Group.Units.Unipotent
 
 /-!

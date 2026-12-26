@@ -42,6 +42,9 @@ its Killing form is zero, and a zero form is nondegenerate only on the zero modu
 * `LieIdeal.forall_killingForm_neg_iff`: on a Lie ideal of a finite-dimensional Lie algebra over
   an ordered field, the Killing form of the ambient algebra is negative definite exactly when the
   ideal's own Killing form is.
+* `LieEquiv.forall_killingForm_neg_iff`: equivalent Lie algebras over an ordered ring have negative
+  definite Killing forms together. `LieEquiv.forall_killingForm_lieIdealMap_neg_iff` is the same for
+  a Lie ideal and its image, each with its own Killing form.
 * `LieEquiv.forall_killingForm_map_neg_iff`: an equivalence of Lie algebras over an ordered field
   carries a Lie ideal on which the Killing form is negative definite to one on which the Killing
   form of the target is negative definite, and conversely.
@@ -163,6 +166,29 @@ end LieIdeal
 namespace LieEquiv
 
 open LieAlgebra LieModule
+
+section OrderedRing
+
+variable {K L L' : Type*} [CommRing K] [Preorder K] [LieRing L] [LieAlgebra K L] [LieRing L']
+  [LieAlgebra K L']
+
+/-- Equivalent Lie algebras over an ordered ring have negative definite Killing forms together. -/
+theorem forall_killingForm_neg_iff (e : L ≃ₗ⁅K⁆ L') :
+    (∀ y : L', y ≠ 0 → killingForm K L' y y < 0) ↔ ∀ x : L, x ≠ 0 → killingForm K L x x < 0 :=
+  e.surjective.forall.trans <| by simp
+
+/-- An equivalence of Lie algebras over an ordered ring preserves negative definiteness of the
+Killing form of a Lie ideal: the Killing form of the Lie algebra `I.map e` is negative definite
+exactly when the Killing form of the Lie algebra `I` is. For the restrictions of the Killing forms
+of the ambient Lie algebras see `LieEquiv.forall_killingForm_map_neg_iff`. -/
+theorem forall_killingForm_lieIdealMap_neg_iff (e : L ≃ₗ⁅K⁆ L') (I : LieIdeal K L) :
+    (∀ y : I.map e.toLieHom, y ≠ 0 → killingForm K (I.map e.toLieHom) y y < 0) ↔
+      ∀ x : I, x ≠ 0 → killingForm K I x x < 0 :=
+  forall_killingForm_neg_iff <| e.ofSubalgebras I.toLieSubalgebra
+    (I.map e.toLieHom).toLieSubalgebra <|
+      LieSubalgebra.toSubmodule_injective (I.coe_map_of_surjective e.surjective).symm
+
+end OrderedRing
 
 /-- An equivalence of Lie algebras over an ordered field preserves negative definiteness of the
 Killing form on Lie ideals: the Killing form of `L'` is negative definite on the image of `I`

@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
+public import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
-import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.SemicontinuousMajorant
+import TauCeti.MeasureTheory.Integral.GeometricMean
 
 /-!
-# Complex interpolation of finite `ℓ^q` sums: `ℓ^q([X₀, X₁]_θ) ⊆ [ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ`
+# Complex interpolation of finite `ℓ^q` sums: `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ = ℓ^q([X₀, X₁]_θ)`
 
 Let `(X₀, X₁)` be a compatible couple of complex normed spaces, `ι` a finite index type,
 `1 ≤ q₀, q₁ ≤ ∞`, `0 ≤ θ ≤ 1` and `1 / q = (1 - θ) / q₀ + θ / q₁`, with `q < ∞` unless
@@ -22,11 +24,13 @@ elements of `[X₀, X₁]_θ` is an element of the complex interpolation space o
 
 `‖u‖_{[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ} ≤ ‖(‖u k‖_θ)_k‖_{ℓ^q}`.
 
-This is one of the two inclusions of the identity `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ = ℓ^q([X₀, X₁]_θ)`
-with equal norms (Bergh–Löfström, Theorem 5.1.2, for finite sequences). Conversely, every element
-of `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` has its coordinates in `[X₀, X₁]_θ`, each of norm at most its own
-norm (`TauCeti.CompatibleCouple.ComplexMethodSpace.piLpProj`); the reverse norm inequality for the
-whole family is not proved here.
+Conversely, every element `v` of `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` has its coordinates `v k` in
+`[X₀, X₁]_θ` (`TauCeti.CompatibleCouple.ComplexMethodSpace.piLpProj`), and for `0 < θ < 1`
+
+`‖(‖v k‖_θ)_k‖_{ℓ^q} ≤ ‖v‖_{[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ}`.
+
+Together they give the identity `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ = ℓ^q([X₀, X₁]_θ)` with equal norms
+for `0 < θ < 1` (Bergh–Löfström, Theorem 5.1.2, for finite sequences).
 
 ## Main declarations
 
@@ -36,7 +40,12 @@ whole family is not proved here.
   (`sumSpaceEmbed_toSum_ofPiLp`).
 * `TauCeti.CompatibleCouple.ComplexMethodSpace.piLpProj`: the coordinate projections
   `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ → [X₀, X₁]_θ`, of norm at most one, which are left inverse to
-  `ofPiLp` (`piLpProj_ofPiLp`).
+  `ofPiLp` (`piLpProj_ofPiLp`) and jointly right inverse to it (`ofPiLp_toLp_piLpProj`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.norm_toLp_piLpProj_le`: the reverse inequality
+  `‖(‖v k‖_θ)_k‖_{ℓ^q} ≤ ‖v‖` for `0 < θ < 1`, so that `ofPiLp` preserves norms
+  (`norm_ofPiLp`).
+* `TauCeti.CompatibleCouple.ComplexMethodSpace.piLpEquiv`: for `0 < θ < 1`, the linear isometry
+  equivalence `ℓ^q([X₀, X₁]_θ) ≃ₗᵢ[ℂ] [ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ`.
 
 ## The argument
 
@@ -52,10 +61,25 @@ line `re z = j` its `k`-th coordinate has norm at most `b k ^ ((j - θ) (r₁ - 
 N b k ^ r_j`, and `‖(N b k ^ r_j)_k‖_{ℓ^{q_j}} = N (∑ₖ b k ^ q) ^ (1 / q_j) = N`. Letting
 `c k ↓ ‖u k‖_θ` gives the bound.
 
+For the reverse inequality with `q < ∞` (the case `q = ∞` is the coordinatewise bound), rescale
+so that `‖v‖ < 1` and pick a bounded-boundary strip function `F` with `F θ = v` and boundary traces
+`g₀, g₁` of norm less than one. Its `k`-th coordinate is a strip function for `(X₀, X₁)`, so
+Calderón's logarithmic bound (`norm_le_exp_stripPoisson`) gives, for every `ε > 0`,
+
+`‖v k‖_θ ≤ exp (∫ P(θ, t) log (‖g₀ t k‖ + ε) dt + ∫ P(1 - θ, t) log (‖g₁ t k‖ + ε) dt)`,
+
+with the strip Poisson kernels `P(θ, ·)` and `P(1 - θ, ·)` of masses `1 - θ` and `θ`. Raised to
+the power `q`, the right side is a geometric mean against the weights `(q / q₀) P(θ, ·)` and
+`(q / q₁) P(1 - θ, ·)` of total mass one (a weight with `q / ∞ = 0` drops out), so the
+geometric–arithmetic mean inequality bounds `‖v k‖_θ ^ q` by the corresponding integrals of
+`‖g₀ t k‖ ^ q₀` and `‖g₁ t k‖ ^ q₁`, up to errors vanishing with `ε`. Summed over `k`, the
+integrands become `‖g₀ t‖ ^ q₀ ≤ 1` and `‖g₁ t‖ ^ q₁ ≤ 1`, so `∑ₖ ‖v k‖_θ ^ q ≤ 1`
+(`TauCeti.sum_rpow_le_one_of_forall_le_exp`).
+
 ## References
 
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
-  Springer, 1976, §5.1 (Theorem 5.1.2).
+  Springer, 1976, §4.3 (Lemma 4.3.2) and §5.1 (Theorem 5.1.2).
 -/
 
 public noncomputable section
@@ -338,5 +362,183 @@ theorem ofPiLp_injective :
 end ComplexMethodSpace
 
 end Inclusion
+
+/-! ### The reverse inequality `‖(‖v k‖_θ)_k‖_{ℓ^q} ≤ ‖v‖` -/
+
+section Reverse
+
+open MeasureTheory TauCeti.Complex.HadamardThreeLines
+
+namespace ComplexMethodSpace
+
+/-- The `k`-th coordinate of a bounded-boundary strip function for the couple
+`(ℓ^{q₀}(X₀), ℓ^{q₁}(X₁))` is a bounded-boundary strip function for `(X₀, X₁)`, whose boundary
+traces are the `k`-th coordinates of the given ones. -/
+private theorem isBoundedStripFunction_sumProj {F : ℂ → (C.piLp ι q₀ q₁).SumSpace}
+    {G : BoundedContinuousFunction ℝ (PiLp q₀ fun _ : ι => X₀) ×
+      BoundedContinuousFunction ℝ (PiLp q₁ fun _ : ι => X₁)}
+    (hF : (C.piLp ι q₀ q₁).IsBoundedStripFunction F G) (k : ι) :
+    C.IsBoundedStripFunction (fun z => C.sumProj q₀ q₁ k (F z))
+      ((PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k).compLeftContinuousBounded ℝ G.1,
+        (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k).compLeftContinuousBounded ℝ G.2) := by
+  have h (x : (C.piLp ι q₀ q₁).inter) :
+      C.fstToSum (PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k ((C.piLp ι q₀ q₁).interFst x)) =
+        C.sndToSum (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k ((C.piLp ι q₀ q₁).interSnd x)) :=
+    sumSpace_ext _ <| by simpa using congrFun ((C.piLp ι q₀ q₁).embed₀_interFst x) k
+  -- Identify `sumProj` by its endpoint restrictions, without unfolding its hidden body.
+  have hproj := (C.piLp ι q₀ q₁).sumLift_unique
+    (C.fstToSum.comp (PiLp.proj q₀ (𝕜 := ℂ) (fun _ : ι => X₀) k))
+    (C.sndToSum.comp (PiLp.proj q₁ (𝕜 := ℂ) (fun _ : ι => X₁) k)) h (f := C.sumProj q₀ q₁ k)
+    (by ext; simp) (by ext; simp)
+  rw [hproj]
+  exact hF.map (D := C) (PiLp.proj q₀ (fun _ : ι => X₀) k) (PiLp.proj q₁ (fun _ : ι => X₁) k) h
+
+/-- The normalized reverse inequality: for `0 < θ < 1` and `q < ∞`, if `F` is a bounded-boundary
+strip function for `(ℓ^{q₀}(X₀), ℓ^{q₁}(X₁))` with `F θ = v` and boundary traces of norm at most
+one, then the coordinates of `v` satisfy `∑ₖ ‖v k‖_θ ^ q ≤ 1`. The hypothesis `0 < q.toReal`
+says that `0 < q < ∞`. -/
+private theorem sum_norm_piLpProj_rpow_le_one (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) (hp : 0 < q.toReal)
+    {v : (C.piLp ι q₀ q₁).ComplexMethodSpace θ} {F : ℂ → (C.piLp ι q₀ q₁).SumSpace}
+    {G : BoundedContinuousFunction ℝ (PiLp q₀ fun _ : ι => X₀) ×
+      BoundedContinuousFunction ℝ (PiLp q₁ fun _ : ι => X₁)}
+    (hF : (C.piLp ι q₀ q₁).IsBoundedStripFunction F G) (hFθ : toSum v = F θ) (hG : ‖G‖ ≤ 1) :
+    ∑ k, ‖piLpProj q₀ q₁ k v‖ ^ q.toReal ≤ 1 := by
+  have hne (p : ℝ≥0∞) [Fact (1 ≤ p)] : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hθ' : 1 - θ ∈ Ioo (0 : ℝ) 1 := Set.Ioo.one_sub_mem hθ
+  have hG₀ (t : ℝ) : ‖G.1 t‖ ≤ 1 := (G.1.norm_coe_le_norm t).trans ((norm_fst_le G).trans hG)
+  have hG₁ (t : ℝ) : ‖G.2 t‖ ≤ 1 := (G.2.norm_coe_le_norm t).trans ((norm_snd_le G).trans hG)
+  -- an exponent `p ≥ 1` has `p.toReal = 0` (for `p = ∞`) or `p.toReal ≥ 1`
+  have hσ (p : ℝ≥0∞) [Fact (1 ≤ p)] : p.toReal = 0 ∨ 1 ≤ p.toReal :=
+    (ENNReal.dichotomy p).imp_left fun h => by simp [h]
+  have hsum₀ (t : ℝ) (h : q₀.toReal ≠ 0) : ∑ k, ‖G.1 t k‖ ^ q₀.toReal ≤ 1 := by
+    rw [← PiLp.norm_rpow_eq_sum (ENNReal.toReal_nonneg.lt_of_ne' h)]
+    exact Real.rpow_le_one (norm_nonneg _) (hG₀ t) ENNReal.toReal_nonneg
+  have hsum₁ (t : ℝ) (h : q₁.toReal ≠ 0) : ∑ k, ‖G.2 t k‖ ^ q₁.toReal ≤ 1 := by
+    rw [← PiLp.norm_rpow_eq_sum (ENNReal.toReal_nonneg.lt_of_ne' h)]
+    exact Real.rpow_le_one (norm_nonneg _) (hG₁ t) ENNReal.toReal_nonneg
+  -- the weights are the Poisson kernels of the strip at `θ`, of masses `1 - θ` and `θ`
+  refine sum_rpow_le_one_of_forall_le_exp (μ := volume)
+    (K := ![stripPoissonKernel θ, stripPoissonKernel (1 - θ)]) (σ := ![q₀.toReal, q₁.toReal])
+    (b := ![fun k t => ‖G.1 t k‖, fun k t => ‖G.2 t k‖])
+    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ (fun _ => norm_nonneg _)
+    fun k ε hε => ?_
+  · rw [Fin.forall_fin_two]
+    exact ⟨.of_forall fun t => (stripPoissonKernel_pos hθ t).le,
+      .of_forall fun t => (stripPoissonKernel_pos hθ' t).le⟩
+  · rw [Fin.forall_fin_two]
+    exact ⟨integrable_stripPoissonKernel _, integrable_stripPoissonKernel _⟩
+  · rw [Fin.sum_univ_two]
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [integral_stripPoissonKernel ⟨hθ.1, by linarith [hθ.2]⟩,
+      integral_stripPoissonKernel ⟨hθ'.1, by linarith [hθ'.2]⟩]
+    linear_combination one_sub_mul_toReal_div_add_mul_toReal_div_eq_one (hne q₀) (hne q₁)
+      (Ioo_subset_Icc_self hθ) hq (ENNReal.toReal_pos_iff.1 hp).2.ne
+  · rw [Fin.forall_fin_two]
+    exact ⟨hσ q₀, hσ q₁⟩
+  · rw [Fin.forall_fin_two]
+    exact ⟨fun k => ((PiLp.continuous_apply _ _ k).comp G.1.continuous).norm.aestronglyMeasurable,
+      fun k => ((PiLp.continuous_apply _ _ k).comp G.2.continuous).norm.aestronglyMeasurable⟩
+  · rw [Fin.forall_fin_two]
+    exact ⟨fun _ => .of_forall fun _ => norm_nonneg _, fun _ => .of_forall fun _ => norm_nonneg _⟩
+  · rw [Fin.forall_fin_two]
+    exact ⟨fun _ k => .of_forall fun t => (PiLp.norm_apply_le (G.1 t) k).trans (hG₀ t),
+      fun _ k => .of_forall fun t => (PiLp.norm_apply_le (G.2 t) k).trans (hG₁ t)⟩
+  · rw [Fin.forall_fin_two]
+    exact ⟨fun h => .of_forall fun t => hsum₀ t h, fun h => .of_forall fun t => hsum₁ t h⟩
+  · simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    simpa only [ContinuousLinearMap.compLeftContinuousBounded_apply, PiLp.proj_apply] using
+      norm_le_exp_stripPoisson hθ (isBoundedStripFunction_sumProj hF k)
+        (by rw [toSum_piLpProj, hFθ]) hε
+
+/-- **Complex interpolation of finite `ℓ^q` sums, the reverse inequality.** For `0 < θ < 1` and
+`1 / q = (1 - θ) / q₀ + θ / q₁`, the coordinates of an element `v` of
+`[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` satisfy `‖(‖v k‖_θ)_k‖_{ℓ^q} ≤ ‖v‖`. Together with
+`norm_ofPiLp_le` this identifies `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` with `ℓ^q([X₀, X₁]_θ)`
+isometrically (`piLpEquiv`). -/
+theorem norm_toLp_piLpProj_le (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (v : (C.piLp ι q₀ q₁).ComplexMethodSpace θ) :
+    ‖WithLp.toLp q fun k => piLpProj q₀ q₁ k v‖ ≤ ‖v‖ := by
+  rcases eq_or_ne q ∞ with rfl | hqt
+  · rw [PiLp.norm_eq_ciSup]
+    exact Real.iSup_le (fun k => norm_piLpProj_le k v) (norm_nonneg v)
+  -- the interpolated exponent lies between `q₀ ≥ 1` and `q₁ ≥ 1`
+  have : Fact (1 ≤ q) := ⟨one_le_of_inv_eq Fact.out Fact.out (Ioo_subset_Icc_self hθ) hq⟩
+  have hp : 0 < q.toReal := (ENNReal.toReal_pos_iff_ne_top q).2 hqt
+  -- rescale `v` to `w = r⁻¹ v` of norm less than one, for every `r > ‖v‖`
+  refine le_of_forall_gt_imp_ge_of_dense fun r hr => ?_
+  have hr0 : 0 < r := (norm_nonneg v).trans_lt hr
+  have hc : ‖((r⁻¹ : ℝ) : ℂ)‖ = r⁻¹ := by
+    rw [Complex.norm_real, Real.norm_of_nonneg (inv_nonneg.2 hr0.le)]
+  have hw : ‖((r⁻¹ : ℝ) : ℂ) • v‖ < 1 := by
+    rwa [norm_smul, hc, inv_mul_lt_iff₀ hr0, mul_one]
+  obtain ⟨F, G, hF, hFθ, hG⟩ :=
+    (norm_lt_iff_exists_isBoundedStripFunction (Ioo_subset_Icc_self hθ)).1 hw
+  have h : ‖WithLp.toLp q fun k => piLpProj q₀ q₁ k (((r⁻¹ : ℝ) : ℂ) • v)‖ ≤ 1 := by
+    by_contra! h
+    refine (Real.one_lt_rpow h hp).not_ge ?_
+    rw [PiLp.norm_rpow_eq_sum hp]
+    exact sum_norm_piLpProj_rpow_le_one hθ hq hp hF hFθ hG.le
+  have heq : (WithLp.toLp q fun k => piLpProj q₀ q₁ k (((r⁻¹ : ℝ) : ℂ) • v)) =
+      ((r⁻¹ : ℝ) : ℂ) • WithLp.toLp q fun k => piLpProj q₀ q₁ k v :=
+    WithLp.ofLp_injective q <| funext fun k => by simp
+  rwa [heq, norm_smul, hc, inv_mul_le_iff₀ hr0, mul_one] at h
+
+variable [Fact (1 ≤ q)]
+
+/-- Every element of `[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` is the image under `ofPiLp` of its family of
+coordinates. -/
+@[simp]
+theorem ofPiLp_toLp_piLpProj (hθ : θ ∈ Icc 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (hq_top : q = ∞ → q₀ = ∞ ∧ q₁ = ∞) (v : (C.piLp ι q₀ q₁).ComplexMethodSpace θ) :
+    ofPiLp hθ hq hq_top (WithLp.toLp q fun k => piLpProj q₀ q₁ k v) = v :=
+  ext <| sumSpace_ext _ <| funext fun k => by simp
+
+/-- For `0 < θ < 1` the inclusion `ℓ^q([X₀, X₁]_θ) → [ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ` preserves
+norms. -/
+@[simp]
+theorem norm_ofPiLp (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (hq_top : q = ∞ → q₀ = ∞ ∧ q₁ = ∞) (u : PiLp q fun _ : ι => C.ComplexMethodSpace θ) :
+    ‖ofPiLp (Ioo_subset_Icc_self hθ) hq hq_top u‖ = ‖u‖ :=
+  (norm_ofPiLp_le _ hq hq_top u).antisymm <| by
+    simpa using norm_toLp_piLpProj_le hθ hq (ofPiLp (Ioo_subset_Icc_self hθ) hq hq_top u)
+
+/-- **Complex interpolation of finite `ℓ^q` sums (Bergh–Löfström, Theorem 5.1.2).** For
+`0 < θ < 1` and `1 / q = (1 - θ) / q₀ + θ / q₁`, the complex interpolation space of the couple
+`(ℓ^{q₀}(ι; X₀), ℓ^{q₁}(ι; X₁))` is the `ℓ^q` sum of copies of `[X₀, X₁]_θ`, with equal norms:
+`[ℓ^{q₀}(X₀), ℓ^{q₁}(X₁)]_θ = ℓ^q([X₀, X₁]_θ)`. The equivalence is `ofPiLp`
+(`piLpEquiv_apply`), and its inverse takes the coordinates (`piLpEquiv_symm_apply`). -/
+def piLpEquiv (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹) :
+    (PiLp q fun _ : ι => C.ComplexMethodSpace θ) ≃ₗᵢ[ℂ] (C.piLp ι q₀ q₁).ComplexMethodSpace θ :=
+  LinearIsometryEquiv.ofSurjective
+    (⟨(ofPiLp (Ioo_subset_Icc_self hθ) hq (eq_top_iff_of_inv_eq hθ hq).1).toLinearMap,
+      norm_ofPiLp hθ hq _⟩ :
+      (PiLp q fun _ : ι => C.ComplexMethodSpace θ) →ₗᵢ[ℂ] (C.piLp ι q₀ q₁).ComplexMethodSpace θ)
+    fun v => ⟨_, ofPiLp_toLp_piLpProj (Ioo_subset_Icc_self hθ) hq (eq_top_iff_of_inv_eq hθ hq).1 v⟩
+
+@[simp]
+theorem piLpEquiv_apply (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (u : PiLp q fun _ : ι => C.ComplexMethodSpace θ) :
+    piLpEquiv hθ hq u = ofPiLp (Ioo_subset_Icc_self hθ) hq (eq_top_iff_of_inv_eq hθ hq).1 u :=
+  (congrFun (LinearIsometryEquiv.coe_ofSurjective _ _) u).trans <| by
+    rw [LinearIsometry.coe_mk, ContinuousLinearMap.coe_coe]
+
+@[simp]
+theorem piLpEquiv_symm_apply (hθ : θ ∈ Ioo 0 1)
+    (hq : q⁻¹ = ENNReal.ofReal (1 - θ) * q₀⁻¹ + ENNReal.ofReal θ * q₁⁻¹)
+    (v : (C.piLp ι q₀ q₁).ComplexMethodSpace θ) :
+    (piLpEquiv hθ hq).symm v = WithLp.toLp q fun k => piLpProj q₀ q₁ k v :=
+  (piLpEquiv hθ hq).symm_apply_eq.2 <| by
+    rw [piLpEquiv_apply]
+    exact (ofPiLp_toLp_piLpProj (Ioo_subset_Icc_self hθ) hq _ v).symm
+
+end ComplexMethodSpace
+
+end Reverse
 
 end TauCeti.CompatibleCouple

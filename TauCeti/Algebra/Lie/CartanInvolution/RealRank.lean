@@ -59,6 +59,7 @@ Cartan involutions) is `LieEquiv.IsMaximalAbelianInP.finrank_eq_realRank`, in
   real rank is attained.
 * `LieAlgebra.realRank_eq_zero_of_forall_not_isCartanInvolution`: without a Cartan involution the
   real rank is `0`.
+* `LieAlgebra.realRank_eq_zero_of_isLieAbelian`: an abelian Lie algebra has real rank `0`.
 * `LieAlgebra.realRank_congr`: the real rank is invariant under isomorphism.
 * `LieAlgebra.realRank_eq_zero_of_killingForm_neg`: a real Lie algebra with negative definite
   Killing form (a compact one) has real rank `0`.
@@ -150,6 +151,12 @@ theorem realRank_eq_zero_of_forall_not_isCartanInvolution
 /-- A real Lie algebra that is not semisimple has real rank `0`. -/
 theorem realRank_eq_zero_of_not_isSemisimple (h : ¬ IsSemisimple ℝ L) : realRank L = 0 :=
   realRank_eq_zero_of_forall_not_isCartanInvolution fun _ hθ ↦ h hθ.isSemisimple
+
+/-- An abelian real Lie algebra has real rank `0`: if it is nonzero, it is not semisimple. -/
+theorem realRank_eq_zero_of_isLieAbelian [IsLieAbelian L] : realRank L = 0 := by
+  cases subsingleton_or_nontrivial L
+  · exact Nat.eq_zero_of_le_zero (realRank_le_finrank.trans finrank_zero_of_subsingleton.le)
+  · exact realRank_eq_zero_of_forall_not_isCartanInvolution fun _ hθ ↦ hθ.not_isLieAbelian ‹_›
 
 /-- The values in the supremum defining the real rank only grow under an isomorphism. -/
 private theorem subset_of_equiv {L' : Type*} [LieRing L'] [LieAlgebra ℝ L'] (e : L ≃ₗ⁅ℝ⁆ L') :

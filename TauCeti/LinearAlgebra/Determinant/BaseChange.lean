@@ -29,6 +29,9 @@ realifies and complexifies to the line of the scalar-extended space.
 ## Main definitions
 
 * `TauCeti.detLineBaseChangeEquiv S V`: the isomorphism `S ⊗[R] det V ≃ det (S ⊗[R] V)`.
+* `LinearEquiv.detLineBaseChange e`: for an identification `e : S ⊗[R] V ≃ U`, the isomorphism
+  `S ⊗[R] det V ≃ det U`, the form in which the base change of a specific space (cotangent
+  spaces, indecomposables) is usually met.
 
 ## Main results
 
@@ -37,6 +40,11 @@ realifies and complexifies to the line of the scalar-extended space.
   isomorphism.
 * `TauCeti.detLineEquivOfFinrankEqZero_detLineBaseChangeEquiv_tmul`: in rank zero it preserves the
   empty generator.
+* `LinearEquiv.detLineBaseChange_tmul_ιMulti`,
+  `LinearEquiv.coe_detLineBaseChange_tmul_of_coe_eq_ιMulti`,
+  `LinearEquiv.detLineEquivOfFinrankEqZero_detLineBaseChange_tmul`: the value of
+  `LinearEquiv.detLineBaseChange e` on exterior products of generators, in the exterior algebra on
+  an exterior product indexed by any `Fin n`, and on the empty generator in rank zero.
 -/
 
 public section
@@ -113,3 +121,59 @@ theorem detLineEquivOfFinrankEqZero_detLineBaseChangeEquiv_tmul (h : finrank R V
   rw [smul_eq_mul, mul_one, Algebra.smul_def, mul_comm]
 
 end TauCeti
+
+namespace LinearEquiv
+
+open TauCeti
+
+variable {R : Type*} [CommRing R] {S : Type*} [CommRing S] [Algebra R S] [StrongRankCondition R]
+  [StrongRankCondition S] {V : Type*} [AddCommGroup V] [Module R V] [Module.Free R V]
+  {U : Type*} [AddCommGroup U] [Module S U]
+
+/-- **Determinant lines commute with extension of scalars, up to an identification**: an
+`S`-linear isomorphism `e : S ⊗[R] V ≃ U` from the extension of scalars of a free `R`-module `V`,
+for `R` and `S` with the strong rank condition (for instance nontrivial commutative rings),
+induces the isomorphism `S ⊗[R] det V ≃ det U` sending `s ⊗ (v₁ ∧ ⋯ ∧ vₙ)` to
+`s • e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ vₙ)` (`LinearEquiv.coe_detLineBaseChange_tmul_of_coe_eq_ιMulti`). It is
+`TauCeti.detLineBaseChangeEquiv` followed by the map of determinant lines induced by `e`. -/
+def detLineBaseChange (e : S ⊗[R] V ≃ₗ[S] U) : S ⊗[R] detLine R V ≃ₗ[S] detLine S U :=
+  (detLineBaseChangeEquiv S V).trans e.detLineCongr
+
+/-- `LinearEquiv.detLineBaseChange e` sends `s ⊗ (v₁ ∧ ⋯ ∧ vₙ)` to
+`s • e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ vₙ)`, with the family reindexed along `dim_S U = dim_R V`. -/
+@[simp]
+theorem detLineBaseChange_tmul_ιMulti (e : S ⊗[R] V ≃ₗ[S] U) (s : S)
+    (v : Fin (finrank R V) → V) :
+    e.detLineBaseChange (s ⊗ₜ[R] exteriorPower.ιMulti R _ v) =
+      s • exteriorPower.ιMulti S _
+        ((fun i => e ((1 : S) ⊗ₜ[R] v i)) ∘
+          Fin.cast (e.finrank_eq.symm.trans finrank_baseChange)) := by
+  rw [detLineBaseChange, LinearEquiv.trans_apply, detLineBaseChangeEquiv_tmul_ιMulti,
+    _root_.map_smul, detLineCongr_ιMulti]
+  simp only [Function.comp_def, Fin.cast_cast]
+
+/-- `LinearEquiv.detLineBaseChange e` sends `s ⊗ (v₁ ∧ ⋯ ∧ vₙ)` to
+`s • e (1 ⊗ v₁) ∧ ⋯ ∧ e (1 ⊗ vₙ)`, for an element of the determinant line given in the exterior
+algebra as an exterior product indexed by any `Fin n`. -/
+theorem coe_detLineBaseChange_tmul_of_coe_eq_ιMulti (e : S ⊗[R] V ≃ₗ[S] U) (s : S)
+    {x : detLine R V} {n : ℕ} {v : Fin n → V}
+    (hx : (x : ExteriorAlgebra R V) = ExteriorAlgebra.ιMulti R n v) :
+    (e.detLineBaseChange (s ⊗ₜ[R] x) : ExteriorAlgebra S U) =
+      s • ExteriorAlgebra.ιMulti S n fun i => e ((1 : S) ⊗ₜ[R] v i) := by
+  rw [detLineBaseChange, LinearEquiv.trans_apply, coe_detLineCongr,
+    coe_detLineBaseChangeEquiv_tmul_of_coe_eq_ιMulti s hx, _root_.map_smul,
+    ExteriorAlgebra.map_apply_ιMulti, LinearEquiv.coe_toLinearMap, Function.comp_def]
+
+/-- **Extension of scalars preserves the empty generator**: in rank zero, where both determinant
+lines are identified with the scalars by `TauCeti.detLineEquivOfFinrankEqZero`,
+`LinearEquiv.detLineBaseChange e` is `s ⊗ r ↦ s * r`; in particular it sends `1 ⊗ 1` to `1`. -/
+theorem detLineEquivOfFinrankEqZero_detLineBaseChange_tmul (e : S ⊗[R] V ≃ₗ[S] U)
+    (h : finrank R V = 0) (h' : finrank S U = 0) (s : S) (x : detLine R V) :
+    detLineEquivOfFinrankEqZero h' (e.detLineBaseChange (s ⊗ₜ[R] x)) =
+      s * algebraMap R S (detLineEquivOfFinrankEqZero h x) := by
+  have hS : finrank S (S ⊗[R] V) = 0 := finrank_baseChange.trans h
+  rw [detLineBaseChange, LinearEquiv.trans_apply, coe_detLineCongr_eq_detLineMap,
+    LinearMap.detLineEquivOfFinrankEqZero_detLineMap _ _ hS h',
+    detLineEquivOfFinrankEqZero_detLineBaseChangeEquiv_tmul h hS]
+
+end LinearEquiv
