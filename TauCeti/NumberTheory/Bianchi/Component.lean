@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Projective
 public import TauCeti.NumberTheory.Bianchi.GeneralLinear
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Commensurable
 import TauCeti.NumberTheory.NumberField.Units.ElementaryTwoQuotient
 
 /-!
@@ -46,6 +47,21 @@ theorem map_bianchiGLMap_detOnePart_one [IsFractionRing (𝓞 K) K] :
     MonoidHom.ext (bianchiGLMap_map_toGL ι)
   rw [detOnePart_one, Subgroup.map_map, hcomp]
 
+/-- The projective determinant-one image at full level in the principal component
+is the classical Bianchi group. -/
+theorem map_bianchiGLMap_detOnePart_top_one [IsFractionRing (𝓞 K) K] :
+    (Gamma0Component ⊤ (1 : FractionalIdeal (𝓞 K)⁰ K)).detOnePart.map (bianchiGLMap ι) =
+      bianchi K ι := by
+  rw [map_bianchiGLMap_detOnePart_one, GL2K0_top, Subgroup.comap_top, Subgroup.map_top,
+    bianchi_def]
+
+/-- The classical Bianchi group lies in the projective image of the full integral group. -/
+theorem bianchi_le_map_bianchiGLMap_top_one [IsFractionRing (𝓞 K) K] :
+    bianchi K ι ≤ (Gamma0Component ⊤ (1 : FractionalIdeal (𝓞 K)⁰ K)).map
+      (bianchiGLMap ι) := by
+  rw [← map_bianchiGLMap_detOnePart_top_one]
+  exact Subgroup.map_mono (Subgroup.detOnePart_le _)
+
 variable [NumberField K]
 
 /-- The index of the special linear image in a projective component group over a number
@@ -66,13 +82,26 @@ theorem relIndex_map_bianchiGLMap_detOnePart_of_isTotallyComplex [IsTotallyCompl
     NumberField.Units.rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK, zero_add, pow_one]
 
 /-- At unit level the classical Bianchi group has index two in the projective image of
-`GL₂(𝓞 K)` for an imaginary quadratic field. -/
-theorem relIndex_bianchi_map_bianchiGLMap_top_one [IsTotallyComplex K]
-    (hK : Module.finrank ℚ K = 2) :
+`GL₂(𝓞 K)` for a number field with one infinite place. -/
+theorem relIndex_bianchi_map_bianchiGLMap_top_one
+    (hK : Fintype.card (InfinitePlace K) = 1) :
     (bianchi K ι).relIndex ((Gamma0Component ⊤ (1 : FractionalIdeal (𝓞 K)⁰ K)).map
       (bianchiGLMap ι)) = 2 := by
-  simpa only [map_bianchiGLMap_detOnePart_one, GL2K0_top, Subgroup.comap_top,
-    Subgroup.map_top, bianchi_def] using
-    relIndex_map_bianchiGLMap_detOnePart_of_isTotallyComplex ι ⊤ 1 hK
+  rw [← map_bianchiGLMap_detOnePart_top_one]
+  rw [relIndex_map_bianchiGLMap_detOnePart,
+    (NumberField.Units.rank_eq_zero_iff_card_infinitePlace_eq_one K).mpr hK, zero_add, pow_one]
+
+variable {𝔫 𝔞}
+
+/-- At nonzero level the projective component group is commensurable with the classical
+Bianchi group, for every nonzero fractional ideal. -/
+theorem commensurable_map_bianchiGLMap_bianchi (h𝔫 : 𝔫 ≠ ⊥) (h𝔞 : 𝔞 ≠ 0) :
+    ((Gamma0Component 𝔫 𝔞).map (bianchiGLMap ι)).Commensurable (bianchi K ι) := by
+  refine ((commensurable h𝔫 top_ne_bot h𝔞 one_ne_zero).map (bianchiGLMap ι)).trans ?_
+  constructor
+  · exact Subgroup.isFiniteRelIndex_of_le_right _ (bianchi_le_map_bianchiGLMap_top_one ι)
+  · rw [Subgroup.isFiniteRelIndex_iff_relIndex_ne_zero,
+      ← map_bianchiGLMap_detOnePart_top_one, relIndex_map_bianchiGLMap_detOnePart]
+    positivity
 
 end TauCeti.Gamma0Component
