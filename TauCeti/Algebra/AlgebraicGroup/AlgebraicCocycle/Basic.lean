@@ -265,7 +265,7 @@ theorem mem_range_inflate_iff {b : AlgebraicCocycle S H} :
     b ∈ Set.range (inflate S (H := H)) ↔
       b.newtonPoint = trivialCocharacter L (L ⊗[k] H) := by
   refine ⟨by rintro ⟨c, rfl⟩; simp, fun hb ↦ ?_⟩
-  obtain ⟨c, hc⟩ := (CrossedCocycle.mem_range_comap_iff S.rightHom_surjective
+  obtain ⟨c, hc⟩ := (CrossedCocycle.exists_comap_eq_iff S.rightHom_surjective
       (c := b.toCrossedCocycle)).mpr <| by
     rw [← S.range_inl_eq_ker_rightHom]
     rintro _ ⟨z, rfl⟩

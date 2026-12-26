@@ -64,14 +64,6 @@ theorem baseChangePointsMulEquiv_pointsHom (l : H →ₐc[R] LaurentPolynomial R
     BialgHom.coe_toAlgHom, BialgHom.baseChangeCocharacter_tmul, map_smul]
   exact congrArg (s • ·) (AlgHom.congr_fun hev (l h)).symm
 
-variable (R S H) in
-/-- The base change of the trivial cocharacter is trivial. -/
-@[simp]
-theorem _root_.BialgHom.baseChangeCocharacter_trivialCocharacter :
-    (trivialCocharacter R H).baseChangeCocharacter S = trivialCocharacter S (S ⊗[R] H) := by
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp [Algebra.smul_def]
-
 /-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K`, where
 `G = Spec H`, and a unit `u` of `K`, the image of `l(u)` in `G(S)` is the value of the base change
 of `l` to `S` at the image of `u`. -/
