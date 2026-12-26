@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.LinearAlgebra.RootSystem.Defs
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
+public import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Root data in a group in the sense of Bruhat–Tits
@@ -31,7 +31,9 @@ ordered field. A *root datum of type `Φ`* in a group `G` consists of a subgroup
 This structure is the abstract input of Bruhat–Tits theory: the rational points of a reductive
 group over any field carry such a datum, and valuations of it give apartments and buildings.
 
-From the axioms we derive that `T` normalizes every root subgroup (`RootDatum.le_normalizer`),
+From the axioms we derive that `T` normalizes every root subgroup (`RootDatum.le_normalizer`), hence
+also `U⁺` (`RootDatum.T_le_normalizer_positiveSubgroup`) and `U⁻`
+(`RootDatum.T_le_normalizer_negativeSubgroup`),
 that opposite root subgroups differ (`RootDatum.U_ne_of_root_eq_neg`), that every reflection
 coset is stable under inversion (`RootDatum.inv_mem_reflectionCoset`), that opposite roots have
 the same reflection coset (`RootDatum.reflectionCoset_reflectionPerm_self`) and that `T` is normal
@@ -141,6 +143,15 @@ theorem doubleRootSubgroup_eq_bot_iff (D : RootDatum P G) (i : ι) :
   refine ⟨fun h j hj ↦ D.U_ne_bot j ((D.doubleRootSubgroup_eq hj).symm.trans h), fun h ↦ ?_⟩
   exact eq_bot_iff.mpr (iSup₂_le fun j hj ↦ (h j hj).elim)
 
+/-- If the root of index `j` is a positive multiple of an indivisible root `a` of a finite
+crystallographic root system, then its root subgroup lies in `U a`. -/
+theorem U_le_U_of_root_eq_smul [IsStrictOrderedRing R] [Finite ι] [P.IsCrystallographic]
+    (D : RootDatum P G) {i j : ι} (hi : P.IsIndivisible i) {c : R} (hc : 0 < c)
+    (h : P.root j = c • P.root i) : D.U j ≤ D.U i := by
+  rcases P.root_eq_or_eq_two_smul_of_isIndivisible hi hc h with h | h
+  · rw [P.root.injective h]
+  · exact D.le_of_root_eq_two_smul i j h
+
 /-- A root datum is generating if `T` and the root subgroups generate the whole group. -/
 def IsGenerating : Prop :=
   D.T ⊔ ⨆ i, D.U i = ⊤
@@ -211,6 +222,22 @@ theorem reflectionCoset_nonempty (i : ι) : (D.reflectionCoset i).Nonempty := by
   obtain ⟨m, hm⟩ := D.reflectionCoset_eq i
   exact ⟨m, by simp [hm, mem_rightCoset_iff]⟩
 
+/-- (DR4) in factored form: a nontrivial element `u` of `U (-a)` has `u' u u'' ∈ M a` for some
+`u', u'' ∈ U a`. -/
+theorem exists_mul_mul_mem_reflectionCoset_of_mem_U_neg {i : ι} {u : G}
+    (hu : u ∈ D.U (P.reflectionPerm i i)) (hu1 : u ≠ 1) :
+    ∃ u' ∈ D.U i, ∃ u'' ∈ D.U i, u' * u * u'' ∈ D.reflectionCoset i := by
+  obtain ⟨_, ⟨x, hx, m, hm, rfl⟩, y, hy, rfl⟩ := D.bruhat i ⟨hu, hu1⟩
+  exact ⟨x⁻¹, inv_mem hx, y⁻¹, inv_mem hy, by simpa [mul_assoc] using hm⟩
+
+/-- A subgroup containing `U a` and `U (-a)` meets `M a`. -/
+theorem exists_mem_reflectionCoset_mem_of_le {i : ι} {S : Subgroup G} (hi : D.U i ≤ S)
+    (hi' : D.U (P.reflectionPerm i i) ≤ S) : ∃ m ∈ D.reflectionCoset i, m ∈ S := by
+  obtain ⟨u, hu⟩ := Subgroup.ne_bot_iff_exists_ne_one.mp (D.U_ne_bot (P.reflectionPerm i i))
+  obtain ⟨u', hu', u'', hu'', hm⟩ := D.exists_mul_mul_mem_reflectionCoset_of_mem_U_neg u.property
+    (by simpa using hu)
+  exact ⟨_, hm, mul_mem (mul_mem (hi hu') (hi' u.property)) (hi hu'')⟩
+
 /-- Two elements of the same reflection coset differ by an element of `T`. -/
 theorem mul_inv_mem_T {i : ι} {m m' : G} (hm : m ∈ D.reflectionCoset i)
     (hm' : m' ∈ D.reflectionCoset i) : m' * m⁻¹ ∈ D.T := by
@@ -275,6 +302,20 @@ theorem inv_mul_mul_mem_U {i : ι} {t u : G} (ht : t ∈ D.T) (hu : u ∈ D.U i)
     t⁻¹ * u * t ∈ D.U i := by
   simpa using D.mul_mul_inv_mem_U (D.T.inv_mem ht) hu
 
+/-- `T` normalizes `U⁺`. -/
+theorem T_le_normalizer_positiveSubgroup :
+    D.T ≤ Subgroup.normalizer (D.positiveSubgroup : Set G) :=
+  (le_iInf₂ fun i _ ↦ D.le_normalizer i).trans
+    ((iInf_mono fun _ ↦ Subgroup.iInf_normalizer_le_normalizer_iSup _).trans
+      (Subgroup.iInf_normalizer_le_normalizer_iSup _))
+
+/-- `T` normalizes `U⁻`. -/
+theorem T_le_normalizer_negativeSubgroup :
+    D.T ≤ Subgroup.normalizer (D.negativeSubgroup : Set G) :=
+  (le_iInf₂ fun i _ ↦ D.le_normalizer i).trans
+    ((iInf_mono fun _ ↦ Subgroup.iInf_normalizer_le_normalizer_iSup _).trans
+      (Subgroup.iInf_normalizer_le_normalizer_iSup _))
+
 /-- Multiplying an element of `U a * M a * U a` on both sides by elements of `U a` stays in
 `U a * M a * U a`. -/
 private theorem mul_mul_mem_mul {i : ι} {g x y : G} (hx : x ∈ D.U i) (hy : y ∈ D.U i)
@@ -320,14 +361,11 @@ theorem eq_one_of_mem_normalizer {i : ι} {g : G} (hg : g ∈ D.U i)
   by_contra hne
   set j := P.reflectionPerm i i
   have hji : P.reflectionPerm j j = i := P.reflectionPerm_reflectionPerm_self i
-  have hg' : g ∈ (D.U (P.reflectionPerm j j) : Set G) \ {1} := ⟨by rwa [hji], hne⟩
-  obtain ⟨_, ⟨p, hp, n, hn', rfl⟩, q, hq, hpq⟩ := D.bruhat j hg'
-  have hnorm : n ∈ Subgroup.normalizer (D.U j : Set G) := by
-    have hn_eq : n = p⁻¹ * g * q⁻¹ := by rw [← hpq]; group
-    rw [hn_eq]
-    exact mul_mem (mul_mem (Subgroup.le_normalizer (inv_mem hp)) hn)
-      (Subgroup.le_normalizer (inv_mem hq))
-  have h := D.reflection_conjugates j n hn' j
+  obtain ⟨p, hp, q, hq, hm⟩ := D.exists_mul_mul_mem_reflectionCoset_of_mem_U_neg (i := j)
+    (by rwa [hji]) hne
+  have hnorm : p * g * q ∈ Subgroup.normalizer (D.U j : Set G) :=
+    mul_mem (mul_mem (Subgroup.le_normalizer hp) hn) (Subgroup.le_normalizer hq)
+  have h := D.reflection_conjugates j _ hm j
   rw [Subgroup.conjAct_pointwise_smul_eq_self hnorm, hji] at h
   exact D.U_ne_of_root_eq_neg (by simp [j]) h
 
@@ -402,6 +440,15 @@ theorem reflectionCoset_reflectionPerm_self (i : ι) :
     · rw [hji, hmi]
   ext g
   rw [D.mem_reflectionCoset_iff_mul_inv_mem_T hmj, D.mem_reflectionCoset_iff_mul_inv_mem_T hm]
+
+/-- (DR4) in factored form: a nontrivial element `u` of `U a` has `u' u u'' ∈ M a` for some
+`u', u'' ∈ U (-a)`. -/
+theorem exists_mul_mul_mem_reflectionCoset {i : ι} {u : G} (hu : u ∈ D.U i) (hu1 : u ≠ 1) :
+    ∃ u' ∈ D.U (P.reflectionPerm i i), ∃ u'' ∈ D.U (P.reflectionPerm i i),
+      u' * u * u'' ∈ D.reflectionCoset i := by
+  rw [← D.reflectionCoset_reflectionPerm_self]
+  exact D.exists_mul_mul_mem_reflectionCoset_of_mem_U_neg
+    (by rwa [P.reflectionPerm_reflectionPerm_self]) hu1
 
 /-- If `u' u u'' ∈ M a` with `u ∈ U a` and `u', u'' ∈ U (-a)`, then `u ≠ 1`. -/
 theorem ne_one_of_mul_mul_mem_reflectionCoset {i : ι} {u u' u'' : G}
