@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Functor
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Pentagon
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Base change of the F-symbol model
@@ -23,10 +24,11 @@ construction and its fullness and faithfulness criteria work over commutative se
 additive and pairing statements use commutative rings. They hold also for the zero ring, and do
 not assert abelian or semisimple structure over a general ring.
 
-For F-symbols `P`, both models are monoidal categories, and the functor is monoidal: the bases of a
-tensor product and of the unit do not involve the coefficients, so the tensorator and the unit
-comparison are identities, and `f` sends the matrices of the associator and the unitors to those of
-`P.map f`. A ring isomorphism therefore gives a monoidal equivalence, which is semilinear.
+The bases of a tensor product and of the unit do not involve the coefficients, and `f` sends the
+matrices of a tensor product of morphisms, of the associator and of the unitors of `P` to those of
+`P.map f`. This holds for pre-F-symbols. For F-symbols `P` both models are monoidal categories, and
+the functor is monoidal, with identities as tensorator and unit comparison. A ring isomorphism
+therefore gives a monoidal equivalence, which over commutative rings is semilinear.
 
 ## Main definitions
 
@@ -34,8 +36,19 @@ comparison are identities, and `f` sends the matrices of the associator and the 
   `TauCeti.FSymbols.Model.mapEquivalence` for a ring isomorphism.
 * `TauCeti.FSymbols.Model.baseChange`: the same functor between the models of `P` and `P.map f` for
   F-symbols `P`, with its monoidal structure `TauCeti.FSymbols.Model.baseChangeMonoidal`.
-* `TauCeti.FSymbols.Model.baseChangeEquivalence`: the semilinear monoidal equivalence of a ring
-  isomorphism.
+* `TauCeti.FSymbols.Model.baseChangeEquivalence`: the monoidal equivalence of a ring isomorphism
+  `f`. Its inverse keeps the bases and applies `f.symm` to the matrix entries.
+
+## Main statements
+
+* `TauCeti.FSymbols.Model.mapFunctor_faithful_iff` and `TauCeti.FSymbols.Model.mapFunctor_full_iff`:
+  base change is faithful exactly when `f` is injective, and full exactly when `f` is surjective.
+* `TauCeti.FSymbols.Model.mapFunctor_map_tensorHom`,
+  `TauCeti.FSymbols.Model.mapFunctor_map_associator_hom`,
+  `TauCeti.FSymbols.Model.mapFunctor_map_leftUnitor_hom` and
+  `TauCeti.FSymbols.Model.mapFunctor_map_rightUnitor_hom`: base change respects the tensor product
+  of morphisms, the associator and the unitors of pre-F-symbols.
+* `TauCeti.FSymbols.Model.baseChange_map_smul`: base change is semilinear along `f`.
 -/
 
 public section
@@ -149,18 +162,144 @@ theorem mapFunctor_full_iff (f : R →+* S) :
   let i : (simple P N.unit).basis N.unit := default
   exact congr_apply hg N.unit i i
 
-/-- A ring isomorphism induces an equivalence of the underlying model categories. Its forward
-functor is the entrywise base change functor `mapFunctor P f.toRingHom`. -/
-def mapEquivalence (f : R ≃+* S) : Model P ≌ Model (P.map f.toRingHom) := by
-  letI := mapFunctor_faithful_of_injective P f.toRingHom f.injective
-  letI := mapFunctor_full_of_surjective P f.toRingHom f.surjective
-  letI : (mapFunctor P f.toRingHom).IsEquivalence := {}
-  exact (mapFunctor P f.toRingHom).asEquivalence
+/-- A ring isomorphism induces an equivalence of the underlying model categories. Its functor is
+the base change functor `mapFunctor P f.toRingHom`. Its inverse keeps the graded bases and applies
+`f.symm` to every matrix entry: it is base change along `f.symm`, followed by the functor to the
+model of `P` that keeps bases and matrices. The body is exposed so that the functor and the bases of
+the objects in the image of the inverse unfold. -/
+@[expose]
+def mapEquivalence (f : R ≃+* S) : Model P ≌ Model (P.map f.toRingHom) where
+  functor := mapFunctor P f.toRingHom
+  inverse := mapFunctor (P.map f.toRingHom) f.symm.toRingHom ⋙ changeFunctor _ P
+  -- Both composites keep the graded bases, by definition.
+  unitIso := NatIso.ofComponents (fun X ↦ Iso.refl X) fun g ↦ by
+    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+    ext a i j
+    exact (f.symm_apply_apply (g a i j)).symm
+  counitIso := NatIso.ofComponents (fun Y ↦ Iso.refl Y) fun g ↦ by
+    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+    ext a i j
+    exact f.apply_symm_apply (g a i j)
+  functor_unitIso_comp X :=
+    (Category.comp_id _).trans ((mapFunctor P f.toRingHom).map_id X)
 
 /-- The equivalence induced by a coefficient isomorphism has the specified base change functor. -/
 @[simp]
 theorem mapEquivalence_functor (f : R ≃+* S) :
     (mapEquivalence P f).functor = mapFunctor P f.toRingHom := (rfl)
+
+/-- The inverse of the equivalence induced by a coefficient isomorphism keeps the graded bases. -/
+@[simp]
+theorem mapEquivalence_inverse_obj_basis (f : R ≃+* S) (Y : Model (P.map f.toRingHom)) (a : ι) :
+    ((mapEquivalence P f).inverse.obj Y).basis a = Y.basis a := rfl
+
+/-- The inverse of the equivalence induced by a coefficient isomorphism `f` applies `f.symm` to
+every matrix entry. -/
+@[simp]
+theorem mapEquivalence_inverse_map_apply (f : R ≃+* S) {X Y : Model (P.map f.toRingHom)}
+    (g : X ⟶ Y) (a : ι) (i : X.basis a) (j : Y.basis a) :
+    (mapEquivalence P f).inverse.map g a i j = f.symm (g a i j) := (rfl)
+
+/-- The unit of the equivalence induced by a coefficient isomorphism is the identity matrix in every
+grade. -/
+@[simp]
+theorem mapEquivalence_unitIso_hom_app_apply (f : R ≃+* S) (X : Model P) (a : ι) :
+    (mapEquivalence P f).unitIso.hom.app X a = (1 : Matrix (X.basis a) (X.basis a) R) := (rfl)
+
+/-- The inverse of the unit of the equivalence induced by a coefficient isomorphism is the identity
+matrix in every grade. -/
+@[simp]
+theorem mapEquivalence_unitIso_inv_app_apply (f : R ≃+* S) (X : Model P) (a : ι) :
+    (mapEquivalence P f).unitIso.inv.app X a = (1 : Matrix (X.basis a) (X.basis a) R) := (rfl)
+
+/-- The counit of the equivalence induced by a coefficient isomorphism is the identity matrix in
+every grade. -/
+@[simp]
+theorem mapEquivalence_counitIso_hom_app_apply (f : R ≃+* S) (Y : Model (P.map f.toRingHom))
+    (a : ι) :
+    (mapEquivalence P f).counitIso.hom.app Y a = (1 : Matrix (Y.basis a) (Y.basis a) S) := (rfl)
+
+/-- The inverse of the counit of the equivalence induced by a coefficient isomorphism is the
+identity matrix in every grade. -/
+@[simp]
+theorem mapEquivalence_counitIso_inv_app_apply (f : R ≃+* S) (Y : Model (P.map f.toRingHom))
+    (a : ι) :
+    (mapEquivalence P f).counitIso.inv.app Y a = (1 : Matrix (Y.basis a) (Y.basis a) S) := (rfl)
+
+/-! ### The tensor product, the associator and the unitors
+
+Base change keeps the bases of `X ⊗ Y` and of the unit object, by definition, so both sides of the
+following equations are morphisms between the same objects. -/
+
+section Tensor
+
+variable {P} (f : R →+* S)
+
+/-- Base change maps the isomorphism of a family of bijections to that of the same family. -/
+theorem mapFunctor_map_isoOfEquiv_hom {X Y : Model P} (e : ∀ a, X.basis a ≃ Y.basis a) :
+    (mapFunctor P f).map (isoOfEquiv e).hom =
+      (isoOfEquiv (X := (mapFunctor P f).obj X) (Y := (mapFunctor P f).obj Y) e).hom := by
+  funext a
+  refine Eq.trans ?_ (isoOfEquiv_hom_apply (X := (mapFunctor P f).obj X)
+    (Y := (mapFunctor P f).obj Y) e a).symm
+  -- In grade `a`, base change applies `f` to the matrix, by definition of `mapFunctor`.
+  exact (congrArg (fun M ↦ M.map f) (isoOfEquiv_hom_apply e a)).trans (PEquiv.map_toMatrix f _)
+
+/-- Base change sends the tensor product of morphisms to the tensor product of the images. -/
+theorem mapFunctor_map_tensorHom {X X' Y Y' : Model P} (g : X ⟶ X') (h : Y ⟶ Y') :
+    (mapFunctor P f).map (g ⊗ₘ h) =
+      ((mapFunctor P f).map g ⊗ₘ (mapFunctor P f).map h :
+        (mapFunctor P f).obj X ⊗ (mapFunctor P f).obj Y ⟶
+          (mapFunctor P f).obj X' ⊗ (mapFunctor P f).obj Y') := by
+  funext c
+  refine Eq.trans ?_ (tensorHom_apply ((mapFunctor P f).map g) ((mapFunctor P f).map h) c).symm
+  -- In grade `c`, base change applies `f` to the matrix, by definition of `mapFunctor`.
+  refine (congrArg (fun M ↦ M.map f) (tensorHom_apply g h c)).trans ?_
+  rw [blockDiagonal'_map _ _ (map_zero f)]
+  simp only [blockDiagonal'_map _ _ (map_zero f), map_kronecker,
+    Matrix.map_one _ (map_zero f) (map_one f)]
+  -- The blocks are `(g a).map f` and `(h b).map f`, by definition of `mapFunctor`.
+  rfl
+
+/-- Base change sends the associator to the associator. -/
+theorem mapFunctor_map_associator_hom (X Y Z : Model P) :
+    (mapFunctor P f).map (α_ X Y Z).hom =
+      (α_ ((mapFunctor P f).obj X) ((mapFunctor P f).obj Y) ((mapFunctor P f).obj Z)).hom := by
+  funext d
+  refine Eq.trans ?_ (associator_hom_apply ((mapFunctor P f).obj X) ((mapFunctor P f).obj Y)
+    ((mapFunctor P f).obj Z) d).symm
+  -- In grade `d`, base change applies `f` to the matrix, by definition of `mapFunctor`.
+  refine (congrArg (fun M ↦ M.map f) (associator_hom_apply X Y Z d)).trans ?_
+  -- `mapFunctor` sends `X` to `⟨X.basis⟩` by definition.
+  have hl : leftEquiv ((mapFunctor P f).obj X) ((mapFunctor P f).obj Y) ((mapFunctor P f).obj Z) d =
+      leftEquiv X Y Z d := leftEquiv_mk_basis _ X Y Z d
+  have hr : rightEquiv ((mapFunctor P f).obj X) ((mapFunctor P f).obj Y) ((mapFunctor P f).obj Z)
+      d = rightEquiv X Y Z d := rightEquiv_mk_basis _ X Y Z d
+  rw [hl, hr, ← submatrix_map, blockDiagonal'_map _ _ (map_zero f)]
+  simp only [map_kronecker, Matrix.map_one _ (map_zero f) (map_one f), PreFSymbols.map_Finv,
+    transpose_map]
+  -- The two sides differ only in how the bases of the images are written.
+  rfl
+
+/-- Base change sends the left unitor to the left unitor. -/
+theorem mapFunctor_map_leftUnitor_hom (X : Model P) :
+    (mapFunctor P f).map (λ_ X).hom = (λ_ ((mapFunctor P f).obj X)).hom := by
+  rw [leftUnitor_eq, leftUnitor_eq]
+  refine (mapFunctor_map_isoOfEquiv_hom f (X := 𝟙_ (Model P) ⊗ X) _).trans ?_
+  -- `mapFunctor` sends `X` to `⟨X.basis⟩` by definition.
+  exact congrArg (fun e ↦ (isoOfEquiv e).hom)
+    (funext fun c ↦ (leftUnitorEquiv_mk_basis (P.map f) X c).symm)
+
+/-- Base change sends the right unitor to the right unitor. -/
+theorem mapFunctor_map_rightUnitor_hom (X : Model P) :
+    (mapFunctor P f).map (ρ_ X).hom = (ρ_ ((mapFunctor P f).obj X)).hom := by
+  rw [rightUnitor_eq, rightUnitor_eq]
+  refine (mapFunctor_map_isoOfEquiv_hom f (X := X ⊗ 𝟙_ (Model P)) _).trans ?_
+  -- `mapFunctor` sends `X` to `⟨X.basis⟩` by definition.
+  exact congrArg (fun e ↦ (isoOfEquiv e).hom)
+    (funext fun c ↦ (rightUnitorEquiv_mk_basis (P.map f) X c).symm)
+
+end Tensor
 
 end CommSemiring
 
@@ -169,7 +308,8 @@ section Monoidal
 variable [CommSemiring R] [CommSemiring S] {N : FusionRules ι} (P : FSymbols R N) (f : R →+* S)
 
 /-- Base change of the monoidal model of F-symbols: the functor `TauCeti.FSymbols.Model.mapFunctor`,
-with values in the model of the F-symbols `P.map f`. -/
+with values in the model of the F-symbols `P.map f`. The body is exposed so that the bases of
+`(baseChange P f).obj X` unfold to those of `X`. -/
 @[expose]
 def baseChange : Model P.toPreFSymbols ⥤ Model (P.map f).toPreFSymbols :=
   mapFunctor P.toPreFSymbols f
@@ -182,134 +322,63 @@ theorem baseChange_obj_basis (X : Model P.toPreFSymbols) (a : ι) :
 theorem baseChange_map_apply {X Y : Model P.toPreFSymbols} (g : X ⟶ Y) (a : ι) :
     (baseChange P f).map g a = (g a).map f := rfl
 
-variable {P}
+/-- Every object of the model of `P.map f` is in the essential image of base change. -/
+instance : (baseChange P f).EssSurj :=
+  inferInstanceAs (mapFunctor P.toPreFSymbols f).EssSurj
 
-/-- Base change maps the isomorphism of a family of bijections to that of the same family. -/
-theorem baseChange_map_isoOfEquiv_hom {X Y : Model P.toPreFSymbols}
-    (e : ∀ a, X.basis a ≃ Y.basis a) :
-    (baseChange P f).map (isoOfEquiv e).hom =
-      (isoOfEquiv (X := (baseChange P f).obj X) (Y := (baseChange P f).obj Y) e).hom := by
-  funext a
-  refine Eq.trans ?_ (isoOfEquiv_hom_apply (X := (baseChange P f).obj X)
-    (Y := (baseChange P f).obj Y) e a).symm
-  rw [baseChange_map_apply, isoOfEquiv_hom_apply]
-  exact PEquiv.map_toMatrix f _
+/-- Base change is faithful exactly when the ring homomorphism is injective. -/
+theorem baseChange_faithful_iff : (baseChange P f).Faithful ↔ Function.Injective f :=
+  mapFunctor_faithful_iff P.toPreFSymbols f
 
-/-- The regrouping of the basis of `(X ⊗ Y) ⊗ Z` does not depend on the coefficients. -/
-private theorem leftEquiv_baseChange (X Y Z : Model P.toPreFSymbols) (d : ι) :
-    leftEquiv ((baseChange P f).obj X) ((baseChange P f).obj Y) ((baseChange P f).obj Z) d =
-      leftEquiv X Y Z d :=
-  Equiv.ext fun ⟨_, _, ⟨_, _, x, y, i⟩, z, j⟩ ↦
-    (leftEquiv_apply ((baseChange P f).obj X) ((baseChange P f).obj Y) ((baseChange P f).obj Z)
-      x y z i j).trans (leftEquiv_apply X Y Z x y z i j).symm
-
-/-- The regrouping of the basis of `X ⊗ (Y ⊗ Z)` does not depend on the coefficients. -/
-private theorem rightEquiv_baseChange (X Y Z : Model P.toPreFSymbols) (d : ι) :
-    rightEquiv ((baseChange P f).obj X) ((baseChange P f).obj Y) ((baseChange P f).obj Z) d =
-      rightEquiv X Y Z d :=
-  Equiv.ext fun ⟨_, _, x, ⟨_, _, y, z, k⟩, l⟩ ↦
-    (rightEquiv_apply ((baseChange P f).obj X) ((baseChange P f).obj Y) ((baseChange P f).obj Z)
-      x y z k l).trans (rightEquiv_apply X Y Z x y z k l).symm
-
-/-- The bijection removing the unit from `𝟙 ⊗ X` does not depend on the coefficients. -/
-private theorem leftUnitorEquiv_baseChange (X : Model P.toPreFSymbols) (c : ι) :
-    leftUnitorEquiv ((baseChange P f).obj X) c = leftUnitorEquiv X c := by
-  refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
-  refine (leftUnitorEquiv_symm_apply ((baseChange P f).obj X) c x).trans
-    (Eq.trans ?_ (leftUnitorEquiv_symm_apply X c x).symm)
-  exact congrArg (fun s ↦ (⟨N.unit, c, s, x, N.unitLeft c⟩ : (𝟙_ (Model _) ⊗ X).basis c))
-    (Subsingleton.elim (α := (simple P.toPreFSymbols N.unit).basis N.unit) _ _)
-
-/-- The bijection removing the unit from `X ⊗ 𝟙` does not depend on the coefficients. -/
-private theorem rightUnitorEquiv_baseChange (X : Model P.toPreFSymbols) (c : ι) :
-    rightUnitorEquiv ((baseChange P f).obj X) c = rightUnitorEquiv X c := by
-  refine Equiv.symm_bijective.injective (Equiv.ext fun x ↦ ?_)
-  refine (rightUnitorEquiv_symm_apply ((baseChange P f).obj X) c x).trans
-    (Eq.trans ?_ (rightUnitorEquiv_symm_apply X c x).symm)
-  exact congrArg (fun s ↦ (⟨c, N.unit, x, s, N.unitRight c⟩ : (X ⊗ 𝟙_ (Model _)).basis c))
-    (Subsingleton.elim (α := (simple P.toPreFSymbols N.unit).basis N.unit) _ _)
-
-/-- Base change sends the tensor product of morphisms to the tensor product of the images. -/
-private theorem baseChange_map_tensorHom {X X' Y Y' : Model P.toPreFSymbols} (g : X ⟶ X')
-    (h : Y ⟶ Y') : (baseChange P f).map (g ⊗ₘ h) =
-      ((baseChange P f).map g ⊗ₘ (baseChange P f).map h :
-        (baseChange P f).obj X ⊗ (baseChange P f).obj Y ⟶
-          (baseChange P f).obj X' ⊗ (baseChange P f).obj Y') := by
-  funext c
-  rw [baseChange_map_apply, tensorHom_apply]
-  refine Eq.trans ?_ (tensorHom_apply ((baseChange P f).map g) ((baseChange P f).map h) c).symm
-  rw [blockDiagonal'_map _ _ (map_zero f)]
-  simp only [blockDiagonal'_map _ _ (map_zero f)]
-  refine congrArg _ (funext fun a ↦ congrArg _ (funext fun b ↦ ?_))
-  ext ⟨x, y, i⟩ ⟨x', y', i'⟩
-  simp [kroneckerMap_apply, Matrix.one_apply, apply_ite f]
-
-private theorem one_kronecker_map {l m n : Type*} [DecidableEq l] (M : Matrix m n R) :
-    ((1 : Matrix l l R) ⊗ₖ M).map f = (1 : Matrix l l S) ⊗ₖ M.map f := by
-  ext ⟨x, i⟩ ⟨x', j⟩
-  simp [kroneckerMap_apply, Matrix.one_apply, apply_ite f]
-
-/-- Base change sends the associator to the associator. -/
-private theorem baseChange_map_associator_hom (X Y Z : Model P.toPreFSymbols) :
-    (baseChange P f).map (α_ X Y Z).hom =
-      (α_ ((baseChange P f).obj X) ((baseChange P f).obj Y) ((baseChange P f).obj Z)).hom := by
-  funext d
-  rw [baseChange_map_apply, associator_hom_apply]
-  refine Eq.trans ?_ (associator_hom_apply ((baseChange P f).obj X) ((baseChange P f).obj Y)
-    ((baseChange P f).obj Z) d).symm
-  rw [leftEquiv_baseChange, rightEquiv_baseChange, ← submatrix_map,
-    blockDiagonal'_map _ _ (map_zero f)]
-  exact congrArg (fun M ↦ (blockDiagonal' M).submatrix _ _)
-    (funext fun t ↦ (one_kronecker_map f (P.Finv t.1 t.2.1 t.2.2 d)ᵀ).trans <|
-      congrArg (fun M ↦ (1 : Matrix _ _ S) ⊗ₖ Mᵀ)
-        (PreFSymbols.map_Finv f P.toPreFSymbols t.1 t.2.1 t.2.2 d).symm)
-
-variable (P)
-
-/-- The data of the monoidal structure on base change: the unit comparison and the tensorator are
-identities, since the bases of `𝟙_` and `X ⊗ Y` do not depend on the coefficients. -/
-def baseChangeCoreMonoidal : (baseChange P f).CoreMonoidal where
-  εIso := Iso.refl (simple (P.map f).toPreFSymbols N.unit)
-  μIso X Y := Iso.refl ((baseChange P f).obj X ⊗ (baseChange P f).obj Y)
-  μIso_hom_natural_left g Z := by
-    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
-    rw [← MonoidalCategory.tensorHom_id, ← MonoidalCategory.tensorHom_id, baseChange_map_tensorHom,
-      CategoryTheory.Functor.map_id]
-  μIso_hom_natural_right Z g := by
-    refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
-    rw [← MonoidalCategory.id_tensorHom, ← MonoidalCategory.id_tensorHom, baseChange_map_tensorHom,
-      CategoryTheory.Functor.map_id]
-  associativity X Y Z := by
-    -- The bases of `X ⊗ Y` and of the tensor product of the images agree by definition.
-    refine (congrArg (· ≫ _) (MonoidalCategory.id_whiskerRight
-      ((baseChange P f).obj X ⊗ (baseChange P f).obj Y) ((baseChange P f).obj Z))).trans ?_
-    refine (Category.id_comp _).trans ((Category.id_comp _).trans ?_)
-    refine (baseChange_map_associator_hom f X Y Z).trans ?_
-    refine Eq.trans ?_ (congrArg (_ ≫ ·) ((congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id
-      ((baseChange P f).obj X) ((baseChange P f).obj Y ⊗ (baseChange P f).obj Z))).trans
-        (Category.id_comp _))).symm
-    exact (Category.comp_id _).symm
-  left_unitality X := by
-    -- The unit comparison is the identity of `𝟙_`, since `𝟙_` is `simple _ N.unit` by definition.
-    change _ = 𝟙 (𝟙_ (Model (P.map f).toPreFSymbols)) ▷ _ ≫ 𝟙 _ ≫ _
-    rw [MonoidalCategory.id_whiskerRight]
-    refine Eq.trans ?_ ((Category.id_comp _).trans (Category.id_comp _)).symm
-    rw [leftUnitor_eq, leftUnitor_eq]
-    refine Eq.trans ?_ (baseChange_map_isoOfEquiv_hom f (X := 𝟙_ (Model _) ⊗ X) _).symm
-    exact congrArg (fun e ↦ (isoOfEquiv e).hom) (funext (leftUnitorEquiv_baseChange f X))
-  right_unitality X := by
-    -- The unit comparison is the identity of `𝟙_`, since `𝟙_` is `simple _ N.unit` by definition.
-    change _ = _ ◁ 𝟙 (𝟙_ (Model (P.map f).toPreFSymbols)) ≫ 𝟙 _ ≫ _
-    rw [MonoidalCategory.whiskerLeft_id]
-    refine Eq.trans ?_ ((Category.id_comp _).trans (Category.id_comp _)).symm
-    rw [rightUnitor_eq, rightUnitor_eq]
-    refine Eq.trans ?_ (baseChange_map_isoOfEquiv_hom f (X := X ⊗ 𝟙_ (Model _)) _).symm
-    exact congrArg (fun e ↦ (isoOfEquiv e).hom) (funext (rightUnitorEquiv_baseChange f X))
+/-- Base change is full exactly when the ring homomorphism is surjective. -/
+theorem baseChange_full_iff : (baseChange P f).Full ↔ Function.Surjective f :=
+  mapFunctor_full_iff P.toPreFSymbols f
 
 /-- **Base change of the model of F-symbols is a monoidal functor.** Its unit comparison and its
-tensorator are identities. -/
+tensorator are identities, since the bases of `𝟙_` and `X ⊗ Y` do not depend on the coefficients. -/
 instance baseChangeMonoidal : (baseChange P f).Monoidal :=
-  (baseChangeCoreMonoidal P f).toMonoidal
+  Functor.CoreMonoidal.toMonoidal
+    { εIso := Iso.refl (simple (P.map f).toPreFSymbols N.unit)
+      μIso X Y := Iso.refl ((baseChange P f).obj X ⊗ (baseChange P f).obj Y)
+      μIso_hom_natural_left g Z := by
+        refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+        rw [← MonoidalCategory.tensorHom_id, ← MonoidalCategory.tensorHom_id,
+          ← (baseChange P f).map_id]
+        -- `baseChange` is `mapFunctor` by definition.
+        exact (mapFunctor_map_tensorHom f g (𝟙 Z)).symm
+      μIso_hom_natural_right Z g := by
+        refine (Category.comp_id _).trans (Eq.trans ?_ (Category.id_comp _).symm)
+        rw [← MonoidalCategory.id_tensorHom, ← MonoidalCategory.id_tensorHom,
+          ← (baseChange P f).map_id]
+        -- `baseChange` is `mapFunctor` by definition.
+        exact (mapFunctor_map_tensorHom f (𝟙 Z) g).symm
+      associativity X Y Z := by
+        -- The bases of `X ⊗ Y` and of the tensor product of the images agree by definition.
+        refine (congrArg (· ≫ _) (MonoidalCategory.id_whiskerRight
+          ((baseChange P f).obj X ⊗ (baseChange P f).obj Y) ((baseChange P f).obj Z))).trans ?_
+        refine (Category.id_comp _).trans ((Category.id_comp _).trans ?_)
+        -- `baseChange` is `mapFunctor` by definition.
+        refine (mapFunctor_map_associator_hom f X Y Z).trans ?_
+        refine Eq.trans ?_ (congrArg (_ ≫ ·) ((congrArg (· ≫ _) (MonoidalCategory.whiskerLeft_id
+          ((baseChange P f).obj X) ((baseChange P f).obj Y ⊗ (baseChange P f).obj Z))).trans
+            (Category.id_comp _))).symm
+        exact (Category.comp_id _).symm
+      left_unitality X := by
+        -- The unit comparison is the identity of `𝟙_`, since `𝟙_` is `simple _ N.unit` by
+        -- definition.
+        change _ = 𝟙 (𝟙_ (Model (P.map f).toPreFSymbols)) ▷ _ ≫ 𝟙 _ ≫ _
+        rw [MonoidalCategory.id_whiskerRight]
+        refine Eq.trans ?_ ((Category.id_comp _).trans (Category.id_comp _)).symm
+        -- `baseChange` is `mapFunctor` by definition.
+        exact (mapFunctor_map_leftUnitor_hom f X).symm
+      right_unitality X := by
+        -- The unit comparison is the identity of `𝟙_`, since `𝟙_` is `simple _ N.unit` by
+        -- definition.
+        change _ = _ ◁ 𝟙 (𝟙_ (Model (P.map f).toPreFSymbols)) ≫ 𝟙 _ ≫ _
+        rw [MonoidalCategory.whiskerLeft_id]
+        refine Eq.trans ?_ ((Category.id_comp _).trans (Category.id_comp _)).symm
+        -- `baseChange` is `mapFunctor` by definition.
+        exact (mapFunctor_map_rightUnitor_hom f X).symm }
 
 /-- The unit comparison of base change is the identity. -/
 @[simp]
@@ -357,21 +426,100 @@ theorem baseChangeSimpleIso_inv_apply (a b : ι)
   mapFunctorSimpleIso_inv_apply P.toPreFSymbols f a b i j
 
 /-- **A ring isomorphism gives a monoidal equivalence of models.** The equivalence
-`Model P ≌ Model (P.map f)` applies `f` to the matrix entries, so over commutative rings it is
-semilinear along `f` (`TauCeti.FSymbols.Model.baseChange_map_smul`). -/
+`Model P ≌ Model (P.map f)` applies `f` to the matrix entries, and its inverse applies `f.symm`. So
+over commutative rings it is semilinear along `f` (`TauCeti.FSymbols.Model.baseChange_map_smul`).
+The body is exposed so that the functor and the bases of the objects in the image of the inverse
+unfold. -/
+@[expose]
 def baseChangeEquivalence (f : R ≃+* S) :
-    Model P.toPreFSymbols ≌ Model (P.map f.toRingHom).toPreFSymbols :=
-  mapEquivalence P.toPreFSymbols f
+    Model P.toPreFSymbols ≌ Model (P.map f.toRingHom).toPreFSymbols where
+  functor := baseChange P f.toRingHom
+  inverse := (mapEquivalence P.toPreFSymbols f).inverse
+  unitIso := (mapEquivalence P.toPreFSymbols f).unitIso
+  counitIso := (mapEquivalence P.toPreFSymbols f).counitIso
+  functor_unitIso_comp := (mapEquivalence P.toPreFSymbols f).functor_unitIso_comp
 
 /-- The functor of the equivalence of a ring isomorphism is base change. -/
 @[simp]
 theorem baseChangeEquivalence_functor (f : R ≃+* S) :
     (baseChangeEquivalence P f).functor = baseChange P f.toRingHom := (rfl)
 
+/-- The inverse of the equivalence of a ring isomorphism keeps the graded bases. -/
+@[simp]
+theorem baseChangeEquivalence_inverse_obj_basis (f : R ≃+* S)
+    (Y : Model (P.map f.toRingHom).toPreFSymbols) (a : ι) :
+    ((baseChangeEquivalence P f).inverse.obj Y).basis a = Y.basis a := rfl
+
+/-- The inverse of the equivalence of a ring isomorphism `f` applies `f.symm` to every matrix
+entry. -/
+@[simp]
+theorem baseChangeEquivalence_inverse_map_apply (f : R ≃+* S)
+    {X Y : Model (P.map f.toRingHom).toPreFSymbols} (g : X ⟶ Y) (a : ι) (i : X.basis a)
+    (j : Y.basis a) :
+    (baseChangeEquivalence P f).inverse.map g a i j = f.symm (g a i j) := (rfl)
+
+/-- The unit of the equivalence of a ring isomorphism is the identity matrix in every grade. -/
+@[simp]
+theorem baseChangeEquivalence_unitIso_hom_app_apply (f : R ≃+* S) (X : Model P.toPreFSymbols)
+    (a : ι) :
+    (baseChangeEquivalence P f).unitIso.hom.app X a = (1 : Matrix (X.basis a) (X.basis a) R) :=
+  (rfl)
+
+/-- The inverse of the unit of the equivalence of a ring isomorphism is the identity matrix in every
+grade. -/
+@[simp]
+theorem baseChangeEquivalence_unitIso_inv_app_apply (f : R ≃+* S) (X : Model P.toPreFSymbols)
+    (a : ι) :
+    (baseChangeEquivalence P f).unitIso.inv.app X a = (1 : Matrix (X.basis a) (X.basis a) R) :=
+  (rfl)
+
+/-- The counit of the equivalence of a ring isomorphism is the identity matrix in every grade. -/
+@[simp]
+theorem baseChangeEquivalence_counitIso_hom_app_apply (f : R ≃+* S)
+    (Y : Model (P.map f.toRingHom).toPreFSymbols) (a : ι) :
+    (baseChangeEquivalence P f).counitIso.hom.app Y a = (1 : Matrix (Y.basis a) (Y.basis a) S) :=
+  (rfl)
+
+/-- The inverse of the counit of the equivalence of a ring isomorphism is the identity matrix in
+every grade. -/
+@[simp]
+theorem baseChangeEquivalence_counitIso_inv_app_apply (f : R ≃+* S)
+    (Y : Model (P.map f.toRingHom).toPreFSymbols) (a : ι) :
+    (baseChangeEquivalence P f).counitIso.inv.app Y a = (1 : Matrix (Y.basis a) (Y.basis a) S) :=
+  (rfl)
+
 /-- The functor of the equivalence of a ring isomorphism is monoidal, as base change. -/
 instance baseChangeEquivalenceMonoidal (f : R ≃+* S) :
     (baseChangeEquivalence P f).functor.Monoidal :=
   inferInstanceAs (baseChange P f.toRingHom).Monoidal
+
+/-- The unit comparison of the equivalence of a ring isomorphism is the identity. -/
+@[simp]
+theorem baseChangeEquivalence_ε (f : R ≃+* S) :
+    Functor.LaxMonoidal.ε (baseChangeEquivalence P f).functor =
+      𝟙 (simple (P.map f.toRingHom).toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The inverse of the unit comparison of the equivalence of a ring isomorphism is the identity. -/
+@[simp]
+theorem baseChangeEquivalence_η (f : R ≃+* S) :
+    Functor.OplaxMonoidal.η (baseChangeEquivalence P f).functor =
+      𝟙 (simple (P.map f.toRingHom).toPreFSymbols N.unit) :=
+  (rfl)
+
+/-- The tensorator of the equivalence of a ring isomorphism is the identity. -/
+@[simp]
+theorem baseChangeEquivalence_μ (f : R ≃+* S) (X Y : Model P.toPreFSymbols) :
+    Functor.LaxMonoidal.μ (baseChangeEquivalence P f).functor X Y =
+      𝟙 ((baseChange P f.toRingHom).obj (X ⊗ Y)) :=
+  (rfl)
+
+/-- The inverse of the tensorator of the equivalence of a ring isomorphism is the identity. -/
+@[simp]
+theorem baseChangeEquivalence_δ (f : R ≃+* S) (X Y : Model P.toPreFSymbols) :
+    Functor.OplaxMonoidal.δ (baseChangeEquivalence P f).functor X Y =
+      𝟙 ((baseChange P f.toRingHom).obj (X ⊗ Y)) :=
+  (rfl)
 
 end Monoidal
 
@@ -388,6 +536,10 @@ instance (f : R →+* S) : (mapFunctor P f).Additive where
   map_add {X Y g h} := by
     ext a i j
     exact map_add f _ _
+
+/-- The functor of the equivalence of a ring isomorphism is additive. -/
+instance (f : R ≃+* S) : (mapEquivalence P f).functor.Additive :=
+  inferInstanceAs (mapFunctor P f.toRingHom).Additive
 
 /-- Base change is semilinear on morphisms with respect to its ring homomorphism. -/
 @[simp]
@@ -423,6 +575,10 @@ variable (P : FSymbols R N) (f : R →+* S)
 /-- Base change of the monoidal model is additive. -/
 instance : (baseChange P f).Additive :=
   inferInstanceAs (mapFunctor P.toPreFSymbols f).Additive
+
+/-- The functor of the monoidal equivalence of a ring isomorphism is additive. -/
+instance (f : R ≃+* S) : (baseChangeEquivalence P f).functor.Additive :=
+  inferInstanceAs (baseChange P f.toRingHom).Additive
 
 /-- Base change of the monoidal model is semilinear on morphisms. -/
 @[simp]

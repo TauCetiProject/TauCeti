@@ -281,9 +281,17 @@ def gaugeCoreMonoidal :
     exact channelMatrix_comm _ (fun _ ↦ 1) f c
   associativity X Y Z := by
     funext d
+    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
+    have hl : leftEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X)
+        ((changeFunctor _ (g • P).toPreFSymbols).obj Y)
+        ((changeFunctor _ (g • P).toPreFSymbols).obj Z) d = leftEquiv X Y Z d :=
+      leftEquiv_mk_basis _ X Y Z d
+    have hr : rightEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X)
+        ((changeFunctor _ (g • P).toPreFSymbols).obj Y)
+        ((changeFunctor _ (g • P).toPreFSymbols).obj Z) d = rightEquiv X Y Z d :=
+      rightEquiv_mk_basis _ X Y Z d
     simp only [comp_apply, changeFunctor_map, whiskerRight_apply, whiskerLeft_apply,
-      associator_hom_apply, leftEquiv_changeFunctor_obj, rightEquiv_changeFunctor_obj,
-      gaugeTensorator_hom_apply]
+      associator_hom_apply, hl, hr, gaugeTensorator_hom_apply]
     -- `X ⊗ Y` is `tensorObj X Y`, and `changeFunctor` keeps the bases, both by definition.
     exact gaugeTensorator_associativity g P X Y Z d
   left_unitality X := by
@@ -292,8 +300,11 @@ def gaugeCoreMonoidal :
     rw [MonoidalCategory.id_whiskerRight]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
+    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
+    have hX : leftUnitorEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X) c =
+        leftUnitorEquiv X c := leftUnitorEquiv_mk_basis _ X c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, leftUnitor_hom_apply,
-      leftUnitor_hom_apply, leftUnitorEquiv_changeFunctor_obj]
+      leftUnitor_hom_apply, hX]
     have h := channelMatrix_unit_left (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_left]
       exact transpose_one)
@@ -305,8 +316,11 @@ def gaugeCoreMonoidal :
     rw [MonoidalCategory.whiskerLeft_id]
     refine Eq.trans ?_ (Category.id_comp _).symm
     funext c
+    -- `changeFunctor` sends `X` to `⟨X.basis⟩` by definition.
+    have hX : rightUnitorEquiv ((changeFunctor _ (g • P).toPreFSymbols).obj X) c =
+        rightUnitorEquiv X c := rightUnitorEquiv_mk_basis _ X c
     rw [comp_apply, changeFunctor_map, gaugeTensorator_hom_apply, rightUnitor_hom_apply,
-      rightUnitor_hom_apply, rightUnitorEquiv_changeFunctor_obj]
+      rightUnitor_hom_apply, hX]
     have h := channelMatrix_unit_right (fun a b c ↦ (g.val a b c).invᵀ) X (c := c) (by
       rw [FusionRules.gaugeGroup.unit_right]
       exact transpose_one)
