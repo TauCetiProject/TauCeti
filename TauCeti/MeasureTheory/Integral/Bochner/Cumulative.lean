@@ -9,6 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.VectorMeasure.WithDensity
+import TauCeti.MeasureTheory.VectorMeasure.DistributionFunction
 
 /-!
 # Cumulative Bochner integrals on ordered spaces
@@ -159,20 +161,12 @@ theorem isRightContinuous_integral_Ioc [FirstCountableTopology ι] {a : ι}
   intro t
   by_cases ht : ∃ T, t < T
   · obtain ⟨T, hT⟩ := ht
-    simp_rw [ContinuousWithinAt, ← integral_indicator measurableSet_Ioc]
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun s => ‖(Ioc a T).indicator f s‖) (Eventually.of_forall fun u =>
-        (aestronglyMeasurable_indicator_iff measurableSet_Ioc).2 (hf u).aestronglyMeasurable) ?_
-      ((hf T).integrable_indicator measurableSet_Ioc).norm (ae_of_all _ fun s => ?_)
-    · filter_upwards [Ioo_mem_nhdsGT hT] with u hu
-      exact ae_of_all _ fun s =>
-        norm_indicator_le_of_subset (Ioc_subset_Ioc_right hu.2.le) f s
-    · refine tendsto_const_nhds.congr' ?_
-      rcases le_or_gt s t with hs | hs
-      · filter_upwards [self_mem_nhdsWithin] with u hu
-        simp [indicator, hs, hs.trans (le_of_lt hu)]
-      · filter_upwards [Ioo_mem_nhdsGT hs] with u hu
-        simp [indicator, hs.not_ge, hu.2.not_ge]
+    have h_eq : EqOn (fun u => ∫ s in Ioc a u, f s ∂μ)
+        (fun u => (μ.restrict (Ioc a T)).withDensityᵥ f (Iic u)) (Iic T) := fun u hu => by
+      simp only [withDensityᵥ_apply (hf T) measurableSet_Iic,
+        Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ioc_of_le hu]
+    exact (VectorMeasure.continuousWithinAt_Ioi_apply_Iic _ t).congr_of_eventuallyEq
+      (h_eq.eventuallyEq_of_mem (mem_nhdsWithin_of_mem_nhds (Iic_mem_nhds hT))) (h_eq hT.le)
   · have hempty : Ioi t = ∅ := eq_empty_of_forall_notMem fun b hb ↦ ht ⟨b, hb⟩
     simp [ContinuousWithinAt, hempty]
 
