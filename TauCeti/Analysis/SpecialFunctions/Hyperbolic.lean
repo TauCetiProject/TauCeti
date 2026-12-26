@@ -52,6 +52,8 @@ derivative. These facts support changes of variable in hypergeometric differenti
   because that derivative is at most `1`.
 * `Real.tanh_half` — `tanh (x / 2) = (exp x - 1) / (exp x + 1)`.
 * `Real.tendsto_tanh_atTop` and `Real.tendsto_tanh_atBot` — `Real.tanh` tends to `±1` at `±∞`.
+* `Real.mul_tanh_pow_nonneg` — `x * tanh y ^ n` is nonnegative for odd `n` when `x` and `y`
+  have the same sign.
 * `Real.hasDerivAt_inv_cosh` — the derivative of `(cosh x)⁻¹` is `-tanh x * (cosh x)⁻¹`.
 * `Real.one_add_exp_two_mul`, `Real.one_add_tanh`, `Real.one_sub_tanh`,
   `Real.one_sub_tanh_div_two`, `Real.one_add_tanh_div_two`, `Real.one_add_tanh_le` and
@@ -282,6 +284,15 @@ theorem tendsto_tanh_atTop : Filter.Tendsto tanh Filter.atTop (nhds 1) := by
 theorem tendsto_tanh_atBot : Filter.Tendsto tanh Filter.atBot (nhds (-1)) := by
   simpa [Function.comp_def, tanh_neg] using
     (tendsto_tanh_atTop.comp Filter.tendsto_neg_atBot_atTop).neg
+
+/-- An odd power of `tanh y` has the sign of `y`, so its product with any `x` of the same sign as
+`y` is nonnegative. -/
+theorem mul_tanh_pow_nonneg {x y : ℝ} (h : 0 ≤ x * y) {n : ℕ} (hn : Odd n) :
+    0 ≤ x * tanh y ^ n := by
+  rcases mul_nonneg_iff.1 h with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · exact mul_nonneg hx (pow_nonneg (tanh_nonneg_iff.2 hy) n)
+  · refine mul_nonneg_of_nonpos_of_nonpos hx (hn.pow_nonpos ?_)
+    exact not_lt.1 fun h' ↦ hy.not_gt (tanh_pos_iff.1 h')
 
 /-- `1 + tanh x = exp x / cosh x`, since `cosh x + sinh x = exp x`. -/
 theorem one_add_tanh (x : ℝ) : 1 + tanh x = exp x / cosh x := by
