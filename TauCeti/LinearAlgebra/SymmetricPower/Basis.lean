@@ -34,6 +34,8 @@ orderings of an unordered tuple differ by a permutation.
 
 ## Main results
 
+* `SymmetricPower.map_tprodOfSym`: a linear map `f` sends the pure symmetric tensor listed by `s` in
+  a family `v` to the one listed by `s` in the family `fun k ↦ f (v k)`.
 * `Module.Basis.map_symmetricPower_of_apply`: an endomorphism diagonal in a basis is
   diagonal in the induced basis of the symmetric power, with eigenvalue the product of the
   eigenvalues listed by the index.
@@ -93,6 +95,14 @@ theorem tprodOfSym_ofFn (v : κ → M) (f : Fin n → κ) :
   obtain ⟨σ, hσ⟩ := Sym.ofFn_eq_ofFn_iff.1 (ofFn_orderOfSym (Sym.ofFn f))
   conv_rhs => rw [← hσ]
   exact (tprod_equiv (R := R) σ fun i => v (orderOfSym (Sym.ofFn f) i)).symm
+
+/-- A linear map `f` sends the pure symmetric tensor listed by `s` in a family `v` to the one listed
+by `s` in the family `fun k ↦ f (v k)`. -/
+@[simp]
+theorem map_tprodOfSym {N : Type*} [AddCommMonoid N] [Module R N] (f : M →ₗ[R] N) (v : κ → M)
+    (s : Sym κ n) : map f (tprodOfSym R v s) = tprodOfSym R (fun k ↦ f (v k)) s := by
+  obtain ⟨w, rfl⟩ := Sym.ofFn_surjective s
+  simp only [tprodOfSym_ofFn, map_tprod]
 
 /-! ### The coordinate map in a basis -/
 
