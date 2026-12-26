@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.Foata.Basic
-public import TauCeti.Combinatorics.Enumerative.WordsOfContent.Basic
+public import TauCeti.Combinatorics.Enumerative.WordsOfContent.Standardize
 public import TauCeti.RingTheory.Polynomial.GaussianBinomial.Multinomial
 import TauCeti.Data.Fintype.Fiber.Basic
 import TauCeti.GroupTheory.Perm.Rearrangement
@@ -26,6 +26,10 @@ counted `∏ a, m_a!` times. For the major index it follows from Foata's map `Tu
 bijection of the words with content `M` and turns the major index into the number of inversions
 (`Tuple.card_univ_inversions_foata`).
 
+Standardization carries the first sum over to permutations: the same coefficient counts by
+inversions the permutations of `Fin n` whose descents are positions where the increasing list of `M`
+goes up.
+
 ## Main results
 
 * `Tuple.bijOn_foata_wordsOfContent`: Foata's map is a bijection of the words with content `M`.
@@ -33,6 +37,9 @@ bijection of the words with content `M` and turns the major index into the numbe
   `TauCeti.sum_wordsOfContent_pow_maj_descentSet`: the generating functions of the inversions and
   of the major index over the words with content `M` are the Gaussian multinomial coefficient of the
   multiplicities of `M`.
+* `TauCeti.sum_descentSet_subset_sortAscents_pow_card_inversions`: the same coefficient is the
+  generating function of the inversions over the permutations whose descents are positions where the
+  increasing list of `M` goes up.
 * `TauCeti.sum_wordsOfContent_replicate_add_replicate_pow_card_inversions`: for `j` letters `a` and
   `k` letters `b` the generating function of the inversions is the Gaussian binomial `[j + k  j]_q`.
 
@@ -112,6 +119,25 @@ theorem sum_wordsOfContent_pow_maj_descentSet (q : R) (hM : M.card = n) :
   rw [← sum_wordsOfContent_pow_card_inversions q hM]
   have h := Tuple.bijOn_foata_wordsOfContent n M
   exact sum_nbij Tuple.foata h.mapsTo h.injOn h.surjOn fun w _ ↦ by simp
+
+/-- **Inversions of permutations with restricted descents**: over the permutations of `Fin n`
+all of whose descents are positions where the increasing list of `M` goes up, the generating
+function of the number of inversions is the Gaussian multinomial coefficient of the multiplicities
+of the letters in `M`. -/
+theorem sum_descentSet_subset_sortAscents_pow_card_inversions (q : R) (hM : M.card = n) :
+    ∑ σ ∈ {σ : Equiv.Perm (Fin n) | descentSet σ ⊆ M.sortAscents}, q ^ #(univ.inversions σ) =
+      M.toFinsupp.qMultinomial q := by
+  rw [← sum_wordsOfContent_pow_card_inversions q hM]
+  have h := bijOn_standardize_wordsOfContent hM
+  -- The inverse of the standardization of `w` has as many inversions as `w`.
+  refine (sum_nbij (fun w ↦ (Tuple.standardize w)⁻¹)
+    (fun w hw ↦ (mem_filter_univ _).2 (h.mapsTo hw)) (inv_injective.comp_injOn h.injOn)
+    (fun σ hσ ↦ ?_) fun w _ ↦ ?_).symm
+  · obtain ⟨w, hw, hσw⟩ := h.surjOn (a := σ⁻¹) (by
+      simpa only [Set.mem_ofPred_eq, inv_inv] using (mem_filter_univ σ).1 hσ)
+    exact ⟨w, hw, inv_eq_iff_eq_inv.2 hσw⟩
+  · rw [← Tuple.inversions_standardize w univ]
+    simpa using congrArg (q ^ ·) (card_inversions_map_symm (Tuple.standardize w) univ).symm
 
 /-- **Inversions of words in two letters**: over the words with `j` letters `a` and `k` letters `b`,
 the generating function of the number of inversions is the Gaussian binomial `[j + k  j]_q`. -/
