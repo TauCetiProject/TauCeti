@@ -30,8 +30,8 @@ terms of `P` are flat, a short exact sequence of coefficients gives a long exact
 projective resolution of a module `M` this is `Tor(N, M)`; for `P` a K-flat cochain complex of
 modules, `N ⊗_A P` computes the derived tensor product of `N` with `P`.
 
-For any `P`, the complex `N ⊗_A P` for a module `N` over an `A`-algebra `S` can be computed over `S`,
-from the extension of scalars of `P`.
+For any `P` and a module `N` over an `A`-algebra `S`, the complex `N ⊗_A P` can be computed over
+`S`, from the extension of scalars of `P`.
 
 The functor `N ↦ N ⊗_A P` is `HomologicalComplex.tensorCoefficients P`, in
 `TauCeti.Algebra.Homology.Monoidal.Tensor.Coefficients`.
@@ -301,10 +301,9 @@ theorem isZero_homologyCoefficients_X₃_of_injective {i j : ι} (h : c.Rel i j)
     IsZero ((P.homologyCoefficients i).obj S.X₃) := by
   obtain ⟨δ, hg, hδ⟩ := P.exists_exact_exact_homologyCoefficients hP hS h
   have := ModuleCat.subsingleton_of_isZero h₂
-  have : Subsingleton ((P.homologyCoefficients i).obj S.X₃) := subsingleton_of_forall_eq 0 fun x ↦ by
-    obtain ⟨y, rfl⟩ := (hg x).1 (hf (by rw [(hδ _).2 ⟨x, rfl⟩, map_zero]))
-    rw [Subsingleton.elim y 0, map_zero]
-  exact ModuleCat.isZero_of_subsingleton _
+  refine @ModuleCat.isZero_of_subsingleton _ _ _ (subsingleton_of_forall_eq 0 fun x ↦ ?_)
+  obtain ⟨y, rfl⟩ := (hg x).1 (hf (by rw [(hδ _).2 ⟨x, rfl⟩, map_zero]))
+  rw [Subsingleton.elim y 0, map_zero]
 
 /-- If homology with coefficients vanishes for the middle term of a short exact sequence in degree
 `i` and for the first term in the next degree `j`, then it vanishes for the last term in degree
