@@ -29,6 +29,8 @@ finite groups: there it controls the orders of all finite subgroups at once.
 * `TauCeti.isUnit_natCard_iff_forall_isUnit_orderOf`: `#G` is a unit of `k` exactly when the
   order of every element of `G` is.
 * `TauCeti.isUnit_natCard_of_isUnit_exponent`: `#G` is a unit of `k` if the exponent of `G` is.
+* `Subgroup.natCast_orderOf_ne_zero`, and its additive counterpart: if the order of a subgroup is
+  nonzero in a semiring, then so is the order of each of its elements.
 * `Group.not_dvd_natCard_of_pow_eq_one` and `AddGroup.not_dvd_natCard_of_nsmul_eq_zero`: a prime
   not dividing an exponent `n` of a finite group does not divide its order.
 -/
@@ -64,6 +66,14 @@ theorem isUnit_natCard_of_isUnit_exponent {G k : Type*} [Group G] [Finite G] [Co
     (h : IsUnit (Monoid.exponent G : k)) : IsUnit (Nat.card G : k) :=
   isUnit_natCard_iff_forall_isUnit_orderOf.2 fun g ↦
     isUnit_of_dvd_unit (Nat.cast_dvd_cast (Monoid.order_dvd_exponent g)) h
+
+/-- If the order of a subgroup is nonzero in a semiring, then so is the order of each of its
+elements. -/
+@[to_additive /-- If the order of an additive subgroup is nonzero in a semiring, then so is the
+additive order of each of its elements. -/]
+theorem _root_.Subgroup.natCast_orderOf_ne_zero {G A : Type*} [Group G] [Semiring A]
+    (H : Subgroup G) {g : G} (hg : g ∈ H) (hH : (Nat.card H : A) ≠ 0) : (orderOf g : A) ≠ 0 :=
+  ne_zero_of_dvd_ne_zero hH (Nat.cast_dvd_cast (H.orderOf_dvd_natCard hg))
 
 /-- **A prime not dividing the exponent does not divide the order.** If a finite group `G` is
 killed by `n` and the prime `p` does not divide `n`, then `p` does not divide `#G` (Cauchy). -/

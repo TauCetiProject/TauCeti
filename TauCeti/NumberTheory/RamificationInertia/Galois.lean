@@ -212,9 +212,9 @@ the decomposition group of `σ • Q` is the conjugate of that of `Q` by `σ`. -
 theorem forall_stabilizer_le_normalCore_iff (p : Ideal A) (H : Subgroup G) :
     (∀ Q ∈ p.primesOver B, stabilizer G Q ≤ H.normalCore) ↔
       ∀ Q ∈ p.primesOver B, stabilizer G Q ≤ H := by
-  refine ⟨fun h Q hQ ↦ (h Q hQ).trans H.normalCore_le, fun h Q ⟨_, _⟩ g hg σ ↦ ?_⟩
-  refine h (σ • Q) ⟨inferInstance, inferInstance⟩ ?_
-  rw [mem_stabilizer_iff, mul_smul, mul_smul, inv_smul_smul, mem_stabilizer_iff.1 hg]
+  refine ⟨fun h Q hQ ↦ (h Q hQ).trans H.normalCore_le, fun h Q ⟨_, _⟩ ↦ ?_⟩
+  exact TauCeti.MulAction.stabilizer_le_normalCore_iff.2 fun σ ↦
+    h (σ • Q) ⟨inferInstance, inferInstance⟩
 
 end Conjugation
 

@@ -357,8 +357,7 @@ over `R`. -/
 theorem indecomposable_matlisDualObj_iff (hM : IsFiniteLength R M) :
     Indecomposable (matlisDualObj R E M) ↔ Indecomposable M :=
   (TauCeti.indecomposable_iff_of_bijective_of_map_comp (matlisDualMap R E)
-    (bijective_matlisDualMap hE hM) ((matlisDual R E).map_id _)
-    ((matlisDual R E).map_zero _ _) fun f g ↦ (matlisDual R E).map_comp g.op f.op).symm
+    (bijective_matlisDualMap hE hM) fun f g ↦ (matlisDual R E).map_comp g.op f.op).symm
 
 variable {N N' : ModuleCat.{max v w} Aᵐᵒᵖ}
 
@@ -442,8 +441,7 @@ over `R`. -/
 theorem indecomposable_matlisDualOpObj_iff (hN : IsFiniteLength R N) :
     Indecomposable (matlisDualOpObj R E N) ↔ Indecomposable N :=
   (TauCeti.indecomposable_iff_of_bijective_of_map_comp (matlisDualOpMap R E)
-    (bijective_matlisDualOpMap hE hN) ((matlisDualOp R E).map_id _)
-    ((matlisDualOp R E).map_zero _ _) fun f g ↦ (matlisDualOp R E).map_comp g.op f.op).symm
+    (bijective_matlisDualOpMap hE hN) fun f g ↦ (matlisDualOp R E).map_comp g.op f.op).symm
 
 end Consequences
 

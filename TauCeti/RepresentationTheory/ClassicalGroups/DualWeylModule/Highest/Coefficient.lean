@@ -31,6 +31,8 @@ over every commutative star ring `R`. Over a field `K`, for `g ∈ GL (Fin N) K`
   over any commutative ring `R` and any matrix `g`, the diagonal Gram matrix coefficient of
   `schurMatrix μ g` at `evalVector μ hμ (p.permMatrix R)` is the product of principal minors of `g`
   on `{a | j < μ.rowLen (p a)}`.
+* `TauCeti.DualWeylModule.star_evalVector_permMatrix`: `star` fixes the evaluation vector of a
+  permutation matrix.
 * `TauCeti.DualWeylModule.evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self` and
   `TauCeti.DualWeylModule.star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self`: the
   evaluation vector of a permutation matrix has Gram norm `1`.
@@ -113,20 +115,26 @@ theorem evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*} [Com
     evalVector_permMatrix_dotProduct_gramMatrix_mulVec_schurMatrix_eq_prod hμ p
       (1 : Matrix (Fin N) (Fin N) R)
 
+/-- Over a commutative star ring `R`, `star` fixes the evaluation vector of a permutation matrix. -/
+@[simp]
+theorem star_evalVector_permMatrix {R : Type*} [CommRing R] [StarRing R] (p : Equiv.Perm (Fin N)) :
+    star (evalVector μ hμ (p.permMatrix R)) = evalVector μ hμ (p.permMatrix R) := by
+  -- the entries of a permutation matrix are `0` and `1`, and the evaluation vector commutes with
+  -- the ring homomorphism `starRingEnd R` (`TauCeti.DualWeylModule.evalVector_map`)
+  have hperm : (p.permMatrix R).map (starRingEnd R) = p.permMatrix R := by
+    rw [Equiv.Perm.permMatrix, PEquiv.map_toMatrix]
+  funext T
+  have h := congrFun (evalVector_map μ hμ (starRingEnd R) (p.permMatrix R)) T
+  rw [hperm] at h
+  simpa only [Pi.star_apply, Function.comp_apply, starRingEnd_apply] using h.symm
+
 /-- The Hermitian Gram self-pairing of `evalVector μ hμ (p.permMatrix R)` is `1` over every
 commutative star ring `R`. -/
 theorem star_evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self {R : Type*} [CommRing R]
     [StarRing R] (p : Equiv.Perm (Fin N)) :
     star (evalVector μ hμ (p.permMatrix R)) ⬝ᵥ
         (gramMatrix R N μ *ᵥ evalVector μ hμ (p.permMatrix R)) = 1 := by
-  have hperm : (p.permMatrix R).map (starRingEnd R) = p.permMatrix R := by
-    rw [Equiv.Perm.permMatrix, PEquiv.map_toMatrix]
-  have hstar : star (evalVector μ hμ (p.permMatrix R)) = evalVector μ hμ (p.permMatrix R) := by
-    funext T
-    have h := congrFun (evalVector_map μ hμ (starRingEnd R) (p.permMatrix R)) T
-    rw [hperm] at h
-    simpa only [Pi.star_apply, Function.comp_apply, starRingEnd_apply] using h.symm
-  rw [hstar, evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self]
+  rw [star_evalVector_permMatrix, evalVector_permMatrix_dotProduct_gramMatrix_mulVec_self]
 
 /-- **Highest coefficient for `schurMatrix`:** over any field `K`, for an invertible matrix
 `g : Matrix (Fin N) (Fin N) K` and permutation `p`, the diagonal Gram matrix coefficient of

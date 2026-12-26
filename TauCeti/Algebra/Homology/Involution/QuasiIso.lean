@@ -95,23 +95,6 @@ private lemma comp_d_coeff_eq_zero_of_forall_lt {n m : ℤ} (h : m + 1 = n) {A :
     φ ≫ (X.homotopyFixedPoints T hT).d n m ≫ X.homotopyFixedPointsCoeff T hT m s = 0 := by
   rw [comp_d_coeff_of_forall_lt h fun t ht ↦ hφ t (ht.trans hs), reassoc_of% (hφ s hs), zero_comp]
 
-/-- The element of `X^{hC₂}` in degree `n` with a single nonzero coefficient, `u` in position
-`k`. -/
-private noncomputable def singleCoeff (hT : T ≫ T = 𝟙 X) {n : ℤ} {A : C} (k : ℕ)
-    (u : A ⟶ X.X (n + k)) : A ⟶ (X.homotopyFixedPoints T hT).X n :=
-  X.homotopyFixedPointsLift T hT n (Pi.single (M := fun s : ℕ ↦ (A ⟶ X.X (n + s))) k u)
-
-@[reassoc]
-private lemma singleCoeff_coeff_self {n : ℤ} {A : C} (k : ℕ) (u : A ⟶ X.X (n + k)) :
-    singleCoeff hT k u ≫ X.homotopyFixedPointsCoeff T hT n k = u := by
-  simp [singleCoeff]
-
-@[reassoc]
-private lemma singleCoeff_coeff_of_lt {n : ℤ} {A : C} {k s : ℕ} (hs : s < k)
-    (u : A ⟶ X.X (n + k)) :
-    singleCoeff hT k u ≫ X.homotopyFixedPointsCoeff T hT n s = 0 := by
-  simp [singleCoeff, Pi.single_eq_of_ne hs.ne]
-
 /-- A sequence `φ_k` of elements of `X^{hC₂}` such that `φ_{k + 1}` and `φ_k` have the same
 coefficients in positions below `k` has a limit. -/
 private lemma exists_forall_lt_coeff_eq_zero {n : ℤ} {A : C}
@@ -174,19 +157,22 @@ private lemma exists_correction {i l m n : ℤ} (him : i + 1 = m) (hmn : m + 1 =
         (epi_homologyMap_iff_up_to_refinements f _ _ _ hl hn).1 he _
           (by rw [← hxy, hx₁, zero_comp])
       exact ⟨A', π, hπ, u, v, by rw [hx₁, hu, comp_zero], hv⟩
-  have hu₀ : ∀ s < k, singleCoeff hT k u ≫ X.homotopyFixedPointsCoeff T hT n s = 0 :=
-    fun s hs ↦ singleCoeff_coeff_of_lt hs u
-  have hv₀ : ∀ s < k, singleCoeff hT' k v ≫ Y.homotopyFixedPointsCoeff T' hT' l s = 0 :=
-    fun s hs ↦ singleCoeff_coeff_of_lt hs v
-  refine ⟨A', π, inferInstance, singleCoeff hT k u, singleCoeff hT' k v, fun s hs ↦ ?_⟩
+  have hu₀ : ∀ s < k,
+      X.homotopyFixedPointsSingle T hT n k u ≫ X.homotopyFixedPointsCoeff T hT n s = 0 :=
+    fun s hs ↦ X.homotopyFixedPointsSingle_coeff_of_ne T hT n hs.ne u
+  have hv₀ : ∀ s < k,
+      Y.homotopyFixedPointsSingle T' hT' l k v ≫ Y.homotopyFixedPointsCoeff T' hT' l s = 0 :=
+    fun s hs ↦ Y.homotopyFixedPointsSingle_coeff_of_ne T' hT' l hs.ne v
+  refine ⟨A', π, inferInstance, X.homotopyFixedPointsSingle T hT n k u,
+    Y.homotopyFixedPointsSingle T' hT' l k v, fun s hs ↦ ?_⟩
   simp only [Preadditive.sub_comp, Category.assoc, homotopyFixedPointsMap_f_coeff]
   rcases Nat.lt_succ_iff_lt_or_eq.1 hs with hs | rfl
   · rw [hx₀ s hs, comp_d_coeff_eq_zero_of_forall_lt hmn hu₀ hs, hy₀ s hs,
       comp_d_coeff_eq_zero_of_forall_lt hnl hv₀ hs, reassoc_of% (hu₀ s hs)]
     simp
   · rw [comp_d_coeff_of_forall_lt hmn hu₀, comp_d_coeff_of_forall_lt hnl hv₀,
-      singleCoeff_coeff_self_assoc, singleCoeff_coeff_self_assoc, singleCoeff_coeff_self_assoc,
-      hu, hv]
+      homotopyFixedPointsSingle_coeff_self_assoc, homotopyFixedPointsSingle_coeff_self_assoc,
+      homotopyFixedPointsSingle_coeff_self_assoc, hu, hv]
     simp
 
 /-- A pair `(x, y)` satisfying `d x = 0` and `f x = d y` in positions below `k` is, up to a

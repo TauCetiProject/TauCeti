@@ -217,4 +217,14 @@ theorem smooth_restrict_iff_le_fiberSubsetOpen (f : X ⟶ S) [LocallyOfFinitePre
     Smooth (f ∣_ U) ↔ U ≤ f.fiberSubsetOpen f.smoothLocus := by
   rw [smooth_restrict_iff_preimage_le_smoothLocus, le_fiberSubsetOpen_iff]
 
+/-- **Smoothness along fibres is invariant under isomorphisms of the source.** For an isomorphism
+`e : Y ⟶ X`, the composite `e ≫ f` is smooth at every point over a set `t ⊆ S` exactly when `f`
+is. -/
+theorem preimage_subset_smoothLocus_comp_iff_of_isIso {Y : Scheme.{u}} (e : Y ⟶ X) [IsIso e]
+    (f : X ⟶ S) [LocallyOfFinitePresentation f] (t : Set S) :
+    (e ≫ f) ⁻¹' t ⊆ (e ≫ f).smoothLocus ↔ f ⁻¹' t ⊆ f.smoothLocus := by
+  rw [← preimage_smoothLocus_eq, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp,
+    Scheme.Hom.coe_preimage]
+  exact Set.preimage_subset_preimage_iff (by simp [e.surjective.range_eq])
+
 end AlgebraicGeometry.Scheme.Hom

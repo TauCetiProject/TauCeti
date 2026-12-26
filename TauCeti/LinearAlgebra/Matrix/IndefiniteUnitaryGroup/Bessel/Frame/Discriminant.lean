@@ -40,6 +40,8 @@ spans disjoint is `TauCeti.disjoint_range_besselFrameMatrix` with
   `Z` is singular.
 * `TauCeti.besselFrameDiscriminant_eq_zero_iff_not_disjoint`: the frame discriminant vanishes
   exactly when the spans of `f` and `γ f` meet in a nonzero vector.
+* `TauCeti.exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero`: if `Z y = 0`, then
+  `γ f y` lies in the span of `f`.
 
 ## References
 
@@ -48,7 +50,9 @@ and `New.Filling.termDisc_eq_zero_of_det_eq_zero` (`src/New/Spanning/Unfolding/T
 `New.Filling.termDisc_eq_zero_iff_exists`, `New.Filling.termDisc_eq_zero_of_inf_ne_bot`
 (`src/New/Spanning/Unfolding/Link.lean`) in
 https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0, Copyright
-2026 Anthropic, PBC), which descends from lsernau/grh-lean. There these are stated for the
+2026 Anthropic, PBC), which descends from lsernau/grh-lean; the last result is adapted from part
+of the proof of `New.Filling.CharsAgree.leadingMinor_ne_zero`
+(`src/New/Spanning/Unfolding/Climbing.lean`) at the same commit. There these are stated for the
 rational points of the unitary group over a CM field, and the vanishing on singular `Z` is read off
 at an infinite place; here the positivity is the anisotropy of `diag(1_κ, N)`.
 -/
@@ -136,6 +140,34 @@ private theorem eq_zero_of_mul_add_eq_zero
     simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
     ring)
   exact ⟨funext fun i ↦ congr_fun hv (.inl i), congr_fun hv (.inr ())⟩
+
+/-- Let `diag(1_κ, N)` be anisotropic and let `γ` preserve the split form of `diag(1_κ, -N)`. If
+`Z y = 0` for the frame Gram matrix `Z` of `γ`, then `γ f y` is a combination `f x` of the frame
+`f = (e₀, …, e_{ϱ-1}, z)`. -/
+theorem exists_besselFrameMatrix_mulVec_eq_of_frameGram_mulVec_eq_zero
+    (hpos : ∀ v : κ ⊕ Unit → K, star v ⬝ᵥ middleGram (-N) *ᵥ v = 0 → v = 0)
+    (hγ : γᴴ * splitGram ϱ (middleGram N) * γ = splitGram ϱ (middleGram N))
+    {y : Fin (ϱ + 1) → K} (hZ : frameGram (middleGram N) γ *ᵥ y = 0) :
+    ∃ x, besselFrameMatrix *ᵥ x = γ *ᵥ (besselFrameMatrix *ᵥ y) := by
+  have hZ' : frameGram (middleGram N) γ *ᵥ y = Pi.single (Fin.last ϱ) 0 := by
+    rw [hZ, Pi.single_zero]
+  have he := apply_eStar_eq_zero_of_frameGram_mulVec_eq_single (middleGram N) hZ'
+  obtain ⟨w, hw⟩ : ∃ w, γ *ᵥ (besselFrameMatrix *ᵥ y) = w := ⟨_, rfl⟩
+  rw [hw] at he
+  -- The rows of `Z y = 0` say that `w` is orthogonal to the frame.
+  have hv (b : Fin (ϱ + 1)) : (splitGram ϱ (middleGram N) *ᵥ w) (besselFrame b) = 0 := by
+    rw [← hw, ← frameGram_mulVec_apply, hZ, Pi.zero_apply]
+  -- The norm of `w` is that of `f y`, so `⟨w₀, w₀⟩ + N * star y_z * y_z = 0` and `w₀ = 0`.
+  have hnorm : star w ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ w =
+      star (besselFrameMatrix (κ := κ) *ᵥ y) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ
+        (besselFrameMatrix *ᵥ y) := by
+    rw [← hw, ← star_dotProduct_conjTranspose_mul_mul_mulVec, hγ]
+  rw [star_dotProduct_splitGram_mulVec_of_besselFrame_orthogonal w hv,
+    besselFrameMatrix_eq_submatrix, star_mulVec_dotProduct_splitGram_mulVec_besselFrame] at hnorm
+  have hw₀ := (eq_zero_of_mul_add_eq_zero hpos (t := y (Fin.last ϱ))
+    (by linear_combination N * hnorm)).1
+  exact ⟨w ∘ besselFrame,
+    (besselFrameMatrix_mulVec_comp_besselFrame he fun i ↦ congr_fun hw₀ i).trans hw.symm⟩
 
 /-- If the form `diag(1_κ, N)` of the positive space is anisotropic, `N` is self-adjoint and `γ`
 preserves the split form of `diag(1_κ, -N)`, then the frame discriminant of `γ` vanishes when the
