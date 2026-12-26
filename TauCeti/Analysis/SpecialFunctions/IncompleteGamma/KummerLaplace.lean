@@ -12,7 +12,6 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.LaplaceTransform.BinomialKernel.Ray
-import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
@@ -173,15 +172,11 @@ theorem integrableOn_exp_neg_mul_mul_exp_mul_I_mul_pow_mul_one_add_cpow_Ioi (c :
       (fun r : ℝ =>
         cexp (-z * (r * cexp (θ * I))) * (r * cexp (θ * I)) ^ c * (1 + r * cexp (θ * I)) ^ d)
       (Ioi 0) := by
-  set η := (z * cexp (θ * I)).re / 2
-  have hη : 0 < η := half_pos hre
-  refine Integrable.mono'
-    ((integrableOn_exp_mul_Ioi (neg_lt_zero.mpr hη) 0).const_mul
-      (kummerLaplaceMajorantConst c d |θ| η))
-    ((continuousOn_kummerLaplaceRayIntegrand c d z hθ).mono Ioi_subset_Ici_self
-      |>.aestronglyMeasurable measurableSet_Ioi)
-    (ae_restrict_of_forall_mem measurableSet_Ioi fun r hr => ?_)
-  exact norm_kummerLaplaceRayIntegrand_le c d hθ le_rfl hη (by dsimp only [η]; linarith) hr.out.le
+  refine (TauCeti.integrableOn_cexp_neg_mul_smul_ray_cpow_mul_one_add_cpow (a := c + 1)
+    (by simp only [add_re, natCast_re, one_re]; positivity) d hθ hre).congr_fun (fun r _ ↦ ?_)
+    measurableSet_Ioi
+  simp only [smul_eq_mul, add_sub_cancel_right, cpow_natCast]
+  ring_nf
 
 /-- For `0 < z.re`, the Kummer-Laplace integrand `t ↦ cexp (-z * t) * t ^ c * (1 + t) ^ d` is
 Bochner-integrable on `(0, ∞)`. -/
@@ -219,10 +214,8 @@ theorem kummerLaplace_eq_ray_integral (c : ℕ) (d : ℂ) {z : ℂ} (hz : z ∈ 
   have hθ₀ : |-(z.arg / 2)| < π :=
     ((abs_neg _).trans_le (abs_arg_div_two_le_pi_div_two z)).trans_lt (half_lt_self Real.pi_pos)
   have h₀ : |z.arg + -(z.arg / 2)| < π / 2 := by
-    rw [show z.arg + -(z.arg / 2) = z.arg / 2 by ring, abs_div, abs_two]
-    exact div_lt_div_of_pos_right
-      (abs_lt.2 ⟨neg_pi_lt_arg z, arg_lt_pi_iff.2 (mem_slitPlane_iff.1 hz |>.imp_left le_of_lt)⟩)
-      two_pos
+    rw [show z.arg + -(z.arg / 2) = z.arg / 2 by ring]
+    exact abs_arg_div_two_lt_pi_div_two (slitPlane_arg_ne_pi hz)
   -- the general rotation theorem for the binomial kernel, at `a = c + 1` and `ζ = log z`
   have h := TauCeti.eqOn_rayLaplace_cpow_mul_one_add_cpow (c + 1) d hθ₀ hθ
     (x := log z) ⟨by rwa [log_im], by rwa [log_im]⟩

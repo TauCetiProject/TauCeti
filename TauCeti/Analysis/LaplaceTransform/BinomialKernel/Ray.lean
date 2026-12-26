@@ -152,8 +152,8 @@ private theorem integrableOn_kernel_ray_Ioi_two (a c : ℂ) (θ : ℝ) {w : ℂ}
     rw [hnorm, norm_one, add_comm] at this
     linarith
   have hup : ‖1 + (r : ℂ) * cexp (θ * I)‖ ≤ 2 * r := by
-    have := norm_add_le 1 ((r : ℂ) * cexp (θ * I))
-    rw [hnorm, norm_one] at this
+    refine (norm_one_add_ofReal_mul_exp_mul_I_le θ r).trans ?_
+    rw [abs_of_pos hr0]
     linarith
   have h₁ : ‖((r : ℂ) * cexp (θ * I)) ^ (a - 1)‖ ≤
       r ^ |(a - 1).re| * Real.exp (π * |(a - 1).im|) := by
