@@ -262,11 +262,10 @@ def commutatorQuotientEquiv :
           (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆.subgroupOf
             (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker ≃*
       specialIdealAlgebraicK1 I.toTwoSided :=
-  (QuotientGroup.quotientMulEquivOfEq (by
-    rw [commutator_top_ker_map_quotientMk I hn, ← map_ker_mkSL I hn, Subgroup.subgroupOf,
-      Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _)])).trans
-    (QuotientGroup.quotientKerEquivOfSurjective (mkSL n I)
-      (mkSL_surjective (hasStableRangeLE_two_of_dimensionLEOne A) (Nat.le_of_succ_le hn)))
+  QuotientGroup.liftEquiv _
+    (mkSL_surjective (hasStableRangeLE_two_of_dimensionLEOne A) (Nat.le_of_succ_le hn)) (by
+      rw [commutator_top_ker_map_quotientMk I hn, ← map_ker_mkSL I hn, Subgroup.subgroupOf,
+        Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _)])
 
 /-- The isomorphism `SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆ ≃* SK₁(A, I)` sends the coset of `g` to the
 class of `g`. -/
@@ -274,7 +273,7 @@ class of `g`. -/
 theorem commutatorQuotientEquiv_mk
     (g : (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
     commutatorQuotientEquiv I hn (QuotientGroup.mk g) = mkSL n I g :=
-  (rfl)
+  QuotientGroup.liftEquiv_mk ..
 
 /-- The inverse isomorphism `SK₁(A, I) ≃* SLₙ(A, I) ⧸ ⁅SLₙ(A), SLₙ(A, I)⁆` sends the class of `g`
 to the coset of `g`. -/

@@ -664,6 +664,7 @@ theorem map_eq_one_of_coe_eq_leftCornerGL_one {y : Fin n → A}
   obtain ⟨x', hx', h⟩ := leftCornerGL_one_mem fun i ↦
     transvectionUnit_mem_map_ker hkill (Fin.castSucc_ne_last i) (hy i)
   rwa [Subtype.ext (hx.trans h.symm)]
+
 include hkill in
 /-- If `κ` kills the elementary matrices at level `I`, it kills the right corner matrices
 `R(1, p) = [[1, p], [0, 1]]` at level `I`: such a matrix is the product of the first-row elementary
@@ -675,4 +676,5 @@ theorem map_eq_one_of_coe_eq_rightCornerGL_one {p : Fin n → A}
   obtain ⟨x', hx', h⟩ := rightCornerGL_one_mem fun j ↦
     transvectionUnit_mem_map_ker hkill (Fin.succ_ne_zero j).symm (hp j)
   rwa [Subtype.ext (hx.trans h.symm)]
+
 end Ideal
