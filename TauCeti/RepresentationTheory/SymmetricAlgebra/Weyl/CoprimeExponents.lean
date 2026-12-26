@@ -81,10 +81,10 @@ private lemma hasEigenvector_of_isRegularWeight [Nonempty ι] {w : P.weylGroup} 
   Module.End.hasEigenvector_iff.mpr
     ⟨Module.End.mem_eigenspace_iff.mpr ((P.weylGroupRootRep_apply w x).trans hw), hx.ne_zero⟩
 
-omit [FiniteDimensional K M] in
+omit [FiniteDimensional K M] [P.IsReduced] in
 /-- If a regular weight is an eigenvector of a Weyl-group element for a primitive `h`-th root of
 unity, then `h` is positive, unless there are no roots at all. -/
-private lemma pos_or_finrank_eq_zero (b : P.Base) {w : P.weylGroup} {x : M} {ζ : K} {h : ℕ}
+private lemma pos_or_finrank_eq_zero {w : P.weylGroup} {x : M} {ζ : K} {h : ℕ}
     (hx : P.IsRegularWeight x) (hw : w • x = ζ • x) (hζ : IsPrimitiveRoot ζ h) :
     0 < h ∨ Module.finrank K M = 0 := by
   rcases isEmpty_or_nonempty ι with hι | _
@@ -102,10 +102,10 @@ private lemma pos_or_finrank_eq_zero (b : P.Base) {w : P.weylGroup} {x : M} {ζ 
   subst h0
   exact (orderOf_pos w).ne' (Nat.eq_zero_of_zero_dvd (hζ.dvd_of_pow_eq_one _ hζn))
 
-omit [P.IsRootSystem] in
+omit [P.IsReduced] [P.IsRootSystem] in
 /-- On a zero-dimensional weight space, a basic invariant system is empty and the characteristic
 polynomial of every Weyl-group element is `1`, so it equals every product over the invariants. -/
-private lemma charpoly_eq_prod_of_finrank_eq_zero (b : P.Base)
+private lemma charpoly_eq_prod_of_finrank_eq_zero
     {f : κ → P.weylGroupRootRep.dual.symmetricAlgebraInvariants}
     (hbij : Function.Bijective (MvPolynomial.aeval (R := K) f))
     (hM : Module.finrank K M = 0) (w : P.weylGroup) (g : κ → K[X]) :
@@ -130,9 +130,9 @@ theorem charpoly_weylGroupRootRep_of_isRegularWeight_of_isPrimitiveRoot (b : P.B
     {w : P.weylGroup} {x : M} {ζ ξ : K} {h : ℕ} (hx : P.IsRegularWeight x)
     (hw : w • x = ζ • x) (hζ : IsPrimitiveRoot ζ h) (hξ : IsPrimitiveRoot ξ h) :
     (P.weylGroupRootRep w).charpoly = ∏ k, (X - C (ξ ^ (d k - 1))) := by
-  rcases P.pos_or_finrank_eq_zero b hx hw hζ with hh | hM
+  rcases P.pos_or_finrank_eq_zero hx hw hζ with hh | hM
   swap
-  · exact P.charpoly_eq_prod_of_finrank_eq_zero b hbij hM w _
+  · exact P.charpoly_eq_prod_of_finrank_eq_zero hbij hM w _
   -- Springer's formula, with the primitive root `ζ⁻¹`.
   have hc := P.charpoly_weylGroupRootRep_of_isRegularWeight_of_smul_eq b hf hbij
     (c := Units.mk0 ζ (hζ.ne_zero hh.ne')) hx hw
@@ -188,9 +188,9 @@ theorem charpoly_weylGroupRootRep_eq_prod_exp {ι M N κ : Type*} [AddCommGroup 
     (hw : w • x = ζ • x) (hζ : IsPrimitiveRoot ζ h) :
     (P.weylGroupRootRep w).charpoly =
       ∏ k, (X - C (exp (2 * Real.pi * I * ((d k - 1 : ℕ) : ℂ) / h))) := by
-  rcases P.pos_or_finrank_eq_zero b hx hw hζ with hh | hM
+  rcases P.pos_or_finrank_eq_zero hx hw hζ with hh | hM
   swap
-  · exact P.charpoly_eq_prod_of_finrank_eq_zero b hbij hM w _
+  · exact P.charpoly_eq_prod_of_finrank_eq_zero hbij hM w _
   rw [P.charpoly_weylGroupRootRep_of_isRegularWeight_of_isPrimitiveRoot b hf hbij hx hw hζ
     (isPrimitiveRoot_exp h hh.ne')]
   refine Finset.prod_congr rfl fun k _ ↦ ?_

@@ -25,7 +25,7 @@ So the induced graded isomorphism `Sym N ≃ Sym(M*)` carries the coroot invaria
 the Weyl invariants `Sym(M*)^W` (`RootPairing.map_symmetricAlgebraInvariants_weylGroupCorootRep`).
 Every system of basic invariants of `Sym(M*)^W` therefore gives one of `(Sym N)^W` with the same
 degrees, and Chevalley's theorem holds for the coroot representation too
-(`RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_base`).
+(`RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_isCrystallographic`).
 
 The coroot form is the one met in Lie theory: for a Cartan subalgebra `H` of a Lie algebra with
 nondegenerate Killing form, the Weyl group acts on `H` as the coroot space of its root system, and
@@ -45,9 +45,9 @@ the Weyl invariants of `S(H)` are the target of Chevalley's restriction theorem.
 * `RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_weylGroupRootRep_dual`: a system of
   basic invariants of `Sym(M*)^W` gives one of `(Sym N)^W` with the same degrees.
 * `RootPairing.exists_bijective_aeval_weylGroupCorootRep` and
-  `RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_base`: **Chevalley's theorem for the
-  coroot representation**, when `2` and `|W|` are invertible, and in characteristic zero for a
-  finite reduced crystallographic pairing with a base.
+  `RootPairing.exists_bijective_aeval_weylGroupCorootRep_of_isCrystallographic`:
+  **Chevalley's theorem for the coroot representation**, when `2` and `|W|` are
+  invertible, and in characteristic zero for a finite crystallographic pairing.
 
 ## References
 
@@ -192,9 +192,9 @@ theorem exists_bijective_aeval_weylGroupCorootRep [NeZero (2 : K)]
     (MvPolynomial.bijective_aeval_comp_equiv_iff e).mpr hgbij⟩
 
 /-- **Chevalley's theorem for the coroot representation in characteristic zero**, for a finite
-reduced crystallographic root pairing with a base. -/
-theorem exists_bijective_aeval_weylGroupCorootRep_of_base [CharZero K] [Finite ι]
-    [P.IsCrystallographic] [P.IsReduced] (b : P.Base) :
+crystallographic root pairing. -/
+theorem exists_bijective_aeval_weylGroupCorootRep_of_isCrystallographic [CharZero K]
+    [Finite ι] [P.IsCrystallographic] :
     ∃ f : Fin (finrank K N) → P.weylGroupCorootRep.symmetricAlgebraInvariants,
       (∀ i, ∃ d, 0 < d ∧ (f i : SymmetricAlgebra K N) ∈ homogeneousSubmodule K N d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by

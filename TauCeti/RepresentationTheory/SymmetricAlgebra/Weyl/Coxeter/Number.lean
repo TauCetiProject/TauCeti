@@ -169,7 +169,7 @@ theorem natCard_eq_finrank_mul_orderOf_wordProd (b : P.Base) {l : List b.support
     (hl : l.Nodup) (hl' : ∀ i, i ∈ l) :
     Nat.card ι = Module.finrank K M * orderOf (wordProd P b l) := by
   have := P.finite_weight_of_isRootSystem
-  obtain ⟨f, hfd, hbij⟩ := P.exists_bijective_aeval_weylGroupRootRep_dual_of_base b
+  obtain ⟨f, hfd, hbij⟩ := P.exists_bijective_aeval_weylGroupRootRep_dual_of_isCrystallographic
   choose d _ hd using hfd
   obtain ⟨c⟩ := nonempty_coloring_graph_coxeterMatrixOfBase P b
   rw [← P.orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd b c hl hl']
@@ -263,7 +263,7 @@ theorem map_sub_one_eq_exponents_classifiedDynkinType [Fintype κ] (b : P.Base)
   set b₂ := t.baseChangeBase ht ℂ
   obtain ⟨e, he⟩ := (hasCartanType_classifiedDynkinType b).exists_supportEquiv_cartanMatrix_eq
     (t.hasCartanType_baseChange ht ℂ)
-  obtain ⟨f₂, hfd₂, hbij₂⟩ := P₂.exists_bijective_aeval_weylGroupRootRep_dual_of_base b₂
+  obtain ⟨f₂, hfd₂, hbij₂⟩ := P₂.exists_bijective_aeval_weylGroupRootRep_dual_of_isCrystallographic
   choose d₂ _ hd₂ using hfd₂
   have hdeg := P.map_univ_eq_of_cartanMatrix_eq b b₂ e he hf hbij hd₂ hbij₂
   have hexp := P₂.map_sub_one_eq_exponents_classifiedDynkinType_of_isAlgClosed b₂ hd₂ hbij₂
