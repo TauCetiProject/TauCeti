@@ -333,6 +333,16 @@ theorem IsVertex.of_prefix {u v : List ℕ} (huv : u <+: v) (hv : T.IsVertex v) 
   obtain ⟨w, rfl⟩ := huv
   exact hv.of_append
 
+/-- The nonempty prefixes of a vertex, which represent the edges of the path joining it to the
+root, are non-root vertices. -/
+theorem IsVertex.coe_image_take_subset {u : List ℕ} (hu : T.IsVertex u) :
+    ((Finset.Icc 1 u.length).image u.take : Set (List ℕ)) ⊆ {v | T.IsVertex v ∧ v ≠ []} := by
+  intro v hv
+  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hv
+  obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.1 hk
+  exact ⟨IsVertex.of_prefix (List.take_prefix k u) hu,
+    List.length_pos_iff.1 (by simp [hk2]; omega)⟩
+
 /-- `u ++ [j]` is a vertex exactly when `u` is one and `1 ≤ j ≤ T.val u`. -/
 @[simp] theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
     T.IsVertex (u ++ [j]) ↔ T.IsVertex u ∧ 1 ≤ j ∧ j ≤ T.val u := by

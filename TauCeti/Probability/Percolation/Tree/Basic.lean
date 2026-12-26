@@ -21,6 +21,7 @@ that this cluster is infinite.
 A vertex lies in the root cluster exactly when the finite set of its nonempty prefixes is open.
 Membership is computed along both constructors of words: appending a letter to a vertex asks for
 one more open edge, and prepending one passes to the cluster of a subtree at a child of the root.
+More generally, the cluster below any of its vertices is the cluster of the subtree there.
 
 The cluster is prefix-closed and is infinite exactly when it reaches every generation.
 Consequently the probabilities of reaching successive generations decrease to the percolation
@@ -99,28 +100,28 @@ an open edge of the tree. -/
       exact (mem_rootCluster_iff.1 hx).2 k hk1 hkx
     · rwa [List.take_length]
 
+/-- The part of the root cluster below a vertex `u` of the cluster is the root cluster of the
+subtree at `u`, for the configuration read below `u`. -/
+theorem append_mem_rootCluster_iff {u v : List ℕ} :
+    u ++ v ∈ T.rootCluster ω ↔
+      u ∈ T.rootCluster ω ∧ v ∈ (u.foldl child T).rootCluster {y | u ++ y ∈ ω} := by
+  induction v using List.reverseRecOn with
+  | nil => simp
+  | append_singleton v k ih =>
+    rw [← List.append_assoc, append_singleton_mem_rootCluster_iff, ih,
+      append_singleton_mem_rootCluster_iff, List.append_assoc, isVertex_append_iff_foldl_child,
+      Set.mem_ofPred_eq]
+    have hu : u ∈ T.rootCluster ω → T.IsVertex u := fun h ↦ rootCluster_subset h
+    tauto
+
 /-- The part of the root cluster below the child `[j]` of the root is the root cluster of the
 subtree at `[j]`, for the configuration read below `[j]`, when the edge to `[j]` is open. -/
 theorem cons_mem_rootCluster_iff {j : ℕ} :
     j :: x ∈ T.rootCluster ω ↔
       T.IsVertex [j] ∧ [j] ∈ ω ∧ x ∈ (T.child j).rootCluster {y | j :: y ∈ ω} := by
-  induction x using List.reverseRecOn with
-  | nil => simpa using append_singleton_mem_rootCluster_iff (T := T) (ω := ω) (x := []) (j := j)
-  | append_singleton x k ih =>
-    rw [← List.cons_append, append_singleton_mem_rootCluster_iff, ih,
-      append_singleton_mem_rootCluster_iff, List.cons_append, isVertex_cons (u := x ++ [k]),
-      isVertex_singleton, Set.mem_ofPred_eq]
-    tauto
-
-/-- The nonempty prefixes of a vertex, which are the edges of the path joining it to the root, are
-edges of the tree. -/
-theorem IsVertex.coe_image_take_subset (hx : T.IsVertex x) :
-    ((Finset.Icc 1 x.length).image x.take : Set (List ℕ)) ⊆ {y | T.IsVertex y ∧ y ≠ []} := by
-  intro y hy
-  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 hy
-  obtain ⟨hk1, hk2⟩ := Finset.mem_Icc.1 hk
-  exact ⟨IsVertex.of_prefix (List.take_prefix k x) hx,
-    List.length_pos_iff.1 (by simp [hk2]; omega)⟩
+  have hj : [j] ∈ T.rootCluster ω ↔ T.IsVertex [j] ∧ [j] ∈ ω := by
+    simpa using append_singleton_mem_rootCluster_iff (T := T) (ω := ω) (x := []) (j := j)
+  simpa [hj, and_assoc] using append_mem_rootCluster_iff (T := T) (ω := ω) (u := [j]) (v := x)
 
 /-- A vertex belongs to the root cluster exactly when the finite set of its nonempty prefixes is
 open. -/
@@ -155,12 +156,9 @@ theorem rootCluster_mono (hω : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster
 
 /-- Opening all edges of the tree connects every vertex to the root. -/
 @[simp] theorem rootCluster_setOf_isVertex_ne_nil :
-    T.rootCluster {x | T.IsVertex x ∧ x ≠ []} = {x | T.IsVertex x} := by
-  apply Set.Subset.antisymm rootCluster_subset
-  intro x hx
-  refine mem_rootCluster_iff.2 ⟨hx, fun k hk1 hk2 ↦ ?_⟩
-  exact ⟨IsVertex.of_prefix (List.take_prefix k x) hx,
-    List.length_pos_iff.1 (by simp [hk2]; omega)⟩
+    T.rootCluster {x | T.IsVertex x ∧ x ≠ []} = {x | T.IsVertex x} :=
+  Set.Subset.antisymm rootCluster_subset fun _ hx ↦
+    mem_rootCluster_iff_coe_image_take_subset.2 ⟨hx, IsVertex.coe_image_take_subset hx⟩
 
 variable (T)
 
@@ -192,14 +190,9 @@ theorem measurableSet_infinite_rootCluster :
 
 /-- Reaching a specified generation is a measurable event. -/
 theorem measurableSet_reachLevel (n : ℕ) :
-    MeasurableSet {ω | ∃ x ∈ T.rootCluster ω, x.length = n} := by
-  have hset : {ω | ∃ x ∈ T.rootCluster ω, x.length = n} =
-      ⋃ x : List ℕ, {ω | x ∈ T.rootCluster ω ∧ x.length = n} := by
-    ext ω
-    simp
-  rw [hset]
-  exact MeasurableSet.iUnion fun x ↦ measurableSet_setOfPred.2 <|
-    ((measurable_set_mem x).comp T.measurable_rootCluster).and measurable_const
+    MeasurableSet {ω | ∃ x ∈ T.rootCluster ω, x.length = n} :=
+  (Measurable.exists fun x ↦
+    ((measurable_set_mem x).comp T.measurable_rootCluster).and measurable_const).setOf
 
 /-- Reaching a later generation implies reaching every earlier generation. -/
 theorem antitone_reachLevel :
