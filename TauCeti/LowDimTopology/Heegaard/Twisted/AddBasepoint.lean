@@ -129,8 +129,8 @@ diagram of `S³`, is treated in `TauCeti.LowDimTopology.Heegaard.Twisted.LensSpa
 
 * P. Ozsváth, A. Stipsicz and Z. Szabó, *Combinatorial Heegaard Floer homology and nice Heegaard
   diagrams*, Adv. Math. **231** (2012), [arXiv:0912.0830](https://arxiv.org/abs/0912.0830), §9
-  (twisted coefficients for diagrams with several basepoints, and the comparison with the singly
-  pointed theory).
+  (twisted coefficients for diagrams with several basepoints, and their behaviour under a type-`b`
+  stabilization in the proof of Theorem 9.4).
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and three-manifold invariants: properties and
   applications*, Ann. of Math. **159** (2004),
   [arXiv:math/0105202](https://arxiv.org/abs/math/0105202), §8 (Floer homology with twisted
