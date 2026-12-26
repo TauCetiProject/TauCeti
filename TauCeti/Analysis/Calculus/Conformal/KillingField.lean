@@ -14,7 +14,6 @@ import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
-import TauCeti.Algebra.Star.Module
 import TauCeti.Analysis.Asymptotics.VectorPolynomial
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -22,6 +21,7 @@ import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Finrank
 import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
 import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
+import TauCeti.Analysis.InnerProductSpace.Symmetric.SymmetricPart
 
 /-!
 # The conformal Killing operator on Euclidean space
@@ -254,13 +254,6 @@ theorem conformalKillingOperator_affine_add_quadratic (a b : E) {A : E →L[ℝ]
 /-! ### The derivatives of a conformal Killing field and of its conformal factor -/
 
 omit [FiniteDimensional ℝ E] in
-/-- If the symmetric part of `T` is `c • id`, then `c = ⟪T e, e⟫` for a unit vector `e`. -/
-private theorem eq_inner_of_inner_add_inner {T : E →L[ℝ] E} {c : ℝ} {e : E} (he : ‖e‖ = 1)
-    (h : ⟪T e, e⟫ + ⟪e, T e⟫ = 2 * c * ⟪e, e⟫) : c = ⟪T e, e⟫ := by
-  rw [real_inner_self_eq_norm_sq, he, real_inner_comm (T e) e] at h
-  linarith
-
-omit [FiniteDimensional ℝ E] in
 /-- The conformal factor `f` is one derivative less regular than `X`, because `f = ⟪DX e, e⟫` for
 a unit vector `e`. -/
 private theorem contDiffAt_of_inner_fderiv_add [Nontrivial E] {f : E → ℝ} {m n : ℕ∞ω}
@@ -462,10 +455,11 @@ theorem forall_conformalKillingOperator_eq_zero_iff (hn : 3 ≤ finrank ℝ E)
 
 /-! ### Conformal Killing fields vanishing at infinity -/
 
+omit [FiniteDimensional ℝ E] in
 /-- If an explicit conformal Killing field `x ↦ a + A x + c x + 2 ⟪b, x⟫ x - ‖x‖² b`, with `A`
 skew-adjoint, tends to `0` at infinity, then all its coefficients are zero. In particular the
-coefficients are determined by the field. -/
-theorem affine_add_quadratic_eq_zero_of_tendsto_zero [Nontrivial E] {a b : E}
+coefficients are determined by the field. This holds on every nontrivial real Hilbert space. -/
+theorem affine_add_quadratic_eq_zero_of_tendsto_zero [CompleteSpace E] [Nontrivial E] {a b : E}
     {A : E →L[ℝ] E} {c : ℝ} (hA : adjoint A = -A)
     (h : Tendsto (fun x ↦ a + A x + c • x + (2 * ⟪b, x⟫) • x - ‖x‖ ^ 2 • b) (cocompact E) (𝓝 0)) :
     a = 0 ∧ b = 0 ∧ A = 0 ∧ c = 0 := by
@@ -559,7 +553,9 @@ theorem finrank_conformalKillingFields (hn : 3 ≤ finrank ℝ E) :
     finrank ℝ (conformalKillingFields E) = (finrank ℝ E + 1) * (finrank ℝ E + 2) / 2 := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hskew {A : E →L[ℝ] E} : A ∈ skewAdjoint.submodule ℝ (E →L[ℝ] E) ↔ adjoint A = -A := by
-    rw [skewAdjoint.mem_submodule, star_eq_adjoint]
+    rw [← star_eq_adjoint]
+    -- The elements of `skewAdjoint.submodule` are by definition those of `skewAdjoint`.
+    exact (skewAdjoint.mem_iff : A ∈ skewAdjoint (E →L[ℝ] E) ↔ star A = -A)
   have hinj : Function.Injective (explicitField E) := by
     refine (injective_iff_map_eq_zero _).mpr fun ⟨a, A, c, b⟩ h ↦ ?_
     obtain ⟨rfl, rfl, hA, rfl⟩ := affine_add_quadratic_eq_zero_of_tendsto_zero (a := a)
