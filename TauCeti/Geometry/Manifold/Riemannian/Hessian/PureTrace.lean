@@ -40,7 +40,8 @@ theorem secondCovariantDerivative_mgradient_of_hessian_eq_mul_inner {f a : M →
     (h : ∀ x (u v : TangentSpace I x), hessian I f x u v = a x * inner ℝ u v)
     (u v : TangentSpace I x) :
     ∇.secondCovariantDerivative ∇ (mgradient I f) x u v = mvfderiv I a x u • v :=
-  ∇.secondCovariantDerivative_apply_of_cov_eq_smul (contMDiff_mgradient (n := ∞) (by simpa using hf))
+  ∇.secondCovariantDerivative_apply_of_cov_eq_smul
+    (contMDiff_mgradient (n := ∞) (by simpa using hf))
     (fun y ↦ leviCivitaConnection_mgradient_of_hessian_eq_mul_inner (h y)) ha u v
 
 /-- The Ricci identity for a pure-trace Hessian: `R(u,v) grad f = da(u) v - da(v) u`. -/

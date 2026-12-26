@@ -325,7 +325,8 @@ theorem IsLeviCivitaConnection.curvatureTensor_warpedProd_horizontal
   obtain ⟨Z, hZ, rfl⟩ := exists_contMDiff_section_eq I E ∞ w
   have h0 : CMDiff ∞ (T% (0 : Π y : N, TangentSpace J y)) :=
     contMDiff_zeroSection ℝ (TangentSpace J)
-  have hp (X : Π x : M, TangentSpace I x) := tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
+  have hp (X : Π x : M, TangentSpace I x) :=
+    tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
   simp only [Pi.zero_apply] at hp
   rw [hp, hp, hp, cov.curvatureTensor_apply p (contMDiff_prodVectorField hX h0)
     (contMDiff_prodVectorField hY h0) (contMDiff_prodVectorField hZ h0),
@@ -349,8 +350,10 @@ theorem IsLeviCivitaConnection.curvatureTensor_warpedProd_horizontal_vertical_ho
     contMDiff_zeroSection ℝ (TangentSpace J)
   have h0' : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
     contMDiff_zeroSection ℝ (TangentSpace I)
-  have hp (X : Π x : M, TangentSpace I x) := tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
-  have hp' := tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
+  have hp (X : Π x : M, TangentSpace I x) :=
+    tangentSpaceProdEquiv_symm_eq_prodVectorField (J := J) X 0 p
+  have hp' :=
+    tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
   simp only [Pi.zero_apply] at hp hp'
   rw [hp, hp, hp', cov.curvatureTensor_apply p (contMDiff_prodVectorField hX h0)
     (contMDiff_prodVectorField h0' hV) (contMDiff_prodVectorField hY h0),
@@ -373,7 +376,8 @@ theorem IsLeviCivitaConnection.curvatureTensor_warpedProd_vertical
   obtain ⟨W, hW, rfl⟩ := exists_contMDiff_section_eq J F ∞ w
   have h0 : CMDiff ∞ (T% (0 : Π x : M, TangentSpace I x)) :=
     contMDiff_zeroSection ℝ (TangentSpace I)
-  have hp (V : Π y : N, TangentSpace J y) := tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
+  have hp (V : Π y : N, TangentSpace J y) :=
+    tangentSpaceProdEquiv_symm_eq_prodVectorField (I := I) 0 V p
   simp only [Pi.zero_apply] at hp
   rw [hp, hp, hp, cov.curvatureTensor_apply p (contMDiff_prodVectorField h0 hU)
     (contMDiff_prodVectorField h0 hV) (contMDiff_prodVectorField h0 hW),
