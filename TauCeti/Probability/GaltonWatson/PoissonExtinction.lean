@@ -40,6 +40,8 @@ Poisson law of mean `λ` at `1`), since `c q e^(-c q) = c e^(-c)`.
   `1 - ζ = exp (-c ζ)` if and only if `1 < c` and `ζ = 1 - q`;
   `TauCeti.Probability.existsUnique_pos_one_sub_eq_exp_neg_mul`: for `c > 1` the equation has a
   unique positive root.
+* `TauCeti.Probability.lt_one_sub_exp_neg_mul`: below its positive root, `x` is less than
+  `1 - exp (-c x)`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_lt_one_iff`: `c q < 1` if and only if
   `c ≠ 1`.
 * `TauCeti.Probability.mul_extinctionProb_poissonMeasure_sub_one_sub_log`: the rates agree,
@@ -123,6 +125,21 @@ theorem existsUnique_pos_one_sub_eq_exp_neg_mul {c : ℝ≥0} (hc : 1 < c) :
     ∃! ζ : ℝ, 0 < ζ ∧ 1 - ζ = exp (-(c * ζ)) :=
   ⟨1 - (poissonMeasure c).extinctionProb, (pos_and_one_sub_eq_exp_neg_mul_iff c).2 ⟨hc, rfl⟩,
     fun _ hζ => ((pos_and_one_sub_eq_exp_neg_mul_iff c).1 hζ).2⟩
+
+/-- Below a root `ζ` of `1 - ζ = exp (-c ζ)`, a positive `x` satisfies `x < 1 - exp (-c x)`. -/
+theorem lt_one_sub_exp_neg_mul {c ζ x : ℝ} (hx0 : 0 < x) (hxζ : x < ζ)
+    (hζ : 1 - ζ = exp (-(c * ζ))) : x < 1 - exp (-(c * x)) := by
+  have hζ0 : 0 < ζ := hx0.trans hxζ
+  have hc : -(c * ζ) ≠ 0 := fun h ↦ by
+    rw [h, exp_zero] at hζ
+    linarith
+  -- `-c x` is a proper convex combination of `-c ζ` and `0`, and `exp` is strictly convex.
+  have h := strictConvexOn_exp.2 (Set.mem_univ (-(c * ζ))) (Set.mem_univ 0) hc
+    (div_pos hx0 hζ0) (sub_pos.2 ((div_lt_one hζ0).2 hxζ)) (add_sub_cancel _ _)
+  have hx : x / ζ * -(c * ζ) = -(c * x) := by field_simp
+  have hx' : x / ζ * (1 - ζ) = x / ζ - x := by field_simp
+  simp only [smul_eq_mul, mul_zero, add_zero, hx, exp_zero, mul_one, ← hζ, hx'] at h
+  linarith
 
 /-- **The dual mean is subcritical.** For Poisson offspring of mean `c` with extinction
 probability `q`, the mean `c q` of the offspring law conditioned on extinction is below `1`
