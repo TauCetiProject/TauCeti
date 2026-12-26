@@ -268,7 +268,7 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseC
   have hbv := hR.bijective_morseYComparison hφp hφq hφe hf₀ hpe hv
   have hbw := hR'.bijective_morseYComparison hφe hφr hφs hg' her hw
   rw [morseYComparison_eq_prod] at hbv
-  filter_upwards [Orientation.eventually_linearMapSign_prod_eq_mul_right o₀ o₁ oₑ
+  filter_upwards [Orientation.eventually_bijective_and_linearMapSign_prod_eq_mul_right o₀ o₁ oₑ
     (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
     φq.finrank_negativeWeight_fun φe.finrank_negativeWeight_fun
     (φr.finrank_negativeWeight_fun_prod φs) hpe.symm her.symm hbv hbw
@@ -330,7 +330,7 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
   have hbv := hL.bijective_morseYComparison hφp hφe hφs hf₀ hpe hv
   have hbw := hL'.bijective_morseYComparison hφe hφq hφr hg heq hw
   rw [morseYComparison_eq_prod] at hbv
-  filter_upwards [Orientation.eventually_linearMapSign_prod_eq_mul_left o₀ oₑ
+  filter_upwards [Orientation.eventually_bijective_and_linearMapSign_prod_eq_mul_left o₀ oₑ
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) o₃
     φe.finrank_negativeWeight_fun (φq.finrank_negativeWeight_fun_prod φr)
     φs.finrank_negativeWeight_fun hpe.symm heq.symm hbv hbw (fun n ↦ Real.exp_pos (- -(x n).1)) hA

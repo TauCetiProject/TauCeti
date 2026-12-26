@@ -113,7 +113,7 @@ variable {V F G F' G' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- If `Aₙ → A` and `cₙ Bₙ → B ∘ A'` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
 `(Aₙ, Bₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
-theorem eventually_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k))
+theorem eventually_bijective_and_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k))
     (o₁ : Orientation ℝ F (Fin m)) (oₑ : Orientation ℝ G (Fin n)) (o' : Orientation ℝ G' (Fin n'))
     (hF : finrank ℝ F = m) (hG : finrank ℝ G = n) (hG' : finrank ℝ G' = n') (hk : m + n = k)
     (hn : n' = n) {A : V →L[ℝ] F} {A' : V →L[ℝ] G} {B : G →L[ℝ] G'} (hA : Bijective (A.prod A'))
@@ -147,7 +147,7 @@ theorem eventually_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k
 
 /-- If `Aₙ → A'` and `cₙ Bₙ → B ∘ A` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
 `(Bₙ, Aₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
-theorem eventually_linearMapSign_prod_eq_mul_left (o : Orientation ℝ V (Fin k))
+theorem eventually_bijective_and_linearMapSign_prod_eq_mul_left (o : Orientation ℝ V (Fin k))
     (oₑ : Orientation ℝ F (Fin m)) (o' : Orientation ℝ F' (Fin m')) (o₃ : Orientation ℝ G (Fin n))
     (hF : finrank ℝ F = m) (hF' : finrank ℝ F' = m') (hG : finrank ℝ G = n) (hk : m + n = k)
     (hm : m' = m) {A : V →L[ℝ] F} {A' : V →L[ℝ] G} {B : F →L[ℝ] F'} (hA : Bijective (A.prod A'))
