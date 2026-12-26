@@ -56,7 +56,7 @@ zero. Conversely injectivity of `f` on `N` is detected by `H⁻¹(N ⊗^L_A A/f)
 
 ## References
 
-* [Stacks Project, Section 15.93, Tag 091N](https://stacks.math.columbia.edu/tag/091N), for the
+* [Stacks Project, Section 15.94, Tag 091N](https://stacks.math.columbia.edu/tag/091N), for the
   derived reductions of an object of `D(A)` modulo powers of an element.
 -/
 
