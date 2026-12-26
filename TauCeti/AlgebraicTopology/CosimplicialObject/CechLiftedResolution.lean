@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
-public import Mathlib.Algebra.Homology.LinearYonedaObj
+public import TauCeti.CategoryTheory.Abelian.Projective.Ext
 public import TauCeti.AlgebraicTopology.CosimplicialObject.CechResolution
 public import TauCeti.CategoryTheory.Linear.LiftedFreeCoyoneda
 import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
@@ -78,7 +78,7 @@ theorem largeHomEquiv_d (n : ℕ)
 
 /-- The evaluation isomorphism for the lifted resolution. -/
 @[expose] def largeLinearYonedaIso :
-    (X.largeResolution R h).complex.linearYonedaObj R F ≅ X.complex.obj F :=
+    (X.largeResolution R h).linearYonedaComplex R F ≅ X.complex.obj F :=
   HomologicalComplex.Hom.isoOfComponents (fun n ↦
     (freeCoyoneda.liftedHomEquiv (X.obj n) F).toModuleIso)
     (fun i j hij ↦ by
@@ -86,11 +86,43 @@ theorem largeHomEquiv_d (n : ℕ)
       refine ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
       exact (X.largeHomEquiv_d h F i φ).symm)
 
+variable {F} {G : C ⥤ ModuleCat.{max u v} R}
+
+/-- Evaluation in the lifted resolution commutes with changing the coefficients. -/
+theorem largeLinearYonedaIso_naturality (g : F ⟶ G) :
+    X.complex.map g ≫ (X.largeLinearYonedaIso h G).inv =
+    (X.largeLinearYonedaIso h F).inv ≫
+      (NatTrans.mapHomologicalComplex ((linearYoneda R _).map g) _).app
+        (X.largeResolution R h).complex.op := by
+  rw [Iso.comp_inv_eq, Category.assoc, Iso.eq_inv_comp]
+  ext n : 1
+  refine ModuleCat.hom_ext (LinearMap.ext fun φ ↦ ?_)
+  rfl
+
+variable [HasExt.{max u v} (C ⥤ ModuleCat.{max u v} R)]
+
+/-- Ext from the constant lifted rank-one module computes Čech cohomology,
+naturally in the coefficients. -/
+def largeExtNatIso (n : ℕ) :
+    X.complex ⋙ homologyFunctor (ModuleCat.{max u v} R) _ n ≅
+      (Abelian.linearExtFunctor R (C ⥤ ModuleCat.{max u v} R) n).obj
+        (op ((Functor.const C).obj (ModuleCat.of R (ULift.{u} R)))) :=
+  NatIso.ofComponents (fun F ↦
+    homologyMapIso (X.largeLinearYonedaIso h F).symm n ≪≫
+      ((X.largeResolution R h).homologyLinearYonedaEquiv (k := R) (Y := F) n).toModuleIso)
+    (fun {F G} g ↦ by
+      simp only [Functor.comp_map, homologyFunctor_map, Iso.trans_hom, homologyMapIso_hom,
+        Iso.symm_hom]
+      rw [← Category.assoc, ← homologyMap_comp, X.largeLinearYonedaIso_naturality h g,
+        homologyMap_comp, Category.assoc, Category.assoc]
+      refine congrArg (_ ≫ ·) ?_
+      exact ModuleCat.hom_ext (LinearMap.ext fun x ↦
+        (X.largeResolution R h).homologyLinearYonedaEquiv_naturality_right g n x))
+
 /-- Ext from the constant lifted rank-one module computes Čech cohomology. -/
-def largeExtIso [HasExt.{max u v} (C ⥤ ModuleCat.{max u v} R)] (n : ℕ) :
+def largeExtIso (F : C ⥤ ModuleCat.{max u v} R) (n : ℕ) :
     ModuleCat.of R (Abelian.Ext ((Functor.const C).obj (ModuleCat.of R (ULift.{u} R))) F n) ≅
       (X.complex.obj F).homology n :=
-  (X.largeResolution R h).extIsoHomologyLinearYonedaObj F n ≪≫
-    homologyMapIso (X.largeLinearYonedaIso h F) n
+  ((X.largeExtNatIso (R := R) h n).app F).symm
 
 end CategoryTheory.CechCoproduct

@@ -51,11 +51,17 @@ namespace CategoryTheory.CechCoproduct
 variable {C : Type u} [Category.{v} C] {U : C} (X : CechCoproduct U)
   {R : Type v} [CommRing R] (h : ∀ T : C, Nonempty (U ⟶ T))
 
+/-- Higher limits agree with Čech cohomology as functors on coefficient systems. -/
+def rightDerivedLimNatIsoCech (R : Type v) [CommRing R] (n : ℕ) :
+    ModuleDiagram.higherLimit C R n ≅
+      X.complex ⋙ homologyFunctor (ModuleCat.{max u v} R) _ n :=
+  letI := ModuleDiagram.hasExt C R
+  ModuleDiagram.higherLimitIsoExt C R n ≪≫ (X.largeExtNatIso h n).symm
+
 /-- A weakly initial object with finite nonempty copowers computes higher limits. -/
 def rightDerivedLimIsoCech (F : C ⥤ ModuleCat.{max u v} R) (n : ℕ) :
     (ModuleDiagram.higherLimit C R n).obj F ≅ (X.complex.obj F).homology n :=
-  letI := ModuleDiagram.hasExt C R
-  (ModuleDiagram.higherLimitIsoExt C R n).app F ≪≫ X.largeExtIso h F n
+  (X.rightDerivedLimNatIsoCech h R n).app F
 
 /-- For small coefficients we can compute in the original small Čech complex. -/
 def rightDerivedLimIsoCechULift (F : C ⥤ ModuleCat.{v} R) (n : ℕ) :
