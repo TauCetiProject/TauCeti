@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Sobolev
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.SMulI
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.ComplexStructure.Sobolev
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.FormalAdjoint
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
@@ -23,7 +24,10 @@ imaginary function `i f` and its formal `L²` adjoint are the bounded operators
 * `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫`, from `H^s(T*M) × H^s(W)` to `H^(s - 1)`
   (`TauCeti.SeibergWitten.sobolevGaugeAdjoint`).
 
-They do not involve the connection of the configuration. As in
+Pairing one-forms by the metric of `T*M` induced by that of `M`, `d₀*` is the `L²` adjoint of `d₀`:
+`∫ ⟪d₀ f, (a, φ)⟫ dV = ∫ f d₀*(a, φ) dV` when `a` is of class `H^(s + 1)`, so that `d₀*(a, φ)` is
+an `H^s` function and the products are defined. This follows by density from integration by parts
+for smooth sections. Neither operator involves the connection of the configuration. As in
 `TauCeti.Analysis.PDE.SeibergWitten.GaugeLaplacian`, which treats them on smooth functions, an
 imaginary form `i a` is indexed by the real form `a`; there one-forms are written as vector fields,
 so `-2 d*a` becomes `2 div X`. The composite is the gauge-fixing Laplacian
@@ -32,7 +36,8 @@ so `-2 d*a` becomes `2 div X`. The composite is the gauge-fixing Laplacian
 
 (`TauCeti.SeibergWitten.sobolevGaugeAdjoint_sobolevGaugeDirection`), four times a Schrödinger
 operator whose potential is only `H^s`, and `⟪i ψ, i ψ⟫ = ⟪ψ, ψ⟫` if the metric is invariant under
-multiplication by `i` (`TauCeti.SquareChartPartition.sobolevInnerL_sobolevSMulI_sobolevSMulI`).
+multiplication by `i`
+(`TauCeti.SquareChartPartition.sobolevInnerL_sobolevComplexStructureL_sobolevComplexStructureL`).
 
 If `M` is connected and `ψ ≠ 0`, this operator is an isomorphism `H^(s + 1) → H^(s - 1)`. Hence the
 gauge directions and the **linear slice** `ker d₀*` are complementary closed subspaces,
@@ -50,6 +55,9 @@ constants, the infinitesimal stabilizer of a reducible configuration.
 
 ## Main results
 
+* `sobolevIntegralL_sobolevGaugeDirection_eq_sobolevIntegralL_sobolevGaugeAdjoint`, in the
+  namespace `TauCeti.SeibergWitten`, with `TauCeti.SeibergWitten.sobolevGaugeAdjoint_inclusion`:
+  `d₀*` is the `L²` adjoint of `d₀`.
 * `TauCeti.SeibergWitten.sobolevGaugeAdjoint_sobolevGaugeDirection`: the formula for `d₀* d₀`.
 * `TauCeti.SeibergWitten.isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection`: for `ψ ≠ 0`
   on a connected manifold, `d₀* d₀ : H^(s + 1) → H^(s - 1)` is an isomorphism.
@@ -105,7 +113,7 @@ def sobolevGaugeDirection (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ψ : C
     A.sobolevSpace (s + 1) →L[ℝ] B.sobolevSpace s × C.sobolevSpace s :=
   ((-2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M)
     ℝ).sobolevCovariantDerivativeCLM A B le_rfl).prod
-      ((A.sobolevSMulL C hs).flip (C.sobolevSMulI s ψ) ∘L A.inclusion (lt_add_one s).le)
+      ((A.sobolevSMulL C hs).flip (C.sobolevComplexStructureL s ψ) ∘L A.inclusion (lt_add_one s).le)
 
 /-- The defining formula `d₀ f = (-2 df, f · i ψ)`. -/
 theorem sobolevGaugeDirection_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
@@ -113,7 +121,7 @@ theorem sobolevGaugeDirection_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * 
     sobolevGaugeDirection A B C hs ψ f =
       ((-2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M)
         ℝ).sobolevCovariantDerivativeCLM A B le_rfl f,
-        A.sobolevSMulL C hs (A.inclusion (lt_add_one s).le f) (C.sobolevSMulI s ψ)) :=
+        A.sobolevSMulL C hs (A.inclusion (lt_add_one s).le f) (C.sobolevComplexStructureL s ψ)) :=
   (rfl)
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
@@ -129,12 +137,13 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceSobolevGauge :
 /-- **The formal adjoint of the infinitesimal gauge action on Sobolev spaces** at a configuration
 with spinor `ψ ∈ H^s(W)`, for `n < 2 s`: the bounded operator `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫` from
 `H^s(T*M) × H^s(W)` to `H^(s - 1)`. Here `d*` is the formal adjoint of `d` for the Levi-Civita
-connection. -/
+connection. On one-forms of class `H^(s + 1)` it is the `L²` adjoint of
+`TauCeti.SeibergWitten.sobolevGaugeDirection`. -/
 def sobolevGaugeAdjoint (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ψ : C.sobolevSpace s) :
     B.sobolevSpace s × C.sobolevSpace s →L[ℝ] A.sobolevSpace (s - 1) :=
   ((-2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
       (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le) ∘L ContinuousLinearMap.fst ℝ _ _ +
-    (A.inclusion (sub_one_lt s).le ∘L A.sobolevInnerL C hs (C.sobolevSMulI s ψ)) ∘L
+    (A.inclusion (sub_one_lt s).le ∘L A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ)) ∘L
       ContinuousLinearMap.snd ℝ _ _
 
 /-- The defining formula `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫`. -/
@@ -143,10 +152,64 @@ theorem sobolevGaugeAdjoint_apply (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
     sobolevGaugeAdjoint A B C hs ψ p =
       (-2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
         (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le p.1 +
-      A.inclusion (sub_one_lt s).le (A.sobolevInnerL C hs (C.sobolevSMulI s ψ) p.2) :=
+      A.inclusion (sub_one_lt s).le (A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ) p.2) :=
   (rfl)
 
 variable {A B C}
+
+/-- On a one-form `a ∈ H^(s + 1)(T*M)`, the value `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫ ∈ H^(s - 1)` is
+the function computed in `H^s`. -/
+theorem sobolevGaugeAdjoint_inclusion (hs : finrank ℝ (CoordinateSpace n) < 2 * s)
+    (ψ : C.sobolevSpace s) (a : B.sobolevSpace (s + 1)) (φ : C.sobolevSpace s) :
+    sobolevGaugeAdjoint A B C hs ψ (B.inclusion (lt_add_one s).le a, φ) =
+      A.inclusion (sub_one_lt s).le ((-2 : ℝ) • (CovariantDerivative.trivial (I := I₀) (M := M)
+        ℝ).sobolevFormalAdjointCLM A B (leviCivitaConnection I₀ M) le_rfl a +
+          A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ) φ) := by
+  rw [sobolevGaugeAdjoint_apply, ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul,
+    inclusion_sobolevFormalAdjointCLM, sobolevFormalAdjointCLM_inclusion]
+
+/-- Integration by parts for functions: `∫ ⟪df, a⟫ dV = ∫ f d*a dV` for `f ∈ H^(s + 1)` and a
+one-form `a ∈ H^(s + 1)(T*M)`. -/
+private theorem sobolevIntegralL_sobolevCovariantDerivativeCLM_eq_sobolevIntegralL_sobolevSMulL
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (f : A.sobolevSpace (s + 1))
+    (a : B.sobolevSpace (s + 1)) :
+    A.sobolevIntegralL s (B.sobolevBilinOfFinrankLtTwoMulL B A
+        (hilbertSchmidtRiemannianMetric I₀ M ∞ ℝ (Trivial M ℝ)).toBilinearSection hs
+        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
+          le_rfl f) (B.inclusion (lt_add_one s).le a)) =
+      A.sobolevIntegralL s (A.sobolevSMulL A hs (A.inclusion (lt_add_one s).le f)
+        ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
+          (leviCivitaConnection I₀ M) le_rfl a)) := by
+  have h := IsMetricCompatible.sobolevIntegralL_sobolevInnerL_sobolevFormalAdjointCLM (A := A)
+    (B := A) (D := B) (isMetricCompatible_trivial (I := I₀) (M := M) (F := ℝ)) hs f a
+  rw [B.sobolevBilinOfFinrankLtTwoMulL_comm A (fun x v w ↦ by
+      simp only [ContMDiffRiemannianMetric.toBilinearSection_apply,
+        hilbertSchmidtRiemannianMetric_inner, ContinuousLinearMap.hilbertSchmidtInner_comm]),
+    sobolevInnerL_eq_sobolevSMulL, sobolevSMulL_comm] at h
+  exact h.symm
+
+/-- **`d₀*` is the `L²` adjoint of `d₀`.** Let `f ∈ H^(s + 1)`, let `a ∈ H^(s + 1)(T*M)` and
+`φ ∈ H^s(W)`, and let `g ∈ H^s` be the function `d₀*(a, φ) = -2 d*a + ⟪i ψ, φ⟫`. Then
+`∫ ⟪-2 df, a⟫ dV + ∫ ⟪f · i ψ, φ⟫ dV = ∫ f g dV`, where one-forms are paired by the
+Hilbert–Schmidt metric, the metric of `T*M` induced by that of `M`. -/
+theorem sobolevIntegralL_sobolevGaugeDirection_eq_sobolevIntegralL_sobolevGaugeAdjoint
+    (hs : finrank ℝ (CoordinateSpace n) < 2 * s) (ψ : C.sobolevSpace s) (f : A.sobolevSpace (s + 1))
+    (a : B.sobolevSpace (s + 1)) (φ : C.sobolevSpace s) {g : A.sobolevSpace s}
+    (hg : A.inclusion (sub_one_lt s).le g =
+      sobolevGaugeAdjoint A B C hs ψ (B.inclusion (lt_add_one s).le a, φ)) :
+    A.sobolevIntegralL s (B.sobolevBilinOfFinrankLtTwoMulL B A
+        (hilbertSchmidtRiemannianMetric I₀ M ∞ ℝ (Trivial M ℝ)).toBilinearSection hs
+        (sobolevGaugeDirection A B C hs ψ f).1 (B.inclusion (lt_add_one s).le a)) +
+      A.sobolevIntegralL s (A.sobolevInnerL C hs (sobolevGaugeDirection A B C hs ψ f).2 φ) =
+    A.sobolevIntegralL s (A.sobolevSMulL A hs (A.inclusion (lt_add_one s).le f) g) := by
+  rw [sobolevGaugeAdjoint_inclusion] at hg
+  -- The `d` part is integration by parts, the spinor part is linearity over functions.
+  rw [A.inclusion_injective _ hg, sobolevGaugeDirection_apply, ContinuousLinearMap.map_smul₂,
+    ContinuousLinearMap.map_smul,
+    sobolevIntegralL_sobolevCovariantDerivativeCLM_eq_sobolevIntegralL_sobolevSMulL,
+    sobolevInnerL_sobolevSMulL_left,
+    ContinuousLinearMap.map_add, ContinuousLinearMap.map_smul, ContinuousLinearMap.map_add,
+    ContinuousLinearMap.map_smul]
 
 /-- **The gauge-fixing Laplacian on Sobolev spaces**: `d₀* d₀ = 4 (Δ⁺ + ⟪i ψ, i ψ⟫ / 4)`, four times
 the Schrödinger operator with the `H^s` potential `⟪i ψ, i ψ⟫ / 4`. -/
@@ -154,7 +217,8 @@ theorem sobolevGaugeAdjoint_sobolevGaugeDirection (hs : finrank ℝ (CoordinateS
     (ψ : C.sobolevSpace s) (f : A.sobolevSpace (s + 1)) :
     sobolevGaugeAdjoint A B C hs ψ (sobolevGaugeDirection A B C hs ψ f) =
       (4 : ℝ) • sobolevSchrodinger A hs
-        ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevSMulI s ψ) (C.sobolevSMulI s ψ)) f := by
+        ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ)
+          (C.sobolevComplexStructureL s ψ)) f := by
   have hΔ : (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevFormalAdjointCLM A B
       (leviCivitaConnection I₀ M) (sub_add_cancel s 1).le
         ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevCovariantDerivativeCLM A B
@@ -174,9 +238,10 @@ theorem isInvertible_sobolevGaugeAdjoint_comp_sobolevGaugeDirection [Preconnecte
     (hs : finrank ℝ (CoordinateSpace n) < 2 * s) {ψ : C.sobolevSpace s} (hψ : ψ ≠ 0) :
     (sobolevGaugeAdjoint A B C hs ψ ∘L sobolevGaugeDirection A B C hs ψ).IsInvertible := by
   obtain ⟨u, hu, hu'⟩ := C.exists_ofSection_eq_toDistribution (nonneg_of_finrank_lt_two_mul hs)
-    (C.sobolevSMulI s ψ)
+    (C.sobolevComplexStructureL s ψ)
   have hP : A.toDistribution s
-      ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevSMulI s ψ) (C.sobolevSMulI s ψ)) =
+      ((4⁻¹ : ℝ) • A.sobolevInnerL C hs (C.sobolevComplexStructureL s ψ)
+        (C.sobolevComplexStructureL s ψ)) =
         ofSection I₀ ℝ (W := Trivial M ℝ) ((4⁻¹ : ℝ) • fun x ↦ inner ℝ (u x) (u x)) := by
     rw [map_smul, toDistribution_sobolevInnerL hs hu hu hu'.symm hu'.symm]
     exact (ofSection_smul _ _).symm

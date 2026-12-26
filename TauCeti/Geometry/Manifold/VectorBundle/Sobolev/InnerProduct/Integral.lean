@@ -98,6 +98,11 @@ def sobolevIntegralL : A.sobolevSpace s →L[ℝ] ℝ where
   map_smul' c f := by simp
   cont := A.continuous_toDistribution_apply s (volumeTest E M)
 
+/-- The integral is the value of the distribution at the Riemannian density. -/
+private theorem sobolevIntegralL_apply (f : A.sobolevSpace s) :
+    A.sobolevIntegralL s f = A.toDistribution s f (volumeTest E M) :=
+  (rfl)
+
 variable {A}
 
 /-- If `f ∈ H^s` is given by a locally integrable function `u`, its integral is the integral of the
@@ -107,8 +112,7 @@ theorem sobolevIntegralL_eq_integralDensity {f : A.sobolevSpace s} {u : M → �
     (hf : A.toDistribution s f = ofSection 𝓘(ℝ, E) ℝ (W := Trivial M ℝ) u) :
     A.sobolevIntegralL s f =
       integralDensity fun x ↦ u x • riemannianDensitySection 𝓘(ℝ, E) M x := by
-  refine (DFunLike.congr_fun hf (volumeTest E M)).trans ?_
-  rw [ofSection_apply hu]
+  rw [sobolevIntegralL_apply, hf, ofSection_apply hu]
   simp only [volumeTest_apply]
 
 /-- The integral of a smooth function, as an element of `H^s`, is its integral. -/
@@ -124,8 +128,8 @@ theorem sobolevIntegralL_ofContMDiffSection [MeasurableSpace M] [BorelSpace M]
 /-- The integral does not depend on the order of the Sobolev space. -/
 @[simp]
 theorem sobolevIntegralL_inclusion {r : ℝ} (h : r ≤ s) (f : A.sobolevSpace s) :
-    A.sobolevIntegralL r (A.inclusion h f) = A.sobolevIntegralL s f :=
-  DFunLike.congr_fun (A.toDistribution_inclusion h f) (volumeTest E M)
+    A.sobolevIntegralL r (A.inclusion h f) = A.sobolevIntegralL s f := by
+  rw [sobolevIntegralL_apply, sobolevIntegralL_apply, toDistribution_inclusion]
 
 /-- The integral of a Sobolev function given by a nonnegative function is nonnegative. -/
 theorem sobolevIntegralL_nonneg {f : A.sobolevSpace s} {u : M → ℝ} (hu : ∀ x, 0 ≤ u x)
@@ -136,8 +140,8 @@ theorem sobolevIntegralL_nonneg {f : A.sobolevSpace s} {u : M → ℝ} (hu : ∀
     have : Fact (finrank ℝ E = finrank ℝ E) := ⟨rfl⟩
     refine integralDensity_nonneg fun x c ↦ ?_
     simpa using mul_nonneg (hu x) (riemannianDensity_apply_nonneg x c)
-  · rw [ofSection_eq_zero_of_not_locallyIntegrableSection hui] at hf
-    exact (DFunLike.congr_fun hf (volumeTest E M)).ge
+  · rw [sobolevIntegralL_apply, hf, ofSection_eq_zero_of_not_locallyIntegrableSection hui,
+      zero_apply]
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {W : M → Type*} [TopologicalSpace (TotalSpace F W)] [∀ x, NormedAddCommGroup (W x)]
@@ -207,12 +211,15 @@ theorem sobolevInnerL_self_eq_zero_iff (hs : finrank ℝ E < 2 * s) {χ : B.sobo
   -- The integral of `⟪χ, φ⟫` is a nonnegative symmetric form, so `χ` lies in its kernel.
   let G : LinearMap.BilinForm ℝ (B.sobolevSpace s) :=
     (A.sobolevInnerL B hs).toLinearMap₁₂.compr₂ (A.sobolevIntegralL s).toLinearMap
-  have hχ := (G.apply_apply_same_eq_zero_iff (sobolevIntegralL_sobolevInnerL_self_nonneg hs)
-    (LinearMap.isSymm_def.2 fun φ ψ ↦
-      congrArg (A.sobolevIntegralL s) (sobolevInnerL_comm hs φ ψ))).1
-      (show A.sobolevIntegralL s (A.sobolevInnerL B hs χ χ) = 0 by rw [h, map_zero])
+  have hG (φ ψ : B.sobolevSpace s) : G φ ψ = A.sobolevIntegralL s (A.sobolevInnerL B hs φ ψ) := by
+    simp [G]
+  have hG₀ (φ : B.sobolevSpace s) : 0 ≤ G φ φ := by
+    rw [hG]
+    exact sobolevIntegralL_sobolevInnerL_self_nonneg hs φ
+  have hχ := (G.apply_apply_same_eq_zero_iff hG₀ (LinearMap.isSymm_def.2 fun φ ψ ↦ by
+    rw [hG, hG, sobolevInnerL_comm, RingHom.id_apply])).1 (by rw [hG, h, map_zero])
   refine eq_zero_of_forall_sobolevIntegralL_sobolevInnerL_eq_zero (A := A) hs fun σ ↦ ?_
-  rw [sobolevInnerL_comm hs]
+  rw [sobolevInnerL_comm hs, ← hG]
   exact LinearMap.congr_fun hχ (B.ofContMDiffSection s σ)
 
 end Integral

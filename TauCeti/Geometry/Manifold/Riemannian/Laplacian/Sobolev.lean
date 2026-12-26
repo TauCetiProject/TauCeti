@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.BesselPotential
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CovariantDerivative.RoughLaplacian
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.DifferentialOperator.Elliptic
 import TauCeti.Geometry.Manifold.Riemannian.Harmonic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian
@@ -19,8 +19,8 @@ import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 Let `M` be a compact Riemannian manifold modelled on `ℝⁿ`, without boundary. The nonnegative
 Laplacian `Δ⁺ = -div grad` acts on the distributions on `M`, and maps `H^r` to `H^t` for all real
 orders with `t + 2 ≤ r` (`TauCeti.Manifold.sobolevLaplacian`). It is the case of the connection
-Laplacian `∇*∇` for the flat connection on the trivial line bundle, whose sections are the
-functions.
+Laplacian `∇*∇` on Sobolev sections (`CovariantDerivative.sobolevRoughLaplacian`) for the flat
+connection on the trivial line bundle, whose sections are the functions.
 
 It is elliptic, so a function whose Laplacian is `H^t` is `H^(t + 2)`, and
 `Δ⁺ : H^(t + 2) → H^t` is Fredholm, of index zero since `Δ⁺` is formally self-adjoint. On a
@@ -28,7 +28,7 @@ connected manifold its kernel consists of the constants. For `n < 2 s` the energ
 `(u, v) ↦ ∫ u Δ⁺v dV` on `H^(s + 2)` is symmetric and positive semidefinite, so `Δ⁺u = 0` as soon
 as `∫ u Δ⁺u dV ≤ 0`. These are the cases, for the flat connection on the trivial line, of the
 energy of the rough Laplacian of a metric connection on Sobolev sections
-(`CovariantDerivative.IsMetricCompatible.smoothRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos`).
+(`CovariantDerivative.IsMetricCompatible.sobolevRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos`).
 
 ## Main definitions
 
@@ -84,12 +84,10 @@ local instance instIsContMDiffRiemannianBundleOneTangentSpaceSobolevLaplacian :
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
 
 /-- **The Laplacian on Sobolev functions**: the nonnegative Laplacian `Δ⁺ = -div grad` as a
-continuous linear map `H^r → H^t`, for real orders with `t + 2 ≤ r`. -/
+continuous linear map `H^r → H^t`, for real orders with `t + 2 ≤ r`: the rough Laplacian of the flat
+connection on the trivial line bundle. -/
 def sobolevLaplacian (h : t + 2 ≤ r) : A.sobolevSpace r →L[ℝ] A.sobolevSpace t :=
-  A.sobolevDifferentialOperatorCLM A
-    ((CovariantDerivative.trivial (I := I₀) (M := M)
-      ℝ).smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
-    (by exact_mod_cast h)
+  (CovariantDerivative.trivial (I := I₀) (M := M) ℝ).sobolevRoughLaplacian A h
 
 /-- Unfolding `TauCeti.Manifold.sobolevLaplacian` to the action of a differential operator on
 Sobolev spaces. -/
@@ -98,7 +96,7 @@ theorem sobolevLaplacian_def (h : t + 2 ≤ r) :
       ((CovariantDerivative.trivial (I := I₀) (M := M)
         ℝ).smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
       (by exact_mod_cast h) :=
-  (rfl)
+  CovariantDerivative.sobolevRoughLaplacian_def _ A h
 
 /-- On smooth functions, `TauCeti.Manifold.sobolevLaplacian` is the connection Laplacian of the
 trivial line bundle, which is `-div grad` (`CovariantDerivative.roughLaplacian_trivial`). -/
@@ -107,7 +105,7 @@ theorem sobolevLaplacian_ofContMDiffSection (h : t + 2 ≤ r) (u : Cₛ^∞⟮I�
     sobolevLaplacian A h (A.ofContMDiffSection r u) =
       A.ofContMDiffSection t ((CovariantDerivative.trivial (I := I₀) (M := M)
         ℝ).smoothRoughLaplacian (leviCivitaConnection I₀ M) u) :=
-  A.sobolevDifferentialOperatorCLM_ofContMDiffSection A _ _ u
+  CovariantDerivative.sobolevRoughLaplacian_ofContMDiffSection _ A h u
 
 /-- The Laplacian on Sobolev functions is the restriction of the Laplacian on distributions. -/
 @[simp]
@@ -116,26 +114,27 @@ theorem toDistribution_sobolevLaplacian (h : t + 2 ≤ r) (u : A.sobolevSpace r)
       ((CovariantDerivative.trivial (I := I₀) (M := M)
         ℝ).smoothRoughLaplacian_mem_differentialOperators_two (leviCivitaConnection I₀ M))
       (A.toDistribution r u) :=
-  A.toDistribution_sobolevDifferentialOperatorCLM A _ _ u
+  CovariantDerivative.toDistribution_sobolevRoughLaplacian _ A h u
 
 /-- Applying the Laplacian after lowering the order of the source. -/
 @[simp]
 theorem sobolevLaplacian_inclusion {q : ℝ} (h : t + 2 ≤ q) (hqr : q ≤ r) (u : A.sobolevSpace r) :
     sobolevLaplacian A h (A.inclusion hqr u) = sobolevLaplacian A (h.trans hqr) u :=
-  A.sobolevDifferentialOperatorCLM_inclusion A _ _ hqr u
+  CovariantDerivative.sobolevRoughLaplacian_inclusion _ A h hqr u
 
 /-- Lowering the order of the target after applying the Laplacian. -/
 @[simp]
 theorem inclusion_sobolevLaplacian {q : ℝ} (h : t + 2 ≤ r) (hqt : q ≤ t) (u : A.sobolevSpace r) :
     A.inclusion hqt (sobolevLaplacian A h u) = sobolevLaplacian A (by linarith) u :=
-  A.inclusion_sobolevDifferentialOperatorCLM A _ _ hqt u
+  CovariantDerivative.inclusion_sobolevRoughLaplacian _ A h hqt u
 
 variable {A}
 
 /-- The Laplacian `Δ⁺ : H^(t + 2) → H^t` is Fredholm. -/
 theorem isFredholm_sobolevLaplacian (h : t + 2 = r) :
-    (sobolevLaplacian A h.le).IsFredholm :=
-  ((CovariantDerivative.trivial (I := I₀) (M := M)
+    (sobolevLaplacian A h.le).IsFredholm := by
+  rw [sobolevLaplacian_def]
+  exact ((CovariantDerivative.trivial (I := I₀) (M := M)
     ℝ).isSectionLaplaceType_smoothRoughLaplacian (leviCivitaConnection I₀
       M)).isSectionElliptic.isFredholm_sobolevDifferentialOperatorCLM A A (by exact_mod_cast h)
 
@@ -153,8 +152,9 @@ then `f` is the element of `H^(t + 2)` with this Laplacian. -/
 theorem exists_inclusion_eq_and_sobolevLaplacian_eq {q : ℝ} (h : q + 2 ≤ r) (hqt : q ≤ t)
     (hrt : r ≤ t + 2) {f : A.sobolevSpace r} {g : A.sobolevSpace t}
     (hf : sobolevLaplacian A h f = A.inclusion hqt g) :
-    ∃ u : A.sobolevSpace (t + 2), A.inclusion hrt u = f ∧ sobolevLaplacian A le_rfl u = g :=
-  IsSectionElliptic.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A A
+    ∃ u : A.sobolevSpace (t + 2), A.inclusion hrt u = f ∧ sobolevLaplacian A le_rfl u = g := by
+  rw [sobolevLaplacian_def] at hf ⊢
+  exact IsSectionElliptic.exists_inclusion_eq_and_sobolevDifferentialOperatorCLM_eq A A
     ((CovariantDerivative.trivial (I := I₀) (M := M) ℝ).isSectionLaplaceType_smoothRoughLaplacian
       (leviCivitaConnection I₀ M)).isSectionElliptic (by exact_mod_cast h) hqt (by norm_num) hrt hf
 
@@ -187,7 +187,7 @@ theorem sobolevIntegralL_sobolevInnerL_sobolevLaplacian_comm
       A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) v)
         (sobolevLaplacian A le_rfl u)) :=
   (isMetricCompatible_trivial (I := I₀) (M := M)
-    (F := ℝ)).sobolevIntegralL_sobolevInnerL_smoothRoughLaplacian_comm hs u v
+    (F := ℝ)).sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_comm hs u v
 
 /-- The energy form is positive semidefinite: `0 ≤ ∫ u Δ⁺u dV` for `u ∈ H^(s + 2)`. -/
 theorem sobolevIntegralL_sobolevInnerL_sobolevLaplacian_self_nonneg
@@ -195,7 +195,7 @@ theorem sobolevIntegralL_sobolevInnerL_sobolevLaplacian_self_nonneg
     0 ≤ A.sobolevIntegralL s (A.sobolevInnerL A hs (A.inclusion (by linarith) u)
         (sobolevLaplacian A le_rfl u)) :=
   (isMetricCompatible_trivial (I := I₀) (M := M)
-    (F := ℝ)).sobolevIntegralL_sobolevInnerL_smoothRoughLaplacian_nonneg hs u
+    (F := ℝ)).sobolevIntegralL_sobolevInnerL_sobolevRoughLaplacian_self_nonneg hs u
 
 /-- If `u ∈ H^(s + 2)` has energy `∫ u Δ⁺u dV ≤ 0`, then `Δ⁺u = 0`. -/
 theorem sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos
@@ -204,7 +204,7 @@ theorem sobolevLaplacian_eq_zero_of_sobolevIntegralL_nonpos
         (sobolevLaplacian A le_rfl u)) ≤ 0) :
     sobolevLaplacian A (t := s) le_rfl u = 0 :=
   (isMetricCompatible_trivial (I := I₀) (M := M)
-    (F := ℝ)).smoothRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos hs hu
+    (F := ℝ)).sobolevRoughLaplacian_eq_zero_of_sobolevIntegralL_nonpos hs hu
 
 end Energy
 
