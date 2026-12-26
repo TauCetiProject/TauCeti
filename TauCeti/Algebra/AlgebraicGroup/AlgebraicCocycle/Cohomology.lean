@@ -238,10 +238,9 @@ inflation of 1-cocycles from `Gal(L/k)` to `W`. -/
 noncomputable def ofNonabelianH1 :
     NonabelianH1 (L ≃ₐ[k] L) (GaloisPoints k H L) → AlgebraicH1 S H :=
   NonabelianH1.lift (fun c ↦ mk (.inflate S (c.toCrossedCocycle fun _ _ ↦ by simp))) fun c d h ↦ by
-    obtain ⟨g, hg⟩ := NonabelianH1.Cocycle.equiv_iff.mp h
-    refine mk_eq_mk_iff.mpr ⟨g⁻¹, ?_⟩
-    rw [← AlgebraicCocycle.inflate_smul]
-    exact congrArg (AlgebraicCocycle.inflate S) (CrossedCocycle.ext fun σ ↦ by simp [hg])
+    obtain ⟨g, hg⟩ :=
+      (NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq fun _ _ ↦ by simp).mp h
+    exact mk_eq_mk_iff.mpr ⟨g, by rw [← AlgebraicCocycle.inflate_smul, hg]⟩
 
 @[simp]
 theorem ofNonabelianH1_mk (c : NonabelianH1.Cocycle (L ≃ₐ[k] L) (GaloisPoints k H L)) :
@@ -279,8 +278,9 @@ theorem ofNonabelianH1_injective :
   rw [ofNonabelianH1_mk, ofNonabelianH1_mk, mk_eq_mk_iff] at h
   obtain ⟨g, hg⟩ := h
   rw [← AlgebraicCocycle.inflate_smul] at hg
-  refine NonabelianH1.mk_eq_mk_iff.mpr ⟨g⁻¹, fun σ ↦ ?_⟩
-  simpa using (DFunLike.congr_fun (AlgebraicCocycle.inflate_injective S H hg) σ).symm
+  exact NonabelianH1.mk_eq_mk_iff.mpr <| NonabelianH1.Cocycle.equiv_iff.mp <|
+    (NonabelianH1.Cocycle.equiv_iff_exists_smul_toCrossedCocycle_eq fun _ _ ↦ by simp).mpr
+      ⟨g, AlgebraicCocycle.inflate_injective S H hg⟩
 
 /-- **The kernel of the Newton map is Galois cohomology**: if `Gal(L/k)` is discrete, for instance
 if `L/k` is a finite extension of fields, the classes with trivial Newton point are those that come

@@ -49,7 +49,8 @@ omitted: it is what makes `x` algebraic.
 
 ## References
 
-* R. E. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728 (2014), §§2.2–2.6.
+* R. E. Kottwitz, *B(G) for all local and global fields*, arXiv:1401.5728 (2014), §2.2
+  for the extensions, §2.3 for the algebraic 1-cocycles and §2.4 for the action of `G(L)`.
 -/
 
 public section
@@ -152,12 +153,13 @@ theorem newton_bijective [Subsingleton (L ≃ₐ[k] L)] :
   · obtain ⟨z, rfl⟩ := hS w
     rw [b.apply_inl, b'.apply_inl, h]
   · let e : Lˣ ≃* W := MulEquiv.ofBijective S.inl ⟨S.inl_injective, hS⟩
+    have he (z : Lˣ) : e z = S.inl z := MulEquiv.ofBijective_apply ..
     have h₁ (w : W) : S.rightHom w = 1 := Subsingleton.elim _ _
     have hν (v w : W) : ((MulDistribMulAction.toMulAut (L ≃ₐ[k] L) (GaloisPoints k H L)).comp
         S.rightHom) v (((ofCocharacter ν).comp e.symm.toMonoidHom) w) =
           ((ofCocharacter ν).comp e.symm.toMonoidHom) w := by simp [h₁]
     refine ⟨⟨ν, .ofMonoidHom _ hν, fun z ↦ ?_, fun w ↦ ?_⟩, rfl⟩
-    · rw [CrossedCocycle.ofMonoidHom_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← MulEquiv.ofBijective_apply S.inl ⟨S.inl_injective, hS⟩ z,
+    · rw [CrossedCocycle.ofMonoidHom_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, ← he,
         e.symm_apply_apply]
     · rw [CrossedCocycle.ofMonoidHom_apply, h₁, BialgHom.scalarConjCocharacter_one]
       exact ofCocharacter_smul_self ν _

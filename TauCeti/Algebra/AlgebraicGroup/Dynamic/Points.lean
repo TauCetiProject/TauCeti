@@ -58,7 +58,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   `BialgHom.powCocharacter_apply_eq_zero_iff` (nonzero powers have the same kernel) and the
   point formula `BialgHom.pointsHom_powCocharacter`.
 * `TauCeti.trivialCocharacter`: the trivial cocharacter, whose points are trivial
-  (`TauCeti.Cocharacter.pointsHom_trivialCocharacter`).
+  (`TauCeti.Cocharacter.pointsHom_trivialCocharacter`). It is the power with exponent `0` of every
+  cocharacter (`BialgHom.powCocharacter_zero`).
 * `TauCeti.Cocharacter.conjugate` sends `g` to `l(T) · g · l(T)⁻¹` over the Laurent polynomials.
   Characters take the same value at `g` and at its conjugate
   (`BialgHom.conjugate_ofConv_groupLike`).
@@ -179,6 +180,33 @@ theorem trivialCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (f :
     (trivialCocharacter R H).comp f = trivialCocharacter R H' := by
   ext h : 1
   simp
+
+/-- The power of a cocharacter with exponent `0` is trivial. -/
+@[simp]
+theorem _root_.BialgHom.powCocharacter_zero (l : H →ₐc[R] LaurentPolynomial R) :
+    l.powCocharacter 0 = trivialCocharacter R H := by
+  ext h : 1
+  rw [BialgHom.powCocharacter_apply, trivialCocharacter_apply,
+    ← CoalgHomClass.counit_comp_apply l h]
+  induction l h using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add p q hp hq => simp only [AddMonoidAlgebra.mapDomain_add, map_add, hp, hq]
+  | single n r =>
+    rw [AddMonoidAlgebra.mapDomain_single, mul_zero, LaurentPolynomial.single_eq_C]
+    simp
+
+/-- The powers of the trivial cocharacter are trivial. -/
+@[simp]
+theorem powCocharacter_trivialCocharacter (n : ℤ) :
+    (trivialCocharacter R H).powCocharacter n = trivialCocharacter R H := by
+  rw [← (trivialCocharacter R H).powCocharacter_zero, BialgHom.powCocharacter_powCocharacter,
+    zero_mul]
+
+/-- The opposite of the trivial cocharacter is trivial. -/
+@[simp]
+theorem oppositeCocharacter_trivialCocharacter :
+    (trivialCocharacter R H).oppositeCocharacter = trivialCocharacter R H := by
+  rw [← BialgHom.powCocharacter_neg_one, powCocharacter_trivialCocharacter]
 
 end Trivial
 
