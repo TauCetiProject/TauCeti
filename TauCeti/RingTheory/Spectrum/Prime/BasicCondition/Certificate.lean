@@ -44,6 +44,8 @@ sound, and that it exists whenever the property it certifies holds:
   `A[z] ⧸ (a, s z - 1) ≃ₐ[A] (A ⧸ a)[1/s]`.
 * `TauCeti.BasicCondition.Presentation`: a basic condition given by a family of generators of the
   equations and the inequation.
+* `PrimeSpectrum.BasicConstructibleSetData.toPresentation`: Mathlib's data of a basic
+  constructible set, as a presentation.
 * `TauCeti.BasicCondition.Presentation.Combination`: an expression of a polynomial of `A[z]` as a
   combination of the relations `gᵢ` and `s z - 1`.
 * `TauCeti.BasicCondition.Presentation.PolynomialEqCertificate`,
@@ -177,11 +179,9 @@ noncomputable def presentationEquiv :
   AlgEquiv.ofCommutes
     (RingEquiv.ofRingHom c.presentationQuotientHom c.presentationInv
       (c.ringHom_ext (RingHom.ext fun x ↦ by
-        rw [RingHom.comp_apply, RingHom.comp_apply, presentationInv_coefficientMap,
-          presentationQuotientHom_mk, presentationHom_C, RingHom.id_comp]))
+        simp [presentationInv_coefficientMap, presentationQuotientHom_mk]))
       (Ideal.Quotient.ringHom_ext (RingHom.ext fun f ↦ by
-        rw [RingHom.comp_apply, RingHom.comp_apply, presentationQuotientHom_mk,
-          presentationInv_presentationHom, RingHom.comp_apply, RingHom.id_apply])))
+        simp [presentationQuotientHom_mk, presentationInv_presentationHom])))
     fun x ↦ by
       rw [RingEquiv.ofRingHom_apply, ← Ideal.Quotient.mk_algebraMap, presentationQuotientHom_mk,
         presentationHom_algebraMap]
@@ -265,8 +265,27 @@ and the relation `s z - 1`. -/
 theorem presentationIdeal_toBasicCondition :
     P.toBasicCondition.presentationIdeal =
       Ideal.span (insert (C P.inequation * X - 1) (Set.range fun i ↦ C (P.equations i))) := by
-  rw [presentationIdeal_def, toBasicCondition_equations, Ideal.map_span, ← Set.range_comp,
-    Ideal.span_insert, sup_comm, toBasicCondition_inequation, Function.comp_def]
+  simp only [presentationIdeal_def, toBasicCondition_equations, toBasicCondition_inequation,
+    Ideal.map_span, ← Set.range_comp, Function.comp_def, Ideal.span_insert, sup_comm]
+
+/-- Mathlib's data `(f, g₁, …, gₙ)` of a basic constructible set, as the presentation of the
+condition `(span {gᵢ}, f)`, so that certificates apply to it. -/
+def _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation
+    (C : BasicConstructibleSetData A) : Presentation A (Fin C.n) :=
+  ⟨C.g, C.f⟩
+
+@[simp]
+theorem _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation_equations
+    (C : BasicConstructibleSetData A) : C.toPresentation.equations = C.g := (rfl)
+
+@[simp]
+theorem _root_.PrimeSpectrum.BasicConstructibleSetData.toPresentation_inequation
+    (C : BasicConstructibleSetData A) : C.toPresentation.inequation = C.f := (rfl)
+
+/-- The condition presented by the data of a basic constructible set has that set as carrier. -/
+theorem _root_.PrimeSpectrum.BasicConstructibleSetData.carrier_toBasicCondition_toPresentation
+    (C : BasicConstructibleSetData A) : C.toPresentation.toBasicCondition.carrier = C.toSet :=
+  C.toSet_eq_carrier.symm
 
 /-! ### Intersections -/
 
@@ -289,8 +308,10 @@ theorem inter_inequation (Q : Presentation A κ) :
 theorem carrier_inter (Q : Presentation A κ) :
     (P.inter Q).toBasicCondition.carrier =
       P.toBasicCondition.carrier ∩ Q.toBasicCondition.carrier := by
-  rw [← carrier_sup_mul, toBasicCondition, inter_equations, Set.Sum.elim_range, Ideal.span_union]
-  rfl
+  -- Both sides are carriers of `(span (range g) ⊔ span (range g'), s * s')`.
+  rw [← carrier_sup_mul]
+  simp only [toBasicCondition, inter_equations, inter_inequation, Set.Sum.elim_range,
+    Ideal.span_union]
 
 section Combination
 
@@ -467,25 +488,24 @@ theorem forall_exists_mem_carrier_iff_carrier_complementPiece_eq_empty
     {P : ∀ j, Presentation A (ι j)} :
     (∀ p : PrimeSpectrum A, ∃ j, p ∈ (P j).toBasicCondition.carrier) ↔
       ∀ φ : ∀ j, Option (ι j), (complementPiece P φ).toBasicCondition.carrier = ∅ := by
-  classical
-  simp only [Set.eq_empty_iff_forall_notMem, mem_carrier_complementPiece]
-  rw [forall_comm]
-  refine forall_congr' fun p ↦ ?_
-  simp only [mem_carrier_toBasicCondition]
-  constructor
-  · rintro ⟨j, hg, hs⟩ φ hφ
-    have := hφ j
-    cases hj : φ j with
-    | none => exact hs (by rwa [hj, Option.elim_none] at this)
-    | some i => exact (by rwa [hj, Option.elim_some] at this : _ ∉ _) (hg i)
-  · intro h
-    by_contra! hp
-    -- At each `j`, either some generator of the equations is outside `p`, or `s_j ∈ p`.
-    refine h (fun j ↦ if hj : ∀ i, (P j).equations i ∈ p.asIdeal then none else
-      some (not_forall.mp hj).choose) fun j ↦ ?_
-    by_cases hj : ∀ i, (P j).equations i ∈ p.asIdeal
-    · simpa [hj] using hp j hj
-    · simpa [hj] using (not_forall.mp hj).choose_spec
+  -- The part of the complement `V(s_j) ∪ ⋃ i, D(g_{j, i})` of the `j`-th condition indexed by `o`.
+  let piece (j : J) (o : Option (ι j)) : Set (PrimeSpectrum A) :=
+    o.elim (zeroLocus {(P j).inequation}) fun i ↦ basicOpen ((P j).equations i)
+  have hcompl (j : J) : (P j).toBasicCondition.carrierᶜ = ⋃ o, piece j o := by
+    rw [compl_carrier_of_eq_span _ (toBasicCondition_equations _), Set.iUnion_option]
+    simp only [piece, toBasicCondition_inequation, Option.elim_none, Option.elim_some]
+  have hpiece (φ : ∀ j, Option (ι j)) :
+      (complementPiece P φ).toBasicCondition.carrier = ⋂ j, piece j (φ j) := by
+    ext p
+    rw [mem_carrier_complementPiece, Set.mem_iInter]
+    refine forall_congr' fun j ↦ ?_
+    cases φ j <;> simp [piece]
+  -- The conditions cover exactly when the intersection of their complements, which distributes
+  -- into the union of the pieces, is empty.
+  rw [← Set.iUnion_eq_univ_iff, ← Set.compl_empty_iff, Set.compl_iUnion]
+  simp only [hcompl, hpiece]
+  rw [show (⋂ j, ⋃ o, piece j o) = ⋃ φ : ∀ j, Option (ι j), ⋂ j, piece j (φ j) from
+    iInf_iSup_eq, Set.iUnion_eq_empty]
 
 /-- A certificate that finitely many presented conditions cover the prime spectrum: an emptiness
 witness for each piece of the expanded intersection of their complements. -/
