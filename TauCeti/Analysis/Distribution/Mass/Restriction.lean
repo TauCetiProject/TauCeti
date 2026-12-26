@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.Mass.Measure
+public import TauCeti.Analysis.Distribution.Mass.Extension
 
 /-!
 # Restriction of the mass measure to open subsets
@@ -19,12 +19,15 @@ The local mass comparison and preservation of locally finite mass are provided b
 `TauCeti.Analysis.Distribution.Mass.Basic`. The measure comparison here is for real-linear
 functionals, as is the construction of `Distribution.massMeasure`.
 These identities let local measure representations of currents be compared on overlapping
-open sets, without asserting finiteness at the frontier of the smaller domain.
+open sets, without asserting finiteness at the frontier of the smaller domain. They also show that
+open restriction commutes with the Borel restriction `T ⌞ A`.
 
 ## Main declarations
 
 * `Distribution.massMeasure_comp_monoCLM`: the mass measure commutes with open restriction.
 * `Distribution.map_massMeasure_comp_monoCLM`: the same identity on the original domain.
+* `Distribution.massMeasure_clm_comp_monoCLM`: the first identity for continuous linear `T`.
+* `Distribution.massRestrict_comp_monoCLM`: Borel restriction commutes with open restriction.
 
 ## References
 
@@ -82,5 +85,39 @@ theorem massMeasure_comp_monoCLM_apply (hT : HasLocallyFiniteMass T) (h : Ω' �
       massMeasure T (Set.inclusion h '' s) := by
   rw [massMeasure_comp_monoCLM hT h,
     (Opens.isOpenEmbedding_of_le h).measurableEmbedding.comap_apply]
+
+/-- The form of `Distribution.massMeasure_comp_monoCLM` for a continuous linear functional `T`,
+restricted by composition of continuous linear maps. -/
+theorem massMeasure_clm_comp_monoCLM {T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ} (hT : HasLocallyFiniteMass T)
+    (h : Ω' ≤ Ω) :
+    massMeasure (T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _)) =
+      (massMeasure T).comap (Set.inclusion h) := by
+  rw [massMeasure_congr (S := (T : 𝓓^{n}(Ω, F) →ₗ[ℝ] ℝ).comp
+      (TestFunction.monoCLM (n₁ := n) ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _).toLinearMap)
+      (by simp [ContinuousLinearMap.coe_comp]),
+    massMeasure_congr (T := T) (ContinuousLinearMap.coe_coe _).symm]
+  exact massMeasure_comp_monoCLM hT h
+
+/-- **Borel restriction commutes with open restriction.** For `T` of locally finite mass on `Ω` and
+an open `Ω' ≤ Ω`, restricting `T ⌞ A` to tests on `Ω'` gives the Borel restriction of `T|_Ω'` to
+`A ∩ Ω'`. -/
+theorem massRestrict_comp_monoCLM [CompleteSpace F] {T : 𝓓^{n}(Ω, F) →L[ℝ] ℝ}
+    (hT : HasLocallyFiniteMass T) (h : Ω' ≤ Ω) {A : Set Ω} (hA : MeasurableSet A) :
+    massRestrict (T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _))
+        (hA.preimage (measurable_inclusion h)) =
+      massRestrict T hA ∘L TestFunction.monoCLM ℝ := by
+  have hi := (Opens.isOpenEmbedding_of_le h).measurableEmbedding
+  -- The mass measure of the open restriction of `T ⌞ B` is that of `T|_Ω'` restricted to `B`.
+  have hm {B : Set Ω} (hB : MeasurableSet B) :
+      massMeasure (massRestrict T hB ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _)) =
+        (massMeasure (T ∘L (TestFunction.monoCLM ℝ : 𝓓^{n}(Ω', F) →L[ℝ] _))).restrict
+          (Set.inclusion h ⁻¹' B) := by
+    rw [massMeasure_clm_comp_monoCLM (hasLocallyFiniteMass_massRestrict hB) h,
+      massMeasure_clm_comp_monoCLM hT h, massMeasure_massRestrict hT hB,
+      hi.comap_restrict]
+  refine massRestrict_eq_of_massMeasure_eq (hasLocallyFiniteMass_massRestrict hA).comp_monoCLM
+    (hasLocallyFiniteMass_massRestrict hA.compl).comp_monoCLM ?_ _ (hm hA) (hm hA.compl)
+  ext φ
+  simp [massRestrict_add_massRestrict_compl_apply hT hA]
 
 end Distribution
