@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Monic
+import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
+import Mathlib.Algebra.Polynomial.Laurent
 
 /-!
 # The Weil lift of a polynomial
@@ -29,6 +31,9 @@ symmetric polynomial `P` to its real Weil polynomial `TauCeti.realWeilPolynomial
 * `TauCeti.monic_weilLift`: if the coefficient of `X ^ g` in `h` is `1`, the Weil lift is monic.
 * `TauCeti.coeff_zero_weilLift`: the constant term of the Weil lift is `q ^ g` times the
   coefficient of `X ^ g` in `h`.
+* `TauCeti.map_weilLift`: the Weil lift commutes with ring homomorphisms.
+* `TauCeti.weilLift_mul`: the Weil lift is multiplicative, the genera adding up.
+* `TauCeti.weilLift_prod_X_sub_C`: the Weil lift of `∏ (X - xᵢ)` is `∏ (X ^ 2 - xᵢ X + q)`.
 
 ## References
 
@@ -102,5 +107,56 @@ theorem monic_weilLift {q : R} {g : ℕ} {h : R[X]} (hh : h.coeff g = 1) :
     hle.trans_lt (by omega)
   rw [hdeg]
   exact degree_le_natDegree.trans_lt (by exact_mod_cast hlt)
+
+/-- The Weil lift commutes with ring homomorphisms. -/
+theorem map_weilLift {S : Type*} [CommSemiring S] (f : R →+* S) (q : R) (g : ℕ) (h : R[X]) :
+    (weilLift q g h).map f = weilLift (f q) g (h.map f) := by
+  simp [weilLift_def, Polynomial.map_sum]
+
+/-- The Weil lift of the constant polynomial `1` in genus `0` is `1`. -/
+@[simp]
+theorem weilLift_zero_one (q : R) : weilLift q 0 1 = 1 := by
+  simp [weilLift_def]
+
+/-- **The Weil lift is multiplicative**: for `deg h₁ ≤ g₁` and `deg h₂ ≤ g₂`, the Weil lift of
+`h₁ * h₂` in genus `g₁ + g₂` is the product of the Weil lifts of `h₁` and `h₂`. -/
+theorem weilLift_mul {q : R} {g₁ g₂ : ℕ} {h₁ h₂ : R[X]} (hg₁ : h₁.natDegree ≤ g₁)
+    (hg₂ : h₂.natDegree ≤ g₂) :
+    weilLift q (g₁ + g₂) (h₁ * h₂) = weilLift q g₁ h₁ * weilLift q g₂ h₂ := by
+  -- compare the values at the invertible element `T` of the Laurent polynomials
+  have hT : LaurentPolynomial.T 1 * (LaurentPolynomial.C q * LaurentPolynomial.T (-1)) =
+      algebraMap R (LaurentPolynomial R) q := by
+    rw [mul_left_comm, ← LaurentPolynomial.T_add]
+    simp [LaurentPolynomial.algebraMap_apply]
+  have hval (p : R[X]) : aeval (LaurentPolynomial.T 1 : LaurentPolynomial R) p = toLaurent p := by
+    rw [← toLaurent_X, ← toLaurentAlg_apply, aeval_algHom_apply, aeval_X_left_apply,
+      toLaurentAlg_apply]
+  apply toLaurent_injective
+  rw [map_mul, ← hval, ← hval, ← hval, aeval_weilLift (natDegree_mul_le_of_le hg₁ hg₂) hT,
+    aeval_weilLift hg₁ hT, aeval_weilLift hg₂ hT, map_mul, pow_add, mul_mul_mul_comm]
+
+section CommRing
+
+variable {A : Type*} [CommRing A]
+
+/-- The Weil lift of `X - x` in genus `1` is `X ^ 2 - x X + q`. -/
+theorem weilLift_one_X_sub_C (q x : A) : weilLift q 1 (X - C x) = X ^ 2 - C x * X + C q := by
+  simp [weilLift_def, sum_range_succ, coeff_X, coeff_C]
+  ring
+
+/-- **The Weil lift of a split monic polynomial**: the Weil lift of `∏ (X - x)`, over a multiset of
+elements `x`, is `∏ (X ^ 2 - x X + q)`. -/
+theorem weilLift_prod_X_sub_C (q : A) (s : Multiset A) :
+    weilLift q s.card (s.map fun x ↦ X - C x).prod =
+      (s.map fun x ↦ X ^ 2 - C x * X + C q).prod := by
+  nontriviality A
+  induction s using Multiset.induction_on with
+  | empty => simp
+  | cons x s ih =>
+    rw [Multiset.map_cons, Multiset.prod_cons, Multiset.map_cons, Multiset.prod_cons,
+      Multiset.card_cons, add_comm, weilLift_mul (natDegree_X_sub_C_le x)
+        (natDegree_multiset_prod_X_sub_C_eq_card s).le, ih, weilLift_one_X_sub_C]
+
+end CommRing
 
 end TauCeti

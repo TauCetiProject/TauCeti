@@ -30,6 +30,7 @@ on homogeneous polynomials of degree `n`.
   `(dickson 1 a n).eval (x + y) = x ^ n + y ^ n`.
 * `Polynomial.natDegree_dickson_le`, `Polynomial.coeff_dickson_self`: `dickson k a n` has degree
   at most `n`, and for `n ≠ 0` its coefficient of `X ^ n` is `1`.
+* `Polynomial.dickson_zero_right`: for `n ≠ 0`, `dickson k 0 n = X ^ n` for every kind `k`.
 * `Polynomial.dickson_two_eval_add`: if `x * y = a`, then
   `(dickson 2 a n).eval (x + y) = ∑ i ∈ range (n + 1), x ^ i * y ^ (n - i)`.
 * `Polynomial.dickson_two_eval_add_mul_sub`: if `x * y = a`, then
@@ -113,6 +114,15 @@ theorem coeff_dickson_self (k : ℕ) (a : R) {n : ℕ} (hn : n ≠ 0) : (dickson
     rw [dickson_add_two, coeff_sub, coeff_X_mul, ih, coeff_C_mul,
       coeff_eq_zero_of_natDegree_lt ((natDegree_dickson_le k a n).trans_lt (by omega)), mul_zero,
       sub_zero]
+
+/-- With parameter `0`, the Dickson polynomial of positive index `n` is `X ^ n`, for every kind `k`.
+At index `0` it is `3 - k`; see `Polynomial.dickson_two_zero` for the kind `k = 2`, where this is
+`1`. -/
+theorem dickson_zero_right (k : ℕ) {n : ℕ} (hn : n ≠ 0) : dickson k (0 : R) n = X ^ n := by
+  induction n using Nat.twoStepInduction with
+  | zero => exact absurd rfl hn
+  | one => simp
+  | more n _ ih => rw [dickson_add_two, ih n.succ_ne_zero, C_0, zero_mul, sub_zero, ← pow_succ']
 
 /-- **The Dickson polynomial of the second kind at `x + y` is the complete homogeneous symmetric
 polynomial in `x` and `y`**, when its parameter is `x * y`.
