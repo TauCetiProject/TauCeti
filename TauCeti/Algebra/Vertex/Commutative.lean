@@ -219,6 +219,12 @@ theorem ncoeff_neg_one_formalVertexAxioms_field_apply (a b : V) :
     ((D.formalVertexAxioms.field a)[[-1]]) b = a * b := by
   simpa using LinearMap.congr_fun (D.ncoeff_formalVertexAxioms_field_neg a 0) b
 
+/-- The `(-2)`-product is `a₍₋₂₎ b = (D a) b`. -/
+@[simp]
+theorem ncoeff_neg_two_formalVertexAxioms_field_apply (a b : V) :
+    ((D.formalVertexAxioms.field a)[[-2]]) b = D a * b := by
+  simpa using LinearMap.congr_fun (D.ncoeff_formalVertexAxioms_field_neg a 1) b
+
 /-! ### Morphisms -/
 
 section Hom
