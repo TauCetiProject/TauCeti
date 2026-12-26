@@ -64,6 +64,7 @@ expanded through: one multiplies by `q` and divides the expansion of the product
 * `TauCeti.ModularForm.qExpansionLinearMap`.
 * `ModularForm.qExpansion_zsmul` (at root, so dot notation on `ModularForm` elaborates): the
   `q`-expansion commutes with integer multiples.
+* `ModularForm.qExpansion_sub_smul`: the `q`-expansion of `f - c • g` for modular forms `f`, `g`.
 * `TauCeti.UpperHalfPlane.hasFPowerSeriesAt_cuspFunction`: the `q`-expansion of a raw function
   is the power series of its cusp function at `0`.
 * `CuspForm.qExpansionCoeffₗ` (at root, so dot notation on `CuspForm` elaborates): the `n`-th
@@ -125,6 +126,20 @@ lemma _root_.ModularForm.qExpansion_zsmul {Γ : Subgroup (GL (Fin 2) ℝ)} (hh :
     (hΓ : h ∈ Γ.strictPeriods) {k : ℤ} (n : ℤ) (f : ModularForm Γ k) :
     qExpansion h ⇑(n • f) = n • qExpansion h f :=
   map_zsmul (_root_.ModularForm.qExpansionAddHom hh hΓ k) n f
+
+/-- The `q`-expansion of the function `f - c • g` for modular forms `f` and `g`, possibly of
+different weights. -/
+theorem _root_.ModularForm.qExpansion_sub_smul {F G : Type*} [FunLike F ℍ ℂ] [FunLike G ℍ ℂ]
+    {Γ : Subgroup (GL (Fin 2) ℝ)} (hh : 0 < h) (hΓ : h ∈ Γ.strictPeriods) {a b : ℤ}
+    (f : F) [ModularFormClass F Γ a] (g : G) [ModularFormClass G Γ b] (c : ℂ) :
+    qExpansion h (⇑f - c • ⇑g) = qExpansion h f - PowerSeries.C c * qExpansion h g := by
+  have hg := ModularFormClass.analyticAt_cuspFunction_zero g hh hΓ
+  have hcg : AnalyticAt ℂ (cuspFunction h (c • ⇑g)) 0 := by
+    rw [cuspFunction_smul hg.continuousAt]
+    exact hg.const_smul
+  rw [_root_.UpperHalfPlane.qExpansion_sub
+    (ModularFormClass.analyticAt_cuspFunction_zero f hh hΓ) hcg,
+    _root_.UpperHalfPlane.qExpansion_smul hg, PowerSeries.smul_eq_C_mul]
 
 /-- If the cusp function of a raw function `f` on `ℍ` is analytic at `0`, then the
 `q`-expansion of `f` is its power series at `0`.

@@ -47,6 +47,13 @@ def toeplitzSection (φ : ℤ → ℂ) (n : ℕ) : Matrix (Fin n) (Fin n) ℂ :=
 theorem toeplitzSection_apply (φ : ℤ → ℂ) (n : ℕ) (i j : Fin n) :
     toeplitzSection φ n i j = φ ((i : ℤ) - (j : ℤ)) := (rfl)
 
+/-- The unit mass at zero gives the identity at every size. -/
+@[simp]
+theorem toeplitzSection_single_one (n : ℕ) :
+    toeplitzSection (Pi.single (0 : ℤ) 1) n = 1 := by
+  ext i j
+  simp [Pi.single_apply, sub_eq_zero, Matrix.one_apply, Fin.ext_iff]
+
 /-- A Toeplitz section is the principal submatrix of the integer difference kernel
 on the first `n` nonnegative integers. -/
 theorem toeplitzSection_eq_submatrix (φ : ℤ → ℂ) (n : ℕ) :
