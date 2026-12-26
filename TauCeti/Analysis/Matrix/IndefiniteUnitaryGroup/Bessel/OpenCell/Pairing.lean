@@ -98,12 +98,13 @@ variable [BorelSpace (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : �
 
 /-- For a measurable `φ` of modulus at most `1`, `φ(t z) piKernel(t z)` is integrable on compact
 sets. -/
-theorem integrableOn_smul_piKernel [μ.IsHaarMeasure] (full : Bool) (γ t : ι → G)
+theorem integrableOn_smul_piKernel [IsFiniteMeasureOnCompacts μ] (full : Bool) (γ t : ι → G)
     {φ : (ι → G) → ℂ} (hφ_meas : Measurable φ) (hφ_le : ∀ z, ‖φ z‖ ≤ 1)
     {A : Set (ι → G)} (hA : IsCompact A) :
     IntegrableOn (fun z ↦ φ (t * z) • piKernel X full γ (t * z)) A (Measure.pi fun _ ↦ μ) := by
   have h_cont : Continuous fun z : ι → G ↦ piKernel X full γ (t * z) :=
     (continuous_piKernel X full γ).comp (continuous_const_mul t)
+  have : IsLocallyFiniteMeasure μ := inferInstance
   exact (h_cont.continuousOn.integrableOn_compact hA).bdd_smul 1
     (hφ_meas.comp (measurable_const_mul t)).aestronglyMeasurable (.of_forall fun z ↦ hφ_le (t * z))
 
@@ -115,7 +116,7 @@ private noncomputable def piKernelCoordNormSq (γ : ι → G) (A : ι → Set G)
     (X v).full (γ v * s v * z v) (i v).1 * conj ((X v).full (s v * z v) (i v).2)
       ∂Measure.pi fun v ↦ μ.restrict (A v)‖ₑ ^ 2
 
-private theorem eNorm_integral_smul_piKernel_sq_eq [μ.IsHaarMeasure] {γ : ι → G}
+private theorem eNorm_integral_smul_piKernel_sq_eq [IsFiniteMeasureOnCompacts μ] {γ : ι → G}
     {A : ι → Set G} (h_compact : IsCompact (Set.univ.pi A)) {s : ι → G}
     (hs : ∀ v, s v ∈ frameFixingSubgroup ϱ T₁) {φ : (ι → G) → ℂ} (hφ_meas : Measurable φ)
     (hφ_le : ∀ z, ‖φ z‖ ≤ 1)
@@ -130,7 +131,7 @@ private theorem eNorm_integral_smul_piKernel_sq_eq [μ.IsHaarMeasure] {γ : ι �
 /-- If each `X v` has an open cell bound, some shift `s` in the frame fixers does as well as the
 mean: `A v` contains the points of the boxes with short translates by `γ v s v`, and the squared
 Hilbert–Schmidt norm of the pairing is at most `∫ ‖φ‖² d(∏ ν v)`. -/
-private theorem exists_fixer_shift_sum_eNorm_sq_le [μ.IsHaarMeasure] {T : Type*}
+private theorem exists_fixer_shift_sum_eNorm_sq_le [IsFiniteMeasureOnCompacts μ] {T : Type*}
     [MeasurableSpace T] {γ : ι → G} {ρ : ι → ℝ} {A : ι → Set G}
     {ν : ι → Measure G} {m : ι → Measure T} {t : ι → T → G}
     (h_cell : ∀ v, (X v).IsOpenCellBound (γ v) (ρ v) (A v) (ν v) (m v) (t v))
