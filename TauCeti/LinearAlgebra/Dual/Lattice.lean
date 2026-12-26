@@ -191,7 +191,7 @@ end Free
 
 section IsFractionRing
 
-variable {R K V : Type*} [CommRing R] [Field K] [Algebra R K]
+variable {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K]
   [IsFractionRing R K] [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V]
 
 /-- The integral dual of a free full lattice is again a full lattice. -/
@@ -204,7 +204,9 @@ instance isFullLattice_dualLattice (N : Submodule R V) [N.IsFullLattice K] [Modu
   exact (b.extendOfIsFullLattice K).dualBasis.isFullLattice_span_range
 
 /-- Over a principal ideal domain, the integral dual of a full lattice is a full lattice. -/
-instance isFullLattice_dualLattice_of_isPrincipalIdealRing [IsDomain R] [IsPrincipalIdealRing R]
+instance isFullLattice_dualLattice_of_isPrincipalIdealRing {R K V : Type*} [CommRing R] [Field K]
+    [Algebra R K] [IsFractionRing R K] [AddCommGroup V] [Module K V] [Module R V]
+    [IsScalarTower R K V] [IsDomain R] [IsPrincipalIdealRing R]
     (N : Submodule R V) [N.IsFullLattice K] : (N.dualLattice K).IsFullLattice K :=
   have := IsLattice.free K N
   inferInstance
