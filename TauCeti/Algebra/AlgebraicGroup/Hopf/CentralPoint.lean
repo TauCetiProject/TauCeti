@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.Coalgebra.Convolution
 import Mathlib.RingTheory.Congruence.Hom
 import Mathlib.RingTheory.Flat.Basic
-import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.Bialgebra.BaseChange
 
 /-!
 # Central points of an affine group scheme
@@ -57,6 +57,8 @@ commutative group functor exactly when `H` is cocommutative
   change of coordinate bialgebra by an equivalence.
 * `TauCeti.HopfAlgebra.IsCentralPoint.mapDomain_of_injective`: dominant homomorphisms carry central
   points with values in a flat algebra to central points.
+* `TauCeti.HopfAlgebra.IsCentralPoint.comp_tensorProduct_map_of_injective`: the same for a central
+  homomorphism to the base change of a group, and the base change of a dominant homomorphism.
 
 ## References
 
@@ -292,6 +294,23 @@ theorem IsCentralPoint.mapDomain_of_injective {K : Type x} [CommRing K] [_root_.
   refine Commute.of_map (AlgHom.mapValue_injective hf') ?_
   convert hg.map (BialgHom.mapDomain f) using 1 <;> ext x <;>
     simp [BialgHom.mapDomain_apply, AlgHom.mapValue_apply]
+
+/-- **Dominant homomorphisms preserve central homomorphisms after a flat base change.** Let `S` be a
+flat `k`-algebra, let `φ` be the injective coordinate map of a homomorphism `G → G'` over `k`, and
+let `ν` be the coordinate map of a homomorphism from a flat affine monoid over `S` to `G_S`. If `ν`
+is central, then so is its composite with `G_S → G'_S`. -/
+theorem IsCentralPoint.comp_tensorProduct_map_of_injective {k S K K' B : Type*} [CommSemiring k]
+    [CommRing S] [Algebra k S] [Module.Flat k S] [CommSemiring K] [_root_.Bialgebra k K]
+    [CommSemiring K'] [_root_.Bialgebra k K'] [CommRing B] [_root_.Bialgebra S B] [Module.Flat S B]
+    {ν : S ⊗[k] K →ₐc[S] B} (hν : IsCentralPoint (toConv ν.toAlgHom)) {φ : K' →ₐc[k] K}
+    (hφ : Function.Injective φ) :
+    IsCentralPoint
+      (toConv (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id S S) φ)).toAlgHom) := by
+  have hφS : Function.Injective (Bialgebra.TensorProduct.map (BialgHom.id S S) φ) := by
+    rw [BialgHom.coe_tensorProduct_map_id]
+    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
+  have h := hν.mapDomain_of_injective hφS
+  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom] at h
 
 end Universal
 

@@ -145,14 +145,8 @@ theorem IsBasic.mapDomain {E : Type*} {H H' : Type w} [Field E] [ValuativeRel E]
     {x : KottwitzSet E H} (hx : x.IsBasic) :
     IsBasic (AlgHom.TwistedConjClasses.mapDomain _ f x) := by
   obtain ⟨b, rfl⟩ := MonoidHom.TwistedConjClasses.mk_surjective _ x
-  have hfL : Function.Injective
-      (Bialgebra.TensorProduct.map (BialgHom.id (Breve E) (Breve E)) f) := by
-    rw [BialgHom.coe_tensorProduct_map_id]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hf
-  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (R := Breve E)
-    (K := Breve E ⊗[E] H) (isBasic_mk_iff.mp hx) hfL
-  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom, newtonHom_comp_map,
-    ← isBasic_mk_iff, ← AlgHom.TwistedConjClasses.mapDomain_mk] at h
+  rw [AlgHom.TwistedConjClasses.mapDomain_mk, isBasic_mk_iff, ← newtonHom_comp_map]
+  exact (isBasic_mk_iff.mp hx).comp_tensorProduct_map_of_injective hf
 
 variable {E : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] {π : 𝒪[E]}

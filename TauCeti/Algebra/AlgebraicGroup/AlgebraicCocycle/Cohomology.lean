@@ -230,13 +230,8 @@ theorem IsBasic.map [Module.Flat k L] {H' : Type*} [CommSemiring H'] [HopfAlgebr
     {φ : H' →ₐc[k] H} (hφ : Function.Injective φ) {x : AlgebraicH1 S H} (hx : x.IsBasic) :
     (x.map φ).IsBasic := by
   obtain ⟨b, rfl⟩ := mk_surjective x
-  have hφL : Function.Injective (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
-    rw [BialgHom.coe_tensorProduct_map_id]
-    exact Module.Flat.lTensor_preserves_injective_linearMap _ hφ
-  have h := HopfAlgebra.IsCentralPoint.mapDomain_of_injective (R := L) (K := L ⊗[k] H)
-    (isBasic_mk_iff.mp hx) hφL
-  rwa [BialgHom.mapDomain_apply, ofConv_toConv, ← BialgHom.comp_toAlgHom,
-    ← AlgebraicCocycle.newtonPoint_map, ← isBasic_mk_iff, ← map_mk] at h
+  rw [map_mk, isBasic_mk_iff, AlgebraicCocycle.newtonPoint_map]
+  exact (isBasic_mk_iff.mp hx).comp_tensorProduct_map_of_injective hφ
 
 end Basic
 
