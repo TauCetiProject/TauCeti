@@ -40,8 +40,8 @@ endomorphism of `A₀`.
   is `0`. `LinearMap.IsPureModel.eq_zero_of_iterate_eq_zpow_smul` is the case of a Noetherian ring.
 * `LinearMap.IsPureModel.eq_of_hasNewtonSlopes`: over a field, the Newton slopes of a module with a
   `(c, d)`-pure model are all `-c / d`.
-* `LinearMap.HasNewtonSlopes.exists_isPureModel`: conversely, if all the Newton slopes are `-c / d`,
-  there is a finitely generated `(c, d)`-pure model.
+* `LinearMap.HasNewtonSlopes.exists_isPureModel`: conversely, if there are finitely many Newton
+  slopes and all of them are `-c / d`, there is a finitely generated `(c, d)`-pure model.
 * `LinearMap.exists_isPureModel_iff_hasNewtonSlopes`: over the fraction field of a complete discrete
   valuation ring with algebraically closed residue field, a finite-dimensional isocrystal has a
   `(c, d)`-pure model if and only if it is isoclinic of slope `-c / d`.

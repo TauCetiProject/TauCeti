@@ -37,8 +37,9 @@ Here `d` counts iterates of `Φ`. Kedlaya and Liu count powers of the Witt vecto
 a `φ ^ a`-module, that is for `σ = φ ^ a`, their parameters `(c, d)` with `a ∣ d` are `(c, d / a)`
 in this file. So a `(c, d)`-pure model in the sense of this file gives slope `c / (a d)` in their
 convention, which is `c / d` for `σ = φ`. The Newton slopes of `LinearMap.HasNewtonSlopes` refer to
-`Φ`, and `Φ = ϖ σ` has slope `1`. In this normalization the slope is `-c / d` for every `a`: a rank
-one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
+`Φ`, and `Φ = ϖ σ` has slope `1`. In this normalization the slope is `-c / d` for every `a`: a free
+module on `e` with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`, if `σ` is injective
+and restricts to a surjective endomorphism of `A₀`.
 
 ## Main results
 
@@ -59,9 +60,9 @@ one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
   `(A₀ → A) → (B₀ → B)`, if the endomorphisms of `A₀` and `B₀` are surjective and the one of `B` is
   bijective.
 * `LinearMap.IsPureModel.mul` and `LinearMap.IsPureModel.exists_of_mul`: if `σ` fixes `ϖ`,
-  a `(c, d)`-pure model is `(c m, d m)`-pure. Conversely a `(c m, d m)`-pure model is contained in a
-  `(c, d)`-pure one if moreover `A = A₀[1/ϖ]` and `σ` restricts to a surjective endomorphism of
-  `A₀`. Then the existence of a `(c, d)`-pure model depends only on `c / d`
+  a `(c, d)`-pure model is `(c m, d m)`-pure for `m > 0`. Conversely a `(c m, d m)`-pure model
+  is contained in a `(c, d)`-pure one if moreover `A = A₀[1/ϖ]` and `σ` restricts to a surjective
+  endomorphism of `A₀`. Then the existence of a `(c, d)`-pure model depends only on `c / d`
   (`LinearMap.IsPureModel.exists_iff_of_mul_eq`).
 
 The relation with Newton slopes is in `TauCeti.RingTheory.Isocrystal.PureModel.Slopes`.

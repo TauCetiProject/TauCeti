@@ -10,11 +10,18 @@ import TauCeti.RingTheory.Isocrystal.PureModel.Slopes
 /-!
 # Examples of pure models
 
-* The unit Frobenius module has the `(0, d)`-pure model `A₀` for every `d > 0`.
-* The rank one module with `Φ ^ d e = ϖ ^ (-c) e` has the `(c, d)`-pure model `A₀ e`.
+Let `A₀ → A` be a ring homomorphism, let `ϖ` be a unit of `A`, and let `Φ` be semilinear for an
+endomorphism `σ` of `A`. The first two examples assume that `σ` is injective and restricts to a
+surjective endomorphism of `A₀`.
+
+* The unit Frobenius module, free on `e` with `Φ e = e`, has the `(0, d)`-pure model `A₀ e` for
+  every `d > 0`.
+* The free module on `e` with `Φ ^ d e = ϖ ^ (-c) e`, for some `d > 0`, has the `(c, d)`-pure model
+  `A₀ e`.
 * On the zero module, `0` is a `(c, d)`-pure model for every `c` and every `d > 0`.
 * The rank one module over `L × L` with `Φ e = (1, ϖ⁻¹) e`, whose two factors have different slopes,
-  has no `(c, d)`-pure model for any `c` and `d`.
+  has no `(c, d)`-pure model for any `c` and `d`, if `A₀` is Noetherian, `A₀[1/π] = L × L` for an
+  element `π` of the Jacobson radical of `A₀`, and the Frobenius fixes the image `ϖ` of `π`.
 -/
 
 open LinearMap Submodule
