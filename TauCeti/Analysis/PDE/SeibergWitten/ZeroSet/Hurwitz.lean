@@ -17,9 +17,9 @@ Let `V` be a finite-dimensional complex normed space, such as `ℂ_base × ℂ_n
 real one-form `b` whose curvature is invariant under the complex structure and `∂bar_a α = 0`.
 The limits of Taubes's rescaled large-parameter Seiberg–Witten solutions near a pseudoholomorphic
 curve are such pairs. This file proves the Hurwitz alternative for their sections: if `α` is the
-locally uniform limit, on a connected open set `U`, of continuous functions without zeros on `U`,
-then `α` is nowhere zero on `U` or vanishes identically there
-(`TauCeti.SeibergWitten.forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn`).
+locally uniform limit, on an open set `U`, of continuous functions without zeros on `U`, then `α`
+vanishes identically or has no zeros on `U`
+(`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`).
 
 The approximants are only assumed continuous: they are the sections of the rescaled solutions,
 which solve the large-parameter equations of a curved metric rather than the flat ones. This is the
@@ -31,24 +31,20 @@ In a complex gauge, `α = e^(-γ) f` with `f` holomorphic on `V`
 (`TauCeti.SeibergWitten.exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero`): a
 continuous function without zeros times a holomorphic one. Hurwitz's theorem for continuous
 approximants on a complex normed space (`TauCeti.hurwitz_of_continuousOn_of_eq_mul`), which
-restricts to complex lines through a zero, then gives the alternative.
+restricts to complex lines through a zero, then gives the alternative on a ball about a zero.
 
 The same gauge gives unique continuation: since `e^γ α` is holomorphic, hence analytic, a section
 that vanishes near a point vanishes identically
-(`TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`). Applying the
-alternative on balls then removes the connectedness hypothesis: a locally uniform limit of
-continuous zero-free functions on any open set `U` either vanishes identically or has no zeros on
-`U` (`TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`).
+(`TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`). So the section
+vanishes identically as soon as it vanishes on the ball, and `U` need not be connected.
 
 ## Main results
 
-* `TauCeti.SeibergWitten.forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn`: a
-  section with `∂bar_a α = 0` that is a locally uniform limit of continuous functions without zeros
-  on a connected open set is nowhere zero or identically zero there.
 * `TauCeti.SeibergWitten.eq_zero_of_covariantDBar_eq_zero_of_eventuallyEq_zero`: unique
   continuation for the sections of flat pairs.
-* `TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`: such a limit on
-  any open set either vanishes identically or has no zeros there.
+* `TauCeti.SeibergWitten.eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn`: a section with
+  `∂bar_a α = 0` that is a locally uniform limit of continuous functions without zeros on an open
+  set either vanishes identically or has no zeros there.
 
 ## References
 
@@ -65,28 +61,6 @@ namespace TauCeti.SeibergWitten
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {ι : Type*} {l : Filter ι}
-
-/-- **Hurwitz's theorem for a flat abelian Higgs pair.** Let `b` be a smooth connection form on a
-finite-dimensional complex space whose curvature is invariant under the complex structure,
-`db(i v, i w) = db(v, w)`, and let `α` be a real-differentiable section with `∂bar_a α = 0` for
-`a = i b`. If `α` is the locally uniform limit, on a connected open set `U`, of functions `F i`
-that, for infinitely many `i` (frequently along `l`), are continuous and without zeros on `U`,
-then `α` is nowhere zero on `U` or identically zero on `U`. -/
-theorem forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn
-    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} (hb : ContDiff ℝ ∞ b)
-    (hJ : ∀ x v w, extDeriv b x ![I • v, I • w] = extDeriv b x ![v, w])
-    {α : V → ℂ} (hα : Differentiable ℝ α)
-    (hdbar : ∀ x, covariantDBar (AlmostComplexStructure.ofComplexModule V) b α x = 0)
-    {U : Set V} (hUo : IsOpen U) (hUc : IsPreconnected U) {F : ι → V → ℂ}
-    (hconv : TendstoLocallyUniformlyOn F α l U)
-    (hF : ∃ᶠ i in l, ContinuousOn (F i) U ∧ ∀ x ∈ U, F i x ≠ 0) :
-    (∀ x ∈ U, α x ≠ 0) ∨ ∀ x ∈ U, α x = 0 := by
-  obtain ⟨γ, hγ, -, hf⟩ := exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero hb hJ hα
-    hdbar
-  -- in the complex gauge, `α = e^(-γ) f` with `f = e^γ α` holomorphic
-  exact TauCeti.hurwitz_of_continuousOn_of_eq_mul hUo hUc (u := fun x ↦ cexp (-γ x))
-    (continuous_exp.comp hγ.continuous.neg).continuousOn (fun _ _ ↦ exp_ne_zero _)
-    hf.differentiableOn (fun _ _ ↦ by simp [← mul_assoc, ← Complex.exp_add]) hconv hF
 
 /-- **Unique continuation for flat abelian Higgs pairs.** Let `b` be a smooth connection form on a
 finite-dimensional complex space whose curvature is invariant under the complex structure, and let
@@ -127,9 +101,14 @@ theorem eq_zero_or_forall_ne_zero_of_tendstoLocallyUniformlyOn
   simp only [not_forall, not_not] at h
   obtain ⟨x₀, hx₀, hαx₀⟩ := h
   obtain ⟨δ, hδ, hδU⟩ := Metric.isOpen_iff.1 hUo x₀ hx₀
+  -- in the complex gauge, `α = e^(-γ) f` with `f = e^γ α` holomorphic
+  obtain ⟨γ, hγ, -, hf⟩ := exists_contDiff_differentiable_exp_mul_of_covariantDBar_eq_zero hb hJ hα
+    hdbar
   -- the alternative on the ball `ball x₀ δ ⊆ U`, which contains the zero `x₀`
-  rcases forall_ne_zero_or_forall_eq_zero_of_tendstoLocallyUniformlyOn hb hJ hα hdbar isOpen_ball
-      (convex_ball x₀ δ).isPreconnected (hconv.mono hδU)
+  rcases TauCeti.hurwitz_of_continuousOn_of_eq_mul isOpen_ball
+      (convex_ball x₀ δ).isPreconnected (u := fun x ↦ cexp (-γ x))
+      (continuous_exp.comp hγ.continuous.neg).continuousOn (fun _ _ ↦ exp_ne_zero _)
+      hf.differentiableOn (fun _ _ ↦ by simp [← mul_assoc, ← Complex.exp_add]) (hconv.mono hδU)
       (hF.mono fun i ⟨hc, h0⟩ ↦ ⟨hc.mono hδU, fun x hx ↦ h0 x (hδU hx)⟩) with hne | hzero
   · exact absurd hαx₀ (hne x₀ (mem_ball_self hδ))
   -- so `α` vanishes on the ball, hence everywhere by unique continuation

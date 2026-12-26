@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist
+public import TauCeti.Algebra.Category.ModuleCat.BaseChangeTwist.Basic
 public import TauCeti.Algebra.Category.ModuleCat.CentralCharacter.Relative.BaseChange
 
 /-!

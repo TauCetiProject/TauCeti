@@ -38,6 +38,8 @@ an invariant character from `Γ` to `Γ ⋊ S`:
 * `TauCeti.invariantIrreducibleCharacters`: the invariant irreducible characters `Irr_S(Γ)`.
 * `TauCeti.coe_mem_invariantIrreducibleCharacters_iff`: `Irr_S(Γ)` is the fixed set of the action
   of `S` on the irreducible characters through `MulAut Γ`.
+* `TauCeti.invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup`:
+  `Irr_S(Γ) ⊆ Irr_T(Γ)` for a subgroup `T` of `S`.
 * `TauCeti.invariantIrreducibleCharacters_range_toMulAut`: `Irr_S(Γ)` only depends on the image of
   `S` in `MulAut Γ`, so the kernel of the action can be divided out. The same holds for `C_Γ(S)`
   (`FixedPoints.subgroup_range_toMulAut` in `TauCeti.GroupTheory.GroupAction.FixedPoints`).
@@ -99,6 +101,12 @@ theorem mem_invariantIrreducibleCharacters_iff {χ : Γ → k} :
 theorem invariantIrreducibleCharacters_subset_irreducibleCharacters :
     invariantIrreducibleCharacters k S Γ ⊆ irreducibleCharacters k Γ :=
   fun _ hχ ↦ hχ.1
+
+/-- An irreducible character invariant under `S` is invariant under every subgroup of `S`. -/
+theorem invariantIrreducibleCharacters_subset_invariantIrreducibleCharacters_subgroup
+    (T : Subgroup S) :
+    invariantIrreducibleCharacters k S Γ ⊆ invariantIrreducibleCharacters k T Γ :=
+  fun _ hχ ↦ ⟨hχ.1, fun t g ↦ by rw [Subgroup.smul_def, hχ.2]⟩
 
 /-- **The invariant irreducible characters are the fixed points** of the action of `S` on the
 irreducible characters through `MulDistribMulAction.toMulAut S Γ`, under which `s` sends `χ` to

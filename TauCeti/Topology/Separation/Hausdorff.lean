@@ -55,6 +55,7 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
   pairwise distinct nearby.
+* `IsOpen.offDiag`: the off-diagonal of an open set in a Hausdorff space is open.
 * `IsCompact.closure_image`: a map into an R₁ space, continuous on the closure of `s`, sends a set
   `s` with compact closure to a set with compact closure.
 * `IsCompact.closure_range_comp`: a continuous map into an R₁ space preserves relative compactness
@@ -161,6 +162,12 @@ theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
   exact h.mono fun z hz w hw w' hw' he ↦ by_contra fun hne ↦ hz w hw w' hw' hne he
 
 end TauCeti
+
+/-- The off-diagonal of an open set in a Hausdorff space is open. -/
+theorem IsOpen.offDiag {X : Type*} [TopologicalSpace X] [T2Space X] {U : Set X}
+    (hU : IsOpen U) : IsOpen U.offDiag := by
+  rw [Set.offDiag_eq_sep_prod]
+  exact (hU.prod hU).inter (isOpen_ne_fun continuous_fst continuous_snd)
 
 /-- A map into an R₁ space that is continuous on the closure of `s` sends a set `s` with compact
 closure to a set with compact closure. -/

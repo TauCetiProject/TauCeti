@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Star.UnitaryStarAlgAut
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.IsDiag
 public import Mathlib.Topology.UniformSpace.Matrix
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
@@ -29,6 +30,8 @@ structure and `volume` live in `TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.
 * `TauCeti.selfAdjointMatrixNormedAddCommGroup`, `TauCeti.selfAdjointMatrixInnerProductSpace`.
 * `selfAdjoint.coe_inner`, `selfAdjoint.isHermitian_coe`, `selfAdjoint.conjTranspose_coe`,
   `selfAdjoint.inner_eq_rclike_re_trace_mul`, `selfAdjoint.norm_sq_eq_rclike_re_trace_sq`.
+* `selfAdjoint.inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec`: the inner product with a
+  rank-one matrix `v v*` is the quadratic form at `v`.
 * `Matrix.UnitaryGroup.selfAdjointConj`.
 * `TauCeti.selfAdjointRealEquiv`: when `RCLike.I = 0`, the self-adjoint matrices over `𝕜` are the
   real symmetric matrices.
@@ -152,6 +155,16 @@ theorem inner_eq_rclike_re_trace_mul {ι : Type*} [Fintype ι]
   rw [Matrix.frobenius_real_inner_eq_re_inner (𝕜 := 𝕜),
     Matrix.frobenius_inner_eq_trace_conjTranspose_mul, A.property.isHermitian.eq,
     Matrix.trace_mul_comm]
+
+open scoped Matrix.Norms.Frobenius in
+/-- The real Frobenius inner product of `v v*` with a Hermitian matrix `X` is `re (v* X v)`. -/
+theorem inner_eq_re_star_dotProduct_mulVec_of_coe_eq_vecMulVec {ι : Type*} [Fintype ι]
+    {P : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)} {v : ι → 𝕜}
+    (hP : (P : Matrix ι ι 𝕜) = Matrix.vecMulVec v (star v))
+    (X : selfAdjoint.submodule ℝ (Matrix ι ι 𝕜)) :
+    ⟪P, X⟫ = RCLike.re (star v ⬝ᵥ (X : Matrix ι ι 𝕜) *ᵥ v) := by
+  rw [inner_eq_rclike_re_trace_mul, hP, Matrix.trace_mul_comm,
+    Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul]
 
 /-- On the self-adjoint matrix subspace over `𝕜`, `‖A‖ ^ 2 = RCLike.re tr(A ^ 2)`. -/
 theorem norm_sq_eq_rclike_re_trace_sq (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) 𝕜)) :

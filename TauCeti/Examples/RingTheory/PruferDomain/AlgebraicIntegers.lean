@@ -34,6 +34,16 @@ namespace TauCeti
 /-- The ring of all algebraic integers is a Prüfer domain. -/
 example : IsPruferDomain (integralClosure ℤ (AlgebraicClosure ℚ)) := inferInstance
 
+/-- The chain `(2) < (√2) < (√√2) < ⋯` in the ring of all algebraic integers. -/
+example :
+    ∃ r : ℕ → integralClosure ℤ (AlgebraicClosure ℚ), r 0 = 2 ∧
+      (∀ n, r (n + 1) ^ 2 = r n) ∧ StrictMono fun n ↦ Ideal.span {r n} := by
+  apply IsAbsolutelyIntegrallyClosed.exists_compatible_roots_strictMono_span_singleton
+    le_rfl two_ne_zero
+  have h := (isUnit_map_iff (algebraMap ℤ (integralClosure ℤ (AlgebraicClosure ℚ))) 2).not.mpr
+    (by norm_num [Int.isUnit_iff])
+  simpa using h
+
 /-- The ring of all algebraic integers is not Noetherian. -/
 example : ¬IsNoetherianRing (integralClosure ℤ (AlgebraicClosure ℚ)) :=
   (isNoetherianRing_integralClosure_iff_isField ℤ _).not.2 Int.not_isField
