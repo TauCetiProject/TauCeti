@@ -42,8 +42,10 @@ and semisimple.
 * `TauCeti.QuantizedEnvelopingAlgebra.sum_contractionE_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.sum_contractionF_eq_zero`: the Serre relations.
 * `TauCeti.QuantizedEnvelopingAlgebra.contraction_eq_iSup_nsmul`: the case `X* = L X`.
-* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.toralBinomial_mul_smul_of_pow_eq_one`: the
-  toral binomials, for `ζ^(L²) = 1`.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.toralBinomial_mul_smul`: the divided
+  Cartan operator `[K_y; 0 choose L n]` on a weight `μ` with `L ∣ ⟨μ, y⟩`.
+* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.simpleToralBinomial_mul_smul`: those of
+  the simple coroots on all of `X*`, as for the modified datum.
 
 ## References
 
@@ -108,6 +110,15 @@ private theorem coe_sub_smul_modifiedRoot (ν : D.modifiedWeightLattice L) (i : 
       ν - (D.frobeniusOrder L i * n) • D.root i := by
   rw [Submodule.coe_sub, Submodule.coe_smul_of_tower, D.coe_modifiedRoot, smul_smul, mul_comm]
 
+omit [DecidableEq ι] in
+/-- `⟨ν, hᵢ⟩ = ℓᵢ ⟨ν, hᵢ*⟩` for `ν ∈ X*`. -/
+private theorem pairing_coroot_eq_frobeniusOrder_mul (hL : 0 < L) (ν : D.modifiedWeightLattice L)
+    (i : ι) : D.pairing (ν : X) (D.coroot i) = D.frobeniusOrder L i *
+      (D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) := by
+  rw [D.modifiedDatum_pairing, D.modifiedDatum_coroot, Module.Dual.eval_apply,
+    D.modifiedCoroot_apply,
+    Int.mul_ediv_cancel' ((D.mem_modifiedWeightLattice_iff L (ν : X)).1 ν.property i)]
+
 /-! ### The commutation relation -/
 
 /-- On a weight in `X*` the relation between `Eᵢ^(ℓᵢ a)` and `Fᵢ^(ℓᵢ b)` is that of the modified
@@ -124,12 +135,10 @@ theorem SatisfiesWeightLaws.dividedE_mul_smul_dividedF_mul_smul {w : X → Submo
           specializedDividedF D k i (D.frobeniusOrder L i * (b - t)) •
             specializedDividedE D k i (D.frobeniusOrder L i * (a - t)) • x := by
   have hl := D.frobeniusOrder_pos hL i
-  have hν := Int.mul_ediv_cancel' ((D.mem_modifiedWeightLattice_iff L (ν : X)).1 ν.property i)
   have hc : D.pairing (ν : X) (D.coroot i) + ((D.frobeniusOrder L i * a : ℕ) : ℤ) -
       ((D.frobeniusOrder L i * b : ℕ) : ℤ) = D.frobeniusOrder L i *
         ((D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) + a - b) := by
-    rw [D.modifiedDatum_pairing, D.modifiedDatum_coroot, Module.Dual.eval_apply,
-      D.modifiedCoroot_apply, mul_sub, mul_add, hν]
+    rw [pairing_coroot_eq_frobeniusOrder_mul hL]
     push_cast
     ring
   rw [h.dividedE_smul_dividedF_smul hx, hc]
@@ -151,8 +160,22 @@ theorem SatisfiesWeightLaws.dividedE_mul_smul_dividedF_mul_smul {w : X → Submo
   · rw [laurentEval_signedLaurentQuantumBinomial_mul_frobeniusOrder hL hζ, Nat.mul_sub,
       Nat.mul_sub]
 
-/-- **The divided Cartan operators** on a weight space `M_(Lκ)`, for `ζ²` of order `L ≥ 1` and
-`ζ^(L²) = 1`: `[K_y; 0 choose L n]` acts by the integer `binom(⟨κ, y⟩, n)`. -/
+/-! ### The divided Cartan operators -/
+
+/-- **The divided Cartan operators** on a weight `μ` with `⟨μ, y⟩ = L c`, for `ζ²` of order `L ≥ 1`:
+`[K_y; 0 choose L n]` acts by `[c choose n]` at `ζ^(L²) = ±1`. For `μ ∈ X*` and a simple coroot `y`
+see `SatisfiesWeightLaws.simpleToralBinomial_mul_smul`. -/
+theorem SatisfiesWeightLaws.toralBinomial_mul_smul {w : X → Submodule k M} (hL : 0 < L)
+    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (h : SatisfiesWeightLaws D M w) {μ : X}
+    {x : M} (hx : x ∈ w μ) {y : Y} {c : ℤ} (hc : D.pairing μ y = L * c) (n : ℕ) :
+    specializedToralBinomial D k y 0 (L * n) • x =
+      laurentEval (R := ℤ) (laurentParameterUnit k ^ L ^ 2)
+        (signedLaurentQuantumBinomial c n) • x := by
+  rw [h.toralBinomial_smul hx, add_zero, hc, algebraMap_eq_laurentEval_laurentParameter,
+    laurentEval_signedLaurentQuantumBinomial_mul_mul hL (by simpa using hζ)]
+
+/-- On a weight space `M_(Lκ)`, for `ζ²` of order `L ≥ 1` and `ζ^(L²) = 1`, the operator
+`[K_y; 0 choose L n]` acts by the integer `binom(⟨κ, y⟩, n)`. -/
 theorem SatisfiesWeightLaws.toralBinomial_mul_smul_of_pow_eq_one {w : X → Submodule k M}
     (hL : 0 < L) (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L)
     (hone : laurentParameter k ^ L ^ 2 = 1) (h : SatisfiesWeightLaws D M w) {κ : X} {x : M}
@@ -160,10 +183,22 @@ theorem SatisfiesWeightLaws.toralBinomial_mul_smul_of_pow_eq_one {w : X → Subm
     specializedToralBinomial D k y 0 (L * n) • x =
       ((Ring.choose (D.pairing κ y) n : ℤ) : k) • x := by
   have h1 : laurentParameterUnit k ^ L ^ 2 = 1 := Units.ext (by simpa using hone)
-  rw [h.toralBinomial_smul hx, add_zero, map_nsmul, LinearMap.smul_apply, nsmul_eq_mul,
-    algebraMap_eq_laurentEval_laurentParameter,
-    laurentEval_signedLaurentQuantumBinomial_mul_mul hL (by simpa using hζ), h1,
+  rw [h.toralBinomial_mul_smul hL hζ hx (c := D.pairing κ y)
+    (by rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]), h1,
     laurentEval_one_signedLaurentQuantumBinomial]
+
+/-- **The divided Cartan operators of the simple coroots** on a weight `ν ∈ X*`:
+`[Kᵢ; 0 choose ℓᵢ n]`, in the parameter `ζᵢ`, acts by `[⟨ν, hᵢ*⟩ choose n]` at `ζᵢ*`, as
+`[Kᵢ; 0 choose n]` does for the modified datum. -/
+theorem SatisfiesWeightLaws.simpleToralBinomial_mul_smul {w : X → Submodule k M} (hL : 0 < L)
+    (hζ : IsPrimitiveRoot (laurentParameter k ^ 2) L) (h : SatisfiesWeightLaws D M w)
+    {ν : D.modifiedWeightLattice L} {x : M} (hx : x ∈ w ν) (i : ι) (n : ℕ) :
+    specializedSimpleToralBinomial D k i (D.frobeniusOrder L i * n) • x =
+      laurentEval (R := ℤ) (laurentParameterUnit k ^ (D.modifiedDatum L hL).symmetrizer i)
+        (signedLaurentQuantumBinomial ((D.modifiedDatum L hL).pairing ν
+          ((D.modifiedDatum L hL).coroot i)) n) • x := by
+  rw [h.simpleToralBinomial_smul hx, pairing_coroot_eq_frobeniusOrder_mul hL,
+    laurentEval_signedLaurentQuantumBinomial_mul_frobeniusOrder hL hζ]
 
 /-! ### The contraction -/
 
