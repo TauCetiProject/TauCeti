@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.KrullDimension.Intersection
-public import TauCeti.RingTheory.MvPolynomial.Ideal
-import Mathlib.RingTheory.GradedAlgebra.Radical
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Ideal
 import TauCeti.RingTheory.Spectrum.Prime.Irreducible
 
 /-!
@@ -16,9 +15,7 @@ import TauCeti.RingTheory.Spectrum.Prime.Irreducible
 
 Every irreducible component of an affine cone over a field contains the origin.
 Consequently the dimension inequality for intersections applies to a cone and
-any irreducible closed set through the origin. The key observation is that a minimal
-prime of a homogeneous ideal equals its homogeneous core, since the latter is prime
-by `Ideal.IsPrime.homogeneousCore`.
+any irreducible closed set through the origin.
 
 A map of coordinates `f : σ → τ` defines a diagonal by repeating coordinates,
 `a ↦ a ∘ f`. If every geometric point mapping into the cone is zero,
@@ -41,35 +38,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra
 
 namespace Ideal.IsHomogeneous
 
-variable {σ : Type*}
-
-/-- A proper homogeneous ideal over a semifield vanishes at the origin. -/
-theorem le_idealOfVars {k : Type*} [Semifield k] {I : Ideal (MvPolynomial σ k)}
-    (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) (hne : I ≠ ⊤) :
-    I ≤ idealOfVars σ k := by
-  rw [← ker_constantCoeff]
-  intro p hp
-  rw [RingHom.mem_ker]
-  by_contra h
-  have hc := homogeneousComponent_mem_of_mem hI hp 0
-  rw [homogeneousComponent_zero, ← constantCoeff_eq] at hc
-  exact hne (I.eq_top_of_isUnit_mem hc ((isUnit_iff_ne_zero.mpr h).map C))
-
-variable {k : Type*} [Field k] {I J : Ideal (MvPolynomial σ k)}
-
-/-- Every irreducible component of a homogeneous cone contains the origin. -/
-theorem le_idealOfVars_of_mem_minimalPrimes (hI : I.IsHomogeneous (homogeneousSubmodule σ k))
-    (hJ : J ∈ I.minimalPrimes) : J ≤ idealOfVars σ k := by
-  -- The homogeneous core of J is a prime between I and J.
-  have h : J.IsHomogeneous (homogeneousSubmodule σ k) := by
-    rw [IsHomogeneous.iff_eq]
-    exact le_antisymm (J.toIdeal_homogeneousCore_le _) (hJ.2
-      ⟨hJ.isPrime.homogeneousCore,
-        hI.toIdeal_homogeneousCore_eq_self.symm.trans_le (homogeneousCore_mono _ hJ.le)⟩
-      (J.toIdeal_homogeneousCore_le _))
-  exact h.le_idealOfVars hJ.isPrime.ne_top
-
-variable [Finite σ]
+variable {σ k : Type*} [Field k] {I J : Ideal (MvPolynomial σ k)} [Finite σ]
 
 open PrimeSpectrum in
 /-- A cone and an irreducible closed set through its vertex satisfy the affine dimension
