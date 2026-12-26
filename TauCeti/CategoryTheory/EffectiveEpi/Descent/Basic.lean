@@ -366,67 +366,6 @@ theorem baseChangeHomEquiv_symm_apply (φ : Hom (baseChange p X) (baseChange p Y
     (baseChangeHomEquiv p X Y).symm φ = φ.descend :=
   (rfl)
 
-section Iso
-
-variable [EffectiveEpi (pullback.fst Y.hom p)] {W : Over S'} {D : DescentDatum p W}
-  (f : Hom (baseChange p X) D) (g : Hom (baseChange p Y) D) [IsIso f.hom] [IsIso g.hom]
-
-/-- **Uniqueness of effective descent.** Two objects `X` and `Y` over `S` whose canonical
-descent data are both isomorphic to the same descent datum `D`, through `f` and `g`, are
-isomorphic over `S`; the isomorphism is compatible with `f` and `g`
-(`Hom.comp_baseChangeHom_descendIso`), and it is the only such isomorphism
-(`Hom.eq_descendIso`). -/
-noncomputable def Hom.descendIso : X ≅ Y where
-  hom := (g.inv.comp f).descend
-  inv := (f.inv.comp g).descend
-  hom_inv_id := (baseChangeHomEquiv p X X).injective <| by
-    simp [Hom.comp_assoc, ← Hom.comp_assoc g]
-  inv_hom_id := (baseChangeHomEquiv p Y Y).injective <| by
-    simp [Hom.comp_assoc, ← Hom.comp_assoc f]
-
-/-- The forward map of `Hom.descendIso f g` descends `g⁻¹ ∘ f`. -/
-@[simp]
-theorem Hom.descendIso_hom : (f.descendIso g).hom = (g.inv.comp f).descend :=
-  (rfl)
-
-/-- The inverse map of `Hom.descendIso f g` descends `f⁻¹ ∘ g`. -/
-@[simp]
-theorem Hom.descendIso_inv : (f.descendIso g).inv = (f.inv.comp g).descend :=
-  (rfl)
-
-/-- The isomorphism `Hom.descendIso f g : X ≅ Y` carries `f` to `g`. -/
-theorem Hom.comp_baseChangeHom_descendIso :
-    g.comp (baseChangeHom p (f.descendIso g).hom) = f := by
-  simp [← Hom.comp_assoc]
-
-/-- `Hom.descendIso f g` is the only isomorphism `X ≅ Y` carrying `f` to `g`. -/
-theorem Hom.eq_descendIso (e : X ≅ Y) (he : g.comp (baseChangeHom p e.hom) = f) :
-    e = f.descendIso g := by
-  ext1
-  rw [descendIso_hom, ← he, ← Hom.comp_assoc, inv_comp_self, Hom.id_comp, descend_baseChangeHom]
-
-/-- **Uniqueness of effective descent, with sections.** Let `x` and `y` be sections of `X` and `Y`
-over `S` whose base changes to `S'` correspond to the same section under `f` and `g`. Then the
-isomorphism `Hom.descendIso f g : X ≅ Y` carries `x` to `y`. -/
-theorem Hom.comp_descendIso_hom_left {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx : x ≫ X.hom = 𝟙 S)
-    (hy : y ≫ Y.hom = 𝟙 S)
-    (h : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ f.hom.left =
-      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) ≫ g.hom.left) :
-    x ≫ (f.descendIso g).hom.left = y := by
-  -- `p` is an epimorphism, as its base change to `X` is one and `X` has a section
-  have : Epi X.hom := epi_of_epi_fac hx
-  have : Epi p := epi_of_epi_fac (pullback.condition (f := X.hom) (g := p)).symm
-  have hg : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ (g.inv.comp f).hom.left =
-      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) := by
-    rw [Hom.comp_hom, Over.comp_left, reassoc_of% h, Hom.hom_left_comp_inv_hom_left]
-    simp only [Over.pullback_obj_left, Category.comp_id]
-  have h' := pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫=
-    Hom.fst_comp_descend_left (g.inv.comp f)
-  rw [reassoc_of% hg, pullbackSection_fst, pullbackSection_fst_assoc, Category.assoc] at h'
-  rwa [Hom.descendIso_hom, ← cancel_epi p]
-
-end Iso
-
 section Map
 
 variable {V W : Over S'} {D : DescentDatum p V} {E : DescentDatum p W}
@@ -481,6 +420,76 @@ theorem Hom.descendMap_comp [EffectiveEpi (pullback.fst Y.hom p)] {Z : Over S} {
     Hom.comp_baseChangeHom_descendMap, Hom.comp_assoc]
 
 end Map
+
+section Iso
+
+variable [EffectiveEpi (pullback.fst Y.hom p)] {W : Over S'} {D : DescentDatum p W}
+  (f : Hom (baseChange p X) D) (g : Hom (baseChange p Y) D) [IsIso f.hom] [IsIso g.hom]
+
+/-- **Uniqueness of effective descent.** Two objects `X` and `Y` over `S` whose canonical
+descent data are both isomorphic to the same descent datum `D`, through `f` and `g`, are
+isomorphic over `S`; the isomorphism is compatible with `f` and `g`
+(`Hom.comp_baseChangeHom_descendIso`), and it is the only such isomorphism
+(`Hom.eq_descendIso`). -/
+noncomputable def Hom.descendIso : X ≅ Y where
+  hom := (g.inv.comp f).descend
+  inv := (f.inv.comp g).descend
+  hom_inv_id := (baseChangeHomEquiv p X X).injective <| by
+    simp [Hom.comp_assoc, ← Hom.comp_assoc g]
+  inv_hom_id := (baseChangeHomEquiv p Y Y).injective <| by
+    simp [Hom.comp_assoc, ← Hom.comp_assoc f]
+
+/-- The forward map of `Hom.descendIso f g` descends `g⁻¹ ∘ f`. -/
+@[simp]
+theorem Hom.descendIso_hom : (f.descendIso g).hom = (g.inv.comp f).descend :=
+  (rfl)
+
+/-- The inverse map of `Hom.descendIso f g` descends `f⁻¹ ∘ g`. -/
+@[simp]
+theorem Hom.descendIso_inv : (f.descendIso g).inv = (f.inv.comp g).descend :=
+  (rfl)
+
+/-- The forward map of `Hom.descendIso f g` is the morphism descended from the identity of `D`. -/
+theorem Hom.descendIso_hom_eq_descendMap : (f.descendIso g).hom = (Hom.id D).descendMap f g := by
+  rw [descendIso_hom, descendMap, Hom.id_comp]
+
+/-- The inverse map of `Hom.descendIso f g` is the morphism descended from the identity of `D`. -/
+theorem Hom.descendIso_inv_eq_descendMap : (f.descendIso g).inv = (Hom.id D).descendMap g f := by
+  rw [descendIso_inv, descendMap, Hom.id_comp]
+
+/-- The isomorphism `Hom.descendIso f g : X ≅ Y` carries `f` to `g`. -/
+theorem Hom.comp_baseChangeHom_descendIso :
+    g.comp (baseChangeHom p (f.descendIso g).hom) = f := by
+  rw [descendIso_hom_eq_descendMap, comp_baseChangeHom_descendMap, Hom.id_comp]
+
+/-- `Hom.descendIso f g` is the only isomorphism `X ≅ Y` carrying `f` to `g`. -/
+theorem Hom.eq_descendIso (e : X ≅ Y) (he : g.comp (baseChangeHom p e.hom) = f) :
+    e = f.descendIso g := by
+  ext1
+  rw [descendIso_hom_eq_descendMap]
+  exact (Hom.id D).eq_descendMap f g e.hom (by rw [he, Hom.id_comp])
+
+/-- **Uniqueness of effective descent, with sections.** Let `x` and `y` be sections of `X` and `Y`
+over `S` whose base changes to `S'` correspond to the same section under `f` and `g`. Then the
+isomorphism `Hom.descendIso f g : X ≅ Y` carries `x` to `y`. -/
+theorem Hom.comp_descendIso_hom_left {x : S ⟶ X.left} {y : S ⟶ Y.left} (hx : x ≫ X.hom = 𝟙 S)
+    (hy : y ≫ Y.hom = 𝟙 S)
+    (h : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ f.hom.left =
+      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) ≫ g.hom.left) :
+    x ≫ (f.descendIso g).hom.left = y := by
+  -- `p` is an epimorphism, as its base change to `X` is one and `X` has a section
+  have : Epi X.hom := epi_of_epi_fac hx
+  have : Epi p := epi_of_epi_fac (pullback.condition (f := X.hom) (g := p)).symm
+  have hg : pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫ (g.inv.comp f).hom.left =
+      pullbackSection Y.hom p (p ≫ y) (by simp [hy]) := by
+    rw [Hom.comp_hom, Over.comp_left, reassoc_of% h, Hom.hom_left_comp_inv_hom_left]
+    simp only [Over.pullback_obj_left, Category.comp_id]
+  have h' := pullbackSection X.hom p (p ≫ x) (by simp [hx]) ≫=
+    Hom.fst_comp_descend_left (g.inv.comp f)
+  rw [reassoc_of% hg, pullbackSection_fst, pullbackSection_fst_assoc, Category.assoc] at h'
+  rwa [Hom.descendIso_hom, ← cancel_epi p]
+
+end Iso
 
 end DescentDatum
 

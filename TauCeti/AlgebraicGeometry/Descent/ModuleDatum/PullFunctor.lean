@@ -58,8 +58,6 @@ base-change coherence of descended polarisations
   of the pulled-back module datum is the pullback of the descent datum along `q`.
 * `TauCeti.DescentDatum.ModuleDatum.pullbackDescentDataIso`: the pullback of a descended
   quasi-coherent sheaf along `b` is descended from the pulled-back module datum.
-* `TauCeti.DescentDatum.ModuleDatum.comapHom`: the pullback of a module datum along a morphism of
-  descent data.
 * `TauCeti.DescentDatum.ModuleDatum.descendMapDescentDataIso`: **the pullback of a descended
   quasi-coherent sheaf along a descended morphism**, as the sheaf descended from the pulled-back
   module datum.
