@@ -38,6 +38,7 @@ namespace Equiv.Perm
 
 /-- **The permutation group of a discrete space is extremely amenable exactly when the space has at
 most one point.** -/
+@[simp]
 theorem extremelyAmenable_iff_subsingleton {α : Type u} [TopologicalSpace α] [DiscreteTopology α] :
     ExtremelyAmenable.{u, u} (Equiv.Perm α) ↔ Subsingleton α := by
   classical
