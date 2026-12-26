@@ -123,6 +123,11 @@ theorem inner_tangentSpace_sphere (x : sphere (0 : E) 1) (v w : TangentSpace (�
         (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x w) :=
   sphereRoundMetric_inner x v w
 
+/-- The round metric evaluates a tangent vector against itself as its squared norm. -/
+theorem sphereRoundMetric_inner_self (x : sphere (0 : E) 1) (v : TangentSpace (𝓡 n) x) :
+    (sphereRoundMetric (E := E)).inner x v v = ‖v‖ ^ 2 :=
+  ((sphereRoundMetric (E := E)).norm_sq x v).symm
+
 /-- The differential of a map into the round sphere has the same inner products as
 its differential after inclusion into the ambient space. -/
 theorem inner_mfderiv_sphere
