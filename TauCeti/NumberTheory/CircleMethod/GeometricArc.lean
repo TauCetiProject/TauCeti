@@ -62,6 +62,12 @@ theorem comap_hankelDeterminantalIdealSheaf {T : Type u} [CommRing T] (φ : R �
   rw [hankelDeterminantalIdealSheaf_def, comap_ofIdealSpec, CommRingCat.hom_ofHom,
     map_hankelDeterminantalIdeal, hankelDeterminantalIdealSheaf_def]
 
+/-- The zeroth determinantal scheme is the origin over any base ring. -/
+@[simp]
+theorem hankelDeterminantalIdealSheaf_zero :
+    hankelDeterminantalIdealSheaf R L 0 = ofIdealSpec (idealOfVars (Fin L) R) := by
+  rw [hankelDeterminantalIdealSheaf_def, hankelDeterminantalIdeal_zero]
+
 /-- Scheme-theoretic nesting of the determinantal models. -/
 theorem hankelDeterminantalIdealSheaf_antitone : Antitone (hankelDeterminantalIdealSheaf R L) := by
   intro i j hij
@@ -97,13 +103,10 @@ theorem hankelDeterminantalIdealSheaf_eq_bot (h : L ≤ 2 * m) :
 /-- Over a nontrivial ring, no earlier determinantal stage fills frequency space. -/
 theorem hankelDeterminantalIdealSheaf_eq_bot_iff [Nontrivial R] :
     hankelDeterminantalIdealSheaf R L m = ⊥ ↔ L ≤ 2 * m := by
-  refine ⟨fun h ↦ ?_, hankelDeterminantalIdealSheaf_eq_bot R L m⟩
-  obtain ⟨𝔪, h𝔪⟩ := Ideal.exists_maximal R
-  rw [← hankelArc_eq_univ_iff (K := 𝔪.ResidueField)]
-  refine Set.eq_univ_of_forall fun b ↦ ?_
-  have hb := (hankelDeterminantalIdealSheaf_le_ker_iff R L m
-    (aeval (R := R) b : MvPolynomial (Fin L) R →+* 𝔪.ResidueField)).mp (h ▸ bot_le)
-  simpa [Function.comp_def] using hb
+  rw [hankelDeterminantalIdealSheaf_def, ofIdealSpec, ofIdealTop_eq_bot_iff,
+    Ideal.map_eq_bot_iff_of_injective
+      (CategoryTheory.ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv).1,
+    hankelDeterminantalIdeal_eq_bot_iff]
 
 /-- The ideal sheaf of the reduced closed arc `A_i`. Negative levels give the empty scheme,
 so that the first stratum is `A_0 ∖ A_(-1)`. -/
@@ -160,11 +163,8 @@ theorem reducedHankelArcIdealSheaf_le_ker_iff {K : Type u} [Field K]
     (φ : MvPolynomial (Fin L) R →+* K) :
     reducedHankelArcIdealSheaf R L m ≤ (Spec.map (CommRingCat.ofHom φ)).ker ↔
       φ ∘ X ∈ hankelArc K L m := by
-  rw [← hankelDeterminantalIdealSheaf_le_ker_iff, reducedHankelArcIdealSheaf_natCast]
-  refine ⟨fun h ↦ (le_radical _).trans h, fun h ↦ ?_⟩
-  rw [← vanishingIdeal_support]
-  exact vanishingIdeal_le_ker_of_range_subset _ (Set.Subset.trans
-    (Scheme.Hom.range_subset_ker_support _) (support_antitone h))
+  rw [reducedHankelArcIdealSheaf_natCast, radical_le_ker_iff,
+    hankelDeterminantalIdealSheaf_le_ker_iff]
 
 /-- The exact automatic-full threshold for the reduced closed schemes. -/
 theorem reducedHankelArcIdealSheaf_eq_bot_iff [_root_.IsReduced R] [Nontrivial R] :

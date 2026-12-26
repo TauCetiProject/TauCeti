@@ -250,6 +250,7 @@ theorem ofIdealSpec_le_iff {R : CommRingCat.{u}} (I J : Ideal R) :
 
 /-- A point of an affine scheme lies in the support of the ideal sheaf of `I` exactly when
 its prime ideal contains `I`. -/
+@[simp]
 theorem mem_support_ofIdealSpec_iff {R : CommRingCat.{u}} (I : Ideal R) (p : Spec R) :
     p ∈ (ofIdealSpec I).support ↔ I ≤ p.asIdeal := by
   rw [← SetLike.mem_coe, ofIdealSpec, coe_support_ofIdealTop, Spec_zeroLocus,

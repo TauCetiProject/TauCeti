@@ -216,6 +216,13 @@ theorem vanishingIdeal_le_ker_of_range_subset {Y : Scheme.{u}} [IsReduced Y] (f 
       exact h ⟨y, rfl⟩
   exact (X.mem_zeroLocus_iff _ _).mp hZ s hs hy
 
+/-- A morphism from a reduced scheme kills the radical of an ideal sheaf exactly when
+it kills the ideal sheaf itself. -/
+theorem radical_le_ker_iff {Y : Scheme.{u}} [IsReduced Y] (f : Y ⟶ X) (I : X.IdealSheafData) :
+    I.radical ≤ f.ker ↔ I ≤ f.ker := by
+  rw [Scheme.Hom.ker, le_ofIdeals_iff, le_ofIdeals_iff]
+  exact forall_congr' fun U ↦ (Ideal.isRadical_bot.comap (f.app U).hom).radical_le_iff
+
 /-- If a morphism `f : Y ⟶ X` maps a closed subset `Z` of `Y` into a closed subset `W` of `X`,
 then the vanishing ideal of `W` is contained in the pushforward along `f` of the vanishing ideal of
 `Z`, so `f` restricts to a morphism `subschemeMap` of the reduced induced closed subschemes. -/
