@@ -60,8 +60,8 @@ In the namespace `MeasureTheory.IsProgressive`, under the assumptions above:
 * `measurable_uncurry_biSup_le`: the supremum up to `t` is jointly measurable in `(t, ω)`.
 
 In the namespace `MeasureTheory.IsStronglyProgressive`, the same for the extended norm of a process:
-`isStronglyPredictable_biSup_eNorm_lt`, `isStronglyProgressive_biSup_eNorm_le` and
-`stronglyMeasurable_uncurry_biSup_eNorm_le`.
+`measurable_iSup_eNorm`, `isStronglyPredictable_biSup_eNorm_lt`,
+`isStronglyProgressive_biSup_eNorm_le` and `stronglyMeasurable_uncurry_biSup_eNorm_le`.
 
 ## References
 
@@ -212,6 +212,12 @@ namespace IsStronglyProgressive
 
 variable {E : Type*} [TopologicalSpace E] [ContinuousENorm E] {X : ι → Ω → E}
   [LinearOrder ι] [OrderTopology ι] [SecondCountableTopology ι] {𝓕 : Filtration ι mΩ}
+
+/-- For a complete filtration, the supremum over all times of the norm of a strongly progressive
+process is measurable. -/
+theorem measurable_iSup_eNorm (hX : IsStronglyProgressive 𝓕 X) (P : Measure Ω) [SFinite P]
+    [∀ t, (P.trim (𝓕.le t)).IsComplete] : Measurable fun ω ↦ ⨆ t, ‖X t ω‖ₑ :=
+  hX.isProgressive_eNorm.measurable_iSup P
 
 /-- For a complete filtration, the supremum `⨆ s < t, ‖X s ω‖ₑ` of the norm of a strongly
 progressive process strictly before `t` is predictable. -/

@@ -18,6 +18,7 @@ import TauCeti.Probability.Martingale.CountableStopping
 import TauCeti.Probability.Process.LocalProperty
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
+import TauCeti.Probability.Process.SupremumProcess
 
 /-!
 # Processes of class D and class DL
@@ -64,6 +65,8 @@ stopping times give the same class (`TauCeti.isClassD_iff_uniformIntegrable_fini
 * `TauCeti.HasIntegrableSup.isClassDL`, `TauCeti.HasLocallyIntegrableSup.locally_isClassDL`: a
   progressive process with integrable supremum is of class DL, and a locally progressive process
   with locally integrable supremum is locally of class DL.
+* `TauCeti.isClassD_of_lintegral_iSup_eNorm_lt_top`: for a complete filtration, a progressive
+  process whose supremum over all times has finite integral is of class D.
 * `MeasureTheory.Martingale.isClassDL_of_ae_isRightContinuous`: a martingale indexed by a
   second-countable linear order, with almost surely right-continuous paths, is of class DL.
 * `TauCeti.isClassD_of_ae_eq_condExp`: a process with almost surely right-continuous paths of the
@@ -86,7 +89,7 @@ Etienne Marion, WojciechCzernous, The-Anh Vu-Le and Kexing Ying.
 public section
 
 open Filter MeasureTheory ProbabilityTheory
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -403,6 +406,14 @@ theorem isClassD_of_integrable_iSup_eNorm (hX : IsStronglyProgressive ℱ X)
     (fun τ ↦ ((stronglyMeasurable_stoppedValue_of_le hX τ.property.1
       τ.property.2.choose_spec).mono (ℱ.le _)).aestronglyMeasurable) fun τ ↦ .of_forall fun ω ↦ by
     simpa only [stoppedValue] using le_iSup (fun t ↦ ‖X t ω‖ₑ) (τ.val ω).untopA
+
+/-- For a complete filtration, a progressive process whose supremum over all times has finite
+integral is of class D. -/
+theorem isClassD_of_lintegral_iSup_eNorm_lt_top [StandardBorelSpace ι] [SFinite μ]
+    [∀ t, (μ.trim (ℱ.le t)).IsComplete] (hX : IsStronglyProgressive ℱ X)
+    (h : ∫⁻ ω, ⨆ t, ‖X t ω‖ₑ ∂μ < ∞) : IsClassD X ℱ μ :=
+  isClassD_of_integrable_iSup_eNorm hX ⟨(hX.measurable_iSup_eNorm μ).aestronglyMeasurable, by
+    simpa only [hasFiniteIntegral_def, eNorm_eq_self] using h⟩
 
 /-- A progressive process with integrable supremum is of class DL. -/
 theorem HasIntegrableSup.isClassDL (hX : HasIntegrableSup X μ)

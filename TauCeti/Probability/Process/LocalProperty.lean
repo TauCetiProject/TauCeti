@@ -15,6 +15,7 @@ import TauCeti.Algebra.Notation.Indicator
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
+import TauCeti.Topology.Order.WithTop
 
 /-!
 # Adapted representatives of local processes and filtration enlargement
@@ -51,8 +52,12 @@ On a complete filtration, random times almost surely equal to `⊤` form a local
 (`ProbabilityTheory.isLocalizingSequence_of_ae_eq_top`).
 
 Deterministic times increasing to infinity form a localizing sequence
-(`ProbabilityTheory.isLocalizingSequence_coe`). Joint strong measurability of a process is stable
-under stopping (`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
+(`ProbabilityTheory.isLocalizingSequence_coe`). On an index which may have a greatest element,
+there are deterministic localizing times each of which truncates the index at one of its elements
+(`ProbabilityTheory.exists_isLocalizingSequence_const_min_eq`).
+
+Joint strong measurability of a process is stable under stopping
+(`MeasureTheory.Filtration.isStable_stronglyMeasurable_uncurry`).
 
 For strongly progressive processes with almost-surely continuous or right-continuous paths,
 adding these regularity requirements to any local property does not change locality.
@@ -182,6 +187,19 @@ theorem isLocalizingSequence_coe {ι Ω : Type*} [LinearOrder ι] [NoMaxOrder ι
   isStoppingTime n := isStoppingTime_const ℱ (v n)
   tendsto_top := .of_forall fun _ ↦ WithTop.tendsto_coe_atTop.comp hv_top
   mono := .of_forall fun _ _ _ hmn ↦ WithTop.coe_le_coe.2 (hv hmn)
+
+/-- If `atTop` is countably generated, some deterministic times `T n` form a localizing sequence for
+every filtration, each of them truncating the time index at one of its elements. The index may have
+a greatest element. -/
+theorem exists_isLocalizingSequence_const_min_eq {ι Ω : Type*} [LinearOrder ι] [Nonempty ι]
+    [TopologicalSpace ι] [OrderTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
+    {mΩ : MeasurableSpace Ω} (ℱ : Filtration ι mΩ) (P : Measure Ω) :
+    ∃ T : ℕ → WithTop ι, IsLocalizingSequence ℱ (fun n _ ↦ T n) P ∧
+      ∀ n, ∃ w : ι, ∀ t : ι, min (t : WithTop ι) (T n) = (min w t : ι) := by
+  obtain ⟨T, hT_mono, hT_top, hT⟩ := WithTop.exists_monotone_tendsto_top_min_eq (ι := ι)
+  exact ⟨T, { isStoppingTime n := by simp [IsStoppingTime]
+              mono := ae_of_all _ fun _ ↦ hT_mono
+              tendsto_top := ae_of_all _ fun _ ↦ hT_top }, hT⟩
 
 /-- Cutting a localizing sequence off at the initial time outside increasing initial-measurable
 events which eventually contain almost every sample point preserves localization. -/
