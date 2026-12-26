@@ -44,8 +44,11 @@ connections by their holonomy, which identifies a bundle carrying a flat connect
 `ρ` with `P_ρ` (`MonoidHom.exists_diffeomorph_of_mem_range_framedFlatModuliHolonomy`). With
 injectivity, the holonomy maps are bijections of the moduli spaces onto the loci
 (`TauCeti.PrincipalBundle.framedFlatModuliHolonomyEquiv`,
-`TauCeti.PrincipalBundle.flatModuliHolonomyEquiv`). These are bijections of sets; the
-stabilizers on the two sides are compared by
+`TauCeti.PrincipalBundle.flatModuliHolonomyEquiv`). Over a compact base they are homeomorphisms
+for the weak Whitney topology on connection forms
+(`TauCeti.PrincipalBundle.framedFlatModuliHolonomyHomeomorph`,
+`TauCeti.PrincipalBundle.flatModuliHolonomyHomeomorph`). The stabilizers on the two sides are
+compared by
 `TauCeti.PrincipalBundle.IsConnectionForm.gaugeStabilizerEquivCentralizerRangeHolonomy`.
 
 ## Main definitions

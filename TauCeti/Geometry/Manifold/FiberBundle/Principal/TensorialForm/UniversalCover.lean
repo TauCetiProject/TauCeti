@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Geometry.Manifold.Instances.UniversalCover
 import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Manifold.FiberBundle.Principal.CoveringLift
 
 /-!
 # Tensorial forms as equivariant forms on the universal cover
@@ -30,7 +31,8 @@ through the pullback `η ↦ s^* η`. Every point of `P` is of the form `s e · 
 tangent space of `B`. This formula shows that `s^* η` determines `η`, and defines `η` from an
 equivariant form `α`. The equivariance of `α` makes the value independent of `e` and `g`, and
 the form is smooth because `e` and `g` can be chosen to depend smoothly on the point of `P`, through
-a local inverse of the covering projection.
+a local inverse of the covering projection
+(`TauCeti.PrincipalBundle.exists_localInverse_op_smul_eq`).
 
 ## Main results
 
@@ -53,7 +55,6 @@ noncomputable section
 
 open Bundle Filter Function Manifold MulOpposite Set Topology
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (fiberCoord contMDiffAt_fiberCoord)
 
 namespace TauCeti.PrincipalBundle
 
@@ -83,14 +84,6 @@ private theorem mfderiv_proj_mfderiv_lift (hs : ContMDiff IB (IB.prod IG) ∞ s)
     (hs.mdifferentiableAt (by simp)),
     show ManifoldTotalSpace.proj G P ∘ s = UniversalCover.proj from funext hsp]
 
-omit [LocallyPathConnectedSpace B] [SemilocallySimplyConnectedSpace B] in
-/-- Every point of the total space is `s e · g` for a point `e` of the universal cover and
-`g ∈ G`. -/
-private theorem exists_op_smul_lift_eq (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = e.proj)
-    (x : ManifoldTotalSpace G P) : ∃ (e : UniversalCover b₀) (g : G), op g • s e = x := by
-  obtain ⟨e, he⟩ := UniversalCover.proj_surjective (x₀ := b₀) (ManifoldTotalSpace.proj G P x)
-  exact ⟨e, exists_op_smul_eq_of_proj_eq ((hsp e).trans he)⟩
-
 omit [Group G] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P] [IsManifold IB ∞ B]
   [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PathConnectedSpace B] in
 /-- Tangent vectors of the total space at `x` have lifts to the universal cover at every point over
@@ -112,7 +105,7 @@ theorem eq_of_mpullback_eq (hη : IsAdTensorialForm η) (hη' : IsAdTensorialFor
     (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = e.proj)
     (h : SmoothForm.mpullback s hs η = SmoothForm.mpullback s hs η') : η = η' := by
   refine SmoothBundleForm.ext fun x v ↦ ?_
-  obtain ⟨e, g, rfl⟩ := exists_op_smul_lift_eq hsp x
+  obtain ⟨e, g, rfl⟩ := exists_op_smul_lift_eq (UniversalCover.proj_surjective (x₀ := b₀)) hsp x
   obtain ⟨w, hw⟩ := exists_mfderiv_proj_eq e v
   have hvw (i : Fin k) := (hw i).symm.trans (mfderiv_proj_mfderiv_lift hs hsp e (w i)).symm
   rw [hη.apply_eq_adjointContinuousLinearMap_apply g rfl _ v hvw,
@@ -232,44 +225,6 @@ private theorem roughDescent_apply {ρ : FundamentalGroup B b₀ → G}
   rw [hg, mul_inv_rev, Lie.adjointContinuousLinearMap_mul, ContinuousLinearMap.comp_apply]
   exact congrArg _ (Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap (ρ γ) _)
 
-omit [IsManifold IB ∞ B] in
-/-- The local candidates: every point `x₁` of the total space has a local inverse `ψ` of the
-covering projection near `π x₁` and a function `h` to the group which is smooth at `x₁`, with
-`x = s (ψ (π x)) · h x` for `x` near `x₁`. -/
-private theorem exists_localInverse_fiberCoord (hs : ContMDiff IB (IB.prod IG) ∞ s)
-    (hsp : ∀ e, ManifoldTotalSpace.proj G P (s e) = e.proj) (x₁ : ManifoldTotalSpace G P) :
-    ∃ (ψ : B → UniversalCover b₀) (h : ManifoldTotalSpace G P → G),
-      ContMDiffAt (IB.prod IG) IG ∞ h x₁ ∧ ∀ᶠ x in 𝓝 x₁,
-        ContMDiffAt IB IB ∞ ψ (ManifoldTotalSpace.proj G P x) ∧
-        (∀ᶠ b in 𝓝 (ManifoldTotalSpace.proj G P x), (ψ b).proj = b) ∧
-        op (h x) • s (ψ (ManifoldTotalSpace.proj G P x)) = x := by
-  obtain ⟨e, he⟩ := UniversalCover.proj_surjective (x₀ := b₀) (ManifoldTotalSpace.proj G P x₁)
-  have hloc := UniversalCover.isLocalDiffeomorph_proj (I := IB) (n := ∞) b₀ e
-  set ψ := hloc.localInverse
-  have hU : ψ.source ∈ 𝓝 (ManifoldTotalSpace.proj G P x₁) :=
-    he ▸ hloc.localInverse_open_source.mem_nhds hloc.localInverse_mem_source
-  have hψp {b : B} (hb : b ∈ ψ.source) : (ψ b).proj = b := hloc.localInverse_right_inv hb
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  set t := trivializationAt G P (ManifoldTotalSpace.proj G P x₁)
-  have ht : t.baseSet ∈ 𝓝 (ManifoldTotalSpace.proj G P x₁) :=
-    t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P _)
-  have hψs {b : B} (hb : b ∈ ψ.source) : ContMDiffAt IB IB ∞ ψ b :=
-    hloc.contMDiffOn_localInverse.contMDiffAt (hloc.localInverse_open_source.mem_nhds hb)
-  refine ⟨ψ, fun x ↦ (fiberCoord G P (ManifoldTotalSpace.proj G P x₁)
-    (s (ψ (ManifoldTotalSpace.proj G P x))))⁻¹ * fiberCoord G P (ManifoldTotalSpace.proj G P x₁) x,
-    ?_, ?_⟩
-  · -- The point `s (ψ (π x₁))` lies over `π x₁`.
-    have hx₁ : ManifoldTotalSpace.proj G P (s (ψ (ManifoldTotalSpace.proj G P x₁))) ∈ t.baseSet :=
-      ((hsp _).trans (hψp (mem_of_mem_nhds hU))).symm ▸ mem_of_mem_nhds ht
-    exact (ContMDiffAt.comp x₁ (contMDiffAt_fiberCoord hx₁)
-      ((hs _).comp x₁ ((hψs (mem_of_mem_nhds hU)).comp x₁ (hπ x₁)))).inv.mul
-        (contMDiffAt_fiberCoord (mem_of_mem_nhds ht))
-  · filter_upwards [hπ.continuous.continuousAt.preimage_mem_nhds (inter_mem hU ht)] with x hx
-    have hx' : ManifoldTotalSpace.proj G P (s (ψ (ManifoldTotalSpace.proj G P x))) =
-        ManifoldTotalSpace.proj G P x := (hsp _).trans (hψp hx.1)
-    exact ⟨hψs hx.1, eventually_of_mem (hloc.localInverse_open_source.mem_nhds hx.1)
-      fun _ hb ↦ hψp hb, op_inv_fiberCoord_mul_fiberCoord_smul hx' (hx'.symm ▸ hx.2)⟩
-
 /-- **Equivariant forms on the universal cover descend to tensorial forms.** Let `s` be a smooth
 lift to the total space of the covering projection of the universal cover, equivariant for a map
 `ρ : π₁(B, b₀) → G`, that is, `s (γ • e) = s e · ρ(γ)⁻¹`. Every `𝔤`-valued form `α` on the
@@ -284,7 +239,8 @@ theorem exists_isAdTensorialForm_mpullback_eq {ρ : FundamentalGroup B b₀ → 
       SmoothForm.mapCoeff (F := EG) (G := EG) (Lie.adjointContinuousLinearMap (I := IG) (ρ γ)) α) :
     ∃ η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG k, IsAdTensorialForm η ∧
       SmoothForm.mpullback s hs η = α := by
-  choose ψ h hh hev using exists_localInverse_fiberCoord (IB := IB) (IG := IG) hs hsp
+  choose ψ h hev using exists_localInverse_op_smul_eq (IG := IG)
+    (UniversalCover.proj_surjective (x₀ := b₀)) (UniversalCover.isLocalDiffeomorph_proj b₀) hs hsp
   -- The form is defined at each point by a local candidate there, and does not depend on it.
   let η : RoughForm (IB.prod IG) (ManifoldTotalSpace G P) EG k :=
     fun x ↦ roughDescent (IG := IG) α (ψ x) (h x) x
@@ -294,18 +250,19 @@ theorem exists_isAdTensorialForm_mpullback_eq {ρ : FundamentalGroup B b₀ → 
         mfderiv (IB.prod IG) IB (ManifoldTotalSpace.proj G P) x (v i)) :
       η x v = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ (α.val e w) :=
     have hx' := (hev x).self_of_nhds
-    roughDescent_apply hsp hsρ hα hx'.1 hx'.2.1 hx'.2.2 hx hvw
+    roughDescent_apply hsp hsρ hα hx'.2.1 hx'.2.2.1 hx'.2.2.2 hx hvw
   have hηs : IsSmoothForm (IB.prod IG) ∞ η := by
     refine (isSmoothForm_def _ _).2 fun x₁ ↦ ?_
-    refine (contMDiffAt_roughDescent α (hev x₁).self_of_nhds.1 (hh x₁)).congr_of_eventuallyEq ?_
+    refine (contMDiffAt_roughDescent α (hev x₁).self_of_nhds.2.1
+      (hev x₁).self_of_nhds.1).congr_of_eventuallyEq ?_
     filter_upwards [hev x₁] with x hx
     refine congrArg _ (ContinuousAlternatingMap.ext fun v ↦ ?_)
-    obtain ⟨e, g, hg⟩ := exists_op_smul_lift_eq hsp x
+    obtain ⟨e, g, hg⟩ := exists_op_smul_lift_eq (UniversalCover.proj_surjective (x₀ := b₀)) hsp x
     obtain ⟨w, hw⟩ := exists_mfderiv_proj_eq e v
-    exact (key e g hg hw).trans (roughDescent_apply hsp hsρ hα hx.1 hx.2.1 hx.2.2 hg hw).symm
+    exact (key e g hg hw).trans (roughDescent_apply hsp hsρ hα hx.2.1 hx.2.2.1 hx.2.2.2 hg hw).symm
   refine ⟨⟨η, hηs.mem_smoothBundleForms⟩, ⟨fun x v i ξ ↦ ?_, fun g x v ↦ ?_⟩,
     SmoothBundleForm.ext fun e v ↦ ?_⟩
-  · obtain ⟨e, g, hg⟩ := exists_op_smul_lift_eq hsp x
+  · obtain ⟨e, g, hg⟩ := exists_op_smul_lift_eq (UniversalCover.proj_surjective (x₀ := b₀)) hsp x
     obtain ⟨w, hw⟩ := exists_mfderiv_proj_eq e (update v i
       (rightFundamentalVectorField (IB.prod IG) ξ x))
     have hwi : w i = 0 := (UniversalCover.isInvertible_mfderiv_proj e).injective <| by
@@ -315,7 +272,7 @@ theorem exists_isAdTensorialForm_mpullback_eq {ρ : FundamentalGroup B b₀ → 
       exact mfderiv_proj_rightFundamentalVectorField x ξ
     exact (key e g hg hw).trans ((congrArg _ ((α.val e).map_coord_zero i hwi)).trans
       (map_zero (Lie.adjointContinuousLinearMap (I := IG) g⁻¹)))
-  · obtain ⟨e, g', hg⟩ := exists_op_smul_lift_eq hsp x
+  · obtain ⟨e, g', hg⟩ := exists_op_smul_lift_eq (UniversalCover.proj_surjective (x₀ := b₀)) hsp x
     obtain ⟨w, hw⟩ := exists_mfderiv_proj_eq e v
     refine (key e (g' * g) (by rw [op_mul, mul_smul, hg]) fun i ↦
       (hw i).trans (mfderiv_proj_mfderiv_op_smul g x (v i)).symm).trans ?_

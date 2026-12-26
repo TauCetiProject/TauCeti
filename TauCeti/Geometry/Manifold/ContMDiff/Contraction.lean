@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
 /-!
@@ -24,6 +26,15 @@ The contraction is defined on all of `ℝ × U` by reparametrizing straight-line
 chart coordinates via `Real.smoothTransition`, so that the time parameter remains in `[0, 1]` and
 the chart coordinates stay inside the star-convex image of `U`.
 
+Without the reparametrization, straight-line interpolation in the preferred chart at a point `x₀` is
+the map `(t, x) ↦ chartContract I x₀ t x` (`TauCeti.chartContract`), defined for all `t : ℝ` and
+`x : M`. It is the identity near `x₀` for `t = 0`, is constant with value `x₀` for `t = 1`, fixes
+`x₀`, and is `C^n` near the points `(t, x₀)` when the model is boundaryless.
+
+## Main definitions
+
+* `TauCeti.chartContract`: the contraction to `x₀` in the preferred chart at `x₀`.
+
 ## Main results
 
 * `TauCeti.exists_contMDiff_contraction_of_starConvex_image_extChartAt`: an open subset of an
@@ -31,13 +42,16 @@ the chart coordinates stay inside the star-convex image of `U`.
 * `TauCeti.exists_contMDiff_contraction_of_starConvex`: an open subset of the model space `H`
   with star-convex image under `I` admits a smooth contraction to `I.symm c` (vacuously when
   empty).
+* `TauCeti.eventually_contMDiffAt_chartContract`: the contraction in the preferred chart at `x₀` is
+  jointly `C^n` near every point `(t, x₀)`.
 -/
 
 public section
 
 noncomputable section
 
-open scoped Manifold ContDiff
+open Filter
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -110,5 +124,55 @@ theorem exists_contMDiff_contraction_of_starConvex {U : TopologicalSpace.Opens H
     (I := I) (M := H) (n := ⊤) (x := y₀) (by simp) ⟨y₀, hy₀⟩
     (by simpa [extChartAt_self_eq] using hU)
   exact ⟨F, hF, h₀, fun x ↦ by rw [h₁, I.left_inv]⟩
+
+/-! ### Contracting to a point in its preferred chart -/
+
+variable (I) in
+/-- The contraction to `x₀` in the preferred chart at `x₀`: the point which divides the segment from
+`x` to `x₀`, read in that chart, in the ratio `t`. -/
+def chartContract (x₀ : M) (t : ℝ) (x : M) : M :=
+  (extChartAt I x₀).symm (AffineMap.lineMap (extChartAt I x₀ x) (extChartAt I x₀ x₀) t)
+
+variable {x₀ x : M}
+
+/-- The contraction in terms of the extended chart at `x₀`. -/
+theorem chartContract_apply (t : ℝ) : chartContract I x₀ t x =
+    (extChartAt I x₀).symm (AffineMap.lineMap (extChartAt I x₀ x) (extChartAt I x₀ x₀) t) :=
+  (rfl)
+
+/-- In the ratio `0`, the contraction fixes the points of the chart domain. -/
+@[simp]
+theorem chartContract_zero (hx : x ∈ (chartAt H x₀).source) : chartContract I x₀ 0 x = x := by
+  rw [chartContract, AffineMap.lineMap_apply_zero,
+    (extChartAt I x₀).left_inv (by rwa [extChartAt_source])]
+
+/-- In the ratio `1`, the contraction is constant with value `x₀`. -/
+@[simp]
+theorem chartContract_one : chartContract I x₀ 1 x = x₀ := by
+  rw [chartContract, AffineMap.lineMap_apply_one, extChartAt_to_inv]
+
+/-- The contraction to `x₀` fixes `x₀`. -/
+@[simp]
+theorem chartContract_self (t : ℝ) : chartContract I x₀ t x₀ = x₀ := by
+  rw [chartContract, AffineMap.lineMap_same_apply, extChartAt_to_inv]
+
+/-- The contraction to `x₀` is jointly `C^n` in the ratio and the point near every `(t, x₀)`. -/
+theorem eventually_contMDiffAt_chartContract {n : ℕ∞ω} [I.Boundaryless] [IsManifold I n M]
+    (t : ℝ) : ∀ᶠ q : ℝ × M in 𝓝 (t, x₀),
+      ContMDiffAt (𝓘(ℝ).prod I) I n (fun q : ℝ × M ↦ chartContract I x₀ q.1 q.2) q := by
+  set φ := extChartAt I x₀
+  have hs : ∀ᶠ q : ℝ × M in 𝓝 (t, x₀), q.2 ∈ φ.source :=
+    continuousAt_snd.eventually (extChartAt_source_mem_nhds x₀)
+  have hsm {q : ℝ × M} (hq : q.2 ∈ φ.source) : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ, E) n
+      (fun q : ℝ × M ↦ AffineMap.lineMap (φ q.2) (φ x₀) q.1) q :=
+    ((contMDiffAt_extChartAt' (by simpa [φ] using hq)).comp q contMDiffAt_snd).lineMap
+      contMDiffAt_const contMDiffAt_fst
+  have ht : ∀ᶠ q : ℝ × M in 𝓝 (t, x₀), AffineMap.lineMap (φ q.2) (φ x₀) q.1 ∈ φ.target := by
+    refine (hsm (q := (t, x₀)) (mem_extChartAt_source x₀)).continuousAt.eventually ?_
+    simp only [AffineMap.lineMap_same_apply]
+    exact extChartAt_target_mem_nhds x₀
+  filter_upwards [hs, ht] with q hq hq'
+  exact ((contMDiffOn_extChartAt_symm x₀).contMDiffAt
+    ((isOpen_extChartAt_target x₀).mem_nhds hq')).comp q (hsm hq)
 
 end TauCeti
