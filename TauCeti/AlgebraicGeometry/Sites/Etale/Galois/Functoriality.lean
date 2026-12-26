@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Intertwine
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.OverBase
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Galois.Cohomology
 

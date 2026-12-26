@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Comp
-public import TauCeti.AlgebraicGeometry.Sites.Etale.Cover.Intertwine
 
 /-!
 # Pullback of étale cohomology along a morphism over a fixed base
@@ -93,9 +92,8 @@ theorem smallEtaleCoverMapOver_eq_smallEtaleCoverAction (a : Y ⟶ Y) (ha : a �
     smallEtaleCoverMapOver p p a ha F n = p.smallEtaleCoverAction a ha F n := by
   ext x
   rw [smallEtaleCoverMapOver_apply, smallEtaleCoverMap_eq_map_smallEtaleCoverAction (ha := ha),
-    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, Iso.inv_hom_id_app]
-  exact (congrArg (fun f ↦ Sheaf.H.map f n _) (CategoryTheory.Functor.map_id _ _)).trans
-    (Sheaf.H.map_id_apply _)
+    ← Sheaf.H.map_comp_apply, ← Functor.map_comp, Iso.inv_hom_id_app,
+    CategoryTheory.Functor.map_id, Sheaf.H.map_id_apply]
 
 /-- The pullback along the identity is the identity. -/
 @[simp]
