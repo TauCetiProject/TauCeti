@@ -22,7 +22,9 @@ closed embedding over `B` to the parts over `S` gives a closed embedding
 For a continuous map `p : E → B` and a subset `S` of `B`, the restriction `p⁻¹(S) → S` is
 `ContinuousMap.restrictPreimage`. It is the restriction of `p` along the two inclusions
 (`ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage`), and its fibre over a point of
-`S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`).
+`S` is the fibre of `p` (`ContinuousMap.preimageSingletonHomeomorphFiber`). For subsets `A ⊆ A'` the
+restrictions over `A` and `A'` commute with the inclusions
+(`ContinuousMap.restrictPreimage_comp_inclusion`).
 -/
 
 public section
@@ -86,6 +88,13 @@ variable {E B : Type*} [TopologicalSpace E] [TopologicalSpace B] {S : Set B} {b 
 /-- The square comparing the restriction `p⁻¹(S) → S` of `p : E → B` with `p` commutes. -/
 theorem comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage (p : C(E, B)) (S : Set B) :
     p.comp (.subtypeVal (p ⁻¹' S)) = (subtypeVal S).comp (p.restrictPreimage S) :=
+  rfl
+
+/-- For `A ⊆ A'`, the square of the restrictions `p⁻¹(A) → A` and `p⁻¹(A') → A'` of `p : E → B`,
+with the inclusions as horizontal maps, commutes. -/
+theorem restrictPreimage_comp_inclusion (p : C(E, B)) {A A' : Set B} (h : A ⊆ A') :
+    (p.restrictPreimage A').comp (.inclusion (Set.preimage_mono h)) =
+      (inclusion h).comp (p.restrictPreimage A) :=
   rfl
 
 /-- The fibre `p⁻¹(b)` is the fibre over `b` of the restriction `p⁻¹(S) → S`. -/
