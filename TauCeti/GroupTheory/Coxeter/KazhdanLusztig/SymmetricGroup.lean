@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.GroupTheory.Coxeter.Bruhat.Path
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.QPolynomial
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.RtPolynomial
 public import TauCeti.GroupTheory.Perm.Coxeter
@@ -17,7 +18,9 @@ import TauCeti.GroupTheory.Perm.LongestElement
 The full Bruhat interval on three letters gives a tilde-R polynomial with two terms.
 `TauCeti.rtPolynomial_one_revPerm_three` specializes the reduced word calculation
 `CoxeterSystem.rtPolynomial_one_simple_mul_simple_mul_simple` to the adjacent transpositions
-of `TauCeti.permCoxeterSystem`. The length formula
+of `TauCeti.permCoxeterSystem`. In lexicographic order on the transpositions,
+`TauCeti.sublistBruhatPaths_one_revPerm_three` identifies the paths of lengths one and three
+that give the two terms. The length formula
 `TauCeti.permCoxeterSystem_length_revPerm` verifies that the word for `Fin.revPerm` is reduced.
 
 `TauCeti.rPolynomial_one_revPerm_three` gives the ordinary R-polynomial.
@@ -50,6 +53,34 @@ private theorem simple_zero_mul_simple_one_mul_simple_zero :
 private theorem length_revPerm_three : (permCoxeterSystem 3).length Fin.revPerm = 3 := by
   rw [permCoxeterSystem_length_revPerm]
   decide
+
+/-- In lexicographic order on the three transpositions, the increasing paths from
+the identity to the longest permutation are the direct reflection and the path
+using all three labels. -/
+theorem sublistBruhatPaths_one_revPerm_three :
+    (permCoxeterSystem 3).sublistBruhatPaths 1 Fin.revPerm
+        [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2] =
+      {[Equiv.swap 0 2], [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2]} := by
+  let cs := permCoxeterSystem 3
+  have hw : cs.wordProd [0, 1, 0] = Fin.revPerm := by
+    rw [CoxeterSystem.wordProd_cons, CoxeterSystem.wordProd_cons, CoxeterSystem.wordProd_singleton,
+      ← mul_assoc]
+    exact simple_zero_mul_simple_one_mul_simple_zero
+  have hr : cs.IsReduced [0, 1, 0] := by
+    rw [CoxeterSystem.IsReduced, hw, length_revPerm_three]
+    rfl
+  have ht : cs.IsReflection (cs.wordProd [0, 1, 0]) := by
+    rw [hw, ← simple_zero_mul_simple_one_mul_simple_zero]
+    simpa using (cs.isReflection_simple 1).conj (cs.simple 0)
+  have hs : (cs.rightInvSeq [0, 1, 0]).reverse =
+      [Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2] := by
+    simp only [cs, CoxeterSystem.rightInvSeq, permCoxeterSystem_simple,
+      BraidGroup.transposition_eq_swap_castSucc_succ, permCoxeterSystem_wordProd_eq_prod_swap]
+    decide
+  have h := cs.sublistBruhatPaths_one_of_isReflection_of_length_eq_three hr ht rfl
+  rw [hs, hw] at h
+  have he : (Fin.revPerm : Equiv.Perm (Fin 3)) = Equiv.swap 0 2 := by decide
+  rw [h, he]
 
 /-- In the symmetric group on three letters, the tilde-R polynomial from the identity
 to the reverse permutation is `q³ + q`. -/
