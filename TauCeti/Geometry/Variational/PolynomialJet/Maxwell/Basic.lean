@@ -112,6 +112,14 @@ theorem fieldStrength_eq_sub_totalDeriv (μ ν : ι) :
       totalDeriv μ (X (Sum.inr (Sum.inl ν, 0))) - totalDeriv ν (X (Sum.inr (Sum.inl μ, 0))) := by
   simp [fieldStrength_def]
 
+/-- The differential Bianchi identity for a field strength built from a potential. -/
+theorem totalDeriv_fieldStrength (j μ ν : ι) :
+    totalDeriv j (fieldStrength μ ν : PolynomialJet R ι (ι ⊕ β)) =
+      totalDeriv μ (fieldStrength j ν) - totalDeriv ν (fieldStrength j μ) := by
+  simp only [fieldStrength_eq_sub_totalDeriv, map_sub]
+  rw [totalDeriv_comm μ j, totalDeriv_comm ν j, totalDeriv_comm μ ν]
+  abel
+
 theorem fieldStrength_swap (μ ν : ι) :
     (fieldStrength ν μ : PolynomialJet R ι (ι ⊕ β)) = -fieldStrength μ ν :=
   (neg_sub _ _).symm
@@ -149,6 +157,14 @@ theorem evolutionaryDeriv_fieldStrength (Q : ι ⊕ β → PolynomialJet R ι (�
       totalDeriv μ (Q (Sum.inl ν)) - totalDeriv ν (Q (Sum.inl μ)) := by
   simp [fieldStrength_def, iteratedTotalDeriv_single]
 
+/-- Covariant translation along `j` acts on the field strength by the total derivative. -/
+theorem evolutionaryDeriv_fieldStrength_fieldStrength (j μ ν : ι) :
+    evolutionaryDeriv (Sum.elim (fieldStrength j) 0)
+        (fieldStrength μ ν : PolynomialJet R ι (ι ⊕ β)) =
+      totalDeriv j (fieldStrength μ ν) := by
+  rw [evolutionaryDeriv_fieldStrength, totalDeriv_fieldStrength j]
+  rfl
+
 /-- The transposed linearization of the field strength in the direction of the potential `A_κ`:
 `ℓ_(F_μν)ᵗ(h)_κ = δ_κμ D_ν h - δ_κν D_μ h`. -/
 theorem linearizationTranspose_fieldStrength_inl [DecidableEq ι] (μ ν κ : ι)
@@ -179,6 +195,11 @@ theorem raisedFieldStrength_def (g : Matrix ι ι R) (μ ν : ι) :
     (raisedFieldStrength g μ ν : PolynomialJet R ι (ι ⊕ β)) =
       ∑ a, ∑ b, (g μ a * g ν b) • fieldStrength a b :=
   (rfl)
+
+/-- Raising both indices in a diagonal inverse metric. -/
+theorem raisedFieldStrength_diagonal [DecidableEq ι] (d : ι → R) (i j : ι) :
+    raisedFieldStrength (β := β) (Matrix.diagonal d) i j = (d i * d j) • fieldStrength i j := by
+  simp [raisedFieldStrength_def, Matrix.diagonal_apply, ite_mul, mul_ite, ite_smul]
 
 theorem raisedFieldStrength_swap (g : Matrix ι ι R) (μ ν : ι) :
     (raisedFieldStrength g ν μ : PolynomialJet R ι (ι ⊕ β)) = -raisedFieldStrength g μ ν := by
@@ -256,7 +277,7 @@ theorem euler_inr_maxwellLagrangian [Invertible (2 : R)] (g : Matrix ι ι R) (b
 
 /-- Only the potential contributes to the pairing of a characteristic with the Euler expression of
 the Maxwell Lagrangian. -/
-private theorem finsum_mul_euler_maxwellLagrangian [Invertible (2 : R)] (g : Matrix ι ι R)
+theorem finsum_mul_euler_maxwellLagrangian [Invertible (2 : R)] (g : Matrix ι ι R)
     (Q : ι ⊕ β → PolynomialJet R ι (ι ⊕ β)) :
     ∑ᶠ a, Q a * euler a (maxwellLagrangian g) =
       ∑ ν, Q (Sum.inl ν) * euler (Sum.inl ν) (maxwellLagrangian (β := β) g) := by
@@ -305,6 +326,41 @@ theorem evolutionaryDeriv_maxwellLagrangian_eq_neg_sum [Invertible (2 : R)] {g :
   simp only [evolutionaryDeriv_fieldStrength, mul_sub, Finset.sum_sub_distrib]
   rw [hs, sub_neg_eq_add, ← two_smul R]
   simp [smul_smul, ← mul_assoc]
+
+/-- For symmetric `g`, the canonical momentum conjugate to `Dᵢ Aₐ` is `-Fⁱᵃ`. -/
+theorem pderiv_maxwellLagrangian [Invertible (2 : R)] {g : Matrix ι ι R} (hg : g.IsSymm)
+    (i a : ι) :
+    pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1)) (maxwellLagrangian (β := β) g) =
+      -raisedFieldStrength g i a := by
+  classical
+  let Q : ι ⊕ β → PolynomialJet R ι (ι ⊕ β) :=
+    Sum.elim (fun b ↦ if b = a then X (Sum.inl i) else 0) 0
+  have he (μ ν : ι) :
+      pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1))
+        (X (Sum.inr (Sum.inl ν, Finsupp.single μ 1)) : PolynomialJet R ι (ι ⊕ β)) =
+        totalDeriv μ (Q (Sum.inl ν)) := by
+    by_cases h : ν = a <;>
+      simp [Q, h, Pi.single_apply, Finsupp.single_left_inj one_ne_zero]
+  have hf (μ ν : ι) :
+      pderiv (Sum.inr (Sum.inl a, Finsupp.single i 1))
+        (fieldStrength (R := R) (β := β) μ ν) = evolutionaryDeriv Q (fieldStrength μ ν) := by
+    rw [evolutionaryDeriv_fieldStrength, fieldStrength_def, map_sub, he, he]
+  calc
+    _ = evolutionaryDeriv Q (maxwellLagrangian g) := by
+      simp only [maxwellLagrangian_def, raisedFieldStrength_def, map_sum, Derivation.map_smul,
+        Derivation.leibniz, hf]
+    _ = _ := by
+      rw [evolutionaryDeriv_maxwellLagrangian_eq_neg_sum hg]
+      simp [Q, apply_ite (totalDeriv _), mul_ite]
+
+/-- A covariant translation changes the Maxwell Lagrangian by a total derivative. -/
+theorem evolutionaryDeriv_fieldStrength_maxwellLagrangian [Invertible (2 : R)]
+    (g : Matrix ι ι R) (j : ι) :
+    evolutionaryDeriv (Sum.elim (fieldStrength j) 0)
+        (maxwellLagrangian (β := β) g) =
+      totalDeriv j (maxwellLagrangian g) := by
+  simp only [maxwellLagrangian_def, raisedFieldStrength_def, Derivation.map_smul, map_sum,
+    Derivation.leibniz, smul_eq_mul, evolutionaryDeriv_fieldStrength_fieldStrength]
 
 /-- **The first variation formula** for the Maxwell Lagrangian: for symmetric `g` and every
 characteristic `Q`, `pr Q (L) = ∑ₐ Qᵃ E_a(L) + ∑_μ D_μ Θ^μ` with the boundary term
