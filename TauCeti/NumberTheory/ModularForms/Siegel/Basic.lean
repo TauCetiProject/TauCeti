@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.FunLike
 public import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+public import Mathlib.Order.Filter.ZeroAndBoundedAtFilter
 public import TauCeti.NumberTheory.ModularForms.Siegel.Slash
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -98,15 +99,22 @@ variable {V : Type*} [SeminormedAddCommGroup V]
 
 /-- A function on the Siegel upper half space is **bounded on Siegel domains** if, for every
 `c > 0`, it is bounded on `{Ω ∈ H_g : Im Ω ≥ c · 1}`, the points whose imaginary part dominates
-`c · 1` in the Loewner order. -/
+`c · 1` in the Loewner order (`TauCeti.SiegelUpperHalfSpace.isBoundedOnSiegelDomains_iff`). -/
 def IsBoundedOnSiegelDomains (f : SiegelUpperHalfSpace g → V) : Prop :=
-  ∀ c : ℝ, 0 < c → ∃ C : ℝ, ∀ Ω : SiegelUpperHalfSpace g,
-    ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im - c • 1).PosSemidef → ‖f Ω‖ ≤ C
+  ∀ c : ℝ, 0 < c → Filter.BoundedAtFilter (Filter.principal {Ω : SiegelUpperHalfSpace g |
+    ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im - c • 1).PosSemidef}) f
+
+/-- A function is bounded on Siegel domains if and only if, for every `c > 0`, its norm is
+bounded on `{Ω ∈ H_g : Im Ω ≥ c · 1}`. -/
+theorem isBoundedOnSiegelDomains_iff {f : SiegelUpperHalfSpace g → V} :
+    IsBoundedOnSiegelDomains f ↔ ∀ c : ℝ, 0 < c → ∃ C : ℝ, ∀ Ω : SiegelUpperHalfSpace g,
+      ((Ω : Matrix (Fin g) (Fin g) ℂ).map Complex.im - c • 1).PosSemidef → ‖f Ω‖ ≤ C := by
+  simp [IsBoundedOnSiegelDomains, Filter.BoundedAtFilter, Asymptotics.isBigO_principal]
 
 /-- Constant functions are bounded on Siegel domains. -/
 theorem isBoundedOnSiegelDomains_const (v : V) :
     IsBoundedOnSiegelDomains fun _ : SiegelUpperHalfSpace g ↦ v :=
-  fun _ _ ↦ ⟨‖v‖, fun _ _ ↦ le_rfl⟩
+  fun _ _ ↦ Filter.const_boundedAtFilter _ v
 
 /-- The zero function is bounded on Siegel domains. -/
 theorem isBoundedOnSiegelDomains_zero :
@@ -117,16 +125,13 @@ variable {f h : SiegelUpperHalfSpace g → V}
 
 /-- A sum of functions bounded on Siegel domains is bounded on Siegel domains. -/
 theorem IsBoundedOnSiegelDomains.add (hf : IsBoundedOnSiegelDomains f)
-    (hh : IsBoundedOnSiegelDomains h) : IsBoundedOnSiegelDomains (f + h) := fun c hc ↦ by
-  obtain ⟨C, hC⟩ := hf c hc
-  obtain ⟨C', hC'⟩ := hh c hc
-  exact ⟨C + C', fun Ω hΩ ↦ (norm_add_le _ _).trans (add_le_add (hC Ω hΩ) (hC' Ω hΩ))⟩
+    (hh : IsBoundedOnSiegelDomains h) : IsBoundedOnSiegelDomains (f + h) :=
+  fun c hc ↦ (hf c hc).add (hh c hc)
 
 /-- The negative of a function bounded on Siegel domains is bounded on Siegel domains. -/
 theorem IsBoundedOnSiegelDomains.neg (hf : IsBoundedOnSiegelDomains f) :
-    IsBoundedOnSiegelDomains (-f) := fun c hc ↦ by
-  obtain ⟨C, hC⟩ := hf c hc
-  exact ⟨C, fun Ω hΩ ↦ by simpa using hC Ω hΩ⟩
+    IsBoundedOnSiegelDomains (-f) :=
+  fun c hc ↦ (hf c hc).neg
 
 /-- A difference of functions bounded on Siegel domains is bounded on Siegel domains. -/
 theorem IsBoundedOnSiegelDomains.sub (hf : IsBoundedOnSiegelDomains f)
@@ -136,10 +141,8 @@ theorem IsBoundedOnSiegelDomains.sub (hf : IsBoundedOnSiegelDomains f)
 /-- A scalar multiple of a function bounded on Siegel domains is bounded on Siegel domains. -/
 theorem IsBoundedOnSiegelDomains.const_smul {𝕜 : Type*} [SeminormedRing 𝕜] [Module 𝕜 V]
     [IsBoundedSMul 𝕜 V] (hf : IsBoundedOnSiegelDomains f) (a : 𝕜) :
-    IsBoundedOnSiegelDomains (a • f) := fun c hc ↦ by
-  obtain ⟨C, hC⟩ := hf c hc
-  exact ⟨‖a‖ * C, fun Ω hΩ ↦ (norm_smul_le a (f Ω)).trans
-    (mul_le_mul_of_nonneg_left (hC Ω hΩ) (norm_nonneg a))⟩
+    IsBoundedOnSiegelDomains (a • f) :=
+  fun c hc ↦ (hf c hc).smul a
 
 /-- The image of functions bounded on Siegel domains under a continuous bilinear map is bounded on
 Siegel domains. -/
@@ -147,12 +150,9 @@ theorem IsBoundedOnSiegelDomains.clm_apply₂ {𝕜 W U : Type*} [NontriviallyNo
     [NormedSpace 𝕜 V] [SeminormedAddCommGroup W] [NormedSpace 𝕜 W] [SeminormedAddCommGroup U]
     [NormedSpace 𝕜 U] {h : SiegelUpperHalfSpace g → W} (hf : IsBoundedOnSiegelDomains f)
     (B : V →L[𝕜] W →L[𝕜] U) (hh : IsBoundedOnSiegelDomains h) :
-    IsBoundedOnSiegelDomains fun Ω ↦ B (f Ω) (h Ω) := fun c hc ↦ by
-  obtain ⟨C, hC⟩ := hf c hc
-  obtain ⟨C', hC'⟩ := hh c hc
-  refine ⟨‖B‖ * C * C', fun Ω hΩ ↦ (B.le_opNorm₂ _ _).trans ?_⟩
-  exact mul_le_mul (mul_le_mul_of_nonneg_left (hC Ω hΩ) (norm_nonneg B)) (hC' Ω hΩ)
-    (norm_nonneg _) (mul_nonneg (norm_nonneg B) ((norm_nonneg _).trans (hC Ω hΩ)))
+    IsBoundedOnSiegelDomains fun Ω ↦ B (f Ω) (h Ω) := fun c hc ↦
+  B.isBoundedBilinearMap.isBigO_comp.trans
+    (((hf c hc).norm_left.mul (hh c hc).norm_left).congr_right fun _ ↦ mul_one 1)
 
 end SiegelUpperHalfSpace
 
@@ -332,8 +332,9 @@ noncomputable def slash (δ : GLSymplectic (Fin g) ℚ) :
       mdifferentiable' := GLSymplectic_mdifferentiable_slash ρ _ f.mdifferentiable
       slash_eq_self' := fun γ hγ ↦ by
         obtain ⟨η, hη, rfl⟩ := Subgroup.mem_map.1 hγ
-        rw [← SlashAction.slash_mul, MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv,
-          ← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, SlashAction.slash_mul,
+        simp only [MonoidHom.coe_ofClass, MulAut.conj_apply, inv_inv]
+        rw [← SlashAction.slash_mul, show ∀ δ' : GLSymplectic (Fin g) ℝ,
+          δ' * (δ'⁻¹ * η * δ') = η * δ' from fun _ ↦ by group, SlashAction.slash_mul,
           f.slash_eq_self hη]
       isBoundedOnSiegelDomains_slash' := fun δ' ↦ by
         rw [← SlashAction.slash_mul, ← map_mul]
@@ -471,9 +472,8 @@ theorem scalar_eq_zero_of_odd
     (hΓ : ∀ γ : GLSymplectic (Fin g) ℝ, (γ : GL (Fin g ⊕ Fin g) ℝ) = -1 → γ ∈ Γ) {k : ℤ}
     (hk : Odd (k * g)) (f : SiegelModularForm Γ (detWeight g k)) : f = 0 := by
   refine eq_zero_of_neg_one_mem hΓ (fun z hz ↦ ?_) f
-  rw [detWeight_rep_apply, Units.val_neg, Units.val_one, det_neg, det_one, mul_one,
-    Fintype.card_fin, ← zpow_natCast, ← _root_.zpow_mul, mul_comm (g : ℤ) k, hk.neg_one_zpow,
-    neg_one_mul] at hz
+  rw [detWeight_rep_neg_one, hk.neg_one_zpow, LinearMap.smul_apply, LinearMap.id_apply,
+    neg_one_smul] at hz
   exact neg_eq_self.1 hz
 
 /-- **Vector-valued forms of degree two with odd `j` vanish.** If `-1 ∈ Γ` and `j` is odd, every
