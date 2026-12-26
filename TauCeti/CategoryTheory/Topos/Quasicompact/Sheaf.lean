@@ -125,8 +125,7 @@ theorem IsQuasicompact.exists_epi_sigma (P : ObjectProperty C) [P.ι.IsCoverDens
       ((presheafToSheaf J (Type (max u v))).obj (uliftYoneda.{u}.obj W.obj)).obj.map lift.op
         (sheafifyULiftYonedaEquiv (𝟙 _)), ?_⟩
     rw [NatTrans.naturality_apply, ← sheafifyULiftYonedaEquiv_comp, Category.id_comp,
-      Equiv.apply_symm_apply, ← comp_apply, ← Functor.map_comp, ← op_comp]
-    exact congrArg (fun k : V ⟶ U ↦ F.obj.map k.op x) fac
+      Equiv.apply_symm_apply, ← comp_apply, ← Functor.map_comp, ← op_comp, fac]
   obtain ⟨s, hs⟩ := (isQuasicompact_iff _).1 hF _ _ hfam
   exact ⟨s.card, fun i ↦ (s.equivFin.symm i).val.1.obj, fun i ↦ (s.equivFin.symm i).val.1.property,
     Sigma.desc fun i ↦ sheafifyULiftYonedaEquiv.symm (s.equivFin.symm i).val.2,

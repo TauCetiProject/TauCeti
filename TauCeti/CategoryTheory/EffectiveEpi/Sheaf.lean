@@ -45,6 +45,8 @@ private theorem sheafify_iSup_range_eq_top_iff :
     (⨆ i, Subfunctor.range (π i).hom).sheafify J = ⊤ ↔
       ∀ (U : C) (x : F.obj.obj (op U)), ∃ S ∈ J U, ∀ ⦃V : C⦄ (f : V ⟶ U), S f →
         ∃ i, Presheaf.imageSieve (π i).hom x f := by
+  -- By definition, a section is in the sheafification of a subfunctor `G` when its sieve
+  -- `G.sieveOfSection` is covering. Mathlib has no lemma for this membership.
   refine ⟨fun h U x ↦ ?_, fun h ↦ eq_top_iff.2 fun U x _ ↦ ?_⟩
   · have hx : x ∈ ((⨆ i, Subfunctor.range (π i).hom).sheafify J).obj (op U) := by simp [h]
     exact ⟨_, hx, fun V f hf ↦ by simpa [Presheaf.imageSieve_apply] using hf⟩
@@ -71,12 +73,9 @@ private theorem exists_desc_iSup_range {W : Sheaf J (Type (max u v))} (e : (i : 
   refine ⟨{ app V := ↾fun s ↦ (e (i V s)).hom.app V (y V s), naturality V V' g := ?_ },
     fun j ↦ ?_⟩
   · ext s
-    refine (wd V'.unop _ _ _ ((Y (i V s)).obj.map g (y V s)) ?_).trans
-      (NatTrans.naturality_apply (e (i V s)).hom g (y V s))
-    rw [hy, NatTrans.naturality_apply, hy]
-    rfl
+    simpa using wd V'.unop _ _ _ ((Y (i V s)).obj.map g (y V s)) (by simp [hy])
   · ext V z
-    exact wd V.unop _ _ _ _ (hy V _)
+    simpa using wd V.unop _ _ _ z (by simp [hy])
 
 /-- If the union of the images of the `π i` is locally all of `F`, then `π` is an effective
 epimorphic family. -/
@@ -86,22 +85,26 @@ private theorem effectiveEpiFamily_of_sheafify_eq_top
   let p (i : ι) : (Y i).obj ⟶ G.toFunctor :=
     Subfunctor.lift (π i).hom (le_iSup (fun i ↦ Subfunctor.range (π i).hom) i)
   let r : F.obj ⟶ (G.sheafify J).toFunctor := Subfunctor.lift (𝟙 F.obj) (h ▸ le_top)
+  have hr : r ≫ (G.sheafify J).ι = 𝟙 F.obj := Subfunctor.lift_ι _ _
+  have hp (i : ι) : (π i).hom ≫ r = p i ≫ Subfunctor.homOfLe (G.le_sheafify J) := by
+    rw [← cancel_mono (G.sheafify J).ι, Category.assoc, hr, Category.comp_id, Category.assoc,
+      Subfunctor.homOfLe_ι, Subfunctor.lift_ι]
   have hW (W : Sheaf J (Type (max u v))) := (isSheaf_iff_isSheaf_of_type J _).1 W.property
   have hd {W : Sheaf J (Type (max u v))} (e : (i : ι) → (Y i ⟶ W))
       (he : ∀ {Z : Sheaf J (Type (max u v))} (i j : ι) (g : Z ⟶ Y i) (g' : Z ⟶ Y j),
         g ≫ π i = g' ≫ π j → g ≫ e i = g' ≫ e j) : ∃ m : F ⟶ W, ∀ i, π i ≫ m = e i := by
     obtain ⟨d, hd⟩ := exists_desc_iSup_range e he
     refine ⟨⟨r ≫ G.sheafifyLift d (hW W)⟩, fun i ↦ Sheaf.hom_ext ?_⟩
-    calc (π i).hom ≫ r ≫ G.sheafifyLift d (hW W)
-      _ = p i ≫ Subfunctor.homOfLe (G.le_sheafify J) ≫ G.sheafifyLift d (hW W) := rfl
-      _ = (e i).hom := by rw [Subfunctor.to_sheafifyLift, hd]
+    rw [ObjectProperty.FullSubcategory.comp_hom, reassoc_of% hp i, Subfunctor.to_sheafifyLift, hd]
   have hu {W : Sheaf J (Type (max u v))} (m m' : F ⟶ W) (hm : ∀ i, π i ≫ m = π i ≫ m') :
       m = m' := by
-    refine Sheaf.hom_ext (congrArg (r ≫ ·) (Subfunctor.to_sheafify_lift_unique G (hW W)
-      ((G.sheafify J).ι ≫ m.hom) ((G.sheafify J).ι ≫ m'.hom) ?_))
-    ext V ⟨x, hx⟩
-    obtain ⟨i, y, rfl⟩ : ∃ i y, (π i).hom.app V y = x := by simpa [G] using hx
-    exact ConcreteCategory.congr_hom (congrArg (fun φ : Y i ⟶ W ↦ φ.hom.app V) (hm i)) y
+    have hι : (G.sheafify J).ι ≫ m.hom = (G.sheafify J).ι ≫ m'.hom := by
+      refine Subfunctor.to_sheafify_lift_unique G (hW W) _ _ ?_
+      rw [Subfunctor.homOfLe_ι_assoc, Subfunctor.homOfLe_ι_assoc]
+      ext V ⟨x, hx⟩
+      obtain ⟨i, y, rfl⟩ : ∃ i y, (π i).hom.app V y = x := by simpa [G] using hx
+      simpa using ConcreteCategory.congr_hom (congrArg (fun φ : Y i ⟶ W ↦ φ.hom.app V) (hm i)) y
+    exact Sheaf.hom_ext (by simpa [reassoc_of% hr] using congrArg (r ≫ ·) hι)
   exact ⟨⟨{
     desc := fun e he ↦ (hd e @he).choose
     fac := fun e he i ↦ (hd e @he).choose_spec i
@@ -116,9 +119,11 @@ private theorem sheafify_eq_top_of_jointly_epi
   let I : Sheaf J (Type (max u v)) := ⟨G.toFunctor, (isSheaf_iff_isSheaf_of_type J _).2
     (Subfunctor.sheafify_isSheaf _ ((isSheaf_iff_isSheaf_of_type J _).1 F.property))⟩
   let m : I ⟶ F := ⟨G.ι⟩
-  let p (i : ι) : Y i ⟶ I := ⟨Subfunctor.lift (π i).hom
-    ((le_iSup (fun i ↦ Subfunctor.range (π i).hom) i).trans (Subfunctor.le_sheafify J _))⟩
-  have hp (i : ι) : p i ≫ m = π i := rfl
+  have hG (i : ι) : Subfunctor.range (π i).hom ≤ G :=
+    (le_iSup (fun i ↦ Subfunctor.range (π i).hom) i).trans (Subfunctor.le_sheafify J _)
+  let p (i : ι) : Y i ⟶ I := ⟨Subfunctor.lift (π i).hom (hG i)⟩
+  have hp (i : ι) : p i ≫ m = π i := Sheaf.hom_ext (Subfunctor.lift_ι _ (hG i))
+  -- The morphism of presheaves underlying `m` is `G.ι`, by the definition of `m`.
   have : Mono m := (sheafToPresheaf J _).mono_of_mono_map (inferInstanceAs (Mono G.ι))
   have : Epi m := ⟨fun a b hab ↦ h _ a b fun i ↦ by
     rw [← hp, Category.assoc, hab, Category.assoc]⟩
