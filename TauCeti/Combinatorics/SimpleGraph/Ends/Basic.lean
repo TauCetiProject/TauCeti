@@ -175,7 +175,8 @@ theorem exists_end_apply_eq {K : Finset V} {C : G.ComponentCompl K}
     inferInstanceAs (Finite (G.ComponentCompl L.unop))
   -- The infinite components are the eventual ranges of the inverse system of all components.
   have h := (G.infinite_iff_in_eventualRange (K := op K) C).1 hC
-  rwa [Functor.eventualRange_eq_range_eval_section] at h
+  rw [Functor.eventualRange_eq_range_eval_section] at h
+  exact Set.mem_range.1 h
 
 /-- If `K ⊆ L` are finite sets of vertices, every infinite component outside `K` contains an
 infinite component outside `L`. -/
@@ -356,9 +357,8 @@ private theorem card_end_le_of_iso (e : G ≃g H) : ENat.card G.end ≤ ENat.car
     (e.induce (hK L)).connectedComponentEquiv
   have hf (L : Finset W) {v : V} (hv : v ∉ (K L : Set V)) :
       f L (G.componentComplMk hv) = H.componentComplMk ((hK L).mapsTo hv) := by
-    simp only [f, Iso.connectedComponentEquiv_apply, ConnectedComponent.map_mk,
-      RelEmbedding.coe_toRelHom, RelIso.coe_toRelEmbedding, Iso.coe_induce]
-    exact congrArg _ (Subtype.ext (MapsTo.val_restrict_apply (hK L).mapsTo _))
+    have hv' : e.induce (hK L) ⟨v, hv⟩ = ⟨e v, (hK L).mapsTo hv⟩ := Subtype.ext (by simp)
+    simp [f, -Iso.coe_induce, hv']
   have hcompat (s : G.end) {L L' : Finset W} (h : L ⊆ L') :
       ComponentCompl.hom (Finset.coe_subset.2 h) (f L' (s.val (op (K L')))) =
         f L (s.val (op (K L))) := by

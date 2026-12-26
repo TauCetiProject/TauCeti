@@ -32,6 +32,8 @@ notation, and the results that conclude one-endedness of a group start from one 
 * `Group.Generators.numberOfEnds_eq_iSup`: the number of ends is the supremum of the numbers of
   infinite components of the Cayley graph outside finite sets.
 * `Group.Generators.numberOfEnds_eq_zero_iff`: a group has no ends if and only if it is finite.
+* `TauCeti.exists_end_apply_eq_of_infinite_mulCayley`: in the Cayley graph of an infinite set, every
+  component outside a finite set is chosen by some end.
 * `Group.IsOneEnded.prod`: the product of two infinite finitely generated groups is one-ended.
 * `MulEquiv.isOneEnded_iff`: one-endedness is invariant under group isomorphisms.
 
@@ -43,6 +45,35 @@ notation, and the results that conclude one-endedness of a group start from one 
 public section
 
 open SimpleGraph
+
+namespace TauCeti
+
+variable {G H : Type*} [Group G] [Group H]
+
+/-- In the Cayley graph of an infinite set, every component outside a finite set is chosen by some
+end. -/
+@[to_additive /-- In the additive Cayley graph of an infinite set, every component outside a finite
+set is chosen by some end. -/]
+theorem exists_end_apply_eq_of_infinite_mulCayley {S : Set G} (hS : S.Infinite) {K : Finset G}
+    (C : (mulCayley S).ComponentCompl K) : ∃ e : (mulCayley S).end, e.val (.op K) = C := by
+  refine exists_end_apply_eq_of_forall_infinite_neighborSet (fun g ↦ Set.encard_eq_top_iff.1 ?_) C
+  rw [encard_neighborSet_mulCayley, Set.encard_eq_top_iff]
+  exact (hS.mono Set.subset_union_left).sdiff (Set.finite_singleton 1)
+
+/-- The union of the generating sets `S × {1}` and `{1} × T` of `G × H` gives exactly one end, if
+`S` and `T` generate the infinite groups `G` and `H`. The generating sets may be infinite. -/
+@[to_additive card_end_addCayley_prod_eq_one
+/-- The union of the generating sets `S × {0}` and `{0} × T` of `G × H` gives exactly one end, if
+`S` and `T` generate the infinite additive groups `G` and `H`. The generating sets may be
+infinite. -/]
+theorem card_end_mulCayley_prod_eq_one [Infinite G] [Infinite H] {S : Set G} {T : Set H}
+    (hS : Subgroup.closure S = ⊤) (hT : Subgroup.closure T = ⊤) :
+    ENat.card (mulCayley (S ×ˢ {1} ∪ {1} ×ˢ T)).end = 1 := by
+  rw [mulCayley_prod_eq_boxProd]
+  exact card_end_boxProd_eq_one ((connected_mulCayley_iff S).2 hS).preconnected
+    ((connected_mulCayley_iff T).2 hT).preconnected
+
+end TauCeti
 
 namespace Group
 
@@ -95,17 +126,6 @@ instance [Finite (Set.range P.val)] (K : Finset G) :
     ((TauCeti.connected_mulCayley_iff _).2 P.closure_eq_top).preconnected
     (TauCeti.finite_neighborSet_mulCayley (Set.toFinite _)) K.finite_toSet
 
-/-- In the Cayley graph of an infinite generating family, every component outside a finite set is
-chosen by some end. -/
-@[to_additive /-- In the additive Cayley graph of an infinite generating family, every component
-outside a finite set is chosen by some end. -/]
-private theorem exists_end_apply_eq_of_infinite (h : (Set.range P.val).Infinite) {K : Finset G}
-    (C : (mulCayley (Set.range P.val)).ComponentCompl K) :
-    ∃ e : (mulCayley (Set.range P.val)).end, e.val (.op K) = C := by
-  refine exists_end_apply_eq_of_forall_infinite_neighborSet (fun g ↦ Set.encard_eq_top_iff.1 ?_) C
-  rw [TauCeti.encard_neighborSet_mulCayley, Set.encard_eq_top_iff]
-  exact (h.mono Set.subset_union_left).sdiff (Set.finite_singleton 1)
-
 /-- **The number of ends of a group.** The number of ends is the supremum, over all finite sets `K`
 of group elements, of the number of infinite components of the Cayley graph outside `K`. The
 generating family may be infinite. -/
@@ -119,7 +139,8 @@ theorem numberOfEnds_eq_iSup : P.numberOfEnds =
   · have := hfin.to_subtype
     exact card_end_eq_iSup _
   · exact (card_end_le_iSup _).antisymm <| iSup_le fun K ↦
-      encard_infiniteComponentCompl_le_card_end fun C _ ↦ P.exists_end_apply_eq_of_infinite hinf C
+      encard_infiniteComponentCompl_le_card_end fun C _ ↦
+        TauCeti.exists_end_apply_eq_of_infinite_mulCayley hinf C
 
 /-- **A group has no ends if and only if it is finite.** The generating family may be infinite. -/
 @[to_additive (attr := simp) /-- **An additive group has no ends if and only if it is finite.** The
@@ -130,7 +151,7 @@ theorem numberOfEnds_eq_zero_iff : P.numberOfEnds = 0 ↔ Finite G := by
   rcases (Set.range P.val).finite_or_infinite with hfin | hinf
   · have := hfin.to_subtype
     exact (card_end_eq_zero_iff _).1 h
-  · obtain ⟨e, -⟩ := P.exists_end_apply_eq_of_infinite hinf (K := ∅)
+  · obtain ⟨e, -⟩ := TauCeti.exists_end_apply_eq_of_infinite_mulCayley hinf (K := ∅)
       (componentComplMk _ (v := 1) (by simp))
     exact ((ENat.card_eq_zero_iff_empty _).1 h).elim e
 
@@ -151,25 +172,6 @@ class AddGroup.IsOneEnded (G : Type*) [AddGroup G] : Prop where
   /-- For some finite generating set there is exactly one end. -/
   exists_numberOfEnds_eq (G) : ∃ (S : Set G) (hS : AddSubgroup.closure S = ⊤),
     S.Finite ∧ (AddGroup.Generators.ofSet hS).numberOfEnds = 1
-
-namespace TauCeti
-
-variable {G H : Type*} [Group G] [Group H]
-
-/-- The union of the generating sets `S × {1}` and `{1} × T` of `G × H` gives exactly one end, if
-`S` and `T` generate the infinite groups `G` and `H`. The generating sets may be infinite. -/
-@[to_additive card_end_addCayley_prod_eq_one
-/-- The union of the generating sets `S × {0}` and `{0} × T` of `G × H` gives exactly one end, if
-`S` and `T` generate the infinite additive groups `G` and `H`. The generating sets may be
-infinite. -/]
-theorem card_end_mulCayley_prod_eq_one [Infinite G] [Infinite H] {S : Set G} {T : Set H}
-    (hS : Subgroup.closure S = ⊤) (hT : Subgroup.closure T = ⊤) :
-    ENat.card (mulCayley (S ×ˢ {1} ∪ {1} ×ˢ T)).end = 1 := by
-  rw [mulCayley_prod_eq_boxProd]
-  exact card_end_boxProd_eq_one ((connected_mulCayley_iff S).2 hS).preconnected
-    ((connected_mulCayley_iff T).2 hT).preconnected
-
-end TauCeti
 
 namespace Group
 

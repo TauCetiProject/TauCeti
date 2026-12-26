@@ -66,8 +66,8 @@ private theorem append_prefix_toWord_iff_of_mem [DecidableEq ι] (e : FreeGroup 
         obtain ⟨t, ht | ht⟩ := P.exists_toWord_eq_append_or_eq_append_of_adj e he hgh
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hg t)]
         · rw [ht, List.prefix_concat_iff, or_iff_right (hword hh t)]
-  obtain ⟨hg, rfl⟩ := hg
-  obtain ⟨hh, h⟩ := hh
+  obtain ⟨hg, rfl⟩ := ComponentCompl.mem_supp_iff.1 hg
+  obtain ⟨hh, h⟩ := ComponentCompl.mem_supp_iff.1 hh
   simpa only [f, ComponentCompl.lift_mk, eq_iff_iff] using congrArg f h.symm
 
 /-- **A free basis with at least two elements gives infinitely many ends.** The basis may be

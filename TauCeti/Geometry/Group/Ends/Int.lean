@@ -18,8 +18,8 @@ groups.
 
 ## Main results
 
-* `AddGroup.Generators.numberOfEnds_ofSet_int_singleton_one`: `ℤ` has two ends.
-* `AddGroup.Generators.numberOfEnds_ofSet_int_prod_int`: `ℤ²` has one end.
+* `TauCeti.numberOfEnds_ofSet_int_singleton_one`: `ℤ` has two ends.
+* `TauCeti.numberOfEnds_ofSet_int_prod_int`: `ℤ²` has one end.
 
 ## References
 
@@ -28,9 +28,9 @@ groups.
 
 public section
 
-open Set SimpleGraph
+open AddGroup.Generators Set SimpleGraph
 
-namespace AddGroup.Generators
+namespace TauCeti
 
 /-- Outside `[-n, n]`, the additive Cayley graph of `ℤ` for the generator `1` has exactly two
 infinite components. -/
@@ -62,8 +62,8 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
   refine ⟨_, _, hne, Subset.antisymm (fun C _ ↦ ?_) (pair_subset ?_ ?_)⟩
   · obtain ⟨x, hx, rfl⟩ := C.exists_eq_mk
     rcases le_or_gt (n + 1 : ℤ) x with h | h
-    · exact .inl (hright h).choose_spec
-    · exact .inr (hleft (by grind)).choose_spec
+    · exact .inl (ComponentCompl.mem_supp_iff.1 (hright h)).choose_spec
+    · exact .inr (ComponentCompl.mem_supp_iff.1 (hleft (by grind))).choose_spec
   · exact mem_infiniteComponentCompl_iff.2 <| (Ici_infinite (n + 1 : ℤ)).mono fun x hx ↦ hright hx
   · exact mem_infiniteComponentCompl_iff.2 <| (Iic_infinite (-n - 1 : ℤ)).mono fun x hx ↦ hleft hx
 
@@ -71,8 +71,8 @@ private theorem encard_infiniteComponentCompl_Icc (n : ℕ) :
 theorem numberOfEnds_ofSet_int_singleton_one (h : AddSubgroup.closure ({1} : Set ℤ) = ⊤) :
     (ofSet h).numberOfEnds = 2 := by
   have (n : ℕ) : Finite ((addCayley ({1} : Set ℤ)).ComponentCompl (Icc (-n : ℤ) n)) :=
-    finite_componentCompl_of_finite ((TauCeti.connected_addCayley_iff _).2 h).preconnected
-      (TauCeti.finite_neighborSet_addCayley (finite_singleton 1)) (finite_Icc _ _)
+    finite_componentCompl_of_finite ((connected_addCayley_iff _).2 h).preconnected
+      (finite_neighborSet_addCayley (finite_singleton 1)) (finite_Icc _ _)
   rw [numberOfEnds_ofSet, card_end_eq_iSup_of_cofinal (fun n : ℕ ↦ finite_Icc (-n : ℤ) n)
     fun K ↦ ⟨K.sup Int.natAbs, fun x hx ↦ ?_⟩]
   · simp only [encard_infiniteComponentCompl_Icc, iSup_const]
@@ -84,7 +84,6 @@ theorem numberOfEnds_ofSet_int_prod_int
     (h : AddSubgroup.closure ({(1, 0), (0, 1)} : Set (ℤ × ℤ)) = ⊤) :
     (ofSet h).numberOfEnds = 1 := by
   rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
-  exact TauCeti.card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one
-    Int.addSubgroupClosure_one
+  exact card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one Int.addSubgroupClosure_one
 
-end AddGroup.Generators
+end TauCeti
