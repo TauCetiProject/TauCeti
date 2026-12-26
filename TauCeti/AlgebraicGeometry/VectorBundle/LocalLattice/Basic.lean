@@ -517,8 +517,18 @@ variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
 
 /-- For a bundle `E` with generic fiber identified with `V` by `e`, the image of
 `E.localLattice x` in `V` as an `X.stalkSubring x`-submodule. -/
-@[expose] def modelLattice (x : X) : Submodule (X.stalkSubring x) V :=
+def modelLattice (x : X) : Submodule (X.stalkSubring x) V :=
   (E.localLattice x).map (e.restrictScalars (X.stalkSubring x)).toLinearMap
+
+theorem modelLattice_def (x : X) :
+    modelLattice E e x =
+      (E.localLattice x).map (e.restrictScalars (X.stalkSubring x)).toLinearMap := (rfl)
+
+@[simp]
+theorem modelLattice_refl (x : X) :
+    modelLattice E (LinearEquiv.refl _ _) x = E.localLattice x := by
+  rw [modelLattice_def]
+  exact Submodule.map_id _
 
 /-- A second change of rational coordinates transports the model lattice by its
 restriction to the local ring. -/
@@ -526,17 +536,15 @@ theorem modelLattice_trans {W : Type*} [AddCommGroup W] [Module X.functionField 
     (g : V ≃ₗ[X.functionField] W) (x : X) :
     modelLattice E (e.trans g) x =
       (modelLattice E e x).map (g.restrictScalars (X.stalkSubring x)).toLinearMap := by
-  rw [modelLattice, modelLattice, ← Submodule.map_comp]
-  refine congrArg (fun f ↦ Submodule.map f (E.localLattice x)) ?_
-  ext v
-  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.trans_apply, LinearMap.comp_apply]
+  rw [modelLattice_def, modelLattice_def, LinearEquiv.restrictScalars_toLinearMap,
+    LinearEquiv.coe_trans, LinearMap.restrictScalars_comp, Submodule.map_comp,
+    LinearEquiv.restrictScalars_toLinearMap, LinearEquiv.restrictScalars_toLinearMap]
 
 /-- Membership in transported coordinates can be checked in the source lattice. -/
 @[simp]
 theorem mem_modelLattice_iff (x : X) (v : V) :
     v ∈ modelLattice E e x ↔ e.symm v ∈ E.localLattice x := by
-  rw [modelLattice, Submodule.mem_map_equiv, LinearEquiv.symm_restrictScalars,
+  rw [modelLattice_def, Submodule.mem_map_equiv, LinearEquiv.symm_restrictScalars,
     LinearEquiv.restrictScalars_apply]
 
 instance isFullLattice_modelLattice (x : X) :
@@ -581,8 +589,8 @@ theorem map_localLattice_eq_iff_modelLattice_eq (x : X) :
       H.localLattice x ↔ modelLattice F f x = modelLattice H k x := by
   refine (Submodule.map_injective_of_injective
     (k.restrictScalars (X.stalkSubring x)).injective).eq_iff.symm.trans ?_
-  have he : (f.trans k.symm).trans k = f := by ext; simp
-  rw [← modelLattice, ← modelLattice, ← modelLattice_trans, he]
+  have he : (f.trans k.symm).trans k = f := LinearEquiv.symm_trans_cancel_right k f
+  rw [← modelLattice_def, ← modelLattice_def, ← modelLattice_trans, he]
 
 private theorem isoMk_restrictScalars
     (e : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] ((genericFiber X).obj H).obj)
@@ -650,7 +658,7 @@ private theorem genericIso_trans (h : (genericFiber X).obj F ≅ (genericFiber X
 theorem modifiedLattice_def (x : X) :
     modifiedLattice g x =
       (F.localLattice x).map (g.inv.hom.hom.restrictScalars (X.stalkSubring x)) := by
-  rw [modifiedLattice_eq_modelLattice, modelLattice, genericIso_restrictScalars, Iso.symm_hom]
+  rw [modifiedLattice_eq_modelLattice, modelLattice_def, genericIso_restrictScalars, Iso.symm_hom]
 
 /-- The modified lattice remains full in the original generic fiber. -/
 instance isFullLattice_modifiedLattice (x : X) :

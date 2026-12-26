@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Basic
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Topology.JacobsonSpace
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Regular loci for rational maps and frames of vector bundles
@@ -107,6 +109,21 @@ theorem isOpen_setOfPred_localLattice_eq_span {s : Set ((genericFiber X).obj E).
     SetLike.coe_subset_coe]
   simp only [Set.subset_def, SetLike.mem_coe]
 
+/-- If the lattices agree with a single model around `x`, membership of a fixed vector
+in the lattice at `x` persists on an open neighborhood. -/
+theorem exists_open_forall_mem_of_mem {V : Type*} [AddCommGroup V] [Module X.functionField V]
+    (L : ∀ x : X, Submodule (X.stalkSubring x) V) (x : X)
+    (hxmodel : ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFreeSheaf X)
+      (f : ((genericFiber X).obj F).obj ≃ₗ[X.functionField] V),
+        ∀ y ∈ U, L y = modelLattice F f y) (v : V) (hv : v ∈ L x) :
+    ∃ U : X.Opens, x ∈ U ∧ ∀ y ∈ U, v ∈ L y := by
+  obtain ⟨U, hx, E, f, hf⟩ := hxmodel
+  rw [hf x hx, mem_modelLattice_iff] at hv
+  refine ⟨U ⊓ ⟨_, E.isOpen_setOfPred_mem_localLattice (f.symm v)⟩, ⟨hx, hv⟩, ?_⟩
+  intro y hy
+  rw [hf y hy.1, mem_modelLattice_iff]
+  exact hy.2
+
 variable {ι : Type*}
 variable [NoetherianSpace X]
 
@@ -182,13 +199,52 @@ theorem eventually_modelLattice_eq_span (hX : topologicalKrullDim X ≤ 1)
     refine E.localLattice_genericPoint.trans
       (X.span_stalkSubring_eq_top_of_coheight_eq_zero
         (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) ?_).symm
-    rw [← LinearEquiv.coe_toLinearMap, ← Submodule.map_span, hspan,
-      Submodule.map_top, LinearEquiv.range]
+    exact Submodule.span_image_eq_top_of_surjective (f := e.symm.toLinearMap)
+      hspan e.symm.surjective
   filter_upwards [he] with x hx
-  rw [modelLattice, hx, Submodule.map_span]
-  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, Set.image_image,
-    LinearEquiv.apply_symm_apply, Set.image_id']
+  rw [modelLattice_def, hx, Submodule.map_span]
+  simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+  exact congrArg (Submodule.span (X.stalkSubring x)) (e.toEquiv.image_symm_image s)
 
 end
+
+section Curve
+
+variable {V : Type*} [AddCommGroup V] [Module X.functionField V]
+  (L : ∀ x : X, Submodule (X.stalkSubring x) V) (E : FiniteLocallyFreeSheaf X)
+  (e : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V)
+
+/-- On an integral scheme with Noetherian underlying space of dimension at most one,
+a finite modification of the model lattices is locally realized around `x` if the new
+lattice there is free and full and the generic lattice is full. -/
+theorem exists_open_forall_eq_modelLattice (hX : topologicalKrullDim X ≤ 1) (x : X)
+    [Module.Free (X.stalkSubring x) (L x)] [(L x).IsFullLattice X.functionField]
+    [(L (genericPoint X)).IsFullLattice X.functionField]
+    (hfin : ∀ᶠ y in cofinite, L y = modelLattice E e y) :
+    ∃ U : X.Opens, x ∈ U ∧ ∃ f : ((genericFiber X).obj E).obj ≃ₗ[X.functionField] V,
+      ∀ y ∈ U, L y = modelLattice E f y := by
+  obtain ⟨f, hf⟩ := exists_modelLattice_eq E e x (L x)
+  have he : ∀ᶠ y in cofinite, L y = modelLattice E f y := by
+    have := Module.Finite.equiv e
+    let b := Module.Free.chooseBasis X.functionField V
+    have hb := Set.finite_range b
+    filter_upwards [hfin, E.eventually_modelLattice_eq_span e hX hb b.span_eq,
+      E.eventually_modelLattice_eq_span f hX hb b.span_eq] with y hy h₁ h₂
+    exact hy.trans (h₁.trans h₂.symm)
+  let S := {y | L y ≠ modelLattice E f y}
+  have hs : S.Finite := Filter.eventually_cofinite.mp he
+  have hc : IsClosed S := by
+    refine hs.isClosed_of_subset_closedPoints fun y hy ↦
+      Scheme.isClosed_singleton_of_ne_genericPoint hX ?_
+    rintro rfl
+    exact hy ((X.fullLattice_eq_top_of_coheight_eq_zero
+      (Order.coheight_eq_zero.mpr Scheme.isMax_genericPoint) (L (genericPoint X))).trans
+        (E.modelLattice_genericPoint f).symm)
+  refine ⟨⟨Sᶜ, hc.isOpen_compl⟩, ?_, f, ?_⟩
+  · simpa [S] using hf.symm
+  · intro y hy
+    simpa [S] using hy
+
+end Curve
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
