@@ -78,7 +78,7 @@ theorem pow_sub_smul_one_apply_lie (D : LieDerivation R L L) (a b : R) (n : ℕ)
       LieDerivation.coeFn_coe, apply_lie_eq_add, sub_lie, lie_sub, smul_lie, lie_smul, add_smul,
       LinearMap.add_apply]
     abel
-  exact pow_apply_of_leibniz (B := fun u v : L ↦ ⁅u, v⁆) key n x y
+  exact Module.End.pow_apply_of_leibniz (B := fun x y : L ↦ ⁅x, y⁆) key n x y
 
 /-- The bracket of a generalized `a`-eigenvector and a generalized `b`-eigenvector of a
 derivation is a generalized `(a + b)`-eigenvector. -/

@@ -19,7 +19,7 @@ the base change over `Spec B[ε]` are the points of `G` over the same scheme vie
 (`TauCeti.GroupScheme.baseChangePointMulEquivOfIso`); this identification respects the
 tangent vectors, the substitutions `ε ↦ c ε` and the actions, for any action on the base change
 whose endomorphisms are the base changes of those of `ρ`, such as
-`TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange` for abelian schemes.
+`TauCeti.GroupScheme.endBaseChange` for abelian schemes.
 
 For a theta family `X` over `S` and an object `y : T ⟶ S`, this moves the tangent line which the
 signature condition of `X` gives at the point `t ≫ y` of `S` to the abelian scheme of `y` at `t`.

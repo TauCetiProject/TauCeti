@@ -21,15 +21,19 @@ a commutative group, functorial in `R`, and fits into the exact sequence
 
 * `TauCeti.AlgebraicK2`: Milnor's algebraic `K₂(R) := ker (St(R) →* GL_∞(R))`.
 * `TauCeti.AlgebraicK2.map`: the homomorphism `K₂(R) →* K₂(S)` induced by a ring homomorphism.
+* `TauCeti.AlgebraicK2.mapEquiv`: the isomorphism `K₂(R) ≃* K₂(S)` induced by a ring isomorphism.
 
 ## Main results
 
+* `TauCeti.AlgebraicK2.commute_coe`: an element of `K₂(R)` commutes with every element of `St(R)`.
 * `TauCeti.AlgebraicK2.instCommGroup`: `AlgebraicK2 R` is a commutative group.
 * `TauCeti.AlgebraicK2.map_id`, `TauCeti.AlgebraicK2.map_comp`, `TauCeti.AlgebraicK2.map_map`:
   functoriality of `AlgebraicK2`.
 * `TauCeti.AlgebraicK2.mulExact_subtype_toStableGL`,
   `TauCeti.SteinbergGroup.mulExact_toStableGL_abelianizationOf`: exactness at `St(R)` and `GL_∞(R)`
   of `1 → K₂(R) → St(R) → GL_∞(R) → K₁(R) → 1`.
+* `TauCeti.SteinbergGroup.toStableGL_injective_iff_subsingleton`: `St(R) → GL_∞(R)` is injective
+  exactly when `K₂(R)` is trivial.
 * `TauCeti.SteinbergGroup.toStableGL_eq_one_iff_of_injective_prod`: for jointly injective ring
   homomorphisms `f : R →+* S` and `g : R →+* T`, an element of `St(R)` lies in `K₂(R)` exactly when
   its images lie in `K₂(S)` and `K₂(T)`.
@@ -64,13 +68,17 @@ abbrev AlgebraicK2 : Type u :=
 
 namespace AlgebraicK2
 
+variable {R} in
+/-- Elements of `K₂(R)` commute with every element of the Steinberg group `St(R)`. -/
+theorem commute_coe (x : AlgebraicK2 R) (g : SteinbergGroup R) :
+    Commute (x : SteinbergGroup R) g :=
+  (Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_le_center x.property) g).symm
+
 /-- Algebraic `K₂(R)` is a commutative group, because `ker (St(R) →* GL_∞(R))` is central in
 `St(R)`. -/
 instance instCommGroup : CommGroup (AlgebraicK2 R) :=
   { (inferInstance : Group (SteinbergGroup.toStableGL R).ker) with
-    mul_comm := fun a b ↦ Subtype.ext <|
-      (Subgroup.mem_center_iff.mp (SteinbergGroup.ker_toStableGL_le_center (R := R) b.property)
-        a.val) }
+    mul_comm := fun a b ↦ Subtype.ext (commute_coe a b).eq }
 
 section
 
@@ -145,9 +153,30 @@ theorem map_map (f : R →+* S) (g : S →+* T) (x : AlgebraicK2 R) :
     map g (map f x) = map (g.comp f) x := by
   rw [map_comp, MonoidHom.comp_apply]
 
+/-- A ring isomorphism induces an isomorphism of algebraic `K₂`. -/
+def mapEquiv (e : R ≃+* S) : AlgebraicK2 R ≃* AlgebraicK2 S :=
+  MonoidHom.toMulEquiv (map e) (map e.symm) (by simp [← map_comp]) (by simp [← map_comp])
+
+/-- The isomorphism of `K₂` induced by a ring isomorphism `e` is `AlgebraicK2.map e`. -/
+@[simp]
+theorem mapEquiv_apply (e : R ≃+* S) (x : AlgebraicK2 R) : mapEquiv e x = map (e : R →+* S) x :=
+  (rfl)
+
+/-- The inverse of the isomorphism of `K₂` induced by `e` is induced by `e.symm`. -/
+@[simp]
+theorem mapEquiv_symm (e : R ≃+* S) : (mapEquiv e).symm = mapEquiv e.symm :=
+  (rfl)
+
 end AlgebraicK2
 
 namespace SteinbergGroup
+
+variable {R} in
+/-- The canonical homomorphism `St(R) → GL_∞(R)` is injective exactly when `K₂(R)` is trivial. -/
+theorem toStableGL_injective_iff_subsingleton :
+    Function.Injective (toStableGL R) ↔ Subsingleton (AlgebraicK2 R) := by
+  rw [← MonoidHom.ker_eq_bot_iff]
+  exact ⟨fun h ↦ by rw [AlgebraicK2, h]; infer_instance, fun _ ↦ eq_bot_of_subsingleton _⟩
 
 /-- Exactness at `GL_∞(R)` of `1 → K₂(R) → St(R) → GL_∞(R) → K₁(R) → 1`: `toStableGL R` and
 `Group.Abelianization.of` form an exact pair. -/

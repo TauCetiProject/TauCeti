@@ -13,7 +13,9 @@ import TauCeti.Analysis.Complex.JensenFormula
 import TauCeti.Analysis.SpecialFunctions.Log.TwoAdd
 import TauCeti.Data.Real.Pigeonhole
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Local
 import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.Local
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Meromorphic
 
 /-!
@@ -34,6 +36,8 @@ by their analytic order `m(ρ)`.
   `TauCeti.finsum_window_eq_sum_filter`, which turns a sum over the zeros of a window into a
   `Finset` sum over any finite set containing them, such as the disc of radius `4` about
   `2 + i t` (`TauCeti.finsum_window_eq_sum_riemannZetaZerosClosedBall`).
+* `Real.exists_norm_logDeriv_riemannZeta_le_of_separation`: `ζ′/ζ = O((1 + δ⁻¹) log (|T| + 2))` in a
+  disc about `2 + iT`, at distance at least `δ > 0` from the pole and the zeros of a larger disc.
 * `TauCeti.riemannZeta_logDeriv_window`: the window form of the local expansion of `ζ′/ζ`.
 * `TauCeti.riemannZeta_safe_height`: every `[T, T + 1]` with `T ≥ 2` contains a height `T′` with
   `ζ(σ ± i T′) ≠ 0` and `‖ζ′/ζ(σ ± i T′)‖ ≤ C log² (T + 2)` for `-1 ≤ σ ≤ 2`.
@@ -51,11 +55,13 @@ least `1` from `s`: zeros with `Re ρ ≤ 0` are the trivial zeros `-2, -4, …`
 `|Im ρ - Im s| > 1`. So the zeros of the disc outside the window contribute at most their count.
 
 For the safe height, the zeros of the windows about the points `σ ± i T′` with `T ≤ T′ ≤ T + 1`
-lie in the two discs of radius `4` about `2 ± i T`. They number `K = O(log (T + 2))` with order,
-so their ordinates take at most `K` absolute values, and the pigeonhole lemma
+lie in the two discs of radius `4` about `2 ± i T`. They number `O(log (T + 2))` with order, so
+their ordinates take `k = O(log (T + 2))` absolute values, and the pigeonhole lemma
 `TauCeti.exists_mem_Icc_forall_le_abs_sub` gives `T′ ∈ [T, T + 1]` at distance at least
-`1 / (2 (K + 1))` from all of them. At such a height `ζ` has no zero on the horizontal segments,
-and the window sum is at most `2 K (K + 1) = O(log² (T + 2))`.
+`1 / (2 (k + 1))` from all of them. The zeros outside the windows and the pole are at distance at
+least `1`, so `Real.exists_norm_logDeriv_riemannZeta_le_of_separation` with this separation shows
+that `ζ` has no zero on the horizontal segments and bounds `ζ′/ζ` there by
+`O((k + 1) log (T + 2)) = O(log² (T + 2))`.
 
 ## References
 
@@ -146,6 +152,32 @@ theorem exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le (σ₀ r : ℝ)
     (fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℝ)), him] at hcount
   exact hcount.trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
     (Real.log_nonneg (by linarith [abs_nonneg t])))
+
+/-- In the disc of radius `R` about `2 + iT`, at points at distance at least `δ > 0` from the pole
+and from the zeros in the disc of radius `R + 1`, zeta is nonzero and its logarithmic derivative is
+at most `C (1 + δ⁻¹) log (|T| + 2)` in norm, where `C` depends only on `R`. -/
+theorem _root_.Real.exists_norm_logDeriv_riemannZeta_le_of_separation (R : ℝ) :
+    ∃ C > 0, ∀ {δ : ℝ}, 0 < δ → ∀ (T : ℝ) (s : ℂ), ‖s - (2 + T * I)‖ ≤ R → δ ≤ ‖s - 1‖ →
+      (∀ ρ ∈ riemannZetaZerosClosedBall (2 + T * I) (R + 1), δ ≤ ‖s - ρ‖) →
+      riemannZeta s ≠ 0 ∧
+        ‖logDeriv riemannZeta s‖ ≤ C * (1 + δ⁻¹) * Real.log (|T| + 2) := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    Real.exists_norm_logDeriv_entireLFunction_le_of_separation 2 (lt_add_one R)
+  refine ⟨C + 2, by positivity, fun {δ} hδ T s hs hp hsep ↦ ?_⟩
+  have hs₁ := norm_sub_pos_iff.mp (hδ.trans_le hp)
+  have hzero (z : ℂ) : (1 : DirichletCharacter ℂ 1).entireLFunction z = 0 ↔
+      riemannZeta z = 0 ∧ z ≠ 1 := by
+    simpa only [LFunction_modOne_eq, ne_eq, not_true_eq_false, or_false] using
+      (1 : DirichletCharacter ℂ 1).entireLFunction_eq_zero_iff
+  obtain ⟨hE, hb⟩ := hC (1 : DirichletCharacter ℂ 1) (by simp) hs hδ fun ρ hρ hz ↦
+    hsep ρ (mem_riemannZetaZerosClosedBall.mpr ⟨hρ, ((hzero ρ).mp hz).1⟩)
+  have hζ : riemannZeta s ≠ 0 := fun h ↦ hE ((hzero s).mpr ⟨h, hs₁⟩)
+  rw [entireLFunction_one, ← logDeriv_riemannZeta_add_inv_sub_one hs₁ hζ, Nat.cast_one, one_mul,
+    show (2 + T * I).im = T by simp] at hb
+  have hpole : ‖(s - 1)⁻¹‖ ≤ δ⁻¹ := norm_inv (s - 1) ▸ inv_anti₀ hδ hp
+  refine ⟨hζ, (norm_le_add_norm_add _ _).trans ((add_le_add hb hpole).trans ?_)⟩
+  have hL : 1 / 2 ≤ Real.log (|T| + 2) := Real.one_half_le_log_add_two (abs_nonneg T)
+  linarith [mul_nonneg (inv_pos.mpr hδ).le (sub_nonneg.mpr hL)]
 
 /-- A zero `ρ` of `ζ` outside the window `0 < Re ρ < 1`, `|Im ρ - Im s| ≤ 1` is at distance at
 least `1` from any `s` with `-1 ≤ Re s`. -/
@@ -287,64 +319,6 @@ private theorem mem_union_riemannZetaZerosClosedBall_of_window {T : ℝ} {s ρ :
       ring
     exact Or.inr (mem_riemannZetaZerosClosedBall_two_add hre (by rwa [hneg, abs_neg]) hζ)
 
-/-- If a finite set `Z` contains the zeros of the window about `s` and every point of `Z` is at
-distance at least `δ > 0` from `s`, the window sum `∑ m(ρ)/(s - ρ)` has norm at most
-`∑_{z ∈ Z} m(z) / δ`. -/
-private theorem norm_finsum_window_le {s : ℂ} {Z : Finset ℂ} {δ : ℝ} (hδ : 0 < δ)
-    (hZ : ∀ z : ℂ, 0 < z.re → z.re < 1 → |z.im - s.im| ≤ 1 → riemannZeta z = 0 → z ∈ Z)
-    (hsep : ∀ z ∈ Z, δ ≤ ‖s - z‖) :
-    ‖∑ᶠ ρ : {z : ℂ // 0 < z.re ∧ z.re < 1 ∧ |z.im - s.im| ≤ 1 ∧ riemannZeta z = 0},
-        ((analyticOrderAt riemannZeta ρ.val).toNat : ℂ) / (s - ρ.val)‖ ≤
-      (∑ z ∈ Z, ((analyticOrderAt riemannZeta z).toNat : ℝ)) / δ := by
-  classical
-  rw [finsum_window_eq_sum_filter hZ
-    fun z ↦ ((analyticOrderAt riemannZeta z).toNat : ℂ) / (s - z), Finset.sum_div]
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun z hz ↦ ?_).trans
-    (Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) fun _ _ _ ↦ by positivity))
-  rw [norm_div, Complex.norm_natCast]
-  exact div_le_div_of_nonneg_left (by positivity) hδ (hsep z (Finset.mem_filter.mp hz).1)
-
-/-- **The estimate at a separated point.** Let `C` be a constant of the window form
-`TauCeti.riemannZeta_logDeriv_window`. If `-1 ≤ Re s ≤ 2`, `|Im s| ≥ 2`, a finite set `Z`
-contains the zeros of the window about `s`, and every point of `Z` is at distance at least
-`δ > 0` from `s`, then `ζ(s) ≠ 0` and
-`‖ζ′/ζ(s)‖ ≤ C log(|Im s| + 2) + ∑_{z ∈ Z} m(z) / δ + 1`. -/
-private theorem riemannZeta_ne_zero_and_norm_logDeriv_le {C : ℝ}
-    (hC : ∀ s : ℂ, -1 ≤ s.re → s.re ≤ 2 → s ≠ 1 → riemannZeta s ≠ 0 →
-      ‖deriv riemannZeta s / riemannZeta s + 1 / (s - 1) -
-          ∑ᶠ ρ : {z : ℂ // 0 < z.re ∧ z.re < 1 ∧ |z.im - s.im| ≤ 1 ∧ riemannZeta z = 0},
-            ((analyticOrderAt riemannZeta ρ.val).toNat : ℂ) / (s - ρ.val)‖ ≤
-        C * Real.log (|s.im| + 2))
-    {s : ℂ} {Z : Finset ℂ} {δ : ℝ} (hδ : 0 < δ) (hs₁ : -1 ≤ s.re) (hs₂ : s.re ≤ 2)
-    (hsim : 2 ≤ |s.im|)
-    (hZ : ∀ z : ℂ, 0 < z.re → z.re < 1 → |z.im - s.im| ≤ 1 → riemannZeta z = 0 → z ∈ Z)
-    (hsep : ∀ z ∈ Z, δ ≤ ‖s - z‖) :
-    riemannZeta s ≠ 0 ∧ ‖deriv riemannZeta s / riemannZeta s‖ ≤
-      C * Real.log (|s.im| + 2) +
-        (∑ z ∈ Z, ((analyticOrderAt riemannZeta z).toNat : ℝ)) / δ + 1 := by
-  -- a zero at `s` would lie in `Z`, or outside the window at distance `≥ 1` from itself
-  have hζ : riemannZeta s ≠ 0 := fun hζ ↦ by
-    by_cases hw : 0 < s.re ∧ s.re < 1 ∧ |s.im - s.im| ≤ 1
-    · have := hsep s (hZ s hw.1 hw.2.1 hw.2.2 hζ)
-      rw [sub_self, norm_zero] at this
-      linarith
-    · have := one_le_norm_sub_of_riemannZeta_eq_zero hs₁ hζ hw
-      rw [sub_self, norm_zero] at this
-      linarith
-  refine ⟨hζ, ?_⟩
-  have hs1 : 2 ≤ ‖s - 1‖ := hsim.trans (by simpa using abs_im_le_norm (s - 1))
-  have hpole : ‖1 / (s - 1)‖ ≤ 1 := by
-    rw [norm_div, norm_one, div_le_one (by linarith)]
-    linarith
-  have hs1' : s ≠ 1 := fun h ↦ by norm_num [h] at hs1
-  set W := ∑ᶠ ρ : {z : ℂ // 0 < z.re ∧ z.re < 1 ∧ |z.im - s.im| ≤ 1 ∧ riemannZeta z = 0},
-    ((analyticOrderAt riemannZeta ρ.val).toNat : ℂ) / (s - ρ.val)
-  have hsplit : deriv riemannZeta s / riemannZeta s =
-      (deriv riemannZeta s / riemannZeta s + 1 / (s - 1) - W) + W - 1 / (s - 1) := by ring
-  rw [hsplit]
-  exact (norm_sub_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add
-    (hC s hs₁ hs₂ hs1' hζ) (norm_finsum_window_le hδ hZ hsep))) hpole)
-
 /-- If each disc of radius `4` about `2 + i t` has at most `C log (|t| + 2)` zeros counted
 with order, the union of the discs about `2 ± i T` has at most `2 C log (|T| + 2)`. -/
 private theorem sum_toNat_analyticOrderAt_union_le {C : ℝ}
@@ -374,19 +348,6 @@ private theorem card_image_abs_im_le_sum {Z : Finset ℂ} (hZ : ∀ z ∈ Z, rie
   exact Finset.sum_le_sum fun z hz ↦ by
     exact_mod_cast one_le_toNat_analyticOrderAt_riemannZeta (hZ z hz)
 
-/-- The final arithmetic: if `1 ≤ L`, `0 ≤ l ≤ 2 L` and `0 ≤ K ≤ 2 |C'| L`, then
-`C l + 2 K (K + 1) + 1 ≤ (2 |C| + 8 C'² + 4 |C'| + 1) L²`. -/
-private theorem mul_add_two_mul_mul_add_one_le {C C' K L l : ℝ} (hL : 1 ≤ L) (hl : 0 ≤ l)
-    (hlL : l ≤ 2 * L) (hK0 : 0 ≤ K) (hK : K ≤ 2 * |C'| * L) :
-    C * l + 2 * K * (K + 1) + 1 ≤ (2 * |C| + 8 * C' ^ 2 + 4 * |C'| + 1) * L ^ 2 := by
-  have hC : C * l ≤ |C| * (2 * L) :=
-    (mul_le_mul_of_nonneg_right (le_abs_self C) hl).trans
-      (mul_le_mul_of_nonneg_left hlL (abs_nonneg C))
-  have hL2 : L ≤ L ^ 2 := by nlinarith
-  nlinarith [abs_nonneg C', abs_nonneg C, sq_abs C',
-    mul_le_mul hK hK hK0 (by nlinarith [abs_nonneg C']),
-    mul_le_mul_of_nonneg_left hL2 (abs_nonneg C), mul_le_mul_of_nonneg_left hL2 (abs_nonneg C')]
-
 /-- **A safe height for `ζ′/ζ`.** There is a constant `C` such that every `T ≥ 2` has some
 `T′ ∈ [T, T + 1]` with `ζ(σ ± i T′) ≠ 0` and `‖ζ′/ζ(σ ± i T′)‖ ≤ C log² (T + 2)` for every
 `σ ∈ [-1, 2]`. -/
@@ -396,47 +357,53 @@ theorem riemannZeta_safe_height :
         riemannZeta s ≠ 0 ∧
           ‖deriv riemannZeta s / riemannZeta s‖ ≤ C * Real.log (T + 2) ^ 2 := by
   classical
-  obtain ⟨Cw, hCw⟩ := riemannZeta_logDeriv_window
+  obtain ⟨C, hC₀, hC⟩ := Real.exists_norm_logDeriv_riemannZeta_le_of_separation 3
   obtain ⟨Cc, hCc₀, hCc⟩ := exists_sum_analyticOrderAt_riemannZetaZerosClosedBall_le 2 4
-  refine ⟨2 * |Cw| + 8 * Cc ^ 2 + 4 * |Cc| + 1, fun T hT ↦ ?_⟩
+  refine ⟨C * (3 + 4 * Cc) * 2, fun T hT ↦ ?_⟩
   -- the zeros of `ζ` in the discs of radius `4` about `2 ± i T`; their ordinates are avoided
   set Z := riemannZetaZerosClosedBall (2 + T * I) 4 ∪
     riemannZetaZerosClosedBall (2 + ((-T : ℝ) : ℂ) * I) 4
-  set K := ∑ z ∈ Z, ((analyticOrderAt riemannZeta z).toNat : ℝ)
-  have hK0 : 0 ≤ K := Finset.sum_nonneg fun _ _ ↦ Nat.cast_nonneg _
-  have hcard := card_image_abs_im_le_sum (Z := Z) fun z hz ↦ by
-    rcases Finset.mem_union.1 hz with hz | hz <;> exact (mem_riemannZetaZerosClosedBall.1 hz).2
+  have hcard := (card_image_abs_im_le_sum (Z := Z) fun z hz ↦ by
+    rcases Finset.mem_union.1 hz with hz | hz <;> exact (mem_riemannZetaZerosClosedBall.1 hz).2)
+    |>.trans (sum_toNat_analyticOrderAt_union_le hCc T)
+  rw [abs_of_nonneg (by linarith : 0 ≤ T)] at hcard
   obtain ⟨T', hT', hsepT'⟩ := exists_mem_Icc_forall_le_abs_sub (Z.image fun z ↦ |z.im|)
     (by linarith : T ≤ T + 1)
-  have hδ : 1 / (2 * (K + 1)) ≤ (T + 1 - T) / (2 * ((Z.image fun z ↦ |z.im|).card + 1)) := by
-    rw [add_sub_cancel_left]
-    gcongr
+  set k : ℝ := ((Z.image fun z ↦ |z.im|).card : ℝ)
+  have hk : 0 ≤ k := Nat.cast_nonneg _
+  rw [add_sub_cancel_left] at hsepT'
   refine ⟨T', hT', fun σ hσ₁ hσ₂ s hs ↦ ?_⟩
   have hsre : s.re = σ := by rcases hs with rfl | rfl <;> simp
   have hsim : |s.im| = T' := by
     rcases hs with rfl | rfl <;> simp [abs_of_nonneg (by linarith [hT'.1] : (0 : ℝ) ≤ T')]
-  have hsep (z : ℂ) (hz : z ∈ Z) : 1 / (2 * (K + 1)) ≤ ‖s - z‖ := by
-    refine (hδ.trans (hsepT' _ (Finset.mem_image_of_mem _ hz))).trans ?_
+  have hsep (z : ℂ) (hz : z ∈ Z) : 1 / (2 * (k + 1)) ≤ ‖s - z‖ := by
+    refine (hsepT' _ (Finset.mem_image_of_mem _ hz)).trans ?_
     rw [← hsim]
     exact (abs_abs_sub_abs_le_abs_sub _ _).trans (by simpa using abs_im_le_norm (s - z))
-  obtain ⟨hζ, hbound⟩ := riemannZeta_ne_zero_and_norm_logDeriv_le hCw (Z := Z)
-    (one_div_pos.2 (by linarith)) (hsre ▸ hσ₁) (hsre ▸ hσ₂) (by linarith [hT'.1])
-    (fun z h1 h2 h3 h4 ↦ mem_union_riemannZetaZerosClosedBall_of_window (hsim ▸ hT'.1)
-      (hsim ▸ hT'.2) ⟨h1, h2, h3⟩ h4) hsep
+  have hδ₁ : 1 / (2 * (k + 1)) ≤ 1 := div_le_one_of_le₀ (by linarith) (by linarith)
+  have hdisc : ‖s - (2 + s.im * I)‖ ≤ 3 := by
+    rw [norm_sub_two_add_im_mul_I, hsre, abs_le]
+    constructor <;> linarith
+  have hpole : 1 ≤ ‖s - 1‖ :=
+    (by linarith [hT'.1] : 1 ≤ |s.im|).trans (by simpa using abs_im_le_norm (s - 1))
+  obtain ⟨hζ, hbound⟩ := hC (one_div_pos.2 (by linarith)) s.im s hdisc (hδ₁.trans hpole)
+    fun ρ hρ ↦ by
+      have hρ₀ := (mem_riemannZetaZerosClosedBall.1 hρ).2
+      by_cases hw : 0 < ρ.re ∧ ρ.re < 1 ∧ |ρ.im - s.im| ≤ 1
+      · exact hsep ρ (mem_union_riemannZetaZerosClosedBall_of_window (hsim ▸ hT'.1)
+          (hsim ▸ hT'.2) hw hρ₀)
+      · exact hδ₁.trans (one_le_norm_sub_of_riemannZeta_eq_zero (hsre ▸ hσ₁) hρ₀ hw)
+  rw [logDeriv_apply, one_div, inv_inv] at hbound
   refine ⟨hζ, hbound.trans ?_⟩
-  -- `log (|Im s| + 2) ≤ 2 log (T + 2)`, and `K / δ = 2 K (K + 1)`
   have hlog : Real.log (|s.im| + 2) ≤ 2 * Real.log (T + 2) :=
-    Real.log_add_two_le_two_mul_log_add_two (by linarith) (abs_nonneg _)
-      (by linarith [hT'.2])
-  have hKδ : K / (1 / (2 * (K + 1))) = 2 * K * (K + 1) := by
-    rw [div_div_eq_mul_div, div_one]
-    ring
-  rw [hKδ]
-  have hT₀ : 0 ≤ T := by linarith
-  exact mul_add_two_mul_mul_add_one_le
-    ((Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_d9]))
-    (Real.log_nonneg (by linarith [abs_nonneg s.im])) hlog hK0
-    (by simpa only [abs_of_pos hCc₀, abs_of_nonneg hT₀] using
-      sum_toNat_analyticOrderAt_union_le hCc T)
+    Real.log_add_two_le_two_mul_log_add_two (by linarith) (abs_nonneg _) (by linarith [hT'.2])
+  have hL : 1 ≤ Real.log (T + 2) :=
+    (Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_d9])
+  calc C * (1 + 2 * (k + 1)) * Real.log (|s.im| + 2)
+      ≤ C * ((3 + 4 * Cc) * Real.log (T + 2)) * (2 * Real.log (T + 2)) := by
+        gcongr
+        · exact Real.log_nonneg (by linarith [abs_nonneg s.im])
+        · linarith
+    _ = _ := by ring
 
 end TauCeti

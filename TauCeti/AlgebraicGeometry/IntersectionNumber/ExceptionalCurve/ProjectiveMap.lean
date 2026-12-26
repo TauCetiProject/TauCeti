@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
-public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.CartierFiber
+public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Fiber
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.CanonicalSection
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper

@@ -29,9 +29,12 @@ identifies the domains of its spectral powers with Sobolev spaces.
   (`TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_mem_differentialOperators`).
 * They are elliptic (`CovariantDerivative.isSectionClassicalElliptic_complexSmoothRoughLaplacian`,
   `CovariantDerivative.isSectionClassicalElliptic_id_add_complexSmoothRoughLaplacian`): the
-  principal symbol of `∇*∇` is `‖ξ‖² Id` in the Fourier convention, since the rough Laplacian is of
-  Laplace type (`CovariantDerivative.isSectionLaplaceType_smoothRoughLaplacian`) and the ellipticity
-  of a differential operator as a classical pseudodifferential operator is that of its geometric
+  principal symbol of both is `‖ξ‖² Id` in the Fourier convention
+  (`CovariantDerivative.sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian`,
+  `CovariantDerivative.sectionClassicalPrincipalSymbol_id_add_complexSmoothRoughLaplacian`), since
+  the rough Laplacian is of Laplace type
+  (`CovariantDerivative.isSectionLaplaceType_smoothRoughLaplacian`) and the ellipticity of a
+  differential operator as a classical pseudodifferential operator is that of its geometric
   principal symbol (`TauCeti.isSectionClassicalElliptic_iff_isSectionElliptic`).
 
 Now let `M` be closed, with Riemannian volume `dV`, and let `E` carry a Hermitian metric whose real
@@ -117,6 +120,38 @@ theorem id_add_complexSmoothRoughLaplacian_mem_sectionClassicalPseudodifferentia
     (k := 2) (by norm_num)
 
 variable [FiniteDimensional ℂ V]
+
+/-- **The principal symbol of the rough Laplacian** is `σ₂(∇*∇)(x, ξ) = ‖ξ‖² Id` in the Fourier
+convention, the norm being the one the metric induces on `T*ₓM`. -/
+@[simp]
+theorem sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol 2 (cov.complexSmoothRoughLaplacian covT hJ) x ξ =
+      ((‖ξ‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector, ContinuousLinearMap.opNorm_zero]
+  have hsymb := sectionClassicalPrincipalSymbol_apply_of_mem_differentialOperators
+    (cov.complexSmoothRoughLaplacian_mem_differentialOperators_two covT hJ) x hξ
+  have hreal := (cov.isSectionLaplaceType_smoothRoughLaplacian covT).sectionPrincipalSymbol_apply
+    BoundarylessManifold.isInteriorPoint ξ
+  refine LinearMap.ext fun v ↦ ?_
+  simp only [Nat.cast_ofNat, cov.restrictScalars_complexSmoothRoughLaplacian covT hJ] at hsymb
+  -- As a real operator `∇*∇` is of Laplace type, with geometric symbol `-‖ξ‖² Id`.
+  refine (hsymb v).trans ((congrArg (Complex.I ^ 2 • ·) (hreal v)).trans ?_)
+  simp only [LinearMap.smul_apply, LinearMap.id_apply, Complex.I_sq, one_mul]
+  module
+
+/-- **The principal symbol of the positive connection Laplacian** `1 + ∇*∇` is `‖ξ‖² Id`, that of
+the rough Laplacian, since the identity has order `0`. -/
+@[simp]
+theorem sectionClassicalPrincipalSymbol_id_add_complexSmoothRoughLaplacian (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol 2 (LinearMap.id + cov.complexSmoothRoughLaplacian covT hJ) x ξ =
+      ((‖ξ‖ ^ 2 : ℝ) : ℂ) • LinearMap.id := by
+  rw [add_comm, sectionClassicalPrincipalSymbol_add_of_mem_sub_one,
+    sectionClassicalPrincipalSymbol_complexSmoothRoughLaplacian]
+  exact sectionClassicalPseudodifferentialOperators_le 1 (by norm_num)
+    id_mem_sectionClassicalPseudodifferentialOperators
 
 /-- **The rough Laplacian is elliptic.** Its principal symbol of order `2` is `‖ξ‖² Id` in the
 Fourier convention, invertible at every nonzero covector. -/
