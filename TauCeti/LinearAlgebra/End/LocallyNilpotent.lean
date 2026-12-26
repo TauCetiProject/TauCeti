@@ -588,7 +588,7 @@ theorem wordRange_succ (d : ℕ) : wordRange f (d + 1) = ⨆ i, (wordRange f d).
   (rfl)
 
 /-- Every member of the family maps `wordRange f d` into `wordRange f (d + 1)`. -/
-theorem map_wordRange_le (d : ℕ) (i : ι) : (wordRange f d).map (f i) ≤ wordRange f (d + 1) :=
+theorem map_wordRange_le_succ (d : ℕ) (i : ι) : (wordRange f d).map (f i) ≤ wordRange f (d + 1) :=
   le_iSup (fun i ↦ (wordRange f d).map (f i)) i
 
 /-- The submodules `wordRange f d` decrease with `d`. -/
@@ -616,7 +616,7 @@ theorem prod_map_apply_mem_wordRange (w : List ι) (x : M) :
   | nil => exact Submodule.mem_top
   | cons i w ih =>
     simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons] using
-      map_wordRange_le f w.length i (Submodule.mem_map_of_mem ih)
+      map_wordRange_le_succ f w.length i (Submodule.mem_map_of_mem ih)
 
 /-- `wordRange f d` is spanned by the values of the composites of all words of length `d` in the
 family `f`. -/

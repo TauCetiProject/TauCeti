@@ -34,8 +34,10 @@ family `c.pCurvature p`, so its minimality and its description as a span are
 
 ## Main results
 
-* `TauCeti.ModuleConnection.isNilpotentPCurvature_iff`,
-  `TauCeti.ModuleConnection.IsNilpotentPCurvature.prod_eq_zero`: unfolding and elimination lemmas
+* `TauCeti.ModuleConnection.isNilpotentPCurvature_def`,
+  `TauCeti.ModuleConnection.isNilpotentPCurvature_iff`,
+  `TauCeti.ModuleConnection.IsNilpotentPCurvature.prod_eq_zero`: definition restatement, unfolding,
+  and elimination lemmas
   for `IsNilpotentPCurvature`.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_zero_iff`: `IsNilpotentPCurvature p 0` holds iff
   `M` is subsingleton.
@@ -87,12 +89,17 @@ def IsNilpotentPCurvature (c : ModuleConnection (KaehlerDifferential.D R A) M)
 
 variable (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
 
+/-- Restatement of `IsNilpotentPCurvature` in terms of `Module.End.wordKer`. -/
+theorem isNilpotentPCurvature_def (ν : ℕ) :
+    c.IsNilpotentPCurvature p ν ↔ Module.End.wordKer (c.pCurvature p) ν = ⊤ :=
+  (Iff.rfl)
+
 /-- Characterization of `IsNilpotentPCurvature` by vanishing of `ν`-fold products of
 `p`-curvature endomorphisms. -/
 theorem isNilpotentPCurvature_iff (ν : ℕ) :
     c.IsNilpotentPCurvature p ν ↔
       ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0 := by
-  rw [IsNilpotentPCurvature, Submodule.eq_top_iff']
+  rw [isNilpotentPCurvature_def, Submodule.eq_top_iff']
   simp only [Module.End.mem_wordKer_iff, LinearMap.ext_iff, LinearMap.zero_apply]
   exact ⟨fun h l hl m ↦ h m l hl, fun h m l hl ↦ h l hl m⟩
 
@@ -109,7 +116,7 @@ theorem IsNilpotentPCurvature.prod_eq_zero {c : ModuleConnection (KaehlerDiffere
 @[simp]
 theorem isNilpotentPCurvature_zero_iff :
     c.IsNilpotentPCurvature p 0 ↔ Subsingleton M := by
-  rw [IsNilpotentPCurvature, Module.End.wordKer_zero, eq_comm, Submodule.eq_bot_iff]
+  rw [isNilpotentPCurvature_def, Module.End.wordKer_zero, eq_comm, Submodule.eq_bot_iff]
   exact ⟨fun h ↦ ⟨fun x y ↦ by rw [h x trivial, h y trivial]⟩, fun _ x _ ↦ Subsingleton.elim x 0⟩
 
 /-- Nilpotence of exponent `1` holds if and only if the `p`-curvature vanishes identically. -/
@@ -139,7 +146,8 @@ theorem IsNilpotentPCurvature.of_horizontal_injective
     (hc' : c'.IsNilpotentPCurvature p ν) : c.IsNilpotentPCurvature p ν := by
   have hg : ∀ D, f ∘ₗ c.pCurvature p D = c'.pCurvature p D ∘ₗ f :=
     fun D ↦ LinearMap.ext fun m ↦ (hf.pCurvature p D m).symm
-  rw [IsNilpotentPCurvature, ← Module.End.comap_wordKer_of_injective hg hinj, hc',
+  rw [isNilpotentPCurvature_def, ← Module.End.comap_wordKer_of_injective hg hinj,
+    (c'.isNilpotentPCurvature_def p ν).mp hc',
     Submodule.comap_top]
 
 /-- If `f : M →ₗ[A] N` is a surjective horizontal map and `c` is nilpotent of exponent `≤ ν`,
@@ -221,7 +229,7 @@ theorem isNilpotentPCurvature_iff_exists_horizontal_filtration (hc : c.IsFlat) (
     refine ⟨c.pCurvatureFiltration p, Module.End.antitone_wordRange _,
       c.pCurvatureFiltration_zero p, (c.pCurvatureFiltration_eq_bot_iff p ν).mpr hnilp,
       fun i E m hm ↦ c.evalDerivation_mem_pCurvatureFiltration p hc i E hm,
-      fun i _ D ↦ Module.End.map_wordRange_le (c.pCurvature p) i D⟩
+      fun i _ D ↦ Module.End.map_wordRange_le_succ (c.pCurvature p) i D⟩
   · rintro ⟨F, _, h0, hν, _, hshift⟩
     exact isNilpotentPCurvature_of_filtration c p F h0 hν hshift
 
