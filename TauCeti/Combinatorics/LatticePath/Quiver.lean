@@ -5,11 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Combinatorics.Quiver.Path.Vertices
+public import Mathlib.Combinatorics.Quiver.Path.Weight
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.LatticePath.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.List.ChainOfFn
 import TauCeti.Combinatorics.LatticePath.Crossing
 import TauCeti.Combinatorics.Quiver.BoundedPaths
 import TauCeti.Combinatorics.Quiver.CyclicLabeling
@@ -31,13 +35,18 @@ coordinates increase weakly along it, so every vertex of the path lies between i
 points, and the number of paths with `h` east and `k` north steps is the binomial coefficient
 `(h + k).choose h` (`TauCeti.LatticeQuiver.card_path`). For arbitrary endpoints the count is
 `TauCeti.latticePathCount` of the two coordinate differences, which is `0` when either is negative
-(`TauCeti.LatticeQuiver.card_path_eq_latticePathCount`).
+(`TauCeti.LatticeQuiver.card_path_eq_latticePathCount`). Pascal's recursion, which sorts the paths
+by their last step, holds for the total weight of the paths under any arrow weights
+(`TauCeti.LatticeQuiver.finsum_weight_eq_add`).
 A path from `u` to `v` exists exactly when `v` is weakly north-east of `u`
 (`TauCeti.LatticeQuiver.nonempty_path_iff`), and one of them is the hook running east along the row
 of `u` and then north along the column of `v` (`TauCeti.LatticeQuiver.exists_path_hook`).
 
 `Quiver.Path.toLatticePath` reads a path of the quiver as a `TauCeti.LatticePath`, a vertex on each
-level. Through it the crossing lemma `TauCeti.LatticePath.exists_common_vertex_of_crossing` applies
+level. This is a bijection from the paths between two points to the lattice paths between them, and
+it preserves the vertices (`TauCeti.LatticeQuiver.latticePathEquiv`,
+`TauCeti.LatticeQuiver.mem_vertices_iff_exists_latticePathEquiv_vertex`). Through it the crossing
+lemma `TauCeti.LatticePath.exists_common_vertex_of_crossing` applies
 to quiver paths: a path that starts weakly south-east of another and finishes weakly north-west of
 it shares a vertex with it (`TauCeti.LatticeQuiver.exists_mem_vertices_of_crossing`). This is the
 form in which families of lattice paths enter the Lindström–Gessel–Viennot lemma.
@@ -193,15 +202,13 @@ instance (u v : LatticeQuiver) : Finite (Path u v) := by
 theorem isEmpty_path (h : v.x < u.x ∨ v.y < u.y) : IsEmpty (Path u v) :=
   ⟨fun p ↦ by have := le_of_path p; omega⟩
 
-/-- **Pascal's recursion for lattice paths.** A path to a point `v` other than its start ends
-with an east step from `⟨v.x - 1, v.y⟩` or a north step from `⟨v.x, v.y - 1⟩`. -/
-theorem card_path_eq_add (hne : u ≠ v) :
-    Nat.card (Path u v) = Nat.card (Path u ⟨v.x - 1, v.y⟩) + Nat.card (Path u ⟨v.x, v.y - 1⟩) := by
-  have he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v := homOfEq (east _) rfl (by ext <;> simp)
-  have hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v := homOfEq (north _) rfl (by ext <;> simp)
-  rw [← Nat.card_sum]
-  refine (Nat.card_eq_of_bijective (Sum.elim (fun p ↦ p.cons he) fun p ↦ p.cons hn)
-    ⟨?_, fun p ↦ ?_⟩).symm
+/-- A path to a point `v` other than its start is, in exactly one way, a path to `⟨v.x - 1, v.y⟩`
+followed by the east step or a path to `⟨v.x, v.y - 1⟩` followed by the north step into `v`. -/
+private theorem bijective_sumElim_cons (hne : u ≠ v) (he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v)
+    (hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v) :
+    Function.Bijective (Sum.elim (fun p : Path u ⟨v.x - 1, v.y⟩ ↦ p.cons he)
+      fun p : Path u ⟨v.x, v.y - 1⟩ ↦ p.cons hn) := by
+  refine ⟨?_, fun p ↦ ?_⟩
   · rintro (p | p) (q | q) h <;> simp only [Sum.elim_inl, Sum.elim_inr] at h
     · exact congrArg Sum.inl (eq_of_heq (Path.heq_of_cons_eq_cons h))
     · have := congrArg LatticeQuiver.x (Path.obj_eq_of_cons_eq_cons h)
@@ -217,6 +224,30 @@ theorem card_path_eq_add (hne : u ≠ v) :
       rcases eq_or_eq_of_hom e with rfl | rfl
       · exact ⟨.inl q, congrArg q.cons (Subsingleton.elim _ _)⟩
       · exact ⟨.inr q, congrArg q.cons (Subsingleton.elim _ _)⟩
+
+/-- **Pascal's recursion for lattice paths.** A path to a point `v` other than its start ends
+with an east step from `⟨v.x - 1, v.y⟩` or a north step from `⟨v.x, v.y - 1⟩`. -/
+theorem card_path_eq_add (hne : u ≠ v) :
+    Nat.card (Path u v) = Nat.card (Path u ⟨v.x - 1, v.y⟩) + Nat.card (Path u ⟨v.x, v.y - 1⟩) := by
+  have he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v := homOfEq (east _) rfl (by ext <;> simp)
+  have hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v := homOfEq (north _) rfl (by ext <;> simp)
+  rw [← Nat.card_sum]
+  exact (Nat.card_eq_of_bijective _ (bijective_sumElim_cons hne he hn)).symm
+
+/-- **The weighted recursion for lattice paths.** For arrow weights `w`, the total weight of the
+paths to a point `v` other than their start is the sum over the two arrows into `v`, east from
+`⟨v.x - 1, v.y⟩` and north from `⟨v.x, v.y - 1⟩`, of the total weight of the paths to the source of
+the arrow times the weight of the arrow. -/
+theorem finsum_weight_eq_add {R : Type*} [Semiring R] (w : ∀ {x y : LatticeQuiver}, (x ⟶ y) → R)
+    (hne : u ≠ v) (he : (⟨v.x - 1, v.y⟩ : LatticeQuiver) ⟶ v)
+    (hn : (⟨v.x, v.y - 1⟩ : LatticeQuiver) ⟶ v) :
+    ∑ᶠ p : Path u v, p.weight w =
+      (∑ᶠ p : Path u ⟨v.x - 1, v.y⟩, p.weight w) * w he +
+        (∑ᶠ p : Path u ⟨v.x, v.y - 1⟩, p.weight w) * w hn := by
+  have (a b : LatticeQuiver) : Fintype (Path a b) := Fintype.ofFinite _
+  simp only [finsum_eq_sum_of_fintype, Finset.sum_mul]
+  rw [← (bijective_sumElim_cons hne he hn).sum_comp, Fintype.sum_sum_type]
+  simp only [Sum.elim_inl, Sum.elim_inr, Path.weight_cons]
 
 /-- **Lattice paths are counted by binomial coefficients.** If `v` lies `h` steps east and `k`
 steps north of `u`, there are `(h + k).choose h` paths from `u` to `v`. -/
@@ -348,7 +379,102 @@ theorem _root_.Quiver.Path.exists_mem_vertices_toLatticePath_vertex (p : Path u 
       (by rw [Path.vertices_length]; push_cast; omega),
     ← List.getLast_eq_getElem p.vertices_ne_nil, Path.vertices_getLast]
 
+/-- The vertices of `p` are the vertices of the lattice path traced by `p`. -/
+theorem _root_.Quiver.Path.mem_vertices_iff_exists_toLatticePath_vertex (p : Path u v)
+    {w : LatticeQuiver} : w ∈ p.vertices ↔ ∃ t, p.toLatticePath.vertex t = equivProd w := by
+  constructor
+  · intro hw
+    obtain ⟨k, hk, rfl⟩ := List.getElem_of_mem hw
+    have := level_eq_add_length p
+    have := p.vertices_length
+    exact ⟨⟨u.x + u.y + k, by omega, by omega⟩, p.toLatticePath_vertex k hk _ rfl⟩
+  · rintro ⟨t, ht⟩
+    obtain ⟨w', hw', h⟩ := p.exists_mem_vertices_toLatticePath_vertex t
+    rwa [equivProd.injective (ht.symm.trans h)]
+
+/-- A path of the lattice quiver is determined by the lattice path it traces. -/
+theorem _root_.Quiver.Path.toLatticePath_injective :
+    Function.Injective (Path.toLatticePath : Path u v → _) := by
+  intro p q h
+  have hp := level_eq_add_length p
+  have hq := level_eq_add_length q
+  have hpv := p.vertices_length
+  have hqv := q.vertices_length
+  have hpq : p.vertices = q.vertices := List.ext_getElem (by omega) fun k hkp hkq ↦ ?_
+  · exact Path.vertices_injective hpq
+  refine equivProd.injective ?_
+  have ht : u.x + u.y + k ∈ Set.Icc (u.x + u.y) (v.x + v.y) := ⟨by omega, by omega⟩
+  rw [← p.toLatticePath_vertex k hkp ⟨_, ht⟩ rfl, h, q.toLatticePath_vertex k hkq ⟨_, ht⟩ rfl]
+
+/-- Every north-east lattice path from `u` to `v` is traced by a path of the lattice quiver. -/
+theorem LatticePath.exists_toLatticePath_eq (p : LatticePath (u.x + u.y) (v.x + v.y))
+    (hs : p.start = equivProd u) (hf : p.finish = equivProd v) :
+    ∃ q : Path u v, q.toLatticePath = p := by
+  have hle := p.le
+  -- List the vertices of `p` level by level; consecutive ones are joined by a unit step.
+  let f : Fin ((v.x + v.y - (u.x + u.y)).toNat + 1) → LatticeQuiver := fun i ↦
+    equivProd.symm (p.vertex ⟨u.x + u.y + i, by omega, by omega⟩)
+  have hchain : (List.ofFn f).IsChain fun a b ↦ Nonempty (a ⟶ b) := by
+    rw [List.isChain_ofFn]
+    intro i hi
+    have h₁ := p.level ⟨u.x + u.y + i, by omega, by omega⟩
+    have h₂ := p.level ⟨u.x + u.y + (i + 1 : ℕ), by omega, by omega⟩
+    have h₃ := p.step ⟨u.x + u.y + i, by omega, by omega⟩
+      ⟨u.x + u.y + (i + 1 : ℕ), by omega, by omega⟩ (by dsimp only; omega)
+    dsimp only at h₁ h₂
+    simp only [f, nonempty_hom_iff, equivProd_symm_apply]
+    omega
+  have hf0 : f 0 = u := by
+    rw [Equiv.symm_apply_eq, ← hs, ← p.vertex_left ⟨le_rfl, hle⟩]
+    simp
+  have hfl : f (Fin.last _) = v := by
+    rw [Equiv.symm_apply_eq, ← hf, ← p.vertex_right ⟨hle, le_rfl⟩]
+    congr 2
+    simp [hle]
+  have hcons : List.ofFn f = u :: List.ofFn fun i ↦ f i.succ := by rw [List.ofFn_succ, hf0]
+  obtain ⟨w, q, hq⟩ := Path.exists_vertices_eq_of_isChain (hcons ▸ hchain)
+  rw [← hcons] at hq
+  obtain rfl : w = v := by
+    rw [← q.vertices_getLast, ← hfl]
+    simp only [hq, List.getLast_ofFn_succ]
+  refine ⟨q, LatticePath.ext (funext fun t ↦ ?_)⟩
+  have ht₁ := t.property.1
+  have ht₂ := t.property.2
+  rw [q.toLatticePath_vertex (t - (u.x + u.y)).toNat (by simp only [hq, List.length_ofFn]; omega) t
+    (by omega)]
+  simp only [hq, List.getElem_ofFn, f, Equiv.apply_symm_apply]
+  congr 1
+  exact Subtype.ext (by dsimp only; omega)
+
 namespace LatticeQuiver
+
+/-- **Paths of the lattice quiver are north-east lattice paths.** The paths from `u` to `v` are in
+bijection with the lattice paths from level `a` to level `b` that start at `u` and finish at `v`,
+where `a` and `b` are the levels of `u` and `v`. They are variables, so that they may be written in
+any form. -/
+noncomputable def latticePathEquiv (u v : LatticeQuiver) {a b : ℤ} (ha : u.x + u.y = a)
+    (hb : v.x + v.y = b) :
+    Path u v ≃ {p : LatticePath a b // p.start = equivProd u ∧ p.finish = equivProd v} :=
+  match a, b, ha, hb with
+  | _, _, rfl, rfl =>
+    Equiv.ofBijective (fun p ↦ ⟨p.toLatticePath, p.toLatticePath_start, p.toLatticePath_finish⟩)
+      ⟨fun _ _ h ↦ Path.toLatticePath_injective (congrArg Subtype.val h), fun p ↦
+        (p.val.exists_toLatticePath_eq p.property.1 p.property.2).imp fun _ h ↦ Subtype.ext h⟩
+
+/-- When the levels are written as sums of coordinates, `latticePathEquiv` sends a path to the
+lattice path it traces. -/
+@[simp]
+theorem coe_latticePathEquiv_apply (u v : LatticeQuiver) (p : Path u v) :
+    (latticePathEquiv u v rfl rfl p).val = p.toLatticePath :=
+  (rfl)
+
+/-- The bijection `latticePathEquiv` preserves the vertices of a path. -/
+theorem mem_vertices_iff_exists_latticePathEquiv_vertex (u v : LatticeQuiver) {a b : ℤ}
+    (ha : u.x + u.y = a) (hb : v.x + v.y = b) (p : Path u v) {w : LatticeQuiver} :
+    w ∈ p.vertices ↔ ∃ t, (latticePathEquiv u v ha hb p).val.vertex t = equivProd w := by
+  subst ha hb
+  rw [coe_latticePathEquiv_apply]
+  exact p.mem_vertices_iff_exists_toLatticePath_vertex
 
 /-- **Crossing lattice paths meet.** A path `p` of the lattice quiver that starts weakly
 south-east of the start of a path `q` and finishes weakly north-west of the end of `q` shares a

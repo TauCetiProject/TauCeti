@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Ideal.Maximal
@@ -20,6 +22,11 @@ For an ideal `I` of a commutative `R`-algebra `A`, the quotient map `A ⟶ A ⧸
 map killing `I` factors through it as `CommAlgCat.quotientLift`. For ideals
 `I ≤ J`, `CommAlgCat.quotientMk_comp_quotientMk_comp_hom` factors `quotientMk J` through
 `quotientMk I` and Mathlib's third isomorphism theorem `DoubleQuot.quotQuotEquivQuotOfLEₐ`.
+
+An epimorphism through which exactly the maps killing `I` factor is the quotient map: it is
+surjective with kernel `I` (`CommAlgCat.surjective_and_ker_eq_of_factors_iff`). If `A` corepresents
+a functor and `I` cuts out a subfunctor, then `A ⧸ I` corepresents this subfunctor
+(`CategoryTheory.Functor.CorepresentableBy.quotientOfLE`).
 
 An ideal `I` of the base ring `R` gives the reduction functor `A ↦ A ⧸ I A`
 (`CommAlgCat.reduction`), which receives the natural quotient maps `CommAlgCat.toReduction`. The
@@ -49,7 +56,7 @@ public section
 
 open CategoryTheory Limits
 
-universe u v
+universe u v w
 
 namespace CommAlgCat
 
@@ -104,6 +111,29 @@ lemma quotientMk_comp_quotientMk_comp_hom {I J : Ideal A} (h : I ≤ J) :
   ext a
   simpa using
     AlgHom.congr_fun (DoubleQuot.quotQuotEquivQuotOfLEₐ_comp_mkₐ R h) (Ideal.Quotient.mk I a)
+
+/-- **An epimorphism that represents the maps killing an ideal is the quotient map.** If an algebra
+map `g : A ⟶ B` factors through an epimorphism `f : A ⟶ A'` exactly when it kills the ideal `I`,
+then `f` is surjective with kernel `I`. -/
+theorem surjective_and_ker_eq_of_factors_iff {A' : CommAlgCat.{v} R} (f : A ⟶ A') [Epi f]
+    {I : Ideal A} (h : ∀ ⦃B : CommAlgCat.{v} R⦄ (g : A ⟶ B),
+      (∃ g' : A' ⟶ B, f ≫ g' = g) ↔ I ≤ RingHom.ker (g.hom : A →+* B)) :
+    Function.Surjective f.hom ∧ RingHom.ker (f.hom : A →+* A') = I := by
+  have hf : ∀ a ∈ I, f.hom a = 0 := fun a ha ↦
+    RingHom.mem_ker.1 ((h f).1 ⟨𝟙 _, Category.comp_id f⟩ ha)
+  obtain ⟨s, hs⟩ := (h (quotientMk I)).2 fun a ha ↦ by
+    simpa [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem] using ha
+  -- The induced map `A ⧸ I ⟶ A'` is inverse to `s`.
+  have hs' : s ≫ quotientLift f hf = 𝟙 A' := by
+    rw [← cancel_epi f, reassoc_of% hs, quotientMk_comp_quotientLift, Category.comp_id]
+  refine ⟨fun b ↦ ?_, le_antisymm (fun a ha ↦ ?_) fun a ha ↦ RingHom.mem_ker.2 (hf a ha)⟩
+  · obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (s.hom b)
+    refine ⟨a, ?_⟩
+    rw [← quotientLift_apply f hf, ha]
+    simpa using congr($(hs').hom b)
+  · rw [← Ideal.Quotient.eq_zero_iff_mem, ← quotientMk_apply, ← hs]
+    have ha : f.hom a = 0 := RingHom.mem_ker.1 ha
+    simp [ha]
 
 section Reduction
 
@@ -175,6 +205,59 @@ noncomputable def isColimitQuotientSpanCofork : IsColimit (quotientSpanCofork e)
 end Equations
 
 end CommAlgCat
+
+namespace CategoryTheory.Functor.CorepresentableBy
+
+open CommAlgCat
+
+variable {R : Type u} [CommRing R] {A : CommAlgCat.{v} R}
+  {G : CommAlgCat.{v} R ⥤ Type w} {S T : Subfunctor G} (e : T.toFunctor.CorepresentableBy A)
+  (hST : S ≤ T) {I : Ideal A}
+  (hI : ∀ ⦃B : CommAlgCat.{v} R⦄ (g : A ⟶ B),
+    (e.homEquiv g).val ∈ S.obj B ↔ I ≤ RingHom.ker (g.hom : A →+* B))
+
+/-- **A closed subfunctor is corepresented by the quotient by its ideal.** Let `A` corepresent a
+subfunctor `T` of `G`, and let `S ≤ T` be the subfunctor cut out by the ideal `I`: a map `g` out of
+`A` classifies an element of `S` exactly when `g` kills `I`. Then `A ⧸ I` corepresents `S`. -/
+noncomputable def quotientOfLE : S.toFunctor.CorepresentableBy (.of R (A ⧸ I)) where
+  homEquiv {B} := Equiv.ofBijective
+    (fun g ↦ ⟨(e.homEquiv (quotientMk I ≫ g)).val, (hI _).2 fun a ha ↦ by
+      simpa [RingHom.mem_ker] using congr(g.hom $(Ideal.Quotient.eq_zero_iff_mem.2 ha))⟩) <| by
+    refine ⟨fun g g' h ↦ ?_, fun x ↦ ?_⟩
+    · exact (cancel_epi (quotientMk I)).1
+        (e.homEquiv.injective (Subtype.ext (Subtype.mk.inj h)))
+    · have hx : I ≤ RingHom.ker ((e.homEquiv.symm ⟨x.val, hST B x.property⟩).hom : A →+* B) :=
+        (hI _).1 (by rw [Equiv.apply_symm_apply]; exact x.property)
+      refine ⟨quotientLift _ fun a ha ↦ RingHom.mem_ker.1 (hx ha), Subtype.ext ?_⟩
+      dsimp only
+      rw [quotientMk_comp_quotientLift, Equiv.apply_symm_apply]
+  homEquiv_comp f g := by
+    -- Both `S` and `T` act on morphisms by `G.map f` on the underlying elements of `G`.
+    have h : (e.homEquiv (quotientMk I ≫ g ≫ f)).val =
+        G.map f (e.homEquiv (quotientMk I ≫ g)).val := by
+      rw [← Category.assoc, e.homEquiv_comp, Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+    exact Subtype.ext h
+
+/-- A map out of `A ⧸ I` classifies the same element of `G` as its composite with the quotient map.
+Not a `simp` lemma: `simp` rewrites the type of the point through
+`CategoryTheory.Subfunctor.toFunctor_obj`. -/
+theorem coe_quotientOfLE_homEquiv {B : CommAlgCat.{v} R} (g : .of R (A ⧸ I) ⟶ B) :
+    ((e.quotientOfLE hST hI).homEquiv g).val =
+      (e.homEquiv (quotientMk I ≫ g)).val :=
+  (rfl)
+
+/-- The map out of `A ⧸ I` that classifies an element of `S` restricts to the map out of `A` that
+classifies the same element of `T`. -/
+@[reassoc]
+theorem quotientMk_comp_quotientOfLE_homEquiv_symm {B : CommAlgCat.{v} R}
+    (x : S.toFunctor.obj B) :
+    quotientMk I ≫ (e.quotientOfLE hST hI).homEquiv.symm x =
+      e.homEquiv.symm ⟨x.val, hST B x.property⟩ := by
+  rw [Equiv.eq_symm_apply]
+  exact Subtype.ext (by rw [← coe_quotientOfLE_homEquiv e hST hI,
+    Equiv.apply_symm_apply])
+
+end CategoryTheory.Functor.CorepresentableBy
 
 namespace Ideal
 

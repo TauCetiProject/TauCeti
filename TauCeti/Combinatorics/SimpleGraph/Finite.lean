@@ -66,6 +66,9 @@ an interval of the Boolean lattice `Finset (Sym2 V)`, where the finset interval 
   `SimpleGraph.sum_filter_le_le_eq_sum_Icc_edgeFinset` — a product (sum) over the graphs between
   `F` and `H` of a function of their edge finsets is the product (sum) of that function over
   `Finset.Icc F.edgeFinset H.edgeFinset`.
+* `SimpleGraph.card_subtype_le_le` counts the graphs between comparable graphs when
+  their edge sets differ by finitely many edges.
+* `SimpleGraph.card_simpleGraph` counts all simple graphs on a finite vertex type.
 * `SimpleGraph.vertexBoundary` — the vertex boundary (open exterior neighbourhood) of a finset
   of vertices, with `SimpleGraph.mem_vertexBoundary`, `SimpleGraph.disjoint_vertexBoundary`,
   `SimpleGraph.mem_or_mem_vertexBoundary`, `SimpleGraph.Iso.vertexBoundary_image`,
@@ -401,6 +404,37 @@ theorem prod_filter_le_le_eq_prod_Icc_edgeFinset (F H : SimpleGraph V)
     rw [← edgeFinset_subset_edgeFinset, ← edgeFinset_subset_edgeFinset, hset s hs]
     exact mem_Icc.1 hs
   · rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+
+omit [Fintype V] [DecidableEq V] in
+/-- If `F ≤ H` and only finitely many edges of `H` are missing from `F`, each of those
+edges can be chosen independently to form a graph between them. -/
+theorem card_subtype_le_le {F H : SimpleGraph V} [Finite ↥(H.edgeSet \ F.edgeSet)] (h : F ≤ H) :
+    Nat.card {G : SimpleGraph V // F ≤ G ∧ G ≤ H} = 2 ^ (H.edgeSet \ F.edgeSet).ncard := by
+  rw [← Set.ncard_ofPred, ← Set.ncard_powerset (H.edgeSet \ F.edgeSet)]
+  refine Set.ncard_congr (fun G _ ↦ G.edgeSet \ F.edgeSet) ?_ ?_ ?_
+  · intro G hG
+    exact Set.mem_powerset (Set.sdiff_subset_sdiff_left (edgeSet_mono (Set.mem_ofPred.mp hG).2))
+  · intro G K hG hK he
+    exact edgeSet_inj.mp ((sdiff_left_inj (edgeSet_mono (Set.mem_ofPred.mp hG).1)
+      (edgeSet_mono (Set.mem_ofPred.mp hK).1)).mp he)
+  · intro s hs
+    rw [Set.mem_powerset_iff] at hs
+    have hsub := Set.union_subset (hs.trans Set.sdiff_subset) (edgeSet_mono h)
+    have he := edgeSet_fromEdgeSet_of_subset hsub
+    refine ⟨fromEdgeSet (s ∪ F.edgeSet), ?_, ?_⟩
+    · rw [Set.mem_ofPred_eq, ← edgeSet_subset_edgeSet, ← edgeSet_subset_edgeSet, he]
+      exact ⟨Set.subset_union_right, hsub⟩
+    · rw [he, Set.union_sdiff_right, (Set.disjoint_sdiff_left.mono_left hs).sdiff_eq_left]
+
+omit [Fintype V] [DecidableEq V] in
+/-- There are `2 ^ (n.choose 2)` simple graphs on a fixed set of `n` vertices. -/
+theorem card_simpleGraph [Finite V] :
+    Nat.card (SimpleGraph V) = 2 ^ (Nat.card V).choose 2 := by
+  classical
+  let := Fintype.ofFinite V
+  rw [Nat.card_eq_fintype_card (α := V), ← card_edgeFinset_top_eq_card_choose_two]
+  simpa [Nat.card_subtype_true, ← Set.ncard_coe_finset] using
+    card_subtype_le_le (F := ⊥) (H := (⊤ : SimpleGraph V)) bot_le
 
 /-- The vertex boundary of the exterior `(S ∪ G.vertexBoundary S)ᶜ` lies in
 `G.vertexBoundary S`. -/

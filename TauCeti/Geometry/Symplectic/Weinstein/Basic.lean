@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Liouville.Completion
 public import TauCeti.Geometry.Symplectic.Liouville.Skeleton
 import TauCeti.Geometry.Manifold.ExtChartAt
 import TauCeti.Geometry.Manifold.Flow.Lyapunov
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Topology.Connected.TotallyDisconnected
 import TauCeti.Topology.Maps.Proper.LocallyCompact
@@ -50,6 +51,7 @@ hyperbolic.
 ## Main results
 
 * `TauCeti.IsWeinstein.eq_zero_iff`: the zeros of `Z` are the critical points of `φ`.
+* `TauCeti.IsWeinstein.exists_flow`: the trajectories of `Z` are the orbits of a continuous flow.
 * `TauCeti.IsWeinstein.strictMono_apply_flowOf`: `φ` strictly increases along the trajectory of a
   point which is not a zero of `Z`.
 * `TauCeti.IsWeinstein.mem_liouvilleSkeleton_iff`,
@@ -57,6 +59,8 @@ hyperbolic.
   of the zeros of `Z`.
 * `TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`: every trajectory converges backward in time to
   a zero of `Z`.
+* `TauCeti.IsWeinstein.eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot`: no nonconstant
+  trajectory converges to the same point in both directions of time.
 * `TauCeti.IsWeinstein.closure_setOf_tendsto_subset`: the closure of the stable set of `p` lies in
   the union of the stable sets of the zeros `q` with `φ q ≤ φ p`.
 
@@ -107,7 +111,7 @@ structure IsWeinstein (σ : SmoothTwoForm I M) (α : SmoothForm I M ℝ 1)
 namespace IsWeinstein
 
 variable {σ : SmoothTwoForm I M} {α : SmoothForm I M ℝ 1} {Z : (x : M) → TangentSpace I x}
-  {φ : M → ℝ} {p x : M} {c : ℝ}
+  {φ : M → ℝ} {p q x : M} {c : ℝ}
 
 /-- The Liouville field of a Weinstein manifold is smooth. -/
 theorem contMDiff (h : IsWeinstein σ α Z φ) : ContMDiff I I.tangent ∞ (T% Z) :=
@@ -149,6 +153,13 @@ theorem setOf_eq_zero_eq_criticalPoints (h : IsWeinstein σ α Z φ) :
     {p | Z p = 0} = criticalPoints I φ :=
   Set.ext fun _ ↦ h.eq_zero_iff
 
+/-- The function `-φ` of a Weinstein manifold decreases in the direction of the Liouville field, at
+every point where the field does not vanish. -/
+private theorem mvfderiv_neg_apply_neg (h : IsWeinstein σ α Z φ) (hx : Z x ≠ 0) :
+    mvfderiv I (-φ) x (Z x) < 0 := by
+  rw [mvfderiv_neg, neg_apply]
+  exact neg_lt_zero.2 (h.mvfderiv_apply_pos hx)
+
 /-- The zeros of the Liouville field of a Weinstein manifold in any set are finitely many, so they
 form a totally disconnected set. -/
 private theorem isTotallyDisconnected_setOf_eq_zero_inter [T1Space M] (h : IsWeinstein σ α Z φ)
@@ -158,41 +169,40 @@ private theorem isTotallyDisconnected_setOf_eq_zero_inter [T1Space M] (h : IsWei
 
 variable [T2Space M] [BoundarylessManifold I M]
 
-/-- The trajectories of the Liouville field of a Weinstein manifold are the orbits of a flow, and
-`-φ` is a strict Lyapunov function for it. -/
-private theorem exists_flow [Nonempty M] (h : IsWeinstein σ α Z φ) : ∃ ψ : Flow ℝ M, flowOf Z = ψ ∧
-    (∀ y, Z y = 0 → CMDiffAt 1 (T% Z) y) ∧ (∀ y, IsMIntegralCurve (fun t ↦ ψ t y) Z) ∧
-      ∀ y, Z y ≠ 0 → mvfderiv I (-φ) y (Z y) < 0 := by
+/-- **The trajectories of the Liouville field of a Weinstein manifold are the orbits of a flow.**
+The maximal flow `flowOf Z` of the Liouville field `Z` is a continuous flow of `ℝ` on the manifold,
+and its orbits are integral curves of `Z`. -/
+theorem exists_flow (h : IsWeinstein σ α Z φ) :
+    ∃ ψ : Flow ℝ M, flowOf Z = ψ ∧ ∀ y, IsMIntegralCurve (fun t ↦ ψ t y) Z := by
+  cases isEmpty_or_nonempty M
+  · exact ⟨default, Subsingleton.elim _ _, isEmptyElim⟩
   have := h.isProperMap.weaklyLocallyCompactSpace
   have := CompleteSpace.of_locallyCompact_manifold M I
   have hZ : ContMDiff I I.tangent 1 (T% Z) := h.contMDiff.of_le (by simp)
-  refine ⟨globalFlow Z hZ h.isCompleteVectorField, flowOf_eq_globalFlow hZ h.isCompleteVectorField,
-    fun y _ ↦ hZ y, isMIntegralCurve_globalFlow hZ h.isCompleteVectorField, fun y hy ↦ ?_⟩
-  rw [mvfderiv_neg, neg_apply]
-  exact neg_lt_zero.2 (h.mvfderiv_apply_pos hy)
+  exact ⟨globalFlow Z hZ h.isCompleteVectorField, flowOf_eq_globalFlow hZ h.isCompleteVectorField,
+    isMIntegralCurve_globalFlow hZ h.isCompleteVectorField⟩
 
 /-- **The function of a Weinstein manifold strictly increases along the nonconstant trajectories**
 of the Liouville field. -/
 theorem strictMono_apply_flowOf (h : IsWeinstein σ α Z φ) (hx : Z x ≠ 0) :
     StrictMono fun t ↦ φ (flowOf Z t x) := by
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
   rw [hψ]
   simpa only [Function.comp_def, Pi.neg_apply, neg_neg] using
-    ((hcurve x).strictAnti_comp_of_ne_zero (fun _ ↦ hZ _) (fun _ ↦ hneg _)
+    ((hcurve x).strictAnti_comp_of_ne_zero (fun _ _ ↦ h.contMDiff.of_le (by simp) _)
+      (fun _ ↦ h.mvfderiv_neg_apply_neg)
       (t₀ := 0) (by rwa [Flow.map_zero_apply])).neg
 
 /-- The function of a Weinstein manifold is monotone along every trajectory of the Liouville
 field. -/
 theorem monotone_apply_flowOf (h : IsWeinstein σ α Z φ) (x : M) :
     Monotone fun t ↦ φ (flowOf Z t x) := by
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
   rw [hψ]
   simpa only [Function.comp_def, Pi.neg_apply, neg_neg] using
-    ((hcurve x).antitone_comp_of_ne_zero (fun _ ↦ hZ _)
+    ((hcurve x).antitone_comp_of_ne_zero (fun _ _ ↦ h.contMDiff.of_le (by simp) _)
       (fun _ _ ↦ (h.isMorse.contMDiff.mdifferentiable (by simp) _).neg)
-      fun _ hy ↦ (hneg _ hy).le).neg
+      fun _ hy ↦ (h.mvfderiv_neg_apply_neg hy).le).neg
 
 /-- **Trajectories of a Weinstein manifold trapped in a compact set converge.** If the forward
 trajectory of `x` under the Liouville field stays in the compact set `K` for all large times, it
@@ -200,10 +210,10 @@ converges to a zero of the field in `K`. -/
 theorem exists_tendsto_flowOf_atTop (h : IsWeinstein σ α Z φ) {K : Set M} (hK : IsCompact K)
     (hxK : ∀ᶠ t in atTop, flowOf Z t x ∈ K) :
     ∃ p ∈ K, Z p = 0 ∧ Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p) := by
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
   rw [hψ] at hxK ⊢
-  exact Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero hZ hcurve hneg hK
+  exact Flow.exists_tendsto_atTop_of_mvfderiv_apply_lt_zero
+    (fun _ _ ↦ h.contMDiff.of_le (by simp) _) hcurve (fun _ ↦ h.mvfderiv_neg_apply_neg) hK
     (h.isTotallyDisconnected_setOf_eq_zero_inter K) hxK
 
 /-- **Every trajectory of a Weinstein manifold converges backward in time** to a zero of the
@@ -215,13 +225,27 @@ theorem exists_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ) (x : M) :
   have hxK : ∀ᶠ t in atBot, flowOf Z t x ∈ φ ⁻¹' Iic (φ x) := by
     filter_upwards [eventually_le_atBot 0] with t ht
     simpa only [mem_preimage, mem_Iic, flowOf_zero] using h.monotone_apply_flowOf x ht
-  have : Nonempty M := ⟨x⟩
-  obtain ⟨ψ, hψ, hZ, hcurve, hneg⟩ := h.exists_flow
+  obtain ⟨ψ, hψ, hcurve⟩ := h.exists_flow
   rw [hψ] at hxK ⊢
-  obtain ⟨p, hpx, hp, hlim⟩ := Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero hZ hcurve hneg
+  obtain ⟨p, hpx, hp, hlim⟩ := Flow.exists_tendsto_atBot_of_mvfderiv_apply_lt_zero
+    (fun _ _ ↦ h.contMDiff.of_le (by simp) _) hcurve (fun _ ↦ h.mvfderiv_neg_apply_neg)
     (h.isProperMap.isCompact_preimage_Iic h.bddBelow (φ x))
     (h.isTotallyDisconnected_setOf_eq_zero_inter _) hxK
   exact ⟨p, hp, hpx, hlim⟩
+
+/-- **A Weinstein manifold has no homoclinic trajectories.** If the trajectory of `x` under the
+Liouville field converges to the same point `q` forward and backward in time, then `x = q`. -/
+theorem eq_of_tendsto_flowOf_atTop_of_tendsto_flowOf_atBot (h : IsWeinstein σ α Z φ)
+    (htop : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 q))
+    (hbot : Tendsto (fun t ↦ flowOf Z t x) atBot (𝓝 q)) : x = q := by
+  have hφ := h.isProperMap.continuous.tendsto q
+  have hx : Z x = 0 := by
+    by_contra hx
+    have hmono := h.strictMono_apply_flowOf hx
+    exact (hmono zero_lt_one).not_ge ((hmono.monotone.ge_of_tendsto (hφ.comp htop) 1).trans
+      (hmono.monotone.le_of_tendsto (hφ.comp hbot) 0))
+  simpa only [(h.contMDiff.of_le (by simp : (1 : WithTop ℕ∞) ≤ ∞) x).flowOf_eq_self_of_eq_zero hx,
+    tendsto_const_nhds_iff] using htop
 
 /-- **A point of a Weinstein manifold lies in the skeleton exactly when its forward trajectory
 converges to a zero of the Liouville field.** -/
@@ -254,7 +278,6 @@ theorem closure_setOf_tendsto_subset (h : IsWeinstein σ α Z φ) (p : M) :
   intro x hx
   -- Along the trajectories of the stable set, and so of its closure, `φ` stays at most `φ p`.
   have hle (t : ℝ) : φ (flowOf Z t x) ≤ φ p := by
-    have : Nonempty M := ⟨x⟩
     obtain ⟨ψ, hψ, -⟩ := h.exists_flow
     refine closure_minimal (fun y hy ↦ ?_) (isClosed_Iic.preimage (h.isProperMap.continuous.comp
       (hψ ▸ (ψ.continuous continuous_const continuous_id : Continuous (ψ t))))) hx

@@ -13,6 +13,7 @@ public import TauCeti.Topology.CWComplex.Abstract.Classical
 public import TauCeti.Topology.CWComplex.Classical.CompactSupport
 public import TauCeti.Topology.CWComplex.Classical.Map
 import Mathlib.Data.Set.PowersetCard
+import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
 import TauCeti.Topology.CWComplex.Classical.Subcomplex
 
@@ -577,8 +578,8 @@ lemma range_toTop_map_eq_toTopCWSubcomplex {X Y : SSet.{u}} (i : X ⟶ Y) :
     letI := simplicialRealizationCW Y
     Set.range (toTop.map i) = ((Subcomplex.range i).toTopCWSubcomplex : Set |Y|) := by
   let _ := simplicialRealizationCW Y
-  rw [Subcomplex.coe_toTopCWSubcomplex, ← Subcomplex.toRange_ι i, toTop.map_comp]
-  exact ((TopCat.epi_iff_surjective _).1 inferInstance).range_comp _
+  rw [Subcomplex.coe_toTopCWSubcomplex]
+  exact (toTop.range_map_range_ι i).symm
 
 /-- **Compact subsets of geometric realizations lie in finite simplicial subcomplexes.**
 For any compact subset `K ⊆ |X|`, there is a finite subcomplex `A : X.Subcomplex` (`SSet.Finite A`)

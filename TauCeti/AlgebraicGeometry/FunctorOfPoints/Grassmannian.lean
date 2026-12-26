@@ -113,7 +113,7 @@ private theorem existsUnique_of_arrowsCompatible {A : CommAlgCat.{u} R} {n : ℕ
     set j := ι ⟨f i, i, rfl⟩
     have he : IsUnit (principalLocalizationMap A (f i) (f j)) := by
       rw [hι ⟨f i, i, rfl⟩]
-      exact isUnit_principalLocalizationMap_comp_apply (f i) (𝟙 _)
+      exact isUnit_principalLocalizationMap_apply (f i)
     have hje := principalLocalizationMap_awayLift (f j) (principalLocalizationMap A (f i)) he
     have h := hx i j _ (𝟙 _) (awayLift (f j) (principalLocalizationMap A (f i)) he)
       (by rw [Category.comp_id, hje])
@@ -203,7 +203,7 @@ theorem jointlySurjectiveZariski_chartFunctor :
     rw [Subfunctor.mem_whiskerLeft_obj_iff]
     refine (mem_chartFunctor_obj_iff x _ _).2 <| (map_mem_chart_iff _ N x).2 <|
       Ideal.eq_top_of_isUnit_mem _ (Ideal.mem_map_of_mem _ hx) ?_
-    exact isUnit_principalLocalizationMap_comp_apply _ (𝟙 _)
+    exact isUnit_principalLocalizationMap_apply _
 
 end Chart
 

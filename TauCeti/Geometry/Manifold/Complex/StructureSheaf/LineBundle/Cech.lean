@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import TauCeti.Algebra.Category.ModuleCat.Biproducts
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.LineBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 public import TauCeti.Topology.Sheaves.Cech.Colimit
 import TauCeti.Topology.Sheaves.GlobalSections
 
@@ -52,6 +52,9 @@ needs `X` to be a nonempty compact connected complex manifold without boundary
   one-cocycles of holomorphic sections.
 * `TauCeti.holomorphicSectionCechCohomology.isZero_iff_of_continuousLinearEquiv`: isomorphic
   holomorphic vector bundles have the same vanishing of Čech cohomology in every degree.
+* `TauCeti.holomorphicSectionCechCohomology.map_homOfLinearMap_one_surjective`: a holomorphic map
+  from a vector bundle of finite rank which is an isomorphism on the fibres over a codiscrete set is
+  onto on degree one cohomology.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_trivial_zero`: on a nonempty compact connected
   complex manifold the trivial line bundle has a one-dimensional `H⁰`.
 * `TauCeti.holomorphicSectionCechCohomology.finrank_prod`: dimensions of finite-dimensional
@@ -92,6 +95,36 @@ theorem cocycle_apply_add {ι : Type*} {U : ι → Opens (TopCat.of X)}
   rw [← sub_eq_zero, ← h]
   abel
 
+/-- A holomorphic map from a vector bundle of finite rank which is an isomorphism on the fibres over
+an open set `U` is bijective on the holomorphic sections over `U`. -/
+theorem homOfLinearMap_app_bijective {X : Type u} [TopologicalSpace X] [ChartedSpace H X]
+    [FiniteDimensional ℂ F]
+    {V : X → Type v} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+    [FiberBundle F V] [∀ x, AddCommGroup (V x)] [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V]
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℂ F']
+    {V' : X → Type v} [TopologicalSpace (TotalSpace F' V')] [∀ x, TopologicalSpace (V' x)]
+    [FiberBundle F' V'] [∀ x, AddCommGroup (V' x)] [∀ x, Module ℂ (V' x)] [VectorBundle ℂ F' V']
+    (e : ∀ x, V x →L[ℂ] V' x)
+    (he : ContMDiff (I.prod 𝓘(ℂ, F)) (I.prod 𝓘(ℂ, F')) ω
+      (fun p : TotalSpace F V ↦ TotalSpace.mk' F' p.proj (e p.proj p.snd)))
+    {U : Opens X} (hU : ∀ x ∈ U, (e x).IsInvertible) :
+    Function.Bijective
+      ((homOfLinearMap (fun x ↦ (e x : V x →ₗ[ℂ] V' x)) he).hom.app (op U)) := by
+  have (x : X) := VectorBundle.isTopologicalAddGroup ℂ F V x
+  have (x : X) := VectorBundle.continuousSMul ℂ F V x
+  have (x : X) := VectorBundle.isTopologicalAddGroup ℂ F' V' x
+  have (x : X) := VectorBundle.continuousSMul ℂ F' V' x
+  have := FiniteDimensional.completeSpace ℂ F
+  refine ⟨fun s t hst ↦ ext fun x ↦ (hU x x.property).injective ?_, fun t ↦ ?_⟩
+  · exact (homOfLinearMap_app_apply _ he s x).symm.trans
+      ((congrArg (fun r ↦ toFun I F' V' r x) hst).trans (homOfLinearMap_app_apply _ he t x))
+  · -- the fibrewise inverses of `e` depend holomorphically on the point of `U`
+    refine ⟨ofContMDiff (fun x ↦ (e x).inverse (t x)) fun x ↦ ?_, ext fun x ↦
+      (homOfLinearMap_app_apply _ he _ x).trans
+        ((congrArg (e x) (ofContMDiff_apply _ _ x)).trans ((hU x x.property).self_apply_inverse _))⟩
+    exact ((((contMDiff_hom_bundle_iff e).2 he).comp contMDiff_subtypeVal x).clm_bundle_inverse
+      (hU x x.property)).clm_bundle_apply (contMDiff t x)
+
 end holomorphicSectionSheaf
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
@@ -130,6 +163,19 @@ theorem isZero_iff_of_continuousLinearEquiv [FiniteDimensional ℂ F₁]
   Iso.isZero_iff ((Topology.cechCohomology (TopCat.of X) (ModuleCat.{max u v} ℂ) n).mapIso
     ((sheafToPresheaf _ _).mapIso (holomorphicSectionSheaf.isoOfLinearEquiv
       (fun x ↦ (e x).toLinearEquiv) he (contMDiff_bundle_symm e he))))
+
+/-- **A bundle map which is generically an isomorphism is onto on `H¹`.** Let `V₁` have finite
+rank. If a holomorphic bundle map `e : V₁ → V₂` is an isomorphism on the fibres over a codiscrete
+set, then the map `H¹(X, V₁) → H¹(X, V₂)` it induces is surjective. For instance `V₂` may be a twist
+of `V₁` by an effective divisor on a curve. -/
+theorem map_homOfLinearMap_one_surjective [FiniteDimensional ℂ F₁] (e : ∀ x, V₁ x →L[ℂ] V₂ x)
+    (he : ContMDiff (I.prod 𝓘(ℂ, F₁)) (I.prod 𝓘(ℂ, F₂)) ω
+      (fun p : TotalSpace F₁ V₁ ↦ TotalSpace.mk' F₂ p.proj (e p.proj p.snd)))
+    (h : {x | (e x).IsInvertible} ∈ Filter.codiscrete X) :
+    Function.Surjective ((Topology.cechCohomology (TopCat.of X) (ModuleCat.{max u v} ℂ) 1).map
+      (holomorphicSectionSheaf.homOfLinearMap (fun x ↦ (e x : V₁ x →ₗ[ℂ] V₂ x)) he).hom) :=
+  Topology.CechOne.map_cechCohomology_one_surjective_of_mem_codiscrete _ h fun _ hW ↦
+    holomorphicSectionSheaf.homOfLinearMap_app_bijective e he hW
 
 /-! ### The trivial line bundle -/
 

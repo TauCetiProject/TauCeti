@@ -151,10 +151,6 @@ theorem setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirt
         conjWirtingerDeriv u (p.1 * ω₁ + p.2 * ω₂) 1 * conj (φ (p.1 * ω₁ + p.2 * ω₂)) =
       -∫ p in Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
         u (p.1 * ω₁ + p.2 * ω₂) * conj (wirtingerDeriv φ (p.1 * ω₁ + p.2 * ω₂) 1) := by
-  have hcont {g : ℂ → ℂ} (hg : Continuous g) :
-      IntegrableOn (fun p : ℝ × ℝ ↦ g (p.1 * ω₁ + p.2 * ω₂)) (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
-    (hg.comp continuous_ofReal_fst_mul_add_ofReal_snd_mul).continuousOn.integrableOn_compact
-      (isCompact_Icc.prod isCompact_Icc)
   have hint₁ := setIntegral_fderiv_mul_conj_add_mul_conj_fderiv_eq_zero (ω₂ := ω₂) hu hφ hχ₁ hu₁
     hφ₁
   have hint₂ := setIntegral_fderiv_mul_conj_add_mul_conj_fderiv_eq_zero (ω₂ := ω₁) hu hφ hχ₂ hu₂
@@ -163,15 +159,23 @@ theorem setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirt
     fderiv ℝ u z ω₂ * conj (φ z) + u z * conj (fderiv ℝ φ z ω₂))] at hint₂
   -- The integral of `∂bar u conj φ + u conj ∂φ` is `(2 i D)⁻¹ (ω₂ ∫ F₁ - ω₁ ∫ F₂) = 0`.
   have h := integral_sub
-    ((hcont (continuous_fderiv_mul_conj_add_mul_conj_fderiv hu hφ ω₁)).const_mul ω₂)
-    ((hcont (continuous_fderiv_mul_conj_add_mul_conj_fderiv hu hφ ω₂)).const_mul ω₁)
+    (((continuous_fderiv_mul_conj_add_mul_conj_fderiv hu hφ ω₁
+      ).integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+        (ω₁ := ω₁) (ω₂ := ω₂)).const_mul ω₂)
+    (((continuous_fderiv_mul_conj_add_mul_conj_fderiv hu hφ ω₂
+      ).integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+        (ω₁ := ω₁) (ω₂ := ω₂)).const_mul ω₁)
   simp only [← two_mul_I_mul_im_mul_conjWirtingerDeriv_mul_conj_add, integral_const_mul, hint₁,
     hint₂, mul_zero, sub_zero, mul_eq_zero, mul_ne_zero two_ne_zero I_ne_zero,
     ofReal_eq_zero, hω, false_or] at h
   rw [eq_neg_iff_add_eq_zero, ← integral_add
-    (hcont (g := fun z ↦ conjWirtingerDeriv u z 1 * conj (φ z))
+    (Continuous.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+      (ω₁ := ω₁) (ω₂ := ω₂)
+      (f := fun z ↦ conjWirtingerDeriv u z 1 * conj (φ z))
       ((hu.continuous_conjWirtingerDeriv_apply 1).mul (continuous_conj.comp hφ.continuous)))
-    (hcont (g := fun z ↦ u z * conj (wirtingerDeriv φ z 1))
+    (Continuous.integrableOn_comp_ofReal_fst_mul_add_ofReal_snd_mul
+      (ω₁ := ω₁) (ω₂ := ω₂)
+      (f := fun z ↦ u z * conj (wirtingerDeriv φ z 1))
       (hu.continuous.mul (continuous_conj.comp (hφ.continuous_wirtingerDeriv_apply 1))))]
   exact h
 

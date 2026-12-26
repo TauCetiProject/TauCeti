@@ -10,6 +10,7 @@ import Mathlib.MeasureTheory.Function.Holder
 import TauCeti.Topology.Instances.RealVectorSpace
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Apply
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Convergence of integrals of bounded operator fields
@@ -22,7 +23,9 @@ uniformly bounded operator fields gives integrals tending to zero. Pairing `L¹`
 integrable functions with eventually bounded operator fields that converge almost everywhere
 likewise gives convergence of the Bochner integrals of the pairings, along a countably generated
 filter. Separating the changes of field and function avoids a pointwise bound on the
-approximating functions, and no bound or measurability is assumed of the limit field.
+approximating functions, and no bound or measurability is assumed of the limit field. For Hölder
+conjugate exponents, pairing a fixed operator field in `Lᵖ` with functions converging in `L^q`
+also gives convergent integrals (`MeasureTheory.tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub`).
 
 An operator field bounded almost everywhere sends integrable functions to integrable functions as
 soon as its fixed-vector orbits are almost everywhere strongly measurable
@@ -86,6 +89,25 @@ theorem tendsto_integral_clm_apply_of_integral_norm_sub {ω : α → E →L[𝕜
     (hvn.mono fun _ hn ↦ hn.sub hv) hvconv).congr' ?_
   filter_upwards [hvn] with n hn
   simp only [map_sub, integral_sub (hint hn) (hint hv)]
+
+omit [l.IsCountablyGenerated] in
+/-- Pairing functions converging in `L^q` with a fixed operator field in `Lᵖ`, for Hölder
+conjugate exponents, gives convergence of the Bochner integrals of the pairings, along any
+filter. -/
+theorem tendsto_integral_clm_apply_of_tendsto_eLpNorm_sub {p q : ENNReal} [p.HolderConjugate q]
+    {ω : α → E →L[𝕜] F} {vn : ι → α → E} {v : α → E} (hω : MemLp ω p μ)
+    (hvn : ∀ᶠ n in l, MemLp (vn n) q μ) (hv : MemLp v q μ)
+    (hvconv : Tendsto (fun n ↦ eLpNorm (vn n - v) q μ) l (𝓝 0)) :
+    Tendsto (fun n ↦ ∫ x, ω x (vn n x) ∂μ) l (𝓝 (∫ x, ω x (v x) ∂μ)) := by
+  have hlim : Tendsto (fun n ↦ eLpNorm ω p μ * eLpNorm (vn n - v) q μ) l (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul hvconv (.inr hω.eLpNorm_ne_top)
+  rw [tendsto_iff_edist_tendsto_0]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hvn] with n hn
+  rw [eDist_eq_eNorm_sub, ← integral_sub (hω.integrable_apply hn) (hω.integrable_apply hv)]
+  simpa only [map_sub, Pi.sub_apply] using
+    TauCeti.enorm_integral_clm_apply_le (f := ω) (g := vn n - v) (p := p) (q := q) (μ := μ)
 
 /-- Eventually bounded operator fields converging almost everywhere, applied to a fixed
 integrable vector field, have convergent integrals. -/

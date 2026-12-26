@@ -1,0 +1,252 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Algebra.FreeAlgebra
+public import Mathlib.Data.Finset.Interval
+public import Mathlib.Data.List.Intervals
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.MobiusChains
+import TauCeti.Algebra.BigOperators.Ring.List
+import TauCeti.Data.Finset.Basic
+
+/-!
+# The ab-index of a graded poset
+
+Let `P` be a finite bounded poset graded by `ℕ`, of rank `n = grade ℕ ⊤`. Its **ab-index** is the
+noncommutative polynomial `Ψ_P(a, b) = ∑_{S ⊆ (0, n)} β(S) u_S`, where `β = flagH P` is the flag
+h-vector and `u_S = e₁ ⋯ e_{n-1}` is the word with `e_i = b` for `i ∈ S` and `e_i = a` otherwise.
+
+The substitution `a ↦ a + b` turns the flag h-vector into the flag f-vector:
+`Ψ_P(a + b, b) = ∑_S α(S) u_S`. Since `α(S)` counts chains, `Ψ_P(a, b)` is a sum over the chains
+`C` from `⊥` to `⊤` of the words of their grade sets in the letters `a - b` and `b`
+(`TauCeti.abIndex_eq_abChainSum`). Such sums over the chains from `⊥` to any element satisfy a
+recursion, obtained by removing the last step of a chain (`TauCeti.abChainSum_eq_add_sum_Ioo`).
+
+Words and chain sums are defined for two elements `a` and `b` of any monoid or semiring, so that
+the substitutions are instances of the general statements.
+
+## Main definitions
+
+* `TauCeti.abWord a b n S`: the word `e₁ ⋯ e_{n-1}` with `e_i = b` for `i ∈ S` and `e_i = a`
+  otherwise.
+* `TauCeti.abIndex P R`: the ab-index of `P`, with coefficients in `R`.
+* `TauCeti.abChainSum a b u`: the sum of the words of the grade sets of the chains from `⊥` to `u`.
+
+## Main results
+
+* `TauCeti.abWord_add_self_left`: `u_S(a + b, b) = ∑_{S ⊆ T ⊆ (0, n)} u_T(a, b)` for
+  `S ⊆ (0, n)`.
+* `TauCeti.sum_flagH_smul_abWord_add_self_left`: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`.
+* `TauCeti.abIndex_eq_abChainSum`: `Ψ_P` is the sum over the chains from `⊥` to `⊤` of the words of
+  their grade sets in `a - b` and `b`.
+* `TauCeti.abChainSum_eq_add_sum_Ioo`: the recursion for the chain sums.
+
+## References
+
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, §3.17, (3.80) and (3.81).
+* The definition of the ab-index is adapted from `posetABIndex` in
+  `EnumerativeCombinatorics/Definitions.lean`, and the statements and proofs from the files
+  `EnumerativeCombinatorics/Poset/Eulerian/ABIndex.lean` and
+  `EnumerativeCombinatorics/Poset/Eulerian/CDIndex.lean`, of
+  [AxiomMath/EnumerativeCombinatorics](https://github.com/AxiomMath/EnumerativeCombinatorics),
+  commit `21382f1a5df31de0b713e59fd2bd0f8318cd6bfa` (Apache-2.0, by Colin Defant).
+-/
+
+public section
+
+namespace TauCeti
+
+open Finset
+
+section Words
+
+section Monoid
+
+variable {M N : Type*} [Monoid M] [Monoid N]
+
+/-- The word `e₁ e₂ ⋯ e_{n-1}` of length `n - 1` with `e_i = b` for `i ∈ S` and `e_i = a`
+otherwise. Elements of `S` outside `(0, n)` play no role. -/
+def abWord (a b : M) (n : ℕ) (S : Finset ℕ) : M :=
+  ((List.Ico 1 n).map fun i => if i ∈ S then b else a).prod
+
+theorem abWord_def (a b : M) (n : ℕ) (S : Finset ℕ) :
+    abWord a b n S = ((List.Ico 1 n).map fun i => if i ∈ S then b else a).prod := by
+  rw [abWord]
+
+/-- The word of the empty set is a power of `a`. -/
+@[simp]
+theorem abWord_empty (a b : M) (n : ℕ) : abWord a b n ∅ = a ^ (n - 1) := by
+  simp [abWord_def]
+
+/-- The word `abWord a b n S` only depends on the elements of `S` in `(0, n)`. -/
+theorem abWord_congr (a b : M) {n : ℕ} {S T : Finset ℕ} (h : ∀ i ∈ Ioo 0 n, i ∈ S ↔ i ∈ T) :
+    abWord a b n S = abWord a b n T := by
+  rw [abWord_def, abWord_def]
+  congr 1
+  refine List.map_congr_left fun i hi => ?_
+  simp only [h i (mem_Ioo.2 (List.Ico.mem.1 hi))]
+
+/-- Restricting `S` to `(0, n)` does not change its word. -/
+@[simp]
+theorem abWord_inter_Ioo (a b : M) (n : ℕ) (S : Finset ℕ) :
+    abWord a b n (S ∩ Ioo 0 n) = abWord a b n S :=
+  abWord_congr a b fun _ hi => by simp [mem_Ioo.1 hi]
+
+/-- Monoid homomorphisms act on words letter by letter. -/
+@[simp]
+theorem map_abWord {F : Type*} [FunLike F M N] [MonoidHomClass F M N] (φ : F) (a b : M) (n : ℕ)
+    (S : Finset ℕ) : φ (abWord a b n S) = abWord (φ a) (φ b) n S := by
+  simp only [abWord_def, map_list_prod, List.map_map, Function.comp_def, apply_ite φ]
+
+/-- If `m ∈ (0, n)` is larger than every element of `S`, then the word of `insert m S` is the word
+of `S` of length `m - 1`, followed by `b` and by a power of `a`. -/
+theorem abWord_insert_of_lt (a b : M) {m n : ℕ} {S : Finset ℕ} (hm : 0 < m) (hmn : m < n)
+    (hS : ∀ i ∈ S, i < m) :
+    abWord a b n (insert m S) = abWord a b m S * b * a ^ (n - m - 1) := by
+  have hIco : List.Ico 1 n = List.Ico 1 m ++ m :: List.Ico (m + 1) n := by
+    rw [← List.Ico.eq_cons hmn, List.Ico.append_consecutive hm hmn.le]
+  have hlt : ∀ i ∈ List.Ico 1 m,
+      (if i ∈ insert m S then b else a) = if i ∈ S then b else a := fun i hi => by
+    simp [(List.Ico.mem.1 hi).2.ne]
+  have hgt : ∀ i ∈ List.Ico (m + 1) n, (if i ∈ insert m S then b else a) = a := fun i hi => by
+    have hmi : m < i := (List.Ico.mem.1 hi).1
+    have hiS : i ∉ S := fun h => hmi.not_gt (hS i h)
+    simp [hmi.ne', hiS]
+  simp [abWord_def, hIco, List.map_congr_left hlt, List.map_congr_left hgt, mul_assoc,
+    Nat.sub_sub, -mem_insert, mem_insert_self]
+
+end Monoid
+
+/-- For `S ⊆ (0, n)`, substituting `a + b` for `a` in the word of `S` gives the sum of the words of
+all sets `T` with `S ⊆ T ⊆ (0, n)`. -/
+theorem abWord_add_self_left {A : Type*} [Semiring A] (a b : A) {n : ℕ} {S : Finset ℕ}
+    (hS : S ⊆ Ioo 0 n) : abWord (a + b) b n S = ∑ T ∈ Icc S (Ioo 0 n), abWord a b n T := by
+  have hIoo : (List.Ico 1 n).toFinset = Ioo 0 n := by
+    rw [Nat.Ioo_eq_range', List.toFinset_eq]
+    simp [List.Ico]
+  have h : abWord (a + b) b n S =
+      ((List.Ico 1 n).map fun i => (if i ∈ S then 0 else a) + b).prod := by
+    rw [abWord_def]
+    congr 2 with i
+    split_ifs <;> simp
+  rw [h, List.prod_map_add_eq_sum_powerset (List.Ico.nodup 1 n), hIoo]
+  symm
+  refine sum_subset_zero_on_sdiff (fun T hT => mem_powerset.2 (mem_Icc.1 hT).2) (fun T hT => ?_)
+    fun T hT => ?_
+  · simp only [mem_sdiff, mem_powerset, mem_Icc, not_and'] at hT
+    obtain ⟨i, hiS, hiT⟩ := not_subset.1 (hT.2 hT.1)
+    refine List.prod_eq_zero (List.mem_map.2 ⟨i, ?_, by simp [hiS, hiT]⟩)
+    rw [← List.mem_toFinset, hIoo]
+    exact hS hiS
+  · rw [abWord_def]
+    congr 2 with i
+    by_cases hi : i ∈ T
+    · simp [hi]
+    · have hiS : i ∉ S := fun h => hi ((mem_Icc.1 hT).1 h)
+      simp [hi, hiS]
+
+end Words
+
+section FlagVectors
+
+variable (P : Type*) [PartialOrder P] [GradeOrder ℕ P]
+
+/-- The substitution `a ↦ a + b` turns the generating function of the flag h-vector into that of
+the flag f-vector: `∑_S β(S) u_S(a + b, b) = ∑_S α(S) u_S(a, b)`, with `S` ranging over the subsets
+of `(0, n)`. -/
+theorem sum_flagH_smul_abWord_add_self_left {A : Type*} [Ring A] (a b : A) (n : ℕ) :
+    ∑ S ∈ (Ioo 0 n).powerset, flagH P S • abWord (a + b) b n S =
+      ∑ S ∈ (Ioo 0 n).powerset, flagF P S • abWord a b n S := by
+  calc _ = ∑ S ∈ (Ioo 0 n).powerset, ∑ T ∈ Icc S (Ioo 0 n), flagH P S • abWord a b n T :=
+        sum_congr rfl fun S hS => by rw [abWord_add_self_left a b (mem_powerset.1 hS), smul_sum]
+    _ = ∑ T ∈ (Ioo 0 n).powerset, ∑ S ∈ T.powerset, flagH P S • abWord a b n T :=
+        (sum_powerset_sum_powerset_eq_sum_powerset_sum_Icc _ _).symm
+    _ = _ := sum_congr rfl fun T _ => by rw [← sum_smul, sum_powerset_flagH, natCast_zsmul]
+
+/-- The **ab-index** of a bounded graded poset `P` of rank `n = grade ℕ ⊤`, with coefficients
+in `R`: the noncommutative polynomial `∑_{S ⊆ (0, n)} β(S) u_S` in the letters `a = ι 0` and
+`b = ι 1`, where `β` is the flag h-vector of `P`. -/
+noncomputable def abIndex (R : Type*) [CommRing R] [OrderTop P] : FreeAlgebra R (Fin 2) :=
+  ∑ S ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset,
+    flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S
+
+theorem abIndex_def (R : Type*) [CommRing R] [OrderTop P] :
+    abIndex P R = ∑ S ∈ (Ioo 0 (grade ℕ (⊤ : P))).powerset,
+      flagH P S • abWord (FreeAlgebra.ι R 0) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P)) S := by
+  rw [abIndex]
+
+end FlagVectors
+
+section ChainSums
+
+variable {P A : Type*} [PartialOrder P] [LocallyFiniteOrder P] [DecidableEq P]
+  [GradeMinOrder ℕ P] [Semiring A]
+
+/-- The sum of the words `abWord a b (grade ℕ u) (C.image (grade ℕ))` over the chains `C` from `⊥`
+to `u`. For a chain `⊥ = t₀ < t₁ < ⋯ < t_k = u` with steps of heights `r₁, …, r_k ≥ 1`, this word
+is `a ^ (r₁ - 1) * b * a ^ (r₂ - 1) * b * ⋯ * b * a ^ (r_k - 1)`. -/
+noncomputable def abChainSum [OrderBot P] (a b : A) (u : P) : A :=
+  ∑ C ∈ chainsBetween ⊥ u, abWord a b (grade ℕ u) (C.image (grade ℕ))
+
+theorem abChainSum_def [OrderBot P] (a b : A) (u : P) :
+    abChainSum a b u = ∑ C ∈ chainsBetween ⊥ u, abWord a b (grade ℕ u) (C.image (grade ℕ)) := by
+  rw [abChainSum]
+
+@[simp]
+theorem abChainSum_bot [OrderBot P] (a b : A) : abChainSum a b (⊥ : P) = 1 := by
+  simp [abChainSum_def, chainsBetween_self, abWord_def, List.Ico.eq_nil_of_le]
+
+/-- The word of a chain from `⊥` to `y < u`, extended by the step from `y` to `u`. -/
+private theorem abWord_image_insert [OrderBot P] (a b : A) {y u : P} (hy : ⊥ < y) (hyu : y < u)
+    {D : Finset P} (hD : D ∈ chainsBetween ⊥ y) :
+    abWord a b (grade ℕ u) ((insert u D).image (grade ℕ)) =
+      abWord a b (grade ℕ y) (D.image (grade ℕ)) * b * a ^ (grade ℕ u - grade ℕ y - 1) := by
+  obtain ⟨hsub, -, -, hyD⟩ := mem_chainsBetween.1 hD
+  have hlt : ∀ i ∈ (D.erase y).image (grade ℕ), i < grade ℕ y := by
+    intro i hi
+    obtain ⟨z, hz, rfl⟩ := mem_image.1 hi
+    exact grade_strictMono
+      ((mem_Icc.1 (hsub (mem_of_mem_erase hz))).2.lt_of_ne (ne_of_mem_erase hz))
+  have hpos : 0 < grade ℕ y := by
+    simpa using (grade_strictMono hy : grade ℕ (⊥ : P) < grade ℕ y)
+  have hD' : D.image (grade ℕ) = insert (grade ℕ y) ((D.erase y).image (grade ℕ)) := by
+    rw [← image_insert, insert_erase hyD]
+  rw [image_insert, abWord_congr a b (T := D.image (grade ℕ)) fun i hi => by
+      simp [(mem_Ioo.1 hi).2.ne], hD', abWord_insert_of_lt a b hpos (grade_strictMono hyu) hlt]
+  congr 2
+  exact abWord_congr a b fun i hi => by simp [(mem_Ioo.1 hi).2.ne]
+
+/-- Removing the last step of a chain gives a recursion for the sums of the words of chains: for
+`u ≠ ⊥`, either the chain has a single step, or its last step starts at some `t ∈ (⊥, u)`. -/
+theorem abChainSum_eq_add_sum_Ioo [OrderBot P] (a b : A) {u : P} (hu : u ≠ ⊥) :
+    abChainSum a b u = a ^ (grade ℕ u - 1) +
+      ∑ t ∈ Ioo ⊥ u, abChainSum a b t * b * a ^ (grade ℕ u - grade ℕ t - 1) := by
+  rw [abChainSum_def, sum_chainsBetween_eq_sum_Ico hu.symm,
+    ← insert_left_Ioo (bot_lt_iff_ne_bot.2 hu), sum_insert left_notMem_Ioo]
+  congr 1
+  · rw [chainsBetween_self, sum_singleton, ← abWord_empty a b]
+    exact abWord_congr a b fun i hi => by simp [(mem_Ioo.1 hi).1.ne', (mem_Ioo.1 hi).2.ne]
+  · refine sum_congr rfl fun t ht => ?_
+    rw [abChainSum_def, sum_mul, sum_mul]
+    exact sum_congr rfl fun D hD =>
+      abWord_image_insert a b (mem_Ioo.1 ht).1 (mem_Ioo.1 ht).2 hD
+
+/-- The ab-index of a finite bounded graded poset is the sum, over the chains
+`⊥ = t₀ < t₁ < ⋯ < t_k = ⊤`, of the products
+`(a - b) ^ (r₁ - 1) * b * (a - b) ^ (r₂ - 1) * b * ⋯ * b * (a - b) ^ (r_k - 1)`, where `r_i` is the
+difference of the grades of `t_i` and `t_{i-1}`. -/
+theorem abIndex_eq_abChainSum (R : Type*) [CommRing R] [BoundedOrder P] :
+    abIndex P R =
+      abChainSum (FreeAlgebra.ι R 0 - FreeAlgebra.ι R 1) (FreeAlgebra.ι R (1 : Fin 2)) (⊤ : P) := by
+  have h := sum_flagH_smul_abWord_add_self_left P
+    (FreeAlgebra.ι R (0 : Fin 2) - FreeAlgebra.ι R 1) (FreeAlgebra.ι R 1) (grade ℕ (⊤ : P))
+  rw [sub_add_cancel] at h
+  rw [abIndex_def, h, ← sum_chainsBetween_bot_top_eq_sum_flagF_smul, abChainSum_def]
+  simp
+
+end ChainSums
+
+end TauCeti

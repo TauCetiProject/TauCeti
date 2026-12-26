@@ -21,6 +21,7 @@ import TauCeti.Algebra.Category.ModuleCat.Quotient
 import TauCeti.Algebra.Homology.Homotopy
 import TauCeti.Algebra.Homology.DerivedCategory.KInjective.Single
 import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
+import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 import TauCeti.Algebra.Homology.ModuleCat.KInjective.Flat
 import TauCeti.CategoryTheory.Adjunction.Additive
 import TauCeti.CategoryTheory.Monoidal.Closed.Swap
@@ -94,6 +95,9 @@ this are:
 * `TauCeti.derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp`,
   `TauCeti.isIso_derivedCompletionAtUnit_app_iff`: the universal property of the derived
   completion, and its unit is an isomorphism exactly on derived `S`-complete objects.
+* `TauCeti.derivedCompletionAtIsoOfMappingCone`: an endofunctor `G` of `D(A)` with a natural map
+  `M ⟶ G M` is the derived completion if this map is the inclusion into the cone of evaluation at
+  `1` on K-injective complexes of injective modules.
 * `TauCeti.derivedCompletionAt_obj`, `TauCeti.derivedCompletionAtUnit_app`: the derived
   completion of `M` is the cone of evaluation at `1` on the K-injective replacement of `M`, and its
   unit is the inclusion of that replacement into the cone.
@@ -141,6 +145,17 @@ lemma localizationEval_app_apply (Y : ModuleCat.{u} A)
     (φ : (ihom (ModuleCat.of A (Localization S))).obj Y) :
     dsimp% (localizationEval S).app Y φ = φ.hom 1 :=
   (rfl)
+
+variable {S} in
+/-- Restriction along a map of `A`-algebras `T⁻¹A → S⁻¹A` does not change evaluation at `1`. -/
+theorem localizationEval_app_ofHom_comp {T : Submonoid A}
+    (f : Localization T →ₐ[A] Localization S) {Y : ModuleCat.{u} A}
+    (φ : ModuleCat.of A (Localization S) ⟶ Y) :
+    dsimp% (localizationEval T).app Y (ModuleCat.ofHom f.toLinearMap ≫ φ) =
+      (localizationEval S).app Y φ :=
+  -- The composite sends `1` to `φ (f 1)`, by `ModuleCat.hom_comp` and `ModuleCat.hom_ofHom`.
+  (localizationEval_app_apply T Y _).trans
+    ((congrArg φ.hom (map_one f)).trans (localizationEval_app_apply S Y φ).symm)
 
 /-- An element `Φ` of `Hom_A(S⁻¹A, Hom_A(S⁻¹A, Y))` satisfies `Φ x y = Φ 1 (x * y)`. -/
 private lemma apply_apply_eq (Y : ModuleCat.{u} A)
@@ -659,6 +674,69 @@ theorem derivedCompletionAtCompIsoOfLE_inv_app {T : Submonoid A} (h : T ≤ S)
     (derivedCompletionAtCompIsoOfLE h).inv.app M =
       (derivedCompletionAt T).map ((derivedCompletionAtUnit S).app M) := by
   simp [derivedCompletionAtCompIsoOfLE]
+
+section Recognition
+
+variable (S) {G : DerivedCategory (ModuleCat.{u} A) ⥤ DerivedCategory (ModuleCat.{u} A)}
+  (η : 𝟭 _ ⟶ G)
+  (h : ∀ (J : CochainComplex (ModuleCat.{u} A) ℤ) [∀ n, Injective (J.X n)] [J.IsKInjective],
+    ∃ e : Q.obj (mappingCone (localizationEvalComplex S J)) ≅ G.obj (Q.obj J),
+      Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ e.hom = η.app (Q.obj J))
+
+include h in
+/-- If `η : M ⟶ G M` is the inclusion into the cone of evaluation at `1` on K-injective complexes of
+injective modules, then it has the universal property of the derived completion at `S`. -/
+private theorem derivedCompleteAt_and_bijective_of_mappingCone
+    (M : DerivedCategory (ModuleCat.{u} A)) :
+    derivedCompleteAt S (G.obj M) ∧ ∀ N, derivedCompleteAt S N →
+      Function.Bijective fun f : G.obj M ⟶ N ↦ η.app M ≫ f := by
+  -- Replace `M` by a K-injective complex `J` of injective modules.
+  obtain ⟨J, _, _, ⟨i⟩⟩ : ∃ J : CochainComplex (ModuleCat.{u} A) ℤ, (∀ n, Injective (J.X n)) ∧
+      J.IsKInjective ∧ Nonempty (M ≅ Q.obj J) :=
+    ⟨(injectiveReplacement (ModuleCat.{u} A)).obj (Q.objPreimage M), inferInstance, inferInstance,
+      ⟨(Q.objObjPreimageIso M).symm ≪≫
+        asIso (Q.map ((ιInjectiveReplacement (ModuleCat.{u} A)).app (Q.objPreimage M)))⟩⟩
+  obtain ⟨e, he⟩ := h J
+  -- Up to isomorphism, `η.app M` is the inclusion of `J` into the cone.
+  obtain ⟨e', he'⟩ : ∃ e' : Q.obj (mappingCone (localizationEvalComplex S J)) ≅ G.obj M,
+      i.hom ≫ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ e'.hom = η.app M := by
+    refine ⟨e ≪≫ (G.mapIso i).symm, ?_⟩
+    rw [Iso.trans_hom, reassoc_of% he, ← Category.assoc]
+    exact (Iso.comp_inv_eq (G.mapIso i)).2 (η.naturality i.hom)
+  refine ⟨(derivedCompleteAt S).prop_of_iso e' (derivedCompleteAt_Q_obj_mappingCone S J),
+    fun N hN ↦ ?_⟩
+  have hfun : (fun f : G.obj M ⟶ N ↦ η.app M ≫ f) = i.symm.homFromEquiv ∘
+      (fun g ↦ Q.map (mappingCone.inr (localizationEvalComplex S J)) ≫ g) ∘
+        e'.symm.homFromEquiv := by
+    funext f
+    simp [← he']
+  exact hfun ▸ i.symm.homFromEquiv.bijective.comp
+    ((hN.bijective_Q_map_mappingCone_inr_comp J).comp e'.symm.homFromEquiv.bijective)
+
+/-- **Recognition of the derived completion.** Let `G` be an endofunctor of `D(A)` with a natural
+map `η : M ⟶ G M`. If, for every K-injective complex `J` of injective modules, `η` is isomorphic to
+the inclusion of `J` into the cone of evaluation at `1`, `Hom_A(S⁻¹A, J) ⟶ J`, then `G` is the
+derived completion at `S`. The isomorphisms for the individual `J` need not be natural. -/
+def derivedCompletionAtIsoOfMappingCone : derivedCompletionAt S ≅ G :=
+  have H := derivedCompleteAt_and_bijective_of_mappingCone S η h
+  ObjectProperty.leftAdjointUniqOfEq (reflectorAdjunction _)
+      (ObjectProperty.adjunctionOfBijectiveComp η (fun M ↦ (H M).1) fun M N hN ↦ (H M).2 N hN)
+      rfl ≪≫
+    (derivedCompleteAt S).liftCompιIso _ _
+
+/-- Under `derivedCompletionAtIsoOfMappingCone`, the unit of the derived completion at `S` is the
+given natural map `η`. -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoOfMappingCone_hom_app
+    (M : DerivedCategory (ModuleCat.{u} A)) :
+    (derivedCompletionAtUnit S).app M ≫ (derivedCompletionAtIsoOfMappingCone S η h).hom.app M =
+      η.app M := by
+  -- The second isomorphism `P.lift G _ ⋙ P.ι ≅ G` has identity components.
+  refine (congrArg _ (Category.comp_id _)).trans ?_
+  exact (ObjectProperty.unit_app_comp_leftAdjointUniqOfEq_hom_app _ _ _ M).trans
+    (ObjectProperty.adjunctionOfBijectiveComp_unit_app _ _ _ M)
+
+end Recognition
 
 end Derived
 

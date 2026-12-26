@@ -9,8 +9,10 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
+public import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 import Mathlib.Algebra.Group.End
 import TauCeti.Algebra.Polynomial.Laurent.Detection
+import TauCeti.Algebra.Polynomial.Laurent.Coeff
 
 /-!
 # Polynomial and Laurent-valued points of a bialgebra
@@ -33,8 +35,10 @@ The antipode gives inverses of points and hence conjugation by the generic point
 
 * `TauCeti.Cocharacter.constPoint` and `TauCeti.Cocharacter.constPolyPoint`: constant points.
 * `TauCeti.Cocharacter.ofPolyPoint`: inclusion of polynomial-valued points into Laurent-valued
-  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective`.
-* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin.
+  points, with injectivity given by `TauCeti.Cocharacter.ofPolyPoint_injective` and image by
+  `TauCeti.Cocharacter.exists_ofPolyPoint_eq_iff`.
+* `TauCeti.Cocharacter.evalZeroPoint`: evaluation of polynomial-valued points at the origin, which
+  is the constant Laurent coefficient (`WithConv.coeff_zero_ofPolyPoint_ofConv_apply`).
 * `TauCeti.Cocharacter.pointsHom` and `TauCeti.Cocharacter.genericPoint`: the map from
   multiplicative-group points and its generic value, which determines the cocharacter
   (`TauCeti.Cocharacter.genericPoint_injective`). Over a domain, so does its value at one unit of
@@ -56,6 +60,8 @@ The antipode gives inverses of points and hence conjugation by the generic point
   (`BialgHom.conjugate_ofConv_groupLike`).
 * `TauCeti.Cocharacter.mapValue_ofPolyPoint` and `TauCeti.Cocharacter.mapValue_evalZeroPoint`:
   naturality of inclusion and evaluation.
+* `WithConv.comap_antipodeAlgHom_polynomialSubalgebra`: the inverse image under the antipode
+  of the polynomial locus of a point is the polynomial locus of its inverse.
 -/
 
 public section
@@ -238,6 +244,28 @@ variable (A) in
 theorem ofPolyPoint_injective :
     Function.Injective (ofPolyPoint (R := R) (H := H) A) :=
   AlgHom.mapValue_injective Polynomial.toLaurent_injective
+
+/-- A point over `A[T;T⁻¹]` comes from a point over `A[X]` exactly when all its negative
+coefficients vanish. -/
+theorem exists_ofPolyPoint_eq_iff {p : WithConv (H →ₐ[R] LaurentPolynomial A)} :
+    (∃ F : WithConv (H →ₐ[R] Polynomial A), ofPolyPoint A F = p) ↔
+      ∀ h : H, ∀ n : ℤ, n < 0 → (p.ofConv h).coeff n = 0 := by
+  rw [← exists_algHom_toLaurent_comp_eq_iff]
+  constructor
+  · rintro ⟨F, rfl⟩
+    exact ⟨F.ofConv, by rw [ofPolyPoint_apply, ofConv_toConv]⟩
+  · rintro ⟨F, hF⟩
+    exact ⟨toConv F, by rw [ofPolyPoint_apply, ofConv_toConv, hF, toConv_ofConv]⟩
+
+/-- The constant coefficient of the point over `A[T;T⁻¹]` induced by a point over `A[X]` is the
+value of that point at the origin. -/
+@[simp]
+theorem _root_.WithConv.coeff_zero_ofPolyPoint_ofConv_apply (F : WithConv (H →ₐ[R] Polynomial A))
+    (h : H) : ((ofPolyPoint A F).ofConv h).coeff 0 = (evalZeroPoint A F).ofConv h := by
+  simp only [ofPolyPoint_apply, evalZeroPoint_apply, ofConv_toConv, AlgHom.comp_apply,
+    AlgHom.restrictScalars_apply, Polynomial.coe_toLaurentAlg, Polynomial.coe_aeval_eq_eval,
+    ← Polynomial.coeff_zero_eq_eval_zero]
+  exact LaurentPolynomial.coeff_toLaurent_natCast (F.ofConv h) 0
 
 variable (A) in
 /-- A constant point over `A[X]` induces the constant point over `A[T;T⁻¹]`. -/
@@ -512,3 +540,20 @@ theorem mapDomain_evalZeroPoint (φ : H →ₐc[R] K)
   simp [evalZeroPoint_apply, BialgHom.mapDomain_apply]
 
 end BialgHom
+
+namespace WithConv
+
+variable {R H A : Type*} [CommSemiring R] [CommSemiring H] [HopfAlgebra R H]
+  [CommSemiring A] [Algebra R A]
+
+/-- The antipode pulls the subalgebra where a Laurent-valued point takes polynomial values
+back to the corresponding subalgebra for its inverse. -/
+@[simp]
+theorem comap_antipodeAlgHom_polynomialSubalgebra (f : WithConv (H →ₐ[R] LaurentPolynomial A)) :
+    f.ofConv.polynomialSubalgebra.comap (HopfAlgebra.antipodeAlgHom R H) =
+      (f⁻¹).ofConv.polynomialSubalgebra := by
+  ext h
+  simp only [Subalgebra.mem_comap, AlgHom.mem_polynomialSubalgebra,
+    HopfAlgebra.antipodeAlgHom_apply, algHom_inv_apply]
+
+end WithConv

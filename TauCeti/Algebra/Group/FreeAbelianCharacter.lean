@@ -14,6 +14,7 @@ public import Mathlib.Algebra.Group.TypeTags.Hom
 public import Mathlib.Data.Int.Cast.Lemmas
 import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+import TauCeti.Algebra.Group.Subgroup.Closure
 
 /-!
 # Characters of a free abelian group
@@ -170,12 +171,9 @@ theorem freeAbelianCharEquiv_comp {N : Type*} [CommGroup N] (ψ : M →* N)
 theorem closure_range_ofAdd_single :
     Subgroup.closure (Set.range fun i : σ ↦ Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))) =
       ⊤ := by
-  -- The standard basis spans `σ →₀ ℤ`; move its span to a subgroup of `Multiplicative`.
-  have h := congrArg (·.toAddSubgroup.toSubgroup) (Finsupp.basisSingleOne (R := ℤ) (ι := σ)).span_eq
-  rw [Submodule.span_int_eq_addSubgroupClosure, AddSubgroup.toSubgroup_closure] at h
-  -- The preimage under `toAdd` of the basis is the range of `ofAdd ∘ single · 1`.
-  simpa [← Multiplicative.ofAdd_symm_eq, ← Equiv.image_eq_preimage_symm, ← Set.range_comp,
-    Function.comp_def] using h
+  apply (Subgroup.closure_range_ofAdd_comp_eq_top_iff (fun i : σ ↦ Finsupp.single i (1 : ℤ))).mpr
+  have h := congrArg (·.toAddSubgroup) (Finsupp.basisSingleOne (R := ℤ) (ι := σ)).span_eq
+  simpa [Submodule.span_int_eq_addSubgroupClosure] using h
 
 /-- **Induction on the free abelian group** `Multiplicative (σ →₀ ℤ)`: a property of its elements
 that holds for the standard generators and is stable under `1`, products and inverses holds
