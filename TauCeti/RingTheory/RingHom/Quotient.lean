@@ -56,8 +56,8 @@ instance Algebra.Etale.quotient_map {R S : Type*} [CommRing R] [CommRing S] [Alg
     [Algebra.Etale R S] (I : Ideal R) : Algebra.Etale (R ⧸ I) (S ⧸ I.map (algebraMap R S)) :=
   .of_equiv (Algebra.TensorProduct.quotIdealMapEquivQuotTensor S I).symm
 
-/-- If `f : R →+* S` is étale, then so is `R ⧸ I → S ⧸ J` for any ideal `J` equal to `I S`. Unlike in
-`RingHom.IsStableUnderBaseChange.quotientMap_of_eq_map`, the rings may live in different
+/-- If `f : R →+* S` is étale, then so is `R ⧸ I → S ⧸ J` for any ideal `J` equal to `I S`. Unlike
+in `RingHom.IsStableUnderBaseChange.quotientMap_of_eq_map`, the rings may live in different
 universes. -/
 theorem RingHom.Etale.quotientMap {R S : Type*} [CommRing R] [CommRing S] {f : R →+* S}
     (hf : f.Etale) {I : Ideal R} {J : Ideal S} (hJ : J = I.map f) {h : I ≤ J.comap f} :

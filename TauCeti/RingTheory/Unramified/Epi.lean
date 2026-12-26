@@ -42,7 +42,8 @@ not all of them are constants.
   nilpotent is a quotient of the base ring.
 * `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_isNilpotent_sub`,
   `Algebra.FormallyUnramified.surjective_algebraMap_of_forall_exists_pow_mem_range`: the cases of an
-  algebra whose elements are scalars up to nilpotents, respectively have `p`-powers that are scalars.
+  algebra whose elements are scalars up to nilpotents, respectively have `p`-powers which are
+  scalars.
 * `RingHom.map_mem_of_formallyUnramified_of_forall_exists_isNilpotent_sub`: the statement on
   subrings.
 -/
