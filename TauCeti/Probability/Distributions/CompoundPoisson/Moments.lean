@@ -9,11 +9,13 @@ public import TauCeti.Probability.Distributions.CompoundPoisson.Basic
 public import TauCeti.Probability.Moments.ConvolutionPower
 public import TauCeti.Probability.Moments.Mixture
 public import TauCeti.Probability.Moments.Covariance.Basic
+import TauCeti.Probability.HasLaw
 
 /-!
 # Absolute moments, means and covariances of compound Poisson laws
 
-A compound Poisson sum of rate `r` and jump law `μ` has mean `r • ∫ x, x ∂μ`.
+The integral of the identity against the compound Poisson law of rate `r` and jump law `μ` is
+`r • ∫ x, x ∂μ`; this is the mean when the jump mean exists.
 Its covariance is `r` times the jump's uncentered second moment: the randomness of the
 number of jumps contributes the product of the jump means in addition to the jump covariance.
 In particular, its scalar variance is `r * ∫ x, x ^ 2 ∂μ`.
@@ -144,12 +146,14 @@ theorem memLp_two_id_compoundPoissonMeasure (hμ : MemLp id 2 μ) (r : ℝ≥0) 
 variable [NormedSpace ℝ E]
   {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → E} {r : ℝ≥0}
 
-/-- A compound Poisson random variable has mean equal to the rate times the jump mean. -/
-theorem integral_of_hasLaw_compoundPoissonMeasure (hμ : Integrable id μ)
+/-- The integral of a compound Poisson random variable is the rate times the integral of the
+identity against the jump law. When the jump mean exists, this says that the mean of the variable is
+the rate times the jump mean. No integrability is assumed: the Bochner integral of a non-integrable
+function is `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_compoundPoissonMeasure
     (hX : HasLaw X (compoundPoissonMeasure r μ) P) :
     ∫ ω, X ω ∂P = (r : ℝ) • ∫ x, x ∂μ := by
-  simpa only [Function.id_comp, id_eq, integral_id_compoundPoissonMeasure] using
-    hX.integral_comp (integrable_id_compoundPoissonMeasure hμ r).aestronglyMeasurable
+  rw [hX.integral_eq', integral_id_compoundPoissonMeasure]
 
 end Normed
 

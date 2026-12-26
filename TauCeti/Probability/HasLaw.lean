@@ -66,6 +66,8 @@ representations.
   equivalence;
 * `ProbabilityTheory.HasLaw.ae` — almost-everywhere properties of a law transfer to any random
   variable with that law, without requiring the property to be measurable;
+* `ProbabilityTheory.HasLaw.integral_eq'` — the integral of a random
+  variable is the integral of the identity against its law, with no second countability assumed;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
 * `ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul` — a random variable whose law is
@@ -201,6 +203,17 @@ theorem _root_.ProbabilityTheory.HasLaw.measureReal_le_eq_cdf
     P.real {ω | X ω ≤ x} = cdf ν x := by
   rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Set.Iic_def,
     ← cdf_eq_real]
+
+/-- The integral of a random variable is the integral of the identity against its law. Unlike
+`ProbabilityTheory.HasLaw.integral_eq`, this needs no second countability of the codomain. If the
+random variable is not integrable, both sides are `0`. -/
+theorem _root_.ProbabilityTheory.HasLaw.integral_eq' {Ω E : Type*}
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {P : Measure Ω} {μ : Measure E} {X : Ω → E} (hX : HasLaw X μ P) :
+    ∫ ω, X ω ∂P = ∫ x, x ∂μ :=
+  @IdentDistrib.integral_eq Ω E E _ _ (borel E) P μ X id _ _ (@BorelSpace.mk E _ (borel E) rfl)
+    (@IdentDistrib.comp Ω E E E _ _ _ (borel E) P μ X id id
+      (hX.identDistrib HasLaw.id) (measurable_id'' OpensMeasurableSpace.borel_le))
 
 /-- Integrability of a measurable observable under a random variable is equivalent to its
 integrability under the variable's law. -/
