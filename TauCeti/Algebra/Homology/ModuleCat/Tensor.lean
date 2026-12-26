@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
+public import Mathlib.Algebra.Homology.Additive
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
@@ -28,6 +30,10 @@ regroups `(x ⊗ y) ⊗ z` as `x ⊗ (y ⊗ z)` with no sign. Morphisms out of a
 are determined by their values on such pure tensors.
 
 ## Main results
+
+* `TauCeti.tensorRight_mapHomologicalComplex_map_f_tmul` and
+  `TauCeti.mapHomologicalComplex_tensorRight_app_f_tmul`: termwise tensoring of a complex
+  with a module acts on the first and second factors respectively.
 
 * `HomologicalComplex.ι_tensorHom_apply`: the tensor product of two morphisms of complexes of
   modules on a pure tensor in a homogeneous summand.
@@ -58,6 +64,28 @@ public section
 open CategoryTheory MonoidalCategory
 
 universe v
+
+namespace TauCeti
+
+open scoped TensorProduct
+
+variable {R : Type v} [CommRing R] {N : ModuleCat.{v} R} {ι : Type*} {c : ComplexShape ι}
+
+/-- Tensoring a morphism of complexes on the right acts on the first factor in each degree. -/
+lemma tensorRight_mapHomologicalComplex_map_f_tmul {K L : HomologicalComplex (ModuleCat.{v} R) c}
+    (N : ModuleCat.{v} R) (f : K ⟶ L) (n : ι) (x : K.X n) (y : N) :
+    ((((tensorRight N).mapHomologicalComplex c).map f).f n).hom (x ⊗ₜ[R] y) =
+      (f.f n).hom x ⊗ₜ[R] y :=
+  ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _
+
+/-- A map of coefficient modules acts on the second factor in each degree. -/
+lemma mapHomologicalComplex_tensorRight_app_f_tmul {N' : ModuleCat.{v} R} (ψ : N ⟶ N')
+    (K : HomologicalComplex (ModuleCat.{v} R) c) (n : ι) (x : K.X n) (y : N) :
+    (((NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) c).app K).f n).hom
+        (x ⊗ₜ[R] y) = x ⊗ₜ[R] ψ.hom y :=
+  ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _
+
+end TauCeti
 
 namespace HomologicalComplex
 

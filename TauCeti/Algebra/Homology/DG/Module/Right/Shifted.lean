@@ -16,6 +16,27 @@ public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Cohomology
 The degree-`n` term of `TauCeti.shiftedModuleComplex hM p` is the homogeneous component
 of degree `n + p`. Its cohomology identifies with the corresponding piece of the intrinsic
 cohomology of the module, naturally in morphisms of DG right modules.
+
+## Main definitions
+
+* `TauCeti.shiftedModuleComplex hM p`: the complex `ℳ`, reindexed so that its degree-`n` term is
+  `ℳ (n + p)`.
+* `TauCeti.shiftedModuleComplexHomologyEquiv`: the cohomology of `shiftedModuleComplex hM p` in
+  degree `n` is `H^{n + p}(ℳ)`.
+* `TauCeti.shiftedModuleComplexMap`: the morphism of shifted module complexes induced by a
+  morphism of DG right modules.
+* `TauCeti.shiftedModuleComplexHomologySubEquiv`: the identification in degree `k - p`
+  with `H^k(ℳ)`.
+
+## Main results
+
+* `TauCeti.shiftedModuleComplexHomologyEquiv_homologyπ`: the identification sends the class of a
+  cycle to its class in `H(ℳ)`, and `TauCeti.shiftedModuleComplexHomologyEquiv_symm_mk`: its
+  inverse sends the class of a homogeneous cycle of `ℳ` to the class of the corresponding cycle.
+* `TauCeti.isZero_shiftedModuleComplex_homology_iff`: the cohomology of the shifted complex
+  vanishes in degree `n` exactly when `H^{n + p}(ℳ)` does.
+* `TauCeti.shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap`: on
+  cohomology, `shiftedModuleComplexMap` is the map induced by the morphism of DG right modules.
 -/
 
 public section

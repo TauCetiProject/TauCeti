@@ -29,6 +29,11 @@ generators of degree one into the degree-one piece preserves every degree.
 
 ## Main results
 
+* `TauCeti.isHomogeneous_map_decomposeTensor`: the tensor product of a homogeneous linear map with
+  a linear map of coefficient modules is homogeneous.
+* `TauCeti.rTensor_map_apply_of_mem_decomposeTensor`:
+  `g ⊗ ψ` commutes with `dM ⊗ id` and `dM' ⊗ id` on homogeneous elements when `g`
+  commutes with `dM` and `dM'` there.
 * `TauCeti.DirectSum.tmul_mem_decomposeTensor`: a pure tensor with homogeneous left factor is
   homogeneous of the same degree, and `TauCeti.DirectSum.decomposeTensor_le`: a submodule contains
   the `i`-th piece as soon as it contains these pure tensors.

@@ -115,9 +115,8 @@ omit [DecidableEq P] in
 private theorem injective_rTensor_subtype_rowFiniteIndexGrading [DirectSum.Decomposition ℳ]
     (p n : ℤ) : Function.Injective ((rowFiniteIndexGrading ℳ ind p n).subtype.rTensor N) := by
   obtain ⟨r, hr⟩ := exists_comp_subtype_rowFiniteIndexGrading_eq_id ℳ ind p n
-  refine Function.LeftInverse.injective (g := r.rTensor N) fun z ↦ ?_
-  rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hr, LinearMap.rTensor_id,
-    LinearMap.id_apply]
+  exact LinearMap.injective_of_comp_eq_id _ (r.rTensor N)
+    (by rw [← LinearMap.rTensor_comp, hr, LinearMap.rTensor_id])
 
 private theorem finsuppLeft_tmul_mem_rowFiniteTotalGrading {n : ℤ} {f : P →₀ M}
     (hf : f ∈ rowFiniteTotalGrading ℳ ind n) (y : N) :
@@ -199,6 +198,8 @@ def coefficientCochainComplexRTensorIso :
 
 /-- The value of `TauCeti.RowFiniteTwistingCocycle.coefficientCochainComplexRTensorIso` on a pure
 tensor. -/
+-- No `@[simp]`: `simpNF` reduces the tensor source via `mapHomologicalComplex_obj_X`,
+-- `flip_obj_obj` and `curriedTensor_obj_obj` before this rule can match.
 theorem coefficientCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply (n : ℤ)
     (f : (m.coefficientCochainComplex hM).X n) (y : N) (x : P) :
     (m.coefficientCochainComplexXEquiv (hM.rTensor N) n
@@ -239,6 +240,8 @@ def indexCochainComplexRTensorIso (p : ℤ) :
 
 /-- The value of `TauCeti.RowFiniteTwistingCocycle.indexCochainComplexRTensorIso` on a pure
 tensor. -/
+-- No `@[simp]`: `simpNF` reduces the tensor source via `mapHomologicalComplex_obj_X`,
+-- `flip_obj_obj` and `curriedTensor_obj_obj` before this rule can match.
 theorem indexCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply (p n : ℤ)
     (f : (m.indexCochainComplex hM hm p).X n) (y : N) (x : P) :
     (m.indexCochainComplexXEquiv (hM.rTensor N) hm p n
@@ -253,6 +256,14 @@ theorem indexCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply (p n : ℤ)
         n f y)).trans
         (TensorProduct.finsuppLeft_apply_tmul_apply _ y x)
 
+private theorem tensorRight_coefficientCochainComplex_hom_ext
+    {K : CochainComplex (ModuleCat.{u} R) ℤ}
+    {f g : ((tensorRight N).mapHomologicalComplex (.up ℤ)).obj K ⟶ m.coefficientCochainComplex hM}
+    (h : ∀ n (x : K.X n) (y : N),
+      (m.coefficientCochainComplexXEquiv hM n ((f.f n).hom (x ⊗ₜ[R] y)) : P →₀ M) =
+        m.coefficientCochainComplexXEquiv hM n ((g.f n).hom (x ⊗ₜ[R] y))) : f = g :=
+  tensorRight_gradedCochainComplex_hom_ext h
+
 /-- The identifications of the twisted complex with coefficients in `ℳ ⊗[R] N` and of the stages of
 its index filtration are compatible with the inclusions of the stages. -/
 @[reassoc]
@@ -261,8 +272,8 @@ theorem map_indexCochainComplexι_comp_rTensorIso_hom (p : ℤ) :
         (m.coefficientCochainComplexRTensorIso hM N).hom =
       (m.indexCochainComplexRTensorIso hM N hm p).hom ≫
         m.indexCochainComplexι (hM.rTensor N) hm p := by
-  refine tensorRight_gradedCochainComplex_hom_ext fun n f y ↦ ?_
-  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp]
+  refine m.tensorRight_coefficientCochainComplex_hom_ext _ _ fun n f y ↦ ?_
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.hom_comp]
   simp only [LinearMap.comp_apply, tensorRight_mapHomologicalComplex_map_f_tmul]
   refine Finsupp.ext fun x ↦ ?_
   refine (m.coefficientCochainComplexXEquiv_rTensorIso_hom_f_tmul_apply hM N n
@@ -305,8 +316,8 @@ theorem coefficientCochainComplexRTensorIso_hom_naturality (f : DGRightModuleHom
           (m.coefficientCochainComplexMap hM hM' f) ≫
         (NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app _ ≫
           (m.coefficientCochainComplexRTensorIso hM' N').hom := by
-  refine tensorRight_gradedCochainComplex_hom_ext fun n g y ↦ ?_
-  erw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+  refine m.tensorRight_coefficientCochainComplex_hom_ext _ _ fun n g y ↦ ?_
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, HomologicalComplex.comp_f,
     ModuleCat.hom_comp, ModuleCat.hom_comp, ModuleCat.hom_comp]
   simp only [LinearMap.comp_apply, tensorRight_mapHomologicalComplex_map_f_tmul,
     mapHomologicalComplex_tensorRight_app_f_tmul]

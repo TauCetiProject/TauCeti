@@ -110,6 +110,21 @@ theorem toCochainComplexHomologyEquiv_homologyπ (k : ℤ) (z : hM.toCochainComp
   refine (shiftedModuleComplexHomologyEquiv_homologyπ hM 0 k (k + 1) (by simp) α hα).trans ?_
   exact congrArg Submodule.Quotient.mk (Subtype.ext hval)
 
+/-- The inverse takes a homogeneous cycle class to its class in the cochain complex. -/
+@[simp]
+theorem toCochainComplexHomologyEquiv_symm_mk (k : ℤ) (z : hM.cycles) (hz : (z : M) ∈ ℳ k) :
+    (hM.toCochainComplexHomologyEquiv k).symm
+        ⟨Submodule.Quotient.mk z, hM.quotientMk_mem_cohomologyGrading hz⟩ =
+      hM.toCochainComplex.homologyπ k
+        (hM.toCochainComplex.moduleCatCyclesMk
+          ((gradedCochainComplexXEquiv k).symm ⟨z, hz⟩) (k + 1) (by simp) (by
+            rw [gradedCochainComplex_d_eq_zero_iff rfl, LinearEquiv.apply_symm_apply]
+            exact hM.mem_cycles.mp z.property)) := by
+  rw [LinearEquiv.symm_apply_eq]
+  apply Subtype.ext
+  rw [toCochainComplexHomologyEquiv_homologyπ]
+  exact congrArg Submodule.Quotient.mk (Subtype.ext (by simp))
+
 variable {N : Type uM} [AddCommGroup N] [Module R N] [Module Aᵐᵒᵖ N] [IsScalarTower R Aᵐᵒᵖ N]
   {𝒩 : ℤ → Submodule R N} [DirectSum.Decomposition 𝒩]
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece 𝒩] {dN : N →ₗ[R] N}
@@ -134,6 +149,7 @@ private theorem toCochainComplexHomologyEquiv_homologyMap_homologyπ (g : M →�
 
 /-- **Naturality of the identification with the cohomology**: the map induced on homology by the
 cochain map of a morphism `f` of DG right modules is the map induced by `f` on cohomology. -/
+@[simp]
 theorem toCochainComplexHomologyEquiv_homologyMap (f : DGRightModuleHom hM hN) (k : ℤ)
     (x : hM.toCochainComplex.homology k) :
     (hN.toCochainComplexHomologyEquiv k (HomologicalComplex.homologyMap

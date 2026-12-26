@@ -26,9 +26,6 @@ commuting with the differentials, whether or not they are linear over the DG alg
 
 ## Main results
 
-* `TauCeti.rTensor_map_apply_of_mem_decomposeTensor`:
-  `g ⊗ ψ` commutes with `dM ⊗ id` and `dM' ⊗ id` on homogeneous elements when `g`
-  commutes with `dM` and `dM'` there.
 * `TauCeti.IsDGRightModule.toCochainComplexRTensorIso_hom_naturality`: the identification is
   natural.
 
@@ -83,6 +80,8 @@ def toCochainComplexRTensorIso :
   asIso (toCochainComplexRTensorHom hM N)
 
 /-- On a pure tensor `x ⊗ y`, `TauCeti.IsDGRightModule.toCochainComplexRTensorIso` is `x ⊗ y`. -/
+-- No `@[simp]`: `simpNF` reduces the tensor source via `mapHomologicalComplex_obj_X`,
+-- `flip_obj_obj` and `curriedTensor_obj_obj` before this rule can match.
 theorem gradedCochainComplexXEquiv_toCochainComplexRTensorIso_hom_f_tmul (k : ℤ)
     (x : hM.toCochainComplex.X k) (y : N) :
     (gradedCochainComplexXEquiv k

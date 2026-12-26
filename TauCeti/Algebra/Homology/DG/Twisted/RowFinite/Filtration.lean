@@ -276,9 +276,8 @@ theorem decompose_mem_rowFiniteIndexFiltration {p : ℤ} {f : P →₀ M}
   rw [rowFiniteIndexFiltration_eq_supported] at hf ⊢
   exact isHomogeneous_supported ℳ ind _ n hf
 
-/-- The part of degree `n` of a stage of the index filtration is a direct summand of the module of
-all coefficient vectors: restrict to the generators of index at most `p`, then take the component
-of degree `n`. -/
+/-- The inclusion of `rowFiniteIndexGrading ℳ ind p n` into `P →₀ M` has an
+`R`-linear retraction. -/
 theorem exists_comp_subtype_rowFiniteIndexGrading_eq_id (p n : ℤ) :
     ∃ r : (P →₀ M) →ₗ[R] rowFiniteIndexGrading ℳ ind p n,
       r ∘ₗ (rowFiniteIndexGrading ℳ ind p n).subtype = LinearMap.id := by

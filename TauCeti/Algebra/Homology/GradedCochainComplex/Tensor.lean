@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import TauCeti.Algebra.Homology.GradedCochainComplex
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 
 /-!
 # Tensoring a graded cochain complex with a module
@@ -53,20 +54,6 @@ variable {R V W : Type u} [CommRing R] [AddCommGroup V] [Module R V] [AddCommGro
   {𝒲 : ℤ → Submodule R W} {dW : W →ₗ[R] W} {hdegW : LinearMap.IsHomogeneous dW 𝒲 𝒲 1}
   {hsqW : ∀ p (x : 𝒲 p), dW (dW x) = 0} {N : ModuleCat.{u} R}
 
-/-- Tensoring a cochain map on the right acts on the first factor in each degree. -/
-lemma tensorRight_mapHomologicalComplex_map_f_tmul {K L : CochainComplex (ModuleCat.{u} R) ℤ}
-    (N : ModuleCat.{u} R) (f : K ⟶ L) (n : ℤ) (x : K.X n) (y : N) :
-    ((((tensorRight N).mapHomologicalComplex (.up ℤ)).map f).f n).hom (x ⊗ₜ[R] y) =
-      (f.f n).hom x ⊗ₜ[R] y :=
-  ModuleCat.MonoidalCategory.whiskerRight_apply _ _ _ _
-
-/-- A map of coefficient modules acts on the second factor in each degree. -/
-lemma mapHomologicalComplex_tensorRight_app_f_tmul {N' : ModuleCat.{u} R} (ψ : N ⟶ N')
-    (K : CochainComplex (ModuleCat.{u} R) ℤ) (n : ℤ) (x : K.X n) (y : N) :
-    (((NatTrans.mapHomologicalComplex ((curriedTensor _).flip.map ψ) (.up ℤ)).app K).f n).hom
-        (x ⊗ₜ[R] y) = x ⊗ₜ[R] ψ.hom y :=
-  ModuleCat.MonoidalCategory.whiskerLeft_apply _ _ _ _
-
 /-- The linear map `x ⊗ y ↦ φ (x ⊗ y)` on the term of degree `n` of the termwise tensor product. -/
 private def tensorComponent (φ : V ⊗[R] N →ₗ[R] W) (n : ℤ) :
     ((gradedCochainComplex 𝒱 dV hdegV hsqV).X n ⊗ N : ModuleCat.{u} R) →ₗ[R] W :=
@@ -75,8 +62,8 @@ private def tensorComponent (φ : V ⊗[R] N →ₗ[R] W) (n : ℤ) :
 private lemma tensorComponent_tmul (φ : V ⊗[R] N →ₗ[R] W) (n : ℤ)
     (x : (gradedCochainComplex 𝒱 dV hdegV hsqV).X n) (y : N) :
     tensorComponent φ n (x ⊗ₜ[R] y) = φ ((gradedCochainComplexXEquiv n x : V) ⊗ₜ[R] y) := by
-  rw [tensorComponent, LinearMap.comp_apply, LinearMap.rTensor_tmul]
-  rfl
+  rw [tensorComponent, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, Submodule.subtype_apply]
 
 private theorem tensorComponent_mem {φ : V ⊗[R] N →ₗ[R] W}
     (hφ : ∀ n, ∀ v ∈ 𝒱 n, ∀ y : N, φ (v ⊗ₜ y) ∈ 𝒲 n) {n m : ℤ} (h : n + 0 = m)
@@ -120,6 +107,8 @@ variable {φ : V ⊗[R] N →ₗ[R] W} {hφ : ∀ n, ∀ v ∈ 𝒱 n, ∀ y : N
   {hd : ∀ n, ∀ v ∈ 𝒱 n, ∀ y : N, φ (dV v ⊗ₜ y) = dW (φ (v ⊗ₜ y))}
 
 /-- The cochain map induced by `φ` sends `x ⊗ y` to `φ (x ⊗ y)`. -/
+-- No `@[simp]`: `simpNF` reduces the tensor source via `mapHomologicalComplex_obj_X`,
+-- `flip_obj_obj` and `curriedTensor_obj_obj` before this rule can match.
 theorem gradedCochainComplexXEquiv_gradedCochainComplexTensorHom_f_tmul (n : ℤ)
     (x : (gradedCochainComplex 𝒱 dV hdegV hsqV).X n) (y : N) :
     (gradedCochainComplexXEquiv n (((gradedCochainComplexTensorHom (hdegV := hdegV)

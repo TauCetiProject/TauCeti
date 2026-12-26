@@ -332,29 +332,16 @@ noncomputable abbrev toCochainComplex (M : DGRightModuleCat.{uR, uA, uM} h) :
   M.isDGRightModule.toCochainComplex
 
 /-- The chain map of underlying complexes of a morphism of DG right modules. -/
-noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCochainComplex where
-  f p := ModuleCat.ofHom <| (gradedCochainComplexXEquiv p).symm.toLinearMap ∘ₗ
-    ((φ.toLinearMap.restrictScalars R ∘ₗ (M.grading p).subtype).codRestrict (N.grading p)
-      fun x ↦ by
-        simpa only [LinearMap.comp_apply, Submodule.coe_subtype,
-          LinearMap.restrictScalars_apply] using φ.map_mem' x.property) ∘ₗ
-      (gradedCochainComplexXEquiv p).toLinearMap
-  comm' p q hpq := by
-    obtain rfl : p + 1 = q := hpq
-    ext x
-    apply (gradedCochainComplexXEquiv (p + 1)).injective
-    apply Subtype.ext
-    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply, gradedCochainComplexXEquiv_d,
-      LinearMap.codRestrict_apply, LinearMap.restrictScalars_apply, Submodule.coe_subtype]
-    exact φ.map_d' _
+noncomputable def toCochainMap (φ : M ⟶ N) : M.toCochainComplex ⟶ N.toCochainComplex :=
+  gradedCochainComplexHom (φ.toLinearMap.restrictScalars R) φ.isHomogeneous fun _ x ↦ φ.map_d x
 
 /-- The chain map of a morphism `φ` acts by `φ` on the homogeneous pieces. -/
 @[simp]
 theorem toCochainMap_f_apply (φ : M ⟶ N) (p : ℤ) (x : M.toCochainComplex.X p) :
     (gradedCochainComplexXEquiv p (((toCochainMap φ).f p).hom x) : N) =
       φ (gradedCochainComplexXEquiv p x) := by
-  simp [toCochainMap]
+  exact gradedCochainComplexXEquiv_gradedCochainComplexHom_f_apply
+    (φ.toLinearMap.restrictScalars R) φ.isHomogeneous (fun _ x ↦ φ.map_d x) p x
 
 /-- The identity morphism induces the identity chain map. -/
 @[simp]

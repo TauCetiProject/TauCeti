@@ -23,43 +23,22 @@ evaluating a family at a generator (`TauCeti.indexGradedPieceEval`) and insertin
 generator (`TauCeti.indexGradedPieceSingle`), which are inverse to each other up to the sum over
 the generators.
 
-The cohomology of `shiftedModuleComplex hM p` in degree `n` is the piece `H^{n + p}(ℳ)` of the
-intrinsic cohomology `H(ℳ)` (`TauCeti.shiftedModuleComplexHomologyEquiv`), the class of a cycle
-going to its class in `H(ℳ)`. Both are the quotient of the homogeneous cycles of degree `n + p` by
-those that are boundaries; a homogeneous cycle that is the differential of some element is the
-differential of the homogeneous component of that element one degree lower.
-
-A morphism `f : ℳ → 𝒩` of DG right modules, restricted to the pieces `ℳ (n + p) → 𝒩 (n + p)`, is a
-morphism of shifted complexes (`TauCeti.shiftedModuleComplexMap`), functorial in `f`. Under the
-identifications above it induces on cohomology the map `H^{n + p}(ℳ) → H^{n + p}(𝒩)` of `f`
-(`TauCeti.shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap`).
+For the shifted complex and its cohomology, see
+`TauCeti.Algebra.Homology.DG.Module.Right.Shifted`.
 
 ## Main definitions
 
-* `TauCeti.shiftedModuleComplex hM p`: the complex `ℳ`, reindexed so that its degree-`n` term is
-  `ℳ (n + p)`.
 * `TauCeti.indexGradedPieceComplex hM ind p`: the twisted complex of the zero cocycle on the
   generators of index `p`.
 * `TauCeti.indexGradedPieceHomologyIso`: the cohomology of the `p`-th graded piece is the product
   over the generators of index `p` of the cohomology of `shiftedModuleComplex hM p`.
-* `TauCeti.shiftedModuleComplexHomologyEquiv`: the cohomology of `shiftedModuleComplex hM p` in
-  degree `n` is `H^{n + p}(ℳ)`.
-* `TauCeti.shiftedModuleComplexMap`: the morphism of shifted module complexes induced by a
-  morphism of DG right modules.
 
 ## Main results
 
 * `TauCeti.isIso_indexGradedPieceEval`: at the only generator of index `p`, the evaluation is an
   isomorphism of complexes, with inverse the insertion.
-* `TauCeti.shiftedModuleComplexHomologyEquiv_homologyπ`: the identification sends the class of a
-  cycle to its class in `H(ℳ)`, and `TauCeti.shiftedModuleComplexHomologyEquiv_symm_mk`: its
-  inverse sends the class of a homogeneous cycle of `ℳ` to the class of the corresponding cycle.
-* `TauCeti.isZero_shiftedModuleComplex_homology_iff`: the cohomology of the shifted complex
-  vanishes in degree `n` exactly when `H^{n + p}(ℳ)` does.
 * `TauCeti.isZero_indexGradedPieceComplex_homology`: the cohomology of the `p`-th graded piece
   vanishes in degree `n` when `H^{n + p}(ℳ)` does.
-* `TauCeti.shiftedModuleComplexHomologyEquiv_homologyMap_shiftedModuleComplexMap`: on
-  cohomology, `shiftedModuleComplexMap` is the map induced by the morphism of DG right modules.
 
 ## References
 

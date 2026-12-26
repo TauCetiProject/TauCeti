@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DG.Module.Right.Hom.Basic
 public import TauCeti.RingTheory.GradedAlgebra.DecomposeTensor
 
+import TauCeti.Algebra.Homology.SquareZero
+
 /-!
 # Tensoring a DG right module with a module over the ground ring
 
@@ -31,8 +33,6 @@ The construction is functorial in both variables: a morphism `f` of DG right mod
 
 ## Main results
 
-* `TauCeti.isHomogeneous_map_decomposeTensor`: the tensor product of a homogeneous linear map with
-  a linear map of coefficient modules is homogeneous.
 * `TauCeti.IsDGRightModule.rTensor`: `(M ⊗[R] N, dM ⊗ id)` is a DG right module.
 * `TauCeti.DGRightModuleHom.rTensorMap_id`, `TauCeti.DGRightModuleHom.rTensorMap_comp`: the
   construction `f ⊗ ψ` is functorial.
@@ -67,10 +67,7 @@ theorem IsDGRightModule.rTensor (hM : IsDGRightModule h ℳ dM) :
     IsDGRightModule h (DirectSum.decomposeTensor ℳ N) (dM.rTensor N) where
   isHomogeneous :=
     isHomogeneous_map_decomposeTensor hM.isHomogeneous (LinearMap.id : N →ₗ[R] N)
-  sq_zero z := by
-    have hd : dM ∘ₗ dM = 0 := LinearMap.ext hM.sq_zero
-    rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hd, LinearMap.rTensor_zero,
-      LinearMap.zero_apply]
+  sq_zero z := LinearMap.congr_fun (dM.rTensor_comp_rTensor_eq_zero N (LinearMap.ext hM.sq_zero)) z
   leibniz {q z} hz a := by
     refine DirectSum.decomposeTensor_le (C := LinearMap.eqLocus
       (dM.rTensor N ∘ₗ Module.toModuleEnd R (S := Aᵐᵒᵖ) (M ⊗[R] N) (op a))
