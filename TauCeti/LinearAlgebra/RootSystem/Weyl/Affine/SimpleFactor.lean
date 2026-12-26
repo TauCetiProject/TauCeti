@@ -20,9 +20,10 @@ projections of `N` to the coroot spans of the simple factors form a coroot split
 (`RootPairing.simpleFactorCorootSplitting`). So a statement about the affine Weyl group of an
 irreducible root pairing can be applied to each simple factor.
 
-This file does this for the freeness of the action on the alcoves: over a linearly ordered field, if
-no affine root hyperplane contains `x` or separates `x` from `f x`, for an element `f` of the affine
-Weyl group, then `f = 1`
+This file does this for the freeness of the action on the alcoves. Let `P` be in addition reduced
+and crystallographic, over a linearly ordered field, and let every root be bounded below by an
+integer at `x`, which always holds over an archimedean field. If no affine root hyperplane contains
+`x` or separates `x` from `f x`, for an element `f` of the affine Weyl group, then `f = 1`
 (`RootPairing.eq_one_of_mem_affineWeylGroup_of_separatingAffineRoots_eq_empty`).
 
 ## References
@@ -73,9 +74,8 @@ private theorem eq_one_of_forall_intCast_lt_root'_apply_iff {ι R M N : Type*} [
     fun j k ↦ ⟨P.intCast_lt_root'_apply_iff_of_mem_affineWeylGroup hg h j k,
       P.root'_apply_ne_intCast_of_mem_affineWeylGroup hg
         (P.root'_apply_ne_intCast_of_mem_affineWeylGroup hf hreg) j k⟩
-  have h1 : g * f * g⁻¹ = 1 := eq_one_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove b
-    (mul_mem (mul_mem hg hf) (inv_mem hg)) hgx (by simpa [AffineEquiv.inv_def] using hgfx)
-  rwa [mul_inv_eq_one, mul_eq_left] at h1
+  exact mul_eq_left.mp (eq_of_mem_affineWeylGroup_of_apply_mem_fundamentalAlcove b
+    (mul_mem hg hf) hg (by rwa [AffineEquiv.coe_mul, comp_apply]) hgx)
 
 variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [AddCommGroup M]
   [Module K M] [AddCommGroup N] [Module K N] [Finite ι] {P : RootPairing ι K M N}
@@ -90,14 +90,13 @@ theorem eq_one_of_mem_affineWeylGroup_of_separatingAffineRoots_eq_empty {x : N}
     (hx : ∀ j, ∃ n : ℤ, (n : K) < P.root' j x) (hreg : ∀ j (k : ℤ), P.root' j x ≠ k)
     {f : N ≃ᵃ[K] N} (hf : f ∈ P.affineWeylGroup) (h : P.separatingAffineRoots x (f x) = ∅) :
     f = 1 := by
-  let := P.indexNeg
   have hregf := P.root'_apply_ne_intCast_of_mem_affineWeylGroup hf hreg
   have hsep (j : ι) (k : ℤ) : ¬((k : K) < P.root' j x ∧ P.root' j (f x) < k) := fun hjk ↦
     notMem_empty (j, k) (h ▸ P.mem_separatingAffineRoots.mpr hjk)
   have hiff (j : ι) (k : ℤ) : (k : K) < P.root' j (f x) ↔ (k : K) < P.root' j x := by
-    refine ⟨fun hk ↦ not_le.mp fun hk' ↦ hsep (-j) (-k) ?_, fun hk ↦ not_le.mp fun hk' ↦
-      hsep j k ⟨hk, hk'.lt_of_ne (hregf j k)⟩⟩
-    simp only [root', root_neg_index, map_neg, LinearMap.neg_apply, Int.cast_neg, neg_lt_neg_iff]
+    refine ⟨fun hk ↦ not_le.mp fun hk' ↦ hsep (P.reflectionPerm j j) (-k) ?_,
+      fun hk ↦ not_le.mp fun hk' ↦ hsep j k ⟨hk, hk'.lt_of_ne (hregf j k)⟩⟩
+    simp only [root'_reflectionPerm_self, LinearMap.neg_apply, Int.cast_neg, neg_lt_neg_iff]
     exact ⟨hk'.lt_of_ne (hreg j k), hk⟩
   have := HasUniqueDiv.of_isTorsionFree K N
   let S := P.simpleFactorCorootSplitting
