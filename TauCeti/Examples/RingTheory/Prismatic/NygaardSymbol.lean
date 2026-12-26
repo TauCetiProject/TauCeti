@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Prismatic.NygaardGradedFree
 public import TauCeti.RingTheory.Prismatic.NygaardSymbolExpand
 public import TauCeti.RingTheory.Prismatic.NygaardSymbolOrientation
 import Mathlib.Algebra.Polynomial.Div
@@ -55,5 +56,11 @@ example (m : ℕ) (a : ℤ[X] ⧸ J) :
     monomial (2 * m + 1) a ∈ (symbol (expand ℤ 2).toRingHom isRegular_X).range ↔ a = 0 := by
   rw [monomial_mem_range_symbol_expand_iff (by decide), or_iff_right]
   omega
+
+/-- In the perfect case every step is faithfully flat over the first quotient. -/
+example {B : Type*} [CommRing B] (ψ : B ≃+* B) {d : B} (hd : IsRegular d) (n : ℕ) :
+    Module.FaithfullyFlat (B ⧸ fil ψ.toRingHom (span {d}) 1) (gr ψ.toRingHom (span {d}) n) :=
+  faithfullyFlat_gr ψ.toRingHom n hd (Ideal.Quotient.mk_surjective.comp ψ.surjective)
+    ⟨ψ.symm d, by simp⟩
 
 end TauCeti.Prismatic.Nygaard
