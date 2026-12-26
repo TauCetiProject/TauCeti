@@ -86,7 +86,6 @@ theorem push_vertexIdempotent (i : SurvivingQuiver I) :
   rw [vertexIdempotent_eq_ofPath, push_ofPath, Prefunctor.mapTotalPath_mk,
     Prefunctor.mapPath_nil, inclusion_obj, vertexIdempotent_eq_ofPath]
 
-@[simp]
 theorem push_ofArrow {i j : SurvivingQuiver I} (a : i ⟶ j) :
     push I (ofArrow a) = ofArrow (Subtype.val a) := by
   rw [ofArrow_eq_ofPath, push_ofPath, Prefunctor.mapTotalPath_mk, Prefunctor.mapPath_toPath,
