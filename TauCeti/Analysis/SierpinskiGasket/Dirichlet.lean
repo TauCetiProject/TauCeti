@@ -239,16 +239,8 @@ theorem IsHarmonic.le_log_div_log_of_single (hf : IsHarmonic f) {i : Fin 3}
   have hr : 1 < (3 / 5 : ℝ) * 2 ^ α := by linarith
   obtain ⟨j, hj⟩ := exists_ne i
   obtain ⟨m, hm⟩ := pow_unbounded_of_one_lt (C * dist (corner i) (corner j) ^ α) hr
-  have hd (n : ℕ) : dist (corner i) (sierpinskiIFS.wordMap (List.replicate n i) (corner j)) =
-      dist (corner i) (corner j) / 2 ^ n := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [List.replicate_succ, IFS.wordMap_cons, Function.comp_apply, sierpinskiIFS_apply]
-      have step := dist_cellMap i (corner i)
-        (sierpinskiIFS.wordMap (List.replicate n i) (corner j))
-      rw [(isFixedPt_cellMap i).eq, ih] at step
-      simpa only [pow_succ, div_div] using step
+  have hd := dist_wordMap (List.replicate m i) (corner i) (corner j)
+  rw [wordMap_replicate_corner, List.length_replicate] at hd
   have hi : f (corner i) = 1 := by simpa using congrFun hb i
   have bound := h _
     (wordMap_corner_mem_vertexSet (List.replicate m i) j)
