@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.MvPolynomial.Laurent.LatticeCount
 public import TauCeti.Algebra.MvPolynomial.Laurent.Newton.Graded
 public import Mathlib.RingTheory.Regular.RegularSequence
+public import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 import TauCeti.Analysis.SpecificLimits.IteratedDifference
 import TauCeti.RingTheory.Regular.Finrank
 
@@ -111,50 +112,27 @@ private theorem finrank_degLE [Finite K] (t : ℝ) :
 
 open scoped Classical in
 variable (φ) in
-/-- The truncation `gr → gr_{≤t}`, keeping the basis monomials of Newton height at most `t`. -/
-private noncomputable def trunc (t : ℝ) : NewtonGraded φ →ₗ[k] NewtonGraded φ :=
-  (basis φ).repr.symm.toLinearMap ∘ₗ
-    (Finsupp.supported k k {m : newtonConeMonoid φ |
-      gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t}).subtype ∘ₗ
-    Finsupp.restrictDom k k
-      {m : newtonConeMonoid φ | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t} ∘ₗ
-    (basis φ).repr.toLinearMap
-
-open scoped Classical in
-private theorem basis_repr_trunc (t : ℝ) (x : NewtonGraded φ) (m : newtonConeMonoid φ) :
-    (basis φ).repr (trunc φ t x) m =
-      if gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t then (basis φ).repr x m
-      else 0 := by
-  simp [trunc, Finsupp.restrictDom_apply, Finsupp.filter_apply]
-
-private theorem trunc_mem_degLE (t : ℝ) (x : NewtonGraded φ) : trunc φ t x ∈ degLE φ t := by
-  classical
-  refine mem_degLE_iff.2 fun m hm ↦ ?_
-  rw [basis_repr_trunc] at hm
-  by_contra h
-  exact hm (ite_eq_right h)
-
-private theorem trunc_eq_self {t : ℝ} {x : NewtonGraded φ} (hx : x ∈ degLE φ t) :
-    trunc φ t x = x := by
-  classical
-  refine (basis φ).repr.injective (Finsupp.ext fun m ↦ ?_)
-  rw [basis_repr_trunc]
-  split_ifs with h
-  · rfl
-  · by_contra hne
-    exact h (mem_degLE_iff.1 hx m (Ne.symm hne))
+/-- The truncation `gr → gr_{≤t}`, keeping the basis monomials of Newton height at most `t`: the
+projection `Module.Basis.restrictProj` onto the coordinate subspace `gr_{≤t}`. -/
+private noncomputable abbrev trunc (t : ℝ) : NewtonGraded φ →ₗ[k] NewtonGraded φ :=
+  (basis φ).restrictProj fun m ↦ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t
 
 /-- On a homogeneous element of degree `a`, truncation in degree `≤ t` is the identity if
 `a ≤ t` and zero otherwise. -/
 private theorem trunc_of_mem_newtonGradedPiece {a t : ℝ} {x : NewtonGraded φ}
     (hx : x ∈ newtonGradedPiece φ a) : trunc φ t x = if a ≤ t then x else 0 := by
-  classical
-  refine (basis φ).repr.injective (Finsupp.ext fun m ↦ ?_)
-  rw [basis_repr_trunc]
-  by_cases hm : (basis φ).repr x m = 0
-  · split_ifs <;> simp [hm]
-  · rw [mem_newtonGradedPiece_iff.1 hx m hm]
-    split_ifs <;> simp
+  have hx' : x ∈ Submodule.span k
+      (basis φ '' {m | gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a}) :=
+    (basis φ).mem_span_image.2 fun m hm ↦
+      mem_newtonGradedPiece_iff.1 hx m (Finsupp.mem_support_iff.1 hm)
+  split_ifs with hat
+  · exact Module.Basis.restrictProj_eq_self_of_mem
+      (Submodule.span_mono (Set.image_mono fun _ hm ↦ (Set.mem_ofPred.1 hm).le.trans hat) hx')
+  · refine Module.Basis.restrictProj_eq_zero_of_mem (e := basis φ)
+      (p := fun m ↦ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) ≤ t)
+      (q := fun m ↦ gauge (newtonPolytope φ) (latticePoint (m : K →₀ ℤ)) = a) ?_ hx'
+    intro m hm h
+    exact hat (hm ▸ h)
 
 /-- Truncation commutes with multiplication by a homogeneous element of degree `d`, up to a shift
 by `d`. -/
@@ -168,7 +146,7 @@ private theorem trunc_mul {d : ℝ} {r : NewtonGraded φ} (hr : r ∈ newtonGrad
       simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mulLeft_apply,
         trunc_of_mem_newtonGradedPiece (SetLike.mul_mem_graded hr
           (basis_mem_newtonGradedPiece m)),
-        trunc_of_mem_newtonGradedPiece (basis_mem_newtonGradedPiece m), hiff]
+        Module.Basis.restrictProj_basis, hiff]
       split_ifs <;> simp
   exact LinearMap.congr_fun h x
 
@@ -193,7 +171,7 @@ private theorem trunc_zero_eq_zero_of_mem_span {S : Set (NewtonGraded φ)}
   obtain ⟨n, f, r, rfl⟩ := Submodule.mem_span_set'.1 hx
   rw [trunc_sum_smul f (fun i ↦ hS _ (r i).property)]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have h := trunc_mem_degLE (φ := φ) (0 - 1) (f i)
+  have h : trunc φ (0 - 1) (f i) ∈ degLE φ (0 - 1) := Module.Basis.restrictProj_mem _ _
   rw [degLE_eq_bot (by norm_num), Submodule.mem_bot] at h
   rw [h, mul_zero]
 
@@ -227,8 +205,8 @@ private theorem finrank_quotLE_bot [Finite K] (t : ℝ) :
 /-- Multiplication by a homogeneous element of degree one maps `gr_{≤t-1}` into `gr_{≤t}`. -/
 private theorem mul_mem_degLE {F : NewtonGraded φ} (hF : F ∈ newtonGradedPiece φ 1) {t : ℝ}
     {y : NewtonGraded φ} (hy : y ∈ degLE φ (t - 1)) : F * y ∈ degLE φ t := by
-  rw [← trunc_eq_self hy, ← trunc_mul hF]
-  exact trunc_mem_degLE _ _
+  rw [← Module.Basis.restrictProj_eq_self_of_mem hy, ← trunc_mul hF]
+  exact Module.Basis.restrictProj_mem _ _
 
 /-- **Strictness for forms of degree one.** If `x ∈ gr_{≤t}` lies in `I + (F)`, with `I` and `F`
 generated by homogeneous elements of degree one, then `x` is congruent modulo `I` to `F y` for some
@@ -240,8 +218,9 @@ private theorem exists_sub_mul_mem_of_mem_sup {L : List (NewtonGraded φ)}
     ∃ y ∈ degLE φ (t - 1), x - F * y ∈ Ideal.ofList L := by
   obtain ⟨u, hu, _, hv, rfl⟩ := Submodule.mem_sup.1 hxF
   obtain ⟨w, rfl⟩ := Ideal.mem_span_singleton'.1 hv
-  refine ⟨trunc φ (t - 1) w, trunc_mem_degLE _ _, ?_⟩
-  rw [← trunc_eq_self hx, map_add, mul_comm w F, trunc_mul hF, add_sub_cancel_right]
+  refine ⟨trunc φ (t - 1) w, Module.Basis.restrictProj_mem _ _, ?_⟩
+  rw [← Module.Basis.restrictProj_eq_self_of_mem hx, map_add, mul_comm w F, trunc_mul hF,
+    add_sub_cancel_right]
   exact trunc_mem_span hL hu t
 
 /-- The ideal generated by homogeneous elements of degree one is proper. -/
@@ -253,7 +232,7 @@ private theorem ofList_ne_top {rs : List (NewtonGraded φ)}
       (show (1 : NewtonGraded φ) ∈ Ideal.ofList rs from htop ▸ Submodule.mem_top)
   have h1' : (1 : NewtonGraded φ) ∈ degLE φ 0 :=
     Submodule.subset_span ⟨0, by simp, basis_zero⟩
-  rw [trunc_eq_self h1', ← basis_zero] at h1
+  rw [Module.Basis.restrictProj_eq_self_of_mem h1', ← basis_zero] at h1
   exact (basis φ).ne_zero 0 h1
 
 /-! ### The dimension of the quotient -/

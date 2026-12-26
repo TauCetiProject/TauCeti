@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Data.Nat.Choose.Sum
+import TauCeti.Data.Nat.Choose.Sum
 
 /-!
 # Counting functions whose `n`-th difference is eventually constant
@@ -55,14 +56,11 @@ private theorem eq_sum_range_of_eq_add {j : ℕ} (h0 : ∀ t < 0, g j t = 0)
     simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, sub_zero, sub_sub]
     exact congrArg (· + _) (Finset.sum_congr rfl fun i _ ↦ by rw [add_comm (1 : ℝ)])
 
-/-- The hockey-stick identity `Nat.sum_range_add_choose`, summed in decreasing order. -/
+/-- The hockey-stick identity `Nat.sum_antidiagonal_snd_add_choose`, summed over `range`. -/
 private theorem sum_range_sub_add_choose (N k : ℕ) :
     ∑ i ∈ Finset.range (N + 1), (N - i + k).choose k = (N + (k + 1)).choose (k + 1) := by
-  rw [← Finset.sum_range_reflect, ← add_assoc, ← Nat.sum_range_add_choose]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
-  rw [Finset.mem_range] at hi
-  congr 2
-  omega
+  simpa [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] using
+    Nat.sum_antidiagonal_snd_add_choose N 0 k
 
 /-- A lower bound for `g_{n-k}` by binomial coefficients, from a lower bound `c` for `g_n` on
 `[s, ∞)`. -/
