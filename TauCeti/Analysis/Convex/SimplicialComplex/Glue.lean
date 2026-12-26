@@ -55,6 +55,8 @@ coning a triangulation of its boundary, and the pieces are glued.
 * `Geometry.SimplicialComplex.space_ofSimplices`, `Geometry.SimplicialComplex.vertices_ofSimplices`:
   the underlying space and the vertices of `ofSimplices σ indep inter` are the unions of the convex
   hulls and of the vertex sets of the simplices `σ k`.
+* `Geometry.SimplicialComplex.finite_faces_ofSimplices`: a finite family of simplices generates
+  finitely many faces.
 * `Geometry.SimplicialComplex.glue_le_iff`: the glued complex is the least complex containing
   every `K i`.
 * `Geometry.SimplicialComplex.ofSimplices_le_iff`: `ofSimplices σ indep inter` is the least
@@ -403,6 +405,14 @@ theorem space_ofSimplices {σ : ι → Finset E} {indep} {inter} :
     exact ⟨k, convexHull_mono (coe_subset.2 hsk) hx⟩
   · rintro ⟨k, hx⟩
     exact ⟨σ k, ⟨by simpa using Set.nonempty_of_mem hx, k, subset_rfl⟩, hx⟩
+
+/-- The complex `ofSimplices σ indep inter` of a finite family of simplices has finitely many
+faces. -/
+theorem finite_faces_ofSimplices [Finite ι] {σ : ι → Finset E} {indep} {inter} :
+    (ofSimplices (𝕜 := 𝕜) σ indep inter).faces.Finite := by
+  refine (Set.finite_iUnion fun k ↦ (σ k).powerset.finite_toSet).subset fun s hs ↦ ?_
+  obtain ⟨-, k, hsk⟩ := mem_ofSimplices_faces.1 hs
+  exact Set.mem_iUnion.2 ⟨k, Finset.mem_powerset.2 hsk⟩
 
 /-- The vertices of `ofSimplices σ indep inter` are the vertices of the simplices `σ k`. -/
 @[simp]

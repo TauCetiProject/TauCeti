@@ -29,6 +29,9 @@ The arguments follow the type `C` file
 
 ## Main results
 
+* `TauCeti.DynkinType.toLinearMap_coroot_typeASimpleIndex`: pairing a weight with a simple coroot
+  gives its fundamental-weight coordinate.
+* `TauCeti.DynkinType.height_flip_typeASimpleIndex`: the simple coroots have height `1`.
 * `TauCeti.DynkinType.rootCoefficients_typeASimplyConnectedBase`: the coefficients of a root are
   the coordinates of its coroot.
 * `TauCeti.DynkinType.isPos_typeAIndexEquiv_iff`: `e_a - e_b` is positive exactly when `a < b`.
@@ -55,6 +58,20 @@ variable {n : ℕ}
 
 local notation "P" => typeASimplyConnectedRootDatum n
 local notation "b" => typeASimplyConnectedBase n
+
+/-- Pairing a weight with a simple coroot of type `Aₙ` gives its fundamental-weight coordinate. -/
+theorem toLinearMap_coroot_typeASimpleIndex (x : Fin n → ℤ) (i : Fin n) :
+    (P).toLinearMap x ((P).coroot (typeASimpleIndex n i)) = x i := by
+  rw [coroot_typeASimpleIndex, toLinearMap_typeASimplyConnectedRootDatum, dotProduct_single,
+    mul_one]
+
+/-- The simple coroots of type `Aₙ` have height `1`. This is tagged `simp↓` so that for a numeral
+`n` it fires before `simp` evaluates the product in the index type `Fin (n * (n + 1))`. -/
+@[simp↓]
+theorem height_flip_typeASimpleIndex (i : Fin n) : (b).flip.height (typeASimpleIndex n i) = 1 :=
+  (b).flip.height_one_of_mem_support <| by
+    rw [RootPairing.Base.flip_support, mem_typeASimplyConnectedBase_support, typeASimpleIndex_val]
+    exact i.isLt
 
 /-- The coroot potential `[a ≤ k]` of `e_a` maps under the Cartan matrix to `e_a - e_n`, by
 telescoping along the simple coroots `Pi.single i 1`, whose Cartan images are the simple roots. -/

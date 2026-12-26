@@ -321,8 +321,8 @@ theorem modularFunctionAction_apply_ofQuotient (γ : SL(2, ℤ))
     unop (modularFunctionAction N γ) F (ofQuotient (Quotient.mk _ τ)) =
       F (ofQuotient (Quotient.mk _ (γ • τ))) := by
   rw [unop_modularFunctionAction, Subgroup.compactifiedQuotientConjComap_apply,
-    Subgroup.compactifiedQuotientConj_ofQuotient, Subgroup.quotientConjHomeomorph_mk,
-    UpperHalfPlane.sl2zToPSL2R_smul]
+    Subgroup.compactifiedQuotientConj_ofQuotient,
+    TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk, UpperHalfPlane.sl2zToPSL2R_smul]
 
 /-- The finite part of `F ∘ γ` at the orbit of `τ` is the finite part of `F` at the orbit of
 `γ • τ`. -/

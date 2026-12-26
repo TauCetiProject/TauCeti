@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.Algebra.Module.Torsion.Map
 import TauCeti.NumberTheory.NumberField.Ideal.Torsion
 
 /-!
@@ -36,6 +37,11 @@ The counts also hold for `I = 0` with the convention that `Nat.card` of an infin
   `I`-torsion of `𝔸_f/Ô` has `N(I)` elements, so it is finite for `I ≠ 0`.
 * `IsDedekindDomain.FiniteAdeleRing.natCard_dvd_absNorm_pow_of_forall_smul_eq_zero`: a subgroup
   of `(𝔸_f/Ô)ⁿ` killed by `x ∈ 𝓞_E` has order dividing `N(x) ^ |n|`.
+* `IsDedekindDomain.FiniteAdeleRing.natCard_torsionBy_pi_adeleQuotient`: the `m`-torsion
+  `Submodule.torsionBy ℤ _ m` of `(𝔸_f/Ô)ⁿ` has `m ^ ([E : ℚ] · |n|)` elements.
+* `IsDedekindDomain.FiniteAdeleRing.exists_apply_eq_of_nsmul_eq_zero`: an injective homomorphism
+  from `(𝔸_f/Ô)ⁿ` to an abelian group whose `m`-torsion has `m ^ ([E : ℚ] · |n|)` elements,
+  `m ≠ 0`, takes every `m`-torsion element as a value.
 
 ## References
 
@@ -44,6 +50,11 @@ The counts also hold for `I = 0` with the convention that `Nat.card` of an infin
   `natCard_dvd_absNorm_pow_of_forall_smul_eq_zero` is the first step of
   `New.Variety.coprime_card_of_le_torsionBySet` in
   `Lib/Shimura/IntegralModel/PELDataExistence.lean`).
+* `natCard_torsionBy_pi_adeleQuotient` and `exists_apply_eq_of_nsmul_eq_zero` are adapted
+  from the counting step of `New.ThetaObject.exists_apply_eq_of_torsion` in
+  `src/Lib/Shimura/HeckeTower/Model.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -112,5 +123,35 @@ theorem natCard_dvd_absNorm_pow_of_forall_smul_eq_zero {E : Type*} [Field E] [Nu
     Ideal.submodule_span_eq]
   -- a submodule and its additive subgroup have the same carrier
   rfl
+
+/-- **The `m`-torsion of `(𝔸_f/Ô)ⁿ` has `m ^ ([E : ℚ] · |n|)` elements**, for a number field `E`,
+a natural number `m` and a finite type `n`. For `m = 0` and `n` nonempty both sides are `0`. -/
+theorem natCard_torsionBy_pi_adeleQuotient {E : Type*} [Field E] [NumberField E]
+    {n : Type*} [Fintype n] (m : ℕ) :
+    Nat.card (torsionBy ℤ (n → AdeleQuotient (𝓞 E) E) (m : ℤ)) =
+      m ^ (Module.finrank ℚ E * Fintype.card n) := by
+  have h := natCard_torsionBySet_pi_adeleQuotient_eq_absNorm_pow (E := E) n
+    (Ideal.span {(m : 𝓞 E)})
+  rw [Ideal.absNorm_span_natCast, NumberField.RingOfIntegers.rank, ← pow_mul] at h
+  rw [← h]
+  refine Nat.card_congr (Equiv.subtypeEquivRight fun l ↦ ?_)
+  rw [mem_torsionBy_iff, ← SetLike.mem_coe, torsionBySet_span_singleton_eq, SetLike.mem_coe,
+    mem_torsionBy_iff, Nat.cast_smul_eq_nsmul, Nat.cast_smul_eq_nsmul]
+
+/-- **An injection of `(𝔸_f/Ô)ⁿ` meets all torsion of the same size.** Let `f` be an injective
+homomorphism from `(𝔸_f/Ô)ⁿ` to an abelian group `G` whose `m`-torsion has
+`m ^ ([E : ℚ] · |n|)` elements for some `m ≠ 0`. Then every `y ∈ G` with `m • y = 0` is a value
+of `f`. -/
+theorem exists_apply_eq_of_nsmul_eq_zero {E : Type*} [Field E] [NumberField E] {n : Type*}
+    [Fintype n] {G : Type*} [AddCommGroup G] (f : (n → AdeleQuotient (𝓞 E) E) →+ G)
+    (hf : Function.Injective f) {m : ℕ} (hm : m ≠ 0)
+    (hG : Nat.card (torsionBy ℤ G (m : ℤ)) = m ^ (Module.finrank ℚ E * Fintype.card n)) {y : G}
+    (hy : m • y = 0) : ∃ l, f l = y := by
+  have : Finite (torsionBy ℤ G (m : ℤ)) :=
+    Nat.finite_of_card_ne_zero (by rw [hG]; exact pow_ne_zero _ hm)
+  obtain ⟨l, hl⟩ := (TauCeti.bijective_torsionByMap_of_natCard_le (f := f.toIntLinearMap) hf
+    (by rw [natCard_torsionBy_pi_adeleQuotient, hG])).2
+    ⟨y, (mem_torsionBy_iff _ _).2 (by rwa [natCast_zsmul])⟩
+  exact ⟨l, (TauCeti.coe_torsionByMap_apply _ _ l).symm.trans (congrArg Subtype.val hl)⟩
 
 end IsDedekindDomain.FiniteAdeleRing

@@ -36,6 +36,8 @@ measure, whose polynomial growth makes negative powers of the norm integrable.
 * `TauCeti.lintegral_ofReal_rpow_neg_le_of_measure_le_rpow`: the bound
   `∫⁻ u ^ (-A) ≤ A / (A - ε) * C`.
 * `TauCeti.integrable_rpow_neg_of_measure_le_rpow`: integrability of `u ^ (-A)` for finite `C`.
+* `TauCeti.measure_le_rpow_mul_lintegral_rpow_neg`: a partial converse, the lower integral of
+  `u ^ (-A)` bounds sublevel growth with exponent `A`.
 * `TauCeti.tsum_mul_ofReal_rpow_neg_le_of_tsum_indicator_le_rpow`: the same bound for a weighted
   sum, `Σ w_i v_i ^ (-A) ≤ A / (A - ε) * C`.
 
@@ -131,6 +133,32 @@ theorem integrable_rpow_neg_of_measure_le_rpow (hu : AEMeasurable u ν)
     (hu₁.mono fun x hx ↦ Real.rpow_nonneg (zero_le_one.trans hx) _)]
   exact (lintegral_ofReal_rpow_neg_le_of_measure_le_rpow hu₁ hA hεA h).trans_lt
     (by finiteness)
+
+/-- **Polynomial sublevel growth from a negative power.** If `u > 0` almost everywhere, then
+`ν {u ≤ R} ≤ R ^ A * ∫⁻ u ^ (-A) ∂ν` for `0 ≤ A`. So integrability of `u ^ (-A)`
+gives sublevel growth with exponent `A`. This is a partial converse to
+`TauCeti.integrable_rpow_neg_of_measure_le_rpow`, which needs growth with an exponent `ε < A` (and
+`1 ≤ u`) to give integrability of `u ^ (-A)`. -/
+theorem measure_le_rpow_mul_lintegral_rpow_neg (hu : AEMeasurable u ν)
+    (hu₀ : ∀ᵐ x ∂ν, 0 < u x) (hA : 0 ≤ A) (R : ℝ) :
+    ν {x | u x ≤ R} ≤
+      ENNReal.ofReal (R ^ A) * ∫⁻ x, ENNReal.ofReal (u x ^ (-A)) ∂ν := by
+  obtain hR | hR := le_or_gt R 0
+  · -- For `R ≤ 0` the sublevel set is null.
+    have h : ν {x | u x ≤ R} = 0 :=
+      measure_eq_zero_iff_ae_notMem.2 <| hu₀.mono fun x hx hxR ↦ (hxR.trans hR).not_gt hx
+    simp [h]
+  calc ν {x | u x ≤ R}
+      ≤ ν {x | ENNReal.ofReal (R ^ (-A)) ≤ ENNReal.ofReal (u x ^ (-A))} :=
+        measure_mono_ae <| hu₀.mono fun x hx hxR ↦ ENNReal.ofReal_le_ofReal
+          (Real.rpow_le_rpow_of_nonpos hx hxR (neg_nonpos.2 hA))
+    _ = ENNReal.ofReal (R ^ A) * (ENNReal.ofReal (R ^ (-A)) *
+          ν {x | ENNReal.ofReal (R ^ (-A)) ≤ ENNReal.ofReal (u x ^ (-A))}) := by
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hR,
+          add_neg_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
+    _ ≤ _ := by
+        gcongr
+        exact mul_meas_ge_le_lintegral₀ (hu.pow_const _).ennreal_ofReal _
 
 /-- **Weighted sums by layers.** Let `w` be weights on a type `ι` and `v ≥ 1` wherever `w ≠ 0`.
 If the points with `v ≤ R` have total weight at most `R ^ ε * C` for every `R ≥ 1`, then for

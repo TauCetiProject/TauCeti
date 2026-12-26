@@ -25,8 +25,9 @@ open neighbourhoods of `f⁻¹(K)` (`TopologicalSpace.Compacts.baseChangeOpenNhd
 as Mathlib shows for compact neighbourhoods when the target is locally compact Hausdorff. It also
 records that Mathlib's image `TopologicalSpace.Compacts.map` is monotone, which makes cohomology
 with compact supports covariant in open embeddings, and that it preserves `⊥` and `⊔`, and `⊓` for
-an injective map. When the source is locally compact, every compact neighbourhood of `f(K)` is a
-neighbourhood of `f(K')` for some compact neighbourhood `K'` of `K`
+an injective map, for which it is undone by taking preimages
+(`TopologicalSpace.Compacts.preimage_map`). When the source is locally compact, every compact
+neighbourhood of `f(K)` is a neighbourhood of `f(K')` for some compact neighbourhood `K'` of `K`
 (`TopologicalSpace.Compacts.exists_mem_compactNhds_mem_compactNhds_map`), so the images of the
 compact neighbourhoods of `K` are cofinal among the compact neighbourhoods of `f(K)`
 (`TopologicalSpace.Compacts.exists_map_le_of_mem_compactNhds`). A compact set lies in one member
@@ -158,6 +159,11 @@ lemma map_inf [T2Space α] [T2Space β] (f : α → β) (hf : Continuous f) (hin
     (K L : Compacts α) :
     Compacts.map f hf (K ⊓ L) = Compacts.map f hf K ⊓ Compacts.map f hf L :=
   Compacts.ext (image_inter hinj)
+
+/-- The preimage under an injective map of the image of a compact set is the set itself. -/
+lemma preimage_map {f : α → β} (hf : Continuous f) (hinj : f.Injective) (K : Compacts α) :
+    f ⁻¹' (Compacts.map f hf K : Set β) = K := by
+  rw [coe_map, hinj.preimage_image]
 
 /-- A compact set lies in one member of a directed family of open sets covering the space. -/
 lemma exists_subset_of_iSup_eq_top {ι : Type*} [Nonempty ι] {U : ι → Opens α}

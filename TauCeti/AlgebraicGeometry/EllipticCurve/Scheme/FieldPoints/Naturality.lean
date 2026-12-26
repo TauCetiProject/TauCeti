@@ -50,10 +50,8 @@ theorem projModelPointsEquiv_symm_projModelVariableChangeIso_hom (C : VariableCh
       (W.projModelPointsEquiv.symm (Affine.Point.equivVariableChange W C P)).val := by
   cases P with
   | zero =>
-    simp only [← Affine.Point.zero_def, Affine.Point.equivVariableChange_zero]
-    rw [(C • W).projModelPointsEquiv.symm_apply_eq.mpr
-      (C • W).projModelPointsEquiv_projModelZero.symm,
-      W.projModelPointsEquiv.symm_apply_eq.mpr W.projModelPointsEquiv_projModelZero.symm]
+    simp only [← Affine.Point.zero_def, Affine.Point.equivVariableChange_zero,
+      projModelPointsEquiv_symm_zero]
     exact W.projModelZero_projModelVariableChangeIso_hom C
   | some x y h =>
     rw [Affine.Point.equivVariableChange_some,
@@ -74,9 +72,8 @@ theorem projModelPointsEquiv_symm_mapAlong_projModelBaseChange (P : W.toAffine.P
   classical
   cases P with
   | zero =>
-    simp only [← Affine.Point.zero_def, Affine.Point.mapAlong_zero]
-    rw [← (W.map f).projModelPointsEquiv_projModelZero,
-      ← W.projModelPointsEquiv_projModelZero, Equiv.symm_apply_apply, Equiv.symm_apply_apply]
+    simp only [← Affine.Point.zero_def, Affine.Point.mapAlong_zero,
+      projModelPointsEquiv_symm_zero]
     exact W.projModelZero_projModelBaseChange f
   | some x y h =>
     rw [Affine.Point.mapAlong_some,

@@ -173,6 +173,22 @@ theorem map_coe_lkjMeasure (hη : 0 < η) :
     (lkjPartialCorrelationShape_pos hη)] with z hz
   exact coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation (fun ij ↦ (hz ij).le)
 
+/-- Almost surely, an LKJ matrix is the Gram matrix of the triangular factor built from
+its own partial correlations. This reconstruction holds jointly for all entries. -/
+theorem ae_eq_partialCorrelationGram_lkjMeasure (p : ℕ) (η : ℝ) :
+    ∀ᵐ R : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ) ∂lkjMeasure p η,
+      (R : Matrix (Fin p) (Fin p) ℝ) =
+        partialCorrelationGram (partialCorrelationOfCorrelationCoordinates
+          (correlationCoordinates p R)) := by
+  filter_upwards [ae_posDef_lkjMeasure p η, ae_diag_eq_one_lkjMeasure p η] with R hpos hdiag
+  have hx : correlationCoordinates p R ∈ posDefCorrelationRegion p := by
+    rw [mem_posDefCorrelationRegion, correlationMatrix_correlationCoordinates hdiag]
+    exact hpos
+  rw [← coe_correlationMatrix_correlationCoordinatesOfPartialCorrelation
+    (fun ij ↦ (mapsTo_partialCorrelationOfCorrelationCoordinates hx ij).le),
+    correlationCoordinatesOfPartialCorrelation_partialCorrelationOfCorrelationCoordinates hx,
+    correlationMatrix_correlationCoordinates hdiag]
+
 /-- **Independence of the LKJ partial correlations.** The partial correlations of a correlation
 matrix whose strictly lower coordinates have density `det R ^ (η - 1) / lkjNormalizer p η` on the
 positive-definite correlation region are independent. Each is `-1 + 2 * X` for
@@ -262,6 +278,22 @@ theorem eval_partialCorrelation_lkjMeasure (hX : HasLaw X (lkjMeasure p η) P) (
     isProbabilityMeasureBeta (lkjPartialCorrelationShape_pos hη kl)
       (lkjPartialCorrelationShape_pos hη kl)
   exact (measurePreserving_eval _ ij).hasLaw.fun_comp (hX.partialCorrelation_lkjMeasure hη)
+
+/-- Rescaling a partial correlation of an LKJ matrix from `(-1,1)` to `(0,1)` gives a
+symmetric Beta variable with the shape determined by its column. -/
+theorem add_one_div_two_eval_partialCorrelation_lkjMeasure
+    {R : Ω → selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℝ)}
+    (hR : HasLaw R (lkjMeasure p η) P) (hη : 0 < η) (ij : strictLowerTriangle p) :
+    HasLaw (fun ω ↦
+      (partialCorrelationOfCorrelationCoordinates (correlationCoordinates p (R ω)) ij + 1) / 2)
+      (betaMeasure (lkjPartialCorrelationShape p η ij) (lkjPartialCorrelationShape p η ij)) P := by
+  have h := (hasLaw_map (X := fun z : ℝ ↦ (z + 1) / 2) (by fun_prop)).fun_comp
+    (hR.eval_partialCorrelation_lkjMeasure hη ij)
+  have hinv : (fun z : ℝ ↦ (z + 1) / 2) ∘ (fun y ↦ -1 + 2 * y) = id := by
+    funext y
+    simp only [Function.comp_apply, id_eq]
+    ring
+  rwa [Measure.map_map (by fun_prop) (by fun_prop), hinv, Measure.map_id] at h
 
 /-- The partial correlations of a random matrix with LKJ law are jointly independent. -/
 theorem iIndepFun_partialCorrelation_lkjMeasure (hX : HasLaw X (lkjMeasure p η) P)

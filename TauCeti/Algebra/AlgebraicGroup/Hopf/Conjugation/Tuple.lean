@@ -108,6 +108,11 @@ theorem tupleEval_univTuple : tupleEval (univTuple O C ι) = AlgHom.id O _ := by
   rw [← fiberwiseMul_id O fun _ : ι ↦ C, fiberwiseMul_def]
   simp only [tupleEval, univTuple, WithConv.ofConv_toConv, id_eq]
 
+/-- A function on `H^ι` is determined by its value at the universal tuple. -/
+theorem tupleEval_univTuple_injective : Injective (tupleEval (univTuple O C ι)) := by
+  rw [tupleEval_univTuple]
+  exact injective_id
+
 omit [DecidableEq κ] in
 /-- The value of a function with the coordinates `ζ` is the value at the tuple `x ∘ ζ`. -/
 @[simp]

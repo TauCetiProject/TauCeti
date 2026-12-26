@@ -9,6 +9,7 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 public import TauCeti.Algebra.Module.Torsion.Int
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Hermitian
+import TauCeti.NumberTheory.NumberField.TorsionPoints
 
 /-!
 # Periods of cyclotomic frame forms
@@ -88,18 +89,15 @@ theorem frameLinearForm_hostEmbedding_mem_torsionPoints {ι : Type*} {b c : ℂ}
     (x : ι → P.hostField s) :
     P.frameLinearForm s b w i (fun τ ↦ c * P.hostEmbedding s τ.1 (x τ.2)) ∈
       (Λ.restrictScalars ℤ).torsionPoints := by
-  let t := trace P.baseField (P.hostField s) (x i * complexConj (P.hostField s) w)
-  obtain ⟨n, hn, hnint⟩ := exists_integral_multiples ℤ ℚ ({t} : Finset P.baseField)
-  let r : 𝓞 P.baseField := ⟨n • t, hnint t (Finset.mem_singleton_self t)⟩
-  refine Submodule.mem_torsionPoints_iff.mpr ⟨n.natAbs, Int.natAbs_ne_zero.mpr hn, ?_⟩
-  have hmem : n • ((b * c) * algebraMap P.baseField ℂ t) ∈ Λ := by
-    convert Λ.smul_mem r hbc using 1
-    rw [Algebra.smul_def (R := 𝓞 P.baseField),
-      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField ℂ]
-    simp [r, zsmul_eq_mul, mul_left_comm, mul_comm, mul_assoc]
-  rw [frameLinearForm_hostEmbedding, Submodule.restrictScalars_mem]
-  -- In the quotient, multiplication by `n` and `n.natAbs` have the same kernel.
-  simpa only [← Submodule.Quotient.mk_eq_zero, Submodule.Quotient.mk_smul, natAbs_nsmul_eq_zero,
-    t] using hmem
+  -- `Λ` is stable under the base integers, so it meets the hypothesis of the general lemma.
+  have hstable : ∀ a : 𝓞 P.baseField, ∀ l ∈ Λ.restrictScalars ℤ,
+      algebraMap P.baseField ℂ (a : P.baseField) * l ∈ Λ.restrictScalars ℤ := by
+    intro a l hl
+    rw [Submodule.restrictScalars_mem] at hl ⊢
+    rw [← IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField ℂ, ← Algebra.smul_def]
+    exact Λ.smul_mem a hl
+  rw [frameLinearForm_hostEmbedding, mul_comm (b * c)]
+  exact (algebraMap P.baseField ℂ).map_mul_mem_torsionPoints_of_ringOfIntegers_stable
+    hstable (by rwa [Submodule.restrictScalars_mem]) _
 
 end TauCeti.OneSidedBound.Parameters

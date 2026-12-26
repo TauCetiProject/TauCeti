@@ -81,8 +81,7 @@ theorem interior_subset_filledHull_sdiff_or_subset_compl :
       interior T.carrier ⊆ (filledHull ((T.component i).toPolygon.boundary ℝ))ᶜ := by
   have hC := T.isJordanCurve_boundary i
   rw [← hC.interior_filledHull]
-  refine T.isConnected_interior.isPreconnected.subset_interior_or_subset_compl_of_isClosed
-    hC.isClosed.isClosed_filledHull ?_
+  refine T.isConnected_interior.isPreconnected.subset_interior_or_subset_compl ?_
   rw [hC.frontier_filledHull]
   exact disjoint_interior_frontier.mono_right (T.boundary_component_subset_frontier i)
 

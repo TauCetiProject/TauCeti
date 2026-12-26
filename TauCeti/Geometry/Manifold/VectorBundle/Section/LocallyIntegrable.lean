@@ -7,11 +7,14 @@ module
 
 public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
+public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Analysis.Normed.Operator.Basic
 public import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Basic
+import TauCeti.Geometry.Manifold.ExtChartAt.Image
 import TauCeti.Geometry.Manifold.ExtChartAt.Integral
 import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.Geometry.Manifold.VectorBundle.FirstJet.Map
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -40,7 +43,9 @@ Restricting the preferred chart to a smaller domain preserves local
 integrability of the representative (`TauCeti.LocallyIntegrableSection.locallyIntegrableOn_target`).
 For normed additive groups, continuous sections are locally integrable
 (`Continuous.locallyIntegrableSection`). For vector bundles the locally integrable sections are
-closed under finite sums and scalar multiplication.
+closed under finite sums, under multiplication by constants and by continuous functions
+(`TauCeti.LocallyIntegrableSection.continuous_smul`), and under the action of continuous bundle maps
+(`TauCeti.LocallyIntegrableSection.clm_bundle_apply`).
 -/
 
 public section
@@ -213,6 +218,17 @@ theorem LocallyIntegrableSection.smul {u : (x : M) → W x} (hu : LocallyIntegra
     simp only [Pi.smul_apply, FirstJetBundle.localRep_apply,
       ((trivializationAt G W α).linear ℝ hy.2).map_smul]
 
+/-- The product of a locally integrable section with a continuous function is locally integrable. -/
+theorem LocallyIntegrableSection.continuous_smul {f : M → ℝ} (hf : Continuous f)
+    {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
+    LocallyIntegrableSection I G fun x ↦ f x • u x :=
+  .of_eq (fun α ↦ (hu.locallyIntegrableOn α).continuousOn_smul
+    (isLocallyClosed_extChartAt_target_inter_preimage (trivializationAt G W α).open_baseSet α)
+    (hf.comp_continuousOn ((continuousOn_extChartAt_symm α).mono inter_subset_left)))
+    fun α _ hy ↦ by
+      simp only [Function.comp_apply, FirstJetBundle.localRep_apply,
+        ((trivializationAt G W α).linear ℝ hy.2).map_smul]
+
 /-- Finite sums of locally integrable sections are locally integrable. -/
 theorem LocallyIntegrableSection.sum {ι : Type*} (t : Finset ι) {u : ι → (x : M) → W x}
     (hu : ∀ i ∈ t, LocallyIntegrableSection I G (u i)) :
@@ -291,6 +307,47 @@ theorem locallyIntegrableSection_iff_of_iUnion_eq_univ {ι : Type*} (β : ι →
       ((continuousOn_extChartAt_symm α y hy.1) (mem_interior_iff_mem_nhds.1 hyl))
 
 end ChangeOfChart
+
+/-! ### Bundle maps -/
+
+/-- Applying a continuous section `A` of the hom bundle `Hom(W, W')` to a locally integrable
+section `u` of `W` gives a locally integrable section `x ↦ A x (u x)` of `W'`. -/
+theorem LocallyIntegrableSection.clm_bundle_apply [IsManifold I 1 M]
+    {G' : Type*} [NormedAddCommGroup G'] [NormedSpace ℝ G']
+    {W' : M → Type*} [∀ x, AddCommGroup (W' x)] [∀ x, Module ℝ (W' x)]
+    [∀ x, TopologicalSpace (W' x)] [TopologicalSpace (TotalSpace G' W')]
+    [FiberBundle G' W'] [VectorBundle ℝ G' W'] [∀ x, IsTopologicalAddGroup (W' x)]
+    [∀ x, ContinuousSMul ℝ (W' x)] {A : ∀ x, W x →L[ℝ] W' x}
+    (hA : Continuous fun x ↦
+      TotalSpace.mk' (G →L[ℝ] G') (E := fun x ↦ W x →L[ℝ] W' x) x (A x))
+    {u : (x : M) → W x} (hu : LocallyIntegrableSection I G u) :
+    LocallyIntegrableSection I G' fun x ↦ A x (u x) := by
+  -- Read `A` and `u` in the preferred charts and the common domains of the preferred
+  -- trivializations of `W` and `W'`, on which both readings are defined.
+  let D (α : M) : Set M := (chartAt H α).source ∩
+    ((trivializationAt G W α).baseSet ∩ (trivializationAt G' W' α).baseSet)
+  have hD (α : M) : IsOpen (D α) := (chartAt H α).open_source.inter
+    ((trivializationAt G W α).open_baseSet.inter (trivializationAt G' W' α).open_baseSet)
+  refine (locallyIntegrableSection_iff_of_iUnion_eq_univ I G' id D hD
+    (fun α x hx ↦ (FirstJetBundle.mem_baseSet_iff G' W').2 ⟨hx.2.2, hx.1⟩)
+    (iUnion_eq_univ_iff.2 fun α ↦ ⟨α, mem_chart_source H α,
+      FiberBundle.mem_baseSet_trivializationAt G W α,
+      FiberBundle.mem_baseSet_trivializationAt G' W' α⟩) (Module.finBasis ℝ E).addHaar).2 fun α ↦ ?_
+  have himage : extChartAt I α '' D α = (extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹'
+      ((trivializationAt G W α).baseSet ∩ (trivializationAt G' W' α).baseSet) := by
+    rw [← (extChartAt I α).image_source_inter_eq', extChartAt_source]
+  have hloc : IsLocallyClosed (extChartAt I α '' D α) := himage ▸
+    isLocallyClosed_extChartAt_target_inter_preimage
+      ((trivializationAt G W α).open_baseSet.inter (trivializationAt G' W' α).open_baseSet) α
+  have hAc : ContinuousOn (FirstJetBundle.localRep I (G →L[ℝ] G') A α) (extChartAt I α '' D α) :=
+    (hA.continuousOn_localRep I α).mono (by rw [himage, hom_trivializationAt_baseSet])
+  have hui := (hu.locallyIntegrableOn α).mono_set
+    (himage.subset.trans (inter_subset_inter_right _ (preimage_mono inter_subset_left)))
+  refine (hui.continuousOn_clm_apply hloc hAc).congr
+    (ae_restrict_of_forall_mem (((hD α).isChartMeasurable (I := I)).image_extChartAt α
+      (inter_subset_left.trans (extChartAt_source I α).superset)) fun y hy ↦ ?_)
+  obtain ⟨-, hW, hW'⟩ := himage.subset hy
+  exact FirstJetBundle.localRep_apply_localRep A u hW hW'
 
 end VectorBundle
 

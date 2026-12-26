@@ -54,7 +54,7 @@ isomorphism. -/
 instance quotientSheaf.isIso_desc_kernelPair (q : U ⟶ M) [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] :
     IsIso (TauCeti.CategoryTheory.quotientSheaf.desc
-      (Scheme.fppfTopology.uliftYoneda.{u + 1}.map q)
+      (Scheme.fppfTopology.uliftYoneda.{0}.map q)
       (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition
         (pullback.condition (f := q) (g := q)))) :=
   TauCeti.CategoryTheory.quotientSheaf.isIso_desc_kernelPair q
@@ -65,9 +65,9 @@ quotient sheaf of the kernel pair `U ×_M U ⇉ U` is the representable sheaf `h
 noncomputable def quotientSheaf.kernelPairIso (q : U ⟶ M) [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] :
     quotientSheaf (pullback.snd q q) (pullback.fst q q) ≅
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.obj M :=
+      Scheme.fppfTopology.uliftYoneda.{0}.obj M :=
   asIso (TauCeti.CategoryTheory.quotientSheaf.desc
-    (Scheme.fppfTopology.uliftYoneda.{u + 1}.map q)
+    (Scheme.fppfTopology.uliftYoneda.{0}.map q)
     (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition
       (pullback.condition (f := q) (g := q))))
 
@@ -76,7 +76,7 @@ through the quotient sheaf of the kernel pair of `q`. -/
 theorem quotientSheaf.kernelPairIso_hom (q : U ⟶ M) [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] :
     (quotientSheaf.kernelPairIso q).hom = TauCeti.CategoryTheory.quotientSheaf.desc
-      (Scheme.fppfTopology.uliftYoneda.{u + 1}.map q)
+      (Scheme.fppfTopology.uliftYoneda.{0}.map q)
       (TauCeti.CategoryTheory.quotientSheaf.uliftYoneda_map_condition
         (pullback.condition (f := q) (g := q))) :=
   (rfl)
@@ -88,7 +88,7 @@ theorem quotientSheaf.π_kernelPairIso_hom (q : U ⟶ M) [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] :
     TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology (pullback.snd q q)
         (pullback.fst q q) ≫ (quotientSheaf.kernelPairIso q).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map q :=
+      Scheme.fppfTopology.uliftYoneda.{0}.map q :=
   TauCeti.CategoryTheory.quotientSheaf.π_desc _ _
 
 /-- The map `h_U ⟶ h_M` induced by `q`, followed by the inverse of
@@ -96,7 +96,7 @@ theorem quotientSheaf.π_kernelPairIso_hom (q : U ⟶ M) [Flat q]
 @[reassoc (attr := simp)]
 theorem quotientSheaf.uliftYoneda_map_kernelPairIso_inv (q : U ⟶ M) [Flat q]
     [LocallyOfFinitePresentation q] [Surjective q] :
-    Scheme.fppfTopology.uliftYoneda.{u + 1}.map q ≫ (quotientSheaf.kernelPairIso q).inv =
+    Scheme.fppfTopology.uliftYoneda.{0}.map q ≫ (quotientSheaf.kernelPairIso q).inv =
       TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology (pullback.snd q q)
         (pullback.fst q q) :=
   (Iso.comp_inv_eq _).2 (quotientSheaf.π_kernelPairIso_hom q).symm
@@ -110,7 +110,7 @@ variable (U) (ι : Type*) [Small.{u} ι] [Nonempty ι]
 noncomputable def quotientSheaf.sigmaDescIdKernelPairIso :
     quotientSheaf (pullback.snd (Sigma.desc fun _ : ι ↦ 𝟙 U) (Sigma.desc fun _ : ι ↦ 𝟙 U))
         (pullback.fst (Sigma.desc fun _ : ι ↦ 𝟙 U) (Sigma.desc fun _ : ι ↦ 𝟙 U)) ≅
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.obj U :=
+      Scheme.fppfTopology.uliftYoneda.{0}.obj U :=
   quotientSheaf.kernelPairIso _
 
 /-- The projection onto the quotient sheaf of the kernel pair of the fold map, followed by
@@ -122,7 +122,7 @@ theorem quotientSheaf.π_sigmaDescIdKernelPairIso_hom :
         (pullback.snd (Sigma.desc fun _ : ι ↦ 𝟙 U) (Sigma.desc fun _ : ι ↦ 𝟙 U))
         (pullback.fst (Sigma.desc fun _ : ι ↦ 𝟙 U) (Sigma.desc fun _ : ι ↦ 𝟙 U)) ≫
         (quotientSheaf.sigmaDescIdKernelPairIso U ι).hom =
-      Scheme.fppfTopology.uliftYoneda.{u + 1}.map (Sigma.desc fun _ : ι ↦ 𝟙 U) :=
+      Scheme.fppfTopology.uliftYoneda.{0}.map (Sigma.desc fun _ : ι ↦ 𝟙 U) :=
   quotientSheaf.π_kernelPairIso_hom _
 
 /-- The map `h_{∐ U} ⟶ h_U` induced by the fold map, followed by the inverse of
@@ -130,7 +130,7 @@ theorem quotientSheaf.π_sigmaDescIdKernelPairIso_hom :
 kernel pair of the fold map. -/
 @[reassoc (attr := simp)]
 theorem quotientSheaf.uliftYoneda_map_sigmaDescIdKernelPairIso_inv :
-    Scheme.fppfTopology.uliftYoneda.{u + 1}.map (Sigma.desc fun _ : ι ↦ 𝟙 U) ≫
+    Scheme.fppfTopology.uliftYoneda.{0}.map (Sigma.desc fun _ : ι ↦ 𝟙 U) ≫
         (quotientSheaf.sigmaDescIdKernelPairIso U ι).inv =
       TauCeti.CategoryTheory.quotientSheaf.π Scheme.fppfTopology
         (pullback.snd (Sigma.desc fun _ : ι ↦ 𝟙 U) (Sigma.desc fun _ : ι ↦ 𝟙 U))

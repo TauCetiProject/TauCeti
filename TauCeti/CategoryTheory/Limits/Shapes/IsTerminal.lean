@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Types.Basic
 public import Mathlib.CategoryTheory.ConcreteCategory.Basic
+public import Mathlib.CategoryTheory.Yoneda
 
 /-!
 # Restricting sections over a terminal object
@@ -15,9 +16,14 @@ public import Mathlib.CategoryTheory.ConcreteCategory.Basic
 For a concrete-category-valued presheaf, a section over a terminal object `X` restricts to
 every object. These restrictions are compatible, and the restriction to `X` itself is the
 original section.
+
+Dually, an initial object corepresents the constant functor with value `PUnit`
+(`CategoryTheory.Limits.IsInitial.corepresentableByConstPUnit`).
 -/
 
 public section
+
+universe w
 
 namespace CategoryTheory.Limits.IsTerminal
 
@@ -35,3 +41,19 @@ lemma map_op_map_from_op_apply {Y Z : C} (p : Z ⟶ Y) (s : ToType (P.obj (.op X
   rw [← Functor.map_comp_apply, ← op_comp, hX.hom_ext (p ≫ hX.from Y) (hX.from Z)]
 
 end CategoryTheory.Limits.IsTerminal
+
+namespace CategoryTheory.Limits.IsInitial
+
+variable {C : Type*} [Category* C] {X : C}
+
+/-- An initial object `X` corepresents the constant functor with value `PUnit`: each object
+receives exactly one morphism from `X`. -/
+def corepresentableByConstPUnit (hX : IsInitial X) :
+    ((Functor.const C).obj PUnit.{w + 1}).CorepresentableBy X where
+  homEquiv {Y} :=
+    { toFun _ := PUnit.unit
+      invFun _ := hX.to Y
+      left_inv _ := hX.hom_ext _ _
+      right_inv _ := rfl }
+
+end CategoryTheory.Limits.IsInitial

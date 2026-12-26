@@ -53,6 +53,7 @@ gives the bump function `ξ ↦ φ (c⁻¹ • ξ)`.
 * `ContDiffBump.norm_iteratedFDeriv_one_sub_le`: bounds on the derivatives of `φ` also bound those
   of `1 - φ`.
 * `ContDiffBump.apply_center`: a bump function is `1` at its centre.
+* `ContDiffBump.exists_le_two_pow_mul_rIn`: every radius is at most some `2^N φ.rIn`.
 * `ContDiffBump.dilate`: the dilation of a bump function centred at `0` by a factor `c > 0`, with
   `ContDiffBump.dilate_apply`: its value at `ξ` is `φ (c⁻¹ • ξ)`.
 -/
@@ -168,6 +169,14 @@ theorem continuousWithinAt_of_mul [NormedSpace ℝ E] [HasContDiffBump E]
   filter_upwards [φ.eventuallyEq_one.filter_mono nhdsWithin_le_nhds] with t ht
   rw [ht, Pi.one_apply, one_mul]
 
+/-- Every radius `r` is at most some dyadic dilate `2^N φ.rIn` of the inner radius. For a bump
+function `φ` centred at `0`, it follows that every point of norm at most `r` lies in the ball on
+which `φ (2^{-N} ·) = 1`. -/
+theorem exists_le_two_pow_mul_rIn {E : Type*} {c : E} (φ : ContDiffBump c) (r : ℝ) :
+    ∃ N : ℕ, r ≤ 2 ^ N * φ.rIn := by
+  obtain ⟨N, hN⟩ := pow_unbounded_of_one_lt (r / φ.rIn) (one_lt_two (α := ℝ))
+  exact ⟨N, ((div_lt_iff₀ φ.rIn_pos).1 hN).le⟩
+
 /-- The **dilation** of a bump function centred at `0` by a factor `c > 0`: the bump function with
 radii `c * φ.rIn` and `c * φ.rOut`, whose value at `ξ` is `φ (c⁻¹ • ξ)`
 (`ContDiffBump.dilate_apply`). -/
@@ -198,6 +207,11 @@ theorem dilate_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump 
   have h₂ : (φ.dilate hc).rIn⁻¹ = φ.rIn⁻¹ * c⁻¹ := by
     rw [dilate_rIn, mul_inv, mul_comm]
   simp only [ContDiffBump.apply, sub_zero, smul_smul, h₁, h₂]
+
+/-- The dilation of `φ` by `c⁻¹` is `φ` evaluated at `c • ξ`. -/
+theorem dilate_inv_apply [NormedSpace ℝ E] [HasContDiffBump E] (φ : ContDiffBump (0 : E)) {c : ℝ}
+    (hc : 0 < c) (ξ : E) : φ.dilate (inv_pos.2 hc) ξ = φ (c • ξ) := by
+  rw [dilate_apply, inv_inv]
 
 section Rescale
 
