@@ -87,8 +87,15 @@ classical symbol of order `m` (`TauCeti.ClassicalSymbol.weightedAdjoint`) with p
 `ρ ψ conj(a_m) = φ ψ conj σ_m(P)`. As `v` is arbitrary, the compression of `Q` by `φ` and `ψ` is
 `Op(b)`.
 
+The cutoffs `χ`, `ρ⁻¹ φ` and the weight `ρ ψ` do not depend on `P`, so the compression of `Q`
+depends continuously on that of `P`; this gives the continuity of the formal adjoint in
+`TauCeti.Analysis.Pseudodifferential.Manifold.Topology`.
+
 ## Main results
 
+* `exists_forall_quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression` (in the namespace
+  `TauCeti`): the compressions of the formal adjoint in a chart are quantizations of weighted
+  adjoint symbols, by cutoffs and with a weight that do not depend on the operator.
 * `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_integral_inner_eq`: a properly
   supported formal adjoint of a classical pseudodifferential operator of order `m` is a classical
   pseudodifferential operator of order `m`.
@@ -222,11 +229,55 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {m : ℝ}
   {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
     C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
 
-/-- **The formal adjoint in a chart.** Let `P` be a classical pseudodifferential operator of order
-`m`, and `Q` a formal adjoint of `P` for a measure `μ` with a smooth positive density. Then every
-chart compression of `Q`, by cutoffs `φ` and `ψ`, is the quantization of a classical symbol `b`
-of order `m`, whose principal symbol at `e x` is `φ(e x) ψ(e x)` times the complex conjugate of
-the principal symbol of `P` at `x`. -/
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
+/-- **The formal adjoint in a chart.** Let `μ` be a measure with a smooth positive density. For
+cutoffs `φ` and `ψ` in the target of a chart there are cutoffs `χ`, `φ'` and `ψ'` in this target,
+with `χ φ' ψ' = φ ψ`, such that the following holds for every operator `P` and every formal adjoint
+`Q` of `P` for `μ`. If the compression of `P` by `χ` and `φ'` is the quantization of a classical
+symbol `a`, then the compression of `Q` by `φ` and `ψ` is the quantization of the weighted adjoint
+symbol of `a` for the weight `ψ'`. The cutoffs do not depend on `P`, `Q`, `a` or the order. -/
+theorem exists_forall_quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
+    ∃ χ φ' ψ' : 𝓓(⟨e.target, e.open_target⟩, ℝ), (∀ y, χ y * φ' y * ψ' y = φ y * ψ y) ∧
+      ∃ hψ' : ContDiff ℝ ∞ fun y ↦ (ψ' y : ℂ) • ContinuousLinearMap.id ℂ ℂ,
+        ∀ {m : ℝ} {P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯},
+        (∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+          HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ) →
+        ∀ {a : ClassicalSymbol n ℂ ℂ m} (ha' : a.toSymbol.HasCompactSpatialSupport),
+        (∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+          quantizeSchwartzValue a.toSymbol.coefficient u y =
+            e.complexChartCompression he χ φ' P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) →
+        ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+          quantizeSchwartzValue (a.weightedAdjoint ha' contDiff_const
+              (fun _ ↦ ContinuousLinearMap.isInvertible_id) hψ').toSymbol.coefficient u y =
+            e.complexChartCompression he φ ψ Q (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y := by
+  obtain ⟨ρ, hρ, hρpos, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e he
+  -- The cutoffs `ρ⁻¹ φ` and `ρ ψ`, and a cutoff `χ` equal to `1` near the support of `ψ`.
+  set φ' := TestFunction.smulLeftCLMOfContDiffOn (hρ.inv fun y hy ↦ (hρpos y hy).ne') φ
+  set ψ' := TestFunction.smulLeftCLMOfContDiffOn hρ ψ
+  have hφ' (y : CoordinateSpace n) : φ' y = (ρ y)⁻¹ * φ y := by
+    simp [φ', TestFunction.smulLeftCLMOfContDiffOn_apply]
+  have hψ' (y : CoordinateSpace n) : ψ' y = ρ y * ψ y := by
+    simp [ψ', TestFunction.smulLeftCLMOfContDiffOn_apply]
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  have hχ1 (y : CoordinateSpace n) (hy : ψ y ≠ 0) : χ y = 1 :=
+    (hχ.filter_mono (nhds_le_nhdsSet (subset_tsupport _ hy))).self_of_nhds
+  refine ⟨χ, φ', ψ', fun y ↦ ?_, (Complex.ofRealCLM.contDiff.comp ψ'.contDiff).smul contDiff_const,
+    fun hPQ _ ha' ha ↦ quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hint
+      hρpos hPQ hφ' hψ' hχ1 ha ha' _ _⟩
+  by_cases hψy : ψ y = 0
+  · simp [hψ', hψy]
+  · have hρy : ρ y ≠ 0 := (hρpos y (ψ.tsupport_subset (subset_tsupport _ hψy))).ne'
+    rw [hφ', hψ', hχ1 y hψy]
+    field_simp
+
+/-- **The formal adjoint in a chart, with its principal symbol.** Let `P` be a classical
+pseudodifferential operator of order `m`, and `Q` a formal adjoint of `P` for a measure `μ` with a
+smooth positive density. Then every chart compression of `Q`, by cutoffs `φ` and `ψ`, is the
+quantization of a classical symbol `b` of order `m`, whose principal symbol at `e x` is
+`φ(e x) ψ(e x)` times the complex conjugate of the principal symbol of `P` at `x`. -/
 private theorem exists_eq_complexChartCompression_of_forall_integral_inner_eq
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hP : P ∈ classicalPseudodifferentialOperators m)
@@ -241,42 +292,23 @@ private theorem exists_eq_complexChartCompression_of_forall_integral_inner_eq
         b.principal.coefficient (e x, (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
           (ξ.comp (mvfderiv 𝓘(ℝ, CoordinateSpace n) e x).inverse)) 1 =
           (φ (e x) * ψ (e x) : ℝ) * conj (classicalPrincipalSymbol m P x ξ) := by
-  obtain ⟨ρ, hρ, hρpos, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e he
-  -- The cutoffs `ρ⁻¹ φ` and `ρ ψ`, and a cutoff `χ` equal to `1` near the support of `ψ`.
-  set φ' := TestFunction.smulLeftCLMOfContDiffOn (hρ.inv fun y hy ↦ (hρpos y hy).ne') φ
-  set ψ' := TestFunction.smulLeftCLMOfContDiffOn hρ ψ
-  have hφ' (y : CoordinateSpace n) : φ' y = (ρ y)⁻¹ * φ y := by
-    simp [φ', TestFunction.smulLeftCLMOfContDiffOn_apply]
-  have hψ' (y : CoordinateSpace n) : ψ' y = ρ y * ψ y := by
-    simp [ψ', TestFunction.smulLeftCLMOfContDiffOn_apply]
-  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
-  have hχ1 (y : CoordinateSpace n) (hy : ψ y ≠ 0) : χ y = 1 :=
-    (hχ.filter_mono (nhds_le_nhdsSet (subset_tsupport _ hy))).self_of_nhds
-  -- The symbol `a` of the compression of `P` by `χ` and `ρ⁻¹ φ`, and its weighted adjoint.
+  obtain ⟨χ, φ', ψ', hcut, hψ', hadj⟩ :=
+    exists_forall_quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hμ φ ψ
+  -- The symbol `a` of the compression of `P` by `χ` and `φ'`, and its weighted adjoint.
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he χ φ'
   have ha' := hasCompactSpatialSupport_of_eq_complexChartCompression he ha
-  have hk : ContDiff ℝ ∞ fun y ↦ (ψ' y : ℂ) • ContinuousLinearMap.id ℂ ℂ :=
-    (Complex.ofRealCLM.contDiff.comp ψ'.contDiff).smul contDiff_const
-  have hid : ∀ _ : CoordinateSpace n, (ContinuousLinearMap.id ℂ ℂ).IsInvertible := fun _ ↦
-    ContinuousLinearMap.isInvertible_id
-  refine ⟨a.weightedAdjoint ha' contDiff_const hid hk,
-    quantizeSchwartzValue_weightedAdjoint_eq_complexChartCompression he hint hρpos hPQ hφ' hψ'
-      hχ1 ha ha' hid hk, fun x hx ξ ↦ ?_⟩
-  -- The principal symbol of the weighted adjoint at `e x` is `ρ ψ` times the conjugate of that
-  -- of `a`, which is `χ ρ⁻¹ φ σ_m(P)`, and `χ = 1` where `ψ ≠ 0`.
+  refine ⟨_, hadj hPQ ha' ha, fun x hx ξ ↦ ?_⟩
+  -- The principal symbol of the weighted adjoint at `e x` is `ψ'` times the conjugate of that of
+  -- `a`, which is `χ φ' σ_m(P)`, and `χ φ' ψ' = φ ψ`.
   have hlin (f : ℂ →L[ℂ] ℂ) : f = f 1 • ContinuousLinearMap.id ℂ ℂ :=
     ContinuousLinearMap.ext_ring (by simp)
   rw [ClassicalSymbol.coefficient_principal_weightedAdjoint, hlin (a.principal.coefficient _),
-    coefficient_principal_apply_eq_classicalPrincipalSymbol hP he χ φ' ha hx ξ]
-  by_cases hψx : ψ (e x) = 0
-  · simp [hψ', hψx]
-  · have hρx : (ρ (e x) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 (hρpos _ (e.map_source hx)).ne'
-    simp only [hφ', hψ', hχ1 _ hψx, map_smulₛₗ, ContinuousLinearMap.adjoint_id,
-      ContinuousLinearMap.inverse_id, ContinuousLinearMap.comp_apply, smul_apply,
-      ContinuousLinearMap.id_apply, smul_eq_mul, map_mul, Complex.conj_ofReal]
-    push_cast
-    field_simp
+    coefficient_principal_apply_eq_classicalPrincipalSymbol hP he χ φ' ha hx ξ, ← hcut]
+  simp only [map_smulₛₗ, ContinuousLinearMap.adjoint_id, ContinuousLinearMap.inverse_id,
+    ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, map_mul,
+    Complex.conj_ofReal]
+  push_cast
+  ring
 
 end Chart
 
