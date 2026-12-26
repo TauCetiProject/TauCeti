@@ -65,9 +65,9 @@ theorem exists_finset_card_le_signCount_iff [Field K] [LinearOrder K]
       ∀ c : (Fin s → SignType) → ℕ,
         (∀ e ∈ T, (fullMatrix (Fin s) *ᵥ fun σ => (c σ : ℚ)) e =
           (t.tarskiQuery (t.prodPowCoords v (fun j => (e j).val)) : ℚ)) ↔
-        c = I.signCount R q := by
+        c = fun τ => {a ∈ zeroLocus R I | ∀ j, SignType.sign (aeval a (q j)) = τ j}.ncard := by
   let b := (h.basisQuotient (fun _ _ => m.isUnit_leadingCoeff.2)).reindex d.symm
   simpa only [tarskiQuery_prodPowCoords, Module.finrank_eq_card_basis b, Fintype.card_fin] using
-    I.exists_finset_card_le_signCount_iff hKR b q
+    I.exists_finset_card_le_mulVec_eq_weightedHermiteQuery_mk_iff hKR b q
 
 end MonomialOrder.IsGroebnerBasis
