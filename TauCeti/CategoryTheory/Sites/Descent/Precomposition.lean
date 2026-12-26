@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 public import TauCeti.CategoryTheory.Sites.CoverPreserving
 public import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 import TauCeti.CategoryTheory.Comma.Over.Post
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 
 /-!
 # Restricting a stack along a functor that is flat on slices
@@ -322,18 +323,15 @@ private lemma comm_of_forall_map {A B : F.DescentData (fun i ↦ P.map (f i))}
     {Y : C} (q : Y ⟶ P.obj S) {i₁ i₂ : ι} (f₁ : Y ⟶ P.obj (X i₁)) (f₂ : Y ⟶ P.obj (X i₂))
     (hf₁ : f₁ ≫ P.map (f i₁) = q) (hf₂ : f₂ ≫ P.map (f i₂) = q)
     (hlift : ∃ (Z : D) (z : Z ⟶ S) (u : Y ⟶ P.obj Z) (v₁ : Z ⟶ X i₁) (v₂ : Z ⟶ X i₂),
-      u ≫ P.map z = q ∧ (v₁ ≫ f i₁ = z ∧ u ≫ P.map v₁ = f₁) ∧
-        v₂ ≫ f i₂ = z ∧ u ≫ P.map v₂ = f₂) :
+      (v₁ ≫ f i₁ = z ∧ u ≫ P.map v₁ = f₁) ∧ v₂ ≫ f i₂ = z ∧ u ≫ P.map v₂ = f₂) :
     (F.map f₁.op.toLoc).toFunctor.map (ψ i₁) ≫ B.hom q f₁ f₂ hf₁ hf₂ =
       A.hom q f₁ f₂ hf₁ hf₂ ≫ (F.map f₂.op.toLoc).toFunctor.map (ψ i₂) := by
-  obtain ⟨Z, z, u, v₁, v₂, hz, ⟨h₁, hv₁⟩, h₂, hv₂⟩ := hlift
+  obtain ⟨Z, z, u, v₁, v₂, ⟨h₁, hv₁⟩, h₂, hv₂⟩ := hlift
   have h₁' : P.map v₁ ≫ P.map (f i₁) = P.map z := by rw [← h₁, P.map_comp]
   have h₂' : P.map v₂ ≫ P.map (f i₂) = P.map z := by rw [← h₂, P.map_comp]
   -- Pull back the compatibility over `P.map z` along `u`.
-  rw [← pullHom_map _ (P.map v₁) u f₁ hv₁, ← pullHom_map _ (P.map v₂) u f₂ hv₂,
-    ← A.pullHom_hom u (P.map z) q hz _ _ h₁' h₂' f₁ f₂ hv₁ hv₂,
-    ← B.pullHom_hom u (P.map z) q hz _ _ h₁' h₂' f₁ f₂ hv₁ hv₂, ← pullHom_comp,
-    hψ z v₁ v₂ h₁' h₂' h₁ h₂, pullHom_comp]
+  exact comm_of_comp ψ (P.map z) (P.map v₁) (P.map v₂) h₁' h₂' (hψ z v₁ v₂ h₁' h₂' h₁ h₂) u q f₁ f₂
+    hv₁ hv₂ hf₁ hf₂
 
 instance full_precomp [(Over.post (X := S) P).EssSurj] [(Over.post (X := S) P).Full] :
     (precomp P F f).Full where
@@ -341,10 +339,10 @@ instance full_precomp [(Over.post (X := S) P).EssSurj] [(Over.post (X := S) P).F
     hom := φ.hom
     comm := fun _ q _ _ f₁ f₂ hf₁ hf₂ ↦ comm_of_forall_map φ.hom
       (fun _ _ _ z v₁ v₂ _ _ h₁ h₂ ↦ φ.comm z v₁ v₂ h₁ h₂) q f₁ f₂ hf₁ hf₂ <| by
-        obtain ⟨Z, z, u, hz, hu⟩ := Over.exists_lift_factorizations q
+        obtain ⟨Z, z, u, -, hu⟩ := Over.exists_lift_factorizations q
         obtain ⟨v₁, hv₁⟩ := hu f₁ hf₁
         obtain ⟨v₂, hv₂⟩ := hu f₂ hf₂
-        exact ⟨Z, z, u, v₁, v₂, hz, hv₁, hv₂⟩ }, rfl⟩
+        exact ⟨Z, z, u, v₁, v₂, hv₁, hv₂⟩ }, rfl⟩
 
 instance full_precomp_of_flat_post [RepresentablyFlat (Over.post (X := S) P)] :
     (precomp P F f).Full where
@@ -352,8 +350,8 @@ instance full_precomp_of_flat_post [RepresentablyFlat (Over.post (X := S) P)] :
     hom := φ.hom
     comm := fun _ q _ _ f₁ f₂ hf₁ hf₂ ↦ comm_of_forall_map φ.hom
       (fun _ _ _ z v₁ v₂ _ _ h₁ h₂ ↦ φ.comm z v₁ v₂ h₁ h₂) q f₁ f₂ hf₁ hf₂ <| by
-        obtain ⟨Z, z, u, v₁, v₂, -, hz, hv₁, hv₂, -⟩ := exists_lift P f f₁ f₂ f₂ hf₁ hf₂ hf₂
-        exact ⟨Z, z, u, v₁, v₂, hz, hv₁, hv₂⟩ }, rfl⟩
+        obtain ⟨Z, z, u, v₁, v₂, -, -, hv₁, hv₂, -⟩ := exists_lift P f f₁ f₂ f₂ hf₁ hf₂ hf₂
+        exact ⟨Z, z, u, v₁, v₂, hv₁, hv₂⟩ }, rfl⟩
 
 end Full
 

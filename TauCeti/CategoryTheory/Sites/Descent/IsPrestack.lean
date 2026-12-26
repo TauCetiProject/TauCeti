@@ -34,7 +34,8 @@ This file also shows that `pullHom` is compatible with composition and identitie
 hence sends isomorphisms to isomorphisms
 (`CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.inv_pullHom`), and that it sends the
 pullback `f^* φ` of a morphism `φ` to its pullback along the composite
-(`CategoryTheory.Pseudofunctor.pullHom_map`).
+(`CategoryTheory.Pseudofunctor.pullHom_map`), hence sends commutative squares of local morphisms to
+commutative squares (`CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.map_comp_pullHom`).
 Composition and identities of local morphisms are
 therefore morphisms of presheaves on `Over S`
 (`CategoryTheory.Pseudofunctor.presheafHomComp`, `CategoryTheory.Pseudofunctor.presheafHomId`), and
@@ -88,6 +89,8 @@ Mathlib's sheaf criteria (`Presieve.isSheafFor_trans`, `Presieve.isSheafFor_of_f
   `CategoryTheory.Pseudofunctor.pullHom_comp`,
   `CategoryTheory.Pseudofunctor.pullHom_id_self`,
   `CategoryTheory.Pseudofunctor.pullHom_map`,
+  `CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.pullHom_congr`,
+  `CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.map_comp_pullHom`,
   `CategoryTheory.Pseudofunctor.pullHom_mapComp'_hom`,
   `CategoryTheory.Pseudofunctor.pullHom_mapComp'_inv`,
   `CategoryTheory.Pseudofunctor.LocallyDiscreteOpToCat.pullHom_toPseudofunctor_comp`,
@@ -574,6 +577,30 @@ lemma overMapCompPresheafHomIso_inv_app (M N : F.obj (.mk (op S))) {S' : C} (q :
   rfl
 
 namespace LocallyDiscreteOpToCat
+
+/-- The restriction of a local morphism only depends on the morphism restricted along. -/
+lemma pullHom_congr ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
+    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    ⦃Y' : C⦄ {g g' : Y' ⟶ Y} (h : g = g') (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁)
+    (hgf₂ : g ≫ f₂ = gf₂) :
+    pullHom φ g gf₁ gf₂ hgf₁ hgf₂ = pullHom φ g' gf₁ gf₂ (h ▸ hgf₁) (h ▸ hgf₂) := by
+  subst h
+  rfl
+
+/-- A commutative square of local morphisms pulls back to a commutative square. -/
+lemma map_comp_pullHom {X₁ X₂ Y : C} {M₁ M₁' : F.obj (.mk (op X₁))}
+    {M₂ M₂' : F.obj (.mk (op X₂))} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    {x : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂}
+    {x' : (F.map f₁.op.toLoc).toFunctor.obj M₁' ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂'}
+    {m₁ : M₁ ⟶ M₁'} {m₂ : M₂ ⟶ M₂'}
+    (h : (F.map f₁.op.toLoc).toFunctor.map m₁ ≫ x' = x ≫ (F.map f₂.op.toLoc).toFunctor.map m₂)
+    {Y' : C} (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (h₁ : g ≫ f₁ = gf₁)
+    (h₂ : g ≫ f₂ = gf₂) :
+    (F.map gf₁.op.toLoc).toFunctor.map m₁ ≫ pullHom x' g gf₁ gf₂ h₁ h₂ =
+      pullHom x g gf₁ gf₂ h₁ h₂ ≫ (F.map gf₂.op.toLoc).toFunctor.map m₂ := by
+  rw [← pullHom_map m₁ f₁ g gf₁ h₁, ← pullHom_map m₂ f₂ g gf₂ h₂, ← pullHom_comp,
+    ← pullHom_comp, h]
 
 /-- `pullHom` sends an isomorphism to an isomorphism. -/
 instance isIso_pullHom ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄

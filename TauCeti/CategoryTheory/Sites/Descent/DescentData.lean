@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 import TauCeti.CategoryTheory.CommSq
+import TauCeti.CategoryTheory.Sites.Descent.IsPrestack
 
 /-!
 # Descent data utilities
@@ -49,6 +50,14 @@ enough to check this on the pullbacks themselves: every other `Y` maps to one of
 gluing morphisms over `Y` are pulled back from those over the pullback
 (`CategoryTheory.Pseudofunctor.DescentData.homMkOfIsPullback`). This is the form of the
 compatibility condition used when descent data are compared with coalgebras.
+
+The commutation of a family of morphisms `φ i : D₁.obj i ⟶ D₂.obj i` with the gluing morphisms can
+be studied for one pair of maps `c : Y ⟶ X i`, `d : Y ⟶ X k` over `S` at a time. It holds for
+`c = d` (`DescentData.comm_of_eq`), is symmetric (`DescentData.comm_symm`) and transitive
+(`DescentData.comm_trans`), and passes to the composites of `c` and `d` with a morphism `Y' ⟶ Y`
+(`DescentData.comm_of_comp`), because `LocallyDiscreteOpToCat.pullHom` preserves commutative squares
+(`LocallyDiscreteOpToCat.map_comp_pullHom`). For a prestack it can be checked on a covering sieve of
+`Y` (`DescentData.comm_of_mem`).
 
 The argument for `homMkOfIsPullback` is that of Mathlib's
 `CategoryTheory.Pseudofunctor.DescentData'.comm`, which proves the same compatibility for descent
@@ -450,6 +459,82 @@ end SectionPullback
 
 variable {D₁ D₂ : F.DescentData f}
 
+/-! ### Families of morphisms commuting with one gluing morphism -/
+
+section Comm
+
+variable (φ : ∀ i, D₁.obj i ⟶ D₂.obj i)
+
+/-- Component morphisms commute with the transitions between equal maps. -/
+lemma comm_of_eq ⦃Y : C⦄ (q : Y ⟶ S) ⦃i : ι⦄ (c d : Y ⟶ X i) (hc : c ≫ f i = q)
+    (hd : d ≫ f i = q) (h : c = d) :
+    (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c d hc hd =
+      D₁.hom q c d hc hd ≫ (F.map d.op.toLoc).toFunctor.map (φ i) := by
+  subst h
+  rw [D₂.hom_self q c hc, D₁.hom_self q c hc, Category.comp_id, Category.id_comp]
+
+/-- If component morphisms commute with the transition from `c` to `d`, they commute with the
+transition from `d` to `c`. -/
+lemma comm_symm ⦃Y : C⦄ (q : Y ⟶ S) ⦃i k : ι⦄ (c : Y ⟶ X i) (d : Y ⟶ X k)
+    (hc : c ≫ f i = q) (hd : d ≫ f k = q)
+    (h : (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c d hc hd =
+      D₁.hom q c d hc hd ≫ (F.map d.op.toLoc).toFunctor.map (φ k)) :
+    (F.map d.op.toLoc).toFunctor.map (φ k) ≫ D₂.hom q d c hd hc =
+      D₁.hom q d c hd hc ≫ (F.map c.op.toLoc).toFunctor.map (φ i) := by
+  rw [← cancel_epi (D₁.hom q c d hc hd), ← Category.assoc, ← h, Category.assoc, D₂.hom_comp,
+    D₂.hom_self q c hc, D₁.hom_comp_assoc, D₁.hom_self q c hc, Category.comp_id, Category.id_comp]
+
+/-- If component morphisms commute with the transitions from `c` to `d` and from `d` to `e`,
+they commute with the transition from `c` to `e`. -/
+lemma comm_trans ⦃Y : C⦄ (q : Y ⟶ S) ⦃i k l : ι⦄ (c : Y ⟶ X i) (d : Y ⟶ X k)
+    (e : Y ⟶ X l) (hc : c ≫ f i = q) (hd : d ≫ f k = q) (he : e ≫ f l = q)
+    (h₁ : (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c d hc hd =
+      D₁.hom q c d hc hd ≫ (F.map d.op.toLoc).toFunctor.map (φ k))
+    (h₂ : (F.map d.op.toLoc).toFunctor.map (φ k) ≫ D₂.hom q d e hd he =
+      D₁.hom q d e hd he ≫ (F.map e.op.toLoc).toFunctor.map (φ l)) :
+    (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c e hc he =
+      D₁.hom q c e hc he ≫ (F.map e.op.toLoc).toFunctor.map (φ l) := by
+  rw [← D₂.hom_comp q c d e hc hd he, ← D₁.hom_comp q c d e hc hd he, ← Category.assoc, h₁,
+    Category.assoc, h₂, Category.assoc]
+
+/-- If component morphisms commute with the transition from `c` to `d`, they commute with the
+transition between the composites of `c` and `d` with any morphism. -/
+lemma comm_of_comp ⦃Y : C⦄ (q : Y ⟶ S) ⦃i k : ι⦄ (c : Y ⟶ X i) (d : Y ⟶ X k)
+    (hc : c ≫ f i = q) (hd : d ≫ f k = q)
+    (h : (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c d hc hd =
+      D₁.hom q c d hc hd ≫ (F.map d.op.toLoc).toFunctor.map (φ k))
+    ⦃Y' : C⦄ (g : Y' ⟶ Y) (q' : Y' ⟶ S) (c' : Y' ⟶ X i) (d' : Y' ⟶ X k) (hgc : g ≫ c = c')
+    (hgd : g ≫ d = d') (hc' : c' ≫ f i = q') (hd' : d' ≫ f k = q') :
+    (F.map c'.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q' c' d' hc' hd' =
+      D₁.hom q' c' d' hc' hd' ≫ (F.map d'.op.toLoc).toFunctor.map (φ k) := by
+  have hq : g ≫ q = q' := by rw [← hc', ← hgc, Category.assoc, hc]
+  rw [← D₂.pullHom_hom g q q' hq c d hc hd c' d' hgc hgd,
+    ← D₁.pullHom_hom g q q' hq c d hc hd c' d' hgc hgd]
+  exact map_comp_pullHom h g c' d' hgc hgd
+
+/-- In a prestack, component morphisms commute with the transition from `c` to `d` if they do so
+after composition with the members of a covering sieve. -/
+lemma comm_of_mem {J : GrothendieckTopology C} [F.IsPrestack J] ⦃Y : C⦄ (q : Y ⟶ S)
+    ⦃i k : ι⦄ (c : Y ⟶ X i) (d : Y ⟶ X k) (hc : c ≫ f i = q) (hd : d ≫ f k = q) {R : Sieve Y}
+    (hR : R ∈ J Y)
+    (h : ∀ ⦃Y' : C⦄ (g : Y' ⟶ Y), R g →
+      (F.map (g ≫ c).op.toLoc).toFunctor.map (φ i) ≫
+          D₂.hom (g ≫ q) (g ≫ c) (g ≫ d) (by rw [Category.assoc, hc])
+            (by rw [Category.assoc, hd]) =
+        D₁.hom (g ≫ q) (g ≫ c) (g ≫ d) (by rw [Category.assoc, hc])
+            (by rw [Category.assoc, hd]) ≫
+          (F.map (g ≫ d).op.toLoc).toFunctor.map (φ k)) :
+    (F.map c.op.toLoc).toFunctor.map (φ i) ≫ D₂.hom q c d hc hd =
+      D₁.hom q c d hc hd ≫ (F.map d.op.toLoc).toFunctor.map (φ k) := by
+  refine IsPrestack.pullHom_ext hR fun Y' g hg ↦ ?_
+  rw [pullHom_comp _ _ g (g ≫ c) (g ≫ c) (g ≫ d) rfl rfl rfl,
+    pullHom_comp _ _ g (g ≫ c) (g ≫ d) (g ≫ d) rfl rfl rfl, pullHom_map, pullHom_map,
+    D₂.pullHom_hom g q (g ≫ q) rfl c d hc hd (g ≫ c) (g ≫ d) rfl rfl,
+    D₁.pullHom_hom g q (g ≫ q) rfl c d hc hd (g ≫ c) (g ≫ d) rfl rfl]
+  exact h g hg
+
+end Comm
+
 /-- **Morphisms of descent data are checked on pullbacks.** Given, for all `i j`, a pullback square
 `P i j` of `f i` and `f j` with projections `p₁ i j` and `p₂ i j`, a family of morphisms
 `φ i : D₁.obj i ⟶ D₂.obj i` which commutes with the gluing morphisms over every `P i j` is a
@@ -463,21 +548,10 @@ def homMkOfIsPullback (φ : ∀ i, D₁.obj i ⟶ D₂.obj i) {P : ι → ι →
         (F.map (p₂ i j).op.toLoc).toFunctor.map (φ j)) :
     D₁ ⟶ D₂ where
   hom := φ
-  comm Y q i₁ i₂ f₁ f₂ hf₁ hf₂ := by
-    -- `Y` maps to the pullback `P i₁ i₂` by `g`, and the gluing morphisms over `Y` are the
-    -- pullbacks along `g` of those over `P i₁ i₂`.
-    let g := (h i₁ i₂).lift f₁ f₂ (hf₁.trans hf₂.symm)
-    have hg₁ : g ≫ p₁ i₁ i₂ = f₁ := (h i₁ i₂).lift_fst _ _ _
-    have hg₂ : g ≫ p₂ i₁ i₂ = f₂ := (h i₁ i₂).lift_snd _ _ _
-    have hq : g ≫ p₁ i₁ i₂ ≫ f i₁ = q := by rw [reassoc_of% hg₁, hf₁]
-    rw [← D₁.pullHom_hom g _ q hq _ _ rfl (h i₁ i₂).w.symm _ _ hg₁ hg₂,
-      ← D₂.pullHom_hom g _ q hq _ _ rfl (h i₁ i₂).w.symm _ _ hg₁ hg₂]
-    -- Move `φ` across the comparison isomorphisms of `F` by their naturality, and apply `comm`
-    -- pulled back along `g`.
-    dsimp only [pullHom]
-    rw [mapComp'_hom_naturality_assoc, ← Functor.map_comp_assoc, comm, Functor.map_comp_assoc,
-      mapComp'_inv_naturality]
-    simp only [Category.assoc]
+  comm _ q i₁ i₂ f₁ f₂ hf₁ hf₂ :=
+    -- Every object over `X i₁` and `X i₂` maps to `P i₁ i₂`.
+    comm_of_comp φ _ _ _ _ _ (comm i₁ i₂) ((h i₁ i₂).lift f₁ f₂ (hf₁.trans hf₂.symm)) q f₁ f₂
+      ((h i₁ i₂).lift_fst _ _ _) ((h i₁ i₂).lift_snd _ _ _) hf₁ hf₂
 
 /-- The components of `homMkOfIsPullback φ h comm` are the given morphisms `φ i`. -/
 @[simp]

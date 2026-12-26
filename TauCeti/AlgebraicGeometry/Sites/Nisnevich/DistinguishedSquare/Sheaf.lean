@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare
-public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Diagonal
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.CategoryTheory.Sites.Descent.Square.Basic
 
 /-!
 # Nisnevich sheaves on elementary distinguished squares
@@ -18,14 +18,14 @@ Every sheaf of sets `F` for the Nisnevich topology sends an elementary distingui
 (Morel–Voevodsky, §3.1, the only-if direction of Proposition 1.4). This is the sheaf condition for
 the Nisnevich covering `{j, p}`, and needs no sheafification.
 
-The only point beyond the definition of a sheaf is the compatibility of a section `b ∈ F(V)` with
-itself on `V ×_X V`. The scheme `V ×_X V` is covered by the diagonal `V ⟶ V ×_X V`, an open
-immersion because `p` is étale, and by its open part over `U`
+As `j` is a monomorphism, this is a case of the statement on squares in a site
+`CategoryTheory.Presieve.IsSheaf.isPullback_map_of_square`. The only point to check is that
+`V ×_X V` is covered by the morphisms which equalise the two projections or lie over `U`. It is
+covered by the diagonal `V ⟶ V ×_X V`, an open immersion because `p` is étale, and by its open part
+over `U`
 (`TauCeti.AlgebraicGeometry.Scheme.ElementaryDistinguishedSquare.isNisnevichCovering_diagonal`):
 over the reduced closed complement `Z` of `U`, the base change of `p` is an isomorphism, so
-`V ×_X V` restricted to `Z` lies in the diagonal. The two pullbacks of `b` agree on the diagonal
-trivially, and on the part over `U` both are the pullback of the section `a ∈ F(U)` that agrees
-with `b` on `U ×_X V`.
+`V ×_X V` restricted to `Z` lies in the diagonal.
 
 ## Main results
 
@@ -106,38 +106,6 @@ theorem ext_of_isSheaf {s t : F.obj (op X)} (hj : F.map Q.j.op s = F.map Q.j.op 
   · exact hp
   · exact hj
 
-/-- A section `b` of a Nisnevich sheaf over `V` that agrees on `U ×_X V` with a section over `U`
-has equal pullbacks along the two projections `V ×_X V ⟶ V`. -/
-theorem map_fst_eq_map_snd_of_isSheaf {a : F.obj (op Q.U)} {b : F.obj (op Q.V)}
-    (hab : F.map (Limits.pullback.fst Q.j Q.p).op a = F.map (Limits.pullback.snd Q.j Q.p).op b) :
-    F.map (Limits.pullback.fst Q.p Q.p).op b = F.map (Limits.pullback.snd Q.p Q.p).op b := by
-  have hS : Sieve.ofArrows _ Q.diagonalArrows ∈ nisnevichTopology (Limits.pullback Q.p Q.p) :=
-    Precoverage.generate_mem_toGrothendieck
-      (ofArrows_mem_nisnevichPrecoverage_iff.2 Q.isNisnevichCovering_diagonal)
-  refine ((Presieve.isSheafFor_iff_generate _).2 (hF _ hS)).isSeparatedFor.ext ?_
-  rintro _ _ ⟨c⟩
-  cases c
-  · -- Over `U`, both pullbacks of `b` are pullbacks of `a`.
-    set k := Limits.pullback.fst (Limits.pullback.fst Q.p Q.p ≫ Q.p) Q.j
-    set l := Limits.pullback.snd (Limits.pullback.fst Q.p Q.p ≫ Q.p) Q.j
-    -- Each projection `π` restricted along `k` factors through `U ×_X V`, with first factor `l`.
-    have e : ∀ π : Limits.pullback Q.p Q.p ⟶ Q.V,
-        π ≫ Q.p = Limits.pullback.fst Q.p Q.p ≫ Q.p → F.map (k ≫ π).op b = F.map l.op a := by
-      intro π hπ
-      have hk : k ≫ π = Limits.pullback.lift l (k ≫ π)
-          (by rw [Category.assoc, hπ]; exact Limits.pullback.condition.symm) ≫
-            Limits.pullback.snd Q.j Q.p := by
-        simp
-      rw [hk, op_comp, Functor.map_comp_apply, ← hab, ← Functor.map_comp_apply, ← op_comp,
-        Limits.pullback.lift_fst]
-    dsimp
-    simp only [← Functor.map_comp_apply, ← op_comp]
-    rw [e _ rfl, e _ Limits.pullback.condition.symm]
-  · -- On the diagonal, both projections are the identity.
-    dsimp
-    rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp,
-      Limits.pullback.diagonal_fst, Limits.pullback.diagonal_snd]
-
 /-- **Nisnevich sheaves on elementary distinguished squares** (Morel–Voevodsky, §3.1, the
 only-if direction of Proposition 1.4): a sheaf of sets `F` for the Nisnevich topology sends an
 elementary distinguished square to a pullback square, so
@@ -145,29 +113,24 @@ elementary distinguished square to a pullback square, so
 theorem isPullback_of_isSheaf :
     IsPullback (F.map Q.j.op) (F.map Q.p.op) (F.map (Limits.pullback.fst Q.j Q.p).op)
       (F.map (Limits.pullback.snd Q.j Q.p).op) := by
-  rw [Types.isPullback_iff]
-  refine ⟨?_, fun s t ⟨hj, hp⟩ ↦ Q.ext_of_isSheaf hF hj hp, fun a b hab ↦ ?_⟩
-  · rw [← F.map_comp, ← F.map_comp, ← op_comp, ← op_comp, Limits.pullback.condition]
-  · -- Glue `a` and `b` along the covering `{j, p}`.
-    have hsheaf : (Presieve.ofArrows _ Q.arrows).IsSheafFor F :=
-      (Presieve.isSheafFor_iff_generate _).2 (hF _ Q.ofArrows_mem_nisnevichTopology)
-    rw [Presieve.isSheafFor_arrows_iff_pullbacks] at hsheaf
-    obtain ⟨t, ht, -⟩ := hsheaf (fun c ↦ Bool.rec b a c) (by
-      intro c d
-      cases c <;> cases d
-      · exact Q.map_fst_eq_map_snd_of_isSheaf hF hab
-      · -- `Q.arrows` and the family `Bool.rec b a` evaluate by `Bool.rec` reduction.
-        change F.map (Limits.pullback.fst Q.p Q.j).op b = F.map (Limits.pullback.snd Q.p Q.j).op a
-        have h₁ : Limits.pullback.fst Q.p Q.j =
-            (Limits.pullbackSymmetry Q.p Q.j).hom ≫ Limits.pullback.snd Q.j Q.p := by simp
-        have h₂ : Limits.pullback.snd Q.p Q.j =
-            (Limits.pullbackSymmetry Q.p Q.j).hom ≫ Limits.pullback.fst Q.j Q.p := by simp
-        rw [h₁, h₂, op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, hab]
-      · exact hab
-      · -- As above, by `Bool.rec` reduction.
-        change F.map (Limits.pullback.fst Q.j Q.j).op a = F.map (Limits.pullback.snd Q.j Q.j).op a
-        rw [Limits.fst_eq_snd_of_mono_eq])
-    exact ⟨t, ht true, ht false⟩
+  have hp : Sieve.ofTwoArrows Q.p Q.j ∈ nisnevichTopology X := by
+    refine GrothendieckTopology.superset_covering _ ?_ Q.ofArrows_mem_nisnevichTopology
+    rw [Sieve.ofArrows, Sieve.generate_le_iff]
+    rintro _ _ ⟨c⟩
+    cases c
+    exacts [Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right]
+  -- The covering of `V ×_X V` by the diagonal and by its part over `U`.
+  have hd : Sieve.eqOrFactorsThru (Limits.pullback.fst Q.p Q.p) (Limits.pullback.snd Q.p Q.p)
+      (Limits.pullback.fst Q.p Q.p ≫ Q.p) Q.j ∈ nisnevichTopology (Limits.pullback Q.p Q.p) := by
+    refine GrothendieckTopology.superset_covering _ ?_ (Precoverage.generate_mem_toGrothendieck
+      (ofArrows_mem_nisnevichPrecoverage_iff.2 Q.isNisnevichCovering_diagonal))
+    rw [Sieve.generate_le_iff]
+    rintro _ _ ⟨c⟩
+    cases c
+    · exact (Sieve.eqOrFactorsThru_apply ..).2
+        (Or.inr ⟨Limits.pullback.snd _ _, Limits.pullback.condition.symm⟩)
+    · exact (Sieve.eqOrFactorsThru_apply ..).2 (Or.inl (by simp))
+  exact (hF.isPullback_map_of_square Q.isPullback.flip (.of_hasPullback Q.p Q.p) hd hp).flip
 
 end ElementaryDistinguishedSquare
 

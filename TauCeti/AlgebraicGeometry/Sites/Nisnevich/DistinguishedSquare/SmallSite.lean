@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Sites.MayerVietorisSquare
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.Affine
 public import TauCeti.AlgebraicGeometry.Sites.Nisnevich.DistinguishedSquare.Sheaf
+import TauCeti.CategoryTheory.Sites.Descent.Square.Basic
 
 /-!
 # Elementary distinguished squares on the small Nisnevich site
@@ -19,7 +20,7 @@ is a square in the small étale site `X.Etale`
 (`TauCeti.AlgebraicGeometry.Scheme.ElementaryDistinguishedSquare.etaleSquare`). Every sheaf of sets
 on the small Nisnevich site sends it to a pullback square: as on the big site
 (`ElementaryDistinguishedSquare.isPullback_of_isSheaf`), this is the sheaf condition for the
-covering `{j, p}` of `W`, and compatibility of a section over `V` with itself is checked on the
+covering `{j, p}` of `W`, by `CategoryTheory.Presieve.IsSheaf.isPullback_map_of_square` and the
 covering of `V ×_W V` by the diagonal and its part over `U`. Since the base change
 `U ×_W V ⟶ V` of `j` is a monomorphism, the square is a Mayer–Vietoris square for the small
 Nisnevich topology (`ElementaryDistinguishedSquare.mayerVietorisSquare`; Morel–Voevodsky, §3.1,
@@ -30,6 +31,8 @@ the small Nisnevich site a long exact Mayer–Vietoris sequence.
 
 * `TauCeti.AlgebraicGeometry.Scheme.ElementaryDistinguishedSquare.etaleSquare`: the square
   `U ×_W V ⟶ U, V ⟶ W` in `X.Etale`.
+* `TauCeti.AlgebraicGeometry.Scheme.ElementaryDistinguishedSquare.isPullback_etaleSquare`: this
+  square is cartesian in `X.Etale`.
 * `ElementaryDistinguishedSquare.ofArrows_mem_smallNisnevichTopology`: `{j, p}` covers `W` in the
   small Nisnevich topology.
 * `TauCeti.AlgebraicGeometry.Scheme.ElementaryDistinguishedSquare.isPullback_of_isSheaf_small`:
@@ -46,7 +49,7 @@ the small Nisnevich site a long exact Mayer–Vietoris sequence.
 public section
 
 open CategoryTheory Limits AlgebraicGeometry Opposite
-open AlgebraicGeometry.Scheme (Etale.hom_ext Etale.comp_left)
+open AlgebraicGeometry.Scheme (Etale.hom_ext Etale.comp_left Etale.forget)
 
 universe v u
 
@@ -109,6 +112,14 @@ noncomputable def etaleSquare : Square X.Etale where
   -- The underlying scheme morphisms of `homMk` arrows are the given ones.
   fac := Etale.hom_ext (show _ ≫ Q.j = _ ≫ Q.p from Limits.pullback.condition)
 
+/-- The square `U ×_W V ⟶ U, V ⟶ W` is cartesian in the small étale site. -/
+theorem isPullback_etaleSquare : IsPullback Q.etaleFst Q.etaleSnd Q.etaleJ Q.etaleP :=
+  .of_map (Etale.forget X ⋙ Over.forget X) Q.etaleSquare.fac Q.isPullback
+
+instance mono_etaleJ : Mono Q.etaleJ where
+  right_cancellation a b h := Etale.hom_ext <|
+    (cancel_mono Q.j (g := a.left) (h := b.left)).1 (congrArg (fun f ↦ f.left) h)
+
 instance mono_etaleSnd : Mono Q.etaleSnd where
   right_cancellation a b h := Etale.hom_ext <|
     (cancel_mono (Limits.pullback.snd Q.j Q.p) (g := a.left) (h := b.left)).1
@@ -151,49 +162,17 @@ private theorem ofArrows_diagonalCoverHom_mem {T : X.Etale} (g : T.left ⟶ Limi
   rw [AlgebraicGeometry.Scheme.ofArrows_mem_smallNisnevichTopology_iff]
   exact Q.isNisnevichCovering_diagonal.pullback g
 
-variable {F : X.Etaleᵒᵖ ⥤ Type v}
-
-/-- If a section `a` over `U` and a section `b` over `V` agree on `U ×_W V`, then their pullbacks
-along morphisms `T ⟶ U` and `T ⟶ V` that agree over `W` are equal. -/
-theorem map_eq_map_of_comp_eq {a : F.obj (op Q.etaleU)} {b : F.obj (op Q.etaleV)}
-    (hab : F.map Q.etaleFst.op a = F.map Q.etaleSnd.op b) {T : X.Etale} (gu : T ⟶ Q.etaleU)
-    (gv : T ⟶ Q.etaleV) (h : gu ≫ Q.etaleJ = gv ≫ Q.etaleP) :
-    F.map gu.op a = F.map gv.op b := by
-  have hl : gu.left ≫ Q.j = gv.left ≫ Q.p := by simpa using congrArg (fun f ↦ f.left) h
-  have hv : gv.left ≫ Q.p ≫ W.hom = T.hom := MorphismProperty.Over.w gv
-  have hw : Limits.pullback.lift gu.left gv.left hl ≫ Limits.pullback.snd Q.j Q.p ≫ Q.p ≫ W.hom =
-      T.hom :=
-    (Limits.pullback.lift_snd_assoc _ _ _ _).trans hv
-  set l : T ⟶ Q.etaleUV := MorphismProperty.Over.homMk (Limits.pullback.lift gu.left gv.left hl) hw
-  have h₁ : gu = l ≫ Q.etaleFst := Etale.hom_ext (Limits.pullback.lift_fst _ _ hl).symm
-  have h₂ : gv = l ≫ Q.etaleSnd := Etale.hom_ext (Limits.pullback.lift_snd _ _ hl).symm
-  rw [h₁, h₂, op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, hab]
-
-variable (hF : Presieve.IsSheaf X.smallNisnevichTopology F)
-include hF
-
-/-- A sheaf on the small Nisnevich site is separated for the covering `{j, p}`. -/
-theorem ext_of_isSheaf_small {s t : F.obj (op W)}
-    (hj : F.map Q.etaleJ.op s = F.map Q.etaleJ.op t)
-    (hp : F.map Q.etaleP.op s = F.map Q.etaleP.op t) : s = t := by
-  refine ((Presieve.isSheafFor_iff_generate _).2
-    (hF _ Q.ofArrows_mem_smallNisnevichTopology)).isSeparatedFor.ext ?_
-  rintro _ _ ⟨b⟩
-  cases b
-  · exact hp
-  · exact hj
-
-/-- A section `b` over `V` of a sheaf on the small Nisnevich site that agrees on `U ×_W V` with a
-section over `U` has equal pullbacks along any two morphisms `T ⟶ V` that agree over `W`. -/
-private theorem map_eq_map_of_isSheaf_small {a : F.obj (op Q.etaleU)} {b : F.obj (op Q.etaleV)}
-    (hab : F.map Q.etaleFst.op a = F.map Q.etaleSnd.op b) {T : X.Etale} (b₁ b₂ : T ⟶ Q.etaleV)
-    (h : b₁ ≫ Q.etaleP = b₂ ≫ Q.etaleP) : F.map b₁.op b = F.map b₂.op b := by
+/-- For two morphisms `T ⟶ V` that agree over `W`, the morphisms to `T` which equalise them or lie
+over `U` form a covering sieve of the small Nisnevich topology. -/
+private theorem eqOrFactorsThru_mem_smallNisnevichTopology {T : X.Etale} (b₁ b₂ : T ⟶ Q.etaleV)
+    (h : b₁ ≫ Q.etaleP = b₂ ≫ Q.etaleP) :
+    Sieve.eqOrFactorsThru b₁ b₂ (b₁ ≫ Q.etaleP) Q.etaleJ ∈ X.smallNisnevichTopology T := by
   have hw : b₁.left ≫ Q.p = b₂.left ≫ Q.p := by simpa using congrArg (fun f ↦ f.left) h
   set g := Limits.pullback.lift b₁.left b₂.left hw
-  refine ((Presieve.isSheafFor_iff_generate _).2
-    (hF _ (Q.ofArrows_diagonalCoverHom_mem g))).isSeparatedFor.ext ?_
+  refine GrothendieckTopology.superset_covering _ ?_ (Q.ofArrows_diagonalCoverHom_mem g)
+  rw [Sieve.ofArrows, Sieve.generate_le_iff]
   rintro _ _ ⟨c⟩
-  simp only [← Functor.map_comp_apply, ← op_comp]
+  rw [Sieve.eqOrFactorsThru_apply]
   -- On the pullback of `Q.diagonalArrows c`, `b₁` and `b₂` restrict to the two projections.
   have hg (c : Bool) {bπ : T ⟶ Q.etaleV} {π : Limits.pullback Q.p Q.p ⟶ Q.V}
       (hπ : g ≫ π = bπ.left) : (Q.diagonalCoverHom g c).left ≫ bπ.left =
@@ -202,7 +181,7 @@ private theorem map_eq_map_of_isSheaf_small {a : F.obj (op Q.etaleU)} {b : F.obj
       (Limits.pullback.condition_assoc _)
   have hb₁ : b₁.left ≫ Q.p ≫ W.hom = T.hom := MorphismProperty.Over.w b₁
   cases c
-  · -- Over `U`, both composites agree with a section pulled back from `U`.
+  · -- Over `U`, the composites factor through `U`.
     set m := Limits.pullback.snd g (Q.diagonalArrows false) ≫
       Limits.pullback.snd (Limits.pullback.fst Q.p Q.p ≫ Q.p) Q.j
     have hm : m ≫ Q.j = (Q.diagonalCoverHom g false).left ≫ b₁.left ≫ Q.p := by
@@ -218,19 +197,26 @@ private theorem map_eq_map_of_isSheaf_small {a : F.obj (op Q.etaleU)} {b : F.obj
       (Category.assoc _ _ _).symm.trans ((hm =≫ W.hom).trans
         ((Category.assoc _ _ _).trans ((Q.diagonalCoverHom g false).left ≫=
           ((Category.assoc _ _ _).trans hb₁))))
-    set n : Q.diagonalCoverObj g false ⟶ Q.etaleU := MorphismProperty.Over.homMk m hmw
-    have e (π : T ⟶ Q.etaleV) (hπ : π.left ≫ Q.p = b₁.left ≫ Q.p) :
-        F.map (Q.diagonalCoverHom g false ≫ π).op b = F.map n.op a :=
-      (Q.map_eq_map_of_comp_eq hab _ _ (Etale.hom_ext (hm.trans
-        (((Q.diagonalCoverHom g false).left ≫= hπ.symm).trans (Category.assoc _ _ _).symm)))).symm
-    rw [e b₁ rfl, e b₂ hw.symm]
+    exact Or.inr ⟨MorphismProperty.Over.homMk m hmw, Etale.hom_ext hm⟩
   · -- On the diagonal, both composites agree: `Q.diagonalArrows true` is the diagonal of `p`.
-    have : Q.diagonalCoverHom g true ≫ b₁ = Q.diagonalCoverHom g true ≫ b₂ :=
-      Etale.hom_ext ((hg true (Limits.pullback.lift_fst _ _ hw)).trans
-        ((Limits.pullback.snd g (Q.diagonalArrows true) ≫= (Limits.pullback.diagonal_fst Q.p).trans
-          (Limits.pullback.diagonal_snd Q.p).symm).trans
-            (hg true (Limits.pullback.lift_snd _ _ hw)).symm))
-    rw [this]
+    exact Or.inl <| Etale.hom_ext ((hg true (Limits.pullback.lift_fst _ _ hw)).trans
+      ((Limits.pullback.snd g (Q.diagonalArrows true) ≫= (Limits.pullback.diagonal_fst Q.p).trans
+        (Limits.pullback.diagonal_snd Q.p).symm).trans
+          (hg true (Limits.pullback.lift_snd _ _ hw)).symm))
+
+variable {F : X.Etaleᵒᵖ ⥤ Type v} (hF : Presieve.IsSheaf X.smallNisnevichTopology F)
+include hF
+
+/-- A sheaf on the small Nisnevich site is separated for the covering `{j, p}`. -/
+theorem ext_of_isSheaf_small {s t : F.obj (op W)}
+    (hj : F.map Q.etaleJ.op s = F.map Q.etaleJ.op t)
+    (hp : F.map Q.etaleP.op s = F.map Q.etaleP.op t) : s = t := by
+  refine ((Presieve.isSheafFor_iff_generate _).2
+    (hF _ Q.ofArrows_mem_smallNisnevichTopology)).isSeparatedFor.ext ?_
+  rintro _ _ ⟨b⟩
+  cases b
+  · exact hp
+  · exact hj
 
 /-- **Small Nisnevich sheaves on elementary distinguished squares** (Morel–Voevodsky, §3.1,
 the only-if direction of Proposition 1.4): a sheaf of sets on the small Nisnevich site of `X`
@@ -239,24 +225,15 @@ sends an elementary distinguished square over an étale `X`-scheme `W` to a pull
 theorem isPullback_of_isSheaf_small :
     IsPullback (F.map Q.etaleJ.op) (F.map Q.etaleP.op) (F.map Q.etaleFst.op)
       (F.map Q.etaleSnd.op) := by
-  rw [Types.isPullback_iff]
-  refine ⟨?_, fun s t ⟨hj, hp⟩ ↦ Q.ext_of_isSheaf_small hF hj hp, fun a b hab ↦ ?_⟩
-  · rw [← F.map_comp, ← F.map_comp, ← op_comp, ← op_comp]
-    exact congrArg (fun f ↦ F.map f.op) Q.etaleSquare.fac
-  · have hsheaf : (Presieve.ofArrows _ Q.etaleArrows).IsSheafFor F :=
-      (Presieve.isSheafFor_iff_generate _).2 (hF _ Q.ofArrows_mem_smallNisnevichTopology)
-    rw [Presieve.isSheafFor_arrows_iff] at hsheaf
-    obtain ⟨t, ht, -⟩ := hsheaf (fun c ↦ Bool.rec b a c) (by
-      intro c d Z gc gd h
-      cases c <;> cases d
-      · exact Q.map_eq_map_of_isSheaf_small hF hab gc gd h
-      · exact (Q.map_eq_map_of_comp_eq hab gd gc h.symm).symm
-      · exact Q.map_eq_map_of_comp_eq hab gc gd h
-      · -- `j` is a monomorphism.
-        obtain rfl : gc = gd := Etale.hom_ext <|
-          (cancel_mono Q.j (g := gc.left) (h := gd.left)).1 (congrArg (fun f ↦ f.left) h)
-        rfl)
-    exact ⟨t, ht true, ht false⟩
+  have hp : Sieve.ofTwoArrows Q.etaleP Q.etaleJ ∈ X.smallNisnevichTopology W := by
+    refine GrothendieckTopology.superset_covering _ ?_ Q.ofArrows_mem_smallNisnevichTopology
+    rw [Sieve.ofArrows, Sieve.generate_le_iff]
+    rintro _ _ ⟨c⟩
+    cases c
+    exacts [Sieve.ofArrows_mk _ _ WalkingPair.left, Sieve.ofArrows_mk _ _ WalkingPair.right]
+  exact (hF.isPullback_map_of_square Q.isPullback_etaleSquare.flip
+    (.of_hasPullback Q.etaleP Q.etaleP)
+    (Q.eqOrFactorsThru_mem_smallNisnevichTopology _ _ Limits.pullback.condition) hp).flip
 
 omit hF in
 /-- **Elementary distinguished squares are Mayer–Vietoris squares** of the small Nisnevich site
