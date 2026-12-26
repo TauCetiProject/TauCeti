@@ -56,14 +56,14 @@ namespace SSet
 variable {X Y : SSet.{u}}
 
 /-- If precomposition with `f : X ⟶ Y` induces a bijection `π₀ Fun(Y, Sing T) → π₀ Fun(X, Sing T)`
-for every space `T`, then its realization `|f| : |X| ⟶ |Y|` is a homotopy equivalence. The homotopy
-inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is homotopic to the
-unit `X ⟶ Sing |X|` of the realization–singular adjunction. -/
+for every space `T`, then its realization `|f| : |X| ⟶ |Y|` is a homotopy equivalence. -/
 theorem exists_homotopyEquiv_toFun_eq_toTop_map (f : X ⟶ Y)
     (hf : ∀ T : TopCat.{u},
       Function.Bijective (mapπ₀ ((MonoidalClosed.pre f).app (TopCat.toSSet.obj T)))) :
     ∃ e : ContinuousMap.HomotopyEquiv |X| |Y|, e.toFun = (toTop.map f).hom := by
   have hf' (T : TopCat.{u}) := (bijective_mapπ₀_pre_app_iff_homotopy f _).1 (hf T)
+  -- The homotopy inverse `|Y| ⟶ |X|` is adjoint to a map `h : Y ⟶ Sing |X|` such that `f ≫ h` is
+  -- homotopic to the unit `X ⟶ Sing |X|` of the realization–singular adjunction.
   obtain ⟨h, ⟨H⟩⟩ := (hf' |X|).1 (sSetTopAdj.unit.app X)
   refine ⟨toTopHomotopyEquivOfHomotopyUnit f h ⟨H⟩ ((hf' |Y|).2 _ _ ?_),
     toTopHomotopyEquivOfHomotopyUnit_toFun ..⟩

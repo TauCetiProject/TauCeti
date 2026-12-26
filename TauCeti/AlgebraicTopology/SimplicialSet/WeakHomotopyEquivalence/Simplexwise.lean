@@ -46,15 +46,6 @@ namespace SSet.modelCategoryQuillen
 
 variable {X S : SSet.{u}} {p : X ⟶ S}
 
-/-- The base changes of `p` along `s : K ⟶ S` and along `u ≫ s : K' ⟶ S` form a pullback square over
-`u : K' ⟶ K`. -/
-private lemma isPullback_lift_snd {K' K : SSet.{u}} (u : K' ⟶ K) (s : K ⟶ S) {s' : K' ⟶ S}
-    (h : u ≫ s = s') :
-    IsPullback (pullback.lift (pullback.fst p s') (pullback.snd p s' ≫ u)
-        (by rw [pullback.condition, Category.assoc, h]))
-      (pullback.snd p s') (pullback.snd p s) u :=
-  .of_right (by simpa [h] using IsPullback.of_hasPullback p s') (by simp) (.of_hasPullback p s)
-
 /-- If the base changes of `p` along all simplices are weak equivalences, then so is its base change
 along any map from a finite simplicial set. -/
 private lemma weakEquivalence_snd_of_finite
@@ -68,17 +59,20 @@ private lemma weakEquivalence_snd_of_finite
     infer_instance
   | @of_isPushout n A K t i b sq hB hA =>
     have hs : ∂Δ[n].ι ≫ b ≫ s = t ≫ i ≫ s := by rw [← Category.assoc, ← sq.w, Category.assoc]
-    have pt := isPullback_lift_snd (p := p) t (i ≫ s) rfl
-    have pι := isPullback_lift_snd (p := p) ∂Δ[n].ι (b ≫ s) hs
-    have pi := isPullback_lift_snd (p := p) i s rfl
-    have pb := isPullback_lift_snd (p := p) b s rfl
+    have h : IsPullback (pullback.fst p (t ≫ i ≫ s)) (pullback.snd p (t ≫ i ≫ s)) p
+        (∂Δ[n].ι ≫ b ≫ s) := by
+      rw [hs]
+      exact .of_hasPullback _ _
+    -- The base changes of `p` along `s` and `u ≫ s` form a pullback square over `u`.
+    have pt := (IsPullback.of_hasPullback p (t ≫ i ≫ s)).of_right' (.of_hasPullback p (i ≫ s))
+    have pι := h.of_right' (.of_hasPullback p (b ≫ s))
+    have pi := (IsPullback.of_hasPullback p (i ≫ s)).of_right' (.of_hasPullback p s)
+    have pb := (IsPullback.of_hasPullback p (b ≫ s)).of_right' (.of_hasPullback p s)
     -- The base change of the pushout square along `p` is a pushout square.
     have sq' := (Adhesive.van_kampen' sq _ _ _ _ _ _ _ _ pt pι ⟨pi.w⟩ ⟨pb.w⟩
       ⟨by ext1 <;> simp [sq.w]⟩).2 ⟨pi, pb⟩
-    have : Mono (pullback.lift (pullback.fst p (t ≫ i ≫ s)) (pullback.snd p (t ≫ i ≫ s) ≫ ∂Δ[n].ι)
-        (by rw [pullback.condition, Category.assoc, hs])) :=
-      (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip
-        (.infer_property _)
+    have := (MorphismProperty.monomorphisms SSet.{u}).of_isPullback pι.flip (.infer_property _)
+    rw [MorphismProperty.monomorphisms.iff] at this
     have := hB (t ≫ i ≫ s)
     have := hA (i ≫ s)
     have := hp (b ≫ s)

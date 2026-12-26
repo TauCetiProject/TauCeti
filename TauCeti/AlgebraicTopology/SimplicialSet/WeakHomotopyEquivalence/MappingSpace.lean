@@ -31,8 +31,8 @@ weak equivalences, `SSet.modelCategoryQuillen.weakEquivalence_of_isPushout_of_is
 
 ## Main results
 
-* `SSet.modelCategoryQuillen.homotopyEquivOfWeakEquivalence`: the realization of a weak equivalence
-  is a homotopy equivalence.
+* `SSet.modelCategoryQuillen.toTopHomotopyEquivOfWeakEquivalence`: the realization of a weak
+  equivalence is a homotopy equivalence.
 * `SSet.modelCategoryQuillen.weakEquivalence_whiskerRight`,
   `SSet.modelCategoryQuillen.weakEquivalence_whiskerLeft`: weak equivalences are stable under
   products with a fixed simplicial set.
@@ -59,7 +59,7 @@ variable {X Y : SSet.{u}}
 
 /-- **Whitehead's theorem for realizations**: the realization of a weak equivalence of simplicial
 sets is a homotopy equivalence, as realizations are CW complexes. -/
-noncomputable def homotopyEquivOfWeakEquivalence (f : X ⟶ Y) [WeakEquivalence f] :
+noncomputable def toTopHomotopyEquivOfWeakEquivalence (f : X ⟶ Y) [WeakEquivalence f] :
     ContinuousMap.HomotopyEquiv |X| |Y| :=
   have hX : TauCeti.CWType |X| := cwType_toTop X
   have hY : TauCeti.CWType |Y| := cwType_toTop Y
@@ -67,8 +67,8 @@ noncomputable def homotopyEquivOfWeakEquivalence (f : X ⟶ Y) [WeakEquivalence 
 
 /-- The homotopy equivalence given by a weak equivalence `f` has underlying map `|f|`. -/
 @[simp]
-lemma homotopyEquivOfWeakEquivalence_toFun (f : X ⟶ Y) [WeakEquivalence f] :
-    (homotopyEquivOfWeakEquivalence f).toFun = (toTop.map f).hom := by
+lemma toTopHomotopyEquivOfWeakEquivalence_toFun (f : X ⟶ Y) [WeakEquivalence f] :
+    (toTopHomotopyEquivOfWeakEquivalence f).toFun = (toTop.map f).hom := by
   have : TauCeti.CWType |X| := cwType_toTop X
   have : TauCeti.CWType |Y| := cwType_toTop Y
   exact ContinuousMap.IsWeakHomotopyEquivalence.homotopyEquiv_toFun _
@@ -77,13 +77,13 @@ lemma homotopyEquivOfWeakEquivalence_toFun (f : X ⟶ Y) [WeakEquivalence f] :
 instance weakEquivalence_whiskerRight (f : X ⟶ Y) [WeakEquivalence f] (K : SSet.{u}) :
     WeakEquivalence (f ▷ K) := by
   rw [weakEquivalence_iff]
-  let e := (homotopyEquivOfWeakEquivalence f).prodCongr (.refl |K|)
+  let e := (toTopHomotopyEquivOfWeakEquivalence f).prodCongr (.refl |K|)
   -- The underlying map of `e` is `|f| ▷ |K|`, since both are `|f|` on `|X|` and `𝟙` on `|K|`.
   have he : (prodComparison toTop Y K).hom.comp (toTop.map (f ▷ K)).hom =
       e.toFun.comp (prodComparison toTop X K).hom := by
     rw [← TopCat.hom_comp, prodComparison_natural_whiskerRight]
     refine ContinuousMap.ext fun z ↦ Prod.ext ?_ rfl
-    exact (DFunLike.congr_fun (homotopyEquivOfWeakEquivalence_toFun f) _).symm
+    exact (DFunLike.congr_fun (toTopHomotopyEquivOfWeakEquivalence_toFun f) _).symm
   refine (isWeakHomotopyEquivalence_prodComparison_toTop Y K).of_postcomp ?_
   rw [he]
   exact e.isWeakHomotopyEquivalence.comp (isWeakHomotopyEquivalence_prodComparison_toTop X K)
@@ -103,8 +103,8 @@ private lemma homotopy_singular_of_weakEquivalence (f : X ⟶ Y) [WeakEquivalenc
     (∀ g : X ⟶ TopCat.toSSet.obj T, ∃ h : Y ⟶ TopCat.toSSet.obj T, Nonempty (Homotopy (f ≫ h) g)) ∧
       ∀ h h' : Y ⟶ TopCat.toSSet.obj T,
         Nonempty (Homotopy (f ≫ h) (f ≫ h')) → Nonempty (Homotopy h h') := by
-  let e := homotopyEquivOfWeakEquivalence f
-  have he : e.toFun = (toTop.map f).hom := homotopyEquivOfWeakEquivalence_toFun f
+  let e := toTopHomotopyEquivOfWeakEquivalence f
+  have he : e.toFun = (toTop.map f).hom := toTopHomotopyEquivOfWeakEquivalence_toFun f
   have hinv := e.left_inv
   have hinv' := e.right_inv
   rw [he] at hinv hinv'

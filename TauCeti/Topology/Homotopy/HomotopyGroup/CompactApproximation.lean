@@ -203,19 +203,6 @@ private theorem exists_homotopyGroupMap_ι_app_eq_of_eq (hc : c.IsCoherentCompac
   obtain ⟨k, f, a', ha'⟩ := hc.exists_homotopyGroupMap_ι_app_eq q a
   exact ⟨k, f, a', _, ha'⟩
 
-omit [Finite N] in
-/-- The maps of homotopy groups induced by a commutative square of spaces form a commutative
-square. -/
-private theorem map_map_of_comp_eq_comp {W X Y Z : Type*} [TopologicalSpace W] [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace Z] {f : C(W, X)} {g : C(X, Z)} {f' : C(W, Y)}
-    {g' : C(Y, Z)} (h : g.comp f = g'.comp f') {w : W} {x : X} {y : Y} {z : Z} (hg : g x = z)
-    (hf : f w = x) (hg' : g' y = z) (hf' : f' w = y) (a : HomotopyGroup N W w) :
-    HomotopyGroup.map g hg (HomotopyGroup.map f hf a) =
-      HomotopyGroup.map g' hg' (HomotopyGroup.map f' hf' a) := by
-  have hz : (g'.comp f') w = z := by rw [ContinuousMap.comp_apply, hf', hg']
-  exact congrFun ((HomotopyGroup.map_comp_map_of_comp_eq h hg hf hz).trans
-    (HomotopyGroup.map_comp_map_of_comp_eq rfl hg' hf' hz).symm) a
-
 section NatTrans
 
 variable {G : J ⥤ TopCat.{w}} {d : Cocone G} {α : F ⟶ G} {φ : c.pt ⟶ d.pt}
@@ -249,15 +236,16 @@ private theorem injective_homotopyGroupMap_hom_ι_app (hc : c.IsCoherentCompactA
   -- The images of these classes under `α.app k'` have the same image under the leg of `d`, so
   -- they agree in a later stage `m`, where `α.app m` is injective on homotopy groups.
   have hd' (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :=
-    map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k') (ConcreteCategory.congr_hom (w j) q) hq'
+    HomotopyGroup.map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k')
+      (ConcreteCategory.congr_hom (w j) q) hq'
       ((ConcreteCategory.congr_hom (w k') _).symm.trans
         ((congrArg φ hq').trans (ConcreteCategory.congr_hom (w j) q))) rfl z
   rw [hd', hd', HomotopyGroup.map_eq_map_congr rfl _ rfl] at hab
   obtain ⟨m, h, hm⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
     hd.exists_comp_ι_app_homotopic_map hab
   have hαm (z : HomotopyGroup N (F.obj k') (F.map g (F.map f q))) :=
-    map_map_of_comp_eq_comp (f := (F.map h).hom) (g := (α.app m).hom) (f' := (α.app k').hom)
-      (g' := (G.map h).hom)
+    HomotopyGroup.map_map_of_comp_eq_comp (f := (F.map h).hom) (g := (α.app m).hom)
+      (f' := (α.app k').hom) (g' := (G.map h).hom)
       (by rw [← TopCat.hom_comp, α.naturality, TopCat.hom_comp])
       (ConcreteCategory.congr_hom (α.naturality h) _) rfl rfl rfl z
   rw [← hαm, ← hαm] at hm
@@ -287,7 +275,7 @@ private theorem surjective_homotopyGroupMap_hom_ι_app (hd : d.IsCoherentCompact
   obtain ⟨γ, rfl⟩ := ((HomotopyGroup.bijective_map_congr rfl rfl hq).1
     ((hα k).map_bijective N (F.map f q))).2 β
   exact ⟨HomotopyGroup.map (c.ι.app k).hom (ConcreteCategory.congr_hom (c.w f) q) γ,
-    map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k) _ _ _ hq γ⟩
+    HomotopyGroup.map_map_of_comp_eq_comp (hom_comp_hom_ι_app w k) _ _ _ hq γ⟩
 
 /-- **A levelwise weak homotopy equivalence of coherent compact approximations induces a weak
 homotopy equivalence of the approximated spaces.** Let `F` and `G` be diagrams of spaces indexed by

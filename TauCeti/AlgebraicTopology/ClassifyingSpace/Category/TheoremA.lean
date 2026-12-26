@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Homotopy
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
 public import TauCeti.CategoryTheory.FiberedCategory.Fibered.Comma
+import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.HomotopyGroup
 import TauCeti.AlgebraicTopology.ClassifyingSpace.Category.Op
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Comma
 import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.MappingSpace
@@ -23,10 +24,11 @@ equivalence if, for every object `d` of `D`, the category `CostructuredArrow F d
 (`CategoryTheory.Functor.classifyingSpaceHomotopyEquivOfCostructuredArrow`). Dually it is enough
 that the categories `StructuredArrow d F` of arrows `d ⟶ F c` have contractible classifying spaces.
 
-The functor `F` is the composite of `c ↦ (c, F c, 𝟙)`, from `C` to the category `Comma F (𝟭 D)` of
-all arrows `F c ⟶ d`, and of the projection `(c, F c ⟶ d) ↦ d`. The first functor has a right
-adjoint, so it induces a homotopy equivalence of classifying spaces. For the second, let `G` be a
-string `d₀ ⟶ ⋯ ⟶ dₙ` of `D`, that is, a simplex `Δ[n] ⟶ nerve D`. The base change of the nerve of
+As in Quillen's proof, we use the category `Comma F (𝟭 D)` of all arrows `F c ⟶ d` and its
+projections to `C` and `D`. The functor `F` is the composite of `c ↦ (c, F c, 𝟙)`, from `C` to
+`Comma F (𝟭 D)`, and of the projection `(c, F c ⟶ d) ↦ d`. The first functor has a right adjoint,
+so it induces a homotopy equivalence of classifying spaces. For the second, let `G` be a string
+`d₀ ⟶ ⋯ ⟶ dₙ` of `D`, that is, a simplex `Δ[n] ⟶ nerve D`. The base change of the nerve of
 `Comma F (𝟭 D)` along `G` is the nerve of the category `Comma F G` of arrows `F c ⟶ dᵢ`. This
 category retracts onto its fibre `CostructuredArrow F dₙ` over the last object, by a left adjoint of
 the inclusion, so its classifying space is contractible. A map of simplicial sets whose base changes
@@ -39,9 +41,9 @@ spaces.
 The same holds when `F` is precofibred, that is, when `F.op` is prefibred.
 
 The theorems are stated as weak equivalences of nerves, which by
-`SSet.modelCategoryQuillen.homotopyEquivOfWeakEquivalence` realize to homotopy equivalences. The
-objects of `CostructuredArrow F d` are pairs of an object of `C` and an arrow of `D`, so we take the
-objects of `C` and `D` in `Type (max u v)`, for morphisms in `Type v`.
+`SSet.modelCategoryQuillen.toTopHomotopyEquivOfWeakEquivalence` realize to homotopy equivalences.
+The objects of `CostructuredArrow F d` are pairs of an object of `C` and an arrow of `D`, so we take
+the objects of `C` and `D` in `Type (max u v)`, for morphisms in `Type v`.
 
 ## Main results
 
@@ -56,8 +58,9 @@ objects of `C` and `D` in `Type (max u v)`, for morphisms in `Type v`.
 ## References
 
 * D. Quillen, *Higher algebraic K-theory: I*, in *Algebraic K-theory I*, Lecture Notes in Math.
-  341, Springer, 1973, §1, Theorem A and its Corollary, pp. 93–94.
-* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145, AMS, 2013, Chapter IV, Theorem 3.7 and 3.7.3.
+  341, Springer, 1973, §1, Theorem A, its Corollary and the proof of Theorem A, pp. 93–96.
+* C. A. Weibel, *The K-book*, Grad. Stud. Math. 145, AMS, 2013, Chapter IV, Theorem 3.7, 3.7.3 and
+  Corollary 3.7.4.
 -/
 
 public section
@@ -78,8 +81,10 @@ private lemma contractibleSpace_classifyingSpace_comma
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (CostructuredArrow F d))) {n : ℕ}
     (G : ComposableArrows D n) : ContractibleSpace (classifyingSpace (Comma F G)) :=
   have := hF (G.obj ⊤)
-  (Comma.toCostructuredArrowAdjunction F G
-    (Preorder.isTerminalTop (Fin (n + 1)))).classifyingSpaceHomotopyEquiv.contractibleSpace
+  have adj := Comma.costructuredArrowSndAdjunction F G ⊤
+  have := adj.classifyingSpaceHomotopyEquiv.contractibleSpace
+  (CostructuredArrow.equivalenceOfIsTerminal (Comma.snd F G)
+    (Preorder.isTerminalTop _)).symm.classifyingSpaceHomotopyEquiv.contractibleSpace
 
 /-- If the classifying spaces of the categories `CostructuredArrow F d` are contractible, then the
 projection `(c, F c ⟶ d) ↦ d` from `Comma F (𝟭 D)` to `D` induces a weak equivalence of nerves. -/
@@ -93,7 +98,7 @@ private lemma weakEquivalence_nerveMap_comma_snd
   rw [← sq.isoPullback_inv_snd]
   have : WeakEquivalence (nerve.toStdSimplex (Comma.snd F (G ⋙ 𝟭 D))) := by
     have : ContractibleSpace |nerve (Comma F (G ⋙ 𝟭 D))| :=
-      contractibleSpace_classifyingSpace_comma hF G
+      contractibleSpace_classifyingSpace_comma hF (G ⋙ 𝟭 D)
     exact (weakEquivalence_iff _).2 (ContinuousMap.isWeakHomotopyEquivalence_of_contractibleSpace _)
   infer_instance
 
@@ -106,14 +111,11 @@ theorem weakEquivalence_nerveMap_of_contractibleSpace_costructuredArrow
   -- Factor `F` as the left adjoint `c ↦ (c, F c, 𝟙)` of the first projection of `Comma F (𝟭 D)`,
   -- followed by the second projection.
   have : WeakEquivalence (nerveMap (Comma.idArrow F)) := by
-    have h := (Comma.fstAdjunction F).classifyingSpaceHomotopyEquiv.isWeakHomotopyEquivalence
-    rw [weakEquivalence_iff]
-    convert h using 1
-    exact ContinuousMap.ext fun x ↦
-      ((Comma.fstAdjunction F).classifyingSpaceHomotopyEquiv_apply x).symm
+    have := (Comma.fstAdjunction F).isLeftAdjoint
+    exact (weakEquivalence_iff _).2 (Comma.idArrow F).isWeakHomotopyEquivalence_classifyingSpaceMap
   have := weakEquivalence_nerveMap_comma_snd hF
-  exact (inferInstance :
-    WeakEquivalence (nerveMap (Comma.idArrow F) ≫ nerveMap (Comma.snd F (𝟭 D))))
+  rw [← Comma.idArrow_comp_snd F, nerveMap_comp]
+  infer_instance
 
 /-- The dual of **Quillen's Theorem A**, for nerves: if the classifying spaces of the categories
 `StructuredArrow d F` of arrows `d ⟶ F c` are contractible for all objects `d` of `D`, then `F`
@@ -171,7 +173,7 @@ noncomputable def classifyingSpaceHomotopyEquivOfCostructuredArrow
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (CostructuredArrow F d))) :
     ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
   have := weakEquivalence_nerveMap_of_contractibleSpace_costructuredArrow hF
-  homotopyEquivOfWeakEquivalence (nerveMap F)
+  toTopHomotopyEquivOfWeakEquivalence (nerveMap F)
 
 /-- The homotopy equivalence of Quillen's Theorem A has underlying map `BF`. -/
 @[simp]
@@ -179,7 +181,7 @@ lemma classifyingSpaceHomotopyEquivOfCostructuredArrow_toFun
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (CostructuredArrow F d))) :
     (F.classifyingSpaceHomotopyEquivOfCostructuredArrow hF).toFun = F.classifyingSpaceMap.hom :=
   have := weakEquivalence_nerveMap_of_contractibleSpace_costructuredArrow hF
-  homotopyEquivOfWeakEquivalence_toFun (nerveMap F)
+  toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap F)
 
 /-- The dual of **Quillen's Theorem A**: if the classifying spaces of the categories
 `StructuredArrow d F` of arrows `d ⟶ F c` are contractible for all objects `d` of `D`, then
@@ -188,7 +190,7 @@ noncomputable def classifyingSpaceHomotopyEquivOfStructuredArrow
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (StructuredArrow d F))) :
     ContinuousMap.HomotopyEquiv (classifyingSpace C) (classifyingSpace D) :=
   have := weakEquivalence_nerveMap_of_contractibleSpace_structuredArrow hF
-  homotopyEquivOfWeakEquivalence (nerveMap F)
+  toTopHomotopyEquivOfWeakEquivalence (nerveMap F)
 
 /-- The homotopy equivalence of the dual of Quillen's Theorem A has underlying map `BF`. -/
 @[simp]
@@ -196,7 +198,7 @@ lemma classifyingSpaceHomotopyEquivOfStructuredArrow_toFun
     (hF : ∀ d : D, ContractibleSpace (classifyingSpace (StructuredArrow d F))) :
     (F.classifyingSpaceHomotopyEquivOfStructuredArrow hF).toFun = F.classifyingSpaceMap.hom :=
   have := weakEquivalence_nerveMap_of_contractibleSpace_structuredArrow hF
-  homotopyEquivOfWeakEquivalence_toFun (nerveMap F)
+  toTopHomotopyEquivOfWeakEquivalence_toFun (nerveMap F)
 
 end HomotopyEquiv
 

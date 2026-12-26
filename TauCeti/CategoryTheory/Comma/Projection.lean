@@ -20,9 +20,10 @@ The first projection `Comma L (𝟭 T) ⥤ A` of the category of arrows `L a ⟶
 the full embedding `a ↦ (a, L a, 𝟙)` (`CategoryTheory.Comma.fstAdjunction`), whose composite with
 the second projection is `L`.
 
-If `b` is a terminal object of `B`, then `Comma L R` retracts onto its fibre over `b`, the category
-`CostructuredArrow L (R b)`: composing the structure maps with the maps to `R b` is left adjoint to
-the inclusion of the fibre (`CategoryTheory.Comma.toCostructuredArrowAdjunction`).
+If `d` is a terminal object of `D`, the projection `CostructuredArrow F d ⥤ C` for a functor
+`F : C ⥤ D` is an equivalence (`CategoryTheory.CostructuredArrow.equivalenceOfIsTerminal`), and
+dually for the arrows from an initial object
+(`CategoryTheory.StructuredArrow.equivalenceOfIsInitial`).
 -/
 
 public section
@@ -74,41 +75,30 @@ def fstAdjunction : idArrow L ⊣ fst L (𝟭 T) :=
 
 end Fst
 
-section Terminal
-
-variable (L R)
-
-/-- The inclusion in `Comma L R` of its fibre over an object `b` of `B`, the category of arrows
-`L a ⟶ R b`. -/
-@[expose, simps]
-def ofCostructuredArrow (b : B) : CostructuredArrow L (R.obj b) ⥤ Comma L R where
-  obj Y := ⟨Y.left, b, Y.hom⟩
-  map f := ⟨f.left, 𝟙 b, by simp⟩
-
-variable {b : B} (hb : IsTerminal b)
-
-/-- For a terminal object `b` of `B`, the functor from `Comma L R` to the category of arrows
-`L a ⟶ R b` composing the structure map `L a ⟶ R b'` of an object with `R b' ⟶ R b`. -/
-@[expose, simps! obj_left obj_hom map_left]
-def toCostructuredArrow : Comma L R ⥤ CostructuredArrow L (R.obj b) where
-  obj X := .mk (X.hom ≫ R.map (hb.from X.right))
-  map f := CostructuredArrow.homMk f.left (by
-    simp [← Functor.map_comp, hb.hom_ext (f.right ≫ hb.from _) (hb.from _)])
-
-/-- For a terminal object `b` of `B`, composing with the maps to `R b` is left adjoint to the
-inclusion in `Comma L R` of its fibre over `b`. -/
-def toCostructuredArrowAdjunction :
-    toCostructuredArrow L R hb ⊣ ofCostructuredArrow L R b :=
-  .mkOfHomEquiv
-    { homEquiv X _ :=
-        { toFun f := ⟨f.left, hb.from _, CostructuredArrow.w f⟩
-          invFun g := CostructuredArrow.homMk g.left
-            (g.w.trans congr(X.hom ≫ R.map $(hb.hom_ext g.right (hb.from _))))
-          left_inv _ := rfl
-          right_inv _ := hom_ext _ _ rfl (hb.hom_ext _ _) }
-      homEquiv_naturality_left_symm _ _ := rfl
-      homEquiv_naturality_right _ _ := hom_ext _ _ rfl (hb.hom_ext _ _) }
-
-end Terminal
-
 end CategoryTheory.Comma
+
+namespace CategoryTheory
+
+open Limits
+
+variable {C D : Type*} [Category* C] [Category* D] (F : C ⥤ D) {d : D}
+
+/-- If `d` is terminal, then the projection from the category of arrows `F.obj c ⟶ d` to the source
+category of `F` is an equivalence. -/
+@[expose, simps]
+def CostructuredArrow.equivalenceOfIsTerminal (hd : IsTerminal d) : CostructuredArrow F d ≌ C where
+  functor := proj F d
+  inverse := { obj c := mk (hd.from (F.obj c)), map f := homMk f (hd.hom_ext _ _) }
+  unitIso := NatIso.ofComponents fun _ ↦ isoMk (.refl _) (hd.hom_ext _ _)
+  counitIso := NatIso.ofComponents fun _ ↦ .refl _
+
+/-- If `d` is initial, then the projection from the category of arrows `d ⟶ F.obj c` to the source
+category of `F` is an equivalence. -/
+@[expose, simps]
+def StructuredArrow.equivalenceOfIsInitial (hd : IsInitial d) : StructuredArrow d F ≌ C where
+  functor := proj d F
+  inverse := { obj c := mk (hd.to (F.obj c)), map f := homMk f (hd.hom_ext _ _) }
+  unitIso := NatIso.ofComponents fun _ ↦ isoMk (.refl _) (hd.hom_ext _ _)
+  counitIso := NatIso.ofComponents fun _ ↦ .refl _
+
+end CategoryTheory
