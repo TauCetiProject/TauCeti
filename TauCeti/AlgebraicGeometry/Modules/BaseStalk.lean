@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.BaseStalk
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Restriction.Stalk
+import TauCeti.RingTheory.RingHom.Flat
 
 /-!
 # Base-ring actions on scheme-module stalks
@@ -72,6 +73,17 @@ lemma isScalarTower_base_section_moduleStalk {U : X.Opens} (x : U) :
 end Base
 
 section Flat
+
+/-- For a flat morphism, a module stalk flat over the source stalk is also flat over the
+target stalk, with scalar action given by the stalk map. -/
+theorem flat_stalk_over_target {X S : Scheme.{u}} (f : X ⟶ S) [Flat f] (M : X.Modules) (x : X)
+    [Module.Flat (X.presheaf.stalk x) (M.presheaf.stalk x)] :
+    letI : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+      Module.compHom _ (f.stalkMap x).hom
+    Module.Flat (S.presheaf.stalk (f x)) (M.presheaf.stalk x) := by
+  let : Module (S.presheaf.stalk (f x)) (M.presheaf.stalk x) :=
+    Module.compHom _ (f.stalkMap x).hom
+  exact Module.Flat.of_flat_of_smul_eq (f.stalkMap x).hom (Flat.stalkMap f x) fun _ _ ↦ rfl
 
 variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules)
 

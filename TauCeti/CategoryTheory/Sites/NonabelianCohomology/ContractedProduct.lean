@@ -28,6 +28,7 @@ agree exactly when `(p', x') = g • (p, x)` for some `g`. As a consequence:
   `G ×^G X ≅ X`;
 * if `G` acts trivially on `X`, then `P ×^G X ≅ X` for every torsor `P`;
 * the contracted product is functorial in `X`;
+* the global sections of `P ×^G X` are the `G`-equivariant morphisms `P ⟶ X`;
 * for a morphism `φ : G ⟶ G'` of sheaves of groups, the torsor `Torsor.map φ P` obtained by
   extending the structure group has underlying sheaf `P ×^G G'`, where `G` acts on `G'` by
   `g • a = a * φ(g)⁻¹`.
@@ -57,6 +58,8 @@ on `H¹` is in `NonabelianCohomology.Map`.
   `CategoryTheory.Sheaf.Torsor.contractedProductTrivialIso`,
   `CategoryTheory.Sheaf.Torsor.contractedProductIsoOfSMulEqSelf` and
   `CategoryTheory.Sheaf.Torsor.contractedProductMulRightIso`: the identifications above.
+* `CategoryTheory.Sheaf.Torsor.contractedProductSectionsEquiv`: the global sections of `P ×^G X`
+  are the `G`-equivariant morphisms `P ⟶ X`.
 * `CategoryTheory.Sheaf.Torsor.contractedProductMap` and
   `CategoryTheory.Sheaf.Torsor.contractedProductFunctor P`: `X ↦ P ×^G X` as a functor.
 * `CategoryTheory.Sheaf.Torsor.map φ P`: the `G'`-torsor `P ×^G G'` obtained by extending the
@@ -464,6 +467,82 @@ lemma contractedProductIsoOfSMulEqSelf_hom_hom_app_contractedProductMk
         (contractedProductMk p x) = x :=
   contractedProductDesc_hom_app_contractedProductMk (P := P) (snd P.sheaf X.sheaf)
     (fun U g _ x ↦ hX U g x) p x
+
+/-- The equivariant morphism `P ⟶ X` given by a global section `s` of `P ×^G X`: its value `x` at a
+section `p` of `P` is determined by `[p, x] = s`. -/
+private def homOfContractedProductSection (s : (P.contractedProduct X).obj.sections) :
+    P.sheaf ⟶ X.sheaf :=
+  ObjectProperty.homMk
+    { app U := ↾fun p ↦ (contractedProductObjEquiv p).symm (s.val U)
+      naturality U V a := by
+        ext p
+        dsimp
+        rw [Equiv.symm_apply_eq, contractedProductObjEquiv_apply,
+          ← contractedProduct_map_contractedProductMk, ← contractedProductObjEquiv_apply,
+          Equiv.apply_symm_apply, s.property a] }
+
+private lemma homOfContractedProductSection_eq_iff (s : (P.contractedProduct X).obj.sections)
+    {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) (x : X.sheaf.obj.obj U) :
+    (homOfContractedProductSection s).hom.app U p = x ↔ s.val U = contractedProductMk p x := by
+  rw [← contractedProductObjEquiv_apply]
+  exact (contractedProductObjEquiv p).symm_apply_eq
+
+private lemma homOfContractedProductSection_smul (s : (P.contractedProduct X).obj.sections)
+    (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U) :
+    (homOfContractedProductSection s).hom.app U (g • p) =
+      g • (homOfContractedProductSection s).hom.app U p := by
+  rw [homOfContractedProductSection_eq_iff, contractedProductMk_smul,
+    ← homOfContractedProductSection_eq_iff]
+
+variable (P X) in
+/-- **Global sections of a contracted product are equivariant morphisms.** The global section of
+`P ×^G X` corresponding to a `G`-equivariant morphism `f : P ⟶ X` has the value `[p, f p]` over
+every object over which `P` has a section `p`
+(`contractedProductSectionsEquiv_symm_apply_val`). -/
+def contractedProductSectionsEquiv : (P.contractedProduct X).obj.sections ≃
+    {f : P.sheaf ⟶ X.sheaf // ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      f.hom.app U (g • p) = g • f.hom.app U p} :=
+  Equiv.ofBijective
+    (fun s ↦ ⟨homOfContractedProductSection s, homOfContractedProductSection_smul s⟩) <| by
+    refine ⟨fun s t h ↦ Subtype.ext (funext fun U ↦ ?_), fun f ↦ ?_⟩
+    · have h' : homOfContractedProductSection s = homOfContractedProductSection t :=
+        congrArg Subtype.val h
+      -- Sections which agree over every object over which `P` has a section are equal.
+      refine P.coversTop.ext_of_sheaf (P.contractedProduct X) fun V a i b ↦ ?_
+      have p := P.sheaf.obj.map b.op i.property.some
+      rw [s.property, t.property, (homOfContractedProductSection_eq_iff s p _).1 rfl,
+        (homOfContractedProductSection_eq_iff t p _).1 rfl, h']
+    · -- The morphism `p ↦ [p, f p]` is `G`-invariant, so it is given by a global section.
+      obtain ⟨s, hs⟩ := P.exists_sections_eq_of_smul_invariant (F := P.contractedProduct X)
+        (ObjectProperty.homMk
+          { app U := ↾fun p ↦ contractedProductMk p (f.val.hom.app U p)
+            naturality U V a := by
+              ext p
+              dsimp
+              rw [contractedProduct_map_contractedProductMk, NatTrans.naturality_apply] })
+        fun U g p ↦ by
+          dsimp
+          rw [f.property, contractedProductMk_smul]
+      refine ⟨s, Subtype.ext ?_⟩
+      ext U p
+      exact (homOfContractedProductSection_eq_iff s p _).2 (hs U p).symm
+
+/-- The global section `s` of `P ×^G X` has the value `[p, f p]`, for `f` the equivariant morphism
+corresponding to it. -/
+@[simp]
+lemma contractedProductMk_contractedProductSectionsEquiv
+    (s : (P.contractedProduct X).obj.sections) {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
+    contractedProductMk p ((contractedProductSectionsEquiv P X s).val.hom.app U p) = s.val U :=
+  ((homOfContractedProductSection_eq_iff s p _).1 rfl).symm
+
+/-- The global section of `P ×^G X` corresponding to an equivariant morphism `f : P ⟶ X` has the
+value `[p, f p]`, for every section `p` of `P`. -/
+lemma contractedProductSectionsEquiv_symm_apply_val
+    (f : {f : P.sheaf ⟶ X.sheaf // ∀ (U : Cᵒᵖ) (g : G.obj.obj U) (p : P.sheaf.obj.obj U),
+      f.hom.app U (g • p) = g • f.hom.app U p}) {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
+    ((contractedProductSectionsEquiv P X).symm f).val U =
+      contractedProductMk p (f.val.hom.app U p) := by
+  rw [← contractedProductMk_contractedProductSectionsEquiv _ p, Equiv.apply_symm_apply]
 
 end Torsor
 
