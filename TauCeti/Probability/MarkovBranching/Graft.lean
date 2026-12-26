@@ -130,7 +130,17 @@ theorem graftPi_singleton_node (μ : ι → Measure ButcherTree) [∀ i, SigmaFi
   simp only [Set.mem_singleton_iff, node_inj]
   rw [← Measure.tsum_indicator_apply_singleton _ _ (.of_discrete), ← _root_.tsum_subtype]
   simp only [Measure.pi_singleton]
-  rfl
+  exact (Equiv.subtypeEquivRight (p := (· ∈ {f : ι → ButcherTree | univ.val.map f = c}))
+    (q := fun f ↦ univ.val.map f = c) fun _ ↦ Set.mem_ofPred_eq.to_iff).tsum_eq
+      fun f ↦ ∏ i, μ i {f.val i}
+
+/-- A pair `f : Fin 2 → α` has multiset of values `{a, b}` exactly when it is `![a, b]` or
+`![b, a]`. -/
+private theorem univ_val_map_eq_pair_iff {α : Type*} {f : Fin 2 → α} {a b : α} :
+    univ.val.map f = {a, b} ↔ f = ![a, b] ∨ f = ![b, a] := by
+  rw [Fin.univ_val_map, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero, Multiset.insert_eq_cons,
+    ← Multiset.coe_singleton, Multiset.cons_coe, Multiset.coe_eq_coe, List.perm_pair]
+  simp [funext_iff, Fin.forall_fin_two]
 
 /-- Two children with distinct trees `a ≠ b` give the tree `[a, b]` through both assignments. -/
 theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i, SigmaFinite (μ i)]
@@ -139,11 +149,7 @@ theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i,
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, b}} : Set _)} =
       ↑({![a, b], ![b, a]} : Finset (Fin 2 → ButcherTree)) := by
     ext f
-    simp only [Set.mem_singleton_iff, node_inj, Fin.univ_val_map, List.ofFn_succ, Fin.isValue,
-      List.ofFn_zero, Set.mem_ofPred_eq, coe_insert, coe_singleton, Set.mem_insert_iff,
-      funext_iff, Fin.forall_fin_two]
-    rw [show ({a, b} : Multiset ButcherTree) = ([a, b] : List _) from rfl, Multiset.coe_eq_coe,
-      List.perm_pair]
+    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, univ_val_map_eq_pair_iff]
     simp
   rw [graftPi_apply, hS, ← sum_measure_singleton, sum_pair (by simp [funext_iff, hab])]
   simp
@@ -155,11 +161,8 @@ theorem graftPi_singleton_node_pair_self (μ : Fin 2 → Measure ButcherTree)
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, a}} : Set _)} =
       {![a, a]} := by
     ext f
-    simp only [Set.mem_singleton_iff, node_inj, Fin.univ_val_map, List.ofFn_succ, Fin.isValue,
-      List.ofFn_zero, Set.mem_ofPred_eq, funext_iff, Fin.forall_fin_two]
-    rw [show ({a, a} : Multiset ButcherTree) = ([a, a] : List _) from rfl, Multiset.coe_eq_coe,
-      List.perm_pair]
-    simp
+    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, univ_val_map_eq_pair_iff,
+      or_self]
   rw [graftPi_apply, hS, Measure.pi_singleton]
   simp
 
@@ -266,9 +269,10 @@ positive size `n`, then the graft along `ℓ` is carried by trees of size `n`. -
 theorem ae_size_graftLaw {b : Size} {A : Set ℕ} {n : ℕ} (hℓ : Allowed b A n ℓ) (hn : 0 < n)
     (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (h : ∀ i ∈ ℓ, ∀ᵐ t ∂T i, size b t = i) :
     ∀ᵐ t ∂graftLaw T ℓ, size b t = n := by
-  filter_upwards [ae_rootSplit_graftLaw hT h] with t ht
-  rw [← node_children t]
-  exact size_node_of_allowed (by rwa [← rootSplit_def, ht]) hn
+  have : ∀ j : Fin ℓ.length, SigmaFinite (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
+  exact ae_size_graftPi (k := fun j : Fin ℓ.length ↦ ℓ[j])
+    (by simpa [Fin.univ_val_map, List.ofFn_getElem] using hℓ) hn
+    fun j ↦ h _ (List.getElem_mem j.isLt)
 
 /-! ### Example
 
