@@ -21,8 +21,8 @@ exponential law of rate `a`. For a function `f` on the line put
 Then `∂_t u = v` for a continuously differentiable `f`, and `∂_t v = c² E f''(x + X_t) - 2a v` for a
 twice continuously differentiable `f`, for `t ≥ 0` with right derivatives at zero. Since
 `E f''(x + X_t) = ∂²_x u(t, x)`, this is the telegraph equation `∂²_t u + 2a ∂_t u = c² ∂²_x u`,
-with the initial values `u(0, x) = f(x)` and `∂_t u(0, x) = c E[σ] f′(x)`. The second one follows from
-`TauCeti.Probability.integral_telegraphVelocity`, which gives `E V_0 = c E[σ]`.
+with the initial values `u(0, x) = f(x)` and `∂_t u(0, x) = c E[σ] f′(x)`. The second one follows
+from `TauCeti.Probability.integral_telegraphVelocity`, which gives `E V_0 = c E[σ]`.
 
 `TauCeti.Probability.hasDerivWithinAt_telegraph_equation_one` is the case of the constant sign `1`,
 with the expression of Kac's first-order system in place of `v`. The two expressions agree: `X` has

@@ -141,8 +141,8 @@ private theorem charFun_map_eq_integral_cos_add [IsFiniteMeasure P] {X : Ω → 
 /-- **The characteristic function of the telegraph process.** Let the holding times be independent
 with exponential law of rate `a`, and let the initial sign `σ = ±1` be independent of them. For
 `t ≥ 0`, real `ξ` and complex `r` with `r² = a² - c² ξ²`, the characteristic function of the
-position at time `t` is `e^(-at) (cosh (r t) + (a + i c ξ E[σ]) S)` at `ξ`, where `S = sinh (r t) / r` for
-`r ≠ 0` and `S = t` for `r = 0`. -/
+position at time `t` is `e^(-at) (cosh (r t) + (a + i c ξ E[σ]) S)` at `ξ`, where
+`S = sinh (r t) / r` for `r ≠ 0` and `S = t` for `r = 0`. -/
 theorem charFun_map_telegraphPosition (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
     (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure a) P) (hσm : AEMeasurable σ P)
     (hσ : ∀ᵐ ω ∂P, σ ω = 1 ∨ σ ω = -1) (hσT : IndepFun σ (fun ω n ↦ T n ω) P) (c ξ : ℝ) {t : ℝ}
