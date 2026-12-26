@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 public import Mathlib.Geometry.Manifold.Immersion
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Manifolds glued from open pieces
@@ -59,6 +61,8 @@ The gluing condition has the shape of Mathlib's `ContMDiffTransitions`, the hypo
   every map of a jointly surjective family a local diffeomorphism have the same maximal atlas.
 * `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorph`: maps that are local
   diffeomorphisms for a smooth structure on the target have smooth overlap transitions.
+* `TauCeti.mfderiv_overlap_apply`: the overlap derivative identifies tangent vectors with the
+  same image under the parametrization derivatives.
 * `TauCeti.exists_contMDiffAt_transition_of_isLocalDiffeomorphAt`: a transition that is a local
   diffeomorphism gives a smooth transition in the opposite direction.
 * `TauCeti.maximalAtlas_chartedSpaceOfIsOpenEmbedding_eq`: uniqueness of the glued atlas.
@@ -191,14 +195,40 @@ variable (hdeck : ∀ (j k : J) (x : U j) (y : U k), φ j x = φ k y →
 include hdeck in
 /-- If the pieces are glued along `C^n` maps, then the inverse of the embedding of one piece,
 composed with the embedding of another, is `C^n` wherever it is defined. -/
-private theorem contMDiffAt_symm_comp {j k : J} [Nonempty (U k)] {x : U j}
+theorem contMDiffAt_toOpenPartialHomeomorph_symm_comp {j k : J} [Nonempty (U k)] {x : U j}
     (hx : φ j x ∈ range (φ k)) :
     ContMDiffAt I I n (((hφ k).toOpenPartialHomeomorph _).symm ∘ φ j) x := by
   obtain ⟨T, hT, hTφ⟩ := hdeck j k x _ ((hφ k).toOpenPartialHomeomorph_right_inv _ hx).symm
-  refine hT.congr_of_eventuallyEq ?_
-  filter_upwards [hTφ] with z hz
-  rw [Function.comp_apply, ← hz, Function.comp_apply,
-    IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
+  exact hT.congr_of_eventuallyEq ((hφ k).toOpenPartialHomeomorph_symm_comp_eventuallyEq hTφ)
+
+/-- At two points with the same image, the derivative of the overlap map identifies tangent
+vectors with the same image under the derivatives of the local diffeomorphisms. -/
+theorem mfderiv_overlap_apply {X Y : Type*} [TopologicalSpace X] [ChartedSpace H X]
+    [TopologicalSpace Y] [ChartedSpace H Y] [Nonempty Y] [ChartedSpace H M]
+    {f : X → M} {g : Y → M} {x : X} {y : Y} (hf : IsLocalDiffeomorphAt I I 1 f x)
+    (hg : IsLocalDiffeomorphAt I I 1 g y) (hgo : IsOpenEmbedding g) (hxy : f x = g y)
+    (u u' : E) (hu : mfderiv I I f x u = mfderiv I I g y u') :
+    mfderiv I I ((hgo.toOpenPartialHomeomorph g).symm ∘ f) x u = u' := by
+  let t := (hgo.toOpenPartialHomeomorph g).symm ∘ f
+  let T := hg.localInverse ∘ f
+  have htx : t x = y := by
+    exact congrArg (hgo.toOpenPartialHomeomorph g).symm hxy |>.trans
+      (hgo.toOpenPartialHomeomorph_left_inv g)
+  have hT : g ∘ T =ᶠ[𝓝 x] f := by
+    have h := hg.localInverse_eventuallyEq_right
+    rw [← hxy] at h
+    exact hf.contMDiffAt.continuousAt.eventually h
+  have hEq : t =ᶠ[𝓝 x] T := hgo.toOpenPartialHomeomorph_symm_comp_eventuallyEq hT
+  have hdT : ContMDiffAt I I 1 T x := by
+    have h := hg.contMDiffAt_localInverse
+    rw [← hxy] at h
+    exact h.comp x hf.contMDiffAt
+  have hd := (hdT.congr_of_eventuallyEq hEq).mdifferentiableAt (by simp)
+  have heq : g ∘ t =ᶠ[𝓝 x] f := (hEq.fun_comp g).trans hT
+  have hdg : MDifferentiableAt I I g (t x) := htx ▸ hg.mdifferentiableAt (by simp)
+  have hc := mfderiv_apply_mfderiv_of_eventuallyEq_comp heq hdg hd u
+  rw [htx] at hc
+  exact (hg.isInvertible_mfderiv (by simp)).injective (hc.trans hu)
 
 include hdeck in
 /-- Pieces that are `C^n` manifolds glued along `C^n` maps give a `C^n` manifold. -/
@@ -222,7 +252,8 @@ theorem isManifold_chartedSpaceOfIsOpenEmbedding [∀ j, IsManifold I n (U j)] :
   set z := ca.symm (I.symm u)
   have hz : z ∈ ca.source := ca.map_target hva
   have key := (contMDiffAt_iff_of_mem_maximalAtlas (chart_mem_maximalAtlas _)
-    (chart_mem_maximalAtlas _) hz hvcb).1 (contMDiffAt_symm_comp hφ hdeck hvb) |>.2
+    (chart_mem_maximalAtlas _) hz hvcb).1
+    (contMDiffAt_toOpenPartialHomeomorph_symm_comp hφ hdeck hvb) |>.2
   have hu' : ca.extend I z = u := by
     simp [z, ca.right_inv hva, I.right_inv huI]
   rw [hu'] at key
@@ -265,7 +296,8 @@ theorem contMDiffOn_symm_chartedSpaceOfIsOpenEmbedding [∀ j, IsManifold I n (U
   have hza : φ a (ψa.symm (φ j z)) ∈ range (φ j) := by
     rw [hψy, hy]
     exact mem_range_self z
-  refine ((contMDiffAt_symm_comp hφ hdeck hza).comp _ hψa).congr_of_eventuallyEq ?_
+  have htrans := contMDiffAt_toOpenPartialHomeomorph_symm_comp hφ hdeck hza
+  refine (htrans.comp _ hψa).congr_of_eventuallyEq ?_
   filter_upwards [(hφ a).isOpen_range.mem_nhds ⟨y, hy⟩] with w hw
   rw [Function.comp_apply, Function.comp_apply, hright w hw]
 
@@ -303,7 +335,8 @@ theorem contMDiff_chartedSpaceOfIsOpenEmbedding [∀ j, IsManifold I n (U j)] (j
     filter_upwards [(chartAt H y).open_source.mem_nhds (mem_chart_source H y)] with v hv
     simp [(chartAt H y).left_inv hv, ψa]
   -- The embedding `φ j` is a transition map followed by `φ a`.
-  refine (hφa.comp z (contMDiffAt_symm_comp hφ hdeck ⟨y, hy⟩)).congr_of_eventuallyEq ?_
+  have htrans := contMDiffAt_toOpenPartialHomeomorph_symm_comp hφ hdeck ⟨y, hy⟩
+  refine (hφa.comp z htrans).congr_of_eventuallyEq ?_
   filter_upwards [(hφ j).continuous.continuousAt.preimage_mem_nhds
     ((hφ a).isOpen_range.mem_nhds ⟨y, hy⟩)] with v hv
   exact (hright _ hv).symm

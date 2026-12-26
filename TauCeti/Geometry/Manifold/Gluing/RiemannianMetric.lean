@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.Gluing.PartialDiffeomorph
 public import TauCeti.Geometry.Manifold.Riemannian.Sum.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sigma
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Sum
+import TauCeti.Geometry.Manifold.MFDeriv.Sigma
 import TauCeti.Geometry.Manifold.MFDeriv.Sum
 import TauCeti.Geometry.Manifold.Riemannian.Pullback.Descent
+import TauCeti.Geometry.Manifold.Riemannian.Sigma
 
 /-!
 # Gluing Riemannian metrics
@@ -20,6 +23,9 @@ metrics descend to the glued manifold. The pullbacks along the two inclusions de
 the descended metric.
 This uses descent from a disjoint union, as in `Bundle.ContMDiffRiemannianMetric.connectedSum`.
 This applies to exact Riemannian collar attachments, including cylindrical cap gluing.
+For a jointly surjective family of local diffeomorphisms with a common model, the same descent
+construction produces a unique metric when the local metrics agree on tangent vectors with the
+same image under the differentials.
 
 ## References
 
@@ -228,3 +234,59 @@ theorem eq_gluedRiemannianMetric_of_inner_glueInl_glueInr :
     rw [hr, Φ.gluedRiemannianMetric_inner_glueInr]
 
 end PartialDiffeomorph
+
+open Bundle Filter Function Set TopologicalSpace
+open scoped ContDiff Manifold Topology
+
+namespace TauCeti
+
+variable {ι E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*}
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : ι → Type*}
+  [∀ i, TopologicalSpace (M i)] [∀ i, ChartedSpace H (M i)] {n : ℕ∞ω}
+
+/-- Given a jointly surjective family of `C^(n+1)` local diffeomorphisms, compatible `C^n`
+metrics on their domains determine a unique metric whose pullbacks recover the given metrics. -/
+theorem existsUnique_contMDiffRiemannianMetric_of_openCover {Z : Type*}
+    [TopologicalSpace Z] [ChartedSpace H Z]
+    [IsManifold I 1 Z] [∀ i, IsManifold I 1 (M i)] {c : ∀ i, M i → Z}
+    (hsmooth : ∀ i, IsLocalDiffeomorph I I (n + 1) (c i))
+    (hcover : ∀ z, ∃ i x, c i x = z)
+    (g : ∀ i, ContMDiffRiemannianMetric I n E (TangentSpace I : M i → Type _))
+    (hglue : ∀ i j (x : M i) (y : M j), c i x = c j y → ∀ v w v' w' : E,
+      mfderiv I I (c i) x v = mfderiv I I (c j) y v' →
+      mfderiv I I (c i) x w = mfderiv I I (c j) y w' → (g i).inner x v w = (g j).inner y v' w') :
+    ∃! G : ContMDiffRiemannianMetric I n E (TangentSpace I : Z → Type _),
+      ∀ i (x : M i) (v w : E), G.inner (c i x) (mfderiv I I (c i) x v)
+        (mfderiv I I (c i) x w) = (g i).inner x v w := by
+  let f := fun x : Σ i, M i ↦ c x.1 x.2
+  have hsurj : Surjective f := fun z ↦ let ⟨i, x, h⟩ := hcover z; ⟨⟨i, x⟩, h⟩
+  have hf : IsLocalDiffeomorph I I (n + 1) f :=
+    isLocalDiffeomorph_sigma_iff.mpr hsmooth
+  have hdf (i) (x : M i) (v : E) :
+      mfderiv I I f (⟨i, x⟩ : Σ i, M i) v =
+        mfderiv I I (c i) x v :=
+    (mfderiv_comp_sigmaMk_apply ((hf ⟨i, x⟩).mdifferentiableAt (by simp)) v).symm
+  have hcompat (x y : Σ i, M i) (v w v' w' : E) (hxy : f x = f y)
+      (hv : mfderiv I I f x v = mfderiv I I f y v')
+      (hw : mfderiv I I f x w = mfderiv I I f y w') :
+      (ContMDiffRiemannianMetric.sigma g).inner x v w =
+        (ContMDiffRiemannianMetric.sigma g).inner y v' w' := by
+    obtain ⟨i, x⟩ := x
+    obtain ⟨j, y⟩ := y
+    rw [hdf, hdf] at hv hw
+    rw [ContMDiffRiemannianMetric.sigma_inner_mk, ContMDiffRiemannianMetric.sigma_inner_mk]
+    exact hglue i j x y hxy v w v' w' hv hw
+  let G := (ContMDiffRiemannianMetric.sigma g).descend hf hsurj hcompat
+  have hG (i) (x : M i) (v w : E) : G.inner (c i x) (mfderiv I I (c i) x v)
+      (mfderiv I I (c i) x w) = (g i).inner x v w := by
+    have h := (ContMDiffRiemannianMetric.sigma g).descend_inner_mfderiv hf hsurj hcompat ⟨i, x⟩ v w
+    rwa [hdf, hdf, ContMDiffRiemannianMetric.sigma_inner_mk] at h
+  refine ⟨G, hG, fun k hk ↦ ?_⟩
+  ext z v w
+  obtain ⟨i, x, rfl⟩ := hcover z
+  have hs := ((hsmooth i).isInvertible_mfderiv (by simp) x).surjective
+  obtain ⟨v, rfl⟩ := hs v
+  obtain ⟨w, rfl⟩ := hs w
+  exact (hk i x v w).trans (hG i x v w).symm
+
+end TauCeti
