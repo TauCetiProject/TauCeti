@@ -11,6 +11,8 @@ public import Mathlib.Data.Finset.Card
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Combinatorics.Pigeonhole
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 
@@ -60,6 +62,9 @@ itself, so the bridge needs a vertex.
   good, and forms a uniform pair with every good set.
 * `SimpleGraph.isExcellent_singleton`: a singleton is excellent at every positive tolerance.
 * `SimpleGraph.IsGood.pos`: on a nonempty vertex type the tolerance of a good set is positive.
+* `SimpleGraph.card_disagree_union_lt` and `SimpleGraph.IsGood.union`: adding a set `L` to `P`
+  costs a vote on `P` at most `#L` disagreements, so if `P` is `η`-good then `P ∪ L` is
+  `(η + #L / #P)`-good.
 * `SimpleGraph.exists_le_card_of_not_isGood`: a set that is not `η`-good has a vertex whose
   neighbours and non-neighbours in it both number at least `η · #X`.
 * `SimpleGraph.IsGood.isExcellent`: on a nonempty vertex type, for `η ≤ δ (1 - 2 δ)`, every
@@ -136,6 +141,17 @@ theorem disagree_union [DecidableEq V] (P Q : Finset V) (b : V) (v : Bool) :
     G.disagree (P ∪ Q) b v = G.disagree P b v ∪ G.disagree Q b v :=
   filter_union _ _ _
 
+/-- **A vote survives the addition of vertices**: a vote `v` of `b` on `P` at tolerance `η` has
+fewer than `η · #P + #L` disagreements on `P ∪ L`. -/
+theorem card_disagree_union_lt [DecidableEq V] {η : ℝ} {P : Finset V} {b : V} {v : Bool}
+    (hv : (#(G.disagree P b v) : ℝ) < η * #P) (L : Finset V) :
+    (#(G.disagree (P ∪ L) b v) : ℝ) < η * #P + #L := by
+  have h : #(G.disagree (P ∪ L) b v) ≤ #(G.disagree P b v) + #L := by
+    rw [disagree_union]
+    exact (card_union_le _ _).trans (Nat.add_le_add_left (card_le_card (disagree_subset _ _ _)) _)
+  calc (#(G.disagree (P ∪ L) b v) : ℝ) ≤ #(G.disagree P b v) + #L := by exact_mod_cast h
+    _ < η * #P + #L := by linarith
+
 /-- Each vertex of `P` disagrees with exactly one of the two votes. -/
 theorem card_disagree_add_card_disagree_not (P : Finset V) (b : V) (v : Bool) :
     #(G.disagree P b v) + #(G.disagree P b !v) = #P := by
@@ -203,6 +219,19 @@ theorem IsGood.pos [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : 
   have h0 : (0 : ℝ) ≤ #(G.disagree P (Classical.arbitrary V) v) := Nat.cast_nonneg _
   by_contra hη
   nlinarith [hP, h0]
+
+/-- **Goodness survives the addition of vertices**: if `P` is `η`-good, then `P ∪ L` is
+`(η + #L / #P)`-good. -/
+theorem IsGood.union [DecidableEq V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) (L : Finset V) :
+    G.IsGood (η + #L / #P) (P ∪ L) := by
+  intro b
+  have : Nonempty V := ⟨b⟩
+  have hη := h.pos
+  have hP : (0 : ℝ) < #P := by exact_mod_cast h.nonempty.card_pos
+  obtain ⟨v, hv⟩ := h b
+  refine ⟨v, (card_disagree_union_lt hv L).trans_le ?_⟩
+  calc η * #P + #L = (η + #L / #P) * #P := by field_simp
+    _ ≤ (η + #L / #P) * #(P ∪ L) := by gcongr; exact subset_union_left
 
 /-- An excellent set is good. -/
 theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=
