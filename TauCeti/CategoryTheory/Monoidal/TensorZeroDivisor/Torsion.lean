@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
 public import TauCeti.CategoryTheory.Monoidal.TensorZeroDivisor
 
@@ -24,30 +23,6 @@ open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 namespace TauCeti
 
 variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
-
-/-- Objects killed by coprime natural numbers tensor to zero. In particular this applies to
-objects killed by distinct primes. -/
-theorem isZero_tensor_of_coprime {X Y : C} {m n : ℕ} (h : m.Coprime n)
-    (hx : m • 𝟙 X = 0) (hy : n • 𝟙 Y = 0) : IsZero (X ⊗ Y) := by
-  rw [IsZero.iff_id_eq_zero, ← AddMonoid.addOrderOf_eq_one_iff]
-  apply Nat.eq_one_of_dvd_one
-  rw [← h.gcd_eq_one]
-  exact Nat.dvd_gcd
-    (addOrderOf_dvd_iff_nsmul_eq_zero.mpr (nsmul_id_tensor_eq_zero_of_left hx Y))
-    (addOrderOf_dvd_iff_nsmul_eq_zero.mpr (nsmul_id_tensor_eq_zero_of_right hy X))
-
-/-- Tensoring with a multiple of the unit identity detects exactly the maps killed
-by that multiple. -/
-theorem nsmul_id_unit_tensorHom_eq_zero_iff {X Y : C} (n : ℕ) (f : X ⟶ Y) :
-    (n • 𝟙 (𝟙_ C)) ⊗ₘ f = 0 ↔ n • f = 0 := by
-  rw [tensorHom_def, nsmul_whiskerRight, id_whiskerRight, Preadditive.nsmul_comp,
-    Category.id_comp, ← whiskerLeft_nsmul]
-  constructor
-  · intro h
-    apply (cancel_epi (λ_ X).hom).mp
-    rw [← leftUnitor_naturality, h, zero_comp, comp_zero]
-  · intro h
-    simp [h]
 
 /-- A nonzero multiple of the unit identity is a tensor zero-divisor precisely when
 some hom group has a nonzero element annihilated by that multiple. -/
