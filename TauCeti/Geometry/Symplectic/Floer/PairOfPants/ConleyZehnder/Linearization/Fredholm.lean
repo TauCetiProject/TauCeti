@@ -88,21 +88,6 @@ variable {E H' M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDime
     (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
   {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
 
-omit [T2Space M] [BoundarylessManifold I M] [CompactSpace M] in
-/-- The Hamiltonian fields of a smooth Hamiltonian `H_q` and of its end Hamiltonian at the positive
-end are jointly `C¹`. -/
-theorem contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian
-    (hσ : σ.IsNondegenerate)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) ((⊤ : ℕ∞) : WithTop ℕ∞) (uncurry (H q))) :
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
-      (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)) ∧
-    ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
-      (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ :
-        TangentBundle I M)) :=
-  ⟨(hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl hHs).of_le (by simp),
-    (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
-      (contMDiff_uncurry_positiveEndHamiltonian hHs)).of_le (by simp)⟩
-
 include hX' in
 /-- The flow of the end Hamiltonian of a positive end is defined at all times. -/
 private theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
@@ -306,10 +291,12 @@ variable (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
 
 include hσ htor hH hHs hKH hJe hJq hJ hK hfl hus hχJ
 
+namespace IsComplexPairOfPantsFrame
+
 /-- The coefficient field of the linearized operator on conformal jets approaches in every positive
 end chart the end model of the coefficient of the orbit. -/
-theorem IsComplexPairOfPantsFrame.eventually_norm_comp_transferCoeff_sub_lt (q : Puncture)
-    {ε : ℝ} (hε : 0 < ε) :
+theorem eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt_of_compactSpace
+    (q : Puncture) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖(σ.floerFrameConformalJetCoeff cov cylindricalWeight
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
@@ -319,12 +306,16 @@ theorem IsComplexPairOfPantsFrame.eventually_norm_comp_transferCoeff_sub_lt (q :
             ((positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) (s, t)) -
         endModelCoeff q (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
           (trivializedCoeff (Ψ q) fun _ ↦ 0) (s, t)‖ < ε := by
-  obtain ⟨hX, hX'⟩ := contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hσ (hHs q)
+  have hX := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le (m := 1) (by simp)
+  have hX' := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian (hHs q))).of_le (m := 1) (by simp)
   exact hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt hσ cov htor
     hJ hK hfl (hKH q) (hH q) ((hHs q).of_le (by simp)) (hJe q) (hJq q) (hχe q) (hΘ q)
     (fun t ↦ mem_timeDependentFlowDomain_positiveEndHamiltonian hX' _)
     (fun t ht ↦ (hus q t ht).trans_eq (congrArg (fun y ↦ 𝓝 (⟨y, 0⟩ : TangentBundle I M))
       (timeDependentFlowOf_positiveEndHamiltonian_apply hX hX' t).symm)) hε
+
+end IsComplexPairOfPantsFrame
 
 /-- **The coefficient field of the linearized Floer operator along a pair of pants is bounded.** Let
 `u` be a pair of pants in a closed manifold with a nondegenerate two-form, as in
@@ -344,8 +335,8 @@ theorem IsComplexPairOfPantsFrame.memLp_top_floerFrameConformalJetCoeff :
   memLp_top_of_continuousOn_of_forall_norm_comp_transferCoeff_sub_lt
     (hχJ.continuousOn_floerFrameConformalJetCoeff hσ cov hJ hK) (fun _ ↦ continuous_const)
     (fun q ↦ (hΘ q).contDiff_trivializedCoeff.continuous) fun q _ ↦
-      hχJ.eventually_norm_comp_transferCoeff_sub_lt hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl
-        hus q
+    hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt_of_compactSpace
+      hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus q
 
 /-- **The linearized Floer operator along a pair of pants is Fredholm.** Let `M` be a closed
 manifold with a nondegenerate two-form `σ`. Let `K` be a perturbation on the pair of pants `S`,
@@ -378,8 +369,10 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff
           (fun z y ↦ K (Complex.equivRealProdCLM.symm z) y Complex.I) u
           fun z ↦ (χ z : F →L[ℝ] TangentSpace I (u z)))).comp
       (H1 F thricePuncturedSphereReal cylindricalWeight).subtypeL).IsFredholm := by
-  choose hX hX' using fun q ↦
-    contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hσ (hHs q)
+  have hX (q : Puncture) :=
+    (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)).of_le (m := 1) (by simp)
+  have hX' (q : Puncture) := (hσ.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian (hHs q))).of_le (m := 1) (by simp)
   obtain ⟨hSi, hSo⟩ := hχ.apply_dysonSeriesLeft_trivializedCoeff hΘ hχe (hH .inf) hX hX'
   exact hχ.isFredholm_jetOperator (fun q ↦ orbitLinearizedFlow_zero (hX q) (x q))
     (fun q ↦ (isNondegenerateFixedPt_iff_orbitLinearizedFlow (hX q) (x q)).1 (hx q))
@@ -388,8 +381,9 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff
     (fun q ↦ (hΘ q).im_inner_trivializedCoeff_add_eq_zero hσ) hSi hSo
     (hχJ.memLp_top_floerFrameConformalJetCoeff hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus)
     (.of_forall fun z b d ↦ by simp [floerFrameConformalJetCoeff_apply])
-    fun q _ ↦ hχJ.eventually_norm_comp_transferCoeff_sub_lt hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ
-      hK hfl hus q
+    fun q _ ↦
+    hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt_of_compactSpace
+      hσ hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus q
 
 end Fredholm
 

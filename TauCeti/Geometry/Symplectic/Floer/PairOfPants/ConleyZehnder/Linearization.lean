@@ -179,15 +179,17 @@ theorem IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff_an
   have : CompleteSpace F := FiniteDimensional.completeSpace ℂ F
   have hω := hσ.isNondegenerate
   have hX (q : Puncture) := hω.contMDiff_hamiltonianVectorField_uncurry le_rfl (hHs q)
-  choose hX₁ hX' using fun q ↦
-    contMDiff_one_hamiltonianVectorField_and_positiveEndHamiltonian hω (hHs q)
+  have hX₁ (q : Puncture) := (hX q).of_le (m := 1) (by simp)
+  have hX' (q : Puncture) := (hω.contMDiff_hamiltonianVectorField_uncurry le_rfl
+    (contMDiff_uncurry_positiveEndHamiltonian (hHs q))).of_le (m := 1) (by simp)
   have hHam (q : Puncture) (t : ℝ) : ContMDiff I 𝓘(ℝ) 2 (H q t) :=
     ((hHs q).comp (contMDiff_const (c := t) |>.prodMk contMDiff_id)).of_le (by simp)
   -- The coefficient field approaches the end models of the orbits, and it is bounded.
   have hC := hχJ.memLp_top_floerFrameConformalJetCoeff hω hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK
     hfl hus
-  have hend (q : Puncture) (ε : ℝ) (hε : 0 < ε) := hχJ.eventually_norm_comp_transferCoeff_sub_lt hω
-    hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus q hε
+  have hend (q : Puncture) (ε : ℝ) (hε : 0 < ε) :=
+    hχJ.eventually_forall_norm_floerFrameConformalJetCoeff_comp_transferCoeff_sub_lt_of_compactSpace
+      hω hΘ hχe cov htor hH hHs hKH hJe hJq hJ hK hfl hus q hε
   obtain ⟨hSi, hSo⟩ := hχ.apply_dysonSeriesLeft_trivializedCoeff hΘ hχe (hH .inf) hX₁ hX'
   intro D μ
   have hμ (q : Puncture) : μ q = _ := CappedOrbit.grading_def _ _ _ _ _ _
