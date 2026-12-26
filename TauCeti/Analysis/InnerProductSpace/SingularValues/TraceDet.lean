@@ -72,15 +72,14 @@ private theorem exists_unit_apply_eq_neg_operatorAbs (A : E →ₗ[ℝ] E) (hA :
 /-- **The trace of an operator of nonpositive determinant.** For an endomorphism `A` of an
 `n`-dimensional real inner product space with `det A ≤ 0`, the trace is at most
 `σ₀(A) + ⋯ + σₙ₋₂(A) - σₙ₋₁(A)`. Without a condition on the determinant the bound is
-`σ₀(A) + ⋯ + σₙ₋₁(A)`, by `LinearMap.norm_trace_comp_linearIsometryEquiv_le_kyFanSum`. -/
+`σ₀(A) + ⋯ + σₙ₋₁(A)`, by `LinearMap.norm_trace_le_kyFanSum`. -/
 theorem trace_le_kyFanSum_sub_of_det_nonpos (A : E →ₗ[ℝ] E) (hA : A.det ≤ 0) :
     trace ℝ E A ≤ A.kyFanSum (finrank ℝ E) - 2 * A.minimalStretch := by
   obtain hA | hA := hA.eq_or_lt
   · have hinj : ¬ Function.Injective A := fun h ↦
       det_eq_zero_iff_ker_ne_bot.1 hA (ker_eq_bot.2 h)
     rw [A.minimalStretch_eq_zero_of_not_injective hinj, mul_zero, sub_zero]
-    refine (Real.le_norm_self _).trans ?_
-    simpa using! A.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl ℝ _)
+    exact (Real.le_norm_self _).trans A.norm_trace_le_kyFanSum
   obtain ⟨u, hu, hAu⟩ := A.exists_unit_apply_eq_neg_operatorAbs hA
   let R : E ≃ₗᵢ[ℝ] E := (ℝ ∙ u)ᗮ.reflection
   have hRA : R.toLinearMap ∘ₗ A = A - (2 : ℝ) • (innerₛₗ ℝ (adjoint A u)).smulRight u := by

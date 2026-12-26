@@ -25,24 +25,25 @@ by rotating `Z₁` onto `Z₂` as well as possible. Since
 
 the best rotation `R ∈ SO(m)` maximizes `tr (Z₂ᵀ Z₁ R)`, and the maximum is the Procrustes cosine of
 `Z₁` and `Z₂`. It is the sum of the singular values of `A = Z₂ᵀ Z₁` if `det A ≥ 0`. If `det A < 0`,
-the best orthogonal matrix is a reflection, and for the best rotation the smallest singular value
-changes its sign. In structural biology this is the superposition of two structures by the algorithm
-of Kabsch.
+the best orthogonal matrix reverses the orientation, and for the best rotation the smallest singular
+value changes its sign. In structural biology this is the superposition of two structures by the
+algorithm of Kabsch.
 
 ## Main definitions
 
-* `TauCeti.IsPreshape`: centred configurations of unit size.
-* `TauCeti.procrustesCos`: the supremum of `tr (Z₂ᵀ Z₁ R)` over the rotations `R`.
+* `Matrix.IsPreshape`: centred configurations of unit size.
+* `Matrix.procrustesCos`: the supremum of `tr (Z₂ᵀ Z₁ R)` over the rotations `R`.
 
 ## Main results
 
-* `TauCeti.isGreatest_procrustesCos`: the supremum is attained.
-* `TauCeti.procrustesCos_eq`: its value through the eigenvalues of `Aᵀ A`, for `A = Z₂ᵀ Z₁`;
-  `TauCeti.procrustesCos_eq_kyFanSum_sub` is the form with singular values.
-* `TauCeti.procrustesCos_nonneg`: it is nonnegative in every dimension except one.
-* `TauCeti.procrustesCos_comm`, `TauCeti.procrustesCos_mul_left`, `TauCeti.procrustesCos_mul_right`:
+* `Matrix.isGreatest_procrustesCos`: the supremum is attained.
+* `Matrix.procrustesCos_eq`: its value through the eigenvalues of `Aᵀ A`, for `A = Z₂ᵀ Z₁`;
+  `Matrix.procrustesCos_eq_kyFanSum_sub` is the form with singular values.
+* `Matrix.procrustesCos_nonneg`: it is nonnegative in every dimension except one.
+* `Matrix.procrustesCos_comm`, `Matrix.procrustesCos_mul_left`, `Matrix.procrustesCos_mul_right`:
   it is symmetric and depends only on the configurations up to rotation.
-* `TauCeti.sum_sum_sq_sub_mul`: the identity above.
+
+The identity above is `Matrix.sum_sum_sq_sub_mul`.
 
 ## References
 
@@ -58,9 +59,9 @@ public section
 
 noncomputable section
 
-open Matrix
+open scoped Matrix
 
-namespace TauCeti
+namespace Matrix
 
 variable {k m : Type*} [Fintype k] [Fintype m]
 
@@ -71,6 +72,11 @@ structure IsPreshape (Z : Matrix k m ℝ) : Prop where
   sum_apply_eq_zero : ∀ j, ∑ i, Z i j = 0
   /-- The squares of the coordinates have sum `1`. -/
   sum_sum_sq_eq_one : ∑ i, ∑ j, Z i j ^ 2 = 1
+
+/-- Points that all lie at the origin do not form a pre-shape: their size is `0`. -/
+@[simp]
+theorem not_isPreshape_zero : ¬ IsPreshape (0 : Matrix k m ℝ) := fun h ↦ by
+  simpa using h.sum_sum_sq_eq_one
 
 namespace IsPreshape
 
@@ -90,8 +96,8 @@ theorem mul_of_mem_orthogonalGroup [DecidableEq m] (hZ : IsPreshape Z) {R : Matr
     simp only [← Finset.sum_mul, hZ.sum_apply_eq_zero, zero_mul, Finset.sum_const_zero]
   sum_sum_sq_eq_one := by
     simp_rw [← hZ.sum_sum_sq_eq_one, sq, ← trace_transpose_mul_eq_sum]
-    rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, Matrix.mul_assoc _ R,
-      (mem_orthogonalGroup_iff m ℝ).1 hR, Matrix.mul_one]
+    exact trace_transpose_mul_mul_right_of_mul_transpose_eq_one
+      ((mem_orthogonalGroup_iff m ℝ).1 hR) Z Z
 
 end IsPreshape
 
@@ -99,7 +105,7 @@ variable [DecidableEq m]
 
 /-- The **Procrustes cosine** `sup_{R ∈ SO(m)} tr (Z₂ᵀ Z₁ R)` of two configurations of points in
 `ℝᵐ`, given by the rows of `Z₁` and `Z₂`. For pre-shapes it is the largest inner product of `Z₂`
-with a rotation of `Z₁`. The supremum is attained, see `TauCeti.isGreatest_procrustesCos`. -/
+with a rotation of `Z₁`. The supremum is attained, see `Matrix.isGreatest_procrustesCos`. -/
 def procrustesCos (Z₁ Z₂ : Matrix k m ℝ) : ℝ :=
   ⨆ R : specialOrthogonalGroup m ℝ, (Z₂ᵀ * Z₁ * (R : Matrix m m ℝ)).trace
 
@@ -109,7 +115,7 @@ theorem procrustesCos_def (Z₁ Z₂ : Matrix k m ℝ) :
       ⨆ R : specialOrthogonalGroup m ℝ, (Z₂ᵀ * Z₁ * (R : Matrix m m ℝ)).trace :=
   (rfl)
 
-/-- The Procrustes cosine through the singular values of `Z₂ᵀ Z₁`; `TauCeti.procrustesCos_eq` is the
+/-- The Procrustes cosine through the singular values of `Z₂ᵀ Z₁`; `Matrix.procrustesCos_eq` is the
 same formula in terms of eigenvalues. -/
 theorem procrustesCos_eq_kyFanSum_sub (Z₁ Z₂ : Matrix k m ℝ) :
     procrustesCos Z₁ Z₂ = (Z₂ᵀ * Z₁).toEuclideanLin.kyFanSum (Fintype.card m) -
@@ -137,9 +143,8 @@ theorem procrustesCos_eq (Z₁ Z₂ : Matrix k m ℝ)
   have hσ (i : m) : √(hA.eigenvalues i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) := by
     have h : hA.eigenvalues₀ (e i) = (Z₂ᵀ * Z₁).toEuclideanLin.singularValues (e i) ^ 2 :=
       eigenvalues₀_conjTranspose_mul_self_eq_sq_singularValues (Z₂ᵀ * Z₁) (e i)
-    rw [← Real.sqrt_sq (LinearMap.singularValues_nonneg _ _), ← h,
-      ← hA.eigenvalues_apply_equivOfCardEq]
-    exact congrArg (fun j ↦ √(hA.eigenvalues j)) (e.symm_apply_apply i).symm
+    rw [← hA.eigenvalues₀_equivOfCardEq_symm i, h,
+      Real.sqrt_sq (LinearMap.singularValues_nonneg _ _)]
   have hsum : ∑ i, √(hA.eigenvalues i) =
       (Z₂ᵀ * Z₁).toEuclideanLin.kyFanSum (Fintype.card m) := by
     simp_rw [hσ]
@@ -202,34 +207,30 @@ theorem procrustesCos_mul_right (Z₁ Z₂ : Matrix k m ℝ) (R : specialOrthogo
     procrustesCos Z₁ (Z₂ * (R : Matrix m m ℝ)) = procrustesCos Z₁ Z₂ := by
   rw [procrustesCos_comm, procrustesCos_mul_left, procrustesCos_comm]
 
-/-- The sum of the squared distances between the points of `Z₂` and those of the rotated `Z₁`, in
-terms of the trace that the Procrustes cosine maximizes. -/
-theorem sum_sum_sq_sub_mul (Z₁ Z₂ : Matrix k m ℝ) {R : Matrix m m ℝ}
-    (hR : R ∈ orthogonalGroup m ℝ) :
-    ∑ i, ∑ j, (Z₂ - Z₁ * R) i j ^ 2 =
-      ∑ i, ∑ j, Z₂ i j ^ 2 + ∑ i, ∑ j, Z₁ i j ^ 2 - 2 * (Z₂ᵀ * Z₁ * R).trace := by
-  have h₁ : ((Z₁ * R)ᵀ * (Z₁ * R)).trace = (Z₁ᵀ * Z₁).trace := by
-    rw [transpose_mul, Matrix.mul_assoc, trace_mul_comm, ← Matrix.mul_assoc, Matrix.mul_assoc _ R,
-      (mem_orthogonalGroup_iff m ℝ).1 hR, Matrix.mul_one]
-  have h₂ : ((Z₁ * R)ᵀ * Z₂).trace = (Z₂ᵀ * Z₁ * R).trace := by
-    rw [← trace_transpose, transpose_mul, transpose_transpose, Matrix.mul_assoc]
-  simp_rw [sq, ← trace_transpose_mul_eq_sum]
-  rw [transpose_sub, Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_sub, trace_sub, trace_sub,
-    trace_sub, h₁, h₂, Matrix.mul_assoc]
-  ring
+/-- The Procrustes cosine of a configuration with all points at the origin is `0`. -/
+@[simp]
+theorem procrustesCos_zero_left (Z : Matrix k m ℝ) : procrustesCos 0 Z = 0 := by
+  simp [procrustesCos_def]
+
+/-- The Procrustes cosine with a configuration with all points at the origin is `0`. -/
+@[simp]
+theorem procrustesCos_zero_right (Z : Matrix k m ℝ) : procrustesCos Z 0 = 0 := by
+  simp [procrustesCos_def]
 
 /-- The Procrustes cosine of a configuration with itself is its squared size. -/
+@[simp]
 theorem procrustesCos_self (Z : Matrix k m ℝ) : procrustesCos Z Z = ∑ i, ∑ j, Z i j ^ 2 := by
   refine IsGreatest.csSup_eq ⟨⟨1, by simp [trace_transpose_mul_eq_sum, sq]⟩, ?_⟩
   rintro _ ⟨R, rfl⟩
-  have h := sum_sum_sq_sub_mul Z Z R.property.1
+  have h := sum_sum_sq_sub_mul Z Z ((mem_orthogonalGroup_iff m ℝ).1 R.property.1)
   have h₀ : 0 ≤ ∑ i, ∑ j, (Z - Z * (R : Matrix m m ℝ)) i j ^ 2 := by positivity
   simp only
   linarith
 
 /-- The Procrustes cosine of a pre-shape with itself is `1`. -/
+@[simp high]
 theorem IsPreshape.procrustesCos_self {Z : Matrix k m ℝ} (hZ : IsPreshape Z) :
     procrustesCos Z Z = 1 := by
-  rw [TauCeti.procrustesCos_self, hZ.sum_sum_sq_eq_one]
+  rw [Matrix.procrustesCos_self, hZ.sum_sum_sq_eq_one]
 
-end TauCeti
+end Matrix

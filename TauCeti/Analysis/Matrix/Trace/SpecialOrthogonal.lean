@@ -75,8 +75,7 @@ theorem trace_mul_le_of_mem_specialOrthogonalGroup (A : Matrix m m ℝ) {R : Mat
   split_ifs with hA
   · exact LinearMap.trace_le_kyFanSum_sub_of_det_nonpos _ (hdet.trans_lt hA).le
   · rw [sub_zero]
-    refine (Real.le_norm_self _).trans ?_
-    simpa using! (A * R).toEuclideanLin.norm_trace_comp_linearIsometryEquiv_le_kyFanSum (.refl ℝ _)
+    exact (Real.le_norm_self _).trans (LinearMap.norm_trace_le_kyFanSum _)
 
 /-- If the entries of a diagonal matrix have the singular values of `A` as absolute values, in
 nonincreasing order, and the determinant of `A` as product, then the trace of `A R` is the sum of

@@ -7,25 +7,27 @@ module
 
 public import TauCeti.Statistics.Shape.Procrustes
 import TauCeti.Analysis.Matrix.SingularValues
+import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 
 /-!
 # Checks of the pre-shapes and the Procrustes cosine
 
 * Two points at `±1/√2` on an axis of the plane form a pre-shape. One point at distance `1` from
-  another one at the origin is not centred, and points that all lie at the origin have size `0`.
+  another one at the origin is not centred.
 * On the line, where the only rotation is the identity, the Procrustes cosine of a pre-shape and its
-  reflection is `-1`. So `TauCeti.procrustesCos_nonneg` excludes dimension one.
+  reflection is `-1`. So `Matrix.procrustesCos_nonneg` excludes dimension one.
 * For the triangle with vertices `(0, 0)`, `(1, 0)`, `(0, 1)` and its mirror image, the Procrustes
   cosine is `1 / 2`, although the largest trace over all orthogonal matrices is `1`: the reflection
   superimposes the two. The singular values are `3 / 4` and `1 / 4`, so the change of sign of the
-  smallest one in `TauCeti.procrustesCos_eq` is needed.
+  smallest one in `Matrix.procrustesCos_eq` is needed.
 -/
 
 public section
 
 open Matrix
 
-namespace TauCeti
+namespace TauCeti.Examples.Procrustes
 
 /-! ### Pre-shapes -/
 
@@ -38,22 +40,17 @@ example : IsPreshape ((√2)⁻¹ • !![(1 : ℝ), 0; -1, 0]) where
 example : ¬ IsPreshape !![(1 : ℝ), 0; 0, 0] := fun h ↦ by
   simpa using h.sum_apply_eq_zero 0
 
-example {k m : Type*} [Fintype k] [Fintype m] : ¬ IsPreshape (0 : Matrix k m ℝ) := fun h ↦ by
-  simpa using h.sum_sum_sq_eq_one
-
 /-! ### The line -/
 
 /-- On the line, a pre-shape and its reflection in the origin have Procrustes cosine `-1`. -/
 theorem procrustesCos_neg_of_unique {k m : Type*} [Fintype k] [Fintype m] [DecidableEq m]
     [Unique m] {Z : Matrix k m ℝ} (hZ : IsPreshape Z) : procrustesCos Z (-Z) = -1 := by
-  have hR (R : specialOrthogonalGroup m ℝ) : (R : Matrix m m ℝ) = 1 := by
-    ext i j
-    have h := (mem_specialOrthogonalGroup_iff.1 R.property).2
-    rw [det_unique] at h
-    rw [Subsingleton.elim i default, Subsingleton.elim j default, h, one_apply_eq]
+  have hR (R : specialOrthogonalGroup m ℝ) : (R : Matrix m m ℝ) = 1 :=
+    congrArg Subtype.val (Subsingleton.elim R 1)
   have h : (Zᵀ * Z).trace = 1 := by
     have h₁ := (isGreatest_procrustesCos Z Z).1
-    simpa [hR, hZ.procrustesCos_self, eq_comm] using h₁
+    rw [hZ.procrustesCos_self] at h₁
+    simpa [hR, eq_comm] using h₁
   simp [procrustesCos_def, hR, h]
 
 /-! ### A triangle and its mirror image -/
@@ -63,7 +60,7 @@ theorem procrustesCos_neg_of_unique {k m : Type*} [Fintype k] [Fintype m] [Decid
 noncomputable def triangle : Matrix (Fin 3) (Fin 2) ℝ :=
   (√3 / 2) • !![-1 / 3, -1 / 3; 2 / 3, -1 / 3; -1 / 3, 2 / 3]
 
-/-- The mirror image of `TauCeti.triangle` under `y ↦ -y`. -/
+/-- The mirror image of `triangle` under `y ↦ -y`. -/
 noncomputable def mirrorTriangle : Matrix (Fin 3) (Fin 2) ℝ :=
   triangle * !![(1 : ℝ), 0; 0, -1]
 
@@ -75,12 +72,16 @@ theorem isPreshape_triangle : IsPreshape triangle where
     simp [triangle, Fin.sum_univ_three, mul_pow, div_pow]
     norm_num
 
+-- The matrix of the reflection `y ↦ -y` is orthogonal.
+private theorem reflection_mem_orthogonalGroup :
+    !![(1 : ℝ), 0; 0, -1] ∈ orthogonalGroup (Fin 2) ℝ := by
+  rw [mem_orthogonalGroup_iff]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+
 /-- The mirror image of the triangle is a pre-shape. -/
 theorem isPreshape_mirrorTriangle : IsPreshape mirrorTriangle :=
-  isPreshape_triangle.mul_of_mem_orthogonalGroup <| by
-    rw [mem_orthogonalGroup_iff]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  isPreshape_triangle.mul_of_mem_orthogonalGroup reflection_mem_orthogonalGroup
 
 /-- The matrix `Z₂ᵀ Z₁` for the triangle `Z₁` and its mirror image `Z₂`. -/
 theorem mirrorTriangle_transpose_mul_triangle :
@@ -98,15 +99,12 @@ largest trace is `1`. -/
 example : IsGreatest
     (Set.range fun R : orthogonalGroup (Fin 2) ℝ ↦
       (mirrorTriangleᵀ * triangle * (R : Matrix (Fin 2) (Fin 2) ℝ)).trace) 1 := by
-  refine ⟨⟨⟨!![1, 0; 0, -1], ?_⟩, ?_⟩, ?_⟩
-  · rw [mem_orthogonalGroup_iff]
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply]
+  refine ⟨⟨⟨!![1, 0; 0, -1], reflection_mem_orthogonalGroup⟩, ?_⟩, ?_⟩
   · rw [mirrorTriangle_transpose_mul_triangle]
     simp [trace_fin_two]
     norm_num
   · rintro _ ⟨⟨R, hR⟩, rfl⟩
-    have h := sum_sum_sq_sub_mul triangle mirrorTriangle hR
+    have h := sum_sum_sq_sub_mul triangle mirrorTriangle ((mem_orthogonalGroup_iff _ ℝ).1 hR)
     have h₀ : 0 ≤ ∑ i, ∑ j, (mirrorTriangle - triangle * R) i j ^ 2 := by positivity
     rw [isPreshape_triangle.sum_sum_sq_eq_one, isPreshape_mirrorTriangle.sum_sum_sq_eq_one] at h
     simp only
@@ -152,4 +150,4 @@ example : (mirrorTriangleᵀ * triangle).det < 0 ∧
     rcases mul_eq_zero.1 hb with h | h <;> linarith
   exact ⟨by norm_num, by linarith, hb'⟩
 
-end TauCeti
+end TauCeti.Examples.Procrustes
