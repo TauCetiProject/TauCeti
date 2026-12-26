@@ -26,7 +26,10 @@ its intertwining of scalar-extended interior contraction with contraction by
 the scalar-extended functional (`ExteriorAlgebra.baseChangeEquiv_baseChange_contractLeft`) and its
 action on exterior basis vectors (`ExteriorAlgebra.baseChangeEquiv_tmul_basis`). It is also
 compatible with base change along a tower (`ExteriorAlgebra.map_baseChangeEquiv_trans`) and along
-the identity (`ExteriorAlgebra.map_baseChangeEquiv_self`).
+the identity (`ExteriorAlgebra.map_baseChangeEquiv_self`). Finally, the file packages
+`x ↦ baseChangeEquiv R M A (1 ⊗ₜ[R] x)` as the `R`-algebra map `ExteriorAlgebra.baseChangeHom`,
+recording its values on scalars and generators, its commutation with `CliffordAlgebra.involute`,
+and that it preserves the exterior degree.
 No flatness or freeness assumption is needed for the basis-free comparisons.
 -/
 
@@ -181,5 +184,55 @@ theorem baseChangeEquiv_tmul_basis {I : Type*} [LinearOrder I] (b : Module.Basis
     ← Algebra.TensorProduct.includeRight_apply (R := R) (A := A), map_list_prod, map_list_prod]
   simp only [List.map_map, Function.comp_def, Algebra.TensorProduct.includeRight_apply,
     baseChangeEquiv_apply, Module.Basis.baseChange_apply]
+
+/-- The canonical `R`-algebra homomorphism `ExteriorAlgebra R M →ₐ[R] ExteriorAlgebra A (A ⊗[R] M)`
+sending `x` to `baseChangeEquiv R M A (1 ⊗ₜ[R] x)`. -/
+noncomputable def baseChangeHom (R A M : Type*) [CommRing R] [CommRing A] [Algebra R A]
+    [AddCommGroup M] [Module R M] :
+    ExteriorAlgebra R M →ₐ[R] ExteriorAlgebra A (A ⊗[R] M) :=
+  ((baseChangeEquiv R M A).toAlgHom.restrictScalars R).comp Algebra.TensorProduct.includeRight
+
+/-- Evaluation of `baseChangeHom` via `baseChangeEquiv`. -/
+theorem baseChangeHom_apply (x : ExteriorAlgebra R M) :
+    baseChangeHom R A M x = baseChangeEquiv R M A ((1 : A) ⊗ₜ[R] x) :=
+  (rfl)
+
+/-- `baseChangeHom` maps scalars along `algebraMap R A`. -/
+theorem baseChangeHom_algebraMap (r : R) :
+    baseChangeHom R A M (algebraMap R (ExteriorAlgebra R M) r) =
+      algebraMap A (ExteriorAlgebra A (A ⊗[R] M)) (algebraMap R A r) := by
+  rw [baseChangeHom_apply, baseChangeEquiv_one_tmul_algebraMap]
+
+/-- `baseChangeHom` sends a degree-one generator `ι R m` to `ι A (1 ⊗ₜ[R] m)`. -/
+@[simp]
+theorem baseChangeHom_ι (m : M) :
+    baseChangeHom R A M (ι R m) = ι A ((1 : A) ⊗ₜ[R] m) := by
+  rw [baseChangeHom_apply, baseChangeEquiv_apply]
+
+/-- `baseChangeHom` commutes with `CliffordAlgebra.involute`. -/
+@[simp]
+theorem baseChangeHom_involute (x : ExteriorAlgebra R M) :
+    baseChangeHom R A M (CliffordAlgebra.involute (Q := (0 : QuadraticForm R M)) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm A (A ⊗[R] M))) (baseChangeHom R A M x) := by
+  induction x using ExteriorAlgebra.induction with
+  | algebraMap r =>
+    simp [CliffordAlgebra.involute.commutes]
+  | ι m => simp
+  | mul x y ihx ihy => simp [map_mul, ihx, ihy]
+  | add x y ihx ihy => simp [map_add, ihx, ihy]
+
+/-- `baseChangeHom` preserves the exterior degree: it carries `⋀[R]^n M` into
+`⋀[A]^n (A ⊗[R] M)`. -/
+theorem baseChangeHom_mem_exteriorPower {n : ℕ} {x : ExteriorAlgebra R M} (hx : x ∈ ⋀[R]^n M) :
+    baseChangeHom R A M x ∈ ⋀[A]^n (A ⊗[R] M) := by
+  induction hx using Submodule.pow_induction_on_left' with
+  | algebraMap r =>
+    rw [baseChangeHom_algebraMap, exteriorPower, pow_zero]
+    exact Submodule.algebraMap_mem _
+  | add x y i _ _ hx hy => simpa only [map_add] using add_mem hx hy
+  | mem_mul m hm i x _ hx =>
+    obtain ⟨v, rfl⟩ := hm
+    rw [map_mul, baseChangeHom_ι, exteriorPower, pow_succ']
+    exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
 
 end ExteriorAlgebra
