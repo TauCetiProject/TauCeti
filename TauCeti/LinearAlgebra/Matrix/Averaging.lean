@@ -27,7 +27,7 @@ their Kronecker products, into complete orthogonal idempotents.
 
 * `TauCeti.Matrix.averaging_eq_inv_card_smul_of_one`: the averaging matrix is `n⁻¹ J`.
 * `TauCeti.Matrix.isIdempotentElem_averaging`: the averaging matrix is idempotent.
-* `TauCeti.Matrix.dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero`
+* `TauCeti.Matrix.dotProduct_eq_inv_card_mul_sum_mul_sum_of_dotProduct_mulVec_eq_zero`
   evaluates a pairing when only the averaging term in a decomposition of the identity contributes.
 * `TauCeti.Matrix.sum_eq_card_div_card_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero`
   specializes this identity to proportional sampling on a finite subset.
@@ -85,21 +85,18 @@ open Finset
 
 /-- If only the averaging term in a decomposition of the identity contributes to the pairing of
 two vectors, their dot product is the product of their sums divided by the number of entries. -/
-theorem dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero
+theorem dotProduct_eq_inv_card_mul_sum_mul_sum_of_dotProduct_mulVec_eq_zero
     {K X ι : Type*} [Field K] [Fintype X] [DecidableEq X]
     [Fintype ι] {E : ι → Matrix X X K} {i₀ : ι} (hsum : ∑ i, E i = 1)
     (havg : E i₀ = averaging K X) {f g : X → K}
-    (h : ∀ i ≠ i₀, f ᵥ* E i = 0 ∨ E i *ᵥ g = 0) :
+    (h : ∀ i ≠ i₀, f ⬝ᵥ (E i *ᵥ g) = 0) :
     f ⬝ᵥ g = (Fintype.card X : K)⁻¹ * (∑ x, f x) * ∑ x, g x := by
   classical
   calc
     _ = f ⬝ᵥ ((∑ i, E i) *ᵥ g) := by rw [hsum, one_mulVec]
     _ = f ⬝ᵥ (E i₀ *ᵥ g) := by
       rw [sum_mulVec, dotProduct_sum, sum_eq_single i₀]
-      · intro i _ hi
-        rcases h i hi with hrow | hcol
-        · rw [dotProduct_mulVec, hrow, zero_dotProduct]
-        · rw [hcol, dotProduct_zero]
+      · exact fun i _ hi ↦ h i hi
       · simp
     _ = _ := by
       rw [havg, averaging_eq_inv_card_smul_of_one, smul_mulVec, of_const_mulVec,
@@ -120,8 +117,13 @@ theorem sum_eq_card_div_card_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero
     (h : ∀ i ≠ i₀, (Y : Set X).indicator 1 ᵥ* E i = 0 ∨ E i *ᵥ g = 0) :
     ∑ x ∈ Y, g x = (#Y : K) / Fintype.card X * ∑ x, g x := by
   classical
+  have hpair : ∀ i ≠ i₀, (Y : Set X).indicator 1 ⬝ᵥ (E i *ᵥ g) = 0 := by
+    intro i hi
+    rcases h i hi with hrow | hcol
+    · rw [dotProduct_mulVec, hrow, zero_dotProduct]
+    · rw [hcol, dotProduct_zero]
   rw [← indicator_one_dotProduct,
-    dotProduct_eq_inv_card_mul_sum_mul_sum_of_vecMul_eq_zero_or_mulVec_eq_zero hsum havg h,
+    dotProduct_eq_inv_card_mul_sum_mul_sum_of_dotProduct_mulVec_eq_zero hsum havg hpair,
     ← dotProduct_one, indicator_one_dotProduct_one, div_eq_mul_inv, mul_comm (#Y : K)]
 
 end Sampling
