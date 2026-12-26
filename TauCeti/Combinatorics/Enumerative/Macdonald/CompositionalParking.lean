@@ -323,9 +323,12 @@ theorem compositionalParkingPolynomial_of_blocks_eq_one_two {α : Composition 3}
         show e (.inr 1) = 1 by decide]
     have hw₃ : StrictMono (w ∘ Equiv.swap 0 2) ↔ w 2 < w 1 ∧ w 1 < w 0 := by
       simp [Fin.strictMono_iff_lt_succ, Fin.forall_fin_succ, Equiv.swap_apply_def]
-    by_cases h : w 2 < w 1 <;> by_cases h' : w 1 < w 0 <;>
-      simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
-    ring
+    by_cases h : w 2 < w 1
+    · by_cases h' : w 1 < w 0
+      · simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
+        ring
+      · simp [attackInv_def, filter_singleton, hw₁, hw₂, hw₃, h, h']
+    · simp [hw₂, hw₃, h]
   · have h₁ : b 1 = 0 := (hb 1).mpr (by decide)
     have h₂ : b 2 ≠ 0 := fun h ↦ absurd ((hb 2).mp h) (by decide)
     have h₂' := b.apply_le_apply_add_one (i := 1) (j := 2) rfl
