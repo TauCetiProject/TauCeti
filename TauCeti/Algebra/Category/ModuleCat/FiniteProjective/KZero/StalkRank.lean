@@ -17,6 +17,7 @@ import TauCeti.RingTheory.Idempotents.BalancedExtension
 import TauCeti.RingTheory.PicardGroup.RankOne
 import TauCeti.RingTheory.Spectrum.Prime.FreeLocus
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
+import TauCeti.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.CharFn
 
 /-!
@@ -456,21 +457,14 @@ theorem extend_comp_rankSection (f : R →+* S) :
           Set (PrimeSpectrum S)) =
         PrimeSpectrum.comap f ⁻¹' (U : Set (PrimeSpectrum R)) :=
     Clopens.coe_comap _ _
-  have hcomap :
-      LocallyConstant.comapRingHom
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
-          (LocallyConstant.charFn ℤ U.isClopen) =
-        (LocallyConstant.charFn ℤ U.isClopen).comap
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :=
-    LocallyConstant.ext fun q ↦ by
-      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
   have hchar :
       LocallyConstant.comapRingHom
           ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩
           (LocallyConstant.charFn ℤ U.isClopen) =
         LocallyConstant.charFn ℤ
           (Clopens.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ U).isClopen := by
-    simp only [hcomap, LocallyConstant.comap_charFn, ContinuousMap.coe_mk, hpre]
+    simp only [LocallyConstant.comapRingHom_apply, LocallyConstant.comap_charFn,
+      ContinuousMap.coe_mk, hpre]
   simp only [RingHom.comp_apply, rankSection_charFn, hchar]
   exact extend_clopenProjective f U
 
@@ -481,13 +475,8 @@ gives the rank section of its pullback `g ∘ Spec f` along `Spec f : Spec S →
 theorem extend_rankSection (f : R →+* S) (g : LocallyConstant (PrimeSpectrum R) ℤ) :
     f.finiteProjectiveModulesSplitK0Extend (rankSection R g) =
       rankSection S (g.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩) := by
-  have hg :
-      LocallyConstant.comapRingHom
-          ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ g =
-        g.comap ⟨PrimeSpectrum.comap f, PrimeSpectrum.continuous_comap f⟩ :=
-    LocallyConstant.ext fun q ↦ by
-      rw [LocallyConstant.comapRingHom_apply_apply, LocallyConstant.coe_comap_apply]
-  simpa only [RingHom.comp_apply, hg] using DFunLike.congr_fun (extend_comp_rankSection f) g
+  simpa only [RingHom.comp_apply, LocallyConstant.comapRingHom_apply] using
+    DFunLike.congr_fun (extend_comp_rankSection f) g
 
 end FiniteProjectiveModules
 
