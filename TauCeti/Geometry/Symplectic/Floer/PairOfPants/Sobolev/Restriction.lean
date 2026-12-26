@@ -31,7 +31,12 @@ for long necks
 (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_le`) and the
 pre-gluing error estimate use this bound. So the `t`-derivative of a map in the cylindrical metric
 is at most `1 / 2π` times its derivative read in the end chart
-(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`).
+(`TauCeti.Floer.norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div`), and
+its whole derivative in the cylindrical metric is at most `1 / π` times its derivative read in the
+end chart (`TauCeti.Floer.inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi`). Hence a map
+which is `C¹` on `S` and whose readings in the end charts have bounded derivative far out has
+bounded derivative in the cylindrical metric
+(`TauCeti.Floer.exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le`).
 Conversely `ρ r² ≤ 20π²` on the part `s ≥ 0` of the end, so `r √ρ ≤ 5π` there
 (`TauCeti.Floer.positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_le_five_mul_pi`), and a
 derivative bounded by `B` in the metric is bounded by `10π B` in the end chart
@@ -145,6 +150,68 @@ theorem norm_inv_sqrt_smul_fderiv_apply_le_norm_fderiv_comp_positiveEndChart_div
   have hρ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
   rw [positiveEndBandChart_chart] at h hρ
   exact h.trans (div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) hρ)
+
+/-- **Gradients in the cylindrical metric, read in the end charts.** For a map `w` differentiable at
+the point `z = φ'_q(ζ)` of the positive end chart of an end `q`, the derivative of `w` at `z`,
+measured in the cylindrical metric `ρ |dw|²` of the pair of pants, is at most `1 / π` times the
+derivative of `w ∘ φ'_q` at `ζ`: `ρ(z)^(-1/2) ‖dw(z)‖ ≤ ‖d(w ∘ φ'_q)(ζ)‖ / π`. -/
+theorem inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi (q : Puncture) {w : ℝ × ℝ → V}
+    {ζ : ℝ × ℝ}
+    (hw : DifferentiableAt ℝ w (positiveEndChart q ζ)) :
+    (√(cylindricalWeight (positiveEndChart q ζ)))⁻¹ * ‖fderiv ℝ w (positiveEndChart q ζ)‖ ≤
+      ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖ / π := by
+  have hA := (positiveEndBandChart q).norm_fderiv_le_two_mul_norm_fderiv_comp_chart_div
+    (w := w) (ζ := ζ) (by rwa [positiveEndBandChart_chart])
+  have hπ := two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ
+  rw [positiveEndBandChart_chart] at hA hπ
+  set z := positiveEndChart q ζ
+  set D := ‖fderiv ℝ (w ∘ positiveEndChart q) ζ‖
+  have hr := (positiveEndBandChart q).scale_pos ζ
+  have hsq : 0 < √(cylindricalWeight z) :=
+    pos_of_mul_pos_right (hπ.trans_lt' (by positivity)) hr.le
+  calc (√(cylindricalWeight z))⁻¹ * ‖fderiv ℝ w z‖ ≤
+        (√(cylindricalWeight z))⁻¹ * (2 * D / (positiveEndBandChart q).scale ζ) := by gcongr
+    _ = 2 * D / ((positiveEndBandChart q).scale ζ * √(cylindricalWeight z)) := by field_simp
+    _ ≤ 2 * D / (2 * π) := by gcongr
+    _ = D / π := by field_simp
+
+/-- **A bounded derivative on the ends is a bounded derivative in the cylindrical metric.** Let `u`
+be `C¹` on the pair of pants `S = ℂ ∖ {0, 1}`, with the derivative of its reading `u ∘ φ'_r` in the
+positive end chart of every end `r` bounded beyond some height. Then `ρ^(-1/2) ‖du‖` is bounded on
+`S`, for the cylindrical weight `ρ`. -/
+theorem exists_forall_norm_inv_sqrt_cylindricalWeight_smul_fderiv_le {u : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hub : ∀ r, ∃ b C, ∀ ζ : ℝ × ℝ, b ≤ ζ.1 → ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C) :
+    ∃ C, ∀ z ∈ thricePuncturedSphereReal,
+      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ C := by
+  choose b C hC using hub
+  obtain ⟨T, hT⟩ := (finite_range b).bddAbove
+  -- Below the height `T` the maps live on a compact part of `S`.
+  obtain ⟨C₀, hC₀⟩ := (isCompact_preimage_truncation T).exists_bound_of_continuousOn
+    (((isWeight_cylindricalWeight.continuousOn.sqrt.inv₀ fun z hz ↦
+      (Real.sqrt_pos.2 (isWeight_cylindricalWeight.pos z hz)).ne').smul
+        (hu.continuousOn_fderiv_of_isOpen isOpen_thricePuncturedSphereReal le_rfl)).mono
+          (preimage_truncation_subset_thricePuncturedSphereReal T))
+  obtain ⟨C₁, hC₁⟩ := (finite_range C).bddAbove
+  refine ⟨max C₀ (C₁ / π), fun z hz ↦ ?_⟩
+  by_cases hzT : z ∈ Complex.equivRealProdCLM.symm ⁻¹' truncation T
+  · exact (hC₀ z hzT).trans (le_max_left _ _)
+  -- Beyond it, the derivative is read in the end chart, whose weighted scale is at least `2π`.
+  obtain ⟨r, hr⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzT
+  set ζ := endBandCoord r z
+  have hzζ : positiveEndChart r ζ = z :=
+    positiveEndChart_endBandCoord r (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r)
+  have hζ : b r ≤ ζ.1 := by
+    rw [show ζ.1 = (positiveEndCoord r z).1 by simp only [ζ, endBandCoord_apply]]
+    exact (hT ⟨r, rfl⟩).trans hr.le
+  have hD : ‖fderiv ℝ (u ∘ positiveEndChart r) ζ‖ ≤ C₁ := (hC r ζ hζ).trans (hC₁ ⟨r, rfl⟩)
+  have h := inv_sqrt_cylindricalWeight_mul_norm_fderiv_le_div_pi r (w := u) (ζ := ζ) (by
+    rw [hzζ]
+    exact (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)).differentiableAt
+      one_ne_zero)
+  rw [hzζ] at h
+  rw [norm_smul, norm_inv, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+  exact (h.trans (by gcongr)).trans (le_max_right _ _)
 
 /-- **The derivative in an end chart is bounded by the derivative in the cylindrical metric.** If
 the derivative of `w` at the point `φ'_q(ζ)` of the end `q`, with `ζ.1 ≥ 0`, is at most `B` in the

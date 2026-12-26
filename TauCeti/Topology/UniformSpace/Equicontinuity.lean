@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Topology.UniformSpace.Equicontinuity
 public import Mathlib.Topology.OpenPartialHomeomorph.Defs
 import Mathlib.Topology.Compactness.LocallyCompact
@@ -42,7 +43,9 @@ value. The neighbourhood may also be taken inside each corresponding source wind
 A constant family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_const`), and
 composing every member of a uniformly equicontinuous family on the left with one uniformly
 continuous map keeps it uniformly equicontinuous
-(`UniformContinuous.comp_uniformEquicontinuous`).
+(`UniformContinuous.comp_uniformEquicontinuous`). So does replacing the members outside a set of
+indices by the constant map `1` or `0` (`UniformEquicontinuous.mulIndicator`,
+`UniformEquicontinuous.indicator`).
 
 An equicontinuous family `F t` whose values `F t x` depend continuously on `t` is jointly
 continuous in `t` and `x` (`Equicontinuous.continuousOn_uncurry`).
@@ -116,6 +119,19 @@ theorem UniformContinuous.comp_uniformEquicontinuous {β γ : Type*} [UniformSpa
     [UniformSpace γ] {g : α → γ} (hg : UniformContinuous g) {F : ι → β → α}
     (hF : UniformEquicontinuous F) : UniformEquicontinuous fun i ↦ g ∘ F i :=
   fun _ hU ↦ hF _ (hg hU)
+
+/-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole family with the
+other members replaced by the constant map `1`. -/
+@[to_additive /-- If the members `F i` with `i ∈ s` are uniformly equicontinuous, so is the whole
+family with the other members replaced by the constant map `0`. -/]
+theorem UniformEquicontinuous.mulIndicator {β : Type*} [UniformSpace β] [One α] {F : ι → β → α}
+    {s : Set ι} (hF : UniformEquicontinuous fun i : s ↦ F i) :
+    UniformEquicontinuous (s.mulIndicator F) := by
+  intro U hU
+  filter_upwards [hF U hU] with x hx i
+  by_cases hi : i ∈ s
+  · simpa only [mulIndicator_of_mem hi] using hx ⟨i, hi⟩
+  · simpa only [mulIndicator_of_notMem hi, Pi.one_apply] using refl_mem_uniformity hU
 
 /-- **Joint continuity of an equicontinuous family.** Let `F t`, for `t ∈ S`, be an equicontinuous
 family of maps. If `F t x` is continuous in `t ∈ S` for every `x`, then `F` is jointly continuous
