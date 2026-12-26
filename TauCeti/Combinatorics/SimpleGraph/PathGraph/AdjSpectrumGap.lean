@@ -8,40 +8,40 @@ module
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
-# Dimensionless spectral gap of the open chain
+# The gap between the two largest adjacency eigenvalues of the path
 
-For `N ≥ 2`, on the open `N`-site chain the two lowest levels of `H = -t · A(P_N)`
-(`t > 0`) are `-2 t cos (π / (N + 1))` and `-2 t cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra
-of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), so their difference in units of `t` is
-`chainSpectralGap N`. Positivity is the strict antitonicity of the path eigenvalue
+For `N ≥ 2`, the two largest eigenvalues of the adjacency matrix `A(P_N)` of the path graph on
+`N` vertices are `2 cos (π / (N + 1))` and `2 cos (2π / (N + 1))` (Brouwer–Haemers, *Spectra
+of Graphs*, Springer Universitext (2012), §1.4.4, p. 9), and `adjSpectrumGap N` is their
+difference. Positivity is the strict antitonicity of the path eigenvalue
 parametrization (`TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div`).
 
 ## Main results
 
-* `chainSpectralGap_def` : unfolding equation of `chainSpectralGap N`.
-* `chainSpectralGap_pos` : positive for `1 ≤ N`.
-* `chainSpectralGap_four` : `φ - (φ - 1) = 1` at `N = 4` (`largestEigenvalue_pathGraph_four`).
+* `adjSpectrumGap_def` : unfolding equation of `adjSpectrumGap N`.
+* `adjSpectrumGap_pos` : positive for `1 ≤ N`.
+* `adjSpectrumGap_four` : `φ - (φ - 1) = 1` at `N = 4` (`largestEigenvalue_pathGraph_four`).
 -/
 
 public section
 
-namespace TauCeti.TightBinding
+namespace TauCeti.AdjSpectrumPd
 
 open Real
 
-/-- Dimensionless spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the open chain,
-in units of the hopping `|t|`; it is the gap between the two largest eigenvalues of `A(P_N)` for
-`2 ≤ N` (for `N = 1` the chain has a single level and the formula is only a number). -/
-noncomputable def chainSpectralGap (N : ℕ) : ℝ :=
+/-- The spectral gap `2 cos (π / (N + 1)) - 2 cos (2π / (N + 1))` of the path: for `2 ≤ N` it is
+the difference of the two largest eigenvalues of `A(P_N)` (for `N = 1` the path has a single
+eigenvalue and the formula is only a number). -/
+noncomputable def adjSpectrumGap (N : ℕ) : ℝ :=
   2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1))
 
-/-- Evaluation of `chainSpectralGap N`. -/
-theorem chainSpectralGap_def (N : ℕ) : chainSpectralGap N =
+/-- Evaluation of `adjSpectrumGap N`. -/
+theorem adjSpectrumGap_def (N : ℕ) : adjSpectrumGap N =
     2 * cos (π / (N + 1)) - 2 * cos (2 * π / (N + 1)) := by
   rfl
 
-/-- The open-chain spectral gap is positive for `1 ≤ N`. -/
-theorem chainSpectralGap_pos {N : ℕ} (hN : 1 ≤ N) : 0 < chainSpectralGap N := by
+/-- The spectral gap of the path is positive for `1 ≤ N`. -/
+theorem adjSpectrumGap_pos {N : ℕ} (hN : 1 ≤ N) : 0 < adjSpectrumGap N := by
   -- The gap is the drop `f 0 - f 1` of the strictly antitone path parametrization.
   have hmono := TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div N
   have hlt : (fun k : ℕ => 2 * cos (π * ((k : ℝ) + 1) / ((N : ℝ) + 1))) 1 <
@@ -55,12 +55,12 @@ theorem chainSpectralGap_pos {N : ℕ} (hN : 1 ≤ N) : 0 < chainSpectralGap N :
     push_cast
     ring
   rw [e0, e1] at hlt
-  rw [chainSpectralGap]
+  rw [adjSpectrumGap]
   linarith
 
-/-- At `N = 4` the spectral gap is `φ - (φ - 1) = 1`. -/
+/-- At `N = 4` the spectral gap of the path is `φ - (φ - 1) = 1`. -/
 @[simp]
-theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
+theorem adjSpectrumGap_four : adjSpectrumGap 4 = 1 := by
   have hφ : 2 * cos (π / 5) = goldenRatio := by
     rw [← SimpleGraph.largestEigenvalue_pathGraph_four, SimpleGraph.largestEigenvalue_pathGraph]
     norm_num
@@ -69,7 +69,7 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
   have h2 : 2 * cos (2 * π / 5) = goldenRatio ^ 2 - 2 := by
     rw [← hφ, e, cos_two_mul]; ring
   have h5 : ((4 : ℕ) : ℝ) + 1 = 5 := by norm_num
-  rw [chainSpectralGap, h5, h2, hφ, goldenRatio_sq]
+  rw [adjSpectrumGap, h5, h2, hφ, goldenRatio_sq]
   ring
 
-end TauCeti.TightBinding
+end TauCeti.AdjSpectrumPd
