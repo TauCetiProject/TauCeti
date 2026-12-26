@@ -125,8 +125,9 @@ lemma mapDerivedTensorComparison_unique (γ : derivedTensorOfMap F ⟶ mapDerive
     simp [reassoc_of% hγ K L]
 
 /-- Where the image under `F.mapDerivedCategory` of the source tensor counit is invertible, the
-comparison is the supplied map to the cochain tensor followed by the inverse of that image. This
-holds in particular when the source tensor counit itself is invertible. -/
+comparison is the target tensor counit, transported along the cochain map `χ`, followed by the
+inverse of that image. This holds in particular when the source tensor counit itself is
+invertible. -/
 lemma mapDerivedTensorComparison_app_app_of_isIso_map_derivedTensorCounit
     (K L : CochainComplex C ℤ)
     [IsIso (F.mapDerivedCategory.map (((TauCeti.derivedTensorCounit C).app K).app L))] :

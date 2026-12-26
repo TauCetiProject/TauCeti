@@ -342,11 +342,17 @@ theorem prod_localizerMorphism_derives_tensor_of_derives {H : Type*} [Category* 
   have := (kFlat_iff _).1 K₂.property
   have := (kFlat_iff _).1 L₁.property
   have := (kFlat_iff _).1 L₂.property
-  have : IsIso (F.map (f.1.hom ⊗ₘ f.2.hom)) :=
-    hF (ObjectProperty.homMk (X := ⟨K₁.obj ⊗ L₁.obj, (kFlat_iff _).2 inferInstance⟩)
-      (Y := ⟨K₂.obj ⊗ L₂.obj, (kFlat_iff _).2 inferInstance⟩) (f.1.hom ⊗ₘ f.2.hom))
-      ((quasiIso_iff _).2 (quasiIso_tensorHom_of_isKFlat_left_right f.1.hom f.2.hom))
-  simpa [MonoidalCategory.tensorHom_def] using this
+  have h := hF (ObjectProperty.homMk (X := ⟨K₁.obj ⊗ L₁.obj, (kFlat_iff _).2 inferInstance⟩)
+    (Y := ⟨K₂.obj ⊗ L₂.obj, (kFlat_iff _).2 inferInstance⟩) (f.1.hom ⊗ₘ f.2.hom))
+    ((quasiIso_iff _).2 (quasiIso_tensorHom_of_isKFlat_left_right f.1.hom f.2.hom))
+  rw [Functor.comp_map, ObjectProperty.ι_map, ObjectProperty.homMk_hom,
+    MonoidalCategory.tensorHom_def, F.map_comp] at h
+  dsimp only [Functor.comp_map, Functor.comp_obj, Functor.prod_map, Functor.prod_obj,
+    ObjectProperty.ι_map, ObjectProperty.ι_obj, Functor.uncurry_obj_map, Functor.uncurry_obj_obj,
+    Functor.whiskeringRight_obj_map, Functor.whiskeringRight_obj_obj, whiskerRight_app,
+    MonoidalCategory.curriedTensor_map_app, MonoidalCategory.curriedTensor_obj_map,
+    MonoidalCategory.curriedTensor_obj_obj] at h ⊢
+  exact h
 
 /-- The product of the K-flat localizer morphism with itself derives the uncurried tensor product
 of complexes followed by `DerivedCategory.Q`. -/
