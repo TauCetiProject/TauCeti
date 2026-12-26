@@ -13,6 +13,7 @@ import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
@@ -155,14 +156,6 @@ theorem repeatedGaussianIntegral_eq_cexp_div_factorial_mul_integral (n : ℕ) (z
   rw [repeatedGaussianIntegral_def, ← integral_const_mul]
   exact setIntegral_congr_fun measurableSet_Ioi fun t _ => pow_div_factorial_mul_cexp_eq n z t
 
-/-- Cancelling the successor factor of a factorial: `(n + 1) (u / (n + 1)!) = u / n!`. -/
-private theorem natCast_add_one_mul_div_factorial_succ (n : ℕ) (u : ℂ) :
-    (n + 1 : ℂ) * (u / (n + 1) !) = u / n ! := by
-  have hn : (n ! : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
-  rw [Nat.factorial_succ, Nat.cast_mul]
-  push_cast
-  field_simp
-
 /-- The derivative `Hh_n′(z) = -(z Hh_n(z) + (n + 1) Hh_{n+1}(z))`, in terms of `Hh_n` and
 `Hh_{n+1}`. -/
 theorem hasDerivAt_repeatedGaussianIntegral (n : ℕ) (z : ℂ) :
@@ -187,7 +180,7 @@ theorem hasDerivAt_repeatedGaussianIntegral (n : ℕ) (z : ℂ) :
       ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(1 / 2) * (t : ℂ) ^ 2 - z * t) := by
     simp_rw [← Nat.cast_add_one, cpow_natCast]
   rw [hcpow, div_mul_eq_mul_div (cexp (-z ^ 2 / 2)) ((n + 1) ! : ℂ),
-    natCast_add_one_mul_div_factorial_succ]
+    Nat.natCast_add_one_mul_div_factorial_succ]
   ring
 
 /-- Differentiating the Gaussian factor of the integrand of `Hh_k(z)`:
@@ -196,7 +189,7 @@ private theorem pow_div_factorial_mul_cexp_mul_neg_add (k : ℕ) (z : ℂ) (t : 
     (t : ℂ) ^ k / k ! * (cexp (-((z + t) ^ 2) / 2) * -(z + t)) =
       -(z * ((t : ℂ) ^ k / k ! * cexp (-((z + t) ^ 2) / 2)) +
         (k + 1) * ((t : ℂ) ^ (k + 1) / (k + 1) ! * cexp (-((z + t) ^ 2) / 2))) := by
-  rw [div_mul_eq_mul_div ((t : ℂ) ^ (k + 1)), natCast_add_one_mul_div_factorial_succ]
+  rw [div_mul_eq_mul_div ((t : ℂ) ^ (k + 1)), Nat.natCast_add_one_mul_div_factorial_succ]
   ring
 
 /-- **Integration by parts against the Gaussian.** Let `p` be the derivative of the weight
@@ -252,7 +245,7 @@ theorem repeatedGaussianIntegral_add_two (n : ℕ) (z : ℂ) :
     have h := ((hasDerivAt_pow (n + 1) (t : ℂ)).div_const ((n + 1 : ℕ) ! : ℂ)).comp_ofReal
     convert h using 1
     rw [Nat.add_sub_cancel, Nat.cast_succ, mul_div_assoc,
-      natCast_add_one_mul_div_factorial_succ]
+      Nat.natCast_add_one_mul_div_factorial_succ]
   have h := integral_Ioi_mul_cexp_eq (n + 1) z hp
     (integrableOn_repeatedGaussianIntegral_integrand n z)
   rw [← repeatedGaussianIntegral_def] at h

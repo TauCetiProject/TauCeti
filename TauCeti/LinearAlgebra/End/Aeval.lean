@@ -42,10 +42,12 @@ Over any commutative semiring, if `(A * B)(f) = 0` with `u * A + v * B = 1`, the
 kernels of `A(f)` and `B(f)` are complementary (`Module.End.isCompl_ker_aeval_of_isCoprime`). If
 `P` is coprime to `B`, vectors killed by both `(A * B)(f)` and `P(f)` are killed by `A(f)`
 (`Module.End.inf_ker_aeval_mul_le_ker_aeval`), so when `(A * B)(f) = 0` the kernel of `P(f)` lies
-in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`). Over a commutative ring, for
-a family of pairwise coprime polynomials, the kernels of their values at `f` are independent
-(`Module.End.iSupIndep_ker_aeval`), and over a finite set of indices they span the kernel of the
-value of the product (`Module.End.iSup_ker_aeval_eq_ker_aeval_prod`).
+in that of `A(f)` (`Module.End.ker_aeval_le_ker_aeval_of_isCoprime`); likewise a linear map
+intertwining `f` with an endomorphism killed by `A * B` carries the kernel of `P(f)` into the
+kernel of `A` at the target (`Module.End.map_ker_aeval_le_ker_aeval_of_isCoprime`). Over a
+commutative ring, for a family of pairwise coprime polynomials, the kernels of their values at `f`
+are independent (`Module.End.iSupIndep_ker_aeval`), and over a finite set of indices they span the
+kernel of the value of the product (`Module.End.iSup_ker_aeval_eq_ker_aeval_prod`).
 
 Base change commutes with polynomial evaluation on endomorphisms (`Module.End.baseChange_aeval`),
 and polynomial identities in an endomorphism are local on `Spec R`: a polynomial kills `f` if and
@@ -219,6 +221,18 @@ theorem ker_aeval_le_ker_aeval_of_isCoprime {P : R[X]}
     (hf : aeval f (A * B) = 0) (hPB : IsCoprime P B) :
     LinearMap.ker (aeval f P) ≤ LinearMap.ker (aeval f A) := by
   simpa [hf] using inf_ker_aeval_mul_le_ker_aeval (f := f) (A := A) hPB
+
+/-- Let `u` be a linear map intertwining `f` with an endomorphism `f₂`. If `(A * B)(f₂) = 0` and
+`P` is coprime to `B`, then `u` carries the kernel of `P(f)` into the kernel of `A(f₂)`. -/
+theorem map_ker_aeval_le_ker_aeval_of_isCoprime {M₂ : Type*} [AddCommMonoid M₂] [Module R M₂]
+    {f₂ : End R M₂} {u : M →ₗ[R] M₂} {P : R[X]} (hu : f₂ ∘ₗ u = u ∘ₗ f)
+    (hf₂ : aeval f₂ (A * B) = 0) (hPB : IsCoprime P B) :
+    (LinearMap.ker (aeval f P)).map u ≤ LinearMap.ker (aeval f₂ A) := by
+  rw [Submodule.map_le_iff_le_comap]
+  intro x hx
+  refine ker_aeval_le_ker_aeval_of_isCoprime hf₂ hPB ?_
+  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, aeval_comp_of_comp_eq hu, LinearMap.comp_apply,
+    LinearMap.mem_ker.1 hx, map_zero]
 
 /-- If `(A * B)(f) = 0` with `A` and `B` coprime, the kernels of `A(f)` and `B(f)` are
 complementary submodules. -/
