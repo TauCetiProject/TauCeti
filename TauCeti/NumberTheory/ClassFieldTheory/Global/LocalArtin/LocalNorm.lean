@@ -19,9 +19,10 @@ exactly when its local Artin symbol at `v` is trivial.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.isFiniteLocalNorm_iff_localArtinAt_eq_one`,
-  `TauCeti.ClassFieldTheory.isInfiniteLocalNorm_iff_infiniteLocalArtinAt_eq_one`: an element of `Kˣ`
-  is a local norm at a finite or an infinite place exactly when its local Artin symbol is trivial.
+* `IsDedekindDomain.HeightOneSpectrum.isFiniteLocalNorm_iff_localArtinAt_eq_one`,
+  `NumberField.InfinitePlace.isInfiniteLocalNorm_iff_infiniteLocalArtinAt_eq_one`: an element of
+  `Kˣ` is a local norm at a finite or an infinite place exactly when its local Artin symbol is
+  trivial.
 
 ## References
 
@@ -30,7 +31,7 @@ exactly when its local Artin symbol at `v` is trivial.
 
 public section
 
-open IsDedekindDomain NumberField TauCeti.GlobalNumberFields
+open IsDedekindDomain NumberField TauCeti.GlobalNumberFields TauCeti.ClassFieldTheory
 namespace TauCeti.ClassFieldTheory
 
 variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
@@ -39,7 +40,8 @@ variable {K L : Type} [Field K] [NumberField K] [Field L] [NumberField L] [Algeb
 /-- **Local norms and the local Artin symbol at a finite place.** For an abelian extension `L/K`, an
 element of `Kˣ` is a local norm at the finite place `v` exactly when its local Artin symbol at `v`
 is trivial. -/
-theorem isFiniteLocalNorm_iff_localArtinAt_eq_one (v : HeightOneSpectrum (𝓞 K)) (a : Kˣ) :
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.isFiniteLocalNorm_iff_localArtinAt_eq_one
+    (v : HeightOneSpectrum (𝓞 K)) (a : Kˣ) :
     IsFiniteLocalNorm K L v a ↔
       localArtinAt K L v (Units.map (algebraMap K (v.adicCompletion K)).toMonoidHom a) = 1 := by
   rw [isFiniteLocalNorm_def, ← ker_localArtinAt, MonoidHom.mem_ker]
@@ -47,7 +49,8 @@ theorem isFiniteLocalNorm_iff_localArtinAt_eq_one (v : HeightOneSpectrum (𝓞 K
 /-- **Local norms and the local Artin symbol at an infinite place.** For an abelian extension `L/K`,
 an element of `Kˣ` is a local norm at the infinite place `v` exactly when its local Artin symbol at
 `v` is trivial. -/
-theorem isInfiniteLocalNorm_iff_infiniteLocalArtinAt_eq_one (v : InfinitePlace K) (a : Kˣ) :
+theorem _root_.NumberField.InfinitePlace.isInfiniteLocalNorm_iff_infiniteLocalArtinAt_eq_one
+    (v : InfinitePlace K) (a : Kˣ) :
     IsInfiniteLocalNorm K L v a ↔
       infiniteLocalArtinAt K L v (Units.map (algebraMap K v.Completion).toMonoidHom a) = 1 := by
   rw [isInfiniteLocalNorm_def, ← ker_infiniteLocalArtinAt, MonoidHom.mem_ker]
