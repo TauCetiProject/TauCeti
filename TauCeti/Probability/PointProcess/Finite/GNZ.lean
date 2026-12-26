@@ -37,6 +37,10 @@ up to its total mass, by its Papangelou intensity, so the intensity determines t
 * `TauCeti.lintegral_sum_erase_poissonConfigLaw`: the Mecke equation of the Poisson reference
   law on a window without atoms.
 * `TauCeti.gnz_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula.
+* `TauCeti.lintegral_sum_filter_erase_eq_of_hasConfigDensity`: the Georgii–Nguyen–Zessin formula
+  on `A ⊆ W`, in the form `E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`.
+* `TauCeti.gnz_integrable_and_integral_eq`: the real-valued formula on `A ⊆ W`, with integrability
+  of both sides, for a test function `ψ` with `E ∑_{ξ ∈ X ∩ A} |ψ(X ∖ {ξ}, ξ)| < ∞`.
 * `TauCeti.ae_eq_of_papangelou_ae_eq`: hereditary densities of the same finite mass with
   almost everywhere equal Papangelou intensities agree almost everywhere.
 * `TauCeti.map_eq_of_papangelou_ae_eq`: the Papangelou intensity of a hereditary density
@@ -157,6 +161,14 @@ theorem HasConfigDensity.lintegral_eq_one {P : Measure Ω} [IsProbabilityMeasure
   rw [← setLIntegral_univ, ← withDensity_apply _ MeasurableSet.univ, ← hX.2,
     Measure.map_apply hX.1 MeasurableSet.univ, Set.preimage_univ, measure_univ]
 
+/-- A random configuration with a density against the Poisson reference law on a window of
+infinite measure lives on the zero measure, since that reference law is zero. -/
+theorem HasConfigDensity.eq_zero_of_measure_eq_top {P : Measure Ω} {X : Ω → Finset S}
+    {μ : Measure S} {W : Set S} {f : Finset S → ℝ≥0} (hX : HasConfigDensity P X μ W f)
+    (hW : μ W = ∞) : P = 0 := by
+  apply (Measure.map_eq_zero_iff hX.1.aemeasurable).mp
+  simp [hX.2, poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+
 variable [DecidableEq S]
 
 /-- **The Papangelou intensity determines the density.** Two hereditary densities against the
@@ -225,6 +237,27 @@ theorem measurable_papangelou {f : Finset S → ℝ≥0} (hf : Measurable f) (ξ
     ((measurable_insert_toConfig hf n).comp (measurable_const.prodMk measurable_id)).div
       (hf.comp (measurable_toConfig n))
 
+/-- The Papangelou intensity of a measurable density is measurable in the point. -/
+theorem measurable_papangelou_point {f : Finset S → ℝ≥0} (hf : Measurable f) (y : Finset S) :
+    Measurable fun ξ ↦ papangelou f y ξ := by
+  simp_rw [papangelou_def]
+  exact (measurable_apply_insert hf y).div_const _
+
+/-- On each tuple space the Papangelou intensity is jointly measurable in point and tuple. -/
+theorem measurable_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦ papangelou f (toConfig z.2) z.1 := by
+  simp_rw [papangelou_def]
+  exact (measurable_insert_toConfig hf n).div
+    ((hf.comp (measurable_toConfig n)).comp measurable_snd)
+
+/-- On every tuple space, `g(x, ξ) λ*(x, ξ)` is measurable in the point and the tuple. -/
+private theorem measurable_mul_papangelou_toConfig {f : Finset S → ℝ≥0} (hf : Measurable f)
+    {g : Finset S → S → ℝ≥0∞} (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) (n : ℕ) :
+    Measurable fun z : S × (Fin n → S) ↦
+      g (toConfig z.2) z.1 * ((papangelou f (toConfig z.2) z.1 : ℝ≥0) : ℝ≥0∞) :=
+  (Measurable.comp_toConfig_snd (g := fun ξ y ↦ g y ξ) hg n).mul
+    (measurable_papangelou_toConfig hf n).coe_nnreal_ennreal
+
 variable [MeasurableEq S]
 
 /-- **The Georgii–Nguyen–Zessin formula.** If the random configuration `X` has a measurable
@@ -254,6 +287,164 @@ theorem gnz_of_hasConfigDensity {P : Measure Ω} {X : Ω → Finset S} {μ : Mea
   refine lintegral_congr fun x ↦ ?_
   simp only [hg', ← hher.papangelou_mul x ξ, ENNReal.coe_mul]
   ring
+
+/-- **The Georgii–Nguyen–Zessin formula on a subwindow.** If `X` has a measurable hereditary
+density `f` against the Poisson reference law on a window `W` on which `μ` has no atoms, and
+`A ⊆ W` is measurable, then for every measurable `g ≥ 0`,
+`E ∑_{ξ ∈ X ∩ A} g(X ∖ {ξ}, ξ) = E ∫_A g(X, ξ) λ*(X, ξ) dμ(ξ)`, with `λ* = papangelou f`. -/
+theorem lintegral_sum_filter_erase_eq_of_hasConfigDensity {P : Measure Ω}
+    {X : Ω → Finset S} {μ : Measure S} {W A : Set S} [NullSingletonClass (μ.restrict W)]
+    [DecidablePred (· ∈ A)] {f : Finset S → ℝ≥0} (hAm : MeasurableSet A)
+    (hAW : A ⊆ W) (hf : Measurable f) (hX : HasConfigDensity P X μ W f)
+    (hher : IsHereditary f) {g : Finset S → S → ℝ≥0∞}
+    (hg : Measurable fun z : S × Finset S ↦ g z.2 z.1) :
+    ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P =
+      ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [hX.eq_zero_of_measure_eq_top hW]
+  have : IsFiniteMeasure (μ.restrict A) :=
+    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hW (measure_mono hAW))
+  -- the test function of the Georgii–Nguyen–Zessin formula, cut off outside `A`
+  set G : S → Finset S → ℝ≥0∞ := fun ξ y ↦ if ξ ∈ A then g y ξ else 0 with hG
+  have hGm : Measurable (uncurry G) := Measurable.ite (hAm.preimage measurable_fst) hg
+    measurable_const
+  have hgξ (ξ : S) : Measurable fun y ↦ g y ξ * papangelou f y ξ :=
+    (hg.comp (measurable_const.prodMk measurable_id)).mul
+      (measurable_papangelou hf ξ).coe_nnreal_ennreal
+  have hJ : Measurable fun y ↦ ∫⁻ ξ in A, g y ξ * papangelou f y ξ ∂μ :=
+    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+      (measurable_mul_papangelou_toConfig hf hg n).lintegral_prod_left'
+  have hK (n : ℕ) : Measurable fun z : S × (Fin n → S) ↦
+      (f (toConfig z.2) : ℝ≥0∞) * (g (toConfig z.2) z.1 * papangelou f (toConfig z.2) z.1) :=
+    ((hf.comp (measurable_toConfig n)).comp measurable_snd).coe_nnreal_ennreal.mul
+      (measurable_mul_papangelou_toConfig hf hg n)
+  calc ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), g ((X ω).erase ξ) ξ ∂P
+      = ∫⁻ ξ in W, ∫⁻ ω, G ξ (X ω) * papangelou f (X ω) ξ ∂P ∂μ := by
+        simp_rw [Finset.sum_filter]
+        exact gnz_of_hasConfigDensity hf hX hher hGm
+    _ = ∫⁻ ξ in A, ∫⁻ ω, g (X ω) ξ * papangelou f (X ω) ξ ∂P ∂μ := by
+        rw [← Set.inter_eq_left.2 hAW, ← Measure.restrict_restrict hAm, ← lintegral_indicator hAm]
+        refine lintegral_congr fun ξ ↦ ?_
+        by_cases hξ : ξ ∈ A <;> simp [hG, hξ]
+    _ = ∫⁻ ξ in A, ∫⁻ y, f y * (g y ξ * papangelou f y ξ) ∂poissonConfigLaw μ W ∂μ :=
+        lintegral_congr fun ξ ↦ hX.lintegral_comp hf (hgξ ξ)
+    _ = ∫⁻ y, ∫⁻ ξ in A, f y * (g y ξ * papangelou f y ξ) ∂μ ∂poissonConfigLaw μ W :=
+        (lintegral_lintegral_swap_poissonConfigLaw μ W hK).symm
+    _ = ∫⁻ ω, ∫⁻ ξ in A, g (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+        rw [hX.lintegral_comp hf hJ]
+        exact lintegral_congr fun y ↦ lintegral_const_mul' _ _ ENNReal.coe_ne_top
+
+variable {P : Measure Ω} {X : Ω → Finset S} {μ : Measure S} {W A : Set S}
+  [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] {f : Finset S → ℝ≥0}
+
+omit [MeasurableEq S] [NullSingletonClass (μ.restrict W)] [DecidablePred (· ∈ A)] in
+/-- For a measurable density, `ξ ↦ φ(y, ξ) λ*(y, ξ)` is measurable for every configuration `y`. -/
+private theorem measurable_coe_mul_papangelou (hf : Measurable f) {φ : Finset S → S → ℝ≥0}
+    (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1) (y : Finset S) :
+    Measurable fun ξ ↦ (φ y ξ : ℝ) * papangelou f y ξ := by
+  exact (hφ.comp (measurable_id.prodMk measurable_const)).coe_nnreal_real.mul
+    (measurable_papangelou_point hf y).coe_nnreal_real
+
+/-- The case of a nonnegative test function of `TauCeti.gnz_integrable_and_integral_eq`: the
+real-valued Georgii–Nguyen–Zessin formula on a measurable subwindow `A ⊆ W`. For a nonnegative
+test function with finite expected sum, the sum and the Papangelou integral are integrable and have
+equal expectations. The integrand on `A` is integrable almost surely. -/
+private theorem gnz_integrable_and_integral_eq_of_nonneg (hAm : MeasurableSet A) (hAW : A ⊆ W)
+    (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
+    {φ : Finset S → S → ℝ≥0} (hφ : Measurable fun z : S × Finset S ↦ φ z.2 z.1)
+    (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞) :
+    Integrable (fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ)) P ∧
+      Integrable (fun ω ↦ ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ) P ∧
+      (∀ᵐ ω ∂P, IntegrableOn (fun ξ ↦ (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ) A μ) ∧
+      ∫ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ) ∂P =
+        ∫ ω, ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ ∂P := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [hX.eq_zero_of_measure_eq_top hW]
+  have : IsFiniteMeasure (μ.restrict A) :=
+    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hW (measure_mono hAW))
+  have hXm : Measurable X := (hasConfigDensity_iff.1 hX).1
+  have hg : Measurable fun z : S × Finset S ↦ (φ z.2 z.1 : ℝ≥0∞) := hφ.coe_nnreal_ennreal
+  have hL := lintegral_sum_filter_erase_eq_of_hasConfigDensity hAm hAW hf hX hher
+    (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg
+  rw [hL] at hint
+  have hU : Measurable fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) := by
+    simp_rw [Finset.sum_filter]
+    exact (measurable_sum_erase (g := fun ξ y ↦ if ξ ∈ A then (φ y ξ : ℝ≥0∞) else 0)
+      (Measurable.ite (hAm.preimage measurable_fst) hg measurable_const)).comp hXm
+  have hJ' : Measurable fun y ↦ ∫⁻ ξ in A, (φ y ξ : ℝ≥0∞) * papangelou f y ξ ∂μ :=
+    (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+      (measurable_mul_papangelou_toConfig hf (g := fun y ξ ↦ (φ y ξ : ℝ≥0∞)) hg
+        n).lintegral_prod_left'
+  have hJ : Measurable fun ω ↦ ∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ :=
+    hJ'.comp hXm
+  -- the real integrands are the real parts of the extended ones
+  have he (y : Finset S) (ξ : S) : ((φ y ξ : ℝ≥0∞) * papangelou f y ξ).toReal =
+      (φ y ξ : ℝ) * papangelou f y ξ := by
+    simp
+  have hu (ω : Ω) : ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ) =
+      (∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞)).toReal := by
+    rw [ENNReal.toReal_sum fun _ _ ↦ ENNReal.coe_ne_top]
+    simp
+  have hv (ω : Ω) : ∫ ξ in A, (φ (X ω) ξ : ℝ) * papangelou f (X ω) ξ ∂μ =
+      (∫⁻ ξ in A, (φ (X ω) ξ : ℝ≥0∞) * papangelou f (X ω) ξ ∂μ).toReal := by
+    rw [integral_eq_lintegral_of_nonneg_ae (.of_forall fun _ ↦ by positivity)
+      (measurable_coe_mul_papangelou hf hφ (X ω)).aestronglyMeasurable]
+    congr 1
+    refine lintegral_congr fun ξ ↦ ?_
+    rw [← he, ENNReal.ofReal_toReal (by finiteness)]
+  simp_rw [hu, hv]
+  refine ⟨integrable_toReal_of_lintegral_ne_top hU.aemeasurable (hL ▸ hint),
+    integrable_toReal_of_lintegral_ne_top hJ.aemeasurable hint, ?_, ?_⟩
+  · filter_upwards [ae_lt_top hJ hint] with ω hω
+    simp_rw [← he]
+    exact integrable_toReal_of_lintegral_ne_top
+      ((measurable_coe_mul_papangelou hf hφ (X ω)).ennreal_ofReal.aemeasurable.congr
+        (.of_forall fun ξ ↦ by simp)) hω.ne
+  · rw [integral_toReal hU.aemeasurable (ae_lt_top hU (hL ▸ hint)),
+      integral_toReal hJ.aemeasurable (ae_lt_top hJ hint), hL]
+
+/-- The signed Georgii–Nguyen–Zessin formula on a measurable subwindow. A finite expected
+sum of absolute values gives integrability of both sides, almost sure integrability on the
+subwindow and equality of expectations. -/
+theorem gnz_integrable_and_integral_eq (hAm : MeasurableSet A) (hAW : A ⊆ W)
+    (hf : Measurable f) (hX : HasConfigDensity P X μ W f) (hher : IsHereditary f)
+    {ψ : Finset S → S → ℝ} (hψ : Measurable fun z : S × Finset S ↦ ψ z.2 z.1)
+    (hint : ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), ‖ψ ((X ω).erase ξ) ξ‖ₑ ∂P ≠ ∞) :
+    Integrable (fun ω ↦ ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ) P ∧
+      Integrable (fun ω ↦ ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) P ∧
+      (∀ᵐ ω ∂P, IntegrableOn (fun ξ ↦ ψ (X ω) ξ * papangelou f (X ω) ξ) A μ) ∧
+      ∫ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ ∂P =
+        ∫ ω, ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ ∂P := by
+  -- split `ψ` into its positive and negative parts, each with finite expected sum
+  have hfin {φ : Finset S → S → ℝ≥0} (h : ∀ y ξ, (φ y ξ : ℝ≥0∞) ≤ ‖ψ y ξ‖ₑ) :
+      ∫⁻ ω, ∑ ξ ∈ (X ω).filter (· ∈ A), (φ ((X ω).erase ξ) ξ : ℝ≥0∞) ∂P ≠ ∞ :=
+    ne_top_of_le_ne_top hint (lintegral_mono fun _ ↦ Finset.sum_le_sum fun _ _ ↦ h _ _)
+  obtain ⟨hup, hvp, haep, heqp⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+    (φ := fun y ξ ↦ (ψ y ξ).toNNReal) hψ.real_toNNReal (hfin fun y ξ ↦ by
+      rw [ENNReal.ofNNReal_toNNReal (ψ y ξ), Real.eNorm_eq_ofReal_abs]
+      exact ENNReal.ofReal_le_ofReal (le_abs_self _))
+  obtain ⟨hun, hvn, haen, heqn⟩ := gnz_integrable_and_integral_eq_of_nonneg hAm hAW hf hX hher
+    (φ := fun y ξ ↦ (-ψ y ξ).toNNReal) hψ.neg.real_toNNReal (hfin fun y ξ ↦ by
+      rw [ENNReal.ofNNReal_toNNReal (-ψ y ξ), Real.eNorm_eq_ofReal_abs]
+      exact ENNReal.ofReal_le_ofReal (neg_le_abs _))
+  have hd (r : ℝ) : (r.toNNReal : ℝ) - ((-r).toNNReal : ℝ) = r := by
+    rw [Real.coe_toNNReal', Real.coe_toNNReal', max_zero_sub_max_neg_zero_eq_self]
+  have hs (ω : Ω) : ∑ ξ ∈ (X ω).filter (· ∈ A), ψ ((X ω).erase ξ) ξ =
+      ∑ ξ ∈ (X ω).filter (· ∈ A), ((ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) -
+        ∑ ξ ∈ (X ω).filter (· ∈ A), ((-ψ ((X ω).erase ξ) ξ).toNNReal : ℝ) := by
+    rw [← Finset.sum_sub_distrib]
+    simp_rw [hd]
+  have hi : (fun ω ↦ ∫ ξ in A, ψ (X ω) ξ * papangelou f (X ω) ξ ∂μ) =ᵐ[P] fun ω ↦
+      (∫ ξ in A, ((ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ) -
+        ∫ ξ in A, ((-ψ (X ω) ξ).toNNReal : ℝ) * papangelou f (X ω) ξ ∂μ := by
+    filter_upwards [haep, haen] with ω hp hn
+    rw [← integral_sub hp hn]
+    simp_rw [← sub_mul, hd]
+  simp_rw [hs]
+  refine ⟨hup.sub hun, (hvp.sub hvn).congr hi.symm, ?_, ?_⟩
+  · filter_upwards [haep, haen] with ω hp hn
+    simpa only [Pi.sub_def, ← sub_mul, hd] using hp.sub hn
+  · rw [integral_congr_ae hi, integral_sub hup hun, integral_sub hvp hvn, heqp, heqn]
 
 end Density
 
