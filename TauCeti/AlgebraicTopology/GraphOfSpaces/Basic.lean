@@ -17,8 +17,9 @@ Serre graph, with a continuous map from the edge space to the terminal vertex fo
 The source map is obtained from the reversed dart. In particular, both directions of an edge
 use the same edge space even for a loop.
 
-We define maps over a fixed graph, restriction to a reversal-closed set of darts, and the graphs
-of spaces used to form geometric realizations, double mapping cylinders and mapping tori.
+We define maps over a fixed graph, the pullback along a morphism of graphs, in particular the
+restriction to a reversal-closed set of darts, and the graphs of spaces used to form geometric
+realizations, double mapping cylinders and mapping tori.
 
 The indexing follows `TauCeti.GraphOfGroups` in
 `TauCeti.GroupTheory.GraphOfGroups.Basic` (the dependent boundary-map construction is adapted
@@ -31,7 +32,7 @@ public section
 
 namespace TauCeti
 
-universe u v w x w' x' w'' x''
+universe u v w x u' v' w' x' w'' x''
 
 /-- A graph of spaces over a Serre graph. A dart and its reverse share one edge space, and each
 dart has a continuous attaching map into the space of its terminal vertex. -/
@@ -154,33 +155,78 @@ end Hom
 
 variable (X)
 
-/-- Restrict to a reversal-closed set of darts, keeping all vertex spaces. An edge space is
-indexed by its image in the original graph. -/
-@[expose, instance_reducible] def restrict (S : Set Γ.E) (hS : ∀ e ∈ S, Γ.rev e ∈ S) :
-    GraphOfSpaces.{u, v, w, x} (Γ.restrict S hS) where
-  vertexSpace := X.vertexSpace
+section Comap
+
+variable {Δ : SerreGraph.{u', v'}} (φ : Δ.Hom Γ)
+
+/-- The pullback of a graph of spaces along a morphism of Serre graphs: the space at a vertex or
+geometric edge is the space at its image. An edge space is indexed by its image in the original
+graph. -/
+@[expose, instance_reducible] def comap : GraphOfSpaces.{u', v', w, x} Δ where
+  vertexSpace a := X.vertexSpace (φ.mapV a)
   edgeSpace y := X.edgeSpace
-    (SerreGraph.GeomEdge.lift (Γ.restrict S hS) (fun e => Γ.toGeomEdge e.val)
-      (fun e => Γ.toGeomEdge_rev e.val) y)
-  ω e := (X.ω e.val).comp (Homeomorph.cast X.edgeSpace
-    (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e)).toContinuousMap
+    (SerreGraph.GeomEdge.lift Δ (fun e => Γ.toGeomEdge (φ.mapE e))
+      (fun e => φ.map_rev e ▸ Γ.toGeomEdge_rev (φ.mapE e)) y)
+  ω e := (Homeomorph.cast X.vertexSpace (φ.map_tgt Δ e)).toContinuousMap.comp
+    ((X.ω (φ.mapE e)).comp (Homeomorph.cast X.edgeSpace
+      (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e)).toContinuousMap)
+
+/-- The edge space of a dart in a pullback is the edge space of the image dart. -/
+def comapEdgeHomeomorph (e : Δ.E) :
+    (X.comap φ).edgeSpace (Δ.toGeomEdge e) ≃ₜ X.edgeSpace (Γ.toGeomEdge (φ.mapE e)) :=
+  Homeomorph.cast X.edgeSpace (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e)
+
+theorem comapEdgeHomeomorph_apply (e : Δ.E) (p : (X.comap φ).edgeSpace (Δ.toGeomEdge e)) :
+    X.comapEdgeHomeomorph φ e p =
+      cast (congrArg X.edgeSpace (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e)) p :=
+  Homeomorph.cast_apply ..
+
+/-- The terminal attaching map of a pullback is that of the image dart. -/
+theorem comap_ω_apply (e : Δ.E) (p : (X.comap φ).edgeSpace (Δ.toGeomEdge e)) :
+    (X.comap φ).ω e p = cast (congrArg X.vertexSpace (φ.map_tgt Δ e))
+      (X.ω (φ.mapE e) (X.comapEdgeHomeomorph φ e p)) :=
+  Homeomorph.cast_apply ..
+
+/-- The identification of the edge spaces of a dart and its image commutes with reversal. -/
+theorem comapEdgeHomeomorph_edgeCast (e : Δ.E) (p : (X.comap φ).edgeSpace (Δ.toGeomEdge e)) :
+    X.comapEdgeHomeomorph φ (Δ.rev e) ((X.comap φ).edgeCast e p) =
+      cast (congrArg (fun d => X.edgeSpace (Γ.toGeomEdge d)) (φ.map_rev e).symm)
+        (X.edgeCast (φ.mapE e) (X.comapEdgeHomeomorph φ e p)) := by
+  simp only [comapEdgeHomeomorph_apply, edgeCast_apply, cast_cast]
+
+/-- The source attaching map of a pullback is that of the image dart. -/
+theorem comap_α_apply (e : Δ.E) (p : (X.comap φ).edgeSpace (Δ.toGeomEdge e)) :
+    (X.comap φ).α e p = cast (congrArg X.vertexSpace (φ.map_src e))
+      (X.α (φ.mapE e) (X.comapEdgeHomeomorph φ e p)) := by
+  have hω {d f : Γ.E} (h : d = f) (q : X.edgeSpace (Γ.toGeomEdge d)) :
+      X.ω f (cast (congrArg (fun d => X.edgeSpace (Γ.toGeomEdge d)) h) q) =
+        cast (congrArg (fun d => X.vertexSpace (Γ.tgt d)) h) (X.ω d q) := by
+    subst h
+    rfl
+  rw [α_apply, comap_ω_apply, comapEdgeHomeomorph_edgeCast, hω (φ.map_rev e).symm, X.α_apply]
+  simp only [cast_cast]
+
+end Comap
+
+/-- Restrict to a reversal-closed set of darts, keeping all vertex spaces: the pullback along the
+inclusion of the restricted graph. -/
+@[expose, instance_reducible] def restrict (S : Set Γ.E) (hS : ∀ e ∈ S, Γ.rev e ∈ S) :
+    GraphOfSpaces.{u, v, w, x} (Γ.restrict S hS) :=
+  X.comap (Γ.restrictInclusion S hS)
 
 @[simp] theorem restrict_ω_apply (S : Set Γ.E) (hS : ∀ e ∈ S, Γ.rev e ∈ S)
     (e : (Γ.restrict S hS).E)
     (p : (X.restrict S hS).edgeSpace ((Γ.restrict S hS).toGeomEdge e)) :
-    (X.restrict S hS).ω e p = X.ω e.val (Homeomorph.cast X.edgeSpace
-      (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e) p) := (rfl)
+    (X.restrict S hS).ω e p =
+      X.ω e.val (X.comapEdgeHomeomorph (Γ.restrictInclusion S hS) e p) :=
+  (X.comap_ω_apply _ e p).trans (cast_eq _ _)
 
 @[simp] theorem restrict_α_apply (S : Set Γ.E) (hS : ∀ e ∈ S, Γ.rev e ∈ S)
     (e : (Γ.restrict S hS).E)
     (p : (X.restrict S hS).edgeSpace ((Γ.restrict S hS).toGeomEdge e)) :
-    (X.restrict S hS).α e p = X.α e.val (Homeomorph.cast X.edgeSpace
-      (SerreGraph.GeomEdge.lift_toGeomEdge _ _ _ e) p) := by
-  simp only [α_apply, edgeCast_apply, restrict_ω_apply, Homeomorph.cast_apply, cast_cast]
-  apply congrArg (cast (congrArg X.vertexSpace (Γ.tgt_rev e.val)))
-  apply congrArg (X.ω (Γ.rev e.val))
-  rewrite [edgeCast_apply, cast_cast]
-  exact eq_of_heq ((cast_heq _ _).trans (cast_heq _ _).symm)
+    (X.restrict S hS).α e p =
+      X.α e.val (X.comapEdgeHomeomorph (Γ.restrictInclusion S hS) e p) :=
+  (X.comap_α_apply _ e p).trans (cast_eq _ _)
 
 /-- The graph with a one-point space at every vertex and geometric edge. -/
 @[expose, instance_reducible] def points (Γ : SerreGraph.{u, v}) :
