@@ -64,8 +64,7 @@ theorem scalarCurvature_warpedProdTangentSpace_real_sphere
     ContMDiffRiemannianMetric.scalarCurvature_restrictOpenTangentSpace,
     scalarCurvature_sphereRoundMetric_ofLE, hg,
     laplaceBeltrami_restrictOpenTangentSpace_real_eq_deriv_deriv U hf₂,
-    sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U
-      (hf₂.differentiableAt (by norm_num))]
+    sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U]
   simp only [finrank_euclideanSpace_fin]
   ring
 
@@ -109,8 +108,8 @@ theorem sectionalCurvature_warpedProdTangentSpace_real_sphere_nonneg
       isConstantCurvatureTensor_sphereRoundMetric_ofLE p.2 a b b
     rw [hR, one_smul]
     simp only [inner_sub_left, real_inner_smul_left]
-    rw [sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U
-      (hf₂.differentiableAt (by norm_num)), Matrix.real_det_gram_fin_two]
+    rw [sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U,
+      Matrix.real_det_gram_fin_two]
     have hgram := (Matrix.posSemidef_gram ℝ ![a, b]).det_nonneg
     rw [Matrix.real_det_gram_fin_two] at hgram
     have hbound := mul_le_mul_of_nonneg_right hd hgram
@@ -156,8 +155,8 @@ theorem hasSectionalCurvatureAt_warpedProdTangentSpace_real_sphere
   · intro a b
     have hR := g₂.isConstantCurvatureTensor_iff 1 |>.mp
       isConstantCurvatureTensor_sphereRoundMetric_ofLE p.2 a b b
-    rw [hR, one_smul, sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U
-      (hf₂.differentiableAt (by norm_num)), hd, one_mul, Matrix.real_det_gram_fin_two]
+    rw [hR, one_smul, sq_norm_mgradient_restrictOpenTangentSpace_real_eq_sq_deriv U,
+      hd, one_mul, Matrix.real_det_gram_fin_two]
     simp only [inner_sub_left, real_inner_smul_left, real_inner_comm b a]
     ring
 
