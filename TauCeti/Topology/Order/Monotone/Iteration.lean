@@ -73,11 +73,9 @@ theorem exists_isLeast_fixedPoints_tendsto_iterate (hmono : MonotoneOn T (Icc a 
     obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
     rw [iterate_succ_apply']
     exact hTK (hmem j)
-  obtain ⟨lo, -, -, hlim⟩ := hu.exists_tendsto_of_isCompact hK hevK
-  have hlo : lo ∈ Icc a b := by
-    rw [← Ici_inter_Iic]
-    exact (isClosed_Ici.inter isClosed_Iic).mem_of_tendsto hlim (.of_forall hmem)
-  have hle : ∀ k, T^[k] a ≤ lo := hlim.mapClusterPt.ge_of_monotone_atTop hu
+  obtain ⟨lo, -, hlub, hlim⟩ := hu.exists_tendsto_of_isCompact hK hevK
+  have hle (k : ℕ) : T^[k] a ≤ lo := hlub.1 ⟨k, rfl⟩
+  have hlo : lo ∈ Icc a b := ⟨hle 0, hlub.2 (forall_mem_range.2 fun k ↦ (hmem k).2)⟩
   -- Every iterate lies below every fixed point `z ∈ [a, b]`, the limit `lo` included.
   have hbelow {z : X} (hz : z ∈ Icc a b ∩ fixedPoints T) (k : ℕ) : T^[k] a ≤ z := by
     induction k with
@@ -97,7 +95,7 @@ theorem exists_isLeast_fixedPoints_tendsto_iterate (hmono : MonotoneOn T (Icc a 
       (le_of_tendsto' hshift fun k ↦ ?_)
     rw [iterate_succ_apply']
     exact hmono (hmem k) hlo (hle k)
-  exact ⟨lo, ⟨⟨hlo, hfix⟩, fun z hz ↦ le_of_tendsto' hlim (hbelow hz)⟩, hlim⟩
+  exact ⟨lo, ⟨⟨hlo, hfix⟩, fun z hz ↦ hlub.2 (forall_mem_range.2 (hbelow hz))⟩, hlim⟩
 
 /-- **Monotone iteration from above.** Let `T` be monotone and continuous on `[a, b]`, with
 `a ≤ T a` and `T b ≤ b`, and map `[a, b]` into a compact set. Then `T` has a greatest fixed point

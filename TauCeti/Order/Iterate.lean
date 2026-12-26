@@ -55,12 +55,9 @@ then the iterates `f^[n] x` form a monotone sequence. This is `Monotone.monotone
 for a map that is only monotone on `s`. -/
 theorem monotone_iterate_of_le_map (hf : MonotoneOn f s) (hs : Set.MapsTo f s s) (hx : x ∈ s)
     (hle : x ≤ f x) : Monotone fun n ↦ f^[n] x :=
-  monotone_nat_of_le_succ fun n ↦ by
-    induction n with
-    | zero => simpa using hle
-    | succ n ih =>
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply' f (n + 1)]
-      exact hf (hs.iterate n hx) (hs.iterate (n + 1) hx) ih
+  -- `f` maps the points `y ∈ s` with `y ≤ f y` to points of the same kind.
+  Set.MapsTo.monotone_iterate_of_le_map (s := {y | y ∈ s ∧ y ≤ f y})
+    (fun _ hy ↦ ⟨hs hy.1, hf hy.1 (hs hy.1) hy.2⟩) (fun _ hy ↦ hy.2) ⟨hx, hle⟩
 
 /-- If `f` is monotone on a set `s` that it maps to itself, and `f x ≤ x` at a point `x` of `s`,
 then the iterates `f^[n] x` form an antitone sequence. This is `Monotone.antitone_iterate_of_map_le`
