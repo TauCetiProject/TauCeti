@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Chevalley.Serre
-public import TauCeti.Algebra.Lie.BaseChange.Hom
+import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.ExtendIdeal
 
 /-!
@@ -27,7 +27,7 @@ map `θ : Y → L'` with commuting values, and elements `Eᵢ`, `Fᵢ` for the s
 ## Main results
 
 * `RootPairing.Base.chevalleyLift_cartan`, `RootPairing.Base.chevalleyLift_root` and
-  `RootPairing.Base.chevalleyLift_root_neg`: its values on the generators.
+  `RootPairing.Base.chevalleyLift_root_reflectionPerm`: its values on the generators.
 * `RootPairing.Base.chevalley_hom_ext`: a homomorphism is determined by these values.
 
 ## References
@@ -68,7 +68,7 @@ theorem chevalley_hom_ext {g₁ g₂ : A₀ →ₗ⁅K⁆ L'}
     simpa using DFunLike.congr_fun h ((b.serreDerivedEquiv c K).symm x)
   have := baseChange_linearMap_ext (c := c) (A := K) (f := g₁.toLinearMap) (g := g₂.toLinearMap)
     hc fun i ↦ by simpa using hI (c.derivedRoot K i)
-  exact LieHom.ext fun x ↦ LinearMap.congr_fun this x
+  exact LieHom.ext fun x ↦ by simpa using LinearMap.congr_fun this x
 
 variable [DecidableEq b.support] {θ : Y →ₗ[ℤ] L'} {E F : b.support → L'}
 
@@ -84,38 +84,23 @@ variable (hS : IsSerreSystem K b.cartanMatrixᵀ (fun i ↦ θ (P.coroot i)) E F
 
 omit i in
 private theorem derivedLift_apply (x : derivedSeries K A₀ 1) :
-    b.derivedLift c hS x = serreLift hS ((b.serreDerivedEquiv c K).symm x) := rfl
+    b.derivedLift c hS x = serreLift hS ((b.serreDerivedEquiv c K).symm x) := by
+  rw [derivedLift, LieHom.comp_apply, LieEquiv.coe_toLieHom]
 
 private theorem derivedLift_coroot :
     b.derivedLift c hS (c.derivedCoroot K i) = θ (P.coroot i) := by
-  rw [derivedLift_apply, ← b.serreDerivedEquiv_serreH c K i, LieEquiv.symm_apply_apply,
-    serreLift_serreH]
+  rw [derivedLift_apply, serreDerivedEquiv_symm_derivedCoroot, serreLift_serreH]
 
 private theorem derivedLift_root : b.derivedLift c hS (c.derivedRoot K i) = E i := by
-  rw [derivedLift_apply, ← b.serreDerivedEquiv_serreE c K i, LieEquiv.symm_apply_apply,
-    serreLift_serreE]
+  rw [derivedLift_apply, serreDerivedEquiv_symm_derivedRoot, serreLift_serreE]
 
-private theorem derivedLift_root_neg :
+private theorem derivedLift_root_reflectionPerm :
     b.derivedLift c hS (c.derivedRoot K (P.reflectionPerm i i)) = F i := by
-  rw [derivedLift_apply, ← b.serreDerivedEquiv_serreF c K i, LieEquiv.symm_apply_apply,
-    serreLift_serreF]
+  rw [derivedLift_apply, serreDerivedEquiv_symm_derivedRoot_reflectionPerm, serreLift_serreF]
 
 end DerivedLift
 
 /-! ### The Cartan part -/
-
-omit [CharZero K] [Module.Finite ℤ Y] in
-/-- The linear extension of `θ` to `K ⊗ Y` has commuting values. -/
-private theorem lie_liftBaseChange (hθ : ∀ y z, ⁅θ y, θ z⁆ = 0) (s t : K ⊗[ℤ] Y) :
-    ⁅θ.liftBaseChange K s, θ.liftBaseChange K t⁆ = 0 := by
-  induction s using TensorProduct.inductionOn with
-  | add s s' h h' => rw [map_add, add_lie, h, h', add_zero]
-  | tmul a y =>
-    induction t using TensorProduct.inductionOn with
-    | add t t' h h' => rw [map_add, lie_add, h, h', add_zero]
-    | tmul b z =>
-      rw [LinearMap.liftBaseChange_tmul, LinearMap.liftBaseChange_tmul, smul_lie, lie_smul, hθ,
-        smul_zero, smul_zero]
 
 variable (hθ : ∀ y z, ⁅θ y, θ z⁆ = 0)
   (hS : IsSerreSystem K b.cartanMatrixᵀ (fun i ↦ θ (P.coroot i)) E F)
@@ -141,7 +126,7 @@ private theorem derivedLift_lie (t : K ⊗[ℤ] Y) (x : derivedSeries K A₀ 1) 
       rcases hx with ⟨i, rfl⟩ | ⟨i, rfl⟩
       · rw [chevalleyLieBasis_e, hr, map_smul, map_zsmul, derivedLift_root,
           LinearMap.liftBaseChange_tmul, smul_lie, hE]
-      · rw [chevalleyLieBasis_f, hr, map_smul, map_zsmul, derivedLift_root_neg,
+      · rw [chevalleyLieBasis_f, hr, map_smul, map_zsmul, derivedLift_root_reflectionPerm,
           LinearMap.liftBaseChange_tmul, smul_lie, hF, root_reflectionPerm, reflection_apply_self,
           map_neg, LinearMap.neg_apply, neg_smul]
     | zero => rw [lie_zero, map_zero, lie_zero]
@@ -149,8 +134,10 @@ private theorem derivedLift_lie (t : K ⊗[ℤ] Y) (x : derivedSeries K A₀ 1) 
     | smul r x _ hx => rw [lie_smul, map_smul, map_smul, lie_smul, hx]
     | lie x x' _ _ hx hx' =>
       have h : ⁅cartanK (a ⊗ₜ y), ⁅x, x'⁆⁆ =
-          ⁅⁅cartanK (a ⊗ₜ y), x⁆, x'⁆ + ⁅x, ⁅cartanK (a ⊗ₜ y), x'⁆⁆ :=
-        Subtype.ext (leibniz_lie (cartanK (a ⊗ₜ y)) (x : A₀) (x' : A₀))
+          ⁅⁅cartanK (a ⊗ₜ y), x⁆, x'⁆ + ⁅x, ⁅cartanK (a ⊗ₜ y), x'⁆⁆ := by
+        ext
+        simp only [LieSubmodule.coe_add, LieSubmodule.coe_bracket, LieIdeal.coe_bracket_of_module]
+        exact leibniz_lie _ _ _
       rw [h, map_add, LieHom.map_lie, LieHom.map_lie, LieHom.map_lie, hx, hx']
       exact (leibniz_lie _ _ _).symm
 
@@ -175,8 +162,10 @@ private theorem liftBaseChange_eq_derivedLift (t : K ⊗[ℤ] Y) (x : derivedSer
       simpa using (mem_derivedSeries_one_iff c K (cartanK t)).mp (h ▸ x.property)
     exact Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact hW) ht'
   obtain ⟨⟨t', x'⟩, ⟨h₁, h₂⟩, rfl⟩ := ht
-  have hx : x' = x := Subtype.ext (h₁.symm.trans h)
-  exact hx ▸ h₂
+  simp only [SetLike.mem_coe, LinearMap.mem_eqLocus, LinearMap.comp_apply, LinearMap.fst_apply,
+    LinearMap.snd_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap] at h h₁ h₂
+  obtain rfl : x' = x := Subtype.ext (h₁.symm.trans h)
+  exact h₂
 
 /-- **The homomorphism out of the Chevalley Lie algebra over `K`** sending the Cartan vector of `y`
 to `θ y`, and the root vectors of the simple roots and their negatives to the `Eᵢ` and `Fᵢ`. The
@@ -186,7 +175,8 @@ is the simple coroot. The relations of `IsSerreSystem` on the brackets with `θ 
 other hypotheses; the predicate is used because Serre's presentation is stated with it. -/
 noncomputable def chevalleyLift : A₀ →ₗ⁅K⁆ L' :=
   (b.derivedLift c hS).extendIdeal (range_baseChange_cartan_sup_derivedSeries_one c K)
-    (baseChange_cartan_lie_cartan c K) (lie_liftBaseChange hθ)
+    (fun s t ↦ ⟨0, by rw [map_zero, baseChange_cartan_lie_cartan],
+      by rw [map_zero, LinearMap.lie_liftBaseChange_eq_zero hθ]⟩)
     (b.liftBaseChange_eq_derivedLift c hS)
     (b.derivedLift_lie c hS hE hF)
 
@@ -194,20 +184,19 @@ noncomputable def chevalleyLift : A₀ →ₗ⁅K⁆ L' :=
 theorem chevalleyLift_cartan (y : Y) :
     b.chevalleyLift c hθ hS hE hF (1 ⊗ₜ cartan c y) = θ y := by
   have h : (1 : K) ⊗ₜ[ℤ] cartan c y = cartanK (1 ⊗ₜ y) := by simp
-  rw [h]
-  exact (LieHom.extendIdeal_apply ..).trans (by simp)
+  rw [h, chevalleyLift, LieHom.extendIdeal_apply, LinearMap.liftBaseChange_tmul, one_smul]
 
 @[simp]
 theorem chevalleyLift_root (i : b.support) :
     b.chevalleyLift c hθ hS hE hF (1 ⊗ₜ ChevalleyLieAlgebra.root c i) = E i := by
-  rw [← ChevalleyConstants.coe_derivedRoot]
-  exact (LieHom.extendIdeal_apply_ideal ..).trans (b.derivedLift_root c hS i)
+  rw [← ChevalleyConstants.coe_derivedRoot, chevalleyLift, LieHom.extendIdeal_apply_ideal,
+    derivedLift_root]
 
 @[simp]
-theorem chevalleyLift_root_neg (i : b.support) :
+theorem chevalleyLift_root_reflectionPerm (i : b.support) :
     b.chevalleyLift c hθ hS hE hF (1 ⊗ₜ ChevalleyLieAlgebra.root c (P.reflectionPerm i i)) =
       F i := by
-  rw [← ChevalleyConstants.coe_derivedRoot]
-  exact (LieHom.extendIdeal_apply_ideal ..).trans (b.derivedLift_root_neg c hS i)
+  rw [← ChevalleyConstants.coe_derivedRoot, chevalleyLift, LieHom.extendIdeal_apply_ideal,
+    derivedLift_root_reflectionPerm]
 
 end RootPairing.Base
