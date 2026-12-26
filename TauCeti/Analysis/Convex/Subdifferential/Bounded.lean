@@ -44,7 +44,8 @@ theorem isBounded_subdifferential {E : Type*} [NormedAddCommGroup E] [NormedSpac
     have h := ((mem_subdifferential_iff_forall_le_dirDeriv _).1 hu d).trans (dirDeriv_le ht)
     rw [← EReal.coe_toReal htop (apply_ne_bot_of_mem_subdifferential _ hu _),
       ← EReal.coe_toReal (ne_top_of_mem_subdifferential _ hu) (ne_bot_of_mem_subdifferential _ hu),
-      ← EReal.coe_sub, ← EReal.coe_mul, EReal.coe_le_coe_iff] at h
+      ← EReal.coe_sub, ← EReal.coe_mul, EReal.coe_le_coe_iff, LinearMap.flip_apply,
+      topDualPairing_apply] at h
     exact h
   obtain ⟨C, hC⟩ := banach_steinhaus
     (g := fun u : subdifferential (topDualPairing ℝ E).flip f x ↦ (u : StrongDual ℝ E))
@@ -54,6 +55,7 @@ theorem isBounded_subdifferential {E : Type*} [NormedAddCommGroup E] [NormedSpac
       refine ⟨max c c', fun u ↦ ?_⟩
       have h' := hc' u u.property
       rw [map_neg] at h'
+      rw [Real.norm_eq_abs]
       exact abs_le'.2 ⟨(hc u u.property).trans (le_max_left _ _), h'.trans (le_max_right _ _)⟩
   exact isBounded_iff_forall_norm_le.2 ⟨C, fun u hu ↦ hC ⟨u, hu⟩⟩
 

@@ -275,8 +275,9 @@ theorem subdifferential_topDualPairing_flip_iSup_eq_convexHull_iUnion (hK : IsCo
   obtain ⟨t, ht, htd⟩ := (hK.isGreatest_dirDeriv_iSup hne hconv hφ x d).1
   obtain ⟨v, hv, hvd⟩ := (isGreatest_dirDeriv_of_mem_interior (f := fun y ↦ (φ y t : EReal))
     (x := x) (hconv t ht.1).convex_epigraph_coe (EReal.coe_ne_bot _) (by simp) d).1
-  refine ⟨v, mem_biUnion ht hv, EReal.coe_le_coe_iff.1 ?_⟩
-  exact ((mem_subdifferential_iff_forall_le_dirDeriv _).1 hu d).trans_eq (htd.symm.trans hvd.symm)
+  have h := (mem_subdifferential_iff_forall_le_dirDeriv _).1 hu d
+  rw [LinearMap.flip_apply, topDualPairing_apply] at h
+  exact ⟨v, mem_biUnion ht hv, EReal.coe_le_coe_iff.1 (h.trans_eq (htd.symm.trans hvd.symm))⟩
 
 /-- **Danskin's theorem**, for derivatives. Let `K` be a nonempty compact set, let `φ (·) t` be a
 real convex function on a finite-dimensional real normed space for every `t ∈ K`, and let

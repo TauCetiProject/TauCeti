@@ -201,8 +201,9 @@ theorem subdifferential_topDualPairing_flip_eq_singleton_of_hasFDerivAt
     (hdom : ∀ᶠ x' in 𝓝 x, f x' ≠ ⊤) {f' : StrongDual ℝ E}
     (hd : HasFDerivAt (fun x' => (f x').toReal) f' x) :
     subdifferential (topDualPairing ℝ E).flip f x = {f'} :=
-  subdifferential_eq_singleton_of_hasFDerivAt _ ContinuousLinearMap.coe_injective hf hbot hdom hd
-    fun _ => rfl
+  subdifferential_eq_singleton_of_hasFDerivAt _
+    (by simpa only [LinearMap.flip_flip] using topDualPairing_injective) hf hbot hdom hd
+    fun _ => by rw [LinearMap.flip_apply, topDualPairing_apply]
 
 end Normed
 
@@ -271,8 +272,10 @@ theorem subdifferential_eq_singleton_of_hasGradientAt (hf : Convex ℝ {p : E ×
     (hd : HasGradientAt (fun x' => (f x').toReal) y x) :
     subdifferential (innerₗ E) f x = {y} :=
   subdifferential_eq_singleton_of_hasFDerivAt (innerₗ E)
-    (fun _ _ h => ext_inner_left ℝ fun v => LinearMap.congr_fun h v) hf hbot hdom hd.hasFDerivAt
-    fun v => by rw [toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
+    (fun _ _ h => ext_inner_left ℝ fun v => by
+      simpa only [LinearMap.flip_apply, innerₗ_apply_apply] using LinearMap.congr_fun h v)
+    hf hbot hdom hd.hasFDerivAt fun v => by
+      rw [toDual_apply_apply, innerₗ_apply_apply, real_inner_comm]
 
 /-- **The gradient of a convex function is continuous where it exists.** If `f : E → EReal` has
 convex real epigraph and never takes the value `⊥`, then the gradient of its real representative is
