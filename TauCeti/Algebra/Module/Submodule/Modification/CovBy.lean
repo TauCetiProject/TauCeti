@@ -16,9 +16,13 @@ import TauCeti.Algebra.Module.Submodule.Pointwise
 # Modifications along a simple quotient
 
 For a linear map `f`, compare a submodule `L` with the inverse image of `N`.
-If the inverse image covers `L`, a nonzero class in the kernel of reduction gives a
-generator of the larger submodule whenever it admits a divided lift. If `L` covers the
-inverse image, reducing the scaled map recovers the smaller submodule.
+Throughout, `N` contains all target vectors killed by `t`. This is automatic when
+multiplication by `t` on the target is injective.
+
+If the inverse image covers `L`, a divided lift of a nonzero class in the reduction
+kernel generates the larger submodule over `L`. Over a local ring with `t` in the
+maximal ideal we also treat the reverse cover. When `L` covers the inverse image,
+lowering along the kernel of the reduction of `t • f` recovers the smaller submodule.
 -/
 
 public section
@@ -32,8 +36,9 @@ variable {R M P : Type*} [CommRing R] [AddCommGroup M] [Module R M]
     [AddCommGroup P] [Module R P] (L : Submodule R M) (t : R) (N : Submodule R P)
     (f : M →ₗ[R] P)
 
-/-- A divided lift of any nonzero residue in the kernel generates the inverse image
-over the original submodule. No divisibility of the ambient module is needed. -/
+/-- Suppose the inverse image of `N` covers `L` and `N` contains the target `t`-torsion.
+A divided lift of any nonzero residue in the reduction kernel generates the inverse image
+over `L`. No divisibility of the ambient module is needed. -/
 theorem comap_eq_sup_span_of_covBy (h : L ⋖ N.comap f)
     (hN : (LinearMap.lsmul R P t).ker ≤ N) (w : M) (hw : t • w ∈ L)
     (hv : (Quotient.mk (⟨t • w, hw⟩ : L) : QuotSMulTop t L) ≠ 0)
@@ -55,7 +60,9 @@ theorem comap_eq_sup_span_of_covBy (h : L ⋖ N.comap f)
 
 variable [IsLocalRing R]
 
-/-- When the inverse image covers the source, raising along the reduced kernel recovers it. -/
+/-- Over a local ring take `t` in the maximal ideal. If `N` contains the target
+`t`-torsion and its inverse image covers `L`, raising `L` along the reduction kernel
+recovers that inverse image. -/
 theorem upperModification_ker_of_covBy (ht : t ∈ maximalIdeal R)
     (h : L ⋖ N.comap f) (hN : (LinearMap.lsmul R P t).ker ≤ N) :
     L.upperModification t
@@ -66,8 +73,10 @@ theorem upperModification_ker_of_covBy (ht : t ∈ maximalIdeal R)
   obtain ⟨v, hv, rfl⟩ := (mem_smul_pointwise_iff_exists _ _ _).mp hw
   exact maximalIdeal_smul_le_of_covBy h (smul_mem_smul ht hv)
 
-/-- The reduction kernel is simple if the lower modification admits division by the
-parameter and the source submodule contains the parameter torsion. -/
+/-- Over a local ring take `t` in the maximal ideal. Suppose the inverse image of `N`
+covers `L` and that `L` and `N` contain the `t`-torsion of the source and target,
+respectively. The reduction kernel is simple if every element of the lower modification
+along this kernel is divisible by `t` in the ambient source module. -/
 theorem isSimpleModule_ker_of_covBy (ht : t ∈ maximalIdeal R)
     (h : L ⋖ N.comap f) (hN : (LinearMap.lsmul R P t).ker ≤ N)
     (hL : (LinearMap.lsmul R M t).ker ≤ L) :
@@ -81,8 +90,9 @@ theorem isSimpleModule_ker_of_covBy (ht : t ∈ maximalIdeal R)
   exact (L.upperModificationQuotientEquiv t d.ker hL hr).isSimpleModule_iff.mp
     ((covBy_iff_quot_is_simple hc.le).mp hc)
 
-/-- If the inverse image is covered by the source submodule, the scaled map reduces
-to a map with simple image whose kernel cuts out the inverse image. -/
+/-- Over a local ring take `t` in the maximal ideal and suppose `N` contains the target
+`t`-torsion. If `L` covers the inverse image of `N`, the reduction of `t • f` has simple
+image and lowering `L` along its kernel gives that inverse image. -/
 theorem lowerModification_ker_of_covBy (ht : t ∈ maximalIdeal R)
     (h : N.comap f ⋖ L) (hN : (LinearMap.lsmul R P t).ker ≤ N) :
     ∃ hf : ∀ v ∈ L, (t • f) v ∈ N,
