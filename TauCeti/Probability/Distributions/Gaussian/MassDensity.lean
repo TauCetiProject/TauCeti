@@ -62,23 +62,16 @@ theorem cdf_sub_div_gaussianPDFReal_sub_le {c₁ d₁ c₂ d₂ : ℝ}
       (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) /
         (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) := by
   have hm := strictMono_cdf_gaussianReal 0 (one_ne_zero : (1 : NNReal) ≠ 0)
-  have hpos {c d : ℝ} (hmid : 0 < c + d) (hcd : c < d) :
-      0 < gaussianPDFReal 0 1 c - gaussianPDFReal 0 1 d := by
-    have hsq : c ^ 2 < d ^ 2 := by nlinarith [mul_pos (sub_pos.2 hcd) hmid]
+  have hφ : 0 < gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁ := by
+    have hsq : c₁ ^ 2 < d₁ ^ 2 := sq_lt_sq' (by linarith) h₁
     rw [sub_pos, gaussianPDFReal_zero_one, gaussianPDFReal_zero_one]
     gcongr
-  have key {c d : ℝ} (hcd : c < d) (hc : c₁ ≤ c) (hd : d₁ ≤ d) :
-      (cdf (gaussianReal 0 1) d - cdf (gaussianReal 0 1) c) /
-          (gaussianPDFReal 0 1 c - gaussianPDFReal 0 1 d) ≤
-        (cdf (gaussianReal 0 1) d₁ - cdf (gaussianReal 0 1) c₁) /
-          (gaussianPDFReal 0 1 c₁ - gaussianPDFReal 0 1 d₁) := by
-    have h := gaussianPDFReal_sub_div_cdf_sub_le h₁ hcd hc hd
-    exact (div_le_div_iff₀ (hpos (by linarith) hcd) (hpos hc₁ h₁)).2
-      (by simpa only [mul_comm] using
-        (div_le_div_iff₀ (sub_pos.2 (hm h₁)) (sub_pos.2 (hm hcd))).1 h)
+  have key {c d : ℝ} (hcd : c < d) (hc : c₁ ≤ c) (hd : d₁ ≤ d) :=
+    inv_anti₀ (div_pos hφ (sub_pos.2 (hm h₁))) (gaussianPDFReal_sub_div_cdf_sub_le h₁ hcd hc hd)
+  simp only [inv_div] at key
   rcases lt_trichotomy c₂ d₂ with h₂ | rfl | h₂
   · exact key h₂ hc hd
-  · simpa using (div_pos (sub_pos.2 (hm h₁)) (hpos hc₁ h₁)).le
+  · simpa using (div_pos (sub_pos.2 (hm h₁)) hφ).le
   · -- Exchanging `c₂` and `d₂` negates both the numerator and the denominator.
     rw [← neg_div_neg_eq, neg_sub, neg_sub]
     exact key h₂ (h₁.le.trans hd) (hd.trans h₂.le)
