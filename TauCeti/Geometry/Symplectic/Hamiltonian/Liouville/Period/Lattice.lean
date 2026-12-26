@@ -123,16 +123,17 @@ variable {E H M F H' B : Type*}
 
 section FlowAction
 
-variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+variable [FiniteDimensional ℝ E] [T2Space M]
   {ι : Type*} [Fintype ι] {κ : B → ι → ℝ}
 
-/-- The components of `κ ∘ π` have complete Hamiltonian vector fields, for a `C²` map
-`κ : B → ℝ^ι`: their integral curves stay in the compact fibres of `π`. -/
-theorem isCompleteVectorField_hamiltonianVectorField_comp_apply
+/-- On a finite-dimensional Hausdorff manifold without boundary the components of `κ ∘ π`
+have complete Hamiltonian vector fields for every `C²` map `κ : B → ℝ^ι`. Their integral
+curves stay in the compact fibres of `π`. -/
+theorem isCompleteVectorField_hamiltonianVectorField_comp_apply [BoundarylessManifold I M]
     (h : hσ.IsLagrangianTorusFibration J π) (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) 2 κ) (i : ι) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((κ ∘ π) · i)) :=
-  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i) h.isProperMap
-    (contMDiff_pi_module_iff.1 hκ i)
+  h.isCompleteVectorField_hamiltonianVectorField_comp (g := fun b ↦ κ b i)
+    (fun x ↦ h.isCompact_preimage_singleton (π x)) (contMDiff_pi_module_iff.1 hκ i)
 
 variable [I.Boundaryless] (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
 
@@ -320,12 +321,12 @@ the fibre over `b` to the time-`t` image of `x` under the flow of the Hamiltonia
 theorem coe_fiberAction_smul_eq_flowOf {α : F →L[ℝ] ℝ} {g : B → ℝ}
     (hg : ContMDiff J 𝓘(ℝ) 2 g) (hgα : mvfderiv J g b = α) (t : ℝ) (x : π ⁻¹' {b}) :
     (h.fiberAction hσc b (t • α) x : M) = flowOf (σ.hamiltonianVectorField (g ∘ π)) t x := by
-  have hφ : ContMDiff J 𝓘(ℝ) 2 fun c ↦ h.dualCoord b α ⬝ᵥ h.coord b c :=
-    contMDiff_const.dotProduct ((h.coord_spec b).1.of_le (by simp))
+  have hφ := contMDiffAt_const (c := h.dualCoord b α) |>.dotProduct ((h.coord_spec b).1 (π x))
   have hx : π x = b := x.property
   rw [coe_fiberAction, map_smul, hamiltonianFlowActionComp,
     ← IsSymplectic.flowOf_hamiltonianVectorField_dotProduct]
-  exact h.flowOf_hamiltonianVectorField_comp_eq h.isProperMap hφ hg
+  exact h.flowOf_hamiltonianVectorField_comp_eq (hφ.mdifferentiableAt (by simp))
+    ((hg _).mdifferentiableAt (by simp))
     (by rw [hx, h.mvfderiv_dualCoord_dotProduct_coord b α, hgα]) t
 
 /-- **A covector `dg_b` acts by the time-one map of the Hamiltonian flow of `g ∘ π`.** For every

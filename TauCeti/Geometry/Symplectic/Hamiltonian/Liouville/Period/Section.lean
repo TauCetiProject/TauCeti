@@ -222,7 +222,7 @@ variable (s) in
 private def coverSection (q : (ι → ℝ) × B) : M :=
   h.hamiltonianFlowActionComp hσc hκ (-q.1) (s q.2)
 
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
+omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 include hs in
 /-- **The pullback along `(c, x) ↦ (-c) • s x`.** It pulls `σ` back to `s^* σ` plus the form
 `(w, u), (w', u') ↦ w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'`. -/
@@ -270,7 +270,7 @@ private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (�
     ring
   exact congrArg₂ (· + ·) rfl (e _ _ _ _)
 
-omit [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
+omit [BoundarylessManifold I M] [FiniteDimensional ℝ F] [IsManifold J ∞ B] [T2Space B] in
 /-- The map `(c, x) ↦ (-c) • s x` is smooth. -/
 private theorem contMDiff_coverSection (hsm : ContMDiff J I ∞ s) :
     ContMDiff (𝓘(ℝ, ι → ℝ).prod J) I ∞ (h.coverSection hσc s hκ) :=
