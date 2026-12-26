@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.HomotopyCategory.MappingCone
+import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.HomotopyCofiber
 
 /-!
 # Scalars killing the cohomology of a mapping cone of modules
@@ -38,37 +40,6 @@ universe v u
 
 variable {R : Type u} [CommRing R] {C D : CochainComplex (ModuleCat.{v} R) ℤ}
 
-/-- The component in `C` of the differential of the mapping cone. -/
-private lemma fst_d_mappingCone (φ : C ⟶ D) {i j k : ℤ} (hij : i + 1 = j) (hjk : j + 1 = k)
-    (x : (mappingCone φ).X i) :
-    (mappingCone.fst φ).val.v j k hjk ((mappingCone φ).d i j x) =
-      -C.d j k ((mappingCone.fst φ).val.v i j hij x) := by
-  simpa using ConcreteCategory.congr_hom (mappingCone.d_fst_v φ i j k hij hjk) x
-
-/-- The component in `D` of the differential of the mapping cone. -/
-private lemma snd_d_mappingCone (φ : C ⟶ D) {i j : ℤ} (hij : i + 1 = j)
-    (x : (mappingCone φ).X i) :
-    (mappingCone.snd φ).v j j (add_zero j) ((mappingCone φ).d i j x) =
-      φ.f j ((mappingCone.fst φ).val.v i j hij x) +
-        D.d i j ((mappingCone.snd φ).v i i (add_zero i) x) := by
-  simpa using ConcreteCategory.congr_hom (mappingCone.d_snd_v φ i j hij) x
-
-/-- The component in `C` of the element of the mapping cone with components `a` and `b`. -/
-private lemma fst_inl_add_inr (φ : C ⟶ D) {i j : ℤ} (hij : i + 1 = j) (a : C.X j) (b : D.X i) :
-    (mappingCone.fst φ).val.v i j hij
-      ((mappingCone.inl φ).v j i (by lia) a + (mappingCone.inr φ).f i b) = a := by
-  rw [map_add, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply, mappingCone.inl_v_fst_v,
-    mappingCone.inr_f_fst_v]
-  simp
-
-/-- The component in `D` of the element of the mapping cone with components `a` and `b`. -/
-private lemma snd_inl_add_inr (φ : C ⟶ D) {i j : ℤ} (hij : i + 1 = j) (a : C.X j) (b : D.X i) :
-    (mappingCone.snd φ).v i i (add_zero i)
-      ((mappingCone.inl φ).v j i (by lia) a + (mappingCone.inr φ).f i b) = b := by
-  rw [map_add, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply, mappingCone.inl_v_snd_v,
-    mappingCone.inr_f_snd_v]
-  simp
-
 /-- An element of the mapping cone is determined by its two components. -/
 private lemma mappingCone_ext (φ : C ⟶ D) {i j : ℤ} (hij : i + 1 = j) {x y : (mappingCone φ).X i}
     (h₁ : (mappingCone.fst φ).val.v i j hij x = (mappingCone.fst φ).val.v i j hij y)
@@ -93,26 +64,28 @@ lemma forall_smul_homology_mappingCone_eq_zero_iff (φ : C ⟶ D) (r : R) {l m n
   refine ⟨fun h z w hz hw ↦ ?_, fun h x hx ↦ ?_⟩
   · obtain ⟨y, hy⟩ := h ((mappingCone.inl φ).v n m (by lia) (-z) + (mappingCone.inr φ).f m w)
       (mappingCone_ext φ (Eq.refl (n + 1))
-        (by rw [fst_d_mappingCone φ hmn rfl, fst_inl_add_inr, map_neg, hz, neg_neg, map_zero])
-        (by rw [snd_d_mappingCone φ hmn, fst_inl_add_inr, snd_inl_add_inr φ hmn, map_neg, hw,
-          neg_add_cancel, map_zero]))
+        (by simp [mappingCone.d_fst_v_apply φ _ _ _ hmn rfl, hz])
+        (by simp [mappingCone.d_snd_v_apply φ _ _ hmn, hw]))
     have h₁ := congrArg ((mappingCone.fst φ).val.v m n hmn) hy
     have h₂ := congrArg ((mappingCone.snd φ).v m m (add_zero m)) hy
-    rw [fst_d_mappingCone φ hlm hmn, map_smul, fst_inl_add_inr, smul_neg, neg_inj] at h₁
-    rw [snd_d_mappingCone φ hlm, map_smul, snd_inl_add_inr φ hmn] at h₂
+    simp only [mappingCone.d_fst_v_apply φ _ _ _ hlm hmn, map_smul, map_add,
+      mappingCone.inl_v_fst_v_apply, mappingCone.inr_f_fst_v_apply, ModuleCat.hom_zero,
+      LinearMap.zero_apply, add_zero, smul_neg, neg_inj] at h₁
+    simp only [mappingCone.d_snd_v_apply φ _ _ hlm, map_smul, map_add,
+      mappingCone.inl_v_snd_v_apply, mappingCone.inr_f_snd_v_apply, ModuleCat.hom_zero,
+      LinearMap.zero_apply, zero_add] at h₂
     exact ⟨(mappingCone.fst φ).val.v l m hlm y, -(mappingCone.snd φ).v l l (add_zero l) y,
       h₁, by rw [map_neg, eq_add_neg_iff_add_eq, h₂]⟩
   · have h₁ := congrArg ((mappingCone.fst φ).val.v n (n + 1) rfl) hx
     have h₂ := congrArg ((mappingCone.snd φ).v n n (add_zero n)) hx
-    rw [fst_d_mappingCone φ hmn rfl, map_zero, neg_eq_zero] at h₁
-    rw [snd_d_mappingCone φ hmn, map_zero] at h₂
+    rw [mappingCone.d_fst_v_apply φ _ _ _ hmn rfl, map_zero, neg_eq_zero] at h₁
+    rw [mappingCone.d_snd_v_apply φ _ _ hmn, map_zero] at h₂
     obtain ⟨c, v, hc, hv⟩ := h (-(mappingCone.fst φ).val.v m n hmn x)
       ((mappingCone.snd φ).v m m (add_zero m) x) (by rw [map_neg, h₁, neg_zero])
       (by rw [map_neg, neg_eq_iff_add_eq_zero, h₂])
     exact ⟨(mappingCone.inl φ).v m l (by lia) c + (mappingCone.inr φ).f l (-v),
       mappingCone_ext φ hmn
-        (by rw [fst_d_mappingCone φ hlm hmn, fst_inl_add_inr, hc, map_smul, smul_neg, neg_neg])
-        (by rw [snd_d_mappingCone φ hlm, fst_inl_add_inr, snd_inl_add_inr φ hlm, hv, map_neg,
-          add_neg_cancel_right, map_smul])⟩
+        (by simp [mappingCone.d_fst_v_apply φ _ _ _ hlm hmn, hc])
+        (by simp [mappingCone.d_snd_v_apply φ _ _ hlm, hv])⟩
 
 end CochainComplex
