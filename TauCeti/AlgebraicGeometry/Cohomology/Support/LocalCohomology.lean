@@ -235,14 +235,6 @@ lemma coe_torsionFunctorIsoSupportedSections_hom_app_apply (hI : I.FG)
       ((tildeSheafFunctor A).obj M).supportedSubmodule Z ⊤).val = tilde.toOpen M ⊤ m :=
   (rfl)
 
-/-- The class of `1` in `A ⧸ Iⁿ` is killed by `Iⁿ`. -/
-lemma one_mem_primaryComponent_quotient_pow (n : ℕ) :
-    (1 : A ⧸ I ^ n) ∈ I.primaryComponent (A ⧸ I ^ n) :=
-  (Ideal.primaryComponent_mem _ _ _).mpr ⟨n, (Submodule.mem_torsionBySet_iff _ _).mpr fun a ↦ by
-    rw [Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq,
-      Ideal.Quotient.eq_zero_iff_mem]
-    exact a.property⟩
-
 /-- The morphism `Q_Z(Spec A) ⟶ (A ⧸ Iⁿ)~` of sheaves of `A`-modules on `Spec A`, from the
 relative free module sheaf `Q_Z(Spec A)` representing global sections supported in `Z = V(I)`
 (`TopologicalSpace.Closeds.supportedFreeModuleSheafHomEquiv`), corresponding to the global section
@@ -253,7 +245,7 @@ def supportedFreeModuleSheafToTildeQuotientPow (hI : I.FG)
       (tildeSheafFunctor A).obj (ModuleCat.of A (A ⧸ I ^ n)) :=
   (Z.supportedFreeModuleSheafHomEquiv A ⊤ _).symm
     (torsionLinearEquivSupportedSubmodule I Z hI hZ _
-      ⟨1, one_mem_primaryComponent_quotient_pow I n⟩)
+      ⟨1, by simp⟩)
 
 /-- The morphism `supportedFreeModuleSheafToTildeQuotientPow` corresponds to the global section of
 `(A ⧸ Iⁿ)~` defined by `1`. -/

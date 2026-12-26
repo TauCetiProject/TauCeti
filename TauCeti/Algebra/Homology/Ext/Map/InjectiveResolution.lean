@@ -77,48 +77,45 @@ lemma extMk_ι_f_zero :
     ShiftedHom.mk₀_comp_mk₀, ShiftedHom.mk₀_comp_mk₀]
   simp
 
-/-- The sign relating the class of a truncated injective resolution to Mathlib's `extMk`. -/
-private def resolutionSign : ℕ → ℤˣ
-  | 0 => -1
-  | n + 1 => (n : ℤ).negOnePow * resolutionSign n
-
-private lemma resolutionSign_zero : resolutionSign 0 = -1 := (rfl)
-
-private lemma resolutionSign_succ (n : ℕ) :
-    resolutionSign (n + 1) = (n : ℤ).negOnePow * resolutionSign n := (rfl)
-
-/-- The extension class of the `n`-th truncation `0 ⟶ Zⁿ⁺¹ ⟶ … ⟶ Y` of an injective resolution is
-Mathlib's class of the inclusion of the cocycles `Zⁿ⁺¹ ⟶ Rⁿ⁺¹`, up to the sign `resolutionSign`. -/
+/-- The extension class of the `n`-th truncation `Y ⟶ R⁰ ⟶ ⋯ ⟶ Rⁿ ⟶ Zⁿ⁺¹` of an injective resolution
+is Mathlib's class of the inclusion of the cocycles `Zⁿ⁺¹ ⟶ Rⁿ⁺¹`, up to the sign
+`(-1)^((n + 1)(n + 2)/2)`. -/
 private lemma resolutionExtClass_eq (n : ℕ) :
     R.cocomplex.resolutionExtClass (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀
       R.cocomplex_exactAt_succ n =
-      R.extMk (resolutionSign n • R.cocomplex.iCycles (n + 1)) (n + 2) rfl (by simp) := by
+      R.extMk ((((n + 1) * (n + 2) / 2 : ℕ) : ℤ).negOnePow • R.cocomplex.iCycles (n + 1))
+        (n + 2) rfl (by simp) := by
   induction n with
   | zero =>
     have h := R.extClass_comp_extMk
       (R.cocomplex.shortExact_resolution_zero (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀
         R.cocomplex_exactAt_succ) (R.ι.f 0) (𝟙 _) (Category.comp_id _) 1 rfl
-      (resolutionSign 0 • R.cocomplex.iCycles 1) (by rw [resolutionSign_zero]; simp) 2 rfl
+      ((1 : ℤ).negOnePow • R.cocomplex.iCycles 1) (by simp) 2 rfl
     rw [extMk_ι_f_zero] at h
     rw [resolutionExtClass_zero]
     exact (Ext.comp_mk₀_id _).symm.trans h
   | succ n ih =>
     have h := R.extClass_comp_extMk (R.cocomplex.shortExact_resolution_succ
-        R.cocomplex_exactAt_succ n) (resolutionSign n • R.cocomplex.iCycles (n + 1))
-      (resolutionSign n • 𝟙 _) (by simp) (n + 2) rfl
-      (resolutionSign (n + 1) • R.cocomplex.iCycles (n + 2)) (by
+        R.cocomplex_exactAt_succ n)
+      ((((n + 1) * (n + 2) / 2 : ℕ) : ℤ).negOnePow • R.cocomplex.iCycles (n + 1))
+      ((((n + 1) * (n + 2) / 2 : ℕ) : ℤ).negOnePow • 𝟙 _) (by simp) (n + 2) rfl
+      ((((n + 2) * (n + 3) / 2 : ℕ) : ℤ).negOnePow • R.cocomplex.iCycles (n + 2)) (by
         have h₂ : ((n : ℤ) + 2 + n).negOnePow = 1 :=
           Int.negOnePow_even _ ⟨n + 1, by ring⟩
-        rw [resolutionSign_succ]
-        simp [smul_smul, ← mul_assoc, ← Int.negOnePow_add, h₂]) (n + 3) rfl
+        have hs : (((n + 2) * (n + 3) / 2 : ℕ) : ℤ).negOnePow =
+            (n : ℤ).negOnePow * (((n + 1) * (n + 2) / 2 : ℕ) : ℤ).negOnePow := by
+          have hn : (n + 2) * (n + 3) / 2 = (n + 1) * (n + 2) / 2 + (n + 2) := by
+            have h : (n + 2) * (n + 3) = (n + 1) * (n + 2) + (n + 2) * 2 := by ring
+            rw [h, Nat.add_mul_div_right _ _ (by decide)]
+          rw [hn, Nat.cast_add, Int.negOnePow_add]
+          have htwo : (2 : ℤ).negOnePow = 1 := Int.negOnePow_even _ ⟨1, rfl⟩
+          simp [Int.negOnePow_add, htwo, mul_comm]
+        rw [hs]
+        simp only [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul,
+          Category.id_comp, HomologicalComplex.toCycles_i, Nat.cast_add, Nat.cast_ofNat]
+        rw [← mul_assoc, ← Int.negOnePow_add, h₂, one_mul]) (n + 3) rfl
     rw [resolutionExtClass_succ, ih]
     exact h
-
-/-- The sign relating the class `CochainComplex.extMk` of a cocycle of an injective resolution,
-computed from the truncated resolution, to Mathlib's `InjectiveResolution.extMk`. -/
-private def extMkSign : ℕ → ℤˣ
-  | 0 => 1
-  | n + 1 => resolutionSign n
 
 /-- Equal cocycles have equal classes; this transports the cocycle condition along the
 equality, so that it can be used where rewriting the cocycle would not type-check. -/
@@ -129,35 +126,33 @@ private lemma extMk_congr {X : C} {n : ℕ} {f g : X ⟶ R.cocomplex.X n} (h : f
   rfl
 
 /-- The class `CochainComplex.extMk` of a cocycle of an injective resolution is Mathlib's class of
-the same cocycle multiplied by the sign `extMkSign`. -/
-private lemma cochainComplex_extMk_eq {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
+the same cocycle multiplied by the sign `(-1)^(n(n + 1)/2)`. -/
+lemma cochainComplex_extMk_eq {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
     (hf : f ≫ R.cocomplex.d n (n + 1) = 0) :
     R.cocomplex.extMk (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ f hf =
-      R.extMk (extMkSign n • f) (n + 1) rfl (by simp [hf]) := by
+      R.extMk (((n * (n + 1) / 2 : ℕ) : ℤ).negOnePow • f) (n + 1) rfl (by simp [hf]) := by
   cases n with
   | zero =>
     rw [CochainComplex.extMk_of_deg_zero,
-      R.extMk_congr (show extMkSign 0 • f = R.exact₀.lift f hf ≫ R.ι.f 0 by
-        rw [R.exact₀.lift_f]; exact one_smul _ f),
+      R.extMk_congr (show ((0 * (0 + 1) / 2 : ℕ) : ℤ).negOnePow • f =
+          R.exact₀.lift f hf ≫ R.ι.f 0 by
+        rw [R.exact₀.lift_f]; simp),
       ← R.mk₀_comp_extMk (R.ι.f 0) 1 rfl R.ι_f_zero_comp_complex_d, extMk_ι_f_zero,
       Ext.mk₀_comp_mk₀]
     exact congrArg Ext.mk₀ (Category.comp_id _).symm
   | succ n =>
     rw [CochainComplex.extMk_of_deg_succ, resolutionExtClass_eq, R.mk₀_comp_extMk]
-    exact R.extMk_congr (by rw [Linear.comp_units_smul, HomologicalComplex.liftCycles_i]; rfl) _ _ _
-
-private lemma extMkSign_mul_self (n : ℕ) : extMkSign n * extMkSign n = 1 :=
-  Int.units_mul_self _
+    exact R.extMk_congr (by rw [Linear.comp_units_smul, HomologicalComplex.liftCycles_i]) _ _ _
 
 /-- The class of a cocycle, written as the class `CochainComplex.extMk` computed from the
-truncated resolution, up to the sign `extMkSign`. -/
+truncated resolution, up to the sign `(-1)^(n(n + 1)/2)`. -/
 private lemma extMk_eq_cochainComplex_extMk {X : C} {n : ℕ} (f : X ⟶ R.cocomplex.X n)
     (hf : f ≫ R.cocomplex.d n (n + 1) = 0) :
     R.extMk f (n + 1) rfl hf =
       R.cocomplex.extMk (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
-        (extMkSign n • f) (by simp [hf]) := by
+        (((n * (n + 1) / 2 : ℕ) : ℤ).negOnePow • f) (by simp [hf]) := by
   rw [cochainComplex_extMk_eq]
-  exact R.extMk_congr (by rw [smul_smul, extMkSign_mul_self, one_smul]) _ _ _
+  exact R.extMk_congr (by rw [smul_smul, Int.units_mul_self, one_smul]) _ _ _
 
 variable {D : Type*} [Category* D] [Abelian D] [HasExt.{w'} D] (G : C ⥤ D) [G.Additive]
   [PreservesFiniteLimits G] [PreservesFiniteColimits G]
@@ -186,7 +181,7 @@ theorem mapExactFunctor_extMk (R' : InjectiveResolution (G.obj Y))
       R'.cocomplex_exactAt_succ (ψ := φ) (by rw [hφ, Category.id_comp]),
     cochainComplex_extMk_eq]
   exact R'.extMk_congr (by
-    rw [Functor.map_units_smul, Linear.units_smul_comp, smul_smul, extMkSign_mul_self,
+    rw [Functor.map_units_smul, Linear.units_smul_comp, smul_smul, Int.units_mul_self,
       one_smul]) _ _ _
 
 end CategoryTheory.InjectiveResolution
