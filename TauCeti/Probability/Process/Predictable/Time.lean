@@ -24,7 +24,8 @@ and under finite minima if it is linearly ordered. On a linearly ordered time se
 time `τ` can also be restricted to any event of its strict past `𝓕_{τ−}`
 (`MeasureTheory.IsPredictableTime.piecewise_top`). The other results need more of the time set:
 
-* constants are predictable if the order topology is first countable;
+* constants are predictable if the order topology is first countable. In a linear order without any
+  topology, the constant time `t` is predictable if `t` covers some `s`;
 * countable suprema of predictable times are predictable if the order is conditionally complete;
 * if the time set is a directed partial order with a countable cofinal subset, comparisons with a
   predictable time are known strictly earlier than for stopping times: if `σ` is predictable, then
@@ -174,7 +175,16 @@ theorem measurableSet_predictable_gt (hτ : IsPredictableTime 𝓕 τ) :
     MeasurableSet[𝓕.predictable] {p : ι × Ω | (p.1 : WithTop ι) < τ p.2} := by
   simpa only [compl_ofPred, not_le] using hτ.measurableSet_predictable_le.compl
 
-/-- Every constant time is predictable. -/
+/-- If `t` covers `s`, the constant time `t` is predictable. No topology on the time set is
+needed. -/
+theorem const_of_covBy (𝓕 : Filtration ι m) {s t : ι} (hst : s ⋖ t) :
+    IsPredictableTime 𝓕 fun _ ↦ (t : WithTop ι) := by
+  rw [isPredictableTime_iff]
+  convert measurableSet_predictable_Ioi_prod (𝓕 := 𝓕) (i := s) .univ using 1
+  ext p
+  simp [hst.Ioi_eq]
+
+/-- If the order topology is first countable, every constant time is predictable. -/
 @[simp]
 theorem const [TopologicalSpace ι] [OrderTopology ι] [FirstCountableTopology ι]
     (𝓕 : Filtration ι m) (t : WithTop ι) : IsPredictableTime 𝓕 fun _ ↦ t := by

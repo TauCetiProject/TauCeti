@@ -46,7 +46,8 @@ times does not determine the values at stopping times.
 * `MeasureTheory.IsOptionalProjection.indist`, `MeasureTheory.IsOptionalProjection.ae_le`:
   uniqueness and monotonicity of the optional projection up to indistinguishability, for an s-finite
   measure, on a conditionally complete time set with a least element and a second-countable order
-  topology.
+  topology. Monotonicity requires the stopped values of both processes, set to zero where the time
+  is infinite, to be integrable at every stopping time.
 
 ## References
 

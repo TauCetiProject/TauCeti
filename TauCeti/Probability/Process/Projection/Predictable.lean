@@ -25,16 +25,17 @@ moreover the order topology is second countable, the reduction of existence to t
 `[a, b] × G`.
 
 By the predictable section theorem, for an s-finite measure the predictable projection is unique up
-to indistinguishability and monotone, on a conditionally complete time set with a second-countable
-order topology.
+to indistinguishability, on a conditionally complete time set with a second-countable order
+topology. It is also monotone, for processes with values in an ordered Banach space whose stopped
+values, set to zero where the time is infinite, are integrable at every predictable time.
 
 A predictable projection `Y` of `X` satisfies `Y_⊥ = E[X_⊥ | 𝓕_⊥]` almost surely. If time is a
-linear order with a first-countable order topology, it satisfies `Y_t = E[X_t | 𝓕_{t−}]` almost
-surely for every `t`, and in particular `Y_t = E[X_t | 𝓕_s]` if `t` covers `s`. When time is
-countable and linearly ordered, the values of `X` at the predictable times are integrable and the
-measure is finite, or only σ-finite on `𝓕_⊥`, every strongly predictable process with this property
-is a predictable projection of `X`. On `ℕ` the predictable projection is thus the process
-`E[X_0 | 𝓕_0]`, `E[X_{n+1} | 𝓕_n]`.
+linear order, it satisfies `Y_t = E[X_t | 𝓕_s]` almost surely whenever `t` covers `s`. If moreover
+the order topology is first countable, it satisfies `Y_t = E[X_t | 𝓕_{t−}]` almost surely for every
+`t`. When time is countable and linearly ordered, the values of `X` at the predictable times are
+integrable and the measure is finite, or only σ-finite on `𝓕_⊥`, every strongly predictable process
+with this last property is a predictable projection of `X`. On `ℕ` the predictable projection is
+thus the process `E[X_0 | 𝓕_0]`, `E[X_{n+1} | 𝓕_n]`.
 
 ## Main definitions
 
@@ -47,9 +48,11 @@ is a predictable projection of `X`. On `ℕ` the predictable projection is thus 
   a linear order with a least element and a countable cofinal subset.
 * `MeasureTheory.IsPredictableProjection.indist`, `MeasureTheory.IsPredictableProjection.ae_le`:
   uniqueness and monotonicity of the predictable projection up to indistinguishability, for an
-  s-finite measure.
-* `MeasureTheory.IsPredictableProjection.ae_eq_condExp`: the predictable projection at a
-  deterministic time.
+  s-finite measure. Monotonicity requires the stopped values of both processes, set to zero where
+  the time is infinite, to be integrable at every predictable time.
+* `MeasureTheory.IsPredictableProjection.ae_eq_condExp`,
+  `MeasureTheory.IsPredictableProjection.ae_eq_condExp_of_covBy`: the predictable projection at a
+  deterministic time, and at a time which covers another one.
 * `MeasureTheory.isPredictableProjection_iff_forall_ae_eq_condExp`,
   `MeasureTheory.isPredictableProjection_nat_iff`: the predictable projection when time is
   countable, and on `ℕ`.
@@ -144,24 +147,19 @@ theorem ae_eq_condExp_bot [Preorder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
   have hbot : (⊥ : WithTop ι) ≠ ⊤ := WithTop.coe_ne_top
   simpa [hbot] using h.indicator_stoppedValue_ae_eq _ (IsPredictableTime.bot 𝓕)
 
-section Deterministic
-
-variable [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
-  [FirstCountableTopology ι] {𝓕 : Filtration ι mΩ}
+/-- If time is linearly ordered and `t` covers `s`, then a predictable projection `Y` of `X`
+satisfies `Y_t = E[X_t | 𝓕_s]` almost surely. -/
+theorem ae_eq_condExp_of_covBy [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
+    (h : IsPredictableProjection 𝓕 P X Y) {s t : ι} (hst : s ⋖ t) : Y t =ᵐ[P] P[X t | 𝓕 s] := by
+  simpa [Filtration.leftMeasurableSpace_const_of_covBy hst] using
+    h.indicator_stoppedValue_ae_eq _ (IsPredictableTime.const_of_covBy 𝓕 hst)
 
 /-- If the order topology is first countable, a predictable projection `Y` of `X` satisfies
 `Y_t = E[X_t | 𝓕_{t−}]` almost surely at every deterministic time `t`. -/
-theorem ae_eq_condExp (h : IsPredictableProjection 𝓕 P X Y) (t : ι) :
+theorem ae_eq_condExp [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+    [FirstCountableTopology ι] {𝓕 : Filtration ι mΩ} (h : IsPredictableProjection 𝓕 P X Y) (t : ι) :
     Y t =ᵐ[P] P[X t | 𝓕.leftMeasurableSpace fun _ ↦ t] := by
   simpa using h.indicator_stoppedValue_ae_eq _ (IsPredictableTime.const 𝓕 t)
-
-/-- If the order topology is first countable and the time `t` covers `s`, then a predictable
-projection `Y` of `X` satisfies `Y_t = E[X_t | 𝓕_s]` almost surely. -/
-theorem ae_eq_condExp_of_covBy (h : IsPredictableProjection 𝓕 P X Y) {s t : ι} (hst : s ⋖ t) :
-    Y t =ᵐ[P] P[X t | 𝓕 s] := by
-  simpa only [Filtration.leftMeasurableSpace_const_of_covBy hst] using h.ae_eq_condExp t
-
-end Deterministic
 
 /-! ### Uniqueness and monotonicity -/
 
