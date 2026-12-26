@@ -272,7 +272,7 @@ theorem negOneEquiv_symm_apply [Nonempty (R ≃ₗ[R] L)] (f : tensorZPow R L (-
 
 /-- **In weight minus one the trivialization induced by `e` sends `1` to the dual basis vector**
 `e⁻¹ : L → R` of `e 1`. -/
-theorem trivialization_neg_one [Nonempty (R ≃ₗ[R] L)] (e : R ≃ₗ[R] L) :
+theorem trivialization_neg_one_apply_one [Nonempty (R ≃ₗ[R] L)] (e : R ≃ₗ[R] L) :
     trivialization e (-1) 1 = negOneEquiv R L e.symm.toLinearMap :=
   (eq_trivialization_iff.2 (by simp)).symm
 

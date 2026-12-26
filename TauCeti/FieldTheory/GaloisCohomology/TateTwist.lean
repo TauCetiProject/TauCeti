@@ -148,11 +148,13 @@ instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
 
 /-- **`G_K` acts on `ℤ/n(j)` through the `j`-th power of the cyclotomic character** modulo `n`, for
 `n` invertible in `K`. -/
-theorem smul_eq_modularCyclotomicCharacter_zpow_smul [NeZero n] [NeZero (n : K)]
+theorem smul_eq_modularCyclotomicCharacter_zpow_smul [NeZero (n : K)]
     (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j) :
+    haveI : NeZero n := .of_neZero_natCast K
     g • x = modularCyclotomicCharacter (SeparableClosure K)
       (HasEnoughRootsOfUnity.natCard_rootsOfUnity (SeparableClosure K) n)
         g.toRingEquiv ^ j • x := by
+  have : NeZero n := .of_neZero_natCast K
   refine smul_eq_zpow_smul (fun y ↦ KummerCoeff.ext ?_) x
   have h := modularCyclotomicCharacter.spec (SeparableClosure K)
     (HasEnoughRootsOfUnity.natCard_rootsOfUnity (SeparableClosure K) n) g.toRingEquiv
