@@ -6,18 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.ModelCategory.Basic
+public import Mathlib.AlgebraicTopology.ModelCategory.IsCofibrant
 public import Mathlib.CategoryTheory.Limits.Comma
-public import Mathlib.CategoryTheory.MorphismProperty.FunctorCategory
+public import TauCeti.CategoryTheory.MorphismProperty.FunctorCategory
 
 /-!
 # The projective model structure on arrows
 
-This file develops the relative-latching characterization of projective cofibrations in an arrow
-category. The construction is organized around the functor sending a morphism of arrows to its
-relative latching map. This makes stability under retracts a formal consequence of functoriality.
+This file constructs the projective model structure on `Arrow C`. Weak equivalences and fibrations
+are levelwise. A cofibration is characterized by its source component and its relative latching
+map, and an object is cofibrant exactly when its source is cofibrant and its map is a cofibration.
+
+## References
+
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Proposition 2.3.11.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits MorphismProperty
 
@@ -34,12 +39,12 @@ noncomputable def arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g)
   pushout.desc φ.right g.hom φ.w.symm
 
 @[simp, reassoc]
-lemma arrowLatchingMap_inl {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+lemma inl_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
     pushout.inl f.hom φ.left ≫ arrowLatchingMap φ = φ.right := by
   simp [arrowLatchingMap]
 
 @[simp, reassoc]
-lemma arrowLatchingMap_inr {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+lemma inr_arrowLatchingMap {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
     pushout.inr f.hom φ.left ≫ arrowLatchingMap φ = g.hom := by
   simp [arrowLatchingMap]
 
@@ -61,7 +66,7 @@ structure ArrowLatchingData {f g : Arrow C} (φ : f ⟶ g) where
   inr_corner : inr ≫ corner = g.hom
 
 /-- The chosen pushout supplies relative latching data. -/
-noncomputable def ArrowLatchingData.canonical {f g : Arrow C} (φ : f ⟶ g)
+noncomputable def ArrowLatchingData.ofHasPushout {f g : Arrow C} (φ : f ⟶ g)
     [HasPushout f.hom φ.left] : ArrowLatchingData φ where
   P := pushout f.hom φ.left
   inl := pushout.inl f.hom φ.left
@@ -71,107 +76,113 @@ noncomputable def ArrowLatchingData.canonical {f g : Arrow C} (φ : f ⟶ g)
   inl_corner := by simp
   inr_corner := by simp
 
-/-- A morphism of arrows is relative for `I` if its source component and a relative latching map
-belong to `I`. The existential pushout presentation is useful in factorization proofs. -/
-def arrowRelative (I : MorphismProperty C) : MorphismProperty (Arrow C) :=
-  fun _ _ φ ↦ I φ.left ∧ ∃ d : ArrowLatchingData φ, I d.corner
-
-lemma arrowRelative_iff (I : MorphismProperty C) [I.RespectsIso]
-    {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
-    arrowRelative I φ ↔ I φ.left ∧ I (arrowLatchingMap φ) := by
-  constructor
-  · rintro ⟨hl, d, hd⟩
-    refine ⟨hl, ?_⟩
-    have eq : d.corner = d.isPushout.isoPushout.hom ≫ arrowLatchingMap φ := by
-      apply d.isPushout.hom_ext
-      · rw [← Category.assoc, d.isPushout.inl_isoPushout_hom, arrowLatchingMap_inl,
-          d.inl_corner]
-      · rw [← Category.assoc, d.isPushout.inr_isoPushout_hom, arrowLatchingMap_inr,
-          d.inr_corner]
-    rw [eq] at hd
-    exact (I.cancel_left_of_respectsIso _ _).1 hd
-  · rintro ⟨hl, hc⟩
-    exact ⟨hl, ArrowLatchingData.canonical φ, hc⟩
-
-lemma ArrowLatchingData.corner_mem_iff (I : MorphismProperty C) [I.RespectsIso]
-    {f g : Arrow C} {φ : f ⟶ g} (d d' : ArrowLatchingData φ) :
+/-- Membership in a morphism property at the corner is independent of the pushout presentation. -/
+lemma ArrowLatchingData.corner_mem_iff {f g : Arrow C} {φ : f ⟶ g}
+    (d d' : ArrowLatchingData φ) (I : MorphismProperty C) [I.RespectsIso] :
     I d.corner ↔ I d'.corner := by
-  have eq : d.corner =
-      (d.isPushout.isoIsPushout _ _ d'.isPushout).hom ≫ d'.corner := by
+  have eq : d.corner = (d.isPushout.isoIsPushout _ _ d'.isPushout).hom ≫ d'.corner := by
     apply d.isPushout.hom_ext
     · rw [← Category.assoc, d.isPushout.inl_isoIsPushout_hom, d'.inl_corner, d.inl_corner]
     · rw [← Category.assoc, d.isPushout.inr_isoIsPushout_hom, d'.inr_corner, d.inr_corner]
   rw [eq]
   exact I.cancel_left_of_respectsIso _ _
 
-lemma arrowRelative_iff_data (I : MorphismProperty C) [I.RespectsIso]
-    {f g : Arrow C} {φ : f ⟶ g} (d : ArrowLatchingData φ) :
-    arrowRelative I φ ↔ I φ.left ∧ I d.corner := by
-  constructor
-  · rintro ⟨hl, d', hd'⟩
-    exact ⟨hl, (d'.corner_mem_iff I d).1 hd'⟩
-  · rintro ⟨hl, hd⟩
-    exact ⟨hl, d, hd⟩
-
 /-- Map relative latching objects along a morphism in `Arrow (Arrow C)`. -/
 noncomputable def arrowLatchingObjMap {Φ Ψ : Arrow (Arrow C)} (τ : Φ ⟶ Ψ)
     [HasPushout Φ.left.hom Φ.hom.left] [HasPushout Ψ.left.hom Ψ.hom.left] :
     pushout Φ.left.hom Φ.hom.left ⟶ pushout Ψ.left.hom Ψ.hom.left :=
-  pushout.desc
-    (τ.left.right ≫ pushout.inl Ψ.left.hom Ψ.hom.left)
-    (τ.right.left ≫ pushout.inr Ψ.left.hom Ψ.hom.left) (by
-      have hw : τ.left.left ≫ Ψ.hom.left = Φ.hom.left ≫ τ.right.left :=
-        congrArg (fun k ↦ k.left) τ.w
-      rw [← Category.assoc, ← Category.assoc, ← τ.left.w, Category.assoc,
-        pushout.condition, ← Category.assoc, hw])
+  pushout.map Φ.left.hom Φ.hom.left Ψ.left.hom Ψ.hom.left
+    τ.left.right τ.right.left τ.left.left τ.left.w (congrArg (fun k ↦ k.left) τ.w)
 
 @[simp, reassoc]
-lemma arrowLatchingObjMap_inl {Φ Ψ : Arrow (Arrow C)} (τ : Φ ⟶ Ψ)
+lemma inl_arrowLatchingObjMap {Φ Ψ : Arrow (Arrow C)} (τ : Φ ⟶ Ψ)
     [HasPushout Φ.left.hom Φ.hom.left] [HasPushout Ψ.left.hom Ψ.hom.left] :
     pushout.inl Φ.left.hom Φ.hom.left ≫ arrowLatchingObjMap τ =
       τ.left.right ≫ pushout.inl Ψ.left.hom Ψ.hom.left := by
   simp [arrowLatchingObjMap]
 
 @[simp, reassoc]
-lemma arrowLatchingObjMap_inr {Φ Ψ : Arrow (Arrow C)} (τ : Φ ⟶ Ψ)
+lemma inr_arrowLatchingObjMap {Φ Ψ : Arrow (Arrow C)} (τ : Φ ⟶ Ψ)
     [HasPushout Φ.left.hom Φ.hom.left] [HasPushout Ψ.left.hom Ψ.hom.left] :
     pushout.inr Φ.left.hom Φ.hom.left ≫ arrowLatchingObjMap τ =
       τ.right.left ≫ pushout.inr Ψ.left.hom Ψ.hom.left := by
   simp [arrowLatchingObjMap]
 
 /-- Relative latching maps are functorial in morphisms of arrows. -/
+@[expose, simps]
 noncomputable def arrowLatchingFunctor [HasPushouts C] : Arrow (Arrow C) ⥤ Arrow C where
   obj Φ := Arrow.mk (arrowLatchingMap Φ.hom)
   map {Φ Ψ} τ := Arrow.homMk (arrowLatchingObjMap τ) τ.right.right (by
-    -- Expose the structural maps of the two arrow objects made by the functor.
+    -- This is precisely the commutativity condition for the two `Arrow.homMk` constructions.
     change arrowLatchingObjMap τ ≫ arrowLatchingMap Ψ.hom =
       arrowLatchingMap Φ.hom ≫ τ.right.right
     apply pushout.hom_ext
-    · rw [arrowLatchingObjMap_inl_assoc, arrowLatchingMap_inl,
-        arrowLatchingMap_inl_assoc]
+    · rw [inl_arrowLatchingObjMap_assoc, inl_arrowLatchingMap,
+        inl_arrowLatchingMap_assoc]
       exact congrArg (fun k ↦ k.right) τ.w
-    · rw [arrowLatchingObjMap_inr_assoc, arrowLatchingMap_inr,
-        arrowLatchingMap_inr_assoc]
+    · rw [inr_arrowLatchingObjMap_assoc, inr_arrowLatchingMap,
+        inr_arrowLatchingMap_assoc]
       exact τ.right.w)
   map_id Φ := by
     apply Arrow.hom_ext
-    · apply pushout.hom_ext <;> simp [arrowLatchingObjMap]
+    · simp [arrowLatchingObjMap]
     · rfl
   map_comp τ υ := by
     apply Arrow.hom_ext
-    · apply pushout.hom_ext <;> simp [arrowLatchingObjMap]
+    · simpa [arrowLatchingObjMap] using
+        (pushout.map_comp υ.left.right τ.left.right υ.right.left τ.right.left
+          υ.left.left τ.left.left υ.left.w (congrArg (fun k ↦ k.left) υ.w)
+          τ.left.w (congrArg (fun k ↦ k.left) τ.w)).symm
     · rfl
 
+end HomotopicalAlgebra.Projective
+
+namespace CategoryTheory.MorphismProperty
+
+open HomotopicalAlgebra.Projective
+
+variable {C : Type u} [Category.{v} C]
+
+/-- A morphism of arrows satisfies the `I`-latching condition if its source component belongs to
+`I` and some, hence every, relative latching presentation has its corner in `I`. -/
+def arrowLatching (I : MorphismProperty C) : MorphismProperty (Arrow C) :=
+  fun _ _ φ ↦ I φ.left ∧ ∃ d : ArrowLatchingData φ, I d.corner
+
+/-- Membership in `I.arrowLatching`, without choosing a pushout or an isomorphism-respect proof. -/
+lemma mem_arrowLatching_iff (I : MorphismProperty C) {f g : Arrow C} (φ : f ⟶ g) :
+    I.arrowLatching φ ↔ I φ.left ∧ ∃ d : ArrowLatchingData φ, I d.corner := Iff.rfl
+
+/-- The latching condition can be tested on any relative latching presentation. -/
+lemma arrowLatching_iff_data (I : MorphismProperty C) [I.RespectsIso]
+    {f g : Arrow C} {φ : f ⟶ g} (d : ArrowLatchingData φ) :
+    I.arrowLatching φ ↔ I φ.left ∧ I d.corner := by
+  constructor
+  · rintro ⟨hl, d', hd'⟩
+    exact ⟨hl, (d'.corner_mem_iff d I).1 hd'⟩
+  · rintro ⟨hl, hd⟩
+    exact ⟨hl, d, hd⟩
+
+/-- The latching condition can be tested on the chosen pushout. -/
+lemma arrowLatching_iff (I : MorphismProperty C) [I.RespectsIso]
+    {f g : Arrow C} (φ : f ⟶ g) [HasPushout f.hom φ.left] :
+    I.arrowLatching φ ↔ I φ.left ∧ I (arrowLatchingMap φ) :=
+  arrowLatching_iff_data I (ArrowLatchingData.ofHasPushout φ)
+
 instance (I : MorphismProperty C) [HasPushouts C] [I.IsStableUnderRetracts] :
-    (arrowRelative I).IsStableUnderRetracts where
+    I.arrowLatching.IsStableUnderRetracts where
   of_retract {f g x y} {φ ψ} h hψ := by
-    rw [arrowRelative_iff] at hψ ⊢
+    rw [arrowLatching_iff] at hψ ⊢
     have hleft : I φ.left := I.of_retract (h.map Arrow.leftFunc) hψ.1
     have hlat : I (arrowLatchingMap φ) := by
       apply I.of_retract (g := arrowLatchingMap ψ) _ hψ.2
       exact Retract.map h arrowLatchingFunctor
     exact ⟨hleft, hlat⟩
 
+end CategoryTheory.MorphismProperty
+
+namespace HomotopicalAlgebra.Projective
+
+variable {C : Type u} [Category.{v} C]
 
 /-- Extend a prescribed source lift through a relative latching square. -/
 lemma ArrowLatchingData.exists_lift {f g x y : Arrow C} {φ : f ⟶ g} {π : x ⟶ y}
@@ -195,57 +206,46 @@ lemma ArrowLatchingData.exists_lift {f g x y : Arrow C} {φ : f ⟶ g} {π : x �
   · simp only [← d.inl_corner, Category.assoc, sqR.fac_left, t, d.isPushout.inl_desc]
   · simp only [← d.inr_corner, Category.assoc, sqR.fac_left, t, d.isPushout.inr_desc]
 
-/-- Lift a relative-latching map against a levelwise map. The source lift is used to define a
-lifting problem for the relative latching map. -/
-lemma hasLiftingProperty_of_arrowRelative (I J : MorphismProperty C)
+end HomotopicalAlgebra.Projective
+
+namespace CategoryTheory.MorphismProperty
+
+open HomotopicalAlgebra.Projective
+
+variable {C : Type u} [Category.{v} C]
+
+/-- If maps in `I` lift against maps in `J`, then `I`-latching maps of arrows lift against
+levelwise `J`-maps. -/
+lemma hasLiftingProperty_of_arrowLatching (I J : MorphismProperty C)
     (hlift : ∀ {A B X Y : C} (i : A ⟶ B) (p : X ⟶ Y),
       I i → J p → HasLiftingProperty i p)
     {f g x y : Arrow C} (φ : f ⟶ g) (π : x ⟶ y)
-    (hφ : arrowRelative I φ) (hπ : J.arrow π) : HasLiftingProperty φ π := by
+    (hφ : I.arrowLatching φ) (hπ : J.arrow π) : HasLiftingProperty φ π := by
   rcases hφ with ⟨hφl, d, hd⟩
   rcases hπ with ⟨hπl, hπr⟩
   refine ⟨fun {a b} sq ↦ ?_⟩
-  let sqL : CommSq a.left φ.left π.left b.left :=
-    ⟨congrArg (fun k ↦ k.left) sq.w⟩
+  let sqL : CommSq a.left φ.left π.left b.left := ⟨congrArg (fun k ↦ k.left) sq.w⟩
   have : HasLiftingProperty φ.left π.left := hlift _ _ hφl hπl
-  let t : d.P ⟶ x.right := d.isPushout.desc a.right (sqL.lift ≫ x.hom) (by
-    rw [← a.w]
-    simpa only [Category.assoc] using
-      congrArg (fun q ↦ q ≫ x.hom) sqL.fac_left.symm)
-  have : HasLiftingProperty d.corner π.right := hlift _ _ hd hπr
-  have sqR : CommSq t d.corner π.right b.right := by
-    constructor
-    apply d.isPushout.hom_ext
-    · simp only [t, ← Category.assoc, d.isPushout.inl_desc, d.inl_corner]
-      simpa only [Arrow.comp_right] using congrArg (fun k ↦ k.right) sq.w
-    · simp only [t, ← Category.assoc, d.isPushout.inr_desc, d.inr_corner]
-      rw [Category.assoc, ← π.w, ← Category.assoc, sqL.fac_right, b.w]
-  have hright₁ : φ.right ≫ sqR.lift = a.right := by
-    simp only [← d.inl_corner, Category.assoc, sqR.fac_left, t, d.isPushout.inl_desc]
-  have hright₂ : g.hom ≫ sqR.lift = sqL.lift ≫ x.hom := by
-    simp only [← d.inr_corner, Category.assoc, sqR.fac_left, t, d.isPushout.inr_desc]
+  obtain ⟨r, hr₁, hr₂, hr₃⟩ := d.exists_lift a b sq sqL.lift sqL.fac_left sqL.fac_right
+    (hlift _ _ hd hπr)
   exact CommSq.HasLift.mk'
-    { l := Arrow.homMk sqL.lift sqR.lift hright₂.symm
+    { l := Arrow.homMk sqL.lift r hr₂.symm
       fac_left := by
         apply Arrow.hom_ext
         · exact sqL.fac_left
-        · exact hright₁
+        · exact hr₁
       fac_right := by
         apply Arrow.hom_ext
         · exact sqL.fac_right
-        · exact sqR.fac_right }
+        · exact hr₃ }
 
-/-- The projective factorization of a morphism of arrows. First factor the source component, then
-factor the map from the resulting pushout to the target. The first map is levelwise in `I` as well
-as relative for `I`. -/
-noncomputable def arrowFactorization (I J : MorphismProperty C) [HasPushouts C]
-    [HasFactorization I J] [I.IsStableUnderCobaseChange] [I.IsStableUnderComposition]
-    {f g : Arrow C} (φ : f ⟶ g) :
-    MapFactorizationData ((arrowRelative I) ⊓ I.arrow) J.arrow φ := by
+/-- The common construction underlying the weak and strengthened arrow factorizations. -/
+private noncomputable def arrowFactorizationAux (I J : MorphismProperty C) [HasPushouts C]
+    [HasFactorization I J] {f g : Arrow C} (φ : f ⟶ g) :
+    MapFactorizationData I.arrowLatching J.arrow φ := by
   let hf := factorizationData I J φ.left
   let k : pushout f.hom hf.i ⟶ g.right :=
-    pushout.desc φ.right (hf.p ≫ g.hom) (by
-      rw [← Category.assoc, hf.fac, φ.w])
+    pushout.desc φ.right (hf.p ≫ g.hom) (by rw [← Category.assoc, hf.fac, φ.w])
   let hk := factorizationData I J k
   let h : Arrow C := Arrow.mk (pushout.inr f.hom hf.i ≫ hk.i)
   let i : f ⟶ h := Arrow.homMk hf.i (pushout.inl f.hom hf.i ≫ hk.i) (by
@@ -258,82 +258,100 @@ noncomputable def arrowFactorization (I J : MorphismProperty C) [HasPushouts C]
   refine { Z := h, i := i, p := p, fac := ?_, hi := ?_, hp := ⟨hf.hp, hk.hp⟩ }
   · apply Arrow.hom_ext
     · exact hf.fac
-    · change (pushout.inl f.hom hf.i ≫ hk.i) ≫ hk.p = φ.right
+    · dsimp only [i, p, Arrow.comp_right, Arrow.homMk_right]
       rw [Category.assoc, hk.fac]
       simp [k]
-  · refine ⟨⟨hf.hi, ?_⟩, hf.hi, ?_⟩
-    · exact ⟨
-        { P := pushout f.hom hf.i
-          inl := pushout.inl f.hom hf.i
-          inr := pushout.inr f.hom hf.i
-          isPushout := .of_hasPushout _ _
-          corner := hk.i
-          inl_corner := by simp [i]
-          inr_corner := by simp [h] }, hk.hi⟩
-    · exact I.comp_mem _ _
-        (MorphismProperty.of_isPushout (.of_hasPushout f.hom hf.i) hf.hi) hk.hi
+  · exact ⟨hf.hi, ⟨
+      { P := pushout f.hom hf.i
+        inl := pushout.inl f.hom hf.i
+        inr := pushout.inr f.hom hf.i
+        isPushout := .of_hasPushout _ _
+        corner := hk.i
+        inl_corner := by simp [i]
+        inr_corner := by simp [h] }, hk.hi⟩⟩
 
-/-- Forget the additional levelwise conclusion of `arrowFactorization`. -/
-noncomputable def arrowFactorization.relative (I J : MorphismProperty C) [HasPushouts C]
+/-- The projective factorization of a morphism of arrows. The first map is both `I`-latching and
+levelwise in `I`, and the second map is levelwise in `J`. -/
+noncomputable def arrowFactorization (I J : MorphismProperty C) [HasPushouts C]
     [HasFactorization I J] [I.IsStableUnderCobaseChange] [I.IsStableUnderComposition]
-    {f g : Arrow C} (φ : f ⟶ g) : MapFactorizationData (arrowRelative I) J.arrow φ :=
-  let d := arrowFactorization I J φ
-  { Z := d.Z, i := d.i, p := d.p, fac := d.fac, hi := d.hi.1, hp := d.hp }
+    {f g : Arrow C} (φ : f ⟶ g) :
+    MapFactorizationData (I.arrowLatching ⊓ I.arrow) J.arrow φ := by
+  let d := arrowFactorizationAux I J φ
+  refine { Z := d.Z, i := d.i, p := d.p, fac := d.fac, hi := ⟨d.hi, ?_⟩, hp := d.hp }
+  dsimp only [d, arrowFactorizationAux]
+  exact ⟨(factorizationData I J φ.left).hi, I.comp_mem _ _
+    (MorphismProperty.of_isPushout (.of_hasPushout f.hom (factorizationData I J φ.left).i)
+      (factorizationData I J φ.left).hi) (factorizationData I J _).hi⟩
 
-instance (I J : MorphismProperty C) [HasPushouts C]
-    [HasFactorization I J] [I.IsStableUnderCobaseChange] [I.IsStableUnderComposition] :
-    HasFactorization (arrowRelative I) J.arrow where
-  nonempty_mapFactorizationData φ := ⟨arrowFactorization.relative I J φ⟩
+instance (I J : MorphismProperty C) [HasPushouts C] [HasFactorization I J] :
+    HasFactorization I.arrowLatching J.arrow where
+  nonempty_mapFactorizationData φ := ⟨arrowFactorizationAux I J φ⟩
 
+end CategoryTheory.MorphismProperty
 
-instance (W : MorphismProperty C) [W.IsStableUnderComposition] :
-    W.arrow.IsStableUnderComposition where
-  comp_mem f g hf hg := by
-    constructor
-    · simpa only [Arrow.comp_left] using W.comp_mem f.left g.left hf.1 hg.1
-    · simpa only [Arrow.comp_right] using W.comp_mem f.right g.right hf.2 hg.2
+namespace HomotopicalAlgebra.Projective
 
-instance (W W' : MorphismProperty C) [W.HasOfPostcompProperty W'] :
-    W.arrow.HasOfPostcompProperty W'.arrow where
-  of_postcomp f g hg hfg :=
-    ⟨W.of_postcomp f.left g.left hg.1 hfg.1, W.of_postcomp f.right g.right hg.2 hfg.2⟩
+open scoped HomotopicalAlgebra.Projective
 
-instance (W W' : MorphismProperty C) [W.HasOfPrecompProperty W'] :
-    W.arrow.HasOfPrecompProperty W'.arrow where
-  of_precomp f g hf hfg :=
-    ⟨W.of_precomp f.left g.left hf.1 hfg.1, W.of_precomp f.right g.right hf.2 hfg.2⟩
+variable {C : Type u} [Category.{v} C]
 
-instance (W : MorphismProperty C) [W.HasTwoOutOfThreeProperty] :
-    W.arrow.HasTwoOutOfThreeProperty where
+section WeakEquivalences
 
-instance (W : MorphismProperty C) [W.IsStableUnderRetracts] :
-    W.arrow.IsStableUnderRetracts where
-  of_retract h hw :=
-    ⟨W.of_retract (h.map Arrow.leftFunc) hw.1, W.of_retract (h.map Arrow.rightFunc) hw.2⟩
+variable [CategoryWithWeakEquivalences C]
 
-section Model
-
-variable [ModelCategory C]
-
-instance categoryWithWeakEquivalencesArrow : CategoryWithWeakEquivalences (Arrow C) where
+/-- Weak equivalences of arrows are defined levelwise. -/
+scoped instance categoryWithWeakEquivalencesArrow : CategoryWithWeakEquivalences (Arrow C) where
   weakEquivalences := (weakEquivalences C).arrow
-
-instance categoryWithFibrationsArrow : CategoryWithFibrations (Arrow C) where
-  fibrations := (fibrations C).arrow
-
-/-- Projective cofibrations are initially described by their left lifting property against
-levelwise trivial fibrations. They are identified with relative-latching cofibrations below. -/
-instance categoryWithCofibrationsArrow : CategoryWithCofibrations (Arrow C) where
-  cofibrations := ((trivialFibrations C).arrow).llp
 
 lemma weakEquivalences_arrow_def :
     weakEquivalences (Arrow C) = (weakEquivalences C).arrow := rfl
 
+instance [(weakEquivalences C).HasTwoOutOfThreeProperty] :
+    (weakEquivalences (Arrow C)).HasTwoOutOfThreeProperty := by
+  rw [weakEquivalences_arrow_def]
+  infer_instance
+
+/-- A map of arrows is a weak equivalence exactly when both components are weak equivalences. -/
+@[simp]
+lemma weakEquivalence_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
+    WeakEquivalence φ ↔ WeakEquivalence φ.left ∧ WeakEquivalence φ.right := by
+  simp only [weakEquivalence_iff, weakEquivalences_arrow_def]
+  exact Iff.rfl
+
+end WeakEquivalences
+
+section Fibrations
+
+variable [CategoryWithFibrations C]
+
+/-- Fibrations of arrows are defined levelwise. -/
+scoped instance categoryWithFibrationsArrow : CategoryWithFibrations (Arrow C) where
+  fibrations := (fibrations C).arrow
+
 lemma fibrations_arrow_def : fibrations (Arrow C) = (fibrations C).arrow := rfl
+
+/-- A map of arrows is a fibration exactly when both components are fibrations. -/
+@[simp]
+lemma fibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
+    Fibration φ ↔ Fibration φ.left ∧ Fibration φ.right := by
+  simp only [fibration_iff, fibrations_arrow_def]
+  exact Iff.rfl
+
+end Fibrations
+
+section TrivialFibrations
+
+variable [CategoryWithWeakEquivalences C] [CategoryWithFibrations C]
+
+/-- Projective cofibrations are initially defined by their left lifting property against levelwise
+trivial fibrations; `cofibration_arrow_iff` gives their latching characterization. -/
+scoped instance categoryWithCofibrationsArrow : CategoryWithCofibrations (Arrow C) where
+  cofibrations := ((trivialFibrations C).arrow).llp
 
 lemma cofibrations_arrow_def :
     cofibrations (Arrow C) = ((trivialFibrations C).arrow).llp := rfl
 
+/-- A map of arrows is a trivial fibration exactly when both components are trivial fibrations. -/
 lemma trivialFibrations_arrow_eq :
     trivialFibrations (Arrow C) = (trivialFibrations C).arrow := by
   ext X Y φ
@@ -343,73 +361,124 @@ lemma trivialFibrations_arrow_eq :
   · rintro ⟨⟨hfX, hwX⟩, hfY, hwY⟩
     exact ⟨⟨hfX, hfY⟩, hwX, hwY⟩
 
-lemma cofibrations_arrow_eq_relative :
-    cofibrations (Arrow C) = arrowRelative (cofibrations C) := by
-  change ((trivialFibrations C).arrow).llp = _
+end TrivialFibrations
+
+/-- Every component of the initial arrow is initial. -/
+private noncomputable def initialArrowObjIsInitial [HasInitial C]
+    (F : Arrow C ⥤ C) [PreservesColimit (Functor.empty _) F] :
+    IsInitial (F.obj (⊥_ (Arrow C))) :=
+  initialIsInitial.isInitialObj F (⊥_ (Arrow C))
+
+/-- The initial-arrow latching square has the target source as its pushout. -/
+private noncomputable def initialArrowData [HasInitial C] (f : Arrow C) :
+    ArrowLatchingData (initial.to f) where
+  P := f.left
+  inl := (initialArrowObjIsInitial Arrow.rightFunc).to f.left
+  inr := 𝟙 _
+  isPushout := by
+    have : IsIso (⊥_ (Arrow C)).hom :=
+      isIso_of_isInitial (initialArrowObjIsInitial Arrow.leftFunc)
+        (initialArrowObjIsInitial Arrow.rightFunc) _
+    exact IsPushout.of_horiz_isIso
+      ⟨(initialArrowObjIsInitial Arrow.leftFunc).hom_ext _ _⟩
+  corner := f.hom
+  inl_corner := (initialArrowObjIsInitial Arrow.rightFunc).hom_ext _ _
+  inr_corner := by simp
+
+private lemma arrowLatching_initial_iff [HasInitial C]
+    (I : MorphismProperty C) [I.RespectsIso] (f : Arrow C) :
+    I.arrowLatching (initial.to f) ↔ I (initial.to f).left ∧ I f.hom := by
+  simpa only [initialArrowData, Arrow.homMk_left] using
+    (MorphismProperty.arrowLatching_iff_data I (initialArrowData f))
+
+section Model
+
+variable [ModelCategory C]
+
+/-- Projective cofibrations of arrows are the maps satisfying the cofibration latching condition. -/
+lemma cofibrations_arrow_eq_arrowLatching :
+    cofibrations (Arrow C) = (cofibrations C).arrowLatching := by
+  rw [cofibrations_arrow_def]
   apply llp_eq_of_le_llp_of_hasFactorization_of_isStableUnderRetracts
   intro f g φ hφ x y π hπ
-  exact hasLiftingProperty_of_arrowRelative _ _
+  exact hasLiftingProperty_of_arrowLatching _ _
     (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
 
 instance : IsWeakFactorizationSystem (cofibrations (Arrow C))
     (trivialFibrations (Arrow C)) := by
-  rw [cofibrations_arrow_eq_relative, trivialFibrations_arrow_eq]
+  rw [cofibrations_arrow_eq_arrowLatching, trivialFibrations_arrow_eq]
   apply IsWeakFactorizationSystem.mk'
   intro f g x y φ π hφ hπ
-  exact hasLiftingProperty_of_arrowRelative _ _
+  exact hasLiftingProperty_of_arrowLatching _ _
     (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
 
-lemma trivialCofibrations_arrow_eq_relative :
-    trivialCofibrations (Arrow C) = arrowRelative (trivialCofibrations C) := by
+/-- A map of arrows is a projective trivial cofibration exactly when its source component and
+relative latching map are trivial cofibrations. -/
+lemma trivialCofibrations_arrow_eq_arrowLatching :
+    trivialCofibrations (Arrow C) = (trivialCofibrations C).arrowLatching := by
   ext f g φ
-  change cofibrations (Arrow C) φ ∧ (weakEquivalences C).arrow φ ↔ _
-  rw [cofibrations_arrow_eq_relative, arrowRelative_iff, arrowRelative_iff]
+  rw [mem_trivialCofibrations_iff, cofibration_iff, weakEquivalence_iff,
+    cofibrations_arrow_eq_arrowLatching, weakEquivalences_arrow_def,
+    arrowLatching_iff, arrowLatching_iff]
   constructor
   · rintro ⟨⟨hcl, hcc⟩, hwl, hwr⟩
     have hinl : trivialCofibrations C (pushout.inl f.hom φ.left) :=
       MorphismProperty.of_isPushout (.of_hasPushout f.hom φ.left) ⟨hcl, hwl⟩
     have hcomp : weakEquivalences C (pushout.inl f.hom φ.left ≫ arrowLatchingMap φ) := by
-      rw [arrowLatchingMap_inl]
+      rw [inl_arrowLatchingMap]
       exact hwr
     exact ⟨⟨hcl, hwl⟩, hcc, (weakEquivalences C).of_precomp _ _ hinl.2 hcomp⟩
   · rintro ⟨hl, hc⟩
     have hinl : trivialCofibrations C (pushout.inl f.hom φ.left) :=
       MorphismProperty.of_isPushout (.of_hasPushout f.hom φ.left) hl
     have hwr : weakEquivalences C φ.right := by
-      rw [← arrowLatchingMap_inl φ]
+      rw [← inl_arrowLatchingMap φ]
       exact (weakEquivalences C).comp_mem _ _ hinl.2 hc.2
     exact ⟨⟨hl.1, hc.1⟩, hl.2, hwr⟩
 
 instance : IsWeakFactorizationSystem (trivialCofibrations (Arrow C))
     (fibrations (Arrow C)) := by
-  rw [trivialCofibrations_arrow_eq_relative, fibrations_arrow_def]
+  rw [trivialCofibrations_arrow_eq_arrowLatching, fibrations_arrow_def]
   apply IsWeakFactorizationSystem.mk'
   intro f g x y φ π hφ hπ
-  exact hasLiftingProperty_of_arrowRelative _ _
+  exact hasLiftingProperty_of_arrowLatching _ _
     (fun i p hi hp ↦ hasLiftingProperty_of_wfs i p hi hp) φ π hφ hπ
 
-instance : (weakEquivalences (Arrow C)).HasTwoOutOfThreeProperty := by
-  rw [weakEquivalences_arrow_def]
-  infer_instance
-
 /-- The projective model structure on the category of arrows. -/
-instance ModelCategory.arrow : ModelCategory (Arrow C) := ModelCategory.mk' (Arrow C)
-
-lemma weakEquivalence_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
-    WeakEquivalence φ ↔ WeakEquivalence φ.left ∧ WeakEquivalence φ.right := by
-  simp only [weakEquivalence_iff, weakEquivalences_arrow_def]
-  exact Iff.rfl
-
-lemma fibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
-    Fibration φ ↔ Fibration φ.left ∧ Fibration φ.right := by
-  simp only [fibration_iff, fibrations_arrow_def]
-  exact Iff.rfl
+scoped instance modelCategoryArrow : ModelCategory (Arrow C) := ModelCategory.mk' (Arrow C)
 
 /-- A map of arrows is a projective cofibration exactly when its source component and its actual
 relative-latching map are cofibrations. -/
+@[simp]
 lemma cofibration_arrow_iff {f g : Arrow C} (φ : f ⟶ g) :
     Cofibration φ ↔ Cofibration φ.left ∧ Cofibration (arrowLatchingMap φ) := by
-  simp only [cofibration_iff, cofibrations_arrow_eq_relative, arrowRelative_iff]
+  simp only [cofibration_iff, cofibrations_arrow_eq_arrowLatching, arrowLatching_iff]
+
+/-- The target component of a projective cofibration of arrows is a cofibration. -/
+lemma cofibration_arrow_right {f g : Arrow C} (φ : f ⟶ g) (hφ : Cofibration φ) :
+    Cofibration φ.right := by
+  rw [cofibration_iff] at hφ ⊢
+  rw [cofibrations_arrow_eq_arrowLatching, arrowLatching_iff] at hφ
+  rw [← inl_arrowLatchingMap φ]
+  exact (cofibrations C).comp_mem _ _
+    (MorphismProperty.of_isPushout (.of_hasPushout f.hom φ.left) hφ.1) hφ.2
+
+/-- An arrow is projectively cofibrant exactly when its source is cofibrant and its map is a
+cofibration. -/
+@[simp high]
+lemma isCofibrant_arrow_iff (f : Arrow C) :
+    IsCofibrant f ↔ IsCofibrant f.left ∧ Cofibration f.hom := by
+  have h0 := initialArrowObjIsInitial (C := C) Arrow.leftFunc
+  rw [isCofibrant_iff, cofibration_iff, cofibrations_arrow_eq_arrowLatching,
+    arrowLatching_initial_iff]
+  constructor
+  · rintro ⟨hleft, hhom⟩
+    exact ⟨(isCofibrant_iff_of_isInitial ((initial.to f).left) h0).2
+      ((cofibration_iff _).2 hleft), (cofibration_iff _).2 hhom⟩
+  · rintro ⟨hleft, hhom⟩
+    exact ⟨(cofibration_iff _).1
+      ((isCofibrant_iff_of_isInitial ((initial.to f).left) h0).1 hleft),
+      (cofibration_iff _).1 hhom⟩
 
 end Model
 

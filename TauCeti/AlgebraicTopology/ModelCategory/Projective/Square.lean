@@ -6,16 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.ModelCategory.Projective.Arrow
+public import Mathlib.AlgebraicTopology.ModelCategory.Transport
+public import Mathlib.CategoryTheory.Square
 
 /-!
 # The projective model structure on commutative squares
 
-A commutative square is an object of `Arrow (Arrow C)`. Iterating the projective arrow construction
-therefore gives the projective model structure on commutative squares, with levelwise weak
-equivalences and fibrations at all four vertices.
+The projective model structure on `Square C` is transported from `Arrow (Arrow C)` through
+`Square.arrowArrowEquivalence`. Weak equivalences and fibrations are levelwise at all four
+vertices. Cofibrations and cofibrant objects have characterizations inherited from the two arrow
+constructions.
+
+## References
+
+* D.-C. Cisinski, *Higher Categories and Homotopical Algebra*, Remark 2.3.24.
 -/
 
-@[expose] public section
+public section
 
 open CategoryTheory Limits MorphismProperty
 
@@ -23,27 +30,133 @@ universe v u
 
 namespace HomotopicalAlgebra.Projective
 
-/-- The category of commutative squares in `C`. -/
-abbrev CommutativeSquare (C : Type u) [Category.{v} C] := Arrow (Arrow C)
+open scoped HomotopicalAlgebra.Projective
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
+variable {C : Type u} [Category.{v} C]
 
-/-- The projective model structure on commutative squares, obtained by iterating the arrow
-construction. -/
-@[instance_reducible]
-def ModelCategory.square : ModelCategory (CommutativeSquare C) := inferInstance
+section WeakEquivalences
 
-lemma weakEquivalence_square_iff {S T : CommutativeSquare C} (φ : S ⟶ T) :
+variable [CategoryWithWeakEquivalences C]
+
+/-- Weak equivalences of squares are the inverse images of those on iterated arrows. -/
+scoped instance categoryWithWeakEquivalencesSquare : CategoryWithWeakEquivalences (Square C) where
+  weakEquivalences :=
+    (weakEquivalences (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor
+
+lemma weakEquivalences_square_def : weakEquivalences (Square C) =
+    (weakEquivalences (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor := rfl
+
+/-- A map of squares is a weak equivalence exactly when all four vertex maps are weak
+equivalences. -/
+@[simp]
+lemma weakEquivalence_square_iff {S T : Square C} (φ : S ⟶ T) :
     WeakEquivalence φ ↔
-      (WeakEquivalence φ.left.left ∧ WeakEquivalence φ.left.right) ∧
-      (WeakEquivalence φ.right.left ∧ WeakEquivalence φ.right.right) := by
-  rw [weakEquivalence_arrow_iff, weakEquivalence_arrow_iff φ.left,
-    weakEquivalence_arrow_iff φ.right]
+      (WeakEquivalence φ.τ₁ ∧ WeakEquivalence φ.τ₃) ∧
+      (WeakEquivalence φ.τ₂ ∧ WeakEquivalence φ.τ₄) := by
+  calc
+    WeakEquivalence φ ↔ WeakEquivalence (Square.arrowArrowEquivalence.functor.map φ) := by
+      rw [weakEquivalence_iff, weakEquivalences_square_def, weakEquivalence_iff]
+      rfl
+    _ ↔ _ := by
+      simp only [weakEquivalence_arrow_iff]
+      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
+      rfl
 
-lemma fibration_square_iff {S T : CommutativeSquare C} (φ : S ⟶ T) :
+end WeakEquivalences
+
+section Fibrations
+
+variable [CategoryWithFibrations C]
+
+/-- Fibrations of squares are the inverse images of those on iterated arrows. -/
+scoped instance categoryWithFibrationsSquare : CategoryWithFibrations (Square C) where
+  fibrations :=
+    (fibrations (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor
+
+lemma fibrations_square_def : fibrations (Square C) =
+    (fibrations (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor := rfl
+
+/-- A map of squares is a fibration exactly when all four vertex maps are fibrations. -/
+@[simp]
+lemma fibration_square_iff {S T : Square C} (φ : S ⟶ T) :
     Fibration φ ↔
-      (Fibration φ.left.left ∧ Fibration φ.left.right) ∧
-      (Fibration φ.right.left ∧ Fibration φ.right.right) := by
-  rw [fibration_arrow_iff, fibration_arrow_iff φ.left, fibration_arrow_iff φ.right]
+      (Fibration φ.τ₁ ∧ Fibration φ.τ₃) ∧
+      (Fibration φ.τ₂ ∧ Fibration φ.τ₄) := by
+  calc
+    Fibration φ ↔ Fibration (Square.arrowArrowEquivalence.functor.map φ) := by
+      rw [fibration_iff, fibrations_square_def, fibration_iff]
+      rfl
+    _ ↔ _ := by
+      simp only [fibration_arrow_iff]
+      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
+      rfl
+
+end Fibrations
+
+section Cofibrations
+
+variable [CategoryWithWeakEquivalences C] [CategoryWithFibrations C]
+
+/-- Projective cofibrations of squares are the inverse images of those on iterated arrows. -/
+scoped instance categoryWithCofibrationsSquare : CategoryWithCofibrations (Square C) where
+  cofibrations :=
+    (cofibrations (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor
+
+lemma cofibrations_square_def : cofibrations (Square C) =
+    (cofibrations (Arrow (Arrow C))).inverseImage Square.arrowArrowEquivalence.functor := rfl
+
+end Cofibrations
+
+section Model
+
+variable [ModelCategory C]
+
+/-- The projective model structure on squares, transported through the iterated-arrow
+equivalence. -/
+scoped instance modelCategorySquare : ModelCategory (Square C) :=
+  ModelCategory.transport Square.arrowArrowEquivalence rfl rfl rfl
+
+/-- A map of squares is a projective cofibration exactly when its top-left component and the two
+successive relative-latching maps are cofibrations. -/
+@[simp]
+lemma cofibration_square_iff {S T : Square C} (φ : S ⟶ T) :
+    Cofibration φ ↔ Cofibration φ.τ₁ ∧
+      Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.map φ).left) ∧
+      Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.map φ)) := by
+  calc
+    Cofibration φ ↔ Cofibration (Square.arrowArrowEquivalence.functor.map φ) := by
+      rw [cofibration_iff, cofibrations_square_def, cofibration_iff]
+      rfl
+    _ ↔ _ := by
+      rw [cofibration_arrow_iff (Square.arrowArrowEquivalence.functor.map φ),
+        cofibration_arrow_iff (Square.arrowArrowEquivalence.functor.map φ).left]
+      dsimp only [Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.homMk]
+      simp only [and_assoc]
+
+/-- A square is projectively cofibrant exactly when its top-left object is cofibrant, its left and
+top maps are cofibrations, and the relative latching map to its bottom-right object is a
+cofibration. -/
+@[simp high]
+lemma isCofibrant_square_iff (S : Square C) :
+    IsCofibrant S ↔ (IsCofibrant S.X₁ ∧ Cofibration S.f₁₃) ∧
+      (Cofibration S.f₁₂ ∧
+        Cofibration (arrowLatchingMap (Square.arrowArrowEquivalence.functor.obj S).hom)) := by
+  let E := Square.arrowArrowEquivalence (C := C)
+  have hE : IsInitial (E.functor.obj (⊥_ (Square C))) :=
+    initialIsInitial.isInitialObj E.functor (⊥_ (Square C))
+  calc
+    IsCofibrant S ↔ Cofibration (E.functor.map (initial.to S)) := by
+      rw [isCofibrant_iff, cofibration_iff, cofibrations_square_def, cofibration_iff]
+      rfl
+    _ ↔ IsCofibrant (E.functor.obj S) :=
+      (isCofibrant_iff_of_isInitial (E.functor.map (initial.to S)) hE).symm
+    _ ↔ IsCofibrant (E.functor.obj S).left ∧ Cofibration (E.functor.obj S).hom :=
+      isCofibrant_arrow_iff _
+    _ ↔ _ := by
+      rw [isCofibrant_arrow_iff, cofibration_arrow_iff (E.functor.obj S).hom]
+      dsimp only [E, Square.arrowArrowEquivalence, Square.toArrowArrowFunctor, Arrow.mk]
+      rfl
+
+end Model
 
 end HomotopicalAlgebra.Projective
