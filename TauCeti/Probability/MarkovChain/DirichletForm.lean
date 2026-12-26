@@ -89,8 +89,9 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_sq_le_variance_mul_variance_of_poisson`: for
   such `g`, `E(g)² ≤ Var_π g · Var_π f`.
 * `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
-  whose rows are `π` is the variance under `π`, and
-  `ProbabilityTheory.Kernel.spectralGap_const_kernel`: its spectral gap is `1`.
+  whose rows are `π` is the variance under `π`.
+* `ProbabilityTheory.Kernel.spectralGap_const`: the kernel all of whose rows are `π` has spectral
+  gap `1` unless `π` is a point mass.
 * `ProbabilityTheory.Kernel.dirichletForm_bool`: the Dirichlet form of a kernel on `Bool`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
@@ -614,15 +615,6 @@ theorem le_spectralGap {c : ℝ} (h : ∃ f : S → ℝ, Var[f; π] ≠ 0)
   obtain ⟨f, hf⟩ := h
   exact le_csInf ⟨_, f, hf, rfl⟩ fun _ ⟨g, hg, hgc⟩ => hgc ▸ hc g hg
 
-/-- The chain of independent draws from a probability measure `π` has spectral gap `1`, as soon as
-some function has nonzero variance. -/
-theorem spectralGap_const_kernel [MeasurableSingletonClass S] [IsProbabilityMeasure π]
-    (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 := by
-  obtain ⟨f, hf⟩ := h
-  refine le_antisymm ?_ (le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
-  · simpa [hf] using spectralGap_le_dirichletForm_div_variance (κ := Kernel.const S π) hf
-  · rw [dirichletForm_const_kernel, div_self hg]
-
 /-- If every function has variance `0`, the spectral gap is the junk value `0`. -/
 theorem spectralGap_eq_zero_of_forall_variance_eq_zero (h : ∀ f : S → ℝ, Var[f; π] = 0) :
     κ.spectralGap π = 0 := by
@@ -728,6 +720,14 @@ theorem exists_dirichletForm_div_variance_eq_spectralGap [MeasurableSingletonCla
     rw [hf, div_one]
     exact (hmin huK).trans hle
   · exact spectralGap_le_dirichletForm_div_variance (by simp [hf])
+
+/-- If the probability measure `π` is not a point mass, the kernel all of whose rows are `π`, the
+chain of independent draws from `π`, has spectral gap `1`. -/
+theorem spectralGap_const [MeasurableSingletonClass S] (π : Measure S) [IsProbabilityMeasure π]
+    (hπ : ∀ x, π.real {x} < 1) : (Kernel.const S π).spectralGap π = 1 := by
+  obtain ⟨f, hf, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := Kernel.const S π)
+    (TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one π hπ)
+  rw [← hγ, dirichletForm_const_kernel, div_self hf]
 
 /-- For a Markov kernel with invariant finite measure `π`, the spectral gap is at most `2`. -/
 theorem Invariant.spectralGap_le_two [MeasurableSingletonClass S] [IsMarkovKernel κ]

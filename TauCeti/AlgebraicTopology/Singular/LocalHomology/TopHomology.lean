@@ -217,14 +217,6 @@ theorem mem_range_localHomologySystemCone_π_app_iff [CompactSpace M] {n : ℕ}
     -- and by zero elsewhere.
     let p {y : FundamentalGroupoid M} (h : Joined x.as y.as) : x ⟶ y :=
       Path.Homotopic.Quotient.mk h.somePath
-    have hp {y y' : FundamentalGroupoid M} (h : Joined x.as y.as) (h' : Joined x.as y'.as)
-        (f : y ⟶ y') :
-        localHomologyTransport N M E n f (localHomologyTransport N M E n (p h) z) =
-          localHomologyTransport N M E n (p h') z := by
-      -- `p h ≫ f` is the loop `p h ≫ f ≫ inv (p h')` at `x`, followed by `p h'`.
-      have hf : p h ≫ f = (p h ≫ f ≫ inv (p h')) ≫ p h' := by simp
-      rw [← ConcreteCategory.comp_apply, ← localHomologyTransport_comp, hf,
-        localHomologyTransport_comp, ConcreteCategory.comp_apply, hz]
     obtain ⟨γ, hγ, -⟩ := existsUnique_localHomologyRestriction_eq_of_invariant N hn
       isCompact_univ
       (fun y ↦ if h : Joined x.as y then
@@ -234,7 +226,7 @@ theorem mem_range_localHomologySystemCone_π_app_iff [CompactSpace M] {n : ℕ}
         by_cases h : Joined x.as y.as
         · have h' := h.trans hyy'
           simp only [h, h', dite_true]
-          exact hp h h' f
+          exact localHomologyTransport_localHomologyTransport_of_forall_loop N hz (p h) (p h') f
         · have h' : ¬ Joined x.as y'.as := fun h' ↦ h (h'.trans hyy'.symm)
           simp only [h, h', dite_false, map_zero]
     refine ⟨γ, (hγ x.as (mem_univ _)).trans ?_⟩

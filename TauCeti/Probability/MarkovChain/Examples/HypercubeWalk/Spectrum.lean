@@ -210,8 +210,7 @@ theorem spectralGap_hypercubeWalk :
     rw [uniformOn_univ_real_singleton, Fintype.card_bool]
     norm_num
   rw [uniformOn_univ_pi, hypercubeWalk_eq_coordinateKernel,
-    Kernel.spectralGap_coordinateKernel _ _ _ fun _ ↦ hbool, Kernel.spectralGap_const_kernel
-      (TauCeti.exists_variance_ne_zero_of_forall_measureReal_singleton_lt_one _ hbool)]
+    Kernel.spectralGap_coordinateKernel _ _ _ fun _ ↦ hbool, Kernel.spectralGap_const _ hbool]
   simp
 
 /-- **The bottleneck ratio of the hypercube walk** is `1/(2n)`, for `n ≥ 1`: half the spectral gap,

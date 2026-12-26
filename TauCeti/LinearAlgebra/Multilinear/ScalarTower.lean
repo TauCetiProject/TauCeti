@@ -20,6 +20,9 @@ scalar tower, so do the pointwise actions on the multilinear maps. For instance,
 multilinear maps.
 
 This mirrors the corresponding instance for continuous multilinear maps in Mathlib.
+
+`LinearMap.compMultilinearMapₗOfRestrictScalars` bundles postcomposition on `k`-multilinear
+maps by an `R`-linear map as an `R`-linear map, when `R`-linear maps can be restricted to `k`.
 -/
 
 public section
@@ -37,3 +40,27 @@ instance [SMul S T] [IsScalarTower S T N] : IsScalarTower S T ((Π i, M₁ i) �
   FunLike.isScalarTower
 
 end MultilinearMap
+
+namespace LinearMap
+
+variable {k R : Type*} [Semiring k] [Semiring R] {ι : Type*} {M : ι → Type*} {N P : Type*}
+  [∀ i, AddCommMonoid (M i)] [∀ i, Module k (M i)] [AddCommMonoid N] [AddCommMonoid P]
+  [Module k N] [Module k P] [Module R N] [Module R P] [SMulCommClass k R N]
+  [SMulCommClass k R P] [CompatibleSMul N P k R]
+
+variable (k) in
+/-- Postcomposition by an `R`-linear map, acting on `k`-multilinear maps through its restriction
+of scalars, is linear for the pointwise `R`-module structures. -/
+def compMultilinearMapₗOfRestrictScalars (f : N →ₗ[R] P) :
+    ((Π i, M i) →ₘₗ[k] N) →ₗ[R] (Π i, M i) →ₘₗ[k] P where
+  toFun := (f.restrictScalars k).compMultilinearMap
+  map_add' := (f.restrictScalars k).compMultilinearMap_add
+  map_smul' := fun r g ↦ MultilinearMap.ext fun a ↦ f.map_smul r (g a)
+
+/-- The bundled postcomposition applies the scalar restriction of the coefficient map. -/
+@[simp]
+theorem compMultilinearMapₗOfRestrictScalars_apply (f : N →ₗ[R] P) (g : (Π i, M i) →ₘₗ[k] N) :
+    f.compMultilinearMapₗOfRestrictScalars k g = (f.restrictScalars k).compMultilinearMap g :=
+  (rfl)
+
+end LinearMap

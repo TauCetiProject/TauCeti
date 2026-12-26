@@ -52,7 +52,9 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
-* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_GL_smul`: compatibility with `GL ι (B[1/n])`,
+  in particular with the multiples `n^k Λ`
+  (`TauCeti.ProjectiveLattice.awayNatCastBaseChange_scalar_smul`).
 * `TauCeti.ProjectiveLattice.smul_mem_awayNatCastBaseChange`,
   `TauCeti.ProjectiveLattice.IsBoundedBy.awayNatCastBaseChange`: pole bounds are preserved.
 
@@ -75,6 +77,14 @@ theorem Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap {R S : Type
     ⇑((awayNatCastSemilinearMap n f).compLeftSemilinear ι) = (awayNatCastMap n f).compLeft ι := by
   funext v i
   simp
+
+/-- The coordinatewise map of `Localization.awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
+theorem Localization.compLeft_awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) {ι : Type*} (r : R) (v : ι → Localization.Away (n : R)) :
+    (awayNatCastMap n f).compLeft ι (r • v) = f r • (awayNatCastMap n f).compLeft ι v := by
+  simpa only [coe_compLeftSemilinear_awayNatCastSemilinearMap] using
+    map_smulₛₗ ((awayNatCastSemilinearMap n f).compLeftSemilinear ι) r v
 
 /-- The coordinatewise map of `Localization.awayNatCastMap n (RingHom.id R)` is the identity. -/
 theorem Localization.coe_compLeft_awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ)
@@ -312,6 +322,17 @@ theorem awayNatCastBaseChange_GL_smul [Fintype ι] [DecidableEq ι]
   have := Localization.isScalarTower_awayNatCastMap n f
   have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact baseChange_GL_smul (B' := B') (Submonoid.powers (n : B)) g Λ
+
+/-- Base change along `f : B →+* B'` carries the multiple `n^k Λ` of a lattice `Λ` to the multiple
+`n^k` of its base change. -/
+theorem awayNatCastBaseChange_scalar_smul [Fintype ι] [DecidableEq ι] (k : ℤ)
+    (hB : IsUnit (algebraMap B (Localization.Away (n : B)) n))
+    (hB' : IsUnit (algebraMap B' (Localization.Away (n : B')) n))
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    (GeneralLinearGroup.scalar ι (hB.unit ^ k) • Λ).awayNatCastBaseChange f =
+      GeneralLinearGroup.scalar ι (hB'.unit ^ k) • Λ.awayNatCastBaseChange f := by
+  rw [awayNatCastBaseChange_GL_smul, GeneralLinearGroup.map_scalar, map_zpow,
+    Localization.unitsMap_awayNatCastMap_unit n f hB hB']
 
 /-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change along `f` is bounded by
 `f s`. -/

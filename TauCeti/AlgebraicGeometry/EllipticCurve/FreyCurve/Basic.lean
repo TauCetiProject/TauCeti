@@ -54,6 +54,8 @@ the odd entries if necessary puts it in the `a` position. Then `A = aᵖ ≡ -1 
 
 ## Main results
 
+* `TauCeti.equation_freyCurve_iff`: the affine points are the solutions of
+  `y² = x (x - A) (x + B)`.
 * `TauCeti.freyCurve_Δ` and `TauCeti.freyCurve_c₄`: `Δ = 16 A² B² (A + B)²` and
   `c₄ = 16 (A² + A B + B²)`; `TauCeti.freyCurve_Δ_eq_mul_sq` writes `Δ = 16 (A B (A + B))²`.
 * `TauCeti.isElliptic_freyCurve_iff` and `TauCeti.isElliptic_freyCurve_iff_ne_zero`: the curve is
@@ -126,6 +128,13 @@ variable (A B : R)
 @[simp] theorem freyCurve_a₃ : (freyCurve A B).a₃ = 0 := (rfl)
 @[simp] theorem freyCurve_a₄ : (freyCurve A B).a₄ = -(A * B) := (rfl)
 @[simp] theorem freyCurve_a₆ : (freyCurve A B).a₆ = 0 := (rfl)
+
+/-- The affine points of the Frey curve are the solutions of `y² = x (x - A) (x + B)`. -/
+theorem equation_freyCurve_iff (x y : R) :
+    (freyCurve A B).toAffine.Equation x y ↔ y ^ 2 = x * (x - A) * (x + B) := by
+  rw [Affine.equation_iff]
+  simp only [freyCurve_a₁, freyCurve_a₂, freyCurve_a₃, freyCurve_a₄, freyCurve_a₆]
+  constructor <;> intro h <;> linear_combination h
 
 @[simp]
 theorem freyCurve_b₂ : (freyCurve A B).b₂ = 4 * (B - A) := by

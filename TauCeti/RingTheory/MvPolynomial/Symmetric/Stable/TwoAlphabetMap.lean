@@ -59,6 +59,10 @@ turns `κ` into the specialization `TauCeti.SymmetricFunction.splitSpecializatio
   `TauCeti.SymmetricFunction.homogeneousComponent_twoAlphabetSum_of_odd`: the homogeneous
   components of `∑ₙ κ(zₙ)` are `κ(zₙ)` in degree `2n`, and `0` in odd degrees.
 * `TauCeti.SymmetricFunction.hasSum_twoAlphabetSum`: the sum `∑ₙ κ(zₙ)` converges coefficientwise.
+* `TauCeti.SymmetricFunction.hasSum_twoAlphabetSum_of_sum_tmul_eq`: its expansions from expressions
+  of the `zₙ` as sums of pure tensors.
+* `TauCeti.SymmetricFunction.homogeneousComponentSeries_twoAlphabetSum`: the sum `∑ₙ κ(zₙ)` with the
+  degree recorded by a new variable.
 * `TauCeti.SymmetricFunction.homogeneousComponentSeries_killCompl_twoAlphabetSum`: the restriction
   of `∑ₙ κ(zₙ)` to two finite alphabets, with the degree recorded by a new variable.
 
@@ -106,9 +110,7 @@ theorem coeff_sumElim_twoAlphabetMap_tmul (f g : SymmetricFunction R) (s t : ℕ
     MvPowerSeries.coeff (s.sumElim t) (twoAlphabetMap R (f ⊗ₜ g)) =
       MvPowerSeries.coeff s (toMvPowerSeries R f) *
         MvPowerSeries.coeff t (toMvPowerSeries R g) := by
-  rw [twoAlphabetMap_tmul, ← MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename _ _
-    (e₁ := Function.Embedding.inl) (e₂ := Function.Embedding.inr) (by simp)]
-  simp [← Finsupp.sumElim_add]
+  rw [twoAlphabetMap_tmul, MvPowerSeries.coeff_sumElim_rename_inl_mul_rename_inr]
 
 /-- **The two-alphabet map restricts to the split specializations**: setting to zero the variables
 of `κ(z)` outside `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` gives the specialization of `z` to these two
@@ -294,6 +296,45 @@ theorem hasSum_twoAlphabetSum [TopologicalSpace R]
   contrapose! hn
   exact (degree_eq_of_coeff_sumElim_twoAlphabetMap_ne_zero (z n) hn).1.symm
 
+open scoped MvPowerSeries.WithPiTopology in
+/-- If each `zₙ` is a finite sum of tensors `w n i`, then `∑ₙ κ(zₙ)` is the sum of all the
+`κ(w n i)`. -/
+private theorem hasSum_twoAlphabetSum_of_sum_eq [TopologicalSpace R] {ι : ℕ → Type*}
+    [∀ n, Fintype (ι n)]
+    {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
+    {w : ∀ n, ι n → stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
+    (h : ∀ n, ∑ i, w n i = z n) :
+    HasSum (fun p : Σ n, ι n => twoAlphabetMap R
+      (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1)
+        (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) p.1) (w p.1 p.2)))
+      (twoAlphabetSum R z) := by
+  refine MvPowerSeries.WithPiTopology.hasSum_iff_hasSum_coeff.mpr fun v => ?_
+  -- only the terms of degree `|v| / 2` contribute to the coefficient at `v`
+  refine ((sigma_mk_injective (i := v.degree / 2)).hasSum_iff ?_).mp ?_
+  · rintro ⟨n, i⟩ hp
+    refine MvPowerSeries.IsHomogeneous.coeff_eq_zero (isHomogeneous_twoAlphabetMap (w n i))
+      fun hv => hp ?_
+    obtain rfl : v.degree / 2 = n := by omega
+    exact Set.mem_range_self i
+  · rw [coeff_twoAlphabetSum, ← h, map_sum, map_sum, map_sum]
+    exact hasSum_fintype _
+
+open scoped MvPowerSeries.WithPiTopology in
+/-- **Expansions of `∑ₙ κ(zₙ)`**: if `zₙ = ∑ᵢ uᵢ ⊗ vᵢ` for finite families `u n` and `v n` of
+symmetric functions of each degree `n`, then `∑ₙ κ(zₙ)` is the sum of all the products
+`u(x) v(y)`. -/
+theorem hasSum_twoAlphabetSum_of_sum_tmul_eq [TopologicalSpace R] {ι : ℕ → Type*}
+    [∀ n, Fintype (ι n)] {z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n}
+    {u v : ∀ n, ι n → stableSymmetricSubmodule R n} (h : ∀ n, ∑ i, u n i ⊗ₜ[R] v n i = z n) :
+    HasSum (fun p : Σ n, ι n =>
+      MvPowerSeries.rename Function.Embedding.inl
+          (toMvPowerSeries R (DirectSum.of _ p.1 (u p.1 p.2))) *
+        MvPowerSeries.rename Function.Embedding.inr
+          (toMvPowerSeries R (DirectSum.of _ p.1 (v p.1 p.2))))
+      (twoAlphabetSum R z) := by
+  simpa only [TensorProduct.map_tmul, twoAlphabetMap_tmul, DirectSum.lof_eq_of] using
+    hasSum_twoAlphabetSum_of_sum_eq h
+
 end CommSemiring
 
 section CommRing
@@ -319,6 +360,22 @@ theorem coeff_sumElim_twoAlphabetMap (z : SymmetricFunction R ⊗[R] SymmetricFu
     rw [coeff_sumElim_twoAlphabetMap_tmul, coeff_toMvPowerSeries, coeff_toMvPowerSeries,
       Module.Basis.tensorProduct_repr_tmul_apply, smul_eq_mul, mul_comm]
   | add z z' hz hz' => rw [map_add, map_add, map_add, add_apply, hz, hz']
+
+/-- **The sum `∑ₙ κ(zₙ)` with the degree recorded by a new variable**: replacing each variable by
+its product with a new variable `T` turns `∑ₙ κ(zₙ)` into `∑ₙ κ(zₙ) T²ⁿ`. -/
+theorem homogeneousComponentSeries_twoAlphabetSum
+    (z : ∀ n, stableSymmetricSubmodule R n ⊗[R] stableSymmetricSubmodule R n) :
+    MvPowerSeries.homogeneousComponentSeries (ℕ ⊕ ℕ) R (twoAlphabetSum R z) =
+      PowerSeries.expand 2 two_ne_zero (PowerSeries.mk fun n => twoAlphabetMap R
+        (TensorProduct.map (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n)
+          (DirectSum.lof R ℕ (fun i => stableSymmetricSubmodule R i) n) (z n))) := by
+  ext1 k
+  rw [MvPowerSeries.coeff_homogeneousComponentSeries]
+  obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
+  · rw [homogeneousComponent_two_mul_twoAlphabetSum, PowerSeries.coeff_expand_mul,
+      PowerSeries.coeff_mk]
+  · rw [homogeneousComponent_twoAlphabetSum_of_odd z (odd_two_mul_add_one n),
+      PowerSeries.coeff_expand_of_not_dvd 2 two_ne_zero _ (by omega)]
 
 /-- **The sum `∑ₙ κ(zₙ)` in two finite alphabets**: set to zero the variables outside
 `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)`, and replace each remaining variable by its product with a new

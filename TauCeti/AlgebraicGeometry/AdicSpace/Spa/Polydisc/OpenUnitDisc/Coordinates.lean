@@ -130,7 +130,7 @@ noncomputable example :
     ((closedPolydiscPreAdicSpace 1 (Padic.pairOfDefinition (p := p))).toPresheafedSpace.presheaf.obj
       (op (discExhaustionOpen (p : ℚ_[p]) Padic.pairOfDefinition n))).obj ≅
         TopCommRingCat.of (𝒜₂ ⧸ Ideal.span {Dp (Xp ^ (n + 1)) - Dp (Cp p) * Yp}) :=
-  discExhaustionSectionsIso Padic.pairOfDefinition Padic.isPseudoUniformizer_p.isUnit n
+  discExhaustionSectionsIso Padic.pairOfDefinition (Padic.isPseudoUniformizer_natCast _).isUnit n
 
 end Padic
 

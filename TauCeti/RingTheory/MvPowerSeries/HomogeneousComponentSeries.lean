@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The series of homogeneous components of a multivariate power series
@@ -31,6 +33,8 @@ degree, having infinitely many nonzero components in general.
 * `MvPowerSeries.homogeneousComponentSeries_X`, `MvPowerSeries.homogeneousComponentSeries_X_mul_X`:
   it sends `xᵢ` to `xᵢ t` and `xᵢ xⱼ` to `xᵢ xⱼ t²`.
 * `MvPowerSeries.homogeneousComponentSeries_injective`: it is injective.
+* `MvPowerSeries.homogeneousComponentSeries_subst`: it commutes with the substitution of `f` into a
+  power series in one variable.
 -/
 
 public section
@@ -107,5 +111,29 @@ theorem homogeneousComponentSeries_injective :
   ext d
   have := congrArg (fun F => coeff d (PowerSeries.coeff d.degree F)) h
   simpa [coeff_homogeneousComponent] using this
+
+section Subst
+
+variable {σ R : Type*} [CommRing R] {a : MvPowerSeries σ R}
+
+/-- If `a` can be substituted into power series in one variable, then so can its series of
+homogeneous components, whose constant coefficient is that of `a`. -/
+theorem _root_.PowerSeries.HasSubst.homogeneousComponentSeries (ha : PowerSeries.HasSubst a) :
+    PowerSeries.HasSubst (MvPowerSeries.homogeneousComponentSeries σ R a) := by
+  rw [PowerSeries.HasSubst, ← PowerSeries.constantCoeff_eq,
+    ← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_homogeneousComponentSeries,
+    homogeneousComponent_zero]
+  exact ha.map C
+
+/-- **The series of homogeneous components commutes with substitution**: replacing each variable
+`xᵢ` by `xᵢ t` in `g(a)` gives `g(Σₙ aₙ tⁿ)`, for `g` a power series in one variable with
+coefficients in a ring over which `R` is an algebra. -/
+theorem homogeneousComponentSeries_subst {A : Type*} [CommRing A] [Algebra A R]
+    (ha : PowerSeries.HasSubst a) (g : PowerSeries A) :
+    homogeneousComponentSeries σ R (g.subst a) = g.subst (homogeneousComponentSeries σ R a) :=
+  PowerSeries.algHom_subst ((homogeneousComponentSeries σ R).restrictScalars A) ha
+    ha.homogeneousComponentSeries g
+
+end Subst
 
 end MvPowerSeries

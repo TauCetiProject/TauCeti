@@ -30,8 +30,9 @@ Mathlib's exponential tilt of the counting measure by `-β U` (`TauCeti.gibbs_eq
 probability measure as soon as `S` is nonempty, and every point has positive mass
 (`TauCeti.gibbs_real_singleton_pos`); for every σ-algebra, each set that contains a point has
 positive mass (`TauCeti.gibbs_pos_of_mem`). At `β = 0` it is the uniform law
-(`TauCeti.gibbs_zero_right`), and it does not change when a constant is added to the energy
-(`TauCeti.gibbs_add_const`).
+(`TauCeti.gibbs_zero_right`), it does not change when a constant is added to the energy
+(`TauCeti.gibbs_add_const`), and changing the sign of `β` amounts to changing the sign of `U`
+(`TauCeti.gibbs_neg_right`).
 
 As a function of `β`, the mass of a point `x` is differentiable, with derivative
 `π_β{x} (∑ y, π_β{y} U y - U x)`: the mass grows with `β` exactly when `U x` lies below the mean
@@ -92,6 +93,11 @@ theorem gibbs_add_const (U : S → ℝ) (c β : ℝ) : gibbs (fun x ↦ U x + c)
     ring_nf
   simp_rw [gibbs_def, h]
   exact finiteBoltzmannMeasure_const_mul _ _ (exp_pos _).ne'
+
+/-- **Reversing the sign of the inverse temperature reverses the sign of the energy**: the Gibbs
+law of `U` at `-β` is the Gibbs law of `-U` at `β`. -/
+theorem gibbs_neg_right (U : S → ℝ) (β : ℝ) : gibbs U (-β) = gibbs (fun x ↦ -U x) β := by
+  simp_rw [gibbs_def, neg_mul, mul_neg]
 
 end Finite
 

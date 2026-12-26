@@ -17,7 +17,8 @@ A continuous map `f : X → Y` is **acyclic** (`ContinuousMap.IsAcyclicMap`) if 
 homotopy fibres `MappingPathFiber f y`, the space of pairs of a point `x` of `X` and a path from
 `f x` to `y`, is an acyclic space: it is path-connected with the integral homology of a point.
 Acyclic maps are the maps that the plus construction produces: they are surjective on fundamental
-groups with perfect kernel, and between connected spaces of CW type they are exactly the maps
+groups with perfect kernel (see `TauCeti.AlgebraicTopology.Singular.Acyclic.FundamentalGroup`), and
+between connected spaces of CW type they are exactly the maps
 inducing isomorphisms in homology with every local coefficient system of the target.
 
 This file proves the basic closure properties of acyclic maps.
@@ -66,6 +67,8 @@ All spaces lie in a single universe `u`, and integral homology is taken with coe
   when its source is acyclic.
 * `ContinuousMap.IsAcyclicMap.precomp_iff`, `ContinuousMap.IsAcyclicMap.comp`: precomposing with
   an acyclic map preserves and reflects acyclicity; composites of acyclic maps are acyclic.
+* `ContinuousMap.IsWeakHomotopyEquivalence.isAcyclicMap_comp_iff`: postcomposing with a weak
+  homotopy equivalence preserves and reflects acyclicity.
 * `ContinuousMap.IsAcyclicMap.isIso_singularHomologyMap`: acyclic maps are integral homology
   isomorphisms.
 
@@ -184,5 +187,13 @@ theorem IsAcyclicMap.precomp_iff {f : C(X, Y)} {g : C(Y, Z)} (hf : f.IsAcyclicMa
 theorem IsAcyclicMap.comp {f : C(X, Y)} {g : C(Y, Z)} (hg : g.IsAcyclicMap) (hf : f.IsAcyclicMap) :
     (g.comp f).IsAcyclicMap :=
   hf.precomp_iff.2 hg
+
+/-- **Postcomposing with a weak homotopy equivalence preserves and reflects acyclicity.** -/
+theorem IsWeakHomotopyEquivalence.isAcyclicMap_comp_iff {f : C(X, Y)} {g : C(Y, Z)}
+    (hg : g.IsWeakHomotopyEquivalence) : (g.comp f).IsAcyclicMap ↔ f.IsAcyclicMap :=
+  -- The homotopy fibre of `f` over `y` is weakly equivalent to that of `g ∘ f` over `g y`.
+  ⟨fun h y ↦ (MappingPathFiber.isWeakHomotopyEquivalence_map .id hg
+    (ContinuousMap.comp_id (g.comp f)).symm rfl).isAcyclicSpace_iff.2 (h (g y)),
+    hg.isAcyclicMap.comp⟩
 
 end ContinuousMap
