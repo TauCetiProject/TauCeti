@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Basic
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Fpqc
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
-public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
 public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
@@ -26,8 +25,10 @@ import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 Finite local freeness of a quasi-coherent module can be checked on an fpqc covering
 family. The ranks may vary across components. For a finite locally free sheaf,
-a prescribed rank can also be checked on the cover. So being a vector bundle of rank `n` can be
-checked on the cover (`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology`).
+a prescribed rank can also be checked on the cover. So for a quasi-coherent module, being a vector
+bundle of rank `n` can be checked on a covering sieve
+(`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqcTopology`) or a covering family
+(`AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology`).
 
 The rank-one case recovers descent of invertibility. Invertible modules and their
 morphisms satisfy effective fpqc descent.
@@ -176,6 +177,26 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.isVectorBundleOfRank_of_mem_fpqc
       (h₁ _ _ g.property) y]
   exact (FiniteLocallyFreeSheaf.isConstantRank_iff _ n).1 (h₂ _ _ g.property) y
 
+end TauCeti.AlgebraicGeometry
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Being a vector bundle of rank `n` can be checked on any fpqc covering family, for quasi-coherent
+modules. -/
+theorem isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology {ι : Type v}
+    {X : Scheme.{u}} {Y : ι → Scheme.{u}} (f : ∀ i, Y i ⟶ X)
+    (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) :
+    isVectorBundleOfRank X n M ↔ ∀ i, isVectorBundleOfRank (Y i) n ((pullback (f i)).obj M) := by
+  refine ⟨fun h i ↦ isVectorBundleOfRank_pullback (f i) h,
+    fun h ↦ isVectorBundleOfRank_of_mem_fpqcTopology M hf fun Z g hg ↦ ?_⟩
+  obtain ⟨i, a, rfl⟩ := (Sieve.mem_ofArrows_iff Y f g).1 hg
+  exact (isVectorBundleOfRank Z n).prop_of_iso ((pullbackComp a (f i)).app M)
+    (isVectorBundleOfRank_pullback a (h i))
+
+end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry
+
 open CategoryTheory.Limits
 
 namespace SheafOfModules
@@ -197,12 +218,8 @@ theorem isInvertible_iff_forall_pullback_of_mem_fpqcTopology {ι : Type v}
     (hf : Sieve.ofArrows Y f ∈ Scheme.fpqcTopology X) (M : X.Modules)
     [M.IsQuasicoherent] :
     isInvertible X M ↔ ∀ i, isInvertible (Y i) ((Scheme.Modules.pullback (f i)).obj M) := by
-  refine ⟨fun h i ↦ ?_, fun h ↦ isInvertible_of_mem_fpqcTopology M hf ?_⟩
-  · have := h
-    exact isInvertible_pullback (f i) M
-  · intro Z g hg
-    rw [← Sieve.ofArrows.fac hg]
-    exact isInvertible_pullback_comp M _ _ (hM := h (Sieve.ofArrows.i hg))
+  simpa only [Scheme.Modules.isVectorBundleOfRank_one] using
+    Scheme.Modules.isVectorBundleOfRank_iff_forall_pullback_of_mem_fpqcTopology f hf M 1
 
 end SheafOfModules
 
