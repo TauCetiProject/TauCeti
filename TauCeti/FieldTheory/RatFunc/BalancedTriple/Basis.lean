@@ -328,25 +328,13 @@ theorem eq_of_le {Q' : Submodule (laurentToRatFunc K).range V}
   have hli : LinearIndepOn K id (Set.range (Submodule.inclusion hE ∘ b)) :=
     (b.linearIndependent.map' _ (Submodule.ker_inclusion _ _ hE)).linearIndepOn_id
   let b' := Module.Basis.extend hli
-  have hspan : Submodule.span (RatFunc K) (Set.range fun i => (b i : V)) = ⊤ := by
-    simpa only [← funext (h.basis_apply b)] using (h.basis b).span_eq
-  have hmem (j : hli.extend (Set.subset_univ _)) :
-      (j : latticeSections Q' L₀' L_inf') ∈ Set.range (Submodule.inclusion hE ∘ b) := by
-    by_contra hj
-    refine (h'.linearIndependent_coe b'.linearIndependent).notMem_span_image
-      (s := {k | (k : latticeSections Q' L₀' L_inf') ∈ Set.range (Submodule.inclusion hE ∘ b)})
-      (x := j) hj ?_
-    rw [top_le_iff.1 (hspan.ge.trans (Submodule.span_mono ?_))]
-    · trivial
-    · rintro _ ⟨i, rfl⟩
-      exact ⟨⟨_, hli.subset_extend (Set.subset_univ _) ⟨i, rfl⟩⟩, ⟨i, rfl⟩, by simp [b']⟩
+  have hr : Set.range (h.basis b) = Set.range fun j => (b' j : V) :=
+    (h.basis b).maximal _ (linearIndependent_subtype_iff.2
+      (h'.linearIndependent_coe b'.linearIndependent).linearIndepOn_id) <| by
+      rintro _ ⟨i, rfl⟩
+      exact ⟨⟨_, hli.subset_extend (Set.subset_univ _) ⟨i, rfl⟩⟩, by simp [b']⟩
   have hE' : latticeSections Q' L₀' L_inf' = latticeSections Q L₀ L_inf := by
-    refine le_antisymm ?_ hE
-    rw [← b'.span_range_coe, Submodule.span_le]
-    rintro _ ⟨j, rfl⟩
-    obtain ⟨i, hi⟩ := hmem j
-    simp only [b', Module.Basis.extend_apply_self, ← hi]
-    exact (b i).property
+    rw [← b'.span_range_coe, ← hr, funext (h.basis_apply b), b.span_range_coe]
   exact ⟨by rw [← h.span_latticeSections_eq_form, ← hE',
       h'.span_latticeSections_eq_form],
     by rw [← h.span_latticeSections_eq_zeroLattice, ← hE',
