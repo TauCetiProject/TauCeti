@@ -5,17 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
--- Public: exactly the modules supplying types and classes that occur in the statements exported
--- from here. `Mathlib.RingTheory.TensorProduct.Basic` carries `AlgHom`, `AlgEquiv` and
--- `Subalgebra`; the other three carry `Algebra.IsCentral`, `IsSimpleRing` and `FiniteDimensional`.
+-- Public: the modules supplying types and classes that occur in the statements exported from here,
+-- and the instances that discharge their hypotheses. `Mathlib.RingTheory.TensorProduct.Basic`
+-- carries `AlgHom`, `AlgEquiv` and the ring `B ⊗[K] Aᵐᵒᵖ`; the other three Mathlib modules carry
+-- `Algebra.IsCentral`, `IsSimpleRing` and `FiniteDimensional`.
+-- `TauCeti.Algebra.CentralSimple.TensorProduct` has the instances that make `B ⊗[K] Aᵐᵒᵖ` simple.
 public import Mathlib.Algebra.Central.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.SimpleRing.Defs
 public import Mathlib.RingTheory.TensorProduct.Basic
+public import TauCeti.Algebra.CentralSimple.TensorProduct
 -- Non-public: none of these appears in the type of an exported declaration. The
--- `B ⊗[K] Aᵐᵒᵖ`-module structure on `A`, simplicity of a tensor product, the classification of
--- modules over a simple Artinian algebra and finiteness of a tensor product are used only inside
--- proofs, and the matrix, complex and quaternion modules only by the worked examples at the end.
+-- `B ⊗[K] Aᵐᵒᵖ`-module structure on `A`, the descent of simplicity to a tensor factor, the
+-- classification of modules over a simple Artinian algebra and finiteness of a tensor product are
+-- used only inside proofs, and the matrix, complex and quaternion modules only by the worked
+-- examples at the end.
 import Mathlib.Algebra.Central.Matrix
 import Mathlib.Basic.Complex.Basic
 import Mathlib.RingTheory.SimpleRing.Congr
@@ -24,7 +28,6 @@ import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Central.Quaternion
 import TauCeti.Algebra.CentralSimple.BaseChange
 import TauCeti.Algebra.CentralSimple.Bimodule
-import TauCeti.Algebra.CentralSimple.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Semisimple.SimpleArtinian
 
@@ -57,9 +60,6 @@ particular linear for the right action of `A`, hence is multiplication on the le
 * `TauCeti.skolemNoether`: the form for a central simple source `B` and a simple target `A`.
 * `TauCeti.exists_unit_conj_of_algEquiv`: every `K`-algebra automorphism of a finite-dimensional
   central simple `K`-algebra is inner.
-* `TauCeti.exists_unit_conj_subalgebra_val`: a `K`-algebra homomorphism `B →ₐ[K] A` out of a
-  subalgebra `B ⊆ A` is conjugate to the inclusion of `B`, under the same condition on
-  `B ⊗[K] Aᵐᵒᵖ`.
 
 ## Implementation notes
 
@@ -73,9 +73,11 @@ needs `B ⊗[K] Aᵐᵒᵖ` to be finite-dimensional over `K` and with it Artini
 from the other hypotheses, since they make a homomorphism from `B` to `A` injective and `A` is
 finite-dimensional.
 
-Centrality of one of the two algebras really is needed, and not just by this proof: the worked
-example at the end of the file exhibits `ℂ` as a simple finite-dimensional `ℝ`-algebra, not central
-over `ℝ`, whose complex conjugation is not conjugation by a unit.
+For simple `A` and `B` the centrality hypothesis cannot simply be dropped: the worked example at the
+end of the file exhibits `ℂ` as a simple finite-dimensional `ℝ`-algebra, not central over `ℝ`, whose
+complex conjugation is not conjugation by a unit. Centrality is sufficient and not necessary,
+though: `B ⊗[K] Aᵐᵒᵖ` can be simple when neither algebra is central over `K`, for instance for
+`K = ℚ`, `B = ℚ(√3)` and `A` the algebra of `2 × 2` matrices over `ℚ(√2)`.
 
 `TauCeti.Bimodule f` is a type synonym for `A` rather than a `Module` instance on `A` itself,
 because the whole point is to compare the two different `B ⊗[K] Aᵐᵒᵖ`-module structures coming from
@@ -105,9 +107,10 @@ finite-dimensional over the field `K` and that the ring `B ⊗[K] Aᵐᵒᵖ` is
 homomorphisms `f g : B →ₐ[K] A` are then conjugate: there is a unit `u` of `A` with
 `g x = u * f x * u⁻¹` for all `x : B`.
 
-There are two ways to supply the simplicity: `TauCeti.skolemNoether_of_isCentral_right` has it from
-`A` central simple and `B` simple, while `TauCeti.skolemNoether` has it from `B` central simple and
-`A` simple. -/
+Two common ways to supply the simplicity are the forms below:
+`TauCeti.skolemNoether_of_isCentral_right` has it from `A` central simple and `B` simple, and
+`TauCeti.skolemNoether` from `B` central simple and `A` simple. It can also hold when neither
+algebra is central over `K`. -/
 theorem exists_unit_conj_of_isSimpleRing_tensorProduct_mulOpposite [FiniteDimensional K A]
     [IsSimpleRing (B ⊗[K] Aᵐᵒᵖ)] (f g : B →ₐ[K] A) :
     ∃ u : Aˣ, ∀ x : B, g x = (u : A) * f x * (↑u⁻¹ : A) := by
@@ -172,15 +175,6 @@ theorem exists_unit_conj_of_algEquiv [Algebra.IsCentral K A] [IsSimpleRing A]
     [FiniteDimensional K A] (e : A ≃ₐ[K] A) :
     ∃ u : Aˣ, ∀ x : A, e x = (u : A) * x * (↑u⁻¹ : A) :=
   skolemNoether K (AlgHom.id K A) e.toAlgHom
-
-/-- A `K`-algebra homomorphism to a finite-dimensional `K`-algebra `A` out of a subalgebra `B` of
-`A` such that `B ⊗[K] Aᵐᵒᵖ` is simple is conjugate to the inclusion of `B`: it extends to an inner
-automorphism of `A`. The simplicity is found by instance search when `A` and `B` are simple and one
-of them is central over `K`, for instance for a subfield `B` of a central simple `A`. -/
-theorem exists_unit_conj_subalgebra_val [FiniteDimensional K A] (B : Subalgebra K A)
-    [IsSimpleRing (↥B ⊗[K] Aᵐᵒᵖ)] (f : B →ₐ[K] A) :
-    ∃ u : Aˣ, ∀ x : B, f x = (u : A) * (x : A) * (↑u⁻¹ : A) :=
-  exists_unit_conj_of_isSimpleRing_tensorProduct_mulOpposite K B.val f
 
 end SkolemNoether
 

@@ -44,8 +44,6 @@ anticommutes with `i`, which is why `j` is an explicit witness for complex conju
 ## Main statements
 
 * `TauCeti.Quaternion.conj_jUnit_ofComplex_I`: conjugation by `j` negates `i`.
-* `TauCeti.Quaternion.exists_unit_conj_complexAlgHom`: **noncentral Skolem-Noether for
-  `ℂ ⊆ ℍ[ℝ]`** -- any two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]` are conjugate by a unit of `ℍ[ℝ]`.
 * `TauCeti.Quaternion.exists_unit_conj_of_mul_self_eq_neg_one`: any two square roots of `-1` in
   `ℍ[ℝ]` are conjugate by a unit.
 * `TauCeti.Quaternion.ofComplex_conjAe`: **complex conjugation on `ℂ ⊆ ℍ[ℝ]` is conjugation by
@@ -113,22 +111,16 @@ theorem conj_jUnit_ofComplex_I :
   rw [ofComplex_I, coe_jUnit, coe_inv_jUnit]
   exact h
 
-/-- **Noncentral Skolem-Noether for `ℂ ⊆ ℍ[ℝ]`**: any two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]` are
-conjugate by a unit of `ℍ[ℝ]`. The source `ℂ` is simple but **not** central over `ℝ`, and the target
-`ℍ[ℝ]` is central simple, so this is a case of `TauCeti.skolemNoether_of_isCentral_right`. -/
-theorem exists_unit_conj_complexAlgHom (f g : ℂ →ₐ[ℝ] ℍ[ℝ]) :
-    ∃ w : ℍ[ℝ]ˣ, ∀ z : ℂ, g z = (w : ℍ[ℝ]) * f z * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) :=
-  skolemNoether_of_isCentral_right ℝ f g
-
 /-- **Any two square roots of `-1` in `ℍ[ℝ]` are conjugate** by a unit of `ℍ[ℝ]`: they are the
-images of `Complex.I` under two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]`. -/
+images of `Complex.I` under two `ℝ`-algebra maps `ℂ →ₐ[ℝ] ℍ[ℝ]`, which are conjugate by
+`TauCeti.skolemNoether_of_isCentral_right`. -/
 theorem exists_unit_conj_of_mul_self_eq_neg_one {u v : ℍ[ℝ]} (hu : u * u = -1) (hv : v * v = -1) :
     ∃ w : ℍ[ℝ]ˣ, v = (w : ℍ[ℝ]) * u * ((w⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) :=
-  (exists_unit_conj_complexAlgHom (Complex.lift ⟨u, hu⟩) (Complex.lift ⟨v, hv⟩)).imp
+  (skolemNoether_of_isCentral_right ℝ (Complex.lift ⟨u, hu⟩) (Complex.lift ⟨v, hv⟩)).imp
     fun _ h ↦ by simpa using h Complex.I
 
 /-- **Complex conjugation on `ℂ ⊆ ℍ[ℝ]` is conjugation by `j`**: the explicit witness in place of
-the existential of `TauCeti.Quaternion.exists_unit_conj_complexAlgHom`. -/
+the existential of `TauCeti.skolemNoether_of_isCentral_right`. -/
 theorem ofComplex_conjAe (z : ℂ) :
     ofComplex (Complex.conjAe z) = (jUnit : ℍ[ℝ]) * ofComplex z * ((jUnit⁻¹ : ℍ[ℝ]ˣ) : ℍ[ℝ]) := by
   refine jUnit.conj_complexAlgHom_apply ofComplex (ofComplex.comp Complex.conjAe.toAlgHom) ?_ z
