@@ -26,7 +26,10 @@ base change.
 
 Conversely, if `K → S` is injective and the Laurent polynomials `l (1 ⊗ h)` of a cocharacter `l` of
 `Spec (S ⊗[R] H)` have coefficients in `K`, then `l` is the base change of a cocharacter of
-`Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`).
+`Spec (K ⊗[R] H)` (`BialgHom.exists_baseChangeCocharacter_comp_eq`), which is unique
+(`BialgHom.baseChangeCocharacter_tower_injective`). The base change from `K` to `S` is compatible
+with automorphisms of `K` that extend to `S`, for the action described next
+(`BialgHom.scalarConjCocharacter_baseChangeCocharacter_tower`).
 
 An automorphism `σ` of `S` over `R` acts on the cocharacters of `Spec (S ⊗[R] H)` through the
 coefficients of the Laurent polynomials (`BialgHom.scalarConjCocharacter`). This is an action
@@ -116,6 +119,20 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
   simp [f', hf]
 
+variable {S} in
+/-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base
+change to `S`. -/
+theorem baseChangeCocharacter_tower_injective (K : Type*) [CommSemiring K] [Algebra R K]
+    [Algebra K S] [IsScalarTower R K S] (hK : Function.Injective (algebraMap K S)) :
+    Function.Injective fun l : K ⊗[R] H →ₐc[K] LaurentPolynomial K ↦
+      (l.baseChangeCocharacter S).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
+  intro l l' h
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  apply hK
+  simpa [Algebra.ofId_apply] using congrArg (fun p ↦ p.coeff n) (DFunLike.congr_fun h (1 ⊗ₜ x))
+
 /-! ### Automorphisms of the scalars -/
 
 section ScalarConj
@@ -195,6 +212,20 @@ theorem scalarConjCocharacter_baseChangeCocharacter (l : H →ₐc[R] LaurentPol
   refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
   ext n
   simp [Algebra.ofId_apply]
+
+/-- If the automorphism `σ` of `S` extends the automorphism `τ` of `K`, then the base change of
+cocharacters from `K` to `S` carries the action of `τ` to that of `σ`. -/
+theorem scalarConjCocharacter_baseChangeCocharacter_tower (K : Type*) [CommSemiring K]
+    [Algebra R K] [Algebra K S] [IsScalarTower R K S] {τ : K ≃ₐ[R] K} {σ : S ≃ₐ[R] S}
+    (hσ : ∀ x, σ (algebraMap K S x) = algebraMap K S (τ x))
+    (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) :
+    ((l.baseChangeCocharacter S).comp (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv
+        R K H S).symm.toBialgHom).scalarConjCocharacter σ =
+      ((l.scalarConjCocharacter τ).baseChangeCocharacter S).comp
+        (TauCeti.Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R K H S).symm.toBialgHom := by
+  refine coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun x ↦ ?_))
+  ext n
+  simp [Algebra.ofId_apply, hσ]
 
 /-- The action of `σ` on cocharacters is compatible with a homomorphism of groups over `S`: it
 transports both the cocharacter and the homomorphism. -/

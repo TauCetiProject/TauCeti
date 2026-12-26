@@ -86,6 +86,7 @@ ones, so the public `LinearMap.baseChange` API applies.
   `a ⊗ b ↦ x a * y b` for ring homomorphisms with commuting images, and
   `Algebra.TensorProduct.liftRingHom x y h` for a commutative target.
 * `Algebra.TensorProduct.productMap_eq_lift`: the product map is the tensor lift.
+* `Algebra.TensorProduct.congr_pow`: the powers of a tensor product of automorphisms.
 * `Algebra.TensorProduct.map_productMap_eq_zero_of_comp_eq`: if `p : T → U` equalizes
   `f, g : S → T`, then `p` kills `productMap f g e` (`s ⊗ t ↦ f s * g t`) for every `e` in the
   kernel of multiplication `S ⊗[R] S → S`.
@@ -360,6 +361,16 @@ theorem productMap_eq_lift {R A B S : Type*} [CommSemiring R] [Semiring A] [Semi
     (f : A →ₐ[R] S) (g : B →ₐ[R] S) :
     productMap f g = lift f g (fun _ _ ↦ .all _ _) :=
   (productMap_eq_comp_map f g).trans (lmul'_comp_map f g)
+
+/-- The powers of the tensor product `e₁ ⊗ e₂` of two algebra automorphisms are the automorphisms
+`e₁ ^ n ⊗ e₂ ^ n`. -/
+theorem congr_pow {R S A B : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S] [Semiring A]
+    [Algebra R A] [Algebra S A] [IsScalarTower R S A] [Semiring B] [Algebra R B]
+    (e₁ : A ≃ₐ[S] A) (e₂ : B ≃ₐ[R] B) (n : ℕ) :
+    congr e₁ e₂ ^ n = congr (e₁ ^ n) (e₂ ^ n) := by
+  induction n with
+  | zero => simp only [pow_zero, AlgEquiv.aut_one, congr_refl]
+  | succ n ih => simp only [pow_succ, ih, AlgEquiv.aut_mul, congr_trans]
 
 /-- Specializing the left tensor factor to a scalar evaluates the product map. -/
 theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
