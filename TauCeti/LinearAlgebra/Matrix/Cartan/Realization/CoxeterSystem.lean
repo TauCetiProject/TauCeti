@@ -7,8 +7,11 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl
+import TauCeti.Algebra.LinearRecurrence.Alternating
 import TauCeti.GroupTheory.Coxeter.Dihedral
 import TauCeti.GroupTheory.Coxeter.Length
+import TauCeti.LinearAlgebra.Reflection
+import TauCeti.QuantumGroups.QuantumInteger.TwoColored
 
 /-!
 # The sign criterion for the Weyl group of a realization
@@ -40,11 +43,14 @@ Cartan product larger than `4`. One inducts on the length of `w`
 factors `w = u v` with `u` a minimal coset representative for the standard parabolic subgroup on
 `{i, j}` and `v` in it, the lengths adding, and the induction hypothesis applies to `u` at `i` and
 at `j`. The rank-two input is that an alternating word `⋯ sᵢ sⱼ` shorter than `mᵢⱼ` sends `αᵢ` to
-an integral combination `c αᵢ + c' αⱼ` with `c, c' ≥ 0`. The coefficients satisfy
-`cₙ₊₂ = bₙ cₙ₊₁ - cₙ` with multipliers `bₙ` alternating between `-A j i` and `-A i j`; they are
-checked directly for the four finite Cartan products, and for a Cartan product at least `4` the
-two-step recurrence `cₙ₊₄ = (A i j A j i - 2) cₙ₊₂ - cₙ` keeps the coefficients of each parity
-nondecreasing (`cₙ ≤ cₙ₊₂`), hence nonnegative.
+an integral combination `c αᵢ + c' αⱼ` with `c, c' ≥ 0`. By
+`Module.preReflection_mul_preReflection_pow_apply_self` the coefficients are two-colored quantum
+numbers at `A i j` and `A j i`, up to sign. With the signs they satisfy `cₙ₊₂ = bₙ cₙ₊₁ - cₙ` with
+multipliers `bₙ` alternating between `-A j i` and `-A i j`, so they are the sequence
+`TauCeti.rankTwoDenom` starting from `0` and `1`. They are checked directly for the four finite
+Cartan products, and for a Cartan product at least `4` the two-step recurrence
+`cₙ₊₄ = (A i j A j i - 2) cₙ₊₂ - cₙ` keeps the coefficients of each parity nondecreasing
+(`cₙ ≤ cₙ₊₂`), hence nonnegative (`TauCeti.rankTwoDenom_second_nonneg`).
 
 ## Main results
 
@@ -77,55 +83,11 @@ namespace CartanRealization
 
 /-! ### The rank-two coefficients -/
 
-/-- The coefficients of the images of a simple root under the alternating words of a rank-two
-Weyl group: `c 0 = 0`, `c 1 = 1` and `c (n + 2) = b * c (n + 1) - c n` for even `n`,
-`c (n + 2) = a * c (n + 1) - c n` for odd `n`. -/
-private def rankTwoCoeff (a b : ℤ) : ℕ → ℤ
-  | 0 => 0
-  | 1 => 1
-  | n + 2 => (if Even n then b else a) * rankTwoCoeff a b (n + 1) - rankTwoCoeff a b n
-
-private theorem rankTwoCoeff_add_two (a b : ℤ) (n : ℕ) :
-    rankTwoCoeff a b (n + 2) =
-      (if Even n then b else a) * rankTwoCoeff a b (n + 1) - rankTwoCoeff a b n := by
-  rw [rankTwoCoeff]
-
-/-- The two-step recurrence, in which the two multipliers combine into the Cartan product. -/
-private theorem rankTwoCoeff_add_four (a b : ℤ) (n : ℕ) :
-    rankTwoCoeff a b (n + 4) = (a * b - 2) * rankTwoCoeff a b (n + 2) - rankTwoCoeff a b n := by
-  have h₂ := rankTwoCoeff_add_two a b n
-  have h₃ := rankTwoCoeff_add_two a b (n + 1)
-  have h₄ := rankTwoCoeff_add_two a b (n + 2)
-  have hpar : Even (n + 2) ↔ Even n := by simp [Nat.even_add]
-  have hpar' : Even (n + 1) ↔ ¬Even n := Nat.even_add_one
-  simp only [hpar, hpar'] at h₃ h₄
-  by_cases hn : Even n
-  · simp only [hn, ↓reduceIte, not_true_eq_false] at h₂ h₃ h₄
-    linear_combination h₄ + b * h₃ + h₂
-  · simp only [hn, ↓reduceIte, not_false_eq_true] at h₂ h₃ h₄
-    linear_combination h₄ + a * h₃ + h₂
-
-/-- For a Cartan product at least `4` the coefficients are nonnegative. -/
-private theorem rankTwoCoeff_nonneg_of_four_le {a b : ℤ} (hb : 0 ≤ b) (h4 : 4 ≤ a * b) (n : ℕ) :
-    0 ≤ rankTwoCoeff a b n := by
-  have key (n : ℕ) : 0 ≤ rankTwoCoeff a b n ∧ rankTwoCoeff a b n ≤ rankTwoCoeff a b (n + 2) := by
-    induction n using Nat.twoStepInduction with
-    | zero => simp [rankTwoCoeff, hb]
-    | one =>
-      simp [rankTwoCoeff]
-      linarith
-    | more n ih _ =>
-      obtain ⟨h₀, h₁⟩ := ih
-      refine ⟨h₀.trans h₁, ?_⟩
-      rw [rankTwoCoeff_add_four]
-      nlinarith [mul_nonneg (sub_nonneg.mpr h4) (h₀.trans h₁)]
-  exact (key n).1
-
 /-- For a Cartan product `0`, `1`, `2` or `3` of nonnegative multipliers vanishing together, the
 coefficients are nonnegative up to the Coxeter order. -/
-private theorem rankTwoCoeff_nonneg_of_lt_four {a b : ℤ} (ha : 0 ≤ a) (hb : 0 ≤ b)
+private theorem rankTwoDenom_nonneg_of_lt_four {a b : ℤ} (ha : 0 ≤ a) (hb : 0 ≤ b)
     (hab : a = 0 ↔ b = 0) (h4 : a * b < 4) {n : ℕ} (hn : n ≤ coxeterOrder (a * b)) :
-    0 ≤ rankTwoCoeff a b n := by
+    0 ≤ rankTwoDenom b a 0 1 n := by
   -- both multipliers vanish, or both are at least `1` and hence at most `3`
   have hpos : a = 0 ∧ b = 0 ∨ 1 ≤ a ∧ 1 ≤ b := by
     by_cases ha0 : a = 0
@@ -134,34 +96,38 @@ private theorem rankTwoCoeff_nonneg_of_lt_four {a b : ℤ} (ha : 0 ≤ a) (hb : 
   have ha3 : a ≤ 3 := by rcases hpos with h | h <;> nlinarith
   have hb3 : b ≤ 3 := by rcases hpos with h | h <;> nlinarith
   clear hpos
-  interval_cases a <;> interval_cases b <;> revert n hab h4 <;> norm_num <;> decide
+  interval_cases a <;> interval_cases b <;> simp at hab h4 <;>
+    simp at hn <;> interval_cases n <;> simp [Nat.even_add_one]
 
 variable {I : Type*} [DecidableEq I] {A : Matrix I I ℤ}
 
 /-- The rank-two coefficients are nonnegative up to the Coxeter-matrix entry, or at every index
 when that entry is infinite. -/
-private theorem rankTwoCoeff_nonneg (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
+private theorem rankTwoDenom_nonneg (hzero : ∀ i j, A i j = 0 ↔ A j i = 0)
     (hneg : ∀ i j, i ≠ j → A i j ≤ 0) (i j : I) {n : ℕ}
     (hn : n ≤ coxeterMatrixOfGeneralizedCartanMatrix A i j ∨
       coxeterMatrixOfGeneralizedCartanMatrix A i j = 0) :
-    0 ≤ rankTwoCoeff (-A i j) (-A j i) n := by
+    0 ≤ rankTwoDenom (-A j i) (-A i j) 0 1 n := by
   rcases eq_or_ne i j with rfl | hij
   · -- on the diagonal the entry is `1`, so only `c 0 = 0` and `c 1 = 1` occur
     have hn : n ≤ 1 := by simpa using hn
-    interval_cases n <;> simp [rankTwoCoeff]
+    interval_cases n <;> simp
   have ha : 0 ≤ -A i j := neg_nonneg.mpr (hneg i j hij)
   have hb : 0 ≤ -A j i := neg_nonneg.mpr (hneg j i hij.symm)
   have hprod : -A i j * -A j i = A i j * A j i := neg_mul_neg _ _
   rcases lt_or_ge (A i j * A j i) 4 with h4 | h4
   · rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four A hij h4] at hn
-    refine rankTwoCoeff_nonneg_of_lt_four ha hb (by rw [neg_eq_zero, neg_eq_zero]; exact hzero i j)
+    refine rankTwoDenom_nonneg_of_lt_four ha hb (by rw [neg_eq_zero, neg_eq_zero]; exact hzero i j)
       (by rwa [hprod]) ?_
     rw [hprod]
     refine hn.resolve_right (ne_of_gt (lt_of_lt_of_le two_pos (two_le_coxeterOrder ?_)))
     have : 0 ≤ A i j * A j i := hprod ▸ mul_nonneg ha hb
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
     omega
-  · exact rankTwoCoeff_nonneg_of_four_le hb (hprod ▸ h4) n
+  · have hb1 : 1 ≤ -A j i := Int.add_one_le_of_lt <| hb.lt_of_ne' fun h ↦ by
+      rw [neg_eq_zero.mp h, mul_zero] at h4
+      omega
+    exact rankTwoDenom_second_nonneg hb1 (by rwa [mul_comm, hprod]) n
 
 /-! ### The rank-two case -/
 
@@ -169,35 +135,63 @@ variable {K H : Type*} [Field K] [AddCommGroup H] [Module K H]
   (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (hA : ∀ i, A.map (Int.cast : ℤ → K) i i = 2)
   (hzero : ∀ i j, A i j = 0 ↔ A j i = 0) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
 
+/-- For integers `a` and `b`, the terms of `rankTwoDenom (-b) (-a) 0 1` are the two-colored quantum
+numbers at `a` and `b` in odd degree, and the negatives of those at `b` and `a` in even degree. -/
+private theorem intCast_rankTwoDenom_neg_neg (a b : ℤ) (n : ℕ) :
+    ((rankTwoDenom (-b) (-a) 0 1 n : ℤ) : K) =
+      if Even n then -twoColoredQInt (b : K) (a : K) n else twoColoredQInt (a : K) (b : K) n := by
+  rw [← twoColoredQInt_eq_rankTwoDenom,
+    ← eq_intCast (Int.castRingHom K) (twoColoredQInt (-b) (-a) n), RingHom.map_twoColoredQInt]
+  simp only [eq_intCast, Int.cast_neg, twoColoredQInt_neg_neg]
+  split_ifs with hn
+  · rw [hn.add_one.neg_one_pow, neg_one_mul]
+  · have hn := Nat.not_even_iff_odd.mp hn
+    rw [hn.add_one.neg_one_pow, one_mul]
+    exact twoColoredQInt_comm_of_odd _ _ hn
+
 /-- The alternating word of length `k` ending in `j` sends `αᵢ` to an explicit integral combination
-of `αᵢ` and `αⱼ`, whose two coefficients are consecutive terms of `rankTwoCoeff` and exchange places
-at each step. -/
+of `αᵢ` and `αⱼ`, whose two coefficients are consecutive terms of the alternating sequence
+`TauCeti.rankTwoDenom` starting from `0` and `1`, and exchange places at each step. -/
 private theorem coxeterHom_wordProd_alternatingWord_root (i j : I) (k : ℕ) :
     R.coxeterHom hA hzero
         ((coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem.wordProd
           (CoxeterSystem.alternatingWord i j k)) (R.root i) =
       if Even k then
-        rankTwoCoeff (-A i j) (-A j i) (k + 1) • R.root i +
-          rankTwoCoeff (-A i j) (-A j i) k • R.root j
+        rankTwoDenom (-A j i) (-A i j) 0 1 (k + 1) • R.root i +
+          rankTwoDenom (-A j i) (-A i j) 0 1 k • R.root j
       else
-        rankTwoCoeff (-A i j) (-A j i) k • R.root i +
-          rankTwoCoeff (-A i j) (-A j i) (k + 1) • R.root j := by
-  induction k with
-  | zero => simp [CoxeterSystem.alternatingWord, rankTwoCoeff]
-  | succ k ih =>
-    rw [CoxeterSystem.alternatingWord_succ', CoxeterSystem.wordProd_cons, map_mul,
-      mul_apply_eq_comp, ih, rankTwoCoeff_add_two]
-    by_cases hk : Even k
-    · have hk' : ¬Even (k + 1) := Nat.not_even_iff_odd.mpr hk.add_one
-      simp only [hk, hk', ↓reduceIte, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple,
-        map_add, map_zsmul, simpleReflection_root_self]
-      simp only [simpleReflection_root, Matrix.map_apply]
-      module
-    · have hk' : Even (k + 1) := Nat.even_add_one.mpr hk
-      simp only [hk, hk', ↓reduceIte, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple,
-        map_add, map_zsmul, simpleReflection_root_self]
-      simp only [simpleReflection_root, Matrix.map_apply]
-      module
+        rankTwoDenom (-A j i) (-A i j) 0 1 k • R.root i +
+          rankTwoDenom (-A j i) (-A i j) 0 1 (k + 1) • R.root j := by
+  -- In the endomorphism ring of `H*` the simple reflections act as pre-reflections.
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : (coxeterMatrixOfGeneralizedCartanMatrix A).Group →*
+      Module.End K (Dual K H), ∀ w v, R.coxeterHom hA hzero w v = ψ w v :=
+    ⟨LinearEquiv.automorphismGroup.toLinearMapMonoidHom.comp (R.coxeterHom hA hzero),
+      fun _ _ ↦ rfl⟩
+  have hs (i : I) : ψ ((coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem.simple i) =
+      preReflection (R.root i) (Dual.eval K H (R.coroot i)) := LinearMap.ext fun v ↦ by
+    rw [← hψ, CoxeterMatrix.toCoxeterSystem_simple, coxeterHom_simple, simpleReflection_apply,
+      preReflection_apply, Dual.eval_apply]
+  have hval (i j : I) : Dual.eval K H (R.coroot i) (R.root j) = (A i j : K) := by
+    rw [Dual.eval_apply, R.root_coroot, Matrix.map_apply]
+  have htwo (i : I) : Dual.eval K H (R.coroot i) (R.root i) = 2 := by
+    rw [Dual.eval_apply, R.root_coroot_two hA]
+  rw [CoxeterSystem.prod_alternatingWord_eq_mul_pow, hψ]
+  obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
+  · have hodd : ¬Even (2 * n + 1) := Nat.not_even_two_mul_add_one n
+    have hdiv : 2 * n / 2 = n := by omega
+    simp only [even_two_mul, ↓reduceIte, one_mul, hdiv, map_pow, map_mul, hs]
+    rw [preReflection_mul_preReflection_pow_apply_self (htwo i) (htwo j), hval, hval]
+    simp only [← Int.cast_smul_eq_zsmul K, intCast_rankTwoDenom_neg_neg, even_two_mul, hodd,
+      ↓reduceIte, neg_smul, sub_eq_add_neg]
+  · have hodd : ¬Even (2 * n + 1) := Nat.not_even_two_mul_add_one n
+    have heven : Even (2 * n + 2) := (even_two_mul n).add even_two
+    have hdiv : (2 * n + 1) / 2 = n := by omega
+    rw [show 2 * n + 1 + 1 = 2 * n + 2 from rfl]
+    simp only [hodd, ↓reduceIte, hdiv, map_pow, map_mul, hs]
+    rw [mul_apply_eq_comp,
+      preReflection_preReflection_mul_preReflection_pow_apply_self (htwo i) (htwo j), hval, hval]
+    simp only [← Int.cast_smul_eq_zsmul K, intCast_rankTwoDenom_neg_neg, heven, hodd,
+      ↓reduceIte, neg_smul, sub_eq_add_neg]
 
 include hneg in
 /-- **The rank-two case of the sign criterion.** An element `v` of the standard parabolic subgroup
@@ -211,9 +205,9 @@ theorem exists_coxeterHom_apply_root_eq_of_mem_parabolic_pair {i j : I}
   set cs := (coxeterMatrixOfGeneralizedCartanMatrix A).toCoxeterSystem
   have hk := or_iff_not_imp_right.mpr fun hM ↦
     cs.length_lt_of_mem_parabolic_pair_of_not_isRightDescent hM hv hvi
-  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le (rankTwoCoeff_nonneg hzero hneg i j
+  obtain ⟨p, hp⟩ := Int.eq_ofNat_of_zero_le (rankTwoDenom_nonneg hzero hneg i j
     (n := cs.length v) (by omega))
-  obtain ⟨q, hq⟩ := Int.eq_ofNat_of_zero_le (rankTwoCoeff_nonneg hzero hneg i j
+  obtain ⟨q, hq⟩ := Int.eq_ofNat_of_zero_le (rankTwoDenom_nonneg hzero hneg i j
     (n := cs.length v + 1) (by omega))
   rw [← cs.wordProd_alternatingWord_eq_of_mem_parabolic_pair_of_not_isRightDescent hv hvi,
     R.coxeterHom_wordProd_alternatingWord_root, hp, hq]
