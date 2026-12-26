@@ -23,6 +23,8 @@ between Ky Fan norms and eigenvalue sums from self-adjoint operators to rectangu
 
 * `LinearMap.singularValues_hermitianDilation`: the dilation of `A` has the singular values of
   `A ⊕ A`.
+* `LinearMap.sum_map_singularValues_hermitianDilation`: a sum `∑ᵢ f(σᵢ)` over the singular values of
+  the dilation of `A` is twice the sum for `A`.
 * `LinearMap.kyFanSum_hermitianDilation`: `K₂ₖ` of the dilation of `A` is `2 Kₖ(A)`.
 * `LinearMap.prefixSum_eigenvalues_hermitianDilation_le_kyFanSum`: the sum of the `k` largest
   eigenvalues of the dilation of `A` is at most `Kₖ(A)`.
@@ -57,6 +59,31 @@ theorem singularValues_hermitianDilation (A : E →ₗ[𝕜] F) :
     (singularValues_antitone _) fun s _ ↦ ?_
   rw [ncard_ofPred_singularValues_prodMap_withLpMap,
     ncard_ofPred_singularValues_prodMap_withLpMap, singularValues_adjoint]
+
+/-- A sum over the singular values of the Hermitian dilation of `A` is twice the sum over the
+singular values of `A`. -/
+theorem sum_map_singularValues_hermitianDilation {M : Type*} [AddCommMonoid M] (A : E →ₗ[𝕜] F)
+    {f : ℝ → M} (hf : f 0 = 0) :
+    (A.hermitianDilation.singularValues.sum fun _ s ↦ f s) =
+      2 • A.singularValues.sum fun _ s ↦ f s := by
+  have hsum (B : ℕ →₀ ℝ) {m : ℕ} (hB : ∀ i, m ≤ i → B i = 0) :
+      (B.sum fun _ s ↦ f s) = ∑ i ∈ Finset.range m, f (B i) :=
+    Finsupp.sum_of_support_subset _ (fun i hi ↦ Finset.mem_range.2 <| not_le.1 fun h ↦
+      Finsupp.mem_support_iff.1 hi (hB i h)) _ fun _ _ ↦ hf
+  have hA (i : ℕ) (hi : Module.finrank 𝕜 E ≤ i) : A.singularValues i = 0 :=
+    A.singularValues_of_finrank_le hi
+  have htwo (m : ℕ) : ∑ i ∈ Finset.range (2 * m), f (A.singularValues (i / 2)) =
+      2 • ∑ i ∈ Finset.range m, f (A.singularValues i) := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [mul_add_one, Finset.sum_range_succ, Finset.sum_range_succ, ih, Finset.sum_range_succ,
+        nsmul_add, two_nsmul (f _), add_assoc, show (2 * m + 1) / 2 = m by omega,
+        show 2 * m / 2 = m by omega]
+  rw [singularValues_hermitianDilation, hsum A.singularValues hA, ← htwo,
+    hsum _ (m := 2 * Module.finrank 𝕜 E) fun i hi ↦ by
+      rw [singularValues_prodMap_withLpMap_self]; exact hA _ (by omega)]
+  simp only [singularValues_prodMap_withLpMap_self]
 
 /-- **Ky Fan sums of a Hermitian dilation**: the sum of the `2k` largest singular values of the
 dilation of `A` is twice the sum of the `k` largest singular values of `A`. -/
