@@ -16,7 +16,6 @@ import TauCeti.RingTheory.Flat.EquationalCriterion
 import TauCeti.RingTheory.Flat.LocalCriterion
 import TauCeti.RingTheory.Ideal.ArtinRees
 import TauCeti.RingTheory.Ideal.Operations
-import TauCeti.RingTheory.QuotSMulTop
 
 /-!
 # Flatness of adically complete modules
