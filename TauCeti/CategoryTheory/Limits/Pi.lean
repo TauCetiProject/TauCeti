@@ -21,8 +21,9 @@ Consequently, each `Pi.eval C i` preserves epimorphisms and limits of arbitrary 
 universe restrictions on the index type or diagram category (complementing
 `Mathlib.CategoryTheory.Limits.Pi`), the evaluation functors are jointly faithful
 (`CategoryTheory.Pi.jointlyFaithful_eval`), and epimorphisms in `∀ i, C i` are characterized
-componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly reflect colimits,
-again without universe restrictions (`CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
+componentwise (`CategoryTheory.Pi.epi_iff`). The evaluation functors also jointly reflect limits
+and colimits, again without universe restrictions (`CategoryTheory.Limits.Cone.isLimitOfPiEval`,
+`CategoryTheory.Limits.Cocone.isColimitOfPiEval`).
 -/
 
 public section
@@ -92,5 +93,18 @@ def Limits.Cocone.isColimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Cate
   fac s j := funext fun i ↦ (t i).fac ((Pi.eval C i).mapCocone s) j
   uniq s m w := funext fun i ↦
     (t i).uniq ((Pi.eval C i).mapCocone s) (m i) fun j ↦ congrFun (w j) i
+
+/-- **Pointwise recognition of limits in product categories**: a cone in an indexed product
+of categories is a limit as soon as each of its components is.
+
+This is the dual of `Limits.Cocone.isColimitOfPiEval` and the universe-unrestricted version of
+Mathlib's `CategoryTheory.pi.coneOfConeEvalIsLimit`. -/
+def Limits.Cone.isLimitOfPiEval {I : Type w} {C : I → Type u} [∀ i, Category.{v} (C i)]
+    {J : Type*} [Category* J] {F : J ⥤ ∀ i, C i} (c : Cone F)
+    (t : ∀ i, IsLimit ((Pi.eval C i).mapCone c)) : IsLimit c where
+  lift s i := (t i).lift ((Pi.eval C i).mapCone s)
+  fac s j := funext fun i ↦ (t i).fac ((Pi.eval C i).mapCone s) j
+  uniq s m w := funext fun i ↦
+    (t i).uniq ((Pi.eval C i).mapCone s) (m i) fun j ↦ congrFun (w j) i
 
 end CategoryTheory
