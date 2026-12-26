@@ -94,11 +94,10 @@ private theorem smul_mem_span_singleton {u : IntegralFormBaseChange D k} {m : M}
   exact Submodule.smul_mem _ _ hu
 
 /-- If a subspace `S` contains `m`, the line `k m` is stable under the `Eᵢ^(r)` and the toral
-generators, and `S` is stable under the `Fᵢ^(r)`, then `S` contains `n t p m` for `n ∈ U_A⁻`,
+binomials, and `S` is stable under the `Fᵢ^(r)`, then `S` contains `n t p m` for `n ∈ U_A⁻`,
 `t ∈ U_A⁰` and `p ∈ U_A⁺`. -/
 private theorem one_tmul_mul_mul_smul_mem {S : Submodule k M} {m : M} (hm : m ∈ S)
     (hE : ∀ i r, specializedDividedE D k i r • m ∈ k ∙ m)
-    (hK : ∀ y, specializedK D k y • m ∈ k ∙ m)
     (hT : ∀ y c n, specializedToralBinomial D k y c n • m ∈ k ∙ m)
     (hF : ∀ i r, ∀ s ∈ S, specializedDividedF D k i r • s ∈ S)
     {n t p : QuantizedEnvelopingAlgebra D (laurentParameter K₀)}
@@ -114,7 +113,7 @@ private theorem one_tmul_mul_mul_smul_mem {S : Submodule k M} {m : M} (hm : m �
   rw [h, mul_smul, mul_smul]
   exact one_tmul_smul_mem_of_mem_integralFormNegative hF hn hnU
     ((Submodule.span_singleton_le_iff_mem _ _).mpr hm
-      (one_tmul_smul_mem_of_mem_integralFormTorus (fun y => smul_mem_span_singleton (hK y))
+      (one_tmul_smul_mem_of_mem_integralFormTorus
         (fun y c n => smul_mem_span_singleton (hT y c n)) ht htU
         (one_tmul_smul_mem_of_mem_integralFormPositive
           (fun i r => smul_mem_span_singleton (hE i r)) hp hpU
@@ -136,13 +135,11 @@ theorem IsHighestWeightVector.smul_mem_of_dividedF_smul_mem {w : X → Submodule
       rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     rw [hc, smul_assoc]
     refine S.smul_mem c (one_tmul_smul_mem_of_forall_mul_mul (fun _ hn _ ht _ hp hU =>
-      one_tmul_mul_mul_smul_mem hmS (fun i r => ?_) (fun y => ?_) (fun y c n => ?_)
+      one_tmul_mul_mul_smul_mem hmS (fun i r => ?_) (fun y c n => ?_)
         (fun i r s hs => ?_) hn ht hp hU) u)
     · cases r with
       | zero => rwa [specializedDividedE_zero, one_smul]
       | succ r => rw [hm.dividedE_succ_smul]; exact zero_mem _
-    · rw [h.k_smul hm.mem]
-      exact Submodule.smul_mem _ _ hself
     · rw [h.toralBinomial_smul hm.mem]
       exact Submodule.smul_mem _ _ hself
     · cases r with

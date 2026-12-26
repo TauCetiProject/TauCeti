@@ -59,6 +59,21 @@ section Generators
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
 
+/-- A subalgebra which contains the `[K_y; c choose n]` contains `U_A⁰`: the `K_y` are integral
+combinations of toral binomials. -/
+private theorem integralFormTorus_le_of_mem (hv : IsGenericQuantumParameter (laurentParameter K))
+    {S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter K))}
+    (hT : ∀ y c n, toralBinomial D (laurentParameter K) (laurentParameter K) y c n ∈ S) :
+    integralFormTorus D K ≤ S := by
+  have hK (y : Y) : k D (laurentParameter K) y ∈ S := by
+    have h := S.smul_mem (hT (-y) 0 1) (T 1 : ℤ[T;T⁻¹])
+    rw [← algebraMap_smul K, ← laurentParameter_def] at h
+    rw [k_eq_toralBinomial_sub D _ hv.sub_inv_ne_zero]
+    exact sub_mem (hT _ _ _) h
+  rw [integralFormTorus_def]
+  exact Algebra.adjoin_le (Set.union_subset (Set.range_subset_iff.2 hK)
+    (Set.range_subset_iff.2 fun p => hT p.1 p.2.1 p.2.2))
+
 /-- A subalgebra which contains the `Eᵢ^(n)`, the `Fᵢ^(n)` and the `[K_y; c choose n]` contains
 `U_A`. -/
 private theorem integralForm_le_of_mem (hv : IsGenericQuantumParameter (laurentParameter K))
@@ -69,17 +84,10 @@ private theorem integralForm_le_of_mem (hv : IsGenericQuantumParameter (laurentP
       (f D (laurentParameter K) i) n ∈ S)
     (hT : ∀ y c n, toralBinomial D (laurentParameter K) (laurentParameter K) y c n ∈ S) :
     integralForm D K ≤ S := by
-  have hK (y : Y) : k D (laurentParameter K) y ∈ S := by
-    have h := S.smul_mem (hT (-y) 0 1) (T 1 : ℤ[T;T⁻¹])
-    rw [← algebraMap_smul K, ← laurentParameter_def] at h
-    rw [k_eq_toralBinomial_sub D _ hv.sub_inv_ne_zero]
-    exact sub_mem (hT _ _ _) h
-  have hle : integralFormTorus D K ≤ S := by
-    rw [integralFormTorus_def]
-    exact Algebra.adjoin_le (Set.union_subset (Set.range_subset_iff.2 hK)
-      (Set.range_subset_iff.2 fun p => hT p.1 p.2.1 p.2.2))
+  have hle := integralFormTorus_le_of_mem hv hT
   exact integralForm_le D K ((integralFormGenerators_subset_iff D K).mpr
-    ⟨hE, hF, hK, fun i n => hle (simpleToralBinomial_mem_integralFormTorus D (.inl hv) n), hT⟩)
+    ⟨hE, hF, fun y => hle (k_mem_integralFormTorus D y),
+      fun i n => hle (simpleToralBinomial_mem_integralFormTorus D (.inl hv) n), hT⟩)
 
 variable (D K) in
 /-- **Generators of Lusztig's integral form.** If `v` is not a root of unity in `K`, then `U_A` is
@@ -234,27 +242,24 @@ theorem one_tmul_smul_mem_of_mem_integralFormPositive {S : Submodule R M}
   have := h a.1 a.2 s hs
   rwa [specializedDividedE_def] at this
 
-/-- An `R`-submodule stable under the `K_y` and the toral binomials `[K_y; c choose n]` is stable
-under `1 ⊗ x` for `x ∈ U_A⁰`. -/
+/-- An `R`-submodule stable under the toral binomials `[K_y; c choose n]` is stable under `1 ⊗ x`
+for `x ∈ U_A⁰`. In particular it is stable under the `K_y`. -/
 theorem one_tmul_smul_mem_of_mem_integralFormTorus {S : Submodule R M}
-    (hK : ∀ y, ∀ s ∈ S, specializedK D R y • s ∈ S)
-    (hT : ∀ y c n, ∀ s ∈ S, specializedToralBinomial D R y c n • s ∈ S)
+    (h : ∀ y c n, ∀ s ∈ S, specializedToralBinomial D R y c n • s ∈ S)
     {x : QuantizedEnvelopingAlgebra D (laurentParameter K₀)}
     (hx : x ∈ integralFormTorus D K₀) (hU : x ∈ integralForm D K₀) {s : M} (hs : s ∈ S) :
     (1 ⊗ₜ ⟨x, hU⟩ : IntegralFormBaseChange D R) • s ∈ S := by
-  have hgU : (Set.range (k D (laurentParameter K₀)) ∪
-      Set.range fun a : Y × ℤ × ℕ => toralBinomial D (laurentParameter K₀) (laurentParameter K₀)
-        a.1 a.2.1 a.2.2) ⊆ integralForm D K₀ := by
-    rintro _ (⟨y, rfl⟩ | ⟨a, rfl⟩)
-    · exact k_mem_integralForm y
-    · exact toralBinomial_mem_integralForm a.1 a.2.1 a.2.2
-  rw [integralFormTorus_def] at hx
+  have hgU : (Set.range fun a : Y × ℤ × ℕ => toralBinomial D (laurentParameter K₀)
+      (laurentParameter K₀) a.1 a.2.1 a.2.2) ⊆ integralForm D K₀ := by
+    rintro _ ⟨a, rfl⟩
+    exact toralBinomial_mem_integralForm a.1 a.2.1 a.2.2
+  replace hx := integralFormTorus_le_of_mem (isGenericQuantumParameter_laurentParameter K₀)
+    (fun y c n => Algebra.subset_adjoin (Set.mem_range_self (f := fun a : Y × ℤ × ℕ =>
+      toralBinomial D (laurentParameter K₀) (laurentParameter K₀) a.1 a.2.1 a.2.2) (y, c, n))) hx
   refine one_tmul_smul_mem_of_mem_adjoin hgU ?_ hx hs
-  rintro _ (⟨y, rfl⟩ | ⟨a, rfl⟩) s hs
-  · have := hK y s hs
-    rwa [specializedK_def] at this
-  · have := hT a.1 a.2.1 a.2.2 s hs
-    rwa [specializedToralBinomial_def] at this
+  rintro _ ⟨a, rfl⟩ s hs
+  have := h a.1 a.2.1 a.2.2 s hs
+  rwa [specializedToralBinomial_def] at this
 
 /-- An `R`-submodule stable under the `Fᵢ^(r)` is stable under `1 ⊗ x` for `x ∈ U_A⁻`. -/
 theorem one_tmul_smul_mem_of_mem_integralFormNegative {S : Submodule R M}
