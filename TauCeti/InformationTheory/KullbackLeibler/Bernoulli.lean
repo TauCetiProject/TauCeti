@@ -60,6 +60,7 @@ integrable.
 * `TauCeti.klDiv_bernoulliMeasure`: `klBin a b` is the divergence of `Ber(x, y, a)` from
   `Ber(x, y, b)` when some measurable set contains `x` but not `y`, for `a ∈ [0, 1]` and
   `b ∈ (0, 1)`.
+* `TauCeti.mem_klBin_domain_iff`: membership in the domain of joint convexity of `klBin`.
 * `TauCeti.convexOn_klBin`: joint convexity on `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}`.
 * `TauCeti.isLUB_mul_log_add_mul_log_sub_klBin`: on that domain, `klBin` is the supremum of its
   affine lower bounds `TauCeti.mul_log_add_mul_log_sub_le_klBin`.
@@ -318,7 +319,7 @@ end Bernoulli
 
 /-- The domain `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}` of the joint convexity of `klBin`: both
 parameters lie in `[0, 1]`, and the reference mass is interior unless the two agree. -/
-private theorem mem_klBin_domain_iff {p : ℝ × ℝ} :
+theorem mem_klBin_domain_iff {p : ℝ × ℝ} :
     p ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)) ↔
       p.1 ∈ Icc 0 1 ∧ p.2 ∈ Icc 0 1 ∧ (p.2 ∈ Ioo 0 1 ∨ p.1 = p.2) := by
   obtain ⟨a, b⟩ := p
@@ -496,15 +497,18 @@ theorem two_mul_sq_sub_le_klBin {a b : ℝ}
 
 section Integral
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] {f g : α → ℝ}
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsZeroOrProbabilityMeasure μ]
+  {f g : α → ℝ}
 
 /-- The domain `([0, 1] × (0, 1)) ∪ {(0, 0), (1, 1)}` of joint convexity of `klBin` is stable under
 averages, although it is not closed: if `(f x, g x)` lies in it almost surely, so does the pair of
-the means of `f` and `g`. -/
+the means of `f` and `g`. For `μ = 0` the means are `(0, 0)`. -/
 theorem integral_mem_klBin_domain (hg : Integrable g μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) :
     (∫ x, f x ∂μ, ∫ x, g x ∂μ) ∈
       (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ)) := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · simp
   simp only [mem_klBin_domain_iff] at h ⊢
   have hfI : ∫ x, f x ∂μ ∈ Icc 0 1 := by
     by_cases hf : Integrable f μ
@@ -534,6 +538,8 @@ theorem exists_integrable_le_klBin_of_lt_klBin_integral (hf : Integrable f μ)
     (h : ∀ᵐ x ∂μ, (f x, g x) ∈ (Icc 0 1 ×ˢ Ioo 0 1 ∪ {(0, 0), (1, 1)} : Set (ℝ × ℝ))) {c : ℝ}
     (hc : c < klBin (∫ x, f x ∂μ) (∫ x, g x ∂μ)) :
     ∃ φ : α → ℝ, Integrable φ μ ∧ (∀ᵐ x ∂μ, φ x ≤ klBin (f x) (g x)) ∧ c < ∫ x, φ x ∂μ := by
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact ⟨0, by simp, by simp, by simpa using hc⟩
   by_cases hg : Integrable g μ
   swap
   · -- the mean of `g` is the junk value `0`, where `klBin` is nonpositive
