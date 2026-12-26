@@ -10,6 +10,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Group.Action.List
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.LinearAlgebra.Dimension.SupIndep
+import TauCeti.LinearAlgebra.Dimension.TensorProduct
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Tensor products of integrable modules over the quantized enveloping algebra
@@ -32,6 +36,11 @@ factorial is invertible.
   `TauCeti.QuantizedEnvelopingAlgebra.f_smul_tmul`,
   `TauCeti.QuantizedEnvelopingAlgebra.k_smul_tmul`: the action of the generators.
 * `TauCeti.QuantizedEnvelopingAlgebra.tmul_mem_weightSpace`: `M_λ ⊗ N_μ ⊆ (M ⊗ N)_(λ+μ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.map_tensorEquiv_weightSpace`,
+  `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.finrank_weightSpace_tensor`: for type-1
+  weight modules, `(M ⊗ N)_ν` is the sum of the images of the `M_a ⊗ N_(ν-a)`, and
+  `dim (M ⊗ N)_ν = Σ_a dim M_a · dim N_(ν-a)` when `q` is generic and the weight spaces of `M` and
+  `N` are finite-dimensional.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.tensor`,
   `TauCeti.QuantizedEnvelopingAlgebra.InOint.tensor`: closure under tensor products.
@@ -59,6 +68,7 @@ factorial is invertible.
 public section
 
 open TauCeti.BialgebraModule
+open scoped TensorProduct
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
@@ -138,6 +148,86 @@ theorem IsTypeOneWeightModule.tensor (hM : IsTypeOneWeightModule D q M)
       | add n n' _ _ h h' => rw [tmul_add]; exact add_mem h h'
       | mem mu n hn =>
         exact Submodule.mem_iSup_of_mem (lam + mu) (tmul_mem_weightSpace hm hn)
+
+/-- **The weight spaces of a tensor product.** For type-1 weight modules `M` and `N`, the weight
+space `(M ⊗ N)_ν` is the sum over `a` of the images of `M_a ⊗ N_(ν-a)`. The parameter `q` is
+arbitrary. -/
+theorem IsTypeOneWeightModule.map_tensorEquiv_weightSpace (hM : IsTypeOneWeightModule D q M)
+    (hN : IsTypeOneWeightModule D q N) (nu : X) :
+    (weightSpace D q (Tensor K U M N) nu).map (tensorEquiv K U M N).toLinearMap =
+      ⨆ a, Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
+        (weightSpace D q N (nu - a)) := by
+  let S (p : X × X) : Submodule K (M ⊗[K] N) :=
+    Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M p.1) (weightSpace D q N p.2)
+  have hS (p : X × X) : S p ≤
+      (weightSpace D q (Tensor K U M N) (p.1 + p.2)).map (tensorEquiv K U M N).toLinearMap :=
+    Submodule.map₂_le.mpr fun m hm n hn =>
+      ⟨tmul K U m n, tmul_mem_weightSpace hm hn, tensorEquiv_tmul K U m n⟩
+  refine le_antisymm ?_ (iSup_le fun a => (hS (a, nu - a)).trans_eq (by rw [add_sub_cancel]))
+  -- The weight spaces of `M ⊗ N` are the joint eigenspaces of the `K_y`.
+  let T (y : Y) : Module.End K (M ⊗[K] N) := tensorAction K U M N (k D q y)
+  have hT (mu : X) :
+      (weightSpace D q (Tensor K U M N) mu).map (tensorEquiv K U M N).toLinearMap =
+        ⨅ y, (T y).eigenspace (q ^ D.pairing mu y) := by
+    ext t
+    obtain ⟨t, rfl⟩ := (tensorEquiv K U M N).surjective t
+    simp [T, Submodule.mem_iInf, ← tensorEquiv_smul, ← map_smul]
+  -- The spaces `M_a ⊗ N_b` span `M ⊗ N`, so a joint eigenspace is the sum of those it contains.
+  have htop : ⨆ χ : Y → K, ⨆ (p : X × X) (_ : (fun y => q ^ D.pairing (p.1 + p.2) y) = χ), S p =
+      ⊤ := by
+    rw [iSup_comm, ← TensorProduct.map₂_mk_top_top_eq_top, ← isTypeOneWeightModule_iff.mp hM,
+      ← isTypeOneWeightModule_iff.mp hN]
+    simp only [iSup_iSup_eq_right, Submodule.map₂_iSup_left, S, iSup_prod]
+    simp only [Submodule.map₂_iSup_right]
+  rw [hT]
+  refine (iInf_eigenspace_eq_of_iSup_eq_top T (g := fun χ => χ)
+    (fun χ => iSup₂_le fun p hp => (hS p).trans_eq (by rw [hT, ← hp])) htop
+    Function.injective_id fun y => q ^ D.pairing nu y).trans_le ?_
+  -- If `M_a ≠ 0` and `a + b` has the same character as `ν`, then so do `b` and `ν - a`.
+  refine iSup₂_le fun p hp => ?_
+  by_cases h0 : weightSpace D q M p.1 = ⊥
+  · simp [S, h0]
+  obtain ⟨m, hm, hm0⟩ := (Submodule.ne_bot_iff _).mp h0
+  refine le_iSup_of_le p.1
+    (Submodule.map₂_le_map₂_right fun n hn => mem_weightSpace.mpr fun y => ?_)
+  rw [mem_weightSpace.mp hn y]
+  congr 1
+  have hy : q ^ D.pairing (p.1 + p.2) y = q ^ D.pairing nu y := congrFun hp y
+  rcases eq_or_ne q 0 with rfl | hq
+  · have h : D.pairing p.1 y = 0 := by
+      by_contra h
+      exact hm0 (by simpa [zero_zpow _ h, (isUnit_k D (0 : K) y).smul_eq_zero] using
+        mem_weightSpace.mp hm y)
+    simpa [h] using hy
+  · rw [map_add, LinearMap.add_apply, zpow_add₀ hq] at hy
+    rw [map_sub, LinearMap.sub_apply, zpow_sub₀ hq, ← hy,
+      mul_div_cancel_left₀ _ (zpow_ne_zero _ hq)]
+
+/-- **Weight multiplicities of a tensor product.** For type-1 weight modules `M` and `N` with
+finite-dimensional weight spaces and a generic parameter `q`,
+`dim (M ⊗ N)_ν = Σ_a dim M_a · dim N_(ν-a)`. So the character `ν ↦ dim M_ν` is multiplicative. If
+infinitely many terms are nonzero, then `(M ⊗ N)_ν` is infinite-dimensional and both sides are
+zero. -/
+theorem IsTypeOneWeightModule.finrank_weightSpace_tensor (hq : IsGenericQuantumParameter q)
+    (hM : IsTypeOneWeightModule D q M) (hN : IsTypeOneWeightModule D q N)
+    [∀ a, FiniteDimensional K (weightSpace D q M a)]
+    [∀ b, FiniteDimensional K (weightSpace D q N b)] (nu : X) :
+    Module.finrank K (weightSpace D q (Tensor K U M N) nu) =
+      ∑ᶠ a, Module.finrank K (weightSpace D q M a) *
+        Module.finrank K (weightSpace D q N (nu - a)) := by
+  classical
+  have hind : iSupIndep fun a => Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
+      (weightSpace D q N (nu - a)) :=
+    (DirectSum.IsInternal.tensorProduct _ _ (hM.isInternal_weightSpace hq)
+      (hN.isInternal_weightSpace hq)).submodule_iSupIndep.comp
+        (f := fun a : X => (a, nu - a)) fun _ _ h => congrArg Prod.fst h
+  have (a : X) : Module.Finite K (Submodule.map₂ (TensorProduct.mk K M N) (weightSpace D q M a)
+      (weightSpace D q N (nu - a))) :=
+    Module.Finite.iff_fg.mpr (.map₂ _ (Module.Finite.iff_fg.mp inferInstance)
+      (Module.Finite.iff_fg.mp inferInstance))
+  rw [← (tensorEquiv K U M N).finrank_map_eq, hM.map_tensorEquiv_weightSpace hN]
+  exact hind.finrank_iSup.trans
+    (finsum_congr fun a => Submodule.finrank_map₂_tensorProductMk _ _)
 
 /-! ### Nilpotence -/
 
