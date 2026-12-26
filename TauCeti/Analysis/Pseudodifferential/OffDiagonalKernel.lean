@@ -44,6 +44,8 @@ in `TauCeti.Analysis.Pseudodifferential.StandardKernel`.
 
 * `TauCeti.Symbol.offDiagonalKernel_eq`: the off-diagonal kernel is
   `(-1)^N ‖x - y‖^(-2N) K_{Δ_ξ^N a}(x, y)` for every `N` with `m - 2N < -n`.
+* `TauCeti.Symbol.offDiagonalKernel_frequencyDeriv`: the kernel of `∂_{ξ_j} a` is
+  `-i (x - y)_j K(x, y)`.
 * `TauCeti.Symbol.quantizeSchwartzValue_eq_integral_offDiagonalKernel`: **kernel representation**,
   `Op(a) u (x) = ∫ K(x, y) u(y) dy` for compactly supported `u` vanishing near `x`.
 * `TauCeti.Symbol.continuousOn_offDiagonalKernel`, `TauCeti.Symbol.contDiffOn_offDiagonalKernel`:
@@ -159,6 +161,21 @@ theorem offDiagonalKernel_eq_quantizationKernel (a : Symbol n V W m) (hm : m < -
     offDiagonalKernel a x y = quantizationKernel a.coefficient x y := by
   rw [offDiagonalKernel_eq a (N := 0) (by simpa using hm) hxy]
   simp
+
+/-- **Kernel of a frequency derivative.** Off the diagonal, for a symbol of any order, the kernel of
+`∂_{ξ_j} a` is `-i (x - y)_j K_a(x, y)`. For orders below `-n` this is
+`TauCeti.Symbol.quantizationKernel_frequencyDeriv`. -/
+theorem offDiagonalKernel_frequencyDeriv (a : Symbol n V W m) (j : Fin n)
+    (x y : CoordinateSpace n) :
+    offDiagonalKernel (frequencyDeriv j a) x y =
+      -Complex.I • ((x - y) j : ℂ) • offDiagonalKernel a x y := by
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  have hN := sub_two_mul_floor_lt m n
+  have hN' : m - 1 - 2 * ((⌊(m + n) / 2⌋₊ + 1 : ℕ) : ℝ) < -n := by linarith
+  rw [offDiagonalKernel_eq a hN hxy, offDiagonalKernel_eq (frequencyDeriv j a) hN' hxy,
+    coefficient_frequencyLaplacianPow_frequencyDeriv, quantizationKernel_frequencyDeriv _ hN]
+  simp only [smul_comm ((-1 : ℝ) ^ _ / _)]
 
 /-- **Kernel representation off the diagonal.** If a compactly supported Schwartz function `u`
 vanishes near `x`, then `Op(a) u (x) = ∫ K(x, y) u(y) dy` with the off-diagonal kernel `K`. -/

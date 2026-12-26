@@ -181,7 +181,7 @@ theorem mem_contractiblePeriodicSolutions_comp_endSign_mul {q : Puncture} {x : �
     (fun t ↦ x (q.endSign * t)) ∈
       contractiblePeriodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1 := by
   obtain ⟨hx, g, hg, hgx⟩ := mem_contractiblePeriodicSolutions.1 hx
-  have h := hg.exists_addCircle_comp_mul one_ne_zero q.endSign_ne_zero
+  have h := hg.exists_addCircle_comp_mul q.endSign
   rw [abs_endSign, div_one] at h
   obtain ⟨g', hg', hgg'⟩ := h
   exact mem_contractiblePeriodicSolutions.2
@@ -695,13 +695,12 @@ theorem
       hu.continuousOn.comp
         (((contDiff_endChart q 0).continuous.comp
           ((continuous_const.mul continuous_fst).prodMk continuous_snd)).continuousOn)
-        fun w hw ↦ by
-          rw [endChart_eq_positiveEndChart]
-          exact positiveEndChart_mem_thricePuncturedSphereReal hw.1
+        fun w hw ↦ endChart_mem_thricePuncturedSphereReal
+          (by simpa only [← mul_assoc, endSign_mul_self, one_mul] using hw.1.le)
     obtain ⟨g₁, hg₁, hgg₁⟩ := ((convex_Ioi (0 : ℝ)).isPathConnected ⟨s₀, hs₀⟩)
       |>.exists_nullhomotopic_addCircle_of_periodic huc
         (fun _ _ _ ↦ by simp only [endChart_add_one]) hs₀ h₀ (ha₀.trans_lt (lt_add_one a))
-    have h₂ := hg₁.exists_addCircle_comp_mul one_ne_zero q.endSign_ne_zero
+    have h₂ := hg₁.exists_addCircle_comp_mul q.endSign
     rw [abs_endSign, div_one] at h₂
     obtain ⟨g₂, hg₂, hgg₂⟩ := h₂
     refine ⟨a + 1, lt_add_one a, g₂, hg₂, fun t ↦ ?_⟩

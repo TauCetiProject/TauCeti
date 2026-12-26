@@ -24,13 +24,14 @@ Let `G` be a closed subgroup of `U(n)` with Lie algebra `𝔤`, let `d` be the d
 
 * the right and left Maurer–Cartan forms `O;v = (∂ᵥO) O⁻¹` and `O⁻¹ ∂ᵥO` are in `W^{k-1,d/k}`,
   depend continuously on `O`, and take values in `𝔤` almost everywhere;
-* for `j < k`, the adjoint action `(O, B) ↦ Ad(O) B = O B O⁻¹` maps `G^{k,d/k} × W^{j,d/k}` to
-  `W^{j,d/k}`, and it is jointly continuous. For `j = k` the same holds for bounded `B` with
+* for `j ≤ k` and `j < m < d`, the adjoint action `(O, B) ↦ Ad(O) B = O B O⁻¹` maps
+  `G^{k,d/k} × W^{j,d/m}` to `W^{j,d/m}`, and it is jointly continuous. For `j = m ≥ 1` the same
+  holds for bounded `B` with
   bounded convergence in `L^∞` (`TauCeti.BoundedTendstoLp`), which is weaker than convergence in
   `L^∞`. If `B` has values in `𝔤`, so does `Ad(O) B`, for every class `G^{k,p}_loc`
   (`ClosedSubgroup.MemWkpLoc.ae_conj_mem_matrixLieAlgebra`);
-* `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, for `B ∈ W^{1,d/k}_loc`, with `B`
-  locally bounded if `k = 1`.
+* `∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, for `O ∈ G^{1,d}_loc` and
+  `B ∈ W^{1,d/m}_loc` with `1 ≤ m < d`, where `B` is locally bounded if `m = 1`.
 
 The regularity statements are proved on bounded Lipschitz domains, and for the local classes on
 arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobolev functions
@@ -48,7 +49,7 @@ arbitrary open sets. They are instances of the products of `G^{k,d/k}` with Sobo
   `ClosedSubgroup.MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical`: their values.
 * `ClosedSubgroup.MemWkp.memWkp_conj`, `ClosedSubgroup.MemWkp.tendstoWkp_conj` and their local
   forms: the adjoint action.
-* `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj_of_critical`: the Leibniz rule for the adjoint action.
+* `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the Leibniz rule for the adjoint action.
 
 ## References
 
@@ -73,7 +74,7 @@ namespace ClosedSubgroup
 variable {n 𝕜 E E' ι : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜] [NormedAddCommGroup E]
   [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] {G : ClosedSubgroup (Matrix.unitaryGroup n 𝕜)}
-  {j k : ℕ} {Ω : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
+  {j k m : ℕ} {Ω : Opens E} {μ : Measure E} [μ.IsAddHaarMeasure] {l : Filter ι}
   {O : ι → E → Matrix n n 𝕜} {O₀ : E → Matrix n n 𝕜}
 
 /-! ### Maurer–Cartan forms -/
@@ -96,7 +97,8 @@ theorem MemWkp.memWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDomain 
     (hb : IsBounded (Ω : Set E)) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
     (h : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) Ω (fun x => L (O₀ x)⁻¹ (D x)) μ :=
-  h.inv.memWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
+  h.inv.memWkp_bilin L hΩ hb (Nat.sub_le k 1) hkd.le (Nat.sub_le k 1) hk hkd
+    (fun h => absurd h (by omega))
     (TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn (by simpa only [Nat.sub_add_cancel hk] using h.memWkp)
       hD)
 
@@ -107,7 +109,8 @@ theorem MemWkpLoc.memWkp_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < finrank �
     (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D)
     {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
     TauCeti.MemWkp (k - 1) (finrank ℝ E / k) W (fun x => L (O₀ x)⁻¹ (D x)) μ :=
-  h.inv.memWkp_bilin L (Nat.sub_le k 1) hk hkd (fun h => absurd h (by omega))
+  h.inv.memWkp_bilin L (Nat.sub_le k 1) hkd.le (Nat.sub_le k 1) hk hkd
+    (fun h => absurd h (by omega))
     (fun _ hV hVΩ => TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
       (by simpa only [Nat.sub_add_cancel hk] using h.memWkp hV hVΩ)
       (hD.mono (subset_closure.trans hVΩ))) hW hWΩ
@@ -124,7 +127,8 @@ theorem MemWkp.tendstoWkp_bilin_inv_weakDeriv (hΩ : (Ω : Set E).IsLipschitzDom
     (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkp (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
       (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkp_bilin L hΩ hb (Nat.sub_le k 1) hk hkd (hO.mono fun _ hi => hi.inv) hO₀.inv
+  tendstoWkp_bilin L hΩ hb (Nat.sub_le k 1) hkd.le (Nat.sub_le k 1) hk hkd
+    (hO.mono fun _ hi => hi.inv) hO₀.inv
     (tendstoWkp_inv hO hO₀ h) (fun h => absurd h (by omega))
     (by
       filter_upwards [hO, hD] with i hi hDi using TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
@@ -145,7 +149,8 @@ theorem MemWkpLoc.tendstoWkpLoc_bilin_inv_weakDeriv (hk : 1 ≤ k) (hkd : k < fi
     (hD₀ : TauCeti.HasWeakFDerivOn μ Ω O₀ D₀) :
     TauCeti.TendstoWkpLoc (k - 1) (finrank ℝ E / k) Ω (fun i x => L (O i x)⁻¹ (D i x))
       (fun x => L (O₀ x)⁻¹ (D₀ x)) l μ :=
-  tendstoWkpLoc_bilin L (Nat.sub_le k 1) hk hkd (hO.mono fun _ hi => hi.inv) hO₀.inv
+  tendstoWkpLoc_bilin L (Nat.sub_le k 1) hkd.le (Nat.sub_le k 1) hk hkd
+    (hO.mono fun _ hi => hi.inv) hO₀.inv
     (tendstoWkpLoc_inv hO hO₀ h) (fun h => absurd h (by omega))
     (fun _ hW hWΩ => by
       filter_upwards [hO, hD] with i hi hDi using TauCeti.MemWkp.memWkp_of_hasWeakFDerivOn
@@ -276,7 +281,7 @@ theorem MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 
     (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
     (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D x v * (O₀ x)⁻¹ ∈ G.matrixLieAlgebra :=
-  (h.critical_of_le le_rfl hk hkd).ae_rightMaurerCartan_mem_matrixLieAlgebra (by simp) hD
+  (h.memWkpLoc_one_finrank hk hkd).ae_rightMaurerCartan_mem_matrixLieAlgebra le_rfl hD
 
 /-- **The left Maurer–Cartan form is `𝔤`-valued.** Let `1 ≤ k ≤ d` and let `O ∈ G^{k,d/k}_loc(Ω)`
 have weak derivative `D`. For almost every `x ∈ Ω`, the matrices `(O x)⁻¹ (D x v)` lie in the Lie
@@ -285,7 +290,7 @@ theorem MemWkpLoc.ae_leftMaurerCartan_mem_matrixLieAlgebra_of_critical (hk : 1 �
     (hkd : k ≤ finrank ℝ E) (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D}
     (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, (O₀ x)⁻¹ * D x v ∈ G.matrixLieAlgebra :=
-  (h.critical_of_le le_rfl hk hkd).ae_leftMaurerCartan_mem_matrixLieAlgebra (by simp) hD
+  (h.memWkpLoc_one_finrank hk hkd).ae_leftMaurerCartan_mem_matrixLieAlgebra le_rfl hD
 
 /-! ### The adjoint action -/
 
@@ -293,118 +298,126 @@ section Conj
 
 variable {B : ι → E → Matrix n n 𝕜} {B₀ : E → Matrix n n 𝕜}
 
-/-- **The adjoint action of `G^{k,d/k}` preserves `W^{j,d/k}`.** On a bounded Lipschitz domain, let
-`1 ≤ k < d` and `j ≤ k`. If `O ∈ G^{k,d/k}(Ω)` and `B ∈ W^{j,d/k}(Ω; M_n(𝕜))`, with `B` bounded in
-case `j = k`, then `Ad(O) B = O B O⁻¹ ∈ W^{j,d/k}(Ω; M_n(𝕜))`. -/
+/-- **The adjoint action of `G^{k,d/k}` preserves `W^{j,d/m}`.** On a bounded Lipschitz domain, let
+`j ≤ k ≤ d` and `j ≤ m` with `1 ≤ m < d`. If `O ∈ G^{k,d/k}(Ω)` and `B ∈ W^{j,d/m}(Ω; M_n(𝕜))`, with
+`B` bounded in case `j = m`, then `Ad(O) B = O B O⁻¹ ∈ W^{j,d/m}(Ω; M_n(𝕜))`. -/
 theorem MemWkp.memWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E') (hb : IsBounded (Ω : Set E))
-    (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E) (hO : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
-    (hB₀ : j = k → MemLp B₀ ∞ (μ.restrict Ω)) (hB : TauCeti.MemWkp j (finrank ℝ E / k) Ω B₀ μ) :
-    TauCeti.MemWkp j (finrank ℝ E / k) Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) μ := by
+    (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E) (hjm : j ≤ m) (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
+    (hO : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
+    (hB₀ : j = m → MemLp B₀ ∞ (μ.restrict Ω)) (hB : TauCeti.MemWkp j (finrank ℝ E / m) Ω B₀ μ) :
+    TauCeti.MemWkp j (finrank ℝ E / m) Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) μ := by
   simpa only [ContinuousLinearMap.flip_apply, mul_apply', Pi.inv_apply] using
-    hO.inv.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hΩ hb hj hk hkd
+    hO.inv.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hΩ hb hjk hkd hjm hm hmd
       (fun h => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).memLp_of_bilin ∞ hO.memLp_top (hB₀ h))
-      (hO.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hB₀ hB)
+      (hO.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hjk hkd hjm hm hmd hB₀ hB)
 
-/-- **The adjoint action of `G^{k,d/k}_loc` preserves `W^{j,d/k}_loc`.** Let `1 ≤ k < d` and
-`j ≤ k`. If `O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{j,d/k}_loc(Ω; M_n(𝕜))`, with `B` locally bounded in
-case `j = k`, then `Ad(O) B = O B O⁻¹ ∈ W^{j,d/k}_loc(Ω; M_n(𝕜))`. -/
-theorem MemWkpLoc.memWkp_conj (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+/-- **The adjoint action of `G^{k,d/k}_loc` preserves `W^{j,d/m}_loc`.** Let `j ≤ k ≤ d` and
+`j ≤ m` with `1 ≤ m < d`. If `O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{j,d/m}_loc(Ω; M_n(𝕜))`, with `B`
+locally bounded in case `j = m`, then `Ad(O) B = O B O⁻¹ ∈ W^{j,d/m}_loc(Ω; M_n(𝕜))`. -/
+theorem MemWkpLoc.memWkp_conj (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
+    (hjm : j ≤ m) (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
     (hO : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
-    (hB₀ : j = k → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+    (hB₀ : j = m → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       MemLp B₀ ∞ (μ.restrict W))
     (hB : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      TauCeti.MemWkp j (finrank ℝ E / k) W B₀ μ)
+      TauCeti.MemWkp j (finrank ℝ E / m) W B₀ μ)
     {W : Opens E} (hW : IsCompact (closure (W : Set E))) (hWΩ : closure (W : Set E) ⊆ Ω) :
-    TauCeti.MemWkp j (finrank ℝ E / k) W (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) μ := by
+    TauCeti.MemWkp j (finrank ℝ E / m) W (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) μ := by
   simpa only [ContinuousLinearMap.flip_apply, mul_apply', Pi.inv_apply] using
-    hO.inv.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hj hk hkd
+    hO.inv.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hjk hkd hjm hm hmd
       (fun h V hV hVΩ => (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).memLp_of_bilin ∞
         (hO.memWkp_of_isCompact_closure hV hVΩ).memLp_top (hB₀ h V hV hVΩ))
       (fun _ hV hVΩ =>
-        hO.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hj hk hkd hB₀ hB hV hVΩ) hW hWΩ
+        hO.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hjk hkd hjm hm hmd hB₀ hB hV
+          hVΩ) hW hWΩ
 
-/-- **The adjoint action is jointly continuous.** On a bounded Lipschitz domain, let `1 ≤ k < d` and
-`j ≤ k`. If `O i → O₀` in `G^{k,d/k}(Ω)` and `B i → B₀` in `W^{j,d/k}(Ω; M_n(𝕜))`, and in case
-`j = k` also `B i → B₀` boundedly in `L^∞(Ω)`, then `Ad(O i) B i → Ad(O₀) B₀` in `W^{j,d/k}(Ω)`. -/
+/-- **The adjoint action is jointly continuous.** On a bounded Lipschitz domain, let `j ≤ k ≤ d` and
+`j ≤ m` with `1 ≤ m < d`. If `O i → O₀` in `G^{k,d/k}(Ω)` and `B i → B₀` in `W^{j,d/m}(Ω; M_n(𝕜))`,
+and in case `j = m` also `B i → B₀` boundedly in `L^∞(Ω)`, then `Ad(O i) B i → Ad(O₀) B₀` in
+`W^{j,d/m}(Ω)`. -/
 theorem MemWkp.tendstoWkp_conj (hΩ : (Ω : Set E).IsLipschitzDomain E')
-    (hb : IsBounded (Ω : Set E)) (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+    (hb : IsBounded (Ω : Set E)) (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
+    (hjm : j ≤ m) (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
     (hO : ∀ᶠ i in l, G.MemWkp k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkp k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkp k (finrank ℝ E / k) Ω O O₀ l μ)
-    (hBb : j = k → TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict Ω))
-    (hB : ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) Ω (B i) μ)
-    (hB₀ : TauCeti.MemWkp j (finrank ℝ E / k) Ω B₀ μ)
-    (hBt : TauCeti.TendstoWkp j (finrank ℝ E / k) Ω B B₀ l μ) :
-    TauCeti.TendstoWkp j (finrank ℝ E / k) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
+    (hBb : j = m → TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict Ω))
+    (hB : ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / m) Ω (B i) μ)
+    (hB₀ : TauCeti.MemWkp j (finrank ℝ E / m) Ω B₀ μ)
+    (hBt : TauCeti.TendstoWkp j (finrank ℝ E / m) Ω B B₀ l μ) :
+    TauCeti.TendstoWkp j (finrank ℝ E / m) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
       (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) l μ := by
   have : IsFiniteMeasure (μ.restrict (Ω : Set E)) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
   simpa only [ContinuousLinearMap.flip_apply, mul_apply', Pi.inv_apply] using
-    tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hΩ hb hj hk hkd
+    tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip hΩ hb hjk hkd hjm hm hmd
       (hO.mono fun _ hi => hi.inv) hO₀.inv (tendstoWkp_inv hO hO₀ hOt)
       (fun h => (boundedTendstoLp_top hO hO₀
-        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le)
+        ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd)
           hb.measure_lt_top.ne hOt).bilin
             (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) (hBb h))
       (by filter_upwards [hO, hB, eventually_imp_distrib_left.2 fun h => (hBb h).memLp]
         with i hi hBi hBi' using
-          hi.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hBi' hBi)
-      (hO₀.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd
+          hi.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hjk hkd hjm hm hmd hBi'
+            hBi)
+      (hO₀.memWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hjk hkd hjm hm hmd
         (fun h => (hBb h).memLp_lim) hB₀)
-      (tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hj hk hkd hO hO₀ hOt hBb hB
-        hB₀ hBt)
+      (tendstoWkp_bilin (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hΩ hb hjk hkd hjm hm hmd hO
+        hO₀ hOt hBb hB hB₀ hBt)
 
-/-- **The adjoint action is jointly continuous, locally.** Let `1 ≤ k < d` and `j ≤ k`. If
-`O i → O₀` in `G^{k,d/k}_loc(Ω)` and `B i → B₀` in `W^{j,d/k}_loc(Ω; M_n(𝕜))`, and in case `j = k`
-also `B i → B₀` boundedly in `L^∞(W)` for every open `W` with compact closure in `Ω`, then
-`Ad(O i) B i → Ad(O₀) B₀` in `W^{j,d/k}_loc(Ω)`. -/
-theorem MemWkpLoc.tendstoWkpLoc_conj (hj : j ≤ k) (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
+/-- **The adjoint action is jointly continuous, locally.** Let `j ≤ k ≤ d` and `j ≤ m` with
+`1 ≤ m < d`. If `O i → O₀` in `G^{k,d/k}_loc(Ω)` and `B i → B₀` in `W^{j,d/m}_loc(Ω; M_n(𝕜))`, and
+in case `j = m` also `B i → B₀` boundedly in `L^∞(W)` for every open `W` with compact closure in
+`Ω`, then `Ad(O i) B i → Ad(O₀) B₀` in `W^{j,d/m}_loc(Ω)`. -/
+theorem MemWkpLoc.tendstoWkpLoc_conj (hjk : j ≤ k) (hkd : k ≤ finrank ℝ E)
+    (hjm : j ≤ m) (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
     (hO : ∀ᶠ i in l, G.MemWkpLoc k (finrank ℝ E / k) Ω (O i) μ)
     (hO₀ : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ)
     (hOt : TauCeti.TendstoWkpLoc k (finrank ℝ E / k) Ω O O₀ l μ)
-    (hBb : j = k → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
+    (hBb : j = m → ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
       TauCeti.BoundedTendstoLp ∞ B B₀ l (μ.restrict W))
     (hB : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / k) W (B i) μ)
+      ∀ᶠ i in l, TauCeti.MemWkp j (finrank ℝ E / m) W (B i) μ)
     (hB₀ : ∀ W : Opens E, IsCompact (closure (W : Set E)) → closure (W : Set E) ⊆ Ω →
-      TauCeti.MemWkp j (finrank ℝ E / k) W B₀ μ)
-    (hBt : TauCeti.TendstoWkpLoc j (finrank ℝ E / k) Ω B B₀ l μ) :
-    TauCeti.TendstoWkpLoc j (finrank ℝ E / k) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
+      TauCeti.MemWkp j (finrank ℝ E / m) W B₀ μ)
+    (hBt : TauCeti.TendstoWkpLoc j (finrank ℝ E / m) Ω B B₀ l μ) :
+    TauCeti.TendstoWkpLoc j (finrank ℝ E / m) Ω (fun i x => O i x * B i x * (O i x)⁻¹)
       (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) l μ := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   obtain ⟨ν, hν⟩ := exists_norm_eq E zero_le_one
   refine TauCeti.tendstoWkpLoc_of_forall_mem
-    ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hkd.le) fun x hx => ?_
+    ((ENNReal.one_le_natCast_div_natCast_iff (by omega)).2 hmd.le) fun x hx => ?_
   obtain ⟨V, hxV, hVL, hVb, hV, hVΩ⟩ :=
     TauCeti.exists_isLipschitzDomain_isCompact_closure_subset hν hx
-  exact ⟨V, hxV, MemWkp.tendstoWkp_conj hVL hVb hj hk hkd
+  exact ⟨V, hxV, MemWkp.tendstoWkp_conj hVL hVb hjk hkd hjm hm hmd
     (hO.mono fun _ hi => hi.memWkp_of_isCompact_closure hV hVΩ)
     (hO₀.memWkp_of_isCompact_closure hV hVΩ) (hOt.tendstoWkp hV hVΩ) (fun h => hBb h V hV hVΩ)
     (hB V hV hVΩ) (hB₀ V hV hVΩ) (hBt.tendstoWkp hV hVΩ)⟩
 
-/-- **The Leibniz rule for the adjoint action of the critical class.** Let `1 ≤ k < d`. Let
-`O ∈ G^{k,d/k}_loc(Ω)` and `B ∈ W^{1,d/k}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with
-`B` locally bounded in case `k = 1`, and let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj_of_critical (hk : 1 ≤ k) (hkd : k < finrank ℝ E)
-    (h : G.MemWkpLoc k (finrank ℝ E / k) Ω O₀ μ) {D DB D'}
-    (hB : TauCeti.MemW1pLoc (finrank ℝ E / k) Ω B₀ μ) (hB₀ : k = 1 → TauCeti.MemLpLoc ∞ Ω B₀ μ)
+/-- **The Leibniz rule for the adjoint action of `G^{1,d}_loc`.** Let `1 ≤ m < d`. Let
+`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/m}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, with `B`
+locally bounded in case `m = 1`, and let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
+`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
+applies to `O ∈ G^{k,d/k}_loc(Ω)` for `1 ≤ k ≤ d`, by
+`ClosedSubgroup.MemWkpLoc.memWkpLoc_one_finrank`. -/
+theorem MemWkpLoc.ae_weakDeriv_conj (hm : 1 ≤ m) (hmd : m < finrank ℝ E)
+    (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O₀ μ) {D DB D'}
+    (hB : TauCeti.MemW1pLoc (finrank ℝ E / m) Ω B₀ μ) (hB₀ : m = 1 → TauCeti.MemLpLoc ∞ Ω B₀ μ)
     (hD : TauCeti.HasWeakFDerivOn μ Ω O₀ D) (hDB : TauCeti.HasWeakFDerivOn μ Ω B₀ DB)
     (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O₀ x * B₀ x * (O₀ x)⁻¹) D') :
     ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O₀ x * DB x v * (O₀ x)⁻¹ +
       (D x v * (O₀ x)⁻¹ * (O₀ x * B₀ x * (O₀ x)⁻¹) -
         O₀ x * B₀ x * (O₀ x)⁻¹ * (D x v * (O₀ x)⁻¹)) := by
-  have hr : (1 : ℝ≥0∞) < finrank ℝ E / k := ENNReal.one_lt_natCast_div_natCast_iff.2 hkd
-  have h1 := h.critical_of_le le_rfl hk hkd.le
-  -- By the Sobolev embedding, `B ∈ L^{d/(k-1)}_loc`.
-  have hBt : TauCeti.MemLpLoc (finrank ℝ E / (k - 1 : ℕ)) Ω B₀ μ := by
-    obtain rfl | hk1 := hk.eq_or_lt
+  -- By the Sobolev embedding, `B ∈ L^{d/(m-1)}_loc`.
+  have hBt : TauCeti.MemLpLoc (finrank ℝ E / (m - 1 : ℕ)) Ω B₀ μ := by
+    obtain rfl | hm1 := hm.eq_or_lt
     · simpa [ENNReal.div_zero (Nat.cast_ne_zero.2 (by omega : finrank ℝ E ≠ 0))] using hB₀ rfl
-    · exact hB.memLpLoc_finrank_div_sub_one hk1 hkd.le
-  have : ENNReal.HolderTriple ((finrank ℝ E : ℝ≥0∞) / (1 : ℕ)) (finrank ℝ E / (k - 1 : ℕ))
-      (finrank ℝ E / k) := by
-    simpa only [Nat.add_sub_cancel' hk] using
-      ENNReal.HolderTriple.natCast_div (by omega : finrank ℝ E ≠ 0) 1 (k - 1)
-  exact h1.ae_weakDeriv_conj_of_holderTriple hr hB hBt hD hDB hD'
+    · exact hB.memLpLoc_finrank_div_sub_one hm1 hmd.le
+  have : ENNReal.HolderTriple (finrank ℝ E : ℝ≥0∞) (finrank ℝ E / (m - 1 : ℕ))
+      (finrank ℝ E / m) := by
+    simpa only [Nat.add_sub_cancel' hm, Nat.cast_one, div_one] using
+      ENNReal.HolderTriple.natCast_div (by omega : finrank ℝ E ≠ 0) 1 (m - 1)
+  exact h.ae_weakDeriv_conj_of_holderTriple (ENNReal.one_lt_natCast_div_natCast_iff.2 hmd) hB hBt
+    hD hDB hD'
 
 end Conj
 

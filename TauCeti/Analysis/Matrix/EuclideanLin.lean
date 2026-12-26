@@ -121,6 +121,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * the actions of the unitary and special unitary groups on the unit sphere of Euclidean space by
   matrix-vector multiplication (`Matrix.UnitaryGroup.coe_smul_unitSphere`,
   `Matrix.coe_specialUnitaryGroup_smul_unitSphere`), which are jointly continuous;
+* `Matrix.toEuclideanCLM_symm_rankOne` — the matrix of the rank-one operator
+  `z ↦ ⟪y, z⟫ • x` is the outer product `x yᴴ`;
 * `Matrix.toEuclideanCLM_apply_apply`, `Matrix.toEuclideanLin_single_basisFun`,
   `Matrix.toEuclideanCLM_single_basisFun` — the coordinate and matrix-unit formulas for the
   continuous linear map of a matrix, whose columns have squared norms
@@ -549,6 +551,16 @@ theorem toEuclideanCLM_apply (A : Matrix ι ι 𝕜) (x : EuclideanSpace 𝕜 ι
 theorem toEuclideanCLM_apply_apply (A : Matrix ι ι 𝕜) (x : EuclideanSpace 𝕜 ι) (i : ι) :
     toEuclideanCLM (𝕜 := 𝕜) A x i = ∑ j, A i j * x j := by
   simp [mulVec, dotProduct]
+
+/-- The matrix of the rank-one operator `z ↦ ⟪y, z⟫ • x` on Euclidean space is the outer product
+`x yᴴ`. -/
+theorem toEuclideanCLM_symm_rankOne (x y : EuclideanSpace 𝕜 ι) :
+    (toEuclideanCLM (n := ι) (𝕜 := 𝕜)).symm (InnerProductSpace.rankOne 𝕜 x y) =
+      vecMulVec x.ofLp (star y.ofLp) := by
+  rw [StarAlgEquiv.symm_apply_eq]
+  apply ContinuousLinearMap.coe_injective
+  rw [coe_toEuclideanCLM_eq_toEuclideanLin, ← InnerProductSpace.symm_toEuclideanLin_rankOne,
+    LinearEquiv.apply_symm_apply]
 
 /-- A matrix operator sends a coordinate unit vector to the corresponding column. -/
 theorem toEuclideanCLM_apply_single (A : Matrix ι ι 𝕜) (j : ι) :

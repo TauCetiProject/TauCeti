@@ -42,6 +42,7 @@ power. That is the statement a Young symmetrizer of a one-row shape consumes.
 
 ## Main results
 
+* `SymmetricPower.mk_tprod`: the class of a pure tensor is the pure symmetric tensor.
 * `SymmetricPower.ext`: linear maps out of a symmetric power are determined by pure tensors.
 * `LinearMap.apply_mem_of_forall_symmetricPower_tprod`: a linear map out of a symmetric power
   lands in a submodule once every pure tensor does.
@@ -76,6 +77,11 @@ namespace SymmetricPower
 
 variable [CommSemiring R] [AddCommMonoid M] [Module R M]
 variable {N : Type*} [AddCommMonoid N] [Module R N]
+
+/-- The class of a pure tensor in the symmetric power is the pure symmetric tensor. -/
+@[simp]
+theorem mk_tprod (m : ι → M) : mk R ι M (⨂ₜ[R] i, m i) = ⨂ₛ[R] i, m i := by
+  rw [tprod, LinearMap.compMultilinearMap_apply]
 
 /-- A linear map out of a symmetric power is determined by its values on pure symmetric
 tensors. -/
@@ -262,9 +268,7 @@ theorem mk_comp_toTensorPower :
     (mk R ι M) ∘ₗ (toTensorPower R ι M) =
       (Fintype.card ι).factorial • LinearMap.id (R := R) (M := Sym[R] ι M) := by
   ext m
-  have h (σ : Equiv.Perm ι) : mk R ι M (⨂ₜ[R] i, m (σ i)) = ⨂ₛ[R] i, m i :=
-    tprod_equiv σ m
-  simp [h, Fintype.card_perm]
+  simp [Fintype.card_perm]
 
 /-- The symmetrization is injective as soon as multiplication by `(card ι)!` is injective on the
 symmetric power, for instance when `(card ι)!` is a unit in the base ring, as over a `ℚ`-algebra

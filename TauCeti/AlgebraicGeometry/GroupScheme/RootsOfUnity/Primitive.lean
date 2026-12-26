@@ -9,8 +9,13 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.AlgebraicGeometry.GroupScheme.Constant.Sections
 public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity.Points
 public import TauCeti.Data.ZMod.MonoidHomEquiv
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.AlgebraicGeometry.EqualizerCarrier
 import TauCeti.AlgebraicGeometry.GroupScheme.Diagonalizable.Smooth
+import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Primitive sections of the group scheme of roots of unity
@@ -23,6 +28,17 @@ that `ζ` is a primitive root of unity in every residue field, so it is stable u
 (`TauCeti.GroupScheme.IsPrimitiveSection.pullback`). For instance `exp(2πi/N)` gives a primitive
 section over `Spec ℂ`, by `IsPrimitiveRoot.isPrimitiveSection`.
 
+The points of `S` at which a section `ζ` is primitive form an open subscheme, the **primitive
+locus** of `ζ` (`TauCeti.GroupScheme.primitiveLocus`), whose formation commutes with base change.
+Applied to the tautological section of `μ_N` over the scheme `μ_N` itself
+(`TauCeti.GroupScheme.muTautologicalSection`), it gives the scheme of primitive `N`-th roots of
+unity over `S` (`TauCeti.GroupScheme.IsPrimitiveSection.existsUnique_comp_ι_eq`). It is used to show
+that, where `N` is invertible, `μ_N` acquires a primitive section after a finite étale cover of `S`
+(`TauCeti.GroupScheme.exists_isPrimitiveSection`). Over an affine base `Spec R` in which `N` is
+invertible, the scheme `Spec R[X]/(Φ_N)` of `TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Primitive`
+is another description of it; in general the two differ, since no root of unity is primitive in a
+residue field whose characteristic divides `N`.
+
 If `S` carries a primitive section `ζ`, then `N` is invertible on `S`, so `μ_N` is étale, and every
 root of unity in a field over `S` is a power of `ζ`. Hence the sections `ζ^a`, for `a ∈ ℤ/Nℤ`,
 exhibit `μ_N` as the disjoint union of `N` copies of `S`
@@ -34,6 +50,7 @@ homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `
 
 * `TauCeti.GroupScheme.IsPrimitiveSection ζ`: the section `ζ` of `μ_N` is a primitive `N`-th root of
   unity in every fibre.
+* `TauCeti.GroupScheme.primitiveLocus ζ`: the open subscheme of `S` over which `ζ` is primitive.
 * `TauCeti.GroupScheme.muSectionHom ζ`: the homomorphism `a ↦ ζ ^ a` from `ℤ/Nℤ` to the sections of
   `μ_N`.
 * `TauCeti.GroupScheme.IsPrimitiveSection.homEquiv`: homomorphisms `μ_N ⟶ H` are the sections of
@@ -41,6 +58,12 @@ homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `
 
 ## Main results
 
+* `TauCeti.GroupScheme.isPrimitiveSection_muSectionPullback_iff`: the base change of `ζ` along `f`
+  is primitive exactly when `f` lands in the primitive locus of `ζ`.
+* `TauCeti.GroupScheme.IsPrimitiveSection.existsUnique_comp_ι_eq`: a primitive section over `S'`,
+  as a point of `μ_N`, factors uniquely through the primitive locus of the tautological section.
+* `TauCeti.GroupScheme.exists_isPrimitiveSection`: if `N` is invertible on `S`, then `μ_N` has a
+  primitive section over a finite étale surjective `S`-scheme.
 * `TauCeti.GroupScheme.isPrimitiveSection_iff_isPrimitiveRoot`: the comparison with
   `IsPrimitiveRoot` over a field.
 * `TauCeti.GroupScheme.IsPrimitiveSection.natCast_residueField_ne_zero`: `N` is invertible in every
@@ -79,17 +102,91 @@ theorem isPrimitiveSection_iff {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} :
     IsPrimitiveSection ζ ↔ ∀ k : ℕ, 0 < k → k < N → ∀ s : S,
       (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s := Iff.rfl
 
+/-! ### The primitive locus of a section -/
+
+section PrimitiveLocus
+
+variable (ζ : 𝟙_ (Over S) ⟶ (mu S N).X)
+
+/-- The primitive locus is the complement of the finitely many closed subsets on which `ζ ^ k`, for
+`0 < k < N`, agrees with the identity section. -/
+private theorem setOf_forall_pow_left_ne_eq :
+    {s : S | ∀ k : ℕ, 0 < k → k < N → (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s} =
+      ⋂ k ∈ Set.Ioo 0 N, (Set.range (equalizer.ι (ζ ^ k) 1).left)ᶜ := by
+  ext s
+  simp only [AlgebraicGeometry.range_equalizer_ι_left_of_section, Set.mem_iInter, Set.mem_Ioo,
+    and_imp]
+  -- on the right `s` is a point of `(𝟙_ (Over S)).left`, which is `S` by definition of the slice
+  -- category
+  exact Iff.rfl
+
+/-- The **primitive locus** of a section `ζ` of `μ_N` over `S`: the open subscheme of the points of
+`S` at which none of `ζ, ζ², …, ζ^(N - 1)` meets the identity section. -/
+noncomputable def primitiveLocus : S.Opens where
+  carrier := {s | ∀ k : ℕ, 0 < k → k < N →
+    (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s}
+  is_open' := by
+    rw [setOf_forall_pow_left_ne_eq]
+    exact (Set.finite_Ioo 0 N).isOpen_biInter fun k _ ↦
+      (equalizer.ι (ζ ^ k) 1).left.isClosedEmbedding.isClosed_range.isOpen_compl
+
+variable {ζ} in
+/-- The defining condition of the primitive locus. -/
+@[simp]
+theorem mem_primitiveLocus_iff {s : S} : s ∈ primitiveLocus ζ ↔ ∀ k : ℕ, 0 < k → k < N →
+    (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s :=
+  Iff.rfl
+
+/-- The set of points of the primitive locus. -/
+theorem coe_primitiveLocus : (primitiveLocus ζ : Set S) = {s | ∀ k : ℕ, 0 < k → k < N →
+    (ζ ^ k).left s ≠ (1 : 𝟙_ (Over S) ⟶ (mu S N).X).left s} :=
+  (rfl)
+
+variable {ζ} in
+/-- A section is primitive exactly when its primitive locus is the whole base. -/
+@[simp]
+theorem primitiveLocus_eq_top_iff : primitiveLocus ζ = ⊤ ↔ IsPrimitiveSection ζ := by
+  simp only [TopologicalSpace.Opens.ext_iff, TopologicalSpace.Opens.coe_top, Set.eq_univ_iff_forall,
+    SetLike.mem_coe, mem_primitiveLocus_iff, isPrimitiveSection_iff]
+  exact ⟨fun h k hk hkN s ↦ h s k hk hkN, fun h s k hk hkN ↦ h k hk hkN s⟩
+
+/-- **The primitive locus commutes with base change.** -/
+@[simp]
+theorem primitiveLocus_muSectionPullback (f : S' ⟶ S) :
+    primitiveLocus (muSectionPullback N f ζ) = f ⁻¹ᵁ primitiveLocus ζ := by
+  ext s
+  simp only [SetLike.mem_coe, Scheme.Hom.mem_preimage, mem_primitiveLocus_iff, ← map_pow]
+  rw [← map_one (muSectionPullback N f)]
+  refine forall₃_congr fun k _ _ ↦ not_congr ?_
+  rw [AlgebraicGeometry.left_apply_eq_iff_of_isPullback
+    (isPullback_diagonalizableBaseChangeMap _ f) _ (muSectionPullback_left_comp f _),
+    ← Scheme.Hom.comp_apply, muSectionPullback_left_comp, Scheme.Hom.comp_apply]
+
+variable {ζ} in
+/-- The base change of `ζ` along `f` is primitive exactly when `f` lands in the primitive locus of
+`ζ`. -/
+theorem isPrimitiveSection_muSectionPullback_iff (f : S' ⟶ S) :
+    IsPrimitiveSection (muSectionPullback N f ζ) ↔ Set.range f ⊆ primitiveLocus ζ := by
+  rw [← primitiveLocus_eq_top_iff, primitiveLocus_muSectionPullback,
+    ← TopologicalSpace.Opens.coe_eq_univ, Scheme.Hom.coe_preimage, Set.preimage_eq_univ_iff]
+
+/-- Where `N` is invertible, the primitive locus is closed as well as open. -/
+theorem isClosed_primitiveLocus (hN : ∀ s : S, (N : S.residueField s) ≠ 0) :
+    IsClosed (primitiveLocus ζ : Set S) := by
+  have : Etale (mu S N).X.hom :=
+    etale_mu_iff.mpr ((Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hN)
+  rw [coe_primitiveLocus, setOf_forall_pow_left_ne_eq]
+  refine isClosed_biInter fun k _ ↦ ?_
+  exact (equalizer.ι (ζ ^ k) 1).left.isOpenEmbedding.isOpen_range.isClosed_compl
+
+end PrimitiveLocus
+
 /-- Primitive sections are stable under base change. -/
 theorem IsPrimitiveSection.pullback {ζ : 𝟙_ (Over S) ⟶ (mu S N).X} (hζ : IsPrimitiveSection ζ)
     (f : S' ⟶ S) : IsPrimitiveSection (muSectionPullback N f ζ) := by
-  rw [isPrimitiveSection_iff] at hζ ⊢
-  intro k hk hkN s hs
-  refine hζ k hk hkN (f s) ?_
-  have key (x : 𝟙_ (Over S) ⟶ (mu S N).X) :
-      diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f ((muSectionPullback N f x).left s) =
-        x.left (f s) := by
-    simpa only [Scheme.Hom.comp_apply] using congr($(muSectionPullback_left_comp f x) s)
-  rw [← key, ← key, map_pow, map_one, hs]
+  rw [isPrimitiveSection_muSectionPullback_iff, primitiveLocus_eq_top_iff.mpr hζ,
+    TopologicalSpace.Opens.coe_top]
+  exact Set.subset_univ _
 
 section Field
 
@@ -147,8 +244,7 @@ theorem natCast_residueField_ne_zero (s : S) : (N : S.residueField s) ≠ 0 :=
 
 /-- `μ_N` is étale over a scheme carrying a primitive section. -/
 theorem etale_mu_hom : Etale (mu S N).X.hom := by
-  rw [etale_diagonalizable_iff, Nat.card_ulift, Nat.card_zmod,
-    Scheme.isInvertibleOn_iff_forall_residueField_ne_zero]
+  rw [etale_mu_iff, Scheme.isInvertibleOn_iff_forall_residueField_ne_zero]
   exact hζ.natCast_residueField_ne_zero
 
 /-- Every point of `μ_N` lies on a power of a primitive section: the roots of unity in a field are
@@ -159,10 +255,9 @@ theorem exists_pow_left_apply_eq (z : (mu S N).X.left) :
   let K := (mu S N).X.left.residueField z
   let t : Spec (.of K) ⟶ (mu S N).X.left := (mu S N).X.left.fromSpecResidueField z
   let f : Spec (.of K) ⟶ S := t ≫ (mu S N).X.hom
-  have hpb := isPullback_diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f
-  let ξ : 𝟙_ (Over (Spec (.of K))) ⟶ (mu (Spec (.of K)) N).X :=
-    Over.homMk (hpb.lift t (𝟙 _) (Category.id_comp f).symm) (hpb.lift_snd _ _ _)
-  have hξ : ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = t := hpb.lift_fst _ _ _
+  let ξ := muSectionPullback N t (muTautologicalSection S N)
+  have hξ : ξ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = t :=
+    (eq_muSectionPullback_muTautologicalSection_iff t).mp rfl
   obtain ⟨k, -, hk⟩ := (isPrimitiveSection_iff_isPrimitiveRoot.mp
     (hζ.pullback f)).eq_pow_of_mem_rootsOfUnity (muPointsMulEquiv K N ξ).property
   have hk' : muSectionPullback N f (ζ ^ k) = ξ := (muPointsMulEquiv K N).injective <|
@@ -234,5 +329,47 @@ theorem isOpenImmersion_left_of_forall_pow_left_apply_ne {ζ : 𝟙_ (Over S) �
   by_contra ha
   rw [muSectionHom_apply, MonObj.pow_comp] at h
   exact hf _ (ZMod.val_pos.mpr (mt toAdd_eq_zero.mp ha)) (ZMod.val_lt _) s h
+
+/-! ### Primitive sections exist after a finite étale cover -/
+
+/-- **The primitive locus of the tautological section is universal.** Let `ζ` be a primitive section
+of `μ_{N,S'}`, for `f : S' ⟶ S`. The point of `μ_{N,S}` with values in `S'` which `ζ` defines
+factors uniquely through the primitive locus of the tautological section. -/
+theorem IsPrimitiveSection.existsUnique_comp_ι_eq (f : S' ⟶ S)
+    {ζ : 𝟙_ (Over S') ⟶ (mu S' N).X} (hζ : IsPrimitiveSection ζ) :
+    ∃! v : S' ⟶ primitiveLocus (muTautologicalSection S N),
+      v ≫ (primitiveLocus (muTautologicalSection S N)).ι =
+        ζ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f := by
+  -- `ζ` is the pull-back of the tautological section along the point `z` of `μ_N` it defines
+  obtain ⟨z, rfl, hz⟩ : ∃ z : S' ⟶ (mu S N).X.left, z ≫ (mu S N).X.hom = f ∧
+      ζ.left ≫ diagonalizableBaseChangeMap (ULift.{u} (ZMod N)) f = z :=
+    ⟨_, by simp, rfl⟩
+  rw [(eq_muSectionPullback_muTautologicalSection_iff z).mpr hz,
+    isPrimitiveSection_muSectionPullback_iff] at hζ
+  have h := IsOpenImmersion.lift_fac (primitiveLocus (muTautologicalSection S N)).ι z
+    (by simpa using hζ)
+  rw [hz]
+  exact ⟨_, h, fun v hv ↦ (cancel_mono _).mp (hv.trans h.symm)⟩
+
+/-- **Primitive roots of unity exist étale locally.** If `N` is invertible on `S`, there is a finite
+étale surjective morphism `S' ⟶ S` such that `μ_N` has a primitive section over `S'`. -/
+theorem exists_isPrimitiveSection (hN : ∀ s : S, (N : S.residueField s) ≠ 0) :
+    ∃ (S' : Scheme.{u}) (p : S' ⟶ S) (ζ : 𝟙_ (Over S') ⟶ (mu S' N).X),
+      IsFinite p ∧ Etale p ∧ Surjective p ∧ IsPrimitiveSection ζ := by
+  have : Etale (mu S N).X.hom :=
+    etale_mu_iff.mpr ((Scheme.isInvertibleOn_iff_forall_residueField_ne_zero _ _).mpr hN)
+  -- the cover is the scheme of primitive `N`-th roots of unity
+  let U := primitiveLocus (muTautologicalSection S N)
+  have : IsClosedImmersion U.ι := (Scheme.Opens.isClosedImmersion_ι_iff U).mpr <|
+    isClosed_primitiveLocus _ fun z ↦ (mu S N).X.hom.natCast_residueField_ne_zero_iff.mpr (hN _)
+  refine ⟨U, U.ι ≫ (mu S N).X.hom, muSectionPullback N U.ι (muTautologicalSection S N),
+    inferInstance, inferInstance, Scheme.Hom.surjective_of_geometricPoint_lifts _ fun K _ _ t ↦ ?_,
+    (isPrimitiveSection_muSectionPullback_iff _).mpr (by simp [U])⟩
+  obtain ⟨p⟩ : Nonempty (Spec (.of K)) := inferInstance
+  have : NeZero (N : K) := ⟨(Spec.natCast_residueField_ne_zero_iff p).mp
+    (t.natCast_residueField_ne_zero_iff.mpr (hN _))⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K N
+  obtain ⟨v, hv, -⟩ := hζ.isPrimitiveSection.existsUnique_comp_ι_eq t
+  exact ⟨v, by simp [U, reassoc_of% hv]⟩
 
 end TauCeti.GroupScheme

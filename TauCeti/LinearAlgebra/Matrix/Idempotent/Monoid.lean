@@ -29,7 +29,8 @@ commutative monoid with zero the empty matrix. No cancellation is assumed.
   `InvariantBasisNumber`.
 * `of_mk_eq_of_mk_iff`: `[e] = [f]` in the group completion of `V(A)` exactly when
   `e ⊕ r ∼ f ⊕ r` for some `r`; `V(A)` need not be cancellative.
-* Functoriality (`map`, `congr`), the product decomposition
+* Functoriality (`map`, `congr`), the flattening homomorphism
+  `flatten : IdempotentMonoid (Matrix n n R) →+ IdempotentMonoid R`, the product decomposition
   `prodEquiv : IdempotentMonoid (A × B) ≃+ IdempotentMonoid A × IdempotentMonoid B` (with
   `prodEquiv_mk` and `prodEquiv_symm_mk_mk`) and its version
   `piEquiv : IdempotentMonoid (Π j, R j) ≃+ Π j, IdempotentMonoid (R j)` for finite products (with
@@ -330,6 +331,56 @@ theorem map_id : map (NonUnitalRingHom.id R) = AddMonoidHom.id (IdempotentMonoid
 theorem map_comp (φ : R →ₙ+* S) (ψ : S →ₙ+* T) : map (ψ.comp φ) = (map ψ).comp (map φ) := by
   ext n e he; rw [AddMonoidHom.comp_apply, map_mk, map_mk, map_mk]
   exact mk_congr_matrix _ _ (by ext; rfl)
+
+section Flatten
+
+variable (R) (n : Type*) [Fintype n]
+
+private noncomputable def flattenFun : IdempotentMonoid (Matrix n n R) → IdempotentMonoid R :=
+  lift (fun {k} e he ↦ mk (comp (Fin k) (Fin k) n n R e) he.matrix_comp)
+    fun _ _ _ _ h ↦ mk_eq_mk (idempotentEquivalent_comp_iff.2 h)
+
+private theorem flattenFun_mk {e : Matrix ι ι (Matrix n n R)} (he : IsIdempotentElem e) :
+    flattenFun R n (mk e he) = mk (comp ι ι n n R e) he.matrix_comp :=
+  lift_mk_eq (hF := fun _ _ _ _ h ↦ mk_eq_mk (idempotentEquivalent_comp_iff.2 h)) e he
+    (mk_eq_mk (idempotentEquivalent_comp_iff.2 (idempotentEquivalent_submatrix he _).symm))
+
+/-- **Flattening of idempotents over a matrix algebra.** The homomorphism `V(Mₙ(R)) →+ V(R)` sending
+the class of an idempotent matrix with entries in `Mₙ(R)` to the class of its flattening
+`Matrix.comp`. -/
+noncomputable def flatten : IdempotentMonoid (Matrix n n R) →+ IdempotentMonoid R where
+  toFun := flattenFun R n
+  map_zero' := by
+    rw [← mk_zero (ι := Fin 0), flattenFun_mk, mk_eq_zero_iff]
+    exact Subsingleton.elim _ _
+  map_add' a b := by
+    induction a using ind with | mk k e he =>
+    induction b using ind with | mk l f hf =>
+    rw [mk_add_mk, flattenFun_mk, flattenFun_mk, flattenFun_mk, mk_add_mk,
+      ← mk_submatrix_equiv _ _ (Equiv.sumProdDistrib (Fin k) (Fin l) n)]
+    exact mk_congr_matrix _ _ (by ext ⟨i | i, a⟩ ⟨j | j, b⟩ <;> simp)
+
+variable {R n}
+
+/-- `TauCeti.IdempotentMonoid.flatten` sends the class of an idempotent matrix over `Mₙ(R)` to the
+class of its flattening. -/
+@[simp]
+theorem flatten_mk {e : Matrix ι ι (Matrix n n R)} (he : IsIdempotentElem e) :
+    flatten R n (mk e he) = mk (comp ι ι n n R e) he.matrix_comp :=
+  flattenFun_mk R n he
+
+/-- Flattening the class of the `1 × 1` matrix over `Mₙ(B)` with entry `g` gives the class of
+`g`. -/
+theorem flatten_mk_scalar {B : Type*} [Semiring B] [DecidableEq n] {g : Matrix n n B}
+    (hg : IsIdempotentElem g) :
+    flatten B n (mk (scalar (Fin 1) g) (hg.map (scalar (Fin 1)))) = mk g hg := by
+  rw [flatten_mk, ← mk_submatrix_equiv g hg (Equiv.uniqueProd n (Fin 1))]
+  refine mk_congr_matrix _ _ ?_
+  ext ⟨i, a⟩ ⟨j, b⟩
+  obtain rfl := Subsingleton.elim i j
+  simp
+
+end Flatten
 
 /-- A ring equivalence induces an additive isomorphism on `IdempotentMonoid`. -/
 noncomputable def congr (e : R ≃+* S) : IdempotentMonoid R ≃+ IdempotentMonoid S where

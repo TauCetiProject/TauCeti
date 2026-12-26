@@ -107,12 +107,19 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
   homotopy of loops.
 * `TauCeti.Floer.pairOfPantsSeam`: the seam of `u` from an input loop to the output loop.
 * `TauCeti.Floer.pairOfPantsHom`: the seamed pair of pants of `u`.
+* `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue`: the cap class of the output loop glued from
+  cap classes of the input loops along `u`.
 
 ## Main results
 
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom`: gluing caps along the seamed pair
   of pants of `u` is lifting them along the input ends, gluing them at `u(1/2)` and lifting the
   result along the core and the output end.
+* `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_vadd_left`,
+  `TauCeti.Floer.SphericalCapClass.pairOfPantsGlue_vadd_right`: the glued cap class is
+  equivariant in each input.
+* `TauCeti.Floer.RawCap.exists_path_transportAlong_pantsGlue_eq`: gluing discs along maps of the
+  pair of pants commutes with images.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_congr`,
   `TauCeti.Floer.OrbitCapClass.pantsGlue_pairOfPantsHom_congr`: gluing caps along the seamed
   pairs of pants of equal maps gives the same result, whatever the proofs of continuity and
@@ -507,6 +514,53 @@ theorem pairOfPantsHom_def (hu : ContinuousOn u thricePuncturedSphereReal)
 
 end Homotopy
 
+/-! ### Gluing discs commutes with images -/
+
+/-- **Discs glued along images of maps.** Let `u = v ∘ u'` be a map of the pair of pants with
+asymptotic loops the images under `v` of those of `u'`, and let the discs `d₀`, `d₁` be the images
+of discs `D₀`, `D₁` bounding the input loops of `u'`. Then the cap glued from `d₀` and `d₁` along
+`u` is the class of the image `d` of a disc `D` bounding the output loop of `u'`. -/
+theorem RawCap.exists_path_transportAlong_pantsGlue_eq {X Z : Type*} [TopologicalSpace X]
+    [TopologicalSpace Z] (v : C(Z, X)) {u : ℝ × ℝ → X} {u' : ℝ × ℝ → Z} (h : ∀ z, u z = v (u' z))
+    (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hu' : ContinuousOn u' thricePuncturedSphereReal) {y₀ y₁ y : X} {z₀ z₁ z : Z}
+    {γ₀ : Path y₀ y₀} {γ₁ : Path y₁ y₁} {γ : Path y y} {Γ₀ : Path z₀ z₀} {Γ₁ : Path z₁ z₁}
+    {Γ : Path z z}
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hΓ₀ : ∀ t : I, Tendsto (u' ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ₀ t)))
+    (hΓ₁ : ∀ t : I, Tendsto (u' ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ₁ t)))
+    (hΓ : ∀ t : I, Tendsto (u' ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Γ t)))
+    (hγΓ : ∀ t, γ t = v (Γ t)) {d₀ : Path γ₀ (Path.refl y₀)} {d₁ : Path γ₁ (Path.refl y₁)}
+    {D₀ : Path Γ₀ (Path.refl z₀)} {D₁ : Path Γ₁ (Path.refl z₁)}
+    (hd₀ : ∀ r t, d₀ r t = v (D₀ r t)) (hd₁ : ∀ r t, d₁ r t = v (D₁ r t)) :
+    ∃ (d : Path γ (Path.refl y)) (D : Path Γ (Path.refl z)), (∀ r t, d r t = v (D r t)) ∧
+      transportAlong (pairOfPantsOutputHomotopy hu hγ)
+        (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+          (transportAlong (pairOfPantsInputHomotopy hu (by decide) hγ₀)
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₀)))
+          (transportAlong (pairOfPantsInputHomotopy hu (by decide) hγ₁)
+            (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d₁)))) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk d) := by
+  have hγΓ₀ (t : I) : γ₀ t = v (Γ₀ t) := by simpa using hd₀ 0 t
+  have hγΓ₁ (t : I) : γ₁ t = v (Γ₁ t) := by simpa using hd₁ 0 t
+  refine ⟨transportPath (pairOfPantsOutputHomotopy hu hγ) (collaredPantsGluePath
+      (transportPath (pairOfPantsInputHomotopy hu (by decide) hγ₀) d₀)
+      (transportPath (pairOfPantsInputHomotopy hu (by decide) hγ₁) d₁)),
+    transportPath (pairOfPantsOutputHomotopy hu' hΓ) (collaredPantsGluePath
+      (transportPath (pairOfPantsInputHomotopy hu' (by decide) hΓ₀) D₀)
+      (transportPath (pairOfPantsInputHomotopy hu' (by decide) hΓ₁) D₁)), fun r t ↦ ?_, ?_⟩
+  · exact transportPath_apply_of_apply v
+      (pairOfPantsOutputHomotopy_apply_of_apply v h hu hu' hγ hΓ hγΓ)
+      (collaredPantsGluePath_apply_of_apply v
+        (transportPath_apply_of_apply v
+          (pairOfPantsInputHomotopy_apply_of_apply v h hu hu' _ hγ₀ hΓ₀ hγΓ₀) hd₀)
+        (transportPath_apply_of_apply v
+          (pairOfPantsInputHomotopy_apply_of_apply v h hu hu' _ hγ₁ hΓ₁ hγΓ₁) hd₁)) r t
+  · rw [transportAlong_fromPath_mk_eq_transportPath, transportAlong_fromPath_mk_eq_transportPath,
+      pantsGlue_inv_collaredTransHom_fromPath_mk, transportAlong_fromPath_mk_eq_transportPath]
+
 /-! ### Continuous families of maps of the pair of pants -/
 
 section Family
@@ -762,6 +816,52 @@ theorem pantsGlue_pairOfPantsHom (hu : ContinuousOn u thricePuncturedSphereReal)
   -- rewrite them; unfolding them leaves syntactically equal sides.
   unfold pairOfPantsSeam
   rfl
+
+section Glue
+
+/-- The **cap class glued along a map of the pair of pants**: for a map `u` of the pair of pants,
+continuous on it, whose loops along the input ends `0`, `1` converge to `γ₀`, `γ₁` and along the
+output end to `γ`, the cap class of `γ` glued from cap classes `κ₀` and `κ₁` of the input loops
+along the seamed pair of pants of `u` (`TauCeti.Floer.pairOfPantsHom`), after transporting them
+along its seams. It depends only on `u`. -/
+def pairOfPantsGlue (hu : ContinuousOn u thricePuncturedSphereReal)
+    (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+    (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+    (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) : SphericalCapClass ω c γ :=
+  pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ) (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) κ₀)
+    (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁)
+
+variable (hu : ContinuousOn u thricePuncturedSphereReal)
+  (hγ₀ : ∀ t : I, Tendsto (u ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t)))
+  (hγ₁ : ∀ t : I, Tendsto (u ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t)))
+  (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+
+theorem pairOfPantsGlue_def (κ₀ : SphericalCapClass ω c γ₀) (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ = pantsGlue (pairOfPantsHom hu hγ₀ hγ₁ hγ)
+      (transport (pairOfPantsSeam hu (by decide) hγ₀ hγ) κ₀)
+      (transport (pairOfPantsSeam hu (by decide) hγ₁ hγ) κ₁) :=
+  (rfl)
+
+variable [PathConnectedSpace X]
+
+/-- Recapping the first input by a class `B` of the spherical period group recaps the glued cap
+class by `B`. -/
+@[simp]
+theorem pairOfPantsGlue_vadd_left (B : SphericalPeriodGroup ω c) (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ (B +ᵥ κ₀) κ₁ = B +ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
+  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, transport_vadd, pantsGlue_vadd_left]
+
+/-- Recapping the second input by a class `B` of the spherical period group recaps the glued cap
+class by `B`. -/
+@[simp]
+theorem pairOfPantsGlue_vadd_right (B : SphericalPeriodGroup ω c) (κ₀ : SphericalCapClass ω c γ₀)
+    (κ₁ : SphericalCapClass ω c γ₁) :
+    pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ (B +ᵥ κ₁) = B +ᵥ pairOfPantsGlue hu hγ₀ hγ₁ hγ κ₀ κ₁ := by
+  rw [pairOfPantsGlue_def, pairOfPantsGlue_def, transport_vadd, pantsGlue_vadd_right]
+
+end Glue
 
 /-- Gluing cap classes along the seamed pairs of pants of two equal maps gives the same cap class,
 whatever the proofs of their continuity and convergence. -/

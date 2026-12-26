@@ -51,6 +51,7 @@ unitary `W` over `A⁺` lifts a block-diagonal unitary `diag(u, v)` with `v` arb
   any unitary lift of a block-diagonal unitary `diag(u, v)`.
 * `TauCeti.UnitizationKOne.range_indexMap_eq_ker_map`: exactness at `K₀(J)`.
 * `TauCeti.UnitizationKOne.range_map_eq_ker_indexMap`: exactness at `K₁(Q)`.
+* `TauCeti.UnitizationKOne.indexEquiv`: if `K₀(A) = K₁(A) = 0`, the index map is an isomorphism.
 
 ## References
 
@@ -359,6 +360,37 @@ theorem range_map_eq_ker_indexMap (hι : Function.Injective ι) (hπ : Function.
   rw [MonoidHom.toAdditive_apply_apply, toMul_ofMul, toMul_ofMul, UnitizationKOne.coe_map,
     coe_equivStableComponentGroup_symm_apply, StableComponentGroup.map_mk, hgu,
     StableComponentGroup.mk_stabilizeGL, hux]
+
+/-- If `K₁(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is injective. -/
+theorem indexMap_injective [Subsingleton (UnitizationKOne ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Injective (indexMap ι π hι hπ h) := by
+  rw [← AddMonoidHom.ker_eq_bot_iff, ← range_map_eq_ker_indexMap, AddMonoidHom.range_eq_bot_iff]
+  exact Subsingleton.elim _ _
+
+/-- If `K₀(A) = 0`, the index map `δ₁ : K₁(Q) → K₀(J)` of `0 → J → A → Q → 0` is surjective. -/
+theorem indexMap_surjective [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Function.Surjective (indexMap ι π hι hπ h) := by
+  rw [← AddMonoidHom.range_eq_top, range_indexMap_eq_ker_map, AddMonoidHom.ker_eq_top_iff]
+  exact AddMonoidHom.ext fun _ ↦ Subsingleton.elim _ _
+
+variable (ι π) in
+/-- **The index isomorphism.** If `K₀(A) = 0` and `K₁(A) = 0`, the index map of
+`0 → J → A → Q → 0` is an isomorphism `K₁(Q) ≃ K₀(J)`. -/
+noncomputable def indexEquiv [Subsingleton (UnitizationKOne ℂ A)]
+    [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) :
+    Additive (UnitizationKOne ℂ Q) ≃+ UnitizationKZero ℂ J :=
+  .ofBijective (indexMap ι π hι hπ h) ⟨indexMap_injective hι hπ h, indexMap_surjective hι hπ h⟩
+
+/-- The index isomorphism is the index map. -/
+@[simp]
+theorem indexEquiv_apply [Subsingleton (UnitizationKOne ℂ A)]
+    [Subsingleton (UnitizationKZero ℂ A)] (hι : Function.Injective ι)
+    (hπ : Function.Surjective π) (h : Function.Exact ι π) (x : Additive (UnitizationKOne ℂ Q)) :
+    indexEquiv ι π hι hπ h x = indexMap ι π hι hπ h x :=
+  (rfl)
 
 end UnitizationKOne
 

@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
-import Mathlib.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Analysis.Matrix.PosDef
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.Star
 import TauCeti.Topology.Instances.Matrix
 
@@ -116,12 +116,11 @@ theorem isTopologicallyNilpotent_of_posDef_sub_conjTranspose_mul_mul [DecidableE
   -- The decrements along the orbit `G ^ k *ᵥ v` are summable, since their partial sums
   -- telescope to `q v - q (G ^ n *ᵥ v) ≤ q v`.
   have hsum : Summable fun k ↦
-      RCLike.re (star (G ^ k *ᵥ v) ⬝ᵥ (A - Gᴴ * A * G) *ᵥ (G ^ k *ᵥ v)) := by
-    refine summable_of_sum_range_le (c := q v)
-      (fun k ↦ hG.posSemidef.re_dotProduct_nonneg _) fun n ↦ ?_
-    simp_rw [hstep, mulVec_mulVec, ← pow_succ']
-    rw [sum_range_sub' (fun k ↦ q (G ^ k *ᵥ v)), pow_zero, one_mulVec]
-    linarith [hA.re_dotProduct_nonneg (G ^ n *ᵥ v)]
+      RCLike.re (star (G ^ k *ᵥ v) ⬝ᵥ (A - Gᴴ * A * G) *ᵥ (G ^ k *ᵥ v)) :=
+    (TauCeti.summable_and_tsum_le_sub_of_add_le (e := fun k ↦ q (G ^ k *ᵥ v)) (m := 0)
+      (fun k ↦ hG.posSemidef.re_dotProduct_nonneg _)
+      (fun k ↦ by rw [hstep, mulVec_mulVec, ← pow_succ']; linarith)
+      fun k ↦ hA.re_dotProduct_nonneg _).1
   exact hG.tendsto_re_dotProduct_mulVec_nhds_zero_iff.1 hsum.tendsto_atTop_zero
 
 /-- If the powers of `G` tend to zero and `A - Gᴴ * A * G` is Hermitian, then `A` is Hermitian:

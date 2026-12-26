@@ -41,6 +41,8 @@ group inherits the rank-one Bruhat calculus.
 * `TauCeti.SL2Borel.map`: entrywise mapping along a ring homomorphism.
 * `TauCeti.SL2Borel.coe_mk_eq_diag2nUnit_mul_transvection`: an upper-triangular matrix is the
   diagonal matrix of its unit times an upper transvection.
+* `TauCeti.SL2Borel.mem_map_conj_modularGroup_S_iff`: the conjugate by `ModularGroup.S` consists of
+  the lower-triangular matrices.
 * `TauCeti.SL2Borel.mem_doubleCoset_modularGroup_S_iff`: over any commutative ring, the big cell
   of the rank-one Bruhat decomposition consists of the elements whose lower-left entry is a unit.
 * `TauCeti.SL2Borel.disjoint_map_doubleCoset_modularGroup_S`: along an injective homomorphism out
@@ -250,6 +252,15 @@ theorem equivProd_symm_apply (p : Rˣ × R) :
 /-- The upper-triangular subgroup of `SL₂(R)` is solvable. -/
 instance instIsSolvable : Group.IsSolvable (SL2Borel R) :=
   Group.isSolvable_of_isSolvable_injective (toGL2Borel_injective (R := R))
+
+/-- The conjugate of the standard Borel subgroup of `SL₂` by `ModularGroup.S` consists of the
+lower-triangular matrices. -/
+theorem mem_map_conj_modularGroup_S_iff {g : SL(2, R)} :
+    g ∈ (SL2Borel R).map (MulAut.conj ((ModularGroup.S : SL(2, ℤ)) : SL(2, R))).toMonoidHom ↔
+      g 0 1 = 0 := by
+  rw [Subgroup.mem_map_equiv, mem_iff, MulAut.conj_symm_apply,
+    Matrix.SpecialLinearGroup.coe_S_inv_mul_mul_S]
+  simp [Matrix.SpecialLinearGroup.SL2_inv_expl]
 
 /-- **The lower-left entry detects the big cell, one direction**: every element of `B S B` has an
 invertible lower-left entry, the product of two diagonal units. The public interface is the

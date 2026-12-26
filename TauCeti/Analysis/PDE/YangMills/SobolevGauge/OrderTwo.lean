@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.YangMills.SobolevGauge.Group
+import TauCeti.Analysis.PDE.YangMills.SobolevGauge.MaurerCartan
 import TauCeti.Analysis.Sobolev.GraphStep.Derivative
 import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Bilinear
@@ -22,8 +23,9 @@ inner product space `E` of finite dimension `d`, and let `O ∈ G^{2,d/2}_loc(Ω
 `W^{1,d/2}_loc`. By the critical embedding `ClosedSubgroup.MemWkpLoc.critical_of_le`, `O` lies in
 `G^{1,d}_loc(Ω)`, and it is bounded, since its values are unitary. For `d ≥ 3` such maps multiply
 `W^{1,d/2}_loc` (`TauCeti.MemW1pLoc.bilin_of_finrank`), although they need not be continuous. It
-follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`, with
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere, where `O;v = (∂ᵥO) O⁻¹`.
+follows that the adjoint action `B ↦ Ad(O) B = O B O⁻¹` preserves `W^{1,d/2}_loc`. Its Leibniz rule
+`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]`, where `O;v = (∂ᵥO) O⁻¹`, is the case `m = 2` of
+`ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`.
 
 Products of elements of `G^{2,d/2}_loc(Ω)` are in `G^{2,d/2}_loc(Ω)`, and the right Maurer–Cartan
 form `O;v` of an element is of class `W^{1,d/2}_loc`. These are the cases `k = 2` of
@@ -36,12 +38,13 @@ almost everywhere (`ClosedSubgroup.MemWkpLoc.ae_rightMaurerCartan_mem_matrixLieA
 
 ## Main results
 
+* `ClosedSubgroup.memWkpLoc_two_iff`: `G^{2,p}_loc` consists of the elements of `G^{1,p}_loc` with
+  derivative in `W^{1,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_weakDeriv`: the derivative of an element of `G^{2,p}_loc` is
   in `W^{1,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.memW1pLoc_bilin`, `ClosedSubgroup.MemWkpLoc.hasWeakFDerivOn_bilin`:
   products of `O ∈ G^{1,d}_loc` with maps of class `W^{1,d/2}_loc`.
-* `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`, `ClosedSubgroup.MemWkpLoc.ae_weakDeriv_conj`: the
-  adjoint action and its Leibniz rule.
+* `ClosedSubgroup.MemWkpLoc.memW1pLoc_conj`: the adjoint action preserves `W^{1,d/2}_loc`.
 
 ## References
 
@@ -76,6 +79,15 @@ theorem MemWkpLoc.memW1pLoc_weakDeriv (h : G.MemWkpLoc 2 p Ω O μ) {D}
   TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ =>
     (h.memWkp hW hWΩ).memWkp_of_hasWeakFDerivOn (hD.mono (subset_closure.trans hWΩ))
 
+/-- A map `O` with weak derivative `D` on `Ω` lies in `G^{2,p}_loc(Ω)` exactly when `O` lies in
+`G^{1,p}_loc(Ω)` and `D` is of class `W^{1,p}_loc(Ω)`. -/
+theorem memWkpLoc_two_iff {D} (hD : TauCeti.HasWeakFDerivOn μ Ω O D) :
+    G.MemWkpLoc 2 p Ω O μ ↔ G.MemWkpLoc 1 p Ω O μ ∧ TauCeti.MemW1pLoc p Ω D μ := by
+  refine ⟨fun h => ⟨h.of_le one_le_two, h.memW1pLoc_weakDeriv hD⟩, fun ⟨h, hD₁⟩ =>
+    memWkpLoc_iff.2 ⟨fun W hW hWΩ => ?_, h.ae_mem⟩⟩
+  exact (hD.mono (subset_closure.trans hWΩ)).memWkp_succ (k := 1) (h.memWkp hW hWΩ).memLp
+    (hD₁.memWkp_one hW hWΩ)
+
 end NormedSpace
 
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [μ.IsAddHaarMeasure]
@@ -99,7 +111,10 @@ theorem MemWkpLoc.memW1pLoc_bilin (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
       PseudoMetricSpace.toUniformSpace.toTopologicalSpace _ (F →L[ℝ] H) _ _ _ _)
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω (fun x => L (O x) (B x)) μ :=
-  TauCeti.MemW1pLoc.bilin_of_finrank L hd (h.memW1pLoc le_rfl) h.memLp_top.memLpLoc hB
+  TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ =>
+    MemWkpLoc.memWkp_bilin L (k := 1) (m := 2) le_rfl (by omega) one_le_two one_le_two hd
+      (by simpa only [Nat.cast_one, div_one] using h) (fun h => absurd h (by omega))
+      (fun _ hV hVΩ => hB.memWkp_one hV hVΩ) hW hWΩ
 
 /-- **The Leibniz rule for critical gauge transformations.** In dimension `d ≥ 3`, if
 `O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω)` have weak derivatives `D` and `DB`, then `L(O, B)`
@@ -125,23 +140,9 @@ theorem MemWkpLoc.memW1pLoc_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
     (hd : 3 ≤ finrank ℝ E) {B : E → Matrix n n 𝕜}
     (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) :
     TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω (fun x => O x * B x * (O x)⁻¹) μ :=
-  h.inv.memW1pLoc_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)).flip
-    (h.memW1pLoc_bilin hd (ContinuousLinearMap.mul ℝ (Matrix n n 𝕜)) hB)
-
-/-- **The Leibniz rule for the adjoint action, almost everywhere.** In dimension `d ≥ 3`, let
-`O ∈ G^{1,d}_loc(Ω)` and `B ∈ W^{1,d/2}_loc(Ω; M_n(𝕜))` have weak derivatives `D` and `DB`, and
-let `D'` be a weak derivative of `Ad(O) B = O B O⁻¹`. Then
-`∂ᵥ(Ad(O) B) = Ad(O) ∂ᵥB + [O;v, Ad(O) B]` almost everywhere on `Ω`, where `O;v = (D v) O⁻¹`. This
-is the Sobolev counterpart of `TauCeti.fderiv_mul_mul_ringInverse_apply`. -/
-theorem MemWkpLoc.ae_weakDeriv_conj (h : G.MemWkpLoc 1 (finrank ℝ E) Ω O μ)
-    (hd : 3 ≤ finrank ℝ E) {B : E → Matrix n n 𝕜} {D DB D'}
-    (hB : TauCeti.MemW1pLoc (finrank ℝ E / 2) Ω B μ) (hD : TauCeti.HasWeakFDerivOn μ Ω O D)
-    (hDB : TauCeti.HasWeakFDerivOn μ Ω B DB)
-    (hD' : TauCeti.HasWeakFDerivOn μ Ω (fun x => O x * B x * (O x)⁻¹) D') :
-    ∀ᵐ x ∂μ.restrict Ω, ∀ v, D' x v = O x * DB x v * (O x)⁻¹ +
-      (D x v * (O x)⁻¹ * (O x * B x * (O x)⁻¹) - O x * B x * (O x)⁻¹ * (D x v * (O x)⁻¹)) := by
-  have := ENNReal.HolderTriple.div_two (finrank ℝ E)
-  exact h.ae_weakDeriv_conj_of_holderTriple (ENNReal.one_lt_natCast_div_two_iff.2 hd) hB
-    hB.memLpLoc_finrank hD hDB hD'
+  TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ =>
+    MemWkpLoc.memWkp_conj (k := 1) (m := 2) le_rfl (by omega) one_le_two one_le_two hd
+      (by simpa only [Nat.cast_one, div_one] using h) (fun h => absurd h (by omega))
+      (fun _ hV hVΩ => hB.memWkp_one hV hVΩ) hW hWΩ
 
 end ClosedSubgroup

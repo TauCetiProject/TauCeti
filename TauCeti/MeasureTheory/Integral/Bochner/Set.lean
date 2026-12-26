@@ -100,9 +100,8 @@ their `L¹` distance.
   `∫_s (f - c) = ∫_s f - μ(s) • c`.
 * `MeasureTheory.setIntegral_mul_le_mul_setIntegral_abs`: the pairing of an integrable `f` on `Ω`
   with a function `g` bounded by `S` on `V ⊆ Ω` is at most `S ∫_Ω |f|`.
-* `MeasureTheory.setLIntegral_enorm_sq_eq_ofReal_setIntegral`: the Lebesgue integral of `‖f‖ₑ ^ 2`
-  over `A` is `ofReal` of the Bochner integral of `‖f‖ ^ 2`, and
-  `MeasureTheory.setLIntegral_enorm_sq_le_ofReal` the corresponding bound.
+* `MeasureTheory.setLIntegral_enorm_sq_le_ofReal`: a bound on the Bochner integral of `‖f‖ ^ 2`
+  over `A` bounds the Lebesgue integral of `‖f‖ₑ ^ 2`.
 * `MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le`: a function nonnegative
   on `Ω ⊆ S` whose Lebesgue integral over `S` is at most `ENNReal.ofReal E` is integrable on `Ω`
   with Bochner integral at most `E`.
@@ -610,23 +609,14 @@ theorem setIntegral_mul_le_mul_setIntegral_abs {α : Type*} [MeasurableSpace α]
         mul_le_mul_of_nonneg_left (setIntegral_mono_set hf.abs
           (ae_of_all _ fun _ => abs_nonneg _) (ae_of_all _ hVΩ)) hS0
 
-/-- The Lebesgue integral of `‖f‖ₑ ^ 2` over `A` is the `ENNReal.ofReal` of the Bochner integral of
-`‖f‖ ^ 2`, when `‖f‖ ^ 2` is integrable on `A`. -/
-theorem setLIntegral_enorm_sq_eq_ofReal_setIntegral {α E : Type*} [MeasurableSpace α]
-    [NormedAddCommGroup E] {ν : Measure α} {A : Set α} {f : α → E}
-    (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) A ν) :
-    ∫⁻ x in A, ‖f x‖ₑ ^ 2 ∂ν = ENNReal.ofReal (∫ x in A, ‖f x‖ ^ 2 ∂ν) := by
-  rw [ofReal_integral_eq_lintegral_ofReal hf (ae_of_all _ fun _ => by positivity)]
-  refine lintegral_congr fun x => ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
-
 /-- A bound on the Bochner integral of `‖f‖ ^ 2` over `A` bounds the Lebesgue integral of
 `‖f‖ₑ ^ 2`. -/
 theorem setLIntegral_enorm_sq_le_ofReal {α E : Type*} [MeasurableSpace α]
     [NormedAddCommGroup E] {ν : Measure α} {A : Set α} {f : α → E} {c : ℝ}
     (hf : IntegrableOn (fun x => ‖f x‖ ^ 2) A ν) (h : ∫ x in A, ‖f x‖ ^ 2 ∂ν ≤ c) :
     ∫⁻ x in A, ‖f x‖ₑ ^ 2 ∂ν ≤ ENNReal.ofReal c :=
-  (setLIntegral_enorm_sq_eq_ofReal_setIntegral hf).trans_le (ENNReal.ofReal_le_ofReal h)
+  (MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral hf).trans_le
+    (ENNReal.ofReal_le_ofReal h)
 
 /-- Let `f` be almost everywhere strongly measurable and almost everywhere nonnegative on `Ω ⊆ S`.
 If the Lebesgue integral of `ENNReal.ofReal ∘ f` over `S` is at most `ENNReal.ofReal E` with

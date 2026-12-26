@@ -73,7 +73,7 @@ theorem sieveOfSection_iSup_openSubfunctor_mem_zariskiTopology {I : Ideal A}
   · rw [mem_sieveOfSection_op_iff, mem_iSup_openSubfunctor_span_singleton_iff]
     refine ⟨_, hs (s.equivFin.symm i).property, ?_⟩
     rw [CommAlgCat.hom_comp, AlgHom.comp_apply]
-    exact isUnit_principalLocalizationMap_comp_apply (φ.hom (s.equivFin.symm i)) (𝟙 _)
+    exact isUnit_principalLocalizationMap_apply (φ.hom (s.equivFin.symm i))
 
 /-- `D(I)` lies in the Zariski sheafification of the presheaf union of the principal opens
 `D(f)`, `f ∈ I`. -/
@@ -105,7 +105,7 @@ theorem eq_top_of_isRepresentable_openSubfunctor_pair {f g : A}
       (principalLocalizationMap A x).op ∈ (openSubfunctor A (Ideal.span {f, g})).obj _ :=
     le_iff_forall_op_mem.1 (openSubfunctor_mono ((Ideal.span_singleton_le_iff_mem _).2 hx)) _ _
       ((mem_openSubfunctor_span_singleton_iff _).2
-        (isUnit_principalLocalizationMap_comp_apply x (𝟙 _)))
+        (isUnit_principalLocalizationMap_apply x))
   obtain ⟨α, hα⟩ := e.exists_universalPoint_comp_eq _ (hp f (Ideal.subset_span (by simp)))
   obtain ⟨β, hβ⟩ := e.exists_universalPoint_comp_eq _ (hp g (Ideal.subset_span (by simp)))
   have hαβ : α ≫ awayToAwayRight f g = β ≫ awayToAwayLeft g f :=

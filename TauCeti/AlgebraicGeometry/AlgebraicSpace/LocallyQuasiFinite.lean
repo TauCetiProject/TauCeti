@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
+public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Etale
 import TauCeti.AlgebraicGeometry.AlgebraicSpace.Diagonal
 import TauCeti.AlgebraicGeometry.Descent.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -79,13 +79,17 @@ theorem locallyQuasiFiniteSpace_def :
 
 namespace LocallyQuasiFiniteSpace
 
-/-- A morphism of algebraic spaces is locally quasi-finite exactly when it has, étale locally, each
-of the two properties of being locally of finite type and of being locally quasi-finite in the
-sense of Mathlib. -/
-theorem iff_etaleLocal_and {f : F ⟶ G} :
+/-- A morphism of algebraic spaces is locally quasi-finite exactly when it is locally of finite type
+and étale locally a morphism of schemes locally quasi-finite in the sense of Mathlib. -/
+theorem iff_locallyOfFiniteTypeSpace_and_etaleLocal {f : F ⟶ G} :
     LocallyQuasiFiniteSpace f ↔
-      EtaleLocal @LocallyOfFiniteType f ∧ EtaleLocal @LocallyQuasiFinite f :=
-  EtaleLocal.inf_iff
+      LocallyOfFiniteTypeSpace f ∧ EtaleLocal @LocallyQuasiFinite f :=
+  locallyOfFiniteTypeSpace_def ▸ EtaleLocal.inf_iff
+
+/-- Locally quasi-finite morphisms of algebraic spaces are locally of finite type. -/
+theorem locallyOfFiniteTypeSpace {f : F ⟶ G} (hf : LocallyQuasiFiniteSpace f) :
+    LocallyOfFiniteTypeSpace f :=
+  (iff_locallyOfFiniteTypeSpace_and_etaleLocal.1 hf).1
 
 /-- Being locally quasi-finite may be tested on any étale chart: for a morphism `f : F ⟶ G` of
 algebraic spaces, it means that `h` is locally of finite type and locally quasi-finite for every
@@ -156,15 +160,15 @@ theorem pullback_snd {f : F ⟶ H} (hf : LocallyQuasiFiniteSpace f)
 /-- **Étale morphisms** of algebraic spaces are locally quasi-finite (Stacks, Lemma 67.39.5
 (03XU)). -/
 @[stacks 03XU]
-theorem of_etale {f : F ⟶ G} (hf : EtaleLocal @Etale f) : LocallyQuasiFiniteSpace f :=
-  EtaleLocal.mono (fun _ _ _ (_ : Etale _) ↦ ⟨inferInstance, inferInstance⟩) _ hf
+theorem of_etale {f : F ⟶ G} (hf : IsEtaleSpace f) : LocallyQuasiFiniteSpace f :=
+  EtaleLocal.mono (fun _ _ _ (_ : Etale _) ↦ ⟨inferInstance, inferInstance⟩) _
+    (isEtaleSpace_def ▸ hf)
 
-/-- **Monomorphisms locally of finite type** are locally quasi-finite: if a monomorphism `f` of
-presheaves on schemes is étale locally a morphism of schemes locally of finite type, then it is
-locally quasi-finite. -/
-theorem of_mono {f : F ⟶ G} [Mono f] (hf : EtaleLocal @LocallyOfFiniteType f) :
+/-- **Monomorphisms locally of finite type** are locally quasi-finite. -/
+theorem of_mono {f : F ⟶ G} [Mono f] (hf : LocallyOfFiniteTypeSpace f) :
     LocallyQuasiFiniteSpace f := by
-  obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ := EtaleLocal.iff_exists_square.1 hf
+  obtain ⟨U, V, a, b, h, ha, hb, w, hh⟩ :=
+    EtaleLocal.iff_exists_square.1 (locallyOfFiniteTypeSpace_def ▸ hf)
   have hr := ha.relativelyRepresentable
   have hpq : yoneda.map (pullback.fst h h) ≫ a = yoneda.map (pullback.snd h h) ≫ a := by
     rw [← cancel_mono f, Category.assoc, Category.assoc, w, ← Functor.map_comp_assoc,

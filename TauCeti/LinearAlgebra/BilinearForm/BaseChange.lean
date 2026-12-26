@@ -55,6 +55,7 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
+* `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
@@ -145,6 +146,20 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
+
+/-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
+change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
+theorem baseChange_baseChange_apply {A' : Type*} [CommSemiring A'] [Algebra R A'] [Algebra A A']
+    [IsScalarTower R A A'] (B : LinearMap.BilinForm R M) (x y : A' ⊗[A] (A ⊗[R] M)) :
+    (B.baseChange A).baseChange A' x y =
+      B.baseChange A' (AlgebraTensorModule.cancelBaseChange R A A' A' M x)
+        (AlgebraTensorModule.cancelBaseChange R A A' A' M y) := by
+  have h : (B.baseChange A).baseChange A' = (B.baseChange A').compl₁₂
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap := by
+    ext
+    simp
+  exact LinearMap.congr_fun₂ h x y
 
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the

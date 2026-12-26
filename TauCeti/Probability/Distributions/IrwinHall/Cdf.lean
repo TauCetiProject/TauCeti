@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Distributions.IrwinHall.Support
 public import TauCeti.Probability.Cdf
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.PositivePart
-public import TauCeti.Algebra.Group.ForwardDiff
+public import TauCeti.Algebra.Group.ForwardDiff.Basic
 import TauCeti.Probability.Distributions.Dirac
 
 /-!

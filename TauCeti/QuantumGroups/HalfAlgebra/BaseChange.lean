@@ -461,4 +461,75 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
 
 end Half
 
+section RingHom
+
+variable {R S I : Type*} [CommRing R] [CommRing S] [DecidableEq I]
+variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+
+/-- Extension of coefficients of half algebras along a ring homomorphism `τ`, as a ring
+homomorphism: `halfMap` for the algebra structure given by `τ`. -/
+def halfMapRingHom (τ : R →+* S) :
+    Half χ hχ →+* Half (fun i j ↦ τ (χ i j)) (fun i j ↦ congrArg τ (hχ i j)) :=
+  letI := τ.toAlgebra
+  (halfMap S χ hχ).toRingHom
+
+/-- Extension of coefficients along a ring homomorphism fixes the simple generators. -/
+@[simp]
+theorem halfMapRingHom_generator (τ : R →+* S) (i : I) :
+    halfMapRingHom χ hχ τ (halfGenerator χ hχ i) = halfGenerator _ _ i :=
+  let := τ.toAlgebra
+  halfMap_generator S χ hχ i
+
+/-- Extension of coefficients along `τ` acts by `τ` on scalars. -/
+@[simp]
+theorem halfMapRingHom_algebraMap (τ : R →+* S) (r : R) :
+    halfMapRingHom χ hχ τ (algebraMap R _ r) = algebraMap S _ (τ r) := by
+  let := τ.toAlgebra
+  exact ((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)
+
+/-- For an `R`-algebra `S`, extension of coefficients along `algebraMap R S` is `halfMap`. -/
+theorem halfMapRingHom_algebraMap_eq_halfMap [Algebra R S] :
+    halfMapRingHom χ hχ (algebraMap R S) = (halfMap S χ hχ).toRingHom :=
+  half_ringHom_ext χ hχ
+    (fun r ↦ (halfMapRingHom_algebraMap χ hχ _ r).trans
+      (((halfMap S χ hχ).commutes r).trans (IsScalarTower.algebraMap_apply R S _ r)).symm)
+    fun i ↦ (halfMapRingHom_generator χ hχ _ i).trans (halfMap_generator S χ hχ i).symm
+
+/-- `halfMapRingHom τ` is `halfMap` for the algebra structure given by `τ`. -/
+private theorem halfMapRingHom_eq_halfMap (τ : R →+* S) (x : Half χ hχ) :
+    halfMapRingHom χ hχ τ x =
+      letI := τ.toAlgebra
+      halfMap S χ hχ x := by
+  let := τ.toAlgebra
+  exact RingHom.congr_fun (halfMapRingHom_algebraMap_eq_halfMap χ hχ) x
+
+/-- Extension of scalars along `τ` commutes with the left skew derivatives. -/
+@[simp↓]
+theorem halfRemove_halfMapRingHom (τ : R →+* S) (i : I) (x : Half χ hχ) :
+    halfRemove (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
+      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemove χ hχ i x) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfRemove_halfMap S χ hχ i x
+
+/-- Extension of scalars along `τ` commutes with the right skew derivatives. -/
+@[simp↓]
+theorem halfRemoveRight_halfMapRingHom (τ : R →+* S) (i : I) (x : Half χ hχ) :
+    halfRemoveRight (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j)) i
+      (halfMapRingHom χ hχ τ x) = halfMapRingHom χ hχ τ (halfRemoveRight χ hχ i x) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfRemoveRight_halfMap S χ hχ i x
+
+/-- Extension of scalars along `τ` applies `τ` to the values of the form. -/
+@[simp]
+theorem halfPairing_halfMapRingHom (τ : R →+* S) (x y : Half χ hχ) :
+    halfPairing (fun i j => τ (χ i j)) (fun i j => congrArg τ (hχ i j))
+      (halfMapRingHom χ hχ τ x) (halfMapRingHom χ hχ τ y) = τ (halfPairing χ hχ x y) := by
+  let := τ.toAlgebra
+  rw [halfMapRingHom_eq_halfMap, halfMapRingHom_eq_halfMap]
+  exact halfPairing_halfMap S χ hχ x y
+
+end RingHom
+
 end TauCeti
