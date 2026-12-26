@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Category.CommAlgCat.PolynomialResolution.Square
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.RestrictScalars
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
@@ -37,6 +38,8 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 
 ## Main results
 
+* `Algebra.CotangentComplex.isLE_zero`: `L_(B/A)` is connective, that is `≤ 0` for the canonical
+  t-structure.
 * `Algebra.CotangentComplex.isIso_toKaehler_iff_quasiIso`: `toKaehler` is an isomorphism exactly
   when the differential model is a resolution of `Ω_(B/A)`.
 * `Algebra.CotangentComplex.homologyπ_comp_homologyZeroIso_hom` and
@@ -327,6 +330,10 @@ lemma isZero_homology_of_pos {n : ℤ} (hn : 0 < n) :
     Limits.IsZero ((DerivedCategory.homologyFunctor _ n).obj (CotangentComplex A B)) :=
   (((model A B).exactAt_of_isLE 0 n hn).isZero_homology).of_iso
     ((DerivedCategory.homologyFunctorFactors _ n).app (model A B))
+
+/-- The cotangent complex is connective: it lies in degrees `≤ 0` for the canonical t-structure. -/
+instance isLE_zero : (CotangentComplex A B).IsLE 0 :=
+  inferInstanceAs ((DerivedCategory.Q.obj (model A B)).IsLE 0)
 
 /-! ### Degree zero -/
 

@@ -9,7 +9,10 @@ public import Mathlib.Data.Nat.Count
 import TauCeti.Data.Finset.Range
 
 /-!
-# Counting the solutions of an antitone predicate
+# Counting the solutions of a predicate below a bound
+
+For a finite set `D` of natural numbers, `Nat.count (· ∈ D) i` is the number of elements of `D`
+below `i` (`Nat.count_mem_eq_card_filter_lt`).
 
 The natural numbers satisfying an antitone predicate `p` form an initial segment, so the numbers
 `k < n` satisfying `p` are exactly the numbers `k < Nat.count p n`: the numbers `k < n` satisfying
@@ -49,3 +52,12 @@ theorem Monotone.apply_count_le {α : Type*} [LinearOrder α] {g : ℕ → α} (
     {t : α} {k : ℕ} (hk : t ≤ g k) (N : ℕ) : g (Nat.count (g · < t) N) ≤ g k := by
   have hp : Antitone (g · < t) := fun _ _ hkl h ↦ (hg hkl).trans_lt h
   exact hg (not_lt.1 fun h ↦ ((Nat.lt_count_iff_of_antitone hp).1 h).2.not_ge hk)
+
+/-- The number of `k < i` that belong to a finite set `D` is the number of elements of `D` below
+`i`. -/
+theorem Nat.count_mem_eq_card_filter_lt (D : Finset ℕ) (i : ℕ) :
+    Nat.count (· ∈ D) i = (D.filter (· < i)).card := by
+  rw [count_eq_card_filter_range]
+  congr 1
+  ext k
+  simp [and_comm]

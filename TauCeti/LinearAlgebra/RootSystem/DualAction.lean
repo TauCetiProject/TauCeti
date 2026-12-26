@@ -49,6 +49,8 @@ All statements hold for root pairings over an arbitrary commutative ring and an 
 
 ## Main results
 
+* `RootPairing.Base.coweightEquiv_apply_mem_dominantChamber_flip_iff`: a based automorphism
+  preserves dominance of coweights.
 * `RootPairing.dualGaloisAction_apply`: the dual action of `σ` is `RootPairing.Equiv.autFlip`
   applied to its action, so the `RootPairing.Equiv.autFlip` lemmas, such as
   `RootPairing.Equiv.weightEquiv_autFlip` and `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`,
@@ -89,6 +91,15 @@ variable {b : P.Base}
 theorem autFlip_mem_basedAut_flip_iff {f : P.Aut} :
     Equiv.autFlip P f ∈ b.flip.basedAut ↔ f ∈ b.basedAut := by
   simp only [mem_basedAut_iff, Equiv.indexEquiv_autFlip, flip_support]
+
+/-- **A based automorphism `σ` preserves dominance of coweights**: `σ⁻¹ x`, the image of `x` under
+`σ.coweightEquiv`, is dominant exactly when `x` is. -/
+theorem coweightEquiv_apply_mem_dominantChamber_flip_iff [Preorder R] {σ : P.Aut}
+    (hσ : σ ∈ b.basedAut) {x : N} :
+    σ.coweightEquiv x ∈ dominantChamber P.flip b.flip ↔ x ∈ dominantChamber P.flip b.flip := by
+  -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ x` to `x`.
+  rw [← smul_mem_dominantChamber_iff_of_mem_basedAut (autFlip_mem_basedAut_flip_iff.mpr hσ),
+    Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
 
 variable (b) in
 /-- The based automorphisms of the dual base are the images under `RootPairing.Equiv.autFlip` of
