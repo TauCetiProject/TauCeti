@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Bilinear
+public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 public import TauCeti.LinearAlgebra.Exact
 
@@ -24,10 +25,19 @@ More generally, let `E` be an `A`-module and let `t : E →ₗ[R] F` have biject
 `M →ₗ[A] E` with `M →ₗ[R] F` (`LinearMap.homTransferEquiv`). The dual comparison is the case
 `E = A` and `F = R`.
 
-The inverse sends `f` to the unique functional `g` satisfying
+The inverse of the dual comparison sends `f` to the unique functional `g` satisfying
 `t (a * g m) = f (a • m)`. This is the explicit restriction–coinduction adjunction
 composed with the perfect multiplication pairing. The comparison is natural in the
 module and transports extension of functionals and reflexivity.
+
+If `A` is finite projective over `R` and `t : E →ₗ[R] R` has bijective pairing, then so does the
+contraction `E ⊗[R] F → F`, `e ⊗ x ↦ t e • x`, for every `R`-module `F`
+(`LinearMap.bijective_smulPairing_lift_lsmul_comp`). For `E = A` this identifies the `A`-linear
+maps from `M` to the scalar extension `A ⊗[R] F` with the `R`-linear maps from `M` to `F`: along a
+perfect trace, scalar extension is right adjoint to restriction of scalars. Its inverse sends `g` to
+`m ↦ ∑ i, x i ⊗ g (y i • m)`, for finite families with `∑ i, t (a * x i) • y i = a`
+(`LinearMap.homTransferEquiv_lift_lsmul_comp_symm_apply`). The contraction commutes with semilinear
+maps that are compatible with the functionals (`LinearMap.lift_lsmul_comp_apply_of_apply_tmul`).
 
 ## References
 
@@ -38,6 +48,8 @@ module and transports extension of functionals and reflexivity.
 public section
 
 noncomputable section
+
+open scoped TensorProduct
 
 namespace LinearMap
 
@@ -143,6 +155,49 @@ theorem homTransferEquiv_symm_comp (t : E →ₗ[R] F) (ht : Function.Bijective 
       ((t.homTransferEquiv ht).symm f).comp g := by
   apply (t.homTransferEquiv ht).injective
   simp [homTransferEquiv_comp]
+
+/-- If `A` is finite projective over `R` and the pairing of `t : E →ₗ[R] R` is bijective, then the
+pairing of the contraction `E ⊗[R] F → F`, `e ⊗ x ↦ t e • x`, is bijective for every
+`R`-module `F`. -/
+theorem bijective_smulPairing_lift_lsmul_comp [Module.Finite R A] [Module.Projective R A]
+    (t : E →ₗ[R] R) (ht : Function.Bijective (t.smulPairing A)) :
+    Function.Bijective ((TensorProduct.lift ((lsmul R F).comp t)).smulPairing A) := by
+  have h : (TensorProduct.lift ((lsmul R F).comp t)).smulPairing A =
+      dualTensorHom R A F ∘ₗ (t.smulPairing A).rTensor F := by
+    ext e x a
+    simp [TensorProduct.smul_tmul']
+  rw [h, coe_comp]
+  exact dualTensorHom_bijective.comp ((LinearEquiv.ofBijective _ ht).rTensor F).bijective
+
+/-- **Naturality of the contraction.** Let `t : E → R` and `t' : E' → R'` be linear functionals
+which are intertwined by a map `τ : E → E'` and a ring homomorphism `σ : R → R'`, and let `u` be a
+`σ`-semilinear map `F → F'`. Then an additive map `Φ` which sends `e ⊗ x` to `τ e ⊗ u x`
+intertwines the contractions `e ⊗ x ↦ t e • x` and `e' ⊗ x' ↦ t' e' • x'` with `u`. -/
+theorem lift_lsmul_comp_apply_of_apply_tmul {R E F R' E' F' G : Type*} [CommSemiring R]
+    [AddCommMonoid E] [Module R E] [AddCommMonoid F] [Module R F] [CommSemiring R']
+    [AddCommMonoid E'] [Module R' E'] [AddCommMonoid F'] [Module R' F'] {σ : R →+* R'}
+    (t : E →ₗ[R] R) (t' : E' →ₗ[R'] R') {τ : E → E'} (h : ∀ e, t' (τ e) = σ (t e))
+    (u : F →ₛₗ[σ] F') [FunLike G (E ⊗[R] F) (E' ⊗[R'] F')]
+    [AddMonoidHomClass G (E ⊗[R] F) (E' ⊗[R'] F')] (Φ : G)
+    (hΦ : ∀ e x, Φ (e ⊗ₜ x) = τ e ⊗ₜ u x) (z : E ⊗[R] F) :
+    TensorProduct.lift ((lsmul R' F').comp t') (Φ z) =
+      u (TensorProduct.lift ((lsmul R F).comp t) z) := by
+  induction z with
+  | tmul e x => simp [hΦ, h]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- The inverse comparison for the contraction `E ⊗[R] F → F` along `t`, in terms of finite
+families with `∑ i, t (a • x i) • y i = a`, such as a basis `y` of `A` over `R` and its dual basis
+`x` for the pairing of `t`. -/
+theorem homTransferEquiv_lift_lsmul_comp_symm_apply [Module.Finite R A] [Module.Projective R A]
+    (t : E →ₗ[R] R) (ht : Function.Bijective (t.smulPairing A)) {ι : Type*} [Fintype ι]
+    (x : ι → E) (y : ι → A) (hxy : ∀ a, ∑ i, t (a • x i) • y i = a) (g : M →ₗ[R] F) (m : M) :
+    ((TensorProduct.lift ((lsmul R F).comp t)).homTransferEquiv
+      (t.bijective_smulPairing_lift_lsmul_comp ht)).symm g m = ∑ i, x i ⊗ₜ[R] g (y i • m) := by
+  refine (t.bijective_smulPairing_lift_lsmul_comp ht).injective (LinearMap.ext fun a ↦ ?_)
+  rw [smulPairing_apply, smulPairing_apply, apply_smul_homTransferEquiv_symm_apply]
+  conv_lhs => rw [← hxy a, Finset.sum_smul, map_sum]
+  simp [Finset.smul_sum, TensorProduct.smul_tmul']
 
 /-- Transfer an algebra-valued functional to a base-ring-valued functional. -/
 def dualTransfer (t : A →ₗ[R] R) : (M →ₗ[A] A) →ₗ[R] (M →ₗ[R] R) :=

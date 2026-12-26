@@ -59,6 +59,8 @@ real interval `[0, 1)` (`TauCeti.SmoothCollar.isCollar`).
 * `TauCeti.SmoothCollar.boundary_subset_range`: its image contains the boundary.
 * `TauCeti.SmoothCollar.apply_mem_interior_iff`: a point is sent to the interior exactly when its
   depth is nonzero.
+* `TauCeti.SmoothCollar.prodMk_notMem_boundary_prod_iff`: a pair of points of two collars lies off
+  the corner exactly when one of their depths is nonzero.
 * `TauCeti.SmoothCollar.apply_mem_of_isClopen`: a smooth collar keeps the depth segment over a
   boundary point inside every clopen set containing that point.
 * `TauCeti.SmoothCollar.isCollar`: a smooth collar is a topological collar of the boundary
@@ -284,6 +286,23 @@ theorem apply_mem_interior_iff (p : ↥((𝓡∂ (n + 1)).boundary M) × normalI
   refine ⟨fun h ↦ by simp [h], fun h ↦ Subtype.ext ?_⟩
   rw [coe_normalIioOpensZero, ← EuclideanHalfSpace.normalRay_normalCoord (p.2 : _), h,
     EuclideanHalfSpace.normalRay_zero]
+
+section Pair
+
+variable {m : ℕ} {N : Type*} [TopologicalSpace N] [ChartedSpace (EuclideanHalfSpace (m + 1)) N]
+  (d : SmoothCollar m k N)
+
+/-- A pair of points of two collars lies off the corner `∂M × ∂N` exactly when one of their
+collar depths is nonzero. -/
+theorem prodMk_notMem_boundary_prod_iff
+    (x : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1)
+    (y : ↥((𝓡∂ (m + 1)).boundary N) × normalIioOpens 1) :
+    (c x, d y) ∉ ((𝓡∂ (n + 1)).boundary M) ×ˢ ((𝓡∂ (m + 1)).boundary N) ↔
+      (x.2 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (y.2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
+  rw [mem_prod, not_and_or, ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
+    ModelWithCorners.compl_boundary, c.apply_mem_interior_iff, d.apply_mem_interior_iff]
+
+end Pair
 
 /-- A smooth collar sends the depth segment over a boundary point into every clopen set
 containing that point: the segment is connected and starts at the point. -/

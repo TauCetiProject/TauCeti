@@ -59,6 +59,8 @@ than `⊥` and `⊤` equals `α ^ r`.
 ## Main results
 
 * `Matroid.ChowRing.x_mul_x_eq_zero_of_not_le_of_not_le`: the monomial relations.
+* `Matroid.ChowRing.alpha_eq_zero` and `Matroid.ChowRing.beta_eq_zero`: in a matroid without
+  nonloops, `α` and `β` vanish.
 * `Matroid.ChowRing.alpha_eq_finsum` and `Matroid.ChowRing.beta_eq_finsum`: when `M` has finitely
   many flats, `α` and `β` are given by the sums over the flats containing, respectively avoiding,
   any nonloop.
@@ -321,6 +323,13 @@ theorem beta_eq_finsum [Finite M.Flat] {i : α} (hi : M.IsNonloop i) :
 /-- In a matroid without nonloops, `α` vanishes. -/
 theorem alpha_eq_zero (h : ∀ i, ¬M.IsNonloop i) : (alpha : M.ChowRing R) = 0 := by
   simp [alpha, h]
+
+/-- In a matroid without nonloops, `β` vanishes: every flat is then the flat of loops. -/
+theorem beta_eq_zero (h : ∀ i, ¬M.IsNonloop i) : (beta : M.ChowRing R) = 0 := by
+  have hx (F : M.Flat) : (x F : M.ChowRing R) = 0 := by
+    rw [le_bot_iff.1 (SetLike.coe_subset_coe.1 fun i hi ↦
+      (not_isNonloop_iff (F.coe_subset_ground hi)).1 (h i)), x_bot]
+  simp [beta_eq_finsum_sub_alpha, alpha_eq_zero h, hx]
 
 /-- The class `α` has degree one. -/
 theorem alpha_mem_chowGrading : (alpha : M.ChowRing R) ∈ M.chowGrading R 1 := by

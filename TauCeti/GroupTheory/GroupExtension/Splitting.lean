@@ -18,7 +18,9 @@ The range of a splitting complements the included kernel of an extension, and th
 determines the splitting uniquely. Conversely, a subgroup on which the projection to the quotient
 restricts to a bijection is the range of a splitting, `GroupExtension.Splitting.ofBijective`.
 Equivalences of extensions and compatible multiplicative equivalences on the middle and quotient
-groups transport splittings in both directions. These results allow splitting criteria to be
+groups transport splittings in both directions, and a homomorphism of extensions of the same
+quotient carries splittings to splittings, preserving kernel conjugacy
+(`GroupExtension.IsConj.map`). These results allow splitting criteria to be
 interpreted as existence criteria for actual subgroup complements. An endomorphism of the middle
 group that is compatible with the inclusion of the kernel and with a splitting is compatible with
 the projection, `GroupExtension.Splitting.rightHom_comp_eq_comp_rightHom`. This file also supplies
@@ -232,6 +234,42 @@ theorem Equiv.splittingEquiv_symm_apply (e : S.Equiv S') (s : S'.Splitting) (g :
 theorem Equiv.nonempty_splitting_iff (e : S.Equiv S') :
     Nonempty S.Splitting ↔ Nonempty S'.Splitting :=
   e.splittingEquiv.nonempty_congr
+
+section Map
+
+variable {N' : Type*} [Group N'] {T : GroupExtension N' E' G} (φ : E →* E')
+  (hφ : ∀ e, T.rightHom (φ e) = S.rightHom e)
+
+/-- A homomorphism `φ` of the middle groups of two extensions of `G`, compatible with the
+projections, carries a splitting `s` to the splitting `φ ∘ s`. -/
+def Splitting.map (s : S.Splitting) : T.Splitting where
+  toMonoidHom := φ.comp s.toMonoidHom
+  rightInverse_rightHom g := by simp [hφ]
+
+@[simp]
+theorem Splitting.coe_map (s : S.Splitting) : ⇑(s.map φ hφ) = φ ∘ s :=
+  (rfl)
+
+@[simp]
+theorem Splitting.map_id (s : S.Splitting) : s.map (MonoidHom.id E) (fun _ ↦ rfl) = s :=
+  (rfl)
+
+theorem Splitting.map_map {N'' E'' : Type*} [Group N''] [Group E''] {U : GroupExtension N'' E'' G}
+    (ψ : E' →* E'') (hψ : ∀ e, U.rightHom (ψ e) = T.rightHom e) (s : S.Splitting) :
+    (s.map φ hφ).map ψ hψ = s.map (ψ.comp φ) (fun e ↦ by simp [hψ, hφ]) :=
+  (rfl)
+
+/-- A homomorphism of extensions of `G` compatible with the projections preserves kernel conjugacy
+of splittings. -/
+theorem IsConj.map {t u : S.Splitting} (h : S.IsConj t u) :
+    T.IsConj (t.map φ hφ) (u.map φ hφ) := by
+  obtain ⟨n, hn⟩ := h
+  obtain ⟨n', hn'⟩ : φ (S.inl n) ∈ T.inl.range := by
+    rw [T.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, hφ, S.rightHom_inl]
+  refine ⟨n', funext fun g ↦ ?_⟩
+  simp [hn, hn']
+
+end Map
 
 section MulEquiv
 

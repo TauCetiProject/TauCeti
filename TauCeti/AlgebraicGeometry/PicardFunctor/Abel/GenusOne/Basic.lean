@@ -31,7 +31,8 @@ public section
 
 open AlgebraicGeometry CategoryTheory Limits Opposite
 open Module (finrank)
-open scoped TauCeti.AlgebraicGeometry.FieldValuedPullback
+open scoped TauCeti.AlgebraicGeometry.PullbackFirstProjection
+  TauCeti.AlgebraicGeometry.FieldValuedPullback
 
 universe u
 

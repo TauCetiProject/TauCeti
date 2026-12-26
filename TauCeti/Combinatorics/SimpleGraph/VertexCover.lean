@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.VertexCover
 public import Mathlib.Order.Filter.Extr
 
+import Mathlib.SetTheory.Cardinal.NatCard
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Data.Set.Card
 
@@ -46,7 +47,8 @@ cover). This file also relates vertex covers to independent sets via Gallai’s 
 * `SimpleGraph.isMinimumVertexCover_coe_iff_isMaximumIndepSet_compl`: on a finite vertex type, a
   finset is a minimum vertex cover exactly when its complement is a maximum independent set.
 * `SimpleGraph.indepNum_add_vertexCoverNum_eq_enatCard`: for finite `V`,
-  `(G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V`.
+  `(G.indepNum : ℕ∞) + G.vertexCoverNum = ENat.card V`, and its form
+  `SimpleGraph.vertexCoverNum_eq_natCard_sub_indepNum`, `τ(G) = n - α(G)`.
 
 ## References
 
@@ -256,5 +258,14 @@ theorem indepNum_add_vertexCoverNum_eq_enatCard [Finite V] (G : SimpleGraph V) :
       _ ≤ (G.indepNum : ℕ∞) + G.vertexCoverNum := by
         rw [← hc, add_comm c.encard]
         exact add_le_add hcard le_rfl
+
+/-- **Gallai's identity**, solved for the vertex cover number: on a finite vertex type,
+`τ(G) = n - α(G)`. -/
+theorem vertexCoverNum_eq_natCard_sub_indepNum [Finite V] (G : SimpleGraph V) :
+    G.vertexCoverNum = (Nat.card V - G.indepNum : ℕ) := by
+  have h := G.indepNum_add_vertexCoverNum_eq_enatCard
+  rw [ENat.card_eq_coe_natCard] at h
+  rw [ENat.natCast_sub]
+  exact (ENat.addLECancellable_natCast _).eq_tsub_of_add_eq ((add_comm _ _).trans h)
 
 end SimpleGraph

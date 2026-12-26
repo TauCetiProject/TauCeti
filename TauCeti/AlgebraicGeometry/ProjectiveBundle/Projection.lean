@@ -40,6 +40,9 @@ rank-one quotients of `M`.
 
 * `ProjectiveBundles.projectiveBundle.projectionChartIso`: the preimage of an affine open `U`
   in `P(E)` is isomorphic to `Proj (Sym Γ(E, U))` over `Spec Γ(S, U)`.
+* `ProjectiveBundles.projectiveBundle.projectionChartIso_hom_sectionsProjIso_hom_chart`:
+  `projectionChartIso`, followed by `sectionsProjIso` and `chart`, is the inclusion of the preimage
+  of `U` in `P(E)`.
 * `ProjectiveBundles.projectiveBundle.projection_morphismRestrict_iff`: over an affine open `U`, a
   property of morphisms holds for the restricted projection of `P(E)` exactly when it holds for
   `Proj (Sym Γ(E, U)) ⟶ Spec Γ(S, U)`.
@@ -113,6 +116,17 @@ theorem projectionChartIso_hom_comp_projToSpec (hU : IsAffineOpen U) :
   apply (cancel_mono hU.isoSpec.inv).mp
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
   exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_fst _ _ _
+
+/-- The chart isomorphism, followed by `sectionsProjIso` and the chart `chart S E ⟨U, hU⟩` of `P(E)`
+over `U`, is the inclusion of the preimage of `U` in `P(E)`. -/
+-- Apply this equation before simplifying the sections functor, as above.
+@[reassoc (attr := simp↓)]
+theorem projectionChartIso_hom_sectionsProjIso_hom_chart (hU : IsAffineOpen U) :
+    (projectionChartIso (E := E) hU).hom ≫ (sectionsProjIso ⟨E, inferInstance⟩ hU).hom ≫
+      chart S E ⟨U, hU⟩ = (projection S E ⁻¹ᵁ U).ι := by
+  rw [projectionChartIso, Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  refine (congrArg (_ ≫ ·) (Iso.inv_hom_id_assoc _ _)).trans ?_
+  exact (isPullback_morphismRestrict (projection S E) U).isoIsPullback_hom_snd _ _ _
 
 /-- **The projective bundle over an affine open.** Over an affine open `U` of `S`, a property of
 morphisms of schemes that respects isomorphisms holds for the restriction of the projection

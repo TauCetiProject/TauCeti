@@ -33,6 +33,8 @@ factorization of a field-valued point through the residue field of its image.
 For a dominant morphism of integral schemes locally of finite type, the generic stalk map is
 formally unramified exactly when the extension of function fields is separable. This uses
 Mathlib's `Algebra.FormallyUnramified.iff_isSeparable` for fields.
+The spectrum map of a formally unramified algebra is formally unramified
+(`Spec.formallyUnramified_algebraMap`).
 
 Dually to Mathlib's `isClosedImmersion_equalizer_ι_left` for separated targets, the equalizer of
 two morphisms over `S` into a scheme formally unramified and locally of finite type over `S` is an
@@ -57,9 +59,11 @@ Formally unramified morphisms respect isomorphisms (`TauCeti.formallyUnramified_
 The residue field extensions of a morphism formally unramified and locally of finite type are
 finite separable, so their embeddings into an extension `Ω'` of a separably closed field `Ω` all
 land in `Ω`. Hence lifts of an `Ω`-valued point along such a morphism do not change under extension
-of `Ω` (`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`); this is why stalks of
-étale sheaves at separably closed points do not change under extension of the field. For the same
-reason, a point over a separably closed point of the target has a separably closed residue field
+of `Ω` (`AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified`, and
+`AlgebraicGeometry.bijective_homMk_comp_of_formallyUnramified` for morphisms of schemes over the
+target); this is why stalks of étale sheaves at separably closed points do not change under
+extension of the field. For the same reason, a point over a separably closed point of the target
+has a separably closed residue field
 (`AlgebraicGeometry.Scheme.Hom.isSepClosed_residueField_of_formallyUnramified`).
 
 ## References
@@ -90,6 +94,13 @@ end TauCeti
 namespace AlgebraicGeometry
 
 variable {X Y : Scheme.{u}}
+
+/-- The spectrum map of a formally unramified algebra is formally unramified. -/
+instance Spec.formallyUnramified_algebraMap (R S : Type u) [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.FormallyUnramified R S] : FormallyUnramified (Spec.algebraMap R S) := by
+  rw [Spec.algebraMap, HasRingHomProperty.Spec_iff (P := @FormallyUnramified),
+    CommRingCat.hom_ofHom, RingHom.formallyUnramified_algebraMap]
+  infer_instance
 
 /-- The spectrum map of an extension of fields is locally of finite type and formally
 unramified exactly when the extension is finite and separable. -/
@@ -349,6 +360,28 @@ theorem Scheme.Hom.bijective_comp_of_formallyUnramified (f : X ⟶ Y)
   · simp [Scheme.SpecToEquivOfField_symm_apply, ← hcb, Spec.map_comp]
   · ext1
     simp [Scheme.SpecToEquivOfField_symm_apply, ← hca]
+
+/-- The form of `AlgebraicGeometry.Scheme.Hom.bijective_comp_of_formallyUnramified` for lifts in
+the category of schemes over `Y`. Let `X` be a scheme over `Y` whose structure morphism is
+formally unramified and locally of finite type (for instance étale), `s : Spec Ω ⟶ Y` with `Ω`
+separably closed, and `φ : Spec Ω' ⟶ Spec Ω` with `φ ≫ s = t` for a field `Ω'`. Then
+precomposition with `φ` is a bijection from the morphisms `Over.mk s ⟶ X` over `Y` onto the
+morphisms `Over.mk t ⟶ X`. -/
+theorem bijective_homMk_comp_of_formallyUnramified (X : Over Y) [FormallyUnramified X.hom]
+    [LocallyOfFiniteType X.hom] {Ω Ω' : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω']
+    (φ : Spec (.of Ω') ⟶ Spec (.of Ω)) (s : Spec (.of Ω) ⟶ Y) {t : Spec (.of Ω') ⟶ Y}
+    (w : φ ≫ s = t) :
+    Function.Bijective fun g : Over.mk s ⟶ X ↦
+      Over.homMk (U := Over.mk t) (V := Over.mk s) φ w ≫ g := by
+  -- Identify lifts in `Over Y` with lifts of the underlying morphisms of schemes.
+  let e (Ω₀ : Type u) [Field Ω₀] (t₀ t₁ : Spec (.of Ω₀) ⟶ Y) (ht : t₀ = t₁) :
+      (Over.mk t₀ ⟶ X) ≃ {u : Spec (.of Ω₀) ⟶ X.left // u ≫ X.hom = t₁} :=
+    { toFun u := ⟨u.left, (Over.w u).trans ht⟩
+      invFun u := Over.homMk u.val (u.property.trans ht.symm)
+      left_inv _ := by cat_disch
+      right_inv _ := rfl }
+  exact (e Ω' t _ w.symm).symm.bijective.comp
+    ((X.hom.bijective_comp_of_formallyUnramified φ s).comp (e Ω s s rfl).bijective)
 
 /-- **Points over a separably closed point of an unramified morphism.** If `f` is formally
 unramified and locally of finite type and the residue field of `f x` is separably closed, then

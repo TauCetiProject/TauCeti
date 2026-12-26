@@ -24,6 +24,8 @@ infrastructure to identify the normalized Chebyshev functions on `measureT` with
 ## Main declarations
 
 * `TauCeti.chebyshevAngleMeasure` is Lebesgue measure restricted to `(0, π]`.
+* `TauCeti.quasiMeasurePreserving_cos_chebyshevAngleMeasure`: the cosine pulls Lebesgue null sets
+  of `[-1, 1]` back to null sets of `(0, π]`.
 * `TauCeti.chebyshevCosineL2Equiv` pulls an `L²(measureT)` function back along `Real.cos`.
 * `TauCeti.normalizedChebyshevCosine` is the normalized angular cosine mode.
 -/
@@ -76,6 +78,14 @@ theorem measurePreserving_cos_chebyshev :
     MeasurePreserving Real.cos chebyshevAngleMeasure measureT where
   measurable := Real.continuous_cos.measurable
   map_eq := map_cos_chebyshevAngleMeasure
+
+/-- The cosine pulls Lebesgue null sets of `[-1, 1]` back to null sets of
+`chebyshevAngleMeasure`. -/
+theorem quasiMeasurePreserving_cos_chebyshevAngleMeasure :
+    QuasiMeasurePreserving Real.cos chebyshevAngleMeasure (volume.restrict (Set.Icc (-1) 1)) := by
+  refine measurePreserving_cos_chebyshev.quasiMeasurePreserving.mono_right ?_
+  rw [chebyshevMeasureT_eq_withDensity, Measure.restrict_congr_set Ioc_ae_eq_Icc]
+  exact withDensity_absolutelyContinuous _ _
 
 /-- The Chebyshev measure is concentrated on `[-1, 1]`, so `cos (arccos x) = x` almost
 everywhere. -/

@@ -8,10 +8,13 @@ module
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
+public import TauCeti.RingTheory.RootsOfUnity.Action
 public import TauCeti.RingTheory.RootsOfUnity.TateModule
 import Mathlib.NumberTheory.Padics.ProperSpace
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.ZMod.Pow
+import TauCeti.FieldTheory.KrullTopology
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.RingTheory.RootsOfUnity.PPower
@@ -31,9 +34,10 @@ This file identifies the finite levels with `Additive (rootsOfUnity (p ^ n) K)`.
 enough `p`-power roots of unity (for example, a separably closed field in which `p` is nonzero),
 the twist is a free `ℤ_p`-module of rank one.
 For a prime `p`, the twist over a commutative monoid is trivial unless `K` has a primitive
-`p ^ n`-th root of unity for every `n`. For a field extension `K / F`, the group `Gal(K / F)` acts
-on it componentwise, and this action is scalar multiplication by Mathlib's `p`-adic cyclotomic
-character. These are the coefficient module and action used by `p`-adic Weil pairings.
+`p ^ n`-th root of unity for every `n`. The automorphisms of an `F`-algebra `K` act on it
+componentwise, and for a domain `K` this action is scalar multiplication by Mathlib's `p`-adic
+cyclotomic character. For a field extension `K / F` the action of `Gal(K / F)` is jointly
+continuous. These are the coefficient module and action used by `p`-adic Weil pairings.
 
 For `ℓ` nonzero and prime to `p`, the powers `ℓ ^ n` are levels of the prime-to-`p` Tate module
 `ℤ̂^{(p')}(1) = lim_{p ∤ m} μ_m`, and keeping the components at these levels is a continuous,
@@ -49,7 +53,7 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
 
 * `TauCeti.PadicTateTwist`: the inverse limit `ℤ_p(1)`.
 * `TauCeti.PadicTateTwist.proj`: projection to `μ_{p^n}`, in additive notation.
-* `TauCeti.PadicTateTwist.galoisRepresentation`: the componentwise action of field
+* `TauCeti.PadicTateTwist.galoisRepresentation`: the componentwise action of algebra
   automorphisms.
 * `TauCeti.PrimeToPTateModule.toPadicTateTwist`: the `ℓ`-adic component `ℤ̂^{(p')}(1) → ℤ_ℓ(1)`
   of the prime-to-`p` Tate module, for `ℓ` prime to `p`.
@@ -70,9 +74,12 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
   noncanonically isomorphic to `ℤ_p` as a topological group.
 * `TauCeti.PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero`: in that case an element
   with nontrivial first component generates `ℤ_p(1)`.
-* `TauCeti.PadicTateTwist.galoisRepresentation_apply_eq_smul`: the Galois action is scalar
-  multiplication by the cyclotomic character.
-* `TauCeti.PadicTateTwist.continuous_galoisRepresentation`: this action is jointly continuous.
+* `TauCeti.PadicTateTwist.smul_eq_cyclotomicCharacter_smul`: the Galois action is scalar
+  multiplication by the cyclotomic character. It is jointly continuous, as an instance.
+* `TauCeti.PadicTateTwist.proj_galois_smul`: the projections are Galois-equivariant.
+* `TauCeti.PadicTateTwist.galoisRepresentation_apply`: it is the action `σ • x` on the Tate module.
+* `TauCeti.PadicTateTwist.free_of_isDomain`, `TauCeti.PadicTateTwist.finite_of_isDomain`: over a
+  domain, `ℤ_p(1)` is always a finitely generated free `ℤ_p`-module.
 * `TauCeti.PrimeToPTateModule.proj_toPadicTateTwist`: the components of the `ℓ`-adic component
   are the components of level `ℓ ^ n`.
 * `TauCeti.PrimeToPTateModule.toPadicTateTwist_smul`: the `ℓ`-adic component is
@@ -183,6 +190,19 @@ theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist
       ((TateModule.proj n x : Additive Kˣ).toMul : K) ^ (c.toZModPow n).val := by
   have : NeZero p := ⟨Fact.out (p := p.Prime) |>.ne_zero⟩
   rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
+
+/-- `ℤ_p` acts on the level `μ_{p^n}` of `ℤ_p(1)` through residues modulo `p ^ n`. -/
+@[simp]
+theorem proj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
+    proj n (c • x) = (c.toZModPow n).val • proj n x :=
+  Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
+    simpa using coe_tateModuleProj_smul c x n
+
+/-- Every projection of `ℤ_p(1)` to a roots-of-unity level is locally constant. -/
+theorem isLocallyConstant_proj (n : ℕ) :
+    IsLocallyConstant (proj n : PadicTateTwist p K → Additive (rootsOfUnity (p ^ n) K)) :=
+  by simpa only [Function.comp_def, ← proj_def] using
+    (TateModule.isLocallyConstant_proj n).comp (levelAddEquivRootsOfUnity n)
 
 end Basic
 
@@ -300,76 +320,128 @@ theorem nonempty_continuousAddEquiv : Nonempty (PadicTateTwist p K ≃ₜ+ ℤ_[
 
 end RankOne
 
+section Domain
+
+variable {p : ℕ} [Fact p.Prime] {K : Type*} [CommRing K] [IsDomain K]
+
+/-- A domain either has enough `p`-power roots of unity, or `ℤ_p(1)` is trivial over it. -/
+private theorem hasEnoughRootsOfUnity_or_subsingleton (p : ℕ) [Fact p.Prime] (K : Type*)
+    [CommRing K] [IsDomain K] :
+    (∀ n, HasEnoughRootsOfUnity K (p ^ n)) ∨ Subsingleton (PadicTateTwist p K) := by
+  by_cases h : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)
+  · exact .inl fun n ↦ ⟨h n, rootsOfUnity.isCyclic _ _⟩
+  · obtain ⟨N, hN⟩ := not_forall.mp h
+    exact .inr (subsingleton_of_not_exists_isPrimitiveRoot hN)
+
+/-- Over a domain, `ℤ_p(1)` is a free `ℤ_p`-module: of rank one if `K` has a primitive `p ^ n`-th
+root of unity for every `n`, and zero otherwise. -/
+instance free_of_isDomain : Module.Free ℤ_[p] (PadicTateTwist p K) := by
+  rcases hasEnoughRootsOfUnity_or_subsingleton p K with _ | _ <;> infer_instance
+
+/-- Over a domain, `ℤ_p(1)` is a finitely generated `ℤ_p`-module. -/
+instance finite_of_isDomain : Module.Finite ℤ_[p] (PadicTateTwist p K) := by
+  rcases hasEnoughRootsOfUnity_or_subsingleton p K with _ | _ <;> infer_instance
+
+end Domain
+
+/-- A ring automorphism of a domain acts on the Tate module of its units by the
+cyclotomic character. This applies to valuation rings as well as fields. -/
+@[simp]
+theorem _root_.RingEquiv.tateModuleMapLinearMap_eq_smul {p : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [IsDomain A] (g : A ≃+* A) :
+    TateModule.mapLinearMap (p := p) (Units.map ((g : A →+* A) : A →* A)).toAdditive =
+      (cyclotomicCharacter A p g).val • LinearMap.id := by
+  rcases hasEnoughRootsOfUnity_or_subsingleton p A with _ | _
+  · apply LinearMap.ext
+    intro x
+    rw [TateModule.mapLinearMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
+    apply ext_coe_tateModuleProj
+    intro n
+    rw [MonoidHom.coe_tateModuleProj_map_unitsMap, coe_tateModuleProj_smul]
+    apply cyclotomicCharacter.spec p g
+    rw [← coe_proj]
+    exact (mem_rootsOfUnity' _ _).mp (proj n x).toMul.property
+  · exact Subsingleton.elim _ _
+
+/-- Applying a ring automorphism to a compatible system of roots of unity scales it by
+the cyclotomic character. -/
+@[simp]
+theorem _root_.RingEquiv.tateModuleMap_eq_smul {p : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [IsDomain A] (g : A ≃+* A) (x : TateModule p (Additive Aˣ)) :
+    TateModule.map (Units.map ((g : A →+* A) : A →* A)).toAdditive x =
+      (cyclotomicCharacter A p g).val • x := by
+  rw [← TateModule.mapLinearMap_apply, g.tateModuleMapLinearMap_eq_smul,
+    LinearMap.smul_apply, LinearMap.id_apply]
+
+section Action
+
+variable {p : ℕ} {F K : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K]
+
+open scoped TateModule
+
+/-- The automorphisms of an `F`-algebra `K` act on `ℤ_p(1)` componentwise. This is the action of a
+group on a Tate module defined in `TauCeti.TateModule`, as a global instance for groups of algebra
+automorphisms, in particular for Galois groups. -/
+instance : DistribMulAction (K ≃ₐ[F] K) (PadicTateTwist p K) := inferInstance
+
+/-- The Galois action on `ℤ_p(1)` is `ℤ_p`-linear. -/
+instance [Fact p.Prime] : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
+
+/-- The projection `ℤ_p(1) → μ_{p^n}` is Galois-equivariant. -/
+@[simp]
+theorem proj_galois_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) (n : ℕ) :
+    proj n (σ • x) = σ • proj n x :=
+  Additive.toMul.injective <| Subtype.ext <| by
+    rw [coe_proj, TateModule.coe_proj_smul, Additive.toMul_smul, Additive.toMul_smul,
+      rootsOfUnity.coe_smul, coe_proj]
+
+/-- **The Galois action on `ℤ_p(1)` is jointly continuous**, for every field extension `K/F`: the
+components are roots of unity, which are integral over `F`. -/
+instance {F K : Type*} [Field F] [Field K] [Algebra F K] :
+    ContinuousSMul (K ≃ₐ[F] K) (PadicTateTwist p K) where
+  continuous_smul := by
+    rcases eq_or_ne p 0 with rfl | hp
+    · have : Subsingleton (PadicTateTwist 0 K) :=
+        TateModule.subsingleton_of_pow_nsmul_eq_zero (N := 1) fun _ _ _ ↦ by simp
+      exact continuous_const.congr fun _ ↦ Subsingleton.elim 0 _
+    · refine (TateModule.continuous_map_apply (f := DistribSMul.toAddMonoidHom (Additive Kˣ))
+        fun n x ↦ ?_).congr fun q ↦ (TateModule.smul_eq_map q.1 q.2).symm
+      have hx : ((x : Additive Kˣ).toMul : K) ^ p ^ n = 1 := by
+        simpa using congrArg (fun u : Additive Kˣ ↦ (u.toMul : K))
+          (AddSubgroup.torsionBy.nsmul_iff.1 x.property)
+      have hint : IsIntegral F ((x : Additive Kˣ).toMul : K) :=
+        .of_pow (pow_pos (Nat.pos_of_ne_zero hp) n) (hx ▸ isIntegral_one)
+      refine IsLocallyConstant.desc _ (fun u : Additive Kˣ ↦ (u.toMul : K)) ?_
+        (Units.val_injective.comp Additive.toMul.injective)
+      simpa [Function.comp_def] using hint.isLocallyConstant_apply
+
+end Action
+
 section Galois
 
-variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] [Fact p.Prime]
+variable {p : ℕ} {F K : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] [Fact p.Prime]
 
-private def unitsMap (σ : K ≃ₐ[F] K) : Additive Kˣ →+ Additive Kˣ :=
-  (Units.mapEquiv σ.toRingEquiv.toMulEquiv).toAdditive.toAddMonoidHom
+/-- The componentwise action of the automorphisms of an `F`-algebra `K` on the `p`-adic Tate twist,
+as a representation. For a field extension `K/F` this is the Galois representation on `ℤ_p(1)`. -/
+def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwist p K) :=
+  DistribMulAction.toModuleEnd ℤ_[p] _
 
-/-- The componentwise action of `Gal(K/F)` on the `p`-adic Tate twist. -/
-def galoisRepresentation : Representation ℤ_[p] (K ≃ₐ[F] K) (PadicTateTwist p K) where
-  toFun σ := TateModule.mapLinearMap (unitsMap σ)
-  map_one' := LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
-    apply Additive.toMul.injective
-    apply Units.ext
-    simp [unitsMap, TateModule.mapLinearMap_apply, TateModule.proj_map,
-      TateModule.levelMap_apply]
-  map_mul' σ τ := LinearMap.ext fun x ↦ TateModule.ext fun n ↦ Subtype.ext <| by
-    apply Additive.toMul.injective
-    apply Units.ext
-    simp [unitsMap, TateModule.mapLinearMap_apply, TateModule.proj_map,
-      TateModule.levelMap_apply]
-
-/-- The Galois representation applies the field automorphism to every roots-of-unity component. -/
-theorem coe_tateModuleProj_galoisRepresentation (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) (n : ℕ) :
-    (((TateModule.proj n (galoisRepresentation (p := p) (F := F) σ x) :
-        Additive Kˣ).toMul : Kˣ) : K) =
-      σ (((TateModule.proj n x : Additive Kˣ).toMul : Kˣ) : K) := by
-  simp [galoisRepresentation, unitsMap, TateModule.mapLinearMap_apply,
-    TateModule.proj_map, TateModule.levelMap_apply]
-
-/-- The Galois action on `ℤ_p(1)` is scalar multiplication by the `p`-adic cyclotomic character.
-When `K` lacks some primitive `p`-power root of unity, `ℤ_p(1)` is trivial. -/
+/-- The Galois representation on `ℤ_p(1)` is the action on the Tate module induced by the action of
+algebra automorphisms on `Kˣ`. -/
 @[simp]
-theorem galoisRepresentation_apply_eq_smul
-    (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
-    galoisRepresentation (p := p) (F := F) σ x =
-      ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) • x := by
-  by_cases h : ∀ n, ∃ ζ : K, IsPrimitiveRoot ζ (p ^ n)
-  swap
-  · obtain ⟨N, hN⟩ := not_forall.mp h
-    have := subsingleton_of_not_exists_isPrimitiveRoot hN
-    exact Subsingleton.elim _ _
-  have : ∀ n, HasEnoughRootsOfUnity K (p ^ n) := fun n ↦ ⟨h n, rootsOfUnity.isCyclic _ _⟩
-  apply PadicTateTwist.ext
-  intro n
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  apply Units.ext
-  simp only [coe_proj]
-  rw [coe_tateModuleProj_galoisRepresentation]
-  rw [TateModule.proj_smul]
-  have hsmul := TateModule.coe_zmod_smul (p := p) (A := Additive Kˣ)
-    (PadicInt.toZModPow n ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]))
-    (TateModule.proj n x)
-  rw [hsmul, toMul_nsmul]
-  have hxpow : (((TateModule.proj n x : Additive Kˣ).toMul : Kˣ) : K) ^ p ^ n = 1 := by
-    have hx := congrArg Additive.toMul
-      (congrArg Subtype.val (AddSubgroup.torsionBy.nsmul (TateModule.proj n x)))
-    simpa [toMul_nsmul] using congrArg Units.val hx
-  exact cyclotomicCharacter.spec p σ.toRingEquiv _
-    hxpow
+theorem galoisRepresentation_apply (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
+    galoisRepresentation (p := p) (F := F) σ x = σ • x :=
+  (rfl)
 
-/-- The Galois action on `ℤ_p(1)` is jointly continuous. -/
-theorem continuous_galoisRepresentation :
-    Continuous fun q : (K ≃ₐ[F] K) × PadicTateTwist p K ↦
-      galoisRepresentation (p := p) (F := F) q.1 q.2 := by
-  have hχ : Continuous fun σ : K ≃ₐ[F] K ↦
-      ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) :=
-    Units.continuous_val.comp (cyclotomicCharacter.continuous p F K)
-  exact ((hχ.comp continuous_fst).smul continuous_snd).congr fun q ↦
-    (galoisRepresentation_apply_eq_smul q.1 q.2).symm
+/-- An algebra automorphism of a domain `K` acts on `ℤ_p(1)` through the `p`-adic cyclotomic
+character. When `K` lacks some primitive `p`-power root of unity, `ℤ_p(1)` is trivial. -/
+theorem smul_eq_cyclotomicCharacter_smul {K : Type*} [CommRing K] [IsDomain K] [Algebra F K]
+    (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
+    σ • x = ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) • x := by
+  rw [← σ.toRingEquiv.tateModuleMap_eq_smul]
+  refine ext_coe_tateModuleProj fun n ↦ ?_
+  rw [MonoidHom.coe_tateModuleProj_map_unitsMap, TateModule.coe_proj_smul]
+  simp
 
 end Galois
 
@@ -426,19 +498,20 @@ end Basic
 
 section Galois
 
-variable {p : ℕ} {F K : Type*} [Field F] [Field K] [Algebra F K] {ℓ : ℕ} [Fact ℓ.Prime]
-  {hℓ : ℓ.Coprime p}
+variable {p : ℕ} {F K : Type*} [CommSemiring F] [CommSemiring K] [Algebra F K] {ℓ : ℕ}
+  [Fact ℓ.Prime] {hℓ : ℓ.Coprime p}
 
-/-- **The `ℓ`-adic component is Galois-equivariant**: it carries the action of `Gal(K/F)` on
-`ℤ̂^{(p')}(1)` through the roots of unity to the Galois representation on `ℤ_ℓ(1)`. -/
+/-- **The `ℓ`-adic component is Galois-equivariant**: it carries the action of `F`-algebra
+automorphisms of `K` on `ℤ̂^{(p')}(1)` through the roots of unity to the Galois representation on
+`ℤ_ℓ(1)`. -/
 theorem toPadicTateTwist_smul (σ : K ≃ₐ[F] K) (x : PrimeToPTateModule p K) :
     toPadicTateTwist ℓ hℓ (σ • x) =
       .ofAdd (galoisRepresentation (p := ℓ) σ (toPadicTateTwist ℓ hℓ x).toAdd) := by
   refine Multiplicative.toAdd.injective <| PadicTateTwist.ext fun n ↦ ?_
   refine Additive.toMul.injective <| Subtype.ext <| Units.ext ?_
-  rw [proj_toPadicTateTwist, coe_proj, toAdd_ofAdd, coe_tateModuleProj_galoisRepresentation,
-    ← coe_proj, proj_toPadicTateTwist]
-  exact PrimeToPTateModule.coe_proj_smul σ x _
+  rw [proj_toPadicTateTwist, coe_proj, toAdd_ofAdd, galoisRepresentation_apply,
+    TateModule.coe_proj_smul, AlgEquiv.coe_toMul_smul, ← coe_proj, proj_toPadicTateTwist,
+    toMul_ofMul, toMul_ofMul, PrimeToPTateModule.coe_proj_smul, AlgEquiv.smul_def]
 
 end Galois
 
