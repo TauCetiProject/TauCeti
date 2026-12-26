@@ -165,14 +165,9 @@ unit and counit are the ones of `E` on the underlying objects. -/
 -- Exposed: the statements about the unit and the counit need the functor and the inverse.
 @[expose]
 def mapRingAction : (isAdditive C B).FullSubcategory ≌ (isAdditive D B).FullSubcategory :=
-  let e := (E.mapAction B).congrFullSubcategory (P := isAdditive C B) (Q := isAdditive D B) <| by
+  (E.mapAction B).congrFullSubcategory (P := isAdditive C B) (Q := isAdditive D B) <| by
     ext X
     exact isAdditive_mapAction_obj_iff E.functor
-  { functor := E.functor.mapRingAction B
-    inverse := E.inverse.mapRingAction B
-    unitIso := e.unitIso
-    counitIso := e.counitIso
-    functor_unitIso_comp := by exact e.functor_unitIso_comp }
 
 @[simp]
 theorem mapRingAction_functor : (E.mapRingAction B).functor = E.functor.mapRingAction B := (rfl)
@@ -185,23 +180,31 @@ theorem mapRingAction_unitIso_hom_app_hom_hom (X : (isAdditive C B).FullSubcateg
     ((E.mapRingAction B).unitIso.hom.app X).hom.hom = E.unitIso.hom.app X.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
+  -- The two sides differ only by the definition of the functors on full subcategories.
+  rfl
 
 @[simp]
 theorem mapRingAction_unitIso_inv_app_hom_hom (X : (isAdditive C B).FullSubcategory) :
     ((E.mapRingAction B).unitIso.inv.app X).hom.hom = E.unitIso.inv.app X.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
+  -- The two sides differ only by the definition of the functors on full subcategories.
+  rfl
 
 @[simp]
 theorem mapRingAction_counitIso_hom_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.hom.app Y).hom.hom = E.counitIso.hom.app Y.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
+  -- The two sides differ only by the definition of the functors on full subcategories.
+  rfl
 
 @[simp]
 theorem mapRingAction_counitIso_inv_app_hom_hom (Y : (isAdditive D B).FullSubcategory) :
     ((E.mapRingAction B).counitIso.inv.app Y).hom.hom = E.counitIso.inv.app Y.obj.V := by
   simp [mapRingAction]
   simp [CategoryTheory.Equivalence.mapAction]
+  -- The two sides differ only by the definition of the functors on full subcategories.
+  rfl
 
 end CategoryTheory.Equivalence
