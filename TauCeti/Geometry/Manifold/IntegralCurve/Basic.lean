@@ -134,10 +134,11 @@ theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') 
   obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.mp (hf t ht)
   refine (HasMFDerivWithinAt.of_comp_of_leftInverse
     (hf t ht).mdifferentiableAt.hasMFDerivAt (hc t ht) (hγ t ht) hL).congr_mfderiv ?_
-  -- Evaluate the two velocity maps on the unit vector of the parameter line.
-  ext
-  change L ((1 : ℝ) • W (f (γ t))) = (1 : ℝ) • V (γ t)
-  rw [one_smul, one_smul, ← hVW t ht, hL _]
+  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+    ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+  -- Applying the composition law identifies the parameter tangent space with ℝ.
+  refine (ContinuousLinearMap.comp_toSpanSingleton L (W (f (γ t)))).trans ?_
+  rw [← hVW t ht, hL _]
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is

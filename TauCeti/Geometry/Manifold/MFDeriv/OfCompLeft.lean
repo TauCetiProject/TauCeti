@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.ImmersionDiff
+public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
+import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 
 /-!
 # Lifting a manifold derivative through a map with a continuous linear left inverse
@@ -26,6 +28,8 @@ image under `φ`.
 * `HasMFDerivWithinAt.of_comp_of_leftInverse`: a map that is continuous at `x` within `s` has
   derivative `L ∘ h'` there, if its composite with `φ` has derivative `h'` and `L` is a continuous
   linear left inverse of the derivative of `φ` at the image point.
+* `IsDiffImmersionAt.isInteriorPoint_of_section`: a continuous local section through a point
+  where the differential splits takes interior points to interior points.
 -/
 
 public section
@@ -80,3 +84,16 @@ theorem HasMFDerivWithinAt.of_comp_of_leftInverse
     ⟨by simp, mem_range_self _⟩).congr_fderiv ?_
   ext y
   simp
+
+/-- A continuous local section of a map with a split differential at the lifted point takes
+interior points to interior points. Its derivative is the given left inverse, hence surjective. -/
+theorem IsDiffImmersionAt.isInteriorPoint_of_section {σ : N → M} {y : N}
+    (hp : IsDiffImmersionAt I J f (σ y)) (hs : ContinuousAt σ y)
+    (hsec : f ∘ σ =ᶠ[𝓝 y] id) (hy : J.IsInteriorPoint y) : I.IsInteriorPoint (σ y) := by
+  have hcomp := (hasMFDerivAt_id (I := J) y).congr_of_eventuallyEq hsec
+  obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.mp hp
+  have hinv := hasMFDerivWithinAt_univ.mp (HasMFDerivWithinAt.of_comp_of_leftInverse
+    hp.mdifferentiableAt.hasMFDerivAt hs.continuousWithinAt hcomp.hasMFDerivWithinAt hL)
+  refine hinv.mdifferentiableAt.isInteriorPoint_of_surjective_mfderiv ?_ hy
+  rw [hinv.mfderiv, ContinuousLinearMap.comp_id]
+  exact hL.surjective.comp (tangentSpaceCast J y (f (σ y))).surjective

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.Covering
+public import TauCeti.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Pullback
 
 /-!
@@ -41,7 +42,7 @@ theorem maximalIntegralCurveInterval_smul_metricDual_mpullback
     (hp : IsLocalRiemannianIsometry I J p) (hcov : IsCoveringMap p)
     (α : RoughForm J N ℝ 1) (c : ℝ) (x : M) :
     let _ : FiniteDimensional ℝ E :=
-      FiniteDimensional.of_injective (mfderiv I J p x).toLinearMap (hp.mfderiv_injective x)
+      finiteDimensional_of_injective_mfderiv (hp.mfderiv_injective x)
     maximalIntegralCurveInterval (c • (mpullback I J p α).metricDual) x =
       maximalIntegralCurveInterval (c • α.metricDual) (p x) := by
   intro hE
@@ -57,7 +58,7 @@ theorem apply_flowOf_smul_metricDual_mpullback [T2Space N]
     (hα : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, (c • α.metricDual) y⟩ : TangentBundle J N)) (p z))
     (t : ℝ) (x : M) :
     let _ : FiniteDimensional ℝ E :=
-      FiniteDimensional.of_injective (mfderiv I J p x).toLinearMap (hp.mfderiv_injective x)
+      finiteDimensional_of_injective_mfderiv (hp.mfderiv_injective x)
     p (flowOf (c • (mpullback I J p α).metricDual) t x) =
       flowOf (c • α.metricDual) t (p x) := by
   intro hE
