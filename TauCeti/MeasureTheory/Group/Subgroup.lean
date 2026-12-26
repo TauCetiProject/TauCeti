@@ -5,20 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Map
 public import Mathlib.MeasureTheory.Group.Measure
+public import Mathlib.MeasureTheory.MeasurableSpace.Prod
 public import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
+import Mathlib.MeasureTheory.Group.Pointwise
+import TauCeti.Algebra.Group.Subgroup.Pointwise.Set
 import TauCeti.GroupTheory.Coset.SubgroupOf
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
 
 /-!
-# Measurability, measures and subgroups
+# Measurable sets, measures and subgroups
+
+The product of a countable subgroup and a measurable set is measurable
+(`Subgroup.measurableSet_coe_mul`).
 
 A measurable embedding carries the graph of a family of subgroups to the graph
-of their images. This applies to stabilizers of measures and to other subgroups
-that depend on a parameter.
+of their images (`Subgroup.measurableSet_mem_map_of_measurableSet`). This applies
+to stabilizers of measures and to other subgroups that depend on a parameter.
 
 For subgroups `H ≤ K`, the isomorphism between `H` as a subgroup of `K` and `H` is measurable in
 both directions (`Subgroup.measurable_subgroupOfEquivOfLe`,
@@ -34,7 +41,17 @@ public section
 
 open MeasureTheory Measure
 
+open scoped Pointwise
+
 namespace Subgroup
+
+/-- The product of a countable subgroup and a measurable set is measurable. -/
+@[to_additive /-- The sum of a countable additive subgroup and a measurable set is measurable. -/]
+theorem measurableSet_coe_mul {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (H : Subgroup G) [Countable H] {s : Set G} (hs : MeasurableSet s) :
+    MeasurableSet ((H : Set G) * s) := by
+  rw [H.coe_mul_eq_iUnion_smul]
+  exact .iUnion fun h ↦ hs.const_smul h
 
 variable {G Y Ω : Type*} [Group G] [MeasurableSpace G] [Group Y] [MeasurableSpace Y]
   [MeasurableSpace Ω]

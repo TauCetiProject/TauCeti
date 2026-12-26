@@ -99,6 +99,8 @@ vectors lies in `n⁺` and is principal, so `n⁺` contains a regular element
 * `RootPairing.Base.twoWeylVector_flip_mem_dominantNeutralElements` and
   `RootPairing.Base.weightedDynkinDiagram_eq_two_iff`: the weighted Dynkin diagram of the principal
   triple is the constant labelling `2`, and it determines the neutral element `2ρ^∨`.
+* `TauCeti.isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast`: the grading of `L` by
+  the integer eigenvalues of `ad ρ^∨`.
 * `IsSl2Triple.finrank_ker_ad_e_eq_finrank_cartan` and
   `IsSl2Triple.finrank_range_ad_e_add_finrank_cartan`: the nilpositive element of a triple with
   neutral element `2ρ^∨` has a centralizer of dimension `dim H`, and `[L, e]` has dimension
@@ -311,6 +313,25 @@ theorem exists_isSl2Triple_twoWeylVector_flip [Nonempty H.root] :
   choose e he he0 using fun i : b.support ↦ ((i : H.root) : Weight K H L).exists_ne_zero
   obtain ⟨f, -, t⟩ := exists_mem_negativeNilradical_isSl2Triple_twoWeylVector_flip b he he0
   exact ⟨_, f, t⟩
+
+/-- **The principal grading.** The Lie algebra is the internal direct sum of the eigenspaces of
+`ad ρ^∨` at the integers, where `ρ^∨ = (2ρ^∨) / 2`. -/
+theorem isInternal_eigenspace_ad_inv_two_smul_twoWeylVector_flip_intCast :
+    DirectSum.IsInternal fun j : ℤ ↦ (ad K L ((2 : K)⁻¹ •
+      ((twoWeylVector (rootSystem H).flip b.flip : H) : L))).eigenspace (j : K) := by
+  obtain _ | _ := isEmpty_or_nonempty H.root
+  · -- Without roots `L` is trivial.
+    have : Subsingleton L := subsingleton_of_isEmpty_root (K := K) (H := H)
+    refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun i ↦ ?_)
+      (Subsingleton.elim _ _)
+    rw [Subsingleton.elim (End.eigenspace _ _) ⊥]
+    exact disjoint_bot_left
+  obtain ⟨e, f, t⟩ := exists_isSl2Triple_twoWeylVector_flip b
+  rw [ad_eq_toEnd]
+  refine t.isInternal_eigenspace_toEnd_inv_two_smul_intCast fun n hn ↦ ?_
+  rw [← ad_eq_toEnd]
+  refine eigenspace_ad_twoWeylVector_flip_eq_bot b fun m hm ↦ ?_
+  exact Int.not_even_iff_odd.2 hn ((by exact_mod_cast hm : n = 2 * m) ▸ even_two_mul m)
 
 end TauCeti
 

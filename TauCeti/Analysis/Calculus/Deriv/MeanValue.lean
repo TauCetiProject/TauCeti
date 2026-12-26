@@ -55,6 +55,9 @@ equating it with a derivative value, and covers `u = v`.
   the increase over an interval `[a, b]` when the initial derivative vanishes.
 * `TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`: if `F' = P` and `P' = Q ≥ 0` on
   `(a, t)` with `F`, `P` continuous on `[a, t]` and `a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`.
+* `TauCeti.sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le`: if `u'' ≤ v''` on `(a, t)`
+  with `u`, `u'`, `v`, `v'` continuous on `[a, t]` and `a ≤ t`, then `v - u` lies at `t` on or
+  above its tangent at `a`.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
 * `TauCeti.abs_add_sub_two_mul_add_le`: a second derivative bounded by `M` on `(a, b]` bounds the
   second differences `K (x + h) - 2 K x + K (x - h)` on `[a, b]` by `M h²`.
@@ -158,6 +161,22 @@ theorem add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg {F P Q : ℝ → ℝ} 
       exact hPmono (left_mem_Icc.2 hat) (Ioo_subset_Icc_self hs) hs.1.le)
     a (left_mem_Icc.2 hat) t (right_mem_Icc.2 hat) hat
   linarith
+
+/-- **Comparison of two functions by their second derivatives.** If `u` and `v` have first
+derivatives `u'`, `v'` and second derivatives `u'' ≤ v''` on `(a, t)`, and `u`, `u'`, `v`, `v'` are
+continuous on `[a, t]` with `a ≤ t`, then `v - u` lies at `t` on or above its tangent at `a`:
+`v(a) - u(a) + (v'(a) - u'(a)) (t - a) ≤ v(t) - u(t)`. -/
+theorem sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le
+    {u u' u'' v v' v'' : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
+    (huc : ContinuousOn u (Icc a t)) (huc' : ContinuousOn u' (Icc a t))
+    (hvc : ContinuousOn v (Icc a t)) (hvc' : ContinuousOn v' (Icc a t))
+    (hu : ∀ s ∈ Ioo a t, HasDerivAt u (u' s) s) (hu' : ∀ s ∈ Ioo a t, HasDerivAt u' (u'' s) s)
+    (hv : ∀ s ∈ Ioo a t, HasDerivAt v (v' s) s) (hv' : ∀ s ∈ Ioo a t, HasDerivAt v' (v'' s) s)
+    (h : ∀ s ∈ Ioo a t, u'' s ≤ v'' s) :
+    v a - u a + (v' a - u' a) * (t - a) ≤ v t - u t :=
+  add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg hat (hvc.fun_sub huc) (hvc'.fun_sub huc')
+    (fun s hs ↦ (hv s hs).fun_sub (hu s hs)) (fun s hs ↦ (hv' s hs).fun_sub (hu' s hs))
+    fun s hs ↦ sub_nonneg.2 (h s hs)
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
 interior of `D`, is strictly monotone on `D`. -/

@@ -116,6 +116,8 @@ submodule.
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
   `a * x = 0`.
+* `Submodule.mem_torsion'_powers_iff`: `x` lies in the `a`-power torsion of a module if and only if
+  `a ^ n • x = 0` for some `n`.
 * `Submodule.torsionBySet_pi`: the submodule of a product annihilated by a set of scalars is the
   product of the submodules annihilated by it.
 * `Submodule.torsionBy_pi`, `Submodule.torsionBy_prod`: the `a`-torsion of `∀ i, M i` or of
@@ -703,6 +705,16 @@ itself exactly when `a * x = 0`: the scalar action of `R` on itself is multiplic
 theorem mem_torsionBy_self_iff {R : Type*} [CommSemiring R] {a x : R} :
     x ∈ torsionBy R R a ↔ a * x = 0 := by
   rw [mem_torsionBy_iff, smul_eq_mul]
+
+/-- An element of a module lies in the `a`-power torsion exactly when some power of `a` kills
+it. -/
+-- High priority: `mem_torsion'_iff` also matches and would give an existential over the submonoid.
+@[simp high]
+theorem mem_torsion'_powers_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {x : M} :
+    x ∈ torsion' R M (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n • x = 0 := by
+  rw [mem_torsion'_iff]
+  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
 
 /-- The submodule of a product `∀ i, M i` annihilated by a set `s` of scalars is the product of
 the submodules of the factors annihilated by `s`. -/

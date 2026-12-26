@@ -49,6 +49,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
   `1 < k`; `Real.summable_div_natCast_add_one_pow_three` is the cubic case `∑ c / (n + 1) ^ 3`.
 * `Real.summable_one_div_mul_nat_add_pow_iff` — for `a ≠ 0`, `∑ n : ℕ, 1 / (a n + b) ^ k`
   converges exactly when `1 < k`.
+* `Real.tsum_ofReal_div_two_mul_natCast_add_one_sq_le` — the confidences `δ / (2 (k + 1)²)` of
+  a countable union bound add up to at most `δ`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
@@ -101,6 +103,30 @@ theorem summable_div_natCast_add_one_pow_three (c : ℝ) :
     Summable fun n : ℕ ↦ c / ((n : ℝ) + 1) ^ 3 := by
   simpa only [mul_one_div] using
     ((summable_one_div_nat_add_pow_iff 1).2 (by norm_num : 1 < 3)).mul_left c
+
+/-- **A confidence schedule for countable union bounds.** The confidences `δ / (2 (k + 1)²)`,
+`k : ℕ`, add up to at most `δ`, since `∑ 1 / (k + 1)² ≤ 2` (Mathlib's `sum_Ioo_inv_sq_le`). -/
+theorem tsum_ofReal_div_two_mul_natCast_add_one_sq_le (δ : ℝ) :
+    ∑' k : ℕ, ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) ≤ ENNReal.ofReal δ := by
+  rcases le_total δ 0 with hδ | hδ
+  · -- For `δ ≤ 0` every term is `0`.
+    have h0 (k : ℕ) : ENNReal.ofReal (δ / (2 * ((k : ℝ) + 1) ^ 2)) = 0 :=
+      ENNReal.ofReal_of_nonpos (div_nonpos_of_nonpos_of_nonneg hδ (by positivity))
+    simp [h0]
+  refine ENNReal.tsum_le_of_sum_range_le fun m ↦ ?_
+  rw [← ENNReal.ofReal_sum_of_nonneg fun k _ ↦ by positivity]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have hsum : ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ ≤ 2 := by
+    have h := sum_Ioo_inv_sq_le (α := ℝ) 0 (m + 1)
+    rw [← Finset.Ico_add_one_left_eq_Ioo, Finset.sum_Ico_eq_sum_range] at h
+    simpa [add_comm] using h
+  calc ∑ k ∈ Finset.range m, δ / (2 * ((k : ℝ) + 1) ^ 2)
+      = δ / 2 * ∑ k ∈ Finset.range m, (((k : ℝ) + 1) ^ 2)⁻¹ := by
+        rw [Finset.mul_sum]
+        refine Finset.sum_congr rfl fun k _ ↦ ?_
+        field_simp
+    _ ≤ δ / 2 * 2 := by gcongr
+    _ = δ := by ring
 
 end Real
 

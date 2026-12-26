@@ -7,8 +7,12 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Constructions
 public import Mathlib.CategoryTheory.Limits.FullSubcategory
+public import Mathlib.CategoryTheory.Limits.Shapes.Connected
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.RingTheory.Localization.Defs
+import TauCeti.Algebra.CharP.Frobenius.PowRingHom
 import TauCeti.RingTheory.Perfect.Basic
+import TauCeti.RingTheory.Perfect.Localization
 import TauCeti.RingTheory.Perfect.TensorProduct
 
 /-!
@@ -16,14 +20,17 @@ import TauCeti.RingTheory.Perfect.TensorProduct
 
 Let `p` be a prime. The perfect rings in which `p = 0` form a full subcategory
 `TauCeti.isPerfectFpAlgebra p` of commutative rings, which is closed under pushouts because the
-tensor product of perfect rings is perfect. The zero ring is included.
+tensor product of perfect rings is perfect, and under connected colimits because the `p`-th power
+maps of a diagram induce the `p`-th power map of its colimit. The zero ring is included.
 
 ## Main declarations
 
 * `TauCeti.isPerfectFpAlgebra p`: the perfect commutative rings in which `p = 0`, including the zero
   ring.
 * `TauCeti.isPerfectFpAlgebra.tensorProduct`, `TauCeti.isPerfectFpAlgebra.of_isPushout`: such rings
-  are closed under tensor products and pushouts.
+  are closed under tensor products and pushouts, and they are closed under connected colimits (an
+  instance of `ObjectProperty.IsClosedUnderColimitsOfShape`).
+* `TauCeti.isPerfectFpAlgebra.of_isLocalization`: they are closed under localization.
 -/
 
 public section
@@ -53,18 +60,29 @@ theorem isPerfectFpAlgebra.tensorProduct [Fact p.Prime] {A B C : Type u} [CommRi
     [CommRing C] [Algebra A B] [Algebra A C] (hA : isPerfectFpAlgebra p (.of A))
     (hB : isPerfectFpAlgebra p (.of B)) (hC : isPerfectFpAlgebra p (.of C)) :
     isPerfectFpAlgebra p (.of (B ⊗[A] C)) := by
-  have h0 : (p : B ⊗[A] C) = 0 := by
-    rw [← map_natCast (algebraMap A (B ⊗[A] C)), show (p : A) = 0 from hA.2, map_zero]
-  refine ⟨?_, h0⟩
+  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp hA
+  have : PerfectRing B p := (isPerfectFpAlgebra_iff.mp hB).1
+  have : PerfectRing C p := (isPerfectFpAlgebra_iff.mp hC).1
+  refine isPerfectFpAlgebra_iff.mpr ⟨?_, by
+    rw [← map_natCast (algebraMap A (B ⊗[A] C)), hA0, map_zero]⟩
   rcases subsingleton_or_nontrivial (B ⊗[A] C) with h | h
-  · exact ⟨fun _ _ _ ↦ h.elim _ _, fun x ↦ ⟨x, h.elim _ _⟩⟩
+  · exact .of_subsingleton _ p
   -- `A` maps to the nontrivial ring `B ⊗[A] C`, so it has characteristic `p`.
   have := (algebraMap A (B ⊗[A] C)).domain_nontrivial
-  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA.2
-  have : PerfectRing A p := hA.1
-  have : PerfectRing B p := hB.1
-  have : PerfectRing C p := hC.1
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
   exact Algebra.TensorProduct.perfectRing p
+
+/-- A localization of a perfect ring with `p = 0` is perfect. -/
+theorem isPerfectFpAlgebra.of_isLocalization [Fact p.Prime] {A B : Type u} [CommRing A]
+    [CommRing B] [Algebra A B] (M : Submonoid A) [IsLocalization M B]
+    (hA : isPerfectFpAlgebra p (.of A)) : isPerfectFpAlgebra p (.of B) := by
+  obtain ⟨hAp, hA0⟩ := isPerfectFpAlgebra_iff.mp hA
+  refine isPerfectFpAlgebra_iff.mpr ⟨?_, by rw [← map_natCast (algebraMap A B), hA0, map_zero]⟩
+  rcases subsingleton_or_nontrivial A with h | h
+  · have := (algebraMap A B).codomain_trivial
+    exact .of_subsingleton _ p
+  have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA0
+  exact IsLocalization.perfectRing p M B
 
 instance : (isPerfectFpAlgebra.{u} p).IsClosedUnderIsomorphisms where
   of_iso {A B} e h := by
@@ -82,9 +100,31 @@ theorem isPerfectFpAlgebra.of_isPushout [Fact p.Prime] {A B C P : CommRingCat.{u
   exact (isPerfectFpAlgebra p).prop_of_iso
     ((CommRingCat.isPushout_tensorProduct A B C).isoIsPushout _ _ h) (hA.tensorProduct hB hC)
 
-instance [Fact p.Prime] : (isPerfectFpAlgebra.{u} p).IsClosedUnderColimitsOfShape WalkingSpan := by
-  refine ⟨fun _ ⟨h⟩ ↦ ?_⟩
-  exact .of_isPushout (.of_isColimit_cocone h.isColimit) (h.prop_diag_obj _) (h.prop_diag_obj _)
-    (h.prop_diag_obj _)
+/-- A connected colimit of perfect rings with `p = 0` is perfect with `p = 0`: the `p`-th power maps
+of the diagram form a natural isomorphism, and the map it induces on the colimit is the `p`-th power
+map of the colimit. -/
+instance [Fact p.Prime] (J : Type*) [Category J] [IsConnected J] :
+    (isPerfectFpAlgebra.{u} p).IsClosedUnderColimitsOfShape J := by
+  refine ⟨fun A ⟨c⟩ ↦ ?_⟩
+  have hc (j : J) := isPerfectFpAlgebra_iff.1 (c.prop_diag_obj j)
+  have hD (j : J) : (p : c.diag.obj j) = 0 := (hc j).2
+  have hA : (p : A) = 0 := by
+    rw [← map_natCast (c.ι.app (Classical.arbitrary J)).hom, hD, map_zero]
+  have hpow {B : Type u} [CommRing B] (h : (p : B) = 0) : ⇑(powRingHom B p h) = (· ^ p) :=
+    funext (powRingHom_apply h)
+  let e : c.diag ≅ c.diag := NatIso.ofComponents (fun j ↦ (RingEquiv.ofBijective
+      (powRingHom _ p (hD j)) (hpow (hD j) ▸ (hc j).1.bijective_frobenius)).toCommRingCatIso)
+    fun f ↦ by ext x; simp [powRingHom_apply]
+  let σ := c.isColimit.coconePointsIsoOfNatIso c.isColimit e
+  have hσ : σ.hom = CommRingCat.ofHom (powRingHom A p hA) := c.isColimit.hom_ext fun j ↦ by
+    rw [IsColimit.comp_coconePointsIsoOfNatIso_hom]
+    ext x
+    -- `ext` leaves both sides as applications of composites in `CommRingCat`
+    change c.ι.app j (powRingHom _ p (hD j) x) = powRingHom A p hA (c.ι.app j x)
+    rw [powRingHom_apply, powRingHom_apply]
+    exact map_pow (c.ι.app j).hom x p
+  have hbij : Function.Bijective σ.hom := σ.commRingCatIsoToRingEquiv.bijective
+  rw [hσ] at hbij
+  exact isPerfectFpAlgebra_iff.2 ⟨⟨by rw [← hpow hA]; exact hbij⟩, hA⟩
 
 end TauCeti

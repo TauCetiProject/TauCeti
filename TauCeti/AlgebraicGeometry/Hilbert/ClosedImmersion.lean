@@ -50,7 +50,7 @@ def closedImmersionι (d : ℕ) : hilbertFunctor (i ≫ f) d ⟶ hilbertFunctor 
     apply Subtype.ext
     exact (Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
       ((J.val.isPullback_subschemeMap_comap (pullback.mapSnd W.unop.hom f (i ≫ f) i rfl)
-        (isPullback_pullbackMap_left_mapSnd i f a.unop)).flip))
+        (isPullback_pullbackMap_left_mapSnd i f rfl a.unop)).flip))
 
 /-- The map of Hilbert functors pushes forward the defining ideal sheaf. -/
 @[simp↓]
@@ -93,7 +93,7 @@ private lemma ker_mapSnd_eq_comap {T W : Over S} (a : W ⟶ T) :
     (pullback.mapSnd W.hom f (i ≫ f) i rfl).ker =
       (pullback.mapSnd T.hom f (i ≫ f) i rfl).ker.comap ((Over.pullback f).map a).left :=
   Scheme.IdealSheafData.ker_eq_comap_of_isPullback _
-    (isPullback_pullbackMap_left_mapSnd i f a).flip
+    (isPullback_pullbackMap_left_mapSnd i f rfl a).flip
 
 /-- For every finite locally free Hilbert family, containment in the closed ambient
 subscheme is cut out by a single ideal sheaf on its parameter scheme. -/

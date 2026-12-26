@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
+public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
@@ -50,6 +51,7 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 
 * `RootPairing.Base.basedAut`: the automorphisms of a root pairing carrying the simple roots of a
   base onto themselves.
+* `RootPairing.Base.basedAutSupportPerm`: the action of the based automorphisms on the simple roots.
 * `RootPairing.Base.conjWeylGroup`: the action of the based automorphisms on the Weyl group by
   conjugation, `δ • w = δ w δ⁻¹` (`RootPairing.Base.coe_conjWeylGroup_apply`).
 * `RootPairing.Base.semidirectProductMulEquiv`: the multiplicative equivalence
@@ -61,6 +63,10 @@ preserving the Cartan matrix extends uniquely to a based automorphism
 * `RootPairing.Base.mem_basedAut_iff`, `RootPairing.Base.mem_basedAut_iff_forall_mem_support`
   and `RootPairing.Base.mem_basedAut_iff_map_eq`: an automorphism is based exactly when it carries
   the simple roots onto, or into, themselves, and exactly when it fixes the base.
+* `RootPairing.Base.inversions_conjWeylGroup` and
+  `RootPairing.Base.ncard_inversions_conjWeylGroup`: a based automorphism `δ` carries the inversions
+  of `w` onto those of `δ w δ⁻¹`, so conjugation by `δ` preserves their number, the length on the
+  Weyl group.
 * `RootPairing.Base.autCongr_mem_basedAut_map_iff`: conjugation by an equivalence `e` carries the
   based automorphisms of `b` onto those of `b.map e`.
 * `RootPairing.Base.mem_basedAut_iff_image_posRoots`: an automorphism is based exactly when it
@@ -71,6 +77,8 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   automorphisms**.
 * `RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`: for a root system, each symmetry of
   the Cartan matrix extends uniquely to a based automorphism.
+* `RootPairing.Base.conjWeylGroup_ofIdx`: a based automorphism `δ` conjugates the reflection in `αᵢ`
+  to the reflection in `α_{δ i}`.
 * `RootPairing.Base.coe_mul_left`: the product formula `(w, δ) (v, η) = (w δ v δ⁻¹, δ η)` in the
   semidirect product.
 * `RootPairing.Base.semidirectProductMulEquiv_symm_mul` and
@@ -136,6 +144,30 @@ theorem mem_basedAut_iff_forall_mem_support :
   rw [← Finset.mem_coe, ← mem_basedAut_iff.mp h]
   exact Set.mem_image_of_mem _ hi
 
+/-- **The action of the based automorphisms on the simple roots**: `δ` permutes `b.support` as it
+permutes the root indices. It is `RootPairing.Base.supportPerm`, as a homomorphism on
+`b.basedAut`. -/
+noncomputable def basedAutSupportPerm (b : P.Base) : b.basedAut →* Equiv.Perm b.support where
+  toFun δ := b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property)
+  map_one' := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+  map_mul' δ η := _root_.Equiv.ext fun i ↦ Subtype.ext (by simp)
+
+/-- The permutation `b.basedAutSupportPerm δ` is `RootPairing.Base.supportPerm` of `δ`. -/
+theorem basedAutSupportPerm_apply (δ : b.basedAut) :
+    b.basedAutSupportPerm δ =
+      b.supportPerm (mem_basedAut_iff_forall_mem_support.1 δ.property) :=
+  (rfl)
+
+@[simp]
+theorem coe_basedAutSupportPerm_apply (δ : b.basedAut) (i : b.support) :
+    (b.basedAutSupportPerm δ i : ι) = (δ : P.Aut).indexEquiv i := by
+  rw [basedAutSupportPerm_apply, coe_supportPerm_apply]
+
+@[simp]
+theorem coe_basedAutSupportPerm_symm_apply (δ : b.basedAut) (i : b.support) :
+    ((b.basedAutSupportPerm δ).symm i : ι) = (δ : P.Aut).indexEquiv.symm i := by
+  rw [basedAutSupportPerm_apply, coe_supportPerm_symm_apply]
+
 /-- **Based automorphisms are transported along equivalences**: conjugation by an equivalence `e`
 carries the based automorphisms of `b` onto those of the transported base `b.map e`. -/
 theorem autCongr_mem_basedAut_map_iff {ι₂ M₂ N₂ : Type*} [AddCommGroup M₂] [Module R M₂]
@@ -166,7 +198,19 @@ theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
     simpa using hi
   rw [mem_basedAut_iff_map_eq, ← hb, OneMemClass.coe_one, Base.map_one]
 
+/-- A based automorphism preserves integral root dominance. -/
+theorem rootLE_smul_smul_iff_of_mem_basedAut (h : g ∈ b.basedAut) {x y : M} :
+    P.rootLE b (g • x) (g • y) ↔ P.rootLE b x y :=
+  -- `g • x` is `g.weightMap x` by the definition of the action of `P.Aut` on weights.
+  Equiv.rootLE_weightMap_iff g b
+    (b.mem_support_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)) x y
+
 section Chamber
+
+/-- A based automorphism preserves dominance: `g • x` is dominant exactly when `x` is. -/
+theorem smul_mem_dominantChamber_iff_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) {x : M} :
+    g • x ∈ dominantChamber P b ↔ x ∈ dominantChamber P b := by
+  conv_lhs => rw [← map_eq_of_mem_basedAut h, ← smul_dominantChamber, smul_mem_smul_set_iff]
 
 /-- A based automorphism preserves the open dominant chamber. -/
 theorem smul_openDominantChamber_of_mem_basedAut [Preorder R] (h : g ∈ b.basedAut) :
@@ -206,6 +250,42 @@ theorem coe_conjWeylGroup_apply (δ : b.basedAut) (w : P.weylGroup) :
     (b.conjWeylGroup δ w : P.Aut) = δ * w * (δ : P.Aut)⁻¹ := by
   rw [conjWeylGroup]
   rfl
+
+/-- **A based automorphism `δ` conjugates the reflection in `αᵢ` to the reflection in
+`α_{δ i}`.** -/
+@[simp]
+theorem conjWeylGroup_ofIdx (δ : b.basedAut) (i : ι) :
+    b.conjWeylGroup δ (weylGroup.ofIdx P i) =
+      weylGroup.ofIdx P ((δ : P.Aut).indexEquiv i) := by
+  refine Subtype.ext ?_
+  rw [coe_conjWeylGroup_apply, weylGroup.coe_ofIdx, weylGroup.coe_ofIdx,
+    ← Equiv.autCongr_reflection, Equiv.autCongr_apply, mul_assoc, Equiv.mul_eq_comp,
+    Equiv.mul_eq_comp]
+  -- The inverse in `P.Aut` is `RootPairing.Equiv.symm` by definition of Mathlib's group structure.
+  rfl
+
+/-- The element `δ w δ⁻¹` sends the root `δ α` to `δ (w α)`. -/
+theorem weylGroupToPerm_conjWeylGroup (δ : b.basedAut) (w : P.weylGroup) (i : ι) :
+    P.weylGroupToPerm (b.conjWeylGroup δ w) ((δ : P.Aut).indexEquiv i) =
+      (δ : P.Aut).indexEquiv (P.weylGroupToPerm w i) := by
+  rw [weylGroupToPerm_apply, weylGroupToPerm_apply, coe_conjWeylGroup_apply]
+  simp only [← Equiv.indexHom_apply, map_mul, map_inv, Equiv.Perm.mul_apply, Equiv.Perm.inv_def,
+    _root_.Equiv.symm_apply_apply]
+
+/-- **A based automorphism `δ` carries the inversions of `w` onto those of `δ w δ⁻¹`.** -/
+theorem inversions_conjWeylGroup [CharZero R] (δ : b.basedAut) (w : P.weylGroup) :
+    inversions P b (b.conjWeylGroup δ w) = (δ : P.Aut).indexEquiv '' inversions P b w := by
+  have hpos := b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp δ.property)
+  ext i
+  obtain ⟨i, rfl⟩ := (δ : P.Aut).indexEquiv.surjective i
+  rw [(δ : P.Aut).indexEquiv.injective.mem_set_image, mem_inversions, mem_inversions,
+    weylGroupToPerm_conjWeylGroup, hpos, hpos]
+
+/-- **Conjugation by a based automorphism preserves the number of inversions.** -/
+@[simp]
+theorem ncard_inversions_conjWeylGroup [CharZero R] (δ : b.basedAut) (w : P.weylGroup) :
+    (inversions P b (b.conjWeylGroup δ w)).ncard = (inversions P b w).ncard := by
+  rw [inversions_conjWeylGroup, ncard_image_of_injective _ (δ : P.Aut).indexEquiv.injective]
 
 /-- **The product formula of the semidirect product**: `(w, δ) (v, η)` has Weyl factor
 `w δ v δ⁻¹`, and based factor `δ η` by `SemidirectProduct.mul_right`. -/

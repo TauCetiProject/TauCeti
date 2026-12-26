@@ -35,6 +35,8 @@ translations divisible by `𝔪`.
   split into a Fock coefficient and a coefficient of the finite parts.
 * `TauCeti.WeilData.modDatum_completedIdealAddChar_dotProduct_vacuum`: the datum of a character
   modulo `𝔪` is a translate of the vacuum.
+* `TauCeti.WeilData.modDatum_completedIdealAddChar_dotProduct`: for any Fock vector `v`, the
+  datum modulo `𝔪` of a character and `v` is `v` tensored with that translate.
 * `TauCeti.WeilData.innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_coe`,
   `TauCeti.WeilData.innerSL_modDatum_completedIdealAddChar_finHeisenbergOp_of_notMem`: its
   coefficients are character values at integral translations and vanish at the others.
@@ -136,6 +138,21 @@ theorem modDatum_completedIdealAddChar_dotProduct_vacuum (u : ι → integralAde
       W.integralBoxResidueLiftRange hc 𝔪.finitePart_ne_bot _ =
         ⟨_, W.integralBoxResidueLift_mem_range_schrodingerCombination hc 𝔪.finitePart_ne_bot _⟩),
     W.schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct, projOn_dataVacuum]
+
+/-- **The datum modulo `𝔪` of a character.** For `u ∈ Ôⁱ`, the datum modulo `𝔪` of
+`x ↦ ψ_𝔪(x · (u mod 𝔪))` and `v` is `v ⊗ ϱ(finVec(y^*)) vac`, where `y` is the part above the
+support of `𝔪` of `t⁻¹ u`. -/
+theorem modDatum_completedIdealAddChar_dotProduct (u : ι → integralAdeles (𝓞 E) E)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) ε)) :
+    W.modDatum (ε := ε) h𝔪 (fun x ↦ (completedIdealAddChar W.selfDualAddChar
+        W.forall_selfDualAddChar_mul_eq_one_iff 𝔪.finitePart_ne_bot ht
+        (x ⬝ᵥ (Ideal.Quotient.mk _ ∘ u)) : ℂ)) v =
+      W.realIntegrated ε v (W.dataHeisenbergRep ε
+        (W.finVec (star (projectPlaces (𝔪.support : Set _)
+          fun i ↦ ((t⁻¹ : (𝔸ᶠ[E])ˣ) : 𝔸ᶠ[E]) * u i))) (W.dataVacuum ε)) := by
+  rw [modDatum_eq_realIntegrated,
+    W.schrodingerOp_integralBoxResidueLift_completedIdealAddChar_dotProduct
+      h𝔪.indicatorOne_support_mul_star_eq_zero 𝔪.finitePart_ne_bot ht u, projOn_dataVacuum]
 
 /-- **Coefficients of the datum of a character at integral translations**: for
 `z ∈ Ôⁱ`, the coefficient `⟨F_b, ϱ_f(z) F_b⟩` of the datum `F_b` modulo `𝔪` of the Fock vacuum and

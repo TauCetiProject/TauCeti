@@ -13,7 +13,8 @@ public import Mathlib.GroupTheory.Solvable
 
 A splitting field `L` of `f` over `K` is generated over `K` by the roots of `f`
 (Mathlib's `Polynomial.IsSplittingField.adjoin_rootSet`), so a subfield of `L` that contains the
-image of `K` and all roots of `f` is all of `L`.
+image of `K` and all roots of `f` is all of `L`. Conversely, if `f` splits in `L` and some set of
+roots of `f` generates `L` over `K`, then `L` is a splitting field of `f`.
 
 Mathlib states solvability of Galois groups for the chosen splitting field, through `p.Gal`. Any
 other splitting field `L` of `p` is isomorphic to it over `K`, so `L ≃ₐ[K] L` is solvable as
@@ -21,6 +22,8 @@ soon as `p.Gal` is.
 
 ## Main results
 
+* `Polynomial.IsSplittingField.of_adjoin_eq_top`: a field generated over `K` by some of the roots of
+  a polynomial that splits in it is a splitting field of that polynomial.
 * `Polynomial.IsSplittingField.subfield_eq_top`: a subfield of a splitting field containing the
   base field and the roots is everything.
 * `Polynomial.IsSplittingField.ringHom_ext`: ring homomorphisms out of a splitting field are
@@ -34,6 +37,14 @@ public section
 open Polynomial
 
 namespace Polynomial.IsSplittingField
+
+/-- A field generated over `K` by a set of roots of a polynomial that splits in it is a splitting
+field of that polynomial. The set need not contain all the roots. -/
+theorem of_adjoin_eq_top {K L : Type*} [Field K] [Field L] [Algebra K L] {p : K[X]} {S : Set L}
+    (hp : (p.map (algebraMap K L)).Splits) (hS : S ⊆ p.rootSet L)
+    (htop : IntermediateField.adjoin K S = ⊤) : IsSplittingField K L p :=
+  isSplittingField_iff_intermediateField.mpr
+    ⟨hp, top_unique (htop.ge.trans (IntermediateField.adjoin.mono K _ _ hS))⟩
 
 /-- A subfield of a splitting field containing the base field and the roots is everything. -/
 theorem subfield_eq_top {K L : Type*} [Field K] [Field L] [Algebra K L] (f : K[X])

@@ -259,6 +259,32 @@ theorem alongMap_apply_of_mem_baseSet
     Module.Basis.coord_apply]
 
 /-- Near `x`, the covariant derivative along `f` of a `C¹` section `V` of `B` along `f` in the
+direction of any tangent vector `v`, read in the preferred trivialization of `B` at `f x`, is
+`dw(v) + Γ(w, dφ(v))`. Here `w` is the coordinate reading of `V`, `φ` the chart reading of `f`, and
+`Γ` the bundle Christoffel map of the preferred trivializations of `B` and of the tangent bundle
+at `f x`. -/
+theorem eventually_continuousLinearMapAt_alongMap_eq [IsManifold I 1 M]
+    (hV : ContMDiffAt I (J.prod 𝓘(ℝ, F₀)) 1 (fun y ↦ TotalSpace.mk' F₀ (f y) (V y)) x) :
+    letI e := trivializationAt F₀ B (f x)
+    letI Γ := bundleChristoffelMap (e := e) (Module.finBasis ℝ F₀)
+      (trivializationAt F (TangentSpace J) (f x)) (cov.isCovariantDerivativeOn (s := e.baseSet))
+    letI w := sectionCoord ℝ (F := F₀) f V (f x)
+    ∀ᶠ y in 𝓝 x, ∀ v : TangentSpace I y,
+      e.continuousLinearMapAt ℝ (f y) (cov.alongMap I f V y v) = mvfderiv I w y v +
+        Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y v) := by
+  let e := trivializationAt F₀ B (f x)
+  let eT := trivializationAt F (TangentSpace J) (f x)
+  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (f x)
+  have heT : f x ∈ eT.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
+  have hf : ContinuousAt f x :=
+    ((Bundle.contMDiffAt_proj (IB := J) (F := F₀) B).comp x hV).continuousAt
+  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hV
+  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds he),
+    hf.preimage_mem_nhds (eT.open_baseSet.mem_nhds heT), hV₁] with y hy hyT hVy v
+  rw [cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy hyT,
+    e.continuousLinearMapAt_symmL hy]
+
+/-- Near `x`, the covariant derivative along `f` of a `C¹` section `V` of `B` along `f` in the
 direction of a vector field `Y`, read in the preferred trivialization of `B` at `f x`, is
 `dw(Y) + Γ(w, dφ(Y))`. Here `w` is the coordinate reading of `V`, `φ` the chart reading of `f`, and
 `Γ` the bundle Christoffel map of the preferred trivializations of `B` and of the tangent bundle
@@ -272,19 +298,9 @@ theorem sectionCoord_alongMap_eventuallyEq [IsManifold I 1 M]
     letI w := sectionCoord ℝ (F := F₀) f V (f x)
     sectionCoord ℝ (F := F₀) f (fun y ↦ cov.alongMap I f V y (Y y)) (f x) =ᶠ[𝓝 x]
       fun y ↦ mvfderiv I w y (Y y) +
-        Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) := by
-  let e := trivializationAt F₀ B (f x)
-  let eT := trivializationAt F (TangentSpace J) (f x)
-  have he : f x ∈ e.baseSet := mem_baseSet_trivializationAt F₀ B (f x)
-  have heT : f x ∈ eT.baseSet := mem_baseSet_trivializationAt F (TangentSpace J) (f x)
-  have hf : ContinuousAt f x :=
-    ((Bundle.contMDiffAt_proj (IB := J) (F := F₀) B).comp x hV).continuousAt
-  have hV₁ := (contMDiffAt_iff_contMDiffAt_nhds (n := 1) (by simp)).1 hV
-  filter_upwards [hf.preimage_mem_nhds (e.open_baseSet.mem_nhds he),
-    hf.preimage_mem_nhds (eT.open_baseSet.mem_nhds heT), hV₁] with y hy hyT hVy
-  rw [sectionCoord_apply,
-    cov.alongMap_apply_of_mem_baseSet (hVy.mdifferentiableAt one_ne_zero) hy hyT,
-    e.continuousLinearMapAt_symmL hy]
+        Γ (f y) (w y) (mvfderiv I (extChartAt J (f x) ∘ f) y (Y y)) :=
+  (cov.eventually_continuousLinearMapAt_alongMap_eq hV).mono fun y h ↦ by
+    rw [sectionCoord_apply]; exact h (Y y)
 
 end Coordinates
 

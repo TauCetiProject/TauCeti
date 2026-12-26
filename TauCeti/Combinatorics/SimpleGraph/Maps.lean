@@ -88,6 +88,11 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.induce_spanningCoe_sup_eq_left` — adding a graph to one spanned by a graph on `s` and
   restricting back to `s` recovers the graph exactly when no edge is added inside `s`;
   `SimpleGraph.induce_spanningCoe_sup_of_disjoint` is the case of graphs on disjoint vertex sets;
+* `SimpleGraph.iSup_spanningCoe_induce_eq_iff` — a graph is the union of the graphs induced on a
+  family of vertex sets exactly when each edge lies inside one of these sets;
+* `SimpleGraph.iSup_spanningCoe_adj_iff`, `SimpleGraph.induce_iSup_spanningCoe` — the union of a
+  family of graphs on pairwise disjoint vertex sets agrees on each of these sets with the graph
+  given there;
 * `SimpleGraph.neighborSet_spanningCoe_sup_edge`, `SimpleGraph.induce_spanningCoe_sup_edge` —
   adding an edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u` the
   only neighbour of `ℓ`, and restricting back to `s` recovers the graph;
@@ -575,6 +580,39 @@ theorem induce_spanningCoe_sup_of_disjoint {s t : Set V} (G : SimpleGraph s)
     (H : SimpleGraph t) (h : Disjoint s t) : (G.spanningCoe ⊔ H.spanningCoe).induce s = G :=
   (induce_spanningCoe_sup_eq_left G _).2 fun x _ ha ↦
     (Set.disjoint_left.mp h x.property (Subgraph.mem_of_adj_spanningCoe H ha)).elim
+
+section Family
+
+variable {ι : Type*} {s : ι → Set V}
+
+/-- A graph is the union of the graphs induced on the sets `s i` exactly when each edge has both
+ends in some `s i`. -/
+theorem iSup_spanningCoe_induce_eq_iff {G : SimpleGraph V} :
+    ⨆ i, (G.induce (s i)).spanningCoe = G ↔ ∀ ⦃v w⦄, G.Adj v w → ∃ i, v ∈ s i ∧ w ∈ s i := by
+  rw [← (iSup_le fun i ↦ G.spanningCoe_induce_le (s i)).ge_iff_eq, le_iff_adj]
+  refine forall₂_congr fun v w ↦ imp_congr_right fun h ↦ ?_
+  simp [iSup_adj, map_adj, h]
+
+/-- In the union of graphs on pairwise disjoint vertex sets, the edges at a vertex of `s i` are
+those of the graph on `s i`. -/
+theorem iSup_spanningCoe_adj_iff (hdisj : Pairwise fun i j ↦ Disjoint (s i) (s j))
+    (H : ∀ i, SimpleGraph (s i)) {i : ι} {v w : V} (hv : v ∈ s i) :
+    (⨆ j, (H j).spanningCoe).Adj v w ↔ (H i).spanningCoe.Adj v w := by
+  refine ⟨fun h ↦ ?_, fun h ↦ iSup_adj.2 ⟨i, h⟩⟩
+  obtain ⟨j, hj⟩ := iSup_adj.1 h
+  obtain rfl : i = j := by
+    by_contra hij
+    exact Set.disjoint_left.1 (hdisj hij) hv (Subgraph.mem_of_adj_spanningCoe _ hj)
+  exact hj
+
+/-- The union of graphs on pairwise disjoint vertex sets induces on each of these sets the graph
+given there. -/
+theorem induce_iSup_spanningCoe (hdisj : Pairwise fun i j ↦ Disjoint (s i) (s j))
+    (H : ∀ i, SimpleGraph (s i)) (i : ι) : (⨆ j, (H j).spanningCoe).induce (s i) = H i := by
+  ext v w
+  rw [induce_adj, iSup_spanningCoe_adj_iff hdisj H v.property, ← induce_adj, induce_spanningCoe]
+
+end Family
 
 /-! ### Adding a vertex of degree one to a graph spanned by a graph on a set -/
 

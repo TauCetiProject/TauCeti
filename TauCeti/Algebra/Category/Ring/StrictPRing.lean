@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 public import TauCeti.RingTheory.WittVector.PerfectQuotient
 
 import Mathlib.RingTheory.WittVector.Complete
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.WittVector.Defs
 import TauCeti.RingTheory.WittVector.Quotient
@@ -85,8 +86,7 @@ theorem isPerfectFpAlgebra_iff {R : CommRingCat.{u}} :
 /-- The reduction of a strict `p`-ring is a perfect ring of characteristic `p`. -/
 theorem isPerfectFpAlgebra_quotient {A : CommRingCat.{u}} (hA : isStrictPRing p A) :
     isPerfectFpAlgebra p (of (A ⧸ span {(p : A)})) :=
-  ⟨hA.2.2, (map_natCast (Ideal.Quotient.mk _) p).symm.trans
-    (Ideal.Quotient.eq_zero_iff_mem.2 (mem_span_singleton_self _))⟩
+  ⟨hA.2.2, Ideal.Quotient.natCast_singleton_self p⟩
 
 variable (p) in
 /-- Reduction modulo `p`, `A ↦ A ⧸ (p)`, from strict `p`-rings to perfect rings of

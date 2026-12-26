@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors, Richard Eager
 module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Classified
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.AffineSubmodule
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.CompatibleFlags
 public import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Family
+import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor
 import TauCeti.AlgebraicGeometry.Modules.Epi
 import TauCeti.AlgebraicGeometry.Schubert.RelativeFlag.Product
 
@@ -25,7 +27,15 @@ Grassmannian of the `i`th step is the morphism classifying `p i`. Conversely, if
 exists, then the family is nested. Every morphism over `g` arises in this way from the quotients
 classified by its projections. So, for each fixed `g`, morphisms `T ⟶ E.flagBundle q` over `g`
 correspond to nested families of quotients of `g^* E` of ranks `q i`, up to isomorphism under
-`g^* E`. This file does not prove that the correspondence is compatible with base change in `T`.
+`g^* E`.
+
+For any `h : T' ⟶ T`, the kernels of the family `h ≫ F` are the pullbacks of those of `F` along the
+canonical isomorphism `h^* g^* E ≅ (h ≫ g)^* E`. So the quotients of `g^* E` by the kernels, and the
+kernels themselves, commute with base change, by
+`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.IsPullbackAlong.quotientIso` and
+`AlgebraicGeometry.Scheme.Modules.AffineSubmoduleData.IsPullbackAlong.isIso_sheafHom`. This file
+does not state the corresponding result for classifying morphisms, that
+`h ≫ flagBundleClassifyingHom p hq hp` classifies the pullback of the family `p` along `h`.
 
 The list of ranks may be empty or have repeated entries. If `T` is nonempty, the ranks `q i` of a
 nested family are weakly decreasing.
@@ -49,12 +59,15 @@ nested family are weakly decreasing.
   morphism classifying those quotients is the original morphism.
 * `AlgebraicGeometry.Scheme.Modules.flagBundleClassifyingHom_flagBundleForget`: forgetting steps
   of the flag corresponds to selecting members of the family of quotients.
+* `AlgebraicGeometry.Scheme.Hom.isPullbackAlong_flagKernelData`: the kernels of a family of flags
+  commute with base change.
 
 ## References
 
 * A. Grothendieck, J. Dieudonné, *Éléments de géométrie algébrique I* (Springer, 1971), 9.9.1 to
-  9.9.3 for the flag functor and its representability, and 9.9.8 for forgetting steps. There the
-  kernels decrease along the list, so the quotient ranks run in the opposite order.
+  9.9.3 for the flag functor and its representability, (9.9.4.1), p. 398, for base change of the
+  flag bundle, and 9.9.8 for forgetting steps. There the kernels decrease along the list, so the
+  quotient ranks run in the opposite order.
 -/
 
 public section
@@ -237,6 +250,26 @@ end Modules
 namespace Hom
 
 open Modules
+
+/-- **Base change of the kernels of a flag.** Let `F` be a family of flags in `E` over
+`g : T ⟶ X`, and let `h : T' ⟶ T`. For each `i`, the `i`th kernel of the family `F' = h ≫ F` is
+the pullback of the `i`th kernel of `F`, for the canonical isomorphism `h^* g^* E ≅ g'^* E`. -/
+theorem isPullbackAlong_flagKernelData {T' : Scheme.{u}} (h : T' ⟶ T) {g : T ⟶ X} {g' : T' ⟶ X}
+    (hg : h ≫ g = g') {F : T ⟶ E.flagBundle q} (w : F ≫ E.flagBundleToBase q = g)
+    {F' : T' ⟶ E.flagBundle q} (w' : F' ≫ E.flagBundleToBase q = g') (hF : h ≫ F = F')
+    (i : Fin n) :
+    AffineSubmoduleData.IsPullbackAlong ((pullbackComp h g ≪≫ pullbackCongr hg).hom.app E)
+      ((g.flagBundleSection F w).flagKernelData (g.flagBundleSection_toBase F w) i)
+      ((g'.flagBundleSection F' w').flagKernelData (g'.flagBundleSection_toBase F' w') i) := by
+  subst hg
+  have hi : (F ≫ E.flagBundleπ q i) ≫ E.grassmannianToBase (q i) = g := by simp [w]
+  have hi' : (F' ≫ E.flagBundleπ q i) ≫ E.grassmannianToBase (q i) = h ≫ g := by simp [w']
+  have hπ : h ≫ F ≫ E.flagBundleπ q i = F' ≫ E.flagBundleπ q i := by rw [← hF, Category.assoc]
+  -- The `i`th kernels are the kernels of the quotients classified by the `i`th projections.
+  refine .of_ker_appₗ_eq (p := g.grassmannianClassifiedQuotientπ _ hi)
+    (p' := (h ≫ g).grassmannianClassifiedQuotientπ _ hi') (by simp) (by simp)
+    (grassmannianClassifiedQuotientPullbackIso h rfl _ hi hi' hπ).inv ?_
+  simp [Iso.comp_inv_eq]
 
 variable (g : T ⟶ X) (F : T ⟶ E.flagBundle q)
 

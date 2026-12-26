@@ -163,9 +163,8 @@ theorem exists_subseq_markedGHConverges_closedBall_of_uniform_finite_cover
     have hdiam (n : ℕ) : diam (univ : Set (B i n)) ≤ 2 * R i := by
       rw [← isometry_subtypeVal.diam_range, Subtype.range_coe]
       exact Metric.diam_closedBall (hR₀ i)
-    have hcompact := isCompact_closure_range_toGHSpace_of_uniform_finite_cover
+    exact totallyBounded_range_toGHSpace_of_uniform_finite_cover
       (fun n ↦ ↥(B i n)) hr hdiam (hcover i)
-    exact hcompact.totallyBounded.subset subset_closure
   obtain ⟨φ, hφ, p, c, hc⟩ := exists_common_subseq_markedGHConverges_of_totallyBounded b ht
   exact ⟨φ, hφ, exists_properSpace_markedGHConverges_closedBall_of_compact_stages hR₀ hR hRtop
     (fun n ↦ x (φ n))

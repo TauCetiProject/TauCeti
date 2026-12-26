@@ -44,6 +44,8 @@ when `W` is incomplete). In angular frequency,
   `c` is the only symbol with this property (for complete `V` and `W`).
 * `TauCeti.Amplitude.leftSymbol_ofRight_ofSpatial`: the right quantization of multiplication by a
   compactly supported `f(y)` has left symbol `f(x)` (for complete `W`).
+* `TauCeti.Amplitude.quantizeAmplitudeValue_add_right`: the quantization of every amplitude, with
+  no support condition, is additive on compactly supported Schwartz functions.
 
 ## Proof outline
 
@@ -615,6 +617,42 @@ theorem leftSymbol_ofRight_ofSpatial [CompleteSpace W]
     simp only [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def,
       SchwartzMap.fourier_coe, hgf]
   rw [hinv, fourierInv_fourier_eq, hgf]
+
+/-! ### Additivity on compactly supported functions -/
+
+/-- The left quantization of an amplitude `b` with proper input support agrees at `u` with the
+quantization of any amplitude `a` equal to `b` at all input positions in the support of `u`. -/
+theorem quantizeSchwartzValue_leftSymbol_of_forall_mem_tsupport [CompleteSpace V]
+    {a b : Amplitude n V W m} (hb : b.HasProperInputSupport) {u : 𝓢(CoordinateSpace n, V)}
+    (h : ∀ y ∈ tsupport u, ∀ x ξ, b.coefficient (x, y, ξ) = a.coefficient (x, y, ξ))
+    (x : CoordinateSpace n) :
+    quantizeSchwartzValue (b.leftSymbol hb).coefficient u x =
+      quantizeAmplitudeValue a.coefficient u x := by
+  rw [quantizeSchwartzValue_leftSymbol, eq_comm]
+  simpa using quantizeAmplitudeValue_eq_smul_of_forall_apply_eq (x := x)
+    (c := b.coefficient) (c' := a.coefficient) (u := u) (w := u) 1 fun y ξ ↦ by
+      by_cases hy : y ∈ tsupport u
+      · rw [h y hy, one_smul]
+      · simp [image_eq_zero_of_notMem_tsupport hy]
+
+/-- The quantization of an amplitude is additive on compactly supported Schwartz functions. -/
+theorem quantizeAmplitudeValue_add_right [CompleteSpace V] (a : Amplitude n V W m)
+    {u v : 𝓢(CoordinateSpace n, V)} (hu : HasCompactSupport u) (hv : HasCompactSupport v)
+    (x : CoordinateSpace n) :
+    quantizeAmplitudeValue a.coefficient (u + v) x =
+      quantizeAmplitudeValue a.coefficient u x + quantizeAmplitudeValue a.coefficient v x := by
+  obtain ⟨b, hb, hba⟩ := a.exists_hasProperInputSupport_and_eventually_eq (hu.union hv)
+  have hba' (w : 𝓢(CoordinateSpace n, V)) (hw : tsupport w ⊆ tsupport u ∪ tsupport v) :
+      quantizeSchwartzValue (b.leftSymbol hb).coefficient w x =
+        quantizeAmplitudeValue a.coefficient w x :=
+    quantizeSchwartzValue_leftSymbol_of_forall_mem_tsupport hb
+      (fun y hy ↦ hba.self_of_nhdsSet y (hw hy)) x
+  have huv : ⇑(u + v) = ⇑u + ⇑v := funext fun y ↦ add_apply u v y
+  obtain ⟨C, -, hC⟩ := (b.leftSymbol hb).exists_bound_coefficient_slice x
+  rw [← hba' u Set.subset_union_left, ← hba' v Set.subset_union_right,
+    ← hba' (u + v) (huv ▸ tsupport_add u v)]
+  exact quantizeSchwartzValue_add_right
+    ((b.leftSymbol hb).continuous_coefficient_slice x).aestronglyMeasurable hC u v
 
 end Amplitude
 

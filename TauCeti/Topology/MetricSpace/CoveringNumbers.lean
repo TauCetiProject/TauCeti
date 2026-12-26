@@ -9,6 +9,7 @@ public import Mathlib.Basic.Real.ENatENNReal
 public import Mathlib.Topology.MetricSpace.CoveringNumbers
 -- Private: `ENat.toENNReal_iSup` is used only in a proof.
 import Mathlib.Algebra.Order.Floor.Extended
+import TauCeti.Data.ENNReal.NatCastDiv
 
 /-!
 # Packing and covering numbers via finite subsets
@@ -29,7 +30,7 @@ theorem into a bound on the size of a net.
   set.
 * `Metric.externalCoveringNumber_ne_top_iff`: finiteness of the external covering number
   is equivalent to existence of a finite cover.
-* `TauCeti.packingNumber_le_of_forall_finset_card_le`: a finite bound on the sizes of the finite
+* `TauCeti.packingNumber_le_of_forall_finset_card_le`: a bound on the sizes of the finite
   `ε`-separated subsets of a set bounds its packing number.
 * `TauCeti.exists_finset_isCover_isSeparated_card_eq_packingNumber`: a set of finite packing number
   at scale `ε` contains a finite `ε`-separated `ε`-net whose cardinality is the packing number.
@@ -65,23 +66,21 @@ open scoped ENNReal NNReal
 
 namespace TauCeti
 
-/-- If every finite `ε`-separated subset of `A` has at most `B ≠ ∞` elements, then the packing
-number of `A` at scale `ε` is at most `B`. -/
+/-- If every finite `ε`-separated subset of `A` has at most `B` elements, then the packing number of
+`A` at scale `ε` is at most `B`. -/
 theorem packingNumber_le_of_forall_finset_card_le {X : Type*} [PseudoEMetricSpace X] {ε : ℝ≥0}
-    {A : Set X} {B : ℝ≥0∞} (hB : B ≠ ∞)
+    {A : Set X} {B : ℝ≥0∞}
     (h : ∀ s : Finset X, (s : Set X) ⊆ A → IsSeparated ε (s : Set X) → (s.card : ℝ≥0∞) ≤ B) :
     (packingNumber ε A : ℝ≥0∞) ≤ B := by
+  rcases eq_or_ne B ∞ with rfl | hB
+  · exact le_top
   rw [packingNumber]
   simp only [ENat.toENNReal_iSup]
   refine iSup₂_le fun C hCA ↦ iSup_le fun hC ↦ ?_
-  rcases C.finite_or_infinite with hCf | hCi
-  · rw [hCf.encard_eq_coe_toFinset_card, ENat.toENNReal_coe]
-    exact h hCf.toFinset (by simpa using hCA) (by simpa using hC)
-  · -- An infinite separated subset would contain finite separated subsets of every size.
-    exfalso
-    obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hB
-    obtain ⟨s, hsC, rfl⟩ := hCi.exists_subset_card_eq n
-    exact (h s (hsC.trans hCA) (hC.subset hsC)).not_gt hn
+  have hCf : C.Finite := Set.finite_of_forall_finset_card_mul_le one_ne_zero hB fun s hsC ↦ by
+    simpa using h s (hsC.trans hCA) (hC.subset hsC)
+  rw [hCf.encard_eq_coe_toFinset_card, ENat.toENNReal_coe]
+  exact h hCf.toFinset (by simpa using hCA) (by simpa using hC)
 
 /-- If the packing number of `A` at scale `ε` is finite, then `A` contains a finite `ε`-separated
 `ε`-net whose cardinality is the packing number. Such a net is `Metric.maximalSeparatedSet ε A`,

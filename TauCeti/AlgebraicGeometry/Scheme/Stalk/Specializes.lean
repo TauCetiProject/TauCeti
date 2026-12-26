@@ -247,12 +247,10 @@ theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
     ∃ η : X, Order.coheight η = P.height ∧ ∃ h : η ⤳ x,
       (maximalIdeal (X.presheaf.stalk η)).comap (X.presheaf.stalkSpecializes h).hom = P := by
   let q : Spec (X.presheaf.stalk x) := ⟨P, ‹_›⟩
-  let η : X := X.fromSpecStalk x q
-  have hηx : η ⤳ x := _root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
-  have hcoh : Order.coheight η = P.height := by
-    have h := X.height_eq_ringKrullDim_fromSpecStalk x q
-    rw [ringKrullDim_stalk_eq_coheight] at h; exact_mod_cast h.symm
-  exact ⟨η, hcoh, hηx, comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hηx⟩
+  have hqx : X.fromSpecStalk x q ⤳ x :=
+    _root_.AlgebraicGeometry.Scheme.range_fromSpecStalk.subset ⟨q, rfl⟩
+  exact ⟨_, X.coheight_fromSpecStalk x q, hqx,
+    comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hqx⟩
 
 variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
 /-- **Residue fields at a generization.** For a specialization `x ⤳ y` of a scheme over `Spec k`,

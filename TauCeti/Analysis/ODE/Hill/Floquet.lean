@@ -15,6 +15,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic.Multiplier
 
 /-!
 # Monodromy and Floquet theory for Hill's equation
@@ -253,11 +254,7 @@ theorem exists_hillFloquet_pair (hQ : Continuous Q) (hper : Function.Periodic Q 
   obtain ⟨w₂, hw₂, hw₂0, hm₂⟩ := (exists_hillFloquet_iff hQ hper lam (-ν)).2
     (by rw [mul_neg, Complex.cos_neg, hc])
   exact ⟨w₁, w₂, hw₁, hw₂, hm₁, hm₂, hw₁.wronskian_ne_zero_of_ne hQ hw₂ hw₁0 hw₂0
-    (by
-      simpa [mul_neg] using Complex.exp_ne_exp_neg (z := π * I * ν) (fun n hn ↦
-        hν n (mul_left_cancel₀
-          (mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) I_ne_zero)
-          (hn.trans (mul_comm _ _))))) hm₁ hm₂⟩
+    (Complex.exp_pi_mul_I_mul_ne_exp_pi_mul_I_mul_neg hν) hm₁ hm₂⟩
 
 end Floquet
 

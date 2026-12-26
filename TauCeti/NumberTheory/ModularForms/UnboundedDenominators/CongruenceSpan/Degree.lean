@@ -11,7 +11,7 @@ import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
-import TauCeti.NumberTheory.EulerProduct.ZetaTwo
+import TauCeti.NumberTheory.EulerProduct.Zeta
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Rational
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Projective.Principal
 

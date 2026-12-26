@@ -98,6 +98,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the morphism, by the sign of the two Poincaré dualities times the augmentation of the entry.
 * `IsMorseSmaleMap.dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: the same for a
   Morse–Smale map and a continuation chain system representing fundamental classes.
+* `IsMorseSmaleMap.exists_chain_eq_single_and_chain_eq_zero`: from a minimum of `f₀`, a chain system
+  representing fundamental classes is a unit multiple of a single configuration to one minimum of
+  `f₁` and vanishes to every other critical point.
 * `IsMorseSmaleMap.shiftMap_dgMorseComplexUmkehrHom_eq_zero_iff`: for the inclusion of a point, the
   shriek map vanishes on a class exactly when its component at the maximum does.
 * `cohomologyMap_coe_dgMorseMaxComponent_shiftMap_dgMorseComplexUmkehrHom_eq_of_subsingleton_units`
@@ -470,11 +473,12 @@ variable {hX₀ φ hX₁} (h : IsMorseSmaleMap hX₀ hX₁ φ)
 omit [Countable ι] [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))]
   [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
 include h h₀ h₁ hf₀ hc₀ hc₁ hxmax in
-/-- From the minimum `x_max` of `f₀`, a continuation chain system representing classes of the
-continuation spaces, fundamental from `x_max` to the minimum `z_max` of `f₁` whose stable manifold
-contains `φ x_max`, has as `0`-chain to `z_max` a unit multiple of the single configuration, and the
-zero chain to every other critical point of `f₁`. -/
-private theorem exists_chain_eq_single_and_chain_eq_zero
+/-- **The chains of a representing system from a minimum.** From the minimum `x_max` of `f₀`, a
+continuation chain system representing classes of the continuation spaces, fundamental from `x_max`
+to the minimum `z_max` of `f₁` whose stable manifold contains `φ x_max`, has as `0`-chain to `z_max`
+a unit multiple of the single configuration, and the zero chain to every other critical point of
+`f₁`. -/
+theorem exists_chain_eq_single_and_chain_eq_zero
     (hT : T.IsRepresenting
       (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
         TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))

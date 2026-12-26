@@ -53,6 +53,9 @@ For the resolvent and essential-range spectrum of `MeasureTheory.Lp.maximalMulti
   `MeasureTheory.Lp.hasCore_maximalMultiplication_boundedOnSupportSubmodule`: when `f` is
   almost-everywhere strongly measurable and `p ≠ ∞`, `boundedOnSupportSubmodule p μ f` is a dense
   operator core for `maximalMultiplication p μ f`, so its maximal domain is dense in `Lp E p μ`.
+* `MeasureTheory.Lp.re_inner_maximalMultiplication_self_ae`: for a real symbol `g` and `u` in the
+  domain of multiplication by `g` on `Lᵖ`, `re ⟪(g u) x, u x⟫ = g x * ‖u x‖ ^ 2` for almost every
+  `x`.
 * `MeasureTheory.Lp.re_inner_maximalMultiplication_self`: for a real symbol `g`, the quadratic
   form `re ⟪g u, u⟫` of multiplication by `g` on `L²` is `∫ g ‖u‖² dμ`.
 * `MeasureTheory.Lp.adjoint_maximalMultiplication`: on `Lp E 2 μ` for a complete inner-product
@@ -705,11 +708,12 @@ theorem isFormalAdjoint_maximalMultiplication (f : α → 𝕜) :
   filter_upwards [coeFn_maximalMultiplication x, coeFn_maximalMultiplication y] with t hx hy
   rw [hx, hy, inner_smul_left, inner_smul_right, Pi.star_apply, RCLike.star_def]
 
-/-- For a real symbol `g`, the real part of `⟪g u, u⟫` is pointwise `g ‖u‖²`. -/
-private theorem re_inner_maximalMultiplication_self_ae {g : α → ℝ}
-    (u : (maximalMultiplication (E := E) 2 μ fun x ↦ (g x : 𝕜)).domain) :
-    (fun x ↦ RCLike.re ⟪(maximalMultiplication 2 μ (fun x ↦ (g x : 𝕜)) u : Lp E 2 μ) x,
-      (u : Lp E 2 μ) x⟫_𝕜) =ᵐ[μ] fun x ↦ g x * ‖(u : Lp E 2 μ) x‖ ^ 2 := by
+/-- For a real symbol `g` and `u` in the domain of multiplication by `g` on `Lᵖ`, the real part of
+the inner product of `(g u) x` and `u x` is `g x * ‖u x‖ ^ 2` for almost every `x`. -/
+theorem re_inner_maximalMultiplication_self_ae {p : ℝ≥0∞} {g : α → ℝ}
+    (u : (maximalMultiplication (E := E) p μ fun x ↦ (g x : 𝕜)).domain) :
+    (fun x ↦ RCLike.re ⟪(maximalMultiplication p μ (fun x ↦ (g x : 𝕜)) u : Lp E p μ) x,
+      (u : Lp E p μ) x⟫_𝕜) =ᵐ[μ] fun x ↦ g x * ‖(u : Lp E p μ) x‖ ^ 2 := by
   filter_upwards [coeFn_maximalMultiplication u] with x hx
   rw [hx, inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow,
     ← RCLike.ofReal_mul, RCLike.ofReal_re]
