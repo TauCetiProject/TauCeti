@@ -97,6 +97,9 @@ Huber namespace, alongside `TauCeti/RingTheory/Localization/DenIdeal.lean`.
 * `IsLocalization.Away.liftNoncomm_unique`: it is the only ring homomorphism doing so.
 * `IsLocalization.Away.algHomEquiv`: algebra maps out of a localization of `R` away from `x` are the
   algebra maps out of `R` that send `x` to a unit.
+* `IsLocalization.Away.exists_isLocalizationAway_apply_eq_one`: for an algebra map `ε : S →ₐ[k] k`
+  and a ring homomorphism `φ` on `R` with `φ x` nilpotent, the localization `S` of `R` away from `x`
+  is also the localization away from some `g` with `ε g = 1` and `φ g = 0`.
 * `RingHom.map_comp_algebraMap_eq_algebraMap_comp_awayMap`: localization maps commute with away maps
   through compatible algebra towers.
 * `Localization.isScalarTower_awayMap`: the algebra structure on `B_z` over `A_z` given by
@@ -765,6 +768,22 @@ theorem coe_algHomEquiv_apply (g : S →ₐ[k] K) (a : R) :
 theorem algHomEquiv_symm_apply_algebraMap (φ : {φ : R →ₐ[k] K // IsUnit (φ x)}) (a : R) :
     (algHomEquiv (S := S) x).symm φ (algebraMap R S a) = φ.val a := by
   rw [← coe_algHomEquiv_apply (x := x), Equiv.apply_symm_apply]
+
+variable (x) in
+/-- Let `S` be the localization of a `k`-algebra `R` away from `x`, let `ε : S →ₐ[k] k` be a map of
+`k`-algebras and `φ : R →+* L` a ring homomorphism to a semiring with `φ x` nilpotent. Then `S` is
+also the localization of `R` away from some `g` with `ε g = 1` and `φ g = 0`. -/
+theorem exists_isLocalizationAway_apply_eq_one {L : Type*} [Semiring L] (ε : S →ₐ[k] k)
+    (φ : R →+* L) (hx : IsNilpotent (φ x)) :
+    ∃ g : R, IsLocalization.Away g S ∧ ε (algebraMap R S g) = 1 ∧ φ g = 0 := by
+  obtain ⟨n, hn⟩ := hx
+  have hu := algebraMap_isUnit (S := S) x
+  obtain ⟨c, hc⟩ := ((hu.map ε).pow (n + 1)).exists_left_inv
+  have hcu : IsUnit c := .of_mul_eq_one _ hc
+  refine ⟨algebraMap k R c * x ^ n * x, .mul_of_isUnit' _ _ ?_, ?_, by simp [hn]⟩
+  · rw [map_mul, map_pow, ← IsScalarTower.algebraMap_apply]
+    exact (hcu.map _).mul (hu.pow n)
+  · simpa [mul_assoc, ← pow_succ, ← IsScalarTower.algebraMap_apply] using hc
 
 end AlgHom
 

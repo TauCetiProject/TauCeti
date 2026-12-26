@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Pi
 public import Mathlib.Algebra.Algebra.Subalgebra.Operations
+public import TauCeti.Algebra.Algebra.Subalgebra.Basic
 
 import Mathlib.Algebra.Group.Submonoid.Units
 import TauCeti.GroupTheory.GroupAction.Closure
@@ -39,6 +40,10 @@ it therefore suffices to check it on generators (`Algebra.adjoin_le`).
 
 An element of the equalizer is a unit of the equalizer exactly when it is a unit of `A`
 (`AlgHom.isUnit_equalizer_mk_iff`), so the inclusion of an equalizer is a local homomorphism.
+
+If `φ : A →ₐ[R] A'` and `ψ : B →ₐ[R] B'` satisfy `f' ∘ φ = ψ ∘ f` and `g' ∘ φ = ψ ∘ g` for maps
+`f g : A →ₐ[R] B` and `f' g' : A' →ₐ[R] B'`, then `φ` restricts to a map from the equalizer of `f`
+and `g` to the equalizer of `f'` and `g'` (`AlgHom.equalizerMap`).
 
 The fixed subring `(σ : A →+* A).eqLocus (RingHom.id A)` of an `R`-algebra automorphism `σ` is
 the equalizer `AlgHom.equalizer σ (AlgHom.id R A)`, so it is an `R`-algebra
@@ -138,6 +143,45 @@ theorem isUnit_equalizer_mk_iff (f g : A →ₐ[R] B) {a : A} (ha : f a = g a) :
 
 instance (f g : A →ₐ[R] B) : IsLocalHom (equalizer f g).val where
   map_nonunit a := (isUnit_equalizer_mk_iff f g a.prop).2
+
+variable {A' B' : Type*} [Semiring A'] [Semiring B'] [Algebra R A'] [Algebra R B']
+  {f g : A →ₐ[R] B} {f' g' : A' →ₐ[R] B'} (φ : A →ₐ[R] A') (ψ : B →ₐ[R] B')
+  (hf : f'.comp φ = ψ.comp f) (hg : g'.comp φ = ψ.comp g)
+
+/-- The map from the equalizer of `f` and `g` to the equalizer of `f'` and `g'` induced by algebra
+maps `φ : A →ₐ[R] A'` and `ψ : B →ₐ[R] B'` with `f' ∘ φ = ψ ∘ f` and `g' ∘ φ = ψ ∘ g`. -/
+def equalizerMap : equalizer f g →ₐ[R] equalizer f' g' :=
+  (φ.subalgebraComap (equalizer f' g')).comp <| Subalgebra.inclusion fun a ha ↦ by
+    rw [Subalgebra.mem_comap, mem_equalizer, ← comp_apply, hf, ← comp_apply g', hg, comp_apply,
+      comp_apply, (mem_equalizer f g a).mp ha]
+
+/-- The map between equalizers induced by `φ` and `ψ` is `φ` on underlying elements. -/
+@[simp]
+theorem coe_equalizerMap_apply (b : equalizer f g) : (equalizerMap φ ψ hf hg b : A') = φ b := by
+  rw [equalizerMap, comp_apply, subalgebraComap_coe_apply, Subalgebra.coe_inclusion]
+
+/-- The map between equalizers induced by `φ` and `ψ` commutes with `φ` and the inclusions. -/
+@[simp]
+theorem val_comp_equalizerMap :
+    (equalizer f' g').val.comp (equalizerMap φ ψ hf hg) = φ.comp (equalizer f g).val :=
+  AlgHom.ext fun b ↦ by simp only [comp_apply, Subalgebra.val_apply, coe_equalizerMap_apply]
+
+/-- The map between equalizers induced by the two identities is the identity. -/
+@[simp]
+theorem equalizerMap_id : equalizerMap (AlgHom.id R A) (AlgHom.id R B)
+    ((comp_id f).trans (id_comp f).symm) ((comp_id g).trans (id_comp g).symm) =
+      AlgHom.id R (equalizer f g) :=
+  AlgHom.ext fun b ↦ Subtype.ext (by simp only [coe_equalizerMap_apply, id_apply])
+
+/-- The maps between equalizers induced by `φ`, `ψ` and by `φ'`, `ψ'` compose to the one induced by
+`φ' ∘ φ` and `ψ' ∘ ψ`. -/
+theorem equalizerMap_comp {A'' B'' : Type*} [Semiring A''] [Semiring B''] [Algebra R A'']
+    [Algebra R B''] {f'' g'' : A'' →ₐ[R] B''} (φ' : A' →ₐ[R] A'') (ψ' : B' →ₐ[R] B'')
+    (hf' : f''.comp φ' = ψ'.comp f') (hg' : g''.comp φ' = ψ'.comp g') :
+    (equalizerMap φ' ψ' hf' hg').comp (equalizerMap φ ψ hf hg) =
+      equalizerMap (φ'.comp φ) (ψ'.comp ψ) (by rw [← comp_assoc, hf', comp_assoc, hf, comp_assoc])
+        (by rw [← comp_assoc, hg', comp_assoc, hg, comp_assoc]) :=
+  AlgHom.ext fun b ↦ Subtype.ext (by simp only [comp_apply, coe_equalizerMap_apply])
 
 end AlgHom
 
