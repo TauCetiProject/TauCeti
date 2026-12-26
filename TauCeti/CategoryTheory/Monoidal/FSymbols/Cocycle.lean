@@ -48,51 +48,27 @@ variable {M : Type u} [Monoid M] [Fintype M] [DecidableEq M] {R : Type v} [CommS
 
 /-- The **F-symbols of a normalized 3-cocycle** `ω` on a finite monoid with values in the units of
 `R`: for the group fusion rules, the only entry of `F^{ghl}_{ghl}` is `ω(g, h, l)⁻¹`. -/
-def ofTwistingCocycle (c : TwistingCocycle (Additive M) R) : FSymbols R (FusionRules.ofMul M) where
-  F g h l _ := Matrix.of fun _ _ ↦ ((c.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹ : Rˣ)
-  Finv g h l _ := Matrix.of fun _ _ ↦ (c.ω (.ofMul g) (.ofMul h) (.ofMul l) : R)
-  F_mul_Finv a b c d := by
-    ext ⟨e, i, j⟩ y
-    obtain rfl := FusionRules.mul_eq_of_ofMul i
-    obtain rfl := FusionRules.mul_eq_of_ofMul j
-    simp only [Matrix.mul_apply, Fintype.sum_sigma, Fintype.sum_prod_type,
-      FusionRules.sum_sum_ofMul]
-    simp [Matrix.one_apply, Subsingleton.elim _ y, mul_assoc]
-  Finv_mul_F a b c d := by
-    ext ⟨f, k, l⟩ y
-    obtain rfl := FusionRules.mul_eq_of_ofMul k
-    obtain rfl := FusionRules.mul_eq_of_ofMul l
-    simp only [Matrix.mul_apply, Fintype.sum_sigma, Fintype.sum_prod_type,
-      FusionRules.sum_sum_ofMul]
-    simp [Matrix.one_apply, Subsingleton.elim _ y, mul_assoc]
-  pentagon A B C D E := by
-    rw [PreFSymbols.pentagonAt_iff]
-    intro p q r s i₁ i₂ i₃ k m n
-    obtain rfl := FusionRules.mul_eq_of_ofMul i₁
-    obtain rfl := FusionRules.mul_eq_of_ofMul i₂
-    obtain rfl := FusionRules.mul_eq_of_ofMul i₃
-    obtain rfl := FusionRules.mul_eq_of_ofMul k
-    obtain rfl := FusionRules.mul_eq_of_ofMul m
-    have h := congrArg (fun x : Rˣ ↦ ((x⁻¹ : Rˣ) : R)) (c.cocycle (.ofMul A) (.ofMul B) (.ofMul C)
-      (.ofMul D))
-    simp only [mul_inv, Units.val_mul] at h
-    rw [FusionRules.sum_sum_ofMul]
-    simp only [Matrix.of_apply, ofMul_mul, h]
-    simp [FusionRules.ofMul_N, mul_assoc, mul_comm]
-  triangle _ _ _ j l := by simp [Subsingleton.elim j l]
+def ofTwistingCocycle (c : TwistingCocycle (Additive M) R) : FSymbols R (FusionRules.ofMul M) :=
+  ofMulOfCocycle (fun g h l ↦ (c.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹)
+    (fun g h l k ↦ by
+      simpa only [mul_inv, ofMul_mul] using
+        congrArg (·⁻¹) (c.cocycle (.ofMul g) (.ofMul h) (.ofMul l) (.ofMul k)))
+    fun g h ↦ by simp
 
 /-- The entry of the F-matrix `F^{ghl}_d` of a cocycle is `ω(g, h, l)⁻¹`. -/
 @[simp]
 theorem ofTwistingCocycle_F (c : TwistingCocycle (Additive M) R) {g h l d : M}
     (x : (FusionRules.ofMul M).Left g h l d) (y : (FusionRules.ofMul M).Right g h l d) :
     (ofTwistingCocycle c).F g h l d x y =
-      ((c.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹ : Rˣ) := (rfl)
+      ((c.ω (.ofMul g) (.ofMul h) (.ofMul l))⁻¹ : Rˣ) :=
+  ofMulOfCocycle_F _ _ _ x y
 
 /-- The entry of the inverse F-matrix of a cocycle is `ω(g, h, l)`. -/
 @[simp]
 theorem ofTwistingCocycle_Finv (c : TwistingCocycle (Additive M) R) {g h l d : M}
     (y : (FusionRules.ofMul M).Right g h l d) (x : (FusionRules.ofMul M).Left g h l d) :
-    (ofTwistingCocycle c).Finv g h l d y x = c.ω (.ofMul g) (.ofMul h) (.ofMul l) := (rfl)
+    (ofTwistingCocycle c).Finv g h l d y x = c.ω (.ofMul g) (.ofMul h) (.ofMul l) :=
+  (ofMulOfCocycle_Finv _ _ _ y x).trans (by rw [inv_inv])
 
 /-- The trivial cocycle gives the F-symbols with all entries `1`. -/
 @[simp]

@@ -7,15 +7,13 @@ module
 
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 public import TauCeti.CategoryTheory.GradedObject.VecTwisted
-import TauCeti.CategoryTheory.GradedObject.VecTwisted.Homogeneous
 
 /-!
-# The tensor product of `Vec^ω_G` is bilinear, and `Vec^ω_G` has finite biproducts
+# Finite biproducts in `Vec^ω_G`
 
-For a commutative ring `R` and a normalized `3`-cocycle on a monoid `G`, the tensor product of
-morphisms of `VecTwisted R G c` is `R`-linear in each variable, because it acts factorwise on tensor
-products of homogeneous elements. The finite biproduct of a family of objects is the product module
-in each degree (`TauCeti.VecTwisted.pi`).
+For a commutative ring `R` and a normalized `3`-cocycle on a monoid `G`, the category
+`VecTwisted R G c` has finite biproducts. The biproduct of a finite family of objects is the product
+module in each degree (`TauCeti.VecTwisted.pi`).
 
 ## Main definitions
 
@@ -36,38 +34,6 @@ universe u
 namespace TauCeti.VecTwisted
 
 variable {R G : Type u} [CommRing R] [Monoid G] {c : GradedObject.TwistingCocycle (Additive G) R}
-
-section Monoidal
-
-variable [DecidableEq G]
-
-/-- The tensor product of `Vec^ω_G` is additive in each variable. -/
-instance : MonoidalPreadditive (VecTwisted R G c) where
-  whiskerLeft_zero := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    rw [whiskerLeft_hom_tmul]
-    simp
-  zero_whiskerRight := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    rw [whiskerRight_hom_tmul]
-    simp
-  whiskerLeft_add _ _ := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    simp only [ObjectProperty.add_hom, TwistedGradedObject.add_apply, ModuleCat.hom_add,
-      LinearMap.add_apply, whiskerLeft_hom_tmul, map_add]
-  add_whiskerRight _ _ := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    simp only [ObjectProperty.add_hom, TwistedGradedObject.add_apply, ModuleCat.hom_add,
-      LinearMap.add_apply, whiskerRight_hom_tmul, map_add]
-
-/-- The tensor product of `Vec^ω_G` is linear over the base ring in each variable. -/
-instance : MonoidalLinear R (VecTwisted R G c) where
-  whiskerLeft_smul _ _ _ _ _ := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    simp only [ObjectProperty.smul_hom, TwistedGradedObject.smul_apply, ModuleCat.hom_smul,
-      LinearMap.smul_apply, whiskerLeft_hom_tmul, map_smul]
-  smul_whiskerRight _ _ _ _ _ := tensor_hom_ext fun _ _ _ _ _ _ ↦ by
-    simp only [ObjectProperty.smul_hom, TwistedGradedObject.smul_apply, ModuleCat.hom_smul,
-      LinearMap.smul_apply, whiskerRight_hom_tmul, map_smul]
-
-end Monoidal
-
-section Biproduct
 
 variable {J : Type} [Finite J] (X : J → VecTwisted R G c)
 
@@ -111,6 +77,29 @@ def piBicone : Bicone X where
 @[simp]
 theorem piBicone_pt : (piBicone X).pt = pi X := (rfl)
 
+/-- The projections of `VecTwisted.piBicone` are the projections of the product in each degree. -/
+@[simp]
+theorem piBicone_π_hom (j : J) (n : Additive G) :
+    ((piBicone X).π j).hom n =
+      (eqToHom (by rw [piBicone_pt, pi_obj]) :
+        (piBicone X).pt.obj n ⟶ ModuleCat.of R (∀ j, (X j).obj n)) ≫
+      (ModuleCat.ofHom (LinearMap.proj j) :
+        ModuleCat.of R (∀ j, (X j).obj n) ⟶ ModuleCat.of R ((X j).obj n)) :=
+  -- `piBicone_pt` and `pi_obj` hold by `rfl`, so the `eqToHom` is the identity.
+  (Category.id_comp _).symm
+
+/-- The inclusions of `VecTwisted.piBicone` are the inclusions of the factors in each degree. -/
+@[simp]
+theorem piBicone_ι_hom [d : DecidableEq J] (j : J) (n : Additive G) :
+    ((piBicone X).ι j).hom n =
+      (ModuleCat.ofHom (LinearMap.single R (fun j ↦ (X j).obj n) j) :
+        ModuleCat.of R ((X j).obj n) ⟶ ModuleCat.of R (∀ j, (X j).obj n)) ≫
+      (eqToHom (by rw [piBicone_pt, pi_obj]) :
+        ModuleCat.of R (∀ j, (X j).obj n) ⟶ (piBicone X).pt.obj n) := by
+  obtain rfl : d = fun i j ↦ Classical.propDecidable (i = j) := Subsingleton.elim _ _
+  -- `piBicone_pt` and `pi_obj` hold by `rfl`, so the `eqToHom` is the identity.
+  exact (Category.comp_id _).symm
+
 /-- The product in each degree is a biproduct. -/
 def piBiconeIsBilimit : (piBicone X).IsBilimit :=
   letI := Fintype.ofFinite J
@@ -125,7 +114,5 @@ def piBiconeIsBilimit : (piBicone X).IsBilimit :=
 /-- `Vec^ω_G` has finite biproducts, computed in each degree. -/
 instance : HasFiniteBiproducts (VecTwisted R G c) where
   out _ := ⟨fun X ↦ ⟨⟨piBicone X, piBiconeIsBilimit X⟩⟩⟩
-
-end Biproduct
 
 end TauCeti.VecTwisted

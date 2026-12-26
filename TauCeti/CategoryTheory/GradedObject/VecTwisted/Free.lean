@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Linear
+public import Mathlib.RingTheory.LocalRing.Module
+public import TauCeti.CategoryTheory.GradedObject.VecTwisted.Biproducts
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 
 /-!
@@ -14,7 +15,8 @@ public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily
 Let `R` be a commutative ring and `ω` a normalized `3`-cocycle on a monoid `G`. The objects of
 `VecTwisted R G c` have finite projective components in finitely many degrees. Those with free
 components (`TauCeti.VecTwisted.free`) are closed under tensor products and finite direct sums, so
-they form a monoidal `R`-linear category with finite biproducts. Over a field every object is free
+they form a monoidal `R`-linear category with finite biproducts. Over a local ring, in particular
+over a field, every object is free
 (`TauCeti.VecTwisted.free_eq_top`).
 
 The free objects `δ_g` of rank one are a split simple family of this category
@@ -25,8 +27,6 @@ writes `X` as a finite direct sum of the objects `δ_g`.
 
 * `TauCeti.VecTwisted.free`: the free objects of `Vec^ω_G`, a full monoidal subcategory.
 * `TauCeti.VecTwisted.freeDelta`: the object `δ_g` of this subcategory.
-* `TauCeti.VecTwisted.toDelta`: the morphism `X ⟶ δ_g` given by a linear functional on the
-  component of `X` in degree `g`.
 
 ## Main results
 
@@ -85,17 +85,12 @@ instance : (free c).IsClosedUnderFiniteProducts where
 /-- The free objects of `Vec^ω_G` have finite biproducts. -/
 instance : HasFiniteBiproducts (free c).FullSubcategory := .of_hasFiniteProducts
 
-section Field
-
-variable {k : Type u} [Field k] {c : GradedObject.TwistingCocycle (Additive G) k}
-
-/-- Over a field every object of `Vec^ω_G` is free. -/
+/-- Over a local ring, in particular over a field, every object of `Vec^ω_G` is free, because finite
+projective modules are. -/
 @[simp]
-theorem free_eq_top : free c = ⊤ := by
+theorem free_eq_top [IsLocalRing R] : free c = ⊤ := by
   ext X
-  exact iff_of_true ((free_iff X).mpr fun _ ↦ inferInstance) trivial
-
-end Field
+  exact iff_of_true ((free_iff X).mpr fun _ ↦ Module.free_of_flat_of_isLocalRing) trivial
 
 variable [DecidableEq G]
 
@@ -107,59 +102,14 @@ theorem free_delta (g : G) : free c (delta g) :=
 
 /-- The unit is free, and tensor products of free objects are free. -/
 instance : (free c).IsMonoidal where
+  -- The unit and the tensor product of `Vec^ω_G` are by definition those of graded modules
+  -- (`TwistedGradedObject.tensorUnit_eq` and `TwistedGradedObject.tensorObj_eq`).
   prop_unit := (free_iff _).mpr fun n ↦
     CategoryTheory.GradedObject.free_single_obj 0 (𝟙_ (ModuleCat R)) n
   prop_tensor X Y hX hY := (free_iff _).mpr fun n ↦
     have := (free_iff _).mp hX
     have := (free_iff _).mp hY
     CategoryTheory.GradedObject.free_tensorObj X.obj Y.obj n
-
-/-- Two morphisms out of `X` agree as soon as they agree on homogeneous elements. -/
-theorem hom_ext_deltaHom {X Y : VecTwisted R G c} {f f' : X ⟶ Y}
-    (h : ∀ g x, deltaHom X g x ≫ f = deltaHom X g x ≫ f') : f = f' :=
-  ObjectProperty.hom_ext _ <| CategoryTheory.GradedObject.hom_ext _ _ fun n ↦ by
-    obtain ⟨g, rfl⟩ := Additive.ofMul.surjective n
-    refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ (deltaHomEquiv Y g).symm.injective ?_)
-    simpa only [deltaHom_comp, deltaHomEquiv_symm_apply] using h g x
-
-/-- There are no nonzero morphisms between the lines in distinct degrees. -/
-theorem delta_hom_eq_zero {g h : G} (hgh : g ≠ h) (f : delta (c := c) g ⟶ delta h) : f = 0 :=
-  hom_ext_delta <| by
-    rw [(isZero_delta_obj_of_ne (c := c) h (Additive.ofMul.injective.ne hgh)).eq_of_tgt
-      (f.hom (Additive.ofMul g)) ((0 : delta g ⟶ delta h).hom (Additive.ofMul g))]
-
-/-- The morphism `X ⟶ δ_g` given by a linear functional on the component of `X` in degree `g`. -/
-def toDelta (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R) :
-    X ⟶ delta g :=
-  ObjectProperty.homMk fun n ↦ if h : n = Additive.ofMul g then
-      eqToHom (congrArg X.obj h) ≫ ModuleCat.ofHom f ≫ (deltaObjIso g n h).inv
-    else 0
-
-/-- The components of `VecTwisted.toDelta`: the functional in degree `g`, and zero elsewhere. -/
-theorem toDelta_hom (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R)
-    (n : Additive G) :
-    (toDelta X g f).hom n = if h : n = Additive.ofMul g then
-      eqToHom (congrArg X.obj h) ≫ ModuleCat.ofHom f ≫ (deltaObjIso g n h).inv
-    else 0 := (rfl)
-
-/-- `VecTwisted.toDelta X g f` sends `x` in degree `g` to the multiple by `f x` of the element of
-`δ_g` corresponding to `1`. -/
-theorem toDelta_hom_apply (X : VecTwisted R G c) (g : G) (f : X.obj (Additive.ofMul g) →ₗ[R] R)
-    (x : X.obj (Additive.ofMul g)) :
-    ((toDelta X g f).hom (Additive.ofMul g)).hom x =
-      f x • (deltaObjIso (c := c) g (Additive.ofMul g) rfl).inv.hom 1 := by
-  rw [← map_smul, smul_eq_mul, mul_one]
-  simp [toDelta_hom]
-
-/-- The morphism `δ_g ⟶ X` given by `x`, followed by the morphism `X ⟶ δ_g` given by a functional
-`f`, is multiplication by `f x`. -/
-@[reassoc]
-theorem deltaHom_comp_toDelta (X : VecTwisted R G c) (g : G)
-    (f : X.obj (Additive.ofMul g) →ₗ[R] R) (x : X.obj (Additive.ofMul g)) :
-    deltaHom X g x ≫ toDelta X g f = f x • 𝟙 (delta g) :=
-  hom_ext_delta <| by
-    rw [deltaHom_comp, deltaHom_apply, toDelta_hom_apply]
-    simp
 
 /-- The object `δ_g` as a free object of `Vec^ω_G`. -/
 abbrev freeDelta (g : G) : (free c).FullSubcategory := ⟨delta g, free_delta g⟩
@@ -239,13 +189,13 @@ theorem isSplitSimpleFamily_freeDelta : IsSplitSimpleFamily R (freeDelta (c := c
       obtain rfl | h := eq_or_ne j k
       · simp
       · simp [h]
-    refine ⟨Fin _, inferInstance, fun k ↦ (e.symm k).fst.val,
-      ⟨⟨biproduct.lift p, biproduct.desc i, ?_, ?_⟩⟩⟩
-    · rw [biproduct.lift_desc]
+    let B : Bicone fun k ↦ freeDelta (c := c) (e.symm k).fst.val :=
+      { pt := X, π := p, ι := i, ι_π := fun j k ↦ (hip j k).trans (by congr) }
+    have htotal : ∑ k, B.π k ≫ B.ι k = 𝟙 B.pt := by
       refine ObjectProperty.hom_ext _ (((free c).ι.map_sum _ _).trans ?_)
       exact (e.symm.sum_comp fun k ↦ toDelta X.obj k.fst.val ((b k.fst).coord k.snd) ≫
         deltaHom X.obj k.fst.val (b k.fst k.snd)).trans hsum
-    · refine biproduct.hom_ext' _ _ fun j ↦ biproduct.hom_ext _ _ fun k ↦ ?_
-      simp [hip, biproduct.ι_π]
+    exact ⟨Fin _, inferInstance, fun k ↦ (e.symm k).fst.val,
+      ⟨biproduct.uniqueUpToIso _ (isBilimitOfTotal B htotal)⟩⟩
 
 end TauCeti.VecTwisted

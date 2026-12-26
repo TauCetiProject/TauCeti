@@ -902,12 +902,13 @@ variable {P : FSymbols R N} (h : φ.fSymbols hS = P)
 
 /-- The monoidal structure on the realization functor of F-symbols `P` that are equal to the
 F-symbols extracted from a fusion basis. For F-symbols given by a formula, the equality comes from
-`TauCeti.FSymbols.FusionBasis.eq_fSymbols_of_left_eq`. The lemmas on its structure maps are not
-simp lemmas, because unifying `monoidalOfEq` with `extractedMonoidal` is expensive. -/
+`TauCeti.FusionBasis.eq_fSymbols_of_left_eq`. -/
 @[instance_reducible]
 def monoidalOfEq : (functor P.toPreFSymbols S).Monoidal :=
   h ▸ extractedMonoidal S φ hS
 
+-- The four lemmas on the structure maps of `monoidalOfEq` are not simp lemmas, because unifying
+-- `monoidalOfEq` with `extractedMonoidal` is expensive.
 /-- The unit map of `monoidalOfEq` is the unit comparison of the fusion basis. -/
 theorem monoidalOfEq_ε :
     letI := monoidalOfEq S φ hS h
