@@ -51,6 +51,8 @@ root system to which the Cartan-Killing classification applies.
   Cartan matrices.
 * `RootPairing.Base.coroot_eq_sum_componentIndexEquiv`: it matches the coordinates of the coroots in
   the simple coroots.
+* `RootPairing.Base.coroot'_eq_sum_componentIndexEquiv`: the value of a weight on a coroot of the
+  component, from its values on the simple coroots of the component.
 * `RootPairing.Base.componentDynkinType_eq_of_equiv`: the integer pairings of the component
   determine its type.
 * `RootPairing.Base.componentDynkinType_eq_componentDynkinType`: the type does not depend on the
@@ -187,6 +189,18 @@ theorem componentIndexEquiv_eq_simpleIndex (b : P.Base) (C : P.Component)
   (DynkinType.simpleIndex_simpleSupportEquivSimplyConnectedBase_symm _ _
     ⟨_, (b.componentIndexEquiv_mem_support_iff C ⟨i, i.property⟩).mpr i.val.property⟩).symm
 
+/-- The root of a component whose index in the pinned root datum is the simple index of a node is
+the simple root of that node. This is the inverse form of
+`RootPairing.Base.componentIndexEquiv_eq_simpleIndex`. -/
+@[simp]
+theorem val_componentIndexEquiv_symm_simpleIndex (b : P.Base) (C : P.Component)
+    (k : Fin (b.componentDynkinType C).rank) :
+    (((b.componentIndexEquiv C).symm ((b.componentDynkinType C).simpleIndex
+      (b.valid_componentDynkinType C) k) : C.supp) : ι) = (b.componentSupportEquiv C).symm k := by
+  have h := b.componentIndexEquiv_eq_simpleIndex C ((b.componentSupportEquiv C).symm k)
+  rw [Equiv.apply_symm_apply] at h
+  rw [← h, Equiv.symm_apply_apply]
+
 /-- `RootPairing.Base.componentSupportEquiv` matches the Cartan matrix of the base with the standard
 Cartan matrix of the Dynkin type of the component. -/
 @[simp]
@@ -226,6 +240,17 @@ theorem coroot_eq_sum_componentIndexEquiv (b : P.Base) (C : P.Component) (j : C.
   simp only [Fintype.sum_option, Option.elim_none, Option.elim_some, flip_root,
     ambientComponentPairing_coroot, neg_one_zsmul] at h
   exact neg_add_eq_zero.mp h
+
+/-- The value of a weight on a coroot of an irreducible component is the combination of its values
+on the simple coroots of the component whose coefficients are the coordinates of the corresponding
+coroot in the pinned simply connected root datum. -/
+theorem coroot'_eq_sum_componentIndexEquiv (b : P.Base) (C : P.Component) (j : C.supp) (x : X) :
+    P.coroot' j x = ∑ k, ((b.componentDynkinType C).simplyConnectedRootDatum
+        (b.valid_componentDynkinType C)).coroot (b.componentIndexEquiv C j) k *
+      P.coroot' ((b.componentSupportEquiv C).symm k) x := by
+  have h := congrArg (P.toLinearMap x) (b.coroot_eq_sum_componentIndexEquiv C j)
+  simpa only [map_sum, map_smul, smul_eq_mul, val_componentIndexEquiv_symm_simpleIndex,
+    RootPairing.coroot', LinearMap.flip_apply] using h
 
 /-- **Uniqueness of the Dynkin type of a component.** A valid type whose pinned simply connected
 root datum matches the roots of the component with their integer pairings is the Dynkin type of the

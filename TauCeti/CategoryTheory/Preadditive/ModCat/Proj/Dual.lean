@@ -208,18 +208,9 @@ local instance : HasFiniteBiproducts (proj C).FullSubcategoryᵒᵖ :=
 private theorem exists_retract_biproduct_projYoneda_op (P : (proj C).FullSubcategoryᵒᵖ) :
     ∃ (n : ℕ) (X : Fin n → Cᵒᵖ),
       Nonempty (Retract P (⨁ fun i ↦ (projYoneda C).op.obj (X i))) := by
-  obtain ⟨F, hF, ⟨r⟩⟩ := proj_iff_exists_retract_finiteFree.mp P.unop.property
-  obtain ⟨n, X, ⟨e⟩⟩ := isFiniteFree_iff_exists_iso_biproduct.mp hF
-  let Y := (projYoneda C).obj ∘ X
-  let L := ∐ Y
-  let c : (proj C).ι.obj L ≅ ⨁ (yoneda C).obj ∘ X :=
-    (asIso (sigmaComparison (proj C).ι Y)).symm ≪≫
-      (biproduct.isoCoproduct ((yoneda C).obj ∘ X)).symm
-  let s := r.trans (e ≪≫ c.symm).retract
-  let t : Retract P.unop L :=
-    ⟨ObjectProperty.homMk s.i, ObjectProperty.homMk s.r, ObjectProperty.hom_ext _ s.retract⟩
-  exact ⟨n, op ∘ X, ⟨t.op.trans
-    (opCoproductIsoProduct Y ≪≫ (biproduct.isoProduct _).symm).retract⟩⟩
+  obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda P.unop
+  exact ⟨n, op ∘ X, ⟨(r.trans (biproduct.isoCoproduct _).retract).op.trans
+    (opCoproductIsoProduct _ ≪≫ (biproduct.isoProduct _).symm).retract⟩⟩
 
 private theorem proj_rightDual_obj (P : (proj C).FullSubcategoryᵒᵖ) :
     proj Cᵒᵖ (rightDual.obj P) := by
@@ -249,21 +240,13 @@ def projDualYonedaIso :
   exact ObjectProperty.hom_ext _ (dualYonedaIso.hom.naturality f)
 
 private def karoubiMatOpEquivProjOp (C : Type u) [Category.{v} C] [Preadditive C] :
-    Karoubi (Mat_ Cᵒᵖ) ≌ (proj C).FullSubcategoryᵒᵖ := by
+    Karoubi (Mat_ Cᵒᵖ) ≌ (proj C).FullSubcategoryᵒᵖ :=
   let H := (projYoneda C).op
-  let F := H.liftToBiproducts
-  let G := (functorExtension (Mat_ Cᵒᵖ) (proj C).FullSubcategoryᵒᵖ).obj F
-  let hF : F.FullyFaithful := (Functor.FullyFaithful.ofFullyFaithful H).liftToBiproducts
-  let hG : G.FullyFaithful := hF.functorExtension
-  letI : G.Full := hG.full
-  letI : G.Faithful := hG.faithful
-  letI : G.EssSurj := ⟨fun P ↦ by
-    rw [hF.essImage_functorExtension]
-    obtain ⟨n, X, ⟨r⟩⟩ := exists_retract_biproduct_projYoneda_op P
-    let M : Mat_ Cᵒᵖ := ⟨Fin n, X⟩
-    exact ⟨F.obj M, F.obj_mem_essImage M, ⟨r.trans (H.liftToBiproductsObjIso M).symm.retract⟩⟩⟩
-  letI : G.IsEquivalence := {}
-  exact G.asEquivalence
+  have : H.envelopeExtension.IsEquivalence :=
+    (Functor.FullyFaithful.ofFullyFaithful H).isEquivalence_envelopeExtension_iff.mpr fun P ↦
+      let ⟨n, X, r⟩ := exists_retract_biproduct_projYoneda_op P
+      ⟨Fin n, inferInstance, X, r⟩
+  H.envelopeExtension.asEquivalence
 
 private def toKaroubiCompKaroubiMatOpEquivProjOpIso :
     toKaroubi (Mat_ Cᵒᵖ) ⋙ (karoubiMatOpEquivProjOp C).functor ≅

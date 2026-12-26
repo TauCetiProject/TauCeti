@@ -22,6 +22,7 @@ import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 
 /-!
 # The locus of geometrically connected fibres is open
@@ -114,15 +115,7 @@ theorem isOpen_setOf_geometricallyConnected_fiberToSpecResidueField [IsLocallyNo
   simp only [geometricallyConnected_fiberToSpecResidueField_iff, Set.ofPred_and]
   refine IsOpen.inter ?_ f.isOpenMap.isOpen_range
   refine (f.upperSemicontinuous_fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj
-    (fun x ↦ ?_) 0).isOpen_preimage 2
-  algebraize [(f.stalkMap x).hom]
-  let := Module.compHom ((InvertibleSheaf.trivial X).obj.presheaf.stalk x) (f.stalkMap x).hom
-  have : IsScalarTower (S.presheaf.stalk (f x)) (X.presheaf.stalk x)
-      ((InvertibleSheaf.trivial X).obj.presheaf.stalk x) :=
-    -- Both the algebra structure and the scalar action on the right are defined through `f_x`.
-    .of_algebraMap_smul fun _ _ ↦ rfl
-  have : Module.Flat (S.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
-  exact Module.Flat.trans _ (X.presheaf.stalk x) _
+    (fun x ↦ (InvertibleSheaf.trivial X).obj.flat_stalk_over_target f x) 0).isOpen_preimage 2
 
 /-- **Geometrically connected fibres spread out.** Let `f : X ⟶ S` be a proper flat morphism with
 geometrically reduced fibres over a locally Noetherian scheme. If the fibre of `f` at `s` is

@@ -116,7 +116,8 @@ infinite adeles only needs `E` to be an algebraic CM field.
   `TauCeti.CMType.infiniteAdeleHomeomorphPi`, `TauCeti.CMType.ext_map_infiniteAdeleToComplex`: read
   in `ℂ` through the embedding `Φ_w` of a CM type `Φ` above `w`
   (`TauCeti.CMType.infiniteAdeleToComplex`), conjugation of infinite adeles and matrices over them
-  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`.
+  is complex conjugation, and these components identify `E_∞ ≃ₜ ∏_w ℂ`. Hence the values
+  `(Φ_w(x))_w` of `x ∈ E` are dense in `∏_w ℂ` (`TauCeti.CMType.denseRange_embedding`).
 * `NumberField.InfiniteAdeleRing.norm_apply_le_one_of_star_dotProduct_self_eq_one`: the entries
   of a vector `u` over the infinite adeles with `u* u = 1` have norm at most one at every place.
 
@@ -898,6 +899,20 @@ theorem infiniteAdeleHomeomorphPi_apply (a : InfiniteAdeleRing E) (w : InfiniteP
     Φ.infiniteAdeleHomeomorphPi a w = Φ.infiniteAdeleToComplex w a := by
   rw [infiniteAdeleHomeomorphPi, Homeomorph.piCongrRight_apply, infiniteAdeleToComplex_apply]
   exact Φ.completionRingEquiv_apply w (a w)
+
+omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
+/-- **Weak approximation at the infinite places, read through `Φ`.** For a number field `E` with a
+CM type `Φ`, the values `(Φ_w(x))_w` of the elements `x ∈ E` at the embeddings of `Φ` above the
+infinite places `w` are dense in `∏_w ℂ`. -/
+theorem denseRange_embedding [NumberField E] :
+    DenseRange fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x := by
+  have h : (fun (x : E) (w : InfinitePlace E) ↦ Φ.embedding w x) =
+      Φ.infiniteAdeleHomeomorphPi ∘ algebraMap E (InfiniteAdeleRing E) := by
+    funext x w
+    rw [Function.comp_apply, infiniteAdeleHomeomorphPi_apply, infiniteAdeleToComplex_algebraMap]
+  rw [h]
+  exact Φ.infiniteAdeleHomeomorphPi.surjective.denseRange.comp
+    (InfiniteAdeleRing.denseRange_algebraMap E) Φ.infiniteAdeleHomeomorphPi.continuous
 
 omit [CharZero E] [Algebra.IsIntegral ℚ E] [IsCMField E] in
 /-- Reading the component at `w` of `Φ.infiniteAdeleHomeomorphPi.symm x` through `Φ_w` recovers

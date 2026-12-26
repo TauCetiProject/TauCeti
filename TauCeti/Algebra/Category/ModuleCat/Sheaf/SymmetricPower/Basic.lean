@@ -34,7 +34,9 @@ sectionwise symmetric algebras) and sheafifying, exactly as the tensor product
   power, compatibly with `symmetricPowerZeroIso` and `symmetricPowerOneIso`;
 * `SheafOfModules.symmetricPowerZeroIso` identifies `Sym⁰ M` with the structure sheaf, with
   components computed by `symmetricPowerZeroIso_hom_app` and `symmetricPowerZeroIso_inv_app`;
-* `SheafOfModules.symmetricPowerOneIso` identifies `Sym¹ M` with `M`;
+* `SheafOfModules.symmetricPowerOneIso` identifies `Sym¹ M` with `M`, and
+  `SheafOfModules.unit_comp_val_symmetricPowerOneIso_hom_app` computes it on the sheafification
+  map of the sectionwise first symmetric power;
 * `SheafOfModules.overSymmetricPowerIso` identifies the restriction of `Symⁿ M` to a slice site
   with the symmetric power of the restriction of `M`.
 -/
@@ -167,6 +169,17 @@ theorem symmetricPowerOneIso_hom_app (M : SheafOfModules.{u} (ringCatSheaf R)) :
           ((PresheafOfModulesOfCommRing.symmetricPowerOneIso R.obj).hom.app M.val) ≫
         (TauCeti.SheafOfModules.sheafificationIso (ringCatSheaf R) M).hom :=
   (rfl)
+
+/-- On the sheafification map of the sectionwise first symmetric power of `M`, the identification
+`Sym¹ M ≅ M` is the sectionwise identification
+`PresheafOfModulesOfCommRing.symmetricPowerOneIso`. -/
+theorem unit_comp_val_symmetricPowerOneIso_hom_app (M : SheafOfModules.{u} (ringCatSheaf R)) :
+    (PresheafOfModules.sheafificationAdjunction (𝟙 (ringCatSheaf R).obj)).unit.app
+        ((PresheafOfModulesOfCommRing.symmetricPower (R := R.obj) 1).obj M.val) ≫
+      ((symmetricPowerIso 1 M).inv ≫ (symmetricPowerOneIso R).hom.app M).val =
+    (PresheafOfModulesOfCommRing.symmetricPowerOneIso R.obj).hom.app M.val := by
+  rw [symmetricPowerOneIso_hom_app, Iso.inv_hom_id_assoc]
+  exact TauCeti.SheafOfModules.unit_comp_val_sheafification_map_comp_sheafificationIso_hom _
 
 section Pushforward
 

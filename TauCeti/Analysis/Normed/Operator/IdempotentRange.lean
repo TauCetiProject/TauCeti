@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.NormedSpace
 public import Mathlib.Analysis.Normed.Ring.Units
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.Topology.LocallyConstant.Basic
+public import TauCeti.Analysis.Normed.Module.Submodule.DistanceGap
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.IdempotentRange
 
 /-!
@@ -21,6 +22,10 @@ Near any `x₀`, the intertwiner `TauCeti.intertwiner (p x₀) (p x)`, which is
 isomorphically onto the range of `p x` (`ContinuousLinearMap.IsIdempotentElem.rangeEquiv`), so
 the ranges of nearby projections are isomorphic and the rank of the family is locally constant.
 No compactness, separation or finite-dimensionality is assumed of the base or the fibres.
+
+The distance between the ranges is controlled too: when `‖p - q‖ < 1`, the gap between the ranges
+of two projections `p` and `q` is at most `(1 - ‖p - q‖)⁻¹ ‖(p - q) p‖`. The factor `‖(p - q) p‖` is
+at most `‖p‖` times the norm of the restriction of `p - q` to the range of `p`.
 
 ## Main results
 
@@ -35,6 +40,8 @@ No compactness, separation or finite-dimensionality is assumed of the base or th
   if `T` preserves the range of `p` and `S` commutes with a projection `q` near `p`, then `S` on
   the range of `q` is conjugate to an operator on the range of `p` whose distance to `T` is at most
   a constant times the norm of `T - S` on the range of `p`.
+* `ContinuousLinearMap.IsIdempotentElem.gap_range_le`: the gap between the ranges of two nearby
+  projections.
 
 ## References
 
@@ -135,3 +142,36 @@ theorem ContinuousLinearMap.IsIdempotentElem.exists_eventually_norm_conj_restric
     _ ≤ ‖(intertwiner p q)⁻¹ʳ‖ * (‖q‖ * (‖(T - S) ∘L p.range.subtypeL‖ * ‖x‖)) :=
       le_opNorm_of_le _ (le_opNorm_of_le _ (((T - S) ∘L p.range.subtypeL).le_opNorm x))
     _ = _ := by ring
+
+/-- **The gap between the ranges of nearby projections.** If `p` and `q` are continuous projections
+with `‖p - q‖ < 1`, the gap between their ranges is at most `(1 - ‖p - q‖)⁻¹ ‖(p - q) p‖`. The
+second factor involves `p - q` on the range of `p` only. -/
+theorem ContinuousLinearMap.IsIdempotentElem.gap_range_le {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {p q : F →L[𝕜] F} (hp : IsIdempotentElem p)
+    (hq : IsIdempotentElem q) (h : ‖p - q‖ < 1) :
+    p.range.gap q.range ≤ (1 - ‖p - q‖)⁻¹ * ‖(p - q) * p‖ := by
+  have hpos : 0 < 1 - ‖p - q‖ := sub_pos.2 h
+  have hle (x : F) (hx : ‖x‖ = 1) : ‖(p - q) (p x)‖ ≤ ‖(p - q) * p‖ :=
+    ((p - q) * p).unit_le_opNorm x hx.le
+  refine (Submodule.gap_le_iff _ _).2 ⟨Submodule.directedGap_le (by positivity) fun u hu hu₁ ↦ ?_,
+    Submodule.directedGap_le (by positivity) fun y hy hy₁ ↦ ?_⟩
+  · -- approximate `u = p u` by `q u`
+    have hpu : p u = u := ContinuousLinearMap.IsIdempotentElem.apply_coe_range hp ⟨u, hu⟩
+    have hu₂ := hle u hu₁
+    rw [hpu, sub_apply, hpu] at hu₂
+    refine (Metric.infDist_le_dist_of_mem (LinearMap.mem_range_self _ u)).trans ?_
+    rw [dist_eq_norm]
+    exact hu₂.trans (le_mul_of_one_le_left (norm_nonneg _)
+      ((one_le_inv₀ hpos).2 (sub_le_self _ (norm_nonneg _))))
+  · -- approximate `y = q y` by `p y`; the error `z` satisfies `z = -(p - q) z - (p - q) (p y)`
+    have hqy : q y = y := ContinuousLinearMap.IsIdempotentElem.apply_coe_range hq ⟨y, hy⟩
+    have hppy : p (p y) = p y :=
+      ContinuousLinearMap.IsIdempotentElem.apply_coe_range hp ⟨p y, LinearMap.mem_range_self _ y⟩
+    refine (Metric.infDist_le_dist_of_mem (LinearMap.mem_range_self _ y)).trans ?_
+    rw [dist_eq_norm, coe_coe, le_inv_mul_iff₀ hpos]
+    have hz : y - p y = -((p - q) (y - p y)) - (p - q) (p y) := by
+      simp [hqy, hppy]
+    have h₁ : ‖y - p y‖ ≤ ‖(p - q) (y - p y)‖ + ‖(p - q) (p y)‖ := by
+      conv_lhs => rw [hz]
+      exact (norm_sub_le _ _).trans_eq (by rw [norm_neg])
+    linarith [(p - q).le_opNorm (y - p y), hle y hy₁]

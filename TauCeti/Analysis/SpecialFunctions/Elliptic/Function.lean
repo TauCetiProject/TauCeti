@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
 import TauCeti.Analysis.Calculus.PeriodicDeriv
@@ -25,8 +24,7 @@ Chapter 1, §2, p. 8). They are also closed under negation, subtraction, inversi
 logarithmic differentiation (`PeriodPair.IsEllipticFunction.logDeriv`), translation
 (`PeriodPair.IsEllipticFunction.comp_add_const`), reflection
 (`PeriodPair.IsEllipticFunction.comp_neg`) and polynomial expressions
-(`PeriodPair.IsEllipticFunction.polynomial_eval`,
-`PeriodPair.IsEllipticFunction.mvPolynomial_eval`). The Weierstrass function `℘` and its derivative
+(`PeriodPair.IsEllipticFunction.polynomial_eval`). The Weierstrass function `℘` and its derivative
 are elliptic (`PeriodPair.isEllipticFunction_weierstrassP`,
 `PeriodPair.isEllipticFunction_derivWeierstrassP`).
 -/
@@ -166,14 +164,5 @@ protected theorem IsEllipticFunction.polynomial_eval {L : PeriodPair} {f : ℂ �
   convert mem_ellipticSubalgebra.1 h using 1
   ext z
   simp [Polynomial.aeval_fn_apply]
-
-/-- A polynomial with constant coefficients in a family of elliptic functions is elliptic. -/
-protected theorem IsEllipticFunction.mvPolynomial_eval {L : PeriodPair} {ι : Type*} {f : ι → ℂ → ℂ}
-    (hf : ∀ i, L.IsEllipticFunction (f i)) (P : MvPolynomial ι ℂ) :
-    L.IsEllipticFunction fun z ↦ P.eval fun i ↦ f i z := by
-  induction P using MvPolynomial.induction_on with
-  | C c => simpa using IsEllipticFunction.const L c
-  | add P Q hP hQ => simpa [Pi.add_def] using hP.add hQ
-  | mul_X P i hP => simpa [Pi.mul_def] using hP.mul (hf i)
 
 end PeriodPair

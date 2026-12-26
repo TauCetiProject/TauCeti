@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Quotient
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.NormalFrame
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Frame
 import TauCeti.Analysis.Complex.RiemannSurface.ComplexTorus.Uniformization
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.LatticeQuotient

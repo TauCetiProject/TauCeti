@@ -14,7 +14,6 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Units
-import TauCeti.FieldTheory.FunctionField.PlaneCurve.Bidegree
 import TauCeti.FieldTheory.RatFunc.Transcendental
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
@@ -80,17 +79,23 @@ theorem ker_aeval_eq_span_singleton_of_irreducible {φ : MvPolynomial (Fin 2) k}
   let _ := ratFuncAlgebraOfTranscendental hx
   have := isScalarTower_ratFuncAlgebraOfTranscendental hx
   set e := Polynomial.Bivariate.equivMvPolynomial k
+  have hφ' : Irreducible (e.symm φ) := (MulEquiv.irreducible_iff e).mp (by simpa using hφ)
   have hev (χ : MvPolynomial (Fin 2) k) :
       Polynomial.aeval y ((e.symm χ).map (algebraMap (Polynomial k) (RatFunc k))) =
         aeval ![x, y] χ := by
     rw [Polynomial.Bivariate.aeval_map_eq_aeval_equivMvPolynomial, RatFunc.algebraMap_X,
       algebraMap_ratFuncAlgebraOfTranscendental_X, AlgEquiv.apply_symm_apply]
-  have hX : algebraMap (RatFunc k) F (algebraMap (Polynomial k) (RatFunc k) Polynomial.X) = x := by
-    rw [RatFunc.algebraMap_X, algebraMap_ratFuncAlgebraOfTranscendental_X]
-  have hirr := irreducible_map_algebraMap_of_aeval_eq_zero (K := RatFunc k) hφ (by rwa [hX])
-  have hφ' : Irreducible (e.symm φ) := (MulEquiv.irreducible_iff e).mp (by simpa using hφ)
-  have hprim := hφ'.isPrimitive (Polynomial.natDegree_map_eq_of_injective
-    (IsFractionRing.injective (Polynomial k) (RatFunc k)) (e.symm φ) ▸ hirr.natDegree_pos.ne')
+  -- `φ(x, Y)` has positive degree in `Y`: a nonzero `φ ∈ k[X]` cannot vanish at `x`.
+  have hdeg : (e.symm φ).natDegree ≠ 0 := by
+    intro h0
+    obtain ⟨a, ha⟩ := Polynomial.natDegree_eq_zero.mp h0
+    have h0' := hev φ
+    rw [h, ← ha, Polynomial.map_C, Polynomial.aeval_C,
+      map_eq_zero_iff _ (algebraMap (RatFunc k) F).injective,
+      map_eq_zero_iff _ (IsFractionRing.injective (Polynomial k) (RatFunc k))] at h0'
+    exact hφ'.ne_zero (by rw [← ha, h0', map_zero])
+  have hprim := hφ'.isPrimitive hdeg
+  have hirr := (hprim.irreducible_iff_irreducible_map_fraction_map (K := RatFunc k)).mp hφ'
   -- `φ(x, Y)` is irreducible with root `y`, so it is associated to the minimal polynomial of `y`,
   -- which divides `ψ(x, Y)`.
   have hy : IsIntegral (RatFunc k) y := IsAlgebraic.isIntegral ⟨_, hirr.ne_zero, by rw [hev, h]⟩

@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.HahnSeries.TensorProduct
 import TauCeti.Algebra.Lie.BaseChange.MaxTrivSubmodule
 import TauCeti.Algebra.Lie.BaseChange.Perfect
 import TauCeti.RingTheory.HahnSeries.Addition
+import TauCeti.RingTheory.HahnSeries.PowerSeries
 
 /-!
 # Formal currents and their order filtration
@@ -31,7 +32,8 @@ also applies to any coefficient module, without a Lie structure.
 
 When `L` is free, coefficients determine a current. For any coefficient module, membership
 in an order submodule is equivalent to vanishing of all lower coefficients. These descriptions
-make the filtration independent of a choice of basis. No finite-dimensionality is
+make the filtration independent of a choice of basis. A power-series current that vanishes modulo
+`Xⁿ` has order at least `n`, again for any coefficient module. No finite-dimensionality is
 needed for these statements: in infinite dimension, the tensor product still only
 contains finite sums of scalar series times vectors. It need not contain every
 `L`-valued Laurent series. When `L` is finite, free or not, every coefficient family vanishing
@@ -63,7 +65,7 @@ public section
 
 noncomputable section
 
-open scoped TensorProduct LaurentSeries LaurentPolynomial
+open scoped TensorProduct LaurentSeries LaurentPolynomial PowerSeries
 
 namespace TauCeti
 
@@ -300,6 +302,28 @@ theorem rTensor_toLaurentSeries_trunc_sub_mem_orderSubmodule (N : ℤ) (u : curr
   | add u v hu hv =>
     simpa only [map_add, add_sub_add_comm] using (orderSubmodule R L N).add_mem hu hv
 
+variable {R L} in
+/-- **Power-series currents which vanish modulo `Xⁿ` have order at least `n`**, for any coefficient
+module. -/
+theorem rTensor_ofPowerSeriesAlg_mem_orderSubmodule {n : ℕ} {z : R⟦X⟧ ⊗[R] L}
+    (hz : (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap.rTensor L z =
+      0) :
+    (HahnSeries.ofPowerSeriesAlg ℤ R).toLinearMap.rTensor L z ∈ orderSubmodule R L n := by
+  have hexact : Function.Exact
+      ((Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n}).restrictScalars R).subtype
+      (Ideal.Quotient.mkₐ R (Ideal.span {(PowerSeries.X : R⟦X⟧) ^ n})).toLinearMap := fun f ↦ by
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  -- Tensoring is right exact, so `z` is a sum of tensors `f ⊗ x` with `Xⁿ ∣ f`.
+  obtain ⟨w, rfl⟩ := (rTensor_exact L hexact (Ideal.Quotient.mkₐ_surjective R _) z).1 hz
+  clear hz
+  induction w using TensorProduct.inductionOn with
+  | tmul f x =>
+    refine tmul_mem_orderSubmodule R L n (HahnSeries.le_orderTop_iff_forall.2 fun k hk ↦ ?_) x
+    have hf := PowerSeries.X_pow_dvd_iff.1 (Ideal.mem_span_singleton.1 f.property)
+    have hkn : k < n := WithTop.coe_lt_coe.1 hk
+    simpa [PowerSeries.coeff_coe] using fun _ ↦ hf k.natAbs (by omega)
+  | add u v hu hv => simpa only [map_add] using add_mem hu hv
+
 /-- Vanishing of lower coefficients characterizes order for any coefficient module. -/
 theorem mem_orderSubmodule_iff (N : ℤ) (u : currentAlgebra R L) :
     u ∈ orderSubmodule R L N ↔ ∀ n < N, coeff R L n u = 0 := by
@@ -376,6 +400,17 @@ theorem orderLieSubalgebra_toSubmodule (n : ℕ) :
 theorem mem_orderLieSubalgebra (n : ℕ) (u : currentAlgebra R L) :
     u ∈ orderLieSubalgebra R L n ↔ u ∈ orderSubmodule R L n :=
   (Iff.rfl)
+
+/-- Membership in `a_0` is the condition of having order at least the integer `0`. -/
+theorem mem_orderLieSubalgebra_zero (u : currentAlgebra R L) :
+    u ∈ orderLieSubalgebra R L 0 ↔ u ∈ orderSubmodule R L 0 := by
+  rw [mem_orderLieSubalgebra, Nat.cast_zero]
+
+variable {R L} in
+/-- The elements of `a_0` have order at least the integer `0`. -/
+theorem coe_mem_orderSubmodule_zero (x : orderLieSubalgebra R L 0) :
+    (x : currentAlgebra R L) ∈ orderSubmodule R L 0 :=
+  (mem_orderLieSubalgebra_zero R L x).mp x.property
 
 /-- The current Lie subalgebras decrease with the order. -/
 theorem orderLieSubalgebra_antitone : Antitone (orderLieSubalgebra R L) :=
