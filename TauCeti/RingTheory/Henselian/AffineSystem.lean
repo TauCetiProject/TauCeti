@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.Polynomial
-public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.RingTheory.Henselian
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.RingTheory.Henselian.Etale
