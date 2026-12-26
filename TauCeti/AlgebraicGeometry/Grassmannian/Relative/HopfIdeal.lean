@@ -54,10 +54,10 @@ pullback of sections `Γ(E, U) → Γ(f^* E, V)`, read through the identificatio
 Hopf-ideal locus of `G(k, f^* E)` is the inverse image of that of `G(k, E)` along the base change
 comparison `G(k, f^* E) ⟶ G(k, E)`, hence its fibre product with `Y` over `X`. This is the base
 change theorem for closed loci of the relative Grassmannian
-(`AlgebraicGeometry.Scheme.Hom.comap_pullbackGrassmannianHom_grassmannianIdealLocus`), applied with
-`IsBaseChange.hopfIdealLocus_grassmannianEquiv` for `ψ h`. The motivating example is the base
-change `G ×_X Y` of an affine group scheme `π : G ⟶ X`, whose function algebra is `f^* π_* 𝒪_G`
-because direct image along an affine morphism commutes with base change
+(`AlgebraicGeometry.Scheme.Hom.comap_pullbackGrassmannianHom_grassmannianIdealLocus`), applied
+with `IsBaseChange.hopfIdealLocus_grassmannianCongr_grassmannianEquiv` for `ψ h`. The motivating
+example is the base change `G ×_X Y` of an affine group scheme `π : G ⟶ X`, whose function algebra
+is `f^* π_* 𝒪_G` because direct image along an affine morphism commutes with base change
 (`CategoryTheory.IsPullback.pullbackPushforwardUnitIso`); the isomorphisms `ψ h` for that example
 are not constructed in this file.
 
@@ -148,20 +148,9 @@ private theorem hopfPointIdeal_restrict {U V : X.affineOpens} (h : V.val ≤ U.v
   let := restrictionModule E h
   have := isScalarTower_restriction E h
   intro A _ _ _ _ N
-  -- `H V` is a `Γ(X, U)`-module through restriction of functions, and `f = φ h (1 ⊗ₜ -)` exhibits
-  -- it as the base change of `H U`
-  let _ : Module Γ(X, U.val) (H V) := Module.compHom _ (algebraMap Γ(X, U.val) Γ(X, V.val))
-  have _ : IsScalarTower Γ(X, U.val) Γ(X, V.val) (H V) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let f : H U →ₗ[Γ(X, U.val)] H V :=
-    ((φ h).toLinearMap.restrictScalars Γ(X, U.val)) ∘ₗ TensorProduct.mk _ _ _ 1
-  have hf : IsBaseChange Γ(X, V.val) f := IsBaseChange.of_equiv (φ h).toLinearEquiv fun _ ↦ rfl
-  have hbc := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
-  -- reading a point through `e V` and then cancelling the base change of `H U` is cancelling the
-  -- base change of `Γ(E, U)` and then reading it through `e U`
-  have hpt : ((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr (hbc.grassmannianEquiv A N) =
-      hf.grassmannianEquiv A (((e V).baseChange Γ(X, V.val) A _ _).grassmannianCongr N) :=
-    hbc.grassmannianCongr_grassmannianEquiv hf (e U) (e V) (fun s ↦ by simp [f, hφ]) N
-  rw [hopfPointIdeal, hpt, hf.hopfIdealLocus_grassmannianEquiv (φ h) fun _ ↦ rfl, hopfPointIdeal]
+  exact (E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h
+    fun _ ↦ rfl).hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e U) (e V) (φ h)
+    (fun s ↦ by simpa using hφ h s) N
 
 /-- The **closed subscheme of Hopf ideals in the relative Grassmannian** `G(k, E)` of a
 quasi-coherent sheaf `E` whose sections over the affine opens `U` are identified with Hopf
@@ -305,21 +294,9 @@ private theorem hopfPointIdeal_pullback {U : X.affineOpens} {V : Y.affineOpens}
   let := Module.compHom Γ((Modules.pullback f).obj E, V.val) (f.appLE U.val V.val h).hom
   have := IsScalarTower.of_compHom Γ(X, U.val) Γ(Y, V.val) Γ((Modules.pullback f).obj E, V.val)
   intro A _ _ _ _ N
-  -- `H' V` is a `Γ(X, U)`-module through `f.appLE`, and `g = ψ h (1 ⊗ₜ -)` exhibits it as the
-  -- base change of `H U`
-  let _ : Module Γ(X, U.val) (H' V) := Module.compHom _ (algebraMap Γ(X, U.val) Γ(Y, V.val))
-  have _ : IsScalarTower Γ(X, U.val) Γ(Y, V.val) (H' V) := .of_algebraMap_smul fun _ _ ↦ rfl
-  let g : H U →ₗ[Γ(X, U.val)] H' V :=
-    ((ψ h).toLinearMap.restrictScalars Γ(X, U.val)) ∘ₗ TensorProduct.mk _ _ _ 1
-  have hg : IsBaseChange Γ(Y, V.val) g := IsBaseChange.of_equiv (ψ h).toLinearEquiv fun _ ↦ rfl
-  have hbc := f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property h
-  -- reading a point through `e' V` and then cancelling the base change of `H U` is cancelling the
-  -- base change of `Γ(E, U)` and then reading it through `e U`
-  have hpt : ((e U).baseChange Γ(X, U.val) A _ _).grassmannianCongr (hbc.grassmannianEquiv A N) =
-      hg.grassmannianEquiv A (((e' V).baseChange Γ(Y, V.val) A _ _).grassmannianCongr N) :=
-    hbc.grassmannianCongr_grassmannianEquiv hg (e U) (e' V)
-      (fun s ↦ by simp [g, hψ, LinearMap.coe_toLinearMapOfCompHom]) N
-  rw [hopfPointIdeal, hpt, hg.hopfIdealLocus_grassmannianEquiv (ψ h) fun _ ↦ rfl, hopfPointIdeal]
+  exact (f.isBaseChange_pullbackSectionsLE_appLE E U.property V.property
+    h).hopfIdealLocus_grassmannianCongr_grassmannianEquiv (e U) (e' V) (ψ h)
+    (fun s ↦ by simpa [LinearMap.coe_toLinearMapOfCompHom] using hψ h s) N
 
 include hψ in
 /-- **The inverse image of the Hopf-ideal locus along base change.** If the Hopf algebra
