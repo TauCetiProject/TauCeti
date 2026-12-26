@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.DifferentialForm.Zero
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.CommonDomain
 import TauCeti.LinearAlgebra.LinearPMap.Basic
+import TauCeti.Topology.Closure
 
 /-!
 # Closed exterior derivatives on Lᵖ forms
@@ -45,22 +46,19 @@ section Maximal
 
 variable [IsFiniteMeasureOnCompacts μ]
 
-private theorem WpForm.value_injective :
-    Function.Injective (WpForm.value (μ := μ) (Ω := Ω) (p := p) (k := k)).toLinearMap :=
-  fun _ _ h ↦ WpForm.ext h
-
 variable (μ Ω p k) in
 /-- The maximal exterior derivative on Lᵖ forms, with no boundary condition. -/
 def weakExtDerivPMap :
     Lp (Covector V k) p (μ.restrict Ω) →ₗ.[ℝ] Lp (Covector V (k + 1)) p (μ.restrict Ω) :=
   WpForm.value.toLinearMap.domainOperator WpForm.extDeriv.toLinearMap
-    WpForm.value_injective
+    (fun _ _ h ↦ WpForm.ext h)
 
 /-- The graph consists exactly of weak exterior derivative pairs. -/
 theorem mem_graph_weakExtDerivPMap_iff
     {x : Lp (Covector V k) p (μ.restrict Ω) × Lp (Covector V (k + 1)) p (μ.restrict Ω)} :
     x ∈ (weakExtDerivPMap μ Ω p k).graph ↔ HasWeakExtDerivOn μ Ω x.1 x.2 := by
-  rw [weakExtDerivPMap, LinearMap.mem_graph_domainOperator_iff]
+  unfold weakExtDerivPMap
+  refine (LinearMap.mem_graph_domainOperator_iff _ _ _).trans ?_
   simp only [ContinuousLinearMap.coe_coe]
   constructor
   · rintro ⟨u, hu, hd⟩
@@ -71,21 +69,27 @@ theorem mem_graph_weakExtDerivPMap_iff
 /-- The maximal domain consists of the values of Sobolev forms. -/
 theorem mem_domain_weakExtDerivPMap_iff {f : Lp (Covector V k) p (μ.restrict Ω)} :
     f ∈ (weakExtDerivPMap μ Ω p k).domain ↔ ∃ u : WpForm μ Ω p k, WpForm.value u = f := by
-  rw [weakExtDerivPMap, LinearMap.mem_domain_domainOperator_iff]
-  simp only [ContinuousLinearMap.coe_coe]
+  unfold weakExtDerivPMap
+  exact LinearMap.mem_domain_domainOperator_iff _ _ _
 
 @[simp]
 theorem value_mem_domain_weakExtDerivPMap (u : WpForm μ Ω p k) :
     WpForm.value u ∈ (weakExtDerivPMap μ Ω p k).domain :=
   mem_domain_weakExtDerivPMap_iff.mpr ⟨u, rfl⟩
 
+/-- Evaluate the maximal differential at any domain element with a given representative. -/
+theorem weakExtDerivPMap_apply {f : (weakExtDerivPMap μ Ω p k).domain}
+    {u : WpForm μ Ω p k} (h : WpForm.value u = f.val) :
+    weakExtDerivPMap μ Ω p k f = WpForm.extDeriv u := by
+  unfold weakExtDerivPMap at *
+  exact LinearMap.domainOperator_apply _ _ _ (x := u) h
+
 /-- Evaluation on a Sobolev representative gives its weak exterior derivative. -/
 @[simp]
 theorem weakExtDerivPMap_apply_value (u : WpForm μ Ω p k)
     (h : WpForm.value u ∈ (weakExtDerivPMap μ Ω p k).domain) :
-    weakExtDerivPMap μ Ω p k ⟨WpForm.value u, h⟩ = WpForm.extDeriv u := by
-  rw [weakExtDerivPMap] at *
-  exact LinearMap.domainOperator_apply _ _ _ (x := u) rfl
+    weakExtDerivPMap μ Ω p k ⟨WpForm.value u, h⟩ = WpForm.extDeriv u :=
+  weakExtDerivPMap_apply (u := u) rfl
 
 /-- The maximal exterior derivative is closed, including at infinity. -/
 theorem isClosed_weakExtDerivPMap : (weakExtDerivPMap μ Ω p k).IsClosed := by
@@ -96,7 +100,10 @@ theorem isClosed_weakExtDerivPMap : (weakExtDerivPMap μ Ω p k).IsClosed := by
 /-- Every weak exterior derivative belongs to the next maximal domain and is closed there. -/
 theorem range_weakExtDerivPMap_le_ker :
     (weakExtDerivPMap μ Ω p k).toFun.range ≤ (weakExtDerivPMap μ Ω p (k + 1)).ker := by
-  rw [weakExtDerivPMap, LinearMap.range_domainOperator]
+  have hr : (weakExtDerivPMap μ Ω p k).toFun.range = WpForm.extDeriv.toLinearMap.range := by
+    unfold weakExtDerivPMap
+    exact LinearMap.range_domainOperator _ _ _
+  rw [hr]
   rintro _ ⟨u, rfl⟩
   rw [LinearPMap.mem_ker_iff_mem_graph, mem_graph_weakExtDerivPMap_iff]
   exact WpForm.hasWeakExtDerivOn_extDeriv_zero u
@@ -105,18 +112,13 @@ end Maximal
 
 variable [μ.IsAddHaarMeasure]
 
-private theorem WpForm0.value_injective :
-    Function.Injective
-      (WpForm.value ∘L (wpForm0Submodule μ Ω p k).toSubmodule.subtypeL) :=
-  WpForm.value_injective.comp Subtype.val_injective
-
 variable (μ Ω p k) in
 /-- The minimal exterior derivative on Lᵖ forms, with zero boundary values. -/
 def weakExtDerivPMap₀ :
     Lp (Covector V k) p (μ.restrict Ω) →ₗ.[ℝ] Lp (Covector V (k + 1)) p (μ.restrict Ω) :=
   let i := (wpForm0Submodule μ Ω p k).toSubmodule.subtypeL
   (WpForm.value ∘L i).toLinearMap.domainOperator (WpForm.extDeriv ∘L i).toLinearMap
-    WpForm0.value_injective
+    (fun _ _ h ↦ Subtype.ext (WpForm.ext h))
 
 /-- The minimal graph consists of the jets of zero-boundary forms. -/
 theorem mem_graph_weakExtDerivPMap₀_iff
@@ -124,30 +126,32 @@ theorem mem_graph_weakExtDerivPMap₀_iff
     x ∈ (weakExtDerivPMap₀ μ Ω p k).graph ↔
       ∃ u : WpForm0 μ Ω p k, WpForm.value u = x.1 ∧ WpForm.extDeriv u = x.2 := by
   unfold weakExtDerivPMap₀
-  rw [LinearMap.mem_graph_domainOperator_iff]
-  simp only [ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  exact LinearMap.mem_graph_domainOperator_iff _ _ _
 
 /-- The minimal domain consists of the values of zero-boundary Sobolev forms. -/
 theorem mem_domain_weakExtDerivPMap₀_iff {f : Lp (Covector V k) p (μ.restrict Ω)} :
     f ∈ (weakExtDerivPMap₀ μ Ω p k).domain ↔ ∃ u : WpForm0 μ Ω p k, WpForm.value u = f := by
   unfold weakExtDerivPMap₀
-  rw [LinearMap.mem_domain_domainOperator_iff]
-  simp only [ContinuousLinearMap.coe_coe,
-    ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
+  exact LinearMap.mem_domain_domainOperator_iff _ _ _
 
 @[simp]
 theorem value_mem_domain_weakExtDerivPMap₀ (u : WpForm0 μ Ω p k) :
     WpForm.value u ∈ (weakExtDerivPMap₀ μ Ω p k).domain :=
   mem_domain_weakExtDerivPMap₀_iff.mpr ⟨u, rfl⟩
 
+/-- Evaluate the minimal differential at any domain element with a given representative. -/
+theorem weakExtDerivPMap₀_apply {f : (weakExtDerivPMap₀ μ Ω p k).domain}
+    {u : WpForm0 μ Ω p k} (h : WpForm.value u = f.val) :
+    weakExtDerivPMap₀ μ Ω p k f = WpForm.extDeriv u := by
+  unfold weakExtDerivPMap₀ at *
+  exact LinearMap.domainOperator_apply _ _ _ (x := u) h
+
 /-- Evaluation on a zero-boundary form gives its weak exterior derivative. -/
 @[simp]
 theorem weakExtDerivPMap₀_apply_value (u : WpForm0 μ Ω p k)
     (h : WpForm.value u ∈ (weakExtDerivPMap₀ μ Ω p k).domain) :
-    weakExtDerivPMap₀ μ Ω p k ⟨WpForm.value u, h⟩ = WpForm.extDeriv u := by
-  unfold weakExtDerivPMap₀ at *
-  exact LinearMap.domainOperator_apply _ _ _ (x := u) rfl
+    weakExtDerivPMap₀ μ Ω p k ⟨WpForm.value u, h⟩ = WpForm.extDeriv u :=
+  weakExtDerivPMap₀_apply (u := u) rfl
 
 /-- The minimal differential is a restriction of the maximal differential. -/
 theorem weakExtDerivPMap₀_le : weakExtDerivPMap₀ μ Ω p k ≤ weakExtDerivPMap μ Ω p k := by
@@ -175,20 +179,16 @@ theorem graph_weakExtDerivPMap₀_eq_closure :
       closure (Set.range fun φ : 𝓓(Ω, Covector V k) ↦
         (ambientToLp ℝ p (μ.restrict Ω) φ,
           ambientToLp ℝ p (μ.restrict Ω) (covectorExtDerivCLM φ))) := by
-  apply Set.Subset.antisymm
-  · intro x hx
-    obtain ⟨u, hu, hd⟩ := mem_graph_weakExtDerivPMap₀_iff.mp hx
-    let J := (WpForm.value (μ := μ) (Ω := Ω) (p := p) (k := k)).prod WpForm.extDeriv
-    have hJ : J u.val = x := Prod.ext hu hd
-    rw [← hJ]
-    have hmem := (mem_wpForm0Submodule_iff u.val).mp u.property
-    refine closure_mono ?_ (image_closure_subset_closure_image J.continuous
-      ⟨u.val, hmem, rfl⟩)
-    rintro _ ⟨_, ⟨φ, rfl⟩, rfl⟩
-    exact ⟨φ, by simp [J]⟩
-  · refine closure_minimal ?_ isClosed_weakExtDerivPMap₀
-    rintro _ ⟨φ, rfl⟩
-    exact mem_graph_weakExtDerivPMap₀_iff.mpr ⟨WpForm0.ofTestFunctionL φ, by simp, by simp⟩
+  let i := (wpForm0Submodule μ Ω p k).toSubmodule.subtypeL
+  let J := (WpForm.value ∘L i).prod (WpForm.extDeriv ∘L i)
+  have hc := isClosed_weakExtDerivPMap₀ (μ := μ) (Ω := Ω) (p := p) (k := k)
+  have hg : (weakExtDerivPMap₀ μ Ω p k).graph = J.toLinearMap.range := by
+    unfold weakExtDerivPMap₀
+    exact LinearMap.graph_domainOperator _ _ _
+  rw [← IsClosed.closure_eq hc, hg, LinearMap.coe_range, ContinuousLinearMap.coe_coe]
+  rw [← Continuous.closure_image_of_dense J.continuous WpForm0.denseRange_ofTestFunctionL,
+    ← Set.range_comp]
+  simp [Function.comp_def, J, i]
 
 /-- The minimal differentials also form a complex, preserving zero boundary values. -/
 theorem range_weakExtDerivPMap₀_le_ker :

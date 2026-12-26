@@ -53,15 +53,11 @@ theorem mem_graph_adjoint_weakExtDerivPMap₀_iff :
     apply h
     exact mem_graph_weakExtDerivPMap₀_iff.mpr ⟨WpForm0.ofTestFunctionL φ, by simp, by simp⟩
   · intro h a b hab
-    have hsub : ((weakExtDerivPMap₀ μ Ω 2 k).graph : Set _) ⊆
-        {x : Lp (Covector V k) 2 (μ.restrict Ω) × Lp (Covector V (k + 1)) 2 (μ.restrict Ω) |
-          ⟪x.2, w⟫ = ⟪x.1, u⟫} := by
-      rw [graph_weakExtDerivPMap₀_eq_closure]
-      refine closure_minimal ?_ (isClosed_eq (continuous_snd.inner continuous_const)
-        (continuous_fst.inner continuous_const))
-      rintro _ ⟨φ, rfl⟩
-      exact h φ
-    exact hsub hab
+    rw [← SetLike.mem_coe] at hab
+    rw [graph_weakExtDerivPMap₀_eq_closure] at hab
+    refine Set.EqOn.closure (f := fun x ↦ ⟪x.2, w⟫) (g := fun x ↦ ⟪x.1, u⟫)
+      ?_ (continuous_snd.inner continuous_const) (continuous_fst.inner continuous_const) hab
+    exact Set.eqOn_range.mpr (funext h)
 
 /-- The adjoint of the minimal exterior derivative is the maximal weak codifferential,
 expressed by exterior differentiation of the Hodge star. -/
