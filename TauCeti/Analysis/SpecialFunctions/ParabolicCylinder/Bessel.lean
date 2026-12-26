@@ -7,10 +7,12 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Values
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SecondTransformation
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
@@ -203,21 +205,14 @@ private theorem two_cpow_mul_sqrt_mul_besselJ (s ν : ℂ) {x : ℝ} (hx : 0 < x
   have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
   -- `(x²/8)^ν = 2^{−3ν} x^{2ν}`, with positive bases
   have hν : ((x : ℂ) ^ 2 / 4 / 2) ^ ν = 2 ^ (-(3 * ν)) * (x : ℂ) ^ (2 * ν) := by
-    have h8 : (x : ℂ) ^ 2 = ((8 : ℝ) : ℂ) * ((x : ℂ) ^ 2 / 4 / 2) := by
-      push_cast
-      ring
-    have h2 : (2 : ℂ) ^ (3 * ν) = ((8 : ℝ) : ℂ) ^ ν := by
-      have h := natCast_cpow_natCast_mul 2 3 ν
-      norm_num at h ⊢
-      exact h
-    have hx2 : (x : ℂ) ^ (2 * ν) = ((x : ℂ) ^ 2) ^ ν :=
-      cpow_ofNat_mul' (by simp [arg_ofReal_of_nonneg hx.le, pi_pos])
-        (by simp [arg_ofReal_of_nonneg hx.le, pi_pos.le]) ν
-    rw [hx2, h8, ofReal_mul_cpow (by norm_num), ← h2, cpow_neg, ← h8,
-      inv_mul_cancel_left₀ (cpow_ne_zero_iff.2 (Or.inl two_ne_zero))]
+    have h2 := TauCeti.ofReal_pow_cpow zero_le_two 3 ν
+    have hx2 := TauCeti.ofReal_pow_cpow hx.le 2 ν
+    push_cast at h2 hx2
+    rw [show (x : ℂ) ^ 2 / 4 / 2 = (x : ℂ) ^ 2 / ((2 ^ 3 : ℝ) : ℂ) by push_cast; ring,
+      TauCeti.div_ofReal_cpow (by norm_num), hx2, ofReal_pow, ofReal_ofNat, h2, cpow_neg,
+      div_eq_inv_mul]
   have hs : ((√(π * x) : ℝ) : ℂ) = √π * (x : ℂ) ^ (1 / 2 : ℂ) := by
-    rw [Real.sqrt_mul pi_pos.le, ofReal_mul, Real.sqrt_eq_rpow x, ofReal_cpow hx.le]
-    norm_num
+    rw [Real.sqrt_mul pi_pos.le, ofReal_mul, ofReal_sqrt_eq_cpow hx.le]
   rw [besselJ_def]
   dsimp only
   rw [hν, hs, show -((x : ℂ) ^ 2 / 4 / 2) ^ 2 = -(x : ℂ) ^ 4 / 64 by ring, sub_eq_add_neg,
@@ -226,8 +221,8 @@ private theorem two_cpow_mul_sqrt_mul_besselJ (s ν : ℂ) {x : ℝ} (hx : 0 < x
 
 /-- `√π 2^{−1/2} = √(π/2)`. -/
 private theorem sqrt_pi_mul_two_cpow : (√π : ℂ) * 2 ^ (-(1 / 2) : ℂ) = √(π / 2) := by
-  rw [Real.sqrt_div pi_pos.le, Real.sqrt_eq_rpow 2, ofReal_div, ofReal_cpow zero_le_two, cpow_neg]
-  norm_num [div_eq_mul_inv]
+  rw [Real.sqrt_div pi_pos.le, ofReal_div, ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, cpow_neg,
+    ← div_eq_mul_inv]
 
 /-- **`W(0, ±x)` through Bessel functions** (DLMF 12.14.13): for `x > 0`,
 `W(0, ±x) = 2^{−5/4} √(πx) (J_{−1/4}(x²/4) ∓ J_{1/4}(x²/4))`. The sign is `ε = ±1`. -/

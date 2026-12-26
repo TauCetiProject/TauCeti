@@ -12,6 +12,7 @@ import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Hankel
 import TauCeti.Analysis.SpecialFunctions.Bessel.Rotation
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
 
@@ -100,9 +101,7 @@ private theorem two_div_pi_mul_I_mul_cpow_half (ν : ℂ) :
       cexp (-(ν * π * I / 2)) * cexp (-(π * I / 4)) := by
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   have h4 : I ^ (1 / 2 : ℂ) = I * cexp (-(π * I / 4)) := by
-    have h := exp_add (π / 2 * I) (-(π * I / 4))
-    rw [exp_pi_div_two_mul_I] at h
-    rw [I_cpow, ← h]
+    rw [← exp_pi_mul_I_div_four_eq_I_mul_exp_neg_pi_mul_I_div_four, I_cpow]
     congr 1
     ring
   rw [h4]
