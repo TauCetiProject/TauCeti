@@ -21,8 +21,9 @@ Multivector fields `P` on `M` and `Q` on `N` of the same degree `k` define the m
 structures.
 
 In positive degree the projections relate `P + Q` to `P` and to `Q`
-(`TauCeti.MultivectorField.isRelated_fst`, `TauCeti.MultivectorField.isRelated_snd`) and to no other
-field (`TauCeti.MultivectorField.isRelated_fst_iff`, `TauCeti.MultivectorField.isRelated_snd_iff`).
+(`TauCeti.MultivectorField.isRelated_fst`, `TauCeti.MultivectorField.isRelated_snd`) and, if the
+other factor is nonempty, to no other field (`TauCeti.MultivectorField.isRelated_fst_iff`,
+`TauCeti.MultivectorField.isRelated_snd_iff`).
 Products of related multivector fields are related by the product map
 (`TauCeti.MultivectorField.IsRelated.prodMap`). The diagonal `M → M × M` relates `P` to `P + (-P)`
 only when `P = 0` (`TauCeti.MultivectorField.isRelated_diag_prod_neg_iff`).
@@ -132,8 +133,8 @@ theorem isRelated_snd [NeZero k] (P : MultivectorField I M k) (Q : MultivectorFi
   rw [(P z.1).map_zero, zero_add] at h
   simpa only [Pi.zero_apply, ContinuousLinearMap.zero_comp, zero_add] using h
 
-/-- In positive degree, the first projection relates `P + Q` to `P` and to no other multivector
-field on `M`. -/
+/-- In positive degree, and if `N` is nonempty, the first projection relates `P + Q` to `P` and to
+no other multivector field on `M`. -/
 @[simp]
 theorem isRelated_fst_iff [NeZero k] [Nonempty N] :
     IsRelated ContMDiffMap.fst (P₁.prod Q) P₂ ↔ P₁ = P₂ := by
@@ -142,8 +143,8 @@ theorem isRelated_fst_iff [NeZero k] [Nonempty N] :
   rw [ContMDiffMap.coe_fst]
   exact Prod.fst_surjective
 
-/-- In positive degree, the second projection relates `P + Q` to `Q` and to no other multivector
-field on `N`. -/
+/-- In positive degree, and if `M` is nonempty, the second projection relates `P + Q` to `Q` and to
+no other multivector field on `N`. -/
 @[simp]
 theorem isRelated_snd_iff [NeZero k] [Nonempty M] :
     IsRelated ContMDiffMap.snd (P.prod Q₁) Q₂ ↔ Q₁ = Q₂ := by

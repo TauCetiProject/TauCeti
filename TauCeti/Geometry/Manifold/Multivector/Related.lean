@@ -21,10 +21,10 @@ import TauCeti.Topology.VectorBundle.Hom
 Let `φ : M → N` be a smooth map. A multivector field `P` on `M` and a multivector field `Q` of the
 same degree on `N` are *`φ`-related*, `TauCeti.MultivectorField.IsRelated φ P Q`, when
 `φ_* P_x = Q_{φ(x)}` for every `x`: evaluating `Q_{φ(x)}` on covectors of `N` evaluates `P_x` on
-their pullbacks along `dφ_x`. In degree one this is the usual relation `dφ_x (X x) = Y (φ x)` of
-vector fields (`TauCeti.MultivectorField.isRelated_degreeOneEquiv_symm_iff`). In degree two it is
-the pointwise condition for `φ` to be a Poisson map, see
-`TauCeti.Geometry.Manifold.Multivector.PoissonMap`.
+their pullbacks along `dφ_x`. In degree one, for finite-dimensional manifolds, this is the usual
+relation `dφ_x (X x) = Y (φ x)` of vector fields
+(`TauCeti.MultivectorField.isRelated_degreeOneEquiv_symm_iff`). In degree two it is the pointwise
+condition for `φ` to be a Poisson map, see `TauCeti.Geometry.Manifold.Multivector.PoissonMap`.
 
 A multivector field cannot be pushed forward along a general smooth map, but along a local
 diffeomorphism `φ` it can be pulled back: `TauCeti.MultivectorField.mpullback Q φ hφ` is the unique
@@ -170,7 +170,8 @@ theorem IsRelated.eq_of_surjective (h₁ : IsRelated φ P Q₁) (h₂ : IsRelate
   obtain ⟨x, rfl⟩ := hφ y
   exact (h₁ x α).symm.trans (h₂ x α)
 
-/-- In degree one, relatedness is the usual relation `dφ_x (X x) = Y (φ x)` of vector fields. -/
+/-- In degree one, for finite-dimensional manifolds, relatedness is the usual relation
+`dφ_x (X x) = Y (φ x)` of vector fields. -/
 theorem isRelated_degreeOneEquiv_symm_iff [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
     {X : Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯}
     {Y : Cₛ^∞⟮J; E', (TangentSpace J : N → Type _)⟯} :
