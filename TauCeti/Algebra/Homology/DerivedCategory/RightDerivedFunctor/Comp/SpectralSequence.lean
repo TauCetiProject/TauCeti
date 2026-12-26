@@ -184,6 +184,22 @@ noncomputable def rightDerivedFunctorCompSpectralSequenceStrongConvergence (K : 
   have : (F.rightDerivedFunctor.obj K).IsGE a := F.isGE_rightDerivedFunctor_obj K a
   G.rightHyperderivedSpectralSequenceStrongConvergence (F.rightDerivedFunctor.obj K) a
 
+omit [HasInjectiveResolutions C] [HasInjectiveResolutions D] in
+/-- The comparison `E_∞^{p,q} ≅ gr^p H^{p+q}(RG(RF(K)))` of
+`rightDerivedFunctorCompSpectralSequenceStrongConvergence` is the limit-page identification of
+any convergence bounds in total degree `p + q`; in particular it does not depend on the lower
+bound `a` of `K`. -/
+theorem rightDerivedFunctorCompSpectralSequenceStrongConvergence_comparison
+    (K : DerivedCategory C) (a : ℤ) [K.IsGE a] (pq : ℤ × ℤ) {a' b' : ℤ}
+    (hab : (rightDerivedFunctorCompSpectralObject F G K).HasConvergenceBounds (pq.1 + pq.2)
+      a' b') :
+    (rightDerivedFunctorCompSpectralSequenceStrongConvergence F G K a).comparison pq
+        (Set.mem_univ _) =
+      hab.limitPageIsoGr pq rfl :=
+  have : (F.rightDerivedFunctor.obj K).IsGE a := F.isGE_rightDerivedFunctor_obj K a
+  G.rightHyperderivedSpectralSequenceStrongConvergence_comparison (F.rightDerivedFunctor.obj K) a
+    pq hab
+
 omit [EnoughInjectives C]
 
 omit [HasInjectiveResolutions C] [EnoughInjectives D] in

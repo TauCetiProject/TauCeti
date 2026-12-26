@@ -259,6 +259,19 @@ def derivedLocalToGlobalSpectralSequenceStrongConvergence (a : ℤ) [K.IsGE a] :
   (supportedSubsheafFunctor Z).rightDerivedFunctorCompSpectralSequenceStrongConvergence
     (globalSectionsBaseFunctor R X) K a
 
+/-- The comparison `E_∞^{p,q} ≅ gr^p` of `derivedLocalToGlobalSpectralSequenceStrongConvergence` is
+the limit-page identification of any convergence bounds in total degree `p + q`; in particular it
+does not depend on the lower bound `a` of `K`. -/
+theorem derivedLocalToGlobalSpectralSequenceStrongConvergence_comparison (a : ℤ) [K.IsGE a]
+    (pq : ℤ × ℤ) {a' b' : ℤ}
+    (hab : ((derivedLocalToGlobalSpectralObjectFunctor Z R).obj K).HasConvergenceBounds
+      (pq.1 + pq.2) a' b') :
+    (derivedLocalToGlobalSpectralSequenceStrongConvergence Z R K a).comparison pq
+        (Set.mem_univ _) =
+      hab.limitPageIsoGr pq rfl :=
+  (supportedSubsheafFunctor Z).rightDerivedFunctorCompSpectralSequenceStrongConvergence_comparison
+    (globalSectionsBaseFunctor R X) K a pq hab
+
 /-- The degree `p, q` term on page `2` of the local-to-global spectral sequence of a complex `K`
 is the cohomology `Hᵖ(X, 𝓗^q_Z(K))` of the local cohomology sheaf `𝓗^q_Z(K) = Hᵠ(RH_Z(K))`, as an
 `R`-module. The terms with `p < 0` vanish

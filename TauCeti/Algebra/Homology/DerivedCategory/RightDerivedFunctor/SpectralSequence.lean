@@ -347,14 +347,6 @@ variable {E : Type u''} [Category.{v''} E] [Abelian E] [HasDerivedCategory.{w''}
   [HasInjectiveResolutions D] [EnoughInjectives D] [TauCeti.HasKInjectiveResolutions D]
   (G : D ⥤ E) [G.Additive]
 
-omit [HasInjectiveResolutions D] in
-/-- The functor `H⁰ ∘ RG` vanishes on complexes in `D^{≥1}`, as `RG` is left t-exact. -/
-lemma isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE (Y : DerivedCategory D)
-    (hY : TStructure.t.IsGE Y 1) :
-    IsZero ((G.rightDerivedFunctor ⋙ homologyFunctor E 0).obj Y) := by
-  have : Y.IsGE 1 := hY
-  exact (G.rightDerivedFunctor.obj Y).isZero_of_isGE 1 0 (by lia)
-
 /-- The spectral object of the truncations of a complex `L` in `D(D)` under `H⁰ ∘ RG`, as a
 functor of `L`. -/
 noncomputable abbrev rightHyperderivedSpectralObjectFunctor :
@@ -395,6 +387,19 @@ noncomputable def rightHyperderivedSpectralSequenceStrongConvergence (L : Derive
   (G.rightHyperderivedSpectralObject L).strongConvergenceOfHasConvergenceBounds Set.univ
     fun n _ ↦ ⟨_, _, TStructure.t.hasConvergenceBounds_mapHomologicalFunctor_spectralObject _
       G.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE L (a := a) n⟩
+
+omit [HasInjectiveResolutions D] in
+/-- The comparison `E_∞^{p,q} ≅ gr^p H^{p+q}(RG(L))` of
+`rightHyperderivedSpectralSequenceStrongConvergence` is the limit-page identification of any
+convergence bounds in total degree `p + q`; in particular it does not depend on the lower bound
+`a` of `L`. -/
+theorem rightHyperderivedSpectralSequenceStrongConvergence_comparison (L : DerivedCategory D)
+    (a : ℤ) [L.IsGE a] (pq : ℤ × ℤ) {a' b' : ℤ}
+    (hab : (G.rightHyperderivedSpectralObject L).HasConvergenceBounds (pq.1 + pq.2) a' b') :
+    (G.rightHyperderivedSpectralSequenceStrongConvergence L a).comparison pq (Set.mem_univ _) =
+      hab.limitPageIsoGr pq rfl :=
+  (G.rightHyperderivedSpectralObject L).strongConvergenceOfHasConvergenceBounds_comparison _ _
+    pq _ hab
 
 omit [EnoughInjectives D] in
 /-- The degree `p, q` term on page `2` of the hypercohomology spectral sequence of `G` on a
