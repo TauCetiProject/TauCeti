@@ -10,6 +10,7 @@ import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.LinearAlgebra.Quotient.Basic
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Semilinear endomorphisms of finite-dimensional spaces
@@ -69,19 +70,17 @@ theorem _root_.Submodule.injective_mapQ_of_injectiveₛₗ (U : Submodule K V)
 
 omit [RingHomSurjective σ] in
 /-- If the range of a semilinear endomorphism of a finite-dimensional vector space spans the space,
-then the endomorphism is injective. The ring endomorphism of the scalars need not be surjective, and
-the converse holds only if it is. -/
+then the endomorphism is injective. The ring endomorphism `σ` of the scalars need not be surjective.
+The converse holds if `σ` is surjective (`LinearMap.surjective_of_injectiveₛₗ`), and can fail in
+dimension at least `2` otherwise. -/
 theorem injective_of_span_range_eq_topₛₗ {f : V →ₛₗ[σ] V}
     (hf : Submodule.span K (Set.range f) = ⊤) : Function.Injective f := by
   let b := Module.finBasis K V
   have hsum (x : V) : f x = ∑ i, σ (b.repr x i) • f (b i) := by
     conv_lhs => rw [← b.sum_repr x, map_sum]
     exact Finset.sum_congr rfl fun i _ ↦ map_smulₛₗ f _ _
-  have hspan : ⊤ ≤ Submodule.span K (Set.range (f ∘ b)) := by
-    rw [← hf, Submodule.span_le]
-    rintro _ ⟨x, rfl⟩
-    rw [hsum x]
-    exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  have hspan : ⊤ ≤ Submodule.span K (Set.range (f ∘ b)) :=
+    (hf.symm.trans (Submodule.span_range_eq_span_range_comp_of_span_eq_top b.span_eq f)).le
   have hli : LinearIndependent K (f ∘ b) :=
     linearIndependent_of_top_le_span_of_card_eq_finrank hspan (Fintype.card_fin _)
   refine (injective_iff_map_eq_zero f).2 fun x hx ↦

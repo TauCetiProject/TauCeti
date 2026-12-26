@@ -47,7 +47,11 @@ the correction factor `m ↦ 1 + p * δ_log m`.
   with `α m ^ p ∣ δ (α m)`.
 * `TauCeti.DeltaLogStructure.units`: the `δ_log`-structure on the units of a `δ`-ring.
 * `TauCeti.DeltaLogStructure.map`: base change of a `δ_log`-structure along a map of `δ`-rings.
+* `TauCeti.DeltaLogStructure.comap`: restriction of a `δ_log`-structure along a monoid homomorphism,
+  with the canonical morphism `TauCeti.DeltaLogStructure.ofComap`.
 * `TauCeti.DeltaLogStructure.Hom`: morphisms of `δ_log`-rings, with identities and composition.
+* `TauCeti.DeltaLogStructure.comapLift`: the factorization of a morphism through a restriction.
+* `TauCeti.DeltaLogStructure.mapLift`: the factorization of a morphism through a base change.
 * `TauCeti.DeltaLogStructure.wittLog`: the monoid homomorphism `m ↦ (1, δ_log m)` to length-two
   Witt vectors.
 * `TauCeti.DeltaLogStructure.equivWittLog`: `δ_log`-structures are equivalent to monoid
@@ -310,7 +314,68 @@ theorem deltaLog_map (D : DeltaLogStructure p α) (f : A →+* B)
     (D.map f hf).deltaLog m = f (D.deltaLog m) :=
   (rfl)
 
+/-- Base change of a `δ_log`-structure along the identity of `A` does not change it. -/
+@[simp]
+theorem map_id (D : DeltaLogStructure p α)
+    (h : ∀ x, RingHom.id A (delta p x) = delta p (RingHom.id A x)) :
+    D.map (RingHom.id A) h = D :=
+  -- `(RingHom.id A : A →* A).comp α` is `α` by definition, which is needed to state the lemma.
+  -- Then `map` along the identity unfolds to `D`, the proof fields being equal by proof
+  -- irrelevance.
+  (rfl)
+
+/-- Base change of a `δ_log`-structure along a map of `δ`-rings `f : A →+* B` and then along a map
+of `δ`-rings `g : B →+* C` is its base change along `g ∘ f`. -/
+theorem map_map {C : Type*} [CommRing C] [DeltaRing p C] (D : DeltaLogStructure p α) (f : A →+* B)
+    (hf : ∀ x, f (delta p x) = delta p (f x)) (g : B →+* C)
+    (hg : ∀ x, g (delta p x) = delta p (g x)) :
+    (D.map f hf).map g hg = D.map (g.comp f) (fun x => by simp [hf, hg]) :=
+  -- `(g : B →* C).comp ((f : A →* B).comp α)` is `(g.comp f : A →* C).comp α` by definition, which
+  -- is needed to state the lemma.
+  DeltaLogStructure.ext (funext fun m => by simp)
+
 end Map
+
+section Comap
+
+variable {N : Type*} [Monoid N]
+
+/-- Restriction of a `δ_log`-structure along a monoid homomorphism `g : N →* M`: the prelog
+structure `α ∘ g` on `A` with `δ_log = δ_log ∘ g`. -/
+def comap (D : DeltaLogStructure p α) (g : N →* M) : DeltaLogStructure p (α.comp g) where
+  deltaLog n := D.deltaLog (g n)
+  deltaLog_one := by simp
+  pow_mul_deltaLog n := by rw [MonoidHom.comp_apply, D.pow_mul_deltaLog]
+  deltaLog_mul n n' := by rw [map_mul, D.deltaLog_mul]
+
+@[simp]
+theorem deltaLog_comap (D : DeltaLogStructure p α) (g : N →* M) (n : N) :
+    (D.comap g).deltaLog n = D.deltaLog (g n) :=
+  (rfl)
+
+/-- Restriction of a `δ_log`-structure along the identity of `M` does not change it. -/
+@[simp]
+theorem comap_id (D : DeltaLogStructure p α) : D.comap (MonoidHom.id M) = D :=
+  -- `α.comp (MonoidHom.id M)` is `α` by definition, which is needed to state the lemma.
+  DeltaLogStructure.ext (funext fun m => by simp)
+
+/-- Restriction of a `δ_log`-structure along `g : N →* M` and then along `g' : K →* N` is its
+restriction along `g ∘ g'`. -/
+theorem comap_comap {K : Type*} [Monoid K] (D : DeltaLogStructure p α) (g : N →* M)
+    (g' : K →* N) : (D.comap g).comap g' = D.comap (g.comp g') :=
+  -- `(α.comp g).comp g'` is `α.comp (g.comp g')` by definition, which is needed to state the lemma.
+  DeltaLogStructure.ext (funext fun k => by simp)
+
+/-- Restriction of a `δ_log`-structure along a monoid homomorphism commutes with base change along
+a map of `δ`-rings. -/
+theorem map_comap {B : Type*} [CommRing B] [DeltaRing p B] (D : DeltaLogStructure p α)
+    (g : N →* M) (f : A →+* B) (hf : ∀ x, f (delta p x) = delta p (f x)) :
+    (D.comap g).map f hf = (D.map f hf).comap g :=
+  -- `(f : A →* B).comp (α.comp g)` is `((f : A →* B).comp α).comp g` by definition, which is needed
+  -- to state the lemma.
+  DeltaLogStructure.ext (funext fun n => by simp)
+
+end Comap
 
 section Hom
 
@@ -418,6 +483,117 @@ theorem toMap_monoidHom (D : DeltaLogStructure p α) (f : A →+* B)
     (hf : ∀ x, f (delta p x) = delta p (f x)) : (D.toMap f hf).monoidHom = MonoidHom.id M :=
   (rfl)
 
+/-- The canonical morphism from a `δ_log`-ring `(A, M)` to its base change along the identity of `A`
+is the identity, as an equality of pairs of a `δ_log`-structure and a morphism to it. The equality
+of the `δ_log`-structures alone is `map_id`. -/
+theorem sigma_mk_toMap_id (D : DeltaLogStructure p α)
+    (h : ∀ x, RingHom.id A (delta p x) = delta p (RingHom.id A x)) :
+    (⟨D.map (RingHom.id A) h, D.toMap (RingHom.id A) h⟩ : Σ E : DeltaLogStructure p α, Hom D E) =
+      ⟨D, Hom.id D⟩ :=
+  -- `(RingHom.id A : A →* A).comp α` is `α` by definition, which is needed to state the lemma.
+  -- Then `map` and `toMap` along the identity unfold to `D` and `Hom.id D`, the proof fields being
+  -- equal by proof irrelevance.
+  (rfl)
+
+/-- The canonical morphism of `δ_log`-rings `(A, N) → (A, M)` from the restriction of a
+`δ_log`-ring `(A, M)` along a monoid homomorphism `g : N →* M`, the identity on `A` and `g` on the
+monoids. -/
+def ofComap (D : DeltaLogStructure p α) (g : N →* M) : Hom (D.comap g) D where
+  ringHom := RingHom.id A
+  monoidHom := g
+  map_delta x := by simp
+  apply_monoidHom n := by simp
+  deltaLog_monoidHom n := by simp
+
+@[simp]
+theorem ofComap_ringHom (D : DeltaLogStructure p α) (g : N →* M) :
+    (D.ofComap g).ringHom = RingHom.id A :=
+  (rfl)
+
+@[simp]
+theorem ofComap_monoidHom (D : DeltaLogStructure p α) (g : N →* M) :
+    (D.ofComap g).monoidHom = g :=
+  (rfl)
+
+section ComapLift
+
+variable {D : DeltaLogStructure p α} {E : DeltaLogStructure p γ} {g : N →* M}
+
+/-- The factorization of a morphism of `δ_log`-rings `F : (C, L) → (A, M)` through the restriction
+`(A, N)` of `(A, M)` along a monoid homomorphism `g : N →* M`, for a monoid homomorphism
+`k : L →* N` with `g ∘ k` the monoid map of `F`. Its ring map is that of `F` and its monoid map is
+`k`. -/
+def comapLift (F : Hom E D) (k : L →* N) (hk : g.comp k = F.monoidHom) : Hom E (D.comap g) where
+  ringHom := F.ringHom
+  monoidHom := k
+  map_delta := F.map_delta
+  apply_monoidHom l := by simp [← F.apply_monoidHom, ← hk]
+  deltaLog_monoidHom l := by simp [← F.deltaLog_monoidHom, ← hk]
+
+variable (F : Hom E D) (k : L →* N) (hk : g.comp k = F.monoidHom)
+
+@[simp]
+theorem comapLift_ringHom : (comapLift F k hk).ringHom = F.ringHom :=
+  (rfl)
+
+@[simp]
+theorem comapLift_monoidHom : (comapLift F k hk).monoidHom = k :=
+  (rfl)
+
+/-- The factorization `comapLift F k hk` followed by `(A, N) → (A, M)` is `F`. -/
+@[simp]
+theorem ofComap_comp_comapLift : (D.ofComap g).comp (comapLift F k hk) = F :=
+  Hom.ext (by simp) (by simp [hk])
+
+/-- Uniqueness of the factorization through the restriction: a morphism of `δ_log`-rings to
+`(A, N)` with monoid map `k` whose composite with `(A, N) → (A, M)` is `F` is `comapLift F k hk`. -/
+theorem eq_comapLift {G : Hom E (D.comap g)} (hG : (D.ofComap g).comp G = F)
+    (hGk : G.monoidHom = k) : G = comapLift F k hk :=
+  Hom.ext (by simp [← hG]) (by simp [hGk])
+
+end ComapLift
+
+section MapLift
+
+variable {C N : Type*} [CommRing C] [DeltaRing p C] [Monoid N] {γ : N →* C}
+  {D : DeltaLogStructure p α} {E : DeltaLogStructure p γ} {φ : A →+* B}
+  (hφ : ∀ x, φ (delta p x) = delta p (φ x))
+
+/-- The factorization of a morphism of `δ_log`-rings `f : (A, M) → (C, N)` through the base change
+`(B, M)` of `(A, M)` along a map of `δ`-rings `φ : A → B`, for a map of `δ`-rings `g : B → C` with
+`g ∘ φ = f`. Its ring map is `g` and its monoid map is that of `f`. -/
+def mapLift (f : Hom D E) (g : B →+* C) (hg : ∀ x, g (delta p x) = delta p (g x))
+    (hgf : g.comp φ = f.ringHom) : Hom (D.map φ hφ) E where
+  ringHom := g
+  monoidHom := f.monoidHom
+  map_delta := hg
+  apply_monoidHom m := by simp [← hgf]
+  deltaLog_monoidHom m := by simp [← hgf]
+
+variable (f : Hom D E) (g : B →+* C) (hg : ∀ x, g (delta p x) = delta p (g x))
+  (hgf : g.comp φ = f.ringHom)
+
+@[simp]
+theorem mapLift_ringHom : (mapLift hφ f g hg hgf).ringHom = g :=
+  (rfl)
+
+@[simp]
+theorem mapLift_monoidHom : (mapLift hφ f g hg hgf).monoidHom = f.monoidHom :=
+  (rfl)
+
+/-- The factorization `mapLift hφ f g hg hgf` restricts to `f` along `(A, M) → (B, M)`. -/
+@[simp]
+theorem mapLift_comp_toMap : (mapLift hφ f g hg hgf).comp (D.toMap φ hφ) = f :=
+  Hom.ext (by simp [hgf]) (by simp)
+
+/-- Uniqueness of the factorization through the base change: a morphism of `δ_log`-rings out of
+`(B, M)` with ring map `g` that restricts to `f` is `mapLift hφ f g hg hgf`. -/
+theorem eq_mapLift {F : Hom (D.map φ hφ) E} (hF : F.comp (D.toMap φ hφ) = f)
+    (hFg : F.ringHom = g) : F = mapLift hφ f g hg hgf :=
+  Hom.ext (by simp [hFg]) (by simp [← hF])
+
+end MapLift
+
 end Hom
 
 section WittLog
@@ -513,6 +689,13 @@ theorem deltaLog_equivWittLog_symm_apply
 theorem wittLog_map {B : Type*} [CommRing B] [DeltaRing p B] (D : DeltaLogStructure p α)
     (f : A →+* B) (hf : ∀ x, f (delta p x) = delta p (f x)) (m : M) :
     (D.map f hf).wittLog m = TruncatedWittVector.map 2 f (D.wittLog m) := by
+  ext i
+  fin_cases i <;> simp
+
+/-- `w_log` of a restriction along `g : N →* M` is `w_log` after `g`. -/
+@[simp]
+theorem wittLog_comap {N : Type*} [Monoid N] (D : DeltaLogStructure p α) (g : N →* M) (n : N) :
+    (D.comap g).wittLog n = D.wittLog (g n) := by
   ext i
   fin_cases i <;> simp
 

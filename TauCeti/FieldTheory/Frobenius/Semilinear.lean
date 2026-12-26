@@ -11,9 +11,9 @@ import Mathlib.FieldTheory.FinTrdeg
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Frobenius.FixedPoints
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AlgebraicIndependent
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
-import TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints
 import TauCeti.RingTheory.AlgebraicIndependent.Basic
 import TauCeti.RingTheory.AlgebraicIndependent.TranscendenceBasis
 import TauCeti.RingTheory.MvPolynomial.IntegralTotalDegree

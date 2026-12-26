@@ -101,6 +101,13 @@ def d1p0Submodule (mu : Measure E) [IsFiniteMeasureOnCompacts mu] (Omega : Opens
     [Fact (1 ≤ p)] : ClosedSubmodule ℝ (Lp E p (mu.restrict Omega)) :=
   (LinearMap.range (gradientTestFunctionLpₗ mu Omega p)).closure
 
+/-- Membership in `D^{1,p}_0(Ω)` is membership in the topological closure of the range
+of the test gradient map. -/
+theorem mem_d1p0Submodule_iff {u : Lp E p (mu.restrict Omega)} :
+    u ∈ d1p0Submodule mu Omega p ↔
+      u ∈ (LinearMap.range (gradientTestFunctionLpₗ mu Omega p)).topologicalClosure := by
+  rw [d1p0Submodule, Submodule.mem_closure_iff]
+
 /-- `D^{1,p}_0(Ω)` is the closure of the set of gradients of test functions. -/
 theorem coe_d1p0Submodule :
     (d1p0Submodule mu Omega p : Set (Lp E p (mu.restrict Omega))) =

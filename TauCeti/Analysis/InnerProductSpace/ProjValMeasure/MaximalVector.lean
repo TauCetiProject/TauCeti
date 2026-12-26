@@ -21,12 +21,15 @@ vector dominate the diagonal measures of their respective spectral subspaces.
 
 If a maximal vector's diagonal measure admits a Lebesgue decomposition relative to `ν`, the
 absolutely continuous spectrum is the support of the absolutely continuous part of that measure.
-Equivalently, it is the essential closure of the positive set of its Radon–Nikodym derivative.
+Equivalently, it is the essential closure of the positive set of its Radon–Nikodym derivative; on
+the real line, `TauCeti.ProjValMeasure.IsMaximalSpectralVector.mem_acSpectrum_iff_forall_Ioo`
+spells this out with intervals `(t - ε, t + ε)`. Similarly, the pure point and singular continuous
+spectra are the supports of the atomic and singular continuous parts of that measure.
 
 ## References
 
 * G. Teschl, *Mathematical Methods in Quantum Mechanics*, first edition, AMS, 2009,
-  Section 3.3, Lemma 3.16.
+  Section 3.3, (3.79), Lemma 3.15, Lemma 3.16 and (3.85).
 -/
 
 public section
@@ -59,6 +62,15 @@ theorem isMaximalSpectralVector_iff_ae_diag_eq_ae (ψ : H) :
   · intro h f
     exact ((P.ae_diag_le_ae f).trans h.ge).absolutelyContinuous_of_ae
 
+/-- A vector is a maximal spectral vector exactly when every measurable set that its diagonal
+measure does not charge has zero spectral projection. -/
+theorem isMaximalSpectralVector_iff_forall_proj_eq_zero (ψ : H) :
+    P.IsMaximalSpectralVector ψ ↔
+      ∀ (B : Set X) (hB : MeasurableSet B), P.diag ψ B = 0 → P.proj B hB = 0 := by
+  refine ⟨fun hψ B hB h0 ↦ (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).2 fun f ↦
+      hψ f h0, fun h f ↦ AbsolutelyContinuous.mk fun B hB h0 ↦ ?_⟩
+  exact (P.proj_eq_zero_iff_forall_diag_apply_eq_zero B hB).1 (h B hB h0) f
+
 /-- A countable densely spanning family of vectors yields a maximal spectral vector. -/
 theorem exists_isMaximalSpectralVector_of_dense_span {ι : Type*} [Countable ι] (g : ι → H)
     (htotal : (Submodule.span ℂ (range g)).topologicalClosure = ⊤) :
@@ -77,6 +89,12 @@ theorem exists_isMaximalSpectralVector [TopologicalSpace.SeparableSpace H] :
     (Submodule.dense_iff_topologicalClosure_eq_top.mp hspan)
 
 variable {P} {ψ : H}
+
+/-- The diagonal measure of every vector is absolutely continuous with respect to that of a
+maximal spectral vector. -/
+theorem IsMaximalSpectralVector.absolutelyContinuous (hψ : P.IsMaximalSpectralVector ψ) (f : H) :
+    P.diag f ≪ P.diag ψ :=
+  hψ f
 
 /-- If a subspace is closed under domination of diagonal measures, the orthogonal projection
 of a maximal spectral vector onto it dominates the diagonal measures of every vector in the
@@ -133,5 +151,33 @@ theorem IsMaximalSpectralVector.acSpectrum_eq_essentialClosure
     (hh : h =ᵐ[ν] (P.diag ψ).rnDeriv ν) :
     P.acSpectrum ν = ν.essentialClosure {x | 0 < h x} :=
   P.acSpectrum_eq_essentialClosure (fun x _ ↦ hψ x) hh
+
+/-- On the real line, if `ψ` is a maximal spectral vector and `h` is a version of the density
+`μ_ψ.rnDeriv ν`, then `t` lies in the absolutely continuous spectrum exactly when every interval
+`(t - ε, t + ε)` meets the positive set of `h` in positive `ν`-measure. -/
+theorem IsMaximalSpectralVector.mem_acSpectrum_iff_forall_Ioo {P : ProjValMeasure ℝ H}
+    {ν : Measure ℝ} [(P.diag ψ).HaveLebesgueDecomposition ν]
+    (hψ : P.IsMaximalSpectralVector ψ) {h : ℝ → ℝ≥0∞}
+    (hh : h =ᵐ[ν] (P.diag ψ).rnDeriv ν) {t : ℝ} :
+    t ∈ P.acSpectrum ν ↔ ∀ ε > 0, 0 < ν (Ioo (t - ε) (t + ε) ∩ {x | 0 < h x}) := by
+  rw [hψ.acSpectrum_eq_essentialClosure hh, mem_essentialClosure_iff_forall_Ioo]
+
+variable [TopologicalSpace X] [MeasurableSingletonClass X]
+
+/-- If `ψ` is a maximal spectral vector, the pure point spectrum is the support of the atomic part
+of `μ_ψ`. -/
+theorem IsMaximalSpectralVector.ppSpectrum_eq_support_atomicPart
+    (hψ : P.IsMaximalSpectralVector ψ) : P.ppSpectrum = (atomicPart (P.diag ψ)).support :=
+  (spectrumOf_subset_support fun f ⟨_, hS, hf⟩ ↦ (hψ f).atomicPart hS hf).antisymm
+    (support_atomicPart_diag_subset_ppSpectrum ψ)
+
+/-- If `ψ` is a maximal spectral vector, the singular continuous spectrum is the support of the
+singular continuous part of `μ_ψ`. -/
+theorem IsMaximalSpectralVector.scSpectrum_eq_support_singularContinuousPart [SigmaFinite ν]
+    (hψ : P.IsMaximalSpectralVector ψ) :
+    P.scSpectrum ν = (singularContinuousPart (P.diag ψ) ν).support := by
+  refine (spectrumOf_subset_support fun f ⟨hf, _⟩ ↦ ?_).antisymm
+    (support_singularContinuousPart_diag_subset_scSpectrum ψ)
+  exact (hψ f).singularContinuousPart hf
 
 end TauCeti.ProjValMeasure
