@@ -154,21 +154,17 @@ theorem apply_eq_glaubermanCorrespondent (hπ : IsGlaubermanFamily π) {Γ : Typ
     (hcop : (Nat.card Γ).Coprime (Nat.card S)) {χ : Γ → k}
     (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
     π Γ S χ = glaubermanCorrespondent S χ := by
-  induction hn : Nat.card S using Nat.strong_induction_on generalizing S with
-  | ind n ih =>
-    subst hn
-    rcases subsingleton_or_nontrivial S with _ | _
-    · exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup Nat.prime_two (.of_card (n := 0)
-        (by simp)) hcop hχ
-    obtain ⟨T, hT, hprime⟩ := Group.IsSolvable.exists_normal_index_prime S
-    -- The families agree for `T` by induction, and for `S ⧸ T` by the case of a `p`-group.
-    have hlt : Nat.card T < Nat.card S := by
-      rw [← T.card_mul_index]
-      exact lt_mul_of_one_lt_right Nat.card_pos hprime.one_lt
-    obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
-    have hχT : χ ∈ invariantIrreducibleCharacters k T Γ :=
-      mem_invariantIrreducibleCharacters_iff.2 ⟨hχirr, fun t g ↦ hχinv t g⟩
-    have hT := ih _ hlt (hcop.coprime_dvd_right T.card_subgroup_dvd_card) hχT rfl
+  refine Group.IsSolvable.induction_normal_index_prime
+    (motive := fun S _ _ _ ↦ ∀ [MulDistribMulAction S Γ], (Nat.card Γ).Coprime (Nat.card S) →
+      χ ∈ invariantIrreducibleCharacters k S Γ → π Γ S χ = glaubermanCorrespondent S χ)
+    ?_ ?_ S hcop hχ
+  · intro S _ _ _ _ _ hcop hχ
+    exact hπ.apply_eq_glaubermanCorrespondent_of_isPGroup Nat.prime_two (.of_card (n := 0)
+      (by simp)) hcop hχ
+  · -- The families agree for `T` by induction, and for `S ⧸ T` by the case of a `p`-group.
+    intro S _ _ _ T _ hprime ih _ hcop hχ
+    have hT := ih (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
+      (invariantIrreducibleCharacters_subset_subgroup T hχ)
     have hquot := hπ.apply_eq_glaubermanCorrespondent_of_isPGroup hprime
       (.of_card (n := 1) (by rw [← T.index_eq_card, pow_one]))
       (FixedPoints.coprime_natCard_quotient hcop)

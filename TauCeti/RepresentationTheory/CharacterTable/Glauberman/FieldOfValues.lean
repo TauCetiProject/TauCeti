@@ -107,28 +107,21 @@ theorem glaubermanCorrespondent_apply_pow (hcop : (Nat.card Γ).Coprime (Nat.car
     (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) {j : ℕ} (hj : j.Coprime (Nat.card Γ)) :
     glaubermanCorrespondent S (fun g ↦ χ (g ^ j)) =
       fun t ↦ glaubermanCorrespondent S χ (t ^ j) := by
-  induction hn : Nat.card S using Nat.strong_induction_on generalizing S with
-  | ind n ih =>
-    subst hn
+  refine Group.IsSolvable.induction_normal_index_prime
+    (motive := fun S _ _ _ ↦ ∀ [MulDistribMulAction S Γ], (Nat.card Γ).Coprime (Nat.card S) →
+      χ ∈ invariantIrreducibleCharacters k S Γ → glaubermanCorrespondent S (fun g ↦ χ (g ^ j)) =
+        fun t ↦ glaubermanCorrespondent S χ (t ^ j)) ?_ ?_ S hcop hχ
+  · intro S _ _ _ _ _ hcop hχ
+    rw [glaubermanCorrespondent_eq_cyclicCorrespondent hcop
+        (apply_pow_mem_invariantIrreducibleCharacters hχ hj),
+      glaubermanCorrespondent_eq_cyclicCorrespondent hcop hχ,
+      cyclicCorrespondent_apply_pow hcop hχ hj]
+  · -- Induction for the normal subgroup `T` of prime index acting on `Γ`, and the cyclic case for
+    -- `S ⧸ T` acting on `C_Γ(T)`.
+    intro S _ _ _ T _ hprime ih _ hcop hχ
     have hχj := apply_pow_mem_invariantIrreducibleCharacters hχ hj
-    rcases subsingleton_or_nontrivial S with _ | _
-    · -- The trivial group acts trivially, and the correspondence is the identity.
-      have h (a : S) (g : Γ) : a • g = g := by rw [Subsingleton.elim a 1, one_smul]
-      funext t
-      rw [glaubermanCorrespondent_apply_of_smul_eq hcop h
-        (invariantIrreducibleCharacters_subset_irreducibleCharacters hχj),
-        glaubermanCorrespondent_apply_of_smul_eq hcop h
-        (invariantIrreducibleCharacters_subset_irreducibleCharacters hχ), SubgroupClass.coe_pow]
-    -- Pass through a normal subgroup `T` of prime index: induction for `T` acting on `Γ`, and the
-    -- cyclic case for `S ⧸ T` acting on `C_Γ(T)`.
-    obtain ⟨T, hT, hprime⟩ := Group.IsSolvable.exists_normal_index_prime S
-    have hlt : Nat.card T < Nat.card S := by
-      rw [← T.card_mul_index]
-      exact lt_mul_of_one_lt_right Nat.card_pos hprime.one_lt
-    obtain ⟨hχirr, hχinv⟩ := mem_invariantIrreducibleCharacters_iff.1 hχ
-    have hχT : χ ∈ invariantIrreducibleCharacters k T Γ :=
-      mem_invariantIrreducibleCharacters_iff.2 ⟨hχirr, fun t g ↦ hχinv t g⟩
-    have hT := ih _ hlt (hcop.coprime_dvd_right T.card_subgroup_dvd_card) hχT rfl
+    have hT := ih (hcop.coprime_dvd_right T.card_subgroup_dvd_card)
+      (invariantIrreducibleCharacters_subset_subgroup T hχ)
     have : Fact (Nat.card (S ⧸ T)).Prime := ⟨T.index_eq_card ▸ hprime⟩
     have : IsCyclic (S ⧸ T) := isCyclic_of_prime_card rfl
     have hcopq := FixedPoints.coprime_natCard_quotient (H := T) hcop
@@ -151,29 +144,25 @@ theorem adjoin_range_glaubermanCorrespondent (hcop : (Nat.card Γ).Coprime (Nat.
     (hχ : χ ∈ invariantIrreducibleCharacters k S Γ) :
     adjoin ℚ (Set.range (glaubermanCorrespondent S χ)) = adjoin ℚ (Set.range χ) := by
   have : NeZero (Nat.card Γ) := ⟨Nat.card_pos.ne'⟩
-  obtain ⟨K, ζ, _, hζ⟩ := HasEnoughRootsOfUnity.exists_intermediateField_isCyclotomicExtension ℚ
-    (M := k) (Nat.card Γ)
-  have := IsCyclotomicExtension.isGalois {Nat.card Γ} ℚ K
-  have hθ := glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ
   have hC : Monoid.exponent (FixedPoints.subgroup S Γ) ∣ Nat.card Γ :=
     Group.exponent_dvd_nat_card.trans (FixedPoints.subgroup S Γ).card_subgroup_dvd_card
-  -- Both fields are cut out of the `|Γ|`-th cyclotomic field by the power maps fixing the
-  -- character, and a power map coprime to `|Γ|` fixes `χ*` exactly when it fixes `χ`.
-  have hstab : hζ.cyclotomicPowerStabilizer hC (glaubermanCorrespondent S χ) =
-      hζ.cyclotomicPowerStabilizer Group.exponent_dvd_nat_card χ := by
-    ext σ
-    have hj : (hζ.autToPow ℚ σ : ZMod (Nat.card Γ)).val.Coprime (Nat.card Γ) :=
-      ZMod.val_coe_unit_coprime _
-    rw [IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff,
-      IsPrimitiveRoot.mem_cyclotomicPowerStabilizer_iff, ← funext_iff, ← funext_iff,
-      ← glaubermanCorrespondent_apply_pow hcop hχ hj]
+  have hχv := irreducibleCharacters_subset_virtualCharacters
+    (invariantIrreducibleCharacters_subset_irreducibleCharacters hχ)
+  have hθv := irreducibleCharacters_subset_virtualCharacters
+    (glaubermanCorrespondent_mem_irreducibleCharacters hcop hχ)
+  -- A power map coprime to `|Γ|` fixes `χ*` exactly when it fixes `χ`, by injectivity of the
+  -- correspondence.
+  have hfix (j : ℕ) (hj : j.Coprime (Nat.card Γ)) :
+      (∀ t, glaubermanCorrespondent S χ (t ^ j) = glaubermanCorrespondent S χ t) ↔
+        ∀ g, χ (g ^ j) = χ g := by
+    rw [← funext_iff, ← funext_iff, ← glaubermanCorrespondent_apply_pow hcop hχ hj]
     exact (glaubermanCorrespondent_bijOn hcop).injOn.eq_iff
       (apply_pow_mem_invariantIrreducibleCharacters hχ hj) hχ
-  rw [hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer hC
-      (irreducibleCharacters_subset_virtualCharacters hθ), hstab,
-    hζ.adjoin_range_eq_map_fixedField_cyclotomicPowerStabilizer Group.exponent_dvd_nat_card
-      (irreducibleCharacters_subset_virtualCharacters
-        (invariantIrreducibleCharacters_subset_irreducibleCharacters hχ))]
+  exact le_antisymm
+    (adjoin_range_le_adjoin_range_of_forall_apply_pow_eq Group.exponent_dvd_nat_card hC hχv hθv
+      fun j hj ↦ (hfix j hj).2)
+    (adjoin_range_le_adjoin_range_of_forall_apply_pow_eq hC Group.exponent_dvd_nat_card hθv hχv
+      fun j hj ↦ (hfix j hj).1)
 
 end Correspondent
 
