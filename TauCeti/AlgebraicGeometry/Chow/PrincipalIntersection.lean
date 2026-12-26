@@ -373,8 +373,8 @@ private lemma map_comap_stalkSpecializes_of_section (hs : s ≫ p = 𝟙 S)
     exact Submodule.add_mem_sup (Ideal.mem_map_of_mem _ ha) (hker.le hba)
 
 /-- Let `s` be a section of `p` with equation `f`, and let `x` be a generization of `s (p x)` at
-which `f` does not vanish. Then `x` is the only generic point of its fibre whose closure meets the
-section. -/
+which `f` does not vanish. Then every generic point `v` of the fibre of `p` through `x` whose
+closure meets the section is equal to `x`. -/
 private lemma eq_of_section (hs : s ≫ p = 𝟙 S)
     (hf : s.ker = ofIdealTop (Ideal.span {f})) {x v : X} (hx : x ⤳ s (p x))
     (hxf : x ∈ X.basicOpen f) (hvp : p.IsFiberGenericPoint v) (hv : p v = p x) {y : S}
