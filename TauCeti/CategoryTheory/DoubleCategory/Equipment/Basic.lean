@@ -482,6 +482,40 @@ theorem Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_
     ← PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (looseId a ⊙ m)) (leftUnitor m)
       (f₁₂ := h) (g₁₂ := g)]
 
+private theorem ofCompanionLeft_cell_vcomp_conjoint_counit_aux {a b c : D} {u : a ⟶ c}
+    {p : b ⟶ c} (U : Companion u) (P' : Conjoint p) :
+    vcomp (Restriction.ofCompanionLeft U P'.loose).cell P'.counit
+        (Category.comp_id u) (Category.id_comp p) =
+      vcomp (hcomp U.counit P'.counit) (leftUnitor (looseId c))
+        (Category.comp_id u) (Category.comp_id p) := by
+  dsimp only [Restriction.ofCompanionLeft]
+  rw [PseudoDoubleCategory.vcomp_assoc _ (leftUnitor P'.loose) P'.counit (f₂₃ := 𝟙 c) (g₂₃ := p),
+    ← PseudoDoubleCategory.leftUnitor_naturality P'.counit,
+    PseudoDoubleCategory.unitCell_id,
+    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellId (looseId c)) P'.counit)
+      (leftUnitor (looseId c)) (f₁₂ := u) (g₁₂ := p),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id u) (hg := Category.id_comp (𝟙 c))
+      (hh := Category.id_comp p),
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp]
+
+/-- Pasting a left companion restriction on `P'.loose` with `P'.counit` equals pasting a right
+conjoint restriction on `U.loose` with `U.counit`. -/
+theorem Restriction.ofCompanionLeft_cell_vcomp_conjoint_counit {a b c : D} {u : a ⟶ c} {p : b ⟶ c}
+    (U : Companion u) (P' : Conjoint p) :
+    vcomp (Restriction.ofCompanionLeft U P'.loose).cell P'.counit
+        (Category.comp_id u) (Category.id_comp p) =
+      vcomp (Restriction.ofConjointRight U.loose P').cell U.counit
+        (Category.id_comp u) (Category.comp_id p) := by
+  rw [ofCompanionLeft_cell_vcomp_conjoint_counit_aux U P']
+  have hR := congrArg LooseOp.Cell.unlop
+    (ofCompanionLeft_cell_vcomp_conjoint_counit_aux
+      ((Companion.looseOpEquivConjoint p).symm P')
+      ((Conjoint.looseOpEquivCompanion u).symm U))
+  simp only [LooseOp.unlop_vcomp, LooseOp.unlop_hcomp, LooseOp.unlop_leftUnitor,
+    Companion.looseOpEquivConjoint_symm_counit, Conjoint.looseOpEquivCompanion_symm_counit] at hR
+  rw [PseudoDoubleCategory.leftUnitor_looseId_eq_rightUnitor_looseId]
+  exact hR.symm
+
 /-- A conjoint `F` of `f : a ⟶ c` gives an extension of `m : Loose a b` along `(f, 𝟙 b)` with
 underlying loose arrow `F.loose ⊙ m`. Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -733,6 +767,19 @@ theorem Extension.ofConjointLeft_cell_vcomp_ofCompanionRight_cell {a b c d : D}
   exact (congrArg TightOp.Cell.unop
     (Restriction.ofCompanionConjoint_cell ((Companion.tightOpEquivConjoint f).symm F')
       (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G))).symm
+
+/-- Pasting `F'.unit` with a right companion extension on `F'.loose` equals pasting `H.unit`
+with a left conjoint extension on `H.loose`. -/
+theorem Extension.conjoint_unit_vcomp_ofCompanionRight_cell {a b c : D} {f : a ⟶ b} {h : a ⟶ c}
+    (F' : Conjoint f) (H : Companion h) :
+    vcomp F'.unit (Extension.ofCompanionRight F'.loose H).cell
+        (Category.comp_id f) (Category.id_comp h) =
+      vcomp H.unit (Extension.ofConjointLeft F' H.loose).cell
+        (Category.id_comp f) (Category.comp_id h) := by
+  exact (congrArg TightOp.Cell.unop
+    (Restriction.ofCompanionLeft_cell_vcomp_conjoint_counit
+      ((Companion.tightOpEquivConjoint f).symm F')
+      ((Conjoint.tightOpEquivCompanion h).symm H))).symm
 
 
 /-- A companion of `f` and a conjoint of `g` give a restriction of `n` along `(f, g)` whose
