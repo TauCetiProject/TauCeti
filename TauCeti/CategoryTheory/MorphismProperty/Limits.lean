@@ -53,6 +53,8 @@ functors preserving the relevant pushouts or pullbacks.
   `Y ×_S T ⟶ Y` passes its property to the base change along `Y ×_S T' ⟶ Y` for any `T' ⟶ T`.
 * `CategoryTheory.MorphismProperty.pullback_snd_pullback_snd`: `P (pullback.snd f k)` implies
   `P (pullback.snd (pullback.snd f v) a)` whenever `a ≫ v` factors through `k`.
+* `CategoryTheory.MorphismProperty.pullback_snd_pullback_fst_of_isPullback`: transfer a
+  property from a map between chosen pullbacks to any further base change.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp_of_iterated_pullback`: a property invariant
   under isomorphism passes from an iterated pullback to the pullback along the composite.
 * `CategoryTheory.MorphismProperty.overPullbackMap_comp_iff`: an isomorphism-invariant
@@ -358,6 +360,25 @@ theorem pullback_snd_pullback_snd {Y' T : C} (f : X ⟶ Y) (v : Y' ⟶ Y) (a : T
   have hpb := (IsPullback.of_hasPullback (pullback.snd f v) a).paste_horiz (.of_hasPullback f v)
   rw [hfac] at hpb
   exact P.of_isPullback (hpb.of_right' (.of_hasPullback f k)) h
+
+/-- If the map induced by `f` between chosen pullbacks over `T` has `P`, then the base change
+of `f` along `Y ×_S T' ⟶ Y` has `P` for any morphism `T' ⟶ T` over `S`. -/
+theorem pullback_snd_pullback_fst_of_isPullback {S T T' X' Y' : C}
+    {x : X ⟶ S} {y : Y ⟶ S} {a : T ⟶ S} {a' : T' ⟶ S} (e : T' ⟶ T) (ha : e ≫ a = a')
+    {u : X' ⟶ X} {p : X' ⟶ T} (hX : IsPullback u p x a)
+    {v : Y' ⟶ Y} {q : Y' ⟶ T} (hY : IsPullback v q y a)
+    {f : X ⟶ Y} {l : X' ⟶ Y'} (hf : f ≫ y = x)
+    (hl : l ≫ v = u ≫ f) (hlq : l ≫ q = p) [HasPullback y a']
+    [HasPullback f (pullback.fst y a')] (hP : P l) :
+    P (pullback.snd f (pullback.fst y a')) := by
+  have h : IsPullback u l f v := .of_bot (by rw [hlq, hf]; exact hX) hl.symm hY
+  let w := hY.lift (pullback.fst y a') (pullback.snd y a' ≫ e)
+    (by rw [Category.assoc, ha, pullback.condition])
+  have hp : IsPullback (pullback.fst f (pullback.fst y a'))
+      (pullback.snd f (pullback.fst y a')) f (w ≫ v) := by
+    rw [show w ≫ v = pullback.fst y a' from hY.lift_fst _ _ _]
+    exact IsPullback.of_hasPullback _ _
+  exact P.of_isPullback (hp.of_right' h) hP
 
 /-- For a property stable under base change and composition, precomposing `f` with a morphism
 having the property keeps the property of `pullback.snd f k`. -/
