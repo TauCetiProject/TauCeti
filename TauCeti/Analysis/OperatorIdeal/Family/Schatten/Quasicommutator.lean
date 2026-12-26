@@ -7,6 +7,12 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import TauCeti.Analysis.Normed.Operator.Quasicommutator
+public import Mathlib.Algebra.Star.Orthogonal
+import Mathlib.Algebra.Order.Star.Orthogonal
+import TauCeti.Algebra.Ring.Idempotent.Basic
+import TauCeti.Analysis.InnerProductSpace.ContinuousFunctionalCalculus
+import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Pinching
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.RealAlgebra
 
 /-!
 # Schatten estimates for polynomial quasicommutators
@@ -26,12 +32,20 @@ is the quasicommutator `q(A) V - V q(B)`
 (`TauCeti.schattenGauge_aeval_comp_sub_comp_aeval_le_of_tendsto`). This needs no finiteness
 assumption on the gauge of `A V - V B`.
 
+At finite resolutions `∑ᵢ aᵢ Pᵢ` and `∑ⱼ bⱼ Qⱼ` by orthogonal projections, the expansion is the
+Schur multiplier `T ↦ ∑ᵢⱼ Dq(aᵢ, bⱼ) Pᵢ T Qⱼ` whose symbol is the divided difference of `q`: the
+difference quotient where the labels differ and `q'` where they agree. The latter part is a
+weighted pinching, so it costs at most `sup ‖q'‖` times the gauge of `T`
+(`TauCeti.schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le`).
+
 ## Main results
 
 * `TauCeti.tendsto_schattenGauge_quasicommutatorExpansion_sub`: termwise convergence of the
   quasicommutator expansion in Schatten gauge.
 * `TauCeti.schattenGauge_aeval_comp_sub_comp_aeval_le_of_tendsto`: a bound on the expansions of
   `A V - V B` at approximants `Aₘ → A`, `Bₘ → B` bounds `‖q(A) V - V q(B)‖_p`.
+* `TauCeti.schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le`: on finite resolutions
+  the expansion is bounded by its off-diagonal divided-difference part plus `K ‖T‖_p`.
 
 ## References
 
@@ -44,7 +58,7 @@ assumption on the gauge of `A V - V B`.
 public section
 
 open Filter Finset Polynomial
-open scoped ENNReal Topology
+open scoped ENNReal Function NNReal StarRing Topology
 
 namespace TauCeti
 
@@ -110,5 +124,71 @@ theorem schattenGauge_aeval_comp_sub_comp_aeval_le_of_tendsto {α : Type*} {l : 
   rw [← quasicommutatorExpansion_comp_sub_comp]
   exact ((lowerSemicontinuous_schattenGauge p).isClosed_preimage C).mem_of_tendsto
     (((continuous_quasicommutatorExpansion q _).tendsto (A, B)).comp (hA.prodMk_nhds hB)) hC
+
+-- The Loewner order on `F →L[𝕜] F` is a star order for the real algebra structure obtained by
+-- restricting scalars; it identifies resolutions of the identity as orthogonal families.
+attribute [local instance] ContinuousLinearMap.realAlgebra ContinuousLinearMap.realIsScalarTower
+
+/-- **The polynomial quasicommutator expansion on finite spectra.** Let `(P i)_{i ∈ s}` on `F` and
+`(Q j)_{j ∈ t}` on `E` be finite resolutions of the identity by orthogonal projections, with
+labels `a i` and `b j`, and let `‖q'(a i)‖ ≤ K` whenever `a i = b j`. At `∑ a i • P i` and
+`∑ b j • Q j` the quasicommutator expansion of `q` sends `T` to an operator of Schatten `p` gauge
+at most that of the off-diagonal divided-difference Schur multiplier
+`∑_{a i ≠ b j} (q(a i) - q(b j)) / (a i - b j) • P i T Q j`, plus `K ‖T‖_p`. -/
+theorem schattenGauge_quasicommutatorExpansion_sum_smul_sum_smul_le {ι κ : Type*}
+    {s : Finset ι} {t : Finset κ} {P : ι → F →L[𝕜] F} {Q : κ → E →L[𝕜] E}
+    (hP : ∀ i ∈ s, IsStarProjection (P i)) (hP1 : ∑ i ∈ s, P i = 1)
+    (hQ : ∀ j ∈ t, IsStarProjection (Q j)) (hQ1 : ∑ j ∈ t, Q j = 1) (a : ι → 𝕜) (b : κ → 𝕜)
+    (q : 𝕜[X]) {K : ℝ≥0}
+    (hq : ∀ i ∈ s, ∀ j ∈ t, a i = b j → ‖q.derivative.eval (a i)‖ ≤ K) (T : E →L[𝕜] F) :
+    schattenGauge p (q.quasicommutatorExpansion (∑ i ∈ s, a i • P i) (∑ j ∈ t, b j • Q j) T) ≤
+      schattenGauge p (∑ i ∈ s, ∑ j ∈ t, if a i ≠ b j then
+        ((q.eval (a i) - q.eval (b j)) / (a i - b j)) • P i ∘L T ∘L Q j else 0) +
+      K * schattenGauge p T := by
+  classical
+  -- Star projections summing to `1` are pairwise star-orthogonal.
+  have hPo := (isStarProjection_sum_iff hP).1 (hP1 ▸ .one _)
+  have hQo := (isStarProjection_sum_iff hQ).1 (hQ1 ▸ .one _)
+  -- On the finite index types `s` and `t` the projections are complete orthogonal idempotents.
+  have hPc := completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one
+    (fun i _ j hj hij ↦ (hPo ‹_› hj hij).mul_eq_zero' (hP j hj).isSelfAdjoint) hP1
+  have hQc := completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one
+    (fun i _ j hj hij ↦ (hQo ‹_› hj hij).mul_eq_zero' (hQ j hj).isSelfAdjoint) hQ1
+  -- The expansion is the Schur multiplier with the `dslope` symbol.
+  have hexp := q.quasicommutatorExpansion_sum_smul_sum_smul_eq_dslope hPc hQc
+    (fun i : s ↦ a i) (fun j : t ↦ b j) T
+  beta_reduce at hexp
+  have hsum : ∑ i : s, ∑ j : t, dslope (fun x ↦ q.eval x) (a i) (b j) • P i ∘L T ∘L Q j =
+      ∑ i ∈ s, ∑ j ∈ t, dslope (fun x ↦ q.eval x) (a i) (b j) • P i ∘L T ∘L Q j := by
+    rw [← sum_coe_sort s]
+    exact sum_congr rfl fun i _ ↦ sum_coe_sort t fun j ↦
+      dslope (fun x ↦ q.eval x) (a i) (b j) • P i ∘L T ∘L Q j
+  rw [sum_coe_sort s (fun i ↦ a i • P i), sum_coe_sort t (fun j ↦ b j • Q j), hsum] at hexp
+  -- Split the symbol into its off-diagonal part and the weights `q'(a i)` on the diagonal.
+  set c : ι → 𝕜 := fun i ↦ if ∃ j ∈ t, a i = b j then q.derivative.eval (a i) else 0
+  have hsplit : ∑ i ∈ s, ∑ j ∈ t, dslope (fun x ↦ q.eval x) (a i) (b j) • P i ∘L T ∘L Q j =
+      (∑ i ∈ s, ∑ j ∈ t, if a i ≠ b j then
+        ((q.eval (a i) - q.eval (b j)) / (a i - b j)) • P i ∘L T ∘L Q j else 0) +
+      ∑ i ∈ s, ∑ j ∈ t, if a i = b j then c i • P i ∘L T ∘L Q j else 0 := by
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun j hj ↦ ?_
+    by_cases h : a i = b j
+    · have hci : c i = q.derivative.eval (a i) := ite_eq_left ⟨j, hj, h⟩
+      rw [← h, dslope_same, Polynomial.deriv, hci]
+      simp
+    · rw [dslope_of_ne _ (Ne.symm h), slope_comm, slope_def_field]
+      simp [h]
+  have hc : ∀ i ∈ s, ‖c i‖ ≤ K := fun i hi ↦ by
+    by_cases h : ∃ j ∈ t, a i = b j
+    · obtain ⟨j, hj, hij⟩ := h
+      rw [show c i = q.derivative.eval (a i) from ite_eq_left ⟨j, hj, hij⟩]
+      exact hq i hi j hj hij
+    · rw [show c i = 0 from ite_eq_right h, norm_zero]
+      exact K.coe_nonneg
+  rw [hexp, hsplit]
+  exact (schattenGauge_add_le p _ _).trans (add_le_add_right
+    (schattenGauge_sum_sum_ite_eq_smul_comp_comp_le p hP hPo hQ hQo a b hc T) _)
 
 end TauCeti
