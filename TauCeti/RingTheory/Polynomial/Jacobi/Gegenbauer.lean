@@ -37,6 +37,9 @@ the expansion about `1`,
 hypergeometric form `C_n^{(λ)}(x) = (2λ)_n / n! ₂F₁(-n, n + 2λ; λ + 1/2; (1 - x)/2)` with the
 Pochhammer symbols multiplied out.
 
+The three-term recurrence (DLMF 18.9.1) is `Polynomial.gegenbauer_add_two`, and
+`Polynomial.map_gegenbauer` is the compatibility with ring homomorphisms.
+
 The comparison with symmetric Jacobi polynomials
 (`Polynomial.ascPochhammer_smeval_smul_gegenbauer`, DLMF 18.7.1) holds even when the
 normalizing factors are zero divisors. As in `Polynomial.jacobi_succ_contiguous_right`,
@@ -44,8 +47,8 @@ we compare derivatives and values at `1`. Over a field, `Polynomial.gegenbauer_e
 gives the usual quotient whenever the denominator is nonzero.
 
 Reference: NIST Digital Library of Mathematical Functions, equation 18.5.10 (the sum),
-Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.19 (the derivative)
-and 18.5.9 (the hypergeometric form), <https://dlmf.nist.gov/18>.
+Table 18.3.1 (the leading coefficient), Table 18.6.1 (the value at `1`), 18.9.1 (the recurrence),
+18.9.19 (the derivative) and 18.5.9 (the hypergeometric form), <https://dlmf.nist.gov/18>.
 -/
 
 public section
@@ -278,6 +281,50 @@ private theorem X_mul_derivative_gegenbauer (lam : R) (n : ℕ) :
     rw [coeff_gegenbauer_eq_zero_of_forall lam h,
       coeff_gegenbauer_eq_zero_of_forall lam (fun k hk ↦ h (k + 1) (by omega))]
     ring
+
+/-- The identity `C_{n+1}' = X C_n' + (n + 2λ) C_n`. -/
+private theorem derivative_gegenbauer_succ_eq (lam : R) (n : ℕ) :
+    derivative (gegenbauer lam (n + 1)) =
+      X * derivative (gegenbauer lam n) + C ((n : R) + 2 * lam) * gegenbauer lam n := by
+  rw [derivative_gegenbauer]
+  ext m
+  rw [coeff_add, coeff_C_mul, coeff_C_mul, coeff_X_mul_derivative]
+  by_cases h : ∃ k, n = m + 2 * k
+  · obtain ⟨k, rfl⟩ := h
+    rw [coeff_gegenbauer_add_two_mul, coeff_gegenbauer_add_two_mul]
+    simp only [Algebra.smul_def]
+    have hp := ascPochhammer_eval_succ (m + k) lam
+    push_cast at hp ⊢
+    linear_combination
+      2 * (-1 : R) ^ k * algebraMap ℚ R ((2 : ℚ) ^ m / (k ! * m !)) *
+        hp
+  · push Not at h
+    rw [coeff_gegenbauer_eq_zero_of_forall (lam + 1) h, coeff_gegenbauer_eq_zero_of_forall lam h]
+    ring
+
+/-- **Three-term recurrence** of the Gegenbauer polynomials (DLMF 18.9.1):
+`(n + 2) C_{n+2}^{(λ)} = 2 (n + 1 + λ) X C_{n+1}^{(λ)} - (n + 2λ) C_n^{(λ)}`. -/
+theorem gegenbauer_add_two (lam : R) (n : ℕ) :
+    C ((n : R) + 2) * gegenbauer lam (n + 2) =
+      C (2 * ((n : R) + 1 + lam)) * X * gegenbauer lam (n + 1) -
+        C ((n : R) + 2 * lam) * gegenbauer lam n := by
+  have h₁ := X_mul_derivative_gegenbauer lam (n + 1)
+  have h₂ := X_mul_derivative_gegenbauer lam n
+  have h₃ := derivative_gegenbauer_succ_eq lam (n + 1)
+  have h₄ := derivative_gegenbauer_succ_eq lam n
+  push_cast at h₁ h₃
+  simp only [map_add, map_mul, map_one, map_ofNat] at h₁ h₂ h₃ h₄ ⊢
+  linear_combination -h₁ + X * h₂ + X * h₃ - h₄
+
+/-- A ring homomorphism maps Gegenbauer polynomials to Gegenbauer polynomials. -/
+@[simp]
+theorem map_gegenbauer {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (lam : R) (n : ℕ) :
+    (gegenbauer lam n).map f = gegenbauer (f lam) n := by
+  have h (j : ℕ) : f ((ascPochhammer R j).eval lam) = (ascPochhammer S j).eval (f lam) := by
+    rw [← ascPochhammer_map f, eval_map, eval₂_hom]
+  simp only [gegenbauer_def, Polynomial.map_sum, Polynomial.map_smul, ← eval_eq_smeval, map_mul,
+    map_rat_smul, h, map_pow, map_neg, map_one, Polynomial.map_pow, Polynomial.map_mul, map_X,
+    map_ofNat, Polynomial.map_ofNat]
 
 /-- **Value at one**: `C_n^{(λ)}(1) = (2λ)_n / n!` (DLMF Table 18.6.1). -/
 @[simp]
