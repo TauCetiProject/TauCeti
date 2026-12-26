@@ -252,6 +252,17 @@ theorem braidOperator_symm_apply (i : ι) (x : U) :
     (braidOperator hgen i).symm (k D q y) = k D q (D.coreflection i y) := by
   simp [braidOperator_symm_apply]
 
+/-- `Tᵢ⁻¹(Kᵢ) = Kᵢ⁻¹`. -/
+@[simp] theorem braidOperator_symm_simpleK_self (i : ι) :
+    (braidOperator hgen i).symm (simpleK D q i) = simpleKInv D q i := by
+  rw [simpleK_def, braidOperator_symm_k, simpleKInv_def, D.coreflection_simpleTorus_self]
+
+/-- `Tᵢ⁻¹(Kᵢ⁻¹) = Kᵢ`. -/
+@[simp] theorem braidOperator_symm_simpleKInv_self (i : ι) :
+    (braidOperator hgen i).symm (simpleKInv D q i) = simpleK D q i := by
+  rw [simpleKInv_def, braidOperator_symm_k, simpleK_def, map_neg, D.coreflection_simpleTorus_self,
+    neg_neg]
+
 /-- `Tᵢ⁻¹(Eⱼ) = ∑_(r ≤ n) (-1)^r qᵢ^(-r) Eᵢ^(r) Eⱼ Eᵢ^(n-r)` for `j ≠ i`, `n = -aᵢⱼ`. -/
 theorem braidOperator_symm_e_of_ne {i j : ι} (hij : i ≠ j) :
     (braidOperator hgen i).symm (e D q j) = ∑ r ∈ range ((-D.cartan i j).toNat + 1),

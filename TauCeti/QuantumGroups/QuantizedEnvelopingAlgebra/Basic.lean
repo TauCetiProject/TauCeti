@@ -579,6 +579,40 @@ theorem positiveHalf_mul_k (y : Y)
         (fun i => q ^ D.pairing (D.root i) (-y)) v) := by
   rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k_neg, one_mul]
 
+/-- Moving `Kᵢ` to the right of an element of the positive half applies the scaling `θⱼ ↦ χ i j θⱼ`
+of the skew Leibniz rules. -/
+theorem simpleK_mul_positiveHalf (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleK D q i * positiveHalf D q v =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i) v) *
+        simpleK D q i := by
+  rw [simpleK_def, k_mul_positiveHalf, zpow_pairing_root_simpleTorus_eq_cartanBraiding]
+
+/-- Moving `Kᵢ` to the left of an element of the positive half applies the scaling
+`θⱼ ↦ (χ i j)⁻¹ θⱼ`. -/
+theorem positiveHalf_mul_simpleK (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    positiveHalf D q v * simpleK D q i =
+      simpleK D q i *
+        positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i)⁻¹ v) := by
+  rw [simpleK_def, positiveHalf_mul_k, ← zpow_pairing_root_simpleTorus_eq_cartanBraiding]
+  simp only [map_neg, zpow_neg]
+  rfl
+
+/-- Conjugating the positive half by `Kᵢ` applies the scaling `θⱼ ↦ χ i j θⱼ`. -/
+theorem simpleK_mul_positiveHalf_mul_simpleKInv (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleK D q i * positiveHalf D q v * simpleKInv D q i =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i) v) := by
+  rw [simpleK_mul_positiveHalf, mul_assoc, simpleK_mul_simpleKInv, mul_one]
+
+/-- Conjugating the positive half by `Kᵢ⁻¹` applies the scaling `θⱼ ↦ (χ i j)⁻¹ θⱼ`. -/
+theorem simpleKInv_mul_positiveHalf_mul_simpleK (i : ι)
+    (v : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
+    simpleKInv D q i * positiveHalf D q v * simpleK D q i =
+      positiveHalf D q (halfScale _ (cartanBraiding_symm D q) (cartanBraiding D q i)⁻¹ v) := by
+  rw [mul_assoc, positiveHalf_mul_simpleK, simpleKInv_mul_simpleK_assoc]
+
 /-- The commutator of a raising generator with an element of the negative half, in terms of
 the left and right skew derivatives of that element. -/
 theorem e_mul_negativeHalf_sub_negativeHalf_mul_e (i : ι)

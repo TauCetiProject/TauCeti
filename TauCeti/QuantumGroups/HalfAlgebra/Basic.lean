@@ -585,6 +585,31 @@ theorem halfRemoveRight_halfScale (i : I) (c : I → R) (x : Half χ hχ) :
   HalfQuotient.removeRight_scale _ _ _ c x
 
 variable {χ hχ} in
+/-- If `Lᵢ x = 0`, then `Lᵢᵐ (x y) = (σᵢᵐ x) (Lᵢᵐ y)`, where `σᵢ` is the scaling `θⱼ ↦ χᵢⱼ θⱼ`. -/
+theorem iterate_halfRemove_mul_of_left_eq_zero {i : I} {x : Half χ hχ}
+    (hx : halfRemove χ hχ i x = 0) (m : ℕ) (y : Half χ hχ) :
+    (halfRemove χ hχ i)^[m] (x * y) =
+      halfScale χ hχ (χ i ^ m) x * (halfRemove χ hχ i)^[m] y := by
+  induction m generalizing x y with
+  | zero => simp
+  | succ m ih =>
+    have hs : halfRemove χ hχ i (halfScale χ hχ (χ i) x) = 0 := by
+      rw [halfRemove_halfScale, hx, map_zero, smul_zero]
+    rw [Function.iterate_succ_apply, SigmaDerivation.leibniz, hx, zero_mul, add_zero, ih hs,
+      Function.iterate_succ_apply, ← AlgHom.comp_apply, halfScale_comp_halfScale, pow_succ]
+
+variable {χ hχ} in
+/-- If `Lᵢ y = 0`, then `Lᵢᵐ (x y) = (Lᵢᵐ x) y`. -/
+theorem iterate_halfRemove_mul_of_right_eq_zero {i : I} {y : Half χ hχ}
+    (hy : halfRemove χ hχ i y = 0) (m : ℕ) (x : Half χ hχ) :
+    (halfRemove χ hχ i)^[m] (x * y) = (halfRemove χ hχ i)^[m] x * y := by
+  induction m generalizing x with
+  | zero => rfl
+  | succ m ih =>
+    rw [Function.iterate_succ_apply, SigmaDerivation.leibniz, hy, mul_zero, zero_add, ih,
+      Function.iterate_succ_apply]
+
+variable {χ hχ} in
 /-- `Rᵢ(x θᵢⁿ⁺¹) = (1 + χᵢᵢ + ⋯ + χᵢᵢⁿ) x θᵢⁿ` if `Rᵢ x = 0`. -/
 theorem halfRemoveRight_mul_halfGenerator_pow_succ {i : I} {x : Half χ hχ}
     (hx : halfRemoveRight χ hχ i x = 0) (n : ℕ) :

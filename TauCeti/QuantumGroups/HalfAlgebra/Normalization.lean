@@ -203,6 +203,35 @@ theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
       c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
   simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
 
+/-- Left multiplication by `θᵢᵐ` is adjoint to the `m`-th power of the left skew derivative, times
+the `m`-th power of the generator norm. -/
+theorem halfPairingWithNorms_generator_pow_mul_left (i : I) (m : ℕ) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (halfGenerator χ hχ i ^ m * x) y =
+      c i ^ m * halfPairingWithNorms χ hχ c x ((halfRemove χ hχ i)^[m] y) := by
+  induction m generalizing y with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ', mul_assoc, halfPairingWithNorms_generator_mul_left, ih,
+      Function.iterate_succ_apply, pow_succ', mul_assoc]
+
+/-- Diagonal scalings are self-adjoint for every choice of norms. -/
+theorem halfPairingWithNorms_halfScale_left (d : I → R) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (halfScale χ hχ d x) y =
+      halfPairingWithNorms χ hχ c x (halfScale χ hχ d y) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
+  simp only [halfScale_halfMk, halfPairingWithNorms_halfMk, freePairingWithNorms_apply,
+    diagScale_comm c d, freePairing_diagScale_left χ d]
+
+/-- The adjoint of the skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ`, where `σᵢ` is the scaling
+`θⱼ ↦ χᵢⱼ θⱼ`: `(θᵢ x - σᵢ(x) θᵢ, y) = cᵢ ((x, Lᵢ y) - (σᵢ(x), Rᵢ y))`. -/
+theorem halfPairingWithNorms_halfAd_left (i : I) (x y : Half χ hχ) :
+    halfPairingWithNorms χ hχ c (halfAd χ hχ i x) y =
+      c i * (halfPairingWithNorms χ hχ c x (halfRemove χ hχ i y) -
+        halfPairingWithNorms χ hχ c (halfScale χ hχ (χ i) x) (halfRemoveRight χ hχ i y)) := by
+  rw [halfAd_apply, map_sub, LinearMap.sub_apply, halfPairingWithNorms_generator_mul_left,
+    halfPairingWithNorms_mul_generator_left, mul_sub]
+
 /-- **Changing the generator norms**: on the component of multidegree `ν`, the form with generator
 norms `c i` is `∏ᵢ cᵢ^(νᵢ)` times the form for which the generators have norm one. -/
 theorem halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
@@ -283,6 +312,62 @@ theorem lusztigHalfPairing_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ}
       (ν.prod fun i n => (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ ^ n) *
         halfPairing (cartanBraiding D q) (cartanBraiding_symm D q) x y := by
   rw [lusztigHalfPairing_def, halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece _ _ _ hx]
+
+section Adjunctions
+
+local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "θ" => halfGenerator (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "L" => halfRemove (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "R" => halfRemoveRight (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-- Lusztig's form is symmetric. -/
+theorem isSymm_lusztigHalfPairing : (D.lusztigHalfPairing q).IsSymm :=
+  isSymm_halfPairingWithNorms _ _ _
+
+/-- Pairing with the unit for Lusztig's form computes the augmentation. -/
+@[simp]
+theorem lusztigHalfPairing_one_left (y : H) :
+    D.lusztigHalfPairing q 1 y = halfAugmentation _ _ y :=
+  halfPairingWithNorms_one_left _ _ _ y
+
+/-- Pairing on the right with the unit for Lusztig's form computes the augmentation. -/
+@[simp]
+theorem lusztigHalfPairing_one_right (x : H) :
+    D.lusztigHalfPairing q x 1 = halfAugmentation _ _ x :=
+  halfPairingWithNorms_one_right _ _ _ x
+
+/-- For Lusztig's form, left multiplication by `θᵢ` is adjoint to `(1 - qᵢ⁻²)⁻¹ Lᵢ`. -/
+@[simp]
+theorem lusztigHalfPairing_generator_mul_left (i : I) (x y : H) :
+    D.lusztigHalfPairing q (θ i * x) y =
+      (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ * D.lusztigHalfPairing q x (L i y) :=
+  halfPairingWithNorms_generator_mul_left _ _ _ i x y
+
+/-- For Lusztig's form, right multiplication by `θᵢ` is adjoint to `(1 - qᵢ⁻²)⁻¹ Rᵢ`. -/
+theorem lusztigHalfPairing_mul_generator_left (i : I) (x y : H) :
+    D.lusztigHalfPairing q (x * θ i) y =
+      (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ * D.lusztigHalfPairing q x (R i y) :=
+  halfPairingWithNorms_mul_generator_left _ _ _ i x y
+
+/-- For Lusztig's form, left multiplication by `θᵢᵐ` is adjoint to `(1 - qᵢ⁻²)^(-m) Lᵢᵐ`. -/
+theorem lusztigHalfPairing_generator_pow_mul_left (i : I) (m : ℕ) (x y : H) :
+    D.lusztigHalfPairing q (θ i ^ m * x) y =
+      (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ ^ m * D.lusztigHalfPairing q x ((L i)^[m] y) :=
+  halfPairingWithNorms_generator_pow_mul_left _ _ _ i m x y
+
+/-- Diagonal scalings are self-adjoint for Lusztig's form. -/
+theorem lusztigHalfPairing_halfScale_left (d : I → K) (x y : H) :
+    D.lusztigHalfPairing q (halfScale _ _ d x) y = D.lusztigHalfPairing q x (halfScale _ _ d y) :=
+  halfPairingWithNorms_halfScale_left _ _ _ d x y
+
+/-- The adjoint of the skew commutator `x ↦ θᵢ x - σᵢ(x) θᵢ` for Lusztig's form. -/
+theorem lusztigHalfPairing_halfAd_left (i : I) (x y : H) :
+    D.lusztigHalfPairing q (halfAd _ _ i x) y = (1 - ((q ^ D.symmetrizer i) ^ 2)⁻¹)⁻¹ *
+      (D.lusztigHalfPairing q x (L i y) -
+        D.lusztigHalfPairing q (halfScale _ _ (cartanBraiding D q i) x) (R i y)) :=
+  halfPairingWithNorms_halfAd_left _ _ _ i x y
+
+end Adjunctions
 
 /-- The simple generators are orthogonal for Lusztig's form, with norms `(1 - qᵢ⁻²)⁻¹`. -/
 @[simp]
