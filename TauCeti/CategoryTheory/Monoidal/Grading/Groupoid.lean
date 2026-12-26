@@ -457,8 +457,9 @@ theorem SimpleClasses.toHom_coe (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleC
 
 namespace GroupoidGrading
 
-/-- The **universal grading** of a monoidal category with semisimple unit, by its universal grading
-groupoid. The degree of a simple class is the corresponding generator. -/
+/-- The **universal grading** of a monoidal category by its universal grading groupoid, if the
+tensor unit is semisimple and the tensor product is additive in each variable. The degree of a
+simple class is the corresponding generator. -/
 def universal (h1 : IsSemisimpleObject (𝟙_ C)) :
     GroupoidGrading C (UniversalGradingGroupoid C) where
   source S := (of C).obj (S.leftUnit h1)

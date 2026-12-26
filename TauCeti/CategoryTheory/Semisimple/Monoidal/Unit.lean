@@ -66,7 +66,8 @@ section Defs
 variable (C : Type u) [Category.{v} C] [HasZeroMorphisms C] [MonoidalCategory C]
 
 /-- A **unit constituent**: an isomorphism class of simple objects with a nonzero morphism to the
-tensor unit. If the unit is semisimple, these are the classes of its simple summands. -/
+tensor unit. If `C` is preadditive with kernels and the unit is semisimple, these are the classes
+of its simple summands, by `TauCeti.UnitConstituent.equivOfIso`. -/
 @[ext]
 structure UnitConstituent where
   /-- The underlying class of simple objects. -/
@@ -94,14 +95,14 @@ theorem UnitConstituent.ofHom_toSimpleClass {X : C} [Simple X] (j : X ⟶ 𝟙_ 
 namespace SimpleClasses
 
 /-- The unit constituent `E` is a **left unit** of the simple class `S`: the simple object `S` is a
-constituent of `E ⊗ S`. If the tensor unit is semisimple then `E ⊗ S ≅ S`, by
-`TauCeti.SimpleClasses.IsLeftUnit.nonempty_iso`. -/
+constituent of `E ⊗ S`. If `C` is preadditive with kernels and the tensor unit is semisimple then
+`E ⊗ S ≅ S`, by `TauCeti.SimpleClasses.IsLeftUnit.nonempty_iso`. -/
 def IsLeftUnit (E : UnitConstituent C) (S : SimpleClasses C) : Prop :=
   ∃ a : S.repr ⟶ E.repr ⊗ S.repr, a ≠ 0
 
 /-- The unit constituent `E` is a **right unit** of the simple class `S`: the simple object `S` is
-a constituent of `S ⊗ E`. If the tensor unit is semisimple then `S ⊗ E ≅ S`, by
-`TauCeti.SimpleClasses.IsRightUnit.nonempty_iso`. -/
+a constituent of `S ⊗ E`. If `C` is preadditive with kernels and the tensor unit is semisimple then
+`S ⊗ E ≅ S`, by `TauCeti.SimpleClasses.IsRightUnit.nonempty_iso`. -/
 def IsRightUnit (S : SimpleClasses C) (E : UnitConstituent C) : Prop :=
   ∃ a : S.repr ⟶ S.repr ⊗ E.repr, a ≠ 0
 
@@ -361,11 +362,13 @@ theorem existsUnique_isRightUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : Simple
     ⟨a ≫ S.repr ◁ e.inv, fun h ↦ ha ((cancel_mono (S.repr ◁ e.inv)).1 (h.trans zero_comp.symm))⟩
   exact ⟨_, h, fun F hF ↦ hF.unique h1 h⟩
 
-/-- The left unit of a simple class, for a semisimple tensor unit. -/
+/-- The left unit of a simple class, if the tensor unit is semisimple and the tensor product is
+additive in each variable. -/
 def leftUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) : UnitConstituent C :=
   (existsUnique_isLeftUnit h1 S).choose
 
-/-- The right unit of a simple class, for a semisimple tensor unit. -/
+/-- The right unit of a simple class, if the tensor unit is semisimple and the tensor product is
+additive in each variable. -/
 def rightUnit (h1 : IsSemisimpleObject (𝟙_ C)) (S : SimpleClasses C) : UnitConstituent C :=
   (existsUnique_isRightUnit h1 S).choose
 
