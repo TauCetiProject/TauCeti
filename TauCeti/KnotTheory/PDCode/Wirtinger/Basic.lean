@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PresentedGroup
+public import Mathlib.GroupTheory.SpecificGroups.Cyclic.Basic
 public import TauCeti.KnotTheory.PDCode.Visit
 
 /-!
@@ -72,7 +73,7 @@ variable {n : ℕ} (D : OrientedPDCode n)
 /-- The relators of the Wirtinger presentation, on the half-edges and the crossing-free
 components: the two ends of every arc agree, the over-strand continues through every crossing,
 and the outgoing under-strand is the incoming one conjugated by the over-strand. -/
-def wirtingerRels : Set (FreeGroup (Fin (4 * n) ⊕ Fin D.crossinglessComponentCount)) :=
+noncomputable noncomputable def wirtingerRels : Set (FreeGroup (Fin (4 * n) ⊕ Fin D.crossinglessComponentCount)) :=
   Set.range (fun h ↦ FreeGroup.of (.inl (D.edgePair.val h)) * (FreeGroup.of (.inl h))⁻¹) ∪
     Set.range (fun i ↦ FreeGroup.of (.inl (D.crossing i (D.overSlot i + 2))) *
       (FreeGroup.of (.inl (D.crossing i (D.overSlot i))))⁻¹) ∪
@@ -97,11 +98,11 @@ half-edge and one for each crossing-free component, subject to `wirtingerRels`. 
 abbrev WirtingerGroup : Type := PresentedGroup D.wirtingerRels
 
 /-- The meridian generator of a half-edge. -/
-def meridian (h : Fin (4 * n)) : D.WirtingerGroup :=
+noncomputable def meridian (h : Fin (4 * n)) : D.WirtingerGroup :=
   PresentedGroup.of (.inl h)
 
 /-- The meridian generator of a crossing-free component. -/
-def circleMeridian (j : Fin D.crossinglessComponentCount) : D.WirtingerGroup :=
+noncomputable def circleMeridian (j : Fin D.crossinglessComponentCount) : D.WirtingerGroup :=
   PresentedGroup.of (.inr j)
 
 /-- The generator of the presentation at a half-edge is its meridian. -/
@@ -144,7 +145,7 @@ variable {G : Type*} [Group G]
 /-- **The universal property of the Wirtinger group**: an assignment of group elements to the
 half-edges and the crossing-free components satisfying the three kinds of relations defines a
 homomorphism out of the Wirtinger group. -/
-def wirtingerLift (f : Fin (4 * n) → G) (g : Fin D.crossinglessComponentCount → G)
+noncomputable def wirtingerLift (f : Fin (4 * n) → G) (g : Fin D.crossinglessComponentCount → G)
     (hedge : ∀ h, f (D.edgePair.val h) = f h)
     (hover : ∀ i, f (D.crossing i (D.overSlot i + 2)) = f (D.crossing i (D.overSlot i)))
     (hunder : ∀ i, f (D.underOut i) =
