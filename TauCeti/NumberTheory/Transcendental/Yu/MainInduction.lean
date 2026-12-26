@@ -119,7 +119,7 @@ private theorem exp_div_mul_sum_intCast_mul_log_eq_algebraMap_mul_prod [Complete
   · exact prod_congr rfl fun j _ ↦ by rw [map_zpow₀, map_pow, hα₀]
   · refine prod_congr rfl fun j _ ↦ ?_
     rw [← map_pow, ← map_pow, ← map_mul, ← hγq, map_pow,
-      exp_log_pow_div_natCast hq (hγ j)]
+      exp_log_pow_div_natCast (by rintro rfl; exact hq (dvd_zero p)) (hγ j)]
 
 /-- **Yu's main inductive argument** (Yu 1990, Lemma 2.3). Let `F` be a number field with a
 finite place `w` and an embedding `σ : F →+* K` into the complete `p`-adic field `K` with

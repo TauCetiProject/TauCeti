@@ -609,16 +609,14 @@ theorem exp_log_div_natCast_pow {L : Type*} [NormedDivisionRing L] [NormedAlgebr
   rw [← exp_nsmul_of_norm_lt q (norm_log_div_natCast_lt hq hy), nsmul_eq_mul, mul_div_assoc',
     Nat.cast_comm, mul_div_cancel_right₀ _ hq0, exp_log_of_norm_sub_one_lt hy]
 
-/-- **The `q`-th root near `1` is unique.** For `q` not divisible by `p` and `‖y - 1‖ < r₀`, the
-`q`-th root `exp (log z / q)` of `z = y ^ q` is `y`, in every complete normed division ring over
-`ℚ_[p]`. -/
+/-- **The `q`-th root near `1` is unique.** For `q ≠ 0` and `‖y - 1‖ < r₀`, the `q`-th root
+`exp (log z / q)` of `z = y ^ q` is `y`, in every complete normed division ring over `ℚ_[p]`. -/
 theorem exp_log_pow_div_natCast {L : Type*} [NormedDivisionRing L] [NormedAlgebra ℚ_[p] L]
-    [CompleteSpace L] {q : ℕ} (hq : ¬ p ∣ q) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
+    [CompleteSpace L] {q : ℕ} (hq : q ≠ 0) {y : L} (hy : ‖y - 1‖ < amiceRadius p 0) :
     exp (log (y ^ q) / q) = y := by
   have := IsUltrametricDist.of_normedAlgebra ℚ_[p] (L := L)
-  have hq0 : (q : L) ≠ 0 := norm_ne_zero_iff.1 (by
-    rw [norm_natCast_eq_one_of_not_dvd hq]
-    exact one_ne_zero)
+  have := charZero_of_injective_algebraMap (algebraMap ℚ_[p] L).injective
+  have hq0 : (q : L) ≠ 0 := Nat.cast_ne_zero.2 hq
   have hlog : ‖log y‖ < amiceRadius p 0 := (norm_log_of_norm_sub_one_lt hy).trans_lt hy
   rw [← exp_log_of_norm_sub_one_lt hy, ← exp_nsmul_of_norm_lt q hlog,
     log_exp_of_norm_lt ((IsUltrametricDist.norm_nsmul_le _ _).trans_lt hlog), nsmul_eq_mul,
