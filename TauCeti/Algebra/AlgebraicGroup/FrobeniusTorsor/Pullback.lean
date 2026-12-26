@@ -39,6 +39,13 @@ Frobenius over a family of rings, one for each object of a category `C`, form a 
 * `TauCeti.FrobeniusTorsor.pseudofunctor H F φ`: the pseudofunctor of torsors with a Frobenius over
   the values of a functor `F` to commutative algebras with an endomorphism `φ`.
 
+## Main results
+
+* `TauCeti.FrobeniusTorsor.frobeniusIso_hom_naturality`: the isomorphism `P ≅ σ^* P` is natural.
+* `TauCeti.FrobeniusTorsor.frobeniusIso_pullback_hom`: it is compatible with pullback along `θ`.
+* `TauCeti.FrobeniusTorsor.pullbackComp_assoc`, `pullbackComp_id_left` and `pullbackComp_id_right`:
+  the coherence of the isomorphisms for composites and identities.
+
 ## References
 
 * R. Kottwitz, *Isocrystals with additional structure*, Compositio Math. 56 (1985), §1 and §3.
@@ -344,6 +351,12 @@ theorem isoPullback_hom_toPullback {Q : FrobeniusTorsor H σ'} (φ : SemilinearH
     (isoPullback φ h).hom.comorphism.toAlgHom ((P.toPullback θ h).toAlgHom a) = φ.toAlgHom a := by
   simp [isoPullback]
 
+@[simp]
+theorem isoPullback_inv_toAlgHom {Q : FrobeniusTorsor H σ'} (φ : SemilinearHom θ P Q)
+    (h : σ'.comp θ = θ.comp σ) (a : P.carrier) :
+    (isoPullback φ h).inv.comorphism.toAlgHom (φ.toAlgHom a) = (P.toPullback θ h).toAlgHom a := by
+  rw [← isoPullback_hom_toPullback φ h, inv_comorphism_hom_comorphism_apply]
+
 variable (P) in
 /-- **The Frobenius of a torsor as an isomorphism** `P ≅ σ^* P`. -/
 noncomputable def frobeniusIso : P ≅ P.pullback σ rfl :=
@@ -354,6 +367,12 @@ variable (P) in
 theorem frobeniusIso_hom_toPullback (a : P.carrier) :
     P.frobeniusIso.hom.comorphism.toAlgHom ((P.toPullback σ rfl).toAlgHom a) = P.frob a := by
   simp [frobeniusIso]
+
+variable (P) in
+/-- The inverse of the isomorphism `P ≅ σ^* P` on the values of the Frobenius of `P`. -/
+theorem frobeniusIso_inv_frob (a : P.carrier) :
+    P.frobeniusIso.inv.comorphism.toAlgHom (P.frob a) = (P.toPullback σ rfl).toAlgHom a := by
+  rw [← frobeniusIso_hom_toPullback, inv_comorphism_hom_comorphism_apply]
 
 end Universal
 
@@ -374,6 +393,8 @@ theorem pullbackMap_toPullback {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q)
       (P.toPullback θ h).toAlgHom (f.comorphism.toAlgHom a) := by
   simp [pullbackMap]
 
+-- `pullbackFunctor`, `pullbackIdIso` and `pullbackCompIso` are exposed because `@[simps]` proves its
+-- lemmas by `rfl`, and because the lemmas on `pseudofunctor` below do not typecheck otherwise.
 /-- **The pullback functor** along a map `θ : L → L'` that intertwines `σ` and `σ'`. -/
 @[simps, expose]
 noncomputable def pullbackFunctor (θ : L →ₐ[k] L') (h : σ'.comp θ = θ.comp σ) :
@@ -394,6 +415,12 @@ theorem pullbackId_hom_apply (P : FrobeniusTorsor H σ) {ι : L →ₐ[k] L} (h�
     (h : σ.comp ι = ι.comp σ) (a : P.carrier) :
     (P.pullbackId hι h).hom.comorphism.toAlgHom a = (P.toPullback ι h).toAlgHom a := by
   simp [pullbackId]
+
+@[simp]
+theorem pullbackId_inv_toPullback (P : FrobeniusTorsor H σ) {ι : L →ₐ[k] L}
+    (hι : ι = AlgHom.id k L) (h : σ.comp ι = ι.comp σ) (a : P.carrier) :
+    (P.pullbackId hι h).inv.comorphism.toAlgHom ((P.toPullback ι h).toAlgHom a) = a := by
+  rw [← pullbackId_hom_apply P hι h, inv_comorphism_hom_comorphism_apply]
 
 /-- The isomorphism of the pullback along the identity with the given torsor is natural. -/
 @[reassoc]
@@ -416,6 +443,14 @@ theorem pullbackComp_hom_toPullback (P : FrobeniusTorsor H σ) (h : σ'.comp θ 
         (((P.pullback θ h).toPullback θ' h').toAlgHom ((P.toPullback θ h).toAlgHom a)) =
       (P.toPullback θ'' h'').toAlgHom a := by
   simp [pullbackComp]
+
+@[simp]
+theorem pullbackComp_inv_toPullback (P : FrobeniusTorsor H σ) (h : σ'.comp θ = θ.comp σ)
+    (h' : σ''.comp θ' = θ'.comp σ') (h'' : σ''.comp θ'' = θ''.comp σ) (hθ : θ'.comp θ = θ'')
+    (a : P.carrier) :
+    (P.pullbackComp h h' h'' hθ).inv.comorphism.toAlgHom ((P.toPullback θ'' h'').toAlgHom a) =
+      ((P.pullback θ h).toPullback θ' h').toAlgHom ((P.toPullback θ h).toAlgHom a) := by
+  rw [← pullbackComp_hom_toPullback P h h' h'' hθ, inv_comorphism_hom_comorphism_apply]
 
 /-- Two maps to an iterated pullback are equal if they agree on the coordinate ring of `P`. -/
 theorem hom_pullback_pullback_ext {P : FrobeniusTorsor H σ} {h : σ'.comp θ = θ.comp σ}
@@ -440,6 +475,22 @@ theorem pullbackComp_hom_naturality {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q)
       (P.pullbackComp h h' h'' hθ).hom ≫ pullbackMap (pullbackMap f θ h) θ' h' :=
   hom_pullback_pullback_ext fun a ↦ by simp
 
+/-- The isomorphism `P ≅ σ^* P` given by the Frobenius is natural in `P`. -/
+@[reassoc]
+theorem frobeniusIso_hom_naturality {P Q : FrobeniusTorsor H σ} (f : P ⟶ Q) :
+    f ≫ Q.frobeniusIso.hom = P.frobeniusIso.hom ≫ pullbackMap f σ rfl :=
+  Hom.ext (SemilinearHom.pullback_ext fun a ↦ by simp)
+
+/-- **The pullback of the isomorphism `P ≅ σ^* P` is that of the pullback of `P`.** The two are
+compared by the isomorphisms of `θ^* σ^* P` and `σ'^* θ^* P` with the pullback along the composite
+`θ ∘ σ = σ' ∘ θ`. -/
+theorem frobeniusIso_pullback_hom (P : FrobeniusTorsor H σ) (h : σ'.comp θ = θ.comp σ)
+    {ρ : L →ₐ[k] L'} (hρ : σ'.comp ρ = ρ.comp σ) (hθ : θ.comp σ = ρ) :
+    (P.pullback θ h).frobeniusIso.hom =
+      pullbackMap P.frobeniusIso.hom θ h ≫ (P.pullbackComp rfl h hρ hθ).inv ≫
+        (P.pullbackComp h rfl hρ (h.trans hθ)).hom :=
+  hom_pullback_pullback_ext fun a ↦ by simp
+
 /-- The two isomorphisms from the pullback along a threefold composite to the threefold iterated
 pullback agree. -/
 theorem pullbackComp_assoc {L₃ : Type u} [CommRing L₃] [Algebra k L₃] {σ₃ : L₃ →ₐ[k] L₃}
@@ -460,13 +511,16 @@ theorem pullbackComp_assoc {L₃ : Type u} [CommRing L₃] [Algebra k L₃] {σ�
     | mul l a => simp
     | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- The pullback along the identity followed by `θ` is the pullback along `θ`. -/
+/-- **Left unit coherence.** The isomorphism of the pullback along `θ` with the pullback along the
+identity followed by `θ`, composed with the pullback along `θ` of the isomorphism `pullbackId`, is
+the identity. -/
 theorem pullbackComp_id_left (P : FrobeniusTorsor H σ) {ι : L →ₐ[k] L} (hι : ι = AlgHom.id k L)
     (h₀ : σ.comp ι = ι.comp σ) (h : σ'.comp θ = θ.comp σ) (e : θ.comp ι = θ) :
     (P.pullbackComp h₀ h h e).hom ≫ pullbackMap (P.pullbackId hι h₀).hom θ h = 𝟙 _ :=
   Hom.ext (SemilinearHom.pullback_ext fun a ↦ by simp)
 
-/-- The pullback along `θ` followed by the identity is the pullback along `θ`. -/
+/-- **Right unit coherence.** The isomorphism of the pullback along `θ` with the pullback along `θ`
+followed by the identity, composed with the isomorphism `pullbackId`, is the identity. -/
 theorem pullbackComp_id_right (P : FrobeniusTorsor H σ) {ι : L' →ₐ[k] L'}
     (hι : ι = AlgHom.id k L') (h : σ'.comp θ = θ.comp σ) (h₀ : σ'.comp ι = ι.comp σ')
     (e : ι.comp θ = θ) :

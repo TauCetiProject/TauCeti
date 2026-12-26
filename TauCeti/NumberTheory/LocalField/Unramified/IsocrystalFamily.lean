@@ -23,8 +23,9 @@ along maps of perfect algebras, and they form a pseudofunctor
 `TauCeti.MaxUnramifiedCompletion.isocrystalPrestack`, with groupoids as values.
 
 Let `R` be the residue field of `Breve E`, an algebraic closure of `𝔽_q`. Then `L_R` is
-`Breve E` and `σ_R` is the arithmetic Frobenius. So the families over `R` are the `G`-isocrystals of
-Kottwitz.
+`Breve E` and `σ_R` is the arithmetic Frobenius. So the families over `R` are the `G`-torsors over
+`Breve E` with a Frobenius. For a linear algebraic group `G`, these correspond to the isocrystals
+with `G`-structure of Kottwitz by the Tannakian formalism, which is not used here.
 
 ## Main definitions
 
@@ -166,7 +167,7 @@ theorem geometricPointResidueEquiv_apply (a : 𝓀[Breve E]) :
     geometricPointResidueEquiv E a = a :=
   (rfl)
 
-/-- **The coefficient ring of a geometric point is `Breve E`.** -/
+/-- **The coefficient ring `L_R` at the residue field `R` of `Breve E` is `Breve E`.** -/
 noncomputable def coefficientEquiv :
     (coefficientFunctor.{u, u} π).obj (geometricPoint E) ≃ₐ[E] Breve E :=
   (isStrictLift_comp_ghostComponent π (geometricPointResidueEquiv E)).tensorEquiv
@@ -184,6 +185,7 @@ theorem coefficientEquiv_tmul (c : E) (x : RamifiedWittVector π
   exact IsStrictLift.tensorEquiv_tmul _ c x
 
 /-- The isomorphism `L_R ≃ Breve E` carries the Frobenius to the arithmetic Frobenius. -/
+@[simp]
 theorem coefficientEquiv_frobenius
     (x : (coefficientFunctor.{u, u} π).obj (geometricPoint E)) :
     coefficientEquiv π (((coefficientFrobenius π).app (geometricPoint E)).hom x) =

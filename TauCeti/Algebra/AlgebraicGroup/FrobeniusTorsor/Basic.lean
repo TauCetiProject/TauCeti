@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Groupoid
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois.Torsor
 
+import TauCeti.Algebra.Coalgebra.Comodule.Inverse
+
 /-!
 # Torsors with a Frobenius
 
@@ -181,17 +183,14 @@ theorem bijective {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k 
 noncomputable def symm {P Q : FrobeniusTorsor H σ} (φ : SemilinearHom (AlgHom.id k L) P Q) :
     SemilinearHom (AlgHom.id k L) Q P :=
   let e := AlgEquiv.ofBijective φ.toAlgHom φ.bijective
-  have he (a : P.carrier) : e a = φ.toAlgHom a := AlgEquiv.ofBijective_apply ..
+  let ψ := ComoduleAlgebra.toComoduleHom φ.toAlgHom φ.coact_map
+  have hψ : ψ.toLinearMap = e.toLinearMap :=
+    LinearMap.ext (ComoduleAlgebra.toComoduleHom_apply φ.toAlgHom φ.coact_map)
   { toAlgHom := e.symm.toAlgHom
     map_algebraMap l := e.symm_apply_eq.2 (φ.map_algebraMap l).symm
-    coact_map a := by
-      obtain ⟨a, rfl⟩ := e.surjective a
-      have h : e.symm.toAlgHom.comp φ.toAlgHom = AlgHom.id k _ := AlgHom.ext e.symm_apply_apply
-      calc
-        _ = Comodule.coact a := congrArg _ (e.symm_apply_apply a)
-        _ = Algebra.TensorProduct.map (e.symm.toAlgHom.comp φ.toAlgHom)
-            ((AlgHom.id k H).comp (AlgHom.id k H)) (Comodule.coact a) := by simp [h]
-        _ = _ := by rw [Algebra.TensorProduct.map_comp, AlgHom.comp_apply, ← φ.coact_map, he]
+    coact_map := ComoduleAlgebra.coact_apply_of_toLinearMap_eq
+      (f := ⟨e.symm.toLinearMap, ψ.map_coact_of_comp_eq_id
+        (hψ ▸ LinearMap.ext e.symm_apply_apply) (hψ ▸ LinearMap.ext e.apply_symm_apply)⟩) rfl
     map_frob a := by
       obtain ⟨a, rfl⟩ := e.surjective a
       refine e.symm_apply_eq.2 ((φ.map_frob a).symm.trans ?_)
@@ -247,6 +246,24 @@ theorem comorphism_id : Hom.comorphism (𝟙 P) = .id P :=
 theorem comorphism_comp (f : P ⟶ Q) (g : Q ⟶ S) :
     (f ≫ g).comorphism = f.comorphism.comp g.comorphism (AlgHom.id_comp _) :=
   (rfl)
+
+/-- The maps of coordinate rings of the two directions of an isomorphism are inverse to each
+other. -/
+@[simp]
+theorem inv_comorphism_hom_comorphism_apply (e : P ≅ Q) (a : Q.carrier) :
+    e.inv.comorphism.toAlgHom (e.hom.comorphism.toAlgHom a) = a := by
+  have h := congr(($e.inv_hom_id).comorphism.toAlgHom a)
+  rw [comorphism_comp] at h
+  simpa using h
+
+/-- The maps of coordinate rings of the two directions of an isomorphism are inverse to each
+other. -/
+@[simp]
+theorem hom_comorphism_inv_comorphism_apply (e : P ≅ Q) (a : P.carrier) :
+    e.hom.comorphism.toAlgHom (e.inv.comorphism.toAlgHom a) = a := by
+  have h := congr(($e.hom_inv_id).comorphism.toAlgHom a)
+  rw [comorphism_comp] at h
+  simpa using h
 
 @[simp]
 theorem comorphism_inv (f : P ⟶ Q) : (inv f).comorphism = f.comorphism.symm := by

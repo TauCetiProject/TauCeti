@@ -263,7 +263,7 @@ end Tensor
 
 end IsStrictLift
 
-/-! ### `Breve E` as the Witt vectors of an algebra isomorphic to its residue field -/
+/-! ### The Witt vectors of an algebra isomorphic to the residue field of `Breve E` -/
 
 namespace MaxUnramifiedCompletion
 
