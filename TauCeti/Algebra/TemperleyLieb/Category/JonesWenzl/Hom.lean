@@ -35,12 +35,16 @@ killed by the last cap. Here `a ≥ 2`, so `δ = [2]` is a unit.
 ## Main results
 
 * `TauCeti.TLCat.jonesWenzlHom_comp_tensorHom_jonesWenzlHom`,
-  `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_jonesWenzlHom`: `f_(a+b)` absorbs `f_a ⊗ f_b`.
+  `TauCeti.TLCat.tensorHom_jonesWenzlHom_comp_jonesWenzlHom`: `f_(a+b)` absorbs `f_a ⊗ f_b` when
+  `[1], …, [a + b]` are units.
 * `TauCeti.TLCat.eq_jonesWenzlHom_of_comp_asHom_e_eq_zero`,
-  `TauCeti.TLCat.eq_jonesWenzlHom_of_asHom_e_comp_eq_zero`: the characterization of `f_n` among the
-  endomorphisms of `of n` by the generators that kill it.
+  `TauCeti.TLCat.eq_jonesWenzlHom_of_asHom_e_comp_eq_zero`: when `[1], …, [n]` are units, `f_n` is
+  the only endomorphism `g` of `of n` with `f_n ≫ g = f_n` which is killed by every generator placed
+  after it, and the only one with `g ≫ f_n = f_n` which is killed by every generator placed before
+  it.
 * `TauCeti.TLCat.jonesWenzlHom_comp_eq_zero`, `TauCeti.TLCat.comp_jonesWenzlHom_eq_zero`: the
-  vanishing of `f_a` followed by a morphism to fewer points, and its mirror image.
+  vanishing of `f_a` followed by a morphism to fewer points when `[1], …, [a]` are units, and its
+  mirror image.
 * `TauCeti.TLCat.comp_map_jonesWenzlHom`, `TauCeti.TLCat.map_jonesWenzlHom_comp`: a morphism killed
   by the generators is fixed by `f_n`, also after a linear functor.
 * `TauCeti.TLCat.jonesWenzlObj_hom_eq_zero`: `Hom(X_a, X_b) = 0` for `a ≠ b`.
