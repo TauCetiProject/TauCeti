@@ -42,8 +42,9 @@ the place of the rank-one computation with tensor products in Kashiwara's argume
 * `TauCeti.TwoSidedBoson.exists_isCoord_iff_mem_span`, `TauCeti.TwoSidedBoson.IsCoord.unique`: the
   vectors with coordinates are those in the span of the left strings of degree `n`, and the
   coordinates are unique if `c ≠ 0` and `[m]!`, `[n]!` are not zero.
-* `TauCeti.TwoSidedBoson.flip_mem_span`: for a vector `c` of weight `m`, if `κ_(m+1) = 0` and
-  `[n]! ≠ 0`, the right strings of degree `n` are in the span of the left strings of degree `n`.
+* `TauCeti.TwoSidedBoson.flip_dividedLeft_adString_mem_span`: for a vector `c` of weight `m`, if
+  `κ_(m+1) = 0` and `[n]! ≠ 0`, the right strings of degree `n` are in the span of the left strings
+  of degree `n`.
 * `TauCeti.TwoSidedBoson.flip_adString_eq_zero`: `κ_(m+1) = 0` implies `κ*_(m+1) = 0`, for every
   `p`.
 * `TauCeti.TwoSidedBoson.exists_isCoord_sub_mem_coeSubmodule`: the comparison of the left and the
@@ -133,9 +134,8 @@ variable {m k : ℕ} {G : ℕ → ℕ → ℕ → K} {b t : ℕ}
 private theorem transition_mem_of_lt (hG : IsTransition (algebraMap A K a) m G)
     (h0 : algebraMap A K a ≠ 0) (ha : a ∈ IsLocalRing.maximalIdeal A)
     (ih : ∀ b t s, t ≤ m → b + t = k → G b t s - (if s = min b (m - t) then 1 else 0) ∈ 𝔪)
-    (ht : t ≤ m) (hn : b + t = k + 1) {s : ℕ} (hs : s ≤ k)
-    (hlt : s < min b (m - t)) : G b t s ∈ 𝔪 := by
-  rw [hG.left b t s k hn hs (by omega)]
+    (hn : b + t = k + 1) {s : ℕ} (hlt : s < min b (m - t)) : G b t s ∈ 𝔪 := by
+  rw [hG.left b t s k hn (by omega) (by omega)]
   refine add_mem ?_ ?_
   · split_ifs with h
     · simp
@@ -144,13 +144,13 @@ private theorem transition_mem_of_lt (hG : IsTransition (algebraMap A K a) m G)
         (ih b (t - 1) s (by omega) (by omega))
   · split_ifs with h
     · simp
-    · exact mul_mem_of_sub_ite_mem ha (self h0 _) (by omega) (ih (b - 1) t s ht (by omega))
+    · exact mul_mem_of_sub_ite_mem ha (self h0 _) (by omega) (ih (b - 1) t s (by omega) (by omega))
 
 /-- The diagonal coefficient in total degree at most `m`. -/
 private theorem transition_diag_sub_one_mem (hG : IsTransition (algebraMap A K a) m G)
     (h0 : algebraMap A K a ≠ 0) (ha : a ∈ IsLocalRing.maximalIdeal A)
     (ih : ∀ b t s, t ≤ m → b + t = k → G b t s - (if s = min b (m - t) then 1 else 0) ∈ 𝔪)
-    (ht : t ≤ m) (hn : b + t = k + 1) (hkm : k < m) : G b t b - 1 ∈ 𝔪 := by
+    (hn : b + t = k + 1) (hkm : k < m) : G b t b - 1 ∈ 𝔪 := by
   rcases b with _ | b
   · have h := ih 0 (t - 1) 0 (by omega) (by omega)
     have hu : HasLeadingZPow a 0 (1 - algebraMap A K a ^ (2 * ((m : ℤ) - t + 1))) :=
@@ -160,9 +160,9 @@ private theorem transition_diag_sub_one_mem (hG : IsTransition (algebraMap A K a
   · have hu : HasLeadingZPow a 0 (1 - algebraMap A K a ^ (2 * ((m : ℤ) - b))) :=
       (self h0 _).one_sub ha (by omega)
     have h := hG.right (b + 1) t b k hn (by omega) (by omega)
-    have h1 := ih b t b ht (by omega)
+    have h1 := ih b t b (by omega) (by omega)
     have h2 := (self h0 ((m : ℤ) - k)).mul_mem_coeSubmodule (by omega)
-      (transition_mem_of_lt hG h0 ha ih ht hn (s := b) (by omega) (by omega))
+      (transition_mem_of_lt hG h0 ha ih hn (s := b) (by omega))
     have h3 := sub_mem h1 h2
     rw [ite_eq_left (by omega), sub_right_comm] at h3
     simp only [Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false, Nat.add_sub_cancel,
@@ -174,21 +174,21 @@ private theorem transition_diag_sub_one_mem (hG : IsTransition (algebraMap A K a
 private theorem transition_add_sub_mem (hG : IsTransition (algebraMap A K a) m G)
     (h0 : algebraMap A K a ≠ 0) (ha : a ∈ IsLocalRing.maximalIdeal A)
     (ih : ∀ b t s, t ≤ m → b + t = k → G b t s - (if s = min b (m - t) then 1 else 0) ∈ 𝔪)
-    (ht : t ≤ m) (hn : b + t = k + 1) (hkm : k < m) (j : ℕ)
-    (h1 : b + j ≤ k + 1) (h2 : b + j ≤ m) : G b t (b + j) - (if j = 0 then 1 else 0) ∈ 𝔪 := by
+    (hn : b + t = k + 1) (hkm : k < m) (j : ℕ) (hj : b + j ≤ k + 1) :
+    G b t (b + j) - (if j = 0 then 1 else 0) ∈ 𝔪 := by
   induction j with
-  | zero => simpa using transition_diag_sub_one_mem hG h0 ha ih ht hn hkm
+  | zero => simpa using transition_diag_sub_one_mem hG h0 ha ih hn hkm
   | succ j ihj =>
     have hu : HasLeadingZPow a 0 (1 - algebraMap A K a ^ (2 * ((m : ℤ) - (b + j : ℕ)))) :=
       (self h0 _).one_sub ha (by omega)
     refine sub_ite_mem_of_mul hu ?_
     rw [ite_eq_right j.succ_ne_zero, sub_zero, ← add_assoc,
       hG.right b t (b + j) k hn (by omega) (by omega)]
-    refine sub_mem ?_
-      (mul_mem_of_sub_ite_mem ha (self h0 _) (by omega) (ihj (by omega) (by omega)))
+    refine sub_mem ?_ (mul_mem_of_sub_ite_mem ha (self h0 _) (by omega) (ihj (by omega)))
     split_ifs with hb
     · simp
-    · exact mul_mem_of_sub_ite_mem ha (self h0 _) (by omega) (ih (b - 1) t (b + j) ht (by omega))
+    · exact mul_mem_of_sub_ite_mem ha (self h0 _) (by omega)
+        (ih (b - 1) t (b + j) (by omega) (by omega))
 
 /-- For `p ≠ 0`, in total degree above `m`, the coefficient `s ≤ m` in terms of the total degree
 below and of the coefficient `s + 1`. -/
@@ -264,11 +264,11 @@ private theorem IsTransition.sub_mem {m : ℕ} {G : ℕ → ℕ → ℕ → K}
       exact zero_mem _
     rcases lt_or_ge s (min b (m - t)) with h | h
     · rw [ite_eq_right h.ne, sub_zero]
-      exact transition_mem_of_lt hG h0 ha ih ht hn (by omega) h
+      exact transition_mem_of_lt hG h0 ha ih hn h
     rcases lt_or_ge k m with hkm | hkm
     · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le (show b ≤ s by omega)
       rw [show min b (m - t) = b by omega]
-      simpa using transition_add_sub_mem hG h0 ha ih ht hn hkm j hsk hsm
+      simpa using transition_add_sub_mem hG h0 ha ih hn hkm j hsk
     · rw [show min b (m - t) = m - t by omega] at h ⊢
       exact transition_sub_mem_of_le hG h0 ha ih ht hn hkm hsm h
 
@@ -376,7 +376,7 @@ private theorem mulRight_mem_span (hS : M.scale c = p ^ (m : ℤ) • c)
 
 /-- If `c` has weight `m`, `κ_(m+1) = 0` and `[b + t]! ≠ 0`, the right string `r^(b) κ*_t` is in
 the span of the left strings `l^(b+t-s) κ_s` of the same degree. -/
-theorem flip_mem_span (hS : M.scale c = p ^ (m : ℤ) • c)
+theorem flip_dividedLeft_adString_mem_span (hS : M.scale c = p ^ (m : ℤ) • c)
     (hm : M.adString c (m + 1) = 0) {b t : ℕ}
     (hn : quantumFactorial p (b + t) ≠ 0) :
     M.flip.dividedLeft b (M.flip.adString c t) ∈
@@ -432,7 +432,8 @@ theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
       LinearMap.zero_apply]
   by_cases hc0 : c = 0
   · rw [hc0, adString_zero_left]
-  have hmem := flip_mem_span hc.scale_eq hm (b := 0) (t := m + 1) (by rwa [zero_add])
+  have hmem := flip_dividedLeft_adString_mem_span hc.scale_eq hm (b := 0) (t := m + 1)
+    (by rwa [zero_add])
   rw [dividedLeft_zero, zero_add] at hmem
   obtain ⟨g, hg⟩ := exists_isCoord_iff_mem_span.2 hmem
   have h : M.removeLeft (M.flip.adString c (m + 1)) = 0 := by
@@ -448,26 +449,25 @@ theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
 
 omit hc
 
-variable (hp : IsGenericQuantumParameter p)
-include hp
-
-/-- The operator `R` on a right string. -/
-private theorem removeRight_flip (hR : M.removeRight c = 0) (b t : ℕ) :
+/-- The operator `R` on a right string of degree `b + t`, if `[b + t]! ≠ 0`. -/
+private theorem removeRight_flip_dividedLeft_adString (hR : M.removeRight c = 0) {b t : ℕ}
+    (hn : quantumFactorial p (b + t) ≠ 0) :
     M.removeRight (M.flip.dividedLeft b (M.flip.adString c t)) =
       p ^ (1 - b : ℤ) •
         if b = 0 then 0 else M.flip.dividedLeft (b - 1) (M.flip.adString c t) := by
   rw [← flip_removeLeft] at hR ⊢
   rcases b with _ | b
   · simpa using removeLeft_adString hR t
-  · have h := removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1)) hR t
+  · rw [Nat.add_right_comm] at hn
+    have h := removeLeft_stringVec_succ hn hR t
     rw [stringVec_add_self b t, Nat.add_right_comm, stringVec_add_self (b + 1) t] at h
     rw [ite_eq_right b.succ_ne_zero, Nat.add_sub_cancel]
     refine h.trans ?_
     congr 2; push_cast; ring
 
-/-- The operator `L` on a right string. -/
-private theorem removeLeft_flip (hL : M.removeLeft c = 0) (hS : M.scale c = p ^ (m : ℤ) • c)
-    (b t : ℕ) :
+/-- The operator `L` on a right string of degree `b + t`, if `[b + t]! ≠ 0`. -/
+private theorem removeLeft_flip_dividedLeft_adString (hL : M.removeLeft c = 0)
+    (hS : M.scale c = p ^ (m : ℤ) • c) {b t : ℕ} (hn : quantumFactorial p (b + t) ≠ 0) :
     M.removeLeft (M.flip.dividedLeft b (M.flip.adString c t)) =
       (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) •
           (if t = 0 then 0 else M.flip.dividedLeft b (M.flip.adString c (t - 1))) +
@@ -478,13 +478,12 @@ private theorem removeLeft_flip (hL : M.removeLeft c = 0) (hS : M.scale c = p ^ 
   rcases t with _ | t
   · rcases b with _ | b
     · simpa using hL
-    · have h := removeRight_stringVec_zero (quantumFactorial_ne_zero hp (b + 1)) hL hS
+    · have h := removeRight_stringVec_zero hn hL hS
       rw [stringVec_of_le b.zero_le, stringVec_of_le (b + 1).zero_le] at h
       refine h.trans ?_
       rw [ite_eq_left rfl, smul_zero, zero_add, ite_eq_right b.succ_ne_zero]
       congr 2; push_cast; ring
-  · have h := removeRight_stringVec_succ (quantumFactorial_ne_zero hp (b + t + 1)) hL hS
-      t
+  · have h := removeRight_stringVec_succ (k := b + t) hn hL hS t
     rw [stringVec_add_self b t, Nat.add_assoc, stringVec_add_self b (t + 1)] at h
     refine h.trans ?_
     rw [ite_eq_right t.succ_ne_zero, Nat.add_sub_cancel]
@@ -510,10 +509,11 @@ variable {M : TwoSidedBoson p V} {m : ℕ} {c : V}
 
 section Recursion
 
-variable (hc : M.IsPrimitive m c) (hp : IsGenericQuantumParameter p) (hc0 : c ≠ 0)
+variable (hc : M.IsPrimitive m c) (hm : quantumFactorial p m ≠ 0) (hc0 : c ≠ 0)
   {G : ℕ → ℕ → ℕ → K}
   (hG : ∀ b t, IsCoord M m c (b + t) (G b t) (M.flip.dividedLeft b (M.flip.adString c t)))
-  {b t s k : ℕ} (hk : b + t = k + 1) (hs : s ≤ k) (hsm : s ≤ m)
+  {b t s k : ℕ} (hk : b + t = k + 1) (hn : quantumFactorial p (k + 1) ≠ 0) (hs : s ≤ k)
+  (hsm : s ≤ m)
 
 include hG hk in
 private theorem isCoord_pred_left :
@@ -533,18 +533,17 @@ private theorem isCoord_pred_right :
   · have := hG b (t - 1)
     rwa [show b + (t - 1) = k by omega] at this
 
-include hc hp hc0 hG hk hs hsm
+include hc hm hc0 hG hk hn hs hsm
 
 /-- The recursion for the coordinates that comes from the left removal operator. -/
 private theorem isCoord_left : G b t s = p ^ ((b : ℤ) - s) * (1 - p ^ (2 * ((m : ℤ) - t + 1))) *
       (if t = 0 then 0 else G b (t - 1) s) +
     p ^ ((m : ℤ) - t - s) * (if b = 0 then 0 else G (b - 1) t s) := by
-  have h0 := hp.ne_zero
-  have h := removeLeft_flip hp hc.removeLeft_eq_zero hc.scale_eq b t
+  have h0 := ne_zero_of_quantumFactorial_ne_zero k.succ_ne_zero hn
+  have h := removeLeft_flip_dividedLeft_adString hc.removeLeft_eq_zero hc.scale_eq (hk ▸ hn)
   rw [(hG b t).eq_sum, hk] at h
-  simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (k + 1))
-    hc.removeLeft_eq_zero, smul_smul] at h
-  have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
+  simp only [map_sum, map_smul, removeLeft_stringVec_succ hn hc.removeLeft_eq_zero, smul_smul] at h
+  have h2 := coord_eq hc hm (quantumFactorial_ne_zero_of_le k.le_succ hn) hc0
     (f := fun s => G b t s * p ^ ((s : ℤ) - k)) (h.trans
       (((isCoord_pred_right hG hk).smul _).add ((isCoord_pred_left hG hk).smul _)).eq_sum) hsm hs
   simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ite_apply, Pi.zero_apply] at h2
@@ -558,16 +557,14 @@ private theorem isCoord_left : G b t s = p ^ ((b : ℤ) - s) * (1 - p ^ (2 * ((m
 private theorem isCoord_right : (1 - p ^ (2 * ((m : ℤ) - s))) * G b t (s + 1) =
     p ^ ((s : ℤ) + 1 - b) * (if b = 0 then 0 else G (b - 1) t s) -
       p ^ ((m : ℤ) - k) * G b t s := by
-  have h0 := hp.ne_zero
-  have h := removeRight_flip hp hc.removeRight_eq_zero b t
+  have h0 := ne_zero_of_quantumFactorial_ne_zero k.succ_ne_zero hn
+  have h := removeRight_flip_dividedLeft_adString hc.removeRight_eq_zero (hk ▸ hn)
   rw [(hG b t).eq_sum, hk, sum_range_succ'] at h
   simp only [map_add, map_sum, map_smul,
-    removeRight_stringVec_succ (quantumFactorial_ne_zero hp (k + 1)) hc.removeRight_eq_zero
-      hc.scale_eq,
-    removeRight_stringVec_zero (quantumFactorial_ne_zero hp (k + 1)) hc.removeRight_eq_zero
-      hc.scale_eq, smul_add, smul_smul,
+    removeRight_stringVec_succ hn hc.removeRight_eq_zero hc.scale_eq,
+    removeRight_stringVec_zero hn hc.removeRight_eq_zero hc.scale_eq, smul_add, smul_smul,
     sum_add_distrib] at h
-  have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
+  have h2 := coord_eq hc hm (quantumFactorial_ne_zero_of_le k.le_succ hn) hc0
     (f := fun s => G b t (s + 1) * (p ^ (-s : ℤ) * (1 - p ^ (2 * ((m : ℤ) - s)))) +
       G b t s * p ^ ((m : ℤ) - s - k))
     (Eq.trans ?_ (h.trans ((isCoord_pred_left hG hk).smul _).eq_sum)) hsm hs
@@ -590,7 +587,7 @@ end Recursion
 /-- For `p = 0` the divided powers `l^(n)`, `r^(n)` and the vectors `κ_n`, `κ*_n` vanish for
 `n > 0`, so that both families consist of `c` in degree `0` and of zero vectors in positive
 degree. -/
-private theorem flip_eq_stringVec_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (ht : t ≤ m) :
+private theorem flip_dividedLeft_adString_eq_stringVec_of_eq_zero (h0 : p = 0) (b t : ℕ) :
     M.flip.dividedLeft b (M.flip.adString c t) =
       M.stringVec c (b + t) (min b (m - t)) := by
   subst h0
@@ -631,19 +628,21 @@ theorem exists_isCoord_sub_mem_coeSubmodule
   by_cases hc0 : c = 0
   · exact hsingle (by simp [hc0])
   by_cases h0 : p = 0
-  · exact hsingle (flip_eq_stringVec_of_eq_zero h0 b ht)
+  · exact hsingle (flip_dividedLeft_adString_eq_stringVec_of_eq_zero h0 b t)
   obtain ⟨a, ha, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hpA
   have hp := isGenericQuantumParameter_map_of_mem_maximalIdeal h0 ha
   choose G hG using fun b t => exists_isCoord_iff_mem_span.2
-    (flip_mem_span hc.scale_eq hm (quantumFactorial_ne_zero hp (b + t)))
+    (flip_dividedLeft_adString_mem_span hc.scale_eq hm (quantumFactorial_ne_zero hp (b + t)))
   refine ⟨G b t, hG b t, fun s => IsTransition.sub_mem ⟨?_, ?_, ?_, ?_, ?_⟩ h0 ha b t s ht⟩
   · have h := (hG 0 0).unique hc (quantumFactorial_ne_zero hp m) (n := 0) (by simp) hc0
       (by simpa [stringVec_of_le] using isCoord_stringVec M c (n := 0) le_rfl m.zero_le)
     rw [h, Pi.single_eq_same]
   · exact fun b t => (hG b t).eq_zero_of_lt
   · exact fun b t => (hG b t).eq_zero_of_weight_lt
-  · exact fun b t s k hk hs hsm => isCoord_left hc hp hc0 hG hk hs hsm
-  · exact fun b t s k hk hs hsm => isCoord_right hc hp hc0 hG hk hs hsm
+  · exact fun b t s k hk hs hsm => isCoord_left hc (quantumFactorial_ne_zero hp m) hc0 hG hk
+      (quantumFactorial_ne_zero hp _) hs hsm
+  · exact fun b t s k hk hs hsm => isCoord_right hc (quantumFactorial_ne_zero hp m) hc0 hG hk
+      (quantumFactorial_ne_zero hp _) hs hsm
 
 end Main
 
