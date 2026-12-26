@@ -15,9 +15,11 @@ import TauCeti.Data.Multiset.Sort
 /-!
 # Cyclic gaps of angles
 
-Points `θ₁ ≤ ⋯ ≤ θ_N` of `ℝ`, read as angles modulo `2π`, cut the circle into `N` arcs. Their
+Angles `θ₁ ≤ ⋯ ≤ θ_N` in one half-open period of length `2π` cut the circle into `N` arcs. Their
 lengths are the *cyclic gaps* `θ₂ - θ₁, …, θ_N - θ_{N-1}` together with the wrap-around gap
-`θ₁ + 2π - θ_N`. Repeated angles are kept, so they give zero gaps. These gaps are the input to the
+`θ₁ + 2π - θ_N`. Repeated angles are kept, so they give zero gaps. The gaps are defined by the same
+formula for arbitrary reals, but outside one period they need not be arc lengths, and the
+wrap-around gap can be negative. For angles in one period, these gaps are the input to the
 nearest-neighbour spacing statistics of eigenangles, as used by Lipnowski and Tsimerman to compare
 the Frobenius eigenangles of abelian varieties over finite fields with random-matrix laws.
 

@@ -30,7 +30,8 @@ spacings are compared with random-matrix predictions through `Multiset.spacingMe
   with multiplicity.
 * `Polynomial.mem_Ico_of_mem_eigenangles`: every eigenangle lies in `[0, 2π)`.
 * `Polynomial.eigenangles_mul`, `Polynomial.eigenangles_pow`, `Polynomial.eigenangles_X_sub_C`:
-  eigenangles of products, powers and linear factors, with multiplicities added.
+  the eigenangles of a nonzero product (multiplicities added), of an `n`-th power (multiplicities
+  multiplied by `n`) and of a linear factor.
 -/
 
 public section

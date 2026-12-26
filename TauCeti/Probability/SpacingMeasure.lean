@@ -177,7 +177,8 @@ theorem two_mul_sub_one_div_card_le_measureReal_spacingMeasure_singleton_zero {�
   refine le_trans ?_ (ENNReal.toReal_mono (measure_ne_top _ _) hle)
   rw [ENNReal.toReal_div, ENNReal.toReal_natCast, ENNReal.toReal_natCast]
   refine div_le_div_of_nonneg_right ?_ (Nat.cast_nonneg _)
-  have hcount := θ.count_sub_one_add_count_sub_one_le_card_sub_card_toFinset hst
+  have hcount := θ.sum_count_sub_one_le_card_sub_card_toFinset {s, t}
+  rw [Finset.sum_pair hst] at hcount
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · simp only [Nat.cast_zero]
     linarith [Nat.cast_nonneg (α := ℝ) (card θ - θ.toFinset.card)]

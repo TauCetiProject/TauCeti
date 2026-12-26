@@ -63,8 +63,8 @@ disjoint block sums.
   bounded above by the sum over its nonnegative part.
 * `Multiset.card_sub_card_toFinset`: the entries of a multiset beyond the first copy of each
   distinct entry number `∑ a ∈ s.toFinset, (s.count a - 1)`.
-* `Multiset.count_sub_one_add_count_sub_one_le_card_sub_card_toFinset`: two distinct entries of
-  multiplicities `m` and `m'` account for at least `(m - 1) + (m' - 1)` of them.
+* `Multiset.sum_count_sub_one_le_card_sub_card_toFinset`: the elements of any finset `t` account
+  for at least `∑ a ∈ t, (s.count a - 1)` of them.
 -/
 
 public section
@@ -267,13 +267,13 @@ theorem card_sub_card_toFinset (s : Multiset α) :
   rw [← s.toFinset_sum_count_eq, s.toFinset.card_eq_sum_ones,
     ← Finset.sum_tsub_distrib _ (by simp [one_le_count_iff_mem])]
 
-/-- Two distinct entries of a multiset, of multiplicities `m` and `m'`, account for at least
-`(m - 1) + (m' - 1)` of its entries beyond the first copy of each distinct entry. -/
-theorem count_sub_one_add_count_sub_one_le_card_sub_card_toFinset (s : Multiset α) {a b : α}
-    (hab : a ≠ b) : (s.count a - 1) + (s.count b - 1) ≤ card s - s.toFinset.card := by
-  rw [card_sub_card_toFinset, ← Finset.sum_pair hab (f := fun x ↦ s.count x - 1)]
-  calc ∑ x ∈ {a, b}, (s.count x - 1)
-      ≤ ∑ x ∈ s.toFinset ∪ {a, b}, (s.count x - 1) :=
+/-- The multiplicities minus one of the elements of any finset `t` add up to at most the number of
+entries of the multiset `s` beyond the first copy of each distinct entry. -/
+theorem sum_count_sub_one_le_card_sub_card_toFinset (s : Multiset α) (t : Finset α) :
+    ∑ a ∈ t, (s.count a - 1) ≤ card s - s.toFinset.card := by
+  rw [card_sub_card_toFinset]
+  calc ∑ x ∈ t, (s.count x - 1)
+      ≤ ∑ x ∈ s.toFinset ∪ t, (s.count x - 1) :=
         Finset.sum_le_sum_of_subset Finset.subset_union_right
     _ = ∑ x ∈ s.toFinset, (s.count x - 1) :=
         (Finset.sum_subset Finset.subset_union_left fun x _ hx ↦ by
