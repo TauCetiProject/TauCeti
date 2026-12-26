@@ -93,6 +93,8 @@ space with an additive Haar measure.
 
 ## Main results
 
+* `TauCeti.gagliardoNirenbergExponent` and `TauCeti.holderTriple_gagliardoNirenbergExponent`: the
+  intermediate exponents `(n / (k p))⁻¹` and their Hölder triples.
 * `ContDiff.eLpNorm_fderiv_apply_sq_le`: the one-step inequality
   `‖∂ᵥU‖_q ^ 2 ≤ (q - 1) ‖U‖_a ‖∂ᵥ²U‖_b` for `2 ≤ q < ∞`.
 * `TauCeti.exists_eLpNorm_iteratedFDeriv_le`: the Gagliardo–Nirenberg inequality.
@@ -119,6 +121,43 @@ open Filter MeasureTheory
 open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
+
+section Exponents
+
+/-- The Lebesgue exponent `(n / (k p))⁻¹` of the `n`-th derivative in the Gagliardo–Nirenberg
+inequality between `L^∞` and the `k`-th derivative in `L^p`; it is `∞` for `n = 0` and
+`k p / n` otherwise. -/
+public noncomputable def gagliardoNirenbergExponent (k : ℕ) (p : ℝ) (n : ℕ) : ℝ≥0∞ :=
+  (ENNReal.ofReal (n / (k * p)))⁻¹
+
+/-- At order `0`, the Gagliardo–Nirenberg exponent is `∞`. -/
+@[simp]
+theorem gagliardoNirenbergExponent_zero (k : ℕ) (p : ℝ) :
+    gagliardoNirenbergExponent k p 0 = ∞ := by
+  simp [gagliardoNirenbergExponent]
+
+/-- At positive order `n`, with `k * p > 0`, the Gagliardo–Nirenberg exponent is `k p / n`. -/
+theorem gagliardoNirenbergExponent_of_pos {k n : ℕ} {p : ℝ} (hkp : 0 < k * p) (hn : 0 < n) :
+    gagliardoNirenbergExponent k p n = ENNReal.ofReal (k * p / n) := by
+  rw [gagliardoNirenbergExponent,
+    ← ENNReal.ofReal_inv_of_pos (div_pos (by exact_mod_cast hn) hkp), inv_div]
+
+/-- Adjacent Gagliardo–Nirenberg exponents of orders `m` and `m + 2` form a Hölder triple with
+half the exponent of order `m + 1`. -/
+theorem holderTriple_gagliardoNirenbergExponent {k : ℕ} {p : ℝ} (hkp : 0 < k * p) (m : ℕ) :
+    ENNReal.HolderTriple (gagliardoNirenbergExponent k p m)
+      (gagliardoNirenbergExponent k p (m + 2))
+      (ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2)) := by
+  constructor
+  rw [gagliardoNirenbergExponent, gagliardoNirenbergExponent, inv_inv, inv_inv,
+    ← ENNReal.ofReal_add (by positivity) (by positivity),
+    ← ENNReal.ofReal_inv_of_pos (by positivity)]
+  congr 1
+  push_cast
+  field_simp
+  ring
+
+end Exponents
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -353,47 +392,23 @@ section GagliardoNirenberg
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- The Lebesgue exponent `(n / (k p))⁻¹` of the `n`-th derivative in the Gagliardo–Nirenberg
-inequality between `L^∞` and the `k`-th derivative in `L^p`; it is `∞` for `n = 0` and
-`k p / n` otherwise. -/
-private noncomputable def gnExponent (k : ℕ) (p : ℝ) (n : ℕ) : ℝ≥0∞ :=
-  (ENNReal.ofReal (n / (k * p)))⁻¹
-
-private theorem gnExponent_zero (k : ℕ) (p : ℝ) : gnExponent k p 0 = ∞ := by
-  simp [gnExponent]
-
-private theorem gnExponent_of_pos {k n : ℕ} {p : ℝ} (hkp : 0 < k * p) (hn : 0 < n) :
-    gnExponent k p n = ENNReal.ofReal (k * p / n) := by
-  rw [gnExponent, ← ENNReal.ofReal_inv_of_pos (div_pos (by exact_mod_cast hn) hkp), inv_div]
-
-private theorem holderTriple_gnExponent {k : ℕ} {p : ℝ} (hkp : 0 < k * p) (m : ℕ) :
-    ENNReal.HolderTriple (gnExponent k p m) (gnExponent k p (m + 2))
-      (ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2)) := by
-  constructor
-  rw [gnExponent, gnExponent, inv_inv, inv_inv, ← ENNReal.ofReal_add (by positivity)
-    (by positivity), ← ENNReal.ofReal_inv_of_pos (by positivity)]
-  congr 1
-  push_cast
-  field_simp
-  ring
-
-
-private theorem one_lt_gnExponent {k : ℕ} {p : ℝ} (hp : 1 < p) {n : ℕ} (hnk : n ≤ k) :
-    1 < gnExponent k p n := by
+private theorem one_lt_gagliardoNirenbergExponent {k : ℕ} {p : ℝ} (hp : 1 < p) {n : ℕ}
+    (hnk : n ≤ k) : 1 < gagliardoNirenbergExponent k p n := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [gnExponent_zero]
+  · simp
   have hk : (0 : ℝ) < k := by exact_mod_cast hn.trans_le hnk
-  rw [gnExponent_of_pos (by positivity) hn, ← ENNReal.ofReal_one]
+  rw [gagliardoNirenbergExponent_of_pos (by positivity) hn, ← ENNReal.ofReal_one]
   refine (ENNReal.ofReal_lt_ofReal_iff (by positivity)).2 ?_
   rw [lt_div_iff₀ (by exact_mod_cast hn)]
   have : (n : ℝ) ≤ k := by exact_mod_cast hnk
   nlinarith
 
-/-- The exponent `gnExponent k p (m + 1)` is twice the exponent of the Hölder triple
-`holderTriple_gnExponent`. -/
-private theorem ofReal_div_two_mul_two_eq_gnExponent {k : ℕ} {p : ℝ} (hkp : 0 < k * p) (m : ℕ) :
-    ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2) * 2 = gnExponent k p (m + 1) := by
-  rw [gnExponent_of_pos hkp (Nat.succ_pos m), ← ENNReal.ofReal_ofNat 2,
+/-- The exponent `gagliardoNirenbergExponent k p (m + 1)` is twice the exponent of the Hölder
+triple `holderTriple_gagliardoNirenbergExponent`. -/
+private theorem ofReal_div_two_mul_two_eq_gagliardoNirenbergExponent {k : ℕ} {p : ℝ}
+    (hkp : 0 < k * p) (m : ℕ) :
+    ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2) * 2 = gagliardoNirenbergExponent k p (m + 1) := by
+  rw [gagliardoNirenbergExponent_of_pos hkp (Nat.succ_pos m), ← ENNReal.ofReal_ofNat 2,
     ← ENNReal.ofReal_mul (by positivity)]
   congr 1
   ring
@@ -425,9 +440,9 @@ order `n`: they satisfy `a n ^ 2 ≤ c a (n - 1) a (n + 1)`, hence
 `a j ^ k ≤ c ^ (j (k - j) k / 2) a 0 ^ (k - j) a k ^ j`. -/
 private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < p) (k : ℕ) :
     ∃ c : ℝ, 1 ≤ c ∧ ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u → ∀ j ≤ k,
-      (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ^ k ≤
+      (eLpNorm (iteratedFDeriv ℝ j u) (gagliardoNirenbergExponent k p j) μ).toReal ^ k ≤
         c ^ (j * (k - j) * k / 2) * (eLpNorm u ∞ μ).toReal ^ (k - j) *
-          (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ j := by
+          (eLpNorm (iteratedFDeriv ℝ k u) (gagliardoNirenbergExponent k p k) μ).toReal ^ j := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · refine ⟨1, le_rfl, fun u _ _ j hj ↦ ?_⟩
     obtain rfl : j = 0 := by omega
@@ -435,22 +450,24 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < 
   have hkp : 0 < (k : ℝ) * p := mul_pos (by exact_mod_cast hk) (by linarith)
   have hstep (m : ℕ) (hm : m + 2 ≤ k) : ∃ C : ℝ≥0, ∀ u : E → F, ContDiff ℝ k u →
       HasCompactSupport u →
-      eLpNorm (iteratedFDeriv ℝ (m + 1) u) (gnExponent k p (m + 1)) μ ^ 2 ≤
-        C * eLpNorm (iteratedFDeriv ℝ m u) (gnExponent k p m) μ *
-          eLpNorm (iteratedFDeriv ℝ (m + 2) u) (gnExponent k p (m + 2)) μ := by
-    have := holderTriple_gnExponent hkp m
+      eLpNorm (iteratedFDeriv ℝ (m + 1) u) (gagliardoNirenbergExponent k p (m + 1)) μ ^ 2 ≤
+        C * eLpNorm (iteratedFDeriv ℝ m u) (gagliardoNirenbergExponent k p m) μ *
+          eLpNorm (iteratedFDeriv ℝ (m + 2) u) (gagliardoNirenbergExponent k p (m + 2)) μ := by
+    have := holderTriple_gagliardoNirenbergExponent hkp m
     obtain ⟨C, hC⟩ := exists_eLpNorm_iteratedFDeriv_succ_sq_le (μ := μ) (F := F)
       (s := ENNReal.ofReal (k * p / (m + 1 : ℕ) / 2))
-      (one_lt_gnExponent (k := k) (n := m) hp (by omega))
-      (one_lt_gnExponent (k := k) (n := m + 2) hp hm) m
+      (one_lt_gagliardoNirenbergExponent (k := k) (n := m) hp (by omega))
+      (one_lt_gagliardoNirenbergExponent (k := k) (n := m + 2) hp hm) m
     refine ⟨C, fun u hu hc ↦ ?_⟩
-    rw [← ofReal_div_two_mul_two_eq_gnExponent hkp m]
+    rw [← ofReal_div_two_mul_two_eq_gagliardoNirenbergExponent hkp m]
     exact hC u hu hc hm
   choose! C hC using hstep
   refine ⟨1 + ∑ m ∈ Finset.range k, (C m : ℝ), le_add_of_nonneg_right (by positivity),
     fun u hu hc j hj ↦ ?_⟩
-  set a : ℕ → ℝ := fun n ↦ (eLpNorm (iteratedFDeriv ℝ n u) (gnExponent k p n) μ).toReal
-  have hfin (n : ℕ) (hn : n ≤ k) : eLpNorm (iteratedFDeriv ℝ n u) (gnExponent k p n) μ ≠ ∞ :=
+  set a : ℕ → ℝ := fun n ↦
+    (eLpNorm (iteratedFDeriv ℝ n u) (gagliardoNirenbergExponent k p n) μ).toReal
+  have hfin (n : ℕ) (hn : n ≤ k) :
+      eLpNorm (iteratedFDeriv ℝ n u) (gagliardoNirenbergExponent k p n) μ ≠ ∞ :=
     (hu.memLp_iteratedFDeriv_of_hasCompactSupport (by exact_mod_cast hn) hc).eLpNorm_ne_top
   have hrec (n : ℕ) (hn : 0 < n) (hnk : n < k) :
       a n ^ 2 ≤ (1 + ∑ m ∈ Finset.range k, (C m : ℝ)) * a (n - 1) * a (n + 1) := by
@@ -467,7 +484,7 @@ private theorem exists_toReal_eLpNorm_iteratedFDeriv_pow_le {p : ℝ} (hp : 1 < 
       _ ≤ _ := le_add_of_nonneg_left zero_le_one
   have h := pow_le_mul_pow_mul_pow_of_sq_le_mul (a := a) (by positivity)
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg hrec hj
-  simpa only [a, gnExponent_zero, eLpNorm_iteratedFDeriv_zero] using h
+  simpa only [a, gagliardoNirenbergExponent_zero, eLpNorm_iteratedFDeriv_zero] using h
 
 /-- Taking `k`-th roots in a geometric bound `x ^ k ≤ D ^ k A ^ (k - j) B ^ j`. -/
 private theorem le_mul_rpow_mul_rpow_of_pow_le {j k : ℕ} (hk : k ≠ 0) (hjk : j ≤ k) {x A B D : ℝ}
@@ -491,11 +508,12 @@ private theorem le_ofReal_mul_rpow_mul_rpow {X A B : ℝ≥0∞} {C s t : ℝ} (
       (by positivity), ← ENNReal.ofReal_mul' (by positivity)]
   exact ENNReal.ofReal_le_ofReal h
 
-/-- The exponent `q` with `k / q = j / p` is the exponent `gnExponent k p j`. -/
-private theorem eq_gnExponent {p q : ℝ≥0∞} (hp : p ≠ ∞) (hp0 : p ≠ 0) {j k : ℕ} (hk : k ≠ 0)
-    (hq : (k : ℝ≥0∞) * q⁻¹ = j * p⁻¹) : q = gnExponent k p.toReal j := by
+/-- The exponent `q` with `k / q = j / p` is the exponent `gagliardoNirenbergExponent k p j`. -/
+private theorem eq_gagliardoNirenbergExponent {p q : ℝ≥0∞} (hp : p ≠ ∞) (hp0 : p ≠ 0) {j k : ℕ}
+    (hk : k ≠ 0) (hq : (k : ℝ≥0∞) * q⁻¹ = j * p⁻¹) :
+    q = gagliardoNirenbergExponent k p.toReal j := by
   have hpr : 0 < p.toReal := ENNReal.toReal_pos hp0 hp
-  rw [← inv_inv q, gnExponent, inv_inj]
+  rw [← inv_inv q, gagliardoNirenbergExponent, inv_inj]
   refine (ENNReal.mul_right_inj (a := (k : ℝ≥0∞)) (by exact_mod_cast hk) (by simp)).1 ?_
   have hpinv : p⁻¹ = ENNReal.ofReal p.toReal⁻¹ := by
     rw [ENNReal.ofReal_inv_of_pos hpr, ENNReal.ofReal_toReal hp]
@@ -506,13 +524,14 @@ private theorem eq_gnExponent {p q : ℝ≥0∞} (hp : p ≠ ∞) (hp0 : p ≠ 0
   field_simp
 
 /-- The Gagliardo–Nirenberg inequality for the `toReal` values of the norms, with the exponent
-`gnExponent k p j = k p / j` of `D^j u`. -/
+`gagliardoNirenbergExponent k p j = k p / j` of `D^j u`. -/
 private theorem exists_toReal_eLpNorm_iteratedFDeriv_le {p : ℝ} (hp : 1 < p) {j k : ℕ}
     (hk : k ≠ 0) (hjk : j ≤ k) :
     ∃ C : ℝ, ∀ u : E → F, ContDiff ℝ k u → HasCompactSupport u →
-      (eLpNorm (iteratedFDeriv ℝ j u) (gnExponent k p j) μ).toReal ≤
+      (eLpNorm (iteratedFDeriv ℝ j u) (gagliardoNirenbergExponent k p j) μ).toReal ≤
         C * (eLpNorm u ∞ μ).toReal ^ (1 - (j : ℝ) / k) *
-          (eLpNorm (iteratedFDeriv ℝ k u) (gnExponent k p k) μ).toReal ^ ((j : ℝ) / k) := by
+          (eLpNorm (iteratedFDeriv ℝ k u) (gagliardoNirenbergExponent k p k) μ).toReal ^
+            ((j : ℝ) / k) := by
   obtain ⟨c, hc, hlog⟩ := exists_toReal_eLpNorm_iteratedFDeriv_pow_le (μ := μ) (F := F) hp k
   refine ⟨c ^ (j * (k - j)), fun u hu huc ↦ le_mul_rpow_mul_rpow_of_pow_le hk hjk
     ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg (by positivity) ?_⟩
@@ -538,12 +557,12 @@ theorem exists_eLpNorm_iteratedFDeriv_le {p q : ℝ≥0∞} (hp : 1 < p) (hp' : 
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
   have hpr : 1 < p.toReal := by simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp').2 hp
   have hkpos : (0 : ℝ) < k := by exact_mod_cast Nat.pos_of_ne_zero hk
-  have hgk : gnExponent k p.toReal k = p := by
-    rw [gnExponent_of_pos (by positivity) (Nat.pos_of_ne_zero hk), mul_div_cancel_left₀ _
-      hkpos.ne', ENNReal.ofReal_toReal hp']
+  have hgk : gagliardoNirenbergExponent k p.toReal k = p := by
+    rw [gagliardoNirenbergExponent_of_pos (by positivity) (Nat.pos_of_ne_zero hk),
+      mul_div_cancel_left₀ _ hkpos.ne', ENNReal.ofReal_toReal hp']
   obtain ⟨C, hGN⟩ := exists_toReal_eLpNorm_iteratedFDeriv_le (μ := μ) (F := F) hpr hk hjk
   refine ⟨C.toNNReal, fun u hu hc ↦ ?_⟩
-  rw [eq_gnExponent hp' hp0 hk hq, ENNReal.ofNNReal_toNNReal]
+  rw [eq_gagliardoNirenbergExponent hp' hp0 hk hq, ENNReal.ofNNReal_toNNReal]
   conv_rhs => rw [← hgk]
   refine le_ofReal_mul_rpow_mul_rpow ?_ ?_ ?_ (by
     rw [sub_nonneg, div_le_one hkpos]; exact_mod_cast hjk) (by positivity) (hGN u hu hc)
