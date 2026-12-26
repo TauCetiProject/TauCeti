@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import TauCeti.NumberTheory.ModularForms.Terry.UnitaryVectorPetersson.Basic
+
+public import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
 
 /-!
 # Analytic bounds for unitary vector-valued Petersson pairings
@@ -43,13 +44,14 @@ original finite-dimensional ambient norm. -/
       simp)
     (fun x y z ↦ by simp)
     (fun r x y ↦ by simp [Complex.real_smul])
-  let BcInner : V →ₗ[ℝ] V →L[ℝ] ℂ :=
-    (LinearMap.toContinuousLinearMap : (V →ₗ[ℝ] ℂ) ≃ₗ[ℝ] V →L[ℝ] ℂ).toLinearMap.comp B
-  exact LinearMap.toContinuousLinearMap BcInner
+  exact B.toContinuousBilinearMap
 
 @[simp]
 theorem InvariantHermitianData.formRCLM_apply [FiniteDimensional ℂ V]
-    (H : InvariantHermitianData Γ V) (x y : V) : H.formRCLM x y = H.form x y := rfl
+    (H : InvariantHermitianData Γ V) (x y : V) : H.formRCLM x y = H.form x y := by
+  unfold formRCLM
+  rw [LinearMap.toContinuousBilinearMap_apply]
+  rfl
 
 /-- Continuity of the supplied form after two continuous finite-dimensional inputs. -/
 theorem InvariantHermitianData.continuous_form_comp [FiniteDimensional ℂ V]
@@ -74,14 +76,8 @@ norm induced by `H`. -/
 theorem InvariantHermitianData.exists_form_norm_bound [FiniteDimensional ℂ V]
     (H : InvariantHermitianData Γ V) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x y : V, ‖H.form x y‖ ≤ C * ‖x‖ * ‖y‖ := by
-  let Bc := H.formRCLM
-  refine ⟨‖Bc‖, norm_nonneg Bc, fun x y ↦ ?_⟩
-  calc
-    ‖H.form x y‖ = ‖Bc x y‖ := rfl
-    _ ≤ ‖Bc x‖ * ‖y‖ := (Bc x).le_opNorm y
-    _ ≤ (‖Bc‖ * ‖x‖) * ‖y‖ := by
-      exact mul_le_mul_of_nonneg_right (Bc.le_opNorm x) (norm_nonneg y)
-    _ = ‖Bc‖ * ‖x‖ * ‖y‖ := rfl
+  refine ⟨‖H.formRCLM‖, norm_nonneg H.formRCLM, fun x y ↦ ?_⟩
+  simpa only [H.formRCLM_apply] using H.formRCLM.le_opNorm₂ x y
 
 /-- The positive quadratic form has a strictly positive lower constant and a finite upper
 constant on the unit sphere of the original norm.  In dimension zero the sphere is empty. -/

@@ -11,6 +11,8 @@ public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
+
 /-!
 # Spectral expansions of unitary vector-valued cusp functions
 
@@ -50,36 +52,23 @@ theorem norm_eigenvalue_action (γ : Γ) {μ : ℂ} {x : V} (hx0 : x ≠ 0)
   have hsq : ‖μ‖ ^ 2 = 1 := mul_right_cancel₀ hq.ne' (by simpa using hμ)
   nlinarith [norm_nonneg μ]
 
-/-- A unit complex eigenvalue has a real principal shift.  The half-open phase convention can
-later be moved to `[0,1)` by an integral Laurent reindexing. -/
-theorem exists_principalPhase_of_norm_eq_one {μ : ℂ} (hμ : ‖μ‖ = 1) :
-    ∃ α : ℝ, -(1 / 2 : ℝ) < α ∧ α ≤ 1 / 2 ∧
-      Complex.exp (((2 * Real.pi * α : ℝ) : ℂ) * I) = μ := by
-  have htwoPi : 0 < 2 * Real.pi := mul_pos (by norm_num) Real.pi_pos
-  refine ⟨μ.arg / (2 * Real.pi), ?_, ?_, ?_⟩
-  · exact (lt_div_iff₀ htwoPi).2 (by nlinarith [Complex.neg_pi_lt_arg μ])
-  · exact (div_le_iff₀ htwoPi).2 (by nlinarith [Complex.arg_le_pi μ])
-  · have hexp := Complex.norm_mul_exp_arg_mul_I μ
-    rw [hμ, Complex.ofReal_one, one_mul] at hexp
-    convert hexp using 1
-    congr 2
-    push_cast
-    field_simp [Real.pi_ne_zero]
-
-/-- The principal phase can be reindexed into `[0,1)`, which is the convention in which the
-actual exponents of the shifted Laurent expansion are `n + α`. -/
+/-- A unit complex eigenvalue has a shift in `[0,1)`, the convention for the actual exponents
+`n + α` of the shifted Laurent expansion. -/
 theorem exists_unitIntervalPhase_of_norm_eq_one {μ : ℂ} (hμ : ‖μ‖ = 1) :
     ∃ α : ℝ, 0 ≤ α ∧ α < 1 ∧
       Complex.exp (((2 * Real.pi * α : ℝ) : ℂ) * I) = μ := by
-  obtain ⟨α, hαlo, hαhi, hαexp⟩ := exists_principalPhase_of_norm_eq_one hμ
-  by_cases hα : 0 ≤ α
-  · exact ⟨α, hα, hαhi.trans_lt (by norm_num), hαexp⟩
-  · refine ⟨α + 1, by linarith, by linarith, ?_⟩
-    rw [show (((2 * Real.pi * (α + 1) : ℝ) : ℂ) * I) =
-        (((2 * Real.pi * α : ℝ) : ℂ) * I) + (2 * Real.pi : ℂ) * I by
-      push_cast
-      ring,
-      Complex.exp_add, hαexp, Complex.exp_two_pi_mul_I, mul_one]
+  obtain ⟨θ, hθ⟩ := (Complex.norm_eq_one_iff μ).mp hμ
+  let t := θ / (2 * Real.pi)
+  have hscale : 2 * Real.pi * t = θ := by
+    dsimp [t]
+    field_simp [Real.pi_ne_zero]
+  refine ⟨Int.fract t, Int.fract_nonneg _, Int.fract_lt_one _, ?_⟩
+  rw [show (((2 * Real.pi * Int.fract t : ℝ) : ℂ) * I) =
+      (((2 * Real.pi * t : ℝ) : ℂ) * I) - (⌊t⌋ : ℂ) * (2 * Real.pi * I) by
+    rw [Int.fract]
+    push_cast
+    ring,
+    Complex.exp_sub, hscale, Complex.exp_int_mul_two_pi_mul_I, div_one, hθ]
 
 /-- A nonzero finite-dimensional representation has an eigenvector for each strict cusp
 translation, and its eigenvalue lies on the unit circle. -/
@@ -94,25 +83,19 @@ theorem exists_strictTranslation_eigenvector [FiniteDimensional ℂ V] [Nontrivi
   exact H.norm_eigenvalue_action (strictTranslation (Γ := Γ) σ) hx.2 hx.apply_eq_smul
 
 /-- Every actual representation element is semisimple.  The proof temporarily equips `V` with
-the norm induced by the supplied positive Hermitian form.  An invariant subspace is invariant
-under the inverse as well (by finite dimensionality), so its native orthogonal complement is
-again invariant and supplies the complement required by `Module.End.isSemisimple_iff`. -/
+the norm induced by the supplied positive Hermitian form. The resulting linear isometry
+preserves the orthogonal complement of each invariant subspace. -/
 theorem action_isSemisimple [FiniteDimensional ℂ V] (γ : Γ) :
     Module.End.IsSemisimple ((H.action γ).toLinearMap : Module.End ℂ V) := by
-  let : InnerProductSpace.Core ℂ V := H.innerProductCore
-  let : NormedAddCommGroup V :=
-    @InnerProductSpace.Core.toNormedAddCommGroup ℂ V _ _ _ inferInstance
-  let : NormedSpace ℂ V := InnerProductSpace.Core.toNormedSpace
-  let : InnerProductSpace ℂ V :=
-    { (inferInstance : PreInnerProductSpace.Core ℂ V) with
-      norm_sq_eq_re_inner := fun x ↦ by
-        have hsq : ‖x‖ ^ 2 =
-            √(re ((inferInstance : PreInnerProductSpace.Core ℂ V).inner x x)) ^ 2 := rfl
-        have hnonneg : 0 ≤
-            re ((inferInstance : PreInnerProductSpace.Core ℂ V).inner x x) :=
-          (inferInstance : PreInnerProductSpace.Core ℂ V).re_inner_nonneg x
-        simp [hsq, Real.sq_sqrt hnonneg] }
-  let : Inner ℂ V := H.innerProductCore.toInner
+  have hpos (v : V) (hv : v ≠ 0) : 0 < RCLike.re (H.form v v) :=
+    lt_of_le_of_ne (H.normSq_nonneg v) (Ne.symm (mt (H.normSq_eq_zero v).mp hv))
+  let core := H.isSymm.innerProductCore hpos
+  let := core.toNormedAddCommGroup
+  let : InnerProductSpace ℂ V := InnerProductSpace.ofCore core.toCore
+  have hinner (u v : V) : inner ℂ u v = H.form u v :=
+    H.isSymm.inner_ofCore_innerProductCore hpos u v
+  let U := (H.action γ).isometryOfInner fun u v ↦ by
+    simpa only [hinner] using H.invariant_action γ u v
   rw [Module.End.isSemisimple_iff]
   intro S hS
   have hmap : S.map (H.action γ).toLinearMap = S := by
@@ -120,25 +103,11 @@ theorem action_isSemisimple [FiniteDimensional ℂ V] (γ : Γ) :
     · exact (Module.End.mem_invtSubmodule_iff_map_le
         ((H.action γ).toLinearMap : Module.End ℂ V)).mp hS
     · exact LinearEquiv.finrank_map_eq (H.action γ) S
-  have hSinv : S ∈ Module.End.invtSubmodule (H.action γ).symm.toLinearMap :=
-    Module.End.mem_invtSubmodule_symm_iff_le_map.mpr hmap.ge
-  refine ⟨Sᗮ, ?_, S.isCompl_orthogonal⟩
-  rw [Module.End.mem_invtSubmodule_iff_forall_mem_of_mem]
-  intro y hy
-  rw [Submodule.mem_orthogonal] at hy ⊢
-  intro x hx
-  have hxinv : (H.action γ).symm x ∈ S :=
-    (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem
-      ((H.action γ).symm.toLinearMap : Module.End ℂ V)).mp hSinv x hx
-  have hinner (u v : V) : inner ℂ u v = H.form u v := by rfl
-  calc
-    inner ℂ x (H.action γ y) =
-        inner ℂ (H.action γ ((H.action γ).symm x)) (H.action γ y) := by
-          rw [(H.action γ).apply_symm_apply]
-    _ = inner ℂ ((H.action γ).symm x) y := by
-      rw [hinner, hinner]
-      exact H.invariant_action γ ((H.action γ).symm x) y
-    _ = 0 := hy _ hxinv
+  refine ⟨Sᗮ, (Module.End.mem_invtSubmodule_iff_map_le _).mpr ?_, S.isCompl_orthogonal⟩
+  change Sᗮ.map U.toLinearEquiv.toLinearMap ≤ Sᗮ
+  rw [S.map_orthogonal_equiv U]
+  change (S.map (H.action γ).toLinearMap)ᗮ ≤ Sᗮ
+  rw [hmap]
 
 /-- The native internal direct-sum decomposition of the carrier into strict-monodromy
 eigenspaces. -/

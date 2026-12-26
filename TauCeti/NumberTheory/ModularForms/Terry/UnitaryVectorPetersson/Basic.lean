@@ -13,6 +13,8 @@ public import Mathlib.LinearAlgebra.SesquilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 
+import Mathlib.Algebra.Order.ToIntervalMod
+
 /-!
 # Unitary data for vector-valued Petersson pairings
 
@@ -100,20 +102,6 @@ def standardScalar (Γ : Subgroup SL(2, ℤ)) : InvariantHermitianData Γ ℂ wh
   definite x := by simp [innerₛₗ_apply_apply]
   invariant γ x y := by simp [innerₛₗ_apply_apply]
 
-/-- The positive-definite Hermitian data bundled as Mathlib's native inner-product core.  This is
-a named value, not an instance: in analytic sections `V` already has its original norm, so users
-may install the H-induced norm only locally and compare the two finite-dimensional topologies. -/
-@[instance_reducible, expose]
-def innerProductCore : InnerProductSpace.Core ℂ V where
-  inner := fun x y ↦ H.form x y
-  conj_inner_symm := fun x y ↦ H.isSymm.eq y x
-  re_inner_nonneg x := by
-    obtain ⟨r, hr, hform⟩ := H.diagonal_nonneg x
-    simpa [hform] using hr
-  add_left := fun x y z ↦ by simp
-  smul_left := fun x y c ↦ by simp
-  definite x hx := (H.definite x).mp hx
-
 /-- The real quadratic form underlying the supplied Hermitian form.  We keep this relative to
 the original norm on `V`: the comparison constants below come from finite dimensionality rather
 than silently replacing that norm by the one induced by `H`. -/
@@ -164,12 +152,6 @@ theorem orthogonal_stable (S : Submodule ℂ V) (hS : H.IsRepresentationStable S
 coordinate of the cusp represented by `σ`. -/
 def strictTranslation (σ : SL(2, ℤ)) : Γ :=
   ⟨σ * ModularGroup.T ^ Γ.strictLevel * σ⁻¹, Γ.conj_T_pow_strictLevel_mem σ⟩
-
-/-- The actual strict-translation operator is unitary for the supplied form. -/
-theorem strictTranslation_invariant (σ : SL(2, ℤ)) (x y : V) :
-    H.form (H.action (strictTranslation (Γ := Γ) σ) x)
-        (H.action (strictTranslation (Γ := Γ) σ) y) = H.form x y :=
-  H.invariant (strictTranslation (Γ := Γ) σ) x y
 
 /-- Pull back the Hermitian form along an invertible linear change of coordinates, using the
 native two-variable composition operations for sesquilinear maps. -/
@@ -342,19 +324,12 @@ chosen half-open strip. -/
 theorem exists_strictWidthStrip_vadd [Γ.FiniteIndex] (τ : ℍ) :
     ∃ (n : ℤ) (z : ℍ), z ∈ strictWidthStrip Γ ∧
       τ = ((((Γ.strictLevel : ℤ) * n : ℤ) : ℝ) +ᵥ z) := by
-  let n : ℤ := ⌊τ.re / (Γ.strictLevel : ℝ)⌋
-  let z : ℍ := (-((((Γ.strictLevel : ℤ) * n : ℤ) : ℝ))) +ᵥ τ
   have hw : 0 < (Γ.strictLevel : ℝ) := by exact_mod_cast Γ.strictLevel_pos
-  have hlo : (n : ℝ) * (Γ.strictLevel : ℝ) ≤ τ.re :=
-    (le_div_iff₀ hw).mp (Int.floor_le (τ.re / (Γ.strictLevel : ℝ)))
-  have hhi : τ.re < ((n : ℝ) + 1) * (Γ.strictLevel : ℝ) :=
-    (div_lt_iff₀ hw).mp (Int.lt_floor_add_one (τ.re / (Γ.strictLevel : ℝ)))
-  refine ⟨n, z, ?_, ?_⟩
-  · change 0 ≤ z.re ∧ z.re < (Γ.strictLevel : ℝ)
-    simp only [z, vadd_re]
-    push_cast
-    constructor <;> nlinarith
-  · simp [z, vadd_vadd]
+  let n : ℤ := toIcoDiv hw 0 τ.re
+  let z : ℍ := (-((((Γ.strictLevel : ℤ) * n : ℤ) : ℝ))) +ᵥ τ
+  refine ⟨n, z, ?_, by simp [z, vadd_vadd]⟩
+  simpa [strictWidthStrip, z, n, vadd_re, zsmul_eq_mul, sub_eq_add_neg, add_comm, mul_comm] using
+    sub_toIcoDiv_zsmul_mem_Ico hw 0 τ.re
 
 /-- The filter going uniformly to `i∞` inside one strict-width period. -/
 @[expose]
@@ -701,22 +676,6 @@ theorem mem_valuesIn_iff (H : InvariantHermitianData Γ V) (k : ℤ)
     (S : Submodule ℂ V) (F : ActualCuspFunction H k) :
     F ∈ valuesIn H k S ↔ ∀ τ, F τ ∈ S :=
   Iff.rfl
-
-/-- The Hermitian numerator acquires exactly the squared automorphy factor.  This is the
-algebraic half of Γ-invariance of the density; the analytic half is the native formula for
-`Im(γτ)`. -/
-theorem form_transform (H : InvariantHermitianData Γ V) (k : ℤ)
-    (F G : ActualCuspFunction H k) (γ : Γ) (τ : ℍ) :
-    H.form (F (γ • τ)) (G (γ • τ)) =
-      (conj (UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ) *
-        UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ) ^ k * H.form (F τ) (G τ) := by
-  rw [F.transform H k γ τ, G.transform H k γ τ]
-  rw [H.form.map_smulₛₗ]
-  simp only [LinearMap.smul_apply]
-  rw [(H.form (H.action γ (F τ))).map_smul, H.invariant_action]
-  simp only [starRingEnd_apply, map_zpow₀]
-  rw [mul_zpow]
-  ring
 
 end ActualCuspFunction
 

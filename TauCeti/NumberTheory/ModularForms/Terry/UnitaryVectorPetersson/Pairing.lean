@@ -4,8 +4,9 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-
 public import TauCeti.NumberTheory.ModularForms.Terry.UnitaryVectorPetersson.Decay
+
+public import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # The all-cusp unitary vector-valued Petersson inner product
@@ -79,32 +80,6 @@ theorem smul_right (c : ℂ) :
 omit [Γ.FiniteIndex] in
 theorem conj_symm (τ : ℍ) : conj (density H k G F τ) = density H k F G τ := by
   simp [density, map_mul, H.isSymm.eq (G τ) (F τ), mul_comm]
-
-omit [Γ.FiniteIndex] in
-theorem representation_invariant (γ : Γ) (τ : ℍ) :
-    H.form (H.action γ (F τ)) (H.action γ (G τ)) =
-      H.form (F τ) (G τ) :=
-  H.invariant γ (F τ) (G τ)
-
-/-- The actual Petersson density is invariant under `Γ`.  This combines the supplied
-`H`-unitarity with the imaginary-part transformation law; it does not identify the ambient
-norm on `V` with the norm induced by `H`. -/
-theorem automorphic_invariant (F G : ActualCuspFunction H k) (γ : Γ) (τ : ℍ) :
-    density H k F G (γ • τ) = density H k F G τ := by
-  change density H k F G ((γ : SL(2, ℤ)) • τ) = density H k F G τ
-  rw [density, density,
-    show H.form (F ((γ : SL(2, ℤ)) • τ)) (G ((γ : SL(2, ℤ)) • τ)) = _ from
-      F.form_transform H k G γ τ,
-    ← mapGL_smul, UpperHalfPlane.im_smul_eq_div_normSq, Complex.ofReal_div,
-    Complex.normSq_eq_conj_mul_self, div_zpow]
-  have hd : UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ ≠ 0 :=
-    UpperHalfPlane.denom_ne_zero _ _
-  have hnorm :
-      (conj (UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ) *
-        UpperHalfPlane.denom (mapGL ℝ (γ : SL(2, ℤ))) τ) ^ k ≠ 0 := by
-    exact zpow_ne_zero k (by simp [hd])
-  field_simp
-  simp [Matrix.SpecialLinearGroup.det_mapGL]
 
 omit [Γ.FiniteIndex] in
 theorem self_eq_zero_iff (τ : ℍ) : density H k F F τ = 0 ↔ F τ = 0 := by
@@ -255,15 +230,39 @@ theorem density_standardScalar (k : ℤ) (F G : ℍ → ℂ) :
     innerₛₗ_apply_apply, RCLike.inner_apply]
   ring
 
+omit [Γ.FiniteIndex] in
+/-- Slashing both arguments pulls the density back along the corresponding action on `ℍ`. -/
+theorem density_weightSlash_apply (H : InvariantHermitianData Γ V) (k : ℤ)
+    (F G : ℍ → V) (γ : SL(2, ℤ)) (τ : ℍ) :
+    density H k (weightSlash k γ F) (weightSlash k γ G) τ =
+      density H k F G (γ • τ) := by
+  unfold density weightSlash
+  rw [H.form.map_smulₛₗ]
+  simp only [LinearMap.smul_apply]
+  rw [(H.form (F (γ • τ))).map_smul]
+  simp only [starRingEnd_apply, map_zpow₀]
+  rw [← mapGL_smul, UpperHalfPlane.im_smul_eq_div_normSq, Complex.ofReal_div,
+    Complex.normSq_eq_conj_mul_self, div_zpow]
+  have hd : UpperHalfPlane.denom (mapGL ℝ γ) τ ≠ 0 :=
+    UpperHalfPlane.denom_ne_zero _ _
+  simp only [Matrix.SpecialLinearGroup.det_mapGL]
+  norm_num
+  rw [mul_zpow]
+  field_simp
+
 /-- Simultaneously slashing actual cusp functions by an element of `Γ` preserves the density. -/
 theorem density_weightSlash_subgroup (H : InvariantHermitianData Γ V) (k : ℤ)
     (F G : ActualCuspFunction H k) (γ : Γ) :
     density H k (weightSlash k γ F) (weightSlash k γ G) = density H k F G := by
   rw [F.weightSlash_subgroup_eq_representation H k γ,
-    G.weightSlash_subgroup_eq_representation H k γ]
-  funext τ
-  simp only [density]
-  rw [H.invariant_action]
+    G.weightSlash_subgroup_eq_representation H k γ, density_action]
+
+/-- The actual Petersson density is invariant under `Γ`. -/
+theorem density.automorphic_invariant (H : InvariantHermitianData Γ V) (k : ℤ)
+    (F G : ActualCuspFunction H k) (γ : Γ) (τ : ℍ) :
+    density H k F G (γ • τ) = density H k F G τ := by
+  change density H k F G ((γ : SL(2, ℤ)) • τ) = density H k F G τ
+  rw [← density_weightSlash_apply, density_weightSlash_subgroup H k F G γ]
 
 omit [Γ.FiniteIndex] in
 /-- The density of functions valued in a subspace and its native `H`-orthogonal complement
@@ -338,26 +337,6 @@ theorem pairing_transport (H : InvariantHermitianData Γ V) (P : V ≃ₗ[ℂ] W
     pairing (H.transport P) k D (fun τ ↦ P (F τ)) (fun τ ↦ P (G τ)) =
       pairing H k D F G := by
   simp only [pairing, density_transport]
-
-omit [Γ.FiniteIndex] in
-/-- Slashing both arguments pulls the density back along the corresponding action on `ℍ`. -/
-theorem density_weightSlash_apply (H : InvariantHermitianData Γ V) (k : ℤ)
-    (F G : ℍ → V) (γ : SL(2, ℤ)) (τ : ℍ) :
-    density H k (weightSlash k γ F) (weightSlash k γ G) τ =
-      density H k F G (γ • τ) := by
-  unfold density weightSlash
-  rw [H.form.map_smulₛₗ]
-  simp only [LinearMap.smul_apply]
-  rw [(H.form (F (γ • τ))).map_smul]
-  simp only [starRingEnd_apply, map_zpow₀]
-  rw [← mapGL_smul, UpperHalfPlane.im_smul_eq_div_normSq, Complex.ofReal_div,
-    Complex.normSq_eq_conj_mul_self, div_zpow]
-  have hd : UpperHalfPlane.denom (mapGL ℝ γ) τ ≠ 0 :=
-    UpperHalfPlane.denom_ne_zero _ _
-  simp only [Matrix.SpecialLinearGroup.det_mapGL]
-  norm_num
-  rw [mul_zpow]
-  field_simp
 
 omit [Γ.FiniteIndex] in
 /-- Changing variables identifies a level-one slash summand with the integral over the
@@ -790,17 +769,22 @@ explicitly rather than installed globally, so it cannot replace the ambient anal
 typeclass inference. -/
 @[instance_reducible, expose]
 noncomputable def innerProductCore [FiniteDimensional ℂ V] :
-    InnerProductSpace.Core ℂ (ActualCuspFunction H k) where
-  inner := cosetPairing H k
-  conj_inner_symm := fun F G ↦ conj_symm H k F G
-  re_inner_nonneg := fun F ↦ self_re_nonneg H k F
-  add_left := fun F₁ F₂ G ↦ add_left H k G F₁ F₂
-  smul_left F G c := smul_left H k F G c
-  definite := fun F ↦ definite H k F
+    InnerProductSpace.Core ℂ (ActualCuspFunction H k) := by
+  let B : ActualCuspFunction H k →ₗ⋆[ℂ] ActualCuspFunction H k →ₗ[ℂ] ℂ :=
+    LinearMap.mk₂'ₛₗ (starRingEnd ℂ) (RingHom.id ℂ) (cosetPairing H k)
+      (fun F₁ F₂ G ↦ add_left H k G F₁ F₂)
+      (fun c F G ↦ smul_left H k F G c)
+      (fun F G₁ G₂ ↦ add_right H k F G₁ G₂)
+      (fun c F G ↦ smul_right H k F G c)
+  have hB : B.IsSymm := ⟨fun F G ↦ conj_symm H k G F⟩
+  exact hB.innerProductCore fun F hF ↦ lt_of_le_of_ne (self_re_nonneg H k F) fun h ↦
+    hF ((self_eq_zero H k F).mp (Complex.ext h.symm (self_im H k F)))
 
 @[simp]
 theorem innerProductCore_inner [FiniteDimensional ℂ V] (F G : ActualCuspFunction H k) :
-    (innerProductCore H k).inner F G = cosetPairing H k F G := rfl
+    (innerProductCore H k).inner F G = cosetPairing H k F G := by
+  unfold innerProductCore
+  exact LinearMap.IsSymm.innerProductCore_inner _ _ F G
 
 /-- Restriction to a finite-index subgroup multiplies the actual Petersson pairing by the
 effective-center relative index. -/
