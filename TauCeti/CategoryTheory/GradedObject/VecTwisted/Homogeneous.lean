@@ -14,8 +14,8 @@ import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
 An object of `VecTwisted R G c` is a graded module, so morphisms and coherence isomorphisms can be
 computed on homogeneous elements. This file provides the tensor product `x ⊗ y` of homogeneous
 elements, `VecTwisted.tmul`, and the action on it of tensor products of morphisms, of the
-associator, which multiplies `(x ⊗ y) ⊗ z` by `ω(i, j, k)` in degrees `i`, `j`, `k`, and of the left
-unitor.
+associator, which multiplies `(x ⊗ y) ⊗ z` by `ω(i, j, k)` in degrees `i`, `j`, `k`, and of the
+unitors.
 
 A morphism `f : X ⊗ Y ⟶ 𝟙_` is then determined by a family of bilinear forms
 `VecTwisted.homForm f : X i × Y j → R` for `i + j = 0`. The evaluation of a dual is such a morphism.
@@ -155,6 +155,23 @@ theorem leftUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G}
     congr((($((λ_ X).inv_hom_id)).hom n).hom x)
   rw [leftUnitor_inv_hom_apply] at h
   conv_lhs => rw [hr, map_smul, LinearMap.smul_apply, map_smul, h]
+
+/-- The inverse right unitor of `Vec^ω_G` tensors with the unit element on the right. -/
+theorem rightUnitor_inv_hom_apply (X : VecTwisted R G c) {n : Additive G} (x : X.obj n) :
+    ((ρ_ X).inv.hom n).hom x = tmul X (𝟙_ _) (add_zero n) x (unitCoeff.symm 1) :=
+  -- The unitor of `Vec^ω_G` is that of graded modules, whose inverse Mathlib computes.
+  congr(($(GradedObject.Monoidal.rightUnitor_inv_apply X.obj n)).hom x)
+
+/-- The right unitor of `Vec^ω_G` multiplies by the scalar of the unit factor. -/
+theorem rightUnitor_hom_hom_tmul (X : VecTwisted R G c) {n : Additive G} (x : X.obj n)
+    (r : (𝟙_ (VecTwisted R G c)).obj 0) :
+    ((ρ_ X).hom.hom n).hom (tmul X (𝟙_ _) (add_zero n) x r) = unitCoeff r • x := by
+  have hr : r = unitCoeff r • (unitCoeff (c := c)).symm 1 := by
+    rw [← map_smul, smul_eq_mul, mul_one, LinearEquiv.symm_apply_apply]
+  have h : ((ρ_ X).hom.hom n).hom (((ρ_ X).inv.hom n).hom x) = x :=
+    congr((($((ρ_ X).inv_hom_id)).hom n).hom x)
+  rw [rightUnitor_inv_hom_apply] at h
+  conv_lhs => rw [hr, map_smul, map_smul, h]
 
 /-- The bilinear form on the components of `X` and `Y` in opposite degrees given by a morphism
 `X ⊗ Y ⟶ 𝟙_` of `Vec^ω_G`: the scalar of the image of `x ⊗ y`. -/
