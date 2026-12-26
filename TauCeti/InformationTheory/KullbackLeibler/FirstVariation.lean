@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
 public import TauCeti.InformationTheory.KullbackLeibler.Basic
-import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Calculus.Gradient.SqrtLog
-import TauCeti.Analysis.SpecialFunctions.Log.LogarithmicMean
+import TauCeti.Analysis.Optimization.LipschitzSmooth.Log
 import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 
 /-!
 # A first variation lower bound for relative entropy
@@ -38,78 +39,6 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
   {f : E → ℝ} {K : ℝ≥0}
 
-private theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul
-    (hf : LipschitzSmoothWith ℝ K f) (hn : ∀ x, 0 ≤ f x)
-    (x y : E) {r : ℝ} (hr : 0 ≤ r) :
-    |f y - f x| ≤ √(2 * K) * √(f y + r) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
-  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y + r) := by
-    rw [← sqrt_mul (by positivity)]
-    apply le_sqrt_of_sq_le
-    exact (hf.norm_gradient_sq_le hn y).trans
-      (mul_le_mul_of_nonneg_left (by linarith : f y - 0 ≤ f y + r) (by positivity))
-  rw [abs_sub_comm, norm_sub_rev]
-  calc
-    _ ≤ |⟪∇ f y, x - y⟫_ℝ| + |f x - f y - ⟪∇ f y, x - y⟫_ℝ| :=
-      by simpa using abs_add_le ⟪∇ f y, x - y⟫_ℝ (f x - f y - ⟪∇ f y, x - y⟫_ℝ)
-    _ ≤ _ := add_le_add ((abs_real_inner_le_norm _ _).trans
-      (mul_le_mul_of_nonneg_right hg (norm_nonneg _))) (hf.abs_sub_sub_inner_gradient_le y x)
-
-private theorem LipschitzSmoothWith.abs_log_slope_le
-    (hf : LipschitzSmoothWith ℝ K f) (hn : ∀ x, 0 ≤ f x)
-    {x : E} (hx : 0 < f x) (v : E) {δ t : ℝ} (hd : 0 < δ) (ht : 0 < t) :
-    |(log (f (x + t • v) + δ * t) - log (f x + δ * t)) / t| ≤
-      √(2 * K) * ((√(f x))⁻¹ * ‖v‖) + K / 2 / δ * ‖v‖ ^ 2 := by
-  let y := x + t • v
-  let a := f x + δ * t
-  let b := f y + δ * t
-  have ha : 0 < a := by unfold a; positivity
-  have hb : 0 < b := add_pos_of_nonneg_of_pos (hn y) (by positivity)
-  have hlog : |log b - log a| ≤ |f y - f x| / (√a * √b) := by
-    rw [← sqrt_mul ha.le]
-    have he : b - a = f y - f x := by simp [a, b]
-    rw [← he]
-    rcases le_total a b with h | h
-    · rw [abs_of_nonneg (sub_nonneg.2 (log_le_log ha h)), abs_of_nonneg (sub_nonneg.2 h),
-        ← log_div hb.ne' ha.ne']
-      exact log_div_le_sub_div_sqrt_mul ha h
-    · rw [abs_sub_comm, abs_sub_comm b, abs_of_nonneg (sub_nonneg.2 (log_le_log hb h)),
-        abs_of_nonneg (sub_nonneg.2 h), ← log_div ha.ne' hb.ne', mul_comm a]
-      exact log_div_le_sub_div_sqrt_mul hb h
-  have hs : δ * t ≤ √a * √b := by
-    rw [← sqrt_mul ha.le, le_sqrt (by positivity) (by positivity), sq]
-    exact mul_le_mul (le_add_of_nonneg_left hx.le) (le_add_of_nonneg_left (hn y))
-      (by positivity) ha.le
-  -- Expand at the displaced point so the factor √b cancels in the linear term.
-  have hsub := hf.abs_sub_le_sqrt_mul hn x y (mul_pos hd ht).le
-  have hy : ‖y - x‖ = t * ‖v‖ := by simp [y, norm_smul, abs_of_pos ht]
-  rw [hy] at hsub
-  rw [abs_div, abs_of_pos ht]
-  refine (div_le_div_of_nonneg_right (hlog.trans
-    (div_le_div_of_nonneg_right hsub (by positivity))) ht.le).trans ?_
-  rw [add_div, add_div]
-  apply add_le_add
-  · calc
-      _ = √(2 * K) * ((√a)⁻¹ * ‖v‖) := by
-        dsimp only [b] at hb ⊢
-        field_simp
-      _ ≤ _ := by gcongr; exact le_add_of_nonneg_right (by positivity)
-  · calc
-      _ ≤ K / 2 * (t * ‖v‖) ^ 2 / (δ * t) / t := by gcongr
-      _ = _ := by field_simp
-
-private theorem tendsto_log_slope {x : E} (hf : DifferentiableAt ℝ f x)
-    (hx : 0 < f x) (v : E) (δ : ℝ) :
-    Tendsto (fun t : ℝ ↦ (log (f (x + t • v) + δ * t) - log (f x + δ * t)) / t)
-      (𝓝[>] 0) (𝓝 ⟪∇ (fun z ↦ log (f z)) x, v⟫_ℝ) := by
-  have h : HasDerivAt (fun t : ℝ ↦ f (x + t • v)) ⟪∇ f x, v⟫_ℝ 0 :=
-    hf.hasGradientAt.hasFDerivAt.hasLineDerivAt v
-  have hd := (hasDerivAt_id' (0 : ℝ)).const_mul δ
-  have h₁ := (h.add hd).log (by simpa using hx.ne')
-  have h₂ := ((hasDerivAt_const (0 : ℝ) (f x)).add hd).log (by simpa using hx.ne')
-  rw [gradient_log hf.continuousAt, real_inner_smul_left]
-  simpa [smul_eq_mul, div_eq_inv_mul, mul_add, mul_comm] using
-    (h₁.sub h₂).tendsto_slope_zero_right
-
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
   {μ : Measure E} [IsFiniteMeasure μ] {v : E → E}
 
@@ -121,17 +50,12 @@ private theorem LipschitzSmoothWith.tendsto_integral_log_slope
       (𝓝[>] 0) (𝓝 (∫ x, ⟪∇ (fun z ↦ log (f z)) x, v x⟫_ℝ ∂ν)) := by
   intro ν
   have hc := hf.differentiable.continuous
-  have hp : ∀ᵐ x ∂ν, 0 < f x := (ae_withDensity_iff hc.measurable.ennreal_ofReal).2
-    (.of_forall fun _ h ↦ ENNReal.ofReal_pos.mp (pos_of_ne_zero h))
+  have hp : ∀ᵐ x ∂ν, 0 < f x := ae_pos_withDensity_ofReal hc.aemeasurable
   -- Weighting by f cancels the singularity of the squared majorant.
   have hi : MemLp (fun x ↦ (√(f x))⁻¹) 2 ν := by
     apply (memLp_two_iff_integrable_sq (by fun_prop)).2
-    rw [MeasureTheory.integrable_withDensity_ofReal_iff hc.aemeasurable (.of_forall hn)]
-    refine (integrable_const (1 : ℝ)).mono' (by fun_prop) (.of_forall fun x ↦ ?_)
-    rw [smul_eq_mul, inv_pow, sq_sqrt (hn x)]
-    rcases (hn x).eq_or_lt with h | h
-    · simp [← h]
-    simp [h.ne']
+    simpa only [inv_pow, sq_sqrt (hn _), ENNReal.toReal_ofReal (hn _)] using
+      hc.aemeasurable.ennreal_ofReal.integrable_inv_toReal_withDensity (μ := μ)
   refine tendsto_integral_filter_of_dominated_convergence
     (fun x ↦ √(2 * K) * ((√(f x))⁻¹ * ‖v x‖) + K / 2 / δ * ‖v x‖ ^ 2) ?_ ?_
     (((hi.integrable_mul hv.norm).const_mul _).add (hv.norm.integrable_sq.const_mul _)) ?_
@@ -141,7 +65,7 @@ private theorem LipschitzSmoothWith.tendsto_integral_log_slope
     exact hp.mono fun x hx ↦ by
       rw [Real.norm_eq_abs]
       exact hf.abs_log_slope_le hn hx (v x) hd ht
-  · exact hp.mono fun x hx ↦ tendsto_log_slope (hf.differentiable x) hx (v x) δ
+  · exact hp.mono fun x hx ↦ (hf.differentiable x).tendsto_log_slope hx.ne' (v x) δ
 
 omit [CompleteSpace E] in
 private theorem klDiv_add_integral_log_slope_le
@@ -178,16 +102,24 @@ private theorem klDiv_add_integral_log_slope_le
     rcases (hn x).eq_or_lt with hx | hx
     · simp [← hx]
     exact mul_le_mul_of_nonneg_left (log_le_log hx (le_add_of_nonneg_right (by positivity))) hx.le
-  rw [Measure.toReal_klDiv_withDensity_ofReal (.of_forall hn) hi,
-    integral_klFun_comp hi.aestronglyMeasurable hlog, integral_div,
-    integral_sub (f := fun x ↦ g (T x)) ((hgi (ν.map T)).comp_aemeasurable hT) (hgi ν),
-    integral_map hT hg.aestronglyMeasurable]
-  simp_rw [fun x ↦ congrFun he x]
-  rw [integral_sub (f := fun x ↦ f x + δ * t) (hi.add (integrable_const _))
-      (integrable_const _),
-    integral_add hi (integrable_const _), integral_const, integral_const, smul_eq_mul, smul_eq_mul,
-    mul_sub, mul_div_cancel₀ _ ht.ne']
-  linarith
+  have hent : (klDiv ν μ).toReal =
+      (∫ x, f x * log (f x) ∂μ) + μ.real Set.univ - ∫ x, f x ∂μ :=
+    (Measure.toReal_klDiv_withDensity_ofReal (.of_forall hn) hi).trans
+      (integral_klFun_comp hi.aestronglyMeasurable hlog)
+  have hslope : (∫ x, (g (T x) - g x) / t ∂ν) =
+      ((∫ x, g x ∂ν.map T) - ∫ x, g x ∂ν) / t := by
+    have hgT : Integrable (fun x ↦ g (T x)) ν := (hgi (ν.map T)).comp_aemeasurable hT
+    rw [integral_div, integral_sub hgT (hgi ν),
+      integral_map hT hg.aestronglyMeasurable]
+  have hcost : (∫ x, (exp (g x) - 1) ∂μ) =
+      (∫ x, f x ∂μ) + μ.real Set.univ * (δ * t) - μ.real Set.univ := by
+    have hi' : Integrable (fun x ↦ f x + δ * t) μ := hi.add (integrable_const _)
+    simp only [fun x ↦ congrFun he x]
+    rw [integral_sub hi' (integrable_const _), integral_add hi (integrable_const _)]
+    simp only [integral_const, smul_eq_mul, mul_one]
+  rw [hent, hslope, hcost]
+  rw [mul_sub, mul_div_cancel₀ _ ht.ne']
+  linarith only [hle]
 
 /-- A first variation lower bound for the relative entropy of a displaced density.
 Every slope strictly below the pairing with the score gives a local affine lower bound to

@@ -10,6 +10,7 @@ public import TauCeti.Probability.Distributions.Gibbs.Talagrand
 import TauCeti.InformationTheory.KullbackLeibler.FirstVariation
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.MeasureTheory.Measure.LogLikelihoodRatio
 import TauCeti.MeasureTheory.OptimalTransport.Brenier
 
 /-!
@@ -17,8 +18,8 @@ import TauCeti.MeasureTheory.OptimalTransport.Brenier
 
 Otto and Villani's HWI inequality bounds relative entropy by a combination of quadratic
 Wasserstein distance and relative Fisher information. We prove it for a nonnegative,
-compactly supported `C²` density against a Gibbs law with finite second moment. The lower
-curvature bound can have either sign, and the potential need not be smooth.
+compactly supported density with Lipschitz gradient against a Gibbs law with finite second
+moment. The curvature bound can have either sign, and the potential need not be smooth.
 
 We compare the first variation of relative entropy with its displacement convexity bound
 along the Brenier map to equilibrium. The squared speed of this interpolation is exactly
@@ -53,13 +54,7 @@ private theorem exists_displacement_to_gibbsMeasure
           ((1 - t) * (klDiv ν (gibbsMeasure V)).toReal -
             κ / 2 * t * (1 - t) * (eLpNorm v 2 ν).toReal ^ 2 : ℝ) := by
   have := isProbabilityMeasure_gibbsMeasure (integrable_exp_neg_of_klDiv_gibbsMeasure_ne_top hk)
-  have hfin : transportCost (fun z : E × E ↦ ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
-      ν (gibbsMeasure V) ≠ ∞ := by
-    simpa only [ProbabilityMeasure.coe_mk, congrArg ProbabilityMeasure.toMeasure
-      (WassersteinSpace.coe_mk ⟨ν, inferInstance⟩ hν), congrArg ProbabilityMeasure.toMeasure
-      (WassersteinSpace.coe_mk ⟨gibbsMeasure V, inferInstance⟩ hm)] using
-      transportCost_norm_sub_sq_div_two_ne_top (WassersteinSpace.mk ⟨ν, inferInstance⟩ hν)
-        (WassersteinSpace.mk ⟨gibbsMeasure V, inferInstance⟩ hm)
+  have hfin := hν.transportCost_norm_sub_sq_div_two_ne_top hm
   have hac := (klDiv_ne_top_iff.1 hk).1.trans (gibbsMeasure_absolutelyContinuous V)
   obtain ⟨u, hu, -, hb, hd, hT, hπ, -⟩ := exists_isKantorovichOptimalTransportMap_gradient hac hfin
   let T := ∇ fun x ↦ (u x).toReal
@@ -122,12 +117,14 @@ private theorem klDiv_add_curvature_le_neg_integral
 
 end TauCeti
 
-/-- **The HWI inequality** of Otto and Villani for a Gibbs law with a lower curvature bound
-of either sign. For a compactly supported nonnegative `C²` probability density, the relative
-entropy, Wasserstein distance and relative Fisher information are finite and satisfy
-`H ≤ W √I - (κ / 2) W²`. Normalization forces the Gibbs law to be nonzero. -/
+/-- **The HWI inequality** of Otto and Villani for a Gibbs law with finite second moment
+and a lower curvature bound of either sign. For a compactly supported nonnegative probability
+density with Lipschitz gradient, the relative entropy, Wasserstein distance and relative Fisher
+information are finite and satisfy `H ≤ W √I - (κ / 2) W²`. Normalization forces the Gibbs law
+to be nonzero. -/
 theorem StrongConvexOn.klDiv_le_hwi (hV : StrongConvexOn univ κ V)
-    (hm : HasFiniteMoment 2 (gibbsMeasure V)) (hf : ContDiff ℝ 2 f) (hs : HasCompactSupport f)
+    (hm : HasFiniteMoment 2 (gibbsMeasure V)) {K : ℝ≥0}
+    (hf : LipschitzSmoothWith ℝ K f) (hs : HasCompactSupport f)
     (hn : ∀ x, 0 ≤ f x) (h₁ : ∫ x, f x ∂gibbsMeasure V = 1) :
     let μ := gibbsMeasure V
     let ν := μ.withDensity fun x ↦ ENNReal.ofReal (f x)
@@ -137,25 +134,22 @@ theorem StrongConvexOn.klDiv_le_hwi (hV : StrongConvexOn univ κ V)
   intro μ ν
   have : IsProbabilityMeasure ν :=
     TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal (.of_forall hn) h₁
-  have hk : klDiv ν μ ≠ ∞ := Measure.klDiv_withDensity_ofReal_ne_top hf.continuous.aemeasurable
-    ((Real.continuous_mul_log.comp hf.continuous).integrable_of_hasCompactSupport hs.mul_right)
+  have hc := hf.differentiable.continuous
+  have hk : klDiv ν μ ≠ ∞ := Measure.klDiv_withDensity_ofReal_ne_top hc.aemeasurable
+    ((Real.continuous_mul_log.comp hc).integrable_of_hasCompactSupport hs.mul_right)
   have hν : HasFiniteMoment 2 ν := by
-    apply hasFiniteMoment_of_ae_mem_of_isBounded 0 (hs.isCompact.isBounded)
-    rw [ae_withDensity_iff hf.continuous.measurable.ennreal_ofReal]
-    exact .of_forall fun x hx ↦ subset_tsupport f (ENNReal.ofReal_pos.mp (pos_of_ne_zero hx)).ne'
-  obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport (hs.fderiv ℝ)
-    (hf.fderiv_right (m := 1) (by norm_num)) one_ne_zero
-  have hL := LipschitzSmoothWith.of_lipschitzWith_fderiv (hf.differentiable (by simp)) hK
+    apply hasFiniteMoment_of_ae_mem_of_isBounded 0 hs.isCompact.isBounded
+    exact (ae_pos_withDensity_ofReal hc.aemeasurable).mono fun x hx ↦ subset_tsupport f hx.ne'
   have hi : μ.relativeFisherInformation f ≠ ∞ :=
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _))
-      (hL.relativeFisherInformation_le hn μ)
+      (hf.relativeFisherInformation_le hn μ)
   obtain ⟨v, hv, he, hu⟩ := exists_displacement_to_gibbsMeasure hV hm hν hk
   refine ⟨hk, he ▸ hv.eLpNorm_ne_top, hi, ?_⟩
   rw [← he, le_sub_iff_add_le]
-  refine (klDiv_add_curvature_le_neg_integral hL hs hn hv hu).trans ?_
+  refine (klDiv_add_curvature_le_neg_integral hf hs hn hv hu).trans ?_
   have hcs := ENNReal.toReal_mono
     (ENNReal.mul_ne_top hi (ENNReal.pow_ne_top hv.eLpNorm_ne_top))
-    (μ.enorm_integral_inner_gradient_log_sq_le hL.differentiable v)
+    (μ.enorm_integral_inner_gradient_log_sq_le hf.differentiable v)
   rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_pow, toReal_eNorm,
     Real.norm_eq_abs] at hcs
   have h := Real.abs_le_sqrt hcs

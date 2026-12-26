@@ -653,19 +653,27 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E]
 /-- Laws with finite second moment have finite transport cost for `‖x - y‖ ^ 2 / 2`: the cost is
 at most `‖x - y‖ ^ 2`, whose transport cost is the square of their finite `2`-Wasserstein
 distance. -/
-theorem transportCost_norm_sub_sq_div_two_ne_top (μ ν : WassersteinSpace 2 E) :
-    transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
-      ((μ : ProbabilityMeasure E) : Measure E) ((ν : ProbabilityMeasure E) : Measure E) ≠ ∞ := by
+theorem HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top
+    {μ ν : Measure E} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : HasFiniteMoment 2 μ) (hν : HasFiniteMoment 2 ν) :
+    transportCost (fun z : E × E ↦ ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ := by
   refine ne_top_of_le_ne_top ?_ (transportCost_mono (c' := fun z : E × E ↦ edist z.1 z.2 ^
     (2 : ℝ≥0∞).toReal) fun z => ?_)
   · rw [← wassersteinEDist_rpow_eq_transportCost measurable_edist two_ne_zero
       ENNReal.ofNat_ne_top]
     exact ENNReal.rpow_ne_top_of_nonneg ENNReal.toReal_nonneg
-      (WassersteinSpace.wassersteinEDist_ne_top measurable_edist μ ν)
+      ((hasFiniteMoment_iff_wassersteinEDist_ne_top_of_hasFiniteMoment measurable_edist hμ).1 hν)
   · beta_reduce
     rw [ENNReal.toReal_ofNat, edist_dist, dist_eq_norm,
       ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_two, Real.rpow_two]
     exact ENNReal.ofReal_le_ofReal (half_le_self (by positivity))
+
+/-- The quadratic transport cost is finite between any two points of Wasserstein space
+of order two. -/
+theorem transportCost_norm_sub_sq_div_two_ne_top (μ ν : WassersteinSpace 2 E) :
+    transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
+      ((μ : ProbabilityMeasure E) : Measure E) ((ν : ProbabilityMeasure E) : Measure E) ≠ ∞ :=
+  μ.hasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top ν.hasFiniteMoment
 
 /-- Probability measures carried almost everywhere by bounded sets have finite transport cost for
 `‖x - y‖ ^ 2 / 2`. -/
@@ -674,13 +682,9 @@ theorem transportCost_norm_sub_sq_div_two_ne_top_of_ae_mem_of_isBounded
     (hXb : Bornology.IsBounded X) (hYb : Bornology.IsBounded Y)
     (hμ : ∀ᵐ x ∂μ, x ∈ X) (hν : ∀ᵐ y ∂ν, y ∈ Y) :
     transportCost (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2)) μ ν ≠ ∞ := by
-  let μP : ProbabilityMeasure E := ⟨μ, inferInstance⟩
-  let νP : ProbabilityMeasure E := ⟨ν, inferInstance⟩
-  have hfin := transportCost_norm_sub_sq_div_two_ne_top
-    (WassersteinSpace.mk μP (hasFiniteMoment_of_ae_mem_of_isBounded 0 hXb hμ))
-    (WassersteinSpace.mk νP (hasFiniteMoment_of_ae_mem_of_isBounded 0 hYb hν))
-  rwa [WassersteinSpace.coe_mk, WassersteinSpace.coe_mk,
-    ProbabilityMeasure.coe_mk, ProbabilityMeasure.coe_mk] at hfin
+  exact HasFiniteMoment.transportCost_norm_sub_sq_div_two_ne_top
+    (hasFiniteMoment_of_ae_mem_of_isBounded 0 hXb hμ)
+    (hasFiniteMoment_of_ae_mem_of_isBounded 0 hYb hν)
 
 /-- Probability measures given by densities on bounded sets have finite transport cost for
 `‖x - y‖ ^ 2 / 2`. Neither set need be measurable. -/

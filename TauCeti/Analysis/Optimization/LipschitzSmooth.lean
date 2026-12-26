@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.Gradient.Basic
+public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -313,6 +314,25 @@ theorem LipschitzSmoothWith.norm_gradient_sq_le {m : ℝ} (hf : LipschitzSmoothW
   · rw [← h0]
     exact mul_nonneg (by positivity) (sub_nonneg.2 (hm x))
   · exact le_of_mul_le_mul_left (by linear_combination hd) hpos
+
+open Real in
+/-- For a nonnegative smooth function, the value at the expansion point controls the linear
+term in the Taylor estimate. A nonnegative shift allows the same bound near zeros. -/
+theorem LipschitzSmoothWith.abs_sub_le_sqrt_mul
+    (hf : LipschitzSmoothWith ℝ K f) (hn : ∀ x, 0 ≤ f x)
+    (x y : E) {r : ℝ} (hr : 0 ≤ r) :
+    |f y - f x| ≤ √(2 * K) * √(f y + r) * ‖y - x‖ + K / 2 * ‖y - x‖ ^ 2 := by
+  have hg : ‖∇ f y‖ ≤ √(2 * K) * √(f y + r) := by
+    rw [← sqrt_mul (by positivity)]
+    apply le_sqrt_of_sq_le
+    exact (hf.norm_gradient_sq_le hn y).trans
+      (mul_le_mul_of_nonneg_left (by linarith : f y - 0 ≤ f y + r) (by positivity))
+  rw [abs_sub_comm, norm_sub_rev]
+  calc
+    _ ≤ |⟪∇ f y, x - y⟫_ℝ| + |f x - f y - ⟪∇ f y, x - y⟫_ℝ| :=
+      by simpa using abs_add_le ⟪∇ f y, x - y⟫_ℝ (f x - f y - ⟪∇ f y, x - y⟫_ℝ)
+    _ ≤ _ := add_le_add ((abs_real_inner_le_norm _ _).trans
+      (mul_le_mul_of_nonneg_right hg (norm_nonneg _))) (hf.abs_sub_sub_inner_gradient_le y x)
 
 end InnerProductSpace
 
