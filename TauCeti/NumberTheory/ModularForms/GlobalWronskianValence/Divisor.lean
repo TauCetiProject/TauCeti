@@ -55,8 +55,9 @@ theorem wronskian_order_smul {r : ℕ} (k : ℤ)
     det_pos_of_mem_slGL (MonoidHom.mem_range.mpr ⟨γ, rfl⟩)
   rw [MulAction.compHom_smul_def,
     ← orderOfVanishingAt_slash (k := modularWronskianWeight r k) (modularWronskian k F) hdet z]
-  rw [← ModularForm.SL_slash, modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
-    simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)]
+  rw [← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash,
+    modularWronskianWeight_def, modularWronskian_slash hF (fun i ↦ by
+      simpa only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] using hρ γ i)]
   have hW := modularWronskian_sum_smul hF (ρ γ : Matrix (Fin r) (Fin r) ℂ) k
   simp only [Finset.sum_fn, Pi.smul_def, smul_eq_mul] at hW
   rw [← hW]
