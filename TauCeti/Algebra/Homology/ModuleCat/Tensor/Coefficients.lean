@@ -125,6 +125,7 @@ theorem tensorCoefficientsRestrictScalarsIso_hom_naturality_left {S : Type u} [C
   refine hom_ext _ _ fun i ↦ ?_
   simp only [comp_f, tensorCoefficientsRestrictScalarsIso_hom_f, tensorCoefficients_map_f,
     Functor.mapHomologicalComplex_map_f]
+  -- the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   exact ModuleCat.extendScalarsCompTensorLeftIso_hom_app_naturality f g (P.X i)
 
 variable {P} in
@@ -142,6 +143,7 @@ theorem tensorCoefficientsRestrictScalarsIso_hom_naturality_right {S : Type u} [
   refine hom_ext _ _ fun i ↦ ?_
   simp only [comp_f, tensorCoefficientsRestrictScalarsIso_hom_f, tensorCoefficientsMap_app_f,
     Functor.mapHomologicalComplex_map_f]
+  -- the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   exact ((ModuleCat.extendScalarsCompTensorLeftIso f N).hom.naturality (φ.f i)).symm
 
 /-- **Exactness under change of rings.** For a homomorphism `f : A → S` of commutative rings and an

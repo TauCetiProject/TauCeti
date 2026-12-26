@@ -79,6 +79,12 @@ def tensorCoefficientsMap (φ : P ⟶ P') : P.tensorCoefficients ⟶ P'.tensorCo
   naturality _ _ f :=
     ((NatTrans.mapHomologicalComplex ((tensoringLeft C).map f) c).naturality φ).symm
 
+/-- At `N`, `tensorCoefficientsMap φ` is the image of `φ` under the functor `N ⊗ -`, applied to each
+term. This is not a `simp` lemma, since the simp normal form is `tensorCoefficientsMap_app_f`. -/
+theorem tensorCoefficientsMap_app (φ : P ⟶ P') (N : C) :
+    (tensorCoefficientsMap φ).app N = (((tensoringLeft C).obj N).mapHomologicalComplex c).map φ :=
+  (rfl)
+
 /-- In each degree, `tensorCoefficientsMap φ` is `φ` tensored with the coefficients. -/
 @[simp]
 theorem tensorCoefficientsMap_app_f (φ : P ⟶ P') (N : C) (i : ι) :
@@ -96,6 +102,7 @@ theorem tensorCoefficientsMap_comp (φ : P ⟶ P') (ψ : P' ⟶ P'') :
   ext N i
   rw [NatTrans.comp_app, comp_f, tensorCoefficientsMap_app_f, tensorCoefficientsMap_app_f,
     tensorCoefficientsMap_app_f, comp_f]
+  -- the term of `N ⊗ P` in degree `i` is `N ⊗ P.X i` by definition (`tensorCoefficients_obj_X`)
   exact whiskerLeft_comp ..
 
 end Map
@@ -122,6 +129,8 @@ theorem tensorCoefficientsUnitIso_hom_naturality {P P' : HomologicalComplex C c}
   refine hom_ext _ _ fun i ↦ ?_
   rw [comp_f, comp_f, tensorCoefficientsMap_app_f, tensorCoefficientsUnitIso_hom_f,
     tensorCoefficientsUnitIso_hom_f]
+  -- the term of `𝟙_ C ⊗ P` in degree `i` is `𝟙_ C ⊗ P.X i`
+  -- by definition (`tensorCoefficients_obj_X`)
   exact leftUnitor_naturality (φ.f i)
 
 section Homology

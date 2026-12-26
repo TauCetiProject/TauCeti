@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 public import TauCeti.RingTheory.Prismatic.Flat
-import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.CompletelyFlat
 import TauCeti.RingTheory.Prismatic.Bounded
 

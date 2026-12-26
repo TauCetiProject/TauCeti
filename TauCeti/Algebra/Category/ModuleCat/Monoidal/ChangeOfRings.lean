@@ -125,6 +125,8 @@ theorem extendScalarsCompTensorLeftIso_hom_app_naturality {M M' : ModuleCat.{u} 
     (extendScalarsCompTensorLeftIso f M).hom.app X ≫ (restrictScalars f).map g ▷ X =
       (restrictScalars f).map (g ▷ (extendScalars f).obj X) ≫
         (extendScalarsCompTensorLeftIso f M').hom.app X := by
+  -- `e` is the component of the isomorphism at `X`, with the composite functor in its source
+  -- written out, so that `Iso.inv_comp_eq` and `Iso.eq_comp_inv` apply
   let e (M : ModuleCat.{u} P) : (restrictScalars f).obj (M ⊗ (extendScalars f).obj X) ≅
       (restrictScalars f).obj M ⊗ X := (extendScalarsCompTensorLeftIso f M).app X
   have h : (restrictScalars f).map g ▷ X ≫ (e M').inv =
@@ -138,6 +140,7 @@ theorem extendScalarsCompTensorLeftIso_hom_app_naturality {M M' : ModuleCat.{u} 
 `extendScalarsCompTensorLeftIso`, with the factors swapped by the braidings. -/
 private noncomputable def tensorIsoExtendScalarsTensor (X : ModuleCat.{u} A) (N : ModuleCat.{u} P) :
     X ⊗ (restrictScalars f).obj N ≅ (restrictScalars f).obj ((extendScalars f).obj X ⊗ N) :=
+  -- the component at `X`, with the composite functor in its source written out
   let e : (restrictScalars f).obj (N ⊗ (extendScalars f).obj X) ≅ (restrictScalars f).obj N ⊗ X :=
     (extendScalarsCompTensorLeftIso f N).app X
   β_ _ _ ≪≫ e.symm ≪≫ (restrictScalars f).mapIso (β_ _ _)
@@ -150,6 +153,7 @@ noncomputable def extendScalarsTensorIso :
     (extendScalars.{u, u, u} f).prod (𝟭 (ModuleCat.{u} P)) ⋙ tensor _ ⋙ restrictScalars.{u} f ≅
       (𝟭 (ModuleCat.{u} A)).prod (restrictScalars.{u} f) ⋙ tensor _ :=
   (NatIso.ofComponents (fun X ↦ tensorIsoExtendScalarsTensor f X.1 X.2)
+    -- for `g : X ⟶ X'` and `h : N ⟶ N'`, both composites send `x ⊗ n` to `(1 ⊗ g x) ⊗ h n`
     fun _ ↦ by apply MonoidalCategory.tensor_ext; intros; rfl).symm
 
 /-- The inverse of `extendScalarsTensorIso` sends `x ⊗ n` to `(1 ⊗ x) ⊗ n`. -/

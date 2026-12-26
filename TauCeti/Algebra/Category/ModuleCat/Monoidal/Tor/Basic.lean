@@ -300,6 +300,9 @@ private lemma injective_homologyCoefficients_zero_map_iff (P : ProjectiveResolut
     Function.Injective ((P.complex.homologyCoefficients 0).map S.f) ↔
       Function.Injective (S.f.hom.rTensor M) := by
   let p : P.complex.X 0 ⟶ M := P.π.f 0
+  -- By definition, `P.complex.tensorCoefficients.obj X` is the image of `P.complex` under the
+  -- functor `(tensoringLeft _).obj X`, which sends a morphism `g` to `X ◁ g` and is also
+  -- `tensorLeft X`. So Mathlib's results on `P.fromLeftDerivedZero'` for this functor apply to it.
   let d (X : ModuleCat.{u} A) : (P.complex.tensorCoefficients.obj X).opcycles 0 ⟶ X ⊗ M :=
     P.fromLeftDerivedZero' ((tensoringLeft _).obj X)
   have hd (X : ModuleCat.{u} A) :

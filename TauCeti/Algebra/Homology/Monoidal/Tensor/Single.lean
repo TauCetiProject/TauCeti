@@ -174,18 +174,9 @@ theorem tensorCoefficientsIsoSingleTensor_hom_naturality_left {N' : C}
     (P.tensorCoefficientsIsoSingleTensor N).hom ≫
         tensorHom ((single C (.up ℤ) 0).map f) (𝟙 P) =
       P.tensorCoefficients.map f ≫ (P.tensorCoefficientsIsoSingleTensor N').hom := by
-  refine hom_ext _ _ fun n ↦ ?_
-  have h : (singleObjXSelf (.up ℤ) 0 N).inv ▷ P.X n ≫
-        (((single C (.up ℤ) 0).map f).f 0 ⊗ₘ (𝟙 P : P ⟶ P).f n) =
-      f ▷ P.X n ≫ (singleObjXSelf (.up ℤ) 0 N').inv ▷ P.X n := by
-    rw [id_f, tensorHom_id, ← comp_whiskerRight, ← comp_whiskerRight, single_map_f_self,
-      Iso.inv_hom_id_assoc]
-  rw [comp_f, comp_f, tensorCoefficientsIsoSingleTensor_hom_f,
-    tensorCoefficientsIsoSingleTensor_hom_f, tensorCoefficients_map_f]
-  -- the term of `N ⊗ P` in degree `n` is `N ⊗ P.X n` by definition (`tensorCoefficients_obj_X`)
-  refine (Category.assoc _ _ _).trans ?_
-  rw [ι_tensorHom]
-  exact (reassoc_of% h) _
+  -- `P.tensorCoefficients.map f` and `tensorHom` are by definition the maps induced by `f` for the
+  -- bifunctor `curriedTensor C`
+  exact ((curriedTensor C).mapBifunctorSingleRowZeroNatIso_inv_naturality f P).symm
 
 variable {P} in
 /-- `tensorCoefficientsIsoSingleTensor` is natural in the complex. -/
@@ -195,16 +186,8 @@ theorem tensorCoefficientsIsoSingleTensor_hom_naturality_right {P' : CochainComp
     (P.tensorCoefficientsIsoSingleTensor N).hom ≫
         tensorHom (𝟙 ((single C (.up ℤ) 0).obj N)) φ =
       (tensorCoefficientsMap φ).app N ≫ (P'.tensorCoefficientsIsoSingleTensor N).hom := by
-  refine hom_ext _ _ fun n ↦ ?_
-  have h : (singleObjXSelf (.up ℤ) 0 N).inv ▷ P.X n ≫
-        ((𝟙 _ : (single C (.up ℤ) 0).obj N ⟶ (single C (.up ℤ) 0).obj N).f 0 ⊗ₘ φ.f n) =
-      N ◁ φ.f n ≫ (singleObjXSelf (.up ℤ) 0 N).inv ▷ P'.X n := by
-    rw [id_f, id_tensorHom, whisker_exchange]
-  rw [comp_f, comp_f, tensorCoefficientsIsoSingleTensor_hom_f,
-    tensorCoefficientsIsoSingleTensor_hom_f, tensorCoefficientsMap_app_f]
-  -- the term of `N ⊗ P` in degree `n` is `N ⊗ P.X n` by definition (`tensorCoefficients_obj_X`)
-  refine (Category.assoc _ _ _).trans ?_
-  rw [ι_tensorHom]
-  exact (reassoc_of% h) _
+  rw [tensorCoefficientsMap_app]
+  -- `tensorHom` is by definition the map induced by `φ` for the bifunctor `curriedTensor C`
+  exact (((curriedTensor C).mapBifunctorSingleRowZeroNatIso N).inv.naturality φ).symm
 
 end CochainComplex
