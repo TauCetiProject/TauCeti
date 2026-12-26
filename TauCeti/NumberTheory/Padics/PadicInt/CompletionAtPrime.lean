@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Int
 public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
-public import TauCeti.RingTheory.AdicCompletion.Localization
+public import TauCeti.RingTheory.AdicCompletion.Localization.Basic
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basis
 
 /-!

@@ -58,40 +58,6 @@ namespace TemperedDistribution
 
 variable (φ : ContDiffBump (0 : E))
 
-/-- The `Lᵖ` class of the Schwartz function `𝓕⁻ ψⱼ` is almost everywhere the inverse Fourier
-transform of the function `ψⱼ`. -/
-private theorem toLp_fourierInv_ae_eq (j : ℕ) {p : ℝ≥0∞} (hp : p ≠ 0) :
-    (𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).toLp p (volume : Measure E) =ᵐ[volume]
-      𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ) := by
-  filter_upwards [(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz j)).coeFn_toLp hp] with x hx
-  rw [hx, φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz]
-
-variable {φ}
-
-/-- The weighted block norms of `δ₀` form, from `j = 1` on, a geometric sequence:
-`2^{(j+1)s} ‖Δ_{j+1} δ₀‖_p = (2^s ‖Δ₁ δ₀‖_p) (2^{s + n/p'})^j`. -/
-private theorem rpow_mul_norm_succ_eq {s : ℝ} {p : ℝ≥0∞}
-    {f : ℕ → Lp ℂ p (volume : Measure E)}
-    (hf : ∀ j, f j =ᵐ[volume] 𝓕⁻ fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) (j : ℕ) :
-    (2 : ℝ) ^ (s * (j + 1 : ℕ)) * ‖f (j + 1)‖ =
-      2 ^ s * ‖f 1‖ * (2 ^ (s + finrank ℝ E * (1 - p.toReal⁻¹))) ^ j := by
-  set m : ℝ := finrank ℝ E * (1 - p.toReal⁻¹)
-  -- The `Lᵖ` norm of the dilated kernel `𝓕⁻ ψ_{j+1}`.
-  have hnorm : ‖f (j + 1)‖ = (2 : ℝ) ^ (m * j) * ‖f 1‖ := by
-    rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae (hf _), eLpNorm_congr_ae (hf 1),
-      φ.eLpNorm_fourierInv_inhomogeneousLittlewoodPaley_succ, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ← Real.rpow_natCast, ← Real.rpow_mul zero_le_two]
-    congr 2
-    rw [div_eq_mul_inv]
-    ring
-  rw [hnorm, ← Real.rpow_mul_natCast zero_le_two]
-  calc (2 : ℝ) ^ (s * (j + 1 : ℕ)) * (2 ^ (m * j) * ‖f 1‖)
-      = 2 ^ (s * (j + 1 : ℕ) + m * j) * ‖f 1‖ := by rw [Real.rpow_add two_pos]; ring
-    _ = 2 ^ (s + (s + m) * j) * ‖f 1‖ := by push_cast; ring_nf
-    _ = 2 ^ s * ‖f 1‖ * 2 ^ ((s + m) * j) := by rw [Real.rpow_add two_pos]; ring
-
-variable (φ)
-
 /-- **The exact Besov regularity of the Dirac mass.** On a real inner product space of dimension
 `n ≥ 1`, for `1 ≤ p ≤ ∞` with conjugate exponent `p'` and `q ≠ 0`, the Dirac mass `δ₀` lies in the
 Besov space `B^s_{p,q}` exactly when `s < -n/p'`, or `s = -n/p'` and `q = ∞`. Here

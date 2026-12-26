@@ -27,10 +27,21 @@ order-one part `TauCeti.QuantumTorus.strictlyPositiveSubmodule` is an `L`-graded
 under the commutator, acting by filtration-raising derivations; coefficient maps restrict to graded
 Lie homomorphisms (`TauCeti.QuantumTorus.mapStrictlyPositiveLieHom`).
 
+`TauCeti.QuantumTorus.positiveGrading` grades the positive algebra by the ambient lattice.
+Use `open scoped TauCeti.QuantumTorus` for the commutator actions of the strictly positive
+Lie algebra and their graded bracket instances on the positive algebra and the full torus.
+
 ## References
 
 * T. Mandel, *Scattering diagrams, theta functions, and refined tropical curve counts*,
   Example 2.1(iii), for the positive subalgebra and its degree filtration.
+
+## Attribution
+
+Adapted from `Mei/Algebra/QuantumMonoidAlgebra/Lie.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0).
+Original notice: Copyright (c) 2026 Mei contributors. All rights reserved. Authors: Codex.
 -/
 
 public section
@@ -740,5 +751,130 @@ theorem val_mapStrictlyPositiveLieHom (φ : R →+* S) (hφ : φ (u : R) = u')
 end Naturality
 
 end RationalStructure
+
+noncomputable section
+
+open scoped TauCeti.QuantumTorus
+
+section PositiveGrading
+
+variable {R L : Type*} [CommSemiring R] [AddCommGroup L]
+  (P : AddSubmonoid L) (u : Rˣ) (β : LinearMap.BilinForm ℤ L)
+
+/-- The `L`-grading on `positiveSubalgebra P u β`, induced from `QuantumTorus.grade`. -/
+def positiveGrading (p : L) : Submodule R (positiveSubalgebra P u β) :=
+  (grade R L u β p).comap (positiveSubalgebra P u β).val.toLinearMap
+
+variable {P u β}
+
+/-- Membership in a graded piece of the positive subalgebra is homogeneity in the ambient torus. -/
+@[simp]
+theorem mem_positiveGrading_iff (p : L) (a : positiveSubalgebra P u β) :
+    a ∈ positiveGrading P u β p ↔ (a.val : QuantumTorus R L u β) ∈ grade R L u β p :=
+  Iff.rfl
+
+/-- The positive subalgebra inherits graded multiplication from the quantum torus. -/
+instance : SetLike.GradedMonoid (positiveGrading P u β) where
+  one_mem := by
+    rw [mem_positiveGrading_iff, Subalgebra.coe_one]
+    exact SetLike.one_mem_graded (grade R L u β)
+  mul_mem _ _ _ _ ha hb := by
+    rw [mem_positiveGrading_iff, Subalgebra.coe_mul]
+    exact SetLike.mul_mem_graded ((mem_positiveGrading_iff _ _).mp ha)
+      ((mem_positiveGrading_iff _ _).mp hb)
+
+/-- Every positive monomial lies in the homogeneous piece of its exponent. -/
+theorem positiveMonomial_mem_positiveGrading {p : L} (hp : p ∈ P) :
+    positiveMonomial P u β p hp ∈ positiveGrading P u β p := by
+  rw [mem_positiveGrading_iff, coe_positiveMonomial]
+  exact monomial_mem_grade p
+
+/-- The decomposition of `positiveSubalgebra P u β` into its exponent pieces. -/
+instance instDecompositionPositiveGrading [DecidableEq L] :
+    DirectSum.Decomposition (positiveGrading P u β) :=
+  TauCeti.DirectSum.Decomposition.restrict (grade R L u β) (positiveGrading P u β)
+    (positiveSubalgebra P u β).val.toLinearMap Subtype.val_injective
+    (fun p a ↦ mem_positiveGrading_iff p a)
+    fun p a ↦ by
+      refine ⟨⟨DirectSum.decompose (grade R L u β) a.val p,
+        (mem_positiveSubalgebra_iff _).mpr fun q hq ↦ ?_⟩, rfl⟩
+      have hq' : q = p ∧ q ∈ ((basis u β).repr a.val).support := by
+        simpa [basis_repr_decompose_grade] using hq
+      exact (mem_positiveSubalgebra_iff a.val).mp a.property q hq'.2
+
+/-- The homogeneous pieces and multiplication give a graded algebra. -/
+instance [DecidableEq L] : GradedAlgebra (positiveGrading P u β) := {}
+
+end PositiveGrading
+
+section QuantumTorusAction
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+variable {R L : Type*} [CommRing R] [AddCommGroup L]
+  (d : PositiveDegrees L) (u : Rˣ) (β : LinearMap.BilinForm ℤ L)
+
+/-- The strictly positive part embeds in the full quantum torus as a Lie algebra. -/
+noncomputable def strictlyPositiveInclusion :
+    strictlyPositiveSubmodule d u β →ₗ⁅R⁆ QuantumTorus R L u β where
+  toLinearMap := (positiveSubalgebra d.monoid u β).val.toLinearMap ∘ₗ
+    (strictlyPositiveSubmodule d u β).subtype
+  map_lie' {x y} := by
+    -- The composite linear map is bundled in a Lie hom. Expose its two subtype projections
+    -- so the bracket lemma for the strictly positive submodule matches the left side.
+    change (⁅x, y⁆ : strictlyPositiveSubmodule d u β).val.val = ⁅x.val.val, y.val.val⁆
+    rw [val_lie_strictlyPositiveSubmodule, Subalgebra.coe_sub, Subalgebra.coe_mul,
+      Subalgebra.coe_mul, Ring.lie_def]
+
+@[simp] theorem strictlyPositiveInclusion_apply (x : strictlyPositiveSubmodule d u β) :
+    strictlyPositiveInclusion d u β x = x.val.val := (rfl)
+
+/-- The commutator action of the strictly positive part includes negative torus exponents. -/
+noncomputable scoped instance instLieRingModuleQuantumTorus :
+    LieRingModule (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) :=
+  LieRingModule.compLieHom _ (strictlyPositiveInclusion d u β)
+
+/-- The commutator action on the full quantum torus evaluates as `x * a - a * x`. -/
+theorem strictlyPositiveSubmodule_lie_quantumTorus_eq (x : strictlyPositiveSubmodule d u β)
+    (a : QuantumTorus R L u β) : ⁅x, a⁆ = x.val.val * a - a * x.val.val := by
+  rw [LieRingModule.compLieHom_apply, Ring.lie_def, strictlyPositiveInclusion_apply]
+
+/-- `R`-linearity of the commutator action on the full quantum torus. -/
+scoped instance instLieModuleQuantumTorus :
+    LieModule R (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) :=
+  LieModule.compLieHom _ (strictlyPositiveInclusion d u β)
+
+/-- The commutator action on the full quantum torus is a derivation action. -/
+scoped instance instIsDerivationActionQuantumTorus :
+    IsDerivationAction (strictlyPositiveSubmodule d u β) (QuantumTorus R L u β) where
+  lie_mul x := IsDerivationAction.lie_mul (strictlyPositiveInclusion d u β x)
+
+/-- The commutator action on the full quantum torus adds exponent degrees. -/
+scoped instance instGradedBracketQuantumTorus :
+    SetLike.GradedBracket (strictlyPositiveGrading d u β) (grade R L u β) where
+  bracket_mem {n p x a} hx ha := by
+    rw [mem_strictlyPositiveGrading_iff] at hx
+    rw [strictlyPositiveSubmodule_lie_quantumTorus_eq]
+    exact (grade R L u β (n + p)).sub_mem (SetLike.GradedMul.mul_mem hx ha)
+      (by simpa only [vadd_eq_add, add_comm p n] using SetLike.GradedMul.mul_mem ha hx)
+
+/-- The positive subalgebra inclusion intertwines the commutator actions. -/
+@[simp] theorem val_lie_positiveSubalgebra (x : strictlyPositiveSubmodule d u β)
+    (a : positiveSubalgebra d.monoid u β) :
+    (⁅x, a⁆ : positiveSubalgebra d.monoid u β).val = ⁅x, a.val⁆ := by
+  rw [strictlyPositiveSubmodule_lie_eq, strictlyPositiveSubmodule_lie_quantumTorus_eq,
+    Subalgebra.coe_sub, Subalgebra.coe_mul, Subalgebra.coe_mul]
+
+/-- The commutator action on the positive subalgebra adds exponent degrees. -/
+scoped instance instGradedBracketPositive :
+    SetLike.GradedBracket (strictlyPositiveGrading d u β) (positiveGrading d.monoid u β) where
+  bracket_mem {n p x a} hx ha := by
+    rw [mem_positiveGrading_iff, val_lie_positiveSubalgebra]
+    exact SetLike.GradedBracket.bracket_mem
+      (ℒ := strictlyPositiveGrading d u β) (ℳ := grade R L u β) hx ha
+
+end QuantumTorusAction
+
+end
 
 end TauCeti.QuantumTorus

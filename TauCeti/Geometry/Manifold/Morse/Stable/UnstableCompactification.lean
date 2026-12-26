@@ -71,6 +71,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_homeomorph_morseUnstableRecords`: the records of the points of `W^u(p)` form a copy of
   `W^u(p)`.
 * `injOn_fst_morseUnstableRecords`: a record of a point of `W^u(p)` is determined by its end.
+* `lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg`: read on the levels of `-f`, a
+  record of a point of `W^s(r)` lists the lower level points of its end.
 * `mk_self_mem_morseBrokenUnstableRecords`: a critical point records the constant half-trajectory.
 * `exists_mem_morseBrokenUnstableRecords`: every broken half-trajectory has a record on regular
   levels.
@@ -79,6 +81,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   its start.
 * `value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords`: its recorded points lie on the
   levels `max (f y) (c i)`.
+* `exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords`,
+  `snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords`: a recorded point at most as high as the
+  orbit of the end lies on that orbit, at the point of the orbit on its level.
 * `snd_apply_notMem_unstableSet_of_mem_morseBrokenUnstableRecords`: they miss the unstable
   manifolds of points above its start.
 * `tendsto_upperLevelPoint_of_tendsto_broken`: broken convergence gives convergence of the records.
@@ -168,6 +173,17 @@ theorem mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ} {yw : M × (ι �
         ∀ i, f (yw.2 i) = max (f yw.1) (c i) ∧
           ((∃ j t, hX.flow t (z j) = yw.2 i) ∨ ∃ t, hX.flow t yw.1 = yw.2 i) :=
   Iff.rfl
+
+/-- On an unbroken half-trajectory of `X` arriving at `r`, recorded as one of `-X` on the levels
+`-c`, the point on the level `c j` is the point of the `X`-orbit of its end on that level. -/
+theorem lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg (hf : IsMorse 𝓘(ℝ, E) f)
+    {c : ι → ℝ} {r : M} {j : (-c) ⁻¹' Iio ((-f) r)} {v : M × ((-c) ⁻¹' Iio ((-f) r) → M)}
+    (hv : v ∈ (hX.neg hf).morseUnstableRecords r (((-c) ⁻¹' Iio ((-f) r)).domRestrict (-c))) :
+    hX.lowerLevelPoint (c j) v.1 = v.2 j := by
+  obtain ⟨hy, hv⟩ := (hX.neg hf).mem_morseUnstableRecords.1 hv
+  rw [hX.lowerLevelPoint_eq_upperLevelPoint_neg hf
+    ((hX.stableSet_eq_unstableSet_neg hf r).symm ▸ hy) (neg_lt_neg_iff.1 j.property), hv j]
+  simp only [Set.domRestrict_apply, Pi.neg_apply]
 
 /-- **A critical point records the constant half-trajectory**: on levels at most `f p`, the pair
 `(p, fun _ ↦ p)` records the broken half-trajectory leaving `p` with no break that rests at `p`. -/
@@ -341,6 +357,39 @@ theorem value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords {p : M} {c : ι
   obtain ⟨_, _, _, -, -, -, -, -, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
   exact (hrec i).1
 
+/-- **A recorded point at most as high as the orbit of the end lies on that orbit.** Let `(y, w)`
+record a broken half-trajectory leaving `p`. If some point `φₛ(y)` of the orbit of `y` lies at or
+above the level `max (f y) (c i)` of the recorded point `w i`, then `w i` lies on the orbit of `y`:
+the components of the broken half-trajectory before its last break lie strictly above the last
+critical point of its chain, which lies above the whole orbit of `y`. -/
+theorem exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
+    {yw : M × (ι → M)} (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) {i : ι} {s : ℝ}
+    (hs : max (f yw.1) (c i) ≤ f (hX.flow s yw.1)) : ∃ t, hX.flow t yw.1 = yw.2 i := by
+  obtain ⟨k, x, z, -, -, hxne, hz, hy, hrec⟩ := hX.mem_morseBrokenUnstableRecords.1 hyw
+  refine (hrec i).2.resolve_left fun ⟨j, t, ht⟩ ↦ ?_
+  -- A point of the component `j` lies strictly above `x j.succ`, hence above the orbit of `y`.
+  have hzj := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j)
+    (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz j))
+  have hchain := hX.antitone_apply_of_chain hz (Fin.le_last j.succ)
+  have hle := hX.apply_flow_le_of_chain hz hy (Fin.last k) s
+  have hwi := (hrec i).1
+  rw [← ht] at hwi
+  linarith [hzj.1]
+
+/-- **The recorded point on the level of a point of the orbit of the end.** Let `(y, w)` record a
+broken half-trajectory leaving `p`, and let the point `φₛ(y)` of the orbit of `y` lie on the level
+`max (f y) (c i)` of the recorded point `w i`. Then `w i = φₛ(y)`. -/
+theorem snd_apply_eq_flow_of_mem_morseBrokenUnstableRecords {p : M} {c : ι → ℝ}
+    {yw : M × (ι → M)} (hyw : yw ∈ hX.morseBrokenUnstableRecords p c) {i : ι} {s : ℝ}
+    (hs : f (hX.flow s yw.1) = max (f yw.1) (c i)) : yw.2 i = hX.flow s yw.1 := by
+  obtain ⟨t, ht⟩ := hX.exists_flow_eq_snd_apply_of_mem_morseBrokenUnstableRecords hyw hs.ge
+  -- Two points of one orbit on one level are equal.
+  have heq : f (hX.flow (t - s) (hX.flow s yw.1)) = f (hX.flow s yw.1) := by
+    rw [← Flow.map_add, sub_add_cancel, ht, hs,
+      hX.value_snd_apply_eq_max_of_mem_morseBrokenUnstableRecords hyw]
+  have := hX.flow_eq_self_of_apply_flow_eq heq
+  rwa [← Flow.map_add, sub_add_cancel, ht] at this
+
 /-- **Broken convergence gives convergence of the records.** Let `(y, w)` record a broken
 half-trajectory from `p`, with chain `x` and components `z j`, on levels `c i < f p` containing no
 critical point. Let `u a` be points of `W^u(p)` converging to the end `y`, such that for each
@@ -390,8 +439,8 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
   · have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet (hxne j)
       (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t (hz j))
     rw [ht, hwi] at hval
-    exact hX.tendsto_upperLevelPoint_of_tendsto_flow (hz j) hval.1 hval.2 (hc i) ht hwi hu
-      (hzlim j) hbelow
+    exact hX.tendsto_upperLevelPoint_of_tendsto_flow (hz j) hval.1 hval.2 (hc i) ht hwi
+      (.of_forall hu) (hzlim j) hbelow
   · -- The orbit of `y` leaves the level of `y`, so `y` is not the critical point `x k`, and it runs
     -- from `x k` to a critical point `r ≠ x k`.
     have hyx : y ≠ x (Fin.last k) := fun he ↦ by
@@ -402,8 +451,8 @@ theorem tendsto_upperLevelPoint_of_tendsto_broken {p : M} {c : ι → ℝ}
     have hval := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hxr
       (hX.flow.isInvariant_unstableSet_inter_stableSet _ _ t hyr)
     rw [ht, hwi] at hval
-    exact hX.tendsto_upperLevelPoint_of_tendsto_flow hyr hval.1 hval.2 (hc i) ht hwi hu
-      (s := fun _ ↦ 0) (by simpa only [Flow.map_zero_apply] using hlim) hbelow
+    exact hX.tendsto_upperLevelPoint_of_tendsto_flow hyr hval.1 hval.2 (hc i) ht hwi
+      (.of_forall hu) (s := fun _ ↦ 0) (by simpa only [Flow.map_zero_apply] using hlim) hbelow
 
 /-- **The records of the points of a trajectory converge to the record of the broken
 half-trajectory ending at its target.** Let `p` lie on a trajectory from `x` to `z`, and let the

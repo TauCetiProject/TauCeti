@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Dilation
 public import TauCeti.Probability.Determinantal.Count
-public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite
+public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
 import Mathlib.Data.Nat.Factorial.SuperFactorial
 import TauCeti.Data.Nat.Factorial.SuperFactorial
 
@@ -57,6 +57,9 @@ where `sf(n) = 1! 2! ⋯ n!` is the superfactorial.
   of `z ^ N(B)` for the number `N(B)` of particles in `B` is `det (I + (z - 1) [∫_B φᵢ φⱼ])`, and
   the probability that no particle lies in `B` is `det (I - [∫_B φᵢ φⱼ])`.
 * `TauCeti.Probability.integral_hermiteKernel_self`: `∫ Kₙ(x, x) dx = n`.
+* `TauCeti.Probability.hermiteKernel_self_nonneg`, `TauCeti.Probability.abs_hermiteKernel_le` and
+  `TauCeti.Probability.integrable_hermiteKernel_self`: the diagonal `Kₙ(x, x)` is nonnegative and
+  integrable, and `|Kₙ(x, y)| ≤ √(Kₙ(x, x)) √(Kₙ(y, y))`.
 
 ## References
 
@@ -160,6 +163,19 @@ theorem hermiteKernel_comm (n : ℕ) (x y : ℝ) : hermiteKernel n x y = hermite
   simpa [hermiteKernel_def] using
     star_finiteRankKernel (fun k : Fin n ↦ hermiteEnsembleFunction n k) x y
 
+/-- The diagonal of the Hermite kernel is nonnegative: `Kₙ(x, x) = ∑_{k<n} φₖ(x)²`. -/
+theorem hermiteKernel_self_nonneg (n : ℕ) (x : ℝ) : 0 ≤ hermiteKernel n x x := by
+  simpa only [hermiteKernel_def, RCLike.re_to_real] using
+    re_finiteRankKernel_self_nonneg (fun k : Fin n ↦ hermiteEnsembleFunction n k) x
+
+/-- **Cauchy–Schwarz for the Hermite kernel**: `|Kₙ(x, y)| ≤ √(Kₙ(x, x)) √(Kₙ(y, y))`. -/
+theorem abs_hermiteKernel_le (n : ℕ) (x y : ℝ) :
+    |hermiteKernel n x y| ≤ √(hermiteKernel n x x) * √(hermiteKernel n y y) := by
+  have h := norm_finiteRankKernel_sq_le (fun k : Fin n ↦ hermiteEnsembleFunction n k) x y
+  simp only [RCLike.re_to_real, Real.norm_eq_abs, sq_abs, ← hermiteKernel_def] at h
+  rw [← Real.sqrt_mul (hermiteKernel_self_nonneg n x)]
+  exact Real.abs_le_sqrt h
+
 /-- **The reproducing identity** of the Hermite kernel: `∫ Kₙ(x, z) Kₙ(z, y) dz = Kₙ(x, y)`. -/
 theorem integral_hermiteKernel_mul_hermiteKernel (n : ℕ) (x y : ℝ) :
     ∫ z, hermiteKernel n x z * hermiteKernel n z y = hermiteKernel n x y := by
@@ -176,6 +192,11 @@ theorem integral_hermiteKernel_mul_hermiteEnsembleFunction {k : ℕ} (hk : k < n
   exact integral_finiteRankKernel_mul_generator
     (fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k)
     integral_hermiteEnsembleFunction_mul_star_hermiteEnsembleFunction x ⟨k, hk⟩
+
+/-- The diagonal of the Hermite kernel is integrable. -/
+theorem integrable_hermiteKernel_self (n : ℕ) : Integrable fun x ↦ hermiteKernel n x x := by
+  simp_rw [hermiteKernel_def]
+  exact integrable_finiteRankKernel_self fun k : Fin n ↦ memLp_two_hermiteEnsembleFunction n k
 
 /-- The diagonal of the Hermite kernel integrates to the number of particles. -/
 theorem integral_hermiteKernel_self (n : ℕ) : ∫ x, hermiteKernel n x x = n := by

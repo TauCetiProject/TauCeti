@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -13,14 +14,19 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 `TauCeti.nnvolume` is the pullback of real Lebesgue measure to `ℝ≥0`. Its pushforward
 under the inclusion into `ℝ` is Lebesgue measure restricted to `[0,∞)`. It is locally
 finite and atomless; in particular, counting `(0,t]` or `[0,t]` gives the same length.
+Pushing any measure finite on compact subsets of the half-line to `ℝ` gives finite mass to
+every closed initial interval (`MeasureTheory.Measure.map_coe_nnreal_Iic_ne_top`).
 
 This explicit reference measure is useful for intensities of temporal random measures,
 without installing a global `MeasureSpace ℝ≥0` instance. More generally, pulling any measure on
 `ℝ` restricted to a nonnegative half-open interval `(a, b]` back to `ℝ≥0` commutes with
 restriction (`MeasureTheory.Measure.comap_coe_nnreal_restrict_Ioc`). The product of `nnvolume`
 with an s-finite measure `Q` gives a rectangle `(s, t] × A` the mass `(t - s) Q(A)`
-(`MeasureTheory.Measure.nnvolume_prod_Ioc`).
+(`MeasureTheory.Measure.nnvolume_prod_Ioc`), so integrating a function of the second coordinate
+over that rectangle gives `t - s` times its integral over `A`
+(`MeasureTheory.Measure.setIntegral_nnvolume_prod_Ioc_fun_snd`).
 
+Translations preserve the measure of every set (`TauCeti.nnvolume_image_const_add`).
 Translation by `s` maps `TauCeti.nnvolume` to its restriction to `[s, ∞)`
 (`TauCeti.map_const_add_nnvolume`), so `∫ f (u - s) du` over `(s, t]` is `∫ f r dr` over
 `(0, t - s]` (`TauCeti.setLIntegral_Ioc_comp_sub_right_nnvolume`).
@@ -32,6 +38,16 @@ open MeasureTheory Set
 open scoped ENNReal NNReal
 
 namespace MeasureTheory.Measure
+
+/-- Pushing a measure finite on compact subsets of the half-line to `ℝ` gives finite
+mass to every closed initial interval. -/
+theorem map_coe_nnreal_Iic_ne_top (μ : Measure ℝ≥0) [IsFiniteMeasureOnCompacts μ] (r : ℝ) :
+    μ.map ((↑) : ℝ≥0 → ℝ) (Iic r) ≠ ∞ := by
+  rw [map_apply measurable_coe_nnreal_real measurableSet_Iic]
+  refine ne_top_of_le_ne_top (isCompact_Icc (a := 0) (b := r.toNNReal)).measure_ne_top
+    (measure_mono ?_)
+  intro p hp
+  exact ⟨bot_le, by exact_mod_cast hp.trans (Real.le_coe_toNNReal r)⟩
 
 /-- Pulling a measure on `ℝ` restricted to `(a, b]` back to `ℝ≥0` is the restriction of its
 pullback to `(a, b]`. -/
@@ -119,6 +135,14 @@ theorem nnvolume_Ico (s t : ℝ≥0) : nnvolume (Ico s t) = ((t - s : ℝ≥0) :
   rw [nnvolume_apply, NNReal.image_coe_Ico, Real.volume_Ico]
   simp [ENNReal.ofReal_sub]
 
+/-- Translation by `s` preserves the half-line Lebesgue measure of every set, measurable or not. -/
+@[simp]
+theorem nnvolume_image_const_add (s : ℝ≥0) (A : Set ℝ≥0) :
+    nnvolume ((s + ·) '' A) = nnvolume A := by
+  have himage : ((↑) : ℝ≥0 → ℝ) '' ((s + ·) '' A) = ((s : ℝ) + ·) '' (((↑) : ℝ≥0 → ℝ) '' A) := by
+    simp only [image_image, NNReal.coe_add]
+  rw [nnvolume_apply, nnvolume_apply, himage, image_add_left, measure_preimage_add]
+
 /-- Translation by `s` carries half-line Lebesgue measure to its restriction to `[s, ∞)`. -/
 theorem map_const_add_nnvolume (s : ℝ≥0) :
     nnvolume.map (s + ·) = nnvolume.restrict (Ici s) := by
@@ -162,5 +186,15 @@ theorem nnvolume_prod_Ioc {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFini
     (s t : ℝ≥0) (A : Set E) :
     (TauCeti.nnvolume.prod Q) (Ioc s t ×ˢ A) = ((t - s : ℝ≥0) : ℝ≥0∞) * Q A := by
   rw [Measure.prod_prod, TauCeti.nnvolume_Ioc]
+
+/-- Over a rectangle `(s, t] × A`, integrating a function of the second coordinate against the
+product of half-line Lebesgue measure with an s-finite measure `Q` gives `t - s` times its
+integral over `A` against `Q`. -/
+theorem setIntegral_nnvolume_prod_Ioc_fun_snd {X E : Type*} [MeasurableSpace X] (Q : Measure X)
+    [SFinite Q] [NormedAddCommGroup E] [NormedSpace ℝ E] (g : X → E) (s t : ℝ≥0) (A : Set X) :
+    ∫ p in Ioc s t ×ˢ A, g p.2 ∂(TauCeti.nnvolume.prod Q) =
+      ((t - s : ℝ≥0) : ℝ) • ∫ x in A, g x ∂Q := by
+  rw [← Measure.prod_restrict, integral_fun_snd, measureReal_def, Measure.restrict_apply_univ,
+    TauCeti.nnvolume_Ioc, ENNReal.coe_toReal]
 
 end MeasureTheory.Measure

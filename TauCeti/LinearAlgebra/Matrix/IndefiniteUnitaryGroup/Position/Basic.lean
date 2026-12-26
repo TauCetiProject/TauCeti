@@ -127,6 +127,33 @@ theorem lowersFlag_iff {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} {σ : R
       Y * v = v.submatrix id Fin.castSucc * N ∧ ∑ a : Fin d, N a a.succ = σ :=
   Iff.rfl
 
+/-- `Y` lowers the flag of `v` (for some sum `σ`) if and only if each column `(Y * v).col b` lies in
+the right span (the span over `Rᵐᵒᵖ`) of the strictly earlier columns of `v`. -/
+theorem exists_lowersFlag_iff_col_mem_span {v : Matrix n (Fin (d + 1)) R} {Y : Matrix n n R} :
+    (∃ σ, LowersFlag v Y σ) ↔
+      ∀ b : Fin (d + 1), (Y * v).col b ∈
+        Submodule.span Rᵐᵒᵖ
+          ((fun a : Fin d ↦ v.col a.castSucc) '' {a | a.val < b.val}) := by
+  simp only [lowersFlag_iff]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨_, N, h_tri, h_mul, -⟩ b
+    rw [h_mul, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
+    refine Submodule.sum_mem _ fun a _ ↦ ?_
+    by_cases hab : b.val ≤ a.val
+    · simp [h_tri a b hab]
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, not_le.mp hab, rfl⟩)
+  · have hcol (b : Fin (d + 1)) : ∃ c : Fin d → Rᵐᵒᵖ,
+        (∀ a : Fin d, b.val ≤ a.val → c a = 0) ∧
+        (Y * v).col b = ∑ a : Fin d, c a • v.col a.castSucc := by
+      obtain ⟨c, hc, hcb⟩ := (Finsupp.mem_span_image_iff_linearCombination Rᵐᵒᵖ).mp (h b)
+      refine ⟨c, fun a hab ↦ (Finsupp.mem_supported' _ c).mp hc a (not_lt.mpr hab), ?_⟩
+      simp [← hcb, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+    choose N hN_tri hN_col using hcol
+    refine ⟨_, Matrix.of (fun a b ↦ (N b a).unop), fun a b hab ↦ by simp [hN_tri b a hab], ?_, rfl⟩
+    refine Matrix.ext_col fun b ↦ ?_
+    rw [hN_col, Matrix.col_mul_eq_mulVec_col, Matrix.mulVec_eq_sum]
+    exact Finset.sum_congr rfl fun a _ ↦ by ext; simp
+
 /-- The matrix `Y` **induces** `Y'` on the image of `i₀`: `Y i₀ = i₀ Y'` modulo the right span of
 the first `d` columns `v₁, …, v_d` of `v`. -/
 def InducesModFlag (v : Matrix n (Fin (d + 1)) R) (i₀ : Matrix n m R) (Y : Matrix n n R)
@@ -213,8 +240,8 @@ variable {J : Matrix n n K} {J' : Matrix m m K} {v : Matrix n (Fin (d + 1)) K}
 
 /-- The vectors `v_j` are orthogonal to the image of `i₀`. -/
 theorem conjTranspose_mul_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian) :
-    vᴴ * J * i₀ = 0 := by
-  simpa [Matrix.mul_assoc, hJ.eq] using congrArg conjTranspose hP.orthogonal
+    vᴴ * J * i₀ = 0 :=
+  hJ.conjTranspose_mul_mul_eq_zero_of_eq_zero hP.orthogonal
 
 /-- For a Hermitian form `J`, the framing matrix `fromCols i₀ v` pulls `J` back to
 `fromBlocks J' 0 0 (vᴴ * J * v)`. -/
@@ -250,11 +277,7 @@ theorem mul_left (hP : IsUnitaryPosition J J' d v i₀) {J₁ : Matrix n n K} {p
     (hp_inj : Function.Injective p.mulVec) (hp : pᴴ * J₁ * p = J) :
     IsUnitaryPosition J₁ J' d (p * v) (p * i₀) where
   card_eq := hP.card_eq
-  linearIndependent := by
-    have hcol : (p * v).col = p.mulVecLin ∘ v.col :=
-      funext fun j ↦ by simp [Matrix.col_mul_eq_mulVec_col]
-    rw [hcol]
-    exact hP.linearIndependent.map' p.mulVecLin (LinearMap.ker_eq_bot.mpr hp_inj)
+  linearIndependent := linearIndependent_col_mul hP.linearIndependent hp_inj
   gram_eq_zero a b hab := by
     rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_eq_zero a b hab
   gram_last := by rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq hp]; exact hP.gram_last

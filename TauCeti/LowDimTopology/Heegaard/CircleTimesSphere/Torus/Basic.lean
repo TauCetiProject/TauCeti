@@ -93,6 +93,17 @@ theorem circleTimesSphereHeight_coe (ε t : ℝ) :
     circleTimesSphereHeight ε (t : UnitAddCircle) = ε * sin (2 * π * t) := by
   rw [circleTimesSphereHeight_apply, AddCircle.im_toCircle_coe, div_one]
 
+/-- The height `x ↦ ε sin (2π x)` of `β`, read on `ℝ`, is continuous. -/
+theorem continuous_circleTimesSphereHeight_coe (ε : ℝ) :
+    Continuous fun x : ℝ ↦ circleTimesSphereHeight ε x :=
+  (circleTimesSphereHeight ε).continuous.comp continuous_quotient_mk'
+
+/-- The height `ε sin (2π t)` is antisymmetric about `1/2`. -/
+theorem circleTimesSphereHeight_coe_one_sub (ε t : ℝ) :
+    circleTimesSphereHeight ε ((1 - t : ℝ) : UnitAddCircle) = -circleTimesSphereHeight ε t := by
+  rw [circleTimesSphereHeight_coe, circleTimesSphereHeight_coe,
+    mul_one_sub, sin_two_pi_sub, mul_neg]
+
 @[simp]
 theorem circleTimesSphereHeight_zero (ε : ℝ) : circleTimesSphereHeight ε 0 = 0 := by
   simpa using circleTimesSphereHeight_coe ε 0

@@ -30,6 +30,8 @@ This file develops the coordinate structure of `C₀(I, E)`:
 
 * `ZeroAtInftyContinuousMap.mkOfDiscrete`: a family tending to zero along the cofinite filter as
   an element of `C₀(I, E)`;
+* `ZeroAtInftyContinuousMap.exists_continuousLinearMap_apply_eq`: a bounded family of operators
+  tending to zero pointwise defines a bounded operator into `C₀(ι, F)`.
 * `ZeroAtInftyContinuousMap.single i x`: the coordinate vector supported at `i` with value `x`,
   of norm `‖x‖` (`ZeroAtInftyContinuousMap.norm_single`), so that on an infinite index the
   coordinate vectors with a fixed nonzero value are not norm null
@@ -175,6 +177,25 @@ theorem single_eq_zero_iff {i : I} {b : β} : single i b = 0 ↔ b = 0 :=
   (single_injective i).eq_iff' (single_zero i)
 
 end Zero
+
+open Set in
+/-- A bounded family `f` of continuous linear maps that tends to zero pointwise along the
+cofinite filter defines a bounded operator into `C₀(ι, F)`, sending `y` to the family of values
+`f i y`. -/
+theorem exists_continuousLinearMap_apply_eq {𝕜 E F ι : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [TopologicalSpace ι] [DiscreteTopology ι] {f : ι → E →L[𝕜] F}
+    (hf : BddAbove (range fun i ↦ ‖f i‖)) (hf₀ : ∀ y, Tendsto (fun i ↦ f i y) cofinite (𝓝 0)) :
+    ∃ T : E →L[𝕜] C₀(ι, F), ∀ y i, T y i = f i y := by
+  obtain ⟨C, hC⟩ := hf
+  let L : E →ₗ[𝕜] C₀(ι, F) :=
+    { toFun y := mkOfDiscrete (fun i ↦ f i y) (hf₀ y)
+      map_add' _ _ := by ext; simp
+      map_smul' _ _ := by ext; simp }
+  have hL (y : E) (i : ι) : L y i = f i y := by simp [L]
+  refine ⟨L.mkContinuous (max C 0) fun y ↦ (norm_le (by positivity)).2 fun i ↦ ?_, hL⟩
+  rw [hL]
+  exact (f i).le_of_opNorm_le ((hC (mem_range_self i)).trans (le_max_left C 0)) y
 
 /-! ### Prepending a coordinate to a null sequence -/
 
@@ -444,6 +465,16 @@ theorem nnnorm_sum_single [DecidableEq I] (s : Finset I) (b : I → β) :
   · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm]
     simpa [sum_single_apply, hi] using norm_coe_le_norm (∑ i ∈ s, single i (b i)) i
 
+/-- Signed sums of distinct coordinate vectors of `C₀(I, R)` have norm at most one. -/
+theorem norm_sum_units_smul_single_le_one {R : Type*} [SeminormedRing R] [NormOneClass R]
+    [DecidableEq I] (s : Finset I) (ε : s → ℤˣ) :
+    ‖∑ i : s, ε i • (single (i : I) (1 : R) : C₀(I, R))‖ ≤ 1 := by
+  obtain ⟨δ, rfl⟩ := Subtype.val_injective.surjective_comp_right ε
+  simp_rw [Function.comp_apply, ← single_smul]
+  rw [Finset.sum_coe_sort s (fun j ↦ single j (δ j • (1 : R))),
+    ← coe_nnNorm, nnnorm_sum_single, NNReal.coe_le_one]
+  exact Finset.sup_le fun j _ ↦ by simp only [nnNorm_units_zsmul, nnNorm_one, le_refl]
+
 /-- A family vanishing outside a finite set `s` has `nnNorm` equal to the maximum over `s`. -/
 theorem nnnorm_eq_sup_of_forall_eq_zero {s : Finset I} {f : C₀(I, β)}
     (hf : ∀ i ∉ s, f i = 0) :
@@ -476,6 +507,28 @@ theorem hasSum_single (f : C₀(I, β)) : HasSum (fun i ↦ single i (f i)) f :=
   simpa only [HasSum, SummationFilter.unconditional_filter, indicatorCLM_finset_apply] using
     tendsto_indicatorCLM ℕ (s := fun s : Finset I ↦ (s : Set I))
       eventually_finset_mem_atTop f
+
+/-- A family with Cauchy coordinate truncations along any cofinal sequence tends to zero.
+The value space can be incomplete or merely seminormed. -/
+theorem _root_.Filter.Tendsto.tendsto_zero_of_cauchySeq_sum_single
+    {E : Type*} [SeminormedAddCommGroup E]
+    {u : ℕ → E} {ns : ℕ → ℕ} (hns : Tendsto ns atTop atTop)
+    (h : CauchySeq (fun n ↦ ∑ i ∈ Finset.range (ns n), single i (u i))) :
+    Tendsto u atTop (𝓝 0) := by
+  apply NormedAddGroup.tendsto_nhds_zero.2
+  intro ε hε
+  obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 h ε hε
+  filter_upwards [eventually_ge_atTop (ns N)] with j hj
+  obtain ⟨k, hk, hjk⟩ := ((eventually_ge_atTop N).and
+    (hns.eventually (eventually_gt_atTop j))).exists
+  have heval : ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+      ∑ i ∈ Finset.range (ns N), single i (u i)) j = u j := by
+    simp [hjk, not_lt_of_ge hj]
+  have hb := norm_coe_le_norm ((∑ i ∈ Finset.range (ns k), single i (u i)) -
+    ∑ i ∈ Finset.range (ns N), single i (u i)) j
+  rw [heval] at hb
+  exact hb.trans_lt (by simpa only [dist_eq_norm] using hN k hk N le_rfl)
+
 
 /-- Every continuous linear map out of `C₀(I, β)` is given by the series of its coordinate maps
 `φ ∘ singleCLM R i`. -/

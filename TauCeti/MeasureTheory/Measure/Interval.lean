@@ -36,6 +36,8 @@ longer windows linearly in their length, and so makes the measure locally finite
   respectively `μ (-∞, r]`, with `r > a` is finite;
   `MeasureTheory.tendsto_measureReal_Iio_nhdsGT` is the real-valued form of the first for a finite
   measure, and `MeasureTheory.tendsto_measureReal_Ioi_nhdsLT` is its order dual.
+* `MeasureTheory.tendsto_measure_Ioc_nhdsLT`: `μ (x, a] → μ {a}` as `x → a⁻`, provided some
+  `μ (r, a]` with `r < a` is finite.
 * `MeasureTheory.Measure.continuousWithinAt_Iio_measure_Iic`: the cumulative function of an
   atomless measure is left-continuous, without a finiteness assumption.
 * `MeasureTheory.Measure.continuous_cumulative_restrict_lt_top`: restricting an atomless
@@ -53,9 +55,10 @@ longer windows linearly in their length, and so makes the measure locally finite
   real mass `0` by convention), also after weighting by `x ^ α` for `α ≤ 0`.
 * `MeasureTheory.Measure.map_neg_real_Ioi`: the right tail of a reflected measure is its left tail.
 * `MeasureTheory.Measure.measure_Iic_neg_eq_measure_Ici`, `measure_Iio_neg_eq_measure_Ioi`,
-  `measure_Iic_eq_measure_Ioi_neg`, `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant
-  measure on an ordered additive group assigns equal measure to opposite half-lines (and to `Iic x`
-  and `Ioi (-x)` when `μ {-x} = 0`). For a negation-invariant probability measure on a linearly
+  `measureReal_Iio_neg_eq_measureReal_Ioi`, `measure_Iic_eq_measure_Ioi_neg`,
+  `measureReal_Iic_eq_measureReal_Ioi_neg`: a negation-invariant measure on an ordered additive
+  group assigns equal measure to opposite half-lines (and to `Iic x` and `Ioi (-x)` when
+  `μ {-x} = 0`). For a negation-invariant probability measure on a linearly
   ordered additive group, `Ici 0` and `Iic 0` have measure at least `2⁻¹`, `Ioi 0` and `Iio 0` have
   measure at most `2⁻¹`, and all four have measure `2⁻¹` when `μ {0} = 0`
   (`inv_two_le_measure_Ici_zero`, `inv_two_le_measure_Iic_zero`, `measure_Ioi_zero_le_inv_two`,
@@ -95,6 +98,11 @@ theorem measure_Iic_neg_eq_measure_Ici (x : α) : μ (Iic (-x)) = μ (Ici x) := 
 same measure. -/
 theorem measure_Iio_neg_eq_measure_Ioi (x : α) : μ (Iio (-x)) = μ (Ioi x) := by
   simpa only [Set.neg_Ioi] using measure_neg μ (Ioi x)
+
+/-- A negation-invariant measure on an ordered additive group gives `Iio (-x)` and `Ioi x` the
+same mass. -/
+theorem measureReal_Iio_neg_eq_measureReal_Ioi (x : α) : μ.real (Iio (-x)) = μ.real (Ioi x) := by
+  rw [Measure.real, Measure.real, measure_Iio_neg_eq_measure_Ioi]
 
 /-- A negation-invariant measure on an ordered additive group gives the same measure to `Iic x` as
 to `Ioi (-x)`, provided the point `-x` is null. -/
@@ -259,6 +267,22 @@ theorem tendsto_measureReal_Ioi_nhdsLT [IsFiniteMeasure μ] (a : α) :
   -- of `α`, `Iio` and `Iic` of `αᵒᵈ` are `Ioi` and `Ici` of `α`, and `𝓝[>]` is `𝓝[<]`.
   have : @IsFiniteMeasure αᵒᵈ mα μ := ‹IsFiniteMeasure μ›
   exact tendsto_measureReal_Iio_nhdsGT (α := αᵒᵈ) (μ := μ) a
+
+/-- If some `μ (r, a]` with `r < a` is finite, then the measure of `(x, a]` tends to the mass of
+the point `a` as `x → a⁻`. -/
+theorem tendsto_measure_Ioc_nhdsLT (hf : ∃ r < a, μ (Ioc r a) ≠ ∞) :
+    Tendsto (fun x ↦ μ (Ioc x a)) (𝓝[<] a) (𝓝 (μ {a})) := by
+  have h : ⋂ r < a, Ioc r a = {a} := by
+    ext x
+    simp only [mem_iInter, mem_Ioc, mem_singleton_iff]
+    refine ⟨fun h ↦ ?_, fun h r hr ↦ ⟨h.symm ▸ hr, h.le⟩⟩
+    obtain ⟨r, hr, -⟩ := hf
+    exact (h r hr).2.eq_of_not_lt fun hx ↦ lt_irrefl x (h x hx).1
+  rw [← h]
+  -- The intervals `(x, a]` decrease as `x` increases, so they are monotone in `x : αᵒᵈ`, where
+  -- `𝓝[>]` and `r > a` are by definition `𝓝[<]` and `r < a` in `α`.
+  exact tendsto_measure_biInter_gt (ι := αᵒᵈ) (s := fun x ↦ Ioc (OrderDual.ofDual x) a)
+    (fun _ _ ↦ nullMeasurableSet_Ioc) (fun _ _ _ hij ↦ Ioc_subset_Ioc_left hij) hf
 
 namespace Measure
 

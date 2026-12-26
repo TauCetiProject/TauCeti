@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Complex.Orientation
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
@@ -64,6 +65,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   `AlmostComplexStructure.ofComplexModule`.
 * `TauCeti.isPseudoholomorphicAt_ofComplexManifold_iff` and its variants within a set, on a set
   and everywhere: pseudoholomorphic maps between complex manifolds are the holomorphic maps.
+* `TauCeti.isPseudoholomorphic_realContMDiffMap`: the smooth map of underlying real manifolds
+  given by a holomorphic map is pseudoholomorphic.
 * `TauCeti.IsPseudoholomorphicOn.differentiableOn_comp`: a composition of pseudoholomorphic maps
   between complex normed spaces through an almost complex manifold is complex differentiable.
 * `MDifferentiableOn.differentiableOn_symm_trans_of_isPseudoholomorphicAt`: pseudoholomorphic
@@ -73,6 +76,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.isPseudoholomorphic_ofComplexManifold_subtype_val`,
   `TauCeti.isPseudoholomorphic_ofComplexManifold_inclusion`: inclusions of open subsets are
   pseudoholomorphic.
+* `TauCeti.isPseudoholomorphicAt_chartAt`, `TauCeti.isPseudoholomorphicAt_chartAt_symm`: charts
+  of a finite-dimensional complex manifold and their inverses are pseudoholomorphic.
 * `TauCeti.isPseudoholomorphic_equivRealProdCLM`,
   `TauCeti.isPseudoholomorphic_equivRealProdCLM_symm`: the identification of `ℂ` with the
   standard complex line `ℝ × ℝ` and its inverse are pseudoholomorphic.
@@ -345,6 +350,24 @@ theorem isPseudoholomorphic_ofComplexManifold_iff :
       MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f :=
   isPseudoholomorphic_iff.trans (forall_congr' fun _ ↦ isPseudoholomorphicAt_ofComplexManifold_iff)
 
+/-- A holomorphic map, as a real smooth map, is pseudoholomorphic for the almost complex
+structures of the two complex manifolds. -/
+theorem isPseudoholomorphic_realContMDiffMap [FiniteDimensional ℂ E] [CompleteSpace E'] (f : M → N)
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    IsPseudoholomorphic (ofComplexManifold E M) (ofComplexManifold E' N) (realContMDiffMap f hf) :=
+  (coe_realContMDiffMap f hf).symm ▸ isPseudoholomorphic_ofComplexManifold_iff.2 hf
+
+/-- The composite of a pseudoholomorphic map out of a complex manifold with a holomorphic map is
+pseudoholomorphic. -/
+theorem IsPseudoholomorphic.comp_realContMDiffMap [FiniteDimensional ℂ E] [CompleteSpace E']
+    {F H P : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H]
+    {I : ModelWithCorners ℝ F H} [TopologicalSpace P] [ChartedSpace H P] [IsManifold I ∞ P]
+    {J : SmoothAlmostComplexStructure I P} {u : C^∞⟮𝓘(ℝ, E'), N; I, P⟯}
+    (hu : IsPseudoholomorphic (ofComplexManifold E' N) J u) (f : M → N)
+    (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
+    IsPseudoholomorphic (ofComplexManifold E M) J (u.comp (realContMDiffMap f hf)) :=
+  hu.contMDiffMap_comp (isPseudoholomorphic_realContMDiffMap f hf)
+
 /-- The inclusion of an open subset of a complex manifold is pseudoholomorphic. -/
 theorem isPseudoholomorphic_ofComplexManifold_subtype_val (U : TopologicalSpace.Opens M) :
     IsPseudoholomorphic (ofComplexManifold E U) (ofComplexManifold E M) (Subtype.val : U → M) :=
@@ -359,6 +382,26 @@ theorem isPseudoholomorphic_ofComplexManifold_inclusion {U V : TopologicalSpace.
       (TopologicalSpace.Opens.inclusion h) :=
   isPseudoholomorphic_ofComplexManifold_iff.2
     ((contMDiff_inclusion h (n := 1)).mdifferentiable one_ne_zero)
+
+/-- A chart of a complex manifold is pseudoholomorphic on its source, for the almost complex
+structure of the manifold and multiplication by `i` on the model space. -/
+theorem isPseudoholomorphicAt_chartAt [FiniteDimensional ℂ E] {x₀ x : M}
+    (hx : x ∈ (chartAt E x₀).source) :
+    IsPseudoholomorphicAt (ofComplexManifold E M)
+      (AlmostComplexStructure.ofComplexModule E).constSmooth (chartAt E x₀) x := by
+  rw [← ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_ofComplexManifold_iff]
+  exact ((contMDiffOn_chart (I := 𝓘(ℂ, E)) (n := 1)).contMDiffAt
+    ((chartAt E x₀).open_source.mem_nhds hx)).mdifferentiableAt one_ne_zero
+
+/-- The inverse of a chart of a complex manifold is pseudoholomorphic on its target, for
+multiplication by `i` on the model space and the almost complex structure of the manifold. -/
+theorem isPseudoholomorphicAt_chartAt_symm [FiniteDimensional ℂ E] {x₀ : M} {z : E}
+    (hz : z ∈ (chartAt E x₀).target) :
+    IsPseudoholomorphicAt (AlmostComplexStructure.ofComplexModule E).constSmooth
+      (ofComplexManifold E M) (chartAt E x₀).symm z := by
+  rw [← ofComplexManifold_self_eq_constSmooth, isPseudoholomorphicAt_ofComplexManifold_iff]
+  exact ((contMDiffOn_chart_symm (I := 𝓘(ℂ, E)) (n := 1)).contMDiffAt
+    ((chartAt E x₀).open_target.mem_nhds hz)).mdifferentiableAt one_ne_zero
 
 /-- The real differential of a map between complex manifolds that is holomorphic at a point
 commutes there with their almost complex structures, multiplication by `i`. -/

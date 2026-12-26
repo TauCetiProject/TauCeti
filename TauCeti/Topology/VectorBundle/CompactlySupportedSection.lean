@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.VectorBundle.Basic
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.ContinuousMap.CompactlySupported
@@ -73,7 +73,7 @@ def compactlySupportedSections : Submodule ℝ (∀ x, E x) where
     refine ⟨hX.1.add_section ℝ hY.1, (hX.2.add hY.2).mono' fun x hx ↦ subset_tsupport _ ?_⟩
     intro h
     simp only [Pi.add_apply] at h
-    rw [add_eq_zero_iff_of_nonneg (norm_nonneg _) (norm_nonneg _), norm_eq_zero,
+    rw [add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _), norm_eq_zero,
       norm_eq_zero] at h
     exact hx (by simp [h.1, h.2])
   zero_mem' := ⟨Trivialization.continuous_zeroSection ℝ (F := F) (E := E), by

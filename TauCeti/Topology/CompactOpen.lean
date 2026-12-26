@@ -42,6 +42,19 @@ neighbourhood of `y` (continuous convergence), then `f a` converges to `g`
 locally compact source the converse holds as well
 (`ContinuousMap.tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo`), through a compact
 neighbourhood of `y` on which `g` takes values in the interior of the given neighbourhood.
+
+On a Hausdorff space, a self-map without fixed points on a compact set `K` has none on `K` after
+any small enough perturbation in the compact-open topology
+(`ContinuousMap.eventually_forall_apply_ne`): evaluation on `C(X, X) × K` is continuous and the
+diagonal is closed, so the tube lemma applies.
+
+Composition `(f, g) ↦ g ∘ f` is jointly continuous when the middle space is locally compact, which
+is Mathlib's `ContinuousMap.continuous_comp'`. When `f` only runs through a continuous family
+`F : A × X → Y` over a locally compact parameter space `A`, for instance a homotopy, no hypothesis
+on `X`, `Y` or `Z` is needed (`ContinuousMap.continuous_comp_curry`).
+
+Exchanging the two variables of a map `X → C(Y, Z)` gives a map `Y → C(X, Z)`, continuous when `Y`
+is locally compact (`ContinuousMap.flip`).
 -/
 
 public section
@@ -112,6 +125,34 @@ theorem isOpenEmbedding_postcomp [CompactSpace X] (g : C(Y, Z))
   rw [range_postcomp g hg.isInducing]
   simpa only [Set.range_subset_iff] using isOpen_setOfPred_range_subset (X := X) hg.isOpen_range
 
+/-- **Precomposition with a continuous family of maps is jointly continuous.** For a continuous
+family `F : A × X → Y` of maps `X → Y` over a locally compact space `A`, for instance a homotopy,
+the map `(a, g) ↦ g ∘ F (a, ·)` is continuous on `A × C(Y, Z)`, for all spaces `X`, `Y` and `Z`. -/
+theorem continuous_comp_curry {A : Type*} [TopologicalSpace A] [LocallyCompactSpace A]
+    (F : C(A × X, Y)) : Continuous fun p : A × C(Y, Z) ↦ p.2.comp (F.curry p.1) := by
+  refine continuous_iff_continuousAt.2 fun ⟨a, g⟩ ↦
+    tendsto_nhds_compactOpen.2 fun K hK U hU hKU ↦ ?_
+  obtain ⟨V, W, hV, -, haV, hKW, hVW⟩ := generalized_tube_lemma (isCompact_singleton (x := a)) hK
+    (hU.preimage (g.comp F).continuous) (by rintro ⟨_, x⟩ ⟨rfl, hx⟩; exact hKU hx)
+  obtain ⟨L, hL, hLV, hLc⟩ := local_compact_nhds (hV.mem_nhds (haV rfl))
+  -- `F` maps the compact set `L ×ˢ K` into `g ⁻¹' U`, and this is an open condition on `g`.
+  have hg : Set.MapsTo g (F '' L ×ˢ K) U :=
+    Set.mapsTo_image_iff.2 fun _ hy ↦ hVW ⟨hLV hy.1, hKW hy.2⟩
+  filter_upwards [prod_mem_nhds hL (eventually_mapsTo ((hLc.prod hK).image F.continuous) hU hg)]
+    with q hq x hx
+  exact hq.2 ⟨(q.1, x), ⟨hq.1, hx⟩, rfl⟩
+
+/-- **The exchange of the two variables** of a map `f : X → C(Y, Z)`: the map `Y → C(X, Z)` sending
+`y` to `x ↦ f x y`. It is continuous for the compact-open topology when `Y` is locally compact. -/
+@[expose]
+def flip [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) : C(Y, C(X, Z)) :=
+  (f.uncurry.comp prodSwap).curry
+
+@[simp]
+lemma flip_apply_apply [LocallyCompactSpace Y] (f : C(X, C(Y, Z))) (y : Y) (x : X) :
+    f.flip y x = f x y :=
+  (rfl)
+
 /-! ### Convergence in the compact-open topology -/
 
 open Filter Topology
@@ -142,5 +183,22 @@ theorem tendsto_nhds_iff_forall_exists_mem_nhds_eventually_mapsTo [LocallyCompac
     (g.continuous.continuousAt.preimage_mem_nhds (interior_mem_nhds.2 hU))
   exact ⟨K, hK, (tendsto_nhds_compactOpen.1 hf K hKc _ isOpen_interior hKU).mono
     fun _ ha ↦ ha.mono_right interior_subset⟩
+
+/-- **Having no fixed point on a compact set is an open condition.** If a continuous self-map `F₀`
+of a Hausdorff space has no fixed point on a compact set `K`, then neither has any self-map close
+enough to `F₀` in the compact-open topology. -/
+theorem eventually_forall_apply_ne [T2Space X] {F₀ : C(X, X)} {K : Set X} (hK : IsCompact K)
+    (h : ∀ x ∈ K, F₀ x ≠ x) : ∀ᶠ F in 𝓝 F₀, ∀ x ∈ K, F x ≠ x := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  -- Evaluation at the points of `K` is continuous on `C(X, X) × K`, through the restriction to the
+  -- compact Hausdorff space `K`, so the points `(F, y)` with `F y ≠ y` form an open set.
+  have hev : Continuous fun p : C(X, X) × K ↦ (p.1 p.2, (p.2 : X)) :=
+    (continuous_eval.comp ((continuous_restrict K).prodMap continuous_id)).prodMk
+      (continuous_subtypeVal.comp continuous_snd)
+  have hopen : IsOpen {p : C(X, X) × K | p.1 p.2 ≠ p.2} :=
+    (isClosed_diagonal.preimage hev).isOpen_compl
+  exact (isCompact_univ.eventually_forall_of_forall_eventually (x₀ := F₀)
+    (P := fun F (y : K) ↦ F y ≠ y) fun y _ ↦ hopen.mem_nhds (h y y.property)).mono
+      fun F hF x hx ↦ hF ⟨x, hx⟩ (Set.mem_univ _)
 
 end ContinuousMap

@@ -34,6 +34,11 @@ the namespace `TauCeti.SymplecticForm`). This file proves, in the same namespace
 * **The index is additive.** If `D_u` and `D_v` are Fredholm, then for every large `R` so is
   `D_{w_R}`, and `ind D_{w_R} = ind D_u + ind D_v`
   (`eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_movingEnds`).
+* **The dimension of the kernel is additive.** If `D_u` and `D_v` have bounded right inverses and
+  finite-dimensional kernels, then for every large `R` the kernel of `D_{w_R}` is
+  finite-dimensional and `dim ker D_{w_R} = dim ker D_u + dim ker D_v`
+  (`eventually_finiteDimensional_and_finrank_ker_preglueEnd_of_movingEnds`), since all three
+  operators are onto and their indices add.
 * **The kernel is glued from the kernels of the pieces.** Pregluing `ξ₁ ∈ ker D_u` and
   `ξ₂ ∈ ker D_v` gives `ξ₁ + transfer (β_R ξ₂(· - 2R, ·))`
   (`TauCeti.ConformalBandChart.endPreglue` along the far-end transfer
@@ -50,7 +55,8 @@ the namespace `TauCeti.SymplecticForm`). This file proves, in the same namespace
   projected to the kernel, for every large `R`, by
   `exists_forall_eventually_ker_preglueEnd_eq_span_singleton_of_movingEnds`.
 
-All three come from the linear gluing theorems at an end of a sphere with moving input ends
+The index, the gluing of the kernels and the line come from the linear gluing theorems at an end
+of a sphere with moving input ends
 (`TauCeti.Floer.exists_forall_ge_isFredholm_and_index_jetOperator_movingEndGluing_eq` and
 `TauCeti.Floer.exists_forall_ge_forall_projKerOfRightInverse_endPreglue_bijective_of_movingEnds`),
 at the output end, applied to the coefficient fields of `D_u`, of `D_v` read in the end chart and
@@ -64,7 +70,8 @@ counterparts for the output end of a sphere with moving input ends of the result
 output end of the pair of pants in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing.Kernel`.
 
-The target is a symplectic vector space. The input ends are not treated here.
+The target is a symplectic vector space. The input ends are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.Kernel`.
 
 ## References
 
@@ -191,6 +198,113 @@ theorem eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd
   rw [hindv] at hind
   simp only [floerConformalSobolevOperator_def, floerSobolevOperator_def]
   exact ⟨hFw, hind⟩
+
+/-- **The dimension of the kernel along a sphere with moving input ends pre-glued at its output
+end.** Under the hypotheses of
+`exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds`,
+suppose moreover that the kernels of `D_u` and `D_v` are finite-dimensional, as they are along
+regular Floer solutions between nondegenerate orbits. Then for every large gluing parameter `R`
+the kernel of the linearized operator `D_{w_R}` along `w_R = preglueEnd ∞ x u v R` is
+finite-dimensional, and `dim ker D_{w_R} = dim ker D_u + dim ker D_v`. -/
+theorem eventually_finiteDimensional_and_finrank_ker_preglueEnd_of_movingEnds
+    (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ContDiff ℝ 2 (uncurry (H inf))) {Jq : ℝ → V → AlmostComplexStructure V}
+    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
+    {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * Real.pi))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V}
+    (hJ : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ∀ y, ContDiffAt ℝ 1
+      (fun p : (ℝ × ℝ) × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) (z, y))
+    {T₀ : ℝ} (hT₀ : 2 ≤ T₀)
+    (hJeq : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart inf ζ) = Jq ζ.2)
+    {Ks Kt : ℝ × ℝ → V → ℝ}
+    (hKs : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ∀ y,
+      ContDiffAt ℝ 2 (uncurry Ks) (z, y))
+    (hKt : ∀ z ∈ {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}, ∀ y,
+      ContDiffAt ℝ 2 (uncurry Kt) (z, y))
+    (hK : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 →
+      Ks (positiveEndChart inf ζ) = (fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
+      Kt (positiveEndChart inf ζ) = fun y ↦ pairOfPantsPerturbation H
+        (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I)
+    {x : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t)) t)
+    (hxp : Periodic x 1) {u v : ℝ × ℝ → V}
+    (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i})
+    (hF : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (positiveEndChart inf ζ) (u (positiveEndChart inf ζ)))
+      (ω.perturbedFDeriv Ks Kt u (positiveEndChart inf ζ) : ℝ × ℝ →ₗ[ℝ] V))
+    (hv : ContDiff ℝ 1 v) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v z = 0)
+    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v ζ‖ ≤ Bv)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖(u ∘ positiveEndChart inf) (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart inf) (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
+          C * Real.exp (-(κ * s)))
+    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
+        (ω.hamiltonianVectorField (positiveEndHamiltonian H inf t) (x t))‖ ≤
+          C * Real.exp (κ * s))
+    (hM : MemLp (ω.floerConformalJetCoeff (movingEndsWeight c)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
+        (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}))
+    {Qu : Lp V 2 (volume.restrict {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) →L[ℝ]
+      ConformalSobolev.H1 V {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}
+        (movingEndsWeight c)}
+    (hQu : (ω.floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).comp Qu =
+        ContinuousLinearMap.id ℝ _)
+    {Qv : Lp V 2 StripSobolev.stripMeasure →L[ℝ] CylinderSobolev.W1p V 2}
+    (hQv : (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2) v).comp Qv =
+        ContinuousLinearMap.id ℝ _)
+    [FiniteDimensional ℝ (ω.floerConformalSobolevOperator
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker]
+    [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+      (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker] :
+    ∀ᶠ R in atTop,
+      FiniteDimensional ℝ (ω.floerConformalSobolevOperator
+          {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+            (preglueEnd inf x u v R)).ker ∧
+        Module.finrank ℝ (ω.floerConformalSobolevOperator
+            {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+            (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
+              (preglueEnd inf x u v R)).ker =
+          Module.finrank ℝ (ω.floerConformalSobolevOperator
+              {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
+              (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).ker +
+            Module.finrank ℝ (ω.floerSobolevOperator 2
+              (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+              (fun p ↦ positiveEndHamiltonian H inf p.2) v).ker := by
+  -- A right inverse makes each piece onto, hence Fredholm of index the dimension of its kernel.
+  have hsu := surjective_of_comp_eq_id hQu
+  have hsv := surjective_of_comp_eq_id hQv
+  obtain ⟨C₁, hQ⟩ :=
+    exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_of_movingEnds
+      ω hH hHs hJq ha hsep hout hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux'
+      hdux' hvx' hdvx' hM hQu hQv
+  have hFind :=
+    eventually_isFredholm_and_index_floerConformalSobolevOperator_preglueEnd_of_movingEnds
+      ω hH hHs hJq ha hsep hout hJ hT₀ hJeq hKs hKt hK hx hxp hu hF hv hvp hvF hvB hκ hux'
+      hdux' hvx' hdvx' hM (IsFredholm.of_surjective hsu) (IsFredholm.of_surjective hsv)
+  filter_upwards [hFind, hQ] with R ⟨hFw, hind⟩ ⟨Q, hQR, _⟩
+  -- The index of the onto operator along `w_R` is the dimension of its kernel.
+  have := hFw.finite_ker
+  refine ⟨this, ?_⟩
+  rw [index_of_surjective _ (surjective_of_comp_eq_id hQR), index_of_surjective _ hsu,
+    index_of_surjective _ hsv] at hind
+  exact_mod_cast hind
 
 /-- **The kernel along a sphere with moving input ends pre-glued at its output end is glued from
 the kernels of the pieces.** Under the hypotheses of

@@ -53,8 +53,8 @@ for a `C¹` function, and needs no integrability of the function itself.
 * `MeasureTheory.Measure.coeFn_translateLp_ae_eq`: translates of almost everywhere equal
   functions are almost everywhere equal, also between different exponents.
 * `MeasureTheory.MemLp.restrict_Ici_indicator_comp_sub`: the translate
-  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for `t₀ ≥ 0`, of a function in `Lᵖ` on `[0, ∞)` is again in `Lᵖ` on
-  `[0, ∞)`.
+  `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for any real `t₀`, of a function in `Lᵖ` on `[0, ∞)` is again in
+  `Lᵖ` on `[0, ∞)`.
 * `ContinuousLinearMap.compLpL_translateLp`: translation commutes with postcomposition by a
   continuous linear map.
 * `MeasureTheory.Measure.translateLp_zero`, `MeasureTheory.Measure.translateLp_symm`,
@@ -76,8 +76,11 @@ for a `C¹` function, and needs no integrability of the function itself.
   the average increment.
 * `MeasureTheory.MemLp.comp_add_right_restrict_of_mapsTo`: translation preserves `Lᵖ` on a smaller
   domain whose translate stays in the original domain.
-* `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere
-  equality.
+* `MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo`,
+  `Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo`: the same for almost everywhere strong
+  measurability and almost everywhere equality.
+* `MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero`: a set of finite measure
+  moves continuously in measure under translation.
 * `MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub`: translation increments of the
   indicator of a set of finite measure tend to zero, for every `p < ∞`.
 * `MeasureTheory.MemLp.tendsto_eLpNorm_comp_add_sub`: translation increments of an `Lᵖ` function
@@ -92,6 +95,8 @@ for a `C¹` function, and needs no integrability of the function itself.
   `x`.
 * `MeasureTheory.eLpNorm_comp_add_right`, `MeasureTheory.eLpNorm_comp_sub_right`: translation
   invariance of the `Lᵖ` seminorm.
+* `MeasureTheory.eLpNorm_comp_add_right_restrict_preimage`: translation invariance of the `Lᵖ`
+  seminorm on a set.
 * `MeasureTheory.Measure.eLpNorm_translateLp`: translation of an `Lᵖ` class preserves its
   `Lᵠ` seminorm for every exponent `q`.
 * `MeasureTheory.eLpNorm_comp_add_sub_le_two_mul`: a translation increment is at most twice the
@@ -345,6 +350,16 @@ theorem comp_add_right_restrict_of_mapsTo [TopologicalSpace F] [ContinuousENorm 
     (measurableEmbedding_addRight h) Omega)).mono_measure
     (Measure.restrict_mono_set mu hVO.subset_preimage)
 
+/-- Almost everywhere strong measurability survives translation on any set whose translate lies
+in the original domain. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.comp_add_right_restrict_of_mapsTo
+    [TopologicalSpace F] {Omega V : Set E} {h : E} {f : E → F}
+    (hf : AEStronglyMeasurable f (mu.restrict Omega)) (hVO : MapsTo (· + h) V Omega) :
+    AEStronglyMeasurable (fun x => f (x + h)) (mu.restrict V) :=
+  (hf.comp_measurePreserving ((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) Omega)).mono_measure
+    (Measure.restrict_mono_set mu hVO.subset_preimage)
+
 /-- Almost everywhere equality survives translation on any set whose translate lies in the
 original domain: if `f = g` almost everywhere on `Ω` and `V + h ⊆ Ω`, then `f (· + h) = g (· + h)`
 almost everywhere on `V`. -/
@@ -357,25 +372,34 @@ theorem _root_.Filter.EventuallyEq.comp_add_right_restrict_of_mapsTo {Omega V : 
 
 end
 
-/-- If `f` is in `Lᵖ` on `[0, ∞)` and `t₀ ≥ 0`, then so is its translate
-`u ↦ f(u - t₀) 1_{u ≥ t₀}`. -/
-theorem restrict_Ici_indicator_comp_sub {F : Type*} [NormedAddCommGroup F] {p : ℝ≥0∞}
-    {f : ℝ → F} (hf : MemLp f p (volume.restrict (Ici 0))) {t₀ : ℝ} (ht₀ : 0 ≤ t₀) :
+/-- If `f` is in `Lᵖ` on `[0, ∞)`, then so is its translate `u ↦ f(u - t₀) 1_{u ≥ t₀}`, for any
+real `t₀`. -/
+theorem restrict_Ici_indicator_comp_sub {F : Type*} [TopologicalSpace F]
+    [ESeminormedAddMonoid F] {p : ℝ≥0∞} {f : ℝ → F}
+    (hf : MemLp f p (volume.restrict (Ici 0))) (t₀ : ℝ) :
     MemLp ((Ici t₀).indicator fun u ↦ f (u - t₀)) p (volume.restrict (Ici 0)) := by
-  have hmp : MeasurePreserving (fun u : ℝ ↦ u - t₀) (volume.restrict (Ici t₀))
-      (volume.restrict (Ici 0)) := by
-    have h := (measurePreserving_sub_right (volume : Measure ℝ) t₀).restrict_preimage
-      (measurableSet_Ici (a := (0 : ℝ)))
-    have hpre : (fun u : ℝ ↦ u - t₀) ⁻¹' Ici 0 = Ici t₀ := by
-      ext u
-      simp
-    rwa [hpre] at h
   rw [memLp_indicator_iff_restrict measurableSet_Ici.nullMeasurableSet,
-    Measure.restrict_restrict measurableSet_Ici, Ici_inter_Ici, max_eq_left ht₀]
-  exact hf.comp_measurePreserving hmp
+    Measure.restrict_restrict measurableSet_Ici]
+  simp only [sub_eq_add_neg]
+  exact hf.comp_add_right_restrict_of_mapsTo fun u hu ↦ by simpa using hu.1
 
 variable {E F : Type*} [AddZeroClass E] [MeasurableSpace E] {mu : Measure E}
   [mu.IsAddRightInvariant] {p : ℝ≥0∞}
+
+/-- A set of finite measure moves continuously in measure under translation: the measure of the
+symmetric difference of `s` and its translate by `h` tends to zero as `h → 0`. -/
+theorem _root_.MeasureTheory.tendsto_measure_preimage_add_right_symmDiff_nhds_zero
+    [TopologicalSpace E] [ContinuousAdd E] [BorelSpace E] [R1Space E]
+    [mu.InnerRegularCompactLTTop] [IsLocallyFiniteMeasure mu] {s : Set E}
+    (hs : NullMeasurableSet s mu) (hμs : mu s ≠ ∞) :
+    Filter.Tendsto (fun h : E ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
+  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
+  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
+    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
+    fun_prop
+  simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
+    (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
+    (measurePreserving_add_right mu 0) hs hμs
 
 /-- Translation increments of the indicator of a set of finite measure tend to zero in `Lᵖ` as the
 translation tends to zero, for every `p < ∞`: the increment is supported on the symmetric
@@ -393,14 +417,7 @@ theorem _root_.MeasureTheory.tendsto_eLpNorm_indicator_const_comp_add_sub [Topol
     (hmeas.comp_measurePreserving (measurePreserving_add_right mu h)).sub hmeas
   rcases eq_or_ne p 0 with rfl | hp0
   · exact tendsto_const_nhds.congr fun h ↦ (eLpNorm_exponent_zero (hinc h)).symm
-  let T : E → C(E, E) := fun h ↦ ⟨(· + h), by fun_prop⟩
-  have hT : Continuous T := ContinuousMap.continuous_of_continuous_uncurry T <| by
-    dsimp only [T, Function.uncurry_apply_pair, ContinuousMap.coe_mk]
-    fun_prop
-  have hsd : Filter.Tendsto (fun h ↦ mu (((fun x ↦ x + h) ⁻¹' s) ∆ s)) (nhds 0) (nhds 0) := by
-    simpa [T] using tendsto_measure_symmDiff_preimage_nhds_zero (hT.tendsto 0)
-      (Filter.Eventually.of_forall fun h ↦ measurePreserving_add_right mu h)
-      (measurePreserving_add_right mu 0) hs.nullMeasurableSet hμs
+  have hsd := tendsto_measure_preimage_add_right_symmDiff_nhds_zero hs.nullMeasurableSet hμs
   have hlim : Filter.Tendsto (fun h ↦ ‖c‖ₑ * mu (((fun x ↦ x + h) ⁻¹' s) ∆ s) ^ (1 / p.toReal))
       (nhds 0) (nhds 0) := by
     have hr : 0 < 1 / p.toReal := one_div_pos.2 (ENNReal.toReal_pos hp0 hp')
@@ -533,6 +550,18 @@ theorem eLpNorm_comp_add_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
     eLpNorm (fun x ↦ f (x + h)) p mu = eLpNorm f p mu := by
   have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p) (μ := mu)
   rw [(measurePreserving_add_right mu h).map_eq] at hmap
+  exact hmap.symm
+
+/-- For a right-invariant measure, translation preserves the `Lᵖ` seminorm on a set: the seminorm
+of `f (· + h)` on the preimage of `t` is that of `f` on `t`. -/
+theorem eLpNorm_comp_add_right_restrict_preimage {E ε : Type*} [AddGroup E] [MeasurableSpace E]
+    [MeasurableAdd E] {mu : Measure E} [mu.IsAddRightInvariant] [TopologicalSpace ε]
+    [ContinuousENorm ε] {p : ℝ≥0∞} (f : E → ε) (h : E) (t : Set E) :
+    eLpNorm (fun x ↦ f (x + h)) p (mu.restrict ((· + h) ⁻¹' t)) = eLpNorm f p (mu.restrict t) := by
+  have hmap := (measurableEmbedding_addRight h).eLpNorm_map_measure (g := f) (p := p)
+    (μ := mu.restrict ((· + h) ⁻¹' t))
+  rw [((measurePreserving_add_right mu h).restrict_preimage_emb
+    (measurableEmbedding_addRight h) t).map_eq] at hmap
   exact hmap.symm
 
 /-- The `Lᵖ` seminorm is invariant under translation for a right-invariant measure:

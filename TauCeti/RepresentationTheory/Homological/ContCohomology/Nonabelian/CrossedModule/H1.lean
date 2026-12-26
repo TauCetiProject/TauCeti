@@ -85,7 +85,10 @@ subgroup is the nonabelian cohomology of the quotient, as in degree zero
 * `TauCeti.CrossedModule.H1.mk_eq_mk_iff`: two `1`-cocycles have the same class exactly when the
   second is, pointwise, a twist followed by a gauge of the first;
   `TauCeti.CrossedModule.H1.mk_twist` and `TauCeti.CrossedModule.H1.mk_gauge` state that the
-  bundled moves preserve the class.
+  bundled moves preserve the class, and `TauCeti.CrossedModule.H1.mk_eq_mk_of_gauge` that a
+  pointwise gauge does.
+* `TauCeti.CrossedModule.OneCocycle.twist_boundary`: twisting by a boundary `∂ s` is the gauge by
+  `TauCeti.CrossedModule.OneCocycle.boundaryGauge`.
 * `TauCeti.CrossedModule.H1.mk_eq_one_iff`: the class of a `1`-cocycle is the base point exactly
   when a twist followed by a gauge makes it trivial.
 * `TauCeti.CrossedModule.H1.ofH1_eq_one_iff`: exactness at `H¹(G, H)`.
@@ -394,6 +397,37 @@ theorem twist_gauge (z : OneCocycle G M) (v : C(G, T)) (a : H) :
       MulAut.smul_def, act_twist_smul_act]
     simp only [map_mul, map_inv])
 
+omit [M.IsEquivariant G] [ContinuousMul H] [ContinuousMul G] [ContinuousSMul G H] in
+/-- The continuous map `g ↦ s⁻¹ * p g • (g • s)` attached to a `1`-cocycle `(p, u)` and `s : T`,
+by which gauging is twisting by the boundary of `s` (`OneCocycle.twist_boundary`). -/
+def boundaryGauge (z : OneCocycle G M) (s : T) : C(G, T) where
+  toFun g := s⁻¹ * M.act (z.cochain g) (g • s)
+  continuous_toFun := continuous_const.mul
+    (hM.comp (z.continuous_cochain.prodMk (continuous_id.smul continuous_const)))
+
+omit [M.IsEquivariant G] [ContinuousMul H] [ContinuousMul G] [ContinuousSMul G H] in
+@[simp]
+theorem boundaryGauge_apply (z : OneCocycle G M) (s : T) (g : G) :
+    z.boundaryGauge hM s g = s⁻¹ * M.act (z.cochain g) (g • s) :=
+  (rfl)
+
+/-- **Twisting by a boundary is a gauge**: the twist of a `1`-cocycle `(p, u)` by `∂ s` is its
+gauge by `g ↦ s⁻¹ * p g • (g • s)`. -/
+theorem twist_boundary (z : OneCocycle G M) (s : T) :
+    z.twist (M.boundary s) = z.gauge hM (z.boundaryGauge hM s) := by
+  refine OneCocycle.ext (funext fun g ↦ ?_) (funext₂ fun g k ↦ ?_)
+  · simp only [twist_cochain, gauge_cochain, boundaryGauge_apply, map_mul, map_inv, boundary_act,
+      IsEquivariant.boundary_smul]
+    group
+  · -- The action of `p g * g • p k` is the action of `p (g * k)` conjugated by `u g k`.
+    have hc (t : T) : M.act (z.cochain g) (M.act (g • z.cochain k) t) =
+        z.defect g k * M.act (z.cochain (g * k)) t * (z.defect g k)⁻¹ := by
+      rw [← MulAut.mul_apply, ← map_mul, ← z.boundary_defect_mul, act_boundary_mul]
+    rw [twist_defect, ← map_inv, act_boundary, gauge_defect, boundaryGauge_apply,
+      boundaryGauge_apply, boundaryGauge_apply]
+    simp only [smul_mul', smul_inv', map_mul, map_inv, IsEquivariant.smul_act, smul_smul, hc]
+    group
+
 end Gauge
 
 /-- The **cohomology relation** on `1`-cocycles: `z ≈ z'` when `z'` is the twist of `z` by some
@@ -515,12 +549,22 @@ theorem mk_twist [ContinuousMul H] [ContinuousSMul G H] (z : OneCocycle G M) (a 
     mk (z.twist a) = mk z :=
   (mk_eq_mk_iff.mpr ⟨a, 1, fun g ↦ by simp, fun g k ↦ by simp⟩).symm
 
+/-- Two `1`-cocycles have the same class when the second is the gauge of the first by `v`, written
+pointwise as in `TauCeti.CrossedModule.OneCocycle.gauge`; unlike `H1.mk_gauge`, this needs no
+continuity hypotheses. -/
+theorem mk_eq_mk_of_gauge {z z' : OneCocycle G M} (v : C(G, T))
+    (hp : ∀ g, z'.cochain g = M.boundary (v g) * z.cochain g)
+    (hu : ∀ g k, z'.defect g k = v g * M.act (z.cochain g) (g • v k) * z.defect g k *
+      (v (g * k))⁻¹) :
+    mk z = mk z' :=
+  mk_eq_mk_iff.mpr ⟨1, v, fun g ↦ by simp [hp], fun g k ↦ by simp [hu, M.act.map_one]⟩
+
 /-- A gauged `1`-cocycle has the same class. -/
 @[simp]
 theorem mk_gauge [ContinuousMul H] [ContinuousSMul G T] [ContinuousMul G]
     (hM : Continuous fun q : H × T ↦ M.act q.1 q.2) (z : OneCocycle G M) (v : C(G, T)) :
     mk (z.gauge hM v) = mk z :=
-  (mk_eq_mk_iff.mpr ⟨1, v, fun g ↦ by simp, fun g k ↦ by simp⟩).symm
+  (mk_eq_mk_of_gauge v (fun _ ↦ rfl) (fun _ _ ↦ rfl)).symm
 
 /-- The map `H¹(G, H) → H¹(G, T → H)` of pointed sets, `[f] ↦ [(f, 1)]`. -/
 def ofH1 : NonabelianH1 G H → H1 G M :=

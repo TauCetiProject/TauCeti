@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.BaseChange
 public import TauCeti.Algebra.Coalgebra.Comodule.MonoidAlgebra.Additive
+import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight.BaseChange
 import TauCeti.Algebra.DirectSum.BaseChange
 
 /-!
@@ -27,13 +28,22 @@ when its weight decomposition is the scalar extension of a `k`-grading of `V`. A
 flat extension, for instance a field extension, it suffices that each weight submodule is the
 scalar extension of a `k`-submodule of `V`, and the descended comodule is unique.
 
+The scalar extension of a comodule over the monoid algebra `k[G]` of a commutative monoid `G`,
+written multiplicatively, is `TauCeti.Comodule.monoidAlgebraBaseChange`.
+
 ## Main definitions
 
+* `TauCeti.Comodule.monoidAlgebraBaseChange`: the scalar extension of a `k[G]`-comodule structure
+  on `V` to a `K[G]`-comodule structure on `K ⊗[k] V`, for a commutative monoid `G`.
 * `TauCeti.Comodule.addMonoidAlgebraBaseChange`: the scalar extension of a `k[X]`-comodule
   structure on `V` to a `K[X]`-comodule structure on `K ⊗[k] V`.
 
 ## Main results
 
+* `TauCeti.Comodule.coact_monoidAlgebraBaseChange_tmul`: the coaction of the scalar extension of a
+  `k[G]`-comodule on `a ⊗ v`, for a weight vector `v`.
+* `TauCeti.Comodule.weightSpace_monoidAlgebraBaseChange`: the weight submodules of the scalar
+  extension of a `k[G]`-comodule are the scalar extensions of the weight submodules.
 * `TauCeti.Comodule.addWeightSpace_addMonoidAlgebraBaseChange`: the weight submodules of the
   scalar extension are the scalar extensions of the weight submodules.
 * `TauCeti.Comodule.addMonoidAlgebraBaseChange_injective`: along a faithfully flat extension, a
@@ -59,6 +69,75 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.Comodule
+
+section MonoidAlgebra
+
+variable {k : Type*} (K : Type*) {G V : Type*} [CommSemiring k] [CommSemiring K] [Algebra k K]
+  [CommMonoid G] [AddCommMonoid V] [Module k V]
+
+/-- The scalar extension of a comodule over a monoid algebra. A `k[G]`-comodule structure on `V`
+induces a `K[G]`-comodule structure on `K ⊗[k] V`: the base-changed comodule over `K ⊗[k] k[G]`,
+read over `K[G]` through `K ⊗[k] k[G] ≃ K[G]`. When `G` is a commutative group, it is the scalar
+extension of a representation of the diagonalizable group `D(G)`. -/
+@[instance_reducible]
+noncomputable def monoidAlgebraBaseChange (c : Comodule k (MonoidAlgebra k G) V) :
+    Comodule K (MonoidAlgebra K G) (K ⊗[k] V) :=
+  letI := c
+  letI := baseChange (R := k) (H := MonoidAlgebra k G) (M := V) K
+  Corestrict (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toCoalgEquiv.toCoalgHom
+
+/-- The scalar extension of a `k[G]`-comodule is the corestriction of the base-changed comodule
+along `K ⊗[k] k[G] ≃ K[G]`. -/
+theorem monoidAlgebraBaseChange_def (c : Comodule k (MonoidAlgebra k G) V) :
+    monoidAlgebraBaseChange K c =
+      (letI := c
+       letI := baseChange (R := k) (H := MonoidAlgebra k G) (M := V) K
+       Corestrict (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toCoalgEquiv.toCoalgHom) :=
+  (rfl)
+
+variable {K}
+
+/-- If `v` has weight `g`, then `a ⊗ v` has weight `g` in the scalar extension: its coaction is
+`(a ⊗ v) ⊗ single g 1`. -/
+theorem coact_monoidAlgebraBaseChange_tmul (c : Comodule k (MonoidAlgebra k G) V)
+    (a : K) {g : G} {v : V} (hv : letI := c; v ∈ weightSpace k G V g) :
+    letI := monoidAlgebraBaseChange K c
+    coact (R := K) (C := MonoidAlgebra K G) (a ⊗ₜ[k] v) =
+      (a ⊗ₜ[k] v) ⊗ₜ[K] MonoidAlgebra.single g (1 : K) := by
+  let := c
+  rw [mem_weightSpace] at hv
+  simp [hv]
+
+/-- If `v` has weight `g`, then `a ⊗ v` has weight `g` in the scalar extension. -/
+theorem tmul_mem_weightSpace_monoidAlgebraBaseChange (c : Comodule k (MonoidAlgebra k G) V)
+    (a : K) {g : G} {v : V} (hv : letI := c; v ∈ weightSpace k G V g) :
+    letI := monoidAlgebraBaseChange K c
+    a ⊗ₜ[k] v ∈ weightSpace K G (K ⊗[k] V) g :=
+  letI := monoidAlgebraBaseChange K c
+  mem_weightSpace.mpr (coact_monoidAlgebraBaseChange_tmul c a hv)
+
+/-- **Weight submodules commute with scalar extension**: the `g`-weight submodule of the scalar
+extension of a `k[G]`-comodule `V` is the scalar extension of the `g`-weight submodule of `V`. -/
+theorem weightSpace_monoidAlgebraBaseChange {k K V : Type*} [CommRing k] [CommRing K] [Algebra k K]
+    [AddCommGroup V] [Module k V] (c : Comodule k (MonoidAlgebra k G) V) (g : G) :
+    letI := monoidAlgebraBaseChange K c
+    weightSpace K G (K ⊗[k] V) g = (letI := c; weightSpace k G V g).baseChange K := by
+  let := c
+  let := baseChange (R := k) (H := MonoidAlgebra k G) (M := V) K
+  let πK : K ⊗[k] MonoidAlgebra k G →ₗc[K] MonoidAlgebra K G :=
+    (MonoidAlgebra.scalarTensorBialgEquiv k K (G := G)).toCoalgEquiv.toCoalgHom
+  -- Corestriction along the identity does not change the weight submodules.
+  have hid : DiagonalizableGroup.weightSpace V (CoalgHom.id k (MonoidAlgebra k G)) g =
+      weightSpace k G V g := by
+    ext v
+    rw [DiagonalizableGroup.mem_weightSpace, mem_weightSpace,
+      CoalgHom.toLinearMap_eq_ofClass, CoalgHom.id_toLinearMap, TensorProduct.map_id,
+      LinearMap.id_apply]
+  rw [← hid, ← DiagonalizableGroup.weightSpace_baseChange V _ πK (fun c x ↦ ?_) g]
+  · exact (DiagonalizableGroup.weightSpace_eq_comoduleWeightSpace (K ⊗[k] V) πK g).symm
+  · simp [πK, MonoidAlgebra.scalarTensorBialgEquiv_tmul, Algebra.ofId_apply]
+
+end MonoidAlgebra
 
 section BaseChange
 

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.Cap.ConleyZehnder
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Grading
+public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
 public import TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern.Basic
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.Collared
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.RelativeChern
@@ -47,6 +48,26 @@ the first Chern number of the class.
   that runs through `ρ₁` and `ρ₂` (in the namespace `TauCeti.Floer`,
   `IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq`).
   Here `Dᵢ` is the raw cap of `uᵢ` and `P` the class of the pair of pants.
+* **Raw caps and cap classes.** Recapping a raw cap by a sphere `a` lowers its Conley–Zehnder
+  index by `2 c₁(a)` (`TauCeti.Floer.RawCap.conleyZehnderIndex_vadd`) and changes the class of the
+  capped surface by `a` with the opposite sign, so the left-hand sides do not depend on the caps.
+  Both identities therefore hold for all raw caps of loops which have smooth based caps
+  (`TauCeti.Floer.RawCap.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq`,
+  `TauCeti.Floer.RawCap.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq`), and
+  descend to the cap classes `TauCeti.Floer.SphericalCapClass ω c γ` of capped Floer theory, for
+  `c` the first Chern number on spherical classes, with the class `glue w q₂ -ᵥ q₁` of a capped
+  cylinder or `pantsGlue P q₁ q₂ -ᵥ q₀` of a capped pair of pants in the period group (in the
+  namespace `TauCeti.Floer.SphericalCapClass`, `two_mul_chern_glue_add_conleyZehnderIndex_sub_eq`
+  and `two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq`). For families starting at the
+  identity and ending at maps without the eigenvalue `1`, as the linearized flows along
+  nondegenerate orbits do, the indices are the gradings `μ` of the cap classes, and the left-hand
+  sides are the integers `2 c₁(A) + μ(q₂) - μ(q₁)` for `A = glue w q₂ -ᵥ q₁` and
+  `2 c₁(A) + μ(q₁) + μ(q₂) - μ(q₀)` for `A = pantsGlue P q₁ q₂ -ᵥ q₀`
+  (`two_mul_chern_glue_add_grading_sub_eq`, `two_mul_chern_pantsGlue_add_grading_add_sub_eq`, in
+  the same namespace). These classes `A` are minus the classes
+  `cylinderClass (SphericalCapClass.glue w) q₂ q₁ = q₁ -ᵥ glue w q₂` and
+  `productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀ = q₀ -ᵥ pantsGlue P q₁ q₂` of
+  `TauCeti/Geometry/Symplectic/Floer/Cap/RelativeChern/CapClass.lean`.
 
 Both are proved by choosing, in the frame-independent combination, the frames which extend over
 the caps. Relative to them the relative first Chern number is the first Chern number of the class
@@ -74,6 +95,15 @@ more than the expected index of the pair of pants.
 * `IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq` (in the
   namespace `TauCeti.Floer`): the index invariant of a capped pair of pants in frames along its
   three boundary loops.
+* `TauCeti.Floer.RawCap.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq`,
+  `TauCeti.Floer.RawCap.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq`: the
+  same identities at arbitrary raw caps.
+* `TauCeti.Floer.SphericalCapClass.two_mul_chern_glue_add_conleyZehnderIndex_sub_eq`,
+  `TauCeti.Floer.SphericalCapClass.two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq`: the
+  same identities at cap classes, with the class of the capped surface in the period group.
+* `TauCeti.Floer.SphericalCapClass.two_mul_chern_glue_add_grading_sub_eq`,
+  `TauCeti.Floer.SphericalCapClass.two_mul_chern_pantsGlue_add_grading_add_sub_eq`: at
+  nondegenerate loops, in terms of the gradings of the cap classes.
 
 ## References
 
@@ -90,11 +120,12 @@ more than the expected index of the pair of pants.
 public section
 
 open Bundle Set Module CategoryTheory
-open scoped Manifold ContDiff Topology.Homotopy
+open scoped Manifold Topology.Homotopy
 
 namespace TauCeti.Floer
 
 open SmoothTwoForm
+open scoped ContDiff
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -523,4 +554,396 @@ theorem IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderI
       hcb (fun _ _ ↦ rfl)] at key
   exact key.symm
 
+
+/-! ### Raw caps
+
+The two identities above hold for the raw caps of smooth based caps. Their left-hand sides do not
+change when a raw cap is recapped by a sphere `a`: the Conley–Zehnder index of the cap drops by
+`2 c₁(a)` (`TauCeti.Floer.RawCap.conleyZehnderIndex_vadd`), and the sphere by which the glued cap
+differs from the output cap changes by `a` with the opposite sign. So they hold for all raw caps
+of loops with smooth based caps, read through `TauCeti.Floer.RawCap.conleyZehnderIndex`. -/
+
+/-- **The index invariant of a cylinder at raw caps.** Under the hypotheses of
+`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq`,
+for any raw caps `D₁` of `γ₁` and `D₂` of `γ₂`, loops which have smooth based caps, twice the
+first Chern number of the sphere by which the raw cap glued from `D₂` along `w` differs from `D₁`,
+plus the Conley–Zehnder index of `Φ₂` at `D₂` minus that of `Φ₁` at `D₁`, is twice the relative
+first Chern number of `(TM, J)` along the cylinder `c` of `w` relative to `ρ₁` and `ρ₂`, plus the
+index of `Φ₂` read in `ρ₂` minus that of `Φ₁` read in `ρ₁`. -/
+theorem RawCap.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq
+    (h : σ.IsNondegenerate) (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
+    (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u) (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {c : C(Fin 2 → unitInterval, M)} (hc : ∀ y, c y = w (y 0, y 1))
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![0, t])} {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![1, t])}
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₁J : ∀ t v, ρ₁ t (Complex.I • v) = J (c ![0, t]) (ρ₁ t v))
+    (hρ₂J : ∀ t v, ρ₂ t (Complex.I • v) = J (c ![1, t]) (ρ₂ t v))
+    (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (D₁ : RawCap γ₁) (D₂ : RawCap γ₂) :
+    2 * (h.firstChernHom x ((hw.homotopyClass ≫ D₂) -ᵥ D₁) : ℝ) +
+        RawCap.conleyZehnderIndex h hcap₂ hΦ₂ hΦ₂σ D₂ -
+        RawCap.conleyZehnderIndex h hcap₁ hΦ₁ hΦ₁σ D₁ =
+      2 * (cylinderClutchingNumber c (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₁ t) fun v ↦
+          (hρ₁J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₂ t) fun v ↦
+          (hρ₂J t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ := by
+  obtain ⟨u₁, hu₁⟩ := id hcap₁
+  obtain ⟨u₂, hu₂⟩ := id hcap₂
+  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
+  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
+  rw [← hw.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq h hJ hu₁ hu₂ hc hρ₁ hρ₂ hρ₁J
+    hρ₂J hρ₁p hρ₂p hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ,
+    ← RawCap.conleyZehnderIndex_homotopyClass h hcap₁ hΦ₁ hΦ₁σ hu₁,
+    ← RawCap.conleyZehnderIndex_homotopyClass h hcap₂ hΦ₂ hΦ₂σ hu₂,
+    ← vsub_vadd D₁ hu₁.homotopyClass, ← vsub_vadd D₂ hu₂.homotopyClass]
+  -- Recapping `D₁` by `a₁` and `D₂` by `a₂` changes both sides of the sum by `2 c₁(a₂ - a₁)`.
+  generalize D₁ -ᵥ hu₁.homotopyClass = a₁
+  generalize D₂ -ᵥ hu₂.homotopyClass = a₂
+  rw [RawCap.comp_vadd, vadd_vsub_assoc, vsub_vadd_eq_vsub_sub, RawCap.conleyZehnderIndex_vadd,
+    RawCap.conleyZehnderIndex_vadd, map_add, map_sub]
+  push_cast
+  ring
+
+/-- **The index invariant of a pair of pants at raw caps.** Under the hypotheses of
+`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq`,
+for any raw caps `D₀`, `D₁`, `D₂` of `γ₀`, `γ₁`, `γ₂`, loops which have smooth based caps, twice
+the first Chern number of the sphere by which the raw cap glued from `D₁` and `D₂` along the pair
+of pants differs from `D₀`, plus the Conley–Zehnder indices of `Φ₁` at `D₁` and of `Φ₂` at `D₂`
+minus that of `Φ₀` at `D₀`, is twice the relative first Chern number of `(TM, J)` along the
+cylinder `c` of `w` relative to `ρ₀` and `ρ`, plus the indices of `Φ₁` and `Φ₂` read in `ρ₁` and
+`ρ₂` minus that of `Φ₀` read in `ρ₀`. -/
+theorem RawCap.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq
+    (h : σ.IsNondegenerate) (hJ : σ.Compatible J)
+    (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w)
+    (hcap₀ : ∃ u, IsSmoothBasedCap I γ₀ u) (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {c : C(Fin 2 → unitInterval, M)} (hc : ∀ y, c y = w (y 0, y 1))
+    {ρ₀ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![0, t])} {ρ : ∀ t, G ≃L[ℝ] TangentSpace I (c ![1, t])}
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₁ t)} {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hρ₀ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₀ ρ₀)
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₀J : ∀ t v, ρ₀ t (Complex.I • v) = J (c ![0, t]) (ρ₀ t v))
+    (hρJ : ∀ t v, ρ t (Complex.I • v) = J (c ![1, t]) (ρ t v))
+    (hρ₀p : ∀ v, ρ₀ 0 v = ρ₀ 1 v) (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    (hρ₁₂ : ∀ v, ρ₁ 0 v = ρ₂ 0 v)
+    (hρρ₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
+      ρ t v = ρ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
+    (hρρ₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
+      ρ t v = ρ₂ (unitInterval.smoothTransition (6 * t - 4)) v)
+    {Φ₀ : ∀ t, TangentSpace I (γ₀ 0) ≃L[ℝ] TangentSpace I (γ₀ t)}
+    (hΦ₀ : Continuous fun q : unitInterval × TangentSpace I (γ₀ 0) ↦
+      (⟨γ₀ q.1, Φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₀σ : ∀ t u v, σ.eval₂ (γ₀ t) (Φ₀ t u) (Φ₀ t v) = σ.eval₂ (γ₀ 0) u v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (D₀ : RawCap γ₀) (D₁ : RawCap γ₁) (D₂ : RawCap γ₂) :
+    2 * (h.firstChernHom x (RawCap.pantsGlue
+          (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)) D₁ D₂ -ᵥ D₀) : ℝ) +
+        RawCap.conleyZehnderIndex h hcap₁ hΦ₁ hΦ₁σ D₁ +
+        RawCap.conleyZehnderIndex h hcap₂ hΦ₂ hΦ₂σ D₂ -
+        RawCap.conleyZehnderIndex h hcap₀ hΦ₀ hΦ₀σ D₀ =
+      2 * (cylinderClutchingNumber c (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₀ t) fun v ↦
+          (hρ₀J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) fun v ↦
+          (hρJ t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₀ hΦ₀ hΦ₀σ := by
+  obtain ⟨u₀, hu₀⟩ := id hcap₀
+  obtain ⟨u₁, hu₁⟩ := id hcap₁
+  obtain ⟨u₂, hu₂⟩ := id hcap₂
+  have : Nonempty (RawCap γ₀) := ⟨D₀⟩
+  have : Nonempty (RawCap γ₁) := ⟨D₁⟩
+  have : Nonempty (RawCap γ₂) := ⟨D₂⟩
+  rw [← hw.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq h hJ hu₀ hu₁ hu₂ hc
+    hρ₀ hρ₁ hρ₂ hρ₀J hρJ hρ₀p hρ₁p hρ₂p hρ₁₂ hρρ₁ hρρ₂ hΦ₀ hΦ₀σ hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ,
+    ← RawCap.conleyZehnderIndex_homotopyClass h hcap₀ hΦ₀ hΦ₀σ hu₀,
+    ← RawCap.conleyZehnderIndex_homotopyClass h hcap₁ hΦ₁ hΦ₁σ hu₁,
+    ← RawCap.conleyZehnderIndex_homotopyClass h hcap₂ hΦ₂ hΦ₂σ hu₂,
+    ← vsub_vadd D₀ hu₀.homotopyClass, ← vsub_vadd D₁ hu₁.homotopyClass,
+    ← vsub_vadd D₂ hu₂.homotopyClass]
+  -- Recapping `Dᵢ` by `aᵢ` changes both sides of the sum by `2 c₁(a₁ + a₂ - a₀)`.
+  generalize D₀ -ᵥ hu₀.homotopyClass = a₀
+  generalize D₁ -ᵥ hu₁.homotopyClass = a₁
+  generalize D₂ -ᵥ hu₂.homotopyClass = a₂
+  rw [RawCap.pantsGlue_vadd_left, RawCap.pantsGlue_vadd_right, vadd_vsub_assoc, vadd_vsub_assoc,
+    vsub_vadd_eq_vsub_sub, RawCap.conleyZehnderIndex_vadd, RawCap.conleyZehnderIndex_vadd,
+    RawCap.conleyZehnderIndex_vadd, map_add, map_add, map_sub]
+  push_cast
+  ring
+
 end TauCeti.Floer
+
+/-! ### Cap classes
+
+Let `ω` and `c` be homomorphisms on `H₂(M; ℤ)`, `c` the first Chern number of `σ` on the Hurewicz
+classes of spheres, defining the period group `Γ` and the cap classes
+`TauCeti.Floer.SphericalCapClass ω c γ` of capped Hamiltonian Floer theory. A capped cylinder or
+pair of pants then has a class in `Γ` relative to cap classes of its loops: the class by which the
+cap class glued along it from the input cap classes differs from the output cap class. It is minus
+the class `TauCeti.Floer.productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀`, or
+`TauCeti.Floer.cylinderClass (SphericalCapClass.glue w) q₂ q₁` for a cylinder, of
+`TauCeti.Geometry.Symplectic.Floer.Cap.RelativeChern.CapClass`, the difference taken in the order
+of the raw identities above, which needs no torsor structure on the cap classes. Its first Chern
+number is the first Chern number of the sphere by which representatives differ, so the
+identities for raw caps descend to cap classes, read through
+`TauCeti.Floer.SphericalCapClass.conleyZehnderIndex`. At nondegenerate loops the index of a cap
+class is its grading (`TauCeti.Floer.SphericalCapClass.grading_eq`), which gives the identities in
+terms of gradings. -/
+
+namespace TauCeti.Floer.SphericalCapClass
+
+open SmoothTwoForm AlgebraicTopology HomotopyGroup
+
+-- `ω` names the area homomorphism here, so the `ContDiff` scope, whose notation includes `ω`, is
+-- not opened, and smoothness `∞` is written out.
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type} [TopologicalSpace M]
+  [ChartedSpace H M] [IsManifold I ((⊤ : ℕ∞) : WithTop ℕ∞) M] [T2Space M] [SigmaCompactSpace M]
+  {J : SmoothAlmostComplexStructure I M}
+  {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ E = 2 * finrank ℂ G)] {σ : SmoothTwoForm I M}
+  {x : M} {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
+  {ω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℝ}
+  {c : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of M) →+ ℤ}
+
+/-- **The index invariant of a cylinder at cap classes.** Let `w` be a smooth based homotopy from
+`γ₁` to `γ₂`, loops which have smooth based caps, with cylinder `κ`, in a manifold with a
+fiberwise nondegenerate two-form `σ` compatible with an almost complex structure `J`, and let `c`
+be the first Chern number of `σ` on spherical classes. Let `Φ₁`, `Φ₂` be continuous families of
+linear maps along the loops preserving `σ`, and `ρ₁`, `ρ₂` periodic unitary frames along them,
+complex linear for `J`. For cap classes `q₁` of `γ₁` and `q₂` of `γ₂`, twice the first Chern
+number of the class `glue w q₂ -ᵥ q₁` of the capped cylinder, plus the Conley–Zehnder index of
+`Φ₂` at `q₂` minus that of `Φ₁` at `q₁`, is twice the relative first Chern number of `(TM, J)`
+along `κ` relative to `ρ₁` and `ρ₂`, plus the index of `Φ₂` read in `ρ₂` minus that of `Φ₁`
+read in `ρ₁`. -/
+theorem two_mul_chern_glue_add_conleyZehnderIndex_sub_eq
+    (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
+    (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
+    (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u) (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {κ : C(Fin 2 → unitInterval, M)} (hκ : ∀ y, κ y = w (y 0, y 1))
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![0, t])}
+    {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![1, t])}
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₁J : ∀ t v, ρ₁ t (Complex.I • v) = J (κ ![0, t]) (ρ₁ t v))
+    (hρ₂J : ∀ t v, ρ₂ t (Complex.I • v) = J (κ ![1, t]) (ρ₂ t v))
+    (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
+    2 * (PeriodGroup.chern _ _ (glue hw.homotopyClass q₂ -ᵥ q₁) : ℝ) +
+        conleyZehnderIndex h hc hcap₂ hΦ₂ hΦ₂σ q₂ - conleyZehnderIndex h hc hcap₁ hΦ₁ hΦ₁σ q₁ =
+      2 * (cylinderClutchingNumber κ (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₁ t) fun v ↦
+          (hρ₁J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₂ t) fun v ↦
+          (hρ₂J t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ := by
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with | h D₂ =>
+  rw [glue_mk, mk_vsub_mk, SphericalPeriodGroup.chern_ofHomotopyGroup, hc, conleyZehnderIndex_mk,
+    conleyZehnderIndex_mk]
+  exact RawCap.two_mul_firstChernHom_comp_add_conleyZehnderIndex_sub_eq h hJ hw hcap₁ hcap₂ hκ
+    hρ₁ hρ₂ hρ₁J hρ₂J hρ₁p hρ₂p hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ D₁ D₂
+
+/-- **The index invariant of a pair of pants at cap classes.** Let `w` be a smooth pair of pants
+with output `γ₀` and inputs `γ₁`, `γ₂`, loops which have smooth based caps: a smooth based
+homotopy from `γ₀` to the collared concatenation of `γ₁` and `γ₂`, with cylinder `κ`, in a
+manifold with a fiberwise nondegenerate two-form `σ` compatible with an almost complex structure
+`J`, and let `c` be the first Chern number of `σ` on spherical classes. Let `Φ₀`, `Φ₁`, `Φ₂` be
+continuous families of linear maps along the loops preserving `σ`, and `ρ₀`, `ρ₁`, `ρ₂`, `ρ`
+frames as in
+`TauCeti.Floer.IsSmoothBasedHomotopy.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq`.
+For cap classes `q₀`, `q₁`, `q₂` of the three loops, twice the first Chern number of the class
+`pantsGlue P q₁ q₂ -ᵥ q₀` of the capped pair of pants, plus the Conley–Zehnder indices of `Φ₁` at
+`q₁` and of `Φ₂` at `q₂` minus that of `Φ₀` at `q₀`, is twice the relative first Chern number of
+`(TM, J)` along `κ` relative to `ρ₀` and `ρ`, plus the indices of `Φ₁` and `Φ₂` read in `ρ₁` and
+`ρ₂` minus that of `Φ₀` read in `ρ₀`. -/
+theorem two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq
+    (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
+    (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w)
+    (hcap₀ : ∃ u, IsSmoothBasedCap I γ₀ u) (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {κ : C(Fin 2 → unitInterval, M)} (hκ : ∀ y, κ y = w (y 0, y 1))
+    {ρ₀ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![0, t])}
+    {ρ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![1, t])}
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₁ t)} {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hρ₀ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₀ ρ₀)
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₀J : ∀ t v, ρ₀ t (Complex.I • v) = J (κ ![0, t]) (ρ₀ t v))
+    (hρJ : ∀ t v, ρ t (Complex.I • v) = J (κ ![1, t]) (ρ t v))
+    (hρ₀p : ∀ v, ρ₀ 0 v = ρ₀ 1 v) (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    (hρ₁₂ : ∀ v, ρ₁ 0 v = ρ₂ 0 v)
+    (hρρ₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
+      ρ t v = ρ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
+    (hρρ₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
+      ρ t v = ρ₂ (unitInterval.smoothTransition (6 * t - 4)) v)
+    {Φ₀ : ∀ t, TangentSpace I (γ₀ 0) ≃L[ℝ] TangentSpace I (γ₀ t)}
+    (hΦ₀ : Continuous fun q : unitInterval × TangentSpace I (γ₀ 0) ↦
+      (⟨γ₀ q.1, Φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₀σ : ∀ t u v, σ.eval₂ (γ₀ t) (Φ₀ t u) (Φ₀ t v) = σ.eval₂ (γ₀ 0) u v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    2 * (PeriodGroup.chern _ _
+          (pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)) q₁ q₂ -ᵥ q₀) : ℝ) +
+        conleyZehnderIndex h hc hcap₁ hΦ₁ hΦ₁σ q₁ + conleyZehnderIndex h hc hcap₂ hΦ₂ hΦ₂σ q₂ -
+        conleyZehnderIndex h hc hcap₀ hΦ₀ hΦ₀σ q₀ =
+      2 * (cylinderClutchingNumber κ (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₀ t) fun v ↦
+          (hρ₀J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) fun v ↦
+          (hρJ t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₀ hΦ₀ hΦ₀σ := by
+  induction q₀ using induction_on with | h D₀ =>
+  induction q₁ using induction_on with | h D₁ =>
+  induction q₂ using induction_on with | h D₂ =>
+  rw [pantsGlue_mk, mk_vsub_mk, SphericalPeriodGroup.chern_ofHomotopyGroup, hc,
+    conleyZehnderIndex_mk, conleyZehnderIndex_mk, conleyZehnderIndex_mk]
+  exact RawCap.two_mul_firstChernHom_pantsGlue_add_conleyZehnderIndex_add_sub_eq h hJ hw hcap₀
+    hcap₁ hcap₂ hκ hρ₀ hρ₁ hρ₂ hρ₀J hρJ hρ₀p hρ₁p hρ₂p hρ₁₂ hρρ₁ hρρ₂ hΦ₀ hΦ₀σ hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ
+    D₀ D₁ D₂
+
+/-- **The index invariant of a cylinder between nondegenerate loops, in gradings.** Under the
+hypotheses of `TauCeti.Floer.SphericalCapClass.two_mul_chern_glue_add_conleyZehnderIndex_sub_eq`,
+if `Φ₁` and `Φ₂` start at the identity and end at maps fixing no nonzero vector, as the linearized
+flows along nondegenerate periodic orbits do, then `2 c₁(A) + μ(q₂) - μ(q₁)`, for
+`A = glue w q₂ -ᵥ q₁` (minus `cylinderClass (SphericalCapClass.glue w) q₂ q₁`) and the gradings
+`μ` of the cap classes, is twice the relative first Chern number of `(TM, J)` along `κ` relative to
+`ρ₁` and `ρ₂`, plus the index of `Φ₂` read in `ρ₂` minus that of `Φ₁` read in `ρ₁`. -/
+theorem two_mul_chern_glue_add_grading_sub_eq
+    (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
+    (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₁ γ₂ w)
+    (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u) (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {κ : C(Fin 2 → unitInterval, M)} (hκ : ∀ y, κ y = w (y 0, y 1))
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![0, t])}
+    {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![1, t])}
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₁J : ∀ t v, ρ₁ t (Complex.I • v) = J (κ ![0, t]) (ρ₁ t v))
+    (hρ₂J : ∀ t v, ρ₂ t (Complex.I • v) = J (κ ![1, t]) (ρ₂ t v))
+    (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (hΦ₁₀ : ∀ v, Φ₁ 0 v = v) (hΦ₁₁ : ∀ v, Φ₁ 1 v = v → v = 0)
+    (hΦ₂₀ : ∀ v, Φ₂ 0 v = v) (hΦ₂₁ : ∀ v, Φ₂ 1 v = v → v = 0)
+    (q₁ : SphericalCapClass ω c γ₁) (q₂ : SphericalCapClass ω c γ₂) :
+    ((2 * PeriodGroup.chern _ _ (glue hw.homotopyClass q₂ -ᵥ q₁) +
+        grading h hc hcap₂ hΦ₂ hΦ₂σ q₂ - grading h hc hcap₁ hΦ₁ hΦ₁σ q₁ : ℤ) : ℝ) =
+      2 * (cylinderClutchingNumber κ (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₁ t) fun v ↦
+          (hρ₁J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₂ t) fun v ↦
+          (hρ₂J t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ := by
+  push_cast
+  rw [grading_eq h hc hcap₁ hΦ₁ hΦ₁σ hΦ₁₀ hΦ₁₁, grading_eq h hc hcap₂ hΦ₂ hΦ₂σ hΦ₂₀ hΦ₂₁]
+  exact two_mul_chern_glue_add_conleyZehnderIndex_sub_eq h hc hJ hw hcap₁ hcap₂ hκ hρ₁ hρ₂ hρ₁J
+    hρ₂J hρ₁p hρ₂p hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ q₁ q₂
+
+/-- **The index invariant of a pair of pants with nondegenerate loops, in gradings.** Under the
+hypotheses of
+`TauCeti.Floer.SphericalCapClass.two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq`, if
+`Φ₀`, `Φ₁` and `Φ₂` start at the identity and end at maps fixing no nonzero vector, as the
+linearized flows along nondegenerate periodic orbits do, then `2 c₁(A) + μ(q₁) + μ(q₂) - μ(q₀)`,
+for `A = pantsGlue P q₁ q₂ -ᵥ q₀` (minus `productClass (SphericalCapClass.pantsGlue P) q₁ q₂ q₀`)
+and the gradings `μ` of the cap classes, is twice the relative first Chern number of `(TM, J)`
+along `κ` relative to `ρ₀` and `ρ`, plus the indices of `Φ₁` and `Φ₂` read in `ρ₁` and `ρ₂` minus
+that of `Φ₀` read in `ρ₀`. -/
+theorem two_mul_chern_pantsGlue_add_grading_add_sub_eq
+    (h : σ.IsNondegenerate) (hc : ∀ a, c (hurewiczIntHom M x 1 a) = h.firstChernHom x a)
+    (hJ : σ.Compatible J) (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w)
+    (hcap₀ : ∃ u, IsSmoothBasedCap I γ₀ u) (hcap₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
+    (hcap₂ : ∃ u, IsSmoothBasedCap I γ₂ u)
+    {κ : C(Fin 2 → unitInterval, M)} (hκ : ∀ y, κ y = w (y 0, y 1))
+    {ρ₀ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![0, t])}
+    {ρ : ∀ t, G ≃L[ℝ] TangentSpace I (κ ![1, t])}
+    {ρ₁ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₁ t)} {ρ₂ : ∀ t, G ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hρ₀ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₀ ρ₀)
+    (hρ₁ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₁ ρ₁)
+    (hρ₂ : IsSymplecticFrame σ (imInnerSymplecticForm G) γ₂ ρ₂)
+    (hρ₀J : ∀ t v, ρ₀ t (Complex.I • v) = J (κ ![0, t]) (ρ₀ t v))
+    (hρJ : ∀ t v, ρ t (Complex.I • v) = J (κ ![1, t]) (ρ t v))
+    (hρ₀p : ∀ v, ρ₀ 0 v = ρ₀ 1 v) (hρ₁p : ∀ v, ρ₁ 0 v = ρ₁ 1 v) (hρ₂p : ∀ v, ρ₂ 0 v = ρ₂ 1 v)
+    (hρ₁₂ : ∀ v, ρ₁ 0 v = ρ₂ 0 v)
+    (hρρ₁ : ∀ t : unitInterval, (t : ℝ) ≤ 1 / 2 → ∀ v,
+      ρ t v = ρ₁ (unitInterval.smoothTransition (6 * t - 1)) v)
+    (hρρ₂ : ∀ t : unitInterval, 1 / 2 < (t : ℝ) → ∀ v,
+      ρ t v = ρ₂ (unitInterval.smoothTransition (6 * t - 4)) v)
+    {Φ₀ : ∀ t, TangentSpace I (γ₀ 0) ≃L[ℝ] TangentSpace I (γ₀ t)}
+    (hΦ₀ : Continuous fun q : unitInterval × TangentSpace I (γ₀ 0) ↦
+      (⟨γ₀ q.1, Φ₀ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₀σ : ∀ t u v, σ.eval₂ (γ₀ t) (Φ₀ t u) (Φ₀ t v) = σ.eval₂ (γ₀ 0) u v)
+    {Φ₁ : ∀ t, TangentSpace I (γ₁ 0) ≃L[ℝ] TangentSpace I (γ₁ t)}
+    (hΦ₁ : Continuous fun q : unitInterval × TangentSpace I (γ₁ 0) ↦
+      (⟨γ₁ q.1, Φ₁ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₁σ : ∀ t u v, σ.eval₂ (γ₁ t) (Φ₁ t u) (Φ₁ t v) = σ.eval₂ (γ₁ 0) u v)
+    {Φ₂ : ∀ t, TangentSpace I (γ₂ 0) ≃L[ℝ] TangentSpace I (γ₂ t)}
+    (hΦ₂ : Continuous fun q : unitInterval × TangentSpace I (γ₂ 0) ↦
+      (⟨γ₂ q.1, Φ₂ q.1 q.2⟩ : TangentBundle I M))
+    (hΦ₂σ : ∀ t u v, σ.eval₂ (γ₂ t) (Φ₂ t u) (Φ₂ t v) = σ.eval₂ (γ₂ 0) u v)
+    (hΦ₀₀ : ∀ v, Φ₀ 0 v = v) (hΦ₀₁ : ∀ v, Φ₀ 1 v = v → v = 0)
+    (hΦ₁₀ : ∀ v, Φ₁ 0 v = v) (hΦ₁₁ : ∀ v, Φ₁ 1 v = v → v = 0)
+    (hΦ₂₀ : ∀ v, Φ₂ 0 v = v) (hΦ₂₁ : ∀ v, Φ₂ 1 v = v → v = 0)
+    (q₀ : SphericalCapClass ω c γ₀) (q₁ : SphericalCapClass ω c γ₁)
+    (q₂ : SphericalCapClass ω c γ₂) :
+    ((2 * PeriodGroup.chern _ _
+          (pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)) q₁ q₂ -ᵥ q₀) +
+        grading h hc hcap₁ hΦ₁ hΦ₁σ q₁ + grading h hc hcap₂ hΦ₂ hΦ₂σ q₂ -
+        grading h hc hcap₀ hΦ₀ hΦ₀σ q₀ : ℤ) : ℝ) =
+      2 * (cylinderClutchingNumber κ (fun t ↦ (J.toContMDiff 0).complexFrame (ρ₀ t) fun v ↦
+          (hρ₀J t v).trans (J.toContMDiff_apply 0 _ _).symm)
+        (fun t ↦ (J.toContMDiff 0).complexFrame (ρ t) fun v ↦
+          (hρJ t v).trans (J.toContMDiff_apply 0 _ _).symm) : ℝ) +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₁ hΦ₁ hΦ₁σ +
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₂ hΦ₂ hΦ₂σ -
+        frameConleyZehnderIndex (imInnerSymplecticForm G) hρ₀ hΦ₀ hΦ₀σ := by
+  push_cast
+  rw [grading_eq h hc hcap₀ hΦ₀ hΦ₀σ hΦ₀₀ hΦ₀₁, grading_eq h hc hcap₁ hΦ₁ hΦ₁σ hΦ₁₀ hΦ₁₁,
+    grading_eq h hc hcap₂ hΦ₂ hΦ₂σ hΦ₂₀ hΦ₂₁]
+  exact two_mul_chern_pantsGlue_add_conleyZehnderIndex_add_sub_eq h hc hJ hw hcap₀ hcap₁ hcap₂
+    hκ hρ₀ hρ₁ hρ₂ hρ₀J hρJ hρ₀p hρ₁p hρ₂p hρ₁₂ hρρ₁ hρρ₂ hΦ₀ hΦ₀σ hΦ₁ hΦ₁σ hΦ₂ hΦ₂σ q₀ q₁ q₂
+
+end TauCeti.Floer.SphericalCapClass

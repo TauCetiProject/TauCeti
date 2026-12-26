@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Generat
 public import TauCeti.Geometry.Manifold.SymmetricPower.ProjectiveLine
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 import TauCeti.Algebra.Polynomial.Binomial
+import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Projectivization
 import TauCeti.Topology.Sym.Basic
 
 /-!
@@ -43,6 +44,7 @@ generator. For a Heegaard diagram on the sphere with `m + 2` basepoints, whose s
 ## Main declarations
 
 * `Sym.homeomorphComplexProjectiveSpace`: the homeomorphism `Sym (OnePoint ℂ) n ≃ₜ CPⁿ`.
+* `Sym.isLocalDiffeomorph_homeomorphComplexProjectiveSpace`: it is a local biholomorphism.
 * `Sym.instSimplyConnectedSpaceOnePointComplex`: the symmetric powers of the Riemann sphere are
   simply connected.
 * `Sym.pi2MulEquivInt`: `π₂(Sym^n(S²)) ≃* ℤ` for `n ≥ 1`.
@@ -64,7 +66,7 @@ generator. For a Heegaard diagram on the sphere with `m + 2` basepoints, whose s
 public section
 
 open HomotopyGroup Metric Polynomial TauCeti
-open scoped LinearAlgebra.Projectivization OnePoint
+open scoped LinearAlgebra.Projectivization OnePoint ContDiff Manifold
 
 namespace Sym
 
@@ -89,6 +91,19 @@ theorem homeomorphProjectivization_homeomorphComplexProjectiveSpace (t : Sym (On
       binaryForm (t.map (OnePoint.equivProjectivization ℂ)) := by
   let := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
   simp [homeomorphComplexProjectiveSpace]
+
+/-- The homeomorphism `Sym (OnePoint ℂ) n ≃ₜ CPⁿ` is a local biholomorphism: it is the binary form
+`Sym.binaryFormDiffeomorph` followed by the biholomorphism between the projectivization and the
+sphere-quotient model of `CPⁿ`. -/
+theorem isLocalDiffeomorph_homeomorphComplexProjectiveSpace :
+    letI := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
+    IsLocalDiffeomorph 𝓘(ℂ, Fin n → ℂ) 𝓘(ℂ, Fin n → ℂ) ω
+      (homeomorphComplexProjectiveSpace : Sym (OnePoint ℂ) n → ComplexProjectiveSpace n) := by
+  let := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
+  convert (binaryFormDiffeomorph.trans
+    (ComplexProjectiveSpace.diffeomorphProjectivization n ω).symm).isLocalDiffeomorph
+  ext t
+  simp [(ComplexProjectiveSpace.homeomorphProjectivization n).eq_symm_apply]
 
 /-- **The symmetric powers of the Riemann sphere are simply connected**, as `CPⁿ` is. -/
 instance instSimplyConnectedSpaceOnePointComplex : SimplyConnectedSpace (Sym (OnePoint ℂ) n) :=

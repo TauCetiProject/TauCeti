@@ -28,6 +28,13 @@ Applied along a sequence of functions `ϕ i`, continuous and nonnegative on a cl
 with `ρ i * ϕ i (c i) → ∞` and `ϕ i ≤ 2 ϕ i (c i)` on the ball of radius `ρ i` about `c i`
 (`TauCeti.exists_tendsto_hofer`).
 
+Bubbling at the boundary of a domain needs the same lemma for functions that are only defined, or
+only continuous, on a complete subset `S`, such as the norms of the derivatives within the closed
+upper half-plane of maps that are only `C¹` up to its boundary. Hofer's lemma applies on `S`
+itself, and gives centres `c i ∈ S → x₀` and scales `ε i → 0` with `ε i * ϕ i (c i) = 1` and
+`ε i * ϕ i ≤ 2` at the points of `S` within `ε i * R i` of `c i`, where `R i → ∞` and
+`ε i * R i → 0` (`TauCeti.exists_tendsto_mul_rescale_le_of_isComplete`).
+
 For the derivatives `ϕ i = ‖du i‖` of maps `u i` from a complete real normed space to a real
 normed space, rescaling by `ε i = 1 / ‖du i (c i)‖` gives maps `v i (w) = u i (c i + ε i w)` whose
 derivatives have norm one at the origin and norm at most two on balls of radii `R i → ∞`, while the
@@ -38,7 +45,7 @@ elliptic estimates for the equation they solve and is not part of this file.
 
 The same rescaling applies to any function `e i` that scales by `ε ^ 2` under `w ↦ c + ε • w`,
 such as the energy density of a map into a manifold, which needs no norm on the target. Applying
-Hofer's lemma to `√(e i)` gives centres and scales for which `ε i ^ 2 * e i (c i) = 1` and
+this normalization to `√(e i)` gives centres and scales for which `ε i ^ 2 * e i (c i) = 1` and
 `ε i ^ 2 * e i ≤ 4` on the rescaled balls of radii `R i → ∞`
 (`TauCeti.exists_tendsto_sq_mul_rescale_le`).
 
@@ -48,6 +55,8 @@ Hofer's lemma to `√(e i)` gives centres and scales for which `ε i ^ 2 * e i (
   ball.
 * `TauCeti.exists_tendsto_hofer`: Hofer's lemma along a sequence of functions blowing up at a
   point.
+* `TauCeti.exists_tendsto_mul_rescale_le_of_isComplete`: Hofer's rescaling for functions blowing
+  up at a point of a complete set, with centres in the set.
 * `TauCeti.exists_tendsto_norm_fderiv_rescale_le`: rescaling maps whose derivatives blow up at a
   point to maps with derivatives of norm one at the origin and at most two on growing balls.
 * `TauCeti.exists_tendsto_sq_mul_rescale_le`: the same normalization for a function blowing up at
@@ -153,6 +162,60 @@ theorem exists_tendsto_hofer {ϕ : ι → X → ℝ} {x : ι → X} {x₀ : X} {
 
 end Hofer
 
+section CompleteSet
+
+variable {X : Type*} [MetricSpace X] {ι : Type*} {l : Filter ι}
+
+/-- **Rescaling within a complete set where a function blows up.** Let `S` be a complete subset of
+a metric space, let the functions `ϕ i` be continuous and nonnegative on `S ∩ closedBall x₀ r` for
+some `r > 0`, and let `ϕ i (x i) → ∞` along points `x i ∈ S` tending to `x₀ ∈ S`. Then there are
+centres `c i ∈ S` with `c i → x₀`, scales `ε i > 0` with `ε i → 0` and radii `R i → ∞` with
+`ε i * R i → 0`, such that eventually `ε i * ϕ i (c i) = 1` and `ε i * ϕ i y ≤ 2` at every `y ∈ S`
+within `ε i * R i` of `c i`.
+
+For instance, `S` may be a closed subset of a complete space, such as the closed upper half-plane,
+where the norms of the derivatives within `S` of maps that are only `C¹` up to its boundary are
+continuous. -/
+theorem exists_tendsto_mul_rescale_le_of_isComplete {S : Set X} (hS : IsComplete S)
+    {ϕ : ι → X → ℝ} {x : ι → X} {x₀ : X} {r : ℝ} (hr : 0 < r) (hx₀ : x₀ ∈ S)
+    (hϕ : ∀ i, ContinuousOn (ϕ i) (S ∩ closedBall x₀ r))
+    (hϕ₀ : ∀ i, ∀ y ∈ S ∩ closedBall x₀ r, 0 ≤ ϕ i y) (hxS : ∀ i, x i ∈ S)
+    (hx : Tendsto x l (𝓝 x₀)) (hϕx : Tendsto (fun i ↦ ϕ i (x i)) l atTop) :
+    ∃ (c : ι → X) (ε R : ι → ℝ), (∀ i, c i ∈ S) ∧ (∀ i, 0 < ε i) ∧ Tendsto c l (𝓝 x₀) ∧
+      Tendsto ε l (𝓝 0) ∧ Tendsto R l atTop ∧ Tendsto (fun i ↦ ε i * R i) l (𝓝 0) ∧
+      ∀ᶠ i in l, ε i * ϕ i (c i) = 1 ∧
+        ∀ y ∈ S, dist y (c i) ≤ ε i * R i → ε i * ϕ i y ≤ 2 := by
+  have : CompleteSpace S := hS.completeSpace_coe
+  -- Hofer's lemma on the complete metric space `S`.
+  have hball (y : S) (hy : y ∈ closedBall (⟨x₀, hx₀⟩ : S) r) : (y : X) ∈ S ∩ closedBall x₀ r :=
+    ⟨y.property, by simpa [mem_closedBall, Subtype.dist_eq] using hy⟩
+  obtain ⟨c, ρ, hρ, hc, hρ0, hρN, hev⟩ := exists_tendsto_hofer (X := S) (x := fun i ↦ ⟨x i, hxS i⟩)
+    (ϕ := fun i y ↦ ϕ i y) hr
+    (fun i ↦ (hϕ i).comp continuous_subtypeVal.continuousOn fun y hy ↦ hball y hy)
+    (fun i y hy ↦ hϕ₀ i y (hball y hy)) (tendsto_subtype_rng.2 hx) hϕx
+  -- Rescale by the inverse of `N i = max 1 (ϕ i (c i))`, over the radius `R i = ρ i * N i`.
+  set N : ι → ℝ := fun i ↦ max 1 (ϕ i (c i))
+  have hN (i : ι) : 0 < N i := lt_max_of_lt_left one_pos
+  have hNc : Tendsto (fun i ↦ ϕ i (c i)) l atTop :=
+    tendsto_atTop_mono' l (hev.mono fun i hi ↦ hi.1) hϕx
+  have hNtop : Tendsto N l atTop := tendsto_atTop_mono (fun i ↦ le_max_right _ _) hNc
+  refine ⟨fun i ↦ c i, fun i ↦ (N i)⁻¹, fun i ↦ ρ i * N i, fun i ↦ (c i).property,
+    fun i ↦ inv_pos.2 (hN i), tendsto_subtype_rng.1 hc, tendsto_inv_atTop_zero.comp hNtop,
+    tendsto_atTop_mono (fun i ↦ mul_le_mul_of_nonneg_left (le_max_right _ _) (hρ i).le) hρN,
+    hρ0.congr fun i ↦ by field_simp [(hN i).ne'], ?_⟩
+  filter_upwards [hev, hNc.eventually_ge_atTop 1] with i hi hNi
+  have hNeq : N i = ϕ i (c i) := max_eq_right hNi
+  refine ⟨by rw [← hNeq, inv_mul_cancel₀ (hN i).ne'], fun y hy hyc ↦ ?_⟩
+  -- The point `y` lies within `ρ i` of `c i`, where `ϕ i ≤ 2 N i`.
+  have hdist : dist (c i) (⟨y, hy⟩ : S) ≤ ρ i := by
+    rw [Subtype.dist_eq, dist_comm]
+    have hρ' : (N i)⁻¹ * (ρ i * N i) = ρ i := by field_simp [(hN i).ne']
+    rwa [hρ'] at hyc
+  rw [inv_mul_le_iff₀ (hN i), hNeq, mul_comm]
+  exact hi.2 _ hdist
+
+end CompleteSet
+
 section Rescale
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
@@ -174,41 +237,26 @@ theorem exists_tendsto_sq_mul_rescale_le {e : ι → E → ℝ} {z : ι → E} {
       Tendsto R l atTop ∧ Tendsto (fun i ↦ ε i * R i) l (𝓝 0) ∧
       ∀ᶠ i in l, ε i ^ 2 * e i (c i) = 1 ∧
         ∀ w, ‖w‖ ≤ R i → ε i ^ 2 * e i (c i + ε i • w) ≤ 4 := by
-  -- Hofer's lemma applies to the nonnegative continuous functions `√(e i)`.
-  have hsqrt : Tendsto (fun i ↦ √(e i (z i))) l atTop := Real.tendsto_sqrt_atTop.comp hblow
-  obtain ⟨c, ρ, hρ, hc, hρ0, hρN, hball⟩ := exists_tendsto_hofer hr
-    (fun i ↦ Real.continuous_sqrt.comp_continuousOn (he i)) (fun _ _ _ ↦ Real.sqrt_nonneg _) hz
-    hsqrt
-  -- Rescale by the inverse of `N i = √(e i (c i))`, which tends to infinity, over the radius
-  -- `R i = ρ i * N i`.
-  set N : ι → ℝ := fun i ↦ max 1 √(e i (c i))
-  have hN (i : ι) : 0 < N i := lt_max_of_lt_left one_pos
-  have hNc : Tendsto (fun i ↦ √(e i (c i))) l atTop :=
-    tendsto_atTop_mono' l (hball.mono fun i hi ↦ hi.1) hsqrt
-  have hNtop : Tendsto N l atTop := tendsto_atTop_mono (fun i ↦ le_max_right _ _) hNc
-  refine ⟨c, fun i ↦ (N i)⁻¹, fun i ↦ ρ i * N i, fun i ↦ inv_pos.2 (hN i), hc,
-    tendsto_inv_atTop_zero.comp hNtop,
-    tendsto_atTop_mono (fun i ↦ mul_le_mul_of_nonneg_left (le_max_right _ _) (hρ i).le) hρN,
-    hρ0.congr fun i ↦ by field_simp [(hN i).ne'], ?_⟩
-  filter_upwards [hball, hNc.eventually_ge_atTop 1] with i hi hNi
-  have hNeq : N i = √(e i (c i)) := max_eq_right hNi
-  have hsq : N i ^ 2 = e i (c i) := by
-    rw [hNeq, Real.sq_sqrt (zero_le_one.trans (Real.one_le_sqrt.1 hNi))]
-  have hN2 : (N i ^ 2)⁻¹ * (N i ^ 2) = 1 := inv_mul_cancel₀ (pow_ne_zero 2 (hN i).ne')
-  refine ⟨by rw [inv_pow, ← hsq, hN2], fun w hw ↦ ?_⟩
-  -- The point `c i + (N i)⁻¹ • w` lies within `ρ i` of `c i`, where `√(e i) ≤ 2 N i`.
-  have hy : dist (c i) (c i + (N i)⁻¹ • w) ≤ ρ i := by
-    rw [dist_self_add_right, norm_smul, Real.norm_of_nonneg (inv_pos.2 (hN i)).le,
-      inv_mul_le_iff₀ (hN i)]
-    linarith
-  have hle : e i (c i + (N i)⁻¹ • w) ≤ 4 * N i ^ 2 := by
-    have h2 : √(e i (c i + (N i)⁻¹ • w)) ≤ 2 * N i := by
-      simpa only [Function.comp_apply, hNeq] using hi.2 _ hy
-    linarith [(Real.sqrt_le_iff.1 h2).2]
-  rw [inv_pow]
-  calc (N i ^ 2)⁻¹ * e i (c i + (N i)⁻¹ • w) ≤ (N i ^ 2)⁻¹ * (4 * N i ^ 2) :=
-        mul_le_mul_of_nonneg_left hle (by positivity)
-    _ = 4 := by rw [mul_left_comm, hN2, mul_one]
+  -- Rescale where the nonnegative continuous functions `√(e i)` blow up, in the whole space.
+  obtain ⟨c, ε, R, -, hε, hc, hε0, hR, hεR, hev⟩ := exists_tendsto_mul_rescale_le_of_isComplete
+    (completeSpace_iff_isComplete_univ.1 ‹_›) (ϕ := fun i y ↦ √(e i y)) hr (mem_univ z₀)
+    (fun i ↦ (Real.continuous_sqrt.comp_continuousOn (he i)).mono inter_subset_right)
+    (fun _ _ _ ↦ Real.sqrt_nonneg _) (fun i ↦ mem_univ (z i)) hz
+    (Real.tendsto_sqrt_atTop.comp hblow)
+  refine ⟨c, ε, R, hε, hc, hε0, hR, hεR, hev.mono fun i hi ↦ ⟨?_, fun w hw ↦ ?_⟩⟩
+  · -- From `ε √e(c) = 1`, the value `e(c)` is positive, and squaring gives `ε ^ 2 e(c) = 1`.
+    have hpos : 0 < e i (c i) := Real.sqrt_pos.1 (pos_of_mul_pos_right (hi.1.symm ▸ one_pos)
+      (hε i).le)
+    rw [← Real.sq_sqrt hpos.le, ← mul_pow, hi.1, one_pow]
+  · -- The point `c + ε • w` lies within `ε R` of `c`, where `ε √e ≤ 2`.
+    have hdist : dist (c i + ε i • w) (c i) ≤ ε i * R i := by
+      rw [dist_comm, dist_self_add_right, norm_smul, Real.norm_of_nonneg (hε i).le]
+      exact mul_le_mul_of_nonneg_left hw (hε i).le
+    have h2 := hi.2 _ (mem_univ _) hdist
+    rcases le_or_gt 0 (e i (c i + ε i • w)) with he0 | he0
+    · rw [← Real.sq_sqrt he0, ← mul_pow]
+      nlinarith [mul_nonneg (hε i).le (Real.sqrt_nonneg (e i (c i + ε i • w)))]
+    · nlinarith [sq_nonneg (ε i)]
 
 /-- **Rescaling where derivatives blow up.** Let the derivatives of maps `u i` be continuous on a
 closed ball about `z₀`, and let `‖du i (z i)‖ → ∞` along points `z i → z₀`. Then there are centres

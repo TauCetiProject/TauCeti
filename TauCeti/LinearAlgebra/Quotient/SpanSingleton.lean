@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.Ideal.Span
@@ -23,7 +24,12 @@ Followed by the projection `A ⧸ A (f * g) → A ⧸ A g`, it gives an exact se
 therefore pass to products.
 
 Evaluation at the class of one identifies `(A ⧸ A δ) →ₗ[A] V` with the kernel of the action
-of `δ` on `V`.
+of `δ` on `V`. Two cyclic modules `A ⧸ A p` and `A ⧸ A q` are isomorphic exactly when right
+multiplications by some `u` and `u'` descend to mutually inverse maps between them.
+
+An anti-isomorphism `e : A ≃ₐ[R] Bᵐᵒᵖ` identifies the cyclic right module `A ⧸ y A`, a module
+over `Aᵐᵒᵖ`, with the cyclic left module `B ⧸ B e(y)`; this transfers statements about principal
+left ideals to principal right ideals.
 
 ## Main definitions
 
@@ -33,6 +39,11 @@ of `δ` on `V`.
 * `Submodule.quotSpanSingletonEquivOfMulEq`: an isomorphism `A ⧸ A b ≃ A ⧸ A a` induced by right
   multiplication by a right regular `q` from a relation `p * a = b * q` and an isomorphism
   `A ⧸ A p ≃ A ⧸ A q` sending `1` to `a`.
+* `Submodule.quotSpanSingletonEquivOfMulMem`: the isomorphism `A ⧸ A p ≃ A ⧸ A q` induced by
+  right multiplications by `u` and `u'` with `p * u ∈ A q`, `q * u' ∈ A p`, `u * u' - 1 ∈ A p`
+  and `u' * u - 1 ∈ A q`.
+* `AlgEquiv.quotSpanSingletonOpEquiv`: the `R`-linear isomorphism `A ⧸ y A ≃ B ⧸ B e(y)` induced
+  by an anti-isomorphism `e : A ≃ₐ[R] Bᵐᵒᵖ`.
 
 ## Main results
 
@@ -48,6 +59,8 @@ of `δ` on `V`.
   `A ⧸ A f → A ⧸ A (f * g) → A ⧸ A g` is exact.
 * `Submodule.quotSpanSingletonEquivOfMulEq_mk`: `quotSpanSingletonEquivOfMulEq` sends
   the class of `x` to the class of `x * q`.
+* `Submodule.nonempty_quotSpanSingleton_linearEquiv_iff`: `A ⧸ A p` and `A ⧸ A q` are isomorphic
+  exactly when `u` and `u'` as in `quotSpanSingletonEquivOfMulMem` exist.
 * `LinearEquiv.eq_zero_of_quotient_span_singleton_zero_equiv`: in a Dedekind-finite ring,
   `A ⧸ A 0 ≃ A ⧸ A q` forces `q = 0`.
 -/
@@ -169,6 +182,67 @@ theorem quotSpanSingletonEquivOfMulEq_symm_mk_mul {p q a b : A} (hq : IsRightReg
     (quotSpanSingletonEquivOfMulEq hq hpq e he).symm (Quotient.mk (x * q)) = Quotient.mk x := by
   rw [LinearEquiv.symm_apply_eq, quotSpanSingletonEquivOfMulEq_mk]
 
+/-- Right multiplications by `u` and `u'` induce mutually inverse isomorphisms
+`A ⧸ A p ≃ A ⧸ A q` when `p * u ∈ A q`, `q * u' ∈ A p`, `u * u' - 1 ∈ A p` and
+`u' * u - 1 ∈ A q`. -/
+def quotSpanSingletonEquivOfMulMem {p q u u' : A} (hu : p * u ∈ span A {q})
+    (hu' : q * u' ∈ span A {p}) (huu' : u * u' - 1 ∈ span A {p})
+    (hu'u : u' * u - 1 ∈ span A {q}) : (A ⧸ span A {p}) ≃ₗ[A] (A ⧸ span A {q}) :=
+  LinearEquiv.ofLinearMap
+    (mapQ _ _ (LinearMap.mulRight A u) ((span_singleton_le_iff_mem _ _).mpr hu))
+    (mapQ _ _ (LinearMap.mulRight A u') ((span_singleton_le_iff_mem _ _).mpr hu'))
+    (linearMap_qext _ <| LinearMap.ext fun x ↦ by
+      simpa [Quotient.eq, mul_assoc, mul_sub] using smul_mem _ x hu'u)
+    (linearMap_qext _ <| LinearMap.ext fun x ↦ by
+      simpa [Quotient.eq, mul_assoc, mul_sub] using smul_mem _ x huu')
+
+/-- `quotSpanSingletonEquivOfMulMem` sends the class of `x` to the class of `x * u`. -/
+@[simp]
+theorem quotSpanSingletonEquivOfMulMem_mk {p q u u' : A} (hu : p * u ∈ span A {q})
+    (hu' : q * u' ∈ span A {p}) (huu' : u * u' - 1 ∈ span A {p})
+    (hu'u : u' * u - 1 ∈ span A {q}) (x : A) :
+    quotSpanSingletonEquivOfMulMem hu hu' huu' hu'u (Quotient.mk x) = Quotient.mk (x * u) := by
+  simp [quotSpanSingletonEquivOfMulMem]
+
+/-- The inverse of `quotSpanSingletonEquivOfMulMem` sends the class of `x` to the class of
+`x * u'`. -/
+@[simp]
+theorem quotSpanSingletonEquivOfMulMem_symm_mk {p q u u' : A} (hu : p * u ∈ span A {q})
+    (hu' : q * u' ∈ span A {p}) (huu' : u * u' - 1 ∈ span A {p})
+    (hu'u : u' * u - 1 ∈ span A {q}) (x : A) :
+    (quotSpanSingletonEquivOfMulMem hu hu' huu' hu'u).symm (Quotient.mk x) =
+      Quotient.mk (x * u') := by
+  simp [quotSpanSingletonEquivOfMulMem]
+
+/-- If a map of cyclic quotients sends the class of one to the class of `a`, multiplying
+`a` on the left by the source relation gives an element of the target relation ideal. -/
+theorem _root_.LinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one {p q a : A}
+    (f : (A ⧸ span A {p}) →ₗ[A] (A ⧸ span A {q}))
+    (h : f (Quotient.mk 1) = Quotient.mk a) : p * a ∈ span A {q} := by
+  rw [← Quotient.mk_eq_zero, ← TauCeti.map_quotient_mk_eq_mk_mul f h p,
+    (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self p), map_zero]
+
+/-- **Isomorphic cyclic modules.** The cyclic modules `A ⧸ A p` and `A ⧸ A q` are isomorphic
+exactly when there are `u` and `u'` with `p * u ∈ A q`, `q * u' ∈ A p`, `u * u' - 1 ∈ A p`
+and `u' * u - 1 ∈ A q`. Given an isomorphism `e`, representatives of the images of the class
+of `1` under `e` and under its inverse serve as `u` and `u'`. -/
+theorem nonempty_quotSpanSingleton_linearEquiv_iff {p q : A} :
+    Nonempty ((A ⧸ span A {p}) ≃ₗ[A] (A ⧸ span A {q})) ↔
+      ∃ u u' : A, p * u ∈ span A {q} ∧ q * u' ∈ span A {p} ∧
+        u * u' - 1 ∈ span A {p} ∧ u' * u - 1 ∈ span A {q} := by
+  refine ⟨fun ⟨e⟩ ↦ ?_, fun ⟨u, u', hu, hu', huu', hu'u⟩ ↦
+    ⟨quotSpanSingletonEquivOfMulMem hu hu' huu' hu'u⟩⟩
+  obtain ⟨u, he⟩ := Quotient.mk_surjective _ (e (Quotient.mk 1))
+  obtain ⟨u', he'⟩ := Quotient.mk_surjective _ (e.symm (Quotient.mk 1))
+  have hmk (x : A) : e (Quotient.mk x) = Quotient.mk (x * u) :=
+    TauCeti.map_quotient_mk_eq_mk_mul e he.symm x
+  have hmk' (x : A) : e.symm (Quotient.mk x) = Quotient.mk (x * u') :=
+    TauCeti.map_quotient_mk_eq_mk_mul e.symm he'.symm x
+  refine ⟨u, u', e.toLinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one he.symm,
+    e.symm.toLinearMap.mul_mem_span_of_quotSpanSingleton_apply_mk_one he'.symm, ?_, ?_⟩
+  · rw [← Quotient.eq, ← hmk', he, e.symm_apply_apply]
+  · rw [← Quotient.eq, ← hmk, he', e.apply_symm_apply]
+
 end CyclicLeft
 
 section Evaluation
@@ -217,3 +291,46 @@ theorem LinearEquiv.eq_zero_of_quotient_span_singleton_zero_equiv
   have hq : Ideal.span {q} = ⊥ := Ideal.nonempty_quotient_linearEquiv_self_iff.mp
     ⟨e.symm.trans (Submodule.quotEquivOfEqBot _ hbot)⟩
   exact Ideal.span_singleton_eq_bot.mp hq
+
+namespace AlgEquiv
+
+variable {R A B : Type*} [CommSemiring R] [Ring A] [Ring B] [Algebra R A] [Algebra R B]
+
+/-- **Cyclic right modules from cyclic left modules.** An anti-isomorphism `e : A ≃ₐ[R] Bᵐᵒᵖ`
+induces an `R`-linear isomorphism between the cyclic right module `A ⧸ y A`, the quotient of `A`
+by the `Aᵐᵒᵖ`-submodule generated by `y`, and the cyclic left module `B ⧸ B e(y)`. It sends the
+class of `x` to the class of `e(x)` (`quotSpanSingletonOpEquiv_mk`). -/
+noncomputable def quotSpanSingletonOpEquiv (e : A ≃ₐ[R] Bᵐᵒᵖ) (y : A) :
+    (A ⧸ Submodule.span Aᵐᵒᵖ {y}) ≃ₗ[R] (B ⧸ Submodule.span B {(e y).unop}) :=
+  haveI := RingHomInvPair.of_ringEquiv (opComm e).toRingEquiv
+  haveI := RingHomInvPair.of_ringEquiv_symm (opComm e).toRingEquiv
+  -- `x ↦ e(x)` is semilinear from `A` over `Aᵐᵒᵖ` to `B` over `B`, along `Aᵐᵒᵖ ≃ B`.
+  let E : A ≃ₛₗ[((opComm e).toRingEquiv : Aᵐᵒᵖ →+* B)] B :=
+    (MulOpposite.opLinearEquiv Aᵐᵒᵖ (M := A)).trans (opComm e).toRingEquiv.toSemilinearEquiv
+  let Q := Submodule.Quotient.equiv _ _ E (by rw [Submodule.map_span, Set.image_singleton]; rfl)
+  Q.toAddEquiv.toLinearEquiv fun r q ↦ by
+    induction q using Submodule.Quotient.induction_on with
+    | H x =>
+      -- `Submodule.Quotient.equiv` applies `E` to representatives, by definition; its simp lemma
+      -- does not fire under the local `RingHomInvPair` instances.
+      have hQ (z : A) : Q (Submodule.Quotient.mk z) = Submodule.Quotient.mk (e z).unop := rfl
+      rw [LinearEquiv.coe_toAddEquiv, ← Submodule.Quotient.mk_smul]
+      exact (hQ (r • x)).trans <|
+        (congrArg Submodule.Quotient.mk (by rw [map_smul, MulOpposite.unop_smul])).trans <|
+          (Submodule.Quotient.mk_smul _ r _).trans (congrArg (r • ·) (hQ x).symm)
+
+/-- `quotSpanSingletonOpEquiv e y` sends the class of `x` to the class of `e(x)`. -/
+@[simp]
+theorem quotSpanSingletonOpEquiv_mk (e : A ≃ₐ[R] Bᵐᵒᵖ) (y x : A) :
+    e.quotSpanSingletonOpEquiv y (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x).unop :=
+  (rfl)
+
+/-- The inverse of `quotSpanSingletonOpEquiv e y` sends the class of `z` to the class of
+`e.symm (op z)`. -/
+@[simp]
+theorem quotSpanSingletonOpEquiv_symm_mk (e : A ≃ₐ[R] Bᵐᵒᵖ) (y : A) (z : B) :
+    (e.quotSpanSingletonOpEquiv y).symm (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk (e.symm (MulOpposite.op z)) :=
+  (rfl)
+
+end AlgEquiv

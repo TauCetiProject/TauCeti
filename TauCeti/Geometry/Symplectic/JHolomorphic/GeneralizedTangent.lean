@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Symplectic.JHolomorphic.RiemannSurface
 import TauCeti.Analysis.Complex.LeadingFactor
 import TauCeti.Analysis.Complex.RiemannSurface.Degree
+import TauCeti.Analysis.Complex.RiemannSurface.IdentityTheorem
 import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -71,8 +72,11 @@ in the degree
 Composing `u` with a map of Riemann surfaces `φ`, holomorphic near `x`, with local multiplicity `e`
 at `x`, gives `ord(d(u ∘ φ); x) = (e - 1) + e * ord(du; φ x)`
 (`TauCeti.criticalPointOrder_comp`): in local coordinates `φ` reads `w ↦ a + w ^ e h w` and its
-derivative vanishes to order `e - 1`. In particular the order and the total order are invariant
-under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorph`,
+derivative vanishes to order `e - 1`. When `φ` is not constant near `x`, the tangent line is
+unchanged, `T_(u ∘ φ)(x) = T_u(φ x)` (`TauCeti.generalizedTangentSpace_comp`), so the generalized
+tangent bundle of a branched cover is a pullback. By the formula for the order, the order and the
+total order are invariant under biholomorphisms of the source
+(`TauCeti.criticalPointOrder_comp_diffeomorph`,
 `TauCeti.totalCriticalPointOrder_comp_diffeomorph`).
 
 ## Main definitions
@@ -80,6 +84,10 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
 * `TauCeti.generalizedTangentSpace I u x`: the fibre of the generalized tangent bundle at `x`.
 * `TauCeti.criticalPointOrder I u x`: the order `ord(du; x)` of `x` as a critical point of `u`.
 * `TauCeti.totalCriticalPointOrder I u`: the total order `Z(du)` of the critical points of `u`.
+* `TauCeti.generalizedTangentSubbundle I u x`: the same fibre, as a subspace of the fibre of the
+  pullback `u *ᵖ TangentSpace I`, the form carrying the subbundle structure.
+* `TauCeti.generalizedTangentFrame u x₀ F`: the local frame with coordinates `F z 1` and `F z i`
+  given by a leading factor `F`.
 
 ## Main results
 
@@ -96,8 +104,9 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
 * `TauCeti.toEndomorphism_apply_mem_generalizedTangentSpace`,
   `TauCeti.finrank_generalizedTangentSpace`: each fibre is a `J`-invariant real plane, a complex
   line.
-* `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the fibres have smooth local
-  frames of size two in the pullback of the tangent bundle.
+* `TauCeti.isSubbundleFrameOn_generalizedTangentFrame`,
+  `TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`: the leading factor frames are
+  smooth local frames of size two in the pullback of the tangent bundle.
 * `TauCeti.criticalPointOrder_eq_of_fderiv_eq`,
   `TauCeti.criticalPointOrder_eq_of_fderiv_eq_of_ball`: the order of a point is the exponent of a
   factorization of the derivative in charts.
@@ -109,6 +118,10 @@ under biholomorphisms of the source (`TauCeti.criticalPointOrder_comp_diffeomorp
 * `TauCeti.finite_support_criticalPointOrder`: on a compact surface finitely many points have
   positive order.
 * `TauCeti.totalCriticalPointOrder_eq_zero_iff`: `Z(du) = 0` exactly when `u` is an immersion.
+* `TauCeti.generalizedTangentSpace_comp`: the generalized tangent space of `u ∘ φ` at `x` is that of
+  `u` at `φ x`, for a holomorphic map `φ` not constant near `x`.
+* `TauCeti.generalizedTangentSpace_contMDiffMap_comp`: this holds at every point when `u ∘ φ` is a
+  nonconstant curve on a connected surface.
 * `TauCeti.criticalPointOrder_comp`: the order of a critical point of a composite `u ∘ φ` with a
   holomorphic map of local multiplicity `e` is `(e - 1) + e * ord(du; φ x)`.
 * `TauCeti.criticalPointOrder_comp_diffeomorph`, `TauCeti.totalCriticalPointOrder_comp_diffeomorph`:
@@ -159,6 +172,15 @@ theorem generalizedTangentSpace_def (u : S → N) (x : S) :
       (leadingRange (fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x u)) (extChartAt 𝓘(ℝ, ℂ) x x) :
         Submodule ℝ E) :=
   (rfl)
+
+variable (I) in
+/-- The fibres of the generalized tangent bundle of `u`, as subspaces of the fibres of the pullback
+`u *ᵖ TangentSpace I` of the tangent bundle: the form in which they are a subbundle, with the
+topology `TauCeti.subbundleTopology` and the local frames of
+`TauCeti.hasLocalContMDiffSubbundleFrames_generalizedTangentSpace`. -/
+abbrev generalizedTangentSubbundle (u : S → N) (x : S) :
+    Submodule ℝ ((u *ᵖ (TangentSpace I)) x) :=
+  generalizedTangentSpace I u x
 
 /-- Membership form of `TauCeti.generalizedTangentSpace_def`: a tangent vector at `u x`, which is a
 vector of the model space `E`, lies in the generalized tangent space exactly when it lies in the
@@ -366,6 +388,112 @@ theorem mem_generalizedTangentSpace_iff_trivializationAt (hu : ContMDiff 𝓘(�
 
 end Factor
 
+section LeadingFactorFrame
+
+variable [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ N] (u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯) {x₀ : S} {k : ℕ}
+  {r : ℝ} {F : ℂ → ℂ →L[ℝ] E}
+
+/-- The family of vectors of the pullback `u *ᵖ TangentSpace I` with coordinates `F z 1` and
+`F z i`, `z` the chart image of the point in the chart at `x₀`, in the trivialization of the tangent
+bundle at `u x₀`. When `F` is a leading factor of the derivative of `u` in the charts at `x₀` and
+`u x₀`, this is a smooth local frame of the generalized tangent bundle
+(`TauCeti.isSubbundleFrameOn_generalizedTangentFrame`); when `F` is moreover complex linear for
+`J`, the frame is adapted to `J` (`TauCeti.apply_generalizedTangentFrame_zero`). -/
+def generalizedTangentFrame (x₀ : S) (F : ℂ → ℂ →L[ℝ] E) (i : Fin 2) (x : S) :
+    ((u : S → N) *ᵖ (TangentSpace I)) x :=
+  (trivializationAt E (TangentSpace I) (u x₀)).symm (u x)
+    (F (extChartAt 𝓘(ℝ, ℂ) x₀ x) (Complex.basisOneI i))
+
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The leading factor frame is read off the trivialization of the tangent bundle at `u x₀`. This
+is the unfolding of `TauCeti.generalizedTangentFrame`. -/
+theorem generalizedTangentFrame_apply (x₀ : S) (F : ℂ → ℂ →L[ℝ] E) (i : Fin 2) (x : S) :
+    generalizedTangentFrame u x₀ F i x = (trivializationAt E (TangentSpace I) (u x₀)).symm (u x)
+      (F (extChartAt 𝓘(ℝ, ℂ) x₀ x) (Complex.basisOneI i)) :=
+  (rfl)
+
+variable {u}
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [IsManifold I ∞ N] in
+/-- If `u` maps the points of the chart at `x₀` with chart image in a ball about the chart image of
+`x₀` into the chart at `u x₀`, then it maps each such point `x` into the chart at `u x₀`. -/
+theorem apply_mem_extChartAt_source_of_mem_ball
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    {x : S} (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
+    u x ∈ (extChartAt I (u x₀)).source := by
+  have h := hs _ hx.2
+  rwa [(extChartAt 𝓘(ℝ, ℂ) x₀).left_inv hx.1] at h
+
+omit [IsManifold 𝓘(ℂ) ∞ S] in
+/-- The form of `TauCeti.apply_mem_extChartAt_source_of_mem_ball` for the base set of the
+trivialization of the tangent bundle at `u x₀`. -/
+theorem apply_mem_trivializationAt_baseSet_of_mem_ball
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    {x : S} (hx : x ∈ (extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+      extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) :
+    u x ∈ (trivializationAt E (TangentSpace I) (u x₀)).baseSet := by
+  rw [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
+  exact apply_mem_extChartAt_source_of_mem_ball hs hx
+
+/-- **The leading factor frame of the generalized tangent bundle.** Let the derivative of the
+coordinate expression of a smooth curve `u` in the preferred charts at `x₀` and `u x₀` factor as
+`dg_z = F z ∘ (z - a) ^ k` on a ball of radius `r` about the chart image `a` of `x₀` mapped into
+the target chart, with `F` smooth and injective there. Then the vectors with coordinates `F z 1`
+and `F z i` form a smooth local frame of the generalized tangent bundle over the points of the chart
+with chart image in the ball. -/
+theorem isSubbundleFrameOn_generalizedTangentFrame (hr : 0 < r)
+    (hs : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      u ((extChartAt 𝓘(ℝ, ℂ) x₀).symm z) ∈ (extChartAt I (u x₀)).source)
+    (hF : ContDiffOn ℝ ∞ F (ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r))
+    (hinj : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r, Injective (F z))
+    (hfac : ∀ z ∈ ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r,
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x₀ u) z =
+        F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) x₀ x₀) ^ k)) :
+    IsSubbundleFrameOn E (generalizedTangentSubbundle I u) (generalizedTangentFrame u x₀ F)
+        ((extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+          extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) ∧
+      ∀ i, ContMDiffOn 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, E)) ∞
+        (fun x ↦ TotalSpace.mk' E (E := (u : S → N) *ᵖ (TangentSpace I)) x
+          (generalizedTangentFrame u x₀ F i x))
+        ((extChartAt 𝓘(ℝ, ℂ) x₀).source ∩
+          extChartAt 𝓘(ℝ, ℂ) x₀ ⁻¹' ball (extChartAt 𝓘(ℝ, ℂ) x₀ x₀) r) := by
+  set φ := extChartAt 𝓘(ℝ, ℂ) x₀
+  set τ := trivializationAt E (TangentSpace I) (u x₀)
+  let e := trivializationAt E ((u : S → N) *ᵖ (TangentSpace I)) x₀
+  let U := φ.source ∩ φ ⁻¹' ball (φ x₀) r
+  -- The base set of the pullback trivialization `e` is the preimage under `u` of that of the
+  -- trivialization at `u x₀`.
+  have hUe : U ⊆ e.baseSet := fun _ hx ↦ apply_mem_trivializationAt_baseSet_of_mem_ball hs hx
+  have he (x : S) (hx : x ∈ U) (v : E) : e.symm x v = τ.symm (u x) v :=
+    Trivialization.symm_pullback τ u (hUe hx) v
+  have hmem (x : S) (hx : x ∈ U) (v : E) :
+      v ∈ (F (φ x)).range ↔ e.symm x v ∈ generalizedTangentSpace I u x := by
+    have hux : u x ∈ τ.baseSet := hUe hx
+    have hC : τ.continuousLinearMapAt ℝ (u x) (τ.symm (u x) v) = v := by
+      rw [τ.continuousLinearMapAt_apply_of_mem (R := ℝ) hux, τ.apply_mk_symm hux]
+    have key := mem_generalizedTangentSpace_iff_trivializationAt (u.contMDiff.of_le (by simp)) hr
+      hs hF.continuousOn hinj hfac hx.1 hx.2 (τ.symm (u x) v)
+    rw [hC] at key
+    rw [he x hx]
+    exact key.symm
+  have hFφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ →L[ℝ] E) ∞ (fun x ↦ F (φ x)) U :=
+    hF.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y hy ↦ by
+      rw [← extChartAt_source 𝓘(ℝ, ℂ)]
+      exact hy.1) fun x hx ↦ hx.2
+  have hframe : ∀ i, ∀ x ∈ U, generalizedTangentFrame u x₀ F i x =
+      e.symm x (F (φ x) (Complex.basisOneI i)) := fun i x hx ↦ (he x hx _).symm
+  refine ⟨?_, fun i ↦ ?_⟩
+  · have h := e.isSubbundleFrameOn_symm_comp hUe hFφ.continuousOn Complex.basisOneI
+      (fun x hx ↦ hinj _ hx.2) hmem
+    exact h.congr hframe
+  · exact (e.contMDiffOn_section_symm hUe (hFφ.clm_apply contMDiffOn_const)).congr
+      fun x hx ↦ congrArg (TotalSpace.mk x) (hframe i x hx)
+
+end LeadingFactorFrame
+
 section Curve
 
 variable [FiniteDimensional ℝ E] [IsManifold 𝓘(ℂ) ∞ S] [I.Boundaryless] [IsManifold I ∞ N]
@@ -460,34 +588,9 @@ theorem hasLocalContMDiffSubbundleFrames_generalizedTangentSpace
   -- chart image `z` of the point.
   obtain ⟨k, r, hr, hs, F, hF, hinj, -, hfac⟩ :=
     exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow u.contMDiff hJu hne x₀
-  set φ := extChartAt 𝓘(ℝ, ℂ) x₀
-  set τ := trivializationAt E (TangentSpace I) (u x₀)
-  let e := trivializationAt E ((u : S → N) *ᵖ (TangentSpace I)) x₀
-  let U := φ.source ∩ φ ⁻¹' ball (φ x₀) r
-  have hUe : U ⊆ e.baseSet := fun x hx ↦ by
-    have h := hs _ hx.2
-    rwa [φ.left_inv hx.1, extChartAt_source] at h
-  have hmem (x : S) (hx : x ∈ U) (v : E) :
-      v ∈ (F (φ x)).range ↔ e.symm x v ∈ generalizedTangentSpace I u x := by
-    have hux : u x ∈ τ.baseSet := hUe hx
-    have he : e.symm x v = τ.symm (u x) v := Trivialization.symm_pullback τ u hux v
-    have hC : τ.continuousLinearMapAt ℝ (u x) (τ.symm (u x) v) = v := by
-      rw [τ.continuousLinearMapAt_apply_of_mem (R := ℝ) hux, τ.apply_mk_symm hux]
-    have key := mem_generalizedTangentSpace_iff_trivializationAt (u.contMDiff.of_le (by simp)) hr
-      hs hF.continuousOn hinj hfac hx.1 hx.2 (τ.symm (u x) v)
-    rw [hC] at key
-    rw [he]
-    exact key.symm
-  have hFφ : ContMDiffOn 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ →L[ℝ] E) ∞ (fun x ↦ F (φ x)) U :=
-    hF.contMDiffOn.comp (contMDiffOn_extChartAt.mono fun y hy ↦ by
-      rw [← extChartAt_source 𝓘(ℝ, ℂ)]
-      exact hy.1) fun x hx ↦ hx.2
-  refine ⟨U, isOpen_extChartAt_preimage' x₀ isOpen_ball,
-    ⟨mem_extChartAt_source x₀, mem_ball_self hr⟩,
-    fun i x ↦ e.symm x (F (φ x) (Complex.basisOneI i)), ?_, fun i ↦ ?_⟩
-  · exact e.isSubbundleFrameOn_symm_comp hUe hFφ.continuousOn Complex.basisOneI
-      (fun x hx ↦ hinj _ hx.2) hmem
-  · exact e.contMDiffOn_section_symm hUe (hFφ.clm_apply contMDiffOn_const)
+  obtain ⟨hY, hYs⟩ := isSubbundleFrameOn_generalizedTangentFrame hr hs hF hinj hfac
+  exact ⟨_, isOpen_extChartAt_preimage' x₀ isOpen_ball,
+    ⟨mem_extChartAt_source x₀, mem_ball_self hr⟩, generalizedTangentFrame u x₀ F, hY, hYs⟩
 
 /-! ### The order of a critical point -/
 
@@ -544,6 +647,82 @@ variable {S' : Type*} [TopologicalSpace S'] [ChartedSpace ℂ S'] [IsManifold �
 
 open RiemannSurface
 
+/-- The chart data of a composite `u ∘ φ` at a point `x` near which the holomorphic map `φ` is not
+constant. In the preferred charts at `x`, `φ x` and `u (φ x)`, write `g` and `τ` for the coordinate
+expressions of `u` and `φ` and `a` for the chart image of `φ x`. Then `u ∘ φ` reads as `g ∘ τ`, the
+derivative of `g` factors near `a` as `F z ∘ (z - a) ^ k` with `F a` nonzero, where `k` is the order
+of `φ x` as a critical point of `u` and the range of `F a` is the generalized tangent space there,
+and `τ - a` vanishes to the order of the local multiplicity of `φ` at `x`. -/
+private theorem exists_leadingFactor_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {φ : S' → S} {x : S'} (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ y)
+    (hφc : ¬ EventuallyConst φ (𝓝 x)) :
+    ∃ (g : ℂ → E) (τ : ℂ → ℂ) (F : ℂ → ℂ →L[ℝ] E) (a : ℂ),
+      fderiv ℝ (writtenInExtChartAt 𝓘(ℝ, ℂ) I x (u ∘ φ)) =ᶠ[𝓝 (extChartAt 𝓘(ℝ, ℂ) x x)]
+        fderiv ℝ (g ∘ τ) ∧
+      (∀ᶠ z in 𝓝 a, HasFDerivAt g
+        (F z ∘L lsmul ℝ ℂ ((z - a) ^ criticalPointOrder I u (φ x))) z) ∧
+      ContinuousAt F a ∧ F a ≠ 0 ∧ generalizedTangentSpace I u (φ x) = (F a).range ∧
+      analyticOrderAt (fun w ↦ τ w - a) (extChartAt 𝓘(ℝ, ℂ) x x) = localMultiplicity φ x ∧
+      localMultiplicity φ x ≠ 0 := by
+  obtain ⟨k, r, hr, -, F, hF, hinj, -, hfac⟩ :=
+    exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow hu hJu hne (φ x)
+  set c := chartAt ℂ x
+  set c' := chartAt ℂ (φ x)
+  have hx : extChartAt 𝓘(ℝ, ℂ) x x = c x := by simp [c]
+  set τ : ℂ → ℂ := fun z ↦ c' (φ (c.symm z))
+  refine ⟨writtenInExtChartAt 𝓘(ℝ, ℂ) I (φ x) u, τ, F, extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x), ?_, ?_,
+    hF.continuousOn.continuousAt (ball_mem_nhds _ hr),
+    ne_zero_of_injective (hinj _ (mem_ball_self hr)), ?_, ?_,
+    ((localMultiplicity_pos_iff hφ).2 hφc).ne'⟩
+  · have hcont : Tendsto (fun z ↦ φ (c.symm z)) (𝓝 (c x)) (𝓝 (φ x)) :=
+      hφ.self_of_nhds.continuousAt.tendsto.comp (c.tendsto_symm (mem_chart_source ℂ x))
+    refine Filter.EventuallyEq.fderiv ?_
+    rw [hx]
+    filter_upwards [hcont.eventually (c'.open_source.mem_nhds (mem_chart_source ℂ (φ x)))]
+      with z hz
+    simp [τ, c, c', writtenInExtChartAt, c'.left_inv hz]
+  · -- On the coordinate domain of `u` the coordinate expression is smooth, so it has the
+    -- derivative `F z ∘ (z - a) ^ k` near `a`.
+    obtain ⟨hΩ, hxΩ, hcd, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt hu (φ x)
+    filter_upwards [ball_mem_nhds _ hr, hΩ.mem_nhds hxΩ] with z hz hzΩ
+    rw [criticalPointOrder_eq_of_fderiv_eq_of_ball hr hF.continuousOn hinj hfac, ← hfac z hz]
+    exact ((hcd.differentiableOn (by simp) z hzΩ).differentiableAt (hΩ.mem_nhds hzΩ)).hasFDerivAt
+  · exact (generalizedTangentSpace_def I u (φ x)).trans
+      (leadingRange_eq_range_of_fderiv_eq hr hF.continuousOn hinj hfac)
+  · rw [hx]
+    simpa [c', τ] using (natCast_localMultiplicity hφ.self_of_nhds.continuousAt hφc).symm
+
+/-- **The generalized tangent space of a composite.** Let `u` be a nonconstant smooth
+pseudoholomorphic curve on a connected Riemann surface `S`, and `φ : S' → S` a map of Riemann
+surfaces, holomorphic near `x` and not constant near `x`. Then the generalized tangent space of
+`u ∘ φ` at `x` is that of `u` at `φ x`, also when `x` is a critical point of `φ`. -/
+theorem generalizedTangentSpace_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {φ : S' → S} {x : S'} (hφ : ∀ᶠ y in 𝓝 x, MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) φ y)
+    (hφc : ¬ EventuallyConst φ (𝓝 x)) :
+    generalizedTangentSpace I (u ∘ φ) x = generalizedTangentSpace I u (φ x) := by
+  obtain ⟨g, τ, F, a, heq, hg, hF, hF₀, hT, he, he₀⟩ :=
+    exists_leadingFactor_comp hu hJu hne hφ hφc
+  rw [hT]
+  refine (generalizedTangentSpace_def I (u ∘ φ) x).trans ?_
+  rw [leadingRange_congr (heq.filter_mono nhdsWithin_le_nhds)]
+  exact leadingRange_fderiv_comp_of_analyticOrderAt hg hF hF₀ he he₀
+
+/-- **The generalized tangent bundle of a branched cover is the pullback**:
+`T_(u ∘ φ)(x) = T_u(φ x)` at every point `x`, for a pseudoholomorphic curve `u` and a holomorphic
+map `φ` of connected Riemann surfaces with `u ∘ φ` nonconstant. -/
+theorem generalizedTangentSpace_contMDiffMap_comp [PreconnectedSpace S']
+    {u : C^∞⟮𝓘(ℝ, ℂ), S; I, N⟯} {φ : C^∞⟮𝓘(ℝ, ℂ), S'; 𝓘(ℝ, ℂ), S⟯}
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hφ : IsPseudoholomorphic (ofComplexManifold ℂ S') (ofComplexManifold ℂ S) φ)
+    (hne : ∃ x₁ x₂, u.comp φ x₁ ≠ u.comp φ x₂) (x : S') :
+    generalizedTangentSpace I (u.comp φ) x = generalizedTangentSpace I u (φ x) := by
+  have hφ' := isPseudoholomorphic_ofComplexManifold_iff.1 hφ
+  obtain ⟨x₁, x₂, h⟩ := hne
+  exact generalizedTangentSpace_comp u.contMDiff hJu ⟨φ x₁, φ x₂, h⟩ (.of_forall hφ')
+    (not_eventuallyConst_of_ne hφ' (fun h' ↦ h (congrArg u h')) x)
+
 /-- **The order of a critical point of a composite.** Let `u` be a nonconstant smooth
 pseudoholomorphic curve on a connected Riemann surface `S`, and `φ : S' → S` a map of Riemann
 surfaces, holomorphic near `x`, with local multiplicity `e` at `x`. Then `x` has order
@@ -557,42 +736,10 @@ theorem criticalPointOrder_comp (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u)
   by_cases hφc : EventuallyConst φ (𝓝 x)
   · simp [criticalPointOrder_eq_zero_of_eventuallyConst (hφc.comp u),
       localMultiplicity_eq_zero_of_eventuallyConst hφc]
-  -- The derivative of the coordinate expression `g` of `u` at `φ x` factors as
-  -- `F z ∘ (z - a) ^ k`, with `k` the order of `φ x`.
-  obtain ⟨k, r, hr, -, F, hF, hinj, -, hfac⟩ :=
-    exists_fderiv_writtenInExtChartAt_eq_comp_lsmul_sub_pow hu hJu hne (φ x)
-  set c := chartAt ℂ x
-  set c' := chartAt ℂ (φ x)
-  have hFc := hF.continuousOn.continuousAt (ball_mem_nhds _ hr)
-  have hF₀ : F (extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) ≠ 0 :=
-    ne_zero_of_injective (hinj _ (mem_ball_self hr))
-  rw [criticalPointOrder_eq_of_fderiv_eq_of_ball hr hF.continuousOn hinj hfac]
-  -- Near `c x`, the coordinate expression of `u ∘ φ` is `g ∘ τ`, for the chart representative
-  -- `τ` of `φ`, which vanishes to order `e` at `c x` after recentring.
-  set τ : ℂ → ℂ := fun z ↦ c' (φ (c.symm z))
-  have he : analyticOrderAt (fun w ↦ τ w - extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) (c x) =
-      localMultiplicity φ x := by
-    simpa [c', τ] using (natCast_localMultiplicity hφ.self_of_nhds.continuousAt hφc).symm
-  have he₀ : localMultiplicity φ x ≠ 0 := ((localMultiplicity_pos_iff hφ).2 hφc).ne'
-  have hcont : Tendsto (fun z ↦ φ (c.symm z)) (𝓝 (c x)) (𝓝 (φ x)) :=
-    hφ.self_of_nhds.continuousAt.tendsto.comp (c.tendsto_symm (mem_chart_source ℂ x))
-  have heq : writtenInExtChartAt 𝓘(ℝ, ℂ) I x (u ∘ φ) =ᶠ[𝓝 (c x)]
-      writtenInExtChartAt 𝓘(ℝ, ℂ) I (φ x) u ∘ τ := by
-    filter_upwards [hcont.eventually (c'.open_source.mem_nhds (mem_chart_source ℂ (φ x)))]
-      with z hz
-    simp [τ, c, c', writtenInExtChartAt, c'.left_inv hz]
-  -- On the coordinate domain of `u` the expression `g` is smooth, so it has the derivative
-  -- `F z ∘ (z - a) ^ k` near `a`.
-  obtain ⟨hΩ, hxΩ, hcd, -⟩ := isOpen_mem_contDiffOn_mapsTo_writtenInExtChartAt hu (φ x)
-  have hg : ∀ᶠ z in 𝓝 (extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)),
-      HasFDerivAt (writtenInExtChartAt 𝓘(ℝ, ℂ) I (φ x) u)
-        (F z ∘L lsmul ℝ ℂ ((z - extChartAt 𝓘(ℝ, ℂ) (φ x) (φ x)) ^ k)) z := by
-    filter_upwards [ball_mem_nhds _ hr, hΩ.mem_nhds hxΩ] with z hz hzΩ
-    rw [← hfac z hz]
-    exact ((hcd.differentiableOn (by simp) z hzΩ).differentiableAt (hΩ.mem_nhds hzΩ)).hasFDerivAt
-  rw [criticalPointOrder_def, show extChartAt 𝓘(ℝ, ℂ) x x = c x by simp [c],
-    leadingOrder_congr (heq.fderiv.filter_mono nhdsWithin_le_nhds),
-    leadingOrder_fderiv_comp_of_analyticOrderAt hg hFc hF₀ he he₀]
+  obtain ⟨g, τ, F, a, heq, hg, hF, hF₀, -, he, he₀⟩ :=
+    exists_leadingFactor_comp hu hJu hne hφ hφc
+  rw [criticalPointOrder_def, leadingOrder_congr (heq.filter_mono nhdsWithin_le_nhds),
+    leadingOrder_fderiv_comp_of_analyticOrderAt hg hF hF₀ he he₀]
 
 /-- **Invariance of the order under reparametrization.** Composing a nonconstant smooth
 pseudoholomorphic curve on a connected Riemann surface with a map of Riemann surfaces that is

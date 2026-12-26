@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
@@ -59,6 +60,8 @@ underlying real manifold.
   by `g` and `g⁻¹` are inverse to each other, and each of them is injective.
 * `ContMDiffSMul.prod_of_smul_eq`: an action on `M × N` through `C^n` maps to types acting by
   `C^n` actions on `M` and on `N`, such as the factorwise action of a product group, is `C^n`.
+* `Prod.contMDiffSMul_modelWithCornersSelf`: a factorwise smooth action on a product of normed
+  spaces is smooth for the model of the product normed space.
 * `ContMDiffSMul.contMDiffOn_comp_smul_symm`: in the coordinates `(w, g) ↦ e (g • e.symm w)` of
   a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is jointly `C^n`.
 * `ContinuousLinearEquiv.contMDiffConstSMul_transContinuousLinearEquiv_iff`: a linear change of
@@ -72,6 +75,7 @@ underlying real manifold.
 * `Diffeomorph.constSmul_injective`, `Diffeomorph.infinite_of_faithfulSMul`: for a faithful
   action these diffeomorphisms are distinct, so an infinite group acting faithfully gives
   infinitely many diffeomorphisms.
+* `TauCeti.contMDiff_inv_smul`: for a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`.
 * `TauCeti.contMDiff_smul_of_mem_zpowers`: if an element of finite order acts by a `C^n` map, so
   does every element of the cyclic group it generates.
 -/
@@ -345,6 +349,24 @@ theorem ContMDiffSMul.prod_of_smul_eq {𝕜 : Type*} [NontriviallyNormedField �
     exact ((hφ.comp contMDiff_fst).smul (contMDiff_fst.comp contMDiff_snd)).prodMk
       ((hψ.comp contMDiff_fst).smul (contMDiff_snd.comp contMDiff_snd))
 
+/-- A type acting smoothly on two normed spaces acts smoothly, factorwise, on their product, for
+the model `𝓘(𝕜, A × B)` of the product normed space rather than the product model
+`𝓘(𝕜, A).prod 𝓘(𝕜, B)` of `ContMDiffSMul.prod_of_smul_eq`. Constructions taking a normed space
+with a smooth linear action, such as associated bundles, then apply to products. -/
+instance Prod.contMDiffSMul_modelWithCornersSelf {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {HK : Type*} [TopologicalSpace HK] {J : ModelWithCorners 𝕜 F HK}
+    {K : Type*} [TopologicalSpace K] [ChartedSpace HK K]
+    {A : Type*} [NormedAddCommGroup A] [NormedSpace 𝕜 A]
+    {B : Type*} [NormedAddCommGroup B] [NormedSpace 𝕜 B] [SMul K A] [SMul K B] {n : ℕ∞ω}
+    [ContMDiffSMul J 𝓘(𝕜, A) n K A] [ContMDiffSMul J 𝓘(𝕜, B) n K B] :
+    ContMDiffSMul J 𝓘(𝕜, A × B) n K (A × B) where
+  contMDiff_smul :=
+    ((ContMDiffSMul.contMDiff_smul (I := J) (I' := 𝓘(𝕜, A))).comp
+      (contMDiff_fst.prodMk (contDiff_fst.contMDiff.comp contMDiff_snd))).prodMk_space
+    ((ContMDiffSMul.contMDiff_smul (I := J) (I' := 𝓘(𝕜, B))).comp
+      (contMDiff_fst.prodMk (contDiff_snd.contMDiff.comp contMDiff_snd)))
+
 /-- In the coordinates of a `C^n` partial homeomorphism `e` with `C^n` inverse, a `C^n` action is
 the jointly `C^n` map `(w, g) ↦ e (g • e.symm w)` on the set of pairs for which it is defined.
 That set is open (`OpenPartialHomeomorph.isOpen_setOf_mem_target_smul_symm_mem_source`). -/
@@ -430,7 +452,9 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 variable (I n) in
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` group action. Its inverse is
 scalar multiplication by the inverse group element. -/
-@[to_additive
+-- The body is exposed: fibre maps `E (g⁻¹ • x) → E x` of a group action on a bundle are only maps
+-- from the fibre at the inverse of this diffeomorphism when its value at `x` reduces to `g⁻¹ • x`.
+@[expose, to_additive
 /-- The diffeomorphism given by a fixed element of a pointwise `Cⁿ` additive group action. Its
 inverse is addition by the negated group element. -/]
 def constSmul : M ≃ₘ^n⟮I, I⟯ M where
@@ -505,6 +529,16 @@ theorem infinite_of_faithfulSMul [Infinite G] [FaithfulSMul G M] : Infinite (M �
 end Diffeomorph
 
 namespace TauCeti
+
+/-- For a `C^n` action of a Lie group, `(g, x) ↦ g⁻¹ • x` is `C^n`. -/
+theorem contMDiff_inv_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+    {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace 𝕜 EG] [TopologicalSpace HG]
+    (IG : ModelWithCorners 𝕜 EG HG) {E H : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H) (n : ℕ∞ω) {G M : Type*} [Group G]
+    [TopologicalSpace G] [ChartedSpace HG G] [TopologicalSpace M] [ChartedSpace H M]
+    [MulAction G M] [LieGroup IG n G] [ContMDiffSMul IG I n G M] :
+    ContMDiff (IG.prod I) I n fun p : G × M ↦ p.1⁻¹ • p.2 :=
+  ((contMDiff_inv IG n).comp contMDiff_fst).smul contMDiff_snd
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {H : Type*} [TopologicalSpace H]

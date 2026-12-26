@@ -781,8 +781,7 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
   choose r C hC0 hC using fun i : s ↦ hdecay i.val.val N
   set R := Finset.univ.sup r
   choose A hA0 hA using fun i : s ↦
-    ((χs i).hasCompactSupport.comp_left ofReal_zero).exists_bound_iteratedFDeriv
-      (ofRealCLM.contDiff.comp (χs i).contDiff) R
+    (χs i).hasCompactSupport.exists_bound_iteratedFDeriv (χs i).contDiff R
   refine ⟨R, ∑ i, C i * (2 ^ R * A i), Finset.sum_nonneg fun i _ ↦ by
     have := hC0 i; have := hA0 i; positivity, fun φ hφ B hB η hη ↦ ?_⟩
   -- Since `χ = 1` on the support of `φ`, `φ` is the sum of the pieces `χᵢ φ`.
@@ -804,8 +803,9 @@ theorem exists_isOpen_cone_forall_one_add_norm_pow_mul_norm_localFourier_le_of_i
     _ ≤ ∑ i, C i * (2 ^ R * A i * B) := Finset.sum_le_sum fun i _ ↦
         hC i _ ((TestFunction.tsupport_smulLeftCLM_subset _ φ).trans
           (inter_subset_left.trans ((hχs i).trans interior_subset))) _
-          (fun j hj y ↦ TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (χs i).contDiff φ subset_rfl
-            (hA0 i) (fun l hl z _ ↦ hA i l hl z) hB j (hj.trans (Finset.le_sup (by simp))) y)
+          (fun j hj y ↦ TestFunction.norm_iteratedFDeriv_smulLeftCLM_le (χs i) φ subset_rfl
+            (mod_cast le_top) (hA0 i) (fun l hl z _ ↦ hA i l hl z) hB j
+            (hj.trans (Finset.le_sup (by simp))) y)
           η (mem_iInter₂.1 hη i.val i.val.property)
     _ = (∑ i, C i * (2 ^ R * A i)) * B := by
         rw [Finset.sum_mul]

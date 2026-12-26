@@ -22,7 +22,10 @@ import TauCeti.Data.Int.Interval
 A point of `[0, n)` in an ordered ring with a floor operation is the sum of an index in
 `Fin n` and a remainder in `[0, 1)`, and the remainder is positive when the point is not an
 integer. This describes, for example, time along one of the
-finitely many edges in a polygonal boundary parametrization. In the same way, a `1`-periodic
+finitely many edges in a polygonal boundary parametrization. The sums of a remainder in `[0, 1)`
+and a natural number are exactly the nonnegative elements, those of a remainder in `(0, 1]` and a
+natural number are exactly the positive ones, and in both cases the two summands are determined by
+their sum. In the same way, a `1`-periodic
 function is determined by its values on `[0, 1)`: it takes the same value at `t` and at the
 fractional part of `t`, and a function constant on each interval `[i - 1, i]` with `i : ℤ` is
 constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed interval `[a, b]`
@@ -54,6 +57,10 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   a remainder in `[0, 1)`.
 * `TauCeti.exists_fin_mem_Ioo_of_mem_Ico`: a point of `[0, n)` that is not a natural number
   lies strictly between `j` and `j + 1` for an index `j : Fin n`.
+* `TauCeti.image_add_natCast_Ico_prod_univ`, `TauCeti.image_add_natCast_Ioc_prod_univ`: the sums
+  `x + n` with `n : ℕ` fill `[0, ∞)` for `x ∈ [0, 1)` and `(0, ∞)` for `x ∈ (0, 1]`.
+* `TauCeti.injOn_add_natCast`: if any two elements of a set differ by less than `1`, then the sum
+  `x + n` of an element `x` of it and `n : ℕ` determines `x` and `n`.
 * `Function.Periodic.apply_fract`: a `1`-periodic function takes the same value at `t` and at
   its fractional part `Int.fract t`.
 * `TauCeti.apply_eq_apply_zero_of_forall_mem_Icc_intCast_sub_one`: a function constant on every
@@ -89,6 +96,9 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
   `⌈L / δ⌉₊` multiples of `δ > 0`.
 * `TauCeti.abs_sub_lt_one_div_of_natFloor_mul_eq`: for `t > 0`, nonnegative elements `a`, `b`
   with `⌊a * t⌋₊ = ⌊b * t⌋₊` differ by less than `1 / t`.
+* `TauCeti.natFloor_add_mul_pow_lt_pow_succ` bounds the index of a shifted grid cell.
+* `TauCeti.natFloor_add_mul_pow_eq_of_abs_sub_lt` shows that a perturbation smaller than the
+  distance to the grid preserves the cell index.
 * `TauCeti.finite_inter_Icc_of_forall_le_sub`: a set whose distinct points are at least `ε > 0`
   apart meets every closed interval in a finite set.
 -/
@@ -145,6 +155,48 @@ theorem exists_fin_mem_Ioo_of_mem_Ico {R : Type*} [Semiring R] [LinearOrder R] [
     ∃ j : Fin n, t ∈ Set.Ioo ((j : ℕ) : R) (j + 1) :=
   ⟨⟨⌊t⌋₊, (Nat.floor_lt ht.1).2 ht.2⟩,
     (Nat.floor_le ht.1).lt_of_ne (ht' ⌊t⌋₊), Nat.lt_floor_add_one t⟩
+
+/-- In an ordered ring with a natural floor, the sums of an element of `[0, 1)` and a natural
+number are exactly the nonnegative elements. -/
+theorem image_add_natCast_Ico_prod_univ {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] :
+    (fun p : R × ℕ => p.1 + p.2) '' (Set.Ico 0 1 ×ˢ Set.univ) = Set.Ici 0 := by
+  ext x
+  constructor
+  · rintro ⟨⟨y, n⟩, ⟨hy, -⟩, rfl⟩
+    exact add_nonneg hy.1 n.cast_nonneg
+  · intro hx
+    exact ⟨(x - ⌊x⌋₊, ⌊x⌋₊), ⟨⟨sub_nonneg.2 (Nat.floor_le hx),
+      sub_lt_iff_lt_add'.2 (Nat.lt_floor_add_one x)⟩, Set.mem_univ _⟩, sub_add_cancel _ _⟩
+
+/-- In an ordered ring with a natural ceiling, the sums of an element of `(0, 1]` and a natural
+number are exactly the positive elements. -/
+theorem image_add_natCast_Ioc_prod_univ {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] :
+    (fun p : R × ℕ => p.1 + p.2) '' (Set.Ioc 0 1 ×ˢ Set.univ) = Set.Ioi 0 := by
+  ext x
+  constructor
+  · rintro ⟨⟨y, n⟩, ⟨hy, -⟩, rfl⟩
+    exact add_pos_of_pos_of_nonneg hy.1 n.cast_nonneg
+  · intro hx
+    obtain ⟨n, hn⟩ := Nat.exists_eq_add_one_of_ne_zero (Nat.ceil_pos.2 (Set.mem_Ioi.1 hx)).ne'
+    have h₁ : (n : R) < x := Nat.lt_ceil.1 (by omega)
+    have h₂ : x ≤ n + 1 := by exact_mod_cast Nat.ceil_le.1 hn.le
+    exact ⟨(x - n, n), ⟨⟨sub_pos.2 h₁, sub_le_iff_le_add'.2 h₂⟩, Set.mem_univ _⟩,
+      sub_add_cancel _ _⟩
+
+/-- If any two elements of `I` have a difference less than `1`, then an element of `I` and a
+natural number are determined by their sum. -/
+theorem injOn_add_natCast {R : Type*} [Ring R] [PartialOrder R] [IsStrictOrderedRing R]
+    {I : Set R} (hI : ∀ x ∈ I, ∀ y ∈ I, x - y < 1) :
+    Set.InjOn (fun p : R × ℕ => p.1 + p.2) (I ×ˢ Set.univ) := by
+  have key {x y : R} {n m : ℕ} (hxy : x - y < 1) (h : x + n = y + m) : m ≤ n := by
+    rw [sub_eq_sub_iff_add_eq_add.2 (h.trans (add_comm _ _)), sub_lt_iff_lt_add] at hxy
+    exact Nat.lt_one_add_iff.1 (by exact_mod_cast hxy)
+  rintro ⟨x, n⟩ ⟨hx, -⟩ ⟨y, m⟩ ⟨hy, -⟩ h
+  dsimp only at h
+  obtain rfl : n = m := (key (hI y hy x hx) h.symm).antisymm (key (hI x hx y hy) h)
+  simpa using h
 
 /-- A `1`-periodic function takes the same value at `t` and at its fractional part. -/
 theorem _root_.Function.Periodic.apply_fract {R β : Type*} [Ring R] [LinearOrder R]
@@ -441,6 +493,49 @@ theorem abs_sub_lt_one_div_of_natFloor_mul_eq {a b t : K} (ht : 0 < t) (ha : 0 �
   rw [lt_div_iff₀ ht]
   exact hcell
 
+/-- A shifted coordinate below two has a grid index below the next power of the base. -/
+theorem natFloor_add_mul_pow_lt_pow_succ {R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [FloorSemiring R] {q : ℕ} (hq : 1 < q) {x t : R}
+    (hx : x ≤ 1) (ht : t < 1) (n : ℕ) :
+    ⌊(x + t) * (q : R) ^ n⌋₊ < q ^ (n + 1) := by
+  rw [Nat.floor_lt' (by positivity), Nat.cast_pow, pow_succ']
+  have hq' : 2 ≤ q := hq
+  have h2 : (1 : R) + 1 ≤ q := by
+    rw [one_add_one_eq_two]
+    exact_mod_cast hq'
+  exact mul_lt_mul_of_pos_right ((add_lt_add_of_le_of_lt hx ht).trans_le h2) (by positivity)
+
+/-- A point farther from the grid than its perturbation stays in its cell. -/
+theorem natFloor_add_mul_pow_eq_of_abs_sub_lt {q : ℕ} (hq : 1 < q) {x y t r : K}
+    (hx : x ≤ 1) (ht : t < 1) {n : ℕ}
+    (h : ∀ i : Fin (q ^ (n + 2)), r ≤ |x + t - i.val / (q : K) ^ n|)
+    (hxy : |y - x| < r) :
+    ⌊(y + t) * (q : K) ^ n⌋₊ = ⌊(x + t) * (q : K) ^ n⌋₊ := by
+  have hp : 0 < (q : K) ^ n := by positivity
+  rw [abs_lt] at hxy
+  by_cases hneg : x + t < 0
+  · have h₀ : r ≤ |x + t| := by simpa using h ⟨0, by positivity⟩
+    rw [abs_of_neg hneg] at h₀
+    have hy : y + t ≤ 0 := by linarith
+    rw [Nat.floor_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hy hp.le),
+      Nat.floor_of_nonpos (mul_nonpos_of_nonpos_of_nonneg hneg.le hp.le)]
+  have hpos := le_of_not_gt hneg
+  let m := ⌊(x + t) * (q : K) ^ n⌋₊
+  have hm : m + 1 < q ^ (n + 2) :=
+    lt_of_le_of_lt (natFloor_add_mul_pow_lt_pow_succ hq hx ht n)
+      (pow_lt_pow_right₀ hq (Nat.lt_succ_self _))
+  have h₁ : (m : K) / (q : K) ^ n ≤ x + t :=
+    (div_le_iff₀ hp).mpr (Nat.floor_le (mul_nonneg hpos hp.le))
+  have h₂ : x + t < ((m : K) + 1) / (q : K) ^ n :=
+    (lt_div_iff₀ hp).mpr (Nat.lt_floor_add_one _)
+  have h₃ : r ≤ |x + t - m / (q : K) ^ n| := h ⟨m, by omega⟩
+  have h₄ : r ≤ |x + t - ((m : K) + 1) / (q : K) ^ n| := by
+    simpa only [Nat.cast_add, Nat.cast_one] using h ⟨m + 1, hm⟩
+  rw [abs_of_nonneg (sub_nonneg.mpr h₁)] at h₃
+  rw [abs_of_neg (sub_neg.mpr h₂)] at h₄
+  apply Nat.floor_eq_on_Ico m
+  rw [Set.mem_Ico, ← div_le_iff₀ hp, ← lt_div_iff₀ hp]
+  constructor <;> linarith
 
 /-- **Separated sets are locally finite.** A set whose distinct points are at least `ε > 0` apart
 meets every closed interval `[r, s]` in a finite set: the index `⌊(t - r) / ε⌋` of its cell of

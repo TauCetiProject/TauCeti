@@ -55,7 +55,7 @@ provide the basic examples of smooth discrete objects used by coefficient constr
   isomorphism of `TopRep R G`.
 * `TauCeti.ofDiscreteModulePair`: a compatible pair `(φ : H →* G, f : M →ₗ[R] N)` as the morphism
   `TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N` that
-  `ContinuousCohomology.map` consumes.
+  `ContinuousCohomology.resMap` consumes.
 * `TauCeti.SmoothDiscreteTopRep`, `TauCeti.smoothDiscreteι`: the smooth discrete objects as a full
   subcategory of `TopRep R G`, and its inclusion functor.
 * `TauCeti.DiscreteRep`: the discrete `G`-modules with continuous `G`-action as a category, the
@@ -619,14 +619,14 @@ variable {R : Type u} [Ring R] [TopologicalSpace R] {G : Type v} [Group G]
 /-- The canonical-side coefficient morphism of a **compatible pair**: a monoid homomorphism
 `φ : H →* G` together with an `f : M →ₗ[R] N` satisfying `f (φ h • m) = h • f m` becomes a
 morphism `TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N`, which is what
-`ContinuousCohomology.map` consumes. Continuity of `f` is automatic, the source being discrete.
+`ContinuousCohomology.resMap` consumes. Continuity of `f` is automatic, the source being discrete.
 `TauCeti.ofDiscreteModuleMap` is the case `φ = MonoidHom.id G`, by
 `TauCeti.ofDiscreteModulePair_id`. -/
 def ofDiscreteModulePair (φ : H →* G) (f : M →ₗ[R] N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) :
     TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N :=
   TopRep.ofHom
-    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (α := M) (β := N)⟩
+    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (X := M) (Y := N)⟩
       isIntertwining' h := by ext m; exact hf h m }
 
 -- `simp` reduces the carrier and the operators of the `abbrev` `TopRep.res φ` in implicit type
@@ -706,7 +706,7 @@ abbrev SmoothDiscreteTopRep : Type _ :=
   ObjectProperty.FullSubcategory (fun X : TopRep.{w} R G ↦ IsSmoothDiscrete R X)
 
 /-- The inclusion of the smooth discrete objects into `TopRep R G`. This is how such an object
-reaches Mathlib's `continuousCohomology n` and `ContinuousCohomology.map`, which are defined on
+reaches Mathlib's `continuousCohomology n` and `ContinuousCohomology.resMap`, which are defined on
 `TopRep R G`. -/
 abbrev smoothDiscreteι : SmoothDiscreteTopRep.{u, v, w} R G ⥤ TopRep.{w} R G :=
   ObjectProperty.ι (fun X : TopRep.{w} R G ↦ IsSmoothDiscrete R X)

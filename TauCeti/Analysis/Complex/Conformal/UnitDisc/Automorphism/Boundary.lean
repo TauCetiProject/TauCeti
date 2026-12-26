@@ -107,7 +107,7 @@ theorem _root_.Complex.UnitDisc.norm_sub_unitDiscStandardAutomorphismBoundary_sq
     linear_combination hden
   have hprod : (x : ℂ) * y * conj ((x : ℂ) - y) = -((x : ℂ) - y) := by
     simp only [map_sub]
-    linear_combination (y : ℂ) * x.coe_mul_conj_self - (x : ℂ) * y.coe_mul_conj_self
+    linear_combination (y : ℂ) * x.coe_mul_conj - (x : ℂ) * y.coe_mul_conj
   have hsq : (((x : ℂ) - y) * conj ((x : ℂ) - y)) =
       (c : ℂ) * conj ((x : ℂ) - y) + conj (c : ℂ) * ((x : ℂ) - y) := by
     linear_combination conj ((x : ℂ) - y) * hrel - conj (c : ℂ) * hprod

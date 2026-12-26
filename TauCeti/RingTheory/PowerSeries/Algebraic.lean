@@ -253,7 +253,7 @@ private theorem exists_aeval_derivative_ne_zero {K : Type*} [Field K] [PerfectFi
   exact exists_aeval_derivative_ne_zero S (ne_zero_pow hprime.ne_zero (hS ▸ hP))
     (pow_eq_zero_iff hprime.ne_zero |>.mp hPg)
 termination_by (P.natDegree, P.leadingCoeff.natDegree)
-decreasing_by all_goals (simp only [Prod.lex_def]; omega)
+decreasing_by all_goals (simp only [Prod.lex_iff]; omega)
 
 /-- The derivative of an algebraic series over a domain is algebraic, in every characteristic. In
 characteristic `p` the equation `P(X, g) = 0` has to be chosen with `P_Y(X, g) ≠ 0`, which is

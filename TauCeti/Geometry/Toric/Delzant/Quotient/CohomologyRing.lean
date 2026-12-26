@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Ring
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup.ULift
 public import TauCeti.Geometry.Toric.Delzant.FacetRing.Graded
+public import TauCeti.Geometry.Toric.Delzant.FacetRing.PointClass
 public import TauCeti.Geometry.Toric.Delzant.Quotient.StanleyReisner
 
 /-!
@@ -30,9 +31,8 @@ homomorphism of `ℤ`-algebras
 
 (`TauCeti.Toric.IsDelzant.facetRingAlgHom`), into the even cohomology ring of `M_Δ` with its cup
 product (`TopCat.evenSingularCohomologyGCommRing`). The theorem of Danilov and Jurkiewicz says
-that this homomorphism is an isomorphism; it is proved for the standard simplex, whose Delzant
-quotient is `ℂPⁿ`, in `TauCeti.Geometry.Toric.Delzant.Quotient.Simplex.CohomologyRing`
-(`TauCeti.Toric.bijective_facetRingAlgHom_isDelzant_simplex`).
+that this homomorphism is an isomorphism (`TauCeti.Toric.IsDelzant.bijective_facetRingAlgHom`, in
+`TauCeti.Geometry.Toric.Delzant.Quotient.DanilovJurkiewicz.Isomorphism`).
 
 The facet classes are formed with singular chain coefficients and cochain values `ULift ℤ`, and
 multiplied along the multiplication of `ULift ℤ`, while the cohomology ring is formed with the unit
@@ -61,6 +61,8 @@ linear map `TauCeti.Toric.IsDelzant.facetRingCohomologyMap`.
   cup product of the facet classes, in degree `2r`.
 * `TauCeti.Toric.IsDelzant.facetRingAlgHom_apply_coe`: a class of degree `m` goes to the summand
   `H^{2m}(M_Δ; ℤ)`.
+* `TauCeti.Toric.IsDelzant.facetRingAlgHom_pointClass`: the point class goes to the facet monomial
+  of any vertex, in degree `2n`.
 
 ## References
 
@@ -275,5 +277,22 @@ theorem facetRingAlgHom_apply_coe {m : ℕ} (a : facetRingHomogeneousSubmodule i
       exact ⟨z • h, by rw [map_zsmul, e, map_zsmul]⟩
   obtain ⟨h, hh⟩ := key a a.property
   rw [facetRingCohomologyMap_apply, hh, DirectSum.of_eq_same]
+
+/-- **The image of the point class is the facet monomial of any vertex.** For a vertex `v` of `Δ`
+and a list `l` enumerating the facets through `v` once each, the homomorphism from the facet ring to
+the even integral cohomology ring of `M_Δ` sends the point class to the facet monomial
+`D_{j₁} ⌣ ⋯ ⌣ D_{j_n}` of `l`, in degree `2n`. -/
+theorem facetRingAlgHom_pointClass {v : StrongDual ℝ V}
+    (hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ) {l : List ι}
+    (hl : ∀ j, j ∈ l ↔ j ∈ activeSet (facetPairing i u) c v) (hnd : l.Nodup) :
+    hΔ.facetRingAlgHom hi (hΔ.pointClass ℤ hi) =
+      DirectSum.of _ l.length ((TopCat.of (DelzantQuotient i u c)).uliftIntegralCohomologyEquiv
+        (2 * l.length) (hΔ.facetMonomial hi l)) := by
+  classical
+  rw [← hΔ.mk_activeMonomial_eq_pointClass hi ⟨v, hv⟩, activeMonomial_def,
+    ← hΔ.facetRingAlgHom_mk_prod hi l, ← List.prod_toFinset _ hnd]
+  congr 3
+  ext j
+  simp [hl]
 
 end TauCeti.Toric.IsDelzant

@@ -419,6 +419,15 @@ theorem toRationalFunctions_app_map {U V : X.Opens} (i : V ⟶ U) (r : Γ(X, U))
         (Scheme.Modules.Hom.app (toRationalFunctions X) U r) :=
   PresheafOfModules.naturality_apply (toRationalFunctions X).val i.op r
 
+/-- A morphism `M ⟶ 𝒦_X` sends the multiple `r • s` of a section `s` over a nonempty open subset to
+the product of the germ of `r` in the function field and the rational function given by `s`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.rationalFunctionsEquiv_app_smul
+    {M : X.Modules} (φ : M ⟶ rationalFunctions X) {U : X.Opens} [Nonempty U] (r : Γ(X, U))
+    (s : Γ(M, U)) :
+    rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U (r • s)) =
+      X.germToFunctionField U r * rationalFunctionsEquiv U (Scheme.Modules.Hom.app φ U s) := by
+  rw [Scheme.Modules.Hom.app_smul, map_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra]
+
 /-- A morphism from the structure sheaf to rational functions is multiplication by the
 rational function obtained by evaluating the global section `1`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.rationalFunctionsEquiv_app_unit
@@ -669,6 +678,28 @@ theorem toRationalFunctions_app_injective (U : X.Opens) :
         ← rationalFunctionsEquiv_toRationalFunctions_app]
       exact congrArg _ hab
     exact X.germToFunctionField_injective U key
+
+/-- A function `s` on `V` whose rational function is `g` does not vanish at a point `x` of `V`
+exactly when `g⁻¹` is regular at `x`. -/
+theorem mem_basicOpen_iff_inv_mem_range {X : Scheme.{u}} [IsIntegral X] {V : X.Opens}
+    [Nonempty V] {s : Γ(X, V)} {g : X.functionFieldˣ} (hs : X.germToFunctionField V s = g)
+    {x : X} (hx : x ∈ V) :
+    x ∈ X.basicOpen s ↔ ((g⁻¹ : X.functionFieldˣ) : X.functionField) ∈
+      (algebraMap (X.presheaf.stalk x) X.functionField).range := by
+  have hgx : algebraMap _ X.functionField (X.presheaf.germ V x hx s) = g := by
+    rw [Scheme.algebraMap_germ_eq_germToFunctionField, hs]
+  rw [X.mem_basicOpen s x hx]
+  constructor
+  · rintro ⟨u, hu⟩
+    refine ⟨(u⁻¹ : (X.presheaf.stalk x)ˣ), ?_⟩
+    have h : algebraMap _ X.functionField ((u⁻¹ : (X.presheaf.stalk x)ˣ) : X.presheaf.stalk x) *
+        algebraMap _ X.functionField (u : X.presheaf.stalk x) = 1 := by
+      rw [← map_mul, Units.inv_mul, map_one]
+    rw [hu, hgx, mul_eq_one_iff_eq_inv₀ g.ne_zero] at h
+    rw [h, Units.val_inv_eq_inv_val]
+  · rintro ⟨c, hc⟩
+    refine IsUnit.of_mul_eq_one c (IsFractionRing.injective (X.presheaf.stalk x) X.functionField ?_)
+    rw [map_mul, hgx, hc, map_one, Units.mul_inv]
 
 /-- **A locally regular rational function is regular.** On an integral scheme, a rational function
 lying in the local ring `𝒪_{X,y}` at every point `y` of a nonempty open subset `U` is the germ of a

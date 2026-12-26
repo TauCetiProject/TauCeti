@@ -44,7 +44,8 @@ The second needs `2 ≠ 0` in `k`, to recover `α³` and `β³` from `α³ ± β
 checked to commute with `σ` and `τ`, which generate `S₃`. In the class order identity,
 transposition, `3`-cycle, the characters are computed in
 `TauCeti/RepresentationTheory/Symmetric/Three/Character.lean` over every commutative ring, without
-a cube root of unity. Over fields that file also compares the characters with the dihedral table.
+a cube root of unity. Over the same rings, the trivial, sign and standard characters give the rows
+of the dihedral table in the class order identity, `3`-cycle, transposition.
 
 ## Main definitions
 
@@ -203,8 +204,7 @@ end Eigenbasis
 
 /-! ### The monomial bases of the symmetric powers -/
 
--- The symmetric power API asks for the scalars in `Type`.
-variable {k : Type} [Field k] {ω : k} (hω : IsPrimitiveRoot ω 3)
+variable {k : Type*} [Field k] {ω : k} (hω : IsPrimitiveRoot ω 3)
 
 /-- The monomial basis vector of `Symⁿ V₃` indexed by the unordered tuple `Sym.ofFn p` is the
 pure symmetric tensor of the basis vectors listed by `p`. -/
@@ -478,7 +478,7 @@ private theorem symCubeMap_inv_two (h2 : (2 : k) ≠ 0) :
   -- The identities `x = (x + y) / 2 + (x - y) / 2` and `y = (x + y) / 2 - (x - y) / 2`, stated in
   -- an arbitrary vector space so that they are not elaborated against the additive monoid
   -- structure of the symmetric power.
-  have hhalf : ∀ {W : Type} [AddCommGroup W] [Module k W] (x y : W),
+  have hhalf : ∀ {W : Type _} [AddCommGroup W] [Module k W] (x y : W),
       (2 : k)⁻¹ • (x + y) + (2 : k)⁻¹ • (x - y) = x ∧
         (2 : k)⁻¹ • (x + y) + (-(2 : k)⁻¹) • (x - y) = y := by
     intro W _ _ x y

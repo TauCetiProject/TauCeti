@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import Mathlib.LinearAlgebra.RootSystem.Reduced
 
 /-!
@@ -37,7 +38,10 @@ roots are the coroots `β^∨` scaled by `1/ℓ_β`.
 * `RootPairing.pairing_rescale`: the rescaled pairing is `cᵢ cⱼ⁻¹ ⟨αᵢ, αⱼ^∨⟩`.
 * `RootPairing.reflection_rescale`, `RootPairing.coreflection_rescale`: rescaling does not change
   the reflections.
+* `RootPairing.instRescaleIsRootSystem`: a rescaling of a root system is a root system.
 * `RootPairing.instRescaleIsReduced`: a rescaling of a reduced root pairing is reduced.
+* `RootPairing.instRescaleIsIrreducible`: a rescaling of an irreducible root pairing is
+  irreducible.
 -/
 
 public section
@@ -142,6 +146,13 @@ theorem corootSpan_rescale : (P.rescale c hc hroot hcoroot).corootSpan R = P.cor
   · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff' _ (c i)⁻¹]
     exact Submodule.subset_span ⟨i, rescale_coroot P hc hroot hcoroot i⟩
 
+/-- **A rescaling of a root system is a root system.** -/
+instance instRescaleIsRootSystem [P.IsRootSystem] :
+    (P.rescale c hc hroot hcoroot).IsRootSystem where
+  span_root_eq_top := (P.rootSpan_rescale hc hroot hcoroot).trans IsRootSystem.span_root_eq_top
+  span_coroot_eq_top :=
+    (P.corootSpan_rescale hc hroot hcoroot).trans IsRootSystem.span_coroot_eq_top
+
 /-- **A rescaling of a reduced root pairing is reduced.** -/
 instance instRescaleIsReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by
   -- proportional rescaled roots come from proportional roots, which are equal or opposite, and
@@ -161,6 +172,17 @@ instance instRescaleIsReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsR
   · right
     obtain rfl := (P.root_eq_neg_iff).mp hij
     simp [hc, smul_neg]
+
+/-- **A rescaling of an irreducible root pairing is irreducible**: it has the same reflections
+and coreflections. -/
+instance instRescaleIsIrreducible [P.IsIrreducible] :
+    (P.rescale c hc hroot hcoroot).IsIrreducible where
+  nontrivial := IsIrreducible.nontrivial P
+  nontrivial' := IsIrreducible.nontrivial' P
+  eq_top_of_invtSubmodule_reflection q hq :=
+    IsIrreducible.eq_top_of_invtSubmodule_reflection (P := P) q (by simpa using hq)
+  eq_top_of_invtSubmodule_coreflection q hq :=
+    IsIrreducible.eq_top_of_invtSubmodule_coreflection (P := P) q (by simpa using hq)
 
 /-- For a reduced root pairing over a field of characteristic other than `2`, every
 reflection-invariant family of units keeps distinct roots distinct. -/

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Kernel.Genera
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.Fricke
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Isogeny
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Kernel
 
 /-!
 # The multiplicative marking of the quotient by the point of `1/N`
@@ -16,9 +17,12 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion.WeilPairing
 For `z ∈ ℍ` and `N ≥ 1`, consider the lattice inclusion `ℤ z + ℤ ≤ ℤ z + ℤ / N`.
 The isogeny induced by the identity has degree `N` and preserves the invariant differential.
 Its kernel generator `1/N` determines a marking of the dual kernel by
-`TauCeti.Isogeny.kerGeneratorEquiv`.
+`TauCeti.Isogeny.kerGeneratorEquivOfDegreeEq` at level `N`.
 The value at `exp(2πi/N)` is the point of `-z/N`, so the change of variables with
 `u = -1/z` identifies the marked quotient with the standard marked curve at `-1/(Nz)`.
+
+Any isogeny of degree `N` out of `E_z` that kills the point of `1/N` has target of `j`-invariant
+`j(N z)` (`UpperHalfPlane.j_scaleGL_smul_eq_of_pointMap_eq_zero`).
 
 The sign comes from the order of the arguments in `α(e_N(1/N, T)) = φ(T)` and the
 calibration in `UpperHalfPlane.weilPairing_periodPair`.
@@ -69,6 +73,21 @@ theorem degree_quotientIsogeny : (z.quotientIsogeny N).degree = N := by
   rw [← Isogeny.card_ker_pointMapHom_ofIsogeny, pointMapHom_ofIsogeny_quotientIsogeny,
     ker_quotientPointHom, Nat.card_zmultiples, addOrderOf_weierstrassPoint_one_div]
 
+/-- **An isogeny of degree `N` out of `E_z` that kills the point of `1/N`** has target of
+`j`-invariant `j(N z)`, like the quotient isogeny. -/
+theorem j_scaleGL_smul_eq_of_pointMap_eq_zero {W : WeierstrassCurve ℂ} [W.IsElliptic]
+    (ψ : Isogeny z.periodPair.weierstrassCurve.toAffine W.toAffine) (hψ : ψ.degree = N)
+    (h : (Hom.ofIsogeny ψ).pointMap (z.periodPair.weierstrassPoint (1 / N)) = 0) :
+    ModularForm.j (scaleGL N • z) = W.j := by
+  rw [← weierstrassCurve_j_quotientPeriodPair]
+  refine j_eq_of_ker_eq (φ := z.quotientIsogeny N) (ψ := ψ) (card_ker_eq_degree _)
+    (card_ker_eq_degree _) (AddSubgroup.eq_of_le_of_card_ge ?_ ?_)
+  · rw [ker_eq_map_ker_pointMapHom, ker_eq_map_ker_pointMapHom,
+      pointMapHom_ofIsogeny_quotientIsogeny, ker_quotientPointHom]
+    exact AddSubgroup.map_mono (AddSubgroup.zmultiples_le.mpr
+      ((Hom.mem_ker_pointMapHom_iff _ _).mpr h))
+  · rw [card_ker_eq_degree, card_ker_eq_degree, hψ, degree_quotientIsogeny]
+
 /-- The invariant differential on the quotient pulls back to the invariant differential on
 the source, as both are given by `du` in their uniformizing coordinates. -/
 @[simp]
@@ -97,9 +116,9 @@ theorem coe_quotientKerGenerator :
 def quotientMarking :
     Additive (rootsOfUnity N ℂ) ≃+
       (Hom.ofIsogeny (z.quotientIsogeny N).dual).pointMapHom.ker :=
-  (MulEquiv.subgroupCongr (congrArg (fun n ↦ rootsOfUnity n ℂ)
-    (z.degree_quotientIsogeny N).symm)).toAdditive.trans
-      ((z.quotientIsogeny N).kerGeneratorEquiv (NeZero.ne _) (z.quotientKerGenerator N))
+  (z.quotientIsogeny N).kerGeneratorEquivOfDegreeEq (z.degree_quotientIsogeny N) (NeZero.ne _)
+    ⟨(z.quotientKerGenerator N).val, (z.quotientKerGenerator N).val.property, by
+      rw [coe_quotientKerGenerator, addOrderOf_weierstrassPoint_one_div]⟩
 
 /-- Evaluation uses the kernel generator equivalence after identifying the level with
 the degree of the quotient isogeny. -/
@@ -108,7 +127,8 @@ theorem quotientMarking_apply (ξ : Additive (rootsOfUnity N ℂ)) :
       (z.quotientIsogeny N).kerGeneratorEquiv (NeZero.ne _) (z.quotientKerGenerator N)
         ((MulEquiv.subgroupCongr (congrArg (fun n ↦ rootsOfUnity n ℂ)
           (z.degree_quotientIsogeny N).symm)).toAdditive ξ) := by
-  rw [quotientMarking, AddEquiv.trans_apply]
+  rw [quotientMarking, kerGeneratorEquivOfDegreeEq_eq_subgroupCongr_trans,
+    AddEquiv.trans_apply]
 
 /-- The inverse marking pairs the kernel generator with the dual kernel point.
 Comparing in `ℂˣ` removes the transport from the degree to the level. -/
@@ -118,7 +138,7 @@ theorem coe_quotientMarking_symm_apply
     ((z.quotientMarking N).symm Q).toMul.val =
       ((z.quotientIsogeny N).kerWeilPairing (NeZero.ne _)
         (z.quotientKerGenerator N).val Q).toMul.val := by
-  simp [quotientMarking, kerGeneratorEquiv_apply_symm_apply]
+  rw [quotientMarking, coe_kerGeneratorEquivOfDegreeEq_apply_symm_apply]
 
 /-- The defining pairing equation for the quotient marking. The first argument is the
 point of `1/N`, in coordinates with respect to the ordered periods `(z, 1)`. -/
@@ -128,23 +148,11 @@ theorem coe_quotientMarking_weilPairing
     (z.quotientMarking N (weilPairing z.periodPair.weierstrassCurve N (NeZero.ne _)
         ((z.periodPair.torsionEquivCoordinates N).symm ![0, 1]) T)).val =
       z.quotientPointHom N T := by
-  let S : Submodule.torsionBy ℤ z.periodPair.weierstrassCurve.toAffine.Point
-      ((z.quotientIsogeny N).degree : ℤ) :=
-    ⟨T.val, by rw [degree_quotientIsogeny]; exact T.property⟩
-  -- Changing the torsion index from the level to the degree preserves the underlying point.
-  have hST : S.val = T.val := rfl
-  have hT := ((z.quotientIsogeny N).coe_torsionToDualKer S).symm
-  rw [hST] at hT
-  rw [← pointMap_ofIsogeny_quotientIsogeny, hT]
-  apply congrArg Subtype.val
-  rw [← AddEquiv.eq_symm_apply]
-  apply Additive.toMul.injective
-  apply Subtype.ext
-  rw [coe_quotientMarking_symm_apply]
-  -- The coordinate map uses AddSubgroup.torsionBy, with the same points as
-  -- Submodule.torsionBy ℤ in the lift formula.
-  refine ((z.quotientIsogeny N).coe_kerWeilPairing_of_lift (NeZero.ne _)
-    (z.degree_quotientIsogeny N) _ _ _ T ?_ hT).symm
+  rw [← pointMap_ofIsogeny_quotientIsogeny, quotientMarking]
+  -- The coordinate map uses AddSubgroup.torsionBy, the underlying additive subgroup
+  -- of Submodule.torsionBy ℤ in the pairing formula.
+  refine kerGeneratorEquivOfDegreeEq_weilPairing _ _ _ _
+    (S := (z.periodPair.torsionEquivCoordinates N).symm ![0, 1]) ?_ T
   -- Use the integer lift 1 even at level one, where the least residue of 1 is 0.
   have hR := z.periodPair.torsionEquivCoordinates_symm_intCast N 0 1
   rw [Int.cast_zero, Int.cast_one] at hR

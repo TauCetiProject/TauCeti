@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.Algebra.Module.BigOperators
+public import Mathlib.Data.ZMod.Defs
+import TauCeti.Algebra.Module.GradedModule.Coarsen
 
 /-!
 # Basic results on graded algebras
@@ -53,11 +55,16 @@ sees, against an element of degree `l`, only the component of degree `i` with `i
 * `TauCeti.GradedAlgebra.proj_mem`: the degree-`i` projection lands in the degree-`i` component.
 * `TauCeti.GradedAlgebra.proj_of_mem_same` and `TauCeti.GradedAlgebra.proj_of_mem_ne`: the
   degree-`j` projection fixes elements of degree `j` and kills elements of any other degree.
+* `TauCeti.GradedAlgebra.proj_zero_mul`: in a `ZMod 2`-graded algebra, the even part of `x * y` is
+  `x₀ * y₀ + x₁ * y₁`; `TauCeti.GradedAlgebra.proj_mul_proj_add_of_mul_eq_one` is the case
+  `x * y = 1`.
 * `TauCeti.GradedAlgebra.apply_coe_decompose_mul_of_forall_ne`: for a functional vanishing off
   one degree `d`, pairing with an element of degree `l` only sees the component of degree `i`,
   where `i + l = d`.
 * `TauCeti.GradedAlgebra.isScalarTower_gradeZero`: the scalars act on a graded algebra through its
   degree-zero part.
+* `TauCeti.GradedAlgebra.gradeSubmodule`: each homogeneous piece as a submodule over the
+  degree-zero semiring.
 * `SetLike.GradeZero.isIdempotentElem_coe`: an element of the degree-zero part is idempotent there
   exactly when it is idempotent in the ambient ring.
 -/
@@ -284,6 +291,37 @@ theorem proj_of_mem_ne {i j : ι} {a : A} (ha : a ∈ 𝒜 i) (hij : i ≠ j) :
 
 end Proj
 
+section ZModTwo
+
+variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A] (𝒜 : ZMod 2 → Submodule R A)
+  [_root_.GradedAlgebra 𝒜]
+
+/-- In a `ZMod 2`-graded algebra, the even part of a product is the sum of the product of the even
+parts and the product of the odd parts. -/
+theorem proj_zero_mul (x y : A) :
+    _root_.GradedAlgebra.proj 𝒜 0 (x * y) =
+      _root_.GradedAlgebra.proj 𝒜 0 x * _root_.GradedAlgebra.proj 𝒜 0 y +
+        _root_.GradedAlgebra.proj 𝒜 1 x * _root_.GradedAlgebra.proj 𝒜 1 y := by
+  have h {i j : ZMod 2} (hij : i + j = 0) :
+      (DirectSum.decompose 𝒜 ((DirectSum.decompose 𝒜 x i : A) * y) 0 : A) =
+        DirectSum.decompose 𝒜 x i * DirectSum.decompose 𝒜 y j := by
+    rw [← hij, DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 (SetLike.coe_mem _)]
+  simp only [_root_.GradedAlgebra.proj_apply]
+  conv_lhs => rw [← TauCeti.coe_decompose_zero_add_coe_decompose_one 𝒜 x]
+  rw [add_mul, DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add,
+    h (add_zero 0), h (by decide : (1 : ZMod 2) + 1 = 0)]
+
+variable {𝒜}
+
+/-- In a `ZMod 2`-graded algebra, the even part of the identity `x * y = 1` is
+`x₀ * y₀ + x₁ * y₁ = 1`. -/
+theorem proj_mul_proj_add_of_mul_eq_one {x y : A} (hxy : x * y = 1) :
+    _root_.GradedAlgebra.proj 𝒜 0 x * _root_.GradedAlgebra.proj 𝒜 0 y +
+      _root_.GradedAlgebra.proj 𝒜 1 x * _root_.GradedAlgebra.proj 𝒜 1 y = 1 := by
+  rw [← proj_zero_mul, hxy, proj_of_mem_same (SetLike.one_mem_graded 𝒜)]
+
+end ZModTwo
+
 section Functional
 
 variable {A ι σ F M : Type*} [AddRightCancelMonoid ι] [DecidableEq ι] [Semiring A] [SetLike σ A]
@@ -321,6 +359,39 @@ instance isScalarTower_gradeZero : IsScalarTower R (𝒜 0) A :=
       Submodule.coe_smul, smul_mul_assoc]⟩
 
 end GradeZero
+
+section GradeSubmodule
+
+variable {A ι σ : Type*} [AddMonoid ι] [CommSemiring A] [SetLike σ A]
+  [AddSubmonoidClass σ A] (𝒜 : ι → σ) [SetLike.GradedMonoid 𝒜]
+
+/-- The degree-`i` piece as a submodule of the ambient semiring over its degree-zero part.
+The scalar action is multiplication in the ambient semiring. -/
+def gradeSubmodule (i : ι) : Submodule (𝒜 0) A where
+  carrier := 𝒜 i
+  zero_mem' := zero_mem _
+  add_mem' := add_mem
+  smul_mem' a x hx := by
+    simpa only [Algebra.smul_def, SetLike.GradeZero.algebraMap_apply, zero_add,
+      SetLike.mem_coe] using SetLike.mul_mem_graded a.property hx
+
+/-- Passing to the degree-zero scalar action preserves the underlying homogeneous piece. -/
+@[simp]
+theorem mem_gradeSubmodule {i : ι} {x : A} :
+    x ∈ gradeSubmodule 𝒜 i ↔ x ∈ 𝒜 i :=
+  Iff.rfl
+
+/-- The carrier of the degree-zero scalar submodule is the homogeneous piece. -/
+@[simp]
+theorem coe_gradeSubmodule (i : ι) : (gradeSubmodule 𝒜 i : Set A) = 𝒜 i :=
+  (rfl)
+
+/-- The degree-zero scalar action on a piece is multiplication in the ambient semiring. -/
+theorem coe_smul_gradeSubmodule {i : ι} (a : 𝒜 0) (x : gradeSubmodule 𝒜 i) :
+    ((a • x : gradeSubmodule 𝒜 i) : A) = a * x := by
+  rw [Submodule.coe_smul, Algebra.smul_def, SetLike.GradeZero.algebraMap_apply]
+
+end GradeSubmodule
 
 end TauCeti.GradedAlgebra
 

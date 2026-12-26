@@ -9,7 +9,8 @@ public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.Algebra.Category.ModuleCat.Stalk
 public import Mathlib.Topology.Sheaves.CommRingCat
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.Topology.Sheaves.LocallySurjective
+public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Stalk
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Stalk
 
 /-!
 # Module structures on scheme-module stalks
@@ -24,8 +25,11 @@ For a point `x` of an open `U`, the stalk `M_x` is also a `Γ(X, U)`-module thro
 
 A morphism `φ : M ⟶ N` of `𝒪_X`-modules induces, at every point `x`, an `𝒪_{X,x}`-linear map of
 stalks `M_x → N_x` sending the germ of a section `m` to the germ of `φ m`
-(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`). An epimorphism of `𝒪_X`-modules is surjective on
-every stalk (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`). Forgetting the
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ`); it agrees with the generic stalk map of
+presheaves of modules (`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_eq_stalkMapCommRing`). An
+epimorphism of `𝒪_X`-modules is surjective on every stalk
+(`AlgebraicGeometry.Scheme.Modules.Hom.stalkₗ_surjective_of_epi`), and morphisms that agree on all
+stalks are equal (`AlgebraicGeometry.Scheme.Modules.hom_ext_of_stalkₗ`). Forgetting the
 module structures, the stalk at `x` of the underlying abelian sheaf is the functor
 `AlgebraicGeometry.Scheme.Modules.stalkFunctor x`.
 
@@ -212,6 +216,13 @@ theorem Hom.coe_stalkₗ (φ : M ⟶ N) (x : X) :
     ⇑(φ.stalkₗ x) = (TopCat.Presheaf.stalkFunctor _ x).map φ.mapPresheaf :=
   (rfl)
 
+/-- The linear stalk map of a morphism of `𝒪_X`-modules is the stalk map of the underlying
+morphism of presheaves of modules, linear over the commutative-ring stalk. -/
+theorem Hom.stalkₗ_eq_stalkMapCommRing (φ : M ⟶ N) (x : X) :
+    φ.stalkₗ x = PresheafOfModules.stalkMapCommRing (S := X.presheaf) x φ.val :=
+  LinearMap.coe_injective <|
+    (Hom.coe_stalkₗ φ x).trans (PresheafOfModules.coe_stalkMapCommRing x φ.val).symm
+
 /-- The stalk map sends the germ of a section `m` to the germ of `φ m`. -/
 @[simp]
 theorem Hom.stalkₗ_germ (φ : M ⟶ N) (U : X.Opens) (x : X) (hx : x ∈ U) (m : Γ(M, U)) :
@@ -251,11 +262,16 @@ theorem Hom.stalkₗ_comp (φ : M ⟶ N) (ψ : N ⟶ P) (x : X) :
 /-- An epimorphism of `𝒪_X`-modules is surjective on every stalk. -/
 theorem Hom.stalkₗ_surjective_of_epi (φ : M ⟶ N) [Epi φ] (x : X) :
     Function.Surjective (φ.stalkₗ x) := by
-  have h := (TopCat.Sheaf.isLocallySurjective_iff_epi
-    ((TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf X).map φ)).mpr inferInstance
-  rw [TauCeti.AlgebraicGeometry.Scheme.Modules.toSheaf_map_hom] at h
-  rw [Hom.coe_stalkₗ]
-  exact (TopCat.Presheaf.locally_surjective_iff_surjective_on_stalks _).mp h x
+  rw [Hom.stalkₗ_eq_stalkMapCommRing]
+  -- By definition, `X.Modules` is the category of sheaves of modules over `X.ringCatSheaf`.
+  have : Epi (C := SheafOfModules X.ringCatSheaf) φ := ‹Epi φ›
+  exact SheafOfModules.stalkMapCommRing_surjective_of_epi φ x
+
+/-- Morphisms of `𝒪_X`-modules that agree on all stalks are equal. -/
+theorem hom_ext_of_stalkₗ {φ ψ : M ⟶ N} (h : ∀ x, φ.stalkₗ x = ψ.stalkₗ x) : φ = ψ := by
+  ext U s
+  refine TopCat.Presheaf.section_ext ⟨N.presheaf, N.isSheaf⟩ U _ _ fun x hx ↦ ?_
+  simpa only [Hom.stalkₗ_germ] using LinearMap.congr_fun (h x) (M.presheaf.germ U x hx s)
 
 end Hom
 

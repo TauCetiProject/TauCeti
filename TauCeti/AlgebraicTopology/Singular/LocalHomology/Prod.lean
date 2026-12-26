@@ -9,14 +9,14 @@ public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Kunneth.Excisive
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Basic
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Sphere
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.TopHomology
 import TauCeti.Algebra.Category.ModuleCat.End
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.Algebra.Homology.PrincipalIdealRing
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 import TauCeti.CategoryTheory.GradedObject.Monoidal
 import TauCeti.Geometry.Manifold.Instances.TopCatSphere
 
@@ -155,6 +155,8 @@ so the cross product of two local orientations is a local orientation
 
 * `TauCeti.IsFundamentalClass.singularHomologyCross`: the cross product of fundamental classes of
   closed connected manifolds is a fundamental class of their product.
+* `TauCeti.isFundamentalClass_leftUnitor_singularHomologyCross`: the same with coefficients `k`,
+  for the cross product read through `k ⊗ k ≅ k`.
 * `TauCeti.IsFundamentalClass.singularHomologyTopCatSphereGenerator_singularHomologyCross`: the
   cross product of the standard generator of `Hᵈ⁺¹(Sᵈ⁺¹; k)` with a fundamental class of `N` is a
   fundamental class of `Sᵈ⁺¹ × N`.
@@ -183,6 +185,8 @@ so the cross product of two local orientations is a local orientation
   cross product is the singular cross product.
 * `TauCeti.localHomologyCross_localHomologyPointClass_tmul`: the local cross product of the
   weighted classes of two points is the class of the pair, weighted by the product.
+* `TauCeti.localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass`:
+  the same, restricted to the pair and carried along an open embedding of the product.
 * `TauCeti.IsLocalOrientation.localHomologyCross`: the cross product of local orientations is a
   local orientation.
 * `TauCeti.HomologicalOrientation.span_cubicalHomologyKunnethPair_fundamentalClassRel_eq_top`:
@@ -283,6 +287,27 @@ theorem IsFundamentalClass.singularHomologyCross
     (localHomologySingletonLinearEquiv (R ⊗ S) hmn eRS z) hgf
     (eT.span_singleton_eq_top_iff_isUnit.2 heT)
 
+/-- **The cross product of fundamental classes with coefficients `k`.** For fundamental classes
+`μ ∈ Hₘ(M; k)` and `ν ∈ Hₙ(N; k)` over a principal ideal domain `k`, the cross product
+`μ × ν ∈ Hₘ₊ₙ(M × N; k ⊗ k)` read with coefficients `k` through the left unitor `k ⊗ k ≅ k` is a
+fundamental class of `M × N`. This is the bilinear cross product
+`TopCat.singularHomologyCrossBilinear` (`TopCat.singularHomologyCrossBilinear_apply`). -/
+theorem isFundamentalClass_leftUnitor_singularHomologyCross
+    (hm : finrank ℝ E = m) (hn : finrank ℝ F = n) {d : ℕ} (h : m + n = d)
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (𝟙_ (ModuleCat.{w} k)) m : ModuleCat.{w} k)}
+    {ν : ((TopCat.toSSet.obj (TopCat.of N)).homology (𝟙_ (ModuleCat.{w} k)) n : ModuleCat.{w} k)}
+    (hμ : IsFundamentalClass μ) (hν : IsFundamentalClass ν) :
+    IsFundamentalClass (M := M × N)
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) d).map (λ_ (𝟙_ _)).hom).app
+        (TopCat.of M ⊗ TopCat.of N)
+        ((TopCat.singularHomologyCross (C := ModuleCat.{w} k) (TopCat.of M) (TopCat.of N) (𝟙_ _)
+          (𝟙_ _) m n d h).hom
+          (μ ⊗ₜ ν))) := by
+  subst h
+  exact (isFundamentalClass_singularHomologyFunctor_map_app_iff (λ_ (𝟙_ _)) _).2
+    (IsFundamentalClass.singularHomologyCross (LinearEquiv.refl k k) (LinearEquiv.refl k k) hm hn
+      hμ hν)
+
 end Cross
 
 section Sphere
@@ -338,7 +363,11 @@ theorem span_singularHomologyKunnethPair_tmul_eq_top {x : X} {y : Y} {m n : ℕ}
     · infer_instance
     · exact (hX p hp).projective
   have := isIso_singularHomologyKunnethPair_of_projective k (A := ({x}ᶜ : Set (TopCat.of X)))
-    (B := ({y}ᶜ : Set (TopCat.of Y))) isOpen_compl_singleton isOpen_compl_singleton (m + n)
+    (B := ({y}ᶜ : Set (TopCat.of Y)))
+    (isIso_singularHomologyMap_prodExcisionMap_of_isOpen _ _ _
+      (range_ofSubset_map ▸ isOpen_compl_singleton (X := X))
+      (range_ofSubset_map ▸ isOpen_compl_singleton (X := Y)))
+    (m + n)
   have := GradedObject.Monoidal.isIso_ιTensorObj_of_isZero_left _
     (fun q ↦ localHomology (ModuleCat.of k k) ({y} : Set Y) q) hX n (m + n) rfl
   -- The tensor product of the generators generates the tensor product.
@@ -1138,6 +1167,27 @@ theorem localHomologyCross_localHomologyPointClass_tmul (S : Set M) (T : Set N) 
     ConcreteCategory.comp_apply]
   -- `rfl`: the two sides differ only in the degree, `0 + 0` against `0`.
   rfl
+
+/-- **The product of two weighted point classes along a face map.** For an open embedding
+`φ : N₁ × N₂ → Y` into a `T₁` space, a point `r` of `N₁ × N₂` and integers `s` and `t`, the local
+cross product of `s` times the class of `r.1` and `t` times the class of `r.2`, restricted to `{r}`
+and carried along `φ`, is `s * t` times the class of `φ r`. This is the product orientation along a
+face of two zero-dimensional orientations by signs, the left side of the face conditions
+`TauCeti.HomologicalOrientation.face_eq_negOnePow_smul_boundary` and
+`TauCeti.HomologicalOrientation.face_eq_boundary` for them. -/
+theorem localHomologyIsoOfIsOpenEmbedding_hom_localHomologyCross_zsmul_localHomologyPointClass
+    {N₁ N₂ Y : Type} [TopologicalSpace N₁] [TopologicalSpace N₂] [TopologicalSpace Y] [T1Space Y]
+    {φ : N₁ × N₂ → Y} (hφ : IsOpenEmbedding φ) (r : N₁ × N₂) (s t : ℤ) :
+    (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hφ r (0 + 0)).hom
+        (localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ)) singleton_prod_singleton.ge _
+          (localHomologyCross {r.1} {r.2} 0 0
+            ((s • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.1} r.1 1) ⊗ₜ
+              (t • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {r.2} r.2 1)))) =
+      (s * t) • localHomologyPointClass (ModuleCat.of ℤ (ULift.{0} ℤ)) {φ r} (φ r) 1 := by
+  rw [← map_zsmul, ← map_zsmul, localHomologyCross_localHomologyPointClass_tmul,
+    localHomologyPointClass_restriction_apply, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyPointClass_map_apply, smul_mul_smul_comm, mul_one, map_zsmul,
+    ContinuousMap.coe_mk]
 
 /-- Read with coefficients `ℤ`, the local cross product at a point is the Künneth class of the
 two classes, carried to the local homology of `M × N` at `(x, y)` by isomorphisms. -/

@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.Flow.Basic
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
+import TauCeti.Dynamics.Flow.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 
@@ -103,6 +104,11 @@ theorem generator_reverse (ϕ : Flow ℝ M) (x : M) :
     ϕ.reverse.generator I x = -ϕ.generator I x := by
   rw [reverse_eq_timeChange_neg_one, generator_timeChange, neg_one_smul]
 
+/-- A flow and its reverse have the same flow direction: their generators span the same line. -/
+theorem span_generator_reverse (ϕ : Flow ℝ M) (x : M) :
+    Submodule.span ℝ {ϕ.reverse.generator I x} = Submodule.span ℝ {ϕ.generator I x} := by
+  rw [generator_reverse, ← Set.neg_singleton, Submodule.span_neg]
+
 /-- The derivative of an orbit at time `t` equals the generator at the orbit point. -/
 theorem mfderiv_orbit_apply_one (ϕ : Flow ℝ M) (x : M) (t : ℝ) :
     mfderiv 𝓘(ℝ) I (fun s : ℝ ↦ ϕ s x) t (1 : ℝ) = ϕ.generator I (ϕ t x) := by
@@ -177,8 +183,7 @@ theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M
 theorem mfderiv_time_generator {ϕ : Flow ℝ M}
     (hϕ : MDifferentiable (𝓘(ℝ).prod I) I (uncurry ϕ.toFun)) (t : ℝ) (x : M) :
     mfderiv I I (ϕ t) x (ϕ.generator I x) = ϕ.generator I (ϕ t x) :=
-  mfderiv_generator_of_semiconj hϕ
-    ((hϕ.comp (mdifferentiable_const.prodMk mdifferentiable_id)) x)
+  mfderiv_generator_of_semiconj hϕ (mdifferentiable_toFun hϕ t x)
     (fun s y ↦ by rw [← ϕ.map_add, ← ϕ.map_add, add_comm t s])
 
 /-- Every iterate of a time map of a differentiable flow preserves the generator. -/

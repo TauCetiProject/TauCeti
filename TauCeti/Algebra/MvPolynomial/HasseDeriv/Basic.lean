@@ -40,6 +40,9 @@ Roth's theorem.
 
 * `MvPolynomial.hasseDeriv_monomial`, `MvPolynomial.hasseDeriv_coeff`: the values on monomials
   and the coefficients `[X^m] ∂^d P = (∏ⱼ (mⱼ + dⱼ choose dⱼ)) [X^(m + d)] P`.
+* `MvPolynomial.monomial_one_mul_hasseDeriv_monomial`,
+  `MvPolynomial.X_pow_mul_hasseDeriv_single_monomial`: the Euler-type identities
+  `X^d ∂^d (a X^m) = (∏ⱼ (mⱼ choose dⱼ)) a X^m` and `Xᵢ ^ k ∂ᵢ^(k) (a X^m) = (mᵢ choose k) a X^m`.
 * `MvPolynomial.eval_const_hasseDeriv_monomial`: the jet `∂^d (a X^m)` at a diagonal point
   `(x, …, x)`.
 * `MvPolynomial.abv_coeff_hasseDeriv_le`: for an absolute value `v`,
@@ -54,7 +57,10 @@ Roth's theorem.
   coefficient ring maps and with injective variable renamings.
 * `MvPolynomial.hasseDeriv_eq_zero_of_degreeOf_lt`, `MvPolynomial.degreeOf_hasseDeriv_le`: the
   derivative lowers the degree in `Xᵢ` by `dᵢ`; in particular
-  `MvPolynomial.degreeOf_hasseDeriv_le_of_le` keeps any bound `degreeOf i P ≤ L i`.
+  `MvPolynomial.degreeOf_hasseDeriv_le_of_le` keeps any bound `degreeOf i P ≤ L i`; and
+  `MvPolynomial.totalDegree_hasseDeriv_le` lowers the total degree by `|d|`, so that
+  `MvPolynomial.hasseDeriv_eq_zero_of_totalDegree_lt` kills `P` when `|d|` exceeds its total
+  degree.
 * `MvPolynomial.factorial_smul_hasseDeriv_single`: `k! • ∂^(k eᵢ) P = (∂/∂Xᵢ)^k P`; so evaluating
   `(∂/∂Xᵢ)^k P` multiplies `(∂^(k eᵢ) P)(x)` by `k!`
   (`MvPolynomial.eval_iterate_pderiv_eq_factorial_mul`), and when `k!` is a unit (for instance
@@ -100,6 +106,22 @@ theorem hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
     hasseDeriv d (monomial m a) =
       monomial (m - d) (((d.prod fun j k ↦ (m j).choose k : ℕ) : R) * a) := by
   simp [hasseDeriv]
+
+/-- **An Euler-type identity for Hasse derivatives**:
+`X^d ∂^d (a X^m) = (∏ⱼ (mⱼ choose dⱼ)) a X^m`. -/
+theorem monomial_one_mul_hasseDeriv_monomial (d m : σ →₀ ℕ) (a : R) :
+    monomial d 1 * hasseDeriv d (monomial m a) =
+      (d.prod fun j k ↦ (m j).choose k) • monomial m a := by
+  rw [hasseDeriv_monomial, smul_monomial, nsmul_eq_mul]
+  by_cases hd : d ≤ m
+  · rw [monomial_mul_monomial, one_mul, add_tsub_cancel_of_le hd]
+  · simp [prod_choose_eq_zero_iff.2 hd]
+
+/-- **An Euler-type identity for Hasse derivatives**: `Xᵢ ^ k ∂ᵢ^(k) (a X^m) = (mᵢ choose k) a X^m`,
+where `∂ᵢ^(k)` is the Hasse derivative of order `k` in `Xᵢ`. -/
+theorem X_pow_mul_hasseDeriv_single_monomial (i : σ) (k : ℕ) (m : σ →₀ ℕ) (a : R) :
+    X i ^ k * hasseDeriv (single i k) (monomial m a) = (m i).choose k • monomial m a := by
+  rw [X_pow_eq_monomial, monomial_one_mul_hasseDeriv_monomial, prod_single_index (by simp)]
 
 /-- The jet `∂^d (a X^m)` at the diagonal point `(x, …, x)` is
 `(∏ⱼ (mⱼ choose dⱼ)) a x ^ (∑ⱼ (mⱼ - dⱼ))`. -/
@@ -240,6 +262,26 @@ theorem degreeOf_hasseDeriv_le (d : σ →₀ ℕ) (P : MvPolynomial σ R) (i : 
 theorem degreeOf_hasseDeriv_le_of_le {P : MvPolynomial σ R} {L : σ → ℕ}
     (hL : ∀ i, P.degreeOf i ≤ L i) (d : σ →₀ ℕ) (i : σ) : (hasseDeriv d P).degreeOf i ≤ L i :=
   (degreeOf_hasseDeriv_le d P i).trans ((Nat.sub_le _ _).trans (hL i))
+
+/-- A Hasse derivative `∂^d` of order `|d|` greater than the total degree of `P` kills `P`. -/
+theorem hasseDeriv_eq_zero_of_totalDegree_lt {d : σ →₀ ℕ} {P : MvPolynomial σ R}
+    (h : P.totalDegree < d.degree) : hasseDeriv d P = 0 := by
+  refine MvPolynomial.ext _ _ fun m ↦ ?_
+  have hm : P.totalDegree < ∑ i ∈ (m + d).support, (m + d) i := by
+    rw [← Finsupp.degree_apply, map_add]
+    omega
+  simp [coeff_eq_zero_of_totalDegree_lt hm]
+
+/-- The Hasse derivative `∂^d` lowers the total degree by at least `|d|`. -/
+theorem totalDegree_hasseDeriv_le (d : σ →₀ ℕ) (P : MvPolynomial σ R) :
+    (hasseDeriv d P).totalDegree ≤ P.totalDegree - d.degree := by
+  refine Finset.sup_le fun m hm ↦ ?_
+  rw [mem_support_iff, hasseDeriv_coeff] at hm
+  -- `le_totalDegree` bounds `m.sum fun _ e ↦ e`, which is `Finsupp.degree m` by definition.
+  have h : (m + d).degree ≤ P.totalDegree :=
+    le_totalDegree (mem_support_iff.2 (right_ne_zero_of_mul hm))
+  rw [map_add] at h
+  exact (Nat.le_sub_of_add_le h : m.degree ≤ P.totalDegree - d.degree)
 
 /-- Differentiating `∂^(k eᵢ)` with respect to `Xᵢ` gives `(k + 1) ∂^((k + 1) eᵢ)`. -/
 @[simp]

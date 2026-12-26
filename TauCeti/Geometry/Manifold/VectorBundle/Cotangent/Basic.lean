@@ -585,8 +585,7 @@ continuous linear map `L`: `c ∘ ι = L ∘ φ` on the source of `φ`. A covect
 vanishes on the image of `dι_{y₀}` exactly when its reading `ξ ∘ D(c⁻¹)(c (ι y₀))` in `c` vanishes
 on the range of `L`, since near `y₀` the map `ι` is `c⁻¹ ∘ L ∘ φ`. -/
 theorem comp_mfderiv_eq_zero_iff_of_eq_linearMap {ι : N → M} {y₀ : N}
-    (hι : MDifferentiableAt J I ι y₀) {c : OpenPartialHomeomorph M G}
-    {φ : OpenPartialHomeomorph N E'} {L : E' →L[𝕜] G}
+    {c : OpenPartialHomeomorph M G} {φ : OpenPartialHomeomorph N E'} {L : E' →L[𝕜] G}
     (hc : MDifferentiableAt 𝓘(𝕜, G) I c.symm (c (ι y₀)))
     (hφ : MDifferentiableAt J 𝓘(𝕜, E') φ y₀) (hφs : MDifferentiableAt 𝓘(𝕜, E') J φ.symm (φ y₀))
     (hy₀ : y₀ ∈ φ.source) (hmaps : Set.MapsTo ι φ.source c.source)
@@ -598,6 +597,8 @@ theorem comp_mfderiv_eq_zero_iff_of_eq_linearMap {ι : N → M} {y₀ : N}
   have h₁ : ι =ᶠ[𝓝 y₀] (c.symm ∘ L) ∘ φ :=
     eventually_of_mem (φ.open_source.mem_nhds hy₀) fun y hy ↦ by
       simp [← hcL y hy, c.left_inv (hmaps hy)]
+  have hι : MDifferentiableAt J I ι y₀ :=
+    ((hc'.comp _ L.mdifferentiableAt).comp y₀ hφ).congr_of_eventuallyEq h₁
   have h₂ : c.symm ∘ L =ᶠ[𝓝 (φ y₀)] ι ∘ φ.symm :=
     eventually_of_mem (φ.open_target.mem_nhds (φ.map_source hy₀)) fun u hu ↦ by
       have h := hcL _ (φ.map_target hu)

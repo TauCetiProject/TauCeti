@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
 # Absolutely convergent trigonometric series on the torus
@@ -20,10 +22,20 @@ series `t ↦ ∑ₙ eₙ(t) cₙ` on the torus `𝕋ᵈ` is then continuous
 `Lᵖ(𝕋ᵈ; Z)` for `1 ≤ p < ∞`, so their `Lᵖ` norms converge
 (`TauCeti.UnitAddTorus.tendsto_eLpNorm_sum_mFourier_smul`), and removing its zero mode subtracts
 the constant term `c₀` (`UnitAddTorus.tsum_mFourier_smul_ite_eq_sub`). A single mode
-`eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`).
+`eₙ z` has `Lᵖ` norm `‖z‖` (`TauCeti.UnitAddTorus.eLpNorm_mFourier_smul`), so a trigonometric
+polynomial has `Lᵖ` norm at most the sum of the norms of its coefficients
+(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_sum_eNorm`), and changing its coefficients
+changes its `Lᵖ` seminorm by at most the sum of the norms of the changes
+(`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub`). Dilating the
+frequencies of a trigonometric polynomial by a nonzero integer and translating them does not change
+its `Lᵖ` norm (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_zsmul_add_smul`).
+
+In one coordinate, finite Fourier sums have exactly the seminorm of the corresponding circle
+polynomial (`TauCeti.UnitAddTorus.eLpNorm_sum_mFourier_smul_unique`).
 
 These facts pass estimates for Fourier multipliers on trigonometric polynomials to absolutely
-convergent trigonometric series, such as the Fourier series of a smooth function.
+convergent trigonometric series, such as the Fourier series of a smooth function, and between
+polynomials whose frequency sets differ by a dilation and a translation.
 -/
 
 public section
@@ -35,6 +47,27 @@ namespace TauCeti.UnitAddTorus
 
 variable {d : Type*} [Fintype d] {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
   {p : ℝ≥0∞}
+
+/-- On a torus with one coordinate, finite Fourier sums have the same seminorm as the
+corresponding circle polynomial, with Haar probability measure. Frequencies are reindexed
+by evaluation at the unique coordinate. -/
+theorem eLpNorm_sum_mFourier_smul_unique [Unique d]
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → Z) :
+    eLpNorm (fun t : UnitAddTorus d ↦ ∑ n ∈ s, mFourier n t • c n) p volume =
+      eLpNorm (fun t : AddCircle (1 : ℝ) ↦
+        ∑ n ∈ s.map (Equiv.funUnique d ℤ).toEmbedding,
+          AddCircle.fourier n t • c ((Equiv.funUnique d ℤ).symm n))
+        p AddCircle.haarAddCircle := by
+  have hm : MeasurePreserving (fun t : UnitAddTorus d ↦ t default)
+      (Measure.pi fun _ : d ↦ AddCircle.haarAddCircle) AddCircle.haarAddCircle :=
+    measurePreserving_piUnique _
+  rw [volume_eq_pi_haarAddCircle]
+  simp only [Finset.sum_map, Equiv.coe_toEmbedding, Equiv.symm_apply_apply]
+  simpa only [Function.comp_def, mFourier, ContinuousMap.coe_mk, Fintype.prod_unique,
+    Equiv.funUnique_apply] using
+    eLpNorm_comp_measurePreserving (by fun_prop : AEStronglyMeasurable
+      (fun t : AddCircle (1 : ℝ) ↦ ∑ n ∈ s, AddCircle.fourier (n default) t • c n)
+      AddCircle.haarAddCircle) hm
 
 /-- An absolutely convergent trigonometric series is continuous on the torus. -/
 theorem continuous_tsum_mFourier_smul [CompleteSpace Z] {b : (d → ℤ) → Z}
@@ -75,6 +108,54 @@ theorem tendsto_eLpNorm_sum_mFourier_smul [CompleteSpace Z] [Fact (1 ≤ p)]
     rw [tsum_apply hf]
     simp only [f, ContinuousMap.coe_mk]
   simpa only [Function.comp_def, hnorm, h₁, h₂, SummationFilter.unconditional_filter] using hlim
+
+/-- A trigonometric polynomial has `Lᵖ` norm at most the sum of the norms of its coefficients. -/
+theorem eLpNorm_sum_mFourier_smul_le_sum_eNorm (s : Finset (d → ℤ)) (b : (d → ℤ) → Z) :
+    eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b n) p volume ≤ ∑ n ∈ s, ‖b n‖ₑ := by
+  have hcont : Continuous fun t : UnitAddTorus d ↦ ∑ n ∈ s, mFourier n t • b n := by fun_prop
+  refine (eLpNorm_le_of_ae_bound (C := ∑ n ∈ s, ‖b n‖) hcont.aestronglyMeasurable
+    (.of_forall fun t ↦ (norm_sum_le _ _).trans_eq ?_)).trans_eq ?_
+  · simp [norm_smul, norm_mFourier_apply]
+  · rw [measure_univ, ENNReal.one_rpow, one_mul,
+      ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ norm_nonneg _]
+    simp only [ofReal_norm]
+
+/-- Changing the coefficients of a trigonometric polynomial changes its `Lᵖ` seminorm, `1 ≤ p`, by
+at most the sum of the norms of the changes. -/
+theorem eLpNorm_sum_mFourier_smul_le_add_sum_eNorm_sub (hp : 1 ≤ p) (s : Finset (d → ℤ))
+    (b b' : (d → ℤ) → Z) :
+    eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b n) p volume ≤
+      eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b' n) p volume + ∑ n ∈ s, ‖b n - b' n‖ₑ := by
+  have hsplit : (fun t ↦ ∑ n ∈ s, mFourier n t • b n) =
+      (fun t ↦ ∑ n ∈ s, mFourier n t • b' n) + fun t ↦ ∑ n ∈ s, mFourier n t • (b n - b' n) := by
+    ext t
+    simp [smul_sub, Finset.sum_sub_distrib]
+  rw [hsplit]
+  exact (eLpNorm_add_le hp).trans (add_le_add le_rfl (eLpNorm_sum_mFourier_smul_le_sum_eNorm s _))
+
+/-- Dilating the frequencies of a trigonometric polynomial by a nonzero integer `N` and
+translating them by a fixed frequency `v` does not change its `Lᵖ` norm on the torus. -/
+theorem eLpNorm_sum_mFourier_zsmul_add_smul {N : ℤ} (hN : N ≠ 0) (v : d → ℤ)
+    (s : Finset (d → ℤ)) (b : (d → ℤ) → Z) :
+    eLpNorm (fun t ↦ ∑ n ∈ s, mFourier (N • n + v) t • b n) p volume =
+      eLpNorm (fun t ↦ ∑ n ∈ s, mFourier n t • b n) p volume := by
+  have hmode (n : d → ℤ) (t : UnitAddTorus d) : mFourier (N • n) t = mFourier n (N • t) := by
+    obtain ⟨x, rfl⟩ := surjective_coe t
+    have h : (N • fun i ↦ (x i : UnitAddCircle)) = fun i ↦ ((N • x i : ℝ) : UnitAddCircle) := by
+      ext i
+      simp
+    rw [h, mFourier_coe_apply, mFourier_coe_apply]
+    congr 2
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    simp only [Pi.smul_apply, smul_eq_mul, zsmul_eq_mul]
+    push_cast
+    ring
+  have hF : Continuous fun t : UnitAddTorus d ↦ ∑ n ∈ s, mFourier n t • b n := by fun_prop
+  rw [← eLpNorm_comp_measurePreserving hF.aestronglyMeasurable
+    (Measure.measurePreserving_zsmul volume hN)]
+  refine eLpNorm_congr_norm_ae (by fun_prop) (by fun_prop) (.of_forall fun t ↦ ?_)
+  simp only [Function.comp_apply, mFourier_add, hmode, mul_comm _ (mFourier v t), mul_smul,
+    ← Finset.smul_sum, norm_smul, norm_mFourier_apply, one_mul]
 
 end TauCeti.UnitAddTorus
 

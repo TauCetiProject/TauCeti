@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Isotropic.Splitting
 
 import TauCeti.Algebra.Module.Torsion.Basic
+import TauCeti.LinearAlgebra.IntegralLattice.PosDef.Finite
 import TauCeti.LinearAlgebra.Projection
 import TauCeti.LinearAlgebra.Quotient.Prod
 
@@ -25,6 +26,10 @@ identifies L/M with (Eₑ/M₀) × ℤ and M/ℤδ with M₀. Unimodularity desc
 * `Splitting.isUnimodular_restrict_orthogonal` gives unimodularity of Eₑ when L is unimodular.
 * `TauCeti.IntegralLattice.SquareZeroCycle.Splitting.saturationIndex_eq_relIndex`: `s` equals the
   relative index of `M ∩ Eₑ` in its saturation inside `Eₑ`.
+* `Splitting.compCoeff` and `Splitting.comp_eq_projOrthogonal_add` decompose each component
+  into its orthogonal projection and a multiple of the null class.
+* `Splitting.integralNorm_projOrthogonal_comp` computes the projected norms for the cyclic shift.
+
 ## References
 
 * E. Looijenga, *Rational surfaces with an anti-canonical cycle*, Ann. of Math. 114 (1981).
@@ -384,6 +389,69 @@ theorem spanInfOrthogonalIsometry_carrierEquiv_toCycleQuotient (u : C.spanSubmod
   simp only [S.coe_projOrthogonal_of_mem_nullOrthogonal
     ⟨u, C.spanSubmodule_le_nullOrthogonal u.property⟩, neg_smul]
   abel
+
+/-! ## Splitting coefficients and projected components -/
+
+/-- The splitting coefficient `d_i = e · D_i` of the `i`-th cycle component. -/
+noncomputable def compCoeff (i : ZMod n) : ℤ :=
+  L.integralForm S.e (C.comp i)
+
+/-- Unfolding rule for `compCoeff`. -/
+theorem compCoeff_def (i : ZMod n) : S.compCoeff i = L.integralForm S.e (C.comp i) := (rfl)
+
+/-- The splitting coefficients sum to `1`. -/
+@[simp]
+theorem sum_compCoeff : ∑ i : ZMod n, S.compCoeff i = 1 := by
+  simp only [compCoeff_def, ← map_sum, ← C.nullClass_def, S.integralForm_e_nullClass]
+
+/-- Decomposition `D_i = Dbar_i + d_i δ` along the splitting. -/
+theorem comp_eq_projOrthogonal_add (i : ZMod n) :
+    C.comp i = (S.projOrthogonal (C.comp i) : L) + S.compCoeff i • C.nullClass := by
+  have h := S.coe_projOrthogonal_of_mem_nullOrthogonal ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩
+  rw [compCoeff_def, h]; abel
+
+/-- The projected cycle components sum to zero. -/
+@[simp]
+theorem sum_projOrthogonal_comp : ∑ i : ZMod n, (S.projOrthogonal (C.comp i) : L) = 0 := by
+  have h : (∑ i : ZMod n, S.projOrthogonal (C.comp i)) = S.projOrthogonal C.nullClass := by
+    rw [C.nullClass_def, map_sum]
+  rw [← Submodule.coe_sum, h, S.projOrthogonal_nullClass, Submodule.coe_zero]
+
+/-- The pairing of two projected components agrees with the pairing of the original components. -/
+@[simp]
+theorem integralForm_projOrthogonal_comp (i j : ZMod n) :
+    L.integralForm (S.projOrthogonal (C.comp i) : L) (S.projOrthogonal (C.comp j) : L) =
+      L.integralForm (C.comp i) (C.comp j) := by
+  rw [S.coe_projOrthogonal_of_mem_nullOrthogonal ⟨C.comp i, C.comp_mem_nullOrthogonal i⟩,
+    S.coe_projOrthogonal_of_mem_nullOrthogonal ⟨C.comp j, C.comp_mem_nullOrthogonal j⟩]
+  simp [map_sub, C.integralForm_comp_nullClass, C.integralForm_nullClass_comp,
+    C.integralForm_nullClass_self]
+
+/-- When `n ≥ 2`, every projected cycle component has norm `-2`. -/
+theorem integralNorm_projOrthogonal_comp (hn : 2 ≤ n) (i : ZMod n) :
+    L.integralNorm (S.projOrthogonal (C.comp i) : L) = -2 := by
+  have : Fact (1 < n) := ⟨by omega⟩
+  rw [integralNorm_apply, S.integralForm_projOrthogonal_comp, C.integralForm_comp]
+  have h1 : i ≠ i + 1 := fun h ↦ one_ne_zero (α := ZMod n) (by linear_combination -h)
+  have h2 : i ≠ i - 1 := fun h ↦ one_ne_zero (α := ZMod n) (by linear_combination h)
+  simp [h1, h2]
+
+/-- The component span inside the orthogonal complement is negative definite. -/
+theorem isNegDef_restrict_map_spanInfOrthogonal :
+    (L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)).IsNegDef :=
+  S.spanInfOrthogonalIsometry.isNegDef_iff.mp C.isNegDef_cycleQuotientLattice
+
+/-- Every vector of norm zero in the projected component span is zero. -/
+theorem eq_zero_of_mem_map_spanInfOrthogonal_of_integralForm_self_eq_zero {u : L}
+    (hu_mem : u ∈ S.spanInfOrthogonal.map S.orthogonal.subtype)
+    (huu : L.integralForm u u = 0) : u = 0 := by
+  let y : S.spanInfOrthogonal.map S.orthogonal.subtype := ⟨u, hu_mem⟩
+  let M := L.restrict (S.spanInfOrthogonal.map S.orthogonal.subtype)
+  let q := L.restrictCarrierEquiv _ y
+  have hpair : M.integralForm q q = 0 := (integralForm_restrictCarrierEquiv _ _ y y).trans huu
+  have hq : q = 0 := S.isNegDef_restrict_map_spanInfOrthogonal.posDef_neg_integralNorm.anisotropic
+    q (by simpa [integralNorm_apply] using congrArg Neg.neg hpair)
+  exact congrArg Subtype.val ((L.restrictCarrierEquiv _).map_eq_zero_iff.mp hq)
 
 end Splitting
 

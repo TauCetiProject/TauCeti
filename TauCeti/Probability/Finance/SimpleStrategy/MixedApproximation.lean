@@ -189,7 +189,7 @@ theorem exists_seq_simpleHolding_tendsto_eLpNorm_mul_one_two
   have hzero (d : ℝ≥0 × Ω → ℝ≥0∞) :
       (ρ.withDensity d).trim hm ({0} ×ˢ (univ : Set Ω)) = 0 := by
     rw [trim_measurableSet_eq hm (by
-      simpa only [NNReal.bot_eq_zero] using
+      simpa only [bot_eq_zero] using
         measurableSet_predictable_singleton_bot_prod (𝓕 := ℱ) MeasurableSet.univ)]
     exact withDensity_absolutelyContinuous _ _ hρ₀
   let μ := (ρ.withDensity fun p ↦ ‖Function.uncurry D p‖ₑ ^ (1 : ℝ≥0∞).toReal).trim hm

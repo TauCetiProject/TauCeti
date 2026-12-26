@@ -50,12 +50,12 @@ def evenFstDegrees : PositiveDegrees (ℤ × ℤ) where
     have : n.1 ≠ 0 ∨ n.2 ≠ 0 := by
       by_contra! h
       exact hne (Prod.ext h.1 h.2)
-    simp only [AddMonoidHom.add_apply, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd]
+    simp only [add_apply, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd]
     omega
   finite_le k := by
     refine ((Set.finite_Icc (0 : ℤ) k).prod (Set.finite_Icc (0 : ℤ) k)).subset ?_
     rintro n ⟨⟨ha, -, hb⟩, hk⟩
-    simp only [AddMonoidHom.add_apply, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] at hk
+    simp only [add_apply, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] at hk
     exact ⟨⟨ha, by omega⟩, ⟨hb, by omega⟩⟩
 
 @[simp]

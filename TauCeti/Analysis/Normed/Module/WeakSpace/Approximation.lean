@@ -95,7 +95,7 @@ theorem isCompact_closure_toWeakSpace_of_forall_exists_isCompact [CompleteSpace 
     have hJ : IsClosed (range J) := isClosed_range_inclusionInDoubleDual 𝕜 E
     obtain ⟨x, hx⟩ : WeakDual.toStrongDual φ ∈ range J := by
       refine hJ.closure_subset
-        ((Metric.mem_closure_iff (α := StrongDual 𝕜 (StrongDual 𝕜 E))).2 fun ε hε ↦ ?_)
+        ((Metric.mem_closure_iff (X := StrongDual 𝕜 (StrongDual 𝕜 E))).2 fun ε hε ↦ ?_)
       obtain ⟨y, hy⟩ := hclose (ε / 2) (half_pos hε)
       exact ⟨J y, mem_range_self y, by
         rw [dist_eq_norm (E := StrongDual 𝕜 (StrongDual 𝕜 E))]; linarith⟩

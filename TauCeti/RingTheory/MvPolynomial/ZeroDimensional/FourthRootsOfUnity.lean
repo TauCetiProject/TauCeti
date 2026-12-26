@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.AdjoinRoot
+public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Multiplicity
-import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+import Mathlib.LinearAlgebra.Trace
+import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.AdjoinRoot
 import TauCeti.Data.Finsupp.Fin
 import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.Data.Finsupp.MonomialOrder.DegRevLex
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Basic
 import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
 import TauCeti.RingTheory.PowerBasis
@@ -45,9 +49,10 @@ Since `y ≡ x²` modulo `I`, the class of `x` generates `A`, and `A` is `k[T] �
   order, the generators are a Gröbner basis of `I`, with leading monomials `x²` and `y²`, and the
   standard monomials are `1, y, x, xy`.
 * `TauCeti.mem_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_iff`,
+  `TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real`,
   `TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex` and
-  `TauCeti.card_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex`: the points of `I`; over `ℂ` they
-  are the four points `(±1, 1)`, `(±i, −1)`, as many as `dim A`.
+  `TauCeti.card_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex`: the points of `I`; over `ℝ` they
+  are `(±1, 1)`, and over `ℂ` they are the four points `(±1, 1)`, `(±i, −1)`, as many as `dim A`.
 * `TauCeti.isRadical_span_X_sq_sub_X_X_sq_sub_one_iff`: `I` is radical exactly when `2 ≠ 0` in
   `k`.
 * `TauCeti.minpoly_mk_X_zero_span_X_sq_sub_X_X_sq_sub_one` and
@@ -57,6 +62,10 @@ Since `y ≡ x²` modulo `I`, the class of `x` generates `A`, and `A` is `k[T] �
   `TauCeti.charpoly_lmul_mk_X_one_span_X_sq_sub_X_X_sq_sub_one`: the characteristic polynomials
   of multiplication by `x` and by `y` are `T⁴ − 1 = (T − 1)(T + 1)(T² + 1)` and
   `(T² − 1)² = (T − 1)²(T + 1)²`.
+* `TauCeti.trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one` and
+  `TauCeti.toMatrix_traceForm_span_X_sq_sub_X_X_sq_sub_one`: the trace of `x ^ n` is `4` when `4`
+  divides `n` and `0` otherwise, so the Gram matrix of the trace form in the basis `1, x, y, xy`
+  (`TauCeti.basisQuotientSpanXSqSubXXSqSubOne`) has the entry `4` exactly where `x ^ (i + j) = 1`.
 * `TauCeti.pointMultiplicity_span_X_sq_sub_X_X_sq_sub_one_eq_one`: over an algebraically closed
   field in which `2 ≠ 0`, every point has multiplicity `1`, so that the characteristic polynomials
   above are the products of Stickelberger's formula, `MvPolynomial.charpoly_lmul_eq_finprod`.
@@ -90,10 +99,8 @@ private theorem span_le_ker_aeval_root :
       (aeval (R := k) ![AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k),
         AdjoinRoot.root (Polynomial.X ^ 4 - 1 : Polynomial k) ^ 2] :
           MvPolynomial (Fin 2) k →+* AdjoinRoot (Polynomial.X ^ 4 - 1 : Polynomial k)) := by
-  have h := AdjoinRoot.eval₂_root (Polynomial.X ^ 4 - 1 : Polynomial k)
-  simp only [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_one] at h
   rw [Ideal.span_le, Set.insert_subset_iff, Set.singleton_subset_iff]
-  simp [← pow_mul, h]
+  simp [← pow_mul]
 
 /-- In `k[x, y] ⧸ (x² − y, y² − 1)` the class of `y` is the square of the class of `x`. -/
 private theorem mk_X_one_eq_mk_X_zero_sq :
@@ -172,11 +179,80 @@ instance moduleFinite_quotient_span_X_sq_sub_X_X_sq_sub_one :
 
 end Quotient
 
-variable [Field k]
+section Basis
+
+variable [CommRing k] [Nontrivial k]
 
 private theorem natDegree_X_pow_four_sub_one :
     (Polynomial.X ^ 4 - 1 : Polynomial k).natDegree = 4 := by
   simpa using Polynomial.natDegree_X_pow_sub_C (n := 4) (a := (1 : k))
+
+/-- The basis `1, x, x², x³` of `k[x, y] ⧸ (x² − y, y² − 1)`, that is `1, x, y, xy`. -/
+noncomputable def basisQuotientSpanXSqSubXXSqSubOne :
+    Module.Basis (Fin 4) k (MvPolynomial (Fin 2) k ⧸
+      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) :=
+  (AdjoinRoot.rootPowBasis monic_X_pow_four_sub_one natDegree_X_pow_four_sub_one).map
+    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.symm.toLinearEquiv
+
+/-- The basis vector of `TauCeti.basisQuotientSpanXSqSubXXSqSubOne` with index `i` is the `i`th
+power of the class of `x`. -/
+@[simp]
+theorem basisQuotientSpanXSqSubXXSqSubOne_apply (i : Fin 4) :
+    basisQuotientSpanXSqSubXXSqSubOne (k := k) i = Ideal.Quotient.mk _ (X 0) ^ (i : ℕ) := by
+  simp only [basisQuotientSpanXSqSubXXSqSubOne, Module.Basis.map_apply,
+    AdjoinRoot.rootPowBasis_apply, AlgEquiv.toLinearEquiv_apply, map_pow,
+    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root]
+
+/-- In the basis `1, x, x², x³`, multiplication by `x ^ s` is the cyclic shift by `s`. -/
+private theorem toMatrix_lmul_pow (s : Fin 4) :
+    LinearMap.toMatrix basisQuotientSpanXSqSubXXSqSubOne basisQuotientSpanXSqSubXXSqSubOne
+      (Algebra.lmul k (MvPolynomial (Fin 2) k ⧸
+        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
+          (Ideal.Quotient.mk _ (X 0) ^ (s : ℕ))) =
+      Matrix.of fun i j : Fin 4 ↦ if j + s = i then (1 : k) else 0 := by
+  ext i j
+  have hj : ((s : ℕ) + j) % 4 = ((j + s : Fin 4) : ℕ) := by
+    rw [Fin.val_add, add_comm]
+  rw [LinearMap.toMatrix_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply',
+    basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add, pow_eq_pow_mod _ mk_X_zero_pow_four, hj,
+    ← basisQuotientSpanXSqSubXXSqSubOne_apply, Module.Basis.repr_self, Finsupp.single_apply,
+    Matrix.of_apply]
+  simp only [eq_comm]
+
+omit [Nontrivial k] in
+/-- The trace of `x ^ n` on `k[x, y] ⧸ (x² − y, y² − 1)` is `4` if `4` divides `n` and `0`
+otherwise: multiplication by `x ^ n` permutes the basis `1, x, x², x³` cyclically. -/
+theorem trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one (n : ℕ) :
+    Algebra.trace k (MvPolynomial (Fin 2) k ⧸
+      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
+        (Ideal.Quotient.mk _ (X 0) ^ n) = if 4 ∣ n then 4 else 0 := by
+  nontriviality k
+  let s : Fin 4 := ⟨n % 4, Nat.mod_lt n four_pos⟩
+  have hs : s = 0 ↔ 4 ∣ n := by
+    rw [Fin.ext_iff, Fin.val_zero, Nat.dvd_iff_mod_eq_zero]
+  rw [Algebra.trace_apply, LinearMap.trace_eq_matrix_trace k basisQuotientSpanXSqSubXXSqSubOne,
+    pow_eq_pow_mod _ mk_X_zero_pow_four, show n % 4 = (s : ℕ) from rfl, toMatrix_lmul_pow]
+  by_cases h : s = 0
+  · simp [Matrix.trace, h, hs.mp h]
+  · simp [Matrix.trace, h, mt hs.mpr h]
+
+/-- **The trace form of `k[x, y] ⧸ (x² − y, y² − 1)`.** Its Gram matrix in the basis
+`1, x, y, xy` has the entry `4` at `(i, j)` when `x ^ (i + j) = 1` and `0` otherwise. In the
+order `1, y, x, xy` its rows are `(4, 0, 0, 0)`, `(0, 4, 0, 0)`, `(0, 0, 0, 4)`, `(0, 0, 4, 0)`. -/
+theorem toMatrix_traceForm_span_X_sq_sub_X_X_sq_sub_one :
+    LinearMap.BilinForm.toMatrix basisQuotientSpanXSqSubXXSqSubOne
+      (Algebra.traceForm k (MvPolynomial (Fin 2) k ⧸
+        (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))) =
+      !![4, 0, 0, 0; 0, 0, 0, 4; 0, 0, 4, 0; 0, 4, 0, 0] := by
+  ext i j
+  rw [LinearMap.BilinForm.toMatrix_apply, Algebra.traceForm_apply,
+    basisQuotientSpanXSqSubXXSqSubOne_apply, basisQuotientSpanXSqSubXXSqSubOne_apply, ← pow_add,
+    trace_mk_X_zero_pow_span_X_sq_sub_X_X_sq_sub_one]
+  fin_cases i <;> fin_cases j <;> norm_num
+
+end Basis
+
+variable [Field k]
 
 /-- The quotient `k[x, y] ⧸ (x² − y, y² − 1)` has dimension `4`. -/
 theorem finrank_quotient_span_X_sq_sub_X_X_sq_sub_one :
@@ -221,36 +297,6 @@ theorem minpoly_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
     hdegree]
   exact_mod_cast (by omega : 2 ≤ q.natDegree)
 
-/-- The basis `1, x, x², x³` of `k[x, y] ⧸ (x² − y, y² − 1)`, that is `1, x, y, xy`. -/
-private noncomputable def basisPow :
-    Module.Basis (Fin 4) k (MvPolynomial (Fin 2) k ⧸
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))) :=
-  ((AdjoinRoot.powerBasis' monic_X_pow_four_sub_one).basis.reindex
-    (finCongr ((AdjoinRoot.powerBasis'_dim _).trans natDegree_X_pow_four_sub_one))).map
-      quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot.symm.toLinearEquiv
-
-private theorem basisPow_apply (i : Fin 4) :
-    basisPow (k := k) i = Ideal.Quotient.mk _ (X 0) ^ (i : ℕ) := by
-  simp only [basisPow, Module.Basis.map_apply, Module.Basis.reindex_apply, PowerBasis.coe_basis,
-    AdjoinRoot.powerBasis'_gen, AlgEquiv.toLinearEquiv_apply, map_pow,
-    quotientSpanXSqSubXXSqSubOneEquivAdjoinRoot_symm_root]
-  rw [finCongr_symm_apply_coe]
-
-/-- In the basis `1, x, x², x³`, multiplication by `x ^ s` is the cyclic shift by `s`. -/
-private theorem toMatrix_lmul_pow (s : Fin 4) :
-    LinearMap.toMatrix basisPow basisPow (Algebra.lmul k (MvPolynomial (Fin 2) k ⧸
-      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)))
-        (Ideal.Quotient.mk _ (X 0) ^ (s : ℕ))) =
-      Matrix.of fun i j : Fin 4 ↦ if j + s = i then (1 : k) else 0 := by
-  ext i j
-  have hj : ((s : ℕ) + j) % 4 = ((j + s : Fin 4) : ℕ) := by
-    rw [Fin.val_add, add_comm]
-  rw [LinearMap.toMatrix_apply, Algebra.coe_lmul_eq_mul, LinearMap.mul_apply', basisPow_apply,
-    ← pow_add,
-    pow_eq_pow_mod _ mk_X_zero_pow_four, hj, ← basisPow_apply, Module.Basis.repr_self,
-    Finsupp.single_apply, Matrix.of_apply]
-  simp only [eq_comm]
-
 /-- The characteristic polynomial of multiplication by the class of `x` on
 `k[x, y] ⧸ (x² − y, y² − 1)` is `T⁴ − 1 = (T − 1)(T + 1)(T² + 1)`. -/
 theorem charpoly_lmul_mk_X_zero_span_X_sq_sub_X_X_sq_sub_one :
@@ -272,15 +318,15 @@ theorem charpoly_lmul_mk_X_one_span_X_sq_sub_X_X_sq_sub_one :
   have h := toMatrix_lmul_pow (k := k) 2
   have htwo : ((2 : Fin 4) : ℕ) = 2 := rfl
   rw [htwo] at h
-  rw [mk_X_one_eq_mk_X_zero_sq, ← LinearMap.charpoly_toMatrix _ basisPow, h, Matrix.charpoly,
+  rw [mk_X_one_eq_mk_X_zero_sq,
+    ← LinearMap.charpoly_toMatrix _ basisQuotientSpanXSqSubXXSqSubOne, h, Matrix.charpoly,
     Matrix.det_succ_row_zero]
   simp [Fin.sum_univ_succ, Matrix.det_fin_three, Matrix.charmatrix_apply, Matrix.submatrix,
     Fin.succAbove]
   ring
 
 /-- The ideal `(x² − y, y² − 1)` of `k[x, y]` is radical exactly when `2 ≠ 0` in `k`: its
-quotient is `k[T] ⧸ (T⁴ − 1)`, and `T⁴ − 1` is squarefree exactly then (in characteristic `2` it
-is `(T − 1)⁴`). -/
+quotient is `k[T] ⧸ (T⁴ − 1)`, the coordinate ring of `μ₄`, which is reduced exactly then. -/
 theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
     (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)).IsRadical ↔
       (2 : k) ≠ 0 := by
@@ -292,20 +338,9 @@ theorem isRadical_span_X_sq_sub_X_X_sq_sub_one_iff :
     ⟨fun _ ↦ isReduced_of_injective e.symm e.symm.injective,
       fun _ ↦ isReduced_of_injective e e.injective⟩
   rw [Ideal.isRadical_iff_quotient_reduced, hreduced,
-    AdjoinRoot.isReduced_iff_isRadical,
-    isRadical_iff_squarefree_of_ne_zero monic_X_pow_four_sub_one.ne_zero]
-  refine ⟨fun h h2 ↦ ?_, fun h2 ↦ (Polynomial.X_pow_sub_one_separable_iff.2 ?_).squarefree⟩
-  · have h2' : (2 : Polynomial k) = 0 := by rw [← map_ofNat Polynomial.C 2, h2, map_zero]
-    have hdvd : (Polynomial.X - Polynomial.C 1) * (Polynomial.X - Polynomial.C 1) ∣
-        (Polynomial.X ^ 4 - 1 : Polynomial k) :=
-      ⟨(Polynomial.X - 1) ^ 2, by
-        rw [map_one]
-        linear_combination (2 * Polynomial.X ^ 3 - 3 * Polynomial.X ^ 2 + 2 * Polynomial.X - 1) *
-          h2'⟩
-    exact Polynomial.not_isUnit_X_sub_C 1 (h _ hdvd)
-  · have hfour : ((4 : ℕ) : k) = 2 * 2 := by norm_num
-    rw [hfour]
-    exact mul_ne_zero h2 h2
+    RootsOfUnityGroup.isReduced_adjoinRoot_X_pow_sub_one_iff]
+  have hfour : ((4 : ℕ) : k) = 2 * 2 := by norm_num
+  rw [hfour, mul_self_ne_zero]
 
 end Polynomials
 
@@ -338,6 +373,23 @@ theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex [Algebra k ℂ] :
     · rcases sq_eq_sq_iff_eq_or_eq_neg.1 (h0.trans Complex.I_sq.symm) with h0 | h0 <;>
         (rw [ha, h0, h1]; simp)
   · rintro (rfl | rfl | rfl | rfl) <;> simp
+
+/-- The real points of `(x² − y, y² − 1)` are `(1, 1)` and `(−1, 1)`. -/
+theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one_real [Algebra k ℝ] :
+    zeroLocus ℝ (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)) =
+      {![1, 1], ![-1, 1]} := by
+  ext a
+  rw [mem_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_iff]
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+  refine ⟨fun ⟨h0, h1⟩ ↦ ?_, ?_⟩
+  · have ha : a = ![a 0, a 1] := by
+      ext i
+      fin_cases i <;> simp
+    -- `a 1 = a 0 ^ 2 ≥ 0` rules out `a 1 = -1`.
+    have h1' : a 1 = 1 := by nlinarith [sq_nonneg (a 0)]
+    rw [h1'] at h0
+    rcases sq_eq_one_iff.1 h0 with h0 | h0 <;> (rw [ha, h0, h1']; simp)
+  · rintro (rfl | rfl) <;> simp
 
 /-- `(x² − y, y² − 1)` has four complex points, as many as the dimension of its quotient. -/
 theorem card_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex [Algebra k ℂ] :
@@ -382,10 +434,10 @@ section Groebner
 
 variable {m : MonomialOrder (Fin 2)}
 
-private theorem degree_X_zero_sq_sub_X_one (hm : Finsupp.single 1 1 ≺[m] Finsupp.single 0 2) :
-    m.degree (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) k) = Finsupp.single 0 2 := by
-  classical
-  rw [m.degree_sub_of_lt] <;> simp [X_pow_eq_monomial, m.degree_monomial, m.degree_X, hm]
+private theorem degree_X_zero_sq_sub_X_one {R : Type*} [CommRing R] [Nontrivial R]
+    (hm : Finsupp.single 1 1 ≺[m] Finsupp.single 0 2) :
+    m.degree (X 0 ^ 2 - X 1 : MvPolynomial (Fin 2) R) = Finsupp.single 0 2 := by
+  simpa [← X_pow_eq_monomial] using m.degree_monomial_sub_monomial_of_lt (one_ne_zero' R) 1 hm
 
 private theorem degree_X_one_sq_sub_one :
     m.degree (X 1 ^ 2 - 1 : MvPolynomial (Fin 2) k) = Finsupp.single 1 2 := by

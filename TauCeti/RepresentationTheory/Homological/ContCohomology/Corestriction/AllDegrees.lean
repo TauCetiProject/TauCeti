@@ -56,6 +56,8 @@ the projection formula for cup products over an arbitrary coefficient ring.
   corestriction is the coefficient map of the trace;
   `TauCeti.ContinuousCohomology.shapiroMapTopRep_comp_corestrictionTopRep` is the same statement
   for smooth discrete representations over an arbitrary ring.
+* `TauCeti.ContinuousCohomology.corestrictionTopRep_ofDiscreteModule`: on a discrete module over
+  `ℤ`, the two corestrictions agree.
 * `TauCeti.ContinuousCohomology.res_comp_corestriction`,
   `TauCeti.ContinuousCohomology.corestriction_res`: **`cor ∘ res = [G : U] • id`** in every degree.
 * `TauCeti.ContinuousCohomology.corestriction_comp_res_eq_sum_of_trace_comp_unit`: `res ∘ cor`
@@ -104,8 +106,9 @@ noncomputable def corestriction (n : ℕ) :
     continuousCohomology n (ofDiscreteModule ℤ U M) ⟶
       continuousCohomology n (ofDiscreteModule ℤ G M) :=
   (shapiroIso U (U.isClosed_of_isOpen hU) M n).inv ≫
-    coeffMap (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
-      fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) n
+    (continuousCohomologyFunctor _ _ n).map
+      (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+      fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f)
 
 -- Not `@[simp]`: `corestriction` is the intended normal form, and this lemma unfolds it.
 /-- The defining equation of corestriction: the inverse of Shapiro's isomorphism followed by the
@@ -113,8 +116,9 @@ coefficient map of the trace `Coind_U^G M → M`. -/
 theorem corestriction_def (n : ℕ) :
     corestriction U M hU n =
       (shapiroIso U (U.isClosed_of_isOpen hU) M n).inv ≫
-        coeffMap (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
-          fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) n := (rfl)
+        (continuousCohomologyFunctor _ _ n).map
+          (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+          fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) := (rfl)
 
 /-- **The Shapiro map followed by corestriction is the coefficient map of the trace.** This is the
 characteristic property of corestriction: it is the unique map `Hⁿ(U, M) ⟶ Hⁿ(G, M)` whose
@@ -122,8 +126,9 @@ composite with the Shapiro isomorphism is the coefficient map of `Coind_U^G M �
 @[reassoc (attr := simp)]
 theorem shapiroMap_comp_corestriction (n : ℕ) :
     shapiroMap U M n ≫ corestriction U M hU n =
-      coeffMap (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
-        fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) n := by
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+        fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) := by
   rw [corestriction_def, ← Category.assoc, shapiroMap_shapiroIso_inv, Category.id_comp]
 
 omit [CompactSpace G] [TotallyDisconnectedSpace G] in
@@ -157,19 +162,21 @@ theorem res_comp_corestriction (n : ℕ) :
       U.index • 𝟙 (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
   -- Continuous cohomology is additive in the coefficients, so the coefficient map of `[G : U] • id`
   -- is `[G : U]` times the identity.
-  have hfun : coeffMap (U.index • 𝟙 (ofDiscreteModule ℤ G M)) n =
+  have hfun : (continuousCohomologyFunctor _ _ n).map (U.index • 𝟙 (ofDiscreteModule ℤ G M)) =
       U.index • 𝟙 (continuousCohomology n (ofDiscreteModule ℤ G M)) := by
     have h := (continuousCohomologyFunctor ℤ G n).map_nsmul (f := 𝟙 (ofDiscreteModule ℤ G M))
       (n := U.index)
-    rwa [continuousCohomologyFunctor_map, continuousCohomologyFunctor_map, coeffMap_id] at h
+    rwa [CategoryTheory.Functor.map_id] at h
   rw [corestriction_def]
   -- The composites are reassociated by hand, since the middle object of `res ≫ inv` is
   -- `continuousCohomology n (TopRep.res U.subtype (ofDiscreteModule ℤ G M))` on one side and
   -- `continuousCohomology n (ofDiscreteModule ℤ U M)` on the other, which stops `Category.assoc`
   -- from matching as a rewrite rule.
   exact ((Category.assoc _ _ _).symm.trans
-    (congrArg (· ≫ coeffMap _ n) (res_comp_shapiroIso_inv U (U.isClosed_of_isOpen hU) M n))).trans
-    ((coeffMap_comp _ _ n).symm.trans ((congrArg (coeffMap · n) (unit_comp_trace U M)).trans hfun))
+    (congrArg (· ≫ (continuousCohomologyFunctor _ _ n).map _)
+      (res_comp_shapiroIso_inv U (U.isClosed_of_isOpen hU) M n))).trans
+    (((continuousCohomologyFunctor _ _ n).map_comp _ _).symm.trans
+      ((congrArg ((continuousCohomologyFunctor _ _ n).map ·) (unit_comp_trace U M)).trans hfun))
 
 /-- **`cor (res x) = [G : U] • x`** for every class `x ∈ Hⁿ(G, M)` (NSW (1.5.7)). -/
 @[simp]
@@ -197,7 +204,8 @@ theorem corestriction_comp_res_eq_sum_of_trace_comp_unit (V : Subgroup G) {ι : 
         (fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) ≫
       ofDiscreteModuleMap (DiscreteCoind.unit G V M).toAddMonoidHom.toIntLinearMap
         (fun g m => _root_.map_smul (DiscreteCoind.unit G V M) g m) = ∑ i, f i)
-    (ha : ∀ i, shapiroMap U M n ≫ a i = coeffMap (f i) n ≫ shapiroMap V M n) :
+    (ha : ∀ i, shapiroMap U M n ≫ a i = (continuousCohomologyFunctor _ _ n).map (f i) ≫
+      shapiroMap V M n) :
     corestriction U M hU n ≫ res V (ofDiscreteModule ℤ G M) n = ∑ i, a i := by
   have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
   -- After the Shapiro isomorphism of `U`, both sides are coefficient maps followed by the Shapiro
@@ -205,20 +213,21 @@ theorem corestriction_comp_res_eq_sum_of_trace_comp_unit (V : Subgroup G) {ι : 
   -- The two sides are compared in term mode: their codomains `Hⁿ(V, res_V M)` and `Hⁿ(V, M)`
   -- agree only up to `res_ofDiscreteModule`, which stops `rw` from abstracting them.
   have hleft : shapiroMap U M n ≫ corestriction U M hU n ≫ res V (ofDiscreteModule ℤ G M) n =
-      coeffMap (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
           (fun g f => _root_.map_smul (DiscreteCoind.trace G U M) g f) ≫
         ofDiscreteModuleMap (DiscreteCoind.unit G V M).toAddMonoidHom.toIntLinearMap
-          (fun g m => _root_.map_smul (DiscreteCoind.unit G V M) g m)) n ≫ shapiroMap V M n :=
+          (fun g m => _root_.map_smul (DiscreteCoind.unit G V M) g m)) ≫ shapiroMap V M n :=
     (shapiroMap_comp_corestriction_assoc U M hU n _).trans <| by
-      rw [coeffMap_comp, Category.assoc]
+      rw [CategoryTheory.Functor.map_comp, Category.assoc]
       exact congrArg _ (coeffMap_unit_comp_shapiroMap V M n).symm
-  have hright : shapiroMap U M n ≫ ∑ i, a i = coeffMap (∑ i, f i) n ≫ shapiroMap V M n := by
+  have hright : shapiroMap U M n ≫ ∑ i, a i = (continuousCohomologyFunctor _ _ n).map (∑ i, f i) ≫
+    shapiroMap V M n := by
     have hsum := (continuousCohomologyFunctor ℤ G n).map_sum f Finset.univ
-    simp only [continuousCohomologyFunctor_map] at hsum
     rw [Preadditive.comp_sum, hsum]
     exact (Finset.sum_congr rfl fun i _ => ha i).trans (Preadditive.sum_comp _ _ _).symm
   exact (cancel_epi (shapiroMap U M n)).1
-    (hleft.trans ((congrArg (coeffMap · n ≫ _) hf).trans hright.symm))
+    (hleft.trans ((congrArg ((continuousCohomologyFunctor _ _ n).map · ≫ _) hf).trans hright.symm))
 
 /-! ### Naturality in the coefficients -/
 
@@ -275,17 +284,20 @@ is the coefficient map of `f` over `U` followed by corestriction. -/
 @[reassoc]
 theorem corestriction_naturality (n : ℕ) :
     corestriction U M hU n ≫
-        coeffMap (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
-          fun g m => _root_.map_smul f g m) n =
-      coeffMap (ofDiscreteModuleMap (G := U) f.toAddMonoidHom.toIntLinearMap
-          fun u m => _root_.map_smul f (u : G) m) n ≫ corestriction U N hU n := by
+        (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
+          fun g m => _root_.map_smul f g m) =
+      (continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap (G := U) f.toAddMonoidHom.toIntLinearMap
+          fun u m => _root_.map_smul f (u : G) m) ≫ corestriction U N hU n := by
   -- Cancel the Shapiro isomorphism of `M` on the left; by naturality of the Shapiro map, both sides
   -- become the coefficient map of a composite through the trace, and the two composites agree by
   -- naturality of the trace.
   have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
-  rw [← cancel_epi (shapiroMap U M n), ← shapiroMap_naturality_assoc U M (B := N)
-    f.toAddMonoidHom (fun u m => _root_.map_smul f (u : G) m)]
-  simp only [shapiroMap_comp_corestriction_assoc, shapiroMap_comp_corestriction, ← coeffMap_comp,
+  rw [← cancel_epi (shapiroMap U M n)]
+  conv_rhs => rw [← Category.assoc, ← shapiroMap_naturality U M (B := N)
+    f.toAddMonoidHom (fun u m => _root_.map_smul f (u : G) m), Category.assoc]
+  rw [← Category.assoc, shapiroMap_comp_corestriction, shapiroMap_comp_corestriction,
+    ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
     trace_comp_ofDiscreteModuleMap]
 
 end Naturality
@@ -365,7 +377,7 @@ noncomputable def corestrictionTopRep (A : SmoothDiscreteTopRep.{v, u, u} R G)
   haveI : U.FiniteIndex := Subgroup.finiteIndex_of_finite_quotient
   (shapiroIsoTopRep U (U.isClosed_of_isOpen hU)
     (smoothDiscreteResTopRep U A) n).inv ≫
-    coeffMap (coindTraceHom R G U A) n
+    (continuousCohomologyFunctor _ _ n).map (coindTraceHom R G U A)
 
 -- Not `@[simp]`: `corestrictionTopRep` is the intended normal form, and this lemma unfolds it.
 /-- The defining equation of `corestrictionTopRep`: the inverse of the generic Shapiro
@@ -374,7 +386,7 @@ theorem corestrictionTopRep_def (A : SmoothDiscreteTopRep.{v, u, u} R G)
     (hU : IsOpen (U : Set G)) [U.FiniteIndex] (n : ℕ) :
     corestrictionTopRep U A hU n =
       (shapiroIsoTopRep U (U.isClosed_of_isOpen hU) (smoothDiscreteResTopRep U A) n).inv ≫
-        coeffMap (coindTraceHom R G U A) n := (rfl)
+        (continuousCohomologyFunctor _ _ n).map (coindTraceHom R G U A) := (rfl)
 
 /-- **The generic Shapiro map followed by corestriction is the coefficient map of the trace**,
 the characteristic property of `corestrictionTopRep`. -/
@@ -382,8 +394,9 @@ the characteristic property of `corestrictionTopRep`. -/
 theorem shapiroMapTopRep_comp_corestrictionTopRep (A : SmoothDiscreteTopRep.{v, u, u} R G)
     (hU : IsOpen (U : Set G)) [U.FiniteIndex] (n : ℕ) :
     shapiroMapTopRep U (smoothDiscreteResTopRep U A) n ≫ corestrictionTopRep U A hU n =
-      coeffMap (X := (coindTopRep R G U (smoothDiscreteResTopRep U A)).obj)
-        (coindTraceHom R G U A) n := by
+      (continuousCohomologyFunctor _ _ n).map
+        (X := (coindTopRep R G U (smoothDiscreteResTopRep U A)).obj)
+        (coindTraceHom R G U A) := by
   rw [corestrictionTopRep_def, ← Category.assoc, shapiroMapTopRep_comp_shapiroIsoTopRep_inv,
     Category.id_comp]
 
@@ -395,9 +408,60 @@ theorem corestrictionTopRep_shapiroMapTopRep_apply
       (coindTopRep R G U (smoothDiscreteResTopRep U A)).obj) :
     corestrictionTopRep U A hU n
         (shapiroMapTopRep U (smoothDiscreteResTopRep U A) n c) =
-      coeffMap (coindTraceHom R G U A) n c := by
+      (continuousCohomologyFunctor _ _ n).map (coindTraceHom R G U A) c := by
   rw [← ConcreteCategory.comp_apply, shapiroMapTopRep_comp_corestrictionTopRep]
 
 end TopRep
+
+/-! ### Comparison of the two corestrictions on discrete modules -/
+
+section Comparison
+
+variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+  [TotallyDisconnectedSpace G] (U : Subgroup G) (M : Type u) [AddCommGroup M]
+  [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
+  (hU : IsOpen (U : Set G)) [U.FiniteIndex]
+
+/-- **The two corestrictions agree on discrete modules**: for a discrete `G`-module `M`, the
+corestriction `corestrictionTopRep` of the smooth discrete representation
+`TauCeti.ofDiscreteModule ℤ G M` is the corestriction `corestriction` of `M`. Both are the inverse
+of a Shapiro isomorphism followed by the coefficient map of the trace, and the generic Shapiro map
+and trace morphism are, for these coefficients, the Shapiro map and trace of `M`. -/
+theorem corestrictionTopRep_ofDiscreteModule (n : ℕ) :
+    corestrictionTopRep U ⟨ofDiscreteModule ℤ G M, ofDiscreteModule_isSmoothDiscrete ℤ G M⟩
+      hU n = corestriction U M hU n := by
+  have := isIso_shapiroMap U (U.isClosed_of_isOpen hU) M n
+  let A : SmoothDiscreteTopRep ℤ G :=
+    ⟨ofDiscreteModule ℤ G M, ofDiscreteModule_isSmoothDiscrete ℤ G M⟩
+  -- the coinduction counit and the trace morphism of `A` are evaluation at `1` and the trace of `M`
+  have hcounit : TopRep.ofHom (coindCounit ℤ G U (smoothDiscreteResTopRep U A)) =
+      ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype U : U →* G)
+        (DiscreteCoind.eval G U M).toIntLinearMap
+        fun u f ↦ eval_subgroupSubtype_smul G U M u f := by
+    ext f
+    refine (coindCounit_apply ℤ G U (smoothDiscreteResTopRep U A) f).trans
+      ((ofDiscreteModulePair_hom_apply _ (DiscreteCoind.eval G U M).toIntLinearMap _
+        (f : DiscreteCoind G U M)).trans ?_).symm
+    exact DiscreteCoind.eval_apply (f : DiscreteCoind G U M)
+  have htrace : coindTraceHom ℤ G U A =
+      ofDiscreteModuleMap (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap
+        fun g f ↦ _root_.map_smul (DiscreteCoind.trace G U M) g f := by
+    ext f
+    exact (coindTraceHom_apply ℤ G U A f).trans
+      (ofDiscreteModuleMap_hom_apply (R := ℤ) (G := G)
+        (DiscreteCoind.trace G U M).toAddMonoidHom.toIntLinearMap _ (f : DiscreteCoind G U M)).symm
+  have hshapiro : shapiroMapTopRep U (smoothDiscreteResTopRep U A) n = shapiroMap U M n := by
+    rw [shapiroMapTopRep_def, shapiroMap_def]
+    exact congrArg (_root_.ContinuousCohomology.resMap (ContinuousMonoidHom.subgroupSubtype U) · n)
+      hcounit
+  -- a chain of equalities rather than `rw`: the coefficient objects of the two Shapiro maps agree
+  -- only up to unfolding `coindTopRep` and `smoothDiscreteResTopRep`
+  exact (cancel_epi (shapiroMap U M n)).1 <|
+    (congrArg (· ≫ corestrictionTopRep U A hU n) hshapiro.symm).trans <|
+      (shapiroMapTopRep_comp_corestrictionTopRep U A hU n).trans <|
+        (congrArg (continuousCohomologyFunctor ℤ G n).map htrace).trans
+          (shapiroMap_comp_corestriction U M hU n).symm
+
+end Comparison
 
 end TauCeti.ContinuousCohomology

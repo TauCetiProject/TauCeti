@@ -37,8 +37,9 @@ For an ideal `I` of `B`, consider the congruence tangent vectors of level `I`, t
 `I` (`TauCeti.Bialgebra.congruenceTangent`). When `I` is
 nilpotent and `H` is a Hopf algebra, exponential and logarithm are mutually inverse bijections
 between them and the congruence subgroup `G(B)_I` of points congruent to `1` modulo `I`
-(`TauCeti.HopfAlgebra.congruenceExpEquiv`). This is not a group isomorphism: the group law of
-`G(B)_I` corresponds to the Baker–Campbell–Hausdorff law on tangent vectors. For
+(`TauCeti.HopfAlgebra.congruenceExpEquiv`). For the addition of tangent vectors this is not a group
+isomorphism: the group law of `G(B)_I` corresponds to the Baker–Campbell–Hausdorff law, see
+`TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BCH`. For
 `B = R[t] ⧸ (t ^ M)` and `I = (t ^ N)` with `0 < N`, it is the exponential of the congruence
 subgroup `K_N ⊆ G(R[t] ⧸ (t ^ M))` of the jet group, and the formal loop group version is
 obtained by gluing these levels.
@@ -187,7 +188,7 @@ omit [Algebra ℚ B] in
 private theorem isNilpotent_of_mem_congruenceSubgroup (hI : IsNilpotent I)
     {g : WithConv (H →ₐ[k] B)} (hg : g ∈ congruenceSubgroup k H I) :
     IsNilpotent (toConv g.ofConv.toLinearMap - 1) :=
-  isNilpotent_of_forall_mem hI (mem_congruenceSubgroup_iff_toLinearMap_sub_one.1 hg)
+  IsNilpotent.isNilpotent_toLinearMap_sub_one hI (mem_congruenceSubgroup_iff.mp hg)
 
 /-- The exponential of a congruence tangent vector of nilpotent level `I` is congruent to `1`
 modulo `I`: modulo `I` the tangent vector vanishes, so its exponential is `1`. -/

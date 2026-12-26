@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+import Mathlib.Algebra.Module.BigOperators
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.RingTheory.Noetherian.Defs
 
@@ -61,6 +62,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   letter counts of `l` as coefficients.
 * `Finsupp.linearCombination_eq_sum_coe_of_support_subset`: if `a` is supported in `s`, then
   `linearCombination R v a = ∑ i : s, a i • v i`.
+* `Fintype.mem_span_image_iff_exists_fun_support`: for a finite family `v`, the span of `v '' s`
+  consists of the sums `∑ i, c i • v i` with `c` vanishing outside `s`.
 * `Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero`: the coefficient at `j` of
   `linearCombination R f c` is `∑ i ∈ s, c i • f i j` for any `s` containing the `i` with
   `f i j ≠ 0`.
@@ -86,6 +89,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
   the same for the trilinear map on free modules with a given four-index matrix.
 * `Fintype.linearCombination_intCast`: an additive map sends an integer linear combination to the
   linear combination of the images with the integer coefficients cast to the scalar ring.
+* `Fintype.mem_range_linearCombination`: each vector in a finite indexed family belongs
+  to the range of its linear combination map.
 * `Fintype.linearCombination_comp_equiv`, `Fintype.bijective_linearCombination_comp_equiv_iff`,
   `Fintype.comp_mem_ker_linearCombination_iff`, and `Fintype.kerLinearCombinationCompEquiv`:
   reindexing a family along an equivalence reindexes the coefficients of its linear combinations,
@@ -97,6 +102,8 @@ coefficients in `R` is the combination over an `R`-algebra `A` with the coeffici
 * `Finsupp.linearCombination_mapRange_algebraMap`: `∑ᵢ algebraMap R A θᵢ • vᵢ = ∑ᵢ θᵢ • vᵢ`.
 * `Finsupp.exists_linearCombination_mapRange_algebraMap_eq`: an element of the `R`-span of `v`
   is `∑ᵢ algebraMap R A θᵢ • vᵢ` for some finitely supported `θ`.
+* `Finsupp.linearCombination_add` and `Finsupp.linearCombination_sub`: a linear combination is
+  additive in the family of vectors.
 -/
 
 public section
@@ -180,6 +187,19 @@ theorem _root_.Finsupp.linearCombination_eq_sum_coe_of_support_subset {v : ι �
   rw [Finset.sum_coe_sort s (fun i ↦ a i • v i)]
   exact Finsupp.linearCombination_apply_of_mem_supported R
     ((Finsupp.mem_supported R a).2 (Finset.coe_subset.2 h))
+
+/-- An element lies in the span of the image of a set `s` under a finite family `v` exactly when it
+is a combination `∑ᵢ cᵢ • vᵢ` of the whole family whose coefficients vanish outside `s`. -/
+theorem _root_.Fintype.mem_span_image_iff_exists_fun_support [Fintype ι] {v : ι → M} {s : Set ι}
+    {x : M} :
+    x ∈ Submodule.span R (v '' s) ↔ ∃ c : ι → R, (∀ i, c i ≠ 0 → i ∈ s) ∧ ∑ i, c i • v i = x := by
+  rw [Finsupp.mem_span_image_iff_linearCombination]
+  refine ⟨fun ⟨l, hl, hlx⟩ ↦ ⟨l, fun i hi ↦ by_contra fun h ↦ hi
+    ((Finsupp.mem_supported' R l).1 hl i h), ?_⟩, fun ⟨c, hc, hcx⟩ ↦
+    ⟨Finsupp.equivFunOnFinite.symm c, (Finsupp.mem_supported' R _).2 fun i hi ↦
+      by_contra fun h ↦ hi (hc i h), ?_⟩⟩
+  · simp [← hlx, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
+  · simp [← hcx, Finsupp.linearCombination_apply, Finsupp.sum_fintype]
 
 /-- A submodule over `S` contains every `R`-linear combination of vectors lying in it on the
 support of the coefficients, for scalars `R` acting on `M` through `S`. -/
@@ -427,6 +447,27 @@ section Reindex
 
 variable {ι κ R M : Type*} [Fintype ι] [Fintype κ] [Semiring R] [AddCommMonoid M] [Module R M]
 
+/-- Group a linear combination of a reindexed family by the fibers of the index map. -/
+theorem Fintype.linearCombination_comp_eq_sum_fiber {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    Fintype.linearCombination R (v ∘ j) x =
+      Fintype.linearCombination R v (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) := by
+  rw [Fintype.linearCombination_apply, Fintype.linearCombination_apply,
+    ← Finset.sum_fiberwise Finset.univ j (fun i ↦ x i • (v ∘ j) i)]
+  refine Finset.sum_congr rfl fun c _ ↦ ?_
+  rw [Finset.sum_smul]
+  exact Finset.sum_congr rfl fun i hi ↦ by rw [Function.comp_apply, (Finset.mem_filter.mp hi).2]
+
+/-- Summing coefficients over fibers preserves and reflects membership in the kernel. -/
+theorem Fintype.sum_fiber_mem_ker_linearCombination_iff {R N ι κ : Type*} [Semiring R]
+    [AddCommMonoid N] [Module R N] [Fintype ι] [DecidableEq ι] [Fintype κ]
+    (v : ι → N) (j : κ → ι) (x : κ → R) :
+    (fun c ↦ ∑ i ∈ Finset.univ.filter (fun i ↦ j i = c), x i) ∈
+        LinearMap.ker (Fintype.linearCombination R v) ↔
+      x ∈ LinearMap.ker (Fintype.linearCombination R (v ∘ j)) := by
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, Fintype.linearCombination_comp_eq_sum_fiber]
+
 /-- Reindexing a family `v` along an equivalence `e : κ ≃ ι` reindexes the coefficients of its
 linear combinations along `e.symm`. -/
 theorem Fintype.linearCombination_comp_equiv (e : κ ≃ ι) (v : ι → M) :
@@ -539,3 +580,23 @@ theorem Finsupp.exists_linearCombination_mapRange_algebraMap_eq {α R A M : Type
     ∃ θ : α →₀ R, linearCombination A v (θ.mapRange (algebraMap R A) (map_zero _)) = x := by
   obtain ⟨θ, rfl⟩ := mem_span_range_iff_exists_finsupp.mp hx
   exact ⟨θ, by rw [linearCombination_mapRange_algebraMap, linearCombination_apply]⟩
+
+/-- A linear combination is additive in the family of vectors. -/
+theorem Finsupp.linearCombination_add {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v + w) = linearCombination R v + linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_add (bilinearCombination R ℕ) v w
+
+/-- A linear combination of a difference of families is the difference of the linear
+combinations. -/
+theorem Finsupp.linearCombination_sub {ι R M : Type*} [Semiring R] [AddCommGroup M] [Module R M]
+    (v w : ι → M) :
+    linearCombination R (v - w) = linearCombination R v - linearCombination R w := by
+  simpa only [bilinearCombination_apply] using map_sub (bilinearCombination R ℤ) v w
+
+/-- Each vector belongs to the range of its family's linear combination map. -/
+theorem Fintype.mem_range_linearCombination (R : Type*) [Semiring R] {M κ : Type*}
+    [AddCommMonoid M] [Module R M] [Fintype κ] (v : κ → M) (i : κ) :
+    v i ∈ LinearMap.range (Fintype.linearCombination R v) := by
+  rw [Fintype.range_linearCombination]
+  exact Submodule.subset_span (Set.mem_range_self i)

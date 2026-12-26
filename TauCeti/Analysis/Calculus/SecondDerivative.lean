@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -86,6 +87,8 @@ Morse-theoretic definitions that use them.
   avoids any prescribed value on a punctured neighbourhood of the point.
 * `TauCeti.fderiv_fderiv_comp_apply`: the second-order chain rule for `C²` maps.
 * `TauCeti.fderiv_fderiv_comp`: the second-order chain rule as an identity of bilinear maps.
+* `TauCeti.norm_fderiv_fderiv_comp_le`: the resulting bound
+  `‖D²(f ∘ φ)‖ ≤ ‖D²f‖ ‖Dφ‖² + ‖Df‖ ‖D²φ‖`.
 * `TauCeti.fderiv_fderiv_comp_apply_of_fderiv_eq_zero`: for `C²` maps, where the differential of
   the outer function vanishes, the second derivative of a composition is the pullback of the
   second derivative along the differential of the inner function.
@@ -106,12 +109,16 @@ Morse-theoretic definitions that use them.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
+* `TauCeti.fderiv_eq_zero_or_isSymmSndFDerivAt`: over `ℝ` or `ℂ`, at every point, the derivative
+  vanishes or the second derivative is symmetric.
 * `TauCeti.sum_sum_smul_fderiv_fderiv_apply_eq_zero_of_transpose_eq_neg`: contracting the second
   derivative of a `C²` map with an antisymmetric matrix gives zero.
 * `TauCeti.sum_fderiv_sum_fderiv_apply_eq_zero_of_transpose_eq_neg`: the double divergence
   `∑ᵢⱼ ∂ᵢ∂ⱼ Kᵢⱼ` of a `C²` antisymmetric matrix field vanishes.
 * `TauCeti.eqOn_sum_sum_smul_fderiv_fderiv_apply`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` only sees
   the coefficients where the second derivative of `g` is nonzero.
+* `TauCeti.sum_smul_fderiv_fderiv_smul_coefficients`: the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` is
+  homogeneous in its coefficients.
 * `TauCeti.fderiv_fderiv_fderiv_apply_comm`: the third derivative of a sufficiently smooth map is
   symmetric in its last two directions.
 * `TauCeti.fderiv_sum_fderiv_fderiv_apply`: the derivative of a trace `∑ᵢ D²g(uᵢ, uᵢ)` of the
@@ -330,6 +337,25 @@ theorem fderiv_fderiv_comp {f : E → G} {φ : F → E} {b : F}
   rw [fderiv_fderiv_comp_apply hf hφ]
   simp
 
+/-- **A bound on the second derivative of a composition.** If `f` is `C²` at `φ b` and `φ` is `C²`
+at `b`, then `‖D²(f ∘ φ)(b)‖ ≤ ‖D²f(φ b)‖ ‖Dφ(b)‖² + ‖Df(φ b)‖ ‖D²φ(b)‖`. -/
+theorem norm_fderiv_fderiv_comp_le {f : E → G} {φ : F → E} {b : F}
+    (hf : ContDiffAt 𝕜 2 f (φ b)) (hφ : ContDiffAt 𝕜 2 φ b) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (f ∘ φ)) b‖ ≤
+      ‖fderiv 𝕜 (fderiv 𝕜 f) (φ b)‖ * ‖fderiv 𝕜 φ b‖ ^ 2 +
+        ‖fderiv 𝕜 f (φ b)‖ * ‖fderiv 𝕜 (fderiv 𝕜 φ) b‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (by positivity) fun v w ↦ ?_
+  rw [fderiv_fderiv_comp_apply hf hφ]
+  refine (norm_add_le _ _).trans ?_
+  have h1 := ((fderiv 𝕜 (fderiv 𝕜 f) (φ b)).le_opNorm₂ (fderiv 𝕜 φ b v) (fderiv 𝕜 φ b w)).trans
+    (mul_le_mul (mul_le_mul_of_nonneg_left ((fderiv 𝕜 φ b).le_opNorm v)
+      (ContinuousLinearMap.opNorm_nonneg _)) ((fderiv 𝕜 φ b).le_opNorm w) (norm_nonneg _)
+      (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _)
+        (mul_nonneg (ContinuousLinearMap.opNorm_nonneg _) (norm_nonneg _))))
+  have h2 := ((fderiv 𝕜 f (φ b)).le_opNorm _).trans (mul_le_mul_of_nonneg_left
+    ((fderiv 𝕜 (fderiv 𝕜 φ) b).le_opNorm₂ v w) (ContinuousLinearMap.opNorm_nonneg _))
+  linear_combination h1 + h2
+
 /-- **The second derivative at a critical point is a bilinear form pullback.** If `f` is `C²` at
 `φ b`, `φ` is `C²` at `b`, and the differential of `f` vanishes at `φ b`, then the second
 derivative of `f ∘ φ` at `b` is the second derivative of `f` at `φ b` evaluated on the images of
@@ -494,6 +520,17 @@ theorem fderiv_fderiv_apply_comm {n : WithTop ℕ∞} {g : E → F} {x : E}
   rw [fderiv_clm_apply_const_apply hD, fderiv_clm_apply_const_apply hD]
   exact (hg.isSymmSndFDerivAt hn).eq w v
 
+/-- Over `ℝ` or `ℂ`, at every point and with no differentiability assumption, the derivative of `f`
+vanishes or the second derivative of `f` is symmetric. -/
+theorem fderiv_eq_zero_or_isSymmSndFDerivAt [IsRCLikeNormedField 𝕜] (f : E → F) (x : E) :
+    fderiv 𝕜 f x = 0 ∨ IsSymmSndFDerivAt 𝕜 f x := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  by_cases hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x
+  · -- The derivative is nonzero near `x` by continuity, so `f` is differentiable there.
+    exact second_derivative_symmetric_of_eventually ((hD.continuousAt.eventually_ne h).mono
+      fun _ hy ↦ (differentiableAt_of_fderiv_ne_zero hy).hasFDerivAt) hD.hasFDerivAt
+  · exact fun v w ↦ by simp [fderiv_zero_of_not_differentiableAt hD]
+
 open scoped Matrix in
 /-- **An antisymmetric matrix annihilates a second derivative.** For a map that is
 `C^{minSmoothness 𝕜 2}` at `x` (so `C²` over `ℝ` or `ℂ`), directions `v i` and a matrix `A` with
@@ -551,6 +588,15 @@ theorem eqOn_sum_sum_smul_fderiv_fderiv_apply {ι : Type*} [Fintype ι] {g : E �
       simpa [iteratedFDeriv_two_apply] using
         congrArg (fun H ↦ H ![v i, v j]) (Function.notMem_support.1 hx')
     simp [hzero]
+
+/-- **Homogeneity of the operator `∑ᵢⱼ aᵢⱼ D²g(vᵢ, vⱼ)` in its coefficients.** Multiplying the
+coefficient field `a` by a scalar `c` multiplies the operator by `c`. -/
+theorem sum_smul_fderiv_fderiv_smul_coefficients {ι : Type*} [Fintype ι] (c : 𝕜)
+    (a : E → Matrix ι ι 𝕜) (v : ι → E) (g : E → F) :
+    (fun x ↦ ∑ i, ∑ j, (c • a) x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j)) =
+      c • fun x ↦ ∑ i, ∑ j, a x i j • fderiv 𝕜 (fderiv 𝕜 g) x (v i) (v j) := by
+  ext x
+  simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.smul_sum, mul_smul]
 
 /-- **The third derivative is symmetric in its last two directions.** For a map that is
 `C^{minSmoothness 𝕜 3}` at `x` (so `C³` over `ℝ` or `ℂ`), differentiating the symmetry of the

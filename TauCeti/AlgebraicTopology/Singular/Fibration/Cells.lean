@@ -180,6 +180,25 @@ lemma coe_cellPullbackPairMap_snd_apply (n : ℕ) (x : (cellPullbackPair p C n).
       (TopPair.Hom.snd (cellPullbackPairMap p C n)) x).val = x.val.val.2 :=
   (rfl)
 
+variable (p) in
+/-- The inclusion `(p⁻¹(Sᵏ), p⁻¹(Sᵏ⁻¹)) ⟶ (p⁻¹(Xᵏ), p⁻¹(Xᵏ⁻¹))` of the pair of consecutive preimages
+of skeleta of a subcomplex `S` of `C` into that of `C`. -/
+def preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ) :
+    preimageSkeletonPair p (S : Set B) k ⟶ preimageSkeletonPair p C k :=
+  TopPair.ofInclusionMap _ _
+    ⟨Set.inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)), continuous_inclusion _⟩
+    fun _ hx ↦ skeletonLT_subcomplex_subset S _ hx
+
+/-- The inclusion of the preimages of the skeleta of `S` into those of `C` is the identity on
+points. -/
+@[simp]
+lemma coe_preimageSkeletonPairSubcomplexMap_fst_apply (S : Subcomplex C) (k : ℕ)
+    (y : (preimageSkeletonPair p (S : Set B) k).fst) :
+    (TopPair.Hom.fst (preimageSkeletonPairSubcomplexMap p S k) y).val = y.val := by
+  unfold preimageSkeletonPairSubcomplexMap
+  exact (congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ y)).trans
+    (Set.coe_inclusion (preimage_mono (skeletonLT_subcomplex_subset S _)) y)
+
 /-! ### Thickening the subspaces -/
 
 variable (p C) in

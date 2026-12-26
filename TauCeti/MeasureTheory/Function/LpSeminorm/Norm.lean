@@ -22,7 +22,10 @@ almost everywhere does not change the `Lᵖ` seminorm of the sum of pointwise ex
 
 For a nonzero measure, a function whose values almost everywhere have norm `c` has the `Lᵖ`
 seminorm of the constant function `c` for every `p ≠ 0`
-(`MeasureTheory.eLpNorm_eq_ofReal_of_ae_norm_eq`).
+(`MeasureTheory.eLpNorm_eq_ofReal_of_ae_norm_eq`). A function whose values almost everywhere have
+norm `1` is almost everywhere nonzero (`MeasureTheory.ae_ne_zero_of_ae_norm_eq_one`) and
+essentially bounded (`MeasureTheory.memLp_top_of_ae_norm_eq_one`), and so is its inverse when it
+takes values in a normed division ring (`MeasureTheory.memLp_top_inv_of_ae_norm_eq_one`).
 -/
 
 public section
@@ -79,5 +82,22 @@ theorem eLpNorm_sum_eNorm_smul_of_eNorm_eq_one {ι 𝕜 F : Type*} [ENorm 𝕜] 
   refine eLpNorm_congr_ae ?_
   filter_upwards [(Filter.eventually_all_finset s).2 hg] with x hx
   exact Finset.sum_congr rfl fun i hi ↦ by rw [eNorm_smul, hx i hi, mul_one]
+
+/-- A function whose values almost everywhere have norm `1` is almost everywhere nonzero. -/
+theorem ae_ne_zero_of_ae_norm_eq_one {u : α → E} (h1 : ∀ᵐ x ∂μ, ‖u x‖ = 1) :
+    ∀ᵐ x ∂μ, u x ≠ 0 :=
+  h1.mono fun x hx h0 ↦ by simp [h0] at hx
+
+/-- An almost everywhere strongly measurable function whose values almost everywhere have norm `1`
+is essentially bounded. -/
+theorem memLp_top_of_ae_norm_eq_one {u : α → E} (hu : AEStronglyMeasurable u μ)
+    (h1 : ∀ᵐ x ∂μ, ‖u x‖ = 1) : MemLp u ∞ μ :=
+  memLp_top_of_bound_eNorm hu 1 (h1.mono fun x hx ↦ by simp [← ofReal_norm, hx])
+
+/-- The inverse of an almost everywhere strongly measurable function whose values almost
+everywhere have norm `1` is essentially bounded. -/
+theorem memLp_top_inv_of_ae_norm_eq_one {𝕜 : Type*} [NormedDivisionRing 𝕜] {u : α → 𝕜}
+    (hu : AEStronglyMeasurable u μ) (h1 : ∀ᵐ x ∂μ, ‖u x‖ = 1) : MemLp u⁻¹ ∞ μ :=
+  memLp_top_of_ae_norm_eq_one hu.inv₀ (h1.mono fun x hx ↦ by simp [hx])
 
 end MeasureTheory

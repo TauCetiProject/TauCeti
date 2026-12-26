@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
+public import TauCeti.Analysis.Matrix.IterativeMethods.HestenesStiefel
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Krylov
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
@@ -34,8 +34,17 @@ therefore `0`.
 * `Matrix.IsCGIterate.eq_inv_mulVec_iff`: `x_k = A⁻¹ b` if and only if `|supp μ| ≤ k`.
 * `Matrix.IsCGIterate.energyNorm_sub_inv_mulVec_lt_iff`: `‖x_(k+1) − A⁻¹ b‖_A < ‖x_k − A⁻¹ b‖_A`
   if and only if `k < |supp μ|`.
+* `Matrix.hsStepSize_hsIterate_pos_iff_lt_ncard_support`: the `k`-th step size of the
+  Hestenes–Stiefel recurrence is a positive real number if and only if `k < |supp μ|`.
+
+* `Matrix.IsCGIterate.eq_of_ncard_range_eigenvalues_le` and
+  `Matrix.PosDef.forall_isCGIterate_eq_inv_mulVec_iff`: the number of distinct eigenvalues is
+  the sharp uniform bound on the number of steps for any fixed starting vector.
 
 ## References
+
+* J. R. Shewchuk, *An Introduction to the Conjugate Gradient Method Without the Agonizing
+  Pain*, Edition 1¼, 1994, §9.1, p. 34 (termination by the number of distinct eigenvalues).
 
 * J. Liesen, P. Tichý, *Convergence analysis of Krylov subspace methods*, GAMM-Mitteilungen
   27 (2004), 153–173, §2: (14) and the remarks after it, the error decreases strictly up to the
@@ -49,7 +58,9 @@ public section
 open Polynomial
 open scoped ComplexOrder
 
-namespace Matrix.IsCGIterate
+namespace Matrix
+
+namespace IsCGIterate
 
 variable {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜] {A : Matrix ι ι 𝕜}
   {b x₀ x x' : ι → 𝕜} {k : ℕ}
@@ -97,4 +108,37 @@ theorem energyNorm_sub_inv_mulVec_lt_iff (hA : A.PosDef) (hx : IsCGIterate A b x
     rw [sub_eq_zero.1 hr,
       nonsing_inv_mulVec_mulVec ((isUnit_iff_isUnit_det A).1 hA.isUnit)]
 
-end Matrix.IsCGIterate
+/-- Conjugate gradients solve a positive definite system in at most as many steps as
+there are distinct eigenvalues of the matrix. -/
+theorem eq_of_ncard_range_eigenvalues_le (hA : A.PosDef) (hx : IsCGIterate A b x₀ k x)
+    (hk : (Set.range hA.isHermitian.eigenvalues).ncard ≤ k) : x = A⁻¹ *ᵥ b :=
+  hx.eq_of_finrank_le hA ((hA.isHermitian.isGreatest_finrank_krylov.2
+    (Set.mem_range_self (b - A *ᵥ x₀))).trans hk)
+
+end IsCGIterate
+
+/-- For positive definite `A`, the `k`-th step size of the Hestenes–Stiefel recurrence is a positive
+real number if and only if `k` is less than the number of atoms of the scalar spectral measure of
+`A` at the initial residual `b − A x₀`. Together with `Matrix.PosSemidef.hsStepSize_nonneg`, it is
+zero from there on. -/
+theorem hsStepSize_hsIterate_pos_iff_lt_ncard_support {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) {b x₀ : ι → 𝕜} {k : ℕ} :
+    0 < hsStepSize A (hsIterate A b x₀ k) ↔
+      k < (hA.isHermitian.vectorSpectralMeasure (b - A *ᵥ x₀)).support.ncard := by
+  rw [hsStepSize_hsIterate_pos_iff hA, ne_eq,
+    (isCGIterate_fst_hsIterate hA b x₀ k).eq_inv_mulVec_iff hA, not_le]
+
+/-- For any starting vector, the least step at which conjugate gradients solve every
+right-hand side is the number of distinct eigenvalues of the positive definite matrix. -/
+theorem PosDef.forall_isCGIterate_eq_inv_mulVec_iff {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [RCLike 𝕜] {A : Matrix ι ι 𝕜} (hA : A.PosDef) (x₀ : ι → 𝕜) {k : ℕ} :
+    (∀ b x, IsCGIterate A b x₀ k x → x = A⁻¹ *ᵥ b) ↔
+      (Set.range hA.isHermitian.eigenvalues).ncard ≤ k := by
+  refine ⟨fun h ↦ ?_, fun hk _ _ hx ↦ hx.eq_of_ncard_range_eigenvalues_le hA hk⟩
+  obtain ⟨r, hr⟩ := hA.isHermitian.isGreatest_finrank_krylov.1
+  dsimp only at hr
+  obtain ⟨x, hx, -⟩ := existsUnique_isCGIterate hA (r + A *ᵥ x₀) x₀ k
+  have hk := (hx.eq_inv_mulVec_iff hA).mp (h _ _ hx)
+  rwa [add_sub_cancel_right, ← hA.isHermitian.finrank_krylov_card, hr] at hk
+
+end Matrix

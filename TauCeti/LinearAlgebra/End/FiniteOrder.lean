@@ -16,9 +16,11 @@ public import Mathlib.LinearAlgebra.Eigenspace.Semisimple
 public import Mathlib.LinearAlgebra.Trace
 public import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 import TauCeti.Analysis.RCLike.Sum
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import TauCeti.LinearAlgebra.Eigenspace.Split
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Trace.IsIntegral
 import TauCeti.LinearAlgebra.Trace.Basic
@@ -60,6 +62,9 @@ on endomorphisms.
 
 ## Main results
 
+* `Module.End.exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one`: an eigenvalue
+  `exp (2 π i r)` of an endomorphism satisfying `M ^ n = 1` gives an integer `n * r`,
+  including `n = 0`, without a finite-dimensionality or semisimplicity hypothesis.
 * `Module.End.pow_eq_one_of_hasEigenvalue`: for a torsion-free module over an integral domain, the
   eigenvalues of an endomorphism of finite order `n` are `n`-th roots of unity.
 * `Module.End.pow_eq_one_of_isRoot_charpoly`: for a finite free module over an integral domain, the
@@ -85,6 +90,9 @@ on endomorphisms.
   finite order `n` to the trace of its `j`-th power, with no condition on the characteristic.
 * `Module.End.conj_trace_eq_trace_pow_sub_one`: over `ℂ`, the conjugate of the trace of an
   endomorphism of finite order `n` is the trace of its inverse `f ^ (n - 1)`.
+* `Module.End.map_conj_charpoly_eq_charpoly_pow_sub_one`: over `ℂ`, the complex conjugate of the
+  characteristic polynomial of an endomorphism of finite order `n` is the characteristic
+  polynomial of its inverse `f ^ (n - 1)`.
 * `Module.End.exists_eq_smul_of_norm_trace_eq_finrank`: over `ℂ`, an endomorphism of finite order
   whose trace has absolute value the dimension **is a scalar**, the scalar being a root of unity.
   The trace is the sum of `finrank ℂ V` many roots of unity, so that absolute value is the largest
@@ -301,6 +309,24 @@ theorem conj_trace_eq_trace_pow_sub_one {f : End ℂ V} {n : ℕ} (hn : n ≠ 0)
     exact inv_eq_of_mul_eq_one_right
       (by rw [← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.2 hn), hμ])
 
+/-- **Complex conjugation of the characteristic polynomial inverts the endomorphism.** If
+`f ^ n = 1` with `n ≠ 0`, then conjugating the coefficients of the characteristic polynomial of `f`
+gives the characteristic polynomial of its inverse `f ^ (n - 1)`. The traces of the powers of the
+two sides agree by `Module.End.conj_trace_eq_trace_pow_sub_one`, and over a field of
+characteristic zero these traces determine the characteristic polynomial. -/
+theorem map_conj_charpoly_eq_charpoly_pow_sub_one {f : End ℂ V} {n : ℕ} (hn : n ≠ 0)
+    (hf : f ^ n = 1) : f.charpoly.map (starRingEnd ℂ) = (f ^ (n - 1)).charpoly := by
+  let b := Module.finBasis ℂ V
+  rw [← LinearMap.charpoly_toMatrix f b, ← LinearMap.charpoly_toMatrix (f ^ (n - 1)) b,
+    ← Matrix.charpoly_map]
+  refine Matrix.charpoly_eq_of_trace_pow_eq rfl fun j _ _ ↦ ?_
+  have hj : (f ^ j) ^ n = 1 := by rw [← pow_mul, mul_comm, pow_mul, hf, one_pow]
+  have htr : starRingEnd ℂ (LinearMap.trace ℂ V (f ^ j)) =
+      LinearMap.trace ℂ V ((f ^ (n - 1)) ^ j) := by
+    rw [conj_trace_eq_trace_pow_sub_one hn hj, ← pow_mul, ← pow_mul, mul_comm]
+  simpa [← Matrix.map_pow, ← AddMonoidHom.map_trace, ← LinearMap.toMatrix_pow,
+    LinearMap.trace_eq_matrix_trace ℂ b] using htr
+
 /-- **An endomorphism of finite order whose trace has the largest possible absolute value is a
 scalar.** The eigenvalues of `f` are `n`-th roots of unity and the trace is their sum, weighted by
 the dimensions of the eigenspaces, which add up to `finrank ℂ V`. A sum of `finrank ℂ V` many unit
@@ -389,5 +415,22 @@ theorem trace_eq_finrank_iff {f : End ℂ V} {n : ℕ} (hn : n ≠ 0) (hf : f ^ 
   ⟨eq_one_of_trace_eq_finrank hn hf, fun h => by rw [h, LinearMap.trace_one]⟩
 
 end Complex
+
+end Module.End
+
+namespace Module.End
+
+public section
+
+/-- If `exp (2 π i r)` is an eigenvalue of `M` and `M ^ n = 1`, then `n * r` is an
+integer. The exponent may be zero, and no finite-dimensionality or semisimplicity is needed. -/
+theorem exists_int_eq_mul_of_hasEigenvalue_of_pow_eq_one {V : Type*} [AddCommGroup V]
+    [Module ℂ V] (M : Module.End ℂ V) (n : ℕ) (r : ℝ)
+    (hμ : M.HasEigenvalue (Complex.exp (2 * Real.pi * Complex.I * r)))
+    (hMt : M ^ n = 1) : ∃ z : ℤ, (n : ℝ) * r = z :=
+  Complex.exists_int_eq_mul_of_exp_two_pi_mul_I_pow_eq_one n r
+    (Module.End.pow_eq_one_of_hasEigenvalue hMt hμ)
+
+end
 
 end Module.End

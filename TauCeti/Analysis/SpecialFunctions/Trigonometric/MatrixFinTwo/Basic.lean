@@ -45,8 +45,10 @@ triangle group in `PSL(2, ℝ)`.
   `trace A ^ 2 = (2 cos (π / k)) ^ 2` with `2 ≤ k`, then the class of `A` has `k`-th power `1`.
 * `Matrix.SpecialLinearGroup.rotation`: the rotation matrix `!![cos θ, sin θ; -sin θ, cos θ]`;
   `rotation_zero`, `rotation_add` and `rotation_inv` make the family a one-parameter subgroup,
-  `continuous_rotation` a continuous one, and `pslMk_rotation_pi_div_two` identifies the class of
-  the quarter turn in `PSL(2, ℝ)` with `TauCeti.pslS`, and `trace_rotation_mul` gives the trace
+  and `continuous_rotation` makes it continuous. In `PSL(2, ℝ)`, `pslMk_rotation_pi_div_two`
+  identifies the quarter turn with `TauCeti.pslS`, and
+  `pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero` classifies rotations whose doubled angle
+  has zero sine. The formula `trace_rotation_mul` gives the trace
   `trace A cos θ + (A₁₀ - A₀₁) sin θ` of `rotation θ * A`.
 * `Matrix.SpecialLinearGroup.conjRotation`: the conjugated rotation matrix
   (`conjRotation_zero_right` identifies the unconjugated case with `rotation`), with its trace
@@ -271,6 +273,40 @@ theorem pslMk_rotation_pi_div_two : (↑(rotation (π / 2)) : PSL(2, ℝ)) = Tau
     ext i j
     fin_cases i <;> fin_cases j <;> simp [map_apply_coe, ModularGroup.coe_S]
   rw [h, ProjectiveSpecialLinearGroup.mk_neg, TauCeti.pslS_eq_mk]
+
+private theorem coe_rotation_eq_smul_rotation {φ ψ c : ℝ}
+    (hcos : Real.cos φ = c * Real.cos ψ) (hsin : Real.sin φ = c * Real.sin ψ) :
+    (rotation φ : Matrix (Fin 2) (Fin 2) ℝ) = c • (rotation ψ : Matrix (Fin 2) (Fin 2) ℝ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [coe_rotation, hcos, hsin, mul_neg]
+
+/-- A rotation whose doubled parameter has zero sine represents the identity or `TauCeti.pslS`
+in `PSL(2, ℝ)`. This is the rotation case split used for geodesics in
+[PaperLib](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Geometry/Hyperbolic/CollarInequality.lean#L348-L383). -/
+theorem pslMk_rotation_eq_one_or_pslS_of_sin_two_mul_eq_zero {φ : ℝ}
+    (hφ : Real.sin (2 * φ) = 0) :
+    (↑(rotation φ) : PSL(2, ℝ)) = 1 ∨ (↑(rotation φ) : PSL(2, ℝ)) = TauCeti.pslS := by
+  rw [Real.sin_two_mul, mul_assoc, mul_eq_zero, or_iff_right two_ne_zero, mul_eq_zero] at hφ
+  have same {ψ : ℝ} (hcos : Real.cos φ = Real.cos ψ) (hsin : Real.sin φ = Real.sin ψ) :
+      rotation φ = rotation ψ := Subtype.ext (by
+    simpa only [one_smul] using coe_rotation_eq_smul_rotation
+      (c := 1) (by simpa using hcos) (by simpa using hsin))
+  have opp {ψ : ℝ} (hcos : Real.cos φ = -Real.cos ψ) (hsin : Real.sin φ = -Real.sin ψ) :
+      rotation φ = -rotation ψ := Subtype.ext (by
+    simpa only [neg_one_smul, coe_neg] using coe_rotation_eq_smul_rotation
+      (c := -1) (by simpa using hcos) (by simpa using hsin))
+  rcases hφ with hs | hc
+  · left
+    rcases Real.sin_eq_zero_iff_cos_eq.mp hs with h | h
+    · rw [same (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
+        QuotientGroup.mk_one]
+    · rw [opp (ψ := 0) (by simpa using h) (by simpa using hs), rotation_zero,
+        ProjectiveSpecialLinearGroup.mk_neg, QuotientGroup.mk_one]
+  · right
+    rcases Real.cos_eq_zero_iff_sin_eq.mp hc with h | h
+    · rw [same (ψ := π / 2) (by simpa using hc) (by simpa using h), pslMk_rotation_pi_div_two]
+    · rw [opp (ψ := π / 2) (by simpa using hc) (by simpa using h),
+        ProjectiveSpecialLinearGroup.mk_neg, pslMk_rotation_pi_div_two]
 
 /-- The trace of the product of `rotation θ` with a `2 × 2` matrix `A`:
 `trace (R(θ) A) = trace A cos θ + (A₁₀ - A₀₁) sin θ`. -/

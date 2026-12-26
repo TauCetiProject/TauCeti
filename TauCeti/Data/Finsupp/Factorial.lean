@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+public import Mathlib.Data.Finsupp.Weight
+public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Factorial.Basic
 
 /-!
@@ -15,7 +17,8 @@ public import Mathlib.Data.Nat.Factorial.Basic
 Incrementing one coordinate of a finitely supported exponent vector changes only
 the factorial at that coordinate. The product of these factorials is nonzero in characteristic
 zero.
-It is positive in a nontrivial ordered semiring.
+It is positive in a nontrivial ordered semiring. Multiplied by the multinomial coefficient of
+the exponent vector, it is the factorial of the total degree.
 -/
 
 public section
@@ -52,5 +55,12 @@ theorem prod_factorial_pos {σ R : Type*} [CommSemiring R] [PartialOrder R]
     0 < d.prod fun _ n ↦ (n.factorial : R) := by
   rw [Finsupp.prod, ← Nat.cast_prod]
   exact Nat.cast_pos.2 (Finset.prod_pos fun _ _ ↦ Nat.factorial_pos _)
+
+/-- The product of the coordinate factorials times the multinomial coefficient is the factorial
+of the total degree. -/
+theorem prod_factorial_mul_multinomial {σ R : Type*} [CommSemiring R] (d : σ →₀ ℕ) :
+    (d.prod fun _ n ↦ (n.factorial : R)) * d.multinomial = (d.degree.factorial : R) := by
+  rw [Finsupp.prod, multinomial_eq, degree_apply, ← Nat.multinomial_spec, Nat.cast_mul,
+    Nat.cast_prod]
 
 end Finsupp

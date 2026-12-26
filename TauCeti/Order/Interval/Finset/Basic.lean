@@ -18,7 +18,8 @@ ray `(-∞, b]`, and the two pieces are disjoint whenever `a ≤ b`. Also record
 successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality decrease for nested
 closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`, and that an order embedding with order-connected
 range maps open intervals and intervals `Ico x y` onto intervals of the same kind. It also counts
-elements below a point and shows that this count separates points in different gaps of a finset.
+elements below a point and shows that this count separates points in different gaps of a finset,
+and records that a locally finite order with a top and a bottom element is finite.
 
 ## Main results
 
@@ -26,6 +27,8 @@ elements below a point and shows that this count separates points in different g
   from the intervening half-open interval.
 * `Finset.injOn_card_filter_lt_of_uIcc_subset_compl_imp_eq`: lower-cut counts distinguish
   points in different complementary intervals.
+* `Finset.Iio_one_eq_empty`, `Finset.Iio_zero_eq_empty`: there is nothing below a least element
+  `1` or `0`.
 * `Finset.Iio_disjoint_Icc`: `Finset.Iio a` and `Finset.Icc b c` are disjoint when `a ≤ b`.
 * `Finset.Iio_union_Icc_eq_Iic`: `Finset.Iio a ∪ Finset.Icc a b = Finset.Iic b` when `a ≤ b`.
 * `Finset.Icc_self_succ`: `Finset.Icc a (Order.succ a) = {a, Order.succ a}`.
@@ -35,6 +38,8 @@ elements below a point and shows that this count separates points in different g
 * `OrderEmbedding.map_Ioo`, `OrderEmbedding.map_Ico`: an order embedding with order-connected
   range maps `Finset.Ioo x y` onto `Finset.Ioo (e x) (e y)`, and likewise for `Finset.Ico`, the
   finite set forms of `OrderEmbedding.image_Ioo` and `OrderEmbedding.image_Ico`.
+* `Finite.of_locallyFiniteOrder_of_boundedOrder`: a locally finite order with a top and a bottom
+  element is finite.
 -/
 
 public section
@@ -42,6 +47,14 @@ public section
 namespace Finset
 
 variable {α : Type*}
+
+/-- If `1` is a least element, there is nothing below it.
+Without `IsBotOneClass`, the interval can be nonempty, as `Iio (1 : ℕ) = {0}`. -/
+@[to_additive (attr := simp) /-- If `0` is a least element, there is nothing below it.
+Without `IsBotZeroClass`, `Iio 0` can contain `1`, as in `Fin 2` with the order reversed. -/]
+theorem Iio_one_eq_empty [Preorder α] [LocallyFiniteOrderBot α] [One α] [IsBotOneClass α] :
+    Iio (1 : α) = ∅ :=
+  Iio_eq_empty.mpr isBot_one.isMin
 
 /-- If `s` has equally many elements below `x` and below `y`, then `Set.Ico x y`
 contains no element of `s`. -/
@@ -119,6 +132,10 @@ theorem _root_.OrderEmbedding.map_Ico {β : Type*} [Preorder β] [LocallyFiniteO
     (Ico x y).map e.toEmbedding = Ico (e x) (e y) := by
   rw [← coe_inj, coe_map, coe_Ico, coe_Ico]
   exact e.image_Ico he x y
+
+/-- A locally finite order with a top and a bottom element is finite. -/
+theorem _root_.Finite.of_locallyFiniteOrder_of_boundedOrder [BoundedOrder α] : Finite α :=
+  Set.finite_univ_iff.1 (Set.Icc_bot_top (α := α) ▸ Set.finite_Icc ⊥ ⊤)
 
 end Preorder
 

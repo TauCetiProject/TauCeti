@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.GrothendieckGroup.Abelian
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.CategoryTheory.Abelian.Subcategory
+public import Mathlib.CategoryTheory.Simple
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
@@ -51,6 +52,13 @@ structure StabilityFunction (C : Type u) [Category.{v} C] [Abelian C] [Essential
 namespace StabilityFunction
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
+
+/-- The central charge of an object vanishes exactly when the object is zero. -/
+@[simp]
+theorem centralCharge_eq_zero_iff (Z : StabilityFunction C) {X : C} :
+    Z.centralCharge (AbelianK0.of X) = 0 ↔ IsZero X :=
+  ⟨fun h => not_not.1 fun hX => (Z.arg_pos X hX).ne' (by rw [h, Complex.arg_zero]),
+    fun h => by rw [AbelianK0.of_eq_zero_of_isZero h, map_zero]⟩
 
 /-- The phase of an object is the argument of its central charge divided by `π`. -/
 noncomputable def phase (Z : StabilityFunction C) (X : C) : ℝ :=
@@ -109,6 +117,18 @@ theorem isSemistable_iff_of_iso (Z : StabilityFunction C) {X Y : C} (e : X ≅ Y
     rw [← Z.phase_eq_of_iso i]
     exact hA.phase_le_of_mono (m ≫ i.inv) hW
   exact ⟨transport e, transport e.symm⟩
+
+/-- Semistability is invariant under isomorphism. -/
+instance (Z : StabilityFunction C) : ObjectProperty.IsClosedUnderIsomorphisms Z.IsSemistable :=
+  ⟨fun e h => (Z.isSemistable_iff_of_iso e).1 h⟩
+
+/-- A simple object is semistable. -/
+theorem isSemistable_of_simple (Z : StabilityFunction C) (X : C) [Simple X] :
+    Z.IsSemistable X where
+  not_isZero := Simple.not_isZero X
+  phase_le_of_mono Y i _ hY := by
+    have : IsIso i := isIso_of_mono_of_ne_zero fun h => hY (IsZero.of_mono_eq_zero i h)
+    exact (Z.phase_eq_of_iso (asIso i)).le
 
 /-- In a short exact sequence with nonzero quotient, the subobject has phase at most that of
 the middle term if and only if the middle term has phase at most that of the quotient. -/

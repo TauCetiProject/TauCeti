@@ -279,6 +279,16 @@ def classifyingSpaceTwistedCohomologyIsoGroupCohomology (n : ℕ) :
     (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
     (isQuotientCoveringMap_classifyingSpaceProj G) k A N n
 
+/-- `classifyingSpaceTwistedCohomologyIsoGroupCohomology` specializes
+`IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology` to the orbit map of Milnor's
+countable join. -/
+theorem classifyingSpaceTwistedCohomologyIsoGroupCohomology_def (n : ℕ) :
+    classifyingSpaceTwistedCohomologyIsoGroupCohomology k A N n =
+      IsQuotientCoveringMap.twistedCohomologyIsoGroupCohomology (E := TopCat.of (universalGSpace G))
+        (p := TopCat.ofHom ⟨classifyingSpaceProj G, continuous_classifyingSpaceProj G⟩)
+        (isQuotientCoveringMap_classifyingSpaceProj G) k A N n :=
+  (rfl)
+
 variable {k A} {A' : Rep.{u} k G}
 
 /-- The morphism of local coefficient systems on Milnor's classifying space induced by a morphism

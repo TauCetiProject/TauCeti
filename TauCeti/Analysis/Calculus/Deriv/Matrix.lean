@@ -20,6 +20,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Instances.Matrix.Trace
 
 /-!
 # Differentiation of matrix curves
@@ -61,15 +62,10 @@ open scoped Matrix.Norms.Operator
 /-- The derivative of the trace of a matrix curve is the trace of its derivative. -/
 theorem HasDerivAt.matrix_trace {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
     {f : 𝕜 → Matrix ι ι 𝕜} {f' : Matrix ι ι 𝕜} {t : 𝕜} (hf : HasDerivAt f f' t) :
-    HasDerivAt (fun s ↦ (f s).trace) f'.trace t := by
-  let tr : Matrix ι ι 𝕜 →L[𝕜] 𝕜 :=
-    ⟨Matrix.traceLinearMap ι 𝕜 𝕜, continuous_id.matrix_trace⟩
-  have htr (A : Matrix ι ι 𝕜) : tr A = A.trace :=
-    (congrFun (ContinuousLinearMap.coe_mk' (Matrix.traceLinearMap ι 𝕜 𝕜)
-      continuous_id.matrix_trace) A).trans (Matrix.traceLinearMap_apply ι 𝕜 𝕜 A)
-  have h := tr.hasFDerivAt.comp_hasDerivAt t hf
-  exact (h.congr_deriv (htr f')).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun s ↦ (htr (f s)).symm)
+    HasDerivAt (fun s ↦ (f s).trace) f'.trace t :=
+  (((Matrix.traceCLM ι 𝕜 𝕜).hasFDerivAt.comp_hasDerivAt t hf).congr_deriv
+    (Matrix.traceCLM_apply 𝕜 f')).congr_of_eventuallyEq
+      (.of_forall fun s ↦ (Matrix.traceCLM_apply 𝕜 (f s)).symm)
 
 open scoped Matrix in
 /-- The derivative of the transpose of a matrix curve is the transpose of its derivative. -/
@@ -91,16 +87,35 @@ theorem HasDerivAt.matrix_inv {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [
   simpa only [Function.comp_def, neg_apply, ContinuousLinearMap.mulLeftRight_apply] using!
     (Matrix.hasFDerivAt_inv hdet).comp_hasDerivAt a hA
 
+/-- Product rule for the dot product of two vector curves within a set. -/
+theorem HasDerivWithinAt.dotProduct {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸]
+    [NormedAlgebra 𝕜 𝔸] [Fintype ι] {x y : 𝕜 → ι → 𝔸} {x' y' : ι → 𝔸}
+    {s : Set 𝕜} {t : 𝕜} (hx : HasDerivWithinAt x x' s t) (hy : HasDerivWithinAt y y' s t) :
+    HasDerivWithinAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') s t := by
+  unfold _root_.dotProduct
+  rw [← Finset.sum_add_distrib]
+  exact HasDerivWithinAt.fun_sum fun i _ ↦ (hasDerivWithinAt_pi.1 hx i).mul
+    (hasDerivWithinAt_pi.1 hy i)
+
 /-- **Product rule for the dot product** of two vector curves. -/
 theorem HasDerivAt.dotProduct {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [NormedRing 𝔸]
     [NormedAlgebra 𝕜 𝔸] [Fintype ι] {x y : 𝕜 → ι → 𝔸} {x' y' : ι → 𝔸} {t : 𝕜}
     (hx : HasDerivAt x x' t) (hy : HasDerivAt y y' t) :
-    HasDerivAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') t := by
-  unfold _root_.dotProduct
-  rw [← Finset.sum_add_distrib]
-  exact HasDerivAt.fun_sum fun i _ ↦ (hasDerivAt_pi.1 hx i).mul (hasDerivAt_pi.1 hy i)
+    HasDerivAt (fun τ ↦ x τ ⬝ᵥ y τ) (x' ⬝ᵥ y t + x t ⬝ᵥ y') t :=
+  (hx.hasDerivWithinAt.dotProduct hy.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 namespace Matrix
+
+/-- Product rule for matrix-vector multiplication within a set, with entrywise derivatives
+of the matrix curve. -/
+theorem hasDerivWithinAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNormedField 𝕜]
+    [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸] [Fintype ι] {A : 𝕜 → Matrix κ ι 𝔸}
+    {A' : Matrix κ ι 𝔸} {y : 𝕜 → ι → 𝔸} {y' : ι → 𝔸} {s : Set 𝕜} {t : 𝕜}
+    (hA : ∀ i j, HasDerivWithinAt (fun τ ↦ A τ i j) (A' i j) s t)
+    (hy : HasDerivWithinAt y y' s t) :
+    HasDerivWithinAt (fun τ ↦ A τ *ᵥ y τ) (A' *ᵥ y t + A t *ᵥ y') s t :=
+  hasDerivWithinAt_pi.2 fun i ↦ by
+    simpa only [mulVec, Pi.add_apply] using (hasDerivWithinAt_pi.2 fun j ↦ hA i j).dotProduct hy
 
 /-- **Product rule for `mulVec`.** If every entry of a matrix curve `A` has derivative given by
 the corresponding entry of `A'` at `t`, and the vector curve `y` has derivative `y'` there, then
@@ -110,8 +125,8 @@ theorem hasDerivAt_mulVec_of_entries {𝕜 𝔸 ι κ : Type*} [NontriviallyNorm
     {A' : Matrix κ ι 𝔸} {y : 𝕜 → ι → 𝔸} {y' : ι → 𝔸} {t : 𝕜}
     (hA : ∀ i j, HasDerivAt (fun τ ↦ A τ i j) (A' i j) t) (hy : HasDerivAt y y' t) :
     HasDerivAt (fun τ ↦ A τ *ᵥ y τ) (A' *ᵥ y t + A t *ᵥ y') t :=
-  hasDerivAt_pi.2 fun i ↦ by
-    simpa only [mulVec, Pi.add_apply] using (hasDerivAt_pi.2 fun j ↦ hA i j).dotProduct hy
+  (hasDerivWithinAt_mulVec_of_entries (fun i j ↦ (hA i j).hasDerivWithinAt)
+    hy.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 section QuadraticForm
 
@@ -119,13 +134,24 @@ variable {𝕜 𝔸 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
   {M : 𝕜 → Matrix ι ι 𝔸} {M' : Matrix ι ι 𝔸}
   {u : 𝕜 → ι → 𝔸} {u' : ι → 𝔸} {t : 𝕜}
 
+/-- The derivative within a set of a matrix quadratic form with varying coefficients and
+argument. -/
+theorem hasDerivWithinAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
+    {s : Set 𝕜} (hM : ∀ i j, HasDerivWithinAt (fun r ↦ M r i j) (M' i j) s t)
+    (hu : HasDerivWithinAt u u' s t) :
+    HasDerivWithinAt (fun r ↦ u r ⬝ᵥ (M r *ᵥ u r))
+      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) s t := by
+  simpa only [dotProduct_add, add_assoc] using
+    hu.dotProduct (hasDerivWithinAt_mulVec_of_entries hM hu)
+
 /-- The derivative of a matrix quadratic form with varying coefficients and argument. -/
 theorem hasDerivAt_dotProduct_mulVec_self_of_entries [NormedRing 𝔸] [NormedAlgebra 𝕜 𝔸]
     (hM : ∀ i j, HasDerivAt (fun s ↦ M s i j) (M' i j) t)
     (hu : HasDerivAt u u' t) :
     HasDerivAt (fun s ↦ u s ⬝ᵥ (M s *ᵥ u s))
-      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) t := by
-  simpa only [dotProduct_add, add_assoc] using hu.dotProduct (hasDerivAt_mulVec_of_entries hM hu)
+      (u' ⬝ᵥ (M t *ᵥ u t) + u t ⬝ᵥ (M' *ᵥ u t) + u t ⬝ᵥ (M t *ᵥ u')) t :=
+  (hasDerivWithinAt_dotProduct_mulVec_self_of_entries (fun i j ↦ (hM i j).hasDerivWithinAt)
+    hu.hasDerivWithinAt).hasDerivAt Filter.univ_mem
 
 /-- Symmetry combines the two terms from differentiating the argument of the quadratic form. -/
 theorem IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries [NormedCommRing 𝔸]

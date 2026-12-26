@@ -64,7 +64,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Complex.zpow_mul_conj_zpow_of_mem_sphere`: `z ^ k * conj (z ^ m) = z ^ (k - m)` for a point
   of `sphere (0 : ℂ) 1`, and `Complex.zpow_mul_conj_sub_eq_neg_of_mem_sphere`: there
   `z ^ k * conj a - a = -(z ^ k * conj (z ^ k * conj a - a))`.
-* `Circle.coe_mul_conj_self` and `Circle.conj_coe_mul_self`: `z * conj z = 1` and `conj z * z = 1`
+* `Circle.conj_coe_mul_self`: `conj z * z = 1`
   on the circle, `Circle.inv_conj_coe` and `Complex.inv_conj_eq_self_of_norm_eq_one`:
   `(conj z)⁻¹ = z` on the circle and for `‖z‖ = 1`,
   `Circle.add_mul_coe_eq_coe_mul_conj_mul_add`: `p + t u = u (conj u · p + t)`, and
@@ -81,7 +81,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
   integer multiple of `2π / n`.
 * `Circle.isOfFinOrder_exp_two_pi_mul_iff`: `exp (2π i x)` has finite order exactly when `x` is
-  rational.
+  rational, and `Circle.exists_not_isOfFinOrder`: the circle has a point of infinite order.
 * `Circle.denseRange_zpow_of_not_isOfFinOrder`: the integer powers of a point of infinite order are
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
@@ -287,6 +287,10 @@ theorem isOfFinOrder_exp_two_pi_mul_iff {x : ℝ} :
     rw [Rat.cast_def]
     field_simp
 
+/-- The circle group has a point of infinite order, for instance `exp (2π i √2)`. -/
+theorem exists_not_isOfFinOrder : ∃ c : Circle, ¬IsOfFinOrder c :=
+  ⟨exp (2 * Real.pi * √2), isOfFinOrder_exp_two_pi_mul_iff.not.2 (not_not.2 irrational_sqrt_two)⟩
+
 /-- **Irrational rotations have dense orbits.** The integer powers of a point of the circle of
 infinite order are dense in the circle. -/
 theorem denseRange_zpow_of_not_isOfFinOrder {c : Circle} (hc : ¬IsOfFinOrder c) :
@@ -358,13 +362,9 @@ theorem coe_inv_mul_sub_one (a b : Circle) :
     ((a⁻¹ * b : Circle) : ℂ) - 1 = ((a⁻¹ : Circle) : ℂ) * ((b : ℂ) - a) := by
   rw [mul_sub, ← coe_mul, ← coe_mul, inv_mul_cancel, coe_one]
 
-/-- A point of the unit circle times its conjugate is `1`. -/
-theorem coe_mul_conj_self (z : Circle) : (z : ℂ) * conj (z : ℂ) = 1 := by
-  rw [← coe_inv_eq_conj, ← coe_mul, mul_inv_cancel, coe_one]
-
 /-- The conjugate of a point of the unit circle times the point is `1`. -/
 theorem conj_coe_mul_self (z : Circle) : conj (z : ℂ) * z = 1 := by
-  rw [mul_comm, coe_mul_conj_self]
+  rw [mul_comm, coe_mul_conj]
 
 /-- A complex number of norm `1` is the inverse of its conjugate. -/
 theorem _root_.Complex.inv_conj_eq_self_of_norm_eq_one {z : ℂ} (h : ‖z‖ = 1) :

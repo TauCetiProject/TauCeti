@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.Fredholm
 public import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 public import TauCeti.Analysis.Normed.Operator.NormedAddGroupHom
 public import TauCeti.Analysis.Variational.QuadraticEnergy
+import TauCeti.Analysis.InnerProductSpace.Positive.Compact
 import TauCeti.Analysis.Normed.Operator.Coercive
 import TauCeti.Analysis.Normed.Operator.Compact.Orthonormal
 import TauCeti.Order.Northcott.Enumeration
@@ -44,11 +45,8 @@ Eigenspaces at *nonzero* eigenvalues are finite dimensional. The eigenspace at `
 of `S`, which is `(range J)ᗮ` and so can be infinite dimensional; it vanishes when `J` has dense
 range.
 
-Coercivity forces every variational eigenvalue to be positive, and quantitatively to be at
-least the coercivity constant whenever `J` is a contraction; this is the abstract form of the
-statement that the first eigenvalue of a Dirichlet problem is bounded below by the constant in
-the corresponding Poincaré inequality.  These estimates only need a real normed source and a
-seminormed inner-product target, without completeness of either space.
+Coercivity forces every variational eigenvalue to be positive.  This only needs a real normed
+source and a seminormed inner-product target, without completeness of either space.
 
 The kernel of `S` is the orthogonal complement of the range of `J`
 (`IsCoercive.ker_formSolutionOperator`), so dense range of `J` makes `S` injective.
@@ -79,9 +77,7 @@ eigenfunction.
   eigenvalue.
 * `IsCoercive.exists_ne_zero_forall_apply_eq_inv_norm_smul_inner`: the reciprocal of the norm
   of the solution operator is a variational eigenvalue.
-* `IsCoercive.pos_of_forall_apply_eq_smul_inner` and
-  `IsCoercive.le_of_forall_apply_eq_smul_inner`: positivity of a variational eigenvalue, and
-  the lower bound by the coercivity constant.
+* `IsCoercive.pos_of_forall_apply_eq_smul_inner`: positivity of a variational eigenvalue.
 * `IsCoercive.orthogonalComplement_iSup_eigenspaces_formSolutionOperator_eq_bot` and
   `IsCoercive.orthogonalComplement_iSup_eigenspaces_ne_zero_formSolutionOperator_eq_bot`: the
   eigenspaces of `S` have trivial orthogonal complement, and only the nonzero eigenvalues are
@@ -318,16 +314,9 @@ dense range. -/
 theorem ker_formSolutionOperator (hB : IsCoercive B) (J : V →L[ℝ] H) :
     LinearMap.ker (hB.formSolutionOperator J : H →ₗ[ℝ] H) =
       (LinearMap.range (J : V →ₗ[ℝ] H))ᗮ := by
-  ext h
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    formSolutionOperator_apply_eq_zero_iff hB J h, Submodule.mem_orthogonal]
-  constructor
-  · rintro hh - ⟨v, rfl⟩
-    rw [real_inner_comm]
-    exact hh v
-  · intro hh v
-    rw [real_inner_comm]
-    exact hh (J v) ⟨v, rfl⟩
+  rw [hB.formSolutionOperator_eq J hB.isUnit_continuousLinearMapOfBilin]
+  exact InnerProductSpace.ker_formSolutionOperator B _
+    (fun u hu ↦ by_contra fun hne ↦ (hB.apply_self_pos hne).ne' hu) J
 
 /-- With `J` of dense range, `0` is not an eigenvalue of the solution operator. -/
 theorem eigenspace_formSolutionOperator_zero_eq_bot (hB : IsCoercive B) {J : V →L[ℝ] H}
@@ -348,19 +337,9 @@ theorem formSolutionOperator_injective (hB : IsCoercive B) {J : V →L[ℝ] H} (
 /-- When `H` is complete and `J` has dense range, the solution operator has dense range. -/
 theorem denseRange_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B) {J : V →L[ℝ] H}
     (hJ : DenseRange J) : DenseRange (hB.formSolutionOperator J) := by
-  have horth : (LinearMap.range (hB.formSolutionOperator J : H →ₗ[ℝ] H))ᗮ = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun g hg => ?_
-    have hself : ⟪g, hB.formSolutionOperator J g⟫_ℝ = 0 := by
-      rw [real_inner_comm]
-      exact (Submodule.mem_orthogonal _ _).1 hg _ (LinearMap.mem_range_self _ g)
-    rw [inner_formSolutionOperator_self] at hself
-    have hw : hB.formSolutionMap J g = 0 := by
-      by_contra hne
-      exact (hB.apply_self_pos hne).ne' hself
-    refine (injective_iff_map_eq_zero _).1 (hB.formSolutionOperator_injective hJ) g ?_
-    rw [formSolutionOperator_apply, hw, map_zero]
-  simpa [DenseRange, LinearMap.coe_range] using Submodule.dense_iff_topologicalClosure_eq_top.2
-    (Submodule.topologicalClosure_eq_top_iff.2 horth)
+  rw [hB.formSolutionOperator_eq J hB.isUnit_continuousLinearMapOfBilin]
+  exact InnerProductSpace.denseRange_formSolutionOperator B _
+    (fun u hu ↦ by_contra fun hne ↦ (hB.apply_self_pos hne).ne' hu) hJ
 
 /-- When `H` is complete, `I + S` is invertible for the solution operator `S`. -/
 theorem isUnit_one_add_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B)
@@ -384,24 +363,6 @@ theorem pos_of_forall_apply_eq_smul_inner (hB : IsCoercive B) (J : V →L[ℝ] H
   have henergy := hB.apply_self_pos hu
   rw [heq u] at henergy
   exact pos_of_mul_pos_left henergy real_inner_self_nonneg
-
-/-- **A variational eigenvalue is at least the coercivity constant**, when `J` is a
-contraction.  For the Dirichlet problem this is the statement that the first eigenvalue is
-bounded below by the constant appearing in the Poincaré inequality. -/
-theorem le_of_forall_apply_eq_smul_inner (hB : IsCoercive B) {J : V →L[ℝ] H} {C : ℝ}
-    (hlower : ∀ w : V, C * ‖w‖ ^ 2 ≤ B w w) (hJ : ∀ w : V, ‖J w‖ ≤ ‖w‖) {kappa : ℝ} {u : V}
-    (hu : u ≠ 0) (heq : ∀ v : V, B u v = kappa * ⟪J u, J v⟫_ℝ) : C ≤ kappa := by
-  have hkappa : 0 < kappa := hB.pos_of_forall_apply_eq_smul_inner J hu heq
-  have hpos : 0 < ‖u‖ := norm_pos_iff.mpr hu
-  have hself : B u u = kappa * ‖J u‖ ^ 2 := by
-    rw [heq u, real_inner_self_eq_norm_sq]
-  have hJu : ‖J u‖ ^ 2 ≤ ‖u‖ ^ 2 := by
-    have := hJ u
-    nlinarith [norm_nonneg (J u)]
-  have hstep : kappa * ‖J u‖ ^ 2 ≤ kappa * ‖u‖ ^ 2 :=
-    mul_le_mul_of_nonneg_left hJu hkappa.le
-  have hsq : 0 < ‖u‖ ^ 2 := by positivity
-  exact le_of_mul_le_mul_right (by linarith [hlower u]) hsq
 
 /-- **A variational eigenfunction has nonzero image in `H`.**  If `J u` vanished, the
 eigenvalue equation would make the energy of `u` vanish too, which coercivity forbids for
@@ -490,33 +451,15 @@ private theorem exists_ne_zero_forall_apply_eq_inv_norm_smul_inner_of_completeSp
     (hJne : J ≠ 0) :
     ∃ u : V, u ≠ 0 ∧
       ∀ v : V, B u v = ‖hB.formSolutionOperator J‖⁻¹ * ⟪J u, J v⟫_ℝ := by
-  obtain ⟨w, hw⟩ : ∃ w : V, J w ≠ 0 := by
-    simpa only [zero_apply] using DFunLike.ne_iff.mp hJne
-  have _ : Nontrivial H := nontrivial_of_ne (J w) 0 hw
   set S := hB.formSolutionOperator J with hS
-  have hSne : S ≠ 0 := by
-    rw [hS]
-    exact hB.formSolutionOperator_ne_zero hJne
-  have hnorm_pos : 0 < ‖S‖ := norm_pos_iff.mpr hSne
-  have hcompact : IsCompactOperator S := hB.isCompactOperator_formSolutionOperator hJ
-  have hsym : LinearMap.IsSymmetric (S : H →ₗ[ℝ] H) :=
-    hB.isSymmetric_formSolutionOperator J hsymm
-  have hnorm_or_neg : ‖S‖ ∈ spectrum ℝ S ∨ -‖S‖ ∈ spectrum ℝ S := by
-    simp_rw [spectrum, Set.mem_compl_iff]
-    by_contra! h
-    obtain ⟨d, hd, hle⟩ := S.abs_rayleighQuotient_le_of_norm_mem_resolventSet h.1 h.2
-    have hsup := ciSup_le hle
-    have heq := ContinuousLinearMap.norm_eq_iSup_rayleighQuotient S hsym
-    linarith
-  have hnorm_mem : ‖S‖ ∈ spectrum ℝ S := hnorm_or_neg.resolve_right fun hneg => by
-    have hneg_eigen : HasEigenvalue (S : H →ₗ[ℝ] H) (-‖S‖) :=
-      (hcompact.hasEigenvalue_iff_mem_spectrum (neg_ne_zero.mpr hnorm_pos.ne')).mpr hneg
-    have hnonneg : 0 ≤ -‖S‖ := eigenvalue_nonneg_of_nonneg hneg_eigen fun f => by
-      simpa [hS] using hB.inner_formSolutionOperator_self_nonneg J f
-    linarith
+  have hSne : S ≠ 0 := hB.formSolutionOperator_ne_zero hJne
+  have hpos : S.IsPositive := S.isPositive_iff.2
+    ⟨hB.isSymmetric_formSolutionOperator J hsymm, fun f ↦ by
+      rw [real_inner_comm]
+      exact hB.inner_formSolutionOperator_self_nonneg J f⟩
   have hnorm_eigen : HasEigenvalue (S : H →ₗ[ℝ] H) ‖S‖ :=
-    (hcompact.hasEigenvalue_iff_mem_spectrum hnorm_pos.ne').mpr hnorm_mem
-  refine (hB.hasEigenvalue_formSolutionOperator_iff J (inv_ne_zero hnorm_pos.ne')).mp ?_
+    hpos.hasEigenvalue_norm_of_isCompactOperator (hB.isCompactOperator_formSolutionOperator hJ) hSne
+  refine (hB.hasEigenvalue_formSolutionOperator_iff J (inv_ne_zero (norm_ne_zero_iff.2 hSne))).mp ?_
   simpa only [hS, inv_inv] using hnorm_eigen
 
 /-- **The reciprocal of the norm of the solution operator is a variational eigenvalue.**

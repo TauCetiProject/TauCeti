@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Clifford
+public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
 
 /-!
 # The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible
+
+Clifford multiplication is also shown to be a smooth bundle map.
 
 Let `E → X` be a smooth Riemannian vector bundle of rank four with a smooth `Spinᶜ` structure `s`,
 whose principal `Spinᶜ(4)`-bundle `P` carries a smooth frame map to the orthonormal frames of `E`.
@@ -25,6 +28,12 @@ Clifford multiplication `c(v) : W^ε → W^{-ε}` of the vectors of `E`
 
 (`TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`).
 
+The same identification of the vectors of `E` with `P ×_{Spinᶜ(4)} ℝ⁴`, which is smooth through the
+frame map (`TauCeti.SpinCStructure.contMDiff_totalSpace_equivOfEquivariant_symm`), shows that
+Clifford multiplication `x ↦ c_x` is a smooth section of `Hom(E, Hom(W^ε, W^{-ε}))`
+(`TauCeti.SpinCStructure.contMDiff_cliffordMulL`). This is the smoothness of the symbol that the
+calculus of the Dirac operator `∑ᵢ c(eᵢ) ∇^ω_{eᵢ}` asks of Clifford multiplication.
+
 This is the rank-four case of the Clifford compatibility of `Spinᶜ` connections in every rank,
 `TauCeti.SpinCStructure.covariantDerivative_bilinearMap_connectionForm`, which is stated for vectors
 modelled on `ℝⁿ` with `Spinᶜ(n)` acting through its rotation part `π : Spinᶜ(n) → O(n)`. The
@@ -38,11 +47,11 @@ of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`.
 
 ## Main results
 
-* `TauCeti.SpinCStructure.vectorRepresentation_apply_repr_symm`: the vector representation of
-  `Spinᶜ(4)` on `V` is the rotation part `π : Spinᶜ(4) → O(4)` read in the coordinates of `b`.
 * `TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`: the `Spinᶜ` connection
   on the half-spinor bundles satisfies the Leibniz rule for Clifford multiplication by the vectors
   of `E` and the metric connection on `E`.
+* `TauCeti.SpinCStructure.contMDiff_cliffordMulL`: Clifford multiplication is a smooth section of
+  `Hom(E, Hom(W^ε, W^{-ε}))`.
 
 ## References
 
@@ -84,22 +93,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fact (fin
   {Q : QuadraticForm ℝ V} {o : Orientation ℝ V (Fin 4)} {hQ : ∀ v, Q v = -‖v‖ ^ 2}
   {b : OrthonormalBasis (Fin 4) ℝ V}
 
-/-! ### The vector representation in coordinates -/
-
-omit [Fact (finrank ℝ V = 4)] in
-/-- **The vector representation in the coordinates of `b`.** The rotation `π(g)` of `V` by
-`g ∈ Spinᶜ(4)`, read through the orthonormal basis `b`, is the rotation part
-`π : Spinᶜ(4) → O(4)` of `g` acting on the coordinates: `π(g) (b⁻¹ w) = b⁻¹ (π(g) w)`. -/
-theorem vectorRepresentation_apply_repr_symm (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) :
-    vectorRepresentation hQ b g (b.repr.symm w) =
-      b.repr.symm ((rot g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w) := by
-  have h := b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ hpos (b.ne_zero_of_neg_norm_sq hQ) g
-    w.ofLp
-  rw [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
-    OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm, WithLp.toLp_ofLp] at h
-  simp [coe_realCliffordSpecialOrthogonalToOrthogonal_realToSpecialOrthogonalRange_apply,
-    vectorRepresentation_apply, h]
-
 /-! ### Clifford multiplication in the coordinates of the frames -/
 
 section Connection
@@ -131,11 +124,11 @@ equivariant for the rotation part of `Spinᶜ(4)`. -/
 private theorem repr_symm_smul (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) :
     ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).symm (g • w) =
       g • ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).symm w := by
-  apply (VectorModel.toVector (hQ := hQ) (b := b)).injective
-  rw [VectorModel.toVector_smul]
-  simp only [LinearIsometryEquiv.symm_trans, LinearIsometryEquiv.trans_apply,
+  rw [LinearIsometryEquiv.symm_apply_eq, LinearIsometryEquiv.trans_apply,
+    VectorModel.repr_toVector_smul, ← LinearIsometryEquiv.trans_apply,
     LinearIsometryEquiv.apply_symm_apply]
-  exact (vectorRepresentation_apply_repr_symm g w).symm
+  -- `g` acts on `ℝ⁴` through its rotation part by definition of `rotationAction`.
+  rfl
 
 variable (o hQ b ρ hρ) in
 /-- Model Clifford multiplication `c(b⁻¹ w) ψ` of the coordinates `w ∈ ℝ⁴` of a vector in the
@@ -232,6 +225,36 @@ theorem covariantDerivative_cliffordMul_connectionForm (hcov : cov.IsMetricCompa
     (cliffordMulCoord o hQ b ρ hρ hε) (cliffordMulCoord_smul_smul hε) hY hψ X
   rw [← cliffordMul_eq_bilinearMap, ← cliffordMul_eq_bilinearMap] at h
   rwa [funext fun y ↦ cliffordMul_eq_bilinearMap s hε (Y y) (ψ y)]
+
+
+omit [SigmaCompactSpace B] in
+include hs in
+/-- **Clifford multiplication is a smooth bundle map.** For a smooth `Spinᶜ` structure on the
+smooth Riemannian bundle `E`, Clifford multiplication `x ↦ c_x`, `c_x(v) ψ = c(v) ψ` for `v ∈ E x`
+and `ψ ∈ W^ε_x` (`TauCeti.SpinCStructure.cliffordMulL`), is a smooth section of the bundle
+`Hom(E, Hom(W^ε, W^{ε'}))`, `ε' = -ε`. -/
+theorem contMDiff_cliffordMulL (hε : ε' = -ε) :
+    ContMDiff IB
+      (IB.prod 𝓘(ℝ, F →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε')) ∞
+      (fun x ↦ TotalSpace.mk'
+        (F →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε →L[ℝ] o.HalfSpinModel hQ b ρ hρ ε')
+        (E := fun y ↦ E y →L[ℝ] s.halfSpinorBundle o hQ b ρ hρ ε y →L[ℝ]
+          s.halfSpinorBundle o hQ b ρ hρ ε' y) x (s.cliffordMulL o hQ b ρ hρ hε x)) := by
+  rw [TauCeti.Manifold.contMDiff_hom_iff]
+  intro Y hY
+  -- `c(Y) = β(Ψ Y, -)` for the descent of model Clifford multiplication `β` in coordinates, and
+  -- `Ψ Y` is a smooth section of `P ×_{Spinᶜ(4)} ℝ⁴`.
+  have hΨ : ContMDiff IB (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) ∞
+      (fun y ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin 4)) y
+        ((AssociatedBundle.equivOfEquivariant rot s.frameFiber s.frameFiber_op_smul
+          (fun _ _ ↦ rfl) y).symm
+          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm (Y y)))) :=
+    (contMDiff_totalSpace_equivOfEquivariant_symm s hs (fun _ _ ↦ rfl)).comp hY
+  refine (hΨ.associatedBundleBilinearMapLeft (cliffordMulCoord o hQ b ρ hρ hε)
+    (cliffordMulCoord_smul_smul hε)).congr fun y ↦ ?_
+  congr 1
+  ext φ
+  rw [cliffordMulL_apply_apply, cliffordMul_eq_bilinearMap]
 
 end Connection
 

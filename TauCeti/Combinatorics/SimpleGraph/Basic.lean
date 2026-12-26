@@ -10,24 +10,37 @@ public import Mathlib.Combinatorics.SimpleGraph.Basic
 /-!
 # Basic lemmas for simple graphs
 
-This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with round-trip identities for
+This file supplements `Mathlib.Combinatorics.SimpleGraph.Basic` with properties of
 `SimpleGraph.fromRel` and characterizations of adjacency and edge sets for the symmetric difference
 `G₁ ∆ G₂` of two simple graphs. It also identifies complete-graph edges with two-element
 finite sets.
 
 ## Main results
 
+* `SimpleGraph.lt_iff_lt_of_adj`: on a graph with linearly ordered vertices, a labelling that
+  increases along every edge keeps the order of the endpoints of every edge.
 * `SimpleGraph.topEdgeSetEquivFinsetCardTwo`: complete-graph edges correspond to two-element
   finite sets.
 
+* `SimpleGraph.fromRel_monotone`: inclusion of relations gives inclusion of their graphs.
+* `Std.Symm.fromRel_adj` and `Std.Symm.fromEdgeSet_fromRel`: for symmetric relations,
+  adjacency means being related and distinct, and the unordered pairs give the same graph.
+  For setoids, `Setoid.fromRel_adj`, `Setoid.fromRel_bot` and `Setoid.fromRel_top` simplify
+  adjacency and the graphs of the discrete and indiscrete partitions.
 * `SimpleGraph.fromRel_adj_self` and `SimpleGraph.fromRel_ite_ne_one`: recovering a simple graph
   from its own adjacency relation or from a `{1, t}` edge indicator (`t ≠ 1`) via
   `SimpleGraph.fromRel`.
 * `SimpleGraph.symmDiff_adj` and `SimpleGraph.edgeSet_symmDiff`: adjacency in `G₁ ∆ G₂` is given by
   `Xor`, and `(G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet`.
+* `SimpleGraph.neighborSet_ne_singleton_self` and
+  `SimpleGraph.IsIsolated.neighborSet_ne_singleton`: no vertex is its own only neighbour, and no
+  vertex has an isolated vertex as its only neighbour.
 * `SimpleGraph.neighborTraces G A`: the subsets `{a ∈ A | G.Adj b a}` of a finite set `A`, for `b`
   a vertex of the whole graph, with `SimpleGraph.mem_neighborTraces` and the restriction law
   `SimpleGraph.image_inter_neighborTraces`.
+* `SimpleGraph.coe_image_mk_subset_edgeSet` and `SimpleGraph.disjoint_coe_image_mk_edgeSet`: the
+  pairs `s(u, x)` with `x ∈ X` are all edges, or none is one, exactly when `u` is adjacent to all,
+  or to none, of the vertices of `X`.
 -/
 
 public section
@@ -35,6 +48,14 @@ public section
 open scoped symmDiff
 
 namespace SimpleGraph
+
+/-- On a graph with linearly ordered vertices, a labelling that increases along every edge, from
+the smaller endpoint to the larger, keeps the order of the endpoints of every edge. -/
+theorem lt_iff_lt_of_adj {V : Type*} [LinearOrder V] {H : SimpleGraph V} {α : Type*} [LT α]
+    [Std.Asymm (α := α) (· < ·)] {f : V → α} (hf : ∀ i k, i < k → H.Adj i k → f i < f k)
+    {i k : V} (h : H.Adj i k) : f i < f k ↔ i < k :=
+  ⟨fun hik ↦ h.ne.lt_or_gt.resolve_right fun hki ↦ asymm (hf k i hki h.symm) hik,
+    fun hik ↦ hf i k hik h⟩
 
 variable {V : Type*}
 
@@ -70,6 +91,40 @@ theorem topEdgeSetEquivFinsetCardTwo_symm_apply_pair [DecidableEq V] {x y : V} (
     (topEdgeSetEquivFinsetCardTwo V).symm ⟨{x, y}, Finset.card_pair hxy⟩ = ⟨s(x, y), hxy⟩ := by
   rw [Equiv.symm_apply_eq, topEdgeSetEquivFinsetCardTwo_apply_mk]
 
+/-- Enlarging a binary relation can only add edges to its graph. -/
+@[gcongr]
+theorem fromRel_monotone : Monotone (fromRel (V := V)) := by
+  intro r s h
+  simp only [le_iff_adj, fromRel_adj]
+  exact fun u v huv ↦ ⟨huv.1, huv.2.imp (h u v) (h v u)⟩
+
+/-- For a symmetric relation, adjacent vertices are precisely distinct related vertices. -/
+theorem _root_.Std.Symm.fromRel_adj {r : V → V → Prop} (sym : Std.Symm r) {u v : V} :
+    (fromRel r).Adj u v ↔ r u v ∧ u ≠ v := by
+  rw [SimpleGraph.fromRel_adj, or_iff_left_of_imp (sym.symm v u), and_comm]
+
+-- Keep this rewrite explicit so simp can still apply edgeSet_fromEdgeSet and the order rules.
+/-- The unordered pairs of a symmetric relation give the same graph as the relation itself. -/
+theorem _root_.Std.Symm.fromEdgeSet_fromRel {r : V → V → Prop} (sym : Std.Symm r) :
+    fromEdgeSet (Sym2.fromRel sym) = fromRel r := by
+  ext
+  rw [fromEdgeSet_adj, Sym2.fromRel_prop, sym.fromRel_adj]
+
+/-- Two vertices are adjacent in the graph of a setoid exactly when distinct and related. -/
+@[simp↓] theorem _root_.Setoid.fromRel_adj (r : Setoid V) {u v : V} :
+    (fromRel r).Adj u v ↔ r u v ∧ u ≠ v :=
+  r.iseqv.stdSymm.fromRel_adj
+
+/-- The discrete partition gives the empty graph. -/
+@[simp↓] theorem _root_.Setoid.fromRel_bot : fromRel (⊥ : Setoid V) = ⊥ := by
+  ext
+  simp
+
+/-- The indiscrete partition gives the complete graph. -/
+@[simp↓] theorem _root_.Setoid.fromRel_top : fromRel (⊤ : Setoid V) = ⊤ := by
+  ext
+  simp
+
 /-- Constructing a simple graph via `SimpleGraph.fromRel` from its own adjacency relation recovers
 the graph. -/
 @[simp]
@@ -96,6 +151,16 @@ theorem symmDiff_adj (G₁ G₂ : SimpleGraph V) (u v : V) :
 theorem edgeSet_symmDiff (G₁ G₂ : SimpleGraph V) :
     (G₁ ∆ G₂).edgeSet = G₁.edgeSet ∆ G₂.edgeSet := by
   simp only [symmDiff_def, edgeSet_sup, edgeSet_sdiff]
+
+/-- No vertex is its own only neighbour. -/
+@[simp]
+theorem neighborSet_ne_singleton_self (G : SimpleGraph V) (v : V) : G.neighborSet v ≠ {v} :=
+  fun h ↦ G.notMem_neighborSet_self (h ▸ Set.mem_singleton v)
+
+/-- No vertex has an isolated vertex as its only neighbour. -/
+theorem IsIsolated.neighborSet_ne_singleton {G : SimpleGraph V} {v : V} (h : G.IsIsolated v)
+    (w : V) : G.neighborSet w ≠ {v} := fun hw ↦
+  h w ((G.mem_neighborSet w v).1 (by rw [hw]; exact Set.mem_singleton v)).symm
 
 /-! ### Neighbourhood traces -/
 
@@ -152,5 +217,23 @@ theorem image_inter_neighborTraces [DecidableEq V] {A s : Finset V} (hs : s ⊆ 
     rw [key b _ (fun a ↦ Finset.mem_filter), hb]
 
 end NeighborTraces
+
+section Star
+
+variable [DecidableEq V] {G : SimpleGraph V} {u : V} {X : Finset V}
+
+/-- The pairs joining `u` to the vertices of `X` are all edges exactly when `u` is adjacent to
+every vertex of `X`. -/
+theorem coe_image_mk_subset_edgeSet :
+    (X.image (s(u, ·)) : Set (Sym2 V)) ⊆ G.edgeSet ↔ ∀ x ∈ X, G.Adj u x := by
+  simp [Set.subset_def]
+
+/-- No pair joining `u` to a vertex of `X` is an edge exactly when `u` is adjacent to no vertex
+of `X`. -/
+theorem disjoint_coe_image_mk_edgeSet :
+    Disjoint (X.image (s(u, ·)) : Set (Sym2 V)) G.edgeSet ↔ ∀ x ∈ X, ¬ G.Adj u x := by
+  simp [Set.disjoint_left]
+
+end Star
 
 end SimpleGraph

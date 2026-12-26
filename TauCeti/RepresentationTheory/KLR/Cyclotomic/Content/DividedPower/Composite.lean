@@ -79,6 +79,21 @@ theorem nonempty_iso_directSumObj_gradedColorRestrictionPow (m : ℕ)
   obtain ⟨Φ, -⟩ := h M
   exact ⟨(gradedColorRestrictionPowIso P Λ β i m).app M ≪≫ Φ⟩
 
+/-- The divided-power splitting of the actual iterated restriction functor `Eᵢ^m`
+commutes with every graded module map, with the normalized quantum-factorial shifts. -/
+theorem exists_natural_iso_directSumObj_gradedColorRestrictionPow (m : ℕ) :
+    ∃ E : ∀ M : GradedModuleCat.{v} (contentGradedPiece P Λ
+        (n := β.degree + (Finsupp.single i m).degree) (β + Finsupp.single i m)),
+      (gradedColorRestrictionPow P Λ β i m).obj M ≅
+        directSumObj (fun a : ArtinExponent (Finsupp.single i m).degree ↦
+          ((gradedDividedPowerRestriction P Λ β i m).obj M).shiftObj
+            ((A.symmetrizer i : ℤ) * (2 * ∑ r, (a r : ℤ) - m.choose 2))),
+      ∀ M N (f : M ⟶ N) x a,
+        (E N).hom.hom (((gradedColorRestrictionPow P Λ β i m).map f).hom x) a =
+          ((gradedDividedPowerRestriction P Λ β i m).map f).hom ((E M).hom.hom x a) := by
+  exact (gradedColorRestrictionPowIso P Λ β i m).exists_iso_directSumObj
+    (exists_natural_iso_directSumObj_gradedDividedPowerRestriction P Λ β i m)
+
 end CyclotomicQuiverHeckeAlgebra
 
 end TauCeti.KLR

@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Norms and basic inequalities for averages
@@ -70,6 +71,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   everywhere inequality.
 * `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
   integrable function adds `c` to its average.
+* `ContinuousOn.setAverage_pos_of_mem_closure_interior`: a real function continuous, almost
+  everywhere nonnegative and integrable on a set of finite measure, and positive at one of its
+  points adherent to the interior of the set, has positive average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
 * `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
@@ -103,7 +107,11 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `TauCeti.laverage_const_mul`: a finite constant factor comes out of the lower average.
 * `TauCeti.setLAverage_add_const`: a constant term comes out of the lower average over a set of
   finite nonzero measure.
+* `TauCeti.setLAverage_ne_zero_of_ae_pos`: the lower average of an a.e. positive measurable
+  function over a set of finite nonzero measure is nonzero.
 * `TauCeti.laverage_enorm_add_le`: the lower average of the extended norm is subadditive.
+* `TauCeti.laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ`
+  seminorm for the normalized measure.
 * `TauCeti.laverage_rpow_enorm_rpow_inv_eq`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ` seminorm divided by
   the `p`-th root of the total mass.
 * `TauCeti.setLAverage_enorm_sq_le_of_setIntegral_le`: an estimate between Bochner integrals of
@@ -225,6 +233,19 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
+/-- A real function continuous, almost everywhere nonnegative and integrable on a set `s` of
+finite measure has positive average over `s` once it is positive at a point of `s` adherent to
+the interior of `s`, as is every point of an open set. -/
+theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
+    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
+    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
+    (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
+  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
+    (measure_mono interior_subset)
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ.ne' hfin)) hint
+
 end Mono
 
 section ConstAdd
@@ -328,6 +349,16 @@ section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- If a function takes values in a closed interval almost everywhere for a finite
+nonzero measure, its average belongs to that interval. -/
+theorem laverage_mem_Icc
+    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, g x ∈ Set.Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Set.Icc a b := by
+  constructor
+  · exact (laverage_const (μ := μ) a).symm.trans_le
+      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
+  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
+
 /-- A finite constant factor comes out of the lower average, as it does out of the average
 (`MeasureTheory.average_const_mul`). -/
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :
@@ -352,6 +383,16 @@ theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞)
   rw [setLAverage_eq, setLAverage_eq, lintegral_add_right _ measurable_const, setLIntegral_const,
     ENNReal.add_div, ENNReal.mul_div_cancel_right hs0 hs]
 
+/-- The lower average of an a.e. positive measurable function over a set of finite nonzero measure
+is nonzero. -/
+theorem setLAverage_ne_zero_of_ae_pos {s : Set X} {f : X → ℝ≥0∞}
+    (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (hf : AEMeasurable f (μ.restrict s))
+    (hpos : ∀ᵐ x ∂(μ.restrict s), 0 < f x) : ⨍⁻ x in s, f x ∂μ ≠ 0 := by
+  rw [setLAverage_eq, ENNReal.div_ne_zero]
+  refine ⟨?_, hs⟩
+  have hlt := lintegral_strict_mono (Measure.restrict_eq_zero.not.mpr hs0) hf (by simp) hpos
+  simpa using hlt.ne'
+
 /-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
 be measurable. -/
 theorem laverage_enorm_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
@@ -361,13 +402,21 @@ theorem laverage_enorm_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMo
   gcongr with x
   exact eNorm_add_le (g x) (h x)
 
+/-- For `0 < p < ∞` and an a.e. strongly measurable `f`, the `p`-th root of the lower average of
+`‖f‖ₑ ^ p` is the `Lᵖ` seminorm of `f` for the normalized measure `(μ univ)⁻¹ • μ`. -/
+theorem laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure {F : Type*} [TopologicalSpace F]
+    [ENorm F] {f : X → F} {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
+    (⨍⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ = eLpNorm f p ((μ Set.univ)⁻¹ • μ) := by
+  rw [laverage_eq', eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp (hf.smul_measure _), one_div]
+
 /-- For `0 < p < ∞`, the `p`-th root of the lower average of `‖f‖ₑ ^ p` is the `Lᵖ` seminorm of
 `f` divided by the `p`-th root of the total mass. -/
-theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [NormedAddCommGroup F] {f : X → F}
+theorem laverage_rpow_enorm_rpow_inv_eq {F : Type*} [TopologicalSpace F] [ENorm F] {f : X → F}
     {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) (hf : AEStronglyMeasurable f μ) :
     (⨍⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ p.toReal⁻¹ = eLpNorm f p μ / μ Set.univ ^ p.toReal⁻¹ := by
-  rw [laverage_eq, ENNReal.div_rpow_of_nonneg _ _ (inv_nonneg.2 ENNReal.toReal_nonneg),
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hf, one_div]
+  rw [laverage_rpow_enorm_rpow_inv_eq_eLpNorm_smul_measure hp0 hp hf,
+    eLpNorm_smul_measure_of_ne_zero_of_ne_top hp0 hp, smul_eq_mul, one_div, ENNReal.toReal_inv,
+    ENNReal.inv_rpow, ENNReal.div_eq_inv_mul]
 
 /-- An estimate `∫_s ‖g‖² ≤ α ∫_t ‖f‖² + β ∫_t ‖G‖²` between Bochner integrals, read as one
 between averages in `ℝ≥0∞`, when the measure of `t` is finite and `k` times that of `s`. -/

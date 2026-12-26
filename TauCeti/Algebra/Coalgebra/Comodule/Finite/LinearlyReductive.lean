@@ -5,9 +5,10 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.CategoryTheory.Retract
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
-public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.MatrixCoefficient
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Splitting
 
 /-!
 # Linear reductivity and split exact sequences
@@ -16,7 +17,14 @@ A finite-dimensional comodule is completely reducible if and only if every monom
 into it splits. Consequently a coalgebra is linearly reductive if and only if every short
 exact sequence of finite-dimensional comodules splits. For coordinate Hopf algebras, this
 identifies the invariant-complement definition of linear reductivity with its categorical
-formulation in the rational representation category.
+formulation in the rational representation category. In particular all monomorphisms of
+finite-dimensional comodules over a linearly reductive coalgebra split
+(`TauCeti.Coalgebra.IsLinearlyReductive.splitMonoCategory`), and every subquotient of a completely
+reducible finite comodule is a retract of it
+(`TauCeti.FGComoduleCat.nonempty_retract_of_isCompletelyReducible`). So a
+finite-dimensional comodule over a linearly reductive coalgebra is a direct summand of a finite
+direct sum of members of a family exactly when its matrix coefficients lie in the span of theirs
+(`TauCeti.Coalgebra.IsLinearlyReductive.matrixCoefficientSubmodule_le_iSup_iff_exists_retract`).
 
 No Hopf algebra structure or finite-dimensionality of the coalgebra is required. The monomorphism
 criterion and the middle-term splitting theorem hold more generally for finite comodules over a
@@ -49,36 +57,8 @@ Noetherian ring admits a retraction. -/
 theorem isSplitMono_of_isCompletelyReducible {M : FGComoduleCat.{u, v, w} k C}
     (hM : Comodule.IsCompletelyReducible k C M) {N : FGComoduleCat.{u, v, w} k C} (f : N ⟶ M)
     [Mono f] : IsSplitMono f := by
-  let W := f.hom.range
-  let : Module.Finite k W := W.finite
-  obtain ⟨P, hP, hfix⟩ :=
-    (Comodule.isCompletelyReducible_iff_forall_exists_hom.mp hM) W
-  let e : N ⟶ of (R := k) (C := C) W :=
-    ofHom (f.hom.codRestrict W (Comodule.Hom.mem_range_self f.hom))
-  let i : of (R := k) (C := C) W ⟶ M := ofHom W.subtype
-  have hei : e ≫ i = f := by
-    apply ObjectProperty.hom_ext
-    exact Comodule.Hom.subtype_comp_codRestrict _ _ _
-  have : Mono e := mono_of_mono_fac hei
-  have : Epi e := ConcreteCategory.epi_of_surjective e fun x ↦ by
-    obtain ⟨y, hy⟩ := Comodule.Hom.mem_range.mp x.property
-    refine ⟨y, Subtype.ext ?_⟩
-    exact (Comodule.Hom.codRestrict_apply _ _ _ y).trans hy
-  have : IsIso e := isIso_of_mono_of_epi e
-  let p : M ⟶ of (R := k) (C := C) W := ofHom (P.codRestrict W hP)
-  have hip : i ≫ p = 𝟙 _ := by
-    apply ObjectProperty.hom_ext
-    apply Comodule.Hom.ext
-    intro x
-    apply Subtype.ext
-    exact (Comodule.Hom.codRestrict_apply P W hP (W.subtype x)).trans
-      ((hfix (W.subtype x)
-        (by simpa only [Subcomodule.subtype_apply, Subcomodule.mem_toSubmodule]
-          using x.property)).trans
-          (Subcomodule.subtype_apply W x))
-  exact IsSplitMono.mk' ⟨p ≫ inv e, by
-    rw [← hei, Category.assoc, ← Category.assoc i, hip]
-    simp⟩
+  exact (incl.isSplitMono_iff f).mp
+    (ComoduleCat.isSplitMono_of_isCompletelyReducible hM (incl.map f))
 
 /-- A finite comodule over a flat coalgebra over a Noetherian ring is completely reducible when
 every monomorphism into it admits a retraction. -/
@@ -122,6 +102,18 @@ theorem _root_.CategoryTheory.ShortComplex.nonempty_splitting_of_isCompletelyRed
     ((isCompletelyReducible_iff_forall_isSplitMono S.X₂).mp hM S.X₁ S.f hS.mono_f).exists_splitMono
   exact ⟨ShortComplex.Splitting.ofExactOfRetraction S hS.exact r hr hS.epi_g⟩
 
+/-- A subquotient `Y` of a completely reducible finite comodule `X`, given by a monomorphism
+`Z ⟶ X` and an epimorphism `Z ⟶ Y`, is a retract of `X`. -/
+theorem nonempty_retract_of_isCompletelyReducible {X Y Z : FGComoduleCat.{u, v, w} k C}
+    (hX : Comodule.IsCompletelyReducible k C X) (i : Z ⟶ X) (p : Z ⟶ Y) [Mono i] [Epi p] :
+    Nonempty (Retract Y X) := by
+  obtain ⟨s, hs⟩ := (isSplitMono_of_isCompletelyReducible hX i).exists_splitMono
+  obtain ⟨r, hr⟩ := (isSplitMono_of_isCompletelyReducible hX (kernel.ι p ≫ i)).exists_splitMono
+  let σ := ShortComplex.Splitting.ofExactOfRetraction (ShortComplex.kernelSequence p)
+    (kernelSequence_shortExact p).exact (i ≫ r) ((Category.assoc _ _ _).symm.trans hr) ‹Epi p›
+  obtain ⟨t, ht⟩ : ∃ t : Y ⟶ Z, t ≫ p = 𝟙 Y := ⟨σ.s, σ.s_g⟩
+  exact ⟨{ i := t ≫ i, r := s ≫ p, retract := by rw [Category.assoc, reassoc_of% hs, ht] }⟩
+
 end FGComoduleCat
 
 end
@@ -150,6 +142,32 @@ theorem isLinearlyReductive_iff_forall_nonempty_splitting :
     let : Mono f := hf
     obtain ⟨s⟩ := h (ShortComplex.cokernelSequence f) (cokernelSequence_shortExact f)
     exact s.isSplitMono_f
+
+/-- Over a linearly reductive coalgebra, every monomorphism of finite-dimensional comodules splits,
+in every carrier universe. -/
+theorem IsLinearlyReductive.splitMonoCategory (h : IsLinearlyReductive.{u, v, u} k C) :
+    SplitMonoCategory (FGComoduleCat.{u, v, w} k C) :=
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  ⟨fun f _ ↦ FGComoduleCat.isSplitMono_of_isCompletelyReducible h.isCompletelyReducible f⟩
+
+/-- **Direct summands are detected by matrix coefficients.** Over a linearly reductive coalgebra,
+the matrix coefficients of a finite-dimensional comodule `M` lie in the span of those of a family
+`F` if and only if `M` is a direct summand of a finite direct sum of members of `F`, with
+repetitions allowed. -/
+theorem IsLinearlyReductive.matrixCoefficientSubmodule_le_iSup_iff_exists_retract
+    (h : IsLinearlyReductive.{u, v, u} k C) {κ : Type} {M : FGComoduleCat.{u, v, w} k C}
+    {F : κ → FGComoduleCat.{u, v, w} k C} :
+    Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := M) ≤
+        ⨆ i, Comodule.matrixCoefficientSubmodule (R := k) (C := C) (M := F i) ↔
+      ∃ (ι : Type) (_ : Finite ι) (g : ι → κ), Nonempty (Retract M (⨁ fun j ↦ F (g j))) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup k
+  rw [FGComoduleCat.matrixCoefficientSubmodule_le_iSup_iff_exists_mono_epi]
+  constructor
+  · rintro ⟨ι, hι, g, Z, i, p, _, _⟩
+    exact ⟨ι, hι, g,
+      FGComoduleCat.nonempty_retract_of_isCompletelyReducible h.isCompletelyReducible i p⟩
+  · rintro ⟨ι, hι, g, ⟨r⟩⟩
+    exact ⟨ι, hι, g, M, r.i, 𝟙 M, inferInstance, inferInstance⟩
 
 end Coalgebra
 

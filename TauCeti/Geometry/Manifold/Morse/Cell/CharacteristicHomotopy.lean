@@ -268,24 +268,10 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     exact ⟨g, hg, hgc, K, hK⟩
   intro i
   have hsε : 0 < √ε := Real.sqrt_pos.2 hε
-  obtain ⟨hcont, δ₀, hδ₀, hG⟩ := exists_negativeDisc_homotopy_family_of_charts_euclidean
+  obtain ⟨g, hg, hgc, δ₀, hδ₀, hG⟩ := exists_negativeDisc_homotopy_family_of_charts_euclidean
     (fun p ↦ ψ₀ p i) (fun p ↦ ψ₁ p i) (hk i) (fun p ↦ hf₀ p i) (fun p ↦ hf₁ p i)
     (fun p ↦ hp p i) (hr i) (fun p ↦ hrt₀ p i) (fun p _ hy ↦ ⟨hrt₁ p i hy, htr p i hy⟩)
     (hrs₀ i) (fun p y hy ↦ hT p i y hy) (hD i)
-  -- Each polar factor is a linear isometry, by the comparison of the single pair at `p`.
-  have hiso (p : P) : ∃ g : EuclideanSpace ℝ (Fin (k i)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (k i)),
-      ⇑g = (ContinuousLinearMap.adjoint
-        (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap ∘L D i p 0 ∘L
-          (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb (hk i))).toContinuousLinearMap).polarFactor := by
-    obtain ⟨g, hg, -⟩ := OpenPartialHomeomorph.exists_negativeDisc_homotopy_euclidean (ψ₀ p i)
-      (ψ₁ p i) (hk i) (hf₀ p i) (hf₁ p i) (hrt₀ p i (mem_ball_self (hr i)))
-      (hrt₁ p i (mem_ball_self (hr i))) (hp p i)
-      (hT p i 0 (mem_ball_self (hr i))).differentiableAt
-    exact ⟨g, by rw [hg, (hT p i 0 (mem_ball_self (hr i))).fderiv]⟩
-  choose g hg using hiso
-  have hgc : Continuous fun p ↦ (g p :
-      EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))) :=
-    hcont.congr fun p ↦ DFunLike.coe_injective (hg p).symm
   -- Compare the negative discs of radius `√ε * d`, for some `0 < d ≤ 1`.
   have hd : 0 < min 1 (δ₀ / √ε) := lt_min one_pos (div_pos hδ₀ hsε)
   set d : I := ⟨min 1 (δ₀ / √ε), hd.le, min_le_left _ _⟩
@@ -300,16 +286,13 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i)
   have hχ₀ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₀ (p, w) = (ψ₀ p i).morseCellMap (hk i) ε (g p w.down) := by
-    simp only [χ₀, ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
-      diskMapFamily_apply, morseFamilyCharacteristicMap_apply, ContinuousMap.subtypeVal_apply]
-    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₀ p i) (hf₀ p i) (hk i)
-      hε.le _).trans (congrArg _ ((g p).coe_diskMap_apply_down w))
+    simp only [χ₀, ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply]
+    exact coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i
+      g hgc (p, w)
   have hχ₁ (p : P) (w : TopCat.disk.{u} (k i)) :
       χ₁ (p, w) = (ψ₁ p i).morseCellMap (hk i) ε w.down := by
-    simp only [χ₁, ContinuousMap.comp_apply, morseFamilyCharacteristicMap_apply,
-      ContinuousMap.subtypeVal_apply]
-    exact OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₁ p i) (hf₁ p i) (hk i)
-      hε.le w
+    simp only [χ₁, ContinuousMap.comp_apply, ContinuousMap.subtypeVal_apply]
+    exact coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i (p, w)
   have hχf (ψ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
       (hdisc : ∀ p, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
         (ψ p).target)
@@ -338,7 +321,7 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
     rw [hG', hG0, map_smul, hχ₁, OpenPartialHomeomorph.morseCellMap_def]
   have hG'₁ (p : P) (w : TopCat.disk.{u} (k i)) (hw : ‖w.down.val‖ ≤ d) :
       G' (1, p, ⟨w.down.val, mem_closedBall_zero_iff.2 hw⟩) = χ₀ (p, w) := by
-    rw [hG', hG1, ← hg, map_smul, map_smul, hχ₀, OpenPartialHomeomorph.morseCellMap_def]
+    rw [hG', hG1, map_smul, map_smul, hχ₀, OpenPartialHomeomorph.morseCellMap_def]
   have hG'f (q : I × (P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) d)) :
       f (G' q) ≤ c + ε := by
     obtain ⟨t, p, w⟩ := q

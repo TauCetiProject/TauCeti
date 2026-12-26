@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Subharmonic
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.MeasureTheory.Constructions.HaarToSphere
@@ -15,13 +16,16 @@ import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.SuperMeanValue
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Instances.EReal
+import TauCeti.Topology.Connected.Basic
 
 /-!
 # Minimum and comparison principles for superharmonic functions
 
 A superharmonic function attaining its minimum on a connected open set is constant there.
 On an arbitrary open set, a lower bound on its lower limits at the frontier and at infinity
-holds throughout the set. Both statements allow poles.
+holds throughout the set. Both statements allow poles. Preconnectedness cannot be dropped
+from the first: an open set satisfies the strong minimum principle exactly when it is
+preconnected (`IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const`).
 
 For comparison with a continuous subharmonic function `u`, the difference `s - u` satisfies
 the super-mean-value inequality along the radii supplied by `SubharmonicOn`. In particular,
@@ -33,10 +37,11 @@ The same comparison shows that superharmonicity is a local property
 (`TauCeti.isSuperharmonicOn_of_frequently_ballMean_le`): the super-mean-value inequality along
 arbitrarily small radii at every interior point implies it on every closed ball in the domain.
 On each sphere about the centre, `s` lies above the harmonic extension of a continuous minorant,
-by the minimum principle on the ball. So `s` dominates the sphere means of the minorant
-(`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar coordinates
-gives the ball means. For a continuous real `w` on an open set, superharmonicity of `w` is
-therefore the same as `TauCeti.SubharmonicOn` for `-w`
+by the minimum principle on the ball; for superharmonic `s` this comparison on a ball is
+`TauCeti.IsSuperharmonicOn.coe_le_of_harmonicOnNhd`. So `s` dominates the sphere means of the
+minorant (`TauCeti.IsSuperharmonicOn.average_toSphere_le`), and integrating them in polar
+coordinates gives the ball means. For a continuous real `w` on an open set, superharmonicity of
+`w` is therefore the same as `TauCeti.SubharmonicOn` for `-w`
 (`TauCeti.isSuperharmonicOn_coe_iff_subharmonicOn_neg`), and a continuous subharmonic function
 satisfies the sub-mean-value inequality on every ball whose closure lies in its domain
 (`TauCeti.SubharmonicOn.le_setAverage_ball`).
@@ -190,6 +195,18 @@ private theorem coe_le_of_frequently_ballMean_le [Nontrivial E]
   exact coe_le_of_frequently_ballMean_sub_le isOpen_ball (hs.mono ball_subset_closedBall)
     (hhc.mono ball_subset_closedBall) hbot hmean' hbd (fun hb ↦ absurd isBounded_ball hb)
 
+/-- **Comparison on a ball.** Let `s` be superharmonic on a set containing `closedBall x r`. A
+function harmonic on `ball x r` and continuous on `closedBall x r` that lies below `s` on the
+sphere `sphere x r` lies below `s` in the ball. -/
+theorem IsSuperharmonicOn.coe_le_of_harmonicOnNhd [Nontrivial E] (hs : IsSuperharmonicOn s Ω μ)
+    (hΩ : closedBall x r ⊆ Ω) {h : E → ℝ} (hh : HarmonicOnNhd h (ball x r))
+    (hhc : ContinuousOn h (closedBall x r)) (hle : ∀ y ∈ sphere x r, (h y : EReal) ≤ s y) :
+    ∀ y ∈ ball x r, (h y : EReal) ≤ s y :=
+  coe_le_of_frequently_ballMean_le (hs.lowerSemicontinuousOn.mono hΩ)
+    (fun y hy ↦ hs.ne_bot y (hΩ (ball_subset_closedBall hy)))
+    (fun _ hy ↦ (hs.eventually_ballMean_le (mem_of_superset (isOpen_ball.mem_nhds hy)
+      (ball_subset_closedBall.trans hΩ))).frequently) hh hhc hle
+
 /-- The sphere form of the super-mean-value inequality for a continuous minorant on the sphere,
 from the super-mean-value inequality along arbitrarily small radii inside the ball. The
 harmonic extension of the minorant lies below `s`, and its value at the centre is the mean. -/
@@ -342,5 +359,36 @@ theorem SubharmonicOn.le_setAverage_ball (hu : SubharmonicOn u U) (hr : 0 < r)
   simpa only [neg_neg] using (ballMean_coe_le_iff_neg_le_setAverage hc).1 h
 
 end Agreement
+
+section Connectedness
+
+open InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Set E}
+
+/-- The strong minimum principle characterizes preconnected open sets: an open set is
+preconnected exactly when every superharmonic function on it that attains its minimum is
+constant there. -/
+theorem _root_.IsOpen.isPreconnected_iff_forall_isSuperharmonicOn_isMinOn_eqOn_const
+    (hΩ : IsOpen Ω) :
+    IsPreconnected Ω ↔ ∀ s : E → EReal, IsSuperharmonicOn s Ω μ → ∀ a ∈ Ω,
+      IsMinOn s Ω a → EqOn s (Function.const E (s a)) Ω := by
+  refine ⟨fun hconn s hs a ha hmin ↦ hs.eqOn_const_of_isMinOn hΩ hconn ha hmin, fun h ↦ ?_⟩
+  by_contra hnot
+  -- The indicator of one of two separating open sets is locally constant, hence harmonic, and
+  -- attains its minimum without being constant. On two disjoint balls it is `0` on one and `1`
+  -- on the other.
+  obtain ⟨u, v, hu, hv, ⟨a, hau⟩, ⟨b, hbv⟩, huv, rfl⟩ := hΩ.not_isPreconnected_iff.1 hnot
+  let f : E → ℝ := v.indicator fun _ ↦ 1
+  have hs : IsSuperharmonicOn (fun x ↦ (f x : EReal)) (u ∪ v) μ :=
+    (harmonicOnNhd_indicator_const hu hv huv 1).isSuperharmonicOn
+  have hfa : f a = 0 := by simp [f, disjoint_left.1 huv hau]
+  have hmin : IsMinOn (fun x ↦ (f x : EReal)) (u ∪ v) a := fun x _ ↦
+    EReal.coe_le_coe_iff.2 (hfa ▸ indicator_nonneg (fun _ _ ↦ zero_le_one) x)
+  have hb := h _ hs a (.inl hau) hmin (.inr hbv)
+  simp [f, hbv, hfa] at hb
+
+end Connectedness
 
 end TauCeti

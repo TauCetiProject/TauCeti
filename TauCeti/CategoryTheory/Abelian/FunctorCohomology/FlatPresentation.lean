@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.CategoryTheory.Preadditive.Projective.Basic
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Products
+import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 
@@ -24,6 +25,10 @@ coproduct preservation of whiskering by `AddCommGrpCat.free`, this yields both:
   `0 → K → ℤ[∐_i h_{c_i}] → M → 0`;
 * `CategoryTheory.Abelian.exists_flat_projective_shortExact`: a short exact sequence
   `0 → K → P → M → 0` with `P` projective and both `P` and `K` having flat values.
+
+The flatness of the free abelian functors used here is the instance
+`CategoryTheory.Functor.hasFlatValues_comp_free`
+(`Algebra/Category/Grp/FunctorTensor/FreeProd.lean`).
 
 ## References
 
@@ -51,8 +56,7 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
   let ι := Σ A : C, M.obj A
   let R (i : ι) : C ⥤ Type (max u v w) := uliftCoyoneda.{max u w}.obj (Opposite.op i.fst)
   let e (i : ι) : (R i).CorepresentableBy i.fst :=
-    Functor.corepresentableByUliftFunctorEquiv.symm
-      (Functor.CorepresentableBy.coyoneda (Opposite.op i.fst))
+    Functor.CorepresentableBy.uliftCoyoneda (Opposite.op i.fst)
   let p : (∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free) ⟶ M :=
     Sigma.desc fun i ↦ ((e i).freeHomAddEquiv M).symm i.snd
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by
@@ -99,8 +103,7 @@ lemma exists_flat_projective_shortExact {C : Type u} [Category.{v} C]
   let W := (Functor.whiskeringRight C (Type (max u v w)) AddCommGrpCat.{max u v w}).obj
     AddCommGrpCat.free
   let P : C ⥤ AddCommGrpCat.{max u v w} := ∐ fun i : ι ↦ R i ⋙ AddCommGrpCat.free
-  have hfree_flat : (W.obj (∐ R)).HasFlatValues := ⟨fun c ↦
-    Module.Flat.of_linearEquiv (FreeAddCommGroup.equivFinsupp ((∐ R).obj c)).toIntLinearEquiv⟩
+  have hfree_flat : (W.obj (∐ R)).HasFlatValues := Functor.hasFlatValues_comp_free (∐ R)
   have hP_flat : P.HasFlatValues :=
     Functor.HasFlatValues.of_mono (PreservesCoproduct.iso W R).inv
   exact ⟨kernel p, P, kernel.ι p, p, kernel.condition p,

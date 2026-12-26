@@ -27,9 +27,13 @@ relabelling `BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs
 relabellings.
 The inverse of Mathlib's `Term.constantsVarsEquivLeft`, which reads variables of a left summand as
 constants, commutes with substituting for and relabelling the bound-variable slots.
+Substitution fixes constants and acts argument by argument on unary and binary applications.
 
 ## Main results
 
+* `FirstOrder.Language.Term.subst_constants`, `FirstOrder.Language.Term.subst_functions_apply₁`,
+  `FirstOrder.Language.Term.subst_functions_apply₂`:
+  substitution on constants, and on unary and binary applications.
 * `FirstOrder.Language.Term.subst_var`: substituting each variable by itself.
 * `FirstOrder.Language.Term.subst_subst`: two substitutions compose to one.
 * `FirstOrder.Language.Term.varFinset_subst`: the variables of a substituted term.
@@ -44,14 +48,19 @@ constants, commutes with substituting for and relabelling the bound-variable slo
   `FirstOrder.Language.Term.liftSubst_last`, `FirstOrder.Language.Term.liftSubst_var`:
   lifting a bound-variable substitution past a binder.
 * `FirstOrder.Language.Term.liftAt_self`, `FirstOrder.Language.Term.liftAt_one_self`,
+  `FirstOrder.Language.Term.exists_liftAt_self_var_inr_iff`,
+  `FirstOrder.Language.Term.exists_liftAt_func_iff`,
   `FirstOrder.Language.Term.subst_liftAt`,
   `FirstOrder.Language.Term.subst_liftAt_one_self_liftSubst`:
-  expressing `Term.liftAt` at the boundary as relabelling and commuting it with substitution.
+  expressing `Term.liftAt` at the boundary as relabelling, characterizing its image on variables
+  and function applications, and commuting it with substitution.
 * `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
   summand of the variables is relabelling it.
 * `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
 * `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
-  variables lie in the range of `g`.
+  variables lie in the range of `g`; `FirstOrder.Language.Term.exists_relabel_var_iff` and
+  `FirstOrder.Language.Term.exists_relabel_func_iff` give the `[DecidableEq]`-free variable and
+  function-application characterizations.
 * `FirstOrder.Language.Term.exists_forall_relabel_eq`: every finite tuple of terms over a linear
   order is presented along an increasing tuple; `exists_forall_relabel_eq_orderEmbOfFin` presents
   it along the increasing enumeration of its variables.
@@ -87,6 +96,24 @@ theorem BoundedFormula.relabelAux_inl {n : ℕ} (g : α → β ⊕ Fin n) (k : �
   rcases hx : g x with y | j <;> simp [BoundedFormula.relabelAux, hx]
 
 namespace Term
+
+/-- Substitution fixes constant symbols. -/
+@[simp]
+theorem subst_constants {c : L.Constants} {σ : α → L.Term β} :
+    c.term.subst σ = c.term := by
+  simp [Constants.term, eq_iff_true_of_subsingleton]
+
+/-- Substitution acts on the argument of a unary function. -/
+@[simp]
+theorem subst_functions_apply₁ {f : L.Functions 1} {t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₁ t).subst σ = f.apply₁ (t.subst σ) := by
+  simp [Functions.apply₁, funext_iff]
+
+/-- Substitution acts on the two arguments of a binary function in order. -/
+@[simp]
+theorem subst_functions_apply₂ {f : L.Functions 2} {s t : L.Term α} {σ : α → L.Term β} :
+    (f.apply₂ s t).subst σ = f.apply₂ (s.subst σ) (t.subst σ) := by
+  simp [Functions.apply₂, funext_iff, Fin.forall_fin_two]
 
 /-- Substituting each variable by itself leaves a term unchanged. -/
 @[simp]
@@ -230,8 +257,8 @@ theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((�
   | var x =>
     rcases x with (c | a) | i
     · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
-        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
-      exact congrArg _ (funext fun i => i.elim0)
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants]
+      exact subst_constants.symm
     · simp
     · simp
   | func f ts ih =>
@@ -291,6 +318,35 @@ theorem exists_relabel_eq_iff [DecidableEq β] {g : α → β} {t : L.Term β} :
         simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and]
         exact ⟨i, hb⟩
       exact ⟨func f s, by simp [hs]⟩
+
+/-- A variable `var b` is a relabelling along `g` exactly when `b` lies in the range of `g`. -/
+theorem exists_relabel_var_iff {g : α → β} {b : β} :
+    (∃ s : L.Term α, s.relabel g = var b) ↔ b ∈ Set.range g := by
+  constructor
+  · rintro ⟨s, hs⟩
+    cases s with
+    | var a => exact ⟨a, var.inj hs⟩
+    | func _ _ => cases hs
+  · rintro ⟨a, rfl⟩
+    exact ⟨var a, rfl⟩
+
+/-- A function application `func f ts` is a relabelling along `g` exactly when each argument
+`ts i` is a relabelling along `g`. -/
+theorem exists_relabel_func_iff {g : α → β} {l : ℕ} (f : L.Functions l)
+    (ts : Fin l → L.Term β) :
+    (∃ s : L.Term α, s.relabel g = func f ts) ↔
+      ∀ i : Fin l, ∃ s : L.Term α, s.relabel g = ts i := by
+  constructor
+  · rintro ⟨s, hs⟩ i
+    cases s with
+    | var _ => cases hs
+    | func f' fs =>
+      simp only [relabel] at hs
+      cases hs
+      exact ⟨fs i, rfl⟩
+  · intro h
+    choose fs hfs using h
+    exact ⟨func f fs, by simp [hfs]⟩
 
 section Presentation
 
@@ -382,6 +438,27 @@ theorem liftAt_one_self {n : ℕ} (t : L.Term (α ⊕ Fin n)) :
   have h : (Fin.castAdd 1 : Fin n → Fin (n + 1)) = Fin.castSucc :=
     funext fun i => Fin.ext (by simp)
   rw [liftAt_self, h]
+
+/-- A bound variable `var (Sum.inr i)` is in the image of `Term.liftAt k n` exactly when
+`i.val < n`. -/
+theorem exists_liftAt_self_var_inr_iff {n k : ℕ} (i : Fin (n + k)) :
+    (∃ t : L.Term (α ⊕ Fin n), t.liftAt k n = var (Sum.inr i)) ↔ i.val < n := by
+  simp only [liftAt_self, exists_relabel_var_iff]
+  constructor
+  · rintro ⟨a | j, h⟩
+    · cases h
+    · have hji : j.castAdd k = i := by simpa using h
+      exact hji ▸ j.isLt
+  · intro hlt
+    exact ⟨Sum.inr ⟨i.val, hlt⟩, by simp⟩
+
+/-- A function application `func f ts` is in the image of `Term.liftAt n' m` exactly when each
+argument `ts i` is. -/
+theorem exists_liftAt_func_iff {n n' m l : ℕ} (f : L.Functions l)
+    (ts : Fin l → L.Term (α ⊕ Fin (n + n'))) :
+    (∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = func f ts) ↔
+      ∀ i : Fin l, ∃ t : L.Term (α ⊕ Fin n), t.liftAt n' m = ts i := by
+  simpa only [liftAt] using exists_relabel_func_iff f ts
 
 /-- Substituting terms over `β` for the free variables and keeping the bound positions commutes
 with `Term.liftAt`. -/

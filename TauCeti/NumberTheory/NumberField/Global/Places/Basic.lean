@@ -230,6 +230,13 @@ theorem finprod_normalizedAbsValue_inl (hx : x ≠ 0) :
       (f := fun w : FinitePlace K ↦ w x),
     FinitePlace.prod_eq_inv_abs_norm hx]
 
+/-- The infinite part of the product formula: the normalized absolute values of `x` at the
+infinite places multiply to `|N_{K/ℚ}(x)|`. -/
+theorem prod_normalizedAbsValue_inr (x : K) :
+    ∏ w : InfinitePlace K, normalizedAbsValue (Sum.inr w) x = |(Algebra.norm ℚ) x| := by
+  simp only [normalizedAbsValue_inr]
+  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
+
 /-- For an algebraic integer `x` and a finite set `S` of finite places of `K`, the product of the
 normalized absolute values `‖x‖_v` over `S` is at least `|N_{K/ℚ}(x)|⁻¹`, which for `x ≠ 0` is the
 product over all finite places: the factors outside `S` are at most `1`. For `x = 0` the left
@@ -250,9 +257,7 @@ and infinite, of the normalized absolute values. -/
 theorem finprod_normalizedAbsValue_eq_one (hx : x ≠ 0) :
     ∏ᶠ v : Place K, normalizedAbsValue v x = 1 := by
   rw [finprod_sum_type _ (hasFiniteMulSupport_adicAbv hx) (Set.toFinite _),
-    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm]
+    finprod_normalizedAbsValue_inl hx, finprod_eq_prod_of_fintype, prod_normalizedAbsValue_inr]
   have h0 : |(Algebra.norm ℚ) x| ≠ 0 := by simpa [Algebra.norm_eq_zero_iff] using hx
   rw [← Rat.cast_mul, inv_mul_cancel₀ h0, Rat.cast_one]
 
@@ -314,6 +319,28 @@ theorem normAbs_nonneg (v : Place K) (x : K) : 0 ≤ normAbs v x :=
 
 theorem normAbs_pos (v : Place K) {x : K} (hx : x ≠ 0) : 0 < normAbs v x :=
   Real.rpow_pos_of_pos (normalizedAbsValue_pos v hx) _
+
+/-- The logarithm of the degree-normalized absolute value `|x|_v` is the logarithm of the
+normalized absolute value `‖x‖_v` divided by `[K : ℚ]`. -/
+theorem log_normAbs (v : Place K) (x : K) :
+    Real.log (normAbs v x) = Real.log (normalizedAbsValue v x) / Module.finrank ℚ K := by
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  · rw [normAbs_apply, Real.log_rpow (normalizedAbsValue_pos v hx), one_div_mul_eq_div]
+
+/-- At an infinite place `w`, the logarithm of the degree-normalized absolute value is the
+logarithm of `w x` with the weight `mult w / [K : ℚ]`. -/
+theorem log_normAbs_inr (w : InfinitePlace K) (x : K) :
+    Real.log (normAbs (.inr w) x) = w.mult / Module.finrank ℚ K * Real.log (w x) := by
+  rw [log_normAbs, normalizedAbsValue_inr, Real.log_pow, mul_div_right_comm]
+
+/-- An algebraic integer has degree-normalized absolute value at most `1` at every finite place. -/
+theorem normAbs_inl_le_one_of_isIntegral (v : HeightOneSpectrum (𝓞 K)) {x : K}
+    (hx : IsIntegral ℤ x) : normAbs (Sum.inl v) x ≤ 1 := by
+  obtain ⟨y, rfl⟩ := (IsIntegralClosure.isIntegral_iff (A := 𝓞 K)).mp hx
+  rw [normAbs_apply]
+  exact Real.rpow_le_one (normalizedAbsValue_nonneg _ _)
+    (normalizedAbsValue_inl_algebraMap_le_one v y) (by positivity)
 
 /-- The `[K : ℚ]`-th power of the degree-normalized absolute value is the normalized absolute
 value. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.SecondOrderArithmetic.Syntax.Semantics
 import TauCeti.ModelTheory.Semantics
 import TauCeti.Data.Fin.VecNotation
+import Mathlib.Data.Fin.Tuple.Reflection
 
 /-!
 # The language `L₂` of second-order arithmetic
@@ -24,9 +25,13 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
   `TauCeti.SecondOrderArithmetic.L2`: the signature `{0, 1, +, ·, <}` of arithmetic.
 * `TauCeti.SecondOrderArithmetic.L2.ltFormula`, `L2.leFormula`, `L2.allLtN`, `L2.exLtN`: order
   formulas and bounded number quantifiers in second-order `L₂`-formulas.
-* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith` and
-  `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between `L2.Structure`
-  and standard algebraic/order typeclasses, with the `ℕ`-instance scoped to `L2`.
+* `TauCeti.SecondOrderArithmetic.L2.CompatibleArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfArith`,
+  `TauCeti.SecondOrderArithmetic.L2.compatibleArithOfStructure` (with
+  `L2.compatibleArithOfStructure_toStructure`),
+  and `TauCeti.SecondOrderArithmetic.L2.instCompatibleArithNat`: compatibility between
+  `L2.Structure` and standard algebraic/order typeclasses in both directions, with the
+  `ℕ`-instance scoped to `L2`.
 
 ## References
 
@@ -36,7 +41,7 @@ linking `L2.Structure` to standard arithmetic operations (paralleling Mathlib's
 
 public section
 
-universe u' u'' v' w
+universe u' u'' v' v'' w
 
 namespace TauCeti.SecondOrderArithmetic
 
@@ -263,6 +268,62 @@ lifting `σ` via `Term.liftSubst` into the body and substituting `σ` into the b
         (φ.substBoundN (Term.liftSubst σ)) := by
   simp [exLtN_def]
 
+/-- Relabelling free variables commutes with `ltFormula`. -/
+@[simp] theorem relabel_ltFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      ltFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp only [ltFormula_def, SecondOrder.BoundedFormula.relabel_rel]
+  exact congrArg _ (Matrix.comp_vec2 (fun t : L2.Term (α ⊕ Fin n) => t.relabel (Sum.map f id))
+    t₁ t₂)
+
+/-- Relabelling free variables commutes with `leFormula`. -/
+@[simp] theorem relabel_leFormula {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).relabel f g =
+      leFormula (t₁.relabel (Sum.map f id)) (t₂.relabel (Sum.map f id)) := by
+  simp [leFormula_def]
+
+/-- Relabelling free variables commutes with the bounded universal quantifier `allLtN`. -/
+@[simp] theorem relabel_allLtN {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (allLtN t φ).relabel f g = allLtN (t.relabel (Sum.map f id)) (φ.relabel f g) := by
+  simp [allLtN_def, Term.liftAt_one_self, Sum.map_comp_map]
+
+/-- Relabelling free variables commutes with the bounded existential quantifier `exLtN`. -/
+@[simp] theorem relabel_exLtN {α : Type u'} {α' : Type u''} {β : Type v'} {β' : Type v''}
+    {n s : ℕ} (f : α → α') (g : β → β') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (exLtN t φ).relabel f g = exLtN (t.relabel (Sum.map f id)) (φ.relabel f g) := by
+  simp [exLtN_def]
+
+/-- Renaming bound set variables leaves `ltFormula` unchanged. -/
+@[simp] theorem renameS_ltFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (ltFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ = ltFormula t₁ t₂ := by
+  simp [ltFormula_def]
+
+/-- Renaming bound set variables leaves `leFormula` unchanged. -/
+@[simp] theorem renameS_leFormula {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t₁ t₂ : L2.Term (α ⊕ Fin n)) :
+    (leFormula t₁ t₂ : SecondOrder.BoundedFormula L2 α β n s).renameS τ = leFormula t₁ t₂ := by
+  simp [leFormula_def]
+
+/-- Renaming bound set variables commutes with `allLtN`. -/
+@[simp] theorem renameS_allLtN {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (allLtN t φ).renameS τ = allLtN t (φ.renameS τ) := by
+  simp [allLtN_def]
+
+/-- Renaming bound set variables commutes with `exLtN`. -/
+@[simp] theorem renameS_exLtN {α : Type u'} {β : Type v'} {n s s' : ℕ}
+    (τ : Fin s → Fin s') (t : L2.Term (α ⊕ Fin n))
+    (φ : SecondOrder.BoundedFormula L2 α β (n + 1) s) :
+    (exLtN t φ).renameS τ = exLtN t (φ.renameS τ) := by
+  simp [exLtN_def]
+
 /-- Zero element `0` interpreted by an `L2.Structure`. -/
 def zero {N : Type w} [L2.Structure N] : N :=
   Structure.funMap (L := L2) zeroFunc Fin.elim0
@@ -311,6 +372,14 @@ theorem le_def {N : Type w} [L2.Structure N] (x y : N) :
     le x y ↔ lt x y ∨ x = y :=
   (Iff.rfl)
 
+/-- `L2.le` is reflexive in every `L2.Structure`. -/
+theorem le_refl {N : Type w} [L2.Structure N] (x : N) : le x x :=
+  (le_def x x).mpr (.inr rfl)
+
+/-- `L2.lt x y` implies `L2.le x y` in every `L2.Structure`. -/
+theorem le_of_lt {N : Type w} [L2.Structure N] {x y : N} (h : lt x y) : le x y :=
+  (le_def x y).mpr (.inl h)
+
 /-- Standard numeral `n : ℕ` interpreted by an `L2.Structure`. -/
 def numOfNat {N : Type w} [L2.Structure N] : ℕ → N
   | 0 => zero
@@ -358,6 +427,39 @@ def compatibleArithOfArith (M : Type w) [Zero M] [One M] [Add M] [Mul M] [LT M] 
   funMap_add _ := rfl
   funMap_mul _ := rfl
   relMap_lt _ := Iff.rfl
+
+/-- Compatibility between an `L2.Structure N` and its induced `Zero`, `One`, `Add`, `Mul`, and `LT`
+operations (`L2.zero`, `L2.one`, `L2.add`, `L2.mul`, `L2.lt`). Not registered as a global instance
+so it cannot create diamonds on `ℕ`; marked `@[expose, instance_reducible]` so downstream modules
+can install it locally and unify it with algebraic/order structures and the ambient
+`L2.Structure N`. -/
+@[expose, instance_reducible]
+def compatibleArithOfStructure {N : Type w} [L2.Structure N] :
+    letI : Zero N := ⟨L2.zero⟩
+    letI : One N := ⟨L2.one⟩
+    letI : Add N := ⟨L2.add⟩
+    letI : Mul N := ⟨L2.mul⟩
+    letI : LT N := ⟨L2.lt⟩
+    CompatibleArith N :=
+  letI : Zero N := ⟨L2.zero⟩
+  letI : One N := ⟨L2.one⟩
+  letI : Add N := ⟨L2.add⟩
+  letI : Mul N := ⟨L2.mul⟩
+  letI : LT N := ⟨L2.lt⟩
+  have eta (x : Fin 2 → N) : x = ![x 0, x 1] := by exact (FinVec.etaExpand_eq x).symm
+  -- The fields hold by definition of the five local `L2` operation instances above.
+  { toStructure := inferInstance
+    funMap_zero := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.zero_def.symm
+    funMap_one := fun x => by rw [Subsingleton.elim x Fin.elim0]; exact L2.one_def.symm
+    funMap_add := fun x => by rw [eta x]; exact (L2.add_def (x 0) (x 1)).symm
+    funMap_mul := fun x => by rw [eta x]; exact (L2.mul_def (x 0) (x 1)).symm
+    relMap_lt := fun x => by rw [eta x]; exact (L2.lt_def (x 0) (x 1)).symm }
+
+/-- The underlying `L2.Structure` of `compatibleArithOfStructure` is the ambient
+`L2.Structure N`. -/
+@[simp] theorem compatibleArithOfStructure_toStructure {N : Type w} [inst : L2.Structure N] :
+    (compatibleArithOfStructure (N := N)).toStructure = inst :=
+  rfl
 
 /-- Canonical `L2.CompatibleArith ℕ` (and `L2.Structure ℕ`) for standard arithmetic on `ℕ`, scoped
 to `L2` so downstream models can attach nonstandard structures on `ℕ` without diamonds. -/

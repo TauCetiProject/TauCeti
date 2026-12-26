@@ -67,8 +67,11 @@ theorem not_exists_hasCuspidalExpansionOver_inv_discriminant {K : Type*} [Field 
 /-- The cusp function of `√2 · Δ` at period one is analytic at the origin. -/
 theorem analyticAt_cuspFunction_zero_sqrtTwo_discriminant : AnalyticAt ℂ
     (cuspFunction 1 ((Real.sqrt 2 : ℂ) • (ModularForm.discriminant : ℍ → ℂ))) 0 := by
-  rw [cuspFunction_smul ModularForm.analyticAt_cuspFunction_zero_discriminant.continuousAt]
-  exact ModularForm.analyticAt_cuspFunction_zero_discriminant.const_smul
+  have hΔ : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
+    simpa only [Nat.cast_one] using
+      (ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
+  rw [cuspFunction_smul hΔ.continuousAt]
+  exact hΔ.const_smul
 
 /-- `√2 · Δ` is periodic with period one. -/
 theorem periodic_sqrtTwo_discriminant :
@@ -84,7 +87,9 @@ theorem not_exists_hasCuspidalExpansionOver_rat_sqrtTwo_discriminant (h : ℕ) :
   rintro ⟨a, ha⟩
   refine not_exists_hasCuspidalExpansionOver_of_coeff_notMem_range (Rat.castHom ℂ) _ h 0 h ?_
     ⟨a, ha⟩
-  have hDelta := ModularForm.analyticAt_cuspFunction_zero_discriminant
+  have hDelta : AnalyticAt ℂ (cuspFunction 1 (ModularForm.discriminant : ℍ → ℂ)) 0 := by
+    simpa only [Nat.cast_one] using
+      (ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
   have hcast : ((h : ℝ)) = ((h : ℕ) * (1 : ℝ)) := by ring
   -- the period-`h` expansion is the period-one expansion read in `q ^ h`, so its coefficient at
   -- index `h` is the period-one coefficient at index `1`, namely `√2`
@@ -151,7 +156,8 @@ theorem hasCuspidalExpansionOver_discriminant :
   analytic j := by
     rw [vectorComponent_const (ModularForm.discriminant : ℍ → ℂ) j]
     norm_num only [Nat.cast_one]
-    exact ModularForm.analyticAt_cuspFunction_zero_discriminant
+    simpa only [Nat.cast_one] using
+      (ModularForm.analyticAt_cuspFunction_discriminant (N := 1))
   coeff_zero j := by
     apply (Rat.castHom ℂ).injective
     rw [← discriminant_qExpansion_coeff_eq_ratCast j 0,

@@ -9,10 +9,14 @@ public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Semisimple
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import Mathlib.LinearAlgebra.Eigenspace.Semisimple
+import TauCeti.LinearAlgebra.Eigenspace.GeneralLinearGroup
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unipotent.Basic
 
 /-!
 # The multiplicative Jordan–Chevalley decomposition of invertible matrices
@@ -35,6 +39,13 @@ nilpotent.
   `Matrix.GeneralLinearGroup.isSemisimple_semisimplePart`,
   `Matrix.GeneralLinearGroup.isNilpotent_unipotentPart_sub_one`: the defining properties, and
   `Matrix.GeneralLinearGroup.eq_semisimplePart_and_eq_unipotentPart`: their uniqueness.
+* `LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_semisimplePart` and
+  `.unitsMap_toMatrixAlgEquiv_unipotentPart`: the matrices of the two factors of an automorphism, in
+  any basis, are the factors of its matrix.
+* `Matrix.GeneralLinearGroup.charpoly_semisimplePart`: `Cₛ` and `C` have the same characteristic
+  polynomial.
+* `Matrix.GeneralLinearGroup.isSemisimple_conj_iff`: semisimplicity of an invertible matrix is
+  invariant under conjugation.
 * `Matrix.GeneralLinearGroup.maxGenEigenspace_semisimplePart`: `Cₛ` and `C` have the same
   maximal generalized eigenspaces.
 * `Matrix.GeneralLinearGroup.semisimplePart_conj`, `semisimplePart_fromBlocksGL`,
@@ -85,6 +96,34 @@ theorem toLin_unipotentPart (C : GL n K) :
     toLin (unipotentPart C) = LinearMap.GeneralLinearGroup.unipotentPart (toLin C) :=
   toLin.apply_symm_apply _
 
+/-- **The matrix of the semisimple factor** of an automorphism, in any basis, is the semisimple
+factor of the matrix. -/
+theorem _root_.LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_semisimplePart {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (b : Module.Basis n K V)
+    (g : LinearMap.GeneralLinearGroup K V) :
+    Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K)
+        (LinearMap.GeneralLinearGroup.semisimplePart g) =
+      semisimplePart
+        (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K) g) := by
+  apply toLin.injective
+  rw [toLin_semisimplePart]
+  exact (LinearMap.GeneralLinearGroup.semisimplePart_unitsMap
+    ((LinearMap.toMatrixAlgEquiv b).trans Matrix.toLinAlgEquiv').toAlgHom g).symm
+
+/-- **The matrix of the unipotent factor** of an automorphism, in any basis, is the unipotent
+factor of the matrix. -/
+theorem _root_.LinearMap.GeneralLinearGroup.unitsMap_toMatrixAlgEquiv_unipotentPart {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (b : Module.Basis n K V)
+    (g : LinearMap.GeneralLinearGroup K V) :
+    Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K)
+        (LinearMap.GeneralLinearGroup.unipotentPart g) =
+      unipotentPart
+        (Units.map (LinearMap.toMatrixAlgEquiv b : Module.End K V →* Matrix n n K) g) := by
+  apply toLin.injective
+  rw [toLin_unipotentPart]
+  exact (LinearMap.GeneralLinearGroup.unipotentPart_unitsMap
+    ((LinearMap.toMatrixAlgEquiv b).trans Matrix.toLinAlgEquiv').toAlgHom g).symm
+
 /-- The semisimple and unipotent factors multiply to the original matrix. -/
 @[simp]
 theorem semisimplePart_mul_unipotentPart (C : GL n K) :
@@ -124,6 +163,13 @@ theorem eq_semisimplePart_and_eq_unipotentPart {C s u : GL n K}
   · rw [toLin_semisimplePart, LinearMap.GeneralLinearGroup.semisimplePart_def, ← hjd]
   · rw [toLin_unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_def, ← hjd]
 
+/-- An invertible matrix and its semisimple factor have the same characteristic polynomial. -/
+@[simp]
+theorem charpoly_semisimplePart (C : GL n K) :
+    (semisimplePart C : Matrix n n K).charpoly = (C : Matrix n n K).charpoly := by
+  rw [← Matrix.charpoly_mulVecLin, ← Matrix.charpoly_mulVecLin, ← coe_toLin, ← coe_toLin,
+    toLin_semisimplePart, LinearMap.GeneralLinearGroup.charpoly_semisimplePart]
+
 /-- A semisimple matrix is its own semisimple factor. -/
 @[simp]
 theorem semisimplePart_eq_self {C : GL n K}
@@ -137,6 +183,16 @@ theorem unipotentPart_eq_one_of_isSemisimple {C : GL n K}
     (hC : Module.End.IsSemisimple (C : Matrix n n K).mulVecLin) : unipotentPart C = 1 := by
   rw [unipotentPart, LinearMap.GeneralLinearGroup.unipotentPart_eq_one_of_isSemisimple
     ((isSemisimple_toLin_iff C).2 hC), map_one]
+
+theorem semisimplePart_one : semisimplePart (1 : GL n K) = 1 := by
+  apply semisimplePart_eq_self
+  rw [Units.val_one, Matrix.mulVecLin_one]
+  exact Module.End.isSemisimple_id
+
+theorem unipotentPart_one : unipotentPart (1 : GL n K) = 1 := by
+  apply unipotentPart_eq_one_of_isSemisimple
+  rw [Units.val_one, Matrix.mulVecLin_one]
+  exact Module.End.isSemisimple_id
 
 /-- A unipotent matrix has trivial semisimple factor. -/
 @[simp]
@@ -153,6 +209,13 @@ theorem unipotentPart_eq_self {C : GL n K}
     ((LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ _ C).2 hC), MulEquiv.symm_apply_apply]
 
 /-! ### Conjugation -/
+
+/-- Semisimplicity of an invertible matrix is invariant under conjugation. -/
+theorem isSemisimple_conj_iff {R : Type*} [CommRing R] (P C : GL n R) :
+    Module.End.IsSemisimple ((P * C * P⁻¹ : GL n R) : Matrix n n R).mulVecLin ↔
+      Module.End.IsSemisimple (C : Matrix n n R).mulVecLin := by
+  rw [← isSemisimple_toLin_iff, ← isSemisimple_toLin_iff, map_mul, map_mul, map_inv,
+    LinearMap.GeneralLinearGroup.isSemisimple_conj_iff]
 
 /-- The semisimple factor is conjugation-equivariant. -/
 @[simp]
@@ -259,5 +322,63 @@ factor. -/
 theorem unipotentPart_inverseTranspose (C : GL n K) :
     unipotentPart (inverseTranspose C) = inverseTranspose (unipotentPart C) :=
   (jordanParts_inverseTranspose C).2.symm
+
+open Module.End
+
+/-- On a generalized eigenvector the semisimple part acts by the eigenvalue. -/
+theorem semisimplePart_mulVec_eq_smul_of_mem_maxGenEigenspace {K n : Type*}
+    [Field K] [PerfectField K] [Fintype n] [DecidableEq n] (C : GL n K) {μ : K} {v : n → K}
+    (hv : v ∈ maxGenEigenspace (C : Matrix n n K).mulVecLin μ) :
+    (C.semisimplePart : Matrix n n K) *ᵥ v = μ • v :=
+  mem_eigenspace_iff.mp <| (isFinitelySemisimple_iff_isSemisimple.mpr
+    (isSemisimple_semisimplePart C)).maxGenEigenspace_eq_eigenspace μ ▸
+    ((maxGenEigenspace_semisimplePart C μ).symm ▸ hv)
+
+/-- Transposition preserves the agreement of generalized eigenspaces of an invertible
+matrix and its semisimple part. -/
+theorem maxGenEigenspace_transpose_semisimplePart {K n : Type*} [Field K] [PerfectField K]
+    [Fintype n] [DecidableEq n] (C : GL n K) (μ : K) :
+    maxGenEigenspace (C.semisimplePart : Matrix n n K)ᵀ.mulVecLin μ =
+      maxGenEigenspace (C : Matrix n n K)ᵀ.mulVecLin μ := by
+  have h1 : (C.semisimplePart : Matrix n n K)ᵀ =
+      ((((GeneralLinearGroup.inverseTranspose C).semisimplePart)⁻¹ : GL n K) : Matrix n n K) := by
+    rw [GeneralLinearGroup.semisimplePart_inverseTranspose,
+      GeneralLinearGroup.coe_inv_inverseTranspose]
+  have h2 : (C : Matrix n n K)ᵀ =
+      (((GeneralLinearGroup.inverseTranspose C)⁻¹ : GL n K) : Matrix n n K) :=
+    (GeneralLinearGroup.coe_inv_inverseTranspose C).symm
+  rw [h1, h2, maxGenEigenspace, maxGenEigenspace, ← GeneralLinearGroup.coe_toLin,
+    ← GeneralLinearGroup.coe_toLin, map_inv, map_inv, ← inv_inv μ,
+    LinearMap.GeneralLinearGroup.genEigenspace_inv,
+    LinearMap.GeneralLinearGroup.genEigenspace_inv,
+    GeneralLinearGroup.coe_toLin, GeneralLinearGroup.coe_toLin]
+  exact GeneralLinearGroup.maxGenEigenspace_semisimplePart _ _
+
+/-! ### Scalar multiples -/
+
+private theorem jordanParts_scalar_mul (c : Kˣ) (C : GL n K) :
+    scalar n c * semisimplePart C = semisimplePart (scalar n c * C) ∧
+      unipotentPart C = unipotentPart (scalar n c * C) := by
+  have hss : Module.End.IsSemisimple ((scalar n c * semisimplePart C : GL n K) :
+      Matrix n n K).mulVecLin := by
+    rw [mulVecLin_scalar_mul]
+    exact Module.End.IsSemisimple_smul (c : K) (isSemisimple_semisimplePart C)
+  have hcomm : Commute (scalar n c * semisimplePart C) (unipotentPart C) := by
+    have hc : Commute (scalar n c) (unipotentPart C) := scalar_commute c _
+    exact hc.mul_left (commute_semisimplePart_unipotentPart C)
+  exact eq_semisimplePart_and_eq_unipotentPart hss (isNilpotent_unipotentPart_sub_one C) hcomm
+    (by rw [mul_assoc, semisimplePart_mul_unipotentPart])
+
+/-- Scaling an invertible matrix multiplies its semisimple factor by the same scalar. -/
+@[simp]
+theorem semisimplePart_scalar_mul (c : Kˣ) (C : GL n K) :
+    semisimplePart (scalar n c * C) = scalar n c * semisimplePart C :=
+  (jordanParts_scalar_mul c C).1.symm
+
+/-- Scaling an invertible matrix preserves its unipotent factor. -/
+@[simp]
+theorem unipotentPart_scalar_mul (c : Kˣ) (C : GL n K) :
+    unipotentPart (scalar n c * C) = unipotentPart C :=
+  (jordanParts_scalar_mul c C).2.symm
 
 end Matrix.GeneralLinearGroup

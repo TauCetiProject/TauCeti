@@ -8,11 +8,16 @@ module
 public import Mathlib.MeasureTheory.Group.Action
 public import TauCeti.MeasureTheory.Group.OrbitImage
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
+import TauCeti.MeasureTheory.Constructions.BorelSpace.Prod
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
-# Compactness of the thick part
+# Measurability and compactness of the thick part
+
+For a continuous action on a Hausdorff space, the points fixed by a
+nonidentity element in a prescribed set form a measurable set when
+the nonidentity elements form a countable union of compact sets.
 
 For a continuous transitive action with a finite nonzero invariant measure,
 `isCompact_compl_thinPart` gives compactness of the thick part for each open
@@ -27,6 +32,17 @@ open Filter MeasureTheory MulAction Set
 open scoped Topology ENNReal Pointwise
 
 namespace MeasureTheory
+
+/-- Fixed points for some nonidentity element of a set form a measurable set
+if the nonidentity elements are a countable union of compact sets. -/
+theorem measurableSet_thinPart {V X : Type*} [One V] [TopologicalSpace V]
+    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [SMul V X] [ContinuousSMul V X] {U : Set V} (hU : IsSigmaCompact (U \ {1})) :
+    MeasurableSet (thinPart X U) := by
+  convert hU.measurableSet_setOf_exists_mem (f := fun v (x : X) ↦ (v • x, x)) (by fun_prop)
+    isClosed_diagonal using 1
+  ext x
+  simp [and_assoc]
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [TopologicalSpace X] [MulAction G X] [ContinuousSMul G X]

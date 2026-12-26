@@ -11,9 +11,11 @@ public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.Ring.NegOnePow
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Order.Filter.EventuallyConst
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Order.Filter.AtTopBot.BigOperators
 
 /-!
 # Alternating sums
@@ -23,10 +25,13 @@ commutative group, the evaluation of the alternating triangular double sum
 `∑_{j = 0}^n ∑_{r ≤ j} (-1)^(j - r) = n / 2 + 1`, and the cancellation of alternating double sums
 whose terms satisfy the simplicial identity, which is the combinatorial core of `d ∘ d = 0` for
 alternating face map differentials. It also provides finite Euler sums for explicitly supported
-`ℤ`-graded families, including support independence, additivity, and translation of the grading.
+`ℤ`-graded families, including support independence, additivity, and translation of the grading,
+and shows that these sums stabilise as the set of degrees grows exactly when the family has finite
+support.
 Finally, it relates the alternating sums `xₙ - xₙ₋₁ + ⋯ ± x₀`, which appear in the strong Morse
 inequalities, to the Euler sums `x₀ - x₁ + ⋯ ± xₙ` and to each other, and computes an alternating
 sum of a finitely supported sequence shifted up by `r` as `(-1)ʳ` times its alternating `finsum`.
+The four signs `(-1)^((x + a) (y + b))` with `a, b ∈ {0, 1}` sum to `2`.
 -/
 
 public section
@@ -55,6 +60,13 @@ theorem finiteEulerSum_insert (f : ℤ → G) {s : Finset ℤ} {n : ℤ} (hn : n
     finiteEulerSum f (insert n s) = (n.negOnePow : ℤ) • f n + finiteEulerSum f s := by
   simp [finiteEulerSum, hn]
 
+/-- The Euler sum of a family concentrated in the degree `n` is `(-1)ⁿ` times its value there if
+the chosen set of degrees contains `n`, and `0` otherwise. -/
+@[simp]
+theorem finiteEulerSum_single (n : ℤ) (a : G) (s : Finset ℤ) :
+    finiteEulerSum (Pi.single n a) s = if n ∈ s then (n.negOnePow : ℤ) • a else 0 := by
+  simp [finiteEulerSum, Pi.single_apply]
+
 /-- Pointwise equal families have equal Euler sums over the same finite set. -/
 theorem finiteEulerSum_congr {f g : ℤ → G} {s : Finset ℤ} (h : ∀ n ∈ s, f n = g n) :
     finiteEulerSum f s = finiteEulerSum g s := by
@@ -80,6 +92,15 @@ theorem finiteEulerSum_eq_of_eq_zero (f : ℤ → G) {s t : Finset ℤ}
   rw [finiteEulerSum_def, finiteEulerSum_def]
   exact Finset.sum_congr_of_eq_on_inter (fun n hn hnt ↦ by rw [ht n hn hnt, smul_zero])
     (fun n hn hns ↦ by rw [hs n hn hns, smul_zero]) fun _ _ _ ↦ rfl
+
+/-- The Euler sums of a family have a common value over all sufficiently large finite sets of
+degrees exactly when the family has finite support. -/
+theorem eventuallyConst_finiteEulerSum_iff (f : ℤ → G) :
+    Filter.EventuallyConst (finiteEulerSum f) Filter.atTop ↔ (Function.support f).Finite := by
+  have hsupp : (Function.support fun n : ℤ ↦ (n.negOnePow : ℤ) • f n) = Function.support f := by
+    ext n
+    simp
+  rw [funext (finiteEulerSum_def f), eventuallyConst_finsetSum_iff, hsupp]
 
 /-- Translating the grading by `m` multiplies its Euler sum by `(-1)ᵐ`. The set on the right is
 the corresponding translate of the finite summation range. -/
@@ -181,6 +202,15 @@ theorem sum_Iic_neg_one_pow_sub {R : Type*} [Ring R] (n : ℕ) :
       rw [ite_eq_right hodd, show (2 * k + 1 + 1) / 2 + 1 = (2 * k + 1) / 2 + 1 + 1 by omega]
       push_cast
       abel
+
+/-- As `(a, b)` runs over `{0, 1}²`, the parities of `(x + a, y + b)` run over all four pairs, and
+`(-1)^((x + a) (y + b))` is `-1` for the odd-odd pair only, so these four signs sum to `2`. -/
+theorem sum_neg_one_pow_add_mul_add {R : Type*} [Ring R] (x y : ℕ) :
+    ∑ a : Fin 2, ∑ b : Fin 2, (-1 : R) ^ ((x + (a : ℕ)) * (y + (b : ℕ))) = 2 := by
+  simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, add_zero]
+  rcases Nat.even_or_odd x with hx | hx <;> rcases Nat.even_or_odd y with hy | hy <;>
+    simp [pow_mul, hx.neg_one_pow, hy.neg_one_pow, hx.add_one.neg_one_pow,
+      hy.add_one.neg_one_pow, one_add_one_eq_two]
 
 /-! ### Alternating sums ending in degree `n` -/
 

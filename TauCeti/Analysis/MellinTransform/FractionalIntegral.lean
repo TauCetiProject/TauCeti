@@ -64,9 +64,12 @@ The case `α = 1` (DLMF 2.6.46), where logarithms appear, is not treated here.
   Cauchy's formula rests on the Fubini step `TauCeti.integral_Ioi_integral_Ioi_pow_smul` of
   `TauCeti.MeasureTheory.Integral.Prod`, and the repeated integrals of `f_n` converge by
   `TauCeti.integrableOn_Ioi_sub_pow_smul` of `TauCeti.MeasureTheory.Integral.Asymptotics`.
-* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`.
+* `TauCeti.fractionalIntegral_one`: `I^1 g(x) = ∫₀^x g(t) dt`; `TauCeti.fractionalIntegral_zero`:
+  `I^0 g = 0`, through Mathlib's `Γ(0)⁻¹ = 0`.
 * `TauCeti.fractionalIntegral_rpow`: the Beta integral
   `I^μ(t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)`.
+* `TauCeti.fractionalIntegral_cpow`: the complex power rule
+  `I^μ(t^(w - 1))(x) = Γ(w) / Γ(w + μ) x^(w + μ - 1)`.
 
 ## Implementation notes
 
@@ -475,6 +478,12 @@ theorem fractionalIntegral_one (g : ℝ → E) (x : ℝ) :
     fractionalIntegral 1 g x = ∫ t in (0 : ℝ)..x, g t := by
   simp [fractionalIntegral_def]
 
+/-- The fractional integral of order `0` vanishes identically, because Mathlib's Gamma function
+has `Γ(0) = 0` and so `Γ(0)⁻¹ = 0`. -/
+@[simp]
+theorem fractionalIntegral_zero (g : ℝ → E) (x : ℝ) : fractionalIntegral 0 g x = 0 := by
+  simp [fractionalIntegral_def]
+
 /-- The fractional integral of a power is a Beta integral:
 `I^μ (t ↦ t^β)(x) = Γ(β + 1) / Γ(β + μ + 1) x^(β + μ)` for `β > -1`, `μ > 0` and `x > 0`. -/
 theorem fractionalIntegral_rpow {μ β : ℝ} (hμ : 0 < μ) (hβ : -1 < β) {x : ℝ} (hx : 0 < x) :
@@ -491,6 +500,25 @@ theorem fractionalIntegral_rpow {μ β : ℝ} (hμ : 0 < μ) (hβ : -1 < β) {x 
   have hβμ : β + 1 + μ = β + μ + 1 := by ring
   rw [fractionalIntegral_def, smul_eq_mul, hint, ProbabilityTheory.beta, hβμ]
   have hΓ : Real.Gamma μ ≠ 0 := (Real.Gamma_pos_of_pos hμ).ne'
+  field_simp
+
+open Complex in
+/-- The Riemann–Liouville integral of a complex power with `Re w > 0`, obtained by
+evaluating the scaled Beta integral on `(0, x)`. -/
+theorem fractionalIntegral_cpow {μ : ℝ} (hμ : 0 < μ) {w : ℂ} (hw : 0 < w.re)
+    {x : ℝ} (hx : 0 < x) :
+    fractionalIntegral μ (fun t : ℝ ↦ (t : ℂ) ^ (w - 1)) x =
+      Gamma w / Gamma (w + μ) * (x : ℂ) ^ (w + μ - 1) := by
+  have hint : ∫ t in (0 : ℝ)..x, (x - t) ^ (μ - 1) • (t : ℂ) ^ (w - 1) =
+      (x : ℂ) ^ (w + μ - 1) * betaIntegral w μ := by
+    rw [← betaIntegral_scaled _ _ hx]
+    refine intervalIntegral.integral_congr_Ioo_of_le hx.le fun t ht ↦ ?_
+    rw [real_smul, ofReal_cpow (sub_nonneg.2 ht.2.le), ofReal_sub, ofReal_sub, ofReal_one,
+      mul_comm]
+  have hμ' : 0 < (μ : ℂ).re := hμ
+  have hΓ := Gamma_ne_zero_of_re_pos hμ'
+  rw [fractionalIntegral_def, hint, betaIntegral_eq_Gamma_mul_div _ _ hw hμ',
+    real_smul, ofReal_inv, ← Gamma_ofReal]
   field_simp
 
 /-! ### Remainders of an expansion at `+∞` -/

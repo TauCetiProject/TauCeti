@@ -9,8 +9,8 @@ public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Ring.Idempotent
+public import Mathlib.RingTheory.Idempotents
 import Mathlib.Algebra.Algebra.Basic
-import Mathlib.RingTheory.Idempotents
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
@@ -53,6 +53,10 @@ operator and restricts it to a scalar.
 
 * `IsIdempotentElem.mul_add_mul_add_mul_eq`: if `e` and `e + y` are idempotents, then
   `e y + y e + y y = y`.
+* `IsIdempotentElem.mul_sub_eq_zero_of_mul_eq_self`: if `q` is idempotent and `q * p = q`,
+  then `q * (p - q) = 0`.
+* `IsIdempotentElem.sub_mul_eq_zero_of_mul_eq_self`: if `q` is idempotent and `p * q = q`,
+  then `(p - q) * q = 0`.
 * `IsIdempotentElem.mul_add_one_sub_mul`: elements of the form `e x + (1 - e) y`, with `x` and `y`
   commuting with `e`, multiply componentwise.
 * `IsIdempotentElem.mul_add_one_sub_mul_mul_add_one_sub`: `x ↦ p * x + 1 - p` is multiplicative
@@ -84,6 +88,9 @@ operator and restricts it to a scalar.
   `TauCeti.sum_smul_mul_eq_smul_of_pairwise_mul_eq_zero`: in a finite family with pairwise zero
   products, `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ` and `(∑ₖ cₖ eₖ) eᵢ = cᵢ eᵢ` for each idempotent member `eᵢ`
   (not necessarily unital).
+* `TauCeti.completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one`: a finite family
+  with pairwise zero products summing to `1` is a complete family of orthogonal idempotents on its
+  index set.
 * `TauCeti.isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one`: in a finite family with
   pairwise zero products summing to `1`, each member is idempotent. The `_of_sum_eq_one` forms
   `TauCeti.mul_sum_smul_eq_smul_of_pairwise_mul_eq_zero_of_sum_eq_one` and
@@ -102,6 +109,18 @@ theorem mul_add_mul_add_mul_eq {R : Type*} [NonUnitalNonAssocRing R] {e y : R}
   rw [mul_add, add_mul, add_mul, he.eq] at h
   have h' : e + (e * y + y * e + y * y) = e + y := by rw [← h]; abel
   exact add_left_cancel h'
+
+/-- If right multiplication by `p` fixes an idempotent `q`, then `q * (p - q) = 0`. -/
+@[simp]
+theorem mul_sub_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
+    {p q : R} (hq : IsIdempotentElem q) (hqp : q * p = q) : q * (p - q) = 0 := by
+  rw [mul_sub, hqp, hq.eq, sub_self]
+
+/-- If left multiplication by `p` fixes an idempotent `q`, then `(p - q) * q = 0`. -/
+@[simp]
+theorem sub_mul_eq_zero_of_mul_eq_self {R : Type*} [NonUnitalNonAssocRing R]
+    {p q : R} (hq : IsIdempotentElem q) (hpq : p * q = q) : (p - q) * q = 0 := by
+  rw [sub_mul, hpq, hq.eq, sub_self]
 
 section Ring
 
@@ -178,6 +197,23 @@ theorem compress_sub_compress_mul_compress (hp : IsIdempotentElem p) (x y z : R)
   abel
 
 end Ring
+
+/-- Extend an operator on the range of an idempotent by the identity
+on the kernel. Taking powers commutes with this extension. -/
+theorem mul_add_one_sub_pow {R : Type*} [Ring R]
+    {P A : R} (hp : IsIdempotentElem P)
+    (ha : P * A * P = A * P) (n : ℕ) :
+    (A * P + (1 - P)) ^ n = A ^ n * P + (1 - P) := by
+  set B := A * P + (1 - P) with hB
+  have he : P * B = A * P := by
+    simp only [hB, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
+  have he' : (1 - P) * B = 1 - P := by
+    rw [sub_mul, one_mul, he]
+    exact add_sub_cancel_left _ _
+  induction n with
+  | zero => simp only [pow_zero, one_mul, add_sub_cancel]
+  | succ n ih =>
+    simp only [pow_succ, ih, add_mul, mul_assoc, he, he']
 
 end IsIdempotentElem
 
@@ -292,13 +328,20 @@ section CompleteFamily
 variable {ι K R : Type*} [Semiring R] {s : Finset ι} {e : ι → R} {i : ι}
   [SMulZeroClass K R]
 
+/-- A finite family with pairwise zero products summing to `1` is, on its index set, a complete
+family of orthogonal idempotents. -/
+theorem completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one
+    (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) :
+    CompleteOrthogonalIdempotents fun k : s ↦ e k :=
+  CompleteOrthogonalIdempotents.iff_ortho_complete.2
+    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
+      by rw [Finset.sum_coe_sort s e, h1]⟩
+
 /-- In a finite family with pairwise zero products summing to `1`, each member is idempotent. -/
 theorem isIdempotentElem_of_pairwise_mul_eq_zero_of_sum_eq_one
     (he : (s : Set ι).Pairwise fun i j ↦ e i * e j = 0) (h1 : ∑ k ∈ s, e k = 1) (hi : i ∈ s) :
     IsIdempotentElem (e i) :=
-  ((CompleteOrthogonalIdempotents.iff_ortho_complete (e := fun k : s ↦ e k)).2
-    ⟨fun a b hab ↦ he a.property b.property (Subtype.coe_ne_coe.2 hab),
-      by rw [Finset.sum_coe_sort, h1]⟩).idem ⟨i, hi⟩
+  (completeOrthogonalIdempotents_of_pairwise_mul_eq_zero_of_sum_eq_one he h1).idem ⟨i, hi⟩
 
 /-- In a finite family with pairwise zero products summing to `1`, multiplying a combination
 `∑ₖ cₖ eₖ` on the left by `eᵢ` extracts its `i`-th term: `eᵢ (∑ₖ cₖ eₖ) = cᵢ eᵢ`. -/

@@ -29,7 +29,11 @@ is exactly one. For instance, an effective Cartier divisor
 on a surface is a curve or empty, and one on a curve is zero-dimensional. The generic points of
 the irreducible components of an effective Cartier divisor on a locally Noetherian scheme are points
 of codimension one, so every point of the divisor specializes from a codimension-one point lying on
-it (`IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint`).
+it (`IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint`). Applied to the inverse image
+of an effective Cartier divisor along a morphism from a locally Noetherian integral scheme, whose
+generic point does not map into the divisor, this gives codimension-one points of the source
+through each point mapping into the divisor
+(`IsEffectiveCartier.exists_codimensionOnePoint_specializes_map_mem_support`).
 
 ## References
 
@@ -147,5 +151,21 @@ theorem IsEffectiveCartier.mem_support_iff_exists_codimensionOnePoint [IsLocally
     (I.range_subschemeι ▸ Set.mem_range_self y)
     ((Scheme.le_iff_specializes.mp hy).map I.subschemeι.continuous)
   exact (I.subschemeι.isClosedEmbedding.injective hyw).le
+
+/-- **Pulling back an effective Cartier divisor.** Let `φ : Y ⟶ X` be a morphism from a locally
+Noetherian integral scheme whose generic point does not map into an effective Cartier divisor `I`.
+If `φ y` lies on `I`, then so does `φ w` for some codimension-one generization `w` of `y`. -/
+theorem IsEffectiveCartier.exists_codimensionOnePoint_specializes_map_mem_support
+    (hI : I.IsEffectiveCartier) {Y : Scheme} [IsIntegral Y] [IsLocallyNoetherian Y] (φ : Y ⟶ X)
+    {y : Y} (hy : φ y ∈ I.support) (hgen : φ (genericPoint Y) ∉ I.support) :
+    ∃ w : TauCeti.AlgebraicGeometry.CodimensionOnePoint Y, (w : Y) ⤳ y ∧ φ w ∈ I.support := by
+  -- The inverse image of `I` is an effective Cartier divisor on `Y` through `y`.
+  have hcomap (y' : Y) : y' ∈ (I.comap φ).support ↔ φ y' ∈ I.support := by
+    rw [← SetLike.mem_coe, support_comap, TopologicalSpace.Closeds.coe_preimage, Set.mem_preimage,
+      SetLike.mem_coe]
+  obtain ⟨w, hw, hwy⟩ :=
+    (hI.comap_of_isIntegral φ hgen).mem_support_iff_exists_codimensionOnePoint.mp
+      ((hcomap y).mpr hy)
+  exact ⟨w, hwy, (hcomap w).mp hw⟩
 
 end AlgebraicGeometry.Scheme.IdealSheafData
