@@ -103,15 +103,7 @@ private theorem exists_add_div_eq [Finite K] (hL : finrank K L = 2) (ha : a ≠ 
   set f : K[X] := X ^ 2 - C b * X + C a with hf
   have hdeg : f.natDegree = 2 := by rw [hf]; compute_degree!
   have hf0 : f ≠ 0 := ne_zero_of_natDegree_gt (n := 0) (by omega)
-  have hsplit : (f.map (algebraMap K L)).Splits := by
-    rw [splits_map_iff_lcm_natDegree_dvd_finrank, hL]
-    refine Multiset.lcm_dvd.2 fun d hd ↦ ?_
-    obtain ⟨g, hg, rfl⟩ := Multiset.mem_map.1 hd
-    have h1 := (UniqueFactorizationMonoid.irreducible_of_normalized_factor g hg).natDegree_pos
-    have h2 : g.natDegree ≤ 2 :=
-      hdeg ▸ natDegree_le_of_dvd (UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hg) hf0
-    obtain h | h : g.natDegree = 1 ∨ g.natDegree = 2 := by omega
-    all_goals simp [h]
+  have hsplit := splits_map_of_natDegree_le_two (L := L) hdeg.le (by rw [hL])
   obtain ⟨β, hβ⟩ := hsplit.exists_eval_eq_zero (by
     rw [degree_map, degree_eq_natDegree hf0, hdeg]; exact two_ne_zero)
   have hβ' : β ^ 2 - algebraMap K L b * β + algebraMap K L a = 0 := by simpa [hf] using hβ
@@ -193,9 +185,10 @@ private theorem natCard_add_one_le_two [Finite K] (hL : finrank K L = 2) (ha : a
       w ≠ 0 ∧ w + a' / w ∈ Set.range (algebraMap K L) := by
     have hw0 : w ≠ 0 := by rintro rfl; exact ha' (by simpa using hw.symm)
     refine ⟨hw0, Algebra.trace K L w, ?_⟩
-    rw [FiniteField.algebraMap_trace_eq_sum_pow, hL, Finset.sum_range_succ,
-      Finset.sum_range_one, pow_zero, pow_one, pow_one, ← hw, pow_succ,
-      mul_div_cancel_right₀ _ hw0]
+    rw [FiniteField.algebraMap_trace_eq_sum_pow, hL]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_zero, pow_one, zero_add, ← hw]
+    field_simp
+    ring
   have hζw (w : {w : L // w ^ (q + 1) = a'}) : (ζ * w : L) ^ (q + 1) = a' := by
     rw [mul_pow, hζq, one_mul, w.property]
   have h := natCard_le_two_of_injective hinj hζ hζk Subtype.val_injective
