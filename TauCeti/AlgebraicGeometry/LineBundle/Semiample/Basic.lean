@@ -65,9 +65,7 @@ must be positive.
   `LineBundleClass.IsAmple.eventually_isGloballyGenerated_mul_pow`: twists `b * aⁿ` of any class by
   high powers of an ample class `a` are globally generated, hence nef
   (`LineBundleClass.IsAmple.eventually_isNef_mul_pow`).
-* `LineBundleClass.IsAmple.mul_of_isSemiample`: an ample class times a semiample class is ample, so
-  that `b * aⁿ` is ample for every class `b`, every ample class `a` and all large `n`
-  (`LineBundleClass.IsAmple.eventually_isAmple_mul_pow`).
+* `LineBundleClass.IsAmple.mul_of_isSemiample`: an ample class times a semiample class is ample.
 * `LineBundleClass.IsGloballyGenerated.isNef` and `LineBundleClass.IsSemiample.isNef`: globally
   generated and semiample classes are nef, so `semiampleClasses X ≤ nefClasses k x`.
 * `projectiveLine.isSemiample_picardDegreeEquiv_symm_iff`: `𝒪(n)` on `ℙ¹_k` is semiample exactly
@@ -244,15 +242,6 @@ theorem IsAmple.mul_of_isSemiample {a b : LineBundleClass X} (ha : a.IsAmple)
   obtain ⟨L, hL, hgen⟩ := isGloballyGenerated_iff.mp hgen
   exact ha.mul_of_forall_exists_nonvanishingLocus fun x ↦
     ⟨n, hn, L, hL, InvertibleSheaf.isGloballyGenerated_iff.mp hgen x⟩
-
-/-- Twisting any class by a sufficiently high power of an ample class makes it ample. -/
-theorem IsAmple.eventually_isAmple_mul_pow {a : LineBundleClass X} (h : a.IsAmple)
-    (b : LineBundleClass X) : ∀ᶠ n : ℕ in Filter.atTop, (b * a ^ n).IsAmple := by
-  obtain ⟨n₀, hn₀⟩ := Filter.eventually_atTop.mp (h.eventually_isGloballyGenerated_mul_pow b)
-  refine Filter.eventually_atTop.mpr ⟨n₀ + 1, fun n hn ↦ ?_⟩
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (Nat.le_of_add_left_le hn)
-  rw [pow_succ', mul_left_comm]
-  exact h.mul_of_isSemiample (hn₀ m (by omega)).isSemiample
 
 /-! ### Flat base change -/
 

@@ -12,6 +12,7 @@ import TauCeti.AlgebraicGeometry.Cohomology.Ample
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
+import TauCeti.AlgebraicGeometry.LineBundle.RelativelyAmple
 import TauCeti.AlgebraicGeometry.LineBundle.Semiample.Frobenius
 
 /-!
@@ -131,7 +132,10 @@ private theorem isSemiample_of_isAmple_mul_of_isGloballyGenerated
     convert (h.pow (Nat.add_one_pos x)).mul_of_isSemiample ((key (x + 1) hx).pow e) using 1
     simp only [mul_pow, ← pow_mul, ← mul_assoc, ← pow_add]
     congr 2 <;> ring
-  obtain ⟨N, hN⟩ := (h.eventually_isAmple_mul_pow (b ^ e)).exists_forall_of_atTop
+  -- Every class is ample relative to `𝟙 X`, so its twists by high powers of `c` are ample.
+  obtain ⟨N, hN⟩ := ((isRelativelyAmple_of_isAffineHom (𝟙 X)
+    (b ^ e)).eventually_isAmple_mul_pullback_pow h).exists_forall_of_atTop
+  simp only [pullback_id] at hN
   have h₀ : (c ^ 1 * b ^ e).IsAmple :=
     Nat.decreasingInduction (motive := fun x _ ↦ (c ^ (x + 1) * b ^ e).IsAmple)
       (fun x _ hx ↦ hstep x hx) (by rw [mul_comm]; exact hN _ N.le_succ) N.zero_le
@@ -168,7 +172,9 @@ theorem isSemiample_iff_of_isAmple_pow_mul {n : ℕ} (h : (b ^ n * mk hI.toInver
   rcases n.eq_zero_or_pos with rfl | hn
   · -- Here `𝒪(-D)` is ample, so that `b(-mD)` is ample for large `m`.
     rw [pow_zero, one_mul] at h
-    obtain ⟨m, hm⟩ := (h.eventually_isAmple_mul_pow b).exists
+    obtain ⟨m, hm⟩ :=
+      ((isRelativelyAmple_of_isAffineHom (𝟙 X) b).eventually_isAmple_mul_pullback_pow h).exists
+    rw [pullback_id] at hm
     exact .of_isAmple_mul hX f (isEffectiveCartier_pow hI m)
       (by rwa [mk_toInvertibleSheaf_pow]) (hb.pullback_subschemeι_of_pow_le hX le_rfl)
   · refine .of_pow hn (.of_isAmple_mul hX f hI h ?_)

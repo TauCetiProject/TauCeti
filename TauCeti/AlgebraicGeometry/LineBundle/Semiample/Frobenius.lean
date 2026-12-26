@@ -28,7 +28,8 @@ characteristic zero: a line bundle on a thickening of an elliptic curve can be t
 without being torsion.
 
 The second is passing to the perfection, the limit of the tower `⋯ ⟶ X ⟶ X` of absolute Frobenius
-morphisms: `a` is semiample exactly when its pullback to the perfection is.
+morphisms: if `X` is quasi-compact and quasi-separated, `a` is semiample exactly when its pullback
+to the perfection is.
 
 ## Main results
 
@@ -36,11 +37,12 @@ All are in the namespace `TauCeti.AlgebraicGeometry.LineBundleClass`.
 
 * `IsSemiample.pullback_subschemeι_of_pow_le`: a class semiample on `V(I)` is semiample on `V(J)` if
   `J` contains a power of `I`.
-* `isSemiample_pullback_subschemeι_pow_iff`: semiampleness on `V(I)` and on `V(I ^ n)` agree.
+* `isSemiample_pullback_subschemeι_pow_iff`: for `n ≠ 0`, semiampleness on `V(I)` and on
+  `V(I ^ n)` agree.
 * `isSemiample_pullback_subschemeι_iff_of_isNilpotent`: for nilpotent `I`, a class is semiample
   exactly when it is semiample on `V(I)`.
-* `isSemiample_pullback_fromPerfectionStage_iff`: a class is semiample exactly when its pullback to
-  the perfection is.
+* `isSemiample_pullback_fromPerfectionStage_iff`: on a quasi-compact quasi-separated scheme, a class
+  is semiample exactly when its pullback to the perfection is.
 
 ## References
 
@@ -106,6 +108,7 @@ theorem isSemiample_pullback_subschemeι_iff_of_isNilpotent (hI : IsNilpotent I)
 /-- **Semiampleness can be tested on the perfection.** On a quasi-compact quasi-separated scheme `X`
 of characteristic `p`, a class is semiample exactly when its pullback to the perfection of `X`,
 along the projection to any stage `n` of the Frobenius tower, is semiample. -/
+@[simp]
 theorem isSemiample_pullback_fromPerfectionStage_iff [CompactSpace X] [QuasiSeparatedSpace X]
     {n : ℕ} :
     (LineBundleClass.pullback (X.fromPerfectionStage p hX n) a).IsSemiample ↔ a.IsSemiample := by
