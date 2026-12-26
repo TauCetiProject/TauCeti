@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Expand
 public import TauCeti.Data.PNat.PrimesLift
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
 # `Λ`-structures on torsion-free rings
@@ -21,9 +19,8 @@ pairwise commuting ring endomorphisms `ψ_p`, one for each prime `p`, with `ψ_p
 for the sequence `n ↦ ψ_n(a)` hold because `ψ_n = ψ_p ∘ ψ_{n/p}`. Likewise, a ring homomorphism to
 a torsion-free ring is a `Λ`-map as soon as it commutes with the Adams operations at the primes.
 
-Two families of examples are constructed this way: the unique `Λ`-structure on `ℤ`, whose Adams
-operations are all the identity, and the toric `Λ`-structure on a polynomial ring over `ℤ`, whose
-Adams operations raise every variable to a power.
+The unique `Λ`-structure on `ℤ`, whose Adams operations are all the identity, is constructed this
+way.
 
 ## Main definitions
 
@@ -33,8 +30,7 @@ Adams operations raise every variable to a power.
   given by commuting lifts of the `p`-th power maps.
 * `TauCeti.ArithmeticLambdaHom.ofMapAdams`: ring homomorphisms commuting with the Adams operations
   at the primes are `Λ`-maps, if the target is torsion-free.
-* `TauCeti.ArithmeticLambdaStructure.int` and `TauCeti.ArithmeticLambdaStructure.toric`: the
-  `Λ`-structures on `ℤ` and on `ℤ[X_i : i ∈ σ]`.
+* `TauCeti.ArithmeticLambdaStructure.int`: the `Λ`-structure on `ℤ`.
 
 ## Main results
 
@@ -170,7 +166,7 @@ theorem existsUnique_adams_eq :
 
 end OfFrobeniusLifts
 
-/-! ### Examples -/
+/-! ### The integers -/
 
 /-- The canonical `Λ`-structure on `ℤ`, whose Adams operations are all the identity. -/
 def int : ArithmeticLambdaStructure ℤ :=
@@ -185,27 +181,6 @@ theorem int_adams (n : ℕ+) : int.adams n = RingHom.id ℤ := by
 instance : Unique (ArithmeticLambdaStructure ℤ) where
   default := int
   uniq _ := ext_of_adams fun _ _ ↦ Subsingleton.elim _ _
-
-variable (σ : Type*)
-
-/-- The toric `Λ`-structure on `ℤ[X_i : i ∈ σ]`: the Adams operation `ψ_n` raises every variable
-to its `n`-th power. -/
-def toric : ArithmeticLambdaStructure (MvPolynomial σ ℤ) :=
-  ofAdams
-    { toFun n := (MvPolynomial.expand n : MvPolynomial σ ℤ →ₐ[ℤ] MvPolynomial σ ℤ).toRingHom
-      map_one' := by ext <;> simp
-      map_mul' m n := by ext <;> simp [pow_mul] }
-    fun p hp a ↦ have := Fact.mk hp
-      Ideal.mem_span_singleton.2 (MvPolynomial.natCast_dvd_expand_sub_pow p a)
-
-theorem toric_adams_apply (n : ℕ+) (f : MvPolynomial σ ℤ) :
-    (toric σ).adams n f = MvPolynomial.expand n f := by
-  simp [toric]
-
-@[simp]
-theorem toric_adams_X (n : ℕ+) (i : σ) :
-    (toric σ).adams n (MvPolynomial.X i) = MvPolynomial.X i ^ (n : ℕ) := by
-  simp [toric_adams_apply]
 
 end ArithmeticLambdaStructure
 

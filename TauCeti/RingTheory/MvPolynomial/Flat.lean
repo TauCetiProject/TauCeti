@@ -12,17 +12,21 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.RingTheory.MvPolynomial.Basic
+import Mathlib.RingTheory.TensorProduct.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Variables
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
-# Faithful flatness of renaming and monic substitutions in polynomial rings
+# Faithful flatness of coefficient maps, renaming and monic substitutions in polynomial rings
 
 For any injective map `f : τ → σ` between variable index types over a commutative ring `R`,
 splitting `σ` into `Set.range f` and its complement identifies `MvPolynomial σ R` with a
 multivariate polynomial algebra over `MvPolynomial τ R`. Since every polynomial algebra is free as
 a module over its base ring, renaming variables along `f` defines a faithfully flat ring
 homomorphism.
+
+If `S` is a faithfully flat `R`-algebra, then `MvPolynomial σ S` is a faithfully flat algebra over
+`MvPolynomial σ R`, being its base change along `R → S`.
 
 Substituting `X i ^ n + w` for one variable `X i`, where `0 < n` and `w` does not involve `X i`, is
 also faithfully flat. Through this substitution, `MvPolynomial σ R` is the algebra
@@ -32,6 +36,9 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
 
 ## Main results
 
+* `MvPolynomial.faithfullyFlat_C`: the inclusion of the constants is faithfully flat.
+* `MvPolynomial.faithfullyFlat_map`: applying a faithfully flat ring homomorphism to the
+  coefficients is faithfully flat.
 * `MvPolynomial.faithfullyFlat_rename`, `MvPolynomial.flat_rename`: for any injective map
   `f : τ → σ`, renaming variables gives a faithfully flat ring homomorphism
   `MvPolynomial τ R →+* MvPolynomial σ R`.
@@ -46,6 +53,24 @@ Frobenius lifts of the shape `X i ↦ X i ^ p + p * X j`, as on free `δ`-rings.
 public section
 
 namespace MvPolynomial
+
+/-- The inclusion of the constants into a polynomial ring is faithfully flat. -/
+theorem faithfullyFlat_C (σ R : Type*) [CommRing R] :
+    (C : R →+* MvPolynomial σ R).FaithfullyFlat :=
+  RingHom.faithfullyFlat_algebraMap_iff.2 (.of_linearEquiv _ _ (basisMonomials σ R).repr)
+
+attribute [local instance] algebraMvPolynomial in
+/-- Applying a faithfully flat ring homomorphism to the coefficients of polynomials is faithfully
+flat. -/
+theorem faithfullyFlat_map {R S : Type*} (σ : Type*) [CommRing R] [CommRing S] {f : R →+* S}
+    (hf : f.FaithfullyFlat) : (map f : MvPolynomial σ R →+* MvPolynomial σ S).FaithfullyFlat := by
+  algebraize [f]
+  -- `MvPolynomial σ S` is the base change of the `R`-module `S` to `MvPolynomial σ R`. Mathlib's
+  -- `RingHom.FaithfullyFlat.isStableUnderBaseChange` needs `R`, `S` and `σ` in a common universe.
+  have : Module.FaithfullyFlat (MvPolynomial σ R) (MvPolynomial σ S) :=
+    .of_linearEquiv _ _ (Algebra.IsPushout.equiv R (MvPolynomial σ R) S
+      (MvPolynomial σ S)).symm.toLinearEquiv
+  exact RingHom.faithfullyFlat_algebraMap_iff.2 this
 
 /-- Renaming variables along an injective map `f : τ → σ` defines a faithfully flat ring
 homomorphism `MvPolynomial τ R →+* MvPolynomial σ R`. -/
