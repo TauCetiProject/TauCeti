@@ -13,9 +13,10 @@ public import TauCeti.Analysis.Normed.Group.CompatibleNorm
 
 A ring norm on a ring with a uniform additive group structure induces the given uniformity as soon
 as its open balls about zero form a neighbourhood basis of zero.
-`RingNorm.toNormedCommRingOfUniformity` installs a ring norm inducing the given uniformity on a
-commutative ring while retaining the ring structure, the uniformity and the topology
-definitionally. In particular, existing completeness and continuity proofs remain usable.
+`RingNorm.toNormedRingOfUniformity` installs a ring norm inducing the given uniformity on a ring
+while retaining the ring structure, the uniformity and the topology definitionally. In particular,
+existing completeness and continuity proofs remain usable.
+`RingNorm.toNormedCommRingOfUniformity` is its version for commutative rings.
 
 These are the ring analogues of `AddGroupNorm.uniformity_eq_of_hasBasis_nhds_zero` and
 `AddGroupNorm.toNormedAddCommGroupOfUniformity`.
@@ -35,18 +36,39 @@ theorem uniformity_eq_of_hasBasis_nhds_zero {R : Type*} [Ring R] [UniformSpace R
     𝓤 R = @uniformity R N.toNormedRing.toUniformSpace :=
   N.toAddGroupNorm.uniformity_eq_of_hasBasis_nhds_zero h
 
+section Ring
+
+variable {R : Type*} [Ring R] [UniformSpace R]
+
+/-- Install a ring norm on a ring with the original ring structure, uniformity and topology
+retained definitionally. Thus completeness and continuity are unchanged. -/
+noncomputable abbrev toNormedRingOfUniformity (N : RingNorm R)
+    (h : 𝓤 R = @uniformity R N.toNormedRing.toUniformSpace) : NormedRing R :=
+  { N.toNormedRing with
+    toMetricSpace := N.toNormedRing.toMetricSpace.replaceUniformity h }
+
+/-- The compatible structure has the specified ring norm. -/
+theorem norm_toNormedRingOfUniformity (N : RingNorm R)
+    (h : 𝓤 R = @uniformity R N.toNormedRing.toUniformSpace) (x : R) :
+    @norm R (N.toNormedRingOfUniformity h).toNorm x = N x := (rfl)
+
+end Ring
+
+section CommRing
+
 variable {R : Type*} [CommRing R] [UniformSpace R]
 
 /-- Install a ring norm on a commutative ring with the original ring structure, uniformity and
 topology retained definitionally. Thus completeness and continuity are unchanged. -/
 noncomputable abbrev toNormedCommRingOfUniformity (N : RingNorm R)
     (h : 𝓤 R = @uniformity R N.toNormedRing.toUniformSpace) : NormedCommRing R :=
-  { N.toNormedRing, ‹CommRing R› with
-    toMetricSpace := N.toNormedRing.toMetricSpace.replaceUniformity h }
+  { N.toNormedRingOfUniformity h, ‹CommRing R› with }
 
-/-- The compatible structure has the specified ring norm. -/
+/-- The compatible commutative structure has the specified ring norm. -/
 theorem norm_toNormedCommRingOfUniformity (N : RingNorm R)
     (h : 𝓤 R = @uniformity R N.toNormedRing.toUniformSpace) (x : R) :
     @norm R (N.toNormedCommRingOfUniformity h).toNorm x = N x := (rfl)
+
+end CommRing
 
 end RingNorm
