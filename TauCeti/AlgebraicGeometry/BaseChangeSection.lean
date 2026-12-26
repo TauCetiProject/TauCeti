@@ -256,7 +256,7 @@ lemma baseChangeSection_comp_pullbackSymmetry_hom {A B : Over S} (b : 𝟙_ (Ove
     baseChangeSection B.hom b.left (b.w.trans Over.tensorUnit_hom) A ≫
       (pullbackSymmetry A.hom B.hom).hom =
       graphSection (show A ⟶ Over.mk A.hom from 𝟙 A) ≫
-        ((Over.pullback A.hom).map (toUnit A ≫ b)).left := by
+        baseChangeMap A.hom (toUnit A ≫ b) := by
   rw [baseChangeSection_eq_lift_left]
   exact lift_left_comp_pullbackSymmetry_hom (𝟙 A) (toUnit A ≫ b)
 
