@@ -81,7 +81,7 @@ private theorem edgeLoad_scanl (μ π : Measure G) [SFinite μ] [π.IsMulLeftInv
         r * (l.consecutivePairs.count (z, z * s) : ℝ) * (l.consecutivePairs.length : ℝ))
   simp only [Equiv.coe_mulLeft, inv_mul_cancel_left, multiplicativeWalk_real_singleton_mul] at hy
   rw [Kernel.edgeLoad_def, Finset.sum_congr rfl fun x _ ↦ (hy x).symm]
-  simp only [real_singleton_eq_of_isMulLeftInvariant π]
+  simp only [measureReal_singleton_eq_of_isMulLeftInvariant π]
   rw [Finset.sum_comm, Finset.mul_sum]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   rw [← Finset.mul_sum, mul_assoc]
@@ -118,7 +118,7 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
     obtain ⟨a, rfl⟩ : ∃ a, y = x * a := ⟨x⁻¹ * y, by simp⟩
     rw [multiplicativeWalk_real_singleton_mul] at hxy
     have hπ : 0 < π.real {1} := by
-      rw [← real_singleton_eq_of_isMulLeftInvariant π x]
+      rw [← measureReal_singleton_eq_of_isMulLeftInvariant π x]
       exact pos_of_mul_pos_left hxy measureReal_nonneg
     obtain ⟨hw, hone⟩ := hν a fun h ↦ by simp [measureReal_def, h] at hxy
     simp only [inv_mul_cancel_left]
@@ -126,7 +126,7 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
     · obtain ⟨w, hwa, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hl)
       obtain ⟨rfl, hs, -⟩ := hw w hwa
       refine isChainPath_scanl w (fun z s hsw ↦ ?_) x
-      rw [multiplicativeWalk_real_singleton_mul, real_singleton_eq_of_isMulLeftInvariant π]
+      rw [multiplicativeWalk_real_singleton_mul, measureReal_singleton_eq_of_isMulLeftInvariant π]
       exact mul_pos hπ (ENNReal.toReal_pos (hs s hsw) (measure_ne_top μ _))
     · refine Finsupp.mapDomain_nonneg (fun w ↦ ?_) l
       by_cases hwa : w ∈ (ν a).support
@@ -136,7 +136,7 @@ theorem dirichletForm_multiplicativeWalk_le {μ μ' : Measure G} [IsFiniteMeasur
   · intro z y hzy hpos
     obtain ⟨s, rfl⟩ : ∃ s, y = z * s := ⟨z⁻¹ * y, by simp⟩
     rw [multiplicativeWalk_real_singleton_mul] at hpos ⊢
-    rw [edgeLoad_scanl, real_singleton_eq_of_isMulLeftInvariant π z, mul_left_comm]
+    rw [edgeLoad_scanl, measureReal_singleton_eq_of_isMulLeftInvariant π z, mul_left_comm]
     refine mul_le_mul_of_nonneg_left (hB s (fun h ↦ hzy (by simp [h])) fun h ↦ ?_)
       measureReal_nonneg
     simp [measureReal_def, h] at hpos
@@ -163,8 +163,8 @@ theorem spectralGap_multiplicativeWalk_le {μ μ' : Measure G} [IsProbabilityMea
   have hone (x : G) : π.real {x} / π.real {x} = 1 := by
     refine div_self fun h0 ↦ ?_
     have hzero (y : G) : π.real {y} = 0 := by
-      rw [real_singleton_eq_of_isMulLeftInvariant π,
-        ← real_singleton_eq_of_isMulLeftInvariant π x, h0]
+      rw [measureReal_singleton_eq_of_isMulLeftInvariant π,
+        ← measureReal_singleton_eq_of_isMulLeftInvariant π x, h0]
     have := sum_measureReal_singleton (μ := π) Finset.univ
     simp [hzero] at this
   simpa only [hone, ciSup_const, one_mul] using h

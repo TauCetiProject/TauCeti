@@ -61,8 +61,8 @@ compact.
 
 * `Measure.measure_singleton_eq_of_isMulLeftInvariant`,
   `Measure.measure_singleton_eq_of_isAddLeftInvariant`: a left-invariant measure gives the same
-  mass to all points; `Measure.real_singleton_eq_of_isMulLeftInvariant` and
-  `Measure.real_singleton_eq_of_isAddLeftInvariant` are the real-valued forms.
+  mass to all points; `Measure.measureReal_singleton_eq_of_isMulLeftInvariant` and
+  `Measure.measureReal_singleton_eq_of_isAddLeftInvariant` are the real-valued forms.
 * `Measure.measure_biUnion_sub_mem`: a finite disjoint union of translates has measure
   equal to the number of translates times the measure of the original set.
 * `Measure.measure_inter_addSubgroup_eq_zero_of_encard_le`: if `x + w j ∈ Z` holds for at most
@@ -283,7 +283,7 @@ theorem measure_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [Measur
 
 /-- A left-invariant measure gives the same real mass to all points. -/
 @[to_additive /-- A left-invariant measure gives the same real mass to all points. -/]
-theorem real_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
+theorem measureReal_singleton_eq_of_isMulLeftInvariant {G : Type*} [Group G] [MeasurableSpace G]
     [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] (x : G) :
     μ.real {x} = μ.real {1} := by
   rw [measureReal_def, measure_singleton_eq_of_isMulLeftInvariant, measureReal_def]
