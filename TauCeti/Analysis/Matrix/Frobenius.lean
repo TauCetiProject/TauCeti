@@ -101,7 +101,8 @@ and the inner product together.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
 * `Matrix.norm_trace_mul_le_frobenius_norm_mul` — `‖tr (A * B)‖ ≤ ‖A‖ * ‖B‖` for the Frobenius
-  norm, over any seminormed ring.
+  norm, over any seminormed ring; `Matrix.norm_trace_list_prod_le_prod_frobenius_norm` — the same
+  bound for a product of at least two square matrices.
 * `Matrix.frobenius_norm_le_of_norm_le` and `Matrix.frobenius_norm_of_ite_le` — entrywise
   monotonicity and entrywise masking contraction of the Frobenius norm.
   (The star-projection and entrywise-masking Frobenius bounds are adapted from
@@ -1028,6 +1029,20 @@ theorem norm_trace_mul_le_frobenius_norm_mul {R : Type*} [NonUnitalSeminormedRin
         simpa only [Finset.univ_product_univ, Fintype.sum_prod_type] using
           Real.sum_mul_le_sqrt_mul_sqrt (Finset.univ ×ˢ Finset.univ)
             (fun p : m × n ↦ ‖A p.1 p.2‖) (fun p ↦ ‖B p.2 p.1‖)
+
+/-- The trace of a product of at least two square matrices is bounded by the product of the
+Frobenius norms of the factors, over any seminormed ring. For a single matrix this fails: the real
+`n × n` identity matrix has trace `n` and Frobenius norm `√n`. -/
+theorem norm_trace_list_prod_le_prod_frobenius_norm {R : Type*} [SeminormedRing R] [DecidableEq n]
+    {l : List (Matrix n n R)} (hl : 2 ≤ l.length) : ‖l.prod.trace‖ ≤ (l.map norm).prod := by
+  let : SeminormedRing (Matrix n n R) :=
+    { frobeniusSeminormedAddCommGroup, Matrix.instRing with norm_mul_le := frobenius_norm_mul_le }
+  match l with
+  | [] | [_] => simp at hl
+  | A :: B :: l =>
+    rw [List.prod_cons, List.map_cons, List.prod_cons (a := ‖A‖)]
+    exact (norm_trace_mul_le_frobenius_norm_mul _ _).trans
+      (mul_le_mul_of_nonneg_left (List.norm_prod_le' (List.cons_ne_nil B l)) (norm_nonneg A))
 
 end Matrix
 
