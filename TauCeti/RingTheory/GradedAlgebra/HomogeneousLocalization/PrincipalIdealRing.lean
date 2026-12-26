@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
 import TauCeti.RingTheory.GradedAlgebra.Basic

@@ -171,15 +171,6 @@ private theorem orbitConleyZehnderIndex_model_output
   push_cast
   ring
 
-/-- Beyond the height `1` of an end, a point lies below the height `T ≥ 1` of every other end. -/
-private theorem movingEndCoord_movingEndChart_le_of_ne (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {e e' : Option ι} (hee' : e ≠ e')
-    {T : ℝ} (hT : 1 ≤ T) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) :
-    movingEndCoord c a e' (movingEndChart c a e ζ) ≤ T :=
-  (movingEndCoord_le_one_of_ne hsep hout hee'
-    (by rwa [movingEndCoord_movingEndChart fun i _ ↦ ha i])).trans hT
-
 /-! ### Changing the ends one at a time -/
 
 variable [Fintype ι]
@@ -249,8 +240,8 @@ private theorem exists_isFredholm_and_index_model_update_output (ha : ∀ i, a i
         (fun _ ↦ hb') hb')
   refine ⟨w, hw, T, hT, fun i ζ hζ ↦ ?_, hwy, hM, hF, ?_⟩
   · -- The input ends lie below the height `2` of the output end, where `w` is the map `0`.
-    have hζi := movingEndCoord_movingEndChart_le_of_ne ha hsep hout (e := some i) (e' := none)
-      (by simp) one_le_two (show 1 < ζ.1 by linarith)
+    have hζi := movingEndCoord_movingEndChart_le_of_ne (fun i _ ↦ ha i) hsep hout (e := some i)
+      (e' := none) (by simp) one_le_two (show 1 < ζ.1 by linarith)
     rw [movingEndCoord_none] at hζi
     exact hwu _ hζi
   · rw [hind, index_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq ha hsep hout
@@ -359,11 +350,11 @@ private theorem exists_isFredholm_and_index_piecewise_movingEnds (ha : ∀ i, a 
       · subst hji
         rw [hw'y ζ hζ, Finset.piecewise_eq_of_mem _ _ _ (Finset.mem_insert_self j s)]
       · -- The other input ends lie below the height `T` of the input end `i`.
-        rw [hw'w _ (movingEndCoord_movingEndChart_le_of_ne ha hsep hout
+        rw [hw'w _ (movingEndCoord_movingEndChart_le_of_ne (fun i _ ↦ ha i) hsep hout
           (fun h ↦ hji (Option.some_injective _ h)) (by linarith) (by linarith)),
           hwx j ζ (hT'.trans hζ), Finset.piecewise_insert, update_of_ne hji]
-    · have hζi := movingEndCoord_movingEndChart_le_of_ne ha hsep hout (e := none) (e' := some i)
-        (T := T) (by simp) (by linarith) (show 1 < ζ.1 by linarith)
+    · have hζi := movingEndCoord_movingEndChart_le_of_ne (fun i _ ↦ ha i) hsep hout (e := none)
+        (e' := some i) (T := T) (by simp) (by linarith) (show 1 < ζ.1 by linarith)
       rw [movingEndChart_none] at hζi
       rw [hw'w _ hζi, hwy ζ (hT'.trans hζ)]
     · rw [hind', hind, Finset.sum_insert hi,
@@ -511,10 +502,9 @@ private abbrev endCoeff (He : ℝ → F → ℝ) (v : ℝ × ℝ → F) :=
 the structure `i` differ at `ψ_i ζ` by at most `(1 + ‖i‖) / 2π` times the difference of the
 coefficient fields on jets of the end datum along `u ∘ ψ_i` and `w ∘ ψ_i` at `ζ`. -/
 private theorem norm_movingEndsCoeff_realChart_sub_le {H : ι → ℝ → F → ℝ} {Hout : ℝ → F → ℝ}
-    (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (hHs : ContDiff ℝ 2 (uncurry (H i))) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {i : ι} {u w : ℝ × ℝ → F}
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {u w : ℝ × ℝ → F}
     {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
     (hu : DifferentiableAt ℝ u (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
     (hw : DifferentiableAt ℝ w (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) :
@@ -525,8 +515,7 @@ private theorem norm_movingEndsCoeff_realChart_sub_le {H : ι → ℝ → F → 
           ‖endCoeff (H i) (u ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ -
             endCoeff (H i) (w ∘ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ‖) := by
   obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
-    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs hHout hHouts ha
-      hsep hout i hζ
+    exists_det_fderiv_eq_sq_and_perturbationPullback_realChart_of_two_le hH hHs ha hsep hout hζ
   exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
     (He := H i) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ (by positivity)
 
@@ -537,8 +526,7 @@ the datum with the structure `i` differ at `φ'_∞ ζ` by at most `(1 + ‖i‖
 difference of the coefficient fields on jets of the end datum along `u ∘ φ'_∞` and `w ∘ φ'_∞` at
 `ζ`. -/
 private theorem norm_movingEndsCoeff_positiveEndChart_inf_sub_le {H : ι → ℝ → F → ℝ}
-    {Hout : ℝ → F → ℝ} (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
+    {Hout : ℝ → F → ℝ} (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 2 (uncurry Hout))
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {u w : ℝ × ℝ → F} {ζ : ℝ × ℝ}
     (hζ : 2 ≤ ζ.1) (hu : DifferentiableAt ℝ u (positiveEndChart inf ζ))
     (hw : DifferentiableAt ℝ w (positiveEndChart inf ζ)) :
@@ -548,7 +536,7 @@ private theorem norm_movingEndsCoeff_positiveEndChart_inf_sub_le {H : ι → ℝ
         ‖endCoeff (fun t y ↦ -Hout (-t) y) (u ∘ positiveEndChart inf) ζ -
           endCoeff (fun t y ↦ -Hout (-t) y) (w ∘ positiveEndChart inf) ζ‖) := by
   obtain ⟨r, hr, hψ, hψJ, hdet, hK, hKs₀, hKtH, hρ⟩ :=
-    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf hH hHs hHout hHouts ha
+    exists_det_fderiv_eq_sq_and_perturbationPullback_positiveEndChart_inf (H := H) hHout hHouts
       hout hζ
   exact (imInnerSymplecticForm F).norm_floerConformalJetCoeff_sub_le_of_perturbationPullback
     (He := fun t y ↦ -Hout (-t) y) hψ hψJ hdet hr (hK 1) (hK I) hKs₀ hKtH hu hw hρ
@@ -644,7 +632,7 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEn
       (hK i _ hsR).2
       (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y 1)
       (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y I)]
-    refine (norm_movingEndsCoeff_realChart_sub_le hH hHs hHout hHouts ha hsep hout
+    refine (norm_movingEndsCoeff_realChart_sub_le (hH i) (hHs i) (ha i) hsep hout
       ((le_max_right R 2).trans hSR |>.trans hs.le) hu' hw').trans ?_
     have hb := ((hS s hs.le).1.1 i t (Ico_subset_Icc_self ht)).le
     have hπ : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [Real.two_le_pi])
@@ -656,7 +644,7 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_movingEn
       (hKout _ hsR).2
       (Ks' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y 1)
       (Kt' := fun z y ↦ puncturedSpherePerturbation c a H Hout (equivRealProdCLM.symm z) y I)]
-    refine (norm_movingEndsCoeff_positiveEndChart_inf_sub_le hH hHs hHout hHouts ha hout
+    refine (norm_movingEndsCoeff_positiveEndChart_inf_sub_le hHout hHouts hout
       ((le_max_right R 2).trans hSR |>.trans hs.le) hu' hw').trans ?_
     have hb := ((hS s hs.le).1.2 t (Ico_subset_Icc_self ht)).le
     have hπ : π⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [Real.two_le_pi])

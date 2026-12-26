@@ -156,6 +156,11 @@ closure. -/
 abbrev TorusCommHopfAlgCat (k : Type u) [Field k] : Type _ :=
   (torusCommHopfAlgProperty k).FullSubcategory
 
+/-- The coordinate coalgebra of a torus is cocommutative. -/
+instance TorusCommHopfAlgCat.instIsCocomm {k : Type u} [Field k] (T : TorusCommHopfAlgCat.{u} k) :
+    _root_.Coalgebra.IsCocomm k T.obj.obj :=
+  torusCommHopfAlgProperty.isCocomm k T.obj T.property
+
 /-- A split torus remains split after extending scalars. -/
 theorem splitTorusCommHopfAlgProperty.baseChange
     {k : Type u} [CommRing k] (K : Type u) [CommRing K] [Algebra k K]

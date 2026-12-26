@@ -8,13 +8,14 @@ module
 public import TauCeti.RingTheory.PolynomialIdentity.StandardPolynomial
 import TauCeti.Data.Matrix.ListProd
 import TauCeti.RingTheory.PolynomialIdentity.AmitsurLevitzki
+import TauCeti.RingTheory.PolynomialIdentity.Multilinearization
 
 /-!
 # Minimality of the degree `2n` in the Amitsur–Levitzki theorem
 
-The standard polynomial `S_{2n}` is a polynomial identity of the `n × n` matrices. We prove that
-no nonzero multilinear polynomial of smaller degree is one, and deduce that `S_m` is an identity of
-the `n × n` matrices over a nontrivial commutative ring exactly when `m ≥ 2n`.
+The standard polynomial `S_{2n}` is a polynomial identity of the `n × n` matrices over a commutative
+ring. We prove that no nonzero noncommutative polynomial of smaller degree is one, and that `S_m` is
+an identity of the `n × n` matrices over a nontrivial commutative ring exactly when `m ≥ 2n`.
 
 The *staircase lemma* evaluates a multilinear polynomial of degree `d < 2n` on the first `d` of
 the matrix units
@@ -25,10 +26,16 @@ in any other order vanishes. Substituting them for the letters in the order give
 commutative or not, and shows that the coefficients of a multilinear identity of degree `d < 2n`
 vanish in `A`. They vanish in `R` when `A` is a faithful `R`-algebra, for instance `A = R`.
 
+A nonzero identity of any shape yields a nonzero multilinear identity of the same degree, so the
+bound holds for all identities. The coefficient ring is arbitrary: it may be a finite field, over
+which a nonzero polynomial in commuting variables can vanish at every point.
+
 ## Main statements
 
 * `TauCeti.algebraMap_eq_zero_of_isPolynomialIdentity_multilinearPolynomial` and
   `TauCeti.eq_zero_of_isPolynomialIdentity_multilinearPolynomial`: the staircase lemma.
+* `TauCeti.not_isPolynomialIdentity_of_totalDegree_lt`: no nonzero polynomial of degree less than
+  `2n` is an identity of the `n × n` matrices over a faithful algebra.
 * `TauCeti.two_mul_card_le_of_isPolynomialIdentity_standardPolynomial`: if `S_m` is an identity of
   the `n × n` matrices over a nontrivial algebra, then `2n ≤ m`.
 * `TauCeti.isPolynomialIdentity_standardPolynomial_iff`: over a nontrivial commutative algebra,
@@ -101,6 +108,15 @@ theorem eq_zero_of_isPolynomialIdentity_multilinearPolynomial [FaithfulSMul R A]
     (h : (multilinearPolynomial α).IsPolynomialIdentity (Matrix n n A)) : α = 0 :=
   funext fun τ => (FaithfulSMul.algebraMap_eq_zero_iff R A).1
     (algebraMap_eq_zero_of_isPolynomialIdentity_multilinearPolynomial hd h τ)
+
+/-- **Minimality of the degree `2n`.** No nonzero noncommutative polynomial with coefficients in `R`
+and total degree less than `2n` is a polynomial identity of the `n × n` matrices over a faithful
+`R`-algebra `A`, commutative or not, for instance over `R` itself. -/
+theorem not_isPolynomialIdentity_of_totalDegree_lt [FaithfulSMul R A] {X : Type*}
+    {f : FreeAlgebra R X} (hf : f ≠ 0) (hd : f.totalDegree < 2 * Fintype.card n) :
+    ¬ f.IsPolynomialIdentity (Matrix n n A) := fun h =>
+  have ⟨_, hα, hid⟩ := exists_multilinearPolynomial_of_isPolynomialIdentity hf h
+  hα (eq_zero_of_isPolynomialIdentity_multilinearPolynomial hd hid)
 
 /-- If the standard polynomial `S_m` is a polynomial identity of the `n × n` matrices over a
 nontrivial algebra, commutative or not, then `m ≥ 2n`. -/

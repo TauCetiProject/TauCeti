@@ -65,6 +65,9 @@ family of morphisms to them (`TauCeti.Deformation.CompleteLocalAlg.isLimitTrunca
   over an object of `C_Λ` the extension is `D` itself, and
   `TauCeti.Deformation.DeformationProblem.continuousLiftSubfunctor_le_iff`: the extension is an
   order embedding of deformation problems.
+* `TauCeti.Deformation.DeformationProblem.mem_comap_continuousLiftSubfunctor_obj_iff`: a continuous
+  lift satisfies the pullback of a problem along `ι` exactly when its restriction along `ι`
+  satisfies the problem.
 * `TauCeti.Deformation.DeformationProblem.mem_continuousLiftSubfunctor_obj_iff_forall_map_mem`:
   membership is detected along every family of morphisms of `\hat{C}_Λ` whose kernels have zero
   intersection, and
@@ -189,6 +192,15 @@ theorem continuousLiftSubfunctor_injective :
     Function.Injective (continuousLiftSubfunctor : DeformationProblem Λ ρbar → _) :=
   fun _ _ h ↦ le_antisymm (continuousLiftSubfunctor_le_iff.mp h.le)
     (continuousLiftSubfunctor_le_iff.mp h.ge)
+
+/-- A continuous lift satisfies a pulled-back problem exactly when its restriction satisfies
+the original problem. -/
+theorem mem_comap_continuousLiftSubfunctor_obj_iff {H : Type*} [Monoid H] [TopologicalSpace H]
+    (ι : H →ₜ* G) (D' : DeformationProblem Λ (ρbar.comp (ι : H →* G)))
+    {ρ : ContinuousLift ρbar A} :
+    ρ ∈ (D'.comap ι).continuousLiftSubfunctor.obj A ↔
+      ρ.restrict ι ∈ D'.continuousLiftSubfunctor.obj A := by
+  simp
 
 /-! ### Detecting membership along families of morphisms -/
 

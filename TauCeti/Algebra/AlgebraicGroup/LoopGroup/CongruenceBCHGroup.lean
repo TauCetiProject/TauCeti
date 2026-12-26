@@ -78,6 +78,15 @@ theorem mem_congruenceTangent_span_X_pow_iff {N : ℕ} {d : Derivation k H (Coun
 theorem congruenceTangent_span_X_pow_antitone : Antitone fun N : ℕ => 𝔩[N] :=
   fun _ _ h => congruenceTangent_mono (Ideal.span_singleton_le_span_singleton.2 (pow_dvd_pow X h))
 
+/-- The `n`-fold bracket by a tangent vector of level `t ^ N` takes every tangent vector to one of
+level `t ^ (N n)`. -/
+theorem ad_pow_apply_mem_congruenceTangent_span_X_pow {N M n : ℕ} (hM : M ≤ N * n) (d : 𝔩[N])
+    (e : Derivation k H (CounitAlgebra k H R⟦X⟧)) :
+    (LieAlgebra.ad k _ (d : Derivation k H (CounitAlgebra k H R⟦X⟧)) ^ n) e ∈ 𝔩[M] := by
+  have h := ad_pow_apply_mem_congruenceTangent (J := ⊤) (e := e) d.property (by simp) n
+  rw [Ideal.mul_top, Ideal.span_singleton_pow, ← pow_mul] at h
+  exact congruenceTangent_span_X_pow_antitone hM h
+
 /-- The tangent vectors of level `t ^ N` modulo those of level `t ^ M` form a nilpotent Lie algebra
 if `N ≠ 0`. -/
 instance isNilpotent_congruenceTangent_span_X_pow_quotient (N M : ℕ) [NeZero N] :

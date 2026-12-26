@@ -42,7 +42,9 @@ vector of weight `n` by applying `l(T) g` after multiplication by `T⁻ⁿ`
 The coefficient formula then computes the action of conjugation on each weight component.
 The value `l(s)` at a unit `s` of an algebra acts on a vector of weight `m` by `s ^ m`
 (`BialgHom.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace`, and
-`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base).
+`BialgHom.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace` over the base). So
+`g l(s)` acts on such a vector as `s ^ m` times `g`
+(`BialgHom.basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace`).
 
 On a vector `v` of weight `n`, the coefficient of `Tʲ` in the action of the conjugate
 `l(T) g l(T)⁻¹` is the component of `g · v` of weight `n + j`
@@ -308,11 +310,14 @@ theorem basePointsRepresentation_evalZeroPoint_of_mem_cocharacterWeightSpace
 
 end Conjugate
 
+section BasePoints
+
+variable {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
+  [AddCommMonoid V] [Module R V] [Comodule R H V]
+
 /-- A point `l(s)` of a cocharacter `l : H →ₐc[R] R[T;T⁻¹]` acts on the `m`-weight space of
 `l` by multiplication by `s ^ m`. -/
 theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
-    {R H V : Type*} [CommSemiring R] [Semiring H] [HopfAlgebra R H]
-    [AddCommMonoid V] [Module R V] [Comodule R H V]
     (l : H →ₐc[R] LaurentPolynomial R) (s : Rˣ) {m : ℤ} {v : V}
     (hv : v ∈ l.cocharacterWeightSpace V m) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom R l s) v =
@@ -320,6 +325,17 @@ theorem basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace
   rw [Comodule.basePointsRepresentation_apply,
     l.endOfPoint_pointsHom_tmul_of_mem_cocharacterWeightSpace s 1 hv, one_mul,
     TensorProduct.lid_tmul]
+
+/-- On a vector of weight `m` for `l`, the product `g l(s)` acts as `s ^ m` times `g`. -/
+theorem basePointsRepresentation_mul_pointsHom_of_mem_cocharacterWeightSpace
+    (l : H →ₐc[R] LaurentPolynomial R) (g : WithConv (H →ₐ[R] R)) (s : Rˣ) {m : ℤ} {v : V}
+    (hv : v ∈ l.cocharacterWeightSpace V m) :
+    Comodule.basePointsRepresentation V (g * Cocharacter.pointsHom R l s) v =
+      ((s ^ m : Rˣ) : R) • Comodule.basePointsRepresentation V g v := by
+  rw [map_mul, mul_apply_eq_comp,
+    l.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s hv, _root_.map_smul]
+
+end BasePoints
 
 section CoeffConjugate
 
