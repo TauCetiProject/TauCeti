@@ -9,6 +9,7 @@ public import TauCeti.SetTheory.Cardinal.Partition.Basic
 import Mathlib.Data.Set.Card
 import Mathlib.Order.Fin.Tuple
 import Mathlib.Order.Interval.Finset.Nat
+import TauCeti.SetTheory.Cardinal.OrderEmbedding
 
 /-!
 # The partition relation for finite tuples of every length
@@ -77,14 +78,13 @@ theorem PartitionRelLTOmega.exists_subset_isHomogeneousOn {I : Type u} [LinearOr
     (hD : lift.{u} #D ≤ lift.{v} μ) (c : ∀ n : ℕ, (Fin n ↪o I) → D) :
     ∃ H' ⊆ H, lam ≤ #H' ∧ ∀ n, IsHomogeneousOn (c n) H' := by
   obtain ⟨S, hSH, hS⟩ := le_mk_iff_exists_subset.1 hH
-  -- Colour the increasing tuples of `S` by the fibres of `c`, a colour type in `Type u`.
-  let c' : (Σ n : ℕ, Fin n ↪o S) → D := fun s ↦ c s.1 (s.2.trans (OrderEmbedding.subtype _))
-  have hQ : #(Quotient (Setoid.ker c')) ≤ μ :=
-    lift_le.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective c')).trans hD
-  obtain ⟨G, hG, hc⟩ := h S _ hS hQ fun n s ↦ Quotient.mk (Setoid.ker c') ⟨n, s⟩
+  -- Colour the increasing tuples of `S` of all lengths with colours in `Type u`.
+  obtain ⟨D', q, -, hD', hq⟩ := exists_surjective_forall_apply_eq_iff
+    fun s : Σ n : ℕ, Fin n ↪o S ↦ c s.1 (s.2.trans (OrderEmbedding.subtype _))
+  obtain ⟨G, hG, hc⟩ := h S D' hS (lift_le.1 (hD'.trans hD)) fun n s ↦ q ⟨n, s⟩
   have hG' (n : ℕ) : IsHomogeneousOn (fun s ↦ c n (s.trans (OrderEmbedding.subtype (· ∈ S)))) G :=
-    isHomogeneousOn_def.2 fun s t hs ht ↦ by
-      simpa [c'] using congrArg (Setoid.kerLift c') (isHomogeneousOn_def.1 (hc n) s t hs ht)
+    isHomogeneousOn_def.2 fun s t hs ht ↦
+      (hq ⟨n, s⟩ ⟨n, t⟩).1 (isHomogeneousOn_def.1 (hc n) s t hs ht)
   exact ⟨(↑) '' G, (Subtype.coe_image_subset S G).trans hSH,
     by rwa [mk_image_eq Subtype.val_injective],
     fun n ↦ (isHomogeneousOn_comp_trans_iff _).1 (hG' n)⟩
@@ -188,22 +188,18 @@ private theorem not_partitionRelLTOmega_aleph0 :
   intro h
   obtain ⟨H, -, hH, hc⟩ := h.exists_subset_isHomogeneousOn (I := ULift.{u} ℕ) (D := Bool)
     (H := univ) (by simp) (by simp) fun n s ↦ decide (∀ k : Fin n, n ≤ (s k).down)
-  have hinf : H.Infinite := infinite_coe_iff.1 (aleph0_le_mk_iff.1 hH)
-  obtain ⟨m, hm⟩ := hinf.nonempty
+  obtain ⟨m, hm⟩ := (infinite_coe_iff.1 (aleph0_le_mk_iff.1 hH)).nonempty
   -- Compare an increasing `(m + 1)`-tuple from `H` that starts at `m` with one lying above `m`.
-  have hlt (n : ℕ) : ∃ s : Fin n ↪o ULift.{u} ℕ, ∀ k, s k ∈ H \ Iic m := by
-    have : (H \ Iic m).Infinite :=
-      hinf.sdiff ((Set.finite_Iic m.down).preimage ULift.down_injective.injOn)
-    exact exists_orderEmbedding_fin_of_le_mk
-      (natCast_le_aleph0.trans (aleph0_le_mk_iff.2 this.to_subtype))
-  obtain ⟨s, hs⟩ := hlt m.down
-  obtain ⟨t, ht⟩ := hlt (m.down + 1)
+  have hfin : #(Iic m) < #H :=
+    ((Set.finite_Iic m.down).preimage ULift.down_injective.injOn).mk_lt_aleph0.trans_le hH
+  obtain ⟨s, hsH, hs⟩ := exists_orderEmbedding_fin_forall_lt hH hfin m.down
+  obtain ⟨t, htH, ht⟩ := exists_orderEmbedding_fin_forall_lt hH hfin (m.down + 1)
   have hcons : StrictMono (Fin.cons m s : Fin (m.down + 1) → ULift.{u} ℕ) :=
-    Fin.strictMono_cons.2 ⟨fun k ↦ not_le.1 (hs k).2, s.strictMono⟩
+    Fin.strictMono_cons.2 ⟨hs, s.strictMono⟩
   have := isHomogeneousOn_def.1 (hc _) (.ofStrictMono _ hcons) t
-    (Fin.cases (by simpa using hm) fun k ↦ by simpa using (hs k).1) fun k ↦ (ht k).1
+    (Fin.cases (by simpa using hm) fun k ↦ by simpa using hsH k) htH
   have htm : ∀ k, m.down + 1 ≤ (t k).down := fun k ↦
-    Nat.succ_le_of_lt (ULift.down_lt.2 (not_le.1 (ht k).2))
+    Nat.succ_le_of_lt (ULift.down_lt.2 (ht k))
   simp only [htm, implies_true, decide_true, decide_eq_true_eq] at this
   simpa using this 0
 

@@ -9,6 +9,7 @@ public import Mathlib.SetTheory.Cardinal.Regular
 public import TauCeti.SetTheory.Cardinal.Partition.LTOmega
 import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Order.Fin.Tuple
+import TauCeti.SetTheory.Cardinal.OrderEmbedding
 import TauCeti.SetTheory.Cardinal.Partition.Inaccessible
 import TauCeti.SetTheory.Cardinal.Partition.Pigeonhole
 
@@ -99,18 +100,6 @@ theorem not_isRamsey_aleph0 : ¬ (ℵ₀ : Cardinal.{u}).IsRamsey :=
 theorem IsRamsey.isRegular (h : κ.IsRamsey) : κ.IsRegular :=
   (h.partitionRelLTOmega_two.partitionRel two_ne_zero 2).isRegular h.aleph0_le
 
-/-- A set of `κ` points of the well-order of type `κ.ord`, with `κ` infinite, contains increasing
-tuples of every length above any given point. -/
-private theorem exists_orderEmbedding_fin_forall_lt (hκ : ℵ₀ ≤ κ) {H : Set κ.ord.ToType}
-    (hH : κ ≤ #H) (n : ℕ) (m : κ.ord.ToType) :
-    ∃ s : Fin n ↪o κ.ord.ToType, (∀ k, s k ∈ H) ∧ ∀ k, m < s k := by
-  have hinf : ℵ₀ ≤ #(H \ Iic m : Set κ.ord.ToType) := by
-    by_contra! hlt
-    have hm : #(Iic m) < κ := by simpa using mk_Iic_lt m (by simp) (by simpa using hκ)
-    exact (hH.trans (le_mk_sdiff_add_mk H (Iic m))).not_gt (add_lt_of_lt hκ (hlt.trans_le hκ) hm)
-  obtain ⟨s, hs⟩ := exists_orderEmbedding_fin_of_le_mk (natCast_le_aleph0.trans hinf)
-  exact ⟨s, fun k ↦ (hs k).1, fun k ↦ not_le.1 (hs k).2⟩
-
 /-- Let `κ` be regular, `c` a colouring of the increasing `n`-tuples of `κ` by fewer than `κ`
 colours, and `H` a set of cardinality `κ`. Then some two tuples from `H`, one lying entirely below
 the other, have the same colour. -/
@@ -118,7 +107,10 @@ private theorem exists_forall_lt_and_apply_eq (hκ : κ.IsRegular) {D : Type u} 
     (c : (Fin n ↪o κ.ord.ToType) → D) {H : Set κ.ord.ToType} (hH : κ ≤ #H) :
     ∃ a b : Fin n ↪o κ.ord.ToType, (∀ k, a k ∈ H) ∧ (∀ k, b k ∈ H) ∧ (∀ i j, a i < b j) ∧
       c a = c b := by
-  choose s hsH hs using exists_orderEmbedding_fin_forall_lt hκ.aleph0_le hH n
+  have hIic (x : κ.ord.ToType) : #(Iic x) < κ := by
+    simpa using mk_Iic_lt x (by simp) (by simpa using hκ.aleph0_le)
+  choose s hsH hs using fun x ↦
+    exists_orderEmbedding_fin_forall_lt (hκ.aleph0_le.trans hH) ((hIic x).trans_le hH) n
   -- Some colour is taken by the tuples `s x` for cofinally many `x`.
   obtain ⟨d, hd⟩ := exists_isCofinal_fiber (fun x ↦ c (s x)) (by simpa [hκ.cof_ord] using hD)
   have : Nonempty κ.ord.ToType := by simpa using hκ.ord_pos.ne'
@@ -165,7 +157,9 @@ theorem IsRamsey.partitionRelLTOmega (h : κ.IsRamsey) (hμ : μ < κ) :
   refine isHomogeneousOn_def.2 fun s t hs ht ↦ ?_
   have : Nonempty κ.ord.ToType := by simpa using h.isRegular.ord_pos.ne'
   obtain ⟨m, hm⟩ := ((Set.finite_range s).union (Set.finite_range t)).bddAbove
-  obtain ⟨w, hwH, hw⟩ := exists_orderEmbedding_fin_forall_lt h.aleph0_le hH n m
+  have hIic : #(Iic m) < κ := by simpa using mk_Iic_lt m (by simp) (by simpa using h.aleph0_le)
+  obtain ⟨w, hwH, hw⟩ :=
+    exists_orderEmbedding_fin_forall_lt (h.aleph0_le.trans hH) (hIic.trans_le hH) n
   exact (key hs hwH fun i j ↦ (hm (.inl (mem_range_self i))).trans_lt (hw j)).trans
     (key ht hwH fun i j ↦ (hm (.inr (mem_range_self i))).trans_lt (hw j)).symm
 

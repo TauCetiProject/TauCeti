@@ -7,9 +7,9 @@ module
 
 public import TauCeti.SetTheory.Cardinal.Measurable.Normal
 public import TauCeti.SetTheory.Cardinal.Ramsey
-import Mathlib.Data.List.OfFn
 import Mathlib.Order.Fin.Tuple
 import TauCeti.Order.Hom.Basic
+import TauCeti.SetTheory.Cardinal.OrderEmbedding
 import TauCeti.SetTheory.Ordinal.ToType
 
 /-!
@@ -121,18 +121,6 @@ namespace Ultrafilter
 
 variable {κ : Cardinal.{u}} {U : Ultrafilter κ.ord.ToType}
 
-/-- An uncountable cardinal `κ` has fewer than `κ` increasing finite tuples below any given
-point. -/
-private theorem mk_sigma_orderEmbedding_Iic_lt (hκ : ℵ₀ < κ) (b : κ.ord.ToType) :
-    #(Σ n : ℕ, Fin n ↪o Iic b) < κ := by
-  refine (mk_le_of_injective (f := fun s : Σ n : ℕ, Fin n ↪o Iic b ↦
-    List.equivSigmaTuple.symm ⟨s.1, s.2⟩) ?_).trans_lt
-      ((mk_list_le_max _).trans_lt (max_lt hκ ?_))
-  · rintro ⟨n, s⟩ ⟨m, t⟩ hst
-    obtain ⟨rfl, h⟩ := Sigma.mk.inj_iff.1 (List.equivSigmaTuple.symm.injective hst)
-    exact congrArg (Sigma.mk n) (DFunLike.coe_injective (eq_of_heq h))
-  · simpa using mk_Iic_lt b (by simp) (by simpa using hκ.le)
-
 /-- Let `g a` be, for every `a < κ`, a sequence of colourings of the increasing finite tuples of `κ`
 by two colours. Then there is a single sequence `f` of colourings that, for almost all `a`, agrees
 with `g a` on the tuples lying below `a`. -/
@@ -142,6 +130,7 @@ private theorem IsNormal.exists_eventually_forall_apply_eq (hU : U.IsNormal)
       (s : Fin (n + 1) ↪o κ.ord.ToType), (∀ k, s k < a) → g a (n + 1) s = f (n + 1) s := by
   classical
   have := hU.cardinalInterFilter
+  have hκ := hU.isMeasurable.aleph0_lt
   let f (n : ℕ) (s : Fin n ↪o κ.ord.ToType) : Bool := decide (∀ᶠ a in U, g a n s = true)
   have hf (n : ℕ) (s : Fin n ↪o κ.ord.ToType) : ∀ᶠ a in U, g a n s = f n s := by
     by_cases h : ∀ᶠ a in U, g a n s = true
@@ -151,8 +140,8 @@ private theorem IsNormal.exists_eventually_forall_apply_eq (hU : U.IsNormal)
   let incl (b : κ.ord.ToType) : Iic b ↪o κ.ord.ToType := OrderEmbedding.subtype _
   have hb (b : κ.ord.ToType) : ∀ᶠ a in U, ∀ s : Σ n : ℕ, Fin n ↪o Iic b,
       g a s.1 (s.2.trans (incl b)) = f s.1 (s.2.trans (incl b)) :=
-    (eventually_cardinal_forall
-      (mk_sigma_orderEmbedding_Iic_lt hU.isMeasurable.aleph0_lt b)).2 fun s ↦ hf _ _
+    (eventually_cardinal_forall ((mk_sigma_orderEmbedding_fin_le_max _).trans_lt
+      (max_lt hκ (by simpa using mk_Iic_lt b (by simp) (by simpa using hκ.le))))).2 fun s ↦ hf _ _
   refine ⟨f, Filter.mem_of_superset (hU.diag_mem _ hb) fun a ha n s hs ↦ ?_⟩
   -- A nonempty tuple below `a` lies in `Iic b`, where `b < a` is its last entry.
   obtain ⟨t, -, ht⟩ := OrderEmbedding.exists_trans_eq_of_forall_mem_image

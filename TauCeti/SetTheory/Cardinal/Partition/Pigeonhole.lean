@@ -86,17 +86,15 @@ of `θ`, then some fibre of `f` meets `s` in a set of cardinality at least `θ`.
 theorem infinite_pigeonhole_set_lift {β : Type u} {α : Type v} (f : β → α) {s : Set β}
     (θ : Cardinal.{u}) (hθ : θ ≤ #s) (h₁ : ℵ₀ ≤ θ) (h₂ : lift.{u} #α < lift.{v} θ.ord.cof) :
     ∃ a, θ ≤ #(s ∩ f ⁻¹' {a} : Set β) := by
-  -- Colour `s` by the fibres of `f`, a colour type in the universe of `β`.
-  set f' : s → α := f ∘ (↑)
-  have hQ : #(Quotient (Setoid.ker f')) < θ.ord.cof :=
-    lift_lt.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective f')).trans_lt h₂
-  obtain ⟨q, hq⟩ := infinite_pigeonhole_card (Quotient.mk (Setoid.ker f')) θ hθ h₁ hQ
-  obtain ⟨x, rfl⟩ := Quotient.mk_surjective q
-  refine ⟨f x, hq.trans ?_⟩
+  -- Colour `s` as `f` does, with colours in the universe of `β`.
+  obtain ⟨D, q, hqs, hD, hq⟩ := exists_surjective_forall_apply_eq_iff fun x : s ↦ f x
+  obtain ⟨d, hd⟩ := infinite_pigeonhole_card q θ hθ h₁ (lift_lt.1 (hD.trans_lt h₂))
+  obtain ⟨x, rfl⟩ := hqs d
+  refine ⟨f x, hd.trans ?_⟩
   rw [← mk_image_eq Subtype.val_injective]
   refine mk_le_mk_of_subset ?_
   rintro _ ⟨y, hy, rfl⟩
-  exact ⟨y.property, Quotient.exact hy⟩
+  exact ⟨y.property, (hq y x).1 hy⟩
 
 /-- **The pigeonhole principle for finitely many coordinates.** If `θ` is infinite, `s` has
 cardinality at least `θ`, and `r` is a finite set of coordinates at each of which the values of

@@ -45,6 +45,8 @@ whereas their formulation asks for a homogeneous set of a named colour.
   bijection of linear orders.
 * `TauCeti.isHomogeneousOn_one_iff`, `TauCeti.isHomogeneousOn_two_iff`: homogeneity for colourings
   of points and of increasing pairs.
+* `TauCeti.exists_surjective_forall_apply_eq_iff`: every colouring has the same colour classes as
+  one whose colours lie in the universe of the coloured type.
 * `Cardinal.PartitionRel.mono`: the relation is monotone in the source and antitone in the target
   and in the number of colours.
 * `Cardinal.partitionRel_zero`: for `n = 0` the relation holds as soon as `lam ≤ κ`.
@@ -216,13 +218,6 @@ theorem isHomogeneousOn_comp_ofFinEmbEquiv_iff {d : powersetCard I n → C} {H :
   · simpa using h _ _ ((key s).1 hs) ((key t).1 ht)
   · simpa using h _ _ ((key _).2 (by simpa using hs)) ((key _).2 (by simpa using ht))
 
-/-- A set with at least `n` points in a linear order contains an increasing `n`-tuple. -/
-theorem exists_orderEmbedding_fin_of_le_mk {S : Set I} (hS : n ≤ #S) :
-    ∃ s : Fin n ↪o I, ∀ k, s k ∈ S := by
-  obtain ⟨T, hTS, hT⟩ := le_mk_iff_exists_subset.1 hS
-  obtain ⟨t, rfl, ht⟩ := mk_set_eq_nat_iff_finset.1 hT
-  exact ⟨t.orderEmbOfFin ht, fun k ↦ hTS (t.orderEmbOfFin_mem ht k)⟩
-
 /-- **Transport of a colouring along a bijection.** A bijection `g : I ≃ K` of linear orders, which
 need not be monotone, carries increasing `n`-tuples of `I` to increasing `n`-tuples of `K` by way of
 `n`-element subsets. The homogeneous sets of the colouring of `I` induced by a colouring `c` of `K`
@@ -249,6 +244,15 @@ theorem isHomogeneousOn_comp_map_equiv_iff (g : I ≃ K) {c : (Fin n ↪o K) →
 end LinearOrder
 
 end Homogeneous
+
+/-- **Changing the universe of the colours.** Every colouring `c` of a type `X` has the same colour
+classes as a colouring `q` of `X` onto a type in the universe of `X` with at most as many
+colours. -/
+theorem exists_surjective_forall_apply_eq_iff {X : Type u} {D : Type v} (c : X → D) :
+    ∃ (D' : Type u) (q : X → D'), Function.Surjective q ∧ lift.{v} #D' ≤ lift.{u} #D ∧
+      ∀ x y, q x = q y ↔ c x = c y :=
+  ⟨Quotient (Setoid.ker c), Quotient.mk _, Quotient.mk_surjective,
+    lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective c), fun _ _ ↦ Quotient.eq⟩
 
 end TauCeti
 
@@ -295,15 +299,12 @@ may live in any universe. -/
 theorem PartitionRel.exists_subset_isHomogeneousOn {I : Type u} [LinearOrder I] {D : Type v}
     (h : PartitionRel κ lam n μ) {H : Set I} (hH : κ ≤ #H) (hD : lift.{u} #D ≤ lift.{v} μ)
     (c : (Fin n ↪o I) → D) : ∃ H' ⊆ H, lam ≤ #H' ∧ IsHomogeneousOn c H' := by
-  -- Colour the increasing tuples of `H` by the fibres of `c`, a colour type in `Type u`.
-  set c' : (Fin n ↪o H) → D := fun s ↦ c (s.trans (OrderEmbedding.subtype _))
-  have hQ : #(Quotient (Setoid.ker c')) ≤ μ :=
-    lift_le.1 <| (lift_mk_le_lift_mk_of_injective (Setoid.kerLift_injective c')).trans hD
-  obtain ⟨G, hG, hc⟩ := (h.mono hH le_rfl le_rfl) H _ rfl hQ (Quotient.mk (Setoid.ker c'))
-  have hG' : IsHomogeneousOn c' G := fun s t hs ht ↦ by
-    simpa using congrArg (Setoid.kerLift c') (hc s t hs ht)
+  -- Colour the increasing tuples of `H` with colours in `Type u`.
+  obtain ⟨D', q, -, hD', hq⟩ := exists_surjective_forall_apply_eq_iff
+    fun s : Fin n ↪o H ↦ c (s.trans (OrderEmbedding.subtype _))
+  obtain ⟨G, hG, hc⟩ := (h.mono hH le_rfl le_rfl) H D' rfl (lift_le.1 (hD'.trans hD)) q
   exact ⟨(↑) '' G, Subtype.coe_image_subset H G, by rwa [mk_image_eq Subtype.val_injective],
-    (isHomogeneousOn_comp_trans_iff _).1 hG'⟩
+    (isHomogeneousOn_comp_trans_iff _).1 fun s t hs ht ↦ (hq s t).1 (hc s t hs ht)⟩
 
 /-- **The order-free form of the partition relation.** `κ → (lam)ⁿ_μ` holds exactly when every
 colouring of the `n`-element subsets of a type of cardinality `κ` by a type of cardinality at most

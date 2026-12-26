@@ -8,6 +8,7 @@ module
 public import Mathlib.SetTheory.Cardinal.Regular
 public import TauCeti.SetTheory.Cardinal.Partition.Basic
 import Mathlib.SetTheory.Cardinal.Cofinality.Ordinal
+import TauCeti.SetTheory.Cardinal.OrderEmbedding
 
 /-!
 # Partition relations for pairs and the size of a cardinal
@@ -85,27 +86,30 @@ theorem PartitionRel.two_power_lt (h : PartitionRel κ 3 2 μ) : 2 ^ μ < κ := 
   obtain ⟨J, rfl⟩ : ∃ J : Type u, #J = κ := ⟨κ.out, mk_out κ⟩
   obtain ⟨F⟩ : Nonempty (J ↪ Set M) := (Cardinal.le_def _ _).1 (by simpa using hle)
   obtain ⟨_, _⟩ := exists_wellFoundedLT J
+  have : Nonempty M := by
+    -- Otherwise `J` has at most one point, and so do its homogeneous sets.
+    by_contra! hM
+    have hJ : Subsingleton J := F.injective.subsingleton
+    obtain ⟨H, hH, -⟩ := partitionRel_def.1 h J M rfl le_rfl fun s ↦
+      ((s.strictMono Fin.zero_lt_one).ne (Subsingleton.elim _ _)).elim
+    exact (hH.trans ((mk_set_le H).trans (le_one_iff_subsingleton.2 hJ))).not_gt (by norm_num)
   -- Colour a pair by an element that belongs to exactly one of the corresponding subsets of `M`.
-  have hex (s : Fin 2 ↪o J) : ∃ i, ¬ (i ∈ F (s 0) ↔ i ∈ F (s 1)) := by
+  have hex (x y : J) : ∃ i, x ≠ y → ¬ (i ∈ F x ↔ i ∈ F y) := by
     by_contra! hall
-    exact (s.strictMono Fin.zero_lt_one).ne (F.injective (Set.ext hall))
-  choose c hc using hex
-  obtain ⟨H, hH, hhom⟩ := partitionRel_def.1 h J M rfl le_rfl c
+    exact (hall (Classical.arbitrary M)).1 (F.injective (Set.ext fun i ↦ (hall i).2))
+  choose f hf using hex
+  obtain ⟨H, hH, hhom⟩ := partitionRel_def.1 h J M rfl le_rfl fun s ↦ f (s 0) (s 1)
+  rw [isHomogeneousOn_two_iff] at hhom
   obtain ⟨s, hs⟩ := exists_orderEmbedding_fin_of_le_mk (n := 3) (by simpa using hH)
   -- The three pairs from an increasing triple in `H` get the same colour, which is impossible.
-  have heq (i j : Fin 3) := isHomogeneousOn_def.1 hhom ((Fin.succAboveOrderEmb i).trans s)
-    ((Fin.succAboveOrderEmb j).trans s) (fun _ ↦ hs _) fun _ ↦ hs _
-  have h₀ := hc ((Fin.succAboveOrderEmb 0).trans s)
-  have h₁ := hc ((Fin.succAboveOrderEmb 1).trans s)
-  have h₂ := hc ((Fin.succAboveOrderEmb 2).trans s)
-  rw [heq 0 2] at h₀
-  rw [heq 1 2] at h₁
-  have e₁ : Fin.succAbove (1 : Fin 3) 1 = 2 := by decide
-  have e₂ : Fin.succAbove (2 : Fin 3) 0 = 0 := by decide
-  have e₃ : Fin.succAbove (2 : Fin 3) 1 = 1 := by decide
-  simp only [RelEmbedding.coe_trans, Function.comp_apply, Fin.succAboveOrderEmb_apply, e₁, e₂, e₃,
-    Fin.zero_succAbove, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, Fin.succAbove_ne_zero_zero,
-    ne_eq, one_ne_zero, not_false_eq_true] at h₀ h₁ h₂
+  have h₀₁ : s 0 < s 1 := s.strictMono (by simp)
+  have h₁₂ : s 1 < s 2 := s.strictMono (by simp)
+  have h₀₂ := h₀₁.trans h₁₂
+  have e₁ := hf _ _ h₀₁.ne
+  have e₂ := hf _ _ h₁₂.ne
+  have e₃ := hf _ _ h₀₂.ne
+  rw [hhom _ (hs 1) _ (hs 2) h₁₂ _ (hs 0) _ (hs 1) h₀₁] at e₂
+  rw [hhom _ (hs 0) _ (hs 2) h₀₂ _ (hs 0) _ (hs 1) h₀₁] at e₃
   tauto
 
 end Cardinal
