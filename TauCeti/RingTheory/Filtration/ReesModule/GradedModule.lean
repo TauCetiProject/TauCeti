@@ -25,13 +25,11 @@ This file makes the Rees module a graded module over the Rees algebra with its g
 of the monomials `m tⁿ` with `m ∈ F.N n`, and is identified with `F.N n`; the Rees module is the
 direct sum of these pieces, and a scalar of degree `i` sends degree `j` to degree `i + j`. A linear
 map `f : M → N` sending each `F.N n` into `G.N n` induces an `R[It]`-linear map of Rees modules,
-applying `f` coefficientwise; for adic filtrations every map that sends `N₁` into `N₂` qualifies.
-Finally the Rees modules of the adic filtrations for the unit and the zero ideal are computed.
+applying `f` coefficientwise; for adic filtrations every map that sends `N₁` into `N₂` qualifies
+(`Ideal.stableFiltration_N_le_comap`).
 
 ## Main definitions
 
-* `Ideal.Filtration.submoduleCoeff F n` and `Ideal.Filtration.submoduleSingle F n`: the degree-`n`
-  coefficient `R_F(M) → F.N n` and the monomial map `F.N n → R_F(M)`, `m ↦ m tⁿ`.
 * `Ideal.Filtration.submoduleGrade F n`: the degree-`n` piece of the Rees module.
 * `Ideal.Filtration.submoduleGradeEquiv F n`: the degree-`n` piece is isomorphic to `F.N n`.
 * `Ideal.Filtration.directSumEquiv F`: the Rees module is isomorphic to `⨁ₙ F.N n`.
@@ -39,8 +37,6 @@ Finally the Rees modules of the adic filtrations for the unit and the zero ideal
 
 ## Main results
 
-* `Ideal.Filtration.submodule_ext`: elements of the Rees module are determined by their
-  coefficients.
 * `Ideal.Filtration.isInternal_submoduleGrade`: the Rees module is the internal direct sum of its
   graded pieces; the resulting `DirectSum.Decomposition` instance has components
   `Ideal.Filtration.coe_decompose_submoduleGrade`.
@@ -48,9 +44,6 @@ Finally the Rees modules of the adic filtrations for the unit and the zero ideal
   graded module over the Rees algebra.
 * `Ideal.Filtration.submoduleMap_id`, `Ideal.Filtration.submoduleMap_comp` and
   `Ideal.Filtration.submoduleMap_mem_submoduleGrade`: functoriality, compatibly with the grading.
-* `Ideal.stableFiltration_N_le_comap`: linear maps are compatible with adic filtrations.
-* `Ideal.submodule_stableFiltration_top_top` and `Ideal.mem_submodule_stableFiltration_bot_iff`:
-  for `I = R` the Rees module of `M` is `M[t]`, and for `I = 0` it is concentrated in degree zero.
 
 ## References
 
@@ -69,56 +62,6 @@ variable {R : Type*} [CommRing R] {I : Ideal R} {M : Type*} [AddCommGroup M] [Mo
 section Grading
 
 variable (F : I.Filtration M)
-
-/-- The degree-`n` coefficient of an element of the Rees module of `F`, as an `R`-linear map to
-`F.N n`. -/
-noncomputable def submoduleCoeff (n : ℕ) : F.submodule →ₗ[R] F.N n where
-  toFun x := ⟨(x : PolynomialModule R M).coeff n, (F.mem_submodule _).mp x.property n⟩
-  map_add' x y := Subtype.ext (by simp)
-  map_smul' r x := Subtype.ext (by simp [coeff_smul])
-
-variable {F} in
-/-- The degree-`n` coefficient map takes the actual coefficient of degree `n`. -/
-@[simp]
-theorem coe_submoduleCoeff (n : ℕ) (x : F.submodule) :
-    (F.submoduleCoeff n x : M) = (x : PolynomialModule R M).coeff n :=
-  (rfl)
-
-/-- The monomial `m tⁿ` of the Rees module of `F`, as an `R`-linear map of `m ∈ F.N n`. -/
-noncomputable def submoduleSingle (n : ℕ) : F.N n →ₗ[R] F.submodule where
-  toFun m := ⟨single R n m, single_mem_submodule m.property⟩
-  map_add' m m' := Subtype.ext (single_add n (m : M) m')
-  map_smul' r m := Subtype.ext (single_smul n r (m : M))
-
-variable {F} in
-/-- The monomial map sends `m` to the polynomial `m tⁿ`. -/
-@[simp]
-theorem coe_submoduleSingle (n : ℕ) (m : F.N n) :
-    (F.submoduleSingle n m : PolynomialModule R M) = single R n (m : M) :=
-  (rfl)
-
-variable {F} in
-/-- Two elements of the Rees module of `F` are equal when all their coefficients are. -/
-theorem submodule_ext {x y : F.submodule} (h : ∀ n, F.submoduleCoeff n x = F.submoduleCoeff n y) :
-    x = y :=
-  Subtype.ext <| coeff_injective <| Finsupp.ext fun n ↦ congrArg Subtype.val (h n)
-
-/-- The degree-`n` coefficient of `m tⁿ` is `m`. -/
-@[simp]
-theorem submoduleCoeff_submoduleSingle_self (n : ℕ) (m : F.N n) :
-    F.submoduleCoeff n (F.submoduleSingle n m) = m :=
-  Subtype.ext (by simp [coeff_single])
-
-/-- The coefficients of `m tᵏ` away from degree `k` vanish. -/
-theorem submoduleCoeff_submoduleSingle_of_ne {k n : ℕ} (h : k ≠ n) (m : F.N k) :
-    F.submoduleCoeff n (F.submoduleSingle k m) = 0 :=
-  Subtype.ext (by simp [coeff_single, h])
-
-/-- Every element of the Rees module of `F` is the sum of its monomials. -/
-theorem sum_submoduleSingle_submoduleCoeff (x : F.submodule) :
-    ∑ n ∈ (x : PolynomialModule R M).coeff.support, F.submoduleSingle n (F.submoduleCoeff n x) =
-      x :=
-  Subtype.ext (congrArg Subtype.val (sum_single_coeff (F := F) ⟨x, x.property⟩))
 
 /-- The degree-`n` piece of the Rees module of `F`: the Rees polynomials whose coefficients
 vanish outside degree `n`. It is identified with `F.N n` by `submoduleGradeEquiv`. -/
@@ -144,7 +87,7 @@ theorem mem_submoduleGrade_iff_submoduleSingle {n : ℕ} {x : F.submodule} :
   · obtain rfl | hk := eq_or_ne n k
     · rw [submoduleCoeff_submoduleSingle_self]
     · rw [submoduleCoeff_submoduleSingle_of_ne _ hk]
-      exact Subtype.ext (hx k hk.symm).symm
+      exact Subtype.ext (by rw [coe_submoduleCoeff, hx k hk.symm, ZeroMemClass.coe_zero])
   · rw [← hx, coe_submoduleSingle, coeff_single, Finsupp.single_eq_of_ne hk]
 
 /-- The monomial `m tⁿ` has degree `n`. -/
@@ -178,6 +121,14 @@ theorem coe_submoduleGradeEquiv (n : ℕ) (m : F.N n) :
     (F.submoduleGradeEquiv n m : F.submodule) = F.submoduleSingle n m :=
   (rfl)
 
+/-- The inverse identification of the degree-`n` piece with `F.N n` takes the coefficient of
+degree `n`. -/
+@[simp]
+theorem submoduleGradeEquiv_symm_apply (n : ℕ) (x : F.submoduleGrade n) :
+    (F.submoduleGradeEquiv n).symm x = F.submoduleCoeff n x := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact Subtype.ext (mem_submoduleGrade_iff_submoduleSingle.mp x.property).symm
+
 /-- The degree-`n` coefficient of `∑ₖ mₖ tᵏ` is `mₙ`. -/
 private theorem submoduleCoeff_comp_toModule (n : ℕ) :
     F.submoduleCoeff n ∘ₗ toModule R ℕ F.submodule F.submoduleSingle =
@@ -186,7 +137,7 @@ private theorem submoduleCoeff_comp_toModule (n : ℕ) :
   simp only [LinearMap.comp_apply, toModule_lof, component.of]
   obtain rfl | hk := eq_or_ne k n
   · simp
-  · simp [submoduleCoeff_submoduleSingle_of_ne _ hk, hk]
+  · simp [hk]
 
 /-- A Rees polynomial is uniquely the sum `∑ mₙ tⁿ` of a family `(mₙ)` with `mₙ ∈ F.N n`. -/
 private theorem bijective_toModule_submoduleSingle :
@@ -196,7 +147,7 @@ private theorem bijective_toModule_submoduleSingle :
   · refine ⟨∑ n ∈ (x : PolynomialModule R M).coeff.support,
       lof R ℕ (fun n ↦ F.N n) n (F.submoduleCoeff n x), ?_⟩
     simp_rw [map_sum, toModule_lof]
-    exact F.sum_submoduleSingle_submoduleCoeff x
+    exact sum_single_coeff x
 
 /-- The Rees module of `F` is the direct sum of the steps of `F`: a family `(mₙ)` with
 `mₙ ∈ F.N n` corresponds to the Rees polynomial `∑ mₙ tⁿ`. -/
@@ -217,6 +168,12 @@ theorem submoduleCoeff_directSumEquiv (n : ℕ) (y : ⨁ n, F.N n) :
   rw [directSumEquiv, LinearEquiv.ofBijective_apply, ← LinearMap.comp_apply,
     submoduleCoeff_comp_toModule, ← apply_eq_component]
 
+/-- The inverse identification of the Rees module with `⨁ₙ F.N n` takes the coefficients. -/
+@[simp]
+theorem directSumEquiv_symm_apply (x : F.submodule) (n : ℕ) :
+    F.directSumEquiv.symm x n = F.submoduleCoeff n x := by
+  rw [← submoduleCoeff_directSumEquiv, LinearEquiv.apply_symm_apply]
+
 /-- The Rees module of `F` is the internal direct sum of its graded pieces. -/
 theorem isInternal_submoduleGrade : DirectSum.IsInternal F.submoduleGrade :=
   TauCeti.DirectSum.isInternal_of_lof F.submoduleGradeEquiv F.directSumEquiv fun n m ↦ by
@@ -232,12 +189,13 @@ coefficient of degree `n`. -/
 theorem coe_decompose_submoduleGrade (x : F.submodule) (n : ℕ) :
     (decompose F.submoduleGrade x n : F.submodule) =
       F.submoduleSingle n (F.submoduleCoeff n x) := by
-  conv_lhs => rw [← F.sum_submoduleSingle_submoduleCoeff x]
+  conv_lhs => rw [← sum_single_coeff x]
   rw [decompose_sum, DFinsupp.finsetSum_apply, Submodule.coe_sum]
   refine (Finset.sum_eq_single n (fun k _ hk ↦ ?_) fun hn ↦ ?_).trans
     (decompose_of_mem_same _ (submoduleSingle_mem_submoduleGrade n _))
   · exact decompose_of_mem_ne _ (submoduleSingle_mem_submoduleGrade k _) hk
-  · have h0 : F.submoduleCoeff n x = 0 := Subtype.ext (Finsupp.notMem_support_iff.mp hn)
+  · have h0 : F.submoduleCoeff n x = 0 := Subtype.ext <| by
+      rw [coe_submoduleCoeff, Finsupp.notMem_support_iff.mp hn, ZeroMemClass.coe_zero]
     rw [h0, map_zero, decompose_zero, DirectSum.zero_apply, ZeroMemClass.coe_zero]
 
 /-- The Rees module of `F` is a graded module over the Rees algebra with its grading by the
@@ -263,20 +221,16 @@ variable (F G) in
 `F.N n` into `G.N n` induces the `R[It]`-linear map between the Rees modules applying `f` to
 every coefficient. -/
 noncomputable def submoduleMap (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f) :
-    F.submodule →ₗ[reesAlgebra I] G.submodule where
-  toFun x := ⟨PolynomialModule.map R f x, (G.mem_submodule _).mpr fun n ↦ by
-    rw [PolynomialModule.coeff_map, Finsupp.mapRange_apply]
-    exact hf n ((F.mem_submodule _).mp x.property n)⟩
-  map_add' x y := Subtype.ext (map_add _ _ _)
-  map_smul' a x := Subtype.ext <| by
-    simp only [Submodule.coe_smul, Subalgebra.smul_def, RingHom.id_apply]
-    simpa using PolynomialModule.map_smul R f (a : R[X]) (x : PolynomialModule R M)
+    F.submodule →ₗ[reesAlgebra I] G.submodule :=
+  ((PolynomialModule.mapLinear f).restrictScalars (reesAlgebra I)).restrict fun x hx ↦
+    (G.mem_submodule _).mpr fun n ↦ by simpa using hf n ((F.mem_submodule _).mp hx n)
 
 /-- The induced map of Rees modules applies `f` to every coefficient. -/
 @[simp]
 theorem coe_submoduleMap (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f) (x : F.submodule) :
-    (F.submoduleMap G f hf x : PolynomialModule R N) = PolynomialModule.map R f x :=
-  (rfl)
+    (F.submoduleMap G f hf x : PolynomialModule R N) = PolynomialModule.map R f x := by
+  rw [submoduleMap, LinearMap.coe_restrict_apply, LinearMap.restrictScalars_apply,
+    PolynomialModule.mapLinear_apply]
 
 /-- The degree-`n` coefficient of the image of `x` is the image of the degree-`n` coefficient
 of `x`. -/
@@ -299,14 +253,18 @@ variable (F) in
 /-- The identity induces the identity of the Rees module. -/
 @[simp]
 theorem submoduleMap_id : F.submoduleMap F LinearMap.id (fun _ _ ↦ id) = LinearMap.id :=
-  LinearMap.ext fun x ↦ submodule_ext fun n ↦ Subtype.ext (by simp)
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    rw [coe_submoduleMap, ← PolynomialModule.mapLinear_apply, PolynomialModule.mapLinear_id,
+      LinearMap.id_apply, LinearMap.id_apply]
 
 /-- The map of Rees modules induced by a composite is the composite of the induced maps. -/
 theorem submoduleMap_comp (g : N →ₗ[R] P) (f : M →ₗ[R] N) (hg : ∀ n, G.N n ≤ (H.N n).comap g)
     (hf : ∀ n, F.N n ≤ (G.N n).comap f) :
     F.submoduleMap H (g ∘ₗ f) (fun n _ hm ↦ hg n (hf n hm)) =
       G.submoduleMap H g hg ∘ₗ F.submoduleMap G f hf :=
-  LinearMap.ext fun x ↦ submodule_ext fun n ↦ Subtype.ext (by simp)
+  LinearMap.ext fun x ↦ Subtype.ext <| by
+    simp only [LinearMap.comp_apply, coe_submoduleMap, ← PolynomialModule.mapLinear_apply,
+      PolynomialModule.mapLinear_comp]
 
 /-- The map between Rees modules preserves the grading. -/
 theorem submoduleMap_mem_submoduleGrade (f : M →ₗ[R] N) (hf : ∀ n, F.N n ≤ (G.N n).comap f)
@@ -317,53 +275,3 @@ theorem submoduleMap_mem_submoduleGrade (f : M →ₗ[R] N) (hf : ∀ n, F.N n �
 end Map
 
 end Ideal.Filtration
-
-namespace Ideal
-
-variable {R : Type*} [CommRing R] (I : Ideal R) {M N : Type*} [AddCommGroup M] [Module R M]
-  [AddCommGroup N] [Module R N]
-
-/-- An `R`-linear map sending `N₁` into `N₂` sends `Iⁿ N₁` into `Iⁿ N₂`, so it induces a map
-between the Rees modules of the `I`-adic filtrations (`Ideal.Filtration.submoduleMap`). -/
-theorem stableFiltration_N_le_comap {N₁ : Submodule R M} {N₂ : Submodule R N} (f : M →ₗ[R] N)
-    (h : N₁ ≤ N₂.comap f) (n : ℕ) :
-    (I.stableFiltration N₁).N n ≤ ((I.stableFiltration N₂).N n).comap f :=
-  Submodule.map_le_iff_le_comap.mp <| (Submodule.map_smul'' _ _ f).trans_le <|
-    smul_mono_right _ (Submodule.map_le_iff_le_comap.mpr h)
-
-variable {I}
-
-/-- A polynomial lies in the Rees module of the `I`-adic filtration of `N` exactly when its
-degree-`n` coefficient lies in `Iⁿ N` for every `n`. -/
-theorem mem_submodule_stableFiltration_iff {N : Submodule R M} {x : PolynomialModule R M} :
-    x ∈ (I.stableFiltration N).submodule ↔ ∀ n, x.coeff n ∈ I ^ n • N :=
-  Iff.rfl
-
-/-- For the unit ideal, the Rees module of the adic filtration of `N` consists of the
-polynomials with all coefficients in `N`. -/
-theorem mem_submodule_stableFiltration_top_iff {N : Submodule R M} {x : PolynomialModule R M} :
-    x ∈ ((⊤ : Ideal R).stableFiltration N).submodule ↔ ∀ n, x.coeff n ∈ N := by
-  simp only [mem_submodule_stableFiltration_iff, Ideal.top_pow, Submodule.top_smul]
-
-variable (R M) in
-/-- For the unit ideal, the Rees module of `M` is the whole polynomial module `M[t]`. -/
-@[simp]
-theorem submodule_stableFiltration_top_top :
-    ((⊤ : Ideal R).stableFiltration (⊤ : Submodule R M)).submodule = ⊤ :=
-  eq_top_iff.mpr fun _ _ ↦ mem_submodule_stableFiltration_top_iff.mpr fun _ ↦ trivial
-
-/-- For the zero ideal, a polynomial lies in the Rees module of the adic filtration of `N`
-exactly when its constant coefficient lies in `N` and its coefficients of positive degree
-vanish. -/
-theorem mem_submodule_stableFiltration_bot_iff {N : Submodule R M} {x : PolynomialModule R M} :
-    x ∈ ((⊥ : Ideal R).stableFiltration N).submodule ↔ x.coeff 0 ∈ N ∧ ∀ n ≠ 0, x.coeff n = 0 := by
-  have h (n : ℕ) (hn : n ≠ 0) : (⊥ : Ideal R) ^ n • N = ⊥ := by
-    rw [Ideal.bot_pow hn, Submodule.bot_smul]
-  rw [mem_submodule_stableFiltration_iff]
-  refine ⟨fun hx ↦ ⟨by simpa using hx 0, fun n hn ↦ by simpa [h n hn] using hx n⟩,
-    fun ⟨h0, hpos⟩ n ↦ ?_⟩
-  obtain rfl | hn := eq_or_ne n 0
-  · simpa using h0
-  · simp [h n hn, hpos n hn]
-
-end Ideal

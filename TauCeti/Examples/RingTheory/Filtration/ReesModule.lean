@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.RingTheory.Filtration.ReesModule.GradedModule
+public import TauCeti.RingTheory.Filtration.ReesModule
 
 /-!
 # Rees modules of adic filtrations: examples
