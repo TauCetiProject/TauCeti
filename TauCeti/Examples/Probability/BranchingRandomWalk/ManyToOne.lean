@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.BranchingRandomWalk.ManyToOne
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.MeasureTheory.Constructions.Pi.PartialProd
 
 /-!
@@ -65,10 +66,7 @@ theorem lintegral_lintegral_weight_mul_pathMeasure_two_signs {F : (Fin 3 → ℝ
   have hstep (g : ℝ → ℝ≥0∞) :
       ∫⁻ y, g y ∂stepLaw (Measure.dirac signs) 0 = 2⁻¹ * (g (-1) + g 1) := by
     simp [stepLaw_dirac_signs_zero, mul_add]
-  have h0 (y : Fin 0 → ℝ) : Fin.partialSum y = ![0] := by
-    ext k
-    simp [Fin.fin_one_eq_zero k]
-  have h1 (a b : ℝ) : (Fin.snoc ![a] b : Fin 2 → ℝ) = ![a, b] := by
+  have h1 (b : ℝ) : (Fin.snoc (0 : Fin 1 → ℝ) b : Fin 2 → ℝ) = ![0, b] := by
     ext k
     fin_cases k <;> rfl
   have h2 (a b c : ℝ) : (Fin.snoc ![a, b] c : Fin 3 → ℝ) = ![a, b, c] := by
@@ -83,7 +81,7 @@ theorem lintegral_lintegral_weight_mul_pathMeasure_two_signs {F : (Fin 3 → ℝ
   simp only [hstep]
   rw [lintegral_pi_partialSum_succ (fun _ ↦ stepLaw _ 0) (F := fun x ↦ 2⁻¹ *
     (F (Fin.snoc x (x (Fin.last 1) + -1)) + F (Fin.snoc x (x (Fin.last 1) + 1)))) (by fun_prop)]
-  simp only [hstep, h0, h1, h2, h4]
+  simp only [hstep, Fin.partialSum_fin_zero, h1, h2, h4]
   norm_num [Fin.last]
   ring
 

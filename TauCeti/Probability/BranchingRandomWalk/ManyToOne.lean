@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.BranchingRandomWalk.Intensity
+public import TauCeti.Probability.IndependentSeries.PartialSum
 import TauCeti.Data.Fin.PartialProd
 import TauCeti.MeasureTheory.Constructions.Pi.PartialProd
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
@@ -132,11 +133,7 @@ theorem lintegral_lintegral_weight_mul_pathMeasure [IsProbabilityMeasure L] (t :
     ∫⁻ ω, ∫⁻ x, weight L t n (x (Fin.last n)) * F x ∂pathMeasure n ω ∂fieldLaw L =
       ∫⁻ y, F (Fin.partialSum y) ∂Measure.pi fun _ : Fin n ↦ stepLaw L t := by
   induction n with
-  | zero =>
-    have h (y : Fin 0 → ℝ) : Fin.partialSum y = 0 := by
-      ext k
-      simp [Fin.fin_one_eq_zero k]
-    simp [h]
+  | zero => simp
   | succ n ih =>
     have hG : Measurable fun p : (Fin (n + 1) → ℝ) × ℝ ↦
         F (Fin.snoc p.1 (p.1 (Fin.last n) + p.2)) := by fun_prop
@@ -156,16 +153,13 @@ theorem lintegral_lintegral_weight_mul_pathMeasure_of_iIndepFun [IsProbabilityMe
     (hX : ∀ j, HasLaw (X j) (stepLaw L t) P) (hind : iIndepFun X P) (n : ℕ)
     {F : (Fin (n + 1) → ℝ) → ℝ≥0∞} (hF : Measurable F) :
     ∫⁻ ω, ∫⁻ x, weight L t n (x (Fin.last n)) * F x ∂pathMeasure n ω ∂fieldLaw L =
-      ∫⁻ w, F (fun k ↦ ∑ j ∈ Finset.range k, X j w) ∂P := by
+      ∫⁻ w, F (fun k ↦ TauCeti.Probability.partialSum X k w) ∂P := by
   have hlaw : HasLaw (fun w (j : Fin n) ↦ X j w) (Measure.pi fun _ : Fin n ↦ stepLaw L t) P :=
     (hind.precomp Fin.val_injective).hasLaw_pi fun j ↦ hX j
   have hsum (w : Ω) : Fin.partialSum (fun j : Fin n ↦ X j w) =
-      fun k : Fin (n + 1) ↦ ∑ j ∈ Finset.range k, X j w := by
-    ext k
-    induction k using Fin.induction with
-    | zero => simp
-    | succ k ih =>
-      rw [Fin.partialSum_succ, ih, Fin.val_succ, Finset.sum_range_succ, Fin.val_castSucc]
+      fun k : Fin (n + 1) ↦ TauCeti.Probability.partialSum X k w :=
+    funext fun k ↦ by
+      rw [Fin.partialSum_eq_sum_range (X · w), TauCeti.Probability.partialSum_apply]
   rw [lintegral_lintegral_weight_mul_pathMeasure t n hF,
     ← hlaw.lintegral_comp (f := fun y ↦ F (Fin.partialSum y)) (by fun_prop)]
   simp only [hsum]

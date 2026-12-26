@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
@@ -59,17 +60,9 @@ theorem lintegral_pi_partialProd_succ {n : ℕ} (μ : Fin (n + 1) → Measure M)
     ∫⁻ y, F (Fin.partialProd y) ∂Measure.pi μ =
       ∫⁻ y, ∫⁻ z, F (Fin.snoc (Fin.partialProd y) (Fin.partialProd y (Fin.last n) * z))
         ∂μ (Fin.last n) ∂Measure.pi fun i : Fin n ↦ μ i.castSucc := by
-  have hsnoc (y : Fin n → M) (z : M) : Fin.partialProd (Fin.snoc y z : Fin (n + 1) → M) =
-      Fin.snoc (Fin.partialProd y) (Fin.partialProd y (Fin.last n) * z) := by
-    have hinit (k : Fin (n + 1)) :
-        Fin.partialProd (Fin.snoc y z : Fin (n + 1) → M) k.castSucc = Fin.partialProd y k := by
-      rw [← Fin.partialProd_init, Fin.init_snoc]
-    refine funext fun k ↦ Fin.lastCases ?_ (fun k ↦ ?_) k
-    · rw [Fin.snoc_last, ← Fin.succ_last, Fin.partialProd_succ, hinit, Fin.snoc_last]
-    · rw [Fin.snoc_castSucc, hinit]
   have h := (measurePreserving_piFinSuccAbove μ (Fin.last n)).symm
   refine (h.lintegral_comp (hF.comp Fin.measurable_partialProd)).symm.trans ?_
   rw [lintegral_prod_symm' _ (by fun_prop)]
-  simp [MeasurableEquiv.piFinSuccAbove, hsnoc]
+  simp [MeasurableEquiv.piFinSuccAbove]
 
 end MeasureTheory

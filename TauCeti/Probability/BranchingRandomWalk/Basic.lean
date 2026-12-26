@@ -356,7 +356,7 @@ theorem path_apply (n : ℕ) (ω : Environment) (u : Address) (k : Fin (n + 1)) 
   simp [path_apply, List.take_take, Nat.min_eq_left (Nat.le_of_lt_succ k.isLt)]
 
 /-- The ancestral path of a child is that of its parent followed by the position of the child. -/
-theorem path_append_singleton {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n)
+@[simp] theorem path_append_singleton {n : ℕ} (ω : Environment) {u : Address} (hu : u.length = n)
     (i : ℕ) :
     path (n + 1) ω (u ++ [i]) =
       Fin.snoc (path n ω u) (position ω u + (ω u (i - 1)).getD 0) := by
@@ -470,7 +470,7 @@ theorem lintegral_pathMeasure_succ (n : ℕ) (ω : Environment)
     · obtain ⟨hl, hp⟩ := mem_generation.1 hu
       rw [indicator_of_mem hu]
       refine tsum_congr fun i ↦ ?_
-      cases h : ω u i <;> simp [indicator, hl, hp, h, path_append_singleton ω hl]
+      cases h : ω u i <;> simp [indicator, hl, hp, h]
     · have hc (i : ℕ) : u ++ [i + 1] ∉ generation (n + 1) ω := fun h ↦ by
         obtain ⟨hl, hp⟩ := mem_generation.1 h
         exact hu (mem_generation.2
