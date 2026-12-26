@@ -9,7 +9,6 @@ public import Mathlib.GroupTheory.DoubleCoset
 public import TauCeti.GroupTheory.GroupAction.BisetProduct
 public import TauCeti.NumberTheory.HeckeStacks.ADLV.Levi.IwahoriFiltration
 import Mathlib.Tactic.Group
-import Mathlib.Topology.Algebra.OpenSubgroup
 import TauCeti.GroupTheory.DoubleCoset.TwistedConj
 
 /-!
@@ -33,10 +32,10 @@ subgroup `I` and a parabolic subgroup `P = M U`, the element `w` is a `P`-alcove
 opposite unipotent radical `V`. In this case the theorem of Görtz, Haines, Kottwitz and Reuman, in
 the twisted form of Görtz, He and Nie, says that the map is surjective. The results are:
 
-* for a complete group `H` with open `F r` that shrink to the identity, a closed `M` and a
-  continuous `σ`, the map is surjective when `φ(M ∩ I) ⊆ M` and Lang's theorem holds on the steps
-  `U ∩ F r` and `V ∩ F r`, for the twists of `σ` by the elements of the cell of `J`, for `r = 0` and
-  for arbitrarily large `r`;
+* for a complete group `H`, an open `I`, closed `F r` that shrink to the identity together with
+  their images `σ(F r)`, and a closed `M`, the map is surjective when `φ(M ∩ I) ⊆ M` and Lang's
+  theorem holds on the steps `U ∩ F r` and `V ∩ F r`, for the twists of `σ` by the elements of the
+  cell of `J`, for `r = 0` and for arbitrarily large `r`;
 * for any subgroup `I` that is the product `(U ∩ I) (M ∩ I) (V ∩ I)`, when `M` normalizes `U` and
   `V`, the map `(u, a, v) ↦ u * a * v` is injective on `U × M × V`, and `φ` maps `U ∩ I`, `M ∩ I`
   and `V ∩ I` into `U`, `M` and `V`, two classes `[i, m]` and `[i', m']` with the same image have
@@ -416,14 +415,16 @@ variable {F : ℕ → Subgroup H} {M U V : Subgroup H}
 variable [UniformSpace H] [IsLeftUniformGroup H] [CompleteSpace H]
 
 /-- **Surjectivity of the comparison map.** Let `F` be an Iwahori filtration of a complete group by
-open subgroups shrinking to the identity, let `σ` be a continuous endomorphism, let `M` be closed
+closed subgroups shrinking to the identity, with `F 0` open. Let `σ` be an endomorphism for which
+the images `σ (F r)` also shrink to the identity, for instance a continuous one, let `M` be closed
 and suppose that `x ↦ w * σ x * w⁻¹` maps `M ⊓ F 0` into `M`. If Lang's theorem holds on `U ⊓ F r`
 and on `V ⊓ F r` for the twists of `σ` by the elements of the twisted cell of `M ⊓ F 0`, for all
 terms `r` of a strictly increasing sequence that starts with `0`, then the comparison map for
 `M ⊓ F 0 ≤ F 0` is surjective. -/
 theorem toCell_surjective (hF : IsIwahoriFiltration F M U V)
     (hsmall : Tendsto (fun k ↦ (F k : Set H)) atTop (𝓝 1).smallSets)
-    (hopen : ∀ k, IsOpen (F k : Set H)) (hσ : Continuous σ) (hMc : IsClosed (M : Set H))
+    (hclosed : ∀ k, IsClosed (F k : Set H)) (hopen : IsOpen (F 0 : Set H))
+    (hσ : Tendsto (fun k ↦ σ '' F k) atTop (𝓝 1).smallSets) (hMc : IsClosed (M : Set H))
     (hwM : ∀ x ∈ M ⊓ F 0, w * σ x * w⁻¹ ∈ M) {s : ℕ → ℕ} (hs : StrictMono s)
     (hs₀ : s 0 = 0)
     (hU : ∀ k, LangSurjOn σ (twistedCell σ (M ⊓ F 0) w) (U ⊓ F (s k)))
@@ -432,10 +433,8 @@ theorem toCell_surjective (hF : IsIwahoriFiltration F M U V)
       → twistedCell σ (F 0) w) := by
   refine TwistedProduct.toCell_surjective_iff.mpr fun y hy ↦ ?_
   obtain ⟨a, ha, b, hb, rfl⟩ := mem_twistedCell_iff.mp hy
-  obtain ⟨g, hg, h⟩ := hF.exists_twistedConjugate_mem hsmall
-    (fun k ↦ (F k).isClosed_of_isOpen (hopen k))
-    (by simpa [Function.comp_def] using (hσ.tendsto 1).image_smallSets.comp hsmall)
-    (isClosed_twistedCell hMc (hopen 0) hwM)
+  obtain ⟨g, hg, h⟩ := hF.exists_twistedConjugate_mem hsmall hclosed hσ
+    (isClosed_twistedCell hMc hopen hwM)
     (fun a ha m hm ↦ (mul_mem_twistedCell_iff ha).mpr hm) hs hs₀ hU hV
     (Set.mul_mem_mul (mul_mem hb ha) (self_mem_twistedCell σ (M ⊓ F 0) w))
   -- Twisted conjugation by `b⁻¹` moves the factor `σ b` to the left.

@@ -20,8 +20,8 @@ subgroups with Levi subgroup `M`. This file isolates what the comparison of `I`-
 `U ∩ F 0` and `V ∩ F 0` move `F r` into `F (r + 1)`; an element of `F r` is a product of elements of
 `U ∩ F r`, `M ∩ F r` and `V ∩ F r` up to an element of `F (r + 1)`; and `M` normalizes `U` and `V`.
 
-When `H` is complete and Hausdorff, the `F r` are closed and shrink to the identity, and `M`, `U`
-and `V` are closed, the approximate factorizations give exact ones
+When `H` is complete, the `F r` are closed and shrink to the identity, and `M`, `U` and `V` are
+closed, the approximate factorizations give exact ones
 (`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`).
 
 The main result, `TauCeti.ADLV.IsIwahoriFiltration.exists_twistedConjugate_mem`, is about a complete
@@ -313,16 +313,16 @@ theorem exists_twistedConjugate_mem (hF : IsIwahoriFiltration F M U V)
   simp only [hs₀] at h
   exact h hy
 
-/-- **Exact Iwahori factorization.** Let `F` be an Iwahori filtration of a complete Hausdorff group
-by closed subgroups shrinking to the identity, for closed subgroups `M`, `U` and `V`. Then every
-element of `F r` is a product `u * a * v` with `u ∈ U ⊓ F r`, `a ∈ M ⊓ F r` and `v ∈ V ⊓ F r`. -/
-theorem exists_mul_mul_eq [T2Space H] (hF : IsIwahoriFiltration F M U V)
+/-- **Exact Iwahori factorization.** Let `F` be an Iwahori filtration of a complete group by closed
+subgroups shrinking to the identity, for closed subgroups `M`, `U` and `V`. Then every element of
+`F r` is a product `u * a * v` with `u ∈ U ⊓ F r`, `a ∈ M ⊓ F r` and `v ∈ V ⊓ F r`. -/
+theorem exists_mul_mul_eq (hF : IsIwahoriFiltration F M U V)
     (hsmall : Tendsto (fun k ↦ (F k : Set H)) atTop (𝓝 1).smallSets)
     (hclosed : ∀ k, IsClosed (F k : Set H)) (hMc : IsClosed (M : Set H))
     (hUc : IsClosed (U : Set H)) (hVc : IsClosed (V : Set H)) {r : ℕ} {x : H} (hx : x ∈ F r) :
     ∃ u ∈ U ⊓ F r, ∃ a ∈ M ⊓ F r, ∃ v ∈ V ⊓ F r, u * a * v = x := by
   obtain ⟨gu, ga, gv, c, hu, ha, hv, hc, hx'⟩ := hF.exists_forall_prod_mul_prod_mul hx
-  -- All three products converge.
+  -- The products of the factors in `U` and in `M` converge.
   have hlim {K : Subgroup H} (hK : IsClosed (K : Set H)) {g : ℕ → H}
       (hg : ∀ k, g k ∈ K ⊓ F (r + k)) :
       ∃ y ∈ K ⊓ F r, Tendsto (fun k ↦ ((List.range k).map g).prod) atTop (𝓝 y) := by
@@ -335,13 +335,16 @@ theorem exists_mul_mul_eq [T2Space H] (hF : IsIwahoriFiltration F M U V)
     exact ⟨y, by simpa using hmem 0, hy⟩
   obtain ⟨u, hu', hut⟩ := hlim hUc hu
   obtain ⟨a, ha', hat⟩ := hlim hMc ha
-  obtain ⟨v, hv', hvt⟩ := hlim hVc hv
   have hct : Tendsto c atTop (𝓝 1) :=
     hsmall.of_smallSets (.of_forall fun k ↦ hF.antitone (Nat.le_add_left k r) (hc k))
-  have hlimx : Tendsto (fun _ : ℕ ↦ x) atTop (𝓝 (u * a * 1 * v⁻¹)) :=
-    (((hut.mul hat).mul hct).mul hvt.inv).congr hx'
-  refine ⟨u, hu', a, ha', v⁻¹, inv_mem hv', ?_⟩
-  simpa using tendsto_nhds_unique hlimx tendsto_const_nhds
+  -- Hence the inverse products of the factors in `V` converge to `(u * a)⁻¹ * x`.
+  have hvt : Tendsto (fun k ↦ ((List.range k).map gv).prod⁻¹) atTop (𝓝 ((u * a * 1)⁻¹ * x)) :=
+    (((hut.mul hat).mul hct).inv.mul_const x).congr fun k ↦ inv_mul_eq_of_eq_mul (hx' k).symm
+  have hvmem (k : ℕ) : ((List.range k).map gv).prod⁻¹ ∈ V ⊓ F r :=
+    inv_mem (list_prod_mem (List.forall_mem_map.mpr fun j _ ↦
+      ⟨(hv j).1, hF.antitone (Nat.le_add_right r j) (hv j).2⟩))
+  exact ⟨u, hu', a, ha', _, (hVc.inter (hclosed r)).mem_of_tendsto hvt (.of_forall hvmem),
+    by rw [mul_one, mul_inv_cancel_left]⟩
 
 end Complete
 

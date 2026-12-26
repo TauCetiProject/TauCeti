@@ -31,10 +31,11 @@ the notion are all strict, and Lang's theorem plays no role in it.
 
 The filtration is assumed to be separated, that is, `⋂ F r = 1`. Surjectivity also uses that it is
 complete, that is, every product `g 0 * g 1 * ⋯` with `g k ∈ F k` converges. Both conditions are
-expressed without a topology. In a complete Hausdorff group with closed subgroups `F r` that shrink
-to the identity, convergence is `Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and for
-closed `M`, `U` and `V` the factorizations are provided by
-`TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of `σ` is not needed.
+expressed without a topology. For subgroups `F r` that shrink to the identity, the first holds in a
+Hausdorff group. If moreover the group is complete and the `F r` are closed, convergence is
+`Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem`, and for closed `M`, `U` and `V` the
+factorizations are provided by `TauCeti.ADLV.IsIwahoriFiltration.exists_mul_mul_eq`. Continuity of
+`σ` is not needed.
 
 ## Main results
 
