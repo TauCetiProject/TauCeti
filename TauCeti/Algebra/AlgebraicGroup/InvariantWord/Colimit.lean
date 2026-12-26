@@ -51,6 +51,8 @@ components in `Q`.
 ## Main results
 
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
+* `TauCeti.InvariantWordAlgebra.ιCocycle_surjective`: the structure map at a surjection from a free
+  group is surjective.
 * `TauCeti.InvariantWordAlgebra.descCocycle_comp_ιCocycle` and
   `TauCeti.InvariantWordAlgebra.algHom_ext_ιCocycle`: the universal property, for algebras in every
   universe.
@@ -103,44 +105,19 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
-/-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`. The actions of `Δ` for
-`η` and for `η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` with the change of
-coefficients along the identity. -/
-private def restrict {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) : CrossedCocycle ((φ R).comp η) :=
-  (c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]
-
-private theorem restrict_apply {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) : restrict N φ f h c δ = c (f δ) := by
-  simp [restrict]
-
-private theorem restrict_rfl {R : CommAlgCat.{a} k} (f : Δ →* Δ')
-    (c : CrossedCocycle ((φ R).comp η')) : restrict N φ f rfl c = c.comap f :=
-  CrossedCocycle.map_id _
-
-private theorem restrict_map {R S : CommAlgCat.{a} k} (a : R ⟶ S) (f : Δ →* Δ')
-    (h : η'.comp f = η) (c : CrossedCocycle ((φ R).comp η')) :
-    restrict N φ f h (c.map (N.map a).hom fun δ n ↦ hφ a (η' δ) n) =
-      (restrict N φ f h c).map (N.map a).hom fun δ n ↦ hφ a (η δ) n := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_map f _ _
-
-private theorem restrict_smul {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (g : N.obj R) (c : CrossedCocycle ((φ R).comp η')) :
-    restrict N φ f h (g • c) = g • restrict N φ f h c := by
-  subst h
-  rw [restrict_rfl, restrict_rfl]
-  exact c.comap_smul f g
+/-- For a homomorphism `f` over `Q`, the actions of `Δ` for `η` and for `η'.comp f` agree. -/
+private theorem comp_action {R : CommAlgCat.{a} k} {f : Δ →* Δ'} (h : η'.comp f = η) :
+    ((φ R).comp η').comp f = (φ R).comp η := by
+  rw [MonoidHom.comp_assoc, h]
 
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
-  toFun F := ⟨fun R c ↦ F.val R (restrict N φ f h c), mem_cocycleInvariants.mpr ⟨
+  toFun F := ⟨fun R c ↦ F.val R (c.comapOfEq f (comp_action N φ h)), mem_cocycleInvariants.mpr ⟨
     fun a c ↦ ((mem_cocycleInvariants.mp F.property).1 a _).trans <|
-      congrArg (F.val _) (restrict_map N φ hφ a f h c).symm,
-    fun R g c ↦ (congrArg (F.val R) (restrict_smul N φ f h g c)).trans <|
+      congrArg (F.val _) (c.comapOfEq_map f _ _ (N.map a).hom _).symm,
+    fun R g c ↦ (congrArg (F.val R) (c.comapOfEq_smul f _ g)).trans <|
       (mem_cocycleInvariants.mp F.property).2 R g _⟩⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -149,14 +126,13 @@ def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
   commutes' _ := rfl
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at the restriction of `c`
-along `f`. The change of coefficients along the identity only replaces the action through
-`η'.comp f` by the equal action through `η`. -/
+along `f`, as a crossed cocycle for the action through `η`. -/
 @[simp]
 theorem cocycleInvariantsMap_apply (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) (R : CommAlgCat.{a} k)
     (c : CrossedCocycle ((φ R).comp η')) :
     (cocycleInvariantsMap N φ hφ f h F).val R c =
-      F.val R ((c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]) :=
+      F.val R (c.comapOfEq f (by rw [MonoidHom.comp_assoc, h])) :=
   (rfl)
 
 /-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at each crossed cocycle
@@ -165,7 +141,7 @@ theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
     (F : cocycleInvariants N φ hφ η) {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η'))
     (c' : CrossedCocycle ((φ R).comp η)) (hc : ∀ δ, c' δ = c (f δ)) :
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
-  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [restrict_apply, hc])
+  congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [CrossedCocycle.comapOfEq_apply, hc])
 
 /-- The pullback along the identity is the identity. -/
 @[simp]
@@ -180,7 +156,7 @@ theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : �
     cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
       (cocycleInvariantsMap N φ hφ g h').comp (cocycleInvariantsMap N φ hφ f h) :=
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
-    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp [restrict_apply]
+    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp
 
 /-- The pullback along `g` of the pullback along `f` is the pullback along `g.comp f`. -/
 @[simp]
@@ -431,6 +407,18 @@ theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : Fr
   have e : FreeGroup.lift (ν ∘ FreeGroup.of) = ν :=
     FreeGroup.lift_hom_comp_of _
   simp [e, ← h]
+
+/-- The structure map at a surjection from a free group is surjective: each element of the invariant
+word algebra comes from an invariant function on the crossed cocycles of this free group. -/
+theorem ιCocycle_surjective {μ : FreeGroup (Fin n) →* Γ} (hμ : Function.Surjective μ) :
+    Function.Surjective (ιCocycle N φ hφ q μ) := fun x ↦ by
+  obtain ⟨m, γ, f, rfl⟩ := exists_ι_eq x
+  choose w hw using fun i ↦ hμ (γ i)
+  have hν : μ.comp (FreeGroup.lift w) = FreeGroup.lift γ :=
+    FreeGroup.ext_hom _ _ fun i ↦ by simp [hw]
+  refine ⟨_, (ιCocycle_cocycleInvariantsMap N φ hφ q _ hν
+    (toCocycleInvariants N φ hφ _ f)).trans ?_⟩
+  rw [ιCocycle_toCocycleInvariants, FreeGroup.lift_comp_of]
 
 /-- The algebra homomorphism that `g : Γ →* Γ'` over `Q` induces sends the structure map at `μ` to
 the structure map at `g ∘ μ`. The two homomorphisms `q ∘ μ` and `q' ∘ g ∘ μ` to `Q` are equal by

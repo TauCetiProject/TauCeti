@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CrossedCocycle
 public import TauCeti.Algebra.AlgebraicGroup.IdentityLocus
 public import TauCeti.Algebra.Category.CommAlgCat.Quotient
+public import TauCeti.GroupTheory.CrossedCocycle.QuotientCorepresentable
 public import TauCeti.GroupTheory.CrossedCocycle.TrivialOn
 
 /-!
@@ -84,10 +85,10 @@ the loci where its values at the elements of `N` are the identity. -/
 theorem homEquiv_mem_cocyclesTrivialOn_iff (N : Subgroup Γ) {B : CommAlgCat.{w'} k} (g : A ⟶ B) :
     (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔
       ⨆ n : N, identityIdeal (e.universalCrossedCocycle n) ≤ RingHom.ker (g.hom : A →+* B) := by
-  rw [coe_homEquiv_eq_map_universalCrossedCocycle]
-  simp only [iSup_le_iff, identityIdeal_le_ker_iff, Subtype.forall]
-  exact crossedCocycleFunctor.mem_trivialOn_iff.trans <| forall₂_congr fun n _ ↦
-    Eq.congr_left (CrossedCocycle.map_apply _ _ _ n)
+  refine (e.coe_homEquiv_mem_trivialOn_iff N g).trans (Eq.to_iff (congrArg
+    (fun c : CrossedCocycle (pointsAction ρ A) ↦
+      ⨆ n : N, identityIdeal (c (n : Γ)) ≤ RingHom.ker (g.hom : A →+* B))
+    e.coe_homEquiv_id_eq_universalCrossedCocycle))
 
 /-- **The crossed cocycles trivial on a subgroup form a closed subscheme.** If `A` corepresents a
 subfunctor `T` of the crossed cocycles, then the quotient of `A` by the ideal of the locus where the
@@ -129,8 +130,8 @@ theorem exists_isIdempotentElem_mem_cocyclesTrivialOn_iff [Algebra.FiniteType k 
       (e.homEquiv g).val ∈ (cocyclesTrivialOn ρ N).obj B ↔ g.hom ε = 0 := by
   -- The universal cocycle restricts to a homomorphism on `N`, since `N` acts trivially.
   let f : N →* WithConv (H →ₐ[k] A) := CrossedCocycle.equivMonoidHom <|
-    (e.universalCrossedCocycle.comap N.subtype).map (.id _) fun n x ↦ by
-      simp [MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN n.property))]
+    e.universalCrossedCocycle.comapOfEq N.subtype (β := 1) <| MonoidHom.ext fun n ↦
+      MonoidHom.mem_ker.1 (ker_le_ker_pointsAction ρ A (hN n.property))
   have hf (n : N) : f n = e.universalCrossedCocycle n := by simp [f]
   have hle : N'.subgroupOf N ≤ f.ker := fun n hn ↦ by
     rw [MonoidHom.mem_ker, hf]

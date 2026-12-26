@@ -205,7 +205,7 @@ crossed cocycle along `P f`. -/
 theorem universalCocycle_map {B : C} (f : κ.pt ⟶ B) :
     (universalCocycle P φ hφ e c d hd hc hκ).map (P.map f).hom (hφ f) =
       (corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv f :=
-  ((corepresentableByCofork P φ hφ e c d hd hc hκ).homEquiv_eq f).symm
+  (homEquiv_eq_map P φ hφ (corepresentableByCofork P φ hφ e c d hd hc hκ) f).symm
 
 section Coequalizer
 
@@ -292,7 +292,7 @@ of the universal crossed cocycle along `P f`. -/
 theorem coequalizerUniversalCocycle_map {B : C} (f) :
     (coequalizerUniversalCocycle P φ hφ e).map (P.map f).hom (hφ (Y := B) f) =
       (corepresentableByCoequalizer P φ hφ e).homEquiv f :=
-  ((corepresentableByCoequalizer P φ hφ e).homEquiv_eq f).symm
+  (homEquiv_eq_map P φ hφ (corepresentableByCoequalizer P φ hφ e) f).symm
 
 end Coequalizer
 
