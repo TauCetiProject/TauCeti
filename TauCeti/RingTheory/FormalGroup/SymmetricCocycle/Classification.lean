@@ -38,10 +38,10 @@ abelian group `M`, and we classify their solutions there.
 * Since `C_n` is itself a solution whose coefficients have greatest common divisor `1`, it does
   not vanish at that index modulo `p`, so every `p`-torsion solution is, at the indices
   `0 < i < n`, a multiple of `C_n`.
-* For a general solution `b`, choose a Bézout combination `r` of its coefficients and set
-  `e = b - r • C_n`. The `ℤ`-span `N` of the `eᵢ` is finitely generated and, by the previous step
-  applied to `M ⧸ p • N`, satisfies `N = p • N` for every prime `p`; hence `N = 0` by Nakayama's
-  lemma.
+* For a general solution `b`, choose a Bézout combination `r` of its coefficients `bᵢ` with
+  `0 < i < n` and set `e = b - r • C_n`. The `ℤ`-span `N` of the `eᵢ` with `0 < i < n` is finitely
+  generated and, by the previous step applied to `M ⧸ p • N`, satisfies `N = p • N` for every prime
+  `p`; hence `N = 0` by Nakayama's lemma.
 
 ## Main definitions
 
@@ -148,9 +148,9 @@ private theorem eq_zero_of_nsmul_eq_zero_of_not_dvd (hp : p.Prime) {m : ℕ} (hp
   (nsmul_eq_zero_iff_of_coprime (Nat.coprime_comm.1 ((Nat.Prime.coprime_iff_not_dvd hp).2 hpm))).1
     ⟨hm, hpx⟩
 
-/-- If `p ∤ n` or `n = p`, a `p`-torsion solution in degree `n` vanishing at `1` vanishes: the
-equations with `k = 1` give `(n - i) • bᵢ = 0` and `i • bᵢ = 0`, and `p` cannot divide both
-`i` and `n - i`. -/
+/-- If `p ∤ n` or `n = p`, a `p`-torsion solution in degree `n` vanishing at `1` vanishes at the
+indices `0 < i < n`: the equations with `k = 1` give `(n - i) • bᵢ = 0` and `i • bᵢ = 0`, and `p`
+cannot divide both `i` and `n - i`. -/
 private theorem IsSymmetricCocycleCoeff.eq_zero_of_apply_one_eq_zero (hp : p.Prime) {n : ℕ}
     {b : ℕ → M} (hbc : IsSymmetricCocycleCoeff n b) (hb : ∀ i, 0 < i → i < n → p • b i = 0)
     (hpn : ¬(p ∣ n ∧ p < n)) (hb1 : b 1 = 0) {i : ℕ} (hi : 0 < i) (hin : i < n) : b i = 0 := by
@@ -209,7 +209,8 @@ private theorem IsSymmetricCocycleCoeff.descent (hp : p.Prime) {q : ℕ} {b : �
         (hb _ (by positivity) (by nlinarith))] at h
 
 /-- Over a group killed by a prime `p`, a solution of the coefficient equations in degree `n ≥ 2`
-is determined by its value at a single index `m`, depending only on `n` and `p`. -/
+is determined at the indices `0 < i < n` by its value at a single such index `m`, depending only on
+`n` and `p`. -/
 private theorem exists_forall_eq_zero_of_eq_zero (hp : p.Prime) {n : ℕ} (hn : 2 ≤ n) :
     ∃ m, 0 < m ∧ m < n ∧ ∀ b : ℕ → M, (∀ i, 0 < i → i < n → p • b i = 0) →
       IsSymmetricCocycleCoeff n b → b m = 0 → ∀ i, 0 < i → i < n → b i = 0 := by
@@ -273,9 +274,9 @@ private theorem isSymmetricCocycleCoeff_lazardCoeff (n : ℕ) :
     IsSymmetricCocycleCoeff n (lazardCoeff n) :=
   isSymmetricCocycleCoeff_coeff (isSymmetric_lazardCocycle n) (isAddCocycle₂_lazardCocycle n) n
 
-/-- If `m` determines the `p`-torsion solutions of the coefficient equations in degree `n ≥ 2` over
-`M × ZMod p`, then the coefficient `c m` of `C_n` is nonzero modulo `p`, since the `c i` have no
-common factor. -/
+/-- If the value at `m` determines the `p`-torsion solutions of the coefficient equations in degree
+`n ≥ 2` over `M × ZMod p` at the indices `0 < i < n`, then the coefficient `c m` of `C_n` is nonzero
+modulo `p`, since the `c i` with `0 < i < n` have no common factor. -/
 private theorem natCast_choose_div_lazardGcd_ne_zero {p n m : ℕ} (hp : p.Prime) (hm0 : 0 < m)
     (hmn : m < n)
     (hm : ∀ b : ℕ → M × ZMod p, (∀ i, 0 < i → i < n → p • b i = 0) →
@@ -336,9 +337,10 @@ private theorem exists_eq_nsmul_of_torsion {p n : ℕ} (hp : p.Prime) (hn : 2 �
   exact sub_eq_zero.1 this
 
 /-- A solution `e` of the coefficient equations in degree `n ≥ 2` with `∑ lᵢ • eᵢ = 0`, for a
-Bézout combination `∑ lᵢ cᵢ = 1` of the coefficients `cᵢ` of `C_n`, vanishes. Its coefficients
-span a finitely generated subgroup `S` with `S = p • S` for every prime `p`, by the `p`-torsion
-case applied in `M ⧸ p • S`. -/
+Bézout combination `∑ lᵢ cᵢ = 1` of the coefficients `cᵢ` of `C_n`, vanishes at the indices
+`0 < i < n`; both sums run over these indices. Its coefficients there span a finitely generated
+subgroup `S` with `S = p • S` for every prime `p`, by the `p`-torsion case applied in
+`M ⧸ p • S`. -/
 private theorem eq_zero_of_sum_smul_eq_zero {n : ℕ} (hn : 2 ≤ n) {l : ℕ → ℤ}
     (hl : ∑ i ∈ Icc 1 (n - 1), l i * (n.choose i / lazardGcd n : ℕ) = 1) {e : ℕ → M}
     (he : IsSymmetricCocycleCoeff n e) (hsum : ∑ i ∈ Icc 1 (n - 1), l i • e i = 0) {i : ℕ}
