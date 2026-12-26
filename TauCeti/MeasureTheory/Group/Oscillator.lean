@@ -68,13 +68,13 @@ theorem volume_eq : (volume : Measure Oscillator) = Measure.map homeomorphProd.s
 /-- The coordinates `(w, α, δ)` identify the measure of the oscillator group with Lebesgue
 measure. -/
 theorem measurePreserving_homeomorphProd : MeasurePreserving homeomorphProd := by
-  refine ⟨homeomorphProd.continuous.measurable, ?_⟩
-  rw [volume_eq, Measure.map_map homeomorphProd.continuous.measurable
-    homeomorphProd.symm.continuous.measurable, homeomorphProd.self_comp_symm, Measure.map_id]
+  rw [volume_eq]
+  exact homeomorphProd.symm.toMeasurableEquiv.measurePreserving_symm volume
 
 /-- The inverse coordinates carry Lebesgue measure to the measure of the oscillator group. -/
-theorem measurePreserving_homeomorphProd_symm : MeasurePreserving homeomorphProd.symm :=
-  ⟨homeomorphProd.symm.continuous.measurable, volume_eq.symm⟩
+theorem measurePreserving_homeomorphProd_symm : MeasurePreserving homeomorphProd.symm := by
+  rw [volume_eq]
+  exact homeomorphProd.symm.measurable.measurePreserving volume
 
 /-- Left translations preserve Lebesgue measure on the oscillator group. -/
 instance : (volume : Measure Oscillator).IsMulLeftInvariant := by
@@ -125,7 +125,7 @@ private theorem lintegral_polar_of_measurable {f : Oscillator → ℝ≥0∞} (h
     (hf'.comp MeasurableEquiv.prodAssoc.measurable).lintegral_prod_right'
   have hF : Measurable F := hF'.lintegral_prod_right'
   have hfF : ∫⁻ g, f g = ∫⁻ w, F w := by
-    rw [volume_eq, lintegral_map hf homeomorphProd.symm.continuous.measurable]
+    rw [← measurePreserving_homeomorphProd_symm.lintegral_comp hf]
     simp only [homeomorphProd_symm_apply]
     exact Measure.lintegral_prod_three volume volume volume hf'
   -- substitute `w = 2v`
