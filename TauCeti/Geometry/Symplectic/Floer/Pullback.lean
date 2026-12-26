@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import TauCeti.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Green.Basic
 import TauCeti.Geometry.Symplectic.Floer.Translation.Basic
 import TauCeti.LinearAlgebra.Complex.Module
 
@@ -116,10 +117,11 @@ namespace Floer
 variable {X : Type*}
 
 /-- The covector field `v ↦ Re v · K_s(w, x) + Im v · K_t(w, x)` on `ℂ` whose components in real
-coordinates are `(K_s, K_t)`: the perturbation datum on `ℂ` with these components. -/
+coordinates are `(K_s, K_t)`: the perturbation datum on `ℂ` with these components. For each target
+point `x` it is the planar one-form `TauCeti.Green.oneForm` of `K_s(·, x)` and `K_t(·, x)`. -/
 noncomputable def perturbationOfComponents (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) : ℂ →L[ℝ] ℝ :=
-  Ks (Complex.equivRealProdCLM w) x • Complex.reCLM +
-    Kt (Complex.equivRealProdCLM w) x • Complex.imCLM
+  Green.oneForm (fun z ↦ Ks (Complex.equivRealProdCLM z) x)
+    (fun z ↦ Kt (Complex.equivRealProdCLM z) x) w
 
 @[simp]
 theorem perturbationOfComponents_apply (Ks Kt : ℝ × ℝ → X → ℝ) (w : ℂ) (x : X) (v : ℂ) :
