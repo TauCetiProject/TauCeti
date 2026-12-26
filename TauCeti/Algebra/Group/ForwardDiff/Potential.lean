@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Group.Int.Defs
 public import Mathlib.Algebra.Group.Pi.Basic
 public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Data.Finset.Empty
+public import Mathlib.Data.Finset.Erase
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Data.Finset.Basic
 import Mathlib.Algebra.Group.Int.TypeTags
 import Mathlib.Tactic.Abel
 import TauCeti.GroupTheory.NoncommPiCoprod
@@ -29,10 +32,16 @@ The step maps `(x, g) ↦ (x + eᵢ, c i x * g)` are permutations of `(ι → �
 exactly when they commute. In that case they generate an action of the group `ℤ^ι`, and the orbit
 of `(0, 1)` is the graph of a potential.
 
+The same holds on the cube of finite subsets of `ι`, with the edges from `S \ {v}` to `S`
+(`TauCeti.exists_forall_mul_apply_erase_eq`): a closed function on these edges has a potential with
+any prescribed value at `∅`, constructed by adding one element of `ι` at a time.
+
 ## Main results
 
 * `TauCeti.exists_forall_apply_add_single_eq_mul_iff`: a cochain on the edges of `ℤ^ι` has a
   potential if and only if it is closed.
+* `TauCeti.exists_forall_mul_apply_erase_eq`: a closed cochain on the edges of the cube of finite
+  subsets of `ι` has a potential with any value at `∅`, on the subsets of any finite set.
 -/
 
 public section
@@ -118,5 +127,33 @@ theorem exists_forall_apply_add_single_eq_mul_iff [Finite ι] {c : ι → (ι �
   have hx := hfst (fun i ↦ Multiplicative.ofAdd (x i)) (0, 1)
   simp only [zero_add, toAdd_ofAdd] at hx
   simp only [potentialStep, Equiv.coe_fn_mk, hx]
+
+/-- **Closed functions on the edges of the cube of finite sets are exact.** Let `c v S`, for
+`v ∈ S`, be elements of a commutative group, the values of a function on the edges from `S \ {v}`
+to `S` of the cube of finite subsets of `ι`, such that the two products agree when two elements `v`
+and `w` are removed from `S` in the two possible orders. Then any value `g₀` at `∅` extends to a
+function `h` on the subsets of `U` with `c v S * h (S \ {v}) = h S` for `v ∈ S`. -/
+theorem exists_forall_mul_apply_erase_eq (c : ι → Finset ι → G)
+    (hc : ∀ ⦃S : Finset ι⦄ ⦃v w : ι⦄, v ∈ S → w ∈ S → v ≠ w →
+      c v S * c w (S.erase v) = c w S * c v (S.erase w)) (g₀ : G) (U : Finset ι) :
+    ∃ h : Finset ι → G, h ∅ = g₀ ∧ ∀ S ⊆ U, ∀ v ∈ S, c v S * h (S.erase v) = h S := by
+  induction U using Finset.induction with
+  | empty => exact ⟨fun _ ↦ g₀, rfl, fun S hS v hv ↦ absurd (hS hv) (by simp)⟩
+  | insert u U hu ih =>
+    obtain ⟨h, h₀, hh⟩ := ih
+    refine ⟨fun S ↦ if u ∈ S then c u S * h (S.erase u) else h S, by simpa using h₀,
+      fun S hS v hv ↦ ?_⟩
+    beta_reduce
+    by_cases huS : u ∈ S
+    · have hSU : S.erase u ⊆ U := (Finset.subset_insert_iff).1 hS
+      rcases eq_or_ne v u with rfl | hvu
+      · simp [huS]
+      · -- Remove `u` first and use the relation of `h` on `S \ u`.
+        rw [ite_eq_left (Finset.mem_erase_of_ne_of_mem hvu.symm huS), ite_eq_left huS,
+          ← hh _ hSU v (Finset.mem_erase_of_ne_of_mem hvu hv), ← mul_assoc, ← mul_assoc,
+          hc hv huS hvu, Finset.erase_right_comm]
+    · have hSU : S ⊆ U := (Finset.subset_insert_iff_of_notMem huS).1 hS
+      rw [ite_eq_right fun hmem ↦ huS (Finset.mem_of_mem_erase hmem), ite_eq_right huS,
+        hh S hSU v hv]
 
 end TauCeti

@@ -49,10 +49,12 @@ are no higher arrows the two hypercubes are homotopy equivalent
 degree, the transferred arrows of even length vanish
 (`TauCeti.ChainHypercube.IsGraded.arrow_eq_zero_of_even`). So the total complex is homotopy
 equivalent to the lattice complex as soon as the transferred arrows of odd length at least three
-vanish (`TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`). For a
-graph with at most two vertices there are none, which gives the comparison over every coefficient
-ring, for instance over `ℤ[[U]]`, without a hypothesis on signs or on higher arrows
-(`TauCeti.PlumbingGraph.nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential`).
+vanish (`TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`). For at
+most two vertices there are none, which gives the comparison over every coefficient ring, for
+instance over `ℤ[[U]]`, without a hypothesis on signs or on higher arrows
+(`TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two`,
+and for plumbing graphs, in the namespace `TauCeti`,
+`PlumbingGraph.nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_card_le_two`).
 
 ## Main definitions
 
@@ -69,9 +71,12 @@ ring, for instance over `ℤ[[U]]`, without a hypothesis on signs or on higher a
   leading comparison with the lattice hypercube are the higher arrows.
 * `TauCeti.PlumbingCube.HasUnitFaceMaps.exists_homotopyEquiv`: a hypercube with unit face maps and
   no other arrows is homotopy equivalent to the lattice hypercube.
-* `TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`,
-  `TauCeti.PlumbingGraph.nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential`: the
-  comparison for hypercubes contracting onto the lattice, and for graphs with at most two vertices.
+* `TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary`: the
+  comparison for hypercubes contracting onto the lattice.
+* `TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two`
+  and its case for plumbing graphs, in the namespace `TauCeti`,
+  `PlumbingGraph.nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_card_le_two`:
+  the comparison for at most two vertices.
 
 ## References
 
@@ -99,7 +104,7 @@ namespace PlumbingCube
 
 section UnitFaceMaps
 
-variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R]
+variable {V : Type*} [DecidableEq V] [Fintype V] {R : Type*} [CommRing R]
 
 /-- A hypercube `H` on the completed chains of the lattice `ℤ^V` has **unit face maps** with the
 coefficients `a` and `b`, for the cube weight `w`, when its arrow along every edge from `S` to
@@ -212,9 +217,10 @@ private theorem HasUnitFaceMaps.add_eq_zero (hw : IsFaceMonotone w)
       H.arrow (insert u S) (insert v (insert u S)) (H.arrow S (insert u S) (Pi.single x 1)) y +
         H.arrow (insert v S) (insert u (insert v S)) (H.arrow S (insert v S) (Pi.single x 1)) y =
           0 := by
-    rw [Finset.insert_comm v u]
-    exact congr_fun (LinearMap.congr_fun (H.arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert
-      huS hvS huv (h₀ _) (h₀ _)) _) y
+    have h := LinearMap.congr_fun (H.arrow_comp_arrow_add_arrow_comp_arrow_of_insert_insert
+      huS hvS huv (h₀ _) (h₀ _)) (Pi.single x 1)
+    rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.zero_apply] at h
+    rw [Finset.insert_comm v u, ← Pi.add_apply, h, Pi.zero_apply]
   have hle {T : Finset V} {t : V} (ht : t ∉ T) (y : V → ℤ) := le_of_isFaceMonotone hw ht y
   have hle' := hle huv'
   simp only [h hvu, h huv', h huS, h hvS] at hrel
@@ -289,6 +295,16 @@ theorem HasUnitFaceMaps.exists_arrow_comp_rescale_eq (hw : IsFaceMonotone w)
       (PowerSeries.X ^ (w ⟨y - Pi.single v 1, Sᶜ⟩ - w ⟨y, (insert v S)ᶜ⟩).toNat *
         f (y - Pi.single v 1)) * hupper
 
+end UnitFaceMaps
+
+/-! ### Comparison with the oriented hypercube of a weight -/
+
+section Comparison
+
+variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R] {w : PlumbingCube V → ℤ}
+  {H : ChainHypercube (PowerSeries R) fun _ : Finset V ↦ (V → ℤ) → PowerSeries R}
+  {a b : V → PlumbingCube V → (PowerSeries R)ˣ}
+
 /-- **The edge maps of the oriented lattice hypercube are unit face maps**, with the coefficients
 `(-1) ^ i` for the lower and `-(-1) ^ i` for the upper face of a cube in the direction in position
 `i`. -/
@@ -356,7 +372,7 @@ theorem HasUnitFaceMaps.exists_homotopyEquiv (hw : IsFaceMonotone w) (h : HasUni
       rw [hFself, LinearHomotopyEquiv.ofLinearEquiv_hom]⟩
   exact ⟨g, E, hFself⟩
 
-end UnitFaceMaps
+end Comparison
 
 /-! ### Hypercubes that contract onto the lattice -/
 
@@ -393,7 +409,7 @@ theorem nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary (hw : IsFac
   have hzero (S T : Finset V) (hST : ¬S ⋖ T) : (H.transfer c).arrow S T = 0 := by
     by_cases hsub : S ⊆ T
     · rcases Nat.even_or_odd #(T \ S) with heven | hodd'
-      · exact (hH.transfer hi hp hh).arrow_eq_zero_of_even hN₀ hN₁ heven
+      · exact (hH.transfer hi hp hh).arrow_eq_zero_of_even (hN₀ S) (hN₁ T) heven
       · refine hodd hsub hodd' ?_
         have hne : #(T \ S) ≠ 1 := fun h₁ ↦ hST (covBy_iff_card_sdiff_eq_one.2 ⟨hsub, h₁⟩)
         obtain ⟨m, hm⟩ := hodd'
@@ -404,6 +420,28 @@ theorem nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary (hw : IsFac
     (E.total.trans (.ofLinearEquiv (completedChainVertexEquiv V R).symm ?_))⟩
   rw [total_completedSignedWeightedHypercube]
   exact LinearMap.ext fun _ ↦ by simp
+
+/-- **The comparison for at most two vertices.** Let `H` be a hypercube of chain complexes over
+`R[[U]]` on the subsets of a set `V` with at most two elements, graded modulo two, whose vertex
+complexes contract by graded contractions onto the functions from the lattice `ℤ^V` to `R[[U]]`,
+placed in even degree. If along the edges the transferred arrows are the face maps for a
+face-monotone weight `w`, multiplied by arbitrary units of `R[[U]]`, then the total complex of `H`
+is homotopy equivalent to the completed oriented complex of the cubes with the weight `w`. No
+condition on the units or on the arrow of `H` along the diagonal of the square is needed: the former
+can be rescaled to the signs of the oriented complex, and the transferred diagonal arrow vanishes by
+parity. -/
+theorem nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two
+    (hw : IsFaceMonotone w) (hV : Fintype.card V ≤ 2) (hH : H.IsGraded Cg 1)
+    (hi : ∀ S, (c S).incl.IsHomogeneous (Ng S) (Cg S) 0)
+    (hp : ∀ S, (c S).proj.IsHomogeneous (Cg S) (Ng S) 0)
+    (hh : ∀ S, (c S).homotopy.IsHomogeneous (Cg S) (Cg S) 1) (hN₀ : ∀ S, Ng S 0 = ⊤)
+    (hN₁ : ∀ S, Ng S 1 = ⊥) (h : HasUnitFaceMaps w (H.transfer c) a b) :
+    Nonempty (LinearHomotopyEquiv H.total (completedSignedWeightedBoundary R w)) := by
+  refine nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary hw hH hi hp hh hN₀ hN₁ h
+    fun S T _ _ h₃ ↦ ?_
+  -- There is no arrow of length at least three.
+  have := card_le_univ (T \ S)
+  omega
 
 end Transfer
 
@@ -427,10 +465,10 @@ at most two vertices, graded modulo two, whose vertex complexes contract by grad
 the functions from the lattice to `R[[U]]`, placed in even degree. If along the edges the
 transferred arrows are the face maps of the characteristic cube weight of `k`, multiplied by
 arbitrary units of `R[[U]]`, then the total complex of `H` is homotopy equivalent to the completed
-oriented lattice complex. No condition on the units or on the arrow of `H` along the diagonal of the
-square is needed: the former can be rescaled to the signs of the lattice complex, and the
-transferred diagonal arrow vanishes by parity. -/
-theorem nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential
+oriented lattice complex. This is
+`TauCeti.PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two`
+for the characteristic cube weight. -/
+theorem nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential_of_card_le_two
     (hV : Fintype.card V ≤ 2) (hH : H.IsGraded Cg 1)
     (hi : ∀ S, (c S).incl.IsHomogeneous (Ng S) (Cg S) 0)
     (hp : ∀ S, (c S).proj.IsHomogeneous (Cg S) (Ng S) 0)
@@ -439,11 +477,8 @@ theorem nonempty_linearHomotopyEquiv_completedSignedLatticeDifferential
     (h : PlumbingCube.HasUnitFaceMaps (PlumbingCube.characteristicWeight P k) (H.transfer c) a b) :
     Nonempty (LinearHomotopyEquiv H.total (P.completedSignedLatticeDifferential R k)) := by
   rw [completedSignedLatticeDifferential_eq_completedSignedWeightedBoundary]
-  refine PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary
-    (P.isFaceMonotone_plumbingCube_characteristicWeight k) hH hi hp hh hN₀ hN₁ h
-    fun S T _ _ h₃ ↦ ?_
-  have := card_le_univ (T \ S)
-  omega
+  exact PlumbingCube.nonempty_linearHomotopyEquiv_completedSignedWeightedBoundary_of_card_le_two
+    (P.isFaceMonotone_plumbingCube_characteristicWeight k) hV hH hi hp hh hN₀ hN₁ h
 
 end PlumbingGraph
 

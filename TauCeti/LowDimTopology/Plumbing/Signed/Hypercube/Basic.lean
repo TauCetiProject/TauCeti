@@ -48,7 +48,8 @@ is a lift of the one over `𝔽₂[[U]]`.
 
 * `TauCeti.PlumbingCube.total_completedSignedWeightedHypercube`,
   `TauCeti.PlumbingGraph.total_completedSignedLatticeHypercube`: the total complex is the complex of
-  the cubes.
+  the cubes; `TauCeti.PlumbingCube.total_completedSignedWeightedHypercube_completedChainVertexEquiv`
+  evaluates the total differential on a completed chain.
 * `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_eq_zero_of_not_covBy`: only the edges
   carry arrows.
 * `TauCeti.PlumbingCube.arrow_completedSignedWeightedHypercube_insert_apply`: the edge maps.
@@ -79,9 +80,11 @@ namespace TauCeti
 
 namespace PlumbingCube
 
-variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R]
-
 /-! ### The completed chains over the vertices of the cube of directions -/
+
+section VertexEquiv
+
+variable {V : Type*} [DecidableEq V] [Fintype V] {R : Type*} [CommRing R]
 
 variable (V R) in
 /-- **The completed chains over the vertices of the cube of directions.** The functions from the
@@ -107,6 +110,10 @@ theorem completedChainVertexEquiv_apply (c : PlumbingCube V → PowerSeries R) (
 theorem completedChainVertexEquiv_symm_apply (f : (S : Finset V) → (V → ℤ) → PowerSeries R)
     (C : PlumbingCube V) : (completedChainVertexEquiv V R).symm f C = f C.directionsᶜ C.base :=
   (rfl)
+
+end VertexEquiv
+
+variable {V : Type*} [LinearOrder V] [Fintype V] {R : Type*} [CommRing R]
 
 /-- The completed boundary, read over the vertices of the cube of directions: its component at the
 vertex `T` collects one contribution from each vertex `T ∖ {v}` with `v ∈ T`. -/
@@ -136,6 +143,20 @@ private theorem conj_completedSignedWeightedBoundary_single_apply (w : PlumbingC
   · simp [h]
   · simp [Pi.single_eq_of_ne h]
 
+/-- The component from `S` to `T` of the completed boundary over the vertices of the cube of
+directions, as a composite of linear maps, applied. -/
+private theorem proj_comp_conj_completedSignedWeightedBoundary_comp_single_apply
+    (w : PlumbingCube V → ℤ) (S T : Finset V) (f : (V → ℤ) → PowerSeries R) (y : V → ℤ) :
+    (LinearMap.proj T ∘ₗ
+      (completedChainVertexEquiv V R).conj (completedSignedWeightedBoundary R w) ∘ₗ
+      LinearMap.single (PowerSeries R) (fun _ : Finset V ↦ (V → ℤ) → PowerSeries R) S) f y =
+      ∑ v ∈ T, if T.erase v = S then (-1) ^ directionIndex ⟨y, Sᶜ⟩ v *
+        (PowerSeries.X ^ (w ⟨y, Sᶜ⟩ - w ⟨y, Tᶜ⟩).toNat * f y -
+          PowerSeries.X ^ (w ⟨y - Pi.single v 1, Sᶜ⟩ - w ⟨y, Tᶜ⟩).toNat *
+            f (y - Pi.single v 1)) else 0 := by
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.single_apply, LinearMap.proj_apply,
+    conj_completedSignedWeightedBoundary_single_apply]
+
 /-- The components of the completed boundary vanish off the edges of the cube of directions. -/
 private theorem proj_comp_conj_completedSignedWeightedBoundary_comp_single_eq_zero
     (w : PlumbingCube V → ℤ) {S T : Finset V} (h : ¬S ⋖ T) :
@@ -143,8 +164,9 @@ private theorem proj_comp_conj_completedSignedWeightedBoundary_comp_single_eq_ze
       (completedChainVertexEquiv V R).conj (completedSignedWeightedBoundary R w) ∘ₗ
       LinearMap.single (PowerSeries R) (fun _ : Finset V ↦ (V → ℤ) → PowerSeries R) S = 0 := by
   refine LinearMap.ext fun f ↦ funext fun y ↦ ?_
-  refine (conj_completedSignedWeightedBoundary_single_apply w S T f y).trans
-    (sum_eq_zero fun v hv ↦ ite_eq_right fun hS ↦ h ?_)
+  rw [proj_comp_conj_completedSignedWeightedBoundary_comp_single_apply, LinearMap.zero_apply,
+    Pi.zero_apply]
+  refine sum_eq_zero fun v hv ↦ ite_eq_right fun hS ↦ h ?_
   exact hS ▸ erase_covBy hv
 
 /-! ### The hypercube -/
@@ -173,6 +195,16 @@ theorem total_completedSignedWeightedHypercube :
     (completedSignedWeightedHypercube R w hw).total =
       (completedChainVertexEquiv V R).conj (completedSignedWeightedBoundary R w) := by
   rw [completedSignedWeightedHypercube, ChainHypercube.total_ofTotal]
+
+/-- **The total differential on the completed chains**: over the vertices of the cube of
+directions, the total differential of the hypercube sends a completed chain to its completed
+oriented weighted boundary. -/
+@[simp]
+theorem total_completedSignedWeightedHypercube_completedChainVertexEquiv
+    (c : PlumbingCube V → PowerSeries R) :
+    (completedSignedWeightedHypercube R w hw).total (completedChainVertexEquiv V R c) =
+      completedChainVertexEquiv V R (completedSignedWeightedBoundary R w c) := by
+  simp [total_completedSignedWeightedHypercube]
 
 private theorem arrow_completedSignedWeightedHypercube (S T : Finset V) :
     (completedSignedWeightedHypercube R w hw).arrow S T =
@@ -206,9 +238,8 @@ theorem arrow_completedSignedWeightedHypercube_insert_apply {S : Finset V} {v : 
         (PowerSeries.X ^ (w ⟨y, Sᶜ⟩ - w ⟨y, (insert v S)ᶜ⟩).toNat * f y -
           PowerSeries.X ^ (w ⟨y - Pi.single v 1, Sᶜ⟩ - w ⟨y, (insert v S)ᶜ⟩).toNat *
             f (y - Pi.single v 1)) := by
-  rw [arrow_completedSignedWeightedHypercube]
-  refine (conj_completedSignedWeightedBoundary_single_apply w S (insert v S) f y).trans ?_
-  rw [sum_eq_single v]
+  rw [arrow_completedSignedWeightedHypercube,
+    proj_comp_conj_completedSignedWeightedBoundary_comp_single_apply, sum_eq_single v]
   · rw [ite_eq_left (erase_insert hv)]
   · intro u _ huv
     refine ite_eq_right fun h ↦ hv ?_

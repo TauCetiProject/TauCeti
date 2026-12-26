@@ -34,7 +34,8 @@ changing the signs of cubes.
 The rescaling is constructed from the points of the lattice upwards. The quotients
 `a v C / b v C` for the edges `C` form a closed function on the edges of the lattice, which has a
 potential by `TauCeti.exists_forall_apply_add_single_eq_mul_iff`; the coefficients of the lower
-faces then extend it from the points `x` to the cubes based at `x`, one direction at a time.
+faces then extend it from the points `x` to the cubes based at `x`, one direction at a time
+(`TauCeti.exists_forall_mul_apply_erase_eq`).
 
 ## Main definitions
 
@@ -72,33 +73,6 @@ structure IsFaceCocycle (a b : V → PlumbingCube V → G) : Prop where
   upper_upper ⦃C : PlumbingCube V⦄ ⦃v w : V⦄ (hv : v ∈ C.directions) (hw : w ∈ C.directions)
     (hvw : v ≠ w) :
     b v C * b w (C.upperFace v hv) = b w C * b v (C.upperFace w hw)
-
-/-- **Extension over the cubes based at a point.** Let `c v S` be elements of a commutative group
-for the sets `S` of directions, such that the two products agree when two directions `v` and `w` are
-removed in the two possible orders. Then any value at `∅` extends to a function `h` of the sets of
-directions in `U` with `c v S * h (S \ v) = h S` for `v ∈ S`. -/
-private theorem exists_forall_mul_apply_erase_eq (c : V → Finset V → G)
-    (hc : ∀ ⦃S : Finset V⦄ ⦃v w : V⦄, v ∈ S → w ∈ S → v ≠ w →
-      c v S * c w (S.erase v) = c w S * c v (S.erase w)) (g₀ : G) (U : Finset V) :
-    ∃ h : Finset V → G, h ∅ = g₀ ∧ ∀ S ⊆ U, ∀ v ∈ S, c v S * h (S.erase v) = h S := by
-  induction U using Finset.induction with
-  | empty => exact ⟨fun _ ↦ g₀, rfl, fun S hS v hv ↦ absurd (hS hv) (by simp)⟩
-  | insert u U hu ih =>
-    obtain ⟨h, h₀, hh⟩ := ih
-    refine ⟨fun S ↦ if u ∈ S then c u S * h (S.erase u) else h S, by simpa using h₀,
-      fun S hS v hv ↦ ?_⟩
-    beta_reduce
-    by_cases huS : u ∈ S
-    · have hSU : S.erase u ⊆ U := (Finset.subset_insert_iff).1 hS
-      rcases eq_or_ne v u with rfl | hvu
-      · simp [huS]
-      · -- Remove `u` first and use the relation of `h` on `S \ u`.
-        rw [ite_eq_left (Finset.mem_erase_of_ne_of_mem hvu.symm huS), ite_eq_left huS,
-          ← hh _ hSU v (Finset.mem_erase_of_ne_of_mem hvu hv), ← mul_assoc, ← mul_assoc,
-          hc hv huS hvu, Finset.erase_right_comm]
-    · have hSU : S ⊆ U := (Finset.subset_insert_iff_of_notMem huS).1 hS
-      rw [ite_eq_right fun hmem ↦ huS (Finset.mem_of_mem_erase hmem), ite_eq_right huS,
-        hh S hSU v hv]
 
 namespace IsFaceCocycle
 
