@@ -66,7 +66,7 @@ theorem exists_comp_eq_smul_id_of_map_bijective (S : Submonoid R) (i : M →ₗ[
       ext y
       obtain ⟨c, x, hx⟩ := exists_smul_mem_range_of_map_surjective S i j hf.2 y
       apply smul_injective j c
-      have hgx : g (f x) = s • x := congr($hg x)
+      have hgx : g (f x) = s • x := by simpa using congr($hg x)
       have key : c • f (g y) = c • s • y := calc
         c • f (g y) = f (g (c • y)) := by simp only [LinearMap.map_smul_of_tower]
         _ = f (s • x) := by rw [← hx, hgx]
@@ -74,8 +74,7 @@ theorem exists_comp_eq_smul_id_of_map_bijective (S : Submonoid R) (i : M →ₗ[
       simpa only [LinearMap.map_smul_of_tower, LinearMap.comp_apply, LinearMap.smul_apply,
         LinearMap.id_apply] using congr(j $key)
   refine ⟨t * s, mul_mem t.property hs, (t : R) • g, ?_, ?_⟩
-  · rw [LinearMap.comp_smul, mul_smul]
-    exact ht
+  · simpa only [LinearMap.comp_smul, mul_smul, Submonoid.smul_def] using ht
   · ext x
     simpa [mul_smul] using congr((t : R) • $hg x)
 
