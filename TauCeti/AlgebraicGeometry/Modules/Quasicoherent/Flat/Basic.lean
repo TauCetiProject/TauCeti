@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.BaseStalk
 public import TauCeti.RingTheory.Flat.TensorProduct
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.Flat.Localization
+import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 
 /-!
 # Flatness of sections over affine opens
@@ -189,12 +190,9 @@ theorem isFlatOver_iff_flat_sections {M : X.Modules} [M.IsQuasicoherent] {π : X
       TopCat.Presheaf.algebra_section_stalk S.presheaf y
     let : Module (S.presheaf.stalk (y : S)) (M.presheaf.stalk x) :=
       Module.compHom _ (π.stalkMap x).hom
-    have : IsScalarTower Γ(S, W.val) (S.presheaf.stalk (y : S)) (M.presheaf.stalk x) := by
-      have h (r : Γ(S, W.val)) : π.stalkMap x (S.presheaf.germ W.val (π x) y.property r) =
-          X.presheaf.germ U.val x x.property (π.appLE W U e r) := by
-        rw [Scheme.Hom.germ_stalkMap_apply, Scheme.Hom.appLE, CommRingCat.comp_apply]
-        exact (X.presheaf.germ_res_apply (homOfLE e) x x.property _).symm
-      exact .of_algebraMap_smul fun r m ↦ congrArg (· • m) (h r)
+    have : IsScalarTower Γ(S, W.val) (S.presheaf.stalk (y : S)) (M.presheaf.stalk x) :=
+      .of_algebraMap_smul fun r m ↦
+        congrArg (· • m) congr($(π.appLE_germ W.val U.val e x.property) r).symm
     have := W.property.isLocalization_stalk y
     exact (Module.flat_iff_of_isLocalization (S.presheaf.stalk (y : S))
       (W.property.primeIdealOf y).asIdeal.primeCompl _).symm
