@@ -466,9 +466,10 @@ the Galois action on the Tate twist `ℤ_p(1)`.
 
 The instance is scoped in `TauCeti.TateModule`: as a global instance it would give `ℤˣ`, and `ℤ_pˣ`
 when `A` is a `ℤ_p`-module, a second action on `T_p A` besides the one through scalars, equal to it
-but not by definition. The components are written out, rather than quoted from `map`, so that for a
-subgroup `U` of `G` the action of `U` defined here and the restriction to `U` of the action of `G`
-agree by unfolding instances. -/
+but not by definition. It is defined for groups only, not for monoids: otherwise `ℕ`, and `ℤ_p` when
+`A` is a `ℤ_p`-module, would act in two ways wherever the scope is open. The components are written
+out, rather than quoted from `map`, so that for a subgroup `U` of `G` the action of `U` defined here
+and the restriction to `U` of the action of `G` agree by unfolding instances. -/
 scoped instance : SMul G (TateModule p A) where
   smul g x := mk
     (fun n ↦ ⟨g • (proj n x : A), by
@@ -604,8 +605,9 @@ theorem continuous_map_apply {G : Type*} [TopologicalSpace G] {B : Type*} [AddCo
 
 /-- **A continuous action on a discrete group `A` induces a continuous action on its Tate module.**
 -/
-scoped instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A] [TopologicalSpace A]
-    [DiscreteTopology A] [ContinuousSMul G A] : ContinuousSMul G (TateModule p A) where
+scoped instance {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G A]
+    [TopologicalSpace A] [DiscreteTopology A] [ContinuousSMul G A] :
+    ContinuousSMul G (TateModule p A) where
   continuous_smul := continuous_map_apply (f := DistribSMul.toAddMonoidHom A) fun _ _ ↦
     (IsLocallyConstant.iff_continuous _).2 (continuous_id.smul continuous_const)
 

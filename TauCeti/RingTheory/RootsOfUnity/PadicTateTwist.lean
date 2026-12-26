@@ -72,9 +72,8 @@ When all the `ℓ`-power roots of unity exist, each factor is noncanonically `�
   noncanonically isomorphic to `ℤ_p` as a topological group.
 * `TauCeti.PadicTateTwist.bijective_toSpanSingleton_of_proj_one_ne_zero`: in that case an element
   with nontrivial first component generates `ℤ_p(1)`.
-* `TauCeti.PadicTateTwist.galoisRepresentation_apply_eq_smul`: the Galois action is scalar
-  multiplication by the cyclotomic character.
-* `TauCeti.PadicTateTwist.continuous_galoisRepresentation`: this action is jointly continuous.
+* `TauCeti.PadicTateTwist.smul_eq_cyclotomicCharacter_smul`: the Galois action is scalar
+  multiplication by the cyclotomic character. It is jointly continuous, as an instance.
 * `TauCeti.PadicTateTwist.proj_galois_smul`: the projections are Galois-equivariant.
 * `TauCeti.PadicTateTwist.galoisRepresentation_apply`: it is the action `σ • x` on the Tate module.
 * `TauCeti.PadicTateTwist.free_of_isDomain`, `TauCeti.PadicTateTwist.finite_of_isDomain`: over a
@@ -191,6 +190,7 @@ theorem coe_tateModuleProj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist
   rw [TateModule.proj_smul, TateModule.coe_zmod_smul, toMul_nsmul, Units.val_pow_eq_pow_val]
 
 /-- `ℤ_p` acts on the level `μ_{p^n}` of `ℤ_p(1)` through residues modulo `p ^ n`. -/
+@[simp]
 theorem proj_smul [Fact p.Prime] (c : ℤ_[p]) (x : PadicTateTwist p K) (n : ℕ) :
     proj n (c • x) = (c.toZModPow n).val • proj n x :=
   Additive.toMul.injective <| Subtype.ext <| Units.ext <| by
@@ -385,6 +385,7 @@ instance : DistribMulAction (K ≃ₐ[F] K) (PadicTateTwist p K) := inferInstanc
 instance [Fact p.Prime] : SMulCommClass (K ≃ₐ[F] K) ℤ_[p] (PadicTateTwist p K) := inferInstance
 
 /-- The projection `ℤ_p(1) → μ_{p^n}` is Galois-equivariant. -/
+@[simp]
 theorem proj_galois_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) (n : ℕ) :
     proj n (σ • x) = σ • proj n x :=
   Additive.toMul.injective <| Subtype.ext <| by
@@ -443,21 +444,6 @@ theorem smul_eq_cyclotomicCharacter_smul (σ : K ≃ₐ[F] K) (x : PadicTateTwis
   refine ext_coe_tateModuleProj fun n ↦ ?_
   rw [MonoidHom.coe_tateModuleProj_map_unitsMap, TateModule.coe_proj_smul]
   simp
-
-/-- The Galois representation on `ℤ_p(1)` is scalar multiplication by the `p`-adic cyclotomic
-character. -/
-theorem galoisRepresentation_apply_eq_smul
-    (σ : K ≃ₐ[F] K) (x : PadicTateTwist p K) :
-    galoisRepresentation (p := p) (F := F) σ x =
-      ((cyclotomicCharacter K p σ.toRingEquiv : ℤ_[p]ˣ) : ℤ_[p]) • x :=
-  smul_eq_cyclotomicCharacter_smul σ x
-
-/-- The Galois action on `ℤ_p(1)` is jointly continuous. -/
-theorem continuous_galoisRepresentation :
-    Continuous fun q : (K ≃ₐ[F] K) × PadicTateTwist p K ↦
-      galoisRepresentation (p := p) (F := F) q.1 q.2 := by
-  simpa only [galoisRepresentation_apply] using
-    continuous_smul (M := K ≃ₐ[F] K) (X := PadicTateTwist p K)
 
 end Galois
 

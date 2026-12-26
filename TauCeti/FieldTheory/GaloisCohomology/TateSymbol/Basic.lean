@@ -148,8 +148,8 @@ def tateTwistTwoProj (r : ℕ) : PadicTateTwistTwo ℓ (SeparableClosure K) →+
     | tmul x y =>
       rw [← PadicTateTwistTwo.tmul_galois_smul, PadicTateTwistTwo.lift_tmul,
         PadicTateTwistTwo.lift_tmul]
-      simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply, ← tateTwistProj_apply,
-        map_smul, smul_tmulPairing]
+      simp only [AddMonoidHom.compl₂_apply, AddMonoidHom.comp_apply,
+        PadicTateTwist.proj_galois_smul, smul_tmulPairing]
     | add z w hz hw => rw [smul_add, map_add, map_add, smul_add, hz, hw]
 
 @[simp]

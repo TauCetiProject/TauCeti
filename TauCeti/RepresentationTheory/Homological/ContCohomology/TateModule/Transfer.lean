@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Product.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.PadicDivisible
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TateModule.Kummer
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Corestriction.Transitivity
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Naturality
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Cup.Restriction
@@ -175,11 +176,9 @@ private theorem explicitCor2_explicitCor2_mem_transferSubgroup {S : Set (A × A)
     convert hU.isOpenMap_subtypeVal _ hW
     ext g
     simpa [Subgroup.mem_subgroupOf] using fun hg ↦ hVU hg
-  have hmem {z : A} (hz : z ∈ H0 (V.subgroupOf U) A) : z ∈ H0 V A :=
-    (FixedPoints.mem_addSubgroup V A z).2 fun g ↦
-      (FixedPoints.mem_addSubgroup (V.subgroupOf U) A z).1 hz ⟨⟨g, hVU g.property⟩, g.property⟩
-  rw [explicitCor2_explicitCor2_kummerCup hp μ hμ hequiv hVU hU hV hW x y ⟨x, hmem x.property⟩
-    ⟨y, hmem y.property⟩ rfl rfl]
+  have hle := (fixedPoints_addSubgroup_subgroupOf A hVU).le
+  rw [explicitCor2_explicitCor2_kummerCup hp μ hμ hequiv hVU hU hV hW x y ⟨x, hle x.property⟩
+    ⟨y, hle y.property⟩ rfl rfl]
   exact AddSubgroup.subset_closure ⟨V, this, hV, _, _, hxy, rfl⟩
 
 /-- **Tate's transfer argument.** If the set `S` has transfer division by `p` over all open

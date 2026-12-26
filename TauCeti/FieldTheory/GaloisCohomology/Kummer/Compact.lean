@@ -68,7 +68,8 @@ abbrev compactTateCoefficients : TopRep ℤ_[p] (AbsoluteGaloisGroup K) :=
 theorem compactTateCoefficients_ρ_apply (g : AbsoluteGaloisGroup K)
     (x : PadicTateTwist p (SeparableClosure K)) :
     (compactTateCoefficients p K).ρ g x = PadicTateTwist.galoisRepresentation g x :=
-  (PadicTateTwist.galoisRepresentation_apply_eq_smul g x).symm
+  ((PadicTateTwist.galoisRepresentation_apply g x).trans
+    (PadicTateTwist.smul_eq_cyclotomicCharacter_smul g x)).symm
 
 /-- Projection from the underlying additive Tate representation to its discrete `μ_{p^m}`. -/
 def compactTateCoeffProj (m : ℕ) :

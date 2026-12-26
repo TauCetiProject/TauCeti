@@ -87,6 +87,10 @@ variable (p Ω) in
 def tmul : PadicTateTwist p Ω →+ PadicTateTwist p Ω →+ PadicTateTwistTwo p Ω :=
   LinearMap.toAddMonoidHom'.comp (TensorProduct.mk ℤ_[p] _ _).toAddMonoidHom
 
+-- `PadicTateTwistTwo p Ω` is by definition the tensor product, and `tmul p Ω x y` is by definition
+-- `x ⊗ₜ y`. The next proofs, up to `lift_tmul`, quote the lemmas on `TensorProduct` through this
+-- identification.
+
 /-- The pairing is `ℤ_p`-linear in the second variable. -/
 @[simp]
 theorem tmul_smul (a : ℤ_[p]) (x y : PadicTateTwist p Ω) :

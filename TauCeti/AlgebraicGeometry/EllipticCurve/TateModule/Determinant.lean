@@ -69,7 +69,8 @@ theorem det_tateModuleGaloisRepresentation (hℓ : (ℓ : K) ≠ 0) (σ : K ≃�
   intro x y
   simpa only [LinearMap.compl₁₂_apply, LinearMap.smul_apply] using
     (WeierstrassCurve.tateModuleWeilPairing_galoisRepresentation hℓ W σ x y).trans
-      (PadicTateTwist.galoisRepresentation_apply_eq_smul σ _)
+      ((PadicTateTwist.galoisRepresentation_apply σ _).trans
+        (PadicTateTwist.smul_eq_cyclotomicCharacter_smul σ _))
 
 end TauCeti
 

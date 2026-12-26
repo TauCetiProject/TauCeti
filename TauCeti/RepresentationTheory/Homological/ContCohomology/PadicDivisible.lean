@@ -11,11 +11,12 @@ import TauCeti.RingTheory.Huber.Padic.Basic
 import TauCeti.Topology.Algebra.TopologicallyNilpotent.CompactModule
 
 /-!
-# `H²` of a compact `ℤ_p`-module has no infinitely `p`-divisible classes
+# `H²` of a compact `ℤ_p`-module has no nonzero `p`-divisible subgroup
 
 Let `M` be a compact Hausdorff topological `ℤ_p`-module with a continuous additive action of a
 topological group (or monoid) `G`. If classes `x₀, x₁, …` in `H²(G, M)` satisfy `xₙ = p xₙ₊₁` for
-all `n`, then `x₀ = 0`. In particular `H²(G, M)` has no nonzero `p`-divisible subgroup.
+all `n`, then `x₀ = 0`. The classes have to be compatible: a class that is `pⁿ yₙ` for every `n`,
+with unrelated `yₙ`, is not covered. In particular `H²(G, M)` has no nonzero `p`-divisible subgroup.
 
 Choose cocycles `cₙ` representing `xₙ` and continuous `1`-cochains `bₙ` with
 `cₙ - p cₙ₊₁ = d bₙ`. Compactness makes `βₙ = ∑ᵢ pⁱ bₙ₊ᵢ` converge uniformly, so `βₙ` is a
@@ -53,8 +54,8 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] [ContinuousMul G] [DistribM
   [ContinuousSMul G M]
 
 variable (p) in
-/-- **No infinitely `p`-divisible classes.** For a compact Hausdorff topological `ℤ_p`-module `M`,
-if classes `xₙ` in `H²(G, M)` satisfy `xₙ = p xₙ₊₁` for every `n`, then `x₀ = 0`. -/
+/-- **No compatible systems of `p`-divisions.** For a compact Hausdorff topological `ℤ_p`-module
+`M`, if classes `xₙ` in `H²(G, M)` satisfy `xₙ = p xₙ₊₁` for every `n`, then `x₀ = 0`. -/
 theorem H2_eq_zero_of_forall_eq_nsmul_succ {x : ℕ → H2 G M} (hx : ∀ n, x n = p • x (n + 1)) :
     x 0 = 0 := by
   choose c hc using fun n ↦ QuotientAddGroup.mk_surjective (x n)
