@@ -51,6 +51,8 @@ twists of the powers and finite-cover pullbacks of a flat line over a torus with
 * `TauCeti.notMem_range_intCast_or_notMem_range_intCast_of_irrational`: if `θ₁` or `θ₂` is
   irrational, `j ≠ 0` and `a d - b c ≠ 0`, then `j (a θ₁ + b θ₂)` or `j (c θ₁ + d θ₂)` is not an
   integer.
+* `TauCeti.compl_setOf_irrational`: the rational numbers are the complement of the irrational
+  ones.
 -/
 
 public section
@@ -129,6 +131,11 @@ theorem notMem_range_intCast_or_notMem_range_intCast_of_irrational {θ₁ θ₂ 
     rw [eq_div_iff hjd]
     push_cast
     linear_combination (-(a : ℝ)) * hn + (c : ℝ) * hm
+
+/-- The set of irrational real numbers is the complement of the range of the rational cast. -/
+theorem compl_setOf_irrational : {x : ℝ | Irrational x}ᶜ = Set.range ((↑) : ℚ → ℝ) := by
+  ext x
+  simp [Irrational]
 
 end TauCeti
 

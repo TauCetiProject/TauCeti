@@ -59,6 +59,8 @@ enveloping algebra of an affine Lie algebra at a fixed level.
 * `TauCeti.ModuleTower.denseRange_toLimQuotients`: the canonical map has dense range.
 * `TauCeti.ModuleTower.limπ_limQuotientsMap`, `TauCeti.ModuleTower.eq_limQuotientsMap`: the
   coordinates of the induced map, and its uniqueness among continuous extensions of `f`.
+* `TauCeti.ModuleTower.symm_toLimQuotients`: the inverse of an extension of a bijection to the
+  completions extends the inverse.
 * `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map extending to a continuous map of
   the completions carries some `Jₘ` into each `J'ₙ`.
 
@@ -282,6 +284,16 @@ theorem quotientsπ_eq_limπ_of_le {x : (quotients J hJ).lim} {n k : ℕ} (h : n
     quotientsπ J hJ n b = (quotients J hJ).limπ n x := by
   rw [← transitionOfLE_quotientsπ J hJ h, hb, ← LinearMap.comp_apply, transitionOfLE_comp_limπ]
 
+variable {J hJ} in
+/-- If `b` represents the `n`-th coordinate of a point `x` of `lim M ⧸ Jₙ`, then `s • b` represents
+that of `s • x`, for scalars acting on both modules through `R`. -/
+theorem quotientsπ_smul_eq {S : Type*} [SMul S R] [SMul S M] [IsScalarTower S R M]
+    [SMul S (quotients J hJ).lim] [IsScalarTower S R (quotients J hJ).lim]
+    {x : (quotients J hJ).lim} {n : ℕ} {b : M}
+    (hb : quotientsπ J hJ n b = (quotients J hJ).limπ n x) (s : S) :
+    quotientsπ J hJ n (s • b) = (quotients J hJ).limπ n (s • x) := by
+  rw [← smul_one_smul R s b, ← smul_one_smul R s x, map_smul, map_smul, hb]
+
 /-! ### Functoriality -/
 
 section Map
@@ -410,6 +422,14 @@ theorem limQuotientsMap_comp {T : Type*} [Ring T] {τ' : S →+* T} {τ'' : R �
   rw [LinearMap.comp_apply, limπ_limQuotientsMap hJ hJ'' _ hgf (fun c hc ↦ hp (hm hc)) hb,
     limπ_limQuotientsMap hJ' hJ'' g hg hp (limπ_limQuotientsMap hJ hJ' f hf hm hb).symm,
     LinearMap.comp_apply]
+
+variable {hJ hJ'} in
+/-- The inverse of a bijection of completions which extends a bijection `φ : M ≃ N` extends the
+inverse of `φ`. -/
+theorem symm_toLimQuotients {φ : M ≃ N} {ψ : (quotients J hJ).lim ≃ (quotients J' hJ').lim}
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (y : N) :
+    ψ.symm (toLimQuotients J' hJ' y) = toLimQuotients J hJ (φ.symm y) := by
+  rw [Equiv.symm_apply_eq, hφψ, Equiv.apply_symm_apply]
 
 variable {hJ hJ'} in
 /-- **A map whose extension to the completions is continuous carries some `Jₘ` into each `J'ₙ`.**

@@ -64,7 +64,7 @@ In the namespace `TauCeti.HeegaardTripleRegionSystem`:
 
 * `IsTriangleDomain.periodicMaslovIndex_add_add_eq`: the formula above.
 * `IsTriangleDomain.periodicMaslovIndex_add`: additivity on sums of doubly periodic domains, and
-  `IsTriangleDomain.periodicMaslovIndex_add_zsmul_one`: adding `k` copies of the whole surface
+  `periodicMaslovIndex_add_zsmul_one`: adding `k` copies of the whole surface
   adds `2 k` on a closed surface of genus `n`.
 * `IsTriangleDomain.periodicMaslovIndex_of_sub_mem` and
   `IsAlphaBetaDomainBetween.periodicMaslovIndex_add` with its two counterparts: the change
@@ -195,16 +195,16 @@ theorem IsTriangleDomain.periodicMaslovIndex_sub (χ : Region → ℤ)
   rw [sub_eq_add_neg, hE.periodicMaslovIndex_add χ hP (neg_mem hQ),
     hE.periodicMaslovIndex_neg χ hQ, sub_eq_add_neg]
 
-/-- Adding `k` copies of the whole surface to a domain adds `2 k` to the change of the Maslov
-index of a triangle domain, on a closed surface of genus `n`. -/
-theorem IsTriangleDomain.periodicMaslovIndex_add_zsmul_one
+/-- Adding `k` copies of the whole surface to a domain `P` adds `2 k` to the change
+`μ(E + P) - μ(E)` of the Maslov index, on a closed surface of genus `n`. -/
+theorem periodicMaslovIndex_add_zsmul_one
     (hχ : ∑ r, χ r - Fintype.card PointAB - Fintype.card PointBC - Fintype.card PointAC =
       2 - 2 * (n : ℤ))
-    (hE : T.IsTriangleDomain x y w E) (hP : P ∈ T.doublyPeriodicDomains) (k : ℤ) :
+    (x : T.alphaBeta.Generator) (w : T.alphaGamma.Generator) (E P : Region → ℤ) (k : ℤ) :
     T.periodicMaslovIndex χ x w E (P + k • 1) = T.periodicMaslovIndex χ x w E P + 2 * k := by
   rw [periodicMaslovIndex_def, periodicMaslovIndex_def,
     show E + (P + k • 1) = k • 1 + (E + P) by abel,
-    (hE.add_of_mem hP).maslovIndex_zsmul_one_add hχ k]
+    maslovIndex_zsmul_one_add hχ x w (E + P) k]
   ring
 
 /-- The change of the Maslov index by a sum of doubly periodic domains `P` is the same at any two
@@ -529,8 +529,8 @@ private theorem sub_mem_classIndexZero {D D' : Region → ℤ}
   obtain ⟨P, hP, _, ⟨k, rfl⟩, hPk⟩ := AddSubgroup.mem_sup.mp hD
   obtain ⟨Q, hQ, _, ⟨l, rfl⟩, hQl⟩ := AddSubgroup.mem_sup.mp hD'
   -- The two indices are `μ(E) + μ(E + P) - μ(E) + 2 k` and the same with `Q` and `l`.
-  have hDμ := hE.periodicMaslovIndex_add_zsmul_one hχ hP k
-  have hD'μ := hE.periodicMaslovIndex_add_zsmul_one hχ hQ l
+  have hDμ := periodicMaslovIndex_add_zsmul_one hχ x w E P k
+  have hD'μ := periodicMaslovIndex_add_zsmul_one hχ x w E Q l
   rw [hPk, periodicMaslovIndex_def, add_sub_cancel] at hDμ
   rw [hQl, periodicMaslovIndex_def, add_sub_cancel] at hD'μ
   refine ⟨Q - P, sub_mem hQ hP, l - k, ?_, ?_⟩
@@ -540,16 +540,27 @@ private theorem sub_mem_classIndexZero {D D' : Region → ℤ}
     push_cast
     linarith
 
+omit hE in
 include hχ in
-/-- Strong admissibility at `E` forces a basepoint when some region exists: otherwise the whole
-surface is a periodic domain raising the Maslov index of `E` by two with all coefficients one. -/
-private theorem StronglyAdmissible.nonempty_basepoint (hT : T.StronglyAdmissible χ x w E)
-    [Nonempty Region] : Nonempty Basepoint := by
+/-- Strong admissibility at `E`, on a closed surface of genus `n`, forces a basepoint: otherwise
+the whole surface is a periodic domain raising the Maslov index of `E` by two with all coefficients
+one. -/
+private theorem StronglyAdmissible.nonempty_basepoint (hT : T.StronglyAdmissible χ x w E) :
+    Nonempty Basepoint := by
+  -- Without regions there are no points, so `n = 0` as `x` exists, and `hχ` reads `0 = 2`.
+  have : Nonempty Region := by
+    by_contra hR
+    rw [not_nonempty_iff] at hR
+    have : IsEmpty PointAB := Function.isEmpty (T.alphaLeft ∘ Sum.inl)
+    have : IsEmpty PointAC := Function.isEmpty (T.alphaLeft ∘ Sum.inr)
+    have : IsEmpty PointBC := Function.isEmpty (T.betaLeft ∘ Sum.inr)
+    have hn : n = 0 := Fin.isEmpty_iff.1 (Function.isEmpty (T.alphaBeta.point x))
+    simp [hn] at hχ
   by_contra hB
   rw [not_nonempty_iff] at hB
   have h₁ : (1 : Region → ℤ) ∈ T.doublyPeriodicDomains :=
     alphaBetaPeriodicDomains_le_doublyPeriodicDomains (by simp)
-  have hμ := hE.periodicMaslovIndex_add_zsmul_one hχ (zero_mem _) 1
+  have hμ := periodicMaslovIndex_add_zsmul_one hχ x w E 0 1
   rw [zero_add, one_zsmul, periodicMaslovIndex_zero] at hμ
   obtain ⟨r, hr⟩ := hT 1 h₁ one_ne_zero (by rw [hμ]; norm_num)
   rw [hμ] at hr
@@ -561,11 +572,9 @@ element of `classIndexZero` is zero. -/
 private theorem StronglyAdmissible.eq_zero_of_mem_classIndexZero
     (hT : T.StronglyAdmissible χ x w E) {F : Region → ℤ} (hF : F ∈ classIndexZero hE χ)
     (hF₀ : 0 ≤ F) : F = 0 := by
-  cases isEmpty_or_nonempty Region
-  · exact funext fun r => isEmptyElim r
   obtain ⟨P, hP, k, rfl, hk⟩ := hF
   -- At a basepoint `P` vanishes, so `k ≥ 0`.
-  obtain ⟨z⟩ := hT.nonempty_basepoint hχ hE
+  obtain ⟨z⟩ := hT.nonempty_basepoint hχ
   have hPz : P (T.basepoint z) = 0 :=
     ((mem_triplyPeriodicDomains_iff.mp (doublyPeriodicDomains_le_triplyPeriodicDomains hP)).1 z)
   have hk₀ : 0 ≤ k := by simpa [hPz] using hF₀ (T.basepoint z)

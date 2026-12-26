@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Nonsingular
 public import Mathlib.RingTheory.Norm.Defs
@@ -36,6 +37,8 @@ algebras, since left multiplication by an element is invertible exactly when the
 * `Algebra.norm_mem_nonZeroDivisors_iff`: `x` is a non-zero-divisor exactly when its norm is.
 * `Algebra.dvd_algebraMap_norm`: `x` divides the image of its norm.
 * `Algebra.isUnit_norm_iff`: `x` is a unit exactly when its norm is.
+* `Module.IsTorsion.restrictScalars`: a torsion module over a finite free algebra `S` over `R`
+  is torsion over `R`.
 -/
 
 public section
@@ -96,3 +99,17 @@ theorem isUnit_norm_iff {R S : Type*} [CommRing R] [Ring S] [Algebra R S]
   rw [norm_apply, ← LinearMap.isUnit_iff_isUnit_det, lmul_isUnit_iff]
 
 end Algebra
+
+/-- A torsion module over a finite free commutative `R`-algebra `S` is torsion over `R`. -/
+theorem Module.IsTorsion.restrictScalars (R : Type*) {S M : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Module.Free R S] [Module.Finite R S] [AddCommMonoid M] [Module R M]
+    [Module S M] [IsScalarTower R S M] (hM : Module.IsTorsion S M) :
+    Module.IsTorsion R M := by
+  -- Every non-zero-divisor of `S` divides the image of its norm, which is a non-zero-divisor of
+  -- `R`.
+  intro m
+  obtain ⟨⟨s, hs⟩, hsm⟩ := hM (x := m)
+  obtain ⟨c, hc⟩ := Algebra.dvd_algebraMap_norm (R := R) s
+  refine ⟨⟨Algebra.norm R s, Algebra.norm_mem_nonZeroDivisors_iff.mpr hs⟩, ?_⟩
+  rw [Submonoid.mk_smul, ← algebraMap_smul S, hc, mul_comm, mul_smul]
+  simpa only [Submonoid.mk_smul, smul_zero] using congrArg (c • ·) hsm

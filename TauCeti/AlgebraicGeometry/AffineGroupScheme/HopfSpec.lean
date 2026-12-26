@@ -126,6 +126,13 @@ lemma hopfSpec_obj_X_left (H : CommHopfAlgCat.{u} R) :
       (Opposite.op H)).X.left = Spec (CommRingCat.of H) :=
   rfl
 
+/-- A Hopf spectrum is quasi-compact. The functor `hopfSpec` hides the spectrum from instance
+search. -/
+instance compactSpace_hopfSpec_obj_X_left (H : CommHopfAlgCat.{u} R) :
+    CompactSpace ((AlgebraicGeometry.hopfSpec (CommRingCat.of R)).obj (Opposite.op H)).X.left := by
+  rw [hopfSpec_obj_X_left]
+  infer_instance
+
 /-- The structural morphism of a Hopf spectrum is induced by its algebra structure map. -/
 @[simp↓]
 lemma hopfSpec_obj_X_hom (H : CommHopfAlgCat.{u} R) :

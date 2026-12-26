@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.Norm.Double
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.Lp.Iterated
@@ -25,7 +26,9 @@ At the diagonal exponent `p = s = q` the two mixed norms agree: by Fubini's theo
 random `Lˢ` norm of a finite sum in `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the pointwise random
 `Lˢ` norms (`TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm`). For independent coefficients of
 a common law this reads `lawNorm ν s f = ‖t ↦ lawNorm ν s (fun i ↦ f i t)‖_{Lˢ(μ)}`
-(`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`). Since the pointwise random norms of
+(`MeasureTheory.Measure.lawNorm_Lp_eq_eLpNorm_lawNorm`), and for arrays with products of row and
+column coefficients `doubleNorm ν s f = ‖t ↦ doubleNorm ν s (fun ij ↦ f ij t)‖_{Lˢ(μ)}`
+(`MeasureTheory.Measure.doubleNorm_Lp_eq_eLpNorm_doubleNorm`). Since the pointwise random norms of
 strongly measurable functions depend measurably on the point, an estimate for the random norms
 of the values at almost every point integrates to an estimate in `Lˢ(μ; E)`.
 
@@ -203,5 +206,17 @@ theorem lawNorm_Lp_eq_eLpNorm_lawNorm [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s 
   simp only [lawNorm_def]
   exact TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm
     (fun i ↦ (measurable_pi_apply i).aestronglyMeasurable) hs f
+
+/-- **Fubini's theorem for double random norms in a Bochner space.** At a common finite exponent
+`s`, the double random norm of an array of elements of `Lˢ(μ; E)` is the `Lˢ(μ)` norm of the
+double random norms of their values. The spatial measure need not be σ-finite. -/
+theorem doubleNorm_Lp_eq_eLpNorm_doubleNorm [SigmaFinite ν] [Fact (1 ≤ s)] (hs : s ≠ ∞)
+    {κ : Type*} [Fintype κ] (f : ι × κ → Lp E s μ) :
+    doubleNorm ν s f = eLpNorm (fun t ↦ doubleNorm ν s fun ij ↦ f ij t) s μ := by
+  simp only [doubleNorm_def, ← Fintype.sum_prod_type', Prod.mk.eta]
+  exact TauCeti.eLpNorm_sum_smul_Lp_eq_eLpNorm_eLpNorm (fun ij ↦
+    (((measurable_pi_apply ij.1).comp measurable_fst).stronglyMeasurable.mul
+      ((measurable_pi_apply ij.2).comp measurable_snd).stronglyMeasurable).aestronglyMeasurable)
+    hs f
 
 end MeasureTheory.Measure

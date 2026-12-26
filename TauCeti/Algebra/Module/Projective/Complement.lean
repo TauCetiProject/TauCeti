@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Defs
 import Mathlib.RingTheory.Finiteness.Projective
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # Complements of submodules of projective modules
@@ -19,10 +20,11 @@ projection onto it. In particular the range of an idempotent endomorphism of a p
 complemented by its kernel, is projective. So is the quotient by a complemented submodule, which is
 isomorphic to the complement. Conversely, the kernel of a surjection onto a projective module has a
 complement, the image of a section. Hence a linear map into a projective module with projective
-cokernel has complemented range and kernel, and every linear map out of a submodule with projective
-quotient extends to the ambient module. In the other direction, a linear map out of a finitely
-generated projective module along which every linear form extends has a left inverse, found by
-writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms.
+cokernel has complemented range and kernel, and every linear form on a submodule with projective
+quotient extends to the ambient module; for linear maps with any target see
+`LinearMap.lcomp_surjective_of_exact_of_projective`. In the other direction, a linear map out of a
+finitely generated projective module along which every linear form extends has a left inverse, found
+by writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms.
 
 ## Main results
 
@@ -39,9 +41,8 @@ writing the module as a retract of `Rⁿ` and extending the `n` coordinate forms
 * `LinearMap.isComplemented_range_of_projective_quotient`,
   `LinearMap.isComplemented_ker_of_projective_quotient`: a map into a projective module with
   projective cokernel has complemented range and kernel.
-* `LinearMap.surjective_comp_subtype_of_projective_quotient`: linear maps extend from a submodule
-  with projective quotient; `Submodule.dualRestrict_surjective_of_projective_quotient` is the case
-  of functionals.
+* `Submodule.dualRestrict_surjective_of_projective_quotient`: linear forms extend from a submodule
+  with projective quotient.
 * `LinearMap.exists_leftInverse_of_surjective_comp`: a linear map out of a finitely generated
   projective module along which every linear form extends has a left inverse.
 -/
@@ -106,22 +107,14 @@ theorem isComplemented_ker_of_projective_quotient [Module.Projective R N]
   have := Module.Projective.of_isCompl hq
   simpa using isComplemented_ker_of_surjective f.rangeRestrict f.surjective_rangeRestrict
 
-/-- **Linear maps extend from a submodule with projective quotient**, which is a direct summand:
-every linear map `W → N` is the restriction of a linear map `M → N`. -/
-theorem surjective_comp_subtype_of_projective_quotient {W : Submodule R M}
-    [Module.Projective R (M ⧸ W)] : Function.Surjective fun φ : M →ₗ[R] N ↦ φ ∘ₗ W.subtype :=
-  surjective_comp_subtype_of_isComplemented W.isComplemented_of_projective_quotient
-
 end LinearMap
 
 /-- **Functionals extend from a submodule with projective quotient**: restriction of functionals
 `M^∨ → W^∨` is surjective. This is the ring analogue of `Subspace.dualRestrict_surjective`. -/
 theorem Submodule.dualRestrict_surjective_of_projective_quotient {R M : Type*} [CommRing R]
     [AddCommGroup M] [Module R M] {W : Submodule R M} [Module.Projective R (M ⧸ W)] :
-    Function.Surjective W.dualRestrict := fun ψ ↦ by
-  obtain ⟨φ, hφ⟩ := LinearMap.surjective_comp_subtype_of_projective_quotient (N := R) (W := W) ψ
-  exact ⟨φ, LinearMap.ext fun x ↦ by
-    rw [Submodule.dualRestrict_apply, ← hφ, LinearMap.comp_apply, Submodule.subtype_apply]⟩
+    Function.Surjective W.dualRestrict :=
+  Submodule.dualRestrict_surjective_of_isComplemented W.isComplemented_of_projective_quotient
 
 /-- **A linear map along which every linear form extends has a left inverse**, when its source is
 finitely generated projective. -/
