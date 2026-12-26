@@ -272,12 +272,8 @@ entries of the multiset `s` beyond the first copy of each distinct entry. -/
 theorem sum_count_sub_one_le_card_sub_card_toFinset (s : Multiset α) (t : Finset α) :
     ∑ a ∈ t, (s.count a - 1) ≤ card s - s.toFinset.card := by
   rw [card_sub_card_toFinset]
-  calc ∑ x ∈ t, (s.count x - 1)
-      ≤ ∑ x ∈ s.toFinset ∪ t, (s.count x - 1) :=
-        Finset.sum_le_sum_of_subset Finset.subset_union_right
-    _ = ∑ x ∈ s.toFinset, (s.count x - 1) :=
-        (Finset.sum_subset Finset.subset_union_left fun x _ hx ↦ by
-          simp [count_eq_zero.mpr (by simpa using hx)]).symm
+  exact Finset.sum_le_sum_of_ne_zero fun a _ ha ↦
+    mem_toFinset.mpr <| count_ne_zero.mp fun h ↦ ha (by simp [h])
 
 end Multiset
 
