@@ -43,6 +43,9 @@ private theorem circleEmbedding_injective : Function.Injective (circleEmbedding 
 private def circleComp : (A →+ D) →+ CharacterModule A :=
   AddMonoidHom.compHom (circleEmbedding p)
 
+private theorem circleComp_apply (f : A →+ D) (x : A) :
+    circleComp p A f x = circleEmbedding p (f x) := rfl
+
 private theorem circleComp_injective : Function.Injective (circleComp p A) :=
   fun _ _ h ↦ (AddMonoidHom.cancel_left (circleEmbedding_injective p)).mp h
 
@@ -54,10 +57,10 @@ private theorem exists_circleLift (χ : CharacterModule A)
   refine ⟨(ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp g, ?_⟩
   apply AddMonoidHom.ext
   intro x
-  -- Rewrite through the character module definition to evaluate the composite.
-  erw [circleComp, AddMonoidHom.compHom_apply_apply, AddMonoidHom.comp_apply,
-    AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, circleEmbedding_apply,
-    AddEquiv.symm_apply_apply, AddMonoidHom.codRestrict_apply]
+  refine (circleComp_apply p A _ x).trans ?_
+  -- ext views χ as an AddMonoidHom, so matching its application needs unfolding CharacterModule.
+  simpa [circleEmbedding_apply, g] using!
+    congrArg Subtype.val (AddMonoidHom.codRestrict_apply χ (ratCirclePrimaryComponent p) h x)
 
 omit [Fact p.Prime] in
 private theorem mem_torsionBySet_pow_iff {B : Type*} [AddCommGroup B] [m : Module ℤ B]
@@ -148,11 +151,8 @@ private theorem circleEmbedding_padicCompletionEquivBidual
     (x : PadicCompletion p A) (f : A →+ D) :
     circleEmbedding p (padicCompletionEquivBidual p A x f) =
       h.adicCompletionEquivCharacterBidual A x (padicCharacterEquiv p A f) := by
-  rw [padicCompletionEquivBidual, AddEquiv.trans_apply, AddEquiv.trans_apply,
-    AddEquiv.addMonoidHomCongrLeft_apply, AddEquiv.symm_symm, AddMonoidHom.comp_apply,
-    ← outerEquiv_apply, AddEquiv.apply_symm_apply, LinearEquiv.coe_toAddEquiv,
-    LinearEquiv.coe_addEquiv_apply, ← AddEquiv.toAddMonoidHom_eq_coe,
-    AddEquiv.coe_toAddMonoidHom]
+  simp [padicCompletionEquivBidual, AddEquiv.addMonoidHomCongrLeft_apply,
+    ← outerEquiv_apply]
 
 /-- The completion map corresponds to evaluation on all characters. -/
 @[simp] theorem padicCompletionEquivBidual_of (x : A) (f : A →+ D) :

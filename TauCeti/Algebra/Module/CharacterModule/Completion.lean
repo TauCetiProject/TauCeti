@@ -26,6 +26,13 @@ namespace Ideal.FG
 variable {R : Type*} [CommRing R] {I : Ideal R} (hI : I.FG)
   (M : Type*) [AddCommGroup M] [Module R M]
 
+include hI in
+private theorem smodEq_of_eval_eq {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
+  rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
+    mkQ_apply, hm, sub_self]
+
 /-- Restriction of ideal-power torsion characters along the completion map. -/
 def adicCharacterEquiv :
     I.primaryComponent (CharacterModule (AdicCompletion I M)) ≃ₗ[R]
@@ -37,13 +44,10 @@ def adicCharacterEquiv :
     apply Subtype.ext
     ext x
     obtain ⟨m, hm⟩ := mkQ_surjective _ (eval I M n x)
-    have hx : x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
-      rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of, hm,
-        sub_self]
     have h := congrArg Subtype.val hχ
     rw [Ideal.primaryComponent.map_apply_coe] at h
-    exact ((I ^ n).smodEq_iff_forall_torsionBySet.mp hx χ.val hn).trans
-      (DFunLike.congr_fun h m)
+    have hx := hI.smodEq_of_eval_eq M hm.symm
+    exact ((I ^ n).smodEq_iff_forall_torsionBySet.mp hx χ.val hn).trans (DFunLike.congr_fun h m)
   · intro χ
     obtain ⟨n, hn⟩ := (I.primaryComponent_mem _ _).mp χ.property
     rw [← Ideal.range_dual_mkQ_smul_top] at hn
@@ -73,11 +77,8 @@ theorem adicCharacterEquiv_symm_apply_of_eval_eq
     (hχ : χ.val ∈ torsionBySet R (CharacterModule M) ↑(I ^ n))
     (x : AdicCompletion I M) {m : M} (hm : eval I M n x = Submodule.Quotient.mk m) :
     ((hI.adicCharacterEquiv M).symm χ).val x = χ.val m := by
-  have hx : x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
-    rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
-      mkQ_apply, hm, sub_self]
   rw [← hI.adicCharacterEquiv_symm_apply_of M χ m]
-  apply (I ^ n).smodEq_iff_forall_torsionBySet.mp hx
+  apply (I ^ n).smodEq_iff_forall_torsionBySet.mp (hI.smodEq_of_eval_eq M hm)
   rw [mem_torsionBySet_iff] at hχ ⊢
   intro a
   have ha : a.val • χ = 0 := Subtype.ext (hχ a)
