@@ -59,6 +59,8 @@ map sends `τ` to `ζ - 1`, where `ζ` is the sharp of `ε^(1/p)`; this is nonze
 * `PreTilt.ker_fontaineTheta_eq_span_xi`: `ξ` generates Fontaine's kernel on the valuation ring
   of a complete perfectoid field, and `PreTilt.ker_fontaineTheta_eq_span_iff_associated_xi`: the
   generators of that kernel are the unit multiples of `ξ`.
+* `PreTilt.natCast_ne_zero_of_isPrimitiveRoot_untilt`: `p ≠ 0` in a nonarchimedean field `C`
+  when the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity.
 
 ## Provenance
 
@@ -303,6 +305,12 @@ theorem untilt_frobeniusEquiv_symm_ne_one_of_ker {ε : PreTilt A p} (hp : (p : A
     PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1 :=
   untilt_frobeniusEquiv_symm_ne_one hp (fontaineTheta_xi_eq_zero_of_ker hker)
 
+/-- If Fontaine's map `θ : W(A♭) → A` kills `ξ = xi p ε`, then `ε♯ = 1`. -/
+theorem untilt_eq_one_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
+    (hξ : fontaineTheta A p (xi p ε) = 0) :
+    ε.untilt = 1 :=
+  untilt_eq_one_of_geom_sum_eq_zero ((fontaineTheta_xi ε).symm.trans hξ)
+
 /-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then `ε♯ = 1`. -/
 theorem untilt_eq_one_of_isPrimitiveRoot (ε : PreTilt A p)
     (hε : IsPrimitiveRoot
@@ -466,6 +474,15 @@ theorem ker_fontaineThetaShifted_one_eq_span_xiTilde (ε : PreTilt (𝒪[C]) p)
   rw [xiTilde_eq, WittVector.frobeniusEquiv_apply]
   exact TauCeti.WittVector.ker_fontaineThetaShifted_one_eq_span_frobenius
     (ker_fontaineTheta_eq_span_xi ε hε)
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then `p ≠ 0` in `C`. -/
+theorem natCast_ne_zero_of_isPrimitiveRoot_untilt (ε : PreTilt (𝒪[C]) p)
+    (hε : IsPrimitiveRoot
+      (PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt (𝒪[C]) p) p).symm ε)) p) :
+    (p : C) ≠ 0 := fun h ↦ by
+  have : NeZero p := ⟨(Fact.out : p.Prime).ne_zero⟩
+  exact hε.neZero'.out (Subtype.ext (by simpa using h))
 
 end PerfectoidField
 

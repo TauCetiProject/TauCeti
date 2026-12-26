@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
 
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Flat.Stability
 import TauCeti.RingTheory.Flat.Pi
 
 /-!
@@ -34,6 +35,9 @@ containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_res
 A map into a finite product is flat iff each of its components is (`TauCeti.flat_pi_iff`,
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
 the product module is `TauCeti.flat_pi_iff_module`.
+
+A flat module over `A` on which `S` acts through a flat ring map `S →+* A` is flat over `S`
+(`Module.Flat.of_flat_of_smul_eq`), again without an `Algebra S A` instance.
 
 ## References
 
@@ -154,3 +158,13 @@ theorem flat_pi_iff {ι : Type*} [_root_.Finite ι] {A : Type*} {B : ι → Type
   exact (flat_pi_iff_module f).mpr inferInstance
 
 end TauCeti
+
+/-- Let `S` act on a flat `A`-module `M` through a flat ring homomorphism `g : S →+* A`. Then `M`
+is flat over `S`. This is `Module.Flat.trans` without an `Algebra S A` instance. -/
+theorem Module.Flat.of_flat_of_smul_eq {S A M : Type*} [CommRing S] [CommRing A] (g : S →+* A)
+    (hg : g.Flat) [AddCommMonoid M] [Module A M] [mS : Module S M] [Module.Flat A M]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x) : Module.Flat S M := by
+  let : Algebra S A := g.toAlgebra
+  have : Module.Flat S A := hg
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  exact .trans S A M

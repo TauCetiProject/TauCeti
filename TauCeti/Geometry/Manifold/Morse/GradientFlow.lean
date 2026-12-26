@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Regularity
 import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
+import TauCeti.Topology.Maps.Proper.LocallyCompact
 import TauCeti.Topology.OmegaLimit
 import TauCeti.Topology.Order.Monotone.Convergence
 
@@ -501,15 +502,11 @@ theorem IsMorse.exists_tendsto_maximalIntegralCurve_neg_mgradient
     (hf : IsMorse I f) (hp : IsProperMap f) (hbdd : BddBelow (range f)) (x : M) :
     ∃ p ∈ criticalPoints I f, Tendsto (maximalIntegralCurve (-mgradient I f) x) atTop (𝓝 p) := by
   have hf2 : ContMDiff I 𝓘(ℝ) 2 f := hf.contMDiff.of_le (by norm_cast)
-  obtain ⟨m, hm⟩ := hbdd
-  -- The forward trajectory stays in the compact band `m ≤ f ≤ f x`.
-  have hmem : MapsTo (maximalIntegralCurve (-mgradient I f) x)
-      (maximalIntegralCurveInterval (-mgradient I f) x ∩ Ici 0) (f ⁻¹' Icc m (f x)) :=
-    fun s hs ↦
-      ⟨hm (mem_range_self _), mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2 hs⟩
+  -- The forward trajectory stays in the compact sublevel set `f ≤ f x`.
   obtain ⟨p, hp, htend⟩ := TauCeti.exists_tendsto_maximalIntegralCurve_neg_mgradient
-    (hp.isCompact_preimage isCompact_Icc) hmem hf2
-    (hf.finite_criticalPoints_inter (hp.isCompact_preimage isCompact_Icc))
+    (hp.isCompact_preimage_Iic hbdd (f x))
+    (mapsTo_maximalIntegralCurve_neg_mgradient_preimage_Iic hf2) hf2
+    (hf.finite_criticalPoints_inter_preimage_Iic hp hbdd (f x))
   exact ⟨p, hp.1, htend⟩
 
 omit [T2Space M] [BoundarylessManifold I M] in

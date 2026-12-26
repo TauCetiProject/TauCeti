@@ -9,7 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationIdx.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
+import TauCeti.AlgebraicGeometry.Scheme.Sections.BaseChange
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Flat
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Basic

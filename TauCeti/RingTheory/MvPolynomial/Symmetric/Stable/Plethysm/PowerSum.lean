@@ -22,8 +22,9 @@ characterize it. Write `ψ_n` for the operation `xᵢ ↦ xᵢⁿ`.
 * `ψ_n(f[g]) = f[ψ_n g]` for `n ≥ 1`, since `ψ_n` commutes with the λ-operations.
 * If `1` is a line element of `A`, then `f[p₁] = f`, since `p₁ = e₁` and `λⁿ(e₁) = eₙ`; hence
   `f[pₙ] = ψ_n(f)` for `n ≥ 1`, since `pₙ = ψ_n(p₁)`. Moreover `pₙ[pₘ] = p_(nm)`.
-* Over `ℤ`, with the binomial structure, also `pₙ[g] = ψ_n(g)`, because the Adams operations of
-  `Λ_ℤ` are the `ψ_n`. Over a general `A` the operation `g ↦ pₙ[g]` acts on the coefficients too.
+* Over a binomial ring `A`, such as `ℤ` or a `ℚ`-algebra, with the binomial structure, also
+  `pₙ[g] = ψ_n(g)`, because the Adams operations of `Λ_A` are the `ψ_n`. Over a general `A` the
+  operation `g ↦ pₙ[g]` acts on the coefficients too.
 * Over `ℤ`, plethysm is the only operation `P` on `Λ_ℤ` such that `f ↦ P(f, g)` is a ring
   homomorphism for every `g`, `g ↦ P(pₙ, g)` is a ring homomorphism for every `n ≥ 1`, and
   `P(pₙ, pₘ) = p_(nm)`. The power sums do not generate `Λ_ℤ`, but ring homomorphisms out of `Λ_ℤ`
@@ -44,8 +45,8 @@ Here `P g f` stands for `P(f, g)`, as `TauCeti.SymmetricFunction.plethysm A Λ g
 * `TauCeti.SymmetricFunction.plethysm_stablePsum_one`: `f[p₁] = f`.
 * `TauCeti.SymmetricFunction.adams_plethysm`: `ψ_n(f[g]) = f[ψ_n g]`.
 * `TauCeti.SymmetricFunction.plethysm_stablePsum`: `f[pₙ] = ψ_n(f)`.
-* `TauCeti.SymmetricFunction.plethysm_symmetricFunction_of_stablePsum`: `pₙ[g] = ψ_n(g)` over
-  `ℤ`.
+* `TauCeti.SymmetricFunction.plethysm_symmetricFunction_binomial_of_stablePsum`: `pₙ[g] = ψ_n(g)`
+  over a binomial ring.
 * `TauCeti.SymmetricFunction.plethysm_stablePsum_of_stablePsum`: `pₙ[pₘ] = p_(nm)`.
 * `TauCeti.SymmetricFunction.eq_plethysm`: uniqueness of plethysm over `ℤ`.
 * `TauCeti.SymmetricFunction.plethysm_neg_stablePsum_one`: `f[-X] = S f`.
@@ -96,11 +97,12 @@ theorem plethysm_stablePsum (h : Λ.IsLine 1) (n : ℕ) [NeZero n] :
   refine AlgHom.ext fun f => ?_
   rw [← adams_of_stablePsum_one, ← adams_plethysm, plethysm_stablePsum_one h, AlgHom.id_apply]
 
-/-- **The plethysm `pₙ[g]` is `ψ_n(g)`** for `g` over `ℤ` and `n ≥ 1`. -/
-theorem plethysm_symmetricFunction_of_stablePsum (n : ℕ) [NeZero n] (g : SymmetricFunction ℤ) :
-    plethysm ℤ (symmetricFunction (binomial ℤ)) g (of _ n (stablePsum ℤ (NeZero.ne n))) =
-      adams ℤ n g := by
-  rw [plethysm_of_stablePsum, symmetricFunction_binomial_int_adams_apply]
+/-- **The plethysm `pₙ[g]` is `ψ_n(g)`** for `g` over a binomial ring and `n ≥ 1`. -/
+theorem plethysm_symmetricFunction_binomial_of_stablePsum [BinomialRing A] (n : ℕ) [NeZero n]
+    (g : SymmetricFunction A) :
+    plethysm A (symmetricFunction (binomial A)) g (of _ n (stablePsum A (NeZero.ne n))) =
+      adams A n g := by
+  rw [plethysm_of_stablePsum, symmetricFunction_binomial_adams_apply]
 
 /-- **`pₙ[pₘ] = p_(nm)`** for `n, m ≥ 1`, if `1` is a line element of the coefficients. -/
 theorem plethysm_stablePsum_of_stablePsum (h : Λ.IsLine 1) (n : ℕ) [NeZero n] {m : ℕ}
@@ -131,7 +133,7 @@ theorem eq_plethysm (P : SymmetricFunction ℤ → SymmetricFunction ℤ →+* S
   funext g
   refine ringHom_ext_of_stablePsum fun r => ?_
   rw [hψ (r + 1), AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    plethysm_symmetricFunction_of_stablePsum]
+    plethysm_symmetricFunction_binomial_of_stablePsum]
 
 /-! ### The negative alphabet -/
 

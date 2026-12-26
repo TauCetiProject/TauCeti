@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+public import TauCeti.Topology.VectorBundle.SpinStructure.IsoClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.Spinor
 import TauCeti.Topology.VectorBundle.Associated.Equiv
 import TauCeti.Topology.VectorBundle.Associated.Pullback
@@ -28,6 +29,7 @@ It depends only on the equivalence class of `𝔰`
 (`TauCeti.OrthonormalFrameLift.Equiv.firstChernClass_eq`): an equivalence `φ : 𝔰 ≃ 𝔱` of
 principal `Spinᶜ(n)`-bundles induces the continuous complex linear isomorphism `[p, v] ↦ [φ p, v]`
 of their determinant lines (`TauCeti.PrincipalBundle.Equiv.associatedContinuousLinearEquiv`).
+So it is a function of isomorphism classes (`TauCeti.SpinCStructure.IsoClass.firstChernClass`).
 
 The determinant model is `ℂ`, a type in the lowest universe, and the first Chern class of a line
 bundle is defined for a base in the universe of the model fibre, so the base `X` is a type in the
@@ -36,6 +38,8 @@ lowest universe.
 ## Main definitions
 
 * `TauCeti.SpinCStructure.firstChernClass`: the first Chern class `c₁(𝔰)` of a `Spinᶜ` structure.
+* `TauCeti.SpinCStructure.IsoClass.firstChernClass`: the first Chern class of an isomorphism class
+  of `Spinᶜ` structures.
 
 ## Main results
 
@@ -130,5 +134,27 @@ theorem Equiv.firstChernClass_eq {s t : SpinCStructure F E n} (φ : s.Equiv t) :
       (F := SpinCStructure.DeterminantModel n))
 
 end OrthonormalFrameLift
+
+namespace SpinCStructure.IsoClass
+
+variable {n : ℕ} [NeZero n] {X : Type} [TopologicalSpace X] {F : Type*} {E : X → Type*}
+  [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
+  [∀ x, InnerProductSpace ℝ (E x)]
+
+/-- The **first Chern class of an isomorphism class** of `Spinᶜ` structures: that of every structure
+in the class. -/
+def firstChernClass (c : IsoClass F E n) :
+    (TopCat.of X).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) 2 :=
+  OrthonormalFrameLift.IsoClass.lift (fun s ↦ SpinCStructure.firstChernClass s)
+    (fun _ _ ⟨φ⟩ ↦ φ.firstChernClass_eq) c
+
+/-- The first Chern class of the class of `s` is that of `s`. -/
+@[simp]
+theorem firstChernClass_mk (s : SpinCStructure F E n) :
+    firstChernClass (.mk s) = s.firstChernClass :=
+  OrthonormalFrameLift.IsoClass.lift_mk _ _ s
+
+end SpinCStructure.IsoClass
 
 end TauCeti

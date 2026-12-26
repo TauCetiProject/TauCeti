@@ -150,25 +150,30 @@ theorem isMarginMultiplier_iff {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {�
       ∑ i, α i * y i = 0 ∧ p.1 = ∑ i, (α i * y i) • x i :=
   Iff.rfl
 
+/-- The entries of a multiplier vector of a pair `(w, b)` sum to `‖w‖²`. -/
+theorem IsMarginMultiplier.sum_eq_norm_sq {x : ι → E} {y : ι → ℝ} {p : E × ℝ} {α : ι → ℝ}
+    (hα : IsMarginMultiplier x y p α) : ∑ i, α i = ‖p.1‖ ^ 2 := by
+  obtain ⟨-, hαm, hαy, hw⟩ := hα
+  have h : ∑ i, α i * y i * (inner ℝ p.1 (x i) + p.2) = inner ℝ p.1 p.1 := by
+    rw [sum_mul_inner_add, ← hw, hαy, mul_zero, add_zero]
+  rw [← real_inner_self_eq_norm_sq, ← h]
+  refine sum_congr rfl fun i _ ↦ ?_
+  rcases eq_or_ne (α i) 0 with h0 | h0
+  · rw [h0, zero_mul, zero_mul]
+  · rw [mul_assoc, mem_marginSet.mp (hαm i h0), mul_one]
+
 /-- A feasible pair with a multiplier vector solves the hard-margin problem. -/
 theorem IsMarginMultiplier.isHardMarginSolution {x : ι → E} {y : ι → ℝ} {p : E × ℝ}
     {α : ι → ℝ} (hα : IsMarginMultiplier x y p α) (hp : p ∈ hardFeasible x y) :
     IsHardMarginSolution x y p := by
-  obtain ⟨hα₀, hαm, hαy, hw⟩ := hα
+  have hs := hα.sum_eq_norm_sq
+  obtain ⟨hα₀, -, hαy, hw⟩ := hα
   refine ⟨hp, fun q hq ↦ ?_⟩
-  -- `‖w‖² = ∑ α i` and `∑ α i ≤ ⟪w', w⟫`, from the margin of `p` and the feasibility of `q`.
-  have h₀ (r : E × ℝ) : ∑ i, α i * (y i * (inner ℝ r.1 (x i) + r.2)) = inner ℝ r.1 p.1 := by
-    simp only [← mul_assoc]
-    rw [sum_mul_inner_add, ← hw, hαy, mul_zero, add_zero]
-  have h₁ := h₀ p
-  have hm : ∀ i, α i * (y i * (inner ℝ p.1 (x i) + p.2)) = α i * 1 := fun i ↦ by
-    rcases eq_or_ne (α i) 0 with h | h
-    · rw [h, zero_mul, zero_mul]
-    · rw [mem_marginSet.mp (hαm i h)]
+  -- `‖w‖² = ∑ α i ≤ ⟪w', w⟫`, by the feasibility of `q`.
   have hle : ∑ i, α i * 1 ≤ ∑ i, α i * (y i * (inner ℝ q.1 (x i) + q.2)) :=
     sum_le_sum fun i _ ↦ mul_le_mul_of_nonneg_left (hq i) (hα₀ i)
-  simp only [hm] at h₁
-  rw [h₁, h₀ q, real_inner_self_eq_norm_sq] at hle
+  simp only [mul_one, ← mul_assoc] at hle
+  rw [hs, sum_mul_inner_add, ← hw, hαy, mul_zero, add_zero] at hle
   have := hle.trans (real_inner_le_norm q.1 p.1)
   rcases (norm_nonneg p.1).eq_or_lt with h | h
   · rw [← h]

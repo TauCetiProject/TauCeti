@@ -78,6 +78,18 @@ namespace TauCeti.Place
 
 variable {k : Type*} [Field k]
 
+/-- The order of the unit representing `(X - a)^m` is `m` times the order of the linear factor. -/
+theorem ord_polyUnit_X_sub_C_zpow (P : Place k (RatFunc k)) (a : k) (m : ℤ) :
+    P.ord (TauCeti.RatFunc.polyUnit (Polynomial.X - Polynomial.C a)
+      (Polynomial.X_sub_C_ne_zero a) ^ m : (RatFunc k)ˣ).val =
+        m * P.ord (RatFunc.X - RatFunc.C a) := by
+  simp
+
+
+/-- Constants have order zero, including zero by the convention for `Place.ord`. -/
+@[simp] theorem ord_C (v : Place k (RatFunc k)) (c : k) : v.ord (RatFunc.C c) = 0 := by
+  rw [← RatFunc.algebraMap_eq_C, ord_algebraMap]
+
 /-- The order at the finite place associated to `q` of a polynomial `r` is the
 multiplicity of `q` in `r`. -/
 theorem ord_adicOfIrreducible_algebraMap {q r : k[X]} (hq : Irreducible q) :

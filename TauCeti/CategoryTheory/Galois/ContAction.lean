@@ -58,11 +58,11 @@ public section
 
 open CategoryTheory Limits PreGaloisCategory FintypeCatDiscrete
 
-universe u
+universe u v
 
 /-- An action on a finite set is continuous exactly when its stabilizers are open, since the
 underlying space carries the discrete topology. -/
-theorem Action.isContinuous_iff_isOpen_stabilizer {G : Type u} [Group G] [TopologicalSpace G]
+theorem Action.isContinuous_iff_isOpen_stabilizer {G : Type v} [Group G] [TopologicalSpace G]
     [IsTopologicalGroup G] (X : Action FintypeCat.{u} G) :
     Action.isContinuous FintypeCat G X ↔ ∀ x : X.V, IsOpen (MulAction.stabilizer G x : Set G) :=
   -- `FintypeCatDiscrete` gives the underlying space of a finite set the discrete topology.

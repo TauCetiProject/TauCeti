@@ -16,7 +16,7 @@ Let `R` be a discrete valuation ring with fraction field `K`, uniformizer `ϖ` w
 `η_j = diag(π^{(j)}, 1^{(n - j)})` (`HeckeRing.GLn.minusculeDiag π n j`). For each subspace
 `U ⊆ kⁿ` of dimension `j` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A`, whose
 reduction has kernel `U`, with `A B = ϖ 1` for an integral `B`; such a `γ_U` exists
-(`HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`) and lies in `K₀ η_j K₀`. The cosets
+(`Matrix.exists_mul_eq_smul_one_and_residueKer_eq`) and lies in `K₀ η_j K₀`. The cosets
 `K₀ γ_U` are the single cosets of `K₀ η_j K₀`
 (`HeckeRing.GLn.mul_inv_mem_integralGL_iff_residueKer_eq`), so, since transposition preserves
 `K₀ η_j K₀` and swaps left and right cosets

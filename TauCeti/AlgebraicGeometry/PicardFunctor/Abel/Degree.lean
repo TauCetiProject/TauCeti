@@ -172,6 +172,21 @@ lemma graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_ob
   simpa using pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f
     ((range_graphDivisor f).le T ⟨basePoint hx₀ T.unop, rfl⟩) n
 
+/-- The `d`-fold base-point divisor pulls back to the corresponding divisor on the new base. -/
+theorem relativeEffectiveCartierDegreeSubfunctor_map_pow_basePoint (d : ℕ)
+    {T T' : (Over S)ᵒᵖ} (φ : T ⟶ T') :
+    (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.map φ
+      ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj f hx₀ d T⟩ =
+      ⟨_, graphDivisor_basePoint_pow_mem_relativeEffectiveCartierDegreeSubfunctor_obj
+        f hx₀ d T'⟩ := by
+  apply Subtype.ext
+  rw [Subfunctor.toFunctor_map, TypeCat.ofHom_apply]
+  -- Project out the degree witness; keep the relative divisor map folded for its product laws.
+  change (relativeEffectiveCartierSubfunctor f).toFunctor.map φ
+    ((graphDivisor f).app T (basePoint hx₀ T.unop) ^ d) =
+      (graphDivisor f).app T' (basePoint hx₀ T'.unop) ^ d
+  rw [relativeEffectiveCartier_map_pow, ← comp_basePoint hx₀ φ.unop, graphDivisor_app_comp]
+
 /-- **The Abel–Jacobi map of degree `d` sends `d • x₀_T` to the identity**:
 `𝒪(d • x₀_T - d • x₀_T) = 𝒪`. -/
 lemma abelJacobiMapOfDegree_app_pow_basePoint (d : ℕ) (T : (Over S)ᵒᵖ) :

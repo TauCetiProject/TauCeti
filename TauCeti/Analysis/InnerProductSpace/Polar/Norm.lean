@@ -13,7 +13,9 @@ import TauCeti.Analysis.CStarAlgebra.Basic
 /-!
 # Operator norms of polar factors and their extensions
 
-The canonical polar factor is a contraction and has operator norm one for a nonzero map.
+The canonical polar factor is a contraction and has operator norm one for a nonzero map. The
+operator-norm normalization `‖A‖⁻¹ A`, a starting point of Newton–Schulz iterations for the polar
+factor, has the same polar factor as `A`.
 All contractions factoring a map through its modulus are obtained by extending the polar
 factor with a contraction from the kernel to the orthogonal complement of the range.
 -/
@@ -56,6 +58,11 @@ theorem opNorm_polarFactor_of_ne_zero {A : E →ₗ[𝕜] F} (hA : A ≠ 0) :
   rw [← opNorm_apply, opNorm_apply_adjoint_comp_self] at h
   refine le_antisymm A.opNorm_polarFactor_le_one (le_of_sq_le_sq ?_ (apply_nonneg _ _))
   simpa only [one_pow] using h.ge
+
+/-- The operator-norm normalization `‖A‖⁻¹ A` has the same polar factor as `A`. -/
+theorem polarFactor_opNorm_inv_smul (A : E →ₗ[𝕜] F) :
+    ((((opNorm 𝕜 E F A)⁻¹ : ℝ) : 𝕜) • A).polarFactor = A.polarFactor :=
+  polarFactor_ofReal_inv_smul A.singularValues_le_opNorm
 
 /-- A contraction factoring `A` through its modulus maps the kernel of `A` into
 the orthogonal complement of its range. -/

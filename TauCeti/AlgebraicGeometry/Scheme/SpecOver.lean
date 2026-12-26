@@ -57,6 +57,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   scalar tower with restriction of functions.
 * `AlgebraicGeometry.Scheme.Hom.appLEₐ`: the pullback of sections `Γ(X, U) → Γ(Y, V)` along a
   morphism over `Spec R`, as an algebra homomorphism.
+* `AlgebraicGeometry.Spec.map_algebraMap_self`: `Spec.map (CommRingCat.ofHom (algebraMap R R))` is
+  the identity of `Spec R`.
 * `AlgebraicGeometry.Scheme.Hom.commSq_specMap_algebraMap_self`: a morphism over `Spec R` forms a
   commutative square with the structure morphisms and
   `Spec.map (CommRingCat.ofHom (algebraMap R R))`.
@@ -88,6 +90,8 @@ The same correspondence is stated for Mathlib's bundled spectrum functor
   spectrum of a domain are its underlying scheme points.
 * `TauCeti.AlgebraicGeometry.algSpecHomEquivAlgHom`: morphisms `algSpec B ⟶ algSpec A` of schemes
   over `Spec R` are the `R`-algebra homomorphisms `A →ₐ[R] B`.
+* `AlgebraicGeometry.isAffine_algSpec_obj_left`: the underlying scheme of `algSpec A` is affine.
+* `AlgebraicGeometry.algSpecΓIso`: the global sections of `algSpec A` are `A`.
 * `TauCeti.AlgebraicGeometry.algSpecObjIsoOverMk`: `algSpec A` is `Spec A` with structure
   morphism `Spec.algebraMap R A`.
 * `TauCeti.AlgebraicGeometry.algSpecCompOverMapIso`: `Spec A` of a `k`-algebra, viewed over `Spec R`
@@ -221,6 +225,18 @@ end AlgebraicGeometry.IsAffineOpen
 
 namespace AlgebraicGeometry.Spec
 
+/-- The structure morphism of `Spec R` as a scheme over `Spec R` is the identity. -/
+theorem map_algebraMap_self (R : Type u) [CommRing R] :
+    Spec.map (CommRingCat.ofHom (algebraMap R R)) = 𝟙 (Spec (.of R)) := by
+  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
+
+/-- The structure morphism of `Spec R` over itself, written with `algebraMap R R`, is an
+isomorphism. -/
+instance isIso_map_algebraMap_self (R : Type u) [CommRing R] :
+    IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
+  rw [Spec.map_algebraMap_self]
+  infer_instance
+
 /-- The scheme morphism underlying `Spec.homEquivAlgHom.symm φ` is `Spec.map φ`. -/
 @[simp]
 theorem homEquivAlgHom_symm_apply_val {R A B : Type u}
@@ -252,7 +268,7 @@ theorem commSq_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R : Typ
     CommSq f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
   refine ⟨?_⟩
-  rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id, Category.comp_id]
+  rw [Spec.map_algebraMap_self, Category.comp_id]
   exact hf.comp_over
 
 /-- **An isomorphism over `Spec R` is a base change along the identity.** For an isomorphism
@@ -264,9 +280,6 @@ theorem isPullback_specMap_algebraMap_self {X Y : Scheme.{u}} (f : X ⟶ Y) (R :
     IsPullback f (X ↘ Spec (.of R)) (Y ↘ Spec (.of R))
       (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
   -- The bottom side is the identity of `Spec R`, so both horizontal sides are isomorphisms.
-  have : IsIso (Spec.map (CommRingCat.ofHom (algebraMap R R))) := by
-    rw [Algebra.algebraMap_self, CommRingCat.ofHom_id, Spec.map_id]
-    infer_instance
   exact IsPullback.of_horiz_isIso (f.commSq_specMap_algebraMap_self R)
 
 /-- The underlying morphism of a morphism `Over.mk (X ↘ S) ⟶ Over.mk (Y ↘ S)` of schemes over `S`
@@ -480,6 +493,21 @@ theorem algSpec_map_left_heq {C : CommAlgCat.{u} R}
   rw [eqToHom_refl, Category.comp_id] at hg
   rw [hg]
 
+/-- The underlying scheme of `(algSpec R).obj X` is `Spec X.unop`, hence affine. Instance search
+does not see this without unfolding `algSpec`. The object is a variable `X` rather than `op A`
+so that the instance also applies over a base written as `CommRingCat.of A`. -/
+instance _root_.AlgebraicGeometry.isAffine_algSpec_obj_left {X : (CommAlgCat.{u} R)ᵒᵖ} :
+    IsAffine ((algSpec R).obj X).left :=
+  isAffine_Spec _
+
+variable (A) in
+/-- The global sections of the `Spec R`-scheme `Spec A` of an `R`-algebra `A` are `A`. This is
+Mathlib's `AlgebraicGeometry.Scheme.ΓSpecIso`, stated for the underlying scheme of
+`(algSpec R).obj (op A)`, whose ring of global sections acts on the sections of modules over it. -/
+noncomputable abbrev _root_.AlgebraicGeometry.algSpecΓIso :
+    Γ(((algSpec R).obj (op A)).left, ⊤) ≅ CommRingCat.of A :=
+  Scheme.ΓSpecIso (.of A)
+
 variable (A) in
 /-- Mathlib's `algSpec R` sends an `R`-algebra `A` to `Spec A` over `Spec R`, with structure
 morphism `Spec.algebraMap R A`. The underlying scheme morphism is the identity, since
@@ -514,6 +542,22 @@ noncomputable def algSpecHomEquivAlgHom :
 theorem algSpecHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (algSpecHomEquivAlgHom A B).symm φ = (algSpec R).map (CommAlgCat.ofHom φ).op :=
   (rfl)
+
+/-- The structure morphism of `Spec A` is locally of finite type if `A` is a finitely generated
+algebra. -/
+-- `R` is unbundled in this instance and the next one: the search cannot find a bundled `R` from
+-- the type of `A`.
+instance locallyOfFiniteType_algSpec_obj_hom (R : Type u) [CommRing R] (A : CommAlgCat.{u} R)
+    [Algebra.FiniteType R A] :
+    LocallyOfFiniteType ((algSpec (CommRingCat.of R)).obj (op A)).hom := by
+  rw [algSpec_obj_hom]
+  -- The structure morphism is by definition `Spec.algebraMap R A`, which has this instance.
+  exact inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap R A))
+
+/-- `Spec A` is quasi-compact. The functor `algSpec` hides the spectrum from instance search. -/
+instance compactSpace_algSpec_obj_left (R : Type u) [CommRing R] (A : CommAlgCat.{u} R) :
+    CompactSpace ((algSpec (CommRingCat.of R)).obj (op A)).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
 
 /-- Applying `algSpec` to the algebra homomorphism of a morphism over `Spec R` recovers the
 morphism. -/

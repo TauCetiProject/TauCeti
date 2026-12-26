@@ -14,7 +14,7 @@ import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import Mathlib.Topology.Algebra.Group.SubmonoidClosure
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Cyclotomic.Input
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
-import TauCeti.NumberTheory.Cyclotomic.PlaceFrobenius
+import TauCeti.NumberTheory.Cyclotomic.Place.Frobenius
 import TauCeti.RingTheory.Invariant.Profinite.Frobenius
 
 /-!
@@ -27,7 +27,7 @@ the profinite Frobenius results of `TauCeti/RingTheory/Invariant/Profinite/Frobe
 the maximal ideal of `A`, give the existence of arithmetic Frobenius elements and the generation of
 `Γ` by a Frobenius element and inertia. The unramified characters are built from the mod `N`
 cyclotomic character for `N = q ^ m - 1`, on which a Frobenius element acts by `q`
-(`TauCeti/NumberTheory/Cyclotomic/PlaceFrobenius.lean`), followed by a character of `(ℤ ⧸ N)ˣ`
+(`TauCeti/NumberTheory/Cyclotomic/Place/Frobenius.lean`), followed by a character of `(ℤ ⧸ N)ˣ`
 taking `q` to `1 / m`.
 
 Characters `Γ → ℚ ⧸ ℤ` are additive homomorphisms `Additive Γ →+ AddCircle (1 : ℚ)` with open

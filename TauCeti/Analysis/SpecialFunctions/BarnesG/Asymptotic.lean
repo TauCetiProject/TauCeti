@@ -12,6 +12,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
 import TauCeti.Analysis.SpecialFunctions.Integrals.HalfLineRational
 import TauCeti.Analysis.SpecialFunctions.Integrals.Periodic.Bernoulli
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.NumberTheory.ZetaValues
 
 /-!
@@ -45,7 +46,11 @@ remainder `R_N` is real with the sign `(-1)^N`, and `R_N = T_N + R_{N+1}`. Conse
 * `TauCeti.barnesTerm`: the term `B_{2k+2} / (2k (2k + 1) (2k + 2) z^{2k})` of the expansion.
 * `TauCeti.barnesRemainder`: the periodic Bernoulli remainder integral `R_N`.
 * `TauCeti.glaisherConstant`: the Glaisher–Kinkelin constant `A`, with
-  `TauCeti.tendsto_log_glaisherConstant` its defining hyperfactorial limit.
+  `TauCeti.tendsto_log_glaisherConstant` its defining hyperfactorial limit, and
+  `TauCeti.sum_range_mul_log_eq_sub_barnesRemainder` the expansion of `∑_{k ≤ n} k log k` with
+  exact remainder.
+* `TauCeti.barnesRemainder_natCast`: at a natural number `n` the remainder is an integral over
+  `(n, ∞)`.
 * `TauCeti.logBarnesG_add_one_eq_add_barnesRemainder`: the expansion with exact remainder.
 * `TauCeti.hasDerivAt_barnesRemainder`: `R_N' = -r_{N+1}`.
 * `TauCeti.norm_barnesRemainder_lt`, `TauCeti.norm_barnesRemainder_lt_of_abs_arg_le`: the sharp
@@ -160,6 +165,17 @@ theorem barnesRemainder_ofReal (N : ℕ) (x : ℝ) :
   push_cast
   simp
 
+/-- At a natural number `n` the remainder is the integral
+`1 / ((2N + 1) (2N + 2)) ∫_n^∞ (B_{2N+2} - B_{2N+2}({x})) / x^{2N+1} dx`. -/
+theorem barnesRemainder_natCast (N n : ℕ) :
+    barnesRemainder N n = (((2 * N + 1 : ℝ) * (2 * N + 2))⁻¹ * ∫ x in Ioi (n : ℝ),
+      ((bernoulli (2 * (N + 1)) : ℝ) - bernoulliFun (2 * (N + 1)) (Int.fract x)) /
+        x ^ (2 * N + 1) : ℝ) := by
+  have h := integral_comp_add_right_Ioi (fun x : ℝ ↦ ((bernoulli (2 * (N + 1)) : ℝ) -
+    bernoulliFun (2 * (N + 1)) (Int.fract x)) / x ^ (2 * N + 1)) 0 (n : ℝ)
+  simp only [Int.fract_add_natCast, zero_add] at h
+  rw [← h, ← Complex.ofReal_natCast, barnesRemainder_ofReal]
+
 /-- For `N ≥ 1` the remainder has derivative `-r_{N+1}(z)` on the slit plane, where `r_{N+1}` is
 the remainder of Stirling's series for `Ln Γ`. -/
 theorem hasDerivAt_barnesRemainder {N : ℕ} (hN : 1 ≤ N) {z : ℂ} (hz : z ∈ slitPlane) :
@@ -259,8 +275,7 @@ private theorem tendsto_barnesTerm_natCast {k : ℕ} (hk : 1 ≤ k) :
 /-- The **Glaisher–Kinkelin constant** `A ≈ 1.2824`, defined through the asymptotic
 `∏_{k=1}^n k^k ∼ A n^{n²/2 + n/2 + 1/12} e^{-n²/4}` of the hyperfactorial: `log A` is the limit of
 `∑_{k ≤ n} k log k - (n² / 2 + n / 2 + 1 / 12) log n + n² / 4`. That this limit exists is
-`TauCeti.tendsto_log_glaisherConstant`. The classical identification `log A = 1 / 12 - ζ'(-1)`
-is not proved here. -/
+`TauCeti.tendsto_log_glaisherConstant`. -/
 noncomputable def glaisherConstant : ℝ :=
   Real.exp (limUnder atTop fun n : ℕ ↦ ∑ k ∈ Finset.range (n + 1), (k : ℝ) * Real.log k -
     ((n : ℝ) ^ 2 / 2 + n / 2 + 1 / 12) * Real.log n + (n : ℝ) ^ 2 / 4)
@@ -383,6 +398,22 @@ private theorem barnesDefect_one {N : ℕ} (hN : 1 ≤ N) :
     ((Complex.continuous_ofReal.tendsto _).comp tendsto_log_glaisherConstant)
   linear_combination -h
 
+/-- **The logarithm of the hyperfactorial with exact remainder**: for `N ≥ 1` and `n ≥ 1`,
+`∑_{k ≤ n} k log k = (n² / 2 + n / 2 + 1 / 12) log n - n² / 4 + log A`
+`  - ∑_{k=1}^{N-1} B_{2k+2} / (2k (2k + 1) (2k + 2) n^{2k}) - R_N(n)`. -/
+theorem sum_range_mul_log_eq_sub_barnesRemainder {N n : ℕ} (hN : 1 ≤ N) (hn : 1 ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), (k : ℝ) * Real.log k =
+      ((n : ℝ) ^ 2 / 2 + n / 2 + 1 / 12) * Real.log n - (n : ℝ) ^ 2 / 4 +
+        Real.log glaisherConstant - ∑ k ∈ Finset.Ico 1 N, barnesTerm k (n : ℝ) -
+          (barnesRemainder N n).re := by
+  have h := barnesDefect_natCast N n
+  rw [barnesDefect_eq_barnesDefect_one hN (natCast_mem_slitPlane.mpr (by omega)),
+    barnesDefect_one hN] at h
+  have hre := congrArg Complex.re h
+  simp only [← Complex.ofReal_natCast, ← ofReal_barnesTerm, ← Complex.ofReal_sum,
+    ← Complex.ofReal_neg, Complex.sub_re, Complex.ofReal_re] at hre ⊢
+  linarith
+
 /-- **Asymptotic expansion of the Barnes `G`-function with exact remainder** (DLMF 5.17.5): for
 `N ≥ 1` and `z` in the slit plane,
 `Ln G(z + 1) = z² / 4 + z Ln Γ(z + 1) - (z (z + 1) / 2 + 1 / 12) log z - log A`
@@ -460,20 +491,37 @@ theorem norm_barnesRemainder_le_norm_ofReal_div_cos_half_arg {N : ℕ} (hN : 1 �
         mul_le_mul_of_nonneg_left h (by positivity)
     _ = _ := by ring
 
-/-- On the positive real axis the remainder is smaller than the first omitted term:
-`‖R_N(x)‖ < ‖T_N(x)‖` for `N ≥ 1` and `x > 0`. -/
-theorem norm_barnesRemainder_ofReal_lt {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
-    ‖barnesRemainder N x‖ < ‖barnesTerm N (x : ℂ)‖ := by
+private theorem neg_one_pow_mul_barnesRemainder_ofReal_re_lt {N : ℕ} (hN : 1 ≤ N)
+    {x : ℝ} (hx : 0 < x) :
+    (-1 : ℝ) ^ N * (barnesRemainder N x).re < (-1 : ℝ) ^ N * barnesTerm N x := by
   have hrec := congrArg Complex.re
     (barnesRemainder_eq_barnesTerm_add hN (ofReal_mem_slitPlane.mpr hx))
   rw [Complex.add_re, ← ofReal_barnesTerm, Complex.ofReal_re] at hrec
   have hb := neg_one_pow_mul_barnesRemainder_ofReal_re_pos (N := N + 1) (by omega) hx
+  rw [pow_succ] at hb
+  rw [hrec]
+  linarith
+
+/-- On the positive real axis the real part of the Barnes remainder is a strict fraction
+of the first omitted term. -/
+theorem exists_mem_Ioo_barnesRemainder_ofReal_re_eq {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
+    ∃ θ ∈ Ioo (0 : ℝ) 1, (barnesRemainder N x).re = θ * barnesTerm N x := by
+  have hR := neg_one_pow_mul_barnesRemainder_ofReal_re_pos hN hx
+  have hlt := neg_one_pow_mul_barnesRemainder_ofReal_re_lt hN hx
+  have hT := hR.trans hlt
+  have hne := right_ne_zero_of_mul hT.ne'
+  refine ⟨(barnesRemainder N x).re / barnesTerm N x, ?_, (div_mul_cancel₀ _ hne).symm⟩
+  rw [← mul_div_mul_left _ _ (left_ne_zero_of_mul hT.ne')]
+  exact ⟨div_pos hR hT, (div_lt_one hT).mpr hlt⟩
+
+/-- On the positive real axis the remainder is smaller than the first omitted term:
+`‖R_N(x)‖ < ‖T_N(x)‖` for `N ≥ 1` and `x > 0`. -/
+theorem norm_barnesRemainder_ofReal_lt {N : ℕ} (hN : 1 ≤ N) {x : ℝ} (hx : 0 < x) :
+    ‖barnesRemainder N x‖ < ‖barnesTerm N (x : ℂ)‖ := by
   rw [norm_barnesRemainder_ofReal hN hx, ← ofReal_barnesTerm, Complex.norm_real, Real.norm_eq_abs]
   calc (-1 : ℝ) ^ N * (barnesRemainder N x).re
-      < (-1 : ℝ) ^ N * barnesTerm N x := by
-        rw [pow_succ] at hb
-        rw [hrec]
-        nlinarith
+      < (-1 : ℝ) ^ N * barnesTerm N x :=
+        neg_one_pow_mul_barnesRemainder_ofReal_re_lt hN hx
     _ ≤ |barnesTerm N x| := by
         refine le_trans (le_abs_self _) (le_of_eq ?_)
         rw [abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]

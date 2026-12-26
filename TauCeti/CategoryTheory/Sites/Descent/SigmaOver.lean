@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Functor.SigmaOver
+public import TauCeti.CategoryTheory.Sites.Descent.Discrete
 public import TauCeti.CategoryTheory.Sites.Descent.Over
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 public import TauCeti.CategoryTheory.Sites.IsSheafFor
+public import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # The extension of a stack on a slice is a stack
@@ -30,6 +32,9 @@ of the `f i`: the inclusions `sigmaOver.ι` form the strong transformation
 faithful components, and `Pseudofunctor.DescentData.overEquivalence` compares the descent data
 for the restriction with those for `sigmaOver F`. No new descent argument is needed: the
 statement follows from the descent for `F`.
+
+The projection `(a, x) ↦ a` is a strong transformation from `sigmaOver F` to the discrete
+pseudofunctor of the presheaf represented by `S` (`CategoryTheory.Pseudofunctor.sigmaOver.fst`).
 -/
 
 public section
@@ -44,6 +49,27 @@ variable {C : Type u} [Category.{v} C] {S : C}
   (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v', max v u'})
 
 namespace sigmaOver
+
+section Projection
+
+open scoped StrongTrans
+
+variable (F : LocallyDiscrete (Over S)ᵒᵖ ⥤ᵖ Cat.{v, u'})
+
+/-- The projection from `sigmaOver F` to the discrete pseudofunctor of the presheaf represented by
+`S`: over `T`, it sends a pair of a morphism `a : T ⟶ S` and an object of `F` over `Over.mk a` to
+`a`. -/
+noncomputable def fst : sigmaOver F ⟶ ofPresheaf.{u'} (yoneda.obj S) :=
+  ofPresheaf.strongTransMk (fun _ x ↦ Obj.base x) (fun φ ↦ Hom.base_eq φ) fun _ _ ↦ rfl
+
+/-- The projection sends `(a, x)` to `a`. -/
+@[simp]
+lemma objEquiv_fst_app_toFunctor_obj {T : Cᵒᵖ} (x : (sigmaOver F).obj (.mk T)) :
+    ofPresheaf.objEquiv (P := yoneda.obj S) T (((fst F).app (.mk T)).toFunctor.obj x) =
+      Obj.base x :=
+  (rfl)
+
+end Projection
 
 variable {I : Type t} {U : C} {X : I → C} (f : ∀ i, X i ⟶ U)
 

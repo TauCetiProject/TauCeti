@@ -10,7 +10,9 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.B
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -72,6 +74,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   part `a` and finite part `b` is the product of the phases of `a` and `υ_f(b)`.
 * `TauCeti.WeilData.traceOne_add_star`: `c₀ + conj c₀ = 1`.
 * `TauCeti.WeilData.toFractionalIdeal_scaleIdele`: `j α (conj α)` generates `𝔇⁻¹`.
+* `TauCeti.WeilData.genIndex_α_sq_mul_abs_norm_j`: `[α]² |N(j)| = |D_E|⁻¹`, from
+  `j 𝔞 conj(𝔞) = 𝔇⁻¹` for the ideal `𝔞` of `α`.
 * `TauCeti.WeilData.toFractionalIdeal_mul_star_eq_dual` and
   `TauCeti.WeilData.isIntegral_trace_mul_star_of_mem_weil_lattice`: if `j` generates the
   extended base inverse different, the Weil lattice times its conjugate is the relative inverse
@@ -125,7 +129,11 @@ Apache 2.0; it descends from grh-lean). The relative trace pairing follows
 `grh/src/New/Derivatives/Vacuum/TightFrames.lean` of grh-lean (commit `72fead1`). The
 Frobenius value `TauCeti.WeilData.frobeniusValue` follows `New.AutChar.frobValue` in
 `grh/src/Lib/Weil/Unramified/HeckeTransfer.lean` of grh-lean (commit `72fead1`), at a uniformiser
-given as an argument.
+given as an argument. The index of `α`, `TauCeti.WeilData.genIndex_α_sq_mul_abs_norm_j`, is a step
+of `New.Parameters.norm_gal_vacuumRoot` in `src/New/Derivatives/Field/WeilData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean), here derived from the ideal identity `j 𝔞 conj(𝔞) = 𝔇⁻¹` of the Weil data
+instead of a generator of the different.
 -/
 
 public section
@@ -246,6 +254,17 @@ theorem toFractionalIdeal_scaleIdele :
   refine Units.ext ?_
   rw [scaleIdele, map_mul, toFractionalIdeal_unitEmbedding, Units.val_mul, coe_toPrincipalIdeal,
     Units.val_mk0, Units.val_mk0, W.spanSingleton_mul_toFractionalIdeal]
+
+open NumberField.FiniteAdeleRing in
+/-- Taking absolute norms in `j 𝔞 conj(𝔞) = 𝔇⁻¹`, where `𝔞` is the ideal of `α`: the index of `α`
+satisfies `[α]² |N(j)| = |D_E|⁻¹`. -/
+theorem genIndex_α_sq_mul_abs_norm_j :
+    genIndex E (W.α : 𝔸ᶠ[E]) ^ 2 * |Algebra.norm ℚ W.j| = (|discr E| : ℚ)⁻¹ := by
+  have h := congrArg FractionalIdeal.absNorm W.spanSingleton_mul_toFractionalIdeal
+  rw [map_mul, FractionalIdeal.absNorm_span_singleton, ← genIndex_units, Units.val_mul, map_mul,
+    Units.coe_star, IsCMField.genIndex_star, absNorm_dual_one] at h
+  rw [← h]
+  ring
 
 section RelativeTrace
 
@@ -729,6 +748,15 @@ theorem frobeniusValue_def (ν : normOneIdeles (maximalRealSubfield E) E →ₜ*
           (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal))) ^ m :=
   (rfl)
 
+/-- The Frobenius value of the trivial character in rank `n` is `υ_w(ϖ)^{-n} q^{n/2}`. -/
+theorem frobeniusValue_one (n : ℕ) (w : HeightOneSpectrum (𝓞 E))
+    (ϖ : {u : (w.adicCompletion E)ˣ //
+      (Valued.v : Valuation (w.adicCompletion E) ℤᵐ⁰).IsUniformizer (u : w.adicCompletion E)}) :
+    D.frobeniusValue 1 n w ϖ =
+      ((D.υ.finiteComponent w ϖ.val : ℂˣ) : ℂ)⁻¹ ^ n *
+        (Real.sqrt (Nat.card (𝓞 E ⧸ w.asIdeal)) : ℂ) ^ n := by
+  rw [D.frobeniusValue_def, _root_.one_apply, Circle.coe_one, one_mul]
+
 /-- A Frobenius value is nonzero: each of its three factors is. -/
 theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle) (m : ℕ)
     (w : HeightOneSpectrum (𝓞 E)) (ϖ : {u : (w.adicCompletion E)ˣ //
@@ -736,7 +764,6 @@ theorem frobeniusValue_ne_zero (ν : normOneIdeles (maximalRealSubfield E) E →
     D.frobeniusValue ν m w ϖ ≠ 0 := by
   rw [frobeniusValue_def]
   exact mul_ne_zero (mul_ne_zero (Circle.coe_ne_zero _)
-    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ (Complex.ofReal_ne_zero.mpr
-      (Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero w.natCard_quotient_ne_zero)))))
+    (pow_ne_zero _ (inv_ne_zero (Units.ne_zero _)))) (pow_ne_zero _ w.sqrt_natCard_quotient_ne_zero)
 
 end TauCeti.WeilData

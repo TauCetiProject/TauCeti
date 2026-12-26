@@ -5,11 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.HopfAlgebra.Basic
+public import Mathlib.LinearAlgebra.Contraction
+public import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 import Mathlib.LinearAlgebra.TensorProduct.Projective
-import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.Algebra.Coalgebra.Convolution
 
 /-!
 # The finite dual of a Hopf algebra
@@ -30,10 +29,15 @@ scheme-level duality remains a separate step.
 ## Main declarations
 
 * `TauCeti.ConvolutionDual`: the convolution algebra on the linear dual.
+* `TauCeti.ConvolutionDual.contractionEquiv`: tensors in `M ⊗[k] H` as linear maps from the
+  convolution dual of a finite projective module `H` to `M`.
 * `TauCeti.ConvolutionDual.evalAlgEquiv`: evaluation identifies a finite projective algebra with
   the convolution algebra of its dual coalgebra.
 * `TauCeti.ConvolutionDual.submodule_eq_top_of_forall_ofConv_eq_zero`: a submodule of a space
   covered by finite duals is everything once it separates the points of the predual spaces.
+* `TauCeti.ConvolutionDual.dualDistribEquiv`: tensors of functionals as functionals on the tensor
+  square, with `TauCeti.ConvolutionDual.ofConv_mulTensorEquiv` for the comparison with
+  `WithConv.mulTensorEquiv`.
 * `TauCeti.ConvolutionDual.instBialgebra`: the bialgebra obtained by transposing multiplication and
   unit.
 * `TauCeti.ConvolutionDual.instHopfAlgebra`: the Hopf structure obtained by transposing the
@@ -101,32 +105,19 @@ section LinearAlgebra
 variable (k : Type u) (H : Type v) [CommSemiring k] [AddCommMonoid H] [Module k H]
   [Module.Finite k H] [Module.Projective k H]
 
-/-- Forget the convolution wrappers on both factors of a tensor of finite-dual elements. -/
-private noncomputable def tensorUnwrap :
-    ConvolutionDual k H ⊗[k] ConvolutionDual k H ≃ₗ[k]
-      Module.Dual k H ⊗[k] Module.Dual k H :=
-  TensorProduct.congr (WithConv.linearEquiv k _) (WithConv.linearEquiv k _)
-
 /-- A tensor of finite-dual functionals is equivalently a functional on the tensor square.
 
-This transports Mathlib's `TensorProduct.dualDistribEquiv` across the convolution wrappers. -/
+This is `WithConv.mulTensorEquiv` without the convolution wrapper on the target. -/
 noncomputable def dualDistribEquiv :
     ConvolutionDual k H ⊗[k] ConvolutionDual k H ≃ₗ[k] Module.Dual k (H ⊗[k] H) :=
-  (tensorUnwrap k H).trans (TensorProduct.dualDistribEquiv k H H)
-
-private theorem dualDistribEquiv_apply
-    (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (z : H ⊗[k] H) :
-    dualDistribEquiv k H w z =
-      TensorProduct.dualDistrib k H H ((tensorUnwrap k H) w) z := by
-  simp only [dualDistribEquiv, LinearEquiv.trans_apply,
-    ← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_dualDistribEquiv]
+  (WithConv.mulTensorEquiv k H H).trans (WithConv.linearEquiv k _)
 
 /-- A pure tensor of finite-dual functionals evaluates componentwise. -/
 @[simp, grind =]
 theorem dualDistribEquiv_tmul_apply (phi psi : ConvolutionDual k H) (x y : H) :
     dualDistribEquiv k H (phi ⊗ₜ[k] psi) (x ⊗ₜ[k] y) =
       phi.ofConv x * psi.ofConv y := by
-  simp [dualDistribEquiv_apply, tensorUnwrap]
+  simp [dualDistribEquiv]
 
 /-- Evaluate three finite-dual functionals on a right-associated triple tensor. -/
 private noncomputable def evalTripleEquiv :
@@ -164,36 +155,49 @@ private theorem evalTripleEquiv_assoc_tmul_apply
       rw [LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul,
         evalTripleEquiv_tmul_tmul_apply, dualDistribEquiv_tmul_apply, mul_assoc]
 
-/-- `dualDistribEquiv` packaged in the convolution algebra on functionals on the tensor square. -/
-private noncomputable def evalTensorConv :
-    ConvolutionDual k H ⊗[k] ConvolutionDual k H →ₗ[k]
-      WithConv (Module.Dual k (H ⊗[k] H)) :=
-  (WithConv.linearEquiv k _).symm.toLinearMap ∘ₗ (dualDistribEquiv k H).toLinearMap
-
-private theorem evalTensorConv_tmul (phi psi : ConvolutionDual k H) :
-    evalTensorConv k H (phi ⊗ₜ[k] psi) = WithConv.mulTensor phi psi := by
-  apply WithConv.ofConv_injective
-  apply TensorProduct.ext'
-  intro x y
-  simp [evalTensorConv]
-
+/-- The comparison `WithConv.mulTensorEquiv` of duals is `dualDistribEquiv`, up to the convolution
+wrapper on the target. -/
 @[simp]
-private theorem evalTensorConv_ofConv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
-    (evalTensorConv k H w).ofConv = dualDistribEquiv k H w :=
-  rfl
+theorem ofConv_mulTensorEquiv (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
+    (WithConv.mulTensorEquiv k H H w).ofConv = dualDistribEquiv k H w := by
+  rw [dualDistribEquiv, LinearEquiv.trans_apply, WithConv.linearEquiv_apply]
 
 private theorem dualDistribEquiv_comm_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (x y : H) :
     dualDistribEquiv k H (TensorProduct.comm k _ _ w) (x ⊗ₜ[k] y) =
       dualDistribEquiv k H w (y ⊗ₜ[k] x) := by
-  have hcomm :
-      (tensorUnwrap k H) (TensorProduct.comm k _ _ w) =
-        TensorProduct.comm k _ _ ((tensorUnwrap k H) w) :=
-    TensorProduct.map_comm _ _ w
-  rw [dualDistribEquiv_apply, dualDistribEquiv_apply, hcomm]
-  exact (TensorProduct.dualDistrib_apply_comm ((tensorUnwrap k H) w) (x ⊗ₜ[k] y)).symm
+  induction w with
+  | tmul phi psi => simp [mul_comm]
+  | add v w hv hw => simp only [map_add, LinearMap.add_apply, hv, hw]
 
 end LinearAlgebra
+
+section Contraction
+
+variable {k M A : Type*} [CommSemiring k] [AddCommMonoid M] [Module k M] [AddCommMonoid A]
+  [Module k A] [Module.Finite k A] [Module.Projective k A]
+
+/-- For a finite projective module `A`, tensors in `M ⊗[k] A` are the linear maps from the
+convolution dual of `A` to `M`, by contraction of the second factor. This is
+`LinearMap.tensorComponentEquiv` across the convolution wrapper. -/
+noncomputable def contractionEquiv : M ⊗[k] A ≃ₗ[k] (ConvolutionDual k A →ₗ[k] M) :=
+  LinearMap.tensorComponentEquiv ≪≫ₗ
+    LinearEquiv.arrowCongr (WithConv.linearEquiv k (Module.Dual k A)).symm (.refl k M)
+
+/-- The linear map of a tensor contracts its second factor. -/
+@[simp]
+theorem contractionEquiv_apply (θ : M ⊗[k] A) (φ : ConvolutionDual k A) :
+    contractionEquiv θ φ = LinearMap.tensorComponent φ.ofConv θ := by
+  simp [contractionEquiv, LinearEquiv.arrowCongr_apply]
+
+/-- Contracting the tensor of a linear map evaluates the map. -/
+@[simp]
+theorem tensorComponent_contractionEquiv_symm (f : ConvolutionDual k A →ₗ[k] M)
+    (φ : ConvolutionDual k A) :
+    LinearMap.tensorComponent φ.ofConv (contractionEquiv.symm f) = f φ := by
+  rw [← contractionEquiv_apply, LinearEquiv.apply_symm_apply]
+
+end Contraction
 
 section Coalgebra
 
@@ -310,11 +314,13 @@ noncomputable instance instCoalgebra : Coalgebra k (ConvolutionDual k H) where
     simp only [mul_one, TensorProduct.rid_tmul, LinearMap.flip_apply,
       TensorProduct.mk_apply, one_smul]
 
-private theorem evalTensorConv_comul (phi : ConvolutionDual k H) :
-    evalTensorConv k H (Coalgebra.comul phi) =
+/-- The comparison `WithConv.mulTensorEquiv` of duals sends the finite-dual comultiplication of
+`phi` to the transpose of multiplication on `H`, as an element of the convolution algebra. -/
+theorem mulTensorEquiv_comul (phi : ConvolutionDual k H) :
+    WithConv.mulTensorEquiv k H H (Coalgebra.comul phi) =
       WithConv.toConv (phi.ofConv.comp (LinearMap.mul' k H)) := by
   apply WithConv.ofConv_injective
-  exact dualDistribEquiv_comul k H phi
+  rw [ofConv_mulTensorEquiv, dualDistribEquiv_comul]
 
 end Coalgebra
 
@@ -408,14 +414,6 @@ section Convolution
 variable (k : Type u) (H : Type v) [CommSemiring k] [AddCommMonoid H] [Module k H]
   [Coalgebra k H] [Module.Finite k H] [Module.Projective k H]
 
-private theorem evalTensorConv_mul
-    (w z : ConvolutionDual k H ⊗[k] ConvolutionDual k H) :
-    evalTensorConv k H (w * z) = evalTensorConv k H w * evalTensorConv k H z := by
-  apply LinearMap.map_mul_of_map_mul_tmul
-  intro phi chi psi omega
-  rw [evalTensorConv_tmul, evalTensorConv_tmul, evalTensorConv_tmul,
-    WithConv.mulTensor_convMul]
-
 private theorem ofConv_mul_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (x : H) :
     (LinearMap.mul' k (ConvolutionDual k H) w).ofConv x =
@@ -433,6 +431,12 @@ private theorem ofConv_mul_apply
           simpa only [map_add, LinearMap.add_apply] using congrArg₂ (· + ·) hz₁ hz₂
       | tmul y z =>
           rw [TensorProduct.map_tmul, LinearMap.mul'_apply, dualDistribEquiv_tmul_apply]
+
+/-- The convolution product of two functionals, evaluated at `x`, is their tensor product evaluated
+at the comultiplication of `x`. -/
+theorem convMul_apply_eq_dualDistribEquiv (phi psi : ConvolutionDual k H) (x : H) :
+    (phi * psi).ofConv x = dualDistribEquiv k H (phi ⊗ₜ[k] psi) (Coalgebra.comul x) := by
+  simpa only [LinearMap.mul'_apply] using ofConv_mul_apply k H (phi ⊗ₜ[k] psi) x
 
 end Convolution
 
@@ -459,8 +463,8 @@ noncomputable instance instBialgebra : Bialgebra k (ConvolutionDual k H) :=
       simp [Algebra.TensorProduct.one_def])
     (fun {phi psi} ↦ by
       apply (dualDistribEquiv k H).injective
-      rw [← evalTensorConv_ofConv, ← evalTensorConv_ofConv, evalTensorConv_mul,
-        evalTensorConv_comul, evalTensorConv_comul, evalTensorConv_comul]
+      rw [← ofConv_mulTensorEquiv, ← ofConv_mulTensorEquiv, WithConv.mulTensorEquiv_mul,
+        mulTensorEquiv_comul, mulTensorEquiv_comul, mulTensorEquiv_comul]
       have h := LinearMap.convMul_comp_coalgHom_distrib phi psi (Bialgebra.mulCoalgHom k H)
       have hmul : (Bialgebra.mulCoalgHom k H).toLinearMap = LinearMap.mul' k H :=
         Bialgebra.toLinearMap_mulCoalgHom

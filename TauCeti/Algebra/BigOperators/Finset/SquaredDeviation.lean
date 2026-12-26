@@ -8,13 +8,16 @@ module
 public import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # Squared deviations from a finite mean
 
 The sum of squared deviations splits into the sum at the mean and the squared excess, over any
 field of characteristic zero. Over `ℝ` the mean therefore minimizes the sum of squared deviations,
-and on a nonempty set only the mean does.
+and on a nonempty set only the mean does. Each squared deviation is bounded by the total
+`∑ yⱼ ^ 2 - (∑ yⱼ) ^ 2 / card s` (`Finset.sq_sub_mean_le`).
 -/
 
 public section
@@ -51,6 +54,17 @@ theorem sum_sq_sub_mean_le {ι : Type*} (s : Finset ι) (t : ι → ℝ) (c : �
           s.card * (c - (∑ j ∈ s, t j) / s.card) ^ 2 :=
       le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) (sq_nonneg _))
     _ = ∑ i ∈ s, (t i - c) ^ 2 := (sum_sq_sub_mean s t c).symm
+
+/-- One squared deviation from the mean is at most the total squared deviation of a finite
+family over a linearly ordered field. -/
+theorem sq_sub_mean_le {ι R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    (s : Finset ι) (y : ι → R) {i : ι} (hi : i ∈ s) :
+    (y i - (∑ j ∈ s, y j) / s.card) ^ 2 ≤
+      ∑ j ∈ s, y j ^ 2 - (∑ j ∈ s, y j) ^ 2 / s.card := by
+  have hsum := sum_sq_div_sub_sq_sum_div s (a := y) (b := fun _ ↦ (1 : R)) (by simp)
+  simp only [div_one, sum_const, nsmul_eq_mul, mul_one] at hsum
+  rw [hsum]
+  exact single_le_sum (fun j _ ↦ sq_nonneg (y j - (∑ k ∈ s, y k) / s.card)) hi
 
 /-- On a nonempty set, equality with the minimum holds only at the mean. -/
 theorem sum_sq_sub_mean_eq_iff {ι : Type*} (s : Finset ι) (t : ι → ℝ)

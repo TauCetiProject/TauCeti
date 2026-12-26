@@ -65,6 +65,13 @@ def equalizerSections (U : X.Opens) :
     Subalgebra Γ(X, U) Γ(A.X, U) :=
   AlgHom.equalizer (CommMon.sectionsAlgHom f U) (CommMon.sectionsAlgHom g U)
 
+/-- The sections on which `f` and `g` agree are the equalizer of the algebra morphisms that `f`
+and `g` induce on sections over `U`. -/
+lemma equalizerSections_eq_equalizer (U : X.Opens) :
+    CommMon.equalizerSections f g U =
+      AlgHom.equalizer (CommMon.sectionsAlgHom f U) (CommMon.sectionsAlgHom g U) :=
+  (rfl)
+
 variable {f g} in
 @[simp]
 lemma mem_equalizerSections {U : X.Opens} {x : Γ(A.X, U)} :

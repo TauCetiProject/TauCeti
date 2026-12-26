@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Places
+public import TauCeti.RingTheory.MilnorK.Sign
+import TauCeti.NumberTheory.HilbertSymbol.SymbolGroup
 import TauCeti.NumberTheory.NumberField.NormResidueSymbol.ProductFormula
+import TauCeti.NumberTheory.NumberField.NormResidueSymbol.Quadratic
 
 /-!
 # Reciprocity on `K₂` of a number field
@@ -21,7 +24,10 @@ so it descends along the Matsumoto presentation `SymbolGroup K` of `K₂(K)` to 
 written additively on `K₂(K)` and multiplicatively on roots of unity. At a finite place it is the
 map `K₂(K) → K₂(K_v)`, followed by the norm-residue map of the local field `K_v` and by the
 identification of `μ_n(K_v)` with `μ_n(K)`. All local factors have values in the same group
-`μ_n(K)`, and no primitive root of unity is chosen.
+`μ_n(K)`, and no primitive root of unity is chosen. At a complex place it is trivial. At a real
+place `w`, where `n` is `1` or `2`, the factor for `n = 2` is the sign homomorphism of `K₂(ℝ)`
+applied through the real embedding of `w`, read in `μ₂(K) = {±1}`: it sends `{a, b}` to `-1`
+exactly when `a` and `b` are both negative at `w`.
 
 A class `x ∈ K₂(K)` is a finite sum of symbols, so only finitely many of its local factors are
 nontrivial, and Hilbert's product formula for symbols extends to the **reciprocity law**
@@ -41,6 +47,8 @@ nontrivial, and Hilbert's product formula for symbols extends to the **reciproci
   finite place through `K₂` of the completion.
 * `TauCeti.GlobalNumberFields.normResidueHomAt_inr_of_isComplex`: the local factor at a complex
   place is trivial.
+* `TauCeti.GlobalNumberFields.intUnitsMulEquivRootsOfUnityTwo_signHom_map`: the quadratic local
+  factor at a real place through the sign homomorphism of `K₂(ℝ)`.
 * `TauCeti.GlobalNumberFields.hasFiniteMulSupport_normResidueHomAt`: finite support.
 * `TauCeti.GlobalNumberFields.finprod_normResidueHomAt_eq_one`: the reciprocity law on `K₂(K)`.
 
@@ -113,6 +121,22 @@ theorem normResidueHomAt_inr_of_isComplex {w : InfinitePlace K} (hw : w.IsComple
   addMonoidHom_ext fun a b ↦ by
     rw [normResidueHomAt_symbol, normResidueSymbolAt_inr,
       w.normResidueSymbol_eq_one_of_isComplex hw, ofMul_one, zero_apply]
+
+/-- **The quadratic local factor at a real place.** For `n = 2` and a real place `w`, the local
+factor of `x ∈ K₂(K)` at `w` is the sign homomorphism of `K₂(ℝ)` applied to the image of `x` under
+the real embedding of `w`, read in `μ₂(K)` through `ℤˣ ≃* μ₂(K)`. -/
+theorem intUnitsMulEquivRootsOfUnityTwo_signHom_map {w : InfinitePlace K} (hw : w.IsReal)
+    (x : SymbolGroup K) :
+    intUnitsMulEquivRootsOfUnityTwo K
+        (signHom ℝ (map (InfinitePlace.embedding_of_isReal hw) x)).toMul =
+      (normResidueHomAt (.inr w) 2 x).toMul := by
+  induction x using SymbolGroup.induction_on with
+  | symbol a b =>
+    rw [map_symbol, signHom_real_symbol_eq_hilbertSymbol, normResidueHomAt_symbol, toMul_ofMul,
+      toMul_ofMul, normResidueSymbolAt_inr, w.normResidueSymbol_two_eq,
+      hilbertSymbol_completion_eq_unitAtRealPlace ⟨w, hw⟩]
+    congr 2 <;> ext <;> simp
+  | add x y hx hy => simp only [map_add, toMul_add, map_mul, hx, hy]
 
 /-- **Finite support.** For every `x ∈ K₂(K)`, the local factors of `x` are trivial at all but
 finitely many places. -/

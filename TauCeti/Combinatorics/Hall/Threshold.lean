@@ -33,6 +33,8 @@ finitely generated torsion modules over a discrete valuation ring, these are the
 
 * `Fintype.exists_injective_forall_le_iff_forall_card_le`: a dominating injection exists exactly
   when the counting condition holds.
+* `Finset.exists_injOn_forall_le_of_forall_card_le`: for finite sets satisfying the counting
+  condition, a dominating injection can be chosen to fix the common elements.
 * `Fin.exists_lt_and_le_of_forall_card_le`: for decreasing families on `Fin s` and `Fin t`
   satisfying the counting condition, every index `i < s` is also `< t`, and the `i`-th members
   compare.
@@ -75,6 +77,41 @@ theorem Fintype.exists_injective_forall_le_iff_forall_card_le {ι κ : Type*} [F
           card_le_card fun j hj ↦ by
             simp only [mem_filter, mem_univ, true_and] at hj ⊢
             exact ⟨i₀, hi₀, hj⟩
+
+/-- **Domination of finite sets, fixing the common elements.** Let `s` and `t` be finite sets in a
+linear order such that, for every threshold `a`, at least as many elements of `t` as of `s` are at
+least `a`. Then there is an injection `f` of `s` into `t` with `x ≤ f x` for every `x ∈ s`, which
+fixes the elements of `s ∩ t`. -/
+theorem Finset.exists_injOn_forall_le_of_forall_card_le {s t : Finset α}
+    (h : ∀ a, #{x ∈ s | a ≤ x} ≤ #{x ∈ t | a ≤ x}) :
+    ∃ f : α → α, Set.MapsTo f s t ∧ Set.InjOn f s ∧ (∀ x ∈ s, x ≤ f x) ∧
+      ∀ x ∈ s, x ∈ t → f x = x := by
+  -- Match `s \ t` with `t \ s`; the counting condition passes to the differences.
+  have hcard (a : α) : #{x : ↥(s \ t) | a ≤ x} ≤ #{x : ↥(t \ s) | a ≤ x} := by
+    have hsub (u : Finset α) : #{x : ↥u | a ≤ x} = #{x ∈ u | a ≤ x} := by
+      rw [univ_eq_attach, filter_attach (a ≤ ·), card_map, card_attach]
+    have hf (u w : Finset α) : {x ∈ u \ w | a ≤ x} = {x ∈ u | a ≤ x} \ {x ∈ w | a ≤ x} := by grind
+    rw [hsub, hsub, hf, hf]
+    exact card_sdiff_le_card_sdiff_iff.mpr (h a)
+  obtain ⟨σ, hσ, hle⟩ := (Fintype.exists_injective_forall_le_iff_forall_card_le _ _).mpr hcard
+  have hσt (x) : (σ x : α) ∈ t ∧ (σ x : α) ∉ s := mem_sdiff.mp (σ x).property
+  refine ⟨fun x => if hx : x ∈ s \ t then σ ⟨x, hx⟩ else x, fun x hx => ?_, fun x hx y hy hxy => ?_,
+    fun x _ => ?_, fun x _ hxt => by simp [hxt]⟩
+  · dsimp only
+    split_ifs with hxt
+    · exact (hσt _).1
+    · by_contra hx'
+      exact hxt (mem_sdiff.mpr ⟨hx, hx'⟩)
+  · dsimp only at hxy
+    split_ifs at hxy with hxt hyt hyt
+    · exact congrArg Subtype.val (hσ (Subtype.ext hxy))
+    · exact absurd (hxy ▸ hy) (hσt _).2
+    · exact absurd (hxy ▸ hx) (hσt _).2
+    · exact hxy
+  · dsimp only
+    split_ifs with hxt
+    · exact hle ⟨x, hxt⟩
+    · exact le_rfl
 
 /-- **Domination of sorted families.** Let `e : Fin s → α` and `e' : Fin t → α` be decreasing,
 and suppose that for every threshold `a` at least as many members of `e'` as of `e` are at least

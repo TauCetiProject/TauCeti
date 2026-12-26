@@ -47,6 +47,8 @@ at least one. These intervals support dyadic decompositions and convergence esti
   bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
 * `Real.natLog_le_log_div_log`: `Nat.log b n ≤ log n / log c` for `1 < c ≤ b`.
+* `Real.exists_prod_natLog_add_one_mul_add_le_mul_log_pow`: a logarithmic bound for a
+  product of affine functions of the base-`b` digit count.
 * `Real.sum_le_card_mul_ceil_logb_two_mul`: the dyadic profile-sum estimate for a family
   of real lengths trapped dyadically from below.
 -/
@@ -196,6 +198,24 @@ theorem natLog_le_log_div_log {b : ℕ} {c : ℝ} (hc : 1 < c) (hcb : c ≤ b) (
   rw [← log_div_log]
   exact div_le_div_of_nonneg_left (log_natCast_nonneg n) (log_pos hc)
     (log_le_log (zero_lt_one.trans hc) hcb)
+
+/-- A finite product of affine functions of the base-`b` digit count with nonnegative
+coefficients is bounded for `n ≥ b` by a constant times one factor of `log n` per index. -/
+theorem exists_prod_natLog_add_one_mul_add_le_mul_log_pow {ι : Type*} [Fintype ι] {b : ℕ}
+    (hb : 1 < b) (a c : ι → ℝ) (ha : ∀ i, 0 ≤ a i) (hc : ∀ i, 0 ≤ c i) :
+    ∃ C : ℝ, ∀ n : ℕ, b ≤ n →
+      (∏ i, (((Nat.log b n : ℝ) + 1) * a i + c i)) ≤ C * log n ^ Fintype.card ι := by
+  refine ⟨∏ i, (2 * a i + c i) / log b, fun n hn ↦ ?_⟩
+  have hb' : (1 : ℝ) < b := by exact_mod_cast hb
+  have hlog : 1 ≤ log n / log b :=
+    (one_le_div (log_pos hb')).mpr (log_le_log (by positivity) (by exact_mod_cast hn))
+  have hm := natLog_le_log_div_log hb' le_rfl n
+  rw [← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_mul_distrib]
+  refine Finset.prod_le_prod₀ (fun i _ ↦ add_nonneg (mul_nonneg (by positivity) (ha i))
+    (hc i)) fun i _ ↦ ?_
+  rw [div_mul_eq_mul_div, mul_div_assoc]
+  nlinarith [mul_le_mul_of_nonneg_right (add_le_add hm hlog) (ha i),
+    mul_le_mul_of_nonneg_right hlog (hc i)]
 
 /-- The dyadic profile-sum estimate for a family of real lengths: if every length
 `ℓ i` is trapped dyadically from below by the profile `x` and bounded above by

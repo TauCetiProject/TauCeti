@@ -55,10 +55,18 @@ presentation from an affine scheme. The base change of the diagram to `U` has af
 over its members cyclicity descends to `Dⱼ` by fppf descent
 (`EllipticCurveGeom.isCyclicSubgroup_comap_iff_of_isPullback`).
 
+When `Dᵢ` is moreover quasi-separated, a cyclic subgroup of the base change `E_S` need not be given
+as an inverse image from `E`: it is of finite presentation over `E_S`, so it is the inverse image of
+a closed subscheme of finite presentation of some `E_{Dⱼ}`
+(`CategoryTheory.Limits.IsLimit.exists_comap_mapSnd_eq`), to which the statement above applies.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isCyclicSubgroup_comap_baseChange`: being a
   cyclic subgroup of order `N` spreads out along cofiltered limits.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_isCyclicSubgroup_comap_baseChangeMap_eq`:
+  over a quasi-compact quasi-separated member, every cyclic subgroup of order `N` of the base change
+  to the limit is the inverse image of a cyclic subgroup of order `N` over some member.
 
 ## References
 
@@ -546,6 +554,51 @@ theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
   · rw [Functor.pullbackOver_map_fst, hg]
   · rw [Scheme.IdealSheafData.comap_comp]
     exact hj
+
+omit [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)] in
+variable (E) in
+/-- **Spreading out cyclic subgroups**, the subgroup. Let `S = lim Dⱼ` be a cofiltered limit of
+schemes with affine transition maps, and let `E` be an elliptic curve over a quasi-compact
+quasi-separated member `Dᵢ`. Every cyclic subgroup `V(J)` of order `N` of the base change `E_S` is
+the inverse image, along `E_S ⟶ E_{Dⱼ}`, of a cyclic subgroup `V(K)` of order `N` of the base
+change `E_{Dⱼ}`, for some `j ⟶ i`. -/
+theorem exists_isCyclicSubgroup_comap_baseChangeMap_eq [CompactSpace (D.obj i)]
+    [QuasiSeparatedSpace (D.obj i)] (hc : IsLimit c)
+    {J : (E.baseChange (c.π.app i)).carrier.IdealSheafData}
+    (h : (E.baseChange (c.π.app i)).IsCyclicSubgroup J N) :
+    ∃ (j : I) (g : j ⟶ i) (K : (E.baseChange (D.map g)).carrier.IdealSheafData),
+      (E.baseChange (D.map g)).IsCyclicSubgroup K N ∧
+        K.comap (E.baseChangeMap (c.π.app j) (c.w g)) = J := by
+  -- `V(J)` is of finite presentation over `E_S`, so it is the inverse image of a closed subscheme
+  -- `V(K₁)` of finite presentation of some `E_{Dⱼ₁}`.
+  have := h.locallyOfFinitePresentation
+  have : LocallyOfFinitePresentation J.subschemeι :=
+    locallyOfFinitePresentation_of_comp J.subschemeι (E.baseChange (c.π.app i)).structureMap
+  have : CompactSpace E.carrier := QuasiCompact.compactSpace_of_compactSpace E.structureMap
+  have : QuasiSeparatedSpace E.carrier := quasiSeparatedSpace_of_quasiSeparated E.structureMap
+  obtain ⟨j₁, g₁, K₀, _, hK₀⟩ :=
+    hc.exists_comap_mapSnd_eq E.structureMap (J.comap (E.baseChangeIso (c.π.app i)).inv)
+  let K₁ := K₀.comap (E.baseChangeIso (D.map g₁)).hom
+  have hK₁ : K₁.comap (E.baseChangeMap (c.π.app j₁) (c.w g₁)) = J := by
+    rw [← Scheme.IdealSheafData.comap_comp, baseChangeMap_baseChangeIso_hom,
+      Scheme.IdealSheafData.comap_comp, hK₀, ← Scheme.IdealSheafData.comap_comp,
+      Iso.hom_inv_id, Scheme.IdealSheafData.comap_id]
+  -- Inverse images in base changes of `E_{Dⱼ₁}` are compared with those in base changes of `E`.
+  have hcomp {T : Scheme.{u}} (t : T ⟶ D.obj j₁) {v : T ⟶ D.obj i} (hv : t ≫ D.map g₁ = v) :=
+    isCyclicSubgroup_comap_iff_of_isPullback (E := E.baseChange (D.map g₁)) (I := K₁) (N := N) t
+      (E.isPullback_baseChangeMap t hv) (E.zero_baseChangeMap t hv) (𝟙 T) (Category.id_comp t)
+  have : CompactSpace (D.obj j₁) := QuasiCompact.compactSpace_of_compactSpace (D.map g₁)
+  have : LocallyOfFinitePresentation K₁.subschemeι :=
+    Scheme.IdealSheafData.locallyOfFinitePresentation_comap_subschemeι K₀ _
+  have : Smooth (E.baseChange (D.map g₁)).structureMap := SmoothOfRelativeDimension.smooth 1 _
+  -- Over the limit, `V(K₁)` pulls back to the cyclic subgroup `V(J)`, so over some `Dⱼ` it pulls
+  -- back to a cyclic subgroup.
+  obtain ⟨j, g, hj⟩ := exists_isCyclicSubgroup_comap_baseChange hc (E.baseChange (D.map g₁)) K₁
+    ((hcomp (c.π.app j₁) (c.w g₁)).mp (by rwa [hK₁]))
+  refine ⟨j, g ≫ g₁, K₁.comap (E.baseChangeMap (D.map g) (D.map_comp g g₁).symm),
+    (hcomp (D.map g) (D.map_comp g g₁).symm).mpr hj, ?_⟩
+  rw [← Scheme.IdealSheafData.comap_comp, baseChangeMap_comp, ← hK₁]
+  simp only [Cone.w]
 
 end Stage
 

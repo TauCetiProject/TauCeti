@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
+import TauCeti.Algebra.BigOperators.Multiset.PowSum
+import TauCeti.Algebra.Ring.Parity
+import TauCeti.Data.Multiset.Filter
 import TauCeti.Data.Multiset.Replicate
 import TauCeti.Data.Nat.Choose.Basic
 import TauCeti.Data.Nat.Pow
@@ -26,7 +29,10 @@ being partitioned leaves its parts alone, and `TauCeti.sigmaPartition_ext`: part
 different numbers with the same parts are equal in `Σ n, n.Partition`. A partition of `n` has at
 most `n` parts (`Nat.Partition.card_parts_le`), and at most `n / (u + 1)` parts when every part
 exceeds `u` (`Nat.Partition.add_one_mul_card_parts_le`), while every positive power of its parts
-sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). Two partitions, even of different numbers,
+sums to at least `n` (`Nat.Partition.le_sum_pow_parts`). The first column of its Young diagram has
+one cell for each part (`Nat.Partition.sum_map_min_one`). The product of the signs `(-1)^(i + 1)`
+over the parts `i` is `(-1)^(n - ℓ)`, for `ℓ` the number of parts
+(`Nat.Partition.prod_map_neg_one_pow_add_one`). Two partitions, even of different numbers,
 have the same parts exactly when their positive-part counts agree
 (`Nat.Partition.parts_eq_iff_count_succ`); zero never occurs as a part, so filtering the parts by
 positivity keeps them all (`Nat.Partition.filter_pos_parts`), a partition has no parts only when
@@ -45,6 +51,8 @@ Lowering every part by `c` thus identifies the partitions of `n + c k` into `k` 
 `l + c` with the partitions of `n` into `k` parts larger than `l`, also when a shift-invariant
 condition is imposed on the parts
 (`Nat.Partition.card_filter_forall_add_lt_eq_card_filter_forall_lt`).
+Removing the first column of the Young diagram, `Nat.Partition.removeFirstColumnEquiv`, identifies
+the partitions of `m + b` into exactly `b` parts with the partitions of `m` into at most `b` parts.
 
 For `k ≠ 1`, the sum of the `k`-th powers of the parts equals `n` exactly for `(1ⁿ)`
 (`Nat.Partition.sum_pow_parts_eq_self_iff`). Away from this partition, the sum is at least
@@ -57,7 +65,10 @@ counts ordered pairs of distinct cells in the same row
 Counting parts with multiplicity, `Nat.Partition.sum_mul_count_parts` says that `d` times the
 multiplicity of `d`, summed over `d ∈ [1, n]`, is `n`, and for a partition whose parts satisfy a
 predicate `S` the sum may be restricted to the `d` with `S d`
-(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). For `0 < a` and `j a ≤ n`, removing `j`
+(`Nat.Partition.sum_mul_count_parts_of_mem_restricted`). Likewise a product over the parts is a
+product of powers over `d ∈ [1, n]`, the exponents being the multiplicities
+(`Nat.Partition.prod_map_parts_eq_prod_pow_count`, with the additive form
+`Nat.Partition.sum_map_parts_eq_sum_count_nsmul`). For `0 < a` and `j a ≤ n`, removing `j`
 copies of `a` is an equivalence `Nat.Partition.partitionWithReplicatePartEquiv` from the
 partitions of `n` with at least `j` parts equal to `a` onto the partitions of `n - j a`,
 generalizing Mathlib's `Nat.Partition.partitionWithPartEquiv` from `j = 1`. Write `p_S(m)` for
@@ -184,6 +195,25 @@ theorem add_one_mul_card_parts_le {n u : ℕ} (μ : n.Partition) (h : ∀ i ∈ 
 /-- **A partition of `n` has at most `n` parts**, since every part is at least `1`. -/
 theorem card_parts_le {n : ℕ} (μ : n.Partition) : μ.parts.card ≤ n := by
   simpa using μ.add_one_mul_card_parts_le (u := 0) fun _ hx => μ.parts_pos hx
+
+/-- **The first column of a partition has one cell for each part**: every part is at least `1`, so
+truncating the parts at `1` and summing counts them. -/
+@[simp]
+theorem sum_map_min_one {n : ℕ} (μ : n.Partition) :
+    (μ.parts.map (min 1)).sum = Multiset.card μ.parts := by
+  rw [Multiset.map_congr rfl fun i hi => min_eq_left (μ.parts_pos hi), Multiset.map_const',
+    Multiset.sum_replicate, smul_eq_mul, mul_one]
+
+/-- **The sign of a partition**: the product of `(-1)^(i + 1)` over the parts `i` of a partition of
+`n` with `ℓ` parts is `(-1)^(n - ℓ)`, the sign of a permutation whose cycle type is the
+partition. -/
+theorem prod_map_neg_one_pow_add_one {M : Type*} [CommMonoid M] [HasDistribNeg M] {n : ℕ}
+    (μ : n.Partition) :
+    (μ.parts.map fun i => (-1 : M) ^ (i + 1)).prod = (-1) ^ (n - μ.parts.card) := by
+  have h : (μ.parts.map (· + 1)).sum = μ.parts.card + n := by
+    simp [Multiset.sum_map_add, μ.parts_sum, add_comm]
+  rw [Multiset.prod_map_pow_eq_pow_sum, h,
+    TauCeti.neg_one_pow_add_eq_sub μ.card_parts_le]
 
 /-- A partition of `n` has at most one part if and only if it is the coarsest partition
 `Nat.Partition.indiscrete n`. -/
@@ -369,6 +399,64 @@ theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
     (μ.parts.map (· - 1)).map (· + 1) = μ.parts :=
   μ.map_add_map_sub_parts fun _ hi => μ.parts_pos hi
 
+/-- **Removing the first column** of the Young diagram: lowering every part by one and dropping the
+parts that become zero identifies the partitions of `m + b` into exactly `b` parts with the
+partitions of `m` into at most `b` parts. The inverse adds a first column of `b` cells: it pads the
+parts with `b - ℓ` zeros, where `ℓ` is the number of parts, and raises every part by one. -/
+def removeFirstColumnEquiv (m b : ℕ) :
+    {μ : (m + b).Partition // Multiset.card μ.parts = b} ≃
+      {ν : m.Partition // Multiset.card ν.parts ≤ b} where
+  toFun μ := ⟨ofSums m (μ.val.parts.map (· - 1)) (by
+      have h := congrArg Multiset.sum μ.val.map_add_one_map_sub_one_parts
+      simp [Multiset.sum_map_add, μ.val.parts_sum, μ.prop] at h
+      omega), by
+    simpa [μ.prop] using
+      Multiset.card_le_card (Multiset.filter_le (· ≠ 0) (μ.val.parts.map (· - 1)))⟩
+  invFun ν := ⟨⟨(ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1),
+      fun hi => by
+        obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
+        omega, by
+        have := ν.prop
+        simp [Multiset.sum_map_add, ν.val.parts_sum]
+        omega⟩, by
+      have := ν.prop
+      simp only [Multiset.card_map, Multiset.card_add, Multiset.card_replicate]
+      omega⟩
+  left_inv μ := by
+    -- The parts of `μ` lowered by one are the nonzero ones together with `b - ℓ` zeros.
+    have hc := congrArg Multiset.card
+      (Multiset.filter_ne_add_replicate_count (μ.val.parts.map (· - 1)) 0)
+    rw [Multiset.card_add, Multiset.card_replicate, Multiset.card_map, μ.prop] at hc
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    conv_rhs => rw [← μ.val.map_add_one_map_sub_one_parts]
+    dsimp only
+    rw [ofSums_parts, show b - Multiset.card ((μ.val.parts.map (· - 1)).filter (· ≠ 0)) =
+      (μ.val.parts.map (· - 1)).count 0 by omega, Multiset.filter_ne_add_replicate_count]
+  right_inv ν := by
+    refine Subtype.ext (Nat.Partition.ext ?_)
+    simp only [ofSums_parts, Multiset.map_map, Function.comp_def, Nat.add_sub_cancel,
+      Multiset.map_id', Multiset.filter_add]
+    rw [Multiset.filter_eq_self.2 fun i hi => (ν.val.parts_pos hi).ne',
+      Multiset.filter_eq_nil.2 fun i hi => by simp [Multiset.eq_of_mem_replicate hi], add_zero]
+
+/-- Removing the first column lowers every part by one and drops the parts that become zero. -/
+@[simp]
+theorem removeFirstColumnEquiv_apply_parts {m b : ℕ}
+    (μ : {μ : (m + b).Partition // Multiset.card μ.parts = b}) :
+    (removeFirstColumnEquiv m b μ : m.Partition).parts =
+      (μ.val.parts.map (· - 1)).filter (· ≠ 0) := by
+  dsimp only [removeFirstColumnEquiv, Equiv.coe_fn_mk]
+  exact ofSums_parts _ _ _
+
+/-- Adding a first column of `b` cells pads the parts with zeros to `b` parts and raises every part
+by one. -/
+@[simp]
+theorem removeFirstColumnEquiv_symm_apply_parts {m b : ℕ}
+    (ν : {ν : m.Partition // Multiset.card ν.parts ≤ b}) :
+    ((removeFirstColumnEquiv m b).symm ν : (m + b).Partition).parts =
+      (ν.val.parts + Multiset.replicate (b - Multiset.card ν.val.parts) 0).map (· + 1) := by
+  dsimp [removeFirstColumnEquiv]
+
 open Finset in
 /-- **Lowering every part by `c`** identifies the partitions of `n + c k` into `k` parts, all
 larger than `l + c`, with the partitions of `n` into `k` parts, all larger than `l`. The same
@@ -427,16 +515,25 @@ section Multiplicity
 
 open Finset
 
+/-- **A product over the parts of a partition of `n`, by multiplicity**: the product of `f i` over
+the parts `i` is the product of `f i ^ mᵢ` over `i ∈ [1, n]`, where `mᵢ` is the multiplicity of
+`i`. -/
+@[to_additive sum_map_parts_eq_sum_count_nsmul
+/-- **A sum over the parts of a partition of `n`, by multiplicity**: the sum of `f i` over the parts
+`i` is the sum of `mᵢ • f i` over `i ∈ [1, n]`, where `mᵢ` is the multiplicity of `i`. -/]
+theorem prod_map_parts_eq_prod_pow_count {M : Type*} [CommMonoid M] {n : ℕ} (μ : n.Partition)
+    (f : ℕ → M) : (μ.parts.map f).prod = ∏ i ∈ Icc 1 n, f i ^ μ.parts.count i := by
+  rw [prod_multiset_map_count]
+  refine prod_subset (fun i hi => ?_) fun i _ hi => ?_
+  · rw [Multiset.mem_toFinset] at hi
+    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+  · rw [Multiset.count_eq_zero.2 (mt Multiset.mem_toFinset.2 hi), pow_zero]
+
 /-- **The parts of a partition, counted with multiplicity, sum to `n`**: summing `d` times the
 multiplicity of `d` over `d ∈ [1, n]` gives `n`. -/
 theorem sum_mul_count_parts {n : ℕ} (μ : n.Partition) :
     ∑ d ∈ Icc 1 n, d * μ.parts.count d = n := by
-  conv_rhs => rw [← μ.parts_sum]
-  rw [Finset.sum_multiset_count_of_subset μ.parts (Icc 1 n)]
-  · simp only [smul_eq_mul, mul_comm]
-  · intro i hi
-    rw [Multiset.mem_toFinset] at hi
-    exact mem_Icc.2 ⟨μ.parts_pos hi, μ.le_of_mem_parts hi⟩
+  simpa [mul_comm, μ.parts_sum] using (μ.sum_map_parts_eq_sum_count_nsmul id).symm
 
 /-- For a partition with parts in `S`, the sum in `Nat.Partition.sum_mul_count_parts` may be
 restricted to the permitted values `d ∈ [1, n]`: the parts, counted with multiplicity, still sum

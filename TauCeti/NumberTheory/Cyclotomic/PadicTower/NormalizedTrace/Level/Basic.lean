@@ -156,8 +156,8 @@ theorem norm_normalizedTrace_le_of_mem_succ (m : ℕ) {x : Ω} (hx : x ∈ K (m 
   have h_le : ‖(b i : Ω) * π ^ i‖ ≤
       ‖∑ j ∈ Finset.range p with (b j : Ω) * π ^ j ≠ 0, (b j : Ω) * π ^ j‖ := by
     rw [IsUltrametricDist.norm_sum_eq_sup'_of_pairwise_ne ⟨i, hi⟩
-      (pairwise_norm_mul_pow_ne (c := p) (by exact_mod_cast (Fact.out : p.Prime).one_lt) hπe
-        fun j hj ↦ ?_)]
+      (pairwise_norm_mul_pow_ne (c := p) (by exact_mod_cast (Fact.out : p.Prime).pos)
+        (by exact_mod_cast (Fact.out : p.Prime).one_lt.ne') hπe fun j hj ↦ ?_)]
     · exact Finset.le_sup' (fun j ↦ ‖(b j : Ω) * π ^ j‖) hi
     obtain ⟨hj, hj0⟩ := Finset.mem_filter.mp hj
     refine ⟨Finset.mem_range.mp hj, ?_⟩

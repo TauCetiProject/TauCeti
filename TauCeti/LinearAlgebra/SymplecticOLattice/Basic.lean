@@ -194,6 +194,11 @@ theorem dualEquivDual_apply_spec (x : L.dual) (y : L.lattice) :
 def baseChange (R : Type*) [CommRing R] :
     LinearMap.BilinForm R (R ⊗[ℤ] L.lattice) := L.integralPairing.baseChange R
 
+/-- The extended pairing is the base change of the integral pairing. -/
+theorem baseChange_def (R : Type*) [CommRing R] :
+    L.baseChange R = L.integralPairing.baseChange R :=
+  (rfl)
+
 /-- The extended pairing on pure tensors, retaining the integral normalization. -/
 @[simp]
 theorem baseChange_tmul {R : Type*} [CommRing R] (a b : R) (x y : L.lattice) :
@@ -222,6 +227,17 @@ theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :
   rw [Submodule.rationalizationEquiv_eq]
   exact IsBaseChange.bilinForm_baseChange (Submodule.isBaseChange_subtype L.lattice)
     L.integralPairing L.pairing (fun z w ↦ (L.integralPairing_spec z w).symm) x y
+
+/-- The integral pairing on a nonzero symplectic lattice is nonzero. -/
+theorem integralPairing_ne_zero [Nontrivial V] : L.integralPairing ≠ 0 := by
+  intro h
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  refine hx (L.nondegenerate.1 x fun y ↦ ?_)
+  let e : ℚ ⊗[ℤ] L.lattice ≃ₗ[ℚ] V := Submodule.rationalizationEquiv L.lattice
+  obtain ⟨x, rfl⟩ := e.surjective x
+  obtain ⟨y, rfl⟩ := e.surjective y
+  rw [L.pairing_rationalizationEquiv, baseChange_def, h]
+  simp
 
 variable (O V) in
 /-- The zero symplectic lattice, over any ring with involution. -/

@@ -13,6 +13,7 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Algebra.Polynomial.SpecificDegree
 import Mathlib.Data.Set.Card
 import Mathlib.FieldTheory.KummerPolynomial
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.CharP.Two
 import TauCeti.RingTheory.LocalRing.Quotient
 
@@ -326,8 +327,6 @@ congruent to an element of `A` modulo `t`. -/
 theorem isPurelyInseparable_residueField_ringYZ (ht : t ∈ maximalIdeal A)
     [IsLocalRing (RingYZ t s u)] :
     IsPurelyInseparable (ResidueField A) (ResidueField (RingYZ t s u)) := by
-  have : CharP (ResidueField A) 2 := CharTwo.of_one_ne_zero_of_two_eq_zero one_ne_zero
-    (one_add_one_eq_two (R := ResidueField A) ▸ TauCeti.add_self_eq_zero_of_charTwo A 1)
   refine (isPurelyInseparable_iff_pow_mem _ 2).mpr fun c ↦ ?_
   obtain ⟨x, rfl⟩ := residue_surjective c
   obtain ⟨a, ha⟩ := exists_sq_sub_algebraMap_mem_span t s u x

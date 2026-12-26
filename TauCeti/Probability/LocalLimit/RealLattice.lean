@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.LocalLimit.Lattice
+public import TauCeti.Probability.LocalLimit.Lattice.Basic
 import Mathlib.MeasureTheory.Function.Floor
 
 /-!
-# The lattice local limit theorem for real lattice laws of any span
+# The lattice local limit theorem for lattice laws of any span
 
 Let `X 0, X 1, …` be independent identically distributed real random variables whose common law
 is carried by a coset `b + hℤ` with `h > 0`, and by no coset `b' + h'ℤ` with `h' > h`: `h` is the
@@ -36,6 +36,10 @@ the factor `h⁻¹` at every `n` and `k`
 holds whatever the moments of `X 0` are: without a finite second moment both variances are `0`
 and both normal terms vanish.
 
+For integer variables whose law has maximal span `d` on `c + dℤ`, in the sense of
+`MeasureTheory.Measure.HasMaximalSpan`, the same identity with `Y = (X - c) / d` gives the theorem
+at the points `n c + d k` (`TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan`).
+
 ## Main results
 
 * `MeasureTheory.Measure.pos_of_measure_setOf_not_exists_eq_add_mul_eq_zero`: a law on `ℝ`
@@ -48,6 +52,8 @@ and both normal terms vanish.
 * `TauCeti.Probability.localLimit_lattice_real`: the lattice local limit theorem for real
   lattice laws of maximal span `h`, with no moment hypothesis; when the second moment is
   infinite, `(√n / h) · P(Sₙ = n b + h k) → 0` uniformly in `k`.
+* `TauCeti.Probability.localLimit_lattice_of_hasMaximalSpan`: the lattice local limit theorem for
+  integer laws of maximal span `d` on `c + dℤ`, with no moment hypothesis.
 
 ## References
 
@@ -188,6 +194,49 @@ theorem localLimit_lattice_real [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ
   rw [abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq hh.le
     (hf.comp_aemeasurable (hident 0).aemeasurable_fst) hXY]
   calc h⁻¹ * _ ≤ h⁻¹ * (h * ε) := by gcongr; exact hn k
+    _ = ε := by field_simp
+
+/-- **The lattice local limit theorem for integer laws of any span.** Let `X 0, X 1, …` be
+independent, identically distributed and integer valued, with the law of `X 0` of maximal span `d`
+on `c + dℤ`, mean `m` and variance `σ²`. Then, uniformly in `k : ℤ`,
+`(√n / d) · P(X 0 + ⋯ + X (n - 1) = n c + d k) - (2πσ²)^(-1/2) exp (-(n c + d k - n m)² / (2nσ²))`
+tends to `0`; the second term is the normal density with mean `0` and variance `σ²` at
+`(n c + d k - n m) / √n`. No moment is assumed: if `X 0` is not square integrable, then `σ² = 0`
+by the convention of `variance` and the normal term is `0`. The case `d = 1`, `c = 0` is
+`TauCeti.Probability.localLimit_lattice`. -/
+theorem localLimit_lattice_of_hasMaximalSpan {c : ℤ} {d : ℕ} (X : ℕ → Ω → ℤ)
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hspan : (P.map (X 0)).HasMaximalSpan c d) :
+    ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
+      |√(n : ℝ) / d * P.real {ω | ∑ i ∈ Finset.range n, X i ω = n * c + d * k} -
+          gaussianPDFReal 0 (Var[fun ω ↦ (X 0 ω : ℝ); P]).toNNReal
+            ((n * c + d * k - n * P[fun ω ↦ (X 0 ω : ℝ)]) / √(n : ℝ))| ≤ ε := by
+  have := hindep.isProbabilityMeasure
+  have hd : (0 : ℝ) < d := by exact_mod_cast hspan.pos
+  let f : ℤ → ℤ := fun k ↦ (k - c) / (d : ℤ)
+  have hf : Measurable f := .of_discrete
+  -- The integer variables `Y i = (X i - c) / d` satisfy `X i = c + d Y i` almost surely.
+  have hXY (i : ℕ) : (fun ω ↦ (X i ω : ℝ)) =ᵐ[P] fun ω ↦ c + d * (f ∘ X i) ω := by
+    have hdvd : ∀ᵐ k ∂P.map (X i), (d : ℤ) ∣ k - c := (hident i).map_eq ▸ hspan.ae_dvd_sub
+    filter_upwards [ae_of_ae_map (hident i).aemeasurable_fst hdvd] with ω hω
+    have h : X i ω = c + d * f (X i ω) := by rw [Int.mul_ediv_cancel' hω, add_sub_cancel]
+    exact_mod_cast h
+  have hspanY : (P.map (f ∘ X 0)).HasMaximalSpanOne := by
+    rw [← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (hident 0).aemeasurable_fst]
+    exact hspan.hasMaximalSpanOne_map_sub_ediv
+  intro ε hε
+  filter_upwards [localLimit_lattice (fun i ↦ f ∘ X i) (hindep.comp _ fun _ ↦ hf)
+    (fun i ↦ (hident i).comp hf) hspanY (d * ε) (by positivity)] with n hn k
+  have key := abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq hd.le
+    (hf.comp_aemeasurable (hident 0).aemeasurable_fst) hXY n k
+  have hset : {ω | ∑ i ∈ Finset.range n, (X i ω : ℝ) = n * c + d * k} =
+      {ω | ∑ i ∈ Finset.range n, X i ω = n * c + d * k} := by
+    ext ω
+    simp only [Set.mem_ofPred_eq]
+    norm_cast
+  rw [hset] at key
+  rw [key]
+  calc (d : ℝ)⁻¹ * _ ≤ (d : ℝ)⁻¹ * (d * ε) := by gcongr; exact hn k
     _ = ε := by field_simp
 
 end TauCeti.Probability
