@@ -25,9 +25,9 @@ The decay of the energy is the case `q = ℰ` of the decay along the semigroup o
 
 * `TauCeti.DiffusionTriple.semigroup_mem_domain_generator`: `P_t u ∈ 𝒟(L)` for `t > 0`.
 * `TauCeti.DiffusionTriple.norm_generator_semigroup_le_div`: `‖L (P_t u)‖₂ ≤ ‖u‖₂ / t`.
-* `TauCeti.DiffusionTriple.closedDirichletForm_semigroup_self_le`: `ℰ(P_t u, P_t u) ≤ ℰ(u, u)`.
-* `TauCeti.DiffusionTriple.antitone_closedDirichletForm_semigroup`,
-  `TauCeti.DiffusionTriple.closedDirichletForm_semigroup_self_le_of_le`: the energy is
+* `TauCeti.DiffusionTriple.closedDirichletForm_form_semigroup_self_le`: `ℰ(P_t u, P_t u) ≤ ℰ(u, u)`.
+* `TauCeti.DiffusionTriple.antitone_closedDirichletForm_form_semigroup_self`,
+  `TauCeti.DiffusionTriple.closedDirichletForm_form_semigroup_self_le_of_le`: the energy is
   nonincreasing in time.
 
 ## References
@@ -84,7 +84,7 @@ theorem semigroup_mem_domain_closedDirichletForm {u : Lp ℝ 2 T.μ}
 
 /-- **The energy is nonincreasing in time**: `t ↦ ℰ(P_t u, P_t u)` is nonincreasing on `[0, ∞)` for
 `u ∈ 𝒟(ℰ)`. -/
-theorem antitone_closedDirichletForm_semigroup (u : T.closedDirichletForm.domain) :
+theorem antitone_closedDirichletForm_form_semigroup_self (u : T.closedDirichletForm.domain) :
     Antitone fun t : ℝ≥0 ↦ T.closedDirichletForm.form
       ⟨T.semigroup t u, semigroup_mem_domain_closedDirichletForm u.property t⟩
       ⟨T.semigroup t u, semigroup_mem_domain_closedDirichletForm u.property t⟩ :=
@@ -92,18 +92,18 @@ theorem antitone_closedDirichletForm_semigroup (u : T.closedDirichletForm.domain
 
 /-- **The energy does not increase along the semigroup**: `ℰ(P_t u, P_t u) ≤ ℰ(u, u)` for
 `u ∈ 𝒟(ℰ)`. -/
-theorem closedDirichletForm_semigroup_self_le (u : T.closedDirichletForm.domain) (t : ℝ≥0) :
+theorem closedDirichletForm_form_semigroup_self_le (u : T.closedDirichletForm.domain) (t : ℝ≥0) :
     T.closedDirichletForm.form
         ⟨T.semigroup t u, semigroup_mem_domain_closedDirichletForm u.property t⟩
         ⟨T.semigroup t u, semigroup_mem_domain_closedDirichletForm u.property t⟩ ≤
       T.closedDirichletForm.form u u := by
   simpa only [← ContractionSemigroup.toStronglyContinuousSemigroup_apply,
     StronglyContinuousSemigroup.map_zero_apply] using
-    antitone_closedDirichletForm_semigroup u (zero_le (a := t))
+    antitone_closedDirichletForm_form_semigroup_self u (zero_le (a := t))
 
 /-- **The energy is nonincreasing at positive times**: `ℰ(P_t u, P_t u) ≤ ℰ(P_s u, P_s u)` for
 `0 < s ≤ t` and every `u ∈ L²(μ)`, also outside `𝒟(ℰ)`. -/
-theorem closedDirichletForm_semigroup_self_le_of_le (hs : 0 < s) (hst : s ≤ t)
+theorem closedDirichletForm_form_semigroup_self_le_of_le (hs : 0 < s) (hst : s ≤ t)
     (u : Lp ℝ 2 T.μ) :
     T.closedDirichletForm.form
         ⟨T.semigroup t u, domain_generator_le (semigroup_mem_domain_generator (hs.trans_le hst) u)⟩
