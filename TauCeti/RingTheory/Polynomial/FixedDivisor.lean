@@ -25,8 +25,10 @@ shows that the bound is attained.
 
 ## Main results
 
-* `TauCeti.forall_dvd_sum_mul_choose_iff_forall_dvd`: a common divisor of the values of an integral
-  binomial expansion is exactly a common divisor of its coordinates.
+* `TauCeti.forall_dvd_sum_mul_natCast_choose_iff_forall_dvd`: the values at natural numbers of a
+  binomial expansion over a commutative ring have the same common divisors as its coordinates.
+* `TauCeti.forall_dvd_sum_mul_choose_iff_forall_dvd`: the corresponding result for values at
+  all elements of a commutative binomial ring, in particular at all integers.
 * `Polynomial.dvd_factorial_mul_coeff_of_forall_le_dvd_eval`: a common divisor of `f(0), …, f(m)`
   divides the coefficients of `m! f`.
 * `Polynomial.IsPrimitive.dvd_factorial_of_forall_le_dvd_eval`: a common divisor of
@@ -47,18 +49,6 @@ public section
 open Finset
 open scoped fwdDiff Nat
 
-namespace TauCeti
-
-private theorem dvd_fwdDiff_iter_of_forall_dvd {M R : Type*} [AddCommMonoid M] [Ring R]
-    {f : M → R} {x h : M} {k : ℕ} {d : R} (hd : ∀ n ≤ k, d ∣ f (x + n • h)) :
-    d ∣ Δ_[h]^[k] f x := by
-  rw [fwdDiff_iter_eq_sum_shift]
-  refine dvd_sum fun j hj ↦ ?_
-  rw [zsmul_eq_mul']
-  exact (hd j (Nat.le_of_lt_succ (mem_range.mp hj))).mul_right _
-
-end TauCeti
-
 namespace Polynomial
 
 /-- If `d` divides the values `f(0), …, f(m)` of a polynomial `f` of degree at most `m`, it divides
@@ -66,14 +56,10 @@ the coefficients of `m! f`. In a noncommutative ring `d ∣ a` means that `a` is
 theorem dvd_factorial_mul_coeff_of_forall_le_dvd_eval {R : Type*} [Ring R] (f : R[X]) {m : ℕ}
     (hf : f.natDegree ≤ m) {d : R} (hd : ∀ n ≤ m, d ∣ f.eval (n : R)) (i : ℕ) :
     d ∣ m ! * f.coeff i := by
-  rw [← nsmul_eq_mul, ← AddMonoidAlgebra.coeff_smul_apply,
-    factorial_smul_eq_sum_fwdDiff_iter_smul_descPochhammer f hf, finsetSum_coeff]
-  refine dvd_sum fun k hk ↦ ?_
-  rw [AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_smul_apply, nsmul_eq_mul',
-    smul_eq_mul]
-  refine ((?_ : d ∣ _).mul_right _).mul_right _
-  refine TauCeti.dvd_fwdDiff_iter_of_forall_dvd fun j hj ↦ ?_
-  simpa only [zero_add, nsmul_one] using hd j (by rw [mem_range] at hk; omega)
+  rw [← nsmul_eq_mul]
+  obtain ⟨r, hr⟩ := f.factorial_smul_coeff_mem_of_forall_le_eval_mem hf
+    (AddMonoidHom.mulLeft d).range (fun n hn ↦ (hd n hn).imp fun _ he ↦ he.symm) i
+  exact ⟨r, hr.symm⟩
 
 /-- If `d` divides the values `f(0), …, f(deg f)` of a primitive polynomial `f` over a ring with
 greatest common divisors, it divides `(deg f)!`. -/
@@ -97,18 +83,28 @@ end Polynomial
 
 namespace TauCeti
 
-/-- **Fixed divisors in binomial coordinates** (Pólya–Szegő, Problem 85). An integer divides
-every value of a finite integral binomial expansion iff it divides each coefficient. -/
-theorem forall_dvd_sum_mul_choose_iff_forall_dvd {s : Finset ℕ} {c : ℕ → ℤ} {d : ℤ} :
-    (∀ n : ℤ, d ∣ ∑ k ∈ s, c k * Ring.choose n k) ↔ ∀ k ∈ s, d ∣ c k := by
+/-- The common divisors of a finite binomial expansion evaluated at natural numbers are
+exactly the common divisors of its coefficients. -/
+theorem forall_dvd_sum_mul_natCast_choose_iff_forall_dvd {R : Type*} [CommRing R]
+    {s : Finset ℕ} {c : ℕ → R} {d : R} :
+    (∀ n : ℕ, d ∣ ∑ k ∈ s, c k * (n.choose k : R)) ↔ ∀ k ∈ s, d ∣ c k := by
   refine ⟨fun h k hk ↦ ?_, fun h n ↦ dvd_sum fun k hk ↦ (h k hk).mul_right _⟩
-  let v : ℕ → ℤ := ∑ j ∈ s, c j • (fun n : ℕ ↦ (n.choose j : ℤ))
-  have hv (n : ℕ) : d ∣ v n := by
-    simpa [v, Finset.sum_apply, Ring.choose_natCast] using h n
-  have hd : d ∣ Δ_[1]^[k] v 0 :=
-    dvd_fwdDiff_iter_of_forall_dvd fun _ _ ↦ hv _
+  let v : ℕ → R := ∑ j ∈ s, c j • (fun n : ℕ ↦ (n.choose j : R))
+  have hd : d ∣ Δ_[1]^[k] v 0 := by
+    refine dvd_fwdDiff_iter_of_forall_dvd fun n _ ↦ ?_
+    simpa [v, Finset.sum_apply] using h n
   simp only [v, fwdDiff_iter_finsetSum, fwdDiff_iter_const_smul, Finset.sum_apply,
     Pi.smul_apply, fwdDiff_iter_choose_zero] at hd
   simpa [hk] using hd
+
+/-- **Fixed divisors in binomial coordinates** (Pólya–Szegő, Problem 85). In a commutative
+binomial ring, an element divides every value of a finite binomial expansion iff it divides
+each coefficient. -/
+theorem forall_dvd_sum_mul_choose_iff_forall_dvd {R : Type*} [CommRing R] [BinomialRing R]
+    {s : Finset ℕ} {c : ℕ → R} {d : R} :
+    (∀ x : R, d ∣ ∑ k ∈ s, c k * Ring.choose x k) ↔ ∀ k ∈ s, d ∣ c k := by
+  refine ⟨fun h ↦ forall_dvd_sum_mul_natCast_choose_iff_forall_dvd.mp fun n ↦ ?_,
+    fun h x ↦ dvd_sum fun k hk ↦ (h k hk).mul_right _⟩
+  simpa only [Ring.choose_natCast] using h (n : R)
 
 end TauCeti
