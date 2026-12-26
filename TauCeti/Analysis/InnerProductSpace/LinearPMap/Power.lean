@@ -123,8 +123,8 @@ for a bounded `S`.
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
   `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
-* `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
-  and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
+* `LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`: its polarized form,
+  `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for `f` in the domain of `A^{1/2}` and `u` in that of `A`.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.
 * `LinearPMap.neg_ofReal_mem_continuousResolventSet`: for `t ≥ 0`, `-t` is a resolvent point, and
@@ -565,6 +565,26 @@ theorem re_inner_apply_eq_norm_posPow_half_sq (u : A.domain) :
     ((negPow_half_apply_negPow_half_apply hpos 1 (A u)).trans hu)
   refine ⟨hu', ?_⟩
   rw [hA', ← re_inner_negPow_apply_eq_norm_sq hpos, hu, ← inner_conj_symm, RCLike.conj_re]
+
+/-- **The form of `A` through `A^{1/2}`**, the polarized form of
+`LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`. Every `u` in the domain of `A` lies in the
+domain of `A^{1/2}`, and `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for every `f` in the domain of
+`A^{1/2}`. -/
+theorem inner_posPow_half_posPow_half_eq_inner_apply (f : (A.posPow hA h (1 / 2)).domain)
+    (u : A.domain) :
+    ∃ hu : (u : H) ∈ (A.posPow hA h (1 / 2)).domain,
+      ⟪A.posPow hA h (1 / 2) f, A.posPow hA h (1 / 2) ⟨u, hu⟩⟫_ℂ = ⟪(f : H), A u⟫_ℂ := by
+  -- `u = A^{-1/2} (A^{-1/2} (A u))`, so `A^{1/2} u = A^{-1/2} (A u)`.
+  have hu : A.negPow hA h (1 / 2) (A.negPow hA h (1 / 2) (A u)) = u := by
+    rw [negPow_half_apply_negPow_half_apply hpos 1, negPow_one hpos,
+      A.greenOperator_apply_apply_of_ker_eq_bot hA h hker]
+  obtain ⟨hu', hAu⟩ := posPow_apply_of_negPow_apply_eq hpos hker hu
+  refine ⟨hu', ?_⟩
+  -- Move the bounded self-adjoint `A^{-1/2}` across and cancel it against `A^{1/2}`.
+  rw [hAu]
+  exact ((isSelfAdjoint_negPow (hA := hA) (h := h) (1 / 2)).isSymmetric
+    (A.posPow hA h (1 / 2) f) (A u)).symm.trans
+      (congrArg (⟪·, A u⟫_ℂ) (negPow_posPow hpos hker (1 / 2) f))
 
 /-- **Norms equivalent to the graph norm of `A^s`.** If `A^{-s}`, read through a map `ι : X → H`,
 is an isomorphism `L` of `H` onto a normed space `X`, that is `ι (L f) = A^{-s} f`, then the norm
