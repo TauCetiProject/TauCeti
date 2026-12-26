@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
+public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Topology
 import TauCeti.Analysis.Normed.Affine.Generic
@@ -288,6 +289,29 @@ private theorem mem_interior_domain_of_shared {i i' : Fin M.numCells} {j : Fin (
         ((M.cell i').point_mem_closedInterior m) (fun l hl => M.bc_apply i l ▸ hFi' l hl) hfv
         (not_le.mp hfy).le fun l hl => (hy l hl).2.le
   exact mem_interior.mpr ⟨O, hOsub, hO, hwO⟩
+
+open MeasureTheory in
+/-- Almost every point of a shared facet lies in the open mesh domain for the surface
+measure of that facet. Exceptions lie on faces of codimension at least two. -/
+theorem ae_mem_domainOpens_of_not_isBoundaryFacet {i : Fin M.numCells} {j : Fin (d + 1)}
+    (h : ¬ M.IsBoundaryFacet i j) :
+    ∀ᵐ x ∂(μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))).restrict
+      ((M.cell i).faceOpposite j).closedInterior, x ∈ (M.domainOpens : Set _) := by
+  simp only [isBoundaryFacet_iff, not_forall, not_not] at h
+  obtain ⟨i', hi', hF⟩ := h
+  have hnull : ∀ᵐ x ∂(μHE[d - 1] : Measure (EuclideanSpace ℝ (Fin d))),
+      ∀ l, l ≠ j → ¬ ((M.bc i).coord l x = 0 ∧ (M.bc i).coord j x = 0) := by
+    refine ae_all_iff.mpr fun l ↦ ae_all_iff.mpr fun hl ↦ ?_
+    exact (ae_iff.mpr (by
+      simp only [not_not]
+      exact (M.cell i).euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero
+        (M.affineSpan_cell_eq_top i) hl))
+  filter_upwards [ae_restrict_of_ae hnull,
+    ae_restrict_mem ((M.cell i).faceOpposite j).isClosed_closedInterior.measurableSet] with x hx hxF
+  obtain ⟨h₀, hj⟩ := M.mem_facet_iff.mp hxF
+  rw [M.coe_domainOpens]
+  exact M.mem_interior_domain_of_shared hi' hF hj fun l hl ↦
+    (h₀ l).lt_of_ne fun he ↦ hx l hl ⟨he.symm, hj⟩
 
 /-- Every point of a closed facet is a limit of points of its relative interior: the points of the
 segment to the centroid of the facet, other than the starting point, have positive barycentric
