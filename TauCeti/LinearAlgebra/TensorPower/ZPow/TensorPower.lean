@@ -124,7 +124,7 @@ theorem map_tensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
       tensorPowerEquiv R L' h (PiTensorProduct.map (fun _ ↦ φ.toLinearMap) t) := by
   have ht : (tensorPowerEquiv R L h ≪≫ₗ map h φ).toLinearMap =
       (tensorPowerEquiv R L' h).toLinearMap ∘ₗ PiTensorProduct.map fun _ ↦ φ.toLinearMap :=
-    PiTensorProduct.ext (MultilinearMap.ext fun x ↦ Subtype.ext (funext fun e ↦ by simp))
+    PiTensorProduct.ext (MultilinearMap.ext fun x ↦ tensorZPow.ext fun e ↦ by simp)
   exact LinearMap.congr_fun ht t
 
 /-- The identification of `⨂[R]^h L^∨` with `L^{⊗(-h)}` is natural in linear equivalences `φ`, which
@@ -137,7 +137,7 @@ theorem map_dualTensorPowerEquiv {L' : Type*} [AddCommGroup L'] [Module R L']
   have ht : (dualTensorPowerEquiv R L h ≪≫ₗ map (-h) φ).toLinearMap =
       (dualTensorPowerEquiv R L' h).toLinearMap ∘ₗ
         PiTensorProduct.map fun _ ↦ φ.symm.toLinearMap.dualMap :=
-    PiTensorProduct.ext (MultilinearMap.ext fun x ↦ Subtype.ext (funext fun e ↦ by simp))
+    PiTensorProduct.ext (MultilinearMap.ext fun x ↦ tensorZPow.ext fun e ↦ by simp)
   exact LinearMap.congr_fun ht t
 
 end TauCeti.tensorZPow

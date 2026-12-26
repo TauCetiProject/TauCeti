@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.Topology.Constructions
 import TauCeti.LinearAlgebra.Determinant.Basic
 import TauCeti.LinearAlgebra.Determinant.Trivialization
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
@@ -59,6 +60,8 @@ dual.
 
 ## Main results
 
+* `TauCeti.tensorZPow.ext`, `TauCeti.tensorZPow.ext_of_apply_eq`: an element of `L^{⊗j}` is
+  determined by its coordinates, and already by the one in a single trivialization.
 * `TauCeti.tensorZPow.trivialization_smul`: the trivialization of `L^{⊗j}` induced by `u • e` is
   `u ^ j` times the one induced by `e`.
 * `TauCeti.tensorZPow.mul_trivialization`: the trivializations are multiplicative in the weight.
@@ -111,15 +114,31 @@ theorem val_apply_smul (f : tensorZPow R L j) (u : Rˣ) (e : R ≃ₗ[R] L) :
     f.val (u • e) = ((u ^ (-j) : Rˣ) : R) * f.val e :=
   f.property u e
 
+/-- Two elements of `L^{⊗j}` with the same coordinates in all trivializations of `L` are equal. One
+trivialization is enough: see `TauCeti.tensorZPow.ext_of_apply_eq`. -/
+@[ext]
+protected theorem ext {f g : tensorZPow R L j} (h : ∀ e, f.val e = g.val e) : f = g :=
+  Subtype.ext (funext h)
+
 /-- **An element of `L^{⊗j}` is determined by its coordinate in one trivialization of `L`.** -/
 theorem ext_of_apply_eq {f g : tensorZPow R L j} (e : R ≃ₗ[R] L) (h : f.val e = g.val e) :
     f = g := by
-  refine Subtype.ext (funext fun e' ↦ ?_)
+  ext e'
   rw [← LinearEquiv.det_trans_symm_smul e e', val_apply_smul, val_apply_smul, h]
 
 /-- If `L` has no trivialization, then `L^{⊗j}` is the zero module. -/
 instance [IsEmpty (R ≃ₗ[R] L)] : Subsingleton (tensorZPow R L j) :=
-  ⟨fun _ _ ↦ Subtype.ext (Subsingleton.elim _ _)⟩
+  ⟨fun _ _ ↦ tensorZPow.ext isEmptyElim⟩
+
+/-- **`L^{⊗j}` is discrete** when the base ring is, in the topology of pointwise convergence of the
+coordinates: the coordinate in one trivialization is continuous and injective. -/
+instance [TopologicalSpace R] [DiscreteTopology R] : DiscreteTopology (tensorZPow R L j) := by
+  cases isEmpty_or_nonempty (R ≃ₗ[R] L) with
+  | inl h => exact inferInstance
+  | inr h =>
+    obtain ⟨e⟩ := h
+    exact .of_continuous_injective (f := fun x : tensorZPow R L j ↦ x.val e)
+      ((continuous_apply e).comp continuous_subtypeVal) fun _ _ ↦ ext_of_apply_eq e
 
 /-! ### Trivializations -/
 
@@ -129,12 +148,12 @@ evaluation at `e`. -/
 def trivialization (e : R ≃ₗ[R] L) (j : ℤ) : R ≃ₗ[R] tensorZPow R L j where
   toFun r := ⟨fun e' ↦ ((LinearEquiv.det (e'.trans e.symm) ^ (-j) : Rˣ) : R) * r, fun u e' ↦ by
     simp only [LinearEquiv.det_smul_trans_symm, mul_zpow, Units.val_mul, mul_assoc]⟩
-  map_add' r s := Subtype.ext (funext fun e' ↦ mul_add _ r s)
-  map_smul' r s := Subtype.ext (funext fun e' ↦ mul_left_comm _ r s)
+  map_add' r s := tensorZPow.ext fun e' ↦ mul_add _ r s
+  map_smul' r s := tensorZPow.ext fun e' ↦ mul_left_comm _ r s
   invFun f := f.val e
   left_inv r := by simp
   right_inv f := by
-    refine Subtype.ext (funext fun e' ↦ ?_)
+    ext e'
     conv_rhs => rw [← LinearEquiv.det_trans_symm_smul e e', val_apply_smul]
 
 /-- The inverse of the trivialization of `L^{⊗j}` induced by `e` is evaluation at `e`. -/
@@ -202,8 +221,8 @@ trivialization `e`. -/
 def oneEquiv [Nonempty (R ≃ₗ[R] L)] : L ≃ₗ[R] tensorZPow R L 1 :=
   .ofBijective
     { toFun x := ⟨fun e ↦ e.symm x, fun u e ↦ by simp⟩
-      map_add' x y := Subtype.ext (funext fun e ↦ map_add e.symm x y)
-      map_smul' r x := Subtype.ext (funext fun e ↦ map_smul e.symm r x) } <| by
+      map_add' x y := tensorZPow.ext fun e ↦ map_add e.symm x y
+      map_smul' r x := tensorZPow.ext fun e ↦ map_smul e.symm r x } <| by
     obtain ⟨e⟩ := ‹Nonempty (R ≃ₗ[R] L)›
     exact ⟨fun x y h ↦ e.symm.injective (congrFun (congrArg Subtype.val h) e),
       fun f ↦ ⟨e (f.val e), ext_of_apply_eq e (e.symm_apply_apply _)⟩⟩
@@ -368,10 +387,8 @@ def map (j : ℤ) (φ : L ≃ₗ[R] L') : tensorZPow R L j ≃ₗ[R] tensorZPow 
   map_smul' _ _ := rfl
   invFun f := ⟨fun e ↦ f.val (e.trans φ), fun u e ↦ by
     simp only [LinearEquiv.smul_trans, val_apply_smul]⟩
-  left_inv f := Subtype.ext <| funext fun e ↦
-    congrArg f.val (φ.trans_symm_cancel_right e)
-  right_inv f := Subtype.ext <| funext fun e ↦
-    congrArg f.val (φ.symm.trans_symm_cancel_right e)
+  left_inv f := tensorZPow.ext fun e ↦ congrArg f.val (φ.trans_symm_cancel_right e)
+  right_inv f := tensorZPow.ext fun e ↦ congrArg f.val (φ.symm.trans_symm_cancel_right e)
 
 @[simp]
 theorem map_apply (φ : L ≃ₗ[R] L') (f : tensorZPow R L j) (e : R ≃ₗ[R] L') :
@@ -406,20 +423,20 @@ theorem map_mul (φ : L ≃ₗ[R] L') (f : tensorZPow R L i) (g : tensorZPow R L
 @[simp]
 theorem map_zeroEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (r : R) :
     map 0 φ (zeroEquiv R L r) = zeroEquiv R L' r :=
-  Subtype.ext (funext fun e ↦ by simp)
+  tensorZPow.ext fun e ↦ by simp
 
 /-- In weight one `map 1 φ` is `φ`. -/
 @[simp]
 theorem map_oneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L') (x : L) :
     map 1 φ (oneEquiv R L x) = oneEquiv R L' (φ x) :=
-  Subtype.ext (funext fun e ↦ by simp)
+  tensorZPow.ext fun e ↦ by simp
 
 /-- In weight minus one `map (-1) φ` is composition with `φ⁻¹`. -/
 @[simp]
 theorem map_negOneEquiv [Nonempty (R ≃ₗ[R] L)] [Nonempty (R ≃ₗ[R] L')] (φ : L ≃ₗ[R] L')
     (ψ : Module.Dual R L) :
     map (-1) φ (negOneEquiv R L ψ) = negOneEquiv R L' (ψ ∘ₗ φ.symm.toLinearMap) :=
-  Subtype.ext (funext fun e ↦ by simp)
+  tensorZPow.ext fun e ↦ by simp
 
 /-- Functoriality is compatible with the pairing of `L^{⊗(-j)}` and `L^{⊗j}`. -/
 @[simp]
@@ -437,7 +454,7 @@ theorem dualEquiv_map_map (φ : L ≃ₗ[R] L') (f : tensorZPow R L (-j)) (g : t
 multiplication by `u ^ j`.** -/
 theorem map_eq_zpow_smul {φ : L ≃ₗ[R] L} {u : Rˣ} (h : ∀ x, φ x = u • x) (f : tensorZPow R L j) :
     map j φ f = u ^ j • f := by
-  refine Subtype.ext (funext fun e ↦ ?_)
+  ext e
   have he : e.trans φ.symm = u⁻¹ • e :=
     LinearEquiv.ext fun r ↦ by
       rw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_eq, h, LinearEquiv.smul_apply,

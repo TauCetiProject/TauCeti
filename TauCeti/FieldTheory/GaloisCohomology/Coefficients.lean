@@ -329,9 +329,10 @@ theorem unitsCoeffPow_surjective (hn : IsUnit (n : K)) :
   refine ⟨Additive.ofMul (Units.mk0 z hz0), Additive.toMul.injective (Units.ext ?_)⟩
   simpa using hz
 
+variable {K} in
 /-- The group `μ₀` of all units of the separable closure is not infinite cyclic, as each of its
 elements is a square or each of its elements is a cube. -/
-theorem isEmpty_zmodLinearEquiv_kummerCoeff_zero :
+instance isEmpty_zmodLinearEquiv_kummerCoeff_zero :
     IsEmpty (ZMod 0 ≃ₗ[ZMod 0] KummerCoeff K 0) := by
   refine ⟨fun e ↦ ?_⟩
   obtain ⟨m, hm, hm0⟩ : ∃ m : ℕ, 2 ≤ m ∧ (m : K) ≠ 0 := by

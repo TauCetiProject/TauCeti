@@ -21,8 +21,8 @@ coefficient object `TauCeti.trivialF2 G_K` of the profinite-cohomology layer.
 The identification is elementary: an element of `μ₂` is a root of unity `ζ` of a separable closure
 with `ζ ^ 2 = 1`, so `ζ` is `±1`, and `±1 ∈ K`, so the Galois action on `μ₂` is trivial
 (`TauCeti.mu2_smul_eq_self`). The value dictionary `TauCeti.mu2EquivZMod2` is the specialization of
-the general trivialization `IsPrimitiveRoot.kummerCoeffTrivialization` of `μₙ` at the primitive root
-`-1` of `K`, which is primitive at every characteristic other than `2` (`IsPrimitiveRoot.neg_one`);
+the general trivialization `IsPrimitiveRoot.kummerCoeffTrivialization` of `μₙ` at the root `-1` of
+`K`, which is primitive in every characteristic other than `2` (`IsPrimitiveRoot.neg_one_iff`);
 it sends `0` to `0` and `-1` to `1`, and its type pins it, because `ZMod 2` has no additive
 self-equivalence other than the identity, so sending `0` to `0` already determines it.
 
@@ -176,21 +176,14 @@ theorem mu2_smul_eq_self (g : AbsoluteGaloisGroup K) (x : KummerCoeff K 2) :
 
 variable [Invertible (2 : K)]
 
-/-- **`-1` is a primitive `2`nd root of unity in `K`**: this is Mathlib's `IsPrimitiveRoot.neg_one`,
-read at the characteristic of `K`, which is not `2` because `2` is invertible in `K`. It is what
-makes the value dictionary the specialization of the general trivialization
-`IsPrimitiveRoot.kummerCoeffTrivialization` rather than a hand-built one. -/
-private theorem isPrimitiveRoot_neg_one_two : IsPrimitiveRoot (-1 : K) 2 :=
-  .neg_one (ringChar K) fun h ↦ Invertible.ne_zero (2 : K) <| by
-    exact_mod_cast (ringChar.spec K 2).2 h.dvd
-
 /-- **The `μ₂` coefficient module is `ZMod 2`**, as an additive group: it is the specialization of
-`IsPrimitiveRoot.kummerCoeffTrivialization` at the primitive root `-1` (`IsPrimitiveRoot.neg_one`,
-since the characteristic of `K` is not `2` when `2` is invertible in `K`), read backwards. The
+`IsPrimitiveRoot.kummerCoeffTrivialization` at the primitive root `-1`
+(`IsPrimitiveRoot.neg_one_iff`, as `2 ≠ 0` when `2` is invertible in `K`), read backwards. The
 generator is canonical: it is the nontrivial element `-1` of `μ₂`, so the dictionary sends `0` to
 `0` and `-1` to `1`, and there is only one additive equivalence `ZMod 2 ≃+ ZMod 2`. -/
 noncomputable def mu2EquivZMod2 : KummerCoeff K 2 ≃+ ZMod 2 :=
-  (isPrimitiveRoot_neg_one_two K).kummerCoeffTrivialization.symm.toAddEquiv
+  (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))).kummerCoeffTrivialization
+    |>.symm.toAddEquiv
 
 /-- The value dictionary sends the nontrivial element of `μ₂` to `1`, read at the exponent
 `1` from the inverse rule `IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow`. -/
@@ -198,8 +191,9 @@ noncomputable def mu2EquivZMod2 : KummerCoeff K 2 ≃+ ZMod 2 :=
 theorem mu2EquivZMod2_apply_mu2NegOne : mu2EquivZMod2 K mu2NegOne = 1 := by
   -- `mu2NegOne` is `-1` read as a `2`nd root of unity, so it is the element `ζ ^ 1` that the
   -- inverse rule is specialized at, for `ζ = -1` and `k = 1`.
-  have h := (isPrimitiveRoot_neg_one_two K).kummerCoeffTrivialization_symm_apply_of_eq_zpow
-    (x := mu2NegOne) (k := 1) (by simp [toMul_mu2NegOne])
+  have h := IsPrimitiveRoot.kummerCoeffTrivialization_symm_apply_of_eq_zpow
+    (IsPrimitiveRoot.neg_one_iff.2 (Invertible.ne_zero (2 : K))) (x := mu2NegOne) (k := 1)
+    (by simp [toMul_mu2NegOne])
   simpa only [mu2EquivZMod2, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
     Int.cast_one] using h
 

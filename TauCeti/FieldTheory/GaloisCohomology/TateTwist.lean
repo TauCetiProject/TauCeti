@@ -55,7 +55,7 @@ action on every `ℤ/n(j)` is then trivial.
   `ζ`.
 * `TauCeti.tensorPowerToTateTwist`, `TauCeti.tensorPowerTateTwistEquiv`: the comparison of `ℤ/n(h)`
   with the coefficient module `μₙ^{⊗h}` of the Galois symbol, a tensor power over `ℤ`, for `n`
-  invertible in `K`.
+  invertible in `K`. Both directions send a pure tensor to the same pure tensor.
 
 ## Main results
 
@@ -127,14 +127,6 @@ theorem smul_eq_zpow_smul {g : AbsoluteGaloisGroup K} {u : (ZMod n)ˣ}
     g • x = u ^ j • x :=
   (smul_def g x).trans (map_eq_zpow_smul h x)
 
-instance : DiscreteTopology (FiniteTateTwist K n j) := by
-  cases isEmpty_or_nonempty (ZMod n ≃ₗ[ZMod n] KummerCoeff K n) with
-  | inl h => exact inferInstance
-  | inr h =>
-    obtain ⟨e⟩ := h
-    exact .of_continuous_injective (f := fun x : FiniteTateTwist K n j ↦ x.val e)
-      ((continuous_apply e).comp continuous_subtypeVal) fun _ _ ↦ ext_of_apply_eq e
-
 /-- **`ℤ/n(j)` is a discrete Galois module**: an automorphism fixing a generator of `μₙ` acts
 trivially on `ℤ/n(j)`. -/
 instance : ContinuousSMul (AbsoluteGaloisGroup K) (FiniteTateTwist K n j) :=
@@ -202,8 +194,7 @@ end FiniteTateTwist
 theorem _root_.IsPrimitiveRoot.smul_finiteTateTwist_eq_self {ζ : K} (hζ : IsPrimitiveRoot ζ n)
     (g : AbsoluteGaloisGroup K) (x : FiniteTateTwist K n j) : g • x = x := by
   obtain rfl | hn := eq_or_ne n 0
-  · have := isEmpty_zmodLinearEquiv_kummerCoeff_zero K
-    exact Subsingleton.elim _ _
+  · exact Subsingleton.elim _ _
   · have : NeZero n := ⟨hn⟩
     rw [FiniteTateTwist.smul_eq_zpow_smul (u := 1) (fun y ↦ by
       rw [one_smul, smul_kummerCoeff_eq_self hζ]) x, one_zpow, one_smul]
@@ -401,7 +392,7 @@ theorem tensorPowerToTateTwist_smul (g : AbsoluteGaloisGroup K)
   have H : (tensorPowerToTateTwist K n h).comp (DistribSMul.toAddMonoidHom _ g) =
       (DistribSMul.toAddMonoidHom _ g).comp (tensorPowerToTateTwist K n h) := by
     ext x : 1
-    refine Subtype.ext (funext fun e ↦ ?_)
+    ext e
     simp [FiniteTateTwist.val_smul_apply]
   exact DFunLike.congr_fun H t
 
@@ -418,29 +409,52 @@ theorem val_tensorPowerToTateTwist_mulPairing {k : ℕ}
   rw [mulPairing_equiv, tensorPowerToTateTwist_equiv, tensorPowerToTateTwist_equiv,
     tensorPowerToTateTwist_equiv, TensorPower.changeScalars_mulEquiv, tensorPowerEquiv_mulEquiv]
 
-/-- For `h ≠ 0`, the map `μₙ^{⊗h} → ℤ/n(h)` is bijective: the tensor powers of a `ℤ/n`-module over
-`ℤ` and over `ℤ/n` agree (`PiTensorProduct.changeScalars_bijective`). -/
-theorem tensorPowerToTateTwist_bijective (hh : h ≠ 0) :
-    Function.Bijective (tensorPowerToTateTwist K n h) := by
-  have : NeZero h := ⟨hh⟩
-  have := Algebra.isEpi_of_surjective_algebraMap ℤ (ZMod n) (ZMod.ringHom_surjective _)
-  exact (tensorPowerEquiv (ZMod n) (KummerCoeff K n) h).bijective.comp
-    (PiTensorProduct.changeScalars_bijective.comp
-      (DiagonalTensorPower.equiv _ _ h).symm.bijective)
-
 variable (K n) in
 /-- **`μₙ^{⊗h} = ℤ/n(h)` for `h ≥ 1`** and `n` invertible in `K`: the coefficient module of the
 Galois symbol in degree `h`, a tensor power over `ℤ`, is the finite Tate twist of weight `h`, a
-tensor power over `ℤ/n`. -/
+tensor power over `ℤ/n`. The tensor powers of a `ℤ/n`-module over `ℤ` and over `ℤ/n` agree by
+`PiTensorProduct.changeScalarsEquiv`. -/
 def tensorPowerTateTwistEquiv (hh : h ≠ 0) :
     DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h ≃+ FiniteTateTwist K n h :=
-  .ofBijective (tensorPowerToTateTwist K n h) (tensorPowerToTateTwist_bijective hh)
+  have : NeZero h := ⟨hh⟩
+  have := Algebra.isEpi_of_surjective_algebraMap ℤ (ZMod n) (ZMod.ringHom_surjective _)
+  -- `AddEquivClass.toAddEquiv` and not `LinearEquiv.toAddEquiv`: the latter looks for a `ℤ`-module
+  -- structure on `⨂[ZMod n]^h μₙ` and finds that of an additive group, not that of a tensor product
+  (DiagonalTensorPower.equiv _ _ h).symm.trans <|
+    (AddEquivClass.toAddEquiv <|
+      PiTensorProduct.changeScalarsEquiv ℤ (ZMod n) fun _ ↦ KummerCoeff K n).trans
+        (tensorPowerEquiv (ZMod n) (KummerCoeff K n) h).toAddEquiv
 
 @[simp]
 theorem tensorPowerTateTwistEquiv_apply (hh : h ≠ 0)
     (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) h) :
-    tensorPowerTateTwistEquiv K n hh t = tensorPowerToTateTwist K n h t :=
-  (rfl)
+    tensorPowerTateTwistEquiv K n hh t = tensorPowerToTateTwist K n h t := by
+  simp [tensorPowerTateTwistEquiv, tensorPowerToTateTwist]
+
+/-- The inverse of `μₙ^{⊗h} = ℤ/n(h)` sends a pure tensor over `ℤ/n` to the same pure tensor over
+`ℤ`. -/
+@[simp]
+theorem tensorPowerTateTwistEquiv_symm_tensorPowerEquiv_tprod (hh : h ≠ 0)
+    (x : Fin h → KummerCoeff K n) :
+    (tensorPowerTateTwistEquiv K n hh).symm
+      (tensorPowerEquiv (ZMod n) (KummerCoeff K n) h (PiTensorProduct.tprod (ZMod n) x)) =
+        DiagonalTensorPower.tprod x := by
+  rw [AddEquiv.symm_apply_eq, tensorPowerTateTwistEquiv_apply, tensorPowerToTateTwist_tprod]
+
+/-- The inverse of `μₙ^{⊗h} = ℤ/n(h)` is equivariant. -/
+@[simp]
+theorem tensorPowerTateTwistEquiv_symm_smul (hh : h ≠ 0) (g : AbsoluteGaloisGroup K)
+    (x : FiniteTateTwist K n h) :
+    (tensorPowerTateTwistEquiv K n hh).symm (g • x) =
+      g • (tensorPowerTateTwistEquiv K n hh).symm x := by
+  rw [AddEquiv.symm_apply_eq, tensorPowerTateTwistEquiv_apply, tensorPowerToTateTwist_smul,
+    ← tensorPowerTateTwistEquiv_apply hh, AddEquiv.apply_symm_apply]
+
+/-- For `h ≠ 0`, the map `μₙ^{⊗h} → ℤ/n(h)` is bijective. -/
+theorem tensorPowerToTateTwist_bijective (hh : h ≠ 0) :
+    Function.Bijective (tensorPowerToTateTwist K n h) := by
+  simpa only [funext (tensorPowerTateTwistEquiv_apply hh)] using
+    (tensorPowerTateTwistEquiv K n hh).bijective
 
 end TensorPower
 
