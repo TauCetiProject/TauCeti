@@ -129,7 +129,7 @@ theorem exists_mul_eq_zero (hψ : IsDyadicPartition ψ) (hψ' : IsDyadicPartitio
   rw [mul_comm]
   exact h₂ _ (le_max_right _ _) k j h ξ
 
-/-- **Two dyadic partitions differ only at nearby indices.** Each piece `ψⱼ` of a dyadic partition
+/-- **Two dyadic partitions interact only at nearby indices.** Each piece `ψⱼ` of a dyadic partition
 is the sum of its products `ψⱼ ψ'ₖ` with the pieces of another one of index
 `j - L ≤ k < j + L`. -/
 theorem exists_eq_sum_Ico_mul (hψ : IsDyadicPartition ψ) (hψ' : IsDyadicPartition ψ') :

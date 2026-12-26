@@ -96,20 +96,8 @@ theorem IsDyadicPartition.exists_lp_eq_smul_and_norm_le (hψ : IsDyadicPartition
   obtain ⟨K, L, hK, hKL⟩ := hψ.exists_smul_eq_and_norm_le (F := F) hψ' s
   refine ⟨K * (2 * L), by positivity, fun {p q} _ _ {u} v hv ↦ ?_⟩
   obtain ⟨f', hf', hle⟩ := hKL (fun k ↦ v k) hv
-  -- The window sums of the norms of the entries of `v`, as an element of `ℓ^q`.
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm v) L
-  have hle' (j : ℕ) : ‖f' j‖ ≤ (K • w) j := by
-    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
-    simpa only [lp.coe_toNorm] using hle j
-  set v' : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q := ⟨f', (lp.memℓp (K • w)).mono hle'⟩
-  have hv' (j : ℕ) : v' j = f' j := rfl
-  refine ⟨v', fun j ↦ by rw [hv', hf'], ?_⟩
-  calc ‖v'‖ ≤ ‖K • w‖ :=
-        lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
-          rw [hv']; exact (hle' j).trans (Real.le_norm_self _)
-    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
-    _ ≤ K * (2 * L * ‖lp.toNorm v‖) := by gcongr
-    _ = K * (2 * L) * ‖v‖ := by rw [lp.norm_toNorm, mul_assoc K]
+  obtain ⟨v', hv', hv'n⟩ := lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add hK v hle
+  exact ⟨v', fun j ↦ by rw [hv', hf'], hv'n⟩
 
 end TauCeti
 
@@ -139,24 +127,31 @@ private theorem lp_ext {v w : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q
     (h : ∀ j, (v j : 𝓢'(E, F)) = w j) : v = w :=
   lp.ext (funext fun j ↦ Lp.toTemperedDistribution_injective (h j))
 
-/-- The weighted blocks for a dyadic partition, as a linear map. -/
+/-- The weighted blocks for a dyadic partition, as a linear map: the linear map
+`u ↦ (2^{js} ψⱼ(D) u)ⱼ` into sequences of tempered distributions, factored through the injective
+inclusion of `ℓ^q(ℕ, Lᵖ)`. -/
 private def weightedDyadicBlocksₗ (hψ : IsDyadicPartition ψ) :
-    BesovSpace F φ s p q →ₗ[ℂ] lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q where
-  toFun u := (exists_lp_eq_smul hψ u).choose
-  map_add' u v := lp_ext fun j ↦ by
-    rw [FunLike.coe_add, Pi.add_apply, Lp.toTemperedDistribution_add,
-      (exists_lp_eq_smul hψ (u + v)).choose_spec, (exists_lp_eq_smul hψ u).choose_spec,
-      (exists_lp_eq_smul hψ v).choose_spec, toDistr_add, map_add, smul_add]
-  map_smul' c u := lp_ext fun j ↦ by
-    rw [FunLike.coe_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul,
-      (exists_lp_eq_smul hψ (c • u)).choose_spec, (exists_lp_eq_smul hψ u).choose_spec,
-      toDistr_smul, map_smul, RingHom.id_apply, smul_comm]
+    BesovSpace F φ s p q →ₗ[ℂ] lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q :=
+  LinearMap.codRestrictOfInjective
+    (LinearMap.pi fun j : ℕ ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
+      ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ
+        (toDistrCLM F φ s p q).toLinearMap))
+    (LinearMap.pi fun j : ℕ ↦ (Lp.toTemperedDistributionCLM F volume p).toLinearMap ∘ₗ
+      lp.evalₗ (𝕜 := ℂ) (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j)
+    (fun _ _ h ↦ lp_ext fun j ↦ congrFun h j)
+    fun u ↦ (exists_lp_eq_smul hψ u).imp fun _ hv ↦ funext fun j ↦ by simpa using hv j
 
 private theorem coe_weightedDyadicBlocksₗ_apply (hψ : IsDyadicPartition ψ)
     (u : BesovSpace F φ s p q) (j : ℕ) :
     (weightedDyadicBlocksₗ hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
       fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr :=
-  (exists_lp_eq_smul hψ u).choose_spec j
+by
+  unfold weightedDyadicBlocksₗ
+  -- Name the side conditions of the definition, so that they determine the two linear maps.
+  generalize_proofs
+  have h := congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _ (by assumption)
+    (by assumption) u) j
+  exact h.trans (by simp)
 
 private theorem exists_norm_weightedDyadicBlocksₗ_le (hψ : IsDyadicPartition ψ)
     (φ : ContDiffBump (0 : E)) (s : ℝ) :
