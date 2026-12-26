@@ -464,29 +464,19 @@ variable {A G}
 /-- The action of the smooth centre `Z(G, A)` on a smooth representation `V`, as a homomorphism of
 `A`-algebras to the `A`-linear endomorphisms of `V`. -/
 noncomputable def centerActionHom (V : SmoothRep.{w} A G) :
-    SmoothCenter.{w} A G →ₐ[A] Module.End A V.obj where
-  toFun z := (z.app V).hom.hom.toLinearMap
-  map_one' := by
-    ext x
-    simp [CatCenter.app_one]
-  map_mul' y z := by
-    ext x
-    simp [CatCenter.mul_app']
-  map_zero' := by
-    ext
-    simp [CatCenter.app_zero]
-  map_add' y z := by
-    ext x
-    simp [CatCenter.app_add, add_hom, Rep.add_hom]
-  commutes' a := by
-    ext x
-    simp
+    SmoothCenter.{w} A G →ₐ[A] Module.End A V.obj :=
+  let F := (isSmoothProperty.{w} A G).ι ⋙ forget₂ (Rep.{w} A G) (ModuleCat.{w} A)
+  AlgHom.comp { (ModuleCat.endRingEquiv (F.obj V)).toRingHom with commutes' _ := rfl }
+    ((F.mapEndAlgHom A V).comp (CatCenter.appAlgHom A V))
 
 /-- The action of a central element `z` on `V` is the component of `z` at `V`. -/
 @[simp]
 theorem centerActionHom_apply (V : SmoothRep.{w} A G) (z : SmoothCenter.{w} A G) (x : V.obj) :
-    V.centerActionHom z x = (z.app V).hom.hom x :=
-  (rfl)
+    V.centerActionHom z x = (z.app V).hom.hom x := by
+  let F := (isSmoothProperty.{w} A G).ι ⋙ forget₂ (Rep.{w} A G) (ModuleCat.{w} A)
+  have h := F.mapEndAlgHom_asHom A V (CatCenter.appAlgHom A V z)
+  rw [CatCenter.appAlgHom_asHom] at h
+  exact congr(ModuleCat.Hom.hom $h x)
 
 /-- A central element that vanishes on `V` vanishes on every subrepresentation of `V`. -/
 theorem centerActionHom_eq_zero_of_injective {W V : SmoothRep.{w} A G} (f : W ⟶ V)
