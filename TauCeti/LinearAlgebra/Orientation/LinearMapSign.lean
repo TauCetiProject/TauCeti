@@ -38,6 +38,8 @@ carrying `o` to `o'`, `-1` when it is an isomorphism not carrying `o` to `o'` (t
 * `Orientation.linearMapSign_prod_comp_left`, `Orientation.linearMapSign_prod_comp_right`: if one
   component of a map to a product factors through an isomorphism, the sign of the isomorphism
   splits off.
+* `Orientation.linearMapSign_prodAssoc_comp`: reassociating a triple product does not change the
+  sign.
 * `Orientation.linearMapSign_comp_of_det_pos`: composing with an endomorphism of the target of
   positive determinant does not change the sign; `Orientation.linearMapSign_prod_smul_smul_of_pos`:
   neither do positive multiples of the components of a map to a product.
@@ -266,6 +268,10 @@ theorem linearMapSign_prod_smul_smul_of_pos {U : Type*} [AddCommGroup U] [Module
     rw [LinearMap.det_prodMap, LinearMap.det_smul, LinearMap.det_smul, LinearMap.det_id,
       LinearMap.det_id]
     positivity
+  have hL : (a • L).prod (b • L') =
+      ((a • LinearMap.id : W →ₗ[R] W).prodMap (b • LinearMap.id : U →ₗ[R] U)) ∘ₗ L.prod L' :=
+    LinearMap.ext fun _ ↦ by simp
+  rw [hL]
   exact linearMapSign_comp_of_det_pos (o := o) (o' := o'') (L := L.prod L') hι h
 
 section Prod
@@ -339,6 +345,27 @@ theorem linearMapSign_prod_comp_left {k m' : ℕ} (o : Orientation R V (Fin k))
     (L := L.prod L') (by rw [Fintype.card_fin, finrank_prod, hE, hF])
     (L' := B.prodMap LinearMap.id) (Prod.map_bijective.2 ⟨hB, bijective_id⟩)
   rwa [linearMapSign_prodMap, linearMapSign_id, mul_one] at h
+
+/-- **The sign is unchanged by reassociating a triple product**: the sign of a map
+`L : V → (E × F) × G` for the product orientation `(o₁ × o₂) × o₃` is that of `L` followed by the
+reassociation `(E × F) × G ≃ E × (F × G)`, for the product orientation `o₁ × (o₂ × o₃)`. The index
+types of the product orientations are recast to that of `o`. -/
+theorem linearMapSign_prodAssoc_comp {G : Type*} [AddCommGroup G] [Module R G]
+    [FiniteDimensional R G] {k p : ℕ}
+    (o : Orientation R V (Fin k)) (o₁ : Orientation R E (Fin m)) (o₂ : Orientation R F (Fin n))
+    (o₃ : Orientation R G (Fin p)) (hE : finrank R E = m) (hF : finrank R F = n)
+    (hG : finrank R G = p) (hk : m + (n + p) = k) (L : V →ₗ[R] (E × F) × G) :
+    linearMapSign o (reindex R _ (finCongr hk)
+        (o₁.prod (o₂.prod o₃ hF hG) hE (by rw [finrank_prod, hF, hG])))
+        ((LinearEquiv.prodAssoc R E F G).toLinearMap ∘ₗ L) =
+      linearMapSign o (reindex R _ (finCongr ((add_assoc m n p).trans hk))
+        ((o₁.prod o₂ hE hF).prod o₃ (by rw [finrank_prod, hE, hF]) hG)) L := by
+  have h := linearMapSign_map_map (o := o)
+    (o' := reindex R _ (finCongr ((add_assoc m n p).trans hk))
+      ((o₁.prod o₂ hE hF).prod o₃ (by rw [finrank_prod, hE, hF]) hG)) (L := L)
+    (LinearEquiv.refl R V) (LinearEquiv.prodAssoc R E F G)
+    (L' := (LinearEquiv.prodAssoc R E F G).toLinearMap ∘ₗ L) fun _ ↦ rfl
+  rwa [map_refl, map_reindex, map_prodAssoc_prod, reindex_finCongr_reindex_finCongr] at h
 
 end Prod
 

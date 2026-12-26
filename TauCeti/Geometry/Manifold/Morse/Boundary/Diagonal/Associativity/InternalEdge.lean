@@ -13,6 +13,7 @@ import TauCeti.Data.Set.Card
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.YSliceOrientation
 import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.TargetBroken
+import TauCeti.Topology.Separation.Finsum
 
 /-!
 # Signs of metric flow trees with a long internal edge
@@ -97,124 +98,6 @@ open Filter Function Module Set
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti
-
-/-! ### Signs of maps to a product, one component of which factors in the limit -/
-
-section LinearAlgebra
-
-variable {V F G F' G' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] {k m m' n n' : ℕ}
-  {ι : Type*} {l : Filter ι} {c : ι → ℝ}
-
-/-- If `Aₙ → A` and `cₙ Bₙ → B ∘ A'` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
-`(Aₙ, Bₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
-private theorem eventually_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k))
-    (o₁ : Orientation ℝ F (Fin m)) (oₑ : Orientation ℝ G (Fin n)) (o' : Orientation ℝ G' (Fin n'))
-    (hV : finrank ℝ V = k) (hF : finrank ℝ F = m) (hG : finrank ℝ G = n)
-    (hG' : finrank ℝ G' = n') (hk : m + n = k) (hn : n' = n) (hk' : m + n' = k) {A : V →L[ℝ] F}
-    {A' : V →L[ℝ] G} {B : G →L[ℝ] G'} (hA : Bijective (A.prod A')) (hB : Bijective B)
-    {Aₙ : ι → V →L[ℝ] F} {Bₙ : ι → V →L[ℝ] G'} (hc : ∀ i, 0 < c i) (hAₙ : Tendsto Aₙ l (𝓝 A))
-    (hBₙ : Tendsto (fun i ↦ c i • Bₙ i) l (𝓝 (B.comp A'))) :
-    ∀ᶠ i in l, Bijective ((Aₙ i).prod (Bₙ i)) ∧
-      o.linearMapSign (Orientation.reindex ℝ _ (finCongr hk') (o₁.prod o' hF hG'))
-          ((Aₙ i).prod (Bₙ i)).toLinearMap =
-        o.linearMapSign (Orientation.reindex ℝ _ (finCongr hk) (o₁.prod oₑ hF hG))
-            (A.prod A').toLinearMap *
-          oₑ.linearMapSign (Orientation.reindex ℝ _ (finCongr hn) o') B.toLinearMap := by
-  have hb : Bijective (A.prod (B.comp A')) :=
-    (Prod.map_bijective.2 ⟨bijective_id, hB⟩).comp hA
-  filter_upwards [Orientation.eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
-    (by rw [Fintype.card_fin, hV]) o
-    (Orientation.reindex ℝ _ (finCongr hk') (o₁.prod o' hF hG')) hb (a := fun _ ↦ 1)
-    (fun _ ↦ one_pos) hc (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
-      (Tendsto.prodMk_nhds (by simpa only [one_smul] using hAₙ) hBₙ))] with i ⟨hi, hsign⟩
-  exact ⟨hi, hsign.trans (Orientation.linearMapSign_prod_comp_right o o₁ oₑ o' hF hG hG' hk hn
-    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
-
-/-- If `Aₙ → A'` and `cₙ Bₙ → B ∘ A` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
-`(Bₙ, Aₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
-private theorem eventually_linearMapSign_prod_eq_mul_left (o : Orientation ℝ V (Fin k))
-    (oₑ : Orientation ℝ F (Fin m)) (o' : Orientation ℝ F' (Fin m')) (o₃ : Orientation ℝ G (Fin n))
-    (hV : finrank ℝ V = k) (hF : finrank ℝ F = m) (hF' : finrank ℝ F' = m')
-    (hG : finrank ℝ G = n) (hk : m + n = k) (hm : m' = m) (hk' : m' + n = k) {A : V →L[ℝ] F}
-    {A' : V →L[ℝ] G} {B : F →L[ℝ] F'} (hA : Bijective (A.prod A')) (hB : Bijective B)
-    {Aₙ : ι → V →L[ℝ] G} {Bₙ : ι → V →L[ℝ] F'} (hc : ∀ i, 0 < c i) (hAₙ : Tendsto Aₙ l (𝓝 A'))
-    (hBₙ : Tendsto (fun i ↦ c i • Bₙ i) l (𝓝 (B.comp A))) :
-    ∀ᶠ i in l, Bijective ((Bₙ i).prod (Aₙ i)) ∧
-      o.linearMapSign (Orientation.reindex ℝ _ (finCongr hk') (o'.prod o₃ hF' hG))
-          ((Bₙ i).prod (Aₙ i)).toLinearMap =
-        o.linearMapSign (Orientation.reindex ℝ _ (finCongr hk) (oₑ.prod o₃ hF hG))
-            (A.prod A').toLinearMap *
-          oₑ.linearMapSign (Orientation.reindex ℝ _ (finCongr hm) o') B.toLinearMap := by
-  have hb : Bijective ((B.comp A).prod A') :=
-    (Prod.map_bijective.2 ⟨hB, bijective_id⟩).comp hA
-  filter_upwards [Orientation.eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
-    (by rw [Fintype.card_fin, hV]) o
-    (Orientation.reindex ℝ _ (finCongr hk') (o'.prod o₃ hF' hG)) hb (b := fun _ ↦ 1) hc
-    (fun _ ↦ one_pos) (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
-      (Tendsto.prodMk_nhds hBₙ (by simpa only [one_smul] using hAₙ)))] with i ⟨hi, hsign⟩
-  exact ⟨hi, hsign.trans (Orientation.linearMapSign_prod_comp_left o oₑ o' o₃ hF hF' hG hk hm
-    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
-
-omit [FiniteDimensional ℝ V] in
-/-- The sign of a map to a triple product is that of the map reassociated to the left. -/
-private theorem linearMapSign_prodAssoc_comp (o : Orientation ℝ V (Fin k))
-    (o₁ : Orientation ℝ F (Fin m)) (o₂ : Orientation ℝ F' (Fin m')) (o₃ : Orientation ℝ G (Fin n))
-    (hF : finrank ℝ F = m) (hF' : finrank ℝ F' = m') (hG : finrank ℝ G = n)
-    (h₁₂ : finrank ℝ (F × F') = m + m') (h₂₃ : finrank ℝ (F' × G) = m' + n)
-    (hk : m + (m' + n) = k) (hk' : m + m' + n = k) (L : V →ₗ[ℝ] (F × F') × G) :
-    o.linearMapSign (Orientation.reindex ℝ _ (finCongr hk) (o₁.prod (o₂.prod o₃ hF' hG) hF h₂₃))
-        ((LinearEquiv.prodAssoc ℝ F F' G).toLinearMap ∘ₗ L) =
-      o.linearMapSign
-        (Orientation.reindex ℝ _ (finCongr hk') ((o₁.prod o₂ hF hF').prod o₃ h₁₂ hG)) L := by
-  have h := Orientation.linearMapSign_map_map (o := o)
-    (o' := Orientation.reindex ℝ _ (finCongr hk') ((o₁.prod o₂ hF hF').prod o₃ h₁₂ hG)) (L := L)
-    (LinearEquiv.refl ℝ V) (LinearEquiv.prodAssoc ℝ F F' G)
-    (L' := (LinearEquiv.prodAssoc ℝ F F' G).toLinearMap ∘ₗ L) fun _ ↦ rfl
-  rwa [Orientation.map_refl, Orientation.map_reindex, Orientation.map_prodAssoc_prod,
-    Orientation.reindex_finCongr_reindex_finCongr] at h
-
-end LinearAlgebra
-
-/-! ### Sums over the glued trees -/
-
-/-- **Sums over sets glued at finitely many limits.** Let the points `v` of sets `S t` be read
-through maps `j t` to a Hausdorff space, and let `R` be a finite set of indices `b` with distinct
-points `x b`. Suppose that `j t (u t) → x b` for some `u`, and near `x b` the only point of `S t`
-is `u t`, where `F t` has the value `G b`; and that for all large `t` every point of `S t` is near
-some `x b`. Then for all large `t` the sum of `F t` over `S t` is the sum of `G` over `R`. -/
-private theorem eventually_finsum_mem_eq_finsum_mem_of_glue {α β γ Z A : Type*}
-    [Nonempty γ] [TopologicalSpace Z] [T2Space Z] [AddCommMonoid A] {l : Filter α} {R : Set β}
-    (hR : R.Finite) {x : β → Z} (hx : InjOn x R) {S : α → Set γ} {j : α → γ → Z}
-    {F : α → γ → A} {G : β → A}
-    (hglue : ∀ b ∈ R, ∃ u : α → γ, Tendsto (fun t ↦ j t (u t)) l (𝓝 (x b)) ∧
-      (∃ N ∈ 𝓝 (x b), ∀ᶠ t in l, {v | v ∈ S t ∧ j t v ∈ N} = {u t}) ∧ ∀ᶠ t in l, F t (u t) = G b)
-    (hcover : ∀ W : β → Set Z, (∀ b ∈ R, W b ∈ 𝓝 (x b)) →
-      ∀ᶠ t in l, ∀ v ∈ S t, ∃ b ∈ R, j t v ∈ W b) :
-    ∀ᶠ t in l, ∑ᶠ v ∈ S t, F t v = ∑ᶠ b ∈ R, G b := by
-  choose! u hu hN hF using hglue
-  choose! N hN hsing using hN
-  -- Separate the limit points by disjoint open sets.
-  obtain ⟨O, hO, hOdisj⟩ := (hR.image x).t2_separation
-  have hOx (b : β) : O (x b) ∈ 𝓝 (x b) := (hO _).2.mem_nhds (hO _).1
-  filter_upwards [hR.eventually_all.2 hsing, hR.eventually_all.2 hF,
-    hR.eventually_all.2 fun b hb ↦ (hu b hb).eventually_mem (hOx b), hcover N hN]
-    with t hs hFt hOt hc
-  have hmem (b : β) (hb : b ∈ R) : u b t ∈ S t :=
-    (show u b t ∈ {v | v ∈ S t ∧ j t v ∈ N b} from hs b hb ▸ mem_singleton _).1
-  refine (finsum_mem_eq_of_bijOn (fun b ↦ u b t) ⟨hmem, fun b hb b' hb' h ↦ ?_, fun v hv ↦ ?_⟩
-    fun b hb ↦ (hFt b hb).symm).symm
-  · by_contra hne
-    refine Set.disjoint_left.1 (hOdisj (mem_image_of_mem x hb) (mem_image_of_mem x hb')
-      (hx.ne hb hb' hne)) (hOt b hb) ?_
-    rw [show u b t = u b' t from h]
-    exact hOt b' hb'
-  · obtain ⟨b, hb, hbN⟩ := hc v hv
-    have hv' : v ∈ ({u b t} : Set γ) := hs b hb ▸ ⟨hv, hbN⟩
-    exact ⟨b, hb, (mem_singleton_iff.1 hv').symm⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
@@ -386,10 +269,10 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop {φe : MorseC
   have hbv := hR.bijective_morseYComparison hφp hφq hφe hf₀ hpe hv
   have hbw := hR'.bijective_morseYComparison hφe hφr hφs hg' her hw
   rw [morseYComparison_eq_prod] at hbv
-  filter_upwards [eventually_linearMapSign_prod_eq_mul_right o₀ o₁ oₑ
+  filter_upwards [Orientation.eventually_linearMapSign_prod_eq_mul_right o₀ o₁ oₑ
     (o₂.prod o₃ φr.finrank_negativeWeight_fun φs.finrank_negativeWeight_fun)
-    φp.finrank_negativeWeight_fun φq.finrank_negativeWeight_fun φe.finrank_negativeWeight_fun
-    (φr.finrank_negativeWeight_fun_prod φs) hpe.symm her.symm (Nat.add_left_cancel hk).symm hbv hbw
+    φq.finrank_negativeWeight_fun φe.finrank_negativeWeight_fun
+    (φr.finrank_negativeWeight_fun_prod φs) hpe.symm her.symm hbv hbw
     (fun n ↦ Real.exp_pos (-(x n).1)) hA hB, hx₀] with n ⟨hn, hsign⟩ hn₀
   rw [morseTreeFixedLengthSign_def, morseTreeComparison_comp_inr_of_nonneg hn₀, morseYSign_def,
     morseYSign_def, morseYComparison_eq_prod]
@@ -449,15 +332,15 @@ theorem eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot {φe : MorseC
   have hbv := hL.bijective_morseYComparison hφp hφe hφs hf₀ hpe hv
   have hbw := hL'.bijective_morseYComparison hφe hφq hφr hg heq hw
   rw [morseYComparison_eq_prod] at hbv
-  filter_upwards [eventually_linearMapSign_prod_eq_mul_left o₀ oₑ
+  filter_upwards [Orientation.eventually_linearMapSign_prod_eq_mul_left o₀ oₑ
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) o₃
-    φp.finrank_negativeWeight_fun φe.finrank_negativeWeight_fun
-    (φq.finrank_negativeWeight_fun_prod φr) φs.finrank_negativeWeight_fun hpe.symm heq.symm
-    (by omega) hbv hbw (fun n ↦ Real.exp_pos (- -(x n).1)) hA hB, hx₀] with n ⟨hn, hsign⟩ hn₀
+    φe.finrank_negativeWeight_fun (φq.finrank_negativeWeight_fun_prod φr)
+    φs.finrank_negativeWeight_fun hpe.symm heq.symm hbv hbw (fun n ↦ Real.exp_pos (- -(x n).1)) hA
+    hB, hx₀] with n ⟨hn, hsign⟩ hn₀
   rw [morseTreeFixedLengthSign_def, morseTreeComparison_comp_inr_of_neg hn₀, morseYSign_def,
     morseYSign_def, morseYComparison_eq_prod]
   exact ⟨(LinearEquiv.prodAssoc ℝ _ _ _).bijective.comp hn,
-    (linearMapSign_prodAssoc_comp o₀ o₁ o₂ o₃ _ _ _ _ _ _ _ _).trans hsign⟩
+    (Orientation.linearMapSign_prodAssoc_comp o₀ o₁ o₂ o₃ _ _ _ _ _).trans hsign⟩
 
 end Sign
 
@@ -662,7 +545,7 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atTop (𝔬ₑ : MorseOri
   obtain ⟨hpe, her, hv, hw⟩ := mem_morseRightBrokenTreeSet.1 hb
   refine ⟨u, hu.prodMk_nhds hu', ⟨Nv ×ˢ Nw, prod_mem_nhds hNv hNw, hsing⟩, ?_⟩
   have hmem : ∀ᶠ t in atTop, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
-    hsing.mono fun t ht ↦ (ht.symm ▸ mem_singleton (u t) : u t ∈ {u' | _ ∧ _}).1
+    hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseRightBrokenTreeSign_of_morseIndex_eq hpe her]
   exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atTop (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)
@@ -705,7 +588,7 @@ theorem eventually_finsum_mem_morseTreeFixedLengthSign_atBot (𝔬ₑ : MorseOri
   obtain ⟨hpe, heq, hv, hw⟩ := mem_morseLeftBrokenTreeSet.1 hb
   refine ⟨u, hu.prodMk_nhds hu', ⟨Nv ×ˢ Nw, prod_mem_nhds hNv hNw, hsing⟩, ?_⟩
   have hmem : ∀ᶠ t in atBot, (t, u t) ∈ hX₀.morseTreeSlice hX₁ hX₂ hX₃ hY hY' p q r s :=
-    hsing.mono fun t ht ↦ (ht.symm ▸ mem_singleton (u t) : u t ∈ {u' | _ ∧ _}).1
+    hsing.mono fun t ht ↦ (eq_singleton_iff_unique_mem.1 ht).1.1
   rw [morseLeftBrokenTreeSign_of_morseIndex_eq hpe heq]
   exact (eventually_bijective_and_morseTreeFixedLengthSign_eq_atBot (𝔬₀.coord_mfderiv_chart p)
     (𝔬₁.coord_mfderiv_chart q) (𝔬₂.coord_mfderiv_chart r) (𝔬₃.coord_mfderiv_chart s)

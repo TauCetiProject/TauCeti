@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Module.Orientation
 
 /-!
@@ -37,6 +38,8 @@ open Filter Function Module
 open scoped Topology
 
 namespace Orientation
+
+section LocallyConstant
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℝ F] {ι : Type*} [Fintype ι]
@@ -91,5 +94,78 @@ theorem eventually_bijective_and_linearMapSign_prod_eq_of_tendsto {G : Type*}
   rw [← hsign]
   exact (linearMapSign_prod_smul_smul_of_pos
     (hι.trans (LinearEquiv.ofBijective L₀.toLinearMap hL₀).finrank_eq) (ha n) (hb n)).symm
+
+end LocallyConstant
+
+/-! ### Maps to a product one component of which factors in the limit -/
+
+section Factor
+
+variable {V F G F' G' : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  [NormedAddCommGroup G'] [NormedSpace ℝ G'] [FiniteDimensional ℝ G'] {k m m' n n' : ℕ}
+  {ι : Type*} {l : Filter ι} {c : ι → ℝ}
+
+/-- If `Aₙ → A` and `cₙ Bₙ → B ∘ A'` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
+`(Aₙ, Bₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
+theorem eventually_linearMapSign_prod_eq_mul_right (o : Orientation ℝ V (Fin k))
+    (o₁ : Orientation ℝ F (Fin m)) (oₑ : Orientation ℝ G (Fin n)) (o' : Orientation ℝ G' (Fin n'))
+    (hF : finrank ℝ F = m) (hG : finrank ℝ G = n) (hG' : finrank ℝ G' = n') (hk : m + n = k)
+    (hn : n' = n) {A : V →L[ℝ] F} {A' : V →L[ℝ] G} {B : G →L[ℝ] G'} (hA : Bijective (A.prod A'))
+    (hB : Bijective B)
+    {Aₙ : ι → V →L[ℝ] F} {Bₙ : ι → V →L[ℝ] G'} (hc : ∀ i, 0 < c i) (hAₙ : Tendsto Aₙ l (𝓝 A))
+    (hBₙ : Tendsto (fun i ↦ c i • Bₙ i) l (𝓝 (B.comp A'))) :
+    ∀ᶠ i in l, Bijective ((Aₙ i).prod (Bₙ i)) ∧
+      o.linearMapSign (reindex ℝ _ (finCongr ((congrArg (m + ·) hn).trans hk))
+          (o₁.prod o' hF hG')) ((Aₙ i).prod (Bₙ i)).toLinearMap =
+        o.linearMapSign (reindex ℝ _ (finCongr hk) (o₁.prod oₑ hF hG))
+            (A.prod A').toLinearMap *
+          oₑ.linearMapSign (reindex ℝ _ (finCongr hn) o') B.toLinearMap := by
+  have := FiniteDimensional.of_injective (A.prod A').toLinearMap hA.1
+  have hV : finrank ℝ V = k := (LinearEquiv.ofBijective (A.prod A').toLinearMap hA).finrank_eq.trans
+    (by rw [finrank_prod, hF, hG, hk])
+  have hb : Bijective (A.prod (B.comp A')) :=
+    (Prod.map_bijective.2 ⟨bijective_id, hB⟩).comp hA
+  filter_upwards [eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
+    (by rw [Fintype.card_fin, hV]) o
+    (reindex ℝ _ (finCongr ((congrArg (m + ·) hn).trans hk)) (o₁.prod o' hF hG')) hb
+    (a := fun _ ↦ 1) (fun _ ↦ one_pos) hc
+    (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
+      (Tendsto.prodMk_nhds (by simpa only [one_smul] using hAₙ) hBₙ))] with i ⟨hi, hsign⟩
+  exact ⟨hi, hsign.trans (linearMapSign_prod_comp_right o o₁ oₑ o' hF hG hG' hk hn
+    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
+
+/-- If `Aₙ → A'` and `cₙ Bₙ → B ∘ A` with `cₙ > 0`, and `(A, A')` and `B` are isomorphisms, then
+`(Bₙ, Aₙ)` is eventually an isomorphism, with the product of the signs of `(A, A')` and `B`. -/
+theorem eventually_linearMapSign_prod_eq_mul_left (o : Orientation ℝ V (Fin k))
+    (oₑ : Orientation ℝ F (Fin m)) (o' : Orientation ℝ F' (Fin m')) (o₃ : Orientation ℝ G (Fin n))
+    (hF : finrank ℝ F = m) (hF' : finrank ℝ F' = m') (hG : finrank ℝ G = n) (hk : m + n = k)
+    (hm : m' = m) {A : V →L[ℝ] F} {A' : V →L[ℝ] G} {B : F →L[ℝ] F'} (hA : Bijective (A.prod A'))
+    (hB : Bijective B)
+    {Aₙ : ι → V →L[ℝ] G} {Bₙ : ι → V →L[ℝ] F'} (hc : ∀ i, 0 < c i) (hAₙ : Tendsto Aₙ l (𝓝 A'))
+    (hBₙ : Tendsto (fun i ↦ c i • Bₙ i) l (𝓝 (B.comp A))) :
+    ∀ᶠ i in l, Bijective ((Bₙ i).prod (Aₙ i)) ∧
+      o.linearMapSign (reindex ℝ _ (finCongr ((congrArg (· + n) hm).trans hk))
+          (o'.prod o₃ hF' hG)) ((Bₙ i).prod (Aₙ i)).toLinearMap =
+        o.linearMapSign (reindex ℝ _ (finCongr hk) (oₑ.prod o₃ hF hG))
+            (A.prod A').toLinearMap *
+          oₑ.linearMapSign (reindex ℝ _ (finCongr hm) o') B.toLinearMap := by
+  have := FiniteDimensional.of_injective (A.prod A').toLinearMap hA.1
+  have hV : finrank ℝ V = k := (LinearEquiv.ofBijective (A.prod A').toLinearMap hA).finrank_eq.trans
+    (by rw [finrank_prod, hF, hG, hk])
+  have hb : Bijective ((B.comp A).prod A') :=
+    (Prod.map_bijective.2 ⟨hB, bijective_id⟩).comp hA
+  filter_upwards [eventually_bijective_and_linearMapSign_prod_eq_of_tendsto
+    (by rw [Fintype.card_fin, hV]) o
+    (reindex ℝ _ (finCongr ((congrArg (· + n) hm).trans hk)) (o'.prod o₃ hF' hG)) hb
+    (b := fun _ ↦ 1) hc (fun _ ↦ one_pos)
+    (((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp
+      (Tendsto.prodMk_nhds hBₙ (by simpa only [one_smul] using hAₙ)))] with i ⟨hi, hsign⟩
+  exact ⟨hi, hsign.trans (linearMapSign_prod_comp_left o oₑ o' o₃ hF hF' hG hk hm
+    A.toLinearMap A'.toLinearMap (B := B.toLinearMap) hB)⟩
+
+end Factor
 
 end Orientation
