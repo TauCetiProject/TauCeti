@@ -194,49 +194,29 @@ private theorem exists_isCountablyGeneratedElement_sup_eq {A D : α} (hN : IsCom
   have h := hD.sup_inf_of_disjoint hXY (le_sup_right.trans hXYB)
   rwa [inf_eq_right.2 hXDY] at h
 
-variable (M) in
-/-- The partial supremum `M_J = ⨆ k ∈ J, M k` of the family `M` over a set `J` of indices. -/
-private def partialSup (J : Set κ) : α :=
-  ⨆ k ∈ J, M k
-
-omit [IsModularLattice α] [IsCompactlyGenerated α] in
-private theorem partialSup_mono {J K : Set κ} (h : J ⊆ K) : partialSup M J ≤ partialSup M K :=
-  biSup_mono fun _ hk ↦ h hk
-
-omit [IsModularLattice α] [IsCompactlyGenerated α] in
-private theorem partialSup_union (J K : Set κ) :
-    partialSup M (J ∪ K) = partialSup M J ⊔ partialSup M K :=
-  iSup_union
-
-omit [IsModularLattice α] [IsCompactlyGenerated α] in
-private theorem partialSup_iUnion {ι : Sort*} (J : ι → Set κ) :
-    partialSup M (⋃ i, J i) = ⨆ i, partialSup M (J i) :=
-  iSup_iUnion _ _
-
 variable (M N N') in
 /-- The pairs `(J, t)` in the Zorn's lemma argument: the partial supremum `M_J` splits along `N` and
 `N'`, and `t` is an independent set of countably generated elements with supremum `M_J ⊓ N`. -/
 private def IsSplitPair (p : Set κ × Set α) : Prop :=
-  partialSup M p.1 ≤ partialSup M p.1 ⊓ N ⊔ partialSup M p.1 ⊓ N' ∧ sSupIndep p.2 ∧
-    sSup p.2 = partialSup M p.1 ⊓ N ∧ ∀ x ∈ p.2, IsCountablyGeneratedElement x
+  ⨆ k ∈ p.1, M k ≤ (⨆ k ∈ p.1, M k) ⊓ N ⊔ (⨆ k ∈ p.1, M k) ⊓ N' ∧ sSupIndep p.2 ∧
+    sSup p.2 = (⨆ k ∈ p.1, M k) ⊓ N ∧ ∀ x ∈ p.2, IsCountablyGeneratedElement x
 
 omit [IsModularLattice α] in
 /-- A chain of split pairs has an upper bound, its componentwise union. -/
 private theorem exists_isSplitPair_upperBound {c : Set (Set κ × Set α)}
     (hcS : c ⊆ {p | IsSplitPair M N N' p}) (hc : IsChain (· ≤ ·) c) :
     ∃ ub, IsSplitPair M N N' ub ∧ ∀ z ∈ c, z ≤ ub := by
-  have hdir₁ : Directed (· ≤ ·) fun p : c ↦ partialSup M p.val.1 := fun p q ↦ by
-    rcases hc.total p.property q.property with h | h
-    exacts [⟨q, partialSup_mono h.1, le_rfl⟩, ⟨p, le_rfl, partialSup_mono h.1⟩]
-  have hdir₂ : Directed (· ⊆ ·) fun p : c ↦ p.val.2 := fun p q ↦ by
-    rcases hc.total p.property q.property with h | h
-    exacts [⟨q, h.2, subset_rfl⟩, ⟨p, subset_rfl, h.2⟩]
+  have hdir₁ : Directed (· ≤ ·) fun p : c ↦ ⨆ k ∈ p.val.1, M k :=
+    hc.directedOn.directed_val.mono_comp (g := fun p : Set κ × Set α ↦ ⨆ k ∈ p.1, M k) _
+      fun _ _ h ↦ biSup_mono fun _ hk ↦ h.1 hk
+  have hdir₂ : Directed (· ⊆ ·) fun p : c ↦ p.val.2 :=
+    hc.directedOn.directed_val.mono_comp _ fun _ _ h ↦ h.2
   refine ⟨(⋃ p : c, p.val.1, ⋃ p : c, p.val.2), ⟨?_, ?_, ?_, ?_⟩, fun z hz ↦ ?_⟩
-  · rw [partialSup_iUnion]
+  · rw [iSup_iUnion]
     refine iSup_le fun p ↦ (hcS p.property).1.trans (sup_le_sup ?_ ?_) <;>
-      exact inf_le_inf_right _ (le_iSup (fun p : c ↦ partialSup M p.val.1) p)
+      exact inf_le_inf_right _ (le_iSup (fun p : c ↦ ⨆ k ∈ p.val.1, M k) p)
   · exact sSupIndep_iUnion_of_directed hdir₂ fun p ↦ (hcS p.property).2.1
-  · rw [sSup_iUnion, partialSup_iUnion, hdir₁.iSup_inf_eq]
+  · rw [sSup_iUnion, iSup_iUnion, hdir₁.iSup_inf_eq]
     exact iSup_congr fun p ↦ (hcS p.property).2.2.1
   · simp only [Set.mem_iUnion]
     rintro x ⟨p, hx⟩
@@ -252,17 +232,17 @@ private theorem IsSplitPair.exists_le_mem (hM : iSupIndep M) (htop : ⨆ k, M k 
   obtain ⟨hpA, hpind, hpsup, hpcg⟩ := hp
   obtain ⟨K, hK, hkK, hKA⟩ :=
     exists_countable_superset_le_inf_sup_inf htop hcg hN (Set.countable_singleton k)
-  have hJK : partialSup M (p.1 ∪ K) = partialSup M p.1 ⊔ partialSup M (K \ p.1) := by
-    rw [← partialSup_union, Set.union_sdiff_self]
+  have hJK : ⨆ k ∈ p.1 ∪ K, M k = (⨆ k ∈ p.1, M k) ⊔ ⨆ k ∈ K \ p.1, M k := by
+    rw [← iSup_union, Set.union_sdiff_self]
   -- The union of two split index sets is split.
-  have hsplit : partialSup M (p.1 ∪ K) ≤
-      partialSup M (p.1 ∪ K) ⊓ N ⊔ partialSup M (p.1 ∪ K) ⊓ N' := by
-    rw [partialSup_union]
+  have hsplit : ⨆ k ∈ p.1 ∪ K, M k ≤
+      (⨆ k ∈ p.1 ∪ K, M k) ⊓ N ⊔ (⨆ k ∈ p.1 ∪ K, M k) ⊓ N' := by
+    rw [iSup_union]
     refine sup_le (hpA.trans (sup_le_sup ?_ ?_)) (hKA.trans (sup_le_sup ?_ ?_))
     exacts [inf_le_inf_right _ le_sup_left, inf_le_inf_right _ le_sup_left,
       inf_le_inf_right _ le_sup_right, inf_le_inf_right _ le_sup_right]
   obtain ⟨X, hXcg, hXdisj, hXsup⟩ := exists_isCountablyGeneratedElement_sup_eq hN hpA
-    (D := partialSup M (K \ p.1)) (hJK ▸ hsplit)
+    (D := ⨆ k ∈ K \ p.1, M k) (hJK ▸ hsplit)
     (hM.disjoint_biSup_biSup Set.disjoint_sdiff_right)
     (isCountablyGeneratedElement_biSup (hK.mono Set.sdiff_subset) fun k _ ↦ hcg k)
   refine ⟨(p.1 ∪ K, insert X p.2), ⟨hsplit, hpind.insert (hpsup ▸ hXdisj), ?_, ?_⟩,
@@ -282,7 +262,7 @@ theorem _root_.iSupIndep.exists_sSupIndep_sSup_eq_of_isCompl (hM : iSupIndep M)
     ∃ t : Set α, sSupIndep t ∧ sSup t = N ∧ ∀ x ∈ t, IsCountablyGeneratedElement x := by
   obtain ⟨m, -, hm⟩ := zorn_le_nonempty₀ {p | IsSplitPair M N N' p}
     (fun c hcS hc _ _ ↦ exists_isSplitPair_upperBound hcS hc) (∅, ∅)
-    (by simp [IsSplitPair, partialSup, sSupIndep_empty])
+    (by simp [IsSplitPair, sSupIndep_empty])
   -- A maximal split pair uses every index.
   have huniv : m.1 = Set.univ := Set.eq_univ_of_forall fun k ↦ by
     obtain ⟨q, hq, hmq, hkq⟩ := IsSplitPair.exists_le_mem hM htop hcg hN hm.prop k
@@ -290,7 +270,7 @@ theorem _root_.iSupIndep.exists_sSupIndep_sSup_eq_of_isCompl (hM : iSupIndep M)
   obtain ⟨-, hmind, hmsup, hmcg⟩ := hm.prop
   refine ⟨m.2, hmind, ?_, hmcg⟩
   rw [hmsup, huniv]
-  simp [partialSup, htop]
+  simp [htop]
 
 /-- **Kaplansky's theorem** for lattices, interval form. In a complete, modular and compactly
 generated lattice, suppose that `⊤` is the supremum of an independent family of countably generated
