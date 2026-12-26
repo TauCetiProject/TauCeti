@@ -507,10 +507,13 @@ theorem piMapIso_hom_hom_single [DecidableEq ι] (R : ∀ i, D i ≅ D' i) (i : 
 @[simp]
 theorem piMapIso_inv_hom_apply (R : ∀ i, D i ≅ D' i) (y : ∀ i, D' i) (i : ι) :
     (piMapIso R).inv.hom y i = (R i).inv.hom (y i) := by
-  rw [piMapIso, isoMk_inv_hom]
-  refine (LinearEquiv.symm_apply_eq (isoEquivLinearEquiv (R i)).val).2 ?_
-  rw [isoEquivLinearEquiv_apply_coe_apply]
-  exact (congrArg (fun f => f.hom (y i)) (R i).inv_hom_id).symm
+  have h : (piMapIso R).hom.hom ((piMapIso R).inv.hom y) = y := by
+    rw [← LinearMap.comp_apply, ← hom_comp, Iso.inv_hom_id, hom_id, LinearMap.id_apply]
+  -- `R i` sends the coordinate `i` of the preimage of `y` to `y i`.
+  have hi : (R i).hom.hom ((piMapIso R).inv.hom y i) = y i :=
+    (piMapIso_hom_hom_apply R ((piMapIso R).inv.hom y) i).symm.trans
+      (congrArg (fun z : ∀ i, D' i => z i) h)
+  rw [← hi, ← LinearMap.comp_apply, ← hom_comp, Iso.hom_inv_id, hom_id, LinearMap.id_apply]
 
 /-- The inverse of `piMapIso R` applies the inverse of `R i` in the summand `i`. -/
 @[simp]
