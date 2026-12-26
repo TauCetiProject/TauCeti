@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 public import Mathlib.Algebra.QuadraticDiscriminant
+public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Data.Nat.Choose.Vandermonde
 public import Mathlib.FieldTheory.Perfect
 import Mathlib.Tactic.NormDet
@@ -545,6 +546,24 @@ theorem discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq {ι : Type*} [Fintype ι
     rw [← discr_map_of_natDegree_eq (algebraMap R L) (hr.natDegree_map hdeg),
       hr.map_eq_C_mul_prod_X_sub_C hdeg,
       discr_C_mul _ hnonzero, hpdeg, discr_prod_X_sub_C]
+
+/-- For a full enumeration of the real roots, the product of pairwise distances is the
+square root of the discriminant divided by the leading coefficient factor. -/
+theorem prod_abs_roots_sub_eq_sqrt_discr_div {ι : Type*} [Fintype ι] [LinearOrder ι]
+    [LocallyFiniteOrderTop ι] {f : ℝ[X]} {r : ι → ℝ} (hr : IsRootEnumeration f r)
+    (hdeg : f.natDegree ≤ Fintype.card ι) :
+    ∏ i, ∏ j ∈ Ioi i, |r i - r j| = √f.discr / |f.leadingCoeff| ^ (f.natDegree - 1) := by
+  have hc : |f.leadingCoeff| ^ (f.natDegree - 1) ≠ 0 := by
+    by_cases hf : f = 0
+    · simp [hf]
+    · exact pow_ne_zero _ (abs_ne_zero.mpr (leadingCoeff_ne_zero.mpr hf))
+  have hd : f.discr = (f.leadingCoeff ^ (f.natDegree - 1) *
+      ∏ i, ∏ j ∈ Ioi i, (r i - r j)) ^ 2 := by
+    rw [mul_pow, ← pow_mul, show (f.natDegree - 1) * 2 = 2 * f.natDegree - 2 by omega]
+    simpa only [Algebra.algebraMap_self_apply, Finset.prod_pow] using
+      discr_eq_leadingCoeff_pow_mul_prod_roots_sub_sq hr hdeg
+  rw [hd, Real.sqrt_sq_eq_abs, abs_mul, abs_pow, mul_div_cancel_left₀ _ hc]
+  simp only [abs_prod]
 
 end RootEnumeration
 

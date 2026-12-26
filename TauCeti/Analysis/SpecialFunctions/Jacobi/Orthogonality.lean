@@ -304,10 +304,7 @@ edge `n = 0`, `α + β = -1`. -/
 theorem jacobiNormSq_pos {α β : ℝ} (hα : -1 < α) (hβ : -1 < β) (n : ℕ) :
     0 < jacobiNormSq α β n := by
   rw [jacobiNormSq_eq_beta_mul_ascPochhammer (by linarith)]
-  have hP : 0 < (ascPochhammer ℝ n).eval ((n : ℝ) + α + β + 1) := by
-    rcases n with _ | n
-    · simp
-    · exact ascPochhammer_pos _ _ (by push_cast; linarith)
+  have hP := ascPochhammer_eval_pos_of_neg_two_lt_add (by linarith : -2 < α + β) n
   have hB : 0 < beta ((n : ℝ) + α + 1) ((n : ℝ) + β + 1) := by
     have := n.cast_nonneg (α := ℝ)
     exact beta_pos (by linarith) (by linarith)
