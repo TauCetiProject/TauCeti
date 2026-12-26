@@ -361,15 +361,14 @@ noncomputable def equivPreBloch : genericPreBloch F ≃+ preBloch F :=
 @[simp]
 theorem equivPreBloch_mk (α : FreeAddCommGroup (exceptionalUnits F)) :
     equivPreBloch F (mk F α) = preBloch.reducedMk F α := by
-  induction α using FreeAddCommGroup.induction_on with
-  | zero => simp
-  | of w =>
-    -- `equivPreBloch` is the change of quotient followed by the inverse of the reduced
-    -- presentation, which sends the class of a generator to its symbol.
-    rw [preBloch.reducedMk_of]
-    exact preBlochEquivReduced_symm_of w
-  | neg w hw => simp only [map_neg, hw]
-  | add α β hα hβ => simp only [map_add, hα, hβ]
+  refine DFunLike.congr_fun (FreeAddCommGroup.lift_ext
+    ((equivPreBloch F).toAddMonoidHom.comp (mk F)) (preBloch.reducedMk F) fun w => ?_) α
+  rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, preBloch.reducedMk_of]
+  -- Restate `equivPreBloch F (mk F (of w))` by the definitions of `equivPreBloch` and `mk`.
+  change ((QuotientAddGroup.quotientAddEquivOfEq
+    configurationRelations_eq_preBlochReducedRelations).trans preBlochEquivReduced.symm)
+      (QuotientAddGroup.mk (FreeAddCommGroup.of w)) = _
+  rw [AddEquiv.trans_apply, QuotientAddGroup.quotientAddEquivOfEq_mk, preBlochEquivReduced_symm_of]
 
 @[simp]
 theorem equivPreBloch_genericPreBlochSymbol (x : F) :
