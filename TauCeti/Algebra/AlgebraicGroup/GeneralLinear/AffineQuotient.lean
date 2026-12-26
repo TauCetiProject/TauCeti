@@ -57,8 +57,9 @@ variable {k : Type u} [Field k] {n : ℕ} {A : Type w} [CommRing A] [Algebra k A
 
 /-- An invertible matrix acts on a commutative comodule algebra by the algebra homomorphism of the
 rational point that it names. -/
-private theorem rationalPointAct_generalLinearToPoint_apply (g : GL (Fin n) k) (a : A) :
-    rationalPointAct k (coordinateHopfAlgebra k n) A (generalLinearToPoint n g) a =
+private theorem rationalPointAct_generalLinearToPoint_apply {R A : Type*} [CommRing R] [CommRing A]
+    [Algebra R A] [ComoduleAlgebra R (coordinateHopfAlgebra R n) A] (g : GL (Fin n) R) (a : A) :
+    rationalPointAct R (coordinateHopfAlgebra R n) A (generalLinearToPoint n g) a =
       matrixAction A g a := by
   rw [matrixAction_apply, Comodule.basePointsRepresentation_eq_convolutionAction,
     ← toLinearMap_rationalPointAct, AlgHom.toLinearMap_apply]

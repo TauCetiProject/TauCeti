@@ -20,9 +20,11 @@ invariants and weights: `coact m = m ⊗ c` if and only if each functional `φ` 
 `m` by the scalar `φ c`.
 
 For a bialgebra, `c = 1` and a family of algebra homomorphisms, this is a criterion for fixed
-vectors: `coact m = m ⊗ 1` if and only if each point of the family fixes `m`. For example, a family
-of rational points that is dense in an affine group scheme detects the invariants of a
-representation.
+vectors: `coact m = m ⊗ 1` if and only if each point of the family fixes `m`. For example, let the
+base be a field. Then a family of rational points that is schematically dense in an affine group
+scheme, that is, a family that separates its regular functions, detects the invariants of a
+representation. For a group scheme that is not reduced, density in the Zariski topology is not
+sufficient.
 
 ## Main results
 
