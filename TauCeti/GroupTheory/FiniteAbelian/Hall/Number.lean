@@ -320,16 +320,10 @@ theorem sum_ite_hallCoeff_eq_hallNumber {p : ℕ} (hp : p.Prime) (Q : Type*) [Ad
   have hcard : Nat.card Q = p ^ (mu.1 + nu.1) := by
     rw [card_eq_mul_of_hallNumber_ne_zero h0, FinAbPGroupClass.card_toGroup,
       FinAbPGroupClass.card_toGroup, pow_add]
-  have : Finite Q := Nat.finite_of_card_ne_zero (hcard ▸ pow_ne_zero _ hp.ne_zero)
-  obtain ⟨⟨n, β₀⟩, ⟨e⟩, huniq⟩ :=
-    FinAbPGroupClass.existsUnique_nonempty_addEquiv_toGroup hp Q (IsAddPGroup.of_card hcard)
-  have hn : n = mu.1 + nu.1 := Nat.pow_right_injective hp.two_le <|
-    (FinAbPGroupClass.card_toGroup p ⟨n, β₀⟩).symm.trans
-      ((Nat.card_congr e.toEquiv).symm.trans hcard)
-  subst hn
+  obtain ⟨β₀, ⟨e⟩, huniq⟩ := FinAbPGroupClass.existsUnique_partition_nonempty_addEquiv hp hcard
   have hiff (β : Nat.Partition (mu.1 + nu.1)) :
       Nonempty (Q ≃+ FinAbPGroupClass.toGroup p ⟨_, β⟩) ↔ β₀ = β :=
-    ⟨fun hf ↦ sigma_mk_injective (huniq _ hf).symm, fun hβ ↦ hβ ▸ ⟨e⟩⟩
+    ⟨fun hf ↦ (huniq _ hf).symm, fun hβ ↦ hβ ▸ ⟨e⟩⟩
   simp_rw [hiff]
   simp
 
