@@ -150,6 +150,22 @@ private theorem hasDerivAt_setIntegral_exp (s : Set E) (w : E) :
         RCLike.conj_to_real])
   simpa using hd.2
 
+/-- The derivative of the Gaussian mass of a translate at zero is the negative first
+moment in the translation direction. This form applies in every dimension and requires
+no perimeter bound. -/
+theorem hasDerivAt_measureReal_stdGaussian_smul_vadd_integral {s : Set E}
+    (hs : NullMeasurableSet s) (w : E) :
+    HasDerivAt (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s))
+      (∫ y in s, -⟪y, w⟫ * Real.exp (-gaussianWeight E y)) 0 := by
+  have hFeq : (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s)) = fun t => ∫ y in s,
+      Real.exp (-(t * ⟪y, w⟫ + t ^ 2 * ‖w‖ ^ 2 / 2)) * Real.exp (-gaussianWeight E y) := by
+    funext t
+    rw [measureReal_stdGaussian_vadd _ hs]
+    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
+    simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  rw [hFeq]
+  exact hasDerivAt_setIntegral_exp s w
+
 /-- **The derivative of the Gaussian measure of a translate.** In dimension `n ≥ 2`, for a
 Lebesgue-measurable set `s` of finite Gaussian perimeter and a vector `w`, the function
 `t ↦ γ(s + t w)` has derivative `∫_{∂*s} ⟨w, ν_s⟩ e^{−W} dHⁿ⁻¹` at `0`, where `W` is the
@@ -160,14 +176,7 @@ theorem hasDerivAt_measureReal_stdGaussian_smul_vadd (hn : 2 ≤ finrank ℝ E) 
       (∫ x in reducedBoundary volume ⊤ s,
         ⟪w, outerNormal volume ⊤ s x⟫ * Real.exp (-gaussianWeight E x)
           ∂μHE[finrank ℝ E - 1]) 0 := by
-  have hFeq : (fun t : ℝ => (stdGaussian E).real ((t • w) +ᵥ s)) = fun t => ∫ y in s,
-      Real.exp (-(t * ⟪y, w⟫ + t ^ 2 * ‖w‖ ^ 2 / 2)) * Real.exp (-gaussianWeight E y) := by
-    funext t
-    rw [measureReal_stdGaussian_vadd _ hs]
-    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-    simp only [inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  rw [hFeq]
-  convert hasDerivAt_setIntegral_exp s w using 1
+  convert hasDerivAt_measureReal_stdGaussian_smul_vadd_integral hs w using 1
   -- identify the derivative with the weighted Gauss–Green flux of the constant field `w`
   have hWX : Integrable fun x =>
       fderiv ℝ (gaussianWeight E) x w * Real.exp (-gaussianWeight E x) := by
