@@ -15,7 +15,8 @@ The three corners `p₀ = (0, 0)`, `p₁ = (1, 0)`, `p₂ = (1/2, √3/2)` of th
 independent (`affineIndependent_corner`), so they form an affine basis `cornerBasis` of the plane.
 Its coordinates `cornerBasis.coord i` are the barycentric coordinates with respect to the corners:
 `cornerBasis.coord i` is `1` at `pᵢ` and `0` at the other two corners
-(`coord_cornerBasis_corner`).
+(`coord_cornerBasis_corner`). The cell map `cellMap j`, which takes the midpoint with `pⱼ`, averages
+the coordinates of a point with those of `pⱼ` (`coord_cornerBasis_cellMap`).
 
 ## Main definitions
 
@@ -61,5 +62,13 @@ other two. -/
 theorem coord_cornerBasis_corner (i j : Fin 3) :
     cornerBasis.coord i (corner j) = if i = j then 1 else 0 := by
   rw [← coe_cornerBasis, AffineBasis.coord_apply]
+
+/-- The cell map `cellMap j` averages each barycentric coordinate with its value at the corner
+`pⱼ`. -/
+theorem coord_cornerBasis_cellMap (i j : Fin 3) (x : Plane) :
+    cornerBasis.coord i (cellMap j x) =
+      ((if i = j then 1 else 0) + cornerBasis.coord i x) / 2 := by
+  rw [cellMap_apply, AffineMap.map_midpoint, midpoint_eq_smul_add, coord_cornerBasis_corner,
+    invOf_eq_inv, smul_eq_mul, inv_mul_eq_div]
 
 end TauCeti.SierpinskiGasket
