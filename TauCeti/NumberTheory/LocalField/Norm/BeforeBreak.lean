@@ -72,9 +72,9 @@ theorem algebraMap_residue_eq_pow_of_norm_one_add_mul_pow_eq_before_break
   rw [hmem, algebraMap_residue_norm_of_isTotallyRamified h]
 
 /-- In uniformizer coordinates, the positive-depth graded norm strictly before a
-prime-degree ramification break sends `y` to `y^ℓ`. The target uniformizer is the norm of `π`,
-and `π` is a uniformizer because its norm is one. The source representative is written as
-`1 + a π^(v+1)`, so its coordinate is the residue of `a`. -/
+prime-degree ramification break sends `y` to `y^ℓ`. Let `π` be an integer of `L` whose norm `N(π)`
+is a uniformizer of `K`; then `π` is a uniformizer of `L`. The target coordinate uses `N(π)`. The
+source representative is written as `1 + a π^(v+1)`, so its coordinate is the residue of `a`. -/
 theorem
   algebraMap_unitFiltrationGradedSuccEquivResidueFieldOfUniformizer_normGradedMap_mk_before_break
     (hℓ : (finrank K L).Prime) {v : ℕ}
