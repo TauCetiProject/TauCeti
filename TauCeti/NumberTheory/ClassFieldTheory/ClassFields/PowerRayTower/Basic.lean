@@ -42,6 +42,7 @@ and under the Artin identifications it is the coordinatewise transition map of r
 * `TauCeti.ClassFieldTheory.rayTowerClassGroupTowerHom h`: for `h : 𝔣 ∣ 𝔣'`, the morphism of
   towers given by `classMap` at every level, whose `TauCeti.GroupTower.Hom.limMap` is the
   transition map `lim_n Cl_{pⁿ 𝔣'} →* lim_n Cl_{pⁿ 𝔣}`.
+* `TauCeti.ClassFieldTheory.rayTowerClassMap p 𝔣`: the map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`.
 
 ## Main results
 
@@ -56,6 +57,10 @@ and under the Artin identifications it is the coordinatewise transition map of r
   compact subgroups, decreasing in `n`.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_rayTowerArtinEquiv`: the restriction of
   `rayTowerArtinEquiv p 𝔣 x` to `K(pⁿ 𝔣)` is the Artin symbol of the `n`-th coordinate of `x`.
+* `TauCeti.ClassFieldTheory.rayTowerClassMap_surjective` and
+  `TauCeti.ClassFieldTheory.restrictNormalHom_rayTowerArtinEquiv_self`: the map
+  `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣` is surjective, and under the Artin isomorphisms it is restriction from
+  `K(p^∞ 𝔣)` to `K(𝔣)`.
 * `TauCeti.ClassFieldTheory.restrictNormalHom_inclusion_rayTowerField_surjective` and
   `TauCeti.ClassFieldTheory.restrictNormalHom_inclusion_rayTowerArtinEquiv`: for `𝔣 ∣ 𝔣'`,
   restriction from `K(p^∞ 𝔣')` to `K(p^∞ 𝔣)` is surjective and is the transition map of the
@@ -314,6 +319,36 @@ theorem proj_rayTowerClassGroupTower_surjective (m : ℕ) :
     (inclusion (rayClassField_le_rayTowerField p 𝔣 m)) (rayClassArtinEquiv _ c)
   refine ⟨(rayTowerArtinEquiv p 𝔣).symm σ, ?_⟩
   rw [GroupTower.proj_apply, rayTowerArtinEquiv_symm_apply, hσ, MulEquiv.symm_apply_apply]
+
+/-- **The map `lim_n Cl_{pⁿ 𝔣} →* Cl_𝔣`**: the class of the coordinate at level `0`, read in
+`Cl_𝔣`. By `classMap_val_rayTowerClassGroupTower_lim` it is the image of the coordinate at any
+level. -/
+def rayTowerClassMap : (rayTowerClassGroupTower p 𝔣).lim →* RayClassGroup 𝔣 :=
+  (classMap (dvd_rayTowerModulus p 𝔣 0)).comp ((rayTowerClassGroupTower p 𝔣).proj 0)
+
+/-- The image in `Cl_𝔣` of the coordinate at any level `n` of a compatible family is its image
+under `rayTowerClassMap`. -/
+@[simp]
+theorem classMap_val_rayTowerClassGroupTower_lim (x : (rayTowerClassGroupTower p 𝔣).lim)
+    (n : ℕ) :
+    classMap (dvd_rayTowerModulus p 𝔣 n) (x.val n) = rayTowerClassMap p 𝔣 x := by
+  rw [rayTowerClassMap, MonoidHom.comp_apply, GroupTower.proj_apply,
+    ← classMap_rayTowerClassGroupTower_lim p 𝔣 x (Nat.zero_le n), classMap_classMap]
+
+/-- **Exactness at `Cl_𝔣`**: the map `lim_n Cl_{pⁿ 𝔣} → Cl_𝔣` is surjective. -/
+theorem rayTowerClassMap_surjective : Function.Surjective (rayTowerClassMap p 𝔣) :=
+  (classMap_surjective _).comp (proj_rayTowerClassGroupTower_surjective 0)
+
+/-- **`rayTowerClassMap` is restriction to `K(𝔣)`**: the restriction of `rayTowerArtinEquiv p 𝔣 x`
+to the ray class field `K(𝔣)` is the Artin symbol of `rayTowerClassMap p 𝔣 x`. -/
+@[simp]
+theorem restrictNormalHom_rayTowerArtinEquiv_self (x : (rayTowerClassGroupTower p 𝔣).lim) :
+    (inclusion (rayClassField_le_rayTowerField_self p 𝔣)).restrictNormalHom
+        (rayTowerArtinEquiv p 𝔣 x) =
+      rayClassArtinEquiv 𝔣 (rayTowerClassMap p 𝔣 x) := by
+  rw [← classMap_val_rayTowerClassGroupTower_lim p 𝔣 x 0,
+    ← restrictNormalHom_inclusion_rayClassArtinEquiv, ← restrictNormalHom_rayTowerArtinEquiv,
+    restrictNormalHom_inclusion_restrictNormalHom_inclusion]
 
 variable {p 𝔣} in
 /-- **The Artin isomorphism on kernels.** Under `rayTowerArtinEquiv p 𝔣`, the kernel of the

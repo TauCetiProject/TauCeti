@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Basic
 public import TauCeti.Algebra.Order.Antidiag.Pi
 public import TauCeti.Combinatorics.Enumerative.PPartition
 import TauCeti.Combinatorics.Enumerative.LinearExtension.Basic
+import TauCeti.Combinatorics.Enumerative.PPartition.Cone
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -33,7 +34,8 @@ By the fundamental theorem of P-partitions the generating function of `P` is the
 the chains `Fin n` labelled by the words `γ ∘ w`. The partitions of such a chain are the weakly
 increasing sequences `f : Fin n → ℕ` that increase strictly from `i` to `i + 1` at each descent `i`
 of the word. For any set `D` of positions, the weakly increasing sequences that increase strictly
-after each `i ∈ D` correspond to their increments beyond the forced ones, and their generating
+after each `i ∈ D` correspond to their increments beyond the forced ones
+(`TauCeti.monotoneStrictAtEquiv`), and their generating
 function is `q^(∑_(i ∈ D) (n - 1 - i)) / ∏_(k=1)^n (1 - q^k)`. In the language of quasisymmetric
 functions, this is the principal specialization `x_i = q^i` of the fundamental quasisymmetric
 function `F_D`, the sum of the monomials `x_(f 0) ⋯ x_(f (n - 1))` over the same sequences `f`.
@@ -117,133 +119,20 @@ section Monotone
 
 variable {n : ℕ} (D : Finset ℕ)
 
-/-- The number of positions `k ∈ D` before `i`: the forced increases of a sequence that increases
-strictly after each position in `D`, up to position `i`. -/
-private def forcedCount (i : ℕ) : ℕ := #{k ∈ D | k < i}
-
-private theorem forcedCount_succ (i : ℕ) :
-    forcedCount D (i + 1) = forcedCount D i + if i ∈ D then 1 else 0 := by
-  have : {k ∈ D | k < i + 1} = {k ∈ D | k < i} ∪ {k ∈ D | k = i} := by
-    ext k
-    simp only [mem_filter, mem_union, Nat.lt_succ_iff_lt_or_eq, and_or_left]
-  rw [forcedCount, forcedCount, this, card_union_of_disjoint (disjoint_filter.mpr
-    fun _ _ h h' => by omega), filter_eq']
-  split_ifs <;> simp
-
-private theorem forcedCount_mono : Monotone (forcedCount D) := fun _ _ h =>
-  card_le_card fun k hk => by
-    rw [mem_filter] at hk ⊢
-    exact ⟨hk.1, hk.2.trans_le h⟩
-
-/-- The sum of the forced counts over the positions `i < n` is `∑_(k ∈ D) (n - 1 - k)`. -/
-private theorem sum_forcedCount :
-    ∑ i : Fin n, forcedCount D i = ∑ k ∈ D, (n - 1 - k) := by
-  simp only [forcedCount, card_filter]
-  rw [sum_comm]
-  refine sum_congr rfl fun k _ => ?_
-  rw [Fin.sum_univ_eq_sum_range (fun i => if k < i then 1 else 0), ← card_filter]
-  have : {i ∈ range n | k < i} = Ioo k n := by
-    ext i
-    simp only [mem_filter, mem_range, mem_Ioo]
-    omega
-  rw [this, Nat.card_Ioo]
-  omega
-
-/-- The sequence with increments `e` beyond the forced increases after the positions in `D`. -/
-private def ofIncr (e : Fin n → ℕ) (i : Fin n) : ℕ := ∑ j ∈ Iic i, e j + forcedCount D i
-
-private theorem ofIncr_of_val_eq_zero (e : Fin n → ℕ) {i : Fin n} (hi : (i : ℕ) = 0) :
-    ofIncr D e i = e i := by
-  have : Iic i = {i} := by
-    ext j
-    rw [mem_Iic, mem_singleton, Fin.le_def, Fin.ext_iff]
-    omega
-  simp [ofIncr, this, forcedCount, hi]
-
-private theorem ofIncr_of_val_eq_succ (e : Fin n → ℕ) {i j : Fin n} (hij : (j : ℕ) = i + 1) :
-    ofIncr D e j = ofIncr D e i + e j + if (i : ℕ) ∈ D then 1 else 0 := by
-  have : Iic j = cons j (Iic i) (by rw [mem_Iic, Fin.le_def]; omega) := by
-    ext k
-    rw [mem_Iic, mem_cons, mem_Iic, Fin.le_def, Fin.le_def, Fin.ext_iff]
-    omega
-  rw [ofIncr, ofIncr, this, sum_cons, hij, forcedCount_succ]
-  ring
-
-private theorem monotone_ofIncr (e : Fin n → ℕ) : Monotone (ofIncr D e) := fun _ _ h =>
-  add_le_add (sum_le_sum_of_subset (Iic_subset_Iic.mpr h)) (forcedCount_mono D h)
-
-private theorem ofIncr_lt_ofIncr (e : Fin n → ℕ) {i j : Fin n} (hi : (i : ℕ) ∈ D)
-    (hij : (j : ℕ) = i + 1) : ofIncr D e i < ofIncr D e j := by
-  rw [ofIncr_of_val_eq_succ D e hij, ite_eq_left hi]
-  omega
-
-/-- The size of the sequence with increments `e` is `∑_j e j * (n - j) + ∑_(k ∈ D) (n - 1 - k)`. -/
-private theorem sum_ofIncr (e : Fin n → ℕ) :
-    ∑ i, ofIncr D e i = ∑ j, e j * (n - j) + ∑ k ∈ D, (n - 1 - k) := by
-  simp only [ofIncr, sum_add_distrib, sum_forcedCount]
-  congr 1
-  rw [sum_comm' (s' := fun j => Ici j) (t' := univ) fun i j => by simp]
-  simp [Fin.card_Ici, mul_comm]
-
-/-- The increments of `f` beyond the forced increases after the positions in `D`. -/
-private def toIncr (f : Fin n → ℕ) (j : Fin n) : ℕ :=
-  if h : (j : ℕ) = 0 then f j
-  else f j - f ⟨j - 1, by omega⟩ - if (j : ℕ) - 1 ∈ D then 1 else 0
-
-private theorem toIncr_of_val_eq_zero (f : Fin n → ℕ) {i : Fin n} (hi : (i : ℕ) = 0) :
-    toIncr D f i = f i := by
-  rw [toIncr, dite_eq_left hi]
-
-private theorem toIncr_of_val_eq_succ (f : Fin n → ℕ) {i j : Fin n} (hij : (j : ℕ) = i + 1) :
-    toIncr D f j = f j - f i - if (i : ℕ) ∈ D then 1 else 0 := by
-  have hi : (⟨j - 1, by omega⟩ : Fin n) = i := Fin.ext (by rw [Fin.val_mk]; omega)
-  rw [toIncr, dite_eq_right (by omega), hi, hij, Nat.add_sub_cancel]
-
-private theorem toIncr_ofIncr (e : Fin n → ℕ) : toIncr D (ofIncr D e) = e := funext fun j => by
-  by_cases hj : (j : ℕ) = 0
-  · rw [toIncr_of_val_eq_zero D _ hj, ofIncr_of_val_eq_zero D e hj]
-  · have hij : (j : ℕ) = (⟨j - 1, by omega⟩ : Fin n) + 1 :=
-      (Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hj)).symm
-    rw [toIncr_of_val_eq_succ D _ hij, ofIncr_of_val_eq_succ D e hij]
-    omega
-
-private theorem ofIncr_toIncr {f : Fin n → ℕ} (hm : Monotone f)
-    (hs : ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j) :
-    ofIncr D (toIncr D f) = f := funext fun i => by
-  -- induction along the positions, using `f i' + [i' ∈ D] ≤ f i` for `i = i' + 1`
-  induction hk : (i : ℕ) generalizing i with
-  | zero => rw [ofIncr_of_val_eq_zero D _ hk, toIncr_of_val_eq_zero D _ hk]
-  | succ k ih =>
-    obtain ⟨i', hi'k⟩ : ∃ i' : Fin n, (i' : ℕ) = k := ⟨⟨k, by omega⟩, rfl⟩
-    have hi' : (i : ℕ) = i' + 1 := by omega
-    have hle : f i' + (if (i' : ℕ) ∈ D then 1 else 0) ≤ f i := by
-      split_ifs with hD
-      · exact hs i' i hD hi'
-      · simpa using hm (Fin.le_def.mpr (by omega))
-    rw [ofIncr_of_val_eq_succ D _ hi', ih i' hi'k, toIncr_of_val_eq_succ D _ hi']
-    omega
-
 open Classical in
 /-- The weakly increasing sequences of size `m` that increase strictly after each position in `D`
 correspond to their increments `e` beyond the forced increases, which satisfy
-`∑ j, e j * (n - j) + ∑_(k ∈ D) (n - 1 - k) = m`. -/
+`comaj(D) + ∑ j, (n - j) * e j = m`. -/
 private theorem card_filter_monotone (m : ℕ) :
     #{f ∈ piAntidiag (univ : Finset (Fin n)) m | Monotone f ∧
       ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j} =
-      Nat.card {e : Fin n → ℕ // ∑ j, e j * (n - j) + ∑ k ∈ D, (n - 1 - k) = m} := by
+      Nat.card {e : Fin n → ℕ // comaj D n + ∑ j : Fin n, (n - j) * e j = m} := by
   rw [← Nat.card_eq_finsetCard]
-  refine Nat.card_congr
-    { toFun f := ⟨toIncr D f, ?_⟩
-      invFun e := ⟨ofIncr D e, ?_⟩
-      left_inv f := Subtype.ext ?_
-      right_inv e := Subtype.ext (toIncr_ofIncr D e.val) }
-  · obtain ⟨hf, hm, hs⟩ := mem_filter.mp f.prop
-    rw [← sum_ofIncr, ofIncr_toIncr D hm hs]
-    exact (mem_piAntidiag.mp hf).1
-  · exact mem_filter.mpr ⟨mem_piAntidiag.mpr ⟨by rw [sum_ofIncr]; exact e.prop, by simp⟩,
-      monotone_ofIncr D _, fun i j hi hij => ofIncr_lt_ofIncr D _ hi hij⟩
-  · obtain ⟨-, hm, hs⟩ := mem_filter.mp f.prop
-    exact ofIncr_toIncr D hm hs
+  refine Nat.card_congr (.trans (.trans (Equiv.subtypeEquivRight fun f => ?_)
+    (Equiv.subtypeSubtypeEquivSubtypeInter _ fun f => ∑ i, f i = m).symm)
+    ((monotoneStrictAtEquiv D).subtypeEquiv fun e => ?_).symm)
+  · simp [and_comm]
+  · rw [sum_monotoneStrictAtEquiv_apply]
 
 variable (R : Type*) [CommRing R]
 
@@ -259,7 +148,6 @@ theorem mk_card_monotone_mul_prod_one_sub_X_pow :
     mk (fun m => (#{f ∈ piAntidiag (univ : Finset (Fin n)) m | Monotone f ∧
         ∀ i j : Fin n, (i : ℕ) ∈ D → (j : ℕ) = i + 1 → f i < f j} : R)) *
       ∏ i ∈ range n, (1 - X ^ (i + 1)) = X ^ comaj D n := by
-  rw [comaj_def]
   have hprod : ∏ i ∈ range n, (1 - X ^ (i + 1) : R⟦X⟧) =
       ∏ j : Fin n, (1 - X ^ (n - (j : ℕ))) := by
     rw [Fin.prod_univ_eq_prod_range (fun j => (1 - X ^ (n - j) : R⟦X⟧)), ← prod_range_reflect]
@@ -269,7 +157,7 @@ theorem mk_card_monotone_mul_prod_one_sub_X_pow :
       omega
   -- the increments are counted by their weight for the weights `n - j`, shifted by the forced
   -- increases
-  calc _ = X ^ (∑ i ∈ D, (n - 1 - i)) * mk (fun k => (Nat.card {e : Fin n →₀ ℕ //
+  calc _ = X ^ comaj D n * mk (fun k => (Nat.card {e : Fin n →₀ ℕ //
             Finsupp.weight (fun j : Fin n => n - (j : ℕ)) e = k} : R)) *
           ∏ j : Fin n, (1 - X ^ (n - (j : ℕ))) := by
         rw [hprod]
@@ -282,12 +170,12 @@ theorem mk_card_monotone_mul_prod_one_sub_X_pow :
           refine Nat.card_congr (Finsupp.equivFunOnFinite.subtypeEquiv fun e => ?_).symm
           rw [Finsupp.weight_apply,
             Finsupp.sum_fintype e (fun i c => c • (n - (i : ℕ))) fun _ => zero_smul ℕ _]
-          simp only [smul_eq_mul, Finsupp.equivFunOnFinite_apply]
+          simp only [smul_eq_mul, Finsupp.equivFunOnFinite_apply, mul_comm]
           omega
-        · have : IsEmpty {e : Fin n → ℕ // ∑ j, e j * (n - j) + ∑ k ∈ D, (n - 1 - k) = m} :=
+        · have : IsEmpty {e : Fin n → ℕ // comaj D n + ∑ j : Fin n, (n - j) * e j = m} :=
             ⟨fun e => by have := e.prop; omega⟩
           rw [Nat.card_of_isEmpty, Nat.cast_zero]
-    _ = X ^ ∑ i ∈ D, (n - 1 - i) := by
+    _ = X ^ comaj D n := by
         rw [mul_assoc,
           PowerSeries.mk_natCard_weight_mul_prod_one_sub_X_pow fun j : Fin n => by omega, mul_one]
 
