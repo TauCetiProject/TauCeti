@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Binomial
+import TauCeti.Data.Nat.Choose.Binomial.Weight
 
 /-!
 # Binomial trials in two rounds
@@ -34,32 +35,6 @@ open scoped ENNReal
 
 namespace TauCeti.Probability
 
-/-- The binomial weights of `r` successes in a first round and `i - r` in a second one add up to
-the binomial weight of `i` successes in total. -/
-private lemma sum_choose_mul_choose_sub (n i : ℕ) (p q : ℝ) :
-    ∑ r ∈ range (i + 1), (n.choose r * p ^ r * (1 - p) ^ (n - r)) *
-        ((n - r).choose (i - r) * q ^ (i - r) * (1 - q) ^ (n - r - (i - r))) =
-      n.choose i * (1 - (1 - p) * (1 - q)) ^ i * ((1 - p) * (1 - q)) ^ (n - i) := by
-  rcases lt_or_ge n i with hi | hi
-  · rw [Nat.choose_eq_zero_of_lt hi]
-    refine (sum_eq_zero fun r _ ↦ ?_).trans (by simp)
-    rcases lt_or_ge n r with h | h
-    · simp [Nat.choose_eq_zero_of_lt h]
-    · rw [Nat.choose_eq_zero_of_lt (show n - r < i - r by omega)]
-      simp
-  rw [show 1 - (1 - p) * (1 - q) = p + (1 - p) * q by ring, add_pow, mul_sum, sum_mul]
-  refine sum_congr rfl fun r hr ↦ ?_
-  have hri : r ≤ i := mem_range_succ_iff.1 hr
-  have hch : (n.choose r : ℝ) * (n - r).choose (i - r) = n.choose i * i.choose r := by
-    exact_mod_cast (Nat.choose_mul hri).symm
-  have hpow : (1 - p) ^ (n - r) = (1 - p) ^ (i - r) * (1 - p) ^ (n - i) := by
-    rw [← pow_add]
-    congr 1
-    omega
-  rw [show n - r - (i - r) = n - i by omega, hpow, mul_pow, mul_pow]
-  linear_combination p ^ r * (1 - p) ^ (i - r) * (1 - p) ^ (n - i) * q ^ (i - r) *
-    (1 - q) ^ (n - i) * hch
-
 /-- **Binomial trials in two rounds.** The law of the total number of successes when each of `n`
 items is tried with success probability `p`, and each item that failed is tried again with success
 probability `q`, is `Bin(n, 1 - (1 - p) (1 - q))`. -/
@@ -69,7 +44,10 @@ theorem binomial_bind_map_add_binomial_sub (n : ℕ) (p q : I) :
   rw [Measure.bind_apply (measurableSet_singleton i) Measurable.of_discrete.aemeasurable,
     lintegral_countable', tsum_eq_sum (s := range (i + 1)) fun r hr ↦ ?_, binomial_singleton]
   · simp only [coe_symm_eq, Set.Icc.coe_mul, sub_sub_cancel]
-    rw [← sum_choose_mul_choose_sub, ENNReal.ofReal_sum_of_nonneg fun r _ ↦
+    -- `binomial_singleton` has the binomial coefficient in front of the powers.
+    rw [mul_rotate, ← sum_range_binomial_mul_binomial_sub]
+    simp_rw [← mul_rotate (Nat.cast _)]
+    rw [ENNReal.ofReal_sum_of_nonneg fun r _ ↦
       mul_nonneg binomial_nonneg binomial_nonneg]
     refine sum_congr rfl fun r hr ↦ ?_
     have hpre : (r + ·) ⁻¹' {i} = ({i - r} : Set ℕ) := by

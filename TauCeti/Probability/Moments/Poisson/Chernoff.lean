@@ -36,6 +36,8 @@ upper tail in terms of Bennett's rate function.
 
 ## Main results
 
+* `TauCeti.Probability.rpow_mul_exp_le_exp_neg_mul_mul_exp`: the optimized bound
+  `(m / t)^t e^(t - m)` is at most the Chernoff bound `e^(-s t) exp (m (e^s - 1))` at any `s`;
 * `TauCeti.Probability.measureReal_ge_le_rpow_mul_exp_of_mgf_le`: the upper tail bound;
 * `TauCeti.Probability.measureReal_le_le_rpow_mul_exp_of_mgf_le`: the lower tail bound.
 * `TauCeti.Probability.measureReal_ge_le_exp_neg_mul_bennettH_of_mgf_le`: the upper tail
@@ -67,6 +69,23 @@ private lemma exp_neg_log_div_mul_mul_exp_eq (hm : 0 < m) (ht : 0 < t) :
   congr 1
   field_simp
   ring
+
+/-- **Optimality of the Chernoff parameter.** The optimized Chernoff bound `(m / t)^t e^(t - m)`
+is at most the bound `e^(-s t) exp (m (e^s - 1))` at any real parameter `s`. -/
+theorem rpow_mul_exp_le_exp_neg_mul_mul_exp (hm : 0 ≤ m) (ht : 0 ≤ t) (s : ℝ) :
+    (m / t) ^ t * exp (t - m) ≤ exp (-s * t) * exp (m * (exp s - 1)) := by
+  rcases hm.eq_or_lt with rfl | hm
+  · rcases ht.eq_or_lt with rfl | ht
+    · simp
+    · rw [zero_div, zero_rpow ht.ne', zero_mul]
+      positivity
+  rw [rpow_mul_exp_eq_exp_neg_mul_bennettH hm ht, ← exp_add, exp_le_exp]
+  have hu : -1 ≤ (t - m) / m := by
+    rw [le_div_iff₀ hm]
+    linarith
+  have h := mul_le_mul_of_nonneg_left (mul_sub_le_bennettH hu s) hm.le
+  rw [mul_sub, mul_left_comm, mul_div_cancel₀ _ hm.ne'] at h
+  linarith
 
 /-- **Chernoff bound, upper tail.** If the moment generating function of `X` is at most
 `exp (m (e^s - 1))` for every `s ≥ 0`, with `0 ≤ m ≤ t`, then
