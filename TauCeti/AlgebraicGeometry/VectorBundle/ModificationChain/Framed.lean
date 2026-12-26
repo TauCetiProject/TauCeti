@@ -62,9 +62,9 @@ trivialization of the last bundle `E_k`, given by `n` global sections which free
 structure FramedModificationChain (n : ℕ) {k : ℕ} (U : Fin k → X.Opens) extends
     ModificationChain n U where
   /-- The global sections of the last bundle forming its frame. -/
-  frame : ULift.{u} (Fin n) → Γ((bundle (Fin.last k)).obj, ⊤)
+  frame : ULift.{u} (Fin n) → Γ((bundle (Fin.last k)).obj.obj, ⊤)
   /-- The frame freely generates the last bundle. -/
-  isIso_frame : IsIso ((bundle (Fin.last k)).obj.sectionEvaluation frame)
+  isIso_frame : IsIso ((bundle (Fin.last k)).obj.obj.sectionEvaluation frame)
 
 namespace FramedModificationChain
 
@@ -95,7 +95,8 @@ instance : Category (FramedModificationChain n U) where
 
 /-- An endomorphism of the last bundle equal to the identity carries the frame to itself. -/
 lemma app_frame_of_eq_id (C : FramedModificationChain n U)
-    {φ : C.bundle (Fin.last k) ⟶ C.bundle (Fin.last k)} (hφ : φ = 𝟙 _) (i : ULift.{u} (Fin n)) :
+    {φ : (C.bundle (Fin.last k)).obj ⟶ (C.bundle (Fin.last k)).obj} (hφ : φ = 𝟙 _)
+    (i : ULift.{u} (Fin n)) :
     φ.hom.app ⊤ (C.frame i) = C.frame i := by
   simp [hφ]
 
@@ -127,22 +128,22 @@ section Trivialization
 
 /-- The trivialization `𝒪_X^n ≅ E_k` of the last bundle given by the frame. -/
 def trivialization (C : FramedModificationChain n U) :
-    free X (ULift.{u} (Fin n)) ≅ C.bundle (Fin.last k) :=
+    free X (ULift.{u} (Fin n)) ≅ (C.bundle (Fin.last k)).obj :=
   ObjectProperty.isoMk (Scheme.Modules.isFiniteLocallyFree X)
     (@asIso X.Modules _ _ _ _ C.isIso_frame)
 
 /-- The trivialization of the last bundle is the evaluation of the frame. -/
 @[simp]
 lemma trivialization_hom_hom (C : FramedModificationChain n U) :
-    C.trivialization.hom.hom = (C.bundle (Fin.last k)).obj.sectionEvaluation C.frame := (rfl)
+    C.trivialization.hom.hom = (C.bundle (Fin.last k)).obj.obj.sectionEvaluation C.frame := (rfl)
 
 /-- A morphism of last bundles carries the frame to the frame if and only if it commutes with the
 trivializations. -/
 lemma app_frame_iff {C D : FramedModificationChain n U}
-    (φ : C.bundle (Fin.last k) ⟶ D.bundle (Fin.last k)) :
+    (φ : (C.bundle (Fin.last k)).obj ⟶ (D.bundle (Fin.last k)).obj) :
     (∀ i, φ.hom.app ⊤ (C.frame i) = D.frame i) ↔
       C.trivialization.hom ≫ φ = D.trivialization.hom := by
-  have h : (C.trivialization.hom ≫ φ).hom = (D.bundle (Fin.last k)).obj.sectionEvaluation
+  have h : (C.trivialization.hom ≫ φ).hom = (D.bundle (Fin.last k)).obj.obj.sectionEvaluation
       fun i ↦ φ.hom.app ⊤ (C.frame i) := Scheme.Modules.sectionEvaluation_comp _ _ _
   refine ⟨fun hφ ↦ ObjectProperty.hom_ext _ (h.trans (congrArg _ (funext hφ))), fun hφ i ↦ ?_⟩
   refine congrFun (Scheme.Modules.sectionEvaluation_injective _ (h.symm.trans ?_)) i
@@ -158,15 +159,16 @@ lemma trivialization_hom_comp_app_last {C D : FramedModificationChain n U} (f : 
 last bundle. -/
 @[expose, simps toModificationChain]
 def ofTrivialization (C : ModificationChain n U)
-    (e : free X (ULift.{u} (Fin n)) ≅ C.bundle (Fin.last k)) : FramedModificationChain n U where
+    (e : free X (ULift.{u} (Fin n)) ≅ (C.bundle (Fin.last k)).obj) :
+    FramedModificationChain n U where
   toModificationChain := C
-  frame i := (C.bundle (Fin.last k)).obj.unitHomEquivTop (SheafOfModules.ιFree i ≫ e.hom.hom)
+  frame i := (C.bundle (Fin.last k)).obj.obj.unitHomEquivTop (SheafOfModules.ιFree i ≫ e.hom.hom)
   isIso_frame := by
     have h : IsIso ((ObjectProperty.ι _).map e.hom) := inferInstance
     rwa [ObjectProperty.ι_map, ← Scheme.Modules.sectionEvaluation_unitHomEquivTop _ e.hom.hom] at h
 
 @[simp] lemma trivialization_ofTrivialization (C : ModificationChain n U)
-    (e : free X (ULift.{u} (Fin n)) ≅ C.bundle (Fin.last k)) :
+    (e : free X (ULift.{u} (Fin n)) ≅ (C.bundle (Fin.last k)).obj) :
     (ofTrivialization C e).trivialization = e :=
   Iso.ext (ObjectProperty.hom_ext _ (Scheme.Modules.sectionEvaluation_unitHomEquivTop _ _))
 
@@ -175,7 +177,7 @@ def ofTrivialization (C : ModificationChain n U)
   obtain ⟨C, s, hs⟩ := C
   refine congr(⟨C, $(funext fun i ↦ ?_), _⟩)
   exact (Equiv.eq_symm_apply _).mp
-    (Scheme.Modules.ιFree_sectionEvaluation (C.bundle (Fin.last k)).obj s i)
+    (Scheme.Modules.ιFree_sectionEvaluation (C.bundle (Fin.last k)).obj.obj s i)
 
 variable (n U) in
 /-- The trivial framed chain: the trivial chain with the identity trivialization of its last
@@ -190,7 +192,7 @@ def trivial : FramedModificationChain n U :=
 /-- Trivializations of all the bundles of a framed chain, carried to each other by the modifications
 and equal to the given one on the last bundle, give an isomorphism from the trivial framed chain. -/
 def trivialIsoMk {C : FramedModificationChain n U}
-    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj)
     (h : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.castSucc).hom ≫
         (C.modification j).hom =
       (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.succ).hom)
@@ -200,7 +202,7 @@ def trivialIsoMk {C : FramedModificationChain n U}
     exact Category.id_comp _))
 
 @[simp] lemma trivialIsoMk_hom_toChain {C : FramedModificationChain n U}
-    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj)
     (h : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.castSucc).hom ≫
         (C.modification j).hom =
       (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.succ).hom)
@@ -208,7 +210,7 @@ def trivialIsoMk {C : FramedModificationChain n U}
     (trivialIsoMk e h he).hom.toChain = (ModificationChain.trivialIsoMk e h).hom := (rfl)
 
 @[simp] lemma trivialIsoMk_inv_toChain {C : FramedModificationChain n U}
-    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j)
+    (e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj)
     (h : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.castSucc).hom ≫
         (C.modification j).hom =
       (FiniteLocallyFreeSheaf.pullback (ι (U j))).map (e j.succ).hom)
@@ -236,7 +238,7 @@ theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChai
     have : IsIso (ι (U j)) := by rw [hU j]; exact inferInstanceAs (IsIso X.topIso.hom)
     exact (pullbackEquivOfIso (asIso (ι (U j)))).isEquivalence_functor
   let G (j : Fin k) := FiniteLocallyFreeSheaf.pullback (ι (U j))
-  obtain ⟨e, he, he'⟩ : ∃ e : ∀ j, free X (ULift.{u} (Fin n)) ≅ C.bundle j,
+  obtain ⟨e, he, he'⟩ : ∃ e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj,
       e (Fin.last k) = C.trivialization ∧ ∀ j : Fin k,
         e j.castSucc = e j.succ ≪≫ ((G j).preimageIso (C.modification j)).symm :=
     ⟨Fin.reverseInduction C.trivialization fun j e ↦

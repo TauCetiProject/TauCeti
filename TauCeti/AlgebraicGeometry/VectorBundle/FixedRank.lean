@@ -127,10 +127,14 @@ theorem rank_apply (E : FixedRank X r) (x : X) : E.obj.rank x = r :=
 
 variable (X) (r)
 
+-- Exposed, like `FiniteLocallyFreeSheaf.free`, so that the underlying sheaf is definitionally
+-- Mathlib's free sheaf.
 /-- The free sheaf on a universe lift of `Fin r`, as a finite locally free sheaf of fixed rank
 `r`. -/
+@[expose]
 def free : FixedRank X r :=
-  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)), fun x ↦ by simp⟩
+  ⟨FiniteLocallyFreeSheaf.free X (ULift.{u} (Fin r)),
+    (isConstantRank_iff _ r).2 fun x ↦ by simp⟩
 
 /-- Forgetting the fixed rank of the standard free sheaf gives the free finite locally free
 sheaf on a universe lift of `Fin r`. -/
@@ -141,11 +145,14 @@ theorem free_obj :
 
 variable {X} {r}
 
+-- Exposed so that the underlying sheaf of a pullback is definitionally the ordinary pullback:
+-- morphisms between restrictions of the underlying sheaves to opens then need no transport.
 /-- Pullback of finite locally free sheaves of fixed rank. -/
+@[expose]
 def pullback {Y : Scheme.{u}} (f : X ⟶ Y) : FixedRank Y r ⥤ FixedRank X r :=
   (isConstantRank X r).lift
     ((isConstantRank Y r).ι ⋙ FiniteLocallyFreeSheaf.pullback f)
-    fun E x ↦ by simp
+    fun E ↦ (isConstantRank_iff _ r).2 fun x ↦ by simp
 
 /-- The underlying finite locally free sheaf of a fixed-rank pullback is the ordinary pullback. -/
 @[simp]

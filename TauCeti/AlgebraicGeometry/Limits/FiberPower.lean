@@ -165,8 +165,9 @@ section Points
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
-/-- The functor of points of the `I`-fold fibre power of `f : X ⟶ S`: it sends `T` to the families
-of `T`-points of `X` over `S` indexed by `I`. -/
+/-- The functor sending a scheme `T` over `S` to the `I`-indexed families of `T`-points of `X` over
+`S`, for `f : X ⟶ S`. For `I = Fin n` it is represented by the `n`-fold fibre power of `f`, see
+`fiberPowerPointsRepresentableBy`. -/
 @[expose, simps]
 def fiberPowerPoints (I : Type w) : (Over S)ᵒᵖ ⥤ Type (max w u) where
   obj T := I → (T.unop ⟶ Over.mk f)
@@ -186,8 +187,9 @@ noncomputable def fiberPowerPointsRepresentableBy (n : ℕ) :
 @[simp] lemma fiberPowerPointsRepresentableBy_homEquiv (n : ℕ) {T : Over S} :
     (fiberPowerPointsRepresentableBy f n).homEquiv (X := T) = tensorPow.homEquiv n := (rfl)
 
-/-- The diagonal morphism `X^J ⟶ X^I` of fibre powers given by a map `ζ : I → J`, on points. The
-universes of `I` and `J` agree so that both functors have the same target. -/
+/-- Reindexing of families of points along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to
+`(y_{ζ i})_{i ∈ I}`. For finite `I` and `J` this is, on points, the diagonal morphism `X^J ⟶ X^I` of
+fibre powers. The universes of `I` and `J` agree so that both functors have the same target. -/
 @[expose, simps]
 def fiberPowerPointsMap {I J : Type w} (ζ : I → J) :
     fiberPowerPoints f J ⟶ fiberPowerPoints f I where
