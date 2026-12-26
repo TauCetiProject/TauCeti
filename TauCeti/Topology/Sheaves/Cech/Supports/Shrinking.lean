@@ -234,14 +234,12 @@ theorem exists_cechComplexFunctor_map_f_apply_eq_cechComplexMap_f_apply (S : Clo
   obtain ⟨V, φ, hc⟩ := exists_cechComplexMap_f_map_eq_zero_of_locally_eq_zero_on Q
     (isZero_supportedSections_obj_obj S P ⊥ (by simp)) Z hQ U hU n c
   -- each component of the refined cochain is supported off the members at the points of `Z`
-  have hπ (b : Fin (n + 1) → X) := (ConcreteCategory.comp_apply _ _ _).symm.trans
-    (ConcreteCategory.congr_hom (TauCeti.CategoryTheory.cechXIso_hom_π V.opens Q n b)
-      ((TauCeti.CategoryTheory.cechComplexMap Q φ).f n c))
   obtain ⟨c', hc'⟩ := TauCeti.CategoryTheory.exists_cechComplexFunctor_map_f_eq V.opens _
     ((supportedSectionsMap _ (inf_le_left : S ⊓ (⨆ z : Z, V.opens z).compl ≤ S)).app P) n
     ((TauCeti.CategoryTheory.cechComplexMap Q φ).f n c) fun b ↦
       exists_supportedSectionsMap_app_app_apply_eq_of_forall_map_eq_zero hP
-        (fun z : Z ↦ V.opens z) _ fun z ↦ (DFunLike.congr_arg _ (hπ b)).trans (hc b z z.property)
+        (fun z : Z ↦ V.opens z) _ fun z ↦ (DFunLike.congr_arg _
+          (TauCeti.CategoryTheory.cechXIso_hom_π_apply V.opens Q n b _)).trans (hc b z z.property)
   exact ⟨V, φ, ⨆ z : Z, V.opens z, fun z hz ↦ Opens.mem_iSup.2 ⟨⟨z, hz⟩, V.mem_opens z⟩, c', hc'⟩
 
 /-- **Shrinking the support of a Čech class.** Let `P` be a sheaf of modules on a paracompact

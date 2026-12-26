@@ -107,19 +107,19 @@ theorem cohomologyPresheaf_one_eq_zero_of_cechExactAt
   have : Mono ((S.map G).f.f 2) := (E 2).map_mono a
   -- subtract from `c` a Čech `0`-cochain of `F` whose differential represents the discrepancies
   -- between the local primitives, to get a cocycle `w`
-  obtain ⟨w, hdw, hw⟩ := addCommGrpCat_exists_d_eq_zero_and_f_eq (𝟙 (S.map G)) (l := 2) hS
+  obtain ⟨w, hdw, hw⟩ := ShortComplex.Hom.addCommGrpCat_exists_d_eq_zero_and_f_eq (𝟙 (S.map G))
+    (l := 2) hS
     (fun z hz ↦ by
       simp only [ShortComplex.id_τ₁, HomologicalComplex.id_f, ConcreteCategory.id_apply]
       exact cechExactAt_one_lift U h z hz) c hzero
   simp only [ShortComplex.id_τ₃, HomologicalComplex.id_f, ConcreteCategory.id_apply] at hw
   obtain ⟨t, ht⟩ := exists_global_of_cech_zero U hT hU I₀ w hdw
-  have htd := ConcreteCategory.congr_hom (augmentation₀_naturality U hT _ d.hom) t
-  simp only [ConcreteCategory.comp_apply] at htd
   have hMono : Mono (cechAugmentation₀ U hT I₁.obj) := mono_cechAugmentation₀_of_quasiIsoAt U hT _
     (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU I₁)
   have hdt : d.hom.app (op T) t = s :=
     (AddCommGrpCat.mono_iff_injective _).mp hMono
-      (htd.symm.trans ((congrArg _ ht).trans (hw.trans hc)))
+      ((augmentation₀_naturality_apply U hT _ d.hom t).symm.trans
+        ((congrArg _ ht).trans (hw.trans hc)))
   exact (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R.ι.f 0) R.ι_f_zero_comp_complex_d
     R.exact₀ R.cocomplex_exactAt_succ T (hA T) s hs).mpr ⟨t, hdt⟩
 

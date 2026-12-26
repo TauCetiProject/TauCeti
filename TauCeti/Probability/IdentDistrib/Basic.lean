@@ -58,8 +58,10 @@ sample of an infinite product measure.
   integrable law are almost surely eventually at most their index.
 * `TauCeti.Probability.ae_eventually_forall_lt_norm_le_mul_of_identDistrib` — for variables with a
   common law of finite `p`-th absolute moment, if the prefix length is eventually at most the
-  `p`-th power of a divergent scale, the maximal norm over the prefix divided by that scale tends
-  to zero almost surely.
+  `p`-th power of a divergent scale, then almost surely, for every `ε > 0`, all norms over the
+  prefix are eventually at most `ε` times that scale.
+* `TauCeti.Probability.ae_tendsto_iSup_norm_div_of_identDistrib` — under the same hypotheses, the
+  maximal norm over the prefix divided by that scale tends to zero almost surely.
 * `TauCeti.Probability.ae_tendsto_div_add_one_of_identDistrib` — for real variables with a common
   law of finite `p`-th absolute moment and a normaliser with `n ≤ |a n| ^ p` eventually,
   `X n / a (n + 1)` tends to zero almost surely.
@@ -139,7 +141,7 @@ theorem ae_eventually_le_natCast_of_identDistrib {Ω Ω' : Type*}
 section PrefixMaxima
 
 variable {Ω Ω' E : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [NormedAddCommGroup E]
-  [MeasurableSpace E] [BorelSpace E] {P : Measure Ω} {Q : Measure Ω'}
+  [MeasurableSpace E] [OpensMeasurableSpace E] {P : Measure Ω} {Q : Measure Ω'}
   {X : ℕ → Ω → E} {Y : Ω' → E}
 
 /-- If the prefix length is at most the `p`-th power of a divergent scale, its maximal
@@ -191,6 +193,22 @@ theorem ae_eventually_forall_lt_norm_le_mul_of_identDistrib
   exact ((div_le_iff₀ hδ).1 hle).trans (by
     rw [mul_comm (s n) δ]
     exact mul_le_mul_of_nonneg_right hk.le hs₀)
+
+open scoped Topology in
+/-- If variables have a common law of finite `p`-th absolute moment and the prefix length `m n` is
+eventually at most the `p`-th power of a divergent scale `s n`, then the maximal norm over the
+prefix divided by `s n` tends to `0` almost surely. The maximum over an empty prefix is `0`, and the
+variables may be dependent. -/
+theorem ae_tendsto_iSup_norm_div_of_identDistrib
+    (hX : ∀ i, IdentDistrib (X i) Y P Q) {p : ℝ≥0} (hY : MemLp Y p Q)
+    {m : ℕ → ℕ} {s : ℕ → ℝ} (hs : Tendsto s atTop atTop)
+    (hm : ∀ᶠ n in atTop, (m n : ℝ) ≤ s n ^ (p : ℝ)) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ (⨆ i : Fin (m n), ‖X i ω‖) / s n) atTop (𝓝 0) := by
+  filter_upwards [ae_eventually_forall_lt_norm_le_mul_of_identDistrib hX hY hs hm] with ω hω
+  refine (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_).tendsto_div_nhds_zero
+  filter_upwards [hω ε hε, hs.eventually_ge_atTop 0] with n hn hsn
+  rw [Real.norm_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _), Real.norm_of_nonneg hsn]
+  exact Real.iSup_le (fun i : Fin (m n) ↦ hn i i.isLt) (by positivity)
 
 end PrefixMaxima
 

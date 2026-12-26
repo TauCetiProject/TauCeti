@@ -14,6 +14,7 @@ import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Injective
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
+import TauCeti.Topology.Sheaves.SheafCondition.Sites
 import TauCeti.CategoryTheory.Limits.Lattice
 import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
@@ -182,8 +183,7 @@ private lemma exists_cechOn_d_eq_zero {F : Sheaf (Opens.grothendieckTopology X) 
   let E (n : ℕ) := cechOn U Y ⋙ HomologicalComplex.eval AddCommGrpCat.{u} (ComplexShape.up ℕ) n
   have : Mono (((cechOn U Y).mapShortComplex.obj (injectiveCokernelSequence F)).f.f (m + 2)) :=
     (E (m + 2)).map_mono (injectiveCokernelSequence F).f
-  exact HomologicalComplex.addCommGrpCat_exists_d_eq_zero_and_f_eq
-    ((cechOn U Y).mapShortComplex.map τ) (l := m + 2)
+  exact ((cechOn U Y).mapShortComplex.map τ).addCommGrpCat_exists_d_eq_zero_and_f_eq (l := m + 2)
     (hE.exact.map_of_mono_of_preservesKernel (E (m + 1)) hE.mono_f inferInstance)
     ((HomologicalComplex.addCommGrpCat_homologyMap_eq_zero_iff _ _ _ (by simp) (by simp)).1 hτ)
     c hc
@@ -236,10 +236,7 @@ private lemma exists_app_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) A
   -- both sides have the same Čech augmentation
   have key : πY.app (op ⊤) t' = τY.app (op ⊤) s' := by
     apply (AddCommGrpCat.mono_iff_injective _).1 this
-    have h₁ := ConcreteCategory.congr_hom (augmentation₀_naturality U isTerminalTop _ πY) t'
-    have h₂ := ConcreteCategory.congr_hom (augmentation₀_naturality U isTerminalTop _ τY) s'
-    simp only [ConcreteCategory.comp_apply] at h₁ h₂
-    rw [← h₁, ← h₂, ht']
+    rw [← augmentation₀_naturality_apply, ← augmentation₀_naturality_apply, ht']
     exact hw.trans (congrArg _ hc₀)
   have h := congrArg ((cokernel (Injective.ι F)).obj.map r.op) key
   simpa only [πY, τY, s', r, Functor.whiskerLeft_app, Functor.op_obj, prod.functor_obj_obj,
@@ -266,13 +263,11 @@ private lemma exists_app_eq_of_homologyMap_eq_zero
     (fun x ↦ (V x).isOpen) (fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, hxV _⟩)
   cases isEmpty_or_nonempty c with
   | inl _ =>
-    have hY₀ : Y = ⊥ := eq_bot_iff.2 fun y hy ↦ by
+    have hY₀ : (Y : Set X) = ∅ := Set.eq_empty_of_forall_notMem fun y hy ↦ by
       obtain ⟨x, hx, -⟩ := Set.mem_iUnion₂.1 (hc hy)
       exact isEmptyElim (⟨x, hx⟩ : c)
-    have := AddCommGrpCat.subsingleton_of_isZero ((isZero_zero _).of_iso
-      ((isZero_zero _).isoIsTerminal
-        (TopCat.Sheaf.isTerminalOfEqEmpty (cokernel (Injective.ι F)) hY₀)).symm)
-    exact ⟨0, @Subsingleton.elim _ this _ _⟩
+    have := TopCat.Sheaf.subsingleton_obj_of_eq_empty (cokernel (Injective.ι F)) hY₀
+    exact ⟨0, Subsingleton.elim _ _⟩
   | inr _ => ?_
   let U : c → Opens X := fun x ↦ V x
   have hYU : Y ≤ ⨆ x, U x := by
@@ -309,7 +304,7 @@ private lemma homologyMap_cechOn_comp_eq_zero
           (op (Y ⨯ ∏ᶜ fun j ↦ U (a j)))) a
             ((cechXIso U ((prod.functor.obj Y).op ⋙ (injectiveCokernelSequence F).X₃.obj)
               (m + 1)).hom z))
-      exact ⟨t, ht.trans (cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply U _
+      exact ⟨t, ht.trans (cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply U
         (Functor.whiskerLeft (prod.functor.obj Y).op τ₂.τ₃.hom) (m + 1) a z).symm⟩
   obtain ⟨w, hdw, hw⟩ := exists_cechOn_d_eq_zero τ₁ U Y (m + 1) hτ₁ c (by
     rw [hc, HomologicalComplex.Hom.comm_apply, hz, map_zero])
@@ -343,9 +338,11 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
   | zero =>
     rw [pow_zero, pow_one] at hφ
     have : Injective (injectiveCokernelSequence F).X₂ := by dsimp; infer_instance
+    have := Ext.subsingleton_of_injective
+      ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y)
+      (injectiveCokernelSequence F).X₂ 0
     obtain ⟨τ, rfl⟩ := hE.π₁_mapEnd_surjective φ
-    obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hE x (Ext.eq_zero_of_injective _) rfl
-    obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective _ _).2 y
+    obtain ⟨s, rfl⟩ := hE.exists_mk₀_comp_extClass_eq x
     obtain ⟨t, ht⟩ := exists_app_eq_of_homologyMap_eq_zero hcpt hbasis (End.asHom τ)
       (fun ι _ _ U Y hY hU hYU ↦ hΦ _ hφ U Y hY hU hYU 0) hY
       (freeYonedaSheafSectionsEquiv _ Y (injectiveCokernelSequence F).X₃ s)
@@ -357,14 +354,15 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
       exact ht.symm
     simp only [Functor.mapEnd_apply_asHom, ShortComplex.π₁_map]
     rw [Ext.comp_assoc_of_third_deg_zero, hE.extClass_naturality hE (End.asHom τ),
-      Ext.mk₀_comp_mk₀_assoc, hs, ← Ext.mk₀_comp_mk₀_assoc, hE.comp_extClass, Ext.comp_zero]
+      Ext.mk₀_comp_mk₀_assoc]
+    exact (hE.mk₀_comp_extClass_eq_zero_iff _).2 ⟨_, hs.symm⟩
   | succ n ih =>
     have : Injective (injectiveCokernelSequence F).X₂ := by dsimp; infer_instance
     -- `Φ` is the set of the components on `F` of a set `T` of endomorphisms of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`
     obtain ⟨T, rfl⟩ := hE.π₁_mapEnd_surjective.image_surjective Φ
     rw [← Set.image_pow] at hφ
     obtain ⟨τ, hτ, rfl⟩ := hφ
-    obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hE x (Ext.eq_zero_of_injective _) rfl
+    obtain ⟨y, rfl⟩ := (hE.extClass_postcomp_bijective_of_injective _ rfl).2 x
     let Ψ := ShortComplex.π₃.mapEnd (injectiveCokernelSequence F) '' T
     have hΨ : ShortComplex.π₃.mapEnd (injectiveCokernelSequence F) τ ∈ (Ψ * Ψ) ^ 2 ^ n := by
       rw [← sq, ← pow_mul, ← pow_succ', ← Set.image_pow]
@@ -376,7 +374,8 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
       exact homologyMap_cechOn_comp_eq_zero hinf hcpt hbasis (End.asHom τ₁) (End.asHom τ₂)
         (fun ι _ _ U Y hY hU hYU ↦ hΦ _ (Set.mem_image_of_mem _ hτ₂) U Y hY hU hYU 0) U Y' hY' hU
         hYU m (hΦ _ (Set.mem_image_of_mem _ hτ₁) U Y' hY' hU hYU (m + 1))
-    simp only [Functor.mapEnd_apply_asHom, ShortComplex.π₁_map]
+    simp only [AddMonoidHom.flip_apply, Ext.bilinearComp_apply_apply, Functor.mapEnd_apply_asHom,
+      ShortComplex.π₁_map]
     rw [Ext.comp_assoc_of_third_deg_zero, hE.extClass_naturality hE (End.asHom τ),
       ← Ext.comp_assoc_of_second_deg_zero, hy, Ext.zero_comp]
 

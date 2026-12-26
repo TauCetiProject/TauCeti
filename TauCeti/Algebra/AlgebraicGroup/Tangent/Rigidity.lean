@@ -80,10 +80,10 @@ theorem eq_unit_comp_counit_of_derivationCompLieHom_eq_zero_of_geometricallyConn
     f = CommHopfAlgCat.ofHom
       ((Bialgebra.unitBialgHom k K).comp (Bialgebra.counitBialgHom k H)) := by
   apply f.eq_of_derivationCompLieHom_eq_of_geometricallyConnected hK
-  rw [hf]; ext d a
-  -- Mathlib has no application lemma for `Bialgebra.unitBialgHom`, and the counit zeros are defeq.
-  simp [TauCeti.derivationCompLieHom_apply, TauCeti.derivationComp_apply, Bialgebra.unitBialgHom]
-  rfl
+  refine hf.trans (LieHom.ext fun d ↦ ?_)
+  rw [TauCeti.derivationCompLieHom_apply, CommHopfAlgCat.hom_ofHom,
+    TauCeti.derivationComp_unitBialgHom_comp_counitBialgHom, zero_apply,
+    LinearMap.zero_apply]
 
 end CommHopfAlgCat.Hom
 

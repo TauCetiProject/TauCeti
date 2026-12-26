@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Diffeomorph
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 

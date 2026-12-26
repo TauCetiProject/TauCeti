@@ -34,7 +34,8 @@ connecting map of a short exact sequence of complexes of abelian groups is compu
 
 On elements one can also say when a homology map vanishes
 (`HomologicalComplex.addCommGrpCat_homologyMap_eq_zero_iff`), and run the diagram chase which
-corrects a lift to a cycle (`HomologicalComplex.addCommGrpCat_exists_d_eq_zero_and_f_eq`).
+corrects a lift to a cycle
+(`CategoryTheory.ShortComplex.Hom.addCommGrpCat_exists_d_eq_zero_and_f_eq`).
 -/
 
 public section
@@ -170,6 +171,12 @@ lemma addCommGrpCat_homologyMap_eq_zero_iff {L : HomologicalComplex AddCommGrpCa
 
 end Homology
 
+end HomologicalComplex
+
+namespace CategoryTheory.ShortComplex.Hom
+
+open HomologicalComplex
+
 /-- A diagram chase in complexes of abelian groups. Let `τ : S ⟶ T` be a morphism of short complexes
 of such complexes, where `S.f` is injective in degree `l` and `S` is exact in degree `j`, and
 suppose that `τ.τ₁` sends the elements of degree `j` killed by the differential to boundaries. If
@@ -184,18 +191,18 @@ lemma addCommGrpCat_exists_d_eq_zero_and_f_eq {ι : Type*} {c' : ComplexShape ι
     ∃ w : T.X₂.X i, (T.X₂.d i j).hom w = 0 ∧
       (T.g.f i).hom w = (τ.τ₃.f i).hom ((S.g.f i).hom c) := by
   obtain ⟨z, hz : (S.f.f j).hom z = (S.X₂.d i j).hom c⟩ := (ShortComplex.ab_exact_iff _).1 hS
-    ((S.X₂.d i j).hom c) ((Hom.comm_apply S.g i j c).symm.trans hc)
+    ((S.X₂.d i j).hom c) ((HomologicalComplex.Hom.comm_apply S.g i j c).symm.trans hc)
   obtain ⟨v, hv⟩ := hτ z <| (AddCommGrpCat.mono_iff_injective (S.f.f l)).1 inferInstance <| by
-    rw [map_zero, ← Hom.comm_apply S.f, hz, addCommGrpCat_d_comp_d_apply]
+    rw [map_zero, ← HomologicalComplex.Hom.comm_apply S.f, hz, addCommGrpCat_d_comp_d_apply]
   have h₁₂ := ConcreteCategory.congr_hom (congr_hom τ.comm₁₂ j) z
   have h₂₃ := ConcreteCategory.congr_hom (congr_hom τ.comm₂₃ i) c
   have h₀ := ConcreteCategory.congr_hom (congr_hom T.zero i) v
   simp only [comp_f, zero_f, ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply] at h₁₂ h₂₃ h₀
   refine ⟨(τ.τ₂.f i).hom c - (T.f.f i).hom v, ?_, ?_⟩
-  · simp only [map_sub, Hom.comm_apply, hv, h₁₂, hz, sub_self]
+  · simp only [map_sub, HomologicalComplex.Hom.comm_apply, hv, h₁₂, hz, sub_self]
   · rw [map_sub, h₀, sub_zero, h₂₃]
 
-end HomologicalComplex
+end CategoryTheory.ShortComplex.Hom
 
 namespace CategoryTheory.ShortComplex.ShortExact
 

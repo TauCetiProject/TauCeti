@@ -138,7 +138,7 @@ def cechXIso (n : ℕ) :
   Iso.refl _
 
 /-- Product-coordinate readings agree with the native Čech term projections. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 lemma cechXIso_hom_π (n : ℕ) (a : Fin (n + 1) → ι) :
     (cechXIso U P n).hom ≫ Pi.π _ a = (Pi.π _ a : ((cechComplexFunctor U).obj P).X n ⟶ _) :=
   Category.id_comp _
@@ -284,7 +284,7 @@ lemma cechComplexFunctor_obj_d_comp_cechXIso_hom_π (U : ι → C) (P : Cᵒᵖ 
     Finset.sum_congr rfl fun _ _ ↦ congrArg _ (Category.id_comp _).symm
 
 /-- A presheaf morphism acts on the product coordinates by its component maps. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒᵖ ⥤ A}
     (α : P ⟶ P') (n : ℕ) (a : Fin (n + 1) → ι) :
     ((cechComplexFunctor V).map α).f n ≫ (cechXIso V P' n).hom ≫ Pi.π _ a =
@@ -293,21 +293,12 @@ lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π (V : ι → C) {P P' : Cᵒ�
   (_ ≫= Category.id_comp _).trans <|
     (cechComplexFunctor_map_f_π V P α n a).trans (Category.id_comp _).symm
 
+attribute [simp] cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply
+
 section Elements
 
 variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)]
   [ConcreteCategory.{max w v'} A FA]
-
-/-- The elementwise form of `cechComplexFunctor_map_f_comp_cechXIso_hom_π`. -/
-@[simp]
-lemma cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ)
-    (a : Fin (n + 1) → ι) (x : ToType (((cechComplexFunctor U).obj P).X n)) :
-    Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
-        ((cechXIso U Q n).hom (((cechComplexFunctor U).map α).f n x)) =
-      α.app _ (Pi.π (fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
-        ((cechXIso U P n).hom x)) :=
-  by simpa only [ConcreteCategory.comp_apply] using
-    ConcreteCategory.congr_hom (cechComplexFunctor_map_f_comp_cechXIso_hom_π U α n a) x
 
 /-- A Čech cochain lifts along a morphism of presheaves if all its product coordinates lift, when
 the forgetful functor preserves the products of the Čech complex. -/
@@ -326,9 +317,7 @@ lemma exists_cechComplexFunctor_map_f_eq {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n :
   let z : ToType (∏ᶜ fun a : Fin (n + 1) → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) :=
     (Concrete.productEquiv _).symm t
   refine ⟨(cechXIso U P n).inv z, cechComplexFunctor_obj_X_ext U Q fun a ↦ ?_⟩
-  have hz : (cechXIso U P n).hom ((cechXIso U P n).inv z) = z := by
-    rw [← ConcreteCategory.comp_apply, Iso.inv_hom_id, ConcreteCategory.id_apply]
-  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply, hz]
+  rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π_apply, Iso.inv_hom_id_apply]
   exact (congrArg _ (Concrete.productEquiv_symm_apply_π _ t a)).trans (ht a)
 
 end Elements
@@ -900,7 +889,7 @@ def cechAugmentation₀ : P.obj (op T) ⟶ ((cechComplexFunctor U).obj P).X 0 :=
   (HomologicalComplex.singleObjXSelf _ 0 _).inv ≫ (cechAugmentation U hT P).f 0
 
 /-- The degree-zero Čech augmentation commutes with morphisms of presheaves. -/
-@[reassoc]
+@[reassoc, elementwise nosimp]
 theorem augmentation₀_naturality {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) :
     cechAugmentation₀ U hT P ≫ ((cechComplexFunctor U).map α).f 0 =
       α.app (op T) ≫ cechAugmentation₀ U hT Q := by
@@ -915,21 +904,16 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
   (Category.assoc _ _ _).trans <| (_ ≫= cechAugmentation_f_zero_comp_π U hT P a).trans
     (Category.id_comp _)
 
-/-- In the product coordinates given by `cechXIso`, the degree-zero augmentation of a section is its
-restriction to each Čech factor. -/
-@[simp]
-lemma cechAugmentation₀_comp_cechXIso_hom_π_apply {FA : A → A → Type*} {CA : A → Type*}
-    [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (a : Fin 1 → ι)
-    (x : ToType (P.obj (op T))) :
-    Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
-        ((cechXIso U P 0).hom (cechAugmentation₀ U hT P x)) =
-      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op x := by
-  have h : cechAugmentation₀ U hT P ≫ (cechXIso U P 0).hom ≫
-      Pi.π (fun a : Fin 1 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a =
-        P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
-    rw [cechXIso_hom_π]
-    exact cechAugmentation₀_comp_π U hT P a
-  simpa only [ConcreteCategory.comp_apply] using ConcreteCategory.congr_hom h x
+/-- In the product coordinates given by `cechXIso`, the degree-zero augmentation is the restriction
+to each Čech factor. -/
+@[elementwise nosimp]
+lemma cechAugmentation₀_comp_cechXIso_hom_π (a : Fin 1 → ι) :
+    cechAugmentation₀ U hT P ≫ (cechXIso U P 0).hom ≫ Pi.π _ a =
+      P.map (hT.from (∏ᶜ fun j ↦ U (a j))).op := by
+  rw [cechXIso_hom_π]
+  exact cechAugmentation₀_comp_π U hT P a
+
+attribute [simp] cechAugmentation₀_comp_cechXIso_hom_π_apply
 
 @[reassoc]
 private lemma cechAugmentation₀_comp_restrict (a : Fin 1 → ι) :
