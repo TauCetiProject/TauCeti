@@ -341,7 +341,7 @@ theorem exists_associated_untilt_pow_natCast :
   obtain ⟨t, ht⟩ := exists_associated_untilt_natCast (p := p) (A := A)
   obtain ⟨s, rfl⟩ := (frobeniusEquiv (PreTilt A p) p).surjective t
   rw [_root_.frobeniusEquiv_apply, frobenius_def, map_pow] at ht
-  exact ⟨s, ht, .of_span_singleton_pow_eq hp.out.ne_zero <| le_antisymm
+  exact ⟨s, ht, .of_span_singleton_pow_eq (k := p) <| le_antisymm
     (span_singleton_le_span_singleton.mpr ht.symm.dvd)
     (span_singleton_le_span_singleton.mpr ht.dvd)⟩
 

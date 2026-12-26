@@ -264,16 +264,12 @@ the `(ϖ)`-adic and `(ϖ ^ n)`-adic filtrations are cofinal. Unlike
 `PreTilt.isAdicComplete_span_singleton`, no completeness of `A` beyond the `p`-adic one is used. -/
 theorem isAdicComplete_span_singleton_of_dvd_untilt_pow {ϖ : PreTilt A p} {n : ℕ}
     (hdvd : (p : A) ∣ ϖ.untilt ^ n) : IsAdicComplete (span {ϖ}) (PreTilt A p) := by
-  -- `n = 0` would make `p` a unit.
-  have hn : n ≠ 0 := by
-    rintro rfl
-    exact hpu.out (isUnit_of_dvd_one (by simpa using hdvd))
   have h0 : PreTilt.coeff 0 (ϖ ^ n) = 0 := by
     rw [← PreTilt.mk_untilt_eq_coeff_zero, map_pow, Ideal.Quotient.eq_zero_iff_mem]
     exact mem_span_singleton.mpr hdvd
   have : IsAdicComplete (span {ϖ ^ n}) (PreTilt A p) :=
     Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero h0
-  exact .of_span_singleton_pow_eq hn rfl
+  exact .of_span_singleton_pow_eq (k := n) rfl
 
 end PreTilt
 

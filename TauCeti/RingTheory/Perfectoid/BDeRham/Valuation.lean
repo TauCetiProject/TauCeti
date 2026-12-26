@@ -611,7 +611,7 @@ private theorem deRham_data :
   obtain ⟨π, hπ⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq (p : R)
     (Fact.out : p.Prime).pos
   have hc : IsAdicComplete (span {π}) R :=
-    .of_span_singleton_pow_eq (Fact.out : p.Prime).ne_zero (by rw [hπ])
+    .of_span_singleton_pow_eq (k := p) (by rw [hπ])
   have hp0 : (p : R) ≠ 0 := by
     intro h
     exact (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)

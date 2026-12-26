@@ -188,7 +188,7 @@ private theorem pullback_of_nontrivial : IsIntegralPerfectoid p (f.pullback g) :
   have hπ : π ^ p = (ξ.coeff 0).untilt := by rw [← map_pow, frobeniusEquiv_symm_pow_p]
   refine ⟨⟨π, hπ ▸ ht.dvd, ?_⟩, ?_, fun _ _ ↦ ⟨⟨ξ, hξ⟩⟩⟩
   · obtain ⟨u, hu⟩ := ht
-    exact .of_span_singleton_pow_eq (a := (p : f.pullback g)) hp.out.ne_zero
+    exact .of_span_singleton_pow_eq (a := (p : f.pullback g)) (k := p)
       (by rw [hπ, ← hu, span_singleton_mul_right_unit u.isUnit])
   · refine (surjective_pow_modP_iff _).mpr fun x ↦ ?_
     obtain ⟨w, rfl⟩ := surjective_fontaineTheta_pullback (p := p) hf g x

@@ -81,8 +81,7 @@ theorem dvd_iff_natCast_dvd_pow_pow {π : A} {n : ℕ} (hπ : span {π ^ p ^ n} 
     have hdvd : π ^ p ^ (n + 1) ∣ (p : A) := mem_span_singleton.mp (hπ ▸ mem_span_singleton_self _)
     have h : π ^ p ∣ (p : A) :=
       (pow_dvd_pow π (Nat.le_self_pow (Nat.succ_ne_zero n) p)).trans hdvd
-    have : IsAdicComplete (span {π}) A :=
-      .of_span_singleton_pow_eq (pow_ne_zero (n + 1) hp.out.ne_zero) hπ
+    have : IsAdicComplete (span {π}) A := .of_span_singleton_pow_eq hπ
     exact ⟨(pow_dvd_pow_of_dvd · p),
       (frobeniusModPow_injective_iff h).mp (frobeniusModPow_injective h) x⟩
 
@@ -133,7 +132,7 @@ theorem exists_associated_untilt_frobeniusEquiv_symm {π : A}
       ∀ n : ℕ, span {(((frobeniusEquiv (PreTilt A p) p).symm^[n]) t).untilt ^ p ^ n} =
         span {(p : A)} := by
   have hdvd : π ^ p ∣ (p : A) := mem_span_singleton.mp (hπ ▸ mem_span_singleton_self _)
-  have := IsAdicComplete.of_span_singleton_pow_eq (M := A) hp.out.ne_zero hπ
+  have := IsAdicComplete.of_span_singleton_pow_eq (M := A) hπ
   obtain ⟨ϖ, -, u, hu⟩ := exists_associated_untilt hdvd
   refine ⟨ϖ ^ p, by rw [frobeniusEquiv_symm_pow]; exact ⟨u, hu⟩, fun n ↦ ?_⟩
   rw [PreTilt.untilt_iterate_frobeniusEquiv_symm_pow, map_pow, ← hu, mul_pow,
