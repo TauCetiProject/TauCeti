@@ -57,20 +57,4 @@ lemma extMk_succ_eq_zero_iff [HasSheafify J AddCommGrpCat.{w}]
   · rw [← e.equiv_comp, hg, AddEquiv.apply_symm_apply]
   · rw [e.equiv_symm_comp, ht]
 
-/-- If `Extⁿ⁺¹(Φ V, F)` vanishes and the terms of a resolution of `F` are acyclic for
-`Hom(Φ V, -)`, every cycle of its section complex over `V` in degree `n + 1` is a boundary.
-This applies to free sheaves on representables with coefficients in any universe. -/
-lemma exists_d_hom_app_eq_of_resolution [HasSheafify J AddCommGrpCat.{w}]
-    [HasExt.{w'} (Sheaf J AddCommGrpCat.{w})] {Φ : C ⥤ Sheaf J AddCommGrpCat.{w}}
-    (e : FreeSheafSections Φ) {F : Sheaf J AddCommGrpCat.{w}}
-    {K : CochainComplex (Sheaf J AddCommGrpCat.{w}) ℕ}
-    (ι : F ⟶ K.X 0) [Mono ι] (hι : ι ≫ K.d 0 1 = 0)
-    (hι' : (ShortComplex.mk ι (K.d 0 1) hι).Exact) (hK : ∀ j, K.ExactAt (j + 1))
-    (V : C) (hKV : ∀ j k, Subsingleton (Ext.{w'} (Φ.obj V) (K.X j) (k + 1))) (n : ℕ)
-    (hF : Subsingleton (Ext.{w'} (Φ.obj V) F (n + 1)))
-    (s : (K.X (n + 1)).obj.obj (op V))
-    (hs : (K.d (n + 1) (n + 2)).hom.app (op V) s = 0) :
-    ∃ t : (K.X n).obj.obj (op V), (K.d n (n + 1)).hom.app (op V) t = s :=
-  (e.extMk_succ_eq_zero_iff ι hι hι' hK V hKV s hs).1 (hF.elim _ _)
-
 end TauCeti.CategoryTheory.FreeSheafSections
