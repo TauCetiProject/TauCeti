@@ -54,19 +54,21 @@ rank of the derivative of `f` there, so the singular part `s` vanishes near `0`
 * `TauCeti.isLocalSourceTargetProperty_subimmersionAtProp`: being a subimmersion is a local
   property.
 * `Manifold.IsImmersionAt.isSubimmersionAt`, `Manifold.IsSubmersionAt.isSubimmersionAt` and
-  `TauCeti.isSubimmersionAt_const`: immersions, submersions and constant maps are subimmersions.
+  `TauCeti.isSubimmersionAt_const`: immersions, submersions and, for a boundaryless target model,
+  constant maps are subimmersions.
 * `ContinuousLinearMap.isSubimmersionAt_iff`: a continuous linear map is a `C^n` subimmersion,
   `1 ≤ n`, exactly when it has a generalized inverse.
 * `TauCeti.IsSubimmersionAt.eventually`: a subimmersion at `x` is a subimmersion near `x`.
-* `TauCeti.IsSubimmersionAt.hasGeneralizedInverse_mfderiv`: the derivative of a subimmersion has a
-  generalized inverse.
-* `TauCeti.IsSubimmersionAt.eventually_rank_eq`: the rank of the derivative of a subimmersion is
-  locally constant.
+* `TauCeti.IsSubimmersionAt.hasGeneralizedInverse_mfderiv`: the derivative of a subimmersion of
+  positive order has a generalized inverse.
+* `TauCeti.IsSubimmersionAt.eventually_rank_eq`: the rank of the derivative of a subimmersion of
+  positive order is locally constant.
 * `TauCeti.isSubimmersionAt_iff_exists_normalFormAt`: on boundaryless Banach manifolds, a map is a
   subimmersion at `x` exactly when it has normal-form charts at `x` with singular part `0`.
 * `ContMDiffOn.isSubimmersionAt_of_eventually_rank_eq`: the constant rank theorem.
-* `ContMDiffOn.isSubimmersionAt_iff_eventually_rank_eq`: at a point of finite rank, being a
-  subimmersion is local constancy of the rank.
+* `ContMDiffOn.isSubimmersionAt_iff_eventually_rank_eq`: a `C^n` map, `1 ≤ n`, between manifolds as
+  in the constant rank theorem is a subimmersion at a point where its derivative has finite rank
+  exactly when this rank is locally constant.
 
 ## References
 
@@ -348,9 +350,10 @@ theorem _root_.ContinuousLinearMap.isSubimmersionAt_iff {T : E →L[𝕜] E'} {x
 
 /-! ### Normal-form charts with vanishing singular part -/
 
-/-- If `f` has normal-form charts at `x` whose linear part has a generalized inverse and whose
-singular part vanishes near `0`, then `f` is a subimmersion at `x`. On Banach spaces the linear part
-always has a generalized inverse (`TauCeti.AbstractNormalForm.hasGeneralizedInverse_linear`). -/
+/-- On boundaryless models, if `f` has normal-form charts at `x` whose linear part has a generalized
+inverse and whose singular part vanishes near `0`, then `f` is a subimmersion at `x`. On Banach
+spaces the linear part always has a generalized inverse
+(`TauCeti.AbstractNormalForm.hasGeneralizedInverse_linear`). -/
 theorem NormalFormAt.isSubimmersionAt [I.Boundaryless] [J.Boundaryless] [IsManifold I n M]
     [IsManifold J n N] (h : NormalFormAt I J n f x)
     (hT : h.normalForm.linear.HasGeneralizedInverse) (hs : h.normalForm.singular =ᶠ[𝓝 0] 0) :

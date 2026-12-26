@@ -40,8 +40,8 @@ namespace TauCeti
 variable {𝕜 : Type*} [RCLike 𝕜] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
 
-/-- If the derivative of an abstract normal form with linear part of finite rank has near `0` at
-most the rank of the linear part, then the singular part vanishes near `0`. -/
+/-- If the derivative of an abstract normal form of class `C^n`, `1 ≤ n`, with linear part of finite
+rank has near `0` at most the rank of the linear part, then the singular part vanishes near `0`. -/
 theorem AbstractNormalForm.eventuallyEq_singular_zero_of_eventually_rank_le
     {n : WithTop ℕ∞} (A : AbstractNormalForm 𝕜 E F n) (hn : 1 ≤ n)
     [FiniteDimensional 𝕜 A.linear.range]

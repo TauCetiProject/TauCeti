@@ -54,8 +54,9 @@ Banach spaces the derivative of the map at `x` has a generalized inverse.
 * `TauCeti.NormalFormAt.mfderiv_eq`: the chain rule in normal-form charts, and
   `TauCeti.NormalFormAt.mfderiv_eq_linear_comp`: its form at `x`, with the linear part of the
   normal form.
-* `TauCeti.NormalFormAt.rank_range_fderiv_normalForm_eq`: on the source of the chart of `M`, the
-  derivatives of the normal form and of the map have the same rank.
+* `TauCeti.NormalFormAt.rank_range_fderiv_normalForm_eq`: for `C^n` normal-form charts, `1 ≤ n`, the
+  derivatives of the normal form and of the map have the same rank on the source of the chart of
+  `M`.
 * `TauCeti.NormalFormAt.hasGeneralizedInverse_mfderiv`: on Banach spaces, the derivative at `x` of
   a map with `C^n` normal-form charts, `1 ≤ n`, has a generalized inverse.
 * `TauCeti.exists_normalFormAt_id` and `TauCeti.exists_normalFormAt_const`: the identity has
@@ -213,8 +214,8 @@ theorem mfderiv_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
   exact (HasMFDerivAt.mfderiv h₁).symm.trans (HasMFDerivAt.mfderiv (h₂.congr_of_eventuallyEq
     (h.eqOn_normalForm_comp.eventuallyEq_of_mem (h.domChart.open_source.mem_nhds hy))))
 
-/-- At every point `y` of the source of the chart of `M`, the derivative of the normal form at the
-image of `y` has the rank of the derivative of `f` at `y`, as a cardinal. -/
+/-- For `1 ≤ n`, at every point `y` of the source of the chart of `M`, the derivative of the normal
+form at the image of `y` has the rank of the derivative of `f` at `y`, as a cardinal. -/
 theorem rank_range_fderiv_normalForm_eq (hn : 1 ≤ n) {y : M} (hy : y ∈ h.domChart.source) :
     Module.rank 𝕜 (fderiv 𝕜 h.normalForm (h.domChart y)).range =
       Module.rank 𝕜 (mfderiv I J f y).range := by

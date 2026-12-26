@@ -45,8 +45,8 @@ variable {n : WithTop ℕ∞}
 
 /-! ### Powers -/
 
-/-- For `k ≥ 2`, `x ↦ x ^ k` is not a subimmersion at `0`: the rank of its derivative jumps
-there. -/
+/-- For `k ≥ 2`, `x ↦ x ^ k` is not a `C^n` subimmersion at `0`, `1 ≤ n`: the rank of its derivative
+jumps there. -/
 theorem not_isSubimmersionAt_pow {k : ℕ} (hk : 2 ≤ k) (hn : 1 ≤ n) :
     ¬ IsSubimmersionAt 𝓘(ℝ) 𝓘(ℝ) n (fun x : ℝ ↦ x ^ k) 0 := fun h ↦ by
   have hrank (y : ℝ) : Module.rank ℝ (mfderiv 𝓘(ℝ) 𝓘(ℝ) (fun x : ℝ ↦ x ^ k) y).range =
@@ -67,8 +67,8 @@ theorem not_isSubimmersionAt_pow {k : ℕ} (hk : 2 ≤ k) (hn : 1 ≤ n) :
     false_or] at hy1
   exact hy0 (eq_zero_of_pow_eq_zero hy1)
 
-/-- `x ↦ x ^ k` has normal-form charts at `0`, although for `k ≥ 2` it is not a subimmersion there
-(`not_isSubimmersionAt_pow`). -/
+/-- `x ↦ x ^ k` has `C^n` normal-form charts at `0`, `1 ≤ n`, although for `k ≥ 2` it is not a `C^n`
+subimmersion there (`not_isSubimmersionAt_pow`). -/
 theorem hasNormalFormAt_pow (k : ℕ) (hn : 1 ≤ n) :
     HasNormalFormAt 𝓘(ℝ) 𝓘(ℝ) n (fun x : ℝ ↦ x ^ k) 0 :=
   (contDiff_id.pow k).contMDiff.contMDiffOn.hasNormalFormAt_of_finiteDimensional_source
@@ -144,13 +144,14 @@ namespace TauCeti.Examples.HarmonicDiagonal
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : WithTop ℕ∞}
 
-/-- `j` is linear, but it is not a subimmersion at any point, since it has no generalized
-inverse. -/
+/-- `j` is linear, but it is not a `C^n` subimmersion at any point, `1 ≤ n`, since it has no
+generalized inverse. -/
 theorem not_isSubimmersionAt_j (hn : 1 ≤ n) (u : L2 𝕜) :
     ¬ IsSubimmersionAt 𝓘(𝕜, L2 𝕜) 𝓘(𝕜, L2 𝕜) n (j 𝕜) u := fun h ↦
   not_hasGeneralizedInverse_j ((ContinuousLinearMap.isSubimmersionAt_iff hn).1 h)
 
-/-- `j` has no normal-form charts at any point, since it has no generalized inverse. -/
+/-- `j` has no `C^n` normal-form charts at any point, `1 ≤ n`, since it has no generalized
+inverse. -/
 theorem not_hasNormalFormAt_j (hn : 1 ≤ n) (u : L2 𝕜) :
     ¬ HasNormalFormAt 𝓘(𝕜, L2 𝕜) 𝓘(𝕜, L2 𝕜) n (j 𝕜) u := fun h ↦ by
   have hj := h.hasGeneralizedInverse_mfderiv hn
