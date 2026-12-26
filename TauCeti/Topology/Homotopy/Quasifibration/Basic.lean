@@ -17,8 +17,8 @@ homotopy fibre of `p` over `b`, by constant paths, is a weak homotopy equivalenc
 Serre fibrations are quasifibrations. The converse fails: a quasifibration need not lift paths, and
 its fibres are compared only up to weak homotopy equivalence. Under suitable hypotheses, such as the
 criteria of Dold and Thom for gluing, and homotopy-cartesian face squares for realisations of
-simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost;
-these results are not proved here.
+simplicial spaces, quasifibrations can be glued and realised where lifting properties are lost.
+Gluing over open covers is in `TauCeti.Topology.Homotopy.Quasifibration.OpenCover`.
 
 Unlike Dold and Thom, we do not require a quasifibration to be surjective. For example, `∅ → B` is a
 quasifibration, since its fibres and homotopy fibres are all empty. Surjectivity is automatic when
@@ -66,6 +66,8 @@ of Dold and Thom, this says that `p⁻¹(U)` is the homotopy pullback of `E` alo
 * `ContinuousMap.IsQuasifibration.isWeakHomotopyEquivalence_ofPullback_left_iff`,
   `ContinuousMap.IsQuasifibration.isHomotopyCartesian_restrictPreimage_iff`: pullbacks and
   restrictions of a quasifibration.
+* `ContinuousMap.IsQuasifibration.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff`: when
+  `p⁻¹(A)` is the homotopy pullback of `p⁻¹(A')`, for a distinguished subspace `A ⊆ A'`.
 * `ContinuousMap.isQuasifibration_iff_of_contractibleSpace`: over a contractible base, a map is a
   quasifibration exactly when the inclusion of each fibre is a weak homotopy equivalence.
 
@@ -260,6 +262,39 @@ theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_iff (hp : p.IsQuas
   exact hp.isHomotopyCartesian_iff_isQuasifibration _ (φ := fun b ↦ (e b).toContinuousMap)
     (fun b x ↦ p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property x)
     fun b ↦ (e b).isWeakHomotopyEquivalence
+
+/-- **Distinguished subspaces of a subspace.** Let `A ⊆ A'` be subspaces of `B` such that `p`
+restricts to a quasifibration over `A`. Then `p⁻¹(A)` is the homotopy pullback of `p⁻¹(A')` along
+the inclusion of `A` if and only if, for every point `b` of `A`, the fibre over `b` of the
+restriction `p⁻¹(A') → A'` is weakly equivalent to its homotopy fibre. -/
+theorem IsQuasifibration.isHomotopyCartesian_restrictPreimage_comp_inclusion_iff
+    {A A' : Set B} (h : A ⊆ A') (hA : (p.restrictPreimage A).IsQuasifibration) :
+    IsHomotopyCartesian (p.restrictPreimage_comp_inclusion h) ↔
+      ∀ b : A, (MappingPathFiber.ofFiber (p.restrictPreimage A')
+        (inclusion h b)).IsWeakHomotopyEquivalence := by
+  let e (b : A) : p.restrictPreimage A ⁻¹' {b} ≃ₜ p.restrictPreimage A' ⁻¹' {inclusion h b} :=
+    (p.preimageSingletonHomeomorphFiber b.property).symm.trans
+      (p.preimageSingletonHomeomorphFiber (h b.property))
+  rw [isHomotopyCartesian_iff_forall_mappingPathFiber]
+  refine forall_congr' fun b ↦ ?_
+  rw [← (hA.isWeakHomotopyEquivalence_ofFiber b).precomp_iff,
+    MappingPathFiber.map_comp_ofFiber _ _ _ _ (φ := (e b).toContinuousMap) (fun x ↦
+      Subtype.ext <| (p.coe_coe_preimageSingletonHomeomorphFiber_apply (h b.property) _).trans
+        (p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property x)),
+    (e b).isWeakHomotopyEquivalence.precomp_iff]
+
+/-- Restricting to the whole base does not change whether a map is a quasifibration. -/
+theorem isQuasifibration_restrictPreimage_univ_iff :
+    (p.restrictPreimage Set.univ).IsQuasifibration ↔ p.IsQuasifibration := by
+  rw [isQuasifibration_iff, isQuasifibration_iff, (Homeomorph.Set.univ B).symm.forall_congr_left]
+  refine forall_congr' fun b ↦ ?_
+  exact isWeakHomotopyEquivalence_ofFiber_iff_of_square
+    (comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p Set.univ)
+    (Homeomorph.Set.univ E).isWeakHomotopyEquivalence
+    (Homeomorph.Set.univ B).isWeakHomotopyEquivalence
+    (φ := (p.preimageSingletonHomeomorphFiber b.property).symm.toContinuousMap)
+    (p.coe_preimageSingletonHomeomorphFiber_symm_apply b.property)
+    (Homeomorph.isWeakHomotopyEquivalence _)
 
 /-! ### Contractible bases -/
 

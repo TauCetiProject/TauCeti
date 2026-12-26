@@ -444,6 +444,14 @@ theorem _root_.ContinuousMap.isHomotopyCartesian_restrictPreimage_singleton_iff
   isHomotopyCartesian_fiber_iff_ofFiber (h := .subtypeVal {b}) rfl
     (ContinuousMap.comp_subtypeVal_eq_subtypeVal_comp_restrictPreimage p {b})
 
+/-- For `A ⊆ A'`, the square of the restrictions `p⁻¹(A) → A` and `p⁻¹(A') → A'` of `p : E → B`,
+with the inclusions as horizontal maps, commutes. -/
+theorem _root_.ContinuousMap.restrictPreimage_comp_inclusion (p : C(E, B)) {A A' : Set B}
+    (h : A ⊆ A') :
+    (p.restrictPreimage A').comp (.inclusion (Set.preimage_mono h)) =
+      (ContinuousMap.inclusion h).comp (p.restrictPreimage A) :=
+  (rfl)
+
 /-- In a commutative square from `p'` to `p`, let `φ` be the map induced on the fibres over `b'`
 and `h b'`. If the inclusion of the fibre of `p` over `h b'` into the homotopy fibre is a weak
 homotopy equivalence, then the inclusion of the fibre of `p'` over `b'` followed by the map of
