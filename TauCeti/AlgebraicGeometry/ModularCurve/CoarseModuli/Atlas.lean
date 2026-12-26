@@ -108,6 +108,7 @@ noncomputable def classify (X : EllObj B) (α : P.obj (op X)) : X.base ⟶ M :=
   descInvariant q (fun k l ↦ h.base_comp_eq k l) h.isFppfLocallyPullback X α
 
 /-- The classifying morphisms are compatible with pullback of level structures. -/
+@[reassoc (attr := simp)]
 theorem classify_natural {X Y : EllObj B} (g : X ⟶ Y) (α : P.obj (op Y)) :
     h.classify X (P.map g.op α) = g.base ≫ h.classify Y α :=
   (descInvariant_naturality q _ _ g α).symm
@@ -198,12 +199,13 @@ theorem exists_iso_of_classify_eq {K : Type u} [Field K] [IsAlgClosed K] {b : Sp
     exact (Category.comp_id _).symm.trans h₁
   · have h₁ : (a ≫ inv a') ≫ r' = (a ≫ p) ≫ l := by
       rw [← ha', Category.assoc, IsIso.inv_hom_id_assoc, Category.assoc]
-    -- `(asIso a ≪≫ (asIso a').symm).hom` is `a ≫ inv a'` by definition
-    change P.map (a ≫ inv a').op (P.map r'.op s) = P.map r.op s
-    rw [← Functor.map_comp_apply, ← op_comp, h₁, op_comp, Functor.map_comp_apply, ← hkl,
-      ← Functor.map_comp_apply, ← op_comp, Category.assoc, ha]
+    rw [Iso.trans_hom, asIso_hom, Iso.symm_hom, asIso_inv, ← Functor.map_comp_apply,
+      ← op_comp, h₁, op_comp, Functor.map_comp_apply, ← hkl, ← Functor.map_comp_apply, ← op_comp,
+      Category.assoc, ha]
 
-/-- The coarse moduli data attached to a coarse atlas. -/
+/-- The coarse moduli data attached to a coarse atlas. The definition is exposed because the
+statements about its structure map and classifying morphisms only typecheck when its scheme unfolds
+to `M`. -/
 @[expose, simps M structureMap classify]
 noncomputable def coarseModuliData : CoarseModuliData P where
   M := M
@@ -232,8 +234,10 @@ noncomputable def coarseModuliData : CoarseModuliData P where
 
 /-- The coarse moduli data attached to a coarse atlas are Zariski-local. -/
 theorem isZariskiLocal_coarseModuliData : h.coarseModuliData.IsZariskiLocal :=
-  fun _ _ i hi g hg ↦ have : IsOpenImmersion (Y := M) i := hi
-    h.existsUnique_classify (M := M) i g fun {_ _} a α c hc ↦ hg a α c hc
+  CoarseModuliData.isZariskiLocal_iff.mpr fun _ _ i hi g hg ↦
+    -- the target of `i` is `h.coarseModuliData.M`, which is `M` by `coarseModuliData_M`
+    have : IsOpenImmersion (Y := M) i := hi
+    h.existsUnique_classify (M := M) i g hg
 
 end IsCoarseAtlas
 

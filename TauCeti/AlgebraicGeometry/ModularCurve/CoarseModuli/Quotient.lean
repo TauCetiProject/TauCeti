@@ -91,9 +91,7 @@ theorem isCoarseAtlas_projection (D : Q.RelRepData) (he : D.HasProperty @Etale)
       (by rw [hp]; exact pullback.condition)
       (by rw [map_fst_homEquiv_id, map_fst_homEquiv_id, homEquiv_comp_simultaneousAction_hom])
     simp only [hpg, hp] at this
-    refine this.trans ((congrArg (· ≫ h) (pullback.hom_ext ?_ ?_)).trans (Category.id_comp h))
-    · exact (pullback.lift_fst _ _ _).trans (Category.id_comp _).symm
-    · exact (pullback.lift_snd _ _ _).trans (Category.id_comp _).symm
+    exact this.trans ((congrArg (· ≫ h) (pullback.lift_fst_snd _ _)).trans (Category.id_comp h))
   exists_comp_eq t := (projection (simultaneousBaseAction R ρ) hσ).exists_comp_eq_of_isIntegralHom t
   exists_lifts {K _ _ x y} hxy := by
     obtain ⟨g, hg⟩ := exists_comp_eq_of_comp_projection_eq hσ hxy
@@ -121,7 +119,9 @@ theorem exists_coarseModuliData_of_actsTransitivelyOnGeometricPoints (D : P.RelR
     exact inferInstanceAs (IsAffineHom (f ≫ U.structureMap))
   have hσ := hasInvariantAffineCover_of_isAffineHom _ hB
   have h := isCoarseAtlas_projection R DQ he hs hρ hσ
-  exact ⟨h.coarseModuliData, isAffineHom_desc _ hB, h.isZariskiLocal_coarseModuliData⟩
+  refine ⟨h.coarseModuliData, ?_, h.isZariskiLocal_coarseModuliData⟩
+  rw [h.coarseModuliData_structureMap]
+  exact isAffineHom_desc _ hB
 
 /-- **Coarse moduli schemes where some `N ≥ 3` is invertible** (Katz–Mazur 8.1.1). A relatively
 representable moduli problem `𝒫` which is affine over `Ell/B` has a coarse moduli scheme, affine

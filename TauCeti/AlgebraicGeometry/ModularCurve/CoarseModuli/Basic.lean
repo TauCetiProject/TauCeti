@@ -83,7 +83,7 @@ namespace CoarseModuliData
 variable {P P' P'' : ModuliProblem B} (C : CoarseModuliData P) (C' : CoarseModuliData P')
   (C'' : CoarseModuliData P'')
 
-attribute [reassoc (attr := simp)] classify_over
+attribute [reassoc (attr := simp)] classify_over classify_natural
 
 /-- Morphisms out of a coarse moduli scheme are determined by their composites with the classifying
 morphisms. -/
@@ -137,17 +137,24 @@ theorem map_comp_map (φ : P ⟶ P') (ψ : P' ⟶ P'') : C.map C' φ ≫ C'.map 
 
 /-- An isomorphism of moduli problems induces an isomorphism of coarse moduli schemes. For the
 identity of `𝒫`, this is the uniqueness of the coarse moduli scheme of `𝒫`. -/
-@[expose, simps]
 noncomputable def mapIso (e : P ≅ P') : C.M ≅ C'.M where
   hom := C.map C' e.hom
   inv := C'.map C e.inv
+
+/-- The isomorphism `mapIso e` is induced by `e.hom`. -/
+@[simp]
+theorem mapIso_hom (e : P ≅ P') : (C.mapIso C' e).hom = C.map C' e.hom := (rfl)
+
+/-- The inverse of `mapIso e` is induced by `e.inv`. -/
+@[simp]
+theorem mapIso_inv (e : P ≅ P') : (C.mapIso C' e).inv = C'.map C e.inv := (rfl)
 
 /-- Coarse moduli data are **Zariski-local** if the universal property holds over every open
 subscheme `i : O ⟶ C.M`. Consider the elliptic curves with level structure whose classifying
 morphism factors as `c ≫ i` for some `c : X.base ⟶ O`. The condition is that every natural family of
 morphisms `g` from the bases of these to a scheme `Z` factors uniquely through `O`. For `i = 𝟙 C.M`
 this is the field `universal`. The condition is what is needed to glue coarse moduli schemes. -/
-@[expose] def IsZariskiLocal : Prop :=
+def IsZariskiLocal : Prop :=
   ∀ ⦃O Z : Scheme.{u}⦄ (i : O ⟶ C.M) [IsOpenImmersion i]
     (g : ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O),
       c ≫ i = C.classify X α → (X.base ⟶ Z)),
@@ -159,13 +166,43 @@ this is the field `universal`. The condition is what is needed to glue coarse mo
       (hc : c ≫ i = C.classify X α), c ≫ φ = g X α c hc
 
 variable {C} in
+/-- The defining condition of `IsZariskiLocal`. -/
+theorem isZariskiLocal_iff : C.IsZariskiLocal ↔
+    ∀ ⦃O Z : Scheme.{u}⦄ (i : O ⟶ C.M) [IsOpenImmersion i]
+      (g : ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O),
+        c ≫ i = C.classify X α → (X.base ⟶ Z)),
+      (∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)) (c : Y.base ⟶ O)
+        (hc : c ≫ i = C.classify Y α),
+        g X (P.map f.op α) (f.base ≫ c)
+          (by rw [Category.assoc, hc, C.classify_natural]) = f.base ≫ g Y α c hc) →
+      ∃! φ : O ⟶ Z, ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O)
+        (hc : c ≫ i = C.classify X α), c ≫ φ = g X α c hc :=
+  Iff.rfl
+
+variable {C} in
+/-- The universal property of Zariski-local coarse moduli data over an open subscheme
+`i : O ⟶ C.M`. -/
+theorem IsZariskiLocal.existsUnique (hC : C.IsZariskiLocal) {O Z : Scheme.{u}} (i : O ⟶ C.M)
+    [IsOpenImmersion i]
+    (g : ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O),
+      c ≫ i = C.classify X α → (X.base ⟶ Z))
+    (hg : ∀ {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)) (c : Y.base ⟶ O)
+      (hc : c ≫ i = C.classify Y α),
+      g X (P.map f.op α) (f.base ≫ c)
+        (by rw [Category.assoc, hc, C.classify_natural]) = f.base ≫ g Y α c hc) :
+    ∃! φ : O ⟶ Z, ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O)
+      (hc : c ≫ i = C.classify X α), c ≫ φ = g X α c hc :=
+  isZariskiLocal_iff.mp hC i g hg
+
+variable {C} in
 /-- If `C` is Zariski-local, then morphisms out of an open subscheme `i : O ⟶ C.M` are determined
 by their composites with the classifying morphisms which factor through `i`. -/
 theorem IsZariskiLocal.hom_ext (hC : C.IsZariskiLocal) {O Z : Scheme.{u}} (i : O ⟶ C.M)
     [IsOpenImmersion i] {φ ψ : O ⟶ Z}
     (h : ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O),
       c ≫ i = C.classify X α → c ≫ φ = c ≫ ψ) : φ = ψ :=
-  (hC i (fun _ _ c _ ↦ c ≫ ψ) fun _ _ _ _ ↦ Category.assoc _ _ _).unique h fun _ _ _ _ ↦ rfl
+  (hC.existsUnique i (fun _ _ c _ ↦ c ≫ ψ) fun _ _ _ _ ↦ Category.assoc _ _ _).unique h
+    fun _ _ _ _ ↦ rfl
 
 end CoarseModuliData
 

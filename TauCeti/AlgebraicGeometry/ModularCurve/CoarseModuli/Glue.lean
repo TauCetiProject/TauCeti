@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ModularCurve.CoarseModuli.Quotient
 public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 import TauCeti.AlgebraicGeometry.Gluing.Pushout
+import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
 
 /-!
@@ -74,20 +75,20 @@ theorem classifyOn_natural {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y))
     (h₁ : w ≫ pullback.fst _ _ ≫ f.base = w' ≫ pullback.fst _ _)
     (h₂ : w ≫ pullback.snd _ _ = w' ≫ pullback.snd _ _) :
     w ≫ C.classifyOn X (P.map f.op α) = w' ≫ C.classifyOn Y α := by
-  have h := C.classify_natural ((EllObj.pullbackFunctor j).map f) (P.map (Y.pullbackHom j).op α)
-  have hα : (P.restrict j).map ((EllObj.pullbackFunctor j).map f).op
-      (P.map (Y.pullbackHom j).op α) = P.map (X.pullbackHom j).op (P.map f.op α) := by
-    have := congrArg (fun k ↦ P.map k.op α) (EllObj.map_pullbackFunctor_map_comp_pullbackHom j f)
-    exact (Functor.map_comp_apply P _ _ α).symm.trans (this.trans (Functor.map_comp_apply P _ _ α))
-  rw [hα] at h
-  have hw : w ≫ ((EllObj.pullbackFunctor j).map f).base = w' := by
-    rw [EllObj.pullbackFunctor_map_base]
-    refine pullback.hom_ext ?_ ?_
-    · refine (Category.assoc _ _ _).trans ((congrArg (w ≫ ·) (pullback.lift_fst _ _ _)).trans h₁)
-    · refine (Category.assoc _ _ _).trans ((congrArg (w ≫ ·) (pullback.lift_snd _ _ _)).trans ?_)
-      rw [Category.comp_id, h₂]
-  refine (congrArg (w ≫ ·) h).trans ?_
-  rw [← hw]
+  -- `(EllObj.pullbackFunctor j).obj X` is `X.pullback j` by `EllObj.pullbackFunctor_obj`
+  let e : X.pullback j ⟶ Y.pullback j := (EllObj.pullbackFunctor j).map f
+  have he : e.base = pullback.map X.structureMap j Y.structureMap j f.base (𝟙 B') (𝟙 B) (by simp)
+      (by simp) := EllObj.pullbackFunctor_map_base j f
+  have hf : (EllObj.map j).map e ≫ Y.pullbackHom j = X.pullbackHom j ≫ f :=
+    EllObj.map_pullbackFunctor_map_comp_pullbackHom j f
+  have hα : P.map ((EllObj.map j).map e).op (P.map (Y.pullbackHom j).op α) =
+      P.map (X.pullbackHom j).op (P.map f.op α) := by
+    rw [← Functor.map_comp_apply, ← op_comp, hf, op_comp, Functor.map_comp_apply]
+  have h : C.classifyOn X (P.map f.op α) = e.base ≫ C.classifyOn Y α :=
+    (congrArg (C.classify _) hα).symm.trans (C.classify_natural e _)
+  have hw : w ≫ pullback.map X.structureMap j Y.structureMap j f.base (𝟙 B') (𝟙 B) (by simp)
+      (by simp) = w' := pullback.hom_ext (by simpa using h₁) (by simpa using h₂)
+  rw [h, he, ← hw]
   exact (Category.assoc _ _ _).symm
 
 /-- For an object `X` of `Ell/B'`, regarded as an object of `Ell/B`, and a morphism `c` from its
@@ -102,6 +103,11 @@ private theorem mapLift_fst {B₂ : Scheme.{u}} {j₂ : B₂ ⟶ B} (X : EllObj 
     (hc : c ≫ j₂ = X.structureMap ≫ j) : mapLift X c hc ≫ pullback.fst _ _ = 𝟙 X.base :=
   pullback.lift_fst _ _ _
 
+private theorem mapLift_fst_assoc {B₂ T : Scheme.{u}} {j₂ : B₂ ⟶ B} (X : EllObj B')
+    (c : X.base ⟶ B₂) (hc : c ≫ j₂ = X.structureMap ≫ j)
+    (k : ((EllObj.map j).obj X).base ⟶ T) : mapLift X c hc ≫ pullback.fst _ _ ≫ k = k :=
+  pullback.lift_fst_assoc _ _ _ _ |>.trans (Category.id_comp k)
+
 private theorem mapLift_snd {B₂ : Scheme.{u}} {j₂ : B₂ ⟶ B} (X : EllObj B') (c : X.base ⟶ B₂)
     (hc : c ≫ j₂ = X.structureMap ≫ j) : mapLift X c hc ≫ pullback.snd _ _ = c :=
   pullback.lift_snd _ _ _
@@ -110,14 +116,8 @@ private theorem mapLift_snd {B₂ : Scheme.{u}} {j₂ : B₂ ⟶ B} (X : EllObj 
 morphism. -/
 private theorem mapLift_classifyOn (X : EllObj B') (α : (P.restrict j).obj (op X)) :
     mapLift X X.structureMap rfl ≫ C.classifyOn ((EllObj.map j).obj X) α = C.classify X α := by
-  have h₁ := mapLift_fst (j₂ := j) X X.structureMap rfl
-  have h₂ := mapLift_snd (j₂ := j) X X.structureMap rfl
-  generalize mapLift (j₂ := j) X X.structureMap rfl = w at h₁ h₂ ⊢
   let e := (EllObj.pullbackHomEquiv j X ((EllObj.map j).obj X)).symm (𝟙 _)
-  have he : e.base = w := by
-    rw [EllObj.pullbackHomEquiv_symm_base]
-    exact pullback.hom_ext ((pullback.lift_fst _ _ _).trans h₁.symm)
-      ((pullback.lift_snd _ _ _).trans h₂.symm)
+  have he : e.base = mapLift X X.structureMap rfl := EllObj.pullbackHomEquiv_symm_base j _
   have h : C.classify X (P.map ((EllObj.map j).map e).op
       (P.map (((EllObj.map j).obj X).pullbackHom j).op α)) = e.base ≫ C.classifyOn _ α :=
     C.classify_natural e _
@@ -194,21 +194,14 @@ variable (C₂) in
 private theorem exists_transition [IsOpenImmersion i] [Mono j₂] (h₁ : C₁.IsZariskiLocal)
     (w : i ≫ C₁.structureMap ≫ j₁ = t ≫ j₂) : ∃ φ : O ⟶ C₂.M,
     IsTransition C₁ i j₂ C₂ φ := by
-  obtain ⟨φ, hφ, -⟩ := h₁ i
+  obtain ⟨φ, hφ, -⟩ := h₁.existsUnique i
     (fun X α c hc ↦ mapLift X (c ≫ t) (comp_overlap_snd w hc) ≫
       C₂.classifyOn ((EllObj.map j₁).obj X) α) fun {X Y} f α c hc ↦ by
     refine (C₂.classifyOn_natural ((EllObj.map j₁).map f) α _
       (f.base ≫ mapLift Y (c ≫ t) (comp_overlap_snd w hc)) ?_ ?_).trans (Category.assoc _ _ _)
-    · have h₁ := mapLift_fst (j := j₁) (j₂ := j₂) X ((f.base ≫ c) ≫ t)
-        (comp_overlap_snd w (by rw [Category.assoc, hc, C₁.classify_natural]))
-      have h₂ := mapLift_fst (j := j₁) (j₂ := j₂) Y (c ≫ t) (comp_overlap_snd w hc)
-      refine (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ f.base) h₁).trans ?_)
-      refine (Category.id_comp _).trans ?_
-      refine Eq.trans ?_ (Category.assoc _ _ _).symm
-      exact (Category.comp_id _).symm.trans (congrArg (f.base ≫ ·) h₂.symm)
-    · refine (mapLift_snd X _ _).trans ?_
-      refine Eq.trans ?_ (Category.assoc _ _ _).symm
-      exact (Category.assoc _ _ _).trans (congrArg (f.base ≫ ·) (mapLift_snd Y _ _).symm)
+    · rw [mapLift_fst_assoc, Category.assoc, mapLift_fst, EllObj.map_map_base]
+      exact (Category.comp_id _).symm
+    · rw [mapLift_snd, Category.assoc, Category.assoc, mapLift_snd]
   refine ⟨φ, fun X α W p ↦ ?_⟩
   -- compare over the base change `Y` of `X` to `W`, as an object over `B₁`
   let r := (X.pullback j₁).baseChangeFunctorHom (Over.mk p.w₁)
@@ -216,23 +209,19 @@ private theorem exists_transition [IsOpenImmersion i] [Mono j₂] (h₁ : C₁.I
   have hr : r.base = p.w₁ := EllObj.baseChangeFunctorHom_base _
   have hq : ((EllObj.map j₁).map r ≫ X.pullbackHom j₁).base = p.w₁ ≫ pullback.fst _ _ := by
     rw [EllObj.comp_base, EllObj.map_map_base, hr, EllObj.pullbackHom_base]
+    -- the base of `X.pullback j₁` is the fibre product, by `EllObj.pullback_base`
     rfl
   let α' : (P.restrict j₁).obj (op Y) := P.map ((EllObj.map j₁).map r ≫ X.pullbackHom j₁).op α
   have hα : α' = (P.restrict j₁).map r.op (P.map (X.pullbackHom j₁).op α) := by
-    simp only [α', op_comp, Functor.map_comp_apply]
-    rfl
+    simp only [α', op_comp, Functor.map_comp_apply, Functor.comp_map, Functor.op_map,
+      Quiver.Hom.unop_op]
   have hc : p.c ≫ i = C₁.classify Y α' := by
     rw [hα, C₁.classify_natural, hr]
     exact p.c_fst
-  have h₁ := mapLift_fst (j := j₁) (j₂ := j₂) Y (p.c ≫ t) (comp_overlap_snd w hc)
-  have h₂ := mapLift_snd (j := j₁) (j₂ := j₂) Y (p.c ≫ t) (comp_overlap_snd w hc)
-  refine (hφ Y α' p.c hc).trans ?_
-  refine C₂.classifyOn_natural _ α _ _ ?_ ?_
-  · refine (congrArg (fun q ↦ mapLift Y (p.c ≫ t) _ ≫ pullback.fst _ _ ≫ q) hq).trans ?_
-    refine (Category.assoc _ _ _).symm.trans ?_
-    refine (congrArg (· ≫ p.w₁ ≫ pullback.fst _ _) h₁).trans ?_
-    exact (Category.id_comp _).trans p.fst_eq
-  · exact h₂.trans (p.c_snd w)
+  refine (hφ Y α' p.c hc).trans (C₂.classifyOn_natural _ α _ _ ?_ ?_)
+  · rw [hq]
+    exact (mapLift_fst_assoc Y _ _ _).trans p.fst_eq
+  · exact (mapLift_snd Y _ _).trans (p.c_snd w)
 
 /-- Going from `O ⊆ C₁.M` to `O' ⊆ C₂.M` and back by transition morphisms is the inclusion of `O`.
 -/
@@ -299,12 +288,7 @@ include hγ in
 /-- The glued classifying morphisms `γ` extend those of `C`. -/
 private theorem classify_comp (X : EllObj B') (α : (P.restrict j).obj (op X)) :
     C.classify X α ≫ ι = γ ((EllObj.map j).obj X) α := by
-  have h₁ := mapLift_fst (j₂ := j) X X.structureMap rfl
-  refine (congrArg (· ≫ ι) (C.mapLift_classifyOn X α)).symm.trans ?_
-  refine (Category.assoc _ _ _).trans ((congrArg (mapLift X X.structureMap rfl ≫ ·)
-    (hγ ((EllObj.map j).obj X) α)).symm.trans ?_)
-  exact (Category.assoc _ _ _).symm.trans
-    ((congrArg (· ≫ γ ((EllObj.map j).obj X) α) h₁).trans (Category.id_comp _))
+  rw [← C.mapLift_classifyOn X α, Category.assoc, ← hγ, mapLift_fst_assoc]
 
 include hγ in
 /-- Glued classifying morphisms are natural over the inverse image of `B'`. -/
@@ -358,29 +342,10 @@ private theorem exists_iso_of_eq [Mono ι] (k : Type u) [Field k] [IsAlgClosed k
 
 end Charts
 
-/-- A field-valued point of a scheme covered by two opens lies in one of them. -/
-private theorem exists_comp_eq_or_of_field {U V S : Scheme.{u}} (a : U ⟶ S) (b : V ⟶ S)
-    [IsOpenImmersion a] [IsOpenImmersion b] (h : a.opensRange ⊔ b.opensRange = ⊤) {k : Type u}
-    [Field k] (t : Spec (.of k) ⟶ S) : (∃ t', t' ≫ a = t) ∨ ∃ t', t' ≫ b = t := by
-  have : Subsingleton (Spec (.of k)) := inferInstanceAs (Subsingleton (PrimeSpectrum k))
-  let x : Spec (.of k) := (⊥ : PrimeSpectrum k)
-  have hx : t x ∈ a.opensRange ⊔ b.opensRange := h ▸ trivial
-  exact hx.imp (a.exists_comp_eq_of_subsingleton t) (b.exists_comp_eq_of_subsingleton t)
-
 section Glued
 
 variable {B₁ B₂ : Scheme.{u}} {j₁ : B₁ ⟶ B} {j₂ : B₂ ⟶ B} [IsOpenImmersion j₁]
   [IsOpenImmersion j₂] (hj : j₁.opensRange ⊔ j₂.opensRange = ⊤)
-
-include hj in
-/-- The bases of the restrictions of an object `X` of `Ell/B` to `B₁` and to `B₂` form an open cover
-of the base of `X`, which is therefore their pushout along the intersection. -/
-private theorem isPushout_fst (X : EllObj B) :
-    IsPushout (pullback.fst (pullback.fst X.structureMap j₁) (pullback.fst X.structureMap j₂))
-      (pullback.snd _ _) (pullback.fst X.structureMap j₁) (pullback.fst X.structureMap j₂) := by
-  refine Scheme.isPushout_of_isPullback _ _ _ _ (.of_hasPullback _ _) ?_
-  rw [Scheme.Hom.opensRange_pullbackFst, Scheme.Hom.opensRange_pullbackFst,
-    ← Scheme.Hom.preimage_sup, hj, Scheme.Hom.preimage_top]
 
 variable {C₁ : CoarseModuliData (P.restrict j₁)} {C₂ : CoarseModuliData (P.restrict j₂)}
   {O M : Scheme.{u}} {i : O ⟶ C₁.M} {t : O ⟶ B₂} {φ : O ⟶ C₂.M} {ι₁ : C₁.M ⟶ M} {ι₂ : C₂.M ⟶ M}
@@ -393,7 +358,7 @@ private theorem exists_classify_glued (hφ : IsTransition C₁ i j₂ C₂ φ) (
     (X : EllObj B) (α : P.obj (op X)) :
     ∃ γ : X.base ⟶ M, pullback.fst X.structureMap j₁ ≫ γ = C₁.classifyOn X α ≫ ι₁ ∧
       pullback.fst X.structureMap j₂ ≫ γ = C₂.classifyOn X α ≫ ι₂ := by
-  have hX := isPushout_fst hj X
+  have hX := Scheme.isPushout_pullbackFst j₁ j₂ X.structureMap hj
   let c := sq.lift (pullback.fst (pullback.fst X.structureMap j₁) (pullback.fst X.structureMap j₂) ≫
     C₁.classifyOn X α) (pullback.snd _ _ ≫ pullback.snd _ _) (by
       rw [Category.assoc, classifyOn_over_assoc, Category.assoc, ← pullback.condition,
@@ -420,14 +385,15 @@ private theorem existsUnique_glued (hφ : IsTransition C₁ i j₂ C₂ φ) (h�
   obtain ⟨ψ₂, hψ₂, hψ₂'⟩ := C₂.exists_classify_comp_eq g hg
   have hψ : i ≫ ψ₁ = φ ≫ ψ₂ := overlap_hom_ext h₁ sq.w fun X α W p ↦ by
     rw [reassoc_of% p.c_fst, hψ₁', reassoc_of% hφ X α W p, hψ₂', reassoc_of% p.fst_eq]
-  refine ⟨po.desc ψ₁ ψ₂ hψ, fun X α ↦ (isPushout_fst hj X).hom_ext ?_ ?_, fun ψ h ↦ ?_⟩
+  refine ⟨po.desc ψ₁ ψ₂ hψ, fun X α ↦
+    (Scheme.isPushout_pullbackFst j₁ j₂ X.structureMap hj).hom_ext ?_ ?_, fun ψ h ↦ ?_⟩
   · rw [reassoc_of% hγ₁, po.inl_desc, hψ₁']
   · rw [reassoc_of% hγ₂, po.inr_desc, hψ₂']
   · refine po.hom_ext (C₁.hom_ext fun X α ↦ ?_) (C₂.hom_ext fun X α ↦ ?_)
     · rw [po.inl_desc, hψ₁, ← h]
-      exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ ψ) (C₁.classify_comp hγ₁ X α))
+      exact (reassoc_of% C₁.classify_comp hγ₁ X α) ψ
     · rw [po.inr_desc, hψ₂, ← h]
-      exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ ψ) (C₂.classify_comp hγ₂ X α))
+      exact (reassoc_of% C₂.classify_comp hγ₂ X α) ψ
 
 end Glued
 
@@ -459,22 +425,23 @@ theorem exists_isPullback_of_isOpenImmersion {B₁ B₂ : Scheme.{u}} (j₁ : B�
     M := pushout i φ
     structureMap := q
     classify := γ
-    classify_over X α := (isPushout_fst hj X).hom_ext
+    classify_over X α := (Scheme.isPushout_pullbackFst j₁ j₂ X.structureMap hj).hom_ext
       (by rw [reassoc_of% hγ₁, pushout.inl_desc, classifyOn_over_assoc, pullback.condition])
       (by rw [reassoc_of% hγ₂, pushout.inr_desc, classifyOn_over_assoc, pullback.condition])
-    classify_natural f α := (isPushout_fst hj _).hom_ext (C₁.fst_comp_natural hγ₁ f α)
-      (C₂.fst_comp_natural hγ₂ f α)
+    classify_natural f α := (Scheme.isPushout_pullbackFst j₁ j₂ _ hj).hom_ext
+      (C₁.fst_comp_natural hγ₁ f α) (C₂.fst_comp_natural hγ₂ f α)
     universal Z g hg := existsUnique_glued hj sq hφ h₁ (.of_hasPushout i φ) hγ₁ hγ₂ g hg
     surjective_algClosed k _ _ t := ?_
     injective_algClosed k _ _ s E E' α α' h := ?_ }, pushout.inl i φ, pushout.inr i φ,
       (Scheme.isPullback_pushout_desc_comp_inl sqB hO₁.toCommSq hO₂ w).flip,
       (Scheme.isPullback_pushout_desc_comp_inr sqB hO₁ hO₂.toCommSq w).flip,
       C₁.classify_comp hγ₁, C₂.classify_comp hγ₂⟩
-  · obtain ⟨t, rfl⟩ | ⟨t, rfl⟩ := exists_comp_eq_or_of_field (pushout.inl i φ) (pushout.inr i φ)
+  · obtain ⟨t, rfl⟩ | ⟨t, rfl⟩ := Scheme.Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top
+      (pushout.inl i φ) (pushout.inr i φ)
       (Scheme.opensRange_pushout_inl_sup_opensRange_pushout_inr i φ) t
     · exact C₁.exists_eq_of_comp hγ₁ k t
     · exact C₂.exists_eq_of_comp hγ₂ k t
-  · obtain ⟨s, rfl⟩ | ⟨s, rfl⟩ := exists_comp_eq_or_of_field j₁ j₂ hj s
+  · obtain ⟨s, rfl⟩ | ⟨s, rfl⟩ := j₁.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top j₂ hj s
     · exact C₁.exists_iso_of_eq hγ₁ k s E E' α α' h
     · exact C₂.exists_iso_of_eq hγ₂ k s E E' α α' h
 
@@ -504,10 +471,6 @@ theorem ModuliProblem.exists_coarseModuliData {B : Scheme.{u}} {P : ModuliProble
   obtain ⟨C₂, _, h₂⟩ := hloc 4 (by norm_num)
   obtain ⟨C, _, _, e₁, e₂, -, -⟩ := CoarseModuliData.exists_isPullback_of_isOpenImmersion
     (U 3).ι (U 4).ι hcover C₁ C₂ h₁ h₂
-  -- instance search does not find the affine property computing `IsAffineHom` by itself
-  have : IsZariskiLocalAtTarget @IsAffineHom.{u} :=
-    @HasAffineProperty.instIsZariskiLocalAtTarget _ _
-      instHasAffinePropertyIsAffineHomIsAffine
   exact ⟨C, (IsZariskiLocalAtTarget.iff_of_isPullback_of_isPullback (P := @IsAffineHom) e₁ e₂
     hcover).2 ⟨inferInstance, inferInstance⟩⟩
 

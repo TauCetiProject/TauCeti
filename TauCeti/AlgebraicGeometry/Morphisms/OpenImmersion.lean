@@ -35,7 +35,9 @@ The range of a composite `g ≫ x` lies in the range of `x`
 an open immersion `f` and are dense in it lift to points of the source that are dense there
 (`AlgebraicGeometry.Scheme.Hom.dense_iUnion_range_lift`). A single point of `X` in that range, for
 instance one with values in a field, lifts to the source
-(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_subsingleton`).
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_subsingleton`). If two open immersions cover `X`,
+then such a point lifts to the source of one of them
+(`AlgebraicGeometry.Scheme.Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top`).
 
 Changing the second factor of a fibre product by an open immersion induces an open immersion
 (`AlgebraicGeometry.isOpenImmersion_pullback_mapSnd`).
@@ -133,6 +135,16 @@ theorem Hom.exists_comp_eq_of_subsingleton {T U X : Scheme.{u}} [Subsingleton T]
     ∃ t' : T ⟶ U, t' ≫ f = t :=
   ⟨IsOpenImmersion.lift f t (Set.range_subset_iff.mpr fun y ↦ Subsingleton.elim x y ▸ hx),
     IsOpenImmersion.lift_fac _ _ _⟩
+
+/-- If two open immersions `f` and `g` cover `X`, then every morphism to `X` from a scheme with
+exactly one point, such as the spectrum of a field, factors through `f` or through `g`. -/
+theorem Hom.exists_comp_eq_or_exists_comp_eq_of_sup_eq_top {T U V X : Scheme.{u}} [Subsingleton T]
+    [Nonempty T] (f : U ⟶ X) (g : V ⟶ X) [IsOpenImmersion f] [IsOpenImmersion g]
+    (h : f.opensRange ⊔ g.opensRange = ⊤) (t : T ⟶ X) :
+    (∃ t' : T ⟶ U, t' ≫ f = t) ∨ ∃ t' : T ⟶ V, t' ≫ g = t := by
+  obtain ⟨x⟩ := ‹Nonempty T›
+  have hx : t x ∈ f.opensRange ⊔ g.opensRange := h ▸ TopologicalSpace.Opens.mem_top _
+  exact hx.imp (f.exists_comp_eq_of_subsingleton t) (g.exists_comp_eq_of_subsingleton t)
 
 /-- **Lifts of dense points through an open immersion are dense.** For an open immersion
 `f : U ⟶ X` and points `x j : T j ⟶ X` that land in the range of `f` and are dense in it, the
