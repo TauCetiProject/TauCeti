@@ -65,6 +65,10 @@ Neither statement is proved or used here.
 * `CoxeterSystem.HasReductionPolynomials.eq_sup_filter_support`: the same formula when `D(x)` is
   `ℓ(x) - c` or `-∞` for terminal `x`. This is the shape of He's formula for the dimension of an
   affine Deligne–Lusztig variety.
+* `CoxeterSystem.HasReductionPolynomials.hasReductionPath` and
+  `CoxeterSystem.exists_hasReductionPolynomials_add`: the monomials `z ^ n` of `f_x` come from
+  reduction paths `MonoidHom.HasReductionPath` from `w` to `x` with `n` steps `w ↦ s w`, and every
+  such path occurs in some family `f`.
 * `CoxeterSystem.isTwistedTerminal_id_of_length_le_two`: for `φ = id`, the elements of length at
   most two are terminal.
 * `CoxeterSystem.hasReductionPolynomials_simple_mul_simple_mul_simple`: for `φ = id` and a reduced
@@ -211,6 +215,58 @@ theorem exists_eq_single (h : cs.HasReductionPolynomials φ w f)
     have hlt : ℓ (cs.simple i * w * φ (cs.simple i)) < ℓ w := by omega
     exact absurd (hw.length_eq ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
       (cs.simple_mul_simple_self i) hlt.le)) hlt.ne
+
+/-! ### Reduction paths -/
+
+/-- **Monomials of reduction polynomials come from reduction paths.** If `X ^ n` occurs in the
+reduction polynomial of `w` at `x`, then there is a reduction path from `w` to `x` with `n` steps
+`w ↦ s w`. -/
+theorem hasReductionPath (h : cs.HasReductionPolynomials φ w f) {n : ℕ}
+    (hn : (f x).coeff n ≠ 0) : φ.HasReductionPath cs.length cs.simple n w x := by
+  have hφ (i : B) : (φ (cs.simple i))⁻¹ = φ (cs.simple i) := by rw [← map_inv, cs.inv_simple]
+  induction h generalizing n with
+  | of_isTwistedTerminal =>
+    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
+    obtain rfl : n = 0 := by simpa [coeff_one] using hn
+    exact .refl _
+  | @conj _ i _ hw _ ih => exact .conj i (by rwa [hφ]) (by rw [hφ]; exact ih hn)
+  | @reduce _ i _ _ hw hw' _ _ ihf ihg =>
+    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero] at hn
+    rcases hn with hn | hn
+    · obtain _ | n := n
+      · simp at hn
+      rw [coeff_X_mul] at hn
+      exact .mul i hw (by rwa [hφ]) (ihf hn)
+    · exact .conj_of_lt i hw (by rwa [hφ]) (by rw [hφ]; exact ihg hn)
+
+/-- **Every reduction path occurs in reduction polynomials.** If there is a reduction path from `w`
+to `x` with `n` steps `w ↦ s w`, and `x` has the reduction polynomials `g`, then `w` has reduction
+polynomials of the form `X ^ n • g + p`. -/
+theorem _root_.CoxeterSystem.exists_hasReductionPolynomials_add
+    (hφ : ∀ i, ∃ j, φ (cs.simple i) = cs.simple j) {n : ℕ}
+    (h : φ.HasReductionPath cs.length cs.simple n w x) {g : W →₀ ℕ[X]}
+    (hg : cs.HasReductionPolynomials φ x g) :
+    ∃ p, cs.HasReductionPolynomials φ w ((X ^ n : ℕ[X]) • g + p) := by
+  have hinv (i : B) : (φ (cs.simple i))⁻¹ = φ (cs.simple i) := by rw [← map_inv, cs.inv_simple]
+  induction h with
+  | refl => exact ⟨0, by simpa using hg⟩
+  | conj i hw _ ih =>
+    rw [hinv] at hw ih
+    exact (ih hg).imp fun _ ↦ .conj hw
+  | mul i hw hw' _ ih =>
+    rw [hinv] at hw'
+    obtain ⟨p, hp⟩ := ih hg
+    obtain ⟨q, hq⟩ := cs.exists_hasReductionPolynomials φ hφ _
+    refine ⟨(X : ℕ[X]) • p + q, ?_⟩
+    rw [← add_assoc, pow_succ', mul_smul, ← smul_add]
+    exact .reduce hw hw' hp hq
+  | conj_of_lt i hw hw' _ ih =>
+    rw [hinv] at hw' ih
+    obtain ⟨p, hp⟩ := ih hg
+    obtain ⟨q, hq⟩ := cs.exists_hasReductionPolynomials φ hφ _
+    refine ⟨(X : ℕ[X]) • q + p, ?_⟩
+    rw [add_left_comm]
+    exact .reduce hw hw' hq hp
 
 /-! ### Recursions along simple conjugations -/
 

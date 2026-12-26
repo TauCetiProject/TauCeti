@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.GroupTheory.Coxeter.Restriction
 
 /-!
-# Commutation of longest elements of standard parabolic subgroups
+# Commutation in standard parabolic subgroups
 
 For disjoint sets of nodes `I` and `J` of a Coxeter system, suppose that the standard
 parabolic subgroups `W_I` and `W_J` have longest elements. These two elements commute if
@@ -20,6 +20,9 @@ exactly the edges between distinct blocks, ignoring edge labels.
 The key step works for arbitrary commuting `u ∈ W_I` and `v ∈ W_J`: every left descent of
 `u` commutes with `v`. We use Deodhar's lemma in the form
 `CoxeterSystem.IsMinimalCosetRep.simple_mul_or_exists_eq_mul_simple`.
+
+For single nodes, two distinct simple reflections commute if and only if their entry of the Coxeter
+matrix is `2` (`CoxeterSystem.commute_simple_iff_of_ne`).
 -/
 
 public section
@@ -31,6 +34,15 @@ variable {B W : Type*} [Group W] {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 
 local prefix:100 "ℓ " => cs.length
 local prefix:100 "s " => cs.simple
+
+/-- Two distinct simple reflections commute exactly when their entry of the Coxeter matrix is
+`2`. -/
+theorem commute_simple_iff_of_ne {i j : B} (hij : i ≠ j) : Commute (s i) (s j) ↔ M i j = 2 := by
+  refine ⟨fun h ↦ ?_, cs.commute_simple_of_eq_two⟩
+  have hdvd : M i j ∣ 2 := by
+    rw [← cs.orderOf_simple_mul_simple, orderOf_dvd_iff_pow_eq_one, h.mul_pow]
+    simp
+  exact ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left (M.off_diagonal i j hij)
 
 /-- If two elements of standard parabolic subgroups on disjoint sets of nodes commute,
 every left descent of the first commutes with the second. -/
