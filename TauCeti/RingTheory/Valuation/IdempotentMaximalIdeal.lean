@@ -8,7 +8,6 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 public import Mathlib.RingTheory.Valuation.ValuationRing
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 
 import Mathlib.RingTheory.Nakayama
 

@@ -62,7 +62,6 @@ theorem teichmuller_mem_ideal {I : Ideal A} {a : A} (ha : a ∈ I) :
     exacts [ha, I.zero_mem]
 
 /-- At positive length, `[a]` lies in `W_n(I)` exactly when `a ∈ I`. -/
-@[simp]
 theorem teichmuller_mem_ideal_iff [NeZero n] {I : Ideal A} {a : A} :
     teichmuller p n a ∈ ideal p n I ↔ a ∈ I :=
   ⟨fun h ↦ by simpa using mem_ideal_iff.mp h ⟨0, Nat.pos_of_neZero n⟩, teichmuller_mem_ideal⟩
