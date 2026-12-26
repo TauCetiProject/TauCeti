@@ -130,7 +130,7 @@ private def hit (k n : ℕ) (h : History) : ℝ := if h.children n (h n) = k the
 label with `k` children. -/
 private theorem tailCount_succ (h : History) (n k : ℕ) :
     (h.tailCount (n + 1) (k + 1) : ℝ) = h.tailCount n (k + 1) + hit k n h := by
-  have hnew : h.children (n + 1) (n + 1) = 0 := h.children_eq_zero_of_le le_rfl
+  have hnew : ¬k + 1 ≤ h.children (n + 1) (n + 1) := by simp [h.children_eq_zero_of_le le_rfl]
   have hle : (h n : ℕ) ∈ range (n + 1) := mem_range.mpr (h n).isLt
   have hsplit (i : ℕ) : (if k + 1 ≤ h.children (n + 1) i then 1 else 0 : ℝ) =
       (if k + 1 ≤ h.children n i then 1 else 0) +
@@ -138,8 +138,8 @@ private theorem tailCount_succ (h : History) (n k : ℕ) :
     rw [children_succ]
     split_ifs <;> first | omega | norm_num
   simp only [tailCount, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero, hit]
-  rw [sum_range_succ, hnew, ite_eq_right (by omega), add_zero, sum_congr rfl fun i _ ↦ hsplit i,
-    sum_add_distrib, sum_ite_eq, ite_eq_left hle]
+  rw [sum_range_succ]
+  simp only [hnew, hsplit, sum_add_distrib, sum_ite_eq, hle, ↓reduceIte, add_zero]
 
 private theorem dependsOn_hit (k n : ℕ) : DependsOn (hit k n) (Set.Iio (n + 1)) := by
   intro g h hgh
@@ -174,10 +174,11 @@ private theorem sum_chance_mul_hit (h : History) {n : ℕ} (hn : n ≠ 0) (k : �
     rw [← h.card_add_tailCount n k, card_filter]
     push_cast
     ring
+  have hroot : 0 ∈ range (n + 1) := by simp
   simp only [hhit, chance_of_ne_zero _ _ _ hn, div_mul_eq_mul_div, ← sum_div]
   rw [Fin.sum_univ_eq_sum_range (fun i ↦ h.weight α θ n i * if h.children n i = k then 1 else 0),
-    sum_congr rfl fun i _ ↦ hterm i, sum_add_distrib, ← mul_sum, ← hcard, sum_ite_eq',
-    ite_eq_left (by simp)]
+    sum_congr rfl fun i _ ↦ hterm i]
+  simp only [sum_add_distrib, ← mul_sum, hcard, sum_ite_eq', hroot, ↓reduceIte]
 
 /-! ### Convergence -/
 
@@ -230,7 +231,11 @@ private theorem tendsto_tailCount_div (hα : 0 ≤ α) (hα₁ : α ≤ 1) (h : 
     have hk : 1 - ∑ j ∈ range k, limitFrequency α j = (1 + w) * limitFrequency α k := by
       rw [sum_range_succ] at hbal
       linarith
-    rwa [hk, mul_left_comm, mul_div_cancel_left₀ _ (by positivity : 1 + w ≠ 0), ← hbal] at hlim
+    have hval : w * (1 - ∑ j ∈ range k, limitFrequency α j) / (1 + w) =
+        1 - ∑ j ∈ range (k + 1), limitFrequency α j := by
+      rw [hk, hbal]
+      field_simp
+    rwa [hval] at hlim
 
 /-- **Almost sure convergence of the out-degree frequencies.** Under a growth law with parameters
 `(α, θ)`, `0 ≤ α ≤ 1`, almost surely for every `k` the proportion of labels with exactly `k`
