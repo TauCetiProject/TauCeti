@@ -159,6 +159,13 @@ theorem value_eq_of_isMaxOn {f : Fin (n + 1) → ℝ → ℝ} {τ : Fin (n + 2) 
     ⟨⟨τ, hτ, rfl⟩, by rintro _ ⟨σ, hσ, rfl⟩; exact hmax hσ⟩
   exact hgreat.csSup_eq
 
+/-- When admissible weights are bounded above, a path attains the last passage value
+exactly when it maximizes weight among admissible paths, provided it is admissible. -/
+theorem isMaxOn_pathWeight_iff_value_eq {f : Fin (n + 1) → ℝ → ℝ} {τ : Fin (n + 2) → ℝ}
+    (hτ : τ ∈ jumpTimes n x y) (hb : BddAbove (pathWeight f '' jumpTimes n x y)) :
+    IsMaxOn (pathWeight f) (jumpTimes n x y) τ ↔ value f x y = pathWeight f τ :=
+  ⟨value_eq_of_isMaxOn hτ, fun h _ hσ ↦ (pathWeight_le_value hσ hb).trans_eq h⟩
+
 /-- For continuous lines on a nonempty interval, the last passage supremum is attained. -/
 theorem exists_isMaxOn_pathWeight {f : Fin (n + 1) → ℝ → ℝ} (hxy : x ≤ y)
     (hf : ∀ i, ContinuousOn (f i) (Icc x y)) :
@@ -244,9 +251,10 @@ theorem value_sub_pathWeight_linear (c : Fin (n + 1) → ℝ) {τ : Fin (n + 2) 
     (hτ : τ ∈ jumpTimes n x y) :
     value (fun i t ↦ c i * t) x y - pathWeight (fun i t ↦ c i * t) τ =
       ∑ i, ((⨆ j, c j) - c i) * (τ i.succ - τ i.castSucc) := by
+  obtain ⟨hx, hy, _⟩ := mem_jumpTimes.mp hτ
   rw [value_linear c (jumpTimes_nonempty_iff.mp ⟨τ, hτ⟩), pathWeight_def]
   simp_rw [sub_mul, Finset.sum_sub_distrib, ← Finset.mul_sum,
-    Fin.sum_univ_succ_sub_castSucc, hτ.1, hτ.2.1, mul_sub, Finset.sum_sub_distrib]
+    Fin.sum_univ_succ_sub_castSucc, hx, hy, mul_sub, Finset.sum_sub_distrib]
 
 /-- A path maximizes linear passage exactly when it skips every line of submaximal slope.
 Ties allow arbitrary switching among the fastest lines. -/
@@ -254,14 +262,12 @@ theorem isMaxOn_pathWeight_linear_iff (c : Fin (n + 1) → ℝ) {τ : Fin (n + 2
     (hτ : τ ∈ jumpTimes n x y) :
     IsMaxOn (pathWeight (fun i t ↦ c i * t)) (jumpTimes n x y) τ ↔
       ∀ i, c i < ⨆ j, c j → τ i.succ = τ i.castSucc := by
+  obtain ⟨_, _, hm⟩ := mem_jumpTimes.mp hτ
   have hle (i) := le_ciSup (finite_range c).bddAbove i
   have hnonneg (i) (_ : i ∈ Finset.univ) :
       0 ≤ ((⨆ j, c j) - c i) * (τ i.succ - τ i.castSucc) :=
-    mul_nonneg (sub_nonneg.mpr (hle i)) (sub_nonneg.mpr (hτ.2.2 i.castSucc_le_succ))
-  rw [← show value (fun i t ↦ c i * t) x y = pathWeight (fun i t ↦ c i * t) τ ↔
-      IsMaxOn (pathWeight (fun i t ↦ c i * t)) (jumpTimes n x y) τ from
-    ⟨fun h _ hσ ↦ (pathWeight_le_value hσ
-      (bddAbove_image_pathWeight fun i ↦ by fun_prop)).trans_eq h, value_eq_of_isMaxOn hτ⟩,
+    mul_nonneg (sub_nonneg.mpr (hle i)) (sub_nonneg.mpr (hm i.castSucc_le_succ))
+  rw [isMaxOn_pathWeight_iff_value_eq hτ (bddAbove_image_pathWeight fun i ↦ by fun_prop),
     ← sub_eq_zero, value_sub_pathWeight_linear c hτ, Finset.sum_eq_zero_iff_of_nonneg hnonneg]
   simp only [Finset.mem_univ, forall_const, mul_eq_zero, sub_eq_zero]
   exact forall_congr' fun i ↦ ⟨fun h hi ↦ h.resolve_left hi.ne',
@@ -274,20 +280,21 @@ theorem isMaxOn_pathWeight_linear_iff_of_forall_lt {c : Fin (n + 1) → ℝ}
     (hτ : τ ∈ jumpTimes n x y) :
     IsMaxOn (pathWeight (fun j t ↦ c j * t)) (jumpTimes n x y) τ ↔
       τ = fun j ↦ if j ≤ i.castSucc then x else y := by
+  obtain ⟨hx, hy, hm⟩ := mem_jumpTimes.mp hτ
   rw [isMaxOn_pathWeight_linear_iff c hτ]
   constructor
   · intro h
     have hsum := Fin.sum_univ_succ_sub_castSucc τ
-    rw [Finset.sum_eq_single i, hτ.1, hτ.2.1] at hsum
+    rw [Finset.sum_eq_single i, hx, hy] at hsum
     · have hx := (mem_Icc_of_mem_jumpTimes hτ i.castSucc).1
       have hy := (mem_Icc_of_mem_jumpTimes hτ i.succ).2
       funext j
       have hj := mem_Icc_of_mem_jumpTimes hτ j
       split
-      · next hji => exact le_antisymm ((hτ.2.2 hji).trans (by grind)) hj.1
+      · next hji => exact le_antisymm ((hm hji).trans (by grind)) hj.1
       · next hji =>
           have hij : i.succ ≤ j := Fin.castSucc_lt_iff_succ_le.mp (lt_of_not_ge hji)
-          exact le_antisymm hj.2 (le_trans (by grind) (hτ.2.2 hij))
+          exact le_antisymm hj.2 (le_trans (by grind) (hm hij))
     · exact fun j _ hj ↦ sub_eq_zero.mpr (h j ((hi j hj).trans_le
         (le_ciSup (finite_range c).bddAbove i)))
     · simp
