@@ -38,6 +38,8 @@ of the opening are constant around its vertices and change by at most `1` along 
   `TauCeti.CombinatorialMap.α_mem_openingDarts_iff`: the descending darts are the opposite
   darts of the ascending ones, and under `hα` a dart is opposite an ascending dart iff it is not
   ascending itself.
+* `TauCeti.CombinatorialMap.existsUnique_facePerm_iterate_mem_openingDarts`: after an ascending
+  dart, exactly one of the three other darts of its face is ascending.
 * `TauCeti.CombinatorialMap.coe_cvsOpening_α_apply`,
   `TauCeti.CombinatorialMap.coe_cvsOpening_σ_apply`: the edge involution and rotation of the
   opening.
@@ -146,45 +148,37 @@ private lemma face_step_sum (hQ : Q.IsQuadrangulation) (x : D) :
   rw [hQ.facePerm_iterate_four x]
   ring
 
-private lemma opening_face_classify (hQ : Q.IsQuadrangulation)
+/-- If `x` is an ascending dart, exactly one of the three other darts `Q.facePerm^[k] x`,
+`0 < k < 4`, of its face is ascending. -/
+theorem existsUnique_facePerm_iterate_mem_openingDarts (hQ : Q.IsQuadrangulation)
     (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
     (hα : ∀ x, |ℓ (Q.α x) - ℓ x| = 1)
-    (x : D) (hx : x ∈ openingDarts Q ℓ) :
-    (Q.facePerm x ∈ openingDarts Q ℓ ∧
-      Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
-      Q.facePerm^[3] x ∉ openingDarts Q ℓ) ∨
-    (Q.facePerm x ∉ openingDarts Q ℓ ∧
-      Q.facePerm^[2] x ∈ openingDarts Q ℓ ∧
-      Q.facePerm^[3] x ∉ openingDarts Q ℓ) ∨
-    (Q.facePerm x ∉ openingDarts Q ℓ ∧
-      Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
-      Q.facePerm^[3] x ∈ openingDarts Q ℓ) := by
+    {x : D} (hx : x ∈ openingDarts Q ℓ) :
+    ∃! k, 0 < k ∧ k < 4 ∧ Q.facePerm^[k] x ∈ openingDarts Q ℓ := by
   have hs0 : ℓ (Q.facePerm x) - ℓ x = 1 := (mem_openingDarts_iff_step Q ℓ hσ x).1 hx
-  have hsum : (1 : ℤ) + (ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x)) +
-      (ℓ (Q.facePerm^[3] x) - ℓ (Q.facePerm^[2] x)) +
-      (ℓ (Q.facePerm^[4] x) - ℓ (Q.facePerm^[3] x)) = 0 := by
-    rw [← hs0]
-    exact face_step_sum Q ℓ hQ x
-  have h1 : ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x) = 1 ∨
-      ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x) = -1 := by
-    simpa only [Function.iterate_one] using face_step_iterate_pm_one Q ℓ hσ hα x 1
-  have h2 : ℓ (Q.facePerm^[3] x) - ℓ (Q.facePerm^[2] x) = 1 ∨
-      ℓ (Q.facePerm^[3] x) - ℓ (Q.facePerm^[2] x) = -1 :=
-    face_step_iterate_pm_one Q ℓ hσ hα x 2
-  have h3 : ℓ (Q.facePerm^[4] x) - ℓ (Q.facePerm^[3] x) = 1 ∨
-      ℓ (Q.facePerm^[4] x) - ℓ (Q.facePerm^[3] x) = -1 :=
-    face_step_iterate_pm_one Q ℓ hσ hα x 3
-  have hmem1 : Q.facePerm x ∈ openingDarts Q ℓ ↔
-      ℓ (Q.facePerm^[2] x) - ℓ (Q.facePerm x) = 1 := by
-    simpa only [Function.iterate_one] using mem_facePerm_iterate_iff Q ℓ hσ x 1
-  have hmem2 : Q.facePerm^[2] x ∈ openingDarts Q ℓ ↔
-      ℓ (Q.facePerm^[3] x) - ℓ (Q.facePerm^[2] x) = 1 := by
-    simpa only [show (2 + 1 : ℕ) = 3 from rfl] using mem_facePerm_iterate_iff Q ℓ hσ x 2
-  have hmem3 : Q.facePerm^[3] x ∈ openingDarts Q ℓ ↔
-      ℓ (Q.facePerm^[4] x) - ℓ (Q.facePerm^[3] x) = 1 := by
-    simpa only [show (3 + 1 : ℕ) = 4 from rfl] using mem_facePerm_iterate_iff Q ℓ hσ x 3
-  rw [hmem1, hmem2, hmem3]
-  omega
+  have hsum := face_step_sum Q ℓ hQ x
+  have h1 := face_step_iterate_pm_one Q ℓ hσ hα x 1
+  have h2 := face_step_iterate_pm_one Q ℓ hσ hα x 2
+  have h3 := face_step_iterate_pm_one Q ℓ hσ hα x 3
+  have hmem1 := mem_facePerm_iterate_iff Q ℓ hσ x 1
+  have hmem2 := mem_facePerm_iterate_iff Q ℓ hσ x 2
+  have hmem3 := mem_facePerm_iterate_iff Q ℓ hσ x 3
+  simp only [Nat.reduceAdd, Function.iterate_one] at h1 h2 h3 hmem1 hmem2 hmem3
+  have hcases : (Q.facePerm x ∈ openingDarts Q ℓ ∧ Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
+        Q.facePerm^[3] x ∉ openingDarts Q ℓ) ∨
+      (Q.facePerm x ∉ openingDarts Q ℓ ∧ Q.facePerm^[2] x ∈ openingDarts Q ℓ ∧
+        Q.facePerm^[3] x ∉ openingDarts Q ℓ) ∨
+      (Q.facePerm x ∉ openingDarts Q ℓ ∧ Q.facePerm^[2] x ∉ openingDarts Q ℓ ∧
+        Q.facePerm^[3] x ∈ openingDarts Q ℓ) := by
+    rw [hmem1, hmem2, hmem3]
+    omega
+  rcases hcases with ⟨m1, m2, m3⟩ | ⟨m1, m2, m3⟩ | ⟨m1, m2, m3⟩
+  · refine ⟨1, ⟨by decide, by decide, m1⟩, fun i ⟨hi, hi4, h⟩ ↦ ?_⟩
+    interval_cases i <;> first | rfl | contradiction
+  · refine ⟨2, ⟨by decide, by decide, m2⟩, fun i ⟨hi, hi4, h⟩ ↦ ?_⟩
+    interval_cases i <;> first | rfl | contradiction
+  · refine ⟨3, ⟨by decide, by decide, m3⟩, fun i ⟨hi, hi4, h⟩ ↦ ?_⟩
+    interval_cases i <;> first | rfl | contradiction
 
 private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
     (hσ : ∀ x, ℓ (Q.σ x) = ℓ x)
@@ -202,31 +196,20 @@ private lemma opening_face_cases (hQ : Q.IsQuadrangulation)
       Q.facePerm^[3] x ∈ openingDarts Q ℓ ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) x = Q.facePerm^[3] x ∧
       inducedMap Q.facePerm (openingDarts Q ℓ) (Q.facePerm^[3] x) = x) := by
-  have h4 := hQ.facePerm_iterate_four x
-  rcases opening_face_classify Q ℓ hQ hσ hα x hx with ⟨h1, hnot2, hnot3⟩ |
-    ⟨hnot1, h2, hnot3⟩ | ⟨hnot1, hnot2, h3⟩
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq (k := 1) h4 hx (by decide) h1
-      (fun i hi hi4 hne ↦ by
-        interval_cases i
-        · exact absurd rfl hne
-        · exact hnot2
-        · exact hnot3)
-    rw [Function.iterate_one] at h
-    exact Or.inl ⟨h1, h.1, h.2⟩
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide) h2
-      (fun i hi hi4 hne ↦ by
-        interval_cases i
-        · exact hnot1
-        · exact absurd rfl hne
-        · exact hnot3)
-    exact Or.inr (Or.inl ⟨hnot1, h2, h.1, h.2⟩)
-  · have h := inducedMap_eq_iterate_and_inducedMap_iterate_eq h4 hx (by decide) h3
-      (fun i hi hi4 hne ↦ by
-        interval_cases i
-        · exact hnot1
-        · exact hnot2
-        · exact absurd rfl hne)
-    exact Or.inr (Or.inr ⟨hnot1, hnot2, h3, h.1, h.2⟩)
+  obtain ⟨k, ⟨hk, hk4, h⟩, hu⟩ :=
+    existsUnique_facePerm_iterate_mem_openingDarts Q ℓ hQ hσ hα hx
+  have hno : ∀ i, 0 < i → i < 4 → i ≠ k → Q.facePerm^[i] x ∉ openingDarts Q ℓ :=
+    fun i hi hi4 hne hi' ↦ hne (hu i ⟨hi, hi4, hi'⟩)
+  have hr := inducedMap_eq_iterate_and_inducedMap_iterate_eq
+    (hQ.facePerm_iterate_four x) hx (by decide) h hno
+  have hno1 := hno 1 (by decide) (by decide)
+  have hno2 := hno 2 (by decide) (by decide)
+  rw [Function.iterate_one] at hno1
+  interval_cases k
+  · rw [Function.iterate_one] at h hr
+    exact Or.inl ⟨h, hr⟩
+  · exact Or.inr (Or.inl ⟨hno1 (by decide), h, hr⟩)
+  · exact Or.inr (Or.inr ⟨hno1 (by decide), hno2 (by decide), h, hr⟩)
 
 /-! ### The edge involution of the opening -/
 
@@ -402,28 +385,10 @@ theorem coe_cvsOpening_α_apply_of_facePerm_iterate_mem (hQ : Q.IsQuadrangulatio
     (h : Q.facePerm^[k] x ∈ openingDarts Q ℓ) :
     ((Q.cvsOpening ℓ hQ hσ hα).α x : D) = Q.facePerm^[k] x := by
   rw [coe_cvsOpening_α_apply]
-  have hcases := opening_face_cases Q ℓ hQ hσ hα x.val x.property
-  have hclass := opening_face_classify Q ℓ hQ hσ hα x.val x.property
-  interval_cases k
-  · rw [Function.iterate_one] at h ⊢
-    rcases hcases with ⟨-, hi, -⟩ | ⟨hnot, -, -, -⟩ | ⟨hnot, -, -, -, -⟩
-    · exact hi
-    · exact absurd h hnot
-    · exact absurd h hnot
-  · rcases hclass with ⟨-, hnot2, -⟩ | ⟨hnot1, -, -⟩ | ⟨-, hnot2, -⟩
-    · exact absurd h hnot2
-    · rcases hcases with ⟨h1, -, -⟩ | ⟨-, -, hi, -⟩ | ⟨-, h2, -, -, -⟩
-      · exact absurd h1 hnot1
-      · exact hi
-      · exact absurd h h2
-    · exact absurd h hnot2
-  · rcases hclass with ⟨-, -, hnot3⟩ | ⟨-, -, hnot3⟩ | ⟨hnot1, hnot2, -⟩
-    · exact absurd h hnot3
-    · exact absurd h hnot3
-    · rcases hcases with ⟨h1, -, -⟩ | ⟨-, h2, -, -⟩ | ⟨-, -, -, hi, -⟩
-      · exact absurd h1 hnot1
-      · exact absurd h2 hnot2
-      · exact hi
+  have hu := existsUnique_facePerm_iterate_mem_openingDarts Q ℓ hQ hσ hα x.property
+  exact (inducedMap_eq_iterate_and_inducedMap_iterate_eq (hQ.facePerm_iterate_four x.val)
+    x.property (by decide) h
+    fun i hi hi4 hne hi' ↦ hne (hu.unique ⟨hi, hi4, hi'⟩ ⟨hk, hk4, h⟩)).1
 
 /-- Along the rotation of the opening, the dart `x` goes to the dart opposite the first return
 of `Q.σ` to the descending darts at its upper vertex. -/
