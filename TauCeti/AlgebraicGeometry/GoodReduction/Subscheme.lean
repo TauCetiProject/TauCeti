@@ -8,6 +8,8 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Locus.Fiber
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.GenericFiber
 
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
+
 /-!
 # Good reduction of closed subschemes of the generic fibre
 
@@ -61,6 +63,9 @@ being flat, is necessarily the closure
   good reduction over `S` is good reduction at every point, and at every closed point.
 * `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReduction_iff_exists_smooth`: good reduction over
   `S` is the existence of a smooth closed model.
+* `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReductionAt_iff_of_isIso` and
+  `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReduction_iff_of_isIso`: good reduction is
+  invariant under isomorphisms of models over `S` that match the closures.
 
 ## References
 
@@ -122,6 +127,40 @@ theorem hasGoodReduction_iff_forall_isClosed_hasGoodReductionAt [UniversallyClos
     [CompactSpace S] [LocallyOfFinitePresentation ((J.map ι).subschemeι ≫ p)] :
     J.HasGoodReduction p ι ↔ ∀ s : S, IsClosed {s} → J.HasGoodReductionAt p ι s :=
   Scheme.Hom.smooth_iff_forall_isClosed_preimage_subset_smoothLocus _
+
+section Iso
+
+variable {X' Xη' : Scheme.{u}} {p' : X' ⟶ S} {ι' : Xη' ⟶ X'} {J' : Xη'.IdealSheafData}
+
+/-- **Good reduction at a point is invariant under isomorphisms of models.** Let `e : X ⟶ X'` be an
+isomorphism over `S` which carries the closure of `V(J)` in `X` onto the closure of `V(J')` in
+`X'`. Then `V(J')` has good reduction at `s` exactly when `V(J)` does. -/
+theorem hasGoodReductionAt_iff_of_isIso (e : X ⟶ X') [IsIso e] (he : e ≫ p' = p)
+    (hJ : (J.map ι).map e = J'.map ι')
+    [LocallyOfFinitePresentation ((J.map ι).subschemeι ≫ p)]
+    [LocallyOfFinitePresentation ((J'.map ι').subschemeι ≫ p')] {s : S} :
+    J'.HasGoodReductionAt p' ι' s ↔ J.HasGoodReductionAt p ι s := by
+  have := isIso_subschemeMap_of_map_eq hJ
+  rw [hasGoodReductionAt_iff, hasGoodReductionAt_iff,
+    ← Scheme.Hom.preimage_subset_smoothLocus_comp_iff_of_isIso (subschemeMap _ _ e hJ.ge)]
+  simp only [subschemeMap_subschemeι_assoc, he]
+
+/-- **Good reduction is invariant under isomorphisms of models.** Let `e : X ⟶ X'` be an
+isomorphism over `S` which carries the closure of `V(J)` in `X` onto the closure of `V(J')` in
+`X'`. Then `V(J')` has good reduction over `S` exactly when `V(J)` does. -/
+theorem hasGoodReduction_iff_of_isIso (e : X ⟶ X') [IsIso e] (he : e ≫ p' = p)
+    (hJ : (J.map ι).map e = J'.map ι') :
+    J'.HasGoodReduction p' ι' ↔ J.HasGoodReduction p ι := by
+  let a := subschemeMap _ _ e hJ.ge
+  have := isIso_subschemeMap_of_map_eq hJ
+  rw [hasGoodReduction_iff, hasGoodReduction_iff, ← he,
+    ← subschemeMap_subschemeι_assoc (J.map ι) (J'.map ι') e hJ.ge]
+  -- Instance search does not find this instance for `@Smooth`.
+  have : MorphismProperty.RespectsIso @Smooth :=
+    MorphismProperty.IsStableUnderBaseChange.respectsIso
+  exact (MorphismProperty.cancel_left_of_respectsIso @Smooth a _).symm
+
+end Iso
 
 section Base
 

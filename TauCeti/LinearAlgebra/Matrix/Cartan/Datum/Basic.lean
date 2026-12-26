@@ -61,6 +61,8 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
   `⟨αᵢ, y⟩ = dᵢ⟨x, hᵢ⟩` for `x = Σ cⱼαⱼ`.
 * `TauCeti.CartanDatum.coreflection_simpleTorus`:
   `sᵢ(dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ dᵢ hᵢ`, by symmetrizability.
+* `TauCeti.CartanDatum.finite_setOf_exists_add_eq_and_exists_eq_sub`: `(λ - Q⁺) ∩ (ν + Q⁺)` is
+  finite, where `Q⁺` is the cone of nonnegative integral combinations of the simple roots.
 * `TauCeti.CartanDatum.coxeterMatrixOfGeneralizedCartanMatrix_cartan_apply_eq_zero_iff`: the
   length of the braid relation between two distinct nodes, an entry of
   `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix`, is one of `2, 3, 4, 6` exactly when their
@@ -587,6 +589,22 @@ theorem eq_zero_of_mem_closure_of_neg_mem {x : X}
     (h' : -x ∈ AddSubmonoid.closure (Set.range D.root)) : x = 0 := by
   rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid] at h h'
   exact (D.linearIndependent_root.restrict_scalars' ℕ).eq_zero_of_mem_natSpan_of_neg_mem h h'
+
+/-- Only finitely many weights `κ` satisfy `κ ∈ λ - Q⁺` and `κ ∈ ν + Q⁺`, where `Q⁺ = ⊕ ℕ αᵢ`. -/
+theorem finite_setOf_exists_add_eq_and_exists_eq_sub (lam ν : X) :
+    {κ : X | (∃ γ : ι →₀ ℕ, κ + Finsupp.linearCombination ℕ D.root γ = lam) ∧
+      ∃ δ : ι →₀ ℕ, Finsupp.linearCombination ℕ D.root δ = κ - ν}.Finite := by
+  have hmem (γ : ι →₀ ℕ) : Finsupp.linearCombination ℕ D.root γ ∈
+      Submodule.span ℕ (Set.range D.root) :=
+    Finsupp.range_linearCombination ℕ (v := D.root) ▸ LinearMap.mem_range_self _ γ
+  have hv : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
+  refine ((hv.finite_pairs_sub_mem_natSpan lam 0 ν).image Prod.fst).subset ?_
+  rintro κ ⟨⟨γ, hγ⟩, δ, hδ⟩
+  refine ⟨(κ, ν - κ), ⟨?_, ?_, add_sub_cancel κ ν⟩, rfl⟩
+  · rw [← hγ, add_sub_cancel_left]
+    exact hmem γ
+  · rw [zero_sub, neg_sub, ← hδ]
+    exact hmem δ
 
 /-! ### Braid lengths -/
 

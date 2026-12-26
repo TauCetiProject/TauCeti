@@ -9,8 +9,8 @@ public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.QuasiInverse
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Image
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.TangentSpace
 
 /-!
 # Inverting isogenies of abelian varieties with coefficients
@@ -19,24 +19,20 @@ An isogeny of abelian varieties becomes an isomorphism with coefficients in any 
 ring in which its rank at the target identity is a unit. In particular, every isogeny becomes
 an isomorphism with rational coefficients.
 
-In characteristic zero, multiplication by a nonzero integer on a positive-dimensional abelian
-variety is an isogeny, hence nonzero, so the rational endomorphism algebra `End0 A` of such an
-abelian variety is nontrivial (`AbelianVariety.nontrivial_end0`). Conversely, in every
-characteristic the rational endomorphism algebra of an abelian variety of dimension zero is zero
-(`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
+Multiplication by a nonzero integer on a positive-dimensional abelian variety is an isogeny, hence
+nonzero, so the rational endomorphism algebra `End0 A` of such an abelian variety is nontrivial
+(`AbelianVariety.nontrivial_end0`). Conversely, the rational endomorphism algebra of an abelian
+variety of dimension zero is zero (`AbelianVariety.subsingleton_end0_of_dim_eq_zero`).
 
 A retract `B` of `A` with coefficients in a localization of `ℤ` at a submonoid `S` has integral
 homomorphisms `f : B ⟶ A` and `r : A ⟶ B` with `f ≫ r = [n]` for some `n ∈ S`
 (`AbelianVariety.nonempty_retract_coefficientFunctor_iff_of_isLocalization`). When `[n]` on `B`
 is an isogeny for every `n ∈ S`, `f` is then an isogeny onto its image, so `B` is isogenous to an
 abelian subvariety of `A`
-(`AbelianVariety.exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization`). In
-characteristic `p > 0` this covers denominators prime to `p`, such as `ℤ_(p)`, since `[n]` is an
-isogeny when `n` is nonzero in the field. Over a field of characteristic zero every nonzero `[n]`
-is an isogeny, so a retract with rational coefficients is isogenous to an abelian subvariety
-(`CategoryTheory.Retract.exists_isIsogeny_isClosedImmersion`). For rational retracts in
-characteristic `p` the denominator `n` may be divisible by `p`; there the argument needs `[p]` to
-be an isogeny.
+(`AbelianVariety.exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization`). Every nonzero
+`[n]` is an isogeny, in every characteristic, so this applies whenever `0 ∉ S`; in particular a
+retract with rational coefficients is isogenous to an abelian subvariety
+(`CategoryTheory.Retract.exists_isIsogeny_isClosedImmersion`).
 -/
 
 public section
@@ -95,9 +91,9 @@ theorem IsIsogeny.isUnit_includeRight_end0 {f : A ⟶ A} (hf : IsIsogeny f) :
     IsUnit ((Algebra.TensorProduct.includeRight : End A →ₐ[ℤ] End0 A) (End.ofHom f)) :=
   hf.isUnit_includeRight ℚ
 
-/-- In characteristic zero, the rational endomorphism algebra of an abelian variety of nonzero
-dimension is nontrivial: no nonzero integer multiple of the identity is the zero homomorphism. -/
-theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) := by
+/-- The rational endomorphism algebra of an abelian variety of nonzero dimension is nontrivial: no
+nonzero integer multiple of the identity is the zero homomorphism. -/
+theorem nontrivial_end0 (hA : A.dim ≠ 0) : Nontrivial (End0 A) := by
   refine ⟨1, 0, fun h ↦ ?_⟩
   have h' : CoefficientHom.ofHom ℚ (𝟙 A) = CoefficientHom.ofHom ℚ (1 : A ⟶ A) := by
     apply (CoefficientHom.endEquiv ℚ A).injective
@@ -105,7 +101,7 @@ theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) :=
       map_zero]
   obtain ⟨n, hn, hpow⟩ := CoefficientHom.ofHom_eq_ofHom_iff.mp h'
   rw [one_zpow, ← mulBy_eq_zpow] at hpow
-  exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
+  exact mulBy_ne_one hA hn hpow
 
 /-- The rational endomorphism algebra of an abelian variety of dimension zero is zero. -/
 theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A) := by
@@ -114,10 +110,9 @@ theorem subsingleton_end0_of_dim_eq_zero (hA : A.dim = 0) : Subsingleton (End0 A
   infer_instance
 
 /-- Let `R` be the localization of `ℤ` at a submonoid `S` such that multiplication by `n` on `B`
-is an isogeny for every `n ∈ S` (for instance, when every element of `S` is nonzero in `K`). A
-retract `B` of `A` in the category of abelian varieties with coefficients in `R` is isogenous to
-an abelian subvariety of `A`: there are an abelian subvariety `i : B' ⟶ A` and an isogeny
-`B ⟶ B'`. -/
+is an isogeny for every `n ∈ S` (for instance, when `0 ∉ S`, by `isIsogeny_mulBy`). A retract `B`
+of `A` in the category of abelian varieties with coefficients in `R` is isogenous to an abelian
+subvariety of `A`: there are an abelian subvariety `i : B' ⟶ A` and an isogeny `B ⟶ B'`. -/
 theorem exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization (R : Type*) [CommRing R]
     [Algebra ℤ R] (S : Submonoid ℤ) [IsLocalization S R] (hS : ∀ n ∈ S, IsIsogeny (mulBy B n))
     (ρ : Retract ((coefficientFunctor R).obj B) ((coefficientFunctor R).obj A)) :
@@ -138,15 +133,14 @@ universe u
 
 variable {K : Type u} [Field K] {A B : AbelianVariety K}
 
-/-- In characteristic zero, a retract `B` of `A` in the category of abelian varieties with
-rational homomorphisms is isogenous to an abelian subvariety of `A`: there are an abelian
+/-- A retract `B` of `A` in the category of abelian varieties with rational homomorphisms is
+isogenous to an abelian subvariety of `A`, in every characteristic of `K`: there are an abelian
 subvariety `i : B' ⟶ A` and an isogeny `B ⟶ B'`. -/
-theorem exists_isIsogeny_isClosedImmersion [CharZero K]
+theorem exists_isIsogeny_isClosedImmersion
     (ρ : Retract ((coefficientFunctor ℚ).obj B) ((coefficientFunctor ℚ).obj A)) :
     ∃ (B' : AbelianVariety K) (u : B ⟶ B') (i : B' ⟶ A),
       IsIsogeny u ∧ IsClosedImmersion (Hom.toSchemeHom i) :=
   exists_isIsogeny_isClosedImmersion_of_retract_of_isLocalization ℚ ℤ⁰
-    (fun _ hn ↦ isIsogeny_mulBy_of_ne_zero B (Int.cast_ne_zero.mpr (nonZeroDivisors.ne_zero hn)))
-    ρ
+    (fun _ hn ↦ isIsogeny_mulBy B (nonZeroDivisors.ne_zero hn)) ρ
 
 end CategoryTheory.Retract

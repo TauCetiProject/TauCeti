@@ -27,6 +27,10 @@ A property that holds at the start and passes along each step holds at the end o
 (`Option.iterate_induction`). So a function that grows by `d` along each step grows by `n • d` along
 `n` steps (`Option.eq_add_nsmul_of_iterate_eq_some`), and a function that no step lowers is not
 lowered along a trajectory (`Option.le_of_iterate_eq_some`).
+
+A trajectory stops if its length is bounded above
+(`Option.exists_iterate_eq_none_of_isSome_imp_le`), and all trajectories stop if the map lowers a
+function with values in the natural numbers (`Option.exists_iterate_eq_none_of_lt`).
 -/
 
 public section
@@ -160,5 +164,33 @@ theorem isSome_iterate_iff_forall {g : α → Option α} {s : α → WithBot ℤ
         rw [← ha]
         norm_cast
         omega
+
+/-- If an iterate is defined, then so are all the earlier ones. -/
+theorem isSome_iterate_of_le {m n : ℕ} (hmn : m ≤ n) {g : α → Option α} {x : α}
+    (h : (iterate g n x).isSome) : (iterate g m x).isSome := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [iterate_add] at h
+  exact Option.isSome_of_isSome_bind h
+
+/-- If `g` lowers a function with values in the natural numbers, then all its trajectories stop. -/
+theorem exists_iterate_eq_none_of_lt {g : α → Option α} {r : α → ℕ}
+    (hr : ∀ {x y}, g x = some y → r y < r x) (x : α) : ∃ n, iterate g n x = none := by
+  induction hk : r x using Nat.strong_induction_on generalizing x with
+  | _ k ih =>
+    cases hx : g x with
+    | none => exact ⟨1, by rw [iterate_one, hx]⟩
+    | some y =>
+      obtain ⟨n, hn⟩ := ih (r y) (hk ▸ hr hx) y rfl
+      exact ⟨n + 1, by rw [iterate_succ, hx, Option.bind_some, hn]⟩
+
+/-- If the `n`-th iterate of `g` is defined at `x` only when `n ≤ s`, then the trajectory of `x`
+stops. -/
+theorem exists_iterate_eq_none_of_isSome_imp_le {g : α → Option α} {s : WithBot ℤ} {x : α}
+    (h : ∀ n : ℕ, (iterate g n x).isSome → (n : WithBot ℤ) ≤ s) : ∃ n, iterate g n x = none := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, ¬(n : WithBot ℤ) ≤ s := by
+    induction s using WithBot.recBotCoe with
+    | bot => exact ⟨0, by simp⟩
+    | coe a => exact ⟨a.toNat + 1, by rw [WithBot.natCast_le_some_iff]; omega⟩
+  exact ⟨n, Option.not_isSome_iff_eq_none.1 (mt (h n) hn)⟩
 
 end Option

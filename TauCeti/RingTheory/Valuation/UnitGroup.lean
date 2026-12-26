@@ -31,6 +31,11 @@ Finally, for an extension `vL` of a valuation `vK` along a field extension `L / 
 exactly when its image lies in that of `vL`, and reduction to the residue fields commutes with the
 induced residue-field embedding (`Valuation.HasExtension.unitGroupToResidueFieldUnits_map`). This
 is how residues of units, such as tame symbols, are compared along a field extension.
+
+The principal units at `A`, Mathlib's `ValuationSubring.principalUnitGroup`, are also given as a
+subgroup of `Kˣ` written additively (`ValuationSubring.principalUnits`). A Galois group acts on
+`Additive Kˣ` by `Additive.distribMulAction`, and its element `δ` maps the principal units at `A`
+onto those at `δ • A`.
 -/
 
 public section
@@ -99,6 +104,17 @@ theorem unitGroupToResidueFieldUnits_neg_one (A : ValuationSubring K) :
   -- The two sides differ only in the `Neg` and `One` instances of `A ⧸ maximalIdeal A` and of
   -- `IsLocalRing.ResidueField A`, which is defined as that quotient.
   rfl
+
+/-- The principal units at a valuation subring `A` of `K`, inside the additive group of units: the
+additive form of Mathlib's `ValuationSubring.principalUnitGroup`. -/
+noncomputable def principalUnits (A : ValuationSubring K) : AddSubgroup (Additive Kˣ) :=
+  Subgroup.toAddSubgroup A.principalUnitGroup
+
+/-- `x` is a principal unit at `A` exactly when `x - 1` has valuation less than `1` at `A`. -/
+@[simp]
+theorem mem_principalUnits {A : ValuationSubring K} {x : Additive Kˣ} :
+    x ∈ A.principalUnits ↔ A.valuation ((x.toMul : K) - 1) < 1 :=
+  A.mem_principalUnitGroup_iff _
 
 end ValuationSubring
 

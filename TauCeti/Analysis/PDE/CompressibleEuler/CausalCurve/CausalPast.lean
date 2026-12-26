@@ -21,12 +21,19 @@ set of points of the past causal curves in `D` ending at `p`. The curves have to
 ## Main results
 
 * `TauCeti.CompressibleEuler.causalPast_subset_causalPast`: transitivity.
+* `TauCeti.CompressibleEuler.causalPast_mono_cone`: causal pasts grow with the cones.
 * `TauCeti.CompressibleEuler.causalPast_eq_of_subset` and
   `TauCeti.CompressibleEuler.futureDomainOfDependence_inter_subset`: restriction to a subset which
   contains the causal pasts of its points.
 * `TauCeti.CompressibleEuler.isCompact_causalPast`: let `E` be finite-dimensional, `D` a locally
   closed subset of the half-space `[t₀, ∞) × E`, and `κ` continuous on `D`. If `p` lies in the
   domain of dependence in `D` of a subset of the slice at the time `t₀`, then `J⁻_D(p)` is compact.
+* `TauCeti.CompressibleEuler.tendsto_subseq_of_mem_causalPast_add`: in the same setting, points of
+  the causal pasts of `p` for the cone fields `(c + ε m, v)` with `ε m → 0` subconverge to a point
+  of `J⁻_D(p)`.
+* `TauCeti.CompressibleEuler.exists_causalPast_add_subset`: in the same setting, every neighbourhood
+  of `J⁻_D(p)` contains the causal past of `p` for the wider cone field `(c + ε, v)`, for some
+  `ε > 0`.
 * `TauCeti.CompressibleEuler.causalPast_const`: the causal pasts of a constant cone field on a
   half-space.
 
@@ -78,6 +85,15 @@ theorem causalPast_mono (h : D ⊆ D') : causalPast κ D p ⊆ causalPast κ D' 
   obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
   exact mem_causalPast.2 ⟨J, x, hx.mono h (eqOn_refl _ _), hq⟩
 
+/-- The causal past grows with the cones: the cone `(c', v')` contains the cone `(c, v)` when
+`c + ‖v - v'‖ ≤ c'`. -/
+theorem causalPast_mono_cone {κ' : ℝ × E → ℝ × E}
+    (h : ∀ q ∈ D, (κ q).1 + ‖(κ q).2 - (κ' q).2‖ ≤ (κ' q).1) :
+    causalPast κ D p ⊆ causalPast κ' D p := by
+  intro q hq
+  obtain ⟨J, x, hx, hq⟩ := mem_causalPast.1 hq
+  exact mem_causalPast.2 ⟨J, x, hx.mono_cone h, hq⟩
+
 /-- The causal past in `D` only depends on the values of the cone field on `D`. -/
 theorem causalPast_congr (h : EqOn κ κ' D) : causalPast κ D p = causalPast κ' D p := by
   ext q
@@ -128,22 +144,26 @@ theorem futureDomainOfDependence_inter_subset (h : D' ⊆ D)
 
 /-! ### Dependence on a subset of the initial slice -/
 
-/-- **Causal pasts are compact.** Let `κ = (c, v)` be a continuous cone field on a locally closed
-subset `D` of `[t₀, ∞) × E`, for example a relatively open one, with `E` finite-dimensional. If `p`
-lies in the domain of dependence in `D` of a subset of the slice at the time `t₀`, then the causal
-past of `p` in `D` is compact. -/
-theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+/-- **Limits of points of causal pasts for shrinking cones.** Let `κ = (c, v)` be a continuous cone
+field on a locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie
+in the domain of dependence in `D` of a subset of the slice at the time `t₀`. If `ε m → 0` and every
+`q m` lies in the causal past of `p` for the cone field `(c + ε m, v)`, then a subsequence of `q`
+converges to a point of the causal past of `p` for `κ`. -/
+theorem tendsto_subseq_of_mem_causalPast_add [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
     (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
-    (hp : p ∈ futureDomainOfDependence κ D S) : IsCompact (causalPast κ D p) := by
-  refine isCompact_iff_isSeqCompact.2 fun q hq ↦ ?_
+    (hp : p ∈ futureDomainOfDependence κ D S) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0))
+    {q : ℕ → ℝ × E} (hq : ∀ m, q m ∈ causalPast (fun z ↦ κ z + (ε m, 0)) D p) :
+    ∃ q' ∈ causalPast κ D p, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (q ∘ φ) atTop (𝓝 q') := by
   choose hqp x hx hxq hxp using fun m ↦ mem_causalPast_iff_exists_Icc.1 (hq m)
   have hq₀ (m : ℕ) : t₀ ≤ (q m).1 := (hD (causalPast_subset (hq m))).1
-  -- Along a subsequence the times of the points converge, and the curves have a limit.
+  -- Along a subsequence the times of the points converge, and the curves have a limit `y` which
+  -- reaches the limit time, since otherwise it would be past-inextendible.
   obtain ⟨α, hα, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq fun m ↦
     (⟨hq₀ m, hqp m⟩ : (q m).1 ∈ Icc t₀ p.1)
-  obtain ⟨ψ, hψ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve hDc
-    hκ hlim (tendsto_const_nhds (x := p)) (futureDomainOfDependence_subset hp)
-    (x := fun m ↦ x (φ m)) fun m ↦ ⟨hx (φ m), isGreatest_Icc (hqp _), hxp _⟩
+  obtain ⟨ψ, hψ, J, y, hy, hJ, hconv, hinext⟩ := exists_strictMono_tendsto_of_isPastCausalCurve_add
+    hDc hκ (hε.comp hφ.tendsto_atTop) hlim (tendsto_const_nhds (x := p))
+    (futureDomainOfDependence_subset hp) (x := fun m ↦ x (φ m))
+    fun m ↦ ⟨hx (φ m), isGreatest_Icc (hqp _), hxp _⟩
   have hαJ : α ∈ J := by
     by_contra h
     obtain ⟨rfl, -⟩ := (hinext h).eq_Icc_and_mem_of_mem_futureDomainOfDependence hy hD hS hp
@@ -153,6 +173,34 @@ theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
     (hlim.comp hψ.tendsto_atTop)
   simp only [hxq] at h
   exact (hlim.comp hψ.tendsto_atTop).prodMk_nhds h
+
+/-- **Causal pasts are compact.** Let `κ = (c, v)` be a continuous cone field on a locally closed
+subset `D` of `[t₀, ∞) × E`, for example a relatively open one, with `E` finite-dimensional. If `p`
+lies in the domain of dependence in `D` of a subset of the slice at the time `t₀`, then the causal
+past of `p` in `D` is compact. -/
+theorem isCompact_causalPast [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) : IsCompact (causalPast κ D p) :=
+  isCompact_iff_isSeqCompact.2 fun q hq ↦ tendsto_subseq_of_mem_causalPast_add hDc hD hκ hS hp
+    (tendsto_const_nhds (x := 0)) fun m ↦ by simpa only [Prod.mk_zero_zero, add_zero] using hq m
+
+/-- **Causal pasts for slightly wider cones.** Let `κ = (c, v)` be a continuous cone field on a
+locally closed subset `D` of `[t₀, ∞) × E`, with `E` finite-dimensional, and let `p` lie in the
+domain of dependence in `D` of a subset of the slice at the time `t₀`. Then every neighbourhood of
+the causal past of `p` contains the causal past of `p` for the wider cone field `(c + ε, v)`, for
+some `ε > 0`. -/
+theorem exists_causalPast_add_subset [FiniteDimensional ℝ E] (hDc : IsLocallyClosed D)
+    (hD : D ⊆ Ici t₀ ×ˢ univ) (hκ : ContinuousOn κ D) (hS : S ⊆ {t₀} ×ˢ univ)
+    (hp : p ∈ futureDomainOfDependence κ D S) {N : Set (ℝ × E)}
+    (hN : N ∈ 𝓝ˢ (causalPast κ D p)) : ∃ ε > 0, causalPast (fun q ↦ κ q + (ε, 0)) D p ⊆ N := by
+  by_contra! hcon
+  -- Points `q m ∉ N` of the causal pasts for the cone fields `(c + ε m, v)`, `ε m → 0`, have a
+  -- subsequence converging to a point of the causal past, of which `N` is a neighbourhood.
+  choose q hq hqN using fun m : ℕ ↦ not_subset.1 (hcon (1 / (m + 1)) Nat.one_div_pos_of_nat)
+  obtain ⟨q', hq', φ, -, hφ⟩ := tendsto_subseq_of_mem_causalPast_add hDc hD hκ hS hp
+    tendsto_one_div_add_atTop_nhds_zero_nat hq
+  obtain ⟨m, hm⟩ := (hφ.eventually (mem_nhdsSet_iff_forall.1 hN q' hq')).exists
+  exact hqN _ hm
 
 /-! ### Dilations and translations -/
 

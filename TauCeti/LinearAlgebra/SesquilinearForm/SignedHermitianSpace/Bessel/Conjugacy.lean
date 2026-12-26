@@ -225,26 +225,23 @@ theorem exists_besselSubgroupEquiv_conj (t : Kˣ) :
   let d := f'.besselDilation a t
   have hn : HV.form f.e f.e = HV.form d.e d.e := by simpa [d] using ha
   let ψ := f.isometryEquivOfFormEq d (IsometryEquiv.refl HW) hn
-  have hi (w : W) : ψ (i w) = i (IsometryEquiv.refl HW w) := by simp [ψ]
-  have hx (k : Fin r) : ψ (f.x k) = d.x k := by simp [ψ]
-  have he : ψ f.e = d.e := by simp [ψ]
   let g : HV.form.isometryGroup := ⟨ψ.toLinearEquiv, ψ.toLinearEquiv_mem_isometryGroup⟩
-  let e := f.besselSubgroupCongr d (IsometryEquiv.refl HW) ψ hi hx
-  refine ⟨g, e.trans (f'.besselDilationEquiv a t), fun w ↦ by simp [g, hi], fun p ↦ ?_,
+  have hi (w : W) : g.val (i w) = i (LinearEquiv.refl K W w) := by simp [g, ψ]
+  have hx (k : Fin r) : g.val (f.x k) = d.x k := by simp [g, ψ]
+  have he : g.val f.e = d.e := by simp [g, ψ]
+  have hv : ∀ x y, HV.form (g.val x) (g.val y) = ((1 : Kˣ) : K) * HV.form x y :=
+    HV.form.isometryGroup_map_app_eq_one_smul K g
+  let e := f.besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hv hi hx
+  refine ⟨g, e.trans (f'.besselDilationEquiv a t), hi, fun p ↦ ?_,
     fun p ↦ ?_⟩
-  · have hg : IsometryEquiv.ofMemIsometryGroup g.prop = ψ := by
-      ext v
-      simp [g]
-    have hψ := IsometryEquiv.isometryGroupCongr_ofMemIsometryGroup g
-    rw [hg] at hψ
-    rw [MulEquiv.trans_apply, besselEmbedding_besselDilationEquiv,
-      f.besselEmbedding_besselSubgroupCongr d (IsometryEquiv.refl HW) ψ hi hx, hψ]
-    ext <;> simp
+  · rw [MulEquiv.trans_apply, besselEmbedding_besselDilationEquiv,
+      f.besselEmbedding_besselSubgroupCongr d (LinearEquiv.refl K W) g.val 1 hv hi hx]
+    ext <;> simp [MulAut.conj_apply]
   · rw [MulEquiv.trans_apply, besselSubgroupCoordinate_apply, besselDilationEquiv_left,
       ← mul_toAdd_besselCoordinate_besselDilation, besselSubgroupCoordinate_apply]
     rw [besselSubgroupCongr_left]
     exact congrArg (fun z : Multiplicative K ↦ (t : K) * z.toAdd)
-      (f.besselCoordinate_besselUnipotentCongr d ψ hx he p.left)
+      (f.besselCoordinate_besselUnipotentCongr d g.val 1 hv hx he p.left)
 
 /-- **Conjugacy of Bessel characters.** Changing both the frame and the additive character
 from `ψ(t ·)` to `ψ` identifies the embedded Bessel data by conjugation in the larger group. -/

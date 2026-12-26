@@ -99,15 +99,15 @@ private theorem OrderConditions.X_pow_dvd {p : ℕ} (h : m.OrderConditions p) {q
   set T := PowerSeries.trunc (p + 1) (artanhSeries ℝ)
   -- Replace `artanh` by its Taylor polynomial.
   have h₁ : X ^ (p + 1) ∣ C 2 * X * q - C 2 * T * s := by
-    refine X_pow_dvd_of_isBigO_eval (l := 𝓝[>] (0 : ℝ)) (w := id) nhdsWithin_le_nhds
-      (eventually_mem_nhdsWithin.mono fun z hz ↦ (Set.mem_Ioi.1 hz).ne').frequently ?_
+    refine X_pow_dvd_of_isBigO_eval (l := 𝓝[>] (0 : ℝ))
+      (nhdsWithin_mono _ fun z hz ↦ (Set.mem_Ioi.1 hz).ne') ?_
     have hs : (fun z : ℝ ↦ s.eval z) =O[𝓝[>] 0] fun _ ↦ (1 : ℝ) :=
       ((s.continuous.tendsto 0).mono_left nhdsWithin_le_nhds).isBigO_one ℝ
     have hart := ((isBigO_artanh_sub_eval_trunc (p + 1)).mono
       (nhdsWithin_le_nhds (s := Set.Ioi 0))).mul hs
     refine (h.isBigO_homogSubst_sub.add (hart.const_mul_left 2 |>.congr_right
       fun z ↦ mul_one _)).congr_left fun z ↦ ?_
-    simp only [hq, eval_sub, eval_mul, eval_C, eval_X, id]
+    simp only [hq, eval_sub, eval_mul, eval_C, eval_X]
     ring
   have h₂ : (PowerSeries.X : ℝ⟦X⟧) ^ (p + 1) ∣ (T : ℝ⟦X⟧) - artanhSeries ℝ :=
     dvd_sub_comm.1 (PowerSeries.X_pow_dvd_sub_trunc (p + 1) (artanhSeries ℝ))

@@ -37,7 +37,9 @@ If the bound is integrable, then the function is square integrable over the even
 
 In an arbitrary measure space, the conditional expectation of a function pasted from two integrable
 functions along a conditioning event is pasted from their conditional expectations
-(`MeasureTheory.condExp_piecewise`).
+(`MeasureTheory.condExp_piecewise`), and restricting an integrable function to a conditioning event
+restricts the integral of the norm of its conditional expectation to this event
+(`TauCeti.integral_norm_condExp_indicator`).
 
 ## Provenance
 
@@ -130,6 +132,17 @@ theorem _root_.MeasureTheory.condExp_piecewise
   simp only [← Set.indicator_add_compl_eq_piecewise]
   exact (condExp_add (hf.indicator (hm _ hS)) (hg.indicator (hm _ hS.compl)) m).trans
     ((condExp_indicator hf hS).add (condExp_indicator hg hS.compl))
+
+omit [IsFiniteMeasure μ] in
+/-- The `L¹` norm of the conditional expectation of the restriction of `f` to an `m`-measurable
+event is the integral over the event of the norm of the conditional expectation of `f`. -/
+theorem integral_norm_condExp_indicator {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (hm : m ≤ mΩ) {f : Ω → E} (hf : Integrable f μ) {s : Set Ω}
+    (hs : MeasurableSet[m] s) :
+    ∫ ω, ‖μ[s.indicator f | m] ω‖ ∂μ = ∫ ω in s, ‖μ[f | m] ω‖ ∂μ := by
+  rw [← integral_indicator (hm s hs)]
+  refine integral_congr_ae ((condExp_indicator hf hs).mono fun ω hω ↦ ?_)
+  simp only [hω, norm_indicator_eq_indicator_norm]
 
 section SecondMoment
 

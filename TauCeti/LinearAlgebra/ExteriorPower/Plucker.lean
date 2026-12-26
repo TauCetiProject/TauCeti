@@ -63,6 +63,9 @@ gcd. The empty family has a single Plücker coordinate, equal to `1`, and a fami
 * `TauCeti.det_mul_transpose_eq_sum_plucker_mul`: the Cauchy–Binet formula.
 * `Matrix.det_submatrix_mul_eq_sum`: its form for a minor of a product of matrices.
 * `Matrix.det_mul_transpose_eq_sum_plucker_sq`: its Gram-determinant form for a matrix.
+* `Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_sq`: its weighted form: `det (A diag(d) Aᵀ)`
+  is the sum of the squared maximal minors of `A` on the sets `s` of columns, each times the
+  product of the weights `d` over `s`.
 * `Matrix.det_mul_transpose_nonneg` and `Matrix.det_mul_transpose_pos_iff`: over a commutative
   ring with a compatible linear order, the Gram determinant of a matrix is nonnegative; over a
   linearly ordered commutative ring, it is positive exactly when the rows are linearly independent.
@@ -293,6 +296,42 @@ theorem _root_.Matrix.det_mul_transpose_eq_sum_plucker_sq [Fintype ι] (A : Matr
     (A * A.transpose).det = ∑ s, plucker A.row s ^ 2 := by
   have hA : Matrix.of A.row = A := by ext; simp only [Matrix.of_apply, Matrix.row_apply]
   simpa [sq, hA] using det_mul_transpose_eq_sum_plucker_mul A.row A.row
+
+/-- Scaling the columns of a matrix by `d` multiplies its maximal minor on the columns `s` by the
+product of the scalars `d i` over `i ∈ s`. -/
+theorem _root_.Matrix.plucker_row_mul_diagonal [Fintype ι] (A : Matrix (Fin p) ι R) (d : ι → R)
+    (s : powersetCard ι p) :
+    plucker (A * Matrix.diagonal d).row s = plucker A.row s * ∏ i ∈ (s : Finset ι), d i := by
+  rw [plucker_apply, plucker_apply, mul_comm, ← prod_comp_ofFinEmbEquiv_symm s d,
+    ← Matrix.det_mul_row]
+  congr 1
+  ext i j
+  simp [Matrix.mul_diagonal, mul_comm]
+
+/-- **The weighted Cauchy–Binet formula.** For weights `d` on the columns of `A` and `B`, the
+determinant of `A diag(d) Bᵀ` is the sum over the `p`-element subsets `s` of the columns of the
+product of the maximal minors of `A` and `B` on `s` and of the weights over `s`. -/
+theorem _root_.Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_mul [Fintype ι]
+    (A B : Matrix (Fin p) ι R) (d : ι → R) :
+    (A * Matrix.diagonal d * B.transpose).det =
+      ∑ s, plucker A.row s * plucker B.row s * ∏ i ∈ (s : Finset ι), d i := by
+  have hof (C : Matrix (Fin p) ι R) : Matrix.of C.row = C := by
+    ext; simp only [Matrix.of_apply, Matrix.row_apply]
+  have h := det_mul_transpose_eq_sum_plucker_mul (A * Matrix.diagonal d).row B.row
+  rw [hof, hof] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun s _ ↦ ?_
+  rw [Matrix.plucker_row_mul_diagonal]
+  ring
+
+/-- **The weighted Cauchy–Binet formula for a Gram determinant.** For weights `d` on the columns of
+`A`, the determinant of `A diag(d) Aᵀ` is the sum over the `p`-element subsets `s` of the columns of
+the squared maximal minor of `A` on `s` times the product of the weights over `s`. -/
+theorem _root_.Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_sq [Fintype ι]
+    (A : Matrix (Fin p) ι R) (d : ι → R) :
+    (A * Matrix.diagonal d * A.transpose).det =
+      ∑ s, plucker A.row s ^ 2 * ∏ i ∈ (s : Finset ι), d i := by
+  simp_rw [Matrix.det_mul_diagonal_mul_transpose_eq_sum_plucker_mul, sq]
 
 /-- Over a commutative ring with a compatible linear order, the Gram determinant `det (A * Aᵀ)` of
 the rows of a matrix is nonnegative: by the Cauchy–Binet formula it is a sum of squares. -/

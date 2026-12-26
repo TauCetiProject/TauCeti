@@ -112,6 +112,14 @@ theorem mul_eq [DecidableEq ι] (hp : IsCompleteSystem p) (i j : ι) :
   · rw [hij, (hp.isIdempotentElem j).eq]
   · exact hp.orthogonal hij
 
+/-- Any partial sum of a complete system is idempotent. -/
+theorem isIdempotentElem_sum (hp : IsCompleteSystem p) (S : Finset ι) :
+    IsIdempotentElem (∑ i ∈ S, p i) := by
+  classical
+  rw [IsIdempotentElem, Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  simp [hp.mul_eq, hi]
+
 section Multiplication
 
 variable {R : Type*} [Semiring R] [Module R J] [SMulCommClass R J J]
@@ -136,6 +144,12 @@ theorem sum_smul_mul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a : ι →
 theorem sum_smul_mul_sum_smul [IsScalarTower R J J] (hp : IsCompleteSystem p) (a b : ι → R) :
     (∑ i, a i • p i) * ∑ i, b i • p i = ∑ i, (a i * b i) • p i := by
   simp [Finset.sum_mul, smul_mul_assoc, hp.mul_sum_smul, mul_smul]
+
+/-- For a complete system, the left multiplication operators sum to the identity. -/
+theorem sum_mulLeft_eq_id (hp : IsCompleteSystem p) :
+    ∑ i, LinearMap.mulLeft R (p i) = LinearMap.id := by
+  ext x
+  simp [← Finset.sum_mul, hp.sum_eq_one]
 
 end Multiplication
 

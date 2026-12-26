@@ -97,6 +97,10 @@ gluing on open sets: if `F` converges locally uniformly on each open set `Gᵢ`,
 Hausdorff space, the limits agree on the overlaps and `F` converges locally uniformly on the union
 to the glued limit (`TauCeti.exists_tendstoLocallyUniformlyOn_iUnion`).
 
+If maps into a topological space converge locally uniformly after composition with an inducing map
+into a uniform space, for instance an embedding, they converge continuously at every point where the
+limit is continuous (`Topology.IsInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly`).
+
 Locally uniform convergence gives pointwise convergence within any open set containing the
 limit image (`TendstoLocallyUniformlyOn.tendsto_nhdsWithin_of_mapsTo`). Eventual composition
 identities pass to the limit when the outer maps converge locally uniformly to a continuous
@@ -283,6 +287,17 @@ theorem TendstoLocallyUniformly.comp_tendsto {ι ι' α β : Type*} [Topological
     (h : TendstoLocallyUniformly F f p) (hψ : Tendsto ψ q p) :
     TendstoLocallyUniformly (fun i ↦ F (ψ i)) f q :=
   tendstoLocallyUniformlyOn_univ.1 ((tendstoLocallyUniformlyOn_univ.2 h).comp_tendsto hψ)
+
+/-- Let `e` be an inducing map into a uniform space, for instance an embedding. If the maps
+`e ∘ F (i, ·)` converge to `e ∘ f` locally uniformly, then `F (i, y) → f x` as `i → l` and `y → x`
+jointly, at every point `x` where `f` is continuous. -/
+theorem Topology.IsInducing.tendsto_prod_nhds_of_tendstoLocallyUniformly {ι α X β : Type*}
+    [TopologicalSpace α] [TopologicalSpace X] [UniformSpace β] {e : X → β} (he : IsInducing e)
+    {F : ι × α → X} {f : α → X} {l : Filter ι}
+    (h : TendstoLocallyUniformly (fun i y ↦ e (F (i, y))) (e ∘ f) l) {x : α}
+    (hf : ContinuousAt f x) : Tendsto F (l ×ˢ 𝓝 x) (𝓝 (f x)) :=
+  he.tendsto_nhds_iff.2 <| (h.comp_tendsto tendsto_fst).tendsto_comp
+    (he.continuous.continuousAt.comp hf) tendsto_snd
 
 /-- **Limits of translates at converging shifts.** If the translates `y ↦ uᵢ (y + σᵢ)` converge
 locally uniformly to `g`, continuous at `z + δ`, the translates at the shifts `σ'ᵢ` converge at `z`

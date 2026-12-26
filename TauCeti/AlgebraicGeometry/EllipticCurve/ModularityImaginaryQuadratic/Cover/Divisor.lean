@@ -15,7 +15,8 @@ The divisor comes from the proof of Lemma 3.1, p. 5, of the OpenAI preprint *Mod
 elliptic curves over imaginary quadratic fields* (October 2026).
 
 This file computes the degree via `WeilDivisor.degree` and the Abel sum via
-`Finsupp.linearCombination`. When `n • R = S`, their vanishing supplies the hypotheses of
+`Finsupp.linearCombination`, and pushes the divisor forward along maps commuting with negation.
+When `n • R = S`, the vanishing of the degree and the Abel sum supplies the hypotheses of
 Abel’s criterion for principality on a genus-one curve with a chosen origin. The divisor has
 zero coefficient at the origin, so the resulting function can be normalized to have value
 `1` there; this file proves only the formal identities.
@@ -35,6 +36,13 @@ noncomputable def coverDivisor [Neg G] (n : ℤ) (R S : G) : WeilDivisor G :=
 theorem coverDivisor_eq_sub [Neg G] (n : ℤ) (R S : G) :
     coverDivisor n R S = pointDifference S (-S) - n • pointDifference R (-R) := by
   rw [coverDivisor]
+
+/-- Pushing the formal cover divisor forward along a map commuting with the negation of `R` and
+of `S` gives the cover divisor of the image points. -/
+theorem pushforward_coverDivisor {H : Type*} [Neg G] [Neg H] (f : G → H) (n : ℤ) {R S : G}
+    (hR : f (-R) = -f R) (hS : f (-S) = -f S) :
+    pushforward f (coverDivisor n R S) = coverDivisor n (f R) (f S) := by
+  simp only [coverDivisor_eq_sub, map_sub, map_zsmul, pushforward_pointDifference, hR, hS]
 
 /-- The formal cover divisor has unweighted degree zero. -/
 @[simp]

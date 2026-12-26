@@ -30,6 +30,7 @@ place of cardinality.
 * `Submodule.commensurable_iff_finite`: over a division ring, finite length is finite dimension.
 * `Submodule.Commensurable.of_le_of_le`: a submodule between two commensurable ones is
   commensurable with them.
+* `Submodule.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
 * `Submodule.Commensurable.comap`: preimages of commensurable submodules are commensurable.
 * `Submodule.Commensurable.comap_self`: if `f⁻¹(A)` is commensurable with `A`, the same holds for
   every submodule commensurable with `A`.
@@ -115,12 +116,26 @@ theorem Commensurable.of_le_of_le (h : A.Commensurable C) (hAB : A ≤ B) (hBC :
   exact ne_top_of_le_ne_top (commensurable_iff_length_ne_top.1 h).2
     (length_quotient_comap_subtype_mono hBC A)
 
+/-- Intersections of commensurable submodules are commensurable: if `A` and `B` are commensurable
+and `C` and `D` are commensurable, then so are `A ⊓ C` and `B ⊓ D`. -/
+theorem Commensurable.inf {D : Submodule R M} (hAB : A.Commensurable B) (hCD : C.Commensurable D) :
+    (A ⊓ C).Commensurable (B ⊓ D) := by
+  -- It suffices to change one of the two submodules at a time.
+  have key {X Y : Submodule R M} (h : X.Commensurable Y) (P : Submodule R M) :
+      (X ⊓ P).Commensurable (Y ⊓ P) := by
+    rw [commensurable_iff_length_ne_top] at h ⊢
+    rw [comap_inf, comap_inf, comap_subtype_eq_top.2 inf_le_right,
+      comap_subtype_eq_top.2 inf_le_right, inf_top_eq, inf_top_eq]
+    exact ⟨ne_top_of_le_ne_top h.1 (length_quotient_comap_subtype_mono inf_le_left Y),
+      ne_top_of_le_ne_top h.2 (length_quotient_comap_subtype_mono inf_le_left X)⟩
+  refine (key hAB C).trans ?_
+  rw [inf_comm B C, inf_comm B D]
+  exact key hCD B
+
 /-- The intersection of two submodules commensurable with `C` is commensurable with `C`. -/
 theorem Commensurable.inf_left (hAC : A.Commensurable C) (hBC : B.Commensurable C) :
     (A ⊓ B).Commensurable C := by
-  refine Commensurable.trans ?_ hAC
-  rw [commensurable_iff_of_le inf_le_left, comap_inf, comap_subtype_self, top_inf_eq]
-  exact (hAC.trans hBC.symm).1
+  simpa only [inf_idem] using hAC.inf hBC
 
 /-- A submodule commensurable with `B` and with `C` is commensurable with their intersection. -/
 theorem Commensurable.inf_right (hAB : A.Commensurable B) (hAC : A.Commensurable C) :

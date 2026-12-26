@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.LaurentSeries.Substitution.Coordinate
 
+import TauCeti.RingTheory.HahnSeries.Addition
+
 /-!
 # Coordinate substitution and the `X`-adic topology
 
@@ -23,6 +25,8 @@ this topology.
 
 * `TauCeti.LaurentSeries.substAlgEquiv_mem_lattice_iff`: `σ_φ f ∈ Xᵃ R⟦X⟧ ↔ f ∈ Xᵃ R⟦X⟧`.
 * `TauCeti.LaurentSeries.image_substAlgEquiv_lattice`: `σ_φ` maps `Xᵃ R⟦X⟧` onto itself.
+* `TauCeti.LaurentSeries.coeff_substAlgEquiv_eq_sum_Ico`: the coefficients of `σ_φ f` are finite
+  sums over the coefficients of `f`.
 * `TauCeti.LaurentSeries.continuous_substAlgEquiv`: `σ_φ` is continuous for the `X`-adic topology.
 -/
 
@@ -48,6 +52,21 @@ theorem substAlgEquiv_mem_lattice_iff (φ : FormalCoordinate R) {a : ℤ} {f : R
     exact mem_lattice_iff_exists.mpr ⟨_, rfl⟩
   refine ⟨fun h ↦ ?_, key φ⟩
   simpa [← substAlgEquiv_symm] using key φ⁻¹ h
+
+/-- **Coefficients of a substitution as finite sums.** If `f` has order at least `M` and `n < N`,
+the coefficient of `Xⁿ` in `f (φ)` is the sum over `M ≤ j < N` of the coefficients of `Xⁿ` in
+`f_j φʲ`. -/
+theorem coeff_substAlgEquiv_eq_sum_Ico (φ : FormalCoordinate R) {f : R⸨X⸩} {M N n : ℤ}
+    (hf : f ∈ lattice R R M) (hn : n < N) :
+    (substAlgEquiv φ f).coeff n =
+      ∑ j ∈ Finset.Ico M N, f.coeff j * (substAlgEquiv φ (single j 1)).coeff n := by
+  have h := mem_lattice_iff.1 ((substAlgEquiv_mem_lattice_iff φ).2
+    (sub_sum_single_mem_lattice hf N)) n hn
+  rw [map_sub, HahnSeries.coeff_sub, sub_eq_zero] at h
+  rw [h, map_sum, HahnSeries.coeff_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← smul_eq_mul, ← HahnSeries.coeff_smul, ← map_smul, ← hahnSeries_single_smul, smul_eq_mul,
+    mul_one]
 
 /-- Substitution of a formal coordinate maps the lattice `Xᵃ R⟦X⟧` onto itself. -/
 theorem image_substAlgEquiv_lattice (φ : FormalCoordinate R) (a : ℤ) :

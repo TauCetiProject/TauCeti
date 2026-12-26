@@ -34,9 +34,13 @@ the product formula for the generating function of reverse plane partitions by s
 
 ## Main results
 
+* `TauCeti.ReversePlanePartition.eq_or_mem_of_mem_hgPath`: every cell of a path is its start or is
+  reached from another of its cells by one of the two moves.
 * `TauCeti.ReversePlanePartition.length_hgStartPath`: the path of a step has as many cells as the
   hook of the recorded cell.
 * `TauCeti.ReversePlanePartition.size_hgStep_add`: a step lowers the size by that hook length.
+* `TauCeti.ReversePlanePartition.exists_mem_hgStartPath_hgStep`: if two successive paths start in
+  the same column, the second runs weakly above the first.
 * `TauCeti.ReversePlanePartition.pairwise_hgRecord`: the cells are recorded with weakly increasing
   column and, within a column, weakly decreasing row.
 * `TauCeti.ReversePlanePartition.size_eq_sum_hillmanGrassl`: the size identity.
@@ -161,6 +165,66 @@ theorem mem_hgPath_of_succ_mem (h : (k + 1, l) ∈ π.hgPath i j) (he : π k l =
   | right i j he hm ih => grind [hgPath_of_right_mem]
   | stop i j he hm => grind [hgPath_of_right_notMem]
 
+/-- A path contains, with any cell where it cannot move up, the cell to the right if there is
+one. -/
+theorem mem_hgPath_of_right_mem (h : (k, l) ∈ π.hgPath i j) (he : 0 < k → π (k - 1) l ≠ π k l)
+    (hm : (k, l + 1) ∈ μ) : (k, l + 1) ∈ π.hgPath i j := by
+  induction i, j using hgPath_induction π with
+  | up i j he' ih => grind [hgPath_succ_of_eq]
+  | right i j he' hm' ih => grind [hgPath_of_right_mem, mem_hgPath_self]
+  | stop i j he' hm' => grind [hgPath_of_right_notMem]
+
+/-- Every cell of a path is its start, or is reached from another cell of the path, by a move up
+between equal entries or by a move right when no move up is possible. -/
+theorem eq_or_mem_of_mem_hgPath (h : (k, l) ∈ π.hgPath i j) :
+    (k, l) = (i, j) ∨ ((k + 1, l) ∈ π.hgPath i j ∧ π k l = π (k + 1) l) ∨
+      ∃ m, l = m + 1 ∧ (k, m) ∈ π.hgPath i j ∧ (0 < k → π (k - 1) m ≠ π k m) := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih => grind [hgPath_succ_of_eq]
+  | right i j he hm ih => grind [hgPath_of_right_mem]
+  | stop i j he hm => grind [hgPath_of_right_notMem]
+
+/-- The entries increase weakly along a path. -/
+theorem apply_le_apply_of_mem_hgPath {k' l' : ℕ} (h : (k, l) ∈ π.hgPath i j)
+    (h' : (k', l') ∈ π.hgPath i j) (hl : l ≤ l') : π k l ≤ π k' l' := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih =>
+    grind [hgPath_succ_of_eq, → apply_le_of_mem_hgPath, → apply_eq_of_mem_hgPath]
+  | right i j he hm ih =>
+    have := π.row_weak j.le_succ hm
+    grind [hgPath_of_right_mem, → apply_le_of_mem_hgPath]
+  | stop i j he hm => grind [hgPath_of_right_notMem]
+
+/-- The entries on a path are constant in each column. -/
+theorem apply_eq_apply_of_mem_hgPath {k' : ℕ} (h : (k, l) ∈ π.hgPath i j)
+    (h' : (k', l) ∈ π.hgPath i j) : π k l = π k' l :=
+  (apply_le_apply_of_mem_hgPath h h' le_rfl).antisymm (apply_le_apply_of_mem_hgPath h' h le_rfl)
+
+/-- In each column the entries above a path that are not on it are strictly smaller than those on
+it. -/
+theorem apply_lt_of_lt_of_notMem_hgPath {k' : ℕ} (hm : (i, j) ∈ μ) (h : (k, l) ∈ π.hgPath i j)
+    (hk : k' < k) (h' : (k', l) ∉ π.hgPath i j) : π k' l < π k l := by
+  have hkl := mem_of_mem_hgPath hm h
+  refine (π.col_weak hk.le hkl).lt_of_ne fun he => h' ?_
+  clear h'
+  induction k, hk using Nat.le_induction with
+  | base => exact mem_hgPath_of_succ_mem h he
+  | succ k hk ih =>
+    have hkl' := μ.up_left_mem k.le_succ le_rfl hkl
+    have h₁ := π.col_weak (Nat.le_of_succ_le hk) hkl'
+    have h₂ : π k l ≤ π (k + 1) l := π.col_weak k.le_succ hkl
+    exact ih (mem_hgPath_of_succ_mem h (by omega)) hkl' (by omega)
+
+/-- The cells of a path in a column are consecutive. -/
+theorem mem_hgPath_of_le_of_le {k' m : ℕ} (hm : (i, j) ∈ μ) (h : (k, l) ∈ π.hgPath i j)
+    (h' : (k', l) ∈ π.hgPath i j) (hkm : k ≤ m) (hmk : m ≤ k') : (m, l) ∈ π.hgPath i j := by
+  obtain rfl | hlt := hmk.eq_or_lt
+  · exact h'
+  by_contra hn
+  exact ((apply_lt_of_lt_of_notMem_hgPath hm h' hlt hn).trans_eq
+    (apply_eq_apply_of_mem_hgPath h' h)).not_ge
+      (π.col_weak hkm (μ.up_left_mem hmk le_rfl (mem_of_mem_hgPath hm h')))
+
 /-- When a path contains `(k, l + 1)` but not `(k, l)`, where the column `l` is not to the left of
 the start, the entry at `(k, l)` is strictly smaller than the entry at `(k, l + 1)`. -/
 theorem apply_lt_of_mem_hgPath_of_notMem (h : (k, l + 1) ∈ π.hgPath i j)
@@ -224,6 +288,13 @@ theorem hgEndRow_mem_hgPath (hm : (i, j) ∈ μ) :
 theorem hgEndRow_le (π : ReversePlanePartition μ) (i j : ℕ) : π.hgEndRow i j ≤ i :=
   (le_of_mem_hgPath (List.getLast_mem (π.hgPath_ne_nil i j))).1
 
+/-- No cell of a path lies above the row in which the path ends. -/
+theorem hgEndRow_le_of_mem_hgPath (h : (k, l) ∈ π.hgPath i j) : π.hgEndRow i j ≤ k := by
+  induction i, j using hgPath_induction π with
+  | up i j he ih => grind [hgPath_succ_of_eq, hgEndRow_succ_of_eq, hgEndRow_le]
+  | right i j he hm ih => grind [hgPath_of_right_mem, hgEndRow_of_right_mem, hgEndRow_le]
+  | stop i j he hm => grind [hgPath_of_right_notMem, hgEndRow_of_right_notMem]
+
 theorem hgEndRow_mem (hm : (i, j) ∈ μ) : (π.hgEndRow i j, j) ∈ μ :=
   μ.up_left_mem (π.hgEndRow_le i j) le_rfl hm
 
@@ -266,41 +337,56 @@ theorem length_hgPath_colLen_sub_one (π : ReversePlanePartition μ) (j : ℕ) :
       hgEndRow_of_right_notMem (π := π) (i := 0) (by simp) h1, List.length_singleton]
     omega
 
-/-- A path starting immediately to the left of a cell of `μ` ends in the same row as the path from
-some cell of the next column, weakly above. -/
-private theorem exists_hgEndRow_eq_succ (hm : (i, j + 1) ∈ μ) :
-    ∃ k ≤ i, π.hgEndRow i j = π.hgEndRow k (j + 1) := by
+/-- A path starting immediately to the left of a cell of `μ` contains the path from some cell of the
+next column, weakly above. -/
+private theorem exists_hgPath_succ_subset (hm : (i, j + 1) ∈ μ) :
+    ∃ k ≤ i, π.hgPath k (j + 1) ⊆ π.hgPath i j := by
   induction i with
-  | zero => exact ⟨0, le_rfl, hgEndRow_of_right_mem (by simp) hm⟩
+  | zero => exact ⟨0, le_rfl, hgPath_of_right_mem (by simp) hm ▸ List.subset_cons_self _ _⟩
   | succ i ih =>
     by_cases he : π i j = π (i + 1) j
     · obtain ⟨k, hk, h⟩ := ih (μ.up_left_mem i.le_succ le_rfl hm)
-      exact ⟨k, hk.trans i.le_succ, (hgEndRow_succ_of_eq he).trans h⟩
-    · exact ⟨i + 1, le_rfl, hgEndRow_of_right_mem (fun _ => he) hm⟩
+      exact ⟨k, hk.trans i.le_succ, hgPath_succ_of_eq he ▸ List.subset_cons_of_subset _ h⟩
+    · exact ⟨i + 1, le_rfl,
+        hgPath_of_right_mem (fun _ => he) hm ▸ List.subset_cons_self _ _⟩
 
 /-- Suppose that whenever the path of `π` from `(i, j)` moves up, the two entries are also equal in
-`ρ`. Then a path of `ρ` starting in the same column, weakly above `(i, j)`, ends in a row weakly
-above the row where the path of `π` ends. -/
+`ρ`. Then a path of `ρ` starting in the same column, weakly above `(i, j)`, runs weakly above the
+path of `π`: it has a cell weakly above every cell of that path. -/
+theorem exists_mem_hgPath_le {ρ : ReversePlanePartition μ} {m : ℕ}
+    (h : ∀ k l, (k + 1, l) ∈ π.hgPath i j → π k l = π (k + 1) l → ρ k l = ρ (k + 1) l)
+    (hk : k ≤ i) (hm : (m, l) ∈ π.hgPath i j) : ∃ m' ≤ m, (m', l) ∈ ρ.hgPath k j := by
+  induction i, j using hgPath_induction π generalizing k with
+  | up i j he ih =>
+    have h' := fun k l hkl => h k l (hgPath_succ_of_eq he ▸ List.mem_cons_of_mem _ hkl)
+    rw [hgPath_succ_of_eq he, List.mem_cons, Prod.mk.injEq] at hm
+    obtain ⟨rfl, rfl⟩ | hm := hm
+    · exact ⟨k, hk, mem_hgPath_self _ _ _⟩
+    obtain rfl | hk := hk.eq_or_lt
+    · obtain ⟨m', hm', h''⟩ := ih h' le_rfl hm
+      rw [hgPath_succ_of_eq (h i j (mem_hgPath_self _ _ _) he)]
+      exact ⟨m', hm', List.mem_cons_of_mem _ h''⟩
+    · exact ih h' (Nat.le_of_lt_succ hk) hm
+  | right i j he hr ih =>
+    have h' := fun k l hkl => h k l (hgPath_of_right_mem he hr ▸ List.mem_cons_of_mem _ hkl)
+    rw [hgPath_of_right_mem he hr, List.mem_cons, Prod.mk.injEq] at hm
+    obtain ⟨rfl, rfl⟩ | hm := hm
+    · exact ⟨k, hk, mem_hgPath_self _ _ _⟩
+    obtain ⟨k', hk', hs⟩ := exists_hgPath_succ_subset (π := ρ) (μ.up_left_mem hk le_rfl hr)
+    obtain ⟨m', hm', h''⟩ := ih h' (hk'.trans hk) hm
+    exact ⟨m', hm', hs h''⟩
+  | stop i j he hr =>
+    rw [hgPath_of_right_notMem he hr, List.mem_singleton, Prod.mk.injEq] at hm
+    obtain ⟨rfl, rfl⟩ := hm
+    exact ⟨k, hk, mem_hgPath_self _ _ _⟩
+
+/-- Under the hypotheses of `exists_mem_hgPath_le`, the path of `ρ` ends in a row weakly above the
+row where the path of `π` ends. -/
 theorem hgEndRow_le_hgEndRow {ρ : ReversePlanePartition μ}
     (h : ∀ k l, (k + 1, l) ∈ π.hgPath i j → π k l = π (k + 1) l → ρ k l = ρ (k + 1) l)
     (hk : k ≤ i) : ρ.hgEndRow k j ≤ π.hgEndRow i j := by
-  induction i, j using hgPath_induction π generalizing k with
-  | up i j he ih =>
-    rw [hgEndRow_succ_of_eq he]
-    have h' := fun k l hkl => h k l (hgPath_succ_of_eq he ▸ List.mem_cons_of_mem _ hkl)
-    obtain rfl | hk := hk.eq_or_lt
-    · rw [hgEndRow_succ_of_eq (h i j (mem_hgPath_self _ _ _) he)]
-      exact ih h' le_rfl
-    · exact ih h' (Nat.le_of_lt_succ hk)
-  | right i j he hm ih =>
-    rw [hgEndRow_of_right_mem he hm]
-    obtain ⟨k', hk', h'⟩ := exists_hgEndRow_eq_succ (π := ρ) (μ.up_left_mem hk le_rfl hm)
-    rw [h']
-    exact ih (fun k l hkl => h k l (hgPath_of_right_mem he hm ▸ List.mem_cons_of_mem _ hkl))
-      (hk'.trans hk)
-  | stop i j he hm =>
-    rw [hgEndRow_of_right_notMem he hm]
-    exact (ρ.hgEndRow_le k j).trans hk
+  obtain ⟨m, hm, h'⟩ := exists_mem_hgPath_le h hk (List.getLast_mem (π.hgPath_ne_nil i j))
+  exact (hgEndRow_le_of_mem_hgPath h').trans hm
 
 /-! ### The step -/
 
@@ -432,14 +518,25 @@ theorem hgStartCol_le_hgStartCol_hgStep (π : ReversePlanePartition μ) :
   Nat.find_mono fun j => Or.imp_left fun h h0 =>
     h (Nat.le_zero.mp ((π.hgStep_apply_le _ j).trans_eq h0))
 
+/-- The step keeps the entries equal along each move up of its path. -/
+private theorem hgStep_apply_eq_succ (hk : (k + 1, l) ∈ π.hgStartPath)
+    (hkl : π k l = π (k + 1) l) : π.hgStep k l = π.hgStep (k + 1) l := by
+  have := mem_hgPath_of_succ_mem hk hkl
+  grind
+
+/-- When two successive steps start in the same column, the second path runs weakly above the
+first: it has a cell weakly above every cell of the first path. -/
+theorem exists_mem_hgStartPath_hgStep (h : π.hgStep.hgStartCol = π.hgStartCol)
+    (hm : (k, l) ∈ π.hgStartPath) : ∃ k' ≤ k, (k', l) ∈ π.hgStep.hgStartPath := by
+  rw [hgStartPath, h]
+  exact exists_mem_hgPath_le (fun _ _ => hgStep_apply_eq_succ) le_rfl hm
+
 /-- When two successive steps start in the same column, the second path ends weakly above the
 first. -/
 theorem hgCell_hgStep_fst_le (h : π.hgStep.hgStartCol = π.hgStartCol) :
     π.hgStep.hgCell.1 ≤ π.hgCell.1 := by
   rw [hgCell_fst, hgCell_fst, h]
-  refine hgEndRow_le_hgEndRow (fun k l hk hkl => ?_) le_rfl
-  have := mem_hgPath_of_succ_mem hk hkl
-  grind
+  exact hgEndRow_le_hgEndRow (fun _ _ => hgStep_apply_eq_succ) le_rfl
 
 /-! ### The map -/
 
