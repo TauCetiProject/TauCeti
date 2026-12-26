@@ -152,10 +152,12 @@ lemma inserterEquivalence_counitIso : (inserterEquivalence T).counitIso = insert
   rfl
 
 /-- The forward algebra/inserter comparison is strictly over the base category. -/
+@[simp]
 lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj T (𝟭 C) = forget T :=
   rfl
 
 /-- The inverse algebra/inserter comparison is strictly over the base category. -/
+@[simp]
 lemma ofInserter_comp_forget : ofInserter T ⋙ forget T = Inserter.proj T (𝟭 C) :=
   rfl
 
@@ -280,10 +282,12 @@ lemma inserterEquivalence_counitIso : (inserterEquivalence T).counitIso = insert
   rfl
 
 /-- The forward coalgebra/inserter comparison is strictly over the base category. -/
+@[simp]
 lemma toInserter_comp_proj : toInserter T ⋙ Inserter.proj (𝟭 C) T = forget T :=
   rfl
 
 /-- The inverse coalgebra/inserter comparison is strictly over the base category. -/
+@[simp]
 lemma ofInserter_comp_forget : ofInserter T ⋙ forget T = Inserter.proj (𝟭 C) T :=
   rfl
 

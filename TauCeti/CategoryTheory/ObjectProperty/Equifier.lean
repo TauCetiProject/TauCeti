@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+public import Mathlib.CategoryTheory.ObjectProperty.LimitsOfShape
 
 /-!
 # Equifiers of natural transformations
@@ -118,7 +120,7 @@ open Limits
 universe w w'
 
 /-- The equifier of two natural transformations is closed under isomorphisms. -/
-instance equifier_isClosedUnderIsomorphisms {F G : K ⥤ L} (φ ψ : F ⟶ G) :
+instance isClosedUnderIsomorphisms_equifier {F G : K ⥤ L} (φ ψ : F ⟶ G) :
     (equifier φ ψ).IsClosedUnderIsomorphisms where
   of_iso {X Y} e hX := by
     apply mem_equifier φ ψ
@@ -170,7 +172,7 @@ lemma mem_equifier_of_isLimit {F G : K ⥤ L} (φ ψ : F ⟶ G)
 
 /-- If `F` preserves all colimits of shape `J`, then the equifier of `φ` and `ψ` is closed under
 colimits of shape `J`. -/
-instance equifier_isClosedUnderColimitsOfShape {F G : K ⥤ L} (φ ψ : F ⟶ G)
+instance isClosedUnderColimitsOfShape_equifier {F G : K ⥤ L} (φ ψ : F ⟶ G)
     (J : Type w) [Category.{w'} J] [PreservesColimitsOfShape J F] :
     (equifier φ ψ).IsClosedUnderColimitsOfShape J where
   colimitsOfShape_le := by
@@ -180,7 +182,7 @@ instance equifier_isClosedUnderColimitsOfShape {F G : K ⥤ L} (φ ψ : F ⟶ G)
 
 /-- If `G` preserves all limits of shape `J`, then the equifier of `φ` and `ψ` is closed under
 limits of shape `J`. -/
-instance equifier_isClosedUnderLimitsOfShape {F G : K ⥤ L} (φ ψ : F ⟶ G)
+instance isClosedUnderLimitsOfShape_equifier {F G : K ⥤ L} (φ ψ : F ⟶ G)
     (J : Type w) [Category.{w'} J] [PreservesLimitsOfShape J G] :
     (equifier φ ψ).IsClosedUnderLimitsOfShape J where
   limitsOfShape_le := by
@@ -189,33 +191,27 @@ instance equifier_isClosedUnderLimitsOfShape {F G : K ⥤ L} (φ ψ : F ⟶ G)
     exact mem_equifier_of_isLimit φ ψ h.isLimit h.prop_diag_obj
 
 /-- A joint equifier is closed under isomorphisms. -/
-instance jointEquifier_isClosedUnderIsomorphisms {ι : Type t} {F G : ι → K ⥤ L}
-    (φ ψ : ∀ i, F i ⟶ G i) : (jointEquifier φ ψ).IsClosedUnderIsomorphisms where
-  of_iso e hX := mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
-    (equifier (φ i) (ψ i)).prop_of_iso e (mem_equifier _ _ (app_eq_of_mem_jointEquifier hX i))
+instance isClosedUnderIsomorphisms_jointEquifier {ι : Type t} {F G : ι → K ⥤ L}
+    (φ ψ : ∀ i, F i ⟶ G i) : (jointEquifier φ ψ).IsClosedUnderIsomorphisms := by
+  rw [jointEquifier_eq_iInf]
+  infer_instance
 
 /-- If every `F i` preserves colimits of shape `J`, then the joint equifier of `φ` and `ψ` is closed
 under colimits of shape `J`. -/
-instance jointEquifier_isClosedUnderColimitsOfShape {ι : Type t} {F G : ι → K ⥤ L}
+instance isClosedUnderColimitsOfShape_jointEquifier {ι : Type t} {F G : ι → K ⥤ L}
     (φ ψ : ∀ i, F i ⟶ G i) (J : Type w) [Category.{w'} J]
     [∀ i, PreservesColimitsOfShape J (F i)] :
-    (jointEquifier φ ψ).IsClosedUnderColimitsOfShape J where
-  colimitsOfShape_le := by
-    rintro X ⟨h⟩
-    exact mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
-      mem_equifier_of_isColimit (φ i) (ψ i) h.isColimit fun j ↦
-        mem_equifier _ _ (app_eq_of_mem_jointEquifier (h.prop_diag_obj j) i)
+    (jointEquifier φ ψ).IsClosedUnderColimitsOfShape J := by
+  rw [jointEquifier_eq_iInf]
+  infer_instance
 
 /-- If every `G i` preserves limits of shape `J`, then the joint equifier of `φ` and `ψ` is closed
 under limits of shape `J`. -/
-instance jointEquifier_isClosedUnderLimitsOfShape {ι : Type t} {F G : ι → K ⥤ L}
+instance isClosedUnderLimitsOfShape_jointEquifier {ι : Type t} {F G : ι → K ⥤ L}
     (φ ψ : ∀ i, F i ⟶ G i) (J : Type w) [Category.{w'} J]
     [∀ i, PreservesLimitsOfShape J (G i)] :
-    (jointEquifier φ ψ).IsClosedUnderLimitsOfShape J where
-  limitsOfShape_le := by
-    rintro X ⟨h⟩
-    exact mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
-      mem_equifier_of_isLimit (φ i) (ψ i) h.isLimit fun j ↦
-        mem_equifier _ _ (app_eq_of_mem_jointEquifier (h.prop_diag_obj j) i)
+    (jointEquifier φ ψ).IsClosedUnderLimitsOfShape J := by
+  rw [jointEquifier_eq_iInf]
+  infer_instance
 
 end CategoryTheory
