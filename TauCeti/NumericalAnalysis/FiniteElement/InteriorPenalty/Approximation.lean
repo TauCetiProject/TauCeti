@@ -17,8 +17,9 @@ import TauCeti.NumericalAnalysis.FiniteElement.BrokenPolynomial.FacetError
 /-!
 # Approximation in the augmented interior penalty norm
 
-A single broken polynomial approximates a homogeneous Dirichlet function in the energy
-norm and its normal derivatives in the weighted facet norm. This supplies the comparison
+For a homogeneous Dirichlet function in `H^{s+1}` with `s ≥ 1`, a single broken polynomial of
+degree at most `s` approximates the function in the energy norm and its normal derivative traces
+in the weighted facet norm, both to order `s`. This supplies the comparison
 function for `TauCeti.SimplicialMesh.sipgErrorSq_le`. The constant is uniform over meshes
 with the given shape bound, including meshes with widely varying cell diameters.
 
@@ -42,9 +43,6 @@ local notation "tr₂(" M ", " i ", " a ")" =>
     (p := 2) ENNReal.ofNat_ne_top a
 local notation "res(" M ", " m ", " i ", " u ")" =>
   Wkp.restrictL (SimplicialMesh.cellOpen_le_domainOpens M i) (m + 2) u
-local notation "flux(" M ", " m ", " i ", " a ", " u ")" =>
-  tr₂(M, i, a) (Wkp.firstOrder m (Wkp.lineDerivL
-    (Affine.Simplex.facetNormal (SimplicialMesh.cell M i) a) (m + 1) res(M, m, i, u)))
 
 private theorem sipgErrorSq_eq_sum_cell_add_jumpForm
     (u : Wkp volume M.domainOpens 2 (m + 2)) (v : M.CellPolynomials) :
@@ -68,7 +66,7 @@ depends only on the dimension, `m` and `σ`. It is uniform in the mesh and the f
 For `s = m + 1`, a broken polynomial of degree at most `s` approximates every
 `H^{s+1} ∩ H¹₀` function to order `s` in the augmented SIPG norm. The bound includes
 the jumps and the error of the averaged normal derivatives, with the exact flux given
-by the cell traces of the weak normal derivatives. -/
+by the normal derivative traces `TauCeti.SimplicialMesh.normalDerivTrace`. -/
 theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ M : SimplicialMesh (n + 2),
       (∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) →
@@ -76,7 +74,7 @@ theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
         Wkp.firstOrder (m + 1) u ∈ w1p0Submodule volume M.domainOpens 2 →
         ∃ v ∈ M.brokenPoly (m + 1),
           M.sipgErrorSq (W1p.gradient (Wkp.firstOrder (m + 1) u)) v +
-            M.sipgFluxErrorSq (fun i a ↦ flux(M, m, i, a, u)) v ≤
+            M.sipgFluxErrorSq (fun i a ↦ M.normalDerivTrace ENNReal.ofNat_ne_top i a u) v ≤
           C * (M.meshSize ^ (m + 1) * Wkp.seminorm (m + 2) (m + 2) le_rfl u) ^ 2 := by
   obtain ⟨B, hB, hcell⟩ := exists_polynomial_sipg_approximation (n := n) σ m
   refine ⟨2 * B, by positivity, fun M hM u hu ↦ ?_⟩
@@ -93,9 +91,10 @@ theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
       rw [Wkp.firstOrder_restrictL, Wkp.firstOrder_restrictL]
       exact M.facetTrace_restrictL_ae_eq_of_neighborFacet_eq_some
         ENNReal.ofNat_ne_top h (Wkp.firstOrder (m + 1) u))
-  have hf := M.sum_avgNormalDeriv_error_le (τ := fun i a ↦ flux(M, m, i, a, u)) v
+  have hf := M.sum_avgNormalDeriv_error_le
+    (τ := fun i a ↦ M.normalDerivTrace ENNReal.ofNat_ne_top i a u) v
     (fun _ _ ↦ Lp.memLp _) fun _ _ _ _ h ↦
-      M.facetTrace_lineDerivL_ae_eq_neg_of_neighborFacet_eq_some ENNReal.ofNat_ne_top h u
+      M.normalDerivTrace_ae_eq_neg_of_neighborFacet_eq_some ENNReal.ofNat_ne_top h u
   -- Sum the local bounds before replacing the cell diameters by the mesh size.
   have hs := M.sum_cellDiam_pow_mul_seminorm_rpow_le ENNReal.ofNat_ne_top (m + 1) le_rfl u
   norm_num only [ENNReal.toReal_ofNat, Real.rpow_two] at hs
@@ -103,14 +102,15 @@ theorem exists_brokenPoly_sipg_approximation (σ : ℝ) (m : ℕ) :
   rw [← Finset.mul_sum] at hsum
   have htotal := hsum.trans (mul_le_mul_of_nonneg_left hs hB)
   simp only [Finset.sum_add_distrib] at htotal
-  have hpos := M.sipgFluxErrorSq_nonneg (fun i a ↦ flux(M, m, i, a, u)) v
+  have hpos := M.sipgFluxErrorSq_nonneg (fun i a ↦ M.normalDerivTrace ENNReal.ofNat_ne_top i a u) v
   rw [M.sipgErrorSq_eq_sum_cell_add_jumpForm u v, sipgFluxErrorSq_def]
   rw [sipgFluxErrorSq_def] at hpos
   have hg : 0 ≤ ∑ i, ∫ x in (M.cell i).closedInterior,
       ‖W1p.gradient (Wkp.firstOrder (m + 1) res(M, m, i, u)) x -
         ∇ (polynomialEvalₗ _ (v i)) x‖ ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ integral_nonneg fun _ ↦ sq_nonneg _
-  simp only [show n + 2 - 1 = n + 1 by omega] at hj hf hpos ⊢
+  simp only [show n + 2 - 1 = n + 1 by omega,
+    M.normalDerivTrace_apply ENNReal.ofNat_ne_top _ _ u] at hj hf hpos ⊢
   -- The jump bound costs a factor of two. Enlarge the other two terms to match.
   linear_combination 2 * htotal + hj + 2 * hf + hg + hpos
 
