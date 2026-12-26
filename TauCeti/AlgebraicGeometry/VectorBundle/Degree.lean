@@ -21,6 +21,7 @@ import TauCeti.AlgebraicGeometry.VectorBundle.DimensionOne
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.DimensionOne
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.Roof
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Stalk
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Flat.Degree
 import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
@@ -593,8 +594,7 @@ theorem
     (ObjectProperty.homMk f) fun x _ ↦ (E₁.rank_apply x).trans (E₂.rank_apply x).symm
   let e : cokernel f ≅ T := colimit.isoColimitCocone ⟨_, hS.gIsCokernel⟩
   exact vectorBundleDegree_tensor_eq_add_mul_eulerCharBelow_of_shortExact_of_finite_support k hS
-    (hf.subset fun x hx ↦
-      ((stalkFunctor x).mapIso e).addCommGroupIsoToAddEquiv.toEquiv.nontrivial_congr.mpr hx)
+    (hf.subset (Scheme.Modules.Hom.setOf_nontrivial_stalk_subset_of_epi e.hom))
     V (subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
 end Modification
