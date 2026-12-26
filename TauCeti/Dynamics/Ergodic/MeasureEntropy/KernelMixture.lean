@@ -156,11 +156,10 @@ private theorem partitionEntropyRate_kernel_comp_of_countablyGenerated [Countabl
   have hn0 : (n : ℝ≥0∞) ≠ 0 := by exact_mod_cast Nat.ne_zero_of_lt hn
   exact (ENNReal.le_div_iff_mul_le (Or.inl hn0) (Or.inl (ENNReal.natCast_ne_top n))).2 h
 
-variable [CountablyGenerated X]
-
-/-- For a finite measurable label, the entropy rate under a measurable mixture of invariant
-probabilities is the integral of the rates in the fibers. -/
-theorem partitionEntropyRate_kernel_comp (hT : Measurable T)
+/-- The rate formula when the state space is countably generated, so that the kernel can be
+reindexed by the probability law of each fiber. -/
+private theorem partitionEntropyRate_kernel_comp_of_countablyGenerated_state [CountablyGenerated X]
+    (hT : Measurable T)
     (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) {a : X → ι} (ha : Measurable a) :
     partitionEntropyRate (κ ∘ₘ ρ) T a = ∫⁻ s, partitionEntropyRate (κ s) T a ∂ρ := by
   -- Reindex by the probability law of each fiber. Its measurable space is countably
@@ -186,6 +185,40 @@ theorem partitionEntropyRate_kernel_comp (hT : Measurable T)
   rw [← hmix, partitionEntropyRate_kernel_comp_of_countablyGenerated hT hη ha,
     lintegral_map (measurable_partitionEntropyRate_kernel hT ha) hg]
   simp only [η, g, TauCeti.Probability.samplingKernel_apply, Kernel.probabilityMeasure_toMeasure]
+
+/-- For a finite measurable label, the entropy rate under a measurable mixture of invariant
+probabilities is the integral of the rates in the fibers. -/
+theorem partitionEntropyRate_kernel_comp (hT : Measurable T)
+    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) {a : X → ι} (ha : Measurable a) :
+    partitionEntropyRate (κ ∘ₘ ρ) T a = ∫⁻ s, partitionEntropyRate (κ s) T a ∂ρ := by
+  -- Pass to the itineraries `ℕ → ι` of the label, a countably generated space with the shift.
+  let φ : X → ℕ → ι := fun x n ↦ a (T^[n] x)
+  have hφ : Measurable φ := .of_eval fun n ↦ ha.comp (hT.iterate n)
+  let σ : (ℕ → ι) → ℕ → ι := fun ω n ↦ ω (n + 1)
+  have hσ : Measurable σ := .of_eval fun n ↦ measurable_pi_apply (n + 1)
+  have he : Measurable fun ω : ℕ → ι ↦ ω 0 := measurable_pi_apply 0
+  have hsemi : σ ∘ φ = φ ∘ T := by
+    funext x n
+    simp [σ, φ, Function.iterate_succ_apply]
+  have hfac (μ : Measure X) (hμ : MeasurePreserving T μ μ) :
+      MeasurePreserving σ (μ.map φ) (μ.map φ) ∧
+        partitionEntropyRate (μ.map φ) σ (fun ω ↦ ω 0) = partitionEntropyRate μ T a := by
+    have h : IsFactorMap φ T σ μ (μ.map φ) :=
+      ⟨⟨hφ, rfl⟩, .of_forall fun x ↦ (congr_fun hsemi x).symm⟩
+    refine ⟨⟨hσ, by rw [Measure.map_map hσ hφ, hsemi, ← Measure.map_map hφ hT, hμ.map_eq]⟩, ?_⟩
+    rw [← h.partitionEntropyRate_comp hμ.quasiMeasurePreserving hσ he]
+    rfl
+  have := Kernel.IsMarkovKernel.map κ hφ
+  have hκφ : ∀ᵐ s ∂ρ, MeasurePreserving σ (κ.map φ s) (κ.map φ s) := hκ.mono fun s hs ↦ by
+    rw [Kernel.map_apply _ hφ]
+    exact (hfac _ hs).1
+  rw [← (hfac _ (measurePreserving_kernel_comp_of_ae hT hκ)).2, Measure.map_comp ρ κ hφ,
+    partitionEntropyRate_kernel_comp_of_countablyGenerated_state hσ hκφ he]
+  exact lintegral_congr_ae (hκ.mono fun s hs ↦ by
+    simp only [Kernel.map_apply _ hφ]
+    exact (hfac _ hs).2)
+
+variable [CountablyGenerated X]
 
 /-- **Jacobs' entropy formula.** The measure entropy of a measurable mixture of invariant
 probabilities on a countably generated measurable space is the integral of their measure entropies.

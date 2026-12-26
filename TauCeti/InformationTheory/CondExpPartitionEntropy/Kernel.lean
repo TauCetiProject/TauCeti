@@ -9,8 +9,9 @@ public import TauCeti.InformationTheory.CondExpPartitionEntropy.Countable
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.Kernel.Condexp
 public import Mathlib.Probability.Kernel.CondDistrib
-import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
+import TauCeti.Probability.Kernel.Condexp
 
 /-!
 # Conditional partition entropy and kernels
@@ -40,24 +41,16 @@ theorem _root_.MeasureTheory.Measure.condAtomProb_comp_snd_ae_eq {a : X → ι} 
     (ha : MeasurableSet (a ⁻¹' {i})) :
     condAtomProb (ρ ⊗ₘ κ) (mS.comap Prod.fst) (a ∘ Prod.snd) i =ᵐ[ρ ⊗ₘ κ]
       fun z ↦ (κ z.1).real (a ⁻¹' {i}) := by
-  have hκ : Measurable fun s ↦ (κ s).real (a ⁻¹' {i}) := (κ.measurable_coe ha).ennreal_toReal
-  have hint : Integrable (fun z : S × X ↦ (κ z.1).real (a ⁻¹' {i})) (ρ ⊗ₘ κ) :=
-    .of_bound (hκ.comp measurable_fst).aestronglyMeasurable 1
-      (.of_forall fun z ↦ by simp [abs_of_nonneg measureReal_nonneg])
-  have hind : Integrable (((a ∘ Prod.snd) ⁻¹' {i}).indicator (1 : S × X → ℝ)) (ρ ⊗ₘ κ) :=
-    (integrable_const 1).indicator (measurable_snd ha)
-  rw [condAtomProb_def]
-  refine (ae_eq_condExp_of_forall_setIntegral_eq measurable_fst.comap_le hind
-    (fun _ _ _ ↦ hint.integrableOn) ?_
-    (hκ.comp (comap_measurable Prod.fst)).aestronglyMeasurable).symm
-  -- Over a measurable set of parameters, both sides integrate `(κ s).real (a ⁻¹' {i})`.
-  rintro _ ⟨t, ht, rfl⟩ -
-  rw [← prod_univ, Measure.setIntegral_compProd ht .univ hint.integrableOn,
-    Measure.setIntegral_compProd ht .univ hind.integrableOn]
-  refine integral_congr_ae (.of_forall fun s ↦ ?_)
-  have h : (fun x ↦ ((a ∘ Prod.snd) ⁻¹' {i}).indicator (1 : S × X → ℝ) (s, x)) =
-      (a ⁻¹' {i}).indicator 1 := rfl
-  simp [h, integral_indicator_one ha]
+  have h := (ρ ⊗ₘ κ).condExp_ae_eq_integral_of_map_restrict_eq_comp (κ := κ)
+    measurable_fst.comap_le ⟨Prod.fst, comap_measurable _, ae_eq_refl _⟩ measurable_snd.aemeasurable
+    (f := (a ⁻¹' {i}).indicator (1 : X → ℝ)) ?_ ((integrable_const 1).indicator ha)
+  · simp_rw [integral_indicator_one ha] at h
+    rw [condAtomProb_def]
+    exact h
+  -- Over a measurable set of parameters, the second coordinate has law `κ ∘ₘ ρ.restrict t`.
+  rintro _ ⟨t, ht, rfl⟩
+  rw [← prod_univ, ← Measure.compProd_restrict_left ρ κ ht, ← Measure.snd, ← Measure.fst,
+    Measure.snd_compProd, Measure.fst_compProd]
 
 /-- Conditional entropy given the parameter in a joint kernel law is the integral of the fiber
 entropies. -/
