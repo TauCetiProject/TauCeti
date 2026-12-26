@@ -25,9 +25,9 @@ characters indexed by algebraic data (such as Green's label characters `Ξ_c` on
 
 When `f = ClassFunction.ofCharacter ρ`, the element agrees with `primitiveCentralIdempotent ρ`;
 over `ℂ`, when `f` is a virtual character, `f g⁻¹ = star (f g)` recovers the Hermitian coefficient
-formula `(f 1 / |G|) * star (f g)`. Over an algebraically closed field `k` in which `|G|` is
-invertible, any family of class functions whose nonzero entries are distinct irreducible characters
-yields a family of pairwise orthogonal central idempotents.
+formula `(f 1 / |G|) * star (f g)`. Over an algebraically closed field `k`, any family of class
+functions whose nonzero entries are distinct irreducible characters yields a family of pairwise
+orthogonal central idempotents. If `|G|` is zero in `k`, these elements are all zero.
 
 ## Main definitions
 
@@ -42,7 +42,8 @@ yields a family of pairwise orthogonal central idempotents.
   `TauCeti.Representation.classFunctionIdempotent_coeff`,
   `TauCeti.Representation.classFunctionIdempotent_eq_sum`,
   `TauCeti.Representation.classFunctionIdempotent_zero`,
-  `TauCeti.Representation.classFunctionIdempotentCenter_zero`: centrality, coefficient, sum, and
+  `TauCeti.Representation.classFunctionIdempotentCenter_zero`,
+  `TauCeti.Representation.classFunctionIdempotent_eq_zero`: centrality, coefficient, sum, and
   zero formulas.
 * `Representation.classFunctionIdempotent_ofCharacter`,
   `Representation.classFunctionIdempotentCenter_ofCharacter`: agreement with
@@ -51,8 +52,8 @@ yields a family of pairwise orthogonal central idempotents.
   coefficients of a virtual character's element are `(f 1 / |G|) * star (f g)`.
 * `TauCeti.Representation.classFunctionIdempotent_mul_classFunctionIdempotent`,
   `TauCeti.Representation.isIdempotentElem_classFunctionIdempotent`,
-  `TauCeti.Representation.classFunctionIdempotent_ne_zero`: product law, idempotency, and
-  nonvanishing for irreducible characters.
+  `TauCeti.Representation.classFunctionIdempotent_ne_zero`: product law, idempotency, and, when
+  `|G|` is invertible in `k`, nonvanishing for irreducible characters.
 * `TauCeti.Representation.orthogonalIdempotents_classFunctionIdempotent`,
   `TauCeti.Representation.orthogonalIdempotents_classFunctionIdempotentCenter`: orthogonality for
   families of class functions whose nonzero entries are distinct irreducible characters.
@@ -128,6 +129,13 @@ theorem classFunctionIdempotent_zero :
   ext g
   simp
 
+/-- If `|G|` is zero in `k`, then the element attached to any class function is `0`. -/
+theorem classFunctionIdempotent_eq_zero (h : (Nat.card G : k) = 0) (f : ClassFunction k G) :
+    classFunctionIdempotent f = 0 := by
+  ext g
+  rw [classFunctionIdempotent_coeff, h, inv_zero, zero_mul, zero_mul, MonoidAlgebra.coeff_zero,
+    zero_apply]
+
 /-- The central element attached to the zero class function is `0`. -/
 @[simp]
 theorem classFunctionIdempotentCenter_zero :
@@ -172,7 +180,7 @@ end Complex
 section Orthogonality
 
 variable {k : Type u} {G : Type v} [Field k] [Group G] [Fintype G]
-  [IsAlgClosed k] [Invertible (Nat.card G : k)]
+  [IsAlgClosed k]
 
 open scoped Classical in
 /-- **Product law for irreducible-character idempotents**: for `f₁, f₂ ∈ irreducibleCharacters k G`,
@@ -182,6 +190,9 @@ theorem classFunctionIdempotent_mul_classFunctionIdempotent {f₁ f₂ : ClassFu
     (hf₂ : (f₂ : G → k) ∈ irreducibleCharacters k G) :
     classFunctionIdempotent f₁ * classFunctionIdempotent f₂ =
       if f₁ = f₂ then classFunctionIdempotent f₁ else 0 := by
+  by_cases h0 : (Nat.card G : k) = 0
+  · simp [classFunctionIdempotent_eq_zero h0]
+  let := invertibleOfNonzero h0
   obtain ⟨n₁, ρ₁, _, hρ₁⟩ := mem_irreducibleCharacters_iff.mp hf₁
   obtain ⟨n₂, ρ₂, _, hρ₂⟩ := mem_irreducibleCharacters_iff.mp hf₂
   have hf₁_eq : f₁ = ClassFunction.ofCharacter ρ₁ :=
@@ -210,8 +221,8 @@ theorem isIdempotentElem_classFunctionIdempotent {f : ClassFunction k G}
   classical
   rw [IsIdempotentElem, classFunctionIdempotent_mul_classFunctionIdempotent hf hf, ite_eq_left rfl]
 
-/-- The element attached to an irreducible character is nonzero. -/
-theorem classFunctionIdempotent_ne_zero {f : ClassFunction k G}
+/-- The element attached to an irreducible character is nonzero when `|G|` is invertible in `k`. -/
+theorem classFunctionIdempotent_ne_zero [Invertible (Nat.card G : k)] {f : ClassFunction k G}
     (hf : (f : G → k) ∈ irreducibleCharacters k G) :
     classFunctionIdempotent f ≠ 0 := by
   obtain ⟨n, ρ, _, hρ⟩ := mem_irreducibleCharacters_iff.mp hf
@@ -231,14 +242,13 @@ theorem orthogonalIdempotents_classFunctionIdempotent {ι : Type*} {f : ι → C
     · simp [h0, IsIdempotentElem]
     · exact isIdempotentElem_classFunctionIdempotent hirr
   ortho i j hij := by
-    rcases hf i with hi0 | hi_irr
-    · simp [hi0]
-    · rcases hf j with hj0 | hj_irr
-      · simp [hj0]
-      · classical
-        have hne : f i ≠ f j := fun heq ↦ hij (hinj i j (fun h0 ↦
-          classFunctionIdempotent_ne_zero hi_irr (by rw [h0, classFunctionIdempotent_zero])) heq)
-        rw [classFunctionIdempotent_mul_classFunctionIdempotent hi_irr hj_irr, ite_eq_right hne]
+    by_cases hi : f i = 0
+    · simp [hi]
+    rcases hf j with hj | hj
+    · simp [hj]
+    classical
+    exact (classFunctionIdempotent_mul_classFunctionIdempotent ((hf i).resolve_left hi) hj).trans
+      (ite_eq_right fun heq ↦ hij (hinj i j hi heq))
 
 /-- Any family of class functions whose nonzero entries are pairwise distinct irreducible
 characters yields a family of orthogonal idempotents in `Subalgebra.center k k[G]`. -/

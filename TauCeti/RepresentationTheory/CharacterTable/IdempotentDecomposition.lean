@@ -100,12 +100,16 @@ theorem primitiveCentralIdempotent_mul_eq_zero {i j : ι} (hij : i ≠ j) :
     primitiveCentralIdempotent (ρ i) * primitiveCentralIdempotent (ρ j) = 0 :=
   Representation.primitiveCentralIdempotent_mul_primitiveCentralIdempotent_eq_zero _ _ (hind hij)
 
+omit [Invertible (Nat.card G : k)] in
 /-- **A member of the family other than `ρ i` sees `e_{ρ i}` as `0`.** -/
 @[simp]
 theorem centralCharacter_primitiveCentralIdempotentCenter_eq_zero [∀ i, FiniteDimensional k (V i)]
     {i j : ι} (hij : i ≠ j) :
     centralCharacter (ρ j) (primitiveCentralIdempotentCenter (ρ i)) = 0 := by
   classical
+  by_cases h0 : (Nat.card G : k) = 0
+  · rw [(ρ i).primitiveCentralIdempotentCenter_eq_zero h0, map_zero]
+  let := invertibleOfNonzero h0
   rw [centralCharacter_primitiveCentralIdempotentCenter,
     ite_eq_right (fun h => hij ((nonempty_equiv_iff_eq ρ hind).mp h))]
 
@@ -157,12 +161,18 @@ section Exhaust
 
 include hind hcard
 
-/-- **A complete family lists every primitive central idempotent.** Every irreducible
-representation is equivalent to a member of the family, and equivalent representations have the
-same idempotent. -/
+omit [Invertible (Nat.card G : k)] in
+/-- **A complete family lists every primitive central idempotent.** If `|G|` is invertible in `k`,
+every irreducible representation is equivalent to a member of the family, and equivalent
+representations have the same idempotent. Otherwise these elements are all zero. -/
 theorem exists_eq_primitiveCentralIdempotent {W : Type x} [AddCommGroup W] [Module k W]
     (σ : Representation k G W) [σ.IsIrreducible] :
     ∃ i, primitiveCentralIdempotent σ = primitiveCentralIdempotent (ρ i) := by
+  by_cases h0 : (Nat.card G : k) = 0
+  · obtain ⟨i⟩ : Nonempty ι := (Nat.card_pos_iff.1 (hcard ▸ Nat.card_pos)).1
+    exact ⟨i, by rw [σ.primitiveCentralIdempotent_eq_zero h0,
+      (ρ i).primitiveCentralIdempotent_eq_zero h0]⟩
+  let := invertibleOfNonzero h0
   obtain ⟨i, hi⟩ := ClassFunction.exists_nonempty_equiv ρ hind hcard σ
   exact ⟨i, primitiveCentralIdempotent_eq_of_nonempty_equiv σ (ρ i) hi⟩
 

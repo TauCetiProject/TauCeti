@@ -66,7 +66,9 @@ completeness of the irreducible characters.
   sums, of which `TauCeti.Representation.primitiveCentralIdempotentCenter_eq_sum_classSumCenter`
   is the rescaled form for `e_ρ`.
 * `Representation.mul_characterSum_coeff`:
-  `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`.
+  `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`, so that an element acting as zero on `ρ`
+  annihilates the character sum
+  (`Representation.mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero`).
 * `Representation.IsMatrixCoefficientOrthogonal.asAlgebraHom_smul_characterSum`: if the matrix
   coefficients of `ρ` are orthogonal with constant `c`, then `c ∑_g χ(g⁻¹) g` acts on `ρ` as `1`.
 * `Representation.mapRingHom_characterSum` and
@@ -230,6 +232,13 @@ theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [smul_eq_mul, characterSum_coeff, mul_inv_rev, inv_inv]
 
+/-- Any group-algebra element acting as zero on `ρ` annihilates
+`TauCeti.Representation.characterSum ρ`. -/
+theorem _root_.Representation.mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero {a : k[G]}
+    (ha : ρ.asAlgebraHom a = 0) : a * characterSum ρ = 0 := by
+  ext g
+  simp [ρ.mul_characterSum_coeff, ha]
+
 /-- **Compatibility with scalar extension.** For a representation on a finite free module over a
 commutative ring `k`, and a commutative `k`-algebra `A`, the image of `∑_g χ(g⁻¹) g` in `A[G]` is
 the character sum of the base change. -/
@@ -292,13 +301,10 @@ field. -/
 theorem _root_.Representation.characterSum_mul_characterSum_eq_zero
     [Fintype G] [ρ.IsIrreducible] [σ.IsIrreducible]
     (h : IsEmpty (ρ.Equiv σ)) : characterSum ρ * characterSum σ = 0 := by
-  have hzero : σ.asAlgebraHom (characterSum ρ) = 0 := by
-    by_contra h0
-    exact not_nonempty_iff.2 h
-      (‹ρ.IsIrreducible›.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero ‹_› h0)
-  ext g
-  rw [σ.mul_characterSum_coeff, hzero, mul_zero, map_zero]
-  rfl
+  refine σ.mul_characterSum_eq_zero_of_asAlgebraHom_eq_zero ?_
+  by_contra h0
+  exact not_nonempty_iff.2 h
+    (‹ρ.IsIrreducible›.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero ‹_› h0)
 
 section Product
 
@@ -447,6 +453,11 @@ central idempotent. -/
 theorem primitiveCentralIdempotentCenter_coe :
     (primitiveCentralIdempotentCenter ρ : k[G]) = primitiveCentralIdempotent ρ :=
   (rfl)
+
+/-- If `|G|` is zero in `k`, then the central element attached to `ρ` is zero. -/
+theorem _root_.Representation.primitiveCentralIdempotentCenter_eq_zero
+    (h : (Nat.card G : k) = 0) : primitiveCentralIdempotentCenter ρ = 0 :=
+  Subtype.ext (ρ.primitiveCentralIdempotent_eq_zero h)
 
 /-- The primitive central idempotent is the character sum rescaled by `χ(1) / |G|`, in the
 centre. -/
