@@ -7,7 +7,8 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.FixedBasis
-public import TauCeti.RingTheory.Perfectoid.BDeRham.AlgebraicClosure
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
+public import TauCeti.RingTheory.Perfectoid.Padic
 
 /-!
 # The de Rham condition over the completed algebraic closure of ℚₚ
@@ -47,8 +48,6 @@ local notation "B" => BDeRham 𝓞_ℂ_[p] p
 
 namespace Representation
 
-attribute [local instance] PadicAlgCl.deRhamAlgebra
-
 variable {V W : Type*} [AddCommGroup V] [Module ℚ_[p] V] [AddCommGroup W] [Module ℚ_[p] W]
   (ρ : Representation ℚ_[p] Γ V)
 
@@ -57,14 +56,14 @@ B_dR ⊗[ℚₚ] (B_dR ⊗[ℚₚ] V)^Γ → B_dR ⊗[ℚₚ] V is surjective. T
 acts on B_dR through `j`. Neither continuity nor finite dimension is assumed. -/
 def IsDeRham : Prop :=
   letI := MulSemiringAction.compHom B j
-  letI := PadicAlgCl.smulCommClass_bDeRham p j
+  letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   Function.Surjective (ρ.periodComparison B ℚ_[p])
 
 /-- For the Galois action pulled back along `j`, the de Rham condition is
 surjectivity of the period comparison map over ℚₚ. -/
 theorem isDeRham_def :
     letI := MulSemiringAction.compHom B j
-    letI := PadicAlgCl.smulCommClass_bDeRham p j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
     ρ.IsDeRham p j ↔ Function.Surjective (ρ.periodComparison B ℚ_[p]) :=
   Iff.rfl
 
@@ -72,11 +71,11 @@ theorem isDeRham_def :
 span B_dR ⊗[ℚₚ] V over B_dR. -/
 theorem isDeRham_iff_span_eq_top :
     letI := MulSemiringAction.compHom B j
-    letI := PadicAlgCl.smulCommClass_bDeRham p j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
     ρ.IsDeRham p j ↔
       Submodule.span B {x : B ⊗[ℚ_[p]] V | ∀ g, ρ.periodAction B g x = x} = ⊤ := by
   let := MulSemiringAction.compHom B j
-  have := PadicAlgCl.smulCommClass_bDeRham p j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   have h : (ρ.periodInvariants B ℚ_[p] : Set (B ⊗[ℚ_[p]] V)) =
       {x | ∀ g, ρ.periodAction B g x = x} := by
     ext x
@@ -87,11 +86,11 @@ theorem isDeRham_iff_span_eq_top :
 of vectors fixed by the diagonal action. -/
 theorem isDeRham_iff_exists_basis :
     letI := MulSemiringAction.compHom B j
-    letI := PadicAlgCl.smulCommClass_bDeRham p j
+    letI : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
     ρ.IsDeRham p j ↔ ∃ (s : Set (B ⊗[ℚ_[p]] V)) (b : Basis s B (B ⊗[ℚ_[p]] V)),
       ∀ i g, ρ.periodAction B g (b i) = b i := by
   let := MulSemiringAction.compHom B j
-  have := PadicAlgCl.smulCommClass_bDeRham p j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   rw [IsDeRham, periodComparison_surjective_iff_exists_basis_of_isField ρ
     (bDeRham_isField p ℂ_[p] 𝓞_ℂ_[p])]
   simp only [mem_periodInvariants_iff]
@@ -100,7 +99,7 @@ theorem isDeRham_iff_exists_basis :
 @[simp]
 theorem isDeRham_trivial : (trivial ℚ_[p] Γ V).IsDeRham p j := by
   let := MulSemiringAction.compHom B j
-  have := PadicAlgCl.smulCommClass_bDeRham p j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_surjective_trivial _ _
 
 variable {ρ} {σ : Representation ℚ_[p] Γ W}
@@ -110,7 +109,7 @@ variable {p} in
 theorem Equiv.isDeRham_iff (e : ρ.Equiv σ) (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
     ρ.IsDeRham p j ↔ σ.IsDeRham p j := by
   let := MulSemiringAction.compHom B j
-  have := PadicAlgCl.smulCommClass_bDeRham p j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_surjective_iff_of_equiv B ℚ_[p] e
 
 /-- Extending the coefficient field preserves and reflects the condition. -/
@@ -121,7 +120,7 @@ theorem isDeRham_baseChange_iff {E : Type*} [Field E] [Algebra ℚ_[p] E]
     ((τ.baseChange E').restrictScalars ℚ_[p]).IsDeRham p j ↔
       (τ.restrictScalars ℚ_[p]).IsDeRham p j := by
   let := MulSemiringAction.compHom B j
-  have := PadicAlgCl.smulCommClass_bDeRham p j
+  have : SMulCommClass Γ ℚ_[p] B := SMul.comp.smulCommClass j
   exact periodComparison_baseChange_surjective_iff (F := ℚ_[p]) (S := E') B ℚ_[p] τ
 
 end Representation

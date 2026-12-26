@@ -28,6 +28,7 @@ multiplication by the coordinates.
 
 * `LinearMap.charpoly_piMap`: the characteristic polynomial of `LinearMap.piMap f` is
   `∏ i, (f i).charpoly`.
+* `LinearMap.aroots_charpoly_piMap`: its roots are those of the `(f i).charpoly` together.
 * `Algebra.charpoly_lmul_pi`: the characteristic polynomial of multiplication by `x` on
   `∀ i, A i` is `∏ i, (Algebra.lmul R (A i) (x i)).charpoly`.
 -/
@@ -49,6 +50,17 @@ theorem charpoly_piMap (f : ∀ i, Module.End R (M i)) :
   let b (i : ι) := Module.Free.chooseBasis R (M i)
   rw [← charpoly_toMatrix _ (Pi.basis b), toMatrix_piMap b b, Matrix.charpoly_blockDiagonal']
   simp only [charpoly_toMatrix]
+
+/-- The roots, in a domain `S`, of the characteristic polynomial of an endomorphism acting
+coordinatewise on a finite product are those of the characteristic polynomials of its coordinates
+together, with multiplicity. -/
+theorem aroots_charpoly_piMap (S : Type*) [CommRing S] [IsDomain S] [Algebra R S]
+    (f : ∀ i, Module.End R (M i)) :
+    (piMap f).charpoly.aroots S = ∑ i, (f i).charpoly.aroots S := by
+  rw [charpoly_piMap, Polynomial.aroots_def, Polynomial.map_prod, Polynomial.roots_prod _ _
+    (Finset.prod_ne_zero_iff.mpr fun i _ ↦ ((f i).charpoly_monic.map _).ne_zero)]
+  -- A finite sum of multisets is by definition the `Multiset.bind` over the index set.
+  rfl
 
 end LinearMap
 

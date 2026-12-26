@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Action
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Equalizer
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.FixedPoint
 public import TauCeti.RingTheory.Smooth.FixedPointIdeal
@@ -34,6 +35,9 @@ For a monoid action `ρ : Θ →* CategoryTheory.End H`, the underlying ideal of
 `FiniteTypeCommHopfAlgCat.exists_smooth_fixedPoints`). The sharpness example `(𝔾ₘ)^{-1} ≃ μ₂` lives
 in `TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Inversion`.
 
+The Lie algebra of the fixed-point subgroup consists of the tangent vectors that are fixed by the
+differential of every `f i` (`HopfIdeal.mem_lieSubalgebra_fixedPoint_iff`).
+
 ## Main declarations
 
 * `TauCeti.CommHopfAlgCat.fixedPointHopfIdeal`, `TauCeti.CommHopfAlgCat.liftFixedPoint`, and
@@ -55,6 +59,27 @@ open _root_.CommHopfAlgCat _root_.CommHopfAlgCat.Hom
 open CategoryTheory WithConv
 
 universe u v w u'
+
+namespace TauCeti.HopfIdeal
+
+/-- The Lie algebra of the closed subgroup of the points fixed by bialgebra endomorphisms `f i`
+consists of the tangent vectors that the differential of every `f i` fixes. -/
+theorem mem_lieSubalgebra_fixedPoint_iff {R : Type u} [CommRing R] {H : Type v} [CommRing H]
+    [_root_.HopfAlgebra R H] {ι : Sort w} (f : ι → (H →ₐc[R] H)) {B : Type*} [CommRing B]
+    [Algebra R B] (d : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    d ∈ (fixedPoint f).lieSubalgebra (B := B) ↔ ∀ i, derivationComp (B := B) (f i) d = d := by
+  have h (i : ι) : derivationComp (B := B) (f i) d = d ↔
+      d ∈ (equalizer (f i) (BialgHom.id R H)).lieSubalgebra (B := B) := by
+    rw [mem_lieSubalgebra_equalizer_iff, derivationCompLieHom_apply, derivationCompLieHom_apply,
+      derivationComp_id, LinearMap.id_apply]
+  simp only [h, mem_lieSubalgebra_iff, fixedPoint_toIdeal, equalizer_toIdeal]
+  refine ⟨fun hd i x hx ↦ hd x (Ideal.mem_iSup_of_mem i hx), fun hd x hx ↦ ?_⟩
+  induction hx using Submodule.iSup_induction' with
+  | mem i x hx => exact hd i x hx
+  | zero => exact map_zero d
+  | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
+
+end TauCeti.HopfIdeal
 
 namespace TauCeti.CommHopfAlgCat
 

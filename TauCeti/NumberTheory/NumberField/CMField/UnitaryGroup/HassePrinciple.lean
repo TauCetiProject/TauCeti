@@ -198,7 +198,8 @@ private theorem exists_mul_map_eq_and_star_mul_eq {c : (L ≃ₐ[K] L) → GL ι
   obtain ⟨y, hy⟩ : ∃ y : GL ι 𝔸ᶠ[K],
       GeneralLinearGroup.map (finiteAdeleExtension (𝓞 K) K (𝓞 L) L) y =
         (u : GL ι 𝔸ᶠ[L])⁻¹ * GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L]) g := by
-    refine GeneralLinearGroup.exists_map_eq_of_forall_map_eq (finiteAdeleExtension_injective K L)
+    refine GeneralLinearGroup.exists_map_eq_of_forall_map_eq
+      (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L)
       (ρ := fun τ : L ≃ₐ[K] L ↦ (finiteAdeleGaloisAction K L τ : 𝔸ᶠ[L] →+* 𝔸ᶠ[L]))
       (fun _ hx ↦ (mem_range_finiteAdeleExtension_iff K L).2 hx) fun τ ↦ ?_
     have h := congrArg (GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L])) (hg τ)
@@ -213,7 +214,8 @@ private theorem exists_mul_map_eq_and_star_mul_eq {c : (L ≃ₐ[K] L) → GL ι
       ← mul_assoc _ _ g, (mem_unitarySubgroup_iff.1 (inv_mem (hcU τ))).1, one_mul]
   refine ⟨g, J, y, hg, hJ, ?_⟩
   -- Compare over the finite adeles of `L`, where `u⁻¹` is unitary.
-  refine GeneralLinearGroup.map_injective (finiteAdeleExtension_injective K L) ?_
+  refine GeneralLinearGroup.map_injective
+    (IsDedekindDomain.finiteAdeleExtension_injective (𝓞 K) K (𝓞 L) L) ?_
   have hsq : GeneralLinearGroup.map (finiteAdeleExtension (𝓞 K) K (𝓞 L) L)
       (GeneralLinearGroup.map (algebraMap K 𝔸ᶠ[K]) J) =
       GeneralLinearGroup.map (algebraMap L 𝔸ᶠ[L])

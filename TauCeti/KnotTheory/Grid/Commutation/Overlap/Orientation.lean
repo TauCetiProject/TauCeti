@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.Commutation.Annulus.Diagonal
 public import TauCeti.KnotTheory.Grid.Commutation.Disjoint.Reduction
 public import TauCeti.KnotTheory.Grid.Differential.Square.SideOverlap
+import TauCeti.Algebra.CharP.Two
 
 /-!
 # Orientations of overlapping domains in grid commutation
@@ -104,7 +105,7 @@ theorem sum_initialPentagonRectangle_overlap_eq_sameSide_add_mixedSide
   exact GridRectangleDecomposition.sum_filter_not_hasDisjointSides_eq_sameSide_add_mixedSide S
     GridInitialPentagonRectangleDecomposition.toGridRectangleDecomposition w hzx
 
-variable (R : Type*) [CommSemiring R] [IsCancelAdd R] [CharP R 2]
+variable (R : Type*) [CommSemiring R] [CharP R 2]
 
 open scoped Classical in
 /-- The commutation map is a chain map exactly when its off-diagonal same-side and mixed-side
@@ -138,6 +139,7 @@ theorem commutationMap_comp_unblockedDifferential_eq_iff_oriented_overlap :
             ∑ D ∈ (G.initialPentagonRectangleDecompositions C x z).filter
               (fun D => D.toGridRectangleDecomposition.HasMixedSideOverlap),
               G.initialPentagonRectangleWeight C R D) := by
+  have : IsCancelAdd R := isCancelAdd_of_charTwo R
   rw [G.commutationMap_comp_unblockedDifferential_eq_iff_overlap C R]
   constructor
   · intro h x z hzx

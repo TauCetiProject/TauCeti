@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.Root.Commutator.Basic
 import TauCeti.Algebra.Lie.UniversalEnveloping.Commutator.G2.ShortPair
-import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 
 /-!
 # The native G₂ short-pair Chevalley relation
@@ -49,31 +49,6 @@ noncomputable section
 
 variable {ht : G2.Valid} {i j k l m : Fin G2.numRoots}
 
-private theorem g2_short_pair_coefficients
-    (hij : (G2.simplyConnectedRootDatum ht).root k =
-      (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)
-    (hik : (G2.simplyConnectedRootDatum ht).root l =
-      (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root k)
-    (hkj : (G2.simplyConnectedRootDatum ht).root m =
-      (G2.simplyConnectedRootDatum ht).root k + (G2.simplyConnectedRootDatum ht).root j) :
-    2 * (G2.structureConstant ht i j / 2) = G2.structureConstant ht i j ∧
-      3 * (G2.structureConstant ht i k / 3) = G2.structureConstant ht i k ∧
-      3 * (G2.structureConstant ht k j / 3) = G2.structureConstant ht k j := by
-  obtain ⟨h₁, h₂, h₃⟩ :=
-    RootPairing.chainBotCoeff_of_two_le_chainTopCoeff_of_two_le_chainTopCoeff_swap
-    (RootPairing.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add _ hij hik)
-    (RootPairing.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add _
-      (hij.trans (add_comm _ _)) (hkj.trans (add_comm _ _))) hij
-  have dvd (p q : Fin G2.numRoots) :=
-    chainBotCoeff_add_one_dvd_structureConstant (t := G2) (ht := ht) (α := p) (β := q)
-  have hd₁ := dvd i j
-  have hd₂ := dvd i k
-  have hd₃ := dvd k j
-  rw [h₁] at hd₁
-  rw [h₂] at hd₂
-  rw [h₃] at hd₃
-  exact ⟨Int.mul_ediv_cancel' hd₁, Int.mul_ediv_cancel' hd₂, Int.mul_ediv_cancel' hd₃⟩
-
 private theorem g2_short_pair_vanishing_brackets
     (hij : (G2.simplyConnectedRootDatum ht).root k =
       (G2.simplyConnectedRootDatum ht).root i + (G2.simplyConnectedRootDatum ht).root j)
@@ -107,7 +82,8 @@ private theorem g2_short_pair_scaled_brackets
       c • ⁅G2.chevalleySystem ht i, G2.chevalleySystem ht k⁆ = (3 * d) • G2.chevalleySystem ht l ∧
       c • ⁅G2.chevalleySystem ht k, G2.chevalleySystem ht j⁆ =
         (3 * a) • G2.chevalleySystem ht m := by
-  obtain ⟨hc, hd, ha⟩ := g2_short_pair_coefficients hij hik hkj
+  obtain ⟨hc, hd, ha⟩ := RootPairing.mul_ediv_cancel_of_g2_short_pair
+    (natAbs_structureConstant (ht := ht)) hij hik hkj
   refine ⟨?_, ?_, ?_⟩
   · rw [lie_chevalleySystem_eq_structureConstant_zsmul hij, hc]
   · rw [lie_chevalleySystem_eq_structureConstant_zsmul hik, smul_smul]
@@ -205,7 +181,8 @@ theorem commutatorElement_chevalleyRootSubgroup_of_g2_short_pair
       x m (-(a : A) * (3 * u * v ^ 2)) := by
     rw [← map_mul, ← ofAdd_add]
     congr 2
-    obtain ⟨_, _, ha⟩ := g2_short_pair_coefficients hij hik hkj
+    obtain ⟨_, _, ha⟩ := RootPairing.mul_ediv_cancel_of_g2_short_pair
+      (natAbs_structureConstant (ht := ht)) hij hik hkj
     have hn : (G2.structureConstant ht j k : A) =
         -3 * (G2.structureConstant ht k j / 3 : ℤ) := by
       rw [G2.structureConstant_skew (ht := ht) k j, Int.cast_neg, ← ha, Int.cast_mul]

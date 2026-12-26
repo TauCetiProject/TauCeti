@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.RingTheory.FractionalIdeal.Section
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
@@ -122,25 +123,17 @@ a positive integer multiple `n I` that is a nonzero integral ideal. -/
 theorem exists_mk0_eq_toPrincipalIdeal_natCast_mul (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) :
     ∃ (n : ℕ) (hn : (n : K) ≠ 0) (J : (Ideal (𝓞 K))⁰),
       FractionalIdeal.mk0 K J = toPrincipalIdeal (𝓞 K) K (Units.mk0 (n : K) hn) * I := by
-  -- `n = N((d))` for the denominator `d` of `I` is a multiple `b d` of `d`, and `d I` is integral
+  -- `n = N((d))` for the denominator `d` of `I` is a multiple of `d`, and `d I` is integral
   set d : 𝓞 K := ((I : FractionalIdeal (𝓞 K)⁰ K).den : 𝓞 K)
   have hd : d ≠ 0 := nonZeroDivisors.coe_ne_zero _
   set n := Ideal.absNorm (Ideal.span {d})
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (Ideal.absNorm_mem (Ideal.span {d}))
   have hn : (n : K) ≠ 0 := by
     simpa [n, Ideal.absNorm_span_singleton, Algebra.norm_eq_zero_iff] using hd
-  have hJ : ((Ideal.span {b} * (I : FractionalIdeal (𝓞 K)⁰ K).num : Ideal (𝓞 K)) :
-      FractionalIdeal (𝓞 K)⁰ K) =
-        FractionalIdeal.spanSingleton _ (n : K) * (I : FractionalIdeal (𝓞 K)⁰ K) := by
-    rw [FractionalIdeal.coeIdeal_mul, FractionalIdeal.coeIdeal_span_singleton,
-      ← FractionalIdeal.den_mul_self_eq_num', ← mul_assoc, ← map_mul, ← map_mul, hb,
-      map_natCast]
-  have hJ0 : Ideal.span {b} * (I : FractionalIdeal (𝓞 K)⁰ K).num ∈ (Ideal (𝓞 K))⁰ := by
-    rw [mem_nonZeroDivisors_iff_ne_zero, Ideal.zero_eq_bot,
-      ← FractionalIdeal.coeIdeal_ne_zero (K := K), hJ]
-    exact mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hn) I.ne_zero
-  exact ⟨n, hn, ⟨_, hJ0⟩, Units.ext (by
-    rw [FractionalIdeal.coe_mk0, Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, hJ])⟩
+  have hn' : algebraMap (𝓞 K) K n ≠ 0 := by rwa [map_natCast]
+  obtain ⟨J, hJ⟩ := FractionalIdeal.exists_mk0_eq_toPrincipalIdeal_mul I hn'
+    (Ideal.mem_span_singleton.mp (Ideal.absNorm_mem (Ideal.span {d})))
+  exact ⟨n, hn, J, hJ.trans (congrArg (fun u => toPrincipalIdeal (𝓞 K) K u * I)
+    (Units.ext (map_natCast (algebraMap (𝓞 K) K) n)))⟩
 
 /-- A nonzero `𝓞 K`-submodule `I` of a number field `K`, such as a nonzero fractional ideal,
 contains a positive integer: the absolute norm of a nonzero principal ideal inside it. -/

@@ -25,10 +25,6 @@ Galois group.
 * `PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus`, `PadicAlgCl.toBDeRhamPlus_padicInt`,
   `PadicAlgCl.eq_toBDeRhamPlus`: its two defining properties and its uniqueness.
 * `PadicAlgCl.smul_toBDeRhamPlus`: it commutes with `Gal(PadicAlgCl p / K)`.
-* `PadicAlgCl.deRhamAlgebra`, `PadicAlgCl.algebraMap_bDeRham_apply`: the rational
-  scalars on B_dR obtained from the embedding into B_dR⁺.
-* `PadicAlgCl.smul_algebraMap_bDeRham`, `PadicAlgCl.smulCommClass_bDeRham`: the Galois
-  action fixes these scalars, and pulling back the action gives a ℚₚ-linear action.
 
 ## Provenance
 
@@ -153,43 +149,5 @@ theorem smul_toBDeRhamPlus (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : Padic
         AlgEquiv.one_apply])
   rw [← congrArg (· (σ a)) h]
   exact congrArg (σ • toBDeRhamPlus p ·) (σ.symm_apply_apply a).symm
-
-section
-
-variable (p)
-local notation "B" => BDeRham O p
-local notation "B₀" => BDeRhamPlus O p
-
-/-- The scalar structure from ℚₚ through its algebraic closure and B_dR⁺. -/
-noncomputable abbrev deRhamAlgebra : Algebra ℚ_[p] B :=
-  ((algebraMap B₀ B).comp ((toBDeRhamPlus p).comp (algebraMap ℚ_[p] (PadicAlgCl p)))).toAlgebra
-
-attribute [local instance] deRhamAlgebra
-
-/-- The structure map ℚₚ → B_dR factors through the algebraic closure and B_dR⁺. -/
-theorem algebraMap_bDeRham_apply (x : ℚ_[p]) :
-    algebraMap ℚ_[p] B x =
-      algebraMap B₀ B (toBDeRhamPlus p (algebraMap ℚ_[p] (PadicAlgCl p) x)) := rfl
-
-/-- The canonical Galois action on the period field fixes the rational scalars. -/
-@[simp]
-theorem smul_algebraMap_bDeRham (σ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : ℚ_[p]) :
-    σ • algebraMap ℚ_[p] B x = algebraMap ℚ_[p] B x := by
-  rw [algebraMap_bDeRham_apply, BDeRham.smul_algebraMap_eq_algebraMap_smul,
-    smul_toBDeRhamPlus, AlgEquiv.commutes]
-
-/-- The action on B_dR pulled back through j is ℚₚ-linear. -/
-theorem smulCommClass_bDeRham {Γ : Type*} [Monoid Γ]
-    (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
-    letI := MulSemiringAction.compHom B j
-    SMulCommClass Γ ℚ_[p] B := by
-  let := MulSemiringAction.compHom B j
-  constructor
-  intro g a x
-  -- Expose the original action so the multiplicativity lemma uses its instance.
-  have hsmul (y : B) : g • y = j g • y := rfl
-  rw [hsmul, hsmul, Algebra.smul_def, Algebra.smul_def, smul_mul', smul_algebraMap_bDeRham]
-
-end
 
 end PadicAlgCl

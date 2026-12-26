@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorPower.BaseChange
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Square
 
 /-!
@@ -43,11 +44,8 @@ noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) :
 @[simp] theorem toAlternatingMatrix_reindex (b : Module.Basis ι R M) (e : ι ≃ κ)
     (ω : ⋀[R]^2 M) :
     (b.reindex e).toAlternatingMatrix ω = (b.toAlternatingMatrix ω).submatrix e.symm e.symm := by
-  have hcoord (i : κ) : (b.reindex e).coord i = b.coord (e.symm i) := by
-    ext x
-    simp
   ext i j
-  simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply, hcoord]
+  simp
 
 /-- Alternating matrix of a pure bivector `u ∧ v`. -/
 theorem toAlternatingMatrix_ιMulti_two (b : Module.Basis ι R M) (u v : M) (i j : ι) :

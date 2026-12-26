@@ -142,6 +142,26 @@ noncomputable def IsDedekindDomain.HeightOneSpectrum.classGroupMk (v : HeightOne
     ClassGroup R :=
   ClassGroup.mk0 ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩
 
+/-- **Clearing the denominator.** If `c` is a nonzero multiple of the denominator of an invertible
+fractional ideal `I`, then `c I` is a nonzero integral ideal. -/
+theorem FractionalIdeal.exists_mk0_eq_toPrincipalIdeal_mul {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] (I : (FractionalIdeal R⁰ K)ˣ) {c : R} (hc : algebraMap R K c ≠ 0)
+    (hd : ((I : FractionalIdeal R⁰ K).den : R) ∣ c) :
+    ∃ J : (Ideal R)⁰, FractionalIdeal.mk0 K J =
+      toPrincipalIdeal R K (Units.mk0 (algebraMap R K c) hc) * I := by
+  obtain ⟨b, hb⟩ := hd
+  have hb' : b * ((I : FractionalIdeal R⁰ K).den : R) = c := by rw [mul_comm, hb]
+  have hJ : ((Ideal.span {b} * (I : FractionalIdeal R⁰ K).num : Ideal R) : FractionalIdeal R⁰ K) =
+      FractionalIdeal.spanSingleton R⁰ (algebraMap R K c) * (I : FractionalIdeal R⁰ K) := by
+    rw [FractionalIdeal.coeIdeal_mul, FractionalIdeal.coeIdeal_span_singleton,
+      ← FractionalIdeal.den_mul_self_eq_num', ← mul_assoc, ← map_mul, ← map_mul, hb']
+  have hJ0 : Ideal.span {b} * (I : FractionalIdeal R⁰ K).num ∈ (Ideal R)⁰ := by
+    rw [mem_nonZeroDivisors_iff_ne_zero, Ideal.zero_eq_bot,
+      ← FractionalIdeal.coeIdeal_ne_zero (K := K), hJ]
+    exact mul_ne_zero (FractionalIdeal.spanSingleton_ne_zero_iff.mpr hc) I.ne_zero
+  exact ⟨⟨_, hJ0⟩, Units.ext (by
+    rw [FractionalIdeal.coe_mk0, Units.val_mul, coe_toPrincipalIdeal, Units.val_mk0, hJ])⟩
+
 -- Deliberately not `@[simp]`: the statements that matter here are phrased in the folded form,
 -- and in `HeightOneSpectrum.classGroupMk '' T` the occurrence is unapplied, so `simp` could not
 -- unfold it there anyway — tagging this would only leave goals in mixed normal forms.

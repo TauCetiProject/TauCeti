@@ -491,12 +491,9 @@ private theorem completeSpace_graphSpace_gradedTensorSum :
     CompleteSpace (v.gradedTensorSum w lam mu
       ((ContinuousLinearMap.id ℂ (LpSection ℂ V E 2 μ)).withLpProdMap 2
         (-ContinuousLinearMap.id ℂ (LpSection ℂ W F 2 μ)))).graphSpace :=
-  (HilbertBasis.isSelfAdjoint_gradedTensorSum
-    ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
-    ContinuousLinearMap.withLpProdMap_id_neg_mul_self
-    (LinearPMap.eq_neg_of_inner_withLpProdMap_id_neg_ne_zero
-      (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
-        P zero_le_one) hv)).isClosed.completeSpace_graphSpace
+  (HilbertBasis.isSelfAdjoint_gradedTensorSum_of_hermitianDilation
+    (dense_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+      P zero_le_one) hv).isClosed.completeSpace_graphSpace
 
 include hv hw hE hP hPe hP' hP'e hPP' hE₂ hQ hQe hQ' hQ'e hQQ' in
 /-- `core` is a core of `D_P ⊗ 1 + Γ ⊗ D_Q`
