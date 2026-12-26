@@ -48,24 +48,24 @@ abbrev Functor.reflectedBifunctor (T : D ⥤ D ⥤ D) (L : D ⥤ C) (R : C ⥤ D
 
 /-- An isomorphism between a bifunctor `T` and its flip, such as a braiding, induces one between the
 reflected bifunctor and its flip. -/
-def Functor.reflectedBifunctorBraiding {T : D ⥤ D ⥤ D} (τ : T ≅ T.flip) (L : D ⥤ C) (R : C ⥤ D) :
+def Functor.reflectedBifunctorBraiding (T : D ⥤ D ⥤ D) (τ : T ≅ T.flip) (L : D ⥤ C) (R : C ⥤ D) :
     T.reflectedBifunctor L R ≅ (T.reflectedBifunctor L R).flip :=
   (((Functor.whiskeringLeft₂ C).obj R).obj R).mapIso
     (Functor.isoWhiskerRight τ ((Functor.whiskeringRight _ _ _).obj L))
 
 /-- The components of `reflectedBifunctorBraiding`. -/
 @[simp]
-theorem Functor.reflectedBifunctorBraiding_hom_app_app {T : D ⥤ D ⥤ D} (τ : T ≅ T.flip)
+theorem Functor.reflectedBifunctorBraiding_hom_app_app (T : D ⥤ D ⥤ D) (τ : T ≅ T.flip)
     (L : D ⥤ C) (R : C ⥤ D) (M N : C) :
-    ((Functor.reflectedBifunctorBraiding τ L R).hom.app M).app N =
+    ((T.reflectedBifunctorBraiding τ L R).hom.app M).app N =
       L.map ((τ.hom.app (R.obj M)).app (R.obj N)) :=
   (rfl)
 
 /-- The components of the inverse of `reflectedBifunctorBraiding`. -/
 @[simp]
-theorem Functor.reflectedBifunctorBraiding_inv_app_app {T : D ⥤ D ⥤ D} (τ : T ≅ T.flip)
+theorem Functor.reflectedBifunctorBraiding_inv_app_app (T : D ⥤ D ⥤ D) (τ : T ≅ T.flip)
     (L : D ⥤ C) (R : C ⥤ D) (M N : C) :
-    ((Functor.reflectedBifunctorBraiding τ L R).inv.app M).app N =
+    ((T.reflectedBifunctorBraiding τ L R).inv.app M).app N =
       L.map ((τ.inv.app (R.obj M)).app (R.obj N)) :=
   (rfl)
 
@@ -118,7 +118,7 @@ induced isomorphism of the reflected bifunctor with its flip. -/
 @[reassoc]
 theorem reflectedBifunctorIso_hom_app_app_braiding (τ : T ≅ T.flip) (X Y : D) :
     ((adj.reflectedBifunctorIso T).hom.app X).app Y ≫
-        ((Functor.reflectedBifunctorBraiding τ L R).hom.app (L.obj X)).app (L.obj Y) =
+        ((T.reflectedBifunctorBraiding τ L R).hom.app (L.obj X)).app (L.obj Y) =
       L.map ((τ.hom.app X).app Y) ≫ ((adj.reflectedBifunctorIso T).hom.app Y).app X := by
   simp only [reflectedBifunctorIso_hom_app_app, Functor.reflectedBifunctorBraiding_hom_app_app,
     ← Functor.map_comp, Category.assoc]
@@ -187,21 +187,25 @@ section RightUnit
 
 variable {T} {U : D} (e : T.flip.obj U ≅ 𝟭 D) [∀ X, IsIso (L.map ((T.obj X).map (adj.unit.app U)))]
 
+omit e in
+private lemma isIso_map_flip_map_unit_app (X : D) :
+    IsIso (L.map ((T.flip.map (adj.unit.app U)).app X)) := by
+  rw [Functor.flip_map_app]
+  infer_instance
+
 /-- If `U` is a right unit for `T` and `L` inverts the maps `T X (η U)`, then
 `L (T X (R (L U))) ≅ L X`, naturally in `X`. -/
 def reflectorRightUnitor : T.flip.obj (R.obj (L.obj U)) ⋙ L ≅ L :=
-  haveI (X : D) : IsIso (L.map ((T.flip.map (adj.unit.app U)).app X)) :=
-    ‹∀ X, IsIso (L.map ((T.obj X).map (adj.unit.app U)))› X
+  haveI := adj.isIso_map_flip_map_unit_app (T := T) (U := U)
   adj.reflectorLeftUnitor e
 
 /-- The isomorphism `reflectorRightUnitor` is induced by the right unitor of `T`. -/
 @[reassoc (attr := simp)]
 theorem map_unit_comp_reflectorRightUnitor_hom_app (X : D) :
     L.map ((T.obj X).map (adj.unit.app U)) ≫ (adj.reflectorRightUnitor e).hom.app X =
-      L.map (e.hom.app X) :=
-  haveI (X : D) : IsIso (L.map ((T.flip.map (adj.unit.app U)).app X)) :=
-    ‹∀ X, IsIso (L.map ((T.obj X).map (adj.unit.app U)))› X
-  adj.map_unit_comp_reflectorLeftUnitor_hom_app e X
+      L.map (e.hom.app X) := by
+  have := adj.isIso_map_flip_map_unit_app (T := T) (U := U)
+  simpa [reflectorRightUnitor] using adj.map_unit_comp_reflectorLeftUnitor_hom_app e X
 
 variable [R.Full] [R.Faithful]
 
@@ -221,10 +225,9 @@ the right unitor of the reflected bifunctor. -/
 @[reassoc]
 theorem unit_app_comp_map_reflectedRightUnitor_hom_app (M : C) :
     (T.obj (R.obj M)).map (adj.unit.app U) ≫ adj.unit.app _ ≫
-        R.map ((adj.reflectedRightUnitor e).hom.app M) = e.hom.app (R.obj M) :=
-  haveI (X : D) : IsIso (L.map ((T.flip.map (adj.unit.app U)).app X)) :=
-    ‹∀ X, IsIso (L.map ((T.obj X).map (adj.unit.app U)))› X
-  adj.unit_app_comp_map_reflectedLeftUnitor_hom_app e M
+        R.map ((adj.reflectedRightUnitor e).hom.app M) = e.hom.app (R.obj M) := by
+  refine (adj.homEquiv _ _).symm.injective ?_
+  simp [homEquiv_counit, reflectedRightUnitor_hom_app]
 
 omit [∀ X, IsIso (L.map ((T.obj X).map (adj.unit.app U)))] in
 /-- The isomorphism `reflectedBifunctorIso` intertwines the right unitors of `T` and of the

@@ -376,7 +376,8 @@ theorem isLeftDerivedFunctor₂_tensor_iff_isIso_of_derives
       ∀ (P Q : CochainComplex C ℤ) [P.IsKFlat] [Q.IsKFlat], IsIso ((α.app P).app Q) := by
   rw [Functor.IsLeftDerivedFunctor₂,
     (prod_localizerMorphism_derives_tensor_of_derives hF).isLeftDerivedFunctor_iff_isIso]
-  dsimp [Functor.whiskeringLeft₂HomEquiv, LocalizerMorphism.prod]
+  simp only [LocalizerMorphism.prod_functor, Functor.prod_obj,
+    Functor.whiskeringLeft₂HomEquiv_apply_app]
   rw [localizerMorphism_functor]
   exact ⟨fun h P Q hP hQ ↦ h (⟨P, (kFlat_iff P).2 hP⟩, ⟨Q, (kFlat_iff Q).2 hQ⟩),
     fun h ⟨⟨P, hP⟩, ⟨Q, hQ⟩⟩ ↦ @h P Q ((kFlat_iff P).1 hP) ((kFlat_iff Q).1 hQ)⟩

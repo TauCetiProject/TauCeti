@@ -373,7 +373,8 @@ variable (S)
 `S`-complete objects `M` and `N` is the completion of the braiding of the derived tensor product. -/
 def derivedCompleteAtTensorBraiding :
     derivedCompleteAtTensor.{w} S ≅ (derivedCompleteAtTensor.{w} S).flip :=
-  Functor.reflectedBifunctorBraiding (derivedTensorBraiding (ModuleCat.{u} A)) _ _
+  (derivedTensor (ModuleCat.{u} A)).reflectedBifunctorBraiding
+    (derivedTensorBraiding (ModuleCat.{u} A)) _ _
 
 /-- The components of the braiding of the completed tensor product. -/
 @[simp]
@@ -402,6 +403,16 @@ def derivedCompleteAtTensorLeftUnitor :
   (reflectorAdjunction (derivedCompleteAt S).ι).reflectedLeftUnitor
     (derivedTensorLeftUnitor (ModuleCat.{u} A))
 
+/-- The left unitor of the completed tensor product of derived `S`-complete objects is that of
+`TauCeti.completedDerivedTensorAt S`, followed by the isomorphism `L_S M ≅ M`. -/
+theorem derivedCompleteAtTensorLeftUnitor_hom_app_hom
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorLeftUnitor S).hom.app M).hom =
+      (completedDerivedTensorAtLeftUnitor S).hom.app M.obj ≫
+        ((reflectorAdjunction (derivedCompleteAt S).ι).counit.app M).hom := by
+  simp [derivedCompleteAtTensorLeftUnitor, completedDerivedTensorAtLeftUnitor,
+    Adjunction.reflectedLeftUnitor_hom_app]
+
 /-- **The completion of `A` is a right unit** for the completed tensor product of derived
 `S`-complete objects. This is `TauCeti.completedDerivedTensorAtRightUnitor` with values in the
 derived `S`-complete objects, followed by the isomorphism `L_S M ≅ M`. -/
@@ -410,6 +421,16 @@ def derivedCompleteAtTensorRightUnitor :
       ((singleFunctor (ModuleCat.{u} A) 0).obj (𝟙_ (ModuleCat.{u} A)))) ≅ 𝟭 _ :=
   (reflectorAdjunction (derivedCompleteAt S).ι).reflectedRightUnitor
     (derivedTensorRightUnitor (ModuleCat.{u} A))
+
+/-- The right unitor of the completed tensor product of derived `S`-complete objects is that of
+`TauCeti.completedDerivedTensorAt S`, followed by the isomorphism `L_S M ≅ M`. -/
+theorem derivedCompleteAtTensorRightUnitor_hom_app_hom
+    (M : (derivedCompleteAt.{w} S).FullSubcategory) :
+    ((derivedCompleteAtTensorRightUnitor S).hom.app M).hom =
+      (completedDerivedTensorAtRightUnitor S).hom.app M.obj ≫
+        ((reflectorAdjunction (derivedCompleteAt S).ι).counit.app M).hom := by
+  simp [derivedCompleteAtTensorRightUnitor, completedDerivedTensorAtRightUnitor,
+    Adjunction.reflectedRightUnitor_hom_app]
 
 /-- For a derived `S`-complete object `M`, the left unitor `A ⊗^L M ≅ M` factors through the
 completed tensor product `L_S A ⊗̂ M`. -/

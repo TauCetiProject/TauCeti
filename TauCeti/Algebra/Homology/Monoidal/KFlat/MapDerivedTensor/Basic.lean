@@ -84,13 +84,13 @@ unbounded derived tensor. The cochain map `χ` has components
 `F(K) ⊗ F(L) ⟶ F(K ⊗ L)` and need not be invertible. No compatible K-flat
 replacement is needed to define the comparison. -/
 def mapDerivedTensorComparison : derivedTensorOfMap F ⟶ mapDerivedTensor F :=
-  leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance
+  F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance
 
 /-- The comparison for an exact functor is the comparison `leftDerivedTensorComparison` for its
 derived functor. -/
 lemma mapDerivedTensorComparison_eq_leftDerivedTensorComparison :
     F.mapDerivedTensorComparison χ =
-      leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance :=
+      F.mapDerivedCategory.leftDerivedTensorComparison F.mapDerivedCategoryFactors.hom χ fun _ _ ↦ inferInstance :=
   (rfl)
 
 /-- On localized complexes, the canonical comparison followed by the image of the source tensor
@@ -119,7 +119,7 @@ lemma mapDerivedTensorComparison_unique (γ : derivedTensorOfMap F ⟶ mapDerive
         DerivedCategory.Q.map ((χ.app K).app L) ≫
         F.mapDerivedCategoryFactors.inv.app (K ⊗ L)) :
     γ = F.mapDerivedTensorComparison χ :=
-  eq_leftDerivedTensorComparison _ _ _ γ fun K L _ _ ↦ by
+  F.mapDerivedCategory.leftDerivedTensorComparison_unique _ _ _ γ fun K L _ _ ↦ by
     simp [reassoc_of% hγ K L]
 
 /-- Where the image under `F.mapDerivedCategory` of the source tensor counit is invertible, the

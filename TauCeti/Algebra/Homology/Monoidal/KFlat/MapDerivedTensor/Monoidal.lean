@@ -92,11 +92,11 @@ exact functor `F`, is `mapDerivedUnitIso`. -/
 lemma leftDerivedUnitIso_mapDerivedCategoryFactors
     [∀ X₂, PreservesColimit (Functor.empty.{0} C)
       ((MonoidalCategory.curriedTensor C).flip.obj X₂)] :
-    leftDerivedUnitIso F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) =
+    F.mapDerivedCategory.leftDerivedUnitIso F.mapDerivedCategoryFactors.hom (fun _ _ ↦ inferInstance) =
       F.mapDerivedUnitIso := by
   ext
   rw [← cancel_mono (F.mapDerivedCategoryFactors.hom.app (𝟙_ (CochainComplex C ℤ)))]
-  exact (leftDerivedUnitIso_hom_comp _ _).trans
+  exact (F.mapDerivedCategory.leftDerivedUnitIso_hom_comp_app _ _).trans
     F.mapDerivedUnitIso_hom_comp_mapDerivedCategoryFactors_hom_app.symm
 
 end Unit
@@ -134,7 +134,7 @@ theorem mapDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
       (TauCeti.derivedTensorLeftUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
   rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
     mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
-  exact leftDerivedTensorComparison_left_unitality F.mapDerivedCategoryFactors.hom
+  exact F.mapDerivedCategory.leftDerivedTensorComparison_left_unitality F.mapDerivedCategoryFactors.hom
     (fun _ _ ↦ inferInstance) X
 
 /-- The canonical derived tensor comparison of an exact monoidal functor is compatible with the
@@ -147,7 +147,7 @@ theorem mapDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
       (TauCeti.derivedTensorRightUnitor D).hom.app (F.mapDerivedCategory.obj X) := by
   rw [← F.leftDerivedUnitIso_mapDerivedCategoryFactors,
     mapDerivedTensorComparison_eq_leftDerivedTensorComparison]
-  exact leftDerivedTensorComparison_right_unitality F.mapDerivedCategoryFactors.hom
+  exact F.mapDerivedCategory.leftDerivedTensorComparison_right_unitality F.mapDerivedCategoryFactors.hom
     (fun _ _ ↦ inferInstance) X
 
 end CategoryTheory.Functor

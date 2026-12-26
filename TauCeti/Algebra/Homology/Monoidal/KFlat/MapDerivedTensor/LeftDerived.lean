@@ -36,8 +36,8 @@ functor `F` and its derived functor, the comparison is
 
 * `CategoryTheory.Functor.leftDerivedTensorComparison`: the comparison
   `LF X ⊗ᴸ LF Y ⟶ LF (X ⊗ᴸ Y)`. It is characterized on complexes by
-  `CategoryTheory.Functor.leftDerivedTensorComparison_app_app_comp_counit` and
-  `CategoryTheory.Functor.eq_leftDerivedTensorComparison`.
+  `CategoryTheory.Functor.leftDerivedTensorComparison_fac_app_app` and
+  `CategoryTheory.Functor.leftDerivedTensorComparison_unique`.
 * `CategoryTheory.Functor.leftDerivedTensorIso`: the natural isomorphism
   `LF X ⊗ᴸ LF Y ≅ LF (X ⊗ᴸ Y)`, whose underlying map is the comparison.
 * `CategoryTheory.Functor.leftDerivedTensorComparison_app_app_braiding`: if `F` is lax braided, the
@@ -71,7 +71,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
 
 namespace CategoryTheory.Functor
 
-variable {F : C ⥤ D} [F.Additive] {LF : DerivedCategory C ⥤ DerivedCategory D}
+variable (LF : DerivedCategory C ⥤ DerivedCategory D) {F : C ⥤ D} [F.Additive]
   (α : DerivedCategory.Q ⋙ LF ⟶ F.mapHomologicalComplex (.up ℤ) ⋙ DerivedCategory.Q)
 
 variable
@@ -97,9 +97,9 @@ def leftDerivedUnitIso (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso 
 /-- The comparison of units `leftDerivedUnitIso`, followed by `α`, is the comparison of unit
 complexes. -/
 @[reassoc (attr := simp)]
-lemma leftDerivedUnitIso_hom_comp
+lemma leftDerivedUnitIso_hom_comp_app
     (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P)) :
-    (leftDerivedUnitIso α hα).hom ≫ α.app (𝟙_ (CochainComplex C ℤ)) =
+    (LF.leftDerivedUnitIso α hα).hom ≫ α.app (𝟙_ (CochainComplex C ℤ)) =
       DerivedCategory.Q.map F.mapCochainUnitIso.hom := by
   have := hα (𝟙_ _)
   simp [leftDerivedUnitIso]
@@ -129,7 +129,7 @@ def mapDerivedTensorLeftDerivedCounit :
 /-- The components of `mapDerivedTensorLeftDerivedCounit`. -/
 @[simp]
 lemma mapDerivedTensorLeftDerivedCounit_app_app (K L : CochainComplex C ℤ) :
-    ((mapDerivedTensorLeftDerivedCounit α).app K).app L =
+    ((LF.mapDerivedTensorLeftDerivedCounit α).app K).app L =
       LF.map (((TauCeti.derivedTensorCounit C).app K).app L) ≫ α.app (K ⊗ L) := by
   simp [mapDerivedTensorLeftDerivedCounit]
 
@@ -138,7 +138,7 @@ bifunctor of `(K, L) ↦ F (K ⊗ L)`. -/
 theorem isLeftDerivedFunctor₂_derivedTensor_comp
     (hα : ∀ (P : CochainComplex C ℤ) [P.IsKFlat], IsIso (α.app P)) :
     (TauCeti.derivedTensor C ⋙ (whiskeringRight _ _ _).obj LF).IsLeftDerivedFunctor₂
-      (mapDerivedTensorLeftDerivedCounit α) (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) :=
+      (LF.mapDerivedTensorLeftDerivedCounit α) (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) :=
   have hF := LocalizerMorphism.Derives.of_isIso_app
     (Φ := CochainComplex.KFlat.localizerMorphism C)
     (Localization.inverts DerivedCategory.Q (quasiIso C (.up ℤ))) α fun P ↦ by
@@ -183,7 +183,7 @@ private def derivedTensorOfLeftDerivedCounit :
     whiskerRight χ ((whiskeringRight _ _ _).obj DerivedCategory.Q)
 
 private lemma derivedTensorOfLeftDerivedCounit_app_app (K L : CochainComplex C ℤ) :
-    ((derivedTensorOfLeftDerivedCounit α χ).app K).app L =
+    ((LF.derivedTensorOfLeftDerivedCounit α χ).app K).app L =
       ((TauCeti.derivedTensor D).map (α.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map (α.app L) ≫
         ((TauCeti.derivedTensorCounit D).app _).app _ ≫
@@ -203,28 +203,28 @@ property of the left derived bifunctor `(X, Y) ↦ LF (X ⊗ᴸ Y)`. -/
 def leftDerivedTensorComparison :
     (((whiskeringLeft₂ (DerivedCategory D)).obj LF).obj LF).obj (TauCeti.derivedTensor D) ⟶
       TauCeti.derivedTensor C ⋙ (whiskeringRight _ _ _).obj LF :=
-  haveI := isLeftDerivedFunctor₂_derivedTensor_comp α hα
-  leftDerived₂Lift _ (mapDerivedTensorLeftDerivedCounit α) (quasiIso C (.up ℤ))
-    (quasiIso C (.up ℤ)) _ (derivedTensorOfLeftDerivedCounit α χ)
+  haveI := LF.isLeftDerivedFunctor₂_derivedTensor_comp α hα
+  leftDerived₂Lift _ (LF.mapDerivedTensorLeftDerivedCounit α) (quasiIso C (.up ℤ))
+    (quasiIso C (.up ℤ)) _ (LF.derivedTensorOfLeftDerivedCounit α χ)
 
 /-- On complexes `K` and `L`, the comparison `leftDerivedTensorComparison` lies over the map
 `χ : F K ⊗ F L ⟶ F (K ⊗ L)` of complexes. -/
 @[reassoc (attr := simp)]
-lemma leftDerivedTensorComparison_app_app_comp_counit (K L : CochainComplex C ℤ) :
-    ((leftDerivedTensorComparison α χ hα).app (DerivedCategory.Q.obj K)).app
+lemma leftDerivedTensorComparison_fac_app_app (K L : CochainComplex C ℤ) :
+    ((LF.leftDerivedTensorComparison α χ hα).app (DerivedCategory.Q.obj K)).app
           (DerivedCategory.Q.obj L) ≫
         LF.map (((TauCeti.derivedTensorCounit C).app K).app L) ≫ α.app (K ⊗ L) =
       ((TauCeti.derivedTensor D).map (α.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map (α.app L) ≫
         ((TauCeti.derivedTensorCounit D).app _).app _ ≫
         DerivedCategory.Q.map ((χ.app K).app L) := by
-  have := isLeftDerivedFunctor₂_derivedTensor_comp α hα
+  have := LF.isLeftDerivedFunctor₂_derivedTensor_comp α hα
   rw [← derivedTensorOfLeftDerivedCounit_app_app, ← mapDerivedTensorLeftDerivedCounit_app_app]
   exact leftDerived₂_fac_app_app _ _ (quasiIso C (.up ℤ)) (quasiIso C (.up ℤ)) _ _ K L
 
 /-- The comparison `leftDerivedTensorComparison` is the only natural transformation compatible with
 the counits on pairs of K-flat complexes. -/
-theorem eq_leftDerivedTensorComparison
+theorem leftDerivedTensorComparison_unique
     (γ : (((whiskeringLeft₂ (DerivedCategory D)).obj LF).obj LF).obj (TauCeti.derivedTensor D) ⟶
       TauCeti.derivedTensor C ⋙ (whiskeringRight _ _ _).obj LF)
     (hγ : ∀ (K L : CochainComplex C ℤ) [K.IsKFlat] [L.IsKFlat],
@@ -234,11 +234,11 @@ theorem eq_leftDerivedTensorComparison
           ((TauCeti.derivedTensor D).obj _).map (α.app L) ≫
           ((TauCeti.derivedTensorCounit D).app _).app _ ≫
           DerivedCategory.Q.map ((χ.app K).app L)) :
-    γ = leftDerivedTensorComparison α χ hα := by
+    γ = LF.leftDerivedTensorComparison α χ hα := by
   refine DerivedCategory.natTrans₂_ext_of_isKFlat fun P R _ _ ↦ ?_
   have := hα (P ⊗ R)
   rw [← cancel_mono (LF.map (((TauCeti.derivedTensorCounit C).app P).app R) ≫ α.app (P ⊗ R)),
-    leftDerivedTensorComparison_app_app_comp_counit]
+    leftDerivedTensorComparison_fac_app_app]
   exact hγ P R
 
 /-- If `χ` is a quasi-isomorphism on pairs of K-flat complexes and `F` preserves K-flat complexes,
@@ -247,7 +247,7 @@ theorem isIso_leftDerivedTensorComparison
     (hF : ∀ (P : CochainComplex C ℤ) [P.IsKFlat],
       CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P))
     (hχ : ∀ (P R : CochainComplex C ℤ) [P.IsKFlat] [R.IsKFlat], QuasiIso ((χ.app P).app R)) :
-    IsIso (leftDerivedTensorComparison α χ hα) := by
+    IsIso (LF.leftDerivedTensorComparison α χ hα) := by
   let Φ := CochainComplex.KFlat.localizerMorphism C
   rw [Φ.isIso_iff_of_hasLeftResolutions DerivedCategory.Q]
   intro P
@@ -262,7 +262,7 @@ theorem isIso_leftDerivedTensorComparison
   have := hF P.obj
   have := hχ P.obj R.obj
   refine IsIso.of_isIso_fac_right
-    (leftDerivedTensorComparison_app_app_comp_counit α χ hα P.obj R.obj) (hh := ?_)
+    (LF.leftDerivedTensorComparison_fac_app_app α χ hα P.obj R.obj) (hh := ?_)
   infer_instance
 
 end Comparison
@@ -281,16 +281,16 @@ K-flat complexes and `F` preserves them. -/
 def leftDerivedTensorIso :
     (((whiskeringLeft₂ (DerivedCategory D)).obj LF).obj LF).obj (TauCeti.derivedTensor D) ≅
       TauCeti.derivedTensor C ⋙ (whiskeringRight _ _ _).obj LF :=
-  haveI := isIso_leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα hF
+  haveI := LF.isIso_leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα hF
     fun P R _ _ ↦ by rw [mapCochainTensorCurriedIso_hom_app_app]; infer_instance
-  asIso (leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα)
+  asIso (LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα)
 
 /-- The isomorphism `leftDerivedTensorIso` is the comparison `leftDerivedTensorComparison` for
 `F K ⊗ F L ≅ F (K ⊗ L)`. -/
 @[simp]
 lemma leftDerivedTensorIso_hom :
-    (leftDerivedTensorIso α hα hF).hom =
-      leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα :=
+    (LF.leftDerivedTensorIso α hα hF).hom =
+      LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα :=
   (rfl)
 
 end Iso
@@ -300,11 +300,11 @@ braidings of the derived tensor products. -/
 @[reassoc]
 theorem leftDerivedTensorComparison_app_app_braiding [F.LaxBraided]
     [∀ X Y, IsIso (LaxMonoidal.μ F X Y)] (X Y : DerivedCategory C) :
-    ((leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app Y ≫
+    ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app Y ≫
         LF.map (((TauCeti.derivedTensorBraiding C).hom.app X).app Y) =
       ((TauCeti.derivedTensorBraiding D).hom.app (LF.obj X)).app (LF.obj Y) ≫
-        ((leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app Y).app X := by
-  let γ := leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα
+        ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app Y).app X := by
+  let γ := LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα
   let τ₁ := γ ≫ whiskerRight (TauCeti.derivedTensorBraiding C).hom ((whiskeringRight _ _ _).obj LF)
   let τ₂ := (((whiskeringLeft₂ (DerivedCategory D)).obj LF).obj LF).map
       (TauCeti.derivedTensorBraiding D).hom ≫ (flipFunctor _ _ _).map γ
@@ -316,9 +316,9 @@ theorem leftDerivedTensorComparison_app_app_braiding [F.LaxBraided]
   rw [← TauCeti.braiding_eq_tensorBraiding, ← TauCeti.braiding_eq_tensorBraiding] at hβ
   rw [← cancel_mono (LF.map (((TauCeti.derivedTensorCounit C).app R).app P) ≫ α.app (R ⊗ P))]
   dsimp [τ₁, τ₂, γ] at hα' ⊢
-  simp only [Category.assoc, leftDerivedTensorComparison_app_app_comp_counit,
+  simp only [Category.assoc, leftDerivedTensorComparison_fac_app_app,
     ← LF.map_comp_assoc, CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit]
-  rw [LF.map_comp_assoc, hα', leftDerivedTensorComparison_app_app_comp_counit_assoc,
+  rw [LF.map_comp_assoc, hα', leftDerivedTensorComparison_fac_app_app_assoc,
     mapCochainTensorCurriedIso_hom_app_app, mapCochainTensorCurriedIso_hom_app_app,
     ← DerivedCategory.Q.map_comp, hβ, DerivedCategory.Q.map_comp,
     ← CochainComplex.derivedTensorBraiding_hom_app_app_comp_counit_assoc]
@@ -333,14 +333,14 @@ variable [F.Monoidal]
 comparison `leftDerivedUnitIso` of units. -/
 @[reassoc]
 theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
-    ((TauCeti.derivedTensor D).map (leftDerivedUnitIso α hα).hom).app (LF.obj X) ≫
-        ((leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _).app X ≫
+    ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom).app (LF.obj X) ≫
+        ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _).app X ≫
         LF.map ((TauCeti.derivedTensorLeftUnitor C).hom.app X) =
       (TauCeti.derivedTensorLeftUnitor D).hom.app (LF.obj X) := by
   let τ : LF ⋙ (TauCeti.derivedTensor D).obj ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶
       LF :=
-    whiskerLeft LF ((TauCeti.derivedTensor D).map (leftDerivedUnitIso α hα).hom) ≫
-      (leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _ ≫
+    whiskerLeft LF ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom) ≫
+      (LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app _ ≫
       whiskerRight (TauCeti.derivedTensorLeftUnitor C).hom LF
   suffices h : τ = whiskerLeft LF (TauCeti.derivedTensorLeftUnitor D).hom from congr($(h).app X)
   refine DerivedCategory.natTrans_ext_of_isKFlat fun K _ ↦ ?_
@@ -351,18 +351,18 @@ theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
   have hε := TauCeti.derivedTensorCounit_naturality F.mapCochainUnitIso.hom
     (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K))
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
-  have hi : ((TauCeti.derivedTensor D).map (leftDerivedUnitIso α hα).hom).app
+  have hi : ((TauCeti.derivedTensor D).map (LF.leftDerivedUnitIso α hα).hom).app
         (LF.obj (DerivedCategory.Q.obj K)) ≫
       ((TauCeti.derivedTensor D).map (α.app (𝟙_ (CochainComplex C ℤ)))).app _ =
       ((TauCeti.derivedTensor D).map (DerivedCategory.Q.map F.mapCochainUnitIso.hom)).app _ := by
-    rw [← leftDerivedUnitIso_hom_comp α hα, Functor.map_comp]
+    rw [← LF.leftDerivedUnitIso_hom_comp_app α hα, Functor.map_comp]
     rfl
   dsimp [τ] at hu hl hε hi ⊢
   refine Eq.trans ?_ hu
   simp only [TauCeti.derivedTensorLeftUnitor_hom_app_Q C, LF.map_comp, Category.assoc, hl]
   simp only [CategoryTheory.Functor.map_id, Category.id_comp,
     MonoidalCategory.tensorHom_id] at hε
-  refine congr(_ ≫ $(leftDerivedTensorComparison_app_app_comp_counit_assoc α
+  refine congr(_ ≫ $(LF.leftDerivedTensorComparison_fac_app_app_assoc α
     F.mapCochainTensorCurriedIso.hom hα (𝟙_ _) K
     (DerivedCategory.Q.map ((F.mapHomologicalComplex (.up ℤ)).map (λ_ K).hom)))).trans ?_
   dsimp
@@ -376,14 +376,14 @@ theorem leftDerivedTensorComparison_left_unitality (X : DerivedCategory C) :
 comparison `leftDerivedUnitIso` of units. -/
 @[reassoc]
 theorem leftDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
-    ((TauCeti.derivedTensor D).obj (LF.obj X)).map (leftDerivedUnitIso α hα).hom ≫
-        ((leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app _ ≫
+    ((TauCeti.derivedTensor D).obj (LF.obj X)).map (LF.leftDerivedUnitIso α hα).hom ≫
+        ((LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα).app X).app _ ≫
         LF.map ((TauCeti.derivedTensorRightUnitor C).hom.app X) =
       (TauCeti.derivedTensorRightUnitor D).hom.app (LF.obj X) := by
-  let γ := leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα
+  let γ := LF.leftDerivedTensorComparison α F.mapCochainTensorCurriedIso.hom hα
   let τ : LF ⋙ (TauCeti.derivedTensor D).flip.obj
       ((DerivedCategory.singleFunctor D 0).obj (𝟙_ D)) ⟶ LF :=
-    whiskerLeft LF ((TauCeti.derivedTensor D).flip.map (leftDerivedUnitIso α hα).hom) ≫
+    whiskerLeft LF ((TauCeti.derivedTensor D).flip.map (LF.leftDerivedUnitIso α hα).hom) ≫
       ((flipFunctor _ _ _).map γ).app _ ≫
       whiskerRight (TauCeti.derivedTensorRightUnitor C).hom LF
   suffices h : τ = whiskerLeft LF (TauCeti.derivedTensorRightUnitor D).hom from congr($(h).app X)
@@ -396,20 +396,20 @@ theorem leftDerivedTensorComparison_right_unitality (X : DerivedCategory C) :
     (𝟙 ((F.mapHomologicalComplex (.up ℤ)).obj K)) F.mapCochainUnitIso.hom
   -- The unit complex is the single complex of the unit: `DerivedCategory.Q_obj_single_obj`.
   have hi : ((TauCeti.derivedTensor D).obj (LF.obj (DerivedCategory.Q.obj K))).map
-        (leftDerivedUnitIso α hα).hom ≫ ((TauCeti.derivedTensor D).map (α.app K)).app
+        (LF.leftDerivedUnitIso α hα).hom ≫ ((TauCeti.derivedTensor D).map (α.app K)).app
           (LF.obj (DerivedCategory.Q.obj (𝟙_ (CochainComplex C ℤ)))) ≫
       ((TauCeti.derivedTensor D).obj _).map (α.app (𝟙_ (CochainComplex C ℤ))) =
       ((TauCeti.derivedTensor D).map (α.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map
           (DerivedCategory.Q.map F.mapCochainUnitIso.hom) := by
-    rw [← leftDerivedUnitIso_hom_comp α hα, Functor.map_comp]
+    rw [← LF.leftDerivedUnitIso_hom_comp_app α hα, Functor.map_comp]
     exact NatTrans.naturality_assoc _ _ _
   dsimp [τ, γ] at hu hl hε hi ⊢
   refine Eq.trans ?_ hu
   simp only [TauCeti.derivedTensorRightUnitor_hom_app_Q C, LF.map_comp, Category.assoc, hl]
   simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
     MonoidalCategory.id_tensorHom] at hε
-  refine congr(_ ≫ $(leftDerivedTensorComparison_app_app_comp_counit_assoc α
+  refine congr(_ ≫ $(LF.leftDerivedTensorComparison_fac_app_app_assoc α
     F.mapCochainTensorCurriedIso.hom hα K (𝟙_ _)
     (DerivedCategory.Q.map ((F.mapHomologicalComplex (.up ℤ)).map (ρ_ K).hom)))).trans ?_
   dsimp
