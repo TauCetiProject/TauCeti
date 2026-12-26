@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Pure.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
-public import TauCeti.RingTheory.Flat.Directed
+public import TauCeti.RingTheory.Flat.FiniteSubset
 import TauCeti.LinearAlgebra.TensorProduct.Directed
 import TauCeti.RingTheory.Flat.LocalCriterion
 
