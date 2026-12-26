@@ -162,7 +162,7 @@ theorem isIso_sigmaDesc_langKernelLift [LocallyOfFinitePresentation G.X.hom] :
   let x := r' ≫ langKernelι k a ha G
   have h : s x = r := congrArg (fun z ↦ z.left)
     (langKernel_hom_ext k a ha (langKernelLift_ι k a ha x (by simp)))
-  exact ⟨x, by change s x default = z; rw [h, hrz]⟩
+  exact ⟨x, (congrArg (fun t ↦ t default) h).trans (hrz default)⟩
 
 /-- The Lang kernel of a finite-type commutative group scheme over a finite field is finite. -/
 instance isFinite_langKernel [QuasiCompact G.X.hom] [LocallyOfFinitePresentation G.X.hom] :

@@ -178,7 +178,7 @@ theorem isIso_sigmaDesc_iff_existsUnique_section (f : X ⟶ S) [Unramified f]
     obtain ⟨i, t, rfl⟩ := sigmaι_jointly_surjective (fun _ : ι ↦ S) y
     rw [hi, hf]
     refine ⟨i, rfl, fun j hj ↦ ?_⟩
-    change s j t = s i t at hj
+    dsimp only at hj
     rw [← hi j, ← hi i, (Sigma.desc s).isOpenEmbedding.injective.eq_iff,
       sigmaι_eq_iff] at hj
     exact congrArg Sigma.fst hj

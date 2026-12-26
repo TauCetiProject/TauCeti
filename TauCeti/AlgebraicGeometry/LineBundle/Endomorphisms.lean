@@ -292,7 +292,8 @@ lemma globalSectionsSmul_unitsGlobalSectionsMulEquivAut_symm (f : Aut M) :
 
 /-- Two identifications with an invertible module differ by a unique global unit. -/
 theorem existsUnique_comp_globalSectionsSmul_eq
-    {P Q : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X Q] (a b : P ≅ Q) :
+    (Q : X.Modules) {P : X.Modules} [TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X Q]
+    (a b : P ≅ Q) :
     ∃! u : Γ(X, ⊤)ˣ, a.hom ≫ globalSectionsSmul Q u = b.hom := by
   let v := (unitsGlobalSectionsMulEquivAut Q).symm (.of (a.symm ≪≫ b))
   have hv : a.hom ≫ globalSectionsSmul Q v = b.hom := by simp [v]

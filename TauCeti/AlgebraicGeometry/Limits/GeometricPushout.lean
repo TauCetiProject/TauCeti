@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Limits.Pushout
 
-import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!

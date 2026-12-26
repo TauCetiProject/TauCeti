@@ -243,7 +243,7 @@ differ by a unique unit `g` of `Γ(T, 𝒪_T)`, because the automorphisms of the
 `h^* 𝒪_S ≅ 𝒪_T` are the global units. -/
 lemma existsUnique_smul_eq (T : Over S) (e e' : (frameSheaf M hJ).obj.obj (op T)) :
     ∃! g : (GmGrp S J hJ).obj.obj (op T), g • e = e' := by
-  obtain ⟨v, hv, huniq⟩ := existsUnique_comp_globalSectionsSmul_eq
+  obtain ⟨v, hv, huniq⟩ := existsUnique_comp_globalSectionsSmul_eq _
     (frameSheafObjEquiv M T e').symm (frameSheafObjEquiv M T e).symm
   refine ⟨GmGrpObjEquiv T v⁻¹, (frameSheafObjEquiv M T).injective (Iso.ext ?_), fun g hg ↦ ?_⟩
   · rw [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom, inv_inv]
@@ -253,8 +253,9 @@ lemma existsUnique_smul_eq (T : Over S) (e e' : (frameSheaf M hJ).obj.obj (op T)
     apply congrArg (GmGrpObjEquiv T)
     apply inv_eq_iff_eq_inv.mp
     apply huniq
-    rw [Iso.symm_hom, Iso.symm_hom, Iso.inv_comp_eq, Iso.eq_comp_inv, ← hg,
-      frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
+    simp only [Iso.symm_hom]
+    rw [Iso.inv_comp_eq, Iso.eq_comp_inv, ← hg]
+    simp only [frameSheafObjEquiv_GmGrpObjEquiv_smul, Iso.trans_hom, asIso_hom]
 
 /-- The inverse of a restricted frame is the restriction of the inverse. -/
 @[simp]

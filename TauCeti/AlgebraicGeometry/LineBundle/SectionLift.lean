@@ -347,7 +347,7 @@ theorem exists_units_eq_smul [TauCeti.AlgebraicGeometry.SheafOfModules.isInverti
     {Ψ : Γ(M, ⊤) → Γ(M', ⊤)} (hΦ : f.IsSectionLift M M' Φ) (hΨ : f.IsSectionLift M M' Ψ) :
     ∃ u : Γ(X', ⊤)ˣ, ∀ s, Ψ s = (u : Γ(X', ⊤)) • Φ s := by
   obtain ⟨e, he⟩ := hΦ.exists_iso hΨ
-  obtain ⟨u, h, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq (Iso.refl M') e
+  obtain ⟨u, h, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq M' (Iso.refl M') e
   rw [Iso.refl_hom, Category.id_comp] at h
   refine ⟨u, fun s ↦ ?_⟩
   rw [← he, ← h, Scheme.Modules.globalSectionsSmul_app_top_apply]

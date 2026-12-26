@@ -44,7 +44,7 @@ variable (h : CommSq i j f g)
 
 /-- The factor taking the identification via `X` to that via `Y` on `W`. -/
 noncomputable def gluingUnit : Γ(W, ⊤)ˣ :=
-  (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+  (((pullback j).obj ((pullback g).obj M)).existsUnique_comp_globalSectionsSmul_eq
     ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
     ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose
 
@@ -57,7 +57,7 @@ theorem eq_gluingUnit_iff (z : Γ(W, ⊤)ˣ) :
   unfold gluingUnit
   simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.app_hom, Functor.comp_obj,
     Category.assoc] using
-    (existsUnique_comp_globalSectionsSmul_eq (Q := (pullback j).obj ((pullback g).obj M))
+    (((pullback j).obj ((pullback g).obj M)).existsUnique_comp_globalSectionsSmul_eq
       ((pullback i).mapIso a ≪≫ (pullbackCompIsoOfCommSq h).app M)
       ((pullbackCompIsoOfCommSq h).app L ≪≫ (pullback j).mapIso b)).choose_eq_iff (a := z)
 
@@ -89,9 +89,9 @@ theorem gluingUnit_eq_one_iff :
     (a' : (pullback f).obj M ≅ (pullback f).obj N)
     (b' : (pullback g).obj M ≅ (pullback g).obj N) :
     h.gluingUnit (a ≪≫ a') (b ≪≫ b') = h.gluingUnit a b * h.gluingUnit a' b' := by
-  rw [eq_comm, h.eq_gluingUnit_iff, Iso.trans_hom, Iso.trans_hom, Functor.map_comp,
-    Functor.map_comp, Units.val_mul, globalSectionsSmul_mul, Category.assoc]
-  simp only [Functor.comp_obj]
+  rw [eq_comm, h.eq_gluingUnit_iff]
+  simp only [Iso.trans_hom, Functor.map_comp, Units.val_mul, globalSectionsSmul_mul,
+    Functor.comp_obj, Category.assoc]
   rw [h.gluingUnit_spec_assoc a' b', ← globalSectionsSmul_naturality,
     h.gluingUnit_spec_assoc a b]
 
@@ -111,11 +111,9 @@ theorem gluingUnit_rescale_iff (x : Γ(X, ⊤)ˣ) (y : Γ(Y, ⊤)ˣ) (z : Γ(W, 
       (pullback j).map (b.hom ≫ globalSectionsSmul _ y) ↔
     z * MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) =
       h.gluingUnit a b := by
-  rw [Functor.map_comp, Functor.map_comp, pullback_map_globalSectionsSmul,
-    pullback_map_globalSectionsSmul, Category.assoc, globalSectionsSmul_naturality_assoc,
-    ← Category.assoc ((pullbackCompIsoOfCommSq h).hom.app L), ← h.gluingUnit_spec a b,
-    Category.assoc, Category.assoc, cancel_epi, cancel_epi]
-  simp only [Functor.comp_obj, ← globalSectionsSmul_mul]
+  simp only [Functor.map_comp, pullback_map_globalSectionsSmul, Category.assoc]
+  rw [globalSectionsSmul_naturality_assoc, ← h.gluingUnit_spec_assoc a b]
+  simp only [cancel_epi, Functor.comp_obj, ← globalSectionsSmul_mul]
   rw [(globalSectionsSmul_injective ((pullback j).obj ((pullback g).obj M))).eq_iff,
     MonoidHom.unitsDivHom_apply, ← mul_div_assoc, div_eq_iff_eq_mul, mul_comm (h.gluingUnit a b)]
   rw [Units.ext_iff]
@@ -128,8 +126,9 @@ the restrictions of the two rescaling units. -/
     h.gluingUnit (a ≪≫ asIso (globalSectionsSmul _ x)) (b ≪≫ asIso (globalSectionsSmul _ y)) =
       h.gluingUnit a b /
         MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom (x, y) := by
-  rw [eq_comm, h.eq_gluingUnit_iff, Iso.trans_hom, Iso.trans_hom, asIso_hom, asIso_hom,
-    h.gluingUnit_rescale_iff, div_mul_cancel]
+  rw [eq_comm, h.eq_gluingUnit_iff]
+  simp only [Iso.trans_hom, asIso_hom]
+  rw [h.gluingUnit_rescale_iff, div_mul_cancel]
 
 /-- Changing the local identifications preserves the class modulo ratios of units. -/
 theorem gluingUnit_div_mem_range
@@ -137,8 +136,8 @@ theorem gluingUnit_div_mem_range
     (b' : (pullback g).obj L ≅ (pullback g).obj M) :
     h.gluingUnit a b / h.gluingUnit a' b' ∈
       (MonoidHom.unitsDivHom i.appTop.hom.toMonoidHom j.appTop.hom.toMonoidHom).range := by
-  obtain ⟨x, hx, -⟩ := existsUnique_comp_globalSectionsSmul_eq a a'
-  obtain ⟨y, hy, -⟩ := existsUnique_comp_globalSectionsSmul_eq b b'
+  obtain ⟨x, hx, -⟩ := ((pullback f).obj M).existsUnique_comp_globalSectionsSmul_eq a a'
+  obtain ⟨y, hy, -⟩ := ((pullback g).obj M).existsUnique_comp_globalSectionsSmul_eq b b'
   refine ⟨(x, y), ?_⟩
   have ex : a ≪≫ asIso (globalSectionsSmul _ x) = a' := Iso.ext (by simpa using hx)
   have ey : b ≪≫ asIso (globalSectionsSmul _ y) = b' := Iso.ext (by simpa using hy)

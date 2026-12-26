@@ -282,7 +282,7 @@ lemma exists_smul_eq_of_toLineBundleClass_eq {a b : RigidifiedLineBundleClass s}
   obtain ⟨Q, rfl⟩ := mk_surjective b
   rw [toLineBundleClass_mk, toLineBundleClass_mk, LineBundleClass.mk_eq_mk_iff] at h
   obtain ⟨e⟩ := h
-  obtain ⟨v, hv, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq
+  obtain ⟨v, hv, -⟩ := Scheme.Modules.existsUnique_comp_globalSectionsSmul_eq _
     P.rigidification ((Scheme.Modules.pullback s).mapIso e ≪≫ Q.rigidification)
   refine ⟨v, ?_⟩
   rw [smul_mk, mk_eq_mk_iff]
