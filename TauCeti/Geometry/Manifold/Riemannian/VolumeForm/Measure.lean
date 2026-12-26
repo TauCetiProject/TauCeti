@@ -80,14 +80,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] {m : ℕ}
 
 /-- In the chart at `α`, the coefficient of the Riemannian volume form on the reindexed standard
-model basis is the volume form on the coordinate frame. -/
+model basis is the volume of the coordinate frame. -/
 private theorem inChartAt_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m))
     (σ : Fin (finrank ℝ E) ≃ Fin m) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) :
     (riemannianVolumeForm o).inChartAt α y ((finBasis ℝ E).reindex σ) =
-      riemannianVolumeForm o ((extChartAt I α).symm y)
-        (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i)
-          ((extChartAt I α).symm y)) := by
-  rw [RoughForm.inChartAt_apply, funext
+      chartFrameVolume o σ α ((extChartAt I α).symm y) := by
+  rw [chartFrameVolume_def, RoughForm.inChartAt_apply, funext
     (Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)]
 
 /-- **The volume form in a chart.** In the chart at `α` and the reindexed standard model basis,
@@ -98,7 +96,7 @@ theorem abs_inChartAt_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)
     |(riemannianVolumeForm o).inChartAt α y ((finBasis ℝ E).reindex σ)| =
       chartVolumeDensity (I := I) α ((extChartAt I α).symm y) := by
   rw [inChartAt_riemannianVolumeForm o σ α hy]
-  exact abs_riemannianVolumeForm_chartLocalFrame o σ
+  exact abs_chartFrameVolume o σ
     (by simpa only [extChartAt_source] using (extChartAt I α).map_target hy)
 
 /-- The chart integrand of `f dV`: in the chart at `α`, the signed coefficient of `f dV`, with the
@@ -115,7 +113,7 @@ theorem signBasis_mul_signedInChartAt_smul_riemannianVolumeForm
     RoughForm.signedInChartAt_apply_of_mem_source _ _ _ _ hx,
     inChartAt_riemannianVolumeForm _ σ α ((extChartAt I α).map_source hx),
     (extChartAt I α).left_inv hx,
-    ← signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame l σ
+    ← signBasis_mul_signAt_mul_chartFrameVolume l σ
       (by simpa only [extChartAt_source] using hx)]
   ring
 
