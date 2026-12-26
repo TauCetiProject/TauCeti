@@ -34,32 +34,34 @@ chart (`TauCeti.chartComplex`). The result is an injective star immersion `H` of
 finitely many points of `M` with image `G(|K'|) ∪ φ⁻¹(|P|)`
 (`TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union`).
 
-The perturbation may uncover part of the image of `f` near `φ⁻¹(|P|)`. When `M` has no boundary
-this does not happen to a compact set in the interior of the image of `f`, once the perturbation
-is small enough (`TauCeti.exists_pos_forall_subset_interior_range`, by Brouwer's fixed-point
-theorem). So a compact set `C` in the interior of the image of `f` lies, together with
-`φ⁻¹` of the interior of `|P|`, in the interior of the image of `H`
-(`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`). The proof first
-chooses a bounded open neighbourhood `U` of `|P|` whose closure lies in the chart target, and then
-passes to a fine edgewise subdivision of `K`, on which every closed simplex whose image meets
-`φ⁻¹(U)` is mapped into the chart source. This is the invariant that the induction over a finite
-cover of a compact manifold by chart simplices preserves.
+The perturbation may uncover part of the image of `f` near `φ⁻¹(|P|)`. For a model with range
+`{y | c ≤ ℓ y}`, if `f` meets the boundary in whole closed carrier simplices near the
+perturbation region, a sufficiently small perturbation keeps any compact set `C` in the interior
+of the image of `f` covered (`TauCeti.exists_pos_forall_subset_interior_range_of_range_eq`, by
+Brouwer's fixed-point theorem). For nonzero `ℓ`, the chart reads the boundary as a hyperplane
+(`ModelWithCorners.mem_boundary_iff_extChartAt_eq_of_range_eq`), so the rectification preserves
+it and the half-space covering theorem applies. The gained region is the interior in `M` of
+`φ⁻¹(|P|)`, which can contain boundary points. This step assumes fineness over the chart and
+boundary compatibility; it does not assert boundary compatibility of the enlarged complex, as
+would be needed to iterate it.
 
-For a half-space model, if `f` meets the boundary in whole closed carrier simplices near the
-perturbation region, the same construction keeps a compact region covered. The chart reads the
-boundary as a hyperplane, so the rectification preserves it and the half-space covering theorem
-applies. The gained region is the interior in `M` of `φ⁻¹(|P|)`, which can contain boundary
-points. This step assumes fineness over the chart and boundary compatibility; it does not assert
-boundary compatibility of the enlarged complex, as would be needed to iterate it.
+When `M` has no boundary, the fine chart step is the zero-functional case `ℓ = 0`, `c = 0` of
+this theorem. The boundaryless result
+`TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range` first chooses a bounded
+open neighbourhood `U` of `|P|` whose closure lies in the chart target, and then passes to a fine
+edgewise subdivision of `K`, on which every closed simplex whose image meets `φ⁻¹(U)` is mapped
+into the chart source. Thus `C` and `φ⁻¹` of the interior of `|P|` lie in the interior of the
+image of `H`. This is the invariant that the induction over a finite cover of a compact manifold
+by chart simplices preserves.
 
 ## Main results
 
 * `TauCeti.IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union`: on every fine
   edgewise subdivision, a perturbation `G` of `f` supported near `φ⁻¹(|P|)` and an injective star
   immersion of a complex on finitely many points of `M` with image `G(|K'|) ∪ φ⁻¹(|P|)`.
-* `exists_isStarMImmersion_subset_interior_range_of_range_eq_of_forall_range_subset`:
-  for a half-space model and a fine, boundary-compatible input complex, an enlargement keeping
-  `C` and the interior in `M` of `φ⁻¹(|P|)` covered.
+* For a half-space model and a fine, boundary-compatible input complex,
+  `TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range_of_range_eq_of_forall_range_subset`
+  gives an enlargement keeping `C` and the interior in `M` of `φ⁻¹(|P|)` covered.
 * `TauCeti.IsStarMImmersion.exists_isStarMImmersion_subset_interior_range`: without boundary, an
   injective star immersion of a complex on finitely many points of `M` whose image has `C` and
   `φ⁻¹` of the interior of `|P|` in its interior.
@@ -237,8 +239,10 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
     finite_of_forall_mem hJf hNf hK'', hH, hHi, hHr⟩
 
 /-- **One half-space chart step keeps the covered region.** Let `f` be an injective `Cⁿ` star
-immersion of a complex with finitely many vertices into a Hausdorff manifold modelled on a closed
-half-space. Let `P` be a finite polyhedron in the chart target, and `U` a bounded
+immersion of a complex with finitely many vertices into a Hausdorff manifold whose model range is
+`{y | c ≤ ℓ y}` for a continuous linear functional `ℓ`. The functional may be zero, in which
+case the model range is the whole space and `M` has no boundary. Let `P` be a finite polyhedron
+in the chart target, and `U` a bounded
 open neighbourhood of it whose closure, within the model range, lies in the chart target. If
 every closed simplex meeting the inverse chart image of `U` is mapped into the chart source,
 and `f` sends the closed carrier simplex of each point mapped into the boundary over `U` to the
