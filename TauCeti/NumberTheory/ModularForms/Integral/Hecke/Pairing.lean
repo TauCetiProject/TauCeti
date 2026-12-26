@@ -162,7 +162,7 @@ theorem firstCoefficientHeckePairingDefinedOver_mul (S T : charDefinedOverHeckeA
 
 variable {K k χ} in
 /-- A form `f` of character `χ` defined over `K` with `a₁(T_n f) = 0` for all `n ≥ 1` is zero. -/
-private theorem eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero
+theorem eq_zero_of_forall_firstCoefficient_heckeTCharDefinedOver_eq_zero
     {f : charDefinedOver K k χ}
     (hf : ∀ n : ℕ+, qExpansionCoeffCharDefinedOverₗ 1 (heckeTCharDefinedOver K k χ n f) = 0) :
     f = 0 := by
@@ -177,7 +177,7 @@ of forms of character `χ` defined over `K` are dual to each other under `(T, f)
 instance isPerfPair_firstCoefficientHeckePairingDefinedOver :
     (firstCoefficientHeckePairingDefinedOver K k χ).IsPerfPair :=
   (charDefinedOverHeckeAlgebra K k χ).isPerfPair_val_compr₂ fun _ hf ↦
-    eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero fun n ↦
+    eq_zero_of_forall_firstCoefficient_heckeTCharDefinedOver_eq_zero fun n ↦
       hf ⟨_, heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n⟩
 
 /-- **The `T_n` span the Hecke algebra over `K`.** The operators `T_n` for `n ≥ 1`, which generate
@@ -189,7 +189,8 @@ theorem span_range_heckeTCharDefinedOver :
   (charDefinedOverHeckeAlgebra K k χ).span_eq_toSubmodule_of_forall_eq_zero
     (Set.range_subset_iff.mpr fun n ↦
       heckeTCharDefinedOver_mem_charDefinedOverHeckeAlgebra K k χ n)
-    fun _ hf ↦ eq_zero_of_forall_qExpansionCoeffCharDefinedOverₗ_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
+    fun _ hf ↦
+      eq_zero_of_forall_firstCoefficient_heckeTCharDefinedOver_eq_zero fun n ↦ hf _ ⟨n, rfl⟩
 
 /-- If `χ` takes its values in `K`, the dimension over `K` of the Hecke algebra over `K` is the
 dimension over `ℂ` of the complex Hecke algebra of `S_k(N, χ)`. -/
