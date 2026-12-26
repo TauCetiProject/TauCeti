@@ -79,13 +79,13 @@ theorem frobenius_liftConstants [PerfectRing k p] (h : A →+* A) (f : Wk →+* 
   simp only [RingHom.comp_apply, _root_.WittVector.FractionRing.frobenius_algebraMap,
     liftConstants_algebraMap]
 
-/-- A map to a nontrivial ring where p is regular ensures the lift is injective. -/
-theorem liftConstants_injective {R : Type*} [CommRing R] [Nontrivial R]
-    (f : Wk →+* A) (θ : A →+* R) (hp : IsRegular (p : R)) :
+/-- The coefficient field embeds whenever p is not nilpotent in the target ring. -/
+theorem liftConstants_injective (f : Wk →+* A) (hp : ¬IsNilpotent (p : A)) :
     Function.Injective (liftConstants p f) := by
-  have : Nontrivial (L R) :=
-    (IsLocalization.injective _ (Submonoid.powers_le.mpr hp.mem_nonZeroDivisors)).nontrivial
-  have : Nontrivial (L A) := (Localization.awayNatCastMap p θ).domain_nontrivial
+  have : Nontrivial (L A) := by
+    rw [← not_subsingleton_iff_nontrivial, IsLocalization.subsingleton_iff
+      (M := Submonoid.powers (p : A))]
+    exact hp
   exact (liftConstants p f).injective
 
 end TauCeti.WittVector.FractionRing

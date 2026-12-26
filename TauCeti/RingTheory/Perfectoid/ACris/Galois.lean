@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.Perfectoid.ACris.Constants
 public import TauCeti.RingTheory.Perfectoid.ACris.Ideal
 public import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
-public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
+public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 /-!
@@ -30,13 +30,8 @@ Both rational actions are packaged as monoid homomorphisms to ring endomorphisms
 and as `ℚ_p`-linear actions. On the canonical carrier these are `BCrisPlus.galoisRingEnd`,
 `BCrisPlus.mulSemiringAction` and `BCrisPlus.smulCommClass_padic`.
 The generator need not be fixed. Fontaine's augmentation is equivariant on the
-integral ring.
+integral and rational rings.
 
-For a group acting on a domain, the integral and rational actions on the principal
-presentations scale the image of the Tate logarithm by the cyclotomic character, as proved in
-`ACris.Principal.galoisAction_tateLogarithm` and
-`BCrisPlus.Principal.galoisAction_rationalTateLogarithm`.
-This applies to the integers of a completed algebraic closure.
 In particular, `TauCeti.PadicComplexInt.galoisAction_bCrisPlusPeriod` gives the
 action on the period `t = log[ε]` of a primitive system of roots of unity over ℂₚ.
 
@@ -57,7 +52,7 @@ variable {p : ℕ} [Fact p.Prime]
   [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
   {ξ : _root_.WittVector p (PreTilt O p)} {η : _root_.WittVector p (PreTilt R p)}
   (hξ : RingHom.ker (_root_.WittVector.fontaineTheta O p) = Ideal.span {ξ})
-  {G H : Type*} [Monoid G] [Monoid H] [MulSemiringAction G O] [MulSemiringAction H R]
+  {G : Type*} [Monoid G] [MulSemiringAction G O]
 
 local notation "ρ" => _root_.MulSemiringAction.toRingHom G O
 
@@ -100,18 +95,6 @@ theorem continuous_galoisAction (g : G) :
   rw [funext (galoisAction_apply hξ g)]
   exact continuous_map p hξ hξ _
 
-/-- Equivariance of a map of untilts passes to the integral crystalline rings.
-The acting monoids may differ, as in restriction to a subgroup. -/
-theorem map_galoisAction
-    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : ACris.Principal p ξ) :
-    map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
-  have h : f.comp (ρ g) = (_root_.MulSemiringAction.toRingHom H R k).comp f := RingHom.ext hf
-  have e := congrArg (map p hξ hη) h
-  rw [map_comp p hξ hξ hη, map_comp p hξ hη hη] at e
-  rw [galoisAction_apply, galoisAction_apply]
-  exact DFunLike.congr_fun e a
-
 end ACris.Principal
 
 namespace BCrisPlus.Principal
@@ -132,19 +115,6 @@ theorem galoisAction_algebraMap (g : G) (a : ACris.Principal p ξ) :
       algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ)
         (ACris.Principal.galoisAction hξ g a) := by
   rw [galoisAction_apply, ACris.Principal.galoisAction_apply, map_algebraMap]
-
-/-- Equivariance of a map of untilts passes to the rational crystalline plus rings.
-The acting monoids may differ, as in restriction to a subgroup. -/
-theorem map_galoisAction
-    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
-    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : BCrisPlus.Principal p ξ) :
-    map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
-  rw [galoisAction_apply, galoisAction_apply]
-  simp only [map_def]
-  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
-  refine RingHom.ext fun x ↦ ?_
-  simpa only [ACris.Principal.galoisAction_apply, RingHom.comp_apply] using
-    ACris.Principal.map_galoisAction hξ hη f g k hf x
 
 /-- The rational action commutes with the localization of Witt Frobenius. -/
 theorem galoisAction_wittFrobenius (g : G) (a : BCrisPlus.Principal p ξ) :
@@ -283,6 +253,28 @@ theorem galoisAction_unramifiedConstants (g : G) (hg : ∀ x, g • ι x = ι x)
 
 end Constants
 
+namespace Principal
+
+variable {p : ℕ} [Fact p.Prime]
+  {O R : Type*} [CommRing O] [CommRing R]
+  [Fact ¬IsUnit (p : O)] [IsAdicComplete (Ideal.span {(p : O)}) O]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
+  {ξ : _root_.WittVector p (PreTilt O p)} {η : _root_.WittVector p (PreTilt R p)}
+  (hξ : RingHom.ker (_root_.WittVector.fontaineTheta O p) = Ideal.span {ξ})
+  {G H : Type*} [Monoid G] [Monoid H] [MulSemiringAction G O] [MulSemiringAction H R]
+
+/-- Equivariance of a map of untilts passes to the integral crystalline rings.
+The acting monoids may differ, as in restriction to a subgroup. -/
+theorem map_galoisAction
+    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
+    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : ACris.Principal p ξ) :
+    map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
+  obtain ⟨x, rfl⟩ := (ACris.presentation p hξ).surjective a
+  rw [← ACris.presentation_galoisAction, ← ACris.presentation_map,
+    ← ACris.presentation_map, ← ACris.presentation_galoisAction, ACris.map_galoisAction p f g k hf]
+
+end Principal
+
 end TauCeti.Perfectoid.ACris
 
 namespace TauCeti.Perfectoid.BCrisPlus
@@ -302,6 +294,12 @@ def galoisAction : G →* (BCrisPlus p R →ₐ[ℚ_[p]] BCrisPlus p R) :=
 theorem galoisAction_apply (g : G) (x : BCrisPlus p R) :
     galoisAction p R g x = map p (ρ g) x :=
   TauCeti.MulSemiringAction.mapAlgEnd_apply_apply ..
+
+/-- The rational augmentation intertwines the action with its localization on the untilt. -/
+@[simp]
+theorem theta_galoisAction (hp : IsRegular (p : R)) (g : G) (x : BCrisPlus p R) :
+    theta p hp (galoisAction p R g x) = Localization.awayNatCastMap p (ρ g) (theta p hp x) := by
+  rw [galoisAction_apply, theta_map p hp hp]
 
 @[simp]
 theorem galoisAction_algebraMap (g : G) (x : ACris p R) :
@@ -367,51 +365,30 @@ theorem smulCommClass_padic :
   letI := mulSemiringAction (G := G) p R
   ⟨fun g c x ↦ by rw [smul_def, smul_def, map_smul]⟩
 
-end TauCeti.Perfectoid.BCrisPlus
+namespace Principal
 
-namespace TauCeti.Perfectoid
-
-open scoped ACris TensorProduct
-
-variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O]
+variable {p : ℕ} [Fact p.Prime]
+  {O R : Type*} [CommRing O] [CommRing R]
   [Fact ¬IsUnit (p : O)] [IsAdicComplete (Ideal.span {(p : O)}) O]
-  {ξ : _root_.WittVector p (PreTilt O p)}
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (Ideal.span {(p : R)}) R]
+  {ξ : _root_.WittVector p (PreTilt O p)} {η : _root_.WittVector p (PreTilt R p)}
   (hξ : RingHom.ker (_root_.WittVector.fontaineTheta O p) = Ideal.span {ξ})
-  {G : Type*} [Group G] [MulSemiringAction G O]
+  {G H : Type*} [Monoid G] [Monoid H] [MulSemiringAction G O] [MulSemiringAction H R]
 
-local notation "σ" => _root_.MulSemiringAction.toRingEquiv G O
+/-- Equivariance of a map of untilts passes to the rational crystalline plus rings.
+The acting monoids may differ, as in restriction to a subgroup. -/
+theorem map_galoisAction
+    (hη : RingHom.ker (_root_.WittVector.fontaineTheta R p) = Ideal.span {η})
+    (f : O →+* R) (g : G) (k : H) (hf : ∀ x, f (g • x) = k • f x) (a : BCrisPlus.Principal p ξ) :
+    map p hξ hη f (galoisAction hξ g a) = galoisAction hη k (map p hξ hη f a) := by
+  obtain ⟨x, rfl⟩ := (BCrisPlus.presentation p hξ).surjective a
+  rw [← BCrisPlus.presentation_galoisAction, ← BCrisPlus.presentation_map,
+    ← BCrisPlus.presentation_map, ← BCrisPlus.presentation_galoisAction,
+    BCrisPlus.map_galoisAction p f g k hf]
 
-namespace ACris.Principal
+end Principal
 
-/-- The integral Tate logarithm transforms by the cyclotomic character on every
-compatible system of roots of unity. -/
-@[simp]
-theorem galoisAction_tateLogarithm (g : G)
-    (x : TateModule p (Additive Oˣ)) :
-    galoisAction hξ g (tateLogarithm p hξ x) =
-      (cyclotomicCharacter O p (σ g)).val • tateLogarithm p hξ x := by
-  rw [galoisAction_apply, MulSemiringAction.toRingHom_eq_toRingEquiv, map_tateLogarithm,
-    RingHom.toMonoidHom_eq_coe, (σ g).tateModuleMap_eq_smul, map_smul]
-
-end ACris.Principal
-
-namespace BCrisPlus.Principal
-
-/-- The plus action scales the rational Tate logarithm by the cyclotomic character. -/
-@[simp]
-theorem galoisAction_rationalTateLogarithm (g : G)
-    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Oˣ)) :
-    galoisAction hξ g (rationalTateLogarithm p hξ x) =
-      (cyclotomicCharacter O p (σ g)).val •
-        rationalTateLogarithm p hξ x := by
-  rw [galoisAction_apply, MulSemiringAction.toRingHom_eq_toRingEquiv, map_rationalTateLogarithm,
-    RingHom.toMonoidHom_eq_coe, (σ g).tateModuleMapLinearMap_eq_smul,
-    LinearMap.baseChange_smul, LinearMap.baseChange_id,
-    LinearMap.smul_apply, LinearMap.id_apply, LinearMap.map_smul_of_tower]
-
-end BCrisPlus.Principal
-
-end TauCeti.Perfectoid
+end TauCeti.Perfectoid.BCrisPlus
 
 namespace TauCeti.PadicComplexInt
 

@@ -154,17 +154,26 @@ theorem galoisAction_tateLogarithm {G : Type*} [Monoid G] [MulSemiringAction G O
         (Units.map (_root_.MulSemiringAction.toRingHom G O g).toMonoidHom).toAdditive x) := by
   rw [galoisAction_apply, map_tateLogarithm]
 
-/-- On the integers of ℂₚ the integral Tate logarithm transforms by the cyclotomic character. -/
+/-- On a domain the group action scales the integral Tate logarithm by the
+cyclotomic character. -/
 @[simp]
-theorem galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul
+theorem galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul [IsDomain O]
+    {G : Type*} [Group G] [MulSemiringAction G O] (g : G) (x : T) :
+    galoisAction p O g (tateLogarithm p O x) =
+      (cyclotomicCharacter O p (_root_.MulSemiringAction.toRingEquiv G O g)).val •
+        tateLogarithm p O x := by
+  rw [galoisAction_tateLogarithm, MulSemiringAction.toRingHom_eq_toRingEquiv,
+    RingHom.toMonoidHom_eq_coe, RingEquiv.tateModuleMap_eq_smul, map_smul]
+
+/-- On the integers of ℂₚ the integral Tate logarithm transforms by the cyclotomic character. -/
+theorem galoisAction_tateLogarithm_padicComplexInt
     {K : Type*} [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
     [IsScalarTower ℚ_[p] K (PadicAlgCl p)] (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
     (x : TateModule p (Additive 𝓞_ℂ_[p]ˣ)) :
     galoisAction p 𝓞_ℂ_[p] g (tateLogarithm p 𝓞_ℂ_[p] x) =
       (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p 𝓞_ℂ_[p] x := by
-  rw [galoisAction_tateLogarithm, MulSemiringAction.toRingHom_eq_toRingEquiv,
-    RingHom.toMonoidHom_eq_coe, RingEquiv.tateModuleMap_eq_smul,
-    PadicComplex.cyclotomicCharacter_integer, map_smul]
+  rw [galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul,
+    PadicComplex.cyclotomicCharacter_integer]
 
 /-- Every generator identifies the integral Tate map with the principal one. -/
 @[simp]
@@ -173,15 +182,6 @@ theorem presentation_tateLogarithm (hξ : kerθ = span {ξ}) (x : T) :
   obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
   rw [tateLogarithm_tateModuleEquiv, presentation_logTeichmuller,
     Perfectoid.tateLogarithm_tateModuleEquiv]
-
-/-- Over a domain with principal Fontaine kernel the integral Tate logarithm is injective. -/
-theorem tateLogarithm_injective [IsDomain O] (h : (kerθ).IsPrincipal) :
-    Function.Injective (tateLogarithm p O) := by
-  obtain ⟨g, hg⟩ := h.principal
-  rw [submodule_span_eq] at hg
-  intro x y hxy
-  apply Perfectoid.tateLogarithm_injective p hg
-  rw [← presentation_tateLogarithm p hg, ← presentation_tateLogarithm p hg, hxy]
 
 /-- Witt Frobenius sends the logarithm of a system of roots to that of its
 termwise `p`-th power, even without assuming the kernel is principal. -/
@@ -206,3 +206,33 @@ theorem wittFrobenius_tateLogarithm (x : T) :
     map_nsmul, nsmul_eq_mul]
 
 end TauCeti.Perfectoid.ACris
+
+namespace TauCeti.Perfectoid
+
+open scoped ACris
+
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [IsDomain O]
+  [Fact ¬IsUnit (p : O)] [IsAdicComplete (Ideal.span {(p : O)}) O]
+  {ξ : _root_.WittVector p (PreTilt O p)}
+  (hξ : RingHom.ker (_root_.WittVector.fontaineTheta O p) = Ideal.span {ξ})
+  {G : Type*} [Group G] [MulSemiringAction G O]
+
+local notation "σ" => _root_.MulSemiringAction.toRingEquiv G O
+
+namespace ACris.Principal
+
+/-- The integral Tate logarithm transforms by the cyclotomic character on every
+compatible system of roots of unity. -/
+@[simp]
+theorem galoisAction_tateLogarithm (g : G)
+    (x : TateModule p (Additive Oˣ)) :
+    galoisAction hξ g (Perfectoid.tateLogarithm p hξ x) =
+      (cyclotomicCharacter O p (σ g)).val • Perfectoid.tateLogarithm p hξ x := by
+  have h := congrArg (ACris.presentation p hξ)
+    (ACris.galoisAction_tateLogarithm_eq_cyclotomicCharacter_smul p g x)
+  simpa only [ACris.presentation_galoisAction, ACris.presentation_tateLogarithm,
+    Algebra.smul_def, map_mul, ACris.presentation_algebraMap_padicInt] using h
+
+end ACris.Principal
+
+end TauCeti.Perfectoid

@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
+public import TauCeti.RingTheory.Perfectoid.ACris.IntegralLogarithm
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.TateModule
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.Perfectoid.AMax.CyclotomicLogarithm
@@ -14,8 +14,8 @@ import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 /-!
 # The rational Tate logarithm in crystalline plus periods
 
-The integral and rational logarithms commute with maps of untilts. In particular,
-isomorphisms preserve the nonzero elements of the image of the rational Tate logarithm.
+The integral and rational logarithms commute with maps of untilts. The rational
+naturality law is proved in `TauCeti.RingTheory.Perfectoid.ACris.RationalLogarithm`.
 
 Over a domain, the image of the rationalization of `tateLogarithm` is the span of the
 logarithm of any primitive root system `ε`. This span is one-dimensional if `xi p ε`
@@ -50,17 +50,16 @@ variable {R : Type*} [CommRing R] [Fact ¬IsUnit (p : R)]
 /-- The integral Tate logarithm is natural for maps of untilts. -/
 @[simp]
 theorem ACris.Principal.map_tateLogarithm (x : T) :
-    ACris.Principal.map p hξ hζ f (tateLogarithm p hξ x) =
-      tateLogarithm p hζ (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
-  obtain ⟨y, rfl⟩ := (tateModuleEquiv O p).surjective x
-  rw [f.map_tateModuleEquiv, tateLogarithm_tateModuleEquiv, tateLogarithm_tateModuleEquiv,
-    ACris.Principal.map_def, map_logTeichmuller p hξ hζ]
-  simp only [toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]
+    ACris.Principal.map p hξ hζ f (Perfectoid.tateLogarithm p hξ x) =
+      Perfectoid.tateLogarithm p hζ (TateModule.map (Units.map f.toMonoidHom).toAdditive x) := by
+  rw [← ACris.presentation_tateLogarithm, ← ACris.presentation_map,
+    ACris.map_tateLogarithm, ACris.presentation_tateLogarithm]
 
 /-- Changing the generator of the Fontaine kernel preserves the integral Tate logarithm. -/
 theorem ACris.Principal.map_id_tateLogarithm (hη : RingHom.ker (fontaineTheta O p) = Ideal.span {η})
     (x : T) :
-    ACris.Principal.map p hξ hη (RingHom.id O) (tateLogarithm p hξ x) = tateLogarithm p hη x := by
+    ACris.Principal.map p hξ hη (RingHom.id O) (Perfectoid.tateLogarithm p hξ x) =
+      Perfectoid.tateLogarithm p hη x := by
   simp
 
 /-- The rational Tate logarithm into `BCrisPlus.Principal p ξ`, formed by scalar extension. -/
@@ -73,32 +72,6 @@ theorem rationalTateLogarithm_tmul (a : ℚ_[p]) (x : T) :
     rationalTateLogarithm p hξ (a ⊗ₜ x) =
       a • algebraMap (ACris.Principal p ξ) (BCrisPlus.Principal p ξ) (tateLogarithm p hξ x) := by
   simp [rationalTateLogarithm]
-
-/-- On rational Tate periods the crystalline map acts by scalar extension of the
-levelwise map on roots of unity. -/
-@[simp]
-theorem BCrisPlus.Principal.map_rationalTateLogarithm (x : ℚ_[p] ⊗[ℤ_[p]] T) :
-    BCrisPlus.Principal.map p hξ hζ f (rationalTateLogarithm p hξ x) =
-      rationalTateLogarithm p hζ
-        ((TateModule.mapLinearMap (Units.map f.toMonoidHom).toAdditive).baseChange ℚ_[p] x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x => simp [Algebra.smul_def]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- An isomorphism of untilts sends nonzero elements of the range of the rational Tate
-logarithm to nonzero elements of the corresponding range in the target. -/
-theorem BCrisPlus.Principal.mapsTo_nonzero_rationalTateLogarithm (e : O ≃+* R) :
-    Set.MapsTo (BCrisPlus.Principal.map p hξ hζ e.toRingHom)
-      {x | x ∈ LinearMap.range (rationalTateLogarithm p hξ) ∧ x ≠ 0}
-      {y | y ∈ LinearMap.range (rationalTateLogarithm p hζ) ∧ y ≠ 0} := by
-  rintro _ ⟨⟨x, rfl⟩, hx⟩
-  refine ⟨⟨_, (BCrisPlus.Principal.map_rationalTateLogarithm p hξ hζ e.toRingHom x).symm⟩, ?_⟩
-  intro h
-  apply hx
-  have he := congrArg (BCrisPlus.Principal.map p hζ hξ e.symm.toRingHom) h
-  rwa [← RingHom.comp_apply, ← BCrisPlus.Principal.map_comp,
-    RingEquiv.symm_toRingHom_comp_toRingHom,
-    BCrisPlus.Principal.map_id, RingHom.id_apply, map_zero] at he
 
 variable [IsDomain O] {ε : PreTilt O p} (hε : PreTilt.IsPrimitiveRootSystem ε)
 
@@ -156,5 +129,18 @@ theorem tateLogarithm_injective : Function.Injective (tateLogarithm p hξ) := by
       (hinj.restrict_scalars' ℤ_[p])
   · have := subsingleton_tateModule_of_not_exists_isPrimitiveRootSystem he
     exact fun _ _ _ ↦ Subsingleton.elim _ _
+
+namespace ACris
+
+/-- Over a domain with principal Fontaine kernel the integral Tate logarithm is injective. -/
+theorem tateLogarithm_injective (h : (RingHom.ker (fontaineTheta O p)).IsPrincipal) :
+    Function.Injective (tateLogarithm p O) := by
+  obtain ⟨g, hg⟩ := h.principal
+  rw [Ideal.submodule_span_eq] at hg
+  intro x y hxy
+  apply Perfectoid.tateLogarithm_injective p hg
+  rw [← presentation_tateLogarithm p hg, ← presentation_tateLogarithm p hg, hxy]
+
+end ACris
 
 end TauCeti.Perfectoid

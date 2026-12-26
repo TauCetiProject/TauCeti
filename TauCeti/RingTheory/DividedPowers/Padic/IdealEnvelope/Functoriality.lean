@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedAugmentation
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
 import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
@@ -221,38 +222,38 @@ theorem augment_map {U : Type*} [CommRing U] [IsAdicComplete (span {(p : U)}) U]
       fun a ↦ RingHom.congr_fun h a
   exact RingHom.congr_fun he x
 
-/-- For a surjection with principal kernel, the completed augmentation has kernel
-the closure of the extended augmentation ideal. -/
-theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I)
-    {ξ : A} (h : I = span {ξ}) :
+/-- On the algebraic envelope the augmentation kernel consists of positive divided powers
+and their ideal combinations. -/
+theorem ker_augment_comp_algebraMap (hker : RingHom.ker f = I) :
+    RingHom.ker ((augment p f hker.ge hp).comp (algebraMap D Dhat)) = augmentationIdeal p I := by
+  apply le_antisymm _ (fun _ hy ↦
+    augment_algebraMap_eq_zero_of_mem_augmentationIdeal p f hker.ge hp hy)
+  intro y hy
+  obtain ⟨a, ha⟩ := exists_sub_algebraMap_mem_augmentationIdeal p I y
+  have hz := augment_algebraMap_eq_zero_of_mem_augmentationIdeal p f hker.ge hp ha
+  change augment p f hker.ge hp (algebraMap D Dhat y) = 0 at hy
+  rw [map_sub, map_sub, hy, ← IsScalarTower.algebraMap_apply, augment_algebraMap,
+    zero_sub, neg_eq_zero] at hz
+  have hm := algebraMap_mem_augmentationIdeal p I (hker ▸ RingHom.mem_ker.mpr hz)
+  simpa using add_mem ha hm
+
+/-- For a surjection the completed augmentation has kernel the closure of the extended
+augmentation ideal. -/
+theorem ker_augment (hs : Function.Surjective f) (hker : RingHom.ker f = I) :
     RingHom.ker (augment p f hker.ge hp) =
       ((augmentationIdeal p I).map (algebraMap D Dhat)).topologicalClosure := by
-  let e : Dhat ≃ₜ periodPDEnvelopeCompletion p A ξ :=
-    ⟨(presentation p h).toEquiv, continuous_presentation p h, continuous_presentation_symm p h⟩
-  let u := (periodPDEnvelopeOfIdeal.presentation p h).toRingHom
-  have he : (presentation p h).toRingHom.comp (algebraMap D Dhat) =
-      (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ)).comp u :=
-    RingHom.ext (presentation_algebraMap p h)
-  have hm : (((augmentationIdeal p I).map (algebraMap D Dhat)).map (presentation p h).toRingHom) =
-      (periodPDEnvelope.xiIdeal p A ξ).map
-        (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ)) := by
-    rw [Ideal.map_map, he, ← Ideal.map_map, ← map_presentation_augmentationIdeal p I h]
-    rfl
-  have hi : e '' (↑((augmentationIdeal p I).map (algebraMap D Dhat)) : Set Dhat) =
-      ↑((periodPDEnvelope.xiIdeal p A ξ).map
-        (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ))) := by
-    rw [← hm]
-    exact (Ideal.map_eq_image_of_surjective (presentation p h).toRingHom
-      (presentation p h).surjective).symm
-  ext x
-  rw [RingHom.mem_ker, ← augment_presentation p f hker.ge hp h, ← RingHom.mem_ker,
-    f.ker_augmentPeriodPDEnvelopeCompletion _ hp hs (hker.trans h)]
-  -- Membership in an ideal closure reduces to closure of the underlying additive submonoid.
-  -- Spell out the ideal carriers so the image equality above rewrites directly.
-  change e x ∈ closure (↑((periodPDEnvelope.xiIdeal p A ξ).map
-    (algebraMap (periodPDEnvelope p A ξ) (periodPDEnvelopeCompletion p A ξ))) : Set _) ↔
-    x ∈ closure (↑((augmentationIdeal p I).map (algebraMap D Dhat)) : Set _)
-  rw [← hi, ← e.image_closure, e.injective.mem_set_image]
+  let u := (augment p f hker.ge hp).comp (algebraMap D Dhat)
+  have : IsHausdorff ((span {(p : D)}).map u) T := by
+    rw [Ideal.map_span_natCast]
+    infer_instance
+  rw [← ker_augment_comp_algebraMap p f hp hker]
+  refine AdicCompletion.ker_eq_topologicalClosure_map (Submodule.fg_span_singleton (p : D))
+    ?_ _ u rfl ?_
+  · rw [Ideal.map_span_natCast]
+    exact isAdic p I
+  · intro t
+    obtain ⟨a, rfl⟩ := hs t
+    exact ⟨algebraMap A D a, by simp [u, ← IsScalarTower.algebraMap_apply]⟩
 
 end Augmentation
 

@@ -55,7 +55,7 @@ theorem closure_nonzero_rationalTateLogarithm_le_comap_nonZeroDivisors :
     Submonoid.closure periods ≤ (nonZeroDivisors (BMaxPlus p ε)).comap comparison := by
   apply Submonoid.closure_le.mpr
   rintro x ⟨hx, hne⟩
-  rw [range_rationalTateLogarithm p hξ hε, Submodule.mem_span_singleton] at hx
+  rw [Perfectoid.range_rationalTateLogarithm p hξ hε, Submodule.mem_span_singleton] at hx
   obtain ⟨a, rfl⟩ := hx
   have ha : a ≠ 0 := fun h ↦ hne (by rw [h, zero_smul])
   rw [SetLike.mem_coe, Submonoid.mem_comap, Algebra.smul_def, map_mul]

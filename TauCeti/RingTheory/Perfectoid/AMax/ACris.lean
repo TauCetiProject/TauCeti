@@ -769,6 +769,31 @@ theorem BCrisPlus.toBMaxPlus_map (x : BCrisPlus p R) :
     (RingHom.ext fun a ↦ by simp only [RingHom.comp_apply, BCrisPlus.map_algebraMap,
       BCrisPlus.toBMaxPlus_algebraMap, BMaxPlus.map_algebraMap, ACris.toAMax_map p he he'])
 
+/-- The integral Frobenius factorization is natural in the untilt and chart. -/
+theorem frobeniusToACris_map (x : AMax p e) :
+    frobeniusToACris p he' (AMax.map (WittVector.map (PreTilt.map p f))
+      (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f) x) =
+      ACris.map p f (frobeniusToACris p he x) := by
+  refine RingHom.congr_fun
+    (f := (frobeniusToACris p he').comp (AMax.map (WittVector.map (PreTilt.map p f))
+      (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f)))
+    (g := (ACris.map p f).comp (frobeniusToACris p he)) ?_ x
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway (AMaxPre p e) p
+    (periodPDEnvelopeOfIdeal.Completion.isSMulRegular_natCast p (RingHom.ker (fontaineTheta T p)))
+  intro a
+  rw [← (ACris.toAMax p he).commutes, RingHom.comp_apply, RingHom.comp_apply,
+    ← ACris.toAMax_map p he he', frobeniusToACris_toAMax, frobeniusToACris_toAMax,
+    ACris.map_wittFrobenius]
+
+/-- The rational Frobenius factorization is natural in the untilt and chart. -/
+theorem frobeniusToBCrisPlus_map (x : BMaxPlus p e) :
+    frobeniusToBCrisPlus p he' (BMaxPlus.map (WittVector.map (PreTilt.map p f))
+      (map_xi_mem_span_pair p (PreTilt.fontaineTheta_xi_eq_zero_of_ker he) he' f) x) =
+      BCrisPlus.map p f (frobeniusToBCrisPlus p he x) := by
+  rw [frobeniusToBCrisPlus, frobeniusToBCrisPlus, BMaxPlus.map_def, BCrisPlus.map_def]
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  exact RingHom.ext (frobeniusToACris_map p he he' f)
+
 end ChartNaturality
 
 end TauCeti.Perfectoid

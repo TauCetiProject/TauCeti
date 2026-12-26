@@ -472,4 +472,51 @@ theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
     Function.Surjective (algebraMap R (AdicCompletion I R)) :=
   (algebraMap_surjective_iff I).mpr ‹_›
 
+section
+
+local notation "C" => AdicCompletion I R
+
+open Topology in
+/-- If the restriction of a map from the completion is surjective and the target is
+separated for the image ideal, its kernel is the closure of the extended kernel. -/
+theorem ker_eq_topologicalClosure_map [TopologicalSpace C] [IsTopologicalRing C]
+    (fg : I.FG) (ht : IsAdic (I.map (algebraMap R C))) {B : Type*} [CommRing B]
+    (g : C →+* B) (f : R →+* B) (he : g.comp (algebraMap R C) = f)
+    (hs : Function.Surjective f) [IsHausdorff (I.map f) B] :
+    RingHom.ker g = ((RingHom.ker f).map (algebraMap R C)).topologicalClosure := by
+  have hm (n : ℕ) : ((I.map (algebraMap R C)) ^ n).map g = (I ^ n).map f := by
+    rw [Ideal.map_pow, Ideal.map_map, he, Ideal.map_pow]
+  have hl : (RingHom.ker f).map (algebraMap R C) ≤ RingHom.ker g := by
+    rw [Ideal.map_le_iff_le_comap, ← he]
+    exact le_rfl
+  ext x
+  change g x = 0 ↔ x ∈ closure (↑((RingHom.ker f).map (algebraMap R C)) : Set C)
+  rw [mem_closure_iff_nhds_basis (ht.hasBasis_nhds x)]
+  constructor
+  · intro hx n _
+    obtain ⟨d, hd⟩ := exists_sub_algebraMap_mem_map_pow fg n x
+    rw [Ideal.map_pow] at hd
+    have h : f d ∈ (I ^ n).map f := by
+      rw [← hm]
+      simpa [hx, ← RingHom.comp_apply, he] using neg_mem (Ideal.mem_map_of_mem g hd)
+    obtain ⟨e, he', heq⟩ := Ideal.mem_image_of_mem_map_of_surjective f hs h
+    have hk : d - e ∈ RingHom.ker f := by simp [heq]
+    have he'' := Ideal.mem_map_of_mem (algebraMap R C) he'
+    rw [Ideal.map_pow] at he''
+    refine ⟨_, Ideal.mem_map_of_mem _ hk, _, neg_mem (add_mem hd he''), ?_⟩
+    rw [map_sub]
+    abel_nf
+  · intro hx
+    apply IsHausdorff.haus' (I := I.map f)
+    intro n
+    obtain ⟨y, hy, d, hd, heq⟩ := hx n trivial
+    have hxy : x - y ∈ (I.map (algebraMap R C)) ^ n := by
+      rw [← heq]
+      simpa using neg_mem hd
+    have h := Ideal.mem_map_of_mem g hxy
+    rw [hm, Ideal.map_pow] at h
+    simpa [SModEq.sub_mem, RingHom.mem_ker.mp (hl hy)] using h
+
+end
+
 end AdicCompletion

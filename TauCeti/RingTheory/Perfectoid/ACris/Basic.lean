@@ -494,25 +494,22 @@ theorem theta_surjective (hp : IsRegular (p : R)) (hs : Function.Surjective (θ 
 local notation "J₀" => Ideal.map (algebraMap (Env R) (ACris p R))
   (periodPDEnvelopeOfIdeal.augmentationIdeal p (fontaineKernel R))
 
-/-- For surjective Fontaine theta with principal kernel, crystalline theta has kernel
+/-- For surjective Fontaine theta, crystalline theta has kernel
 the closure of the extended augmentation ideal. -/
-theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
-    (h : (fontaineKernel R).IsPrincipal) :
-    RingHom.ker (theta p hp) = (J₀).topologicalClosure := by
-  obtain ⟨ξ, hξ⟩ := h.principal
-  rw [Ideal.submodule_span_eq] at hξ
-  exact periodPDEnvelopeOfIdeal.Completion.ker_augment p (θ R) hp hs rfl hξ
+theorem ker_theta (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R)) :
+    RingHom.ker (theta p hp) = (J₀).topologicalClosure :=
+  periodPDEnvelopeOfIdeal.Completion.ker_augment p (θ R) hp hs rfl
 
 /-- The quotient by the closed augmentation ideal recovers the untilt. -/
-def quotientThetaEquiv (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
-    (h : (fontaineKernel R).IsPrincipal) : (ACris p R ⧸ (J₀).topologicalClosure) ≃+* R :=
-  (Ideal.quotEquivOfEq (ker_theta p hp hs h).symm).trans
+def quotientThetaEquiv (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R)) :
+    (ACris p R ⧸ (J₀).topologicalClosure) ≃+* R :=
+  (Ideal.quotEquivOfEq (ker_theta p hp hs).symm).trans
     (RingHom.quotientKerEquivOfSurjective (theta_surjective p hp hs))
 
 @[simp]
 theorem quotientThetaEquiv_mk (hp : IsRegular (p : R)) (hs : Function.Surjective (θ R))
-    (h : (fontaineKernel R).IsPrincipal) (x : ACris p R) :
-    quotientThetaEquiv p hp hs h (Ideal.Quotient.mk _ x) = theta p hp x := by
+    (x : ACris p R) :
+    quotientThetaEquiv p hp hs (Ideal.Quotient.mk _ x) = theta p hp x := by
   simp [quotientThetaEquiv]
 
 /-- The canonical augmentation agrees with every principal presentation. -/
@@ -646,6 +643,14 @@ theorem theta_algebraMap (hp : IsRegular (p : R)) (x : ACris p R) :
     theta p hp (algebraMap (ACris p R) (BCrisPlus p R) x) =
       algebraMap R _ (ACris.theta p hp x) :=
   Localization.awayNatCastMap_algebraMap p _ x
+
+/-- Rational Fontaine augmentation commutes with maps of untilts. -/
+theorem theta_map (hp : IsRegular (p : R)) (hq : IsRegular (p : S))
+    (f : R →+* S) (x : BCrisPlus p R) :
+    theta p hq (map p f x) = Localization.awayNatCastMap p f (theta p hp x) := by
+  rw [theta, theta, map_def]
+  apply Localization.awayNatCastMap_apply_eq_of_comp_eq
+  exact RingHom.ext (ACris.theta_map p hp hq f)
 
 end BCrisPlus
 

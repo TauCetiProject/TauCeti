@@ -167,6 +167,35 @@ theorem inclusion_dp_mem_augmentationIdeal (x : I) {n : ℕ} (hn : n ≠ 0) :
     inclusion p I x (periodPDEnvelope.dp p A x n) ∈ augmentationIdeal p I :=
   (augmentationIdeal_le_iff p I).mp le_rfl x n hn
 
+/-- Modulo positive divided powers every element comes from the base ring. -/
+theorem exists_sub_algebraMap_mem_augmentationIdeal (y : D) :
+    ∃ a : A, y - algebraMap A D a ∈ augmentationIdeal p I := by
+  let S := ⋃ x : I, Set.range fun n ↦ inclusion p I x (periodPDEnvelope.dp p A x n)
+  have ht : Algebra.adjoin A S = ⊤ := by
+    apply Subalgebra.map_injective (f := (D).val) Subtype.val_injective
+    rw [AlgHom.map_adjoin, Algebra.map_top, Subalgebra.range_val]
+    simp only [S, Set.image_iUnion, ← Set.range_comp, Function.comp_def, Subalgebra.coe_val,
+      coe_inclusion, periodPDEnvelope.coe_dp]
+    exact (periodPDEnvelopeOfIdeal_eq_adjoin p I).symm
+  have hy : y ∈ Algebra.adjoin A S := by rw [ht]; trivial
+  simp only [← Ideal.Quotient.eq]
+  induction hy using Algebra.adjoin_induction with
+  | mem z hz =>
+    obtain ⟨x, n, rfl⟩ := Set.mem_iUnion.mp hz
+    by_cases hn : n = 0
+    · exact ⟨1, by simp [hn]⟩
+    · exact ⟨0, by
+        simpa [Ideal.Quotient.eq_zero_iff_mem] using (inclusion_dp_mem_augmentationIdeal p I x hn)⟩
+  | algebraMap a => exact ⟨a, rfl⟩
+  | add x y _ _ hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    exact ⟨a + b, by rw [map_add, map_add, map_add, ha, hb]⟩
+  | mul x y _ _ hx hy =>
+    obtain ⟨a, ha⟩ := hx
+    obtain ⟨b, hb⟩ := hy
+    exact ⟨a * b, by rw [map_mul, map_mul, map_mul, ha, hb]⟩
+
 /-- The base-compatible ideal `J = J₀ + pD`. -/
 def pdIdeal : Ideal D := augmentationIdeal p I ⊔ span {(p : D)}
 

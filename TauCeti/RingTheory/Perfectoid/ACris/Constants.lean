@@ -208,8 +208,11 @@ theorem unramifiedConstants_injective (hξ : _root_.WittVector.fontaineTheta R p
     (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ξ ι) := by
   have := nontrivial_of_not_isUnit (Fact.out : ¬IsUnit (p : R))
-  exact liftConstants_injective p _
-    ((_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp) hp
+  apply liftConstants_injective p
+  rintro ⟨n, hn⟩
+  apply (hp.pow n).ne_zero
+  simpa using congrArg
+    ((_root_.WittVector.fontaineTheta R p).augmentPeriodPDEnvelopeCompletion hξ hp) hn
 
 end BCrisPlus.Principal
 
@@ -266,7 +269,10 @@ theorem presentation_unramifiedConstants {ξ : _root_.WittVector p (PreTilt R p)
 theorem unramifiedConstants_injective (hp : IsRegular (p : R)) :
     Function.Injective (unramifiedConstants p ι) := by
   have := nontrivial_of_not_isUnit (Fact.out : ¬IsUnit (p : R))
-  exact liftConstants_injective p _ (ACris.theta p hp) hp
+  apply liftConstants_injective p
+  rintro ⟨n, hn⟩
+  apply (hp.pow n).ne_zero
+  simpa using congrArg (ACris.theta p hp) hn
 
 end BCrisPlus
 

@@ -11,7 +11,9 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.BoundedQuotient
+import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.AdicCompletion.Quotient
+import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Regular.Pair
 
 /-!
@@ -241,6 +243,44 @@ theorem toAdicCompletion_algebraMap (hreg : IsWeaklyRegular A [(p : A), ξ])
       algebraMap (Localization.Away (p : A)) _ (x : Localization.Away (p : A)) :=
   AdicCompletion.ext_evalₐ fun n ↦ by
     simp [evalₐ_toAdicCompletion, levelMap_algebraMap]
+
+/-- If the new generator divides the old one, the comparison commutes with every
+map of completed envelopes fixing the base ring. -/
+theorem toAdicCompletion_comp {η : A} (hreg : IsWeaklyRegular A [(p : A), ξ])
+    (hreg' : IsWeaklyRegular A [(p : A), η]) (hd : η ∣ ξ)
+    (hJ : algebraMap A (Localization.Away (p : A)) ξ ∈ J)
+    (hJ' : algebraMap A (Localization.Away (p : A)) η ∈ J)
+    (g : periodPDEnvelopeCompletion p A ξ →ₐ[A] periodPDEnvelopeCompletion p A η) :
+    (toAdicCompletion hreg' hJ').comp g.toRingHom = toAdicCompletion hreg hJ := by
+  refine RingHom.ext fun x ↦ AdicCompletion.ext_evalₐ fun n ↦ ?_
+  let π : (A ⧸ span {ξ ^ n}) →+* A ⧸ span {η ^ n} :=
+    Ideal.Quotient.factor (span_singleton_le_span_singleton.mpr (pow_dvd_pow_of_dvd hd n))
+  have hπ : Ideal.Quotient.mk (span {η ^ n}) η ∣ π (Ideal.Quotient.mk (span {ξ ^ n}) ξ) := by
+    simpa [π] using map_dvd (Ideal.Quotient.mk (span {η ^ n})) hd
+  have h₁ : (π.mapPeriodPDEnvelope (p := p) hπ).comp (toQuotient hreg n) =
+      (toQuotient hreg' n).comp g.toRingHom := by
+    have := isAdicComplete_quotient hreg' n
+    apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway (periodPDEnvelope p A ξ)
+      p (Subalgebra.isSMulRegular_natCast_localizationAway p _)
+    intro a
+    simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes]
+    rw [IsScalarTower.algebraMap_apply A (periodPDEnvelope p A ξ)
+        (periodPDEnvelopeCompletion p A ξ),
+      IsScalarTower.algebraMap_apply A (periodPDEnvelope p A η) (periodPDEnvelopeCompletion p A η)]
+    simp [toQuotient_algebraMap, π]
+  have h₂ : (quotientLocalizationMap hJ' n).comp (Localization.awayNatCastMap p π) =
+      quotientLocalizationMap hJ n := by
+    apply IsLocalization.ringHom_ext (Submonoid.powers (p : A ⧸ span {ξ ^ n}))
+    apply Ideal.Quotient.ringHom_ext
+    ext a
+    simp only [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap, π,
+      Ideal.Quotient.factor_mk, quotientLocalizationMap_algebraMap]
+  rw [RingHom.comp_apply, evalₐ_toAdicCompletion, evalₐ_toAdicCompletion]
+  have h := RingHom.congr_fun h₁ x
+  simp only [RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
+  simp only [levelMap, RingHom.comp_apply, ← h, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    Subalgebra.coe_val, RingHom.coe_mapPeriodPDEnvelope]
+  exact RingHom.congr_fun h₂ _
 
 omit [IsAdicComplete (span {(p : A)}) A] in
 /-- Reduction modulo `ξ ^ n` kills the envelope elements lying in `ξ ^ n A[1/p]`. -/

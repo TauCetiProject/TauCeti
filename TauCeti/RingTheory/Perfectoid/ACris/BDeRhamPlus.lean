@@ -18,7 +18,8 @@ import TauCeti.RingTheory.Perfectoid.BDeRham.QuotientPow
 Let `R` be a `p`-adically complete ring and `ξ ∈ A_inf = W(R♭)` a generator of the kernel of
 Fontaine's map `θ` such that `(p, ξ)` is a weakly regular pair, as for a distinguished generator.
 The comparison `TauCeti.Perfectoid.ACris.toBDeRhamPlus` uses the presentation associated to
-`ξ`. Its principal version `TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus` maps the
+`ξ` and is independent of this choice by `ACris.toBDeRhamPlus_eq`. Its principal
+version `TauCeti.Perfectoid.ACris.Principal.toBDeRhamPlus` maps the
 `p`-adic completion of the divided-power envelope of `ξ` to Mathlib's
 `BDeRhamPlus R p`, the `ker θ[1/p]`-adic completion of `A_inf[1/p]`. It is the specialization of
 `TauCeti.periodPDEnvelopeCompletion.toAdicCompletion`: a divided-power series
@@ -265,6 +266,23 @@ theorem toBDeRhamPlus_apply (x : ACris p R) :
       Principal.toBDeRhamPlus (RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)) hreg
         (presentation p hker x) :=
   (rfl)
+
+/-- The de Rham comparison is independent of the regular generator of Fontaine's kernel. -/
+theorem toBDeRhamPlus_eq {η : _root_.WittVector p (PreTilt R p)}
+    (hker' : RingHom.ker (fontaineTheta R p) = span {η})
+    (hreg' : IsWeaklyRegular (_root_.WittVector p (PreTilt R p))
+      [(p : _root_.WittVector p (PreTilt R p)), η]) :
+    toBDeRhamPlus hker hreg = toBDeRhamPlus hker' hreg' := by
+  have hd : η ∣ ξ := span_singleton_le_span_singleton.mp (hker.symm.trans hker').le
+  let g := ((presentation p hker).symm.trans (presentation p hker')).toAlgHom
+  refine RingHom.ext fun x ↦ ?_
+  rw [toBDeRhamPlus_apply, toBDeRhamPlus_apply]
+  conv_rhs => rw [← (presentation p hker).symm_apply_apply x]
+  exact (RingHom.congr_fun (periodPDEnvelopeCompletion.toAdicCompletion_comp
+    hreg hreg' hd
+    (Principal.algebraMap_mem_ker (RingHom.mem_ker.mp (hker ▸ mem_span_singleton_self ξ)))
+    (Principal.algebraMap_mem_ker (RingHom.mem_ker.mp (hker' ▸ mem_span_singleton_self η))) g)
+    (presentation p hker x)).symm
 
 @[simp]
 theorem toBDeRhamPlus_algebraMap (w : _root_.WittVector p (PreTilt R p)) :
