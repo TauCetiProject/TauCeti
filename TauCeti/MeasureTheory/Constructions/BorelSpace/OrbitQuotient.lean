@@ -53,7 +53,7 @@ it is a Radon measure. -/
 @[to_additive regular_of_isFiniteMeasureOnCompacts_addOrbitRel_quotient /-- On the orbit space of a
 proper additive action, a measure that is finite on compact sets is regular, so it is a Radon
 measure. -/]
-theorem regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient [ProperSMul H X]
+instance regular_of_isFiniteMeasureOnCompacts_orbitRel_quotient [ProperSMul H X]
     (ρ : Measure (orbitRel.Quotient H X)) [IsFiniteMeasureOnCompacts ρ] : ρ.Regular := by
   have h_quot : IsOpenQuotientMap (Quotient.mk (orbitRel H X)) := isOpenQuotientMap_quotientMk
   have : LocallyCompactSpace (orbitRel.Quotient H X) := h_quot.locallyCompactSpace

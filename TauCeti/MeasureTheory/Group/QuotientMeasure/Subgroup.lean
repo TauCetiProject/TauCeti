@@ -49,6 +49,8 @@ invariance of a measure `ρ` on `H \ G` is
 * `Subgroup.ae_integrable_smul_out`, `Subgroup.integrable_integral_smul_out`: for an integrable
   function, the inner integral of the formula exists almost everywhere and is integrable.
 * `Subgroup.smulInvariantMeasure_quotientMeasure`: right invariance.
+* `Subgroup.isMulRightInvariant_orbitUnfold`: conversely, a right invariant measure on `H \ G`
+  unfolds to a right invariant measure on `G`, for any group with a measurable multiplication.
 * `Subgroup.modularCharacter_coe_eq_of_smulInvariantMeasure`,
   `Subgroup.exists_eq_smul_quotientMeasure`: the condition on the modular characters is necessary,
   and the invariant measure is unique up to scaling.
@@ -70,6 +72,17 @@ open MeasureTheory Measure MulAction Set
 open scoped ENNReal NNReal
 
 namespace Subgroup
+
+/-- A right invariant measure on `H \ G` unfolds to a right invariant measure on `G`. -/
+@[to_additive isAddRightInvariant_addOrbitUnfold /-- A right invariant measure on `H \ G` unfolds to
+a right invariant measure on `G`. -/]
+instance isMulRightInvariant_orbitUnfold {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul₂ G] (H : Subgroup G) {ν : Measure H} [ν.IsMulRightInvariant] [SFinite ν]
+    {ρ : Measure (orbitRel.Quotient H G)} [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
+    (ν.orbitUnfold ρ).IsMulRightInvariant := by
+  refine ⟨fun g ↦ ?_⟩
+  simpa only [op_smul_eq_mul] using
+    (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G]
@@ -163,21 +176,7 @@ end Matching
 
 section Invariant
 
-variable {ρ : Measure (orbitRel.Quotient H G)}
-
-omit [LocallyCompactSpace G] [T2Space G] [IsClosed (H : Set G)] [LocallyCompactSpace H]
-  [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] in
-/-- A right invariant measure on `H \ G` unfolds to a right invariant measure on `G`. -/
-@[to_additive isAddRightInvariant_addOrbitUnfold /-- A right invariant measure on `H \ G` unfolds to
-a right invariant measure on `G`. -/]
-instance isMulRightInvariant_orbitUnfold [SFinite ν]
-    [SMulInvariantMeasure Gᵐᵒᵖ (orbitRel.Quotient H G) ρ] :
-    (ν.orbitUnfold ρ).IsMulRightInvariant := by
-  refine ⟨fun g ↦ ?_⟩
-  simpa only [op_smul_eq_mul] using
-    (measurePreserving_smul (MulOpposite.op g) (ν.orbitUnfold ρ)).map_eq
-
-variable [IsFiniteMeasureOnCompacts ρ]
+variable {ρ : Measure (orbitRel.Quotient H G)} [IsFiniteMeasureOnCompacts ρ]
 
 /-- **The condition on the modular characters is necessary.** If `H \ G` has a nonzero right
 invariant measure that is finite on compact sets, then the modular characters of `G` and of `H`
