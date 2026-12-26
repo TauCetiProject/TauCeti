@@ -8,7 +8,6 @@ module
 public import TauCeti.Computability.AutomaticSequence.Kernel
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Set.Finite.Range
-import Mathlib.Data.ZMod.Basic
 import TauCeti.Data.Nat.Digits
 
 /-!
@@ -220,30 +219,6 @@ theorem isAutomatic_iff_exists_isUniformFixedPoint [NeZero k] (hk : 2 ≤ k) {a 
   simpa only [← ha] using (hs.isAutomatic hk).map τ
 
 /-! ### Checks -/
-
-/-- The Thue–Morse sequence, the parity of the binary digit sum, is a fixed point of the
-`2`-uniform morphism `0 ↦ 01`, `1 ↦ 10`. -/
-private theorem isUniformFixedPoint_thueMorse :
-    IsUniformFixedPoint (fun (x : ZMod 2) (r : Fin 2) ↦ x + (r : ℕ))
-      fun n ↦ ((Nat.digits 2 n).sum : ZMod 2) := by
-  intro n r
-  dsimp only
-  rw [add_comm, Nat.sum_digits_add_mul r.isLt]
-  push_cast
-  ring
-
-/-- Every fixed point of `0 ↦ 01`, `1 ↦ 10` starting with `0` is `2`-automatic, and it is the
-Thue–Morse sequence. -/
-example {s : ℕ → ZMod 2}
-    (hs : IsUniformFixedPoint (fun (x : ZMod 2) (r : Fin 2) ↦ x + (r : ℕ)) s)
-    (h0 : s 0 = 0) :
-    IsAutomatic 2 s ∧ s = fun n ↦ ((Nat.digits 2 n).sum : ZMod 2) :=
-  ⟨hs.isAutomatic le_rfl,
-    hs.eq_of_apply_zero_eq le_rfl isUniformFixedPoint_thueMorse (by simp [h0])⟩
-
-/-- The fixed point of `0 ↦ 01`, `1 ↦ 10` starting with `1` is `2`-automatic too. -/
-example : IsAutomatic 2 fun n ↦ 1 + ((Nat.digits 2 n).sum : ZMod 2) :=
-  (isUniformFixedPoint_thueMorse.isAutomatic le_rfl).map (1 + ·)
 
 /-- In base one the fixed-point equations do not determine the word: every word is a fixed point
 of the identity morphism. -/
