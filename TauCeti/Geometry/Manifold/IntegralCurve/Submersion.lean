@@ -21,7 +21,7 @@ remain in that component at every time, even outside the maximal interval.
 
 On a Hausdorff boundaryless C¹ Banach manifold, a C¹ vertical field is therefore complete as
 soon as each nonstationary point lies in a compact fibre component
-(`TauCeti.isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt`).
+(`ContMDiff.isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt`).
 -/
 
 public section
@@ -80,7 +80,7 @@ theorem IsMIntegralCurveOn.mem_connectedComponentIn_of_isSubmersionAt
 /-- For a vector field vertical under a pointwise C¹ submersion, the maximal curve stays in
 the initial connected component of its fibre at every time. Outside its interval of existence
 the selected value is the starting point. -/
-theorem maximalIntegralCurve_mem_connectedComponentIn_of_isSubmersionAt
+theorem TauCeti.maximalIntegralCurve_mem_connectedComponentIn_of_isSubmersionAt
     (hπ : ∀ y, Manifold.IsSubmersionAt I J 1 π y)
     (hv : ∀ y, mfderiv I J π y (v y) = 0) (x : M) (t : ℝ) :
     maximalIntegralCurve v x t ∈ connectedComponentIn (π ⁻¹' {π x}) x := by
@@ -93,10 +93,11 @@ theorem maximalIntegralCurve_mem_connectedComponentIn_of_isSubmersionAt
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
     exact mem_connectedComponentIn rfl
 
+open TauCeti in
 /-- A C¹ field vertical under a pointwise C¹ submersion on a Hausdorff boundaryless C¹ Banach
 manifold is complete if every point where the field is nonzero lies in a compact connected
 component of its fibre. At zeros the constant solution already exists for all time. -/
-theorem TauCeti.isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt
+theorem ContMDiff.isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt
     [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (hπ : ∀ y, Manifold.IsSubmersionAt I J 1 π y)

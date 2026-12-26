@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.Lagrangian.Manifold
-import Mathlib.Geometry.Manifold.MFDeriv.Atlas
+import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 import TauCeti.Geometry.Manifold.IntegralCurve.Submersion
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Submersion.Split
 import TauCeti.Geometry.Symplectic.Hamiltonian.Involutive
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -252,8 +254,8 @@ theorem isCompleteVectorField_hamiltonianVectorField_comp [FiniteDimensional ℝ
       IsCompact (connectedComponentIn (π ⁻¹' {π x}) x))
     (hg : ContMDiff I 𝓘(ℝ) 2 (g ∘ π)) :
     IsCompleteVectorField (σ.hamiltonianVectorField (g ∘ π)) :=
-  isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt
-    (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two]))
+  (hσ.contMDiff_hamiltonianVectorField (by simp) (by rwa [one_add_one_eq_two])
+    (n := 1)).isCompleteVectorField_of_isCompact_connectedComponentIn_of_isSubmersionAt
     (fun y ↦ (h.isSubmersion.isSubmersionAt y).of_le (by simp))
     (fun y ↦ LinearMap.mem_ker.mp (h.hamiltonianVectorField_comp_mem_ker_mfderiv g y)) hπ
 
@@ -282,6 +284,16 @@ theorem flowOf_hamiltonianVectorField_comp_eq_self_of_mvfderiv_eq_zero [I.Bounda
         (((h.isSubmersion.isSubmersionAt _).mdifferentiableAt_comp_iff (by simp)).not.mpr hd)
   · rw [maximalIntegralCurve_eq_of_not_mem ht]
 
+omit h in
+private theorem completeSpace_of_isInvertible_flat {x : M} (hf : (σ.flat x).IsInvertible) :
+    CompleteSpace E := by
+  -- Transport the flat map to the model and its dual by the chart differential.
+  obtain ⟨e, -⟩ := isInvertible_mvfderiv_extend (I := I) (IsManifold.chart_mem_maximalAtlas x)
+    (mem_chart_source H x)
+  obtain ⟨f, -⟩ := hf
+  let d := (e.symm.trans f).trans (e.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ))
+  exact ContinuousLinearMap.completeSpace_of_isInvertible (f := d.toContinuousLinearMap) ⟨d, rfl⟩
+
 open Set in
 private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     {g k : B → ℝ} {x : M}
@@ -291,8 +303,8 @@ private theorem flowOf_comp_eq_of_contMDiffAt [T2Space M]
     (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (k ∘ π)) t x := by
-  have : CompleteSpace E := ContinuousLinearMap.completeSpace_of_isInvertible
-    (E := E) (F := E →L[ℝ] ℝ) (f := σ.flat x) (hflat x (mem_connectedComponentIn rfl))
+  have : CompleteSpace E :=
+    completeSpace_of_isInvertible_flat (hflat x (mem_connectedComponentIn rfl))
   -- Every solution through x transfers in either direction, even on a bounded interval.
   have transfer {f f' : B → ℝ}
       (heq : ∀ y, π y = π x →
@@ -342,23 +354,16 @@ theorem flowOf_hamiltonianVectorField_comp_eq_of_isInvertible [T2Space M]
     (hgg' : mvfderiv J g (π x) = mvfderiv J g' (π x)) (t : ℝ) :
     flowOf (σ.hamiltonianVectorField (g ∘ π)) t x =
       flowOf (σ.hamiltonianVectorField (g' ∘ π)) t x := by
-  -- Realize the common differential by a smooth function in a chart near the base point.
-  have hs := h.isSubmersion.isSubmersionAt x
-  let e := hs.codChart.extend J
-  let A := mfderiv J 𝓘(ℝ, F) e (π x)
-  have hA : A.IsInvertible := isInvertible_mfderiv_extend
-    (IsManifold.maximalAtlas_subset_of_le (by simp) hs.codChart_mem_maximalAtlas)
-    hs.mem_codChart_source
-  let L : F →L[ℝ] ℝ := (mvfderiv J g (π x)).comp A.inverse
-  have he : ContMDiffAt J 𝓘(ℝ, F) ∞ e (π x) :=
-    hs.codChart.contMDiffAt_extend hs.codChart_mem_maximalAtlas hs.mem_codChart_source
-  have hL : ContMDiffAt J 𝓘(ℝ) 2 (L ∘ e) (π x) :=
-    (L.contMDiff.contMDiffAt.comp _ he).of_le (by simp)
+  -- Realize the common differential by a linear functional in the preferred chart.
+  let e := extChartAt J (π x)
+  let L := fderivWithin ℝ (g ∘ e.symm) (Set.range J) (e (π x))
+  have he : ContMDiffAt J 𝓘(ℝ, F) 2 e (π x) := contMDiffAt_extChartAt
+  have hL : ContMDiffAt J 𝓘(ℝ) 2 (L ∘ e) (π x) := L.contMDiff.contMDiffAt.comp _ he
   have hLg : mvfderiv J (L ∘ e) (π x) = mvfderiv J g (π x) := by
     ext v
     rw [L.mvfderiv_comp_apply (he.mdifferentiableAt (by simp)),
-      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
-    exact congrArg (mvfderiv J g (π x)) (hA.inverse_apply_self v)
+      mvfderiv_apply_of_eventuallyEq_extChartAt (I := J) Filter.EventuallyEq.rfl]
+    exact DFunLike.congr_fun (mvfderiv_eq_fderivWithin_range hg).symm v
   exact (h.flowOf_comp_eq_of_contMDiffAt hflat hL hg hLg t).symm.trans
     (h.flowOf_comp_eq_of_contMDiffAt hflat hL hg' (hLg.trans hgg') t)
 
