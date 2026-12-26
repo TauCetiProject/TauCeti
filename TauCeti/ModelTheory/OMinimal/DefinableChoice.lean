@@ -23,10 +23,11 @@ has a definable choice function. Definable sections of definable maps and defina
 representatives for definable equivalence relations follow, so that quotients by definable
 equivalence relations can be represented by definable sets.
 
-A nonempty definable subset `A` of `R` contains one of finitely many points that are computed from
-its frontier by addition and halving, and the choice function takes the least of these. Its value
-thus depends only on `A`, which is what makes it constant on the classes of an equivalence relation.
-Several variables are chosen one after the other.
+Fix `c > 0` in `R`. A nonempty definable subset `A` of `R` contains one of finitely many candidates:
+the midpoints of `p` and `q` and the points `p + c` and `p - c`, where `p` and `q` are `0` or
+frontier points of `A`. The choice function takes the least candidate in `A`. Its value thus depends
+only on `A`, which is what makes it constant on the classes of an equivalence relation. Several
+variables are chosen one after the other.
 
 ## Main results
 

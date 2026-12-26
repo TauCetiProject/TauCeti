@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.ModelTheory.OMinimal.Basic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Limits
 import TauCeti.ModelTheory.OMinimal.OneVariable
 import TauCeti.ModelTheory.OMinimal.OrderedGroup
 
@@ -44,14 +45,6 @@ example (S : OMinimalStructure ℝ) :
   refine ⟨definableMapOn_precomp (S.definable_univ 1) id, fun x => ?_⟩
   simp [Fin.append, Fin.addCases]
 
-/-- The function `t ↦ sin (1 / t)` takes each of its values arbitrarily near `0` on the right. -/
-private theorem frequently_sin_inv_eq (a : ℝ) :
-    ∃ᶠ t in 𝓝[>] (0 : ℝ), Real.sin t⁻¹ = Real.sin a := by
-  have h : Tendsto (fun k : ℕ => (a + k * (2 * π))⁻¹) atTop (𝓝[>] 0) :=
-    tendsto_inv_atTop_nhdsGT_zero.comp <| tendsto_atTop_add_const_left _ _ <|
-      tendsto_natCast_atTop_atTop.atTop_mul_const Real.two_pi_pos
-  exact h.frequently (Frequently.of_forall fun k => by simp [Real.sin_add_nat_mul_two_pi])
-
 /-- The origin lies in the closure of the graph of `x ↦ sin (1 / x)` on `(0, ∞)`. -/
 theorem zero_mem_closure_graph_sin_inv :
     (0 : Fin 2 → ℝ) ∈ closure {z : Fin 2 → ℝ | 0 < z 0 ∧ z 1 = Real.sin (z 0)⁻¹} := by
@@ -61,7 +54,7 @@ theorem zero_mem_closure_graph_sin_inv :
     · exact nhdsWithin_le_nhds
     · exact tendsto_const_nhds
   refine mem_closure_iff_frequently.2 <| hcont.frequently <|
-    ((frequently_sin_inv_eq 0).and_eventually self_mem_nhdsWithin).mono fun t ht => ?_
+    ((Real.frequently_sin_inv_eq 0).and_eventually self_mem_nhdsWithin).mono fun t ht => ?_
   exact ⟨ht.2, by simpa using ht.1.symm⟩
 
 /-- No continuous curve in the graph of `x ↦ sin (1 / x)` on `(0, ∞)` tends to the origin. -/
@@ -76,7 +69,7 @@ theorem not_tendsto_zero_of_mapsTo_graph_sin_inv {ε : ℝ} (hε : 0 < ε) {γ :
     ((h 1).eventually_lt_const (zero_lt_one' ℝ)).and (Ioo_mem_nhdsGT hε)
   obtain ⟨t₀, ht₀⟩ := nonempty_Ioo.2 (mem_Ioi.1 hδ)
   -- The first coordinate takes there a value `s` with `sin (1 / s) = 1`.
-  obtain ⟨s, hs, hs0, hst⟩ := ((frequently_sin_inv_eq (π / 2)).and_eventually
+  obtain ⟨s, hs, hs0, hst⟩ := ((Real.frequently_sin_inv_eq (π / 2)).and_eventually
     (Ioo_mem_nhdsGT (hmaps (hsub ht₀).2).1)).exists
   obtain ⟨t₁, ht₁s, ht₁⟩ := (((h 0).eventually_lt_const hs0).and (Ioo_mem_nhdsGT hδ)).exists
   obtain ⟨t, ht, rfl⟩ := isPreconnected_Ioo.intermediate_value ht₁ ht₀
@@ -93,10 +86,10 @@ theorem not_definable_graph_sin_inv (S : OMinimalStructure ℝ) :
       simpa [preimage] using hS.preimage_comp ![1, 0]
     simpa only [Fin.cons_succ, Fin.cons_zero, mem_ofPred_eq] using h.setOf_cons_const 1
   obtain h | h := h.eventually_nhdsGT_or 0
-  · obtain ⟨t, ht, ht'⟩ := ((frequently_sin_inv_eq 0).and_eventually h).exists
+  · obtain ⟨t, ht, ht'⟩ := ((Real.frequently_sin_inv_eq 0).and_eventually h).exists
     simp [ht] at ht'
   · obtain ⟨t, ht, ht', ht0⟩ :=
-      ((frequently_sin_inv_eq (π / 2)).and_eventually (h.and self_mem_nhdsWithin)).exists
+      ((Real.frequently_sin_inv_eq (π / 2)).and_eventually (h.and self_mem_nhdsWithin)).exists
     exact ht' ⟨ht0, by simpa using ht.symm⟩
 
 end TauCeti.OMinimalStructure
