@@ -10,6 +10,8 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import Mathlib.Topology.Maps.Strict.Basic
 public import TauCeti.RingTheory.Ideal.ArtinRees
 public import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
+import Mathlib.Topology.Algebra.Group.ClosedSubgroup
+import TauCeti.Topology.Algebra.Module.Compact
 import TauCeti.Topology.Discrete
 
 /-!
@@ -23,6 +25,9 @@ The topology is Hausdorff when the module is `I`-adically Hausdorff. It is also 
 topology of the discrete reductions `M / I^n M`, and the reduction maps are open quotient maps.
 Thus continuity into an adic module can be checked on its discrete reductions, and continuous
 actions can be descended to those reductions.
+
+If the reductions of `M` are finite, a compact Hausdorff module topology on `M` coarser than the
+`I`-adic one is equal to it.
 
 Whenever a submodule `P` of a module `M` satisfies an Artin–Rees bound
 `∃ k, ∀ n, P ⊓ (I ^ (n + k) • ⊤) ≤ I ^ n • P` — for instance when `R` is noetherian and `M` is
@@ -112,6 +117,80 @@ theorem isOpenQuotientMap_mkQ_pow_smul_top (I : Ideal R) (n : ℕ) :
     QuotientAddGroup.discreteTopology_iff.mpr hopen
   exact DiscreteTopology.eq_bot (X := M ⧸ (I ^ n • (⊤ : Submodule R M))) ▸
     (I ^ n • (⊤ : Submodule R M)).isOpenQuotientMap_mkQ
+
+/-- If `M ⧸ Iⁿ⁺¹ M` is finite, then `Iⁿ M` is generated modulo `Iⁿ⁺¹ M` by the multiples of `M` by
+finitely many elements of `Iⁿ`. -/
+private lemma exists_fg_pow_smul_top_le (I : Ideal R) (n : ℕ)
+    [Finite (M ⧸ (I ^ (n + 1) • ⊤ : Submodule R M))] :
+    ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧
+      (I ^ n • ⊤ : Submodule R M) ≤ J • ⊤ ⊔ I ^ (n + 1) • ⊤ := by
+  have hfg {x : M} (hx : x ∈ (I ^ n • ⊤ : Submodule R M)) :
+      ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧ x ∈ (J • ⊤ : Submodule R M) := by
+    refine Submodule.smul_induction_on hx (fun r hr m hm ↦ ?_) fun x y ↦ ?_
+    · exact ⟨span {r}, Submodule.fg_span_singleton r, (span_singleton_le_iff_mem _).2 hr,
+        Submodule.smul_mem_smul (mem_span_singleton_self r) hm⟩
+    · rintro ⟨J, hJ, hJn, hx⟩ ⟨K, hK, hKn, hy⟩
+      exact ⟨J ⊔ K, Submodule.FG.sup hJ hK, sup_le hJn hKn, add_mem
+        (Submodule.smul_mono_left le_sup_left hx) (Submodule.smul_mono_left le_sup_right hy)⟩
+  -- One such ideal suffices for each of the finitely many classes modulo `Iⁿ⁺¹ M`.
+  have hc (c : M ⧸ (I ^ (n + 1) • ⊤ : Submodule R M)) : ∃ J : Ideal R, J.FG ∧ J ≤ I ^ n ∧
+      ∀ x ∈ (I ^ n • ⊤ : Submodule R M), Submodule.Quotient.mk x = c →
+        x ∈ (J • ⊤ ⊔ I ^ (n + 1) • ⊤ : Submodule R M) := by
+    by_cases h : ∃ y ∈ (I ^ n • ⊤ : Submodule R M), Submodule.Quotient.mk y = c
+    · obtain ⟨y, hy, rfl⟩ := h
+      obtain ⟨J, hJ, hJn, hyJ⟩ := hfg hy
+      refine ⟨J, hJ, hJn, fun x _ hxy ↦ ?_⟩
+      exact Submodule.mem_sup.2 ⟨y, hyJ, x - y, (Submodule.Quotient.eq _).1 hxy, by abel⟩
+    · exact ⟨⊥, Submodule.fg_bot, bot_le, fun x hx hxc ↦ (h ⟨x, hx, hxc⟩).elim⟩
+  choose J hJ hJn hJc using hc
+  refine ⟨⨆ c, J c, Submodule.fg_iSup _ hJ, iSup_le hJn, fun x hx ↦ ?_⟩
+  have hle := Submodule.smul_mono_left (N := (⊤ : Submodule R M))
+    (le_iSup J (Submodule.Quotient.mk x))
+  exact sup_le_sup_right hle _ (hJc _ x hx rfl)
+
+/-- **A compact Hausdorff module topology coarser than the `I`-adic one is the `I`-adic one**, if
+the reductions `M ⧸ Iⁿ M` are finite. The ideal `I` need not be finitely generated: by successive
+approximation `Iⁿ M = J M` for a finitely generated ideal `J`, so the submodules `Iⁿ M` are compact,
+hence closed, of finite index, hence open. -/
+theorem eq_adicModuleTopology_of_compactSpace [t : TopologicalSpace M] [ContinuousAdd M]
+    [ContinuousConstSMul R M] [CompactSpace M] [T2Space M] {I : Ideal R}
+    [∀ n : ℕ, Finite (M ⧸ (I ^ n • ⊤ : Submodule R M))] (h : I.adicModuleTopology M ≤ t) :
+    t = I.adicModuleTopology M := by
+  have := ContinuousNeg.of_continuousConstSMul R M
+  have : IsTopologicalAddGroup M := {}
+  have hadic : @IsTopologicalAddGroup M (I.adicModuleTopology M) _ := by
+    let := I.adicTopology
+    infer_instance
+  refine IsTopologicalAddGroup.ext this hadic (le_antisymm ?_ (nhds_mono h))
+  refine I.hasBasis_nhds_zero_adicModule.ge_iff.2 fun n _ ↦ ?_
+  let P : Submodule R M := I ^ n • ⊤
+  obtain ⟨J, hJ, hJn, hle⟩ := I.exists_fg_pow_smul_top_le (M := M) n
+  have hle' (k : ℕ) : P ≤ J • ⊤ ⊔ I ^ (n + k) • ⊤ := by
+    induction k with
+    | zero => exact le_sup_right
+    | succ k ih =>
+      refine ih.trans (sup_le le_sup_left ?_)
+      calc I ^ (n + k) • (⊤ : Submodule R M) = I ^ k • I ^ n • ⊤ := by
+            rw [← Submodule.mul_smul, ← pow_add, add_comm]
+        _ ≤ I ^ k • (J • ⊤ ⊔ I ^ (n + 1) • ⊤) := Submodule.smul_mono le_rfl hle
+        _ ≤ J • ⊤ ⊔ I ^ (n + (k + 1)) • ⊤ := by
+            rw [Submodule.smul_sup, ← Submodule.mul_smul (I ^ k) (I ^ (n + 1)), ← pow_add,
+              show k + (n + 1) = n + (k + 1) by ring]
+            exact sup_le_sup_right Submodule.smul_le_right _
+  have hJc : IsClosed ((J • ⊤ : Submodule R M) : Set M) :=
+    ((isCompact_univ (X := M)).ideal_smul (N := ⊤) hJ).isClosed
+  -- `J M` is closed and dense in `Iⁿ M`.
+  have hP : P = J • ⊤ := le_antisymm (fun x hx ↦ hJc.closure_eq.subset <|
+    mem_closure_iff_nhds.2 fun W hW ↦ by
+      obtain ⟨k, -, hk⟩ := (I.hasBasis_nhds_adicModule x).mem_iff.1 (nhds_mono h hW)
+      obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 (hle' k hx)
+      exact ⟨a, hk ⟨-b, neg_mem (Submodule.pow_smul_top_le I M (Nat.le_add_left k n) hb),
+        add_neg_cancel_right a b⟩, ha⟩) (Submodule.smul_mono_left hJn)
+  -- The quotient by a submodule is by definition the quotient by its additive subgroup.
+  have : Finite (M ⧸ P.toAddSubgroup) := inferInstanceAs (Finite (M ⧸ P))
+  have : P.toAddSubgroup.FiniteIndex := AddSubgroup.finiteIndex_of_finite_quotient
+  have hPc : IsClosed (P : Set M) := hP ▸ hJc
+  exact (P.toAddSubgroup.isOpen_of_isClosed_of_finiteIndex hPc).mem_nhds P.zero_mem
 
 end Ideal
 
