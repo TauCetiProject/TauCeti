@@ -45,6 +45,8 @@ finite-dimensional and semisimple.
   `TauCeti.PositiveInvolution.semisimpleReducedTrace_star_mul_eq_zero`: `Trd(x x*)` and `Trd(x* x)`
   vanish only at `x = 0`.
 * `TauCeti.PositiveInvolution.isProperStar`: a positive involution is proper.
+* `TauCeti.PositiveInvolution.isSemisimpleRing`: a finite-dimensional `ℚ`-algebra with a positive
+  involution is semisimple.
 * `TauCeti.PositiveInvolution.center_stable`: a positive involution preserves the centre.
 * `TauCeti.PositiveInvolution.centralIdempotent_fixed`: it fixes every central idempotent.
 * `TauCeti.forall_pos_semisimpleReducedTrace_mul_star_iff_forall_pos_trace`: on a
@@ -209,6 +211,16 @@ theorem centralIdempotent_fixed {e : B} (he : e ∈ centralIdempotents B) :
   let := P.toStarRing
   have := P.isProperStar
   exact star_eq_self_of_mem_centralIdempotents he
+
+include P in
+/-- **An algebra with a positive involution is semisimple**, if it is finite-dimensional: a
+positive involution is proper, and a finite-dimensional algebra with a proper involution has no
+nonzero nilpotent ideal. -/
+theorem isSemisimpleRing [FiniteDimensional ℚ B] : IsSemisimpleRing B := by
+  let := P.toStarRing
+  have := P.isProperStar
+  have := IsArtinianRing.of_finite ℚ B
+  exact isSemisimpleRing_of_isProperStar B
 
 section Trace
 

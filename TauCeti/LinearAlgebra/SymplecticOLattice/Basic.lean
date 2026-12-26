@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.LinearAlgebra.BilinearForm.BaseChange
 public import TauCeti.LinearAlgebra.Determinant.SMul
+public import Mathlib.Algebra.Module.LinearMap.Rat
 
 /-!
 # Symplectic lattices with an adjoint order action
@@ -20,6 +21,10 @@ rational form gives the integer-valued pairing `SymplecticOLattice.integralPairi
 The ambient-space presentation retains the rationalization explicitly:
 `Submodule.rationalizationEquiv` identifies `ℚ ⊗[ℤ] L.lattice` with `V`.
 The action need not be faithful, and the zero lattice is permitted.
+
+For a `ℚ`-algebra `A`, the scalar extension `A ⊗[ℤ] L.lattice` is identified with `A ⊗[ℚ] V` by
+`SymplecticOLattice.baseChangeEquiv`, compatibly with the extended pairings and actions of `O`.
+For `A = ℝ` these are the real points on which the complex structure of a PEL datum acts.
 
 The dual is constructed from `LinearMap.BilinForm.dualSubmodule`. Adjointness makes
 it an `O`-submodule. It is a full lattice containing the original lattice, with finite
@@ -238,6 +243,51 @@ theorem integralPairing_ne_zero [Nontrivial V] : L.integralPairing ≠ 0 := by
   obtain ⟨y, rfl⟩ := e.surjective y
   rw [L.pairing_rationalizationEquiv, baseChange_def, h]
   simp
+
+/-! ### Scalar extension through the rational space -/
+
+section BaseChangeEquiv
+
+variable (A : Type*) [CommRing A] [Algebra ℚ A]
+
+/-- For a `ℚ`-algebra `A`, the map `x ↦ 1 ⊗ x` from the lattice to `A ⊗[ℚ] V` exhibits
+`A ⊗[ℚ] V` as the scalar extension of the lattice from `ℤ` to `A`. -/
+theorem isBaseChange_tensorProduct :
+    IsBaseChange A (((TensorProduct.mk ℚ A V 1).restrictScalars ℤ).comp L.lattice.subtype) :=
+  (Submodule.isBaseChange_subtype L.lattice).comp (TensorProduct.isBaseChange ℚ V A)
+
+/-- For a `ℚ`-algebra `A`, the identification of `A ⊗[ℤ] L` with `A ⊗[ℚ] V`, sending `a ⊗ x` to
+`a ⊗ x`. For `A = ℝ` it identifies the real points of the lattice with those of `V`. -/
+def baseChangeEquiv : A ⊗[ℤ] L.lattice ≃ₗ[A] A ⊗[ℚ] V := (L.isBaseChange_tensorProduct A).equiv
+
+variable {A}
+
+@[simp]
+theorem baseChangeEquiv_tmul (a : A) (x : L.lattice) :
+    L.baseChangeEquiv A (a ⊗ₜ x) = a ⊗ₜ (x : V) := by
+  rw [baseChangeEquiv, IsBaseChange.equiv_tmul]
+  simp [TensorProduct.smul_tmul']
+
+/-- The scalar extension of the integral pairing is the scalar extension of the rational pairing,
+read through `SymplecticOLattice.baseChangeEquiv`. -/
+theorem baseChange_pairing_baseChangeEquiv (x y : A ⊗[ℤ] L.lattice) :
+    L.pairing.baseChange A (L.baseChangeEquiv A x) (L.baseChangeEquiv A y) = L.baseChange A x y :=
+  (L.isBaseChange_tensorProduct A).bilinForm_baseChange L.integralPairing _ (fun x y ↦ by
+    simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, TensorProduct.mk_apply,
+      Submodule.subtype_apply, LinearMap.BilinForm.baseChange_one_tmul_one_tmul,
+      ← L.integralPairing_spec x y, map_intCast, algebraMap_int_eq, eq_intCast]) x y
+
+/-- The scalar extension of the action of `a` on the lattice is the scalar extension of its action
+on `V`, which is `ℚ`-linear because it is additive, read through
+`SymplecticOLattice.baseChangeEquiv`. -/
+theorem baseChangeEquiv_baseChangeToModuleEnd (a : O) (x : A ⊗[ℤ] L.lattice) :
+    L.baseChangeEquiv A (baseChangeToModuleEnd ℤ A O L.lattice a x) =
+      (DistribSMul.toAddMonoidHom V a).toRatLinearMap.baseChange A (L.baseChangeEquiv A x) := by
+  induction x using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul r x => simp
+
+end BaseChangeEquiv
 
 variable (O V) in
 /-- The zero symplectic lattice, over any ring with involution. -/

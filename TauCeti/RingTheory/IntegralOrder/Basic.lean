@@ -59,6 +59,8 @@ units with integral traces, such as a group of reduced-norm-one quaternions, spa
 * `TauCeti.IntegralOrder.IsOrder.inf`: over a noetherian ring with a fraction field, the
   intersection of two orders is an order.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
+* `TauCeti.IntegralOrder.IsOrder.finite_ambient`: an algebra containing an order is a finite
+  module over `F`.
 * `TauCeti.IntegralOrder.IsOrder.exists_basis_zero_eq_one`: over a principal ideal domain, an
   order has an `R`-basis whose first vector is `1`.
 * `TauCeti.IntegralOrder.algebraMap_mem_iff_of_isIntegral` and
@@ -137,6 +139,14 @@ theorem finite (h : IsOrder F Λ) : Module.Finite R Λ :=
 /-- An order spans its ambient algebra over `F`. -/
 theorem span_eq_top (h : IsOrder F Λ) : span F (Λ : Set E) = ⊤ :=
   (isOrder_iff.1 h).2
+
+/-- **An algebra containing an order is finite over `F`**: it is spanned over `F` by finitely
+many generators of the order. -/
+theorem finite_ambient [SMul R F] [IsScalarTower R F E] (h : IsOrder F Λ) : Module.Finite F E := by
+  obtain ⟨s, hs⟩ := h.1
+  refine ⟨⟨s, ?_⟩⟩
+  rw [← span_span_of_tower R F, hs]
+  exact h.span_eq_top
 
 /-- **Elements of orders are integral.** Every element of an `R`-order is integral over `R`, since
 the order is a finitely generated `R`-module. -/
