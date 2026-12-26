@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.DiscreteQuotient
 public import Mathlib.Topology.LocallyConstant.Algebra
 import TauCeti.Topology.LocallyConstant.Compact
 
@@ -13,6 +14,9 @@ import TauCeti.Topology.LocallyConstant.Compact
 
 When the second factor is compact, locally constant functions on a product are equivalent to
 locally constant families of locally constant functions on the second factor.
+
+For two compact factors, finitely many locally constant functions on the product factor through one
+product of discrete quotients (`LocallyConstant.exists_discreteQuotient_prod`).
 -/
 
 public section
@@ -80,5 +84,28 @@ theorem curryLinearEquiv_symm_apply_apply (R : Type*) [Semiring R] [AddCommMonoi
     [Module R M] (f : LocallyConstant T (LocallyConstant S M)) (t : T) (s : S) :
     (curryLinearEquiv R).symm f (t, s) = f t s := by
   rfl
+
+/-- Finitely many locally constant functions on a product of two compact spaces factor through one
+product of discrete quotients of the factors. -/
+theorem exists_discreteQuotient_prod [CompactSpace T] {ι : Type*} [Finite ι]
+    (f : ι → LocallyConstant (T × S) M) :
+    ∃ (P : DiscreteQuotient T) (Q : DiscreteQuotient S),
+      ∀ i, ∃ g : P × Q → M, ⇑(f i) = g ∘ Prod.map P.proj Q.proj := by
+  -- Treat the whole family as one function with values in `ι → M`.
+  let F : LocallyConstant (T × S) (ι → M) := LocallyConstant.unflip f
+  let F' : LocallyConstant (S × T) (ι → M) := F.comap ⟨Prod.swap, continuous_swap⟩
+  -- The quotients identify the points at which the curried functions agree.
+  let P := (curryEquiv F).discreteQuotient
+  let Q := (curryEquiv F').discreteQuotient
+  have key (i : ι) (x y : T × S) (h₁ : P.proj x.1 = P.proj y.1) (h₂ : Q.proj x.2 = Q.proj y.2) :
+      f i x = f i y := by
+    have e₁ : curryEquiv F x.1 = curryEquiv F y.1 := congrArg (curryEquiv F).lift h₁
+    have e₂ : curryEquiv F' x.2 = curryEquiv F' y.2 := congrArg (curryEquiv F').lift h₂
+    calc f i x = F (y.1, x.2) i := congrFun (DFunLike.congr_fun e₁ x.2) i
+      _ = f i y := congrFun (DFunLike.congr_fun e₂ y.1) i
+  refine ⟨P, Q, fun i ↦ ⟨fun q ↦ f i (Function.surjInv P.proj_surjective q.1,
+    Function.surjInv Q.proj_surjective q.2), funext fun x ↦ key i _ _ ?_ ?_⟩⟩
+  · exact (Function.surjInv_eq P.proj_surjective _).symm
+  · exact (Function.surjInv_eq Q.proj_surjective _).symm
 
 end LocallyConstant
