@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Heart.TorsionPair
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Shift
+import TauCeti.CategoryTheory.ObjectProperty.Retract
 import TauCeti.CategoryTheory.ObjectProperty.Shift
 import TauCeti.CategoryTheory.Triangulated.TStructure.Bounded
 
