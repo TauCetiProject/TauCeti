@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
 import Mathlib.Probability.CentralLimitTheorem
 import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
@@ -107,21 +108,18 @@ theorem tendsto_abs_div_sqrt_atTop_of_tendsto_norm_charFun_pow {μ ν : Measure 
   filter_upwards [(h t).eventually_const_lt hqψ, htop.eventually_gt_atTop (|t| / δ),
     ha, eventually_gt_atTop 0] with n hn hnδ hn0 hnpos
   have hφ := hM (t / a n) (by rwa [abs_div, div_lt_comm₀ (abs_pos.2 hn0) hδ])
-  have hφ0 : 0 < ‖charFun μ (t / a n)‖ := by
-    refine (norm_nonneg _).lt_of_ne' fun h0 ↦ hq.not_gt ?_
-    rwa [h0, zero_pow hnpos.ne'] at hn
   -- Taking logarithms, `K ^ 2 n ≤ a n ^ 2`.
-  have hlogφ : Real.log q < n * Real.log ‖charFun μ (t / a n)‖ := by
-    simpa using Real.log_lt_log hq hn
-  have hle := Real.log_le_sub_one_of_pos (pow_pos hφ0 2)
-  rw [Real.log_pow, Nat.cast_ofNat] at hle
+  have hle : 1 - ‖charFun μ (t / a n)‖ ^ 2 ≤ -Real.log (q ^ 2) / n :=
+    Real.one_sub_le_neg_log_div_of_le_pow (by positivity) (by positivity) hnpos.ne'
+      (by rw [pow_right_comm]; exact pow_le_pow_left₀ hq.le hn.le 2)
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hnpos
+  rw [le_div_iff₀ hn', Real.log_pow, Nat.cast_ofNat] at hle
   have hsq : K ^ 2 * n ≤ a n ^ 2 := by
     have hM' : K ^ 2 * (2 * -Real.log q) / t ^ 2 * (t / a n) ^ 2 =
         2 * -Real.log q * (K ^ 2 / a n ^ 2) := by field_simp
     have h1 : n * (K ^ 2 / a n ^ 2) ≤ 1 := by
       refine le_of_mul_le_mul_left ?_ hlog
-      nlinarith [mul_le_mul_of_nonneg_left (hM' ▸ hφ) hn'.le]
+      linarith [mul_le_mul_of_nonneg_left (hM' ▸ hφ) hn'.le]
     rwa [← mul_div_assoc, div_le_one (by positivity), mul_comm] at h1
   rw [le_div_iff₀ (Real.sqrt_pos.2 hn')]
   refine (le_abs_self _).trans (sq_le_sq.1 ?_)
