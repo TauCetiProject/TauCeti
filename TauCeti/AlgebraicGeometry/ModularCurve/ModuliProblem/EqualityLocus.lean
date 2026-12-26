@@ -10,11 +10,15 @@ public import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.AlgebraicGeometry.EqualizerCarrier
 
 /-!
-# The open locus of equality of two unramified level structures
+# The open locus of agreement of two level structures
 
-If the moduli problem over an elliptic curve is represented by an unramified
-scheme, the base changes on which two structures agree are precisely the maps
-into an open subscheme of the base.
+Suppose the fibre of a moduli problem over an elliptic curve `E/S` is represented by an
+unramified `S`-scheme. Two level structures on `E/S` that agree at a geometric point of `S`
+then agree on an open neighbourhood of its image.
+
+For example, if a change of basis carries one marking to another at a geometric point,
+the same change of basis works throughout such a neighbourhood. This lets one compare
+local markings on overlaps when gluing invariants that are independent of the chosen basis.
 -/
 
 public section
@@ -27,9 +31,10 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {P : ModuliProblem B} (X : EllObj B)
 
-/-- Two relatively representable level structures agree after base change exactly on
-the maps with image in an open subset, whenever the representing scheme is unramified
-over the base. -/
+/-- Suppose the fibre of `P` over `X = (E/S)` is represented by a scheme `Z` that is formally
+unramified and locally of finite type over `S`. For any two level structures `a` and `c` on `X`,
+there is an open subset `U` of `S` such that `a` and `c` agree after base change along
+`f : T ⟶ S` if and only if the image of `f` lies in `U`. -/
 theorem exists_open_map_eq_iff {Z : Over X.base} (R : (P.fibre X).RepresentableBy Z)
     [FormallyUnramified Z.hom] [LocallyOfFiniteType Z.hom] (a c : P.obj (op X)) :
     ∃ U : X.base.Opens, ∀ {T : Scheme.{u}} (f : T ⟶ X.base),
