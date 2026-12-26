@@ -238,6 +238,7 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
       normalizedDerivCuspModel h k f := by
   let qk : ℍ → ℂ := fun τ ↦ Function.Periodic.qParam h τ ^ k
   let g : ℍ → ℂ := qk * f
+  have hgdef : qParamPowMul h k f = g := qParamPowMul_def h k f
   have hqk : MDiff qk := by
     exact ((Function.Periodic.differentiable_qParam.mdifferentiable.comp
       mdifferentiable_coe).pow k)
@@ -270,7 +271,7 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
   have heq : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝[≠] 0]
       normalizedDerivCuspModel h k f := by
     rw [hsolve]
-    rw [normalizedDerivCuspModel_def]
+    rw [normalizedDerivCuspModel_def, hgdef]
     filter_upwards [hsub, hsmul, hDg_cusp] with q h₁ h₂ h₃
     simp only [Pi.sub_def, Pi.smul_def, smul_eq_mul]
     rw [h₁, h₂, h₃]
