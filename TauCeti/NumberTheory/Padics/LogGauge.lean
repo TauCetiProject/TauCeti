@@ -166,14 +166,7 @@ theorem pow_dvd_iff_le_padicRealValuation_intCast (n : ℕ) (x : ℤ) :
 /-- On `ℚ_[p]`, a natural number divisible by `p` has `padicRealValuation p` at least one. -/
 theorem one_le_padicRealValuation_natCast {n : ℕ} (hn : p ∣ n) :
     1 ≤ padicRealValuation p (n : ℚ_[p]) := by
-  obtain ⟨k, rfl⟩ := hn
-  have hk : 0 ≤ padicRealValuation p (k : ℚ_[p]) := by
-    rcases eq_or_ne (k : ℚ_[p]) 0 with h | h
-    · simp [h]
-    rw [padicRealValuation_eq_map, Padic.addValuation.apply h, WithTop.map_coe,
-      Padic.valuation_natCast, ← WithTop.coe_zero, WithTop.coe_le_coe]
-    positivity
-  rw [Nat.cast_mul, AddValuation.map_mul, padicRealValuation_p]
-  exact le_add_of_nonneg_right hk
+  simpa using (pow_dvd_iff_le_padicRealValuation_intCast (p := p) 1 (n : ℤ)).mp
+    (by simpa using Int.natCast_dvd_natCast.mpr hn)
 
 end TauCeti

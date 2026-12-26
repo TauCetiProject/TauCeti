@@ -7,15 +7,13 @@ module
 
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
-import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.Polynomial.Reverse
 import TauCeti.Algebra.Polynomial.Splits
 
 /-!
-# Reciprocal roots of Weil and symmetric polynomials
+# Reciprocal roots of symmetric Weil polynomials
 
 The functional equation `q ^ j * a_j = q ^ g * a_{2g - j}` of a `q`-symmetric polynomial
 `P = ∑ a_j T^j` of genus `g` (`TauCeti.IsWeilSymmetric`) says that `T ^ (2 g) * P(q / T)` is
@@ -29,14 +27,8 @@ degree `2 g`; for `0 < q` this holds for every nonzero symmetric `P`. The same i
 at `T = x` with `x * y = q` in any commutative ring, is
 `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`.
 
-For a Weil `q`-polynomial, symmetric or not, complex conjugation pairs each root `α` with
-`q / α = conj α`. This gives `P(0) * reverse P (T) = P(q T)`, which yields the symmetry of the
-Newton slopes in `TauCeti.NumberTheory.WeilPolynomial.NewtonSlopes`.
-
 ## Main statements
 
-* `TauCeti.IsWeilPolynomial.C_coeff_zero_mul_reverse`: every Weil `q`-polynomial satisfies
-  `P(0) * reverse P (T) = P(q T)`.
 * `TauCeti.IsWeilSymmetric.reflect_comp_C_mul_X`: for `P` symmetric of genus `g`,
   `(P(q T)).reflect (2 g) = q ^ g * P(T)`, with no hypothesis on `P.coeff 0`.
 * `TauCeti.isWeilSymmetric_iff_scaleRoots_reverse`: if `P.coeff 0 ≠ 0`, then `P` is `q`-symmetric
@@ -61,18 +53,6 @@ namespace TauCeti
 open Polynomial
 
 variable {q g : ℕ} {P : ℤ[X]}
-
-/-- The functional equation of a Weil `q`-polynomial up to the constant term:
-`P(0) * reverse P (T) = P(q T)`. It needs no parity or symmetry hypothesis, so it also holds for
-`T ^ 2 - q`. -/
-theorem IsWeilPolynomial.C_coeff_zero_mul_reverse (hP : IsWeilPolynomial q P) :
-    C (P.coeff 0) * P.reverse = P.comp ((q : ℤ[X]) * X) := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
-    rcases n with - | n <;> simp [coeff_X_pow]
-  rw [C_coeff_zero_mul_reverse_of_aroots_map_div (q := (q : ℤ))
-    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))) (hP.coeff_zero_ne_zero hq.ne')
-    (by simpa using hP.aroots_map_div), hP.monic.leadingCoeff, C_1, one_mul, map_natCast]
 
 /-- **The functional equation as a reflection.** For `P` symmetric of genus `g`, the reflection
 `(P(q T)).reflect (2 g)` is `q ^ g * P(T)`, that is, `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. Unlike

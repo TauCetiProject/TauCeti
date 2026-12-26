@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Corestrict.Exact
-public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective
+public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Projective.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LeftResolution
 import Mathlib.Algebra.Module.FinitePresentation
 import TauCeti.Algebra.Coalgebra.Subcomodule.Comap

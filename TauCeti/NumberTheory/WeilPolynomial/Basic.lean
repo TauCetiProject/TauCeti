@@ -45,10 +45,6 @@ In particular `X` is the only irreducible Weil `0`-polynomial
 A real root of a Weil `q`-polynomial is `±√q` (`IsWeilPolynomial.eq_sqrt_or_eq_neg_sqrt`), and for
 `0 < n` the binomial `X ^ n - r` is a Weil `q`-polynomial exactly when `r ^ 2 = q ^ n`
 (`isWeilPolynomial_X_pow_sub_intCast_iff`).
-
-The complex roots of a Weil `q`-polynomial are stable under `α ↦ q / α`, counted with multiplicity
-(`IsWeilPolynomial.aroots_map_div`).
-
 -/
 
 public section
@@ -261,23 +257,5 @@ theorem IsWeilPolynomial.eq_X_of_irreducible {P : ℤ[X]} (hP : IsWeilPolynomial
   obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.mp hP
   obtain rfl : n = 1 := by_contra fun hn ↦ not_irreducible_pow hn hirr
   exact pow_one X
-
-/-- The complex roots of a Weil `q`-polynomial are stable under `α ↦ q / α`, counted with
-multiplicity: for `0 < q`, `q / α` is the complex conjugate of `α`, and complex conjugation permutes
-the roots; for `q = 0` every root is `0 = 0 / 0`. -/
-theorem IsWeilPolynomial.aroots_map_div {q : ℕ} {P : ℤ[X]} (hP : IsWeilPolynomial q P) :
-    (P.aroots ℂ).map ((q : ℂ) / ·) = P.aroots ℂ := by
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.1 hP
-    simp [Multiset.map_nsmul]
-  have hconj : (P.aroots ℂ).map ((q : ℂ) / ·) = (P.aroots ℂ).map (starRingEnd ℂ) := by
-    refine Multiset.map_congr rfl fun z hz ↦ ?_
-    have hz0 : z ≠ 0 := hP.ne_zero_of_mem_aroots hq hz
-    rw [div_eq_iff hz0, mul_comm, Complex.mul_conj', hP.norm_eq_of_mem_aroots hz]
-    norm_cast
-    exact (Real.sq_sqrt (Nat.cast_nonneg q)).symm
-  have h := map_conj_aroots (P.map (algebraMap ℤ ℝ))
-  rw [aroots_map] at h
-  rw [hconj, h]
 
 end TauCeti

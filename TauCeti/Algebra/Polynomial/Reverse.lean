@@ -12,6 +12,8 @@ public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Basic
 public import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Ring.Hom.InjSurj
+import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.Algebra.Polynomial.Taylor
 
@@ -100,7 +102,9 @@ If `f` splits over a field, `f.coeff 0 ≠ 0` and the roots of `f` are stable un
 `f(0) * reverse f (X) = lc(f) * f(q X)`, where `lc(f)` is the leading coefficient
 (`Polynomial.Splits.C_coeff_zero_mul_reverse_of_roots_map_div`). For a polynomial over a ring `R`
 it is enough that this holds in a field in which `R` embeds
-(`Polynomial.C_coeff_zero_mul_reverse_of_aroots_map_div`).
+(`Polynomial.C_coeff_zero_mul_reverse_of_aroots_map_div`). Under the same hypotheses
+`q ^ n * (reverse f (X)) ^ 2 = f(q X) ^ 2`, where `n` is the degree of `f`
+(`Polynomial.C_pow_natDegree_mul_reverse_sq_of_aroots_map_div`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -738,8 +742,7 @@ theorem Splits.reverse {K : Type*} [Field K] {p : K[X]} (hp : p.Splits) : p.reve
   rw [hp.reverse_eq_C_mul_prod_roots]
   refine (Splits.C _).mul (.multisetProd fun q hq ↦ ?_)
   obtain ⟨a, -, rfl⟩ := Multiset.mem_map.mp hq
-  exact .of_natDegree_le_one ((natDegree_sub_le _ _).trans
-    (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le)))
+  exact .of_natDegree_le_one (natDegree_one_sub_C_mul_X_le a)
 
 /-- Over a field, the reflection of a split polynomial at a bound on its degree splits: it is
 the reverse times a power of `X`. -/
@@ -793,21 +796,36 @@ theorem Splits.C_coeff_zero_mul_reverse_of_roots_map_div {K : Type*} [Field K] {
 
 /-- **The functional equation from the stability of the roots.** Let `P` be a polynomial over `R`
 that splits over a field `K` in which `R` embeds. If `P(0) ≠ 0` and the roots of `P` in `K` are
-stable under `α ↦ q / α`,
-then `P(0) * reverse P (X) = lc(P) * P(q X)`, where `lc(P)` is the leading coefficient. -/
+stable under `α ↦ q / α`, then `P(0) * reverse P (X) = lc(P) * P(q X)`, where `lc(P)` is the leading
+coefficient. -/
 theorem C_coeff_zero_mul_reverse_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
     [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} (hs : (P.map (algebraMap R K)).Splits)
     (hP0 : P.coeff 0 ≠ 0) (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) :
     C (P.coeff 0) * P.reverse = C P.leadingCoeff * P.comp (C q * X) := by
-  have hne : P ≠ 0 := by
-    rintro rfl
-    simp at hP0
   have hinj := FaithfulSMul.algebraMap_injective R K
   apply map_injective (algebraMap R K) hinj
   have h := hs.C_coeff_zero_mul_reverse_of_roots_map_div (q := algebraMap R K q)
     (by rwa [coeff_map, map_ne_zero_iff _ hinj]) (by simpa only [aroots_def] using hP)
-  rw [coeff_map, leadingCoeff_map_of_injective hinj, reverse_map_of_leadingCoeff_ne_zero _
-    ((map_ne_zero_iff _ hinj).2 (leadingCoeff_ne_zero.2 hne))] at h
+  rw [coeff_map, leadingCoeff_map_of_injective hinj, reverse_map_of_natDegree_eq _
+    (natDegree_map_eq_of_injective hinj P)] at h
   simpa only [Polynomial.map_mul, map_C, map_comp, map_X] using h
+
+/-- **The squared functional equation from the stability of the roots.** Let `P` be a polynomial of
+degree `n` over `R` that splits over a field `K` in which `R` embeds. If `P(0) ≠ 0` and the roots of
+`P` in `K` are stable under `α ↦ q / α`, then `q ^ n * (reverse P (X)) ^ 2 = P(q X) ^ 2`. Unlike
+`C_coeff_zero_mul_reverse_of_aroots_map_div`, this form does not contain the end coefficients
+of `P`. -/
+theorem C_pow_natDegree_mul_reverse_sq_of_aroots_map_div {R K : Type*} [CommRing R] [Field K]
+    [Algebra R K] [FaithfulSMul R K] {q : R} {P : R[X]} (hs : (P.map (algebraMap R K)).Splits)
+    (hP0 : P.coeff 0 ≠ 0) (hP : (P.aroots K).map (algebraMap R K q / ·) = P.aroots K) :
+    C (q ^ P.natDegree) * P.reverse ^ 2 = P.comp (C q * X) ^ 2 := by
+  have := (FaithfulSMul.algebraMap_injective R K).isDomain
+  have h := C_coeff_zero_mul_reverse_of_aroots_map_div hs hP0 hP
+  have hl : P.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.2 (by rintro rfl; simp at hP0)
+  have hcoeff : P.coeff 0 ^ 2 = P.leadingCoeff ^ 2 * q ^ P.natDegree := by
+    simpa [coeff_reverse, comp_C_mul_X_coeff, sq, mul_assoc] using
+      congrArg (·.coeff P.natDegree) h
+  apply mul_left_cancel₀ (C_ne_zero.2 (pow_ne_zero 2 hl))
+  rw [← mul_assoc, ← C_mul, ← hcoeff, C_pow, C_pow, ← mul_pow, h, mul_pow]
 
 end Polynomial

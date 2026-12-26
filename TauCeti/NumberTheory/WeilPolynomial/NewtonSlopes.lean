@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 public import TauCeti.NumberTheory.Padics.LogGauge
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
@@ -13,7 +12,9 @@ public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Supersingular
 import TauCeti.NumberTheory.NewtonPolygon.Roots
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
+import TauCeti.NumberTheory.WeilPolynomial.SquareRoot
 import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.NormNormalization
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
@@ -21,9 +22,9 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 
 The Newton slopes of a Weil `q`-polynomial `P` are the finite slopes of the Newton polygon of
 `reverse P`. Here `v` is an additive valuation on `ℤ` and `c = v q` is finite; for `q = p ^ r` and
-`v` the `p`-adic valuation, `c = r`, and dividing the slopes by `r` gives the usual normalisation
-`v q = 1`. These results are for comparing the slopes of Frobenius with `p`-divisibility of the
-coefficients of `P`.
+`v` the `p`-adic valuation, `c = r`, and for `0 < r` dividing the slopes by `r` gives the usual
+normalisation `v q = 1`. These results are for comparing the slopes of Frobenius with
+`p`-divisibility of the coefficients of `P`.
 
 ## Main results
 
@@ -59,19 +60,9 @@ theorem IsWeilSymmetric.map_sub_newtonSlopes_reverse {q g : ℕ} {P : ℤ[X]}
   have hq : q ≠ 0 := by
     rintro rfl
     simp at hc
-  have hn : (P.comp (C (q : ℤ) * X)).natDegree ≤ 2 * g := by
-    rw [natDegree_comp, natDegree_C_mul_X _ (Nat.cast_ne_zero.2 hq), mul_one]
-    exact hP.natDegree_eq.le
-  have hg : v ((q : ℤ) ^ g) ≠ ⊤ := by
-    rw [v.map_pow, hc, ← WithTop.coe_nsmul]
-    exact WithTop.coe_ne_top
-  have h := congrArg (·.newtonSlopes v) hP.reflect_comp_C_mul_X
-  rw [newtonSlopes_reflect _ v hn, newtonSlopes_comp_C_mul_X _ v (by simp [hc]),
-    newtonSlopes_C_mul _ v hg, hc, WithTop.untop₀_coe, Multiset.map_map] at h
-  have h' := congrArg (Multiset.map Neg.neg) h
-  rw [Multiset.map_map] at h'
-  rw [newtonSlopes_reverse, Multiset.map_map, ← h']
-  exact Multiset.map_congr rfl fun s _ => by simp [add_comm]
+  exact map_sub_newtonSlopes_reverse_of_aroots_map_div (q := (q : ℤ))
+    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ)))
+    (by simpa using hP.aroots_map_div (K := ℂ) (Nat.cast_ne_zero.2 hq)) hc
 
 namespace IsWeilPolynomial
 
@@ -81,17 +72,8 @@ variable {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
 `q`-polynomial `P` has valuation `natDegree P * c / 2`. -/
 theorem addValuation_coeff_zero (hP : IsWeilPolynomial q P) (hc : v q = c) :
     v (P.coeff 0) = ((P.natDegree * c / 2 : ℝ) : WithTop ℝ) := by
-  have h := congrArg v hP.coeff_zero_sq
-  rw [v.map_pow, v.map_pow, hc, ← WithTop.coe_nsmul] at h
-  cases h0 : v (P.coeff 0) with
-  | top =>
-    rw [h0, two_nsmul, top_add] at h
-    exact absurd h WithTop.top_ne_coe
-  | coe x =>
-    rw [h0, ← WithTop.coe_nsmul, WithTop.coe_eq_coe, nsmul_eq_mul,
-      nsmul_eq_mul, Nat.cast_ofNat] at h
-    rw [WithTop.coe_eq_coe]
-    linarith
+  simpa using v.eq_div_of_map_pow_eq_coe (n := 2) (r := P.natDegree * c) two_pos
+    (by rw [hP.coeff_zero_sq, v.map_pow, hc, ← WithTop.coe_nsmul, nsmul_eq_mul])
 
 /-- A Weil `q`-polynomial has `natDegree P` Newton slopes for every additive valuation `v` on `ℤ`
 with `v q` finite. -/
@@ -110,8 +92,7 @@ theorem card_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hq : v q ≠ ⊤)
 theorem map_sub_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) :
     (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v :=
   map_sub_newtonSlopes_reverse_of_aroots_map_div (q := (q : ℤ))
-    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))) (by simpa using hP.aroots_map_div)
-    (by simp [hP.addValuation_coeff_zero hc]) hc
+    (IsAlgClosed.splits (P.map (algebraMap ℤ ℂ))) (by simpa using hP.aroots_map_div) hc
 
 /-- If `v q = c` is finite, every Newton slope of a Weil `q`-polynomial lies in `[0, c]`. -/
 theorem mem_Icc_of_mem_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) {s : ℝ}
@@ -130,10 +111,12 @@ theorem mem_Icc_of_mem_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v 
 /-- The Newton slopes of a Weil `q`-polynomial add up to `natDegree P * c / 2`, where `c = v q`. -/
 theorem sum_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) :
     (P.reverse.newtonSlopes v).sum = P.natDegree * c / 2 := by
-  have h := congrArg Multiset.sum (hP.map_sub_newtonSlopes_reverse hc)
-  rw [Multiset.sum_map_sub, Multiset.map_const', Multiset.sum_replicate, Multiset.map_id',
-    hP.card_newtonSlopes_reverse (by simp [hc]), nsmul_eq_mul] at h
-  linarith
+  have h0 : P.natTrailingDegree = 0 :=
+    hP.natTrailingDegree_eq_zero (by rintro rfl; simp at hc)
+  have hv := hP.addValuation_coeff_zero hc
+  rw [newtonSlopes_reverse, Multiset.sum_map_neg', sum_newtonSlopes_of_ne_top P v
+    (by simp [trailingCoeff, h0, hv]) (by simp [hP.monic.leadingCoeff])]
+  simp [trailingCoeff, h0, hv, hP.monic.leadingCoeff]
 
 /-- **All slopes equal `c / 2`**, where `c = v q` is finite, exactly when
 `(natDegree P - j) * c ≤ 2 * v (P.coeff j)` for every `j ≤ natDegree P`. -/
