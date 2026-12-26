@@ -24,7 +24,9 @@ compact sets. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
 homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
-multiplication, the powers of an element tend to `1` only when the element is `1`.
+multiplication, the powers of an element tend to `1` only when the element is `1`. A jointly
+continuous family `(t, x) ↦ g t x` indexed by a topological magma stays jointly continuous when its
+parameter `t` is translated.
 
 ## Main definitions
 
@@ -35,6 +37,8 @@ multiplication, the powers of an element tend to `1` only when the element is `1
 
 ## Main results
 
+* `Continuous.uncurry_comp_mul_left`: if `(t, x) ↦ g t x` is continuous, then so is
+  `(t, x) ↦ g (a * t) x`, with additive version `Continuous.uncurry_comp_add_left`.
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
@@ -73,6 +77,17 @@ theorem compSwapShearMulRight_apply_apply (Ψ : C(X, C(X, Z))) (x y : X) :
     compSwapShearMulRight Ψ x y = Ψ y (y * x) := (rfl)
 
 end ContinuousMap
+
+/-- **Translating the parameter of a jointly continuous family**: if `(t, x) ↦ g t x` is
+continuous, then so is `(t, x) ↦ g (a * t) x`. -/
+@[to_additive /-- **Translating the parameter of a jointly continuous family**: if
+`(t, x) ↦ g t x` is continuous, then so is `(t, x) ↦ g (a + t) x`. For instance, a jointly
+continuous time-dependent vector field stays so when its time is shifted by a phase `a`. -/]
+theorem Continuous.uncurry_comp_mul_left {T X Y : Type*} [TopologicalSpace T] [Mul T]
+    [SeparatelyContinuousMul T] [TopologicalSpace X] [TopologicalSpace Y] {g : T → X → Y}
+    (hg : Continuous (Function.uncurry g)) (a : T) :
+    Continuous (Function.uncurry fun t ↦ g (a * t)) :=
+  hg.comp ((continuous_const_mul a).prodMap continuous_id)
 
 /-- **The partial products of continuous functions are continuous.** -/
 @[to_additive /-- **The partial sums of continuous functions are continuous.** -/]

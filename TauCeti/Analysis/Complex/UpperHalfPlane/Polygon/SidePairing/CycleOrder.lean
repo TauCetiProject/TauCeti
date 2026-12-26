@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Vertex.Sector
 import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.Ideal
+import TauCeti.Analysis.Complex.UpperHalfPlane.Polygon.SidePairing.ParabolicCycle
 import TauCeti.Analysis.Complex.UpperHalfPlane.Stabilizer
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 
 /-!
 # Exact orders of finite vertex-cycle transformations
@@ -105,21 +107,17 @@ theorem orderOf_cycleMap_mul_cycleAngleSum_of_sum_eq_two_pi {j : Fin n} {M : ℕ
     (eq_div_of_mul_eq ht (by rw [mul_comm]; exact hSt))]
   exact hSt
 
-/-- A finite vertex cycle whose angle sum is less than `2π` has a nonidentity cycle
-transformation: its derivative at the vertex is the rotation by that angle sum, which lies
-strictly between `0` and `2π`. -/
-theorem cycleMap_ne_one_of_cycleAngleSum_lt {j : Fin n} (hj : (P.vertex j).isLeft)
+/-- A vertex cycle whose angle sum is less than `2π` has a nonidentity cycle transformation:
+at a finite vertex its derivative is the rotation by that angle sum, which lies strictly
+between `0` and `2π`, and at an ideal vertex the cycle transformation is never the identity. -/
+theorem cycleMap_ne_one_of_cycleAngleSum_lt {j : Fin n}
     (hangle : σ.cycleAngleSum j < 2 * π) : σ.cycleMap j ≠ 1 := by
-  intro h
-  have hpos := σ.cycleAngleSum_pos_of_isLeft_vertex hj
-  obtain ⟨z, hz⟩ := Sum.isLeft_iff.1 hj
-  have hexp := σ.smulDeriv_cycleMap hz
-  rw [h, smulDeriv_one, eq_comm, Complex.exp_eq_one_iff] at hexp
-  obtain ⟨k, hk⟩ := hexp
-  -- the angle sum is a multiple `2πk` lying strictly between `0` and `2π`
-  have hk' : σ.cycleAngleSum j = k * (2 * π) := by simpa using congrArg Complex.im hk
-  have h0 : (0 : ℤ) < k := by exact_mod_cast (by nlinarith [Real.pi_pos] : (0 : ℝ) < k)
-  have h1 : k < 1 := by exact_mod_cast (by nlinarith [Real.pi_pos] : (k : ℝ) < 1)
-  omega
+  rcases hz : P.vertex j with z | ξ
+  · intro h
+    have hpos := σ.cycleAngleSum_pos_of_isLeft_vertex (j := j) (by simp [hz])
+    have hexp := σ.smulDeriv_cycleMap hz
+    rw [h, smulDeriv_one] at hexp
+    exact TauCeti.exp_ofReal_mul_I_ne_one_of_mem_Ioo ⟨hpos, hangle⟩ hexp.symm
+  · exact σ.cycleMap_ne_one_of_vertex_eq_inr hz
 
 end TauCeti.UpperHalfPlane.ConvexPolygon.SidePairing

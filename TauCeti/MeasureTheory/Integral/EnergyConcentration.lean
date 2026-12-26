@@ -17,6 +17,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Measure.InterBall
+import TauCeti.Topology.MetricSpace.Annulus
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 import TauCeti.Topology.Sequences
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
@@ -121,6 +122,9 @@ says that no energy is created by the pieces together.
   no energy created.
 * `TauCeti.tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero`: the integral of an integrable
   density over small punctured balls tends to zero.
+* `TauCeti.eventually_forall_norm_setIntegral_annulus_lt`: the integrals of a function integrable
+  on a punctured ball over the annuli `a ≤ ‖y - z‖ ≤ b` about its centre `z` are eventually small as
+  `b → 0⁺`, uniformly in `a > 0`.
 * `TauCeti.le_of_tendsto_setIntegral_ball`: the mass at a concentration point of threshold `δ` is
   at least `δ`.
 * `TauCeti.le_ofReal_of_tendsto_setIntegral_ball`: a lower bound of the lower limits of the
@@ -481,6 +485,25 @@ theorem tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero {f : X → ℝ} {z 
     simp only [mem_inter_iff, Set.mem_sdiff, mem_singleton_iff]
     exact ⟨fun h ↦ ⟨h.2, h.1.2⟩, fun h ↦ ⟨⟨ball_subset_ball hε.2 h.1, h.2⟩, h.1⟩⟩
   rw [setIntegral_indicator measurableSet_ball, hset]
+
+/-- **Small integrals over small annuli.** Let `g` be integrable on a punctured ball
+`B_r(z) \ {z}`, `r > 0`, of a normed group. Then the norms of its integrals over the annuli
+`a ≤ ‖y - z‖ ≤ b`, `a > 0`, are less than a given `ε > 0` for every small enough `b > 0`,
+uniformly in `a`. -/
+theorem eventually_forall_norm_setIntegral_annulus_lt {G F : Type*} [NormedAddCommGroup G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure G} {g : G → F} {z : G} {r : ℝ} (hr : 0 < r)
+    (hg : IntegrableOn g (ball z r \ {z}) μ) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ b in 𝓝[>] 0, ∀ a > 0, ‖∫ y in {y | a ≤ ‖y - z‖ ∧ ‖y - z‖ ≤ b}, g y ∂μ‖ < ε := by
+  -- Some punctured ball `B_ρ(z) \ {z}` carries less than `ε` of the integral of `‖g‖`, and it
+  -- contains the annuli of outer radius less than `ρ`.
+  obtain ⟨ρ, hρε, hρ, hρr⟩ := (((tendsto_setIntegral_ball_sdiff_singleton_nhdsGT_zero hr
+    hg.norm).eventually (gt_mem_nhds hε)).and (Ioo_mem_nhdsGT hr)).exists
+  filter_upwards [Ioo_mem_nhdsGT hρ] with b hb a ha
+  exact (norm_integral_le_integral_norm _).trans_lt <| (setIntegral_mono_set
+    (hg.mono_set (sdiff_subset_sdiff_left (ball_subset_ball hρr.le))).norm
+    (ae_of_all _ fun _ ↦ norm_nonneg _)
+    (setOf_le_norm_sub_le_subset_ball_sdiff_singleton ha hb.2).eventuallySubset).trans_lt hρε
 
 /-- **Masses of energy concentration points.** Suppose that the energy of the balls about `z ∈ Ω`
 converges to a mass `m` plus the energy of a density `f` on the punctured ball, as in

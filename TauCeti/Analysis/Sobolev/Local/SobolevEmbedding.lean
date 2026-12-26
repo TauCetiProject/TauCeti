@@ -20,17 +20,17 @@ import TauCeti.Topology.Sets.Opens
 /-!
 # The Sobolev embedding for local Sobolev maps and Morrey for `kp > 2`
 
-Let `Ω ⊆ ℂ` be open, let `F` be a finite-dimensional real normed space and let `1 ≤ q ≤ s < ∞`
-with `1/q - 1/s ≤ 1/2`. This includes the critical exponent `1/s = 1/q - 1/2` for `q < 2`, every
-finite `s ≥ q` for `q ≥ 2`, and every intermediate exponent. This file proves the embedding
+Let `Ω ⊆ ℂ` be open, let `F` be a finite-dimensional real normed space and let `1 ≤ q < ∞` and
+`s < ∞` with `1/q - 1/s ≤ 1/2`. This includes the critical exponent `1/s = 1/q - 1/2` for `q < 2`,
+every finite `s > 0` for `q ≥ 2`, and every intermediate exponent. This file proves the embedding
 `W^{1,q}_loc(Ω, F) ⊂ L^s_loc(Ω, F)` for the local classes `TauCeti.MemWkpLoc` and
 `TauCeti.MemLpLoc`, with the estimate
 
 `‖u‖_{L^s(V)} ≤ C ‖u‖_{W^{1,q}(W)}` whenever `V` has compact closure inside the open set `W`,
 
-where `‖u‖_{W^{1,q}(W)}` is `TauCeti.eLpNormWkp q W 1 u`. The estimate also holds for `s < q`.
-Applied to the weak derivatives, it lowers the derivative order while raising the integrability
-exponent: `W^{k+1,q}_loc ⊂ W^{k,s}_loc`, with the corresponding estimate.
+where `‖u‖_{W^{1,q}(W)}` is `TauCeti.eLpNormWkp q W 1 u`. Applied to the weak derivatives, it lowers
+the derivative order while raising the integrability exponent: `W^{k+1,q}_loc ⊂ W^{k,s}_loc`, with
+the corresponding estimate.
 
 Iterating this, a member of `W^{k,p}_loc(Ω, F)` with `1 ≤ p` and `kp > 2` lies in
 `W^{1,r}_loc(Ω, F)` for some finite `r > 2`. While `p ≤ 2`, one step lowers the order with an
@@ -148,13 +148,13 @@ theorem exists_eLpNorm_top_le_mul_eLpNormWkp_one {q : ℝ≥0∞} (hq : 2 < q)
   rw [← eLpNorm_congr_ae (hS v), ← Lp.eNorm_def, ← eNorm_eq_nnNorm]
   exact S.le_opENorm v
 
-/-- **The local Sobolev embedding.** If `1 ≤ q ≤ s < ∞` and `1/q - 1/s ≤ 1/2`, every
+/-- **The local Sobolev embedding.** If `1 ≤ q < ∞`, `s < ∞` and `1/q - 1/s ≤ 1/2`, every
 `u ∈ W^{1,q}_loc(Ω, F)` is locally `L^s` on `Ω`. This includes the critical exponent
 `1/s = 1/q - 1/2` for `q < 2`. It is the planar case of
 `TauCeti.MemW1pLoc.memLpLoc_of_inv_sub_inv_le`. -/
 theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le (hu : MemWkpLoc q Ω 1 u) (hq : 1 ≤ q)
-    (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) : MemLpLoc s Ω u :=
-  (memWkpLoc_one_iff_memW1pLoc.1 hu).memLpLoc_of_inv_sub_inv_le hq hqs
+    (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) : MemLpLoc s Ω u :=
+  (memWkpLoc_one_iff_memW1pLoc.1 hu).memLpLoc_of_inv_sub_inv_le hq
     (by rwa [Complex.finrank_real_complex, Nat.cast_ofNat])
 
 /-- The local Sobolev inequality for exponents in `ℝ≥0∞`: if `1 ≤ r`, `t < ∞` and
@@ -164,15 +164,11 @@ theorem exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top {r t : ℝ≥0∞} (hr : 
     (hgap : r⁻¹ - t⁻¹ ≤ 2⁻¹) (hVc : IsCompact (closure V)) (hVW : closure V ⊆ W) :
     ∃ C : ℝ≥0, ∀ u : ℂ → F, eLpNorm u t (volume.restrict V) ≤ C * eLpNormWkp r W 1 u := by
   rcases le_total t r with htr | hrt
-  · -- For `t ≤ r`, which includes `r = ∞`, this is Hölder's inequality on `V`.
-    have : IsFiniteMeasure (volume.restrict V) :=
-      isFiniteMeasure_restrict.2 (measure_ne_top_of_subset subset_closure hVc.measure_ne_top)
-    obtain ⟨c, hc⟩ := MeasureTheory.exists_eLpNorm_le_mul_eLpNorm_of_le (E := F)
-      (μ := volume.restrict V) htr
-    refine ⟨c, fun u => (hc u).trans ?_⟩
-    gcongr
-    exact (eLpNorm_mono_measure u (Measure.restrict_mono_set volume
-      (subset_closure.trans hVW))).trans eLpNorm_le_eLpNormWkp
+  · -- For `t ≤ r` this is Hölder's inequality on `V`. The finite exponents of the inequality above
+    -- do not cover `r = ∞`, nor `t = 0`, where `1/t` is `0` in `ℝ`.
+    obtain ⟨c, hc⟩ := exists_eLpNorm_restrict_le_mul_eLpNorm_restrict (E := F) (μ := volume)
+      (measure_ne_top_of_subset subset_closure hVc.measure_ne_top) (subset_closure.trans hVW) htr
+    exact ⟨c, fun u => (hc u).trans (by gcongr; exact eLpNorm_le_eLpNormWkp)⟩
   have hr_top : r ≠ ⊤ := ne_top_of_le_ne_top ht hrt
   have ht0 : t ≠ 0 := (zero_lt_one.trans_le (hr.trans hrt)).ne'
   rw [← ENNReal.coe_toNNReal hr_top, ← ENNReal.coe_toNNReal ht]
@@ -192,17 +188,17 @@ theorem MemWkpLoc.memLpLoc_of_inv_sub_inv_le_of_ne_top {r t : ℝ≥0∞} (hu : 
   hu.memLpLoc_of_forall_exists_eLpNorm_le fun hVc hVW =>
     exists_eLpNorm_le_mul_eLpNormWkp_one_of_ne_top hr ht hgap hVc hVW
 
-/-- **Order lowering.** If `1 ≤ q ≤ s < ∞` and `1/q - 1/s ≤ 1/2`, then
+/-- **Order lowering.** If `1 ≤ q < ∞`, `s < ∞` and `1/q - 1/s ≤ 1/2`, then
 `W^{k+1,q}_loc(Ω, F) ⊂ W^{k,s}_loc(Ω, F)`: the function and its weak derivatives through order `k`
 gain integrability, and the same weak derivatives serve. -/
 theorem MemWkpLoc.of_succ_of_inv_sub_inv_le (hu : MemWkpLoc q Ω (k + 1) u) (hq : 1 ≤ q)
-    (hqs : q ≤ s) (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) : MemWkpLoc s Ω k u := by
+    (hgap : (q : ℝ)⁻¹ - (s : ℝ)⁻¹ ≤ 2⁻¹) : MemWkpLoc s Ω k u := by
   induction k generalizing F with
-  | zero => exact memWkpLoc_zero_iff.2 (hu.memLpLoc_of_inv_sub_inv_le hq hqs hgap)
+  | zero => exact memWkpLoc_zero_iff.2 (hu.memLpLoc_of_inv_sub_inv_le hq hgap)
   | succ k ih =>
     obtain ⟨D, hD, hDk⟩ := hu.exists_weakFDeriv_of_isOpen
     exact memWkpLoc_succ_iff_of_isOpen.2
-      ⟨(hu.of_le (by omega)).memLpLoc_of_inv_sub_inv_le hq hqs hgap, D, hD, ih hDk⟩
+      ⟨(hu.of_le (by omega)).memLpLoc_of_inv_sub_inv_le hq hgap, D, hD, ih hDk⟩
 
 /-- With no order to spend, the Sobolev embedding does not change the exponent: for `1 ≤ q ≤ s`
 and `1/q - 1/s ≤ 0`, the exponents agree. -/
@@ -256,7 +252,7 @@ private theorem MemWkpLoc.of_add_of_inv_sub_inv_le {m : ℕ} (hu : MemWkpLoc q �
   | succ k ih =>
     obtain ⟨q₁, hqq₁, hq₁s, hgap₁, hgap₂⟩ := exists_inv_sub_inv_le_half_and_le_div_two hq hqs hgap
     have hu' : MemWkpLoc q Ω (k + m + 1) u := by rwa [show k + m + 1 = k + 1 + m by omega]
-    exact ih (hu'.of_succ_of_inv_sub_inv_le hq hqq₁ hgap₁) (hq.trans hqq₁) hq₁s hgap₂
+    exact ih (hu'.of_succ_of_inv_sub_inv_le hq hgap₁) (hq.trans hqq₁) hq₁s hgap₂
 
 /-- **The Sobolev embedding at every order.** If `m ≤ k`, `1 ≤ q ≤ s < ∞` and
 `1/q - 1/s ≤ (k - m)/2`, then `W^{k,q}_loc(Ω, F) ⊂ W^{m,s}_loc(Ω, F)`. -/
@@ -368,7 +364,7 @@ theorem MemWkpLoc.exists_two_lt_memWkpLoc_one_of_two_lt_mul {p : ℝ≥0∞} (hp
     obtain ⟨s, hps, hgap, hks⟩ := exists_le_and_inv_sub_inv_le_and_lt_mul (n := 2)
       (by exact_mod_cast not_lt.1 hp2) (by exact_mod_cast hkp)
     exact ih (p := s) (hp.trans (by exact_mod_cast hps)) (by exact_mod_cast hks)
-      (hu.of_succ_of_inv_sub_inv_le (by exact_mod_cast hp) hps (by exact_mod_cast hgap))
+      (hu.of_succ_of_inv_sub_inv_le (by exact_mod_cast hp) (by exact_mod_cast hgap))
 
 /-- **Morrey for `kp > 2`: continuity.** If `1 ≤ p ≤ ∞` and `2 < k p`, the precise representative
 of `u ∈ W^{k,p}_loc(Ω, F)` is continuous on `Ω`. It agrees with `u` almost everywhere on `Ω`

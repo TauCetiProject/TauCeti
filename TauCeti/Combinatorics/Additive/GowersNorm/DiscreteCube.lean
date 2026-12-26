@@ -156,17 +156,21 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
 
-/-- In positive dimension, the product over the cube of the values of `conjPow ω` at a fixed `z`
-is the real number `‖z‖ ^ 2 ^ k`: the two halves of the cube along the first coordinate
-contribute a complex number and its conjugate. -/
-theorem prod_conjPow_eq_norm_pow {k : ℕ} (hk : k ≠ 0) (z : ℂ) :
-    ∏ ω : Fin k → Bool, conjPow ω z = ((‖z‖ ^ 2 ^ k : ℝ) : ℂ) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
-  simp only [prod_cons, conjPow_cons, Bool.false_eq_true, ↓reduceIte, ← map_prod, RCLike.mul_conj,
-    norm_prod, norm_conjPow, prod_const, card_univ, Fintype.card_pi, Fintype.card_bool]
-  push_cast
-  rw [← pow_mul, ← pow_succ]
-  simp
+/-- In positive dimension, the product of the conjugates `conjPow ω z` of a fixed `z` over all the
+vertices of the cube is the real number `‖z‖ ^ 2 ^ |ι|`: half of the factors are `z` and half are
+`conj z`. -/
+theorem prod_conjPow [DecidableEq ι] [Nonempty ι] (z : ℂ) :
+    ∏ ω : ι → Bool, conjPow ω z = (‖z‖ : ℂ) ^ 2 ^ Fintype.card ι := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := ι))
+  let e : Fin (k + 1) ≃ ι := (Fintype.equivFinOfCardEq hk).symm
+  rw [← (e.arrowCongr (Equiv.refl Bool)).prod_comp, hk, DiscreteCube.prod_cons]
+  have h (ω : Fin (k + 1) → Bool) : conjPow (e.arrowCongr (Equiv.refl Bool) ω) z = conjPow ω z := by
+    rw [← conjPow_comp_equiv e (e.arrowCongr (Equiv.refl Bool) ω)]
+    congr 2
+    ext i
+    simp
+  simp only [h, conjPow_cons, Bool.false_eq_true, ↓reduceIte, ← map_prod, Complex.mul_conj']
+  simp [norm_prod, pow_succ, pow_mul]
 
 end ConjPow
 

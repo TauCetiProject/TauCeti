@@ -20,6 +20,8 @@ The ring need not be commutative.
 For commutative rings, the quotient by the nilradical is reduced, and the image of an ideal `I`
 in `R ⧸ I ^ n` consists of nilpotent elements. Likewise, a map `τ : R → B` induces a map with
 nilpotent kernel on the quotient by any ideal between `(ker τ) ^ n` and `ker τ`.
+For a ring homomorphism `f`, the preimage of `I` under `f` is nilpotent modulo the
+preimage of `I ^ n` (`Ideal.isNilpotent_map_mk_comap_pow`).
 -/
 
 public section
@@ -88,6 +90,15 @@ theorem _root_.Ideal.ker_liftₐ_pow_eq_bot {O B : Type*} [CommSemiring O] [Alge
   have : (Ideal.Quotient.liftₐ I τ h : R ⧸ I →+* B) = Ideal.Quotient.lift I (τ : R →+* B) h :=
     RingHom.ext fun _ ↦ Ideal.Quotient.liftₐ_apply ..
   rw [this, Ideal.ker_quotient_lift (τ : R →+* B) h, ← Ideal.map_pow, Ideal.map_mk_eq_bot_of_le hn]
+
+/-- For a ring homomorphism `f : R →+* S` and an ideal `I` of `S`, the preimage of `I` becomes a
+nilpotent ideal modulo the preimage of `I ^ n`. -/
+theorem _root_.Ideal.isNilpotent_map_mk_comap_pow {S : Type*} [CommSemiring S] (f : R →+* S)
+    (I : Ideal S) (n : ℕ) :
+    IsNilpotent ((I.comap f).map (Ideal.Quotient.mk ((I ^ n).comap f))) := by
+  refine ⟨n, ?_⟩
+  rw [← Ideal.map_pow, Ideal.zero_eq_bot, Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]
+  exact Ideal.le_comap_pow f n
 
 end CommRing
 
