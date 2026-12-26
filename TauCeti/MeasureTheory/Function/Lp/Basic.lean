@@ -88,6 +88,8 @@ operators `MeasureTheory.Lp.reCLM` and `MeasureTheory.Lp.imCLM` between `Lp ℝ 
   `eLpNorm f p μ * ‖x‖ₑ`.
 * `MeasureTheory.Lp.eLpNorm_toSpanSingleton_compLp`, `MeasureTheory.Lp.norm_toSpanSingleton_compLp`:
   the seminorms and the norm of the elementary tensor `φ ⊗ x`, the class of `s ↦ φ(s) x`.
+* `MeasureTheory.Lp.elementaryTensor` bundles `x ↦ φ ⊗ x` as a continuous linear map using
+  Mathlib's `ContinuousLinearMap.compLpL₂`.
 * `MeasureTheory.Lp.coeFn_sum_toSpanSingleton_compLp`: a finite sum of elementary tensors is
   represented almost everywhere by the pointwise sum.
 * `MeasureTheory.Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum`: an unconditional expansion
@@ -541,6 +543,34 @@ theorem Lp.norm_toSpanSingleton_compLp {p : ℝ≥0∞} (φ : Lp 𝕜 p μ) (x :
     ‖(ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ‖ = ‖φ‖ * ‖x‖ := by
   simp [Lp.norm_def, Lp.eLpNorm_toSpanSingleton_compLp, ENNReal.toReal_mul]
 
+section
+
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- The elementary tensor `φ ⊗ x` as a continuous linear function of the vector `x` for a
+fixed scalar `Lᵖ` class `φ`. -/
+noncomputable def Lp.elementaryTensor (φ : Lp 𝕜 p μ) : E →L[𝕜] Lp E p μ :=
+  ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip φ
+
+theorem Lp.elementaryTensor_apply (φ : Lp 𝕜 p μ) (x : E) :
+    Lp.elementaryTensor φ x = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ := by
+  rw [Lp.elementaryTensor, ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
+    ContinuousLinearMap.lsmul_flip_apply]
+
+/-- The elementary tensor is represented almost everywhere by pointwise scalar multiplication. -/
+theorem Lp.coeFn_elementaryTensor (φ : Lp 𝕜 p μ) (x : E) :
+    Lp.elementaryTensor φ x =ᵐ[μ] fun t ↦ φ t • x := by
+  rw [Lp.elementaryTensor_apply]
+  exact (ContinuousLinearMap.toSpanSingleton 𝕜 x).coeFn_compLp φ
+
+/-- The norm of an elementary tensor is the product of the norms of its factors. -/
+@[simp]
+theorem Lp.norm_elementaryTensor (φ : Lp 𝕜 p μ) (x : E) :
+    ‖Lp.elementaryTensor φ x‖ = ‖φ‖ * ‖x‖ := by
+  rw [Lp.elementaryTensor_apply, Lp.norm_toSpanSingleton_compLp]
+
+end
+
 /-- A finite sum of elementary tensors has the pointwise sum as an a.e. representative. -/
 theorem Lp.coeFn_sum_toSpanSingleton_compLp {ι : Type*} {p : ℝ≥0∞}
     (s : Finset ι) (a : ι → Lp 𝕜 p μ) (x : ι → E) :
@@ -561,16 +591,11 @@ theorem Lp.mem_closure_range_compLp_toSpanSingleton_of_hasSum {ι : Type*} {p : 
     (h : HasSum (fun i ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).compLp (a i)) F) :
     F ∈ closure (Set.range (fun b : ι →₀ E ↦
       b.sum fun i x ↦ (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp (a i))) := by
-  let T (i : ι) : E →L[𝕜] Lp E p μ :=
-    ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.compLpL₂ p μ).flip (a i)
-  have hT (i : ι) (v : E) :
-      T i v = (ContinuousLinearMap.toSpanSingleton 𝕜 v).compLp (a i) := by
-    dsimp only [T]
-    rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.compLpL₂_apply_apply,
-      ContinuousLinearMap.lsmul_flip_apply]
-  simpa only [Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum, hT] using
-    Finsupp.mem_closure_range_lsum_of_hasSum (fun i ↦ (T i).toLinearMap)
-      (by simpa only [ContinuousLinearMap.coe_coe, hT] using h)
+  simpa only [Finsupp.coe_lsum, ContinuousLinearMap.coe_coe, Finsupp.sum,
+    Lp.elementaryTensor_apply] using
+    Finsupp.mem_closure_range_lsum_of_hasSum
+      (fun i ↦ (Lp.elementaryTensor (E := E) (a i)).toLinearMap)
+      (by simpa only [ContinuousLinearMap.coe_coe, Lp.elementaryTensor_apply] using h)
 
 end MeasureTheory
 

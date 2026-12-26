@@ -48,16 +48,17 @@ scalar coordinates is required. -/
 theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q ν)
     (T : ι → E →L[𝕜] F) {K : ℝ} (hK : 0 ≤ K) :
     (∀ (s : Finset ι) (x : ι → E),
-      ‖∑ i ∈ s, chaosTerm b i (T i (x i))‖ ≤ K * ‖∑ i ∈ s, chaosTerm a i (x i)‖) ↔
+      ‖∑ i ∈ s, Lp.elementaryTensor (b i) (T i (x i))‖ ≤
+        K * ‖∑ i ∈ s, Lp.elementaryTensor (a i) (x i)‖) ↔
     ∃! A : firstChaos a E →L[𝕜] firstChaos b F,
-      ‖A‖ ≤ K ∧ ∀ i x, A (firstChaos.term a i x) = firstChaos.term b i (T i x) := by
+      ‖A‖ ≤ K ∧ ∀ i x, A (chaosTerm a i x) = chaosTerm b i (T i x) := by
   classical
   let e := firstChaos.synthesis a (E := E)
   let f : (ι →₀ E) →ₗ[𝕜] firstChaos b F :=
-    Finsupp.lsum 𝕜 fun i ↦ ((firstChaos.term b i).comp (T i)).toLinearMap
+    Finsupp.lsum 𝕜 fun i ↦ ((chaosTerm b i).comp (T i)).toLinearMap
   have hd : DenseRange e := firstChaos.denseRange_synthesis a
   have hf_single (i : ι) (x : E) :
-      f (Finsupp.single i x) = firstChaos.term b i (T i x) :=
+      f (Finsupp.single i x) = chaosTerm b i (T i x) :=
     Finsupp.lsum_single 𝕜 _ i x
   constructor
   · intro h
@@ -65,22 +66,22 @@ theorem firstChaos_diagonal_iff (a : ι → Lp 𝕜 p μ) (b : ι → Lp 𝕜 q 
       intro c
       simpa only [f, Finsupp.lsum_apply, Finsupp.sum,
         ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply, ← Submodule.norm_coe,
-        Submodule.coe_sum, firstChaos.coe_term, e, firstChaos.coe_synthesis] using
+        Submodule.coe_sum, coe_chaosTerm, e, firstChaos.coe_synthesis] using
         h c.support (fun i ↦ c i)
     let A := f.extendOfNorm e
     have hA (i : ι) (x : E) :
-        A (firstChaos.term a i x) = firstChaos.term b i (T i x) := by
+        A (chaosTerm a i x) = chaosTerm b i (T i x) := by
       rw [← firstChaos.synthesis_single a i x,
         LinearMap.extendOfNorm_eq hd ⟨K, hf⟩, hf_single]
     refine ⟨A, ⟨LinearMap.opNorm_extendOfNorm_le hd hK hf, hA⟩, ?_⟩
     intro B hB
     exact firstChaos.continuousLinearMap_ext fun i x ↦ (hB.2 i x).trans (hA i x).symm
   · rintro ⟨A, ⟨hA, hAT⟩, _⟩ s x
-    let z := ∑ i ∈ s, firstChaos.term a i (x i)
-    have hz : A z = ∑ i ∈ s, firstChaos.term b i (T i (x i)) := by
+    let z := ∑ i ∈ s, chaosTerm a i (x i)
+    have hz : A z = ∑ i ∈ s, chaosTerm b i (T i (x i)) := by
       simp [z, hAT]
     have h := (A.le_opNorm z).trans (mul_le_mul_of_nonneg_right hA (norm_nonneg z))
     simpa only [hz, z, ← Submodule.norm_coe, Submodule.coe_sum,
-      firstChaos.coe_term] using h
+      coe_chaosTerm] using h
 
 end TauCeti
