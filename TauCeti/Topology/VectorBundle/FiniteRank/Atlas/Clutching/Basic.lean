@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
+public import TauCeti.Topology.Category.TopCat.Fiber
 public import TauCeti.Topology.Category.TopCat.Pushout
 public import TauCeti.Topology.VectorBundle.FiniteRank.Atlas.Pullback
 import TauCeti.CategoryTheory.Limits.Types.Pushouts
@@ -69,8 +70,10 @@ two pullbacks of each bundle are identified by `pullbackFunctorCompIsoOfCommSq`,
 map `D ⟶ D'`. -/
 theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
     (α : D.pullback i.hom ⟶ D'.pullback i.hom) (β : D.pullback j.hom ⟶ D'.pullback j.hom)
-    (h : pullbackMap m.hom α ≫ (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w).hom.app D' =
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w).hom.app D ≫ pullbackMap g.hom β) :
+    (h : pullbackMap m.hom α ≫
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D' =
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app D ≫
+        pullbackMap g.hom β) :
     ∃ u : D ⟶ D', pullbackMap i.hom u = α ∧ pullbackMap j.hom u = β := by
   -- Read `h` on the vectors of `D` and `D'`.
   have hv (s : S) (v : D.Fiber (i (m s))) (w : D.Fiber (j (g s)))
@@ -78,8 +81,8 @@ theorem exists_hom_of_isPushout (sq : IsPushout m g i j)
       (⟨i (m s), α.fiberMap (m s) v⟩ : TotalSpace Unit D'.Fiber) =
         ⟨j (g s), β.fiberMap (g s) w⟩ := by
     obtain rfl := (TotalSpace.mk_inj (E := D.Fiber)).1 <|
-      (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app sq.hom_w D s v).trans hvw
-    exact (pullbackMap_comp_hom_app_eq_iff sq.hom_w).1 h s v
+      (mk_fiberMap_pullbackFunctorCompIsoOfCommSq_hom_app sq.toCommSq.hom_comp_eq D s v).trans hvw
+    exact (pullbackMap_comp_hom_app_eq_iff sq.toCommSq.hom_comp_eq).1 h s v
   have heq {x y : X} (hxy : x = y) (T : D.Fiber x →ₗ[𝕜] D'.Fiber x)
       (T' : D.Fiber y →ₗ[𝕜] D'.Fiber y)
       (hT : ∀ v w, (⟨x, v⟩ : TotalSpace Unit D.Fiber) = ⟨y, w⟩ →
@@ -101,7 +104,8 @@ section PatchingFunctor
 /-- **The functor to clutching data is faithful**: a bundle map over the corner of a pushout square
 is determined by its pullbacks to the two sides. -/
 theorem faithful_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
-    (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).Faithful where
+    (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).Faithful where
   map_injective {D D' u v} huv := by
     have hi := congrArg CategoricalPullback.Hom.fst huv
     have hj := congrArg CategoricalPullback.Hom.snd huv
@@ -114,7 +118,8 @@ theorem faithful_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
 /-- **The functor to clutching data is full**: morphisms of the clutching data of two bundles over
 the corner of a pushout square come from bundle maps. -/
 theorem full_patchingFunctor_of_isPushout (sq : IsPushout m g i j) :
-    (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).Full where
+    (CategoricalPullback.patchingFunctor
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).Full where
   map_surjective {D D'} c := by
     obtain ⟨u, hi, hj⟩ := exists_hom_of_isPushout sq c.fst c.snd c.w
     exact ⟨u, CategoricalPullback.hom_ext
@@ -129,7 +134,7 @@ variable (𝕜) in
 over `B` and an isomorphism of their pullbacks to `S`. -/
 noncomputable def fullyFaithfulPatchingFunctorOfIsPushout (sq : IsPushout m g i j) :
     (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).FullyFaithful :=
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).FullyFaithful :=
   have := faithful_patchingFunctor_of_isPushout (𝕜 := 𝕜) sq
   have := full_patchingFunctor_of_isPushout (𝕜 := 𝕜) sq
   .ofFullyFaithful _

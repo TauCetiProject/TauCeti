@@ -253,7 +253,8 @@ private theorem nonempty_frameAt_inr [NormalSpace A] [ParacompactSpace A] [Regul
       hm.isClosedMap _ (isOpen_interior.preimage g.hom.continuous).isClosed_compl)
     isOpen_interior (fun s ↦ ⟨fun hs ↦ ?_, fun hs ↦ ⟨?_, ?_⟩⟩) (fun a ha ↦ ha.1)
     (fun b hb ↦ isInvertible_chartSymmCLM (hKU (interior_subset hb)))
-    (fun k ↦ (hαc k).continuousOn) (fun k ↦ (F.continuousOn_mk_chartSymmCLM_const b₀ _).mono (interior_subset.trans hKU))
+    (fun k ↦ (hαc k).continuousOn)
+    (fun k ↦ (F.continuousOn_mk_chartSymmCLM_const b₀ _).mono (interior_subset.trans hKU))
     (fun s hs v ↦ ?_) (.inr ⟨b₀, mem_interior_iff_mem_nhds.2 hK, rfl⟩)
   · by_contra h
     exact hs.2 ⟨s, h, rfl⟩
@@ -275,7 +276,7 @@ with `φ`. -/
 theorem essSurj_patchingFunctor_of_isPushout [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).EssSurj where
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).EssSurj where
   mem_essImage P := by
     obtain ⟨E, F, φ⟩ := P
     obtain ⟨V⟩ := nonempty_fiberData (φ := φ) sq hm.injective
@@ -298,9 +299,9 @@ theorem essSurj_patchingFunctor_of_isPushout [NormalSpace A] [ParacompactSpace A
     let l := L.pullbackIso i.hom V.inl hA
     let r := L.pullbackIso j.hom V.inr hB
     have hlr : pullbackMap m.hom l.inv ≫
-        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w).hom.app L.atlas =
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq).hom.app L.atlas =
           φ.hom ≫ pullbackMap g.hom r.inv := by
-      refine (pullbackMap_comp_hom_app_eq_iff sq.hom_w).2 fun s v ↦ ?_
+      refine (pullbackMap_comp_hom_app_eq_iff sq.toCommSq.hom_comp_eq).2 fun s v ↦ ?_
       have hl := L.fiberMap_pullbackIso_inv i.hom V.inl hA (m s) v
       have hr := L.fiberMap_pullbackIso_inv j.hom V.inr hB (g s) (φ.hom.fiberMap s v)
       -- Both sides are the vector of the family `V` identified with `v`.
@@ -320,17 +321,19 @@ noncomputable def clutchingEquivalence [NormalSpace A] [ParacompactSpace A] [Reg
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     FiniteRankAtlas 𝕜 X ≌ (pullbackFunctor 𝕜 m.hom) ⊡ (pullbackFunctor 𝕜 g.hom) :=
   have : (CategoricalPullback.patchingFunctor
-      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).IsEquivalence :=
+      (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).IsEquivalence :=
     { faithful := faithful_patchingFunctor_of_isPushout sq
       full := full_patchingFunctor_of_isPushout sq
       essSurj := essSurj_patchingFunctor_of_isPushout sq hm }
-  (CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w)).asEquivalence
+  (CategoricalPullback.patchingFunctor
+    (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq)).asEquivalence
 
 /-- The clutching equivalence sends a bundle over the pushout to its pullbacks to the two sides. -/
 @[simp] theorem clutchingEquivalence_functor [NormalSpace A] [ParacompactSpace A] [RegularSpace B]
     (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).functor =
-      CategoricalPullback.patchingFunctor (pullbackFunctorCompIsoOfCommSq 𝕜 sq.hom_w) := (rfl)
+      CategoricalPullback.patchingFunctor
+        (pullbackFunctorCompIsoOfCommSq 𝕜 sq.toCommSq.hom_comp_eq) := (rfl)
 
 end RCLike
 

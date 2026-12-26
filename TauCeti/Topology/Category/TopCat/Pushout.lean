@@ -102,10 +102,6 @@ variable {B Y Z P : TopCat.{u}} {i : B ⟶ Y} {a : B ⟶ Z} {j : Y ⟶ P} {k : Z
 theorem w_apply (h : IsPushout i a j k) (b : B) : j (i b) = k (a b) := by
   simpa using ConcreteCategory.congr_hom h.w b
 
-/-- The commutativity of a pushout square in `TopCat`, as an equation of continuous maps. -/
-theorem hom_w (h : IsPushout i a j k) : j.hom.comp i.hom = k.hom.comp a.hom :=
-  congrArg TopCat.Hom.hom h.w
-
 section ContinuousMap
 
 universe v

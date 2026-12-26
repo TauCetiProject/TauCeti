@@ -214,8 +214,8 @@ theorem continuousOn_mk_chartSymmCLM (z : X) :
 
 variable {Y : Type w} [TopologicalSpace Y]
 
-/-- The vector with constant coordinates `v` in the chart centred at `z` is a continuous section over
-the chart domain. -/
+/-- The vector with constant coordinates `v` in the chart centred at `z` is a continuous section
+over the chart domain. -/
 theorem continuousOn_mk_chartSymmCLM_const (z : X) (v : Fin (A.rank z) → 𝕜) :
     ContinuousOn (fun x ↦ (⟨x, A.chartSymmCLM z x v⟩ : TotalSpace Unit A.Fiber))
       (A.chartBaseSet z) :=
@@ -250,9 +250,10 @@ private theorem finite_of_isInvertible {x : X} {φ : (ι → 𝕜) →L[𝕜] A.
   have : Module.Finite 𝕜 (ι → 𝕜) := .equiv e.symm.toLinearEquiv
   exact (Pi.linearIndependent_single_one ι 𝕜).finite
 
-/-- A family of operators from a coordinate space to the fibres of `A` is continuous at `y₀` in the
-chart of `A` centred at the base point over `y₀` exactly when it sends the basis vectors to maps
-into the total space that are continuous at `y₀`. -/
+/-- Let `b : Y → X` be continuous at `y₀`. A family of operators from a finite-dimensional
+coordinate space to the fibres of `A` over `b y` is continuous at `y₀` in the chart of `A` centred
+at `b y₀` exactly when it sends the basis vectors to maps into the total space that are continuous
+at `y₀`. -/
 theorem continuousAt_chartCLM_comp_iff [Finite ι] (hb : ContinuousAt b y₀)
     {φ : ∀ y, (ι → 𝕜) →L[𝕜] A.Fiber (b y)} :
     ContinuousAt (fun y ↦ (A.chartCLM (b y₀) (b y)).comp (φ y)) y₀ ↔

@@ -467,9 +467,9 @@ theorem Topology.IsQuotientMap.of_comp_eq_comp {X X' Y Y' : Type*} [TopologicalS
   rw [← hji.preimage_image s]
   exact hjs.preimage hj
 
-/-- If two maps `f` and `g` into `Y` are jointly a quotient map, then a function on `Y` is continuous
-on an open set as soon as its composites with `f` and `g` are continuous on the preimages of this
-set. -/
+/-- If two maps `f` and `g` into `Y` are jointly a quotient map, then a function on `Y` is
+continuous on an open set exactly when its composites with `f` and `g` are continuous on the
+preimages of this set. -/
 theorem Topology.IsQuotientMap.continuousOn_isOpen_iff_sumElim {X X' Y Z : Type*}
     [TopologicalSpace X] [TopologicalSpace X'] [TopologicalSpace Y] [TopologicalSpace Z]
     {f : X → Y} {g : X' → Y} (hq : IsQuotientMap (Sum.elim f g)) {h : Y → Z} {s : Set Y}
