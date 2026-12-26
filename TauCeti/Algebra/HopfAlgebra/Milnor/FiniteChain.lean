@@ -45,6 +45,7 @@ operations dual to the exterior generators `τᵢ`.
 
 * `TauCeti.MilnorHopfAlgebra.chainHopfIdeal`: the Hopf ideal `(ξₛ ^ p ^ r | s ≥ 1, r + s ≥ N)`.
 * `TauCeti.MilnorHopfAlgebra.chainBasis`: the monomial basis of the quotient.
+* `TauCeti.MilnorHopfAlgebra.gradedDual`: the graded dual, as a subalgebra of the convolution dual.
 
 ## Main results
 
@@ -54,8 +55,8 @@ operations dual to the exterior generators `τᵢ`.
   `p ^ (N choose 2)`.
 * `TauCeti.MilnorHopfAlgebra.dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one`: the chain
   of annihilators starts with the scalars.
-* `TauCeti.MilnorHopfAlgebra.mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff`: the union of
-  the annihilators is the graded dual.
+* `TauCeti.MilnorHopfAlgebra.mem_gradedDual_iff_exists_forall_le_weight`: for `p ≠ 1`, the members
+  of the graded dual are the functionals vanishing on all monomials of large degree.
 
 ## References
 
@@ -243,13 +244,21 @@ theorem dualAnnihilatorSubalgebra_chainHopfIdeal_eq_bot_of_le_one {N : ℕ} (hN 
   rw [finrank_dualAnnihilatorSubalgebra_chainHopfIdeal, Nat.choose_eq_zero_of_lt (by omega),
     pow_zero]
 
-/-- The members of the union of the dual chain are the functionals vanishing on some ideal of the
-chain. -/
-theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem
-    {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
-    φ ∈ ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra ↔
-      ∃ N, ∀ x ∈ chainHopfIdeal R p N, φ.ofConv x = 0 := by
-  rw [← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
+variable (R p) in
+/-- **The graded dual of the Milnor Hopf algebra**: the functionals which vanish on some ideal of
+the finite chain (`TauCeti.MilnorHopfAlgebra.mem_gradedDual_iff`). -/
+noncomputable def gradedDual : Subalgebra R (ConvolutionDual R (MilnorHopfAlgebra R p)) :=
+  ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra
+
+variable (R p) in
+/-- The graded dual is the union of the annihilators of the ideals of the finite chain. -/
+theorem gradedDual_eq_iSup : gradedDual R p =
+    ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra := (rfl)
+
+/-- The members of the graded dual are the functionals vanishing on some ideal of the chain. -/
+theorem mem_gradedDual_iff {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
+    φ ∈ gradedDual R p ↔ ∃ N, ∀ x ∈ chainHopfIdeal R p N, φ.ofConv x = 0 := by
+  rw [gradedDual, ← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
     (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
   simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
     Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
@@ -257,13 +266,13 @@ theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem
 /-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
 algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
 large degree, where `ξₙ` has degree `p ^ n - 1`. -/
-theorem mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff (hp : p ≠ 1)
+theorem mem_gradedDual_iff_exists_forall_le_weight (hp : p ≠ 1)
     {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
-    φ ∈ ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra ↔
+    φ ∈ gradedDual R p ↔
       ∃ d, ∀ c : ℕ →₀ ℕ, d ≤ c.weight (fun s ↦ p ^ (s + 1) - 1) →
         φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
   have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
-  rw [mem_iSup_dualAnnihilatorSubalgebra_chainHopfIdeal_iff_exists_forall_mem]
+  rw [mem_gradedDual_iff]
   constructor
   · rintro ⟨N, hN⟩
     -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.

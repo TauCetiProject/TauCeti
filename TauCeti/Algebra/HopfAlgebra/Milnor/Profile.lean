@@ -275,8 +275,8 @@ theorem prod_xi_pow_mem_profileHopfIdeal_iff {h : ℕ → ℕ} (hh : IsProfile h
   by_contra! hc
   exact H c hc rfl
 
-/-- A linear map vanishes on the Hopf ideal of `h` exactly when it vanishes on the monomials in which
-some `ξₛ` has exponent at least `p ^ h s`. -/
+/-- A linear map vanishes on the Hopf ideal of `h` exactly when it vanishes on the monomials in
+which some `ξₛ` has exponent at least `p ^ h s`. -/
 theorem forall_mem_profileHopfIdeal_eq_zero_iff {h : ℕ → ℕ} (hh : IsProfile h) {M : Type*}
     [AddCommMonoid M] [Module R M] (φ : MilnorHopfAlgebra R p →ₗ[R] M) :
     (∀ x ∈ profileHopfIdeal R p hh, φ x = 0) ↔ ∀ c : ℕ →₀ ℕ, (∃ s, p ^ h (s + 1) ≤ c s) →
