@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.RingTheory.KrullDimension.Field
+import TauCeti.RingTheory.Artinian.Quotient
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.KrullDimension.Integral
 import TauCeti.RingTheory.Localization.AtPrime.Basic
@@ -68,14 +69,8 @@ theorem map_algebraMap_atPrime_eq_maximalIdeal_of_isReduced_quotient (p : Ideal 
     p.map (algebraMap A S) = maximalIdeal S := by
   set J := p.map (algebraMap A B)
   have hrad : J.IsRadical := (Ideal.isRadical_iff_quotient_reduced J).mpr ‹_›
-  -- `q` is minimal over `J`, since its image in the zero-dimensional fibre is a minimal prime.
-  have hmin : q ∈ J.minimalPrimes := by
-    have hker : RingHom.ker (Ideal.Quotient.mk J) ≤ q := by rwa [Ideal.mk_ker]
-    have : (q.map (Ideal.Quotient.mk J)).IsPrime :=
-      Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective hker
-    rw [Ideal.minimalPrimes_eq_comap]
-    exact ⟨_, Ideal.mem_minimalPrimes_of_krullDimLE_zero _, Ideal.comap_map_mk hpq⟩
-  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal_of_mem_minimalPrimes S hrad hmin, Ideal.map_map,
+  rw [← IsLocalization.AtPrime.map_eq_maximalIdeal_of_mem_minimalPrimes S hrad
+    (mem_minimalPrimes_of_krullDimLE_zero_quotient hpq), Ideal.map_map,
     ← IsScalarTower.algebraMap_eq]
 
 variable {K : Type*} (K' : Type*) [Field K] [Field K'] [Algebra K K'] [Algebra K A] [Algebra K' B]
