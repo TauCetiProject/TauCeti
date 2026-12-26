@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.MorphismProperty.TransfiniteComposition
 public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import Mathlib.SetTheory.Cardinal.Order
+public import TauCeti.CategoryTheory.ComposableArrows.Step
 public import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Preorder
 public import TauCeti.CategoryTheory.MorphismProperty.Colimits
 
@@ -33,7 +34,7 @@ public section
 
 universe w v u
 
-open CategoryTheory Limits
+open CategoryTheory Limits ComposableArrows
 
 namespace CategoryTheory.MorphismProperty
 
@@ -48,83 +49,53 @@ namespace CoproductChain
 
 variable {α : Type w} [LinearOrder α] {A B : α → C} (f : ∀ i, A i ⟶ B i)
 
-/-- The stage of the `i`-th summand: `0` up to `i` and `1` after `i`. -/
-private def summandStage (i : α) : WithTop α →o Fin 2 where
-  toFun j := if (i : WithTop α) < j then 1 else 0
-  monotone' j k h := by
-    dsimp only
-    split_ifs with h₁ h₂
-    · rfl
-    · exact (h₂ (h₁.trans_le h)).elim
-    · exact Fin.zero_le _
-    · rfl
-
-private lemma summandStage_of_lt {i : α} {j : WithTop α} (h : (i : WithTop α) < j) :
-    summandStage i j = 1 := ite_eq_left h
-
-private lemma summandStage_of_not_lt {i : α} {j : WithTop α} (h : ¬ (i : WithTop α) < j) :
-    summandStage i j = 0 := ite_eq_right h
-
-/-- The chain of the `i`-th summand, changing from `A i` to `B i` after stage `i`. -/
-private def summandChain (i : α) : WithTop α ⥤ C :=
-  (summandStage i).monotone.functor ⋙ ComposableArrows.mk₁ (f i)
-
-private lemma isIso_summandChain_map (i : α) {j k : WithTop α} (φ : j ⟶ k)
-    (h : summandStage i j = summandStage i k) : IsIso ((summandChain f i).map φ) := by
-  have : IsIso ((summandStage i).monotone.functor.map φ) := (PartialOrder.isIso_iff_eq _).2 h
-  exact (ComposableArrows.mk₁ (f i)).map_isIso ((summandStage i).monotone.functor.map φ)
-
-private lemma mem_mk₁_map (K : MorphismProperty C) {X Y : C} {g : X ⟶ Y} (hg : K g)
-    {a b : Fin 2} (φ : a ⟶ b) (ha : a = 0) (hb : b = 1) :
-    K ((ComposableArrows.mk₁ g).map φ) := by
-  subst ha hb
-  exact hg
-
-/-- The chains of all summands, packaged as a functor to a discrete-diagram category. -/
+/-- The chains of all summands, packaged as a functor to a discrete-diagram category. The chain of
+the `i`-th summand is `stepFunctor (f i) i`, which changes from `A i` to `B i` after stage `i`. -/
 private def summandChains : WithTop α ⥤ Discrete α ⥤ C :=
-  (Discrete.functor (summandChain f)).flip
+  (Discrete.functor fun i ↦ stepFunctor (f i) (i : WithTop α)).flip
 
-/-- On the `i`-th summand, a transition map of `summandChains f` is the corresponding map of
-`ComposableArrows.mk₁ (f i)`. This is the only place where the definitions of the chains are
-unfolded. -/
+/-- On the `i`-th summand, the transition maps of `summandChains f` are those of
+`stepFunctor (f i) i`. -/
 private lemma summandChains_map_app {j k : WithTop α} (φ : j ⟶ k) (i : α) :
-    ((summandChains f).map φ).app ⟨i⟩ =
-      (ComposableArrows.mk₁ (f i)).map ((summandStage i).monotone.functor.map φ) :=
+    ((summandChains f).map φ).app ⟨i⟩ = (stepFunctor (f i) (i : WithTop α)).map φ :=
   rfl
 
 /-- If the `i`-th summand is at the same stage at `j₀ < m` as at `m`, then its chain is constant
 from `j₀` to `m`, so its value at `m` is the colimit of its values before `m`. -/
-private lemma nonempty_isColimit_summandChain (i : α) {m : WithTop α} (j₀ : Set.Iio m)
-    (h : summandStage i j₀ = summandStage i m) :
-    Nonempty (IsColimit ((Set.principalSegIio m).cocone (summandChain f i))) := by
+private lemma nonempty_isColimit_stepFunctor (i : α) {m : WithTop α} (j₀ : Set.Iio m)
+    (h : stepIndex (i : WithTop α) j₀ = stepIndex (i : WithTop α) m) :
+    Nonempty (IsColimit
+      ((Set.principalSegIio m).cocone (stepFunctor (f i) (i : WithTop α)))) := by
   have : Nonempty (Set.Iio m) := ⟨j₀⟩
-  have hc : ((Set.principalSegIio m).monotone.functor ⋙ summandChain f i).IsEventuallyConstantFrom
-      j₀ := fun j φ ↦
-    isIso_summandChain_map f i (homOfLE (leOfHom φ) : (j₀ : WithTop α) ⟶ j)
-      (le_antisymm ((summandStage i).monotone (leOfHom φ))
-        (((summandStage i).monotone j.property.le).trans h.ge))
-  have : IsIso (((Set.principalSegIio m).cocone (summandChain f i)).ι.app j₀) :=
-    isIso_summandChain_map f i (homOfLE j₀.property.le : (j₀ : WithTop α) ⟶ m) h
+  have hc : ((Set.principalSegIio m).monotone.functor ⋙
+      stepFunctor (f i) (i : WithTop α)).IsEventuallyConstantFrom j₀ := fun j φ ↦
+    isIso_stepFunctor_map (f i) (homOfLE (leOfHom φ) : (j₀ : WithTop α) ⟶ j)
+      (le_antisymm (monotone_stepIndex _ (leOfHom φ))
+        ((monotone_stepIndex _ j.property.le).trans h.ge))
+  have : IsIso (((Set.principalSegIio m).cocone
+      (stepFunctor (f i) (i : WithTop α))).ι.app j₀) :=
+    isIso_stepFunctor_map (f i) (homOfLE j₀.property.le : (j₀ : WithTop α) ⟶ m) h
   exact ⟨hc.isColimitOfIsIso _⟩
 
-variable [SuccOrder (WithTop α)] [OrderBot (WithTop α)] [WellFoundedLT α]
-
 /-- Each summand chain is well-order-continuous. -/
-private instance (i : α) : (summandChain f i).IsWellOrderContinuous where
+private instance (i : α) : (stepFunctor (f i) (i : WithTop α)).IsWellOrderContinuous where
   nonempty_isColimit m hm := by
     by_cases h : (i : WithTop α) < m
-    · exact nonempty_isColimit_summandChain f i
-        ⟨Order.succ (i : WithTop α), (Order.IsSuccLimit.succ_lt_iff hm).2 h⟩
-        ((summandStage_of_lt (Order.lt_succ_of_not_isMax (by simp))).trans
-          (summandStage_of_lt h).symm)
-    · exact nonempty_isColimit_summandChain f i ⟨⊥, Order.IsSuccLimit.bot_lt hm⟩
-        ((summandStage_of_not_lt not_lt_bot).trans (summandStage_of_not_lt h).symm)
+    · obtain ⟨j, hij, hjm⟩ := (not_covBy_iff h).1 (hm.isSuccPrelimit (i : WithTop α))
+      exact nonempty_isColimit_stepFunctor f i ⟨j, hjm⟩
+        ((stepIndex_of_lt hij).trans (stepIndex_of_lt h).symm)
+    · obtain ⟨j, hjm⟩ := not_isMin_iff.1 hm.not_isMin
+      exact nonempty_isColimit_stepFunctor f i ⟨j, hjm⟩
+        ((stepIndex_of_le (hjm.le.trans (not_lt.1 h))).trans (stepIndex_of_le (not_lt.1 h)).symm)
 
+-- Colimits of functors to `Discrete α ⥤ C` are computed componentwise, and the component of
+-- `summandChains f` at `⟨i⟩` is `stepFunctor (f i) i` by definition of `summandChains`.
 private instance : (summandChains f).IsWellOrderContinuous where
   nonempty_isColimit m hm := ⟨evaluationJointlyReflectsColimits _ fun ⟨i⟩ ↦
-    (summandChain f i).isColimitOfIsWellOrderContinuous m hm⟩
+    (stepFunctor (f i) (i : WithTop α)).isColimitOfIsWellOrderContinuous m hm⟩
 
-variable [HasColimitsOfShape (Discrete α) C]
+variable [SuccOrder (WithTop α)] [OrderBot (WithTop α)] [WellFoundedLT α]
+  [HasColimitsOfShape (Discrete α) C]
 
 /-- For `K` stable under pushouts and transfinite composition, the map from the first
 to the last stage of the coproduct chain lies in `K` if every component of `f` does. -/
@@ -144,27 +115,28 @@ private lemma map_bot_top_mem (K : MorphismProperty C) [K.IsStableUnderCobaseCha
   | coe i =>
     have h₀ : (i : WithTop α) < Order.succ (i : WithTop α) := Order.lt_succ_of_not_isMax hj
     refine colimMap_mem_of_isIso_of_ne K ((summandChains f).map _) i ?_ ?_
-    · have h₁ : summandStage i (i : WithTop α) = 0 := summandStage_of_not_lt (lt_irrefl _)
-      have h₂ : summandStage i (Order.succ (i : WithTop α)) = 1 := summandStage_of_lt h₀
-      rw [summandChains_map_app]
-      exact mem_mk₁_map K (hf i) _ h₁ h₂
+    · rw [summandChains_map_app]
+      exact (K.arrow_mk_iso_iff (stepFunctorArrowIso (f i) _ le_rfl h₀)).1 (hf i)
     · intro k hk
       rw [summandChains_map_app]
-      refine isIso_summandChain_map f k (homOfLE (Order.le_succ (i : WithTop α))) ?_
+      refine isIso_stepFunctor_map (f k) _ ?_
       have : (k : WithTop α) < Order.succ (i : WithTop α) ↔ (k : WithTop α) < i := by
         rw [Order.lt_succ_iff_of_not_isMax hj, le_iff_lt_or_eq]
         simp [hk]
       by_cases hki : (k : WithTop α) < i
-      · exact (summandStage_of_lt hki).trans (summandStage_of_lt (this.2 hki)).symm
-      · exact (summandStage_of_not_lt hki).trans (summandStage_of_not_lt (mt this.1 hki)).symm
+      · exact (stepIndex_of_lt hki).trans (stepIndex_of_lt (this.2 hki)).symm
+      · exact (stepIndex_of_le (not_lt.1 hki)).trans
+          (stepIndex_of_le (not_lt.1 (mt this.1 hki))).symm
 
 /-- For `K` stable under pushouts and transfinite composition, `Sigma.map f` lies in `K`
 if every component of `f` does. -/
 private lemma sigmaMap_mem (K : MorphismProperty C) [K.IsStableUnderCobaseChange]
     [K.IsStableUnderTransfiniteCompositionOfShape (WithTop α)] (hf : ∀ i, K (f i)) :
     K (Limits.Sigma.map f) := by
-  have h₀ (i : α) : summandStage i ⊥ = 0 := summandStage_of_not_lt not_lt_bot
-  have h₁ (i : α) : summandStage i ⊤ = 1 := summandStage_of_lt (WithTop.coe_lt_top i)
+  have h₀ (i : α) : stepIndex (i : WithTop α) ⊥ = 0 := stepIndex_of_le bot_le
+  have h₁ (i : α) : stepIndex (i : WithTop α) ⊤ = 1 := stepIndex_of_lt (WithTop.coe_lt_top i)
+  -- By definition of `summandChains`, its value at stage `j` and summand `i` is the value of
+  -- `mk₁ (f i)` at `stepIndex i j`. The values of `mk₁ (f i)` at `0` and `1` are `A i` and `B i`.
   let e₀ : Discrete.functor A ≅ (summandChains f).obj ⊥ := Discrete.natIso fun ⟨i⟩ ↦
     (ComposableArrows.mk₁ (f i)).mapIso (eqToIso (h₀ i).symm)
   let e₁ : Discrete.functor B ≅ (summandChains f).obj ⊤ := Discrete.natIso fun ⟨i⟩ ↦
@@ -176,7 +148,8 @@ private lemma sigmaMap_mem (K : MorphismProperty C) [K.IsStableUnderCobaseChange
     -- objects of the chains agree with the values of this functor only by unfolding the chains, so
     -- `rw [← Functor.map_comp]` does not apply before this `change`.
     change (ComposableArrows.mk₁ (f i)).map (eqToHom (h₀ i).symm) ≫
-      (ComposableArrows.mk₁ (f i)).map ((summandStage i).monotone.functor.map (homOfLE bot_le)) =
+      (ComposableArrows.mk₁ (f i)).map ((monotone_stepIndex (i : WithTop α)).functor.map
+        (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤)) =
         (ComposableArrows.mk₁ (f i)).map (homOfLE (Fin.zero_le 1)) ≫
           (ComposableArrows.mk₁ (f i)).map (eqToHom (h₁ i).symm)
     rw [← Functor.map_comp, ← Functor.map_comp]
@@ -184,8 +157,9 @@ private lemma sigmaMap_mem (K : MorphismProperty C) [K.IsStableUnderCobaseChange
   have sq : colim.map e₀.hom ≫
       colim.map ((summandChains f).map (homOfLE bot_le : (⊥ : WithTop α) ⟶ ⊤)) =
         Limits.Sigma.map f ≫ colim.map e₁.hom := by
-    rw [← Functor.map_comp, w, Functor.map_comp]
-    rfl
+    -- `Sigma.map f` is defined as this map between colimits of discrete diagrams.
+    have hσ : Limits.Sigma.map f = colim.map (Discrete.natTrans fun i ↦ f i.as) := rfl
+    rw [← Functor.map_comp, w, Functor.map_comp, hσ]
   exact (K.arrow_mk_iso_iff (Arrow.isoMk (colim.mapIso e₀) (colim.mapIso e₁) sq)).2
     (map_bot_top_mem f K hf)
 
