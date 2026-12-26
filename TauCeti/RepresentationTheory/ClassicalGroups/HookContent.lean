@@ -147,18 +147,11 @@ of `(n + j - i) / hookLength μ (i, j)`. -/
 theorem weylDimension_weightOfShape_eq_prod_div (hμ : μ.colLen 0 ≤ n) :
     (weylDimension (weightOfShape n μ) : ℚ)
       = ∏ c ∈ μ.cells, (((n : ℚ) + c.2 - c.1) / μ.hookLength c) := by
-  have hhook : (∏ c ∈ μ.cells, (μ.hookLength c : ℚ)) ≠ 0 :=
-    Finset.prod_ne_zero_iff.mpr fun c _ => by
-      exact_mod_cast (μ.hookLength_pos c).ne'
+  have hhook : (∏ c ∈ μ.cells, (μ.hookLength c : ℚ)) ≠ 0 := by
+    exact_mod_cast μ.prod_hookLength_pos.ne'
   rw [Finset.prod_div_distrib, eq_div_iff hhook, ← Nat.cast_prod, ← Nat.cast_mul,
-    weylDimension_weightOfShape_mul_prod_hookLength hμ, Nat.cast_prod]
-  refine Finset.prod_congr rfl fun c hc => ?_
-  have hc' : c.1 < n :=
-    ((YoungDiagram.mem_iff_lt_colLen.mp ((YoungDiagram.mem_cells c).mp hc)).trans_le
-      ((μ.colLen_anti 0 c.2 c.2.zero_le).trans hμ))
-  have : c.1 ≤ n + c.2 := by omega
-  push_cast [Nat.cast_sub this]
-  ring
+    weylDimension_weightOfShape_mul_prod_hookLength hμ, μ.natCast_prod_cells_add_sub]
+  simp [YoungDiagram.cellContent_def, add_sub_assoc]
 
 /-- **The hook-content formula for an arbitrary dominant weight.** Every dominant weight of `GL n`
 is a determinant twist of a polynomial one, whose Young diagram is

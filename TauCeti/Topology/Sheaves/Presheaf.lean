@@ -11,7 +11,7 @@ import TauCeti.CategoryTheory.Thin
 import TauCeti.Order.CompleteBooleanAlgebra
 
 /-!
-# Compatible families and binary gluing of presheaf sections
+# Pullback and gluing of presheaf sections
 
 A family of sections over opens is compatible as soon as any two of its sections are restrictions
 of a common section, and two sections of a sheaf, valued in a concrete category whose forgetful
@@ -25,6 +25,8 @@ any functor out of a thin category.
 
 ## Main results
 
+* `TopCat.Presheaf.pullbackPushforwardAdjunction_unit_app_app_comp_map`: the adjunction unit
+  followed by restriction is the pointwise pullback colimit map.
 * `TopCat.Presheaf.isCompatible_of_forall_exists_map_eq`: a family of sections, any two of which are
   restrictions of a common section, is compatible.
 * `TopCat.Presheaf.IsSheaf.existsUnique_gluing_sup`: two sections of a sheaf that agree on the
@@ -44,6 +46,21 @@ namespace TopCat.Presheaf
 universe w v u
 
 variable {C : Type u} [Category.{v} C] {T : TopCat.{w}}
+
+/-- The unit of presheaf pullback followed by restriction along `g.hom` is the corresponding leg
+of the pointwise left Kan extension cocone. -/
+lemma pullbackPushforwardAdjunction_unit_app_app_comp_map [HasColimits C]
+    {X Y : TopCat.{v}} (f : X ⟶ Y) (F : Y.Presheaf C) {W : (Opens X)ᵒᵖ}
+    (g : CostructuredArrow (Opens.map f).op W) :
+    ((pullbackPushforwardAdjunction C f).unit.app F).app g.left ≫
+      ((pullback C f).obj F).map g.hom =
+    ((Functor.LeftExtension.mk _ ((Opens.map f).op.leftKanExtensionUnit F)).coconeAt W).ι.app
+      g := by
+  rw [pullbackPushforwardAdjunction, Functor.lanAdjunction_unit,
+    Functor.LeftExtension.coconeAt_ι_app]
+  -- Both constructions use the chosen left Kan extension and its unit.
+  simp only [Functor.lanUnit, Functor.LeftExtension.mk, StructuredArrow.mk_hom_eq_self,
+    StructuredArrow.mk_right, pullback, Functor.lan]
 
 /-- A family of sections is compatible as soon as any two of its sections are restrictions of a
 common section over an open containing both of their domains. -/

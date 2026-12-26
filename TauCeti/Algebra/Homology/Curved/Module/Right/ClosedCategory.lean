@@ -103,6 +103,16 @@ theorem isHomogeneous_closedHom
   LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
     simpa only [add_zero, LinearMap.restrictScalars_apply] using closedHom_mem f hx
 
+/-- A closed morphism commutes with the homogeneous projections. -/
+@[simp]
+theorem closedHom_decompose
+    (f : ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) M ⟶
+      ForgetEnrichment.of (CochainComplex (ModuleCat R) ℤ) N) (x : M) (p : ℤ) :
+    closedHom f (DirectSum.decompose M.grading x p : M) =
+      DirectSum.decompose N.grading (closedHom f x) p :=
+  DirectSum.map_decompose_restrict N.grading M.grading (closedHom f)
+    (fun _ _ ↦ closedHom_mem f) p x
+
 /-- A closed morphism commutes with the differentials. -/
 @[simp]
 theorem differential_closedHom

@@ -121,8 +121,7 @@ variable {α H : Type*} [Group H]
 endomorphism of `H` is bijective exactly when the images of the basis elements generate `H`. -/
 theorem bijective_iff_closure_range_eq_top (b : FreeGroupBasis α H) [Finite α] (φ : H →* H) :
     Function.Bijective φ ↔ Subgroup.closure (Set.range (φ ∘ b)) = ⊤ := by
-  rw [Set.range_comp, ← MonoidHom.map_closure, b.closure_range_eq_top, ← MonoidHom.range_eq_map,
-    MonoidHom.range_eq_top]
+  rw [← b.surjective_iff_closure_range_eq_top]
   refine ⟨fun h => h.2, fun h => ⟨?_, h⟩⟩
   have hinj := b.injective_of_surjective_of_card_le
     (f := φ.comp b.repr.symm.toMonoidHom) (h.comp b.repr.symm.surjective) le_rfl

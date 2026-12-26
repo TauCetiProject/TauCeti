@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
+public import TauCeti.Analysis.Fourier.AddCircle
 import TauCeti.Analysis.Fourier.Kronecker
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Normed.Operator.Dense
@@ -26,7 +27,9 @@ preserves its finite-exponent `Lᵖ` norm in the limit. The weights may have eit
 
 This norm limit permits transfer of inequalities for adapted trigonometric polynomials
 from one circle to products of circles. Different coordinate frequencies can be separated
-without changing the limiting norms of either side of the inequality.
+without changing the limiting norms of either side of the inequality. For finite Fourier
+sums, the circle norm is identified with the norm of the restricted torus polynomial,
+allowing repeated frequencies and arbitrary coefficient index sets.
 
 ## References
 
@@ -42,6 +45,20 @@ open scoped Topology ENNReal NNReal
 namespace TauCeti.UnitAddTorus
 
 open _root_.UnitAddTorus
+
+/-- The norm of a finite sum of circle Fourier modes at paired integer frequencies equals
+the `Lᵖ` norm of the torus polynomial restricted to the circle `t ↦ (m i • t)ᵢ`.
+The coefficient index may contain repeated frequencies. -/
+theorem _root_.Finset.norm_sum_fourierModeLp_eq_lpNorm_comp_zsmul {δ ι E : Type*} [Fintype δ]
+    [NormedAddCommGroup E] [NormedSpace ℂ E] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (s : Finset ι) (k : ι → δ → ℤ) (c : ι → E) (m : δ → ℤ) :
+    ‖∑ b ∈ s, fourierModeLp (T := 1) p (∑ i, k b i * m i) (c b)‖ =
+      lpNorm (fun t : UnitAddCircle ↦ ∑ b ∈ s,
+        mFourier (k b) (fun i ↦ m i • t) • c b) p volume := by
+  rw [TauCeti.UnitAddCircle.volume_eq_haarAddCircle]
+  simpa only [mFourier_apply_zsmul] using
+    Lp.norm_eq_lpNorm_of_ae_eq (coeFn_sum_fourierModeLp (T := 1) (p := p) s
+      (fun b ↦ ∑ i, k b i * m i) c)
 
 variable {d : ℕ} (r : Fin d → ℤ)
 

@@ -355,7 +355,7 @@ instance (X : Scheme.{u}) [HasDerivedCategory.{w} X.Modules] :
       (Arrow.isoMk ((F.app P₁).symm ≪≫ j.derivedRestrict.mapIso e₁)
         ((F.app P₂).symm ≪≫ j.derivedRestrict.mapIso e₂) (by simp [hg']))
     exact ⟨V, j ≫ U.ι, inferInstance, ⟨v, by simp [hv]⟩, _,
-      isStrictlyPerfect_mappingCone g (isStrictlyPerfect_restrict j hP₁)
+      (isStrictlyPerfect _).prop_mappingCone g (isStrictlyPerfect_restrict j hP₁)
         (isStrictlyPerfect_restrict j hP₂),
       ⟨Triangle.π₃.mapIso e ≪≫ (Scheme.Hom.derivedRestrictComp j U.ι _ rfl).app T.obj₃⟩⟩
 

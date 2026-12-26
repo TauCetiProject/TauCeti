@@ -77,7 +77,7 @@ source manifolds to apply the inverse function theorem at every point of `P × M
   set `W` followed by a smooth map out of `W`, with compact support or over a compact source;
   near `p₀` the whole slice lies in `W`.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
-  form a jointly `C^n` family.
+  form a jointly `C^n` family; `Diffeomorph.contDiff_symm_family` is the same for normed spaces.
 * `Diffeomorph.prodCongrRight`, `Diffeomorph.prodCongrLeft`: the diffeomorphisms
   `(p, x) ↦ (p, f p x)` and `(x, p) ↦ (f p x, p)` of a jointly `C^n` family `f`.
 
@@ -369,6 +369,15 @@ theorem contMDiff_symm_family (hf : ContMDiff (I'.prod I) J n fun z : P × M ↦
     calc Φ.symm z = Φ.symm (Φ (e.symm z)) := by rw [h]
       _ = e.symm z := Φ.symm_apply_apply _
   exact (contMDiff_snd.comp Φ.symm.contMDiff).congr fun z ↦ by simp [hΦ, e]
+
+/-- **The inverses of a smooth family of diffeomorphisms of normed spaces form a smooth family.**
+If `(p, x) ↦ f p x` is `C^n` on `E' × E`, `1 ≤ n`, then so is `(p, y) ↦ (f p)⁻¹ y` on `E' × F`.
+This is `Diffeomorph.contMDiff_symm_family` for the model spaces. -/
+theorem contDiff_symm_family {f : E' → E ≃ₘ^n⟮𝓘(𝕂, E), 𝓘(𝕂, F)⟯ F}
+    (hf : ContDiff 𝕂 n fun z : E' × E ↦ f z.1 z.2) (hn : 1 ≤ n) :
+    ContDiff 𝕂 n fun z : E' × F ↦ (f z.1).symm z.2 := by
+  rw [← contMDiff_iff_contDiff, modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at hf ⊢
+  exact contMDiff_symm_family hf hn
 
 /-- **A smooth family of diffeomorphisms is a diffeomorphism of the product.** For a family
 `f p : M ≃ₘ^n⟮I, J⟯ N` such that `(p, x) ↦ f p x` is `C^n` on `P × M`, `1 ≤ n`, the map

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.Restrict.Map
+public import TauCeti.Geometry.Manifold.Morse.DG.Identity
 public import TauCeti.Geometry.Manifold.Morse.DG.Sublevel
 
 /-!
@@ -61,10 +62,21 @@ three pullbacks form a morphism of the short exact sequences of the two pairs
 of the cohomology long exact sequences of the pairs
 (`δ_comp_homologyMap_dgMorseStrictSuperlevelCochainPullbackHom`).
 
-These are the cochain pullbacks of pairs from which the relative Umkehr maps of sublevel pairs are
-built, through the Poincaré–Lefschetz dualities of
-`TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Lefschetz`; those Umkehr maps are not
-constructed here.
+On the underlying families both are given by the formula of the cochain pullback, with the sum over
+the critical points of `f₁` on the relevant side of `b`
+(`twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f`,
+`twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`).
+
+Along the identity of `M`, with `a = b`, they are quasi-isomorphisms like the cochain pullback
+itself, provided the diagonal chains of the continuation chain system have unit augmentation at the
+critical points above `a`, for the relative cochain pullback
+(`IsMorseSmale.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id`), and at those at or below
+`a`, for the cochain pullback of the sublevels
+(`IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`).
+
+Conjugated by the Poincaré–Lefschetz dualities of
+`TauCeti.Geometry.Manifold.Morse.DG.Opposite.Poincare.Lefschetz`, these pullbacks give the relative
+Umkehr maps of sublevel pairs, in `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Relative`.
 
 The lemmas named without namespace above are in the namespace `TauCeti.IsAdaptedPseudoGradient`.
 
@@ -81,11 +93,18 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f`,
+  `twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f`: the pullbacks of pairs on the
+  underlying families.
 * `dgMorseStrictSuperlevelCochainShortComplex_f_comp_dgMorseCochainPullbackHom`,
   `dgMorseStrictSuperlevelCochainShortComplex_g_comp_dgMorseSublevelCochainPullbackHom`: the
   pullbacks of pairs commute with the inclusions and the projections.
 * `δ_comp_homologyMap_dgMorseStrictSuperlevelCochainPullbackHom`: they commute with the connecting
   maps of the cohomology long exact sequences of the pairs.
+* `IsMorseSmale.quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id`,
+  `IsMorseSmale.quasiIso_dgMorseSublevelCochainPullbackHom_id`: along the identity, with equal
+  levels, they are quasi-isomorphisms when the diagonal continuation chains at the corresponding
+  critical points have unit augmentation.
 
 ## References
 
@@ -255,6 +274,60 @@ theorem dgMorseSublevelCochainPullbackHom_def (𝓕 : DGLocalSystem Y y₀ R) :
               a))).twistedCochainComplexRestrictScalarsObjIso (loopChainMap R g hg) 𝓕).inv :=
   (rfl)
 
+open ContinuationCocycle in
+/-- **The cochain pullback relative to the sublevels on the underlying families**: it sends a family
+`u` on the critical points of `f₁` above `b` to the family on the critical points of `f₀` above `a`
+whose value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` above `b` of the
+right action of the entries of the cochain continuation cocycle `νᵀ`, read in the pulled-back
+coefficients. -/
+theorem twistedCochainComplexXEquiv_dgMorseStrictSuperlevelCochainPullbackHom_f
+    (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
+    (u : (hX₁.dgMorseStrictSuperlevelCochainComplex hf₁ hdense₁ hθ hc₁ S₁ b 𝓕).X n) :
+    (twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule n
+        (((hX₀.dgMorseStrictSuperlevelCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f n).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} → (DGLocalSystem.pullback R g hg).obj 𝓕) =
+      fun x : {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} ↦
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm
+        (∑ z : {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z}, MulOpposite.op
+            ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T).ν z x) •
+          (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
+            {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z} → 𝓕) z) := by
+  rw [dgMorseStrictSuperlevelCochainPullbackHom_def]
+  -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
+  -- formula is applied as a term.
+  refine (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply
+    (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
+  simp only [ContinuationCocycle.restrictSubcomplex_ν]
+
+open ContinuationCocycle in
+/-- **The cochain pullback of the sublevels on the underlying families**: it sends a family `u` on
+the critical points of `f₁` at or below `b` to the family on the critical points of `f₀` at or below
+`a` whose value at `x` is `Σ_z u z · νᵀ z x`, the sum over the critical points `z` at or below `b`
+of the right action of the entries of the cochain continuation cocycle `νᵀ`, read in the pulled-back
+coefficients. -/
+theorem twistedCochainComplexXEquiv_dgMorseSublevelCochainPullbackHom_f
+    (𝓕 : DGLocalSystem Y y₀ R) (n : ℤ)
+    (u : (hX₁.dgMorseSublevelCochainComplex hf₁ hdense₁ hθ hc₁ S₁ b 𝓕).X n) :
+    (twistedCochainComplexXEquiv _ _ ((DGLocalSystem.pullback R g hg).obj 𝓕).isDGRightModule n
+        (((hX₀.dgMorseSublevelCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
+          hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕).f n).hom u) :
+          {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} → (DGLocalSystem.pullback R g hg).obj 𝓕) =
+      fun x : {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} ↦
+        (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) 𝓕).symm
+        (∑ z : {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b}, MulOpposite.op
+            ((hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g
+              hg H Tm T).ν z x) •
+          (twistedCochainComplexXEquiv _ _ 𝓕.isDGRightModule n u :
+            {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b} → 𝓕) z) := by
+  rw [dgMorseSublevelCochainPullbackHom_def]
+  -- The cochain complexes unfold to twisted complexes only at default transparency, so the general
+  -- formula is applied as a term.
+  refine (continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv_f_apply
+    (loopChainMap R g hg) _ 𝓕 _ _ n u).trans ?_
+  simp only [ContinuationCocycle.restrictQuotient_ν]
+
 variable [DecidableEq (criticalPoints 𝓘(ℝ, E') f₁)]
 
 open ContinuationCocycle in
@@ -390,6 +463,94 @@ theorem δ_comp_homologyMap_dgMorseStrictSuperlevelCochainPullbackHom (𝓕 : DG
       hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ 𝓕) _ _ i j hij
 
 end Pullback
+
+/-! ### The cochain pullbacks of pairs along the identity -/
+
+namespace IsMorseSmale
+
+universe u v
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type u} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*} [Countable ι]
+  {hX : IsAdaptedPseudoGradient f X} (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+  {c₀ c₁ : ι → ℝ} (hc₀ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c₀ i ≠ f x)
+  (hc₁ : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c₁ i ≠ f x)
+  (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₀))
+  (hdense₁ : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c₁))
+  {Y : Type v} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
+  (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+  {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+  [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+  {S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc₀) R}
+  {S₁ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc₁) R}
+  (T : ContinuationChainSystem
+    (fun (x y z : criticalPoints 𝓘(ℝ, E) f) ↦
+      hX.morseContinuationSpaceSourceComp (ContinuousMap.id M) hX hf hc₀ x y z)
+    (fun (x y z : criticalPoints 𝓘(ℝ, E) f) ↦
+      hX.morseContinuationSpaceTargetComp (ContinuousMap.id M) hX hf hc₁ x y z) S₀ S₁)
+  {Y₀ : Type*} [TopologicalSpace Y₀] {θ₀ : C(M, Y₀)} {x₀ : Y₀}
+  (hθ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ₀ x = x₀) (g : C(Y₀, Y)) (hg : g x₀ = y₀)
+  (H : (g.comp θ₀).Homotopy (θ.comp (ContinuousMap.id M)))
+  (Tm : S₀.MarkedHomotopy
+    (hX.length_morseLevelPath_comp_inclusion_morseBrokenTrajectorySpaceComp hf hdense₀ hc₀))
+  {a : ℝ}
+
+/-- **The relative cochain pullback along the identity is a quasi-isomorphism.** For a continuation
+chain system `T` on the continuation spaces along the identity of `M` whose diagonal chains at the
+critical points above `a` have unit augmentation, the relative cochain pullback
+`id^* : C^*(M, {f ≤ a}; 𝓕) → C^*(M, {f ≤ a}; g^* 𝓕)`, for any based map `g` and homotopy `H` from
+`g ∘ θ₀` to `θ` comparing the collapse maps, is a quasi-isomorphism for every DG local system `𝓕`
+on `(Y, y₀)`. The restriction of the cochain continuation cocycle keeps the vanishing between
+distinct critical points of equal index and the units on the diagonal. -/
+theorem quasiIso_dgMorseStrictSuperlevelCochainPullbackHom_id
+    (hT : ∀ p : criticalPoints 𝓘(ℝ, E) f, a < f p →
+      IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    QuasiIso (hX.dgMorseStrictSuperlevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
+  rw [dgMorseStrictSuperlevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
+  refine
+    ContinuationCocycle.quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+      (loopChainMap R g hg) _ 𝓕 _ _
+      (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+        (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
+  · rw [ContinuationCocycle.restrictSubcomplex_ν]
+    exact h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+      (by omega) (Subtype.coe_injective.ne hne)
+  · rw [ContinuationCocycle.restrictSubcomplex_ν]
+    exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+      hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)
+
+/-- **The cochain pullback of the sublevels along the identity is a quasi-isomorphism.** For a
+continuation chain system `T` on the continuation spaces along the identity of `M` whose diagonal
+chains at the critical points at or below `a` have unit augmentation, the cochain pullback of the
+sublevels `id^* : C^*({f ≤ a}; 𝓕) → C^*({f ≤ a}; g^* 𝓕)`, for any based map `g` and homotopy `H`
+from `g ∘ θ₀` to `θ` comparing the collapse maps, is a quasi-isomorphism for every DG local system
+`𝓕` on `(Y, y₀)`. -/
+theorem quasiIso_dgMorseSublevelCochainPullbackHom_id
+    (hT : ∀ p : criticalPoints 𝓘(ℝ, E) f, f p ≤ a →
+      IsUnit (NormalizedCubicalChain.augment _ R (T.chain p p 0)))
+    (𝓕 : DGLocalSystem Y y₀ R) :
+    QuasiIso (hX.dgMorseSublevelCochainPullbackHom (ContinuousMap.id M) hX h h hf hf hc₀ hc₁
+      hdense₀ hdense₁ hθ₀ hθ hθ g hg H Tm T (a := a) (b := a) (mapsTo_id _) 𝓕) := by
+  rw [dgMorseSublevelCochainPullbackHom_def (hθφ := hθ) (hφ := mapsTo_id _)]
+  refine
+    ContinuationCocycle.quasiIso_continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_inv
+      (loopChainMap R g hg) _ 𝓕 _ _
+      (ContinuationCocycle.quasiIso_continuationHom_of_isUnit_loopChainToGroupAlgebra _
+        (fun z x hzx hne ↦ ?_) (fun x ↦ ?_) 𝓕.isDGRightModule)
+  · rw [ContinuationCocycle.restrictQuotient_ν]
+    exact h.morseDirectCochainCocycle_id_ν_eq_zero hf hc₀ hc₁ hdense₀ hdense₁ hθ T hθ₀ g hg H Tm
+      (by omega) (Subtype.coe_injective.ne hne)
+  · rw [ContinuationCocycle.restrictQuotient_ν]
+    exact h.isUnit_loopChainToGroupAlgebra_morseDirectCochainCocycle_id_ν_self hf hc₀ hc₁ hdense₀
+      hdense₁ hθ T hθ₀ g hg H Tm x (hT x x.property)
+
+end IsMorseSmale
 
 end IsAdaptedPseudoGradient
 

@@ -59,6 +59,8 @@ enveloping algebra of an affine Lie algebra at a fixed level.
 * `TauCeti.ModuleTower.denseRange_toLimQuotients`: the canonical map has dense range.
 * `TauCeti.ModuleTower.limπ_limQuotientsMap`, `TauCeti.ModuleTower.eq_limQuotientsMap`: the
   coordinates of the induced map, and its uniqueness among continuous extensions of `f`.
+* `TauCeti.ModuleTower.symm_toLimQuotients`: the inverse of an extension of a bijection to the
+  completions extends the inverse.
 * `TauCeti.ModuleTower.exists_forall_mem_of_continuous`: a map extending to a continuous map of
   the completions carries some `Jₘ` into each `J'ₙ`.
 
@@ -420,6 +422,14 @@ theorem limQuotientsMap_comp {T : Type*} [Ring T] {τ' : S →+* T} {τ'' : R �
   rw [LinearMap.comp_apply, limπ_limQuotientsMap hJ hJ'' _ hgf (fun c hc ↦ hp (hm hc)) hb,
     limπ_limQuotientsMap hJ' hJ'' g hg hp (limπ_limQuotientsMap hJ hJ' f hf hm hb).symm,
     LinearMap.comp_apply]
+
+variable {hJ hJ'} in
+/-- The inverse of a bijection of completions which extends a bijection `φ : M ≃ N` extends the
+inverse of `φ`. -/
+theorem symm_toLimQuotients {φ : M ≃ N} {ψ : (quotients J hJ).lim ≃ (quotients J' hJ').lim}
+    (hφψ : ∀ x, ψ (toLimQuotients J hJ x) = toLimQuotients J' hJ' (φ x)) (y : N) :
+    ψ.symm (toLimQuotients J' hJ' y) = toLimQuotients J hJ (φ.symm y) := by
+  rw [Equiv.symm_apply_eq, hφψ, Equiv.apply_symm_apply]
 
 variable {hJ hJ'} in
 /-- **A map whose extension to the completions is continuous carries some `Jₘ` into each `J'ₙ`.**
