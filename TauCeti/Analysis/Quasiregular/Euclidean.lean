@@ -67,6 +67,11 @@ and a map that is `K`-quasiregular here is `K ^ (n - 1)`-quasiregular in their s
   `K`-quasiregular maps are those with `max (K_O(f)) (K_I(f)) ≤ K`; here `K` bounds `K_O(f)` alone.
 * S. Rickman, *Quasiregular Mappings*, Ergebnisse der Mathematik und ihrer Grenzgebiete 26,
   Springer, 1993, Chapter I.
+* E. Prywes, *A bound on the cohomology of quasiregularly elliptic manifolds*, Ann. of Math. 189
+  (2019), no. 3, §1. A source of the convention `K_O(f) ≤ K` for `K` followed here.
+* S. Heikkilä and P. Pankka, *De Rham algebras of closed quasiregularly elliptic manifolds are
+  Euclidean*, Ann. of Math. 201 (2025), no. 2, §1, (1.1). A source of the same convention
+  `K_O(f) ≤ K`.
 -/
 
 public section
