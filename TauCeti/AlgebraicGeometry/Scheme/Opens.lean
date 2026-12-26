@@ -112,6 +112,8 @@ This file records general-purpose facts about open subsets of schemes.
   `Γ(X, V)`.
 * `AlgebraicGeometry.IsAffineOpen.exists_finset_sup_basicOpen_eq`: a quasi-compact open inside an
   affine open `U` is a finite union of basic opens of `U` contained in it.
+* `AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact`: a quasi-compact open
+  of `Spec A` is the union of the basic opens of finitely many elements of `A`.
 * `AlgebraicGeometry.Scheme.inf_mem_range_basicOpen` and
   `AlgebraicGeometry.IsAffineOpen.exists_mem_range_basicOpen_le_sup`: the basic opens of `U` are
   closed under intersections, and for `U` affine, a basic open covered by a basic open `A` and
@@ -554,6 +556,16 @@ theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_finset_sup_basicOpen_eq (hU
   refine ⟨s, le_antisymm (Finset.sup_le fun i _ ↦ i.property) fun x hx ↦ ?_⟩
   obtain ⟨i, hi, hxi⟩ := Set.mem_iUnion₂.mp (hs hx)
   exact (Finset.le_sup (f := fun i : {f : Γ(X, U) // X.basicOpen f ≤ W} ↦ X.basicOpen i.val) hi) hxi
+
+/-- A quasi-compact open `W` of `Spec A` is the union of the basic opens of a finite family of
+elements of `A`. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.exists_fin_iSup_basicOpen_eq_of_isCompact
+    {A : CommRingCat.{u}} (W : (Spec A).Opens) (hW : IsCompact (W : Set (Spec A))) :
+    ∃ (r : ℕ) (f : Fin r → A), ⨆ i, (Spec A).basicOpen ((Scheme.ΓSpecIso A).inv (f i)) = W := by
+  obtain ⟨s, hs⟩ := (isAffineOpen_top (Spec A)).exists_finset_sup_basicOpen_eq hW le_top
+  refine ⟨s.card, fun i ↦ (Scheme.ΓSpecIso A).hom (s.equivFin.symm i).val.val, Eq.trans ?_ hs⟩
+  rw [Finset.sup_eq_iSup, iSup_subtype', ← s.equivFin.symm.iSup_comp]
+  simp only [Iso.hom_inv_id_apply]
 
 /-- The basic opens `X.basicOpen f` of sections `f` over an open `U` are closed under binary
 intersections. -/

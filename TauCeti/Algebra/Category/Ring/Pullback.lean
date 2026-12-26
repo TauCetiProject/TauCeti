@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.Algebra.Category.Ring.Constructions
+public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.PullbackCone
 public import TauCeti.RingTheory.Pullback
 
@@ -47,6 +48,9 @@ pullback squares to an arbitrary pullback square, such as a conductor square.
 
 * `RingHom.isPullback_pullback`: the fibre product `B ×_C A'` with its projections is a pullback
   square in `CommRingCat`.
+* `RingHom.isPullback_iff_of_surjective`: a commutative square whose map `g : A → A'` out of the
+  corner is surjective is a pullback square exactly when `f : A → B` maps `ker g` isomorphically
+  onto `ker p`.
 * `CommRingCat.isPushout_of_isPullback_of_surjective`: a pullback square of commutative rings with a
   surjective leg is a pushout square.
 
@@ -112,6 +116,43 @@ theorem isPullback_pullback :
     IsPullback (CommRingCat.ofHom (p.pullbackFst q)) (CommRingCat.ofHom (p.pullbackSnd q))
       (CommRingCat.ofHom p) (CommRingCat.ofHom q) :=
   .of_isLimit (CommRingCat.pullbackConeIsLimit (CommRingCat.ofHom p) (CommRingCat.ofHom q))
+
+variable {A : Type u} [CommRing A] {p q} {f : A →+* B} {g : A →+* A'}
+
+/-- A commutative square of commutative rings is a pullback square in `CommRingCat` exactly when
+its comparison map to the fibre product is bijective. -/
+theorem isPullback_iff_bijective_pullbackLift (h : p.comp f = q.comp g) :
+    IsPullback (CommRingCat.ofHom f) (CommRingCat.ofHom g) (CommRingCat.ofHom p)
+        (CommRingCat.ofHom q) ↔ Function.Bijective (p.pullbackLift q f g h) := by
+  have hsq : CommSq (CommRingCat.ofHom f) (CommRingCat.ofHom g) (CommRingCat.ofHom p)
+      (CommRingCat.ofHom q) := ⟨CommRingCat.hom_ext h⟩
+  have hlift : (CommRingCat.pullbackConeIsLimit _ _).lift hsq.cone =
+      CommRingCat.ofHom (p.pullbackLift q f g h) :=
+    PullbackCone.IsLimit.hom_ext (CommRingCat.pullbackConeIsLimit _ _)
+      (CommRingCat.hom_ext (pullbackFst_comp_pullbackLift f g h).symm)
+      (CommRingCat.hom_ext (pullbackSnd_comp_pullbackLift f g h).symm)
+  refine (⟨fun h ↦ h.isLimit', fun h ↦ ⟨hsq, h⟩⟩ : _ ↔ Nonempty (IsLimit hsq.cone)).trans ?_
+  rw [(CommRingCat.pullbackConeIsLimit _ _).nonempty_isLimit_iff_isIso_lift, hlift]
+  exact ConcreteCategory.isIso_iff_bijective _
+
+/-- **Pullback criterion along a surjection.** A commutative square of commutative rings
+
+```
+  A  ──f──▶  B
+  │          │
+  g          p
+  ▼          ▼
+  A' ──q──▶  C
+```
+
+with `g` surjective is a pullback square exactly when `f` maps the ideal `ker g` of `A`
+isomorphically onto the ideal `ker p` of `B`: `ker f ⊓ ker g = ⊥`, and every element of `ker p`
+is the image of an element of `ker g`. In a pullback square `g` is surjective whenever `p` is, but
+not conversely, so the square need not be a Milnor square. -/
+theorem isPullback_iff_of_surjective (h : p.comp f = q.comp g) (hg : Function.Surjective g) :
+    IsPullback (CommRingCat.ofHom f) (CommRingCat.ofHom g) (CommRingCat.ofHom p)
+        (CommRingCat.ofHom q) ↔ ker f ⊓ ker g = ⊥ ∧ (ker p : Set B) ⊆ f '' ker g :=
+  (isPullback_iff_bijective_pullbackLift h).trans (pullbackLift_bijective_iff h hg)
 
 end RingHom
 

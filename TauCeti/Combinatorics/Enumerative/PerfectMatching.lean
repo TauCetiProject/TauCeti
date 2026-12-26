@@ -66,6 +66,8 @@ travel.
   (`TauCeti.IsPerfectMatching.even_card_of_mapsTo`).
 * `TauCeti.card_perfectMatching`: a type of cardinality `2 * m` has `(2 * m - 1)‼` perfect
   matchings.
+* `TauCeti.nonempty_perfectMatching_iff`: a finite type has a perfect matching exactly when its
+  cardinality is even.
 * `TauCeti.IsPerfectMatching.sign_eq`: a perfect matching of a type of cardinality `2 * m` has
   sign `(-1) ^ m`.
 * `TauCeti.IsPerfectMatching.two_mul_orbitCount`: a perfect matching has half as many orbits as
@@ -766,6 +768,14 @@ exactly `(2 * m - 1)‼ = 1 · 3 · 5 ⋯ (2 * m - 1)` perfect matchings. -/
 theorem card_perfectMatching (α : Type u) [Fintype α] [DecidableEq α] {m : ℕ}
     (hcard : Fintype.card α = 2 * m) : Fintype.card (PerfectMatching α) = (2 * m - 1)‼ :=
   card_perfectMatching_aux m hcard
+
+/-- **A finite type has a perfect matching exactly when its cardinality is even.** -/
+theorem nonempty_perfectMatching_iff {α : Type u} [Fintype α] :
+    Nonempty (PerfectMatching α) ↔ Even (Fintype.card α) := by
+  classical
+  refine ⟨even_card_of_nonempty_perfectMatching α, fun ⟨m, hm⟩ ↦ ?_⟩
+  rw [← Fintype.card_pos_iff, card_perfectMatching α (hm.trans (two_mul m).symm)]
+  exact Nat.doubleFactorial_pos _
 
 section Parity
 

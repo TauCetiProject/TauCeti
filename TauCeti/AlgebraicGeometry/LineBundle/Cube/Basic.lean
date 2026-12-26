@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Translation.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # The cube class of a line bundle
@@ -268,7 +269,7 @@ lemma cubeClass_pullback_fst (c : LineBundleClass G.left) :
       Over.mapPullbackAdj_homEquiv_symm_lift_comp_μ]
   dsimp only
   rw [← Over.mapPullbackAdj_homEquiv_symm_left, hp, pullback_cubeClass,
-    ← Over.mapPullbackAdj_homEquiv_symm_mul]
+    ← (Over.mapPullbackAdj s).homEquiv_symm_mul]
   have hbase := pullback_cubeClass (pullback (Limits.pullback.fst G.hom s) c) x y z
   rw [hl, Over.id_left, pullback_id] at hbase
   simpa only [pairing_pullback_fst] using hbase
@@ -280,6 +281,18 @@ lemma cubeClass_pullback_fst_eq_one {c : LineBundleClass G.left} (hc : cubeClass
     cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 := by
   rw [cubeClass_pullback_fst s c]
   rw [hc, pullback_one]
+
+/-- The cube class of the base-changed class is trivial exactly when the original cube class
+becomes trivial after base change: the canonical map of triple products is an isomorphism. -/
+lemma cubeClass_pullback_fst_eq_one_iff (c : LineBundleClass G.left) :
+    cubeClass (G := (Over.pullback s).obj G) (pullback (Limits.pullback.fst G.hom s) c) = 1 ↔
+      pullback (Limits.pullback.fst ((G ⊗ G) ⊗ G).hom s) c.cubeClass = 1 := by
+  let π₃ := (Functor.LaxMonoidal.μ (Over.pullback s) G G ▷ (Over.pullback s).obj G) ≫
+    Functor.LaxMonoidal.μ (Over.pullback s) (G ⊗ G) G
+  -- `π₃.left` is `(Over.forget _).map π₃`, the form in which instance search sees the isomorphism.
+  have : IsIso π₃.left := inferInstanceAs (IsIso ((Over.forget _).map π₃))
+  rw [cubeClass_pullback_fst s c, ← pullback_comp]
+  simpa only [pullbackEquiv_apply, asIso_hom] using (pullbackEquiv (asIso π₃.left)).map_eq_one_iff
 
 end BaseChange
 

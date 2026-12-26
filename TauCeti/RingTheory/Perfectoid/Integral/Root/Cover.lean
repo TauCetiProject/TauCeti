@@ -81,7 +81,8 @@ theorem exists_isIntegralPerfectoid_root_cover :
   obtain ⟨a, hq⟩ := PreTilt.exists_map_untiltQuotient hξ f
   have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)
   refine ⟨_, _, IsIntegralPerfectoid.isIntegralPerfectoid_quotient_map hξ f, a, ?_, fun x ↦ ?_⟩
-  · refine WittVector.faithfullyFlat_modP_map _ (Ideal.Quotient.mk _) hs
+  · refine WittVector.faithfullyFlat_modP_map (surjective_frobenius _ p)
+      (surjective_frobenius _ p) _ (Ideal.Quotient.mk _) hs
       Ideal.Quotient.mk_surjective ?_ ?_ f a hq hf
     · rw [hξ, Ideal.map_span, Set.image_singleton,
         constantCoeff_apply]

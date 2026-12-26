@@ -60,15 +60,17 @@ theorem exists_preimage_eq_empty_of_isProConstructible {i : J} {s : Set (F.obj i
   have : ∀ j, T2Space (G.obj j) := fun j ↦
     inferInstanceAs (T2Space (WithConstructibleTopology (F.obj j)))
   let α : G ⟶ F :=
-    { app := fun j ↦ TopCat.ofHom
-        ⟨WithTopology.ofTopology, TauCeti.continuous_ofTopology_withConstructibleTopology _⟩
-      naturality := by intro j k f; ext x; rfl }
+    { app := fun j ↦ (F.obj j).ofConstructibleTopology
+      naturality j k f := ConcreteCategory.hom_ext _ _ fun x ↦
+        (congrFun (F.obj k).coe_ofConstructibleTopology (G.map f x)).trans
+          (congrArg (F.map f) (congrFun (F.obj j).coe_ofConstructibleTopology x).symm) }
   let d := (Cone.postcompose α).obj (limitCone G)
   have hempty : (limitCone G).π.app i ⁻¹' (WithTopology.ofTopology ⁻¹' s) = ∅ := by
     apply Set.eq_empty_iff_forall_notMem.mpr
     intro x hx
     have he : c.π.app i (hc.lift d x) = WithTopology.ofTopology ((limitCone G).π.app i x) :=
-      ConcreteCategory.congr_hom (hc.fac d i) x
+      (ConcreteCategory.congr_hom (hc.fac d i) x).trans
+        (congrFun (F.obj i).coe_ofConstructibleTopology _)
     have hm : hc.lift d x ∈ c.π.app i ⁻¹' s := by
       simpa only [mem_preimage, he] using hx
     rw [h] at hm
