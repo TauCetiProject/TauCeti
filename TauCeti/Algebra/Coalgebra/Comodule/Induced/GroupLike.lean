@@ -110,6 +110,27 @@ theorem _root_.LinearMap.mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c :
   rw [LinearMap.leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
+/-- Left semi-invariance descends to a linear map with larger kernel: if
+`(f ⊗ id) Δ(c) = f c₀ ⊗ c`, then `(g ⊗ id) Δ(c) = g c₀ ⊗ c`. -/
+theorem _root_.LinearMap.leftSemiInvariants_le_of_ker_le
+    {E : Type*} [AddCommMonoid E] [Module R E] (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (hfg : LinearMap.ker f ≤ LinearMap.ker g) {c₀ : C} :
+    f.leftSemiInvariants (f c₀) ≤ g.leftSemiInvariants (g c₀) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup R
+  intro c hc
+  rw [LinearMap.mem_leftSemiInvariants] at hc ⊢
+  have hex := Module.Flat.rTensor_exact C (LinearMap.exact_subtype_ker_map f)
+  obtain ⟨y, hy⟩ := (hex (Coalgebra.comul c - c₀ ⊗ₜ[R] c)).mp (by
+    rw [map_sub, hc, LinearMap.rTensor_tmul, sub_self])
+  have h0 : g ∘ₗ (LinearMap.ker f).subtype = 0 :=
+    LinearMap.ext fun x ↦ hfg x.property
+  have := congrArg (g.rTensor C) hy
+  rw [← LinearMap.rTensor_comp_apply, h0, map_sub, LinearMap.rTensor_zero,
+    LinearMap.zero_apply, LinearMap.rTensor_tmul, eq_comm, sub_eq_zero] at this
+  exact this
+
 end SemiInvariants
 
 end TauCeti.Comodule

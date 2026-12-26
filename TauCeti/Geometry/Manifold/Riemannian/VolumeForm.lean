@@ -411,6 +411,22 @@ theorem chartFrameVolume_def (o : Manifold.Orientation I M (Fin m))
       riemannianVolumeForm o x fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) x₀ (σ.symm i) x :=
   (rfl)
 
+/-- The volume form on the reindexed standard model basis, carried to the tangent space at `x` by
+the inverse of the tangent trivialization at `x₀`, is the volume of the coordinate frame of the
+chart at `x₀`. -/
+theorem volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume
+    (o : Manifold.Orientation I M (Fin m)) (σ : Fin (finrank ℝ E) ≃ Fin m) {x₀ x : M}
+    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
+    letI := o.fact_finrank_tangentSpace x
+    (o.orientationAt x).volumeForm (((Module.finBasis ℝ E).reindex σ).map
+      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) =
+        chartFrameVolume o σ x₀ x := by
+  rw [chartFrameVolume_def, riemannianVolumeForm_apply]
+  refine congrArg _ (funext fun i ↦ ?_)
+  rw [Module.Basis.map_apply, Module.Basis.reindex_apply,
+    Bundle.Trivialization.linearEquivAt_symm_apply,
+    Riemannian.Tensor.chartLocalFrame_eq_symmL, Bundle.Trivialization.symmL_apply _ hx]
+
 /-- **The volume form in a coordinate frame.** Near `x`, the volume of the coordinate frame of the
 chart at `x`, reindexed along `σ`, is `±√(det g)`: the chart volume density times a sign that does
 not depend on the point. -/

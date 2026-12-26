@@ -114,13 +114,10 @@ theorem mem_coverReflectionTwist_iff {z : L ⊗[F] M} :
     z ∈ coverReflectionTwist hgen hy hS hR hnegR hξ hN htrace ↔ ∀ g : M ≃ₐ[F] M,
       (g ξ = ξ → Algebra.TensorProduct.congr (1 : L ≃ₐ[F] L) g z = z) ∧
       (g ξ = ξ⁻¹ → Algebra.TensorProduct.congr (coverReflection hgen hy hS hR hnegR) g z = z) := by
-  have hw := (eq_kummerReflection_iff hy hgen
-    (finrank_eq_of_pow_eq_coverFunction hgen hy hS hR hnegR) W.negFunctionFieldEquiv
-    (W.negFunctionFieldEquiv_coverFunction n R) (coverReflection hgen hy hS hR hnegR)).2
-      ⟨coverReflection_algebraMap hgen hy hS hR hnegR, coverReflection_apply_gen ..⟩
   rw [AlgEquiv.mem_quadraticTwist_iff]
   refine forall_congr' fun g ↦ ?_
-  rw [AlgEquiv.quadraticTwistAction_apply, ContinuousMonoidHom.coe_toMonoidHom, hw,
+  rw [AlgEquiv.quadraticTwistAction_apply, ContinuousMonoidHom.coe_toMonoidHom,
+    ← coverReflection_eq_kummerReflection hgen hy hS hR hnegR,
     ← hξ.cyclotomicQuadraticCharacter_eq_one_iff hN htrace,
     ← hξ.cyclotomicQuadraticCharacter_eq_neg_one_iff hN htrace]
   rcases Int.units_eq_one_or (hξ.cyclotomicQuadraticCharacter hN htrace g) with h | h <;>

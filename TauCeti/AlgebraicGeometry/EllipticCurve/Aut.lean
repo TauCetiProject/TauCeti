@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 public import Mathlib.GroupTheory.SpecificGroups.Cyclic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Basic
-import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Basic
 
 /-!
 # Automorphisms of an elliptic curve
@@ -28,6 +30,9 @@ and that in general the automorphism group is finite, over any integral domain.
 * `WeierstrassCurve.autGroup E`: the automorphism group of `E`, as the stabiliser of `E` under
   the action of `VariableChange K`. It is an `abbrev`, so Mathlib's `MulAction.stabilizer` API
   applies to it unchanged.
+* `WeierstrassCurve.autGroupToPermRootSetΨ₃`: over an integral domain, the action
+  `x ↦ u⁻²(x - r)` of the automorphism group on the roots of the `3`-division polynomial `Ψ₃`,
+  the `x`-coordinates of the points of order three.
 * `WeierstrassCurve.autGroupMulEquiv`: for `j(E) ∉ {0, 1728}`, the isomorphism
   `autGroup E ≃* Multiplicative (ZMod 2)`, obtained from Mathlib's `zmodMulEquivOfGenerator`
   with `negVariableChange E` as the generator.
@@ -219,6 +224,34 @@ membership normal form `C ∈ W.autGroup ↔ C • W = W`. -/
 abbrev autGroup : Subgroup (VariableChange R) := stabilizer (VariableChange R) W
 
 end AutGroup
+
+/-! ### The action on the roots of the `3`-division polynomial -/
+
+open MulAction in
+/-- **The action of the automorphisms on the `x`-coordinates of the points of order three.** Over
+an integral domain, an automorphism `C = (u, r, s, t)` of `E` permutes the roots of the
+`3`-division polynomial `Ψ₃` by `x ↦ u⁻²(x - r)` (`coe_autGroupToPermRootSetΨ₃_apply`); that this
+map preserves the roots is `mem_rootSet_Ψ₃_of_smul_eq`. -/
+def autGroupToPermRootSetΨ₃ : E.autGroup →* Equiv.Perm (E.Ψ₃.rootSet A) :=
+  MonoidHom.toHomPerm
+    { toFun C x := ⟨((C.val.u⁻¹ : Aˣ) : A) ^ 2 * (x - C.val.r),
+        E.mem_rootSet_Ψ₃_of_smul_eq (mem_stabilizer_iff.mp C.property) x.property⟩
+      map_one' := (funext fun x ↦ Subtype.ext <| by simp [VariableChange.one_def]).trans
+        Function.End.one_def.symm
+      map_mul' C D := Eq.trans (funext fun x ↦ Subtype.ext <| by
+        have h : ((D.val.u⁻¹ : Aˣ) : A) * D.val.u = 1 := Units.inv_mul _
+        simp only [Subgroup.coe_mul, VariableChange.mul_def, mul_inv_rev, Units.val_mul,
+          Function.comp_apply]
+        linear_combination
+          -((C.val.u⁻¹ : Aˣ) : A) ^ 2 * C.val.r * (((D.val.u⁻¹ : Aˣ) : A) * D.val.u + 1) * h)
+        (Function.End.mul_def _ _).symm }
+
+/-- An automorphism `C` acts on the roots of the `3`-division polynomial by `x ↦ u⁻²(x - r)`. -/
+@[simp]
+theorem coe_autGroupToPermRootSetΨ₃_apply (C : E.autGroup) (x : E.Ψ₃.rootSet A) :
+    (E.autGroupToPermRootSetΨ₃ C x : A) =
+      (((C : VariableChange A).u⁻¹ : Aˣ) : A) ^ 2 * (x - (C : VariableChange A).r) :=
+  (rfl)
 
 /-! ### Finiteness of the automorphism group -/
 

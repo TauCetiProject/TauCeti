@@ -177,6 +177,11 @@ theorem orientedJacobianAlong_eq_zero_iff {x : M} :
   rw [orientedJacobianAlong_apply]
   exact (oM.orientationAt x).orientedJacobian_eq_zero_iff (oN.orientationAt (f x))
 
+/-- The Jacobian does not vanish at `x` if and only if `Df x` is bijective. -/
+theorem orientedJacobianAlong_ne_zero_iff {x : M} :
+    orientedJacobianAlong oM oN f Df x ≠ 0 ↔ Function.Bijective (Df x) := by
+  rw [ne_eq, orientedJacobianAlong_eq_zero_iff, not_not]
+
 /-- The Jacobian of `mfderiv f` is positive at `x` if and only if `f` preserves orientations
 at `x`. -/
 theorem orientedJacobianAlong_mfderiv_pos_iff {x : M} :
@@ -297,20 +302,6 @@ private theorem map_trans_modelEquiv_symm {V : Type*} [AddCommGroup V] [Module �
   rw [Basis.map_apply, Basis.map_apply, LinearEquiv.trans_symm, LinearEquiv.trans_apply, h,
     Basis.equiv_apply, Equiv.refl_apply]
 
-/-- The volume form on the reindexed standard basis, carried to the tangent space by the inverse of
-the tangent trivialization, is the volume of the coordinate frame of the chart. -/
-private theorem volumeForm_map_linearEquivAt_symm (o : Manifold.Orientation I M (Fin n))
-    (σ : Fin (finrank ℝ E) ≃ Fin n) {x₀ x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet) :
-    letI := o.fact_finrank_tangentSpace x
-    (o.orientationAt x).volumeForm (((finBasis ℝ E).reindex σ).map
-      ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx).symm) =
-        chartFrameVolume o σ x₀ x := by
-  rw [chartFrameVolume_def, riemannianVolumeForm_apply]
-  refine congrArg _ (funext fun i ↦ ?_)
-  rw [Basis.map_apply, Basis.reindex_apply, Trivialization.linearEquivAt_symm_apply,
-    chartLocalFrame_eq_symmL, Trivialization.symmL_apply _ hx]
-
 /-- **The Jacobian in trivializations**, for arbitrary charts and orientations. -/
 private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finrank ℝ E) ≃ Fin n)
     (σ' : Fin (finrank ℝ E') ≃ Fin n) {x₀ x : M} {y₀ : N} (hx : x ∈ (chartAt H x₀).source)
@@ -330,8 +321,8 @@ private theorem orientedJacobianAlong_eq_det_inCoordinates_mul (σ : Fin (finran
       ((trivializationAt E (TangentSpace I) x₀).linearEquivAt (R := ℝ) x hx')
       (((trivializationAt E' (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy').trans
         (modelEquiv σ σ').toLinearEquiv),
-    volumeForm_map_linearEquivAt_symm, map_trans_modelEquiv_symm _ σ σ',
-    volumeForm_map_linearEquivAt_symm]
+    volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume, map_trans_modelEquiv_symm _ σ σ',
+    volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume]
   -- What remains is the coordinate expression, read through the two linear equivalences.
   rw [ContinuousLinearMap.det, ContinuousLinearMap.toLinearMap_comp,
     ContinuousLinearMap.coe_inCoordinates_eq hx' hy', LinearEquiv.coe_trans,
@@ -365,7 +356,8 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
       (oN.orientationAt (f x)) ((finBasis ℝ E).reindex σ) _ _
       ((hφ.map_linearEquivAt_trivializationAt_eq hx').trans
         (hψ.map_linearEquivAt_trivializationAt_eq hy').symm),
-    volumeForm_map_linearEquivAt_symm, volumeForm_map_linearEquivAt_symm,
+    volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume,
+    volumeForm_map_linearEquivAt_symm_eq_chartFrameVolume,
     abs_chartFrameVolume oM σ hx, abs_chartFrameVolume oN σ hy,
     chartTangentHom_chartAt_eq_inCoordinates Df hx hy, ContinuousLinearMap.det,
     ContinuousLinearMap.coe_inCoordinates_eq hx' hy']

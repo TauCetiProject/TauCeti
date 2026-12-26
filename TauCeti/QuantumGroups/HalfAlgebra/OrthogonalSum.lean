@@ -116,7 +116,7 @@ private theorem tmul_toTensor (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : FreeA
 
 /-- The images of the half algebras of the two blocks commute. -/
 theorem commute_halfRename (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) (y : Hᵣ) :
-    Commute (halfRename χ hχ Sum.inl_injective x) (halfRename χ hχ Sum.inr_injective y) := by
+    Commute (halfRename χ hχ Sum.inl x) (halfRename χ hχ Sum.inr y) := by
   refine AlgHom.commute_of_adjoin_eq_top (adjoin_range_halfGenerator _ _)
     (adjoin_range_halfGenerator _ _) ?_ x y
   rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
@@ -168,8 +168,8 @@ over a field. Then the half algebra of `χ` is the tensor product of the half al
 diagonal blocks: `θᵢ ↦ θᵢ ⊗ 1` for `i ∈ I` and `θⱼ ↦ 1 ⊗ θⱼ` for `j ∈ J`. -/
 def halfSumEquiv (h : ∀ i j, χ (.inl i) (.inr j) = 1) : Half χ hχ ≃ₐ[R] Hₗ ⊗[R] Hᵣ :=
   AlgEquiv.ofAlgHom (halfLift χ hχ (toTensor χ hχ) fun _ => toTensor_eq_zero χ hχ h)
-    (Algebra.TensorProduct.lift (halfRename χ hχ Sum.inl_injective)
-      (halfRename χ hχ Sum.inr_injective) (commute_halfRename χ hχ h))
+    (Algebra.TensorProduct.lift (halfRename χ hχ Sum.inl)
+      (halfRename χ hχ Sum.inr) (commute_halfRename χ hχ h))
     (by
       apply Algebra.TensorProduct.ext <;> refine half_algHom_ext_generators _ _ fun k => ?_ <;>
         simp [toTensor_ι_inl, toTensor_ι_inr])
@@ -189,17 +189,17 @@ theorem halfSumEquiv_generator_inr (h : ∀ i j, χ (.inl i) (.inr j) = 1) (j : 
 @[simp]
 theorem halfSumEquiv_symm_tmul (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) (y : Hᵣ) :
     (halfSumEquiv χ hχ h).symm (x ⊗ₜ y) =
-      halfRename χ hχ Sum.inl_injective x * halfRename χ hχ Sum.inr_injective y :=
+      halfRename χ hχ Sum.inl x * halfRename χ hχ Sum.inr y :=
   Algebra.TensorProduct.lift_tmul _ _ (commute_halfRename χ hχ h) x y
 
 @[simp]
 theorem halfSumEquiv_halfRename_inl (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) :
-    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inl_injective x) = x ⊗ₜ 1 :=
+    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inl x) = x ⊗ₜ 1 :=
   (AlgEquiv.eq_symm_apply _).1 (by simp)
 
 @[simp]
 theorem halfSumEquiv_halfRename_inr (h : ∀ i j, χ (.inl i) (.inr j) = 1) (y : Hᵣ) :
-    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inr_injective y) = 1 ⊗ₜ y :=
+    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inr y) = 1 ⊗ₜ y :=
   (AlgEquiv.eq_symm_apply _).1 (by simp)
 
 /-- The value of `halfSumEquiv` on the class of an element of the free algebra. -/

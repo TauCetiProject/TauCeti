@@ -10,8 +10,10 @@ public import TauCeti.Geometry.Manifold.Measure.MemLpLoc
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
+import TauCeti.Geometry.Manifold.Measure.Chart.PreimageDomain
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Norm
+import TauCeti.MeasureTheory.Function.MemLpLoc.NormPow
 
 /-!
 # The Jacobian of a Sobolev map between oriented Riemannian manifolds
@@ -63,22 +65,23 @@ variable {E H M E' H' N : Type*}
 
 section Chart
 
-variable [I.Boundaryless] [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
+variable [IsContinuousRiemannianBundle E fun x : M ↦ TangentSpace I x]
   [IsContinuousRiemannianBundle E' fun y : N ↦ TangentSpace J y]
 
 /-- **Measurability.** For continuous metrics, a continuous map `f` and a chart measurable family
 `Df` along `f`, in particular a weak differential, the Jacobian is chart almost-everywhere
-measurable. -/
+measurable. The manifolds may have boundary. -/
 theorem IsChartMeasurableMFDeriv.isChartAEMeasurableMap_orientedJacobianAlong
     (hDf : IsChartMeasurableMFDeriv I J f Df) (hf : Continuous f) :
     IsChartAEMeasurableMap I (orientedJacobianAlong oM oN f Df) := by
-  refine (isChartAEMeasurableMap_iff_forall_chartPreimageDomain (J := J) hf).2 fun x₀ y₀ ↦ ?_
-  have hΩ := (isOpen_chartPreimageDomain (I := I) (J := J) hf x₀ y₀).measurableSet
+  refine isChartAEMeasurableMap_iff.2 fun x₀ ↦ AEStronglyMeasurable.aemeasurable <|
+    aestronglyMeasurable_extChartAt_target_of_forall_chartPreimageDomain hf (J := J) fun y₀ ↦ ?_
+  have hΩ := measurableSet_chartPreimageDomain (I := I) (J := J) hf x₀ y₀
   obtain ⟨C, r, hr, h⟩ := exists_orientedJacobianAlong_extChartAt_symm_eq oM oN hf x₀ y₀
   have hT := isChartMeasurableMFDeriv_iff.1 hDf x₀ y₀
   exact ((hr.aestronglyMeasurable hΩ).mul
     ((ContinuousLinearMap.continuous_det.comp
-      (continuous_const.clm_comp continuous_id)).comp_aestronglyMeasurable hT)).aemeasurable.congr
+      (continuous_const.clm_comp continuous_id)).comp_aestronglyMeasurable hT)).congr
       (ae_restrict_of_forall_mem hΩ fun y hy ↦ (h Df hy).symm)
 
 end Chart
@@ -133,14 +136,20 @@ theorem IsSobolevMap.memLpLocM_orientedJacobianAlong (hf : IsSobolevMap I J p f)
   have hmeas :=
     (hDf.isChartMeasurableMFDeriv hf.continuous).isChartAEMeasurableMap_orientedJacobianAlong
       (oM := oM) (oN := oN) hf.continuous
-  have hnorm := (hf.memLpLocM_mfderivNorm hDf (isContinuousTangentNorm_norm I M)
-    (isContinuousTangentNorm_norm J N)).mono_exponent hq
-  refine memLpLocM_iff.2 fun x₀ ↦ (memLpLocM_iff.1 hnorm x₀).norm_pow.of_le
+  have hnorm := hf.memLpLocM_mfderivNorm hDf (isContinuousTangentNorm_norm I M)
+    (isContinuousTangentNorm_norm J N)
+  refine memLpLocM_iff.2 fun x₀ ↦ MemLpLoc.of_le (?_ : MemLpLoc q _
+      (fun y ↦ ‖(mfderivNorm _ _ f Df ∘ (extChartAt I x₀).symm) y‖ ^ n) _)
     (isChartAEMeasurableMap_iff.1 hmeas x₀).aestronglyMeasurable (Eventually.of_forall fun y ↦ ?_)
-  -- Hadamard's inequality at the point `φ⁻¹ y`.
-  rw [norm_pow, norm_norm, Function.comp_apply, Function.comp_apply, Real.norm_eq_abs,
-    Real.norm_of_nonneg (mfderivNorm_nonneg _), mfderivNorm_normSeminorm]
-  exact abs_orientedJacobianAlong_le _
+  · rcases eq_or_ne n 0 with rfl | hn
+    · simpa only [pow_zero] using continuousOn_const.memLpLoc
+    · exact ((memLpLocM_iff.1 hnorm x₀).norm_pow_div n).mono_exponent <|
+        (ENNReal.le_div_iff_mul_le (.inl (Nat.cast_ne_zero.2 hn))
+          (.inl (ENNReal.natCast_ne_top n))).2 hq
+  · -- Hadamard's inequality at the point `φ⁻¹ y`.
+    rw [norm_pow, norm_norm, Function.comp_apply, Function.comp_apply, Real.norm_eq_abs,
+      Real.norm_of_nonneg (mfderivNorm_nonneg _), mfderivNorm_normSeminorm]
+    exact abs_orientedJacobianAlong_le _
 
 /-- **Integrability of the Jacobian on compact sets.** For `f` in `W^{1,p}_loc(M, N)` with `n ≤ p`,
 the Jacobian of a weak differential is integrable on compact sets for the Riemannian volume. -/

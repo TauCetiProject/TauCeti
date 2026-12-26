@@ -40,8 +40,7 @@ continuous-linear composition, multiplication by continuous
 factors (with extension by zero for factors supported in `U`, and global `Lᵖ` membership for
 compactly supported ones), composition of local `Lᵖ` operator families with continuous ones,
 Hölder's inequality on compact sets (`TauCeti.MemLpLoc.clm_apply`), decreasing the integrability
-exponent, natural powers of the norm (`TauCeti.MemLpLoc.norm_pow`), and comparison with local
-integrability. A locally `Lᵖ` function vanishing off a compact
+exponent, and comparison with local integrability. A locally `Lᵖ` function vanishing off a compact
 subset of `U` is globally `Lᵖ`. Continuous functions, open half-space indicators
 (`StrongDual.memLpLoc_indicator_pos`), and more generally a.e.-strongly measurable functions
 bounded near every point of `U`, are locally `Lᵖ` for every exponent, as is the extension by zero
@@ -371,19 +370,6 @@ theorem memLpLoc_natCast_iff_locallyIntegrableOn_norm_pow [LocallyCompactSpace X
   · rw [← integrable_norm_rpow_iff hfK (Nat.cast_ne_zero.2 hn) (ENNReal.natCast_ne_top n),
       IntegrableOn]
     simp only [ENNReal.toReal_natCast, Real.rpow_natCast]
-
-/-- If `f` is locally `Lᵖⁿ`, for a natural number `n`, then the `n`-th power of its norm is locally
-`Lᵖ`. -/
-theorem MemLpLoc.norm_pow [IsFiniteMeasureOnCompacts μ] {n : ℕ} (hf : MemLpLoc (p * n) U f μ) :
-    MemLpLoc p U (fun x ↦ ‖f x‖ ^ n) μ := by
-  intro K hK hKc
-  rcases eq_or_ne n 0 with rfl | hn
-  · have : IsFiniteMeasure (μ.restrict K) := isFiniteMeasure_restrict.2 hKc.measure_ne_top
-    simpa only [pow_zero] using memLp_const (1 : ℝ)
-  · have hn' : (n : ℝ≥0∞) ≠ 0 := Nat.cast_ne_zero.2 hn
-    have h := (hf K hK hKc).norm_rpow_div (.inr hn') (ENNReal.natCast_ne_top n)
-    simpa only [ENNReal.mul_div_cancel_right hn' (ENNReal.natCast_ne_top n),
-      ENNReal.toReal_natCast, Real.rpow_natCast] using h
 
 variable [NormedSpace ℝ F] [NormedSpace ℝ G]
 
