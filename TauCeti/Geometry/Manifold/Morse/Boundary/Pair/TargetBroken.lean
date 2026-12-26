@@ -76,8 +76,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   there: rescaled by `e^{-T}`, the derivatives of `g ∘ Ψ_T` along the unstable frame of
   `W^u_{X₀}(p)` tend to `dg_{z₀} ∘ F_b(z₀) ∘ C_{pb}(y₀)`.
 * `tendsto_exp_smul_stableNormal_comp_mfderiv_flow_of_targetBroken`: in
-  particular the normal coordinates at `Ψ_T wₙ` of the stable manifold of a third pseudo-gradient
-  `X₂`, along these frames, tend to the composite `C_{bs}(z₀) ∘ C_{pb}(y₀)` of comparison maps.
+  particular, rescaled by `e^{-T}`, the normal coordinates at `Ψ_T wₙ` of the stable manifold of a
+  third pseudo-gradient `X₂`, along these frames, tend to the composite `C_{bs}(z₀) ∘ C_{pb}(y₀)`
+  of comparison maps.
 * `surjective_snd_comp_trajectoryComparison_comp_pairComparison`: for `ind p = ind b = ind r + 1`
   this limit is onto, so its kernel is a line
   (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective`).

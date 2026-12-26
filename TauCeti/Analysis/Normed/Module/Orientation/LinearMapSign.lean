@@ -12,7 +12,7 @@ import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Module.Orientation
 
 /-!
-# The sign of an isomorphism is locally constant
+# The sign of an isomorphism is locally constant, and its limits along products
 
 Let `E` and `F` be real normed spaces, `E` finite-dimensional, oriented by `o` and `o'`. The sign
 `Orientation.linearMapSign o o' L` of a continuous linear map `L : E → F` is `1` or `-1` when `L`
@@ -23,6 +23,12 @@ orientations alike (`Orientation.eventually_map_eq_map_of_continuousAt`). So the
 continuous family of linear maps are constant near every parameter at which the map is an
 isomorphism.
 
+The same holds for linear maps to a product `F × G` whose components, each rescaled by positive
+factors, converge to an isomorphism: they are eventually isomorphisms with the sign of the limit.
+When one component converges to `A` and the other, rescaled, to `B ∘ A'`, with `(A, A')` and `B`
+isomorphisms, the limit is not itself the product map `(A, A')`. Its sign then factors as the sign
+of `(A, A')` times the sign of `B`.
+
 ## Main results
 
 * `Orientation.eventually_bijective_and_linearMapSign_eq`: the continuous linear maps near an
@@ -30,6 +36,11 @@ isomorphism.
 * `Orientation.eventually_bijective_and_linearMapSign_prod_eq_of_tendsto`: linear maps to a product
   whose components, rescaled by positive factors, converge to an isomorphism are eventually
   isomorphisms with the sign of the limit.
+* `Orientation.eventually_bijective_and_linearMapSign_prod_eq_mul_right`: if `Aₙ → A` and
+  `cₙ Bₙ → B ∘ A'` with `cₙ > 0`, the maps `(Aₙ, Bₙ)` are eventually isomorphisms whose sign is
+  the product of the signs of `(A, A')` and `B`.
+* `Orientation.eventually_bijective_and_linearMapSign_prod_eq_mul_left`: the same with the
+  factoring component first, for the maps `(Bₙ, Aₙ)` with `Aₙ → A'` and `cₙ Bₙ → B ∘ A`.
 -/
 
 public section
