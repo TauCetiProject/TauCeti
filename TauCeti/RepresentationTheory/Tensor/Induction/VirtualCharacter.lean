@@ -80,18 +80,9 @@ namespace Subgroup
 theorem tensorIndClassFun_character_mem_virtualCharacters {k G : Type*} [Field k] [Group G]
     (U : Subgroup G) [U.FiniteIndex] (V : FDRep k U) :
     U.tensorIndClassFun V.character ∈ TauCeti.virtualCharacters k G := by
-  let := U.fintypeQuotientOfFiniteIndex
-  let s : U.LeftTransversal :=
-    ⟨Set.range Quotient.out, isComplement_range_left QuotientGroup.out_eq'⟩
-  have : FiniteDimensional k (⨂[k] _ : G ⧸ U, V) := PiTensorProduct.finite
-  let W := FDRep.ofShrink (U.tensorInducedRepresentation s V.ρ)
-  have hV : V.character = fun u ↦ LinearMap.trace k V (V.ρ u) := rfl
-  have hch : U.tensorIndClassFun V.character = W.character := by
-    ext g
-    rw [hV, ← U.trace_tensorInducedRepresentation s V.ρ g]
-    exact (FDRep.character_ofShrink (U.tensorInducedRepresentation s V.ρ) g).symm
-  rw [hch]
-  exact TauCeti.character_mem_virtualCharacters W
+  rw [← funext V.character_ρ, ← U.character_tensorInducedRepresentation default V.ρ,
+    ← funext (TauCeti.ClassFunction.ofCharacter_apply _)]
+  exact TauCeti.ClassFunction.ofCharacter_mem_virtualCharacters _
 
 private noncomputable def subsetMonomialHom {G : Type*} [Group G] (U : Subgroup G)
     (s : U.LeftTransversal) [DecidableEq (G ⧸ U)] (H : Subgroup G) (T : Finset (G ⧸ U))
