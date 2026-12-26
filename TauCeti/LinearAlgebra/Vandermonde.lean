@@ -15,11 +15,11 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -829,15 +829,12 @@ theorem sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero {ι K E : Type*} [Fiel
   have hdeg : p.natDegree < N := by
     rwa [Lagrange.natDegree_basis (Set.injOn_id _) hct, ← card_erase_of_mem (mem_insert_self 0 _),
       erase_insert_eq_erase]
-  have hp0 : p.eval 0 = 0 := Lagrange.eval_basis_of_ne (v := id) hc (mem_insert_self 0 _)
+  have hp0 : p.eval 0 = 0 := Lagrange.eval_basis_id_of_ne hc (mem_insert_self 0 _)
+  have hp (i : ι) (hi : i ∈ s) : p.eval (b i) = if b i = c then 1 else 0 :=
+    Lagrange.eval_basis_id_of_mem (mem_insert_of_mem (mem_image_of_mem b hi))
   calc ∑ i ∈ s with b i = c, v i = ∑ i ∈ s, p.eval (b i) • v i := by
         rw [sum_filter]
-        refine sum_congr rfl fun i hi ↦ ?_
-        split_ifs with hi'
-        · rw [hi', show p.eval c = 1 from Lagrange.eval_basis_self (v := id) (Set.injOn_id _) hct,
-            one_smul]
-        · rw [show p.eval (b i) = 0 from Lagrange.eval_basis_of_ne (v := id) (Ne.symm hi')
-            (mem_insert_of_mem (mem_image_of_mem b hi)), zero_smul]
+        exact sum_congr rfl fun i hi ↦ by rw [hp i hi, ite_smul, one_smul, zero_smul]
     _ = ∑ j ∈ range N, p.coeff j • ∑ i ∈ s, b i ^ j • v i := by
         simp_rw [eval_eq_sum_range' hdeg, sum_smul, mul_smul, smul_sum]
         exact sum_comm

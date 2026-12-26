@@ -8,12 +8,9 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Def
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.Variance
-import Mathlib.Analysis.Calculus.Deriv.Polynomial
-import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
-import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Analytic
-import TauCeti.Probability.Distributions.Gaussian.CharFun
+import TauCeti.Probability.Distributions.Gaussian.Marcinkiewicz
 import TauCeti.Probability.Independence.FinTwo
 import TauCeti.Probability.Independence.LinearForms
 import TauCeti.Probability.Moments.Covariance.Basic
@@ -28,10 +25,10 @@ count as normal.
 For the forward direction, `X + Y` and `X - Y` are linear forms in two independent variables with
 two distinct ratios of coefficients, so by
 `ProbabilityTheory.iIndepFun.exists_polynomial_charFun_sum_eventuallyEq_cexp` the characteristic
-functions of `X` and `Y` equal `exp Q` near `0` with `Q` a polynomial of degree at most two. Since
-`exp ∘ Q` is entire, the equality holds on the whole line, and the law is normal. The variances
-agree because the covariance of `X + Y` and `X - Y` is `Var[X] - Var[Y]`; conversely, this
-covariance vanishes for equal variances, and uncorrelated jointly normal variables are
+functions of `X` and `Y` equal `exp Q` near `0` with `Q` a polynomial. By Marcinkiewicz's theorem
+`TauCeti.isGaussian_of_charFun_eventuallyEq_cexp_eval` both laws are normal.
+The variances agree because the covariance of `X + Y` and `X - Y` is `Var[X] - Var[Y]`; conversely,
+this covariance vanishes for equal variances, and uncorrelated jointly normal variables are
 independent.
 
 ## Main results
@@ -48,48 +45,11 @@ independent.
 
 public section
 
-open Complex Filter MeasureTheory ProbabilityTheory
-open scoped Topology
+open MeasureTheory ProbabilityTheory
 
 namespace TauCeti
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-
-/-- A probability measure on `ℝ` whose characteristic function equals `exp Q` near `0`, for a
-polynomial `Q` of degree at most two, is normal. -/
-private lemma isGaussian_of_charFun_eventuallyEq_cexp_of_natDegree_le_two {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] {Q : Polynomial ℂ} (hQ : Q.natDegree ≤ 2)
-    (h : ∀ᶠ t : ℝ in 𝓝 0, charFun μ t = exp (Q.eval (t : ℂ))) : IsGaussian μ := by
-  have hf : Differentiable ℂ fun z ↦ exp (Q.eval z) := Q.differentiable.cexp
-  -- The equality extends to the whole line.
-  have hext (t : ℝ) : charFun μ t = exp (Q.eval (t : ℂ)) := by
-    refine Eq.trans ?_ (eq_integral_cexp_of_charFun_eventuallyEq (f := fun z ↦ exp (Q.eval z)) h
-      hf.differentiableOn (z := (t : ℂ)) (lt_add_one _)).symm
-    rw [charFun_apply_real]
-    exact integral_congr_ae (ae_of_all _ fun x ↦ by ring_nf)
-  have hμ : MemLp id 2 μ := by
-    exact_mod_cast
-      memLp_id_of_charFun_eventuallyEq (f := fun z ↦ exp (Q.eval z)) h (hf.analyticAt 0) 2
-  have hd (R : Polynomial ℂ) (t : ℝ) :
-      HasDerivAt (fun t : ℝ ↦ R.eval (t : ℂ)) (R.derivative.eval (t : ℂ)) t :=
-    (R.hasDerivAt (t : ℂ)).comp_ofReal
-  have hd1 : deriv (charFun μ) = fun t : ℝ ↦
-      exp (Q.eval (t : ℂ)) * Q.derivative.eval (t : ℂ) := by
-    funext t
-    rw [funext hext]
-    exact (hd Q t).cexp.deriv
-  -- So `φ'' φ - φ' ^ 2 = Q'' φ ^ 2`, and `Q''` is constant.
-  have hQ2 : Q.derivative.derivative = Polynomial.C (Q.derivative.derivative.coeff 0) := by
-    refine Polynomial.eq_C_of_natDegree_eq_zero ?_
-    have h1 := Polynomial.natDegree_derivative_le Q
-    have h2 := Polynomial.natDegree_derivative_le Q.derivative
-    omega
-  rw [Probability.eq_gaussianReal_of_deriv_charFun hμ (c := Q.derivative.derivative.coeff 0)
-    fun t _ ↦ ?_]
-  · infer_instance
-  · rw [hd1, ((hd Q t).cexp.fun_mul (hd Q.derivative t)).deriv, hext, hQ2, Polynomial.eval_C,
-      Polynomial.coeff_C_zero]
-    ring
 
 /-- If the sum and the difference of two independent real random variables are independent, then
 the first variable is normal. -/
@@ -99,7 +59,7 @@ private lemma hasGaussianLaw_of_indepFun_add_sub {X Y : Ω → ℝ} (hXY : X ⟂
   have hm : ∀ i, AEMeasurable ((![X, Y] : Fin 2 → Ω → ℝ) i) P := by
     simpa [Fin.forall_fin_two] using ⟨hX, hY⟩
   have hind : iIndepFun (![X, Y] : Fin 2 → Ω → ℝ) P := Probability.iIndepFun_fin_two_iff.2 hXY
-  obtain ⟨Q, hQ, hQX⟩ := hind.exists_polynomial_charFun_sum_eventuallyEq_cexp hm (a := ![1, 1])
+  obtain ⟨Q, -, hQX⟩ := hind.exists_polynomial_charFun_sum_eventuallyEq_cexp hm (a := ![1, 1])
     (b := ![1, -1]) (by simp [Fin.forall_fin_two]) (by simp [Fin.forall_fin_two])
     (by simpa [Fin.sum_univ_two, sub_eq_add_neg] using h) 0
   have hfilter : (Finset.univ.filter fun i : Fin 2 ↦
@@ -110,8 +70,7 @@ private lemma hasGaussianLaw_of_indepFun_add_sub {X Y : Ω → ℝ} (hXY : X ⟂
   rw [hfilter] at hQX
   simp only [Finset.sum_singleton, Matrix.cons_val_zero, one_mul] at hQX
   have : IsProbabilityMeasure (P.map X) := (Measure.isProbabilityMeasure_map_iff hX).2 ‹_›
-  have := isGaussian_of_charFun_eventuallyEq_cexp_of_natDegree_le_two
-    (hQ.trans (Finset.card_image_le.trans (by simp))) hQX
+  have := isGaussian_of_charFun_eventuallyEq_cexp_eval hQX
   exact IsGaussian.hasGaussianLaw hX
 
 /-- **The Kac–Bernstein theorem.** For independent real random variables `X` and `Y`, the sum
