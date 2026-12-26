@@ -57,15 +57,15 @@ objects. -/
 theorem isExactModule_iff_preservesProjectiveObjects : IsExactModule C M ↔
     ∀ m : M, (actionRight C m).PreservesProjectiveObjects where
   mp h m := ⟨fun {P} hP ↦ by
-    letI := hP
+    let := hP
     exact h.projective_actionObj P m⟩
-  mpr h := ⟨fun P _ m ↦ (h m).projective_obj P⟩
+  mpr h := ⟨fun P _ m ↦ (h m).projective_obj inferInstance⟩
 
 /-- The defining condition for an exact module category, in the form of [EGNO, Definition 7.5.1]. -/
 theorem isExactModule_iff : IsExactModule C M ↔
     ∀ (P : C) (m : M), Projective P → Projective (P ⊙ₗ m) where
   mp h P m hP := by
-    letI := hP
+    let := hP
     exact h.projective_actionObj P m
   mpr h := ⟨fun P _ m ↦ h P m inferInstance⟩
 
@@ -73,7 +73,7 @@ variable {C M}
 
 /-- A module category in which every object is projective is exact. -/
 theorem IsExactModule.of_forall_projective (h : ∀ m : M, Projective m) : IsExactModule C M :=
-  ⟨fun _ _ m ↦ h m⟩
+  ⟨fun P _ m ↦ h (P ⊙ₗ m)⟩
 
 variable {N : Type u₃} [Category.{v₃} N] [MonoidalLeftAction C N]
 
@@ -118,10 +118,16 @@ noncomputable def IsExactModule.projectivePresentation (π : ProjectivePresentat
     (m : M) [(actionRight C m).PreservesEpimorphisms] :
     (h.projectivePresentation π m).p = π.p ⊙ₗ m := (rfl)
 
-/-- The presentation map is the original presentation acting on `m`, followed by the unitor. -/
+/-- After identifying its source, the presentation map is the original presentation acting on
+`m`, followed by the unitor. -/
 @[simp] theorem IsExactModule.projectivePresentation_f (π : ProjectivePresentation (𝟙_ C))
     (m : M) [(actionRight C m).PreservesEpimorphisms] :
-    (h.projectivePresentation π m).f = π.f ⊵ₗ m ≫ (λₗ m).hom := (rfl)
+    (h.projectivePresentation π m).f =
+      eqToHom (h.projectivePresentation_p π m) ≫ π.f ⊵ₗ m ≫ (λₗ m).hom := by
+  -- The projection equality is reflexivity locally; the transport is therefore the identity.
+  change π.f ⊵ₗ m ≫ (λₗ m).hom =
+    eqToHom (rfl : π.p ⊙ₗ m = π.p ⊙ₗ m) ≫ π.f ⊵ₗ m ≫ (λₗ m).hom
+  rw [eqToHom_refl, Category.id_comp]
 
 end EnoughProjectives
 
