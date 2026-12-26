@@ -51,7 +51,8 @@ theorem coefficientHom_mk (a : A) :
     Ideal.Quotient.algebraMap_eq]
 
 variable [Algebra (A ⧸ span {(d : A)}) (B ⧸ J)] (ha : ∀ a : A,
-    algebraMap (A ⧸ span {d}) (B ⧸ J) (Ideal.Quotient.mk _ (φ a)) = Ideal.Quotient.mk J (algebraMap A B a))
+    algebraMap (A ⧸ span {d}) (B ⧸ J) (Ideal.Quotient.mk _ (φ a)) =
+      Ideal.Quotient.mk J (algebraMap A B a))
 
 include ha in
 /-- On the quotient, the original action is obtained by twisting and reducing scalars. -/
