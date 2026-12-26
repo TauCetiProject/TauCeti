@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Exchangeability.L2.BlockAverages
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Exchangeability.Map
+import TauCeti.Probability.Moments.Covariance.Sum
 import Mathlib.MeasureTheory.Function.L2Space
 
 /-!
@@ -70,16 +71,9 @@ private theorem dist_toLp_sq_eq_integral_sq {μ : Measure Ω} {g h : Ω → ℝ}
 private theorem zero_le_variance_sub_covariance_of_contractable {μ : Measure Ω} [IsFiniteMeasure μ]
     {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ) :
     0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ] := by
-  -- The two-window identity exhibits the gap as a nonnegative multiple of a variance.
-  have hvar := hY.variance_blockAverage_sub_of_disjoint hY_L2
-    (n := 1) (m := 1) (k := fun _ : Fin 1 ↦ 0) (k' := fun _ : Fin 1 ↦ 1)
-    (by omega) (by omega) (fun _ _ _ ↦ Subsingleton.elim _ _)
-    (fun _ _ _ ↦ Subsingleton.elim _ _) (by omega)
-  have hnonneg := variance_nonneg
-    (blockAverage Y (fun _ : Fin 1 ↦ 0) - blockAverage Y (fun _ : Fin 1 ↦ 1)) μ
-  rw [hvar] at hnonneg
-  norm_num at hnonneg
-  linarith
+  have hvar := hY.variance_coord_eq (hY_L2 1).aestronglyMeasurable.aemeasurable
+    (hY_L2 0).aestronglyMeasurable.aemeasurable
+  linarith [le_abs_self cov[Y 0, Y 1; μ], abs_covariance_le_add_variance (hY_L2 0) (hY_L2 1)]
 
 /-- Bound the `L²` distance from a block average to a longer disjoint block average. -/
 private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
@@ -122,24 +116,34 @@ private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
       _ = 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n := by ring
   simpa only [B] using Real.le_sqrt_of_sq_le hsq
 
-/-- Compare two block averages in `L²` through a longer block disjoint from both. -/
-private theorem dist_blockAverages_toLp_le_via_disjoint {μ : Measure Ω}
+/-- Bound the `L²` distance between two block averages by the lengths of the blocks alone: compare
+both with a longer block disjoint from them. -/
+private theorem dist_blockAverages_toLp_le {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
-    (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
-    {n m l : ℕ} (hn : 0 < n) (hm : 0 < m)
-    {k : Fin n → ℕ} {k' : Fin m → ℕ} {k₀ : Fin l → ℕ}
-    (hk : Function.Injective k) (hk' : Function.Injective k')
-    (hk₀ : Function.Injective k₀) (hdisj : ∀ i j, k i ≠ k₀ j)
-    (hdisj' : ∀ i j, k' i ≠ k₀ j) (hnl : n ≤ l) (hml : m ≤ l) :
+    (hY_L2 : ∀ i, MemLp (Y i) 2 μ) {n m : ℕ} (hn : 0 < n) (hm : 0 < m)
+    {k : Fin n → ℕ} {k' : Fin m → ℕ}
+    (hk : Function.Injective k) (hk' : Function.Injective k') :
     dist
         ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
         ((memLp_blockAverage k' fun i ↦ hY_L2 (k' i)).toLp (blockAverage Y k')) ≤
       Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) +
         Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
+  -- A block of length `n + m` placed beyond the ranges of `k` and `k'`.
+  set N : ℕ := max (Finset.univ.sup k) (Finset.univ.sup k') + 1
+  let k₀ : Fin (n + m) → ℕ := fun j ↦ N + j
+  have hk₀ : Function.Injective k₀ := fun i j hij ↦ Fin.ext (Nat.add_left_cancel hij)
+  have hdisj (i : Fin n) (j : Fin (n + m)) : k i ≠ k₀ j := by
+    have := (Finset.le_sup (f := k) (Finset.mem_univ i)).trans (le_max_left _ (Finset.univ.sup k'))
+    dsimp only [k₀]
+    omega
+  have hdisj' (i : Fin m) (j : Fin (n + m)) : k' i ≠ k₀ j := by
+    have := (Finset.le_sup (f := k') (Finset.mem_univ i)).trans (le_max_right (Finset.univ.sup k) _)
+    dsimp only [k₀]
+    omega
   have hk_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hn hk hk₀ hdisj hnl
+    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hn hk hk₀ hdisj (Nat.le_add_right n m)
   have hk'_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hm hk' hk₀ hdisj' hml
+    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hm hk' hk₀ hdisj' (Nat.le_add_left m n)
   calc
     dist
           ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
@@ -162,7 +166,6 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
     CauchySeq fun m : ℕ ↦
       (memLp_blockAverage (fun i : Fin (m + 1) ↦ (i : ℕ)) fun i ↦ hY_L2 i).toLp
         (blockAverage Y fun i : Fin (m + 1) ↦ (i : ℕ)) := by
-  -- Compare any two prefixes through a fresh block lying beyond both.
   rw [Metric.cauchySeq_iff]
   intro ε hε
   have hquot : Tendsto (fun n : ℕ ↦ 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((n : ℝ) + 1))
@@ -171,23 +174,9 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
       (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]))).comp (Filter.tendsto_add_atTop_nat 1)
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hquot (Iio_mem_nhds (sq_pos_of_pos (half_pos hε))))
   refine ⟨N, fun n hn m hm ↦ ?_⟩
-  let l := n + m + 2
-  let k : Fin l → ℕ := fun i ↦ l + i
-  have hk : Function.Injective k := by
-    intro i j hij
-    exact Fin.ext (Nat.add_left_cancel hij)
-  have hn_disjoint : ∀ i : Fin (n + 1), ∀ j : Fin l, (i : ℕ) ≠ k j := by
-    intro i j
-    dsimp only [k, l]
-    omega
-  have hm_disjoint : ∀ i : Fin (m + 1), ∀ j : Fin l, (i : ℕ) ≠ k j := by
-    intro i j
-    dsimp only [k, l]
-    omega
   have hdist :=
-    dist_blockAverages_toLp_le_via_disjoint hY hY_L2
-      (Nat.succ_pos n) (Nat.succ_pos m) Fin.val_injective Fin.val_injective hk
-      hn_disjoint hm_disjoint (by omega) (by omega)
+    dist_blockAverages_toLp_le hY hY_L2 (Nat.succ_pos n) (Nat.succ_pos m)
+      Fin.val_injective Fin.val_injective
   have hlt : ∀ j : ℕ, N ≤ j →
       Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((j : ℝ) + 1)) < ε / 2 :=
     fun j hj ↦ (Real.sqrt_lt' (half_pos hε)).mpr (hN j hj)
@@ -200,10 +189,9 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
 with the length `n + 1`; injectivity is needed only for all sufficiently large lengths, since
 the conclusion is a limit.
 
-This is where the length-only bound of `dist_blockAverages_toLp_le_via_disjoint` earns its keep:
+This is where the length-only bound of `dist_blockAverages_toLp_le` earns its keep:
 that bound is `√(2(v−c)/n) + √(2(v−c)/m)`, depending on the two block *lengths* and not on where
-the blocks sit. A comparison block placed beyond both — past `sup (k m)` as well as past the
-prefix — is therefore available at every length, whatever the selection does. -/
+the blocks sit, so it applies at every length, whatever the selection does. -/
 private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ) {k : ∀ n : ℕ, Fin (n + 1) → ℕ}
@@ -224,33 +212,8 @@ private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
       (Real.continuous_sqrt.continuousAt.tendsto.comp hquot).const_mul 2
   refine squeeze_zero' (Eventually.of_forall fun m ↦ dist_nonneg) ?_ hsqrt
   filter_upwards [hk] with m hkm
-  -- A block placed beyond both the selection's range and the prefix.
-  set l : ℕ := max (Finset.univ.sup fun i : Fin (m + 1) ↦ k m i) m + 1
-  have hsel_lt : ∀ i : Fin (m + 1), k m i < l := by
-    intro i
-    have hle : k m i ≤ Finset.univ.sup fun i : Fin (m + 1) ↦ k m i :=
-      Finset.le_sup (Finset.mem_univ i)
-    have := le_max_left (Finset.univ.sup fun i : Fin (m + 1) ↦ k m i) m
-    omega
-  have hpre_lt : ∀ i : Fin (m + 1), (i : ℕ) < l := by
-    intro i
-    have := le_max_right (Finset.univ.sup fun i : Fin (m + 1) ↦ k m i) m
-    have := i.isLt
-    omega
-  have hk₀ : Function.Injective (fun i : Fin (m + 1) ↦ l + (i : ℕ)) :=
-    fun i j hij ↦ Fin.ext (Nat.add_left_cancel hij)
-  have hsel_disjoint : ∀ i j : Fin (m + 1), k m i ≠ l + (j : ℕ) := by
-    intro i j
-    have := hsel_lt i
-    omega
-  have hpre_disjoint : ∀ i j : Fin (m + 1), (i : ℕ) ≠ l + (j : ℕ) := by
-    intro i j
-    have := hpre_lt i
-    omega
   have hdist :=
-    dist_blockAverages_toLp_le_via_disjoint hY hY_L2
-      (Nat.succ_pos m) (Nat.succ_pos m)
-      hkm Fin.val_injective hk₀ hsel_disjoint hpre_disjoint le_rfl le_rfl
+    dist_blockAverages_toLp_le hY hY_L2 (Nat.succ_pos m) (Nat.succ_pos m) hkm Fin.val_injective
   simp only [Nat.cast_succ] at hdist
   linarith
 
