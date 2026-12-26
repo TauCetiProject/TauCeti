@@ -12,6 +12,8 @@ public import TauCeti.LinearAlgebra.Matrix.CornerBlockSucc
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 -- `Matrix.dvd_dotProduct_mulVec_of_dvd_vecMul`, used only in the proof of
 -- `Matrix.CongruenceObstruction.not_exists_mulVec_eq`.
 import TauCeti.LinearAlgebra.Matrix.Divisibility
@@ -212,23 +214,17 @@ theorem IsRectDiag.prod_castLE_dvd_det_submatrix [CommRing R] {D : Matrix (Fin m
     (hD : D.IsRectDiag) (hs : ∀ ⦃i j : Fin m⦄, i ≤ j → D.rectDiag i ∣ D.rectDiag j) {k : ℕ}
     (hk : k ≤ m) (f : Fin k → Fin m) (g : Fin k → Fin n) :
     ∏ j : Fin k, D.rectDiag (Fin.castLE hk j) ∣ (D.submatrix f g).det := by
-  -- a repeated row makes the minor vanish
-  by_cases hf : Function.Injective f
-  swap
-  · obtain ⟨i₁, i₂, hfeq, hne⟩ := Function.not_injective_iff.mp hf
-    rw [det_zero_of_row_eq hne (by ext j; simp [hfeq])]
-    exact dvd_zero _
-  -- otherwise the minor is the product of the diagonal entries in its rows times a `0`/`1` minor
-  have hsub : D.submatrix f g =
-      diagonal (D.rectDiag ∘ f) * of fun i j ↦ if (f i : ℕ) = g j then (1 : R) else 0 := by
-    ext i j
-    by_cases h : (f i : ℕ) = g j
-    · simp only [diagonal_mul, of_apply, h, ↓reduceIte, mul_one, Function.comp_apply,
-        rectDiag_of_lt _ (h ▸ (g j).isLt), submatrix_apply]
-    · simp only [diagonal_mul, of_apply, h, ↓reduceIte, mul_zero, submatrix_apply]
-      exact hD h
-  rw [hsub, det_mul, det_diagonal]
-  exact dvd_mul_of_dvd_left (Fin.prod_castLE_dvd_prod_of_injective hs hk hf) _
+  -- a vanishing minor is divisible by everything; the rows of a nonzero minor are distinct
+  rcases eq_or_ne (D.submatrix f g).det 0 with h0 | h0
+  · exact h0 ▸ dvd_zero _
+  refine (Fin.prod_castLE_dvd_prod_of_injective hs hk
+    (injective_row_indices_of_det_submatrix_ne_zero h0)).trans (prod_dvd_det_of_dvd_row _ _ ?_)
+  -- the diagonal entry of a row divides that row
+  intro i j
+  rw [submatrix_apply]
+  by_cases h : (f i : ℕ) = g j
+  · exact (rectDiag_of_lt D (h ▸ (g j).isLt)).trans (congrArg _ (Fin.ext h)) |>.dvd
+  · exact hD h ▸ dvd_zero _
 
 /-- Entry `i` of `D *ᵥ y` for a rectangular diagonal `D` is the diagonal entry of row `i` times
 the entry of `y` in column `i`, and `0` if row `i` has no diagonal column. -/
