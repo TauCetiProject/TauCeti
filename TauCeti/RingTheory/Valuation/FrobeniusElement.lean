@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.Basic
 import TauCeti.RingTheory.Valuation.ResidueAction
@@ -27,9 +26,6 @@ as `ζ ↦ ζ ^ q` on `m`-th roots of unity whenever `v m = 1`.
 
 * `Valuation.exists_le_one_and_residue_eq_pow`: such a map preserves the valuation ring and raises
   residues to the `q`-th power.
-* `Valuation.exists_le_one_and_residue_eq_frobeniusAlgHom`: when the residue field is an algebra
-  over a finite field with `q` elements, such a map acts on residues through
-  `FiniteField.frobeniusAlgHom`.
 * `Valuation.one_lt_map_of_one_lt`: such a ring endomorphism keeps a pole a pole.
 * `Valuation.eq_pow_of_sub_pow_lt_one`: for a valuation `v` on a commutative ring without zero
   divisors, a ring endomorphism `σ` with `v (σ x - x ^ q) < 1` whenever `v x ≤ 1` acts as
@@ -67,22 +63,6 @@ theorem exists_le_one_and_residue_eq_pow {τ : L → L} (hτ : ∀ x, v x ≤ 1 
   rw [← _root_.map_pow, ← sub_eq_zero, ← _root_.map_sub, residue_eq_zero_iff,
     mem_maximalIdeal_iff]
   exact hτ z hz
-
-/-- **A map raising residues to the `q`-th power acts through the Frobenius map.** If the residue
-field of `v` is an algebra over a finite field `F` with `q` elements and `v (τ x - x ^ q) < 1` for
-every `x` in the valuation ring, then `τ` acts on residues through `FiniteField.frobeniusAlgHom`,
-read in the residue field itself. This is the form taken by maps acting on residues in
-`Valuation.map_lt_one_of_residue`. -/
-theorem exists_le_one_and_residue_eq_frobeniusAlgHom {F : Type*} [Field F] [Fintype F]
-    [Algebra F (ResidueField v.valuationSubring)] {τ : L → L}
-    (hτ : ∀ x, v x ≤ 1 → v (τ x - x ^ Fintype.card F) < 1) (x : L) (hx : v x ≤ 1) :
-    ∃ hτx : v (τ x) ≤ 1,
-      AlgHom.id F (ResidueField v.valuationSubring)
-          (residue v.valuationSubring ⟨τ x, (v.mem_valuationSubring_iff _).mpr hτx⟩) =
-        FiniteField.frobeniusAlgHom F _ (AlgHom.id F (ResidueField v.valuationSubring)
-          (residue v.valuationSubring ⟨x, (v.mem_valuationSubring_iff x).mpr hx⟩)) := by
-  obtain ⟨hτx, h⟩ := v.exists_le_one_and_residue_eq_pow hτ hx
-  exact ⟨hτx, by simpa only [AlgHom.id_apply, FiniteField.frobeniusAlgHom_apply] using h⟩
 
 /-- **A ring endomorphism raising residues to a positive power keeps a pole a pole.** If
 `v (τ x - x ^ q) < 1` for every `x` in the valuation ring of `v`, with `q ≠ 0`, then `1 < v x`

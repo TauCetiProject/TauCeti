@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.GoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
--- Proof-only: a Frobenius element raises residues to the `q`-th power and keeps poles.
+-- Proof-only: a Frobenius element raises residues to the `q`-th power.
 import TauCeti.RingTheory.Valuation.FrobeniusElement
 -- Proof-only: reduction intertwines endomorphisms acting on residues.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Reduction.ResidueAction
@@ -103,8 +103,9 @@ theorem map_mem_nonsingularReduction
     (hτ : ∀ x, v x ≤ 1 → v (τ x - x ^ Fintype.card F) < 1)
     {P : (W⁄L).toAffine.Point} (hP : P ∈ (W⁄L).toAffine.nonsingularReduction v) :
     map τ P ∈ (W⁄L).toAffine.nonsingularReduction v :=
-  map_mem_nonsingularReduction_of_residue v hC
-    (v.exists_le_one_and_residue_eq_frobeniusAlgHom hτ) hP
+  map_mem_nonsingularReduction_of_residue v (ψ := AlgHom.id F _)
+    (σ := FiniteField.frobeniusAlgHom F _) hC
+    (fun _ hx ↦ by simpa using v.exists_le_one_and_residue_eq_pow hτ hx) hP
 
 /-- **Reduction carries a Frobenius element to the `q`-power map.** Let the reduced curve of `W`
 at the valuation `v` of `L` be the base change of a curve `C` over a finite field `F` with `q`
@@ -126,8 +127,9 @@ theorem cast_nonsingularReductionHom_map_eq_map_frobeniusAlgHom
   have hid (Q : (C⁄(ResidueField v.valuationSubring)).toAffine.Point) :
       map (AlgHom.id F (ResidueField v.valuationSubring)) Q = Q :=
     (map_eq_self_iff _ Q).mpr (by simp)
-  simpa only [hid] using map_cast_nonsingularReductionHom_map_of_residue v hC
-    (v.exists_le_one_and_residue_eq_frobeniusAlgHom hτ) P
+  simpa only [hid] using map_cast_nonsingularReductionHom_map_of_residue v
+    (ψ := AlgHom.id F _) (σ := FiniteField.frobeniusAlgHom F _) hC
+    (fun _ hx ↦ by simpa using v.exists_le_one_and_residue_eq_pow hτ hx) P
 
 /-- **Reduction carries a Frobenius element to the `q`-power map**, at good reduction. Let `W` have
 good reduction at the valuation `v` of `L`, with reduced curve the base change of a curve `C` over
