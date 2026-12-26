@@ -269,8 +269,8 @@ variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = 
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
 include hF
 
-/-- A semilinear map from a complete separated filtration to a separated filtration
-that is bijective on successive quotients is bijective on the initial submodules.
+/-- A filtration-preserving semilinear map from a complete separated filtration to a separated
+filtration that is bijective on successive quotients is bijective on the initial submodules.
 The initial submodules can be proper. -/
 theorem bijOn_of_graded {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
     {σ : R →+* S} {G : ℕ → Submodule S N}

@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Module.Submodule.Map
 /-!
 # Detecting membership in submodule filtrations
 
-Reflection through degree `n - 1` detects membership at depth `n`. For a decreasing
-target filtration a single membership test suffices. An endomorphism acting by unit scalars
-on successive quotients of modules over a ring provides both reflection and lifts. Successive
-approximation only needs existence of limits in the source and separation in the target.
+If a map reflects each successive step below `n` and the target filtration is decreasing,
+membership of the image in `G n` detects membership in `F n` for vectors in `F 0`.
+
+For a filtration-preserving map with lifts at every step, successive approximation gives
+surjectivity on the initial submodules if the source admits limits and the target is separated.
+An endomorphism acting by unit scalars on successive quotients provides both reflection and lifts.
 -/
 
 public section
@@ -38,8 +40,9 @@ theorem LinearMap.mem_of_graded
       (fun i hi' ↦ h i (Nat.lt_succ_of_lt hi'))
 
 include hG in
-/-- For a decreasing target filtration, membership of the image at a single step
-suffices for a vector in the initial submodule. -/
+/-- Suppose `G` is decreasing and `f` reflects every step below `n`, meaning that for
+`i < n` and `y ∈ F i`, membership of `f y` in `G (i + 1)` implies `y ∈ F (i + 1)`.
+Then for `x ∈ F 0`, the single test `f x ∈ G n` implies `x ∈ F n`. -/
 theorem Antitone.mem_of_map_mem_of_graded
     (n : ℕ) (hi : ∀ i < n, ∀ x ∈ F i, f x ∈ G (i + 1) → x ∈ F (i + 1))
     {x : M} (hx : x ∈ F 0) (h : f x ∈ G n) : x ∈ F n :=
@@ -55,8 +58,9 @@ theorem Antitone.comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
 
 end Graded
 
-/-- **Successive approximation.** If the source admits limits of successive corrections and
-the target is separated, lifting one step at a time gives surjectivity on the initial submodules.
+/-- **Successive approximation.** Suppose that for every `n`, the map `f` sends `F n` into `G n`
+and every element of `G n` lifts to `F n` modulo `G (n + 1)`. If the source admits limits of
+successive corrections and the target is separated, then `f` maps `F 0` onto `G 0`.
 Neither uniqueness of limits in the source nor monotonicity of the families is required. -/
 theorem LinearMap.surjOn_of_graded_of_exists_limit
     {R S M N : Type*} [Semiring R] [Ring S] [AddCommGroup M] [AddCommGroup N]
