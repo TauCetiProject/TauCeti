@@ -9,16 +9,20 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 
 /-!
-# The graded action of the negative half on weight spaces
+# The graded actions of the two halves on modules
 
 Let `U` be the quantized enveloping algebra of a Cartan datum of any symmetrizable type, and let `f`
 be Lusztig's algebra, graded by `Q⁺ = ⊕ ℕ αᵢ`, with the map `x ↦ x⁻` onto `U⁻`. For a vector `m` of
 a `U`-module `M` we name the linear map `f → M`, `x ↦ x⁻ m`, and show that `f_γ` maps `M_μ` into
-`M_(μ - γ)`. Both hold for every parameter `q`.
+`M_(μ - γ)`. Both hold for every parameter `q`. For the positive half we define local finiteness of
+the action: each vector is killed by all but finitely many of the components `f_γ`, acting through
+the map `x ↦ x⁺` onto `U⁺`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeHalfSmul`: the map `f → M`, `x ↦ x⁻ m`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsPositiveLocallyFinite`: the positive half acts locally
+  finitely.
 
 ## Main results
 
@@ -38,6 +42,29 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
 
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
+
+/-! ### Local finiteness for the positive half -/
+
+section LocallyFinite
+
+variable (D q) (M : Type*) [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
+
+/-- The positive half acts **locally finitely** on `M`: each vector is killed by all but finitely
+many of its multidegree components. -/
+def IsPositiveLocallyFinite : Prop :=
+  ∀ m : M, {γ : ι →₀ ℕ | ∃ x ∈ halfGradedPiece _ (cartanBraiding_symm D q) γ,
+    positiveHalf D q x • m ≠ 0}.Finite
+
+variable {D q M} in
+/-- The defining property of a locally finite action of the positive half. -/
+theorem isPositiveLocallyFinite_iff : IsPositiveLocallyFinite D q M ↔
+    ∀ m : M, {γ : ι →₀ ℕ | ∃ x ∈ halfGradedPiece _ (cartanBraiding_symm D q) γ,
+      positiveHalf D q x • m ≠ 0}.Finite :=
+  Iff.rfl
+
+end LocallyFinite
+
+/-! ### The action of the negative half -/
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]

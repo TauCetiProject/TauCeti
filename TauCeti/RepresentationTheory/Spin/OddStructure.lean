@@ -112,6 +112,7 @@ theorem finrank_exteriorAlgebra_W_of_finrank_eq_two_mul_add_one {l : ℕ}
   have : FiniteDimensional F V := Module.finite_of_finrank_pos (by omega)
   rw [TauCeti.ExteriorAlgebra.finrank_eq_two_pow, P.finrank_W_eq_of_finrank_eq_two_mul_add_one hV]
 
+omit [FiniteDimensional F V] in
 /-- **The even Clifford subalgebra and the operator algebra of the spinor module have equal
 dimension** in odd dimension: writing `finrank F V = 2 * l + 1`, that is `2 ^ (2 * l + 1 - 1)` on
 the left and `(2 ^ l) ^ 2` on the right.
@@ -124,6 +125,7 @@ theorem finrank_even_eq_finrank_end_of_odd_finrank
     (hodd : Odd (finrank F V)) :
     finrank F ↥(CliffordAlgebra.even Q) =
       finrank F (Module.End F (ExteriorAlgebra F P.W)) := by
+  have : FiniteDimensional F V := Module.finite_of_finrank_pos hodd.pos
   obtain ⟨l, hV⟩ := hodd
   have _ : Nontrivial V := Module.nontrivial_of_finrank_pos (R := F) (by rw [hV]; omega)
   have hEnd : finrank F (Module.End F (ExteriorAlgebra F P.W)) =
@@ -166,6 +168,7 @@ variable {F : Type u} [Field F] [NeZero (2 : F)]
 
 variable [IsSepClosed F]
 
+omit [FiniteDimensional F V] in
 /-- **The even subalgebra of an odd-dimensional Clifford algebra is a matrix algebra.** The Fock
 action of a polarization is onto the endomorphism algebra of the spinor module, of dimension
 `2 ^ l`; composed with the two-block splitting it becomes a surjection from a product of two copies
@@ -175,6 +178,7 @@ single copy. Both sides have dimension `2 ^ l · 2 ^ l` — the even subalgebra 
 theorem nonempty_algEquiv_even_matrix_of_finrank_eq_two_mul_add_one {l : ℕ}
     (hQ : Q.Nondegenerate) (hV : finrank F V = 2 * l + 1) :
     Nonempty (↥(even Q) ≃ₐ[F] Matrix (Fin (2 ^ l)) (Fin (2 ^ l)) F) := by
+  have : FiniteDimensional F V := .of_finrank_eq_succ hV
   have _ : Invertible (2 : F) := invertibleOfNonzero (NeZero.ne (2 : F))
   have _ : Nonempty (Fin (2 ^ l)) := ⟨⟨0, Nat.two_pow_pos l⟩⟩
   have _ : Nontrivial V := Module.nontrivial_of_finrank_pos (R := F) (by rw [hV]; omega)

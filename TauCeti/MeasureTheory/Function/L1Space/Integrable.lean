@@ -14,6 +14,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -95,7 +96,11 @@ Scalar multiplication by a finite product of multiplicative indicators, each con
 null-measurable set and equal to `1` off it, preserves integrability
 (`MeasureTheory.Integrable.prod_mulIndicator_const_smul`). Against an almost everywhere
 nonnegative weight, the positive part of a function inherits integrability from the signed
-weighted function (`MeasureTheory.Integrable.pos_part_mul`). If `h` is a.e. strongly measurable for
+weighted function (`MeasureTheory.Integrable.pos_part_mul`). For a fixed real weight `f`, not
+necessarily measurable or nonnegative, the almost everywhere strongly measurable functions `G` for
+which `‖G‖² f` is integrable are closed under subtraction
+(`MeasureTheory.Integrable.norm_sub_sq_mul`).
+If `h` is a.e. strongly measurable for
 `μ`, a function integrable for the measure `μ` weighted by `‖h‖ₑ` has an integrable pairing with `h`
 through every continuous bilinear map
 (`ContinuousLinearMap.integrable_comp₂_of_integrable_withDensity_eNorm`), which only depends on the
@@ -183,6 +188,28 @@ theorem Integrable.pos_part_mul {X : Type*} [MeasurableSpace X] {μ : Measure X}
   refine h.pos_part.congr ?_
   filter_upwards [hw] with x hx
   simp only [max_mul_of_nonneg _ _ hx, zero_mul]
+
+/-- If `‖G‖² f` and `‖H‖² f` are integrable, for almost everywhere strongly measurable `G` and `H`,
+then so is `‖G - H‖² f`. The real weight `f` need not be measurable. -/
+theorem Integrable.norm_sub_sq_mul {α E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [NormedAddCommGroup E] {G H : α → E} {f : α → ℝ} (hG : Integrable (fun x ↦ ‖G x‖ ^ 2 * f x) μ)
+    (hH : Integrable (fun x ↦ ‖H x‖ ^ 2 * f x) μ) (hGm : AEStronglyMeasurable G μ)
+    (hHm : AEStronglyMeasurable H μ) : Integrable (fun x ↦ ‖G x - H x‖ ^ 2 * f x) μ := by
+  -- `f` need not be measurable: it is recovered from `‖G‖² f` and `‖H‖² f` where it matters.
+  have hm : AEStronglyMeasurable (fun x ↦ ‖G x - H x‖ ^ 2 * f x) μ := by
+    refine ((((hGm.sub hHm).norm.pow 2).div₀ ((hGm.norm.pow 2).add (hHm.norm.pow 2))).mul
+      (hG.1.add hH.1)).congr (.of_forall fun x ↦ ?_)
+    simp only [Pi.mul_apply, Pi.div_apply, Pi.add_apply, Pi.pow_apply, Pi.sub_apply, ← add_mul]
+    by_cases h0 : ‖G x‖ ^ 2 + ‖H x‖ ^ 2 = 0
+    · obtain ⟨h1, h2⟩ := (add_eq_zero_iff_of_nonneg_left (sq_nonneg _) (sq_nonneg _)).1 h0
+      simp only [pow_eq_zero_iff two_ne_zero, norm_eq_zero] at h1 h2
+      simp [h1, h2]
+    · field_simp
+  refine ((hG.norm.add hH.norm).const_mul 2).mono' hm (.of_forall fun x ↦ ?_)
+  have h1 : ‖G x - H x‖ ^ 2 ≤ 2 * (‖G x‖ ^ 2 + ‖H x‖ ^ 2) := by
+    simpa using TauCeti.norm_sub_sq_le_two_mul (G x) (H x) 0
+  simp only [Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
+  exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (f x))).trans_eq (by ring)
 
 /-- The weighted norm `w ‖f‖` against an almost everywhere nonnegative real weight `w` is
 integrable when the scalar product `w • f` is. -/

@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.Extended
 import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Ideal.Maps
 import TauCeti.RingTheory.Ideal.Quotient.QuotientMap
 import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
@@ -51,6 +52,8 @@ exponential characteristic of `R`.
   natural number `n` is complete and separated for the ideal it generates in the completion.
 * `AdicCompletion.natCast_pow_dvd_algebraMap_iff`: in this completion, the image of `x ∈ R` is
   divisible by `n ^ k` if and only if `x` is.
+* `AdicCompletion.natCast_dvd_iff_forall_prime_dvd_algebraMap`: divisibility by a nonzero natural
+  number can be tested in the `p`-adic completions of `R`, for all primes `p`.
 * `AdicCompletion.of_smul`: the canonical map `N → N̂` from an `R̂`-module to its `I`-adic
   completion is `R̂`-linear. The bundled map is `AdicCompletion.ofCompletionLinearMap`,
   an equivalence `AdicCompletion.ofCompletionLinearEquiv` for complete modules.
@@ -216,6 +219,18 @@ theorem natCast_pow_dvd_algebraMap_iff {n k : ℕ} {x : R} :
   simpa only [Ideal.span_singleton_pow, Ideal.map_span, Set.image_singleton, map_pow, map_natCast,
     Ideal.mem_span_singleton] using
       algebraMap_mem_map_pow_iff (I := Ideal.span {(n : R)}) k (x := x)
+
+/-- **Divisibility is local at the primes.** An element of `R` is divisible by a nonzero natural
+number `n` if and only if its image in the `p`-adic completion of `R` is, for every prime `p`. -/
+theorem natCast_dvd_iff_forall_prime_dvd_algebraMap {n : ℕ} (hn : n ≠ 0) {x : R} :
+    (n : R) ∣ x ↔ ∀ p : ℕ, p.Prime →
+      (n : AdicCompletion (Ideal.span {(p : R)}) R) ∣ algebraMap R _ x := by
+  refine ⟨fun h p _ ↦ by
+    simpa using map_dvd (algebraMap R (AdicCompletion (Ideal.span {(p : R)}) R)) h, fun h ↦ ?_⟩
+  rw [TauCeti.natCast_dvd_iff_forall_pow_multiplicity_dvd hn]
+  intro p hp
+  rw [← natCast_pow_dvd_algebraMap_iff]
+  exact (TauCeti.natCast_pow_multiplicity_dvd p n).trans (h p (Nat.prime_of_mem_primeFactors hp))
 
 /-- For a finitely generated ideal `I` and a module `N` over the completion `R̂` (with compatible
 `R`-module structure), the canonical map `N → N̂` into the `I`-adic completion of `N` is

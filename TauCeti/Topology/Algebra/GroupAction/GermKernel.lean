@@ -13,6 +13,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 import Mathlib.Topology.GDelta.Basic
 import TauCeti.GroupTheory.GroupAction.FixingSubgroup
 import TauCeti.Topology.Algebra.ConstMulAction
+import TauCeti.Topology.LocallyClosed
 
 /-!
 # The germ kernel of a group action
@@ -279,7 +280,7 @@ theorem dense_setOf_stabilizer_eq_germKernel [Finite G] :
   rw [setOf_stabilizer_eq_germKernel_eq_compl_iUnion_frontier]
   refine (isClosed_isNowhereDense_iff_compl.mp ⟨isClosed_iUnion_of_finite fun _ ↦
     isClosed_frontier, IsNowhereDense.iUnion fun g ↦ ?_⟩).2
-  exact isClosed_frontier.isNowhereDense_iff.mpr (interior_frontier (isClosed_fixedBy g))
+  exact (isClosed_fixedBy g).isNowhereDense_frontier
 
 end Hausdorff
 

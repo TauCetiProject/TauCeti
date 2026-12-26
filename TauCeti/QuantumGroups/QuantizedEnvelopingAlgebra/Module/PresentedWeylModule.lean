@@ -596,9 +596,10 @@ private theorem smul_mem_map_presentedWeylKernel_of_mem_span (hv : IsGenericQuan
     · rw [toralBinomial_smul_of_mem_weightSpace hm y c (quantumFactorial_ne_zero hv n),
         algebraMap_smul]
     · dsimp only
-      rw [simpleToralBinomial_def, toralBinomial_simpleTorus_smul_eq_algebraMap_laurentEval_smul hm
-          i 0 (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), add_zero,
-        ← D.coweight_def, algebraMap_smul]
+      rw [simpleToralBinomial_def, D.simpleTorus_def,
+        toralBinomial_nsmul_smul_of_mem_weightSpace (val_laurentParameterUnit K) hm _ _ 0
+          (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n),
+        add_zero, ← D.coweight_def, ← algebraMap_laurentEval_T, algebraMap_smul]
     · refine ⟨_, mul_quantumDividedPower_f_mem_presentedWeylKernel (one_mem _) hn, ?_⟩
       rw [one_mul, evalAt_apply]
   induction hx using Submodule.span_induction with

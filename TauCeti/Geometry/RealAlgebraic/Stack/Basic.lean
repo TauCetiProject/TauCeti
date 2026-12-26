@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Order.Fin.Basic
+public import Mathlib.Order.Setoid.Partition
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.LocallyClosed
@@ -64,6 +65,8 @@ cells `TauCeti.stackCells` of the stack in the ambient space.
   `TauCeti.pairwiseDisjoint_biUnion_stackCells`, `TauCeti.isConnected_of_mem_stackCells`: the
   ambient cells of a stack (and of a family of stacks over disjoint bases) partition the cylinder
   over their base, and over a connected base they are connected.
+* `TauCeti.isPartition_biUnion_stackCells`: the cells of strictly ordered stacks over the members of
+  a partition of `α ^ n` partition `α ^ (n + 1)`.
 * `IsLocallyClosed.of_mem_stackCells`: over a locally closed base, the ambient cells of a
   continuous stack are locally closed.
 * `TauCeti.isPreconnected_setOf_mem_of_mem_stackCells`: lifting a preconnected family of points of
@@ -737,6 +740,23 @@ theorem pairwiseDisjoint_biUnion_stackCells {𝒟 : Set (Set (Fin n → α))}
   · exact pairwiseDisjoint_stackCells (hθ C₁ hC₁) hE₁C hE₂C hne
   · exact disjoint_left.mpr fun v hv₁ hv₂ ↦ disjoint_left.mp (hdisj hC₁ hC₂ hCC)
       (tail_mem_of_mem_stackCells hE₁C hv₁) (tail_mem_of_mem_stackCells hE₂C hv₂)
+
+/-- If over each member of a partition of `α ^ n` a pointwise strictly ordered stack is chosen, with
+values in a densely ordered type without endpoints, then the cells of all these stacks partition
+`α ^ (n + 1)`. -/
+theorem isPartition_biUnion_stackCells [Nonempty α] [DenselyOrdered α] [NoMinOrder α]
+    [NoMaxOrder α] {𝒟 : Set (Set (Fin n → α))} {k : Set (Fin n → α) → ℕ}
+    {θ : ∀ C : Set (Fin n → α), Fin (k C) → C → α} (h𝒟 : Setoid.IsPartition 𝒟)
+    (hθ : ∀ C ∈ 𝒟, ∀ x, StrictMono fun i ↦ θ C i x) :
+    Setoid.IsPartition (⋃ C ∈ 𝒟, stackCells C (θ C)) := by
+  refine PairwiseDisjoint.isPartition_of_exists_of_ne_empty
+    (pairwiseDisjoint_biUnion_stackCells h𝒟.pairwiseDisjoint fun C hC x ↦ (hθ C hC x).injective)
+    (fun y ↦ mem_sUnion.1 ?_) fun h₀ ↦ ?_
+  · rw [sUnion_biUnion_stackCells fun C hC x ↦ (hθ C hC x).monotone, h𝒟.sUnion_eq_univ]
+    exact mem_univ _
+  · -- An empty cell would project onto an empty member of `𝒟`.
+    obtain ⟨C, hC, hE⟩ := mem_iUnion₂.1 h₀
+    exact h𝒟.1 (by rwa [← image_tail_of_mem_stackCells (hθ C hC) hE, image_empty] at hC)
 
 /-- Every cell of a stack meets each line parallel to the distinguished axis in an
 order-connected set: a point or nothing for a section, an open interval for a sector. -/
