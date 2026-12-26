@@ -87,14 +87,8 @@ theorem typeABoxTensorEquivBalancedTensor_mem_gradedPart_iff
     N.typeABoxTensorEquivBalancedTensor hP hidem φ ∈
         BalancedTensorProduct.gradedPart A Pg (N.inducedGradedPart Ag gr) u ↔
       (φ : X → P) ∈ boxGradedPart Pg gr u := by
-  -- The inverse of the identification is `balancedTensorEquiv` on underlying row vectors.
-  have h (z : BalancedTensorProduct R A P N.inducedModule) :
-      ((N.typeABoxTensorEquivBalancedTensor hP hidem).symm z : X → P) =
-        balancedTensorEquiv N P hidem z := by
-    induction z using BalancedTensorProduct.induction_on with
-    | ht p ψ => rw [coe_typeABoxTensorEquivBalancedTensor_symm_tmul, coe_balancedTensorEquiv_tmul]
-    | ha z z' hz hz' => rw [map_add, map_add, Submodule.coe_add, Submodule.coe_add, hz, hz']
-  rw [← balancedTensorEquiv_mem_boxGradedPart_iff hidem hι hPg, ← h, LinearEquiv.symm_apply_apply]
+  rw [← balancedTensorEquiv_mem_boxGradedPart_iff hidem hι hPg,
+    ← coe_typeABoxTensorEquivBalancedTensor_symm, LinearEquiv.symm_apply_apply]
 
 end Differential
 
@@ -102,16 +96,6 @@ end Differential
 
 variable (hd : IsUngradedDGAlgebra d) (hidem : ∀ k, IsIdempotentElem (ι k))
   (hι : ∀ k, d (ι k) = 0)
-
-/-- The differential of the bar tensor product is the tensor differential `D ⊗ 1 + 1 ⊗ ∂`. -/
-private theorem barTensorDifferential_eq :
-    N.barTensorDifferential Mm hd hι = BalancedTensorProduct.ungradedDifferential
-      (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd).map_smul
-      (inducedDifferential_smul hd hι) := by
-  refine LinearMap.ext fun z ↦ ?_
-  induction z using BalancedTensorProduct.induction_on with
-  | ht x ψ => rw [barTensorDifferential_tmul, BalancedTensorProduct.ungradedDifferential_tmul]
-  | ha z z' hz hz' => rw [map_add, map_add, hz, hz']
 
 /-- **The differential of the bar tensor product has degree `l`**: it maps the part of degree
 `u ∈ S ×_G T` into that of degree `l • u`. -/
@@ -124,25 +108,13 @@ theorem barTensorDifferential_mem_gradedPart (hMg : Mm.IsGraded Ag Mg l)
       (N.inducedGradedPart Ag gr) u) :
     N.barTensorDifferential Mm hd hι z ∈ BalancedTensorProduct.gradedPart A
       (Mm.normalizedBarGradedPart ι Ag Mg l) (N.inducedGradedPart Ag gr) (l • u) := by
-  rw [barTensorDifferential_eq]
+  rw [barTensorDifferential_def]
   exact BalancedTensorProduct.ungradedDifferential_mem_gradedPart
     (Mg := Mm.normalizedBarGradedPart ι Ag Mg l) (Ng := N.inducedGradedPart Ag gr) _ _
     (hMg.normalizedBarDifferential_mem_normalizedBarGradedPart hd hA hdl)
     (inducedDifferential_mem_inducedGradedPart (Ag := Ag) hd hι hA hdl hNg) hz
 
 variable [DecidableEq X] (hMm : Mm.IsStrictlyUnital ι) (hN : N.IsBounded)
-
-/-- The comparison map is the map induced by the section `M → B M`, followed by the identification
-of `B M ⊠ N` with `B M ⊗_A (A ⊠ N)`. -/
-private theorem typeABoxTensorToBarTensor_eq_comp :
-    N.typeABoxTensorToBarTensor hd hidem hι hMm =
-      (N.typeABoxTensorEquivBalancedTensor
-          (Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd) hidem).toLinearMap ∘ₗ
-        N.typeABoxTensorMapOfHom hMm (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι
-          (Mm.isStrictlyUnital_normalizedBarSection hd) :=
-  LinearMap.ext fun φ ↦ by
-    rw [typeABoxTensorToBarTensor_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      typeABoxTensorEquivBalancedTensor_apply, coe_typeABoxTensorMapOfHom_apply]
 
 /-- **The comparison map `M ⊠ N → B M ⊗_A (A ⊠ N)` preserves degrees** in `S ×_G T`, when `1` and
 the idempotents of `A` have degree `1`. -/
@@ -153,7 +125,7 @@ theorem typeABoxTensorToBarTensor_mem_gradedPart
     {φ : N.typeABoxTensor Mm} (hφ : (φ : X → M) ∈ boxGradedPart Mg gr u) :
     N.typeABoxTensorToBarTensor hd hidem hι hMm φ ∈ BalancedTensorProduct.gradedPart A
       (Mm.normalizedBarGradedPart ι Ag Mg l) (N.inducedGradedPart Ag gr) u := by
-  rw [typeABoxTensorToBarTensor_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+  rw [typeABoxTensorToBarTensor_def, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     typeABoxTensorEquivBalancedTensor_mem_gradedPart_iff _ hidem hιg
       (UngradedAInfinityRightModule.op_smul_mem_normalizedBarGradedPart hA),
     coe_typeABoxTensorMapOfHom_apply]
@@ -235,30 +207,17 @@ theorem map_homologyImage_typeABoxTensorHomologyEquivBarTensor
           (N.inducedGradedPart Ag gr) u) := by
   have hB := Mm.isUngradedDGRightModule_normalizedBarDifferential ι hd
   -- The comparison is the isomorphism induced by the homotopy equivalence `M → B M`, followed by
-  -- the one induced by the identification `B M ⊠ N ≃ B M ⊗_A (A ⊠ N)`.
-  let E₁ := N.typeABoxTensorHomologyEquivOfHomOfIsBounded hMm
-    (Mm.isStrictlyUnital_normalizedBarResolution hd ι) hι hN
-    (Mm.isStrictlyUnital_normalizedBarSection hd)
-    (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarAugmentation hd hMm)
-    (H := .ofEq (UngradedAInfinityRightModule.normalizedBarAugmentation_comp_normalizedBarSection
-      hd hMm hu hone))
-    (UngradedAInfinityRightModuleHom.Homotopy.isStrictlyUnital_iff.mpr fun _ _ _ _ _ ↦ by simp)
-    (H' := UngradedAInfinityRightModule.normalizedBarHomotopy hd hMm)
-    (UngradedAInfinityRightModule.isStrictlyUnital_normalizedBarHomotopy hd hMm)
+  -- the one induced by the identification `e : B M ⊠ N ≃ B M ⊗_A (A ⊠ N)`.
   let e := N.typeABoxTensorEquivBalancedTensor hB hidem
   have he := typeABoxTensorEquivBalancedTensor_comp_typeABoxTensorDifferential (N := N) hB hd
     hidem hι
-  rw [← barTensorDifferential_eq (Mm := Mm) hd hι] at he
-  have hE : (N.typeABoxTensorHomologyEquivBarTensor hd hidem hι hMm hN hu hone).toLinearMap =
-      LinearMap.homologyMap e.toLinearMap _ _ he ∘ₗ E₁.toLinearMap := by
-    refine LinearMap.ext fun x ↦ ?_
-    obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ x
-    simp only [E₁, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      coe_typeABoxTensorHomologyEquivBarTensor, coe_typeABoxTensorHomologyEquivOfHomOfIsBounded,
-      LinearMap.homologyMap_mk, typeABoxTensorToBarTensor_eq_comp, e]
-  rw [hE, Submodule.map_comp, map_homologyImage_typeABoxTensorHomologyEquivOfHomOfIsBounded hι hMm
-    hN (c := 1) _ _ _ _ _ (UngradedAInfinityRightModule.isHomogeneous_normalizedBarSection hd h₁)
-    (by simpa using hMg.isHomogeneous_normalizedBarAugmentation hd hMm) hNg u, one_smul]
+  rw [← barTensorDifferential_def (Mm := Mm) hd hι] at he
+  rw [typeABoxTensorHomologyEquivBarTensor_def, LinearEquiv.coe_trans, Submodule.map_comp,
+    map_homologyImage_typeABoxTensorHomologyEquivOfHomOfIsBounded hι hMm hN (c := 1) _ _ _ _ _
+      (UngradedAInfinityRightModule.isHomogeneous_normalizedBarSection hd h₁)
+      (by simpa using hMg.isHomogeneous_normalizedBarAugmentation hd hMm) hNg u, one_smul,
+    show (e.homologyEquiv _ _ he).toLinearMap = LinearMap.homologyMap e.toLinearMap _ _ he from
+      LinearMap.coe_injective (e.coe_homologyEquiv _ _ he)]
   have hP {φ : N.typeABoxTensor (Mm.normalizedBarResolution ι hd)} :=
     typeABoxTensorEquivBalancedTensor_mem_gradedPart_iff (N := N) (gr := gr) (u := u) (φ := φ) hB
       hidem hιg (Pg := Mm.normalizedBarGradedPart ι Ag Mg l)

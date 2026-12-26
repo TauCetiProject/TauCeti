@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded.BarResolution.Normalized
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
+import TauCeti.Algebra.BigOperators.Group.List.OfFn
 import TauCeti.LinearAlgebra.Multilinear.Span
 
 /-!
@@ -157,20 +158,6 @@ variable {Ag : G → Submodule R A} {Mg : S → Submodule R M} {d : A →ₗ[R] 
 
 /-! ### The bar resolution of a graded module -/
 
-/-- Applying `d` to one entry of a homogeneous word multiplies its degree by the central degree of
-`d`. -/
-private theorem prod_ofFn_update_mul {n : ℕ} (l : Subgroup.center G) (g : Fin n → G) (i : Fin n) :
-    (List.ofFn (Function.update g i (l * g i))).prod = l * (List.ofFn g).prod := by
-  have h := List.prod_ofFn_zpow_mul (z := (l : G)) (x := g)
-    (fun j ↦ Subgroup.mem_center_iff.mp l.property (g j)) (Pi.single i 1)
-  rw [Finset.sum_pi_single' i (1 : ℤ), ite_eq_left (Finset.mem_univ i), zpow_one] at h
-  rw [← h]
-  congr 2
-  funext j
-  rcases eq_or_ne j i with rfl | hj
-  · simp
-  · simp [hj]
-
 /-- The degree of a word split in two: the central powers of `l` collect. -/
 private theorem inv_smul_zpow_smul_inv_smul_zpow_smul (l : Subgroup.center G) (P Q : G) (i j : ℤ)
     (t : S) :
@@ -180,6 +167,20 @@ private theorem inv_smul_zpow_smul_inv_smul_zpow_smul (l : Subgroup.center G) (P
     exact (Subgroup.mem_center_iff.mp (l ^ i).property P⁻¹).symm
   rw [smul_smul ((l : G) ^ i), h, zpow_add, mul_inv_rev]
   simp only [mul_smul]
+
+/-- Acting by `l⁻¹` lowers the power of the central degree `l` by one. -/
+private theorem inv_smul_inv_smul_zpow_smul (l : Subgroup.center G) (P : G) (i : ℤ) (t : S) :
+    (l : G)⁻¹ • P⁻¹ • (l : G) ^ i • t = P⁻¹ • (l : G) ^ (i - 1) • t := by
+  have h := inv_smul_zpow_smul_inv_smul_zpow_smul l P 1 (-1) i t
+  rwa [inv_one, one_smul, mul_one, zpow_neg_one, neg_add_eq_sub] at h
+
+/-- The degree of a word `g` followed by a word `h`: the degrees and the powers of `l` collect. -/
+private theorem inv_smul_pow_smul_inv_smul_pow_smul_eq_append (l : Subgroup.center G) {p n : ℕ}
+    (g : Fin p → G) (h : Fin n → G) {i j : ℕ} {k : ℤ} (hk : (i : ℤ) + j = k) (t : S) :
+    (List.ofFn h).prod⁻¹ • (l : G) ^ i • (List.ofFn g).prod⁻¹ • (l : G) ^ j • t =
+      (List.ofFn (Fin.append g h)).prod⁻¹ • (l : G) ^ k • t := by
+  rw [← zpow_natCast, ← zpow_natCast, inv_smul_zpow_smul_inv_smul_zpow_smul, hk,
+    List.ofFn_fin_append, List.prod_append]
 
 /-- Multiplying two adjacent entries of a homogeneous word gives a homogeneous word. -/
 private theorem contractNth_mem
@@ -205,9 +206,7 @@ theorem IsGraded.barDifferential_mem_gradedPart {l : Subgroup.center G}
   refine (gradedPart_le_iff (W := (gradedPart Ag Mg l ((l : G)⁻¹ • s)).comap
     Mm.barDifferential)).2 (fun n g a t m ha hm hs ↦ ?_) hx
   have hs' : (l : G)⁻¹ • s = (List.ofFn g).prod⁻¹ • (l : G) ^ ((n : ℤ) - 1) • t := by
-    have := inv_smul_zpow_smul_inv_smul_zpow_smul l (List.ofFn g).prod 1 (-1) n t
-    rw [inv_one, one_smul, mul_one, zpow_neg_one, zpow_natCast, hs] at this
-    rw [this, neg_add_eq_sub]
+    rw [← hs, ← zpow_natCast, inv_smul_inv_smul_zpow_smul]
   rw [Submodule.mem_comap, barDifferential_gen, UngradedAInfinityRightModuleHom.relation_apply,
     hs']
   refine add_mem (add_mem (add_mem (sum_mem fun k _ ↦ ?_) (sum_mem fun k _ ↦ ?_)) ?_) ?_
@@ -228,11 +227,9 @@ theorem IsGraded.barDifferential_mem_gradedPart {l : Subgroup.center G}
     refine sum_mem fun i _ ↦ ?_
     convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := (l : G))
       (g := Function.update g i (l * g i)) (fun j ↦ ?_) hm using 1
-    · rw [prod_ofFn_update_mul, mul_inv_rev, mul_smul]
-      have := inv_smul_zpow_smul_inv_smul_zpow_smul l 1 (List.ofFn g).prod (-1) n t
-      rw [inv_one, one_smul, one_mul, zpow_neg_one, neg_add_eq_sub] at this
-      rw [← this]
-      simp
+    · rw [List.prod_ofFn_update_mul (fun j ↦ Subgroup.mem_center_iff.mp l.property (g j)),
+        ← Subgroup.mem_center_iff.mp l.property, mul_inv_rev, mul_smul,
+        inv_smul_inv_smul_zpow_smul, Nat.cast_succ, add_sub_cancel_right]
     · rcases eq_or_ne j i with rfl | hj
       · simpa using hd (ha j)
       · simpa [hj] using ha j
@@ -253,12 +250,6 @@ private theorem append_mem {p n : ℕ} {g : Fin p → G} {a : Fin p → A} {h : 
   · simpa only [Fin.append_left] using ha i
   · simpa only [Fin.append_right] using hb i
 
-/-- Appending the coefficient `1` to a word does not change the product of its degrees. -/
-private theorem prod_ofFn_snoc_one {n : ℕ} (g : Fin n → G) :
-    (List.ofFn (Fin.snoc (α := fun _ ↦ G) g 1)).prod = (List.ofFn g).prod := by
-  rw [List.ofFn_succ', List.prod_concat]
-  simp only [Fin.snoc_castSucc, Fin.snoc_last, mul_one]
-
 section Comparison
 
 variable [CharP R 2] (hd : IsUngradedDGAlgebra d) {l : Subgroup.center G}
@@ -274,13 +265,14 @@ theorem IsGraded.barResolution (hMm : Mm.IsGraded Ag Mg l)
 
 /-- **The section of the bar resolution is homogeneous of degree `1`** when `1 ∈ A` has degree
 `1`. -/
-theorem isHomogeneous_barSection (h₁ : (1 : A) ∈ Ag 1) :
+theorem isHomogeneous_barSection {l : G} (h₁ : (1 : A) ∈ Ag 1) :
     (Mm.barSection hd).IsHomogeneous Ag Mg (gradedPart Ag Mg l) l 1 := by
   refine UngradedAInfinityRightModuleHom.isHomogeneous_iff.2 fun n g a s m ha hm ↦ ?_
   rw [barSection_map_apply]
-  convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := (l : G))
+  convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := l)
     (g := Fin.snoc (α := fun _ ↦ G) g 1) (fun i ↦ ?_) hm using 1
-  · rw [prod_ofFn_snoc_one, inv_one, one_smul, Nat.cast_succ, add_sub_cancel_right, zpow_natCast]
+  · rw [List.prod_ofFn_snoc_one, inv_one, one_smul, Nat.cast_succ, add_sub_cancel_right,
+      zpow_natCast]
   · refine Fin.lastCases (by simpa using h₁) (fun i ↦ ?_) i
     simpa only [Fin.snoc_castSucc] using ha i
 
@@ -291,10 +283,10 @@ theorem IsGraded.isHomogeneous_barAugmentation (hMm : Mm.IsGraded Ag Mg l) :
   refine (gradedPart_le_iff (W := (Mg ((List.ofFn h).prod⁻¹ • (l : G) ^ n • (1 : G)⁻¹ • s)).comap
     ((Mm.barAugmentation hd).map n b))).2 (fun p g a t m ha hm hs ↦ ?_) hx
   rw [Submodule.mem_comap, barAugmentation_map_gen]
-  convert hMm.act_mem (append_mem ha hb) hm using 1
-  rw [List.ofFn_fin_append, List.prod_append, ← hs, inv_one, one_smul, ← zpow_natCast,
-    ← zpow_natCast, inv_smul_zpow_smul_inv_smul_zpow_smul,
-    show (n : ℤ) + p = ((p + 1 + n : ℕ) : ℤ) - 1 by push_cast; ring]
+  convert hMm.act_mem (append_mem ha hb) hm using 2
+  rw [← hs, inv_one, one_smul]
+  refine inv_smul_pow_smul_inv_smul_pow_smul_eq_append l g h ?_ t
+  omega
 
 /-- **The homotopy of the bar resolution is homogeneous**, between morphisms of degree `1`, when
 `1 ∈ A` has degree `1`. -/
@@ -306,11 +298,10 @@ theorem isHomogeneous_barHomotopy (h₁ : (1 : A) ∈ Ag 1) :
       ((Mm.barHomotopy hd).map n b))).2 (fun p g a t m ha hm hs ↦ ?_) hx
   rw [Submodule.mem_comap, barHomotopy_map_gen]
   convert gen_mem_gradedPart (Ag := Ag) (Mg := Mg) (l := (l : G))
-    (g := Fin.snoc (α := fun _ ↦ G) (Fin.append g h) 1) (fun i ↦ ?_) hm using 1
-  · rw [← hs, inv_one, one_smul, ← zpow_natCast, ← zpow_natCast,
-      inv_smul_zpow_smul_inv_smul_zpow_smul, prod_ofFn_snoc_one, List.ofFn_fin_append,
-      List.prod_append,
-      show ((n + 1 : ℕ) : ℤ) + p = ((p + 1 + n + 1 : ℕ) : ℤ) - 1 by push_cast; ring]
+    (g := Fin.snoc (α := fun _ ↦ G) (Fin.append g h) 1) (fun i ↦ ?_) hm using 2
+  · rw [← hs, inv_one, one_smul, List.prod_ofFn_snoc_one]
+    refine inv_smul_pow_smul_inv_smul_pow_smul_eq_append l g h ?_ t
+    omega
   · refine Fin.lastCases (by simpa using h₁) (fun i ↦ ?_) i
     simpa only [Fin.snoc_castSucc] using append_mem ha hb i
 
@@ -385,7 +376,7 @@ theorem IsGraded.normalizedBarResolution (hMm : Mm.IsGraded Ag Mg l)
 
 /-- **The section of the normalized bar resolution is homogeneous of degree `1`** when `1 ∈ A` has
 degree `1`. -/
-theorem isHomogeneous_normalizedBarSection (h₁ : (1 : A) ∈ Ag 1) :
+theorem isHomogeneous_normalizedBarSection {l : G} (h₁ : (1 : A) ∈ Ag 1) :
     (Mm.normalizedBarSection ι hd).IsHomogeneous Ag Mg (Mm.normalizedBarGradedPart ι Ag Mg l)
       l 1 := by
   refine UngradedAInfinityRightModuleHom.isHomogeneous_iff.2 fun n g a s m ha hm ↦ ?_

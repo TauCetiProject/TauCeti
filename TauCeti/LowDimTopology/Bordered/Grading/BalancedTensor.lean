@@ -93,8 +93,8 @@ elements of degrees `g` with `g • gr x = t`. -/
 theorem mem_inducedGradedPart_iff {gr : X → T} {t : T} {ψ : N.inducedModule} :
     ψ ∈ N.inducedGradedPart Ag gr t ↔
       ∀ x, (ψ : X → A) x ∈ ⨆ g : {g : G // g • gr x = t}, Ag g := by
-  rw [inducedGradedPart, Submodule.mem_comap, mem_boxGradedPartAlong_iff]
-  rfl
+  rw [inducedGradedPart, Submodule.mem_comap, mem_boxGradedPartAlong_iff,
+    LinearMap.restrictScalars_apply, Submodule.subtype_apply]
 
 /-- The generator `1 ⊗ x` has the degree of `x` when the idempotents have degree `1`. -/
 theorem generator_mem_inducedGradedPart [DecidableEq X] (hidem : ∀ k, IsIdempotentElem (ι k))
