@@ -84,14 +84,6 @@ theorem restrict_chain (S : TwistingChainSystem ind ι R)
     (S.restrict s hs).chain x y = S.chain x y :=
   (rfl)
 
-/-- The entries of a twisting cocycle of push-forwards vanish from a set `s` of generators which
-the spaces never leave to its complement. -/
-theorem twistingCocycle_m_eq_zero_of_isEmpty {G : Type*} [Monoid G] [TopologicalSpace G]
-    [ContinuousMul G] {q : ∀ x y, C(M x y, G)} (S : TwistingChainSystem ind ι R)
-    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v) {x y : P}
-    (hxy : IsEmpty (M x y)) : (S.twistingCocycle q hq).m x y = 0 := by
-  rw [twistingCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
-
 /-- **The twisting cocycle of a restricted chain system is the restriction of the twisting
 cocycle**, when the evaluation maps are defined on all the spaces. -/
 theorem twistingCocycle_restrict {G : Type*} [Monoid G] [TopologicalSpace G]

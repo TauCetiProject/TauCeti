@@ -166,6 +166,7 @@ at `y₀`. -/
 
 /-- The entry at `(x, y)` of the Barraud–Cornea cocycle of a saturated region is the push-forward
 of the chain of the trajectory space from `x` to `y` along its evaluation into Moore loops. -/
+@[simp]
 theorem regionBarraudCorneaCocycle_m (x y : criticalPointsIn (E := E) f W) :
     (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ S).m x y =
       cubicalChainSumMap R (mooreLoopEvaluation (hX.source_regionLevelPath hf hdense hW)
@@ -185,14 +186,15 @@ theorem regionBarraudCorneaCocycle_eq_restrict {θ' : C(M, Y)}
           fun x y hx hy ↦ by
             have := hX.isEmpty_morseBrokenTrajectorySpace_of_mem_of_notMem hf hdense hW x y hx hy
             rw [barraudCorneaCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]) := by
-  obtain rfl : θ = θ'.restrict W := ContinuousMap.ext h
+  obtain rfl : θ = θ'.comp (.subtypeVal W) := ContinuousMap.ext h
   refine TwistingCocycle.ext fun x y ↦ ?_
   rw [regionBarraudCorneaCocycle_m, TwistingCocycle.restrict_m, barraudCorneaCocycle_m]
   refine congrArg (fun q : C(hX.morseBrokenTrajectorySpace c x y, MooreLoopSpace Y y₀) ↦
     cubicalChainSumMap R q (S.chain x y)) (ContinuousMap.ext fun w ↦ MooreLoopSpace.ext ?_)
-  rw [toMoorePath_mooreLoopEvaluation, ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation]
-  exact (MoorePath.map_map θ' (.subtypeVal W) _).symm.trans
-    (congrArg (MoorePath.map θ') (hX.map_subtypeVal_regionLevelPath hf hdense hW x y w))
+  rw [toMoorePath_mooreLoopEvaluation, ContinuousMap.comp_apply, toMoorePath_morseLoopEvaluation,
+    ← MoorePath.map_map, map_subtypeVal_regionLevelPath]
+  -- `ContinuousMap.inclusion` is `Set.inclusion` as a function.
+  rfl
 
 /-- **The Barraud–Cornea cocycle of a saturated region is natural in the target**: the cocycle for
 `g ∘ θ` is the image of the cocycle for `θ` under the morphism `C_*(Ωg)` of chain algebras. -/
@@ -269,8 +271,8 @@ theorem dgMorseRegionComplex_setOf_lt {b : ℝ} {θ : C({m | f m < b}, Y)}
     (𝓕 : DGLocalSystem Y y₀ R) :
     hX.dgMorseRegionComplex hf hdense (isSublevelSaturated_setOf_lt b) hc hθ S 𝓕 =
       hX.dgMorseStrictSublevelComplex hf hdense hθ' hc S b 𝓕 := by
-  rw [dgMorseRegionComplex_def, regionBarraudCorneaCocycle_eq_restrict (hθ' := hθ') (h := h)]
-  rfl
+  rw [dgMorseRegionComplex_def, regionBarraudCorneaCocycle_eq_restrict (hθ' := hθ') (h := h),
+    dgMorseStrictSublevelComplex_def]
 
 end Complex
 
@@ -278,10 +280,10 @@ end Complex
 
 section Collapse
 
-variable {Y : Type u} [TopologicalSpace Y] {θ₀ θ₁ : C(W, Y)} {y₀ : Y}
+variable {Y : Type*} [TopologicalSpace Y] {θ₀ θ₁ : C(W, Y)} {y₀ : Y}
   (hθ₀ : ∀ x : criticalPointsIn (E := E) f W, θ₀ ⟨x, x.property⟩ = y₀)
   (hθ₁ : ∀ x : criticalPointsIn (E := E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
-  {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
+  {R : Type*} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
 
 section Cocycle
 
@@ -303,12 +305,23 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 /-- **The continuation cocycle of a homotopy of evaluation maps of a saturated region**, from the
 Barraud–Cornea cocycle of `W` for `θ₀` to the one for `θ₁`, given by a homotopy `H` from `θ₀` to
 `θ₁` on `W` and a marked homotopy `T` of the chain system of `W`. -/
-@[expose] def regionCollapseCocycle :
+def regionCollapseCocycle :
     ContinuationCocycle (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ₀ S)
       (hX.regionBarraudCorneaCocycle hf hdense hW hc hθ₁ S) :=
   T.mooreHomotopyCocycle (hX.source_regionLevelPath hf hdense hW)
     (hX.target_regionLevelPath hf hdense hW)
     (hX.regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc) hθ₀ hθ₁ H
+
+/-- The entries of the continuation cocycle of a homotopy of evaluation maps of a saturated region:
+the point chain of the track of `H` at `x` on the diagonal, plus the push-forward of the chain of
+the marked homotopy along the evaluation of the marked trajectory space into Moore loops. -/
+@[simp]
+theorem regionCollapseCocycle_ν (x y : criticalPointsIn (E := E) f W) :
+    (hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T).ν x y =
+      Matrix.diagonal (fun x ↦ cubicalChainPoint _ R (H.mooreTrackLoop (hθ₀ x) (hθ₁ x))) x y +
+        cubicalChainSumMap R (markedLoopEvaluation (hX.source_regionLevelPath hf hdense hW)
+          (hX.target_regionLevelPath hf hdense hW) hθ₀ hθ₁ H x y) (T.chain x y) := by
+  rw [regionCollapseCocycle, TwistingChainSystem.MarkedHomotopy.mooreHomotopyCocycle_ν]
 
 end Cocycle
 
@@ -321,10 +334,18 @@ variable [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
 /-- **The comparison of the DG Morse complexes of a saturated region for two homotopic evaluation
 maps** `θ₀` and `θ₁`, with coefficients in a DG local system `𝓕`: the continuation map of
 `TauCeti.IsAdaptedPseudoGradient.regionCollapseCocycle`. -/
-@[expose] def dgMorseRegionComplexCollapseHom (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+def dgMorseRegionComplexCollapseHom (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
     hX.dgMorseRegionComplex hf hdense hW hc hθ₀ S 𝓕 ⟶
       hX.dgMorseRegionComplex hf hdense hW hc hθ₁ S 𝓕 :=
   (hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T).continuationHom 𝓕.isDGRightModule
+
+/-- The comparison of two homotopic evaluation maps is the continuation map of its continuation
+cocycle. -/
+@[simp]
+theorem dgMorseRegionComplexCollapseHom_def (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
+    hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕 =
+      (hX.regionCollapseCocycle hf hdense hW hc hθ₀ hθ₁ H T).continuationHom 𝓕.isDGRightModule :=
+  (rfl)
 
 /-- **The comparison of two evaluation maps is natural in the coefficients.** -/
 @[reassoc]
@@ -333,22 +354,41 @@ theorem dgMorseRegionComplexCollapseHom_naturality {𝓕 𝓖 : DGLocalSystem.{u
     (hX.dgMorseRegionComplexFunctor hf hdense hW hc hθ₀ S).map ψ ≫
         hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓖 =
       hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕 ≫
-        (hX.dgMorseRegionComplexFunctor hf hdense hW hc hθ₁ S).map ψ :=
-  (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+        (hX.dgMorseRegionComplexFunctor hf hdense hW hc hθ₁ S).map ψ := by
+  rw [dgMorseRegionComplexFunctor_map, dgMorseRegionComplexFunctor_map,
+    dgMorseRegionComplexCollapseHom_def, dgMorseRegionComplexCollapseHom_def]
+  exact (ContinuationCocycle.continuationHom_twistedCochainComplexMap _ _ _ ψ).symm
+
+end Collapse
+
+/-! ### Homotopy invariance -/
+
+section Invariance
+
+variable {Y : Type u} [TopologicalSpace Y] {θ₀ θ₁ : C(W, Y)} {y₀ : Y}
+  (hθ₀ : ∀ x : criticalPointsIn (E := E) f W, θ₀ ⟨x, x.property⟩ = y₀)
+  (hθ₁ : ∀ x : criticalPointsIn (E := E) f W, θ₁ ⟨x, x.property⟩ = y₀) (H : θ₀.Homotopy θ₁)
+  {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidablePred (· ∈ W)]
+  [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
+  {S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+    (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R}
+  (T : (hX.regionChainSystem hf hdense hW hc S).MarkedHomotopy
+    (hX.length_regionLevelPath_morseBrokenTrajectorySpaceComp hf hdense hW hc))
 
 /-- **The DG Morse complex of a saturated region does not depend on the evaluation map up to
 homotopy**: under the Morse–Smale condition, the comparison of two homotopic evaluation maps is a
 quasi-isomorphism, for every DG local system. -/
 theorem quasiIso_dgMorseRegionComplexCollapseHom (hMS : hX.IsMorseSmale)
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) :
-    QuasiIso (hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕) :=
-  TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle hθ₀ hθ₁ H
+    QuasiIso (hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕) := by
+  rw [dgMorseRegionComplexCollapseHom_def, regionCollapseCocycle]
+  exact TwistingChainSystem.MarkedHomotopy.quasiIso_continuationHom_mooreHomotopyCocycle hθ₀ hθ₁ H
     (fun _ _ hxy ↦ hMS.isEmpty_morseBrokenTrajectorySpace_of_le hf (by exact_mod_cast hxy.le))
     T 𝓕.isDGRightModule
 
 /-- **The isomorphism of DG Morse homology of a saturated region given by a homotopy of evaluation
 maps**, under the Morse–Smale condition. -/
-@[expose] def dgMorseRegionHomologyCollapseIso (hMS : hX.IsMorseSmale)
+def dgMorseRegionHomologyCollapseIso (hMS : hX.IsMorseSmale)
     (𝓕 : DGLocalSystem.{uM} Y y₀ R) (n : ℤ) :
     (hX.dgMorseRegionComplex hf hdense hW hc hθ₀ S 𝓕).homology n ≅
       (hX.dgMorseRegionComplex hf hdense hW hc hθ₁ S 𝓕).homology n :=
@@ -364,7 +404,7 @@ theorem dgMorseRegionHomologyCollapseIso_hom (hMS : hX.IsMorseSmale)
         (hX.dgMorseRegionComplexCollapseHom hf hdense hW hc hθ₀ hθ₁ H T 𝓕) n :=
   (rfl)
 
-end Collapse
+end Invariance
 
 end IsAdaptedPseudoGradient
 

@@ -79,13 +79,10 @@ theorem iUnion {ι : Sort*} {W : ι → Set X} (hW : ∀ i, IsSublevelSaturated 
 /-- **Unions of path components of a saturated set are saturated**: a subset `W'` of a saturated set
 `W` which contains the path component in `W` of each of its points is saturated. -/
 theorem of_forall_pathComponentIn_subset (hW : IsSublevelSaturated f W) (hsub : W' ⊆ W)
-    (hW' : ∀ x ∈ W', pathComponentIn W x ⊆ W') : IsSublevelSaturated f W' := by
-  rintro x hx y ⟨γ, hγ⟩
-  -- Every point of the path is joined to `x` in the sublevel, so the path stays in `W`.
-  refine hW' x hx ⟨γ, fun t ↦ hW x (hsub hx) ⟨(γ.truncateOfLE (t₀ := 0) (t₁ := t) t.property.1).cast
-    (by simp) (by simp), fun s ↦ ?_⟩⟩
-  obtain ⟨u, hu⟩ := γ.truncate_range (mem_range_self s)
-  exact hu ▸ hγ u
+    (hW' : ∀ x ∈ W', pathComponentIn W x ⊆ W') : IsSublevelSaturated f W' := fun x hx ↦
+  -- The path component of `x` in the sublevel is path connected and contained in `W`.
+  ((isPathConnected_pathComponentIn (F := {y | f y ≤ f x}) (le_refl (f x))).subset_pathComponentIn
+    (mem_pathComponentIn_self (le_refl (f x))) (hW x (hsub hx))).trans (hW' x hx)
 
 /-- The path component in a saturated set of one of its points is saturated. -/
 theorem pathComponentIn (hW : IsSublevelSaturated f W) (x : X) :

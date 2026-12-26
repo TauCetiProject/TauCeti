@@ -380,6 +380,13 @@ theorem twistingCocycle_m (S : TwistingChainSystem ind ι R)
     (S.twistingCocycle q hq).m x y = cubicalChainSumMap R (q x y) (S.chain x y) := by
   rw [twistingCocycle, TwistingCocycle.ofNonpos_m]
 
+/-- The entry at `(x, y)` of the twisting cocycle of push-forwards of a twisting chain system
+vanishes when the space `M x y` is empty. -/
+theorem twistingCocycle_m_eq_zero_of_isEmpty (S : TwistingChainSystem ind ι R)
+    (hq : ∀ x z y (u : M x z) (v : M z y), q x y (ι x z y (u, v)) = q x z u * q z y v) {x y : P}
+    (hxy : IsEmpty (M x y)) : (S.twistingCocycle q hq).m x y = 0 := by
+  rw [twistingCocycle_m, Subsingleton.elim (S.chain x y) 0, map_zero]
+
 end TwistingChainSystem
 
 end Evaluation

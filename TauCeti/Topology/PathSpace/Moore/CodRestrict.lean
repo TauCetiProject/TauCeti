@@ -71,10 +71,12 @@ theorem length_codRestrict (γ : MoorePath X) (h : ∀ t, γ t ∈ W) :
     (γ.codRestrict W h).length = γ.length :=
   (rfl)
 
+@[simp]
 theorem coe_source_codRestrict (γ : MoorePath X) (h : ∀ t, γ t ∈ W) :
     ((γ.codRestrict W h).source : X) = γ.source := by
   rw [source_def, source_def, codRestrict_apply]
 
+@[simp]
 theorem coe_target_codRestrict (γ : MoorePath X) (h : ∀ t, γ t ∈ W) :
     ((γ.codRestrict W h).target : X) = γ.target := by
   rw [target_def, target_def, codRestrict_apply, length_codRestrict]

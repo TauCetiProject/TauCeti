@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Path
+public import TauCeti.Topology.ContinuousMap.RestrictMapsTo
 public import TauCeti.Topology.PathSpace.Moore.CodRestrict
 
 /-!
@@ -127,7 +128,9 @@ theorem map_subtypeVal_regionLevelPath (x y : criticalPointsIn (E := E) f W)
     (hX.regionLevelPath hf hdense hW x y w).map (.subtypeVal W) =
       hX.morseLevelPath hf (subset_closure_range_domRestrict_preimage isOpen_Ioo (hdense x y))
         (inclusion (morseBrokenTrajectorySpace_subset _ _) w) := by
-  rw [regionLevelPath, MoorePath.codRestrictFamily_apply, MoorePath.map_subtypeVal_codRestrict]
+  rw [regionLevelPath, MoorePath.codRestrictFamily_apply, MoorePath.map_subtypeVal_codRestrict,
+    ContinuousMap.comp_apply]
+  -- `ContinuousMap.inclusion` is `Set.inclusion` as a function.
   rfl
 
 /-- The Moore path in `W` of a broken trajectory from `x` starts at `x`. -/
@@ -135,16 +138,18 @@ theorem map_subtypeVal_regionLevelPath (x y : criticalPointsIn (E := E) f W)
 theorem source_regionLevelPath (x y : criticalPointsIn (E := E) f W)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     (hX.regionLevelPath hf hdense hW x y w).source = ⟨x, x.property⟩ := by
-  rw [regionLevelPath, MoorePath.codRestrictFamily_apply]
-  exact Subtype.ext <| (MoorePath.coe_source_codRestrict _ _).trans (hX.source_morseLevelPath ..)
+  refine Subtype.ext ?_
+  rw [regionLevelPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_source_codRestrict,
+    ContinuousMap.comp_apply, source_morseLevelPath]
 
 /-- The Moore path in `W` of a broken trajectory to `y` ends at `y`. -/
 @[simp]
 theorem target_regionLevelPath (x y : criticalPointsIn (E := E) f W)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     (hX.regionLevelPath hf hdense hW x y w).target = ⟨y, y.property⟩ := by
-  rw [regionLevelPath, MoorePath.codRestrictFamily_apply]
-  exact Subtype.ext <| (MoorePath.coe_target_codRestrict _ _).trans (hX.target_morseLevelPath ..)
+  refine Subtype.ext ?_
+  rw [regionLevelPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
+    ContinuousMap.comp_apply, target_morseLevelPath]
 
 end IsAdaptedPseudoGradient
 
@@ -222,10 +227,6 @@ theorem isEmpty_morseContinuationSpace_of_mem_of_notMem (p : criticalPoints 𝓘
     (hX₀.morseContinuationPath φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ p r w).length
   rwa [← MoorePath.target_def, target_morseContinuationPath] at h
 
-/-- The restriction `W₀ → W₁` of a continuous map which maps `W₀` into `W₁`. -/
-abbrev regionMap {φ : C(M, M')} (hφ : MapsTo φ W₀ W₁) : C(W₀, W₁) :=
-  ⟨hφ.restrict φ W₀ W₁, φ.continuous.restrict hφ⟩
-
 /-- **The Moore paths of the continuation configurations between saturated regions**, as Moore paths
 of the subspace `W₁`, for a map `φ` sending `W₀` into `W₁`. -/
 def regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
@@ -254,10 +255,10 @@ theorem source_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
     (r : criticalPointsIn (E := E') f₁ W₁)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
-      w).source = regionMap hφ ⟨p, p.property⟩ := by
-  rw [regionContinuationPath, MoorePath.codRestrictFamily_apply]
-  exact Subtype.ext <|
-    (MoorePath.coe_source_codRestrict _ _).trans (hX₀.source_morseContinuationPath ..)
+      w).source = φ.restrictMapsTo hφ ⟨p, p.property⟩ := by
+  refine Subtype.ext ?_
+  rw [regionContinuationPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_source_codRestrict,
+    source_morseContinuationPath, ContinuousMap.coe_restrictMapsTo_apply]
 
 /-- The Moore path in `W₁` of a continuation configuration to `r` ends at `r`. -/
 @[simp]
@@ -266,9 +267,9 @@ theorem target_regionContinuationPath (p : criticalPointsIn (E := E) f₀ W₀)
     (w : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :
     (hX₀.regionContinuationPath φ hX₁ hf₁ hW₀ hW₁ hφ h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ p r
       w).target = ⟨r, r.property⟩ := by
-  rw [regionContinuationPath, MoorePath.codRestrictFamily_apply]
-  exact Subtype.ext <|
-    (MoorePath.coe_target_codRestrict _ _).trans (hX₀.target_morseContinuationPath ..)
+  refine Subtype.ext ?_
+  rw [regionContinuationPath, MoorePath.codRestrictFamily_apply, MoorePath.coe_target_codRestrict,
+    target_morseContinuationPath]
 
 end IsAdaptedPseudoGradient
 
