@@ -9,9 +9,10 @@ public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.EReal
 public import Mathlib.MeasureTheory.Measure.Support
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Converse
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic.KernelPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 
 /-!
@@ -52,18 +53,18 @@ finite on bounded sets.
 
 * **Lower semicontinuity.** `Φ` is continuous as a map into `EReal`
   (`TauCeti.continuous_fundamentalSolution`), so each `Φ(· - y)` is continuous into `[0, ∞]`, and
-  Fatou's lemma (`TauCeti.lowerSemicontinuousAt_lintegral`) passes lower semicontinuity to the
+  Fatou's lemma (`TauCeti.lowerSemicontinuousAt_coe_lintegral`) passes lower semicontinuity to the
   integral.
 * **The super-mean-value inequality.** For a pole `y ≠ x`, the average of `Gₙ(· - y)` over
   `B(x, r)` is at most `Gₙ(x - y)`, by Newton's computation of the potential of a uniform ball
   (`TauCeti.setAverage_ball_newtonianKernel_sub_le`); for `y = x` the value `Φ(0) = ⊤` dominates.
-  Tonelli's theorem integrates this over `μ`, and the ball mean of a nonnegative function is at
-  most its lower average (`TauCeti.ballMean_coe_ennreal_le_setLAverage`).
+  Tonelli's theorem integrates this over `μ` (`TauCeti.ballMean_coe_lintegral_le`).
 * **Finiteness somewhere.** The potential of the unit ball, `∫_{B(0, 1)} Gₙ(z - y) dz`, is at
   most a constant times `(1 + ‖y‖)^(2 - n)`: it is bounded inside the ball, and outside it is
   the potential `|B(0, 1)| Gₙ(y)` of the mass at the centre
   (`TauCeti.setIntegral_ball_newtonianKernel_sub_of_le_norm_sub`). By Tonelli's theorem `U^μ` has
-  finite integral over the unit ball, so it is finite somewhere on the connected space `ℝⁿ`.
+  finite integral over the unit ball, so it is finite somewhere on the connected space `ℝⁿ`, and
+  the general criterion `TauCeti.isSuperharmonicOn_coe_lintegral` makes it superharmonic there.
   Restriction to open sets (`TauCeti.IsSuperharmonicOn.mono`) handles every open `Ω`.
 * **Convergence off the support.** Near a point `x₀` outside the support, `μ` does not charge a
   ball `B(x₀, 2δ)`, and on `B(x₀, δ)` the kernel `Gₙ(x - y)` is at most a constant times
@@ -78,6 +79,9 @@ finite on bounded sets.
 ## Main statements
 
 * `TauCeti.newtonianPotential`: the Newtonian potential of a measure.
+* `TauCeti.newtonianPotential_dirac`: the potential of a point mass is the fundamental solution
+  with that pole; `TauCeti.newtonianPotential_add_measure` and
+  `TauCeti.newtonianPotential_smul_measure` give additivity and homogeneity in the measure.
 * `TauCeti.isSuperharmonicOn_newtonianPotential`: for `n ≥ 3`, `U^μ` is superharmonic.
 * `TauCeti.integrable_newtonianKernel_sub_iff`: for `n ≥ 3`, the potential converges absolutely
   off the support exactly under the integrability condition.
@@ -137,6 +141,44 @@ theorem newtonianPotential_nonneg (hn : 3 ≤ n) (μ : Measure E) (x : E) :
   rw [newtonianPotential_eq_lintegral hn]
   exact EReal.coe_ennreal_nonneg _
 
+/-- The Newtonian potential of the zero measure vanishes. -/
+@[simp]
+theorem newtonianPotential_zero_measure (n : ℕ) (x : EuclideanSpace ℝ (Fin n)) :
+    newtonianPotential n 0 x = 0 := by
+  simp [newtonianPotential_def]
+
+/-- The Newtonian potential of the point mass at `a` is the fundamental solution with pole `a`. -/
+@[simp]
+theorem newtonianPotential_dirac (n : ℕ) (a x : EuclideanSpace ℝ (Fin n)) :
+    newtonianPotential n (Measure.dirac a) x = fundamentalSolution n (x - a) := by
+  rw [newtonianPotential_def, lintegral_dirac, lintegral_dirac]
+  rcases le_total 0 (fundamentalSolution n (x - a)) with h | h
+  · rw [EReal.coe_toENNReal h, EReal.toENNReal_of_nonpos (EReal.neg_le.2 (by simpa using h))]
+    simp
+  · rw [EReal.toENNReal_of_nonpos h,
+      EReal.coe_toENNReal (EReal.le_neg_of_le_neg (by simpa using h))]
+    simp
+
+/-- The Newtonian potential is additive in the measure. -/
+theorem newtonianPotential_add_measure (n : ℕ) (μ ν : Measure (EuclideanSpace ℝ (Fin n)))
+    (x : EuclideanSpace ℝ (Fin n)) :
+    newtonianPotential n (μ + ν) x = newtonianPotential n μ x + newtonianPotential n ν x := by
+  simp only [newtonianPotential_def, lintegral_add_measure, EReal.coe_ennreal_add, sub_eq_add_neg]
+  rw [EReal.neg_add (.inl (EReal.coe_ennreal_ne_bot _)) (.inr (EReal.coe_ennreal_ne_bot _)),
+    sub_eq_add_neg, add_add_add_comm]
+
+/-- The Newtonian potential is homogeneous in the measure, for finite scalars in every dimension
+and for all scalars if `n ≥ 3`. In lower dimensions the scalar `∞` can give
+`∞ - ∞ = ⊥` on the left and `∞` on the right. -/
+theorem newtonianPotential_smul_measure {c : ℝ≥0∞} (h : 3 ≤ n ∨ c ≠ ∞) (μ : Measure E) (x : E) :
+    newtonianPotential n (c • μ) x = c * newtonianPotential n μ x := by
+  rcases h with hn | hc
+  · simp [newtonianPotential_eq_lintegral hn]
+  · simp only [newtonianPotential_def, lintegral_smul_measure, smul_eq_mul, EReal.coe_ennreal_mul,
+      sub_eq_add_neg]
+    rw [EReal.left_distrib_of_nonneg_of_ne_top (EReal.coe_ennreal_nonneg c)
+      (EReal.coe_ennreal_eq_top_iff.not.2 hc), mul_neg]
+
 section Superharmonic
 
 /-- The kernel `(z, y) ↦ Φ(z - y)`, read in `[0, ∞]`, is jointly continuous for `n ≥ 2`. -/
@@ -149,14 +191,20 @@ private theorem continuous_toENNReal_fundamentalSolution_sub (hn : 2 ≤ n) :
 theorem lowerSemicontinuous_newtonianPotential (hn : 3 ≤ n) (μ : Measure E) :
     LowerSemicontinuous (newtonianPotential n μ) := by
   have hK := continuous_toENNReal_fundamentalSolution_sub (n := n) (by omega)
-  have h : LowerSemicontinuous fun x ↦ ∫⁻ y, (fundamentalSolution n (x - y)).toENNReal ∂μ :=
-    fun x ↦ lowerSemicontinuousAt_lintegral
-      (fun x' ↦ (hK.comp (continuous_const.prodMk continuous_id)).measurable.aemeasurable)
-      (ae_of_all _ fun y ↦
-        (hK.comp (continuous_id.prodMk continuous_const)).continuousAt.lowerSemicontinuousAt)
   rw [show newtonianPotential n μ = _ from funext (newtonianPotential_eq_lintegral hn μ)]
-  exact continuous_coe_ennreal_ereal.comp_lowerSemicontinuous h
-    fun _ _ h ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 h
+  exact fun x ↦ lowerSemicontinuousAt_coe_lintegral
+    (fun x' ↦ (hK.comp (continuous_const.prodMk continuous_id)).measurable.aemeasurable)
+    (ae_of_all _ fun y ↦
+      (hK.comp (continuous_id.prodMk continuous_const)).continuousAt.lowerSemicontinuousAt)
+
+/-- For `n ≥ 3`, if `f ≠ 0` almost everywhere then `Φ ∘ f`, read in `[0, ∞]`, has the same
+integral as the Newtonian kernel `Gₙ ∘ f`: the two differ only at the pole. -/
+private theorem lintegral_toENNReal_fundamentalSolution_comp (hn : 3 ≤ n) {ν : Measure E}
+    {f : E → E} (hf : ∀ᵐ z ∂ν, f z ≠ 0) :
+    ∫⁻ z, (fundamentalSolution n (f z)).toENNReal ∂ν =
+      ∫⁻ z, ENNReal.ofReal (newtonianKernel n (f z)) ∂ν :=
+  lintegral_congr_ae <| hf.mono fun z hz ↦ by
+    simp only [fundamentalSolution_of_ne_zero (show n ≠ 2 by omega) hz, EReal.real_coe_toENNReal]
 
 /-- For `n ≥ 3`, the integral of `Φ(· - y)` over a ball, read in `[0, ∞]`, is the integral of the
 Newtonian kernel: the two differ only at the pole, a null set. -/
@@ -169,9 +217,8 @@ private theorem setLIntegral_ball_toENNReal_fundamentalSolution_sub (hn : 3 ≤ 
     simpa only [newtonianKernel_sub_comm n _ y] using integrableOn_ball_newtonianKernel_sub y x r
   rw [ofReal_integral_eq_lintegral_ofReal hint
     (ae_of_all _ fun z ↦ newtonianKernel_nonneg n hn _)]
-  refine lintegral_congr_ae ?_
-  filter_upwards [ae_restrict_of_ae (compl_mem_ae_iff.2 (measure_singleton y))] with z hz
-  rw [fundamentalSolution_of_ne_zero (by omega) (sub_ne_zero.2 hz), EReal.real_coe_toENNReal]
+  exact lintegral_toENNReal_fundamentalSolution_comp hn
+    (ae_restrict_of_ae ((volume.ae_ne y).mono fun z hz ↦ sub_ne_zero.2 hz))
 
 /-- For `n ≥ 3`, the integral of `Φ(· - y)` over `B(x, r)` is at most `|B(x, r)| Φ(x - y)`: the
 super-mean-value inequality of the fundamental solution in integral form. -/
@@ -198,19 +245,10 @@ measure `μ`, the ball mean of `U^μ` over `B(x, r)` is at most `U^μ(x)`. -/
 theorem ballMean_newtonianPotential_le (hn : 3 ≤ n) (μ : Measure E) [SFinite μ] (x : E)
     {r : ℝ} (hr : 0 < r) :
     ballMean (newtonianPotential n μ) x r ≤ newtonianPotential n μ x := by
-  have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
-  have hK := continuous_toENNReal_fundamentalSolution_sub (n := n) (by omega)
   rw [show newtonianPotential n μ = _ from funext (newtonianPotential_eq_lintegral hn μ)]
-  refine (ballMean_coe_ennreal_le_setLAverage _).trans (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_)
-  rw [setLAverage_eq, ENNReal.div_le_iff (measure_ball_pos volume x hr).ne'
-    measure_ball_lt_top.ne]
-  calc ∫⁻ z in ball x r, ∫⁻ y, (fundamentalSolution n (z - y)).toENNReal ∂μ
-      = ∫⁻ y, (∫⁻ z in ball x r, (fundamentalSolution n (z - y)).toENNReal) ∂μ :=
-        lintegral_lintegral_swap hK.measurable.aemeasurable
-    _ ≤ ∫⁻ y, volume (ball x r) * (fundamentalSolution n (x - y)).toENNReal ∂μ :=
-        lintegral_mono fun y ↦ setLIntegral_ball_toENNReal_fundamentalSolution_sub_le hn x y hr
-    _ = (∫⁻ y, (fundamentalSolution n (x - y)).toENNReal ∂μ) * volume (ball x r) := by
-        rw [lintegral_const_mul' _ _ measure_ball_lt_top.ne, mul_comm]
+  exact ballMean_coe_lintegral_le
+    (continuous_toENNReal_fundamentalSolution_sub (by omega)).measurable
+    (ae_of_all _ fun y ↦ setLIntegral_ball_toENNReal_fundamentalSolution_sub_le hn x y hr)
 
 /-- A measure `μ` with `∫ (1 + ‖y‖)^(2 - n) dμ(y) < ∞` is finite on bounded sets, the weight being
 continuous and positive. -/
@@ -288,20 +326,18 @@ theorem isSuperharmonicOn_newtonianPotential (hn : 3 ≤ n) {μ : Measure E}
     IsSuperharmonicOn (newtonianPotential n μ) Ω := by
   have : Nonempty (Fin n) := ⟨⟨0, by omega⟩⟩
   have := isLocallyFiniteMeasure_of_integrable hμ
-  have huniv : IsSuperharmonicOn (newtonianPotential n μ) univ :=
-    { lowerSemicontinuousOn :=
-        (lowerSemicontinuous_newtonianPotential hn μ).lowerSemicontinuousOn _
-      ne_bot := fun x _ ↦ ne_bot_of_le_ne_bot EReal.zero_ne_bot (newtonianPotential_nonneg hn μ x)
-      ballMean_le := fun x r hr _ ↦ ballMean_newtonianPotential_le hn μ x hr
-      exists_ne_top := fun x _ ↦ by
-        -- A potential equal to `⊤` everywhere would have infinite integral over the unit ball.
-        rw [convex_univ.isPreconnected.connectedComponentIn (mem_univ x)]
-        by_contra! htop
-        refine setLIntegral_ball_newtonianPotential_ne_top hn hμ ?_
-        rw [setLIntegral_congr_fun (g := fun _ ↦ ∞) measurableSet_ball fun z _ ↦ ?_,
-          setLIntegral_const, ENNReal.top_mul (measure_ball_pos volume 0 one_pos).ne']
-        have h := htop z (mem_univ z)
-        rwa [newtonianPotential_eq_lintegral hn, EReal.coe_ennreal_eq_top_iff] at h }
+  have hK := continuous_toENNReal_fundamentalSolution_sub (n := n) (by omega)
+  have huniv : IsSuperharmonicOn (newtonianPotential n μ) univ := by
+    rw [show newtonianPotential n μ = _ from funext (newtonianPotential_eq_lintegral hn μ)]
+    refine isSuperharmonicOn_coe_lintegral hK.measurable
+      (fun x _ ↦ ae_of_all _ fun y ↦
+        (hK.comp (continuous_id.prodMk continuous_const)).continuousAt.lowerSemicontinuousAt)
+      (fun x r hr _ ↦ ae_of_all _ fun y ↦
+        setLIntegral_ball_toENNReal_fundamentalSolution_sub_le hn x y hr)
+      fun x _ ↦ ⟨ball 0 1, ?_, (measure_ball_pos volume 0 one_pos).ne',
+        setLIntegral_ball_newtonianPotential_ne_top hn hμ⟩
+    rw [convex_univ.isPreconnected.connectedComponentIn (mem_univ x)]
+    exact subset_univ _
   exact huniv.mono isOpen_univ hΩ (subset_univ _)
 
 end Superharmonic
@@ -311,10 +347,9 @@ section Harmonic
 /-- Near a point outside the support of `μ`, almost every point for `μ` is far away. -/
 private theorem exists_pos_ae_le_norm_sub {μ : Measure E} {x₀ : E} (hx₀ : x₀ ∉ μ.support) :
     ∃ δ > 0, ∀ᵐ y ∂μ, 2 * δ ≤ ‖y - x₀‖ := by
-  obtain ⟨U, hU, hμU⟩ := Measure.notMem_support_iff_exists.1 hx₀
-  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  obtain ⟨ε, hε, hμε⟩ := nhds_basis_ball.notMem_measureSupport.1 hx₀
   refine ⟨ε / 2, half_pos hε, ?_⟩
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 (measure_mono_null hεU hμU)] with y hy
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμε] with y hy
   rw [mem_ball, dist_eq_norm, not_lt] at hy
   linarith
 
@@ -358,13 +393,14 @@ private theorem integrable_newtonianKernel_sub_of_ae_le (hn : 3 ≤ n) {μ : Mea
     ((measurable_newtonianKernel n).comp (measurable_const.sub measurable_id)).aestronglyMeasurable
     (hC.mono fun y hy ↦ by rwa [Real.norm_of_nonneg (newtonianKernel_nonneg n hn _)])
 
-/-- For `n ≥ 3` and `y ≠ x`, the weight `(1 + ‖y‖)^(2 - n)` is at most a constant times
+/-- For `n ≥ 3`, off the pole `x` the weight `(1 + ‖y‖)^(2 - n)` is at most a constant times
 `Gₙ(x - y)`, since `‖x - y‖ ≤ (1 + ‖x‖) (1 + ‖y‖)`. -/
-private theorem rpow_le_mul_newtonianKernel_sub (hn : 3 ≤ n) {x y : E} (hxy : x ≠ y) :
-    (1 + ‖y‖) ^ (2 - n : ℝ) ≤ (((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : E) 1))⁻¹ *
-      (1 + ‖x‖) ^ (2 - n : ℝ))⁻¹ * newtonianKernel n (x - y) := by
+private theorem exists_rpow_le_mul_newtonianKernel_sub (hn : 3 ≤ n) (x : E) :
+    ∃ C : ℝ, ∀ y : E, x ≠ y → (1 + ‖y‖) ^ (2 - n : ℝ) ≤ C * newtonianKernel n (x - y) := by
   have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
   have hκ := inv_mul_measureReal_ball_pos n hn
+  refine ⟨(((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : E) 1))⁻¹ *
+    (1 + ‖x‖) ^ (2 - n : ℝ))⁻¹, fun y hxy ↦ ?_⟩
   have hxy' : x - y ≠ 0 := sub_ne_zero.2 hxy
   rw [le_inv_mul_iff₀ (by positivity), newtonianKernel_def, mul_assoc,
     ← Real.mul_rpow (by positivity) (by positivity)]
@@ -380,13 +416,14 @@ theorem integrable_newtonianKernel_sub_iff (hn : 3 ≤ n) {μ : Measure E} {x : 
     Integrable (fun y ↦ newtonianKernel n (x - y)) μ ↔
       Integrable (fun y ↦ (1 + ‖y‖) ^ (2 - n : ℝ)) μ := by
   obtain ⟨δ, hδ, hae⟩ := exists_pos_ae_le_norm_sub hx
-  refine ⟨fun h ↦ (h.const_mul (((n : ℝ) * ((n : ℝ) - 2) * volume.real (ball (0 : E) 1))⁻¹ *
-      (1 + ‖x‖) ^ (2 - n : ℝ))⁻¹).mono'
-    ((measurable_const.add measurable_norm).pow_const _).aestronglyMeasurable ?_, fun hμ ↦ ?_⟩
-  · filter_upwards [hae] with y hy
+  refine ⟨fun h ↦ ?_, fun hμ ↦ ?_⟩
+  · obtain ⟨C, hC⟩ := exists_rpow_le_mul_newtonianKernel_sub hn x
+    refine (h.const_mul C).mono'
+      ((measurable_const.add measurable_norm).pow_const _).aestronglyMeasurable ?_
+    filter_upwards [hae] with y hy
     have hxy : x ≠ y := fun h ↦ by rw [h, sub_self, norm_zero] at hy; linarith
     rw [Real.norm_of_nonneg (by positivity)]
-    exact rpow_le_mul_newtonianKernel_sub hn hxy
+    exact hC y hxy
   · obtain ⟨C, hC⟩ := exists_newtonianKernel_sub_le_mul_rpow hn x hδ
     exact integrable_newtonianKernel_sub_of_ae_le hn hμ
       (hae.mono fun y hy ↦ hC x (mem_ball_self hδ) y hy)
@@ -397,18 +434,18 @@ theorem integrable_newtonianKernel_sub_iff (hn : 3 ≤ n) {μ : Measure E} {x : 
 theorem newtonianPotential_eq_coe_integral (hn : 3 ≤ n) {μ : Measure E}
     (hμ : Integrable (fun y ↦ (1 + ‖y‖) ^ (2 - n : ℝ)) μ) {x : E} (hx : x ∉ μ.support) :
     newtonianPotential n μ x = ((∫ y, newtonianKernel n (x - y) ∂μ : ℝ) : EReal) := by
-  have hxμ : μ {x} = 0 := by
-    obtain ⟨U, hU, hμU⟩ := Measure.notMem_support_iff_exists.1 hx
-    exact measure_mono_null (singleton_subset_iff.2 (mem_of_mem_nhds hU)) hμU
-  rw [newtonianPotential_eq_lintegral hn, ← max_eq_left (integral_nonneg fun y ↦
-      newtonianKernel_nonneg n hn (x - y)), ← EReal.coe_ennreal_ofReal,
+  have hcoe : ((ENNReal.ofReal (∫ y, newtonianKernel n (x - y) ∂μ) : ℝ≥0∞) : EReal) =
+      ((∫ y, newtonianKernel n (x - y) ∂μ : ℝ) : EReal) := by
+    rw [EReal.coe_ennreal_ofReal,
+      max_eq_left (integral_nonneg fun y ↦ newtonianKernel_nonneg n hn (x - y))]
+  have hne : ∀ᵐ y ∂μ, x - y ≠ 0 := by
+    filter_upwards [compl_mem_ae_iff.2 (Measure.measure_singleton_eq_zero_of_notMem_support hx)]
+      with y hy
+    exact sub_ne_zero.2 (Ne.symm hy)
+  rw [← hcoe, newtonianPotential_eq_lintegral hn,
+    lintegral_toENNReal_fundamentalSolution_comp hn hne,
     ofReal_integral_eq_lintegral_ofReal ((integrable_newtonianKernel_sub_iff hn hx).2 hμ)
       (ae_of_all _ fun y ↦ newtonianKernel_nonneg n hn _)]
-  congr 1
-  refine lintegral_congr_ae ?_
-  filter_upwards [compl_mem_ae_iff.2 hxμ] with y hy
-  rw [fundamentalSolution_of_ne_zero (by omega) (sub_ne_zero.2 (Ne.symm hy)),
-    EReal.real_coe_toENNReal]
 
 /-- The mean-value property of `x ↦ ∫ Gₙ(x - y) dμ(y)` on a ball `B(x, r)` all of whose points
 are at distance more than `r` from `μ`-almost every `y`, computed by Tonelli's theorem from the
@@ -442,11 +479,13 @@ private theorem setAverage_ball_integral_newtonianKernel_sub (hn : 3 ≤ n) {μ 
       linarith [norm_sub_le_norm_sub_add_norm_sub y x x₀, norm_nonneg (x - x₀)]
     have hint : IntegrableOn (fun z ↦ newtonianKernel n (z - y)) (ball x r) := by
       simpa only [newtonianKernel_sub_comm n _ y] using integrableOn_ball_newtonianKernel_sub y x r
+    have hval : ∫ z in ball x r, newtonianKernel n (z - y) =
+        volume.real (ball x r) * newtonianKernel n (x - y) := by
+      simpa only [newtonianKernel_sub_comm n y] using
+        setIntegral_ball_newtonianKernel_sub_of_le_norm_sub hry
     rw [← ofReal_integral_eq_lintegral_ofReal hint
-        (ae_of_all _ fun z ↦ newtonianKernel_nonneg n hn _),
-      setIntegral_congr_fun measurableSet_ball fun z _ ↦ newtonianKernel_sub_comm n z y,
-      setIntegral_ball_newtonianKernel_sub_of_le_norm_sub hry, newtonianKernel_sub_comm n y x,
-      ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal measure_ball_lt_top.ne]
+      (ae_of_all _ fun z ↦ newtonianKernel_nonneg n hn _), hval]
+    simp [ENNReal.ofReal_mul, measure_ball_lt_top.ne]
   have hlint : ∫⁻ z in ball x r, ENNReal.ofReal (u z) =
       volume (ball x r) * ENNReal.ofReal (u x) := by
     rw [setLIntegral_congr_fun measurableSet_ball fun z hz ↦ hofReal z (hsub hz),
@@ -454,10 +493,11 @@ private theorem setAverage_ball_integral_newtonianKernel_sub (hn : 3 ≤ n) {μ 
         (measurable_fst.sub measurable_snd)).ennreal_ofReal.aemeasurable,
       lintegral_congr_ae hinner, lintegral_const_mul' _ _ measure_ball_lt_top.ne, hofReal x hx]
   have hu0 : ∀ z, 0 ≤ u z := fun z ↦ integral_nonneg fun y ↦ newtonianKernel_nonneg n hn _
+  have hpos := Metric.measureReal_ball_pos volume x hr
+  change _ = u x
   rw [setAverage_eq, integral_eq_lintegral_of_nonneg_ae (ae_of_all _ hu0)
-      ((hcont.mono hsub).aestronglyMeasurable measurableSet_ball), hlint, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (hu0 x), ← measureReal_def, smul_eq_mul, ← mul_assoc,
-    inv_mul_cancel₀ (Metric.measureReal_ball_pos volume x hr).ne', one_mul]
+    ((hcont.mono hsub).aestronglyMeasurable measurableSet_ball), hlint]
+  simp [← measureReal_def, hu0 x, hpos.ne']
 
 /-- Under the integrability condition, `x ↦ ∫ Gₙ(x - y) dμ(y)` is harmonic off the support of
 `μ`: near a point outside the support it is continuous by dominated convergence and has the

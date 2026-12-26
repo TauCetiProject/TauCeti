@@ -10,10 +10,10 @@ public import TauCeti.Analysis.PDE.GreenFunction.Disk
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Superharmonic.KernelPotential
 import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.Superharmonic
 import TauCeti.Analysis.PDE.GreenFunction.Representation.PlanarL1
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
-import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.OpenPos
 
@@ -326,44 +326,15 @@ private theorem isSuperharmonicOn_setLIntegral_diskGreen {ν : Measure ℝ²}
     IsSuperharmonicOn (fun x ↦ ((∫⁻ y in ball c R, diskGreen e c R x y ∂ν : ℝ≥0∞) : EReal))
       (ball c R) := by
   have : IsFiniteMeasure (ν.restrict (ball c R)) := isFiniteMeasure_restrict.2 hν
-  have hmeas := measurable_diskGreen e (c := c) (R := R)
-  -- Tonelli for the kernel against `volume` on a set and `ν` on the disc.
-  have hswap (s : Set ℝ²) : ∫⁻ x in s, ∫⁻ y in ball c R, diskGreen e c R x y ∂ν =
-      ∫⁻ y in ball c R, (∫⁻ x in s, diskGreen e c R x y) ∂ν :=
-    lintegral_lintegral_swap hmeas.aemeasurable
-  refine
-    { lowerSemicontinuousOn := fun x hx ↦ ?_
-      ne_bot := fun x _ ↦ EReal.coe_ennreal_ne_bot _
-      ballMean_le := fun z r hr hzr ↦ ?_
-      exists_ne_top := fun x hx ↦ ?_ }
-  · -- Fatou's lemma, the kernel being continuous on the disc in its first variable.
-    have hlsc : LowerSemicontinuousAt
-        (fun x ↦ ∫⁻ y in ball c R, diskGreen e c R x y ∂ν) x := by
-      refine lowerSemicontinuousAt_lintegral
-        (fun x ↦ (hmeas.comp measurable_prodMk_left).aemeasurable)
-        ((ae_restrict_mem measurableSet_ball).mono fun y hy ↦ ?_)
-      exact ((continuousOn_diskGreen e hy).continuousAt
-        (isOpen_ball.mem_nhds hx)).lowerSemicontinuousAt
-    exact (continuous_coe_ennreal_ereal.continuousAt.comp_lowerSemicontinuousAt hlsc
-      (fun _ _ h ↦ EReal.coe_ennreal_le_coe_ennreal_iff.2 h)).lowerSemicontinuousWithinAt _
-  · -- The super-mean-value inequality of the kernel, integrated against `ν`.
-    have hle : ∫⁻ x in ball z r, ∫⁻ y in ball c R, diskGreen e c R x y ∂ν ≤
-        volume (ball z r) * ∫⁻ y in ball c R, diskGreen e c R z y ∂ν := by
-      rw [hswap, ← lintegral_const_mul' _ _ measure_ball_lt_top.ne]
-      exact setLIntegral_mono' measurableSet_ball fun y hy ↦
-        setLIntegral_ball_diskGreen_le e hy hr hzr
-    refine (ballMean_coe_ennreal_le_setLAverage _).trans
-      (EReal.coe_ennreal_le_coe_ennreal_iff.2 ?_)
-    rw [setLAverage_eq]
-    exact ENNReal.div_le_of_le_mul' hle
-  · -- The potential is integrable on the disc, so it is finite somewhere.
-    rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
-    have hint := setLIntegral_setLIntegral_diskGreen_ne_top e hν
-    have : (ae (volume.restrict (ball c R))).NeBot :=
-      ae_restrict_neBot.2 (measure_ball_pos volume c (pos_of_mem_ball hx)).ne'
-    obtain ⟨y, hyB, hy⟩ := ((ae_restrict_mem measurableSet_ball).and
-      (ae_lt_top hmeas.lintegral_prod_right' hint)).exists
-    exact ⟨y, hyB, EReal.coe_ennreal_eq_top_iff.not.2 hy.ne⟩
+  refine isSuperharmonicOn_coe_lintegral (measurable_diskGreen e)
+    (fun x hx ↦ (ae_restrict_mem measurableSet_ball).mono fun y hy ↦
+      ((continuousOn_diskGreen e hy).continuousAt
+        (isOpen_ball.mem_nhds hx)).lowerSemicontinuousAt)
+    (fun z r hr hzr ↦ (ae_restrict_mem measurableSet_ball).mono fun y hy ↦
+      setLIntegral_ball_diskGreen_le e hy hr hzr)
+    fun x hx ↦ ⟨ball c R, ?_, (measure_ball_pos volume c (pos_of_mem_ball hx)).ne',
+      setLIntegral_setLIntegral_diskGreen_ne_top e hν⟩
+  rw [(convex_ball c R).isPreconnected.connectedComponentIn hx]
 
 /-- **Green potentials of a disc are superharmonic.** In the plane, let `ν` be a measure finite on
 the disc `B = B(c, R)`. Its Green potential `x ↦ ∫_B G_B(x, y) dν(y)`, with
