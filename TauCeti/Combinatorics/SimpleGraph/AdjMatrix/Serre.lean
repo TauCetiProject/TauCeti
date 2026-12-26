@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.TreeWalkCount
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Data.Nat.Choose.Central
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.Real.Sqrt.NatCastSubOne
 
 /-!
@@ -23,8 +24,8 @@ smaller than `2 √(d - 1)`; Serre's theorem says that a positive proportion of 
 are not much smaller.
 
 The proof, due to Cioabă, compares two estimates of the moments `∑ᵢ (λᵢ + d)^k` of the shifted
-spectrum. From below, every closed walk at a vertex of a graph of minimum degree at least `d` is
-at least as frequent as at the root of the `d`-regular tree, so
+spectrum. From below, for each `j` a vertex of a graph of minimum degree at least `d` has at least
+as many closed walks of length `j` as the root of the `d`-regular tree, so
 `n ∑_j C(k, j) d^(k - j) t_j ≤ ∑ᵢ (λᵢ + d)^k` with `t_j = TauCeti.treeWalkCount d j 0`
 (`SimpleGraph.card_mul_sum_treeWalkCount_le_sum_adjEigenvalues_add_pow`). The Catalan bound
 `t_(2l) ≥ C_l (d - 1)^l` and `C_l ≥ 4^l / ((2l + 1)(l + 1))` bound this sum below by
@@ -118,7 +119,9 @@ private theorem pow_div_le_sum_treeWalkCount (d k : ℕ) :
       ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j * (s ^ j * (1 + (-1) ^ j)) := by
     rw [add_pow, add_pow, ← sum_add_distrib]
     exact sum_congr rfl fun j _ ↦ by rw [neg_pow]; ring
-  have hds : 0 ≤ (-s + d) ^ k := pow_nonneg (by linarith [Real.two_mul_sqrt_natCast_sub_one_le d]) k
+  have hsd := Real.sqrt_mul_le_half_add (a := 1) (b := (d : ℝ) - 1) (by simp)
+  rw [one_mul] at hsd
+  have hds : 0 ≤ (-s + d) ^ k := pow_nonneg (by linarith) k
   calc ((d : ℝ) + s) ^ k ≤ (s + d) ^ k + (-s + d) ^ k := by rw [add_comm (d : ℝ)]; linarith
     _ ≤ ∑ j ∈ range (k + 1), (d : ℝ) ^ (k - j) * k.choose j *
           (2 * ((k : ℝ) + 1) ^ 2 * treeWalkCount d j 0) := by

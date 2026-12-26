@@ -557,9 +557,8 @@ variable {G} in
 /-- Every adjacency eigenvalue of a `d`-regular graph has absolute value at most `d`. -/
 theorem abs_eigenvalues_le_of_isRegularOfDegree {d : ℕ} (hG : G.IsRegularOfDegree d) (v : V) :
     |(G.isHermitian_adjMatrix ℝ).eigenvalues v| ≤ d := by
-  have : Nonempty V := ⟨v⟩
-  rw [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, ← G.adjEigenvalues_def, ← hG.maxDegree_eq]
-  exact G.abs_adjEigenvalues_le_maxDegree _
+  rw [← IsHermitian.eigenvalues₀_equivOfCardEq_symm, ← G.adjEigenvalues_def]
+  exact abs_adjEigenvalues_le_of_isRegularOfDegree hG _
 
 variable {G} in
 /-- Every adjacency eigenvalue of a `1`-regular graph has absolute value `1`. -/
