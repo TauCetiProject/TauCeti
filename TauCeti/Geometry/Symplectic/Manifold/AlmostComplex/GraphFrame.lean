@@ -65,8 +65,9 @@ variable {ES HS S : Type*} [NormedAddCommGroup ES] [NormedSpace ℝ ES] [FiniteD
   [IsManifold I ∞ M] {σ : SmoothTwoForm I M}
   {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℂ G] [FiniteDimensional ℂ G] {n : ℕ∞}
 
-/-- **A complex frame near the graph of a map.** The complex-linear part of an extension of a
-symplectic frame `Φ` along `x` is a frame of `(TM, J)` near the graph of `x`, if `σ` tames `J`. -/
+/-- **A complex frame near the graph of a map.** If `σ` tames `J` and there is a `Cⁿ` symplectic
+frame `Φ` along `x`, then there are linear maps `A s y : G → T_y M`, `Cⁿ` over an open neighbourhood
+of the graph of `x`, which are there isomorphisms, complex linear for `J s`. -/
 private theorem IsNondegenerate.exists_isOpen_contMDiffOn_complex_frame_graph
     (h : σ.IsNondegenerate) {x : S → M} {J : S → ∀ y : M, AlmostComplexStructure (TangentSpace I y)}
     (hJ : ContMDiff (IS.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n

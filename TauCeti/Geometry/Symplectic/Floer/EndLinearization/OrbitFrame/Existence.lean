@@ -143,10 +143,10 @@ theorem IsSymplectic.exists_isUnitaryOrbitFrame_of_isInvertible [FiniteDimension
   · exact (hD t).1.inverse.comp (hΘi t)
   · rw [← hDω t, hDΨ, hDΨ, hΘω]
 
-/-- **A periodic symplectic frame along a periodic orbit.** Along a one-periodic trajectory `γ` of
-the Hamiltonian flow there is a `Cⁿ` one-periodic frame of `TM` carrying `Im ⟪·, ·⟫` to `ω`: the
-image under the linearized flow of a family `Ψ_t : F → T_x M` of symplectic isomorphisms with
-`dφ_{0,1}(x) ∘ Ψ_{t+1} = Ψ_t`. -/
+/-- **A periodic symplectic frame along a periodic orbit.** Let `G_t` be a one-periodic Hamiltonian
+of class `Cⁿ⁺²` with flow `φ`, `x` a fixed point of `φ_{0,1}` and `γ(t) = φ_{0,t}(x)` its orbit.
+Then there is a `Cⁿ` one-periodic family of isomorphisms `Φ_t : F → T_{γ(t)} M` carrying
+`Im ⟪·, ·⟫` to `ω`. -/
 theorem IsSymplectic.exists_contMDiff_symplectic_frame_orbit [FiniteDimensional ℂ F]
     (hω : ω.IsSymplectic) {n : ℕ∞} (hG : Periodic G 1)
     (hGn : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ) (n + 2) (uncurry G))
