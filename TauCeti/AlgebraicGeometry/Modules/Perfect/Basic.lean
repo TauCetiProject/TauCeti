@@ -223,6 +223,35 @@ theorem isPerfect_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
   exact ⟨V, V.ι ≫ (U i).ι, inferInstance, ⟨⟨⟨x, hi⟩, hV⟩, rfl⟩, P, hP,
     ⟨e ≪≫ (Scheme.Hom.derivedRestrictComp V.ι (U i).ι _ rfl).app E⟩⟩
 
+-- Change the model on a cover member before applying the single-universe open-cover criterion.
+private theorem isPerfect_derivedRestrict_changeModel (S : X.Opens)
+    (d₁ : HasDerivedCategory.{w'} S.toScheme.Modules)
+    (d₂ : HasDerivedCategory.{w''} S.toScheme.Modules) (K : DerivedCategory X.Modules)
+    (h : letI := d₁; isPerfect S (S.ι.derivedRestrict.obj K)) :
+    letI := d₂; isPerfect S (S.ι.derivedRestrict.obj K) := by
+  let := d₂
+  -- The restriction lemmas have anonymous instance binders, so supply the two models here.
+  exact (isPerfect S).prop_of_iso
+    ((@Scheme.Hom.derivedRestrictComp (X := S) (Y := S) (Z := X) d₂ d₁ _ (𝟙 _) S.ι S.ι
+      (Category.id_comp _) _ _ _).app K)
+    (@isPerfect_derivedRestrict (X := S) (Y := S) d₁ d₂ (𝟙 _) _ _ h)
+
+/-- Perfectness is local on a two-open cover: an object of `D(𝒪_X)` is perfect exactly when
+its derived restrictions to both opens are perfect. -/
+theorem isPerfect_iff_of_sup_eq_top {U V : X.Opens} (hUV : U ⊔ V = ⊤)
+    [dU : HasDerivedCategory.{w'} U.toScheme.Modules]
+    [dV : HasDerivedCategory.{w''} V.toScheme.Modules] (K : DerivedCategory X.Modules) :
+    isPerfect X K ↔ isPerfect U (U.ι.derivedRestrict.obj K) ∧
+      isPerfect V (V.ι.derivedRestrict.obj K) := by
+  refine ⟨fun h ↦ ⟨isPerfect_derivedRestrict _ h, isPerfect_derivedRestrict _ h⟩, fun ⟨hU, hV⟩ ↦ ?_⟩
+  let W : Bool → X.Opens := fun b ↦ bif b then U else V
+  let (b : Bool) := HasDerivedCategory.standard (W b).toScheme.Modules
+  apply (isPerfect_iff_of_isOpenCover (U := W)
+    (.mk (by simpa [W, iSup_bool_eq] using hUV)) K).2
+  rw [Bool.forall_bool]
+  exact ⟨isPerfect_derivedRestrict_changeModel V (d₁ := dV) (d₂ := .standard _) K hV,
+    isPerfect_derivedRestrict_changeModel U (d₁ := dU) (d₂ := .standard _) K hU⟩
+
 /-- **Perfect complexes represent perfect objects.** A complex `K` is perfect exactly when its
 image in `D(𝒪_X)` is perfect. -/
 @[simp]
