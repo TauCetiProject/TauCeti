@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Em
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Incidence
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Sphere
 import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Normal
-import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Nijenhuis
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Sphere
 
 /-!
@@ -96,7 +95,7 @@ end ProjectiveSpace
 section ProjectivePlane
 
 variable {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ}
-  {P : Type} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
+  {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
   [Fact (finrank ℝ P = 2 * finrank ℂ ℂ)]
 
 /-- **The line of `CP²` through two points is counted with sign `1`.** For every smooth metric on

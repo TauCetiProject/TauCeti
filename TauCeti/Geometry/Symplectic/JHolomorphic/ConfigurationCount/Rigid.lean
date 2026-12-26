@@ -38,14 +38,6 @@ namespace TauCeti
 variable {ι H R : Type*} [AddCommMonoid H] {r : ι → ι → Prop} {cls : ι → H} {s : Set ι}
   {ω : H →+ ℝ} {f : H →+ ℤ} {S : ι}
 
-/-- The candidate `S` with multiplicity `k` is a configuration in the class `k • cls S`. -/
-theorem single_mem_compatibleConfigurations_nsmul (hS : S ∈ s) (k : ℕ) :
-    Finsupp.single S k ∈ compatibleConfigurations r cls s (k • cls S) := by
-  have hsupp : (↑(Finsupp.single S k).support : Set ι) ⊆ {S} :=
-    mod_cast Finsupp.support_single_subset
-  exact mem_compatibleConfigurations.2
-    ⟨hsupp.trans (Set.singleton_subset_iff.2 hS), (Set.pairwise_singleton S r).mono hsupp, by simp⟩
-
 /-- **A component that exhausts the area is the only one.** If the candidates have positive area
 and a configuration in the class `k • cls S` contains the candidate `S` with multiplicity at least
 `k`, then it is `S` with multiplicity `k`. -/

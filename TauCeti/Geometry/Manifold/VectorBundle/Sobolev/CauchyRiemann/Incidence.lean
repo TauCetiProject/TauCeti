@@ -1323,8 +1323,8 @@ theorem incidenceSign_eq_one_of_le_index (hp : 1 < p) (hp_top : p ≠ ⊤)
     fun t _ ↦ ?_).trans (hDc.incidenceSign_of_isComplexLinearOperator A hDcs
       hD.isComplexLinearOperator_sectionComplexLinearPart hp hp_top hc (hbij hDc hDcs))
   obtain ⟨D', hD', hD's, h⟩ := exists_sobolevL_eq_complexLinearPartSobolevL_add_smul A hD hDs t
-  rw [← h p]
-  exact hbij hD' hD's
+  have hb := hbij hD' hD's
+  rwa [sobolevLIncidence_def, h p] at hb
 
 end LineBundle
 

@@ -23,10 +23,10 @@ and no integrability is assumed
 (`TauCeti.SmoothAlmostComplexStructure.taubesCount_homologyClass_eq_one_of_genus_eq_zero`).
 
 * **Only one configuration.** Let `S` be an embedded pseudoholomorphic image, of any genus, and let
-  more than `[S] · [S]` distinct points be given on `S`. A configuration in the class `[S]` through
-  the points contains `S`: otherwise its components would meet `S` at all the points, while by
-  positivity of intersections they meet it in at most `[S] · [S]` points altogether. As the area of
-  the class is that of `S`, there is no other component. So the only configuration is `S` with
+  points be given on `S`, more than `[S] · [S]` of them distinct. A configuration in the class `[S]`
+  through the points contains `S`: otherwise its components would meet `S` at all the points, while
+  by positivity of intersections they meet it in at most `[S] · [S]` points altogether. As the area
+  of the class is that of `S`, there is no other component. So the only configuration is `S` with
   multiplicity one
   (`TauCeti.SmoothAlmostComplexStructure.pointConfigurations_embeddedCurveClass_eq_singleton`),
   and the count is the weight of `S`
@@ -112,40 +112,51 @@ private theorem card_toFinset_le_intersectionForm (hS : IsEmbeddedPseudoholomorp
 
 /-- **The only configuration through many points of an embedded curve.** On a closed four-manifold
 oriented by an almost complex structure `J` tamed by a closed two-form, let `S` be an embedded
-pseudoholomorphic image and let more than `[S] · [S]` distinct points be given on `S`. Then the only
-configuration of embedded pseudoholomorphic images in the class `[S]` through the points is `S` with
-multiplicity one, for any compatibility relation. -/
+pseudoholomorphic image and let points be given on `S`, possibly with repetitions, more than
+`[S] · [S]` of them distinct. Then the only configuration of embedded pseudoholomorphic images in
+the class `[S]` through the points is `S` with multiplicity one, for any compatibility relation. -/
 theorem pointConfigurations_embeddedCurveClass_eq_singleton (hσ : SmoothTwoForm.Tames σ.val J)
-    (hS : IsEmbeddedPseudoholomorphicImage J S) (hy : Injective y) (hyS : ∀ i, y i ∈ S)
-    (hcard : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < Nat.card P)
+    (hS : IsEmbeddedPseudoholomorphicImage J S) (hyS : ∀ i, y i ∈ S)
+    (hcard : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < (range y).ncard)
     {r : Set X → Set X → Prop} :
     pointConfigurations r (embeddedCurveClass J) (fun T ↦ (toFinite {i | y i ∈ T}).toFinset)
       {T | IsEmbeddedPseudoholomorphicImage J T} (embeddedCurveClass J S) =
         {Finsupp.single S 1} := by
-  have := Fintype.ofFinite P
+  have := Fintype.ofFinite (range y)
   obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+  refine (pointConfigurations_eq_of_surjective
+    (pts' := fun T ↦ (toFinite {p : range y | p.val ∈ T}).toFinset)
+    rangeFactorization_surjective (by simp)).trans ?_
   exact pointConfigurations_eq_singleton (f := (BJ (embeddedCurveClass J S)).toAddMonoidHom)
-    hpos hS (by simpa using hyS) (by simpa [Nat.card_eq_fintype_card] using hcard)
-    fun T hT hTS ↦ card_toFinset_le_intersectionForm hS hy hyS hT hTS
+    hpos hS (by simpa using hyS)
+    (by rwa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq])
+    fun T hT hTS ↦ card_toFinset_le_intersectionForm hS Subtype.val_injective
+      (fun p ↦ range_subset_iff.2 hyS p.property) hT hTS
 
 variable [RiemannianBundle (fun y : X ↦ TangentSpace I y)]
   [IsContMDiffRiemannianBundle I ∞ E (fun y : X ↦ TangentSpace I y)]
 
 /-- **The count through many points of an embedded curve is the weight of the curve.** On a closed
-four-manifold oriented by an almost complex structure `J` tamed by a closed two-form, let more than
-`[S] · [S]` distinct points be given on an embedded pseudoholomorphic image `S`. Then Taubes's count
-of the class `[S]` through the points is the weight of `S` with multiplicity one. -/
+four-manifold oriented by an almost complex structure `J` tamed by a closed two-form, let points be
+given on an embedded pseudoholomorphic image `S`, possibly with repetitions, more than `[S] · [S]`
+of them distinct. Then Taubes's count of the class `[S]` through the points is the weight of `S`
+with multiplicity one. -/
 theorem taubesCount_embeddedCurveClass_eq_embeddedCurveWeight (hσ : SmoothTwoForm.Tames σ.val J)
-    (hS : IsEmbeddedPseudoholomorphicImage J S) (hy : Injective y) (hyS : ∀ i, y i ∈ S)
-    (hcard : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < Nat.card P) :
+    (hS : IsEmbeddedPseudoholomorphicImage J S) (hyS : ∀ i, y i ∈ S)
+    (hcard : BJ (embeddedCurveClass J S) (embeddedCurveClass J S) < (range y).ncard) :
     J.taubesCount hE y (embeddedCurveClass J S) =
       embeddedCurveWeight J hE BJ (fun T ↦ J.pointIncidenceSign hE y T) S 1 := by
-  have := Fintype.ofFinite P
+  have := Fintype.ofFinite (range y)
   obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
   rw [taubesCount_def]
+  refine (pointConfigurationCount_eq_of_surjective
+    (pts' := fun T ↦ (toFinite {p : range y | p.val ∈ T}).toFinset)
+    rangeFactorization_surjective (by simp)).trans ?_
   exact pointConfigurationCount_eq_of_lt_card (f := (BJ (embeddedCurveClass J S)).toAddMonoidHom)
-    hpos hS (by simpa using hyS) (by simpa [Nat.card_eq_fintype_card] using hcard)
-    fun T hT hTS ↦ card_toFinset_le_intersectionForm hS hy hyS hT hTS
+    hpos hS (by simpa using hyS)
+    (by rwa [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq])
+    fun T hT hTS ↦ card_toFinset_le_intersectionForm hS Subtype.val_injective
+      (fun p ↦ range_subset_iff.2 hyS p.property) hT hTS
 
 /-- **Taubes's count in the class of an embedded sphere is `1`.** On a closed four-manifold oriented
 by an almost complex structure `J` tamed by a closed two-form, let `C` be an embedded
@@ -159,7 +170,8 @@ theorem taubesCount_homologyClass_eq_one_of_genus_eq_zero (hσ : SmoothTwoForm.T
   have hT : range C.toFun ∉ squareZeroTorusImages J BJ := fun h ↦
     zero_ne_one (hg.symm.trans (C.range_mem_squareZeroTorusImages_iff.1 h).1)
   rw [← embeddedCurveClass_range, taubesCount_embeddedCurveClass_eq_embeddedCurveWeight hσ
-    C.isEmbeddedPseudoholomorphicImage hy hyC (by rw [embeddedCurveClass_range]; omega),
+    C.isEmbeddedPseudoholomorphicImage hyC
+      (by rw [embeddedCurveClass_range, ncard_range_of_injective hy]; omega),
     embeddedCurveWeight_one_of_notMem hT, pointIncidenceSign_def]
   choose x hx using hyC
   have hxy : (fun i : {i // y i ∈ range C.toFun} ↦ y i) = C.toFun ∘ fun i ↦ x i.val :=

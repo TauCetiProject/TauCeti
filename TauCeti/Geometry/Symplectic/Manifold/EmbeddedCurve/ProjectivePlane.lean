@@ -41,10 +41,12 @@ configuration space of `CP²`, for the actual embedded curves.
   embedded curve of class `L`, with multiplicity one
   (`TauCeti.ComplexProjectiveSpace.mem_embeddedCurveConfigurations_lineHomologyClass_iff`).
 * **Through two points.** An embedded curve of class `L` meeting a line in two distinct points is
-  that line (`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). So the
+  that line (`TauCeti.ComplexProjectiveSpace.range_eq_range_line_of_homologyClass_eq`). The
   only configuration in the class `L` through points of a line, two of them distinct, is that line
-  with multiplicity one (`TauCeti.ComplexProjectiveSpace.pointConfigurations_lineHomologyClass`),
-  and the weighted count through the points is the weight of the line, whatever the weights
+  with multiplicity one (`TauCeti.ComplexProjectiveSpace.pointConfigurations_lineHomologyClass`).
+  This is the case of a curve of square `1` in
+  `TauCeti.SmoothAlmostComplexStructure.pointConfigurations_embeddedCurveClass_eq_singleton`.
+  So the weighted count through the points is the weight of the line, whatever the weights
   (`TauCeti.ComplexProjectiveSpace.pointConfigurationCount_lineHomologyClass`,
   `TauCeti.ComplexProjectiveSpace.exists_pointConfigurationCount_lineHomologyClass_eq`).
 * **The count is `1`.** Taubes weights a curve of multiplicity one by its incidence sign through
@@ -224,23 +226,21 @@ theorem pointConfigurations_lineHomologyClass (hA : Injective A)
     pointConfigurations Disjoint (embeddedCurveClass J₂) pts
         {S | IsEmbeddedPseudoholomorphicImage J₂ S} (lineHomologyClass 1) =
       {Finsupp.single (range (line A hA)) 1} := by
-  ext l
-  simp only [mem_pointConfigurations, ← embeddedCurveConfigurations_def,
-    mem_embeddedCurveConfigurations_lineHomologyClass_iff, Set.mem_singleton_iff]
-  refine ⟨fun ⟨⟨S, hS, hcls, hl⟩, hcov⟩ ↦ ?_, fun hl ↦ ⟨⟨_, ?_, ?_, hl⟩, fun k ↦ ?_⟩⟩
-  · subst hl
-    -- Every point lies on the single image `S`.
-    have hmem (k : P) : y k ∈ S := by
-      obtain ⟨c, hc, hk⟩ := hcov k
-      rw [Finsupp.support_single _ one_ne_zero, Finset.mem_singleton] at hc
-      exact (hpts _ _).1 (hc ▸ hk)
-    obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-    rw [embeddedCurveClass_range, ← homologyClass_lineCurve_eq_lineHomologyClass hA] at hcls
-    rw [range_eq_range_line_of_homologyClass_eq C hA hcls hij (hmem i) (hmem j) (hy i) (hy j)]
-  · exact isEmbeddedPseudoholomorphicImage_range_line hA
-  · exact embeddedCurveClass_range_line_eq_lineHomologyClass hA
-  · refine ⟨range (line A hA), ?_, (hpts _ _).2 (hy k)⟩
-    simp [hl]
+  have hE : finrank ℝ (Fin 2 → ℂ) = 4 := by simp [Module.finrank_pi_fintype]
+  -- All the points lie on the line, so there are finitely many of them.
+  have : Finite P := .of_injective (fun k ↦ (⟨k, (hpts _ k).2 (hy k)⟩ : pts (range (line A hA))))
+    fun _ _ h ↦ congrArg Subtype.val h
+  obtain rfl : pts = fun S ↦ (toFinite {k | y k ∈ S}).toFinset :=
+    funext fun S ↦ Finset.ext fun k ↦ by simp [hpts]
+  rw [← embeddedCurveClass_range_line_eq_lineHomologyClass hA]
+  refine pointConfigurations_embeddedCurveClass_eq_singleton (hE := hE) tames_fubiniStudyClosedForm
+    (isEmbeddedPseudoholomorphicImage_range_line hA) hy ?_
+  -- The line has square `1`, and at least two of the points are distinct.
+  rw [embeddedCurveClass_range_line_eq_lineHomologyClass,
+    ← homologyClass_lineCurve_eq_lineHomologyClass hA,
+    EmbeddedPseudoholomorphicCurve.intersectionForm_homologyClass_self_eq_normalChernNumber,
+    normalChernNumber_lineCurve]
+  exact_mod_cast (one_lt_ncard (toFinite _)).2 ⟨_, mem_range_self i, _, mem_range_self j, hij⟩
 
 /-- **The weighted count of `CP²` in the line class through two points.** With the points and
 the incidence sets `pts` as in
