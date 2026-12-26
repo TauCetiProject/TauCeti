@@ -255,6 +255,7 @@ theorem PhaseSpace.position_vadd {z : T.PhaseSpace} (hz : z ∉ T.singularSet) {
 
 /-- **The billiard flow is reversible**: `J (t +ᵥ z) = (-t) +ᵥ J z` for the time reversal
 `J(x, v) = (x, -v)`. -/
+@[simp]
 theorem PhaseSpace.flip_vadd (t : ℝ) (z : T.PhaseSpace) :
     PhaseSpace.flip (t +ᵥ z) = -t +ᵥ PhaseSpace.flip z := by
   rw [vadd_eq_flow, vadd_eq_flow]
