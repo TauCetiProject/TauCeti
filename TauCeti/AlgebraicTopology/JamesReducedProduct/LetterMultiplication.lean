@@ -139,22 +139,22 @@ private theorem exists_singularHomologyπ_filtrationMulLetter_eq (r n : ℕ)
         (filtrationPair X x₀ r).singularHomologyπ (ModuleCat.of k k) n c := by
   cases r with
   | zero =>
-    -- multiplication by a letter is a homeomorphism to `J_1 X` from the compactly generated
-    -- product `J_0 X × X`
-    have hmul : IsHomeomorph (filtrationMulLetter X x₀ 0) := by
-      refine isHomeomorph_iff_isQuotientMap_injective.2
-        ⟨isQuotientMap_filtrationMulLetter h 0, fun z z' hz ↦ ?_⟩
-      have h₁ (z : filtrationProdLetter X x₀ 0) :
-          ((WithGeneratedByTopology.equiv z).1 : JamesReducedProduct X x₀) = 1 :=
-        congrArg Subtype.val
-          (Subsingleton.elim (WithGeneratedByTopology.equiv z).1 ⟨1, one_mem_filtration 0⟩)
-      replace hz := congrArg Subtype.val hz
-      rw [coe_filtrationMulLetter, coe_filtrationMulLetter, h₁, h₁, one_mul, one_mul,
-        letter_inj] at hz
-      exact WithGeneratedByTopology.equiv.injective
-        (Prod.ext (Subtype.ext ((h₁ z).trans (h₁ z').symm)) hz)
-    exact ⟨ContinuousMap.singularHomologyMap k n hmul.homeomorph.symm.toContinuousMap c,
-      congrArg _ (hmul.homeomorph.singularHomologyMap_apply_symm_apply c)⟩
+    -- the homeomorphism from the refinement of `X` to `J_1 X` factors through multiplication of the
+    -- empty word by a letter
+    let e := (isHomeomorph_filtrationLetter h).homeomorph
+    let s : C(WithGeneratedByTopology (fun K : CompHaus.{u} ↦ K) X, filtrationProdLetter X x₀ 0) :=
+      (ContinuousMap.prodMk (.const _ ⟨1, one_mem_filtration 0⟩)
+        (WithGeneratedByTopology.counit _ X)).toGeneratedBy _
+    have hs : (filtrationMulLetter X x₀ 0).comp s = filtrationLetter X x₀ := by
+      ext z
+      rw [ContinuousMap.comp_apply, coe_filtrationMulLetter, coe_filtrationLetter_eq_letter_counit,
+        ContinuousMap.equiv_toGeneratedBy_apply, ContinuousMap.prod_eval, ContinuousMap.const_apply,
+        one_mul]
+    refine ⟨ContinuousMap.singularHomologyMap k n s
+      (ContinuousMap.singularHomologyMap k n e.symm.toContinuousMap c), congrArg _ ?_⟩
+    rw [← ContinuousMap.singularHomologyMap_comp, hs]
+    -- the map underlying `e` is by definition `filtrationLetter X x₀`
+    exact e.singularHomologyMap_apply_symm_apply c
   | succ r =>
     let e : (filtrationProdLetterPair X x₀ r).prodLeft (.of PUnit.{u + 1}) ≅
         filtrationProdLetterPair X x₀ r :=

@@ -420,12 +420,12 @@ theorem isIso_singularHomologyMap_prodLeftMap
   have : QuasiIso (cubicalChainComplexMap k f) :=
     (quasiIso_iff _).2 fun n ↦ (quasiIsoAt_iff_isIso_homologyMap _ _).2
       ((isIso_homologyMap_cubicalChainComplexMap_iff k f n).2 (hf n))
-  have h := (HomotopyEquiv.mapBifunctor (curriedTensor (ModuleCat.{u} k)) (ComplexShape.down ℕ)
-    (.ofQuasiIsoOfProjective ((normalizedCubicalChainComplex k).map g))
-    (.ofQuasiIsoOfProjective (cubicalChainComplexMap k f))).quasiIso_hom
-  rw [HomotopyEquiv.mapBifunctor_hom, HomotopyEquiv.ofQuasiIsoOfProjective_hom,
-    HomotopyEquiv.ofQuasiIsoOfProjective_hom, ← tensorHom_eq_mapBifunctorMap] at h
-  exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 (h.quasiIsoAt n)
+  have h := HomotopyEquiv.quasiIsoAt_mapBifunctorMap (curriedTensor (ModuleCat.{u} k))
+    (ComplexShape.down ℕ) (.ofQuasiIsoOfProjective ((normalizedCubicalChainComplex k).map g))
+    (.ofQuasiIsoOfProjective (cubicalChainComplexMap k f)) n
+  rw [HomotopyEquiv.ofQuasiIsoOfProjective_hom, HomotopyEquiv.ofQuasiIsoOfProjective_hom,
+    ← tensorHom_eq_mapBifunctorMap] at h
+  exact (quasiIsoAt_iff_isIso_homologyMap _ _).1 h
 
 /-- **Products of homology isomorphisms in a range**, over a principal ideal domain: a product
 `g × f : X × (Y, B) ⟶ X' × (Y', B')` induces an isomorphism on `Hₘ₊₁` when, for all `p` and `q` with
