@@ -80,17 +80,23 @@ theorem restrictNatTrans_app_apply (f : Δ →* Δ') (h : η'.comp f = η) (X : 
 /-- The restriction along the identity is the identity transformation. -/
 @[simp]
 theorem restrictNatTrans_id :
-    restrictNatTrans P φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = 𝟙 _ :=
-  NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _
-    fun (c : CrossedCocycle ((φ X).comp η)) ↦ c.restrict_id
+    restrictNatTrans P φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = 𝟙 _ := by
+  refine NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
+  rw [NatTrans.id_app, ConcreteCategory.id_apply]
+  exact (restrictNatTrans_app_apply P φ hφ _ _ X c).trans (CrossedCocycle.restrict_id (α := φ X) c)
 
 /-- The restriction along a composite is the composite of the restrictions. -/
 theorem restrictNatTrans_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : Δ' →* Δ'')
     (h' : η''.comp g = η') :
     restrictNatTrans P φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
-      restrictNatTrans P φ hφ g h' ≫ restrictNatTrans P φ hφ f h :=
-  NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _
-    fun (c : CrossedCocycle ((φ X).comp η'')) ↦ (c.restrict_restrict g h' f h).symm
+      restrictNatTrans P φ hφ g h' ≫ restrictNatTrans P φ hφ f h := by
+  refine NatTrans.ext <| funext fun X ↦ ConcreteCategory.hom_ext _ _ fun c ↦ ?_
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply]
+  refine (restrictNatTrans_app_apply P φ hφ _ _ X c).trans ?_
+  refine (CrossedCocycle.restrict_restrict (α := φ X) c g h' f h).symm.trans (Eq.symm ?_)
+  exact (congrArg (fun d ↦ (restrictNatTrans P φ hφ f h).app X d)
+    (restrictNatTrans_app_apply P φ hφ g h' X c)).trans
+      (restrictNatTrans_app_apply P φ hφ f h X (CrossedCocycle.restrict (φ X) g h' c))
 
 variable {A A' A'' : C}
   (e : (crossedCocycleFunctor P (fun X ↦ (φ X).comp η)

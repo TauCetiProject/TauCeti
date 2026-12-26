@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.CrossedCocycle.Coaction
 public import TauCeti.GroupTheory.CrossedCocycle.Restriction.Corepresentable
+import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 
 /-!
 # Restriction of crossed cocycles and the gauge coaction
@@ -40,7 +41,7 @@ group, the morphism of coarse quotients is inflation of parameters.
 
 public section
 
-open CategoryTheory TensorProduct WithConv
+open CategoryTheory
 
 universe u v w a
 
@@ -74,34 +75,9 @@ theorem coact_restrictHom_apply (f : Δ →* Δ') (h : η'.comp f = η) (a : A) 
         (Comodule.coact (R := k) (C := H) a) := by
   let := (gaugeAction N φ hφ ν η e).toComoduleAlgebra
   let := (gaugeAction N φ hφ ν η' e').toComoduleAlgebra
-  -- Both coactions are the action of the universal point of `Spec H` on a universal point.
-  let S : CommAlgCat.{a} k := .of k (A' ⊗[k] H)
-  let g : WithConv (H →ₐ[k] S) := toConv Algebra.TensorProduct.includeRight
-  let c : CrossedCocycle ((φ S).comp η') :=
-    e'.homEquiv (CommAlgCat.ofHom Algebra.TensorProduct.includeLeft)
-  have hc : (e'.homEquiv (Y := S)).symm c = CommAlgCat.ofHom Algebra.TensorProduct.includeLeft :=
-    e'.homEquiv.symm_apply_apply _
-  have h₁ : restrictHom N φ hφ e e' f h ≫ CommAlgCat.ofHom Algebra.TensorProduct.includeLeft =
-      (e.homEquiv (Y := S)).symm (c.restrict (φ S) f h) := by
-    rw [← hc, restrictHom_comp_homEquiv_symm]
-  have h₂ : restrictHom N φ hφ e e' f h ≫
-      (e'.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c) =
-        (e.homEquiv (Y := S)).symm (((ν.app S).hom g)⁻¹ • c.restrict (φ S) f h) := by
-    rw [restrictHom_comp_homEquiv_symm, CrossedCocycle.restrict_smul]
-  have h₃ := gaugeAction_act_homEquiv_symm N φ hφ ν η' e' c g
-  rw [hc] at h₃
-  have h₄ := gaugeAction_act_homEquiv_symm N φ hφ ν η e (c.restrict (φ S) f h) g
-  rw [← h₁, ← h₂, CommAlgCat.hom_comp, CommAlgCat.hom_comp, ← h₃] at h₄
-  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra,
-    NaturalAction.coactAlgHom_def, NaturalAction.coactAlgHom_def]
-  refine (AlgHom.congr_fun h₄.symm a).trans ?_
-  rw [← AlgHom.comp_apply]
-  refine (AlgHom.congr_fun ?_ a).symm
-  refine ((gaugeAction N φ hφ ν η e).comp_act _ _ _).trans ?_
-  exact congrArg₂ ((gaugeAction N φ hφ ν η e).act)
-    (Algebra.TensorProduct.map_comp_includeLeft _ _)
-    (WithConv.ext <| (congrArg WithConv.ofConv (AlgHom.mapValue_apply _ _)).trans
-      (Algebra.TensorProduct.map_comp_includeRight _ _))
+  rw [NaturalAction.coact_toComoduleAlgebra, NaturalAction.coact_toComoduleAlgebra]
+  exact AlgHom.congr_fun (gaugeAction_coactAlgHom_comp N φ hφ e e'
+    (homEquiv_restrictHom_apply N φ hφ e e' f h) ν (DFunLike.congr_fun h)) a
 
 /-- The homomorphism of the algebras of coinvariants of the restriction of crossed cocycles along a
 homomorphism `f : Δ →* Δ'` over `Q`. -/
