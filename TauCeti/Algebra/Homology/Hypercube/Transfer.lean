@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.Contraction.Perturbation.Triangular
 public import TauCeti.Algebra.Homology.Hypercube.Hom
 import Mathlib.Data.Finset.Grade
 import TauCeti.Algebra.Module.LinearMap.BigOperators
+import TauCeti.Data.Finset.Card
 
 /-!
 # Transferring a hypercube of chain complexes along contractions of its vertices
@@ -254,10 +255,8 @@ theorem transferSeries_of_card_sdiff_eq_two {S T : Finset ι} (h2 : #(T \ S) = 2
   obtain ⟨hSU, hUT⟩ := mem_Ioo.1 hU
   have hcov : S ⋖ U := by
     refine Finset.covBy_iff_card_sdiff_eq_one.2 ⟨hSU.subset, ?_⟩
-    have h₁ := card_lt_card hSU
-    have h₂ := card_lt_card hUT
-    rw [card_sdiff_of_subset (hSU.trans hUT).subset] at h2
-    rw [card_sdiff_of_subset hSU.subset]
+    have h₁ := card_sdiff_lt_card_sdiff_of_ssubset_right hSU.subset hUT
+    have h₂ := card_pos.2 (sdiff_nonempty.2 (not_le_of_gt hSU))
     omega
   rw [H.transferSeries_of_covBy c hcov]
 
