@@ -33,8 +33,10 @@ free; over `F × F` the lattice `X F⟦X⟧ × F⟦X⟧` is the translate of the
 unit `(X, 1)`.
 
 On each coefficient ring this file uses Mathlib's `A⟦X⟧`-algebra structure on `A⸨X⸩`, the one
-making `A⸨X⸩` the localization of `A⟦X⟧` at the powers of `X`; between coefficient rings it uses
-the coefficientwise maps of `TauCeti.RingTheory.AffineGrassmannian.Lattice.Bounded.BaseChange`.
+making `A⸨X⸩` the localization of `A⟦X⟧` at the powers of `X`. Between coefficient rings it uses
+the coefficientwise algebra structures, Mathlib's on power series and
+`HahnSeries.coefficientAlgebra` on Laurent series, with the instances of
+`TauCeti.RingTheory.LaurentSeries.BaseChange`.
 
 ## Main declarations
 
@@ -55,9 +57,9 @@ open Matrix
 
 namespace TauCeti.ProjectiveLattice
 
-attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
-  instIsScalarTowerPowerSeriesLaurentSeries
-  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 variable {A : Type*} [CommRing A] {ι : Type*}
 

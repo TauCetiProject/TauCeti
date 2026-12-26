@@ -443,9 +443,9 @@ theorem negativeLoopSubgroupEquivBigCell_symm_smul_standard (Λ : bigCell A ι) 
 
 section BaseChange
 
-attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
-  instIsScalarTowerPowerSeriesLaurentSeries
-  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- Extension of the coefficient ring preserves the big cell. -/

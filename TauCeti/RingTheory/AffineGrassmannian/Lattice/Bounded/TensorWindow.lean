@@ -338,9 +338,9 @@ section BaseChange
 
 variable {B : Type u} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
-attribute [local instance] instAlgebraPowerSeries instAlgebraLaurentSeries
-  instIsScalarTowerPowerSeriesLaurentSeries
-  instIsLocalizationPowerSeriesAlgebraMapSubmonoidPowersXLaurentSeries
+attribute [local instance] HahnSeries.coefficientAlgebra
+  TauCeti.LaurentSeries.isScalarTower_powerSeries_baseChange
+  TauCeti.LaurentSeries.isLocalization_algebraMapSubmonoid_powers_X
 
 /-- **Naturality of the stable kernels.** The kernel of the base change of a bounded lattice
 along `A → B` is the kernel of the scalar extension of the quotient of its kernel over `A`. -/
