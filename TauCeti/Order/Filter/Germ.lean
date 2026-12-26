@@ -21,7 +21,8 @@ canonical map into germs is a local homomorphism, and constant germs of regular 
 regular.
 
 The file also gives the equality criterion for Mathlib's reduced product `Filter.Product`
-(`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`).
+(`Filter.productSetoid_apply`, `Filter.Product.coe_eq_coe`), and the analogous equivalence
+relation on families defined on a set of the filter (`Filter.partialSectionSetoid`).
 -/
 
 public section
@@ -125,5 +126,25 @@ the filter. This is no `simp` lemma: `simp` reaches the right side by `Quotient.
 theorem Product.coe_eq_coe {f g : ∀ a, ε a} :
     (f : l.Product ε) = (g : l.Product ε) ↔ ∀ᶠ a in l, f a = g a :=
   (Quotient.eq (r := l.productSetoid ε)).trans (productSetoid_apply l f g)
+
+/-- Agreement on a set of `l`, as an equivalence relation on the partial sections of `ε`, that is,
+on the families defined on a set belonging to `l`. -/
+def partialSectionSetoid (l : Filter α) (ε : α → Type*) :
+    Setoid (Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) where
+  r s t := ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩
+  iseqv :=
+    { refl := fun _ => Eventually.of_forall fun _ _ _ => rfl
+      symm := fun h => h.mono fun _ ha ht hs => (ha hs ht).symm
+      trans := fun {_ t _} h h' => by
+        filter_upwards [h, h', t.1.property] with a ha ha' ht hs hr
+        exact (ha hs ht).trans (ha' ht hr) }
+
+/-- Two partial sections are related exactly when they agree on a set of the filter. -/
+@[simp]
+theorem partialSectionSetoid_apply (l : Filter α)
+    (s t : Σ J : {J : Set α // J ∈ l}, ∀ a : J.val, ε a.val) :
+    l.partialSectionSetoid ε s t ↔
+      ∀ᶠ a in l, ∀ (hs : a ∈ s.1.val) (ht : a ∈ t.1.val), s.2 ⟨a, hs⟩ = t.2 ⟨a, ht⟩ :=
+  Iff.rfl
 
 end Filter

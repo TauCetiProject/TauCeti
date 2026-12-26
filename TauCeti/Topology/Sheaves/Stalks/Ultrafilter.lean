@@ -9,7 +9,7 @@ public import Mathlib.Topology.Compactification.StoneCech
 public import Mathlib.Topology.Sheaves.Functors
 public import Mathlib.Topology.Sheaves.SheafOfFunctions
 public import TauCeti.Topology.Sheaves.Stalks.DependentFunctions
-import TauCeti.Order.Filter.Germ
+public import TauCeti.Order.Filter.Germ
 import TauCeti.Topology.Compactification.StoneCech
 
 /-!
@@ -93,42 +93,22 @@ theorem germ_ultrafilterProductPresheaf_eq_germ_iff (U : Ultrafilter I)
   conv_rhs => rw [← U.comap_pure_nhds]
   exact germ_pushforward_toTypes_eq_germ_iff _ A (X := TopCat.discrete.obj I) U hV hW s t
 
-/-- Agreement on a set of `U`, as an equivalence relation on the partial sections of `A`, that is,
-on the families defined on a set belonging to `U`. -/
-def ultrafilterPartialSectionSetoid (U : Ultrafilter I) :
-    Setoid (Σ J : {J : Set I // J ∈ U}, ∀ i : J.val, A i.val) where
-  r s t := ∀ᶠ i in (U : Filter I), ∀ (hs : i ∈ s.1.val) (ht : i ∈ t.1.val),
-    s.2 ⟨i, hs⟩ = t.2 ⟨i, ht⟩
-  iseqv :=
-    { refl := fun _ => Eventually.of_forall fun _ _ _ => rfl
-      symm := fun h => h.mono fun _ hi ht hs => (hi hs ht).symm
-      trans := fun {_ t _} h h' => by
-        filter_upwards [h, h', t.1.property] with i hi hi' ht hs hr
-        exact (hi hs ht).trans (hi' ht hr) }
-
-/-- Two partial sections are related exactly when they agree on a set of `U`. -/
-@[simp]
-theorem ultrafilterPartialSectionSetoid_apply (U : Ultrafilter I)
-    (s t : Σ J : {J : Set I // J ∈ U}, ∀ i : J.val, A i.val) :
-    ultrafilterPartialSectionSetoid A U s t ↔
-      ∀ᶠ i in (U : Filter I), ∀ (hs : i ∈ s.1.val) (ht : i ∈ t.1.val),
-        s.2 ⟨i, hs⟩ = t.2 ⟨i, ht⟩ :=
-  Iff.rfl
-
 /-- The stalk of `ultrafilterProductPresheaf A` at the ultrafilter `U` is the quotient of the
 partial sections of `A` by agreement on a set of `U`. The factors may be empty. -/
 noncomputable def ultrafilterProductPresheafStalkEquivPartialSections (U : Ultrafilter I) :
     Presheaf.stalk (ultrafilterProductPresheaf A) U ≃
-      Quotient (ultrafilterPartialSectionSetoid A U) :=
+      Quotient ((U : Filter I).partialSectionSetoid A) :=
   (Equiv.ofBijective
-    (Quotient.lift (s := ultrafilterPartialSectionSetoid A U)
+    (Quotient.lift (s := (U : Filter I).partialSectionSetoid A)
       (fun s => Presheaf.germ (ultrafilterProductPresheaf A)
         ⟨{W | s.1.val ∈ W}, ultrafilter_isOpen_basic s.1.val⟩ U s.1.property
         (fun i => s.2 ⟨i.val, i.property⟩))
-      fun _ _ h => (germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).2 h)
+      fun _ _ h => (germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).2
+        ((partialSectionSetoid_apply _ _ _).1 h))
     ⟨by
       rintro ⟨s⟩ ⟨t⟩ h
-      exact Quotient.sound ((germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).1 h),
+      exact Quotient.sound ((partialSectionSetoid_apply _ _ _).2
+        ((germ_ultrafilterProductPresheaf_eq_germ_iff A U _ _ _ _).1 h)),
     fun z => by
       obtain ⟨V, hV, s, rfl⟩ := Presheaf.exists_germ_eq (ultrafilterProductPresheaf A) (x := U) z
       have hJ : {i : I | (pure i : Ultrafilter I) ∈ V} ∈ U := by
