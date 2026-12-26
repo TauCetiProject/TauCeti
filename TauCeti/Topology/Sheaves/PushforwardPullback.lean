@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Comma.Over.Basic
+public import TauCeti.Topology.Sheaves.Functors
 public import TauCeti.Topology.Sheaves.Stalks.Pullback
 
 /-!
@@ -13,11 +14,12 @@ public import TauCeti.Topology.Sheaves.Stalks.Pullback
 
 Let `F` be a sheaf on `Z` and let `g : Y ⟶ X` be a map of spaces over `Z`, with structure maps
 `h : Y ⟶ Z` and `f : X ⟶ Z`. A section of `f⁻¹ F` pulls back along `g` to a section of `h⁻¹ F`.
-This is the map of sheaves `f⁻¹ F ⟶ g_* h⁻¹ F` (`TopCat.Sheaf.pullbackToPushforward`). On germs it
-is the identity of the stalks of `F` (`TopCat.Sheaf.germ_pullbackToPushforward`).
+This is the map of sheaves `f⁻¹ F ⟶ g_* h⁻¹ F` of `TopCat.Sheaf.pullbackToPushforwardOfCompEq`. On
+germs it is the identity of the stalks of `F`
+(`TopCat.Sheaf.germ_pullbackToPushforwardOfCompEq_hom_app`).
 
-The direct images to `Z` of these maps make `f ↦ f_* f⁻¹ F` a contravariant functor on the spaces
-over `Z` (`TopCat.Sheaf.pushforwardPullback`).
+The direct images to `Z` of these maps (`TopCat.Sheaf.pushforwardPullbackMap`) make `f ↦ f_* f⁻¹ F`
+a contravariant functor on the spaces over `Z` (`TopCat.Sheaf.pushforwardPullback`).
 
 ## References
 
@@ -34,124 +36,143 @@ noncomputable section
 
 namespace TopCat.Sheaf
 
-variable (A : Type*) [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
+variable {A : Type*} [Category.{u} A] {FA : A → A → Type*} {CA : A → Type u}
 variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{u} A FA] [HasColimits A]
 variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
 variable [PreservesFilteredColimits (CategoryTheory.forget A)]
 variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
 variable {X Y Z : TopCat.{u}}
 
-/-- For a map `g : Y ⟶ X` of spaces over `Z`, with structure maps `h` and `f`, the map of sheaves
-`f⁻¹ F ⟶ g_* h⁻¹ F` that pulls sections back along `g`. It corresponds to the unit
-`F ⟶ h_* h⁻¹ F = f_* g_* h⁻¹ F`. -/
-def pullbackToPushforward (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z) (w : g ≫ f = h) (F : Z.Sheaf A) :
-    (pullback A f).obj F ⟶ (pushforward A g).obj ((pullback A h).obj F) :=
-  ((pullbackPushforwardAdjunction A f).homEquiv _ _).symm
-    ((pullbackPushforwardAdjunction A h).unit.app F ≫ eqToHom (by subst w; rfl))
-
-/-- The map `f⁻¹ F ⟶ g_* h⁻¹ F` corresponds to the unit of `h` under the adjunction between inverse
-and direct images along `f`. -/
-theorem unit_app_comp_pushforward_map_pullbackToPushforward (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z)
-    (w : g ≫ f = h) (F : Z.Sheaf A) :
-    (pullbackPushforwardAdjunction A f).unit.app F ≫
-        (pushforward A f).map (pullbackToPushforward A g f h w F) =
-      (pullbackPushforwardAdjunction A h).unit.app F ≫ eqToHom (by subst w; rfl) :=
-  ((pullbackPushforwardAdjunction A f).homEquiv_unit _ _ _).symm.trans
-    (Equiv.apply_symm_apply _ _)
-
 /-- If a section `s` of `f⁻¹ F` has the germ at `g y` that a section `σ` of `F` defines, then the
 pullback of `s` along `g` has the germ at `y` that `σ` defines. -/
-theorem germ_pullbackToPushforward (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z) (w : g ≫ f = h)
-    (F : Z.Sheaf A) {M : Opens X} (s : ToType (((pullback A f).obj F).presheaf.obj (op M))) {y : Y}
+theorem germ_pullbackToPushforwardOfCompEq_hom_app {g : Y ⟶ X} {f : X ⟶ Z} {h : Y ⟶ Z}
+    (w : g ≫ f = h) (F : Z.Sheaf A) {M : Opens X}
+    (s : ToType (((pullback A f).obj F).presheaf.obj (op M))) {y : Y}
     (hy : g y ∈ M) {W : Opens Z} (σ : ToType (F.presheaf.obj (op W))) (hf : f (g y) ∈ W)
     (hh : h y ∈ W)
     (hs : ((pullback A f).obj F).presheaf.germ M (g y) hy s =
       (stalkPullbackIso A f F (g y)).hom (F.presheaf.germ W (f (g y)) hf σ)) :
     ((pullback A h).obj F).presheaf.germ ((Opens.map g).obj M) y hy
-        ((pullbackToPushforward A g f h w F).hom.app (op M) s) =
+        ((pullbackToPushforwardOfCompEq w F).hom.app (op M) s) =
       (stalkPullbackIso A h F y).hom (F.presheaf.germ W (h y) hh σ) := by
   subst w
   -- the map that pullback of sections induces on stalks
   have key (N : Opens X) (hN : g y ∈ N) (t : ToType (((pullback A f).obj F).presheaf.obj (op N))) :
       ((pullback A (g ≫ f)).obj F).presheaf.germ ((Opens.map g).obj N) y hN
-          ((pullbackToPushforward A g f (g ≫ f) rfl F).hom.app (op N) t) =
+          ((pullbackToPushforwardOfCompEq rfl F).hom.app (op N) t) =
         (((pullback A (g ≫ f)).obj F).presheaf.stalkPushforward A g y)
-          ((stalkFunctor A (g y)).map (pullbackToPushforward A g f (g ≫ f) rfl F).hom
+          ((stalkFunctor A (g y)).map (pullbackToPushforwardOfCompEq rfl F).hom
             (((pullback A f).obj F).presheaf.germ N (g y) hN t)) := by
     rw [stalkFunctor_map_germ_apply]
     exact ((ConcreteCategory.comp_apply _ _ _).symm.trans (ConcreteCategory.congr_hom
       (stalkPushforward_germ A g ((pullback A (g ≫ f)).obj F).presheaf N y hN) _)).symm
-  have hu := ConcreteCategory.congr_hom (congrArg (fun a ↦ a.hom.app (op W))
-    ((unit_app_comp_pushforward_map_pullbackToPushforward A g f _ rfl F).trans
-      (Category.comp_id _))) σ
+  -- the restriction map in the characterization of `pullbackToPushforwardOfCompEq` is an identity
+  have hu := ConcreteCategory.congr_hom
+    ((unit_app_hom_app_comp_pullbackToPushforwardOfCompEq_hom_app (f := g) (g := f) rfl F W).trans
+      ((congrArg (_ ≫ ·) (CategoryTheory.Functor.map_id _ _)).trans (Category.comp_id _))) σ
   rw [key M hy, hs, ← pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply,
     ← pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply]
   exact (key _ hf _).symm.trans (congrArg _ ((ConcreteCategory.comp_apply _ _ _).symm.trans hu))
 
 /-- Two sections of `f⁻¹ F` have the same germ at `g y` if and only if their pullbacks along `g`
 have the same germ at `y`. -/
-theorem germ_pullbackToPushforward_eq_iff (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z) (w : g ≫ f = h)
-    (F : Z.Sheaf A) {M N : Opens X} (s : ToType (((pullback A f).obj F).presheaf.obj (op M)))
+theorem germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff {g : Y ⟶ X} {f : X ⟶ Z} {h : Y ⟶ Z}
+    (w : g ≫ f = h) (F : Z.Sheaf A) {M N : Opens X}
+    (s : ToType (((pullback A f).obj F).presheaf.obj (op M)))
     (t : ToType (((pullback A f).obj F).presheaf.obj (op N))) {y : Y} (hM : g y ∈ M)
     (hN : g y ∈ N) :
     ((pullback A h).obj F).presheaf.germ ((Opens.map g).obj M) y hM
-          ((pullbackToPushforward A g f h w F).hom.app (op M) s) =
+          ((pullbackToPushforwardOfCompEq w F).hom.app (op M) s) =
         ((pullback A h).obj F).presheaf.germ ((Opens.map g).obj N) y hN
-          ((pullbackToPushforward A g f h w F).hom.app (op N) t) ↔
+          ((pullbackToPushforwardOfCompEq w F).hom.app (op N) t) ↔
       ((pullback A f).obj F).presheaf.germ M (g y) hM s =
         ((pullback A f).obj F).presheaf.germ N (g y) hN t := by
   obtain ⟨V, hV, σ, hσ⟩ := exists_germ_pullback_eq A f F s hM
   obtain ⟨W, hW, τ, hτ⟩ := exists_germ_pullback_eq A f F t hN
   subst w
-  rw [germ_pullbackToPushforward A g f _ rfl F s hM σ hV hV hσ,
-    germ_pullbackToPushforward A g f _ rfl F t hN τ hW hW hτ, hσ, hτ,
+  rw [germ_pullbackToPushforwardOfCompEq_hom_app rfl F s hM σ hV hV hσ,
+    germ_pullbackToPushforwardOfCompEq_hom_app rfl F t hN τ hW hW hτ, hσ, hτ,
     (ConcreteCategory.injective_of_mono_of_preservesPullback
       (stalkPullbackIso A (g ≫ f) F y).hom).eq_iff,
     (ConcreteCategory.injective_of_mono_of_preservesPullback
       (stalkPullbackIso A f F (g y)).hom).eq_iff]
   rfl
 
-/-- Pullback of sections along a composite: first along `g`, then along `g'`. The statement
-compares germs, because the two sections live over opens that are only propositionally equal. -/
-theorem germ_pullbackToPushforward_comp {Y' : TopCat.{u}} (g' : Y' ⟶ Y) (g : Y ⟶ X) (k : Y' ⟶ X)
-    (hk : g' ≫ g = k) (f : X ⟶ Z) (h : Y ⟶ Z) (h' : Y' ⟶ Z) (w : g ≫ f = h) (w' : g' ≫ h = h')
-    (w'' : k ≫ f = h') (F : Z.Sheaf A) {M : Opens X}
+/-- Pullback of sections along a composite `k = g' ≫ g`: first along `g`, then along `g'`. This is
+`TopCat.Sheaf.pullbackToPushforwardOfCompEq_comp` on germs, which compare sections over opens that
+are only propositionally equal. -/
+theorem germ_pullbackToPushforwardOfCompEq_hom_app_comp {Y' : TopCat.{u}} {g' : Y' ⟶ Y} {g : Y ⟶ X}
+    {k : Y' ⟶ X} (hk : g' ≫ g = k) {f : X ⟶ Z} {h : Y ⟶ Z} {h' : Y' ⟶ Z} (w : g ≫ f = h)
+    (w' : g' ≫ h = h') (F : Z.Sheaf A) {M : Opens X}
     (s : ToType (((pullback A f).obj F).presheaf.obj (op M))) {y : Y'} (hy : g (g' y) ∈ M)
     (hy' : k y ∈ M) :
     ((pullback A h').obj F).presheaf.germ ((Opens.map g').obj ((Opens.map g).obj M)) y hy
-        ((pullbackToPushforward A g' h h' w' F).hom.app (op ((Opens.map g).obj M))
-          ((pullbackToPushforward A g f h w F).hom.app (op M) s)) =
+        ((pullbackToPushforwardOfCompEq w' F).hom.app (op ((Opens.map g).obj M))
+          ((pullbackToPushforwardOfCompEq w F).hom.app (op M) s)) =
       ((pullback A h').obj F).presheaf.germ ((Opens.map k).obj M) y hy'
-        ((pullbackToPushforward A k f h' w'' F).hom.app (op M) s) := by
-  subst hk w w'
-  obtain ⟨W, hW, σ, hσ⟩ := exists_germ_pullback_eq A f F s hy
-  rw [germ_pullbackToPushforward A (g' ≫ g) f _ w'' F s hy' σ hW hW hσ]
-  exact germ_pullbackToPushforward A g' _ _ rfl F _ hy σ hW hW
-    (germ_pullbackToPushforward A g f _ rfl F s hy σ hW hW hσ)
+        ((pullbackToPushforwardOfCompEq (f := k) (g := f)
+          (by rw [← hk, Category.assoc, w, w']) F).hom.app (op M) s) := by
+  subst hk
+  have hs := (ConcreteCategory.congr_hom (congrArg (fun φ ↦ φ.hom.app (op M))
+    (pullbackToPushforwardOfCompEq_comp w' w F)) s).trans (ConcreteCategory.comp_apply
+      ((pullbackToPushforwardOfCompEq w F).hom.app (op M))
+      ((pullbackToPushforwardOfCompEq w' F).hom.app (op ((Opens.map g).obj M))) s)
+  exact (congrArg (((pullback A h').obj F).presheaf.germ _ y hy) hs).symm
 
 /-- For a map `g : Y ⟶ X` of spaces over `Z`, with structure maps `h` and `f`, the map of sheaves
 `f_* f⁻¹ F ⟶ h_* h⁻¹ F` on `Z` that pulls sections back along `g`. -/
-def pushforwardPullbackMap (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z) (w : g ≫ f = h) (F : Z.Sheaf A) :
+def pushforwardPullbackMap {g : Y ⟶ X} {f : X ⟶ Z} {h : Y ⟶ Z} (w : g ≫ f = h) (F : Z.Sheaf A) :
     (pushforward A f).obj ((pullback A f).obj F) ⟶ (pushforward A h).obj ((pullback A h).obj F) :=
-  (pushforward A f).map (pullbackToPushforward A g f h w F) ≫ eqToHom (by subst w; rfl)
+  (pushforward A f).map (pullbackToPushforwardOfCompEq w F) ≫
+    eqToHom (pushforward_obj_of_eq_comp w.symm _).symm
+
+/-- For the structure map `g ≫ f`, the `eqToHom` in `TopCat.Sheaf.pushforwardPullbackMap` is an
+identity, because the direct image along `g ≫ f` is the composite of the direct images by
+definition. -/
+private theorem pushforwardPullbackMap_rfl (g : Y ⟶ X) (f : X ⟶ Z) (F : Z.Sheaf A) :
+    pushforwardPullbackMap (g := g) (f := f) rfl F =
+      (pushforward A f).map (pullbackToPushforwardOfCompEq (f := g) (g := f) rfl F) :=
+  Category.comp_id _
 
 /-- The germs of a section that `TopCat.Sheaf.pushforwardPullbackMap` pulls back are those of
-`TopCat.Sheaf.pullbackToPushforward`. -/
-theorem germ_pushforwardPullbackMap_app (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z) (w : g ≫ f = h)
+`TopCat.Sheaf.pullbackToPushforwardOfCompEq`. -/
+theorem germ_pushforwardPullbackMap_hom_app {g : Y ⟶ X} {f : X ⟶ Z} {h : Y ⟶ Z} (w : g ≫ f = h)
     (F : Z.Sheaf A) (V : Opens Z)
     (s : ToType (((pullback A f).obj F).presheaf.obj (op ((Opens.map f).obj V)))) {y : Y}
     (hy : h y ∈ V) (hy' : f (g y) ∈ V) :
     ((pullback A h).obj F).presheaf.germ ((Opens.map h).obj V) y hy
-        ((pushforwardPullbackMap A g f h w F).hom.app (op V) s) =
+        ((pushforwardPullbackMap w F).hom.app (op V) s) =
       ((pullback A h).obj F).presheaf.germ ((Opens.map g).obj ((Opens.map f).obj V)) y hy'
-        ((pullbackToPushforward A g f h w F).hom.app (op ((Opens.map f).obj V)) s) := by
+        ((pullbackToPushforwardOfCompEq w F).hom.app (op ((Opens.map f).obj V)) s) := by
   subst w
-  have h : pushforwardPullbackMap A g f (g ≫ f) rfl F =
-      (pushforward A f).map (pullbackToPushforward A g f (g ≫ f) rfl F) := Category.comp_id _
-  rw [h]
+  rw [pushforwardPullbackMap_rfl]
   -- the components over `V` of the direct image of a map are its components over `f⁻¹ V`, and
   -- `(g ≫ f)⁻¹ V` is `g⁻¹ (f⁻¹ V)`, both by definition of `Opens.map`
   rfl
+
+/-- `TopCat.Sheaf.pushforwardPullbackMap` for the identity is the identity. -/
+@[simp]
+theorem pushforwardPullbackMap_id (f : X ⟶ Z) (F : Z.Sheaf A) :
+    pushforwardPullbackMap (Category.id_comp f) F = 𝟙 _ := by
+  rw [pushforwardPullbackMap, pullbackToPushforwardOfCompEq_id]
+  -- the direct image along the identity is the identity functor by definition, so that the
+  -- `eqToHom` is an identity
+  exact (Category.comp_id _).trans ((pushforward A f).map_id _)
+
+/-- `TopCat.Sheaf.pushforwardPullbackMap` is compatible with composition: pullback of sections along
+`g' ≫ g` is pullback along `g`, followed by pullback along `g'`. -/
+theorem pushforwardPullbackMap_comp {Y' : TopCat.{u}} {g' : Y' ⟶ Y} {g : Y ⟶ X} {f : X ⟶ Z}
+    {h : Y ⟶ Z} {h' : Y' ⟶ Z} (w : g ≫ f = h) (w' : g' ≫ h = h') (F : Z.Sheaf A) :
+    pushforwardPullbackMap (g := g' ≫ g) (by rw [Category.assoc, w, w']) F =
+      pushforwardPullbackMap w F ≫ pushforwardPullbackMap w' F := by
+  subst w w'
+  -- as in `pushforwardPullbackMap_rfl`, the `eqToHom` for `g' ≫ g` is an identity by definition
+  have h : pushforwardPullbackMap (g := g' ≫ g) (f := f) (h := g' ≫ g ≫ f)
+      (Category.assoc _ _ _) F = (pushforward A f).map (pullbackToPushforwardOfCompEq
+        (f := g' ≫ g) (g := f) (h := g' ≫ g ≫ f) (Category.assoc _ _ _) F) := Category.comp_id _
+  rw [h, pushforwardPullbackMap_rfl, pushforwardPullbackMap_rfl]
+  exact (congrArg (fun φ ↦ (pushforward A f).map φ) (pullbackToPushforwardOfCompEq_comp
+    (f₁ := g') (f₂ := g) (g := f) rfl rfl F)).trans ((pushforward A f).map_comp _ _)
 
 /-- The contravariant functor `f ↦ f_* f⁻¹ F` from spaces over `Z` to sheaves on `Z`. A map over
 `Z` acts by pullback of sections. -/
@@ -159,34 +180,8 @@ theorem germ_pushforwardPullbackMap_app (g : Y ⟶ X) (f : X ⟶ Z) (h : Y ⟶ Z
 @[expose, simps]
 def pushforwardPullback (F : Z.Sheaf A) : (Over Z)ᵒᵖ ⥤ Z.Sheaf A where
   obj T := (pushforward A T.unop.hom).obj ((pullback A T.unop.hom).obj F)
-  map {S T} φ := pushforwardPullbackMap A φ.unop.left S.unop.hom T.unop.hom (Over.w φ.unop) F
-  map_id S := by
-    refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun V ↦ ConcreteCategory.hom_ext _ _
-      fun s ↦ section_ext ((pullback A S.unop.hom).obj F) _ _ _ fun y hy ↦ ?_))
-    obtain ⟨W, hW, σ, hσ⟩ := exists_germ_pullback_eq A S.unop.hom F s hy
-    refine (germ_pushforwardPullbackMap_app A (𝟙 S.unop.left) _ _ _ F V.unop s hy hy).trans
-      ((germ_pullbackToPushforward A (𝟙 S.unop.left) _ _ _ F s hy σ hW hW hσ).trans
-        (hσ.symm.trans ?_))
-    exact congrArg _ (ConcreteCategory.id_apply _).symm
-  map_comp {S T R} φ ψ := by
-    refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun V ↦ ConcreteCategory.hom_ext _ _
-      fun s ↦ section_ext ((pullback A R.unop.hom).obj F) _ _ _ fun y hy ↦ ?_))
-    have hT : T.unop.hom (ψ.unop.left y) ∈ V.unop := by
-      rw [← ConcreteCategory.comp_apply, Over.w]; exact hy
-    have hS : S.unop.hom (φ.unop.left (ψ.unop.left y)) ∈ V.unop := by
-      rw [← ConcreteCategory.comp_apply, Over.w]; exact hT
-    obtain ⟨W, hW, σ, hσ⟩ := exists_germ_pullback_eq A S.unop.hom F s hS
-    have hWT : T.unop.hom (ψ.unop.left y) ∈ W := by
-      rw [← Over.w φ.unop]; exact hW
-    have hWR : R.unop.hom y ∈ W := by
-      rw [← Over.w ψ.unop]; exact hWT
-    refine (germ_pushforwardPullbackMap_app A (ψ.unop.left ≫ φ.unop.left) _ _ _ F V.unop s hy
-      hS).trans ((germ_pullbackToPushforward A (ψ.unop.left ≫ φ.unop.left) _ _ _ F s hS σ hW hWR
-        hσ).trans ?_)
-    refine Eq.trans ?_ (congrArg _ (ConcreteCategory.comp_apply _ _ _).symm)
-    refine ((germ_pushforwardPullbackMap_app A ψ.unop.left _ _ _ F V.unop _ hy hT).trans
-      (germ_pullbackToPushforward A ψ.unop.left _ _ _ F _ hT σ hWT hWR ?_)).symm
-    exact (germ_pushforwardPullbackMap_app A φ.unop.left _ _ _ F V.unop s hT hS).trans
-      (germ_pullbackToPushforward A φ.unop.left _ _ _ F s hS σ hW hWT hσ)
+  map φ := pushforwardPullbackMap (Over.w φ.unop) F
+  map_id S := pushforwardPullbackMap_id S.unop.hom F
+  map_comp φ ψ := pushforwardPullbackMap_comp (Over.w φ.unop) (Over.w ψ.unop) F
 
 end TopCat.Sheaf

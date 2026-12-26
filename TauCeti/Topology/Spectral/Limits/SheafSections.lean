@@ -52,13 +52,13 @@ variable {J : Type u} [SmallCategory J] {D : J ⥤ TopCat.{u}} {c : Cone D} {i :
 private abbrev mapLimit (k : Over i) :
     (pullback A (D.map k.hom)).obj F ⟶
       (pushforward A (c.π.app k.left)).obj ((pullback A (c.π.app i)).obj F) :=
-  pullbackToPushforward A (c.π.app k.left) (D.map k.hom) (c.π.app i) (c.w k.hom) F
+  pullbackToPushforwardOfCompEq (f := c.π.app k.left) (g := D.map k.hom) (c.w k.hom) F
 
 /-- Pullback of sections from the stage `k` to the stage `l`. -/
 private abbrev mapStage {k l : Over i} (a : l ⟶ k) :
     (pullback A (D.map k.hom)).obj F ⟶
       (pushforward A (D.map a.left)).obj ((pullback A (D.map l.hom)).obj F) :=
-  pullbackToPushforward A (D.map a.left) (D.map k.hom) (D.map l.hom)
+  pullbackToPushforwardOfCompEq (f := D.map a.left) (g := D.map k.hom)
     (by rw [← D.map_comp, Over.w]) F
 
 /-- The section `t` over the open `M` of the stage `k` induces the section `s` of the limit. -/
@@ -82,10 +82,6 @@ private def IsInducedOn {V : Opens (D.obj i)}
     IsCompact (M : Set (D.obj k.left)) ∧ M ≤ (Opens.map (D.map k.hom)).obj V ∧
       Induces A F s k M t ∧ K ⊆ c.π.app k.left ⁻¹' M
 
-private theorem w_apply {k l : Over i} (a : l ⟶ k) (x : c.pt) :
-    D.map a.left (c.π.app l.left x) = c.π.app k.left x := by
-  rw [← ConcreteCategory.comp_apply, c.w]
-
 private theorem Induces.toStage {V : Opens (D.obj i)}
     {s : ToType (((pullback A (c.π.app i)).obj F).presheaf.obj
       (op ((Opens.map (c.π.app i)).obj V)))}
@@ -94,8 +90,8 @@ private theorem Induces.toStage {V : Opens (D.obj i)}
     (h : Induces A F s k M t) :
     Induces A F s l ((Opens.map (D.map a.left)).obj M) ((mapStage A F a).hom.app (op M) t) := by
   intro x hx hV
-  have hx' : c.π.app k.left x ∈ M := by rw [← w_apply a x]; exact hx
-  exact (germ_pullbackToPushforward_comp A _ _ _ (c.w a.left) _ _ _ _ _ _ F t hx hx').trans
+  have hx' : c.π.app k.left x ∈ M := by rw [← c.w_apply a.left x]; exact hx
+  exact (germ_pullbackToPushforwardOfCompEq_hom_app_comp (c.w a.left) _ _ F t hx hx').trans
     (h x hx' hV)
 
 variable [IsCofiltered J] [∀ j, SpectralSpace (D.obj j)]
@@ -148,8 +144,8 @@ private theorem Induces.exists_sup {V : Opens (D.obj i)}
       Induces A F s l _ r := by
   obtain ⟨l, a, hla⟩ := exists_stage_germ_eq A F hD hc hM hN t t' fun x hs ht ↦ by
     have hV : c.π.app i x ∈ V := by
-      rw [← c.w k.hom]; exact hMV hs
-    exact (germ_pullbackToPushforward_eq_iff A _ _ _ (c.w k.hom) F t t' hs ht).1
+      rw [← c.w_apply k.hom x]; exact hMV hs
+    exact (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff (c.w k.hom) F t t' hs ht).1
       ((h x hs hV).trans (h' x ht hV).symm)
   let U₀ : Bool → Opens (D.obj k.left) := fun b ↦ b.rec N M
   let r₀ : ∀ b, ToType (((pullback A (D.map k.hom)).obj F).presheaf.obj (op (U₀ b))) :=
@@ -170,7 +166,7 @@ private theorem Induces.exists_sup {V : Opens (D.obj i)}
   have hcomp (b b' : Bool) (y : D.obj l.left) (hb : y ∈ U b) (hb' : y ∈ U b') :
       ((pullback A (D.map l.hom)).obj F).presheaf.germ _ y hb (r b) =
         ((pullback A (D.map l.hom)).obj F).presheaf.germ _ y hb' (r b') :=
-    (germ_pullbackToPushforward_eq_iff A _ _ _ _ F (r₀ b) (r₀ b') hb hb').2
+    (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F (r₀ b) (r₀ b') hb hb').2
       (hcomp₀ b b' y hb hb')
   have hle : ∀ b, U b ≤ (Opens.map (D.map a.left)).obj M ⊔ (Opens.map (D.map a.left)).obj N
     | true => le_sup_left
@@ -182,7 +178,8 @@ private theorem Induces.exists_sup {V : Opens (D.obj i)}
         exact hcomp b b' y hy.1 hy.2
   refine ⟨l, a, q, fun x hx hV ↦ ?_⟩
   obtain ⟨b, hb⟩ : ∃ b, c.π.app l.left x ∈ U b := hx.elim (⟨true, ·⟩) (⟨false, ·⟩)
-  refine ((germ_pullbackToPushforward_eq_iff A _ _ _ _ F q (r b) hx hb).2 ?_).trans (hr b x hb hV)
+  refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F q (r b) hx hb).2 ?_).trans
+    (hr b x hb hV)
   rw [← hq b, germ_res_apply]
 
 private theorem IsInducedOn.union {V : Opens (D.obj i)}
@@ -209,10 +206,10 @@ private theorem IsInducedOn.union {V : Opens (D.obj i)}
   rintro x (hx | hx)
   · refine Or.inl ?_
     change D.map a.left (D.map b.left (c.π.app l.left x)) ∈ M
-    rw [w_apply, w_apply]; exact hle hx
+    rw [c.w_apply, c.w_apply]; exact hle hx
   · refine Or.inr ?_
     change D.map a'.left (D.map b.left (c.π.app l.left x)) ∈ M'
-    rw [w_apply, w_apply]; exact hle' hx
+    rw [c.w_apply, c.w_apply]; exact hle' hx
 
 /-- Every point of the inverse image of `V` has a neighbourhood that comes from a compact open of a
 stage on which a section induces `s`. -/
@@ -244,25 +241,21 @@ private theorem exists_induces_of_mem {V : Opens (D.obj i)}
   let t := ((pullback A (D.map k.hom)).obj F).presheaf.map (homOfLE inf_le_right :
     M ⟶ (Opens.map (D.map k.hom)).obj W).op
       (((pullbackPushforwardAdjunction A (D.map k.hom)).unit.app F).hom.app (op W) σ)
-  have hb (y : c.pt) : D.map b (c.π.app k.left y) = c.π.app j y := by
-    rw [← ConcreteCategory.comp_apply, c.w]
-  have hk (y : c.pt) : D.map k.hom (c.π.app k.left y) = c.π.app i y := by
-    rw [← ConcreteCategory.comp_apply, c.w]
   refine ⟨k, M, t, ?_, fun y hy ↦ (hWV hy.2).2, fun y hy hV ↦ ?_, ?_, ?_⟩
   · exact ((hD b).isCompact_preimage_of_isOpen hM₀ hM₀c).inter_of_isOpen
       ((hD k.hom).isCompact_preimage_of_isOpen W.isOpen hWc) (hM₀.preimage (hD b).continuous)
       (W.isOpen.preimage (hD k.hom).continuous)
-  · have hyN : y ∈ N := hM₀N (by rw [Set.mem_preimage, ← hb y]; exact hy.1)
-    have hyW : c.π.app i y ∈ W := by rw [← hk y]; exact hy.2
-    refine (germ_pullbackToPushforward A _ _ _ _ F t hy σ hy.2 hyW ?_).trans ?_
+  · have hyN : y ∈ N := hM₀N (by rw [Set.mem_preimage, ← c.w_apply b y]; exact hy.1)
+    have hyW : c.π.app i y ∈ W := by rw [← c.w_apply k.hom y]; exact hy.2
+    refine (germ_pullbackToPushforwardOfCompEq_hom_app _ F t hy σ hy.2 hyW ?_).trans ?_
     · exact (germ_res_apply _ _ _ hy _).trans
         (pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply A (D.map k.hom) F W _ hy.2 σ)
     · exact (pullbackPushforwardAdjunction_unit_app_hom_app_germ_apply A (c.π.app i) F W y hyW
         σ).symm.trans (germ_ext _ N hyN iV iW hN).symm
   · change D.map b (c.π.app k.left x) ∈ M₀
-    rw [hb x]; exact hxM₀
+    rw [c.w_apply b x]; exact hxM₀
   · change D.map k.hom (c.π.app k.left x) ∈ W
-    rw [hk x]; exact hxW
+    rw [c.w_apply k.hom x]; exact hxW
 
 /-- Every section over the inverse image of a compact open `V` is induced by a section over the
 inverse image of `V` in a stage. -/
@@ -288,7 +281,7 @@ private theorem exists_induces {V : Opens (D.obj i)} (hV : IsCompact (V : Set (D
     (s := D.map k.hom ⁻¹' V) (t := M)
     (((hD k.hom).isCompact_preimage_of_isOpen V.isOpen hV).isConstructible
       (V.isOpen.preimage (hD k.hom).continuous)) (hM.isConstructible M.isOpen) fun x hx ↦ hle (by
-        rwa [Set.mem_preimage, Set.mem_preimage, ← ConcreteCategory.comp_apply, c.w] at hx)
+        rwa [Set.mem_preimage, Set.mem_preimage, c.w_apply k.hom x] at hx)
   let l : Over i := Over.mk (b ≫ k.hom)
   let a : l ⟶ k := Over.homMk b
   have hVM : (Opens.map (D.map l.hom)).obj V ≤ (Opens.map (D.map a.left)).obj M := fun y hy ↦
@@ -297,7 +290,7 @@ private theorem exists_induces {V : Opens (D.obj i)} (hV : IsCompact (V : Set (D
       rwa [D.map_comp, ConcreteCategory.comp_apply] at hy)
   refine ⟨l, ((pullback A (D.map l.hom)).obj F).presheaf.map (homOfLE hVM).op
     ((mapStage A F a).hom.app (op M) t), fun x hx hxV ↦ ?_⟩
-  refine ((germ_pullbackToPushforward_eq_iff A _ _ _ _ F _ _ hx (hVM hx)).2 ?_).trans
+  refine ((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F _ _ hx (hVM hx)).2 ?_).trans
     (ht.toStage A F a x (hVM hx) hxV)
   exact germ_res_apply _ _ _ hx _
 
@@ -307,7 +300,7 @@ and `V` a compact open subset of `D.obj i`. The sections over the inverse image 
 of the inverse image of `F` are the colimit over `j ⟶ i` of the sections over the inverse image of
 `V` in `D.obj j` of the inverse image of `F`. The maps are pullback of sections. -/
 def isColimitSectionsPullback (V : Opens (D.obj i)) (hV : IsCompact (V : Set (D.obj i))) :
-    IsColimit ((pushforwardPullback A F ⋙ Sheaf.forget A (D.obj i) ⋙
+    IsColimit ((pushforwardPullback F ⋙ Sheaf.forget A (D.obj i) ⋙
       (evaluation _ A).obj (op V)).mapCocone ((Over.conePost D i).obj c).op) := by
   have : ReflectsColimitsOfShape (Over i)ᵒᵖ (CategoryTheory.forget A) :=
     reflectsColimitsOfShape_of_reflectsIsomorphisms
@@ -316,23 +309,25 @@ def isColimitSectionsPullback (V : Opens (D.obj i)) (hV : IsCompact (V : Set (D.
   · obtain ⟨k, t, ht⟩ := exists_induces A F hD hc hV s
     refine ⟨op k, t, section_ext ((pullback A (c.π.app i)).obj F) _ _ _ fun x hx ↦ ?_⟩
     have hx' : D.map k.hom (c.π.app k.left x) ∈ V := by
-      rw [← ConcreteCategory.comp_apply, c.w]; exact hx
-    exact ((germ_pushforwardPullbackMap_app A _ _ _ _ F V t hx hx').trans (ht x hx' hx)).symm
+      rw [c.w_apply k.hom x]; exact hx
+    exact ((germ_pushforwardPullbackMap_hom_app _ F V t hx hx').trans (ht x hx' hx)).symm
   · have hcpt : IsCompact (((Opens.map (D.map k.unop.hom)).obj V : Opens _) :
         Set (D.obj k.unop.left)) := (hD k.unop.hom).isCompact_preimage_of_isOpen V.isOpen hV
     obtain ⟨l, a, hla⟩ := exists_stage_germ_eq A F hD hc (k := k.unop) hcpt hcpt t t'
       fun x hx _ ↦ by
         have hx' : c.π.app i x ∈ V := by
-          rw [← c.w k.unop.hom]; exact hx
-        refine (germ_pullbackToPushforward_eq_iff A _ _ _ (c.w k.unop.hom) F t t' hx hx).1 ?_
-        exact (germ_pushforwardPullbackMap_app A _ _ _ _ F V t hx' hx).symm.trans
+          rw [← c.w_apply k.unop.hom x]; exact hx
+        refine (germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff (c.w k.unop.hom) F t t' hx
+          hx).1 ?_
+        exact (germ_pushforwardPullbackMap_hom_app _ F V t hx' hx).symm.trans
           ((congrArg (((pullback A (c.π.app i)).obj F).presheaf.germ _ x hx') h).trans
-            (germ_pushforwardPullbackMap_app A _ _ _ _ F V t' hx' hx))
+            (germ_pushforwardPullbackMap_hom_app _ F V t' hx' hx))
     refine ⟨op l, a.op, section_ext ((pullback A (D.map l.hom)).obj F) _ _ _ fun y hy ↦ ?_⟩
     have hy' : D.map k.unop.hom (D.map a.left y) ∈ V := by
       rw [← ConcreteCategory.comp_apply, ← D.map_comp, Over.w]; exact hy
-    exact (germ_pushforwardPullbackMap_app A _ _ _ _ F V t hy hy').trans
-      (((germ_pullbackToPushforward_eq_iff A _ _ _ _ F t t' hy' hy').2 (hla y hy' hy')).trans
-        (germ_pushforwardPullbackMap_app A _ _ _ _ F V t' hy hy').symm)
+    exact (germ_pushforwardPullbackMap_hom_app _ F V t hy hy').trans
+      (((germ_pullbackToPushforwardOfCompEq_hom_app_eq_iff _ F t t' hy' hy').2
+        (hla y hy' hy')).trans
+        (germ_pushforwardPullbackMap_hom_app _ F V t' hy hy').symm)
 
 end TopCat.Sheaf
