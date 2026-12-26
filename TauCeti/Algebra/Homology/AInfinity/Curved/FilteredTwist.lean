@@ -134,27 +134,6 @@ theorem antitone : Antitone F :=
 theorem exists_mem (x : A) : ∃ c, x ∈ F c :=
   h.isEnergyFiltration.exists_mem x
 
-/-- The homogeneous pieces are closed. -/
-theorem isClosed_piece [IsTopologicalAddGroup A] [T1Space A] (p : ℤ) :
-    IsClosed (𝒜.grading.piece p : Set A) := by
-  -- The piece is where the projection to it agrees with the identity.
-  set π : A →+ A := AddMonoidHom.mk' (fun x ↦ (DirectSum.decompose 𝒜.grading.piece x p : A))
-    fun x y ↦ by rw [DirectSum.decompose_add, DirectSum.add_apply, Submodule.coe_add]
-  have hπx (x : A) : π x = (DirectSum.decompose 𝒜.grading.piece x p : A) :=
-    congr_fun (AddMonoidHom.mk'_apply ..) x
-  have hcont : Continuous π :=
-    h.isEnergyFiltration.continuous_of_forall_mem h.isEnergyFiltration π fun c x hx ↦ by
-      rw [hπx]
-      exact h.isHomogeneous c p hx
-  have hset : (𝒜.grading.piece p : Set A) = (fun x ↦ x - π x) ⁻¹' {0} := by
-    ext x
-    simp only [SetLike.mem_coe, Set.mem_preimage, Set.mem_singleton_iff, sub_eq_zero, hπx]
-    refine ⟨fun hx ↦ (DirectSum.decompose_of_mem_same _ hx).symm, fun hx ↦ ?_⟩
-    rw [hx]
-    exact (DirectSum.decompose 𝒜.grading.piece x p).property
-  rw [hset]
-  exact isClosed_singleton.preimage (continuous_id.sub hcont)
-
 /-! #### Energy of the Taylor map -/
 
 /-- **The Taylor map does not lower energy**: it sends the tensor words of energy at least `c`
@@ -310,13 +289,10 @@ theorem isHomogeneous_filteredTwistTaylor (hb : b ∈ 𝒜.grading.piece 1) :
       (𝒜.grading.shift 1).piece 1 := by
   rw [LinearMap.isHomogeneous_def]
   intro D w hw
-  rw [filteredTwistTaylor_apply, InternalGrading.shift_piece]
-  refine tsum_mem (h.isClosed_piece (D + 1 + 1)) fun t ↦ ?_
-  have hins := insertions_mem_gradedPiece
-    (by rwa [InternalGrading.shift_piece, zero_add] : b ∈ (𝒜.grading.shift 1).piece 0) t hw
-  rw [mul_zero, add_zero] at hins
-  simpa only [insertionTaylor_apply, InternalGrading.shift_piece] using
-    𝒜.isHomogeneous_taylor.map_mem hins
+  rw [filteredTwistTaylor_apply]
+  refine tsum_mem ?_ fun t ↦ (isHomogeneous_insertionTaylor hb t).map_mem hw
+  rw [InternalGrading.shift_piece]
+  exact h.isEnergyFiltration.isClosed_piece h.isHomogeneous _
 
 /-! ### The bar equation -/
 
@@ -380,20 +356,9 @@ positive energy, the graded coderivation of the coaugmented tensor coalgebra who
 the convergent deformed Taylor map, constant coefficient included, squares to zero. -/
 theorem gradedCoderiv_filteredTwistTaylor_comp_self (hb : b ∈ 𝒜.grading.piece 1) :
     gradedCoderiv (𝒜.grading.shift 1) (filteredTwistTaylor h hε hbε) 1 ∘ₗ
-      gradedCoderiv (𝒜.grading.shift 1) (filteredTwistTaylor h hε hbε) 1 = 0 := by
-  -- It is the curved bar coderivation of operations of degree `2 - n`, so it is odd, and its
-  -- square vanishes once the letter component of the square does.
-  have hm := AInfinity.isHomogeneous_curvedDesuspension
-    (isHomogeneous_filteredTwistTaylor h hε hbε hb)
-  rw [← AInfinity.curvedBarDifferential_curvedDesuspension]
-  refine ((AInfinity.isGradedCoderivation_curvedBarDifferential _ _).comp_self_eq_zero_iff
-    (LinearMap.ext fun w ↦ by
-      rw [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-        AInfinity.map_koszulTwist_curvedBarDifferential hm, add_neg_cancel,
-        LinearMap.zero_apply])).2
-    fun w ↦ ?_
-  rw [AInfinity.curvedBarDifferential_curvedDesuspension, letter_reducedProjection_gradedCoderiv,
-    filteredTwistTaylor_gradedCoderiv h hε hbε hb]
+      gradedCoderiv (𝒜.grading.shift 1) (filteredTwistTaylor h hε hbε) 1 = 0 :=
+  (gradedCoderiv_comp_self_eq_zero_iff (isHomogeneous_filteredTwistTaylor h hε hbε hb) odd_one).2
+    (LinearMap.ext (filteredTwistTaylor_gradedCoderiv h hε hbε hb))
 
 /-! ### The deformed algebra -/
 
