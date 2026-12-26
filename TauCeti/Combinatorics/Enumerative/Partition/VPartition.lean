@@ -59,8 +59,8 @@ Equivalently `∑ v(n) qⁿ = θ(q) P(q)²`, where `P` is the partition series a
 
 ## References
 
-* [R. P. Stanley, *Enumerative Combinatorics, Volume 1*][stanley2012], Section 2.5, equations
-  (2.26)--(2.29) and Proposition 2.5.1.
+* R. P. Stanley, *Enumerative Combinatorics*, Volume 1, second edition, Cambridge University Press,
+  2012, Section 2.5, (2.26)--(2.29) and Proposition 2.5.1.
 * F. C. Auluck, *On some new types of partitions associated with generalized Ferrers graphs*,
   Proc. Cambridge Philos. Soc. 47 (1951), 679--686.
 -/
