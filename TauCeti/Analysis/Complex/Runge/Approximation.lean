@@ -17,6 +17,7 @@ import TauCeti.Analysis.Complex.Runge.Basic
 import TauCeti.Analysis.Complex.Runge.SimpleFraction
 import TauCeti.Analysis.Normed.Module.FilledHull
 import TauCeti.Analysis.Normed.Module.FilledIn
+import TauCeti.Topology.FilledIn.Exhaustion
 import TauCeti.LinearAlgebra.Complex.Finrank
 
 /-!
@@ -150,7 +151,7 @@ theorem holomorphicHull_eq_fill {Ω K : Set ℂ}
   set Ktilde : Set ℂ := fillIn Ω K
   by_contra hzKt
   -- Step 1: Adjoin `z ∉ Ktilde` to the filled compact set `Ktilde`, preserving Runge's condition.
-  have hKt_cpt : IsCompact Ktilde := hK.fillIn hΩ
+  have hKt_cpt : IsCompact Ktilde := hK.fillIn (hΩ.sdiff hK.isClosed)
   have hRunge₁ : IsRungeCompactPair Ω (insert z Ktilde) :=
     isRungeCompactPair_iff.mpr ⟨hΩ, hKt_cpt.insert z,
       insert_subset_iff.mpr ⟨holomorphicHull_subset_left _ _ hz, fillIn_subset hKΩ⟩,
