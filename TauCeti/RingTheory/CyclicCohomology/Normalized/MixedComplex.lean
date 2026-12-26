@@ -43,6 +43,8 @@ extension by zero of the normalized Hochschild complex.
   `TauCeti.normalizedHochschildChains.mixedComplexMap_comp`: functoriality.
 * `mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply`: the composite
   `HH_n(A) → HC_n(A) → HH_{n+1}(A)` in Connes' `SBI` sequence is `homologyB`.
+* `TauCeti.normalizedHochschildChains.cyclicHomologyZeroIso_hom_homologyMap_cyclicMap_apply`:
+  naturality of `HC_0(A) ≅ HH_0(A)`.
 * `TauCeti.normalizedHochschildChains.isZero_mixedComplex_self_X`: the mixed complex of the ground
   ring over itself vanishes away from degree zero.
 
@@ -165,13 +167,14 @@ lemma chainMap_f_BFamily (f : A →ₐ[R] A') (a b : ℕ) :
   · rw [BFamily_of_ne _ _ _ _ h, BFamily_of_ne _ _ _ _ h, Limits.comp_zero, Limits.zero_comp]
 
 /-- The morphism of normalized Hochschild mixed complexes induced by an algebra homomorphism. -/
+@[no_expose]
 noncomputable def mixedComplexMap (f : A →ₐ[R] A') : mixedComplex R A ⟶ mixedComplex R A' :=
   MixedComplex.extendNatMap _ _ _ _ _ _ _ _ (chainMap f) (chainMap_f_BFamily f)
 
 /-- The `b`-chain map underlying `mixedComplexMap f` is the extension by zero of `chainMap f`. -/
 lemma mixedComplexMap_hom (f : A →ₐ[R] A') : (mixedComplexMap f).hom =
     HomologicalComplex.extendMap (chainMap f) ComplexShape.embeddingDownNatDownInt :=
-  rfl
+  MixedComplex.extendNatMap_hom ..
 
 /-- The identity homomorphism induces the identity of the normalized Hochschild mixed complex. -/
 @[simp]
@@ -184,7 +187,8 @@ lemma mixedComplexMap_id : mixedComplexMap (AlgHom.id R A) = 𝟙 (mixedComplex 
 lemma mixedComplexMap_comp (g : A' →ₐ[R] A'') (f : A →ₐ[R] A') :
     mixedComplexMap (g.comp f) = mixedComplexMap f ≫ mixedComplexMap g := by
   ext1
-  rw [mixedComplexMap_hom, chainMap_comp]
+  rw [MixedComplex.comp_hom, mixedComplexMap_hom, mixedComplexMap_hom, mixedComplexMap_hom,
+    chainMap_comp]
   exact HomologicalComplex.extendMap_comp _ _ _
 
 open ComplexShape in
@@ -192,6 +196,7 @@ variable (R A) in
 /-- In natural degrees, the `b`-homology of the normalized Hochschild mixed complex is normalized
 Hochschild homology. The integer degree `i` is a separate argument, so that it can be an expression
 such as `m - 1`. -/
+@[no_expose]
 noncomputable def mixedComplexHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
     (mixedComplex R A).complex.homology i ≅ (chainComplex R A).homology n :=
   (chainComplex R A).extendHomologyIso embeddingDownNatDownInt h
@@ -225,7 +230,7 @@ lemma mixedComplexHomologyIso_hom_homologyMap_apply (f : A →ₐ[R] A') (n : �
     (mixedComplexHomologyIso R A' n h).hom
         (HomologicalComplex.homologyMap (mixedComplexMap f).hom i x) =
       homologyMap f n ((mixedComplexHomologyIso R A n h).hom x) := by
-  rw [← hom_homologyMap_chainMap]
+  rw [← hom_homologyMap_chainMap, mixedComplexMap_hom]
   exact ConcreteCategory.congr_hom
     (HomologicalComplex.extendHomologyIso_hom_naturality (chainMap f) _ h) x
 
@@ -304,6 +309,7 @@ lemma isZero_mixedComplex_X_of_neg {i : ℤ} (hi : i < 0) :
   (chainComplex R A).isZero_extend_embeddingDownNatDownInt_X hi
 
 /-- Cyclic homology in degree zero is Hochschild homology in degree zero. -/
+@[no_expose]
 noncomputable def cyclicHomologyZeroIso :
     (mixedComplex R A).cyclic.homology 0 ≅ (chainComplex R A).homology 0 :=
   have := (mixedComplex R A).isIso_homologyMap_toCyclic_zero fun _ ↦
@@ -317,6 +323,30 @@ lemma homologyMap_toCyclic_cyclicHomologyZeroIso_hom :
     HomologicalComplex.homologyMap (mixedComplex R A).toCyclic 0 ≫ (cyclicHomologyZeroIso R A).hom =
       (mixedComplexHomologyIso R A 0 rfl).hom := by
   simp [cyclicHomologyZeroIso]
+
+/-- The inverse of `cyclicHomologyZeroIso` is the map `I : HH_0(A) ⟶ HC_0(A)`, read through
+`mixedComplexHomologyIso`. -/
+@[simp]
+lemma cyclicHomologyZeroIso_inv :
+    (cyclicHomologyZeroIso R A).inv = (mixedComplexHomologyIso R A 0 rfl).inv ≫
+      HomologicalComplex.homologyMap (mixedComplex R A).toCyclic 0 := by
+  rw [Iso.eq_inv_comp, ← homologyMap_toCyclic_cyclicHomologyZeroIso_hom, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+
+variable {R A} in
+/-- The isomorphism `HC_0(A) ≅ HH_0(A)` is natural. -/
+@[simp]
+lemma cyclicHomologyZeroIso_hom_homologyMap_cyclicMap_apply {A' : Type v} [Ring A'] [Algebra R A']
+    (f : A →ₐ[R] A') (x : (mixedComplex R A).cyclic.homology 0) :
+    (cyclicHomologyZeroIso R A').hom
+        (HomologicalComplex.homologyMap (MixedComplex.cyclicMap (mixedComplexMap f)) 0 x) =
+      homologyMap f 0 ((cyclicHomologyZeroIso R A).hom x) := by
+  obtain ⟨y, rfl⟩ := (cyclicHomologyZeroIso R A).toLinearEquiv.symm.surjective x
+  have h := ConcreteCategory.congr_hom
+    (congrArg (HomologicalComplex.homologyMap · 0) (MixedComplex.toCyclic_naturality
+      (mixedComplexMap f))) ((mixedComplexHomologyIso R A 0 rfl).inv y)
+  simp only [HomologicalComplex.homologyMap_comp, ConcreteCategory.comp_apply] at h
+  simp [← h]
 
 /-- The normalized Hochschild mixed complex of `R` over itself vanishes away from degree zero. -/
 lemma isZero_mixedComplex_self_X {i : ℤ} (hi : i ≠ 0) :

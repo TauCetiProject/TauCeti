@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
+import Mathlib.Algebra.Algebra.Rat
 import TauCeti.Algebra.Homology.MixedComplex.DegreeZero
-import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Naturality
+import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Cyclic
 import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.Polynomial
 
 /-!
@@ -78,6 +79,7 @@ private lemma isZero_cyclic_homology_polynomial_one :
   have hB : Function.Surjective (M.cyclicHomologyB 2) := fun y ↦ by
     let e := mixedComplexHomologyIso k k[X] 1 (i := 2 - 1) rfl
     let e₀ := mixedComplexHomologyIso k k[X] 0 (i := 2 - 2) rfl
+    let : Algebra ℚ≥0 k := .compHom k (algebraMap ℚ≥0 ℚ)
     obtain ⟨x, hx⟩ := homologyB_polynomial_surjective k (e.hom y)
     refine ⟨HomologicalComplex.homologyMap M.toCyclic (2 - 2) (e₀.inv x),
       e.toLinearEquiv.injective ?_⟩
@@ -107,13 +109,11 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
     N.epi_cyclicHomologyS (isZero_homology_mixedComplex_self k (by simp))
   have hI : IsIso (HomologicalComplex.homologyMap M.toCyclic (2 - 2)) :=
     M.isIso_homologyMap_toCyclic_zero fun _ ↦ isZero_mixedComplex_X_of_neg k k[X]
-  let eM := mixedComplexHomologyIso k k[X] 0 (i := 2 - 2) rfl
-  let eN := mixedComplexHomologyIso k k 0 (i := 2 - 2) rfl
   refine (ModuleCat.epi_iff_surjective _).2 fun x ↦ ?_
   obtain ⟨y, hy⟩ := (ModuleCat.epi_iff_surjective
     (HomologicalComplex.homologyMap M.toCyclic (2 - 2))).1 inferInstance (M.cyclicHomologyS 2 x)
   -- `S x` is the class of `y ∈ HH_0(k[X]) = k[X]`, which is a constant `c` because `B y = 0`
-  have hB : homologyB k k[X] 0 (eM.hom y) = 0 := by
+  have hB : homologyB k k[X] 0 ((mixedComplexHomologyIso k k[X] 0 (i := 2 - 2) rfl).hom y) = 0 := by
     refine (mixedComplexHomologyIso_hom_cyclicHomologyB_homologyMap_toCyclic_apply
       k k[X] 0 rfl rfl y).symm.trans ?_
     rw [hy]
@@ -121,21 +121,15 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
       (map_zero _)
   have := HasUniqueDiv.of_module_rat k
   obtain ⟨c, hc⟩ := (homologyB_polynomial_eq_zero_iff _).1 hB
-  obtain ⟨w, hw⟩ := (ModuleCat.epi_iff_surjective _).1 hSN
-    (HomologicalComplex.homologyMap N.toCyclic (2 - 2) (eN.inv ((hkrZeroEquiv k k).symm c)))
-  have hfy :
-      HomologicalComplex.homologyMap f.hom (2 - 2) (eN.inv ((hkrZeroEquiv k k).symm c)) = y := by
-    refine eM.toLinearEquiv.injective ((hkrZeroEquiv k k[X]).injective ?_)
-    refine (congrArg _ (mixedComplexHomologyIso_hom_homologyMap_apply _ 0 rfl _)).trans ?_
-    rw [Iso.inv_hom_id_apply, hkrZeroEquiv_homologyMap, LinearEquiv.apply_symm_apply]
-    exact hc.symm
-  refine ⟨w, (ModuleCat.mono_iff_injective _).1 hSM ?_⟩
-  have h₁ := ConcreteCategory.congr_hom (cyclicHomologyS_naturality f 2) w
-  have h₂ := ConcreteCategory.congr_hom
-    (congrArg (HomologicalComplex.homologyMap · (2 - 2)) (toCyclic_naturality f))
-    (eN.inv ((hkrZeroEquiv k k).symm c))
-  simp only [HomologicalComplex.homologyMap_comp, ConcreteCategory.comp_apply] at h₁ h₂
-  rw [← hy, ← h₁, hw, ← h₂, hfy]
+  obtain ⟨w, hw⟩ := (ModuleCat.epi_iff_surjective _).1 hSN ((cyclicHomologyZeroEquiv k k).symm c)
+  refine ⟨w, (ModuleCat.mono_iff_injective _).1 hSM ((cyclicHomologyZeroEquiv k k[X]).injective ?_)⟩
+  have h := ConcreteCategory.congr_hom (cyclicHomologyS_naturality f 2) w
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, hw] at h
+  -- both sides are the constant polynomial `c`
+  rw [← h, ← hy]
+  refine (cyclicHomologyZeroEquiv_homologyMap _ _).trans ?_
+  rw [LinearEquiv.apply_symm_apply]
+  exact hc.symm.trans (cyclicHomologyZeroEquiv_homologyMap_toCyclic k k[X] y).symm
 
 /-- `HC_i(k) → HC_i(k[X])` is surjective for `i = n + 1`, by induction along `S`. -/
 private lemma epi_homologyMap_cyclicMap_ofId (n : ℕ) (i : ℤ) (hi : i = n + 1) :

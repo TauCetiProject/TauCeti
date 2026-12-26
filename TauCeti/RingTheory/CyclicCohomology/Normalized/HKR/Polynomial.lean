@@ -79,12 +79,10 @@ theorem homologyB_polynomial_eq_zero_iff [HasUniqueDiv k] (x : (chainComplex k k
     polynomialEquiv_hkrOneEquiv_homologyB]
   exact ⟨fun h ↦ ⟨_, eq_C_of_derivative_eq_zero h⟩, fun ⟨c, hc⟩ ↦ by rw [hc, derivative_C]⟩
 
-variable [Algebra ℚ k]
-
-/-- If `k` contains `ℚ`, Connes' operator `HH_0(k[X]/k) → HH_1(k[X]/k)` is surjective, since every
-polynomial has an antiderivative. -/
-theorem homologyB_polynomial_surjective : Surjective (homologyB k k[X] 0) := fun y ↦ by
-  let : Algebra ℚ≥0 k := ((algebraMap ℚ k).comp (algebraMap ℚ≥0 ℚ)).toAlgebra
+/-- If `k` is a `ℚ≥0`-algebra, that is, if `k` contains `ℚ`, Connes' operator
+`HH_0(k[X]/k) → HH_1(k[X]/k)` is surjective, since every polynomial has an antiderivative. -/
+theorem homologyB_polynomial_surjective [Algebra ℚ≥0 k] :
+    Surjective (homologyB k k[X] 0) := fun y ↦ by
   obtain ⟨p, hp⟩ := derivative_surjective
     (KaehlerDifferential.polynomialEquiv k (hkrOneEquiv k k[X] y))
   refine ⟨(hkrZeroEquiv k k[X]).symm p, (hkrOneEquiv k k[X]).injective <|

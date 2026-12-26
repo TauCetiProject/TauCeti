@@ -181,6 +181,7 @@ theorem hkrZeroEquiv_antisymmetrizedClass (a₀ : A) (a : Fin 0 → A) :
     LinearEquiv.apply_symm_apply]
 
 /-- The inverse of `hkrZeroEquiv` sends `a₀` to the class of the zero-chain `a₀`. -/
+@[simp]
 theorem hkrZeroEquiv_symm_apply (a₀ : A) :
     (hkrZeroEquiv R A).symm a₀ = antisymmetrizedClass R A 0 a₀ Fin.elim0 := by
   rw [LinearEquiv.symm_apply_eq, hkrZeroEquiv_antisymmetrizedClass]

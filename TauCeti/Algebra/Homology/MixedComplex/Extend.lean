@@ -189,6 +189,7 @@ variable {K} {L : ChainComplex C ℕ} {BK} {BL : ∀ a b : ℕ, L.X a ⟶ L.X b}
 
 /-- A chain map between chain complexes indexed by `ℕ` which commutes with the operators `B`
 extends by zero to a morphism of mixed complexes. -/
+@[no_expose]
 noncomputable def extendNatMap (φ : K ⟶ L) (comm : ∀ a b, φ.f a ≫ BL a b = BK a b ≫ φ.f b) :
     extendNat K BK shape_BK BK_BK d_BK_add_BK_d BK_d_zero ⟶
       extendNat L BL shape_BL BL_BL d_BL_add_BL_d BL_d_zero where
@@ -208,7 +209,7 @@ noncomputable def extendNatMap (φ : K ⟶ L) (comm : ∀ a b, φ.f a ≫ BL a b
 lemma extendNatMap_hom (φ : K ⟶ L) (comm : ∀ a b, φ.f a ≫ BL a b = BK a b ≫ φ.f b) :
     (extendNatMap shape_BK BK_BK d_BK_add_BK_d BK_d_zero shape_BL BL_BL d_BL_add_BL_d BL_d_zero
       φ comm).hom = HomologicalComplex.extendMap φ e :=
-  rfl
+  (rfl)
 
 end Map
 
