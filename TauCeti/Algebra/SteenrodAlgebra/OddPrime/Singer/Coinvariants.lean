@@ -100,18 +100,6 @@ private theorem single_two_mul_add_one_mem_of_add_one_eq (n : ℕ) (m k : ℤ)
           augmentationIdeal p • (⊤ : Submodule (OddPrimeSteenrodAlgebra p) (SingerModule M)) :=
       Submodule.smul_mem_smul (reducedPower_mem_augmentationIdeal (pow_ne_zero _ hp.ne_zero))
         trivial
-    rw [reducedPower_smul_single_two_mul_add_one, sum_range_succ'] at hsq
-    -- The term of index `0` is a multiple of `x y^k ⊗ a` by an integer congruent to `m`.
-    have h₀ : Ring.choose (k - (p - 1) * p ^ n - (p - 1) * (0 : ℕ)) (p ^ n - p * 0) •
-        single (2 * (k - (p - 1) * p ^ n + (p - 1) * ((p ^ n : ℕ) - (0 : ℕ))) + 1)
-          ((reducedPower 0 : OddPrimeSteenrodAlgebra p) • a) =
-        Ring.choose ((p : ℤ) ^ n * (m - p + 1) - 1) (p ^ n) • single (2 * k + 1) a := by
-      rw [reducedPower_zero, one_smul, mul_zero, Nat.sub_zero,
-        show k - (p - 1) * p ^ n - (p - 1) * ((0 : ℕ) : ℤ) = (p : ℤ) ^ n * (m - p + 1) - 1 by
-          push_cast
-          linear_combination hk,
-        show 2 * (k - (p - 1) * p ^ n + (p - 1) * (((p ^ n : ℕ) : ℤ) - ((0 : ℕ) : ℤ))) + 1 =
-          2 * k + 1 by push_cast; ring]
     -- This integer is a unit in the Steenrod algebra.
     have hc : IsUnit ((Ring.choose ((p : ℤ) ^ n * (m - p + 1) - 1) (p ^ n) : ℤ) :
         OddPrimeSteenrodAlgebra p) := by
@@ -119,9 +107,17 @@ private theorem single_two_mul_add_one_mem_of_add_one_eq (n : ℕ) (m k : ℤ)
       refine IsUnit.map _ (Ne.isUnit ?_)
       rw [TauCeti.Ring.intCast_choose_pow_mul_sub_one]
       simpa using hm
-    rw [h₀, ← Int.cast_smul_eq_zsmul (OddPrimeSteenrodAlgebra p)] at hsq
-    refine (Submodule.smul_mem_iff_of_isUnit _ hc).1
-      ((add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 hsq)
+    rw [reducedPower_smul_single_two_mul_add_one, sum_range_succ', reducedPower_zero, one_smul,
+      add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)] at hsq
+    · -- The term of index `0` is a multiple of `x y^k ⊗ a` by an integer congruent to `m`.
+      refine (Submodule.smul_mem_iff_of_isUnit _ hc).1 ?_
+      rw [Int.cast_smul_eq_zsmul]
+      convert hsq using 3
+      · push_cast
+        linear_combination -hk
+      · congr 1
+        push_cast
+        ring
     -- In the term of index `j + 1`, the exponent plus one is less divisible by `p`.
     rw [mem_range] at hj
     obtain ⟨e, l, hl, hjl⟩ := Nat.exists_eq_pow_mul_and_not_dvd (n := j + 1) (by lia) p
@@ -138,9 +134,8 @@ private theorem single_two_mul_add_one_mem_of_add_one_eq (n : ℕ) (m k : ℤ)
       push_cast
       simpa [pow_succ] using hl'
     · have hj' : ((j + 1 : ℕ) : ℤ) = p ^ e * l := by exact_mod_cast hjl
-      rw [show k - (p - 1) * p ^ (e + t + 1) + (p - 1) * ((p ^ (e + t + 1) : ℕ) - ((j + 1 : ℕ) : ℤ))
-        + 1 = k + 1 - (p - 1) * ((j + 1 : ℕ) : ℤ) by push_cast; ring, hk, hj']
-      ring
+      push_cast at hk hj' ⊢
+      linear_combination hk - (p - 1) * hj'
 
 /-- **Decomposable elements of the Singer construction.** The elements `t_d ⊗ a` with `d ≠ -1`, that
 is, with `t_d ≠ x y⁻¹`, are decomposable. -/
@@ -167,9 +162,11 @@ private theorem single_neg_one_reducedPower_smul_mem {i : ℕ} (hi : i ≠ 0) (a
       trivial
   rw [reducedPower_smul_single_two_mul_add_one, Nat.mul_div_cancel_left i hp.pos, sum_range_succ,
     Nat.sub_self, Ring.choose_zero_right, one_smul,
-    show 2 * (-1 - ((p : ℤ) - 1) * (p - 1) * i + (p - 1) * ((p * i : ℕ) - i)) + 1 = -1 by
-      push_cast; ring] at hsq
-  refine (add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)).1 hsq
+    add_mem_cancel_left (sum_mem fun j hj ↦ zsmul_mem ?_ _)] at hsq
+  · -- The term of index `i` is `x y⁻¹ ⊗ P^i a`.
+    convert hsq using 3
+    push_cast
+    ring
   rw [mem_range] at hj
   refine single_mem_augmentationIdeal_smul_top ?_ _
   -- The exponent is `-1 + 2 (p - 1) (i - j)`, with `i > j`.
@@ -190,10 +187,9 @@ private theorem single_neg_one_bockstein_smul_mem (a : M) :
   rw [reducedPower_succ_smul_single_two_mul] at hsq
   -- All terms other than `x y⁻¹ ⊗ β a` are of the form `y^l ⊗ b`.
   have h := (add_mem_cancel_left (sum_mem fun j _ ↦ zsmul_mem (single_two_mul_mem _ _) _)).1 hsq
-  convert h using 1
-  rw [Nat.zero_div, zero_add, sum_range_one, Nat.cast_zero, mul_zero, sub_zero, Nat.zero_sub,
-    Ring.choose_zero_right, one_smul, reducedPower_zero, one_smul]
-  congr 2
+  simp only [Nat.zero_div, zero_add, sum_range_one, CharP.cast_eq_zero, Nat.zero_sub,
+    Ring.choose_zero_right, one_smul, reducedPower_zero] at h
+  convert h using 3
   push_cast
   ring
 
@@ -289,11 +285,9 @@ to `N` factors uniquely through the augmentation `R₊(M) → M`. -/
 theorem existsUnique_comp_augmentation_eq
     (hN : ∀ P : Submodule (OddPrimeSteenrodAlgebra p) N, P ≤ augmentationIdeal p • P → P = ⊥)
     (f : SingerModule M →ₗ[OddPrimeSteenrodAlgebra p] N) :
-    ∃! g : M →ₗ[OddPrimeSteenrodAlgebra p] N, g ∘ₗ augmentation p = f := by
-  rw [LinearMap.existsUnique_comp_eq_iff_ker_le f _ augmentation_surjective,
-    LinearMap.le_ker_iff_map]
-  refine hN _ ?_
-  rw [← Submodule.map_smul'', augmentationIdeal_smul_ker_augmentation]
+    ∃! g : M →ₗ[OddPrimeSteenrodAlgebra p] N, g ∘ₗ augmentation p = f :=
+  LinearMap.existsUnique_comp_eq_of_smul_ker_eq _ hN f _ augmentation_surjective
+    augmentationIdeal_smul_ker_augmentation
 
 /-- **Maps from the Singer construction to modules which are bounded below.** Let `N` be a graded
 module over the mod `p` Steenrod algebra, such that `β` raises degrees by one, `P^i` raises them by

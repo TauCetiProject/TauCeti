@@ -210,11 +210,9 @@ to `N` factors uniquely through the augmentation `R₊(M) → M`. -/
 theorem existsUnique_comp_augmentation_eq
     (hN : ∀ P : Submodule ModTwoSteenrodAlgebra N, P ≤ augmentationIdeal • P → P = ⊥)
     (f : SingerModule M →ₗ[ModTwoSteenrodAlgebra] N) :
-    ∃! g : M →ₗ[ModTwoSteenrodAlgebra] N, g ∘ₗ augmentation = f := by
-  rw [LinearMap.existsUnique_comp_eq_iff_ker_le f _ augmentation_surjective,
-    LinearMap.le_ker_iff_map]
-  refine hN _ ?_
-  rw [← Submodule.map_smul'', augmentationIdeal_smul_ker_augmentation]
+    ∃! g : M →ₗ[ModTwoSteenrodAlgebra] N, g ∘ₗ augmentation = f :=
+  LinearMap.existsUnique_comp_eq_of_smul_ker_eq _ hN f _ augmentation_surjective
+    augmentationIdeal_smul_ker_augmentation
 
 /-- **Maps from the Singer construction to modules which are bounded below.** Let `N` be a graded
 module over the mod 2 Steenrod algebra, such that `Sq^i` raises degrees by `i` and the grading
