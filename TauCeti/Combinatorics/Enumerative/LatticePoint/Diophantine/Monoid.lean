@@ -12,6 +12,8 @@ public import Mathlib.Data.Matrix.Block
 public import Mathlib.GroupTheory.Finiteness
 public import Mathlib.GroupTheory.Subgroup.Saturated
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+import TauCeti.Algebra.Group.Submonoid.Finiteness
+import TauCeti.Algebra.Group.Submonoid.NSMulSaturation
 import TauCeti.Algebra.Order.Monoid.MaximalSupport
 
 /-!
@@ -94,21 +96,15 @@ theorem add_mem_positiveSolutions {Φ : Matrix κ ι ℤ} {α β : ι → ℕ} (
 /-- The solution monoid is saturated: it contains a vector as soon as it contains a positive
 multiple of it. -/
 @[simp]
-theorem nsmulSaturated_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.NSMulSaturated := by
-  intro n α h
-  have h' : n • (Φ *ᵥ fun i => (α i : ℤ)) = 0 := by
-    rw [← mulVec_smul]
-    simpa [Pi.smul_def] using mem_solutionMonoid.1 h
-  exact (smul_eq_zero.1 h').imp_right mem_solutionMonoid.2
+theorem nsmulSaturated_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.NSMulSaturated :=
+  -- `E_Φ` is the preimage of the kernel of `Φ` under the inclusion of `ι → ℕ` into `ι → ℤ`.
+  (AddSubmonoid.ker_saturated Φ.mulVecLin.toAddMonoidHom).comap
+    ((Nat.castAddMonoidHom ℤ).compLeft ι)
 
 /-- **Gordan's lemma** for the solution monoid: it is finitely generated. -/
 theorem fg_solutionMonoid (Φ : Matrix κ ι ℤ) : Φ.solutionMonoid.FG := by
-  let f := Φ.mulVecLin.toAddMonoidHom.comp ((Nat.castAddMonoidHom ℤ).compLeft ι)
-  have h : Φ.solutionMonoid = f.eqLocusM 0 := by
-    ext α
-    have hα : (Nat.castAddMonoidHom ℤ).compLeft ι α = fun i => (α i : ℤ) := by ext; simp
-    simp [f, AddMonoidHom.mem_eqLocusM, hα]
-  exact h ▸ AddSubmonoid.fg_eqLocusM f 0
+  rw [solutionMonoid, ← AddMonoidHom.comap_bot']
+  exact AddSubmonoid.FG.bot.comap _
 
 /-- There is a positive solution exactly when no coordinate vanishes on all solutions. -/
 theorem positiveSolutions_nonempty_iff {Φ : Matrix κ ι ℤ} :

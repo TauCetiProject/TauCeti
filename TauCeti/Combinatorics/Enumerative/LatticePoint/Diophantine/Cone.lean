@@ -12,9 +12,12 @@ public import TauCeti.Combinatorics.Enumerative.LatticePoint.Diophantine.Monoid
 public import TauCeti.Geometry.Convex.Cone.LatticePoints
 public import TauCeti.Geometry.Toric.Algebraic.Cone.Basic
 import TauCeti.Algebra.Order.Monoid.MaximalSupport
-import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Polyhedron.Boundary
+import TauCeti.Analysis.Convex.Polyhedron.Extreme
+import TauCeti.Geometry.Convex.Cone.Face.Exposed
 import TauCeti.Geometry.Toric.Algebraic.Cone.RationalDuality
 import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -87,10 +90,10 @@ theorem mem_solutionCone {Φ : Matrix κ ι ℤ} {x : ι → ℝ} :
 /-- The real system `Φ x = 0` at a vector of natural numbers is the integer system. -/
 theorem map_intCast_mulVec_natCast_eq_zero_iff {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
     Φ.map (Int.cast : ℤ → ℝ) *ᵥ (fun i => (α i : ℝ)) = 0 ↔ α ∈ Φ.solutionMonoid := by
-  rw [mem_solutionMonoid, funext_iff, funext_iff]
-  refine forall_congr' fun k => ?_
-  rw [Pi.zero_apply, Pi.zero_apply, ← Int.cast_eq_zero (α := ℝ)]
-  simp [mulVec, dotProduct]
+  have h := map_intCast_mulVec (R := ℝ) Φ fun i => (α i : ℤ)
+  simp only [Int.cast_natCast] at h
+  rw [h, mem_solutionMonoid]
+  simp [funext_iff]
 
 /-- The natural solutions are the vectors of natural numbers in the solution cone. -/
 theorem natCast_mem_solutionCone_iff {Φ : Matrix κ ι ℤ} {α : ι → ℕ} :
@@ -106,9 +109,8 @@ private theorem intCast_compLeft_natCast_compLeft (α : ι → ℕ) :
   simp
 
 omit [Fintype ι] in
-private theorem support_natCast_comp (α : ι → ℕ) : support (fun i => (α i : ℝ)) = support α := by
-  ext
-  simp
+private theorem support_natCast_comp (α : ι → ℕ) : support (fun i => (α i : ℝ)) = support α :=
+  support_comp_eq _ Nat.cast_eq_zero α
 
 /-- The lattice points of the solution cone are the images of the natural solutions. -/
 theorem latticePoints_solutionCone (Φ : Matrix κ ι ℤ) :
@@ -133,29 +135,28 @@ theorem isToricCone_solutionCone [Finite κ] (Φ : Matrix κ ι ℤ) :
   classical
   have := Fintype.ofFinite κ
   have h := isIntegralLattice_intCast_compLeft ι
-  refine ⟨?_, fun x hx hx0 hx' => hx0 ?_⟩
-  · -- The cone is cut out by the coordinates and by the rows of `Φ` and of `-Φ`.
-    let c (i : ι) : (ι → ℤ) →+ ℤ := Pi.evalAddMonoidHom _ i
-    let r (k : κ) : (ι → ℤ) →+ ℤ := (Pi.evalAddMonoidHom _ k).comp Φ.mulVecLin.toAddMonoidHom
-    have hc (i : ι) (x : ι → ℝ) : h.realCharacter (c i) x = x i :=
-      (LinearMap.congr_fun (h.eq_realCharacter (φ := LinearMap.proj i) fun n => by simp [c]) x).symm
-    have hr (k : κ) (x : ι → ℝ) :
-        h.realCharacter (r k) x = (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k :=
-      (LinearMap.congr_fun (h.eq_realCharacter
-        (φ := LinearMap.proj k ∘ₗ (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin) fun n => by
-          simp [r, mulVec, dotProduct]) x).symm
-    let s : Finset ((ι → ℤ) →+ ℤ) :=
-      Finset.univ.image c ∪ (Finset.univ.image r ∪ Finset.univ.image fun k => -r k)
-    have hdual (x : ι → ℝ) :
-        x ∈ PointedCone.dual (LinearMap.id : Module.Dual ℝ (ι → ℝ) →ₗ[ℝ] Module.Dual ℝ (ι → ℝ))
-            (h.realCharacter '' (s : Set ((ι → ℤ) →+ ℤ))) ↔
-          (∀ i, 0 ≤ x i) ∧ ∀ k, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0 := by
-      simp [s, or_imp, forall_and, hc, hr]
-      grind
-    refine h.isLatticeRational_iff_exists_dual_image.2 ⟨s, ?_⟩
-    ext x
-    simp only [mem_solutionCone, hdual, Pi.le_def, funext_iff, Pi.zero_apply]
-  · exact le_antisymm (neg_nonneg.1 (mem_solutionCone.1 hx').1) (mem_solutionCone.1 hx).1
+  refine ⟨?_, ConvexCone.salient_nonneg.anti fun _ hx => (mem_solutionCone.1 hx).1⟩
+  -- The cone is cut out by the coordinates and by the rows of `Φ` and of `-Φ`.
+  let c (i : ι) : (ι → ℤ) →+ ℤ := Pi.evalAddMonoidHom _ i
+  let r (k : κ) : (ι → ℤ) →+ ℤ := (Pi.evalAddMonoidHom _ k).comp Φ.mulVecLin.toAddMonoidHom
+  have hc (i : ι) (x : ι → ℝ) : h.realCharacter (c i) x = x i :=
+    (LinearMap.congr_fun (h.eq_realCharacter (φ := LinearMap.proj i) fun n => by simp [c]) x).symm
+  have hr (k : κ) (x : ι → ℝ) :
+      h.realCharacter (r k) x = (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k :=
+    (LinearMap.congr_fun (h.eq_realCharacter
+      (φ := LinearMap.proj k ∘ₗ (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin) fun n =>
+        congrFun (map_intCast_mulVec Φ n) k) x).symm
+  let s : Finset ((ι → ℤ) →+ ℤ) :=
+    Finset.univ.image c ∪ (Finset.univ.image r ∪ Finset.univ.image fun k => -r k)
+  have hdual (x : ι → ℝ) :
+      x ∈ PointedCone.dual (LinearMap.id : Module.Dual ℝ (ι → ℝ) →ₗ[ℝ] Module.Dual ℝ (ι → ℝ))
+          (h.realCharacter '' (s : Set ((ι → ℤ) →+ ℤ))) ↔
+        (∀ i, 0 ≤ x i) ∧ ∀ k, (Φ.map (Int.cast : ℤ → ℝ) *ᵥ x) k = 0 := by
+    simp [s, or_imp, forall_and, hc, hr]
+    grind
+  refine h.isLatticeRational_iff_exists_dual_image.2 ⟨s, ?_⟩
+  ext x
+  simp only [mem_solutionCone, hdual, Pi.le_def, funext_iff, Pi.zero_apply]
 
 /-- A point `x` of the solution cone can be moved a little inside the cone in the direction of any
 solution of `Φ v = 0` that is nonnegative at the coordinates where `x` vanishes. -/
@@ -163,19 +164,12 @@ private theorem exists_pos_add_smul_mem {Φ : Matrix κ ι ℤ} {x v : ι → �
     (hx : x ∈ Φ.solutionCone) (hv : Φ.map (Int.cast : ℤ → ℝ) *ᵥ v = 0)
     (h : ∀ i, x i = 0 → 0 ≤ v i) : ∃ ε : ℝ, 0 < ε ∧ x + ε • v ∈ Φ.solutionCone := by
   have hx' := mem_solutionCone.1 hx
-  have key : ∀ᶠ ε : ℝ in nhdsWithin 0 (Set.Ioi 0), ∀ i, 0 ≤ x i + ε * v i := by
-    refine Filter.eventually_all.2 fun i => ?_
-    rcases (hx'.1 i).eq_or_lt with h0 | h0
-    · filter_upwards [self_mem_nhdsWithin] with ε hε
-      rw [← h0, Pi.zero_apply, zero_add]
-      exact mul_nonneg (le_of_lt hε) (h i h0.symm)
-    · have hcont : Filter.Tendsto (fun ε : ℝ => x i + ε * v i) (nhds 0) (nhds (x i)) := by
-        have : Continuous fun ε : ℝ => x i + ε * v i := by fun_prop
-        simpa using this.tendsto 0
-      exact ((hcont.eventually (lt_mem_nhds h0)).mono fun _ h => h.le).filter_mono
-        nhdsWithin_le_nhds
-  obtain ⟨ε, hε, hεpos⟩ := (key.and self_mem_nhdsWithin).exists
-  exact ⟨ε, hεpos, mem_solutionCone.2 ⟨hε, by rw [mulVec_add, mulVec_smul, hx'.2, hv]; simp⟩⟩
+  obtain ⟨ε, hε, hmem⟩ := TauCeti.exists_pos_forall_add_smul_mem_polyhedron
+    (f := fun i => LinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i) (c := 0)
+    (TauCeti.mem_polyhedron.2 hx'.1) v
+  refine ⟨ε, hε, mem_solutionCone.2 ⟨TauCeti.mem_polyhedron.1 (hmem ε (abs_of_pos hε).le
+    fun i hi => mul_nonneg hε.le (h i (TauCeti.mem_activeSet.1 hi))), ?_⟩⟩
+  rw [mulVec_add, mulVec_smul, hx'.2, hv, smul_zero, add_zero]
 
 /-! ### Dimension and relative interior -/
 
@@ -207,23 +201,22 @@ consists of the real solutions with all coordinates positive. -/
 theorem intrinsicInterior_solutionCone {Φ : Matrix κ ι ℤ} (h : Φ.positiveSolutions.Nonempty) :
     intrinsicInterior ℝ (Φ.solutionCone : Set (ι → ℝ)) =
       {x | x ∈ Φ.solutionCone ∧ ∀ i, 0 < x i} := by
+  -- The cone is the part of its affine span on which the functionals `x ↦ -x i` are nonpositive.
+  let g (i : ι) : (ι → ℝ) →ᴬ[ℝ] ℝ := (-ContinuousLinearMap.proj i).toContinuousAffineMap
+  have hg (i : ι) (x : ι → ℝ) : g i x = -x i := by simp [g]
+  have hP : (Φ.solutionCone : Set (ι → ℝ)) =
+      {x | x ∈ affineSpan ℝ (Φ.solutionCone : Set (ι → ℝ)) ∧ ∀ i, g i x ≤ 0} := by
+    simp only [hg, neg_nonpos]
+    exact Set.Subset.antisymm
+      (fun x hx => ⟨subset_affineSpan ℝ _ hx, (mem_solutionCone.1 hx).1⟩)
+      fun x hx => mem_solutionCone.2 ⟨hx.2, (span_solutionCone h).le (affineSpan_subset_span hx.1)⟩
+  obtain ⟨α, hα⟩ := h
+  have hαC := natCast_mem_solutionCone_iff.2 (mem_positiveSolutions.1 hα).1
   ext x
-  refine ⟨fun hx => ⟨intrinsicInterior_subset hx, fun i => ?_⟩, fun ⟨hx, hpos⟩ => ?_⟩
-  · obtain ⟨α, hα⟩ := h
-    refine ((mem_solutionCone.1 (intrinsicInterior_subset hx)).1 i).lt_of_ne' fun h0 => ?_
-    have := TauCeti.eq_zero_of_nonneg_of_mem_intrinsicInterior
-      (g := (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).toAffineMap)
-      (fun y hy => (mem_solutionCone.1 hy).1 i) hx h0
-      (natCast_mem_solutionCone_iff.2 (mem_positiveSolutions.1 hα).1)
-    exact ((mem_positiveSolutions.1 hα).2 i).ne' (by simpa using this)
-  · refine TauCeti.mem_intrinsicInterior_iff_eventually.2 ⟨subset_affineSpan ℝ _ hx, ?_⟩
-    have hopen : ∀ᶠ y : ι → ℝ in nhds x, ∀ i, 0 < y i :=
-      Filter.eventually_all.2 fun i =>
-        (continuous_apply i).continuousAt.eventually (lt_mem_nhds (hpos i))
-    filter_upwards [hopen] with y hy hyspan
-    refine mem_solutionCone.2 ⟨fun i => (hy i).le, ?_⟩
-    exact (Submodule.span_le (p := LinearMap.ker (Φ.map (Int.cast : ℤ → ℝ)).mulVecLin)).2
-      (fun x hx => (mem_solutionCone.1 hx).2) (affineSpan_subset_span hyspan)
+  rw [TauCeti.mem_intrinsicInterior_iff_forall_lt g hP]
+  simp only [hg, neg_lt_zero, SetLike.mem_coe, Set.mem_ofPred_eq]
+  exact and_congr_right fun _ => forall_congr' fun i =>
+    forall_prop_of_true ⟨_, hαC, Nat.cast_pos.2 ((mem_positiveSolutions.1 hα).2 i)⟩
 
 /-- If the system `Φ α = 0` has a positive solution, the vectors of natural numbers in the relative
 interior of its solution cone are the positive solutions. -/
@@ -250,11 +243,10 @@ def solutionConeFace (Φ : Matrix κ ι ℤ) (S : Set ι) : Φ.solutionCone.Face
   isFaceOf := by
     refine ⟨inf_le_left, fun {x y a} hx hy ha h =>
       mem_solutionCone_inf_pi.2 ⟨hx, fun i hi => ?_⟩⟩
-    have h0 : a * x i + y i = 0 := by simpa using (mem_solutionCone_inf_pi.1 h).2 i hi
-    have hxi := (mem_solutionCone.1 hx).1 i
-    have hyi := (mem_solutionCone.1 hy).1 i
-    have hax := ((add_eq_zero_iff_of_nonneg_left (mul_nonneg ha.le hxi) hyi).1 h0).1
-    exact (mul_eq_zero.1 hax).resolve_left ha.ne'
+    -- The coordinate `i` is nonnegative on the cone, so its zeros form a face.
+    have hface := PointedCone.isFaceOf_inf_ker (C := Φ.solutionCone)
+      (φ := LinearMap.proj i) fun z hz => (mem_solutionCone.1 hz).1 i
+    exact (hface.mem_of_smul_add_mem hx hy ha ⟨h.1, (mem_solutionCone_inf_pi.1 h).2 i hi⟩).2
 
 @[simp]
 theorem mem_solutionConeFace {Φ : Matrix κ ι ℤ} {S : Set ι} {x : ι → ℝ} :
