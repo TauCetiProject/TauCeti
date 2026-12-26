@@ -46,6 +46,10 @@ a fibre of `π_i`.
 * `Chow.cubicalCyclesDegen`: the degeneracy maps on cubical cycles.
 * `Chow.cubicalCyclesDegen_single`: the degeneracy of an integral generator is an integral
   generator.
+* `Chow.mem_range_cubicalCyclesDegen_iff`: the image of `σ_i` consists of the cycles whose points
+  are generic in their fibres under the projection.
+* `Chow.cubicalCyclesDegen_surjective_of_dim_le`: in the top dimension grading every cycle of
+  positive cube degree is degenerate.
 * `Chow.cubicalCyclesDegen_comp_cubicalCyclesDegen`: the cubical identity
   `σ_i σ_l = σ_{l'} σ_{i'}`, where `l'` is `i.succAbove l` and `i'` is `l.predAbove i`, in the
   indexing of `TauCeti.CubicalModule`.
@@ -212,6 +216,53 @@ lemma cubicalCyclesDegen_injective (i : Fin (n + 1)) :
   simpa only [cubicalCyclesDegen_apply_of_isFiberGenericPoint i _ hv,
     (cubeForget X i).apply_fiberι] using
     congr($(h).val ((cubeForget X i).fiberι x.val (genericPoint _)))
+
+/-- **The image of a degeneracy.** A cubical cycle is degenerate in the direction `i` exactly when
+its points are generic in their fibres under the projection forgetting the coordinate `i`. -/
+theorem mem_range_cubicalCyclesDegen_iff {i : Fin (n + 1)} {α : cubicalCycles X j (n + 1)} :
+    α ∈ (cubicalCyclesDegen j i).range ↔
+      ∀ v ∈ (α : AlgebraicCycle _ ℤ).support, (cubeForget X i).IsFiberGenericPoint v := by
+  let p := cubeForget X i
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨β, rfl⟩ v hv
+    by_contra hvg
+    exact hv (cubicalCyclesDegen_apply_of_not_isFiberGenericPoint i β hvg)
+  -- Restrict `α` along the map `s` sending a point to the generic point of its fibre.
+  let s (x : 𝔸(ULift.{u} (Fin n); X)) : 𝔸(ULift.{u} (Fin (n + 1)); X) := p.fiberι x (genericPoint _)
+  have hs (x) : p.IsFiberGenericPoint (s x) := p.isFiberGenericPoint_fiberι_genericPoint x
+  have hps (x) : p (s x) = x := p.apply_fiberι _ _
+  have hsp {y} (hy : p.IsFiberGenericPoint y) : s (p y) = y :=
+    (hy.eq_fiberι_genericPoint rfl).symm
+  let β := Function.locallyFinsupp.comap s (p.continuous_fiberι_genericPoint p.isOpenMap)
+    (Function.LeftInverse.injective hps) α.val
+  have hβ : β ∈ cubicalCycles X j n := mem_cubicalCycles_iff.mpr fun x hx ↦ by
+    have := (mem_admissibleCubePoints_succ_iff_of_isFiberGenericPoint (hs x)).mp
+      (mem_cubicalCycles_iff.mp α.property (by simpa [β] using hx))
+    rwa [hps] at this
+  refine ⟨⟨β, hβ⟩, cubicalCycles_ext fun ⟨y, _⟩ ↦ ?_⟩
+  by_cases hy : p.IsFiberGenericPoint y
+  · rw [cubicalCyclesDegen_apply_of_isFiberGenericPoint i _ hy]
+    exact (Function.locallyFinsupp.comap_apply _ _ _ _ _).trans (congrArg _ (hsp hy))
+  · rw [cubicalCyclesDegen_apply_of_not_isFiberGenericPoint i _ hy, eq_comm]
+    exact Function.notMem_support.mp fun hv ↦ hy (h y hv)
+
+/-- If the base has dimension at most `d`, every cubical cycle of positive cube degree in the
+dimension grading `d` is degenerate, in every direction. -/
+theorem cubicalCyclesDegen_surjective_of_dim_le {d : ℕ} (hX : topologicalKrullDim X ≤ d)
+    (i : Fin (n + 1)) : Function.Surjective (cubicalCyclesDegen (X := X) d i) := by
+  refine fun α ↦ mem_range_cubicalCyclesDegen_iff.mpr fun v hv ↦
+    ((cubeForget X i).isFiberGenericPoint_iff_forall_specializes v).mpr fun w _ hwv ↦ ?_
+  -- The point `v` has the maximal dimension `d + n + 1`, so it has no proper generization.
+  obtain ⟨b, hb, hbd⟩ := mem_pointsOfDimension.mp
+    (mem_admissibleCubePoints_iff.mp (mem_cubicalCycles_iff.mp α.property hv)).1
+  obtain ⟨c, hc, hcd⟩ := (isAdmissibleCubeSupport_univ_of_dim_le hX (n + 1)).exists_height_le
+    (Set.mem_univ w)
+  by_contra hne
+  have hlt : v < w := lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hwv) fun h ↦
+    hne (hwv.antisymm (Scheme.le_iff_specializes.mp h)).eq
+  have h := (height_strictMono hlt (hb ▸ ENat.natCast_lt_top b)).trans_le hc
+  rw [hb, Nat.cast_lt] at h
+  omega
 
 /-- **The cubical identity for degeneracies.** Inserting dummy coordinates at `i` and
 `i.succAbove l` in either order gives the same cycle. -/
