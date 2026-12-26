@@ -25,7 +25,8 @@ partial order `CStarAlgebra.spectralOrder (End X)`. This file proves:
 * `TauCeti.CStarCategory.self_comp_dagger_eq_norm_sq_smul_id` and
   `TauCeti.CStarCategory.dagger_comp_self_eq_norm_sq_smul_id`: when the source (respectively
   target) of `f` has scalar endomorphisms, `f ≫ dagger f` (respectively `dagger f ≫ f`) is
-  `‖f‖ ^ 2` times the identity;
+  `‖f‖ ^ 2` times the identity; the versions with suffix `_of_eq_smul` assume only that this
+  endomorphism is a scalar;
 * `TauCeti.CStarCategory.ofSpectrumNonneg`: constructing a `TauCeti.CStarCategory` instance from
   spectral nonnegativity of `End.of (f ≫ dagger f)` over `ℂ` instead of explicit square-root
   witnesses `exists_self_comp_dagger_eq`.
@@ -97,15 +98,28 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
   [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
 variable {X Y : C}
 
+/-- If `f ≫ dagger f` is a scalar, then that scalar is `‖f‖ ^ 2`. -/
+theorem self_comp_dagger_eq_norm_sq_smul_id_of_eq_smul {f : X ⟶ Y} {c : ℂ}
+    (h : f ≫ dagger f = c • 𝟙 X) : f ≫ dagger f = (‖f‖ : ℂ) ^ 2 • 𝟙 X := by
+  have h := congrArg End.asHom
+    (eq_algebraMap_norm_of_nonneg (End.self_comp_dagger_nonneg f) ⟨c, by ext; simp [h]⟩)
+  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_self_comp_dagger,
+    Complex.ofReal_pow] using h
+
+/-- If `dagger f ≫ f` is a scalar, then that scalar is `‖f‖ ^ 2`. -/
+theorem dagger_comp_self_eq_norm_sq_smul_id_of_eq_smul {f : X ⟶ Y} {c : ℂ}
+    (h : dagger f ≫ f = c • 𝟙 Y) : dagger f ≫ f = (‖f‖ : ℂ) ^ 2 • 𝟙 Y := by
+  simpa only [dagger_dagger, CStarCategory.norm_dagger] using
+    self_comp_dagger_eq_norm_sq_smul_id_of_eq_smul (f := dagger f) (by rwa [dagger_dagger])
+
 /-- If `X` has scalar endomorphisms, then `f ≫ dagger f = ‖f‖ ^ 2 • 𝟙 X` for every
 `f : X ⟶ Y`. -/
 theorem self_comp_dagger_eq_norm_sq_smul_id (f : X ⟶ Y)
     (hX : Function.Surjective (algebraMap ℂ (End X))) :
     f ≫ dagger f = (‖f‖ : ℂ) ^ 2 • 𝟙 X := by
-  have h := congrArg End.asHom
-    (eq_algebraMap_norm_of_nonneg (End.self_comp_dagger_nonneg f) (hX _))
-  simpa only [End.algebraMap_asHom, End.norm_of, CStarCategory.norm_self_comp_dagger,
-    Complex.ofReal_pow] using h
+  obtain ⟨c, hc⟩ := hX (End.of (f ≫ dagger f))
+  exact self_comp_dagger_eq_norm_sq_smul_id_of_eq_smul (c := c)
+    (by simpa using (congrArg End.asHom hc).symm)
 
 /-- If `Y` has scalar endomorphisms, then `dagger f ≫ f = ‖f‖ ^ 2 • 𝟙 Y` for every
 `f : X ⟶ Y`. -/
