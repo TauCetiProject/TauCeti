@@ -308,12 +308,8 @@ theorem IsSliding.germ_eq_of_isLeafwiseHomotopy [FiniteDimensional ℝ E] [I.Bou
   have hloc : IsLocallyConstant fun s ↦ (h' s : Germ (𝓝 z₀) N₁) :=
     (IsLocallyConstant.iff_eventually_eq _).2 fun s ↦
       (hΨ.eventually_germ_eq hn hι hm (h z₀) s).mono fun s' he ↦ (he (hsl s) (hsl s')).symm
-  have hs₀ : F.IsSliding ι₀ ι₁ (Ψ 0) z₀ U Γ h :=
-    { hs with eqOn := hs.eqOn.trans hΨ.eqOn_zero.symm }
-  have hs₁ : F.IsSliding ι₀ ι₁ (Ψ 1) z₀ V Δ g :=
-    { hs' with eqOn := hs'.eqOn.trans hΨ.eqOn_one.symm }
-  exact (hs₀.germ_eq_of_isSliding (hsl 0) hn hι hm).trans
+  exact ((hs.congr_path hΨ.eqOn_zero.symm).germ_eq_of_isSliding (hsl 0) hn hι hm).trans
     ((hloc.apply_eq_of_preconnectedSpace 0 1).trans
-      ((hsl 1).germ_eq_of_isSliding hs₁ hn hι hm))
+      ((hsl 1).germ_eq_of_isSliding (hs'.congr_path hΨ.eqOn_one.symm) hn hι hm))
 
 end TauCeti.Foliation

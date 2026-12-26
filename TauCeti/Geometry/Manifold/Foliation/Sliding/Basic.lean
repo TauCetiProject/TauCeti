@@ -194,6 +194,18 @@ theorem congr (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {h' : N₀ → N₁}
   apply_one z hz := (hs.apply_one z hz).trans (congrArg ι₁ (hh hz))
   eqOn := hs.eqOn
 
+/-- A sliding only involves its base path on `[0, 1]`, so the base path may be replaced by any path
+that agrees with it there. -/
+theorem congr_path (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {γ' : ℝ → M} (hγ : EqOn γ γ' (Icc 0 1)) :
+    F.IsSliding ι₀ ι₁ γ' z₀ U Γ h where
+  isOpen := hs.isOpen
+  mem := hs.mem
+  continuousOn_uncurry := hs.continuousOn_uncurry
+  isLeafwisePath := hs.isLeafwisePath
+  apply_zero := hs.apply_zero
+  apply_one := hs.apply_one
+  eqOn := hs.eqOn.trans hγ
+
 /-- **Slidings compose.** Let `Γ` slide the leafwise path `γ` from `ι₀` to `ι₁` over `U` with
 endpoint map `h`, and let `Γ₂` slide `γ₂` from `ι₁`, starting at the point `h z₀` where `γ` ends, to
 `ι₂` with endpoint map `h₂`. If `h` is continuous on `U`, which holds when `ι₁` is an inducing map
