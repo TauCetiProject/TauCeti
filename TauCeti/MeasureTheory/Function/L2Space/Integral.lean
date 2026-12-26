@@ -19,7 +19,8 @@ is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²`
 for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
 For functions with values in a real or complex inner product space, the integral of the pointwise
 inner product is recovered from integrals of squared norms by polarization
-(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`), and a lower bound
+(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`, and for products of real
+functions `MeasureTheory.MemLp.integral_mul_eq_integral_sq_sub_integral_sq_div_four`), and a bound
 `c ‖f x‖² ≤ Re ⟪g x, f x⟫` for almost every `x` gives `c ‖f‖² ≤ Re ⟪g, f⟫` in `L²`
 (`MeasureTheory.L2.mul_norm_sq_le_re_inner_of_ae`).
 -/
@@ -120,3 +121,10 @@ theorem MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four {�
   rw [integral_div, integral_add (by exact h₁.sub h₂) (by exact (h₃.sub h₄).mul_const _),
     integral_sub h₁ h₂, integral_mul_const, integral_sub h₃ h₄]
   simp only [integral_ofReal]
+
+/-- **Polarization for integrals of products**: for real functions `f, g ∈ L²`, the integral of
+`f g` is a quarter of the difference of the integrals of `(f + g) ^ 2` and `(f - g) ^ 2`. -/
+theorem MeasureTheory.MemLp.integral_mul_eq_integral_sq_sub_integral_sq_div_four {f g : α → ℝ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫ x, f x * g x ∂μ = (∫ x, (f x + g x) ^ 2 ∂μ - ∫ x, (f x - g x) ^ 2 ∂μ) / 4 := by
+  simpa [mul_comm] using hf.integral_inner_eq_sum_integral_norm_sq_div_four (𝕜 := ℝ) hg
