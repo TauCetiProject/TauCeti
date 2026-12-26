@@ -359,16 +359,15 @@ noncomputable def precyclicBarMatrixMixedConeIso :
         (precyclicBar R (Matrix ι ι A)).mixedCone ≅
       (MixedComplex.DerivedCategory.Q.{w} (ModuleCat.{max u v} R)).obj
         (precyclicBar R A).mixedCone :=
-  have := (MixedComplex.DerivedCategory.isIso_Q_map_iff.{w} _).2
+  Localization.isoOfHom _ (MixedComplex.quasiIso _) _
     (quasiIso_mixedConeMap_precyclicBarMatrixTrace R A ι)
-  asIso ((MixedComplex.DerivedCategory.Q.{w} _).map
-    (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)))
 
 /-- The isomorphism `precyclicBarMatrixMixedConeIso` is represented by the generalized trace. -/
 -- Not a `simp` lemma: `simp` could no longer cancel the isomorphism against its inverse.
 lemma precyclicBarMatrixMixedConeIso_hom :
     (precyclicBarMatrixMixedConeIso.{w} R A ι).hom = (MixedComplex.DerivedCategory.Q.{w} _).map
-      (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)) := (rfl)
+      (PrecyclicObject.mixedConeMap (precyclicBarMatrixTrace R A ι)) := by
+  rw [precyclicBarMatrixMixedConeIso, Localization.isoOfHom_hom]
 
 /-- In the derived category of mixed complexes, the corner embedding at every index `r` represents
 the inverse of the generalized trace. In particular its image there does not depend on `r`. -/

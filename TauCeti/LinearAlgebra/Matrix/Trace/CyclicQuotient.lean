@@ -166,24 +166,24 @@ associative, ring `A` and a nonempty finite index type, the trace induces an iso
 `M_n(A) / [M_n(A), M_n(A)] ≃ A / [A, A]`. -/
 noncomputable def cyclicQuotientMatrixEquiv [Ring k] [Module k A] [Nonempty n] :
     cyclicQuotient k (Matrix n n A) ≃ₗ[k] cyclicQuotient k A :=
-  .ofBijective (cyclicQuotientMatrixTrace k A n) (by
-    rw [cyclicQuotientMatrixTrace]
-    exact ⟨(Submodule.mapQ_injective_iff ..).2
-        (commutatorSubmodule_matrix_eq_comap_traceLinearMap k).ge,
-      Submodule.mapQ_surjective _ _ _ _ trace_surjective⟩)
+  (Submodule.quotEquivOfEq _ _ (commutatorSubmodule_matrix_eq_comap_traceLinearMap k)).trans
+    ((traceLinearMap n k A).quotientComapEquivOfSupEqTop (commutatorSubmodule k A) (by
+      rw [LinearMap.range_eq_top.2 trace_surjective, top_sup_eq]))
+
+/-- `cyclicQuotientMatrixEquiv` sends the class of a matrix to the class of its trace. -/
+@[simp]
+theorem cyclicQuotientMatrixEquiv_mk [Ring k] [Module k A] [Nonempty n] (a : Matrix n n A) :
+    cyclicQuotientMatrixEquiv k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
+  rw [cyclicQuotientMatrixEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+    LinearMap.quotientComapEquivOfSupEqTop_mk, traceLinearMap_apply]
 
 /-- `cyclicQuotientMatrixEquiv` is the map `cyclicQuotientMatrixTrace` induced by the trace. -/
 -- Not a `simp` lemma: `simp` could no longer cancel the equivalence against its inverse.
 theorem cyclicQuotientMatrixEquiv_apply [Ring k] [Module k A] [Nonempty n]
     (c : cyclicQuotient k (Matrix n n A)) :
     cyclicQuotientMatrixEquiv k A n c = cyclicQuotientMatrixTrace k A n c := by
-  rw [cyclicQuotientMatrixEquiv, LinearEquiv.ofBijective_apply]
-
-/-- `cyclicQuotientMatrixEquiv` sends the class of a matrix to the class of its trace. -/
-@[simp]
-theorem cyclicQuotientMatrixEquiv_mk [Ring k] [Module k A] [Nonempty n] (a : Matrix n n A) :
-    cyclicQuotientMatrixEquiv k A n (Submodule.Quotient.mk a) = Submodule.Quotient.mk a.trace := by
-  rw [cyclicQuotientMatrixEquiv_apply, cyclicQuotientMatrixTrace_mk]
+  obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ c
+  rw [cyclicQuotientMatrixEquiv_mk, cyclicQuotientMatrixTrace_mk]
 
 /-- The inverse of `cyclicQuotientMatrixEquiv` sends the class of `x` to the class of the matrix
 with `x` as only entry, at any diagonal position. -/
