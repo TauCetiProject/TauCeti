@@ -277,6 +277,13 @@ theorem gauge_ofGaugeGroupoidCompIso_hom_app (a : D.GaugeGroupoid H) :
       g ((GaugeGroupoid.objEquiv D).symm a) :=
   gauge_ofGaugeGroupoidCompHom u g hg a
 
+@[simp]
+theorem gauge_ofGaugeGroupoidCompIso_inv_app (a : D.GaugeGroupoid H) :
+    GaugeGroupoid.gauge ((ofGaugeGroupoidCompIso u g hg).inv.app a) =
+      (g ((GaugeGroupoid.objEquiv D).symm a))⁻¹ := by
+  rw [← gauge_ofGaugeGroupoidCompIso_hom_app u g hg a, ← GaugeGroupoid.gauge_inv,
+    NatIso.inv_hom_app]
+
 end OfGaugeGroupoid
 
 variable (D c) in

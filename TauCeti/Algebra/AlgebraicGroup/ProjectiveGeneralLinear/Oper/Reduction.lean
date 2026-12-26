@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Oper.Isomonodromy
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.RootDatum
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Oper.Scalar
+import TauCeti.RingTheory.Derivation.Matrix.CyclicVector
 
 /-!
 # Oper reduction for `PGLₙ`
@@ -34,6 +35,8 @@ reduction holds in every characteristic
 
 * `TauCeti.ProjectiveGeneralLinear.operIsomonodromyGaugeEquivalence`: the equivalence of the
   isomonodromy groupoid of `PGLₙ`-opers with the gauge groupoid.
+* `TauCeti.ProjectiveGeneralLinear.operGaugeIso`: a gauge transformation from an oper to a
+  connection, as an isomorphism of the gauge groupoid.
 * `TauCeti.ProjectiveGeneralLinear.isoOperIsomonodromyGaugeEquivalenceInverse`: the isomorphism of
   any other quasi-inverse with the chosen one.
 * `TauCeti.ProjectiveGeneralLinear.laurentOperIsomonodromyGaugeEquivalence`: the same over the
@@ -155,6 +158,33 @@ theorem gauge_operIsomonodromyGaugeEquivalence_functor_map (hD : D ≠ 0)
       IsomonodromyGroupoid.gauge f :=
   IsomonodromyGroupoid.gauge_toGaugeGroupoid_map f
 
+section OperGaugeIso
+
+variable {A : {A : Derivation R (coordinateHopfAlgebra (r + 1) R)
+    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (r + 1) R) K) // Derivation.IsOper e A}}
+  {d : Derivation R (coordinateHopfAlgebra (r + 1) R)
+    (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (r + 1) R) K)}
+  {g : WithConv (coordinateHopfAlgebra (r + 1) R →ₐ[R] K)}
+
+/-- A gauge transformation from an oper `A` to a connection `d`, as an isomorphism of the gauge
+groupoid from the image of `A` to `d`. -/
+noncomputable def operGaugeIso (hD : D ≠ 0) (hg : D.pointGauge g A.val = d) :
+    (operIsomonodromyGaugeEquivalence e hD).functor.obj
+      (IsomonodromyGroupoid.objEquiv D Subtype.val A) ≅ GaugeGroupoid.objEquiv D d :=
+  eqToIso (by simp) ≪≫ asIso (GaugeGroupoid.homMk g hg)
+
+@[simp]
+theorem gauge_operGaugeIso_hom (hD : D ≠ 0) (hg : D.pointGauge g A.val = d) :
+    GaugeGroupoid.gauge (operGaugeIso e hD hg).hom = g := by
+  simp [operGaugeIso]
+
+@[simp]
+theorem gauge_operGaugeIso_inv (hD : D ≠ 0) (hg : D.pointGauge g A.val = d) :
+    GaugeGroupoid.gauge (operGaugeIso e hD hg).inv = g⁻¹ := by
+  rw [← IsIso.Iso.inv_hom, GaugeGroupoid.gauge_inv, gauge_operGaugeIso_hom]
+
+end OperGaugeIso
+
 /-- **Quasi-inverses are unique**: a functor `F` with an isomorphism `β` from its composite with the
 comparison functor to the identity is isomorphic to the chosen quasi-inverse. Such an `F` and `β`
 are given by a choice of an oper structure on every connection
@@ -177,10 +207,12 @@ theorem gauge_counit_mul_gauge_isoOperIsomonodromyGaugeEquivalenceInverse (hD : 
       GaugeGroupoid.gauge (β.hom.app a) := by
   rw [← gauge_operIsomonodromyGaugeEquivalence_functor_map e hD, ← GaugeGroupoid.gauge_comp]
   let G := operIsomonodromyGaugeEquivalence e hD
-  have h {F : D.GaugeGroupoid (coordinateHopfAlgebra (r + 1) R) ⥤ D.OperIsomonodromyGroupoid e}
-      (β : F ⋙ G.functor ≅ 𝟭 _) :
-      G.functor.map ((Iso.isoCompInverse β ≪≫ Functor.leftUnitor _).hom.app a) ≫
-        G.counit.app a = β.hom.app a := by
+  -- The type of `β` mentions the comparison functor, which is `G.functor` by definition
+  -- (`operIsomonodromyGaugeEquivalence_functor`). The simp lemma for `Iso.isoCompInverse` applies
+  -- only to an isomorphism whose type mentions `G.functor`, so the identity is proved for those.
+  have h (β' : F ⋙ G.functor ≅ 𝟭 _) :
+      G.functor.map ((Iso.isoCompInverse β' ≪≫ Functor.leftUnitor _).hom.app a) ≫
+        G.counit.app a = β'.hom.app a := by
     simp [Equivalence.fun_inv_map]
   exact congrArg GaugeGroupoid.gauge (h β)
 

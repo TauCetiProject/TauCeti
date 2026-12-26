@@ -7,10 +7,8 @@ module
 
 public import TauCeti.RingTheory.Derivation.Matrix.UpperTriangular
 public import TauCeti.RingTheory.Derivation.ScalarOperator.Companion
-import Mathlib.LinearAlgebra.Matrix.ToLin
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.RingTheory.Derivation.CyclicVector
 
 /-!
 # Gauge classes of Hessenberg matrices and scalar differential operators
@@ -43,8 +41,6 @@ nontrivial.
 * `Derivation.existsUnique_matrixGauge_eq`, `Derivation.exists_matrixGauge_eq_iff`: the scalar
   operator determines the gauge class, and there are no automorphisms.
 * `Derivation.existsUnique_matrixGauge_eq_operatorCompanion`: the companion normal form.
-* `Derivation.exists_isUnitUpperHessenberg_matrixGauge`: over a field of characteristic zero with a
-  nonzero derivation, every connection matrix is gauge equivalent to a unit upper Hessenberg one.
 
 ## References
 
@@ -198,42 +194,5 @@ theorem existsUnique_matrixGauge_eq_operatorCompanion (hA : A.IsUnitUpperHessenb
       (D.coeff_scalarOperator_succ A)).symm
 
 end NormalForm
-
-/-! ### Cyclic vectors -/
-
-section CyclicVector
-
-variable {R K : Type*} [CommRing R] [Field K] [CharZero K] [Algebra R K] {D : Derivation R K K}
-
-/-- **The cyclic-vector theorem for connection matrices.** Over a field `K` of characteristic zero
-with a nonzero derivation, every connection matrix is gauge equivalent to a unit upper Hessenberg
-matrix. The gauge transformation is the inverse of the matrix with columns `v, ∇ v, …, ∇ⁿ⁻¹ v`, for
-a cyclic vector `v` of the connection operator `∇ = D + A` (`TauCeti.exists_cyclicVector`). -/
-theorem exists_isUnitUpperHessenberg_matrixGauge (hD : D ≠ 0) {n : ℕ}
-    (A : Matrix (Fin n) (Fin n) K) :
-    ∃ g : GL (Fin n) K, (D.matrixGauge g A).IsUnitUpperHessenberg := by
-  let _ : Differential K := ⟨D.restrictScalars ℤ⟩
-  obtain ⟨v, hv⟩ := exists_cyclicVector (F := K) (V := Fin n → K)
-    (fun h ↦ hD (Derivation.ext fun x ↦ congr($h x))) (D.matrixConnection A)
-    ⟨D.matrixConnection_smul A⟩
-  rw [Module.finrank_fin_fun] at hv
-  obtain ⟨g, hg⟩ := linearIndependent_col_iff_isUnit (A := (of fun j : Fin n ↦
-    (D.matrixConnection A)^[j] v)ᵀ).1 hv
-  have key (i j : Fin n) (h : (j : ℕ) + 1 < n) :
-      D.matrixGauge g⁻¹ A i j = (1 : Matrix (Fin n) (Fin n) K) i ⟨j + 1, h⟩ := by
-    refine D.matrixGauge_inv_apply_of_matrixConnection_col ?_ i
-    rw [hg]
-    exact (Function.iterate_succ_apply' _ _ _).symm
-  refine ⟨g⁻¹, ?_⟩
-  obtain _ | m := n
-  · exact isUnitUpperHessenberg_iff.2
-      ⟨isUpperHessenberg_fin_iff.2 fun i ↦ i.elim0, fun i ↦ i.elim0⟩
-  refine isUnitUpperHessenberg_fin_succ_iff.2
-    ⟨isUpperHessenberg_fin_iff.2 fun i j hij ↦ ?_, fun j ↦ ?_⟩
-  · rw [key i j (by omega), Matrix.one_apply_ne (Fin.ne_of_val_ne (by simp; omega))]
-  · rw [key _ _ (by simp)]
-    exact Matrix.one_apply_eq _
-
-end CyclicVector
 
 end Derivation

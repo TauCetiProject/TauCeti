@@ -23,8 +23,9 @@ The calculation uses the inner-derivation model of the tangent algebra. The ambi
 weight criterion from `HopfIdeal.Adjoint.WeightSpace` detects off-diagonal entries
 of an inner representative and differences of its diagonal entries. Scalar matrices
 act trivially, so this detects the whole root space without dividing by the rank.
-For any weight, `apply_eq_zero_of_mem_adjointWeightSpace` and `mem_adjointWeightSpace_one_of_isDiag`
-state what is needed of this criterion for the matrix of a tangent vector.
+In terms of matrices, a matrix whose tangent vector has weight `α` vanishes at every off-diagonal
+position `(i, j)` with `ε_i - ε_j ≠ α` (`apply_eq_zero_of_mem_adjointWeightSpace`), and the tangent
+vector of a diagonal matrix has trivial weight (`mem_adjointWeightSpace_one_of_isDiag`).
 The characteristic API follows `SpecialLinear.Adjoint.Comodule`.
 
 ## References

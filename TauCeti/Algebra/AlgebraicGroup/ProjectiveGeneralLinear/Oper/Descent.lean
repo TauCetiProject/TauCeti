@@ -110,17 +110,6 @@ variable {A A' : {A : Derivation R (coordinateHopfAlgebra (r + 1) R)
     (Bialgebra.CounitAlgebra R (coordinateHopfAlgebra (r + 1) R) K)}
   {g g' : WithConv (coordinateHopfAlgebra (r + 1) R →ₐ[R] K)}
 
-/-- A gauge transformation from an oper `A` to a connection `d`, as an isomorphism of the gauge
-groupoid. -/
-private noncomputable def operGaugeIso (hg : D.pointGauge g A.val = d) :
-    (operIsomonodromyGaugeEquivalence e hD).functor.obj
-      (IsomonodromyGroupoid.objEquiv D Subtype.val A) ≅ GaugeGroupoid.objEquiv D d :=
-  eqToIso (by simp) ≪≫ asIso (GaugeGroupoid.homMk g hg)
-
-private theorem gauge_operGaugeIso_hom (hg : D.pointGauge g A.val = d) :
-    GaugeGroupoid.gauge (operGaugeIso hD (e := e) hg).hom = g := by
-  simp [operGaugeIso]
-
 /-- **The category at a connection, through an oper structure**: a gauge transformation `g` from an
 oper `A` to the connection `d` identifies the category of the descent at `d` with the category of
 the lift at `A`, by an equivariant equivalence. For every `d` such `A` and `g` exist, by
@@ -130,7 +119,23 @@ noncomputable def operDescentFiberEquivalence (hg : D.pointGauge g A.val = d) :
       (actions ((operIsomonodromyGaugeEquivalence e hD).inverse.obj (GaugeGroupoid.objEquiv D d)))
       (actions (IsomonodromyGroupoid.objEquiv D Subtype.val A)) :=
   L.pullbackInverseFiberEquivalence (operIsomonodromyGaugeEquivalence e hD)
-    (operGaugeIso hD hg)
+    (operGaugeIso e hD hg)
+
+@[simp]
+theorem operDescentFiberEquivalence_hom (hg : D.pointGauge g A.val = d) :
+    (operDescentFiberEquivalence L hD hg).hom =
+      L.normalizedTransport.transportStrongTrans
+        ((operIsomonodromyGaugeEquivalence e hD).inverse.map (operGaugeIso e hD hg).inv ≫
+          (operIsomonodromyGaugeEquivalence e hD).unitInv.app _) :=
+  L.pullbackInverseFiberEquivalence_hom _ _
+
+@[simp]
+theorem operDescentFiberEquivalence_inv (hg : D.pointGauge g A.val = d) :
+    (operDescentFiberEquivalence L hD hg).inv =
+      L.normalizedTransport.transportStrongTrans
+        ((operIsomonodromyGaugeEquivalence e hD).unit.app _ ≫
+          (operIsomonodromyGaugeEquivalence e hD).inverse.map (operGaugeIso e hD hg).hom) :=
+  L.pullbackInverseFiberEquivalence_inv _ _
 
 /-- The identifications of the categories at connections with categories at opers commute with
 transport. Let `g` carry the oper `A` to `d` and `g'` carry the oper `A'` to `d'`, let `k` carry `d`
@@ -149,7 +154,7 @@ noncomputable def operDescentFiberEquivalenceTransportIso (hg : D.pointGauge g A
       (operDescentFiberEquivalence L hD hg).hom ≫
         L.normalizedTransport.transportStrongTrans h :=
   L.pullbackInverseFiberEquivalenceTransportIso (operIsomonodromyGaugeEquivalence e hD)
-    (operGaugeIso hD hg) (operGaugeIso hD hg') h k
+    (operGaugeIso e hD hg) (operGaugeIso e hD hg') h k
       (GaugeGroupoid.hom_ext (by
         rw [GaugeGroupoid.gauge_comp, GaugeGroupoid.gauge_comp, gauge_operGaugeIso_hom,
           gauge_operGaugeIso_hom, gauge_operIsomonodromyGaugeEquivalence_functor_map, w]))
@@ -168,7 +173,7 @@ groupoid to the isomonodromy groupoid of opers with an isomorphism `β` from its
 comparison functor to the identity, the pullback of the lift along `F`, with its prescribed actions
 moved along the isomorphism between `F` and the chosen quasi-inverse, has a morphism of lifts to the
 descent. -/
-noncomputable def toOperDescentHom :
+noncomputable abbrev toOperDescentHom :
     (L.pullbackMapActions (isoOperIsomonodromyGaugeEquivalenceInverse e hD β)).Hom
       (operDescent L hD) :=
   L.pullbackMapActionsHom _

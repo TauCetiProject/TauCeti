@@ -56,21 +56,38 @@ variable {R : Type u} [CommRing R] {r : ℕ}
   [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra (r + 1) R))]
 
 /-- The root space of `PGL_{r+1}` for the negative of the root `ε_i - ε_j`, with generator the
-matrix unit `E_ji` (`TauCeti.ProjectiveGeneralLinear.coe_negRootSpaceEquiv_one`). -/
+matrix unit `E_ji` (`TauCeti.ProjectiveGeneralLinear.coe_negRootSpaceEquiv_apply`). -/
 noncomputable def negRootSpaceEquiv (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
     R ≃ₗ[R] Derivation.adjointWeightSpace (diagonalTorusCoordinateMap r R).hom
       (Multiplicative.ofAdd (-(diagonalRootDatum.{u} r).root p)) :=
   (rootSpaceEquiv ((diagonalRootDatum.{u} r).reflectionPerm p p)).trans <|
     LinearEquiv.ofEq _ _ <| by rw [RootPairing.root_reflectionPerm_self]
 
-theorem coe_negRootSpaceEquiv_one (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) :
-    (negRootSpaceEquiv (R := R) p 1 :
+/-- The parametrization of the root space of `-(ε_i - ε_j)` sends `c` to `c` times the tangent
+vector of the matrix unit `E_ji`. -/
+@[simp]
+theorem coe_negRootSpaceEquiv_apply (p : SplitTorus.CoordinateRootIndex (Fin (r + 1))) (c : R) :
+    (negRootSpaceEquiv (R := R) p c :
       Module.Dual R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra (r + 1) R))) =
-      (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm
+      c • (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm
         (tangentOfMatrix (r + 1) (single p.val.2 p.val.1 1)) := by
-  rw [LinearEquiv.eq_symm_apply, negRootSpaceEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.coe_ofEq_apply, rootSpaceEquiv_apply_coe, one_smul, cotangentLinearEquiv_rootVector,
-    diagonalRootDatum_reflectionPerm]
+  rw [negRootSpaceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    rootSpaceEquiv_apply_coe]
+  congr 1
+  rw [LinearEquiv.eq_symm_apply, cotangentLinearEquiv_rootVector, diagonalRootDatum_reflectionPerm]
+  simp
+
+/-- The coordinate on the root space of `-(ε_i - ε_j)` is the entry at `(j, i)` of the action on
+`E_ii`. -/
+@[simp]
+theorem negRootSpaceEquiv_symm_apply (p : SplitTorus.CoordinateRootIndex (Fin (r + 1)))
+    (x : Derivation.adjointWeightSpace (diagonalTorusCoordinateMap r R).hom
+      (Multiplicative.ofAdd (-(diagonalRootDatum.{u} r).root p))) :
+    (negRootSpaceEquiv (R := R) p).symm x =
+      tangentEnd (R := R) (r + 1) (Derivation.cotangentLinearEquiv (R := R) (B := R) x.val)
+        (single p.val.1 p.val.1 1) p.val.2 p.val.1 := by
+  rw [negRootSpaceEquiv, LinearEquiv.symm_trans_apply, rootSpaceEquiv_symm_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, diagonalRootDatum_reflectionPerm]
   simp
 
 variable {B : Type v} [CommRing B] [Algebra R B]
@@ -83,7 +100,7 @@ theorem negSimpleTangent_negRootSpaceEquiv (ψ : (diagonalRootBase.{u} r).suppor
       tangentOfMatrix (r + 1) (∑ i, single i.val.val.2 i.val.val.1 (ψ i)) := by
   rw [Derivation.negSimpleTangent_apply, map_sum, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [coe_negRootSpaceEquiv_one, tangentScalarExtensionEquiv_tmul_tangentOfMatrix]
+  rw [coe_negRootSpaceEquiv_apply, one_smul, tangentScalarExtensionEquiv_tmul_tangentOfMatrix]
   simp
 
 /-- The matrix with subdiagonal `ψ` and zeros elsewhere has the entry `ψ i` at the subdiagonal
