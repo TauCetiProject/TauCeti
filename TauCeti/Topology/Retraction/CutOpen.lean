@@ -24,9 +24,7 @@ part of `B`, the boundary parametrization agrees with `q` over `boundary`, and i
 fibres of `q` inside `B`.
 
 The boundary parametrization of any cut-open presentation is automatically surjective
-(`TauCeti.CutOpenData.gamma_surjective`). The explicit model `TauCeti.halfCylinderSlitModel` in
-`TauCeti.Topology.Retraction.RaySlit` realizes the interface for the half-cylinder cut along a
-proper ray.
+(`TauCeti.CutOpenData.gamma_surjective`).
 
 If `Y` is normal and `Z` is a Tietze extension space, Tietze extension of `theta` along the
 closed set `B` and descent along the quotient `q` produce a continuous retraction of `X` onto

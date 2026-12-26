@@ -5,26 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Tietze
-public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Topology.Path
-public import TauCeti.Topology.Compactification.OnePoint.Nhds
-public import TauCeti.Topology.Instances.AddCircle.UnitInterval
+public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import TauCeti.Topology.Retraction.CutOpen
 
 /-!
 # Ray-slit presentations
 
 This file records the ray-slit interface for cutting a space `X` along a simple proper ray
-`ray : Path (p : OnePoint X) ∞`. It states the data a cut along a proper ray must carry and
-realizes that data for one explicit model, the half-cylinder. The cut surface and its quotient
-map are packaged by the existing `CutOpenData X Y Z` structure. For a real cut-open boundary
-coordinate `Z = ℝ`, `TietzeExtension ℝ` applies directly (`cut.theta : C(B, ℝ)`); the
-interval-coordinate presentation `IntervalRaySlitData` below uses `Z = I = [0, 1]`, the
-coordinate space of the cut-open boundary coordinate `theta`. There `theta` takes a value in
-`{0, 1}` exactly over the finite ray, with both values occurring over every point of it; `I` is a
-Tietze extension space through Mathlib's `unitInterval.instTietzeExtension`
-(`Mathlib.Analysis.Complex.Tietze`).
+`ray : Path (p : OnePoint X) ∞`. It states the data a cut along a proper ray must carry. The cut
+surface and its quotient map are packaged by the existing `CutOpenData X Y Z` structure. For a
+real cut-open boundary coordinate `Z = ℝ`, `TietzeExtension ℝ` applies directly
+(`cut.theta : C(B, ℝ)`); the interval-coordinate presentation `IntervalRaySlitData` below uses
+`Z = I = [0, 1]`, the coordinate space of the cut-open boundary coordinate `theta`. There
+`theta` takes a value in `{0, 1}` exactly over the finite ray, with both values occurring over
+every point of it; `I` is a Tietze extension space through Mathlib's
+`unitInterval.instTietzeExtension` (`Mathlib.Analysis.Complex.Tietze`).
 
 The cut is tied to the ray: the fibres of the gluing map `cut.q` with at least two points are
 exactly the points of the finite ray, the cut boundary is exactly the preimage of the original
@@ -39,19 +35,14 @@ The boundary parametrization `gamma` of any cut-open presentation is automatical
 
 Given a ray-slit presentation `M`, `CutOpenData.exists_retraction` applied to `M.cut` yields a
 retraction of `X` onto the original boundary, provided the cut space is normal and the coordinate
-space `Z` is a Tietze extension space. The explicit model `halfCylinderSlitModel` below realizes
-the interface: it cuts the half-cylinder `S¹ × [1, ∞)` along the ray `{0} × [1, ∞)` from its
-boundary circle to infinity. Its cut space `I × [1, ∞)` is normal and `I` is a Tietze extension
-space, so `halfCylinderSlitModel_exists_retraction` records the resulting retraction of the
-half-cylinder onto its boundary circle.
+space `Z` is a Tietze extension space.
 
 The structures `RaySlitData` and `IntervalRaySlitData` are an interface intended for the
 cut-open retraction argument in the surface exhaustion theorem (Anghel–Stan, Theorem 12): a
 surface with boundary circle and a proper embedded ray is to be cut along the ray, and the
 resulting cut-open presentation is to supply the retraction step. Constructing such a
 presentation from an arbitrary surface is a separate topological task and is not done here; this
-file states the interface, checks it on the half-cylinder, and records the retraction that
-`CutOpenData.exists_retraction` gives for that model.
+file states the interface only.
 
 ## Main results
 
@@ -68,19 +59,6 @@ file states the interface, checks it on the half-cylinder, and records the retra
   that takes a value in `{0, 1}` exactly over the finite ray, with both values occurring over
   every point of it. The base point conditions `gamma_zero` and `gamma_one` are derived from the
   ray and bank fields.
-* `TauCeti.HalfCylinder`, `TauCeti.CutHalfCylinder`: the half-cylinder `S¹ × [1, ∞)` and its
-  cut space `I × [1, ∞)` used by the explicit model.
-* `TauCeti.halfCylinderSlitModel`: the half-cylinder `S¹ × [1, ∞)` cut along the proper ray
-  `{0} × [1, ∞)` from the boundary circle `S¹ × {1}` to infinity, an explicit
-  `IntervalRaySlitData` realizing the interface. Its gluing map, boundary, cut boundary, base
-  point, ray values, finite ray, coordinate `theta` and boundary loop `gamma` are characterized
-  by public lemmas (`halfCylinderSlitModel_cut_q_apply`,
-  `halfCylinderSlitModel_mem_boundary_iff`, `halfCylinderSlitModel_mem_B_iff`,
-  `halfCylinderSlitModel_p`, `halfCylinderSlitModel_ray_apply_of_lt`,
-  `halfCylinderSlitModel_finiteRay`, `halfCylinderSlitModel_theta_apply`,
-  `halfCylinderSlitModel_gamma_apply`).
-* `TauCeti.halfCylinderSlitModel_exists_retraction`: the retraction of the half-cylinder onto its
-  boundary circle obtained from `TauCeti.CutOpenData.exists_retraction`.
 
 ## References
 
@@ -88,13 +66,12 @@ file states the interface, checks it on the half-cylinder, and records the retra
   arXiv:2008.12189v2, §6, Theorem 12 (the surface exhaustion theorem). Their proof cuts a
   noncompact surface along a proper ray and applies Tietze extension on the cut-open surface to
   construct a retraction onto the compact core; the ray-slit interface stated here is the data
-  such a cut should satisfy. Only the half-cylinder instance is realized in this file; the
-  general cut-space construction from a surface and a proper ray is not part of it.
+  such a cut should satisfy. Only the interface is stated in this file; the general cut-space
+  construction from a surface and a proper ray is not part of it.
 -/
 
 public section
 
-open Set Topology Filter
 open scoped unitInterval OnePoint
 
 namespace Path
@@ -273,506 +250,5 @@ theorem gamma_one : (M.cut.gamma 1 : X) = M.p :=
   M.gamma_eq_p_of_mem 1 (by simp)
 
 end IntervalRaySlitData
-
-/-- The half-cylinder `S¹ × [1, ∞)`, with boundary circle `S¹ × {1}`. -/
-abbrev HalfCylinder := UnitAddCircle × Set.Ici (1 : ℝ)
-
-/-- The cut space of the half-cylinder cut along the ray `{0} × [1, ∞)`: the unit interval times
-the radial halfline. -/
-abbrev CutHalfCylinder := I × Set.Ici (1 : ℝ)
-
-/-- The base point of the half-cylinder ray on its boundary circle. -/
-private def cylinderBase : HalfCylinder := (0, ⟨1, by simp⟩)
-
-/-- The radial coordinate `1 / (1 - t)` of the half-cylinder ray at parameter `t < 1`, with junk
-value `1` at `t = 1`. -/
-private noncomputable def cylinderRadius (t : I) : Set.Ici (1 : ℝ) :=
-  if h : (t : ℝ) < 1 then
-    ⟨1 / (1 - (t : ℝ)), one_le_one_div (sub_pos.mpr h) (sub_le_self 1 t.property.1)⟩
-  else ⟨1, by simp⟩
-
-/-- The ray `t ↦ (0, 1 / (1 - t))` in the half-cylinder `S¹ × [1, ∞)`, compactified at `∞`. -/
-private noncomputable def cylinderRayFun (t : I) : OnePoint HalfCylinder :=
-  if (t : ℝ) < 1 then ((0, cylinderRadius t) : HalfCylinder) else ∞
-
-private theorem cylinderRayFun_of_lt {t : I} (h : (t : ℝ) < 1) :
-    cylinderRayFun t = ((0, cylinderRadius t) : HalfCylinder) := by
-  simp [cylinderRayFun, h]
-
-private theorem cylinderRayFun_one : cylinderRayFun 1 = ∞ := by
-  simp [cylinderRayFun]
-
-private theorem cylinderRadius_of_lt {t : I} (h : (t : ℝ) < 1) :
-    (cylinderRadius t : ℝ) = 1 / (1 - (t : ℝ)) := by
-  simp [cylinderRadius, h]
-
-private theorem cylinderRayFun_eq_infty_iff {t : I} : cylinderRayFun t = ∞ ↔ t = 1 := by
-  constructor
-  · intro h
-    by_contra hne
-    rw [cylinderRayFun_of_lt (unitInterval.lt_one_iff_ne_one.mpr hne)] at h
-    exact OnePoint.coe_ne_infty _ h
-  · rintro rfl
-    exact cylinderRayFun_one
-
-/-- The compactified ray tends to infinity at parameter `1`. -/
-private theorem cylinderRayFun_tendsto_infty :
-    Tendsto cylinderRayFun (𝓝 (1 : I)) (𝓝 ∞) := by
-  refine tendsto_nhds_infty_of_forall_eventually_lt_dist cylinderBase fun R => ?_
-  have hden : Tendsto (fun t : I => 1 - (t : ℝ)) (𝓝[≠] (1 : I)) (𝓝[>] (0 : ℝ)) := by
-    rw [tendsto_nhdsWithin_iff]
-    refine ⟨?_, ?_⟩
-    · have hcont : Continuous (fun t : I => (1 : ℝ) - (t : ℝ)) :=
-        continuous_const.sub continuous_subtypeVal
-      simpa using (hcont.tendsto (1 : I)).mono_left nhdsWithin_le_nhds
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      exact sub_pos.mpr (unitInterval.lt_one_iff_ne_one.mpr (by simpa using ht))
-  have hRlim : ∀ᶠ (t : I) in 𝓝[≠] (1 : I), R + 1 < (1 - (t : ℝ))⁻¹ :=
-    (tendsto_inv_nhdsGT_zero.comp hden).eventually_gt_atTop (R + 1)
-  have hR' : ∀ᶠ (t : I) in 𝓝 (1 : I), t ≠ 1 → R + 1 < (1 - (t : ℝ))⁻¹ :=
-    eventually_nhdsWithin_iff.mp hRlim
-  filter_upwards [hR'] with t ht x hx
-  have hne : t ≠ 1 := by
-    intro ht1
-    have hinf : cylinderRayFun t = ∞ := cylinderRayFun_eq_infty_iff.mpr ht1
-    rw [hinf] at hx
-    exact OnePoint.coe_ne_infty x hx.symm
-  have hlt : (t : ℝ) < 1 := unitInterval.lt_one_iff_ne_one.mpr hne
-  rw [cylinderRayFun_of_lt hlt, OnePoint.coe_injective.eq_iff] at hx
-  have hrad : R + 1 < (cylinderRadius t : ℝ) := by
-    rw [cylinderRadius_of_lt hlt, one_div]
-    exact ht hne
-  have hR : R < (cylinderRadius t : ℝ) - 1 := by linarith
-  rw [← hx]
-  simp only [cylinderBase, Prod.dist_eq]
-  refine lt_of_lt_of_le ?_ (le_max_right _ _)
-  rw [Subtype.dist_eq, Real.dist_eq, Subtype.coe_mk]
-  exact lt_of_lt_of_le hR (le_abs_self _)
-
-/-- The compactified ray is continuous on the unit interval. -/
-private theorem cylinderRayFun_continuous : Continuous cylinderRayFun := by
-  rw [continuous_iff_continuousAt]
-  intro t₀
-  by_cases h₀ : (t₀ : ℝ) < 1
-  · have hU : {t : I | (t : ℝ) < 1} ∈ 𝓝 t₀ :=
-      (isOpen_Iio.preimage continuous_subtypeVal).mem_nhds h₀
-    have hrad : ContinuousAt cylinderRadius t₀ := by
-      rw [ContinuousAt, tendsto_subtype_rng]
-      have hEq : (fun t : I => (cylinderRadius t : ℝ)) =ᶠ[𝓝 t₀] fun t => 1 / (1 - (t : ℝ)) := by
-        filter_upwards [hU] with t ht
-        exact cylinderRadius_of_lt ht
-      have hden : ContinuousAt (fun t : I => (1 : ℝ) - (t : ℝ)) t₀ :=
-        continuousAt_const.sub continuous_subtypeVal.continuousAt
-      have hne : (1 : ℝ) - (t₀ : ℝ) ≠ 0 := by linarith
-      have hbase : ContinuousAt (fun t : I => (1 : ℝ) / (1 - (t : ℝ))) t₀ :=
-        continuousAt_const.div hden hne
-      rw [cylinderRadius_of_lt h₀]
-      exact Filter.Tendsto.congr' hEq.symm hbase
-    have hcont : ContinuousAt (fun t : I => ((0, cylinderRadius t) : HalfCylinder)) t₀ :=
-      ContinuousAt.prodMk (continuousAt_const (y := (0 : UnitAddCircle))) hrad
-    have hcoe : ContinuousAt
-        (fun t : I => (↑((0, cylinderRadius t) : HalfCylinder) : OnePoint HalfCylinder)) t₀ :=
-      OnePoint.continuous_coe.continuousAt.comp hcont
-    refine hcoe.congr ?_
-    filter_upwards [hU] with t ht
-    exact (cylinderRayFun_of_lt ht).symm
-  · have ht1 : t₀ = 1 := not_lt_top_iff.mp h₀
-    rw [ht1, ContinuousAt, cylinderRayFun_one]
-    exact cylinderRayFun_tendsto_infty
-
-/-- The compactified ray as a path from the base point to infinity. -/
-private noncomputable def cylinderRay :
-    Path ((↑cylinderBase : OnePoint HalfCylinder)) (∞ : OnePoint HalfCylinder) where
-  toFun := cylinderRayFun
-  continuous_toFun := cylinderRayFun_continuous
-  source' := by
-    rw [cylinderRayFun_of_lt (by norm_num : ((0 : I) : ℝ) < 1)]
-    rw [OnePoint.coe_injective.eq_iff]
-    apply Prod.ext
-    · rfl
-    · apply Subtype.ext
-      simp [cylinderBase, cylinderRadius_of_lt (by norm_num : ((0 : I) : ℝ) < 1)]
-  target' := cylinderRayFun_one
-
-/-- The bundled ray evaluates to `cylinderRayFun`. -/
-private theorem cylinderRay_apply (t : I) : cylinderRay t = cylinderRayFun t := rfl
-
-/-- The finite part of the half-cylinder ray is the ray `{0} × [1, ∞)`. -/
-private theorem cylinder_finiteRay :
-    cylinderRay.finiteRay = {x : HalfCylinder | x.1 = 0} := by
-  ext x
-  rw [Path.mem_finiteRay]
-  constructor
-  · rintro ⟨t, ht⟩
-    rw [cylinderRay_apply, cylinderRayFun_of_lt (Path.lt_one_of_apply_eq_coe cylinderRay ht),
-      OnePoint.coe_injective.eq_iff] at ht
-    rw [← ht]
-    rfl
-  · intro hx
-    have hxr : 1 ≤ (x.2 : ℝ) := x.2.property
-    have hxpos : 0 < (x.2 : ℝ) := lt_of_lt_of_le zero_lt_one hxr
-    let t₀ : I := ⟨1 - 1 / (x.2 : ℝ), by
-      have h1 : 1 / (x.2 : ℝ) ≤ 1 := (div_le_one hxpos).mpr hxr
-      linarith,
-      by
-      have : 0 < 1 / (x.2 : ℝ) := by positivity
-      linarith⟩
-    refine ⟨t₀, ?_⟩
-    rw [cylinderRay_apply]
-    have hlt : (t₀ : ℝ) < 1 := by
-      have : 0 < 1 / (x.2 : ℝ) := by positivity
-      dsimp only [t₀]
-      linarith
-    rw [cylinderRayFun_of_lt hlt, OnePoint.coe_injective.eq_iff]
-    apply Prod.ext
-    · exact hx.symm
-    · apply Subtype.ext
-      rw [cylinderRadius_of_lt hlt]
-      dsimp only [t₀]
-      field_simp
-      ring
-
-/-- The boundary circle `S¹ × {1}` of the half-cylinder. -/
-private def cylinderBoundary : Set HalfCylinder := {x | (x.2 : ℝ) = 1}
-
-@[simp]
-private theorem mem_cylinderBoundary (x : HalfCylinder) :
-    x ∈ cylinderBoundary ↔ (x.2 : ℝ) = 1 := Iff.rfl
-
-/-- The cut boundary of the half-cylinder slit: the boundary circle together with the two banks of
-the ray `{0} × [1, ∞)`. -/
-private def cylinderB : Set CutHalfCylinder :=
-  {b | (b.2 : ℝ) = 1} ∪ {b | b.1 = 0} ∪ {b | b.1 = 1}
-
-@[simp]
-private theorem mem_cylinderB (b : CutHalfCylinder) :
-    b ∈ cylinderB ↔ (b.2 : ℝ) = 1 ∨ b.1 = 0 ∨ b.1 = 1 := by
-  simp only [cylinderB, Set.mem_union, Set.mem_ofPred_eq, or_assoc]
-
-/-- The gluing map of the half-cylinder slit: wrap the unit interval around the circle and keep the
-radius. -/
-private noncomputable def cylinderQ : C(CutHalfCylinder, HalfCylinder) :=
-  (AddCircle.ofUnitInterval (1 : ℝ)).prodMap (ContinuousMap.id (Set.Ici (1 : ℝ)))
-
-@[simp]
-private theorem cylinderQ_apply (b : CutHalfCylinder) :
-    cylinderQ b = (AddCircle.ofUnitInterval (1 : ℝ) b.1, b.2) := rfl
-
-@[simp]
-private theorem cylinderQ_zero (r : Set.Ici (1 : ℝ)) : cylinderQ (0, r) = (0, r) := by
-  rw [cylinderQ_apply, Prod.ext_iff]
-  exact ⟨AddCircle.ofUnitInterval_zero, rfl⟩
-
-@[simp]
-private theorem cylinderQ_one (r : Set.Ici (1 : ℝ)) : cylinderQ (1, r) = (0, r) := by
-  rw [cylinderQ_apply, Prod.ext_iff]
-  exact ⟨AddCircle.ofUnitInterval_one, rfl⟩
-
-/-- The cut-open boundary coordinate of the half-cylinder slit: the unit-interval coordinate. -/
-private noncomputable def cylinderTheta : C(cylinderB, I) :=
-  ContinuousMap.fst.restrict cylinderB
-
-@[simp]
-private theorem cylinderTheta_apply (b : cylinderB) :
-    cylinderTheta b = (b : CutHalfCylinder).1 := rfl
-
-/-- The boundary parametrization of the half-cylinder slit: the boundary circle. -/
-private noncomputable def cylinderGamma : C(I, cylinderBoundary) where
-  toFun t := ⟨(AddCircle.ofUnitInterval (1 : ℝ) t, (⟨1, by simp⟩ : Set.Ici (1 : ℝ))),
-    (mem_cylinderBoundary _).mpr rfl⟩
-  continuous_toFun :=
-    Continuous.subtype_mk (p := fun x : HalfCylinder => x ∈ cylinderBoundary)
-      (f := fun t : I => ((AddCircle.ofUnitInterval (1 : ℝ) t,
-        (⟨1, by simp⟩ : Set.Ici (1 : ℝ)))))
-      (Continuous.prodMk (AddCircle.ofUnitInterval (1 : ℝ)).continuous continuous_const)
-      (fun _ => (mem_cylinderBoundary _).mpr rfl)
-
-@[simp]
-private theorem coe_cylinderGamma_apply (t : I) :
-    ((cylinderGamma t : cylinderBoundary) : HalfCylinder) =
-      (AddCircle.ofUnitInterval (1 : ℝ) t, (⟨1, by simp⟩ : Set.Ici (1 : ℝ))) := rfl
-
-private theorem cylinderB_isClosed : IsClosed cylinderB := by
-  have h1 : IsClosed {b : CutHalfCylinder | (b.2 : ℝ) = 1} :=
-    isClosed_eq (continuous_subtypeVal.comp continuous_snd) continuous_const
-  have h2 : IsClosed {b : CutHalfCylinder | b.1 = 0} :=
-    isClosed_eq continuous_fst continuous_const
-  have h3 : IsClosed {b : CutHalfCylinder | b.1 = 1} :=
-    isClosed_eq continuous_fst continuous_const
-  exact (h1.union h2).union h3
-
-private theorem cylinderB_eq :
-    cylinderB = (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
-      (cylinderBoundary ∪ cylinderRay.finiteRay) := by
-  ext b
-  simp only [mem_cylinderB, Set.mem_preimage, Set.mem_union, mem_cylinderBoundary,
-    cylinder_finiteRay, Set.mem_ofPred_eq, cylinderQ_apply,
-    AddCircle.ofUnitInterval_eq_zero_iff (p := 1)]
-
-private theorem cylinderQ_isQuotientMap :
-    IsQuotientMap (cylinderQ : CutHalfCylinder → HalfCylinder) := by
-  have hcont : Continuous (cylinderQ : CutHalfCylinder → HalfCylinder) := cylinderQ.continuous
-  have hclosed : IsClosedMap (cylinderQ : CutHalfCylinder → HalfCylinder) :=
-    ((AddCircle.ofUnitInterval (1 : ℝ)).continuous.isProperMap.prodMap
-      isProperMap_id).isClosedMap
-  have hsurj : Function.Surjective (cylinderQ : CutHalfCylinder → HalfCylinder) :=
-    (AddCircle.surjective_ofUnitInterval (p := 1)).prodMap Function.surjective_id
-  exact hclosed.isQuotientMap hcont hsurj
-
-private theorem cylinderQ_preimage_image_B_subset :
-    (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹'
-        ((cylinderQ : CutHalfCylinder → HalfCylinder) '' cylinderB) ⊆ cylinderB := by
-  rw [cylinderB_eq, Set.preimage_image_preimage]
-
-private theorem cylinder_doubled_iff (x : HalfCylinder) :
-    (∃ y₁ y₂ : CutHalfCylinder, y₁ ≠ y₂ ∧ cylinderQ y₁ = x ∧ cylinderQ y₂ = x) ↔
-      x ∈ cylinderRay.finiteRay := by
-  rw [cylinder_finiteRay, Set.mem_ofPred_eq]
-  constructor
-  · rintro ⟨y₁, y₂, hne, hq1, hq2⟩
-    by_contra hx
-    simp only [cylinderQ_apply, Prod.ext_iff] at hq1 hq2
-    obtain ⟨hq1', hr1⟩ := hq1
-    obtain ⟨hq2', hr2⟩ := hq2
-    have hf : AddCircle.ofUnitInterval (1 : ℝ) y₁.1 =
-        AddCircle.ofUnitInterval (1 : ℝ) y₂.1 := hq1'.trans hq2'.symm
-    rcases (AddCircle.ofUnitInterval_eq_ofUnitInterval_iff (p := 1)).mp hf with h | ⟨h, -⟩ | ⟨h, -⟩
-    · exact hne (Prod.ext h (hr1.trans hr2.symm))
-    · apply hx
-      rw [← hq1', h]
-      exact AddCircle.ofUnitInterval_zero
-    · apply hx
-      rw [← hq1', h]
-      exact AddCircle.ofUnitInterval_one
-  · intro hx
-    have hxpair : x = (0, x.2) := Prod.ext hx rfl
-    rw [hxpair]
-    refine ⟨(0, x.2), (1, x.2), ?_, ?_, ?_⟩
-    · intro h
-      have h' : ((0 : I) : ℝ) = ((1 : I) : ℝ) :=
-        congrArg (fun y : CutHalfCylinder => (y.1 : ℝ)) h
-      norm_num at h'
-    · exact cylinderQ_zero x.2
-    · exact cylinderQ_one x.2
-
-private theorem cylinderQ_injOn_compl_B :
-    Set.InjOn (cylinderQ : CutHalfCylinder → HalfCylinder) cylinderBᶜ := by
-  intro y₁ hy₁ y₂ _ hq
-  by_contra hne
-  exact hy₁ (cylinderB_eq.ge (Or.inr ((cylinder_doubled_iff _).mp ⟨y₁, y₂, hne, rfl, hq.symm⟩)))
-
-private theorem cylinderQ_image_boundary :
-    (cylinderQ : CutHalfCylinder → HalfCylinder) ''
-        (cylinderB ∩ (cylinderQ : CutHalfCylinder → HalfCylinder) ⁻¹' cylinderBoundary) =
-      cylinderBoundary := by
-  rw [Set.inter_eq_right.mpr fun b hb => (mem_cylinderB b).mpr (Or.inl (by simpa using hb)),
-    Set.image_preimage_eq _ cylinderQ_isQuotientMap.surjective]
-
-private theorem cylinderQ_compatible_boundary :
-    ∀ (b : cylinderB), cylinderQ (b : CutHalfCylinder) ∈ cylinderBoundary →
-      (↑(cylinderGamma (cylinderTheta b)) : HalfCylinder) = cylinderQ b := by
-  intro b hb
-  apply Prod.ext
-  · rw [coe_cylinderGamma_apply, cylinderTheta_apply, cylinderQ_apply]
-  · apply Subtype.ext
-    have hb' : ((b : CutHalfCylinder).2 : ℝ) = 1 := by
-      simpa [mem_cylinderBoundary, cylinderQ_apply] using hb
-    rw [coe_cylinderGamma_apply, cylinderQ_apply]
-    exact hb'.symm
-
-private theorem cylinderQ_factorsThrough :
-    Function.FactorsThrough (fun b : cylinderB => cylinderGamma (cylinderTheta b))
-      (fun b : cylinderB => cylinderQ b) := by
-  intro b₁ b₂ hq
-  change (cylinderQ : CutHalfCylinder → HalfCylinder) (b₁ : CutHalfCylinder) =
-    (cylinderQ : CutHalfCylinder → HalfCylinder) (b₂ : CutHalfCylinder) at hq
-  simp only [cylinderQ_apply, Prod.ext_iff] at hq
-  apply Subtype.ext
-  apply Prod.ext
-  · rw [coe_cylinderGamma_apply, coe_cylinderGamma_apply, cylinderTheta_apply,
-      cylinderTheta_apply]
-    exact hq.1
-  · rw [coe_cylinderGamma_apply, coe_cylinderGamma_apply]
-
-/-- The ray of the half-cylinder slit is injective. -/
-private theorem cylinderRay_injective : Function.Injective cylinderRayFun := by
-  intro t₁ t₂ h
-  by_cases h₁ : t₁ = 1
-  · have h₂ : t₂ = 1 := cylinderRayFun_eq_infty_iff.mp (by
-      rw [h₁, cylinderRayFun_one] at h
-      exact h.symm)
-    exact h₁.trans h₂.symm
-  · by_cases h₂ : t₂ = 1
-    · have h₁' : t₁ = 1 := cylinderRayFun_eq_infty_iff.mp (by
-        rw [h₂, cylinderRayFun_one] at h
-        exact h)
-      exact absurd h₁' h₁
-    · have ht₁ : (t₁ : ℝ) < 1 := unitInterval.lt_one_iff_ne_one.mpr h₁
-      have ht₂ : (t₂ : ℝ) < 1 := unitInterval.lt_one_iff_ne_one.mpr h₂
-      rw [cylinderRayFun_of_lt ht₁, cylinderRayFun_of_lt ht₂,
-        OnePoint.coe_injective.eq_iff] at h
-      have hr : (cylinderRadius t₁ : ℝ) = (cylinderRadius t₂ : ℝ) :=
-        congrArg (fun z : Set.Ici (1 : ℝ) => (z : ℝ)) (congrArg Prod.snd h)
-      rw [cylinderRadius_of_lt ht₁, cylinderRadius_of_lt ht₂] at hr
-      have hsub : (1 - (t₁ : ℝ))⁻¹ = (1 - (t₂ : ℝ))⁻¹ := by
-        simpa [one_div] using hr
-      have hEq : 1 - (t₁ : ℝ) = 1 - (t₂ : ℝ) := inv_injective hsub
-      apply Subtype.ext
-      linarith
-
-private theorem cylinder_ray_mem_boundary_iff (t : I) (x : HalfCylinder)
-    (h : (cylinderRay t : OnePoint HalfCylinder) = (↑x : OnePoint HalfCylinder)) :
-    (x ∈ cylinderBoundary ↔ t = 0) := by
-  have hlt : (t : ℝ) < 1 := Path.lt_one_of_apply_eq_coe cylinderRay h
-  rw [cylinderRay_apply, cylinderRayFun_of_lt hlt, OnePoint.coe_injective.eq_iff] at h
-  have hx : x = (0, cylinderRadius t) := h.symm
-  rw [hx, mem_cylinderBoundary, cylinderRadius_of_lt hlt]
-  constructor
-  · intro hb
-    have h1 : 1 - (t : ℝ) = 1 :=
-      ((div_eq_one_iff_eq (sub_pos.mpr hlt).ne').mp hb).symm
-    apply Subtype.ext
-    rw [Icc.coe_zero]
-    linarith
-  · rintro rfl
-    rw [Icc.coe_zero]
-    norm_num
-
-private theorem cylinder_theta_bank_iff (b : cylinderB) :
-    (cylinderTheta b = 0 ∨ cylinderTheta b = 1) ↔
-      cylinderQ (b : CutHalfCylinder) ∈ cylinderRay.finiteRay := by
-  rw [cylinder_finiteRay, Set.mem_ofPred_eq]
-  simp only [cylinderTheta_apply, cylinderQ_apply, AddCircle.ofUnitInterval_eq_zero_iff]
-
-private theorem cylinder_exists_theta_eq_of_mem_finiteRay (x : HalfCylinder)
-    (hx : x ∈ cylinderRay.finiteRay) (w : I) (hw : w ∈ ({0, 1} : Set I)) :
-    ∃ b : cylinderB, cylinderQ (b : CutHalfCylinder) = x ∧ cylinderTheta b = w := by
-  rw [cylinder_finiteRay, Set.mem_ofPred_eq] at hx
-  have hxpair : x = (0, x.2) := Prod.ext hx rfl
-  have hw' : w = 0 ∨ w = 1 := by simpa using hw
-  rcases hw' with rfl | rfl
-  · refine ⟨⟨(0, x.2), ?_⟩, ?_, ?_⟩
-    · rw [mem_cylinderB]
-      exact Or.inr (Or.inl rfl)
-    · rw [hxpair]
-      exact cylinderQ_zero x.2
-    · rw [cylinderTheta_apply]
-  · refine ⟨⟨(1, x.2), ?_⟩, ?_, ?_⟩
-    · rw [mem_cylinderB]
-      exact Or.inr (Or.inr rfl)
-    · rw [hxpair]
-      exact cylinderQ_one x.2
-    · rw [cylinderTheta_apply]
-
-/-- The cut-open presentation of the half-cylinder cut along `{0} × [1, ∞)`, with boundary
-coordinate the unit-interval coordinate. -/
-private noncomputable def cylinderCutOpenData : CutOpenData HalfCylinder CutHalfCylinder I where
-  q := cylinderQ
-  isQuotientMap_q := cylinderQ_isQuotientMap
-  B := cylinderB
-  isClosed_B := cylinderB_isClosed
-  boundary := cylinderBoundary
-  gamma := cylinderGamma
-  theta := cylinderTheta
-  preimage_image_B_subset := cylinderQ_preimage_image_B_subset
-  injOn_compl_B := cylinderQ_injOn_compl_B
-  image_boundary := cylinderQ_image_boundary
-  compatible_boundary := cylinderQ_compatible_boundary
-  factorsThrough_q := cylinderQ_factorsThrough
-
-/-- The ray-slit presentation of the half-cylinder cut along `{0} × [1, ∞)`. -/
-private noncomputable def cylinderRaySlitData :
-    RaySlitData HalfCylinder CutHalfCylinder I where
-  cut := cylinderCutOpenData
-  p := cylinderBase
-  ray := cylinderRay
-  ray_injective := cylinderRay_injective
-  cut_doubled_iff := cylinder_doubled_iff
-  ray_mem_boundary_iff := cylinder_ray_mem_boundary_iff
-  B_subset := cylinderB_eq.le
-
-/-- **An explicit interval ray-slit model.** The half-cylinder `S¹ × [1, ∞)` cut along the proper
-ray `{0} × [1, ∞)` from the boundary circle `S¹ × {1}` to infinity, with the unit-interval
-coordinate wrapping once around the circle. -/
-noncomputable def halfCylinderSlitModel :
-    IntervalRaySlitData HalfCylinder CutHalfCylinder where
-  toRaySlitData := cylinderRaySlitData
-  theta_bank_iff := cylinder_theta_bank_iff
-  exists_theta_eq_of_mem_finiteRay := cylinder_exists_theta_eq_of_mem_finiteRay
-
-/-- The ray of `halfCylinderSlitModel` evaluates to `cylinderRayFun`; this `rfl` lemma records the
-definitional unfolding of the structure projection to the bundled half-cylinder ray. -/
-private theorem halfCylinderSlitModel_ray_apply (t : I) :
-    halfCylinderSlitModel.ray t = cylinderRayFun t := rfl
-
-/-- The gluing map of `halfCylinderSlitModel` wraps the interval coordinate around the circle and
-keeps the radius. -/
-@[simp]
-theorem halfCylinderSlitModel_cut_q_apply (b : CutHalfCylinder) :
-    (halfCylinderSlitModel.cut.q : CutHalfCylinder → HalfCylinder) b =
-      (AddCircle.ofUnitInterval (1 : ℝ) b.1, b.2) :=
-  cylinderQ_apply b
-
-/-- The boundary of `halfCylinderSlitModel` is the circle `S¹ × {1}`. -/
-@[simp]
-theorem halfCylinderSlitModel_mem_boundary_iff (x : HalfCylinder) :
-    x ∈ halfCylinderSlitModel.cut.boundary ↔ (x.2 : ℝ) = 1 :=
-  mem_cylinderBoundary x
-
-/-- The cut boundary of `halfCylinderSlitModel` consists of the boundary circle and the two banks
-of the ray. -/
-@[simp]
-theorem halfCylinderSlitModel_mem_B_iff (b : CutHalfCylinder) :
-    b ∈ halfCylinderSlitModel.cut.B ↔ (b.2 : ℝ) = 1 ∨ b.1 = 0 ∨ b.1 = 1 :=
-  mem_cylinderB b
-
-/-- The value of the ray of `halfCylinderSlitModel` at a parameter `t < 1`: the point of the
-half-cylinder with angle `0` and radius `1 / (1 - t)`. -/
-@[simp]
-theorem halfCylinderSlitModel_ray_apply_of_lt {t : I} (h : (t : ℝ) < 1) :
-    halfCylinderSlitModel.ray t =
-      ↑((0, ⟨1 / (1 - (t : ℝ)),
-        one_le_one_div (sub_pos.mpr h) (sub_le_self 1 t.property.1)⟩) : HalfCylinder) := by
-  rw [halfCylinderSlitModel_ray_apply, cylinderRayFun_of_lt h, OnePoint.coe_injective.eq_iff]
-  apply Prod.ext
-  · rfl
-  · apply Subtype.ext
-    exact cylinderRadius_of_lt h
-
-/-- The base point of `halfCylinderSlitModel` is `(0, 1)`. -/
-@[simp]
-theorem halfCylinderSlitModel_p : halfCylinderSlitModel.p = (0, ⟨1, by simp⟩) := by
-  apply OnePoint.coe_injective
-  rw [← Path.source (γ := halfCylinderSlitModel.ray),
-    halfCylinderSlitModel_ray_apply_of_lt (t := 0) (by norm_num)]
-  norm_num
-
-/-- The finite part of the ray of `halfCylinderSlitModel` is `{0} × [1, ∞)`. -/
-@[simp]
-theorem halfCylinderSlitModel_finiteRay :
-    halfCylinderSlitModel.ray.finiteRay = {x : HalfCylinder | x.1 = 0} :=
-  cylinder_finiteRay
-
-/-- The cut-open boundary coordinate of `halfCylinderSlitModel` is the unit-interval coordinate. -/
-@[simp]
-theorem halfCylinderSlitModel_theta_apply (b : halfCylinderSlitModel.cut.B) :
-    halfCylinderSlitModel.cut.theta b = ((b : CutHalfCylinder).1 : I) :=
-  cylinderTheta_apply b
-
-/-- The boundary loop of `halfCylinderSlitModel` is the boundary circle, with unit-interval
-coordinate wrapped around it. -/
-@[simp]
-theorem halfCylinderSlitModel_gamma_apply (t : I) :
-    ((halfCylinderSlitModel.cut.gamma t : halfCylinderSlitModel.cut.boundary) : HalfCylinder) =
-      (AddCircle.ofUnitInterval (1 : ℝ) t, (⟨1, by simp⟩ : Set.Ici (1 : ℝ))) :=
-  coe_cylinderGamma_apply t
-
-/-- **The half-cylinder model retracts onto its boundary circle.** Its cut space `I × [1, ∞)` is
-pseudometrizable, hence normal, and `I` is a Tietze extension space, so
-`TauCeti.CutOpenData.exists_retraction` applies to `halfCylinderSlitModel.cut`. -/
-theorem halfCylinderSlitModel_exists_retraction :
-    ∃ r : C(HalfCylinder, halfCylinderSlitModel.cut.boundary),
-      ∀ x : halfCylinderSlitModel.cut.boundary, r x = x :=
-  halfCylinderSlitModel.cut.exists_retraction
 
 end TauCeti
