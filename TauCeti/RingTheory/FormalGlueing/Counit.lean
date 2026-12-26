@@ -9,10 +9,9 @@ public import Mathlib.Algebra.Module.LocalizedModule.Away
 public import TauCeti.RingTheory.FormalGlueing.Data
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.Order.Filter.Finite
-import Mathlib.RingTheory.LocalProperties.Exactness
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.LocalizedModule.BaseChange
-import TauCeti.Algebra.Module.LocalizedModule.Map
+import TauCeti.Algebra.Module.LocalizedModule.Span
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -90,8 +89,13 @@ variable (D : FormalGlueData.{v₁, v₂} R S f) (k : ι)
 /-- On a chart, which is a module over `R[1/fₖ]`, the map `x ↦ 1 ⊗ x` to its localization away from
 `fₖ` is injective. -/
 private theorem mk_chart_injective :
-    Function.Injective (TensorProduct.mk R (Localization.Away (f k)) (D.chart k) 1) :=
-  (IsLocalization.moduleLid (.powers (f k)) _ _).symm.injective
+    Function.Injective (TensorProduct.mk R (Localization.Away (f k)) (D.chart k) 1) := by
+  -- `fₖ` acts invertibly on the chart, so it is regular there.
+  have : IsLocalizedModule (.powers (f k)) (LinearMap.id : D.chart k →ₗ[R] D.chart k) :=
+    isLocalizedModule_id _ _ (Localization.Away (f k))
+  exact IsLocalizedModule.injective_of_isSMulRegular_powers _ ((Module.End.isUnit_iff _).1
+    (IsLocalizedModule.Away.isUnit_algebraMap (LinearMap.id : D.chart k →ₗ[R] D.chart k)
+      (f k))).injective
 
 /-- An element of `H⁰(D)` vanishing on the `k`-th chart is killed by a power of `fₖ`. -/
 private theorem exists_pow_smul_eq_zero_of_sectionsChart [Finite ι] (p : D.sections)
@@ -218,28 +222,6 @@ section Zariski
 variable (hf : Ideal.span (Set.range f) = ⊤)
 
 include hf in
-/-- If the `fᵢ` generate the unit ideal, a linear map `g : M → N` is bijective as soon as, for each
-`k`, localizations `φₖ : M → Pₖ` and `ψₖ : N → Pₖ` away from `fₖ` with a common target satisfy
-`ψₖ ∘ g = φₖ`. -/
-private theorem bijective_of_comp_eq_of_span_eq_top {M N : Type*} [AddCommMonoid M] [Module R M]
-    [AddCommMonoid N] [Module R N] {P : ι → Type*} [∀ k, AddCommMonoid (P k)] [∀ k, Module R (P k)]
-    (φ : ∀ k, M →ₗ[R] P k) (ψ : ∀ k, N →ₗ[R] P k) [∀ k, IsLocalizedModule.Away (f k) (φ k)]
-    [∀ k, IsLocalizedModule.Away (f k) (ψ k)] (g : M →ₗ[R] N) (hcomp : ∀ k, ψ k ∘ₗ g = φ k) :
-    Function.Bijective g := by
-  let i (r : Set.range f) : ι := r.property.choose
-  have hi (r : Set.range f) : f (i r) = r.val := r.property.choose_spec
-  have hφ (r : Set.range f) : IsLocalizedModule.Away r.val (φ (i r)) := by
-    rw [← hi r]
-    infer_instance
-  have hψ (r : Set.range f) : IsLocalizedModule.Away r.val (ψ (i r)) := by
-    rw [← hi r]
-    infer_instance
-  refine bijective_of_isLocalized_span (Set.range f) hf (fun r ↦ P (i r)) (fun r ↦ φ (i r))
-    (fun r ↦ P (i r)) (fun r ↦ ψ (i r)) g fun r ↦ ?_
-  rw [IsLocalizedModule.map_eq_id_of_comp_eq _ _ _ (hcomp (i r))]
-  exact Function.bijective_id
-
-include hf in
 /-- **Zariski glueing, unit.** If the `fᵢ` generate the unit ideal, an `R`-module is the module of
 compatible families of its canonical glueing datum. Unlike `bijective_toSections`, this needs no
 hypothesis on `R → S`. -/
@@ -249,7 +231,7 @@ theorem bijective_toSections_of_span_eq_top [Finite ι] (M : Type v) [AddCommGro
   -- `ofModule` is reducible, so instance search does not find `isLocalizedModule_sectionsChart`.
   have (k : ι) : IsLocalizedModule.Away (f k) ((ofModule S f M).sectionsChart k) :=
     (ofModule S f M).isLocalizedModule_sectionsChart k
-  refine bijective_of_comp_eq_of_span_eq_top hf
+  refine IsLocalizedModule.bijective_of_comp_eq_of_span_eq_top hf
     (fun k ↦ TensorProduct.mk R (Localization.Away (f k)) M 1)
     (fun k ↦ (ofModule S f M).sectionsChart k) _ fun k ↦ LinearMap.ext fun m ↦ ?_
   rw [LinearMap.comp_apply, sectionsChart_apply, toSections_snd, TensorProduct.mk_apply]
@@ -274,7 +256,8 @@ theorem bijective_canAdjunction_counit_app_formal_of_span_eq_top [Finite ι]
     have h := congr(s • $((mem_sections.mp p.property).1 k))
     rw [← (D.formalIso k).map_smul, smul_tmul', smul_tmul', smul_eq_mul, mul_one] at h
     simpa [e] using h
-  exact bijective_of_comp_eq_of_span_eq_top hf (fun k ↦ (D.sectionsChart k).lTensor S)
+  exact IsLocalizedModule.bijective_of_comp_eq_of_span_eq_top hf
+    (fun k ↦ (D.sectionsChart k).lTensor S)
     (fun k ↦ (e k).toLinearMap ∘ₗ TensorProduct.mk R (Localization.Away (f k)) D.formal 1) _ hcomp
 
 include hf in
