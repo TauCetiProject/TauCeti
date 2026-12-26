@@ -27,14 +27,17 @@ contains, with each of its members, every lexicographically larger member of
 of all products `X i * u` with `u ∈ A`; unlike Mathlib's `Finset.upShadow`, which adds an element
 to each set of a family of sets, it multiplies each monomial by a variable.
 
-Lex segments are the extremal sets of Macaulay's theory of Hilbert functions: a lex segment has
-the smallest upper shadow among sets of monomials of its size (the Clements–Lindström theorem),
-and Macaulay's lex ideal of a homogeneous ideal has a lex segment as its set of monomials in each
-degree. This file sets up the basic theory used there: two lex segments of the same set of
-monomials are nested, so a lex segment is determined by its size, and when there are finitely
-many monomials there is one of every size up to their number. The main result is that the members
-below the bounds of the upper shadow of a lex segment of degree `d` form a lex segment of degree
-`d + 1`.
+Lex segments are the extremal sets of Macaulay's theory of Hilbert functions. When there are
+finitely many variables and the bounds increase along them, the upper shadow of a lex segment has
+at most as many members below the bounds as that of any set of monomials of `boxMonomials e d` of
+at least its size. This is the Clements–Lindström theorem,
+`TauCeti.IsLexSegment.card_filter_monomialUpShadow_le`, proved in
+`TauCeti.Combinatorics.Enumerative.Macaulay.ClementsLindstrom`. Macaulay's lex ideal of a
+homogeneous ideal has a lex segment as its set of monomials in each degree. This file sets up the
+basic theory used there: two lex segments of the same set of monomials are nested, so a lex segment
+is determined by its size, and when there are finitely many monomials there is one of every size up
+to their number. The main result is that the members below the bounds of the upper shadow of a lex
+segment of degree `d` form a lex segment of degree `d + 1`.
 
 ## Main declarations
 
