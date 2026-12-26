@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Free.ProjectObj
-public import TauCeti.CategoryTheory.Monoidal.ListTensor.Basic
+public import TauCeti.CategoryTheory.Monoidal.ListTensor.Category
+import TauCeti.CategoryTheory.Monoidal.EqToHom
 
 /-!
 # Flattening formal tensor expressions
 
 Reading generators from left to right erases parentheses and units. The isomorphism
 `projectObjIsoListTensor` compares the interpretation of the formal expression with the
-ordered tensor product of its flattened word.
+ordered tensor product of its flattened word. Monoidal functors to a strict word category
+whose constraints are equality transports send this comparison to an equality transport.
 -/
 
 public section
@@ -123,3 +125,64 @@ theorem projectObjIsoListTensor_naturality (e : ∀ a, f a ≅ g a) (X : FreeMon
   Iso.ext (projectObjIsoListTensor_hom_naturality e X)
 
 end CategoryTheory.FreeMonoidalCategory
+
+namespace CategoryTheory.Functor
+
+open FreeMonoidalCategory MonoidalCategory TauCeti
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal in
+/-- A monoidal functor into a word category sends the flattening comparison to an equality
+transport if its tensorator and oplax unit are equality transports. -/
+theorem exists_map_projectObjIsoListTensor_hom_eq_eqToHom
+    {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+    {ι κ : Type*} {f : ι → C} {Y : κ → D}
+    (F : C ⥤ ListTensorCategory Y) [F.Monoidal]
+    (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h) (hη : ∃ h, η F = eqToHom h)
+    (X : FreeMonoidalCategory ι) :
+    ∃ h, F.map (projectObjIsoListTensor f X).hom = eqToHom h := by
+  have hδ (A B : C) : ∃ h, δ F A B = eqToHom h := by
+    obtain ⟨h, e⟩ := hμ A B
+    exact ⟨h.symm, by simp only [← Functor.Monoidal.inv_μ, e, inv_eqToHom]⟩
+  have hε : ∃ h, ε F = eqToHom h := by
+    obtain ⟨h, e⟩ := hη
+    exact ⟨h.symm, by simp only [← Functor.Monoidal.inv_η, e, inv_eqToHom]⟩
+  induction X with
+  | of a =>
+    rw [projectObjIsoListTensor_of, Iso.symm_hom]
+    -- The singleton evaluates to the generator tensored with the unit.
+    change ∃ h, F.map (Y := f a ⊗ 𝟙_ C) (ρ_ (f a)).inv = eqToHom h
+    rw [Functor.Monoidal.map_rightUnitor_inv F]
+    obtain ⟨_, hε⟩ := hε
+    obtain ⟨_, hμ⟩ := hμ (f a) (𝟙_ C)
+    conv =>
+      enter [1, h, 1]
+      simp only [hε, hμ, whiskerLeft_eqToHom, ListTensorCategory.rightUnitor_eq_eqToIso,
+        eqToIso.inv, eqToHom_trans]
+    exact ⟨_, rfl⟩
+  | unit =>
+    -- Use the monoidal unit notation of the computation lemma.
+    change ∃ h, F.map (projectObjIsoListTensor f (𝟙_ (FreeMonoidalCategory ι))).hom = eqToHom h
+    rw [projectObjIsoListTensor_tensorUnit, Iso.refl_hom]
+    exact ⟨rfl, (F.map_id _).trans (eqToHom_refl _ _).symm⟩
+  | tensor X Y ihX ihY =>
+    -- Use the tensor notation of the computation lemma.
+    change ∃ h, F.map (projectObjIsoListTensor f (X ⊗ Y)).hom = eqToHom h
+    obtain ⟨_, hx⟩ := ihX
+    obtain ⟨_, hy⟩ := ihY
+    obtain ⟨_, happ⟩ := F.exists_map_listTensorAppendIso_inv_eq_eqToHom (X := f)
+      hμ hη X.word Y.word
+    obtain ⟨_, hμ⟩ := hμ (listTensor f X.word) (listTensor f Y.word)
+    obtain ⟨_, hδ⟩ := hδ (projectObj f X) (projectObj f Y)
+    rw [projectObjIsoListTensor_tensor, Iso.trans_hom, tensorIso_hom, Iso.symm_hom]
+    -- Expose the interpreted tensor and the concatenated word as the endpoints.
+    change ∃ h, F.map (X := projectObj f X ⊗ projectObj f Y)
+      (Y := listTensor f (X.word ++ Y.word))
+      (((projectObjIsoListTensor f X).hom ⊗ₘ (projectObjIsoListTensor f Y).hom) ≫
+        (listTensorAppendIso f X.word Y.word).inv) = eqToHom h
+    rw [F.map_comp, Functor.Monoidal.map_tensor F]
+    conv =>
+      enter [1, h, 1]
+      simp only [hμ, hδ, hx, hy, happ, eqToHom_tensorHom_eqToHom, eqToHom_trans]
+    exact ⟨_, rfl⟩
+
+end CategoryTheory.Functor

@@ -134,12 +134,22 @@ theorem retractionEquivalence_counitIso_inv_app (x : C) :
 
 @[simp]
 theorem retractionEquivalence_unitIso_hom_app_hom (s : InducedCategory C F) :
-    ((retractionEquivalence F r e).unitIso.hom.app s).hom = (e (F s)).hom :=
-  ((retractionEquivalence F r e).counitInv_app_functor s).symm
+    ((retractionEquivalence F r e).unitIso.hom.app s).hom = (e (F s)).hom := by
+  -- Equivalence.mk replaces the supplied unit by adjointifyη, so compute it via the counit.
+  have h := ((retractionEquivalence F r e).counitInv_app_functor s).symm
+  change (inducedFunctor F).map ((retractionEquivalence F r e).unitIso.hom.app s) =
+    (retractionEquivalence F r e).counitIso.inv.app ((inducedFunctor F).obj s) at h
+  simpa only [inducedFunctor_map, inducedFunctor_obj,
+    retractionEquivalence_counitIso_inv_app] using h
 
 @[simp]
 theorem retractionEquivalence_unitIso_inv_app_hom (s : InducedCategory C F) :
-    ((retractionEquivalence F r e).unitIso.inv.app s).hom = (e (F s)).inv :=
-  ((retractionEquivalence F r e).counit_app_functor s).symm
+    ((retractionEquivalence F r e).unitIso.inv.app s).hom = (e (F s)).inv := by
+  -- Equivalence.mk replaces the supplied unit by adjointifyη, so compute it via the counit.
+  have h := ((retractionEquivalence F r e).counit_app_functor s).symm
+  change (inducedFunctor F).map ((retractionEquivalence F r e).unitIso.inv.app s) =
+    (retractionEquivalence F r e).counitIso.hom.app ((inducedFunctor F).obj s) at h
+  simpa only [inducedFunctor_map, inducedFunctor_obj,
+    retractionEquivalence_counitIso_hom_app] using h
 
 end CategoryTheory.InducedCategory

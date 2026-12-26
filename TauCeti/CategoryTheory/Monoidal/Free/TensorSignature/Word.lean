@@ -9,7 +9,6 @@ public import TauCeti.CategoryTheory.InducedCategory
 public import TauCeti.CategoryTheory.Monoidal.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Free.TensorSignature.Substitution
 public import TauCeti.CategoryTheory.Monoidal.Free.Word
-public import TauCeti.CategoryTheory.Monoidal.ListTensor.Category
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -285,54 +284,15 @@ theorem exists_map_normalizeWordIso_hom_eq_eqToHom {D κ : Type*} [Category* D]
     [MonoidalCategory D] {Y : κ → D} (F : S.FreeMonoidal ⥤ ListTensorCategory Y) [F.Monoidal]
     (hμ : ∀ A B, ∃ h, μ F A B = eqToHom h) (hη : ∃ h, η F = eqToHom h) (A : S.FreeMonoidal) :
     ∃ h, F.map (S.normalizeWordIso A).hom = eqToHom h := by
-  have hδ (A B : S.FreeMonoidal) : ∃ h, δ F A B = eqToHom h := by
-    obtain ⟨h, e⟩ := hμ A B
-    exact ⟨h.symm, by simp only [← Functor.Monoidal.inv_μ, e, inv_eqToHom]⟩
-  have hε : ∃ h, ε F = eqToHom h := by
-    obtain ⟨h, e⟩ := hη
-    exact ⟨h.symm, by simp only [← Functor.Monoidal.inv_η, e, inv_eqToHom]⟩
-  obtain ⟨A⟩ := A
-  induction A with
-  | of a =>
-    -- The boundary of a generator is a singleton, evaluated as a tensor with the unit.
-    change ∃ h, F.map (S.normalizeWordIso (FreeMonoidal.of a)).hom = eqToHom h
-    rw [normalizeWordIso_of, Iso.symm_hom]
-    change ∃ h, F.map (Y := FreeMonoidal.of a ⊗ 𝟙_ _) (ρ_ (FreeMonoidal.of a)).inv = eqToHom h
-    rw [Functor.Monoidal.map_rightUnitor_inv F]
-    obtain ⟨_, hε⟩ := hε
-    obtain ⟨_, hμ⟩ := hμ (FreeMonoidal.of a) (𝟙_ S.FreeMonoidal)
-    conv =>
-      enter [1, h, 1]
-      simp only [hε, hμ, whiskerLeft_eqToHom, ListTensorCategory.rightUnitor_eq_eqToIso,
-        eqToIso.inv, eqToHom_trans]
-    exact ⟨_, rfl⟩
-  | unit =>
-    -- The empty boundary evaluates to the unit.
-    change ∃ h, F.map (S.normalizeWordIso (𝟙_ _)).hom = eqToHom h
-    rw [normalizeWordIso_tensorUnit, Iso.refl_hom]
-    exact ⟨rfl, (F.map_id _).trans (eqToHom_refl _ _).symm⟩
-  | tensor X Y ihX ihY =>
-    -- Compute normalization on the tensor of the two wrapped formal expressions.
-    change ∃ h, F.map (S.normalizeWordIso ((⟨X⟩ : S.FreeMonoidal) ⊗ ⟨Y⟩)).hom = eqToHom h
-    obtain ⟨_, hx⟩ := ihX
-    obtain ⟨_, hy⟩ := ihY
-    obtain ⟨_, happ⟩ := F.exists_map_listTensorAppendIso_inv_eq_eqToHom (X := FreeMonoidal.of)
-      hμ hη (S.boundaryWord ⟨X⟩) (S.boundaryWord ⟨Y⟩)
-    obtain ⟨_, hμ⟩ := hμ ((ListTensorCategory.eval FreeMonoidal.of).obj (S.boundaryWord ⟨X⟩))
-      ((ListTensorCategory.eval FreeMonoidal.of).obj (S.boundaryWord ⟨Y⟩))
-    obtain ⟨_, hδ⟩ := hδ ⟨X⟩ ⟨Y⟩
-    rw [normalizeWordIso_tensor, Iso.trans_hom, tensorIso_hom, Iso.symm_hom]
-    -- Use the concatenated word as the endpoint of the composite.
-    change ∃ h, F.map (Y := listTensor FreeMonoidal.of
-        (List.append (S.boundaryWord ⟨X⟩) (S.boundaryWord ⟨Y⟩)))
-      (((S.normalizeWordIso ⟨X⟩).hom ⊗ₘ (S.normalizeWordIso ⟨Y⟩).hom) ≫
-        (listTensorAppendIso FreeMonoidal.of (S.boundaryWord ⟨X⟩) (S.boundaryWord ⟨Y⟩)).inv) =
-      eqToHom h
-    rw [F.map_comp, Functor.Monoidal.map_tensor F]
-    conv =>
-      enter [1, h, 1]
-      simp only [hμ, hδ, hx, hy, happ, eqToHom_tensorHom_eqToHom, eqToHom_trans]
-    exact ⟨_, rfl⟩
+  obtain ⟨h, hh⟩ := F.exists_map_projectObjIsoListTensor_hom_eq_eqToHom
+    (f := FreeMonoidal.of) hμ hη A.as
+  refine ⟨(congrArg F.obj (FreeMonoidal.projectObj_of A.as).symm).trans h, ?_⟩
+  -- Expose the equality transport from the wrapped boundary to its interpretation.
+  change F.map (Y := listTensor FreeMonoidal.of A.as.word)
+    (eqToHom (FreeMonoidal.projectObj_of A.as).symm ≫
+      (FreeMonoidalCategory.projectObjIsoListTensor FreeMonoidal.of A.as).hom) = _
+  rw [F.map_comp, eqToHom_map, hh, eqToHom_trans]
+  rfl
 
 variable {S} {T : TensorSignature.{u', v'}}
 
