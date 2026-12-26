@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm.Basic
 
 /-!
 # Forms on a subgroup and on its extension by `-I`

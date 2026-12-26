@@ -13,6 +13,7 @@ public import TauCeti.Topology.Instances.CantorSpace
 -- and dependent extension along an injection are used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Logic.Function.Extend
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -60,7 +61,10 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_none_some`: splitting off `none` in `Option ι`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_map_zero_succ`: splitting off `0` in `ℕ`.
 * `TauCeti.MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure`: the product is `0`
-  unless every factor is a probability measure.
+  unless every factor is a probability measure. So it is always zero or a probability measure
+  (`TauCeti.MeasureTheory.Measure.instIsZeroOrProbabilityMeasureInfinitePi`).
+* `TauCeti.MeasureTheory.Measure.infinitePi_map_pi'`: mapping each coordinate gives the product of
+  the image measures, for arbitrary factors.
 * `TauCeti.lintegral_infinitePi_comp_equiv`: reindexing a product by an equivalence preserves
   lower integrals even when the factor measures vary by coordinate.
 * `TauCeti.measurePreserving_piEquivPiSubtypeProd_infinitePi`: splitting along a predicate `p`.
@@ -94,6 +98,9 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
 * `TauCeti.infinitePi_inter_preimage_shift_eq_mul`: for `ℕ`-indexed coordinates, an event of the
   first `s` coordinates and the shift by `s` places of an event are independent.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
+* `TauCeti.infinitePi_setOf_apply_ne_apply_ne_zero`: under the product of copies of `μ`, two
+  distinct coordinates have different values under `f` with positive probability, unless `f` is
+  `μ`-almost everywhere constant.
 * `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
   type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
 * `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
@@ -120,6 +127,30 @@ theorem infinitePi_of_not_isProbabilityMeasure {ι : Type*} {X : ι → Type*}
     [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
     (h : ¬ ∀ i, IsProbabilityMeasure (μ i)) : Measure.infinitePi μ = 0 := by
   rw [Measure.infinitePi, dite_eq_right h]
+
+/-- An infinite product `Measure.infinitePi μ` is always either the zero measure or a probability
+measure, whatever the factors `μ i` are. -/
+instance instIsZeroOrProbabilityMeasureInfinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) :
+    IsZeroOrProbabilityMeasure (Measure.infinitePi μ) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · infer_instance
+  · rw [infinitePi_of_not_isProbabilityMeasure h]
+    infer_instance
+
+/-- Mapping each coordinate of an infinite product by a measurable `f i` gives the product of the
+image measures. Unlike in `MeasureTheory.Measure.infinitePi_map_pi`, the factors `μ i` need not be
+probability measures: if one of them is not, then both sides are zero. -/
+theorem infinitePi_map_pi' {ι : Type*} {X Y : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [∀ i, MeasurableSpace (Y i)] (μ : ∀ i, Measure (X i)) {f : ∀ i, X i → Y i}
+    (hf : ∀ i, Measurable (f i)) :
+    (Measure.infinitePi μ).map (fun x i ↦ f i (x i)) =
+      Measure.infinitePi fun i ↦ (μ i).map (f i) := by
+  by_cases h : ∀ i, IsProbabilityMeasure (μ i)
+  · exact Measure.infinitePi_map_pi μ hf
+  · rw [infinitePi_of_not_isProbabilityMeasure h, Measure.map_zero,
+      infinitePi_of_not_isProbabilityMeasure]
+    simpa only [Measure.isProbabilityMeasure_map_iff (hf _).aemeasurable] using h
 
 /-- **Splitting off one coordinate of an infinite product measure.** Under the product of
 probability measures, the coordinate at `a` and the family of coordinates `fun j => x (f j)`
@@ -296,6 +327,17 @@ theorem measurePreserving_infinitePi_comp_of_injective {α ι : Type*} {X : ι �
     MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
       (Measure.infinitePi fun a => P (f a)) :=
   ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj hf⟩
+
+/-- **Reading finitely many coordinates of a product measure.** For probability measures `P i` and
+an injective `f : α → ι` from a finite type, the map `ω ↦ (a ↦ ω (f a))` sends `∏ i, P i` to the
+finite product measure `Measure.pi fun a ↦ P (f a)`. -/
+theorem measurePreserving_infinitePi_pi_comp_of_injective {α ι : Type*} [Fintype α]
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] (P : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (P i)] {f : α → ι} (hf : Function.Injective f) :
+    MeasurePreserving (fun (ω : ∀ i, X i) a => ω (f a)) (Measure.infinitePi P)
+      (Measure.pi fun a => P (f a)) :=
+  Measure.infinitePi_eq_pi (μ := fun a ↦ P (f a)) ▸
+    measurePreserving_infinitePi_comp_of_injective P hf
 
 /-- Let `f` be an injective map from a finite type to the index set. For a countable set `S` of
 families, the probability that the coordinates read along `f` form a family in `S` is the total mass
@@ -502,6 +544,23 @@ theorem infinitePi_real_setOf_mem_and_mem {ι : Type*} {X : ι → Type*}
     ext
     simp
   rw [hset, hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet, measureReal_prod_prod]
+
+/-- If a measurable `f` is not `μ`-almost everywhere constant, then under the product of copies of
+the probability measure `μ`, two distinct coordinates, being independent of law `μ`, have different
+values under `f` with positive probability. -/
+theorem infinitePi_setOf_apply_ne_apply_ne_zero {ι α δ : Type*} [MeasurableSpace α]
+    [MeasurableSpace δ] [MeasurableEq δ] {μ : Measure α} [IsProbabilityMeasure μ] {f : α → δ}
+    (hf : Measurable f) (hc : ∀ c, ¬ f =ᵐ[μ] fun _ ↦ c) {i j : ι} (hij : i ≠ j) :
+    Measure.infinitePi (fun _ : ι ↦ μ) {ω | f (ω i) ≠ f (ω j)} ≠ 0 := by
+  intro h0
+  -- Almost surely the two values agree, so `f` is almost everywhere constant.
+  have hprod : ∀ᵐ z ∂μ.prod μ, f z.1 = f z.2 := by
+    rw [← Measure.infinitePi_map_eval_prod (P := fun _ : ι ↦ μ) hij, ae_map_iff (by fun_prop)
+      (measurableSet_eq_fun (by fun_prop) (by fun_prop))]
+    exact measure_eq_zero_iff_ae_notMem.1 h0 |>.mono fun ω hω ↦ not_not.1 hω
+  obtain ⟨c, hfc, -⟩ := exists_ae_eq_const_of_ae_prod_eq (IsProbabilityMeasure.ne_zero μ)
+    (IsProbabilityMeasure.ne_zero μ) hprod
+  exact hc c hfc
 
 section UniformCoordinates
 

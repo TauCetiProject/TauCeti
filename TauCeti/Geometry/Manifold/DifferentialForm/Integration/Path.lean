@@ -71,6 +71,10 @@ Floer strip contributes to its energy when the boundary Lagrangians move.
 * `TauCeti.exists_contMDiff_loop_pathIntegral_eq_sub`: two smooth curves with common endpoints
   form a smooth loop whose line integral is the difference of theirs.
 * `TauCeti.pathIntegral_mpullback`: naturality under pullback.
+* `MDifferentiableAt.apply_curveVelocity_comp`: pointwise, the integrand along `f ∘ γ` is the
+  pullback `f^*φ` on the velocity of `γ`, with
+  `MDifferentiableAt.apply_curveVelocity_comp_of_hasDerivAt` for a curve in a normed space with a
+  given derivative.
 * `TauCeti.movingPrimitiveTerm` and `TauCeti.pathIntegral_eq_sub_add_integral_movingPrimitiveTerm`:
   the fundamental theorem of calculus along a moving family of maps with exact pullbacks.
 
@@ -500,6 +504,30 @@ section Pullback
 variable {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
 
+/-- A `1`-form `φ` on the velocity of a curve `f ∘ γ` is the pullback `f^*φ` on the velocity
+of `γ`. -/
+theorem _root_.MDifferentiableAt.apply_curveVelocity_comp {φ : RoughForm I' M' F 1} {f : M → M'}
+    {γ : ℝ → M} {t : ℝ} (hf : MDifferentiableAt I I' f (γ t))
+    (hγ : MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
+    (φ (f (γ t)) fun _ ↦ Manifold.curveVelocity I' (f ∘ γ) t) =
+      mpullback I I' f φ (γ t) fun _ ↦ Manifold.curveVelocity I γ t := by
+  have hv : Manifold.curveVelocity I' (f ∘ γ) t =
+      mfderiv I I' f (γ t) (Manifold.curveVelocity I γ t) := by
+    simpa only [Manifold.curveVelocityWithin_univ] using
+      Manifold.curveVelocityWithin_map (s := univ) hf uniqueDiffWithinAt_univ
+        hγ.mdifferentiableWithinAt
+  rw [hv, mpullback_apply]
+
+/-- A `1`-form `φ` on the velocity of a curve `f ∘ g`, for a curve `g` in a normed space with
+derivative `w`, is the pullback `f^*φ` on `w`. -/
+theorem _root_.MDifferentiableAt.apply_curveVelocity_comp_of_hasDerivAt {φ : RoughForm I M F 1}
+    {f : E' → M} {g : ℝ → E'} {w : E'} {t : ℝ} (hf : MDifferentiableAt 𝓘(ℝ, E') I f (g t))
+    (hg : HasDerivAt g w t) :
+    (φ (f (g t)) fun _ ↦ Manifold.curveVelocity I (f ∘ g) t) =
+      mpullback 𝓘(ℝ, E') I f φ (g t) fun _ ↦ w := by
+  rw [hf.apply_curveVelocity_comp hg.differentiableAt.mdifferentiableAt,
+    Manifold.curveVelocity_eq_deriv, hg.deriv]
+
 /-- **Naturality of line integrals.** The line integral of the pullback `f^* φ` along `γ` is the
 line integral of `φ` along `f ∘ γ`, as soon as `f` and `γ` are differentiable along the interval
 of integration. -/
@@ -507,46 +535,31 @@ theorem pathIntegral_mpullback {f : M → M'} (φ : RoughForm I' M' F 1) {γ : �
     (hf : ∀ t ∈ uIcc a b, MDifferentiableAt I I' f (γ t))
     (hγ : ∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ, ℝ) I γ t) :
     pathIntegral (mpullback I I' f φ) γ a b = pathIntegral φ (f ∘ γ) a b := by
-  simp only [pathIntegral_def, mpullback_apply]
-  refine intervalIntegral.integral_congr fun t ht ↦ ?_
-  have hv : Manifold.curveVelocity I' (f ∘ γ) t =
-      mfderiv I I' f (γ t) (Manifold.curveVelocity I γ t) := by
-    simpa only [Manifold.curveVelocityWithin_univ] using
-      Manifold.curveVelocityWithin_map (s := univ) (hf t ht) uniqueDiffWithinAt_univ
-        (hγ t ht).mdifferentiableWithinAt
-  simp only [Function.comp_apply, hv]
+  simp only [pathIntegral_def]
+  exact intervalIntegral.integral_congr fun t ht ↦
+    ((hf t ht).apply_curveVelocity_comp (hγ t ht)).symm
 
 /-- The line integral of a one-form along the curve `t ↦ u (x, t)` is the integral of the pullback
 of the form along `u` on the second coordinate vector. -/
-theorem pathIntegral_apply_snd {α : RoughForm I M F 1} {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (x a b : ℝ) :
+theorem pathIntegral_apply_snd {α : RoughForm I M F 1} {u : ℝ × ℝ → M} {x a b : ℝ}
+    (hu : ∀ t ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (x, t)) :
     pathIntegral α (fun t ↦ u (x, t)) a b =
       ∫ t in a..b, mpullback 𝓘(ℝ, ℝ × ℝ) I u α (x, t) fun _ ↦ (0, 1) := by
-  rw [pathIntegral_eq_integral_mpullback]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  have hL : HasFDerivAt (fun t : ℝ ↦ (x, t)) ((0 : ℝ →L[ℝ] ℝ).prod (ContinuousLinearMap.id ℝ ℝ))
-      t := (hasFDerivAt_const x t).prodMk (hasFDerivAt_id t)
-  have := mpullback_comp_apply_of_hasFDerivAt hL ((hu _).mdifferentiableAt one_ne_zero) α
-  simp only [Function.comp_def] at this
-  rw [this]
-  refine (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).trans ?_
-  congr 1
+  rw [pathIntegral_def]
+  exact intervalIntegral.integral_congr fun t ht ↦
+    (hu t ht).apply_curveVelocity_comp_of_hasDerivAt (g := fun t ↦ (x, t))
+      ((hasDerivAt_const t x).prodMk (hasDerivAt_id' t))
 
 /-- The line integral of a one-form along the curve `s ↦ u (s, y)` is the integral of the pullback
 of the form along `u` on the first coordinate vector. -/
-theorem pathIntegral_apply_fst {α : RoughForm I M F 1} {u : ℝ × ℝ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (y a b : ℝ) :
+theorem pathIntegral_apply_fst {α : RoughForm I M F 1} {u : ℝ × ℝ → M} {y a b : ℝ}
+    (hu : ∀ s ∈ uIcc a b, MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (s, y)) :
     pathIntegral α (fun s ↦ u (s, y)) a b =
       ∫ s in a..b, mpullback 𝓘(ℝ, ℝ × ℝ) I u α (s, y) fun _ ↦ (1, 0) := by
-  rw [pathIntegral_eq_integral_mpullback]
-  refine intervalIntegral.integral_congr fun s _ ↦ ?_
-  have hL : HasFDerivAt (fun s : ℝ ↦ (s, y)) ((ContinuousLinearMap.id ℝ ℝ).prod (0 : ℝ →L[ℝ] ℝ))
-      s := (hasFDerivAt_id s).prodMk (hasFDerivAt_const y s)
-  have := mpullback_comp_apply_of_hasFDerivAt hL ((hu _).mdifferentiableAt one_ne_zero) α
-  simp only [Function.comp_def] at this
-  rw [this]
-  refine (ContinuousAlternatingMap.compContinuousLinearMap_apply _ _ _).trans ?_
-  congr 1
+  rw [pathIntegral_def]
+  exact intervalIntegral.integral_congr fun s hs ↦
+    (hu s hs).apply_curveVelocity_comp_of_hasDerivAt (g := fun s ↦ (s, y))
+      ((hasDerivAt_id' s).prodMk (hasDerivAt_const s y))
 
 end Pullback
 
@@ -599,6 +612,21 @@ theorem pathIntegral_comp_eq_sub_of_mpullback_eq {E' H' N : Type*} [NormedAddCom
     pathIntegral φ (i ∘ c) a b = f (c b) - f (c a) := by
   rw [← pathIntegral_mpullback φ (fun t _ ↦ hi (c t))
     (fun t _ ↦ (hc t).mdifferentiableAt one_ne_zero), hφ, pathIntegral_mextDeriv_ofFunction hf hc]
+
+/-- **A one-form integrates to zero along loops of a map with an exact pullback.** If a
+differentiable map `i : N → M` pulls the one-form `φ` back to the differential of a `C¹` function on
+`N`, and `γ` agrees on `[a, b]` with `i ∘ c` for a `C¹` curve `c` in `N` with `c a = c b`, then the
+line integral of `φ` along `γ` over `[a, b]` vanishes. For instance, `γ` may be a loop on an exact
+Lagrangian. -/
+theorem pathIntegral_eq_zero_of_eqOn_comp_of_mpullback_eq {E' H' N : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] {φ : RoughForm I M F 1} {i : N → M} {f : N → F}
+    (hi : MDifferentiable J I i) (hf : ContMDiff J 𝓘(ℝ, F) 1 f)
+    (hφ : mpullback J I i φ = mextDeriv (RoughForm.ofFunction J f)) {c : ℝ → N}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) J 1 c) {a b : ℝ} (hab : c a = c b) {γ : ℝ → M}
+    (hγ : EqOn γ (i ∘ c) (uIcc a b)) : pathIntegral φ γ a b = 0 := by
+  rw [pathIntegral_congr_of_eqOn_uIoo (hγ.mono uIoo_subset_uIcc_self),
+    pathIntegral_comp_eq_sub_of_mpullback_eq hi hf hφ hc, hab, sub_self]
 
 end FTC
 

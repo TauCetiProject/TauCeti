@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
+import Mathlib.Algebra.CharP.Lemmas
 import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.Localization.Defs
@@ -52,11 +53,14 @@ of `u`.
 * `TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic`: the elementwise criterion for a field
   to be integrally closed in a nontrivial commutative algebra.
 * `IsIntegrallyClosedIn.transcendental_of_notMem_span_one`: if a field is integrally closed in a
-  nontrivial algebra, every element outside the line spanned by `1` is transcendental.
+  commutative algebra, every element outside the line spanned by `1` is transcendental.
 * `TauCeti.isIntegrallyClosedIn_of_isAlgClosed`: an algebraically closed field is integrally
   closed in every domain algebra.
 * `IsIntegrallyClosedIn.pow_dvd_pow_iff`: for `a ∈ R` invertible in `A` and `n ≠ 0`,
   `a ^ n ∣ b ^ n ↔ a ∣ b` in `R`.
+* `IsIntegrallyClosedIn.exists_pow_dvd_sub_pow_of_add_one_pow_eq`: if `b ∈ R` is invertible in `A`,
+  `b ^ (2 * p)` divides the prime `p` and `1 + b ^ p x` has a `p`-th root in `R`, then `x` is a
+  `p`-th power modulo `b ^ p`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_pow_eq_algebraMap`: an element of `A` some nonzero
   power of which is the image of a unit of `R` is itself the image of a unit of `R`.
 * `IsIntegrallyClosedIn.exists_algebraMap_eq_of_add_eq_of_mul_eq`: an element of `A` which,
@@ -142,6 +146,24 @@ theorem pow_dvd_pow_iff {n : ℕ} (hn : n ≠ 0) {a b : R} (ha : IsUnit (algebra
   refine ⟨d, IsIntegralClosure.algebraMap_injective R R A ?_⟩
   simp [hd, ← hu, mul_left_comm (u : A)]
 
+/-- Let `R` be integrally closed in `A` and let `b ∈ R` be a unit in `A` such that the prime `p` is
+divisible by `b ^ (2 * p)` in `R`. If `1 + b ^ p x` has a `p`-th root `z + 1` in `R`, then `x` is a
+`p`-th power modulo `b ^ p`. -/
+theorem exists_pow_dvd_sub_pow_of_add_one_pow_eq {p : ℕ} (hp : p.Prime) {b x z : R}
+    (hb : IsUnit (algebraMap R A b)) (hbp : b ^ (2 * p) ∣ (p : R))
+    (hz : (z + 1) ^ p = 1 + b ^ p * x) : ∃ w, b ^ p ∣ x - w ^ p := by
+  -- Modulo `p z` the equation reads `z ^ p = b ^ p x`, so `b` divides `z`, and `x ≡ (z / b) ^ p`.
+  obtain ⟨e, he⟩ := hbp
+  obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp z 1
+  have hzr : z ^ p = b ^ p * (x - b ^ p * e * z * r) := by
+    linear_combination hz - hr - z * r * he
+  obtain ⟨w, rfl⟩ := (pow_dvd_pow_iff hp.ne_zero hb).mp ⟨_, hzr⟩
+  have hreg : IsLeftRegular (b ^ p) := fun y y' h ↦
+    IsIntegralClosure.algebraMap_injective R R A <| (hb.pow p).mul_left_cancel <| by
+      simpa using congrArg (algebraMap R A) h
+  have hw : w ^ p = x - b ^ p * e * (b * w) * r := hreg (by simpa [mul_pow] using hzr)
+  exact ⟨w, e * (b * w) * r, by rw [hw]; ring⟩
+
 /-- If `R` is integrally closed in `A`, an element of `A` some nonzero power of which is the image
 of a unit of `R` is itself the image of a unit of `R`. -/
 theorem exists_algebraMap_eq_of_pow_eq_algebraMap {n : ℕ} (hn : n ≠ 0) {x : A} {w : Rˣ}
@@ -178,11 +200,12 @@ theorem exists_units_map_eq_of_zpow_eq {n : ℤ} (hn : n ≠ 0) {y : Aˣ} {w : R
       (x := (y : A)) (by simpa using congr(((($h)⁻¹ : Aˣ) : A)))
     exact ⟨v, Units.ext (by simpa using hv)⟩
 
-/-- If `k` is integrally closed in `A`, an element of `A` outside the line `k ∙ 1` is
-transcendental over `k`. -/
+/-- If a field `K` is integrally closed in a commutative algebra `B`, an element of `B` outside the
+line `K ∙ 1` is transcendental over `K`. -/
 theorem transcendental_of_notMem_span_one {K B : Type*} [Field K] [CommRing B] [Algebra K B]
-    [Nontrivial B] (hex : IsIntegrallyClosedIn K B) {u : B}
-    (hu : u ∉ Submodule.span K {(1 : B)}) : Transcendental K u := fun halg ↦ by
+    (hex : IsIntegrallyClosedIn K B) {u : B} (hu : u ∉ Submodule.span K {(1 : B)}) :
+    Transcendental K u := fun halg ↦ by
+  have : Nontrivial B := ⟨u, 0, fun h ↦ hu (h ▸ zero_mem _)⟩
   obtain ⟨c, hc⟩ := TauCeti.isIntegrallyClosedIn_iff_forall_isAlgebraic.mp hex u halg
   exact hu (hc ▸ Submodule.mem_span_singleton.mpr ⟨c, by simp [Algebra.smul_def]⟩)
 

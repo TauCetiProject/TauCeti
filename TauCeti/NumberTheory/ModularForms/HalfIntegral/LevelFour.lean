@@ -9,14 +9,17 @@ public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.AdjoinNegOne
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.LevelFour
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
+import TauCeti.NumberTheory.ModularForms.HalfIntegral.CuspForm.Criterion
 import TauCeti.NumberTheory.ModularForms.HalfIntegral.Product
+import TauCeti.NumberTheory.ModularForms.JacobiTheta.Product
 import Mathlib.LinearAlgebra.Matrix.Block
 
 /-!
-# Forms of half-integral weight on `Γ₀(4)`: Cohen's basis
+# Forms of half-integral weight on `Γ₀(4)`: Cohen's basis and the cusp forms
 
 Let `θ(z) = jacobiTheta (2z) = 1 + 2q + 2q⁴ + ⋯` and let
 `F = ∑_{n odd} σ(n) qⁿ = q + 4q³ + ⋯` be the weight-two form on `Γ₀(4)` of
@@ -33,6 +36,23 @@ bound `TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective` on `Γ₀(4)`, of inde
 At level `4`, every diamond operator is trivial. Consequently, every form on `Γ₁(4)` has
 trivial character and is the restriction of a unique form on `Γ₀(4)`, so the two spaces have
 the same dimension.
+
+The second part of the file counts the cusp forms:
+
+  `dim S_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ - 1` for `k ≥ 2`, and `S_{k+1/2}(Γ₀(4)) = 0` for `k ≤ 1`.
+
+`Γ₀(4)` has three cusps, `∞`, `0` and `1/2`, and only the first two impose a condition: the cusp
+`1/2` is irregular (`TauCeti.HalfIntegralForm.isZeroAtImInfty_of_emod_four_eq_two`), so
+`f ∈ S_{k+1/2}(Γ₀(4)) ↔ a_f(0) = 0 ∧ a_{W₄ f}(0) = 0`
+(`TauCeti.HalfIntegralForm.isCuspForm_iff_coeff_zero_frickeOperator`).
+
+**The dimension.** The map `f ↦ (a_f(0), a_{W₄ f}(0))` on `M_{k+1/2}(Γ₀(4))` therefore has
+kernel `S_{k+1/2}(Γ₀(4))`. It is onto for `k ≥ 2`: `θ^{2k+1}` goes to `(1, 1)` and Cohen's form
+`θ^{2k-3} F` goes to `(0, 1/16)`
+(`TauCeti.HalfIntegralForm.coeff_zero_frickeOperator_cohenForm_one`). The value `1/16` comes
+from the constant term `-1/64` of `F` at the cusp `0`
+(`TauCeti.EisensteinSeries.tendsto_oddSigmaForm_slash_S`). The count then follows from
+`TauCeti.HalfIntegralForm.finrank_four`.
 
 ## Main definitions
 
@@ -53,19 +73,30 @@ the same dimension.
 * `TauCeti.HalfIntegralForm.charSpace_one_four`: every form on `Γ₁(4)` has trivial character.
 * `TauCeti.HalfIntegralForm.finrank_Gamma1_four`: the same dimension formula on `Γ₁(4)`.
 
+* `TauCeti.HalfIntegralForm.coeff_zero_frickeOperator_cohenForm_one`:
+  `(W₄ (θ^{2k-3} F))(∞) = 1/16`.
+* `TauCeti.HalfIntegralForm.finrank_cuspSpace_four`: `dim S_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ - 1` for
+  `k ≥ 2`.
+* `TauCeti.HalfIntegralForm.finrank_cuspSpace_four_of_le_one`: `S_{k+1/2}(Γ₀(4)) = 0` for
+  `k ≤ 1`.
+
 ## References
 
 * H. Cohen, *Sums involving the values at negative integers of L-functions of quadratic
   characters*, Math. Ann. **217** (1975), 271–285.
 * N. Koblitz, *Introduction to Elliptic Curves and Modular Forms*, 2nd ed., Springer GTM 97,
   1993, Chapter IV, §1, Proposition 4.
+* W. Kohnen, *Modular forms of half-integral weight on `Γ₀(4)`*, Math. Ann. **248** (1980),
+  249–266, §1.
+* H. Cohen and J. Oesterlé, *Dimensions des espaces de formes modulaires*, Lecture Notes in
+  Math. **627** (1977), 69–78.
 -/
 
 public section
 
 open Complex Filter UpperHalfPlane CongruenceSubgroup ModularForm PowerSeries
-open Matrix.SpecialLinearGroup
-open scoped MatrixGroups ModularForm
+open Matrix.GeneralLinearGroup Matrix.SpecialLinearGroup
+open scoped MatrixGroups ModularForm Topology Manifold Pointwise
 
 namespace TauCeti
 
@@ -221,7 +252,6 @@ theorem finrank_Gamma1_four (k : ℕ) :
     Module.finrank ℂ (HalfIntegralForm k (Gamma1 4)) = k / 2 + 1 := by
   rw [← (gamma0FourEquivGamma1Four k).finrank_eq, finrank_four]
 
-
 /-- **Cohen's basis** of the forms of weight `k + 1/2` on `Γ₀(4)`: the forms
 `θ^{2(k-2j)+1} F^j`, `0 ≤ j ≤ ⌊k/2⌋` (`TauCeti.HalfIntegralForm.cohenForm`). -/
 noncomputable def cohenBasis (k : ℕ) :
@@ -232,6 +262,106 @@ noncomputable def cohenBasis (k : ℕ) :
 @[simp]
 theorem cohenBasis_apply (k : ℕ) (j : Fin (k / 2 + 1)) : cohenBasis k j = cohenForm k j := by
   simp [cohenBasis]
+
+/-! ### The dimension of `S_{k+1/2}(Γ₀(4))` -/
+
+/-- **`W₄ (θ^{2k-3} F)` tends to `1/16`.** For `k ≥ 2`, the Fricke involution of Cohen's form
+`θ^{2k-3} F` is `-4 θ(z)^{2k-3} (F ∣[2] S)(4 z)`, whose limit at `i∞` is `-4 · (-1/64)`. -/
+theorem coeff_zero_frickeOperator_cohenForm_one (hk : 2 ≤ k) :
+    coeff (frickeOperator le_rfl (fun γ hγ ↦ frickeConjSL_mem_Gamma0 ⟨γ, hγ⟩)
+      (cohenForm k ⟨1, by omega⟩)) 0 = 1 / 16 := by
+  refine tendsto_nhds_unique ((frickeOperator le_rfl _ _).tendsto_atImInfty (T_mem_Gamma0 4)) ?_
+  -- the pointwise formula `W₄ (θ^{2k-3} F) (z) = -4 θ(z)^{2k-3} (F ∣[2] S)(4 z)`
+  have hpt (z : ℍ) : frickeSlash k (cohenForm k ⟨1, by omega⟩) z =
+      -4 * jacobiTheta (2 * (z : ℂ)) ^ (2 * (k - 2) + 1) *
+        (⇑EisensteinSeries.oddSigmaForm ∣[(2 : ℤ)] ModularGroup.S) (scaleGL 4 • z) := by
+    have hW : frickeGL ℝ 4 • z = ModularGroup.S • (scaleGL 4 • z) := by
+      rw [frickeGL_eq_mapGL_S_mul_scaleGL, mul_smul, ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
+        ← ModularGroup.sl_moeb]
+    have hθ := jacobiTheta_two_mul_frickeGL_smul_sq z
+    have hθ0 := jacobiTheta_two_mul_ne_zero z
+    have hθW := jacobiTheta_two_mul_ne_zero (frickeGL ℝ 4 • z)
+    have hz : (z : ℂ) ≠ 0 := ne_zero z
+    have hn : 2 * k + 1 = 2 * (k - 2) + 1 + 2 * 2 := by omega
+    have hden : denom ModularGroup.S ((scaleGL 4 • z : ℍ) : ℂ) = 4 * z := by
+      rw [ModularGroup.denom_S, coe_scaleGL_smul, Nat.cast_ofNat]
+    have h4 : jacobiTheta (2 * ((frickeGL ℝ 4 • z : ℍ) : ℂ)) ^ (2 * k + 1) =
+        jacobiTheta (2 * ((frickeGL ℝ 4 • z : ℍ) : ℂ)) ^ (2 * (k - 2) + 1) *
+          (-4 * (z : ℂ) ^ 2 * jacobiTheta (2 * (z : ℂ)) ^ 4) := by
+      rw [hn, pow_add _ (2 * (k - 2) + 1) (2 * 2), pow_mul, hθ]
+      linear_combination (4 * jacobiTheta (2 * ((frickeGL ℝ 4 • z : ℍ) : ℂ)) ^ (2 * (k - 2) + 1) *
+        (z : ℂ) ^ 2 * jacobiTheta (2 * (z : ℂ)) ^ 4) * I_sq
+    have hθz : jacobiTheta (2 * (z : ℂ)) ^ (2 * k + 1) =
+        jacobiTheta (2 * (z : ℂ)) ^ (2 * (k - 2) + 1) * jacobiTheta (2 * (z : ℂ)) ^ 4 := by
+      rw [hn, pow_add _ (2 * (k - 2) + 1) (2 * 2)]
+    rw [frickeSlash_apply, cohenForm_apply, SL_slash_apply, ← hW, hden, pow_one, h4, hθz,
+      show (-(2 : ℤ)) = -((2 : ℕ) : ℤ) by norm_num, zpow_neg, zpow_natCast]
+    field_simp
+  have hθ : Tendsto (fun z : ℍ ↦ jacobiTheta (2 * (z : ℂ)) ^ (2 * (k - 2) + 1)) atImInfty
+      (𝓝 1) := by
+    have h := tendsto_thetaPow_atImInfty (Γ := Gamma0 4) (k - 2)
+    rwa [show ⇑(thetaPow (k - 2) : HalfIntegralForm (k - 2) (Gamma0 4)) = fun z : ℍ ↦
+      jacobiTheta (2 * (z : ℂ)) ^ (2 * (k - 2) + 1) from funext (thetaPow_apply _)] at h
+  have hu : (scaleGL 4 : GL (Fin 2) ℝ) 1 0 = 0 := by simp
+  have hF := EisensteinSeries.tendsto_oddSigmaForm_slash_S.comp (tendsto_smul_atImInfty hu)
+  have h := (hθ.const_mul (-4)).mul hF
+  rw [show (-4 : ℂ) * 1 * (-1 / 64) = 1 / 16 by norm_num] at h
+  rw [coe_frickeOperator, funext hpt]
+  exact h
+
+/-- The constant terms at `∞` and at `0`, `f ↦ (a_f(0), a_{W₄ f}(0))`, on the forms of weight
+`k + 1/2` on `Γ₀(4)`. -/
+private noncomputable def constantTerms (k : ℕ) :
+    HalfIntegralForm k (Gamma0 4) →ₗ[ℂ] ℂ × ℂ where
+  toFun f := (coeff f 0,
+    coeff (frickeOperator le_rfl (fun γ hγ ↦ frickeConjSL_mem_Gamma0 ⟨γ, hγ⟩) f) 0)
+  map_add' f g := by simp
+  map_smul' c f := by simp
+
+/-- The kernel of the constant-term map is the space of cusp forms. -/
+private theorem ker_constantTerms (k : ℕ) :
+    LinearMap.ker (constantTerms k) = cuspSpace k (Gamma0 4) := by
+  ext f
+  rw [LinearMap.mem_ker, mem_cuspSpace,
+    isCuspForm_iff_coeff_zero_frickeOperator (Gamma1_le_Gamma0 4) le_rfl
+      (fun γ hγ ↦ frickeConjSL_mem_Gamma0 ⟨γ, hγ⟩)]
+  simp [constantTerms, Prod.ext_iff]
+
+/-- For `k ≥ 2` the constant-term map is onto: `θ^{2k+1} ↦ (1, 1)` and `θ^{2k-3} F ↦ (0, 1/16)`. -/
+private theorem constantTerms_surjective (hk : 2 ≤ k) :
+    Function.Surjective (constantTerms k) := by
+  rintro ⟨x, y⟩
+  refine ⟨x • thetaPow k + (16 * (y - x)) • cohenForm k ⟨1, by omega⟩, ?_⟩
+  have h₁ : coeff (cohenForm k ⟨1, by omega⟩) 0 = 0 :=
+    coeff_cohenForm_of_lt (j := ⟨1, by omega⟩) (n := 0) (by simp)
+  have h₂ := coeff_zero_frickeOperator_cohenForm_one hk
+  simp only [constantTerms, LinearMap.coe_mk, AddHom.coe_mk, map_add, map_smul,
+    coeff_zero_thetaPow, h₁, frickeOperator_thetaPow, h₂]
+  ext
+  · simp
+  · simp only [Prod.smul_mk, smul_eq_mul, mul_one, one_div, mul_zero, Prod.mk_add_mk, add_zero]
+    ring
+
+/-- **The dimension of `S_{k+1/2}(Γ₀(4))`.** For `k ≥ 2`, the cusp forms of weight `k + 1/2` on
+`Γ₀(4)` make up a space of dimension `⌊k/2⌋ - 1`: two less than Cohen's `⌊k/2⌋ + 1`, one
+Eisenstein dimension for each of the regular cusps `∞` and `0`. For `k ≤ 1` see
+`TauCeti.HalfIntegralForm.finrank_cuspSpace_four_of_le_one`. -/
+theorem finrank_cuspSpace_four (k : ℕ) (hk : 2 ≤ k) :
+    Module.finrank ℂ (cuspSpace k (Gamma0 4)) = k / 2 - 1 := by
+  have h := LinearMap.finrank_range_add_finrank_ker (constantTerms k)
+  rw [LinearMap.range_eq_top.mpr (constantTerms_surjective hk), finrank_top,
+    Module.finrank_prod, Module.finrank_self, ker_constantTerms, finrank_four] at h
+  omega
+
+/-- **There are no cusp forms of weight `1/2` or `3/2` on `Γ₀(4)`.** For `k ≤ 1` the space of
+forms is the line spanned by `θ^{2k+1}`, which is not a cusp form. -/
+theorem finrank_cuspSpace_four_of_le_one (k : ℕ) (hk : k ≤ 1) :
+    Module.finrank ℂ (cuspSpace k (Gamma0 4)) = 0 := by
+  have hne : cuspSpace k (Gamma0 4) ≠ ⊤ := fun h ↦
+    not_isCuspForm_thetaPow k (mem_cuspSpace.mp (h ▸ Submodule.mem_top))
+  have := Submodule.finrank_lt hne
+  rw [finrank_four] at this
+  omega
 
 end HalfIntegralForm
 
