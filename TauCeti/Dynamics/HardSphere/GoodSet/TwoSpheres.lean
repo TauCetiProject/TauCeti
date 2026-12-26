@@ -92,19 +92,12 @@ private theorem mem_goodSet_two_of_inner_pos (hε : 0 ≤ ε) (ha : ε ≤ ‖(Z
   have hWu : (W 0).2 - (W 1).2 = u := by rw [freeFlow_snd, freeFlow_snd]
   have hγ := isTrajectory_freeFlow_ite_fin_two (W := W)
     (by rw [hWa, norm_collisionPoint hε hu hD'.le]) (by
-      have h := inner_collisionPoint_velocity ε a hu
-      rw [inner_neg_right, neg_inj] at h
-      rw [hWa, hWu, h]
-      exact Real.sqrt_pos.2 hD')
+      have h := (inner_collisionPoint_velocity_lt_zero_iff hu).2 hD'
+      rw [inner_neg_right, neg_lt_zero] at h
+      rwa [hWa, hWu])
   have h := hγ.mem_goodSet T
   simp only [hT.not_gt, ↓reduceIte] at h
   rwa [← Flow.map_add, add_neg_cancel, Flow.map_zero_apply] at h
-
-private theorem negVelocities_snd_sub (Z : Fin 2 → EuclideanSpace ℝ (Fin d) ×
-    EuclideanSpace ℝ (Fin d)) :
-    (negVelocities Z 0).2 - (negVelocities Z 1).2 = -((Z 0).2 - (Z 1).2) := by
-  simp only [negVelocities_apply]
-  abel
 
 /-- The line of relative motion of a good configuration of two spheres is not tangent. -/
 private theorem collisionDiscriminant_ne_zero_of_mem_goodSet (hε : 0 ≤ ε) (hZ : Z ∈ goodSet ε 2)
@@ -112,30 +105,23 @@ private theorem collisionDiscriminant_ne_zero_of_mem_goodSet (hε : 0 ≤ ε) (h
     (hu : (Z 0).2 - (Z 1).2 ≠ 0) :
     collisionDiscriminant ε ((Z 0).1 - (Z 1).1) ((Z 0).2 - (Z 1).2) ≠ 0 := by
   intro hD
+  have hne : ‖(Z 0).1 - (Z 1).1‖ ≠ ε := fun h ↦
+    (collisionDiscriminant_pos_of_norm_eq h (hout h).ne').ne' hD
   rcases lt_trichotomy (collisionTime ε ((Z 0).1 - (Z 1).1) ((Z 0).2 - (Z 1).2)) 0 with
     hT | hT | hT
   · -- The grazing contact lies in the past: the reversed motion breaks down.
-    have hne : ‖(Z 0).1 - (Z 1).1‖ ≠ ε := by
-      intro h
-      have := hout h
-      rw [collisionDiscriminant_eq_inner_sq_of_norm_eq h] at hD
-      exact this.ne' (pow_eq_zero_iff two_ne_zero |>.1 hD)
     refine not_breaksDown_of_mem_goodSet (reversal_mem_goodSet_iff.2 hZ) ?_
     rw [reversal_two (mem_hardCoreSet_two_iff.1 (goodSet_subset_hardCoreSet hZ)) hne]
     refine breaksDown_of_collisionDiscriminant_eq_zero hε ?_ ?_
-    · rw [negVelocities_snd_sub, collisionDiscriminant_neg_velocity]
-      simpa only [negVelocities_apply] using hD
-    · rw [negVelocities_snd_sub, collisionTime_neg_velocity]
-      simp only [negVelocities_apply]
+    · simpa only [negVelocities_apply, ← neg_sub', collisionDiscriminant_neg_velocity] using hD
+    · simp only [negVelocities_apply, ← neg_sub']
       rw [collisionTime_def, hD, Real.sqrt_zero, sub_zero, neg_div] at hT
-      rw [hD, Real.sqrt_zero, sub_zero]
+      rw [collisionTime_neg_velocity, hD, Real.sqrt_zero, sub_zero]
       linarith
   · -- The contact at time `0` is not grazing.
-    have h1 := inner_collisionPoint_velocity ε ((Z 0).1 - (Z 1).1) hu
-    have h2 := norm_collisionPoint hε hu hD.ge
-    rw [collisionPoint_eq_self_of_collisionTime_eq_zero hT] at h1 h2
-    rw [hD, Real.sqrt_zero, neg_zero] at h1
-    exact (hout h2).ne' h1
+    have h := norm_collisionPoint hε hu hD.ge
+    rw [collisionPoint_eq_self_of_collisionTime_eq_zero hT] at h
+    exact hne h
   · exact not_breaksDown_of_mem_goodSet hZ
       (breaksDown_of_collisionDiscriminant_eq_zero hε hD hT)
 
@@ -163,10 +149,8 @@ private theorem mem_goodSet_two (hε : 0 ≤ ε) (ha : ε ≤ ‖(Z 0).1 - (Z 1)
     rw [← reversal_mem_goodSet_iff, reversal_two ha hne]
     refine mem_goodSet_two_of_inner_pos hε ?_ ?_ ?_
     · simpa only [negVelocities_apply] using ha
-    · rw [negVelocities_snd_sub, inner_neg_right]
-      simpa only [negVelocities_apply, neg_pos] using hi
-    · rw [negVelocities_snd_sub, collisionDiscriminant_neg_velocity]
-      simpa only [negVelocities_apply] using hD'
+    · simpa only [negVelocities_apply, ← neg_sub', inner_neg_right, neg_pos] using hi
+    · simpa only [negVelocities_apply, ← neg_sub', collisionDiscriminant_neg_velocity] using hD'
   · -- An orthogonal motion from outside the sphere has no positive discriminant.
     rw [collisionDiscriminant_def, hi] at hD'
     have := mul_nonneg (sq_nonneg ‖(Z 0).2 - (Z 1).2‖)
