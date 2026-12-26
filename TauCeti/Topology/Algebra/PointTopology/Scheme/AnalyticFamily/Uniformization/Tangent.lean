@@ -175,14 +175,16 @@ theorem isUniformization_mulInvariantExpAddMonoidHom (h : IsUniformization e) :
     IsUniformization (A := A)
       (mulInvariantExpAddMonoidHom 𝓘(ℝ, Fin n → ℂ) (Points (R := ℂ) A.hom)) := by
   have := h.isMulCommutative_points
+  -- The tangent space `T₁ A(ℂ)` is by definition the model space `ℂⁿ`.
   let E : (Fin n → ℂ) ≃L[ℂ] V := (h.tangentEquiv n).symm
+  have hE (w : Fin n → ℂ) : h.tangentEquiv n (E w) = w := (h.tangentEquiv n).apply_symm_apply w
   have he : mulInvariantExpAddMonoidHom 𝓘(ℝ, Fin n → ℂ) (Points (R := ℂ) A.hom) =
       e.comp E.toLinearEquiv.toAddMonoidHom := by
     ext w : 1
     apply Additive.toMul.injective
-    refine Eq.trans ?_ (h.toMul_eq_mulInvariantExp (n := n) (E w)).symm
-    rw [mulInvariantExpAddMonoidHom_apply, toMul_ofMul]
-    exact congrArg _ ((h.tangentEquiv n).apply_symm_apply w).symm
+    rw [mulInvariantExpAddMonoidHom_apply, toMul_ofMul, AddMonoidHom.comp_apply,
+      LinearMap.toAddMonoidHom_coe, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv, h.toMul_eq_mulInvariantExp (n := n), hE]
   rw [he]
   exact h.comp_continuousLinearEquiv E
 

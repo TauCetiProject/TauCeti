@@ -88,7 +88,11 @@ def orbitRelQuotientFirstCohomologyEquiv :
     (TopCat.of (AddAction.orbitRel.Quotient L E)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1
       ≃+ (L →+ M) :=
   -- `LinearEquiv.toAddEquiv` would synthesize `AddCommGroup.toIntModule` on `L →ₗ[ℤ] M`, not the
-  -- `LinearMap.module` of its type; the structure instance takes the fields directly
+  -- `LinearMap.module` of its type; the structure instance takes the fields directly.
+  -- The source of `L.orbitRelQuotientFirstHomologyEquiv` is the homology of `singularChains ℤ`,
+  -- where a value of the singular homology functor at `𝟙_ (ModuleCat ℤ)` is expected. The two are
+  -- equal by definition: `𝟙_ (ModuleCat ℤ)` is `ModuleCat.of ℤ ℤ`, and
+  -- `TauCeti.singularHomologyFunctor_obj_obj` is `rfl`.
   AddEquiv.trans
     { (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv M
         L.orbitRelQuotientFirstHomologyEquiv with }
@@ -104,6 +108,8 @@ theorem orbitRelQuotientFirstCohomologyEquiv_apply
         (L.orbitRelQuotientFirstHomologyEquiv.symm l) := by
   rw [orbitRelQuotientFirstCohomologyEquiv, AddEquiv.trans_apply,
     intLinearMapAddEquivAddMonoidHom_apply_apply]
+  -- `L.orbitRelQuotientFirstHomologyEquiv` is read on the singular homology functor, as in the
+  -- definition of `orbitRelQuotientFirstCohomologyEquiv`
   exact (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M
     L.orbitRelQuotientFirstHomologyEquiv α l
 

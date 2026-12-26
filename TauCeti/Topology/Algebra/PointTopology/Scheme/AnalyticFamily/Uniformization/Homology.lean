@@ -215,8 +215,12 @@ uniformisation**: for a uniformisation `e : V → A(ℂ)` and an abelian group `
 def firstCohomologyEquiv (h : IsUniformization e) :
     (TopCat.of (Points (R := ℂ) A.hom)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M 1 ≃+
       (e.ker.toIntSubmodule →ₗ[ℤ] M) :=
-  -- as in `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv`, `LinearEquiv.toAddEquiv` would
-  -- synthesize another `ℤ`-module structure on the target
+  -- As in `AddSubgroup.orbitRelQuotientFirstCohomologyEquiv`, `LinearEquiv.toAddEquiv` would
+  -- synthesize another `ℤ`-module structure on the target.
+  -- The source of `h.firstHomologyEquiv` is the homology of `singularChains ℤ`, where a value of
+  -- the singular homology functor at `𝟙_ (ModuleCat ℤ)` is expected. The two are equal by
+  -- definition: `𝟙_ (ModuleCat ℤ)` is `ModuleCat.of ℤ ℤ`, and
+  -- `TauCeti.singularHomologyFunctor_obj_obj` is `rfl`.
   { (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv M
       h.firstHomologyEquiv with }
 
@@ -228,6 +232,7 @@ theorem firstCohomologyEquiv_apply (h : IsUniformization e)
     h.firstCohomologyEquiv M α x =
       (TopCat.of (Points (R := ℂ) A.hom)).singularKronecker ℤ 1 α
         (h.firstHomologyEquiv.symm x) :=
+  -- `h.firstHomologyEquiv` is read on the singular homology functor, as in `firstCohomologyEquiv`
   (TopCat.of _).singularCohomologyOneLinearEquivOfHomologyLinearEquiv_apply M
     h.firstHomologyEquiv α x
 
@@ -239,6 +244,7 @@ theorem singularKronecker_firstCohomologyEquiv_symm (h : IsUniformization e)
     (c : ((singularChains ℤ).obj (TopCat.of (Points (R := ℂ) A.hom))).homology 1) :
     (TopCat.of (Points (R := ℂ) A.hom)).singularKronecker ℤ 1
         ((h.firstCohomologyEquiv M).symm χ) c = χ (h.firstHomologyEquiv c) :=
+  -- `h.firstHomologyEquiv` is read on the singular homology functor, as in `firstCohomologyEquiv`
   (TopCat.of _).singularKronecker_singularCohomologyOneLinearEquivOfHomologyLinearEquiv_symm M
     h.firstHomologyEquiv χ c
 
@@ -257,7 +263,11 @@ theorem firstCohomologyEquiv_singularCohomologyMap {B : Over (Spec (.of ℂ))} [
   ext x
   rw [firstCohomologyEquiv_apply, TopCat.singularKronecker_naturality, LinearMap.comp_apply,
     firstCohomologyEquiv_apply]
-  exact (ConcreteCategory.comp_apply _ _ _).trans
-    (congrArg _ (h.singularHomologyMap_firstHomologyEquiv_symm h' g x))
+  have hx := h.singularHomologyMap_firstHomologyEquiv_symm h' g x
+  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at hx
+  -- The class `h.firstHomologyEquiv.symm x` lies in the homology of `singularChains ℤ`, which is
+  -- the value of the singular homology functor by definition only (see `firstCohomologyEquiv`), so
+  -- `rw [ConcreteCategory.comp_apply]` does not apply; the term is checked up to that equality.
+  exact (ConcreteCategory.comp_apply _ _ _).trans (congrArg _ hx)
 
 end TauCeti.SchemePointTopology.IsUniformization
