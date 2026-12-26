@@ -32,7 +32,11 @@ hypotheses on random vectors are usually stated, together with the special case 
 form `⟪B (f x), f x⟫` of a matrix `B` on a Euclidean-valued function. Likewise the weighted
 squared norm `V² ‖g‖²` of a square-integrable `g` against an essentially bounded weight `V` is
 integrable (`MeasureTheory.MemLp.integrable_sq_mul_norm_sq`), and the squared norm `‖u‖²` of an
-element `u` of `L²` is integrable (`MeasureTheory.Lp.integrable_sq_norm`). The `L²` seminorm of
+element `u` of `L²` is integrable (`MeasureTheory.Lp.integrable_sq_norm`). A function whose
+squared norm has nonzero integral is square integrable once it is almost everywhere strongly
+measurable (`MeasureTheory.AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero`), and its
+`Lᵖ` seminorm is nonzero at every positive exponent
+(`MeasureTheory.eLpNorm_ne_zero_of_integral_norm_sq_ne_zero`). The `L²` seminorm of
 `V • g` is the square root of `∫⁻ V² ‖g‖²` (`TauCeti.eLpNorm_two_smul_eq_lintegral_ofReal_rpow`),
 so a bound `∫⁻ V² ‖g‖² ≤ K ∫ ‖g‖²` gives `‖V • g‖₂ ≤ √K ‖g‖₂`
 (`MeasureTheory.MemLp.eLpNorm_two_smul_le_of_lintegral_le`), and a bound
@@ -121,6 +125,16 @@ theorem AEStronglyMeasurable.memLp_two_of_integral_norm_sq_ne_zero
     {F : Type*} [NormedAddCommGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
     (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : MemLp f 2 μ :=
   (memLp_two_iff_integrable_sq_norm hf).2 (Integrable.of_integral_ne_zero h)
+
+/-- A function whose squared norm has nonzero integral has a nonzero `Lᵖ` seminorm at every
+positive exponent. -/
+theorem eLpNorm_ne_zero_of_integral_norm_sq_ne_zero {F : Type*} [NormedAddCommGroup F]
+    {f : α → F} {p : ℝ≥0∞} (hp : p ≠ 0) (h : ∫ x, ‖f x‖ ^ 2 ∂μ ≠ 0) : eLpNorm f p μ ≠ 0 := by
+  rw [Ne, eLpNorm_eq_zero_iff hp]
+  intro h0
+  refine h (integral_eq_zero_of_ae (h0.mono fun x hx ↦ ?_))
+  simp only [Pi.zero_apply] at hx ⊢
+  simp [hx]
 
 /-- The integral of the square of a sum of real square-integrable functions expands into
 its two square integrals and twice their product integral. -/
