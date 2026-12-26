@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Homology.DG.Module.Defs
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+public import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The cohomology algebra of a differential graded algebra
@@ -45,6 +46,8 @@ cycles; its underlying ideal is two-sided, so the cohomology algebra uses Mathli
   the cycles by the underlying ideal of boundaries.
 * `TauCeti.IsDGAlgebra.cohomologyGrading`: the grading of the cohomology algebra by the classes of
   homogeneous cycles.
+* `TauCeti.IsDGAlgebra.cohomologyMap`: the additive map on cohomology induced by an additive chain
+  map between two DG algebras.
 * `TauCeti.algEquivCohomologyOfZero`: a graded algebra with zero differential is its own
   cohomology.
 
@@ -56,6 +59,10 @@ cycles; its underlying ideal is two-sided, so the cohomology algebra uses Mathli
 * `TauCeti.map_algEquivCohomologyOfZero_eq_cohomologyGrading`: the identification of a graded
   algebra carrying the zero differential with its own cohomology matches the two gradings
   degreewise.
+* `TauCeti.IsDGAlgebra.cohomologyMap_eq_iff`, `TauCeti.IsDGAlgebra.cohomologyMap_eq_of_homotopy`:
+  chain-homotopic additive chain maps induce the same map on cohomology.
+* `TauCeti.IsDGAlgebra.cohomologyMap_comp`, `TauCeti.IsDGAlgebra.cohomologyMap_iterate`: the
+  maps induced on cohomology by a composite and by an iterate.
 
 The induced grading reuses `TauCeti.GradedAlgebra.gradedAlgebraQuotientPiece` from
 `TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient`, whose construction follows Mathlib PR
@@ -307,5 +314,203 @@ theorem map_algEquivCohomologyOfZero_eq_cohomologyGrading (p : ℤ) :
     rw [AlgEquiv.toLinearMap_apply, algEquivCohomologyOfZero_apply]
 
 end ZeroDifferential
+
+section ChainMap
+
+namespace IsDGAlgebra
+
+variable {B : Type*} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B}
+
+/-- An additive chain map `f : A →+ B` commuting with the differentials restricts to an additive
+map `hA.cycles →+ hB.cycles`. -/
+def cyclesMap (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) : hA.cycles →+ hB.cycles :=
+  (f.domRestrict hA.cycles).codRestrict hB.cycles fun z ↦ by
+    rw [AddMonoidHom.domRestrict_apply, hB.mem_cycles, hf, hA.mem_cycles.mp z.property, map_zero]
+
+/-- The underlying element of `hA.cyclesMap hB f hf z` is `f z.val`. -/
+@[simp]
+theorem coe_cyclesMap (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) (z : hA.cycles) :
+    (hA.cyclesMap hB f hf z : B) = f z.val :=
+  (rfl)
+
+/-- An additive chain map `f : A →+ B` commuting with the differentials descends to an additive
+map `hA.Cohomology →+ hB.Cohomology`. -/
+def cohomologyMap (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) : hA.Cohomology →+ hB.Cohomology :=
+  -- `Ideal.Quotient I` is definitionally `QuotientAddGroup.Quotient I.toAddSubgroup`, so
+  -- `QuotientAddGroup.map` descends an additive map preserving boundaries to `Cohomology`.
+  QuotientAddGroup.map hA.boundaries.asIdeal.toAddSubgroup hB.boundaries.asIdeal.toAddSubgroup
+    (hA.cyclesMap hB f hf) fun z hz ↦ by
+      obtain ⟨a, ha⟩ := hA.mem_boundaries.mp (TwoSidedIdeal.mem_asIdeal.mp hz)
+      exact TwoSidedIdeal.mem_asIdeal.mpr
+        (hB.mem_boundaries.mpr ⟨f a, by rw [hf, ha, coe_cyclesMap]⟩)
+
+/-- On the cohomology class of a cycle `z`, `hA.cohomologyMap hB f hf` applies
+`hA.cyclesMap hB f hf`. -/
+@[simp]
+theorem cohomologyMap_mk (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) (z : hA.cycles) :
+    hA.cohomologyMap hB f hf (Ideal.Quotient.mk hA.boundaries.asIdeal z) =
+      Ideal.Quotient.mk hB.boundaries.asIdeal (hA.cyclesMap hB f hf z) :=
+  -- `Ideal.Quotient.mk I z` is definitionally `QuotientAddGroup.mk z`.
+  QuotientAddGroup.map_mk (N := hA.boundaries.asIdeal.toAddSubgroup)
+    (M := hB.boundaries.asIdeal.toAddSubgroup) _ _ z
+
+/-- `hA.cohomologyMap hB` depends only on the additive map, not the commutation proof. -/
+theorem cohomologyMap_congr (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) {f g : A →+ B}
+    (hf : ∀ a, dB (f a) = f (d a)) (hg : ∀ a, dB (g a) = g (d a)) (hfg : f = g) :
+    hA.cohomologyMap hB f hf = hA.cohomologyMap hB g hg := by
+  subst hfg
+  rfl
+
+/-- Two additive chain maps induce the same map on cohomology if and only if they agree modulo
+boundaries on every cycle. -/
+theorem cohomologyMap_eq_iff (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) {f g : A →+ B}
+    (hf : ∀ a, dB (f a) = f (d a)) (hg : ∀ a, dB (g a) = g (d a)) :
+    hA.cohomologyMap hB f hf = hA.cohomologyMap hB g hg ↔
+      ∀ z ∈ hA.cycles, f z - g z ∈ LinearMap.range dB := by
+  constructor
+  · intro heq z hz
+    have hmk : Ideal.Quotient.mk hB.boundaries.asIdeal (hA.cyclesMap hB f hf ⟨z, hz⟩) =
+        Ideal.Quotient.mk hB.boundaries.asIdeal (hA.cyclesMap hB g hg ⟨z, hz⟩) := by
+      simpa only [cohomologyMap_mk] using
+        DFunLike.congr_fun heq (Ideal.Quotient.mk hA.boundaries.asIdeal ⟨z, hz⟩)
+    rw [Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal, hB.mem_boundaries] at hmk
+    simpa only [Subalgebra.coe_sub, coe_cyclesMap] using hmk
+  · intro hdiff
+    refine Ideal.Quotient.addMonoidHom_ext fun z ↦ ?_
+    rw [cohomologyMap_mk, cohomologyMap_mk, Ideal.Quotient.eq, TwoSidedIdeal.mem_asIdeal,
+      hB.mem_boundaries]
+    simpa only [Subalgebra.coe_sub, coe_cyclesMap] using hdiff z.val z.property
+
+/-- **Chain homotopy invariance**: if `f - g = dB ∘ s + s ∘ d`, then `f` and `g` induce the same
+map on cohomology. -/
+theorem cohomologyMap_eq_of_homotopy (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB)
+    {f g : A →+ B} (hf : ∀ a, dB (f a) = f (d a)) (hg : ∀ a, dB (g a) = g (d a))
+    (s : A →+ B) (hs : ∀ a, f a - g a = dB (s a) + s (d a)) :
+    hA.cohomologyMap hB f hf = hA.cohomologyMap hB g hg :=
+  (hA.cohomologyMap_eq_iff hB hf hg).mpr fun z hz ↦
+    ⟨s z, by rw [hs z, hA.mem_cycles.mp hz, map_zero, add_zero]⟩
+
+/-- If `f` sends `𝒜 n` into `ℬ m`, then `hA.cohomologyMap hB f hf` sends `hA.cohomologyGrading n`
+into `hB.cohomologyGrading m`. -/
+theorem cohomologyMap_mem_cohomologyGrading (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB)
+    (f : A →+ B) (hf : ∀ a, dB (f a) = f (d a)) {n m : ℤ} (hdeg : ∀ a ∈ 𝒜 n, f a ∈ ℬ m)
+    {x : hA.Cohomology} (hx : x ∈ hA.cohomologyGrading n) :
+    hA.cohomologyMap hB f hf x ∈ hB.cohomologyGrading m := by
+  obtain ⟨z, hz, rfl⟩ := hA.mem_cohomologyGrading.mp hx
+  exact hB.mem_cohomologyGrading.mpr
+    ⟨hA.cyclesMap hB f hf z, hdeg z.val hz, (hA.cohomologyMap_mk hB _ _ z).symm⟩
+
+/-- `hA.cohomologyMap hB` maps `0` to `0`. -/
+@[simp]
+theorem cohomologyMap_zero (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) :
+    hA.cohomologyMap hB 0 (fun _ ↦ by simp) = 0 :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [hA.cohomologyMap_mk, _root_.zero_apply, ← map_zero (Ideal.Quotient.mk _)]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, _root_.zero_apply, ZeroMemClass.coe_zero]
+
+/-- `hA.cohomologyMap hB` is additive in the chain map. -/
+theorem cohomologyMap_add (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f g : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) (hg : ∀ a, dB (g a) = g (d a)) :
+    hA.cohomologyMap hB (f + g) (fun a ↦ by simp [hf a, hg a]) =
+      hA.cohomologyMap hB f hf + hA.cohomologyMap hB g hg :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [hA.cohomologyMap_mk, _root_.add_apply, ← map_add]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, _root_.add_apply, Subalgebra.coe_add]
+
+/-- `hA.cohomologyMap hB` respects negation of the chain map. -/
+theorem cohomologyMap_neg (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) :
+    hA.cohomologyMap hB (-f) (fun a ↦ by simp [hf a]) = -hA.cohomologyMap hB f hf :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [hA.cohomologyMap_mk, neg_apply, ← map_neg (Ideal.Quotient.mk _)]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, neg_apply, Subalgebra.coe_neg]
+
+/-- `hA.cohomologyMap hB` respects subtraction of chain maps. -/
+theorem cohomologyMap_sub (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (f g : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) (hg : ∀ a, dB (g a) = g (d a)) :
+    hA.cohomologyMap hB (f - g) (fun a ↦ by simp [hf a, hg a]) =
+      hA.cohomologyMap hB f hf - hA.cohomologyMap hB g hg :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [hA.cohomologyMap_mk, _root_.sub_apply, ← map_sub (Ideal.Quotient.mk _)]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, _root_.sub_apply, Subalgebra.coe_sub]
+
+/-- `hA.cohomologyMap hB` respects scalar multiplication by `c : R`. -/
+theorem cohomologyMap_smul (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB) (c : R) (f : A →+ B)
+    (hf : ∀ a, dB (f a) = f (d a)) :
+    hA.cohomologyMap hB (c • f) (fun a ↦ by simp [map_smul, hf a]) =
+      c • hA.cohomologyMap hB f hf :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [hA.cohomologyMap_mk, AddMonoidHom.smul_apply, ← Ideal.Quotient.mk_smul]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, AddMonoidHom.smul_apply, SetLike.val_smul]
+
+/-- `cohomologyMap` respects composition of additive chain maps. -/
+theorem cohomologyMap_comp {C : Type*} [Ring C] [Algebra R C] {𝒞 : ℤ → Submodule R C}
+    [GradedAlgebra 𝒞] {dC : C →ₗ[R] C} (hA : IsDGAlgebra 𝒜 d) (hB : IsDGAlgebra ℬ dB)
+    (hC : IsDGAlgebra 𝒞 dC) (f : B →+ C) (g : A →+ B)
+    (hf : ∀ b, dC (f b) = f (dB b)) (hg : ∀ a, dB (g a) = g (d a)) :
+    hA.cohomologyMap hC (f.comp g) (fun a ↦ by simp [hf, hg]) =
+      (hB.cohomologyMap hC f hf).comp (hA.cohomologyMap hB g hg) :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [cohomologyMap_mk, AddMonoidHom.comp_apply]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, AddMonoidHom.comp_apply]
+
+/-- If `f 1 = 0`, then `h.cohomologyMap h f hf 1 = 0`. -/
+theorem cohomologyMap_one (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
+    (h1 : f 1 = 0) : h.cohomologyMap h f hf 1 = 0 := by
+  rw [← map_one (Ideal.Quotient.mk h.boundaries.asIdeal), h.cohomologyMap_mk,
+    ← map_zero (Ideal.Quotient.mk h.boundaries.asIdeal)]
+  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+  simp only [coe_cyclesMap, OneMemClass.coe_one, ZeroMemClass.coe_zero, h1]
+
+/-- If `f` satisfies the product Leibniz rule on `A`, then `h.cohomologyMap h f hf` is a derivation
+for the product on `h.Cohomology`. -/
+theorem cohomologyMap_mul (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
+    (hmul : ∀ a b : A, f (a * b) = f a * b + a * f b) (x y : h.Cohomology) :
+    h.cohomologyMap h f hf (x * y) =
+      h.cohomologyMap h f hf x * y + x * h.cohomologyMap h f hf y := by
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨w, rfl⟩ := Ideal.Quotient.mk_surjective y
+  simp only [← map_mul, h.cohomologyMap_mk, ← map_add]
+  refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+  simp only [coe_cyclesMap, Subalgebra.coe_mul, Subalgebra.coe_add, hmul]
+
+/-- `h.cohomologyMap h` maps the identity endomorphism to the identity. -/
+@[simp]
+theorem cohomologyMap_id (h : IsDGAlgebra 𝒜 d) :
+    h.cohomologyMap h (AddMonoidHom.id A) (fun _ ↦ rfl) = AddMonoidHom.id _ :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [h.cohomologyMap_mk, AddMonoidHom.id_apply]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp only [coe_cyclesMap, AddMonoidHom.id_apply]
+
+/-- If `g` is the `n`-fold iterate of `f`, then `h.cohomologyMap h g hg` is the `n`-fold iterate
+of `h.cohomologyMap h f hf`. -/
+theorem cohomologyMap_iterate (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a))
+    (n : ℕ) {g : A →+ A} (hg : ∀ a, d (g a) = g (d a)) (hfg : ⇑g = f^[n]) :
+    ⇑(h.cohomologyMap h g hg) = (h.cohomologyMap h f hf)^[n] := by
+  funext x
+  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
+  have h₁ : Function.Semiconj (Ideal.Quotient.mk h.boundaries.asIdeal)
+      (h.cyclesMap h f hf) (h.cohomologyMap h f hf) := fun z ↦ (h.cohomologyMap_mk h f hf z).symm
+  have h₂ : Function.Semiconj (Subtype.val : h.cycles → A) (h.cyclesMap h f hf) f :=
+    h.coe_cyclesMap h f hf
+  rw [h.cohomologyMap_mk, ← h₁.iterate_right n z]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [coe_cyclesMap, congrFun hfg z, h₂.iterate_right n z]
+
+end IsDGAlgebra
+
+end ChainMap
 
 end TauCeti

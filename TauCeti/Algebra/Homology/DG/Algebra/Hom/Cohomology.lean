@@ -152,6 +152,17 @@ theorem cohomologyMap_mk (f : DGAlgHom hA hB) (z : hA.cycles) :
       Ideal.Quotient.mk hB.boundaries.asIdeal (f.cyclesMap z) :=
   Ideal.quotient_map_mkₐ ..
 
+/-- The underlying additive map of `f.cohomologyMap` agrees with the general additive-chain-map
+descent `IsDGAlgebra.cohomologyMap`. -/
+theorem cohomologyMap_toAddMonoidHom (f : DGAlgHom hA hB) :
+    f.cohomologyMap.toAlgHom.toRingHom.toAddMonoidHom =
+      hA.cohomologyMap hB f.toAlgHom.toRingHom.toAddMonoidHom f.map_d :=
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    change f.cohomologyMap (Ideal.Quotient.mk hA.boundaries.asIdeal z) = _
+    rw [cohomologyMap_mk, IsDGAlgebra.cohomologyMap_mk]
+    refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
+    simp [cyclesMap_apply_coe]
+
 /-- Passage to cohomology sends the identity DG algebra morphism to the identity graded algebra
 homomorphism. -/
 @[simp]
