@@ -26,7 +26,7 @@ public section
 
 namespace TauCeti
 
-open _root_.LieAlgebra LinearMap.GeneralLinearGroup _root_.Matrix Module
+open _root_.LieAlgebra LinearMap.GeneralLinearGroup _root_.Matrix _root_.Module
 
 /-- Over an algebraically closed field of characteristic zero, two zero-inclusive triples in
 `sl(n, K)` with equal weight filtration dimensions on the standard module are inner-conjugate. -/

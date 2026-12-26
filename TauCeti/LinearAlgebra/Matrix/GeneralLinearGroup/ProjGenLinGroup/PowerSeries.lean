@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Transvection.Generation
 public import TauCeti.RingTheory.PowerSeries.Hensel
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stability.SpecialLinear
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Elementary
 
 /-!
 # Projective transvections over formal power series
@@ -28,8 +28,7 @@ theorem closure_toPGL_transvection_powerSeries_eq_top_iff (K : Type*) [Field K] 
       SpecialLinearGroup.toPGL t.toSpecialLinearGroup) = ⊤ ↔
         (∀ a : Kˣ, IsSquare a) ∧ ringChar K ≠ 2 := by
   rw [closure_toPGL_transvection_eq_top_iff_isSquare (PowerSeries K)
-    (SpecialLinearGroup.elementary_eq_top_iff.mpr
-      (TauCeti.elementarySubgroup_eq_ker_det_of_finite_maximalSpectrum (Fin 2)))]
+    (SpecialLinearGroup.elementary_eq_top_of_finite_maximalSpectrum _ _)]
   rw [TauCeti.forall_isSquare_powerSeries_units_iff]
   constructor
   · rintro ⟨hK, h2⟩
