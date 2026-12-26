@@ -400,7 +400,8 @@ theorem boundaryCLM_formCurrent {k : ℕ} (o : Manifold.Orientation I M (Fin (j 
   have hdF : Continuous fun x ↦ TotalSpace.mk' (E [⋀^Fin (j + 1)]→L[ℝ] ℝ) x (mextDeriv F x) :=
     hF.continuous_mextDeriv.contMDiff.continuous
   ext s
-  have hα : IsSmoothForm I 1 ⇑(TestForm.formEquiv s) := s.isSmoothForm_formEquiv.of_le (by simp)
+  have hα : IsSmoothForm I 1 ⇑(TestForm.formEquiv s) :=
+    (TestForm.isSmoothForm_formEquiv s).of_le (by simp)
   rw [Current.boundaryCLM_apply, formCurrent_apply o hF₀, TestForm.coe_formEquiv_extDerivCLM,
     _root_.smul_apply, formCurrent_apply _ hdF, smul_eq_mul]
   -- Integration by parts, `F ∧ ζ` being compactly supported.
