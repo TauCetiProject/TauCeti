@@ -66,18 +66,33 @@ private theorem dist_toLp_sq_eq_integral_sq {μ : Measure Ω} {g h : Ω → ℝ}
   rw [hsub]
   simp [Pi.sub_apply, hgω, hhω, pow_two]
 
+/-- For a contractable `L²` sequence the lag-one covariance never exceeds the variance. -/
+private theorem zero_le_variance_sub_covariance_of_contractable {μ : Measure Ω} [IsFiniteMeasure μ]
+    {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ) :
+    0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ] := by
+  -- The two-window identity exhibits the gap as a nonnegative multiple of a variance.
+  have hvar := hY.variance_blockAverage_sub_of_disjoint hY_L2
+    (n := 1) (m := 1) (k := fun _ : Fin 1 ↦ 0) (k' := fun _ : Fin 1 ↦ 1)
+    (by omega) (by omega) (fun _ _ _ ↦ Subsingleton.elim _ _)
+    (fun _ _ _ ↦ Subsingleton.elim _ _) (by omega)
+  have hnonneg := variance_nonneg
+    (blockAverage Y (fun _ : Fin 1 ↦ 0) - blockAverage Y (fun _ : Fin 1 ↦ 1)) μ
+  rw [hvar] at hnonneg
+  norm_num at hnonneg
+  linarith
+
 /-- Bound the `L²` distance from a block average to a longer disjoint block average. -/
 private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
-    (hD : 0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ]) {n l : ℕ}
-    (hn : 0 < n) (hl : 0 < l) {k : Fin n → ℕ} {k₀ : Fin l → ℕ}
+    {n l : ℕ} (hn : 0 < n) {k : Fin n → ℕ} {k₀ : Fin l → ℕ}
     (hk : Function.Injective k) (hk₀ : Function.Injective k₀)
     (hdisj : ∀ i j, k i ≠ k₀ j) (hnl : n ≤ l) :
     dist
         ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
         ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀)) ≤
       Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) := by
+  have hl : 0 < l := hn.trans_le hnl
   let B : Ω → ℝ := blockAverage Y k₀
   have hB_L2 : MemLp B 2 μ := memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)
   have hformula :
@@ -89,7 +104,9 @@ private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
   have hfrac :
       (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / (l : ℝ) ≤
         (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n := by
-    exact div_le_div_of_nonneg_left hD (by positivity) (by exact_mod_cast hnl)
+    exact div_le_div_of_nonneg_left
+      (zero_le_variance_sub_covariance_of_contractable hY hY_L2) (by positivity)
+      (by exact_mod_cast hnl)
   have hsq :
       dist
           ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
@@ -109,8 +126,7 @@ private theorem dist_blockAverage_toLp_le_of_disjoint {μ : Measure Ω}
 private theorem dist_blockAverages_toLp_le_via_disjoint {μ : Measure Ω}
     [IsFiniteMeasure μ] {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y)
     (hY_L2 : ∀ i, MemLp (Y i) 2 μ)
-    (hD : 0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ]) {n m l : ℕ}
-    (hn : 0 < n) (hm : 0 < m) (hl : 0 < l)
+    {n m l : ℕ} (hn : 0 < n) (hm : 0 < m)
     {k : Fin n → ℕ} {k' : Fin m → ℕ} {k₀ : Fin l → ℕ}
     (hk : Function.Injective k) (hk' : Function.Injective k')
     (hk₀ : Function.Injective k₀) (hdisj : ∀ i j, k i ≠ k₀ j)
@@ -121,9 +137,9 @@ private theorem dist_blockAverages_toLp_le_via_disjoint {μ : Measure Ω}
       Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / n) +
         Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / m) := by
   have hk_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hD hn hl hk hk₀ hdisj hnl
+    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hn hk hk₀ hdisj hnl
   have hk'_bound :=
-    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hD hm hl hk' hk₀ hdisj' hml
+    dist_blockAverage_toLp_le_of_disjoint hY hY_L2 hm hk' hk₀ hdisj' hml
   calc
     dist
           ((memLp_blockAverage k fun i ↦ hY_L2 (k i)).toLp (blockAverage Y k))
@@ -140,21 +156,6 @@ private theorem dist_blockAverages_toLp_le_via_disjoint {μ : Measure Ω}
         ((memLp_blockAverage k₀ fun i ↦ hY_L2 (k₀ i)).toLp (blockAverage Y k₀))]
       exact add_le_add hk_bound hk'_bound
 
-/-- For a contractable `L²` sequence the lag-one covariance never exceeds the variance. -/
-private theorem zero_le_variance_sub_covariance_of_contractable {μ : Measure Ω} [IsFiniteMeasure μ]
-    {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ) :
-    0 ≤ Var[Y 0; μ] - cov[Y 0, Y 1; μ] := by
-  -- The two-window identity exhibits the gap as a nonnegative multiple of a variance.
-  have hvar := hY.variance_blockAverage_sub_of_disjoint hY_L2
-    (n := 1) (m := 1) (k := fun _ : Fin 1 ↦ 0) (k' := fun _ : Fin 1 ↦ 1)
-    (by omega) (by omega) (fun _ _ _ ↦ Subsingleton.elim _ _)
-    (fun _ _ _ ↦ Subsingleton.elim _ _) (by omega)
-  have hnonneg := variance_nonneg
-    (blockAverage Y (fun _ : Fin 1 ↦ 0) - blockAverage Y (fun _ : Fin 1 ↦ 1)) μ
-  rw [hvar] at hnonneg
-  norm_num at hnonneg
-  linarith
-
 /-- The prefix block averages of a contractable `L²` sequence are Cauchy in `L²`. -/
 private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMeasure μ]
     {Y : ℕ → Ω → ℝ} (hY : Contractable μ Y) (hY_L2 : ∀ i, MemLp (Y i) 2 μ) :
@@ -162,7 +163,6 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
       (memLp_blockAverage (fun i : Fin (m + 1) ↦ (i : ℕ)) fun i ↦ hY_L2 i).toLp
         (blockAverage Y fun i : Fin (m + 1) ↦ (i : ℕ)) := by
   -- Compare any two prefixes through a fresh block lying beyond both.
-  have hD := zero_le_variance_sub_covariance_of_contractable hY hY_L2
   rw [Metric.cauchySeq_iff]
   intro ε hε
   have hquot : Tendsto (fun n : ℕ ↦ 2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((n : ℝ) + 1))
@@ -173,7 +173,6 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
   refine ⟨N, fun n hn m hm ↦ ?_⟩
   let l := n + m + 2
   let k : Fin l → ℕ := fun i ↦ l + i
-  have hl : 0 < l := by omega
   have hk : Function.Injective k := by
     intro i j hij
     exact Fin.ext (Nat.add_left_cancel hij)
@@ -186,8 +185,8 @@ private theorem cauchySeq_blockAverage_prefix_toLp {μ : Measure Ω} [IsFiniteMe
     dsimp only [k, l]
     omega
   have hdist :=
-    dist_blockAverages_toLp_le_via_disjoint hY hY_L2 hD
-      (Nat.succ_pos n) (Nat.succ_pos m) hl Fin.val_injective Fin.val_injective hk
+    dist_blockAverages_toLp_le_via_disjoint hY hY_L2
+      (Nat.succ_pos n) (Nat.succ_pos m) Fin.val_injective Fin.val_injective hk
       hn_disjoint hm_disjoint (by omega) (by omega)
   have hlt : ∀ j : ℕ, N ≤ j →
       Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((j : ℝ) + 1)) < ε / 2 :=
@@ -214,7 +213,6 @@ private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
           ((memLp_blockAverage (fun i : Fin (m + 1) ↦ (i : ℕ)) fun i ↦ hY_L2 i).toLp
             (blockAverage Y fun i : Fin (m + 1) ↦ (i : ℕ))))
       atTop (𝓝 0) := by
-  have hD := zero_le_variance_sub_covariance_of_contractable hY hY_L2
   have hsqrt :
       Tendsto (fun m : ℕ ↦
           2 * Real.sqrt (2 * (Var[Y 0; μ] - cov[Y 0, Y 1; μ]) / ((m : ℝ) + 1))) atTop (𝓝 0) := by
@@ -250,8 +248,8 @@ private theorem tendsto_dist_blockAverage_moving_prefix_toLp {μ : Measure Ω}
     have := hpre_lt i
     omega
   have hdist :=
-    dist_blockAverages_toLp_le_via_disjoint hY hY_L2 hD
-      (Nat.succ_pos m) (Nat.succ_pos m) (Nat.succ_pos m)
+    dist_blockAverages_toLp_le_via_disjoint hY hY_L2
+      (Nat.succ_pos m) (Nat.succ_pos m)
       hkm Fin.val_injective hk₀ hsel_disjoint hpre_disjoint le_rfl le_rfl
   simp only [Nat.cast_succ] at hdist
   linarith
