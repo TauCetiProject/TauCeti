@@ -443,6 +443,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {x : M} (h : IsLiouvilleCompletion ω α W) (hZ : RoughForm.interior Z ω.val = α.val)
 include h hZ
 
+omit [FiniteDimensional ℝ E] in
 /-- On a completion of `W`, the flow-out of the boundary of `W` is the complement of the
 skeleton. -/
 theorem liouvilleFlowOut_eq_compl_liouvilleSkeleton :
@@ -452,6 +453,7 @@ theorem liouvilleFlowOut_eq_compl_liouvilleSkeleton :
     (h.isCompleteVectorField hZ), ← (h.bijOn_flowOf_prod_frontier hZ).image_eq]
   simp
 
+omit [FiniteDimensional ℝ E] in
 /-- On a completion of `W`, the radial function of the flow-out of the boundary of `W` agrees with
 the radial coordinate off the interior of `W`. On `W` the radial coordinate is constantly `1`, while
 `ρ(ψ_t(y)) = eᵗ` also for a boundary point `y` and `t < 0`. -/

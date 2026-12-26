@@ -1,0 +1,468 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.NumberTheory.DirichletCharacter.Bounds
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Data.Fin.Basic
+import TauCeti.NumberTheory.Burgess.Moment
+import TauCeti.NumberTheory.DirichletCharacter.IntervalSum
+import TauCeti.NumberTheory.JacobiSum.Basic
+import TauCeti.NumberTheory.MulChar.Basic
+import TauCeti.NumberTheory.MulChar.Real
+import TauCeti.NumberTheory.MulChar.WeilBound
+
+/-!
+# The fourth moment of short character sums
+
+Let `F` be a finite field with `q` elements, `χ` a nontrivial complex multiplicative character
+on `F`, and `S ⊆ F` a set of `h ≥ 1` shifts. Burgess's moment bound at `r = 2` gives
+`∑_x ‖∑_{s ∈ S} χ (x + s)‖⁴ ≤ 3 h² q + 3 h⁴ √q`. McGown and Trudgian refine it:
+
+* if `χ` has order greater than `2`, the sum is less than `(2h² - h) q + 3 (h⁴ - 2h² + h) √q`;
+* if `χ` has order `2`, it is less than `(3h² - 2h) q + 2 (h⁴ - 3h² + 2h) √q`.
+
+Expanding the fourth power writes the moment as a sum over the quadruples `(b₀, b₁, c₀, c₁)` of
+shifts of the complete sums `∑_x χ ((x + b₀) (x + b₁) ((x + c₀) (x + c₁)) ^ (d - 1))`, `d` the order
+of `χ`. Every such sum has norm at most `q - 1`, as the polynomial has a root.
+
+* For `d > 2` the quadruples whose second pair rearranges the first number `2h² - h`; for every
+  other quadruple Weil's bound gives `3 √q`.
+* For `d = 2` the sum is at most `2` in norm when exactly two of the four shifts agree or three
+  agree, by the autocorrelation `∑_x χ (x + b) χ (x + c) = -1` for `b ≠ c`. When the four shifts
+  `a, b, c, e` are distinct, the substitution `x = -a + 1/u` turns it into `∑_u χ (g u) - 1` for
+  a cubic `g` with three distinct roots, and Weil's bound gives `2 √q + 1`
+  (`MulChar.norm_sum_prod_apply_sub_le_of_pow_card_eq_one`). This settles `h ≤ √q`. For
+  `h > √q` the second moment `∑_x ‖∑_{s ∈ S} χ (x + s)‖² = h q - h²`
+  (`MulChar.sum_norm_sum_apply_add_sq`) and `‖∑_{s ∈ S} χ (x + s)‖ ≤ h` bound the fourth moment
+  by `h³ q ≤ h⁴ √q`.
+
+For a character modulo a prime `p` and the shifts `0 ≤ m < h`, complete periods of `χ` sum to zero,
+so these bounds hold for every `h ≥ 1`, as both right sides increase with `h`.
+
+## Main results
+
+* `MulChar.sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf`: the refinement for `χ` of order
+  greater than `2`.
+* `MulChar.sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two`: the refinement for `χ` of
+  order `2`.
+* `DirichletCharacter.sum_norm_sum_range_pow_four_lt_of_two_lt_orderOf` and
+  `DirichletCharacter.sum_norm_sum_range_pow_four_lt_of_orderOf_eq_two`: the same bounds for
+  `W₂(h) = ∑_{x mod p} ‖∑_{0 ≤ m < h} χ (x + m)‖⁴`, for every `h ≥ 1`.
+
+## References
+
+* K. J. McGown and T. Trudgian, *Explicit upper bounds on the least primitive root*, Proc. Amer.
+  Math. Soc. 148 (2020), 1049–1061, Proposition 1. Its proof bounds the sum for four distinct
+  shifts by `2 √q`, which fails for some single quadruples (for `q = 19` the quadruple
+  `(1, 2, 4, 9)` gives `-9`, and `9 > 2 √19`); the bound `2 √q + 1` used here suffices.
+* E. Treviño, *The least k-th power non-residue*, J. Number Theory 149 (2015), 201–224,
+  Theorem 1.2, for the expansion of the moment.
+-/
+
+public section
+
+open Finset Function
+
+namespace MulChar
+
+variable {F : Type*} [Field F] [Fintype F] {χ : MulChar F ℂ}
+
+/-- Expanding the fourth power: the fourth moment is at most the sum, over the quadruples of
+shifts, of the norms of the complete sums `∑_x χ ((x + b₀) (x + b₁) ((x + c₀) (x + c₁)) ^ (d - 1))`,
+where `d` is the order of `χ`. -/
+private theorem sum_norm_sum_apply_add_pow_four_le (S : Finset F) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 ≤
+      ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+        ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖ := by
+  -- the sum over pairs of functions `Fin 2 → S` is the fourfold sum over `S`
+  have hfin (g : F → F → ℝ) :
+      ∑ b : Fin 2 → S, g (b 0) (b 1) = ∑ b₀ ∈ S, ∑ b₁ ∈ S, g b₀ b₁ := by
+    rw [Fintype.sum_finTwoArrow, ← sum_coe_sort S]
+    exact sum_congr rfl fun b₀ _ ↦ sum_coe_sort S (g b₀)
+  let T (b₀ b₁ c₀ c₁ : F) : ℝ :=
+    ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
+      ≤ ∑ bc : (Fin 2 → S) × (Fin 2 → S), T (bc.1 0) (bc.1 1) (bc.2 0) (bc.2 1) := by
+        simpa only [Fin.prod_univ_two] using sum_norm_sum_apply_add_pow_le_sum_norm S 2
+    _ = ∑ b : Fin 2 → S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, T (b 0) (b 1) c₀ c₁ := by
+        rw [Fintype.sum_prod_type]
+        exact sum_congr rfl fun b _ ↦ hfin fun c₀ c₁ ↦ T (b 0) (b 1) c₀ c₁
+    _ = _ := hfin fun b₀ b₁ ↦ ∑ c₀ ∈ S, ∑ c₁ ∈ S, T b₀ b₁ c₀ c₁
+
+/-- `∑_{a, b ∈ S} [a ≠ b] = |S|² - |S|`. -/
+private theorem sum_sum_ite_eq_zero_one {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ a ∈ S, ∑ b ∈ S, (if a = b then 0 else 1 : ℝ) = (#S : ℝ) ^ 2 - #S := by
+  have h (a b : α) : (if a = b then 0 else 1 : ℝ) = 1 - if a = b then 1 else 0 := by
+    split_ifs <;> simp
+  simp [h, sum_sub_distrib, sum_ite_eq, sq]
+
+/-- The quadruples of `S` whose second pair repeats the first: `|S|²` of them. -/
+private theorem sum_ite_eq_and_eq {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+      (if b₀ = c₀ ∧ b₁ = c₁ then 1 else 0 : ℝ) = (#S : ℝ) ^ 2 := by
+  simp [ite_and, sum_ite_eq, sq]
+
+/-- The quadruples of `S` whose second pair repeats the first, with distinct entries:
+`|S|² - |S|` of them. -/
+private theorem sum_ite_eq_and_eq_and_ne {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+      (if b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁ then 1 else 0 : ℝ) = (#S : ℝ) ^ 2 - #S := by
+  simpa [ite_and, sum_ite_eq] using sum_sum_ite_eq_zero_one S
+
+/-- The quadruples of `S` whose second pair swaps the first, with distinct entries:
+`|S|² - |S|` of them. -/
+private theorem sum_ite_eq_and_eq_and_ne_swap {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+      (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0 : ℝ) = (#S : ℝ) ^ 2 - #S := by
+  simpa [ite_and, sum_ite_eq] using sum_sum_ite_eq_zero_one S
+
+/-- The quadruples of `S` made of two constant pairs: `|S|²` of them. -/
+private theorem sum_ite_eq_and_eq_of_eq {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+      (if b₀ = b₁ ∧ c₀ = c₁ then 1 else 0 : ℝ) = (#S : ℝ) ^ 2 := by
+  simp [ite_and, sum_ite_eq, sq]
+
+/-- The quadruples of `S` made of two pairs of distinct entries: `(|S|² - |S|)²` of them. -/
+private theorem sum_ite_ne_and_ne {α : Type*} [DecidableEq α] (S : Finset α) :
+    ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S,
+      (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0 : ℝ) = ((#S : ℝ) ^ 2 - #S) ^ 2 := by
+  have h (b₀ b₁ c₀ c₁ : α) : (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0 : ℝ) =
+      (if b₀ = b₁ then 0 else 1) * (if c₀ = c₁ then 0 else 1) := by
+    split_ifs <;> simp_all
+  simp_rw [h, ← mul_sum, ← sum_mul, sum_sum_ite_eq_zero_one S, sq]
+
+/-! ### Characters of order greater than `2` -/
+
+/-- Two pairs whose occurrence counts agree modulo `d > 2` are rearrangements of each other. -/
+private theorem eq_and_eq_or_eq_and_eq_of_occCount {α : Type*} {d : ℕ} (hd : 2 < d)
+    {b₀ b₁ c₀ c₁ : α}
+    (h : ∀ v, (occCount ![b₀, b₁] v : ZMod d) = occCount ![c₀, c₁] v) :
+    (b₀ = c₀ ∧ b₁ = c₁) ∨ (b₀ = c₁ ∧ b₁ = c₀) := by
+  have hcard : Nat.card (Fin 2) < d := by simpa using hd
+  obtain ⟨σ, hσ⟩ := exists_perm_of_occCount_eq fun v ↦ occCount_eq_of_natCast_eq hcard hcard (h v)
+  have h₀ : ![c₀, c₁] (σ 0) = b₀ := congrFun hσ 0
+  have h₁ : ![c₀, c₁] (σ 1) = b₁ := congrFun hσ 1
+  rcases σ.eq_one_or_swap_fin_two with rfl | rfl
+  · exact .inl ⟨h₀.symm, h₁.symm⟩
+  · exact .inr ⟨by simpa using h₀.symm, by simpa using h₁.symm⟩
+
+/-- For `χ` of order `d > 2`, the complete sum attached to a quadruple of shifts has norm at
+most `q - 1` if the second pair rearranges the first, and at most `3 √q` by Weil's bound
+otherwise. -/
+private theorem norm_sum_apply_mul_pow_le_of_two_lt_orderOf [DecidableEq F] (hχ : 2 < orderOf χ)
+    (b₀ b₁ c₀ c₁ : F) :
+    ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖ ≤
+      3 * √(Nat.card F) + (Nat.card F - 1 - 3 * √(Nat.card F)) *
+        ((if b₀ = c₀ ∧ b₁ = c₁ then 1 else 0) +
+          (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0)) := by
+  have hroot : ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) ^ (orderOf χ - 1))‖ ≤
+      Nat.card F - 1 := χ.norm_sum_apply_le_card_sub_one (i₀ := -b₀) (by simp)
+  by_cases h₂ : b₀ = c₀ ∧ b₁ = c₁
+  · have h₃ : ¬(b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁) := fun h ↦ h.2.2 (h.1.trans h₂.2.symm)
+    simpa [ite_eq_left h₂, ite_eq_right h₃] using hroot
+  by_cases h₃ : b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁
+  · simpa [ite_eq_right h₂, ite_eq_left h₃] using hroot
+  simp only [ite_eq_right h₂, ite_eq_right h₃, add_zero, mul_zero]
+  -- the occurrence counts differ modulo the order, so Weil's bound applies
+  have hweil := norm_sum_apply_prod_add_mul_prod_add_pow_le (χ := χ) (b := ![b₀, b₁])
+    (c := ![c₀, c₁]) (by
+      by_contra hc
+      push Not at hc
+      rcases eq_and_eq_or_eq_and_eq_of_occCount hχ hc with h | h
+      · exact h₂ h
+      · exact h₃ ⟨h.1, h.2, fun e ↦ h₂ ⟨e.trans h.2, e.symm.trans h.1⟩⟩)
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hweil
+  exact hweil.trans_eq (by norm_num)
+
+/-- **McGown and Trudgian's fourth moment for characters of order greater than `2`.** For a
+complex character `χ` of order greater than `2` on a finite field with `q` elements and a nonempty
+set `S` of `h` shifts, `∑_x ‖∑_{s ∈ S} χ (x + s)‖⁴ < (2h² - h) q + 3 (h⁴ - 2h² + h) √q`. -/
+theorem sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf (hχ : 2 < orderOf χ) (S : Finset F)
+    (hS : S.Nonempty) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 <
+      (2 * #S ^ 2 - #S) * Nat.card F + 3 * ((#S : ℝ) ^ 4 - 2 * #S ^ 2 + #S) * √(Nat.card F) := by
+  classical
+  have hS1 : (1 : ℝ) ≤ #S := Nat.one_le_cast.mpr hS.card_pos
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
+      ≤ ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, (3 * √(Nat.card F) +
+          (Nat.card F - 1 - 3 * √(Nat.card F)) * ((if b₀ = c₀ ∧ b₁ = c₁ then 1 else 0) +
+            (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0))) :=
+        (sum_norm_sum_apply_add_pow_four_le S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
+          fun _ _ ↦ sum_le_sum fun _ _ ↦ sum_le_sum fun _ _ ↦
+            norm_sum_apply_mul_pow_le_of_two_lt_orderOf hχ _ _ _ _)
+    _ = 3 * √(Nat.card F) * #S ^ 4 +
+          (Nat.card F - 1 - 3 * √(Nat.card F)) * (#S ^ 2 + (#S ^ 2 - #S)) := by
+        simp only [mul_add, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul,
+          sum_ite_eq_and_eq, sum_ite_eq_and_eq_and_ne_swap]
+        ring
+    _ < _ := by nlinarith
+
+/-! ### Characters of order `2` -/
+
+/-- For `χ` of order `2` and `b ≠ c`, `∑_x χ ((x + a)² (x + b) (x + c))` has norm at most `2`: it
+is `-1 - χ ((b - a) (c - a))`. -/
+private theorem norm_sum_apply_sq_mul_le_two (hχ : orderOf χ = 2) (a : F) {b c : F}
+    (hbc : b ≠ c) : ‖∑ x, χ ((x + a) ^ 2 * ((x + b) * (x + c)))‖ ≤ 2 := by
+  classical
+  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+  have hauto := sum_apply_add_mul_inv_apply_add_of_ne hχ1 hbc
+  rw [inv_eq_self_of_orderOf_eq_two hχ, ← add_sum_erase _ _ (mem_univ (-a))] at hauto
+  -- away from `x = -a` the square factor is invisible
+  have hsum : ∑ x, χ ((x + a) ^ 2 * ((x + b) * (x + c))) =
+      ∑ x ∈ univ.erase (-a), χ (x + b) * χ (x + c) := by
+    rw [← sum_erase (s := univ) (a := -a) (by simp)]
+    refine sum_congr rfl fun x hx ↦ ?_
+    have hx' : x + a ≠ 0 := fun h ↦ (mem_erase.mp hx).1 (eq_neg_of_add_eq_zero_left h)
+    rw [map_mul, apply_pow_eq_one_of_pow_eq_one (hχ ▸ pow_orderOf_eq_one χ) hx'.isUnit, one_mul,
+      map_mul]
+  rw [hsum, eq_sub_of_add_eq' hauto]
+  calc ‖-1 - χ (-a + b) * χ (-a + c)‖ ≤ ‖(-1 : ℂ)‖ + ‖χ (-a + b)‖ * ‖χ (-a + c)‖ :=
+        (norm_sub_le _ _).trans_eq (by rw [norm_mul])
+    _ ≤ 1 + 1 * 1 := by
+        rw [norm_neg, norm_one]
+        gcongr <;> exact norm_apply_le_one χ _
+    _ = 2 := by norm_num
+
+/-- For `χ` of order `2` and four distinct shifts `a, b, c, e`, the sum
+`∑_x χ ((x + a) (x + b) (x + c) (x + e))` has norm at most `2 √q + 1`: this is
+`MulChar.norm_sum_prod_apply_sub_le_of_pow_card_eq_one` for `T = {-a, -b, -c, -e}`. -/
+private theorem norm_sum_apply_mul_le_two_mul_sqrt_add_one (hχ : orderOf χ = 2) {a b c e : F}
+    (hab : a ≠ b) (hac : a ≠ c) (hae : a ≠ e) (hbc : b ≠ c) (hbe : b ≠ e) (hce : c ≠ e) :
+    ‖∑ x, χ ((x + a) * (x + b) * ((x + c) * (x + e)))‖ ≤ 2 * √(Nat.card F) + 1 := by
+  classical
+  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+  have ha : -a ∉ ({-b, -c, -e} : Finset F) := by simp [hab, hac, hae]
+  have hb : -b ∉ ({-c, -e} : Finset F) := by simp [hbc, hbe]
+  have hc : -c ∉ ({-e} : Finset F) := by simp [hce]
+  have hT : #({-a, -b, -c, -e} : Finset F) = 4 := by
+    rw [card_insert_of_notMem ha, card_insert_of_notMem hb, card_insert_of_notMem hc,
+      card_singleton]
+  have hweil := χ.norm_sum_prod_apply_sub_le_of_pow_card_eq_one hχ1 (T := {-a, -b, -c, -e})
+    (insert_nonempty _ _) (by rw [hT, ← orderOf_dvd_iff_pow_eq_one, hχ]; norm_num)
+  rw [hT] at hweil
+  simp_rw [prod_insert ha, prod_insert hb, prod_insert hc, prod_singleton, sub_neg_eq_add,
+    ← map_mul] at hweil
+  simp only [mul_assoc]
+  exact hweil.trans_eq (by norm_num)
+
+omit [Fintype F] in
+/-- A quadruple of shifts with a repetition, other than two equal pairs, is `(a, a, b, c)` with
+`b ≠ c` up to order. -/
+private theorem exists_sq_mul_of_not_injective {b₀ b₁ c₀ c₁ : F}
+    (h₁ : ¬(b₀ = b₁ ∧ c₀ = c₁)) (h₂ : ¬(b₀ = c₀ ∧ b₁ = c₁)) (h₃ : ¬(b₀ = c₁ ∧ b₁ = c₀))
+    (h₄ : ¬(b₀ ≠ b₁ ∧ b₀ ≠ c₀ ∧ b₀ ≠ c₁ ∧ b₁ ≠ c₀ ∧ b₁ ≠ c₁ ∧ c₀ ≠ c₁)) :
+    ∃ a b c : F, b ≠ c ∧
+      ∀ x, (x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)) = (x + a) ^ 2 * ((x + b) * (x + c)) := by
+  by_cases e₁ : b₀ = b₁
+  · exact ⟨b₀, c₀, c₁, fun h ↦ h₁ ⟨e₁, h⟩, fun x ↦ by rw [← e₁]; ring⟩
+  by_cases e₂ : b₀ = c₀
+  · exact ⟨b₀, b₁, c₁, fun h ↦ h₂ ⟨e₂, h⟩, fun x ↦ by rw [← e₂]; ring⟩
+  by_cases e₃ : b₀ = c₁
+  · exact ⟨b₀, b₁, c₀, fun h ↦ h₃ ⟨e₃, h⟩, fun x ↦ by rw [← e₃]; ring⟩
+  by_cases e₄ : b₁ = c₀
+  · exact ⟨b₁, b₀, c₁, fun h ↦ h₃ ⟨h, e₄⟩, fun x ↦ by rw [← e₄]; ring⟩
+  by_cases e₅ : b₁ = c₁
+  · exact ⟨b₁, b₀, c₀, fun h ↦ h₂ ⟨h, e₅⟩, fun x ↦ by rw [← e₅]; ring⟩
+  by_cases e₆ : c₀ = c₁
+  · exact ⟨c₀, b₀, b₁, fun h ↦ h₁ ⟨h, e₆⟩, fun x ↦ by rw [← e₆]; ring⟩
+  exact absurd ⟨e₁, e₂, e₃, e₄, e₅, e₆⟩ h₄
+
+/-- For `χ` of order `2`, the complete sum attached to a quadruple of shifts has norm at most
+`q - 1` for two equal pairs, at most `2 √q + 1` for four distinct shifts and at most `2` otherwise.
+The bound below is weaker: it adds `2 √q - 1` whenever `b₀ ≠ b₁` and `c₀ ≠ c₁`, since the last
+indicator counts all such quadruples and not only those with four distinct shifts. So it is
+`q - 2 + 2 √q` when `(c₀, c₁)` is `(b₀, b₁)` or `(b₁, b₀)` with `b₀ ≠ b₁`, and `2 √q + 1` for the
+remaining quadruples with a repetition across the two pairs. -/
+private theorem norm_sum_apply_mul_le_of_orderOf_eq_two [DecidableEq F] (hχ : orderOf χ = 2)
+    (b₀ b₁ c₀ c₁ : F) :
+    ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)))‖ ≤
+      2 + (Nat.card F - 3) * ((if b₀ = b₁ ∧ c₀ = c₁ then 1 else 0) +
+        (if b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁ then 1 else 0) +
+        (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0)) +
+      (2 * √(Nat.card F) - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0) := by
+  have hs1 : 1 ≤ √(Nat.card F) := Real.one_le_sqrt.mpr (Nat.one_le_cast.mpr Nat.card_pos)
+  have hroot : ‖∑ x : F, χ ((x + b₀) * (x + b₁) * ((x + c₀) * (x + c₁)))‖ ≤ Nat.card F - 1 :=
+    χ.norm_sum_apply_le_card_sub_one (i₀ := -b₀) (by simp)
+  have h4 : (0 : ℝ) ≤ (2 * √(Nat.card F) - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0) :=
+    mul_nonneg (by linarith) (by split_ifs <;> norm_num)
+  by_cases h₁ : b₀ = b₁ ∧ c₀ = c₁
+  · have h₂ : ¬(b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁) := fun h ↦ h.2.2 h₁.1
+    have h₃ : ¬(b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁) := fun h ↦ h.2.2 h₁.1
+    simp only [ite_eq_left h₁, ite_eq_right h₂, ite_eq_right h₃]
+    linarith
+  have hne (h : b₀ = b₁) (h' : c₀ = c₁) : False := h₁ ⟨h, h'⟩
+  by_cases h₂ : b₀ = c₀ ∧ b₁ = c₁
+  · have h₂' : b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁ :=
+      ⟨h₂.1, h₂.2, fun e ↦ hne e (h₂.1.symm.trans (e.trans h₂.2))⟩
+    have h₃ : ¬(b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁) := fun h ↦ h.2.2 (h.1.trans h₂.2.symm)
+    simp only [ite_eq_right h₁, ite_eq_left h₂', ite_eq_right h₃]
+    linarith
+  by_cases h₃ : b₀ = c₁ ∧ b₁ = c₀
+  · have h₃' : b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ :=
+      ⟨h₃.1, h₃.2, fun e ↦ hne e (h₃.2.symm.trans (e.symm.trans h₃.1))⟩
+    have h₂' : ¬(b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁) := fun h ↦ h₂ ⟨h.1, h.2.1⟩
+    simp only [ite_eq_right h₁, ite_eq_right h₂', ite_eq_left h₃']
+    linarith
+  have h₂' : ¬(b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁) := fun h ↦ h₂ ⟨h.1, h.2.1⟩
+  have h₃' : ¬(b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁) := fun h ↦ h₃ ⟨h.1, h.2.1⟩
+  simp only [ite_eq_right h₁, ite_eq_right h₂', ite_eq_right h₃', add_zero, mul_zero]
+  by_cases h₄ : b₀ ≠ b₁ ∧ b₀ ≠ c₀ ∧ b₀ ≠ c₁ ∧ b₁ ≠ c₀ ∧ b₁ ≠ c₁ ∧ c₀ ≠ c₁
+  · obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆⟩ := h₄
+    rw [ite_eq_left ⟨e₁, e₆⟩]
+    linarith [norm_sum_apply_mul_le_two_mul_sqrt_add_one hχ e₁ e₂ e₃ e₄ e₅ e₆]
+  obtain ⟨a, b, c, hbc, hf⟩ := exists_sq_mul_of_not_injective h₁ h₂ h₃ h₄
+  simp_rw [hf]
+  linarith [norm_sum_apply_sq_mul_le_two hχ a hbc]
+
+/-- The fourth moment for `χ` of order `2` and `h ≤ √q` shifts, summed over the quadruples. -/
+private theorem sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two_of_le (hχ : orderOf χ = 2)
+    (S : Finset F) (hS : S.Nonempty) (hle : (#S : ℝ) ≤ √(Nat.card F)) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 <
+      (3 * #S ^ 2 - 2 * #S) * Nat.card F + 2 * ((#S : ℝ) ^ 4 - 3 * #S ^ 2 + 2 * #S) *
+        √(Nat.card F) := by
+  classical
+  set q : ℝ := (Nat.card F : ℝ)
+  set h : ℝ := (#S : ℝ)
+  have hS1 : 1 ≤ h := Nat.one_le_cast.mpr hS.card_pos
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
+      ≤ ∑ b₀ ∈ S, ∑ b₁ ∈ S, ∑ c₀ ∈ S, ∑ c₁ ∈ S, (2 + (q - 3) *
+          ((if b₀ = b₁ ∧ c₀ = c₁ then 1 else 0) + (if b₀ = c₀ ∧ b₁ = c₁ ∧ b₀ ≠ b₁ then 1 else 0) +
+            (if b₀ = c₁ ∧ b₁ = c₀ ∧ b₀ ≠ b₁ then 1 else 0)) +
+          (2 * √q - 1) * (if b₀ ≠ b₁ ∧ c₀ ≠ c₁ then 1 else 0)) := by
+        refine (sum_norm_sum_apply_add_pow_four_le S).trans (sum_le_sum fun _ _ ↦ sum_le_sum
+          fun _ _ ↦ sum_le_sum fun _ _ ↦ sum_le_sum fun _ _ ↦ ?_)
+        simpa only [hχ, Nat.add_one_sub_one, pow_one] using
+          norm_sum_apply_mul_le_of_orderOf_eq_two hχ _ _ _ _
+    _ = 2 * h ^ 4 + (q - 3) * (h ^ 2 + 2 * (h ^ 2 - h)) + (2 * √q - 1) * (h ^ 2 - h) ^ 2 := by
+        simp only [mul_add, sum_add_distrib, ← mul_sum, sum_const, nsmul_eq_mul,
+          sum_ite_eq_and_eq_of_eq, sum_ite_eq_and_eq_and_ne, sum_ite_eq_and_eq_and_ne_swap,
+          sum_ite_ne_and_ne]
+        ring
+    _ < _ := by
+        -- the difference is `4 √q h (h - 1)² - h⁴ - 2h³ + 10h² - 6h`, positive for `h ≤ √q`
+        have key₁ : 4 * h ^ 2 * (h - 1) ^ 2 ≤ 4 * √q * h * (h - 1) ^ 2 := by
+          have := mul_le_mul_of_nonneg_right hle (by positivity : (0 : ℝ) ≤ 4 * h * (h - 1) ^ 2)
+          nlinarith
+        have key₂ : 0 < h * ((h - 1) * (3 * h ^ 2 - 7 * h + 7) + 1) := by
+          have : 0 < 3 * h ^ 2 - 7 * h + 7 := by nlinarith [sq_nonneg (h - 7 / 6)]
+          have : 0 ≤ (h - 1) * (3 * h ^ 2 - 7 * h + 7) := mul_nonneg (by linarith) this.le
+          positivity
+        nlinarith
+
+/-- **McGown and Trudgian's fourth moment for characters of order `2`.** For a complex character
+`χ` of order `2` on a finite field with `q` elements and a nonempty set `S` of `h` shifts,
+`∑_x ‖∑_{s ∈ S} χ (x + s)‖⁴ < (3h² - 2h) q + 2 (h⁴ - 3h² + 2h) √q`. -/
+theorem sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two (hχ : orderOf χ = 2) (S : Finset F)
+    (hS : S.Nonempty) :
+    ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 <
+      (3 * #S ^ 2 - 2 * #S) * Nat.card F + 2 * ((#S : ℝ) ^ 4 - 3 * #S ^ 2 + 2 * #S) *
+        √(Nat.card F) := by
+  rcases le_or_gt (#S : ℝ) √(Nat.card F) with hle | hlt
+  · exact sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two_of_le hχ S hS hle
+  -- for `h > √q`, bound the fourth moment by `h²` times the second moment `h q - h²`
+  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+  set q : ℝ := (Nat.card F : ℝ)
+  set h : ℝ := (#S : ℝ)
+  have hs1 : 1 ≤ √q := Real.one_le_sqrt.mpr (Nat.one_le_cast.mpr Nat.card_pos)
+  have hS1 : 1 ≤ h := Nat.one_le_cast.mpr hS.card_pos
+  have hnorm (x : F) : ‖∑ s ∈ S, χ (x + s)‖ ^ 4 ≤ h ^ 2 * ‖∑ s ∈ S, χ (x + s)‖ ^ 2 := by
+    have h₁ : ‖∑ s ∈ S, χ (x + s)‖ ≤ h := (norm_sum_le _ _).trans <|
+      (sum_le_card_nsmul _ _ 1 fun s _ ↦ norm_apply_le_one χ _).trans_eq (by simp [h])
+    have h₂ : ‖∑ s ∈ S, χ (x + s)‖ ^ 2 ≤ h ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h₁ 2
+    rw [show 4 = 2 + 2 from rfl, pow_add]
+    exact mul_le_mul_of_nonneg_right h₂ (by positivity)
+  have hq : √q * √q = q := Real.mul_self_sqrt (by positivity)
+  calc ∑ x : F, ‖∑ s ∈ S, χ (x + s)‖ ^ 4
+      ≤ ∑ x : F, h ^ 2 * ‖∑ s ∈ S, χ (x + s)‖ ^ 2 := sum_le_sum fun x _ ↦ hnorm x
+    _ = h ^ 2 * (h * q - h ^ 2) := by rw [← mul_sum, sum_norm_sum_apply_add_sq hχ1]
+    _ < _ := by
+        -- `h³ q ≤ h⁴ √q`, and `h⁴ ≤ 2h⁴ - 3h² + 2h` because `h⁴ - 3h² + 2h = h (h - 1)² (h + 2)`
+        have key₁ : h ^ 3 * q ≤ h ^ 4 * √q :=
+          calc h ^ 3 * q = h ^ 3 * √q * √q := by rw [mul_assoc, hq]
+            _ ≤ h ^ 3 * √q * h := mul_le_mul_of_nonneg_left hlt.le (by positivity)
+            _ = h ^ 4 * √q := by ring
+        have key₂ : (3 * h ^ 2 - 2 * h) * √q ≤ (3 * h ^ 2 - 2 * h) * q :=
+          mul_le_mul_of_nonneg_left (by nlinarith) (by nlinarith [hS1])
+        have key₃ : 0 ≤ (h ^ 4 - 3 * h ^ 2 + 2 * h) * √q := by
+          refine mul_nonneg ?_ (by positivity)
+          nlinarith [mul_nonneg (mul_nonneg (by positivity : (0 : ℝ) ≤ h) (sq_nonneg (h - 1)))
+            (by positivity : (0 : ℝ) ≤ h + 2)]
+        nlinarith
+
+end MulChar
+
+namespace DirichletCharacter
+
+variable {p : ℕ} [Fact p.Prime] {χ : DirichletCharacter ℂ p}
+
+/-- A bound `f (|S|)` for the fourth moment over every nonempty set `S` of shifts, with `f`
+increasing on `[1, ∞)`, gives `W₂(h) < f h` for every `h ≥ 1`. -/
+private theorem sum_norm_sum_range_pow_four_lt_of_forall (hχ : χ ≠ 1) {f : ℝ → ℝ}
+    (hf : ∀ S : Finset (ZMod p), S.Nonempty → ∑ x, ‖∑ s ∈ S, χ (x + s)‖ ^ 4 < f #S)
+    (hmono : MonotoneOn f (Set.Ici 1)) {h : ℕ} (hh : 1 ≤ h) :
+    ∑ x : ZMod p, ‖∑ m ∈ range h, χ (x + m)‖ ^ 4 < f h := by
+  simp_rw [sum_range_apply_add_eq_sum_image hχ]
+  set S := (range (h % p)).image (fun k : ℕ ↦ (k : ZMod p))
+  rcases S.eq_empty_or_nonempty with hS | hS
+  · -- the left side is `0`, and `f h ≥ f 1 > 0` by the bound for one shift
+    have h1 := hf {0} (singleton_nonempty 0)
+    rw [card_singleton, Nat.cast_one] at h1
+    replace h1 : 0 < f 1 := (sum_nonneg fun _ _ ↦ by positivity).trans_lt h1
+    have hh1 : (1 : ℝ) ≤ h := Nat.one_le_cast.mpr hh
+    simpa [hS] using h1.trans_le (hmono (Set.mem_Ici.mpr le_rfl) hh1 hh1)
+  refine (hf S hS).trans_le (hmono (Nat.one_le_cast.mpr hS.card_pos) (Nat.one_le_cast.mpr hh) ?_)
+  exact Nat.cast_le.mpr (card_image_le.trans ((card_range _).le.trans (Nat.mod_le _ _)))
+
+/-- **McGown and Trudgian's fourth moment modulo `p`, order greater than `2`.** For a character `χ`
+of order greater than `2` modulo a prime `p` and every `h ≥ 1`,
+`W₂(h) = ∑_{x mod p} ‖∑_{0 ≤ m < h} χ (x + m)‖⁴ < (2h² - h) p + 3 (h⁴ - 2h² + h) √p`. -/
+theorem sum_norm_sum_range_pow_four_lt_of_two_lt_orderOf (hχ : 2 < orderOf χ) {h : ℕ}
+    (hh : 1 ≤ h) :
+    ∑ x : ZMod p, ‖∑ m ∈ range h, χ (x + m)‖ ^ 4 <
+      (2 * h ^ 2 - h) * p + 3 * ((h : ℝ) ^ 4 - 2 * h ^ 2 + h) * √p := by
+  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+  refine sum_norm_sum_range_pow_four_lt_of_forall hχ1
+    (f := fun t ↦ (2 * t ^ 2 - t) * p + 3 * (t ^ 4 - 2 * t ^ 2 + t) * √p)
+    (fun S hS ↦ by simpa using MulChar.sum_norm_sum_apply_add_pow_four_lt_of_two_lt_orderOf hχ S hS)
+    ?_ hh
+  intro t (ht : 1 ≤ t) u (hu : 1 ≤ u) htu
+  -- both coefficients increase on `[1, ∞)`
+  have hA : 2 * t ^ 2 - t ≤ 2 * u ^ 2 - u := by nlinarith
+  have hB : t ^ 4 - 2 * t ^ 2 + t ≤ u ^ 4 - 2 * u ^ 2 + u := by
+    rw [← sub_nonneg, show u ^ 4 - 2 * u ^ 2 + u - (t ^ 4 - 2 * t ^ 2 + t) =
+        (u - t) * ((u - 1) * (u ^ 2 + u - 1) + t * (u ^ 2 + u * t + t ^ 2 - 2)) by ring]
+    exact mul_nonneg (by linarith) (add_nonneg (mul_nonneg (by linarith) (by nlinarith))
+      (mul_nonneg (by linarith) (by nlinarith)))
+  dsimp only
+  gcongr
+
+/-- **McGown and Trudgian's fourth moment modulo `p`, order `2`.** For the character `χ` of
+order `2` modulo a prime `p` and every `h ≥ 1`,
+`W₂(h) = ∑_{x mod p} ‖∑_{0 ≤ m < h} χ (x + m)‖⁴ < (3h² - 2h) p + 2 (h⁴ - 3h² + 2h) √p`. -/
+theorem sum_norm_sum_range_pow_four_lt_of_orderOf_eq_two (hχ : orderOf χ = 2) {h : ℕ}
+    (hh : 1 ≤ h) :
+    ∑ x : ZMod p, ‖∑ m ∈ range h, χ (x + m)‖ ^ 4 <
+      (3 * h ^ 2 - 2 * h) * p + 2 * ((h : ℝ) ^ 4 - 3 * h ^ 2 + 2 * h) * √p := by
+  have hχ1 : χ ≠ 1 := by rintro rfl; simp at hχ
+  refine sum_norm_sum_range_pow_four_lt_of_forall hχ1
+    (f := fun t ↦ (3 * t ^ 2 - 2 * t) * p + 2 * (t ^ 4 - 3 * t ^ 2 + 2 * t) * √p)
+    (fun S hS ↦ by simpa using MulChar.sum_norm_sum_apply_add_pow_four_lt_of_orderOf_eq_two hχ S hS)
+    ?_ hh
+  intro t (ht : 1 ≤ t) u (hu : 1 ≤ u) htu
+  -- both coefficients increase on `[1, ∞)`
+  have hA : 3 * t ^ 2 - 2 * t ≤ 3 * u ^ 2 - 2 * u := by nlinarith
+  have hB : t ^ 4 - 3 * t ^ 2 + 2 * t ≤ u ^ 4 - 3 * u ^ 2 + 2 * u := by
+    rw [← sub_nonneg, show u ^ 4 - 3 * u ^ 2 + 2 * u - (t ^ 4 - 3 * t ^ 2 + 2 * t) =
+        (u - t) * ((u - 1) ^ 2 * (u + 2) + t * (u ^ 2 + u * t + t ^ 2 - 3)) by ring]
+    exact mul_nonneg (by linarith) (add_nonneg (mul_nonneg (sq_nonneg _) (by linarith))
+      (mul_nonneg (by linarith) (by nlinarith)))
+  dsimp only
+  gcongr
+
+end DirichletCharacter

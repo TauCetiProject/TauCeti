@@ -31,6 +31,9 @@ neighbourhood inside any given identity neighbourhood.
 
 * `TauCeti.closure_div_closure_subset`, with its additive form
   `TauCeti.closure_sub_closure_subset`.
+* `IsClosed.div_mem_of_mem_closure`, with its additive form `IsClosed.sub_mem_of_mem_closure`: if
+  the quotients of the values of a continuous map on a set lie in a closed set, so do those of its
+  values on the closure.
 * `TauCeti.exists_open_nhds_one_inv_eq_mul_subset`, with its additive form
   `TauCeti.exists_open_nhds_zero_neg_eq_add_subset`: open symmetric identity-neighbourhood
   splitting `V * V ⊆ U`, parallel to `exists_closed_nhds_one_inv_eq_mul_subset`.
@@ -67,6 +70,16 @@ particular no negation. -/]
 theorem closure_div_closure_subset (s t : Set G) : closure s / closure t ⊆ closure (s / t) :=
   image2_subset_iff.2 fun _ ha _ hb ↦
     map_mem_closure₂ continuous_div' ha hb fun _ hx _ hy ↦ div_mem_div hx hy
+
+/-- If all quotients `f y / f z` of the values of a continuous map `f` on a set `S` lie in a closed
+set `C`, so do the quotients of its values on the closure of `S`. -/
+@[to_additive /-- If all differences `f y - f z` of the values of a continuous map `f` on a set `S`
+lie in a closed set `C`, so do the differences of its values on the closure of `S`. -/]
+theorem _root_.IsClosed.div_mem_of_mem_closure {Y : Type*} [TopologicalSpace Y] {C : Set G}
+    (hC : IsClosed C) {f : Y → G} (hf : Continuous f) {S : Set Y}
+    (hS : ∀ y ∈ S, ∀ z ∈ S, f y / f z ∈ C) :
+    ∀ y ∈ closure S, ∀ z ∈ closure S, f y / f z ∈ C := fun _ hy _ hz ↦
+  hC.closure_subset (map_mem_closure₂ (f := fun y z ↦ f y / f z) (by fun_prop) hy hz hS)
 
 end Div
 

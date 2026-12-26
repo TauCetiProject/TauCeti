@@ -7,6 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.CategoryTheory.Monoidal.Action.Opposites
+public import Mathlib.CategoryTheory.Monoidal.Closed.Basic
 
 /-!
 # Evaluation and units of represented internal Homs
@@ -15,6 +17,9 @@ A supplied right adjoint to the fixed-object action functor represents internal 
 Its counit is evaluation, natural in the target. Evaluation detects equality of
 morphisms into an internal Hom. The transpose of the action unitor is the internal
 endomorphism unit. No rigidity, braiding or semisimplicity is required.
+
+A closed object `A` of a monoidal category `C` gives such an adjunction for the action of `Cᴹᵒᵖ` on
+`C`: `CategoryTheory.MonoidalClosed.actionRightAdjunction`.
 
 ## References
 
@@ -74,3 +79,29 @@ noncomputable def internalEndOne : 𝟙_ C ⟶ R.obj m :=
   exact (adj.homEquiv _ _).symm_apply_apply _
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
+
+namespace CategoryTheory.MonoidalClosed
+
+open MonoidalCategory MonoidalOpposite MonoidalCategory.MonoidalLeftAction
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] (A : C) [Closed A]
+
+/-- `[A, -]` is right adjoint to the action of `A` for the left action of `Cᴹᵒᵖ` on `C`, so the
+internal hom of a closed object is an internal hom for this action. -/
+def actionRightAdjunction :
+    letI := monoidalOppositeLeftAction C C
+    actionRight Cᴹᵒᵖ A ⊣ ihom A ⋙ mopFunctor C :=
+  (unmopEquiv C).toAdjunction.comp (ihom.adjunction A)
+
+/-- The evaluation of this internal hom is the evaluation of the closed structure. -/
+@[simp]
+theorem internalHomEval_actionRightAdjunction (X : C) :
+    letI := monoidalOppositeLeftAction C C
+    internalHomEval (actionRightAdjunction A) X = (ihom.ev A).app X := by
+  let := monoidalOppositeLeftAction C C
+  rw [internalHomEval_eq_counit_app, actionRightAdjunction, Adjunction.comp_counit_app]
+  -- The counit of `unmopEquiv` is the identity of `unmop (mop _)`.
+  change A ◁ 𝟙 ((ihom A).obj X) ≫ (ihom.ev A).app X = _
+  rw [MonoidalCategory.whiskerLeft_id, Category.id_comp]
+
+end CategoryTheory.MonoidalClosed

@@ -42,6 +42,9 @@ the stability relation for `k`.
   characteristic functions.
 * `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
   the normalized sums of an independent identically distributed sequence on any probability space.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff`: the normalized sums of an
+  independent sequence with law `μ` have the same limits in distribution as the normalized sums of
+  draws from `μ` on the product spaces `Fin n → ℝ`.
 * `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_prod_nhds`,
   `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: if these
   normalized sums converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as `n → ∞` and
@@ -144,6 +147,22 @@ theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_d
   rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
     Measure.map_id]
   simp_rw [hindep.charFun_map_sum_range_sub_div hident]
+
+/-- **Sums of a sequence and sums on product spaces.** Let `X 0, X 1, …` be independent random
+variables with law `μ`. The normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` converge in
+distribution to `ν` exactly when the normalized sums of the `n` coordinates of `Fin n → ℝ`, under
+the product of `n` copies of `μ`, do. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_pi_sum_sub_div_iff
+    [IsProbabilityMeasure P] [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {a b : ℕ → ℝ}
+    (hindep : iIndepFun X P) (hlaw : ∀ i, HasLaw (X i) μ P) :
+    TendstoInDistribution (fun n (x : Fin n → ℝ) ↦ (∑ i, x i - b n) / a n) atTop id
+        (fun n ↦ Measure.pi fun _ : Fin n ↦ μ) ν ↔
+      TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν := by
+  rw [hindep.tendstoInDistribution_sum_range_sub_div_iff fun i ↦ (hlaw i).identDistrib (hlaw 0),
+    tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id, (hlaw 0).map_eq]
+  simp_rw [charFun_map_pi_sum_sub_div]
 
 /-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
 distributed random variables converge in distribution to `ν`, then `‖φ(s / a n)‖ ^ n → ‖ψ(t)‖` as
