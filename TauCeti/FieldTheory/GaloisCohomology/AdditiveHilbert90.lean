@@ -11,6 +11,7 @@ public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.KrullTopology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.Colimit
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.SmoothDiscrete.Basic
+import TauCeti.FieldTheory.Galois.OpenSubgroup
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologyComparison
 import TauCeti.RepresentationTheory.Homological.ContCohomology.FiniteQuotient.DegreeTwoDescent
 import TauCeti.RepresentationTheory.Homological.ContCohomology.TraceHomotopy
@@ -156,13 +157,6 @@ For an open normal subgroup `U` of `Gal(L/K)`, the fixed field `L^U` is finite G
 with group `Gal(L/K) ⧸ U`, and the `U`-invariants of the discrete module `L` are its additive
 group. These identifications carry the finite-layer cocycles to cocycles of a finite extension. -/
 
-/-- The fixed field of an open subgroup of `Gal(L/K)` is finite over `K`. -/
-private theorem finiteDimensional_fixedField (U : OpenNormalSubgroup Gal(L/K)) :
-    FiniteDimensional K (IntermediateField.fixedField U.toSubgroup) := by
-  refine (InfiniteGalois.isOpen_iff_finite _).1 ?_
-  rw [InfiniteGalois.fixingSubgroup_fixedField ⟨U.toSubgroup, U.toOpenSubgroup.isClosed⟩]
-  exact U.isOpen
-
 /-- The finite quotient `Gal(L/K) ⧸ U` is the Galois group of the fixed field `L^U`. -/
 private noncomputable def quotientMulEquiv (U : OpenNormalSubgroup Gal(L/K)) :
     Gal(L/K) ⧸ U.toSubgroup ≃* Gal(IntermediateField.fixedField U.toSubgroup/K) :=
@@ -212,7 +206,7 @@ theorem isCoboundary₁_of_isCocycle₁_of_quotient_to_fixedPoints_forcedDiscret
     (U : OpenNormalSubgroup Gal(L/K))
     {f : Gal(L/K) ⧸ U.toSubgroup → FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)}
     (hf : IsCocycle₁ f) : IsCoboundary₁ f := by
-  have := finiteDimensional_fixedField U
+  have := IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   have hφ := fixedPointsAddEquiv_smul U
   set φ := fixedPointsAddEquiv U
   set e := quotientMulEquiv U
@@ -234,7 +228,7 @@ theorem isCoboundary₂_of_isCocycle₂_of_quotient_to_fixedPoints_forcedDiscret
     {f : (Gal(L/K) ⧸ U.toSubgroup) × (Gal(L/K) ⧸ U.toSubgroup) →
       FixedPoints.addSubgroup U.toSubgroup (ForcedDiscrete L)}
     (hf : IsCocycle₂ f) : IsCoboundary₂ f := by
-  have := finiteDimensional_fixedField U
+  have := IntermediateField.finiteDimensional_fixedField_of_isOpen U.isOpen
   have hφ := fixedPointsAddEquiv_smul U
   set φ := fixedPointsAddEquiv U
   set e := quotientMulEquiv U
