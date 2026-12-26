@@ -69,6 +69,7 @@ def dualGenericFiberEquiv :
   -- The underlying sheaf of the dual unfolds to the internal Hom into the unit.
   erw [Scheme.Modules.dualStalkLinearEquiv_germ_apply, X.coe_stalkSubringEquiv_germ]
 
+attribute [local instance] RingHomInvPair.of_ringEquiv in
 /-- The local lattice of the dual bundle maps onto the integral dual of the local lattice. -/
 theorem map_localLattice_dual (x : X) :
     ((dual E).localLattice x).map
@@ -92,12 +93,8 @@ theorem map_localLattice_dual (x : X) :
         E.localLattice x := (E.stalkToGenericFiber x).codRestrict _ fun m ↦
           (E.mem_localLattice_iff x _).mpr ⟨m, rfl⟩
     let l : Module.Dual (X.presheaf.stalk x) (E.obj.presheaf.stalk x) :=
-      { toFun := fun m ↦ (X.stalkSubringEquiv x).symm (p (i m))
-        map_add' := by intros; simp only [map_add]
-        map_smul' := by
-          intro r m
-          rw [map_smulₛₗ, map_smul, smul_eq_mul, map_mul, RingHom.id_apply, smul_eq_mul]
-          simp }
+      ((X.stalkSubringEquiv x).symm : X.stalkSubring x →+*
+        X.presheaf.stalk x).toSemilinearMap ∘ₛₗ (p ∘ₛₗ i)
     obtain ⟨s, hs⟩ := (Scheme.Modules.dualStalkLinearEquiv E.obj x).surjective l
     refine ⟨_, ((dual E).mem_localLattice_iff x _).mpr ⟨s, rfl⟩, ?_⟩
     apply LinearMap.ext_on_range (E.span_range_stalkToGenericFiber_eq_top x)
