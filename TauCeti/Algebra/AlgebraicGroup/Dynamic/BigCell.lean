@@ -37,8 +37,8 @@ argument applied to open subsets of the product shows that their images contain 
 Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
 gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
 Levi. When `λ` is given by a cocharacter `ψ` of a diagonalizable group `D(X)` with a homomorphism to
-the ambient group, the product is also stated to be dominant with the parabolic of `ψ⁻¹` as the
-opposite parabolic (`BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`).
+the ambient group, the opposite parabolic is the parabolic of `ψ⁻¹`, and the density of the big cell
+takes the form `BialgHom.injective_map_parabolic_cocharacter_inv_unipotent_comp_comul`.
 
 The product with the parabolic factor first has its own coordinate morphism
 `BialgHom.parabolicBigCellCoordinateMap`; the two orders differ by inversion

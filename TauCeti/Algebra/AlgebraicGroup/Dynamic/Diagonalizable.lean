@@ -12,7 +12,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Centralizer
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Maximal
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
-import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
 
 /-!
 # Dynamic subgroups of cocharacters through a diagonalizable subgroup
@@ -135,7 +134,8 @@ variable {R H : Type u} {X : Type w} [CommRing R] [IsSemisimpleRing R] [CommRing
 `Z_G(λ)`. Then the restriction to `P_G(-λ)` of the constant coefficient of conjugation by `-λ`
 factors linearly through `π`: it is `δ ∘ π` for a linear map `δ` on `R[X]`. The map `δ` need not be
 multiplicative, so this gives no factorization of the points of `P_G(-λ)`, or of their limits,
-through `D(X)`. -/
+through `D(X)`. This is `Cocharacter.exists_comp_eq_comp_conjugationCoeff_zero` for `-λ`, where
+`-λ` is written as the cocharacter of `ψ⁻¹`, and where `Z_G(-λ) = Z_G(λ)`. -/
 theorem exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero
     (hψ : ∀ h, π h = 0 → h ∈ Cocharacter.leviDefiningHopfIdeal (π.cocharacter ψ)) :
     ∃ δ : MonoidAlgebra R X →ₗ[R]
@@ -144,9 +144,8 @@ theorem exists_comp_eq_mk_parabolic_comp_conjugationCoeff_zero
         (Ideal.Quotient.mkₐ R
           (Cocharacter.parabolicDefiningHopfIdeal (π.cocharacter ψ⁻¹)).toIdeal).toLinearMap ∘ₗ
             Cocharacter.conjugationCoeff (π.cocharacter ψ⁻¹) 0 := by
-  refine (LinearMap.exists_comp_eq_iff_ker_le_of_isSemisimpleModule _ _).mpr
-    (Cocharacter.ker_le_ker_comp_conjugationCoeff_zero (fun h hh ↦ ?_)
-      (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh))
+  refine Cocharacter.exists_comp_eq_comp_conjugationCoeff_zero (fun h hh ↦ ?_)
+    (fun _ hh ↦ Ideal.Quotient.eq_zero_iff_mem.mpr hh)
   rw [cocharacter_inv, Cocharacter.leviDefiningHopfIdeal_oppositeCocharacter]
   exact hψ h hh
 
