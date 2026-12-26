@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.TypeTags
 public import Mathlib.Algebra.Group.Pi.Lemmas
 public import Mathlib.Algebra.Module.Equiv.Defs
 public import Mathlib.Algebra.Module.Pi
-public import Mathlib.Algebra.Module.Submodule.Defs
+public import Mathlib.Algebra.Module.Submodule.Basic
+import TauCeti.Algebra.GroupAction.TypeTags
 
 /-!
 # Automorphy factors
@@ -49,6 +51,9 @@ function `J`.
   of section modules.
 * `TauCeti.AutomorphicBundles.AutomorphyFactor.map_mul_inv_rev`: the cocycle law of the right base
   action `x ↦ g⁻¹ • x`.
+* `TauCeti.AutomorphicBundles.AutomorphyFactor.apply_ofAdd_add`,
+  `TauCeti.AutomorphicBundles.AutomorphyFactor.changeFrame_apply_ofAdd`: the cocycle law and the
+  change of frame for the translations of a module by a submodule, written additively.
 * `TauCeti.AutomorphicBundles.cocycle_at_of_automorphy_of_ne_zero`: a scalar transformation law
   forces the cocycle law where the section is nonzero.
 
@@ -271,6 +276,27 @@ theorem changeFrame_changeFrame (J : AutomorphyFactor G X H) (u v : X → H) :
   ext; simp [mul_assoc]
 
 end ChangeFrame
+
+/-! ### Translations by a submodule -/
+
+section Translation
+
+open Multiplicative
+
+variable {R V H : Type*} [Semiring R] [AddCommMonoid V] [Module R V] {L : Submodule R V}
+
+/-- The cocycle law of an automorphy factor for translations, written additively. -/
+theorem apply_ofAdd_add [Monoid H] (J : AutomorphyFactor (Multiplicative L) V H) (l m : L)
+    (z : V) : J (ofAdd (l + m)) z = J (ofAdd l) (z + m) * J (ofAdd m) z := by
+  rw [ofAdd_add, J.map_mul, Submodule.multiplicative_smul_eq_add, toAdd_ofAdd, add_comm z]
+
+/-- The change of frame of an automorphy factor for translations, written additively. -/
+theorem changeFrame_apply_ofAdd [Group H] (J : AutomorphyFactor (Multiplicative L) V H)
+    (u : V → H) (l : L) (z : V) :
+    J.changeFrame u (ofAdd l) z = u (z + l) * J (ofAdd l) z * (u z)⁻¹ := by
+  rw [changeFrame_apply, Submodule.multiplicative_smul_eq_add, toAdd_ofAdd, add_comm z]
+
+end Translation
 
 /-! ### Sections -/
 

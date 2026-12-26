@@ -51,6 +51,8 @@ Fredholmness and index formulas for the unilateral shifts and their powers live 
 * `lp.rightShiftₗᵢ`, `lp.rightShift`: the unilateral right shift on `ℓ^p(ℕ, E)` as a linear
   isometry and as a continuous linear map.
 * `lp.leftShift`: the unilateral left shift on `ℓ^p(ℕ, E)`.
+* `lp.leftShift_pow_apply_eq_zero_iff`, `lp.mem_iterateKer_leftShift`: the kernel of
+  `leftShift ^ m` consists of the sequences that vanish from coordinate `m` on.
 * `lp.kerLeftShiftEquiv`, `lp.cokerRightShiftEquiv`, `lp.kerLeftShiftPowEquiv`,
   `lp.cokerRightShiftPowEquiv`: linear equivalences identifying `ker (leftShift ^ m)` and
   `coker (rightShift ^ m)` with `E` (for `m = 1`) and `Fin m → E`.
@@ -293,6 +295,22 @@ theorem leftShift_pow_apply (m : ℕ) (f : ℓ^p(ℕ, E)) (n : ℕ) :
   | zero => rw [pow_zero, one_apply_eq_self, Nat.add_zero]
   | succ m ih =>
     rw [pow_succ', mul_apply_eq_comp, leftShift_apply, ih, Nat.add_right_comm, Nat.add_assoc]
+
+/-- The `m`-th power of `leftShift` kills exactly the sequences that vanish from coordinate `m`
+on. -/
+theorem leftShift_pow_apply_eq_zero_iff (m : ℕ) (f : ℓ^p(ℕ, E)) :
+    (leftShift 𝕜 E p ^ m) f = 0 ↔ ∀ j, m ≤ j → f j = 0 := by
+  refine ⟨fun h j hj ↦ ?_, fun h ↦ lp.ext <| funext fun n ↦ ?_⟩
+  · obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hj
+    rw [← leftShift_pow_apply 𝕜 E p, h, FunLike.coe_zero, Pi.zero_apply]
+  · rw [leftShift_pow_apply, h (n + m) (Nat.le_add_left m n), FunLike.coe_zero, Pi.zero_apply]
+
+/-- The `m`-th iterated kernel of `leftShift` consists of the sequences that vanish from
+coordinate `m` on. -/
+theorem mem_iterateKer_leftShift {m : ℕ} {f : ℓ^p(ℕ, E)} :
+    f ∈ LinearMap.iterateKer (leftShift 𝕜 E p).toLinearMap m ↔ ∀ j, m ≤ j → f j = 0 := by
+  rw [LinearMap.iterateKer_coe, LinearMap.mem_ker, ← ContinuousLinearMap.toLinearMap_pow,
+    ContinuousLinearMap.coe_coe, leftShift_pow_apply_eq_zero_iff]
 
 /-- The `m`-th power of `rightShift` vanishes in coordinates `< m`. -/
 theorem rightShift_pow_apply_of_lt {m k : ℕ} (hk : k < m) (f : ℓ^p(ℕ, E)) :

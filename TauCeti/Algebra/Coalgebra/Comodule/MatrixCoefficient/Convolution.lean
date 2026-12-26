@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 import Mathlib.RingTheory.Nilpotent.Lemmas
 
@@ -29,6 +29,10 @@ then `f` acts by a strictly upper-triangular matrix, hence nilpotently.
 
 * `Module.Basis.toMatrix_convolutionAction`: the matrix of the action of a functional is the
   coefficient matrix with the functional applied entrywise.
+* `TauCeti.Comodule.map_convMul_coefficientMatrix`: a convolution product of linear maps takes the
+  coefficient matrix to the product of the matrices of values.
+* `TauCeti.Comodule.map_convMul_id_convMul_coefficientMatrix`: `φ * id * ψ` takes the coefficient
+  matrix `u` to `φ (u) * u * ψ (u)`.
 * `Module.Basis.isNilpotent_convolutionAction_of_isUpperUnitriangular`: a functional vanishing
   at `1` acts nilpotently on a comodule with an upper-unitriangular coefficient matrix.
 -/
@@ -61,6 +65,36 @@ theorem _root_.Module.Basis.toMatrix_convolutionAction (b : Basis ι R M)
     coactComponent_apply]
 
 end Matrix
+
+section ConvMul
+
+variable {R : Type u} {C : Type v} {M : Type w} {ι : Type x}
+variable [CommSemiring R] [AddCommMonoid M] [Module R M] [Fintype ι]
+
+/-- A convolution product of linear maps takes the coefficient matrix to the product of the two
+matrices of values. -/
+theorem map_convMul_coefficientMatrix [AddCommMonoid C] [Module R C] [Coalgebra R C]
+    [Comodule R C M] {B : Type*} [NonUnitalNonAssocSemiring B] [Module R B]
+    [SMulCommClass R B B] [IsScalarTower R B B] (b : Basis ι R M) (f g : WithConv (C →ₗ[R] B)) :
+    (coefficientMatrix (C := C) b).map (f * g).ofConv =
+      (coefficientMatrix (C := C) b).map f.ofConv *
+        (coefficientMatrix (C := C) b).map g.ofConv := by
+  ext i j
+  simp [Matrix.mul_apply, (b.coefficientMatrixRepr (C := C) i j).convMul_apply f g]
+
+/-- The two-sided convolution of the identity of `C` with two functionals `φ` and `ψ` takes the
+coefficient matrix `u` to `φ (u) * u * ψ (u)`. -/
+theorem map_convMul_id_convMul_coefficientMatrix [Semiring C] [Algebra R C] [Coalgebra R C]
+    [Comodule R C M] (b : Basis ι R M) (φ ψ : C →ₗ[R] R) :
+    (coefficientMatrix (C := C) b).map (WithConv.toConv (Algebra.linearMap R C ∘ₗ φ) *
+        WithConv.toConv LinearMap.id * WithConv.toConv (Algebra.linearMap R C ∘ₗ ψ)).ofConv =
+      ((coefficientMatrix (C := C) b).map φ).map (algebraMap R C) * coefficientMatrix (C := C) b *
+        ((coefficientMatrix (C := C) b).map ψ).map (algebraMap R C) := by
+  rw [map_convMul_coefficientMatrix, map_convMul_coefficientMatrix]
+  simp only [LinearMap.coe_comp, Algebra.coe_linearMap, LinearMap.id_coe, Matrix.map_id,
+    Matrix.map_map]
+
+end ConvMul
 
 section Unitriangular
 

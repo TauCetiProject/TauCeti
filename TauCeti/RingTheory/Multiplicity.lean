@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.RingTheory.Multiplicity
 
 /-!
@@ -15,10 +16,13 @@ The multiplicity of a prime `p` in `x ^ n` is `n` times its multiplicity in `x`
 in any monoid, if not every power `z ^ n` divides both `x` and `y`, one can extract the maximal
 common power `z ^ n` dividing `(x, y)` so that the remaining factors are not both divisible by `z`
 (used for coprime-to-`z` reduction). Finally, multiplicities can be compared along a monoid map
-that detects divisibility by `b` through a prime `p` dividing the image of `b`.
+that detects divisibility by `b` through a prime `p` dividing the image of `b`. A group acting on a
+monoid by automorphisms can be moved from one argument of the multiplicity to the other.
 
 ## Main results
 
+* `TauCeti.emultiplicity_smul_right`, `TauCeti.multiplicity_smul_right`: the multiplicity of `a` in
+  `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`.
 * `Prime.pow_succ_dvd_of_pow_mul_add_one_dvd_pow`: for a prime `p`, if `p ^ (n * k + 1)` divides
   `x ^ n` then `p ^ (k + 1)` divides `x`.
 * `Prime.emultiplicity_map_eq_mul`: along a monoid map `f` for which `p ∣ f x` forces `b ∣ x`,
@@ -93,3 +97,19 @@ theorem TauCeti.exists_eq_pow_mul_and_eq_pow_mul_and_not_and_dvd {M : Type*} [Mo
     rw [← pow_succ, Nat.sub_add_cancel hm_pos]
   exact Nat.find_spec hex
     ⟨⟨r₀, hγ₀.trans (by rw [← mul_assoc, hpow])⟩, ⟨r₁, hγ₁.trans (by rw [← mul_assoc, hpow])⟩⟩
+
+section MulDistribMulAction
+
+variable {G M : Type*} [Group G] [Monoid M] [MulDistribMulAction G M]
+
+/-- The multiplicity of `a` in `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`. -/
+theorem TauCeti.emultiplicity_smul_right (σ : G) (a b : M) :
+    emultiplicity a (σ • b) = emultiplicity (σ⁻¹ • a) b := by
+  simpa using emultiplicity_map_eq (MulDistribMulAction.toMulEquiv M σ) (a := σ⁻¹ • a) (b := b)
+
+/-- The multiplicity of `a` in `σ • b` is the multiplicity of `σ⁻¹ • a` in `b`. -/
+theorem TauCeti.multiplicity_smul_right (σ : G) (a b : M) :
+    multiplicity a (σ • b) = multiplicity (σ⁻¹ • a) b :=
+  multiplicity_eq_of_emultiplicity_eq (emultiplicity_smul_right σ a b)
+
+end MulDistribMulAction

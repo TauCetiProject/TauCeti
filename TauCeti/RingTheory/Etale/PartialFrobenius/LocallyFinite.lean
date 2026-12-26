@@ -13,7 +13,6 @@ import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
 import Mathlib.RingTheory.Smooth.Flat
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
-import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.RingTheory.Etale.NoetherianDescent
 import TauCeti.RingTheory.IsTensorProduct.Pushout
@@ -92,18 +91,7 @@ private theorem exists_monic_iterate {n : ℕ} {f : MvPolynomial (Fin n) Ω →�
     · simp [g, ← algebraMap_eq, ← IsScalarTower.algebraMap_apply Ω R B, hφΩ]
     · obtain ⟨a, ha⟩ := hfA i
       simp [g, ha, ← IsScalarTower.algebraMap_apply A R B, hφA]
-  obtain ⟨Q₀, hQ₀, hb⟩ := hg.to_isIntegral b
-  obtain ⟨m, hm⟩ := Q₀.exists_forall_totalDegree_coeff_le
-  refine ⟨m, fun j ↦ ?_⟩
-  induction j with
-  | zero => exact ⟨Q₀, hQ₀, hm, hb⟩
-  | succ j ih =>
-    obtain ⟨Q, hQ, hQm, hQb⟩ := ih
-    refine ⟨Q.map (map σ), hQ.map _, fun i ↦ ?_, ?_⟩
-    · rw [Polynomial.coeff_map]
-      exact (totalDegree_map_of_injective (Q.coeff i) σ.injective).trans_le (hQm i)
-    · rw [Polynomial.eval₂_map, Function.iterate_succ_apply', ← hφg, ← Polynomial.hom_eval₂, hQb,
-        map_zero]
+  exact exists_forall_iterate_exists_monic hφg (hg.to_isIntegral b)
 
 variable (K A R) in
 /-- Local finiteness when `A` is a domain of finite type. -/

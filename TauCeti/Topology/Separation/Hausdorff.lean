@@ -27,8 +27,10 @@ takes the value of one of finitely many maps, the index depending on the point, 
 every point of `t`, since the locus where it agrees with some one of them is closed.
 
 Mathlib's `image_closure_of_isCompact` identifies the image of a compact closure with the closure
-of the image; consequently a map into a Hausdorff space that is continuous on the closure of a
-relatively compact set sends it to a relatively compact set (`IsCompact.closure_image`).
+of the image, for a map into a Hausdorff space that is continuous on that closure. If the target is
+only an R₁ space, such as a topological group that need not be Hausdorff, a map that is continuous
+on the closure of a relatively compact set still sends it to a relatively compact set
+(`IsCompact.closure_image`).
 A compact set `K` need not be a neighbourhood of any of its points, but near a point `x ≠ a` it can
 be replaced by a compact set that misses `a` (`IsCompact.exists_isCompact_notMem_eventually`). No
 local compactness is assumed.
@@ -53,8 +55,11 @@ neighbourhood of a non-isolated point to agreement on a neighbourhood; evaluatin
   of finitely many converging values `cₙ i`, a neighbourhood of `x` eventually avoids the `cₙ i`.
 * `TauCeti.eventually_injOn_of_continuousAt`: continuous maps through distinct points stay
   pairwise distinct nearby.
-* `IsCompact.closure_image`: a map into a Hausdorff space, continuous on the closure of `s`, sends
-  a set `s` with compact closure to a set with compact closure.
+* `IsOpen.offDiag`: the off-diagonal of an open set in a Hausdorff space is open.
+* `IsCompact.closure_image`: a map into an R₁ space, continuous on the closure of `s`, sends a set
+  `s` with compact closure to a set with compact closure.
+* `IsCompact.closure_range_comp`: a continuous map into an R₁ space preserves relative compactness
+  of the range of a family.
 * `IsCompact.exists_isCompact_notMem_eventually`: for `K` compact and `x ≠ a`, some compact set
   misses `a` and contains all points of `K` close to `x`.
 * `ContinuousAt.eq_of_eventuallyEq_nhdsNE`: two maps into a Hausdorff space continuous at a
@@ -158,13 +163,26 @@ theorem eventually_injOn_of_continuousAt {X Y : Type*} [TopologicalSpace X]
 
 end TauCeti
 
-/-- A map into a Hausdorff space that is continuous on the closure of `s` sends a set `s` with
-compact closure to a set with compact closure. -/
+/-- The off-diagonal of an open set in a Hausdorff space is open. -/
+theorem IsOpen.offDiag {X : Type*} [TopologicalSpace X] [T2Space X] {U : Set X}
+    (hU : IsOpen U) : IsOpen U.offDiag := by
+  rw [Set.offDiag_eq_sep_prod]
+  exact (hU.prod hU).inter (isOpen_ne_fun continuous_fst continuous_snd)
+
+/-- A map into an R₁ space that is continuous on the closure of `s` sends a set `s` with compact
+closure to a set with compact closure. -/
 theorem IsCompact.closure_image {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-    [T2Space Y] {s : Set X} (hs : IsCompact (closure s)) {f : X → Y}
-    (hf : ContinuousOn f (closure s)) : IsCompact (closure (f '' s)) := by
-  rw [← image_closure_of_isCompact hs hf]
-  exact hs.image_of_continuousOn hf
+    [R1Space Y] {s : Set X} (hs : IsCompact (closure s)) {f : X → Y}
+    (hf : ContinuousOn f (closure s)) : IsCompact (closure (f '' s)) :=
+  (hs.image_of_continuousOn hf).closure_of_subset (Set.image_mono subset_closure)
+
+/-- The image under a continuous map of a family with relatively compact range has relatively
+compact range. -/
+theorem IsCompact.closure_range_comp {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    [R1Space Y] {f : ι → X} (hf : IsCompact (closure (Set.range f))) {g : X → Y}
+    (hg : Continuous g) : IsCompact (closure (Set.range (g ∘ f))) := by
+  rw [Set.range_comp]
+  exact hf.closure_image hg.continuousOn
 
 /-- For a compact set `K` of a Hausdorff space and points `x ≠ a`, some compact set misses `a` and
 contains all points of `K` close to `x`. -/

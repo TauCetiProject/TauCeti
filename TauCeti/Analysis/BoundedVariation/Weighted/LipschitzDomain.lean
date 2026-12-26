@@ -27,8 +27,8 @@ in every open set `U`, with `∂Ω` the topological frontier
 `P_μ(Ω) = ∫_{∂Ω} e^{−W} dHⁿ⁻¹` in the whole space
 (`Set.IsLipschitzDomain.weightedPerimeter_top_eq_setLIntegral_frontier`). For the Gaussian weight
 this computes the Gaussian perimeter `P_γ(Ω)`
-(`Set.IsLipschitzDomain.gaussianPerimeter_eq_setLIntegral_frontier`). When `Ω` is bounded the
-weighted perimeter is finite in every dimension
+(`Set.IsLipschitzDomain.gaussianPerimeter_eq_setLIntegral_frontier`). When the frontier of `Ω`
+is bounded the weighted perimeter is finite in every dimension
 (`Set.IsLipschitzDomain.weightedPerimeter_lt_top`).
 
 So for Lipschitz domains the general upper bound of the weighted perimeter by the weighted
@@ -55,8 +55,7 @@ open scoped ENNReal
 
 namespace Set.IsLipschitzDomain
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
   [MeasurableSpace F] [BorelSpace F] {W : F → ℝ} {Ω : Set F}
 
@@ -89,13 +88,13 @@ theorem gaussianPerimeter_eq_setLIntegral_frontier (hΩ : Ω.IsLipschitzDomain E
   rw [gaussianPerimeter_def, hΩ.weightedPerimeter_top_eq_setLIntegral_frontier
     contDiff_gaussianWeight]
 
-/-- **A bounded Lipschitz domain has finite weighted perimeter** for every `C¹` weight, in every
-dimension: `e^{−W}` is bounded on its compact frontier and its Euclidean perimeter is finite. For an
-unbounded Lipschitz domain this can fail, as for a half-space with the weight `0`. -/
+/-- **A Lipschitz domain with bounded frontier has finite weighted perimeter** for every `C¹`
+weight, in every dimension: `e^{−W}` is bounded on its compact frontier and its Euclidean perimeter
+is finite. For an unbounded frontier this can fail, as for a half-space with the weight `0`. -/
 theorem weightedPerimeter_lt_top (hW : ContDiff ℝ 1 W) (hΩ : Ω.IsLipschitzDomain E)
-    (hb : Bornology.IsBounded Ω) : weightedPerimeter W ⊤ Ω < ∞ :=
+    (hb : Bornology.IsBounded (frontier Ω)) : weightedPerimeter W ⊤ Ω < ∞ :=
   weightedPerimeter_lt_top_of_isBounded_frontier_inter hW
     hΩ.isOpen.measurableSet.nullMeasurableSet
-    (hb.closure.subset (inter_subset_left.trans frontier_subset_closure)) (hΩ.perimeter_lt_top hb)
+    (hb.subset inter_subset_left) (hΩ.perimeter_lt_top hb)
 
 end Set.IsLipschitzDomain

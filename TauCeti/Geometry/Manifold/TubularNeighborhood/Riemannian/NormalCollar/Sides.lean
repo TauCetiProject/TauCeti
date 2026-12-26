@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Topology.Connected.Basic
+public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The two sides of a normal collar
@@ -34,13 +36,16 @@ collar. This file proves:
   on the positive side, on the negative side or on `f M` according as its collar coordinate is
   positive, negative or zero;
 * `TauCeti.NormalCollar.contMDiffOn_coordinate`: when `c` is a `C^n` partial diffeomorphism, the
-  collar coordinate is `C^n` on `U`.
+  collar coordinate is `C^n` on `U`, and at each point of `U`
+  (`TauCeti.NormalCollar.contMDiffAt_coordinate`);
+* `TauCeti.NormalCollar.mvfderiv_coordinate_mfderiv`: the differential of the collar coordinate maps
+  `dc (u, s)` to `s`.
 -/
 
 public section
 
 open Set Function
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti.NormalCollar
 
@@ -221,6 +226,29 @@ diffeomorphism `c : M × ℝ → N` is `C^n` on the image of `c`. -/
 theorem contMDiffOn_coordinate {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} :
     ContMDiffOn J 𝓘(ℝ) n (coordinate c.toOpenPartialHomeomorph) c.target :=
   contMDiff_snd.comp_contMDiffOn c.symm.contMDiffOn
+
+/-- The collar coordinate of a `C^n` partial diffeomorphism is `C^n` at the points of its image. -/
+theorem contMDiffAt_coordinate {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n} {y : N}
+    (hy : y ∈ c.target) : ContMDiffAt J 𝓘(ℝ) n (coordinate c.toOpenPartialHomeomorph) y :=
+  contMDiffOn_coordinate.contMDiffAt (c.open_target.mem_nhds hy)
+
+/-- If a `C^n` collar `c`, `n ≠ 0`, is given by `F` on its source, the differential of the collar
+coordinate at `F p` maps `dF (u, s)` to `s`. -/
+theorem mvfderiv_coordinate_mfderiv {c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n}
+    (hn : n ≠ 0) {F : M × ℝ → N} (hF : EqOn c F c.source) {p : M × ℝ} (hp : p ∈ c.source)
+    (w : TangentSpace (I.prod 𝓘(ℝ, ℝ)) p) :
+    mvfderiv J (coordinate c.toOpenPartialHomeomorph) (F p)
+      (mfderiv (I.prod 𝓘(ℝ, ℝ)) J F p w) = w.2 := by
+  have hc : MDifferentiableAt (I.prod 𝓘(ℝ, ℝ)) J F p :=
+    ((c.contMDiffOn_toFun.congr hF.symm).contMDiffAt
+      (c.open_source.mem_nhds hp)).mdifferentiableAt hn
+  have hr := (contMDiffAt_coordinate (c := c) (hF hp ▸ c.map_source hp)).mdifferentiableAt hn
+  have heq : coordinate c.toOpenPartialHomeomorph ∘ F =ᶠ[𝓝 p] Prod.snd :=
+    Filter.eventually_of_mem (c.open_source.mem_nhds hp) fun q hq ↦
+      (congrArg (coordinate c.toOpenPartialHomeomorph) (hF hq).symm).trans (coordinate_apply hq)
+  rw [← mvfderiv_comp_apply p hr hc, heq.mvfderiv_eq,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_snd_apply]
 
 end Smooth
 

@@ -59,7 +59,8 @@ the test functions supported there; its extension to `W_u` by density is not don
 dichotomy is read on a Banach space `X` identified with the
 orthogonal complement of `e` by a linear isometric equivalence. An estimate on a tail is one of the
 three pieces of the semi-Fredholm estimate of the linearized operator `∂_s + B : W_u → L_u`; the
-estimates on a compact piece of the line and at the other end are not treated here.
+estimate at the other end is in `TauCeti.Analysis.ODE.CenterEquation.NondegenerateEnd`, and
+`TauCeti.Analysis.ODE.CenterEquation.SemiFredholm` assembles the estimate on the whole line.
 
 `TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_eLpNorm_deriv_add_eLpNorm_deriv_proj_le`
 in `TauCeti.Analysis.ODE.CenterEquation.TailEstimate` proves the same estimate under a quantitative

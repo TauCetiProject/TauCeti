@@ -15,8 +15,6 @@ import TauCeti.AlgebraicGeometry.Morphisms.Modification.Factorization
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Defs
 import TauCeti.AlgebraicGeometry.Scheme.Normal
 
 /-!
@@ -39,11 +37,12 @@ gives their common resolution
 The modification `p` is an isomorphism away from finitely many closed points of `X`, its centre.
 The points `η` of `W` of codimension one over the centre are finitely many, since they lie outside
 the nonempty open preimage of the iso locus of `p`
-(`TauCeti.AlgebraicGeometry.CodimensionOnePoint.finite_setOfPred_notMem`), and each has a discrete
-valuation ring as local ring because `W` is normal. The non-closed ones among them are the generic
-points of the curves that `p` contracts. One regular point tower `T : Z ⟶ X` separates all of these
-non-closed points: for each of them the canonical morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a
-centre which is not a closed point
+(`AlgebraicGeometry.Scheme.Hom.finite_setOf_mem_preimage_centre_coheight_eq_one`), and each has a
+discrete valuation ring as local ring because `W` is normal. The non-closed ones among them are the
+generic points of the curves that `p` contracts, each specializing to a closed point of its fibre
+(`AlgebraicGeometry.Scheme.Hom.exists_specializes_ne_of_mem_preimage_centre`). One regular point
+tower `T : Z ⟶ X` separates all of these non-closed points: for each of them the canonical
+morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not a closed point
 (`AlgebraicGeometry.Scheme.Hom.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes`).
 A modification of `X` from a normal Noetherian integral scheme which separates the curves
 contracted by `p` in this way factors through `p`
@@ -90,27 +89,16 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
   have := (IsModification.birational p).irreducibleSpace
   have : IsIntegral W := isIntegral_of_irreducibleSpace_of_isReduced W
   have : IsNoetherian W := isNoetherian_of_finiteType p
-  -- The points of codimension one over the centre of `p`, finitely many as the generic point of
-  -- `W` lies over the iso locus. The non-closed ones are the generic points of contracted curves.
-  have hSfin : {η ∈ p ⁻¹' p.centre | coheight η = 1}.Finite := by
-    have : Nonempty p.isoLocus := (IsModification.dense_isoLocus p).nonempty.to_subtype
-    have : Nonempty (p ⁻¹ᵁ p.isoLocus) := ⟨⟨genericPoint W, p.mem_preimage.mpr
-      (p.genericPoint_eq_of_isDominant ▸ Scheme.genericPoint_mem p.isoLocus)⟩⟩
-    exact ((CodimensionOnePoint.finite_setOfPred_notMem (p ⁻¹ᵁ p.isoLocus)).image
-      Subtype.val).subset fun η ⟨hη, h1⟩ ↦
-        ⟨⟨η, h1⟩, fun h ↦ p.mem_isoLocus_iff_notMem_centre.mp (p.mem_preimage.mp h) hη, rfl⟩
+  -- The points of codimension one over the centre of `p` are finitely many. The non-closed ones
+  -- are the generic points of contracted curves.
+  have hSfin := p.finite_setOf_mem_preimage_centre_coheight_eq_one
   -- One regular point tower `T` separates the non-closed ones.
   obtain ⟨n, Z, T, hT, hlift⟩ :=
     p.exists_isRegularPointTower_forall_lift_not_isClosed_of_specializes
       (S := {η ∈ p ⁻¹' p.centre | coheight η = 1 ∧ ¬ IsClosed ({η} : Set W)})
       (hSfin.subset fun η hη ↦ ⟨hη.1, hη.2.1⟩)
       (fun η hη ↦ IsNormalScheme.isDiscreteValuationRing_stalk η hη.2.1)
-      (fun η hη ↦ by
-        obtain ⟨y, hy, hycl⟩ := isClosed_closure.exists_closed_singleton
-          ⟨η, subset_closure (Set.mem_singleton η)⟩
-        refine ⟨y, specializes_iff_mem_closure.mpr hy, fun h ↦ hη.2.2 (h ▸ hycl), ?_⟩
-        exact ((specializes_iff_mem_closure.mpr hy).map p.continuous).mem_closed
-          (p.centre_subset_closedPoints hX hη.1) rfl)
+      (fun η hη ↦ p.exists_specializes_ne_of_mem_preimage_centre hX hη.1 hη.2.2)
       (fun _ _ ↦ inferInstance) (fun η hη ↦ p.ringKrullDim_stalk_eq_two_of_mem_centre hX hη.1)
   have := hT.isRegular
   have := hT.isModification_toBase
