@@ -196,11 +196,12 @@ theorem pullback_principalIntersection (f : Y ⟶ X) [Flat f] [f.IsOver (Spec (.
       ← principalIntersection_indicator_specializes_apply _ (AlgebraicCycle.pullback f β)]
     congr 2
     ext w
-    simp only [Function.locallyFinsupp.indicator_apply, Set.indicator, Set.mem_ofPred_eq]
-    split_ifs with hw
-    · rw [AlgebraicCycle.pullback_apply, AlgebraicCycle.pullback_apply,
-        Function.locallyFinsupp.indicator_apply, Set.indicator_of_mem (hw.map f.continuous)]
-    · rfl
+    rw [Function.locallyFinsupp.indicator_apply, Function.locallyFinsupp.indicator_apply]
+    by_cases hw : w ∈ {w | w ⤳ y}
+    · rw [Set.indicator_of_mem hw, Set.indicator_of_mem hw, AlgebraicCycle.pullback_apply,
+        AlgebraicCycle.pullback_apply, Function.locallyFinsupp.indicator_apply,
+        Set.indicator_of_mem (Specializes.map hw f.continuous)]
+    · rw [Set.indicator_of_notMem hw, Set.indicator_of_notMem hw]
   have h : L α y = R α y := by
     rw [hL, hR, hβ, ← AddMonoidHom.comp_apply L, hLR, AddMonoidHom.comp_apply]
   simpa only [L, R, AddMonoidHom.comp_apply] using h

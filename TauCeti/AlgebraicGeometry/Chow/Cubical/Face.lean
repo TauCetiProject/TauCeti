@@ -252,10 +252,8 @@ theorem cubicalCyclesRestrict_cubicalFace (f : Y ⟶ X) [IsOpenImmersion f] (i :
   rw [cubicalCyclesRestrict_apply, cubicalFace_apply, cubicalFace_apply]
   -- Restriction is the flat pullback for the structure over `k` induced from `X`; the faces do not
   -- depend on the structure over `k`.
-  let : Y.Over (Spec (.of k)) := ⟨f ≫ X ↘ Spec (.of k)⟩
-  have : f.IsOver (Spec (.of k)) := ⟨rfl⟩
-  have : LocallyOfFiniteType (Y ↘ Spec (.of k)) :=
-    inferInstanceAs (LocallyOfFiniteType (f ≫ X ↘ Spec (.of k)))
+  refine f.induced_over (Spec (.of k)) ?_
+  intro _ _ _
   have h := congr(($(cubicalCyclesPullback_cubicalFace k f 0 i ε α) : AlgebraicCycle _ ℤ) y)
   rwa [cubicalFace_apply, coe_cubicalCyclesPullback_eq_coe_cubicalCyclesRestrict,
     cubicalCyclesRestrict_apply, cubicalFace_apply,
