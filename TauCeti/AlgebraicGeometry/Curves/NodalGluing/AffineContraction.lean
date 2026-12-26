@@ -42,15 +42,30 @@ def branchContractionAlgHom : A →ₐ[R] εA.pullback εB :=
     ext a
     simp)
 
+/-- The first projection after the coefficient map is the identity. -/
+@[simp]
+theorem pullbackFst_comp_branchContractionAlgHom :
+    (εA.pullbackFst εB).comp (branchContractionAlgHom εA εB) = AlgHom.id R A := by
+  ext a
+  simp [branchContractionAlgHom]
+
+/-- The second projection after the coefficient map factors through the augmentation. -/
+@[simp]
+theorem pullbackSnd_comp_branchContractionAlgHom :
+    (εA.pullbackSnd εB).comp (branchContractionAlgHom εA εB) =
+      (Algebra.ofId R B).comp εA := by
+  ext a
+  simp [branchContractionAlgHom]
+
 /-- The first projection splits the contraction's coefficient map. -/
 @[simp]
-theorem pullbackFst_branchContractionAlgHom (a : A) :
+theorem pullbackFst_branchContractionAlgHom_apply (a : A) :
     εA.pullbackFst εB (branchContractionAlgHom εA εB a) = a := by
   simp [branchContractionAlgHom]
 
 /-- The second projection of the coefficient map factors through the augmentation. -/
 @[simp]
-theorem pullbackSnd_branchContractionAlgHom (a : A) :
+theorem pullbackSnd_branchContractionAlgHom_apply (a : A) :
     εA.pullbackSnd εB (branchContractionAlgHom εA εB a) = algebraMap R B (εA a) := by
   simp [branchContractionAlgHom]
 
@@ -75,7 +90,7 @@ theorem map_branchContractionAlgHom_ker :
     have heq : branchContractionAlgHom εA εB (εA.pullbackFst εB x) = x := by
       apply AlgHom.pullback_ext
       · simp
-      · rw [pullbackSnd_branchContractionAlgHom, ha, map_zero, hs]
+      · rw [pullbackSnd_branchContractionAlgHom_apply, ha, map_zero, hs]
     rw [← heq]
     exact Ideal.mem_map_of_mem _ (RingHom.mem_ker.mpr ha)
 
@@ -83,7 +98,7 @@ end Algebra
 
 end AlgHom
 
-namespace TauCeti.AlgebraicGeometry
+namespace AlgHom
 
 section Spectra
 
@@ -105,20 +120,6 @@ theorem preimage_comap_branchContractionAlgHom_zeroLocus_ker :
 end Spectra
 
 section Schemes
-
-private theorem isPullback_spec_of_surjective
-    {P B R A : CommRingCat} (s : P ⟶ B) (r : R ⟶ B) (h : A ⟶ P) (e : A ⟶ R)
-    (hs : Function.Surjective s.hom) (he : Function.Surjective e.hom)
-    (hsq : Spec.map s ≫ Spec.map h = Spec.map r ≫ Spec.map e)
-    (hker : Ideal.map h.hom (RingHom.ker e.hom) = RingHom.ker s.hom) :
-    IsPullback (Spec.map s) (Spec.map r) (Spec.map h) (Spec.map e) := by
-  have hclosedX : IsClosedImmersion (Spec.map s) := IsClosedImmersion.spec_of_surjective s hs
-  have hclosedY : IsClosedImmersion (Spec.map e) := IsClosedImmersion.spec_of_surjective e he
-  refine @isPullback_of_isClosedImmersion _ _ _ _ (Spec.map s) (Spec.map e) (Spec.map r)
-    (Spec.map h) hclosedX hclosedY hsq ?_
-  rw [Scheme.Hom.ker_Spec_map, Scheme.IdealSheafData.comap_ofIdealSpec,
-    Scheme.Hom.ker_Spec_map]
-  exact congrArg Scheme.IdealSheafData.ofIdealSpec hker
 
 variable {R A B : Type u} [CommRing R] [CommRing A] [CommRing B]
   [Algebra R A] [Algebra R B] (εA : A →ₐ[R] R) (εB : B →ₐ[R] R)
@@ -143,9 +144,9 @@ theorem SpecMap_pullbackFst_comp_affineBranchContraction :
   rw [affineBranchContraction, ← Spec.map_comp, ← CommRingCat.ofHom_comp]
   have h : (εA.pullbackFst εB : εA.pullback εB →+* A).comp
       (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB) =
-      RingHom.id A := by
-    ext a
-    exact AlgHom.pullbackFst_branchContractionAlgHom εA εB a
+      RingHom.id A :=
+    congrArg (fun f : A →ₐ[R] A => (f : A →+* A))
+      (AlgHom.pullbackFst_comp_branchContractionAlgHom εA εB)
   rw [h, CommRingCat.ofHom_id, Spec.map_id]
 
 /-- The affine contraction restricted to the second branch factors through the augmentation. -/
@@ -159,7 +160,8 @@ theorem SpecMap_pullbackSnd_comp_affineBranchContraction :
     ← CommRingCat.ofHom_comp]
   congr 2
   ext a
-  exact AlgHom.pullbackSnd_branchContractionAlgHom εA εB a
+  exact congrArg (fun f : A →ₐ[R] B => f a)
+    (AlgHom.pullbackSnd_comp_branchContractionAlgHom εA εB)
 
 /-- The contracted branch is the base change of the contraction along the augmentation locus. -/
 theorem isPullback_affineBranchContraction :
@@ -171,17 +173,23 @@ theorem isPullback_affineBranchContraction :
   have hεA : Function.Surjective (εA : A →+* R) := by
     intro r
     exact ⟨algebraMap R A r, by simp⟩
-  exact isPullback_spec_of_surjective
+  have hsq :
+      CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB) ≫
+          CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B) =
+        CommRingCat.ofHom (εA : A →+* R) ≫ CommRingCat.ofHom (algebraMap R B) := by
+    rw [← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp]
+    exact congrArg (fun f : A →ₐ[R] B => CommRingCat.ofHom (f : A →+* B))
+      (AlgHom.pullbackSnd_comp_branchContractionAlgHom εA εB)
+  exact AlgebraicGeometry.isPullback_spec_of_surjective
     (CommRingCat.ofHom (εA.pullbackSnd εB : εA.pullback εB →+* B))
     (CommRingCat.ofHom (algebraMap R B))
-    (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB).toRingHom)
+    (CommRingCat.ofHom (AlgHom.branchContractionAlgHom εA εB : A →+* εA.pullback εB))
     (CommRingCat.ofHom (εA : A →+* R))
     (RingHom.surjective_pullbackSnd_of_surjective
       (εA : A →+* R) (εB : B →+* R) hεA)
-    hεA
-    (SpecMap_pullbackSnd_comp_affineBranchContraction εA εB)
+    hεA hsq
     (AlgHom.map_branchContractionAlgHom_ker εA εB)
 
 end Schemes
 
-end TauCeti.AlgebraicGeometry
+end AlgHom
