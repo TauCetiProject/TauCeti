@@ -143,7 +143,7 @@ Hamiltonian vector fields, so this is `TauCeti.SmoothTwoForm.IsSymplectic.hamilt
 for them. -/
 def hamiltonianFlowActionComp (hκ : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ κ) (v : ι → ℝ) : M → M :=
   ((⟨hσc, hσ⟩ : σ.IsSymplectic).hamiltonianFlowAction (hκ.comp h.contMDiff)
-    (h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp)))
+    (h.poissonBracket_comp_apply_eq_zero κ)
     (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))) v).toMul
 
 /-- The vector `v` acts by the time-one map of the Hamiltonian flow of `v ⬝ᵥ (κ ∘ π)`. -/
@@ -277,14 +277,7 @@ private theorem mvfderiv_dualCoord_dotProduct_coord (α : F →L[ℝ] ℝ) :
     (h.coord_spec b).2.1]
   exact (φ.comp_apply _ w).symm.trans (DFunLike.congr_fun h2 w)
 
-variable [FiniteDimensional ℝ E]
-
-private theorem poissonBracket_coord_comp (i j : Fin (finrank ℝ F)) (y : M) :
-    σ.poissonBracket ((h.coord b ∘ π) · i) ((h.coord b ∘ π) · j) y = 0 :=
-  h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable
-    ((h.coord_spec b).1.mdifferentiable (by simp)) i j y
-
-variable [T2Space M] [BoundarylessManifold I M]
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
 
 private theorem isCompleteVectorField_coord_comp (i : Fin (finrank ℝ F)) :
     IsCompleteVectorField (σ.hamiltonianVectorField ((h.coord b ∘ π) · i)) :=
@@ -301,7 +294,7 @@ variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [I.Bou
 /-- The stabilizer of `x` for the Hamiltonian flow action of the coordinates `coord ∘ π`. -/
 private abbrev coordStabilizer (x : M) : AddSubgroup (Fin (finrank ℝ F) → ℝ) :=
   (⟨hσc, hσ⟩ : σ.IsSymplectic).hamiltonianFlowStabilizer (h.contMDiff_coord_comp b)
-    (h.poissonBracket_coord_comp b)
+    (h.poissonBracket_comp_apply_eq_zero (h.coord b))
     (h.isCompleteVectorField_coord_comp b)
     x
 
@@ -366,7 +359,7 @@ theorem fiberAction_comm (α β : F →L[ℝ] ℝ) (x : π ⁻¹' {b}) :
 theorem exists_fiberAction_eq (x y : π ⁻¹' {b}) : ∃ α, h.fiberAction hσc b α x = y := by
   obtain ⟨v, hv⟩ := (⟨hσc, hσ⟩ : σ.IsSymplectic).exists_hamiltonianFlowAction_apply_eq
     (h.contMDiff_coord_comp b)
-    (h.poissonBracket_coord_comp b)
+    (h.poissonBracket_comp_apply_eq_zero (h.coord b))
     (h.isCompleteVectorField_coord_comp b)
     (h.two_mul_card_eq x)
     (h.isRegularPoint_coord_comp_of_mem_connectedComponentIn b x)
@@ -523,7 +516,7 @@ theorem mem_periodLattice_iff_mem_hamiltonianFlowStabilizer {ι : Type*} [Fintyp
     (x : π ⁻¹' {b}) (v : ι → ℝ) {α : F →L[ℝ] ℝ} (hα : mvfderiv J (fun c ↦ v ⬝ᵥ κ c) b = α) :
     α ∈ h.periodLattice hσc b ↔
       v ∈ (⟨hσc, hσ⟩ : σ.IsSymplectic).hamiltonianFlowStabilizer (hκ.comp h.contMDiff)
-        (h.poissonBracket_comp_apply_eq_zero_of_mdifferentiable (hκ.mdifferentiable (by simp)))
+        (h.poissonBracket_comp_apply_eq_zero κ)
         (h.isCompleteVectorField_hamiltonianVectorField_comp_apply (hκ.of_le (by simp))) x := by
   rw [h.mem_periodLattice_iff_flowOf_eq hσc b (contMDiff_const.dotProduct (hκ.of_le (by simp)))
     hα x, IsSymplectic.mem_hamiltonianFlowStabilizer]
@@ -557,7 +550,7 @@ private theorem discreteTopology_coordStabilizer (x : π ⁻¹' {b}) :
     DiscreteTopology (h.coordStabilizer hσc b x) :=
   (⟨hσc, hσ⟩ : σ.IsSymplectic).discreteTopology_hamiltonianFlowStabilizer
     (h.contMDiff_coord_comp b)
-    (h.poissonBracket_coord_comp b)
+    (h.poissonBracket_comp_apply_eq_zero (h.coord b))
     (h.isCompleteVectorField_coord_comp b)
     (h.isRegularPoint_coord_comp b x.property)
 
@@ -583,7 +576,7 @@ instance isZLattice_periodLattice : IsZLattice ℝ (h.periodLattice hσc b).toIn
   have : IsZLattice ℝ (h.coordStabilizer hσc b x).toIntSubmodule :=
     (⟨hσc, hσ⟩ : σ.IsSymplectic).isZLattice_hamiltonianFlowStabilizer
       (h.contMDiff_coord_comp b)
-      (h.poissonBracket_coord_comp b)
+      (h.poissonBracket_comp_apply_eq_zero (h.coord b))
       (h.isCompleteVectorField_coord_comp b)
       (h.two_mul_card_eq x)
       (h.isRegularPoint_coord_comp_of_mem_connectedComponentIn b x)
@@ -614,7 +607,7 @@ def quotientPeriodLatticeHomeomorph (x : π ⁻¹' {b}) :
       (h.map_dualCoord_periodLattice hσc b x))).trans <|
     ((⟨hσc, hσ⟩ : σ.IsSymplectic).quotientHamiltonianFlowStabilizerHomeomorph
       (h.contMDiff_coord_comp b)
-      (h.poissonBracket_coord_comp b)
+      (h.poissonBracket_comp_apply_eq_zero (h.coord b))
       (h.isCompleteVectorField_coord_comp b)
       (h.two_mul_card_eq x)
       (h.isRegularPoint_coord_comp_of_mem_connectedComponentIn b x)).trans <|

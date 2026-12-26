@@ -7,8 +7,8 @@ module
 
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import Mathlib.LinearAlgebra.Reflection
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
@@ -33,11 +33,13 @@ abelian subalgebra.
   (`LinearMap.BilinForm.apply_coroot_eq_of_forall_apply_eq`).
 * The coroot is `B`-orthogonal to `ker γ`: `B(γ^∨, X) = 0` when `γ X = 0`
   (`LinearMap.BilinForm.coroot_apply_eq_zero_of_apply_eq_zero`), and for a symmetric `B` also
-  `B(X, γ^∨) = 0` (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`).
+  `B(X, γ^∨) = 0` (`LinearMap.BilinForm.apply_coroot_eq_zero_of_apply_eq_zero`). It is the only
+  vector `h` of `t` with `γ(h) = 2` and `B(h, X) = 0` when `γ X = 0`
+  (`LinearMap.BilinForm.coroot_eq_of_apply_eq_two`).
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
   (`LinearMap.BilinForm.coroot_ne_zero`).
-* The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` in a nonzero form `γ` is nonzero
+* The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` is nonzero
   (`LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero`).
 * A nonzero form is recovered from its coroot `c` as `γ = (2 / B(c, c)) B(c, ·)`
   (`LinearMap.BilinForm.apply_eq_div_mul_coroot`), so the coroot map is injective on nonzero
@@ -120,18 +122,28 @@ theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {
     (hX : γ X = 0) : B X (B.coroot hB γ) = 0 :=
   (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
 
-/-- **The reflection of a nonzero form is nonzero.** For `γ ≠ 0` and `δ ≠ 0`, the reflection
-`δ - δ(γ^∨) γ` is nonzero: evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished then
-`δ(γ^∨) = 0` and `δ` would be `0`. -/
-theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hγ : γ ≠ 0) (hδ : δ ≠ 0) :
+/-- **The coroot is determined by its value and orthogonality.** A vector `h` of `t` with `γ(h) = 2`
+and `B(h, X) = 0` for every vector `X` of `t` on which `γ` vanishes is the coroot of `γ`. -/
+theorem coroot_eq_of_apply_eq_two {γ : Dual K t} {h : t} (hh : γ h = 2)
+    (horth : ∀ X : t, γ X = 0 → B h X = 0) : B.coroot hB γ = h := by
+  rcases eq_or_ne γ 0 with rfl | hγ
+  · rw [coroot_zero, hB h (horth h rfl)]
+  have hd : γ (B.coroot hB γ - h) = 0 := by rw [map_sub, apply_coroot hγ, hh, sub_self]
+  have hdd : B ((B.coroot hB γ : V) - h) (B.coroot hB γ - h : t) = 0 := by
+    rw [LinearMap.map_sub₂, coroot_apply_eq_zero_of_apply_eq_zero hd, horth _ hd, sub_zero]
+  rw [← Submodule.coe_sub] at hdd
+  exact sub_eq_zero.1 (hB _ hdd)
+
+/-- **The reflection of a nonzero form is nonzero.** For `δ ≠ 0`, the reflection `δ - δ(γ^∨) γ` is
+nonzero. For `γ = 0` it is `δ`. For `γ ≠ 0` it is the image of `δ` under a linear automorphism of
+`t*`, the reflection `Module.reflection` in `γ`. -/
+theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hδ : δ ≠ 0) :
     δ - δ (B.coroot hB γ) • γ ≠ 0 := by
-  intro h
-  have hc : δ (B.coroot hB γ) = 0 := by
-    have := LinearMap.congr_fun h (B.coroot hB γ)
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, apply_coroot hγ, smul_eq_mul,
-      LinearMap.zero_apply] at this
-    linear_combination -this
-  exact hδ (by rwa [hc, zero_smul, sub_zero] at h)
+  rcases eq_or_ne γ 0 with rfl | hγ
+  · simpa using hδ
+  have h : Dual.eval K t (B.coroot hB γ) γ = 2 := (Dual.eval_apply ..).trans (apply_coroot hγ)
+  simpa only [Module.reflection_apply, Dual.eval_apply] using
+    (Module.reflection h).map_ne_zero_iff.mpr hδ
 
 /-- The coroot of `c γ` is `c⁻¹ γ^∨`. -/
 @[simp]

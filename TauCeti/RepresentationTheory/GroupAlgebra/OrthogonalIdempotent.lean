@@ -41,10 +41,8 @@ namespace Representation
 `e` is self-adjoint. -/
 theorem coeff_inv_eq_star_of_mem_centralIdempotents {𝕜 G : Type*} [RCLike 𝕜] [Group G]
     {e : MonoidAlgebra 𝕜 G} (he : e ∈ centralIdempotents (MonoidAlgebra 𝕜 G)) (g : G) :
-    e.coeff g⁻¹ = star (e.coeff g) := by
-  have h := congrArg (fun a : MonoidAlgebra 𝕜 G ↦ a.coeff g⁻¹)
-    (star_eq_self_of_mem_centralIdempotents he)
-  simpa only [MonoidAlgebra.coeff_star, inv_inv] using h.symm
+    e.coeff g⁻¹ = star (e.coeff g) :=
+  MonoidAlgebra.coeff_inv_of_isSelfAdjoint (star_eq_self_of_mem_centralIdempotents he) g
 
 /-- In a unitary representation, a central idempotent acts by a symmetric idempotent operator.
 No finiteness assumption on the group or the representation is needed. -/

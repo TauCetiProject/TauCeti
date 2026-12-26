@@ -59,14 +59,17 @@ theorem periodicHilbertSymbol_of_neg {n : ℤ} (hn : n < 0) :
     periodicHilbertSymbol n = Complex.I := by
   simp [periodicHilbertSymbol, hn]
 
+/-- The periodic Hilbert symbol in closed form: `σ n = -i sign n`. -/
+theorem periodicHilbertSymbol_eq_neg_I_mul_sign (n : ℤ) :
+    periodicHilbertSymbol n = -Complex.I * (n.sign : ℂ) := by
+  rcases lt_trichotomy n 0 with hn | rfl | hn <;>
+    simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, *]
+
 /-- Multiplying an integer frequency multiplies its Hilbert symbol by the multiplier's sign. -/
 @[simp]
 theorem periodicHilbertSymbol_mul (n r : ℤ) :
     periodicHilbertSymbol (n * r) = (r.sign : ℂ) * periodicHilbertSymbol n := by
-  have h (k : ℤ) : periodicHilbertSymbol k = -Complex.I * (k.sign : ℂ) := by
-    rcases lt_trichotomy k 0 with hk | rfl | hk <;>
-      simp [Int.sign_eq_neg_one_of_neg, Int.sign_eq_one_of_pos, *]
-  simp only [h, Int.sign_mul, Int.cast_mul]
+  simp only [periodicHilbertSymbol_eq_neg_I_mul_sign, Int.sign_mul, Int.cast_mul]
   ring
 
 /-- The periodic Hilbert symbol is odd. -/
@@ -80,6 +83,11 @@ theorem periodicHilbertSymbol_neg (n : ℤ) :
 theorem conj_periodicHilbertSymbol (n : ℤ) :
     starRingEnd ℂ (periodicHilbertSymbol n) = -periodicHilbertSymbol n := by
   rcases lt_trichotomy n 0 with hn | rfl | hn <;> simp [*]
+
+/-- The periodic Hilbert symbol squares to `-1` at every nonzero frequency. -/
+theorem periodicHilbertSymbol_mul_self {n : ℤ} (hn : n ≠ 0) :
+    periodicHilbertSymbol n * periodicHilbertSymbol n = -1 := by
+  rcases hn.lt_or_gt with hn | hn <;> simp [hn]
 
 /-- The symbol form of **Cotlar's identity**: for a nonzero frequency `n`,
 `σ m σ n = 1 + σ (m + n) (σ m + σ n)` for the periodic Hilbert symbol `σ`. -/

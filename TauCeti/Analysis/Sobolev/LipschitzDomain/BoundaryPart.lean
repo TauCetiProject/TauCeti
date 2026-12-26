@@ -13,6 +13,7 @@ import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.DiamFrontier
 import TauCeti.Analysis.Sobolev.LipschitzDomain.RellichKondrachov
 import TauCeti.Analysis.Sobolev.Trace.Epigraph.AdmissibleBoundaryPart
+import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.AddHaar
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.ChangeOfVariables
 import TauCeti.Analysis.Sobolev.W1p.BoundaryPart.Localization
 import TauCeti.Geometry.Euclidean.Volume.Measure
@@ -57,7 +58,7 @@ about the space `W^{1,p}_Γ(Ω)` of Sobolev functions vanishing on `Γ`
   `u ∈ W^{1,p}_Γ(Ω)`. The argument is Peetre's compact-error estimate, in the form
   `TauCeti.W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator` shared with
   Poincaré–Wirtinger, with Rellich compactness of `W^{1,p}(Ω) → Lᵖ(Ω)`
-  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`) as the compact error. It
+  (`TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`) as the compact error. It
   needs the gradient to have no kernel on the closed subspace `W^{1,p}_Γ(Ω)`: a function there
   with zero gradient is a constant `c` on the connected `Ω`, its trace is `c`, and the trace
   vanishes on `Γ`, a set of positive surface measure, so `c = 0`.
@@ -66,16 +67,20 @@ The hypothesis `σ(Γ) > 0` cannot be dropped: for `Γ = ∅` the constant `1` h
 nonzero norm. Neither can connectedness: on two disjoint balls with `Γ` on the frontier of the
 first, the function equal to `0` on the first ball and `1` on the second is a counterexample.
 
-Beyond the empty case, stated above in that generality, the other facts also hold on a bounded
-Lipschitz domain `U` of a finite-dimensional inner product space `F` such as `EuclideanSpace ℝ ι`,
-where boundary-value problems are stated: zero trace on `Γ`, the trace characterization when the
-relative boundary of `Γ` is empty and for every admissible boundary part, and the
-Poincaré–Friedrichs inequality. They use the trace `TauCeti.W1p.frontierTraceOfIsLipschitzDomain`
-and `(dim F - 1)`-dimensional surface measure. Both traces vanish on `Γ` by
-`TauCeti.W1p.apply_ae_eq_zero_of_mem_w1pVanishingOnSubmodule`, the intrinsic one for every
-additive Haar measure. The trace characterizations and the Poincaré–Friedrichs inequality are
-transported from the model space along a boundary chart of `U`, an affine isometry onto a Lipschitz
-domain of `ℝ × E`; in its coordinates the trace of `U` is the model-space trace
+The boundary-value problems are stated on a bounded Lipschitz domain `U` of a finite-dimensional
+inner product space `F` such as `EuclideanSpace ℝ ι`, for an additive Haar measure `μ` on `F`. In
+that generality this file proves zero trace on `Γ`, the trace characterization when the relative
+boundary of `Γ` is empty and for every admissible boundary part, and the Poincaré–Friedrichs
+inequality, for the trace `TauCeti.W1p.frontierTraceOfIsLipschitzDomain` and
+`(dim F - 1)`-dimensional surface measure. The Poincaré–Friedrichs inequality is proved directly on
+`U`, by the argument above. Both traces vanish on `Γ` by
+`TauCeti.W1p.apply_ae_eq_zero_of_mem_w1pVanishingOnSubmodule`. The trace characterizations are
+transported from the model space, in two steps. The change of Haar measure
+`TauCeti.W1p.addHaarEquivL` keeps the trace
+(`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_addHaarEquivL`) and vanishing on `Γ`
+(`TauCeti.W1p.addHaarEquivL_mem_w1pVanishingOnSubmodule_iff`), so `μ` may be taken to be Lebesgue
+measure. A boundary chart of `U` is an affine isometry onto a Lipschitz domain of `ℝ × E`; in its
+coordinates the trace of `U` is the model-space trace
 (`TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_frontierTrace_compAffineIsometryEquivL`), and
 an admissible boundary part of `U` is one of the image (`Set.IsAdmissibleBoundaryPart.image`).
 
@@ -96,15 +101,14 @@ an admissible boundary part of `U` is one of the image (`Set.IsAdmissibleBoundar
   trace characterization of `W^{1,p}_Γ(Ω)` for an admissible boundary part, and
   `W1p.sub_mem_w1pVanishingOnSubmodule_iff_frontierTrace_ae_eq_of_isAdmissibleBoundaryPart`: its
   form as the Dirichlet condition on `Γ`.
-* `TauCeti.W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule`: the
-  Poincaré–Friedrichs inequality on `W^{1,p}_Γ(Ω)`, and its form
+* `W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain`:
+  the Poincaré–Friedrichs inequality on `W^{1,p}_Γ(U)`, and its form
   `W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv`
-  on an open set carried onto `Ω` by an affine isometry, such as a domain in `EuclideanSpace ℝ ι`.
-* `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_mem_w1pVanishingOnSubmodule`,
-  `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_sub_mem_w1pVanishingOnSubmodule` and
-  `W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain`:
-  the zero trace on `Γ`, the Dirichlet condition it gives, and the Poincaré–Friedrichs inequality
-  on a Lipschitz domain of a Euclidean space.
+  on an open set carried onto a Lipschitz domain of `ℝ × E` by an affine isometry.
+* `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_mem_w1pVanishingOnSubmodule` and
+  `TauCeti.W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_sub_mem_w1pVanishingOnSubmodule`:
+  the zero trace on `Γ` and the Dirichlet condition it gives, on a Lipschitz domain of a Euclidean
+  space.
 * `mem_w1pVanishingOnSubmodule_iff_frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_disjoint_closure`,
   in the namespace `TauCeti.W1p`: the trace characterization on a Lipschitz domain of a Euclidean
   space when the relative boundary of `Γ` is empty.
@@ -192,89 +196,6 @@ theorem W1p.lipschitzChartTrace_ae_eq_zero_of_isBoundaryPartChart (hp : p ≠ (�
   by_cases hC : normalGraphEmbedding φ y ∈ normalCylinder a b
   · exact hyΓ (hc.setOf_inter_normalCylinder_subset ⟨by simpa using hyB, hC⟩)
   · exact hyC hC
-
-/-- On a connected domain, a function of `W^{1,p}_Γ(Ω)` with zero gradient vanishes when `Γ`
-charges the frontier: it is a constant, which is its trace, and the trace vanishes on `Γ`. -/
-private theorem W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    (hconn : IsPreconnected (Ω : Set (WithLp 2 (ℝ × E))))
-    (hΓ : (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E)))
-      (Γ ∩ frontier (Ω : Set (WithLp 2 (ℝ × E)))) ≠ 0)
-    {u : W1p volume Ω p} (hu : u ∈ w1pVanishingOnSubmodule volume Ω p Γ)
-    (hgrad : W1p.gradient u = 0) : u = 0 := by
-  obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hgrad
-  -- The surface measure on `Γ` is nonzero, so a property holding almost everywhere there holds
-  -- somewhere.
-  have hne : ((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-      (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ ≠ 0 := by
-    rwa [← Measure.measure_univ_ne_zero, Measure.restrict_apply_univ,
-      Measure.restrict_apply' isClosed_frontier.measurableSet]
-  have : (ae (((μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E))).restrict
-      (frontier (Ω : Set (WithLp 2 (ℝ × E))))).restrict Γ)).NeBot := ae_neBot.2 hne
-  -- The trace of `u` is `c` on the frontier and `0` on `Γ`.
-  obtain ⟨x, hxc, hx0⟩ := ((ae_restrict_of_ae (W1p.frontierTrace_ae_eq_of_continuousOn hp hΩ hb
-    (f := fun _ => c) continuousOn_const hc)).and
-      (W1p.frontierTrace_ae_eq_zero_of_mem_w1pVanishingOnSubmodule hp hΩ hb hu)).exists
-  obtain rfl : c = 0 := by simpa using hxc.symm.trans hx0
-  exact W1p.ext_value (by rw [map_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
-
-/-- **The Poincaré–Friedrichs inequality.** Let `Ω` be a bounded connected Lipschitz domain, let
-`1 ≤ p < ∞`, and let `Γ` be a set meeting the frontier in a set of positive surface measure. Then
-there is a constant `C` with `‖u‖_{Lᵖ(Ω)} ≤ C ‖∇u‖_{Lᵖ(Ω)}` for every `u ∈ W^{1,p}_Γ(Ω)`. The
-constant depends on `Ω`, `Γ` and `p`, and is not explicit. -/
-theorem W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    (hconn : IsPreconnected (Ω : Set (WithLp 2 (ℝ × E))))
-    (hΓ : (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E)))
-      (Γ ∩ frontier (Ω : Set (WithLp 2 (ℝ × E)))) ≠ 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule volume Ω p Γ,
-      ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
-  -- The gradient has trivial kernel on the closed subspace `W^{1,p}_Γ(Ω)`.
-  have hdisj : Disjoint (W1p.gradient (mu := volume) (Omega := Ω) (p := p)).ker
-      (w1pVanishingOnSubmodule volume Ω p Γ).toSubmodule := by
-    rw [Submodule.disjoint_def]
-    intro u hgrad hu
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hgrad
-    exact W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule hp hΩ hb hconn hΓ hu
-      hgrad
-  -- Rellich compactness of the value map makes the gradient bounded below there.
-  exact W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator
-    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb)
-    (w1pVanishingOnSubmodule volume Ω p Γ).isClosed hdisj
-
-/-- **The Poincaré–Friedrichs inequality on an isometric copy of a Lipschitz domain.** Let an
-affine isometry `e` carry the open set `U` of a finite-dimensional inner product space onto a
-bounded Lipschitz domain `Ω ⊆ ℝ × E`, let `U` be connected, let `1 ≤ p < ∞`, and let `Γ'` meet
-the frontier of `U` in a set of positive surface measure. Then there is a constant `C` with
-`‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. -/
-theorem
-    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-    {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
-    [MeasurableSpace F] [BorelSpace F] {U : Opens F} {Γ' : Set F}
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
-    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
-    (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (hΩU : (Ω : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' U)
-    (hconn : IsPreconnected (U : Set F))
-    (hΓ : (μHE[finrank ℝ E] : Measure F) (Γ' ∩ frontier (U : Set F)) ≠ 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule volume U p Γ',
-      ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
-  -- Transport the connectedness of `U` and the surface measure of `Γ'` to `Ω` along `e`.
-  have hconnΩ : IsPreconnected (Ω : Set (WithLp 2 (ℝ × E))) := by
-    rw [hΩU]
-    exact e.symm.toHomeomorph.isPreconnected_preimage.2 hconn
-  have hΓΩ : (μHE[finrank ℝ E] : Measure (WithLp 2 (ℝ × E)))
-      (e.symm ⁻¹' Γ' ∩ frontier (Ω : Set (WithLp 2 (ℝ × E)))) ≠ 0 := by
-    have hfr : ⇑e.symm ⁻¹' frontier (U : Set F) = frontier (e.symm ⁻¹' U) :=
-      e.symm.toHomeomorph.preimage_frontier _
-    rwa [hΩU, ← hfr, ← preimage_inter, e.symm.isometry.euclideanHausdorffMeasure_preimage,
-      e.symm.surjective.range_eq, inter_univ]
-  obtain ⟨C, hC, hPF⟩ := W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule
-    hp hΩ hb hconnΩ hΓΩ
-  refine ⟨C, hC, fun u hu => ?_⟩
-  have h := hPF _ (W1p.compAffineIsometryEquivL_mem_w1pVanishingOnSubmodule e.symm hΩU hu)
-  rwa [W1p.norm_value_compAffineIsometryEquivL, W1p.norm_gradient_compAffineIsometryEquivL] at h
 
 /-! ### The trace characterization away from the relative boundary of `Γ`
 
@@ -570,10 +491,14 @@ private theorem mem_w1pVanishingOnSubmodule_of_frontierTraceOfIsLipschitzDomain_
       W1p.frontierTrace hp hW hbW v =ᵐ[((μHE[finrank ℝ E₀] : Measure (WithLp 2 (ℝ × E₀))).restrict
         (frontier (W : Set (WithLp 2 (ℝ × E₀))))).restrict (g.symm ⁻¹' Γ')] 0 →
       v ∈ w1pVanishingOnSubmodule volume W p (g.symm ⁻¹' Γ'))
-    {u : W1p volume U p}
+    {mu : Measure F} [mu.IsAddHaarMeasure] {u : W1p mu U p}
     (hu : W1p.frontierTraceOfIsLipschitzDomain hp hU hb u =ᵐ[((μHE[finrank ℝ F - 1] :
       Measure F).restrict (frontier (U : Set F))).restrict Γ'] 0) :
-    u ∈ w1pVanishingOnSubmodule volume U p Γ' := by
+    u ∈ w1pVanishingOnSubmodule mu U p Γ' := by
+  -- Neither the trace nor vanishing on `Γ'` depends on the Haar measure, so take it to be Lebesgue.
+  rw [← W1p.frontierTraceOfIsLipschitzDomain_addHaarEquivL hp hU hb volume] at hu
+  rw [← W1p.addHaarEquivL_mem_w1pVanishingOnSubmodule_iff mu volume]
+  generalize W1p.addHaarEquivL mu volume u = u at hu ⊢
   rcases (frontier (U : Set F)).eq_empty_or_nonempty with hfr | hne
   · -- With empty frontier `U` is empty, and `u = 0`.
     have hUe := hb.eq_empty_of_frontier_eq_empty hfr
@@ -589,17 +514,18 @@ namespace W1p
 
 /-- **The trace characterization on a Lipschitz domain of a Euclidean space, for a boundary part
 that is closed and open in the frontier.** Let `U` be a bounded open subset of a nontrivial
-finite-dimensional real inner product space satisfying the Lipschitz-domain condition, let
-`1 ≤ p < ∞`, let `Γ'` miss `U`, and let `closure Γ'` be disjoint from `closure (frontier U \ Γ')`,
-as happens for one of the two boundary spheres of an annulus. Then `u ∈ W^{1,p}(U)` lies in
-`W^{1,p}_{Γ'}(U)` exactly when its trace vanishes almost everywhere on `Γ'` for surface measure on
-the frontier. -/
+finite-dimensional real inner product space satisfying the Lipschitz-domain condition, let `μ` be an
+additive Haar measure and `1 ≤ p < ∞`, let `Γ'` miss `U`, and let `closure Γ'` be disjoint from
+`closure (frontier U \ Γ')`, as happens for one of the two boundary spheres of an annulus. Then
+`u ∈ W^{1,p}(U)` lies in `W^{1,p}_{Γ'}(U)` exactly when its trace vanishes almost everywhere on `Γ'`
+for surface measure on the frontier. -/
 theorem
     mem_w1pVanishingOnSubmodule_iff_frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_disjoint_closure
-    [Nontrivial F] (hp : p ≠ (∞ : ℝ≥0∞)) (hU : (U : Set F).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (U : Set F)) (hΓU : Disjoint Γ' (U : Set F))
-    (hΓ : Disjoint (closure Γ') (closure (frontier (U : Set F) \ Γ'))) (u : W1p volume U p) :
-    u ∈ w1pVanishingOnSubmodule volume U p Γ' ↔
+    [Nontrivial F] {mu : Measure F} [mu.IsAddHaarMeasure] (hp : p ≠ (∞ : ℝ≥0∞))
+    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
+    (hΓU : Disjoint Γ' (U : Set F))
+    (hΓ : Disjoint (closure Γ') (closure (frontier (U : Set F) \ Γ'))) (u : W1p mu U p) :
+    u ∈ w1pVanishingOnSubmodule mu U p Γ' ↔
       W1p.frontierTraceOfIsLipschitzDomain hp hU hb u =ᵐ[((μHE[finrank ℝ F - 1] :
         Measure F).restrict (frontier (U : Set F))).restrict Γ'] 0 := by
   refine ⟨W1p.frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_mem_w1pVanishingOnSubmodule hp hU hb,
@@ -619,28 +545,92 @@ theorem
 
 end W1p
 
-/-- **The Poincaré–Friedrichs inequality on a Lipschitz domain of a Euclidean space.** Let `U` be
-a bounded connected open subset of a finite-dimensional real inner product space `F` satisfying
-the Lipschitz-domain condition, let `1 ≤ p < ∞`, and let `Γ'` meet the frontier of `U` in a set of
+/-- On a connected Lipschitz domain, a function of `W^{1,p}_{Γ'}(U)` with zero gradient vanishes
+when `Γ'` charges the frontier: it is a constant, which is its trace, and the trace vanishes on
+`Γ'`. -/
+private theorem W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule [Nontrivial F]
+    {mu : Measure F} [mu.IsAddHaarMeasure] (hp : p ≠ (∞ : ℝ≥0∞))
+    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
+    (hconn : IsPreconnected (U : Set F))
+    (hΓ : (μHE[finrank ℝ F - 1] : Measure F) (Γ' ∩ frontier (U : Set F)) ≠ 0)
+    {u : W1p mu U p} (hu : u ∈ w1pVanishingOnSubmodule mu U p Γ')
+    (hgrad : W1p.gradient u = 0) : u = 0 := by
+  obtain ⟨c, hc⟩ := W1p.exists_value_ae_eq_const_of_gradient_eq_zero hconn hgrad
+  -- The surface measure on `Γ'` is nonzero, so a property holding almost everywhere there holds
+  -- somewhere.
+  have hne :
+      ((μHE[finrank ℝ F - 1] : Measure F).restrict (frontier (U : Set F))).restrict Γ' ≠ 0 := by
+    rwa [← Measure.measure_univ_ne_zero, Measure.restrict_apply_univ,
+      Measure.restrict_apply' isClosed_frontier.measurableSet]
+  have : (ae (((μHE[finrank ℝ F - 1] : Measure F).restrict
+      (frontier (U : Set F))).restrict Γ')).NeBot := ae_neBot.2 hne
+  -- The trace of `u` is `c` on the frontier and `0` on `Γ'`.
+  obtain ⟨x, hxc, hx0⟩ := ((ae_restrict_of_ae
+    (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_of_continuousOn hp hU hb (f := fun _ => c)
+      continuousOn_const hc)).and
+        (W1p.frontierTraceOfIsLipschitzDomain_ae_eq_zero_of_mem_w1pVanishingOnSubmodule hp hU hb
+          hu)).exists
+  obtain rfl : c = 0 := by simpa using hxc.symm.trans hx0
+  exact W1p.ext_value (by rw [map_zero]; exact Lp.eq_zero_iff_ae_eq_zero.2 hc)
+
+/-- **The Poincaré–Friedrichs inequality.** Let `U` be a bounded connected open subset of a
+finite-dimensional real inner product space `F` satisfying the Lipschitz-domain condition, let `μ`
+be an additive Haar measure and `1 ≤ p < ∞`, and let `Γ'` meet the frontier of `U` in a set of
 positive `(dim F - 1)`-dimensional surface measure. Then there is a constant `C` with
-`‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. -/
+`‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. The constant depends on `U`, `Γ'`
+and `p`, and is not explicit. -/
 theorem
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hU : (U : Set F).IsLipschitzDomain E')
-    (hb : Bornology.IsBounded (U : Set F)) (hconn : IsPreconnected (U : Set F))
+    {mu : Measure F} [mu.IsAddHaarMeasure] (hp : p ≠ (∞ : ℝ≥0∞))
+    (hU : (U : Set F).IsLipschitzDomain E') (hb : Bornology.IsBounded (U : Set F))
+    (hconn : IsPreconnected (U : Set F))
     (hΓ : (μHE[finrank ℝ F - 1] : Measure F) (Γ' ∩ frontier (U : Set F)) ≠ 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule volume U p Γ',
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule mu U p Γ',
       ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
-  -- `Γ'` charges the frontier, so the frontier is nonempty and `U` has a boundary chart `g`.
-  have hne : (frontier (U : Set F)).Nonempty := by
+  -- `Γ'` charges the frontier, so the frontier is nonempty and `F` is not a point.
+  have : Nontrivial F := by
     by_contra h
-    simp [not_nonempty_iff_eq_empty.1 h] at hΓ
-  refine boundaryChart_elim hU hb hne (Q := fun _ _ _ => True) trivial
-    fun E₀ _ _ _ _ _ _ g W L hL hbW hWU => ?_
-  rw [← g.linearIsometryEquiv.finrank_snd] at hΓ
-  exact
+    rw [not_nontrivial_iff_subsingleton] at h
+    have hfr : frontier (U : Set F) = ∅ :=
+      Subsingleton.set_cases (p := fun s : Set F => frontier s = ∅) frontier_empty frontier_univ _
+    exact hΓ (by rw [hfr, inter_empty, measure_empty])
+  -- The gradient has trivial kernel on the closed subspace `W^{1,p}_{Γ'}(U)`.
+  have hdisj : Disjoint (W1p.gradient (mu := mu) (Omega := U) (p := p)).ker
+      (w1pVanishingOnSubmodule mu U p Γ').toSubmodule := by
+    rw [Submodule.disjoint_def]
+    intro u hgrad hu
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hgrad
+    exact W1p.eq_zero_of_gradient_eq_zero_of_mem_w1pVanishingOnSubmodule hp hU hb hconn hΓ hu
+      hgrad
+  -- Rellich compactness of the value map makes the gradient bounded below there.
+  exact W1p.exists_norm_value_le_mul_norm_gradient_of_isCompactOperator
+    (W1p.isCompactOperator_value_of_isLipschitzDomain hU hb)
+    (w1pVanishingOnSubmodule mu U p Γ').isClosed hdisj
+
+/-- **The Poincaré–Friedrichs inequality on an isometric copy of a Lipschitz domain.** Let an
+affine isometry `e` carry the open set `U` of a finite-dimensional inner product space onto a
+bounded Lipschitz domain `Ω ⊆ ℝ × E'`, let `U` be connected, let `μ` be an additive Haar measure,
+let `1 ≤ p < ∞`, and let `Γ'` meet the frontier of `U` in a set of positive surface measure. Then
+there is a constant `C` with `‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. -/
+theorem
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-      hp hL hbW g hWU hconn hΓ
+    {Ω : Opens (WithLp 2 (ℝ × E'))} {L : ℝ≥0} {mu : Measure F} [mu.IsAddHaarMeasure]
+    (hp : p ≠ (∞ : ℝ≥0∞))
+    (hΩ : (Ω : Set (WithLp 2 (ℝ × E'))).IsLipschitzDomainWith L)
+    (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E'))))
+    (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E')) (hΩU : (Ω : Set (WithLp 2 (ℝ × E'))) = e.symm ⁻¹' U)
+    (hconn : IsPreconnected (U : Set F))
+    (hΓ : (μHE[finrank ℝ E'] : Measure F) (Γ' ∩ frontier (U : Set F)) ≠ 0) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule mu U p Γ',
+      ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
+  -- `U` is the image of `Ω` under `e⁻¹`, so it is a bounded Lipschitz domain.
+  have hU : (U : Set F) = e.symm '' Ω := by
+    rw [hΩU, e.symm.surjective.image_preimage]
+  rw [e.linearIsometryEquiv.finrank_snd] at hΓ
+  exact
+    W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
+      (mu := mu) hp (hU ▸ hΩ.isLipschitzDomain.image e.symm)
+      (hU ▸ e.symm.lipschitzWith.isBounded_image hb) hconn hΓ
 
 end Intrinsic
 
@@ -656,19 +646,19 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDim
   [MeasurableSpace F] [BorelSpace F] [Nontrivial F] {U : Opens F} {Γ' : Set F}
   {E' : Type u} [NormedAddCommGroup E'] [NormedSpace ℝ E']
   {E'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''] [MeasurableSpace E'']
-  [BorelSpace E''] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [BorelSpace E''] {mu : Measure F} [mu.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- **The trace characterization on a Lipschitz domain of a Euclidean space, for an admissible
 boundary part.** Let `U` be a bounded open subset of a nontrivial finite-dimensional real inner
 product space, let `Γ'` be an admissible boundary part of `U` (`Set.IsAdmissibleBoundaryPart`), so
-that `U` is a Lipschitz domain, and let `1 ≤ p < ∞`. Then `u ∈ W^{1,p}(U)` lies in
-`W^{1,p}_{Γ'}(U)` exactly when its trace vanishes almost everywhere on `Γ'` for surface measure on
-the frontier. -/
+that `U` is a Lipschitz domain, let `μ` be an additive Haar measure and let `1 ≤ p < ∞`. Then
+`u ∈ W^{1,p}(U)` lies in `W^{1,p}_{Γ'}(U)` exactly when its trace vanishes almost everywhere on
+`Γ'` for surface measure on the frontier. -/
 theorem mem_w1pVanishingOnSubmodule_iff_frontierTraceOfIsLipschitzDomain_ae_eq_zero
     (hp : p ≠ (∞ : ℝ≥0∞)) (hΓ : (U : Set F).IsAdmissibleBoundaryPart Γ' E' E'')
     (hb : Bornology.IsBounded (U : Set F))
-    (u : W1p volume U p) :
-    u ∈ w1pVanishingOnSubmodule volume U p Γ' ↔
+    (u : W1p mu U p) :
+    u ∈ w1pVanishingOnSubmodule mu U p Γ' ↔
       W1p.frontierTraceOfIsLipschitzDomain hp hΓ.isLipschitzDomain hb u =ᵐ[((μHE[finrank ℝ F - 1] :
         Measure F).restrict (frontier (U : Set F))).restrict Γ'] 0 := by
   have hU := hΓ.isLipschitzDomain
@@ -688,14 +678,14 @@ theorem mem_w1pVanishingOnSubmodule_iff_frontierTraceOfIsLipschitzDomain_ae_eq_z
 
 /-- **The Dirichlet condition on an admissible boundary part of a Lipschitz domain of a Euclidean
 space.** On a bounded open subset `U` of a nontrivial finite-dimensional real inner product space,
-for an admissible boundary part `Γ'` of `U` and `1 ≤ p < ∞`, `u - g ∈ W^{1,p}_{Γ'}(U)` holds exactly
-when the traces of `u` and `g` agree almost everywhere on `Γ'` for surface measure on the
-frontier. -/
+for an admissible boundary part `Γ'` of `U`, an additive Haar measure and `1 ≤ p < ∞`,
+`u - g ∈ W^{1,p}_{Γ'}(U)` holds exactly when the traces of `u` and `g` agree almost everywhere on
+`Γ'` for surface measure on the frontier. -/
 theorem sub_mem_w1pVanishingOnSubmodule_iff_frontierTraceOfIsLipschitzDomain_ae_eq
     (hp : p ≠ (∞ : ℝ≥0∞)) (hΓ : (U : Set F).IsAdmissibleBoundaryPart Γ' E' E'')
     (hb : Bornology.IsBounded (U : Set F))
-    (u g : W1p volume U p) :
-    u - g ∈ w1pVanishingOnSubmodule volume U p Γ' ↔
+    (u g : W1p mu U p) :
+    u - g ∈ w1pVanishingOnSubmodule mu U p Γ' ↔
       W1p.frontierTraceOfIsLipschitzDomain hp hΓ.isLipschitzDomain hb u =ᵐ[((μHE[finrank ℝ F - 1] :
         Measure F).restrict (frontier (U : Set F))).restrict Γ']
           W1p.frontierTraceOfIsLipschitzDomain hp hΓ.isLipschitzDomain hb g := by

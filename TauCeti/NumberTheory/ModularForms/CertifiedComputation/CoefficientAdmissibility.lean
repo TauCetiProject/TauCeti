@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Jin-Cheng Guu
 -/
 module
+public import Mathlib.Analysis.Complex.Order
 public import TauCeti.Analysis.Complex.Basic
 /-!
 # Certificates for integer-indexed complex coefficient families
@@ -12,7 +13,9 @@ These certificates certify that modular-form expansion coefficients are natural 
 from an exact finite computation and an independently proved analytic tail estimate.
 The resulting all-index natural coefficient witnesses can be consumed by formal or analytic
 expansion comparisons. Prefix signs and whole-tail domination imply nonnegative real parts
-without integrality.
+without integrality; together with an independent reality hypothesis they give `0 ≤ c i n` in
+the standard partial order on `ℂ`, and together with independent integrality at every index they
+give natural-number coefficients.
 Integer-valued coefficients have zero imaginary part. Exact inclusive
 natural prefixes, lower support bounds and independently supplied
 integrality and whole-error bounds dominated by the main term at every later index give
@@ -57,6 +60,29 @@ theorem ComplexCoefficientSignCertificate.forall_re_nonneg {ι : Type*}
   exact Complex.re_nonneg_of_norm_sub_ofReal_le
     ((s.tail_norm_sub_main_le_error i n (lt_of_not_ge hc)).trans
       (s.tail_error_le_main i n (lt_of_not_ge hc)))
+
+open scoped ComplexOrder in
+/-- Sign data together with an independent reality hypothesis give nonnegative coefficients in
+the standard partial order on `ℂ`, that is, real coefficients with nonnegative real part. -/
+theorem ComplexCoefficientSignCertificate.forall_nonneg {ι : Type*} {c : ι → ℤ → ℂ}
+    (s : ComplexCoefficientSignCertificate c) (hreal : ∀ i n, (c i n).im = 0) :
+    ∀ i n, 0 ≤ c i n :=
+  fun i n ↦ Complex.nonneg_iff.mpr ⟨s.forall_re_nonneg i n, (hreal i n).symm⟩
+
+/-- Sign data together with independent integrality at every index give natural-number
+coefficients, by ordered cast reflection. -/
+theorem ComplexCoefficientSignCertificate.forall_exists_natCast_eq {ι : Type*}
+    {c : ι → ℤ → ℂ} (s : ComplexCoefficientSignCertificate c)
+    (hint : ∀ i n, ∃ z : ℤ, c i n = (z : ℂ)) :
+    ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
+  intro i n
+  obtain ⟨z, hz⟩ := hint i n
+  have hpos := s.forall_re_nonneg i n
+  rw [hz] at hpos
+  have hzpos : 0 ≤ z := by exact_mod_cast hpos
+  refine ⟨z.toNat, ?_⟩
+  rw [hz]
+  exact_mod_cast (Int.toNat_of_nonneg hzpos).symm
 
 namespace ComplexCoefficientSignCertificate
 variable {ι : Type*} {c d : ι → ℤ → ℂ}
@@ -170,15 +196,8 @@ theorem ComplexCoefficientTailCertificate.forall_exists_intCast_eq {ι : Type*}
 /-- Every coefficient of `c` is the cast of a natural number. -/
 theorem ComplexCoefficientTailCertificate.forall_exists_natCast_eq {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :
-    ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) := by
-  intro i n
-  obtain ⟨z, hz⟩ := s.forall_exists_intCast_eq i n
-  have hpos := s.forall_re_nonneg i n
-  rw [hz] at hpos
-  have hzpos : 0 ≤ z := by exact_mod_cast hpos
-  refine ⟨z.toNat, ?_⟩
-  rw [hz]
-  exact_mod_cast (Int.toNat_of_nonneg hzpos).symm
+    ∀ i n, ∃ a : ℕ, c i n = (a : ℂ) :=
+  s.toComplexCoefficientSignCertificate.forall_exists_natCast_eq s.forall_exists_intCast_eq
 /-- Every coefficient has zero imaginary part. -/
 theorem ComplexCoefficientTailCertificate.forall_im_eq_zero {ι : Type*}
     {c : ι → ℤ → ℂ} (s : ComplexCoefficientTailCertificate c) :

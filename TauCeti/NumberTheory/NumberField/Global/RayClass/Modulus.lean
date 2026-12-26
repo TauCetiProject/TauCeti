@@ -60,6 +60,9 @@ away from a finite set of primes.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.Modulus.spanNat_pow_finitePart` identifies the finite part of
+  `(pⁿ)` with `(p)ⁿ` for nonzero `p`, and `IsCoprime.spanNat_pow_finitePart` says that it is coprime
+  to every ideal coprime to `(p)`.
 * `TauCeti.GlobalNumberFields.Modulus.wellFounded_dvd_and_ne`: strict divisibility of moduli is
   well founded.
 * `TauCeti.GlobalNumberFields.Modulus.mem_support_iff`: membership in the support is divisibility
@@ -411,6 +414,19 @@ theorem spanNat_def (n : ℕ) [NeZero n] :
 theorem spanNat_finitePart (n : ℕ) [NeZero n] :
     (spanNat K n).finitePart = Ideal.span {(n : 𝓞 K)} := (rfl)
 
+/-- For nonzero `p`, the finite part of the modulus `(pⁿ)` is the ideal power `(p)ⁿ`. -/
+theorem spanNat_pow_finitePart (p : ℕ) [NeZero p] (n : ℕ) :
+    (spanNat K (p ^ n)).finitePart = Ideal.span {(p : 𝓞 K)} ^ n := by
+  rw [spanNat_finitePart, Nat.cast_pow, Ideal.span_singleton_pow]
+
+/-- For nonzero `p`, the finite part of the modulus `(pⁿ)` is coprime to every ideal coprime to
+`(p)`. -/
+theorem _root_.IsCoprime.spanNat_pow_finitePart {p : ℕ} [NeZero p] {I : Ideal (𝓞 K)}
+    (hcop : IsCoprime (Ideal.span {(p : 𝓞 K)}) I) (n : ℕ) :
+    IsCoprime (spanNat K (p ^ n)).finitePart I := by
+  rw [Modulus.spanNat_pow_finitePart]
+  exact hcop.pow_left
+
 /-- The infinite part of `spanNat K n` is empty. -/
 @[simp]
 theorem spanNat_infinitePart (n : ℕ) [NeZero n] : (spanNat K n).infinitePart = ∅ := (rfl)
@@ -443,6 +459,12 @@ noncomputable def narrowModulus (K : Type*) [Field K] [NumberField K] : Modulus 
     infinitePart := (Set.finite_univ (α := {w : InfinitePlace K // w.IsReal})).toFinset }
 
 @[simp] theorem narrowModulus_finitePart : (narrowModulus K).finitePart = ⊤ := (rfl)
+
+/-- The finite part `𝓞 K` of the narrow modulus is coprime to every ideal. -/
+theorem isCoprime_narrowModulus_finitePart (I : Ideal (𝓞 K)) :
+    IsCoprime I (narrowModulus K).finitePart := by
+  rw [narrowModulus_finitePart, ← Ideal.one_eq_top]
+  exact isCoprime_one_right
 
 @[simp] theorem mem_narrowModulus_infinitePart (w : {w : InfinitePlace K // w.IsReal}) :
     w ∈ (narrowModulus K).infinitePart :=

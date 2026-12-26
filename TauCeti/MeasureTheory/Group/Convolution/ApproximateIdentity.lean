@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.GroupConvolution
-import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 import TauCeti.MeasureTheory.Integral.PeakFunction
 
@@ -76,7 +75,7 @@ variable [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCom
 
 section RCLike
 
-variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
 
 /-- Over an `RCLike` scalar field, if `k ∈ L¹(G, μ; 𝕜)` has integral one and vanishes outside
 `S`, and every left translate `L_y u` with `y ∈ S` lies within `ε` of `u`, then

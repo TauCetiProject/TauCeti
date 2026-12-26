@@ -262,14 +262,18 @@ theorem _root_.Polynomial.tarskiQuery_eq_signVariationsAtBot_sub_signVariationsA
 
 /-- The Euclidean recurrence for the whole-line Cauchy index. Passing from `q / p` to
 `-(p % q) / q` changes the index by `sign p.leadingCoeff * sign q.leadingCoeff` when the degrees
-of `p` and `q` have opposite parities, and leaves it unchanged otherwise. -/
-theorem _root_.Polynomial.cauchyIndex_univ_eq_add_cauchyIndex_neg_mod {p q : R[X]} (hp : p ≠ 0)
-    (hq : q ≠ 0) :
+of `p` and `q` have opposite parities, and leaves it unchanged otherwise. If `p` or `q` is zero,
+all three terms are zero. -/
+theorem _root_.Polynomial.cauchyIndex_univ_eq_add_cauchyIndex_neg_mod (p q : R[X]) :
     cauchyIndex p q univ =
       (if Odd (p.natDegree + q.natDegree) then
         (sign p.leadingCoeff : ℤ) * sign q.leadingCoeff else 0) +
         cauchyIndex q (-(p % q)) univ := by
   classical
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  rcases eq_or_ne q 0 with rfl | hq
+  · simp
   have hp' : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hp
   have hq' : q.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hq
   rw [cauchyIndex_eq_sub_signVariations_univ, cauchyIndex_eq_sub_signVariations_univ,

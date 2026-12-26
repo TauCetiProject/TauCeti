@@ -113,6 +113,12 @@ theorem forcesEq_self (σ : PName.{u, w} P) (p : P) : σ.ForcesEq σ p := by
       ⟨fun i r _ hi ↦ ⟨r, le_rfl, i, hi, ih _ (isChild_child σ i) r⟩,
         fun i r _ hi ↦ ⟨r, le_rfl, i, hi, ih _ (isChild_child σ i) r⟩⟩
 
+/-- A child of a name is forced to belong to the name at every condition below the condition the
+child carries. -/
+theorem child_forcesMem (τ : PName.{u, w} P) (j : τ.Index) (hq : q ≤ τ.cond j) :
+    (τ.child j).ForcesMem τ q :=
+  forcesMem_iff.mpr fun r hr ↦ ⟨r, le_rfl, j, hr.trans hq, forcesEq_self _ r⟩
+
 /-- Forced equality is symmetric. -/
 theorem forcesEq_comm : σ.ForcesEq τ p ↔ τ.ForcesEq σ p := by
   induction σ using wellFounded_isChild.induction generalizing τ p with

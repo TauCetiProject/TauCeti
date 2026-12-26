@@ -76,6 +76,8 @@ and consequently `N_{K((A^⊥)^{1/n})/K} = A` for every subgroup `A ≤ Kˣ` con
 * `TauCeti.normResidueOrthogonal_normResidueOrthogonal`,
   `TauCeti.normResidueOrthogonal_normResidueOrthogonal_of_powerSubgroup_le`: double-orthogonal
   duality `(B^⊥)^⊥ = B ⊔ (Kˣ)ⁿ`, hence `(A^⊥)^⊥ = A` when `(Kˣ)ⁿ ≤ A`.
+* `TauCeti.exists_normResidueSymbol_eq_one_and_notMem_powerSubgroup`: for `n ≠ 1` and `c ∈ Kˣ` there
+  is a `b ∈ Kˣ` with `(b, c) = 1` that is not an `n`-th power.
 * `TauCeti.normGroup_kummerField_eq_normResidueOrthogonal`: `normGroup K (kummerField E n B) = B^⊥`
   when `E` is separably closed (or more generally whenever every `b ∈ B` has an `n`-th root in `E`,
   `TauCeti.normGroup_kummerField_eq_normResidueOrthogonal_of_forall_exists_pow_eq`).
@@ -115,7 +117,6 @@ theorem forall_normResidueSymbol_eq_one_iff_right (b : Kˣ) :
   obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K (AlgebraicClosure K) b)
     (NeZero.pos n)
-  have : FiniteDimensional K K⟮s⟯ := adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral s)
   have hs' : AdjoinSimple.gen K s ^ n = algebraMap K K⟮s⟯ b := Subtype.ext (by simpa using hs)
   have hgen : K⟮AdjoinSimple.gen K s⟯ = ⊤ := adjoin_adjoinSimple_gen_eq_top s
   exact hζ.mem_powerSubgroup_of_normGroup_eq_top hs'
@@ -375,6 +376,29 @@ theorem normResidueOrthogonal_inf_of_powerSubgroup_le_right (A : Subgroup Kˣ) {
       normResidueOrthogonal K n A ⊔ normResidueOrthogonal K n B := by
   rw [inf_comm, normResidueOrthogonal_inf_of_powerSubgroup_le_left hB, sup_comm]
 
+/-- For `n ≠ 1` and every `c ∈ Kˣ` there is a `b ∈ Kˣ` with `(b, c) = 1` that is not an `n`-th
+power: the subgroup of all `b` with `(b, c) = 1` has index at most `n`, while `(Kˣ)ⁿ` has index at
+least `n ^ 2`. -/
+theorem exists_normResidueSymbol_eq_one_and_notMem_powerSubgroup (hn : n ≠ 1) (c : Kˣ) :
+    ∃ b : Kˣ, normResidueSymbol K n b c = 1 ∧ b ∉ powerSubgroup Kˣ n := by
+  have hcard : Nat.card (rootsOfUnity n K) = n := HasEnoughRootsOfUnity.natCard_rootsOfUnity K n
+  have hK : (n : K) ≠ 0 :=
+    (HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n).choose_spec.neZero'.out
+  let χ : Kˣ →* rootsOfUnity n K :=
+    .mk' (normResidueSymbol K n · c) fun x y ↦ normResidueSymbol_mul_left x y c
+  by_contra! hle
+  have hker : χ.ker ≤ powerSubgroup Kˣ n := fun b hb ↦ hle b (by simpa [χ] using hb)
+  have hχ : χ.ker.index ≤ n := by
+    rw [Subgroup.index_ker]
+    exact (Subgroup.card_le_card_group _).trans_eq hcard
+  have h := (Subgroup.index_antitone hker).trans hχ
+  rw [powerSubgroup_eq_range_powMonoidHom, Subgroup.index_eq_card, card_powerClasses hK,
+    hcard] at h
+  have h2 : n * n ≤ n := (Nat.le_mul_of_pos_right _ (pow_pos Nat.card_pos _)).trans h
+  have hn0 := NeZero.pos n
+  have : 1 < n := by omega
+  nlinarith
+
 /-! ### The norm group of a Kummer extension -/
 
 /-- In any field extension `E/K` and for any subgroup `B ≤ Kˣ`, every element orthogonal to `B`
@@ -401,9 +425,8 @@ theorem normGroup_kummerField_eq_normResidueOrthogonal_of_forall_exists_pow_eq {
   refine le_antisymm (fun a ha ↦ mem_normResidueOrthogonal_iff.2 fun b hb ↦ ?_)
     (normResidueOrthogonal_le_normGroup_kummerField E B)
   obtain ⟨y, hy⟩ := exists_pow_eq_kummerField hroots b hb
-  exact (normResidueSymbol_eq_one_iff_mem_range_normUnits_adjoin a b hy).2
-    (MonoidHom.mem_range.2 (mem_normGroup_iff_exists_normUnits.1
-      (K⟮y⟯.val.normGroup_le_normGroup ha)))
+  exact (normResidueSymbol_eq_one_iff_mem_normGroup_adjoin a b hy).2
+    (K⟮y⟯.val.normGroup_le_normGroup ha)
 
 /-- **The norm group of a Kummer extension.** Inside any separably closed extension `E` of `K`, the
 norm subgroup of the Kummer extension `K(B^{1/n})/K` equals `normResidueOrthogonal K n B`. -/

@@ -226,17 +226,11 @@ theorem forall_card_filter_odd_le_iff {s : Finset ι} {d : ι → ℕ} :
       #{i ∈ s | Odd (d i)} ≤ P.roots.card + (∑ i ∈ s, d i - P.natDegree)) ↔
       #{i ∈ s | Odd (d i)} ≤ 1 := by
   refine ⟨fun h ↦ ?_, fun he P hdeg ↦ ?_⟩
-  · -- `(X ^ 2 + 1) ^ (D / 2)` has no roots and degree `D` or `D - 1`.
-    have hq : (X ^ 2 + 1 : R[X]).natDegree = 2 := by
-      rw [← C_1, natDegree_X_pow_add_C]
-    have hr : (X ^ 2 + 1 : R[X]).roots = 0 := by
-      refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-      have hx := (mem_roots'.mp hx).2
-      simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one] at hx
-      exact (IsSumSq.mul_self x).one_add_ne_zero (by rw [← hx]; ring)
-    have := h ((X ^ 2 + 1) ^ ((∑ i ∈ s, d i) / 2)) (by rw [natDegree_pow, hq]; omega)
-    rw [roots_pow, hr, natDegree_pow, hq] at this
-    simp only [smul_zero, Multiset.card_zero, zero_add] at this
+  · -- Some polynomial of degree `D = Σ_i d_i` has only `D % 2 ≤ 1` roots.
+    obtain ⟨P, hPdeg, hProots⟩ := exists_natDegree_eq_and_card_roots_eq (R := R)
+      (Nat.mod_le (∑ i ∈ s, d i) 2) (by rw [Nat.even_iff]; omega)
+    have := h P hPdeg.le
+    rw [hPdeg, hProots] at this
     omega
   · rcases Nat.le_one_iff_eq_zero_or_eq_one.mp he with h0 | h1
     · omega

@@ -48,10 +48,9 @@ theorem sq_frobenius_asAlgebraHom_comp_eq_re_sum_trace (ρ : Representation 𝕜
     frobenius 𝕜 S T (ρ.asAlgebraHom e ∘ₗ P) ^ 2 =
       RCLike.re (∑ g, e.coeff g * trace 𝕜 S (P.adjoint ∘ₗ ρ g ∘ₗ P)) := by
   let p := ρ.asAlgebraHom e
-  have hs (g : G) : e.coeff g⁻¹ = star (e.coeff g) := by
-    simpa only [he.isSelfAdjoint.star_eq, inv_inv] using MonoidAlgebra.coeff_star e g⁻¹
   have hp : p.IsSymmetricProjection :=
-    ρ.isSymmetricProjection_asAlgebraHom hρ hs he.isIdempotentElem
+    ρ.isSymmetricProjection_asAlgebraHom hρ
+      (MonoidAlgebra.coeff_inv_of_isSelfAdjoint he.isSelfAdjoint) he.isIdempotentElem
   have hcompress : P.adjoint ∘ₗ p ∘ₗ P = ∑ g, e.coeff g • (P.adjoint ∘ₗ ρ g ∘ₗ P) := by
     ext v
     simp [p, asAlgebraHom_eq_sum]

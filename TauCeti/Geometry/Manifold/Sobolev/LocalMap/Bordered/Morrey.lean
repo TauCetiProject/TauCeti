@@ -13,11 +13,11 @@ import TauCeti.Geometry.Manifold.Complex.BorderedHolomorphic.Basic
 # Morrey's embedding up to the boundary for local Sobolev maps
 
 Let `X` be a Riemann surface with boundary, charted on the closed upper half-plane with chart
-changes in `TauCeti.borderedHolomorphicGroupoid`, and `M` a smooth manifold modelled on a
-finite-dimensional real normed space. For `2 < p`, a map in the local Sobolev class
-`W^{k+1,p}_loc` up to the boundary on an open set `s` (`TauCeti.MemWkpLocMapOnBordered`) is of
-class `Cᵏ` on `s` up to the boundary, for the smooth structure of `X` as a manifold with
-boundary: `ContMDiffOn closedUpperHalfPlaneModel I k u s`.
+changes in `TauCeti.borderedHolomorphicGroupoid`, and `M` a smooth manifold modelled on a real
+normed space. For `2 < p`, a map in the local Sobolev class `W^{k+1,p}_loc` up to the boundary on
+an open set `s` (`TauCeti.MemWkpLocMapOnBordered`) is of class `Cᵏ` on `s` up to the boundary, for
+the smooth structure of `X` as a manifold with boundary:
+`ContMDiffOn closedUpperHalfPlaneModel I k u s`.
 
 The class is tested in all bordered holomorphic charts of `X`, in particular in the preferred
 charts, and `ContMDiffOn` is tested in the preferred charts (`contMDiffOn_iff`). In those charts
@@ -53,7 +53,7 @@ open ClosedUpperHalfPlane
 
 variable {X : Type*} [TopologicalSpace X] [ChartedSpace ClosedUpperHalfPlane X]
   [HasGroupoid X borderedHolomorphicGroupoid]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ F H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   {p : ENNReal} {u : X → M} {s : Set X}

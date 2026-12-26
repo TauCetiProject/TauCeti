@@ -47,6 +47,9 @@ by `g` has, in the matrix-unit basis, the matrix whose entry at `((p, q), (i, j)
   generic matrix of `GL_{n²}` to the conjugation matrix of the generic matrix of `GLₙ`.
 * `TauCeti.ProjectiveGeneralLinear.pointsMulEquiv_conjugationMap`: on points, it is
   `Matrix.GeneralLinearGroup.innerAut`.
+* `TauCeti.ProjectiveGeneralLinear.pointOfMatrix`: the homomorphism `GLₙ(B) → PGLₙ(B)`, with
+  `GLₙ(B)` the group of invertible matrices; its kernel is the centre
+  (`TauCeti.ProjectiveGeneralLinear.pointOfMatrix_eq_one_iff`).
 * `TauCeti.ProjectiveGeneralLinear.mem_quotientPointsSubgroup_kernelHopfIdeal_conjugationMap_iff`
   and `TauCeti.ProjectiveGeneralLinear.kernelHopfIdeal_conjugationMap`: its kernel is the center.
 * `TauCeti.ProjectiveGeneralLinear.mapPointsFunctor_conjugationMap_app_surjective`: it is
@@ -250,6 +253,51 @@ theorem pointsMulEquiv_conjugationMap (A : CommAlgCat.{w} R)
     GeneralLinear.map_inv_genericMatrix]
 
 end Coordinate
+
+section PointOfMatrix
+
+variable (n : ℕ) {R : Type u} [CommRing R] {B : Type v} [CommRing B] [Algebra R B]
+
+/-- The homomorphism `GLₙ(B) → PGLₙ(B)`, with `GLₙ(B)` the group of invertible matrices. -/
+def pointOfMatrix : GL (Fin n) B →* WithConv (coordinateHopfAlgebra n R →ₐ[R] B) :=
+  (BialgHom.mapDomain (conjugationMap n R).hom).comp
+    (GeneralLinear.pointsMulEquiv (R := R) (A := B) n).symm.toMonoidHom
+
+/-- The point of `PGLₙ` given by the matrix of a point of `GLₙ` is the image of that point. -/
+theorem pointOfMatrix_pointsMulEquiv
+    (g : WithConv (GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] B)) :
+    pointOfMatrix n (GeneralLinear.pointsMulEquiv n g) =
+      BialgHom.mapDomain (conjugationMap n R).hom g := by
+  simp [pointOfMatrix]
+
+/-- The point of `PGLₙ` given by a matrix `g` acts on the matrix algebra by conjugation by `g`. -/
+@[simp]
+theorem pointsMulEquiv_pointOfMatrix (g : GL (Fin n) B) :
+    pointsMulEquiv n R (CommAlgCat.of R B) (pointOfMatrix n g) =
+      Matrix.GeneralLinearGroup.innerAut g := by
+  obtain ⟨g, rfl⟩ := (GeneralLinear.pointsMulEquiv (R := R) (A := B) n).surjective g
+  rw [pointOfMatrix_pointsMulEquiv, BialgHom.mapDomain_apply]
+  exact pointsMulEquiv_conjugationMap n R (CommAlgCat.of R B) g
+
+/-- The kernel of `GLₙ(B) → PGLₙ(B)` is the centre of `GLₙ(B)`. -/
+@[simp]
+theorem pointOfMatrix_eq_one_iff {g : GL (Fin n) B} :
+    pointOfMatrix (R := R) n g = 1 ↔ g ∈ Subgroup.center (GL (Fin n) B) := by
+  rw [← Matrix.GeneralLinearGroup.innerAut_eq_one_iff, ← pointsMulEquiv_pointOfMatrix (R := R)]
+  exact ((pointsMulEquiv n R (CommAlgCat.of R B)).map_eq_one_iff).symm
+
+/-- The homomorphism `GLₙ(B) → PGLₙ(B)` is natural in the coefficient algebra.
+
+This is not a `simp` lemma: `AlgHom.mapValue_apply` already rewrites its left-hand side. -/
+theorem mapValue_pointOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B →ₐ[R] C)
+    (g : GL (Fin n) B) :
+    AlgHom.mapValue φ (pointOfMatrix n g) =
+      pointOfMatrix (R := R) n (Matrix.GeneralLinearGroup.map (φ : B →+* C) g) := by
+  obtain ⟨g, rfl⟩ := (GeneralLinear.pointsMulEquiv (R := R) (A := B) n).surjective g
+  rw [pointOfMatrix_pointsMulEquiv, ← BialgHom.mapDomain_mapValue_apply,
+    ← pointOfMatrix_pointsMulEquiv, GeneralLinear.pointsMulEquiv_mapValue]
+
+end PointOfMatrix
 
 section Kernel
 

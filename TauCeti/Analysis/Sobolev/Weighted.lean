@@ -334,7 +334,7 @@ theorem weightedELpNorm_norm_rpow_compl_closedBall {p : ℝ≥0∞} (hp0 : p ≠
       ← Real.rpow_mul (norm_nonneg x)]
   rw [weightedELpNorm_def, eLpNorm_congr_ae (weight_smul_norm_rpow_ae_eq μ hR.le p t δ),
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp hmeas, hlin,
-    integral_norm_rpow_compl_closedBall (by linarith) hR, hns, neg_neg]
+    integral_norm_rpow_compl_closedBall (by linarith) hR.le, hns, neg_neg]
 
 /-- A nonzero constant lies in `Lᵖ_δ` of the exterior `{x | R < ‖x‖}`, for finite nonzero `p` and
 `R > 0`, exactly when `0 < δ`. In particular constants are not in `L²_{-(n - 2)/2}` for `n ≥ 2`. -/

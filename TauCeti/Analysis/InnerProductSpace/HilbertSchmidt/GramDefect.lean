@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 /-!
@@ -39,20 +40,11 @@ theorem finrank_ker_le_sq_hilbertSchmidtNorm_adjoint_comp_sub_one (A : E →L[�
     letI := FiniteDimensional.completeSpace 𝕜 E
     (finrank 𝕜 A.ker : ℝ) ≤ (A.adjoint ∘L A - 1).hilbertSchmidtNorm ^ 2 := by
   let := FiniteDimensional.completeSpace 𝕜 E
-  let D := A.adjoint ∘L A - 1
-  have hker : D ∘L A.ker.subtypeL = -A.ker.subtypeL := by
-    ext x
-    have hx : A x = 0 := LinearMap.mem_ker.mp x.property
-    simp [D, hx]
-  have hnorm : (D ∘L A.ker.subtypeL).hilbertSchmidtNorm ≤ D.hilbertSchmidtNorm :=
-    (hilbertSchmidtNorm_comp_le_right_of_finiteDimensional D A.ker.subtypeL).trans
-      (mul_le_of_le_one_right (hilbertSchmidtNorm_nonneg D) A.ker.norm_subtypeL_le)
-  calc
-    (finrank 𝕜 A.ker : ℝ) = (D ∘L A.ker.subtypeL).hilbertSchmidtNorm ^ 2 := by
-      rw [hker, sq_hilbertSchmidtNorm_eq_sum _ (stdOrthonormalBasis 𝕜 A.ker)]
-      simp [Submodule.norm_coe, OrthonormalBasis.norm_eq_one]
-    _ ≤ D.hilbertSchmidtNorm ^ 2 :=
-      pow_le_pow_left₀ (hilbertSchmidtNorm_nonneg _) hnorm 2
+  -- On the kernel, `A† A - 1` acts as `-1`, so it does not shrink the kernel.
+  rw [hilbertSchmidtNorm_eq_frobenius]
+  refine LinearMap.finrank_le_sq_frobenius_of_forall_norm_le _ fun x hx ↦ ?_
+  have hx : A x = 0 := LinearMap.mem_ker.mp hx
+  simp [hx]
 
 /-- The dimension lost when mapping a subspace is at most the squared Hilbert–Schmidt Gram
 defect of the ambient map. -/

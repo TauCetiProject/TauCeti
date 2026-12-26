@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PiTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.LinearAlgebra.PiTensorProduct.Assoc
+public import TauCeti.LinearAlgebra.PiTensorProduct.BaseChange
 public import TauCeti.LinearAlgebra.PiTensorProduct.Option
 public import TauCeti.LinearAlgebra.PiTensorProduct.Sigma
 public import TauCeti.RingTheory.PiTensorProduct.FiberwiseMul
@@ -46,7 +47,9 @@ precomposition on functions on `ι → κ`.
 A finite tensor product of commutative algebras commutes with base change: for a commutative
 `R`-algebra `T`, `T ⊗[R] ⨂[R] i, A i ≃ₐ[T] ⨂[T] i, T ⊗[R] A i`
 (`PiTensorProduct.baseChangeAlgEquiv`), compatibly with permutations of the factors of a tensor
-power. Its inverse is built from the coproduct property `PiTensorProduct.productMap`.
+power. Its underlying linear equivalence is the base change `PiTensorProduct.baseChangeEquiv` of
+modules (`PiTensorProduct.baseChangeAlgEquiv_toLinearEquiv`). Its inverse is built from the
+coproduct property `PiTensorProduct.productMap`.
 -/
 
 public section
@@ -615,6 +618,15 @@ theorem baseChangeAlgEquiv_tmul_tprod (t : T) (a : ∀ i, A i) :
   rw [baseChangeAlgEquiv, AlgEquiv.ofAlgHom_apply, Algebra.TensorProduct.lift_tmul,
     productMap_tprod, Algebra.ofId_apply, ← Algebra.smul_def, tprod_eq_prod_singleAlgHom (R := T)]
   rfl
+
+/-- The underlying linear equivalence of the base change of algebras is the base change
+`PiTensorProduct.baseChangeEquiv` of modules. -/
+@[simp]
+theorem baseChangeAlgEquiv_toLinearEquiv :
+    (baseChangeAlgEquiv T A).toLinearEquiv = baseChangeEquiv R T A := by
+  refine LinearEquiv.toLinearMap_injective ?_
+  ext a
+  simp
 
 /-- `PiTensorProduct.baseChangeAlgEquiv` sends `1 ⊗ a`, for `a` in the slot `i`, to `1 ⊗ a` in
 the slot `i`. It is a pre-simp lemma since `singleAlgHom_apply` would otherwise rewrite the factor

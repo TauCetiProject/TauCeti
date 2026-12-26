@@ -38,6 +38,13 @@ vector, and so on every trivial representation, `z` acts by a scalar `scalar z`
 `scalar` is an `A`-algebra homomorphism `Z(G, A) → A`. For a trivial group the smooth centre is
 `A` (`TauCeti.SmoothCenter.algEquivOfSubsingleton`).
 
+Conversely, let `𝒦` be a family of open subgroups such that every open subgroup contains a member
+of `𝒦`, and let `e_K ∈ A[G ⧸ K]`, `K ∈ 𝒦`, be compatible: for `K' ≤ K` in `𝒦` and `g` such that
+`K'` fixes the coset `gK`, the map `A[G ⧸ K'] → A[G ⧸ K]`, `xK' ↦ xgK`, sends `e_{K'}` to `g e_K`.
+Acting on a vector `v` fixed by `K ∈ 𝒦` as the image of `e_K` under `g K ↦ ρ g v` defines an
+element of `Z(G, A)` (`TauCeti.SmoothCenter.ofCosetFamily`,
+`TauCeti.SmoothCenter.ofCosetFamily_app_apply`).
+
 A central element `c` of the group algebra `A[G]` acts on every smooth representation by an
 intertwining map `v ↦ c • v`, and these maps commute with every morphism. This gives an
 `A`-algebra homomorphism `TauCeti.SmoothCenter.ofCenter` from the centre of `A[G]` to `Z(G, A)`;
@@ -52,6 +59,8 @@ for a discrete group it is an isomorphism (`TauCeti.RepresentationTheory.Smooth.
 * `TauCeti.SmoothCenter.algEquivOfSubsingleton`: for a trivial group, `A ≃ₐ[A] Z(G, A)`.
 * `TauCeti.SmoothCenter.ofCenter`: the `A`-algebra homomorphism from the centre of `A[G]` to the
   smooth centre.
+* `TauCeti.SmoothCenter.ofCosetFamily`: the element of the smooth centre given by a compatible
+  family of coset elements.
 
 ## References
 
@@ -302,6 +311,130 @@ noncomputable def algEquivOfSubsingleton [Subsingleton G] : A ≃ₐ[A] SmoothCe
   (rfl)
 
 end Generators
+
+section OfCosetFamily
+
+/-! ### Central elements from compatible coset elements
+
+Let `𝒦` be a family of open subgroups such that every open subgroup contains a member of `𝒦`, and
+let `e_K ∈ A[G ⧸ K]` for `K ∈ 𝒦` be compatible: for `K' ≤ K` in `𝒦` and `g ∈ G` such that `K'`
+fixes the coset `gK`, the map `A[G ⧸ K'] → A[G ⧸ K]`, `xK' ↦ xgK`, sends `e_{K'}` to `g e_K`.
+Acting on a vector `v` fixed by `K ∈ 𝒦` as the image of `e_K` under `A[G ⧸ K] → V`, `xK ↦ x v`,
+is then an element of the smooth centre (`TauCeti.SmoothCenter.ofCosetFamily`). -/
+
+variable [SeparatelyContinuousMul G] {𝒦 : Set (OpenSubgroup G)}
+  (hcof : ∀ U : OpenSubgroup G, ∃ K ∈ 𝒦, K ≤ U)
+include hcof
+
+omit [SeparatelyContinuousMul G] in
+/-- Every vector of a smooth representation is fixed by a level in `𝒦`. -/
+private lemma exists_mem_le_stabilizer (V : SmoothRep.{max u v} A G) (v : V.obj) :
+    ∃ K ∈ 𝒦, (K : Subgroup G) ≤ V.obj.ρ.stabilizer v :=
+  hcof ⟨_, IsSmooth.isOpen_stabilizer v⟩
+
+variable (e : ∀ K ∈ 𝒦, MonoidAlgebra A (G ⧸ (K : Subgroup G)))
+
+/-- The action of a family of coset elements `e` on a vector `v`, through a chosen level `K ∈ 𝒦`
+fixing `v`: the image of `e_K` under `A[G ⧸ K] → V`, `xK ↦ x v`. -/
+private noncomputable def cosetFamilyFun (V : SmoothRep.{max u v} A G) (v : V.obj) : V.obj :=
+  V.obj.ρ.cosetLift _ v (exists_mem_le_stabilizer hcof V v).choose_spec.2
+    (e _ (exists_mem_le_stabilizer hcof V v).choose_spec.1)
+
+variable (he : ∀ K (hK : K ∈ 𝒦) K' (hK' : K' ∈ 𝒦), K' ≤ K → ∀ (g : G)
+  (hg : (K' : Subgroup G) ≤ (ofMulAction A G (G ⧸ (K : Subgroup G))).stabilizer
+    (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1)),
+  (ofMulAction A G (G ⧸ (K : Subgroup G))).cosetLift _ _ hg (e K' hK') =
+    ofMulAction A G (G ⧸ (K : Subgroup G)) g (e K hK))
+include he
+
+/-- **The action of a compatible family on a translate of a vector fixed by a level**: for
+`K ∈ 𝒦` and an intertwining map `ψ : A[G ⧸ K] → V`, the action of `e` on `ψ (gK)` is
+`g ψ(e_K)`. Every other property of the action follows from this. -/
+private lemma cosetFamilyFun_apply (V : SmoothRep.{max u v} A G) {K : OpenSubgroup G}
+    (hK : K ∈ 𝒦) (ψ : IntertwiningMap (ofMulAction A G (G ⧸ (K : Subgroup G))) V.obj.ρ) (g : G) :
+    cosetFamilyFun hcof e V (ψ (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1)) =
+      V.obj.ρ g (ψ (e K hK)) := by
+  set w := ψ (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1)
+  obtain ⟨hK₀, h₀⟩ := (exists_mem_le_stabilizer hcof V w).choose_spec
+  set K₀ := (exists_mem_le_stabilizer hcof V w).choose
+  -- A level `K₁ ∈ 𝒦` below `K₀`, `K` and the stabilizer of the coset `gK`.
+  obtain ⟨K₁, hK₁, h₁⟩ := hcof (K₀ ⊓ K ⊓
+    ⟨(ofMulAction A G (G ⧸ (K : Subgroup G))).stabilizer
+      (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1), IsSmooth.isOpen_stabilizer _⟩)
+  have h₁₀ : K₁ ≤ K₀ := fun x hx ↦ (h₁ hx).left.left
+  have h₁K : K₁ ≤ K := fun x hx ↦ (h₁ hx).left.right
+  have h₁₀' : (K₁ : Subgroup G) ≤ (ofMulAction A G (G ⧸ (K₀ : Subgroup G))).stabilizer
+      (MonoidAlgebra.single ((1 : G) : G ⧸ (K₀ : Subgroup G)) 1) :=
+    fun x hx ↦ le_stabilizer_ofMulAction_single_one A _ (h₁₀ hx)
+  have h₁g : (K₁ : Subgroup G) ≤ (ofMulAction A G (G ⧸ (K : Subgroup G))).stabilizer
+      (MonoidAlgebra.single (g : G ⧸ (K : Subgroup G)) 1) :=
+    fun x hx ↦ (h₁ hx).right
+  -- The two factorizations of the intertwining map `A[G ⧸ K₁] → V` sending `K₁` to `w`.
+  have hφ : (V.obj.ρ.cosetLift _ w h₀).comp
+      ((ofMulAction A G (G ⧸ (K₀ : Subgroup G))).cosetLift _ _ h₁₀') =
+      ψ.comp ((ofMulAction A G (G ⧸ (K : Subgroup G))).cosetLift _ _ h₁g) := by
+    ext1
+    simp [w]
+  calc cosetFamilyFun hcof e V w
+      = V.obj.ρ.cosetLift _ w h₀ (e K₀ hK₀) := rfl
+    _ = ψ ((ofMulAction A G (G ⧸ (K : Subgroup G))).cosetLift _ _ h₁g (e K₁ hK₁)) := by
+      have hT := he K₀ hK₀ K₁ hK₁ h₁₀ 1 h₁₀'
+      rw [map_one, one_apply_eq_self] at hT
+      rw [← hT]
+      exact congr($hφ _)
+    _ = V.obj.ρ g (ψ (e K hK)) := by
+      rw [he K hK K₁ hK₁ h₁K g h₁g, IntertwiningMap.isIntertwining]
+
+/-- The action of a compatible family on a vector `v` fixed by any level `K ∈ 𝒦` is the image of
+`e_K` under `A[G ⧸ K] → V`, `xK ↦ x v`. -/
+private lemma cosetFamilyFun_eq (V : SmoothRep.{max u v} A G) {K : OpenSubgroup G} (hK : K ∈ 𝒦)
+    {v : V.obj} (hv : (K : Subgroup G) ≤ V.obj.ρ.stabilizer v) :
+    cosetFamilyFun hcof e V v = V.obj.ρ.cosetLift _ v hv (e K hK) := by
+  simpa using cosetFamilyFun_apply hcof e he V hK (V.obj.ρ.cosetLift _ v hv) 1
+
+/-- The action of a compatible family on a smooth representation, an intertwining endomorphism. -/
+private noncomputable def cosetFamilyHom (V : SmoothRep.{max u v} A G) :
+    IntertwiningMap V.obj.ρ V.obj.ρ where
+  toFun := cosetFamilyFun hcof e V
+  map_add' v w := by
+    obtain ⟨K, hK, hKvw⟩ := hcof (⟨_, IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) v⟩ ⊓
+      ⟨_, IsSmooth.isOpen_stabilizer (ρ := V.obj.ρ) w⟩)
+    have hv : (K : Subgroup G) ≤ V.obj.ρ.stabilizer v := fun x hx ↦ (hKvw hx).left
+    have hw : (K : Subgroup G) ≤ V.obj.ρ.stabilizer w := fun x hx ↦ (hKvw hx).right
+    simpa [cosetFamilyFun_eq hcof e he V hK hv, cosetFamilyFun_eq hcof e he V hK hw]
+      using cosetFamilyFun_apply hcof e he V hK
+        (V.obj.ρ.cosetLift _ v hv + V.obj.ρ.cosetLift _ w hw) 1
+  map_smul' a v := by
+    obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
+    simpa [cosetFamilyFun_eq hcof e he V hK hv]
+      using cosetFamilyFun_apply hcof e he V hK (a • V.obj.ρ.cosetLift _ v hv) 1
+  isIntertwining' g := LinearMap.ext fun v ↦ by
+    obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
+    simpa [cosetFamilyFun_eq hcof e he V hK hv]
+      using cosetFamilyFun_apply hcof e he V hK (V.obj.ρ.cosetLift _ v hv) g
+
+/-- **The element of the smooth centre given by compatible coset elements**: for a family `𝒦` of
+open subgroups such that every open subgroup contains a member of `𝒦`, and elements
+`e_K ∈ A[G ⧸ K]` compatible across the levels and with translation, the element of `Z(G, A)`
+acting on a vector `v` fixed by `K ∈ 𝒦` as the image of `e_K` under `A[G ⧸ K] → V`, `xK ↦ x v`
+(`TauCeti.SmoothCenter.ofCosetFamily_app_apply`). -/
+noncomputable def ofCosetFamily : SmoothCenter.{max u v} A G :=
+  .of
+    { app V := ObjectProperty.homMk (Rep.ofHom (cosetFamilyHom hcof e he V))
+      naturality V W f := by
+        ext v
+        obtain ⟨K, hK, hv⟩ := exists_mem_le_stabilizer hcof V v
+        have := cosetFamilyFun_apply hcof e he W hK (f.hom.hom.comp (V.obj.ρ.cosetLift _ v hv)) 1
+        simpa [cosetFamilyHom, cosetFamilyFun_eq hcof e he V hK hv] using this }
+
+/-- On a vector `v` fixed by a level `K ∈ 𝒦`, the element of the smooth centre given by a
+compatible family `e` acts as the image of `e_K` under `A[G ⧸ K] → V`, `xK ↦ x v`. -/
+lemma ofCosetFamily_app_apply (V : SmoothRep.{max u v} A G) {K : OpenSubgroup G} (hK : K ∈ 𝒦)
+    {v : V.obj} (hv : (K : Subgroup G) ≤ V.obj.ρ.stabilizer v) :
+    ((ofCosetFamily hcof e he).app V).hom.hom v = V.obj.ρ.cosetLift _ v hv (e K hK) :=
+  cosetFamilyFun_eq hcof e he V hK hv
+
+end OfCosetFamily
 
 section Compact
 

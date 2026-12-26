@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.CoefficientInvertibility
-public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant
+public import TauCeti.AlgebraicGeometry.Sites.Etale.LocallyConstant.Basic
 public import TauCeti.AlgebraicGeometry.Sites.Etale.MultiplicativeGroup
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
 

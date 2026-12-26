@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Module.Dual
+public import Mathlib.Analysis.Normed.Module.WeakDual
+import Mathlib.Topology.Algebra.Equicontinuity
+import Mathlib.Topology.MetricSpace.Equicontinuity
+import TauCeti.Analysis.LocallyConvex.IsWeak
 import TauCeti.LinearAlgebra.Dual.Lemmas
 
 /-!
@@ -30,7 +33,21 @@ In addition, the polar of any neighborhood of zero in a topological module over 
 normed field is von Neumann bounded in the strong dual
 (`StrongDual.isVonNBounded_polar`), extending `NormedSpace.isBounded_polar_of_mem_nhds_zero`
 beyond normed spaces: every bounded subset of the primal space is absorbed by the
-neighborhood, so functionals in the polar are uniformly bounded on it.
+neighborhood, so functionals in the polar are uniformly bounded on it. Dually, the polar of an
+absorbent set is von Neumann bounded for any weak topology
+(`LinearMap.IsWeak.isVonNBounded_flip_polar`), in particular in the weak-star dual
+(`Absorbent.isVonNBounded_weakDual_polar`).
+
+The polars of neighborhoods of zero are exactly the equicontinuous sets of continuous linear
+functionals, up to taking subsets (`StrongDual.equicontinuous_iff_exists_range_subset_polar`). The
+two directions are `StrongDual.exists_mem_nhds_range_subset_polar`, which needs only equicontinuity
+at `0` and no compatibility of the topology with the linear structure, and
+`StrongDual.equicontinuous_of_range_subset_polar`. Consequently an equicontinuous family is bounded
+in the strong dual (`StrongDual.isVonNBounded_range_of_equicontinuousAt`).
+
+## References
+
+* H. H. Schaefer, M. P. Wolff, *Topological Vector Spaces*, Chapter III, §4 (equicontinuous sets).
 -/
 
 public section
@@ -96,7 +113,103 @@ theorem isVonNBounded_polar {U : Set E} (hU : U ∈ 𝓝 (0 : E)) :
 
 end Bounded
 
+section Equicontinuous
+
+open Set
+
+variable {𝕜 E ι : Type*}
+
+/-- A family of continuous linear functionals that is equicontinuous at zero lies in the polar of
+some neighbourhood of zero. -/
+theorem exists_mem_nhds_range_subset_polar [NormedField 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+    [TopologicalSpace E] {f : ι → StrongDual 𝕜 E} (hf : EquicontinuousAt ((↑) ∘ f) 0) :
+    ∃ U ∈ 𝓝 (0 : E), range f ⊆ polar 𝕜 U := by
+  refine ⟨_, Metric.equicontinuousAt_iff_right.1 hf 1 one_pos, ?_⟩
+  rintro _ ⟨i, rfl⟩
+  -- `StrongDual.mem_polar_iff` needs a nontrivially normed field; over a normed field use the
+  -- pairing form of `StrongDual.polar`.
+  refine ((topDualPairing 𝕜 E).flip.polar_mem_iff _ _).2 fun x hx ↦ ?_
+  simpa only [LinearMap.flip_apply, topDualPairing_apply, Function.comp_apply, map_zero,
+    dist_zero_left] using (hx i).le
+
+/-- A family of continuous linear functionals lying in the polar of a neighbourhood of zero is
+equicontinuous. -/
+theorem equicontinuous_of_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {f : ι → StrongDual 𝕜 E} {U : Set E} (hU : U ∈ 𝓝 (0 : E)) (hf : range f ⊆ polar 𝕜 U) :
+    Equicontinuous ((↑) ∘ f) := by
+  refine equicontinuous_of_equicontinuousAt_zero f <| Metric.equicontinuousAt_iff_right.2
+    fun ε hε ↦ ?_
+  -- On `c • U` with `‖c‖ < ε`, every `f i` has norm at most `‖c‖ < ε`.
+  obtain ⟨c, hc0, hcε⟩ := NormedField.exists_norm_lt 𝕜 hε
+  filter_upwards [(set_smul_mem_nhds_zero_iff (norm_pos_iff.1 hc0)).2 hU]
+  rintro _ ⟨u, hu, rfl⟩ i
+  have hfu : ‖f i u‖ ≤ 1 := (mem_polar_iff 𝕜 U).1 (hf ⟨i, rfl⟩) u hu
+  rw [Function.comp_apply, map_zero, dist_zero_left, map_smul, smul_eq_mul, norm_mul]
+  exact (mul_le_of_le_one_right (norm_nonneg c) hfu).trans_lt hcε
+
+/-- A family of continuous linear functionals on a topological vector space is equicontinuous if
+and only if it lies in the polar of some neighbourhood of zero. -/
+theorem equicontinuous_iff_exists_range_subset_polar [NontriviallyNormedField 𝕜] [AddCommGroup E]
+    [Module 𝕜 E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousConstSMul 𝕜 E]
+    {f : ι → StrongDual 𝕜 E} :
+    Equicontinuous ((↑) ∘ f) ↔ ∃ U ∈ 𝓝 (0 : E), range f ⊆ polar 𝕜 U :=
+  ⟨fun hf ↦ exists_mem_nhds_range_subset_polar (hf 0), fun ⟨_, hU, hf⟩ ↦
+    equicontinuous_of_range_subset_polar hU hf⟩
+
+/-- A family of continuous linear functionals that is equicontinuous at zero, in particular an
+equicontinuous family, is bounded in the strong dual. -/
+theorem isVonNBounded_range_of_equicontinuousAt [NormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+    [TopologicalSpace E] {f : ι → StrongDual 𝕜 E} (hf : EquicontinuousAt ((↑) ∘ f) 0) :
+    Bornology.IsVonNBounded 𝕜 (range f) :=
+  let ⟨_, hU, hfU⟩ := exists_mem_nhds_range_subset_polar hf
+  (isVonNBounded_polar hU).subset hfU
+
+end Equicontinuous
+
 end StrongDual
+
+namespace LinearMap.IsWeak
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace E] (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [hB : B.IsWeak]
+
+include hB in
+/-- For a weak topology `σ(E, F)`, the polar in `E` of an absorbent subset `s` of `F` is von
+Neumann bounded: if `y ∈ c • s`, then `‖B x y‖ ≤ ‖c‖` for every `x` in the polar. -/
+theorem isVonNBounded_flip_polar {s : Set F} (hs : Absorbent 𝕜 s) :
+    Bornology.IsVonNBounded 𝕜 (B.flip.polar s) := by
+  rw [isVonNBounded_iff B]
+  intro y
+  obtain ⟨c, hc⟩ := (hs y).eventually.exists
+  obtain ⟨t, ht, rfl⟩ := hc (Set.mem_singleton y)
+  refine ⟨‖c‖, ?_⟩
+  rintro _ ⟨x, hx, rfl⟩
+  rw [LinearMap.polar_mem_iff] at hx
+  have hxt := hx t ht
+  rw [LinearMap.flip_apply] at hxt
+  simp only [map_smul, smul_eq_mul, norm_mul]
+  exact mul_le_of_le_one_right (norm_nonneg c) hxt
+
+end LinearMap.IsWeak
+
+section WeakDual
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [AddCommGroup E] [Module 𝕜 E]
+  [TopologicalSpace E]
+
+/-- The weak-star polar of an absorbent set is von Neumann bounded
+(`LinearMap.IsWeak.isVonNBounded_flip_polar` for the pairing `WeakDual.pairing 𝕜 E`). -/
+theorem Absorbent.isVonNBounded_weakDual_polar {s : Set E} (hs : Absorbent 𝕜 s) :
+    Bornology.IsVonNBounded 𝕜 (WeakDual.polar 𝕜 s) := by
+  have h : WeakDual.polar 𝕜 s = (WeakDual.pairing 𝕜 E).flip.polar s := by
+    ext f
+    simp only [WeakDual.polar_def, Set.mem_ofPred_eq, LinearMap.polar_mem_iff,
+      LinearMap.flip_apply, WeakDual.pairing_apply_apply]
+  rw [h]
+  exact LinearMap.IsWeak.isVonNBounded_flip_polar (WeakDual.pairing 𝕜 E) hs
+
+end WeakDual
 
 namespace StrongDual
 

@@ -74,6 +74,16 @@ theorem IsLink.toSimpleGraph_adj {x y : V} {e : E} (h : G.IsLink e x y)
     (hxy : x ≠ y) : G.toSimpleGraph.Adj ⟨x, h.left_mem⟩ ⟨y, h.right_mem⟩ :=
   ⟨fun heq ↦ hxy (Subtype.mk.inj heq), h.adj⟩
 
+/-- The neighbours of an actual vertex `x` in the underlying simple graph, viewed in `V`, are the
+vertices other than `x` adjacent to `x` in `G`. A loop at `x` contributes no neighbour. -/
+theorem image_val_neighborSet_toSimpleGraph (x : V(G)) :
+    Subtype.val '' G.toSimpleGraph.neighborSet x = {y : V | y ≠ x ∧ G.Adj x y} := by
+  rw [← Subtype.coe_image_of_subset (s := V(G)) (t := {y : V | y ≠ x ∧ G.Adj x y})
+    fun _ hy ↦ hy.2.right_mem]
+  congr 1
+  ext y
+  simp [toSimpleGraph_adj, Subtype.ext_iff, ne_comm]
+
 private theorem edgeEnds_mem_toSimpleGraph_edgeSet [G.Simple] (e : G.edgeSet) :
     G.edgeEnds e ∈ G.toSimpleGraph.edgeSet := by
   rw [← Sym2.mk_fst_out_snd_out (G.edgeEnds e), SimpleGraph.mem_edgeSet,

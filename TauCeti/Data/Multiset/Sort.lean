@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Multiset.Defs
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Data.List.Pairwise
 
 /-!
 # Sorting multisets
 
 A list is the sorted form of a multiset exactly when it is sorted and has that multiset as its
 underlying multiset (`Multiset.eq_sort_iff`). This is how a stored list of numbers is checked
-against the sorting of a multiset of computed values.
+against the sorting of a multiset of computed values. For instance, `n` copies of one element are
+sorted as the constant list (`Multiset.sort_replicate`).
 
 If every element of a multiset `s` precedes every element of a multiset `t`, then sorting `s + t`
 lists the sorted elements of `s` followed by the sorted elements of `t` (`Multiset.sort_add`).
@@ -54,6 +56,11 @@ theorem eq_sort_iff {l : List α} {s : Multiset α} :
     exact ⟨pairwise_sort _ _, sort_eq _ _⟩
   · rintro ⟨hl, rfl⟩
     rw [coe_sort, List.mergeSort_eq_self r hl]
+
+/-- Sorting `n` copies of one element lists that element `n` times. -/
+@[simp]
+theorem sort_replicate (n : ℕ) (a : α) : (replicate n a).sort r = List.replicate n a :=
+  ((eq_sort_iff r).2 ⟨List.pairwise_replicate_of_refl, coe_replicate n a⟩).symm
 
 /-- Sorting the sum of two multisets, every element of the first related to every element of the
 second, appends the two sorted lists. -/
