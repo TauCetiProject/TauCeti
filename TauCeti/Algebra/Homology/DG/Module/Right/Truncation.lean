@@ -1067,14 +1067,17 @@ theorem cohomologyGrading_truncGE_eq_bot {m p : ℤ} (hp : p < m) :
   (M.truncGE h𝒜 m).isDGRightModule.cohomologyGrading_eq_bot_of_grading_eq_bot
     (truncGE_grading_eq_bot hp)
 
-/-- **In degrees `p ≥ m` the projection onto the quotient truncation is surjective on
-cohomology.** A representative in `M` of a cycle of `τ^{≥ m} M` of degree `p ≥ m` is a cycle,
-since its differential has degree `p + 1 > m` and lies in `truncGEKer`. -/
-theorem exists_cohomologyMap_πTruncGE_eq {m p : ℤ} (hp : m ≤ p)
+/-- **The projection onto the quotient truncation is surjective on cohomology.** A representative
+in `M` of a cycle of `τ^{≥ m} M` of degree `p ≥ m` is a cycle, since its differential has degree
+`p + 1 > m` and lies in `truncGEKer`. In degrees `p < m` the cohomology of `τ^{≥ m} M` vanishes. -/
+theorem exists_cohomologyMap_πTruncGE_eq {m p : ℤ}
     {x : (M.truncGE h𝒜 m).isDGRightModule.Cohomology}
     (hx : x ∈ (M.truncGE h𝒜 m).isDGRightModule.cohomologyGrading p) :
     ∃ y ∈ M.isDGRightModule.cohomologyGrading p,
       DGRightModuleHom.cohomologyMap (M.πTruncGE h𝒜 m) y = x := by
+  obtain hp | hp := lt_or_ge p m
+  · rw [cohomologyGrading_truncGE_eq_bot hp, Submodule.mem_bot] at hx
+    exact ⟨0, zero_mem _, by rw [hx, map_zero]⟩
   obtain ⟨z, hz, rfl⟩ := (M.truncGE h𝒜 m).isDGRightModule.mem_cohomologyGrading.1 hx
   obtain ⟨w, hw, hwz⟩ := mem_truncGE_grading_iff.1 hz
   have hdw : M.differential w = 0 := by
