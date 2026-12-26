@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.OneDimensional.EssentialBoundary
 public import TauCeti.Analysis.BoundedVariation.ReducedBoundary.Basic
+import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.ReducedBoundary.LowDimension
+import TauCeti.Geometry.Euclidean.Volume.Measure
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
 
 /-!
 # The perimeter measure on the line
@@ -33,6 +37,11 @@ zero-dimensional Hausdorff measure on it, the case `n = 1` of De Giorgi's theore
 * `TauCeti.Real.variationMeasure_singleton_eq_one`: a point of `∂ᵉs ∩ Ω` is a unit atom of the
   perimeter measure.
 * `TauCeti.Real.variationMeasure_eq_count_restrict`: `|Dχ_s|` is counting measure on `∂ᵉs ∩ Ω`.
+* `TauCeti.Real.finite_reducedBoundary`: a set of finite perimeter has finitely many reduced
+  boundary points.
+* `TauCeti.Real.integral_deriv_mul_indicator_eq_finsum`: the Gauss–Green formula on the line,
+  `∫_s φ' = ∑_{x ∈ ∂*s} φ x ν_s x`, a finite sum. It is the one-dimensional formula that line
+  sections of sets of finite perimeter in higher dimensions satisfy.
 
 ## References
 
@@ -43,7 +52,7 @@ zero-dimensional Hausdorff measure on it, the case `n = 1` of De Giorgi's theore
 public section
 
 open Filter Set MeasureTheory Metric TopologicalSpace
-open scoped Topology ENNReal
+open scoped Topology ENNReal RealInnerProductSpace
 
 namespace TauCeti.Real
 
@@ -82,5 +91,55 @@ theorem variationMeasure_eq_count_restrict (hs : NullMeasurableSet s (volume.res
       Measure.count.restrict (((↑) : Ω → ℝ) ⁻¹' essentialBoundary volume s) := by
   rw [variationMeasure_eq_smul_count_restrict_of_finrank_eq_one (Module.finrank_self ℝ) hs hfin,
     Measure.addHaarScalarFactor_self, one_smul]
+
+/-- **A set of finite perimeter on the line has finitely many reduced boundary points.** For a
+null-measurable `s ⊆ ℝ` of finite perimeter, the reduced boundary `∂*s = ∂ᵉs` is finite. -/
+theorem finite_reducedBoundary (hs : NullMeasurableSet s) (hP : perimeter volume ⊤ s ≠ ∞) :
+    (reducedBoundary volume ⊤ s).Finite := by
+  rw [reducedBoundary_eq_essentialBoundary_inter_of_finrank_le_one (by simp)
+    (by simpa using hs) fun _ _ _ ↦ ⟨⊤, by simp, hP⟩]
+  exact finite_essentialBoundary_inter_of_perimeter_ne_top hs hP
+
+/-- **The Gauss–Green formula on the line.** For a null-measurable `s ⊆ ℝ` of finite perimeter
+and a compactly supported `C¹` function `φ`, the integral of `φ'` over `s` is the finite sum
+`∑_{x ∈ ∂*s} φ x ν_s x` over the reduced boundary, where the outer normal `ν_s x` is `1` or `-1`
+(`TauCeti.norm_outerNormal`). -/
+theorem integral_deriv_mul_indicator_eq_finsum (hs : NullMeasurableSet s)
+    (hP : perimeter volume ⊤ s ≠ ∞) {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ)
+    (hc : HasCompactSupport φ) :
+    ∫ x, deriv φ x * s.indicator 1 x =
+      ∑ᶠ x ∈ reducedBoundary volume ⊤ s, φ x * outerNormal volume ⊤ s x := by
+  have hfin : ∀ K, IsCompact K → K ⊆ (⊤ : Opens ℝ) → ∃ U : Opens ℝ, K ⊆ (U : Set ℝ) ∧
+      totalVariationOn volume U (s.indicator 1) ≠ ∞ :=
+    fun _ _ _ ↦ ⟨⊤, by simp, by rwa [← perimeter_def]⟩
+  have hu : LocallyIntegrableOn (s.indicator (1 : ℝ → ℝ)) (⊤ : Opens ℝ) volume :=
+    (LocallyIntegrable.indicator₀ (locallyIntegrable_const 1) hs).locallyIntegrableOn _
+  have hF := finite_reducedBoundary hs hP
+  have hemb : MeasurableEmbedding ((↑) : (⊤ : Opens ℝ) → ℝ) :=
+    MeasurableEmbedding.subtypeVal (⊤ : Opens ℝ).isOpen.measurableSet
+  have htr (x : ℝ) : LinearMap.trace ℝ ℝ (fderiv ℝ φ x : ℝ →ₗ[ℝ] ℝ) = deriv φ x := by
+    rw [← toSpanSingleton_deriv]
+    have h : ((ContinuousLinearMap.toSpanSingleton ℝ (deriv φ x) : ℝ →L[ℝ] ℝ) : ℝ →ₗ[ℝ] ℝ) =
+        (LinearMap.id : ℝ →ₗ[ℝ] ℝ).smulRight (deriv φ x) := by
+      ext; simp
+    rw [h, LinearMap.trace_smulRight, LinearMap.id_apply]
+  have hgg := integral_trace_fderiv_mul_indicator_eq_integral_inner_outerNormal hu hfin hφ hc
+    (by simp)
+  simp_rw [htr] at hgg
+  rw [hgg, variationMeasure_eq_comap_restrict_reducedBoundary,
+    ← hemb.integral_map (g := fun x => ⟪φ x, outerNormal volume ⊤ s x⟫), hemb.map_comap,
+    Subtype.range_coe, Measure.restrict_restrict (⊤ : Opens ℝ).isOpen.measurableSet,
+    inter_eq_right.2 reducedBoundary_subset, ← hF.coe_toFinset, setIntegral_finset,
+    finsum_mem_coe_finset]
+  · refine Finset.sum_congr rfl fun x _ ↦ ?_
+    simp [Measure.real, mul_comm]
+  · obtain ⟨C, hC⟩ := hφ.continuous.bounded_above_of_compact_support hc
+    refine Measure.integrableOn_of_bounded (M := C) ?_
+      (hφ.continuous.measurable.inner measurable_outerNormal).aestronglyMeasurable ?_
+    · simpa [euclideanHausdorffMeasure_zero_apply] using hF.encard_lt_top.ne
+    · refine (ae_restrict_mem (by simpa using hF.measurableSet)).mono fun x hx ↦ ?_
+      refine (norm_inner_le_norm _ _).trans ?_
+      rw [norm_outerNormal (hF.mem_toFinset.1 hx), mul_one]
+      exact hC x
 
 end TauCeti.Real
