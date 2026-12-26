@@ -7,8 +7,8 @@ module
 
 import TauCeti.Data.Matrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.LinearAlgebra.Matrix.Defs
-import TauCeti.LinearAlgebra.Matrix.IdealEntries
+import TauCeti.LinearAlgebra.Matrix.ScalarFactorLift
+import TauCeti.RingTheory.PowerSeries.Jacobson
 public import TauCeti.RingTheory.PowerSeries.Jet.Rescale
 public import TauCeti.RingTheory.PowerSeries.Matrix.Basic
 
@@ -186,25 +186,11 @@ theorem exists_mul_eq_X_pow_smul_one_of_map_jet_eq
     have hij := jet_eq_jet_iff.mp (congrArg (fun M ↦ M i j) h) d hd
     rw [Matrix.map_apply, hij]
     by_cases he : i = j <;> simp [Matrix.one_apply, he, smul_eq_mul])
-  let := Fintype.ofFinite m
   obtain ⟨C, hC⟩ := matrix_map_jet_eq_iff.mp h
-  have hu : IsUnit (1 + (X ^ (N - d) : R⟦X⟧) • C) := by
-    rw [isUnit_matrix_iff_isUnit_map_constantCoeff, ← RingHom.mapMatrix_apply, map_add,
-      map_one, RingHom.mapMatrix_apply, Matrix.map_smul' _ _ _ (map_mul constantCoeff)]
-    simp [zero_pow (Nat.sub_pos_of_lt hd).ne']
-  obtain ⟨U, hU⟩ := hu
-  let D := B * (↑U⁻¹ : Matrix m m R⟦X⟧)
-  refine ⟨D, ?_, matrix_map_jet_eq_iff.mpr ⟨-(D * C), ?_⟩⟩
-  · have hN : (X ^ N : R⟦X⟧) = X ^ d * X ^ (N - d) := by
-      rw [← pow_add, Nat.add_sub_of_le hd.le]
-    have hAB : A * B = (X ^ d : R⟦X⟧) • U.val := by
-      rw [hU, smul_add, ← mul_smul, ← hN]
-      exact sub_eq_iff_eq_add'.mp hC
-    dsimp only [D]
-    rw [← Matrix.mul_assoc, hAB, Matrix.smul_mul, Units.mul_inv]
-  · have hDU : D * U.val = B := by simp only [D, Matrix.mul_assoc, Units.inv_mul, Matrix.mul_one]
-    rw [hU, Matrix.mul_add, Matrix.mul_one, Matrix.mul_smul] at hDU
-    rw [← hDU, sub_add_cancel_left, smul_neg]
+  have hX : (X : R⟦X⟧) ∈ Ring.jacobson R⟦X⟧ := by simp [mem_jacobson_iff]
+  obtain ⟨D, hD, hDB⟩ := Matrix.exists_mul_eq_pow_smul_one_of_mem_jacobson hX hd
+    (sub_eq_iff_eq_add'.mp hC)
+  exact ⟨D, hD, matrix_map_jet_eq_iff.mpr hDB⟩
 
 /-- The equation `A * B = X ^ d • 1` has a solution if and only if it has one
 modulo `X ^ N`, for any single `N > d`. -/
