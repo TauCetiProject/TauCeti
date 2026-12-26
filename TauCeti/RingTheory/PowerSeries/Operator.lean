@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Basic
+import Mathlib.RingTheory.PowerSeries.Inverse
 
 /-!
 # Power series of operators
@@ -24,6 +25,8 @@ operator is invertible as soon as its constant term is, by `PowerSeries.isUnit_i
 
 * `PowerSeries.endEquiv A S`: the ring isomorphism from power series over `Module.End A S` to
   `Module.End A⟦X⟧ S⟦X⟧`.
+* `PowerSeries.algHomEquiv`: homomorphisms `S⟦X⟧ → T⟦X⟧` of `A⟦X⟧`-algebras are homomorphisms
+  `S → T⟦X⟧` of `A`-algebras.
 * `AlgHom.mapPowerSeries φ`: the change of coefficients along a homomorphism `φ` of `A`-algebras, as
   a homomorphism of `A⟦X⟧`-algebras.
 
@@ -34,6 +37,8 @@ operator is invertible as soon as its constant term is, by `PowerSeries.isUnit_i
 * `PowerSeries.coeff_endEquiv_apply`, `PowerSeries.coeff_endEquiv_apply_C`: the formula for the
   action.
 * `PowerSeries.commute_endEquiv`: series with commuting coefficients act by commuting operators.
+* `PowerSeries.bijective_iff_bijective_constantCoeff_apply_C`: an `A⟦X⟧`-linear endomorphism of
+  `S⟦X⟧` is bijective if and only if it is bijective modulo `X`.
 -/
 
 public section
@@ -72,9 +77,10 @@ theorem linearMap_ext_C {f g : S⟦X⟧ →ₗ[A⟦X⟧] T⟦X⟧} (h : ∀ s, f
       simp only [map_add, h, hX, coeff_succ_X_mul, ih]
   exact LinearMap.ext fun φ ↦ PowerSeries.ext fun n ↦ key n φ
 
-/-- The `A⟦X⟧`-linear endomorphism of `S⟦X⟧` given by a power series of operators. -/
-private def endAction (Φ : (Module.End A S)⟦X⟧) : Module.End A⟦X⟧ S⟦X⟧ where
-  toFun f := mk fun n ↦ ∑ p ∈ antidiagonal n, coeff p.1 Φ (coeff p.2 f)
+/-- The `A⟦X⟧`-linear map `S⟦X⟧ → T⟦X⟧` given by a sequence of `A`-linear maps `S → T`, the
+coefficients of its values on the constant series. -/
+private def seqAction (Φ : ℕ → S →ₗ[A] T) : S⟦X⟧ →ₗ[A⟦X⟧] T⟦X⟧ where
+  toFun f := mk fun n ↦ ∑ p ∈ antidiagonal n, Φ p.1 (coeff p.2 f)
   map_add' f g := by
     ext n
     simp [sum_add_distrib]
@@ -88,13 +94,13 @@ private def endAction (Φ : (Module.End A S)⟦X⟧) : Module.End A⟦X⟧ S⟦X
       aesop (add simp [add_left_comm])
 
 @[simp]
-private theorem coeff_endAction (Φ : (Module.End A S)⟦X⟧) (f : S⟦X⟧) (n : ℕ) :
-    coeff n (endAction Φ f) = ∑ p ∈ antidiagonal n, coeff p.1 Φ (coeff p.2 f) :=
-  coeff_mk n fun n ↦ ∑ p ∈ antidiagonal n, coeff p.1 Φ (coeff p.2 f)
+private theorem coeff_seqAction (Φ : ℕ → S →ₗ[A] T) (f : S⟦X⟧) (n : ℕ) :
+    coeff n (seqAction Φ f) = ∑ p ∈ antidiagonal n, Φ p.1 (coeff p.2 f) :=
+  coeff_mk n fun n ↦ ∑ p ∈ antidiagonal n, Φ p.1 (coeff p.2 f)
 
-private theorem coeff_endAction_C (Φ : (Module.End A S)⟦X⟧) (s : S) (n : ℕ) :
-    coeff n (endAction Φ (C s)) = coeff n Φ s := by
-  rw [coeff_endAction, sum_eq_single (n, 0)]
+private theorem coeff_seqAction_C (Φ : ℕ → S →ₗ[A] T) (s : S) (n : ℕ) :
+    coeff n (seqAction Φ (C s)) = Φ n s := by
+  rw [coeff_seqAction, sum_eq_single (n, 0)]
   · simp
   · rintro ⟨i, j⟩ hp hne
     have : j ≠ 0 := by rintro rfl; simp_all
@@ -107,7 +113,7 @@ power series `Φ` of `A`-linear endomorphisms of `S` to the `A⟦X⟧`-linear en
 `∑ sⱼ Xʲ ↦ ∑ₙ (∑_{i + j = n} Φᵢ sⱼ) Xⁿ` of `S⟦X⟧`. The inverse reads off the coefficients of the
 values on the constant series. -/
 def endEquiv : (Module.End A S)⟦X⟧ ≃+* Module.End A⟦X⟧ S⟦X⟧ where
-  toFun := endAction
+  toFun Φ := seqAction fun n ↦ coeff n Φ
   invFun f := mk fun n ↦
     { toFun s := coeff n (f (C s))
       map_add' s t := by simp
@@ -117,28 +123,28 @@ def endEquiv : (Module.End A S)⟦X⟧ ≃+* Module.End A⟦X⟧ S⟦X⟧ where
   left_inv Φ := by
     ext n s
     simp only [coeff_mk]
-    exact coeff_endAction_C Φ s n
+    exact coeff_seqAction_C (fun n ↦ coeff n Φ) s n
   right_inv f := linearMap_ext_C fun s ↦ by
     ext n
-    rw [coeff_endAction_C, coeff_mk, LinearMap.coe_mk, AddHom.coe_mk]
+    rw [coeff_seqAction_C, coeff_mk, LinearMap.coe_mk, AddHom.coe_mk]
   map_mul' Φ Ψ := linearMap_ext_C fun s ↦ by
     ext n
-    simp only [mul_apply_eq_comp, coeff_endAction_C, coeff_endAction Φ, coeff_mul,
+    simp only [mul_apply_eq_comp, coeff_seqAction_C, coeff_seqAction fun n ↦ coeff n Φ, coeff_mul,
       LinearMap.sum_apply]
   map_add' Φ Ψ := linearMap_ext_C fun s ↦ by
     ext n
-    simp only [LinearMap.add_apply, map_add, coeff_endAction_C]
+    simp only [LinearMap.add_apply, map_add, coeff_seqAction_C]
 
 /-- The coefficients of the action of a power series of operators. -/
 theorem coeff_endEquiv_apply (Φ : (Module.End A S)⟦X⟧) (f : S⟦X⟧) (n : ℕ) :
     coeff n (endEquiv A S Φ f) = ∑ p ∈ antidiagonal n, coeff p.1 Φ (coeff p.2 f) :=
-  coeff_endAction Φ f n
+  coeff_seqAction _ f n
 
 /-- On a constant series, a power series of operators acts coefficientwise. -/
 @[simp]
 theorem coeff_endEquiv_apply_C (Φ : (Module.End A S)⟦X⟧) (s : S) (n : ℕ) :
     coeff n (endEquiv A S Φ (C s)) = coeff n Φ s :=
-  coeff_endAction_C Φ s n
+  coeff_seqAction_C _ s n
 
 /-- The coefficients of the series of an operator are read off from its values on constants. -/
 @[simp]
@@ -176,6 +182,60 @@ theorem commute_endEquiv {Φ Ψ : (Module.End A S)⟦X⟧}
   refine Commute.map (PowerSeries.ext fun n ↦ ?_) (endEquiv A S)
   rw [coeff_mul, coeff_mul, ← Nat.sum_antidiagonal_swap]
   exact sum_congr rfl fun p _ ↦ h p.2 p.1
+
+/-- An `A⟦X⟧`-linear endomorphism of `S⟦X⟧` is bijective if and only if it is bijective modulo `X`,
+that is, if `s ↦ constantCoeff (f (C s))` is a bijection of `S`. -/
+theorem bijective_iff_bijective_constantCoeff_apply_C {A S : Type*} [CommSemiring A] [CommRing S]
+    [Algebra A S] {f : Module.End A⟦X⟧ S⟦X⟧} :
+    Function.Bijective f ↔ Function.Bijective fun s ↦ constantCoeff (f (C s)) := by
+  have h : ⇑(constantCoeff ((endEquiv A S).symm f)) = fun s ↦ constantCoeff (f (C s)) :=
+    funext fun s ↦ by simpa using coeff_endEquiv_symm_apply f s 0
+  rw [← Module.End.isUnit_iff, ← MulEquiv.isUnit_map (endEquiv A S).symm,
+    isUnit_iff_constantCoeff, Module.End.isUnit_iff, h]
+
+section AlgHom
+
+/-- The `A⟦X⟧`-linear extension of an algebra homomorphism `S → T⟦X⟧` to `S⟦X⟧`. -/
+private def extendLinear (φ : S →ₐ[A] T⟦X⟧) : S⟦X⟧ →ₗ[A⟦X⟧] T⟦X⟧ :=
+  seqAction fun n ↦ ((coeff n : T⟦X⟧ →ₗ[T] T).restrictScalars A).comp φ.toLinearMap
+
+private theorem extendLinear_C (φ : S →ₐ[A] T⟦X⟧) (s : S) : extendLinear φ (C s) = φ s := by
+  ext n
+  rw [extendLinear, coeff_seqAction_C]
+  rfl
+
+private theorem extendLinear_mul (φ : S →ₐ[A] T⟦X⟧) (f g : S⟦X⟧) :
+    extendLinear φ (f * g) = extendLinear φ f * extendLinear φ g := by
+  -- Both sides are linear in each factor, so it suffices to take constant series.
+  have hC (s : S) (g : S⟦X⟧) : extendLinear φ (C s * g) = φ s * extendLinear φ g :=
+    LinearMap.congr_fun (f := extendLinear φ ∘ₗ LinearMap.mulLeft A⟦X⟧ (C s))
+      (g := LinearMap.mulLeft A⟦X⟧ (φ s) ∘ₗ extendLinear φ)
+      (linearMap_ext_C fun t ↦ by simp [← map_mul, extendLinear_C]) g
+  exact LinearMap.congr_fun (f := extendLinear φ ∘ₗ LinearMap.mulRight A⟦X⟧ g)
+    (g := LinearMap.mulRight A⟦X⟧ (extendLinear φ g) ∘ₗ extendLinear φ)
+    (linearMap_ext_C fun s ↦ by simp [hC, extendLinear_C]) f
+
+/-- **Homomorphisms between power series rings.** Every homomorphism `φ : S → T⟦X⟧` of `A`-algebras
+extends uniquely to a homomorphism `S⟦X⟧ → T⟦X⟧` of `A⟦X⟧`-algebras, `∑ sⱼ Xʲ ↦ ∑ⱼ φ(sⱼ) Xʲ`. No
+continuity is assumed. -/
+def algHomEquiv : (S →ₐ[A] T⟦X⟧) ≃ (S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) where
+  toFun φ := .ofLinearMap (extendLinear φ)
+    (by rw [← map_one C, extendLinear_C, map_one]) (extendLinear_mul φ)
+  invFun f := (f.restrictScalars A).comp (IsScalarTower.toAlgHom A S S⟦X⟧)
+  left_inv φ := AlgHom.ext <| extendLinear_C φ
+  right_inv f := AlgHom.toLinearMap_injective <| linearMap_ext_C <| extendLinear_C _
+
+/-- The extension of `φ` to power series agrees with `φ` on the constant series. -/
+@[simp]
+theorem algHomEquiv_apply_C (φ : S →ₐ[A] T⟦X⟧) (s : S) : algHomEquiv φ (C s) = φ s :=
+  extendLinear_C φ s
+
+/-- The inverse of `PowerSeries.algHomEquiv` restricts a homomorphism to the constant series. -/
+@[simp]
+theorem algHomEquiv_symm_apply (f : S⟦X⟧ →ₐ[A⟦X⟧] T⟦X⟧) (s : S) :
+    algHomEquiv.symm f s = f (C s) := (rfl)
+
+end AlgHom
 
 end PowerSeries
 

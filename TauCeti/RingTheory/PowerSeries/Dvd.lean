@@ -51,6 +51,7 @@ a field it has unit leading coefficient.
 ## Main results
 
 * `PowerSeries.C_dvd_iff_dvd_coeff`: `C r ∣ f ↔ ∀ n, r ∣ coeff n f`.
+* `PowerSeries.X_mul_C_dvd_iff`: `X * C r ∣ f` if and only if `constantCoeff f = 0` and `C r ∣ f`.
 * `PowerSeries.dvd_coeff_mul_of_dvd_constantCoeff`: if `r` divides the constant coefficients of
   `f` and `g`, it divides the coefficients of `f * g` in degrees `0` and `1`.
 * `PowerSeries.C_dvd_iff_map_mk_eq_zero`: `C r` divides `f` if and only if `f` vanishes in
@@ -59,6 +60,8 @@ a field it has unit leading coefficient.
   one of `R`.
 * `PowerSeries.isRegular_C_iff`, `PowerSeries.isRegular_natCast_iff`: over a commutative
   semiring, `C r` and a natural number `n` are regular in `R⟦X⟧` exactly when they are in `R`.
+* `PowerSeries.X_mul_C_mem_nonZeroDivisors_iff`: `X * C r` is a nonzerodivisor of `R⟦X⟧` if and
+  only if `r` is one of `R`.
 * `PowerSeries.associated_X_iff`: `f` is `X` times a unit if and only if `constantCoeff f = 0`
   and `coeff 1 f` is a unit.
 * `PowerSeries.isCoprime_X_iff`: over a commutative ring, `f` is coprime to `X` if and only if
@@ -95,6 +98,16 @@ theorem C_dvd_iff_dvd_coeff (r : R) (f : R⟦X⟧) : C r ∣ f ↔ ∀ n, r ∣ 
   · rw [← coeff_def (s := d) (n := d ()) rfl]
     exact h (d ())
 
+/-- `X * C r` divides `f` if and only if the constant coefficient of `f` vanishes and `C r`
+divides `f`. -/
+theorem X_mul_C_dvd_iff {r : R} {f : R⟦X⟧} : X * C r ∣ f ↔ constantCoeff f = 0 ∧ C r ∣ f := by
+  refine ⟨fun h ↦ ⟨X_dvd_iff.1 (dvd_of_mul_right_dvd h), ?_⟩, fun ⟨h₀, h⟩ ↦ ?_⟩
+  · rw [X_mul] at h
+    exact dvd_of_mul_right_dvd h
+  obtain ⟨g, rfl⟩ := X_dvd_iff.2 h₀
+  refine mul_dvd_mul_left X ((C_dvd_iff_dvd_coeff r g).2 fun n ↦ ?_)
+  simpa [coeff_succ_X_mul] using (C_dvd_iff_dvd_coeff r _).1 h (n + 1)
+
 /-- If `r` divides the constant coefficients of `f` and `g`, it divides the coefficients of
 `f * g` in degrees `0` and `1`. -/
 theorem dvd_coeff_mul_of_dvd_constantCoeff {R : Type*} [CommSemiring R] {r : R} {f g : R⟦X⟧}
@@ -122,6 +135,14 @@ theorem isRegular_C_iff {R : Type*} [CommSemiring R] {r : R} :
     IsRegular (C r : R⟦X⟧) ↔ IsRegular r := by
   rw [← isLeftRegular_iff_isRegular, ← isLeftRegular_iff_isRegular, isLeftRegular_iff,
     isLeftRegular_iff, isSMulRegular_C_iff]
+
+/-- `X * C r` is a nonzerodivisor of `R⟦X⟧` if and only if `r` is one of `R`. -/
+theorem X_mul_C_mem_nonZeroDivisors_iff {R : Type*} [CommSemiring R] {r : R} :
+    X * C r ∈ nonZeroDivisors R⟦X⟧ ↔ r ∈ nonZeroDivisors R := by
+  simp only [mem_nonZeroDivisors_iff_right]
+  refine ⟨fun h s hs ↦ ?_, fun h f hf ↦ PowerSeries.ext fun n ↦ h _ ?_⟩
+  · simpa using congrArg constantCoeff (h (C s) (by rw [mul_left_comm, ← map_mul, hs]; simp))
+  · rw [← coeff_mul_C, ← coeff_succ_X_mul, mul_left_comm, hf, map_zero]
 
 /-- Over a commutative semiring, a natural number `n` is a nonzerodivisor of `R⟦X⟧` if and only
 if it is one of `R`. -/

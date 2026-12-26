@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MvPolynomial.Laurent.Completed.Scale
+public import TauCeti.Algebra.MvPolynomial.Laurent.KaehlerDifferential
 public import TauCeti.Algebra.MvPolynomial.Laurent.ModifiedQConnection.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
 public import TauCeti.RingTheory.QCalculus.Framing.Connection
+public import TauCeti.RingTheory.QCalculus.Framing.Etale
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import TauCeti.RingTheory.PowerSeries.Adic.Module
@@ -50,6 +52,8 @@ Over the Laurent ring `A⟦h⟧[x_i^{±1}]` the operators `Γ_i` form a modified
 * `TauCeti.LaurentRing.X_smul_qDeriv_C_single`: `h ∇_i x^m = (q ^ m_i - 1) x^(m - e_i)`.
 * `TauCeti.LaurentRing.completedFraming_qDeriv_C_single_eq_iff`: this equation characterizes
   `∇_i x^m`.
+* `TauCeti.LaurentRing.completedFraming_eq_ofFormallyEtale`: it is the `q`-framing attached to
+  formally étale coordinates.
 * `TauCeti.LaurentRing.completedFraming_shift_apply`: `Γ_i m = m + h x_i ∇_i m`.
 * `TauCeti.LaurentRing.isCongruentShift_completedFraming_iff`: congruence modulo `h x_i` is
   congruence modulo `h`.
@@ -196,6 +200,13 @@ theorem completedFraming_qDeriv_C_single_eq_iff {i : K} {m : K →₀ ℤ} {r : 
         PowerSeries.C (single (m - Finsupp.single i 1) r) := by
   rw [← X_smul_qDeriv_C_single, eq_comm,
     (PowerSeries.isSMulRegular_X_of_flat A (LaurentRing A K) _).eq_iff]
+
+/-- The `q`-framing of the completed torus is the one attached to the formally étale coordinates
+`x_i` of the Laurent ring. -/
+theorem completedFraming_eq_ofFormallyEtale :
+    completedFraming A K = QFraming.ofFormallyEtale formallyEtale_aeval_X
+      fun i ↦ (isUnit_X i).mem_nonZeroDivisors :=
+  QFraming.eq_ofFormallyEtale _ _ completedFraming_coord
 
 /-! ### Flat `q`-connections and semilinear operators -/
 

@@ -61,6 +61,12 @@ universe u v w v' w'
 open MvPolynomial RingHom
 open scoped KaehlerDifferential TensorProduct
 
+/-- A formally étale ring homomorphism is formally unramified. -/
+theorem RingHom.FormallyEtale.formallyUnramified {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} (hf : f.FormallyEtale) : f.FormallyUnramified := by
+  algebraize [f]
+  exact formallyUnramified_algebraMap.2 inferInstance
+
 section Coordinates
 
 variable {k : Type u} [CommRing k] {R : Type v} [CommRing R] [Algebra k R]
@@ -171,8 +177,8 @@ theorem RingHom.FormallyEtale.existsUnique_algHom_aeval
   have hs_coord (i : ι) : s.restrictScalars k (x i) = b i := by
     simpa [algebraMap_toAlgebra] using s.commutes (X i)
   refine ⟨s.restrictScalars k, ⟨hs_comp, hs_coord⟩, fun t ⟨ht_comp, ht_coord⟩ ↦
-    RingHom.FormallyUnramified.algHom_ext_aeval (formallyUnramified_algebraMap.2 inferInstance)
-      hπ_nil (ht_comp.trans hs_comp.symm) fun i ↦ (ht_coord i).trans (hs_coord i).symm⟩
+    hx.formallyUnramified.algHom_ext_aeval hπ_nil (ht_comp.trans hs_comp.symm)
+      fun i ↦ (ht_coord i).trans (hs_coord i).symm⟩
 
 /-- **Lifting to a trivial square-zero extension.** If `MvPolynomial.aeval x` is formally étale,
 every `k`-algebra map `ζ : R →ₐ[k] A` has exactly one lift `s : R →ₐ[k] A ⊕ M` along the

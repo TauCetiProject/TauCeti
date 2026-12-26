@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.QCalculus.Framing.Basic
 public import Mathlib.RingTheory.PowerSeries.Log
 import TauCeti.Combinatorics.Enumerative.ExponentialFormula.StirlingFirst
 import TauCeti.RingTheory.Polynomial.Pochhammer
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The framed `q`-derivatives over a `ℚ`-algebra
@@ -137,8 +138,8 @@ along the derivation `D`, evaluated at the displacement `X t`. If `D t = 1`, it 
 `q = 1 + X` (`Derivation.qScaling_C_self`). -/
 def qScaling : S⟦X⟧ ≃ₐ[A⟦X⟧] S⟦X⟧ :=
   .ofBijective (scalingHom D t) <| by
-    simpa only [funext (scalingHom_apply D t)] using (Module.End.isUnit_iff _).1 <|
-      (isUnit_iff_constantCoeff.2 (by simp [constantCoeff_scalingSeries])).map (endEquiv A S)
+    rw [funext (scalingHom_apply D t), bijective_iff_bijective_constantCoeff_apply_C]
+    simpa [constantCoeff_scalingSeries] using! Function.bijective_id
 
 private theorem qScaling_apply (f : S⟦X⟧) :
     D.qScaling t f = endEquiv A S (scalingSeries D t) f := by
@@ -359,10 +360,8 @@ def ofDerivations : QFraming ι S⟦X⟧ (1 + X : A⟦X⟧) where
   gamma_coord_self i := Derivation.qScaling_C_self _ (hself i)
   gamma_coord_of_ne h := Derivation.qScaling_C_of_apply_eq_zero _ _ (hne h.symm)
   smul_coord_mem_nonZeroDivisors i := by
-    rw [add_sub_cancel_left, X_smul_eq_X_mul, mul_mem_nonZeroDivisors]
-    exact ⟨MvPowerSeries.X_mem_nonZeroDivisors,
-      MvPowerSeries.mem_nonZeroDivisors_of_constantCoeff
-        ((constantCoeff_C (t i)).symm ▸ ht i : constantCoeff (C (t i)) ∈ S⁰)⟩
+    rw [add_sub_cancel_left, X_smul_eq_X_mul, X_mul_C_mem_nonZeroDivisors_iff]
+    exact ht i
   smul_coord_dvd i f := by
     rw [add_sub_cancel_left, X_smul_eq_X_mul, Derivation.qScaling_sub]
     exact dvd_mul_right _ _

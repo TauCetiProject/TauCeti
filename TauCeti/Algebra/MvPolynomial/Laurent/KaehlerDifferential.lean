@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Etale.Basic
 public import Mathlib.RingTheory.Kaehler.Basic
 public import TauCeti.Algebra.MvPolynomial.Laurent.EulerDerivation
 public import TauCeti.RingTheory.Derivation.LogDeriv
 public import TauCeti.RingTheory.KoszulComplex.ExteriorAlgebra
 
+import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 import TauCeti.RingTheory.Derivation.Pi
 
 /-!
@@ -49,6 +51,7 @@ Rham cohomology `H^•_dR(T, E^φ)`.
 
 ## Main results
 
+* `TauCeti.LaurentRing.formallyEtale_aeval_X`: the variables are formally étale coordinates.
 * `TauCeti.LaurentRing.derivation_single`: a derivation on a monomial `x^m`.
 * `TauCeti.LaurentRing.derivation_ext`: derivations of a Laurent ring agreeing on the variables
   are equal.
@@ -73,6 +76,16 @@ open AddMonoidAlgebra KaehlerDifferential
 namespace TauCeti.LaurentRing
 
 variable {R K : Type*}
+
+/-- The variables of a Laurent ring are formally étale coordinates: the Laurent ring is a
+localization of the polynomial ring. -/
+theorem formallyEtale_aeval_X [CommRing R] :
+    (MvPolynomial.aeval (R := R) (X : K → LaurentRing R K)).toRingHom.FormallyEtale := by
+  have h : MvPolynomial.aeval (X : K → LaurentRing R K) = MvPolynomial.toLaurent :=
+    MvPolynomial.algHom_ext fun i ↦ by simp
+  rw [h]
+  exact Algebra.FormallyEtale.of_isLocalization
+    (Submonoid.closure (Set.range (MvPolynomial.X : K → MvPolynomial K R)))
 
 /-! ### Derivations of a Laurent ring -/
 
