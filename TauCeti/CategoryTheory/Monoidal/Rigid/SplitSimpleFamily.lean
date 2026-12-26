@@ -20,7 +20,8 @@ endomorphisms have rank one.
 
 If the members involved have two-sided duals, the double right adjoint mate of a morphism
 `S a ⊗ S b ⟶ S c` is its threefold rotation (`CategoryTheory.ExactPairing.rotate`) up to an explicit
-scalar, the quotient of the values of the loops of the six objects. No pivotal structure is assumed.
+scalar, a quotient of products of the values of the loops of the six objects. No pivotal structure
+is assumed.
 
 ## Main definitions
 
@@ -35,8 +36,8 @@ scalar, the quotient of the values of the loops of the six objects. No pivotal s
   commutative semiring, a right dual of a member is isomorphic to exactly one member.
 * `TauCeti.IsSplitSimpleFamily.injective_algebraMap_end_tensorUnit`: the scalars act faithfully on
   the tensor unit.
-* `TauCeti.IsSplitSimpleFamily.rightMate_rightMate_eq_smul_rotate`: the double mate of a morphism
-  `S a ⊗ S b ⟶ S c` is a scalar multiple of its threefold rotation.
+* `TauCeti.IsSplitSimpleFamily.rightMate_rightMate_eq_smul_rotate_rotate_rotate`: the double
+  mate of a morphism `S a ⊗ S b ⟶ S c` is a scalar multiple of its threefold rotation.
 -/
 
 public section
@@ -86,8 +87,9 @@ theorem injective_algebraMap_end_tensorUnit (i : ι) :
   simpa using congrArg (fun f ↦ (λ_ (S i)).inv ≫ f ▷ S i ≫ (λ_ (S i)).hom) h'
 
 omit [HasFiniteBiproducts C] in
-/-- Closing up scalars: if `g ≫ f` and the composite of the rotations of `g` and `f` are scalars
-`r` and `r'`, then `r` and `r'` differ by the quotient of the values of the loops. -/
+/-- Closing up scalars: if `g ≫ f` is the scalar `r` and the composite of the rotations of `g` and
+`f` is the scalar `r'`, then `r' * x = r * z`, where `x` and `z` are the values of the loops of `X`
+and `Z`. -/
 private theorem mul_eq_mul_of_corotate_comp_rotate
     (hu : Function.Injective (algebraMap R (End (𝟙_ C)))) {X X' Y Z Z' : C} (pX : ExactPairing X X')
     (pX' : ExactPairing X' X) (pZ : ExactPairing Z Z') (pZ' : ExactPairing Z' Z) {x z r r' : R}
@@ -107,7 +109,7 @@ two-sided duals of `S a`, `S b` and `S c`, and let the loops of the six objects 
 `s⁻¹`. Then the double right adjoint mate of `f : S a ⊗ S b ⟶ S c`, for the tensor product pairings
 of `S a ⊗ S b` with `S b' ⊗ S a'` and back, is `(s_{a'} s_{b'} s_c) / (s_a s_b s_{c'})` times the
 threefold rotation of `f`. -/
-theorem rightMate_rightMate_eq_smul_rotate {a a' b b' c c' : ι}
+theorem rightMate_rightMate_eq_smul_rotate_rotate_rotate {a a' b b' c c' : ι}
     (pa : ExactPairing (S a) (S a')) (pa' : ExactPairing (S a') (S a))
     (pb : ExactPairing (S b) (S b')) (pb' : ExactPairing (S b') (S b))
     (pc : ExactPairing (S c) (S c')) (pc' : ExactPairing (S c') (S c))

@@ -34,6 +34,9 @@ once in both products, that is `N_{ba}^u = N_{ab}^u = 1`.
 
 ## Main results
 
+* `TauCeti.FusionBasis.coevaluation_whiskerRight_comp_left` and
+  `TauCeti.FusionBasis.coevaluation_whiskerRight_comp_right`: the composites of a coevaluation with
+  the left and the right family.
 * `TauCeti.FusionBasis.zigzag_right` and `TauCeti.FusionBasis.zigzag_left`: the zigzag scalars.
 * `TauCeti.FusionBasis.fSymbols_F_unit_eq_Finv_unit`: the two scalars are equal.
 * `TauCeti.FusionBasis.N_dual_self_unit_eq_one_of_exactPairing` and
@@ -158,8 +161,9 @@ theorem zigzag_right (a b : ι) (i : Fin (N.N b a N.unit)) (k : Fin (N.N a b N.u
     Finset.sum_ite_eq', Finset.mem_univ, ite_true]
 
 omit [Fintype ι] in
-/-- After the coevaluation `𝟙 ⟶ S a ⊗ S b`, the only nonzero member of the left family
-`(S a ⊗ S b) ⊗ S c ⟶ S c` is the one through the unit. -/
+/-- The composite of the coevaluation `𝟙 ⟶ S a ⊗ S b` dual to `φ^{ab→u}_k` with a member of the left
+family `(S a ⊗ S b) ⊗ S c ⟶ S c` is the left unitor for the member `(u, k, 0)`, and zero for every
+other member, including the members `(u, k', 0)` with `k' ≠ k`. -/
 theorem coevaluation_whiskerRight_comp_left (a b c : ι) (k : Fin (N.N a b N.unit))
     (x : N.Left a b c c) :
     φ.coevaluation hS a b k ▷ S c ≫ φ.left a b c c x =
@@ -177,8 +181,9 @@ theorem coevaluation_whiskerRight_comp_left (a b c : ι) (k : Fin (N.N a b N.uni
       MonoidalPreadditive.zero_whiskerRight, zero_comp,
       ite_eq_right (by rintro ⟨⟩; exact he rfl), zero_smul]
 
-/-- The composite of the coevaluation `𝟙 ⟶ S a' ⊗ S a` with a member of the right family is an
-entry of an inverse F-matrix. -/
+/-- The composite of the coevaluation `𝟙 ⟶ S a' ⊗ S a` dual to `φ^{a'a→u}_{i₀}`, the associator
+and the member `y` of the right family `S a' ⊗ (S a ⊗ S b) ⟶ S b` is a scalar, the entry
+`(F^{a'ab}_b)⁻¹[y, (u, i₀, 0)]`. -/
 theorem coevaluation_whiskerRight_comp_right (a a' b : ι) (i₀ : Fin (N.N a' a N.unit))
     (y : N.Right a' a b b) :
     (λ_ (S b)).inv ≫ φ.coevaluation hS a' a i₀ ▷ S b ≫ (α_ (S a') (S a) (S b)).hom ≫

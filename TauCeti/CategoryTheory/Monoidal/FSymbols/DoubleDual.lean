@@ -124,7 +124,7 @@ theorem rightMate_rightMate_basis {a a' b b' c c' : ι} (ha : bar a = a') (ha' :
           (h.pairing φ hS hP hc) (φ.basis a b c i)) =
       ∑ k, h.doubleDual a b c i k • φ.basis a b c k := by
   subst ha hb hc
-  refine (hS.rightMate_rightMate_eq_smul_rotate (h.pairing φ hS hP rfl)
+  refine (hS.rightMate_rightMate_eq_smul_rotate_rotate_rotate (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive a)) (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive b)) (h.pairing φ hS hP rfl)
     (h.pairing φ hS hP (h.involutive c))
