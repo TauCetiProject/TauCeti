@@ -25,6 +25,8 @@ import TauCeti.Algebra.DirectSum.IsCompl
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
 import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.RingTheory.Flat.Descent
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Change of rings
@@ -58,6 +60,9 @@ naturally for linear maps compatible with the change of coefficients
 extension of scalars along any ring homomorphism preserves finitely generated, finitely presented,
 and projective modules (`ModuleCat.finite_extendScalars_obj`,
 `ModuleCat.finitePresentation_extendScalars_obj`, `ModuleCat.projective_extendScalars_obj`).
+Conversely, a module is finitely generated and projective if its extensions of scalars along a
+finite family `R → Sᵢ` with `R → ∏ Sᵢ` faithfully flat are
+(`ModuleCat.finite_and_projective_of_extendScalars_of_faithfullyFlat_pi`).
 When `S` is flat over `R`, this extension of scalars is exact and so preserves finite limits
 (`ModuleCat.preservesFiniteLimits_extendScalars_algebraMap`). For modules in any universe,
 extension of scalars along a flat ring homomorphism preserves exact short complexes and homology
@@ -495,6 +500,27 @@ theorem _root_.Module.rankAtStalk_extendScalars_obj_eq (M N : ModuleCat.{w} R)
       Module.rankAtStalk (R := S) ((ModuleCat.extendScalars f).obj N) := by
   ext p
   rw [Module.rankAtStalk_extendScalars_obj, Module.rankAtStalk_extendScalars_obj, h]
+
+/-- **Finite projectivity descends along an fpqc covering family.** If `R → ∏ Sᵢ` is faithfully
+flat for a finite family of ring maps `fᵢ : R →+* Sᵢ`, and each extension of scalars
+`Sᵢ ⊗_{R,fᵢ} M` is a finitely generated projective `Sᵢ`-module, then `M` is a finitely generated
+projective `R`-module. -/
+theorem finite_and_projective_of_extendScalars_of_faithfullyFlat_pi {ι : Type*} [Finite ι]
+    {S : ι → Type*} [∀ i, CommRing (S i)] {f : ∀ i, R →+* S i}
+    (hf : (RingHom.pi f).FaithfullyFlat) {M : ModuleCat.{w} R}
+    (h : ∀ i, Module.Finite (S i) ((extendScalars (f i)).obj M) ∧
+      Module.Projective (S i) ((extendScalars (f i)).obj M)) :
+    Module.Finite R M ∧ Module.Projective R M := by
+  let (i : ι) : Algebra R (S i) := (f i).toAlgebra
+  have := (TauCeti.faithfullyFlat_pi_iff_module f).1 hf
+  let e (i : ι) := (extendScalarsAlgebraMapIso (R := R) (S := S i) M).toLinearEquiv
+  have (i : ι) : Module.Finite (S i) (TensorProduct R (S i) M) :=
+    have := (h i).1
+    .equiv (e i)
+  have (i : ι) : Module.Projective (S i) (TensorProduct R (S i) M) :=
+    have := (h i).2
+    .of_equiv (e i)
+  exact Module.finite_and_projective_of_tensorProduct_of_faithfullyFlat_pi (B := S)
 
 end FiniteProjective
 

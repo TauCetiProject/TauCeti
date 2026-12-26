@@ -89,7 +89,7 @@ theorem isUnitaryRep_pairWeil_left (γ γ' : ℤ) :
     ((continuous_id.prodMk continuous_const).prodMk continuous_const)
   invariant g v w := innerSL_pairWeil ε ε' γ γ' (g, 1) v w
   conj_symm v w := ReproducingModel.conj_innerSL v w
-  pos _ hv := (Complex.lt_def.1 (ReproducingModel.innerSL_self_pos hv)).1
+  pos := ReproducingModel.re_innerSL_self_pos
   growth := ⟨_, norm_pairWeil_left_le ε ε' γ γ'⟩
 
 open scoped Matrix.Norms.L2Operator in
@@ -102,7 +102,7 @@ theorem isUnitaryRep_pairWeil_right (γ γ' : ℤ) :
     ((continuous_const.prodMk continuous_id).prodMk continuous_const)
   invariant g v w := innerSL_pairWeil ε ε' γ γ' (1, g) v w
   conj_symm v w := ReproducingModel.conj_innerSL v w
-  pos _ hv := (Complex.lt_def.1 (ReproducingModel.innerSL_self_pos hv)).1
+  pos := ReproducingModel.re_innerSL_self_pos
   growth := ⟨_, norm_pairWeil_right_le ε ε' γ γ'⟩
 
 end TauCeti.Fock

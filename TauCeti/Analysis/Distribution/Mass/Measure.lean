@@ -49,6 +49,7 @@ them by open sets of almost the same measure.
 * `Distribution.massMeasure_congr`: it depends only on the underlying function of `T`.
 * `Distribution.massMeasure_preimage_coe`, `Distribution.massMeasure_univ`: its values on open
   sets and its total mass.
+* `Distribution.isFiniteMeasure_massMeasure_iff`: it is finite exactly when `T` has finite mass.
 * `Distribution.massMeasure_eq_zero_iff`: for functionals of locally finite mass, the mass
   measure is zero exactly when the functional vanishes.
 * `Distribution.massMeasure_eq_zero_of_not_finiteDimensional`: on an infinite-dimensional space
@@ -56,7 +57,10 @@ them by open sets of almost the same measure.
 * The mass measure is regular and σ-finite (instances).
 * `Distribution.lintegral_massMeasure_le_mul_mass`: a function bounded by `L` has integral at most
   `L M(T)`.
-* `Distribution.enorm_apply_le_lintegral_massMeasure`: the domination `|T φ| ≤ ∫ ‖φ‖ d‖T‖`.
+* `Distribution.enorm_apply_le_lintegral_massMeasure`: the domination `|T φ| ≤ ∫ ‖φ‖ d‖T‖`, and
+  `Distribution.enorm_apply_le_massMeasure_mul` its form `|T φ| ≤ ‖T‖ (W) sup ‖φ‖` for a test
+  supported in `W`.
+* `Distribution.massMeasure_le_mass`: the mass measure of a set is at most the mass.
 * `Distribution.massMeasure_le_of_enorm_apply_le`: minimality among outer regular measures.
 * `Distribution.massMeasure_add_le`, `Distribution.massMeasure_sub_le`: `‖S₁ ± S₂‖ ≤ ‖S₁‖ + ‖S₂‖`
   for `S₁`, `S₂` of locally finite mass.
@@ -281,6 +285,11 @@ theorem massMeasure_preimage_coe (hT : HasLocallyFiniteMass T) {U : Set E} (hU :
 theorem massMeasure_univ (hT : HasLocallyFiniteMass T) : massMeasure T univ = mass T := by
   simpa using massMeasure_preimage_coe hT isOpen_univ
 
+/-- The mass measure is finite exactly when the functional has finite mass. -/
+theorem isFiniteMeasure_massMeasure_iff (hT : HasLocallyFiniteMass T) :
+    IsFiniteMeasure (massMeasure T) ↔ mass T ≠ ⊤ := by
+  rw [isFiniteMeasure_iff, massMeasure_univ hT, lt_top_iff_ne_top]
+
 /-- For a linear functional `T` of locally finite mass, its `Distribution.massMeasure` is zero
 if and only if `T` vanishes on all test functions. -/
 @[simp]
@@ -398,6 +407,27 @@ theorem enorm_apply_le_lintegral_massMeasure (hT : HasLocallyFiniteMass T) (φ :
   exact ge_of_tendsto hlim <| eventually_nhdsWithin_of_forall fun ε hε =>
     enorm_apply_le_lintegral_add_mul hT φ W.isOpen hφW hM hε
 
+/-- **Localized domination by the mass measure.** For a linear map `T` with locally finite mass and
+a test `φ` supported in a set `W`, `‖T φ‖ ≤ ‖T‖ (Ω ∩ W) sup ‖φ‖`. The set `W` need not be
+measurable. -/
+theorem enorm_apply_le_massMeasure_mul (hT : HasLocallyFiniteMass T) {φ : 𝓓^{n}(Ω, F)} {W : Set E}
+    (hφW : tsupport φ ⊆ W) :
+    ‖T φ‖ₑ ≤ massMeasure T ((↑) ⁻¹' W) * ‖φ.toBoundedContinuousFunction‖ₑ := by
+  refine (enorm_apply_le_lintegral_massMeasure hT φ).trans <| (lintegral_mono fun x => ?_).trans
+    ((lintegral_indicator_const_le _ _).trans_eq (mul_comm _ _))
+  by_cases hx : (x : E) ∈ W
+  · rw [indicator_of_mem (mem_preimage.2 hx)]
+    simpa [← ofReal_norm, TestFunction.coe_toBoundedContinuousFunction] using
+      ENNReal.ofReal_le_ofReal
+        (BoundedContinuousFunction.norm_coe_le_norm φ.toBoundedContinuousFunction x)
+  · simp [image_eq_zero_of_notMem_tsupport fun h => hx (hφW h)]
+
+/-- The mass measure of any set is at most the mass. -/
+theorem massMeasure_le_mass (s : Set Ω) : massMeasure T s ≤ mass T := by
+  by_cases hT : HasLocallyFiniteMass T
+  · exact (measure_mono (subset_univ s)).trans (massMeasure_univ hT).le
+  · simp [hT]
+
 /-- **Minimality of the mass measure.** Every outer regular measure `ν` on `Ω` dominating
 evaluation, `‖T φ‖ ≤ ∫ ‖φ‖ dν` for every test `φ`, is at least the mass measure. -/
 theorem massMeasure_le_of_enorm_apply_le (ν : Measure Ω) [ν.OuterRegular]
@@ -463,6 +493,11 @@ theorem massMeasure_smul (a : ℝ) (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) :
       simpa [smul_smul, ha] using h.smul a⁻¹)
     rw [massMeasure_of_not_hasLocallyFiniteMass hS, massMeasure_of_not_hasLocallyFiniteMass hS']
     simp
+
+/-- The mass measure of the zero functional is zero. -/
+@[simp]
+theorem massMeasure_zero : massMeasure (0 : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) = 0 :=
+  (massMeasure_eq_zero_iff (by simpa using hasLocallyFiniteMass_zero)).2 (by simp)
 
 /-- The mass measure is invariant under negation: `‖-S‖ = ‖S‖`. -/
 @[simp]

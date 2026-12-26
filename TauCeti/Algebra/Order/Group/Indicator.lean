@@ -9,14 +9,17 @@ public import Mathlib.Algebra.Order.Group.Abs
 public import Mathlib.Algebra.Order.Group.Indicator
 public import Mathlib.Algebra.Order.ZeroLEOne
 public import Mathlib.Order.Interval.Set.Defs
+public import Mathlib.Order.UpperLower.Basic
 
 /-!
-# Bounds on the indicator of a set with value one
+# Bounds and monotonicity of indicators
 
 In an ordered type with `0 ≤ 1`, the indicator `s.indicator 1` of a set `s` takes values between
 `0` and `1`. This is how a set indicator becomes a function with values in `[0, 1]`, for example
 a probability of membership. For `0 ≤ y ≤ 1`, the deviation `|𝟙_s x - y|` of such an indicator
 from `y` is `1 - y` on `s` and `y` off `s`.
+
+The indicator of an upper set `s` is monotone when the function is monotone and nonnegative on `s`.
 
 ## Main results
 
@@ -24,6 +27,8 @@ from `y` is `1 - y` on `s` and `y` off `s`.
 * `Set.indicator_one_le_one`: `s.indicator 1 a ≤ 1`.
 * `Set.abs_indicator_one_sub_of_mem_Icc`: `|s.indicator 1 x - y| = if x ∈ s then 1 - y else y`
   for `y ∈ [0, 1]`.
+* `IsUpperSet.monotone_indicator`: the indicator of an upper set `s` of a function which is monotone
+  and nonnegative on `s` is monotone.
 -/
 
 public section
@@ -59,3 +64,12 @@ theorem abs_indicator_one_sub_of_mem_Icc (s : Set α) (x : α) [Decidable (x ∈
 end AbsSub
 
 end Set
+
+/-- If `f` is monotone and nonnegative on an upper set `s`, then `s.indicator f` is monotone. -/
+theorem IsUpperSet.monotone_indicator {α M : Type*} [Preorder α] [Preorder M] [Zero M] {s : Set α}
+    (hs : IsUpperSet s) {f : α → M} (hf : MonotoneOn f s) (hf_nonneg : ∀ a ∈ s, 0 ≤ f a) :
+    Monotone (s.indicator f) := by
+  intro a b hab
+  by_cases ha : a ∈ s
+  · simpa [ha, hs hab ha] using hf ha (hs hab ha) hab
+  · simpa [ha] using Set.indicator_nonneg hf_nonneg b

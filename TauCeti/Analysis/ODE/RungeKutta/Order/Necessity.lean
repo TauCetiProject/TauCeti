@@ -34,6 +34,8 @@ coordinate `σ` is therefore `h ^ |σ| (1 / γ(σ) - Φ(σ))`, a polynomial in `
 
 * `TauCeti.ButcherTableau.HasAutonomousOrder.treeConditions`: autonomous order `p` implies the
   tree conditions through `p`.
+* `TauCeti.ButcherTableau.HasAutonomousOrder.dotProduct_pow_mulVec_one`: a method of autonomous
+  order `p` satisfies `bᵀ A ^ k 𝟙 = 1 / (k + 1)!` for `k < p`.
 
 ## References
 
@@ -174,11 +176,19 @@ theorem HasAutonomousOrder.treeConditions {p : ℕ} (hT : T.HasAutonomousOrder p
     (Eventually.of_forall (OrderedTree.isStage_testBranch τ T))
   -- The local error is a polynomial of degree at most `p` in the step that is `O(h ^ (p + 1))`,
   -- so its coefficient of `h ^ |τ|` vanishes, and that coefficient at `τ` is `1 / γ(τ) - Φ(τ)`.
-  have he := eq_zero_of_isBigO_sum_pow_smul
+  have he := eq_zero_of_isBigO_sum_pow_smul le_rfl
     ((H.congr_left (OrderedTree.testError_eq τ T ht)).mono nhdsWithin_le_nhds) τ.order (by omega)
   have := congrFun he ⟨τ, le_rfl⟩
   simp only [OrderedTree.testErrorCoeff, ite_true, Pi.zero_apply, sub_eq_zero] at this
   exact this.symm
+
+open scoped Matrix in
+/-- A method of autonomous order `p`, explicit or implicit, satisfies `bᵀ A ^ k 𝟙 = 1 / (k + 1)!`
+for `k < p`. -/
+theorem HasAutonomousOrder.dotProduct_pow_mulVec_one {p : ℕ}
+    (hT : T.HasAutonomousOrder p) {k : ℕ} (hk : k < p) :
+    T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) = 1 / (k + 1).factorial :=
+  hT.treeConditions.dotProduct_pow_mulVec_one hk
 
 end ButcherTableau
 

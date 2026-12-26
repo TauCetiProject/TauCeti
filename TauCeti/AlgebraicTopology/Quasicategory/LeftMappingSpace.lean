@@ -486,6 +486,15 @@ noncomputable def cosliceFiberIso :
   fiber.mapIso (cosliceModelIso x) (cosliceModelIso_hom_cosliceModelπ _) y ≪≫
     cosliceModelFiberIso x y
 
+/-- The identification of `Hom^L_X(x, y)` with the fibre over `y` of `X_{x/} ⟶ X` is compatible with
+the inclusions into the coslice and its cone model. -/
+@[reassoc (attr := simp)]
+lemma cosliceFiberIso_hom_toCosliceModel :
+    (cosliceFiberIso x y).hom ≫ toCosliceModel x y =
+      (fiber (coslice.π (yonedaEquiv.symm x)) y).ι ≫ (cosliceModelIso x).hom := by
+  simp only [cosliceFiberIso, Iso.trans_hom, Category.assoc,
+    cosliceModelFiberIso_hom_toCosliceModel, fiber.mapIso_hom, fiber.map_ι]
+
 /-- The simplex of `Hom^L_X(x, y)` attached to a simplex `Δ[0] ⋆ Δ[n] ⟶ X` of the fibre of
 `X_{x/} ⟶ X` is its composite with `Δ[n + 1] ≅ Δ[0] ⋆ Δ[n]`. -/
 @[simp]
@@ -493,12 +502,8 @@ theorem cosliceFiberIso_hom_app_coe {n : ℕ}
     (s : (fiber (coslice.π (yonedaEquiv.symm x)) y : SSet.{u}) _⦋n⦌) :
     dsimp% ((cosliceFiberIso x y).hom.app _ s).val =
       (yonedaEquiv ((join.coneIso n).inv ≫ (coslice.objEquiv s.val).val) : X _⦋n + 1⦌) :=
-by
-  have h : (cosliceFiberIso x y).hom ≫ toCosliceModel x y =
-      (fiber (coslice.π (yonedaEquiv.symm x)) y).ι ≫ (cosliceModelIso x).hom := by
-    simp only [cosliceFiberIso, Iso.trans_hom, Category.assoc,
-      cosliceModelFiberIso_hom_toCosliceModel, fiber.mapIso_hom, fiber.map_ι]
-  exact (congrArg (fun f ↦ (f.app _ s).val) h).trans (cosliceModelIso_hom_app_val x s.val)
+  (congrArg (fun f ↦ (f.app _ s).val) (cosliceFiberIso_hom_toCosliceModel x y)).trans
+    (cosliceModelIso_hom_app_val x s.val)
 
 /-- The simplex `Δ[0] ⋆ Δ[n] ⟶ X` of the fibre of `X_{x/} ⟶ X` attached to a simplex of
 `Hom^L_X(x, y)` is its composite with `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`. -/

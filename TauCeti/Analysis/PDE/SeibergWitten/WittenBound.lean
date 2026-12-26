@@ -19,9 +19,12 @@ oriented Riemannian four-manifold. Witten's a priori bound is
 
 the input to the compactness of the moduli space. For `η = 0` and nonnegative scalar curvature it
 forces `ψ = 0`, so every solution is reducible. This file proves these bounds for a section whose
-twisting curvature is given in Clifford frames by a two-form satisfying the curvature equation;
-they apply to Seiberg–Witten solutions once the twisting curvature of the `Spinᶜ` connection is
-identified with half the curvature of `A`, which is not done here.
+twisting curvature is given in Clifford frames by a two-form satisfying the curvature equation, on
+any bundle of Clifford modules. For the spinor bundle of a `Spinᶜ` structure on a four-manifold the
+twisting curvature is half the curvature of `A`
+(`TauCeti.SpinCStructure.twistingCurvature_spinorCovariantDerivative_apply`), and the bounds for
+sections of `W⁺` are `TauCeti.SpinCStructure.norm_sq_le_max_of_halfSpinorDiracOperator_eq_zero` and
+its corollaries.
 
 **The pointwise algebra.** On the positive half-spinors `W⁺` of a model Hermitian Clifford
 module only the self-dual part of a two-form acts
@@ -46,7 +49,8 @@ and the Levi-Civita connection. A smooth solution of `D σ = 0` satisfies the Li
 (`CovariantDerivative.roughLaplacian_add_scalarCurvature_add_eq_zero_of_diracOperator_eq_zero`),
 with `K` the twisting curvature of `∇`. For the spinor bundle of a `Spinᶜ` structure and the spin
 connection of `A`, the twisting curvature is half the curvature of `A` acting through `i`
-(Lawson–Michelsohn, Appendix D); that identification is not made here. So suppose that
+(Lawson–Michelsohn, Appendix D;
+`TauCeti.SpinCStructure.twistingCurvature_spinorCovariantDerivative_apply`). In general suppose that
 `K(u, v) σ = F(u, v) J σ` for a real two-form `F` and a field `J` of complex structures, and
 read each point in a Clifford frame `(τ, κ)` of a model Clifford module, in which `σ` is a
 positive half-spinor `χ` and `F` is a two-vector `G` with `G + ⋆G = q(χ) + η`. In the frame the
@@ -229,10 +233,10 @@ and the Levi-Civita connection, with `c(v)² = -⟪v, v⟫`, and let the smooth 
 by a real two-form `F y`, and that in a Clifford frame `(τ y, κ y)`, in which `σ` is the positive
 half-spinor `χ y` and `F y` the two-vector `G y`, the curvature equation
 `G y + ⋆G y = q(χ y) + η y` holds. If `2 √2 ‖η y‖ - Scal y ≤ B` everywhere, then
-`|σ|² ≤ max 0 B` everywhere. Once the twisting curvature of the spin connection of a `Spinᶜ`
-structure is identified with half the curvature of `A` acting through `i` (not done here), this is
-Witten's bound `|ψ|² ≤ max 0 (sup (2 √2 |η| - Scal))` for a solution of the Seiberg–Witten
-equations `D_A ψ = 0`, `F_A⁺ = q(ψ) + η`. -/
+`|σ|² ≤ max 0 B` everywhere. For the `Spinᶜ` connection of `A`, whose twisting curvature is half the
+curvature of `A` acting through `i`, this is Witten's bound
+`|ψ|² ≤ max 0 (sup (2 √2 |η| - Scal))` for a solution of the Seiberg–Witten equations `D_A ψ = 0`,
+`F_A⁺ = q(ψ) + η`. -/
 theorem norm_sq_le_max_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
     (hcd : ∀ x : M, ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →
@@ -273,8 +277,8 @@ theorem norm_sq_le_max_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
 include hQ hρ h₂ in
 /-- **Witten's vanishing theorem.** In the setting of
 `TauCeti.SeibergWitten.norm_sq_le_max_of_diracOperator_eq_zero`, if `2 √2 ‖η‖ ≤ Scal`
-everywhere, then `σ = 0`. Once the twisting curvature of a `Spinᶜ` connection is identified with
-half the curvature of `A` (not done here), this says that on a closed four-manifold of nonnegative
+everywhere, then `σ = 0`. For the `Spinᶜ` connection of `A`, whose twisting curvature is half the
+curvature of `A`, this says that on a closed four-manifold of nonnegative
 scalar curvature every solution of the unperturbed Seiberg–Witten equations is reducible. -/
 theorem eq_zero_of_diracOperator_eq_zero_of_le_scalarCurvature (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
@@ -304,9 +308,9 @@ include hQ hρ h₂ in
 /-- **The bound on the self-dual curvature.** In the setting of
 `TauCeti.SeibergWitten.norm_sq_le_max_of_diracOperator_eq_zero`, the self-dual part of the
 curvature is bounded by Witten's constant: `‖G y + ⋆G y‖ ≤ max 0 B / (2 √2) + ‖η y‖` at every
-point, since `‖q(χ)‖ = ‖χ‖² / (2 √2)`. Once the twisting curvature of a `Spinᶜ` connection is
-identified with half the curvature of `A` (not done here), this bounds `F_A⁺` pointwise in terms of
-the scalar curvature and the perturbation alone. -/
+point, since `‖q(χ)‖ = ‖χ‖² / (2 √2)`. For the `Spinᶜ` connection of `A`, whose twisting curvature
+is half the curvature of `A`, this bounds `F_A⁺` pointwise in terms of the scalar curvature and the
+perturbation alone. -/
 theorem norm_add_hodgeStar_le_of_diracOperator_eq_zero (hcov : cov.IsMetricCompatible)
     (hσ : CMDiff ∞ (T% σ))
     (hcd : ∀ x : M, ∀ {v : Π y : M, TangentSpace I y} {s : Π y : M, V y}, CMDiff ∞ (T% v) →

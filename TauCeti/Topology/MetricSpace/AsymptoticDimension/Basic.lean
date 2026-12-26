@@ -34,6 +34,10 @@ equivalence, and so defined for finitely generated groups through their word met
 * `Metric.hasDimZeroAtScale_iff_reflTransGen`: a set has dimension zero at scale `r` if and only
   if the points of it joined by a chain of steps of length at most `r` inside the set are at
   uniformly bounded distance.
+* `Metric.forall_hasDimZeroAtScale_iff`: finitely many sets of dimension zero at scale `r` are
+  covered by `r`-disjoint families with a common bound on the diameters.
+* `Metric.HasDimZeroAtScale.biUnion_closedBall`: the closed `δ`-neighbourhood of a set of
+  dimension zero at scale `r + 2 * δ` has dimension zero at scale `r`.
 * `Metric.asdim_le_iff`: `asdim X ≤ n` if and only if `AsdimLE X n`.
 * `Metric.asdim_eq_zero_of_boundedSpace`: a bounded space has asymptotic dimension `0`.
 * `Metric.hasDimZeroAtScale_univ_int_iff`: the integers have dimension zero at scale `r` exactly
@@ -114,6 +118,45 @@ theorem _root_.Bornology.IsBounded.hasDimZeroAtScale (hs : IsBounded s) (r : ℝ
 @[simp]
 theorem hasDimZeroAtScale_empty (r : ℝ≥0) : HasDimZeroAtScale (∅ : Set X) r :=
   isBounded_empty.hasDimZeroAtScale r
+
+/-- Finitely many sets, possibly in different spaces, have dimension zero at scale `r` if and only
+if they are covered by families of pairwise `r`-disjoint sets with one common bound on the
+distances within a member. -/
+theorem forall_hasDimZeroAtScale_iff {ι : Type*} [Finite ι] {X : ι → Type*}
+    [∀ i, PseudoMetricSpace (X i)] {s : ∀ i, Set (X i)} :
+    (∀ i, HasDimZeroAtScale (s i) r) ↔ ∃ (D : ℝ≥0) (𝒰 : ∀ i, Set (Set (X i))),
+      (∀ i, s i ⊆ ⋃₀ 𝒰 i) ∧
+      (∀ i, ∀ U ∈ 𝒰 i, ∀ x ∈ U, ∀ y ∈ U, dist x y ≤ D) ∧
+      ∀ i, (𝒰 i).Pairwise fun U V ↦ ∀ x ∈ U, ∀ y ∈ V, (r : ℝ) < dist x y := by
+  refine ⟨fun h ↦ ?_, fun ⟨D, 𝒰, hcov, hD, hdisj⟩ i ↦ ⟨D, 𝒰 i, hcov i, hD i, hdisj i⟩⟩
+  choose D 𝒰 hcov hD hdisj using h
+  obtain ⟨C, hC⟩ := (finite_range D).bddAbove
+  exact ⟨C, 𝒰, hcov, fun i U hU x hx y hy ↦
+    (hD i U hU x hx y hy).trans (NNReal.coe_le_coe.2 (hC (mem_range_self i))), hdisj⟩
+
+/-- If `s` has dimension zero at scale `r + 2 * δ`, then its closed `δ`-neighbourhood
+`⋃ x ∈ s, closedBall x δ` has dimension zero at scale `r`. -/
+theorem HasDimZeroAtScale.biUnion_closedBall {δ : ℝ≥0} (hs : HasDimZeroAtScale s (r + 2 * δ)) :
+    HasDimZeroAtScale (⋃ x ∈ s, closedBall x δ) r := by
+  obtain ⟨D, 𝒰, hcov, hD, hdisj⟩ := hs
+  refine ⟨D + 2 * δ, (fun U ↦ ⋃ x ∈ U, closedBall x δ) '' 𝒰, ?_, ?_, ?_⟩
+  · refine iUnion₂_subset fun x hx ↦ ?_
+    obtain ⟨U, hU, hxU⟩ := hcov hx
+    exact subset_sUnion_of_subset _ _ (subset_biUnion_of_mem (u := fun x ↦ closedBall x δ) hxU)
+      (mem_image_of_mem _ hU)
+  · rintro _ ⟨U, hU, rfl⟩ x hx y hy
+    simp only [mem_iUnion₂, mem_closedBall, exists_prop] at hx hy
+    obtain ⟨a, ha, hxa⟩ := hx
+    obtain ⟨b, hb, hyb⟩ := hy
+    push_cast
+    linarith [hD U hU a ha b hb, dist_triangle4_right x y a b]
+  · rintro _ ⟨U, hU, rfl⟩ _ ⟨V, hV, rfl⟩ hne x hx y hy
+    simp only [mem_iUnion₂, mem_closedBall, exists_prop] at hx hy
+    obtain ⟨a, ha, hxa⟩ := hx
+    obtain ⟨b, hb, hyb⟩ := hy
+    have hab := hdisj hU hV (fun h ↦ hne (by rw [h])) a ha b hb
+    push_cast at hab
+    linarith [dist_triangle4_left x y a b]
 
 /-- An `r`-separated set has dimension zero at scale `r`: it is covered by its singletons. -/
 theorem IsSeparated.hasDimZeroAtScale (hs : IsSeparated r s) : HasDimZeroAtScale s r := by

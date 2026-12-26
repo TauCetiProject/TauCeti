@@ -34,6 +34,8 @@ affine opens `U` of `S` with Weierstrass curves over `Γ(S, U)` and the chosen p
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsPullback`: the pointed Weierstrass chart
   given by a projective Weierstrass model which is the base change of `π` along an open immersion
   `Spec R ⟶ S`.
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.ofIsOpenImmersion`: a chart of the restriction
+  of a pointed scheme to an open subscheme of the base, as a chart of the pointed scheme.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.restrict c V`: the restriction of a chart to
   an affine open `V` of its base, with equation the coefficient extension of the equation of `c`
   to `Γ(base, V)`; its base is included in that of `c` by `restrictι`.
@@ -326,6 +328,21 @@ noncomputable def ofIsPullback {R : Type u} [CommRing R] (g : Spec (.of R) ⟶ S
   pulledZero_toBase := W.projModelZero_projModelOver
   pulledZero_toTotal := hz
   modelIso_zero := by simp
+
+/-- Let `π' : X' ⟶ S'` be the restriction of `π : X ⟶ S` along an open immersion `j : S' ⟶ S`, and
+let `zero'` be the restriction of `zero`. A pointed Weierstrass chart of `π'` is a pointed
+Weierstrass chart of `π`, with the same base, included in `S` through `j`. -/
+@[expose, simps]
+def ofIsOpenImmersion {S' X' : Scheme.{u}} {π' : X' ⟶ S'} {zero' : S' ⟶ X'} {g : X' ⟶ X}
+    {j : S' ⟶ S} [IsOpenImmersion j]
+    (h : IsPullback g π' π j) (hz : zero' ≫ g = j ≫ zero) (c : PointedWeierstrassChart π' zero') :
+    PointedWeierstrassChart π zero where
+  __ := c
+  baseMap := c.baseMap ≫ j
+  baseMap_open := inferInstance
+  toTotal := c.toTotal ≫ g
+  isPullback := c.isPullback.paste_horiz h
+  pulledZero_toTotal := by simp [hz]
 
 section Restrict
 
