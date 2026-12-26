@@ -185,7 +185,7 @@ private theorem norm_iteratedFDeriv_telescope_le {k : ℕ} {M : ℝ} (hχ : Cont
     ‖iteratedFDeriv ℝ k
         (fun ξ ↦ χ (((2 : ℝ) ^ (j + 1))⁻¹ • ξ) - χ (((2 : ℝ) ^ j)⁻¹ • ξ)) ξ‖ ≤
       (1 + 2 ^ k) * M / (2 ^ (j + 1)) ^ k := by
-  refine (hχ.norm_iteratedFDeriv_comp_smul_sub_comp_smul_le hM _ _ ξ).trans_eq ?_
+  refine (hχ.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le hM _ _ ξ).trans_eq ?_
   simp only [norm_inv, norm_mul, norm_pow, Real.norm_two, pow_succ, inv_pow, mul_pow]
   field_simp
 

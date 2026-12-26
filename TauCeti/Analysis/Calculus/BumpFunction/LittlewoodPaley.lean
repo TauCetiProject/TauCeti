@@ -536,8 +536,8 @@ theorem exists_norm_iteratedFDeriv_littlewoodPaley_le (k : ℕ) :
   simp only [norm_norm] at hM
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
   refine ⟨(1 + 2 ^ k) * M, by positivity, fun j ξ ↦ ?_⟩
-  refine ((φ.contDiff.of_le (mod_cast le_top)).norm_iteratedFDeriv_comp_smul_sub_comp_smul_le hM
-    ((2 : ℝ) ^ j)⁻¹ ((2 : ℝ) ^ (j - 1))⁻¹ ξ).trans_eq ?_
+  refine (ContDiff.norm_iteratedFDeriv_comp_const_smul_sub_comp_const_smul_le
+    (φ.contDiff.of_le (mod_cast le_top)) hM ((2 : ℝ) ^ j)⁻¹ ((2 : ℝ) ^ (j - 1))⁻¹ ξ).trans_eq ?_
   rw [zpow_sub_one₀ two_ne_zero]
   simp only [norm_inv, norm_mul, norm_zpow, Real.norm_two, inv_pow, mul_pow]
   field_simp

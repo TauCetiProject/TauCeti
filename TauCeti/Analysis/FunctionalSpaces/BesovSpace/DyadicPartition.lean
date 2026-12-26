@@ -127,31 +127,47 @@ private theorem lp_ext {v w : lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q
     (h : ∀ j, (v j : 𝓢'(E, F)) = w j) : v = w :=
   lp.ext (funext fun j ↦ Lp.toTemperedDistribution_injective (h j))
 
+/-- The linear map `u ↦ (2^{js} ψⱼ(D) u)ⱼ` from a Besov space into sequences of tempered
+distributions. -/
+private def weightedDyadicBlocksPi (ψ : ℕ → E → ℝ) :
+    BesovSpace F φ s p q →ₗ[ℂ] (ℕ → 𝓢'(E, F)) :=
+  LinearMap.pi fun j : ℕ ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
+    ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ
+      (toDistrCLM F φ s p q).toLinearMap)
+
+/-- The inclusion of `ℓ^q(ℕ, Lᵖ)` into sequences of tempered distributions. -/
+private def lpToDistrPi :
+    lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q →ₗ[ℂ] (ℕ → 𝓢'(E, F)) :=
+  LinearMap.pi fun j : ℕ ↦ (Lp.toTemperedDistributionCLM F volume p).toLinearMap ∘ₗ
+    lp.evalₗ (𝕜 := ℂ) (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j
+
+omit [Fact (1 ≤ q)] in
+private theorem lpToDistrPi_injective :
+    Function.Injective (lpToDistrPi (F := F) (E := E) (p := p) (q := q)) :=
+  fun _ _ h ↦ lp_ext fun j ↦ congrFun h j
+
+private theorem weightedDyadicBlocksPi_mem_range (hψ : IsDyadicPartition ψ)
+    (u : BesovSpace F φ s p q) :
+    weightedDyadicBlocksPi ψ u ∈
+      LinearMap.range (lpToDistrPi (F := F) (E := E) (p := p) (q := q)) :=
+  (exists_lp_eq_smul hψ u).imp fun _ hv ↦
+    funext fun j ↦ by simpa [weightedDyadicBlocksPi, lpToDistrPi] using hv j
+
 /-- The weighted blocks for a dyadic partition, as a linear map: the linear map
 `u ↦ (2^{js} ψⱼ(D) u)ⱼ` into sequences of tempered distributions, factored through the injective
 inclusion of `ℓ^q(ℕ, Lᵖ)`. -/
 private def weightedDyadicBlocksₗ (hψ : IsDyadicPartition ψ) :
     BesovSpace F φ s p q →ₗ[ℂ] lp (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q :=
-  LinearMap.codRestrictOfInjective
-    (LinearMap.pi fun j : ℕ ↦ (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      ((fourierMultiplierCLM F fun ξ ↦ (ψ j ξ : ℂ)).toLinearMap ∘ₗ
-        (toDistrCLM F φ s p q).toLinearMap))
-    (LinearMap.pi fun j : ℕ ↦ (Lp.toTemperedDistributionCLM F volume p).toLinearMap ∘ₗ
-      lp.evalₗ (𝕜 := ℂ) (fun _ : ℕ ↦ Lp F p (volume : Measure E)) q j)
-    (fun _ _ h ↦ lp_ext fun j ↦ congrFun h j)
-    fun u ↦ (exists_lp_eq_smul hψ u).imp fun _ hv ↦ funext fun j ↦ by simpa using hv j
+  LinearMap.codRestrictOfInjective (weightedDyadicBlocksPi ψ) lpToDistrPi lpToDistrPi_injective
+    (weightedDyadicBlocksPi_mem_range hψ)
 
 private theorem coe_weightedDyadicBlocksₗ_apply (hψ : IsDyadicPartition ψ)
     (u : BesovSpace F φ s p q) (j : ℕ) :
     (weightedDyadicBlocksₗ hψ u j : 𝓢'(E, F)) = (((2 : ℝ) ^ (s * j) : ℝ) : ℂ) •
-      fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr :=
-by
-  unfold weightedDyadicBlocksₗ
-  -- Name the side conditions of the definition, so that they determine the two linear maps.
-  generalize_proofs
-  have h := congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _ (by assumption)
-    (by assumption) u) j
-  exact h.trans (by simp)
+      fourierMultiplierCLM F (fun ξ ↦ (ψ j ξ : ℂ)) u.toDistr := by
+  refine (congrFun (LinearMap.codRestrictOfInjective_comp_apply _ _ lpToDistrPi_injective
+    (weightedDyadicBlocksPi_mem_range hψ) u) j).trans ?_
+  simp [weightedDyadicBlocksPi]
 
 private theorem exists_norm_weightedDyadicBlocksₗ_le (hψ : IsDyadicPartition ψ)
     (φ : ContDiffBump (0 : E)) (s : ℝ) :
