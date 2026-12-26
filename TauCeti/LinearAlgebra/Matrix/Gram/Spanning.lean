@@ -9,9 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.LinearAlgebra.FreeModule.PID
-import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
 # Gram matrices of spanning families
@@ -107,40 +105,14 @@ theorem PosSemidef.exists_posDef_eq_conjTranspose_mul_mul
     exact le_antisymm B.rank_le_card_width (by simpa using hrank)
   · rwa [← range_mulVecLin, LinearMap.range_eq_top, coe_mulVecLin]
 
-/-- An integral matrix is positive semidefinite exactly when its scalar extension to a
-star-ordered field is. In particular, a real Gram matrix with integral entries gives an
-integral positive semidefinite form. -/
-@[simp]
-theorem posSemidef_map_intCast_iff {I K : Type*} [Field K] [PartialOrder K] [StarRing K]
-    [StarOrderedRing K] {A : Matrix I I ℤ} :
-    (A.map (Int.cast : ℤ → K)).PosSemidef ↔ A.PosSemidef := by
-  classical
-  have hstar : Function.Semiconj (Int.castRingHom K) star star := fun x ↦ by simp
-  rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset]
-  refine forall_congr' fun s ↦ ?_
-  rw [submatrix_map]
-  constructor
-  · intro h
-    refine PosSemidef.of_dotProduct_mulVec_nonneg
-      ((isHermitian_map_iff hstar (Int.cast_injective (α := K))).mp h.isHermitian) fun x ↦ ?_
-    have hx := h.dotProduct_mulVec_nonneg (Int.castRingHom K ∘ x)
-    rw [← Int.cast_nonneg_iff (R := K)]
-    have hs : (Int.castRingHom K) ∘ star x = star (Int.castRingHom K ∘ x) :=
-      funext fun i ↦ hstar (x i)
-    rw [← Int.coe_castRingHom, RingHom.map_dotProduct_mulVec, hs]
-    exact hx
-  · intro h
-    obtain ⟨B, F, hB, hM, -⟩ := h.exists_posDef_eq_conjTranspose_mul_mul
-    rw [hM, ← Int.coe_castRingHom, Matrix.map_mul, Matrix.map_mul, conjTranspose_map _ hstar]
-    exact (posDef_map_intCast_iff.mpr hB).posSemidef.conjTranspose_mul_mul_same _
-
-/-- Two positive definite integral forms realizing the same Gram matrix on spanning families
-have the same dimension and determinant. -/
-theorem PosDef.card_eq_and_det_eq_of_gram_eq [DecidableEq κ] [DecidableEq ν]
-    {B : Matrix κ κ ℤ} {C : Matrix ν ν ℤ} {F : Matrix κ ι ℤ} {G : Matrix ν ι ℤ}
-    (hB : B.PosDef) (hC : C.PosDef) (hF : Submodule.span ℤ (Set.range F.col) = ⊤)
-    (hG : Submodule.span ℤ (Set.range G.col) = ⊤) (h : Fᴴ * B * F = Gᴴ * C * G) :
-    Fintype.card κ = Fintype.card ν ∧ B.det = C.det := by
+/-- Nondegenerate forms over a domain with equal Gram matrices on spanning families have
+the same dimension and associated determinants. -/
+theorem card_eq_and_associated_det_of_gram_eq {R : Type*} [CommRing R] [IsDomain R] [StarRing R]
+    [DecidableEq κ] [DecidableEq ν]
+    {B : Matrix κ κ R} {C : Matrix ν ν R} {F : Matrix κ ι R} {G : Matrix ν ι R}
+    (hB : B.det ≠ 0) (hC : C.det ≠ 0) (hF : Submodule.span R (Set.range F.col) = ⊤)
+    (hG : Submodule.span R (Set.range G.col) = ⊤) (h : Fᴴ * B * F = Gᴴ * C * G) :
+    Fintype.card κ = Fintype.card ν ∧ Associated B.det C.det := by
   obtain ⟨U, hU⟩ := exists_conjTranspose_mul_mul_eq_of_span_eq_top hF h
   obtain ⟨V, hV⟩ := exists_conjTranspose_mul_mul_eq_of_span_eq_top hG h.symm
   have hr : B.rank = C.rank := by
@@ -149,13 +121,22 @@ theorem PosDef.card_eq_and_det_eq_of_gram_eq [DecidableEq κ] [DecidableEq ν]
       exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
     · rw [← hV]
       exact (rank_mul_le_left _ _).trans (rank_mul_le_right _ _)
-  rw [(rank_eq_card_iff_mulVec_injective _).mpr hB.mulVec_injective,
-    (rank_eq_card_iff_mulVec_injective _).mpr hC.mulVec_injective] at hr
-  refine ⟨hr, Int.dvd_antisymm hB.det_pos.le hC.det_pos.le ?bc ?cb⟩
+  rw [rank_of_det_ne_zero hB, rank_of_det_ne_zero hC] at hr
+  refine ⟨hr, associated_of_dvd_dvd ?bc ?cb⟩
   case' bc => rw [← hV, ← det_submatrix_equiv_self (Fintype.equivOfCardEq hr)]
   case' cb => rw [← hU, ← det_submatrix_equiv_self (Fintype.equivOfCardEq hr.symm)]
   all_goals
     simp only [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, det_mul]
     exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
+
+/-- Two positive definite integral forms realizing the same Gram matrix on spanning families
+have the same dimension and determinant. -/
+theorem PosDef.card_eq_and_det_eq_of_gram_eq [DecidableEq κ] [DecidableEq ν]
+    {B : Matrix κ κ ℤ} {C : Matrix ν ν ℤ} {F : Matrix κ ι ℤ} {G : Matrix ν ι ℤ}
+    (hB : B.PosDef) (hC : C.PosDef) (hF : Submodule.span ℤ (Set.range F.col) = ⊤)
+    (hG : Submodule.span ℤ (Set.range G.col) = ⊤) (h : Fᴴ * B * F = Gᴴ * C * G) :
+    Fintype.card κ = Fintype.card ν ∧ B.det = C.det := by
+  obtain ⟨hr, hd⟩ := card_eq_and_associated_det_of_gram_eq hB.det_pos.ne' hC.det_pos.ne' hF hG h
+  exact ⟨hr, Int.eq_of_associated_of_nonneg hd hB.det_pos.le hC.det_pos.le⟩
 
 end Matrix

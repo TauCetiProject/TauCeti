@@ -9,9 +9,13 @@ public import Mathlib.Algebra.Order.Star.Rat
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Finset.Sort
 import Mathlib.Data.Rat.Cast.Order
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Gram.Spanning
+import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
@@ -48,6 +52,8 @@ semidefinite in every linearly ordered star-ordered field, such as `ℝ`
 rational vector is the cast of its quadratic form over such a field, so the cast also reflects
 positive semidefiniteness (`Matrix.posSemidef_map_ratCast_iff`); more generally so does every
 star-commuting ring homomorphism that reflects the order (`Matrix.posSemidef_map_iff`).
+For integral matrices, a spanning Gram factorization gives the corresponding equivalence
+over any star-ordered field (`Matrix.posSemidef_map_intCast_iff`).
 
 Factoring `U` and `V` via `PosSemidef.exists_LDL` also expands the weighted trace form
 `trace (Tᴴ * U * T * V)` into a nonnegative sum of weighted entry squares, yielding nonnegativity
@@ -279,6 +285,32 @@ theorem posSemidef_map_ratCast_iff {n F : Type*} [Field F] [LinearOrder F] [IsOr
     [StarRing F] [StarOrderedRing F] {M : Matrix n n ℚ} :
     (M.map ((↑) : ℚ → F)).PosSemidef ↔ M.PosSemidef :=
   posSemidef_map_iff (f := Rat.castHom F) Rat.cast_le fun x ↦ by simp [star_trivial]
+
+/-- An integral matrix is positive semidefinite exactly when its scalar extension to a
+star-ordered field is. In particular, a real Gram matrix with integral entries gives an
+integral positive semidefinite form. -/
+@[simp]
+theorem posSemidef_map_intCast_iff {I : Type*} {A : Matrix I I ℤ} :
+    (A.map (Int.cast : ℤ → K)).PosSemidef ↔ A.PosSemidef := by
+  classical
+  have hstar : Function.Semiconj (Int.castRingHom K) star star := fun x ↦ by simp
+  rw [posSemidef_iff_submatrix_finset, posSemidef_iff_submatrix_finset]
+  refine forall_congr' fun s ↦ ?_
+  rw [submatrix_map]
+  constructor
+  · intro h
+    refine PosSemidef.of_dotProduct_mulVec_nonneg
+      ((isHermitian_map_iff hstar (Int.cast_injective (α := K))).mp h.isHermitian) fun x ↦ ?_
+    have hx := h.dotProduct_mulVec_nonneg (Int.castRingHom K ∘ x)
+    rw [← Int.cast_nonneg_iff (R := K)]
+    have hs : (Int.castRingHom K) ∘ star x = star (Int.castRingHom K ∘ x) :=
+      funext fun i ↦ hstar (x i)
+    rw [← Int.coe_castRingHom, RingHom.map_dotProduct_mulVec, hs]
+    exact hx
+  · intro h
+    obtain ⟨B, F, hB, hM, -⟩ := h.exists_posDef_eq_conjTranspose_mul_mul
+    rw [hM, ← Int.coe_castRingHom, Matrix.map_mul, Matrix.map_mul, conjTranspose_map _ hstar]
+    exact (posDef_map_intCast_iff.mpr hB).posSemidef.conjTranspose_mul_mul_same _
 
 section WeightedTrace
 

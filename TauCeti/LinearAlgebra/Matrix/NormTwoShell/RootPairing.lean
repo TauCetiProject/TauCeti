@@ -53,6 +53,11 @@ diagonal `2`, independently of the sign condition on the off-diagonal entries.
 * `Matrix.PosDef.height_normTwoShellBase`: the height is the sum of the integer coordinates.
 * `Matrix.PosDef.isPos_normTwoShellBase_iff`: positive roots are the nonnegative shell vectors.
 * `Matrix.PosDef.cartanMatrix_normTwoShellBase`: the Cartan matrix of the base is `B`.
+* `Matrix.PosDef.span_support_normTwoShellRootPairing`: any base generates the shell lattice.
+* `Matrix.PosDef.isSimplyLaced_cartanMatrix_normTwoShellRootPairing`: the Cartan matrix of any
+  base is simply laced.
+* `Matrix.PosDef.isIrreducible_normTwoShellRootPairing_of_span_eq_top`: a spanning family of
+  shell vectors with connected Gram diagram gives an irreducible root system over a field.
 * `Matrix.PosDef.isIrreducible_normTwoShellRootPairing`: over a field and for diagonal `2`, the
   root system is irreducible when the diagram of `B` is connected.
 
@@ -139,6 +144,12 @@ theorem root_normTwoShellRootPairing (a : B.normTwoShell) :
     (hB.normTwoShellRootPairing k).root a = fun i ↦ (a.val i : k) :=
   (rfl)
 
+/-- The root map casts the underlying integer vectors coordinatewise. -/
+theorem coe_root_normTwoShellRootPairing :
+    ⇑(hB.normTwoShellRootPairing k).root = Pi.algebraMap I ℤ k ∘ Subtype.val := by
+  ext a i
+  simp [TauCeti.piAlgebraMap_apply]
+
 /-- An integral vector occurs as a root exactly when it belongs to the norm-two shell. -/
 theorem exists_root_normTwoShellRootPairing_eq_iff (d : I → ℤ) :
     (∃ a, (hB.normTwoShellRootPairing k).root a = fun i ↦ (d i : k)) ↔ d ∈ B.normTwoShell := by
@@ -190,12 +201,19 @@ theorem pairingIn_normTwoShellRootPairing (a b : B.normTwoShell) :
 @[simp]
 theorem rootSpan_normTwoShellRootPairing_eq_top (hspan : span ℤ B.normTwoShell = ⊤) :
     (hB.normTwoShellRootPairing k).rootSpan k = ⊤ := by
-  have hroot : ⇑(hB.normTwoShellRootPairing k).root =
-      fun a : B.normTwoShell ↦ Pi.algebraMap I ℤ k a.val := by
-    ext a i
-    simp [TauCeti.piAlgebraMap_apply]
-  rw [RootPairing.rootSpan, hroot]
+  rw [RootPairing.rootSpan, coe_root_normTwoShellRootPairing]
   exact TauCeti.span_range_piAlgebraMap_eq_top k (by rwa [Subtype.range_val])
+
+/-- In any base of the norm-two root pairing, the underlying integer vectors of the
+simple roots generate the same lattice as the entire shell. -/
+theorem span_support_normTwoShellRootPairing (b : (hB.normTwoShellRootPairing k).Base) :
+    span ℤ (range fun i : b.support ↦ i.val.val) = span ℤ B.normTwoShell := by
+  apply Submodule.map_injective_of_injective (TauCeti.piAlgebraMap_injective (κ := I) (R := ℤ) k)
+  have h := b.span_int_root_support
+  rw [coe_root_normTwoShellRootPairing, range_comp, Subtype.range_val, image_comp] at h
+  rw [Submodule.map_span, Submodule.map_span]
+  simpa only [← Function.comp_def, range_comp, Subtype.range_coe_subtype, Finset.setOfPred_mem]
+    using h
 
 variable [DecidableEq I] (hdiag : ∀ i, B i i = 2)
 
@@ -238,6 +256,22 @@ instance : (hB.normTwoShellRootPairing k).IsReduced :=
   RootPairing.isReduced_of_pairing_comm _ fun a b ↦ by
     rw [pairing_normTwoShellRootPairing, pairing_normTwoShellRootPairing,
       hB.isHermitian.isSymm.dotProduct_mulVec_comm]
+
+/-- Every base of a norm-two shell has simply-laced Cartan matrix. -/
+theorem isSimplyLaced_cartanMatrix_normTwoShellRootPairing
+    (b : (hB.normTwoShellRootPairing k).Base) : b.cartanMatrix.IsSimplyLaced := by
+  have := hB.finite_normTwoShell.to_subtype
+  intro i j hij
+  have hne : i.val.val ≠ -j.val.val := by
+    intro he
+    apply b.root_ne_neg_of_ne i.property j.property (mt Subtype.ext hij)
+    ext x
+    simp [he]
+  have hle := b.cartanMatrix_le_zero_of_ne i j hij
+  have hge := hB.neg_one_le_dotProduct_mulVec i.val.property j.val.property hne
+  simp only [RootPairing.Base.cartanMatrix, RootPairing.Base.cartanMatrixIn_def,
+    pairingIn_normTwoShellRootPairing] at hle ⊢
+  omega
 
 variable [DecidableEq I] (hdiag : ∀ i, B i i = 2) (hoff : ∀ i j, i ≠ j → B i j ≤ 0)
 
@@ -339,28 +373,48 @@ theorem isRootSystem_normTwoShellRootPairing (hspan : span ℤ B.normTwoShell = 
   have hsp := hB.rootSpan_normTwoShellRootPairing_eq_top k hspan
   exact ⟨hsp, ((hB.normTwoShellRootPairing k).rootSpan_eq_top_iff).mp hsp⟩
 
+/-- The norm-two root system is irreducible if some integrally spanning family of shell
+vectors has connected Gram diagram. The family may contain repeated roots. -/
+theorem isIrreducible_normTwoShellRootPairing_of_span_eq_top {J : Type*}
+    (e : J → B.normTwoShell)
+    (hspan : span ℤ (range fun j ↦ (e j).val) = ⊤)
+    (hconn : (TauCeti.diagramGraph (Matrix.of fun i j ↦ (e i).val ⬝ᵥ B *ᵥ (e j).val)).Connected) :
+    (hB.normTwoShellRootPairing k).IsIrreducible := by
+  let P := hB.normTwoShellRootPairing k
+  have hs : span ℤ B.normTwoShell = ⊤ :=
+    top_unique (hspan ▸ span_mono (range_subset_iff.mpr fun j ↦ (e j).property))
+  have := hB.isRootSystem_normTwoShellRootPairing k hs
+  have hr : span k (range (P.root ∘ e)) = ⊤ := by
+    rw [coe_root_normTwoShellRootPairing]
+    exact TauCeti.span_range_piAlgebraMap_eq_top k hspan
+  -- Coroots are obtained by applying the same linear map to every root.
+  let L := (Pi.algebraMap I ℤ k).comp B.mulVecLin
+  have hc' (a : B.normTwoShell) : P.coroot a = L a.val := by
+    ext i
+    simp [P, L, TauCeti.piAlgebraMap_apply]
+  have hc : P.coroot ∘ e = L ∘ (fun j ↦ (e j).val) := funext fun j ↦ hc' (e j)
+  refine RootPairing.isIrreducible_of_connected_diagramGraph_pairingIn e hr ?_ ?_
+  · rw [eq_top_iff, ← RootPairing.IsRootSystem.span_coroot_eq_top (P := P), span_le]
+    rintro _ ⟨a, rfl⟩
+    rw [hc', hc, range_comp]
+    apply Submodule.span_le_restrictScalars ℤ k
+    rw [← Submodule.map_span, hspan, Submodule.map_top]
+    exact LinearMap.mem_range_self L _
+  · simpa only [P, pairingIn_normTwoShellRootPairing] using hconn
+
 /-- **Over a field, for diagonal `2`, the root system of the norm-two shell is irreducible when the
 diagram of `B` is connected.** No sign condition on the off-diagonal entries is needed. -/
 theorem isIrreducible_normTwoShellRootPairing (hdiag : ∀ i, B i i = 2)
     (hconn : (TauCeti.diagramGraph B).Connected) :
     (hB.normTwoShellRootPairing k).IsIrreducible := by
   classical
-  have := isRootSystem_normTwoShellRootPairing hB k (B.span_normTwoShell_eq_top_of_diagonal_eq_two
-    hdiag)
-  let P := hB.normTwoShellRootPairing k
-  have hcoroot : span k (range (P.coroot ∘ normTwoShellSimple hdiag)) = ⊤ := by
-    rw [eq_top_iff, ← RootPairing.IsRootSystem.span_coroot_eq_top (P := P), span_le]
-    rintro _ ⟨a, rfl⟩
-    rw [coroot_normTwoShellRootPairing_eq_sum hB k hdiag a]
-    exact sum_mem fun i _ ↦ zsmul_mem (subset_span (mem_range_self i)) _
-  have hB' : (Matrix.of fun u v ↦
-      P.pairingIn ℤ (normTwoShellSimple hdiag u) (normTwoShellSimple hdiag v)) = B := by
-    ext u v
-    simp [P]
-  refine RootPairing.isIrreducible_of_connected_diagramGraph_pairingIn _ ?_ hcoroot
-    (by rwa [hB'])
-  rw [root_comp_normTwoShellSimple]
-  exact (Pi.basisFun k I).span_eq
+  refine hB.isIrreducible_normTwoShellRootPairing_of_span_eq_top k (normTwoShellSimple hdiag) ?_ ?_
+  · simpa only [coe_normTwoShellSimple, ← Pi.basisFun_apply] using (Pi.basisFun ℤ I).span_eq
+  · have he : (Matrix.of fun i j ↦ (normTwoShellSimple hdiag i).val ⬝ᵥ
+        B *ᵥ (normTwoShellSimple hdiag j).val) = B := by
+      ext i j
+      simp
+    rwa [he]
 
 end PosDef
 
