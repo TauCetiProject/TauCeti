@@ -73,15 +73,7 @@ theorem HasStableRangeLE.completedFrameSystem_chainComplex_exactAt (hR : HasStab
   refine ColumnSystem.chainComplex_exactAt_of_isWordExactAt _ k (fun {s} A ↦ ?_)
     (hR.isWordExactAt_unimodularListsIn_pi k (.refl _) d (List.ofFn u.col) (by simpa using hp))
   rw [mem_completedFrameSystem_carrier_iff, mem_unimodularListsIn, ← List.ofFn_fin_append]
-  refine and_comm.trans (and_congr ?_ ?_)
-  · -- the columns of `(A, u)`, indexed by `Fin (s + q)`
-    have h₁ : Fin.append A.col u.col = ((fromCols A u).submatrix id finSumFinEquiv.symm).col := by
-      ext j i
-      cases j using Fin.addCases <;> simp
-    rw [h₁, isUnimodularList_ofFn_col_iff]
-    refine ⟨fun h ↦ ?_, fun h ↦ submatrix_mem_unimodularFrames h (Equiv.injective _)⟩
-    simpa using submatrix_mem_unimodularFrames h (finSumFinEquiv (m := s) (n := q)).injective
-  · simpa using forall_comm
+  exact and_comm.trans (and_congr isUnimodularList_ofFn_append_col_iff (by simpa using forall_comm))
 
 /-- **Van der Kallen's acyclicity theorem for the frames of `Rᵐ`.** Over a ring of Bass stable range
 at most `r`, the augmented complex of unimodular frames of `Rᵐ` is exact in every degree `p` with
