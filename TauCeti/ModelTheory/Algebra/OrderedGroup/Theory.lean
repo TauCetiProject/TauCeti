@@ -120,6 +120,74 @@ for every `n ≥ 1`, the existence of a least element `ϖ > 1` such that every e
 noncomputable def zGroup : orderedGroup.Theory :=
   orderedAbelianGroup ∪ Set.range fun n : ℕ => zGroupSentence (n + 1)
 
+/-- The axioms of the theory of ordered abelian groups. -/
+theorem orderedAbelianGroup_def :
+    orderedAbelianGroup = LHom.sumInl.onTheory Theory.group ∪ orderedGroup.linearOrderTheory ∪
+      {mulCommSentence, mulRightMonoSentence} :=
+  (rfl)
+
+/-- The axioms of the theory of nontrivial divisible ordered abelian groups. -/
+theorem doag_def :
+    doag = orderedAbelianGroup ∪ {Sentence.cardGe orderedGroup 2} ∪
+      Set.range fun n : ℕ => rootSentence (n + 1) :=
+  (rfl)
+
+/-- The axioms of the theory of `ℤ`-groups. -/
+theorem zGroup_def :
+    zGroup = orderedAbelianGroup ∪ Set.range fun n : ℕ => zGroupSentence (n + 1) :=
+  (rfl)
+
+/-- The group axioms, along `LHom.sumInl`, are axioms of the theory of ordered abelian groups. -/
+theorem onTheory_group_subset_orderedAbelianGroup :
+    LHom.sumInl.onTheory Theory.group ⊆ orderedAbelianGroup := by
+  rw [orderedAbelianGroup_def]
+  exact Set.subset_union_left.trans Set.subset_union_left
+
+/-- The axioms of a linear order are axioms of the theory of ordered abelian groups. -/
+theorem linearOrderTheory_subset_orderedAbelianGroup :
+    orderedGroup.linearOrderTheory ⊆ orderedAbelianGroup := by
+  rw [orderedAbelianGroup_def]
+  exact Set.subset_union_right.trans Set.subset_union_left
+
+/-- Commutativity is an axiom of the theory of ordered abelian groups. -/
+theorem mulCommSentence_mem_orderedAbelianGroup : mulCommSentence ∈ orderedAbelianGroup := by
+  simp [orderedAbelianGroup_def]
+
+/-- The compatibility `x ≤ y → x * z ≤ y * z` is an axiom of the theory of ordered abelian
+groups. -/
+theorem mulRightMonoSentence_mem_orderedAbelianGroup :
+    mulRightMonoSentence ∈ orderedAbelianGroup := by
+  simp [orderedAbelianGroup_def]
+
+/-- The theory of ordered abelian groups is contained in the theory of nontrivial divisible ordered
+abelian groups. -/
+theorem orderedAbelianGroup_subset_doag : orderedAbelianGroup ⊆ doag := by
+  rw [doag_def]
+  exact Set.subset_union_left.trans Set.subset_union_left
+
+/-- Nontriviality is an axiom of the theory of nontrivial divisible ordered abelian groups. -/
+theorem cardGe_two_mem_doag : Sentence.cardGe orderedGroup 2 ∈ doag := by
+  rw [doag_def]
+  exact Set.subset_union_left (Set.subset_union_right (Set.mem_singleton _))
+
+/-- For `n ≠ 0`, the existence of `n`-th roots is an axiom of the theory of nontrivial divisible
+ordered abelian groups. -/
+theorem rootSentence_mem_doag {n : ℕ} (hn : n ≠ 0) : rootSentence n ∈ doag := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [doag_def]
+  exact Set.subset_union_right (Set.mem_range_self n)
+
+/-- The theory of ordered abelian groups is contained in the theory of `ℤ`-groups. -/
+theorem orderedAbelianGroup_subset_zGroup : orderedAbelianGroup ⊆ zGroup := by
+  rw [zGroup_def]
+  exact Set.subset_union_left
+
+/-- For `n ≠ 0`, the sentence `zGroupSentence n` is an axiom of the theory of `ℤ`-groups. -/
+theorem zGroupSentence_mem_zGroup {n : ℕ} (hn : n ≠ 0) : zGroupSentence n ∈ zGroup := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
+  rw [zGroup_def]
+  exact Set.subset_union_right (Set.mem_range_self n)
+
 end FirstOrder.Language.Theory
 
 namespace TauCeti
@@ -190,7 +258,7 @@ attribute [local instance] Group.structureOfGroup orderedGroupStructure
 instance model_orderedAbelianGroup (Γ : Type*) [CommGroup Γ] [LinearOrder Γ]
     [IsOrderedMonoid Γ] : Γ ⊨ Theory.orderedAbelianGroup := by
   have := orderedGroupStructure_isExpansionOn (Γ := Γ)
-  simp only [Theory.orderedAbelianGroup, Theory.model_union_iff, Theory.model_insert_iff,
+  simp only [Theory.orderedAbelianGroup_def, Theory.model_union_iff, Theory.model_insert_iff,
     Theory.model_singleton_iff, LHom.onTheory_model, realize_mulCommSentence,
     realize_mulRightMonoSentence]
   exact ⟨⟨Group.model_group Γ, model_linearOrder⟩, mul_comm,
@@ -203,7 +271,7 @@ theorem model_doag_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrderedMo
   have hrange : Γ ⊨ Set.range (fun n : ℕ => rootSentence (n + 1)) ↔
       ∀ n : ℕ, ∀ x : Γ, ∃ y, y ^ (n + 1) = x := by
     simp [Theory.model_iff]
-  rw [Theory.doag, Theory.model_union_iff, Theory.model_union_iff, Theory.model_singleton_iff,
+  rw [Theory.doag_def, Theory.model_union_iff, Theory.model_union_iff, Theory.model_singleton_iff,
     Sentence.realize_cardGe_two_iff, hrange, isRootableBy_iff_pow_surjective]
   refine ⟨fun ⟨⟨_, h⟩, hroot⟩ => ⟨h, fun {n} hn => ?_⟩,
     fun ⟨h, hroot⟩ => ⟨⟨inferInstance, h⟩, fun n => hroot n.succ_ne_zero⟩⟩
@@ -237,7 +305,7 @@ theorem model_zGroup_iff (Γ : Type*) [CommGroup Γ] [LinearOrder Γ] [IsOrdered
   have hrange : Γ ⊨ Set.range (fun n : ℕ => zGroupSentence (n + 1)) ↔
       ∀ n : ℕ, Γ ⊨ zGroupSentence (n + 1) := by
     simp [Theory.model_iff]
-  rw [Theory.zGroup, Theory.model_union_iff, hrange]
+  rw [Theory.zGroup_def, Theory.model_union_iff, hrange]
   refine ⟨fun ⟨_, h⟩ => ?_, fun h => ⟨inferInstance, fun n => ?_⟩⟩
   · -- The least element `ϖ > 1` given by the first axiom serves every `n`, by uniqueness.
     obtain ⟨ϖ, hϖ, -⟩ := (realize_zGroupSentence 1).1 (h 0)
@@ -303,20 +371,20 @@ variable (Γ : Type*) [orderedGroup.Structure Γ]
 /-- A model of the theory of nontrivial divisible ordered abelian groups is a model of the theory
 of ordered abelian groups. -/
 instance [h : Γ ⊨ Theory.doag] : Γ ⊨ Theory.orderedAbelianGroup :=
-  h.mono (Set.subset_union_left.trans Set.subset_union_left)
+  h.mono Theory.orderedAbelianGroup_subset_doag
 
 /-- A model of the theory of ordered abelian groups is a model of the theory of linear orders. -/
 instance [h : Γ ⊨ Theory.orderedAbelianGroup] : Γ ⊨ orderedGroup.linearOrderTheory :=
-  h.mono (Set.subset_union_right.trans Set.subset_union_left)
+  h.mono Theory.linearOrderTheory_subset_orderedAbelianGroup
 
 /-- A model of the theory of nontrivial divisible ordered abelian groups is nontrivial. -/
 theorem nontrivial_of_doag [Γ ⊨ Theory.doag] : Nontrivial Γ :=
-  Sentence.realize_cardGe_two_iff.1 <| Theory.realize_sentence_of_mem (M := Γ) Theory.doag
-    (Set.subset_union_left (Set.subset_union_right (Set.mem_singleton _)))
+  Sentence.realize_cardGe_two_iff.1 <|
+    Theory.realize_sentence_of_mem (M := Γ) Theory.doag Theory.cardGe_two_mem_doag
 
 /-- A model of the theory of `ℤ`-groups is a model of the theory of ordered abelian groups. -/
 instance [h : Γ ⊨ Theory.zGroup] : Γ ⊨ Theory.orderedAbelianGroup :=
-  h.mono Set.subset_union_left
+  h.mono Theory.orderedAbelianGroup_subset_zGroup
 
 /-- The linear order carried by a model of the theory of linear orders: `x ≤ y` is the
 interpretation of the symbol `≤`. -/
@@ -339,7 +407,7 @@ private theorem model_group_reduct :
     @Theory.Model _ Γ ((LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ) Theory.group :=
   (@LHom.onTheory_model _ _ Γ ((LHom.sumInl : Language.group →ᴸ orderedGroup).reduct Γ) _
     LHom.sumInl _ Theory.group).1
-      (Theory.Model.mono ‹_› (Set.subset_union_left.trans Set.subset_union_left))
+      (Theory.Model.mono ‹_› Theory.onTheory_group_subset_orderedAbelianGroup)
 
 /-- An axiom of the theory of ordered abelian groups holds when it is read through the group
 carried by the group-language reduct of a model and through `linearOrderOfModel`. -/
@@ -369,7 +437,7 @@ operations are the interpretations of the group symbols. -/
   letI := linearOrderOfModel Γ
   { Group.groupOfModel Γ with
     mul_comm := realize_mulCommSentence.1
-      (realize_groupOfModel Γ (φ := mulCommSentence) (by simp [Theory.orderedAbelianGroup])) }
+      (realize_groupOfModel Γ Theory.mulCommSentence_mem_orderedAbelianGroup) }
 
 -- In the following three lemmas, `LHom.reduct` interprets each group symbol as its image under
 -- `LHom.sumInl` by definition, so the characterizations of `Group.groupOfModel` apply.
@@ -415,7 +483,8 @@ theorem isOrderedMonoid_of_orderedAbelianGroup :
   let := commGroupOfModel Γ
   let := linearOrderOfModel Γ
   have h : Γ ⊨ mulRightMonoSentence :=
-    Theory.realize_sentence_of_mem Theory.orderedAbelianGroup (by simp [Theory.orderedAbelianGroup])
+    Theory.realize_sentence_of_mem Theory.orderedAbelianGroup
+      Theory.mulRightMonoSentence_mem_orderedAbelianGroup
   rw [← orderedGroupStructure_of_orderedAbelianGroup Γ, realize_mulRightMonoSentence] at h
   exact { mul_le_mul_left := fun x y hxy z => h x y z hxy }
 
