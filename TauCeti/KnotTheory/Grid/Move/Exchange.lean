@@ -32,52 +32,7 @@ public section
 
 namespace TauCeti.GridDiagram
 
-variable {n : ℕ} (G : GridDiagram n)
-
-/-- Inserting the short row with its `O` just right of its `X` gives a diagram equivalent to
-the original one, at any height. -/
-theorem movesTo_stabilizeX_succ (s : Fin n) (t : Fin (n + 1)) :
-    (G.stabilizeX s.succ t s).MovesTo G := by
-  let D (r : Fin (n + 1)) := G.stabilizeX s.succ r s
-  -- At either marking the short row can be removed on both sides of the marking.
-  have atO (r : Fin (n + 1)) (hr : r = (G.O s).castSucc ∨ r = (G.O s).succ) :
-      (D r).MovesTo G := by
-    dsimp only [D]
-    rw [← stabilizeO_castSucc_eq_stabilizeX_succ]
-    apply MovesTo.symm
-    refine IsStabilization.movesTo ((isStabilization_iff _ _).mpr (.inl
-      (G.isOStabilization_stabilizeO _ _ _ (.inl ?_) ?_)))
-    · simp
-    · rcases hr with rfl | rfl <;> simp
-  have atX (r : Fin (n + 1)) (hr : r = (G.X s).castSucc ∨ r = (G.X s).succ) :
-      (D r).MovesTo G := by
-    apply MovesTo.symm
-    refine IsStabilization.movesTo ((isStabilization_iff _ _).mpr (.inr
-      (G.isXStabilization_stabilizeX _ _ _ (.inr ?_) ?_)))
-    · simp
-    · rcases hr with rfl | rfl <;> simp
-  have slide (r : Fin (n + 1)) : (D 0).MovesTo (D r) := by
-    induction r using Fin.induction with
-    | zero => exact .refl _
-    | succ k ih =>
-      refine ih.trans ?_
-      by_cases ho : G.O s = k
-      · subst k
-        exact (atO _ (.inl rfl)).trans (atO _ (.inr rfl)).symm
-      by_cases hx : G.X s = k
-      · subst k
-        exact (atX _ (.inl rfl)).trans (atX _ (.inr rfl)).symm
-      exact (G.isRowCommutation_stabilizeX_succ s ho hx).commutationMovesTo.movesTo
-  exact (slide t).symm.trans ((slide _).trans (atO _ (.inl rfl)))
-
-/-- Relabeling the columns carries a column swap to the swap of the new labels. -/
-theorem swapColumns_relabelColumns (a b : Fin n) (κ : Equiv.Perm (Fin n)) :
-    (G.swapColumns a b).relabelColumns κ = (G.relabelColumns κ).swapColumns (κ a) (κ b) := by
-  rw [swapColumns, swapColumns, relabelColumns_relabelColumns, relabelColumns_relabelColumns]
-  congr 1
-  exact Equiv.ext fun c ↦ (κ.injective.swap_apply a b c).symm
-
-variable {G}
+variable {n : ℕ} {G : GridDiagram n}
 
 /-- Delete a row joining two successive columns. The other endpoints must be distinct so
 that the merged column has disjoint markings. -/

@@ -903,6 +903,13 @@ theorem relabelRows_relabelColumns (ρ κ : Equiv.Perm (Fin n)) :
     (G.relabelRows ρ).relabelColumns κ = (G.relabelColumns κ).relabelRows ρ :=
   rfl
 
+/-- Relabeling the columns carries a column swap to the swap of the new labels. -/
+theorem swapColumns_relabelColumns (a b : Fin n) (κ : Equiv.Perm (Fin n)) :
+    (G.swapColumns a b).relabelColumns κ = (G.relabelColumns κ).swapColumns (κ a) (κ b) := by
+  rw [swapColumns, swapColumns, relabelColumns_relabelColumns, relabelColumns_relabelColumns]
+  congr 1
+  exact Equiv.ext fun c ↦ (κ.injective.swap_apply a b c).symm
+
 /-- The diagonal reflection of a grid diagram, reflecting both the `O` and `X` marking states.
 
 Reflection across the main diagonal is a bijection of squares, so it preserves the condition
