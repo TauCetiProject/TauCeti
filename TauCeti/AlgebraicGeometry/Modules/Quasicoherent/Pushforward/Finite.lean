@@ -150,7 +150,7 @@ instance isFinitePresentation_pushforward_of_isFinite [IsLocallyNoetherian Y]
 
 /-- Direct image along a finite, locally finitely presented morphism preserves finite presentation
 of `𝒪_X`-modules. For the underlying algebra, see Stacks, Lemma 10.36.23 (0564). -/
-@[stacks 0562]
+@[stacks 0564 "affine case"]
 instance isFinitePresentation_pushforward_of_isFinite_of_locallyOfFinitePresentation
     (f : X ⟶ Y) [IsFinite f] [LocallyOfFinitePresentation f]
     (M : X.Modules) [M.IsFinitePresentation] :
