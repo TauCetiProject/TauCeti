@@ -69,10 +69,12 @@ universe w
 open ComplexProjectiveSpace
 
 /-- **`π_k(S³) ≅ π_k(S²)` for `k ≥ 3`.** The Hopf map induces a bijection on the homotopy groups
-modelled on `I^N` for every finite type `N` with at least three elements, at every base point. -/
-theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} [Finite N] (hN : 3 ≤ Nat.card N)
+modelled on `I^N` for every type `N` with `3 ≤ Nat.card N`, at every base point. Such a type is
+finite, since `Nat.card` of an infinite type is `0`. -/
+theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} (hN : 3 ≤ Nat.card N)
     (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     Function.Bijective (HomotopyGroup.map (N := N) hopfSphere2 (rfl : hopfSphere2 v = _)) := by
+  have : Finite N := Nat.finite_of_card_ne_zero (by omega)
   -- The exact sequence of the Hopf fibration indexes `π_{k+1}` by `Option (Fin k)`.
   obtain ⟨k, hk⟩ : ∃ k, Nat.card N = k + 1 := ⟨Nat.card N - 1, by omega⟩
   have : Nontrivial (Fin k) := Fin.nontrivial_iff_two_le.2 (by omega)
