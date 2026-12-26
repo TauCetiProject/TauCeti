@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Lie.Subgroup.AlmostSimpleFactor.Prod
 public import TauCeti.Topology.Algebra.Matrix.SpecialLinearGroup
 import TauCeti.Algebra.Lie.Prod.Ideal
 import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.RealRank
+import TauCeti.Algebra.Lie.Subalgebra.Automorphism
 import TauCeti.Geometry.Lie.Prod
 
 /-!
@@ -81,11 +82,9 @@ theorem realRank_almostSimpleFactor_specialLinearGroup_two_prod_self
   rw [lieSubalgebraOfSubgroup_almostSimpleFactor]
   let e := prodLieEquiv (I := I2) (G := SL2) (I' := I2) (G' := SL2)
   let J := 𝔞.val.comap e.symm.toLieHom
-  have hJ : (𝔞.val : LieSubalgebra ℝ _).map e.toLieHom = J := by
-    ext x
-    rw [LieSubalgebra.mem_map, LieIdeal.mem_toLieSubalgebra, LieIdeal.mem_comap]
-    exact ⟨fun ⟨y, hy, h⟩ ↦ h ▸ (e.symm_apply_apply y).symm ▸ hy,
-      fun hx ↦ ⟨_, hx, e.apply_symm_apply x⟩⟩
+  have hJ : (𝔞.val : LieSubalgebra ℝ _).map e.toLieHom = J :=
+    LieSubalgebra.map_eq_of_mem e (fun x hx ↦ LieIdeal.mem_comap.mpr (by simpa using hx))
+      fun _ hy ↦ LieIdeal.mem_comap.mp hy
   -- The Lie algebra structure of an ideal is by definition that of the ideal as a Lie subalgebra,
   -- so the equivalence of Lie subalgebras `e.ofSubalgebras` is also one of ideals.
   let e' : 𝔞.val ≃ₗ⁅ℝ⁆ J := e.ofSubalgebras _ _ hJ

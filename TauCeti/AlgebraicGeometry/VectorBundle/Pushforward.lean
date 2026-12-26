@@ -12,15 +12,18 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.Finite
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+public import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.BaseChange
-import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Pushforward
+public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
 import TauCeti.AlgebraicGeometry.Morphisms.Integral.TargetLocal
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
+public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
 
@@ -80,7 +83,16 @@ and its additivity and identity and composition comparisons.
   the rank of the coordinate ring of `f⁻¹ U` over that of an affine open `U ∋ y`
   (`Scheme.Hom.finrank_fromSpec_eq_finrank_SpecMap_appLE`); that coordinate ring is the module of
   sections of `f_* 𝒪_X` over `U`, whose rank is that of `f_* 𝒪_X`
-  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`).
+  (`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rankAtStalk_sections`);
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardUnitIsoFreeOfIsPullback`: if
+  `p_* 𝒪_{S'} ≅ 𝒪_S^I` for a finite locally free `p : S' ⟶ S`, then `f_* 𝒪_X ≅ 𝒪_Y^I` for every
+  base change `f : X ⟶ Y` of `p`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pushforwardUnitSpecIsoFree`: for a finite
+  free `R`-algebra `A` with a basis indexed by `I`, the direct image of `𝒪_{Spec A}` along
+  `Spec A ⟶ Spec R` is free on `I`;
+* `FiniteLocallyFreeSheaf.nonempty_pushforward_unit_iso_free_of_isPullback`:
+  for the base change `f` of a finite locally free morphism to the spectrum of a local ring,
+  `f_* 𝒪_X` is free.
 
 ## References
 
@@ -199,8 +211,7 @@ private lemma isFinite_and_flat_and_locallyOfFinitePresentation_affine [IsAffine
   have hφ : Spec.map φ = X.isoSpec.inv ≫ f ≫ Y.isoSpec.hom := Spec.map_preimage _
   let e : (pullback Y.isoSpec.inv).obj ((pushforward f).obj (𝟙_ X.Modules)) ≅
       (pushforward (Spec.map φ)).obj (𝟙_ (Spec Γ(X, ⊤)).Modules) :=
-    pushforwardIsoSpecMap f (𝟙_ X.Modules) ≪≫
-      (pushforward (Spec.map φ)).mapIso (pullbackObjUnitIso X.isoSpec.inv)
+    (IsPullback.of_horiz_isIso (fst := X.isoSpec.inv) ⟨by simp [hφ]⟩).pullbackPushforwardUnitIso
   obtain ⟨hfin, hflat, hfp⟩ :=
     isFinite_and_flat_and_locallyOfFinitePresentation_specMap φ
       ((isFiniteLocallyFree (Spec Γ(Y, ⊤))).prop_of_iso e ⟨inferInstance, inferInstance⟩)
@@ -279,16 +290,9 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isFinite_and_flat_and_locallyOfFinit
     have H : IsPullback (Limits.pullback.fst f (𝒰.f i)) (Limits.pullback.snd f (𝒰.f i))
         f (𝒰.f i) :=
       IsPullback.of_hasPullback f (𝒰.f i)
-    have := isIso_pushforwardBaseChange_app H (𝟙_ X.Modules)
-    let e : (pullback (𝒰.f i)).obj ((pushforward f).obj (𝟙_ X.Modules)) ≅
-        (pushforward (Limits.pullback.snd f (𝒰.f i))).obj
-          (𝟙_ (Limits.pullback f (𝒰.f i)).Modules) :=
-      asIso ((pushforwardBaseChange H.toCommSq).app (𝟙_ X.Modules)) ≪≫
-        (pushforward (Limits.pullback.snd f (𝒰.f i))).mapIso
-          (pullbackObjUnitIso (Limits.pullback.fst f (𝒰.f i)))
     exact isFinite_and_flat_and_locallyOfFinitePresentation_affine
       (Limits.pullback.snd f (𝒰.f i))
-      ((isFiniteLocallyFree (𝒰.X i)).prop_of_iso e
+      ((isFiniteLocallyFree (𝒰.X i)).prop_of_iso H.pullbackPushforwardUnitIso
         ((isFiniteLocallyFree_iff_forall_pullback 𝒰 _).mp h i))
   exact ⟨⟨fun i ↦ by
         rw [Scheme.Cover.pullbackHom]
@@ -580,6 +584,72 @@ theorem rank_pushforward_unit_apply (f : X ⟶ Y) [IsFinite f] [Flat f]
     Scheme.Modules.pushforwardUnitSectionsLinearEquiv f U
   rw [Module.rankAtStalk_eq_of_equiv e]
   exact (Scheme.Hom.finrank_SpecMap_algebraMap _ _ p).symm
+
+/-- **Freeness of the direct image of the structure sheaf is stable under base change.** Let
+`f : X ⟶ Y` be the base change of a finite, flat, locally finitely presented morphism
+`p : S' ⟶ S` along `g : Y ⟶ S`. If `p_* 𝒪_{S'} ≅ 𝒪_S^I`, then `f_* 𝒪_X ≅ 𝒪_Y^I`: by affine base
+change, `f_* 𝒪_X ≅ g^* p_* 𝒪_{S'}`. -/
+def pushforwardUnitIsoFreeOfIsPullback {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFinite p] [Flat p]
+    [LocallyOfFinitePresentation p] {g : Y ⟶ S} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) {I : Type u} [Finite I]
+    (e : (pushforward p).obj (𝟙_ (FiniteLocallyFreeSheaf S')) ≅ free S I) :
+    (pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)) ≅ free Y I :=
+  (pushforward f).mapIso (pullbackUnitIso g').symm ≪≫ (pullbackPushforwardIso p H _).symm ≪≫
+    (pullback g).mapIso e ≪≫ pullbackFreeIso g I
+
+/-- `pushforwardUnitIsoFreeOfIsPullback` is the direct image of the inverse of `g'^* 𝒪_{S'} ≅ 𝒪_X`,
+followed by the inverse of affine base change `g^* p_* ≅ f_* g'^*`, the pullback of `e` and
+`g^* 𝒪_S^I ≅ 𝒪_Y^I`. -/
+lemma pushforwardUnitIsoFreeOfIsPullback_def {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFinite p]
+    [Flat p] [LocallyOfFinitePresentation p] {g : Y ⟶ S} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f]
+    [Flat f] [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) {I : Type u} [Finite I]
+    (e : (pushforward p).obj (𝟙_ (FiniteLocallyFreeSheaf S')) ≅ free S I) :
+    pushforwardUnitIsoFreeOfIsPullback H e =
+      (pushforward f).mapIso (pullbackUnitIso g').symm ≪≫ (pullbackPushforwardIso p H _).symm ≪≫
+        (pullback g).mapIso e ≪≫ pullbackFreeIso g I :=
+  (rfl)
+
+/-- **The direct image of the structure sheaf along a finite free algebra is free.** If `b` is a
+basis of the `R`-algebra `A` indexed by `I`, then the direct image of `𝒪_{Spec A}` along
+`Spec A ⟶ Spec R` is the free sheaf on `I`: it is the sheaf associated with `A` regarded as an
+`R`-module, and `b` identifies `A` with `I →₀ R`. -/
+def pushforwardUnitSpecIsoFree {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [_root_.Module.FinitePresentation R A] [_root_.Module.Free R A] {I : Type u} [Finite I]
+    (b : _root_.Module.Basis I R A) :
+    (pushforward (Spec.map (CommRingCat.ofHom (algebraMap R A)))).obj
+      (𝟙_ (FiniteLocallyFreeSheaf (Spec (.of A)))) ≅ free (Spec (.of R)) I :=
+  ObjectProperty.isoMk _ (eqToIso (pushforward_obj_obj _ _) ≪≫
+    (tildeRestrictScalarsIsoPushforward (CommRingCat.ofHom (algebraMap R A))
+      (ModuleCat.of A A)).symm ≪≫
+    (tilde.functor (CommRingCat.of R)).mapIso
+      (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := A) A ≪≫ b.repr.toModuleIso) ≪≫
+    tildeFinsupp I ≪≫ eqToIso (free_obj (Spec (.of R)) I).symm)
+
+/-- `pushforwardUnitSpecIsoFree` identifies the direct image of `𝒪_{Spec A}` with the sheaf
+associated with `A` regarded as an `R`-module (`tildeRestrictScalarsIsoPushforward`), followed
+by the sheafification of `b.repr : A ≃ (I →₀ R)` and `tildeFinsupp`. -/
+lemma pushforwardUnitSpecIsoFree_hom {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
+    [_root_.Module.FinitePresentation R A] [_root_.Module.Free R A] {I : Type u} [Finite I]
+    (b : _root_.Module.Basis I R A) :
+    (pushforwardUnitSpecIsoFree b).hom = ObjectProperty.homMk (eqToHom (pushforward_obj_obj _ _) ≫
+      (tildeRestrictScalarsIsoPushforward (CommRingCat.ofHom (algebraMap R A))
+        (ModuleCat.of A A)).inv ≫
+      (tilde.functor (CommRingCat.of R)).map
+        (ModuleCat.restrictScalarsAlgebraMapIso (R := R) (S := A) A ≪≫ b.repr.toModuleIso).hom ≫
+      (tildeFinsupp I).hom ≫ eqToHom (free_obj (Spec (.of R)) I).symm) :=
+  (rfl)
+
+/-- **Over a local base, the direct image of the structure sheaf is free after base change.**
+Let `f : X ⟶ Y` be the base change of a finite, flat, locally finitely presented morphism
+`p : S' ⟶ Spec R` along `g : Y ⟶ Spec R`, with `R` a local ring. Then `f_* 𝒪_X ≅ 𝒪_Y^n`, where `n`
+is the rank of `p` at the closed point. -/
+theorem nonempty_pushforward_unit_iso_free_of_isPullback {R : CommRingCat.{u}} [IsLocalRing R]
+    {S' : Scheme.{u}} {p : S' ⟶ Spec R} [IsFinite p] [Flat p] [LocallyOfFinitePresentation p]
+    {g : Y ⟶ Spec R} {g' : X ⟶ S'} {f : X ⟶ Y} [IsFinite f] [Flat f]
+    [LocallyOfFinitePresentation f] (H : IsPullback g' f p g) :
+    Nonempty ((pushforward f).obj (𝟙_ (FiniteLocallyFreeSheaf X)) ≅
+      free Y (ULift.{u} (Fin (p.finrank (IsLocalRing.closedPoint R))))) :=
+  ⟨pushforwardUnitIsoFreeOfIsPullback H (isoFreeOfIsLocalRing _ (rank_pushforward_unit_apply p _))⟩
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 

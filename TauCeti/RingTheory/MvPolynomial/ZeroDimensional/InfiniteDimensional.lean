@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.TraceForm
 import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.RingTheory.Algebraic.MvPolynomial
+import TauCeti.Data.Finsupp.MonomialOrder.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Lmul
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
 import TauCeti.RingTheory.MvPolynomial.ZeroLocus
@@ -49,6 +51,8 @@ last two, Mathlib's conventions are what break the statements: `Module.finrank`,
   infinite-dimensional quotient also show that finitely many real points do not force a
   finite-dimensional quotient over `ℝ`, so algebraic closure cannot be dropped from the
   implication from finitely many points to finite dimension.
+  For the lexicographic order with `x > y`, the standard monomials of `(x² + y²)` are
+  `yᵇ` and `x yᵇ` for all `b` (`TauCeti.standardMonomials_lex_span_X_sq_add_X_sq`).
 
 The quotients are infinite-dimensional because an algebra map out of them takes a transcendental
 value: `X i ^ 2` is killed by the evaluation `X i ↦ 0`, `X j ↦ T` into `k[T]`, and
@@ -162,6 +166,42 @@ end XSq
 /-! ### The ideal `(X 0 ^ 2 + X 1 ^ 2)` of `ℝ[X 0, X 1]` -/
 
 section XSqAddXSq
+
+section Lex
+
+open _root_.MonomialOrder
+
+/-- Over a nontrivial commutative semiring, the lexicographically standard monomials of
+`(x² + y²)` with `x > y` are exactly the monomials of degree at most one in `x`. -/
+theorem standardMonomials_lex_span_X_sq_add_X_sq {R : Type*} [CommSemiring R] [Nontrivial R] :
+    lex.standardMonomials (Ideal.span {(X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) R)}) =
+      {c | c 0 < 2} := by
+  have hlt : lex.degree (X 1 ^ 2 : MvPolynomial (Fin 2) R) ≺[lex]
+      lex.degree (X 0 ^ 2 : MvPolynomial (Fin 2) R) := by
+    rw [degree_X_pow, degree_X_pow]
+    exact single_lex_lt_single_of_lt Fin.zero_lt_one 2 two_ne_zero
+  set f : MvPolynomial (Fin 2) R := X 0 ^ 2 + X 1 ^ 2
+  have hf : lex.Monic f := (lex.monic_X_pow 0 2).add_of_lt hlt
+  have hG := lex.isGroebnerBasis_singleton_of_leadingCoeff_mem_nonZeroDivisors
+    hf.isUnit_leadingCoeff.mem_nonZeroDivisors
+  have hd : lex.degree f = Finsupp.single 0 2 := by
+    simp only [f, degree_add_of_lt hlt, degree_X_pow]
+  ext c
+  rw [hG.mem_standardMonomials_iff]
+  simp [hf.ne_zero, hd, Finsupp.single_le_iff]
+
+/-- No nonzero polynomial in `(x² + y²)` over a commutative semiring has a pure power of `y`
+as its lexicographic leading monomial for `x > y`. -/
+example {R : Type*} [CommSemiring R] {p : MvPolynomial (Fin 2) R}
+    (hp : p ∈ Ideal.span {X 0 ^ 2 + X 1 ^ 2}) (hp₀ : p ≠ 0) (n : ℕ) :
+    lex.degree p ≠ Finsupp.single 1 n := by
+  have : Nontrivial R := nontrivial_of_ne _ _ (lex.leadingCoeff_ne_zero_iff.mpr hp₀)
+  have hs : Finsupp.single 1 n ∈ lex.standardMonomials
+      (Ideal.span {(X 0 ^ 2 + X 1 ^ 2 : MvPolynomial (Fin 2) R)}) := by
+    simp [standardMonomials_lex_span_X_sq_add_X_sq]
+  exact fun h ↦ mem_standardMonomials_iff.mp hs p hp hp₀ h.le
+
+end Lex
 
 /-- The only real point of `(X 0 ^ 2 + X 1 ^ 2)` is `0`. -/
 @[simp]

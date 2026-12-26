@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Semisimple.Basic
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Order.SupIndep
 
 /-!
 # Lie ideals as Lie subalgebras, and their centralizers
@@ -111,16 +112,8 @@ theorem ker_eq_compl (I : LieIdeal R L) : LieModule.ker R L I = Iᶜ :=
 ideals. -/
 theorem compl_eq_iSup_ne (I : {I : LieIdeal R L // IsAtom I}) :
     (I : LieIdeal R L)ᶜ =
-      ⨆ J : {J : {J : LieIdeal R L // IsAtom J} // J ≠ I}, (J.val : LieIdeal R L) := by
-  refine le_antisymm (codisjoint_iff_compl_le_right.mp ?_) (iSup_le fun J ↦ ?_)
-  · rw [codisjoint_iff, eq_top_iff, ← sSup_atoms_eq_top (R := R) (L := L)]
-    refine sSup_le fun J hJ ↦ ?_
-    by_cases h : J = I
-    · exact h ▸ le_sup_left
-    · exact le_sup_of_le_right <|
-        le_iSup (fun J : {J : {J : LieIdeal R L // IsAtom J} // J ≠ I} ↦ (J.val : LieIdeal R L))
-          ⟨⟨J, hJ⟩, fun hJI ↦ h (congrArg Subtype.val hJI)⟩
-  · exact le_compl_iff_disjoint_right.mpr
-      (J.val.property.disjoint_of_ne I.property (Subtype.coe_ne_coe.mpr J.property))
+      ⨆ J : {J : {J : LieIdeal R L // IsAtom J} // J ≠ I}, (J.val : LieIdeal R L) :=
+  (((sSupIndep_iff _).mp sSupIndep_isAtom).isCompl_biSup_ne
+    ((sSup_eq_iSup' _).symm.trans sSup_atoms_eq_top) I).compl_eq.trans iSup_subtype'
 
 end LieAlgebra.IsSemisimple

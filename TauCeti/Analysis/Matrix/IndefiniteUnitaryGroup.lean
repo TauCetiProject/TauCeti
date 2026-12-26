@@ -10,8 +10,10 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Form
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -20,7 +22,6 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.RCLike.Basic
-import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
@@ -45,9 +46,9 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * For invertible `A` over a Hausdorff commutative topological ring with continuous star,
   `unitaryGroupOf A` is a closed subset of the matrices with the subspace topology
   (`Matrix.unitaryGroupOf.isClosedEmbedding_val`, in
-  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`); over `ℝ` or `ℂ` this makes
-  `U(p, q)` locally compact and second countable, and makes `U(diag s)` locally compact for
-  every sign vector `s`.
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic`). Over `ℝ` or `ℂ`, `unitaryGroupOf A` is
+  locally compact and second countable for every `A`, by the instances in
+  `TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable`.
 * Over a topological ring, the conjugation `g ↦ b⁻¹ g b` and the bijection `g ↦ a g b` between the
   unitary groups of congruent forms `A` and `bᴴ (t A) b` are continuous.
 * For a unitary Gram matrix `A` over `ℝ` or `ℂ`, such as `diag(1, …, 1, -1, …, -1)`, the inverse
@@ -65,6 +66,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
+* `TauCeti.Matrix.re_indefiniteForm_self`: the same values, for the form as the sesquilinear map
+  `TauCeti.Matrix.indefiniteForm`.
 * `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one`: over `ℝ` or `ℂ`, `unitaryGroupOf 1`
   preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
@@ -87,14 +90,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_range_fromBlocksHom`: the block-diagonal
   subgroup `U(p) × U(q)` is compact.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.isCompact_center`: the centre of `U(p, q)` is compact.
-* `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
-  `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
-  is locally compact and second countable.
 * `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det_of_finite`: over
   `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
-* `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
-  `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
-  measures.
 
 ## Provenance
 
@@ -286,14 +283,6 @@ theorem unitaryGroupOf.norm_conj_fromBlocksInl_le {m : Type*} [Fintype m] [Decid
 
 end OperatorNorm
 
-/-- Over `ℝ` or `ℂ`, for a sign vector `s`, the unitary group `U(diag s)` of the diagonal form is
-locally compact, being a closed subset of the matrices
-(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
-instance unitaryGroupOf.instLocallyCompactSpaceDiagonal {𝕜 : Type*} [RCLike 𝕜] (s : n → ℤˣ) :
-    LocallyCompactSpace (unitaryGroupOf (diagonal fun i ↦ ((s i : ℤ) : 𝕜))) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    (TauCeti.isUnit_diagonal_intCast_units s)).locallyCompactSpace
-
 end Matrix
 
 namespace LieAlgebra.Orthogonal
@@ -307,6 +296,15 @@ theorem star_dotProduct_indefiniteDiagonal_mulVec_self {p q 𝕜 : Type*} [Finty
       ((∑ i, ‖z (Sum.inl i)‖ ^ 2 - ∑ j, ‖z (Sum.inr j)‖ ^ 2 : ℝ) : 𝕜) := by
   simp [dotProduct, Fintype.sum_sum_type, indefiniteDiagonal, mulVec_diagonal, RCLike.conj_mul,
     sub_eq_add_neg]
+
+/-- The real part of `⟨z, z⟩`, for the form of signature `(p, q)` as a sesquilinear map. The value
+`⟨z, z⟩` is itself real. -/
+theorem _root_.TauCeti.Matrix.re_indefiniteForm_self {p q 𝕜 : Type*} [Fintype p] [Fintype q]
+    [DecidableEq p] [DecidableEq q] [RCLike 𝕜] (z : p ⊕ q → 𝕜) :
+    RCLike.re (TauCeti.Matrix.indefiniteForm p q 𝕜 z z) =
+      ∑ i, ‖z (Sum.inl i)‖ ^ 2 - ∑ j, ‖z (Sum.inr j)‖ ^ 2 := by
+  rw [TauCeti.Matrix.indefiniteForm_apply, star_dotProduct_indefiniteDiagonal_mulVec_self,
+    RCLike.ofReal_re]
 
 /-- For the form of signature `(p, q)`, a nonpositive vector with zero negative coordinates
 vanishes. -/
@@ -434,19 +432,6 @@ theorem isCompact_center {𝕜 : Type*} [RCLike 𝕜] :
   rw [SetLike.mem_coe, mem_range_fromBlocksHom_iff]
   ext i j
   simp [Matrix.toBlocks₂₁]
-
-/-- `U(p, q)` over `ℝ` or `ℂ` is locally compact, being a closed subset of the matrices
-(`Matrix.unitaryGroupOf.isClosedEmbedding_val`). -/
-instance instLocallyCompactSpace {𝕜 : Type*} [RCLike 𝕜] :
-    LocallyCompactSpace (indefiniteUnitaryGroup p q 𝕜) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).locallyCompactSpace
-
-/-- `U(p, q)` over `ℝ` or `ℂ` is second countable, being a subspace of the matrices. -/
-instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
-    SecondCountableTopology (indefiniteUnitaryGroup p q 𝕜) :=
-  (unitaryGroupOf.isClosedEmbedding_val
-    LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
 

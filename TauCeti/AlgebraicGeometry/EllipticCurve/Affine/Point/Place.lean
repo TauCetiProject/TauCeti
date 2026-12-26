@@ -59,6 +59,8 @@ whole point group.
   `WeierstrassCurve.Affine.CoordinateRing.one_lt_valuation_pointPlace_div`: the value at a point
   of a quotient of coordinate-ring classes, read off from where its numerator and denominator
   vanish.
+* `WeierstrassCurve.Affine.CoordinateRing.valuation_pointPlace_div_sub_lt_one`: where the
+  denominator does not vanish, such a quotient takes the quotient of the two values.
 * `WeierstrassCurve.Affine.CoordinateRing.pointPlace.finrank_residueField_eq_one`: the
   place of a point has degree one.
 * `WeierstrassCurve.Affine.CoordinateRing.exists_pointPlace_eq`: conversely, every
@@ -194,6 +196,24 @@ theorem valuation_pointPlace_div_lt_one {y : F}
   refine (HeightOneSpectrum.intValuation_lt_one_iff_mem _ _).mpr ?_
   rwa [WeierstrassCurve.Affine.CoordinateRing.pointPlace_asIdeal,
     CoordinateRing.mk_mem_XYIdeal_iff h]
+
+/-- **The value of a quotient of coordinate-ring classes at a point** where its denominator does not
+vanish is the quotient of the values: `p / q - p(x, y) / q(x, y)` vanishes there. -/
+theorem valuation_pointPlace_div_sub_lt_one [Algebra F K] [IsScalarTower F W.CoordinateRing K]
+    {y : F} (h : W.Equation x y) {p q : F[X][Y]} (hq : q.evalEval x y ≠ 0) :
+    (WeierstrassCurve.Affine.CoordinateRing.pointPlace h).valuation K
+      (algebraMap W.CoordinateRing K (CoordinateRing.mk W p) /
+          algebraMap W.CoordinateRing K (CoordinateRing.mk W q) -
+        algebraMap F K (p.evalEval x y / q.evalEval x y)) < 1 := by
+  have hq0 : algebraMap W.CoordinateRing K (CoordinateRing.mk W q) ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective W.CoordinateRing K)).2 fun h0 ↦
+      hq ((CoordinateRing.mk_mem_XYIdeal_iff h q).1 (h0 ▸ zero_mem _))
+  have hc (c : F) : algebraMap F K c =
+      algebraMap W.CoordinateRing K (CoordinateRing.mk W (C (C c))) := by
+    rw [IsScalarTower.algebraMap_apply F W.CoordinateRing K, CoordinateRing.mk_C_eq_algebraMap,
+      IsScalarTower.algebraMap_apply F F[X] W.CoordinateRing, Polynomial.algebraMap_eq]
+  rw [hc, div_sub' hq0, ← map_mul, ← map_mul, ← map_sub, ← map_sub]
+  exact valuation_pointPlace_div_lt_one K h hq (by simp [mul_div_cancel₀ _ hq])
 
 /-- **A quotient of coordinate-ring classes has a pole at a point where its denominator vanishes
 and its numerator does not.** -/

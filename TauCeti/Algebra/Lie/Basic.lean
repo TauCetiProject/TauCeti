@@ -43,6 +43,8 @@ missing from Mathlib.
   trivial Lie module, in particular in an abelian Lie algebra, every element acts by zero.
 * `LieModule.commute_toEnd_of_isLieAbelian`: the actions of two elements of an abelian Lie
   algebra commute on every Lie module.
+* `TauCeti.lie_lie_comm_of_lie_eq_zero` and `LieModule.commute_toEnd_of_lie_eq_zero`: two elements
+  whose bracket vanishes have commuting actions on every Lie module.
 * `LieSubalgebra.lie_eq_zero_of_mem` and `LieIdeal.lie_eq_zero_of_mem`: two elements of an
   abelian Lie subalgebra, or of an abelian Lie ideal, have zero bracket in the ambient Lie algebra.
 * `LieIdeal.lie_eq_zero_of_disjoint`: the bracket vanishes between Lie ideals with trivial
@@ -92,6 +94,8 @@ missing from Mathlib.
   iterated adjoint actions, Engel subalgebras, centralizers, and ad-nilpotence.
 
 ### Centres and basis coordinates
+* `LieIdeal.center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero`: if two ideals span and `I`
+  centralizes `J`, the centre of `J` is its intersection with the ambient centre.
 * `LieIdeal.center_eq_comap_incl_of_codisjoint` and `LieIdeal.center_eq_bot_of_isCompl_center`:
   the centre of an ideal supplementing the ambient centre is its intersection with the centre, and
   hence vanishes for an ideal complementary to the centre.
@@ -209,6 +213,12 @@ theorem isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top {R : Type u} {L : Type
     eq_top_iff, ← hgen, LieSubmodule.lieSpan_le]
   exact fun v hv ↦ (LieModule.mem_maxTrivSubmodule R L M v).mpr (h v hv)
 
+/-- Two elements whose bracket vanishes act on every Lie module by commuting maps:
+`⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆`. -/
+theorem lie_lie_comm_of_lie_eq_zero {L M : Type*} [LieRing L] [AddCommGroup M] [LieRingModule L M]
+    {x y : L} (h : ⁅x, y⁆ = 0) (m : M) : ⁅x, ⁅y, m⁆⁆ = ⁅y, ⁅x, m⁆⁆ := by
+  rw [leibniz_lie, h, zero_lie, zero_add]
+
 /-- An additive map between Lie rings that respects the bracket on a pair `(v, w)` respects it on
 the swapped pair. -/
 theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
@@ -217,6 +227,12 @@ theorem map_lie_swap {F L M : Type*} [LieRing L] [LieRing M] [FunLike F L M]
   rw [← lie_skew w v, map_neg, h, lie_skew]
 
 end TauCeti
+
+/-- Two elements whose bracket vanishes have commuting actions on every Lie module. -/
+theorem LieModule.commute_toEnd_of_lie_eq_zero {R L : Type*} (M : Type*) [CommRing R] [LieRing L]
+    [LieAlgebra R L] [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M] {x y : L}
+    (h : ⁅x, y⁆ = 0) : Commute (LieModule.toEnd R L M x) (LieModule.toEnd R L M y) :=
+  LinearMap.ext fun m ↦ by simpa using TauCeti.lie_lie_comm_of_lie_eq_zero h m
 
 end Actions
 
@@ -783,48 +799,44 @@ variable {R L L' : Type*} [CommRing R] [LieRing L] [LieAlgebra R L] [LieRing L']
 
 namespace LieIdeal
 
-/-- If an ideal `J` supplements the centre of `L` (`center R L ⊔ J = ⊤`), then the centre of `J`
-is the preimage of `center R L` along the inclusion `J → L`. -/
-theorem center_eq_comap_incl_of_codisjoint (J : LieIdeal R L)
-    (h : Codisjoint (center R L) J) :
+/-- If `L` is the sum of two ideals `I` and `J`, and `I` centralizes `J`, then the centre of `J` is
+the preimage of the centre of `L` along the inclusion `J → L`. -/
+theorem center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero {I J : LieIdeal R L}
+    (h : Codisjoint I J) (hIJ : ∀ c ∈ I, ∀ x ∈ J, ⁅c, x⁆ = 0) :
     center R J = (center R L).comap J.incl := by
   ext x
   refine ⟨fun hx ↦ ?_, fun hx y ↦ Subtype.ext <|
     (LieModule.mem_maxTrivSubmodule R L L (x : L)).mp hx (y : L)⟩
   rw [LieIdeal.mem_comap, LieIdeal.incl_apply, LieModule.mem_maxTrivSubmodule]
   intro y
-  have hy : y ∈ center R L ⊔ J := by
+  have hy : y ∈ I ⊔ J := by
     rw [h.eq_top]
     exact LieSubmodule.mem_top y
-  obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup (center R L) J y).mp hy
-  have hcbr : ⁅c, (x : L)⁆ = 0 := by
-    rw [← lie_skew c (x : L),
-      (LieModule.mem_maxTrivSubmodule R L L c).mp hc (x : L), neg_zero]
-  rw [add_lie, hcbr, zero_add]
+  obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup I J y).mp hy
+  rw [add_lie, hIJ c hc x x.property, zero_add]
   have hdbr := (LieModule.mem_maxTrivSubmodule R J J x).mp hx (⟨d, hd⟩ : J)
   simpa only [LieHom.map_lie, map_zero, LieIdeal.incl_apply] using congrArg J.incl hdbr
+
+/-- If an ideal `J` supplements the centre of `L` (`center R L ⊔ J = ⊤`), then the centre of `J`
+is the preimage of `center R L` along the inclusion `J → L`. -/
+theorem center_eq_comap_incl_of_codisjoint (J : LieIdeal R L)
+    (h : Codisjoint (center R L) J) :
+    center R J = (center R L).comap J.incl :=
+  center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero h fun c hc x _ ↦ by
+    rw [← lie_skew, (LieModule.mem_maxTrivSubmodule R L L c).mp hc x, neg_zero]
 
 /-- An ideal complementary to the centre of a Lie algebra has zero centre. -/
 theorem center_eq_bot_of_isCompl_center (J : LieIdeal R L) (hcompl : IsCompl (center R L) J) :
     center R J = ⊥ := by
-  rw [center_eq_comap_incl_of_codisjoint J hcompl.codisjoint, LieSubmodule.eq_bot_iff]
-  intro x hx
-  have hzero : (x : L) ∈ (⊥ : LieIdeal R L) :=
-    hcompl.disjoint.le_bot ((LieSubmodule.mem_inf _ _ _).mpr ⟨hx, x.property⟩)
-  exact Subtype.ext ((LieSubmodule.mem_bot _).mp hzero)
+  rw [center_eq_comap_incl_of_codisjoint J hcompl.codisjoint, comap_incl_eq_bot]
+  exact hcompl.disjoint.symm
 
 /-- A direct summand of a Lie algebra with trivial centre has trivial centre. -/
 theorem center_eq_bot_of_isCompl {I J : LieIdeal R L} (h : IsCompl I J)
     (hcenter : center R L = ⊥) : center R J = ⊥ := by
-  refine (LieSubmodule.eq_bot_iff _).mpr fun x hx ↦ Subtype.ext ?_
-  have hx0 : (x : L) ∈ center R L := by
-    rw [LieModule.mem_maxTrivSubmodule]
-    intro z
-    obtain ⟨c, hc, d, hd, rfl⟩ := (LieSubmodule.mem_sup _ _ _).mp
-      (h.sup_eq_top ▸ LieSubmodule.mem_top z : z ∈ I ⊔ J)
-    rw [add_lie, lie_eq_zero_of_disjoint h.disjoint hc x.property, zero_add]
-    simpa using congrArg Subtype.val ((LieModule.mem_maxTrivSubmodule R J J x).mp hx ⟨d, hd⟩)
-  rwa [hcenter, LieSubmodule.mem_bot] at hx0
+  rw [center_eq_comap_incl_of_codisjoint_of_forall_lie_eq_zero h.codisjoint
+    fun _ hc _ hx ↦ lie_eq_zero_of_disjoint h.disjoint hc hx, hcenter, comap_incl_eq_bot]
+  exact disjoint_bot_right
 
 end LieIdeal
 

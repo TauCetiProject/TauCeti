@@ -55,7 +55,8 @@ These are used to count the principal minors of an adjacency matrix.
   `n`-clique to the vertices lying in an `n`-clique.
 * `SimpleGraph.cliqueNum_congr`, `SimpleGraph.indepNum_congr`: isomorphic graphs have the same
   clique number and the same independence number.
-* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number.
+* `SimpleGraph.indepNum_pos`: a nonempty finite graph has positive independence number, and
+  `SimpleGraph.indepNum_of_isEmpty`: the graph on the empty vertex type has independence number `0`.
 * `SimpleGraph.Hom.injOn_of_isClique`, `SimpleGraph.Hom.isClique_image`: a graph homomorphism is
   injective on each clique and maps it to a clique.
 * `SimpleGraph.Hom.isNClique_image`: a graph homomorphism maps an `n`-clique to an `n`-clique.
@@ -72,6 +73,8 @@ These are used to count the principal minors of an adjacency matrix.
   with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
 * `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
   exactly when no edge has both ends in it.
+* `SimpleGraph.isClique_iff_filter_sym2_subset_edgeSet`: a finset of vertices is a clique exactly
+  when every pair of distinct vertices of it is an edge.
 * `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
   two adjacent vertices.
 * `SimpleGraph.CliqueFree.cliqueNum_lt`: a graph without `n`-cliques has clique number less than
@@ -246,6 +249,11 @@ theorem indepNum_pos [Finite V] [Nonempty V] (G : SimpleGraph V) : 0 < G.indepNu
   rw [← cliqueNum_compl]
   exact Nat.pos_of_ne_zero Gᶜ.cliqueNum_ne_zero_of_finite
 
+/-- The graph on the empty vertex type has independence number `0`. -/
+@[simp]
+theorem indepNum_of_isEmpty [IsEmpty V] : G.indepNum = 0 := by
+  rw [← cliqueNum_compl, cliqueNum_of_isEmpty]
+
 /-- The extended cardinality of an independent set on a finite vertex type is at most
 `G.indepNum`. -/
 theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet s) :
@@ -284,6 +292,18 @@ theorem isIndepSet_iff_disjoint_edgeFinset_sym2 [Fintype G.edgeSet] {s : Finset 
   have hadj : G.Adj a b := mem_edgeFinset.1 he
   rw [Finset.mk_mem_sym2_iff] at hes
   exact h hes.1 hes.2 hadj.ne hadj
+
+/-- A finset of vertices is a clique exactly when every pair of distinct vertices of it is an edge
+of `G`. -/
+theorem isClique_iff_filter_sym2_subset_edgeSet [DecidableEq V] {s : Finset V} :
+    G.IsClique (s : Set V) ↔ (({e ∈ s.sym2 | ¬e.IsDiag} : Finset (Sym2 V)) : Set (Sym2 V)) ⊆
+      G.edgeSet := by
+  refine ⟨fun h e he ↦ ?_, fun h a ha b hb hab ↦ (G.mem_edgeSet).1 (h ?_)⟩
+  · induction e using Sym2.ind with | _ a b =>
+    simp only [Finset.coe_filter, Finset.mk_mem_sym2_iff, Sym2.mk_isDiag_iff,
+      Set.mem_ofPred_eq] at he
+    exact h he.1.1 he.1.2 he.2
+  · simpa [Finset.mk_mem_sym2_iff] using ⟨⟨ha, hb⟩, hab⟩
 
 /-- The degrees of the vertices of an independent set sum to at most the number of edges: no
 edge meets two vertices of an independent set. -/

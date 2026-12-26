@@ -40,6 +40,8 @@ from every such pair, so the induced primes number at most twice the members of 
   primes induced by the a-places.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.conjPlace_ne`: the members of a marked set are
   split.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.natCast_mem_asIdeal`: every prime of a marked set
+  at `p` contains `p`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.card_le`: a marked set has at most
   `towerDeg (22 * D.e)` members.
 * `TauCeti.OneSidedBound.AdmissibleData.IsFullMark.image_subset`: the primes induced by the
@@ -98,6 +100,15 @@ theorem IsMarked.conjPlace_ne {D : AdmissibleData P vacuumBound x} {p : ℕ} [Fa
     {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))} (h : D.IsMarked p ι Λ)
     {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) : l.conjPlace ≠ l :=
   fun h' ↦ h.conjPlace_notMem l hl (by rwa [h'])
+
+/-- Every prime of a marked set at `p` contains `p`. -/
+theorem IsMarked.natCast_mem_asIdeal {D : AdmissibleData P vacuumBound x} {p : ℕ} [Fact p.Prime]
+    [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))} (h : D.IsMarked p ι Λ)
+    {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
+    (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
+  obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
+  exact P.natCast_mem_hostPadicPrime (22 * D.e) ι τ
 
 /-- A marked set has at most as many members as there are a-places, since every member is
 induced by one. -/

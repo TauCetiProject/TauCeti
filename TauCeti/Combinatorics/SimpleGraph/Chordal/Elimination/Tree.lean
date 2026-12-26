@@ -36,6 +36,8 @@ up to `k`.
 * `SimpleGraph.exists_isEtreeParent_iff`: a vertex has a parent exactly when it has a larger
   neighbour in the filled graph.
 * `SimpleGraph.transGen_isEtreeParent_of_adj`: **Liu's theorem**.
+* `SimpleGraph.forall_isEtreeParent_lt_iff`: a labelling increases from every vertex to its parent
+  exactly when it increases along every edge of the filled graph.
 * `SimpleGraph.filledGraph_adj_of_reflTransGen_isEtreeParent`: the vertices below `k` on the tree
   path from a smaller neighbour of `k` in the filled graph are neighbours of `k` in the filled
   graph.
@@ -131,6 +133,17 @@ theorem transGen_isEtreeParent_of_adj (G : SimpleGraph (Fin n)) {i k : Fin n} (h
     · exact .single hp
     -- The parent `p` of `i` and `k` are larger neighbours of `i`, so they are adjacent.
     · exact .head hp (ih p hp.lt hpk (filledGraph_adj_of_adj_of_adj hp.adj h hp.lt hik hpk.ne))
+
+/-- A labelling `f` of the vertices increases from every vertex to its parent in the elimination
+tree exactly when it increases along every edge of the filled graph, from the smaller endpoint to
+the larger. -/
+theorem forall_isEtreeParent_lt_iff {G : SimpleGraph (Fin n)} {α : Type*} [LT α]
+    [IsTrans α (· < ·)] {f : Fin n → α} :
+    (∀ i j, G.IsEtreeParent j i → f j < f i) ↔
+      ∀ i k, i < k → G.filledGraph.Adj i k → f i < f k := by
+  refine ⟨fun h i k hik hadj ↦ ?_, fun h i j hp ↦ h j i hp.lt hp.adj⟩
+  have := (transGen_isEtreeParent_of_adj G hik hadj).lift (p := (· < ·)) f fun a b ↦ h b a
+  rwa [Relation.transGen_eq_self] at this
 
 /-- If `i` is adjacent to a larger vertex `k` in the filled graph, then so is every vertex below
 `k` on the tree path that starts at `i`. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 public import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
+public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 public import TauCeti.RepresentationTheory.Compact.GFiniteDensity
 public import TauCeti.RepresentationTheory.Continuous.LpKoopman
 public import TauCeti.Topology.VectorBundle.IsometricAction
@@ -50,7 +51,9 @@ An operator `P : Γ(E) → Γ(E')` on smooth sections commutes with the actions 
 sections to moved sections. Since the actions preserve the `L²` pairing of smooth sections, a
 formal adjoint `P'` of such a `P`, for an invariant measure positive on open sets and invariant
 Hermitian metrics, commutes with the actions as well
-(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`).
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). So does an operator `N = P B` on smooth
+sections, for `B` an equivariant partially defined operator on `L²(E, μ)`
+(`TauCeti.IsometricBundleAction.apply_eq_of_exists_mem_graph`).
 
 ## Main definitions
 
@@ -60,7 +63,9 @@ Hermitian metrics, commutes with the actions as well
 
 * `TauCeti.IsometricBundleAction.coeFn_lpSectionRepresentation`: the action on representatives.
 * `TauCeti.IsometricBundleAction.lpSectionRepresentation_apply_toLp`: the action on the classes of
-  smooth sections whose moved sections are smooth.
+  smooth sections whose moved sections are smooth, and
+  `TauCeti.IsometricBundleAction.toLp_eq_lpSectionRepresentation_toLp_iff`: which smooth sections
+  have the moved class.
 * `TauCeti.IsometricBundleAction.norm_lpSectionRepresentation_apply`: each `π g` is an isometry,
   and `TauCeti.IsometricBundleAction.isUnitary_lpSectionRepresentation`: for `p = 2` the
   representation is unitary.
@@ -73,6 +78,10 @@ Hermitian metrics, commutes with the actions as well
   `G`-finite sections for a compact group.
 * `TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`: the formal adjoint of an equivariant
   operator on smooth sections is equivariant.
+* `TauCeti.IsometricBundleAction.id_add_comp_apply_eq_of_forall_integral_inner_eq`: if `P` is
+  equivariant, so is `1 + P' P`.
+* `TauCeti.IsometricBundleAction.apply_eq_of_exists_mem_graph`: an operator `P B` on smooth
+  sections, with `P` and `B` equivariant, is equivariant.
 
 ## References
 
@@ -214,29 +223,26 @@ variable {EM HM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDim
   {μ : Measure M} [IsFiniteMeasure μ] (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
   {p : ℝ≥0∞} [Fact (1 ≤ p)] [TopologicalSpace G] (Φ : IsometricBundleAction 𝕜 F E G)
 
-include I in
 /-- **Joint continuity of the `Lᵖ`-section representation.** Let `G` act on a smooth bundle `E`
 over a compact manifold, preserving a finite measure, and suppose the action is continuous on
-continuous sections: moving a continuous section `s` gives a continuous family of vectors
-`(g, y) ↦ Φ g y (s (g⁻¹ • y))`. Then for `p < ∞` the action `(f, g) ↦ π g f` on `Lᵖ(E, μ)` is
+smooth sections: moving a smooth section `u` gives a continuous family of vectors
+`(g, y) ↦ Φ g y (u (g⁻¹ • y))`. Then for `p < ∞` the action `(f, g) ↦ π g f` on `Lᵖ(E, μ)` is
 jointly continuous. -/
 theorem continuous_lpSectionRepresentation (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2)))) :
     Continuous fun q : LpSection 𝕜 F E p μ × G ↦ Φ.lpSectionRepresentation hμ p q.2 q.1 :=
   LpSection.continuous_compBundleMapₗᵢ I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont
 
-include I in
 /-- **Strong continuity of the `Lᵖ`-section representation.** Under the hypotheses of
 `TauCeti.IsometricBundleAction.continuous_lpSectionRepresentation`, every orbit `g ↦ π g f` is
 continuous. -/
 theorem continuous_lpSectionRepresentation_apply (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))))
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2))))
     (f : LpSection 𝕜 F E p μ) : Continuous fun g ↦ Φ.lpSectionRepresentation hμ p g f :=
   LpSection.continuous_compBundleMapₗᵢ_apply I (fun g ↦ hμ g⁻¹) Φ.isContinuousBundleMap hp hcont f
 
-include I in
 /-- **Density of the `G`-finite sections.** For a compact group acting continuously on a smooth
 bundle of finite rank over a compact manifold, preserving a finite measure, the sections whose
 orbits span finite-dimensional subspaces are dense in `Lᵖ(E, μ)` for `p < ∞`. Completeness of
@@ -245,8 +251,8 @@ finite-rank bundles whose fibres carry inner products, in particular for `L²` w
 metric, but not for fibres that are merely normed as here. -/
 theorem dense_gFiniteSubmodule_lpSectionRepresentation [IsTopologicalGroup G] [CompactSpace G]
     [CompleteSpace (LpSection 𝕜 F E p μ)] (hp : p ≠ ⊤)
-    (hcont : ∀ s : ∀ x, E x, Continuous (fun x ↦ TotalSpace.mk' F x (s x)) →
-      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2)))) :
+    (hcont : ∀ u : Cₛ^∞⟮I; F, E⟯,
+      Continuous fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (u (q.1⁻¹ • q.2)))) :
     Dense ((Φ.lpSectionRepresentation hμ p).toRepresentation.gFiniteSubmodule :
       Set (LpSection 𝕜 F E p μ)) :=
   ContRepresentation.dense_gFiniteSubmodule _
@@ -283,6 +289,20 @@ theorem lpSectionRepresentation_apply_toLp {g : G} {u v : Cₛ^∞⟮I; F, E⟯}
     Φ.coeFn_lpSectionRepresentation hμ g (ContMDiffSection.toLp p μ u),
     (hμ g⁻¹).quasiMeasurePreserving.ae (ContMDiffSection.coeFn_toLp p μ u)] with y h₁ h₂ h₃
   rw [h₁, h₂, h₃, huv]
+
+/-- **Recognising moved smooth sections in `Lᵖ`.** For a measure positive on nonempty open sets, if
+moving a smooth section `u` by `g` gives a smooth section, then the class in `Lᵖ` of a smooth
+section `v` is the class of `u` moved by `g` exactly when `v y = Φ g y (u (g⁻¹ • y))` for all
+`y`. -/
+theorem toLp_eq_lpSectionRepresentation_toLp_iff [μ.IsOpenPosMeasure] {g : G}
+    {u v : Cₛ^∞⟮I; F, E⟯} (hu : ∃ w : Cₛ^∞⟮I; F, E⟯, ∀ y, w y = Φ g y (u (g⁻¹ • y))) :
+    ContMDiffSection.toLp p μ v =
+        Φ.lpSectionRepresentation hμ p g (ContMDiffSection.toLp p μ u) ↔
+      ∀ y, v y = Φ g y (u (g⁻¹ • y)) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (Φ.lpSectionRepresentation_apply_toLp hμ h).symm⟩
+  obtain ⟨w, hw⟩ := hu
+  rw [Φ.lpSectionRepresentation_apply_toLp hμ hw] at h
+  rwa [ContMDiffSection.toLp_injective p μ h]
 
 end TauCeti.IsometricBundleAction
 
@@ -343,5 +363,56 @@ theorem formalAdjoint_apply_eq (Φ : IsometricBundleAction ℂ F E G)
         rw [← Φ.lpSectionRepresentation_apply_toLp hμ hs',
           ← (Φ.isUnitary_lpSectionRepresentation hμ).inner_map_right,
           Φ.lpSectionRepresentation_apply_toLp hμ hw]
+
+
+/-- **`1 + P' P` is equivariant.** Let a group `G` act on a compact manifold, preserving the measure
+`μ`, which is positive on nonempty open sets, and on Hermitian bundles `E` and `E'` by fibrewise
+linear isometries, mapping smooth sections of `E` to smooth sections. If `P : Γ(E) → Γ(E')`
+commutes with the actions and `P'` is a formal adjoint of `P`, then `1 + P' P` commutes with the
+action on `Γ(E)`, since `P'` commutes with the actions as well
+(`TauCeti.IsometricBundleAction.formalAdjoint_apply_eq`). -/
+theorem id_add_comp_apply_eq_of_forall_integral_inner_eq (Φ : IsometricBundleAction ℂ F E G)
+    (Ψ : IsometricBundleAction ℂ F' E' G) (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    {P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯} {P' : Cₛ^∞⟮I; F', E'⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯}
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮I; F, E⟯), ∃ v : Cₛ^∞⟮I; F, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮I; F, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (g : G) (u v : Cₛ^∞⟮I; F, E⟯) (hv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
+    (LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯) v y =
+      Φ g y ((LinearMap.id + P' ∘ₗ P : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F, E⟯) u (g⁻¹ • y)) := by
+  simp only [LinearMap.add_apply, LinearMap.id_apply, LinearMap.comp_apply,
+    ContMDiffSection.coe_add, Pi.add_apply, hv y,
+    formalAdjoint_apply_eq Φ Ψ hμ hPP' hΦ hPG (hPG g u v hv) y, _root_.map_add]
+
+omit [FiniteDimensional ℝ EB] [IsManifold I ∞ M] [FiniteDimensional ℂ F]
+  [ContMDiffVectorBundle ∞ F E I] [ContinuousFiberNorm F' E'] in
+/-- **An operator that factors through equivariant operators is equivariant.** Let a group `G` act
+on a compact manifold, preserving the measure `μ`, which is positive on nonempty open sets, and on
+Hermitian bundles `E` and `E'` by fibrewise linear isometries `Φ` and `Ψ`, mapping smooth sections
+of `E` to smooth sections. Let `P : Γ(E) → Γ(E')` commute with the actions, and let `B` be an
+equivariant partially defined operator on `L²(E, μ)`. If `N = P B` on smooth sections, in the sense
+that `B` maps the class of every smooth section `u` to the class of a smooth section `w` with
+`N u = P w`, then `N` commutes with the actions. -/
+theorem apply_eq_of_exists_mem_graph (Φ : IsometricBundleAction ℂ F E G)
+    (Ψ : IsometricBundleAction ℂ F' E' G) (hμ : ∀ g : G, MeasurePreserving (g • ·) μ μ)
+    {P N : Cₛ^∞⟮I; F, E⟯ →ₗ[ℂ] Cₛ^∞⟮I; F', E'⟯}
+    (hΦ : ∀ (g : G) (u : Cₛ^∞⟮I; F, E⟯), ∃ v : Cₛ^∞⟮I; F, E⟯, ∀ y, v y = Φ g y (u (g⁻¹ • y)))
+    (hPG : ∀ (g : G) (u v : Cₛ^∞⟮I; F, E⟯),
+      (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
+    {B : LpSection ℂ F E 2 μ →ₗ.[ℂ] LpSection ℂ F E 2 μ}
+    (hB : B.IsEquivariant (Φ.lpSectionRepresentation hμ 2) (Φ.lpSectionRepresentation hμ 2))
+    (hN : ∀ u, ∃ w, (ContMDiffSection.toLp 2 μ u, ContMDiffSection.toLp 2 μ w) ∈ B.graph ∧
+      N u = P w) (g : G) {u v : Cₛ^∞⟮I; F, E⟯}
+    (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) : N v y = Ψ g y (N u (g⁻¹ • y)) := by
+  obtain ⟨w, hw, hNu⟩ := hN u
+  obtain ⟨w', hw', hNv⟩ := hN v
+  obtain ⟨z, hz⟩ := hΦ g w
+  -- `B` maps `v = g u` to `g w`, so `w' = g w`.
+  have hgw := LinearPMap.isEquivariant_iff.1 hB g _ _ hw
+  rw [Φ.lpSectionRepresentation_apply_toLp hμ huv, Φ.lpSectionRepresentation_apply_toLp hμ hz]
+    at hgw
+  rw [hNv, hNu, ContMDiffSection.toLp_injective 2 μ (B.mem_graph_snd_inj hw' hgw rfl)]
+  exact hPG g w z hz y
 
 end TauCeti.IsometricBundleAction
