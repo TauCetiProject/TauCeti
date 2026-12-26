@@ -346,6 +346,8 @@ noncomputable def clutchingInverseCompPullbackInlIso [NormalSpace A] [Paracompac
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).inverse ⋙ pullbackFunctor 𝕜 i.hom ≅
       CategoricalPullback.π₁ (pullbackFunctor 𝕜 m.hom) (pullbackFunctor 𝕜 g.hom) :=
+  -- The functor of `clutchingEquivalence` followed by this projection is by definition the pullback
+  -- along `i` (`clutchingEquivalence_functor`, `CategoricalPullback.patchingFunctor`).
   Functor.isoWhiskerRight (clutchingEquivalence 𝕜 sq hm).counitIso (CategoricalPullback.π₁ _ _)
 
 variable (𝕜) in
@@ -354,6 +356,8 @@ noncomputable def clutchingInverseCompPullbackInrIso [NormalSpace A] [Paracompac
     [RegularSpace B] (sq : IsPushout m g i j) (hm : IsClosedEmbedding m) :
     (clutchingEquivalence 𝕜 sq hm).inverse ⋙ pullbackFunctor 𝕜 j.hom ≅
       CategoricalPullback.π₂ (pullbackFunctor 𝕜 m.hom) (pullbackFunctor 𝕜 g.hom) :=
+  -- The functor of `clutchingEquivalence` followed by this projection is by definition the pullback
+  -- along `j` (`clutchingEquivalence_functor`, `CategoricalPullback.patchingFunctor`).
   Functor.isoWhiskerRight (clutchingEquivalence 𝕜 sq hm).counitIso (CategoricalPullback.π₂ _ _)
 
 /-- Over the attaching space, the identifications of the pullbacks of the clutched bundle with the

@@ -129,6 +129,8 @@ theorem exists_forall_eq_of_isPushout (sq : IsPushout g f f' g') {T : B' → Typ
   have sq' := sq.map uliftFunctor.{v, u}
   let S : ULift.{v} B ⟶ Σ b', T b' := TypeCat.ofHom fun b ↦ ⟨f' b.down, s b.down⟩
   let R : ULift.{v} A' ⟶ Σ b', T b' := TypeCat.ofHom fun a' ↦ ⟨g' a'.down, t a'.down⟩
+  -- In `hSR`, `hs` and `ht` the maps of the lifted square are evaluated at a lifted point. By
+  -- definition of composition and of `uliftFunctor` this is the value of the original maps.
   have hSR : uliftFunctor.{v, u}.map g ≫ S = uliftFunctor.{v, u}.map f ≫ R :=
     ConcreteCategory.hom_ext _ _ fun a ↦
       Sigma.ext (by simpa using! congr($sq.w a.down)) (hst a.down)
