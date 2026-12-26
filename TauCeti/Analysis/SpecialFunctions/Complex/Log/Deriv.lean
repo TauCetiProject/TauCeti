@@ -68,12 +68,14 @@ theorem deriv_mul_log {u : ℂ → ℂ} {z : ℂ} (hu : DifferentiableAt ℂ u z
     deriv (fun y ↦ u y * log y) z = deriv u z * log z + u z * z⁻¹ :=
   (hu.hasDerivAt.mul (hasDerivAt_log hz)).deriv
 
-/-- At a point `z` of the slit plane near which `u` is differentiable and at which `u'` is
-differentiable, the second derivative of `u * log` is `u'' log + 2 u' / z - u / z²`. -/
+/-- At a point `z` of the slit plane near which `u` is differentiable, and hence holomorphic, the
+second derivative of `u * log` is `u'' log + 2 u' / z - u / z²`. -/
 theorem deriv_deriv_mul_log {u : ℂ → ℂ} {z : ℂ} (hu : ∀ᶠ y in 𝓝 z, DifferentiableAt ℂ u y)
-    (hu' : DifferentiableAt ℂ (deriv u) z) (hz : z ∈ slitPlane) :
+    (hz : z ∈ slitPlane) :
     deriv (deriv fun y ↦ u y * log y) z =
       deriv (deriv u) z * log z + 2 * deriv u z * z⁻¹ - u z * (z ^ 2)⁻¹ := by
+  have hu' : DifferentiableAt ℂ (deriv u) z :=
+    (analyticAt_iff_eventually_differentiableAt.2 hu).deriv.differentiableAt
   have hev : deriv (fun y ↦ u y * log y) =ᶠ[𝓝 z] fun y ↦ deriv u y * log y + u y * y⁻¹ :=
     (hu.and (isOpen_slitPlane.mem_nhds hz)).mono fun y hy ↦ deriv_mul_log hy.1 hy.2
   have hd := (hu'.hasDerivAt.fun_mul (hasDerivAt_log hz)).fun_add
