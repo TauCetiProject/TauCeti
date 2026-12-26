@@ -219,6 +219,15 @@ theorem finiteAdelicUnitaryGroup.proj_eq_map (w : HeightOneSpectrum (𝓞 E))
     simp only [finiteAdelicUnitaryGroup.proj_apply, GeneralLinearGroup.map_apply,
       RingHom.coe_coe, FiniteAdeleRing.proj_apply]
 
+/-- The determinant of the component of `g ∈ G_f` at a finite place `w` is the component at `w`
+of the determinant of `g`. -/
+theorem finiteAdelicUnitaryGroup.val_det_proj (w : HeightOneSpectrum (𝓞 E))
+    (g : finiteAdelicUnitaryGroup E ι) :
+    (GeneralLinearGroup.det (finiteAdelicUnitaryGroup.proj E ι w g) : w.adicCompletion E) =
+      (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) w := by
+  rw [finiteAdelicUnitaryGroup.proj_eq_map, GeneralLinearGroup.val_det_map, RingHom.coe_coe,
+    FiniteAdeleRing.proj_apply]
+
 /-- At each finite place, the component of a scalar matrix is the scalar of the local idele. -/
 theorem finiteAdelicUnitaryGroup.proj_eq_scalar {g : finiteAdelicUnitaryGroup E ι}
     {z : (𝔸ᶠ[E])ˣ} (hg : (g : GL ι 𝔸ᶠ[E]) = GeneralLinearGroup.scalar ι z)
@@ -1136,6 +1145,17 @@ theorem adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart {s : 
     adelicUnitaryGroup.coe_ofInfinite, adelicUnitaryGroup.coe_infinitePart])
     (by simp [adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_ofInfinite,
       adelicUnitaryGroup.coe_finitePart])
+
+/-- Moving a point `x` of `G(s)` past `(z, 1)`: `x (z, 1) = (z, 1) (z⁻¹ x_∞ z, 1) (1, x_f)`. -/
+theorem adelicUnitaryGroup.mul_ofInfinite_eq {s : ι → ℤˣ} (x : adelicUnitaryGroup E s)
+    (z : infiniteAdelicUnitaryGroup E s) :
+    x * adelicUnitaryGroup.ofInfinite E s z =
+      adelicUnitaryGroup.ofInfinite E s z *
+        adelicUnitaryGroup.ofInfinite E s (z⁻¹ * adelicUnitaryGroup.infinitePart E s x * z) *
+          adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s x) := by
+  conv_lhs => rw [← adelicUnitaryGroup.ofFinite_finitePart_mul_ofInfinite_infinitePart x]
+  simp only [map_mul, map_inv, mul_assoc, ← adelicUnitaryGroup.ofInfinite_mul_ofFinite,
+    mul_inv_cancel_left]
 
 /-- Embedding the product of `g_∞` and `h ∈ G_∞(s)` into `G(s)` factors through `g` and the
 inverse of its finite part: `(g_∞ h, 1) = g (h, 1) (1, g_f)⁻¹`. -/

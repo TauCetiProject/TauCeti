@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Polynomial.Vieta
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-import TauCeti.Data.Fintype.Fiber
+import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
 # Root sets and multiplicities

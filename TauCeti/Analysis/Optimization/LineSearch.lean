@@ -12,10 +12,11 @@ public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.Topology.Order.Compact
-public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Analysis.Real.Sqrt
 -- Private: the derivative of a function along a line is used only inside a proof.
 import TauCeti.Analysis.Calculus.LineDeriv.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # Wolfe conditions for line searches
@@ -270,15 +271,11 @@ theorem summable_zoutendijk {f : E → ℝ} {c₁ c₂ : ℝ} {x p : ℕ → E} 
     rw [← hx k] at this
     rw [div_mul_eq_mul_div, le_div_iff₀ hcc]
     linarith
-  refine summable_of_sum_range_le (c := L / (c₁ * (1 - c₂)) * (f (x 0) - m))
-    (fun k ↦ by positivity) fun n ↦ ?_
-  calc ∑ k ∈ Finset.range n, ⟪∇ f (x k), p k⟫_ℝ ^ 2 / ‖p k‖ ^ 2
-      ≤ ∑ k ∈ Finset.range n, L / (c₁ * (1 - c₂)) * (f (x k) - f (x (k + 1))) :=
-        Finset.sum_le_sum fun k _ ↦ hstep k
-    _ = L / (c₁ * (1 - c₂)) * (f (x 0) - f (x n)) := by
-        rw [← Finset.mul_sum, Finset.sum_range_sub' (fun k ↦ f (x k))]
-    _ ≤ L / (c₁ * (1 - c₂)) * (f (x 0) - m) :=
-        mul_le_mul_of_nonneg_left (by linarith [hm ⟨x n, hmem n, rfl⟩]) (by positivity)
+  -- Telescoping the scaled decrease of `f` bounds the partial sums.
+  refine (summable_and_tsum_le_sub_of_add_le (e := fun k ↦ L / (c₁ * (1 - c₂)) * f (x k))
+    (fun k ↦ by positivity) (fun k ↦ ?_)
+    fun k ↦ mul_le_mul_of_nonneg_left (hm ⟨x k, hmem k, rfl⟩) (by positivity)).1
+  linarith [mul_sub (L / (c₁ * (1 - c₂)) : ℝ) (f (x k)) (f (x (k + 1))), hstep k]
 
 /-- **Directions bounded away from orthogonality.** Under the hypotheses of Zoutendijk's theorem
 `TauCeti.summable_zoutendijk`, if the nonzero directions satisfy the angle condition

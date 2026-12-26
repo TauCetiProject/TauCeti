@@ -34,10 +34,13 @@ For a splitting `ε : Fin N₁ ⊕ Fin N₂ ≃ Fin N` of the letters, with incl
 
 * `TauCeti.DualWeylModule.mixedCartanMatrix`: the integer matrix `(1 ⊗ₖ J) * C`, with defining
   equation `TauCeti.DualWeylModule.mixedCartanMatrix_def`.
+* `TauCeti.DualWeylModule.prodMixedCartanMatrix`: the version for a finite family of places, the
+  Kronecker product of the mixed Cartan matrices of the places.
 
 ## Main results
 
 * `TauCeti.DualWeylModule.exists_mul_mixedCartanMatrix_eq_one`: it has an integer left inverse.
+* `TauCeti.DualWeylModule.exists_mul_prodMixedCartanMatrix_eq_one`: so has the version for a family.
 * `transpose_mixedCartanMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mixedCartanMatrix`: it is
   an isometry for the Gram matrices, `Mᵀ * (G_μ ⊗ₖ G_μ'') * M = G_ν`.
 * `TauCeti.DualWeylModule.mixedCartanMatrix_mulVec_evalVector` and
@@ -425,5 +428,54 @@ theorem star_dotProduct_gramMatrix_mulVec_cartanProduct_mixedCartan [StarRing R]
   rw [hstar, Matrix.mul_assoc, hgram]
 
 end MixedCartan
+
+section Prod
+
+/-! ### Several places -/
+
+variable {Φ : Type*} [Fintype Φ] {N : Φ → ℕ} {μ μ' μ'' ν : Φ → YoungDiagram}
+  [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
+  (hrow : ∀ τ, (μ' τ).rowLen 0 = (μ'' τ).rowLen 0)
+  (hcol : ∀ τ, ∀ j : Fin ((μ'' τ).rowLen 0),
+    (μ' τ).colLen (j.rev.cast (hrow τ).symm) + (μ'' τ).colLen j = N τ)
+  (h : ∀ τ i, (ν τ).rowLen i = (μ τ).rowLen i + (μ' τ).rowLen i)
+
+/-- The mixed Cartan matrix for a finite family `Φ` of places: the Kronecker product
+`Matrix.kroneckerPi` over the places `τ` of the matrices `mixedCartanMatrix` for the splitting of
+`ν τ` into `μ τ` and `μ' τ`. Here `μ' τ` is complementary to `μ'' τ` in `N τ` rows, and tableaux of
+shape `μ'' τ` index the second tensor factor. The rows are reindexed from families of pairs of
+tableaux to pairs of families (`Equiv.arrowProdEquivProdArrow`). -/
+noncomputable def prodMixedCartanMatrix :
+    Matrix ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ)))
+      (∀ τ, BoundedSSYT (N τ) (ν τ)) ℤ :=
+  (kroneckerPi fun τ ↦ mixedCartanMatrix (hrow τ) (hcol τ) (h τ)).submatrix
+    (Equiv.arrowProdEquivProdArrow _ _ _).symm id
+
+/-- The entry of `prodMixedCartanMatrix` at a pair `p` of families of tableaux and a family `U` is
+the product over the places of the entries of the mixed Cartan matrices. -/
+@[simp]
+theorem prodMixedCartanMatrix_apply
+    (p : (∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ)))
+    (U : ∀ τ, BoundedSSYT (N τ) (ν τ)) :
+    prodMixedCartanMatrix hrow hcol h p U =
+      ∏ τ, mixedCartanMatrix (hrow τ) (hcol τ) (h τ) (p.1 τ, p.2 τ) (U τ) := by
+  simp only [prodMixedCartanMatrix, submatrix_apply, kroneckerPi_apply, id,
+    Equiv.arrowProdEquivProdArrow_symm_apply]
+
+/-- The mixed Cartan matrix for a finite family of places has a left inverse with integer
+entries. -/
+theorem exists_mul_prodMixedCartanMatrix_eq_one [DecidableEq Φ]
+    [∀ τ, DecidableEq (BoundedSSYT (N τ) (ν τ))] :
+    ∃ L : Matrix (∀ τ, BoundedSSYT (N τ) (ν τ))
+      ((∀ τ, BoundedSSYT (N τ) (μ τ)) × (∀ τ, BoundedSSYT (N τ) (μ'' τ))) ℤ,
+      L * prodMixedCartanMatrix hrow hcol h = 1 := by
+  -- The left inverse is the Kronecker product of left inverses of the mixed Cartan matrices, with
+  -- its columns reindexed.
+  choose L hL using fun τ ↦ exists_mul_mixedCartanMatrix_eq_one (hrow τ) (hcol τ) (h τ)
+  refine ⟨(kroneckerPi L).submatrix id (Equiv.arrowProdEquivProdArrow _ _ _).symm, ?_⟩
+  rw [prodMixedCartanMatrix, submatrix_mul_equiv, ← kroneckerPi_mul]
+  simp only [hL, kroneckerPi_one, submatrix_id_id]
+
+end Prod
 
 end TauCeti.DualWeylModule

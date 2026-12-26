@@ -96,6 +96,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `FixedPoints.subgroup_bot` and `FixedPoints.subgroup_top`: the fixed subgroups of `⊥` and `⊤`.
 * `FixedPoints.subgroup_subgroupOf`: for `U ≤ T`, the fixed subgroup of `U` viewed as a subgroup
   of `T` is the fixed subgroup of `U`.
+* `TauCeti.fixedPoints_addSubgroup_subgroupOf`: the same identification for an additive group with a
+  distributive action.
 * `FixedPoints.subgroup_map_subtype`: for a subgroup `U` of a subgroup `M` of `G`, the fixed
   subgroup of the image of `U` in `G` is the fixed subgroup of `U`.
 * `FixedPoints.mem_subgroup_quotient_iff_comap_mk'` and
@@ -287,6 +289,15 @@ variable (G) in
 theorem fixedPoints_addSubgroup_top :
     FixedPoints.addSubgroup (⊤ : Subgroup G) M = FixedPoints.addSubgroup G M :=
   SetLike.coe_injective <| fixedPoints_top G M
+
+/-- For subgroups `H ≤ K`, the elements of `M` fixed by `H`, viewed as a subgroup of `K`, are the
+elements fixed by `H`. -/
+@[simp]
+theorem fixedPoints_addSubgroup_subgroupOf {H K : Subgroup G} (h : H ≤ K) :
+    FixedPoints.addSubgroup (H.subgroupOf K) M = FixedPoints.addSubgroup H M := by
+  ext m
+  simp only [FixedPoints.mem_addSubgroup, Subtype.forall, Subgroup.mk_smul, Subgroup.mem_subgroupOf]
+  exact ⟨fun hm g hg ↦ hm g (h hg) hg, fun hm g _ hg ↦ hm g hg⟩
 
 /-- If the `G`-action on `M` is trivial, every element is fixed by every subgroup. -/
 @[simp]

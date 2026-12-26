@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Pointed.Quotient
+public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Weight
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.ExactOrder
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Diamond.Basic
@@ -36,12 +37,12 @@ input that identifies `Γ₁(N) \ ℍ` with the complex points of the modular cu
   congruent modulo `N` to a coprime pair (`TauCeti.EisensteinSeries.nonempty_gammaSet_intCast_iff`),
   the bottom row of some `γ ∈ SL(2, ℤ)`, and rescaling the lattice by `(c τ + d)⁻¹` carries
   `(E_τ, (m τ + n) / N)` to `(E_{γ τ}, 1 / N)`.
-* **Injectivity.** A change of variables between lattice curves is a rescaling `u` of the lattices
-  (`PeriodPair.lattice_eq_smul_of_variableChange_smul_eq`), and a rescaling `ℤ z' + ℤ = u (ℤ z + ℤ)`
-  comes from `γ ∈ SL(2, ℤ)` with `γ z' = z` and `u = c z' + d`
-  (`UpperHalfPlane.exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq`). The rescaling carries
-  `1 / N` to `u / N`, which is `1 / N` modulo `ℤ z' + ℤ` exactly when `c ≡ 0` and `d ≡ 1 mod N`,
-  that is, when `γ ∈ Γ₁(N)`.
+* **Injectivity.** A change of variables from `E_z` to `E_{z'}` is the rescaling by `(c z + d)⁻¹`
+  for some `γ ∈ SL(2, ℤ)` with bottom row `(c, d)` and `γ z = z'`
+  (`UpperHalfPlane.exists_smul_eq_and_eq_mk_of_variableChange_smul_eq`). The rescaling carries
+  `(c z + d) / N` to `1 / N`. So it carries `1 / N` to `1 / N` exactly when the two agree modulo
+  `ℤ z + ℤ`, that is, when `c ≡ 0` and `d ≡ 1 mod N`, or `γ ∈ Γ₁(N)`
+  (`UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`).
 
 At positive levels the bijection is natural. For `γ ∈ Γ₀(N)` with lower-right entry `d`, the point
 `(c z + d) / N` is `d / N` modulo `ℤ z + ℤ`, so the class of `γ z` corresponds to
@@ -61,10 +62,17 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
 
 * `UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`: rescaling by `(c z + d)⁻¹` carries `E_z`
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
+* `UpperHalfPlane.mk_weierstrassPoint_denom_div_mem_exactOrder`: the point of `(c z + d) / N` on
+  `E_z` has exact order `N`.
+* `UpperHalfPlane.denom_div_notMem_lattice`: for `N ≠ 1`, `(c z + d) / N` is not a period.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
+* `TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve`: a rule of weight `k`
+  which vanishes at all pairs `(E_z, P_z)` is zero.
 * `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
   `(c z + d)⁻¹` carries `(E_z, P_z)` to `(E_{γ z}, P_{γ z})`.
+* `UpperHalfPlane.exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq`: every change of variables
+  carrying `(E_z, P_z)` to `(E_{z'}, P_{z'})` is of this form, with `z' = γ z`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff`: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
   are isomorphic exactly when `z' ∈ Γ₁(N) z`.
 * `UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div`: for `γ ∈ Γ₀(N)` with lower-right
@@ -122,6 +130,21 @@ theorem smul_mk_weierstrassPoint_denom_div (γ : SL(2, ℤ)) (z : ℍ) :
     pointedWeierstrassCurve_def, Units.val_inv_eq_inv_val, Units.val_mk0, inv_mul_eq_div,
     div_div_cancel_left₀ (denom_ne_zero γ z), one_div]
 
+/-- The point of `(c z + d) / N` on `E_z` has exact order `N`. -/
+theorem mk_weierstrassPoint_denom_div_mem_exactOrder [NeZero N] (γ : SL(2, ℤ)) (z : ℍ) :
+    (⟨z.periodPair.weierstrassCurve, z.periodPair.weierstrassPoint (denom γ z / N)⟩ :
+      PointedWeierstrassCurve ℂ) ∈ PointedWeierstrassCurve.exactOrder ℂ N := by
+  rw [← SubMulAction.smul_mem_iff' _ (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ :
+    VariableChange ℂ), smul_mk_weierstrassPoint_denom_div]
+  exact pointedWeierstrassCurve_mem_exactOrder _
+
+/-- For `N ≠ 1`, `(c z + d) / N` is not a period. -/
+theorem denom_div_notMem_lattice [NeZero N] (hN : N ≠ 1) (γ : SL(2, ℤ)) (z : ℍ) :
+    denom γ z / N ∉ z.periodPair.lattice := fun h ↦ hN <| by
+  have hord := ((PointedWeierstrassCurve.mem_exactOrder_iff _).mp
+    (mk_weierstrassPoint_denom_div_mem_exactOrder (N := N) γ z)).2
+  simpa [PeriodPair.weierstrassPoint_of_mem _ h] using hord.symm
+
 /-- If `m ≡ c` and `n ≡ d` modulo `N` for the bottom row `(c, d)` of `γ`, then `(m z + n) / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so both give the same point of `E_z`. This specializes
 `PeriodPair.weierstrassPoint_div_eq_of_intCast_eq` to the bottom row of `γ`. -/
@@ -169,6 +192,19 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
   rw [inv_smul_eq_iff, mul_smul, hQ, hwD, smul_mk_weierstrassPoint_denom_div]
 
+/-- A weight-`k` rule on complex elliptic curves with a point of exact order `N` vanishes when its
+values at the pairs `(E_z, P_z)` do. -/
+theorem _root_.TauCeti.WeierstrassCurve.HasWeight.eq_zero_of_pointedWeierstrassCurve [NeZero N]
+    {k : ℤ} {s : PointedWeierstrassCurve.exactOrder ℂ N → ℂ}
+    (hs : TauCeti.WeierstrassCurve.HasWeight k s)
+    (h : ∀ z : ℍ, s ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = 0) :
+    s = 0 := by
+  ext X
+  obtain ⟨z, C, hC⟩ := exists_smul_pointedWeierstrassCurve_eq X.property
+  obtain rfl : C • ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩ = X :=
+    Subtype.ext hC
+  rw [hs.apply_smul, h, mul_zero, Pi.zero_apply]
+
 /-- **`Γ₁(N)`-equivalent pairs `(E_z, P_z)` are isomorphic**: for `γ ∈ Γ₁(N)`, `1 / N` is
 `(c z + d) / N` modulo `ℤ z + ℤ`, so rescaling by `(c z + d)⁻¹` carries `(E_z, P_z)` to
 `(E_{γ z}, P_{γ z})` (`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`). -/
@@ -182,6 +218,28 @@ theorem smul_pointedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ �
       (by simpa using h₀) (by simpa using h₁)
   rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
 
+/-- **Isomorphisms between the pairs `(E_z, P_z)` come from `Γ₁(N)`**: a change of variables
+carrying `(E_z, P_z)` to `(E_{z'}, P_{z'})` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ Γ₁(N)`
+with bottom row `(c, d)` and `γ z = z'`. This is the converse of
+`UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`. -/
+theorem exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq [NeZero N] {z z' : ℍ}
+    {C : VariableChange ℂ}
+    (hC : C • z.pointedWeierstrassCurve N = z'.pointedWeierstrassCurve N) :
+    ∃ γ ∈ Gamma1 N, γ • z = z' ∧ C = ⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ := by
+  -- On the underlying curves, `C` is the rescaling by `(c z + d)⁻¹` for some `γ ∈ SL(2, ℤ)`.
+  obtain ⟨γ, rfl, hCγ⟩ := exists_smul_eq_and_eq_mk_of_variableChange_smul_eq (by
+    simpa only [PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve] using
+      congrArg PointedWeierstrassCurve.curve hC)
+  -- So `1 / N` and `(c z + d) / N` give the same point of `E_z`, hence `c ≡ 0` and `d ≡ 1 mod N`.
+  rw [hCγ, ← smul_mk_weierstrassPoint_denom_div, smul_left_cancel_iff, pointedWeierstrassCurve_def,
+    PointedWeierstrassCurve.mk_inj] at hC
+  have h := z.periodPair.weierstrassPoint_div_eq_weierstrassPoint_div_iff (N := N)
+    (m := 0) (n := 1) (m' := γ 1 0) (n' := γ 1 1)
+  simp only [Int.cast_one, Int.cast_zero, periodPair_ω₁, periodPair_ω₂, zero_mul, mul_one,
+    zero_add, ← ModularGroup.denom_apply] at h
+  obtain ⟨h₀, h₁⟩ := h.mp hC
+  exact ⟨γ, mem_Gamma1_iff.mpr ⟨Gamma0_mem.mpr h₀.symm, h₁.symm⟩, rfl, hCγ⟩
+
 /-- **Isomorphic pairs `(E_z, P_z)` are `Γ₁(N)`-equivalent**: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
 are isomorphic by a change of variables exactly when `z' = γ z` for some `γ ∈ Γ₁(N)`. -/
 theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
@@ -189,29 +247,8 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
       ∃ γ ∈ Gamma1 N, γ • z = z' := by
   constructor
   · rintro ⟨C, hC⟩
-    -- The change of variables is a rescaling `u` of the lattices, with `u = c z' + d`.
-    have hcurve : C • z.periodPair.weierstrassCurve = z'.periodPair.weierstrassCurve :=
-      by simpa only [PointedWeierstrassCurve.smul_curve, pointedWeierstrassCurve_curve] using
-        congrArg PointedWeierstrassCurve.curve hC
-    have hlat := PeriodPair.lattice_eq_smul_of_variableChange_smul_eq hcurve
-    rw [PeriodPair.variableChange_eq_mk_of_smul_eq hcurve, pointedWeierstrassCurve_def,
-      pointedWeierstrassCurve_def, PeriodPair.smul_mk_weierstrassPoint hlat,
-      PointedWeierstrassCurve.mk_inj,
-      PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff] at hC
-    obtain ⟨σ, hσ, hden⟩ := exists_smul_eq_and_denom_eq_of_lattice_periodPair_eq hlat
-    -- `u / N - 1 / N = (c z' + (d - 1)) / N` is a period, so `c ≡ 0` and `d ≡ 1 mod N`.
-    obtain ⟨h₀, h₁⟩ := (z'.periodPair.div_mem_lattice_iff_intCast_eq_zero (N := N)
-      (m := σ 1 0) (n := σ 1 1 - 1)).mp (by
-        convert hC using 1
-        rw [← hden, ModularGroup.denom_apply, periodPair_ω₁, periodPair_ω₂]
-        push_cast
-        ring)
-    replace h₁ : ((σ 1 1 : ℤ) : ZMod N) = 1 := by simpa [sub_eq_zero] using h₁
-    have hσ₁ : σ ∈ Gamma1 N := by
-      refine (Gamma1_mem N σ).mpr ⟨?_, h₁, h₀⟩
-      simpa [h₀, h₁] using Matrix.SpecialLinearGroup.intCast_fin_two_mul_sub_mul_eq_one
-        (R := ZMod N) σ
-    exact ⟨σ⁻¹, inv_mem hσ₁, by rw [← hσ, inv_smul_smul]⟩
+    obtain ⟨γ, hγ, hz, -⟩ := exists_mem_Gamma1_of_smul_pointedWeierstrassCurve_eq hC
+    exact ⟨γ, hγ, hz⟩
   · rintro ⟨γ, hγ, rfl⟩
     exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 
@@ -251,31 +288,21 @@ complex elliptic curves with a point of exact order `N`. -/
 noncomputable def gamma1QuotientEquivExactOrder :
     MulAction.orbitRel.Quotient (Gamma1 N) ℍ ≃
       MulAction.orbitRel.Quotient (VariableChange ℂ) (PointedWeierstrassCurve.exactOrder ℂ N) :=
-  Equiv.ofBijective
-    (Quotient.map (fun z ↦ ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩)
-      fun z z' h ↦ by
-        obtain ⟨γ, hγ⟩ := MulAction.mem_orbit_iff.mp (MulAction.orbitRel_apply.mp h)
-        obtain ⟨C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff.mpr
-          ⟨γ, γ.property, hγ⟩
-        exact MulAction.orbitRel_apply.mpr (MulAction.mem_orbit_iff.mpr ⟨C, Subtype.ext hC⟩))
-    ⟨fun q q' ↦ Quotient.inductionOn₂ q q' fun z z' h ↦ by
-        obtain ⟨C, hC⟩ := MulAction.mem_orbit_iff.mp
-          (MulAction.orbitRel_apply.mp (Quotient.exact h))
-        obtain ⟨γ, hγ, hγz⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff.mp
-          ⟨C, congrArg Subtype.val hC⟩
-        exact Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr ⟨⟨γ, hγ⟩, hγz⟩)),
-      fun q ↦ Quotient.inductionOn q fun X ↦ by
-        obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq X.property
-        exact ⟨⟦z⟧, Quotient.sound (MulAction.orbitRel_apply.mpr
-          (MulAction.mem_orbit_iff.mpr
-            ⟨C⁻¹, Subtype.ext (by rw [SubMulAction.val_smul, ← hC, inv_smul_smul])⟩))⟩⟩
+  MulAction.orbitRelQuotientEquivOfIff
+    (fun z ↦ ⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩)
+    (fun z z' ↦ by
+      simpa only [Subtype.ext_iff, SubMulAction.val_smul, Subtype.exists, Subgroup.mk_smul,
+        exists_prop] using
+          UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff (z := z) (z' := z'))
+    fun X ↦ by
+      obtain ⟨z, C, hC⟩ := UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq X.property
+      exact ⟨z, C, Subtype.ext hC⟩
 
 @[simp]
 theorem gamma1QuotientEquivExactOrder_mk (z : ℍ) :
     gamma1QuotientEquivExactOrder N ⟦z⟧ =
       ⟦⟨z.pointedWeierstrassCurve N, z.pointedWeierstrassCurve_mem_exactOrder⟩⟧ :=
-  (rfl)
+  MulAction.orbitRelQuotientEquivOfIff_mk _ _ _ z
 
 /-- **The moduli bijection commutes with the diamond operators**: for `γ ∈ Γ₀(N)` with
 lower-right entry `d`, the class of `γ z` corresponds to `(E_z, d • P_z)`. In terms of the

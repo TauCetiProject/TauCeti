@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Covering.OneDim
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.LebesgueDifferentiationThm
 import TauCeti.Topology.Algebra.Order.Group
 
 /-!
@@ -23,6 +25,10 @@ Stating it for `ℝ≥0∞`-valued densities avoids choosing a real representati
 `ENNReal.toReal` bookkeeping that comes with it, which is the convenient form when the density
 bounds a distance from above, as for the metric derivative of a curve.
 
+The Bochner form also shows that a locally integrable function on the line whose integrals over all
+bounded intervals vanish is zero almost everywhere, and gives the same statement on a half-line for
+integrals from its endpoint.
+
 ## Main results
 
 * `TauCeti.ae_tendsto_setLIntegral_uIoc_div`: the one-dimensional Lebesgue differentiation theorem
@@ -31,6 +37,11 @@ bounds a distance from above, as for the metric derivative of a curve.
 * `TauCeti.ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular`: a locally finite measure on
   the line that is singular with respect to Lebesgue measure has right difference quotients
   `ρ (t, t + δ] / δ` tending to zero at almost every `t`.
+* `MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero`: a locally
+  integrable function with vanishing interval integrals is zero almost everywhere.
+* `MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero`: a function that is
+  interval integrable on `[a, T]` for every `T ≥ a` and whose integrals `∫ t in a..T, f t` all
+  vanish is zero almost everywhere on `(a, ∞)`.
 -/
 
 public section
@@ -94,5 +105,32 @@ theorem ae_tendsto_inv_mul_measureReal_Ioc_of_mutuallySingular {ρ : Measure ℝ
         exacts [measure_Icc_lt_top.ne, Ioc_subset_Icc_self]
     _ = (ρ (Icc t (t + δ)) / volume (Icc t (t + δ))).toReal := by
         simp [ENNReal.toReal_div, measureReal_def, hδ.le, inv_mul_eq_div]
+
+/-- A locally integrable function `f : ℝ → E` with `∫ s in a..b, f s = 0` for all `a` and `b` is
+zero almost everywhere. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.ae_eq_zero_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E}
+    (hf : LocallyIntegrable f volume) (h : ∀ a b, ∫ s in a..b, f s = 0) : f =ᵐ[volume] 0 := by
+  filter_upwards [_root_.LocallyIntegrable.ae_hasDerivAt_integral hf] with t ht
+  have h0 := ht 0
+  simp only [h] at h0
+  exact h0.unique (hasDerivAt_const t 0)
+
+/-- If `f : ℝ → E` is interval integrable on `[a, T]` and `∫ t in a..T, f t = 0` for every `T ≥ a`,
+then `f` is zero almost everywhere on `(a, ∞)`. -/
+theorem _root_.MeasureTheory.ae_eq_zero_Ioi_of_forall_intervalIntegral_eq_zero
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a : ℝ}
+    (hf : ∀ T, a ≤ T → IntervalIntegrable f volume a T)
+    (h : ∀ T, a ≤ T → ∫ t in a..T, f t = 0) : ∀ᵐ t ∂volume.restrict (Ioi a), f t = 0 := by
+  rw [ae_restrict_iff' measurableSet_Ioi]
+  filter_upwards [ae_all_iff.2 fun n : ℕ ↦ (hf (a + n) (by simp)).ae_hasDerivAt_integral]
+    with t ht hat
+  obtain ⟨n, hn⟩ := exists_nat_ge (t - a)
+  have hmem : t ∈ uIcc a (a + n) := by
+    rw [uIcc_of_le (by simp)]
+    exact ⟨le_of_lt hat, by linarith⟩
+  refine (ht n hmem a left_mem_uIcc).unique
+    ((hasDerivAt_const t (0 : E)).congr_of_eventuallyEq ?_)
+  filter_upwards [Ioi_mem_nhds hat] with u hu using h u (le_of_lt hu)
 
 end TauCeti

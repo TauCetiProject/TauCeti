@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.Basic
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.RingTheory.RegularLocalRing.RegularAlgebraMap.BaseChange
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Noetherian
 import Mathlib.RingTheory.PowerSeries.Inverse
@@ -31,6 +32,8 @@ G-ring is the first half of quasi-excellence; the second is the J-2 condition on
   fibres are geometrically regular; flatness of the completions is automatic.
 * `TauCeti.Excellence.IsGRing.of_ringEquiv`: being a G-ring is invariant under ring isomorphisms.
 * `TauCeti.Excellence.IsGRing.of_isLocalization`: a localization of a G-ring is a G-ring.
+* `TauCeti.Excellence.IsGRing.quotient`, `TauCeti.Excellence.IsGRing.of_surjective`: a quotient of
+  a G-ring is a G-ring.
 * `TauCeti.Excellence.isGRing_iff_of_span_eq_top` checks the G-ring property on a principal
   open cover given by `Ideal.span s = ⊤`.
 * `TauCeti.Excellence.IsGRing.of_isArtinianRing`: an Artinian ring is a G-ring, as each of its
@@ -104,6 +107,29 @@ theorem of_isLocalization [Algebra R S] [IsGRing R] (M : Submonoid R) [IsLocaliz
 /-- The localization `Localization M` of a G-ring is a G-ring. -/
 instance localization [IsGRing R] (M : Submonoid R) : IsGRing (Localization M) :=
   of_isLocalization M
+
+/-- A quotient of a G-ring is a G-ring. The local ring of `R ⧸ I` at a prime `q` is `R_p ⧸ I R_p`
+for the prime `p` of `R` below `q`, and its completion is the base change of `R_p → R̂_p` along
+`R_p → R_p ⧸ I R_p` (`Ideal.regularAlgebraMap_adicCompletion_quotient`). -/
+instance quotient [IsGRing R] (I : Ideal R) : IsGRing (R ⧸ I) where
+  isNoetherianRing := inferInstance
+  regularAlgebraMap_adicCompletion q _ := by
+    let p := q.comap (Ideal.Quotient.mk I)
+    let J := I.map (algebraMap R (Localization.AtPrime p))
+    have hsub : Algebra.algebraMapSubmonoid (R ⧸ I) p.primeCompl = q.primeCompl :=
+      q.map_primeCompl_comap_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
+    have : IsLocalization q.primeCompl (Localization.AtPrime p ⧸ J) := hsub ▸ inferInstance
+    let e := (IsLocalization.algEquiv q.primeCompl (Localization.AtPrime p ⧸ J)
+      (Localization.AtPrime q)).toRingEquiv
+    have := (maximalIdeal (Localization.AtPrime p)).regularAlgebraMap_adicCompletion_quotient J
+    refine e.regularAlgebraMap_adicCompletion
+      (I := (maximalIdeal (Localization.AtPrime p)).map (Ideal.Quotient.mk J)) ?_
+    rw [Ideal.map_map]
+    exact map_maximalIdeal_of_surjective _ (e.surjective.comp Ideal.Quotient.mk_surjective)
+
+/-- The target of a surjective ring homomorphism from a G-ring is a G-ring. -/
+theorem of_surjective [IsGRing R] (f : R →+* S) (hf : Function.Surjective f) : IsGRing S :=
+  of_ringEquiv (RingHom.quotientKerEquivOfSurjective hf)
 
 /-- An Artinian ring is a G-ring. This covers fields and the zero ring. -/
 instance (priority := 100) of_isArtinianRing [IsArtinianRing R] : IsGRing R where
