@@ -60,6 +60,10 @@ subsets of a Jacobson scheme, so they contain closed points.
   between schemes smooth of relative dimensions `m` and `n` over a field is smooth of relative
   dimension `m - n`, and `n ≤ m` if the source is nonempty
   (`AlgebraicGeometry.Scheme.Hom.relativeDimension_le_of_smooth_comp_toField`);
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_toNat_trdeg_functionField`:
+  a smooth integral scheme has relative dimension given by its function field;
+* `TauCeti.AlgebraicGeometry.existsUnique_smoothOfRelativeDimension_of_isIntegral`:
+  the relative dimension of a smooth integral scheme exists and is unique;
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_of_smooth_comp_toField`:
   the relative dimension of a smooth map between smooth irreducible schemes over a field
   is the difference of their dimensions;
@@ -191,6 +195,26 @@ theorem topologicalKrullDim_eq_of_smoothOfRelativeDimension [Nonempty X]
       (Set.univ_nonempty : (Set.univ : Set X).Nonempty) isOpen_univ.isLocallyClosed
     rw [← hdim x hx, ringKrullDim_stalk_eq_coheight]
     exact coheight_le_topologicalKrullDim x
+
+/-- A smooth integral scheme over a field is smooth of relative dimension the
+transcendence degree of its function field. -/
+theorem smoothOfRelativeDimension_toNat_trdeg_functionField [X.Over (Spec (.of k))]
+    [IsIntegral X] [Smooth (X ↘ Spec (.of k))] :
+    SmoothOfRelativeDimension (Algebra.trdeg k X.functionField).toNat
+      (X ↘ Spec (.of k)) :=
+  smoothOfRelativeDimension_of_topologicalKrullDim_eq _ <|
+    topologicalKrullDim_eq_toNat_trdeg_functionField k
+
+/-- The relative dimension of a smooth integral scheme over a field is unique. -/
+theorem existsUnique_smoothOfRelativeDimension_of_isIntegral [X.Over (Spec (.of k))]
+    [IsIntegral X] [Smooth (X ↘ Spec (.of k))] :
+    ∃! n : ℕ, SmoothOfRelativeDimension n (X ↘ Spec (.of k)) := by
+  refine ⟨_, smoothOfRelativeDimension_toNat_trdeg_functionField (k := k) (X := X), ?_⟩
+  intro n hn
+  have : SmoothOfRelativeDimension n (X ↘ Spec (.of k)) := hn
+  have h : topologicalKrullDim X = (n : WithBot ℕ∞) :=
+    topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+  exact_mod_cast h.symm.trans (topologicalKrullDim_eq_toNat_trdeg_functionField k)
 
 /-- A smooth curve over a field, an integral smooth scheme whose function field is an algebraic
 function field of one variable, is smooth of relative dimension one. -/
