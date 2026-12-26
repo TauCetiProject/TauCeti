@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finsupp.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Data.Int.Order.Units
 import Mathlib.Algebra.Ring.Int.Parity
+import TauCeti.Data.Int.DivMod
 
 /-!
 # Sums of squares of integers
@@ -83,3 +84,27 @@ theorem div_two_sq_add_div_two_sq_of_sq_add_sq_eq_four_mul {a b n : ℤ}
   omega
 
 end TauCeti
+
+/-- If `7 d²` is a sum of three integer squares, then `d = 0`. -/
+theorem Int.eq_zero_of_seven_mul_sq_eq {a b c d : ℤ} (h : 7 * d ^ 2 = a ^ 2 + b ^ 2 + c ^ 2) :
+    d = 0 := by
+  induction hn : d.natAbs using Nat.strong_induction_on generalizing a b c d with
+  | _ n ih =>
+  by_contra hd
+  have hd₂ : 2 ∣ d := by
+    have := Int.sq_emod_four d
+    have := Int.sq_emod_eight a
+    have := Int.sq_emod_eight b
+    have := Int.sq_emod_eight c
+    have := Int.sq_emod_eight d
+    omega
+  obtain ⟨d', rfl⟩ := hd₂
+  rw [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
+  have := Int.sq_emod_four a
+  have := Int.sq_emod_four b
+  have := Int.sq_emod_four c
+  obtain ⟨a', rfl⟩ : 2 ∣ a := by omega
+  obtain ⟨b', rfl⟩ : 2 ∣ b := by omega
+  obtain ⟨c', rfl⟩ : 2 ∣ c := by omega
+  simp only [mul_pow, show (2 : ℤ) ^ 2 = 4 from rfl] at h
+  exact hd (by rw [ih d'.natAbs (by omega) (a := a') (b := b') (c := c') (by omega) rfl, mul_zero])
