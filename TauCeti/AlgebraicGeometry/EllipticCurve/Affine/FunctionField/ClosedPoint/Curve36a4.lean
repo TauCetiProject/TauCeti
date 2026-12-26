@@ -11,10 +11,12 @@ public import TauCeti.FieldTheory.FunctionField.TameKernel.Basic
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 -- Proof-only: `ℚ(√d)` has degree two, and its norm.
 import Mathlib.RingTheory.QuadraticAlgebra
+-- Proof-only: `2` is not a square in `ℚ`.
+import TauCeti.Data.Rat.Lemmas
 -- Proof-only: `x - a` and `y - b` vanish at the place of the point `(a, b)`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.GenericPoint.Reduction
--- Proof-only: the divisor of `x`.
-import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.VerticalLine
+-- Proof-only: the divisors of `x`, `y - 3` and `x - 1`.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Line
 
 /-!
 # Worked example: a residue at a closed point of degree two on the curve 36.a4
@@ -90,7 +92,7 @@ instance fact_not_isSquare_neg_three : Fact (¬ IsSquare (-3 : ℚ)) :=
 
 /-- `2` is not a square in `ℚ`, so `ℚ(√2)` is a field. -/
 instance fact_not_isSquare_two : Fact (¬ IsSquare (2 : ℚ)) :=
-  ⟨by rw [Rat.isSquare_ofNat_iff]; exact Nat.prime_two.prime.not_isSquare⟩
+  ⟨Rat.not_isSquare_two⟩
 
 /-! ### The functions -/
 
@@ -136,6 +138,12 @@ theorem genericY_sq_curve36a4 : genericY E ^ 2 = genericX E ^ 3 + 1 := by
 noncomputable def curve36a4Place (a b : ℚ) (h : b ^ 2 = a ^ 3 + 1) : Place ℚ (E).FunctionField :=
   (pointEquivDegreeOnePlace _ (.some a b (nonsingular_curve36a4 h))).val
 
+/-- The place of `(a, b)` is the one given by the point--place dictionary. -/
+theorem curve36a4Place_def {a b : ℚ} (h : b ^ 2 = a ^ 3 + 1) :
+    curve36a4Place a b h =
+      (pointEquivDegreeOnePlace _ (.some a b (nonsingular_curve36a4 h))).val :=
+  (rfl)
+
 private theorem sqrt_neg_three_sq : (ω : QuadraticAlgebra ℚ (-3) 0) ^ 2 = -3 := by
   rw [QuadraticAlgebra.omega_pow_two_eq_add]
   simp [neg_smul, ofNat_smul_eq_nsmul]
@@ -166,11 +174,23 @@ noncomputable def curve36a4PlaceSqrtNegThree : Place ℚ (E).FunctionField :=
   Place.ofPrime ℚ _ (closedPointPlace equation_curve36a4_sqrt_neg_three
     (Algebra.IsAlgebraic.isAlgebraic _))
 
+/-- `Z` is the closed point of `(-1 + √-3, 3)`. -/
+theorem curve36a4PlaceSqrtNegThree_def :
+    curve36a4PlaceSqrtNegThree = Place.ofPrime ℚ _
+      (closedPointPlace equation_curve36a4_sqrt_neg_three (Algebra.IsAlgebraic.isAlgebraic _)) :=
+  (rfl)
+
 /-- The closed point of 36.a4 given by `x = 1` and `y² = 2`, as the closed point of `(1, √2)`. It is
 the only zero of `x - 1`, by `eq_curve36a4PlaceSqrtTwo_iff`. -/
 noncomputable def curve36a4PlaceSqrtTwo : Place ℚ (E).FunctionField :=
   Place.ofPrime ℚ _ (closedPointPlace equation_curve36a4_sqrt_two
     (Algebra.IsAlgebraic.isAlgebraic _))
+
+/-- The closed point `x = 1`, `y² = 2` is the closed point of `(1, √2)`. -/
+theorem curve36a4PlaceSqrtTwo_def :
+    curve36a4PlaceSqrtTwo = Place.ofPrime ℚ _
+      (closedPointPlace equation_curve36a4_sqrt_two (Algebra.IsAlgebraic.isAlgebraic _)) :=
+  (rfl)
 
 private theorem adjoin_sqrt_neg_three :
     ℚ⟮(-1 + ω : QuadraticAlgebra ℚ (-3) 0), 3⟯ = ⊤ := by
@@ -189,6 +209,8 @@ private theorem adjoin_sqrt_two :
 /-- **The residue field of `Z` is `ℚ(√-3)`**, by evaluation at `(-1 + √-3, 3)`. -/
 noncomputable def curve36a4ResidueFieldSqrtNegThree :
     curve36a4PlaceSqrtNegThree.ResidueField ≃ₐ[ℚ] QuadraticAlgebra ℚ (-3) 0 :=
+  -- `closedPointResidueHom` applies because `curve36a4PlaceSqrtNegThree` is by definition the place
+  -- of the closed point of `(-1 + √-3, 3)` (`curve36a4PlaceSqrtNegThree_def`).
   .ofBijective (closedPointResidueHom _ _) ((bijective_closedPointResidueHom_iff _ _).2
     adjoin_sqrt_neg_three)
 
@@ -199,6 +221,9 @@ theorem curve36a4ResidueFieldSqrtNegThree_residueUnit {f : (E).FunctionFieldˣ}
     (hr : (f : (E).FunctionField) = algebraMap (E).CoordinateRing _ r) :
     curve36a4ResidueFieldSqrtNegThree (curve36a4PlaceSqrtNegThree.residueUnit f hf) =
       evalAlgHom equation_curve36a4_sqrt_neg_three r :=
+  -- By definition the equivalence is `closedPointResidueHom`, on the residue field of the place
+  -- that `curve36a4PlaceSqrtNegThree` names. The two residue fields agree only by unfolding that
+  -- name, so `AlgEquiv.ofBijective_apply` cannot rewrite here and the unfolding is deliberate.
   closedPointResidueHom_residueUnit _ _ hf hr
 
 /-- `Z` has degree two. -/
@@ -218,8 +243,9 @@ theorem degree_curve36a4PlaceSqrtTwo : curve36a4PlaceSqrtTwo.degree = 2 := by
 /-- The place of a rational point has degree one. -/
 @[simp]
 theorem degree_curve36a4Place {a b : ℚ} (h : b ^ 2 = a ^ 3 + 1) :
-    (curve36a4Place a b h).degree = 1 :=
-  (pointEquivDegreeOnePlace _ _).property
+    (curve36a4Place a b h).degree = 1 := by
+  rw [curve36a4Place]
+  exact (pointEquivDegreeOnePlace _ _).property
 
 /-- Distinct rational points have distinct places. -/
 theorem curve36a4Place_inj {a b c d : ℚ} (h : b ^ 2 = a ^ 3 + 1) (h' : d ^ 2 = c ^ 3 + 1) :
@@ -237,22 +263,9 @@ private theorem ne_of_degree {P Q : Place ℚ (E).FunctionField} (hP : P.degree 
   rintro rfl
   omega
 
-private theorem ord_infinity_X_sub (c : ℚ) :
-    (Place.infinity E).ord (genericX E - algebraMap ℚ _ c) = -2 := by
-  rw [Place.ord_eq_iff_valuation_eq_exp_neg _ (sub_ne_zero.2 (genericX_ne_algebraMap _ c)),
-    Place.valuation_infinity, Valuation.map_sub_eq_of_lt_left, infinityPlace_genericX]
-  · norm_num
-  · rw [infinityPlace_genericX]
-    exact (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ c).trans_lt (by decide)
-
 private theorem ord_infinity_YSubThree :
     (Place.infinity E).ord (curve36a4YSubThree : (E).FunctionField) = -3 := by
-  rw [Place.ord_eq_iff_valuation_eq_exp_neg _ (Units.ne_zero _), Place.valuation_infinity,
-    coe_curve36a4YSubThree, ← map_ofNat (algebraMap ℚ _), Valuation.map_sub_eq_of_lt_left,
-    infinityPlace_genericY]
-  · norm_num
-  · rw [infinityPlace_genericY]
-    exact (Valuation.IsTrivialOn.valuation_algebraMap_le_one _ 3).trans_lt (by decide)
+  simpa using Place.ord_infinity_genericY_sub_algebraMap E 3
 
 /-- **The divisor of `x`** on 36.a4 is `(0, 1) + (0, -1) - 2(O)`. -/
 theorem principal_curve36a4X : Divisor.principal (isFunctionField _) curve36a4X =
@@ -275,7 +288,7 @@ theorem principal_curve36a4YSubThree :
     rw [algebraMap_YClass, coe_curve36a4YSubThree, map_ofNat]
   have hne := ne_of_degree (degree_curve36a4Place (a := 2) (b := 3) (by norm_num))
     degree_curve36a4PlaceSqrtNegThree
-  rw [principal_eq_sum_ofPoint_sub hr (n := 3) ord_infinity_YSubThree
+  rw [principal_eq_sum_ofPoint_sub hr (n := 3) (by simpa using ord_infinity_YSubThree)
     {curve36a4Place 2 3 (by norm_num), curve36a4PlaceSqrtNegThree} ?_
     (by simp [Finset.sum_pair hne, degree_curve36a4PlaceSqrtNegThree]), Finset.sum_pair hne,
     Nat.cast_ofNat]
@@ -299,7 +312,8 @@ theorem principal_curve36a4XSubOne :
   have hr : (curve36a4XSubOne : (E).FunctionField) =
       algebraMap (E).CoordinateRing _ (XClass E 1) := by
     rw [algebraMap_XClass, coe_curve36a4XSubOne, map_one]
-  rw [principal_eq_sum_ofPoint_sub hr (n := 2) (by simpa using ord_infinity_X_sub 1)
+  rw [principal_eq_sum_ofPoint_sub hr (n := 2)
+    (by simpa using Place.ord_infinity_genericX_sub_algebraMap E 1)
     {curve36a4PlaceSqrtTwo} ?_ (by simp [degree_curve36a4PlaceSqrtTwo]), Finset.sum_singleton,
     Nat.cast_ofNat]
   simp only [Finset.mem_singleton, forall_eq]
@@ -428,45 +442,48 @@ theorem eq_curve36a4PlaceSqrtTwo_iff {Q : Place ℚ (E).FunctionField} :
 /-! ### Tame values -/
 
 /-- **The tame value of `{y - 3, x}` at `(2, 3)` is `1/2`.** -/
+@[simp]
 theorem tameValue_curve36a4Place_two_three :
     ((curve36a4Place 2 3 (by norm_num)).tameValue curve36a4YSubThree curve36a4X :
       (curve36a4Place 2 3 (by norm_num)).ResidueField) = algebraMap ℚ _ (1 / 2) := by
   have h : (3 : ℚ) ^ 2 = 2 ^ 3 + 1 := by norm_num
-  have hX : (curve36a4Place 2 3 h).ord (curve36a4X : (E).FunctionField) = 0 := by
-    simp [ord_X_place, -coe_curve36a4X]
-  rw [Place.tameValue_of_ord_eq_one_of_ord_eq_zero _
-      (by simp [ord_YSubThree_place, -coe_curve36a4YSubThree]) hX,
-    (Place.residueUnit_eq_map_algebraMap_iff _ hX (.mk0 2 two_ne_zero)).2]
-  · simp
-  · rw [curve36a4Place, coe_pointEquivDegreeOnePlace_some]
+  have hX : (curve36a4Place 2 3 h).valuation ((curve36a4X : (E).FunctionField) -
+      algebraMap ℚ _ ((Units.mk0 2 two_ne_zero : ℚˣ) : ℚ)) < 1 := by
+    rw [curve36a4Place, coe_pointEquivDegreeOnePlace_some, coe_curve36a4X, Units.val_mk0]
     exact valuation_pointPlace_genericX_sub_lt_one E (nonsingular_curve36a4 h).1
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_right _ _ _ hX, ord_YSubThree_place]
+  simp
 
 /-- At a point `(0, b)`, where `x` has a simple zero, the tame value of `{y - 3, x}` is `b - 3`. -/
-private theorem tameValue_curve36a4Place_zero {b : ℚ} (h : b ^ 2 = 0 ^ 3 + 1) (hb : b - 3 ≠ 0) :
+private theorem tameValue_curve36a4Place_zero {b : ℚ} (h : b ^ 2 = 0 ^ 3 + 1) :
     ((curve36a4Place 0 b h).tameValue curve36a4YSubThree curve36a4X :
       (curve36a4Place 0 b h).ResidueField) = algebraMap ℚ _ (b - 3) := by
-  have hY : (curve36a4Place 0 b h).ord (curve36a4YSubThree : (E).FunctionField) = 0 := by
-    simp [ord_YSubThree_place, -coe_curve36a4YSubThree]
-  rw [Place.tameValue_of_ord_eq_zero_of_ord_eq_one _ hY (by simp [ord_X_place, -coe_curve36a4X]),
-    (Place.residueUnit_eq_map_algebraMap_iff _ hY (.mk0 (b - 3) hb)).2]
-  · simp
-  · rw [curve36a4Place, coe_pointEquivDegreeOnePlace_some]
-    have := valuation_pointPlace_genericY_sub_lt_one E (nonsingular_curve36a4 h).1
-    rwa [coe_curve36a4YSubThree, Units.val_mk0, map_sub (algebraMap ℚ _), map_ofNat,
-      sub_sub_sub_cancel_right]
+  have hb : b - 3 ≠ 0 := by
+    intro hb
+    rw [sub_eq_zero.1 hb] at h
+    norm_num at h
+  have hY : (curve36a4Place 0 b h).valuation ((curve36a4YSubThree : (E).FunctionField) -
+      algebraMap ℚ _ ((Units.mk0 (b - 3) hb : ℚˣ) : ℚ)) < 1 := by
+    rw [curve36a4Place, coe_pointEquivDegreeOnePlace_some, coe_curve36a4YSubThree, Units.val_mk0,
+      map_sub (algebraMap ℚ _), map_ofNat, sub_sub_sub_cancel_right]
+    exact valuation_pointPlace_genericY_sub_lt_one E (nonsingular_curve36a4 h).1
+  rw [Place.tameValue_of_valuation_sub_algebraMap_lt_one_left _ _ hY, ord_X_place]
+  simp
 
 /-- **The tame value of `{y - 3, x}` at `(0, 1)` is `-2`.** -/
+@[simp]
 theorem tameValue_curve36a4Place_zero_one :
     ((curve36a4Place 0 1 (by norm_num)).tameValue curve36a4YSubThree curve36a4X :
       (curve36a4Place 0 1 (by norm_num)).ResidueField) = algebraMap ℚ _ (-2) := by
-  rw [tameValue_curve36a4Place_zero _ (by norm_num)]
+  rw [tameValue_curve36a4Place_zero]
   norm_num
 
 /-- **The tame value of `{y - 3, x}` at `(0, -1)` is `-4`.** -/
+@[simp]
 theorem tameValue_curve36a4Place_zero_neg_one :
     ((curve36a4Place 0 (-1) (by norm_num)).tameValue curve36a4YSubThree curve36a4X :
       (curve36a4Place 0 (-1) (by norm_num)).ResidueField) = algebraMap ℚ _ (-4) := by
-  rw [tameValue_curve36a4Place_zero _ (by norm_num)]
+  rw [tameValue_curve36a4Place_zero]
   norm_num
 
 /-- `1/x₀ = -x₀/4 - 1/2` for `x₀ = -1 + √-3`. -/
@@ -478,6 +495,7 @@ theorem inv_neg_one_add_sqrt_neg_three :
 
 /-- **The tame value of `{y - 3, x}` at `Z` is `1/x₀`**, for `x₀ = -1 + √-3` in the residue field
 `ℚ(√-3)`; this is `-x₀/4 - 1/2` by `inv_neg_one_add_sqrt_neg_three`. -/
+@[simp]
 theorem tameValue_curve36a4PlaceSqrtNegThree :
     curve36a4ResidueFieldSqrtNegThree
       (curve36a4PlaceSqrtNegThree.tameValue curve36a4YSubThree curve36a4X) =
@@ -495,11 +513,12 @@ theorem tameValue_curve36a4PlaceSqrtNegThree :
   rw [coe_curve36a4X, genericX_def, CoordinateRing.mk, AdjoinRoot.mk_C]
 
 /-- **The tame value of `{y - 3, x}` at `O` is `1`.** -/
+@[simp]
 theorem tameValue_infinity_curve36a4 :
     (Place.infinity E).tameValue curve36a4YSubThree curve36a4X = 1 := by
   have hY := ord_infinity_YSubThree
   have hX : (Place.infinity E).ord (curve36a4X : (E).FunctionField) = -2 := by
-    simpa using ord_infinity_X_sub 0
+    simpa using Place.ord_infinity_genericX_sub_algebraMap E 0
   have hne := curve36a4YSubThree.ne_zero
   have hinv : (Place.infinity E).valuation (curve36a4YSubThree : (E).FunctionField)⁻¹ < 1 := by
     rw [Place.valuation_lt_one_iff_ord_pos _ (inv_ne_zero hne), Place.ord_inv, hY]
@@ -572,6 +591,7 @@ theorem prod_curve36a4Places {M : Type*} [CommMonoid M] (f : Place ℚ (E).Funct
     norm_num
 
 /-- **The norm of the tame value `1/x₀` at `Z` is `1/4`.** -/
+@[simp]
 theorem norm_tameValue_curve36a4PlaceSqrtNegThree :
     Algebra.norm ℚ (curve36a4PlaceSqrtNegThree.tameValue curve36a4YSubThree curve36a4X :
       curve36a4PlaceSqrtNegThree.ResidueField) = 1 / 4 := by
@@ -633,6 +653,7 @@ theorem prod_tameValue_curve36a4_ne_one {L : Type*} [CommRing L] [Nontrivial L] 
 /-! ### The symbol `{x - 1, -1}` -/
 
 /-- **The tame value of `{x - 1, -1}` at the closed point `x = 1`, `y² = 2` is `-1`.** -/
+@[simp]
 theorem tameValue_curve36a4XSubOne_neg_one_sqrtTwo :
     curve36a4PlaceSqrtTwo.tameValue curve36a4XSubOne (-1) = -1 := by
   rw [Place.tameValue_neg_one_right, ord_XSubOne, WeilDivisor.coeff_ofPoint_self,

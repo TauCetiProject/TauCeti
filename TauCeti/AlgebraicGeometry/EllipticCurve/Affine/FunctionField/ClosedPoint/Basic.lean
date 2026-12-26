@@ -7,9 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Eval
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.PointPlace
-public import TauCeti.FieldTheory.FunctionField.Divisor.Principal
 public import TauCeti.FieldTheory.FunctionField.Place.Residue
-import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 
 /-!
 # Closed points of a Weierstrass curve with coordinates in an extension field
@@ -47,9 +45,6 @@ as residues and tame values, are carried out in the coordinates of a geometric p
   `[F(x, y) : F]`.
 * `WeierstrassCurve.Affine.closedPointResidueHom_residueUnit`: the residue of a function at the
   closed point is its value at `(x, y)`.
-* `WeierstrassCurve.Affine.principal_eq_sum_ofPoint_sub`: the divisor of a polynomial function with
-  a pole of order `n` at infinity is `∑ (Q) - n(O)` as soon as the `Q` are distinct zeros of total
-  degree `n`.
 -/
 
 public section
@@ -62,17 +57,6 @@ namespace WeierstrassCurve.Affine
 variable {F L : Type*} [Field F] [Field L] [Algebra F L] {W : Affine F} {x y : L}
 
 namespace CoordinateRing
-
-/-- Evaluation at a point whose first coordinate is algebraic is not injective: it kills the
-minimal polynomial of that coordinate. -/
-theorem ker_evalAlgHom_ne_bot {A : Type*} [CommRing A] [Algebra F A] {x y : A}
-    (h : (W⁄A).toAffine.Equation x y) (hx : IsAlgebraic F x) :
-    RingHom.ker (evalAlgHom h : W.CoordinateRing →+* A) ≠ ⊥ := by
-  obtain ⟨p, hp, hpx⟩ := hx
-  refine fun hbot ↦ (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective F[X] W.CoordinateRing)).2
-    hp ((RingHom.ker_eq_bot_iff_eq_zero _).1 hbot _ ?_)
-  rw [← mk_C_eq_algebraMap, RingHom.coe_coe, evalAlgHom_mk]
-  simpa [evalEval, eval_map, aeval_def] using hpx
 
 /-- **The closed point of the affine curve determined by a point `(x, y)` over an extension
 field**, for `x` algebraic over the base field: the prime ideal of the functions vanishing at
@@ -111,8 +95,8 @@ theorem closedPointPlace_algebraMap [IsDedekindDomain W.CoordinateRing] {a b : F
   refine eq_pointPlace_of_mem_asIdeal h ?_ ?_ <;>
     rw [mem_closedPointPlace_asIdeal_iff] <;> simp [XClass, YClass, evalEval, -AdjoinRoot.mk_C]
 
-/-- **Every closed point of the affine curve is the closed point of a point over its residue
-field**, whose coordinates are the residues of the coordinate functions. -/
+/-- **Every closed point of the affine curve is the closed point of a point with coordinates in its
+residue field.** -/
 theorem exists_closedPointPlace_eq (P : HeightOneSpectrum W.CoordinateRing) :
     ∃ (x y : P.asIdeal.ResidueField) (h : (W⁄P.asIdeal.ResidueField).toAffine.Equation x y)
       (hx : IsAlgebraic F x), closedPointPlace h hx = P := by
@@ -191,9 +175,11 @@ theorem closedPointResidueHom_residueUnit {f : W.FunctionFieldˣ} {r : W.Coordin
     (hf : (Place.ofPrime F W.FunctionField (closedPointPlace h hx)).ord (f : W.FunctionField) = 0)
     (hr : (f : W.FunctionField) = algebraMap W.CoordinateRing W.FunctionField r) :
     closedPointResidueHom h hx (Place.residueUnit _ f hf) = evalAlgHom h r := by
-  rw [← closedPointResidueHom_algebraMap h hx, Place.coe_residueUnit]
-  rw [Place.algebraMap_residueField]
-  exact congrArg _ (congrArg _ (Subtype.ext hr))
+  rw [← closedPointResidueHom_algebraMap h hx, Place.coe_residueUnit, Place.algebraMap_residueField]
+  congr 2
+  refine Subtype.ext (hr.trans ?_)
+  rw [IsScalarTower.algebraMap_apply W.CoordinateRing (Place.ofPrime F W.FunctionField
+    (closedPointPlace h hx)).integers W.FunctionField, ValuationSubring.algebraMap_apply]
 
 /-- A polynomial function vanishes at the closed point of `(x, y)`, in the sense of the valuation,
 exactly when its value at `(x, y)` is zero. -/
@@ -210,43 +196,5 @@ theorem ord_closedPointPlace_algebraMap_pos_iff {r : W.CoordinateRing} (hr : r �
   rw [Place.ord_ofPrime_algebraMap_pos_iff_mem _ _ _ hr, mem_closedPointPlace_asIdeal_iff]
 
 end ResidueField
-
-/-! ### Divisors of polynomial functions -/
-
-/-- **The divisor of a polynomial function from enough of its zeros**: if `z` is given by an element
-of the coordinate ring, has a pole of order `n` at infinity, and vanishes at distinct places of
-total degree at least `n`, then these places are all its zeros, they are simple, and
-`div z = ∑ (Q) - n(O)`. -/
-theorem principal_eq_sum_ofPoint_sub {z : W.FunctionFieldˣ} {r : W.CoordinateRing}
-    (hr : (z : W.FunctionField) = algebraMap W.CoordinateRing W.FunctionField r) {n : ℕ}
-    (hn : (Place.infinity W).ord (z : W.FunctionField) = -(n : ℤ))
-    (S : Finset (Place F W.FunctionField)) (hS : ∀ Q ∈ S, 0 < Q.ord (z : W.FunctionField))
-    (hdeg : n ≤ ∑ Q ∈ S, Q.degree) :
-    Divisor.principal W.isFunctionField z =
-      ∑ Q ∈ S, WeilDivisor.ofPoint Q -
-        (n : ℤ) • WeilDivisor.ofPoint (Place.infinity W) := by
-  classical
-  set D := ∑ Q ∈ S, WeilDivisor.ofPoint Q -
-    (n : ℤ) • WeilDivisor.ofPoint (Place.infinity W)
-  have hD (Q : Place F W.FunctionField) : D.coeff Q =
-      (if Q ∈ S then 1 else 0) - n * if Q = Place.infinity W then 1 else 0 := by
-    have := WeilDivisor.coeff_sum_ofPoint {Place.infinity W} Q
-    rw [Finset.sum_singleton] at this
-    simp [D, this]
-  have hle : D ≤ Divisor.principal W.isFunctionField z := fun Q ↦ by
-    rw [← WeilDivisor.coeff_eq_apply, ← WeilDivisor.coeff_eq_apply,
-      hD, Divisor.coeff_principal]
-    have hSQ := hS Q
-    rcases eq_or_ne Q (Place.infinity W) with rfl | hQ
-    · split_ifs with h <;> grind
-    · have hreg := Place.valuation_algebraMap_le_one_of_ne_infinity hQ r
-      rw [← hr, ← Place.mem_integers_iff, Place.mem_integers_iff_ord_nonneg] at hreg
-      split_ifs with h <;> grind
-  have hdegD : Divisor.degree D = (∑ Q ∈ S, Q.degree : ℕ) - (n : ℤ) := by
-    simp [D, map_sum]
-  refine (Divisor.eq_of_le_of_degree_eq W.isFunctionField hle (le_antisymm
-    (Divisor.degree_le_of_le hle) ?_)).symm
-  rw [Divisor.degree_principal, hdegD]
-  omega
 
 end WeierstrassCurve.Affine
