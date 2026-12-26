@@ -21,9 +21,11 @@ the automorphism group of `x` is therefore the group of those automorphisms `g` 
 `α⁻¹ ∘ G g ∘ α` is the image under `F` of an automorphism of `a`. Symmetrically, for `G` faithful
 it is a group of automorphisms of `a`.
 
-If `F = G` restricts bundles to the complement of a divisor, a triple is a modification of bundles,
-and the automorphisms of a modification are the automorphisms of its target which extend, after
-transport to the source, over the divisor.
+If `F = G` restricts bundles to the complement of a divisor, a triple is a pair of bundles with an
+isomorphism between their restrictions. The modifications of bundles are those triples whose
+isomorphism is meromorphic along the divisor. An isomorphism of modifications is an isomorphism of
+triples, so the automorphisms of a modification are the automorphisms of its target which extend,
+after transport to the source, over the divisor.
 
 ## Main declarations
 
@@ -41,7 +43,9 @@ transport to the source, over the divisor.
 
 ## References
 
-* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*
+* L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
+  arXiv:2102.13459, §III.3, for the definition of a modification of bundles, which is the example
+  above. The results of this file are general category theory and are not taken from there.
 -/
 
 public section
@@ -82,24 +86,41 @@ theorem mem_range_π₁_map_iff {x y : F ⊡ G} {f : x.fst ⟶ y.fst} :
   · rintro ⟨g, hg⟩
     exact ⟨⟨f, g, by simp [hg]⟩, rfl⟩
 
+/-- Membership in the range of `Functor.mapAut`, in terms of morphisms. -/
+private theorem mem_range_mapAut_iff (F : A ⥤ B) {a : A} {g : Aut (F.obj a)} :
+    g ∈ (F.mapAut a).range ↔ ∃ f : Aut a, F.map f.asIso.hom = g.asIso.hom := by
+  simp only [MonoidHom.mem_range, Aut.ext_iff, Iso.ext_iff, Functor.mapAut_apply_asIso,
+    Functor.mapIso_hom]
+
+/-- Membership in the subgroups of `range_mapAut_π₂` and `range_mapAut_π₁`, in terms of morphisms:
+the transport of `G g` along `e` is the image under `F` of an automorphism. -/
+private theorem mem_comap_range_mapAut_iff {a : A} {c : C} (e : G.obj c ≅ F.obj a) {g : Aut c} :
+    g ∈ (F.mapAut a).range.comap
+      ((e.conjAut : Aut (G.obj c) →* Aut (F.obj a)).comp (G.mapAut c)) ↔
+      ∃ f : Aut a, F.map f.asIso.hom = e.inv ≫ G.map g.asIso.hom ≫ e.hom := by
+  simp only [Subgroup.mem_comap, mem_range_mapAut_iff, MonoidHom.comp_apply,
+    MonoidHom.coe_ofClass, Functor.mapAut_apply_asIso, Iso.conjAut_apply, Iso.trans_hom,
+    Iso.symm_hom, Functor.mapIso_hom]
+
 /-- The automorphisms of the second component of `x : F ⊡ G` which come from automorphisms of `x`
 are those whose transport to `F.obj x.fst` is the image under `F` of an automorphism of `x.fst`. -/
 theorem range_mapAut_π₂ (x : F ⊡ G) :
     ((π₂ F G).mapAut x).range =
       (F.mapAut x.fst).range.comap
       ((x.iso.symm.conjAut : Aut (G.obj x.snd) →* Aut (F.obj x.fst)).comp (G.mapAut x.snd)) := by
-  ext g
+  ext (g : Aut x.snd)
+  refine (mem_range_mapAut_iff (π₂ F G)).trans
+    (Iff.trans ?_ (mem_comap_range_mapAut_iff x.iso.symm).symm)
   constructor
-  · rintro ⟨e, rfl⟩
+  · rintro ⟨e, (he : e.asIso.hom.snd = g.asIso.hom)⟩
     have h : F.map e.asIso.hom.fst = x.iso.hom ≫ G.map e.asIso.hom.snd ≫ x.iso.inv := by
       rw [← Category.assoc, Iso.eq_comp_inv]
       exact e.asIso.hom.w
-    exact ⟨(π₁ F G).mapAut x e, Aut.ext (Iso.ext h)⟩
-  · rintro ⟨f, hf⟩
-    have h : F.map f.asIso.hom = x.iso.hom ≫ G.map g.asIso.hom ≫ x.iso.inv :=
-      congr(($hf).asIso.hom)
-    exact ⟨.of (mkIso f.asIso g.asIso <|
-      (Iso.eq_comp_inv _).1 (h.trans (Category.assoc _ _ _).symm)), Aut.ext (Iso.ext rfl)⟩
+    rw [he] at h
+    exact ⟨.of ((π₁ F G).mapIso e.asIso), h⟩
+  · rintro ⟨f, (hf : F.map f.asIso.hom = x.iso.hom ≫ G.map g.asIso.hom ≫ x.iso.inv)⟩
+    rw [← Category.assoc, Iso.eq_comp_inv] at hf
+    exact ⟨.of (mkIso f.asIso g.asIso hf), rfl⟩
 
 /-- The automorphisms of the first component of `x : F ⊡ G` which come from automorphisms of `x`
 are those whose transport to `G.obj x.snd` is the image under `G` of an automorphism of `x.snd`. -/
@@ -107,17 +128,19 @@ theorem range_mapAut_π₁ (x : F ⊡ G) :
     ((π₁ F G).mapAut x).range =
       (G.mapAut x.snd).range.comap
       ((x.iso.conjAut : Aut (F.obj x.fst) →* Aut (G.obj x.snd)).comp (F.mapAut x.fst)) := by
-  ext f
+  ext (f : Aut x.fst)
+  refine (mem_range_mapAut_iff (π₁ F G)).trans
+    (Iff.trans ?_ (mem_comap_range_mapAut_iff x.iso).symm)
   constructor
-  · rintro ⟨e, rfl⟩
+  · rintro ⟨e, (he : e.asIso.hom.fst = f.asIso.hom)⟩
     have h : G.map e.asIso.hom.snd = x.iso.inv ≫ F.map e.asIso.hom.fst ≫ x.iso.hom := by
       rw [Iso.eq_inv_comp]
       exact e.asIso.hom.w.symm
-    exact ⟨(π₂ F G).mapAut x e, Aut.ext (Iso.ext h)⟩
+    rw [he] at h
+    exact ⟨.of ((π₂ F G).mapIso e.asIso), h⟩
   · rintro ⟨g, hg⟩
-    have h : G.map g.asIso.hom = x.iso.inv ≫ F.map f.asIso.hom ≫ x.iso.hom :=
-      congr(($hg).asIso.hom)
-    exact ⟨.of (mkIso f.asIso g.asIso ((Iso.eq_inv_comp _).1 h).symm), Aut.ext (Iso.ext rfl)⟩
+    rw [Iso.eq_inv_comp] at hg
+    exact ⟨.of (mkIso f.asIso g.asIso hg.symm), rfl⟩
 
 /-- For `F` faithful, the automorphism group of `x : F ⊡ G` is the group of the automorphisms of
 its second component whose transport to `F.obj x.fst` is the image under `F` of an automorphism of
