@@ -57,6 +57,8 @@ character by `c` gives the datum `c • D`, isomorphic to `D` through the identi
 * `TauCeti.LocalMonodromyDatum.tame_conj_of_coe_eq_frobClass_pow`: conjugation by an element of
   the class `frobClass ^ n` divides the tame character by `q ^ n`.
 * `TauCeti.LocalMonodromyDatum.one_notMem_frobenius`: the Frobenius coset is not inertia itself.
+* `TauCeti.LocalMonodromyDatum.inv_notMem_frobenius`: the inverse of a Frobenius element is not a
+  Frobenius element.
 * `TauCeti.LocalMonodromyDatum.denseRange_zpow_frobClass`: the class of Frobenius topologically
   generates `H / I`.
 * `TauCeti.LocalMonodromyDatum.exists_tame_ne_one_of_isOpen`: the tame character is not
@@ -255,6 +257,20 @@ theorem one_notMem_frobenius : (1 : H) ∉ D.frobenius := by
   have hσ' := D.tame_conj 1 h σ
   rw [map_one, MulAut.one_apply, ← sub_eq_zero, ← one_sub_mul] at hσ'
   exact hσ ((mul_eq_zero.1 hσ').resolve_left (sub_ne_zero.2 (inv_ne_one.2 D.q_ne_one).symm))
+
+/-- **The inverse of a Frobenius element is not a Frobenius element**: otherwise the class of
+`1 = Φ Φ⁻¹` would be `frobClass ^ 2`, and conjugation by `1` would divide the tame character by
+`q ^ 2 ≠ 1`. -/
+theorem inv_notMem_frobenius {Φ : H} (hΦ : Φ ∈ D.frobenius) : Φ⁻¹ ∉ D.frobenius := by
+  intro h
+  obtain ⟨σ, hσ⟩ := D.exists_toAdd_tame_ne_zero
+  have h1 : ((1 : H) : H ⧸ D.inertia) = D.frobClass ^ 2 := by
+    rw [← mul_inv_cancel Φ, QuotientGroup.mk_mul, mem_frobenius.1 hΦ, mem_frobenius.1 h, pow_two]
+  have hσ' := D.tame_conj_of_coe_eq_frobClass_pow h1 σ
+  rw [map_one, MulAut.one_apply, ← sub_eq_zero, ← one_sub_mul] at hσ'
+  refine hσ ((mul_eq_zero.1 hσ').resolve_left (sub_ne_zero.2 (inv_ne_one.2 ?_).symm))
+  rw [← Nat.cast_pow, Nat.cast_ne_one]
+  exact (Nat.one_lt_pow two_ne_zero D.two_le_q).ne'
 
 /-- The Frobenius class is not trivial in `H ⧸ inertia`. -/
 theorem frobClass_ne_one : D.frobClass ≠ 1 := fun h ↦
