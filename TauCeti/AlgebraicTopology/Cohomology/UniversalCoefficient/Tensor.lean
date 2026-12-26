@@ -103,14 +103,13 @@ of coefficients commutes with the pullbacks `f^*` on `Hⁿ(-; R, k) ⊗[k] V` an
 theorem singularCohomologyTensorMap_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) (n : ℕ)
     (x : Y.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
     X.singularCohomologyTensorMap R V n ((TopCat.singularCohomologyMap f n).hom.rTensor V x) =
-      TopCat.singularCohomologyMap f n (Y.singularCohomologyTensorMap R V n x) :=
-  (NatTrans.app_tensorMap
-    (F := ((toSSet.obj Y).chainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    (G := ((toSSet.obj X).chainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    { app _ := TopCat.singularCohomologyMap f n
-      naturality _ _ g := (TopCat.singularCohomologyValueMap_naturality f k g n).symm } V x).symm
+      TopCat.singularCohomologyMap f n (Y.singularCohomologyTensorMap R V n x) := by
+  have h := (NatTrans.app_tensorMap (Functor.whiskerRight
+    (ChainComplex.linearYonedaObjFunctorMap k (SSet.chainComplexMap (toSSet.map f) R))
+    (HomologicalComplex.homologyFunctor _ _ n)) V x).symm
+  simp only [Functor.whiskerRight_app,
+      ChainComplex.linearYonedaObjFunctorMap_app] at h
+  exact h
 
 /-- **Naturality of `TopCat.singularCohomologyTensorMap` in the module of values**: for `g : V ⟶ W`,
 extension of coefficients commutes with the changes of values along `g`. -/
@@ -176,15 +175,13 @@ theorem singularCohomologyTensorMap_tmul (n : ℕ)
 theorem singularCohomologyTensorMap_naturality {P Q : TopPair.{w}} (f : P ⟶ Q) (n : ℕ)
     (x : Q.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
     P.singularCohomologyTensorMap R V n ((TopPair.singularCohomologyMap f n).hom.rTensor V x) =
-      TopPair.singularCohomologyMap f n (Q.singularCohomologyTensorMap R V n x) :=
-  (NatTrans.app_tensorMap
-    (F := (Q.singularChainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    (G := (P.singularChainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    { app _ := TopPair.singularCohomologyMap f n
-      naturality _ _ g :=
-        (singularCohomologyMap_comp_homologyMap_linearYonedaObjMap f g n).symm } V x).symm
+      TopPair.singularCohomologyMap f n (Q.singularCohomologyTensorMap R V n x) := by
+  have h := (NatTrans.app_tensorMap (Functor.whiskerRight
+    (ChainComplex.linearYonedaObjFunctorMap k (singularChainComplexMap f R))
+    (HomologicalComplex.homologyFunctor _ _ n)) V x).symm
+  simp only [Functor.whiskerRight_app,
+      ChainComplex.linearYonedaObjFunctorMap_app] at h
+  exact h
 
 variable {V} in
 /-- Extension of coefficients in relative cohomology is natural in the module of values. -/
@@ -202,15 +199,13 @@ theorem singularCohomologyπ_singularCohomologyTensorMap (n : ℕ)
     (x : P.singularCohomology R k (ModuleCat.of k k) n ⊗[k] V) :
     P.singularCohomologyπ R k V n (P.singularCohomologyTensorMap R V n x) =
       P.fst.singularCohomologyTensorMap R V n
-        ((P.singularCohomologyπ R k (ModuleCat.of k k) n).hom.rTensor V x) :=
-  NatTrans.app_tensorMap
-    (F := (P.singularChainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    (G := ((TopCat.toSSet.obj P.fst).chainComplex R).linearYonedaObjFunctor k ⋙
-      HomologicalComplex.homologyFunctor _ _ n)
-    { app _ := P.singularCohomologyπ R k _ n
-      naturality _ _ g := (singularCohomologyπ_comp_homologyMap_linearYonedaObjMap P k _ g n).symm }
-    V x
+        ((P.singularCohomologyπ R k (ModuleCat.of k k) n).hom.rTensor V x) := by
+  have h := (NatTrans.app_tensorMap (Functor.whiskerRight
+    (ChainComplex.linearYonedaObjFunctorMap k (P.singularChainComplexπ R))
+    (HomologicalComplex.homologyFunctor _ _ n)) V x)
+  simp only [Functor.whiskerRight_app,
+      ChainComplex.linearYonedaObjFunctorMap_app] at h
+  exact h
 
 variable [Module.Finite k V] [Module.Projective k V]
 

@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Finiteness.Projective
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.CategoryTheory.Linear.BalancedEvaluation
 import TauCeti.LinearAlgebra.Pi.Retract
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
 
 /-!
 # Linear functors on finitely generated projective modules
@@ -74,8 +75,7 @@ def tensorMap (V : ModuleCat.{w} k) : F.obj (ModuleCat.of k k) ⊗[k] V →ₗ[k
 @[simp]
 theorem tensorMap_tmul (V : ModuleCat.{w} k) (c : F.obj (ModuleCat.of k k)) (v : V) :
     F.tensorMap V (c ⊗ₜ v) = F.map (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) c :=
-  congrArg (fun h : ModuleCat.of k k ⟶ V ↦ F.map h c)
-    (ModuleCat.homSelfLinearEquiv_symm_apply (S := k) v)
+  by simp [tensorMap, LinearMap.comp_apply]
 
 /-- The tensor map `F(k) ⊗[k] V → F(V)` is natural in the module `V`. -/
 theorem tensorMap_naturality {V W : ModuleCat.{w} k} (g : V ⟶ W)
@@ -108,32 +108,36 @@ theorem tensorMap_bijective (V : ModuleCat.{w} k) [Module.Finite k V] [Module.Pr
       ModuleCat.ofHom (f ∘ₗ LinearMap.single k (fun _ ↦ k) i) = 𝟙 V := by
     apply ModuleCat.hom_ext
     simpa [LinearMap.comp_assoc] using LinearMap.sum_comp_eq_id_of_comp_eq_id hfg
-  -- `h ⊗ c ↦ c ⊗ h 1` is onto; followed by the tensor map it is the balanced evaluation at `k`.
-  let ψ : BalancedTensorProduct k (End (ModuleCat.of k k)) (ModuleCat.of k k ⟶ V)
-      (F.obj (ModuleCat.of k k)) →ₗ[k] F.obj (ModuleCat.of k k) ⊗[k] V :=
-    BalancedTensorProduct.lift
-      ((TensorProduct.mk k _ V).flip ∘ₗ (ModuleCat.homSelfLinearEquiv k V).toLinearMap)
-        fun a h c ↦ by
-      -- An endomorphism of `k` is a scalar.
-      obtain ⟨r, ha⟩ : ∃ r : k, a.asHom = r • 𝟙 _ := ⟨a.asHom.hom 1, by ext; simp⟩
-      simp [End.smul_left, ha]
+  -- Evaluate endomorphisms and maps out of the free rank-one module at one.
+  let e : End (ModuleCat.of k k) ≃ k :=
+    End.homEquiv.trans (ModuleCat.homSelfLinearEquiv k (ModuleCat.of k k)).toEquiv
+  let : Module kᵐᵒᵖ V := Module.compHom V (RingEquiv.toOpposite k).symm.toRingHom
+  let : IsCentralScalar k V := ⟨fun _ _ ↦ rfl⟩
+  have he (a : End (ModuleCat.of k k)) : e a = a.asHom.hom 1 :=
+    ModuleCat.homSelfLinearEquiv_apply (S := k) a.asHom
+  let ψ := BalancedTensorProduct.congrAlong e (ModuleCat.homSelfLinearEquiv k V)
+      (LinearEquiv.refl k (F.obj (ModuleCat.of k k)))
+      (fun a h ↦ by
+        simp [End.smul_left, he]
+        simpa using h.hom.map_smul (a.asHom.hom 1) (1 : k))
+      (fun a c ↦ by
+        have ha : a.asHom = a.asHom.hom 1 • 𝟙 _ := by ext; simp
+        rw [LinearEquiv.refl_apply, endModule_smul, LinearEquiv.refl_apply]
+        rw [he]
+        rw [congrArg F.map ha]
+        simp) ≪≫ₗ
+    BalancedTensorProduct.tensorProductEquiv k k _ _ ≪≫ₗ TensorProduct.comm k _ _
   have hψt (h : ModuleCat.of k k ⟶ V) (c : F.obj (ModuleCat.of k k)) :
       ψ (.tmul k _ h c) = c ⊗ₜ h.hom 1 := by
-    rw [show ψ (.tmul k _ h c) = c ⊗ₜ ModuleCat.homSelfLinearEquiv k V h from
-      BalancedTensorProduct.lift_tmul _ _ h c, ModuleCat.homSelfLinearEquiv_apply]
-  have hψ : F.tensorMap V ∘ₗ ψ = F.balancedEvaluation (ModuleCat.of k k) V :=
+    simp [ψ]
+  have hψ : F.tensorMap V ∘ₗ ψ.toLinearMap = F.balancedEvaluation (ModuleCat.of k k) V :=
     BalancedTensorProduct.hom_ext fun h c ↦ by
       have hh : ModuleCat.ofHom (LinearMap.toSpanSingleton k V (h.hom 1)) = h := by
         simpa using (ModuleCat.homSelfLinearEquiv k V).symm_apply_apply h
       simp [hψt, hh]
-  have hs : Function.Surjective ψ := fun x ↦ by
-    induction x using TensorProduct.inductionOn with
-    | add x y hx hy => exact (LinearMap.range ψ).add_mem hx hy
-    | tmul c v =>
-      exact ⟨.tmul k _ (ModuleCat.ofHom (LinearMap.toSpanSingleton k V v)) c, by simp [hψt]⟩
   have hb := F.balancedEvaluation_bijective_of_sum_id _ _ hsum
   rw [← hψ, LinearMap.coe_comp] at hb
-  exact ⟨.of_comp_right hb.1 hs, .of_comp hb.2⟩
+  exact ⟨.of_comp_right hb.1 ψ.surjective, .of_comp hb.2⟩
 
 /-- The tensor map of a linear functor on a finitely generated projective module, as a `k`-linear
 equivalence `F(k) ⊗[k] V ≃ₗ[k] F(V)`. -/
