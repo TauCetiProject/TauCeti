@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.RingTheory.Polynomial.Pochhammer
+import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 
 /-!
 # The generalized Laguerre polynomials
@@ -45,12 +47,17 @@ orthogonality measure `x^α e^{-x} dx`.
   over any field of characteristic zero (Miller, *Lie Theory and Special Functions*, §4-2; adapted
   from lean-SFVK (<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/Miller.lean`,
   `laguerreExtended_eq_choose_sum`).
+* `Polynomial.factorial_mul_eval_laguerre`: the binomial form
+  `n! Lₙ^{(α)}(x) = ∑_{s ≤ n} C(n, s) (α + 1 + s)_{n-s} (-x)^s`.
+* `Polynomial.sum_coeff_laguerre_mul_eval_laguerre`: the multiplication theorem at dilation two
+  (DLMF 18.18.12 with `λ = 2`), `∑_{j ≤ k} cⱼ j! 2ʲ L_j^{(α)}(x) = (-1)^k L_k^{(α)}(2x)` with `cⱼ`
+  the coefficients of `L_k^{(α)}`.
 
 ## References
 
 * DLMF, *NIST Digital Library of Mathematical Functions*, <https://dlmf.nist.gov>, Chapter 18:
-  18.5.12 (the explicit sum), Table 18.3.1 (the leading coefficient) and 18.6.1 (the value at the
-  origin).
+  18.5.12 (the explicit sum), Table 18.3.1 (the leading coefficient), 18.6.1 (the value at the
+  origin) and 18.18.12 (the multiplication theorem).
 * G. Szegő, *Orthogonal Polynomials*, Chapter V.
 -/
 
@@ -213,5 +220,100 @@ theorem eval_laguerre_natCast_sub {K : Type*} [Field K] [CharZero K] (k l : ℕ)
     have hks : k < s := by simp only [Finset.mem_range] at hs'; omega
     rw [hterm s hsl, Nat.choose_eq_zero_of_lt hks]
     simp
+
+open scoped Nat in
+/-- **The binomial form of `n! Lₙ^{(α)}`**: over a commutative `ℚ`-algebra,
+`n! Lₙ^{(α)}(x) = ∑_{s ≤ n} C(n, s) (α + 1 + s)_{n-s} (-x)^s`. -/
+theorem factorial_mul_eval_laguerre (α x : R) (n : ℕ) :
+    (n ! : R) * (laguerre α n).eval x =
+      ∑ s ∈ Finset.range (n + 1),
+        (n.choose s : R) * (ascPochhammer R (n - s)).eval (α + 1 + s) * (-x) ^ s := by
+  rw [eval_eq_sum_range' (Nat.lt_succ_of_le (natDegree_laguerre_le α n)), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun s hs ↦ ?_
+  have hsn : s ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hs)
+  -- `n! / ((n - s)! s!) = C(n, s)` in `ℚ`
+  have hc : (n ! : ℚ) * (1 / ((n - s)! * s !)) = n.choose s := by
+    rw [Nat.cast_choose ℚ hsn]
+    field_simp
+  rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ hsn, neg_pow x, add_right_comm α 1,
+    ← map_natCast (algebraMap ℚ R) (n.choose s), ← hc, map_mul, map_natCast]
+  ring
+
+open scoped Nat in
+/-- The rational identity behind `Polynomial.sum_coeff_laguerre_mul_eval_laguerre`:
+`∑_{i ≤ m} (-1)^{l+i} (l+i)! 2^{l+i} (-1)^l / ((m-i)! (l+i)! i! l!) = (-1)^m 2^l / (m! l!)`,
+the binomial expansion of `(1 - 2)^m`. -/
+private theorem sum_neg_one_pow_mul_two_pow_div (l m : ℕ) :
+    ∑ i ∈ Finset.range (m + 1),
+      (-1 : ℚ) ^ (l + i) * (1 / ((m - i)! * (l + i)!)) * ((l + i)! * 2 ^ (l + i)) *
+        ((-1) ^ l * (1 / (i ! * l !))) =
+      (-1) ^ m * (1 / (m ! * l !)) * 2 ^ l := by
+  have hsq : ((-1 : ℚ) ^ l) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul]
+    norm_num
+  have hterm : ∀ i ∈ Finset.range (m + 1),
+      (-1 : ℚ) ^ (l + i) * (1 / ((m - i)! * (l + i)!)) * ((l + i)! * 2 ^ (l + i)) *
+          ((-1) ^ l * (1 / (i ! * l !))) =
+        2 ^ l / (m ! * l !) * ((-2) ^ i * 1 ^ (m - i) * m.choose i) := by
+    intro i hi
+    have him : i ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    rw [Nat.cast_choose ℚ him, show (-2 : ℚ) ^ i = (-1) ^ i * 2 ^ i by rw [← mul_pow]; norm_num,
+      pow_add, pow_add]
+    field_simp
+    linear_combination hsq
+  have hbin := (Commute.one_right (-2 : ℚ)).add_pow m
+  rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum, ← hbin]
+  norm_num
+  ring
+
+open scoped Nat in
+/-- **The Laguerre multiplication theorem at dilation two** (DLMF 18.18.12 with `λ = 2`): with
+`cⱼ` the coefficient of `Xʲ` in `L_k^{(α)}`,
+`∑_{j ≤ k} cⱼ j! 2ʲ L_j^{(α)}(x) = (-1)^k L_k^{(α)}(2x)` over every commutative `ℚ`-algebra. -/
+theorem sum_coeff_laguerre_mul_eval_laguerre (α x : R) (k : ℕ) :
+    ∑ j ∈ Finset.range (k + 1), (laguerre α k).coeff j * (j ! * 2 ^ j) * (laguerre α j).eval x =
+      (-1) ^ k * (laguerre α k).eval (2 * x) := by
+  have hdeg {j : ℕ} (hj : j ∈ Finset.range (k + 1)) : (laguerre α j).natDegree < k + 1 :=
+    (natDegree_laguerre_le α j).trans_lt (Finset.mem_range.1 hj)
+  rw [Finset.sum_congr rfl fun j hj ↦ by rw [eval_eq_sum_range' (hdeg hj), Finset.mul_sum],
+    Finset.sum_comm, eval_eq_sum_range' (hdeg (Finset.self_mem_range_succ k)), Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l hl ↦ ?_
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
+  suffices key : ∑ j ∈ Finset.range (l + m + 1),
+      (laguerre α (l + m)).coeff j * j ! * 2 ^ j * (laguerre α j).coeff l =
+        (-1) ^ (l + m) * (laguerre α (l + m)).coeff l * 2 ^ l by
+    rw [mul_pow]
+    simp_rw [← mul_assoc]
+    rw [← Finset.sum_mul, key]
+  -- Only the indices `j = l + i` with `i ≤ m` contribute.
+  rw [Finset.range_eq_Ico, ← Finset.sum_Ico_consecutive _ (Nat.zero_le l) (by omega),
+    Finset.sum_eq_zero fun j hj ↦ by
+      rw [coeff_laguerre_of_lt α (Finset.mem_Ico.1 hj).2, mul_zero],
+    zero_add, Finset.sum_Ico_eq_sum_range, show l + m + 1 - l = m + 1 by omega]
+  have hterm : ∀ i ∈ Finset.range (m + 1),
+      (laguerre α (l + m)).coeff (l + i) * (l + i)! * 2 ^ (l + i) *
+          (laguerre α (l + i)).coeff l =
+        algebraMap ℚ R ((-1) ^ (l + i) * (1 / ((m - i)! * (l + i)!)) *
+          ((l + i)! * 2 ^ (l + i)) * ((-1) ^ l * (1 / (i ! * l !)))) *
+            (ascPochhammer R m).eval (α + l + 1) := by
+    intro i hi
+    have him : i ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+    -- `(α + l + 1)ᵢ (α + l + i + 1)_{m-i} = (α + l + 1)ₘ`
+    have hpoch := congrArg (eval (α + l + 1)) (ascPochhammer_mul (S := R) i (m - i))
+    rw [eval_mul, eval_comp, eval_add, eval_X, eval_natCast, Nat.add_sub_cancel' him,
+      show α + l + 1 + i = α + ((l + i : ℕ) : R) + 1 by push_cast; ring] at hpoch
+    rw [coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega),
+      coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega), Nat.add_sub_add_left,
+      Nat.add_sub_cancel_left, ← hpoch]
+    simp only [map_mul, map_pow, map_neg, map_one, map_natCast, map_ofNat]
+    ring
+  rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, ← map_sum, sum_neg_one_pow_mul_two_pow_div,
+    coeff_laguerre_of_le_eq_algebraMap_mul_eval _ (by omega), Nat.add_sub_cancel_left]
+  have hsq : ((-1 : R) ^ l) ^ 2 = 1 := by
+    rw [← pow_mul, mul_comm, pow_mul]
+    norm_num
+  simp only [map_mul, map_pow, map_neg, map_one, map_ofNat]
+  linear_combination (-(algebraMap ℚ R (1 / (m ! * l !)) * 2 ^ l * (-1) ^ m *
+    (ascPochhammer R m).eval (α + l + 1))) * hsq
 
 end Polynomial
