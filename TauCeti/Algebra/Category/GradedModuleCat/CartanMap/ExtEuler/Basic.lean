@@ -246,11 +246,6 @@ theorem gradedProjectiveExtEuler_of_right
     (M : (gradedFiniteModules 𝒜).FullSubcategory) :
     gradedProjectiveExtEuler 𝒜 x (LaurentK0.of.{uA} _ M) =
       gradedProjectiveExtEulerTarget M.obj x := by
-  have : RingHomCompTriple
-      (LaurentPolynomial.invert (R := ℤ)).toRingEquiv.toRingHom
-      (LaurentPolynomial.invert (R := ℤ)).toRingEquiv.toRingHom
-      (RingHom.id (LaurentPolynomial ℤ)) :=
-    ⟨RingHom.ext fun r ↦ involutive_invert (R := ℤ) r⟩
   let φ₁ : LaurentK0.{uA} (gradedFiniteProjectiveModulesExactStructure 𝒜)
       →ₗ[LaurentPolynomial ℤ] LaurentPolynomial ℤ :=
     (LaurentPolynomial.invert (R := ℤ)).toRingEquiv.toRingHom.toSemilinearMap.comp

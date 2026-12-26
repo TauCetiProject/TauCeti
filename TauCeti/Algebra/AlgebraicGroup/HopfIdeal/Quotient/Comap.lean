@@ -28,6 +28,8 @@ trivial".
   inverse image along the quotient morphism lies inside `I` is zero.
 * `TauCeti.CommHopfAlgCat.kerOfSurjective_comp_mkQuotient`: the Hopf ideal of the image of a closed
   subgroup on which a homomorphism is a closed immersion.
+* `TauCeti.CommHopfAlgCat.ker_comp_mkQuotient`: over a field, the Hopf ideal of the image of a
+  closed subgroup is the inverse image of its Hopf ideal.
 
 ## References
 
@@ -72,6 +74,14 @@ theorem kerOfSurjective_comp_mkQuotient {k : Type u} [Field k] {H K : _root_.Com
   ext x
   exact (HopfIdeal.mem_kerOfSurjective _ hJ).trans
     ((mkQuotient_eq_zero_iff K J _).trans HopfIdeal.mem_comap.symm)
+
+/-- Over a field, the Hopf ideal of the scheme-theoretic image of the closed subgroup cut out by
+`J` under a homomorphism `f` is the inverse image of `J`. -/
+theorem ker_comp_mkQuotient {k : Type u} [Field k] {H K : _root_.CommHopfAlgCat.{v} k}
+    (f : H ⟶ K) (J : HopfIdeal k K) :
+    HopfIdeal.ker (f ≫ mkQuotient K J).hom = J.comap f.hom := by
+  simp only [_root_.CommHopfAlgCat.hom_comp, HopfIdeal.ker_comp, hom_mkQuotient,
+    HopfIdeal.ker_mkBialgHom]
 
 end CommHopfAlgCat
 

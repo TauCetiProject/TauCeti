@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 
 /-!
 # Lattice laws on the real line
@@ -33,6 +34,7 @@ lemma, the law is not a lattice law.
 
 ## Main results
 
+* `MeasureTheory.Measure.not_isLatticeLaw`: a nonzero measure without atoms is not a lattice law.
 * `MeasureTheory.Measure.norm_charFun_two_pi_div_eq_one_iff`: for `h ≠ 0`, the characteristic
   function has modulus one at `2π/h` iff `P` is carried by some `a + hℤ`.
 * `MeasureTheory.Measure.isLatticeLaw_iff_exists_norm_charFun_eq_one`: a probability law on `ℝ` is
@@ -76,6 +78,15 @@ theorem isLatticeLaw_dirac (b : ℝ) : (dirac b).IsLatticeLaw :=
     rw [← mem_ae_iff]
     exact (ae_dirac_iff (countable_range _).measurableSet).2 ⟨0, by simp⟩⟩
 
+/-- A nonzero measure on `ℝ` without atoms is not a lattice law: it gives no mass to any countable
+set. -/
+theorem not_isLatticeLaw {μ : Measure ℝ} [NullSingletonClass μ] (hμ : μ ≠ 0) :
+    ¬ μ.IsLatticeLaw := by
+  rintro ⟨a, h, -, ha⟩
+  refine hμ (measure_univ_eq_zero.1 ?_)
+  rw [← union_compl_self (range fun k : ℤ ↦ a + h * k)]
+  exact measure_union_null ((countable_range _).measure_zero μ) ha
+
 variable {P : Measure ℝ} [IsProbabilityMeasure P]
 
 /-- For `h ≠ 0`, the characteristic function of a probability law on `ℝ` has modulus one at the
@@ -107,10 +118,9 @@ theorem isLatticeLaw_iff_exists_norm_charFun_eq_one :
   · rintro ⟨a, h, hh, ha⟩
     exact ⟨2 * π / h, by positivity, (norm_charFun_two_pi_div_eq_one_iff hh.ne').2 ⟨a, ha⟩⟩
   · rintro ⟨t, ht, h1⟩
-    -- The modulus is even in `t`, since `charFun P (-t)` is the conjugate of `charFun P t`.
+    -- The modulus is even in `t`, so it is also one at `|t|`.
     have h1' : ‖charFun P (2 * π / (2 * π / |t|))‖ = 1 := by
-      rw [div_div_cancel₀ two_pi_pos.ne']
-      rcases abs_choice t with h | h <;> simp [h, charFun_neg, h1]
+      rw [div_div_cancel₀ two_pi_pos.ne', norm_charFun_abs, h1]
     obtain ⟨a, ha⟩ := (norm_charFun_two_pi_div_eq_one_iff (by positivity)).1 h1'
     exact ⟨a, 2 * π / |t|, by positivity, ha⟩
 

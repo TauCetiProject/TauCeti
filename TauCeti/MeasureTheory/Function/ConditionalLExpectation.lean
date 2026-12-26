@@ -42,6 +42,9 @@ conditional expectation of a nonnegative integrable real function
 maximizers of `E[h | ℱ i]`, `i ∈ s` (ties broken arbitrarily), turns `∫ φ ⨆ i ∈ s, E[h | ℱ i]`
 into such a pairing (`TauCeti.MeasureTheory.exists_sum_eq_lintegral_sum_condLExp_mul_eq`), as in
 duality arguments for maximal inequalities.
+On a sigma-finite sub-sigma-algebra, the product of an integrable `m`-measurable real function and
+an almost everywhere nonnegative integrable function whose conditional expectation given `m` is
+bounded above is integrable (`TauCeti.MeasureTheory.integrable_mul_of_condExp_le`).
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,
@@ -127,6 +130,23 @@ theorem lintegral_mul_ofReal_condExp (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
     ∫⁻ ω, G ω * ENNReal.ofReal (P[g | m] ω) ∂P = ∫⁻ ω, G ω * ENNReal.ofReal (g ω) ∂P :=
   (lintegral_congr_ae ((condLExp_ofReal m hg hg0).mono fun ω h ↦ by rw [h])).symm.trans
     (lintegral_mul_condLExp hm hg.1.aemeasurable.ennreal_ofReal hG)
+
+/-- Let `P` be σ-finite on `m`, let `f` be integrable and `m`-measurable, and let `q` be integrable
+and almost everywhere nonnegative with `P[q | m] ≤ C` almost everywhere for a constant `C`. Then
+`f * q` is integrable. -/
+theorem integrable_mul_of_condExp_le (hm : m ≤ m₀) [SigmaFinite (P.trim hm)] {f q : Ω → ℝ}
+    (hfm : StronglyMeasurable[m] f) (hf : Integrable f P) (hq0 : 0 ≤ᵐ[P] q) (hq : Integrable q P)
+    {C : ℝ} (hle : P[q | m] ≤ᵐ[P] fun _ ↦ C) : Integrable (f * q) P := by
+  refine ⟨hf.1.mul hq.1, hasFiniteIntegral_iff_eNorm.2 ?_⟩
+  calc ∫⁻ ω, ‖(f * q) ω‖ₑ ∂P = ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal (q ω) ∂P :=
+        lintegral_congr_ae <| hq0.mono fun ω h ↦ by
+          simp only [Pi.mul_apply, eNorm_mul, Real.eNorm_of_nonneg h]
+    _ = ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal (P[q | m] ω) ∂P :=
+        (lintegral_mul_ofReal_condExp hm hfm.eNorm hq0 hq).symm
+    _ ≤ ∫⁻ ω, ‖f ω‖ₑ * ENNReal.ofReal C ∂P := lintegral_mono_ae <| hle.mono fun ω h ↦ by gcongr
+    _ < ∞ := by
+        rw [lintegral_mul_const' _ _ ENNReal.ofReal_ne_top]
+        exact ENNReal.mul_lt_top (hasFiniteIntegral_iff_eNorm.1 hf.2) ENNReal.ofReal_lt_top
 
 /-- **Self-adjointness of the nonnegative conditional expectation.** For a.e. measurable `Y` and
 `Z`, `∫ E[Y | m] Z = ∫ Y E[Z | m]`, including infinite integrals. -/

@@ -60,6 +60,8 @@ subextension, which may be unramified while the extension itself is not.
   `χ` is at most `n` exactly when `χ` is trivial on `U(K,n)`.
 * `TauCeti.ClassFieldTheory.characterConductorExp_mul_of_unitFiltration_zero_le_ker`: twisting by
   an unramified character does not change the character conductor exponent.
+* `TauCeti.ClassFieldTheory.characterConductorExp_eq_conductorExponent`: a continuous character
+  whose kernel is the norm group of `L/K` has character conductor exponent `c(L/K)`.
 
 ## References
 
@@ -221,6 +223,20 @@ theorem characterConductorExp_mul_of_unitFiltration_zero_le_ker (ω χ : Kˣ →
     exact unitFiltration_characterConductorExp_le_ker K ω
   · rw [characterConductorExp_le_iff, ← h]
     exact unitFiltration_characterConductorExp_le_ker K _
+
+/-- **A character cutting out the norm group has the conductor of the extension.** If the kernel
+of a continuous character `χ : Kˣ → ℂˣ` is the norm group of a finite separable extension `L/K`,
+the character conductor exponent of `χ` is the conductor exponent `c(L/K)`: both are the least
+`n` such that `U(K,n)` lies in that group. -/
+theorem characterConductorExp_eq_conductorExponent (L : Type*) [Field L] [Algebra K L]
+    [FiniteDimensional K L] [Algebra.IsSeparable K L] {χ : Kˣ →ₜ* ℂˣ}
+    (hχ : χ.ker = normGroup K L) :
+    characterConductorExp K χ = conductorExponent K L := by
+  refine le_antisymm ?_ ?_
+  · rw [characterConductorExp_le_iff, hχ]
+    exact unitFiltration_conductorExponent_le_normGroup K L
+  · rw [conductorExponent_le_iff, ← hχ]
+    exact unitFiltration_characterConductorExp_le_ker K χ
 
 end Character
 
