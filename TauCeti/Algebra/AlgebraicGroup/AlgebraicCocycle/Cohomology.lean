@@ -75,10 +75,6 @@ variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring
 /-- The class of an algebraic 1-cocycle. -/
 noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
 
-/-- The class of an algebraic 1-cocycle is its orbit. -/
-theorem mk_def (b : AlgebraicCocycle S H) : mk b = Quotient.mk _ b :=
-  (rfl)
-
 /-- The orbit of an algebraic 1-cocycle is written as its class `mk b`. -/
 @[simp]
 theorem quotientMk_eq_mk (b : AlgebraicCocycle S H) : (Quotient.mk _ b : AlgebraicH1 S H) = mk b :=
