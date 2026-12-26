@@ -293,8 +293,7 @@ variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- Reciprocity for homogeneous semidiscrete solutions initialized by pivot projection, for a
 form symmetric on the trial space: if `uₕ` starts at the projection of `v` and `yₕ` at the
-projection of `w`, then `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫` for `t ≥ 0`. The proof shows that
-`⟪ι uₕ(s), ι yₕ(t - s)⟫` is constant for `s ∈ [0, t]` and compares its endpoint values. -/
+projection of `w`, then `⟪ι uₕ(t), w⟫ = ⟪v, ι yₕ(t)⟫` for `t ≥ 0`. -/
 theorem inner_semidiscrete_eq_of_isPivotProjection (hA : ∀ u ∈ S, ∀ v ∈ S, A u v = A v u)
     {uh yh : ℝ → V} (huh : IsSemidiscreteSolution ι A S 0 uh)
     (hyh : IsSemidiscreteSolution ι A S 0 yh) {v w : H}

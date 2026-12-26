@@ -82,8 +82,8 @@ theorem mul_deriv_repr_apply_add_eq_zero (b : HilbertBasis ι ℝ H) {μ : ι �
 
 /-- If `T bᵢ = mᵢ⁻¹ • bᵢ` in the supplied Hilbert basis, with `mᵢ ≥ 0`, the coefficients of a
 continuous curve on nonnegative times satisfying `T x' + x = 0` at positive times evolve by the
-ℓ² multiplication semigroup with multiplier `m`. A coefficient with `mᵢ = 0` lies in the kernel
-of `T` and vanishes at positive times. -/
+ℓ² multiplication semigroup with multiplier `m`. If `mᵢ = 0`, then `T bᵢ = 0` and the
+`i`th coefficient of `x` vanishes at every nonnegative time. -/
 theorem repr_eq_ofLpMultiplication (b : HilbertBasis ι ℝ H) (m : ι → ℝ≥0)
     (hb : ∀ i, T (b i) = ((m i : ℝ)⁻¹) • b i) (hc : ContinuousOn x (Ici 0))
     (hx : ∀ s > 0, DifferentiableAt ℝ x s) (he : ∀ s > 0, T (deriv x s) + x s = 0)

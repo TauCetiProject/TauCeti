@@ -33,7 +33,10 @@ on an interval `J`, open or closed, is `P t = exp (∫ₛᵗ g) • P s` for all
 at every time between `s` and `t` is `v t = exp (c (t - s)) • v s`
 (`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul`); in particular, a function with `v' = c • v`
 within `Iic a` at every time `τ ≤ a` is `v τ = exp (c (τ - a)) • v a` for `τ ≤ a`
-(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`). For a continuous forcing `g`, the
+(`TauCeti.eq_exp_smul_of_hasDerivWithinAt_smul_of_le`). A curve continuous on `[0, ∞)` and
+differentiable at positive times with `μ • f' + f = 0` there satisfies
+`f t = exp (-(t * μ⁻¹)) • f 0` for `t > 0` and vanishes on `[0, ∞)` when `μ = 0`
+(`TauCeti.eq_exp_smul_of_smul_deriv_add_eq_zero`). For a continuous forcing `g`, the
 function `c exp (K (t - a)) + ∫ s in a..t, exp (K (t - s)) g s` solves the forced equation
 `B' = K B + g` with `B a = c` (`TauCeti.hasDerivAt_mul_exp_add_integral_exp_mul`).
 

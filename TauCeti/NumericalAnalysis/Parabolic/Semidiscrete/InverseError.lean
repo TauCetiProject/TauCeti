@@ -41,9 +41,9 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {P : CompactFormPair ℝ V H} {S : Submodule ℝ V} {U Uh : H →L[ℝ] V}
 
-/-- For a nonnegative form, contractivity of the exact inverse evolution and of the homogeneous
-semidiscrete solution initialized by pivot projection bounds their difference by `2 ‖x 0‖`
-at every nonnegative time. -/
+/-- For a nonnegative form, the homogeneous semidiscrete solution initialized by pivot projection
+of `x 0` differs from the exact inverse evolution `x` by at most `2 ‖x 0‖` in the pivot norm at
+every nonnegative time. -/
 theorem norm_semidiscrete_sub_le_two_mul
     (hU : P.IsSolutionMap ⊤ U) (hpos : ∀ z, 0 ≤ P.energy z)
     {x : ℝ → H} (hxc : ContinuousOn x (Ici 0)) (hxd : ∀ s > 0, DifferentiableAt ℝ x s)
