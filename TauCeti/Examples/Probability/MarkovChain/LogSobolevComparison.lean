@@ -143,10 +143,9 @@ example :
 `false`. -/
 theorem not_invariant_twoStateChain_one_zero_dirac_false :
     ¬ (twoStateChain 1 0).Invariant (Measure.dirac false) := by
+  rw [twoStateChain_invariant_iff 1 0 (by simp)]
   intro h
-  have h' := congrArg (fun μ : Measure Bool => μ.real {false}) h
-  simp only [Measure.dirac_bind (Kernel.measurable _)] at h'
-  rw [twoStateChain_false_real_false] at h'
+  have h' := congrArg (fun μ : Measure Bool => μ.real {true}) h
   simp at h'
 
 /-- Under the point mass at `false`, the Dirichlet form of the chain sending both states to `true`
@@ -278,13 +277,14 @@ theorem iSup_uniformOn_univ_div_pairLaw :
 theorem entropy_indicator_two_sq_pos :
     0 < (uniformOn (Set.univ : Set (Fin 3))).entropy
       (fun i => (if i = 2 then (1 : ℝ) else 0) ^ 2) := by
-  rw [Measure.entropy_def, integral_fintype Integrable.of_finite,
-    integral_fintype Integrable.of_finite]
-  simp only [Fin.sum_univ_three, smul_eq_mul, uniformOn_univ_real_singleton, Fintype.card_fin]
-  norm_num
-  rw [show (1 / 3 : ℝ) = 3⁻¹ by norm_num, Real.log_inv]
-  have := Real.log_pos (by norm_num : (1 : ℝ) < 3)
-  linarith
+  have hval : (uniformOn (Set.univ : Set (Fin 3))).entropy
+      (fun i => (if i = 2 then (1 : ℝ) else 0) ^ 2) = Real.log 3 / 3 := by
+    rw [Measure.entropy_def, integral_fintype Integrable.of_finite,
+      integral_fintype Integrable.of_finite]
+    simp [uniformOn_univ_real_singleton, Fintype.card_fin, Real.log_inv]
+    ring
+  rw [hval]
+  exact div_pos (Real.log_pos (by norm_num)) (by norm_num)
 
 /-- Under the uniform law on `Fin 3`, `pairRedrawChain` has logarithmic Sobolev constant `0`: the
 indicator of `2` has `E = 0` and positive entropy. -/
