@@ -48,8 +48,8 @@ condition, nor integrability, nor condition (d) is part of the definition here.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_e_smul`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_quantumDividedPower_f_smul`: `ψ` commutes with
   the divided powers, with no condition on `σ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_normalizedF_smul`: `ψ` on `fᵢ m`, for
-  Kashiwara's `fᵢ = Fᵢ Kᵢ` and a weight vector `m` fixed by `ψ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.map_normalizedF_smul`: `ψ (fᵢ m)` in terms of
+  `fᵢ (ψ m)`, for Kashiwara's `fᵢ = Fᵢ Kᵢ` and a weight vector `m`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.normalizedF_smul_notMem_range`: `fᵢ (b j)` is not
   in the basis `b`, if `qᵢ` is generic, `b j ∈ M_λ` and `⟨λ, hᵢ⟩ ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.IsBarBasis.tower_top`: change of the semiring `A`.
@@ -298,18 +298,18 @@ theorem map_quantumDividedPower_f_smul (h : IsBarBasis D q A ψ b) (i : ι) (n :
 
 /-! ### Kashiwara's normalization -/
 
-/-- If the bar map `ψ` of a bar-invariant integral basis fixes `m ∈ M_λ`, then
-`ψ (fᵢ m) = qᵢ^(-2⟨λ, hᵢ⟩) fᵢ m` for Kashiwara's `fᵢ = Fᵢ Kᵢ`. -/
+/-- For the bar map `ψ` of a bar-invariant integral basis and `m ∈ M_λ`,
+`ψ (fᵢ m) = qᵢ^(-2⟨λ, hᵢ⟩) fᵢ (ψ m)` for Kashiwara's `fᵢ = Fᵢ Kᵢ`. -/
 theorem map_normalizedF_smul (h : IsBarBasis D q A ψ b) {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam)
-    (hψ : ψ m = m) (i : ι) :
+    (hm : m ∈ weightSpace D q M lam) (i : ι) :
     ψ (normalizedF D q i • m) =
-      (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) • normalizedF D q i • m := by
-  have h1 : ψ (simpleK D q i • m) = simpleKInv D q i • m := by
-    rw [simpleK_def, h.map_k_smul, hψ, simpleKInv_def]
-  rw [normalizedF_def, mul_smul, h.map_f_smul, h1, simpleK_smul_of_mem_weightSpace hm,
-    simpleKInv_smul_of_mem_weightSpace hm, smul_comm (f D q i) (_ : K), smul_comm (f D q i) (_ : K),
-    smul_smul]
+      (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) • normalizedF D q i • ψ m := by
+  have h1 : ψ (simpleK D q i • m) = simpleKInv D q i • ψ m := by
+    rw [simpleK_def, h.map_k_smul, simpleKInv_def]
+  have hψm := h.map_mem_weightSpace hm
+  rw [normalizedF_def, mul_smul, mul_smul, h.map_f_smul, h1, simpleK_smul_of_mem_weightSpace hψm,
+    simpleKInv_smul_of_mem_weightSpace hψm, smul_comm (f D q i) (_ : K),
+    smul_comm (f D q i) (_ : K), smul_smul]
   congr 1
   rcases eq_or_ne (q ^ D.symmetrizer i) 0 with h0 | h0
   · rcases eq_or_ne (D.pairing lam (D.coroot i)) 0 with hp | hp <;> simp [h0, hp, zero_zpow]
@@ -326,8 +326,8 @@ theorem normalizedF_smul_notMem_range (h : IsBarBasis D q A ψ b) {lam : X} {i :
     (hj : b j ∈ weightSpace D q M lam) (hp : D.pairing lam (D.coroot i) ≠ 0) :
     normalizedF D q i • b j ∉ Set.range b := by
   rintro ⟨l, hl⟩
-  have h1 := h.map_normalizedF_smul hj (h.map_basis j) i
-  rw [← hl, h.map_basis] at h1
+  have h1 := h.map_normalizedF_smul hj i
+  rw [h.map_basis j, ← hl, h.map_basis] at h1
   have h2 : (q ^ D.symmetrizer i) ^ (-2 * D.pairing lam (D.coroot i)) = 1 :=
     smul_left_injective K (b.ne_zero l) (by simpa using h1.symm)
   have h3 : -2 * D.pairing lam (D.coroot i) = 0 := hgen.zpow_injective (by simpa using h2)
