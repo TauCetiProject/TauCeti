@@ -41,8 +41,8 @@ All are in the namespace `TauCeti.sectionClassicalPseudodifferentialOperators`.
   an open set on which inversion is continuous.
 * `continuousAt_of_comp_eq_id`: inversion is continuous from the operators of order `m` to those of
   order `-m`.
-* `continuous_pow`, `continuous_zpow`: the powers `P ^ k`, of order `k m`, are continuous in `P`,
-  for `k : ℕ`, and for `k : ℤ` on the invertible elliptic operators.
+* `continuous_zpow`: the integer powers `A ^ k`, of order `k m`, of the invertible elliptic
+  operators are continuous in `A`.
 
 ## The argument
 
@@ -97,27 +97,19 @@ theorem isOpen_setOf_isSectionClassicalElliptic_and_bijective :
   rw [mem_preimage, mem_ofPred_eq, ContinuousLinearMap.isInvertible_iff_bijective,
     hPe.sectionChartSobolevExtension_bijective_iff P.property hψ hρψ hφ hχφ]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [NeZero n] [FiniteDimensional ℂ V]
-  [FiniteDimensional ℂ W] in
-/-- Continuity into the operators of order `m` only depends on the value of `m`, not on the way it
-is written. -/
-private theorem continuous_mk_congr {X : Type*} [TopologicalSpace X]
-    {P : X → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    {m' : ℝ} (h : m = m') {hP : ∀ x, P x ∈ sectionClassicalPseudodifferentialOperators m}
-    (hc : Continuous fun x ↦
-      (⟨P x, hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m)) :
-    Continuous fun x ↦
-      (⟨P x, h ▸ hP x⟩ : sectionClassicalPseudodifferentialOperators (n := n) m') := by
-  subst h
-  exact hc
-
 /-- The classical pseudodifferential operators on the sections of `E`, by their order. -/
 local notation "Ψ" => sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
   (W := V) (F := E)
 
-/-- Composition of classical pseudodifferential operators of order `0` is jointly continuous. -/
-instance instContinuousMul : ContinuousMul (Ψ 0) where
-  continuous_mul := continuous_mk_congr (add_zero 0) continuous_comp
+omit [CompactSpace M] [NeZero n] in
+/-- Multiplication in the operators of order `0` is composition. -/
+private theorem val_mul (a b : Ψ 0) : (a * b).val = a.val ∘ₗ b.val := by
+  rw [SetLike.GradeZero.coe_mul, Module.End.mul_eq_comp]
+
+omit [CompactSpace M] [NeZero n] in
+/-- The unit of the operators of order `0` is the identity. -/
+private theorem val_one : (1 : Ψ 0).val = LinearMap.id := by
+  rw [SetLike.GradeZero.coe_one, Module.End.one_eq_id]
 
 /-- An operator of order `0` is invertible in the algebra of classical pseudodifferential operators
 of order `0` exactly when it is elliptic and bijective on smooth sections. -/
@@ -125,8 +117,10 @@ theorem isUnit_iff {P : Ψ 0} :
     IsUnit P ↔ IsSectionClassicalElliptic 0 P.val ∧ Function.Bijective P.val := by
   constructor
   · rintro ⟨u, rfl⟩
-    have h₁ : (↑u⁻¹ : Ψ 0).val ∘ₗ (u : Ψ 0).val = LinearMap.id := congrArg Subtype.val u.inv_mul
-    have h₂ : (u : Ψ 0).val ∘ₗ (↑u⁻¹ : Ψ 0).val = LinearMap.id := congrArg Subtype.val u.mul_inv
+    have h₁ : (↑u⁻¹ : Ψ 0).val ∘ₗ (u : Ψ 0).val = LinearMap.id := by
+      rw [← val_mul, u.inv_mul, val_one]
+    have h₂ : (u : Ψ 0).val ∘ₗ (↑u⁻¹ : Ψ 0).val = LinearMap.id := by
+      rw [← val_mul, u.mul_inv, val_one]
     refine ⟨(mem_sectionClassicalPseudodifferentialOperators_neg_iff_isSectionClassicalElliptic rfl
       (u : Ψ 0).property h₁).1 (by simp), ?_⟩
     exact Function.bijective_iff_has_inverse.2
@@ -139,7 +133,8 @@ theorem isUnit_iff {P : Ψ 0} :
       LinearMap.ext fun s ↦ e.apply_symm_apply s
     have hQ := hPe.mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id P.property h₁
     rw [neg_zero] at hQ
-    exact ⟨⟨P, ⟨_, hQ⟩, Subtype.ext h₂, Subtype.ext h₁⟩, rfl⟩
+    exact ⟨⟨P, ⟨_, hQ⟩, Subtype.ext (by rw [val_mul, val_one, ← h₂]),
+      Subtype.ext (by rw [val_mul, val_one, ← h₁])⟩, rfl⟩
 
 /-- **Inversion is continuous in order `0`.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, the
 algebra of classical pseudodifferential operators of order `0` on the sections of `E` has open
@@ -180,7 +175,7 @@ theorem continuousAt_of_comp_eq_id {X : Type*} [TopologicalSpace X]
     continuous_mk_congr (neg_add_cancel m) (continuous_comp.comp (.prodMk_right (Q x₀)))
   have hR : Continuous R :=
     continuous_mk_congr (zero_add (-m)) (continuous_comp.comp (.prodMk_left (Q x₀)))
-  have hL₁ : L (P x₀) = 1 := Subtype.ext hQP.self_of_nhds
+  have hL₁ : L (P x₀) = 1 := Subtype.ext (hQP.self_of_nhds.trans val_one.symm)
   have hu : ContinuousAt (fun x ↦ L (P x)) x₀ := hL.continuousAt.comp hP
   have hinv : ContinuousAt (fun x ↦ Ring.inverse (L (P x))) x₀ := by
     refine ContinuousAt.comp (g := Ring.inverse) ?_ hu
@@ -196,27 +191,10 @@ theorem continuousAt_of_comp_eq_id {X : Type*} [TopologicalSpace X]
       exact comp_mem_sectionClassicalPseudodifferentialOperators (Q x).property (P x₀).property⟩
   have hw : w * v = 1 := by
     rw [hv]
-    refine Subtype.ext ((LinearMap.comp_assoc _ _ _).trans ?_)
-    rw [← LinearMap.comp_assoc (P x).val, hPQ, LinearMap.id_comp, hx]
-    rfl
+    refine Subtype.ext ((val_mul _ _).trans ((LinearMap.comp_assoc _ _ _).trans ?_))
+    rw [← LinearMap.comp_assoc (P x).val, hPQ, LinearMap.id_comp, hx, val_one]
   rw [Function.comp_apply, ← hv, Ring.inverse_unit, Units.inv_eq_of_mul_eq_one_left hw]
   exact Subtype.ext ((LinearMap.comp_assoc _ _ _).trans (by rw [hPQ, LinearMap.comp_id]))
-
-/-- The powers `P x ^ k`, `k : ℕ`, of a continuous family of classical pseudodifferential operators
-of order `m` form a continuous family of operators of order `k m`, on a compact manifold. -/
-theorem continuous_pow {X : Type*} [TopologicalSpace X]
-    {P : X → Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hP : ∀ x, P x ∈ Ψ m) (hc : Continuous fun x ↦ (⟨P x, hP x⟩ : Ψ m)) (k : ℕ) :
-    Continuous fun x ↦ (⟨P x ^ k, pow_mem_sectionClassicalPseudodifferentialOperators (hP x) k⟩ :
-      Ψ (k * m)) := by
-  induction k with
-  | zero =>
-    simp only [pow_zero]
-    exact continuous_of_const fun _ _ ↦ rfl
-  | succ k ih =>
-    simp only [pow_succ]
-    exact continuous_mk_congr (m := k * m + m) (by push_cast; ring)
-      (continuous_comp.comp (ih.prodMk hc))
 
 /-- **The integer powers of a continuous family.** On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`,
 let `A x` be invertible elliptic classical pseudodifferential operators of order `m` on the sections
@@ -234,8 +212,10 @@ theorem continuous_zpow {X : Type*} [TopologicalSpace X]
           Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
         (hAe x).coe_zpow_mem_sectionClassicalPseudodifferentialOperators (hA x) k⟩ :
         Ψ (k * m)) := by
-  have hl (x : X) : (A x)⁻¹.val ∘ₗ (A x).val = LinearMap.id := (A x).inv_mul
-  have hr (x : X) : (A x).val ∘ₗ (A x)⁻¹.val = LinearMap.id := (A x).mul_inv
+  have hl (x : X) : (A x)⁻¹.val ∘ₗ (A x).val = LinearMap.id := by
+    rw [← Module.End.mul_eq_comp, (A x).inv_mul, Module.End.one_eq_id]
+  have hr (x : X) : (A x).val ∘ₗ (A x)⁻¹.val = LinearMap.id := by
+    rw [← Module.End.mul_eq_comp, (A x).mul_inv, Module.End.one_eq_id]
   have hinv (x : X) := (hAe x).mem_sectionClassicalPseudodifferentialOperators_of_comp_eq_id
     (hA x) (hl x)
   have hci : Continuous fun x ↦ (⟨(A x)⁻¹.val, hinv x⟩ : Ψ (-m)) :=

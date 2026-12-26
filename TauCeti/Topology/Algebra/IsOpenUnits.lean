@@ -56,6 +56,17 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
   unit.
 * `IsTopologicallyNilpotent.tendsto_geom_sum_of_isOpenUnits`: if `x ^ n → 0`, then the partial
   geometric sums of `x` tend to `Ring.inverse (1 - x)`.
+
+## References
+
+The automatic continuity of inversion is classical for complete metrizable topological algebras,
+going back to Arens for Fréchet algebras and to Zelazko for complete metrizable algebras. The
+infinite product argument here is written for monoids and uses neither addition nor convexity.
+
+* R. Arens, *Linear topological division algebras*, Bull. Amer. Math. Soc. 53 (1947), 623–630.
+* W. Zelazko, *Metric generalizations of Banach algebras*, Rozprawy Mat. 47 (1965).
+* W. Zelazko, *Selected Topics in Topological Algebras*, Lecture Notes Series 31, Aarhus
+  Universitet (1971).
 -/
 
 public section
@@ -153,7 +164,8 @@ private theorem eventually_forall_units_val_eq_inv_mem {M : Type*} [Monoid M] [T
 /-- **Automatic continuity of inversion.** A completely metrizable topological monoid whose units
 form a neighbourhood of `1` has open units: the units are open, and inversion is continuous on
 them. No norm or submultiplicative seminorms are needed, so this applies for instance to every
-Fréchet algebra whose units form a neighbourhood of `1`. -/
+Fréchet algebra whose units form a neighbourhood of `1`. For complete metrizable algebras this is
+the classical theorem of Arens and Zelazko; see the references in the module docstring. -/
 theorem IsOpenUnits.of_isUnit_mem_nhds_one {M : Type*} [Monoid M] [TopologicalSpace M]
     [IsCompletelyMetrizableSpace M] [ContinuousMul M] (h : {x : M | IsUnit x} ∈ 𝓝 1) :
     IsOpenUnits M where
