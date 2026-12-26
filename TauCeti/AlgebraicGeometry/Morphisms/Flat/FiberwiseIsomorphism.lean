@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Fiber
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.ClosedFiber
-import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Flat.Rank
+import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
@@ -17,8 +16,8 @@ import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 # Recognizing isomorphisms in proper families
 
 A proper finitely presented morphism from a flat family is an isomorphism if it is one
-on every fibre (`isIso_of_isIso_pullback_fiberι`). Over a local ring, for proper families
-with flat, finitely presented source, it suffices to check the closed fibre
+on every fibre (`isIso_of_isIso_pullback_fiberι`). Over a local ring, if the target family
+is universally closed, it suffices to check the closed fibre
 (`isIso_of_isIso_pullback_closedFiber`). Neither criterion assumes flatness of the morphism.
 -/
 
@@ -56,13 +55,11 @@ theorem isIso_of_isIso_pullback_fiberι (f : X ⟶ Y) (g : Y ⟶ S) [IsProper f]
 
 variable {R : Type u} [CommRing R] [IsLocalRing R]
 
-/-- A morphism between proper families over a local ring with flat, finitely presented
-source is an isomorphism if its restriction to the closed fibre is an isomorphism. -/
+/-- A proper finitely presented morphism from a flat family to a universally closed
+family over a local ring is an isomorphism if it is one on the closed fibre. -/
 theorem isIso_of_isIso_pullback_closedFiber (f : X ⟶ Y) (g : Y ⟶ Spec (.of R))
-    [IsProper (f ≫ g)] [IsProper g] [LocallyOfFinitePresentation (f ≫ g)] [Flat (f ≫ g)]
+    [IsProper f] [LocallyOfFinitePresentation f] [UniversallyClosed g] [Flat (f ≫ g)]
     (h : IsIso (pullback.snd f (g.fiberι (IsLocalRing.closedPoint R)))) : IsIso f := by
-  have := IsProper.of_comp f g
-  have := locallyOfFinitePresentation_of_comp f g
   have := f.isFinite_of_isFinite_pullback_closedFiber g inferInstance
   have := f.flat_of_flat_pullback_closedFiber g inferInstance
   let U : Y.Opens := ⟨{y | f.finrank y = 1}, f.isLocallyConstant_finrank.isOpen_fiber 1⟩
