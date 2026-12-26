@@ -19,10 +19,10 @@ the corresponding powers on the open cells. This lets us replace the cell diamet
 summed interpolation estimate by the mesh size without losing a factor depending on the
 number of cells.
 
-In particular, `TauCeti.SimplicialMesh.norm_gradient_le_mul_meshSize_pow_of_sum_le` converts
-the gradient estimate for Scott–Zhang interpolation into a global error bound. Only the
-function being approximated needs higher derivatives. The error itself need only belong
-to the first-order Sobolev space.
+`TauCeti.SimplicialMesh.norm_le_mul_meshSize_pow_of_sum_le` converts a summed local bound
+into a global `Lᵖ` estimate. For the Scott–Zhang gradient estimate, apply it to
+`W1p.gradient e` and use `W1p.gradient_restrictL_ae` to identify the cellwise gradients.
+Only the function being approximated needs higher derivatives.
 
 ## References
 
@@ -107,18 +107,5 @@ theorem norm_le_mul_meshSize_pow_of_sum_le {F : Type*} [NormedAddCommGroup F]
     Real.mul_rpow (Real.rpow_nonneg hC _) hnonneg, Real.rpow_inv_rpow hC hpos.ne']
   rw [M.norm_rpow_eq_sum_of_ae_eq hp₀ hp f g hg]
   exact he.trans (mul_le_mul_of_nonneg_left (M.sum_cellDiam_pow_mul_seminorm_rpow_le hp s hj u) hC)
-
-/-- A summed local error estimate with weights `h_K ^ s` gives a global gradient estimate
-of order `s`. The constant in the power sum enters the norm estimate through its `p`-th root. -/
-theorem norm_gradient_le_mul_meshSize_pow_of_sum_le (hp : p ≠ ∞) {C : ℝ} (hC : 0 ≤ C)
-    {s j k : ℕ} {hj : j ≤ k} (u : Wkp volume M.domainOpens p k)
-    (e : W1p volume M.domainOpens p)
-    (he : ∑ i, ‖W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e)‖ ^ p.toReal ≤
-      C * ∑ i, ((M.cell i).cellDiam ^ s *
-        Wkp.seminorm k j hj (Wkp.restrictL (M.cellOpen_le_domainOpens i) k u)) ^ p.toReal) :
-    ‖W1p.gradient e‖ ≤ C ^ p.toReal⁻¹ * M.meshSize ^ s * Wkp.seminorm k j hj u :=
-  M.norm_le_mul_meshSize_pow_of_sum_le hp hC u (W1p.gradient e)
-    (fun i ↦ W1p.gradient (W1p.restrictL (M.cellOpen_le_domainOpens i) e))
-    (fun i ↦ W1p.gradient_restrictL_ae (M.cellOpen_le_domainOpens i) e) he
 
 end TauCeti.SimplicialMesh
