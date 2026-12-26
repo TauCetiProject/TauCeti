@@ -83,8 +83,9 @@ theorem plethysticCoeff_mul (q : R) {F G : MvPowerSeries σ R} (hF : constantCoe
     plethysticCoeff]
 
 /-- The plethystic coefficients of the inverse are the negatives of those of the series. -/
-theorem plethysticCoeff_of_mul_eq_one (q : R) {F G : MvPowerSeries σ R} (hF : constantCoeff F = 1)
-    (h : F * G = 1) (n : σ →₀ ℕ) : plethysticCoeff ψ q G n = -plethysticCoeff ψ q F n := by
+theorem plethysticCoeff_eq_neg_of_mul_eq_one (q : R) {F G : MvPowerSeries σ R}
+    (hF : constantCoeff F = 1) (h : F * G = 1) (n : σ →₀ ℕ) :
+    plethysticCoeff ψ q G n = -plethysticCoeff ψ q F n := by
   have hG : constantCoeff G = 1 := by simpa [hF] using congrArg constantCoeff h
   rw [eq_neg_iff_add_eq_zero, add_comm, ← plethysticCoeff_mul ψ q hF hG, h, plethysticCoeff_one]
 
@@ -168,7 +169,7 @@ theorem of_mul_eq_one (hF : IsPlethysticAdmissible ψ q F) (h : F * G = 1) :
   constantCoeff_eq_one := by
     simpa [hF.constantCoeff_eq_one] using congrArg constantCoeff h
   plethysticCoeff_mem n := by
-    rw [plethysticCoeff_of_mul_eq_one ψ _ hF.constantCoeff_eq_one h]
+    rw [plethysticCoeff_eq_neg_of_mul_eq_one ψ _ hF.constantCoeff_eq_one h]
     exact neg_mem (hF.plethysticCoeff_mem n)
 
 /-- Admissibility is preserved by the `q`-shifts of the variables. -/

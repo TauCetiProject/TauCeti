@@ -97,8 +97,8 @@ private theorem coeff_logOf_nahmShiftRatio_of_dvd {m : ℕ} (hm : m ≠ 0) {ζ :
 
 /-- The logarithm of `R_{e_j}(t, ζ)` cancels against the terms `ψ_r (Log R_{e_j}) / r` for which the
 order `m` of `ζ` divides `r`, at the exponents `n` with `m ∣ n_j`. -/
-private theorem eval₂_coeff_logOf_sub {m : ℕ+} {ζ : Kˣ} (hζ : IsPrimitiveRoot (ζ : K) (m : ℕ))
-    {j : ι} {n : ι →₀ ℕ} (hn : (m : ℕ) ∣ n j) :
+private theorem eval₂_coeff_logOf_sub_eq_zero {m : ℕ+} {ζ : Kˣ}
+    (hζ : IsPrimitiveRoot (ζ : K) (m : ℕ)) {j : ι} {n : ι →₀ ℕ} (hn : (m : ℕ) ∣ n j) :
     LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ
       (coeff n (logOf (hA.nahmShiftRatio (genericUnit ℚ) (Pi.single j 1))) -
         (m : ℚ)⁻¹ • coeff n (adamsExpand (expandMonoidHom ℚ) m
@@ -117,7 +117,7 @@ private theorem eval₂_coeff_logOf_sub {m : ℕ+} {ζ : Kˣ} (hζ : IsPrimitive
 
 /-- **Vanishing at roots of unity.** The coefficient of `t ^ n` in the plethystic logarithm of the
 shift ratio `R_{e_j}` vanishes at every root of unity `ζ ≠ 1` with `ζ ^ n_j = 1`. -/
-private theorem eval₂_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (hfin : IsOfFinOrder ζ)
+private theorem eval₂_logShiftRatio_eq_zero {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (hfin : IsOfFinOrder ζ)
     (h1 : ζ ≠ 1) (hn : ζ ^ n j = 1) :
     LaurentPolynomial.eval₂ (algebraMap ℚ K) ζ (logShiftRatio hA j n) = 0 := by
   have : WellFoundedLT (ι →₀ ℕ) := Finsupp.lt_wf ι
@@ -127,7 +127,7 @@ private theorem eval₂_logShiftRatio {j : ι} (n : ι →₀ ℕ) {ζ : Kˣ} (h
   · simp [logShiftRatio]
   -- Evaluate `log R_{e_j} - ψ_m (log R_{e_j}) / m` at `ζ`, where `m` is the order of `ζ`.
   let m : ℕ+ := ⟨orderOf ζ, hfin.orderOf_pos⟩
-  have h := eval₂_coeff_logOf_sub hA (m := m)
+  have h := eval₂_coeff_logOf_sub_eq_zero hA (m := m)
     (IsPrimitiveRoot.coe_units_iff.2 (IsPrimitiveRoot.orderOf ζ)) (orderOf_dvd_of_pow_eq_one hn)
   rw [coeff_logOf_sub_adamsExpand_logOf (expandMonoidHom ℚ) (constantCoeff_nahmShiftRatio hA _ _)
     m n, map_sum, sum_eq_single_of_mem 1 ?_ fun r hr hr1 ↦ ?_] at h
@@ -183,7 +183,7 @@ private theorem exists_logShiftRatio_eq {j : ι} {n : ι →₀ ℕ} (hn : n j �
     rw [← hζu] at hζ
     refine ⟨ζ, hζ, ?_⟩
     have hζ' := IsPrimitiveRoot.coe_units_iff.1 hζ
-    have hz := eval₂_logShiftRatio hA (j := j) n
+    have hz := eval₂_logShiftRatio_eq_zero hA (j := j) n
       (isOfFinOrder_iff_pow_eq_one.2 ⟨m, hm0, hζ'.pow_eq_one⟩) (hζ'.ne_one (by omega))
       ((hζ'.pow_eq_one_iff_dvd _).2 (Nat.dvd_of_mem_divisors hm))
     rw [eval₂_logShiftRatio_eq hA ζ hp.symm] at hz
@@ -229,7 +229,7 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
   classical
   by_cases hq : IsUnit (1 - (q : R))
   swap
-  · rw [formalNahmSeries_of_not_isUnit A hq]
+  · rw [formalNahmSeries_eq_one_of_not_isUnit A hq]
     exact .one
   refine ⟨constantCoeff_formalNahmSeries A q, fun n ↦ ?_⟩
   rcases eq_or_ne n 0 with rfl | hn
@@ -238,8 +238,8 @@ theorem isPlethysticAdmissible_formalNahmSeries (hA : A.IsSymm)
   obtain ⟨j, hj⟩ := Finsupp.ne_iff.1 hn
   obtain ⟨p, hp⟩ := exists_logShiftRatio_eq hA hj
   refine ⟨p, ?_⟩
-  have hu : IsUnit (∑ i ∈ range (n j), (q : R) ^ i) := by
-    exact isUnit_of_dvd_unit ⟨1 - (q : R), (geom_sum_mul_neg _ _).symm⟩
+  have hu : IsUnit (∑ i ∈ range (n j), (q : R) ^ i) :=
+    isUnit_of_dvd_unit ⟨1 - (q : R), (geom_sum_mul_neg _ _).symm⟩
       (isUnit_one_sub_pow_of_map_eq_pow ψ hψ hq (Nat.pos_of_ne_zero hj))
   refine hu.mul_left_cancel ?_
   rw [geom_sum_mul_plethysticCoeff_formalNahmSeries hA hψ hq]

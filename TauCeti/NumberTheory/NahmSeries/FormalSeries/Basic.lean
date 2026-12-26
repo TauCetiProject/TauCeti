@@ -95,8 +95,8 @@ theorem constantCoeff_formalNahmSeries (A : Matrix ι ι ℤ) (q : Rˣ) :
 
 /-- If `1 - q` is not a unit, then the inverses in the coefficients are `0` by convention, and the
 formal Nahm series is `1`. -/
-theorem formalNahmSeries_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ} (hq : ¬ IsUnit (1 - (q : R))) :
-    formalNahmSeries A q = 1 := by
+theorem formalNahmSeries_eq_one_of_not_isUnit (A : Matrix ι ι ℤ) {q : Rˣ}
+    (hq : ¬ IsUnit (1 - (q : R))) : formalNahmSeries A q = 1 := by
   classical
   ext n
   rcases eq_or_ne n 0 with rfl | hn
