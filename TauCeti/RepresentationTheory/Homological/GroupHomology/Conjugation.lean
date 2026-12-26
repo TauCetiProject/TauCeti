@@ -173,29 +173,13 @@ theorem conjCores_mul_right (M : Rep k G) (A : Subgroup G) (β : B →* G) (g : 
     (h : ∀ b, g⁻¹ * β b * g ∈ A) (a : A) (n : ℕ) :
     conjCores M A β (g * a) (conjCores_mul_right_mem A β g h a) n =
       conjCores M A β g h n := by
-  let φ := (MulAut.conj a⁻¹).toMonoidHom
-  have hφ : ∀ x, φ x = a⁻¹ * x * a := by
-    intro x
-    simp [φ]
-  let f := innerConjCoeff a φ hφ (res A.subtype M)
-  have hf : map φ f n = 𝟙 _ :=
-    map_eq_id_of_inner a φ hφ (res A.subtype M) f
-      (fun m ↦ innerConjCoeff_hom_apply a φ hφ (res A.subtype M) m) n
-  have hfl : f.hom.toLinearMap = (res A.subtype M).ρ a⁻¹ := by
-    exact innerConjCoeff_hom_toLinearMap a φ hφ (res A.subtype M)
-  have hc : conjCores M A β g h n ≫ map φ f n =
-      conjCores M A β (g * a) (conjCores_mul_right_mem A β g h a) n := by
-    rw [conjCores_def, conjCores_def, ← map_comp]
-    apply map_congr ?_ ?_ n
-    · ext b
-      simp [φ, conjCoresHom, mul_assoc]
-    · simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
-        conjCoresCoeff_hom_toLinearMap, hfl]
-      -- Restricting coefficients along `A.subtype` evaluates at the ambient element of `a⁻¹`.
-      -- The subgroup inverse coerces to `(a : G)⁻¹`, so this is the underlying linear-map equation.
-      change M.ρ (a : G)⁻¹ ∘ₗ M.ρ g⁻¹ = M.ρ (g * a)⁻¹
-      rw [mul_inv_rev, map_mul, Module.End.mul_eq_comp]
-  simpa only [hf, Category.comp_id] using hc.symm
+  rw [conjCores_def, conjCores_def]
+  refine (map_eq_of_conj a _ _ (fun b ↦ Subtype.ext (by simp [mul_assoc])) ?_ n).symm
+  rw [conjCoresCoeff_hom_toLinearMap, conjCoresCoeff_hom_toLinearMap]
+  -- Restricting coefficients along `A.subtype` evaluates at the ambient element of `a⁻¹`.
+  -- The subgroup inverse coerces to `(a : G)⁻¹`, so this is the underlying linear-map equation.
+  change M.ρ (g * a)⁻¹ = M.ρ (a : G)⁻¹ ∘ₗ M.ρ g⁻¹
+  rw [mul_inv_rev, map_mul, Module.End.mul_eq_comp]
 
 end TauCeti.groupHomology
 
