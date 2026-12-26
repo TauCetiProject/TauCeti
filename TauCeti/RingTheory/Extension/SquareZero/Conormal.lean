@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Extension.Basic
+public import TauCeti.RingTheory.Extension.Cotangent.Basic
 public import TauCeti.RingTheory.Extension.SquareZero.BaerSum
 public import TauCeti.RingTheory.Extension.SquareZero.Pushout
+public import TauCeti.RingTheory.Extension.SquareZero.QuotientSq
 
 /-!
 # Square-zero extensions of a quotient ring and the conormal module
@@ -18,7 +19,8 @@ A square-zero extension `E` of `B` by `M` over `A` is classified by a `B`-linear
 the image of a unique `m ∈ M`, and the conormal map sends `r mod I²` to `m`. This gives a group
 isomorphism `Exal_A(B, M) ≃ Hom_B(I/I², M)`, under which the Baer sum becomes the sum of linear
 maps and pushout along `M → N` becomes composition. The extension with a given conormal map
-`φ : I/I² → M` is the pushout along `φ` of the extension `A/I² → B` of `B` by `I/I²`.
+`φ : I/I² → M` is the pushout along `φ` of the extension `A/I² → B` of `B` by `I/I²`
+(`Algebra.Extension.toSquareZeroExtension`).
 
 Here `I/I²` is the conormal module `(Algebra.Extension.ofSurjective (Algebra.ofId A B) h).Cotangent`
 of the presentation `A → B` of `B` by itself, for `h` the surjectivity of `A → B`. It is also the
@@ -28,8 +30,6 @@ morphisms `L_(B/A) ⟶ M[1]`.
 
 ## Main definitions
 
-* `Algebra.Extension.toSquareZeroExtension`: for an extension `0 → I → P → S → 0`, the
-  infinitesimal extension `0 → I/I² → P/I² → S → 0` as a square-zero extension of `S` by `I/I²`.
 * `TauCeti.SquareZeroExtension.conormalMap`: the conormal map `I/I² → M` of a square-zero extension
   of `B` by `M`, for `A → B` surjective.
 * `TauCeti.SquareZeroExtension.ofConormalMap`: the square-zero extension with conormal map `φ`.
@@ -41,6 +41,8 @@ morphisms `L_(B/A) ⟶ M[1]`.
   to the unique `m` whose image in `E` is the image of `r`.
 * `TauCeti.SquareZeroExtension.conormalMap_eq_zero_iff`: an extension has zero conormal map if and
   only if it splits.
+* `TauCeti.SquareZeroExtension.conormalMap_eq_comp_of_algHom`: the conormal map is natural for
+  algebra maps between extensions restricting to a linear map on the kernels.
 * `TauCeti.SquareZeroExtension.conormalMap_baerSum`,
   `TauCeti.SquareZeroExtension.conormalMap_pushout`: the conormal map is additive in the Baer sum
   and natural in `M`.
@@ -58,58 +60,9 @@ morphisms `L_(B/A) ⟶ M[1]`.
 
 public section
 
-universe w u v t t'
+universe w w' u v t t'
 
 open CategoryTheory
-
-namespace Algebra.Extension
-
-variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
-
-/-- For an extension `0 → I → P → S → 0` of `S` over `A`, the infinitesimal extension
-`0 → I/I² → P/I² → S → 0` (Mathlib's `Algebra.Extension.infinitesimal`) as a square-zero extension
-of `S` by the conormal module `I/I²`. -/
--- The body is exposed so that the ring of the extension is known to be `P/I²`.
-@[expose] noncomputable def toSquareZeroExtension (P : Extension.{w} A B) :
-    TauCeti.SquareZeroExtension.{w} A B P.Cotangent where
-  Ring := P.infinitesimal.Ring
-  π := IsScalarTower.toAlgHom A P.infinitesimal.Ring B
-  π_surjective := P.infinitesimal.algebraMap_surjective
-  ι := (P.ker.cotangentToQuotientSquare ∘ₗ P.cotangentEquivCotangentKer.toLinearMap).toAddMonoidHom
-  ι_injective := P.ker.cotangentToQuotientSquare_injective.comp
-    P.cotangentEquivCotangentKer.injective
-  exact z := by
-    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-    refine ⟨fun hz ↦ ⟨Cotangent.mk ⟨z, hz⟩, rfl⟩, ?_⟩
-    rintro ⟨y, hy⟩
-    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
-    rw [← hy]
-    exact RingHom.mem_ker.1 y.property
-  mul_ι z y := by
-    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
-    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
-    -- The projection sends the class of `z` to `algebraMap P.Ring B z` by definition.
-    have hz : IsScalarTower.toAlgHom A P.infinitesimal.Ring B (Ideal.Quotient.mk _ z) =
-        algebraMap P.Ring B z := rfl
-    rw [hz, algebraMap_smul, ← map_smul]
-    exact (map_mul (Ideal.Quotient.mk (P.ker ^ 2)) z y).symm
-
-variable (P : Extension.{w} A B)
-
-/-- The projection of `toSquareZeroExtension` sends the class of `z ∈ P` to its image in `S`. -/
-@[simp]
-theorem toSquareZeroExtension_π_mk (z : P.Ring) :
-    P.toSquareZeroExtension.π (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
-  (rfl)
-
-/-- The kernel inclusion of `toSquareZeroExtension` sends the class of `z ∈ I` to the class of `z`
-in `P/I²`. -/
-@[simp]
-theorem toSquareZeroExtension_ι_mk (z : P.ker) :
-    P.toSquareZeroExtension.ι (Cotangent.mk z) = Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) :=
-  (rfl)
-
-end Algebra.Extension
 
 namespace TauCeti
 
@@ -117,151 +70,110 @@ namespace SquareZeroExtension
 
 open Algebra
 
-section Kernel
-
-variable {A : Type u} {B : Type v} {M : Type t} [CommRing A] [CommRing B] [Algebra A B]
-  [AddCommGroup M] [Module B M] (E : SquareZeroExtension.{w} A B M)
-
-/-- The image in a square-zero extension `E` of an element of the kernel of `A → B` is the image
-of an element of `M`. -/
-theorem exists_ι_eq_algebraMap {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) :
-    ∃ m, E.ι m = algebraMap A E.Ring r :=
-  (E.exact _).1 (by rwa [AlgHom.commutes, ← RingHom.mem_ker])
-
-/-- The image in a square-zero extension of an element of the square of the kernel of `A → B`
-vanishes. -/
-theorem algebraMap_eq_zero_of_mem_ker_sq {r : A} (hr : r ∈ RingHom.ker (algebraMap A B) ^ 2) :
-    algebraMap A E.Ring r = 0 := by
-  have hle : (RingHom.ker (algebraMap A B)).map (algebraMap A E.Ring) ≤
-      RingHom.ker (E.π : E.Ring →+* B) :=
-    Ideal.map_le_iff_le_comap.2 fun r hr ↦ by simpa [RingHom.mem_ker] using hr
-  have := Ideal.pow_right_mono hle 2
-  rw [← Ideal.map_pow, E.sq_ker_π] at this
-  exact (Ideal.mem_bot).1 (this (Ideal.mem_map_of_mem _ hr))
-
-end Kernel
-
 section ConormalMap
 
 variable {A : Type u} {B : Type v} {M : Type t} {N : Type t'} [CommRing A] [CommRing B]
   [Algebra A B] [AddCommGroup M] [Module B M] [AddCommGroup N] [Module B N]
-  (h : Function.Surjective (Algebra.ofId A B))
-
-/-- Every element of `I/I²` is the class of an element of the kernel `I` of `A → B`. -/
-private theorem exists_mk_eq (z : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent) :
-    ∃ r : A, ∃ hr : r ∈ RingHom.ker (algebraMap A B), Extension.Cotangent.mk ⟨r, hr⟩ = z :=
-  let ⟨r, hr⟩ := Extension.Cotangent.mk_surjective z
-  ⟨r.val, r.property, hr⟩
-
-/-- Two linear maps out of `I/I²` agree when they agree on the classes of elements of `I`. -/
-private theorem cotangent_hom_ext
-    {f g : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent →ₗ[B] M}
-    (H : ∀ (r : A) (hr : r ∈ RingHom.ker (algebraMap A B)),
-      f (Extension.Cotangent.mk ⟨r, hr⟩) = g (Extension.Cotangent.mk ⟨r, hr⟩)) : f = g :=
-  LinearMap.ext fun z ↦ by
-    obtain ⟨r, hr, rfl⟩ := exists_mk_eq h z
-    exact H r hr
-
-variable (E : SquareZeroExtension.{w} A B M)
-
-/-- The value of the conormal map on an element of `I/I²`, before linearity is established. -/
-private noncomputable def conormalFun
-    (z : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent) : M :=
-  (E.exists_ι_eq_algebraMap (exists_mk_eq h z).choose_spec.choose).choose
-
-private theorem ι_conormalFun_mk {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) :
-    E.ι (E.conormalFun h (Extension.Cotangent.mk ⟨r, hr⟩)) = algebraMap A E.Ring r := by
-  have hc := (exists_mk_eq h (Extension.Cotangent.mk ⟨r, hr⟩)).choose_spec.choose_spec
-  rw [Extension.Cotangent.mk_eq_mk_iff_sub_mem] at hc
-  refine (E.exists_ι_eq_algebraMap
-    (exists_mk_eq h (Extension.Cotangent.mk ⟨r, hr⟩)).choose_spec.choose).choose_spec.trans ?_
-  rw [← sub_eq_zero, ← map_sub]
-  exact E.algebraMap_eq_zero_of_mem_ker_sq hc
-
-private theorem conormalFun_mk_eq {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) {m : M}
-    (hm : E.ι m = algebraMap A E.Ring r) : E.conormalFun h (Extension.Cotangent.mk ⟨r, hr⟩) = m :=
-  E.ι_injective (by rw [ι_conormalFun_mk, hm])
-
-private theorem conormalFun_add (z w : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent) :
-    E.conormalFun h (z + w) = E.conormalFun h z + E.conormalFun h w := by
-  obtain ⟨r, hr, rfl⟩ := exists_mk_eq h z
-  obtain ⟨s, hs, rfl⟩ := exists_mk_eq h w
-  rw [← map_add]
-  exact E.conormalFun_mk_eq h (add_mem hr hs)
-    (by rw [map_add, ι_conormalFun_mk, ι_conormalFun_mk, map_add])
-
-private theorem conormalFun_smul (b : B)
-    (z : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent) :
-    E.conormalFun h (b • z) = b • E.conormalFun h z := by
-  obtain ⟨a, rfl⟩ := h b
-  obtain ⟨r, hr, rfl⟩ := exists_mk_eq h z
-  have hmk : Algebra.ofId A B a • Extension.Cotangent.mk (P := Extension.ofSurjective _ h)
-      ⟨r, hr⟩ = Extension.Cotangent.mk ⟨a * r, Ideal.mul_mem_left _ a hr⟩ := by
-    rw [Algebra.ofId_apply, algebraMap_smul]
-    ext
-    rw [Extension.Cotangent.val_smul'', Extension.Cotangent.val_mk, Extension.Cotangent.val_mk,
-      ← map_smul]
-    rfl
-  rw [hmk]
-  refine E.conormalFun_mk_eq h _ ?_
-  rw [Algebra.ofId_apply, E.ι_algebraMap_smul, ι_conormalFun_mk, map_mul, Algebra.smul_def]
+  (h : Function.Surjective (Algebra.ofId A B)) (E : SquareZeroExtension.{w} A B M)
 
 /-- The conormal map of a square-zero extension `E` of `B` by `M`, for `A → B` surjective with
 kernel `I`: the `B`-linear map `I/I² → M` sending the class of `r ∈ I` to the unique `m ∈ M` whose
 image in `E` is the image of `r` (`TauCeti.SquareZeroExtension.conormalMap_mk_eq_iff`). It
 classifies the extension (`TauCeti.Exal.conormalEquiv`). -/
 noncomputable def conormalMap :
-    (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent →ₗ[B] M where
-  toFun := E.conormalFun h
-  map_add' := E.conormalFun_add h
-  map_smul' := E.conormalFun_smul h
+    (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent →ₗ[B] M :=
+  -- `A` acts on `M` through `B`, making the inclusion `M → E` an `A`-linear map.
+  letI : Module A M := Module.compHom M (algebraMap A B)
+  haveI : IsScalarTower A B M := .of_algebraMap_smul fun _ _ ↦ rfl
+  let ιₗ : M →ₗ[A] E.Ring := { E.ι with map_smul' := E.ι_algebraMap_smul }
+  -- The map `I → M` sending `r` to the unique `m` with `E.ι m = r`; it kills `I²`.
+  let g : (Extension.ofSurjective (Algebra.ofId A B) h).ker →ₗ[A] M :=
+    LinearMap.codRestrictOfInjective ((Algebra.linearMap A E.Ring).comp (Submodule.subtype _)) ιₗ
+      E.ι_injective fun r ↦ E.exists_ι_eq_algebraMap r.property
+  -- Its descent to `I/I²` is linear over `A`, the ring of the presentation `A → B`, hence over `B`.
+  let f : (Extension.ofSurjective (Algebra.ofId A B) h).Cotangent →ₗ[A] M :=
+    Ideal.Cotangent.lift g (fun x y ↦ E.ι_injective <| by
+      rw [map_zero, ← E.algebraMap_eq_zero_of_mem_ker_sq (r := (x * y).val)
+        (by rw [pow_two]; exact Ideal.mul_mem_mul x.property y.property)]
+      exact LinearMap.codRestrictOfInjective_comp_apply _ ιₗ _ _ (x * y)) ∘ₗ
+      (Extension.ofSurjective (Algebra.ofId A B) h).cotangentEquivCotangentKer.toLinearMap
+  LinearMap.extendScalarsOfSurjective (R := A) (S := B) h f
+
+/-- The image in `E` of the value of the conormal map on the class of `r ∈ I` is the image of
+`r`. -/
+@[simp]
+theorem ι_conormalMap_mk {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) :
+    E.ι (E.conormalMap h (Extension.Cotangent.mk ⟨r, hr⟩)) = algebraMap A E.Ring r := by
+  dsimp only [conormalMap]
+  -- `LinearMap.extendScalarsOfSurjective`, `Extension.cotangentEquivCotangentKer` and
+  -- `Ideal.Cotangent.lift` do not change the underlying function on the class of `r`
+  -- (`LinearMap.extendScalarsOfSurjective_apply`, `Extension.Cotangent.val_mk` and
+  -- `Ideal.Cotangent.lift_toCotangent`, all proved by `rfl`), so this is the defining property of
+  -- `LinearMap.codRestrictOfInjective`. These lemmas cannot be used by `rw` here: the ring of the
+  -- presentation `A → B` is `A` only after unfolding `Algebra.Extension.ofSurjective`.
+  let : Module A M := Module.compHom M (algebraMap A B)
+  exact LinearMap.codRestrictOfInjective_comp_apply (R := A)
+    ((Algebra.linearMap A E.Ring).comp (Submodule.subtype _))
+    { E.ι with map_smul' := E.ι_algebraMap_smul } E.ι_injective _ ⟨r, hr⟩
 
 /-- **The conormal class formula.** The conormal map sends the class of `r ∈ I` to the unique `m`
 whose image in `E` is the image of `r`. -/
 theorem conormalMap_mk_eq_iff {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) {m : M} :
     E.conormalMap h (Extension.Cotangent.mk ⟨r, hr⟩) = m ↔ E.ι m = algebraMap A E.Ring r :=
-  ⟨fun hm ↦ hm ▸ E.ι_conormalFun_mk h hr, E.conormalFun_mk_eq h hr⟩
+  ⟨fun hm ↦ hm ▸ E.ι_conormalMap_mk h hr,
+    fun hm ↦ E.ι_injective (by rw [ι_conormalMap_mk, hm])⟩
 
-@[simp]
-theorem ι_conormalMap_mk {r : A} (hr : r ∈ RingHom.ker (algebraMap A B)) :
-    E.ι (E.conormalMap h (Extension.Cotangent.mk ⟨r, hr⟩)) = algebraMap A E.Ring r :=
-  (E.conormalMap_mk_eq_iff h hr).1 rfl
+variable {E} in
+/-- **Naturality of the conormal map.** If an `A`-algebra map `φ` from a square-zero extension `E`
+of `B` by `M` to one `F` by `N` restricts to `g : M → N` on the kernels, then the conormal map of
+`F` is that of `E` followed by `g`. -/
+theorem conormalMap_eq_comp_of_algHom {F : SquareZeroExtension.{w'} A B N} (g : M →ₗ[B] N)
+    (φ : E.Ring →ₐ[A] F.Ring) (hφ : ∀ m, φ (E.ι m) = F.ι (g m)) :
+    F.conormalMap h = g ∘ₗ E.conormalMap h :=
+  Extension.Cotangent.hom_ext <| by
+    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+    rw [conormalMap_mk_eq_iff, LinearMap.comp_apply, ← hφ, ι_conormalMap_mk, AlgHom.commutes]
 
 variable {E} in
 /-- Isomorphic extensions have the same conormal map. -/
 theorem conormalMap_eq_of_hom {F : SquareZeroExtension.{w} A B M} (f : E ⟶ F) :
-    E.conormalMap h = F.conormalMap h :=
-  cotangent_hom_ext h fun r hr ↦ ((F.conormalMap_mk_eq_iff h hr).2 <| by
-    rw [← f.toAlgHom_ι, ι_conormalMap_mk, AlgHom.commutes]).symm
+    E.conormalMap h = F.conormalMap h := by
+  rw [conormalMap_eq_comp_of_algHom h LinearMap.id f.toAlgHom fun m ↦ by simp, LinearMap.id_comp]
 
 /-- **Additivity.** The conormal map of the Baer sum of two extensions is the sum of their conormal
 maps. -/
+@[simp]
 theorem conormalMap_baerSum (F : SquareZeroExtension.{w} A B M) :
     (baerSum E F).conormalMap h = E.conormalMap h + F.conormalMap h :=
-  cotangent_hom_ext h fun r hr ↦ ((baerSum E F).conormalMap_mk_eq_iff h hr).2 <| by
-    rw [LinearMap.add_apply, ← baerSumMk_ι_ι, ← (baerSumMk E F).commutes r]
+  Extension.Cotangent.hom_ext <| by
+    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+    rw [conormalMap_mk_eq_iff, LinearMap.add_apply, ← baerSumMk_ι_ι, ← (baerSumMk E F).commutes r]
     congr 1
     ext <;> simp
 
 /-- **Naturality in the module.** The conormal map of the pushout of `E` along `g : M → N` is the
 conormal map of `E` followed by `g`. -/
+@[simp]
 theorem conormalMap_pushout (g : M →ₗ[B] N) :
     (E.pushout g).conormalMap h = g ∘ₗ E.conormalMap h :=
-  cotangent_hom_ext h fun r hr ↦ ((E.pushout g).conormalMap_mk_eq_iff h hr).2 <| by
-    rw [LinearMap.comp_apply, ← toPushout_ι, ι_conormalMap_mk, AlgHom.commutes]
+  conormalMap_eq_comp_of_algHom h g (E.toPushout g) (E.toPushout_ι g)
 
-/-- An extension of `B` by `M` splits if and only if its conormal map vanishes: a splitting is an
-`A`-algebra map `B → E`, that is, a map out of `A` killing `I`. -/
+/-- For `A → B` surjective, a square-zero extension of `B` by `M` splits if and only if its
+conormal map vanishes. -/
 theorem conormalMap_eq_zero_iff : E.conormalMap h = 0 ↔ Nonempty E.Splitting := by
-  refine ⟨fun h0 ↦ ?_, fun ⟨s⟩ ↦ cotangent_hom_ext h fun r hr ↦ ?_⟩
-  · have hker (r : A) (hr : r ∈ RingHom.ker (Algebra.ofId A B : A →+* B)) :
-        Algebra.ofId A E.Ring r = 0 := by
-      rw [Algebra.ofId_apply, ← E.ι_conormalMap_mk h hr, h0, LinearMap.zero_apply, map_zero]
-    refine ⟨⟨(Ideal.Quotient.liftₐ _ (Algebra.ofId A E.Ring) hker).comp
-      (Ideal.quotientKerAlgEquivOfSurjective h).symm.toAlgHom, fun b ↦ ?_⟩⟩
+  refine ⟨fun h0 ↦ ?_, fun ⟨s⟩ ↦ Extension.Cotangent.hom_ext ?_⟩
+  · -- If the conormal map vanishes, `A → E` kills `I`, so it descends to an `A`-algebra map
+    -- `B → E`. As `A → B` is surjective, this map is a section of the projection.
+    have hker : RingHom.ker (Algebra.ofId A B).toRingHom ≤
+        RingHom.ker (Algebra.ofId A E.Ring).toRingHom := fun r hr ↦ by
+      rw [RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, Algebra.ofId_apply,
+        ← E.ι_conormalMap_mk h hr, h0, LinearMap.zero_apply, map_zero]
+    refine ⟨⟨AlgHom.liftOfSurjective (Algebra.ofId A B) h (Algebra.ofId A E.Ring) hker,
+      fun b ↦ ?_⟩⟩
     obtain ⟨a, rfl⟩ := h b
-    simp
-  · rw [LinearMap.zero_apply, conormalMap_mk_eq_iff, map_zero, ← s.toAlgHom.commutes,
+    rw [AlgHom.liftOfSurjective_apply, Algebra.ofId_apply, AlgHom.commutes, Algebra.ofId_apply]
+  · rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+    rw [LinearMap.zero_apply, conormalMap_mk_eq_iff, map_zero, ← s.toAlgHom.commutes,
       RingHom.mem_ker.1 hr, map_zero]
 
 /-- The conormal map of the extension `A/I² → B` of `B` by `I/I²` is the identity. -/
@@ -269,7 +181,12 @@ theorem conormalMap_eq_zero_iff : E.conormalMap h = 0 ↔ Nonempty E.Splitting :
 theorem conormalMap_toSquareZeroExtension :
     (Extension.ofSurjective (Algebra.ofId A B) h).toSquareZeroExtension.conormalMap h =
       LinearMap.id :=
-  cotangent_hom_ext h fun _ hr ↦ (conormalMap_mk_eq_iff h _ hr).2 rfl
+  Extension.Cotangent.hom_ext <| by
+    rintro ⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩
+    rw [conormalMap_mk_eq_iff, LinearMap.id_apply, Extension.toSquareZeroExtension_ι_mk]
+    -- The ring of the presentation `A → B` is `A` itself, and the algebra map from `A` to `A/I²`
+    -- is the quotient map by definition.
+    rfl
 
 end ConormalMap
 
@@ -292,23 +209,25 @@ theorem conormalMap_ofConormalMap
     (ofConormalMap h φ).conormalMap h = φ := by
   rw [ofConormalMap, conormalMap_pushout, conormalMap_toSquareZeroExtension, LinearMap.comp_id]
 
-/-- Every square-zero extension `E` of `B` by `M` receives a morphism from the extension built from
-its conormal map, induced by the map `A/I² → E` through which `A → E` factors. -/
-noncomputable def ofConormalMapHom (E : SquareZeroExtension.{max u t} A B M) :
-    ofConormalMap h (E.conormalMap h) ⟶ E :=
-  pushoutDesc E (Ideal.Quotient.liftₐ _ (Algebra.ofId A E.Ring)
-      fun _ hr ↦ E.algebraMap_eq_zero_of_mem_ker_sq hr)
-    (fun x ↦ by
-      obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-      exact (E.π.commutes x).trans rfl)
-    fun m ↦ by
-      obtain ⟨r, hr, rfl⟩ := exists_mk_eq h m
-      exact (E.ι_conormalMap_mk h hr).symm
-
 /-- An extension and the extension built from its conormal map have the same class. -/
 theorem extensionClass_ofConormalMap_conormalMap (E : SquareZeroExtension.{max u t} A B M) :
-    (ofConormalMap h (E.conormalMap h)).extensionClass = E.extensionClass :=
-  extensionClass_eq_extensionClass_iff.2 ⟨ofConormalMapHom h E⟩
+    (ofConormalMap h (E.conormalMap h)).extensionClass = E.extensionClass := by
+  -- The map `A → E` kills `I²`, so it factors through `A/I²`; the factorization induces a
+  -- morphism of extensions out of the pushout.
+  refine extensionClass_eq_extensionClass_iff.2 ⟨pushoutDesc E (Ideal.Quotient.liftₐ _
+    (Algebra.ofId A E.Ring) fun _ hr ↦ E.algebraMap_eq_zero_of_mem_ker_sq hr) (fun x ↦ ?_)
+    fun m ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+    rw [Extension.toSquareZeroExtension_π_mk]
+    -- The ring of the presentation `A → B` is `A` itself, with `B` an algebra over it through
+    -- `A → B`. So `liftₐ` sends the class of `x` to the image of `x` in `E` by definition, which
+    -- `Ideal.Quotient.liftₐ_apply` cannot see through this identification.
+    exact E.π.commutes x
+  · obtain ⟨⟨r : A, hr : r ∈ RingHom.ker (algebraMap A B)⟩, rfl⟩ :=
+      Extension.Cotangent.mk_surjective m
+    rw [Extension.toSquareZeroExtension_ι_mk, ι_conormalMap_mk]
+    -- As above, `liftₐ` sends the class of `r` to the image of `r` in `E` by definition.
+    rfl
 
 end Classification
 
@@ -356,6 +275,7 @@ theorem conormalEquiv_symm_apply
 
 /-- **Naturality in the module.** Under `conormalEquiv`, the map `Exal_A(B, M) → Exal_A(B, N)`
 induced by `g : M → N` is composition with `g`. -/
+@[simp]
 theorem conormalEquiv_map {N : Type t} [AddCommGroup N] [Module B N] (g : M →ₗ[B] N)
     (x : Exal A B M) : conormalEquiv h (Exal.map g x) = g ∘ₗ conormalEquiv h x := by
   obtain ⟨E, rfl⟩ := extensionClass_surjective x

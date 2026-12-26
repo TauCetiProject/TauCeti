@@ -13,8 +13,9 @@ public import TauCeti.RingTheory.Extension.SquareZero.Conormal
 # Square-zero extensions of a quotient and the cotangent complex in degree `-1`
 
 Let `A → B` be a surjective map of commutative rings with kernel `I`, and let `M` be a `B`-module.
-The cotangent complex `L_(B/A)` then has no cohomology in degree zero, and its cohomology in degree
-`-1` is the conormal module `I/I²` (`Algebra.CotangentComplex.homologyNegOneIsoConormal`). Hence
+The cotangent complex `L_(B/A)` then has no cohomology in degree zero
+(`Algebra.CotangentComplex.isLE_neg_one`), and its cohomology in degree `-1` is the conormal
+module `I/I²` (`Algebra.CotangentComplex.homologyNegOneIsoConormal`). Hence
 morphisms in the derived category of `B`-modules from `L_(B/A)` to `M` placed in degree `-1`, that
 is to `M[1]`, are the `B`-linear maps `I/I² → M`:
 `Hom_(D(B))(L_(B/A), M[1]) ≃ Hom_B(I/I², M)`. These in turn classify the square-zero extensions of
@@ -33,7 +34,6 @@ exactly the split extensions to zero.
 
 ## Main results
 
-* `Algebra.CotangentComplex.isLE_neg_one_of_surjective`: `L_(B/A)` lies in degrees `≤ -1`.
 * `Algebra.CotangentComplex.homAddEquivConormal_comp`,
   `Algebra.CotangentComplex.homAddEquivExal_comp`: both bijections are natural in `M`.
 * `Algebra.CotangentComplex.homAddEquivExal_symm_extensionClass_eq_zero_iff`: the morphism
@@ -60,15 +60,6 @@ namespace Algebra.CotangentComplex
 variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
   [HasDerivedCategory.{w} (ModuleCat.{u} B)] (h : Function.Surjective (Algebra.ofId A B))
 
-include h in
-/-- If `A → B` is surjective, the cotangent complex `L_(B/A)` lies in degrees `≤ -1`: it is
-connective and its cohomology in degree zero is `Ω_(B/A) = 0`. -/
-theorem isLE_neg_one_of_surjective : (CotangentComplex A B).IsLE (-1) := by
-  refine (isLE_iff _ _).2 fun n hn ↦ ?_
-  obtain hn | rfl := (Int.add_one_le_iff.2 hn).lt_or_eq
-  · exact isZero_homology_of_pos A B hn
-  · exact isZero_homology_zero_of_surjective A B h
-
 variable (M : Type u) [AddCommGroup M] [Module B M]
 
 /-- **Morphisms from the cotangent complex of a quotient to `M[1]`.** If `A → B` is surjective
@@ -79,13 +70,11 @@ cohomology in degree `-1`, through `H⁻¹(L_(B/A)) ≅ I/I²`
 def homAddEquivConormal :
     (CotangentComplex A B ⟶ (singleFunctor (ModuleCat.{u} B) (-1)).obj (ModuleCat.of B M)) ≃+
       ((Extension.ofSurjective (Algebra.ofId A B) h).Cotangent →ₗ[B] M) :=
-  haveI := isLE_neg_one_of_surjective h
-  (homAddEquivOfIsLE (ModuleCat.of B M)).trans
-    { toFun φ := ((homologyNegOneIsoConormal h).inv ≫ φ).hom
-      invFun g := (homologyNegOneIsoConormal h).hom ≫ ModuleCat.ofHom g
-      left_inv φ := by simp
-      right_inv g := by simp
-      map_add' φ ψ := by simp }
+  haveI : FormallyUnramified A B := .of_surjective (Algebra.ofId A B) h
+  haveI := isLE_neg_one A B
+  ((homAddEquivOfIsLE (ModuleCat.of B M)).trans
+    (Linear.homCongr ℤ (homologyNegOneIsoConormal h) (Iso.refl _)).toAddEquiv).trans
+      ModuleCat.homAddEquiv
 
 variable {M}
 
@@ -96,8 +85,11 @@ lemma homAddEquivConormal_apply
     homAddEquivConormal h M f = ((homologyNegOneIsoConormal h).inv ≫
       (homologyFunctor _ (-1)).map f ≫
         (singleFunctorCompHomologyFunctorIso _ (-1)).hom.app _).hom := by
-  have := isLE_neg_one_of_surjective h
-  exact congrArg (fun φ ↦ ((homologyNegOneIsoConormal h).inv ≫ φ).hom) (homAddEquivOfIsLE_apply f)
+  have : FormallyUnramified A B := .of_surjective (Algebra.ofId A B) h
+  have := isLE_neg_one A B
+  rw [homAddEquivConormal, AddEquiv.trans_apply, AddEquiv.trans_apply, homAddEquivOfIsLE_apply,
+    ModuleCat.homAddEquiv_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
+    Linear.homCongr_apply, Iso.refl_hom, Category.comp_id]
 
 /-- **Naturality in the module.** Composing a morphism `L_(B/A) ⟶ M[1]` with the morphism induced
 by a `B`-linear map `g : M → N` composes the corresponding map `I/I² → M` with `g`. -/
@@ -106,7 +98,8 @@ lemma homAddEquivConormal_comp {N : Type u} [AddCommGroup N] [Module B N]
     (g : M →ₗ[B] N) :
     homAddEquivConormal h N (f ≫ (singleFunctor _ (-1)).map (ModuleCat.ofHom g)) =
       g ∘ₗ homAddEquivConormal h M f := by
-  have := isLE_neg_one_of_surjective h
+  have : FormallyUnramified A B := .of_surjective (Algebra.ofId A B) h
+  have := isLE_neg_one A B
   rw [homAddEquivConormal_apply, homAddEquivConormal_apply, ← homAddEquivOfIsLE_apply,
     ← homAddEquivOfIsLE_apply, homAddEquivOfIsLE_comp, ← Category.assoc, ModuleCat.hom_comp,
     ModuleCat.hom_ofHom]

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Extension.Basic
 public import TauCeti.RingTheory.Extension.SquareZero.Basic
 public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 
@@ -16,11 +17,17 @@ a regular element `ξ` and an element `τ : R` with `IsUnit (θ τ)`, multiplica
 `AlgHom.kerSquareMul` identifies `B` with the kernel of `θ.kerSquareLift : R ⧸ (ker θ)² →ₐ[A] B`,
 assembling `R ⧸ (ker θ)²` into a `TauCeti.SquareZeroExtension A B B`.
 
+More generally, for any extension `0 → I → P → B → 0` of `B` over `A`, the quotient `P/I²` is a
+square-zero extension of `B` by the conormal module `I/I²`.
+
 ## Main definitions and results
 
 * `TauCeti.SquareZeroExtension.ofPrincipalKer`, `ofPrincipalKer_π`, `ofPrincipalKer_ι_apply`: the
   `SquareZeroExtension A B B` on `R ⧸ (ker θ)²` for a surjective `θ` with principal regular kernel
   `Ideal.span {ξ}` and `IsUnit (θ τ)`.
+* `Algebra.Extension.toSquareZeroExtension`, `toSquareZeroExtension_π_mk`,
+  `toSquareZeroExtension_ι_mk`: for an extension `0 → I → P → B → 0`, the infinitesimal extension
+  `0 → I/I² → P/I² → B → 0` as a square-zero extension of `B` by `I/I²`.
 
 ## Provenance
 
@@ -81,3 +88,69 @@ theorem ofPrincipalKer_ι_apply (x : R) :
 end Principal
 
 end TauCeti.SquareZeroExtension
+
+namespace Algebra.Extension
+
+variable {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B] (P : Extension.{w} A B)
+
+/-- The projection `P/I² → B` of the infinitesimal extension sends the class of `z ∈ P` to its
+image in `B`. -/
+private theorem infinitesimal_algebraMap_mk (z : P.Ring) :
+    algebraMap P.infinitesimal.Ring B (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
+  -- The algebra structure of `P/I²` over `B` is the one induced from `P`.
+  (rfl)
+
+/-- The inclusion `I/I² → P/I²` sends the class of `z ∈ I` to the class of `z`. -/
+private theorem cotangentToQuotientSquare_cotangentEquivCotangentKer_mk (z : P.ker) :
+    P.ker.cotangentToQuotientSquare (P.cotangentEquivCotangentKer (Cotangent.mk z)) =
+      Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) := by
+  rw [cotangentEquivCotangentKer_apply, Cotangent.val_mk, Ideal.toCotangent_to_quotient_square,
+    Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
+
+/-- For an extension `0 → I → P → B → 0` of `B` over `A`, the infinitesimal extension
+`0 → I/I² → P/I² → B → 0` (Mathlib's `Algebra.Extension.infinitesimal`) as a square-zero extension
+of `B` by the conormal module `I/I²`. -/
+-- The body is exposed so that the ring of the extension is known to be `P/I²`.
+@[expose] def toSquareZeroExtension : TauCeti.SquareZeroExtension.{w} A B P.Cotangent where
+  Ring := P.infinitesimal.Ring
+  π := IsScalarTower.toAlgHom A P.infinitesimal.Ring B
+  π_surjective := P.infinitesimal.algebraMap_surjective
+  ι := (P.ker.cotangentToQuotientSquare ∘ₗ P.cotangentEquivCotangentKer.toLinearMap).toAddMonoidHom
+  ι_injective := P.ker.cotangentToQuotientSquare_injective.comp
+    P.cotangentEquivCotangentKer.injective
+  exact z := by
+    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
+    rw [IsScalarTower.coe_toAlgHom', infinitesimal_algebraMap_mk, ← RingHom.mem_ker]
+    refine ⟨fun hz ↦ ⟨Cotangent.mk ⟨z, hz⟩, ?_⟩, ?_⟩
+    · exact cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P ⟨z, hz⟩
+    rintro ⟨y, hy⟩
+    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
+    -- `P.infinitesimal.Ring` is `P/I²` by definition, so `hy` is an equation in `P/I²`.
+    have hy : Ideal.Quotient.mk (P.ker ^ 2) (y : P.Ring) = Ideal.Quotient.mk (P.ker ^ 2) z :=
+      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P y).symm.trans hy
+    rw [Ideal.Quotient.eq] at hy
+    simpa using P.ker.sub_mem y.property (Ideal.pow_le_self two_ne_zero hy)
+  mul_ι z y := by
+    obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective z
+    obtain ⟨y, rfl⟩ := Cotangent.mk_surjective y
+    rw [IsScalarTower.coe_toAlgHom', infinitesimal_algebraMap_mk, algebraMap_smul, ← map_smul]
+    -- `P.infinitesimal.Ring` is `P/I²` by definition, and `z • y` is `z * y` as an element of `P`.
+    refine (congrArg (Ideal.Quotient.mk (P.ker ^ 2) z * ·)
+      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P y)).trans ?_
+    exact (map_mul _ z y).symm.trans
+      (cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P (z • y)).symm
+
+/-- The projection of `toSquareZeroExtension` sends the class of `z ∈ P` to its image in `B`. -/
+@[simp]
+theorem toSquareZeroExtension_π_mk (z : P.Ring) :
+    P.toSquareZeroExtension.π (Ideal.Quotient.mk (P.ker ^ 2) z) = algebraMap P.Ring B z :=
+  infinitesimal_algebraMap_mk P z
+
+/-- The kernel inclusion of `toSquareZeroExtension` sends the class of `z ∈ I` to the class of `z`
+in `P/I²`. -/
+@[simp]
+theorem toSquareZeroExtension_ι_mk (z : P.ker) :
+    P.toSquareZeroExtension.ι (Cotangent.mk z) = Ideal.Quotient.mk (P.ker ^ 2) (z : P.Ring) :=
+  cotangentToQuotientSquare_cotangentEquivCotangentKer_mk P z
+
+end Algebra.Extension
