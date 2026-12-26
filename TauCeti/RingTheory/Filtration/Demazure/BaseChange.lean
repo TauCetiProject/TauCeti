@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Filtration.Demazure
 import Mathlib.RingTheory.Ideal.Over
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Filtration.BaseChange
@@ -84,6 +85,9 @@ are the filtrations of type `μ - 1` on `A' ⊗[A] x.comapMkQ`
 * `Ideal.DemazureFiltration.map_id`, `Ideal.DemazureFiltration.map_comp`,
   `Ideal.DemazureFiltration.map_baseChange`, `Ideal.DemazureFiltration.congr_lid_baseChange`:
   functoriality of base change.
+* `Ideal.DemazureFiltration.map_congr`, `Ideal.DemazureFiltration.congr_cancelBaseChange_map`: base
+  change along `φ` commutes with transport along linear equivalences, and with the identification of
+  filtrations of `B ⊗[A'] (A' ⊗[A] M)` and of `B ⊗[A] M`.
 * `Ideal.DemazureFiltration.reductionEquiv_toGrassmannian_baseChange`: base change commutes with
   `Ideal.DemazureFiltration.toGrassmannian`.
 * `Ideal.DemazureFiltration.map_fiberBaseChangeEquiv_N`: `fiberBaseChangeEquiv` shifts the steps by
@@ -197,6 +201,23 @@ theorem map_N (i : ℕ) :
     AlgHom.ext fun x ↦ congr($(RingHom.algebraMap_toAlgebra φ.toRingHom) x)
   simp only [map, congr_N, baseChange_N, Submodule.map_cancelBaseChange_baseChange, hφ]
 
+variable {φ hB G} in
+/-- Base change along `φ` maps each step into the corresponding step. -/
+theorem rTensor_mem_map_N {i : ℕ} {x : A' ⊗[A] M} (hx : x ∈ G.N i) :
+    φ.toLinearMap.rTensor M x ∈ (G.map φ hB).N i := by
+  rw [map_N]
+  exact Submodule.subset_span (Set.mem_image_of_mem _ hx)
+
+/-- Base change along `φ : A' → B` is compatible with transport along linear equivalences `e` over
+`A'` and `e'` over `B` that `φ` intertwines. -/
+theorem map_congr {M' : Type*} [AddCommGroup M'] [Module A M'] (e : A' ⊗[A] M ≃ₗ[A'] A' ⊗[A] M')
+    (e' : B ⊗[A] M ≃ₗ[B] B ⊗[A] M')
+    (h : ∀ x, φ.toLinearMap.rTensor M' (e x) = e' (φ.toLinearMap.rTensor M x)) :
+    (congr rfl e G).map φ hB = congr rfl e' (G.map φ hB) := by
+  ext1 i
+  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  exact congrArg _ (Set.image_congr fun x _ ↦ h x)
+
 /-- If `B` is an algebra over `A'`, the steps of the base change of `G` along `A' → B` are the base
 changes of the steps, read in `B ⊗[A] M`. -/
 theorem map_cancelBaseChange_baseChange_N [Algebra A' B] [IsScalarTower A A' B] (i : ℕ) :
@@ -224,6 +245,22 @@ theorem map_baseChange (hA' : Injective (I.subtype.lTensor A')) :
     simp only [map_N, baseChange_N, Submodule.baseChange_eq_span, Submodule.map_coe,
       Submodule.span_rTensor_image_span, ← Set.image_comp]
     exact congrArg _ (Set.image_congr fun x _ ↦ by simp)
+
+/-- For a tower `A → A' → B`, filtrations of `B ⊗[A'] (A' ⊗[A] M)` and of `B ⊗[A] M` are identified
+compatibly with base change along maps `B → C` of `A'`-algebras. -/
+theorem congr_cancelBaseChange_map {I' : Ideal A'} [Algebra A' B] [IsScalarTower A A' B]
+    [Algebra A' C] [IsScalarTower A A' C] (h : I'.map (algebraMap A' B) = I.map (algebraMap A B))
+    (h' : I'.map (algebraMap A' C) = I.map (algebraMap A C))
+    (hC : Injective (I'.subtype.lTensor C)) (hC' : Injective (I.subtype.lTensor C))
+    (ψ : B →ₐ[A'] C)
+    (G : (I'.map (algebraMap A' B)).DemazureFiltration μ (B ⊗[A'] (A' ⊗[A] M))) :
+    congr h' (AlgebraTensorModule.cancelBaseChange A A' C C M) (map (M := A' ⊗[A] M) ψ hC G) =
+      (congr h (AlgebraTensorModule.cancelBaseChange A A' B B M) G).map
+        (ψ.restrictScalars A) hC' := by
+  ext1 i
+  simp only [map_N, congr_N, Submodule.map_span, Submodule.map_coe, Set.image_image]
+  exact congrArg _ (Set.image_congr fun z _ ↦
+    AlgebraTensorModule.cancelBaseChange_rTensor ψ.toLinearMap z)
 
 end Map
 
