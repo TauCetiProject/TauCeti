@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Demazure.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 
+import TauCeti.Algebra.Subalgebra.Center.Generators
 import TauCeti.RingTheory.MvPolynomial.OrderedEval
 
 /-!
@@ -134,15 +135,11 @@ theorem commute_s_polynomialMap (i : Fin (n - 1)) {f : MvPolynomial (Fin n) k}
 /-- **Symmetric polynomials are central** in the degenerate affine Hecke algebra. -/
 theorem polynomialMap_mem_center {f : MvPolynomial (Fin n) k} (hf : f.IsSymmetric) :
     polynomialMap k n f ∈ Subalgebra.center k (DegenerateAffineHeckeAlgebra k n) := by
-  rw [Subalgebra.mem_center_iff]
-  intro z
-  have hz : z ∈ Algebra.adjoin k (Set.range (s (k := k) (n := n)) ∪ Set.range x) := by
-    rw [adjoin_range_s_union_range_x]
-    exact Algebra.mem_top
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm.eq
+  refine (Subalgebra.mem_center_iff_forall_commute_of_adjoin_eq_top
+    adjoin_range_s_union_range_x).2 ?_
   rintro _ (⟨i, rfl⟩ | ⟨r, rfl⟩)
-  · exact (commute_s_polynomialMap i (hf _)).symm
-  · simpa using (Commute.all f (X r)).map (polynomialMap k n)
+  · exact commute_s_polynomialMap i (hf _)
+  · simpa using (Commute.all (X r) f).map (polynomialMap k n)
 
 end PolynomialMap
 
