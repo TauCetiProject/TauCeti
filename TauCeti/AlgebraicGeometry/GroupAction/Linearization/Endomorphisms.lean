@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupAction.Invariants
 public import TauCeti.AlgebraicGeometry.GroupAction.Linearization
-public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
-import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 
 /-!
