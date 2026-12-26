@@ -152,10 +152,8 @@ the structure sheaf. -/
 theorem isSectionLift_appTop (f : X' ⟶ X) :
     f.IsSectionLift (𝟙_ X.Modules) (𝟙_ X'.Modules) f.appTop := by
   refine isSectionLift_iff.2 ⟨Scheme.Modules.pullbackObjUnitIso f, fun r ↦ ?_⟩
-  have h := pullbackObjUnitIso_hom_app_pullbackSections_ε f ⊤ r
-  simp only [Scheme.Modules.sectionsFunctor_ε] at h
-  rw [pullbackSectionsLE_top]
-  exact h.symm
+  exact ((f.pullbackObjUnitIso_hom_app_pullbackSectionsLE ⊤ ⊤ f.preimage_top.ge r).trans
+    (congrArg (fun ψ : Γ(X, ⊤) ⟶ Γ(X', ⊤) ↦ ψ r) f.appLE_eq_app)).symm
 
 namespace IsSectionLift
 

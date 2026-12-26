@@ -1,0 +1,309 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.InvariantDifferential
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
+
+/-!
+# Weakly holomorphic forms on a moduli problem of elliptic curves
+
+Let `R` be a commutative ring and `𝒫` a moduli problem over the category `Ell/R` of elliptic curves
+over `R`-schemes. Following Deligne–Serre and Katz, a modular form of weight `k` is a rule `F` which
+assigns to every elliptic curve `E/S` over an `R`-scheme `S` with a level structure `α ∈ 𝒫(E/S)` a
+section `F(E/S, α)` of `ω_{E/S}^{⊗k}` over `S`, compatibly with isomorphisms and base change. The
+`R`-module of these rules is `𝒫.weaklyHolomorphicForms k`. The forms are called weakly holomorphic
+because nothing is required at the cusps: conditions on the expansions at Tate curves single out
+holomorphic modular forms and cusp forms.
+
+Suppose that `𝒫` is represented by an elliptic curve `U = (𝓔/Y)`, for example the universal elliptic
+curve over a fine modular curve. Evaluating a rule on `𝓔/Y` with its universal level structure gives
+a section of `ω_{𝓔/Y}^{⊗k}` over `Y`. Conversely a section over `Y` pulls back along the classifying
+arrow of every `(E/S, α)`. These two maps are inverse to each other, so
+`𝒫.weaklyHolomorphicForms k ≃ₗ[R] Γ(Y, ω_{𝓔/Y}^{⊗k})` (`universalEquiv`).
+
+This isomorphism is compatible with morphisms of moduli problems and with extension of scalars. For
+a ring homomorphism `φ : R →+* R'`, a rule over `R` restricts to a rule on elliptic curves over
+`R'`-schemes (`baseChange`). If the restricted problem is represented by `𝓔'/Y'`, the section over
+`Y'` attached to the restricted rule is the pullback of the section over `Y` attached to the
+original one, along the classifying arrow of the universal level structure on `𝓔'/Y'`
+(`universalEquiv_baseChange`).
+
+If `η` is an invariant differential on `E/S` which vanishes nowhere, then `F(E/S, α) = c • η^k` for
+a unique function `c` on `S`, the coefficient `F(E/S, η, α)` of Katz. It commutes with base change,
+and replacing `η` by `u • η` for a unit `u` multiplies it by `u⁻ᵏ` (`coefficient_units_smul`).
+
+## Main definitions
+
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms P k`: the `R`-module of rules of
+  weight `k` on the moduli problem `P`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.comap`: the action of morphisms of
+  moduli problems on rules.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.universalEquiv`: rules on a
+  representable problem are the sections of `ω^{⊗k}` over the representing scheme.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.baseChange`: extension of scalars.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.weaklyHolomorphicForms.coefficient`: the coefficient of a
+  rule relative to an invariant differential vanishing nowhere.
+
+## Main results
+
+* `ModuliProblem.weaklyHolomorphicForms.universalEquiv_comap` and
+  `ModuliProblem.weaklyHolomorphicForms.universalEquiv_baseChange`: compatibility of
+  `universalEquiv` with morphisms of moduli problems and with extension of scalars.
+* `ModuliProblem.weaklyHolomorphicForms.coefficient_units_smul` and
+  `ModuliProblem.weaklyHolomorphicForms.coefficient_map`: the coefficient has weight `-k` in the
+  differential and commutes with base change.
+
+## References
+
+* N. M. Katz, *p-adic properties of modular schemes and modular forms*, Modular Functions of One
+  Variable III, Lecture Notes in Mathematics 350, 1973, §§1.1–1.2.
+* P. Deligne and J.-P. Serre, *Formes modulaires de poids 1*, Ann. Sci. École Norm. Sup. (4) 7
+  (1974), §2.1.
+* N. M. Katz and B. Mazur, *Arithmetic Moduli of Elliptic Curves*, Chapter 4.
+-/
+
+public section
+
+open CategoryTheory Opposite AlgebraicGeometry
+
+universe u
+
+namespace TauCeti.AlgebraicGeometry.ModuliProblem
+
+noncomputable section
+
+variable {R : Type u} [CommRing R] {P Q Q' : ModuliProblem (Spec (.of R))} {k : ℕ}
+
+variable (P k) in
+/-- **Weakly holomorphic forms of weight `k` on a moduli problem** `P` over `Ell/R`: the `R`-module
+of rules `F` assigning to every object `X = (E/S)` of `Ell/R` and every level structure `α ∈ P(E/S)`
+a section `F X α` of `ω_{E/S}^{⊗k}` over `S`, such that for every arrow `f : X ⟶ Y` of `Ell/R` the
+value on the pullback of `α` is the pullback of the value on `α`. No condition is imposed at the
+cusps. -/
+def weaklyHolomorphicForms :
+    Submodule R (∀ X : EllObj (Spec (.of R)), P.obj (op X) → Γ(X.differentialPower k, ⊤)) where
+  carrier := {F | ∀ ⦃X Y : EllObj (Spec (.of R))⦄ (f : X ⟶ Y) (α : P.obj (op Y)),
+    F X (P.map f.op α) = f.pullbackDifferentialPower k (F Y α)}
+  add_mem' hF hG X Y f α := by simp [hF f α, hG f α]
+  zero_mem' X Y f α := by simp
+  smul_mem' r F hF X Y f α := (congrArg (r • ·) (hF f α)).trans (map_smul _ r _).symm
+
+namespace weaklyHolomorphicForms
+
+/-- A rule is a weakly holomorphic form when it is compatible with the arrows of `Ell/R`. -/
+theorem mem_iff {F : ∀ X : EllObj (Spec (.of R)), P.obj (op X) → Γ(X.differentialPower k, ⊤)} :
+    F ∈ P.weaklyHolomorphicForms k ↔
+      ∀ ⦃X Y : EllObj (Spec (.of R))⦄ (f : X ⟶ Y) (α : P.obj (op Y)),
+        F X (P.map f.op α) = f.pullbackDifferentialPower k (F Y α) :=
+  Iff.rfl
+
+/-- A form is a function of an elliptic curve and a level structure on it. -/
+instance : CoeFun (P.weaklyHolomorphicForms k)
+    fun _ ↦ ∀ X : EllObj (Spec (.of R)), P.obj (op X) → Γ(X.differentialPower k, ⊤) :=
+  ⟨Subtype.val⟩
+
+/-- Two forms are equal when they have the same values. -/
+@[ext]
+theorem ext {F G : P.weaklyHolomorphicForms k} (h : ∀ X α, F X α = G X α) : F = G :=
+  Subtype.ext (funext₂ h)
+
+/-- The value of a form on a pulled-back level structure is the pullback of its value. -/
+theorem apply_map (F : P.weaklyHolomorphicForms k) {X Y : EllObj (Spec (.of R))} (f : X ⟶ Y)
+    (α : P.obj (op Y)) : F X (P.map f.op α) = f.pullbackDifferentialPower k (F Y α) :=
+  F.property f α
+
+/-! ### Morphisms of moduli problems -/
+
+/-- A morphism `ψ : P ⟶ Q` of moduli problems turns a form `F` on `Q` into the form
+`(E/S, α) ↦ F(E/S, ψ α)` on `P`. -/
+def comap (ψ : P ⟶ Q) : Q.weaklyHolomorphicForms k →ₗ[R] P.weaklyHolomorphicForms k where
+  toFun F := ⟨fun X α ↦ F X (ψ.app (op X) α), fun X Y f α ↦ by
+    rw [← apply_map, ← NatTrans.naturality_apply]⟩
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+
+@[simp]
+theorem comap_apply (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R)))
+    (α : P.obj (op X)) : (comap ψ F) X α = F X (ψ.app (op X) α) :=
+  (rfl)
+
+@[simp]
+theorem comap_id : comap (k := k) (𝟙 P) = LinearMap.id :=
+  (rfl)
+
+theorem comap_comp (ψ : P ⟶ Q) (χ : Q ⟶ Q') :
+    comap (k := k) (ψ ≫ χ) = comap ψ ∘ₗ comap χ :=
+  (rfl)
+
+/-- Isomorphic moduli problems have the same forms. -/
+def congr (e : P ≅ Q) : P.weaklyHolomorphicForms k ≃ₗ[R] Q.weaklyHolomorphicForms k :=
+  LinearEquiv.ofLinearMap (comap e.inv) (comap e.hom)
+    (by rw [← comap_comp, e.inv_hom_id, comap_id]) (by rw [← comap_comp, e.hom_inv_id, comap_id])
+
+@[simp]
+theorem congr_apply (e : P ≅ Q) (F : P.weaklyHolomorphicForms k) : congr e F = comap e.inv F :=
+  (rfl)
+
+@[simp]
+theorem congr_symm_apply (e : P ≅ Q) (F : Q.weaklyHolomorphicForms k) :
+    (congr e).symm F = comap e.hom F :=
+  (rfl)
+
+/-! ### Forms on a representable moduli problem -/
+
+variable {U : EllObj (Spec (.of R))}
+
+/-- Let `U` represent `P`. A section `s` of `ω^{⊗k}` over the base of `U` defines a form on `P`: its
+value on `(E/S, α)` is the pullback of `s` along the arrow `(E/S) ⟶ U` classifying `α`. -/
+def ofSection (h : P.RepresentableBy U) (s : Γ(U.differentialPower k, ⊤)) :
+    P.weaklyHolomorphicForms k :=
+  ⟨fun _ α ↦ (h.homEquiv.symm α).pullbackDifferentialPower k s, fun X Y f α ↦ by
+    beta_reduce
+    rw [← h.comp_homEquiv_symm, EllObj.Hom.pullbackDifferentialPower_comp, LinearMap.comp_apply]⟩
+
+@[simp]
+theorem ofSection_apply (h : P.RepresentableBy U) (s : Γ(U.differentialPower k, ⊤))
+    (X : EllObj (Spec (.of R))) (α : P.obj (op X)) :
+    (ofSection h s) X α = (h.homEquiv.symm α).pullbackDifferentialPower k s :=
+  (rfl)
+
+variable (k) in
+/-- **Forms on a representable moduli problem are sections over the representing scheme.** Let
+`U = (𝓔/Y)` represent `P`. Evaluation on `𝓔/Y` with its universal level structure is an `R`-linear
+isomorphism from the forms of weight `k` on `P` to `Γ(Y, ω_{𝓔/Y}^{⊗k})`. Its inverse pulls a
+section back along classifying arrows (`ofSection`). -/
+def universalEquiv (h : P.RepresentableBy U) :
+    P.weaklyHolomorphicForms k ≃ₗ[R] Γ(U.differentialPower k, ⊤) where
+  toFun F := F U (h.homEquiv (𝟙 U))
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  invFun := ofSection h
+  left_inv F := ext fun X α ↦ by
+    rw [ofSection_apply, ← apply_map, ← h.homEquiv_eq, Equiv.apply_symm_apply]
+  right_inv s := by simp
+
+theorem universalEquiv_apply (h : P.RepresentableBy U) (F : P.weaklyHolomorphicForms k) :
+    universalEquiv k h F = F U (h.homEquiv (𝟙 U)) :=
+  (rfl)
+
+@[simp]
+theorem universalEquiv_symm_apply (h : P.RepresentableBy U) (s : Γ(U.differentialPower k, ⊤)) :
+    (universalEquiv k h).symm s = ofSection h s :=
+  (rfl)
+
+/-- The value of a form on the level structure classified by an arrow `f` to the representing object
+is the pullback along `f` of the section attached to the form. -/
+theorem apply_homEquiv (h : P.RepresentableBy U) (F : P.weaklyHolomorphicForms k)
+    {X : EllObj (Spec (.of R))} (f : X ⟶ U) :
+    F X (h.homEquiv f) = f.pullbackDifferentialPower k (universalEquiv k h F) := by
+  rw [h.homEquiv_eq, apply_map, universalEquiv_apply]
+
+/-- The value of a form on `(E/S, α)` is the pullback, along the arrow classifying `α`, of the
+section attached to the form. -/
+theorem apply_eq_pullbackDifferentialPower (h : P.RepresentableBy U)
+    (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R))) (α : P.obj (op X)) :
+    F X α = (h.homEquiv.symm α).pullbackDifferentialPower k (universalEquiv k h F) := by
+  rw [← apply_homEquiv, Equiv.apply_symm_apply]
+
+/-- **Naturality in the moduli problem.** Let `U` and `V` represent `P` and `Q`, and let
+`ψ : P ⟶ Q`. The section attached to `comap ψ F` is the pullback of the section attached to `F`
+along the arrow `U ⟶ V` induced by `ψ`. For `ψ = 𝟙 P` this compares two objects representing `P`. -/
+theorem universalEquiv_comap {V : EllObj (Spec (.of R))} (h : P.RepresentableBy U)
+    (h' : Q.RepresentableBy V) (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) :
+    universalEquiv k h (comap ψ F) =
+      (h'.homEquiv.symm (ψ.app (op U) (h.homEquiv (𝟙 U)))).pullbackDifferentialPower k
+        (universalEquiv k h' F) := by
+  rw [universalEquiv_apply, comap_apply, apply_eq_pullbackDifferentialPower h' F]
+
+/-! ### Extension of scalars -/
+
+section BaseChange
+
+variable {R' : Type u} [CommRing R'] (φ : R →+* R')
+
+/-- **Extension of scalars.** For `φ : R →+* R'`, a form over `R` restricts to a form on elliptic
+curves over `R'`-schemes, regarded as `R`-schemes through `φ`. -/
+def baseChange : P.weaklyHolomorphicForms k →ₛₗ[φ]
+    (P.restrict (Spec.map (CommRingCat.ofHom φ))).weaklyHolomorphicForms k where
+  toFun F := ⟨fun X α ↦ EllObj.mapDifferentialPowerSections φ X k (F ((EllObj.map _).obj X) α),
+    fun X _ f α ↦ (congrArg (EllObj.mapDifferentialPowerSections φ X k)
+      (F.property ((EllObj.map (Spec.map (CommRingCat.ofHom φ))).map f) α)).trans
+        (EllObj.mapDifferentialPowerSections_pullbackDifferentialPower φ f _)⟩
+  map_add' _ _ := ext fun X _ ↦ map_add (EllObj.mapDifferentialPowerSections φ X k) _ _
+  map_smul' r _ := ext fun X _ ↦ map_smulₛₗ (EllObj.mapDifferentialPowerSections φ X k) r _
+
+@[simp]
+theorem baseChange_apply (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of R')))
+    (α : (P.restrict (Spec.map (CommRingCat.ofHom φ))).obj (op X)) :
+    (baseChange φ F) X α =
+      EllObj.mapDifferentialPowerSections φ X k (F ((EllObj.map _).obj X) α) :=
+  (rfl)
+
+/-- **Compatibility with extension of scalars.** Let `U` represent `P` over `R` and let `U'`
+represent its restriction to `R'`, for example the base change of `U` to `R'`. The section
+attached to the extension of scalars of `F` is the pullback of the section attached to `F` along the
+arrow `U' ⟶ U` of `Ell/R` classifying the universal level structure of `U'`. -/
+theorem universalEquiv_baseChange {U' : EllObj (Spec (.of R'))} (h : P.RepresentableBy U)
+    (h' : (P.restrict (Spec.map (CommRingCat.ofHom φ))).RepresentableBy U')
+    (F : P.weaklyHolomorphicForms k) :
+    universalEquiv k h' (baseChange φ F) =
+      EllObj.mapDifferentialPowerSections φ U' k
+        ((h.homEquiv.symm (h'.homEquiv (𝟙 U'))).pullbackDifferentialPower k
+          (universalEquiv k h F)) := by
+  rw [universalEquiv_apply, baseChange_apply, apply_eq_pullbackDifferentialPower h F]
+
+end BaseChange
+
+/-! ### The coefficient relative to a differential -/
+
+section Coefficient
+
+variable (F : P.weaklyHolomorphicForms k) {X Y : EllObj (Spec (.of R))} (α : P.obj (op Y))
+  {η : Γ(Y.curve.invariantDifferentialLine.obj, ⊤)}
+  (hη : Y.curve.invariantDifferentialLine.obj.nonvanishingLocus η = ⊤)
+
+/-- The **coefficient** `F(E/S, η, α)` of a form of weight `k` relative to an invariant differential
+`η` of `E/S` which vanishes nowhere: the function `c` on `S` with `F(E/S, α) = c • η^k`. -/
+def coefficient : Γ(Y.base, ⊤) :=
+  (Scheme.Modules.smulTensorPowSectionEquiv hη k).symm (F Y α)
+
+/-- The coefficient `c` is characterised by `F(E/S, α) = c • η^k`. -/
+theorem coefficient_eq_iff {c : Γ(Y.base, ⊤)} :
+    coefficient F α hη = c ↔ F Y α = c • Scheme.Modules.tensorPowSection η k := by
+  rw [coefficient, LinearEquiv.symm_apply_eq, Scheme.Modules.smulTensorPowSectionEquiv_apply]
+
+/-- The value of a form is its coefficient times `η^k`. -/
+@[simp]
+theorem coefficient_smul_tensorPowSection :
+    coefficient F α hη • Scheme.Modules.tensorPowSection η k = F Y α :=
+  ((coefficient_eq_iff F α hη).mp rfl).symm
+
+/-- **The weight of the coefficient.** Multiplying the differential `η` by a unit `u` multiplies the
+coefficient of a form of weight `k` by `u⁻ᵏ`. -/
+theorem coefficient_units_smul (u : Γ(Y.base, ⊤)ˣ) :
+    coefficient F α ((Scheme.Modules.nonvanishingLocus_units_smul u η).trans hη) =
+      ((u⁻¹ ^ k : Γ(Y.base, ⊤)ˣ) : Γ(Y.base, ⊤)) * coefficient F α hη := by
+  rw [coefficient_eq_iff, Scheme.Modules.tensorPowSection_smul, smul_smul, mul_right_comm,
+    ← Units.val_pow_eq_pow_val, ← Units.val_mul, ← mul_pow, inv_mul_cancel, one_pow, Units.val_one,
+    one_mul, coefficient_smul_tensorPowSection]
+
+/-- **The coefficient commutes with base change**: the coefficient on the pullback of `(E/S, α)`
+relative to the pullback of `η` is the pullback of the coefficient. -/
+theorem coefficient_map (f : X ⟶ Y) :
+    coefficient F (P.map f.op α) ((f.nonvanishingLocus_pullbackDifferential η).trans
+        (congrArg (f.base ⁻¹ᵁ ·) hη)) =
+      f.base.appTop (coefficient F α hη) := by
+  rw [coefficient_eq_iff, ← EllObj.Hom.pullbackDifferentialPower_tensorPowSection,
+    ← EllObj.Hom.pullbackDifferentialPower_smul, coefficient_smul_tensorPowSection, apply_map]
+
+end Coefficient
+
+end weaklyHolomorphicForms
+
+end
+
+end TauCeti.AlgebraicGeometry.ModuliProblem

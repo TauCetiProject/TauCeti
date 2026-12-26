@@ -78,6 +78,8 @@ of sections.
   commutes with restriction.
 * `AlgebraicGeometry.Scheme.Modules.bijective_smul_tensorPowSection`: if `e` is a basis of `L`
   over `U`, then `eⁿ` is a basis of `Lⁿ` over `U`.
+* `AlgebraicGeometry.Scheme.Modules.tensorPowMap_app_tensorPowSection`: the `n`-th tensor power of a
+  morphism `φ` sends `eⁿ` to `(φ e)ⁿ`.
 * `AlgebraicGeometry.Scheme.Modules.tmulRight_tensorPowSection_add`: tensoring `t ⊗ eᵐ` with `eⁿ`
   gives `t ⊗ eⁿ⁺ᵐ` under the associator and the block decomposition `Lᵐ ⊗ Lⁿ ≅ Lⁿ⁺ᵐ`.
 * `AlgebraicGeometry.Scheme.Modules.mulTensorPowSections_smul_tensorPowSection`: in a frame `e`,
@@ -613,6 +615,20 @@ theorem map_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : �
     (tensorPow L n).presheaf.map i.op (tensorPowSection e n) =
       tensorPowSection (L.presheaf.map i.op e) n := by
   simpa only [tensorPowProdSection_const] using map_tensorPowProdSection i fun _ : Fin n ↦ e
+
+/-- The tensor powers of a morphism `φ : L ⟶ M` send `eⁿ` to `(φ e)ⁿ`. -/
+@[simp]
+theorem tensorPowMap_app_tensorPowSection {M : X.Modules} (φ : L ⟶ M) {U : X.Opens} (e : Γ(L, U))
+    (n : ℕ) : (tensorPowMap φ n).app U (tensorPowSection e n) = tensorPowSection (φ.app U e) n := by
+  induction n with
+  | zero =>
+    rw [tensorPowMap_zero, tensorPowSection_zero, tensorPowSection_zero]
+    -- The component of the identity of `𝒪_X` is the identity of `Γ(X, U)`.
+    rfl
+  | succ n ih =>
+    rw [tensorPowMap_succ, tensorPowSection_succ, tensorPowSection_succ, ← ih]
+    -- `tensorPow L (n + 1)` is `L ⊗ tensorPow L n` by definition.
+    exact tensorHom_app_tmulRight (F := L) φ (tensorPowMap φ n) _ e
 
 /-- Tensoring with `eⁿ` commutes with restriction. -/
 theorem map_tmulRight_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ)
