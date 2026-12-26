@@ -29,6 +29,8 @@ The correction belongs to the Krylov space of the initial residual. Thus the con
 gradient iterate, which minimizes the energy norm of the error over the same affine space,
 inherits the Chebyshev bound. `Matrix.IsCGIterate.energyNorm_sub_le` gives the resulting
 geometric estimate, including the case of a single eigenvalue.
+`Matrix.IsCGIterate.energyNorm_sub_le_of_outliers` gives a bound for clustered spectra
+by removing a finite set of exceptional eigenvalues before applying the interval estimate.
 
 ## References
 
@@ -154,5 +156,70 @@ theorem IsCGIterate.energyNorm_sub_le (hA : A.IsHermitian) (hα : 0 < α)
     rw [Set.ncard_singleton] at hcard
     have heq := hx.eq_of_ncard_range_eigenvalues_le hpos (hcard.trans (Nat.succ_pos k))
     simp [heq, div_self hα.ne']
+
+/-- A real polynomial of degree at most `k` with value one at zero bounds the relative
+energy error of conjugate gradients by its largest absolute value on the spectrum. -/
+theorem IsCGIterate.energyNorm_sub_le_of_abs_eval_le (hA : A.PosDef) {b x₀ x : ι → 𝕜}
+    {k : ℕ} (hx : IsCGIterate A b x₀ k x) {p : ℝ[X]} (hp : p.natDegree ≤ k)
+    (hp0 : p.eval 0 = 1) {M : ℝ} (hM : ∀ i, |p.eval (hA.isHermitian.eigenvalues i)| ≤ M) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤ M * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
+  have hp' : (p.map (algebraMap ℝ 𝕜)).natDegree ≤ k := natDegree_map_le.trans hp
+  refine (hx.energyNorm_le_energyNorm_aeval_mulVec hA.isUnit hp'
+    (by rw [eval_zero_map, hp0, map_one])).trans ?_
+  rw [aeval_map_algebraMap, energyNorm_def, energyNorm_def]
+  exact hA.posSemidef.sqrt_re_star_dotProduct_mulVec_aeval_mulVec_le _
+    fun _ ht ↦ hA.isHermitian.support_vectorSpectralMeasure_subset
+      (s := {t | |p.eval t| ≤ M}) hM _ ht
+
+/-- **Conjugate gradients with outlying eigenvalues.** If the eigenvalues outside
+`[a, c]` belong to `O`, spending one degree on each point of `O` leaves a Chebyshev
+bound on the smaller interval. The points need not be eigenvalues or even positive. -/
+theorem IsCGIterate.energyNorm_sub_le_of_outliers (hA : A.PosDef) {a c : ℝ}
+    (ha : 0 < a) (hac : a ≤ c) (O : Finset ℝ)
+    (hspec : ∀ i, hA.isHermitian.eigenvalues i ∈ Set.Icc a c ∨ hA.isHermitian.eigenvalues i ∈ O)
+    {b x₀ x : ι → 𝕜} {k : ℕ} (hx : IsCGIterate A b x₀ k x) (hk : O.card ≤ k) :
+    energyNorm A (x - A⁻¹ *ᵥ b) ≤
+      2 * (∏ t ∈ O, max |1 - a / t| |1 - c / t|) *
+        ((√(c / a) - 1) / (√(c / a) + 1)) ^ (k - O.card) * energyNorm A (x₀ - A⁻¹ *ᵥ b) := by
+  let F (t : ℝ) : ℝ[X] := 1 - X * C t⁻¹
+  have hd (t : ℝ) : (F t).natDegree ≤ 1 :=
+    (natDegree_sub_le ..).trans (max_le (by simp) ((natDegree_mul_C_le ..).trans (by simp)))
+  let m := k - O.card
+  obtain ⟨p, hp, hp0, hbound⟩ : ∃ p : ℝ[X], p.natDegree ≤ m ∧ p.eval 0 = 1 ∧
+      ∀ u ∈ Set.Icc a c, |p.eval u| ≤ 2 * ((√(c / a) - 1) / (√(c / a) + 1)) ^ m := by
+    rcases hac.lt_or_eq with h | rfl
+    · obtain ⟨hd', h0, hb⟩ := chebyshevResidual_spec ha.le h m
+      exact ⟨_, hd', h0, fun u hu ↦ (hb u hu).trans (inv_eval_T_le_two_mul_pow ha h m)⟩
+    refine ⟨F a ^ m, natDegree_pow_le.trans (by simpa using Nat.mul_le_mul_left m (hd a)),
+      by simp [F], ?_⟩
+    intro u hu
+    rw [hu.2.antisymm hu.1]
+    simp [F, ha.ne', two_mul]
+  have hprod : (∏ t ∈ O, F t).natDegree ≤ O.card := by
+    refine (natDegree_prod_le ..).trans ?_
+    simpa using O.sum_le_card_nsmul (fun t ↦ (F t).natDegree) 1 (fun t _ ↦ hd t)
+  have hdeg : ((∏ t ∈ O, F t) * p).natDegree ≤ k :=
+    natDegree_mul_le.trans ((Nat.add_le_add hprod hp).trans_eq (Nat.add_sub_of_le hk))
+  refine hx.energyNorm_sub_le_of_abs_eval_le hA hdeg (by simp [eval_prod, F, hp0]) fun i ↦ ?_
+  let u := hA.isHermitian.eigenvalues i
+  have hpos : 0 ≤ (√(c / a) - 1) / (√(c / a) + 1) :=
+    div_nonneg (sub_nonneg.mpr (Real.one_le_sqrt.mpr (by rwa [le_div_iff₀ ha, one_mul])))
+      (by positivity)
+  have hnn : 0 ≤ ∏ t ∈ O, max |1 - a / t| |1 - c / t| :=
+    Finset.prod_nonneg fun _ _ ↦ (abs_nonneg _).trans (le_max_left ..)
+  rw [eval_mul, eval_prod]
+  rcases hspec i with hu | hu
+  · rw [abs_mul, Finset.abs_prod, mul_assoc 2, mul_left_comm 2]
+    refine mul_le_mul (Finset.prod_le_prod₀ (fun _ _ ↦ abs_nonneg _) fun t _ ↦ ?_)
+      (hbound u hu) (abs_nonneg _) hnn
+    simp only [F, eval_sub, eval_one, eval_mul, eval_X, eval_C, div_eq_mul_inv]
+    rcases le_total t⁻¹ 0 with ht | ht
+    · exact abs_le_max_abs_abs (sub_le_sub_left (mul_le_mul_of_nonpos_right hu.1 ht) _)
+        (sub_le_sub_left (mul_le_mul_of_nonpos_right hu.2 ht) _)
+    rw [max_comm]
+    exact abs_le_max_abs_abs (sub_le_sub_left (mul_le_mul_of_nonneg_right hu.2 ht) _)
+      (sub_le_sub_left (mul_le_mul_of_nonneg_right hu.1 ht) _)
+  · rw [Finset.prod_eq_zero hu (by simp [F, (hA.eigenvalues_pos i).ne']), zero_mul, abs_zero]
+    positivity
 
 end Matrix
