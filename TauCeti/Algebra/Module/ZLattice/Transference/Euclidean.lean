@@ -19,7 +19,10 @@ import TauCeti.NumberTheory.GeometryOfNumbers.Transference
 Let `L` be an additive subgroup of a real inner product space `E` of dimension `n`, neither discrete
 nor spanning in general, `x ∈ E` and `H > 0`. If `⟪y, x⟫` lies within `1 / 8` of an integer for
 every vector `y` of norm at most `H` in the dual group of `L`, then `x` lies within `n² / H` of `L`
-(`ZLattice.exists_mem_norm_sub_le_of_forall_dual`).
+(`ZLattice.exists_mem_norm_sub_le_of_forall_dual`). In `ℝ^ι` with the standard inner product, the
+same holds with sup norms in place of Euclidean norms on both sides, with `n = |ι|`
+(`ZLattice.exists_mem_forall_abs_sub_le_of_forall_dual`): a sup-norm ball of radius `H` contains the
+Euclidean one, and the sup norm is at most the Euclidean norm.
 
 The proof is by induction on `n` of the claim: for every `h > 0`, if `⟪y, x⟫` lies within `1 / 8`
 of an integer for every dual vector `y` with `‖y‖² ≤ n h²`, then `‖x - z‖² h² ≤ n³` for some
@@ -200,5 +203,23 @@ theorem exists_mem_norm_sub_le_of_forall_dual (hH : 0 < H)
     field_simp
   rw [hsq, le_div_iff₀ (by positivity)]
   exact hzB
+
+variable {ι : Type*} [Fintype ι] (L : Submodule ℤ (EuclideanSpace ℝ ι)) (x : EuclideanSpace ℝ ι) in
+/-- **Transference in sup norms.** Let `L` be an additive subgroup of `ℝ^ι` with the standard
+inner product, `x ∈ ℝ^ι` and `H > 0`. If `⟪y, x⟫` lies within `1 / 8` of an integer for every
+vector `y` of the dual group of `L` with `|y i| ≤ H` for all `i`, then some `z ∈ L` has
+`|x i - z i| ≤ |ι|² / H` for all `i`. -/
+theorem exists_mem_forall_abs_sub_le_of_forall_dual (hH : 0 < H)
+    (htest : ∀ y ∈ dual L, (∀ i, |y i| ≤ H) → ∃ k : ℤ, |⟪y, x⟫ - k| ≤ 1 / 8) :
+    ∃ z ∈ L, ∀ i, |x i - z i| ≤ (Fintype.card ι : ℝ) ^ 2 / H := by
+  obtain ⟨z, hz, hxz⟩ := exists_mem_norm_sub_le_of_forall_dual L x hH fun y hy hyH ↦
+    htest y hy fun i ↦ by
+      rw [← Real.norm_eq_abs]
+      exact (PiLp.norm_apply_le y i).trans hyH
+  refine ⟨z, hz, fun i ↦ ?_⟩
+  rw [finrank_euclideanSpace] at hxz
+  calc |x i - z i| = ‖(x - z) i‖ := by rw [PiLp.sub_apply, Real.norm_eq_abs]
+    _ ≤ ‖x - z‖ := PiLp.norm_apply_le _ i
+    _ ≤ _ := hxz
 
 end ZLattice

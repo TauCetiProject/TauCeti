@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.MvPolynomial.PolynomialSpace
 public import TauCeti.RingTheory.MvPolynomial.PolynomialVectorFields
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import TauCeti.Analysis.Distribution.TestFunction.Divergence
@@ -22,6 +23,9 @@ evaluation of the formal divergence `polyDivergence v = ∑ₗ ∂ₗ vₗ`.
 
 * `TauCeti.trace_fderiv_toLp_polynomialEvalₗ`: the trace of the derivative of the evaluated
   field is the evaluation of `polyDivergence v`.
+* `MvPolynomial.toEuclideanCLM_gradient_polynomialEvalₗ`: the flux `B ∇q` of a polynomial `q`
+  under a constant matrix `B` is the evaluation of the polynomial field
+  `(B.map C) *ᵥ polyGradient q`.
 -/
 
 public section
@@ -29,6 +33,7 @@ public section
 namespace TauCeti
 
 open MvPolynomial
+open scoped Gradient Matrix
 
 variable {ι : Type*} [Fintype ι]
 
@@ -44,5 +49,15 @@ theorem trace_fderiv_toLp_polynomialEvalₗ (v : ι → MvPolynomial ι ℝ) (x 
     ((contDiff_piLp' 2 fun l ↦ (v l).contDiff_polynomialEvalₗ (n := 1)).differentiable
       one_ne_zero x), polyDivergence_apply, map_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun l _ ↦ MvPolynomial.fderiv_polynomialEvalₗ_single _ _ _
+
+/-- The flux `B ∇q` of a real polynomial `q` under a constant matrix `B` is the evaluation of the
+polynomial field `(B.map C) *ᵥ polyGradient q`. -/
+theorem _root_.MvPolynomial.toEuclideanCLM_gradient_polynomialEvalₗ [DecidableEq ι]
+    (q : MvPolynomial ι ℝ) (B : Matrix ι ι ℝ) :
+    (fun y ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) B (∇ (polynomialEvalₗ ι q) y)) =
+      fun y ↦ WithLp.toLp 2 fun l ↦ polynomialEvalₗ ι ((B.map C *ᵥ polyGradient q) l) y := by
+  ext y l
+  simp only [q.gradient_polynomialEvalₗ, Matrix.mulVec, dotProduct]
+  simp [mul_comm]
 
 end TauCeti
