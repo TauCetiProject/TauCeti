@@ -68,6 +68,8 @@ the inverse.
   convolution monoids.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
+* `AlgHom.ofConv_convPow_id_apply`: the convolution powers of the identity of a commutative
+  bialgebra are the coordinate maps of the power maps on points.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
   `φ : A →ₐ[R] B` extends it to `B`.
 
@@ -335,6 +337,14 @@ lemma _root_.AlgEquiv.mapValueMulEquiv_apply (e : A ≃ₐ[R] B) (f : WithConv (
 @[simp]
 lemma _root_.AlgEquiv.mapValueMulEquiv_symm_apply (e : A ≃ₐ[R] B) (f : WithConv (H →ₐ[R] B)) :
     e.mapValueMulEquiv.symm f = mapValue (e.symm : B →ₐ[R] A) f := (rfl)
+
+/-- The `n`-th convolution power of the identity of a commutative bialgebra `K` is the coordinate
+map of `x ↦ x ^ n` on points. -/
+lemma ofConv_convPow_id_apply {K : Type*} [CommSemiring K] [_root_.Bialgebra R K]
+    (x : WithConv (K →ₐ[R] A)) (n : ℕ) (f : K) :
+    x.ofConv ((toConv (AlgHom.id R K) ^ n).ofConv f) = (x ^ n).ofConv f := by
+  simpa using congrArg (fun z ↦ z.ofConv f)
+    (map_pow (mapValue (H := K) x.ofConv) (toConv (AlgHom.id R K)) n)
 
 end Bialgebra
 

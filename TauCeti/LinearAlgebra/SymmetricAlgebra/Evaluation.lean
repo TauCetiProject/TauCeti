@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
 public import Mathlib.Algebra.Polynomial.Module.Basic
+public import Mathlib.LinearAlgebra.Dual.BaseChange
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.Polynomial.Module.Basic
+import TauCeti.LinearAlgebra.Dual.BaseChange
 
 /-!
 # Evaluations of elements of a symmetric algebra
@@ -46,6 +49,10 @@ vanishing at every linear form of `Z` is prime: a product vanishing along such a
 of two polynomials in one variable, one of which must vanish identically. In geometric language,
 the Zariski closure of a set of points that is polynomially path-connected is irreducible.
 
+The elements of `S(M*)` are also evaluated at the vectors of a scalar extension `A ⊗[R] M`, with
+values in `A`. If `M` is projective, these evaluations determine the vector, and if `M` is moreover
+finite, every algebra homomorphism `S(M*) →ₐ[R] A` is such an evaluation.
+
 For a Cartan subalgebra `H` of a semisimple Lie algebra, `S(H)` is the algebra of polynomial
 functions on the weights `H*`, and this is how an identity in `S(H)` is checked one weight at a
 time.
@@ -72,6 +79,10 @@ time.
   evaluation `SymmetricAlgebra.lift f` agrees are equal.
 * `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
   `K`-valued point of `S(M*)` is the evaluation at a point of `M`.
+* `SymmetricAlgebra.lift_flip_baseChange_injective`: polynomial functions separate the vectors of a
+  scalar extension of a projective module.
+* `SymmetricAlgebra.lift_flip_baseChange_tensorComponentEquiv_symm`: algebra maps out of the
+  polynomial functions on a finite projective module are evaluations at vectors.
 * `TauCeti.SymmetricAlgebra.isPrime_iInf_ker_lift`: the ideal of the elements of `S(M)` vanishing
   on a nonempty set of linear forms, any two of which are joined by a polynomial curve inside the
   set, is prime.
@@ -149,6 +160,35 @@ theorem exists_polynomial_eval_eq_lift_add_smul (p : SymmetricAlgebra R M) (f g 
     ext x
     simp [φ, mul_comm]
   rw [← Polynomial.coe_aeval_eq_eval, ← hcomp, AlgHom.comp_apply]
+
+section BaseChange
+
+open scoped TensorProduct
+
+variable (R)
+
+/-- If `M` is projective, a vector of the scalar extension `A ⊗[R] M` is determined by the values of
+the polynomial functions on `M` at it. -/
+theorem lift_flip_baseChange_injective (A : Type*) [CommSemiring A] [Algebra R A]
+    [Module.Projective R M] :
+    Function.Injective fun z : A ⊗[R] M ↦ lift ((Module.Dual.baseChange A).flip z) :=
+  fun _ _ h ↦ TauCeti.Module.Dual.eq_of_baseChange_eq fun φ ↦ by
+    simpa using LinearMap.congr_fun (lift.injective h) φ
+
+/-- If `M` is finite projective, every algebra map `f` out of the algebra of polynomial functions on
+`M` is evaluation at a vector of a scalar extension of `M`, the vector whose coordinates are the
+values of `f` on linear functions. -/
+@[simp]
+theorem lift_flip_baseChange_tensorComponentEquiv_symm {A : Type*} [CommSemiring A] [Algebra R A]
+    [Module.Finite R M] [Module.Projective R M]
+    (f : SymmetricAlgebra R (Module.Dual R M) →ₐ[R] A) :
+    lift ((Module.Dual.baseChange A).flip
+      (LinearMap.tensorComponentEquiv.symm (f.toLinearMap ∘ₗ ι R (Module.Dual R M)))) = f := by
+  rw [← LinearMap.tensorComponentEquiv_eq_flip_baseChange, LinearEquiv.apply_symm_apply]
+  ext φ
+  simp
+
+end BaseChange
 
 end SymmetricAlgebra
 
