@@ -17,7 +17,6 @@ import TauCeti.LinearAlgebra.Basis.LinearMap
 import TauCeti.LinearAlgebra.Contraction.FractionRing
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.RingTheory.Isocrystal.WeaklyAdmissible.WeightBasis
-import TauCeti.RingTheory.Valuation.Discrete.AddVal
 
 /-!
 # Weakly admissible pairs for tori

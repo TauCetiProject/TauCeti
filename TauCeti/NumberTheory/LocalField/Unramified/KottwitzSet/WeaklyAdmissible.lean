@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.WeaklyAdmissible.Torus
 public import TauCeti.NumberTheory.LocalField.Unramified.KottwitzSet.Torus
 import TauCeti.GroupTheory.FiniteAbelian.TorsionFree
-import TauCeti.LinearAlgebra.FreeModule.Basic
+import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 
 /-!
 # Weakly admissible pairs for unramified tori
@@ -38,10 +38,10 @@ is weakly admissible, but if `X` is nontrivial the integral equality fails for s
   admissibility is the rational Kottwitz equality.
 * `TauCeti.MaxUnramifiedCompletion.isWeaklyAdmissiblePair_of_torusKottwitzEquiv_eq`: the integral
   Kottwitz equality implies weak admissibility.
-* `TauCeti.MaxUnramifiedCompletion.isWeaklyAdmissiblePair_of_smul_eq_inv`,
-  `TauCeti.MaxUnramifiedCompletion.exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne`: if `σ`
-  acts by inversion, all pairs are weakly admissible, and the integral equality fails for some of
-  them.
+* `TauCeti.MaxUnramifiedCompletion.exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne`: if `σ`
+  acts by inversion and `X` is nontrivial, the integral equality fails for some weakly admissible
+  pair. All pairs are weakly admissible in this case, by
+  `TauCeti.MultiplicativeType.isWeaklyAdmissiblePair_of_smul_eq_inv`.
 
 ## References
 
@@ -79,17 +79,6 @@ theorem isWeaklyAdmissiblePair_iff_torusNewtonPoint_eq :
   exact isWeaklyAdmissiblePair_iff_cocharacterAverage_eq hsplit (discreteNormalization_frobenius E)
     (Valuation.toAdd_normalizedValuation_apply _)
 
-variable (b l) in
-include hsplit in
-/-- If Frobenius acts on the characters by inversion, as for the norm-one torus of the unramified
-quadratic extension of `E`, every pair `(b, l)` is weakly admissible. -/
-theorem isWeaklyAdmissiblePair_of_smul_eq_inv
-    (hinv : ∀ χ : CharacterGroup E (Breve E) H, frobenius E • χ = χ⁻¹) :
-    IsWeaklyAdmissiblePair (valuation (Breve E)).discreteNormalization
-      (frobenius E : Breve E →ₐ[E] Breve E) b l :=
-  MultiplicativeType.isWeaklyAdmissiblePair_of_smul_eq_inv hsplit
-    (discreteNormalization_frobenius E) hinv
-
 variable [IsMulTorsionFree (CharacterGroup E (Breve E) H)]
 
 /-- **The integral Kottwitz equality implies weak admissibility.** If the Kottwitz invariant of `b`
@@ -121,11 +110,13 @@ theorem exists_isWeaklyAdmissiblePair_torusKottwitzEquiv_ne
   obtain ⟨π, hπ⟩ := exists_isUniformizer E
   have := Module.free_int_of_isAddTorsionFree (Additive (CharacterGroup E (Breve E) H))
   -- Some cocharacter `c` is not divisible by `2`. So `⟨·, l⟩ - c` and `⟨·, l⟩` differ modulo `2`.
-  obtain ⟨c, hc⟩ := Module.Free.exists_forall_smul_ne
-    (M := CocharacterGroup E (Breve E) H) (r := (2 : ℤ)) (by decide)
+  obtain ⟨c, hc⟩ : ∃ c : CocharacterGroup E (Breve E) H, ∀ m, (2 : ℤ) • m ≠ c := by
+    by_contra! h
+    exact not_subsingleton _ (Module.subsingleton_of_surjective_smul (by decide) h)
   refine ⟨pointOfCocharacter hsplit (Units.map (algebraMap E (Breve E) : E →* Breve E) π)
     (.ofAdd (cocharacterOfBialgHom (Breve E) l - c)),
-    isWeaklyAdmissiblePair_of_smul_eq_inv hsplit _ l hinv, fun h ↦ ?_⟩
+    isWeaklyAdmissiblePair_of_smul_eq_inv hsplit (discreteNormalization_frobenius E) hinv,
+    fun h ↦ ?_⟩
   rw [← Equiv.eq_symm_apply, torusKottwitzEquiv_symm_mk hsplit hπ,
     kottwitzSet_mk_eq_mk_iff_of_smul_eq_inv hsplit hinv] at h
   obtain ⟨m, hm⟩ := h
