@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.HNFiltration
 public import TauCeti.Examples.CategoryTheory.Abelian.WeakStabilityFunction.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Noetherian
 import TauCeti.Algebra.Category.FGModuleCat.Zero
-import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Noetherian
 
 /-!
@@ -102,10 +100,6 @@ end Torsion
 
 /-! ### The opposite category -/
 
-/-- The short complex `0 → (p) → k[x] → k[x]/(p) → 0` of finitely generated `k[x]`-modules. -/
-abbrev quotientSequence (p : k[X]) : ShortComplex (FGModuleCat.{u} k[X]) :=
-  FGModuleCat.quotientShortComplex (polynomialModule k) (Ideal.span {p})
-
 /-- `Z = i·rank` on the opposite of the category of finitely generated `k[x]`-modules. -/
 abbrev rankOp : WeakStabilityFunction.{u} (FGModuleCat.{u} k[X])ᵒᵖ :=
   (rank k).op
@@ -149,8 +143,7 @@ theorem wellFounded_quotient_rankOp (E : (FGModuleCat.{u} k[X])ᵒᵖ) :
 theorem slope_rankOp_quotientSequence {p : k[X]} (hp : p ≠ 0) :
     (rankOp k).slope (.op (quotientSequence k p).X₃) = ⊤ := by
   rw [WeakStabilityFunction.slope_op]
-  exact (slope_rank_eq_top_iff k).2 (Ideal.isTorsion_quotient_of_mem
-    (Ideal.mem_span_singleton_self p) (mem_nonZeroDivisors_of_ne_zero hp))
+  exact slope_rank_of_finrank_eq_zero k (finrank_quotientSequence_X₃ k hp)
 
 /-- **`k[x]` has no Harder–Narasimhan filtration** for `Z = i·rank` on the opposite category,
 although both chain conditions hold. So in

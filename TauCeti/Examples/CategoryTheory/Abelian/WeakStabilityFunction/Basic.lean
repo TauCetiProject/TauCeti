@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
 public import TauCeti.Algebra.Category.FGModuleCat.Finrank
+public import TauCeti.Algebra.Category.FGModuleCat.Quotient
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Exact
 import TauCeti.Algebra.Module.Torsion.Basic
@@ -25,12 +26,12 @@ import TauCeti.Algebra.Module.Torsion.Basic
   (`isSemistable_rank_of_isTorsionFree`, `slope_rank_of_isTorsionFree`). On finite-dimensional
   vector spaces no weak stability function has charge `dim` (`not_exists_centralCharge_eq_finrank`):
   the charge `1` of `k` has argument `0`.
-* With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
-  `0, 0, +∞` (`slope_xSequence`). So `μ(A) < μ(B)` holds while `μ(A) < μ(E)` fails
-  (`slope_X₁_lt_slope_X₃_xSequence`): the strict see-saw holds only in the form of
-  `CategoryTheory.WeakStabilityFunction.slope_X₁_lt_slope_X₃_iff`.
+* With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`quotientSequence` for
+  the polynomial `x`) has slopes `0, 0, +∞` (`slope_quotientSequence_X`). So `μ(A) < μ(B)` holds
+  while `μ(A) < μ(E)` fails (`slope_X₁_lt_slope_X₃_quotientSequence_X`): the strict see-saw holds
+  only in the form of `CategoryTheory.WeakStabilityFunction.slope_X₁_lt_slope_X₃_iff`.
 * `k[x]` is stable (`isStable_polynomial`), but its subobject `x·k[x]` has the slope of `k[x]`
-  (`slope_X₁_xSequence_eq`): stability does not make proper subobjects have smaller slope.
+  (`slope_X₁_quotientSequence_X_eq`): stability does not make proper subobjects have smaller slope.
 * `k[x] ⊕ k` is not semistable (`not_isSemistable_sumModule`): the subobject `k` has slope `+∞`,
   above the slope `0` of the quotient (`slope_inr_sumModule`). Yet every quotient of `k[x] ⊕ k` has
   slope at least `0 = μ(k[x] ⊕ k)` (`slope_sumModule_le_slope_cokernel`), so semistability cannot be
@@ -173,52 +174,44 @@ theorem finrank_polynomialModule : Module.finrank k[X] (polynomialModule k) = 1 
 abbrev residueModule : FGModuleCat.{u} k[X] :=
   FGModuleCat.of k[X] (k[X] ⧸ Ideal.span {(X : k[X])})
 
-/-- The module `k = k[x]/(x)` is torsion, of rank zero: `x` kills it. -/
-theorem finrank_residueModule : Module.finrank k[X] (residueModule k) = 0 :=
+/-- The short complex `0 → (p) → k[x] → k[x]/(p) → 0` of finitely generated `k[x]`-modules. -/
+abbrev quotientSequence (p : k[X]) : ShortComplex (FGModuleCat.{u} k[X]) :=
+  FGModuleCat.quotientShortComplex (polynomialModule k) (Ideal.span {p})
+
+/-- The module `k[x]/(p)` is torsion, of rank zero, for `p ≠ 0`: `p` kills it. -/
+theorem finrank_quotientSequence_X₃ {p : k[X]} (hp : p ≠ 0) :
+    Module.finrank k[X] (quotientSequence k p).X₃ = 0 :=
   Module.finrank_eq_zero_iff_isTorsion.2
-    (Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self X)
-      (mem_nonZeroDivisors_of_ne_zero X_ne_zero))
+    (Ideal.isTorsion_quotient_of_mem (Ideal.mem_span_singleton_self p)
+      (mem_nonZeroDivisors_of_ne_zero hp))
+
+/-- The module `k = k[x]/(x)` is torsion, of rank zero. -/
+theorem finrank_residueModule : Module.finrank k[X] (residueModule k) = 0 :=
+  finrank_quotientSequence_X₃ k X_ne_zero
 
 /-- The module `k = k[x]/(x)` is nonzero. -/
 theorem not_isZero_residueModule : ¬ IsZero (residueModule k) := by
   rw [FGModuleCat.isZero_iff_subsingleton, not_subsingleton_iff_nontrivial]
   exact Ideal.Quotient.nontrivial_iff.2 (mt Ideal.span_singleton_eq_top.1 not_isUnit_X)
 
-/-- The short complex `0 → x·k[x] → k[x] → k → 0` of finitely generated `k[x]`-modules. -/
-def xSequence : ShortComplex (FGModuleCat.{u} k[X]) where
-  X₁ := FGModuleCat.of k[X] (Ideal.span {(X : k[X])})
-  X₂ := polynomialModule k
-  X₃ := residueModule k
-  f := FGModuleCat.ofHom (Ideal.span {(X : k[X])}).subtype
-  g := FGModuleCat.ofHom (Ideal.span {(X : k[X])}).mkQ
-  zero := by
-    ext x
-    exact (Submodule.Quotient.mk_eq_zero _).2 x.property
-
-/-- The sequence `0 → x·k[x] → k[x] → k → 0` is short exact. -/
-theorem xSequence_shortExact : (xSequence k).ShortExact :=
-  (shortExact_map_isFG_ι_iff _).1 <| ModuleCat.shortComplex_shortExact _
-    (LinearMap.exact_subtype_mkQ _) (Submodule.injective_subtype _) (Submodule.mkQ_surjective _)
-
 /-- **Slopes `0, 0, +∞`** along `0 → x·k[x] → k[x] → k → 0`, for `Z = i·rank`. -/
-theorem slope_xSequence :
-    (rank k).slope (xSequence k).X₁ = 0 ∧ (rank k).slope (xSequence k).X₂ = 0 ∧
-      (rank k).slope (xSequence k).X₃ = ⊤ := by
-  have h := finrank_eq_add_of_eq k (AbelianK0.of_shortExact (xSequence_shortExact k))
-  -- `(xSequence k).X₂` is `polynomialModule k` and `(xSequence k).X₃` is `residueModule k`, by
-  -- definition of `xSequence`.
-  have h₂ : Module.finrank k[X] (xSequence k).X₂ = 1 := finrank_polynomialModule k
-  have h₃ : Module.finrank k[X] (xSequence k).X₃ = 0 := finrank_residueModule k
+theorem slope_quotientSequence_X :
+    (rank k).slope (quotientSequence k X).X₁ = 0 ∧ (rank k).slope (quotientSequence k X).X₂ = 0 ∧
+      (rank k).slope (quotientSequence k X).X₃ = ⊤ := by
+  have hS : (quotientSequence k X).ShortExact := FGModuleCat.shortExact_quotientShortComplex _ _
+  have h := finrank_eq_add_of_eq k (AbelianK0.of_shortExact hS)
+  have h₂ : Module.finrank k[X] (quotientSequence k X).X₂ = 1 := finrank_polynomialModule k
+  have h₃ := finrank_quotientSequence_X₃ k X_ne_zero
   refine ⟨slope_rank_of_finrank_ne_zero k ?_, slope_rank_of_finrank_ne_zero k (by omega),
     slope_rank_of_finrank_eq_zero k h₃⟩
   omega
 
 /-- **The strict see-saw holds only in its stated form**: along `0 → x·k[x] → k[x] → k → 0`,
 `μ(A) < μ(B)` while `μ(A) < μ(E)` fails. -/
-theorem slope_X₁_lt_slope_X₃_xSequence :
-    (rank k).slope (xSequence k).X₁ < (rank k).slope (xSequence k).X₃ ∧
-      ¬ (rank k).slope (xSequence k).X₁ < (rank k).slope (xSequence k).X₂ := by
-  obtain ⟨h₁, h₂, h₃⟩ := slope_xSequence k
+theorem slope_X₁_lt_slope_X₃_quotientSequence_X :
+    (rank k).slope (quotientSequence k X).X₁ < (rank k).slope (quotientSequence k X).X₃ ∧
+      ¬ (rank k).slope (quotientSequence k X).X₁ < (rank k).slope (quotientSequence k X).X₂ := by
+  obtain ⟨h₁, h₂, h₃⟩ := slope_quotientSequence_X k
   rw [h₁, h₂, h₃]
   exact ⟨WithTop.coe_lt_top 0, lt_irrefl 0⟩
 
@@ -250,13 +243,12 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
 
 /-- **…but a proper subobject of a stable object may have the same slope**: the subobject
 `x·k[x]` of `k[x]` is proper and has the slope `0` of `k[x]`. -/
-theorem slope_X₁_xSequence_eq :
-    Mono (xSequence k).f ∧ ¬ IsIso (xSequence k).f ∧
-      (rank k).slope (xSequence k).X₁ = (rank k).slope (xSequence k).X₂ :=
-  -- `(xSequence k).X₃` is `residueModule k`, by definition of `xSequence`.
-  ⟨(xSequence_shortExact k).mono_f,
-    fun h ↦ not_isZero_residueModule k ((xSequence_shortExact k).isIso_f_iff.1 h),
-    (slope_xSequence k).1.trans (slope_xSequence k).2.1.symm⟩
+theorem slope_X₁_quotientSequence_X_eq :
+    Mono (quotientSequence k X).f ∧ ¬ IsIso (quotientSequence k X).f ∧
+      (rank k).slope (quotientSequence k X).X₁ = (rank k).slope (quotientSequence k X).X₂ :=
+  have hS : (quotientSequence k X).ShortExact := FGModuleCat.shortExact_quotientShortComplex _ _
+  ⟨hS.mono_f, fun h ↦ not_isZero_residueModule k (hS.isIso_f_iff.1 h),
+    (slope_quotientSequence_X k).1.trans (slope_quotientSequence_X k).2.1.symm⟩
 
 /-! ### `k[x] ⊕ k` -/
 
