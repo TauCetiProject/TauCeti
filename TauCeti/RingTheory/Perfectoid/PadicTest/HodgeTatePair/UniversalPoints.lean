@@ -58,16 +58,14 @@ variable {p : ℕ} [Fact p.Prime] {R k : Type u} [CommRing R] [CommRing k]
 variable (W : (CommAlgCat.{u} k)ᵒᵖᵒᵖ ⥤ Type u)
 
 /-- **The universal property of `(S, T ^ n)`.** Let `a` be an étale chart of `W` with `n`
-coordinates, `ζ : a.R ⟶ T` with lifts `b i` to `B_S` of the values at the coordinates, and
-`s : a.R ⟶ B_{S, T ^ n}` a lift of `ζ` sending the coordinates to the points `basisPoint`. For a
+coordinates and `s : a.R ⟶ B_{S, T ^ n}` a lift of `ζ : a.R ⟶ T` sending the coordinates to the
+points `basisPoint c (b i) i`, so that the `b i` lift the values of `ζ` at the coordinates. For a
 map `f : S ⟶ S'` of tests and a point `z` of `W(B_{S',M'})` lying over `W(ζ ≫ f)` of the point of
 the chart, exactly one map of pairs `g` over `f` carries `W(s)` of the point of the chart to
 `z`. -/
 theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest p R}
     {ζ : a.R ⟶ (genericAlgFunctor ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ)).obj c}
-    {b : Fin n → c.Thickening}
-    (hb : ∀ i, c.thickeningProj (b i) = ζ.hom (a.coord i))
-    {s : a.R ⟶ (pairAlg hker hτ ρ).obj ⟨c, n⟩}
+    {b : Fin n → c.Thickening} {s : a.R ⟶ (pairAlg hker hτ ρ).obj ⟨c, n⟩}
     (hsπ : s ≫ (pairAlgToGeneric hker hτ ρ).app ⟨c, n⟩ = ζ)
     (hs : ∀ i, s.hom (a.coord i) = basisPoint c (b i) i) {D : HodgeTatePair p R}
     (f : c ⟶ D.test) {z : W.obj (op (op ((pairAlg hker hτ ρ).obj D)))}
@@ -75,6 +73,11 @@ theorem existsUnique_hom_map_pt_eq {n : ℕ} (a : EtaleChart W n) {c : PadicTest
       W.map (ζ ≫ (genericAlgFunctor _).map f).op.op a.pt) :
     ∃! g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D,
       W.map (s ≫ (pairAlg hker hτ ρ).map g).op.op a.pt = z ∧ g.testHom = f := by
+  have hb (i : Fin n) : c.thickeningProj (b i) = ζ.hom (a.coord i) := by
+    have h := congrArg (fun φ ↦ φ.hom (a.coord i)) hsπ
+    simp only [CommAlgCat.hom_comp, AlgHom.comp_apply] at h
+    rw [hs i, pairAlgToGeneric_app_apply, pairRingToGeneric_apply, basisPoint_val_fst] at h
+    exact h
   obtain ⟨χ, hχ, hχπ⟩ := a.exists_map_pt_eq_of_surjective ((pairAlgToGeneric hker hτ ρ).app D)
     (pairAlgToGeneric_app_surjective hker hτ ρ D)
     (Ideal.le_nilradical_of_isNilpotent (isNilpotent_ker_pairAlgToGeneric_app hker hτ ρ D)) hz
@@ -156,7 +159,7 @@ theorem hasUniversalPoints_pairAlgToGeneric
       rw [forgetTest_map]
       exact Category.id_comp _
     obtain ⟨g, ⟨hgz, hgf⟩, hg⟩ :=
-      existsUnique_hom_map_pt_eq hker hτ ρ W a hb hs'π (fun i ↦ hs i) f hz'
+      existsUnique_hom_map_pt_eq hker hτ ρ W a hs'π (fun i ↦ hs i) f hz'
     have hY (g : (⟨c, n⟩ : HodgeTatePair p R) ⟶ D) :
         (pairAlg hker hτ ρ ⋙ uliftPoints W).map g (ULift.up (W.map s'.op.op a.pt)) =
           ULift.up (W.map (s' ≫ (pairAlg hker hτ ρ).map g).op.op a.pt) := by

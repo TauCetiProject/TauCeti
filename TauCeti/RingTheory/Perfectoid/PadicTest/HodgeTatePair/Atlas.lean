@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.UniversalPoints
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.EquivFor
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.ExtEquivFor
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.EtaleChart.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ZariskiDescent
@@ -104,7 +104,8 @@ theorem isExtComparisonBijective_pairAlgToGeneric {X : (CommAlgCat.{u} k)ᵒᵖ�
     have hx := x.property
     simp only [Subfunctor.iSup_obj, Set.mem_iUnion] at hx
     obtain ⟨⟨n, c⟩, hxc⟩ := hx
-    exact ⟨n, c.codRestrict _ (le_iSup (fun c : Σ n, EtaleChart X n ↦ c.2.locus) ⟨n, c⟩),
+    exact ⟨n, c.codRestrict _
+        (le_iSup (fun c : Σ n, EtaleChart X n ↦ c.2.locus) ⟨n, c⟩ _ c.pt_mem_locus),
       (c.mem_locus_codRestrict_obj_iff _ _).2 hxc⟩
   refine (Functor.isExtComparisonBijective_iff_of_isExtEquivFor (forgetTest p R) (𝟙 _)
     (a' := Functor.whiskerRight
