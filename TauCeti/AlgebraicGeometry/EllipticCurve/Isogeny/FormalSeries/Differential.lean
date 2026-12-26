@@ -50,7 +50,6 @@ invariant differential.
   `φ^* ω₂ = c • ω₁` with `c = PowerSeries.coeff 1 φ.formalSeries`.
 * `TauCeti.Isogeny.Hom.differentialScalar_eq_coeff_one_formalSeries`: the differential scalar of a
   morphism of elliptic curves is the linear coefficient of its formal series.
-* `TauCeti.Isogeny.Hom.differentialScalar_map`: base change commutes with the differential scalar.
 * `TauCeti.Isogeny.subst_formalSeries_invariantDifferential_mul_derivative` and
   `TauCeti.Isogeny.Hom.subst_formalSeries_invariantDifferential_mul_derivative`: pullback of the
   formal-group invariant differential along an isogeny or morphism of elliptic curves.
@@ -189,22 +188,6 @@ theorem Hom.differentialScalar_eq_coeff_one_formalSeries [W₁.IsElliptic] [W₂
     f.differentialScalar = PowerSeries.coeff 1 f.formalSeries :=
   (Hom.differentialScalar_eq_of_pullbackDifferential_eq_smul
     (Hom.pullbackDifferential_invariantDifferential_eq_smul f)).symm
-
-/-- Base change along a field homomorphism commutes with the differential scalar. -/
-@[simp]
-theorem Hom.differentialScalar_map [W₁.IsElliptic] [W₂.IsElliptic] {L : Type*} [Field L]
-    (f : Hom W₁.toAffine W₂.toAffine) (g : K →+* L) :
-    (f.map g).differentialScalar = g f.differentialScalar := by
-  calc
-    (f.map g).differentialScalar
-        = PowerSeries.coeff 1 (f.map g).formalSeries :=
-          Hom.differentialScalar_eq_coeff_one_formalSeries (f.map g)
-    _ = PowerSeries.coeff 1 (PowerSeries.map g f.formalSeries) := by
-          rw [Hom.formalSeries_map]
-    _ = g (PowerSeries.coeff 1 f.formalSeries) :=
-          PowerSeries.coeff_map g 1 f.formalSeries
-    _ = g f.differentialScalar := by
-          rw [Hom.differentialScalar_eq_coeff_one_formalSeries]
 
 end Differential
 

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.InvariantDifferential
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.BaseChange
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Differential.Basic
+-- Proof-only: base change commutes with the pullback of the invariant differential.
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Separability
 -- Proof-only: the source of an isogeny to an elliptic curve is elliptic.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.IsElliptic
 -- Proof-only: a separable isogeny has trivial different.
@@ -55,6 +58,8 @@ zeros or poles, and since `F` is the exact constant field of `F(W₁)`, `a` is a
   `differentialScalar_neg`, `differentialScalar_sub`, `differentialScalar_comp` and
   `differentialScalar_zsmul`: the differential scalar is additive, multiplicative under
   composition, and compatible with negation and integer scalar multiplication.
+* `TauCeti.Isogeny.Hom.differentialScalar_map`: base change commutes with the differential
+  scalar.
 * `TauCeti.Isogeny.Hom.differentialScalar_eq_zero_iff` and `differentialScalar_injective`: in
   characteristic zero the differential scalar vanishes exactly at the zero morphism and is
   injective.
@@ -242,6 +247,14 @@ theorem differentialScalar_eq_of_pullbackDifferential_eq_smul {f : Hom W₁ W₂
       c • invariantDifferential W₁) :
     c = f.differentialScalar :=
   (f.existsUnique_pullbackDifferential_invariantDifferential_eq_smul).choose_spec.2 c hc
+
+/-- Base change along a field homomorphism commutes with the differential scalar. -/
+@[simp]
+theorem differentialScalar_map {L : Type*} [Field L] (f : Hom W₁ W₂) (g : F →+* L) :
+    (f.map g).differentialScalar = g f.differentialScalar :=
+  (differentialScalar_eq_of_pullbackDifferential_eq_smul
+    (map_pullbackDifferential_invariantDifferential_eq_smul f g
+      (pullbackDifferential_eq_smul_differentialScalar f))).symm
 
 /-- The zero morphism has differential scalar `0`. -/
 @[simp]
