@@ -360,5 +360,33 @@ theorem norm_sum_units_smul_smul_basis (n : ℕ) (s : Finset (Index n)) (c : Ind
   · rcases Int.units_eq_one_or (ε k) with h | h <;> simp [h]
   · rfl
 
+variable {𝕜 E} in
+/-- The norm of an iterate of depth `n + 1` is the norm, in the first block `ℓ^p_2(ℓ^q_2)`, of
+the norms of its four subblocks of depth `n`. -/
+theorem norm_leafEquiv_succ (n : ℕ) (y : Index (n + 1) → E) :
+    ‖leafEquiv (p := p) (q := q) 𝕜 E (n + 1) y‖ =
+      ‖leafEquiv (p := p) (q := q) ℝ ℝ 1
+        fun a ↦ ‖leafEquiv (p := p) (q := q) 𝕜 E n fun k ↦ y ⟨a.1, a.2.1, k⟩‖‖ := by
+  have h (i j : Fin 2) : ‖leafEquiv (p := p) (q := q) 𝕜 E (n + 1) y i j‖ =
+      ‖leafEquiv (p := p) (q := q) ℝ ℝ 1
+        (fun a ↦ ‖leafEquiv (p := p) (q := q) 𝕜 E n fun k ↦ y ⟨a.1, a.2.1, k⟩‖) i j‖ := by
+    rw [leafEquiv_succ_apply, leafEquiv_succ_apply, leafEquiv_zero_apply, Real.norm_eq_abs,
+      abs_norm]
+  exact le_antisymm (PiLp.norm_mono fun i ↦ PiLp.norm_mono fun j ↦ (h i j).le)
+    (PiLp.norm_mono fun i ↦ PiLp.norm_mono fun j ↦ (h i j).ge)
+
+/-- Over `ℝ` or `ℂ`, a finite combination of the coordinate basis has the same norm as the
+combination with the moduli of its coefficients. -/
+theorem norm_sum_ofReal_norm_smul_basis {𝕜 : Type*} [RCLike 𝕜] (n : ℕ) (s : Finset (Index n))
+    (c : Index n → 𝕜) :
+    ‖∑ k ∈ s, (‖c k‖ : 𝕜) • basis (p := p) (q := q) 𝕜 n k‖ =
+      ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ := by
+  have hs (d : Index n → 𝕜) : ∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k =
+      ∑ k, (if k ∈ s then d k else 0) • basis (p := p) (q := q) 𝕜 n k := by
+    simp [ite_smul, Finset.sum_ite_mem]
+  simp_rw [hs, sum_smul_basis]
+  refine norm_leafEquiv_congr fun k ↦ ?_
+  split_ifs <;> simp
+
 end QiuIterate
 end TauCeti
