@@ -56,6 +56,8 @@ The proof has three steps.
 * `WeierstrassCurve.Affine.index_range_translationHom` and
   `WeierstrassCurve.Affine.finiteIndex_range_translationHom`: its index is `#Aut(E, O)`, which is
   finite.
+* `WeierstrassCurve.Affine.infinite_algEquiv_iff`: so the automorphism group is infinite exactly
+  when the point group is.
 
 ## References
 
@@ -244,6 +246,20 @@ theorem index_range_translationHom : (translationHom W).range.index = Nat.card W
 automorphism group of an elliptic curve being finite. -/
 instance finiteIndex_range_translationHom : (translationHom W).range.FiniteIndex :=
   ⟨by rw [index_range_translationHom]; exact Nat.card_pos.ne'⟩
+
+omit [DecidableEq F] in
+/-- **The function field of an elliptic curve has infinitely many automorphisms exactly when the
+curve has infinitely many rational points.** The translations are a faithful copy of the point
+group, of finite index in the automorphism group. So a single point of infinite order already
+makes `Aut(F(W) / F)` infinite. -/
+theorem infinite_algEquiv_iff :
+    Infinite (W.FunctionField ≃ₐ[F] W.FunctionField) ↔ Infinite W.Point := by
+  classical
+  rw [← not_finite_iff_infinite, ← not_finite_iff_infinite, not_iff_not,
+    Subgroup.finite_iff_finite_and_finiteIndex (translationHom W).range,
+    and_iff_left (finiteIndex_range_translationHom W)]
+  exact (((MonoidHom.ofInjective (translationHom_injective W)).toEquiv.symm.trans
+    Multiplicative.toAdd).trans (Point.equivBaseChangeSelf W).toEquiv.symm).finite_iff
 
 /-- **An automorphism of the elliptic curve conjugates a translation to a translation.** -/
 theorem exists_autGroupToAlgEquiv_mul_translation_mul_inv_eq (C : W.autGroup)

@@ -57,7 +57,8 @@ This file computes the elementary moments and transforms of the real-valued Bern
 * `integrableExpSet_bernoulliMeasure` identifies the exact exponential-integrability domain;
 * `mgf_id_bernoulliMeasure` and `cgf_id_bernoulliMeasure` compute the moment- and
   cumulant-generating functions;
-* `charFun_bernoulliMeasure` computes the characteristic function.
+* `charFun_bernoulliMeasure` computes the characteristic function, and
+  `norm_one_sub_charFun_bernoulliMeasure_le` bounds its distance to `1`.
 * `ProbabilityTheory.HasLaw.pgf_bernoulliMeasure` computes the probability-generating function
   of a natural-valued Bernoulli random variable;
 * `ProbabilityTheory.HasLaw.integrableExpSet_bernoulliMeasure` gives the exact exponential domain
@@ -433,6 +434,17 @@ theorem charFun_bernoulliMeasure (p : I) (t : ℝ) :
   rw [charFun_apply_real, integral_bernoulliMeasure]
   simp
   ring_nf
+
+/-- The characteristic function of the real-valued Bernoulli law of parameter `p` is within
+`p * ‖t‖` of `1` at `t`. -/
+theorem norm_one_sub_charFun_bernoulliMeasure_le (p : I) (t : ℝ) :
+    ‖1 - charFun Ber((1 : ℝ), 0, p) t‖ ≤ p * ‖t‖ := by
+  have h : 1 - charFun Ber((1 : ℝ), 0, p) t =
+      -((p : ℂ) * (Complex.exp (Complex.I * t) - 1)) := by
+    rw [charFun_bernoulliMeasure]
+    ring
+  rw [h, norm_neg, norm_mul, Complex.norm_of_nonneg p.property.1]
+  exact mul_le_mul_of_nonneg_left Real.norm_exp_I_mul_ofReal_sub_one_le p.property.1
 
 end Probability
 

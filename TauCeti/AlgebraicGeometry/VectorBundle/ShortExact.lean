@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.Flat
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Pullback.FiniteLocallyFree
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Exact
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
@@ -112,11 +112,8 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.shortExact_map_pullback_of_isFin
     {Y : Scheme.{u}} (f : Y ⟶ X) {S : ShortComplex X.Modules} (hS : S.ShortExact)
     (h₃ : Scheme.Modules.isFiniteLocallyFree X S.X₃) :
     (S.map (Scheme.Modules.pullback f)).ShortExact :=
-  -- The stalks of a finite locally free sheaf are free, hence flat. The module structures
-  -- `Scheme.Modules.stalkModule` and `SheafOfModules.stalkModule` on them agree by definition.
-  SheafOfModules.shortExact_map_pullback_of_flat_X₃ f.toRingCatSheafHom hS fun y ↦
-    have := FiniteLocallyFreeSheaf.free_stalk ⟨S.X₃, h₃⟩ (f y)
-    Module.Flat.of_free (R := X.presheaf.stalk (f y)) (M := S.X₃.presheaf.stalk (f y))
+  SheafOfModules.shortExact_map_pullback_of_isFiniteLocallyFree_X₃ (𝒪X := X.sheaf) (𝒪Y := Y.sheaf)
+    f.toRingCatSheafHom hS h₃
 
 namespace FiniteLocallyFreeSheaf
 

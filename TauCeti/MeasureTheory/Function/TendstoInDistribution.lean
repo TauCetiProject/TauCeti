@@ -56,6 +56,8 @@ moment also gives convergence of the moments of a continuous function of the ran
   tending to the filter.
 * `MeasureTheory.tendstoInDistribution_comp_iff_tendsto_map` — `g ∘ Xᵢ → g ∘ Z` in distribution
   exactly when the images under `g` of the laws of the `Xᵢ` converge weakly.
+* `MeasureTheory.TendstoInDistribution.continuous_comp_of_measurable` — the continuous mapping
+  theorem for a measurable continuous map into a space whose open sets are measurable.
 * `MeasureTheory.TendstoInDistribution.comp_of_ae_continuousAt` — the mapping theorem:
   `g ∘ Xᵢ → g ∘ Z` in distribution when `g` is almost everywhere measurable for the laws of the
   `Xᵢ` and continuous at almost every point for the law of `Z`.
@@ -280,6 +282,18 @@ theorem tendstoInDistribution_comp_iff_tendsto_map {F : Type*} [TopologicalSpace
     Measure.toProbabilityMeasure_map_map hgZ hZ]
   exact ⟨fun h ↦ h.tendsto, fun h ↦
     ⟨fun i ↦ (hg i).comp_aemeasurable (hX i), hgZ.comp_aemeasurable hZ, h⟩⟩
+
+/-- **Continuous mapping theorem** for a space `F` whose open sets are measurable, such as a product
+with its product `σ`-algebra: if `X i → Z` in distribution and `g : E → F` is continuous and
+measurable, then `g ∘ X i → g ∘ Z` in distribution. When `F` has its Borel `σ`-algebra, `g` is
+automatically measurable and this is Mathlib's `TendstoInDistribution.continuous_comp`. -/
+theorem TendstoInDistribution.continuous_comp_of_measurable {F : Type*} [TopologicalSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] {l : Filter ι} {X : ∀ i, Ω i → E} {Z : Ω' → E}
+    {g : E → F} (hg : Continuous g) (hgm : Measurable g) (h : TendstoInDistribution X l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ g (X i ω)) l (fun ω ↦ g (Z ω)) μ μ' :=
+  (tendstoInDistribution_comp_iff_tendsto_map h.forall_aemeasurable h.aemeasurable_limit
+    (fun _ ↦ hgm.aemeasurable) hgm.aemeasurable).2 <|
+      ((ProbabilityMeasure.continuous_map_of_measurable hg hgm).tendsto _).comp h.tendsto
 
 /-- **The mapping theorem for convergence in distribution.** If `X i` converges in distribution to
 `Z` and `g` is almost everywhere measurable for the law of every `X i` and continuous at almost

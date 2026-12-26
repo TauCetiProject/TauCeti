@@ -33,6 +33,9 @@ completely monotone functions as the convolution of the two Bernstein measures.
   transforms of the dilated and translated measures.
 * `TauCeti.RepresentsLaplace.conv`, `TauCeti.RepresentsLaplace.comp_const_mul`,
   `TauCeti.RepresentsLaplace.exp_neg_mul_mul`: the corresponding representation statements.
+* `TauCeti.integrable_exp_neg_mul_map_const_mul_iff`,
+  `TauCeti.RepresentsLaplaceOnIoi.comp_const_mul`: integrability of the kernel under dilation, and
+  the dilation statement for measures that may have infinite mass.
 
 ## References
 
@@ -69,6 +72,14 @@ theorem laplaceTransform_map_const_mul (μ : Measure ℝ≥0) (c : ℝ≥0) (t :
     laplaceTransform (μ.map (c * ·)) t = laplaceTransform μ (c * t) := by
   rw [laplaceTransform_apply, laplaceTransform_apply, integral_map (by fun_prop) (by fun_prop)]
   simp only [NNReal.coe_mul, mul_assoc, mul_left_comm (t : ℝ)]
+
+/-- The exponential kernel is integrable at `t` against the dilation of `μ` by `c` if and only if
+it is integrable at `c t` against `μ`. -/
+theorem integrable_exp_neg_mul_map_const_mul_iff {μ : Measure ℝ≥0} {c : ℝ≥0} {t : ℝ} :
+    Integrable (fun p : ℝ≥0 => Real.exp (-(t * (p : ℝ)))) (μ.map (c * ·)) ↔
+      Integrable (fun p : ℝ≥0 => Real.exp (-((c * t) * (p : ℝ)))) μ := by
+  rw [integrable_map_measure (by fun_prop) (by fun_prop)]
+  simp only [Function.comp_def, NNReal.coe_mul, mul_assoc, mul_left_comm (t : ℝ)]
 
 /-- Translating a measure by `p` multiplies its Laplace transform by the exponential
 `e^{-tp}`. -/
@@ -110,5 +121,15 @@ protected lemma exp_neg_mul_mul (hf : RepresentsLaplace μ f) (p : ℝ≥0) :
   rw [laplaceTransform_map_add_const, hf.eq_laplaceTransform ht]
 
 end RepresentsLaplace
+
+/-- Dilating by `c > 0` a measure that represents `f` on `(0, ∞)` represents the reparametrized
+function `t ↦ f (c t)` there. -/
+protected lemma RepresentsLaplaceOnIoi.comp_const_mul {f : ℝ → ℝ} {μ : Measure ℝ≥0}
+    (hf : RepresentsLaplaceOnIoi μ f) {c : ℝ≥0} (hc : 0 < c) :
+    RepresentsLaplaceOnIoi (μ.map (c * ·)) (fun t => f (c * t)) := by
+  have hpos {t : ℝ} (ht : 0 < t) : 0 < (c : ℝ) * t := mul_pos (NNReal.coe_pos.mpr hc) ht
+  refine representsLaplaceOnIoi_iff.mpr ⟨fun t ht => ?_, fun t ht => ?_⟩
+  · exact integrable_exp_neg_mul_map_const_mul_iff.mpr (hf.integrable (hpos ht))
+  · rw [laplaceTransform_map_const_mul, hf.eq_laplaceTransform (hpos ht)]
 
 end TauCeti

@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.CoveringMap
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Topology.Homotopy.Lifting
+import TauCeti.Analysis.SpecialFunctions.Exp.Decay
 
 /-!
 # The distinguished logarithm
@@ -51,6 +52,9 @@ containing `0`, is uniqueness of lifts (`IsCoveringMap.eqOn_of_comp_eqOn`).
   `f i ^ k i`, with `k i ≠ 0` eventually, converge locally uniformly to a function `φ` without zeros
   and `j i / k i → c`, then `f i ^ j i → exp (c * distLog φ)` pointwise. The functions `f i` may
   have zeros.
+* `ContinuousOn.mul_norm_one_sub_pow_le`: for `φ` continuous between `0` and `T` with `φ 0 = 1` and
+  `‖φ T‖ ≤ 1`, if `φ ^ k` stays within `1/2` of `1` between `0` and `T`, then
+  `k ‖1 - φ T ^ j‖ ≤ 3/2 j ‖1 - φ T ^ k‖` for every `j`.
 
 ## References
 
@@ -368,5 +372,45 @@ theorem tendsto_pow_cexp_mul_distLog {ι : Type*} {l : Filter ι} {f : ι → �
   filter_upwards [hLf, hk] with i hi hki
   push_cast
   rw [← hi, ← exp_natCast_mul, ← mul_assoc, div_mul_cancel₀ _ (Nat.cast_ne_zero.2 hki)]
+
+/-! ### Comparison of powers -/
+
+/-- **Comparison of powers along a path from `1`.** Let `φ` be continuous between `0` and `T`, with
+`φ 0 = 1` and `‖φ T‖ ≤ 1`. If `φ ^ k` stays within `1/2` of `1` between `0` and `T`, then
+`k ‖1 - φ T ^ j‖ ≤ 3/2 j ‖1 - φ T ^ k‖` for every `j`. The bound along the whole path is needed: a
+`k`-th root of unity `z ≠ 1` has `z ^ k = 1`. -/
+theorem _root_.ContinuousOn.mul_norm_one_sub_pow_le {T : ℝ} (hφ : ContinuousOn φ (uIcc 0 T))
+    (h0 : φ 0 = 1) (hT : ‖φ T‖ ≤ 1) {k : ℕ} (hk : ∀ t ∈ uIcc 0 T, ‖1 - φ t ^ k‖ ≤ 1 / 2) (j : ℕ) :
+    k * ‖1 - φ T ^ j‖ ≤ 3 / 2 * j * ‖1 - φ T ^ k‖ := by
+  rcases eq_or_ne k 0 with rfl | hk0
+  · simp
+  -- `χ` is `φ` between `0` and `T`, extended by constants
+  set χ : ℝ → ℂ := IccExtend inf_le_sup ((uIcc 0 T).domRestrict φ)
+  have hχ : Continuous χ := (continuousOn_iff_continuous_domRestrict.1 hφ).Icc_extend'
+  have hχ0 : χ 0 = 1 := (IccExtend_of_mem _ _ left_mem_uIcc).trans h0
+  have hχT : χ T = φ T := IccExtend_of_mem _ _ right_mem_uIcc
+  have hχk (s : ℝ) : ‖1 - χ s ^ k‖ ≤ 1 / 2 := hk _ (projIcc _ _ inf_le_sup s).property
+  have hne (s : ℝ) : χ s ≠ 0 := fun h ↦ by
+    have := hχk s
+    rw [h, zero_pow hk0, sub_zero, norm_one] at this
+    norm_num at this
+  set L := distLog χ T
+  have hL : cexp L = φ T := (cexp_distLog hχ hχ0 hne T).trans hχT
+  -- the distinguished logarithm `k L` of `χ ^ k` is small because `χ ^ k` stays close to `1`
+  have hkL : k * ‖L‖ ≤ 3 / 2 * ‖1 - φ T ^ k‖ := by
+    have h := norm_distLog_sub_distLog_le (hχ.pow k) (by simp [hχ0]) (fun s ↦ pow_ne_zero k (hne s))
+      (χ := 1) continuous_const rfl (fun _ ↦ one_ne_zero) isPreconnected_univ (mem_univ 0)
+      (fun s _ ↦ by simpa [norm_sub_rev] using hχk s) (mem_univ T)
+    rw [distLog_pow hχ hχ0 hne] at h
+    simpa [L, hχT, norm_sub_rev] using h
+  have hre : L.re ≤ 0 := by rwa [← hL, norm_exp, Real.exp_le_one_iff] at hT
+  have hj : ‖1 - φ T ^ j‖ ≤ j * ‖L‖ := by
+    have h := norm_one_sub_exp_neg_le (ζ := -(j * L)) (by
+      simpa using mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg (α := ℝ) j) hre)
+    rwa [neg_neg, exp_natCast_mul, hL, norm_neg, norm_mul, Complex.norm_natCast] at h
+  calc k * ‖1 - φ T ^ j‖ ≤ k * (j * ‖L‖) := by gcongr
+    _ = j * (k * ‖L‖) := by ring
+    _ ≤ j * (3 / 2 * ‖1 - φ T ^ k‖) := by gcongr
+    _ = 3 / 2 * j * ‖1 - φ T ^ k‖ := by ring
 
 end TauCeti

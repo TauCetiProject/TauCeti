@@ -401,6 +401,17 @@ theorem mem_orderLieSubalgebra (n : ℕ) (u : currentAlgebra R L) :
     u ∈ orderLieSubalgebra R L n ↔ u ∈ orderSubmodule R L n :=
   (Iff.rfl)
 
+/-- Membership in `a_0` is the condition of having order at least the integer `0`. -/
+theorem mem_orderLieSubalgebra_zero (u : currentAlgebra R L) :
+    u ∈ orderLieSubalgebra R L 0 ↔ u ∈ orderSubmodule R L 0 := by
+  rw [mem_orderLieSubalgebra, Nat.cast_zero]
+
+variable {R L} in
+/-- The elements of `a_0` have order at least the integer `0`. -/
+theorem coe_mem_orderSubmodule_zero (x : orderLieSubalgebra R L 0) :
+    (x : currentAlgebra R L) ∈ orderSubmodule R L 0 :=
+  (mem_orderLieSubalgebra_zero R L x).mp x.property
+
 /-- The current Lie subalgebras decrease with the order. -/
 theorem orderLieSubalgebra_antitone : Antitone (orderLieSubalgebra R L) :=
   fun m n h u hu ↦ orderSubmodule_antitone R L (by exact_mod_cast h) hu

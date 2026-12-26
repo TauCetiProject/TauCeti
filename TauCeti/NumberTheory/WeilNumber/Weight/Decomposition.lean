@@ -358,12 +358,9 @@ the weight-`n` part of `F` into the weight-`n` part of `G`. -/
 theorem _root_.LinearMap.map_weightPart_le (u : V →ₗ[K] W) {F : End K V} {G : End K W}
     (hu : G ∘ₗ u = u ∘ₗ F) : (weightPart q n F).map u ≤ weightPart q n G := by
   obtain ⟨B, hB, -⟩ := exists_charpoly_eq_weightFactor_mul (q := q) (n := n) (F := G)
-  rw [Submodule.map_le_iff_le_comap]
-  intro x hx
-  refine Module.End.ker_aeval_le_ker_aeval_of_isCoprime (hB ▸ LinearMap.aeval_self_charpoly G)
-    (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly) ?_
-  rw [LinearMap.mem_ker, ← LinearMap.comp_apply, Module.End.aeval_comp_of_comp_eq hu,
-    LinearMap.comp_apply, (mem_weightPart.1 hx), map_zero]
+  exact Module.End.map_ker_aeval_le_ker_aeval_of_isCoprime hu
+    (hB ▸ LinearMap.aeval_self_charpoly G)
+    (isCoprime_weightFactor_of_eq_mul G.charpoly_monic.ne_zero hB F.charpoly)
 
 /-- **Exactness of the weight decomposition.** A surjective linear map intertwining `F` and `G`
 carries the weight-`n` part of `F` onto the weight-`n` part of `G`. -/

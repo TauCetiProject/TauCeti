@@ -126,8 +126,7 @@ theorem offspringMean_oneOrTwo : offspringMean oneOrTwo = 3 / 2 := by
 `1 · ½ / (3/2) = 1/3`. -/
 theorem map_rootDegree_kestenLaw_oneOrTwo_singleton_one :
     (kestenLaw oneOrTwo).map LocallyFiniteTree.rootDegree {1} = 3⁻¹ := by
-  rw [map_rootDegree_kestenLaw, ← map_fst_spineStepLaw, map_fst_spineStepLaw_singleton,
-    offspringMean_oneOrTwo]
+  rw [map_rootDegree_kestenLaw_singleton, offspringMean_oneOrTwo]
   simp [ENNReal.div_eq_inv_mul, ENNReal.mul_inv, mul_right_comm, ENNReal.mul_inv_cancel]
 
 end OneOrTwo

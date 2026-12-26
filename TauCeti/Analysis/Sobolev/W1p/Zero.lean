@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
@@ -129,6 +130,15 @@ theorem W1p.value_ofTestFunctionₗ_ae (phi : 𝓓(Omega, ℝ)) :
     W1p.value (W1p.ofTestFunctionₗ mu Omega p phi) =ᵐ[mu.restrict Omega] phi := by
   rw [W1p.value_ofTestFunctionₗ]
   exact testFunctionLp_apply_ae p phi
+
+/-- Pairing a square-integrable function with the value of an embedded test function gives
+the integral of their product over the domain. -/
+theorem _root_.MeasureTheory.MemLp.inner_toLp_value_ofTestFunctionₗ {f : E → ℝ}
+    (hf : MemLp f 2 (mu.restrict Omega)) (phi : 𝓓(Omega, ℝ)) :
+    ⟪hf.toLp, W1p.value (W1p.ofTestFunctionₗ mu Omega 2 phi)⟫_ℝ =
+      ∫ x in Omega, f x * phi x ∂mu := by
+  rw [L2.toLp_inner_of_ae_eq hf (W1p.value_ofTestFunctionₗ_ae phi)]
+  simp [mul_comm]
 
 @[simp]
 theorem W1p.gradient_ofTestFunctionₗ (phi : 𝓓(Omega, ℝ)) :
@@ -412,21 +422,8 @@ theorem W1p0.denseRange_valueL_two :
       let u : W1p0 mu Omega 2 :=
         ⟨W1p.ofTestFunctionₗ mu Omega 2 phi, W1p.ofTestFunctionₗ_mem_w1p0Submodule phi⟩
       have hinner : ⟪W1p0.valueL u, f⟫_ℝ = 0 := hf _ ⟨u, rfl⟩
-      rw [L2.inner_def, W1p0.valueL_apply, W1p.value_ofTestFunctionₗ] at hinner
-      calc
-        ∫ x, g x • f x ∂mu = ∫ x in Omega, g x • f x ∂mu := by
-          rw [← integral_indicator Omega.isOpen.measurableSet]
-          congr 1
-          symm
-          apply Set.indicator_eq_self.2
-          exact (Function.support_smul_subset_left g fun x => f x).trans
-            ((subset_tsupport g).trans hgs)
-        _ = 0 := by
-          rw [← hinner]
-          apply integral_congr_ae
-          filter_upwards [testFunctionLp_apply_ae (mu := mu) 2 phi] with x hx
-          rw [hx]
-          exact mul_comm _ _
+      rw [W1p0.valueL_apply, W1p.value_ofTestFunctionₗ, real_inner_comm] at hinner
+      exact (Lp.inner_testFunctionLp f phi).symm.trans hinner
     exact Filter.EventuallyEq.trans hzero
       (Lp.coeFn_zero ℝ 2 (mu.restrict Omega)).symm
   rw [hcoe] at hdense

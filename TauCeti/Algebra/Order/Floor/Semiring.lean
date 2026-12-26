@@ -15,7 +15,8 @@ public import Mathlib.Order.Interval.Finset.Nat
 A nonnegative element `a` of a floor semiring with ordered subtraction, such as `ℝ≥0`, is the sum of
 its natural floor and the difference `a - ⌊a⌋₊`, which is less than one. For ordered rings,
 Mathlib has `Nat.self_sub_floor_lt_one`. Away from the positive integers, the natural floor of `a`
-is `⌈a⌉₊ - 1`.
+is `⌈a⌉₊ - 1`. For nonnegative `a` and `b`, the natural floor of `a + b` is `⌊a⌋₊ + ⌊b⌋₊` or
+`⌊a⌋₊ + ⌊b⌋₊ + 1`.
 
 For `z ≤ y`, the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊` number at most `y - z + 1`. This
 follows from the bound `⌈y⌉₊ - m < y - z + 1` for natural numbers `m ≥ z`.
@@ -25,6 +26,8 @@ follows from the bound `⌈y⌉₊ - m < y - z + 1` for natural numbers `m ≥ z
 * `Nat.floor_add_self_tsub_floor`: `⌊a⌋₊ + (a - ⌊a⌋₊) = a` for `0 ≤ a`.
 * `Nat.self_tsub_floor_lt_one`: `a - ⌊a⌋₊ < 1`.
 * `Nat.ceil_sub_one_eq_floor`: `⌈a⌉₊ - 1 = ⌊a⌋₊` if `a` is not a positive integer.
+* `Nat.le_floor_add`: `⌊a⌋₊ + ⌊b⌋₊ ≤ ⌊a + b⌋₊` for `0 ≤ a` and `0 ≤ b`.
+* `Nat.floor_add_le_floor_add_floor_add_one`: `⌊a + b⌋₊ ≤ ⌊a⌋₊ + ⌊b⌋₊ + 1`.
 * `TauCeti.natCast_ceil_sub_lt_sub_add_one`: `⌈y⌉₊ - m < y - z + 1` for `z ≤ y` and `z ≤ m`.
 * `TauCeti.card_Ioo_floor_ceil_le`: the natural numbers strictly between `⌊z⌋₊` and `⌈y⌉₊`
   number at most `y - z + 1`, for `z ≤ y`.
@@ -59,6 +62,25 @@ theorem ceil_sub_one_eq_floor {R : Type*} [Semiring R] [LinearOrder R] [FloorSem
   · exact Nat.zero_le _
   · have hle : ((n + 1 : ℕ) : R) ≤ a := hn ▸ floor_le (le_of_lt (pos_of_floor_pos (by omega)))
     exact Nat.le_sub_one_of_lt (lt_ceil.2 (hle.lt_of_ne' (by simpa using h n)))
+
+/-- The natural floor is superadditive on nonnegative elements. For integer floors, see
+`Int.le_floor_add`. -/
+theorem le_floor_add {R : Type*} [Semiring R] [LinearOrder R] [FloorSemiring R]
+    [IsOrderedAddMonoid R] {a b : R} (ha : 0 ≤ a) (hb : 0 ≤ b) : ⌊a⌋₊ + ⌊b⌋₊ ≤ ⌊a + b⌋₊ :=
+  le_floor <| by
+    rw [cast_add]
+    exact _root_.add_le_add (floor_le ha) (floor_le hb)
+
+/-- The natural floor of a sum exceeds the sum of the natural floors by at most one. For integer
+floors, see `Int.le_floor_add_floor`. -/
+theorem floor_add_le_floor_add_floor_add_one {R : Type*} [Semiring R] [LinearOrder R]
+    [FloorSemiring R] [IsOrderedCancelAddMonoid R] (a b : R) : ⌊a + b⌋₊ ≤ ⌊a⌋₊ + ⌊b⌋₊ + 1 := by
+  refine le_of_lt_succ ((floor_lt' (succ_ne_zero _)).2 ?_)
+  calc a + b < ⌊a⌋₊ + 1 + (⌊b⌋₊ + 1) :=
+        _root_.add_lt_add (lt_floor_add_one a) (lt_floor_add_one b)
+    _ = (⌊a⌋₊ + ⌊b⌋₊ + 1 : ℕ).succ := by
+        push_cast
+        rw [add_add_add_comm, ← add_assoc]
 
 end Nat
 

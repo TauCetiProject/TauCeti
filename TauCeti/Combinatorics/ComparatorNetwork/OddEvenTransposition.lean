@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.ComparatorNetwork.Primitive
+public import TauCeti.Combinatorics.ComparatorNetwork.Standard
 import Mathlib.Algebra.BigOperators.Group.List.Basic
 import Mathlib.Data.Int.CardIntervalMod
 import Mathlib.Data.List.FinRange
@@ -43,6 +43,7 @@ for every `w`, so all ones lie on the last `k` wires and the output is monotone.
 * `TauCeti.ComparatorNetwork.isPrimitive_oddEvenTransposition`: the network is primitive.
 * `TauCeti.ComparatorNetwork.length_oddEvenTransposition`: it has `n.choose 2` comparators.
 * `TauCeti.ComparatorNetwork.sorts_oddEvenTransposition`: it sorts every linear order.
+* `TauCeti.ComparatorNetwork.isStandard_oddEvenTransposition`: it is standard.
 
 ## References
 
@@ -318,6 +319,12 @@ theorem sorts_oddEvenTransposition (n : ℕ) (β : Type*) [LinearOrder β] :
   sorts_of_sorts_bool _ (sorts_iff.2 fun x => monotone_of_bounded <| by
     rw [oddEvenTransposition, onesBelow_apply]
     exact bounded_apply_rounds x n) β
+
+/-! ### Standardness -/
+
+/-- The odd-even transposition network is standard. -/
+theorem isStandard_oddEvenTransposition (n : ℕ) : (oddEvenTransposition n).IsStandard :=
+  (isPrimitive_oddEvenTransposition n).isStandard
 
 end ComparatorNetwork
 

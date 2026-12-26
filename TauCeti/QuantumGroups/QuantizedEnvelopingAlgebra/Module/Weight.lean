@@ -72,6 +72,9 @@ these classes are closed under quotients and direct sums, and under submodules.
   direct sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_smul_mem_weightSpace`: the toral binomials
   preserve the weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_nsmul_smul_of_mem_weightSpace`: the binomial
+  `[K_(d y); c choose n]` in `q^d` acts on `M_λ` by `[⟨λ, y⟩ + c choose n]_(q^d)`, when
+  `[n]_(q^d)! ≠ 0`. For `d = dᵢ` and `y = hᵢ` this is the binomial `[Kᵢ; c choose n]` in `qᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_weightSpace_of_iSup_eq_top`: for generic `q`, spanning
   submodules on which the `K_y` act by the characters of the weights are the weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero`:
@@ -362,6 +365,23 @@ theorem simpleToralBinomial_succ_smul_eq_zero_of_coweight_eq_zero {lam : X} {m :
   rw [simpleToralBinomial_def, toralBinomial_smul_of_k_smul D q hk,
     laurentEval_toralBinomialPolynomial, Finset.prod_range_succ']
   simp
+
+/-- For `d ∈ ℕ`, the binomial `[K_(d y); c choose n]` in `q^d` acts on `M_μ` by the Gaussian
+binomial `[⟨μ, y⟩ + c choose n]_(q^d)`, when `[n]_(q^d)! ≠ 0`. The Gaussian is the value at `q^d` of
+a Laurent polynomial, so `q` is given as a unit `u`. As `Kᵢ = K_(dᵢ hᵢ)`
+(`CartanDatum.simpleTorus_def`), the case `d = dᵢ`, `y = hᵢ` is the action of `[Kᵢ; c choose n]` in
+`qᵢ`. -/
+theorem toralBinomial_nsmul_smul_of_mem_weightSpace {u : Kˣ} (hu : (u : K) = q) {mu : X} {m : M}
+    (hm : m ∈ weightSpace D q M mu) (d : ℕ) (y : Y) (c : ℤ) {n : ℕ}
+    (hn : quantumFactorial (q ^ d) n ≠ 0) :
+    toralBinomial D q (q ^ d) (d • y) c n • m =
+      laurentEval (R := ℤ) (u ^ d) (signedLaurentQuantumBinomial (D.pairing mu y + c) n) • m := by
+  subst hu
+  have hk : k D (u : K) (d • y) • m = (((u ^ d) ^ D.pairing mu y : Kˣ) : K) • m := by
+    rw [mem_weightSpace.mp hm, map_nsmul, nsmul_eq_mul, Units.val_zpow_eq_zpow_val,
+      Units.val_pow_eq_pow_val, zpow_mul, zpow_natCast]
+  rw [← Units.val_pow_eq_pow_val] at hn ⊢
+  rw [toralBinomial_smul_of_k_smul D _ hk, laurentEval_zpow_toralBinomialPolynomial _ _ _ hn]
 
 /-- The toral binomials preserve the weight spaces. -/
 theorem toralBinomial_smul_mem_weightSpace {mu : X} {m : M} (hm : m ∈ weightSpace D q M mu)

@@ -5,17 +5,14 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Curves.Degree.Power
 public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.GenusZero.Basic
-public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
-import TauCeti.AlgebraicGeometry.Curves.Degree.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
 import TauCeti.AlgebraicGeometry.Curves.Differentials
 import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.HighDegree.Basic
-import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.Curves.Degree.RationalPoint
 import Mathlib.Algebra.Ring.Int.Parity
 
@@ -59,14 +56,13 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
 local notation "S" => Spec (CommRingCat.of k)
 local notation "f" => X ↘ S
 
-/-- Euler degree is injective on a smooth proper geometrically connected curve of genus zero. -/
-theorem eulerDegree_injective_of_smooth_of_genus_eq_zero
+omit connected in
+/-- Euler degree is injective on a smooth proper connected curve of genus zero. -/
+theorem eulerDegree_injective_of_smooth_of_genus_eq_zero [ConnectedSpace X]
     (hg : Module.finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1) = 0) :
     Function.Injective (eulerDegree k : LineBundleClass X → ℤ) := by
-  refine InvertibleSheaf.smoothCurveInstancesElim (k := k) (X := X) ?_
-  intro _ _ _ _ _ _ _ _ _
+  have := Scheme.IsCurveOver.of_smooth_of_connected k X
   exact eulerDegree_injective_of_genus_eq_zero (Scheme.IsCurveOver.coheight_le_one (k := k))
-    (X.baseRingToGlobalSections_bijective_of_geometricallyIntegral k).surjective
     ((Scheme.genus_def k X).trans hg)
 
 /-- Euler degree is injective after field base change of a smooth proper geometrically
@@ -90,6 +86,8 @@ theorem eulerDegree_fieldValuedBaseChange_injective_of_smooth_of_genus_eq_zero
     inferInstanceAs (GeometricallyConnected (Limits.pullback.fst g f))
   have : Smooth f := SmoothOfRelativeDimension.smooth 1 f
   have : IsIntegral X := GeometricallyIntegral.isIntegral_of_subsingleton f
+  have : ConnectedSpace Y :=
+    GeometricallyConnected.connectedSpace_of_subsingleton (Y ↘ Spec (.of K))
   exact eulerDegree_injective_of_smooth_of_genus_eq_zero
     ((finrank_cohomology_one_trivial_eq_of_isPullback_of_smooth H).trans hg)
 
@@ -129,12 +127,12 @@ theorem mem_range_eulerDegree_iff_even_of_genus_eq_zero_of_no_section
     by_contra hn
     obtain ⟨m, hm⟩ := Int.not_even_iff_odd.mp hn
     have h : eulerDegree k (a * c ^ m) = 1 := by
-      rw [eulerDegree_mul_of_smooth, eulerDegree_zpow k, ha, hc, hm]
+      rw [eulerDegree_mul_of_smooth, eulerDegree_zpow_of_isIntegral k, ha, hc, hm]
       ring
     exact hs ((exists_section_iff_exists_eulerDegree_eq_one_of_genus_eq_zero hg).2 ⟨_, h⟩)
   · rintro ⟨m, rfl⟩
     refine ⟨c ^ (-m), ?_⟩
-    rw [eulerDegree_zpow k, hc]
+    rw [eulerDegree_zpow_of_isIntegral k, hc]
     ring
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

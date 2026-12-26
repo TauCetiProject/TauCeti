@@ -56,6 +56,9 @@ elements as there are subsets (`Set.encard_inter_preimage_singleton_eq_of_cover`
 a set covered by pairwise disjoint nonempty subsets with at most one element each has as many
 elements as there are subsets (`Set.encard_eq_of_pairwiseDisjoint_subsingleton_cover`).
 
+A subset of a linear order has at least `k + 1` elements exactly when it has at least `k` elements
+above one of its own (`Set.natCast_add_one_le_encard_iff_exists_mem`).
+
 A property read off the same function on both copies of `ι` in `ι ⊕ ι` holds on twice as many
 indices as on `ι` (`Set.ncard_setOf_sumElim`). A property of the first coordinate of `α × β` holds
 on `Nat.card β` times as many pairs as elements of `α` (`Set.ncard_setOf_fst`). In preimage form,
@@ -658,6 +661,30 @@ theorem encard_setOf_natCast_lt (m : ℕ∞) : {k : ℕ | (k : ℕ∞) < m}.enca
   induction m using ENat.recTopCoe with
   | top => simp
   | coe n => simpa using Nat.encard_range n
+
+/-- A subset of a linear order has at least `k + 1` elements exactly when it has at least `k`
+elements above one of its own. -/
+theorem natCast_add_one_le_encard_iff_exists_mem {α : Type*} [LinearOrder α] {A : Set α} {k : ℕ} :
+    ((k + 1 : ℕ) : ℕ∞) ≤ A.encard ↔ ∃ t ∈ A, (k : ℕ∞) ≤ (A ∩ Ioi t).encard := by
+  constructor
+  · intro h
+    obtain ⟨B, hBA, hB⟩ := exists_subset_encard_eq h
+    have hfin : B.Finite := finite_of_encard_eq_coe hB
+    have hne : B.Nonempty := by
+      rw [← encard_pos, hB]
+      exact_mod_cast k.succ_pos
+    obtain ⟨t, ht, hmin⟩ := hfin.exists_minimalFor id B hne
+    refine ⟨t, hBA ht, ?_⟩
+    have hsub : B \ {t} ⊆ A ∩ Ioi t := fun s hs =>
+      ⟨hBA hs.1, lt_of_le_of_ne ((le_total t s).elim id fun h => hmin hs.1 h) (Ne.symm hs.2)⟩
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_sdiff_singleton_of_mem ht, hB]
+    norm_cast
+  · rintro ⟨t, ht, h⟩
+    have hsub : insert t (A ∩ Ioi t) ⊆ A := insert_subset ht inter_subset_left
+    refine le_trans ?_ (encard_le_encard hsub)
+    rw [encard_insert_of_notMem (by simp), Nat.cast_add, Nat.cast_one]
+    gcongr
 
 /-- For finite sets, equality of `Set.encard` is equivalent to equality of `Set.ncard`. -/
 theorem encard_eq_encard_iff_ncard_eq_ncard {α β : Type*} {s : Set α} {t : Set β}

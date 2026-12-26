@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Copula.Basic
+import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Probability.Distributions.Uniform.Basic
 
 /-!
-# The lower Fréchet-Hoeffding bound is a copula only in dimension at most two
+# The lower Fréchet-Hoeffding bound: dimension dichotomy and pointwise sharpness
 
 The lower Fréchet-Hoeffding bound `W(u) = max (∑ i, u i - (d - 1)) 0` bounds the distribution
 function of every copula from below on the cube `[0, 1]^d`. This file shows that `W` is itself
-the distribution function of a copula exactly when `d ≤ 2`.
+the distribution function of a copula exactly when `d ≤ 2`, and that it is nevertheless sharp at
+every single point of the cube in every dimension.
 
 For `d ≤ 1` the comonotone copula does it. For `d = 2` it is the countermonotone law of two
 uniform laws, the joint law of `U` and `1 - U`, carried to the index type by a bijection with
@@ -23,19 +26,32 @@ equal to `1 / 2` and the others `1`. Each `E k` has mass `W = 1 / 2`, the pairwi
 are orthants on which `W` vanishes, and all three lie in the orthant below `1`, of mass `1`; so
 `3 / 2 ≤ 1`.
 
+For pointwise sharpness at a point `u` of the cube, enumerate the coordinates as
+`0, …, d - 1`, lay arcs of lengths `1 - u k` end to end on the circle `ℝ / ℤ` from `0`, starting
+at `c k = (1 - u 0) + ⋯ + (1 - u (k - 1))`, and let `C` be the law of
+`(fract (V - c k + u k))ₖ` for `V` uniform on `[0, 1)`. Each coordinate is a rotation of the
+circle, so its law is uniform and `C` is a copula. Coordinate `k` exceeds `u k` exactly when `V`
+lies in the arc of `k`, up to its start point; the arcs are consecutive, so up to finitely many
+points the orthant below `u` is the event that `V` lies past all the arcs, of probability
+`max (1 - ∑ k, (1 - u k)) 0 = W(u)`.
+
 ## Main statements
 
 * `TauCeti.exists_isCopula_forall_measureReal_Iic_eq_frechetLower`: for `d ≤ 2` some copula
   has distribution function `W` on the cube;
 * `MeasureTheory.Measure.exists_measureReal_Iic_ne_frechetLower`: for `d ≥ 3` the distribution
   function of every measure on `ι → ℝ` differs from `W` somewhere on the cube;
-* `TauCeti.exists_isCopula_eq_frechetLower_iff`: the two together.
+* `TauCeti.exists_isCopula_eq_frechetLower_iff`: the two together;
+* `TauCeti.exists_isCopula_measureReal_Iic_eq_frechetLower`: in every dimension, for each point
+  `u` of the cube (indeed each `u ≤ 1`) some copula has distribution function value `W(u)` at
+  `u`.
 
 ## References
 
 * P. Embrechts, F. Lindskog and A. McNeil, *Modelling dependence with copulas and applications
   to risk management*, preprint, ETH Zürich, 10 September 2001
-  (people.math.ethz.ch/~embrecht/ftp/copchapter.pdf), Ex 2.2, p. 5, for `d ≥ 3`.
+  (people.math.ethz.ch/~embrecht/ftp/copchapter.pdf), Ex 2.2, p. 5, for `d ≥ 3`; Thm 2.4, p. 5,
+  for the pointwise sharpness of `W` when `d ≥ 3`.
 * P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependency in risk management:
   properties and pitfalls*, preprint, ETH Zürich, November 1998
   (people.math.ethz.ch/~embrecht/ftp/pitfalls.pdf), p. 13, for `d = 2`.
@@ -157,5 +173,137 @@ theorem exists_isCopula_eq_frechetLower_iff :
     exists_isCopula_forall_measureReal_Iic_eq_frechetLower⟩
   obtain ⟨u, hu, hne⟩ := C.exists_measureReal_Iic_ne_frechetLower hι
   exact hne (hW u hu)
+
+/-! ### Pointwise sharpness in every dimension -/
+
+/-- The start `c m = (1 - u 0) + ⋯ + (1 - u (m - 1))` of the `m`-th arc, for a point `u` of
+`Fin n → ℝ`; the arcs of length `1 - u k` are laid end to end from `0`. -/
+private def arcStart {n : ℕ} (u : Fin n → ℝ) (m : ℕ) : ℝ :=
+  ∑ j ∈ Finset.range m, if h : j < n then 1 - u ⟨j, h⟩ else 0
+
+private theorem arcStart_zero {n : ℕ} (u : Fin n → ℝ) : arcStart u 0 = 0 := by
+  simp [arcStart]
+
+private theorem arcStart_succ {n : ℕ} (u : Fin n → ℝ) (k : Fin n) :
+    arcStart u (k + 1) = arcStart u k + (1 - u k) := by
+  simp [arcStart, Finset.sum_range_succ, k.isLt]
+
+private theorem arcStart_self {n : ℕ} (u : Fin n → ℝ) : arcStart u n = ∑ k, (1 - u k) := by
+  simp [arcStart, ← Fin.sum_univ_eq_sum_range]
+
+private theorem monotone_arcStart {n : ℕ} {u : Fin n → ℝ} (hu : u ≤ 1) :
+    Monotone (arcStart u) := fun _ _ hm ↦
+  Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hm) fun j _ _ ↦ by
+    split_ifs with h
+    · exact sub_nonneg.2 (hu ⟨j, h⟩)
+    · exact le_rfl
+
+private theorem arcStart_nonneg {n : ℕ} {u : Fin n → ℝ} (hu : u ≤ 1) (m : ℕ) :
+    0 ≤ arcStart u m :=
+  arcStart_zero u ▸ monotone_arcStart hu (Nat.zero_le m)
+
+/-- The map `v ↦ (fract (v - c k + u k))ₖ` whose image of the uniform law on `[0, 1)` attains
+`W` at `u`, where `c k = arcStart u k`: up to the arc start `c k`, coordinate `k` exceeds `u k`
+exactly when `v` lies in the arc `(c k, c k + (1 - u k))` of the circle. -/
+private def fractArcMap {n : ℕ} (u : Fin n → ℝ) (v : ℝ) (k : Fin n) : ℝ :=
+  Int.fract (v - arcStart u k + u k)
+
+private theorem measurable_fractArcMap {n : ℕ} (u : Fin n → ℝ) : Measurable (fractArcMap u) :=
+  Measurable.of_eval fun _ ↦ ((measurable_id.sub_const _).add_const _).fract
+
+/-- Every coordinate of `fractArcMap u` is a rotation of the circle chart `[0, 1)`, so it sends
+the uniform law on `[0, 1)` to the uniform law on `[0, 1]`. -/
+private theorem map_eval_map_fractArcMap {n : ℕ} (u : Fin n → ℝ) (k : Fin n) :
+    ((volume.restrict (Ico (0 : ℝ) 1)).map (fractArcMap u)).map (fun y ↦ y k) =
+      volume.restrict (Icc (0 : ℝ) 1) := by
+  have hk : (fun y : Fin n → ℝ ↦ y k) ∘ fractArcMap u =
+      fun v ↦ Int.fract (v + (u k - arcStart u k)) := by
+    ext v
+    simp only [Function.comp_apply, fractArcMap]
+    ring_nf
+  rw [Measure.map_map (measurable_pi_apply k) (measurable_fractArcMap u), hk,
+    (measurePreserving_fract_add_restrict_Ico _).map_eq]
+  exact Measure.restrict_congr_set Ico_ae_eq_Icc
+
+/-- The arcs are consecutive: for `v ∈ [0, 1)` other than an arc start, every coordinate of
+`fractArcMap u v` is at most the matching coordinate of `u` exactly when `v` lies past the end
+`arcStart u n` of the last arc. -/
+private theorem fractArcMap_le_iff {n : ℕ} {u : Fin n → ℝ} (hu : u ≤ 1) {v : ℝ}
+    (hv : v ∈ Ico (0 : ℝ) 1) (hvS : v ∉ arcStart u '' Iio n) :
+    fractArcMap u v ≤ u ↔ arcStart u n ≤ v := by
+  -- Once the arcs before `k` are passed, coordinate `k` is at most `u k` exactly when the arc
+  -- of `k` is passed too.
+  have hk (k : Fin n) (hck : arcStart u k ≤ v) :
+      fractArcMap u v k ≤ u k ↔ arcStart u (k + 1) ≤ v := by
+    have h1 : u k ≤ 1 := hu k
+    have hc0 := arcStart_nonneg hu k
+    -- `v` is not the start of the arc of `k`, so `v - arcStart u k ∈ (0, 1)`.
+    have hr : arcStart u k < v := hck.lt_of_ne fun h ↦ hvS ⟨k, k.isLt, h⟩
+    rw [fractArcMap, arcStart_succ]
+    rcases lt_or_ge (u k) 0 with h0 | h0
+    · -- A fractional part is never below a negative `u k`, and the arc of `k` is longer than `1`.
+      have := Int.fract_nonneg (v - arcStart u k + u k)
+      constructor <;> intro <;> linarith [hv.2]
+    rcases lt_or_ge (v - arcStart u k + u k) 1 with h | h
+    · rw [Int.fract_eq_self.2 ⟨by linarith, h⟩]
+      constructor <;> intro <;> linarith
+    · rw [← Int.fract_sub_one, Int.fract_eq_self.2 ⟨by linarith, by linarith [hv.2]⟩]
+      constructor <;> intro <;> linarith [hv.2]
+  refine ⟨fun h ↦ ?_, fun h ↦ Pi.le_def.2 fun k ↦ ?_⟩
+  · have hle (m : ℕ) (hm : m ≤ n) : arcStart u m ≤ v := by
+      induction m with
+      | zero => simpa [arcStart_zero] using hv.1
+      | succ m ih => exact (hk ⟨m, hm⟩ (ih (Nat.le_of_succ_le hm))).1 (h ⟨m, hm⟩)
+    exact hle n le_rfl
+  · exact (hk k ((monotone_arcStart hu k.isLt.le).trans h)).2
+      ((monotone_arcStart hu k.isLt).trans h)
+
+/-- The fractional-part copula on `Fin n → ℝ`, the image of the uniform law on `[0, 1)` under
+`fractArcMap u`, attains `W` at any point `u ≤ 1`: off the finitely many arc starts the
+orthant below `u` is the event `arcStart u n ≤ v`, of probability
+`max (1 - arcStart u n) 0 = W(u)`. -/
+private theorem exists_isCopula_measureReal_Iic_eq_frechetLower_fin {n : ℕ} {u : Fin n → ℝ}
+    (hu : u ≤ 1) :
+    ∃ C : Measure (Fin n → ℝ), IsCopula C ∧ C.real (Iic u) = frechetLower u := by
+  have hf := measurable_fractArcMap u
+  have : IsProbabilityMeasure (volume.restrict (Ico (0 : ℝ) 1)) := ⟨by simp⟩
+  refine ⟨(volume.restrict (Ico (0 : ℝ) 1)).map (fractArcMap u), isCopula_iff.2
+    ⟨(Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance,
+      map_eval_map_fractArcMap u⟩, ?_⟩
+  set S : Set ℝ := arcStart u '' Iio n
+  have hS : volume S = 0 := ((Set.finite_Iio n).image _).measure_zero volume
+  have hdiff : (fractArcMap u ⁻¹' Iic u ∩ Ico 0 1) \ S = Ico (arcStart u n) 1 \ S := by
+    ext v
+    simp only [mem_sdiff, mem_inter_iff, mem_preimage, mem_Iic, mem_Ico]
+    constructor
+    · rintro ⟨⟨h, hv⟩, hvS⟩
+      exact ⟨⟨(fractArcMap_le_iff hu hv hvS).1 h, hv.2⟩, hvS⟩
+    · rintro ⟨⟨h, hv⟩, hvS⟩
+      have hv' : v ∈ Ico (0 : ℝ) 1 := ⟨(arcStart_nonneg hu n).trans h, hv⟩
+      exact ⟨⟨(fractArcMap_le_iff hu hv' hvS).2 h, hv'⟩, hvS⟩
+  have hae : fractArcMap u ⁻¹' Iic u ∩ Ico 0 1 =ᵐ[volume] Ico (arcStart u n) 1 :=
+    ((sdiff_null_ae_eq_self hS).symm.trans (by rw [hdiff])).trans (sdiff_null_ae_eq_self hS)
+  rw [measureReal_def, Measure.map_apply hf measurableSet_Iic,
+    Measure.restrict_apply (measurableSet_Iic.preimage hf), measure_congr hae, Real.volume_Ico,
+    ENNReal.toReal_ofReal', frechetLower_def, arcStart_self, Fintype.card_fin]
+  congr 1
+  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    nsmul_eq_mul, mul_one]
+  ring
+
+/-- **Pointwise sharpness of the lower Fréchet-Hoeffding bound.** For every point `u` of the cube
+`[0, 1]^ι`, and more generally for every `u ≤ 1`, some copula `C` on `ι → ℝ` has distribution
+function value `W(u)` at `u`, in every dimension. For three or more coordinates no single copula
+does so at every point of the cube at once
+(`MeasureTheory.Measure.exists_measureReal_Iic_ne_frechetLower`). -/
+theorem exists_isCopula_measureReal_Iic_eq_frechetLower {u : ι → ℝ} (hu : u ≤ 1) :
+    ∃ C : Measure (ι → ℝ), IsCopula C ∧ C.real (Iic u) = frechetLower u := by
+  let e := Fintype.equivFin ι
+  obtain ⟨C, hC, hCu⟩ :=
+    exists_isCopula_measureReal_Iic_eq_frechetLower_fin (u := u ∘ e.symm) fun k ↦ hu _
+  refine ⟨C.map fun y i ↦ y (e i), hC.map_comp e, ?_⟩
+  rw [Measure.measureReal_map_comp_equiv_Iic, hCu, frechetLower_def, frechetLower_def,
+    Fintype.card_fin]
+  simp only [Function.comp_apply, e.symm.sum_comp u]
 
 end TauCeti

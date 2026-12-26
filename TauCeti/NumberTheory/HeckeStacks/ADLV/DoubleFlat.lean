@@ -116,12 +116,8 @@ variable {b σ} in
 theorem root'_twistedDual (hσ : σ ∈ b.basedAut) {r : N}
     (hr : r ∈ dominantChamber P.flip b.flip) (i : ι) :
     P.root' i (b.twistedDual σ r) = P.root' (σ.indexEquiv (opposition P.flip b.flip i)) r := by
-  have hσr : σ.coweightEquiv r ∈ dominantChamber P.flip b.flip := by
-    -- The based automorphism of `P.flip` given by `σ` carries `σ⁻¹ r` to `r`.
-    refine (smul_mem_dominantChamber_iff_of_mem_basedAut
-      (autFlip_mem_basedAut_flip_iff.mpr hσ)).mp ?_
-    rwa [Equiv.autFlip_smul_coweight, LinearEquiv.symm_apply_apply]
-  rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr hσr,
+  rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr
+      ((coweightEquiv_apply_mem_dominantChamber_flip_iff hσ).mpr hr),
     ← flip_coroot', coroot'_oppositionAut_smul, flip_coroot', σ.root'_coweightEquiv_apply]
 
 /-- The twisted dual of an element of the coweight lattice is congruent to `-σ⁻¹ r` modulo the
@@ -243,16 +239,9 @@ theorem coweightCoinvariantsMk_doubleFlat {Γ : Type*} [Monoid Γ] {μ : Γ →*
     (hr : r ∈ P.coweightLattice) :
     P.coweightCoinvariantsMk μ
         ⟨b.doubleFlat σ lam r, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ =
-      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ := by
-  let r' : P.coweightLattice := ⟨_, σ.coweightEquiv_apply_mem_coweightLattice hr⟩
-  -- The class of `σ⁻¹ r` is that of `r`.
-  have hr' : P.coweightCoinvariantsMk μ r' = P.coweightCoinvariantsMk μ ⟨r, hr⟩ := by
-    rw [← P.coweightCoinvariantsMk_coweightLatticeHom hσ r']
-    exact congrArg _ (Subtype.ext (by simp [r']))
-  have h := coweightCoinvariantsMk_eq_zero_of_mem_corootSpan μ
-    (x := ⟨_, b.doubleFlat_mem_coweightLattice σ hlam hr⟩ - (⟨lam, hlam⟩ + (r' - ⟨r, hr⟩)))
-    (by simpa [r'] using b.doubleFlat_sub_mem_corootSpan σ lam hr)
-  rwa [map_sub, map_add, map_sub, hr', sub_self, add_zero, sub_eq_zero] at h
+      P.coweightCoinvariantsMk μ ⟨lam, hlam⟩ :=
+  coweightCoinvariantsMk_eq_of_sub_mem_corootSpan hσ hlam _ hr
+    (b.doubleFlat_sub_mem_corootSpan σ lam hr)
 
 variable {b σ} in
 /-- **The double-flat coweight lies below a dominant `λ` exactly when the correction `r + η` is a

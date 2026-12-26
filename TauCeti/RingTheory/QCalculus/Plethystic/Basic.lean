@@ -374,13 +374,11 @@ positive `t`-coefficient of `PE(F)` vanishes below `q`-degree `N`. -/
 theorem coeff_plethysticExp_eq_zero_of_lt {F : (A⸨X⸩)⟦X⟧} {N : ℤ} (hN : 0 ≤ N)
     (hF : ∀ a, 1 ≤ a → ∀ s < N, (coeff a F).coeff s = 0) :
     ∀ a, 1 ≤ a → ∀ s < N, (coeff a (plethysticExp F)).coeff s = 0 := by
-  have hLpow := coeff_coeff_pow_eq_zero_of_lt_of_constantCoeff_eq_zero hN
-    (constantCoeff_plethysticLogSum F) (coeff_plethysticLogSum_eq_zero_of_lt hN hF)
   intro a ha s hs
-  refine coeff_coeff_plethysticExp_eq_zero_of_pow fun d ↦ ?_
-  rcases d with _ | d
-  · simp [Nat.ne_of_gt ha]
-  · exact hLpow (d + 1) (Nat.succ_pos d) a ha s hs
+  exact coeff_coeff_plethysticExp_eq_zero_of_pow fun d ↦
+    coeff_coeff_pow_eq_zero_of_lt_of_coeff_constantCoeff_eq_zero hN
+      (by simp [constantCoeff_plethysticLogSum F])
+      (coeff_plethysticLogSum_eq_zero_of_lt hN hF) d a ha s hs
 
 /-- If every positive `t`-coefficient of `F` vanishes below `q`-degree `m ≤ 0`, then
 `plethysticLogSum F` satisfies the slope-`m` lower support bound. -/

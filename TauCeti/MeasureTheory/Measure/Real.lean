@@ -26,7 +26,13 @@ squared pushforward records both. For a measure carried by the nonnegative
 half-line, squaring and `Real.sqrt` induce mutually inverse pushforwards, so either pushforward
 determines the measure outright.
 
+Some member of a nonempty finite pairwise disjoint family of measurable sets has real measure
+at most the total mass divided by the size of the family.
+
 ## Main results
+
+* `MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint` bounds the real
+  measure of one member of a finite disjoint family by the average mass.
 
 * `MeasureTheory.Measure.bddAbove_abs_measureReal_sub` — the absolute differences of two finite
   measures on any family of sets are bounded above;
@@ -71,6 +77,26 @@ determines the measure outright.
 -/
 
 public section
+
+open MeasureTheory Set in
+/-- Some member of a nonempty finite disjoint family has measure at most the total mass
+divided by the size of the family. -/
+theorem MeasureTheory.Measure.exists_measureReal_le_div_card_of_pairwise_disjoint
+    {X ι : Type*} [MeasurableSpace X] [Fintype ι] [Nonempty ι]
+    (μ : Measure X) [IsFiniteMeasure μ] {D : ι → Set X} (hD : ∀ i, MeasurableSet (D i))
+    (hdis : Pairwise (fun i j ↦ Disjoint (D i) (D j))) :
+    ∃ i, μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+  classical
+  have hsum : ∑ i, μ.real (D i) ≤ μ.real univ :=
+    sum_measureReal_le_measureReal_univ (fun i _ ↦ hD i) (fun i _ j _ hij ↦ hdis hij)
+  have hcard : (Fintype.card ι : ℝ) ≠ 0 := by
+    exact_mod_cast Fintype.card_ne_zero
+  obtain ⟨i, _, hi⟩ : ∃ i ∈ (Finset.univ : Finset ι),
+      μ.real (D i) ≤ μ.real univ / Fintype.card ι := by
+    refine Finset.exists_le_of_sum_le Finset.univ_nonempty ?_
+    rw [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, mul_div_cancel₀ _ hcard]
+    exact hsum
+  exact ⟨i, hi⟩
 
 open MeasureTheory Set
 open scoped Pointwise ENNReal

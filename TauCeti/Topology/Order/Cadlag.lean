@@ -19,12 +19,13 @@ import TauCeti.Topology.Order.ProjIcc
 # Path properties of càdlàg and monotone functions
 
 A step function taking its right-hand value at its jump time is càdlàg
-(`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
-càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with any continuous monotone
-map (`IsCadlag.comp_monotone`), with any càdlàg monotone map
-(`IsCadlag.comp_isCadlag_of_monotone`) and, for preorders, with a continuous strictly increasing one
-(`IsCadlag.comp_strictMono`). A càdlàg path on a closed interval stays càdlàg when extended by its
-endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonically ordered
+(`TauCeti.isCadlag_ite_le`), restricting a process to a set of sample points preserves the càdlàg
+property of its paths (`TauCeti.isCadlag_indicator`), and stopping any càdlàg path at a
+deterministic horizon preserves the càdlàg property (`IsCadlag.comp_min_const`), as does
+precomposition with any continuous monotone map (`IsCadlag.comp_monotone`), with any càdlàg monotone
+map (`IsCadlag.comp_isCadlag_of_monotone`) and, for preorders, with a continuous strictly increasing
+one (`IsCadlag.comp_strictMono`). A càdlàg path on a closed interval stays càdlàg when extended by
+its endpoint values (`IsCadlag.IccExtend`). Two càdlàg functions on a canonically ordered
 domain with continuous truncated subtraction, such as the half-line `ℝ≥0`, can be concatenated at
 a time `s`, following the first one before `s` and the second one restarted at `s`
 (`IsCadlag.ite_lt_tsub`). Precomposition with a right-continuous monotone map
@@ -128,6 +129,15 @@ theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
     · refine ⟨y, tendsto_const_nhds.congr' ?_⟩
       filter_upwards [self_mem_nhdsWithin] with s hs
       simp [not_le.mpr (hs.trans_le (le_of_not_gt hat))]
+
+/-- Restricting a process to a set `s` of sample points preserves the càdlàg property of the path at
+`ω`, which only needs to be known if `ω ∈ s`: outside `s` the restricted path is zero. -/
+theorem isCadlag_indicator {ι Ω E : Type*} [Preorder ι] [TopologicalSpace ι] [TopologicalSpace E]
+    [Zero E] {X : ι → Ω → E} {s : Set Ω} {ω : Ω} (hX : ω ∈ s → IsCadlag (X · ω)) :
+    IsCadlag (fun t ↦ s.indicator (X t) ω) := by
+  by_cases hω : ω ∈ s
+  · simpa only [indicator_of_mem hω] using hX hω
+  · simpa only [indicator_of_notMem hω] using IsCadlag.const
 
 /-- A function is càdlàg iff at every point it is right-continuous and has a left limit. -/
 theorem isCadlag_iff_forall {X Y : Type*} [Preorder X] [TopologicalSpace X] [TopologicalSpace Y]

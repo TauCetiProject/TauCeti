@@ -109,6 +109,13 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
 
+/-- Almost every point for a copula has all its coordinates strictly between `0` and `1`. -/
+theorem IsCopula.ae_mem_Ioo [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+    ∀ᵐ u ∂C, ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
+  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
+  rw [hC.map_eval i, ← restrict_Ioo_eq_restrict_Icc]
+  exact ae_restrict_mem measurableSet_Ioo
+
 /-- Reindexing the coordinates of a copula along any map `f : ι → ι'` gives a copula: the `i`-th
 margin of the image law is the `f i`-th margin of `C`. -/
 theorem IsCopula.map_comp [Finite ι] {ι' : Type*} [Finite ι'] {C : Measure (ι' → ℝ)}
