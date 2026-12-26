@@ -33,6 +33,8 @@ function `φ`; the line bundle itself does not appear in them.
 
 ## Main results
 
+* `TauCeti.complexYOneFunctionFieldEquiv_complexYOneMeromorphicFormsEquiv_symm`: its inverse, in
+  terms of meromorphic functions on `X₁(N)`.
 * `TauCeti.finitePart_complexYOneMeromorphicFormsEquiv_germToFunctionField`: its values on the
   functions which are regular at `u₁(z)`.
 * `TauCeti.order_complexYOneMeromorphicFormsEquiv`: **the analytic order at `z` is the algebraic
@@ -80,6 +82,23 @@ theorem complexYOneMeromorphicFormsEquiv_apply (hN : 4 ≤ N) (k : ℤ) :
         (fun z ↦ zpow_ne_zero k (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z))
         (complexYOneFunctionFieldEquiv hN φ) :=
   fun _ ↦ (rfl)
+
+/-- The meromorphic function on `X₁(N)` corresponding to the rational function attached to a form
+`F` is the one attached to `F` by dividing by `u ^ k`. By
+`TauCeti.IsWeakForm.comap_meromorphicFormsEquiv_symm`, its pullback to `ℍ` is `F (u ^ k)⁻¹`. -/
+theorem complexYOneFunctionFieldEquiv_complexYOneMeromorphicFormsEquiv_symm (hN : 4 ≤ N) (k : ℤ) :
+    haveI := isIntegral_complexYOne hN
+    haveI : NeZero N := ⟨by omega⟩
+    ∀ F : meromorphicForms (Gamma1 N) k,
+      complexYOneFunctionFieldEquiv hN ((complexYOneMeromorphicFormsEquiv hN k).symm F) =
+        ((isWeakForm_tateNormalFormScale_pointedWeierstrassCurve_zpow k).meromorphicFormsEquiv
+          fun z ↦ zpow_ne_zero k
+            (tateNormalFormScale_pointedWeierstrassCurve_ne_zero hN z)).symm F := by
+  have := isIntegral_complexYOne hN
+  have : NeZero N := ⟨by omega⟩
+  intro F
+  rw [LinearEquiv.eq_symm_apply, ← complexYOneMeromorphicFormsEquiv_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- The finite part at `z` of the form attached to a rational function `φ` is the finite part at the
 image of `z` of the meromorphic function on `X₁(N)` corresponding to `φ`, times `u(z) ^ k`. -/

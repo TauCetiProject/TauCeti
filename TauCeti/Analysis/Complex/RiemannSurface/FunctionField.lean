@@ -351,6 +351,14 @@ function. -/
 theorem finitePart_ofMDifferentiable : (ofMDifferentiable hh).finitePart = h :=
   funext fun x ↦ finitePart_of_eq_coe (ofMDifferentiable_apply hh x)
 
+/-- For a holomorphic function `h`, the meromorphic functions
+`TauCeti.RiemannSurface.MeromorphicFunction.ofMeromorphic` and
+`TauCeti.RiemannSurface.MeromorphicFunction.ofMDifferentiable` defined by `h` are equal. -/
+theorem ofMeromorphic_eq_ofMDifferentiable [IsManifold 𝓘(ℂ) 1 X] :
+    ofMeromorphic (fun _ ↦ meromorphicAt_of_eventually_mdifferentiableAt (.of_forall hh)) =
+      ofMDifferentiable hh :=
+  ext fun x ↦ ofMeromorphic_apply_of_continuousAt _ (hh x).continuousAt
+
 end OfMDifferentiable
 
 /-! ### The field operations -/
@@ -624,6 +632,62 @@ theorem ofMeromorphic_pow (n : ℕ) :
 
 end OfMeromorphicOperations
 
+/-! ### `ofMDifferentiable` and the operations
+
+The same statements for holomorphic functions. As above, the one for constants is a simp lemma and
+those for the operations are not. -/
+
+section OfMDifferentiableOperations
+
+variable {h k : X → ℂ} (hh : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h) (hk : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) k)
+
+@[simp]
+theorem ofMDifferentiable_const (c : ℂ) :
+    ofMDifferentiable (mdifferentiable_const (c := c)) = algebraMap ℂ (MeromorphicFunction X) c :=
+  ext fun x ↦ by rw [ofMDifferentiable_apply, coe_algebraMap]
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A holomorphic function is zero as a meromorphic function exactly when it is zero. -/
+@[simp]
+theorem ofMDifferentiable_eq_zero_iff : ofMDifferentiable hh = 0 ↔ h = 0 := by
+  simp [DFunLike.ext_iff, funext_iff]
+
+omit [IsManifold 𝓘(ℂ) 1 X] in
+/-- A holomorphic function with a nonzero value is nonzero as a meromorphic function. -/
+theorem ofMDifferentiable_ne_zero (hx : h x ≠ 0) : ofMDifferentiable hh ≠ 0 := fun h0 ↦
+  hx (congrFun ((ofMDifferentiable_eq_zero_iff hh).1 h0) x)
+
+theorem ofMDifferentiable_add :
+    ofMDifferentiable (hh.add hk) = ofMDifferentiable hh + ofMDifferentiable hk := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_eq_ofMDifferentiable hk,
+    ← ofMeromorphic_add, ofMeromorphic_eq_ofMDifferentiable (hh.add hk)]
+
+theorem ofMDifferentiable_mul :
+    ofMDifferentiable (hh.mul hk) = ofMDifferentiable hh * ofMDifferentiable hk := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_eq_ofMDifferentiable hk,
+    ← ofMeromorphic_mul, ofMeromorphic_eq_ofMDifferentiable (hh.mul hk)]
+
+theorem ofMDifferentiable_neg : ofMDifferentiable hh.neg = -ofMDifferentiable hh := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_neg,
+    ofMeromorphic_eq_ofMDifferentiable hh.neg]
+
+theorem ofMDifferentiable_sub :
+    ofMDifferentiable (hh.sub hk) = ofMDifferentiable hh - ofMDifferentiable hk := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_eq_ofMDifferentiable hk,
+    ← ofMeromorphic_sub, ofMeromorphic_eq_ofMDifferentiable (hh.sub hk)]
+
+theorem ofMDifferentiable_inv (h₀ : ∀ x, h x ≠ 0) :
+    ofMDifferentiable (hh.inv h₀) = (ofMDifferentiable hh)⁻¹ := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_inv,
+    ofMeromorphic_eq_ofMDifferentiable (hh.inv h₀)]
+
+theorem ofMDifferentiable_pow (n : ℕ) :
+    ofMDifferentiable (hh.pow n) = ofMDifferentiable hh ^ n := by
+  rw [← ofMeromorphic_eq_ofMDifferentiable hh, ← ofMeromorphic_pow,
+    ofMeromorphic_eq_ofMDifferentiable (hh.pow n)]
+
+end OfMDifferentiableOperations
+
 /-! ### Values of the operations
 
 At a point where the operands are finite, the operations on meromorphic functions are computed
@@ -681,14 +745,6 @@ theorem inv_apply (hf : f x ≠ ∞) (hf0 : f x ≠ ((0 : ℂ) : OnePoint ℂ)) 
 /-- If `f` takes a nonzero value `a` at `x`, then `f⁻¹` takes the value `a⁻¹`. -/
 theorem inv_apply_of_eq_coe {a : ℂ} (hf : f x = a) (ha : a ≠ 0) : f⁻¹ x = ↑a⁻¹ := by
   rw [inv_apply (by simp [hf]) (by simpa [hf] using ha), finitePart_of_eq_coe hf]
-
-/-- The meromorphic functions defined by `h⁻¹` and `h` are inverse to each other, for a holomorphic
-function `h` without zeros. -/
-theorem ofMDifferentiable_inv_mul {h : X → ℂ} (hh : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) h)
-    (h₀ : ∀ x, h x ≠ 0) : ofMDifferentiable (hh.inv h₀) * ofMDifferentiable hh = 1 :=
-  ext fun x ↦ by
-    rw [mul_apply_of_eq_coe (ofMDifferentiable_apply _ x) (ofMDifferentiable_apply _ x),
-      Pi.inv_apply, inv_mul_cancel₀ (h₀ x), coe_one]
 
 /-- If `f` and `g` take the values `a` and `b ≠ 0` at `x`, then `f / g` takes the value
 `a / b`. -/

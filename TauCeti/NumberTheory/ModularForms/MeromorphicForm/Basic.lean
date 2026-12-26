@@ -67,10 +67,8 @@ private theorem denomFunction_zpow_apply (γ : SL(2, ℤ)) (k : ℤ) (z : ℍ) :
     (denomFunction γ ^ k) z = ((denom γ z ^ k : ℂ) : OnePoint ℂ) :=
   zpow_apply_of_eq_coe (denomFunction_apply γ z) (denom_ne_zero _ z) k
 
-private theorem denomFunction_ne_zero (γ : SL(2, ℤ)) : denomFunction γ ≠ 0 := fun h ↦ by
-  have := denomFunction_apply γ UpperHalfPlane.I
-  rw [h, MeromorphicFunction.coe_zero, OnePoint.coe_eq_coe] at this
-  exact denom_ne_zero _ _ this.symm
+private theorem denomFunction_ne_zero (γ : SL(2, ℤ)) : denomFunction γ ≠ 0 :=
+  ofMDifferentiable_ne_zero _ (denom_ne_zero γ UpperHalfPlane.I)
 
 private theorem finitePart_slash_eq_iff_apply {γ : SL(2, ℤ)} :
     F.finitePart ∣[k] γ = F.finitePart ↔
@@ -229,9 +227,8 @@ theorem IsWeakForm.ofMDifferentiable_mem_meromorphicForms {u : ℍ → ℂ} (hu 
 theorem isWeakForm_finitePart_iff_of_mem_meromorphicForms (hF : F ∈ meromorphicForms Γ k) :
     IsWeakForm Γ k F.finitePart ↔ ∀ z, F z ≠ ∞ := by
   refine ⟨fun h z ↦ ?_, fun h ↦ ⟨fun z ↦ mdifferentiableAt_finitePart (h z), hF.1, hF.2⟩⟩
-  have hF' : F = ofMDifferentiable h.mdifferentiable :=
-    eq_of_eventuallyEq_finitePart fun z ↦ by rw [finitePart_ofMDifferentiable]
-  rw [hF', ofMDifferentiable_apply]
+  rw [← ofMeromorphic_finitePart F, ofMeromorphic_eq_ofMDifferentiable h.mdifferentiable,
+    ofMDifferentiable_apply]
   exact OnePoint.coe_ne_infty _
 
 end TauCeti

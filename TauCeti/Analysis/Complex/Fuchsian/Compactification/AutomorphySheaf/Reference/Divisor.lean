@@ -401,9 +401,8 @@ theorem comap_mul_ofMeromorphic_sq_eq :
         MeromorphicFunction.ofMeromorphic hr.meromorphicAt) ^ 2 =
       MeromorphicFunction.ofMDifferentiable (mdifferentiable_meromorphicLift ω hω hω₀
         fun x ↦ (hr.neg_referenceDivisor_le_order_iff ω hΓ hω hω₀ x φ).mp (hφ x)) := by
-  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀]
-  exact MeromorphicFunction.eq_of_eventuallyEq_finitePart fun _ ↦ by
-    rw [MeromorphicFunction.finitePart_ofMDifferentiable, meromorphicLift_def]
+  rw [hr.comap_mul_ofMeromorphic_sq ω hΓ hω hω₀,
+    ← MeromorphicFunction.ofMeromorphic_eq_ofMDifferentiable, ofMeromorphic_meromorphicLift]
 
 include hφ in
 /-- Under the bound of `D_k`, `(φ ∘ π) r` has no poles: twice its order is the order of a

@@ -28,6 +28,7 @@ of `z` times the number of elements of the image of `H` in `PSL₂(ℝ)` fixing 
 ## Main results
 
 * `TauCeti.mem_meromorphicForms_zero_iff`: the forms of weight `0` are the modular functions.
+* `TauCeti.IsWeakForm.comap_meromorphicFormsEquiv_symm`: the inverse isomorphism is `F ↦ F u⁻¹`.
 * `TauCeti.IsWeakForm.order_meromorphicFormsEquiv`: the order of `Ψ u` at a point of `ℍ`.
 -/
 
@@ -82,7 +83,7 @@ def IsWeakForm.meromorphicFormsEquiv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z
         simpa using mul_mem_meromorphicForms (comap_mem_meromorphicForms_zero Ψ)
           hu.ofMDifferentiable_mem_meromorphicForms)
     ⟨fun Ψ Ψ' h ↦ (PullH).injective <| mul_right_cancel₀
-        (right_ne_zero_of_mul_eq_one (ofMDifferentiable_inv_mul hu.mdifferentiable hu₀))
+        (ofMDifferentiable_ne_zero hu.mdifferentiable (hu₀ UpperHalfPlane.I))
         (congrArg Subtype.val h),
       fun ⟨F, hF⟩ ↦ by
         have hF' := mul_mem_meromorphicForms hF (hu.inv hu₀).ofMDifferentiable_mem_meromorphicForms
@@ -90,7 +91,8 @@ def IsWeakForm.meromorphicFormsEquiv (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z
           Subgroup.mem_upperHalfPlaneModularFunctionField_iff] at hF'
         obtain ⟨Ψ, hΨ⟩ := hF'
         refine ⟨Ψ, Subtype.ext ?_⟩
-        simp [hΨ, mul_assoc, ofMDifferentiable_inv_mul hu.mdifferentiable hu₀]⟩
+        simp [hΨ, ofMDifferentiable_inv hu.mdifferentiable hu₀,
+          ofMDifferentiable_ne_zero hu.mdifferentiable (hu₀ UpperHalfPlane.I)]⟩
 
 variable (hu : IsWeakForm H k u) (hu₀ : ∀ z, u z ≠ 0)
 
@@ -99,6 +101,14 @@ theorem IsWeakForm.coe_meromorphicFormsEquiv (Ψ : MeromorphicFunction X_H) :
     (hu.meromorphicFormsEquiv hu₀ Ψ : MeromorphicFunction ℍ) =
       PullH Ψ * ofMDifferentiable hu.mdifferentiable :=
   (rfl)
+
+/-- The meromorphic function on `X_H` attached to a form `F` pulls back to `F u⁻¹` on `ℍ`. -/
+theorem IsWeakForm.comap_meromorphicFormsEquiv_symm (F : meromorphicForms H k) :
+    PullH ((hu.meromorphicFormsEquiv hu₀).symm F) =
+      F * ofMDifferentiable (hu.inv hu₀).mdifferentiable := by
+  rw [ofMDifferentiable_inv hu.mdifferentiable hu₀, ← div_eq_mul_inv,
+    eq_div_iff (ofMDifferentiable_ne_zero hu.mdifferentiable (hu₀ UpperHalfPlane.I)),
+    ← hu.coe_meromorphicFormsEquiv hu₀, LinearEquiv.apply_symm_apply]
 
 /-- The order at `z` of the form attached to `Ψ` is the order of `Ψ` at the orbit of `z` times the
 order of the stabilizer of `z`. -/
