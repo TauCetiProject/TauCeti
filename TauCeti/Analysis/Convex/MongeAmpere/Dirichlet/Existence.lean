@@ -11,6 +11,7 @@ import TauCeti.Analysis.Convex.Gauge.Basic
 import TauCeti.Analysis.Convex.Gauge.Translate
 import TauCeti.Analysis.Convex.MongeAmpere.Affine
 import TauCeti.Analysis.Convex.MongeAmpere.Convergence
+import TauCeti.Analysis.Convex.Quasiconvex
 import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric.FiniteNet
@@ -320,16 +321,16 @@ private theorem exists_mongeAmpereMeasure_eq_of_finite [IsFiniteMeasure ν] (hΩ
   have h (z : E) (hz : z ∈ frontier Ω) (a : ℝ) (ha : a < g z) :
       ∃ w ∈ dirichletSubsolutions μ ν g Ω, a < w z := ⟨_, hcg, by simpa [hc0 z hz] using ha⟩
   have hU := dirichletSubsolutionEnvelope_mem_dirichletSubsolutions μ ν hΩ hΩc hb hgb ⟨_, hcg⟩
-    (continuousOn_closure_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb
+    (continuousOn_closure_dirichletSubsolutionEnvelope μ ν hΩc hb
       (hgc.mono frontier_subset_closure) h)
   have hU' := (mem_dirichletSubsolutions _ _ _).1 hU
   refine ⟨dirichletSubsolutionEnvelope μ ν g Ω, hU'.1, hU'.2.1,
     eqOn_frontier_dirichletSubsolutionEnvelope μ ν h,
     mongeAmpereMeasure_eq_of_forall_mem_dirichletSubsolutions_le μ hΩ hΩc hb hF hFΩ hν hU
-      fun v hv x hx => le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb hv (subset_closure hx),
+      fun v hv x hx => le_dirichletSubsolutionEnvelope μ ν hb hgb hv (subset_closure hx),
     fun d hd hdc hd0 hdν x hx => ?_⟩
   rw [add_comm]
-  exact le_dirichletSubsolutionEnvelope μ ν hΩ hΩc hb hgb (hmem d hd hdc hd0 hdν) hx
+  exact le_dirichletSubsolutionEnvelope μ ν hb hgb (hmem d hd hdc hd0 hdν) hx
 
 /-- **Aleksandrov's modulus at the frontier.** On a bounded open set `Ω` and for a finite mass bound
 `m` there is a continuous function `φ`, zero on the frontier, such that `-φ ≤ v` on `Ω` for every
@@ -377,8 +378,7 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
     (hb : Bornology.IsBounded Ω) (hν : ν Ωᶜ = 0) (hg : ConvexOn ℝ Ω g)
     (hgc : ContinuousOn g (closure Ω)) :
     ∃ (φ : E → ℝ) (F : ℕ → E → ℝ), Continuous φ ∧ (∀ z ∈ frontier Ω, φ z = 0) ∧
-      ∀ k, ConvexOn ℝ (closure Ω) (F k) ∧ ContinuousOn (F k) (closure Ω) ∧
-        EqOn (F k) g (frontier Ω) ∧
+      ∀ k, ConvexOn ℝ (closure Ω) (F k) ∧ EqOn (F k) g (frontier Ω) ∧
         (∀ x ∈ Ω, g x - φ x ≤ F k x) ∧
         mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤) univ ≤ ν univ ∧
         ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (F k y : EReal) else ⊤)
@@ -387,8 +387,7 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
   obtain ⟨φ, hφ, hφ0, hφle⟩ := exists_continuous_forall_neg_le μ hΩ hb (measure_ne_top ν univ)
   refine ⟨φ, ?_⟩
   suffices H : ∀ k : ℕ, ∃ f : E → ℝ, ConvexOn ℝ (closure Ω) f ∧
-      ContinuousOn f (closure Ω) ∧ EqOn f g (frontier Ω) ∧
-      (∀ x ∈ Ω, g x - φ x ≤ f x) ∧
+      EqOn f g (frontier Ω) ∧ (∀ x ∈ Ω, g x - φ x ≤ f x) ∧
       mongeAmpereMeasure μ (fun y => if y ∈ Ω then (f y : EReal) else ⊤) univ ≤ ν univ ∧
       ∀ s, ν s ≤ mongeAmpereMeasure μ (fun y => if y ∈ Ω then (f y : EReal) else ⊤)
         (thickening (1 / ((k : ℝ) + 1)) s) by
@@ -400,11 +399,11 @@ private theorem exists_approximate_solutions [IsFiniteMeasure ν] (hΩ : IsOpen 
       subset_closure).exists_finite_forall_measure_le_thickening hν
         (Nat.one_div_pos_of_nat (α := ℝ) (n := k))
   have : IsFiniteMeasure ρ := ⟨hρν.trans_lt (measure_lt_top ν _)⟩
-  obtain ⟨f, hf, hfc, hfg, hfρ, hfle⟩ :=
+  obtain ⟨f, hf, -, hfg, hfρ, hfle⟩ :=
     exists_mongeAmpereMeasure_eq_of_finite μ hΩ hg.1 hb hg' hgc hS hSΩ hρ
   obtain ⟨v, hv, hvc, hv0, hvρ, -⟩ := exists_mongeAmpereMeasure_eq_of_finite μ hΩ hg.1 hb
     (convexOn_const 0 hg.1.closure) continuousOn_const hS hSΩ hρ
-  refine ⟨f, hf, hfc, hfg, fun x hx => ?_, hfρ ▸ hρν, fun s => hfρ ▸ hνρ s⟩
+  refine ⟨f, hf, hfg, fun x hx => ?_, hfρ ▸ hρν, fun s => hfρ ▸ hνρ s⟩
   have h1 := hφle v (hv.subset subset_closure hg.1) hvc (fun z hz => (hv0 hz).ge)
     (hvρ ▸ (measure_mono (subset_univ _)).trans hρν) x hx
   have h2 := hfle v hv hvc (fun z hz => (hv0 hz).le) hvρ.ge x (subset_closure hx)
@@ -423,17 +422,15 @@ theorem exists_mongeAmpereMeasure_eq_of_convexOn (hΩ : IsOpen Ω) (hb : Bornolo
     ∃ u : E → ℝ, ConvexOn ℝ Ω u ∧ ContinuousOn u (closure Ω) ∧ EqOn u g (frontier Ω) ∧
       mongeAmpereMeasure μ (fun x => if x ∈ Ω then (u x : EReal) else ⊤) = ν := by
   obtain ⟨φ, F, hφ, hφ0, hF⟩ := exists_approximate_solutions μ hΩ hb hν hg hgc
-  choose hFc hFcc hFg hFle hFν hνF using hF
+  choose hFc hFg hFle hFν hνF using hF
   have hFΩ (k : ℕ) := (hFc k).subset subset_closure hg.1
   -- The approximate solutions are uniformly bounded on `Ω`.
   obtain ⟨B, hB⟩ := hb.isCompact_closure.exists_bound_of_continuousOn (hgc.sub hφ.continuousOn)
   obtain ⟨M, hM⟩ := hb.isCompact_closure.bddAbove_image hgc
   have hbd (k : ℕ) (x : E) (hx : x ∈ Ω) : F k x ∈ Icc (-B) M :=
     ⟨(neg_le_of_abs_le (hB x (subset_closure hx))).trans (hFle k x hx),
-      le_of_mem_dirichletSubsolutions μ 0 hΩ hg.1 hb
-        (fun z hz => hM (mem_image_of_mem g (frontier_subset_closure hz)))
-        ((mem_dirichletSubsolutions _ _ _).2
-          ⟨hFc k, hFcc k, fun z hz => (hFg k hz).le, Measure.zero_le _⟩) (subset_closure hx)⟩
+      (hFc k).quasiconvexOn.le_of_forall_frontier_le hb (fun z hz => (hFg k hz).trans_le
+        (hM (mem_image_of_mem g (frontier_subset_closure hz)))) (subset_closure hx)⟩
   obtain ⟨ψ, hψ, w, hw⟩ := (equicontinuousOn_of_convexOn hΩ hFΩ fun x hx =>
     ⟨max |-B| |M|, (hΩ.eventually_mem hx).mono fun y hy k =>
       abs_le_max_abs_abs (hbd k y hy).1 (hbd k y hy).2⟩).exists_strictMono_tendstoLocallyUniformlyOn
