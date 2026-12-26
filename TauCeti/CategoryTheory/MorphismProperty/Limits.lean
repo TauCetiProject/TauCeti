@@ -44,6 +44,9 @@ functors preserving the relevant pushouts or pullbacks.
   `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.inverseImage`: the inverse
   images of `P` and `P'` under a functor preserving the pushouts (pullbacks) of spans (cospans)
   with legs in `P` and `P'` inherit stability under cobase change (base change).
+* `CategoryTheory.MorphismProperty.IsStableUnderBaseChangeAgainst.of_isIso`: if `P` and `P'`
+  contain identities and `P` is stable under base change against `P'`, then every isomorphism has
+  `P`.
 * `CategoryTheory.MorphismProperty.pullback_snd_comp`: `P (pullback.snd f k)` implies
   `P (pullback.snd f (e ≫ k))`; `pullback_snd_of_comp_eq` is the same for a morphism equal to
   `e ≫ k`.
@@ -218,6 +221,14 @@ lemma isStableUnderBaseChangeAgainst_iff :
         IsPullback t l r b → P' r → P b → P t :=
   ⟨fun H _ _ _ _ _ _ r _ h hr hb ↦ (H.isStableUnderBaseChangeAlong r hr).of_isPullback h.flip hb,
     fun H ↦ ⟨fun _ _ _ hr ↦ ⟨fun h hb ↦ H h.flip hr hb⟩⟩⟩
+
+/-- If `P` and `P'` contain identities and `P` is stable under base change against `P'`, then
+every isomorphism has `P`. -/
+lemma IsStableUnderBaseChangeAgainst.of_isIso [P.ContainsIdentities] [P'.ContainsIdentities]
+    [P.IsStableUnderBaseChangeAgainst P'] {X Y : C} (f : X ⟶ Y) [IsIso f] : P f :=
+  -- Base change of an identity along an identity gives every isomorphism.
+  (isStableUnderBaseChangeAgainst_iff P P').1 ‹_›
+    (.of_horiz_isIso ⟨rfl⟩ : IsPullback f f (𝟙 Y) (𝟙 Y)) (P'.id_mem Y) (P.id_mem Y)
 
 /-- The opposite of `P` is stable under cobase change against the opposite of `P'` exactly when
 `P` is stable under base change against `P'`. -/
