@@ -31,17 +31,19 @@ universe t u v w
 variable {R : Type u} [Ring R] {I : Type w} [Preorder I] (D : LabelledCovers.{u, v} R I)
   [HasExt.{t} (ModuleCat.{v} R)] [EnoughInjectives (ModuleCat.{v} R)]
 
-/-- Left strength is equivalent to quotient closure of the right Ext¹ orthogonal
-to the standard-filtered modules. -/
-theorem isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients_of_hasFiniteFlag :
-    IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
+/-- A prestandard stratification is left strong exactly when the right Ext¹ orthogonal
+to the standard-filtered modules is closed under quotients. -/
+theorem
+  isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients_extRightOrthogonal_hasFiniteFlag
+    : IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
       (((ExactStructure.abelian _).hasFiniteFlag
         (standardObjects D.P Set.univ)).extRightOrthogonal 1).IsClosedUnderQuotients := by
   rw [isLeftStronglyPrestandardlyStratified_iff_hasProjectiveDimensionLE_of_hasFiniteFlag]
   exact and_congr_right' (ObjectProperty.isClosedUnderQuotients_extRightOrthogonal_iff _ 0).symm
 
-/-- It suffices to test quotient closure of the right Ext¹ orthogonal to the standards. -/
-theorem isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients :
+/-- A prestandard stratification is left strong exactly when the right Ext¹ orthogonal
+to the standards is closed under quotients. -/
+theorem isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients_extRightOrthogonal :
     IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
       ((standardObjects D.P Set.univ).extRightOrthogonal 1).IsClosedUnderQuotients := by
   rw [isLeftStronglyPrestandardlyStratified_iff_hasProjectiveDimensionLE_of_hasFiniteFlag]
@@ -50,14 +52,15 @@ theorem isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients :
     (standardObjects D.P Set.univ) 2).symm.trans
       ((standardObjects D.P Set.univ).isClosedUnderQuotients_extRightOrthogonal_iff 0).symm
 
-/-- Among quotients, those of injectives already detect left strength. -/
-theorem isLeftStronglyPrestandardlyStratified_iff_extRightOrthogonal_of_injective :
+/-- A prestandard stratification is left strong exactly when every quotient of an injective
+lies in the right Ext¹ orthogonal to the standards. -/
+theorem isLeftStronglyPrestandardlyStratified_iff_extRightOrthogonal_of_injective_of_epi :
     IsLeftStronglyPrestandardlyStratified D ↔ IsPrestandardlyStratified D ∧
       ∀ ⦃J M : ModuleCat.{v} R⦄ [Injective J] (p : J ⟶ M) [Epi p],
         (standardObjects D.P Set.univ).extRightOrthogonal 1 M := by
-  rw [isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients]
+  rw [isLeftStronglyPrestandardlyStratified_iff_isClosedUnderQuotients_extRightOrthogonal]
   apply and_congr_right'
   exact ((standardObjects D.P Set.univ).isClosedUnderQuotients_extRightOrthogonal_iff 0).trans
-    (ObjectProperty.forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective _ 0)
+    (ObjectProperty.forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective_of_epi _ 0)
 
 end TauCeti.StratifiedAlgebras

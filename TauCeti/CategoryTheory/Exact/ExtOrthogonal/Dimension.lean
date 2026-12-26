@@ -17,7 +17,9 @@ import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Detection
 In a category with enough injectives, the right Ext orthogonal of a class in a
 positive degree is closed under quotients exactly when that degree bounds the
 projective dimensions of the class. It suffices to test quotients of injectives.
-Passing to the opposite category gives the subobject criterion for injective dimension.
+Dually, subobjects of projectives detect injective dimension in a category with enough
+projectives. The implications from dimension bounds hold even in degree zero and
+require neither enough injectives nor enough projectives.
 
 This generalizes the degree-one argument in C. M. Ringel,
 [Iyama's finiteness theorem via strongly
@@ -47,7 +49,7 @@ theorem isClosedUnderQuotients_extRightOrthogonal_of_hasProjectiveDimensionLE
 
 /-- To bound projective dimensions by a positive degree, it suffices to test
 vanishing in that degree against quotients of injectives. -/
-theorem forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective
+theorem forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective_of_epi
     [EnoughInjectives C] (n : ℕ) :
     (∀ X, P X → HasProjectiveDimensionLE X (n + 1)) ↔
       ∀ ⦃I Y : C⦄ [Injective I] (p : I ⟶ Y) [Epi p], P.extRightOrthogonal (n + 1) Y := by
@@ -72,21 +74,46 @@ theorem isClosedUnderQuotients_extRightOrthogonal_iff [EnoughInjectives C] (n : 
     (P.extRightOrthogonal (n + 1)).IsClosedUnderQuotients ↔
       ∀ X, P X → HasProjectiveDimensionLE X (n + 1) := by
   refine ⟨fun h ↦ ?_, P.isClosedUnderQuotients_extRightOrthogonal_of_hasProjectiveDimensionLE _⟩
-  rw [P.forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective n]
+  rw [P.forall_hasProjectiveDimensionLE_iff_extRightOrthogonal_of_injective_of_epi n]
   intro I Y _ p _
   exact (P.extRightOrthogonal _).prop_of_epi p (P.extRightOrthogonal_of_injective I n)
+
+/-- An injective dimension bound gives subobject closure in the bounding degree. -/
+theorem isClosedUnderSubobjects_extLeftOrthogonal_of_hasInjectiveDimensionLE
+    (n : ℕ) (h : ∀ Y, P Y → HasInjectiveDimensionLE Y n) :
+    (P.extLeftOrthogonal n).IsClosedUnderSubobjects where
+  prop_of_mono {X Y} i _ hY := by
+    refine extLeftOrthogonal_prop_X₁_of_shortExact (cokernelSequence_shortExact i) hY ?_
+    refine extLeftOrthogonal_iff.2 ?_
+    intro Y hY e
+    have := h Y hY
+    exact e.eq_zero_of_hasInjectiveDimensionLT (n + 1) le_rfl
+
+/-- To bound injective dimensions by a positive degree, it suffices to test
+vanishing in that degree against subobjects of projectives. -/
+theorem forall_hasInjectiveDimensionLE_iff_extLeftOrthogonal_of_projective_of_mono
+    [EnoughProjectives C] (n : ℕ) :
+    (∀ Y, P Y → HasInjectiveDimensionLE Y (n + 1)) ↔
+      ∀ ⦃K Q : C⦄ [Projective Q] (i : K ⟶ Q) [Mono i], P.extLeftOrthogonal (n + 1) K := by
+  constructor
+  · intro h K Q _ i _
+    have := P.isClosedUnderSubobjects_extLeftOrthogonal_of_hasInjectiveDimensionLE _ h
+    exact (P.extLeftOrthogonal _).prop_of_mono i (P.extLeftOrthogonal_of_projective Q n)
+  · intro h Y hY
+    apply hasInjectiveDimensionLE_of_forall_exists_epi.{w} (n + 1)
+    intro X
+    refine ⟨Projective.over X, Projective.π X, inferInstance, ?_⟩
+    intro K i _
+    exact subsingleton_of_forall_eq 0 fun e ↦ extLeftOrthogonal_iff.mp (h i) hY e
 
 /-- Subobject closure of the left orthogonal in a positive degree detects
 the corresponding uniform injective dimension bound. -/
 theorem isClosedUnderSubobjects_extLeftOrthogonal_iff [EnoughProjectives C] (n : ℕ) :
     (P.extLeftOrthogonal (n + 1)).IsClosedUnderSubobjects ↔
       ∀ Y, P Y → HasInjectiveDimensionLE Y (n + 1) := by
-  let := HasExt.standard Cᵒᵖ
-  have he : (P.extLeftOrthogonal (n + 1)).op = P.op.extRightOrthogonal (n + 1) := by
-    ext Z
-    exact (extRightOrthogonal_op_iff.{w, max u v} (P := P) (Y := Z.unop)).symm
-  rw [← isClosedUnderQuotients_op_iff, he, isClosedUnderQuotients_extRightOrthogonal_iff]
-  exact ⟨fun h Y hY ↦ (hasProjectiveDimensionLE_op_iff Y _).mp (h (op Y) hY),
-    fun h Z hZ ↦ (hasProjectiveDimensionLE_op_iff Z.unop _).mpr (h _ hZ)⟩
+  refine ⟨fun h ↦ ?_, P.isClosedUnderSubobjects_extLeftOrthogonal_of_hasInjectiveDimensionLE _⟩
+  rw [P.forall_hasInjectiveDimensionLE_iff_extLeftOrthogonal_of_projective_of_mono n]
+  intro K Q _ i _
+  exact (P.extLeftOrthogonal _).prop_of_mono i (P.extLeftOrthogonal_of_projective Q n)
 
 end CategoryTheory.ObjectProperty
