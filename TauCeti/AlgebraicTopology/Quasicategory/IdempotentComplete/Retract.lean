@@ -198,7 +198,8 @@ public abbrev retractionTriangle : (nerve Split.{u}) _⦋2⦌ :=
     (Karoubi.decompId_i (⟨.pt, idem, idem_comp_idem⟩ : Karoubi WalkingIdempotent.{u}))
     (Karoubi.decompId_p _)
 
-public lemma retractionTriangle_obj_zero : retractionTriangle.{u}.obj (0 : Fin 3) = splitObj false :=
+public lemma retractionTriangle_obj_zero : retractionTriangle.{u}.obj (0 : Fin 3) =
+    splitObj false :=
   splitObj_false.symm
 
 public lemma retractionTriangle_obj_one : retractionTriangle.{u}.obj (1 : Fin 3) = splitObj true :=
