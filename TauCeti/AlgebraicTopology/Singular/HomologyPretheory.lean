@@ -39,7 +39,7 @@ stated for the maps `TopPair.singularHomologyπ`, and transported along the iden
 `TopPair.singularHomologyPretheoryHₚIso` of the relative groups. For the pair `A × (X, x₀)` and the
 projection to `A`, the first splitting identifies the homology of the pair with the classes of
 `A × X` which vanish in the homology of `A`
-(`ContinuousMap.bijOn_singularHomologyπ_ker_singularHomologyMap_fst`).
+(`TauCeti.bijOn_singularHomologyπ_ker_singularHomologyMap_fst`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -347,9 +347,9 @@ end Splitting
 
 end TopPair
 
-namespace ContinuousMap
+namespace TauCeti
 
-open TauCeti
+open ContinuousMap
 
 variable (k : Type u) [Ring k] (A : Type u) [TopologicalSpace A] {X : Type u} [TopologicalSpace X]
 
@@ -394,4 +394,4 @@ theorem bijOn_singularHomologyπ_ker_singularHomologyMap_fst (x₀ : X) (n : ℕ
   · exact (hσ c hc).symm.trans ((congrArg σ.s h).trans (hσ c' hc'))
   · exact (hσ' _).trans ((congrArg _ (ConcreteCategory.congr_hom σ.s_r e)).trans (map_zero _))
 
-end ContinuousMap
+end TauCeti
