@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 public import TauCeti.Probability.Process.Projection.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 
 /-!

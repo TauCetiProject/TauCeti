@@ -12,7 +12,7 @@ import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Stopping
 import TauCeti.Probability.Process.Filtration.Progressive
 import TauCeti.Probability.Process.Progressive
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # The strong Markov property of Lévy processes

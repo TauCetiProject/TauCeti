@@ -10,7 +10,7 @@ public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.Probability.Process.HittingTime
 import TauCeti.Probability.Process.HittingTime.Monotone
 import TauCeti.Probability.Process.LeftValue
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Lenglart's inequality and domination of increasing processes

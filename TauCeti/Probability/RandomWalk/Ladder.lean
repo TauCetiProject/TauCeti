@@ -15,7 +15,7 @@ import TauCeti.Probability.Independence.Completion
 import TauCeti.Probability.Independence.Filtration
 import TauCeti.Probability.Independence.Restart
 import TauCeti.Probability.Process.HittingTime.Basic
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.ProductMeasure
 import TauCeti.Probability.RandomWalk.Oscillation

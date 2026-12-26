@@ -11,7 +11,7 @@ import TauCeti.Algebra.BigOperators.Finset.Erase
 import TauCeti.Algebra.Order.Field.OneAddInvPow
 import TauCeti.Analysis.MeanInequalities.ProdOneAdd
 import TauCeti.Probability.Cdf
-import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.StoppedValue.Basic
 
 /-!
 # Choosing the maximum of independent observations with full information
