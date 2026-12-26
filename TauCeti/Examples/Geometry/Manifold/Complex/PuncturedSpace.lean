@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.CWModel
 import Mathlib.Algebra.Field.ULift
+import TauCeti.AlgebraicTopology.Cellular.Dimension
 import TauCeti.AlgebraicTopology.Singular.Sphere
 import TauCeti.Geometry.Manifold.Complex.SquaredDistance
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
@@ -92,9 +93,6 @@ theorem not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two :
         ∀ m, finrank ℂ (Fin 2 → ℂ) < m → IsEmpty (cell (univ : Set X) m) := by
   rintro ⟨X, instTop, instT2, instCW, ⟨e⟩, hempty⟩
   let K := ULift.{u} ℚ
-  have h3 : IsEmpty (cell (univ : Set X) 3) := hempty 3 (by simp)
-  have hcw := finrank_singularHomology_le_of_cwComplex (univ : Set X) (ModuleCat.of K K) 3
-  rw [Nat.card_of_isEmpty, zero_mul] at hcw
   have hdim : finrank ℝ (Fin 2 → ℂ) = 3 + 1 := by
     rw [← Module.finrank_mul_finrank ℝ ℂ (Fin 2 → ℂ), Complex.finrank_real_complex,
       Module.finrank_fin_fun]
@@ -103,12 +101,11 @@ theorem not_exists_cwComplex_homotopyEquiv_isEmpty_cell_gt_compl_zero_fin_two :
       (hdim.trans (finrank_euclideanSpace_ulift_fin.{u} 4).symm)).symm).toHomotopyEquiv.trans <|
       (complSingletonHomotopyEquivSphere (0 : Fin 2 → ℂ)).symm.trans <|
         e.trans (Homeomorph.Set.univ X).symm.toHomotopyEquiv
-  have hbetti := eS.bettiNumber_eq K 3
-  rw [bettiNumber_def, bettiNumber_def,
-    ModuleCat.finrank_singularHomology_sphere (ModuleCat.of K K) 3 3] at hbetti
-  have hK : finrank K (ModuleCat.of K K) = 1 := Module.finrank_self K
-  simp only [↓reduceIte, OfNat.ofNat_ne_zero, add_zero, hK] at hbetti
-  omega
+  have h3 := eS.le_of_not_isZero_singularHomology (n := 3) (ModuleCat.of K K)
+    (fun h ↦ by
+      simpa [K] using (ModuleCat.finrank_singularHomology_sphere (ModuleCat.of K K) 3 3).symm.trans
+        (ModuleCat.finrank_eq_zero_of_isZero h)) hempty
+  simp at h3
 
 /-- **Check: non-closed holomorphic immersion.** The open inclusion
 `({0}ᶜ : Opens (Fin 2 → ℂ)) → (Fin 2 → ℂ)` is a smooth holomorphic immersion, yet the conclusion of

@@ -41,7 +41,9 @@ The distances from a point to the points of a bounded set `S` are bounded above
 
 In a proper pseudometric space, closed balls are compact and hence totally bounded, so any
 function whose distance from a base point is uniformly bounded has totally bounded range
-(`Metric.totallyBounded_range_of_dist_le`).
+(`Metric.totallyBounded_range_of_dist_le`). In any pseudometric space, the range of a family is
+totally bounded exactly when, at every scale, finitely many of its members approximate all of them
+(`Metric.totallyBounded_range_iff`).
 
 Finitely many points converging to a common limit have diameter tending to `0`
 (`Metric.tendsto_diam_image_finset_of_tendsto`).
@@ -103,6 +105,19 @@ theorem totallyBounded_range_of_dist_le [ProperSpace X] {ι : Type*} {f : ι →
     (hM : ∀ i, dist (f i) c ≤ M) : TotallyBounded (Set.range f) :=
   (isCompact_closedBall c M).totallyBounded.subset
     (Set.range_subset_iff.2 fun i ↦ mem_closedBall.2 (hM i))
+
+/-- The range of a family in a pseudometric space is totally bounded exactly when, for every
+`ε > 0`, finitely many members of the family are such that every member is at distance less than `ε`
+from one of them. This is the real form of `EMetric.totallyBounded_range_iff`. -/
+theorem totallyBounded_range_iff {ι : Type*} {f : ι → X} :
+    TotallyBounded (Set.range f) ↔
+      ∀ ε > 0, ∃ t : Set ι, t.Finite ∧ ∀ i, ∃ j ∈ t, dist (f i) (f j) < ε := by
+  refine ⟨fun h ε hε ↦ ?_, fun h ↦ EMetric.totallyBounded_range_iff.2 fun ε hε ↦ ?_⟩
+  · simpa only [edist_lt_ofReal] using
+      EMetric.totallyBounded_range_iff.1 h (.ofReal ε) (ENNReal.ofReal_pos.2 hε)
+  · obtain ⟨δ, hδ, hδε⟩ := ENNReal.lt_iff_exists_nnreal_btwn.1 hε
+    obtain ⟨t, ht, H⟩ := h δ (by exact_mod_cast hδ)
+    exact ⟨t, ht, fun i ↦ (H i).imp fun j hj ↦ ⟨hj.1, (edist_lt_coe.2 hj.2).trans hδε⟩⟩
 
 /-- Finitely many points converging to a common limit have diameter tending to `0`. -/
 theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z : ι → β → X}

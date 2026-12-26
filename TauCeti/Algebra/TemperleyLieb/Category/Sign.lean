@@ -26,7 +26,12 @@ The functor preserves tensor products of morphisms only up to the 2-cochain
 `TauCeti.TLCat.signFunctorOfAddEqZero_map_whiskerLeft`), whose coboundary is the 3-cocycle
 `(-1) ^ (a * b * c)`. These identities are what is needed to make the functor monoidal into the
 target with its associator twisted by that cocycle; the twisted category and the monoidal structure
-are not constructed in this file. The cochain is `1` when its first argument is even.
+are not constructed in this file. The functor preserves right whiskering
+(`TauCeti.TLCat.signFunctorOfAddEqZero_map_whiskerRight_eq`), and left whiskering by objects with an
+even number of points, for which the cochain is `1`
+(`TauCeti.TLCat.signFunctorOfAddEqZero_map_whiskerLeft_of_even`). It also preserves the unit object,
+tensor products of objects, the associators and the unitors
+(`TauCeti.TLCat.signFunctorOfAddEqZero_map_associator_hom`).
 
 As for `TauCeti.TemperleyLieb.signEquivOfAddEqZero`, the two loop values are related by a hypothesis
 `δ + δ' = 0`, so that the inverse is the same construction with `δ` and `δ'` exchanged.
@@ -99,6 +104,37 @@ theorem signFunctorOfAddEqZero_obj_as (X : TLCat R δ) :
 @[simp]
 theorem signFunctorOfAddEqZero_obj_of (n : ℕ) :
     (signFunctorOfAddEqZero h).obj (of n) = of n := (rfl)
+
+/-- The sign functor preserves the unit object. -/
+@[simp]
+theorem signFunctorOfAddEqZero_obj_tensorUnit :
+    (signFunctorOfAddEqZero h).obj (𝟙_ (TLCat R δ)) = 𝟙_ (TLCat R δ') := rfl
+
+/-- The sign functor preserves tensor products of objects. -/
+@[simp]
+theorem signFunctorOfAddEqZero_obj_tensorObj (X Y : TLCat R δ) :
+    (signFunctorOfAddEqZero h).obj (X ⊗ Y) =
+      (signFunctorOfAddEqZero h).obj X ⊗ (signFunctorOfAddEqZero h).obj Y := rfl
+
+/-- The sign functor preserves the associators. -/
+@[simp]
+theorem signFunctorOfAddEqZero_map_associator_hom (X Y Z : TLCat R δ) :
+    (signFunctorOfAddEqZero h).map (α_ X Y Z).hom =
+      (α_ ((signFunctorOfAddEqZero h).obj X) ((signFunctorOfAddEqZero h).obj Y)
+        ((signFunctorOfAddEqZero h).obj Z)).hom := by
+  rw [associator_hom, eqToHom_map, associator_hom]
+
+/-- The sign functor preserves the left unitors. -/
+@[simp]
+theorem signFunctorOfAddEqZero_map_leftUnitor_hom (X : TLCat R δ) :
+    (signFunctorOfAddEqZero h).map (λ_ X).hom = (λ_ ((signFunctorOfAddEqZero h).obj X)).hom := by
+  rw [leftUnitor_hom, eqToHom_map, leftUnitor_hom]
+
+/-- The sign functor preserves the right unitors. -/
+@[simp]
+theorem signFunctorOfAddEqZero_map_rightUnitor_hom (X : TLCat R δ) :
+    (signFunctorOfAddEqZero h).map (ρ_ X).hom = (ρ_ ((signFunctorOfAddEqZero h).obj X)).hom := by
+  rw [rightUnitor_hom, eqToHom_map, rightUnitor_hom]
 
 instance : (signFunctorOfAddEqZero h).Additive :=
   inferInstanceAs (liftDiag (signedLinearize R δ') (signedLinearize_map_mk_succ h)).Additive
@@ -224,6 +260,29 @@ theorem signFunctorOfAddEqZero_map_whiskerLeft (Z : TLCat R δ) {X Y : TLCat R �
     rw [diagBasis_eq_linearize_map, signFunctorOfAddEqZero_map_linearize_map,
       Units.smul_def (TLDiagram.sign _), whiskerLeft_zsmul, ← Units.smul_def,
       tensorSign_smul_whiskerLeft_linearize_map]
+
+/-- **The sign functor preserves right whiskering.** The two signs in
+`signFunctorOfAddEqZero_map_whiskerRight` depend only on the parities of `X.as` and `Y.as`, and `f`
+is zero if these differ. -/
+@[simp]
+theorem signFunctorOfAddEqZero_map_whiskerRight_eq {X Y : TLCat R δ} (f : X ⟶ Y)
+    (Z : TLCat R δ) :
+    (signFunctorOfAddEqZero h).map (f ▷ Z) =
+      (signFunctorOfAddEqZero h).map f ▷ (signFunctorOfAddEqZero h).obj Z := by
+  by_cases hXY : Even (X.as + Y.as)
+  · have key := signFunctorOfAddEqZero_map_whiskerRight h f Z
+    rw [TLDiagram.tensorSign_congr_left hXY] at key
+    exact (MulAction.injective _ key).symm
+  · simp [hom_eq_zero_of_not_even hXY f]
+
+/-- The sign functor preserves left whiskering by an object with an even number of points. -/
+theorem signFunctorOfAddEqZero_map_whiskerLeft_of_even {Z : TLCat R δ} (hZ : Even Z.as)
+    {X Y : TLCat R δ} (f : X ⟶ Y) :
+    (signFunctorOfAddEqZero h).map (Z ◁ f) =
+      (signFunctorOfAddEqZero h).obj Z ◁ (signFunctorOfAddEqZero h).map f := by
+  have key := signFunctorOfAddEqZero_map_whiskerLeft h Z f
+  rw [TLDiagram.tensorSign_of_even hZ, TLDiagram.tensorSign_of_even hZ, one_smul, one_smul] at key
+  exact key.symm
 
 /-- The sign functors at `δ` and at `δ'` are inverse to each other. -/
 @[simp]
