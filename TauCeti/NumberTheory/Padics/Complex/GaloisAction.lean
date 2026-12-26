@@ -213,11 +213,13 @@ theorem galoisEquiv_apply_coe (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : �
     ((galoisEquiv σ a : 𝓞_ℂ_[p]) : ℂ_[p]) = σ • (a : ℂ_[p]) := by
   rfl
 
-/-- Restricting the scalars of `g ∈ Gal(PadicAlgCl p / K)` to `ℚ_[p]` does not change the induced
-automorphism of `𝓞_ℂ_[p]`. -/
+/-- Restricting the scalars of `g ∈ Gal(PadicAlgCl p / L)` to a smaller base field `K` does not
+change the induced automorphism of `𝓞_ℂ_[p]`. -/
 @[simp]
-theorem _root_.AlgEquiv.galoisEquiv_restrictScalars (g : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    galoisEquiv (g.restrictScalars ℚ_[p]) = galoisEquiv g :=
+theorem _root_.AlgEquiv.galoisEquiv_restrictScalars {L : Type*} [Field L] [Algebra ℚ_[p] L]
+    [Algebra K L] [Algebra L (PadicAlgCl p)] [IsScalarTower ℚ_[p] L (PadicAlgCl p)]
+    [IsScalarTower K L (PadicAlgCl p)] (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) :
+    galoisEquiv (g.restrictScalars K) = galoisEquiv g :=
   RingEquiv.ext fun a ↦ Subtype.ext <| by
     rw [galoisEquiv_apply_coe, galoisEquiv_apply_coe]
     exact UniformSpace.Completion.algEquiv_restrictScalars_smul g (a : ℂ_[p])

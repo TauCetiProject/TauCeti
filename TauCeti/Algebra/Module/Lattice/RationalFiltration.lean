@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Lattice.StandardLattice
 public import TauCeti.Algebra.Module.Lattice.TraceFiltration
+public import TauCeti.LinearAlgebra.TensorProduct.Filtration.Lattice
 import Mathlib.RingTheory.Filtration
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Pointwise
@@ -29,9 +30,12 @@ filtration does not depend on `ϖ`, it is exhaustive if `Λ` spans `B ⊗[L] D`,
 of the standard lattice. If `L` is a field and `Λ` is a full lattice, the elementary divisors of `Λ`
 relative to the standard lattice bound the indices at which `F` jumps.
 
-In general the filtration forgets a large part of `Λ`. The files in
-`TauCeti.Algebra.Module.Lattice.GaloisStable` show that it determines `Λ` if `Λ` is stable under a
-suitable group action.
+Every decreasing filtration `F` of a vector space `D` over a field `L` is induced by an
+`A`-submodule, if `ϖ` is a nonzero nonunit and `A → B` is injective: the submodule
+`Fil⁰ (B ⊗ D) = ∑ᵢ t ^ (-i) A ⊗ F^i` induces `F`. It is a full lattice if `D` is finite-dimensional
+and `F` is exhaustive and separated. In the other direction, the filtration forgets a large part of
+`Λ` in general. The files in `TauCeti.Algebra.Module.Lattice.GaloisStable` show that it determines
+`Λ` if `Λ` is stable under a suitable group action.
 
 ## Main definitions
 
@@ -45,6 +49,8 @@ suitable group action.
 * `TauCeti.iSup_rationalFiltration`: it is exhaustive if `Λ` spans `B ⊗[L] D`.
 * `TauCeti.iInf_rationalFiltration`: it is separated if `Λ` is finitely generated and `L`
   is a field.
+* `TauCeti.rationalFiltration_filtrationLattice`: a decreasing filtration `F` is the one induced by
+  the submodule `Fil⁰ (B ⊗ D)` (`TauCeti.filtrationLattice`).
 * `TauCeti.mk_toStandardLattice_mem_traceFiltration`: its `i`-th step maps to the `i`-th step of the
   trace filtration.
 * `TauCeti.rationalFiltration_eq_top_of_forall_le`,
@@ -150,6 +156,15 @@ theorem iInf_rationalFiltration [IsLocalRing A] [IsNoetherianRing A] [Module.Fai
     (by simpa using congrArg Subtype.val h)
 
 end Definition
+
+/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, then the filtration induced by the submodule
+`Fil⁰ (B ⊗ D)` of a decreasing filtration `F` of `D` is `F` itself. -/
+theorem rationalFiltration_filtrationLattice {L A B D : Type*} [Field L] [CommRing A] [Field B]
+    [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [FaithfulSMul A B]
+    [AddCommGroup D] [Module L D] {ϖ : A} (hϖ : ϖ ≠ 0) (hϖu : ¬IsUnit ϖ) {F : ℤ → Submodule L D}
+    (hF : Antitone F) : rationalFiltration ϖ (filtrationLattice B ϖ F) = F := by
+  ext i d
+  rw [mem_rationalFiltration, zpow_neg_tmul_mem_filtrationLattice_iff hϖ hϖu hF]
 
 section DiscreteValuationRing
 
