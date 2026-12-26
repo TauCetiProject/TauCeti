@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ContMDiffMap
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.FixedLocus
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
 
 /-!
@@ -35,6 +35,8 @@ section whenever the diagonal chart is not supported in `K`, and the zero sectio
 
 * `ContMDiffSection.mem_supportedSections`: membership means that the map is the graph of a
   section whose closed support lies in `K`.
+* `ContMDiffSection.mem_supportedSections_iff_of_isClosed`: for closed `K`, membership is the
+  pointwise condition of lying over the identity and vanishing outside `K`.
 * `ContMDiffSection.supportedSections_mono`: supported sections increase with the supporting set.
 * `ContMDiffSection.supportedSection_proj`: a supported section lies over the identity of `M`.
 * `ContMDiffSection.supportedSection_apply_eq_zeroSection`: a supported section equals the zero
@@ -43,6 +45,8 @@ section whenever the diagonal chart is not supported in `K`, and the zero sectio
   supported section exactly when the section has closed support in `K`.
 * `ContMDiffSection.coe_zeroSupportedSection`: the underlying map of the zero supported section
   is the zero section.
+* `ContMDiffSection.tendsto_supportedSection_val`: the underlying map of a supported section
+  tends to it within the maps vanishing off `K`.
 * `ContMDiffSection.eventually_nhds_zeroSupportedSection_of_eventually`: an eventual property on
   the maps vanishing off `K` near the zero section transfers to the subtype of supported
   sections.
@@ -95,6 +99,31 @@ theorem mem_supportedSections {K : Set M}
   rw [supportedSections, Set.mem_image]
   simp only [SetLike.mem_coe, mem_supportedIn]
   exact ⟨fun ⟨s, hs, h⟩ ↦ ⟨s, h, hs⟩, fun ⟨s, h, hs⟩ ↦ ⟨s, hs, h⟩⟩
+
+/-- For closed `K`, a `C^n` map into the total space is a supported section in `K` exactly when it
+lies over the identity of `M` and vanishes outside `K`. -/
+theorem mem_supportedSections_iff_of_isClosed {K : Set M} (hK : IsClosed K)
+    {S : C^n⟮I, M; I.prod 𝓘(𝕜, F), TotalSpace F V⟯} :
+    S ∈ supportedSections (I := I) (n := n) (F := F) (V := V) K ↔
+      (∀ x, (S x).proj = x) ∧ ∀ x ∉ K, S x = zeroSection F V x := by
+  constructor
+  · intro hS
+    obtain ⟨s, hs, hts⟩ := mem_supportedSections.1 hS
+    refine ⟨fun x ↦ ?_, fun x hx ↦ ?_⟩
+    · rw [← hs]
+      exact mem_range_toContMDiffMap_iff.1 ⟨s, rfl⟩ x
+    · rw [← hs, toContMDiffMap_apply, (tsupport_subset_iff hK).1 hts x hx]
+      rfl
+  · rintro ⟨hproj, hzero⟩
+    obtain ⟨s, hs⟩ := mem_range_toContMDiffMap_iff.2 hproj
+    rw [mem_supportedSections]
+    refine ⟨s, hs, (tsupport_subset_iff hK).2 ?_⟩
+    intro x hx
+    have hval : s.toContMDiffMap x = zeroSection F V x := by
+      rw [hs]
+      exact hzero x hx
+    rw [toContMDiffMap_apply] at hval
+    simpa only using TotalSpace.mk_inj.1 hval
 
 /-- Supported sections increase with the supporting set. -/
 theorem supportedSections_mono {K K' : Set M} (h : K ⊆ K') :
@@ -165,6 +194,16 @@ variable [IsManifold I n M] [IsManifold (I.prod 𝓘(𝕜, F)) n (TotalSpace F V
 
 open scoped TauCeti.ManifoldWeakWhitney
 
+/-- The underlying map of a supported section tends to it within the maps vanishing off `K`. -/
+theorem tendsto_supportedSection_val {K : Set M}
+    (S : SupportedSection (I := I) (n := n) (F := F) (V := V) K) :
+    Filter.Tendsto Subtype.val (𝓝 S)
+      (𝓝[{T : C^n⟮I, M; I.prod 𝓘(𝕜, F), TotalSpace F V⟯ |
+        ∀ x ∉ K, T x = zeroSection F V x}] S.val) := by
+  rw [tendsto_nhdsWithin_iff]
+  exact ⟨continuousAt_subtypeVal,
+    Filter.Eventually.of_forall fun T x hx ↦ supportedSection_apply_eq_zeroSection T hx⟩
+
 /-- An eventual property on the `C^n` maps into `TotalSpace F V` that vanish off a set `K` near
 the zero section transfers to the subtype of supported sections near the zero supported
 section. -/
@@ -175,18 +214,9 @@ theorem eventually_nhds_zeroSupportedSection_of_eventually {K : Set M}
       (0 : ContMDiffSection I F n V).toContMDiffMap, P S) :
     ∀ᶠ S : SupportedSection (I := I) (n := n) (F := F) (V := V) K in
       𝓝 (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K), P S.val := by
-  have h' : ∀ᶠ S in 𝓝[supportedSections (I := I) (n := n) (F := F) (V := V) K]
-      (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K).val, P S := by
-    rw [coe_zeroSupportedSection]
-    refine h.filter_mono (nhdsWithin_mono _ fun S hS ↦ ?_)
-    obtain ⟨s, hs, hts⟩ := mem_supportedSections.1 hS
-    intro x hx
-    rw [← hs, ContMDiffSection.toContMDiffMap_apply]
-    have hzero : s x = 0 := s.eq_zero_of_notMem_tsupport fun h ↦ hx (hts h)
-    rw [hzero]
-    rfl
-  exact (eventually_nhds_subtype_iff (supportedSections (I := I) (n := n) (F := F) (V := V) K)
-    (zeroSupportedSection (I := I) (n := n) (F := F) (V := V) K) (fun S ↦ P S)).2 h'
+  simpa only [coe_zeroSupportedSection] using
+    (tendsto_supportedSection_val (I := I) (n := n) (F := F) (V := V) (K := K)
+      (zeroSupportedSection I F n V K)).eventually h
 
 end Topology
 

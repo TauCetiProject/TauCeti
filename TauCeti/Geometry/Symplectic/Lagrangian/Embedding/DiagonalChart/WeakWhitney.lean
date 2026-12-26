@@ -1142,17 +1142,8 @@ private theorem eventually_diagonalChart_mem_supportedSections
   filter_upwards [φ.eventually_exists_symm_diagonalChart_eq_graph_of_isCompact hφ₀ hK]
     with k hk
   obtain ⟨_, _, hgr, hsupp⟩ := hk
-  rw [ContMDiffSection.mem_supportedSections]
-  obtain ⟨s, hs⟩ := ContMDiffSection.mem_range_toContMDiffMap_iff.2 fun x ↦ (hgr x).1
-  refine ⟨s, hs, ?_⟩
-  apply (ContMDiffSection.tsupport_subset_iff hK.isClosed).2
-  intro x hx
-  have hval : s.toContMDiffMap x = zeroSection (E →L[ℝ] ℝ)
-      (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x := by
-    rw [hs]
-    exact (hsupp x hx).2
-  rw [ContMDiffSection.toContMDiffMap_apply] at hval
-  simpa only using TotalSpace.mk_inj.1 hval
+  rw [ContMDiffSection.mem_supportedSections_iff_of_isClosed hK.isClosed]
+  exact ⟨fun x ↦ (hgr x).1, fun x hx ↦ (hsupp x hx).2⟩
 
 omit [CompactSpace M] in
 /-- **The support-stage chart agrees eventually with the diagonal chart.** Near the identity, the
@@ -1270,10 +1261,7 @@ theorem eventually_continuousAt_diagonalChartSymmFixing
       (fun T : ContMDiffSection.SupportedSection I (E →L[ℝ] ℝ) ∞
           (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) K ↦
         (φ.diagonalChartSymm T.val).toContMDiffMap) S :=
-    hS_cont.tendsto.comp
-      (tendsto_nhdsWithin_iff.2
-        ⟨continuousAt_subtypeVal,
-          .of_forall fun T x hx ↦ ContMDiffSection.supportedSection_apply_eq_zeroSection T hx⟩)
+    hS_cont.tendsto.comp (ContMDiffSection.tendsto_supportedSection_val S)
   exact hcont_at_S.congr hEq.symm
 
 omit [CompactSpace M] in
