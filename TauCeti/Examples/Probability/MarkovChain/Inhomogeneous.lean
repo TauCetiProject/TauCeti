@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Probability.MarkovChain.Inhomogeneous
+public import TauCeti.Probability.MarkovChain.Inhomogeneous
 import TauCeti.Probability.MarkovChain.Examples.Cycle
 
 /-!
@@ -22,7 +22,11 @@ Three checks of products of transition kernels and of weak ergodicity on `Fin 2`
   coefficient is `0`.
 -/
 
-open MeasureTheory ProbabilityTheory Filter Topology TauCeti TauCeti.Probability
+public section
+
+open MeasureTheory ProbabilityTheory Filter Topology TauCeti.Probability
+
+namespace TauCeti.Examples.Inhomogeneous
 
 -- Reset to `0`, then exchange: every starting state ends at `1`.
 example :
@@ -38,19 +42,23 @@ example :
         Kernel.const (Fin 2) (Measure.dirac 0) := by
   simp [inhomProd_two, Kernel.const_comp']
 
--- The identity kernels on two states are not weakly ergodic.
-example : ¬IsWeaklyErgodic fun _ ↦ (Kernel.id : Kernel (Fin 2) (Fin 2)) := by
+/-- The identity kernels on two states are not weakly ergodic. -/
+theorem not_isWeaklyErgodic_id : ¬IsWeaklyErgodic fun _ ↦ (Kernel.id : Kernel (Fin 2) (Fin 2)) := by
   have h (t : ℕ) : (Kernel.id : Kernel (Fin 2) (Fin 2)).tvBetweenStarts t = 1 := by
     simpa only [Kernel.tvBetweenStarts_def, ← Kernel.one_def, one_pow] using
       (Kernel.id : Kernel (Fin 2) (Fin 2)).tvBetweenStarts_zero
   rw [isWeaklyErgodic_const_iff, funext h, tendsto_const_nhds_iff]
   exact one_ne_zero
 
--- Resetting alternately to `0` and to `1` is weakly ergodic.
-example : IsWeaklyErgodic fun k ↦
-    Kernel.const (Fin 2) (Measure.dirac (if Even k then 0 else 1)) := by
+/-- The kernel at time `k` that resets the chain to `0` for even `k` and to `1` for odd `k`. -/
+noncomputable abbrev reset (k : ℕ) : Kernel (Fin 2) (Fin 2) :=
+  Kernel.const (Fin 2) (Measure.dirac (if Even k then 0 else 1))
+
+/-- Resetting alternately to `0` and to `1` is weakly ergodic. -/
+theorem isWeaklyErgodic_reset : IsWeaklyErgodic reset := by
   refine isWeaklyErgodic_iff_exists_strictMono.2 ⟨id, strictMono_id, ?_⟩
-  have h (j : ℕ) :
-      (Kernel.const (Fin 2) (Measure.dirac (if Even j then 0 else 1))).dobrushinCoeff = 0 :=
+  have h (j : ℕ) : (reset j).dobrushinCoeff = 0 :=
     (Kernel.tvBetweenStarts_one_eq_zero_iff _).2 fun _ _ ↦ rfl
   simp [h, summable_const_iff]
+
+end TauCeti.Examples.Inhomogeneous
