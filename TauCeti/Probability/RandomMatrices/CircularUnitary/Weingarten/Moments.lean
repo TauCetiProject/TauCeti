@@ -215,15 +215,12 @@ private theorem trace_centred_mul_conj_centred (U : unitaryGroup κ ℂ) (A B : 
     ((A - normalizedTraceCLM A • 1) *
       (U.val * (B - normalizedTraceCLM B • 1) * star U.val)).trace =
       (A * (U.val * B * star U.val)).trace - A.trace * B.trace / Fintype.card κ := by
-  cases isEmpty_or_nonempty κ
-  · simp
-  have hU : U.val * star U.val = 1 := Unitary.coe_mul_star_self U
-  have h1 : (U.val * B * star U.val).trace = B.trace := by
+  have hB : (U.val * B * star U.val).trace = B.trace := by
     simpa [Unitary.conjStarAlgAut_apply] using trace_conjStarAlgAut (S := ℂ) U B
-  simp only [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one,
-    Matrix.one_mul, hU, trace_sub, trace_smul, h1, trace_one, smul_eq_mul, normalizedTraceCLM_apply]
-  field_simp
-  ring
+  have h : U.val * (B - normalizedTraceCLM B • 1) * star U.val =
+      U.val * B * star U.val - normalizedTraceCLM (U.val * B * star U.val) • 1 := by
+    simp [Matrix.mul_sub, Matrix.sub_mul, hB]
+  rw [h, trace_sub_normalizedTraceCLM_smul_one_mul_sub, hB]
 
 /-- **The variance of `tr (A U B U⋆)`** for deterministic `n × n` matrices `A` and `B` and a Haar
 distributed unitary matrix `U`. The norm is the Frobenius norm, and the mean is `tr A tr B / n`. For

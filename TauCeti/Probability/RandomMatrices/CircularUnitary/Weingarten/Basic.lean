@@ -80,9 +80,9 @@ namespace TauCeti
 
 variable {α β : Type*} [Fintype α] [DecidableEq α] [Fintype β] [DecidableEq β]
 
-section CommRing
+section Semiring
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Semiring R]
 
 variable (α) in
 /-- The **Weingarten function** of the unitary group with parameter `x`: the inverse of the
@@ -105,18 +105,16 @@ theorem orbitCountSum_mul_weingarten {x : R} (h : IsUnit (orbitCountSum α x)) :
     orbitCountSum α x * weingarten α x = 1 :=
   Ring.mul_inverse_cancel _ h
 
-/-- A left inverse of the cycle-count element is the Weingarten function. -/
-theorem eq_weingarten_of_mul_eq_one {x : R} {w : MonoidAlgebra R (Perm α)}
-    (h : w * orbitCountSum α x = 1) : w = weingarten α x := by
-  have hu : IsUnit (orbitCountSum α x) :=
-    ⟨⟨_, w, by rw [(commute_orbitCountSum x w).eq, h], h⟩, rfl⟩
-  rw [← mul_one w, ← orbitCountSum_mul_weingarten hu, ← mul_assoc, h, one_mul]
+/-- An invertible cycle-count element has the Weingarten function as a generalized inverse. -/
+theorem orbitCountSum_mul_weingarten_mul_orbitCountSum {x : R} (h : IsUnit (orbitCountSum α x)) :
+    orbitCountSum α x * weingarten α x * orbitCountSum α x = orbitCountSum α x := by
+  rw [orbitCountSum_mul_weingarten h, one_mul]
 
 /-- Relabelling the points carries the Weingarten function to the Weingarten function. -/
 theorem _root_.Equiv.mapDomain_permCongr_weingarten (e : α ≃ β) (x : R) :
     mapDomain e.permCongr (weingarten α x) = weingarten β x := by
   have h (y : MonoidAlgebra R (Perm α)) :
-      domCongr R R e.permCongrHom y = mapDomain e.permCongr y := by
+      mapDomainRingEquiv R e.permCongrHom y = mapDomain e.permCongr y := by
     ext σ
     simp
   rw [weingarten_def, weingarten_def, ← h, map_ringInverse, h, e.mapDomain_permCongr_orbitCountSum]
@@ -127,6 +125,19 @@ theorem _root_.Equiv.coeff_weingarten_permCongr (e : α ≃ β) (x : R) (σ : Pe
     (weingarten β x).coeff (e.permCongr σ) = (weingarten α x).coeff σ := by
   simp [← e.mapDomain_permCongr_weingarten, MonoidAlgebra.mapDomain,
     Finsupp.mapDomain_apply_of_injective e.permCongr.injective]
+
+end Semiring
+
+section CommSemiring
+
+variable {R : Type*} [CommSemiring R]
+
+/-- A left inverse of the cycle-count element is the Weingarten function. -/
+theorem eq_weingarten_of_mul_eq_one {x : R} {w : MonoidAlgebra R (Perm α)}
+    (h : w * orbitCountSum α x = 1) : w = weingarten α x := by
+  have hu : IsUnit (orbitCountSum α x) :=
+    ⟨⟨_, w, by rw [(commute_orbitCountSum x w).eq, h], h⟩, rfl⟩
+  rw [← mul_one w, ← orbitCountSum_mul_weingarten hu, ← mul_assoc, h, one_mul]
 
 /-- The Weingarten function is central in the group algebra. -/
 theorem commute_weingarten (x : R) (y : MonoidAlgebra R (Perm α)) :
@@ -151,11 +162,6 @@ theorem coeff_weingarten_inv (x : R) (σ : Perm α) :
     (weingarten α x).coeff σ⁻¹ = (weingarten α x).coeff σ :=
   coeff_weingarten_eq_of_isConj x (isConj_iff_cycleType_eq.2 σ.cycleType_inv)
 
-/-- An invertible cycle-count element has the Weingarten function as a generalized inverse. -/
-theorem orbitCountSum_mul_weingarten_mul_orbitCountSum {x : R} (h : IsUnit (orbitCountSum α x)) :
-    orbitCountSum α x * weingarten α x * orbitCountSum α x = orbitCountSum α x := by
-  rw [orbitCountSum_mul_weingarten h, one_mul]
-
 /-- The sum of the values of the Weingarten function is the inverse of the rising factorial
 `x (x + 1) ⋯ (x + |α| - 1)`. -/
 theorem sum_coeff_weingarten_mul_prod_eq_one {x : R} (h : IsUnit (orbitCountSum α x)) :
@@ -177,7 +183,7 @@ theorem sum_coeff_mul_prod_eq_one_of_orbitCountSum_mul_mul_eq [IsDomain R] {x : 
     sum_pow_orbitCount] at h1
   exact mul_left_cancel₀ hx (by rw [← mul_assoc, h1, mul_one])
 
-end CommRing
+end CommSemiring
 
 /-- Over a field in which `|α|!` is not zero, the cycle-count element has a generalized inverse at
 every parameter, also when it is not invertible. -/
@@ -443,23 +449,18 @@ theorem isUnit_orbitCountSum_natCast {R : Type*} [Semiring R] [Algebra ℚ R] {n
     simp
   exact hmap ▸ hq.map (MonoidAlgebra.mapRingHom (Perm α) (algebraMap ℚ R))
 
-section Field
-
-variable {K : Type*} [Field K]
-
 /-- For one point the only value of the Weingarten function is `x⁻¹`. -/
-theorem weingarten_of_unique [Unique α] (x : K) : weingarten α x = single 1 x⁻¹ := by
-  have h : orbitCountSum α x = single 1 x := by
+theorem weingarten_of_unique {K : Type*} [DivisionSemiring K] [Unique α] (x : K) :
+    weingarten α x = single 1 x⁻¹ := by
+  have h : orbitCountSum α x = singleOneRingHom x := by
     simp [orbitCountSum_def, Subsingleton.elim default (1 : Perm α)]
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [weingarten_def, h]
-  · refine (eq_weingarten_of_mul_eq_one ?_).symm
-    simp [h, single_mul_single, hx, MonoidAlgebra.one_def]
+  rw [weingarten_def, h, ← map_ringInverse, Ring.inverse_eq_inv]
+  simp
 
 /-- For two points the values of the Weingarten function are `1 / (x ^ 2 - 1)` at the identity and
 `-1 / (x (x ^ 2 - 1))` at the transposition. For `x ^ 2 = 1` the cycle-count element is not
 invertible, and all these values are `0`. -/
-theorem weingarten_fin_two {x : K} (hx : x ≠ 0) :
+theorem weingarten_fin_two {K : Type*} [Field K] {x : K} (hx : x ≠ 0) :
     weingarten (Fin 2) x =
       single 1 (x ^ 2 - 1)⁻¹ - single (swap 0 1) (x * (x ^ 2 - 1))⁻¹ := by
   have hs : orbitCount (swap (0 : Fin 2) 1) = 1 := by
@@ -484,7 +485,5 @@ theorem weingarten_fin_two {x : K} (hx : x ≠ 0) :
     have hb : (x ^ 2 - 1)⁻¹ * x ^ 2 = (x * (x ^ 2 - 1))⁻¹ * x + 1 := by field_simp; ring
     rw [ha, hb, single_add, MonoidAlgebra.one_def]
     abel
-
-end Field
 
 end TauCeti
