@@ -62,7 +62,7 @@ theorem doubleCosetClassSum_sum_mul_out [Fintype (K ⧸ J.subgroupOf K)]
   have : (N.subgroupOf K).Normal := hN ▸ inferInstance
   have : N.IsFiniteRelIndex K := Subgroup.isFiniteRelIndex_iff_finiteIndex.2 (hN ▸ inferInstance)
   have : N.IsFiniteRelIndex J := Subgroup.isFiniteRelIndex_of_le_right N hJK
-  have : Finite (DoubleCoset.Quotient (Γ : Set G) N) := finite_doubleCoset_of_le hNK
+  have := finite_doubleCosetQuotient_of_isFiniteRelIndex Γ N K
   have hconj (k : K) : MulAut.conj (k : G)⁻¹ • N = N := by
     simpa using Subgroup.conj_smul_eq_of_conj_smul_subgroupOf_eq hNK hNK k⁻¹
       (Subgroup.Normal.conj_smul_eq_self _ _)
