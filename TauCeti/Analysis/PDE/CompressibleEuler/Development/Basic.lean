@@ -34,7 +34,7 @@ Developments of the same data are ordered by extension: `(D₁, U₁) ≤ (D₂,
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.isInitialData`: data which have a
   development are initial data in the above sense.
 * `TauCeti.CompressibleEuler.EquationOfState.isDevelopment_empty_iff`: the only development of data
-  on the empty set is the empty one.
+  on the empty set is the empty one; `IsDevelopment.eq_empty_iff`: only these data have it.
 * `TauCeti.CompressibleEuler.EquationOfState.IsDevelopment.comp_add`: spacetime translates of
   developments.
 * `TauCeti.CompressibleEuler.EquationOfState.Development`: the type of developments of given data,
@@ -212,6 +212,15 @@ theorem isDevelopment_empty_iff : e.IsDevelopment t₀ Λ ∅ Ubar D U ↔ D = �
   refine ⟨isHalfSpaceDomain_empty t₀, by simp, by simp, ?_, by simp, by simp, by simp⟩
   exact ⟨uniqueDiffOn_empty, contDiffOn_empty, by simp, by simp, by simp, by simp⟩
 
+/-- The domain of a development is empty exactly when its set of data is. In particular the union of
+the empty family of developments is a development only of the empty data. -/
+theorem IsDevelopment.eq_empty_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) : D = ∅ ↔ S = ∅ := by
+  refine ⟨?_, ?_⟩
+  · rintro rfl
+    simpa using h.inter_initialSlice.symm
+  · rintro rfl
+    exact isDevelopment_empty_iff.1 h
+
 /-- The developments of the data `Ū` on `S` at the time `t₀`, for the equation of state `e` and the
 group `Λ` of periods. The field is a function on the whole spacetime; it is normalised to vanish off
 the domain, so that a development is determined by its domain and the values of its field there
@@ -332,11 +341,17 @@ theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ
 @[refl, simp]
 theorem Compatible.refl (d : e.Development t₀ Λ S Ubar) : d.Compatible d := eqOn_refl _ _
 
+instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨Compatible.refl⟩
+
 /-- Compatibility is symmetric. -/
 @[symm]
 theorem Compatible.symm (h : d₁.Compatible d₂) : d₂.Compatible d₁ := by
   rw [compatible_def, inter_comm]
   exact EqOn.symm h
+
+instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
+    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
 
 /-- Compatibility passes to smaller developments. -/
 theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.Compatible d₂)
