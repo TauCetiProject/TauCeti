@@ -10,6 +10,7 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend
 
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.OpenSubgroup
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -29,8 +30,13 @@ the units of `E.matrix`, and they form a countable closed cover of `Γ`. By Bair
 Adjoining to `E₀` the finitely many entries of `ρ` at coset representatives gives a finite
 extension of `K` containing all entries.
 
+The descent of a continuous homomorphism along a ring homomorphism that induces the topology of its
+source is continuous.
+
 ## Main results
 
+* `TauCeti.CoefficientDescent.continuous_descend`: `descend` is continuous for an inducing ring
+  homomorphism.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_countable`: the case of a compact
   Baire group `Γ` with separately continuous multiplication and `ρ` continuous.
 * `TauCeti.CoefficientDescent.finiteDimensional_entryField_of_isCompact`: the case of `ρ` with
@@ -47,6 +53,15 @@ public section
 open Matrix
 
 namespace TauCeti.CoefficientDescent
+
+/-- **The descent is continuous.** Let `f : R → K` be an injective ring homomorphism such that `R`
+has the topology induced by `f`. If `ρ : Γ →* GL_n(K)` is continuous with entries in the image of
+`f`, then its descent `Γ →* GL_n(R)` is continuous. -/
+theorem continuous_descend {Γ n R K : Type*} [Group Γ] [TopologicalSpace Γ] [Fintype n]
+    [DecidableEq n] [CommRing R] [TopologicalSpace R] [CommRing K] [TopologicalSpace K]
+    {f : R →+* K} (hf : Topology.IsInducing f) (hf' : Function.Injective f) {ρ : Γ →* GL n K}
+    (hρ : Continuous ρ) (h : entries ρ ⊆ Set.range f) : Continuous (descend hf' h) :=
+  hf.generalLinearGroup_map.continuous_iff.2 (hρ.congr fun g ↦ (map_descend hf' h g).symm)
 
 variable {ι L K : Type*} [Fintype ι] [DecidableEq ι] [Field L] [TopologicalSpace L]
   [Field K] [Algebra K L] [Algebra.IsAlgebraic K L] {Γ : Type*} [Group Γ]

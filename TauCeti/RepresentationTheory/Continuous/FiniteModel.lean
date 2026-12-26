@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.BaireDescent
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Descend.Topology
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -100,11 +101,7 @@ def ofEntryFieldLE (hρ : Continuous ρ) {E : IntermediateField F K} [FiniteDime
   finite := inferInstance
   matrices :=
     { toMonoidHom := descend (algebraMap E K).injective (entries_subset_range_of_le F h)
-      continuous_toFun := by
-        have hf : IsEmbedding (algebraMap E K) := IsEmbedding.subtypeVal
-        apply (hf.generalLinearGroup_map (n := n)).continuous_iff.mpr
-        exact hρ.congr fun g ↦
-          (map_descend (algebraMap E K).injective (entries_subset_range_of_le F h) g).symm }
+      continuous_toFun := continuous_descend .subtypeVal _ hρ _ }
   agrees := map_descend (algebraMap E K).injective (entries_subset_range_of_le F h)
 
 @[simp]
