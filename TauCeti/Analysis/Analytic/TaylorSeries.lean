@@ -45,6 +45,7 @@ germs of analytic and meromorphic functions are compared with the functions them
 * `HasFPowerSeriesAt.coeff_mul`: the coefficients of the power series of `f * g` are the Cauchy
   products of those of `f` and `g`.
 * `TauCeti.taylorSeries`: the Taylor series at a point, as a formal power series.
+* `TauCeti.taylorMatrix`: the entrywise Taylor series of a matrix-valued function at zero.
 * `TauCeti.taylorSeries_add`, `TauCeti.taylorSeries_mul`, `TauCeti.taylorSeries_const`,
   `TauCeti.taylorSeries_const_smul`, `TauCeti.taylorSeries_pow`, `TauCeti.taylorSeries_prod`,
   `AnalyticAt.taylorSeries_eval`: on analytic functions, `TauCeti.taylorSeries` preserves
@@ -590,5 +591,41 @@ theorem taylorSeries_const_add_const_mul_zero (b c : 𝕜) :
   have h := taylorSeries_add (analyticAt_const (v := b)) (analyticAt_const (v := c) |>.mul hid)
   rwa [taylorSeries_const, taylorSeries_mul analyticAt_const hid, taylorSeries_const,
     taylorSeries_id] at h
+
+section TaylorMatrix
+
+open Matrix PowerSeries
+
+variable {ι κ B : Type*} [NormedRing B] [NormedAlgebra 𝕜 B]
+
+/-- The matrix of entrywise Taylor series at the origin. -/
+def taylorMatrix (A : 𝕜 → Matrix ι κ B) : Matrix ι κ B⟦X⟧ :=
+  Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0
+
+/-- The Taylor matrix is obtained by taking a Taylor series in each entry. -/
+theorem taylorMatrix_def (A : 𝕜 → Matrix ι κ B) :
+    taylorMatrix A = Matrix.of fun i j ↦ taylorSeries (fun z ↦ A z i j) 0 := (rfl)
+
+/-- The entries of the Taylor matrix are scalar-variable Taylor series. -/
+@[simp]
+theorem taylorMatrix_apply (A : 𝕜 → Matrix ι κ B) (i : ι) (j : κ) :
+    taylorMatrix A i j = taylorSeries (fun z ↦ A z i j) 0 := by
+  rw [taylorMatrix_def, of_apply]
+
+/-- The leading term of the Taylor matrix is the value at the origin. -/
+@[simp]
+theorem map_constantCoeff_taylorMatrix (A : 𝕜 → Matrix ι κ B) :
+    (taylorMatrix A).map constantCoeff = A 0 := by
+  ext i j
+  simp
+
+/-- The Taylor matrix of a constant matrix is constant. -/
+@[simp]
+theorem taylorMatrix_const (A : Matrix ι κ B) :
+    taylorMatrix (fun _ : 𝕜 ↦ A) = A.map C := by
+  ext i j
+  simp
+
+end TaylorMatrix
 
 end TauCeti
