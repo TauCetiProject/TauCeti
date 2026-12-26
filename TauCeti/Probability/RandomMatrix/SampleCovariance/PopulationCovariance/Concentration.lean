@@ -108,8 +108,9 @@ theorem measureReal_norm_populationCovarianceColumnError_gt_le
   have hform (ω : Ω) : star (fun i ↦ X ω i k) ⬝ᵥ M ((X ω).updateCol k 0) *ᵥ (fun i ↦ X ω i k) -
       ∑ i, M ((X ω).updateCol k 0) i i * ((∫ ω', ‖X ω' i k‖ ^ 2 ∂P : ℝ) : ℂ) =
         populationCovarianceColumnError (A * Aᴴ) (A * X ω) C z k := by
-    simp only [hunit, Complex.ofReal_one, mul_one]
-    exact (populationCovarianceColumnError_mul_conjTranspose_mul A (X ω) C z k).symm
+    rw [populationCovarianceColumnError_mul_conjTranspose_mul]
+    simp only [M, hunit, Matrix.trace, Matrix.diag_apply, Matrix.col_apply', Complex.ofReal_one,
+      mul_one]
   simpa only [hform, Function.comp_def] using h
 
 /-- **Tail bound for the largest column error.** Let the entries of the `m × n` matrix `X` be

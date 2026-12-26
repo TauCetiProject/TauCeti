@@ -36,7 +36,7 @@ namespace Matrix
 variable {p n : Type*} [Fintype p] [DecidableEq p] [Fintype n] [DecidableEq n]
 
 open scoped Matrix.Norms.L2Operator in
-/-- Removing one column of `X` changes `tr (T R C)` by at most `‖T‖ ‖C‖ / |Im z|`. -/
+/-- If `Im z ≠ 0`, removing a column of `X` changes `tr (T R C)` by at most `‖T‖ ‖C‖ / |Im z|`. -/
 theorem norm_trace_mul_inv_sampleCovariance_updateCol_sub_mul_le (T : Matrix p p ℂ)
     (X : Matrix p n ℂ) (C : Matrix p p ℂ) (k : n) {z : ℂ}
     (hz : z.im ≠ 0) :

@@ -137,8 +137,8 @@ theorem companionTransform_def (Y : Matrix p n ℂ) (z : ℂ) :
       ((Fintype.card n : ℂ) - Fintype.card p) * z⁻¹) :=
   (rfl)
 
-/-- The companion transform in terms of the resolvent transform `m` of the empirical spectral
-measure of the sample covariance: `s = y m(z) - (1 - y) z⁻¹` with `y = p / n`. -/
+/-- For non-real `z`, the companion transform in terms of the resolvent transform `m` of the
+empirical spectral measure of the sample covariance: `s = y m(z) - (1 - y) z⁻¹` with `y = p / n`. -/
 theorem companionTransform_eq_resolventTransform [Nonempty p] [Nonempty n] (Y : Matrix p n ℂ)
     {z : ℂ} (hz : z.im ≠ 0) :
     companionTransform Y z = (Fintype.card p : ℂ) / Fintype.card n *
@@ -186,7 +186,7 @@ theorem companionTransform_eq_normalizedResolventTrace [DecidableEq n] (Y : Matr
   rw [companionTransform_eq_resolventTransform_conjTranspose_mul_self Y hz,
     resolventTransform_spectralMeasure _ _ (hB.notMem_spectrum_of_im_ne_zero hz)]
 
-/-- `-z s_Y(z)` is the average of the leave-one-out weights `(1 + n⁻¹ yₖᴴ Rₖ yₖ)⁻¹`. -/
+/-- For non-real `z`, `-z s_Y(z)` is the average of the column weights `(1 + n⁻¹ yₖᴴ Rₖ yₖ)⁻¹`. -/
 theorem card_mul_mul_companionTransform [DecidableEq n] (Y : Matrix p n ℂ) {z : ℂ} (hz : z.im ≠ 0) :
     (Fintype.card n : ℂ) * (z * companionTransform Y z) =
       -∑ k, (1 + (Fintype.card n : ℂ)⁻¹ * (star (Y.col k) ⬝ᵥ

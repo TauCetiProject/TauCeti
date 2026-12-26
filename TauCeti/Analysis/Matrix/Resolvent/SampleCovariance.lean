@@ -70,8 +70,8 @@ namespace Matrix
 
 variable {𝕜 p n : Type*} [RCLike 𝕜] [Fintype p] [DecidableEq p] [Fintype n] [DecidableEq n]
 
-/-- The row vector `xₖᴴ R` is the multiple `(1 + n⁻¹ xₖᴴ Rₖ xₖ)⁻¹` of `xₖᴴ Rₖ`, where `Rₖ` is the
-resolvent of the sample covariance with the `k`-th column removed. -/
+/-- For non-real `z`, the row vector `xₖᴴ R` is the multiple `(1 + n⁻¹ xₖᴴ Rₖ xₖ)⁻¹` of `xₖᴴ Rₖ`,
+where `Rₖ` is the resolvent of the sample covariance with the `k`-th column removed. -/
 theorem star_col_vecMul_inv_sampleCovariance_sub_smul_one (X : Matrix p n 𝕜) (k : n) {z : 𝕜}
     (hz : RCLike.im z ≠ 0) :
     star (X.col k) ᵥ* (sampleCovariance X - z • 1)⁻¹ = (1 + (Fintype.card n : 𝕜)⁻¹ *
@@ -167,8 +167,8 @@ section Data
 
 open scoped Matrix.Norms.L2Operator
 
-/-- The product of the resolvent of a sample covariance with the data matrix has squared operator
-norm at most `n (1 + |z| / |Im z|) / |Im z|`, whatever the size of the data. -/
+/-- For non-real `z`, the product of the resolvent of a sample covariance with the data matrix has
+squared operator norm at most `n (1 + |z| / |Im z|) / |Im z|`, whatever the size of the data. -/
 theorem norm_inv_sampleCovariance_sub_smul_one_mul_sq_le (Y : Matrix p n 𝕜) {z : 𝕜}
     (hz : RCLike.im z ≠ 0) :
     ‖(sampleCovariance Y - z • 1)⁻¹ * Y‖ ^ 2 ≤
@@ -242,9 +242,9 @@ private lemma norm_trace_mul_conjTranspose_mul_mul_le (D W : Matrix p n 𝕜) (U
   gcongr
 
 omit [DecidableEq n] in
-/-- **Resolvent traces are Lipschitz in the data.** For a test matrix `B`, the traces `tr (B R)` for
-the sample covariances of `Y` and `Y'` differ by at most a constant depending on `z` times
-`‖B‖ √(p / n) ‖Y - Y'‖_F`. No bound on `Y` or `Y'` is needed. -/
+/-- **Resolvent traces are Lipschitz in the data.** For non-real `z` and a test matrix `B`, the
+traces `tr (B R)` for the sample covariances of `Y` and `Y'` differ by at most a constant depending
+on `z` times `‖B‖ √(p / n) ‖Y - Y'‖_F`. No bound on `Y` or `Y'` is needed. -/
 theorem norm_trace_mul_inv_sampleCovariance_sub_inv_sampleCovariance_le (Y Y' : Matrix p n 𝕜)
     (B : Matrix p p 𝕜) {z : 𝕜} (hz : RCLike.im z ≠ 0) :
     ‖(B * ((sampleCovariance Y - z • 1)⁻¹ - (sampleCovariance Y' - z • 1)⁻¹)).trace‖ ≤

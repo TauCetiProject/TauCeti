@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.L2OpNorm
 public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.FunctionalCalculus
 
 /-!
@@ -88,9 +89,7 @@ theorem exists_norm_sq_le_and_spectralMeasure_eq_map_min [DecidableEq m] [Nonemp
   · have hcard : (Fintype.card n * ((A * Aᴴ).spectralMeasure hT.isHermitian : Measure ℝ).real
         (Set.Ioi τ) : ℝ) = Fintype.card {i // τ < e i} := by
       rw [hT.isHermitian.spectralMeasure_real_Ioi, mul_div_cancel₀ _ (by simp),
-        Fintype.card_subtype]
-      exact congrArg _ (Finset.card_equiv (Fintype.equivOfCardEq (Fintype.card_fin _))
-        (by simp [e, IsHermitian.eigenvalues]))
+        hT.isHermitian.card_eigenvalues_eq_card_eigenvalues₀ (τ < ·)]
     have hdiff : A - cfc g (A * Aᴴ) * A = cfc (fun t ↦ 1 - g t) (A * Aᴴ) * A := by
       rw [cfc_sub _ _ _ (hc _) (hc _), cfc_const_one ℝ _ hsa, Matrix.sub_mul, Matrix.one_mul]
     -- The rank of a function of `A Aᴴ` is the number of eigenvalues at which it is nonzero.

@@ -26,8 +26,8 @@ Let `Sₖ` be the leave-one-out matrix, `Rₖ = (Sₖ - z • 1)⁻¹` and `C = 
 `n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))`, each with a rank-one correction of order `1 / n`, and with
 weights of modulus at most `|z| / |Im z|`. So the average
 `n⁻¹ (tr (B (R - Q)) - z (s_Y - s) tr (T R C))` is at most `|z| / |Im z|` times the largest column
-error, up to a term of order `1 / n`. Here `s` is an arbitrary parameter, so `C` can be kept
-deterministic, and independent of `yₖ`, while `s_Y` is random.
+error, up to a term of order `1 / n`. Here `s` is any parameter for which `-z • (1 + s • T)` is
+invertible, so `C` can be kept deterministic, and independent of `yₖ`, while `s_Y` is random.
 
 ## Main definitions
 
@@ -129,8 +129,9 @@ theorem PosSemidef.norm_resolventDeterministicEquivalent_le (hT : T.PosSemidef) 
   rw [mul_inv, norm_mul, norm_inv, norm_neg, inv_mul_le_iff₀ hz0, ← div_eq_mul_inv]
   exact Complex.norm_inv_one_add_ofReal_mul_le hz hs (hT.eigenvalues_nonneg j)
 
-/-- The normalized trace of the deterministic equivalent `(-z • (1 + s • T))⁻¹` is `-z⁻¹` times the
-integral of `(1 + t s)⁻¹` against the empirical spectral measure of `T`. -/
+/-- For positive semidefinite `T`, `Im z > 0` and `0 ≤ Im (z s)`, the normalized trace of the
+deterministic equivalent `(-z • (1 + s • T))⁻¹` is `-z⁻¹` times the integral of `(1 + t s)⁻¹`
+against the empirical spectral measure of `T`. -/
 theorem PosSemidef.inv_mul_trace_resolventDeterministicEquivalent [Nonempty p]
     (hT : T.PosSemidef) (hz : 0 < z.im) (hs : 0 ≤ (z * s).im) :
     (Fintype.card p : ℂ)⁻¹ * (resolventDeterministicEquivalent T s z).trace =
@@ -145,7 +146,9 @@ theorem PosSemidef.inv_mul_trace_resolventDeterministicEquivalent [Nonempty p]
   push_cast
   ring
 
-/-- The deterministic equivalent is Lipschitz in the parameter `s`. -/
+/-- For positive semidefinite `T` and `Im z > 0`, the deterministic equivalent
+`(-z • (1 + s • T))⁻¹` is Lipschitz in the parameter `s` on the region `0 ≤ Im (z s)`, with constant
+`|z| ‖T‖ / (Im z)²`. -/
 theorem PosSemidef.norm_resolventDeterministicEquivalent_sub_le (hT : T.PosSemidef) (hz : 0 < z.im)
     (hs : 0 ≤ (z * s).im) (hs' : 0 ≤ (z * s').im) :
     ‖resolventDeterministicEquivalent T s z - resolventDeterministicEquivalent T s' z‖ ≤
@@ -233,10 +236,11 @@ theorem populationCovarianceColumnError_mul_conjTranspose_mul {m : Type*} [Finty
     dotProduct_smul, trace_smul, smul_eq_mul, smul_eq_mul, mul_sub]
 
 /-- **Trace identity for a population covariance.** Let `S = Y Yᴴ / n`, `R = (S - z • 1)⁻¹`,
-`Q = (-z • (1 + s • T))⁻¹` and `C = B Q`. For every parameter `s`, the trace `tr (B (R - Q))` minus
-`z (s_Y - s) tr (T R C)`, where `s_Y` is the companion transform, is a weighted sum over the columns
-of `n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))` and of the rank-one terms `n⁻¹ tr (T (Rₖ - R) C)`. -/
-theorem trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub [Nonempty n]
+`Q = (-z • (1 + s • T))⁻¹` and `C = B Q`. For non-real `z` and every parameter `s` for which
+`-z • (1 + s • T)` is invertible, the trace `tr (B (R - Q))` minus `z (s_Y - s) tr (T R C)`, where
+`s_Y` is the companion transform, is a weighted sum over the columns of
+`n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))` and of the rank-one terms `n⁻¹ tr (T (Rₖ - R) C)`. -/
+theorem trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub
     (Y : Matrix p n ℂ) (B : Matrix p p ℂ) (hz : z.im ≠ 0) (hQ : IsUnit (-z • (1 + s • T))) :
     (B * ((sampleCovariance Y - z • 1)⁻¹ - resolventDeterministicEquivalent T s z)).trace -
         z * (companionTransform Y z - s) *
@@ -255,7 +259,6 @@ theorem trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub 
     (star (Y.col k) ⬝ᵥ ((sampleCovariance (Y.updateCol k 0) - z • 1)⁻¹ *ᵥ Y.col k)))⁻¹
   have hu : (Fintype.card n : ℂ) * (z * companionTransform Y z) = -∑ k, u k :=
     card_mul_mul_companionTransform Y hz
-  have hn : (Fintype.card n : ℂ) ≠ 0 := by simp
   -- The resolvent identity `R - Q = -Q (S + z s T) R`.
   have hres : R - Q = -(Q * (S + (z * s) • T) * R) := by
     rw [← neg_sub Q R, hQdef, resolventDeterministicEquivalent_def, hR, Matrix.inv_sub_inv
@@ -281,7 +284,9 @@ theorem trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub 
     simp only [hcol]
     ring
   have hsY : z * companionTransform Y z = -∑ k, (Fintype.card n : ℂ)⁻¹ * u k := by
-    rw [← Finset.mul_sum, ← mul_neg, ← hu, inv_mul_cancel_left₀ hn]
+    rcases isEmpty_or_nonempty n
+    · simp [companionTransform_def]
+    · rw [← Finset.mul_sum, ← mul_neg, ← hu, inv_mul_cancel_left₀ (by simp)]
   have hsum : -(∑ k, u k * (populationCovarianceColumnError T Y (B * Q) z k +
       (Fintype.card n : ℂ)⁻¹ * (T * ((sampleCovariance (Y.updateCol k 0) - z • 1)⁻¹ - R) *
         (B * Q)).trace)) = -(∑ k, (Fintype.card n : ℂ)⁻¹ * (u k * (star (Y.col k) ⬝ᵥ
@@ -295,9 +300,10 @@ theorem trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub 
   rw [hsum, htr, mul_sub, sub_mul, hsY]
   ring
 
-/-- **Error bound in the trace identity for a population covariance.** If the column errors
-`n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))` for `C = B Q` are at most `ε`, then the average
-`n⁻¹ (tr (B (R - Q)) - z (s_Y - s) tr (T R C))` is at most
+/-- **Error bound in the trace identity for a population covariance.** Suppose that `Im z ≠ 0` and
+that `-z • (1 + s • T)` is invertible. Let `R`, `Q`, `C` and `s_Y` be as in the trace identity. If
+the column errors `n⁻¹ (yₖᴴ Rₖ C yₖ - tr (T Rₖ C))` have modulus at most `ε`, then the average
+`n⁻¹ (tr (B (R - Q)) - z (s_Y - s) tr (T R C))` has modulus at most
 `(|z| / |Im z|) (ε + ‖T‖ ‖C‖ / (n |Im z|))`. -/
 theorem norm_trace_mul_inv_sampleCovariance_sub_resolventDeterministicEquivalent_sub_le [Nonempty n]
     (Y : Matrix p n ℂ) (B : Matrix p p ℂ) (hz : z.im ≠ 0) (hQ : IsUnit (-z • (1 + s • T)))

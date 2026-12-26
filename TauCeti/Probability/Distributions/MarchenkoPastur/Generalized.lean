@@ -127,7 +127,6 @@ the probability measure `μ` whose companion transform `y m_μ(z) - (1 - y) z⁻
 equation for `ν` and `y` at every `z` in the upper half-plane. For a probability measure `ν` on
 `[0, ∞)` and `y > 0` there is exactly one such `μ`; otherwise the value has no meaning. -/
 def generalizedMarchenkoPastur (y : ℝ≥0) (ν : Measure ℝ) : ProbabilityMeasure ℝ :=
-  haveI : Nonempty (ProbabilityMeasure ℝ) := ⟨⟨Measure.dirac 0, inferInstance⟩⟩
   Classical.epsilon fun μ : ProbabilityMeasure ℝ ↦ ∀ z : ℂ, 0 < z.im →
     IsSilversteinSolution ν y z
       (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹)
@@ -243,8 +242,9 @@ theorem isSilversteinSolution_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 
       (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹))
     ((exists_isSilversteinSolution_companion hν hy).imp fun _ h ↦ h.2) z hz
 
-/-- The generalized Marchenko–Pastur law is the only probability measure whose companion transform
-solves Silverstein's equation at every point of the upper half-plane. -/
+/-- For `ν` on `[0, ∞)` and `y ≠ 0`, the generalized Marchenko–Pastur law is the only probability
+measure whose companion transform solves Silverstein's equation at every point of the upper
+half-plane. -/
 theorem eq_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
     {μ : ProbabilityMeasure ℝ} (hμ : ∀ z : ℂ, 0 < z.im → IsSilversteinSolution ν y z
       (y * resolventTransform (μ : Measure ℝ) z - (1 - (y : ℝ)) * z⁻¹)) :
@@ -252,14 +252,14 @@ theorem eq_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y �
   eq_of_companion_eq hy fun z hz ↦
     (hμ z hz).unique (isSilversteinSolution_generalizedMarchenkoPastur hν hy hz) hz
 
-/-- The generalized Marchenko–Pastur law lives on `[0, ∞)`. -/
+/-- For `ν` on `[0, ∞)` and `y ≠ 0`, the generalized Marchenko–Pastur law lives on `[0, ∞)`. -/
 theorem ae_nonneg_generalizedMarchenkoPastur (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0) :
     ∀ᵐ x ∂(generalizedMarchenkoPastur y ν : Measure ℝ), 0 ≤ x := by
   obtain ⟨μ, hμ₀, hμ⟩ := exists_isSilversteinSolution_companion hν hy
   exact eq_generalizedMarchenkoPastur hν hy hμ ▸ hμ₀
 
-/-- For compactly supported `ν` on `[0, ∞)` of nonzero mean, the generalized Marchenko–Pastur law is
-the free multiplicative convolution `MP_y ⊠ ν`. -/
+/-- For `y ≠ 0` and compactly supported `ν` on `[0, ∞)` of nonzero mean, the generalized
+Marchenko–Pastur law is the free multiplicative convolution `MP_y ⊠ ν`. -/
 theorem generalizedMarchenkoPastur_eq_freeMulConv (hν : ∀ᵐ t ∂ν, 0 ≤ t) (hy : y ≠ 0)
     (hc : IsCompact ν.support) (hm : ∫ t, t ∂ν ≠ 0) :
     (generalizedMarchenkoPastur y ν : Measure ℝ) = (marchenkoPastur y).freeMulConv ν := by
@@ -270,7 +270,7 @@ theorem generalizedMarchenkoPastur_eq_freeMulConv (hν : ∀ᵐ t ∂ν, 0 ≤ t
 
 end Law
 
-/-- For the identity population, `ν = δ₁`, the generalized Marchenko–Pastur law is `MP_y`. -/
+/-- For the identity population, `ν = δ₁`, and `y ≠ 0`, the generalized law is `MP_y`. -/
 @[simp]
 theorem generalizedMarchenkoPastur_dirac_one (hy : y ≠ 0) :
     generalizedMarchenkoPastur y (Measure.dirac 1) = (marchenkoPastur y).toProbabilityMeasure := by
@@ -280,7 +280,7 @@ theorem generalizedMarchenkoPastur_dirac_one (hy : y ≠ 0) :
     Measure.freeMulConv_dirac_one _ (isCompact_support_marchenkoPastur y)
       (ae_nonneg_marchenkoPastur y)]
 
-/-- For the zero population, `ν = δ₀`, the generalized Marchenko–Pastur law is `δ₀`. -/
+/-- For the zero population, `ν = δ₀`, and `y ≠ 0`, the generalized law is `δ₀`. -/
 @[simp]
 theorem generalizedMarchenkoPastur_dirac_zero (hy : y ≠ 0) :
     generalizedMarchenkoPastur y (Measure.dirac 0) = (Measure.dirac 0).toProbabilityMeasure := by
