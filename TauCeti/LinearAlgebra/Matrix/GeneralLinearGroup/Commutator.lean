@@ -86,15 +86,6 @@ noncomputable section
 
 variable {K : Type*} [Field K] {ι : Type*} [Fintype ι] [DecidableEq ι] {i j : ι}
 
-open Subgroup in
-/-- If `SL` is perfect, every determinant-one matrix lies in the commutator subgroup of `GL`. -/
-theorem _root_.Matrix.GeneralLinearGroup.ker_det_le_commutator_of_commutator_eq_top
-    {R : Type*} [CommRing R] (h : commutator (SpecialLinearGroup ι R) = ⊤) :
-    GeneralLinearGroup.det.ker ≤ commutator (GL ι R) := by
-  rw [← SpecialLinearGroup.range_toGL_eq_ker_det, MonoidHom.range_eq_map, ← h,
-    map_commutator_eq, commutator_def]
-  exact commutator_mono le_top le_top
-
 /-- Over a field with more than two elements, the abstract commutator subgroup of `GLₙ` is
 exactly the kernel of the unit-valued determinant. -/
 theorem _root_.Matrix.GeneralLinearGroup.commutator_eq_ker_det {a : K}
