@@ -451,10 +451,15 @@ def toHive : {n : ℕ} → Honeycomb n R → Hive n R
       ((isRhombusConcave_iff_triangleGradient_le ℤ (Hive.integrate c)).mpr (by
         rw [Hive.triangleGradient_integrate c]; exact c.loc_le_of_isAdjacent')).le hr⟩
 
+/-- In positive rank, the hive of a honeycomb is the integral of its dual vertex locations. -/
+private theorem coe_toHive_succ {m : ℕ} (c : Honeycomb (m + 1) R) :
+    ⇑c.toHive = Hive.integrate ⇑c := rfl
+
 @[simp] theorem toHoneycomb_toHive (c : Honeycomb n R) : c.toHive.toHoneycomb = c := by
   rcases n with _ | m
   · exact ext fun T => isEmptyElim T
-  · exact DFunLike.coe_injective (Hive.triangleGradient_integrate c)
+  · exact DFunLike.coe_injective (by
+      rw [Hive.coe_toHoneycomb, coe_toHive_succ, Hive.triangleGradient_integrate])
 
 end Honeycomb
 
@@ -466,7 +471,8 @@ variable {n m : ℕ} {R : Type*} [AddCommGroup R] [Preorder R] [IsOrderedAddMono
   rcases n with _ | m
   · exact Subsingleton.elim _ _
   · ext p
-    exact (integrate_triangleGradient h p).trans (by rw [apply_cornerA, sub_zero])
+    rw [Honeycomb.coe_toHive_succ, coe_toHoneycomb, integrate_triangleGradient, apply_cornerA,
+      sub_zero]
 
 /-- **The hive dictionary**: normalized hives and honeycombs of the same rank correspond
 additively. -/
