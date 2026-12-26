@@ -59,6 +59,7 @@ namespace TauCeti.SimplicialMesh
 
 variable {n k s : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
+open scoped Classical in
 /-- **Global approximation by Scott–Zhang interpolation.** Let `1 ≤ p < ∞`, `0 < k`, `s ≤ k` and
 `σ` be given and `d = n + 1 ≥ 2`. There is `C ≥ 0` such that on every mesh of `ℝᵈ` with connected
 stars whose cells satisfy `h ≤ σ ρ`, if `L_a` are Scott–Zhang moment functionals at the global
@@ -81,14 +82,9 @@ theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hn : 1 ≤ n) (hp : p 
         ∑ i, ‖W1p.gradient (w i)‖ ^ p.toReal ≤
           C * ∑ i, ((M.cell i).cellDiam ^ s * Wkp.seminorm (s + 1) (s + 1) le_rfl
             (Wkp.restrictL (M.cellOpen_le_domainOpens i) (s + 1) u)) ^ p.toReal := by
-  classical
   obtain ⟨C₀, hC₀, happrox⟩ :=
     exists_norm_value_sub_add_mul_norm_gradient_sub_le_cellDiam_pow (n := n) hn hp hk hs σ
-  have hp₁ : 1 ≤ p.toReal := by
-    simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
-  -- Neighbouring cells have comparable diameters, `h_K ≤ κ h_K'`.
-  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (d := n + 1)
-    (by omega) σ
+  obtain ⟨κ, hκ, hcmp⟩ := exists_cellDiam_le_mul_cellDiam_of_inter_nonempty (by omega : 2 ≤ n + 1) σ
   set N : ℕ := (n + 1 + 1) * ⌊(1 + 2 * σ) ^ (n + 1)⌋₊
   set D : ℝ := C₀ * κ ^ (s + 1)
   have hD : 0 ≤ D := mul_nonneg hC₀ (pow_nonneg (zero_le_one.trans hκ) _)
@@ -96,13 +92,14 @@ theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hn : 1 ≤ n) (hp : p 
   intro w
   set U : Fin M.numCells → ℝ := fun j ↦ Wkp.seminorm (s + 1) (s + 1) le_rfl
     (Wkp.restrictL (M.cellOpen_le_domainOpens j) (s + 1) u)
-  have hU (j : Fin M.numCells) : 0 ≤ U j := apply_nonneg _ _
-  -- The local estimate on the cell `i`, with `h_K ^ m`, `m ≤ s + 1`, moved onto the patch.
+  have hU (j : Fin M.numCells) (m : ℕ) : 0 ≤ (M.cell j).cellDiam ^ m * U j :=
+    mul_nonneg (pow_nonneg (M.cell j).cellDiam_nonneg m) (apply_nonneg _ _)
+  set P : Fin M.numCells → Finset (Fin M.numCells) := fun i ↦
+    {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty}
+  -- As neighbouring cells have `h_K ≤ κ h_K'`, the local estimate moves onto the patch `P i`.
   have hpatch (i : Fin M.numCells) {m : ℕ} (hm : m ≤ s + 1) :
-      C₀ * (M.cell i).cellDiam ^ m *
-          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j ≤
-        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
-          D * ((M.cell j).cellDiam ^ m * U j) := by
+      C₀ * (M.cell i).cellDiam ^ m * ∑ j ∈ P i, U j ≤
+        ∑ j ∈ P i, D * ((M.cell j).cellDiam ^ m * U j) := by
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun j hj ↦ ?_
     have hhj := (M.cell j).cellDiam_nonneg
@@ -113,44 +110,27 @@ theorem exists_sum_rpow_le_of_isScottZhangNodeFunctional (hn : 1 ≤ n) (hp : p 
           rw [mul_pow]
           gcongr
       _ = D * ((M.cell j).cellDiam ^ m * U j) := by ring
+  -- Dropping one term of the local estimate (and dividing by `h_K`) bounds value and gradient.
   have h (i : Fin M.numCells) :
       ‖W1p.value (w i)‖ + (M.cell i).cellDiam * ‖W1p.gradient (w i)‖ ≤
-        C₀ * (M.cell i).cellDiam ^ (s + 1) *
-          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j :=
-    happrox M hσ hM L hL u v hv i
-  -- Dropping the gradient term of the local estimate bounds the value.
+        (M.cell i).cellDiam * (C₀ * (M.cell i).cellDiam ^ s * ∑ j ∈ P i, U j) :=
+    (happrox M hσ hM L hL u v hv i).trans_eq (by ring)
   have hval (i : Fin M.numCells) :
-      ‖W1p.value (w i)‖ ≤
-        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
-          D * ((M.cell j).cellDiam ^ (s + 1) * U j) := by
-    refine le_trans ?_ ((h i).trans (hpatch i le_rfl))
-    exact le_add_of_nonneg_right (mul_nonneg (M.cell i).cellDiam_nonneg (norm_nonneg _))
-  -- Dropping the value term and dividing the local estimate by `h_K` bounds the gradient.
+      ‖W1p.value (w i)‖ ≤ ∑ j ∈ P i, D * ((M.cell j).cellDiam ^ (s + 1) * U j) :=
+    (le_add_of_nonneg_right (mul_nonneg (M.cell i).cellDiam_nonneg (norm_nonneg _))).trans
+      ((happrox M hσ hM L hL u v hv i).trans (hpatch i le_rfl))
   have hgrad (i : Fin M.numCells) :
-      ‖W1p.gradient (w i)‖ ≤
-        ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
-          D * ((M.cell j).cellDiam ^ s * U j) := by
-    refine le_trans ?_ (hpatch i (Nat.le_succ s))
-    refine le_of_mul_le_mul_left ?_ (M.cell i).cellDiam_pos
-    calc (M.cell i).cellDiam * ‖W1p.gradient (w i)‖
-        ≤ ‖W1p.value (w i)‖ + (M.cell i).cellDiam * ‖W1p.gradient (w i)‖ :=
-          le_add_of_nonneg_left (norm_nonneg _)
-      _ ≤ C₀ * (M.cell i).cellDiam ^ (s + 1) *
-          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j := h i
-      _ = (M.cell i).cellDiam * (C₀ * (M.cell i).cellDiam ^ s *
-          ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty, U j) := by
-          ring
+      ‖W1p.gradient (w i)‖ ≤ ∑ j ∈ P i, D * ((M.cell j).cellDiam ^ s * U j) :=
+    (le_of_mul_le_mul_left ((le_add_of_nonneg_left (norm_nonneg _)).trans (h i))
+      (M.cell i).cellDiam_pos).trans (hpatch i (Nat.le_succ s))
   -- Summing the `p`-th powers over the cells counts each patch term at most `N` times.
   have hsum {a : Fin M.numCells → ℝ} {m : ℕ} (ha : ∀ i, 0 ≤ a i)
-      (hab : ∀ i, a i ≤ ∑ j with ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty,
-        D * ((M.cell j).cellDiam ^ m * U j)) :
+      (hab : ∀ i, a i ≤ ∑ j ∈ P i, D * ((M.cell j).cellDiam ^ m * U j)) :
       ∑ i, a i ^ p.toReal ≤
         (N : ℝ) ^ p.toReal * D ^ p.toReal * ∑ i, ((M.cell i).cellDiam ^ m * U i) ^ p.toReal := by
-    refine (M.sum_rpow_le_of_le_sum_inter_nonempty hσ ha
-      (fun j ↦ mul_nonneg hD (mul_nonneg (pow_nonneg (M.cell j).cellDiam_nonneg m) (hU j)))
-      hab hp₁).trans_eq ?_
-    simp only [Real.mul_rpow hD (mul_nonneg (pow_nonneg (M.cell _).cellDiam_nonneg m) (hU _)),
-      ← Finset.mul_sum, mul_assoc, N]
+    refine (M.sum_rpow_le_of_le_sum_inter_nonempty hσ ha (fun j ↦ mul_nonneg hD (hU j m)) hab
+      (by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p))).trans_eq ?_
+    simp only [Real.mul_rpow hD (hU _ m), ← Finset.mul_sum, mul_assoc, N]
   exact ⟨hsum (fun i ↦ norm_nonneg _) hval, hsum (fun i ↦ norm_nonneg _) hgrad⟩
 
 /-- **The Scott–Zhang operator.** Let `1 ≤ p < ∞`, `0 < k`, `s ≤ k` and `σ` be given and
