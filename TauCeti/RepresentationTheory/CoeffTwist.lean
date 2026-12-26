@@ -30,6 +30,7 @@ preserves irreducibility and semisimplicity.
   is again a `K`-module, and the identity map is `K`-linear.
 * `Representation.coeffTwist σ ρ`: the `σ`-twist `ρ^σ` of a representation.
 * `Representation.IntertwiningMap.coeffTwist σ f`: the twist of an intertwining map.
+* `Representation.coeffTwistSymmEquiv σ ρ`: the equivalence of `(ρ^σ)^{σ⁻¹}` with `ρ`.
 * `Representation.invariantsCoeffTwistEquiv σ ρ`: the `σ`-semilinear identification of the
   invariants of `ρ` and of `ρ^σ`.
 * `Representation.subrepresentationCoeffTwistOrderIso σ ρ`: the subrepresentations of `ρ` and
@@ -259,6 +260,38 @@ variable (σ) in
 theorem IntertwiningMap.coeffTwist_apply_of {W : Type*} [AddCommMonoid W] [Module A W]
     {ρ' : Representation A G W} (f : ρ.IntertwiningMap ρ') (v : V) :
     f.coeffTwist σ (CoeffTwist.of σ V v) = CoeffTwist.of σ W (f v) :=
+  (rfl)
+
+variable (σ ρ) in
+/-- **Twisting by `σ` and then by `σ⁻¹` gives back the representation.** The equivalence is the
+identity on vectors. -/
+def coeffTwistSymmEquiv : ((ρ.coeffTwist σ).coeffTwist σ.symm).Equiv ρ :=
+  .mk
+    { toFun x := (CoeffTwist.of σ V).symm ((CoeffTwist.of σ.symm _).symm x)
+      invFun v := CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v)
+      map_add' x y := by simp
+      map_smul' a x := by
+        induction x using CoeffTwist.induction with | h x => ?_
+        induction x using CoeffTwist.induction
+        simp
+      left_inv x := by simp
+      right_inv v := by simp }
+    fun g ↦ by
+      ext x
+      induction x using CoeffTwist.induction with | h x => ?_
+      induction x using CoeffTwist.induction
+      simp
+
+/-- `coeffTwistSymmEquiv σ ρ` is the identity on underlying vectors. -/
+@[simp]
+theorem coeffTwistSymmEquiv_of_of (v : V) :
+    ρ.coeffTwistSymmEquiv σ (CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v)) = v :=
+  (rfl)
+
+/-- The inverse of `coeffTwistSymmEquiv σ ρ` is the identity on underlying vectors. -/
+@[simp]
+theorem coeffTwistSymmEquiv_symm_apply (v : V) :
+    (ρ.coeffTwistSymmEquiv σ).symm v = CoeffTwist.of σ.symm _ (CoeffTwist.of σ V v) :=
   (rfl)
 
 end Monoid

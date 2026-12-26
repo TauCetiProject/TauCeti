@@ -286,7 +286,7 @@ private theorem exists_relative_approximation
   have hfKC : IsMorseOn 𝓘(ℝ, E) F₀ (K ∩ C) := by
     rw [isMorseOn_iff_criticalPoints]
     refine ⟨F₀.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
-    exact ((hclU hx.2) (mem_criticalPoints_interior_iff.1 hxc)).elim
+    exact ((hclU hx.2) ((criticalPoints_comp_subtypeVal_interior f₀).le hxc)).elim
   let ε : I.interior M → ℝ := fun x ↦ min (F₀ x) (1 - F₀ x) / 2
   have hεc : Continuous ε :=
     (F₀.contMDiff.continuous.min (continuous_const.sub F₀.contMDiff.continuous)).div_const 2
@@ -341,7 +341,7 @@ private theorem isMorse_of_approximation {U : Set M} {K C : Set (I.interior M)}
     refine ⟨g.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
     have hc₀ : x ∈ criticalPoints 𝓘(ℝ, E) (f₀ ∘ Subtype.val) :=
       (eventuallyEq_of_tsupport_sub_subset_compl hgs hx).mem_criticalPoints_iff.1 hxc
-    exact ((hclU (hC.le hx)) (mem_criticalPoints_interior_iff.1 hc₀)).elim
+    exact ((hclU (hC.le hx)) ((criticalPoints_comp_subtypeVal_interior f₀).le hc₀)).elim
   rw [← isMorseOn_univ, ← hcover, isMorseOn_iff_criticalPoints]
   refine ⟨g.contMDiff.contMDiffOn, fun x hx hxc ↦ ?_⟩
   exact hx.elim (fun hxK ↦ hgK.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints hxK hxc)

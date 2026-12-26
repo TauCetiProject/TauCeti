@@ -11,6 +11,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.MetricSpace.GromovHausdorff
 public import TauCeti.Topology.ContinuousMap.Interpolate
 public import TauCeti.Topology.MetricSpace.Length
+import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.MeasureTheory.Constructions.UnitInterval.OpenPos
 import TauCeti.Topology.MetricSpace.GromovHausdorff.Correspondence
@@ -76,7 +77,8 @@ For two coding functions, `|d_g(s, t) - d_h(s, t)| ≤ 4 ‖g - h‖`, so the co
 * `TauCeti.CodedTree.continuous_proj`: `p_g` is continuous; so `T_g` is compact.
 * `TauCeti.CodedTree.dist_proj`: `dist (p_g s) (p_g t) = d_g(s, t)`.
 * `TauCeti.CodedTree.dist_root_proj`: when `g` is smallest at `0`, the distance from the root to
-  `p_g(s)` is `g s - g 0`.
+  `p_g(s)` is `g s - g 0`; so the largest distance to the root is `max g - g 0`
+  (`TauCeti.CodedTree.iSup_dist_root`).
 * `TauCeti.CodedTree.instIsGeodesicSpace`: `T_g` is a geodesic space.
 * `TauCeti.CodedTree.isOpenPosMeasure_mass`: the mass measure charges every nonempty open set, so
   its support is all of `T_g` (`MeasureTheory.Measure.support_eq_univ`).
@@ -484,6 +486,13 @@ theorem dist_root_proj {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) (s : I) :
 /-- Every point of `T_g` is the image of a point of `[0, 1]`. -/
 theorem surjective_proj (g : C(I, ℝ)) : Function.Surjective (proj g) :=
   SeparationQuotient.surjective_mk.comp (CodingPseudo.equiv g).surjective
+
+/-- When `g` is smallest at `0`, the largest distance of a point of `T_g` to the root is
+`max g - g 0`; for an excursion this is `max g`. -/
+theorem iSup_dist_root {g : C(I, ℝ)} (h : ∀ u, g 0 ≤ g u) :
+    ⨆ x, dist (root g) x = (⨆ s, g s) - g 0 := by
+  simp only [← (surjective_proj g).iSup_comp, dist_root_proj h]
+  exact (ciSup_sub (isCompact_range g.continuous).bddAbove _).symm
 
 /-- Two points of `[0, 1]` have the same image in `T_g` exactly when `d_g(s, t) = 0`. -/
 theorem proj_eq_proj_iff (g : C(I, ℝ)) (s t : I) : proj g s = proj g t ↔ codingDist g s t = 0 :=

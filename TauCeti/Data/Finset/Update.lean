@@ -39,7 +39,9 @@ the other zeros unchanged (`Finset.filter_update_eq_zero`), the finset form of M
 Updating `f` at a member `i` of `s` changes the multiset of its values on `s` by trading the old
 value at `i` for the new one (`Finset.val_map_update_of_mem`).
 Over a finite index type, a map on dependent functions that does not change under an update at
-one index is constant (`Function.apply_eq_apply_of_forall_update_eq`).
+one index is constant (`Function.apply_eq_apply_of_forall_update_eq`). More generally, a map takes
+the same value at `x` and `z` when, at each index `i`, updating any function there to `x i` or to
+`z i` gives the same value (`Function.apply_eq_apply_of_forall_update_eq_update`).
 -/
 
 public section
@@ -121,17 +123,26 @@ theorem updateFinset_eq_of_eqOn_compl (h : ∀ i ∉ s, x i = z i) :
   · rw [updateFinset_apply_of_mem hi, updateFinset_apply_of_mem hi]
   · rw [updateFinset_apply_of_notMem hi, updateFinset_apply_of_notMem hi, h i hi]
 
-/-- On dependent functions with a finite domain, a map `F` whose value does not change under an
-update at one point takes the same value at any two functions `x` and `z`. -/
-theorem apply_eq_apply_of_forall_update_eq [Finite ι] {γ : Sort*} {F : (∀ i, π i) → γ}
-    (h : ∀ x i y, F (update x i y) = F x) (x z : ∀ i, π i) : F x = F z := by
+/-- On dependent functions with a finite domain, a map `F` takes the same value at `x` and `z` when,
+at each point `i`, setting the value of any function at `i` to `x i` or to `z i` gives the same
+value of `F`. -/
+theorem apply_eq_apply_of_forall_update_eq_update [Finite ι] {γ : Sort*} {F : (∀ i, π i) → γ}
+    (h : ∀ w i, F (update w i (x i)) = F (update w i (z i))) : F x = F z := by
   cases nonempty_fintype ι
   -- Change the coordinates of `x` to those of `z` one index at a time.
   have hs (s : Finset ι) : F (s.piecewise z x) = F x := by
     induction s using Finset.induction_on with
     | empty => rw [Finset.piecewise_empty]
-    | insert i s _ ih => rw [Finset.piecewise_insert, h, ih]
+    | insert i s hi ih =>
+      rw [Finset.piecewise_insert, ← h, Finset.update_piecewise_of_notMem _ _ _ hi, update_eq_self,
+        ih]
   rw [← hs Finset.univ, Finset.piecewise_univ]
+
+/-- On dependent functions with a finite domain, a map `F` whose value does not change under an
+update at one point takes the same value at any two functions `x` and `z`. -/
+theorem apply_eq_apply_of_forall_update_eq [Finite ι] {γ : Sort*} {F : (∀ i, π i) → γ}
+    (h : ∀ x i y, F (update x i y) = F x) (x z : ∀ i, π i) : F x = F z :=
+  apply_eq_apply_of_forall_update_eq_update fun w i ↦ by rw [h, h]
 
 end Function
 
