@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.ParametricIntegral.ConeSupport
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
+import TauCeti.Analysis.Normed.Group.CompactSupport.ClosedBall
 import TauCeti.Analysis.ODE.KatoInequality
 import TauCeti.MeasureTheory.Integral.Average.Rpow.ClosedBall
 
@@ -96,14 +97,6 @@ namespace TauCeti
 open MeasureTheory Metric Set Function Module
 open scoped Laplacian Topology ContDiff
 
-/-- On a proper space, a function vanishing outside the closed ball `{‖x‖ ≤ r}` has compact
-support. -/
-private theorem hasCompactSupport_of_forall_lt_norm {E M : Type*} [SeminormedAddCommGroup E]
-    [ProperSpace E] [Zero M] {f : E → M} {r : ℝ} (hf : ∀ x, r < ‖x‖ → f x = 0) :
-    HasCompactSupport f :=
-  HasCompactSupport.intro (isCompact_closedBall 0 r) fun x hx ↦
-    hf x (not_le.1 (mt mem_closedBall_zero_iff.2 hx))
-
 section Blowup
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -117,7 +110,7 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
     (htU : t ∈ U) (hs : ∀ s, 0 ≤ s → ∀ x, R + s < ‖x‖ → u s x = 0)
     (hwave : ∀ x, A * |u t x| ^ q ≤ waveOp u t x) :
     A * ∫ x, |u t x| ^ q ∂μ ≤ ∫ x, deriv (fun s ↦ timeDeriv u s x) t ∂μ := by
-  have hc : HasCompactSupport (u t) := hasCompactSupport_of_forall_lt_norm (hs t ht)
+  have hc : HasCompactSupport (u t) := HasCompactSupport.of_forall_lt_norm (hs t ht)
   have hU_at (x : E) : ContDiffAt ℝ 2 (uncurry u) (t, x) :=
     hu.contDiffAt ((hU.prod isOpen_univ).mem_nhds ⟨htU, mem_univ x⟩)
   have hut : ContDiff ℝ 2 (u t) := contDiff_iff_contDiffAt.2 fun x ↦ (hU_at x).uncurry_left
@@ -136,7 +129,7 @@ private theorem mul_integral_abs_rpow_le {u : ℝ → E → ℝ} {U : Set ℝ} (
       (fun r hr y hy ↦ deriv_eq_zero_of_cone_support hs hr hy) hs' hx
   have hutt : Integrable (fun x ↦ deriv (fun s ↦ timeDeriv u s x) t) μ := by
     simp only [timeDeriv_def]
-    exact hu₂.integrable_of_hasCompactSupport (hasCompactSupport_of_forall_lt_norm (hs₂ t ht))
+    exact hu₂.integrable_of_hasCompactSupport (HasCompactSupport.of_forall_lt_norm (hs₂ t ht))
   calc A * ∫ x, |u t x| ^ q ∂μ
       = ∫ x, (A * |u t x| ^ q + Δ (u t) x) ∂μ := by
         rw [integral_add (hpow.const_mul A) hΔ, integral_const_mul,
@@ -306,7 +299,7 @@ private theorem eq_zero_of_integral_timeDeriv_nonpos {u : ℝ → E → ℝ} {U 
     Continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero
       ((continuousOn_univ.1 (hu.continuousOn.uncurry_left t (hU0 ht.le))).abs.rpow_const
         fun _ ↦ Or.inr hq.le)
-      (hasCompactSupport_of_forall_lt_norm fun y hy ↦ by
+      (HasCompactSupport.of_forall_lt_norm fun y hy ↦ by
         rw [hs t ht.le y hy, abs_zero, Real.zero_rpow hq.ne'])
       (fun _ ↦ by positivity) (Real.rpow_pos_of_pos (abs_pos.2 hx) q).ne'
   nlinarith [hQ t ht]
