@@ -13,6 +13,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Data.Nat.Choose.Factorization
 import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.Data.Fintype.Fiber.Basic
 
 /-!
@@ -48,6 +49,8 @@ import TauCeti.Data.Fintype.Fiber.Basic
   coefficient (`Nat.multinomial_univ_comp_fst`). For two copies this is the count
   `centralBinom n * multinomial(m)²` of closed lattice paths with `mⱼ` steps each way along the
   `j`-th axis.
+* Pascal's rule: unless all parts are `0`, a multinomial coefficient is the sum of those obtained
+  by lowering one nonzero part by `1` (`Nat.multinomial_eq_sum_multinomial_sub_single`).
 -/
 
 public section
@@ -174,6 +177,33 @@ end Multiset
 namespace Nat
 
 open Finset
+
+/-- **Pascal's rule for multinomial coefficients.** Unless all parts are `0`, a multinomial
+coefficient is the sum of those obtained by lowering one nonzero part by `1`. In terms of words
+with prescribed numbers of occurrences of each letter, this sorts them by their first letter. -/
+theorem multinomial_eq_sum_multinomial_sub_single {ι : Type*} [DecidableEq ι] {s : Finset ι}
+    {f : ι → ℕ} (hf : ∑ i ∈ s, f i ≠ 0) :
+    Nat.multinomial s f = ∑ i ∈ s with f i ≠ 0, Nat.multinomial s (f - Pi.single i 1) := by
+  -- Multiply both sides by the factorials of the parts.
+  refine Nat.eq_of_mul_eq_mul_left (Finset.prod_pos fun i (_ : i ∈ s) => (f i).factorial_pos) ?_
+  rw [Nat.multinomial_spec, Finset.mul_sum]
+  have key : ∀ i ∈ s.filter (f · ≠ 0), (∏ j ∈ s, (f j).factorial) *
+      Nat.multinomial s (f - Pi.single i 1) = f i * (∑ j ∈ s, f j - 1).factorial := by
+    intro i hi
+    obtain ⟨his, hi0⟩ := Finset.mem_filter.1 hi
+    have hi' : (f - Pi.single i 1 : ι → ℕ) i = f i - 1 := by simp
+    have hj' {j : ι} (hj : j ∈ s.erase i) : (f - Pi.single i 1 : ι → ℕ) j = f j := by
+      simp [Finset.ne_of_mem_erase hj]
+    have hsum : ∑ j ∈ s, (f - Pi.single i 1 : ι → ℕ) j = ∑ j ∈ s, f j - 1 :=
+      sum_sub_pi_single_one his hi0
+    have hprod : ∏ j ∈ s, (f j).factorial =
+        f i * ∏ j ∈ s, ((f - Pi.single i 1 : ι → ℕ) j).factorial := by
+      rw [← Finset.mul_prod_erase _ _ his, ← Finset.mul_prod_erase _ _ his, ← mul_assoc, hi',
+        Nat.mul_factorial_pred hi0]
+      exact congrArg _ (Finset.prod_congr rfl fun j hj => by rw [hj' hj])
+    rw [hprod, mul_assoc, Nat.multinomial_spec, hsum]
+  rw [Finset.sum_congr rfl key, ← Finset.sum_mul, Finset.sum_filter_ne_zero,
+    Nat.mul_factorial_pred hf]
 
 /-- **Repeating every part.** Repeating each part `f i` of a multinomial coefficient once for each
 `k : κ` gives the coefficient that first distributes the `card κ` copies of the total `∑ i, f i`,
