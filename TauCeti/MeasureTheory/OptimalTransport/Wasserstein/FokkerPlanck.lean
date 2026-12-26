@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.InternalEnergy.FirstVariation
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
-import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.Optimization.LipschitzSmooth
 import TauCeti.MeasureTheory.Function.IntervalStep.CellAverage
 import TauCeti.MeasureTheory.Integral.Exp.Decay
@@ -243,11 +242,7 @@ private theorem exists_continuous_and_norm_integral_laplacian_sub_le (hψ : Cont
           ∫ x, ⟪∇ V x, ∇ ψ x⟫ ∂((ρ : ProbabilityMeasure E) : Measure E)) ∧
       ∀ ρ : WassersteinSpace 2 E, ‖∫ x, Δ ψ x ∂((ρ : ProbabilityMeasure E) : Measure E) -
           ∫ x, ⟪∇ V x, ∇ ψ x⟫ ∂((ρ : ProbabilityMeasure E) : Measure E)‖ ≤ B := by
-  have hΔc : HasCompactSupport (Δ ψ) := by
-    have h : Δ ψ = (fun A : E →L[ℝ] E ↦ LinearMap.trace ℝ E (A : E →ₗ[ℝ] E)) ∘ fderiv ℝ (∇ ψ) :=
-      funext (laplacian_eq_trace_fderiv_gradient ψ)
-    rw [h]
-    exact hψc.gradient.fderiv ℝ |>.comp_left (by simp)
+  have hΔc : HasCompactSupport (Δ ψ) := hψc.laplacian
   have hWc : Continuous fun x ↦ ⟪∇ V x, ∇ ψ x⟫ :=
     (hV.continuous_gradient one_ne_zero).inner
       (hψ.gradient_right (m := 1) (by norm_num)).continuous
