@@ -103,14 +103,12 @@ theorem test_purity_gaussianInt :
     exact PrimeSpectrum.zeroLocus_eq_singleton _
   have : Surjective f := (surjective_iff _).2 PrimeSpectrum.comap_surjective_of_faithfullyFlat
   refine ⟨z, w, rfl, rfl, hram, ?_, ?_, ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton
-    (x := z) rfl (mem_nonZeroDivisors_of_ne_zero (by simp [Zsqrtd.ext_iff])) ?_,
+    (x := z) rfl (mem_nonZeroDivisors_of_ne_zero (by simp [Zsqrtd.ext_iff])),
     ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton (x := w) rfl
-      (mem_nonZeroDivisors_of_ne_zero two_ne_zero) Int.prime_two.not_isUnit⟩
+      (mem_nonZeroDivisors_of_ne_zero two_ne_zero)⟩
   · rw [← f.ramificationLocus_eq_nonEtaleLocus, hram]
   · rw [Scheme.Hom.branchLocus_specMap, ← Scheme.Hom.ramificationLocus_specMap, hram]
     exact Set.image_singleton.trans (congrArg _ (PrimeSpectrum.ext comap_span_one_add_sqrtd))
-  · rw [← Ideal.span_singleton_eq_top]
-    exact hmax.ne_top
 
 end GaussianInt
 

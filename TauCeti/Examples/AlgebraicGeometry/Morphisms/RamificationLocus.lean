@@ -341,7 +341,7 @@ example :
       (⟨Ideal.span {X 0}, (Ideal.span_singleton_prime (X_ne_zero _)).mpr prime_X⟩ :
         Spec (CommRingCat.of (MvPolynomial (Fin 2) k)))) = 1 :=
   AlgebraicGeometry.ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton rfl
-    (mem_nonZeroDivisors_of_ne_zero (X_ne_zero _)) prime_X.not_isUnit
+    (mem_nonZeroDivisors_of_ne_zero (X_ne_zero _))
 
 end Square
 

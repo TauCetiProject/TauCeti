@@ -142,7 +142,11 @@ theorem mem_span_one_add_sqrtd_iff (x : GaussianInt) :
   · rintro ⟨a, rfl⟩
     exact ⟨a.re, by simp; ring⟩
   · rintro ⟨k, hk⟩
-    exact ⟨⟨k, x.im - k⟩, by ext <;> simp; omega⟩
+    refine ⟨⟨k, x.im - k⟩, ?_⟩
+    ext
+    · simp
+      omega
+    · simp
 
 /-- `1 + i` generates a maximal ideal of `ℤ[i]`: modulo `1 + i`, every Gaussian integer is
 congruent to `0` or `1`. -/

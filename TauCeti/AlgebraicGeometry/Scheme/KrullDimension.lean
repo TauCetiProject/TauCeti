@@ -116,7 +116,7 @@ an irreducibility assumption on the group.
   of a nonempty locally closed subset has strictly smaller dimension than the subset.
 
 On `Spec R` for a Noetherian ring `R`, Krull's principal ideal theorem says that the local ring at
-a prime spanned by a non-unit non-zero-divisor has dimension one
+a prime spanned by a non-zero-divisor has dimension one
 (`TauCeti.AlgebraicGeometry.ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton`).
 
 On any scheme, a closed set on which the local rings all have the same finite Krull dimension
@@ -196,14 +196,15 @@ theorem Scheme.coheight_eq_of_ringKrullDim_stalk_eq {X : Scheme.{u}} {x : X} {n 
   WithBot.coe_injective ((ringKrullDim_stalk_eq_coheight x).symm.trans h)
 
 /-- **Krull's principal ideal theorem on `Spec`.** In a Noetherian ring, the local ring at a prime
-spanned by a non-unit non-zero-divisor has Krull dimension one. -/
+spanned by a non-zero-divisor has Krull dimension one. -/
 theorem ringKrullDim_stalk_eq_one_of_asIdeal_eq_span_singleton {R : CommRingCat.{u}}
     [IsNoetherianRing R] {x : Spec R} {r : R} (hx : x.asIdeal = Ideal.span {r})
-    (hr : r ∈ nonZeroDivisors R) (hu : ¬IsUnit r) :
+    (hr : r ∈ nonZeroDivisors R) :
     ringKrullDim ((Spec R).presheaf.stalk x) = 1 := by
+  have hu : ¬IsUnit r := fun h ↦ x.isPrime.ne_top (hx ▸ Ideal.span_singleton_eq_top.mpr h)
   rw [ringKrullDim_stalk_eq_coheight, ← idealHeight_eq_coheight, hx,
     Ideal.height_span_singleton_eq_one_of_mem_nonZeroDivisors hr hu]
-  rfl
+  exact WithBot.coe_one
 
 /-- **Points of constant finite local dimension are closed.** If the local rings at the points of
 a closed set `Z` all have the same finite Krull dimension, every point of `Z` is closed: a proper
