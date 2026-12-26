@@ -47,7 +47,7 @@ infinite-dimensional space vanishes, so there the condition only says that `u` i
   `W^{1,1}_loc` (`TauCeti.IsColocallyWeaklyDifferentiable.memW1pLocM_comp`).
 * A proper `C¹` map `g : N → P` carries colocally weakly differentiable maps to such maps
   (`TauCeti.IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap`); so the notion is
-  invariant under `C¹` diffeomorphisms of the target
+  invariant under `C^n` diffeomorphisms of the target for `1 ≤ n`
   (`Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff`). Without properness this
   fails.
 * Continuous Sobolev maps (`TauCeti.IsSobolevMap.isColocallyWeaklyDifferentiable`), `C¹` maps
@@ -172,15 +172,16 @@ theorem IsColocallyWeaklyDifferentiable.contMDiff_comp_of_isProperMap
   ⟨hg.continuous.measurable.comp_isChartAEMeasurableMap hu.1, fun φ hφ hφc ↦
     hu.2 (φ ∘ g) (hφ.comp hg) (hφc.comp_isProperMap hgp)⟩
 
-/-- **Invariance under diffeomorphisms of the target.** Composition with a `C¹` diffeomorphism of
-the target preserves and reflects colocal weak differentiability. -/
+/-- **Invariance under diffeomorphisms of the target.** Composition with a `C^n` diffeomorphism of
+the target, `1 ≤ n`, preserves and reflects colocal weak differentiability. -/
 @[simp]
 theorem _root_.Diffeomorph.isColocallyWeaklyDifferentiable_diffeomorph_comp_iff [BorelSpace N]
-    [BorelSpace P] (g : N ≃ₘ^1⟮J, K⟯ P) :
+    [BorelSpace P] {n : WithTop ℕ∞} (g : N ≃ₘ^n⟮J, K⟯ P) (hn : 1 ≤ n) :
     IsColocallyWeaklyDifferentiable I K (g ∘ u) ↔ IsColocallyWeaklyDifferentiable I J u := by
   refine ⟨fun h ↦ ?_, fun h ↦
-    h.contMDiff_comp_of_isProperMap g.contMDiff g.toHomeomorph.isProperMap⟩
-  have h' := h.contMDiff_comp_of_isProperMap g.symm.contMDiff g.symm.toHomeomorph.isProperMap
+    h.contMDiff_comp_of_isProperMap (g.contMDiff.of_le hn) g.toHomeomorph.isProperMap⟩
+  have h' := h.contMDiff_comp_of_isProperMap (g.symm.contMDiff.of_le hn)
+    g.symm.toHomeomorph.isProperMap
   have hcomp : g.symm ∘ g ∘ u = u := funext fun x ↦ g.symm_apply_apply (u x)
   rwa [hcomp] at h'
 
