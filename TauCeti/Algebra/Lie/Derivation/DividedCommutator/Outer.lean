@@ -74,22 +74,36 @@ variable {R A B : Type*} [CommRing R] [Ring A] [Ring B] [Algebra R A] [Algebra R
 
 section Continuity
 
-variable [TopologicalSpace A] [TopologicalSpace B] [ContinuousSub A] [SeparatelyContinuousMul A]
+variable [TopologicalSpace A] [TopologicalSpace B]
+
+/-- If the topology of `A` is induced by multiplication by `h`, then `δ_x (π a)` depends
+continuously on parameters on which the commutator of `x` and `a` depends continuously. -/
+private theorem continuous_centerDividedDerivation_of_continuous_commutator (hcont : Continuous π)
+    (hind : IsInducing (h * ·)) {T : Type*} [TopologicalSpace T]
+    {x : T → (Subalgebra.center R B).comap π} {a : T → A}
+    (hxa : Continuous fun t ↦ (x t : A) * a t - a t * x t) :
+    Continuous fun t ↦
+      (centerDividedDerivation π h hπ hcentral hregular hkernel (x t) : Module.End R B)
+        (π (a t)) := by
+  choose q hq using fun t ↦ exists_mul_eq_commutator_of_map_mem_center π h hkernel
+    ((Subalgebra.mem_comap _ _ _).mp (x t).property) (a t)
+  have hqc : Continuous q := hind.continuous_iff.mpr <| by simpa only [Function.comp_def, hq]
+  exact (hcont.comp hqc).congr fun t ↦
+    (centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel (x t)
+      (hq t)).symm
+
+variable [ContinuousSub A] [SeparatelyContinuousMul A]
 
 /-- If the topology of `A` is induced by multiplication by `h` and `π` is a quotient map, then the
 derivations of `B` given by divided commutators are continuous. -/
 theorem continuous_centerDividedDerivation (hquot : IsQuotientMap π) (hind : IsInducing (h * ·))
     (x : (Subalgebra.center R B).comap π) :
     Continuous (centerDividedDerivation π h hquot.surjective hcentral hregular hkernel x :
-      Module.End R B) := by
-  choose q hq using fun a ↦ exists_mul_eq_commutator_of_map_mem_center π h hkernel
-    ((Subalgebra.mem_comap _ _ _).mp x.property) a
-  have hqc : Continuous q := hind.continuous_iff.mpr <| by
-    simp only [Function.comp_def, hq]
-    exact (continuous_const_mul (x : A)).sub (continuous_mul_const (x : A))
-  refine hquot.continuous_iff.mpr ((hquot.continuous.comp hqc).congr fun a ↦ ?_)
-  exact (centerDividedDerivation_apply_of_commutator_eq π h _ hcentral hregular hkernel x
-    (hq a)).symm
+      Module.End R B) :=
+  hquot.continuous_iff.mpr <|
+    continuous_centerDividedDerivation_of_continuous_commutator π h hquot.surjective hcentral
+      hregular hkernel hquot.continuous hind
+      ((continuous_const_mul (x : A)).sub (continuous_mul_const (x : A)))
 
 /-- If the topology of `A` is induced by multiplication by `h` and `π` is continuous, then the
 values of the derivation given by divided commutators with `x` depend continuously on `x`. -/
@@ -98,15 +112,9 @@ theorem continuous_centerDividedDerivation_apply (hcont : Continuous π) (hind :
     Continuous fun x : (Subalgebra.center R B).comap π ↦
       (centerDividedDerivation π h hπ hcentral hregular hkernel x : Module.End R B) b := by
   obtain ⟨a, rfl⟩ := hπ b
-  choose q hq using fun x : (Subalgebra.center R B).comap π ↦
-    exists_mul_eq_commutator_of_map_mem_center π h hkernel
-      ((Subalgebra.mem_comap _ _ _).mp x.property) a
-  have hqc : Continuous q := hind.continuous_iff.mpr <| by
-    simp only [Function.comp_def, hq]
-    exact ((continuous_mul_const a).comp continuous_subtypeVal).sub
-      ((continuous_const_mul a).comp continuous_subtypeVal)
-  exact (hcont.comp hqc).congr fun x ↦
-    (centerDividedDerivation_apply_of_commutator_eq π h hπ hcentral hregular hkernel x (hq x)).symm
+  exact continuous_centerDividedDerivation_of_continuous_commutator π h hπ hcentral hregular hkernel
+    hcont hind (((continuous_mul_const a).comp continuous_subtypeVal).sub
+      ((continuous_const_mul a).comp continuous_subtypeVal))
 
 omit [SeparatelyContinuousMul A] in
 /-- If the topology of `A` is induced by multiplication by `h` and `π` is an open quotient map, then
@@ -116,17 +124,10 @@ theorem continuous_centerDividedDerivation_uncurry [ContinuousMul A] (hopen : Is
     (hind : IsInducing (h * ·)) :
     Continuous fun y : (Subalgebra.center R B).comap π × B ↦
       (centerDividedDerivation π h hopen.surjective hcentral hregular hkernel y.1 :
-        Module.End R B) y.2 := by
-  choose q hq using fun y : (Subalgebra.center R B).comap π × A ↦
-    exists_mul_eq_commutator_of_map_mem_center π h hkernel
-      ((Subalgebra.mem_comap _ _ _).mp y.1.property) y.2
-  have hqc : Continuous q := hind.continuous_iff.mpr <| by
-    simp only [Function.comp_def, hq]
-    fun_prop
-  refine (IsOpenQuotientMap.id.prodMap hopen).isQuotientMap.continuous_iff.mpr
-    ((hopen.continuous.comp hqc).congr fun y ↦ ?_)
-  exact (centerDividedDerivation_apply_of_commutator_eq π h hopen.surjective hcentral hregular
-    hkernel y.1 (hq y)).symm
+        Module.End R B) y.2 :=
+  (IsOpenQuotientMap.id.prodMap hopen).isQuotientMap.continuous_iff.mpr <|
+    continuous_centerDividedDerivation_of_continuous_commutator π h hopen.surjective hcentral
+      hregular hkernel hopen.continuous hind (x := Prod.fst) (a := Prod.snd) (by fun_prop)
 
 end Continuity
 

@@ -128,14 +128,15 @@ theorem hasSum_completedDifferentialToDerivation_apply (ξ : CompletedDifferenti
     hasSum_toDerivation_apply c hc (δ := fun p ↦ δc (x p)) _ ξ b
 
 /-- The derivation attached to a continuous differential depends continuously on it. -/
-theorem continuous_completedDifferentialToDerivation : Continuous (D hx) :=
-  continuous_toDerivation c hc _
+theorem continuous_completedDifferentialToDerivation : Continuous (D hx) := by
+  unfold completedDifferentialToDerivation
+  exact continuous_toDerivation c hc _
 
 /-- The derivation attached to `dq_(i,j)` is given by divided commutators with `x (i,j)`. -/
 @[simp]
 theorem completedDifferentialToDerivation_d_coord (i : ι) (j : ℤ) :
-    D hx (d ι k (coord i j)) = δc (x (i, j)) :=
-  toDerivation_d_coord c hc _ i j
+    D hx (d ι k (coord i j)) = δc (x (i, j)) := by
+  rw [completedDifferentialToDerivation, toDerivation_d_coord]
 
 /-- **Change of the lifts.** If `y (i,j) = x (i,j) + h * b (i,j)`, then the derivations attached to
 `∑ f_(i,j) dq_(i,j)` by the two choices differ by the inner derivation of the convergent sum
@@ -188,6 +189,13 @@ local notation "θ" =>
 theorem completedDifferentialToOuterDerivation_apply (ξ : CompletedDifferential ι k) :
     θ hx ξ = LieIdeal.mkQ _ (D hx ξ) :=
   (rfl)
+
+/-- The value of `θ` at `dq_(i,j)` is the class of the derivation given by divided commutators with
+`x (i,j)`. -/
+@[simp]
+theorem completedDifferentialToOuterDerivation_d_coord (i : ι) (j : ℤ) :
+    θ hx (d ι k (coord i j)) = LieIdeal.mkQ _ (δc (x (i, j))) := by
+  rw [completedDifferentialToOuterDerivation_apply, completedDifferentialToDerivation_d_coord]
 
 /-- The outer derivation `θ ξ` depends continuously on `ξ`. -/
 theorem continuous_completedDifferentialToOuterDerivation : Continuous (θ hx) :=
@@ -277,6 +285,15 @@ private theorem completedDifferentialToDerivation_d_prod (l : List (ι × ℤ)) 
 
 variable [IsUniformAddGroup A] [IsLinearTopology A A] [CompleteSpace A] [T2Space A]
 
+include hopen hc hxc in
+omit [IsTopologicalRing A] [IsUniformAddGroup B] [SeparatelyContinuousMul B] [IsLinearTopology B B]
+  [CompleteSpace B] [ContinuousConstSMul k B] in
+/-- The ordered substitution of the lifts of the `c q_(i,j)` lifts `c`. -/
+private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
+    π (orderedLift (fun p ↦ (x p : A)) ((continuous_subtypeVal.tendsto _).comp hx) z) = c z := by
+  simpa using map_orderedLift _ π hopen.continuous ((Subalgebra.center k B).val.comp c)
+    (continuous_subtypeVal.comp hc) (by simpa using hxc) z
+
 include hxc in
 /-- **The representative of an exact differential.** Let `w` be the value at `z` of the ordered
 substitution `q_(i,j) ↦ x (i,j)`, which is a lift of `c z`. Then the derivation attached to `dz` is
@@ -293,10 +310,12 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
     (orderedLift (fun p ↦ (x p : A)) hx').toLinearMap.codRestrict
       (Subalgebra.toSubmodule ((Subalgebra.center k B).comap π)) fun z ↦ by
         rw [Subalgebra.mem_toSubmodule, Subalgebra.mem_comap, ContinuousLinearMap.coe_coe,
-          map_orderedLift _ π hopen.continuous c hc hxc]
+          map_orderedLift_eq_center π hopen c hc hx hxc]
         exact (c z).property
   have hs : Continuous s := (orderedLift _ hx').continuous.subtype_mk _
-  have hsw : s z = w := Subtype.ext hw.symm
+  have hsA (z : LaurentCoordinateAlgebra ι k) : (s z : A) = orderedLift _ hx' z :=
+    LinearMap.codRestrict_apply _ _ _
+  have hsw : s z = w := Subtype.ext ((hsA z).trans hw.symm)
   rw [← hsw]
   -- the two sides as continuous linear functions of `z`
   let φ : LaurentCoordinateAlgebra ι k →ₗ[k] continuousDerivationLieAlgebra k B :=
@@ -316,8 +335,8 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
     (LaurentCoordinateAlgebra.linearMap_ext_of_continuous hφ hψ fun m ↦ ?_) z
   have hsm : s (ofMvPolynomial ι k (MvPolynomial.monomial m 1)) =
       ((orderedFactors m).map x).prod := by
-    refine Subtype.ext ((orderedLift_monomial hx' m).trans ?_)
-    rw [← orderedProd_def]
+    refine Subtype.ext ?_
+    rw [hsA, orderedLift_monomial, ← orderedProd_def]
     exact (map_orderedProd ((Subalgebra.center k B).comap π).val.toMonoidHom x m).symm
   rw [LinearMap.comp_apply, hsm, ← orderedProd_coord, orderedProd_def]
   exact completedDifferentialToDerivation_d_prod π h hcentral hregular hkernel hopen hind c hc hx
@@ -335,7 +354,7 @@ theorem completedDifferentialToOuterDerivation_d (z : LaurentCoordinateAlgebra �
   let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
   have hx' : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0) :=
     (continuous_subtypeVal.tendsto _).comp hx
-  have hw := map_orderedLift hx' π hopen.continuous c hc hxc z
+  have hw := map_orderedLift_eq_center π hopen c hc hx hxc z
   let w : (Subalgebra.center k B).comap π :=
     ⟨orderedLift _ hx' z, (Subalgebra.mem_comap _ _ _).2 (hw ▸ (c z).property)⟩
   have hwz : π.subalgebraComap (Subalgebra.center k B) w = c z :=

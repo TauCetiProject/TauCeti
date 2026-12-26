@@ -84,10 +84,15 @@ private def toEnd (ξ : CompletedDifferential ι k) : Module.End k B where
     simpa only [map_smul, mul_smul_comm, RingHom.id_apply] using
       (hasSum_centerLift c hc (tendsto_apply hδ b) ξ).const_smul r
 
+private theorem toEnd_apply (ξ : CompletedDifferential ι k) (b : B) :
+    toEnd c hc hδ ξ b = centerLift c hc _ (tendsto_apply hδ b) ξ :=
+  rfl
+
 private theorem hasSum_toEnd (ξ : CompletedDifferential ι k) (b : B) :
     HasSum (fun p ↦ (c (coeff p ξ) : B) *
-      ((δ p : derivationLieAlgebra k B) : Module.End k B) b) (toEnd c hc hδ ξ b) :=
-  hasSum_centerLift c hc (tendsto_apply hδ b) ξ
+      ((δ p : derivationLieAlgebra k B) : Module.End k B) b) (toEnd c hc hδ ξ b) := by
+  rw [toEnd_apply]
+  exact hasSum_centerLift c hc (tendsto_apply hδ b) ξ
 
 private theorem continuous_toEnd (ξ : CompletedDifferential ι k) :
     Continuous (toEnd c hc hδ ξ) := by
@@ -136,27 +141,35 @@ def toDerivation : CompletedDifferential ι k →ₛₗ[(c : LaurentCoordinateAl
     Subalgebra.center k B)] continuousDerivationLieAlgebra k B where
   toFun ξ := ⟨⟨toEnd c hc hδ ξ, toEnd_mem c hc hδ ξ⟩,
     mem_continuousDerivationLieAlgebra.2 (continuous_toEnd c hc hδ ξ)⟩
-  map_add' ξ η := continuousDerivationLieAlgebra.ext fun b ↦
-    map_add (centerLift c hc _ (tendsto_apply hδ b)) ξ η
-  map_smul' f ξ := continuousDerivationLieAlgebra.ext fun b ↦
-    map_smulₛₗ (centerLift c hc _ (tendsto_apply hδ b)) f ξ
+  map_add' ξ η := continuousDerivationLieAlgebra.ext fun b ↦ by
+    simp only [AddMemClass.coe_add, LinearMap.add_apply, toEnd_apply, map_add]
+  map_smul' f ξ := continuousDerivationLieAlgebra.ext fun b ↦ by
+    simp only [continuousDerivationLieAlgebra.coe_center_smul,
+      derivationLieAlgebra.center_smul_apply, toEnd_apply, map_smulₛₗ, smul_eq_mul,
+      RingHom.coe_coe, AlgHom.comp_apply, Subalgebra.val_apply]
+
+private theorem toDerivation_apply (ξ : CompletedDifferential ι k) (b : B) :
+    ((toDerivation c hc hδ ξ : derivationLieAlgebra k B) : Module.End k B) b =
+      centerLift c hc _ (tendsto_apply hδ b) ξ :=
+  rfl
 
 /-- The value of the derivation `D_ξ` is the sum of the series `∑ c (f_(i,j)) * δ (i,j) b`. -/
 theorem hasSum_toDerivation_apply (ξ : CompletedDifferential ι k) (b : B) :
     HasSum (fun p ↦ (c (coeff p ξ) : B) * ((δ p : derivationLieAlgebra k B) : Module.End k B) b)
-      (((toDerivation c hc hδ ξ : derivationLieAlgebra k B) : Module.End k B) b) :=
-  hasSum_toEnd c hc hδ ξ b
+      (((toDerivation c hc hδ ξ : derivationLieAlgebra k B) : Module.End k B) b) := by
+  rw [toDerivation_apply]
+  exact hasSum_centerLift c hc (tendsto_apply hδ b) ξ
 
 /-- The derivation `D_ξ` depends continuously on `ξ`, for the topology of pointwise convergence. -/
 theorem continuous_toDerivation : Continuous (toDerivation c hc hδ) :=
-  continuousDerivationLieAlgebra.continuous_iff.2 fun b ↦
-    continuous_centerLift c hc (tendsto_apply hδ b)
+  continuousDerivationLieAlgebra.continuous_iff.2 fun b ↦ by
+    simpa only [toDerivation_apply] using continuous_centerLift c hc (tendsto_apply hδ b)
 
 /-- The derivation attached to `dq_(i,j)` is `δ (i,j)`. -/
 @[simp]
 theorem toDerivation_d_coord (i : ι) (j : ℤ) :
     toDerivation c hc hδ (d ι k (coord i j)) = δ (i, j) :=
-  continuousDerivationLieAlgebra.ext fun b ↦ centerLift_d_coord c hc (tendsto_apply hδ b) i j
+  continuousDerivationLieAlgebra.ext fun b ↦ by rw [toDerivation_apply, centerLift_d_coord]
 
 end CompletedDifferential
 

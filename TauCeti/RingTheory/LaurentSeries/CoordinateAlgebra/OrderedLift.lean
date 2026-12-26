@@ -9,7 +9,7 @@ public import Mathlib.Data.Multiset.Sort
 public import Mathlib.Order.Prod.Lex.Basic
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 
 /-!
 # Ordered substitutions in the coordinate algebra of Laurent tuples
@@ -38,6 +38,9 @@ right. Ties are broken by a linear order on `ι`. The map is not multiplicative 
 ## Main results
 
 * `TauCeti.LaurentCoordinateAlgebra.orderedLift_monomial`: its values on the monomials.
+* `TauCeti.LaurentCoordinateAlgebra.orderedLift_one`,
+  `TauCeti.LaurentCoordinateAlgebra.orderedLift_coord_pow`: its values at `1` and at the powers of a
+  coordinate.
 * `TauCeti.LaurentCoordinateAlgebra.map_orderedLift`: a continuous homomorphism `A → B` such that
   the images of the `x (i,j)` are the values on the `q_(i,j)` of a continuous homomorphism `F → B`
   carries the ordered substitution to this homomorphism.
@@ -85,6 +88,19 @@ theorem pairwise_orderedFactors (m : ι × ℤ →₀ ℕ) :
   refine List.pairwise_map.2 ((Multiset.pairwise_sort _ _).imp fun {a b} h ↦ ?_)
   exact indexEquiv_le_indexEquiv.1 (by simpa using h)
 
+/-- The monomial `1` has no factors. -/
+@[simp]
+theorem orderedFactors_zero : orderedFactors (0 : ι × ℤ →₀ ℕ) = [] :=
+  (Multiset.coe_eq_zero _).1 (by simp)
+
+/-- The factors of a power of a single coordinate. -/
+@[simp]
+theorem orderedFactors_single (p : ι × ℤ) (n : ℕ) :
+    orderedFactors (Finsupp.single p n) = List.replicate n p :=
+  List.perm_replicate.1 <| Multiset.coe_eq_coe.1 <| by
+    rw [coe_orderedFactors, Finsupp.toMultiset_single, Multiset.coe_replicate,
+      Multiset.nsmul_singleton]
+
 /-- The product of the elements `x (i, j)` over the factors of a monomial, in the order of
 decreasing `j` from left to right. -/
 def orderedProd [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) : A :=
@@ -94,12 +110,16 @@ theorem orderedProd_def [Monoid A] (x : ι × ℤ → A) (m : ι × ℤ →₀ �
     orderedProd x m = ((orderedFactors m).map x).prod :=
   (rfl)
 
-/-- The ordered product over a single coordinate. -/
+/-- The ordered product over the monomial `1` is `1`. -/
 @[simp]
-theorem orderedProd_single [Monoid A] (x : ι × ℤ → A) (p : ι × ℤ) :
-    orderedProd x (Finsupp.single p 1) = x p := by
-  have h : orderedFactors (Finsupp.single p 1) = [p] := Multiset.coe_eq_singleton.1 (by simp)
-  simp [orderedProd, h]
+theorem orderedProd_zero [Monoid A] (x : ι × ℤ → A) : orderedProd x 0 = 1 := by
+  simp [orderedProd]
+
+/-- The ordered product over a power of a single coordinate. -/
+@[simp]
+theorem orderedProd_single [Monoid A] (x : ι × ℤ → A) (p : ι × ℤ) (n : ℕ) :
+    orderedProd x (Finsupp.single p n) = x p ^ n := by
+  simp [orderedProd]
 
 /-- Homomorphisms preserve ordered products. -/
 theorem map_orderedProd [Monoid A] {B : Type*} [Monoid B] (φ : A →* B) (x : ι × ℤ → A)
@@ -191,31 +211,39 @@ theorem orderedLift_monomial (m : ι × ℤ →₀ ℕ) :
   have := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
   rw [orderedLift, extendLinear_ofMvPolynomial, orderedLiftPoly_monomial]
 
+/-- The ordered substitution sends `1` to `1`. -/
+@[simp]
+theorem orderedLift_one : orderedLift x hx (1 : LaurentCoordinateAlgebra ι k) = 1 := by
+  simpa using orderedLift_monomial (k := k) hx 0
+
+/-- The ordered substitution sends the powers of `q_(i,j)` to the powers of `x (i,j)`. -/
+@[simp]
+theorem orderedLift_coord_pow (i : ι) (j : ℤ) (n : ℕ) :
+    orderedLift x hx (coord (k := k) i j ^ n) = x (i, j) ^ n := by
+  rw [← ofMvPolynomial_X (i, j), ← map_pow, X_pow_eq_monomial, orderedLift_monomial,
+    orderedProd_single]
+
 /-- The ordered substitution sends `q_(i,j)` to `x (i,j)`. -/
 @[simp]
 theorem orderedLift_coord (i : ι) (j : ℤ) :
     orderedLift x hx (coord (k := k) i j) = x (i, j) := by
-  rw [← ofMvPolynomial_X (i, j), X, orderedLift_monomial, orderedProd_single]
+  simpa only [pow_one] using orderedLift_coord_pow (k := k) hx i j 1
 
 /-- **The ordered substitution lifts homomorphisms.** Let `π : A → B` be a continuous homomorphism
-and `c` a continuous homomorphism from the coordinate algebra to the center of `B`. If `x (i,j)`
-lifts `c q_(i,j)`, then the ordered substitution lifts `c`. -/
-theorem map_orderedLift {B : Type*} [Ring B] [Algebra k B] [TopologicalSpace B] [T2Space B]
-    (π : A →ₐ[k] B) (hπ : Continuous π)
-    (c : LaurentCoordinateAlgebra ι k →ₐ[k] Subalgebra.center k B) (hc : Continuous c)
-    (hxc : ∀ p, π (x p) = c (coord p.1 p.2)) (f : LaurentCoordinateAlgebra ι k) :
-    π (orderedLift x hx f) = c f := by
-  have h : π.toLinearMap ∘ₗ (orderedLift x hx).toLinearMap =
-      (Subalgebra.center k B).val.toLinearMap ∘ₗ c.toLinearMap := by
-    refine linearMap_ext_of_continuous (hπ.comp (orderedLift x hx).continuous)
-      (continuous_subtypeVal.comp hc) fun m ↦ ?_
+and `c` a continuous homomorphism from the coordinate algebra to `B`. If `x (i,j)` lifts
+`c q_(i,j)`, then the ordered substitution lifts `c`. -/
+theorem map_orderedLift {B : Type*} [Semiring B] [Algebra k B] [TopologicalSpace B] [T2Space B]
+    (π : A →ₐ[k] B) (hπ : Continuous π) (c : LaurentCoordinateAlgebra ι k →ₐ[k] B)
+    (hc : Continuous c) (hxc : ∀ p, π (x p) = c (coord p.1 p.2))
+    (f : LaurentCoordinateAlgebra ι k) : π (orderedLift x hx f) = c f := by
+  have h : π.toLinearMap ∘ₗ (orderedLift x hx).toLinearMap = c.toLinearMap := by
+    refine linearMap_ext_of_continuous (hπ.comp (orderedLift x hx).continuous) hc fun m ↦ ?_
     -- both sides are the ordered product of the `c q_(i,j)`
-    have h₁ : π (orderedProd x m) = orderedProd (fun p ↦ (c (coord p.1 p.2) : B)) m := by
+    have h₁ : π (orderedProd x m) = orderedProd (fun p ↦ c (coord p.1 p.2)) m := by
       simpa [hxc] using map_orderedProd (π : A →* B) x m
-    have h₂ : (c (ofMvPolynomial ι k (monomial m 1)) : B) =
-        orderedProd (fun p ↦ (c (coord p.1 p.2) : B)) m := by
-      simpa using map_orderedProd
-        ((Subalgebra.center k B).val.comp c : LaurentCoordinateAlgebra ι k →* B)
+    have h₂ : c (ofMvPolynomial ι k (monomial m 1)) =
+        orderedProd (fun p ↦ c (coord p.1 p.2)) m := by
+      simpa using map_orderedProd (c : LaurentCoordinateAlgebra ι k →* B)
         (fun p ↦ coord p.1 p.2) m
     simpa using h₁.trans h₂.symm
   exact LinearMap.congr_fun h f

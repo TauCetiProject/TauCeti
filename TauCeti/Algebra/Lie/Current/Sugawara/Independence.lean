@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Current.Sugawara.Basic
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.RingTheory.AlgebraicIndependent.Basic
 import Mathlib.Topology.UniformSpace.CompleteSeparated

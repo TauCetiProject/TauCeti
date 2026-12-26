@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Topology.Algebra.InfiniteSum.Module
 public import Mathlib.Topology.Algebra.Nonarchimedean.Bases
-public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra
+public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
 
@@ -66,6 +66,9 @@ left ideals (`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.centerLift`
   the partial derivatives of the image of `x` in that stage.
 * `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift_d_coord`: the values of the lift on
   the `dq_(i,j)`.
+* `TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.lift_d`: a continuous derivation `D` of
+  the coordinate algebra factors through `d`, as the lift with the values `D q_(i,j)` on the
+  `dq_(i,j)`.
 
 ## References
 
@@ -391,12 +394,15 @@ linear map. -/
 private def dPoly : MvPolynomial (ι × ℤ) k →ₗ[k] Ω :=
   (mkDerivation k dCoord).toLinearMap
 
-private theorem dPoly_X (p : ι × ℤ) : dPoly (k := k) (X p) = dCoord p :=
-  mkDerivation_X k _ p
+private theorem coe_dPoly : ⇑(dPoly (ι := ι) (k := k)) = mkDerivation k dCoord :=
+  rfl
+
+private theorem dPoly_X (p : ι × ℤ) : dPoly (k := k) (X p) = dCoord p := by
+  rw [coe_dPoly, mkDerivation_X]
 
 private theorem dPoly_mul (f g : MvPolynomial (ι × ℤ) k) :
-    dPoly (f * g) = ofMvPolynomial ι k f • dPoly g + ofMvPolynomial ι k g • dPoly f :=
-  Derivation.leibniz _ f g
+    dPoly (f * g) = ofMvPolynomial ι k f • dPoly g + ofMvPolynomial ι k g • dPoly f := by
+  rw [coe_dPoly, Derivation.leibniz, mvPolynomial_smul, mvPolynomial_smul]
 
 end Polynomial
 
@@ -448,14 +454,18 @@ continuous extension of the derivation of the polynomials in the coordinates `q_
 def d : Derivation k 𝒜 Ω :=
   .mk' dCLM.toLinearMap dCLM_mul
 
+private theorem coe_d : ⇑(d ι k) = dCLM :=
+  rfl
+
 /-- The differential is continuous. -/
 @[fun_prop]
-theorem continuous_d : Continuous (d ι k) :=
-  dCLM.continuous
+theorem continuous_d : Continuous (d ι k) := by
+  rw [coe_d]
+  exact dCLM.continuous
 
 private theorem d_ofMvPolynomial (f : MvPolynomial (ι × ℤ) k) :
-    d ι k (ofMvPolynomial ι k f) = dPoly f :=
-  dCLM_ofMvPolynomial f
+    d ι k (ofMvPolynomial ι k f) = dPoly f := by
+  rw [coe_d, dCLM_ofMvPolynomial]
 
 private theorem d_coord (p : ι × ℤ) : d ι k (coord p.1 p.2) = dCoord p := by
   rw [← ofMvPolynomial_X, d_ofMvPolynomial, dPoly_X]
@@ -548,6 +558,27 @@ theorem lift_d_coord (i : ι) (j : ℤ) : lift σ hσ m hm (d ι k (coord i j)) 
   · simp
   · simp [hp]
 
+/-- **The universal property of the differential.** Let `M` be a complete Hausdorff linearly
+topologized module over the coordinate algebra, on which `f` acts by uniformly small maps when `f`
+is small. Then every continuous derivation `D` with values in `M` factors through `d`, as the
+continuous linear map with the values `D q_(i,j)` on the `dq_(i,j)`. By
+`TauCeti.LaurentCoordinateAlgebra.CompletedDifferential.linearMap_ext_of_continuous` this is the
+only continuous linear map through which `D` factors. -/
+theorem lift_d {M : Type*} [AddCommGroup M] [Module k M] [Module 𝒜 M] [IsScalarTower k 𝒜 M]
+    [UniformSpace M] [IsUniformAddGroup M] [IsLinearTopology 𝒜 M] [CompleteSpace M] [T2Space M]
+    (hM : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : M, f • x ∈ U)
+    {D : Derivation k 𝒜 M} (hD : Continuous D) (x : 𝒜) :
+    lift (RingHom.id 𝒜) (by simpa only [RingHom.id_apply] using hM)
+      (fun p ↦ D (coord p.1 p.2)) ((hD.tendsto' 0 0 (map_zero D)).comp tendsto_coord)
+      (d ι k x) = D x := by
+  have hσ : ∀ U ∈ 𝓝 (0 : M), ∃ N : ℕ, ∀ f : 𝒜, proj N f = 0 → ∀ x : M, RingHom.id 𝒜 f • x ∈ U := by
+    simpa only [RingHom.id_apply] using hM
+  have hm : Tendsto (fun p : ι × ℤ ↦ D (coord p.1 p.2)) (comap Prod.snd atBot) (𝓝 0) :=
+    (hD.tendsto' 0 0 (map_zero D)).comp tendsto_coord
+  have h : (lift (RingHom.id 𝒜) hσ _ hm).compDer (d ι k) = D :=
+    derivation_ext_of_continuous ((continuous_lift hσ hm).comp continuous_d) hD fun i j ↦ by simp
+  simpa using Derivation.congr_fun h x
+
 end Lift
 
 end CompletedDifferential
@@ -590,8 +621,10 @@ variable {m : ι × ℤ → B} (hm : Tendsto m (comap Prod.snd atBot) (𝓝 0))
 
 /-- The value of the lift is the sum of the series `∑ c (f_(i,j)) * m (i,j)`. -/
 theorem hasSum_centerLift (ξ : Ω) :
-    HasSum (fun p ↦ (c (coeff p ξ) : B) * m p) (centerLift c hc m hm ξ) :=
-  hasSum_lift _ hm ξ
+    HasSum (fun p ↦ (c (coeff p ξ) : B) * m p) (centerLift c hc m hm ξ) := by
+  unfold centerLift
+  refine (hasSum_lift _ hm ξ).congr_fun fun p ↦ ?_
+  rw [smul_eq_mul, RingHom.coe_coe, AlgHom.comp_apply, Subalgebra.val_apply]
 
 /-- The lift with central coefficients is continuous. -/
 theorem continuous_centerLift : Continuous (centerLift c hc m hm) :=
