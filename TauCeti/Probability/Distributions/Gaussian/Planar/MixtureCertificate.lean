@@ -41,7 +41,7 @@ namespace TauCeti.Probability
 /-- **An interval certificate for the Gaussian quadratic mixture comparison.** Derivative
 tests at `z,Z` for the left profile endpoint `a ≥ 0`, and a rectangular bound by the tail at
 `b`, certify the comparison for all heights between `a` and `b` and all `t ≥ 0`. -/
-theorem exp_neg_div_two_le_cdf_gaussianReal_mul_exp_neg_millsRatio_sq_of_bounds
+theorem exp_neg_div_two_le_cdf_gaussianReal_mul_exp_neg_millsRatio_sq_add_one_sub_cdf_of_bounds
     {a b z Z : ℝ}
     (ha : 0 ≤ a) (hz : 0 < z) (hzZ : z < Z)
     (hdz : exp (-z / 2) / 2 ≤ cdf (gaussianReal 0 1) a * millsRatio a ^ 2 * z *
