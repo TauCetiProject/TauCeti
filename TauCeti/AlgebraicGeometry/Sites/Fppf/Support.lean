@@ -164,38 +164,38 @@ theorem exact_δ_toFppfCohomology {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
 variable {F} {G : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}}
 
 /-- The map `Hⁿ_Z(T, F) ⟶ Hⁿ_Z(T, G)` induced by a morphism `φ : F ⟶ G` of coefficient sheaves. -/
-def map (φ : F ⟶ G) (n : ℕ) :
+def map (φ : F ⟶ G) (T : Over S) (Z : Closeds T.left) (n : ℕ) :
     fppfCohomologyWithSupport F T Z n →+ fppfCohomologyWithSupport G T Z n :=
   (Ext.mk₀ φ).postcomp _ (add_zero n)
 
 variable {T Z}
 
 lemma map_apply (φ : F ⟶ G) {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
-    map T Z φ n x = x.comp (Ext.mk₀ φ) (add_zero n) :=
+    map φ T Z n x = x.comp (Ext.mk₀ φ) (add_zero n) :=
   (rfl)
 
 @[simp]
-lemma map_id {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) : map T Z (𝟙 F) n x = x := by
+lemma map_id {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) : map (𝟙 F) T Z n x = x := by
   rw [map_apply, Ext.comp_mk₀_id]
 
 @[simp]
 lemma map_comp {H : Sheaf (fppfTopology.over S) AddCommGrpCat.{u + 1}} (φ : F ⟶ G) (ψ : G ⟶ H)
     {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
-    map T Z (φ ≫ ψ) n x = map T Z ψ n (map T Z φ n x) := by
+    map (φ ≫ ψ) T Z n x = map ψ T Z n (map φ T Z n x) := by
   simp [map_apply]
 
 /-- Under `H⁰_Z(T, F) = ker(F(T) ⟶ F(T ∖ Z))`, the map induced by `φ : F ⟶ G` is `φ` on sections
 over `T`. -/
 @[simp]
 lemma coe_zeroEquiv_map (φ : F ⟶ G) (x : fppfCohomologyWithSupport F T Z 0) :
-    (zeroEquiv G T Z (map T Z φ 0 x) : G.obj.obj (op T)) =
+    (zeroEquiv G T Z (map φ T Z 0 x) : G.obj.obj (op T)) =
       φ.hom.app (op T) (zeroEquiv F T Z x) :=
   (uliftFreeYonedaSheafSections.{u + 1}
     (fppfTopology.over S)).coe_relativeExtZeroEquiv_naturality_right _ φ x
 
 /-- Forgetting the supports commutes with change of coefficients. -/
 lemma toFppfCohomology_map (φ : F ⟶ G) {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
-    toFppfCohomology G T Z n (map T Z φ n x) =
+    toFppfCohomology G T Z n (map φ T Z n x) =
       fppfCohomology.map φ T n (toFppfCohomology F T Z n x) := by
   rw [map_apply, fppfCohomology.map_apply, toFppfCohomology, toFppfCohomology,
     RelativeExt.toExt_comp]
@@ -204,7 +204,7 @@ lemma toFppfCohomology_map (φ : F ⟶ G) {n : ℕ} (x : fppfCohomologyWithSuppo
 coefficients. -/
 lemma map_δ (φ : F ⟶ G) {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
     (x : fppfCohomology F (overOpens T Z.compl) n₀) :
-    map T Z φ n₁ (δ F T Z h x) = δ G T Z h (fppfCohomology.map φ _ n₀ x) := by
+    map φ T Z n₁ (δ F T Z h x) = δ G T Z h (fppfCohomology.map φ _ n₀ x) := by
   rw [map_apply, fppfCohomology.map_apply, δ, δ,
     RelativeExt.δ_comp _ _ _ _ _ _ (add_zero n₀) (add_zero n₁)]
 
@@ -252,7 +252,7 @@ lemma restrict_δ {n₀ n₁ : ℕ} (hn : 1 + n₀ = n₁) (x : fppfCohomology F
 
 /-- Restriction commutes with change of coefficients. -/
 lemma restrict_map (φ : F ⟶ G) {n : ℕ} (x : fppfCohomologyWithSupport F T Z n) :
-    restrict G f h n (map T Z φ n x) = map T' Z' φ n (restrict F f h n x) := by
+    restrict G f h n (map φ T Z n x) = map φ T' Z' n (restrict F f h n x) := by
   rw [restrict, restrict, map_apply, map_apply, RelativeExt.map_comp]
 
 @[simp]
