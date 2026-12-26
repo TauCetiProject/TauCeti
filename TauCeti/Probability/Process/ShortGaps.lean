@@ -10,6 +10,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exp
 -- Proof-only: Hölder's inequality for finitely many functions.
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+-- Proof-only: the tails of the exponential density.
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 -- Proof-only: the layer-cake formula for `exp (-c f)`.
 import TauCeti.MeasureTheory.Integral.LayerCake.Exp
 
@@ -100,7 +102,7 @@ private theorem setLIntegral_exp_neg_mul_sub_le {s t : Ω → ℝ≥0∞} (hs : 
         μ {ω | s ω < ENNReal.ofReal T ∧ t ω - s ω < ENNReal.ofReal y} := by
   have hA : MeasurableSet {ω | s ω < ENNReal.ofReal T ∧ t ω ≠ ∞} :=
     (measurableSet_lt hs measurable_const).inter (measurableSet_eq_fun ht measurable_const).compl
-  rw [lintegral_exp_neg_mul_eq_lintegral_measure_lt (f := fun ω ↦ (t ω - s ω).toReal) _
+  rw [Measure.lintegral_exp_neg_mul_eq_setLIntegral_measure_lt (f := fun ω ↦ (t ω - s ω).toReal) _
     (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg) (ht.sub hs).ennreal_toReal.aemeasurable hc]
   refine setLIntegral_mono' measurableSet_Ioi fun y _ ↦ mul_le_mul_right ?_ _
   rw [Measure.restrict_apply' hA]
@@ -192,7 +194,7 @@ theorem measure_exists_lt_and_sub_lt_le {τ : ℕ → Ω → ℝ≥0∞} (hτ : 
       ext ω
       simp [ENNReal.ofReal_of_nonpos hx]
     rw [hempty, measure_empty]
-    exact bot_le
+    exact zero_le
   set E : ℕ → Set Ω := fun j ↦
     {ω | τ j ω < ENNReal.ofReal T ∧ τ (j + 1) ω - τ j ω < ENNReal.ofReal x}
   -- A short gap after the `L`-th time puts the `L`-th time before the horizon.
@@ -243,7 +245,7 @@ private theorem setLIntegral_mul_exp_neg_mul_le {c : ℝ} (hc : 0 < c) {x₀ : �
         gcongr _ + ?_
         exact (lintegral_mono_set inter_subset_left).trans_eq (lintegral_mul_const _ (by fun_prop))
     _ = a + ENNReal.ofReal (Real.exp (-(c * x₀))) * b := by
-        rw [lintegral_ofReal_mul_exp_neg_mul_Ioi hc, lintegral_ofReal_mul_exp_neg_mul_Ioi hc,
+        rw [lintegral_Ioi_ofReal_mul_exp_neg_mul hc, lintegral_Ioi_ofReal_mul_exp_neg_mul hc,
           mul_zero, neg_zero, Real.exp_zero, ENNReal.ofReal_one, one_mul]
 
 /-- **The union bound for short gaps, with the exponential tail split off.** Under the hypotheses
@@ -301,12 +303,13 @@ theorem measure_exists_lt_and_sub_lt_le_add {τ : ℕ → Ω → ℝ≥0∞} (h�
     _ ≤ _ := by gcongr
 
 /-- **Short gaps vanish in the limit.** Let `τⁱ` be nondecreasing sequences of measurable random
-times under probability measures `μᵢ`, and let `Fᵢ` bound the probabilities of short gaps after
-times before the horizon `T`. If `limsupᵢ Fᵢ(x) → 0` as `x ↓ 0`, then the probability that some
-gap after a time before the horizon is shorter than `x` also has `limsup` tending to `0` as
-`x ↓ 0`. -/
+times under probability measures `μᵢ`, possibly on different sample spaces, and let `Fᵢ` bound the
+probabilities of short gaps after times before the horizon `T`. If `limsupᵢ Fᵢ(x) → 0` as `x ↓ 0`,
+then the probability that some gap after a time before the horizon is shorter than `x` also has
+`limsup` tending to `0` as `x ↓ 0`. -/
 theorem tendsto_limsup_measure_exists_lt_and_sub_lt {ι : Type*} {l : Filter ι}
-    {μ : ι → Measure Ω} [∀ i, IsProbabilityMeasure (μ i)] {τ : ι → ℕ → Ω → ℝ≥0∞}
+    {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)] {μ : ∀ i, Measure (Ω i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {τ : ∀ i, ℕ → Ω i → ℝ≥0∞}
     (hτ : ∀ i j, Measurable (τ i j)) (hmono : ∀ i ω, Monotone fun j ↦ τ i j ω) {T : ℝ}
     {F : ι → ℝ → ℝ≥0∞}
     (hF : ∀ i j, ∀ y > 0, μ i {ω | τ i j ω < ENNReal.ofReal T ∧
