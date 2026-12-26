@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
+public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedForm.ScalarShift
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.IdAddComp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power
-import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 # The energy form of a nonnegative elliptic operator on a Hermitian bundle
@@ -93,26 +92,6 @@ open scoped NNReal ContDiff Manifold Distributions InnerProductSpace ComplexConj
 
 namespace TauCeti
 
-/-! ### Rotations off the half-line `[0, ∞)` -/
-
-/-- Off the half-line `[0, ∞)`, a rotation `w` makes `q - conj z n` coercive in `q, n ≥ 0`:
-`c (q + n) ≤ re (w (q - conj z n))` for some `c > 0`. -/
-private theorem exists_le_re_mul_sub_conj_mul {z : ℂ} (hz : z.im ≠ 0 ∨ z.re < 0) :
-    ∃ w : ℂ, ∃ c > 0, ∀ q n : ℝ, 0 ≤ q → 0 ≤ n →
-      c * (q + n) ≤ (w * ((q : ℂ) - conj z * n)).re := by
-  rcases hz with hz | hz
-  · -- `re ((1 - i b) (q - conj z n)) = q - n re z + b n im z = q + n (|re z| + 1 - re z)`.
-    refine ⟨1 - Complex.I * (((|z.re| + 1) / z.im : ℝ) : ℂ), 1, one_pos, fun q n hq hn ↦ ?_⟩
-    have hb : (|z.re| + 1) / z.im * z.im = |z.re| + 1 := div_mul_cancel₀ _ hz
-    simp only [Complex.mul_re, Complex.sub_re, Complex.sub_im, Complex.mul_im, Complex.one_re,
-      Complex.one_im, Complex.I_re, Complex.I_im, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.conj_re, Complex.conj_im]
-    nlinarith [le_abs_self z.re, hq, hn, hb]
-  · refine ⟨1, min 1 (-z.re), lt_min one_pos (neg_pos.2 hz), fun q n hq hn ↦ ?_⟩
-    simp only [one_mul, Complex.sub_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
-      Complex.conj_re, Complex.conj_im]
-    nlinarith [min_le_left 1 (-z.re), min_le_right 1 (-z.re), hq, hn]
-
 /-! ### The energy form -/
 
 variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
@@ -143,12 +122,19 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! #### The realization of `1 + P` -/
 
+omit [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
+  [FiniteDimensional ℂ V] [ContinuousFiberNorm V E] in
+include hP hk in
+private theorem id_add_mem :
+    LinearMap.id + P ∈ sectionClassicalPseudodifferentialOperators m :=
+  id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm)
+
 include hE hP hPe hk hPP in
 private theorem isSelfAdjoint_id_add :
     IsSelfAdjoint (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
       (LinearMap.id + P) hm) :=
   (hPe.id_add hk).isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE
-    (id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm))
+    (id_add_mem hP hk)
     (forall_integral_inner_id_add_eq hPP)
 
 include hE hP hPe hk hPP in
@@ -156,7 +142,7 @@ private theorem hasCompactResolvent_id_add :
     (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
       (LinearMap.id + P) hm).HasCompactResolvent :=
   (hPe.id_add hk).hasCompactResolvent_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hE
-    (id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm))
+    (id_add_mem hP hk)
     (by rw [hk]; positivity) (forall_integral_inner_id_add_eq hPP)
 
 include hE hP hPe hk hPP hPnn hr in
@@ -173,9 +159,8 @@ private theorem mem_domain_posPow_half_id_add (x : sectionChartSobolevSpace he �
   exact (isSelfAdjoint_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
     |>.sectionChartSobolevToLpSection_mem_domain_posPow
       (hasCompactResolvent_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
-      (fun f ↦ (sq_nonneg _).trans
-        (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hm hP hPnn f))
-      (id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm))
+      (re_inner_nonneg_sectionChartSobolevRealization_id_add hm hP hPnn)
+      (id_add_mem hP hk)
       (ker_sectionChartSobolevRealization_id_add hm hP hPnn) x
 
 /-- The square root `A₁^{1/2}` of the realization of `1 + P`, applied to the image in
@@ -200,10 +185,8 @@ private def energyRoot :
       obtain ⟨C, -, hC⟩ := (isSelfAdjoint_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
         |>.exists_norm_posPow_sectionChartSobolevToLpSection_le
           (hasCompactResolvent_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
-          (fun f ↦ (sq_nonneg _).trans
-            (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hm hP hPnn f))
-          (id_add_mem_sectionClassicalPseudodifferentialOperators hP
-            (hk.trans (Nat.cast_succ k).symm))
+          (re_inner_nonneg_sectionChartSobolevRealization_id_add hm hP hPnn)
+          (id_add_mem hP hk)
           (ker_sectionChartSobolevRealization_id_add hm hP hPnn) (1 / 2)
       exact ⟨C, hC⟩)
 
@@ -261,8 +244,7 @@ theorem sectionEnergyForm_apply_sectionChartSobolevInclusion
     ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
       hψ hρψ he ψ t ρ hρ b hψ hρψ (LinearMap.id + P) hm y⟩
   obtain ⟨hu, hAu⟩ := LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply
-    (fun f ↦ (sq_nonneg _).trans
-      (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hm hP hPnn f))
+    (re_inner_nonneg_sectionChartSobolevRealization_id_add hm hP hPnn)
     (ker_sectionChartSobolevRealization_id_add hm hP hPnn)
     ⟨_, mem_domain_posPow_half_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr x⟩
     ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization hμ he ψ t ρ hρ b
@@ -363,9 +345,8 @@ theorem exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq :
     obtain ⟨C, hC⟩ := (hPe.id_add hk).exists_norm_le_mul_norm_posPow
       (isSelfAdjoint_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
       (hasCompactResolvent_id_add hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP)
-      (fun f ↦ (sq_nonneg _).trans
-        (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add hm hP hPnn f))
-      (id_add_mem_sectionClassicalPseudodifferentialOperators hP (hk.trans (Nat.cast_succ k).symm))
+      (re_inner_nonneg_sectionChartSobolevRealization_id_add hm hP hPnn)
+      (id_add_mem hP hk)
       (ker_sectionChartSobolevRealization_id_add hm hP hPnn) (1 / 2)
     exact ⟨C, fun x ↦ (hC x).1⟩
   obtain ⟨C, hC⟩ := key
@@ -407,20 +388,31 @@ theorem forall_sectionEnergyForm_sub_inner_eq_iff (z : ℂ) (f : LpSection ℂ V
     hPe.isSelfAdjoint_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPP
   have hJ := sectionChartSobolevToLpSection_sectionChartSobolevInclusion he ψ t ρ hρ b hμ hψ hρψ
     (by linarith : 0 ≤ r) (by linarith : r ≤ m)
+  set Q := sectionEnergyForm hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr
+  have hJi := sectionChartSobolevToLpSection_injective he ψ t ρ hρ b hμ hψ hρψ
+    (by linarith : 0 ≤ r)
+  have hJd : DenseRange J := by
+    refine DenseRange.of_comp (g := toSectionChartSobolevSpace he ψ t ρ hρ b r) ?_
+    simpa only [Function.comp_def, J, sectionChartSobolevToLpSection_toSectionChartSobolevSpace]
+      using ContMDiffSection.denseRange_toLp (I := 𝓘(ℝ, CoordinateSpace n)) (F := V) (E := E)
+        2 μ ENNReal.ofNat_ne_top
+  have hAQ : A = ContinuousLinearMap.closedFormOperator J hJi hJd Q := by
+    refine ContinuousLinearMap.eq_closedFormOperator_of_isSelfAdjoint J hJi hJd Q
+      (fun x y ↦ (conj_sectionEnergyForm hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr
+        y x).symm) hA fun w ↦ ?_
+    obtain ⟨y, hy⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ
+      he ψ t ρ hρ b hψ hρψ P hm).1 w.property
+    obtain rfl : w = ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization
+        hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm y⟩ := Subtype.ext hy.symm
+    refine ⟨sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith : r ≤ m) y, hJ y, fun v ↦ ?_⟩
+    rw [← conj_sectionEnergyForm, sectionEnergyForm_apply_sectionChartSobolevInclusion,
+      inner_conj_symm]
   constructor
   · intro hu
-    -- Tested against `H^m(M; E)`, the weak equation puts `(J u, f + z J u)` on the graph of
-    -- `A† = A`.
     have hgraph : (J u, f + z • J u) ∈ A.graph := by
-      refine hA.mem_graph_iff_forall_inner_eq.2 fun w ↦ ?_
-      obtain ⟨y, hy⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ
-        he ψ t ρ hρ b hψ hρψ P hm).1 w.property
-      obtain rfl : w = ⟨_, sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization
-          hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm y⟩ := Subtype.ext hy.symm
-      have h := hu (sectionChartSobolevInclusion he ψ t ρ hρ b (by linarith : r ≤ m) y)
-      rw [sectionEnergyForm_apply_sectionChartSobolevInclusion, hJ] at h
-      dsimp only
-      rw [inner_add_left, inner_smul_left, ← h, sub_add_cancel]
+      rw [hAQ, ContinuousLinearMap.mem_graph_closedFormOperator_iff]
+      exact ⟨u, rfl, fun v ↦ by
+        rw [inner_add_left, inner_smul_left, ← hu v, sub_add_cancel]⟩
     obtain ⟨g, hg, hAg⟩ := (A.mem_graph_iff).1 hgraph
     obtain ⟨y, hy⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ
       he ψ t ρ hρ b hψ hρψ P hm).1 g.property
@@ -451,41 +443,43 @@ theorem existsUnique_forall_sectionEnergyForm_sub_inner_eq {z : ℂ} (hz : z.im 
           (by linarith : 0 ≤ r) v⟫_ℂ := by
   set Q := sectionEnergyForm hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr
   set J := sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (by linarith : 0 ≤ r)
-  -- The form `B(u, v) = Q(u, v) - conj z ⟪J u, J v⟫` of the weak equation.
-  obtain ⟨B, hB⟩ : ∃ B : sectionChartSobolevSpace he ψ t ρ hρ b r →L⋆[ℂ]
-      sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ] ℂ,
-      ∀ u v, B u v = Q u v - conj z * ⟪J u, J v⟫_ℂ :=
-    ⟨Q - conj z •
-      (ContinuousLinearMap.toSesqForm (E := sectionChartSobolevSpace he ψ t ρ hρ b r) J).comp J,
-      fun u v ↦ by simp⟩
-  -- A rotation of `B` has coercive real part, by Gårding's inequality.
-  obtain ⟨w, c, hc, hwc⟩ := exists_le_re_mul_sub_conj_mul hz
   obtain ⟨C, hC⟩ := hPe.exists_norm_sq_le_mul_re_sectionEnergyForm_add_norm_sq hμ he ψ t ρ hρ b hψ
     hρψ hm hE hP hk hPP hPnn hr
   have hC₁ : 0 < max C 1 := lt_max_of_lt_right one_pos
-  have hcoer : ∀ u, c / max C 1 * ‖u‖ ^ 2 ≤ RCLike.re (w * B u u) := fun u ↦ by
-    have hQ : Q u u = ((Q u u).re : ℂ) := (Complex.re_add_im _).symm.trans <| by
-      rw [im_sectionEnergyForm_self, Complex.ofReal_zero, zero_mul, add_zero]
-    have hq := re_sectionEnergyForm_self_nonneg hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn
-      hr u
-    have hsum : 0 ≤ (Q u u).re + ‖J u‖ ^ 2 := by positivity
-    have h₁ := hwc (Q u u).re (‖J u‖ ^ 2) hq (sq_nonneg _)
-    have h₂ : ‖u‖ ^ 2 ≤ max C 1 * ((Q u u).re + ‖J u‖ ^ 2) :=
-      (hC u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hsum)
-    rw [RCLike.re_to_complex, hB, inner_self_eq_norm_sq_to_K, hQ]
-    push_cast at h₁ ⊢
-    calc c / max C 1 * ‖u‖ ^ 2 ≤ c / max C 1 * (max C 1 * ((Q u u).re + ‖J u‖ ^ 2)) := by
-          gcongr
-      _ = c * ((Q u u).re + ‖J u‖ ^ 2) := by field_simp
-      _ ≤ _ := h₁
-  have hBu := InnerProductSpace.isUnit_continuousLinearMapOfBilin_of_re_mul_coercive
-    (𝕜 := ℂ) (V := sectionChartSobolevSpace he ψ t ρ hρ b r) B (div_pos hc hC₁) hcoer
-  obtain ⟨u, hu, huniq⟩ := InnerProductSpace.existsUnique_forall_apply_eq
-    (𝕜 := ℂ) (V := sectionChartSobolevSpace he ψ t ρ hρ b r) B hBu
-    (ContinuousLinearMap.toSesqForm (𝕜 := ℂ) (E := sectionChartSobolevSpace he ψ t ρ hρ b r) J f)
+  have hcoercive : ∀ u, (max C 1)⁻¹ * ‖u‖ ^ 2 ≤ (Q u u).re + 1 * ‖J u‖ ^ 2 := by
+    intro u
+    rw [one_mul, inv_mul_le_iff₀ hC₁]
+    exact (hC u).trans (mul_le_mul_of_nonneg_right (le_max_left _ _)
+      (add_nonneg (re_sectionEnergyForm_self_nonneg hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP
+        hPnn hr u) (sq_nonneg _)))
+  have hunit : IsUnit (InnerProductSpace.continuousLinearMapOfBilin
+      (ContinuousLinearMap.scalarShiftedForm
+        (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J Q (-z))) := by
+    rcases hz with hz | hz
+    · exact ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm
+        (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J (q := Q) (z := -z) («ω» := 1)
+        (inv_pos.2 hC₁)
+        (im_sectionEnergyForm_self hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr)
+        (by simpa using hz) hcoercive
+    · exact ContinuousLinearMap.isUnit_continuousLinearMapOfBilin_scalarShiftedForm_of_neg_lt_re
+        (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J (q := Q) (z := -z) («ω» := 1)
+        (inv_pos.2 hC₁) hcoercive (γ := 0)
+        (fun u ↦ by simpa only [zero_mul, RCLike.re_to_complex] using
+          re_sectionEnergyForm_self_nonneg hμ he ψ t ρ hρ b hψ hρψ hm hE hP hPe hk hPP hPnn hr u)
+        (by simpa using hz)
+  have hshift (u v : sectionChartSobolevSpace he ψ t ρ hρ b r) :
+      ContinuousLinearMap.scalarShiftedForm
+          (V := sectionChartSobolevSpace he ψ t ρ hρ b r) J Q (-z) u v =
+        Q u v - conj z * ⟪J u, J v⟫_ℂ := by
+    rw [ContinuousLinearMap.scalarShiftedForm_apply, inner_smul_left, map_neg, neg_mul,
+      sub_eq_add_neg]
+  obtain ⟨u, hu, huniq⟩ := InnerProductSpace.existsUnique_forall_apply_eq _ hunit
+    (ContinuousLinearMap.toSesqForm J f)
   refine ⟨u, fun v ↦ ?_, fun u' hu' ↦ huniq u' fun v ↦ ?_⟩
-  · simpa [hB] using hu v
-  · simpa [hB] using hu' v
+  · simpa only [hshift, ContinuousLinearMap.toSesqForm_apply_coe,
+      ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hu v
+  · simpa only [hshift, ContinuousLinearMap.toSesqForm_apply_coe,
+      ContinuousLinearMap.comp_apply, innerSL_apply_apply] using hu' v
 
 end IsSectionClassicalElliptic
 

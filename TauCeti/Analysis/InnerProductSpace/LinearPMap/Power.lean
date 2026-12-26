@@ -123,7 +123,8 @@ for a bounded `S`.
   and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
   `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
-* `LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`: its polarized form,
+* `LinearPMap.inner_posPow_half_posPow_half_eq_inner_apply`: the polarized form of
+  `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`,
   `⟪A^{1/2} f, A^{1/2} u⟫ = ⟪f, A u⟫` for `f` in the domain of `A^{1/2}` and `u` in that of `A`.
 * `LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq`: a normed space that `A^{-s}` maps `H`
   isomorphically onto carries a norm equivalent to `‖A^s ·‖`.

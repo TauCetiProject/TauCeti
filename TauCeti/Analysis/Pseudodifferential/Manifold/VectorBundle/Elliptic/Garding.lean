@@ -133,9 +133,8 @@ private theorem exists_norm_sq_le_mul_re_inner_id_add {r : ℝ} (hr : r + r = m)
     (forall_integral_inner_id_add_eq hPP)
   have h₁ := hP₁e.hasCompactResolvent_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ hE hP₁
     (by rw [hk]; positivity) (forall_integral_inner_id_add_eq hPP)
-  have hpos₁ := fun f ↦ (sq_nonneg _).trans
-    (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add (hμ := hμ) (he := he) (ψ := ψ)
-      (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) hm hP hPnn f)
+  have hpos₁ := re_inner_nonneg_sectionChartSobolevRealization_id_add (hμ := hμ) (he := he) (ψ := ψ)
+      (ρ := ρ) (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) hm hP hPnn
   have hker₁ := ker_sectionChartSobolevRealization_id_add (hμ := hμ) (he := he) (ψ := ψ) (ρ := ρ)
     (hρ := hρ) (b := b) (hψ := hψ) (hρψ := hρψ) hm hP hPnn
   -- The squared norm of `H^r(M; E)` is equivalent to `re ⟪A₁ f, f⟫ = ‖A₁^{1/2} f‖²`.
