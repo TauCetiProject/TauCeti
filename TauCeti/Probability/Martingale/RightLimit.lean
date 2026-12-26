@@ -164,38 +164,8 @@ has a modification which is a martingale and all of whose paths are càdlàg. In
 theorem exists_isCadlag_ae_eq_real [ℱ.IsRightContinuous] [ℱ.IsComplete μ] {X : ι → Ω → ℝ}
     (hX : Martingale X ℱ μ) (hT : T.Countable) (hTd : Dense T) (hT' : ∀ t, 𝓝[>] t = ⊥ → t ∈ T) :
     ∃ Y : ι → Ω → ℝ, Martingale Y ℱ μ ∧ (∀ ω, IsCadlag (Y · ω)) ∧ ∀ t, Y t =ᵐ[μ] X t := by
-  -- almost every path is regular along `T` between any two times of the countable set `S`
-  let S : Set ι := T ∪ {t | IsBot t}
-  have hS : S.Countable := hT.union (subsingleton_isBot ι).countable
-  have hreg : ∀ᵐ ω ∂μ, ∀ r ∈ S, ∀ d ∈ S, ω ∈ TauCeti.regularitySet (T ∩ Ici r) X d :=
-    (ae_ball_iff hS).2 fun r _ ↦ (ae_ball_iff hS).2 fun d _ ↦
-      hX.submartingale.ae_mem_regularitySet (hT.mono inter_subset_left) inter_subset_right d
-  have hfam (r : ι) := TauCeti.isRegularityFamily_regularitySet (T ∩ Ici r) X
-  -- every time is at least a time of `S`
-  have hle (t : ι) : ∃ r ∈ S, r ≤ t := by
-    by_cases ht : IsBot t
-    · exact ⟨t, .inr ht, le_rfl⟩
-    · obtain ⟨s, hs⟩ : ∃ s, s < t := by simpa [IsBot] using ht
-      obtain ⟨r, hr, hrT⟩ := hTd.exists_mem_open isOpen_Iio ⟨s, hs⟩
-      exact ⟨r, .inl hr, le_of_lt hrT⟩
-  refine hX.exists_isCadlag_ae_eq hT hTd hT' (hreg.mono fun ω hω t ↦ ?_)
-    (hreg.mono fun ω hω t ↦ ?_)
-  · obtain ht | ⟨d, hdT, htd⟩ := (T ∩ Ioi t).eq_empty_or_nonempty
-    · simp [ht]
-    obtain ⟨r, hrS, hrt⟩ := hle t
-    have h := (hfam r).exists_tendsto_nhdsGT htd (hω r hrS d (.inl hdT))
-    rwa [inter_assoc, inter_eq_right.2 (Ioi_subset_Ici hrt)] at h
-  · obtain ht | ht := eq_or_neBot (𝓝[T ∩ Iio t] t)
-    · simp [ht]
-    obtain ⟨r, hrT, hrt⟩ := ht.nonempty_of_mem self_mem_nhdsWithin
-    obtain ⟨d, hdT, htd⟩ : ∃ d ∈ T, t ≤ d := by
-      obtain h | h := eq_or_neBot (𝓝[>] t)
-      · exact ⟨t, hT' t h, le_rfl⟩
-      · have hne : (Ioi t).Nonempty := h.nonempty_of_mem self_mem_nhdsWithin
-        obtain ⟨d, hd, htd⟩ := hTd.exists_mem_open isOpen_Ioi hne
-        exact ⟨d, hd, le_of_lt htd⟩
-    have h := (hfam r).exists_tendsto_nhdsLT htd (hω r (.inl hrT) d (.inl hdT))
-    rwa [inter_right_comm, nhdsWithin_inter_of_mem'
-      (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hrt))] at h
+  have h := hX.submartingale.ae_forall_exists_tendsto hT
+  exact hX.exists_isCadlag_ae_eq hT hTd hT' (h.mono fun _ h t ↦ (h t).1)
+    (h.mono fun _ h t ↦ (h t).2)
 
 end MeasureTheory.Martingale

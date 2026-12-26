@@ -58,6 +58,8 @@ of times a linearly ordered one.
   boundedness of the paths along a countable set of times.
 * `MeasureTheory.StronglyAdapted.ae_mem_regularitySet`: regularity of the paths along a countable
   set of times.
+* `MeasureTheory.Submartingale.ae_forall_exists_tendsto`: along a countable set of times, almost
+  every path of a submartingale has one-sided limits at all times simultaneously.
 * `MeasureTheory.StronglyAdapted.countable_not_tendstoInMeasure_nhds`: continuity in probability
   outside a countable set of times.
 * `MeasureTheory.StronglyAdapted.countable_not_ae_eq_of_ae_tendsto_nhdsGT`: the limits from the
@@ -427,6 +429,51 @@ theorem _root_.MeasureTheory.Submartingale.ae_mem_regularitySet [LinearOrder ι]
     (t : ι) : ∀ᵐ ω ∂P, ω ∈ regularitySet T X t :=
   hX.stronglyAdapted.ae_mem_regularitySet hX.integrable
     (fun _ _ _ hs hr ht hA ↦ hX.integral_sum_indicator_sub_le hs hr ht hA) hT hTr
+
+/-- **One-sided limits of a submartingale along a countable set of times.** Along a countable set
+`T` of times, almost every path of a real submartingale has a limit from the right and a limit from
+the left at all times simultaneously. A side on which `T` does not accumulate gives no condition. -/
+theorem _root_.MeasureTheory.Submartingale.ae_forall_exists_tendsto [LinearOrder ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] {𝓕 : Filtration ι mΩ} (hX : Submartingale X 𝓕 P)
+    (hT : T.Countable) :
+    ∀ᵐ ω ∂P, ∀ t, (∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Ioi t] t) (𝓝 y)) ∧
+      ∃ y, Tendsto (X · ω) (𝓝[T ∩ Set.Iio t] t) (𝓝 y) := by
+  -- almost every path is regular along `T` between any two times of the countable set `S`
+  let S : Set ι := T ∪ ({t | IsGLB T t} ∪ {t | IsLUB T t})
+  have hS : S.Countable := hT.union <|
+    (Set.Subsingleton.countable fun _ h _ h' ↦ IsGLB.unique h h').union
+      (Set.Subsingleton.countable fun _ h _ h' ↦ IsLUB.unique h h')
+  have hreg : ∀ᵐ ω ∂P, ∀ r ∈ S, ∀ d ∈ S, ω ∈ regularitySet (T ∩ Set.Ici r) X d :=
+    (ae_ball_iff hS).2 fun r _ ↦ (ae_ball_iff hS).2 fun d _ ↦
+      hX.ae_mem_regularitySet (hT.mono Set.inter_subset_left) Set.inter_subset_right d
+  have hfam (r : ι) := isRegularityFamily_regularitySet (T ∩ Set.Ici r) X
+  filter_upwards [hreg] with ω hω t
+  constructor
+  · obtain ht | ht := eq_or_neBot (𝓝[T ∩ Set.Ioi t] t)
+    · simp [ht]
+    obtain ⟨d, hdT, htd⟩ := ht.nonempty_of_mem self_mem_nhdsWithin
+    -- if no time of `T` is at most `t`, then `t` is the greatest lower bound of `T`
+    obtain ⟨r, hrS, hrt⟩ : ∃ r ∈ S, r ≤ t := by
+      by_cases! h : ∃ r ∈ T, r ≤ t
+      · exact h.imp fun r hr ↦ ⟨.inl hr.1, hr.2⟩
+      · exact ⟨t, .inr (.inl ⟨fun s hs ↦ (h s hs).le, fun b hb ↦ closure_minimal hb isClosed_Ici <|
+          mem_closure_iff_nhdsWithin_neBot.2 <|
+            ht.mono (nhdsWithin_mono t Set.inter_subset_left)⟩), le_rfl⟩
+    have h := (hfam r).exists_tendsto_nhdsGT htd (hω r hrS d (.inl hdT))
+    rwa [Set.inter_assoc, Set.inter_eq_right.2 (Set.Ioi_subset_Ici hrt)] at h
+  · obtain ht | ht := eq_or_neBot (𝓝[T ∩ Set.Iio t] t)
+    · simp [ht]
+    obtain ⟨r, hrT, hrt⟩ := ht.nonempty_of_mem self_mem_nhdsWithin
+    -- if no time of `T` is at least `t`, then `t` is the least upper bound of `T`
+    obtain ⟨d, hdS, htd⟩ : ∃ d ∈ S, t ≤ d := by
+      by_cases! h : ∃ d ∈ T, t ≤ d
+      · exact h.imp fun d hd ↦ ⟨.inl hd.1, hd.2⟩
+      · exact ⟨t, .inr (.inr ⟨fun s hs ↦ (h s hs).le, fun b hb ↦ closure_minimal hb isClosed_Iic <|
+          mem_closure_iff_nhdsWithin_neBot.2 <|
+            ht.mono (nhdsWithin_mono t Set.inter_subset_left)⟩), le_rfl⟩
+    have h := (hfam r).exists_tendsto_nhdsLT htd (hω r (.inl hrT) d hdS)
+    rwa [Set.inter_right_comm, nhdsWithin_inter_of_mem'
+      (mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds hrt))] at h
 
 section ExceptionalTimes
 
