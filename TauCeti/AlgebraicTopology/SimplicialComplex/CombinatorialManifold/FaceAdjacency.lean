@@ -7,28 +7,35 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Basic
+public import TauCeti.AlgebraicTopology.SimplicialComplex.FaceAdjacency
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 import Mathlib.Analysis.Normed.Module.Connected
+import Mathlib.Tactic.Positivity.Finset
 import Mathlib.Tactic.TypeStar
+import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Link
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Pure
 import TauCeti.AlgebraicTopology.SimplicialComplex.CombinatorialManifold.Realization
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Subcomplex
+import TauCeti.Data.Set.PowersetCard
 import TauCeti.Geometry.Sphere.Connected
-import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.Connected.ClosedCover
 
 /-!
-# Face adjacency of triangulated surfaces
+# Face adjacency of combinatorial manifolds
 
-In positive dimensions, the face adjacency graph joins cells along a common codimension-one face.
-On a finite combinatorial surface with connected realization, the graph on triangles is connected.
-A chain of closed triangles meeting at vertices can be refined to a chain across edges because
-each vertex link is a circle or a closed interval. Mathlib's
-`SimpleGraph.Connected.exists_isTree_le` then gives a spanning tree of the triangle graph.
+In dimension zero every pair of distinct cells is adjacent. The top-dimensional cells of a
+combinatorial manifold of positive dimension form a locally finite closed cover of its
+realization. If the realization is connected, the cover gives chains of
+top-dimensional cells that meet at vertices. In dimension one these meetings are already
+adjacencies between distinct cells. In higher dimensions, induction in the sphere or ball link of
+a common vertex refines such a meeting into a walk across codimension-one faces.
+
+For a connected combinatorial surface, Mathlib's `SimpleGraph.Connected.exists_isTree_le` then
+gives a spanning tree of its triangle graph.
 
 ## Main declarations
 
-* `AbstractSimplicialComplex.faceAdjacencyGraph`
-* `AbstractSimplicialComplex.connected_faceAdjacencyGraph_two`
+* `AbstractSimplicialComplex.connected_faceAdjacencyGraph`
 
 ## References
 
@@ -36,7 +43,7 @@ The PaperLib contributors prove dual connectivity for triangle quotients by punc
 realization at its vertices in [`dual_adj_connected`][paperlib-dual], from
 [Google DeepMind formal-papers][paperlib] under the [Apache License, Version 2.0][paperlib-license].
 The [cellular classification notice][paperlib-notice] records this provenance.
-The proof here uses finite closed covers of the realization and its vertex links.
+The proof here uses locally finite closed covers of the realization and its vertex links.
 
 [paperlib-dual]: https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/PaperLib/Topology/SurfaceMappingClass/SurfaceOrientation.lean#L985
 [paperlib]: https://github.com/google-deepmind/formal-papers/tree/4573418837ba257bb7b870b5536c64527b803642
@@ -52,42 +59,39 @@ namespace AbstractSimplicialComplex
 
 variable {ι : Type*} [DecidableEq ι]
 
-/-- The graph on the `n`-cells of `K` whose adjacent cells have exactly `n` common vertices. -/
-def faceAdjacencyGraph (K : AbstractSimplicialComplex ι) (n : ℕ) :
-    SimpleGraph (RealizationCell K n) where
-  Adj a b := (a.val.val ∩ b.val.val).card = n
-  symm.symm a b h := by rwa [Finset.inter_comm]
-  loopless.irrefl a := by simp [a.property]
+private abbrev SubcomplexCell (K : AbstractSimplicialComplex ι)
+    (P : PreAbstractSimplicialComplex ι) (n : ℕ) :=
+  {c : RealizationCell K n // c.val.val ∈ P}
 
-/-- Adjacency is detected by the cardinality of the intersection of the vertex sets. -/
-theorem faceAdjacencyGraph_adj (K : AbstractSimplicialComplex ι) (n : ℕ)
-    (a b : RealizationCell K n) :
-    (K.faceAdjacencyGraph n).Adj a b ↔ (a.val.val ∩ b.val.val).card = n :=
-  Iff.rfl
+private abbrev subcomplexFaceAdjacencyGraph (K : AbstractSimplicialComplex ι)
+    (P : PreAbstractSimplicialComplex ι) (n : ℕ) : SimpleGraph (SubcomplexCell K P n) :=
+  (K.faceAdjacencyGraph n).comap Subtype.val
 
-private theorem reachable_of_isPreconnected_iUnion
-    {I X V : Type*} [Finite I] [TopologicalSpace X] {G : SimpleGraph V}
-    (f : I → V) (U : I → Set X) (hclosed : ∀ i, IsClosed (U i))
-    (hne : ∀ i, (U i).Nonempty) (hc : IsPreconnected (⋃ i, U i))
-    (hreach : ∀ i j, (U i ∩ U j).Nonempty → G.Reachable (f i) (f j))
-    (i j : I) : G.Reachable (f i) (f j) := by
-  have hchain := hc.transGen_of_iUnion_of_isClosed (locallyFinite_of_finite U)
-    hclosed i j (hne i) (hne j)
-  induction hchain with
-  | single hij => exact hreach _ _ hij
-  | tail _ hkj ih => exact ih.trans (hreach _ _ hkj)
+variable {K : AbstractSimplicialComplex ι} {P : PreAbstractSimplicialComplex ι} {n : ℕ}
 
-variable {K : AbstractSimplicialComplex ι}
+private theorem locallyFinite_faceRanges (h : IsCombinatorialManifold P n) :
+    LocallyFinite (fun c : SubcomplexCell K P n ↦ range (faceInclusion K c.val.val)) := by
+  intro x
+  obtain ⟨v, hv⟩ := K.exists_mem_openStarRealization x
+  refine ⟨_, (K.isOpen_openStarRealization v).mem_nhds hv, ?_⟩
+  let vertices : SubcomplexCell K P n ↪ Finset ι :=
+    ⟨fun c ↦ c.val.val.val, fun _ _ he ↦ Subtype.ext (RealizationCell.ext he)⟩
+  refine ((h.finite_faces_closedStar v).preimage_embedding vertices).subset ?_
+  rintro c ⟨y, hy, hyv⟩
+  have hvc := (mem_range_faceInclusion_iff K c.val.val y).mp hy
+    (K.mem_openStarRealization_iff_mem_support.mp hyv)
+  change c.val.val.val ∈ closedStar P {v}
+  exact mem_closedStar.mpr ⟨c.property, by
+    simpa only [Finset.union_singleton, Finset.insert_eq_of_mem hvc] using c.property⟩
 
-private theorem reachable_of_isPure [Finite ι]
-    {P : PreAbstractSimplicialComplex ι} {n : ℕ} {V : Type*} {G : SimpleGraph V}
-    (hPK : P ≤ K.toPreAbstractSimplicialComplex) (hP : P.IsPure n)
+private theorem preconnected_subcomplexFaceAdjacencyGraph_of_overlap
+    (hPK : P ≤ K.toPreAbstractSimplicialComplex) (h : IsCombinatorialManifold P n)
     (hc : IsPreconnected {x : Realization K | x.val.support ∈ P})
-    (f : {c : RealizationCell K n // c.val.val ∈ P} → V)
-    (hreach : ∀ a b, (a.val.val.val ∩ b.val.val.val).Nonempty → G.Reachable (f a) (f b))
-    (a b : {c : RealizationCell K n // c.val.val ∈ P}) : G.Reachable (f a) (f b) := by
-  let U (c : {c : RealizationCell K n // c.val.val ∈ P}) :=
-    range (faceInclusion K c.val.val)
+    (hreach : ∀ a b : SubcomplexCell K P n, (a.val.val.val ∩ b.val.val.val).Nonempty →
+      (subcomplexFaceAdjacencyGraph K P n).Reachable a b) :
+    (subcomplexFaceAdjacencyGraph K P n).Preconnected := by
+  intro a b
+  let U (c : SubcomplexCell K P n) := range (faceInclusion K c.val.val)
   have hcover : (⋃ c, U c) = {x : Realization K | x.val.support ∈ P} := by
     ext x
     constructor
@@ -95,98 +99,126 @@ private theorem reachable_of_isPure [Finite ι]
       obtain ⟨c, y, rfl⟩ := mem_iUnion.mp hx
       exact support_faceInclusion_mem hPK c.property y
     · intro hx
-      obtain ⟨σ, hσ, hsub, hcard⟩ := hP.exists_coface hx
+      obtain ⟨σ, hσ, hsub, hcard⟩ := h.isPure.exists_coface hx
       exact mem_iUnion.mpr ⟨⟨⟨⟨σ, hPK hσ⟩, hcard⟩, hσ⟩,
         (mem_range_faceInclusion_iff K _ x).2 hsub⟩
-  refine reachable_of_isPreconnected_iUnion f U
-    (fun c ↦ (isClosedEmbedding_faceInclusion K c.val.val).isClosed_range) ?_
-    (hcover.symm ▸ hc) ?_ a b
-  · intro c
-    obtain ⟨x, hx⟩ := exists_support_eq c.val.val.property
-    exact ⟨x, (mem_range_faceInclusion_iff K c.val.val x).2 hx.subset⟩
-  · rintro c d ⟨x, hx, hy⟩
-    obtain ⟨v, hv⟩ := support_nonempty K x
-    exact hreach c d ⟨v, mem_inter.mpr
-      ⟨(mem_range_faceInclusion_iff K c.val.val x).1 hx hv,
-        (mem_range_faceInclusion_iff K d.val.val x).1 hy hv⟩⟩
+  have hne (c : SubcomplexCell K P n) : (U c).Nonempty :=
+    ⟨c.val.barycenter, (mem_range_faceInclusion_iff K c.val.val _).mpr
+      c.val.support_barycenter.subset⟩
+  have hUnion : IsPreconnected (⋃ c, U c) := hcover.symm ▸ hc
+  refine hUnion.reachable_of_iUnion_of_isClosed id (locallyFinite_faceRanges h)
+    (fun c ↦ (isClosedEmbedding_faceInclusion K c.val.val).isClosed_range) ?_ (hne a) (hne b)
+  rintro c d ⟨x, hx, hy⟩
+  obtain ⟨v, hv⟩ := support_nonempty K x
+  exact hreach c d ⟨v, Finset.mem_inter.mpr
+    ⟨(mem_range_faceInclusion_iff K c.val.val x).mp hx hv,
+      (mem_range_faceInclusion_iff K d.val.val x).mp hy hv⟩⟩
 
-private def adjoinLinkVertex (v : ι)
-    (e : {c : RealizationCell K 1 // c.val.val ∈ link K.toPreAbstractSimplicialComplex {v}}) :
-    RealizationCell K 2 :=
-  let he := (mem_link.mp e.property).2
-  ⟨⟨insert v e.val.val.val, mem_toPreAbstractSimplicialComplex.mp (by
-    simpa only [Finset.union_singleton] using he.2)⟩, by
-    rw [card_insert_of_notMem (disjoint_singleton_right.mp he.1), e.val.property]⟩
+private def adjoinLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialComplex) (v : ι)
+    (c : SubcomplexCell K (link P {v}) n) : SubcomplexCell K P (n + 1) :=
+  have hc := (mem_link.mp c.property).2
+  have hface : insert v c.val.val.val ∈ P := by
+    simpa only [Finset.union_singleton] using hc.2
+  ⟨⟨⟨_, hPK hface⟩, by rw [card_insert_of_notMem (disjoint_singleton_right.mp hc.1),
+    c.val.property]⟩, hface⟩
 
-private theorem reachable_faceAdjacencyGraph_two_of_common_vertex [Finite ι]
-    (h : IsCombinatorialManifold K.toPreAbstractSimplicialComplex 2) {v : ι}
-    {a b : RealizationCell K 2} (ha : v ∈ a.val.val) (hb : v ∈ b.val.val) :
-    (K.faceAdjacencyGraph 2).Reachable a b := by
-  let L := link K.toPreAbstractSimplicialComplex {v}
-  have hLK : L ≤ K.toPreAbstractSimplicialComplex := link_le
-  have hPure : L.IsPure 1 := by
-    simpa using h.isPure.link (σ := ({v} : Finset ι))
-  have hv := K.singleton_mem v
-  have hc : IsPreconnected {x : Realization K | x.val.support ∈ L} := by
-    refine (isConnected_iff_connectedSpace.mpr ?_).isPreconnected
-    rcases (isCombinatorialManifold_succ_iff (n := 1)).mp h hv with hs | hb
-    · obtain ⟨e⟩ := hs.nonempty_homeomorph_sphere hLK
-      exact e.connectedSpace_iff.mpr inferInstance
-    · obtain ⟨e⟩ := hb.nonempty_homeomorph_closedBall hLK
-      exact e.connectedSpace_iff.mpr
-        (isConnected_iff_connectedSpace.mp (isConnected_closedBall zero_le_one))
-  let E := {e : RealizationCell K 1 // e.val.val ∈ L}
-  let G := (K.faceAdjacencyGraph 1).comap (Subtype.val : E → RealizationCell K 1)
-  let lift : G →g K.faceAdjacencyGraph 2 := {
-    toFun := adjoinLinkVertex v
-    map_rel' := by
-      intro c d hadj
-      have hi := (faceAdjacencyGraph_adj K 1 c.val d.val).mp (SimpleGraph.comap_adj.mp hadj)
-      have hv' : v ∉ c.val.val.val ∩ d.val.val.val :=
-        fun hv' ↦ disjoint_singleton_right.mp (mem_link.mp c.property).2.1 (mem_inter.mp hv').1
-      change (insert v c.val.val.val ∩ insert v d.val.val.val).card = 2
-      rw [← Finset.insert_inter_distrib, card_insert_of_notMem hv', hi] }
-  have hreach (c d : E) (hcd : (c.val.val.val ∩ d.val.val.val).Nonempty) : G.Reachable c d := by
-    obtain rfl | hne := eq_or_ne c d
+private theorem adjoinLinkVertex_val (hPK : P ≤ K.toPreAbstractSimplicialComplex) (v : ι)
+    (c : SubcomplexCell K (link P {v}) n) :
+    (adjoinLinkVertex hPK v c).val.val.val = insert v c.val.val.val :=
+  rfl
+
+private def eraseLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialComplex) {v : ι}
+    (c : SubcomplexCell K P (n + 1)) (hv : v ∈ c.val.val.val) :
+    SubcomplexCell K (link P {v}) n :=
+  have hcard : (c.val.val.val.erase v).card = n + 1 := by
+    rw [card_erase_of_mem hv, c.val.property, Nat.add_sub_cancel]
+  have hface := erase_mem_link_singleton c.property hv
+    (card_pos.mp (hcard.trans_gt (Nat.zero_lt_succ n)))
+  ⟨⟨⟨_, hPK (link_le hface)⟩, hcard⟩, hface⟩
+
+private theorem adjoin_eraseLinkVertex (hPK : P ≤ K.toPreAbstractSimplicialComplex) {v : ι}
+    (c : SubcomplexCell K P (n + 1)) (hv : v ∈ c.val.val.val) :
+    adjoinLinkVertex hPK v (eraseLinkVertex hPK c hv) = c := by
+  apply Subtype.ext
+  apply RealizationCell.ext
+  rw [adjoinLinkVertex_val]
+  exact insert_erase hv
+
+private theorem preconnected_subcomplexFaceAdjacencyGraph (K : AbstractSimplicialComplex ι)
+    (n : ℕ) {P : PreAbstractSimplicialComplex ι}
+    (hPK : P ≤ K.toPreAbstractSimplicialComplex) (h : IsCombinatorialManifold P (n + 1))
+    (hc : IsPreconnected {x : Realization K | x.val.support ∈ P}) :
+    (subcomplexFaceAdjacencyGraph K P (n + 1)).Preconnected := by
+  induction n generalizing P with
+  | zero =>
+    apply preconnected_subcomplexFaceAdjacencyGraph_of_overlap hPK h hc
+    intro a b hab
+    rcases eq_or_ne a b with rfl | hne
     · exact .rfl
-    have hss : c.val.val.val ∩ d.val.val.val ⊂ c.val.val.val := by
-      refine Finset.ssubset_iff_subset_ne.mpr ⟨Finset.inter_subset_left, fun he ↦ hne ?_⟩
-      have hsub : c.val.val.val ⊆ d.val.val.val := by
-        rw [← he]
-        exact Finset.inter_subset_right
-      exact Subtype.ext (RealizationCell.ext (Finset.eq_of_subset_of_card_le hsub
-        (by rw [c.val.property, d.val.property])))
-    have hlt : (c.val.val.val ∩ d.val.val.val).card < 2 := by
-      simpa only [c.val.property] using Finset.card_lt_card hss
-    apply SimpleGraph.Adj.reachable
-    exact (SimpleGraph.comap_adj.trans (faceAdjacencyGraph_adj K 1 c.val d.val)).2
-      (le_antisymm (Nat.le_of_lt_succ hlt) (one_le_card.mpr hcd))
-  let opposite (c : RealizationCell K 2) (hcv : v ∈ c.val.val) : E :=
-    have hcard : (c.val.val.erase v).card = 2 := by rw [card_erase_of_mem hcv, c.property]
-    have hm : c.val.val.erase v ∈ L :=
-      erase_mem_link_singleton c.val.property hcv (card_pos.mp (by simp [hcard]))
-    ⟨⟨⟨_, hLK hm⟩, hcard⟩, hm⟩
-  have hlift (c : RealizationCell K 2) (hcv : v ∈ c.val.val) :
-      lift (opposite c hcv) = c := RealizationCell.ext (insert_erase hcv)
-  simpa only [id_eq, hlift] using (reachable_of_isPure hLK hPure hc id hreach
-    (opposite a ha) (opposite b hb)).map lift
+    · exact (SimpleGraph.comap_adj.mpr ((K.faceAdjacencyGraph_one_adj a.val b.val).mpr
+        ⟨fun he ↦ hne (Subtype.ext he), hab⟩)).reachable
+  | succ n ih =>
+    apply preconnected_subcomplexFaceAdjacencyGraph_of_overlap hPK h hc
+    rintro a b ⟨v, hv⟩
+    obtain ⟨ha, hb⟩ := Finset.mem_inter.mp hv
+    let L := link P {v}
+    have hLK : L ≤ K.toPreAbstractSimplicialComplex := link_le.trans hPK
+    have hL : IsCombinatorialManifold L (n + 1) := by
+      simpa only [Finset.card_singleton, Nat.add_sub_cancel] using
+        h.isCombinatorialManifold_link ({v} : Finset ι)
+    have hconn : IsPreconnected {x : Realization K | x.val.support ∈ L} := by
+      refine (isConnected_iff_connectedSpace.mpr ?_).isPreconnected
+      rcases (isCombinatorialManifold_succ_iff (n := n + 1)).mp h
+        (singleton_mem_of_mem a.property ha) with hs | hball
+      · obtain ⟨e⟩ := hs.nonempty_homeomorph_sphere hLK
+        exact e.connectedSpace_iff.mpr inferInstance
+      · obtain ⟨e⟩ := hball.nonempty_homeomorph_closedBall hLK
+        exact e.connectedSpace_iff.mpr
+          (isConnected_iff_connectedSpace.mp (isConnected_closedBall zero_le_one))
+    let lift : subcomplexFaceAdjacencyGraph K L (n + 1) →g
+        subcomplexFaceAdjacencyGraph K P (n + 2) := {
+      toFun := adjoinLinkVertex hPK v
+      map_rel' := by
+        intro c d hadj
+        simp only [subcomplexFaceAdjacencyGraph, SimpleGraph.comap_adj,
+          faceAdjacencyGraph_adj] at hadj ⊢
+        have hv' : v ∉ c.val.val.val ∩ d.val.val.val :=
+          fun hv' ↦ disjoint_singleton_right.mp (mem_link.mp c.property).2.1
+            (Finset.mem_inter.mp hv').1
+        rw [adjoinLinkVertex_val, adjoinLinkVertex_val, ← Finset.insert_inter_distrib,
+          card_insert_of_notMem hv', hadj] }
+    have hreach := (ih hLK hL hconn (eraseLinkVertex hPK a ha) (eraseLinkVertex hPK b hb)).map lift
+    change (subcomplexFaceAdjacencyGraph K P (n + 2)).Reachable
+      (adjoinLinkVertex hPK v (eraseLinkVertex hPK a ha))
+      (adjoinLinkVertex hPK v (eraseLinkVertex hPK b hb)) at hreach
+    simpa only [adjoin_eraseLinkVertex] using hreach
 
-/-- The triangle adjacency graph of a connected finite combinatorial surface is connected.
-This includes surfaces with boundary. -/
-theorem connected_faceAdjacencyGraph_two (K : AbstractSimplicialComplex ι) [Finite ι]
+/-- The graph on the top-dimensional cells of a combinatorial manifold with connected realization
+is connected. This includes manifolds with boundary. -/
+theorem connected_faceAdjacencyGraph (K : AbstractSimplicialComplex ι) {n : ℕ}
     [ConnectedSpace (Realization K)]
-    (h : IsCombinatorialManifold K.toPreAbstractSimplicialComplex 2) :
-    (K.faceAdjacencyGraph 2).Connected := by
+    (h : IsCombinatorialManifold K.toPreAbstractSimplicialComplex n) :
+    (K.faceAdjacencyGraph n).Connected := by
   refine (SimpleGraph.connected_iff _).mpr ⟨?_, ?_⟩
-  · intro a b
-    have hconn :
-        IsPreconnected {x : Realization K | x.val.support ∈ K.toPreAbstractSimplicialComplex} := by
-      simpa only [mem_toPreAbstractSimplicialComplex, support_mem, Set.ofPred_true] using
-        (isPreconnected_univ : IsPreconnected (Set.univ : Set (Realization K)))
-    refine reachable_of_isPure le_rfl h.isPure hconn Subtype.val
-      (fun c d ⟨v, hv⟩ ↦ ?_) ⟨a, a.val.property⟩ ⟨b, b.val.property⟩
-    exact reachable_faceAdjacencyGraph_two_of_common_vertex h
-      (mem_inter.mp hv).1 (mem_inter.mp hv).2
+  · cases n with
+    | zero =>
+      intro a b
+      rcases eq_or_ne a b with rfl | hne
+      · exact .rfl
+      · have hst : (⟨a.val.val, a.property⟩ : Set.powersetCard ι 1) ≠ ⟨b.val.val, b.property⟩ :=
+          fun heq ↦ hne (RealizationCell.ext (Subtype.mk.inj heq))
+        exact ((K.faceAdjacencyGraph_adj 0 a b).mpr
+          (Nat.lt_one_iff.mp (Set.powersetCard.card_inter_lt_of_ne hst))).reachable
+    | succ m =>
+      intro a b
+      have hconn :
+          IsPreconnected
+            {x : Realization K | x.val.support ∈ K.toPreAbstractSimplicialComplex} := by
+        simpa only [mem_toPreAbstractSimplicialComplex, support_mem, Set.ofPred_true] using
+          (isPreconnected_univ : IsPreconnected (Set.univ : Set (Realization K)))
+      have hpre := preconnected_subcomplexFaceAdjacencyGraph K m le_rfl h hconn
+      exact (hpre ⟨a, a.val.property⟩ ⟨b, b.val.property⟩).map
+        (SimpleGraph.Hom.comap Subtype.val (K.faceAdjacencyGraph (m + 1)))
   · obtain ⟨x⟩ : Nonempty (Realization K) := inferInstance
     obtain ⟨σ, hσ, -, hcard⟩ := h.isPure.exists_coface (support_mem K x)
     exact ⟨⟨⟨σ, hσ⟩, hcard⟩⟩
