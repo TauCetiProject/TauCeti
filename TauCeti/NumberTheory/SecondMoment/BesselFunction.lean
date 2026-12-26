@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Lp.PiLp.CoordProd
 public import TauCeti.NumberTheory.SecondMoment.Filling
 
 /-!
@@ -23,7 +24,8 @@ The **global Bessel function** of `S` collects these local functions into one fu
 its norm is the product of the norms of the local coordinates, and a single coordinate of a local
 value is bounded by that value's norm, so the global norm is bounded by the product of the norms of
 the local values. These norm bounds are what controls the convergence of the Poincaré series built
-from `W`.
+from `W`. Both functions are products of coordinates in the sense of `TauCeti.coordProd`, from which
+these properties are specialised.
 
 ## Main definitions
 
@@ -72,7 +74,7 @@ Bessel system at `v`, evaluated at `y_v`. -/
 noncomputable def besselFn
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) : ℂ :=
-  ∏ v, (S.besselSystem v).full (y v) (i v)
+  coordProd (fun v ↦ (S.besselSystem v).full (y v)) i
 
 /-- The **global cut Bessel function** `W♭_i(y) = ∏_v W♭_v(y_v)_{i_v}`: the product over the
 infinite places `v` of `E` of the `i_v`-th coordinate of the cut Bessel function `W♭_v` of the
@@ -80,53 +82,51 @@ Bessel system at `v`, evaluated at `y_v`. -/
 noncomputable def besselFnCut
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) : ℂ :=
-  ∏ v, (S.besselSystem v).cut (y v) (i v)
+  coordProd (fun v ↦ (S.besselSystem v).cut (y v)) i
 
 /-- The defining product of `TauCeti.SecondMoment.Filling.besselFn`. -/
 theorem besselFn_apply
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
     besselFn y i = ∏ v, (S.besselSystem v).full (y v) (i v) :=
-  (rfl)
+  coordProd_apply _ i
 
 /-- The defining product of `TauCeti.SecondMoment.Filling.besselFnCut`. -/
 theorem besselFnCut_apply
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
     besselFnCut y i = ∏ v, (S.besselSystem v).cut (y v) (i v) :=
-  (rfl)
+  coordProd_apply _ i
 
 /-- The global full Bessel function is continuous in the point `y`. -/
 @[fun_prop]
 theorem continuous_besselFn (i : S.BesselCoord) :
     Continuous fun y : InfinitePlace E →
-        unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦ besselFn y i := by
-  simp only [besselFn]
-  fun_prop
+        unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦ besselFn y i :=
+  (continuous_coordProd i).comp (by fun_prop)
 
 /-- The global cut Bessel function is continuous in the point `y`. -/
 @[fun_prop]
 theorem continuous_besselFnCut (i : S.BesselCoord) :
     Continuous fun y : InfinitePlace E →
-        unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦ besselFnCut y i := by
-  simp only [besselFnCut]
-  fun_prop
+        unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))) ↦ besselFnCut y i :=
+  (continuous_coordProd i).comp (by fun_prop)
 
 /-- The norm of the global full Bessel function is the product of the norms of the local
 coordinates. -/
 theorem norm_besselFn
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
-    ‖besselFn y i‖ = ∏ v, ‖(S.besselSystem v).full (y v) (i v)‖ := by
-  rw [besselFn_apply, norm_prod]
+    ‖besselFn y i‖ = ∏ v, ‖(S.besselSystem v).full (y v) (i v)‖ :=
+  norm_coordProd _ i
 
 /-- The norm of the global cut Bessel function is the product of the norms of the local
 coordinates. -/
 theorem norm_besselFnCut
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
-    ‖besselFnCut y i‖ = ∏ v, ‖(S.besselSystem v).cut (y v) (i v)‖ := by
-  rw [besselFnCut_apply, norm_prod]
+    ‖besselFnCut y i‖ = ∏ v, ‖(S.besselSystem v).cut (y v) (i v)‖ :=
+  norm_coordProd _ i
 
 /-- The norm of the global full Bessel function is bounded by the product over the infinite places
 of the norms of the local values `W_v(y_v)`, a single coordinate being bounded by the norm of its
@@ -134,10 +134,8 @@ vector. -/
 theorem nnNorm_besselFn_le
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
-    ‖besselFn y i‖₊ ≤ ∏ v, ‖(S.besselSystem v).full (y v)‖₊ := by
-  rw [besselFn_apply, nnNorm_prod]
-  gcongr with v
-  exact PiLp.nnNorm_apply_le _ _
+    ‖besselFn y i‖₊ ≤ ∏ v, ‖(S.besselSystem v).full (y v)‖₊ :=
+  nnNorm_coordProd_le _ i
 
 /-- The norm of the global cut Bessel function is bounded by the product over the infinite places
 of the norms of the local values `W♭_v(y_v)`, a single coordinate being bounded by the norm of its
@@ -145,9 +143,7 @@ vector. -/
 theorem nnNorm_besselFnCut_le
     (y : InfinitePlace E → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : ℂ))))
     (i : S.BesselCoord) :
-    ‖besselFnCut y i‖₊ ≤ ∏ v, ‖(S.besselSystem v).cut (y v)‖₊ := by
-  rw [besselFnCut_apply, nnNorm_prod]
-  gcongr with v
-  exact PiLp.nnNorm_apply_le _ _
+    ‖besselFnCut y i‖₊ ≤ ∏ v, ‖(S.besselSystem v).cut (y v)‖₊ :=
+  nnNorm_coordProd_le _ i
 
 end TauCeti.SecondMoment.Filling
