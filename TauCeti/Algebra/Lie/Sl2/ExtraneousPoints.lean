@@ -156,22 +156,25 @@ private theorem comparison_of_adjointRootProfile {t : DynkinType} (ht : t.Valid)
 /-! ### The comparisons
 
 In each section `σ` numbers the simple roots as in Bourbaki, starting from `0`, and `x i` is a
-nonzero root vector for the simple root numbered `i`. -/
+nonzero root vector for the simple root numbered `i`, for each `i` occurring in the representative
+of the orbit. The other `x i` are arbitrary. -/
 
 section F4
 
 variable (σ : b.support ≃ Fin 4)
   (hσ : ∀ i j, b.cartanMatrix i j = DynkinType.F4.cartanMatrix (σ i) (σ j)) {x : Fin 4 → L}
-  (hx : ∀ i, x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L)) (hx0 : ∀ i, x i ≠ 0)
   {h e f : L} {z : H}
-include hσ hx hx0
+include hσ
 
 /-- **F₄, orbit B₃.** Let `h` be the neutral element of a triple whose nilpositive element is
 conjugate to a sum of nonzero root vectors for the simple roots `α₁, α₂, α₃`, that is, to a
 regular nilpotent element of the standard Levi subalgebra of type B₃. If the simple roots take
 the values `2, 0, 1, 1` at `z = 2x`, then `ad z` and `ad h` have the same multiplicities above
 `8`, and at `8` the multiplicities `2` and `1`. -/
-theorem finrank_eigenspace_ad_F4_B3 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_F4_B3
+    (hx : ∀ i ∈ ({0, 1, 2} : Finset (Fin 4)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({0, 1, 2} : Finset (Fin 4)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 1 + x 2))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![2, 0, 1, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 8 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -183,7 +186,7 @@ theorem finrank_eigenspace_ad_F4_B3 (T : IsSl2Triple h e f)
     (c := ![6, 10, 6]) (a := ![2, 2, 2, -6])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_F4]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_F4_B3 _)
@@ -193,7 +196,10 @@ is conjugate to a sum of nonzero root vectors for the simple roots `α₁, α₄
 regular nilpotent element of the standard Levi subalgebra of type Ã₁ + A₁. If the simple roots
 take the values `1, 0, 0, 1` at `z = 2x`, then `ad z` and `ad h` have the same multiplicities
 above `4`, and at `4` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_F4_A1tilde_A1 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_F4_A1tilde_A1
+    (hx : ∀ i ∈ ({0, 3} : Finset (Fin 4)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({0, 3} : Finset (Fin 4)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 3))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![1, 0, 0, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 4 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -205,7 +211,7 @@ theorem finrank_eigenspace_ad_F4_A1tilde_A1 (T : IsSl2Triple h e f)
     (c := ![1, 1]) (a := ![2, -1, -1, 2])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_F4]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_F4_A1tilde_A1 _)
@@ -216,9 +222,8 @@ section E7
 
 variable (σ : b.support ≃ Fin 7)
   (hσ : ∀ i j, b.cartanMatrix i j = DynkinType.E7.cartanMatrix (σ i) (σ j)) {x : Fin 7 → L}
-  (hx : ∀ i, x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L)) (hx0 : ∀ i, x i ≠ 0)
   {h e f : L} {z : H}
-include hσ hx hx0
+include hσ
 
 /-- **E₇, orbit D₅(a₁) + A₁.** Let `h` be the neutral element of a triple whose nilpositive
 element is conjugate to `x₁ + x₃ + ⁅x₄, x₂⁆ + x₅ + ⁅x₄, x₅⁆ + x₇` for nonzero root vectors `xᵢ`
@@ -226,7 +231,9 @@ of the simple roots `αᵢ`, the nilpositive element of
 `TauCeti.IsSerreSystem.isSl2TripleOrZero_D5a1_A1`. If the simple roots take the values `1, 1, 1,
 0, 0, 1, 1` at `z = 2x`, then `ad z` and `ad h` have the same multiplicities above `9`, and at
 `9` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_E7_D5a1_A1 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_E7_D5a1_A1
+    (hx : ∀ i ≠ 5, x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ≠ 5, x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L)
       (x 0 + x 2 + ⁅x 3, x 1⁆ + x 4 + ⁅x 3, x 4⁆ + x 6))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![1, 1, 1, 0, 0, 1, 1] (σ i) : ℤ)) :
@@ -234,8 +241,18 @@ theorem finrank_eigenspace_ad_E7_D5a1_A1 (T : IsSl2Triple h e f)
       finrank K ((ad K L h).eigenspace (m : K))) ∧
     finrank K ((ad K L (z : L)).eigenspace (9 : K)) = 1 ∧
     finrank K ((ad K L h).eigenspace (9 : K)) = 0 := by
-  obtain ⟨y, hS⟩ := exists_isSerreSystem_of_mem_rootSpace b (e := x ∘ σ)
-    (fun i ↦ by simpa using hx (σ i)) fun i ↦ hx0 (σ i)
+  -- complete the given root vectors by one for the simple root `α₆`, absent from the representative
+  obtain ⟨u, hu, hu0⟩ := ((σ.symm 5 : H.root) : Weight K H L).exists_ne_zero
+  obtain ⟨y, hS⟩ := exists_isSerreSystem_of_mem_rootSpace b (e := Function.update x 5 u ∘ σ)
+    (fun i ↦ by
+      obtain ⟨i, rfl⟩ := σ.symm.surjective i
+      obtain rfl | hi := eq_or_ne i 5
+      · simpa using hu
+      · simpa [hi] using hx i hi)
+    (fun i ↦ by
+      obtain hi | hi := eq_or_ne (σ i) 5
+      · simpa [hi] using hu0
+      · simpa [hi] using hx0 _ hi)
   have hA : b.cartanMatrixᵀ.submatrix σ.symm σ.symm = CartanMatrix.E 7 := by
     rw [← CartanMatrix.E_transpose, ← DynkinType.cartanMatrix_E7]
     ext i j
@@ -247,7 +264,8 @@ theorem finrank_eigenspace_ad_E7_D5a1_A1 (T : IsSl2Triple h e f)
   have T₀ := hS.submatrix σ.symm.injective
   rw [hA] at T₀
   replace T₀ := T₀.isSl2TripleOrZero_D5a1_A1
-  simp only [Function.comp_apply, Equiv.apply_symm_apply] at T₀
+  simp only [Function.comp_apply, Equiv.apply_symm_apply, ne_eq, Fin.reduceEq, not_false_eq_true,
+    Function.update_of_ne] at T₀
   have hh := finrank_eigenspace_ad_eq_adjointRootProfile_of_e_mem_orbit DynkinType.valid_E7 σ hσ ha
     (by
       convert T₀ using 1
@@ -262,16 +280,18 @@ section E8
 
 variable (σ : b.support ≃ Fin 8)
   (hσ : ∀ i j, b.cartanMatrix i j = DynkinType.E8.cartanMatrix (σ i) (σ j)) {x : Fin 8 → L}
-  (hx : ∀ i, x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L)) (hx0 : ∀ i, x i ≠ 0)
   {h e f : L} {z : H}
-include hσ hx hx0
+include hσ
 
 /-- **E₈, orbit D₆.** Let `h` be the neutral element of a triple whose nilpositive element is
 conjugate to a sum of nonzero root vectors for the simple roots `α₂, …, α₇`, that is, to a
 regular nilpotent element of the standard Levi subalgebra of type D₆. If the simple roots take
 the values `2, 0, 0, 1, 0, 1, 0, 2` at `z = 2x`, then `ad z` and `ad h` have the same
 multiplicities above `16`, and at `16` the multiplicities `2` and `1`. -/
-theorem finrank_eigenspace_ad_E8_D6 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_E8_D6
+    (hx : ∀ i ∈ ({1, 2, 3, 4, 5, 6} : Finset (Fin 8)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({1, 2, 3, 4, 5, 6} : Finset (Fin 8)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 1 + x 2 + x 3 + x 4 + x 5 + x 6))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![2, 0, 0, 1, 0, 1, 0, 2] (σ i) : ℤ)) :
     (∀ m : ℤ, 16 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -283,7 +303,7 @@ theorem finrank_eigenspace_ad_E8_D6 (T : IsSl2Triple h e f)
     (c := ![15, 15, 28, 24, 18, 10]) (a := ![-15, 2, 2, 2, 2, 2, 2, -10])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_E8]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_E8_D6 _)
@@ -293,7 +313,10 @@ conjugate to a sum of nonzero root vectors for the simple roots `α₁, α₃, �
 regular nilpotent element of the standard Levi subalgebra of type A₆. If the simple roots take
 the values `1, 0, 0, 1, 0, 0, 1, 1` at `z = 2x`, then `ad z` and `ad h` have the same
 multiplicities above `13`, and at `13` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_E8_A6 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_E8_A6
+    (hx : ∀ i ∈ ({0, 2, 3, 4, 5, 6} : Finset (Fin 8)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({0, 2, 3, 4, 5, 6} : Finset (Fin 8)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 2 + x 3 + x 4 + x 5 + x 6))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![1, 0, 0, 1, 0, 0, 1, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 13 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -305,7 +328,7 @@ theorem finrank_eigenspace_ad_E8_A6 (T : IsSl2Triple h e f)
     (c := ![6, 10, 12, 12, 10, 6]) (a := ![2, -12, 2, 2, 2, 2, 2, -6])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_E8]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_E8_A6 _)
@@ -315,7 +338,10 @@ is conjugate to a sum of nonzero root vectors for the simple roots `α₁, …, 
 to a regular nilpotent element of the standard Levi subalgebra of type A₄ + A₂. If the simple
 roots take the values `1, 0, 0, 0, 1, 0, 0, 1` at `z = 2x`, then `ad z` and `ad h` have the same
 multiplicities above `9`, and at `9` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_E8_A4_A2 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_E8_A4_A2
+    (hx : ∀ i ∈ ({0, 1, 2, 3, 5, 6} : Finset (Fin 8)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({0, 1, 2, 3, 5, 6} : Finset (Fin 8)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 1 + x 2 + x 3 + x 5 + x 6))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![1, 0, 0, 0, 1, 0, 0, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 9 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -327,7 +353,7 @@ theorem finrank_eigenspace_ad_E8_A4_A2 (T : IsSl2Triple h e f)
     (c := ![4, 4, 6, 6, 2, 2]) (a := ![2, 2, 2, 2, -8, 2, 2, -2])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_E8]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_E8_A4_A2 _)
@@ -337,7 +363,10 @@ is conjugate to a sum of nonzero root vectors for the simple roots `α₁, α₃
 a regular nilpotent element of the standard Levi subalgebra of type A₂ + 2A₁. If the simple
 roots take the values `0, 1, 0, 0, 0, 0, 0, 1` at `z = 2x`, then `ad z` and `ad h` have the same
 multiplicities above `5`, and at `5` the multiplicities `1` and `0`. -/
-theorem finrank_eigenspace_ad_E8_A2_A1_A1 (T : IsSl2Triple h e f)
+theorem finrank_eigenspace_ad_E8_A2_A1_A1
+    (hx : ∀ i ∈ ({0, 2, 4, 6} : Finset (Fin 8)),
+      x i ∈ rootSpace H ((σ.symm i : H.root) : Weight K H L))
+    (hx0 : ∀ i ∈ ({0, 2, 4, 6} : Finset (Fin 8)), x i ≠ 0) (T : IsSl2Triple h e f)
     (he : e ∈ MulAction.orbit (intLieAlgebra K L) (x 0 + x 2 + x 4 + x 6))
     (hz : ∀ i : b.support, (i : Weight K H L) z = (![0, 1, 0, 0, 0, 0, 0, 1] (σ i) : ℤ)) :
     (∀ m : ℤ, 5 < m → finrank K ((ad K L (z : L)).eigenspace (m : K)) =
@@ -349,7 +378,7 @@ theorem finrank_eigenspace_ad_E8_A2_A1_A1 (T : IsSl2Triple h e f)
     (c := ![2, 2, 1, 1]) (a := ![2, 0, 2, -3, 2, -2, 2, -1])
     (by simp +instances only [DynkinType.rank, DynkinType.cartanMatrix_E8]; decide)
     (by simp +instances only [DynkinType.rank]; decide) (by decide)
-    (fun _ ↦ hx _) (fun _ ↦ hx0 _) T
+    (fun k ↦ hx _ (by decide +revert)) (fun k ↦ hx0 _ (by decide +revert)) T
     (by simpa [Fin.sum_univ_succ, add_assoc] using he)
   exact comparison_of_adjointRootProfile _ σ hσ hz hh (Int.cast_ofNat _)
     (DynkinType.adjointRootProfile_E8_A2_A1_A1 _)
