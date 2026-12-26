@@ -164,13 +164,10 @@ theorem flat_delete (i₀ : ι) (B : Finset {i // i ≠ i₀}) :
 
 /-- A hyperplane with nonzero normal is not the whole space. -/
 theorem hyperplane_ne_univ (i : ι) : A.hyperplane i ≠ Set.univ := by
-  classical
   intro h
-  have h₀ : (0 : d → K) ∈ A.hyperplane i := h ▸ Set.mem_univ _
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 (A.normal_ne_zero i)
-  have h₁ : (Pi.single j 1 : d → K) ∈ A.hyperplane i := h ▸ Set.mem_univ _
-  simp only [mem_hyperplane, dotProduct_zero, dotProduct_single, mul_one] at h₀ h₁
-  exact hj (h₁.trans h₀.symm)
+  have hx (x : d → K) : A.normal i ⬝ᵥ x = A.offset i := mem_hyperplane.1 (h ▸ Set.mem_univ x)
+  have h₀ : A.offset i = 0 := by simpa using (hx 0).symm
+  exact A.normal_ne_zero i (dotProduct_eq_zero _ fun x ↦ (hx x).trans h₀)
 
 /-- The intersection poset `L(A)`: the nonempty flats of `A`, ordered by reverse inclusion, so that
 the whole space is its least element. -/
