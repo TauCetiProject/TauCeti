@@ -92,17 +92,6 @@ open scoped ContDiff Manifold Topology
 
 namespace TauCeti
 
-/-- A map between free modules which is triangular for a real function on the finite set of
-generators of its source, with units on the diagonal, is bijective. -/
-private theorem bijective_of_value_lt {ι κ R : Type*} [Ring R] [Finite ι]
-    (v : ι → ℝ) (J : ι ≃ κ)
-    {T : (ι →₀ R) →ₗ[R] (κ →₀ R)}
-    (hunit : ∀ i, IsUnit (T (Finsupp.single i 1) (J i)))
-    (hlt : ∀ i j, i ≠ j → T (Finsupp.single i 1) (J j) ≠ 0 → v j < v i) : Bijective T :=
-  haveI : IsTrans ι (InvImage (· > ·) v) := ⟨fun _ _ _ h h' ↦ lt_trans h' h⟩
-  haveI : Std.Irrefl (InvImage (· > ·) v) := ⟨fun _ h ↦ lt_irrefl _ h⟩
-  Finsupp.bijective_of_isUnit_of_lt (r := InvImage (· > ·) v) J hunit hlt
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace E M]
   {f₀ f₁ : M → ℝ} {K : Set M} {a b : ℝ} {r s : criticalPoints 𝓘(ℝ, E) f₁}
@@ -206,6 +195,13 @@ private noncomputable def criticalPointsEquivAt (n : ℕ) :
         manifoldMorseIndex 𝓘(ℝ, E) f₁ (q : criticalPoints 𝓘(ℝ, E) f₁) = n} :=
   hB.criticalPointsEquiv.subtypeEquiv fun p ↦ by rw [hB.manifoldMorseIndex_criticalPointsEquiv]
 
+/-- The equivalence `criticalPointsEquivAt` is `criticalPointsEquiv` on the underlying critical
+points. -/
+private theorem coe_criticalPointsEquivAt {n : ℕ}
+    (i : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n}) :
+    (hB.criticalPointsEquivAt n i).val = hB.criticalPointsEquiv i.val := by
+  rw [criticalPointsEquivAt, Equiv.subtypeEquiv_apply]
+
 end CriticalPoints
 end IsLocalBirth
 
@@ -228,29 +224,13 @@ variable {f g : M → ℝ} {X Y : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 private theorem crossing (hfg : EqOn f g Kᶜ) (hf : MapsTo f K (Ioo a b)) (hg : MapsTo g K (Ioo a b))
     (hy : y ∈ hX.flow.unstableSet p ∩ hY.flow.stableSet q) :
     (y = p ∧ y = q) ∨ g q < f p ∨ (a < f p ∧ g q < b ∧ a < b) := by
-  have h₀ (h : y ≠ p) : f y < f p :=
-    hX.isBottAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_of_ne
-      (hX.isBottAdaptedPseudoGradient_flow ▸ hy.1) h
-  have h₁ (h : y ≠ q) : g q < g y :=
-    hY.isBottAdaptedPseudoGradient.lt_apply_of_mem_stableSet_of_ne
-      (hY.isBottAdaptedPseudoGradient_flow ▸ hy.2) h
-  have h₀' : f y ≤ f p := by
-    by_cases h : y = p
-    · rw [h]
-    · exact (h₀ h).le
-  have h₁' : g q ≤ g y := by
-    by_cases h : y = q
-    · rw [h]
-    · exact (h₁ h).le
   by_cases hyK : y ∈ K
-  · exact .inr (.inr ⟨(hf hyK).1.trans_le h₀', h₁'.trans_lt (hg hyK).2,
-      (hf hyK).1.trans (hf hyK).2⟩)
-  · have := hfg hyK
-    by_cases hp : y = p
-    · by_cases hq : y = q
-      · exact .inl ⟨hp, hq⟩
-      · exact .inr (.inl (by linarith [h₁ hq]))
-    · exact .inr (.inl (by linarith [h₀ hp]))
+  · exact .inr (.inr ⟨(hf hyK).1.trans_le (hX.apply_le_of_mem_unstableSet hy.1),
+      (hY.apply_le_of_mem_stableSet hy.2).trans_lt (hg hyK).2, (hf hyK).1.trans (hf hyK).2⟩)
+  by_cases h : y = p ∧ y = q
+  · exact .inl h
+  · exact .inr (.inl (IsAdaptedPseudoGradient.apply_lt_of_mem_unstableSet_inter_stableSet hX hY hy
+      (hfg hyK) (not_and_or.1 h)))
 
 variable {hX hY} {𝔬 : MorseOrientation f X} {𝔬' : MorseOrientation g Y}
   {p : criticalPoints 𝓘(ℝ, E) f} {q : criticalPoints 𝓘(ℝ, E) g}
@@ -284,10 +264,7 @@ private theorem signedPairCoeff_eq_one_or_neg_one (hfg : EqOn f g Kᶜ) (hf : Ma
     · exact h.1
     · exact absurd h (by rw [hval]; exact lt_irrefl _)
     · exact absurd ⟨h.1, hval ▸ h.2.1⟩ hp
-  rw [IsAdaptedPseudoGradient.signedPairCoeff_of_morseIndex_eq hind,
-    IsAdaptedPseudoGradient.signedPairCount_def, hsing, finsum_mem_singleton]
-  exact IsAdaptedPseudoGradient.pairSign_eq_one_or_eq_neg_one (𝔬.coord_mfderiv_chart p)
-    (𝔬'.coord_mfderiv_chart q) h hfm hmem
+  exact h.signedPairCoeff_eq_one_or_eq_neg_one_of_inter_eq_singleton hfm hind hsing
 
 end Crossing
 
@@ -415,6 +392,25 @@ private theorem death_coeff (i j : criticalPoints 𝓘(ℝ, E) f₀) :
   rw [hB.apply_criticalPointsEquiv] at hi
   exact .inr (hj.trans_lt (hB.apply_right_mem_Ioo.1.trans hi))
 
+/-- The matrix of graded continuation across a birth followed by cancellation is that of the total
+maps. -/
+private theorem comp_proj_apply {n : ℕ}
+    (i j : {p : criticalPoints 𝓘(ℝ, E) f₀ // manifoldMorseIndex 𝓘(ℝ, E) f₀ p = n}) :
+    (LinearMap.finsuppComponent
+        (fun p : criticalPoints 𝓘(ℝ, E) f₁ ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ p)
+        (fun i : ({r, s}ᶜ : Set (criticalPoints 𝓘(ℝ, E) f₁)) ↦
+          manifoldMorseIndex 𝓘(ℝ, E) f₁ (i : criticalPoints 𝓘(ℝ, E) f₁))
+        ((hX₁.signedMorseBoundary 𝔬₁ hf₁ R).gaussianEliminationContraction r s
+          (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁) hB.ne hu).proj n n ∘ₗ
+      hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf₁ R n)
+        (Finsupp.single i 1) (hB.criticalPointsEquivAt n j) =
+      ((hX₁.signedMorseBoundary 𝔬₁ hf₁ R).gaussianEliminationContraction r s
+        (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁) hB.ne hu).proj
+          (hX₀.signedPairMap hX₁ 𝔬₀ 𝔬₁ hf₁ R (Finsupp.single i.val 1))
+            (hB.criticalPointsEquiv j.val) := by
+  rw [LinearMap.comp_apply, LinearMap.finsuppComponent_apply, mapDomain_signedContinuationMapAt,
+    Finsupp.mapDomain_single, signedContinuationMap_refl, hB.coe_criticalPointsEquivAt]
+
 /-- **Across a birth, continuation followed by cancellation of the newborn pair is bijective** in
 each degree: its matrix is triangular for the critical values, with diagonal entries `±1`. -/
 private theorem bijective_birth (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (h : IsMorseSmalePair hX₀ hX₁) (n : ℕ) :
@@ -426,17 +422,12 @@ private theorem bijective_birth (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (h : IsMorse
           (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁) hB.ne hu).proj n n ∘ₗ
       hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ (Diffeomorph.refl 𝓘(ℝ, E) M ∞) hf₁ R n) := by
   have := hf₀.finite_criticalPoints.to_subtype
-  refine bijective_of_value_lt (fun p ↦ f₀ p.val) (hB.criticalPointsEquivAt n) (fun i ↦ ?_)
-    fun i j hij hne ↦ ?_
-  · rw [LinearMap.comp_apply, LinearMap.finsuppComponent_apply, mapDomain_signedContinuationMapAt,
-      Finsupp.mapDomain_single, signedContinuationMap_refl]
-    rw [show (hB.criticalPointsEquivAt n i).val = hB.criticalPointsEquiv i.val from rfl,
-      (hB.birth_coeff h₁ hu i.val i.val).resolve_right (lt_irrefl _)]
+  refine Finsupp.bijective_of_isUnit_of_apply_lt (fun p ↦ f₀ p.val) (hB.criticalPointsEquivAt n)
+    (fun i ↦ ?_) fun i j hij hne ↦ ?_
+  · rw [hB.comp_proj_apply h₁ hu, (hB.birth_coeff h₁ hu i.val i.val).resolve_right (lt_irrefl _)]
     rcases hB.signedPairCoeff_birth_eq_one_or_eq_neg_one (𝔬₀ := 𝔬₀) (𝔬₁ := 𝔬₁) h hf₀ i.val
       with h' | h' <;> simp [h']
-  · rw [LinearMap.comp_apply, LinearMap.finsuppComponent_apply, mapDomain_signedContinuationMapAt,
-      Finsupp.mapDomain_single, signedContinuationMap_refl,
-      show (hB.criticalPointsEquivAt n j).val = hB.criticalPointsEquiv j.val from rfl] at hne
+  · rw [hB.comp_proj_apply h₁ hu] at hne
     rcases hB.birth_coeff (𝔬₀ := 𝔬₀) h₁ hu i.val j.val with h' | h'
     · rw [h'] at hne
       exact hB.value_lt_of_signedPairCoeff_birth_ne_zero (Subtype.coe_injective.ne hij)
@@ -466,8 +457,7 @@ private theorem comp_incl_apply {n : ℕ}
         (deg := fun p : criticalPoints 𝓘(ℝ, E) f₁ ↦ manifoldMorseIndex 𝓘(ℝ, E) f₁ p)
         (fun _ _ _ ↦ morseIndex_eq_add_one_of_signedMorseBoundary_single_apply_ne_zero)
         _ hB.ne hu h).trans hi,
-    Finsupp.mapDomain_single]
-  rfl
+    Finsupp.mapDomain_single, hB.coe_criticalPointsEquivAt]
 
 /-- **Across a death, continuation of the chains corrected by cancellation of the dying pair is
 bijective** in each degree: its matrix is triangular for the critical values, with diagonal entries
@@ -481,8 +471,8 @@ private theorem bijective_death (h : IsMorseSmalePair hX₁ hX₀) (n : ℕ) :
         ((hX₁.signedMorseBoundary 𝔬₁ hf₁ R).gaussianEliminationContraction r s
           (h₁.signedMorseBoundary_comp_signedMorseBoundary hf₁ 𝔬₁) hB.ne hu).incl n n) := by
   have := hf₁.finite_criticalPoints.to_subtype
-  refine bijective_of_value_lt (fun q ↦ f₁ q.val.val) (hB.criticalPointsEquivAt n).symm (fun k ↦ ?_)
-    fun k l hkl hne ↦ ?_
+  refine Finsupp.bijective_of_isUnit_of_apply_lt (fun q ↦ f₁ q.val.val)
+    (hB.criticalPointsEquivAt n).symm (fun k ↦ ?_) fun k l hkl hne ↦ ?_
   · obtain ⟨i, rfl⟩ := (hB.criticalPointsEquivAt n).surjective k
     rw [Equiv.symm_apply_apply, hB.comp_incl_apply h₁ hu]
     rw [(hB.death_coeff h₁ hu i.val i.val).resolve_right (lt_irrefl _)]
@@ -491,8 +481,7 @@ private theorem bijective_death (h : IsMorseSmalePair hX₁ hX₀) (n : ℕ) :
   · obtain ⟨i, rfl⟩ := (hB.criticalPointsEquivAt n).surjective k
     obtain ⟨j, rfl⟩ := (hB.criticalPointsEquivAt n).surjective l
     rw [Equiv.symm_apply_apply, hB.comp_incl_apply h₁ hu] at hne
-    change f₁ (hB.criticalPointsEquiv j.val).val < f₁ (hB.criticalPointsEquiv i.val).val
-    rw [hB.apply_criticalPointsEquiv, hB.apply_criticalPointsEquiv]
+    simp only [hB.coe_criticalPointsEquivAt, hB.apply_criticalPointsEquiv]
     rcases hB.death_coeff (𝔬₀ := 𝔬₀) (hf₀ := hf₀) h₁ hu i.val j.val with h' | h'
     · rw [h'] at hne
       exact hB.value_lt_of_signedPairCoeff_death_ne_zero
