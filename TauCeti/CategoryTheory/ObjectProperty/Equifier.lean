@@ -21,9 +21,10 @@ family of equations. A morphism is just a morphism between the underlying object
 `ObjectProperty.homMk`; there is no additional equivariance condition. The fully faithful inclusion
 into the ambient category is `ObjectProperty.ι`.
 
-Repleteness is proved, as are closure under every colimit preserved by the source functor and
-closure under every limit preserved by the target functor. Presentability and accessibility are
-deferred; no creation of limits or colimits is asserted.
+An equifier is closed under isomorphisms, under every colimit preserved by the source functor and
+under every limit preserved by the target functor; a joint equifier is so when this holds for every
+index. Hence such limits and colimits of objects of the equifier, computed in the ambient category,
+are again objects of the equifier.
 -/
 
 public section
@@ -56,6 +57,7 @@ lemma eq_of_mem_equifier {F G : K ⥤ L} {φ ψ : F ⟶ G} {X : K}
   (mem_equifier_iff φ ψ X).1 h
 
 /-- The equifier of a natural transformation with itself contains every object. -/
+@[simp]
 lemma equifier_self {F G : K ⥤ L} (φ : F ⟶ G) : equifier φ φ = ⊤ := by
   apply top_unique
   intro X _
@@ -87,6 +89,7 @@ lemma app_eq_of_mem_jointEquifier {ι : Type t} {F G : ι → K ⥤ L}
   (mem_jointEquifier_iff φ ψ X).1 h i
 
 /-- The joint equifier of a family of natural transformations with itself contains every object. -/
+@[simp]
 lemma jointEquifier_self {ι : Type t} {F G : ι → K ⥤ L}
     (φ : ∀ i, F i ⟶ G i) : jointEquifier φ φ = ⊤ := by
   apply top_unique
@@ -94,6 +97,7 @@ lemma jointEquifier_self {ι : Type t} {F G : ι → K ⥤ L}
   exact mem_jointEquifier φ φ (fun _ ↦ rfl)
 
 /-- A constant family indexed by `Unit` has the ordinary equifier as its joint equifier. -/
+@[simp]
 lemma jointEquifier_unit {F G : K ⥤ L} (φ ψ : F ⟶ G) :
     jointEquifier (F := fun _ : Unit ↦ F) (G := fun _ : Unit ↦ G)
       (fun _ ↦ φ) (fun _ ↦ ψ) = equifier φ ψ := by
@@ -102,6 +106,12 @@ lemma jointEquifier_unit {F G : K ⥤ L} (φ ψ : F ⟶ G) :
     exact mem_equifier φ ψ (app_eq_of_mem_jointEquifier hX ())
   · intro X hX
     exact mem_jointEquifier _ _ (fun _ ↦ eq_of_mem_equifier hX)
+
+/-- The joint equifier is the intersection of the equifiers of the individual pairs. -/
+lemma jointEquifier_eq_iInf {ι : Type t} {F G : ι → K ⥤ L} (φ ψ : ∀ i, F i ⟶ G i) :
+    jointEquifier φ ψ = ⨅ i, equifier (φ i) (ψ i) := by
+  ext X
+  simp only [mem_jointEquifier_iff, iInf_apply, iInf_Prop_eq, mem_equifier_iff]
 
 open Limits
 
@@ -177,5 +187,35 @@ instance equifier_isClosedUnderLimitsOfShape {F G : K ⥤ L} (φ ψ : F ⟶ G)
     rintro X ⟨h⟩
     -- A limit presentation supplies exactly the cone and diagramwise membership hypotheses.
     exact mem_equifier_of_isLimit φ ψ h.isLimit h.prop_diag_obj
+
+/-- A joint equifier is closed under isomorphisms. -/
+instance jointEquifier_isClosedUnderIsomorphisms {ι : Type t} {F G : ι → K ⥤ L}
+    (φ ψ : ∀ i, F i ⟶ G i) : (jointEquifier φ ψ).IsClosedUnderIsomorphisms where
+  of_iso e hX := mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
+    (equifier (φ i) (ψ i)).prop_of_iso e (mem_equifier _ _ (app_eq_of_mem_jointEquifier hX i))
+
+/-- If every `F i` preserves colimits of shape `J`, then the joint equifier of `φ` and `ψ` is closed
+under colimits of shape `J`. -/
+instance jointEquifier_isClosedUnderColimitsOfShape {ι : Type t} {F G : ι → K ⥤ L}
+    (φ ψ : ∀ i, F i ⟶ G i) (J : Type w) [Category.{w'} J]
+    [∀ i, PreservesColimitsOfShape J (F i)] :
+    (jointEquifier φ ψ).IsClosedUnderColimitsOfShape J where
+  colimitsOfShape_le := by
+    rintro X ⟨h⟩
+    exact mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
+      mem_equifier_of_isColimit (φ i) (ψ i) h.isColimit fun j ↦
+        mem_equifier _ _ (app_eq_of_mem_jointEquifier (h.prop_diag_obj j) i)
+
+/-- If every `G i` preserves limits of shape `J`, then the joint equifier of `φ` and `ψ` is closed
+under limits of shape `J`. -/
+instance jointEquifier_isClosedUnderLimitsOfShape {ι : Type t} {F G : ι → K ⥤ L}
+    (φ ψ : ∀ i, F i ⟶ G i) (J : Type w) [Category.{w'} J]
+    [∀ i, PreservesLimitsOfShape J (G i)] :
+    (jointEquifier φ ψ).IsClosedUnderLimitsOfShape J where
+  limitsOfShape_le := by
+    rintro X ⟨h⟩
+    exact mem_jointEquifier φ ψ fun i ↦ eq_of_mem_equifier <|
+      mem_equifier_of_isLimit (φ i) (ψ i) h.isLimit fun j ↦
+        mem_equifier _ _ (app_eq_of_mem_jointEquifier (h.prop_diag_obj j) i)
 
 end CategoryTheory

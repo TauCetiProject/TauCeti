@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Endofunctor.Pointed
-public import TauCeti.CategoryTheory.Presentable.Equifier
+public import TauCeti.CategoryTheory.ObjectProperty.Equifier
 public import Mathlib.CategoryTheory.Inserter.Basic
 public import Mathlib.CategoryTheory.Monad.Algebra
 
@@ -29,7 +29,7 @@ inverse functors commute strictly with the forgetful functors. Their unit and co
 have identity components; proofs of the laws disappear by proof irrelevance in the round trips.
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -43,23 +43,14 @@ variable (R : C ⥤ C) (η : 𝟭 C ⟶ R)
 
 /-- At an inserter object `(X, a)`, the endomorphism whose equality with the identity is the
 unit law is `η_X ≫ a`. -/
-def unitEnd : Inserter.proj R (𝟭 C) ⟶ Inserter.proj R (𝟭 C) where
-  app X := η.app X.obj ≫ X.hom
-  naturality X Y f := by
-    -- Naturality of `η`, followed by the inserter square for `f`.
-    dsimp
-    calc
-      f.hom ≫ η.app Y.obj ≫ Y.hom = η.app X.obj ≫ R.map f.hom ≫ Y.hom := by
-        simpa only [Functor.id_map] using η.naturality_assoc f.hom Y.hom
-      _ = η.app X.obj ≫ X.hom ≫ f.hom := by
-        simp only [Inserter.comm, Functor.id_map]
-      _ = (η.app X.obj ≫ X.hom) ≫ f.hom :=
-        (Category.assoc (η.app X.obj) X.hom f.hom).symm
+def unitEnd : Inserter.proj R (𝟭 C) ⟶ Inserter.proj R (𝟭 C) :=
+  (Functor.rightUnitor _).inv ≫ Functor.whiskerLeft _ η ≫ Inserter.τ R (𝟭 C) ≫
+    (Functor.rightUnitor _).hom
 
 @[simp]
 lemma unitEnd_app (X : Inserter R (𝟭 C)) :
-    (unitEnd R η).app X = η.app X.obj ≫ X.hom :=
-  rfl
+    (unitEnd R η).app X = η.app X.obj ≫ X.hom := by
+  simp [unitEnd]
 
 /-- The property on `Inserter R (𝟭 C)` selecting pointed-endofunctor algebras. -/
 def unitEquifier : ObjectProperty (Inserter R (𝟭 C)) :=
@@ -84,6 +75,7 @@ lemma unit_of_mem_unitEquifier {X : Inserter R (𝟭 C)} (h : unitEquifier R η 
   (mem_unitEquifier_iff R η X).1 h
 
 /-- The forward functor from pointed-endofunctor algebras to their equifier. -/
+@[expose]
 def toUnitEquifier : PointedEndofunctor.Algebra R η ⥤ (unitEquifier R η).FullSubcategory where
   obj A :=
     { obj := { obj := A.obj, hom := A.str }
@@ -91,6 +83,7 @@ def toUnitEquifier : PointedEndofunctor.Algebra R η ⥤ (unitEquifier R η).Ful
   map f := ObjectProperty.homMk { hom := f.f, comm := f.comm }
 
 /-- The inverse functor from the pointed-algebra equifier. -/
+@[expose]
 def ofUnitEquifier : (unitEquifier R η).FullSubcategory ⥤ PointedEndofunctor.Algebra R η where
   obj X :=
     { obj := X.obj.obj
@@ -144,6 +137,7 @@ def ofToUnitEquifierIso : ofUnitEquifier R η ⋙ toUnitEquifier R η ≅
     simp [toUnitEquifier, ofUnitEquifier])
 
 /-- Pointed-endofunctor algebras are equivalent to their equifier in the endofunctor inserter. -/
+@[expose]
 def unitEquifierEquivalence : PointedEndofunctor.Algebra R η ≌
     (unitEquifier R η).FullSubcategory where
   functor := toUnitEquifier R η
@@ -196,16 +190,6 @@ lemma ofToUnitEquifierIso_hom_app_hom (X : (unitEquifier R η).FullSubcategory) 
     ((ofToUnitEquifierIso R η).hom.app X).hom.hom = 𝟙 X.obj.obj := by
   simp [ofToUnitEquifierIso, NatIso.ofComponents]
 
-@[simp]
-lemma unitEquifierEquivalence_unit_app_f (A : PointedEndofunctor.Algebra R η) :
-    ((unitEquifierEquivalence R η).unit.app A).f = 𝟙 A.obj :=
-  toOfUnitEquifierIso_hom_app_f R η A
-
-@[simp]
-lemma unitEquifierEquivalence_counit_app_hom (X : (unitEquifier R η).FullSubcategory) :
-    ((unitEquifierEquivalence R η).counit.app X).hom.hom = 𝟙 X.obj.obj :=
-  ofToUnitEquifierIso_hom_app_hom R η X
-
 end PointedEndofunctor.Algebra
 
 namespace CopointedEndofunctor.Coalgebra
@@ -214,25 +198,14 @@ variable (L : C ⥤ C) (ε : L ⟶ 𝟭 C)
 
 /-- At an inserter object `(X, a)`, the endomorphism whose equality with the identity is the
 counit law is `a ≫ ε_X`. -/
-def counitEnd : Inserter.proj (𝟭 C) L ⟶ Inserter.proj (𝟭 C) L where
-  app X := X.hom ≫ ε.app X.obj
-  naturality X Y f := by
-    -- The inserter square, followed by naturality of `ε`.
-    dsimp
-    calc
-      f.hom ≫ Y.hom ≫ ε.app Y.obj = (X.hom ≫ L.map f.hom) ≫ ε.app Y.obj := by
-        simpa only [Functor.id_map, Category.assoc] using
-          congrArg (fun k ↦ k ≫ ε.app Y.obj) (Inserter.comm f)
-      _ = X.hom ≫ (L.map f.hom ≫ ε.app Y.obj) := Category.assoc _ _ _
-      _ = X.hom ≫ (ε.app X.obj ≫ f.hom) := by
-        simpa only [Functor.id_map] using congrArg (fun k ↦ X.hom ≫ k) (ε.naturality f.hom)
-      _ = (X.hom ≫ ε.app X.obj) ≫ f.hom :=
-        (Category.assoc X.hom (ε.app X.obj) f.hom).symm
+def counitEnd : Inserter.proj (𝟭 C) L ⟶ Inserter.proj (𝟭 C) L :=
+  (Functor.rightUnitor _).inv ≫ Inserter.τ (𝟭 C) L ≫ Functor.whiskerLeft _ ε ≫
+    (Functor.rightUnitor _).hom
 
 @[simp]
 lemma counitEnd_app (X : Inserter (𝟭 C) L) :
-    (counitEnd L ε).app X = X.hom ≫ ε.app X.obj :=
-  rfl
+    (counitEnd L ε).app X = X.hom ≫ ε.app X.obj := by
+  simp [counitEnd]
 
 /-- The property on `Inserter (𝟭 C) L` selecting copointed-endofunctor coalgebras. -/
 def counitEquifier : ObjectProperty (Inserter (𝟭 C) L) :=
@@ -257,6 +230,7 @@ lemma counit_of_mem_counitEquifier {X : Inserter (𝟭 C) L} (h : counitEquifier
   (mem_counitEquifier_iff L ε X).1 h
 
 /-- The forward functor from copointed-endofunctor coalgebras to their equifier. -/
+@[expose]
 def toCounitEquifier : CopointedEndofunctor.Coalgebra L ε ⥤
     (counitEquifier L ε).FullSubcategory where
   obj A :=
@@ -266,6 +240,7 @@ def toCounitEquifier : CopointedEndofunctor.Coalgebra L ε ⥤
   map f := ObjectProperty.homMk { hom := f.f, comm := f.comm.symm }
 
 /-- The inverse functor from the copointed-coalgebra equifier. -/
+@[expose]
 def ofCounitEquifier : (counitEquifier L ε).FullSubcategory ⥤
     CopointedEndofunctor.Coalgebra L ε where
   obj X :=
@@ -323,6 +298,7 @@ def ofToCounitEquifierIso : ofCounitEquifier L ε ⋙ toCounitEquifier L ε ≅
     simp [toCounitEquifier, ofCounitEquifier])
 
 /-- Copointed-endofunctor coalgebras are equivalent to their equifier in the inserter. -/
+@[expose]
 def counitEquifierEquivalence : CopointedEndofunctor.Coalgebra L ε ≌
     (counitEquifier L ε).FullSubcategory where
   functor := toCounitEquifier L ε
@@ -375,16 +351,6 @@ lemma ofToCounitEquifierIso_hom_app_hom (X : (counitEquifier L ε).FullSubcatego
     ((ofToCounitEquifierIso L ε).hom.app X).hom.hom = 𝟙 X.obj.obj := by
   simp [ofToCounitEquifierIso, NatIso.ofComponents]
 
-@[simp]
-lemma counitEquifierEquivalence_unit_app_f (A : CopointedEndofunctor.Coalgebra L ε) :
-    ((counitEquifierEquivalence L ε).unit.app A).f = 𝟙 A.obj :=
-  toOfCounitEquifierIso_hom_app_f L ε A
-
-@[simp]
-lemma counitEquifierEquivalence_counit_app_hom (X : (counitEquifier L ε).FullSubcategory) :
-    ((counitEquifierEquivalence L ε).counit.app X).hom.hom = 𝟙 X.obj.obj :=
-  ofToCounitEquifierIso_hom_app_hom L ε X
-
 end CopointedEndofunctor.Coalgebra
 
 namespace Monad
@@ -394,49 +360,25 @@ variable (T : Monad C)
 /-- The multiplication/structure-map composite whose equality with the other associativity path is
 the Eilenberg–Moore associativity law. -/
 def algebraAssocLeft : Inserter.proj (T : C ⥤ C) (𝟭 C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) ⟶
-    Inserter.proj (T : C ⥤ C) (𝟭 C) where
-  app X := T.μ.app X.obj ≫ X.hom
-  naturality X Y f := by
-    -- Naturality of `μ`, followed by the inserter square.
-    dsimp
-    calc
-      T.map (T.map f.hom) ≫ T.μ.app Y.obj ≫ Y.hom =
-          T.μ.app X.obj ≫ T.map f.hom ≫ Y.hom := by
-        simpa only [Functor.comp_map] using T.μ.naturality_assoc f.hom Y.hom
-      _ = T.μ.app X.obj ≫ X.hom ≫ f.hom := by
-        simp only [Inserter.comm, Functor.id_map]
-      _ = (T.μ.app X.obj ≫ X.hom) ≫ f.hom :=
-        (Category.assoc (T.μ.app X.obj) X.hom f.hom).symm
+    Inserter.proj (T : C ⥤ C) (𝟭 C) :=
+  Functor.whiskerLeft _ T.μ ≫ Inserter.τ (T : C ⥤ C) (𝟭 C) ≫ (Functor.rightUnitor _).hom
 
 @[simp]
 lemma algebraAssocLeft_app (X : Inserter (T : C ⥤ C) (𝟭 C)) :
-    (algebraAssocLeft T).app X = T.μ.app X.obj ≫ X.hom :=
-  rfl
+    (algebraAssocLeft T).app X = T.μ.app X.obj ≫ X.hom := by
+  simp [algebraAssocLeft]
 
 /-- The image of the structure map, followed by the structure map: the other associativity path. -/
 def algebraAssocRight : Inserter.proj (T : C ⥤ C) (𝟭 C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) ⟶
-    Inserter.proj (T : C ⥤ C) (𝟭 C) where
-  app X := T.map X.hom ≫ X.hom
-  naturality X Y f := by
-    -- Apply `T` to the inserter square, then use the inserter square again.
-    dsimp
-    calc
-      T.map (T.map f.hom) ≫ T.map Y.hom ≫ Y.hom = T.map (T.map f.hom ≫ Y.hom) ≫ Y.hom :=
-        (T.map_comp_assoc (T.map f.hom) Y.hom Y.hom).symm
-      _ = T.map (X.hom ≫ f.hom) ≫ Y.hom := by
-        simpa only [Functor.id_map] using
-          congrArg (fun k ↦ T.map k ≫ Y.hom) (Inserter.comm f)
-      _ = (T.map X.hom ≫ T.map f.hom) ≫ Y.hom := by rw [T.map_comp]
-      _ = T.map X.hom ≫ (T.map f.hom ≫ Y.hom) := Category.assoc _ _ _
-      _ = T.map X.hom ≫ X.hom ≫ f.hom := by
-        simp only [Inserter.comm, Functor.id_map]
-      _ = (T.map X.hom ≫ X.hom) ≫ f.hom :=
-        (Category.assoc (T.map X.hom) X.hom f.hom).symm
+    Inserter.proj (T : C ⥤ C) (𝟭 C) :=
+  (Functor.associator _ _ _).inv ≫
+    Functor.whiskerRight (Inserter.τ (T : C ⥤ C) (𝟭 C) ≫ (Functor.rightUnitor _).hom) (T : C ⥤ C) ≫
+      Inserter.τ (T : C ⥤ C) (𝟭 C) ≫ (Functor.rightUnitor _).hom
 
 @[simp]
 lemma algebraAssocRight_app (X : Inserter (T : C ⥤ C) (𝟭 C)) :
-    (algebraAssocRight T).app X = T.map X.hom ≫ X.hom :=
-  rfl
+    (algebraAssocRight T).app X = T.map X.hom ≫ X.hom := by
+  simp [algebraAssocRight]
 
 /-- The sources of the two monad-algebra equations: the identity on the projection for `false`,
 and the twice-`T`-shifted projection for `true`. -/
@@ -504,6 +446,7 @@ lemma mem_algebraEquifier_iff (X : Inserter (T : C ⥤ C) (𝟭 C)) :
     exact mem_algebraEquifier T unit assoc
 
 /-- The forward functor from Eilenberg–Moore algebras to their two-pair joint equifier. -/
+@[expose]
 def toAlgebraEquifier : T.Algebra ⥤ (algebraEquifier T).FullSubcategory where
   obj A :=
     { obj := { obj := A.A, hom := A.a }
@@ -511,6 +454,7 @@ def toAlgebraEquifier : T.Algebra ⥤ (algebraEquifier T).FullSubcategory where
   map f := ObjectProperty.homMk { hom := f.f, comm := f.h }
 
 /-- The inverse functor from the two-pair joint equifier to Eilenberg–Moore algebras. -/
+@[expose]
 def ofAlgebraEquifier : (algebraEquifier T).FullSubcategory ⥤ T.Algebra where
   obj X :=
     { A := X.obj.obj
@@ -565,6 +509,7 @@ def ofToAlgebraEquifierIso : ofAlgebraEquifier T ⋙ toAlgebraEquifier T ≅
 
 /-- Eilenberg–Moore algebras for a monad are equivalent to the joint equifier of the unit and
 associativity pairs in the monad's underlying endofunctor inserter. -/
+@[expose]
 def algebraEquifierEquivalence : T.Algebra ≌ (algebraEquifier T).FullSubcategory where
   functor := toAlgebraEquifier T
   inverse := ofAlgebraEquifier T
@@ -616,16 +561,6 @@ lemma ofToAlgebraEquifierIso_hom_app_hom (X : (algebraEquifier T).FullSubcategor
     ((ofToAlgebraEquifierIso T).hom.app X).hom.hom = 𝟙 X.obj.obj := by
   simp [ofToAlgebraEquifierIso, NatIso.ofComponents]
 
-@[simp]
-lemma algebraEquifierEquivalence_unit_app_f (A : T.Algebra) :
-    ((algebraEquifierEquivalence T).unit.app A).f = 𝟙 A.A :=
-  toOfAlgebraEquifierIso_hom_app_f T A
-
-@[simp]
-lemma algebraEquifierEquivalence_counit_app_hom (X : (algebraEquifier T).FullSubcategory) :
-    ((algebraEquifierEquivalence T).counit.app X).hom.hom = 𝟙 X.obj.obj :=
-  ofToAlgebraEquifierIso_hom_app_hom T X
-
 end Monad
 
 namespace Comonad
@@ -634,51 +569,25 @@ variable (T : Comonad C)
 
 /-- The structure map followed by comultiplication: the left path in the coassociativity law. -/
 def coalgebraCoassocLeft : Inserter.proj (𝟭 C) (T : C ⥤ C) ⟶
-    Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) where
-  app X := X.hom ≫ T.δ.app X.obj
-  naturality X Y f := by
-    -- The inserter square, followed by naturality of `δ`.
-    dsimp
-    calc
-      f.hom ≫ Y.hom ≫ T.δ.app Y.obj = (X.hom ≫ T.map f.hom) ≫ T.δ.app Y.obj := by
-        simpa only [Functor.id_map, Category.assoc] using
-          congrArg (fun k ↦ k ≫ T.δ.app Y.obj) (Inserter.comm f)
-      _ = X.hom ≫ (T.map f.hom ≫ T.δ.app Y.obj) := Category.assoc _ _ _
-      _ = X.hom ≫ (T.δ.app X.obj ≫ T.map (T.map f.hom)) := by
-        simpa only [Functor.comp_map] using
-          congrArg (fun k ↦ X.hom ≫ k) (T.δ.naturality f.hom)
-      _ = (X.hom ≫ T.δ.app X.obj) ≫ T.map (T.map f.hom) :=
-        (Category.assoc X.hom (T.δ.app X.obj) (T.map (T.map f.hom))).symm
+    Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) :=
+  (Functor.rightUnitor _).inv ≫ Inserter.τ (𝟭 C) (T : C ⥤ C) ≫ Functor.whiskerLeft _ T.δ
 
 @[simp]
 lemma coalgebraCoassocLeft_app (X : Inserter (𝟭 C) (T : C ⥤ C)) :
-    (coalgebraCoassocLeft T).app X = X.hom ≫ T.δ.app X.obj :=
-  rfl
+    (coalgebraCoassocLeft T).app X = X.hom ≫ T.δ.app X.obj := by
+  simp [coalgebraCoassocLeft]
 
 /-- The structure map followed by its image under `T`: the other coassociativity path. -/
 def coalgebraCoassocRight : Inserter.proj (𝟭 C) (T : C ⥤ C) ⟶
-    Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) where
-  app X := X.hom ≫ T.map X.hom
-  naturality X Y f := by
-    -- Use the inserter square before and after applying `T` to it.
-    dsimp
-    calc
-      f.hom ≫ Y.hom ≫ T.map Y.hom = (X.hom ≫ T.map f.hom) ≫ T.map Y.hom := by
-        simpa only [Functor.id_map, Category.assoc] using
-          congrArg (fun k ↦ k ≫ T.map Y.hom) (Inserter.comm f)
-      _ = X.hom ≫ (T.map f.hom ≫ T.map Y.hom) := Category.assoc _ _ _
-      _ = X.hom ≫ T.map (f.hom ≫ Y.hom) := by rw [T.map_comp]
-      _ = X.hom ≫ T.map (X.hom ≫ T.map f.hom) := by
-        simpa only [Functor.id_map] using
-          congrArg (fun k ↦ X.hom ≫ T.map k) (Inserter.comm f)
-      _ = X.hom ≫ (T.map X.hom ≫ T.map (T.map f.hom)) := by rw [T.map_comp]
-      _ = (X.hom ≫ T.map X.hom) ≫ T.map (T.map f.hom) :=
-        (Category.assoc X.hom (T.map X.hom) (T.map (T.map f.hom))).symm
+    Inserter.proj (𝟭 C) (T : C ⥤ C) ⋙ (T : C ⥤ C) ⋙ (T : C ⥤ C) :=
+  (Functor.rightUnitor _).inv ≫ Inserter.τ (𝟭 C) (T : C ⥤ C) ≫
+    Functor.whiskerRight ((Functor.rightUnitor _).inv ≫ Inserter.τ (𝟭 C) (T : C ⥤ C)) (T : C ⥤ C) ≫
+      (Functor.associator _ _ _).hom
 
 @[simp]
 lemma coalgebraCoassocRight_app (X : Inserter (𝟭 C) (T : C ⥤ C)) :
-    (coalgebraCoassocRight T).app X = X.hom ≫ T.map X.hom :=
-  rfl
+    (coalgebraCoassocRight T).app X = X.hom ≫ T.map X.hom := by
+  simp [coalgebraCoassocRight]
 
 /-- The common source of the two comonad-coalgebra equations is projection to the base. -/
 def coalgebraSource : Bool → Inserter (𝟭 C) (T : C ⥤ C) ⥤ C
@@ -745,6 +654,7 @@ lemma mem_coalgebraEquifier_iff (X : Inserter (𝟭 C) (T : C ⥤ C)) :
     exact mem_coalgebraEquifier T counit coassoc
 
 /-- The forward functor from Eilenberg–Moore coalgebras to their two-pair joint equifier. -/
+@[expose]
 def toCoalgebraEquifier : T.Coalgebra ⥤ (coalgebraEquifier T).FullSubcategory where
   obj A :=
     { obj := { obj := A.A, hom := A.a }
@@ -753,6 +663,7 @@ def toCoalgebraEquifier : T.Coalgebra ⥤ (coalgebraEquifier T).FullSubcategory 
   map f := ObjectProperty.homMk { hom := f.f, comm := f.h.symm }
 
 /-- The inverse functor from the two-pair joint equifier to Eilenberg–Moore coalgebras. -/
+@[expose]
 def ofCoalgebraEquifier : (coalgebraEquifier T).FullSubcategory ⥤ T.Coalgebra where
   obj X :=
     { A := X.obj.obj
@@ -810,6 +721,7 @@ def ofToCoalgebraEquifierIso : ofCoalgebraEquifier T ⋙ toCoalgebraEquifier T �
 
 /-- Eilenberg–Moore coalgebras for a comonad are equivalent to the joint equifier of the counit
 and coassociativity pairs in the comonad's underlying endofunctor inserter. -/
+@[expose]
 def coalgebraEquifierEquivalence : T.Coalgebra ≌ (coalgebraEquifier T).FullSubcategory where
   functor := toCoalgebraEquifier T
   inverse := ofCoalgebraEquifier T
@@ -861,16 +773,6 @@ lemma toOfCoalgebraEquifierIso_hom_app_f (A : T.Coalgebra) :
 lemma ofToCoalgebraEquifierIso_hom_app_hom (X : (coalgebraEquifier T).FullSubcategory) :
     ((ofToCoalgebraEquifierIso T).hom.app X).hom.hom = 𝟙 X.obj.obj := by
   simp [ofToCoalgebraEquifierIso, NatIso.ofComponents]
-
-@[simp]
-lemma coalgebraEquifierEquivalence_unit_app_f (A : T.Coalgebra) :
-    ((coalgebraEquifierEquivalence T).unit.app A).f = 𝟙 A.A :=
-  toOfCoalgebraEquifierIso_hom_app_f T A
-
-@[simp]
-lemma coalgebraEquifierEquivalence_counit_app_hom (X : (coalgebraEquifier T).FullSubcategory) :
-    ((coalgebraEquifierEquivalence T).counit.app X).hom.hom = 𝟙 X.obj.obj :=
-  ofToCoalgebraEquifierIso_hom_app_hom T X
 
 end Comonad
 

@@ -19,7 +19,7 @@ The forgetful functors to the base category are `PointedEndofunctor.Algebra.forg
 concrete objects.
 -/
 
-@[expose] public section
+public section
 
 namespace CategoryTheory
 
@@ -49,6 +49,8 @@ structure Hom (A B : PointedEndofunctor.Algebra R η) where
   /-- Compatibility with the two structure maps. -/
   comm : R.map f ≫ B.str = A.str ≫ f
 
+attribute [reassoc (attr := simp)] Hom.comm
+
 instance category : Category (PointedEndofunctor.Algebra R η) where
   Hom := Hom
   id A := ⟨𝟙 A.obj, by simp⟩
@@ -68,12 +70,13 @@ lemma comp_f {A B D : PointedEndofunctor.Algebra R η} (f : A ⟶ B) (g : B ⟶ 
   rfl
 
 /-- The forgetful functor from algebras for a pointed endofunctor to the base category. -/
-@[simps]
+@[expose, simps]
 def forget (R : C ⥤ C) (η : 𝟭 C ⟶ R) : PointedEndofunctor.Algebra R η ⥤ C where
   obj A := A.obj
   map f := f.f
 
 /-- Every object carries the identity algebra for the identity pointed endofunctor. -/
+@[expose]
 def identity (X : C) : PointedEndofunctor.Algebra (𝟭 C) (𝟙 (𝟭 C)) where
   obj := X
   str := 𝟙 X
@@ -111,6 +114,8 @@ structure Hom (A B : CopointedEndofunctor.Coalgebra L ε) where
   /-- Compatibility with the two structure maps. -/
   comm : A.str ≫ L.map f = f ≫ B.str
 
+attribute [reassoc (attr := simp)] Hom.comm
+
 instance category : Category (CopointedEndofunctor.Coalgebra L ε) where
   Hom := Hom
   id A := ⟨𝟙 A.obj, by simp⟩
@@ -130,12 +135,13 @@ lemma comp_f {A B D : CopointedEndofunctor.Coalgebra L ε} (f : A ⟶ B) (g : B 
   rfl
 
 /-- The forgetful functor from coalgebras for a copointed endofunctor to the base category. -/
-@[simps]
+@[expose, simps]
 def forget (L : C ⥤ C) (ε : L ⟶ 𝟭 C) : CopointedEndofunctor.Coalgebra L ε ⥤ C where
   obj A := A.obj
   map f := f.f
 
 /-- Every object carries the identity coalgebra for the identity copointed endofunctor. -/
+@[expose]
 def identity (X : C) : CopointedEndofunctor.Coalgebra (𝟭 C) (𝟙 (𝟭 C)) where
   obj := X
   str := 𝟙 X

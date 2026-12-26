@@ -87,7 +87,6 @@ lemma toInserter_ofInserter_obj (X : Inserter T (𝟭 C)) :
 
 /-- The unit of the algebra/inserter equivalence. Every component is the identity on the underlying
 algebra and on its carrier. -/
-@[expose]
 def inserterUnitIso : 𝟭 (Algebra T) ≅ toInserter T ⋙ ofInserter T :=
   NatIso.ofComponents (fun A ↦ Iso.refl A) fun {X Y} f ↦ by
     apply Hom.ext
@@ -96,7 +95,6 @@ def inserterUnitIso : 𝟭 (Algebra T) ≅ toInserter T ⋙ ofInserter T :=
 
 /-- The counit of the algebra/inserter equivalence. Every component is the identity on the
 underlying inserter object and on its carrier. -/
-@[expose]
 def inserterCounitIso : ofInserter T ⋙ toInserter T ≅ 𝟭 (Inserter T (𝟭 C)) :=
   NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
     apply Inserter.hom_ext
@@ -106,22 +104,22 @@ def inserterCounitIso : ofInserter T ⋙ toInserter T ≅ 𝟭 (Inserter T (𝟭
 @[simp]
 lemma inserterUnitIso_hom_app_f (A : Algebra T) :
     ((inserterUnitIso T).hom.app A).f = 𝟙 A.a :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterUnitIso_inv_app_f (A : Algebra T) :
     ((inserterUnitIso T).inv.app A).f = 𝟙 A.a :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterCounitIso_hom_app_hom (X : Inserter T (𝟭 C)) :
     ((inserterCounitIso T).hom.app X).hom = 𝟙 X.obj :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterCounitIso_inv_app_hom (X : Inserter T (𝟭 C)) :
     ((inserterCounitIso T).inv.app X).hom = 𝟙 X.obj :=
-  rfl
+  (rfl)
 
 /-- The category of algebras for `T` is equivalent to `Inserter T (𝟭 C)`. The two functors
 and the unit and counit are the explicit identity-on-carriers constructions above. -/
@@ -217,7 +215,6 @@ lemma toInserter_ofInserter_obj (X : Inserter (𝟭 C) T) :
 
 /-- The unit of the coalgebra/inserter equivalence. Every component is the identity on the
 underlying coalgebra and on its carrier. -/
-@[expose]
 def inserterUnitIso : 𝟭 (Coalgebra T) ≅ toInserter T ⋙ ofInserter T :=
   NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
     apply Hom.ext
@@ -226,7 +223,6 @@ def inserterUnitIso : 𝟭 (Coalgebra T) ≅ toInserter T ⋙ ofInserter T :=
 
 /-- The counit of the coalgebra/inserter equivalence. Every component is the identity on the
 underlying inserter object and on its carrier. -/
-@[expose]
 def inserterCounitIso : ofInserter T ⋙ toInserter T ≅ 𝟭 (Inserter (𝟭 C) T) :=
   NatIso.ofComponents (fun X ↦ Iso.refl X) fun {X Y} f ↦ by
     apply Inserter.hom_ext
@@ -236,22 +232,22 @@ def inserterCounitIso : ofInserter T ⋙ toInserter T ≅ 𝟭 (Inserter (𝟭 C
 @[simp]
 lemma inserterUnitIso_hom_app_f (X : Coalgebra T) :
     ((inserterUnitIso T).hom.app X).f = 𝟙 X.V :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterUnitIso_inv_app_f (X : Coalgebra T) :
     ((inserterUnitIso T).inv.app X).f = 𝟙 X.V :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterCounitIso_hom_app_hom (X : Inserter (𝟭 C) T) :
     ((inserterCounitIso T).hom.app X).hom = 𝟙 X.obj :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma inserterCounitIso_inv_app_hom (X : Inserter (𝟭 C) T) :
     ((inserterCounitIso T).inv.app X).hom = 𝟙 X.obj :=
-  rfl
+  (rfl)
 
 /-- The category of coalgebras for `T` is equivalent to `Inserter (𝟭 C) T`. The two functors and
 the unit and counit are the explicit identity-on-carriers constructions above. -/
