@@ -44,6 +44,8 @@ by filtering the coefficients. All series are `HasSum` statements, never `tsum`,
   a solution exactly when `y` is orthogonal to the kernel of `K*` and
   `∑ |⟪gᵢ, y⟫|² / σᵢ² < ∞`; and `TauCeti.IsSingularSystem.exists_hasSum_picard`: the Picard
   series `∑ σᵢ⁻¹ ⟪gᵢ, y⟫ eᵢ` then converges to the solution orthogonal to the kernel of `K`.
+* `ContinuousLinearMap.norm_eq_of_apply_eq_smul_of_adjoint_apply_eq`: the two vectors of a
+  singular pair `K e = σ g`, `K* g = σ e` with `σ ≠ 0` have the same norm.
 
 ## References
 
@@ -280,6 +282,20 @@ theorem exists_hasSum_picard (h : IsSingularSystem K σ e g) {y : Y} (hy : ∃ x
   h.exists_hasSum_picard_of_summable hy hsum
 
 end IsSingularSystem
+
+/-- The two vectors of a singular pair have the same norm: if `K e = σ g` and `K* g = σ e` with
+`σ ≠ 0`, then `‖g‖ = ‖e‖`. -/
+theorem _root_.ContinuousLinearMap.norm_eq_of_apply_eq_smul_of_adjoint_apply_eq {K : X →L[𝕜] Y}
+    {σ : 𝕜} (hσ : σ ≠ 0) {e : X} {g : Y} (he : K e = σ • g)
+    (hg : ContinuousLinearMap.adjoint K g = σ • e) : ‖g‖ = ‖e‖ := by
+  -- `σ ‖e‖² = ⟪e, K* g⟫ = ⟪K e, g⟫ = conj σ ‖g‖²`; take norms.
+  have h := congrArg norm (ContinuousLinearMap.adjoint_inner_right K e g)
+  rw [hg, he, inner_smul_right, inner_smul_left, inner_self_eq_norm_sq_to_K,
+    inner_self_eq_norm_sq_to_K, norm_mul, norm_mul, RCLike.norm_conj,
+    mul_right_inj' (norm_ne_zero_iff.2 hσ), ← RCLike.ofReal_pow, ← RCLike.ofReal_pow,
+    RCLike.norm_ofReal, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+    abs_of_nonneg (by positivity)] at h
+  exact ((sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h).symm
 
 /-- A Schmidt basis `b` of `K`, a Hilbert basis indexed by its own vectors whose images are
 pairwise orthogonal, gives a singular system of `K` indexed by the basis vectors `v` with
