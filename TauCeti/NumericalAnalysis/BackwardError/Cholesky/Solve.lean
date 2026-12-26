@@ -25,8 +25,8 @@ residual bound `|R̂ᵀ R̂ - A| ≤ γ_(n+1) |R̂ᵀ| |R̂|` with the bounds `�
 (`TauCeti.exists_backwardError_of_factors`).
 
 The right side involves the computed factor. Its size is controlled by the diagonal of `A`
-(`TauCeti.IsRoundedCholesky.one_sub_roundingGamma_mul_sum_sq_le`), which turns the entrywise bound
-into a normwise one in the spectral norm: for `(n + 1) u < 1/2`,
+(`TauCeti.IsRoundedCholeskyUpTo.one_sub_roundingGamma_mul_sum_sq_le`), which turns the entrywise
+bound into a normwise one in the spectral norm: for `(n + 1) u < 1/2`,
 `‖ΔA‖₂ ≤ (3 γ_(n+1) + γ_(n+1)²) n / (1 - γ_(n+1)) · ‖A‖₂`. No positive definiteness is assumed:
 it is the existence of the computed factor, with its positive square-root arguments, that carries
 the hypothesis.
@@ -121,9 +121,10 @@ theorem IsRoundedCholesky.exists_solve_norm_le (h : IsRoundedCholesky rnd u A R)
   simp only [Real.norm_eq_abs, sq_abs] at hF
   -- the columns of `R` are controlled by the diagonal of `A`, and `|aⱼⱼ| ≤ ‖A‖₂`
   have hcol : (1 - γ) * ∑ i, ∑ j, R i j ^ 2 ≤ n * ‖A‖ := by
+    obtain ⟨hT, hrun⟩ := isRoundedCholesky_iff.mp h
     rw [Finset.sum_comm, Finset.mul_sum]
     calc ∑ j, (1 - γ) * ∑ i, R i j ^ 2 ≤ ∑ _j : Fin n, ‖A‖ := Finset.sum_le_sum fun j _ ↦
-          (h.one_sub_roundingGamma_mul_sum_sq_le (by linarith) j).trans
+          (hrun.one_sub_roundingGamma_mul_sum_sq_le (by linarith) (fun _ hp ↦ hT hp) j.isLt).trans
             ((Real.le_norm_self _).trans (norm_apply_le_l2_opNorm A j j))
       _ = n * ‖A‖ := by simp
   calc ‖ΔA‖ ≤ (3 * γ + γ ^ 2) * ∑ i, ∑ j, R i j ^ 2 := (l2_opNorm_le_frobenius_norm ΔA).trans hF
