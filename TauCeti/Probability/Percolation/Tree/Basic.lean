@@ -118,8 +118,20 @@ theorem mem_rootCluster_of_prefix (hyx : y <+: x) (hx : x ∈ T.rootCluster ω) 
     y ∈ T.rootCluster ω :=
   ⟨hx.1.of_prefix hyx, fun z hzy hz ↦ hx.2 z (hzy.trans hyx) hz⟩
 
+/-- The open cluster only depends on the configuration at the non-root vertices of `T`. -/
+theorem rootCluster_congr (h : ∀ x, T.IsVertex x → x ≠ [] → (x ∈ ω ↔ x ∈ ω')) :
+    T.rootCluster ω = T.rootCluster ω' := by
+  ext x
+  exact and_congr_right fun hx ↦ forall_congr' fun y ↦ imp_congr_right fun hyx ↦
+    forall_congr' fun hy ↦ h y (hx.of_prefix hyx) hy
+
+/-- The open cluster ignores the configuration outside the non-root vertices of `T`. -/
+@[simp] theorem rootCluster_inter_setOf_isVertex :
+    T.rootCluster (ω ∩ {x | T.IsVertex x ∧ x ≠ []}) = T.rootCluster ω :=
+  rootCluster_congr fun _ hx hne ↦ by simp [hx, hne]
+
 /-- Opening more edges enlarges the open cluster. -/
-theorem rootCluster_mono (h : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster ω' :=
+@[gcongr] theorem rootCluster_mono (h : ω ⊆ ω') : T.rootCluster ω ⊆ T.rootCluster ω' :=
   fun _ hx ↦ ⟨hx.1, fun y hyx hy ↦ h (hx.2 y hyx hy)⟩
 
 /-- When every edge is closed, the open cluster is the root alone. -/
