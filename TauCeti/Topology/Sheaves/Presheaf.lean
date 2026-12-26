@@ -111,6 +111,7 @@ theorem exists_isCompatible_refinement_of_locally_eq
     have hxy : ∀ᶠ y in 𝓝 x, ∀ i j : I, y ∈ O x i j i.property j.property :=
       Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
         (O x i j i.property j.property).isOpen.eventually_mem (hx x i j i.property j.property)
+    -- Unfold `N` and filter membership to expose the eventual predicate proved by `hxy`.
     change ∀ᶠ y in 𝓝 x, ∀ i (a : x ∈ v i) j (b : x ∈ v j), y ∈ O x i j a b
     exact hxy.mono fun _ hy i a j b ↦ hy ⟨i, a⟩ ⟨j, b⟩
   obtain ⟨W, r, hw, hm⟩ := PointOpenCover.exists_refinement_mem_closure_of_mem_of_mem V hc hf hN
