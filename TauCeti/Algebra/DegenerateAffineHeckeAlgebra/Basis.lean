@@ -46,6 +46,8 @@ multiplies the coefficients by `X r`, and `s i` acts by
 * J. Brundan and A. Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov-Lauda algebras*,
   Section 3.1, for the basis theorem.
 * R. Rouquier, *2-Kac-Moody algebras*, arXiv:0812.5023, Section 3.1.2.
+* The organization of `polynomialBasis`, `basis` and the freeness and finiteness instances follows
+  `TauCeti.Algebra.NilHecke.Basis`.
 -/
 
 public section
@@ -144,9 +146,11 @@ private theorem representation_relations :
       (transposition_mul_self j) (transposition_mul_self i) (transposition_braid (.inr h))
     simp only [strand_eq_strandSucc_of_succ h]
     exact this.symm
-  distant {i j} h := swapDemazure_commute _ _ (by simp [Fin.ext_iff]; omega)
-    (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega) (by simp [Fin.ext_iff]; omega)
-    (transposition_mul_transposition_comm (.inl h))
+  distant {i j} h := by
+    have hnd := nodup_strand_strandSucc_strand_strandSucc (.inl h)
+    simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, not_or, or_false] at hnd
+    obtain ⟨⟨-, h₁, h₂⟩, ⟨h₃, h₄⟩, -⟩ := hnd
+    exact swapDemazure_commute _ _ h₄ h₃ h₂ h₁ (transposition_mul_transposition_comm (.inl h))
   s_x_distant {i r} h₀ h₁ := by
     refine Finsupp.lhom_ext fun w g ↦ ?_
     simp [swapDemazure_single, demazure_X_mul_of_ne _ h₁ h₀, Equiv.swap_apply_of_ne_of_ne h₁ h₀]
@@ -280,9 +284,18 @@ def basis : Module.Basis ((Fin n →₀ ℕ) × Equiv.Perm (Fin n)) k (Degenerat
 variable {k n}
 
 /-- A PBW basis vector is a monomial in the generators `x r` times a permutation. -/
+@[simp]
 theorem basis_apply (a : Fin n →₀ ℕ) (w : Equiv.Perm (Fin n)) :
     basis k n (a, w) = polynomialMap k n (monomial a 1) * ofPerm k n w := by
   simp [basis, polynomial_smul_def]
+
+/-- The PBW coordinate at `(a, w)` is the coefficient at `a` of the coordinate at `w` over the
+polynomial ring. With `polynomialBasis_repr`, this reads PBW coordinates off the action on
+`1 ⊗ 1`. -/
+theorem basis_repr (z : DegenerateAffineHeckeAlgebra k n) (a : Fin n →₀ ℕ)
+    (w : Equiv.Perm (Fin n)) :
+    (basis k n).repr z (a, w) = ((polynomialBasis k n).repr z w).coeff a :=
+  Module.Basis.smulTower_repr_mk _ _ z a w
 
 /-- In terms of the generators, the PBW basis vector at the exponent vector `a` and the permutation
 spelled by a word `ω`, reduced or not, is `x₀^(a 0) ⋯ x_(n-1)^(a (n-1)) * s_(ω₁) ⋯ s_(ωₘ)`. -/

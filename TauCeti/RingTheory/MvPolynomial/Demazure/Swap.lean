@@ -36,11 +36,6 @@ open MvPolynomial
 
 variable {σ R : Type*} [CommRing R] [DecidableEq σ] {i j k : σ}
 
-/-- Renaming along a transposition subtracts a multiple of the divided difference. -/
-theorem rename_swap_eq_sub (h : i ≠ j) (f : MvPolynomial σ R) :
-    rename (Equiv.swap i j) f = f - (X i - X j) * demazure R h f := by
-  rw [X_sub_X_mul_demazure, sub_sub_cancel]
-
 /-- Two successive transpositions carry the divided difference of the first pair to that of the
 second pair. -/
 theorem rename_swap_rename_swap_demazure (hij : i ≠ j) (hjk : j ≠ k) (hik : i ≠ k)

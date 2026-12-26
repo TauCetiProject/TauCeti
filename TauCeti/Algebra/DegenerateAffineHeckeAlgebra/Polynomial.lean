@@ -41,6 +41,9 @@ In particular symmetric polynomials are central.
 * R. Rouquier, *2-Kac-Moody algebras*, arXiv:0812.5023, Section 3.1.2.
 * J. Brundan and A. Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov-Lauda algebras*,
   Section 3.1.
+* The polynomial map, the polynomial-module structure, the cross relation and the centrality
+  theorem follow the corresponding results for `TauCeti.NilHeckeAlgebra`, in
+  `TauCeti.Algebra.NilHecke.Polynomial.Basic` and `TauCeti.Algebra.NilHecke.Scalars`.
 -/
 
 public section
@@ -68,9 +71,7 @@ theorem polynomialMap_X (r : Fin n) : polynomialMap k n (X r) = x r :=
 of the index. -/
 theorem polynomialMap_monomial (a : Fin n →₀ ℕ) (c : k) :
     polynomialMap k n (monomial a c) = c • (List.ofFn fun r ↦ x r ^ a r).prod := by
-  conv_lhs => rw [← aeval_X_left_apply (monomial a c), ← orderedProdEval_eq_aeval,
-    AlgHom.map_orderedProdEval, orderedProdEval_monomial]
-  simp
+  rw [polynomialMap, ← orderedProdEval_eq_aevalOfCommute, orderedProdEval_monomial]
 
 variable {k n}
 
@@ -135,12 +136,13 @@ theorem polynomialMap_mem_center {f : MvPolynomial (Fin n) k} (hf : f.IsSymmetri
     polynomialMap k n f ∈ Subalgebra.center k (DegenerateAffineHeckeAlgebra k n) := by
   rw [Subalgebra.mem_center_iff]
   intro z
-  induction z using induction_on with
-  | algebraMap a => exact Algebra.commutes a _
-  | s i => exact (commute_s_polynomialMap i (hf _)).eq
-  | x r => rw [← polynomialMap_X, ← map_mul, ← map_mul, mul_comm]
-  | add a b ha hb => rw [add_mul, mul_add, ha, hb]
-  | mul a b ha hb => rw [mul_assoc, hb, ← mul_assoc, ha, mul_assoc]
+  have hz : z ∈ Algebra.adjoin k (Set.range (s (k := k) (n := n)) ∪ Set.range x) := by
+    rw [adjoin_range_s_union_range_x]
+    exact Algebra.mem_top
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute hz ?_).symm.eq
+  rintro _ (⟨i, rfl⟩ | ⟨r, rfl⟩)
+  · exact (commute_s_polynomialMap i (hf _)).symm
+  · simpa using (Commute.all f (X r)).map (polynomialMap k n)
 
 end PolynomialMap
 

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+
 /-!
 # The degenerate affine Hecke algebra
 
@@ -40,6 +42,8 @@ Here the indices `i` and `i + 1` of `Fin n` attached to `i : Fin (n - 1)` are
 * J. Brundan and A. Kleshchev, *Blocks of cyclotomic Hecke algebras and Khovanov-Lauda algebras*,
   Section 3.1, for the presentation.
 * R. Rouquier, *2-Kac-Moody algebras*, arXiv:0812.5023, Section 3.1.2.
+* The quotient construction and the universal-property API are adapted from
+  `TauCeti.NilHeckeAlgebra`, in `TauCeti.Algebra.NilHecke.Basic`.
 -/
 
 public section
@@ -62,7 +66,8 @@ inductive Generator (n : ℕ)
 variable (k : Type*) [CommRing k] (n : ℕ)
 
 /-- The defining relations of the degenerate affine Hecke algebra: the `x r` commute, the `s i`
-satisfy the Coxeter relations of the symmetric group, and `s i * x (i + 1) = x i * s i + 1`. -/
+satisfy the Coxeter relations of the symmetric group, `s i` commutes with `x r` for `r` other than
+`i` and `i + 1`, and `s i * x (i + 1) = x i * s i + 1`. -/
 inductive Rel : FreeAlgebra k (Generator n) → FreeAlgebra k (Generator n) → Prop
   | x_comm (r t : Fin n) :
       Rel (FreeAlgebra.ι k (.x r) * FreeAlgebra.ι k (.x t))
@@ -84,7 +89,8 @@ inductive Rel : FreeAlgebra k (Generator n) → FreeAlgebra k (Generator n) → 
 end DegenerateAffineHeckeAlgebra
 
 /-- The degenerate affine Hecke algebra of `GL_n` over a commutative ring `k`, presented by
-commuting generators `x r` and Coxeter generators `s i` with `s i * x (i + 1) = x i * s i + 1`. -/
+commuting generators `x r` and Coxeter generators `s i`, with `s i * x (i + 1) = x i * s i + 1` and
+`s i` commuting with every other `x r`. -/
 def DegenerateAffineHeckeAlgebra (k : Type*) [CommRing k] (n : ℕ) : Type _ :=
   RingQuot (DegenerateAffineHeckeAlgebra.Rel k n)
 
@@ -263,16 +269,16 @@ end UniversalProperty
 /-- The generators `s i` and `x r` generate the degenerate affine Hecke algebra. -/
 theorem adjoin_range_s_union_range_x :
     Algebra.adjoin k (Set.range (s (k := k) (n := n)) ∪ Set.range x) = ⊤ := by
-  refine top_unique fun z _ ↦ ?_
-  obtain ⟨a, rfl⟩ := mkAlgHom_surjective z
-  induction a using FreeAlgebra.induction with
-  | grade0 a => simpa only [AlgHom.commutes] using Subalgebra.algebraMap_mem _ a
-  | grade1 g =>
-    cases g with
-    | s i => exact Algebra.subset_adjoin (.inl ⟨i, rfl⟩)
-    | x r => exact Algebra.subset_adjoin (.inr ⟨r, rfl⟩)
-  | mul a b ha hb => simpa only [map_mul] using mul_mem (ha trivial) (hb trivial)
-  | add a b ha hb => simpa only [map_add] using add_mem (ha trivial) (hb trivial)
+  have himage : mkAlgHom '' Set.range (FreeAlgebra.ι k) =
+      Set.range (s (k := k) (n := n)) ∪ Set.range x := by
+    ext z
+    constructor
+    · rintro ⟨_, ⟨i | r, rfl⟩, rfl⟩
+      exacts [.inl ⟨i, rfl⟩, .inr ⟨r, rfl⟩]
+    · rintro (⟨i, rfl⟩ | ⟨r, rfl⟩)
+      exacts [⟨_, ⟨.s i, rfl⟩, mkAlgHom_ι_s i⟩, ⟨_, ⟨.x r, rfl⟩, mkAlgHom_ι_x r⟩]
+  rw [← himage, Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
+  exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
 
 /-- Induction on the degenerate affine Hecke algebra: a property that holds for scalars and for the
 generators, and is preserved by sums and products, holds everywhere. -/
