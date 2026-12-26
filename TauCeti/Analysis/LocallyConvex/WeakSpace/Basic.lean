@@ -74,9 +74,15 @@ theorem closure_eq_of_forall_continuous_iff {𝕜 E : Type*} [RCLike 𝕜] [AddC
   obtain ⟨_, _, _⟩ := loc t₁
   obtain ⟨_, _, _⟩ := loc t₂
   have himage (u : Set E) : LinearEquiv.refl 𝕜 E '' u = u := by ext; simp
-  simpa only [himage] using @LinearEquiv.image_closure_of_convex 𝕜 E E _ _ _ _ _ _ _ _ _ t₁ _ _ _ t₂
-    _ _ _ s hs (LinearEquiv.refl 𝕜 E) (fun f ↦ (h _).2 f.continuous)
-    fun f ↦ (h _).1 (@map_continuous _ _ _ t₁ _ _ _ f)
+  -- `-synthAssignedInstances`: the topologies come from the goal, not from instance search.
+  have key : LinearEquiv.refl 𝕜 E '' closure[t₁] s = closure[t₂] (LinearEquiv.refl 𝕜 E '' s) := by
+    apply -synthAssignedInstances LinearEquiv.image_closure_of_convex
+    · exact hs
+    · rintro ⟨f, hf⟩
+      exact (h f).2 hf
+    · rintro ⟨f, hf⟩
+      exact (h f).1 hf
+  simpa only [himage] using key
 
 /-- Two locally convex topologies on `E` with the same continuous linear functionals have the same
 closed convex sets. -/

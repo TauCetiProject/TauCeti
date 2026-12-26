@@ -245,8 +245,12 @@ theorem mackeyTopology_le [t : TopologicalSpace E] [PolynormableSpace 𝕜 E] [B
     rw [flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace]
     exact closedAbsConvexHull_min (insert_subset (mem_of_mem_nhds hU) subset_rfl) hUa hUc
   -- The identity is continuous, since it is a group homomorphism continuous at zero.
-  exact continuous_id_iff_le.1 <| @continuous_of_tendsto_nhds_zero E (mackeyTopology B) _
-    (isTopologicalAddGroup_mackeyTopology B) E _ _ t _ _ _ (AddMonoidHom.id E) hnhds
+  -- `-synthAssignedInstances`: the topologies come from the goal, not from instance search.
+  have := isTopologicalAddGroup_mackeyTopology B
+  rw [← continuous_id_iff_le, ← AddMonoidHom.coe_id]
+  apply -synthAssignedInstances continuous_of_tendsto_nhds_zero
+  rw [AddMonoidHom.coe_id]
+  exact tendsto_id'.2 hnhds
 
 variable {B} in
 /-- A topology between `τ(E, F)` and `σ(E, F)` is compatible with the pairing. This half of the
@@ -254,8 +258,8 @@ Mackey–Arens theorem does not need the topology to be locally convex. -/
 theorem isCompatibleDual_of_mem_Icc_mackeyTopology {t : TopologicalSpace E}
     (ht : t ∈ Icc (mackeyTopology B) (weakTopology B)) : B.IsCompatibleDual := by
   refine isCompatibleDual_iff_forall_continuous_iff.2 fun f ↦ ⟨fun hf ↦ ?_, ?_⟩
-  · exact (@isCompatibleDual_iff_forall_continuous_iff 𝕜 E F _ _ _ _ _ _ (mackeyTopology B) _ _
-      B).1 (isCompatibleDual_mackeyTopology B) f |>.1 (continuous_le_dom ht.1 hf)
+  · exact ((isCompatibleDual_iff_forall_continuous_iff (t := mackeyTopology B)).1
+      (isCompatibleDual_mackeyTopology B) f).1 (continuous_le_dom ht.1 hf)
   · rintro ⟨y, rfl⟩
     exact (le_weakTopology_iff B).1 ht.2 y
 

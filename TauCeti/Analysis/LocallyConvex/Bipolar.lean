@@ -215,7 +215,10 @@ theorem exists_mem_flip_eq_of_isCompact [TopologicalSpace F] (B : E →ₗ[𝕜]
     closedAbsConvexHull_min (insert_subset (hKa'.1.zero_mem (hKn.image _)) subset_rfl) hKa'
       (hK.image hcont).isClosed
   -- By the bipolar theorem for `P`, the image contains `f`.
-  refine hK' ((IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero P _).subset
-    fun x hx ↦ hf x fun y hy ↦ hx _ (mem_image_of_mem _ hy))
+  have hmem : f ∈ P.flip.polar (P.polar (B.flip '' K)) := by
+    simp only [polar_mem_iff, forall_mem_image, flip_apply, P, id_apply] at hf ⊢
+    exact hf
+  rw [IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero] at hmem
+  exact (mem_image _ _ _).1 (hK' hmem)
 
 end LinearMap

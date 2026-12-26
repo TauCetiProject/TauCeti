@@ -26,7 +26,7 @@ public section
 namespace LinearMap
 
 variable {𝕜 E F : Type*} [CommSemiring 𝕜] [TopologicalSpace 𝕜] [ContinuousAdd 𝕜]
-  [ContinuousConstSMul 𝕜 𝕜] [AddCommMonoid E] [Module 𝕜 E] [TopologicalSpace E]
+  [ContinuousConstSMul 𝕜 𝕜] [AddCommMonoid E] [Module 𝕜 E] [t : TopologicalSpace E]
   [AddCommMonoid F] [Module 𝕜 F]
 
 /-- A topology on `E` is compatible with the pairing `B` if and only if the continuous linear
