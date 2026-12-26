@@ -54,7 +54,11 @@ This file proves:
   (`MeasureTheory.Measure.ae_upperDensity_eq_zero_of_measure_eq_zero`). Applied to
   `μ = θ μHE[k]⌞Γ` and the complement of `Γ`, the last statement says that such a measure, when it
   is outer regular (for instance, when it is locally finite on a Euclidean space), has upper
-  density zero at `μHE[k]`-almost every point off its carrier.
+  density zero at `μHE[k]`-almost every point off its carrier;
+* for a `k`-dimensional subspace `T`, the measure `μHE[k]⌞T` has density ratio `1` about every
+  point of `T` at every positive radius
+  (`Submodule.densityRatio_euclideanHausdorffMeasure_restrict`), and gives every ball of radius
+  `R` mass at most `ω_k Rᵏ` (`Submodule.euclideanHausdorffMeasure_restrict_ball_le`).
 
 ## References
 
@@ -603,3 +607,48 @@ theorem ae_upperDensity_eq_zero_of_measure_eq_zero (μ : Measure X) [μ.OuterReg
 end Hausdorff
 
 end MeasureTheory.Measure
+
+/-! ### Subspaces -/
+
+namespace Submodule
+
+open MeasureTheory MeasureTheory.Measure TauCeti Module
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` gives every ball of radius `R` about a
+point of `T` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every positive
+radius. -/
+theorem densityRatio_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) {x : E} (hx : x ∈ T)
+    {R : ℝ} (hR : 0 < R) :
+    (μHE[finrank ℝ T].restrict (T : Set E)).densityRatio (finrank ℝ T) x R = 1 := by
+  refine densityRatio_eq_of_measure_ball_eq hR ?_
+  rw [T.euclideanHausdorffMeasure_restrict_apply_ball hx, volume_ball_eq_unitBallVolume_mul _ hR,
+    finrank_euclideanSpace_fin, one_mul]
+
+/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` satisfies the bound
+`μHE[k]⌞T (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x` of the space, with equality
+about the points of `T` for `R > 0`: the ball about `x` meets `T` inside the ball of the same radius
+about the orthogonal projection of `x` to `T`. -/
+theorem euclideanHausdorffMeasure_restrict_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
+    μHE[finrank ℝ T].restrict (T : Set E) (ball x R) ≤
+      unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T := by
+  rcases le_or_gt R 0 with hR | hR
+  · simp [ball_eq_empty.2 hR]
+  have hsub : ball x R ∩ T ⊆ ball (T.starProjection x) R ∩ T := fun t ⟨htx, ht⟩ ↦ by
+    refine ⟨?_, ht⟩
+    rw [mem_ball, dist_eq_norm, ← T.starProjection_eq_self_iff.2 ht, ← map_sub]
+    exact (T.norm_starProjection_apply_le _).trans_lt (dist_eq_norm t x ▸ htx)
+  calc μHE[finrank ℝ T].restrict (T : Set E) (ball x R)
+      ≤ μHE[finrank ℝ T].restrict (T : Set E) (ball (T.starProjection x) R) := by
+        rw [Measure.restrict_apply measurableSet_ball, Measure.restrict_apply measurableSet_ball]
+        exact measure_mono hsub
+    _ = (μHE[finrank ℝ T].restrict (T : Set E)).densityRatio (finrank ℝ T) (T.starProjection x) R *
+          (unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T) :=
+        (densityRatio_mul_unitBallVolume_mul_pow _ _ _ _).symm
+    _ = _ := by
+        rw [T.densityRatio_euclideanHausdorffMeasure_restrict (T.starProjection_apply_mem x) hR,
+          one_mul]
+
+end Submodule

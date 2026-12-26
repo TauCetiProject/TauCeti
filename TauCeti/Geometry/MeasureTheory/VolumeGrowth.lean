@@ -113,6 +113,23 @@ theorem HasDensityAtTop.upperDensityAtTop_eq (h : μ.HasDensityAtTop k x θ) :
     μ.upperDensityAtTop k x = θ :=
   h.limsup_eq
 
+/-- Densities at infinity add. -/
+theorem HasDensityAtTop.add_measure (hμ : μ.HasDensityAtTop k x θ)
+    (hν : ν.HasDensityAtTop k x θ') : (μ + ν).HasDensityAtTop k x (θ + θ') := by
+  rw [hasDensityAtTop_iff, funext (densityRatio_add_measure μ ν k x)]
+  exact Tendsto.add hμ hν
+
+/-- Densities at infinity scale with the measure. The case `c = ∞`, `θ = 0` is excluded: `∞` times
+a positive density ratio is `∞`. -/
+theorem HasDensityAtTop.smul_measure (h : μ.HasDensityAtTop k x θ) {c : ℝ≥0∞}
+    (hc : θ ≠ 0 ∨ c ≠ ∞) : (c • μ).HasDensityAtTop k x (c * θ) := by
+  rw [hasDensityAtTop_iff, funext (densityRatio_smul_measure c μ k x)]
+  exact ENNReal.Tendsto.const_mul h hc
+
+theorem hasDensityAtTop_zero (k : ℕ) (x : X) : (0 : Measure X).HasDensityAtTop k x 0 := by
+  rw [hasDensityAtTop_iff, funext (densityRatio_zero k x)]
+  exact tendsto_const_nhds
+
 @[gcongr]
 theorem upperDensityAtTop_mono (h : μ ≤ ν) (k : ℕ) (x : X) :
     μ.upperDensityAtTop k x ≤ ν.upperDensityAtTop k x :=
@@ -401,16 +418,6 @@ open MeasureTheory MeasureTheory.Measure TauCeti Module
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` gives every ball of radius `R` about a
-point of `T` the mass `ω_k Rᵏ`: its density ratios about such a point are `1` at every positive
-radius. -/
-theorem densityRatio_euclideanHausdorffMeasure_restrict (T : Submodule ℝ E) {x : E} (hx : x ∈ T)
-    {R : ℝ} (hR : 0 < R) :
-    (μHE[finrank ℝ T].restrict (T : Set E)).densityRatio (finrank ℝ T) x R = 1 := by
-  refine densityRatio_eq_of_measure_ball_eq hR ?_
-  rw [T.euclideanHausdorffMeasure_restrict_apply_ball hx, volume_ball_eq_unitBallVolume_mul _ hR,
-    finrank_euclideanSpace_fin, one_mul]
-
 /-- **A subspace has density `1` at infinity about every point**: for a `k`-dimensional subspace
 `T`, the measure `μHE[k]⌞T` has `Θ^k(μHE[k]⌞T, ∞) = 1`, also about points at positive distance from
 `T`, about which its density ratios are not constant. -/
@@ -425,29 +432,5 @@ theorem hasEuclideanVolumeGrowth_euclideanHausdorffMeasure_restrict (T : Submodu
     (μHE[finrank ℝ T].restrict (T : Set E)).HasEuclideanVolumeGrowth (finrank ℝ T) :=
   (T.hasDensityAtTop_euclideanHausdorffMeasure_restrict 0).hasEuclideanVolumeGrowth
     ENNReal.one_ne_top
-
-/-- The measure `μHE[k]⌞T` of a `k`-dimensional subspace `T` satisfies the bound
-`μHE[k]⌞T (B_R(x)) ≤ ω_k Rᵏ` for every radius `R` and every point `x` of the space, with equality
-about the points of `T` for `R > 0`: the ball about `x` meets `T` inside the ball of the same radius
-about the orthogonal projection of `x` to `T`. -/
-theorem euclideanHausdorffMeasure_restrict_ball_le (T : Submodule ℝ E) (x : E) (R : ℝ) :
-    μHE[finrank ℝ T].restrict (T : Set E) (ball x R) ≤
-      unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T := by
-  rcases le_or_gt R 0 with hR | hR
-  · simp [ball_eq_empty.2 hR]
-  have hsub : ball x R ∩ T ⊆ ball (T.starProjection x) R ∩ T := fun t ⟨htx, ht⟩ ↦ by
-    refine ⟨?_, ht⟩
-    rw [mem_ball, dist_eq_norm, ← T.starProjection_eq_self_iff.2 ht, ← map_sub]
-    exact (T.norm_starProjection_apply_le _).trans_lt (dist_eq_norm t x ▸ htx)
-  calc μHE[finrank ℝ T].restrict (T : Set E) (ball x R)
-      ≤ μHE[finrank ℝ T].restrict (T : Set E) (ball (T.starProjection x) R) := by
-        rw [Measure.restrict_apply measurableSet_ball, Measure.restrict_apply measurableSet_ball]
-        exact measure_mono hsub
-    _ = (μHE[finrank ℝ T].restrict (T : Set E)).densityRatio (finrank ℝ T) (T.starProjection x) R *
-          (unitBallVolume (finrank ℝ T) * ENNReal.ofReal R ^ finrank ℝ T) :=
-        (densityRatio_mul_unitBallVolume_mul_pow _ _ _ _).symm
-    _ = _ := by
-        rw [T.densityRatio_euclideanHausdorffMeasure_restrict (T.starProjection_apply_mem x) hR,
-          one_mul]
 
 end Submodule

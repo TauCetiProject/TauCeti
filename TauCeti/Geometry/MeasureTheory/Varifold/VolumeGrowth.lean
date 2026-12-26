@@ -23,11 +23,9 @@ infinity exists and bounds the masses of all balls.
 
 * `Euclidean.hasEuclideanVolumeGrowth_weight_blowUp_iff`: the dilations `V_{x,r}` of a varifold
   have Euclidean volume growth exactly when `V` has, since `‖V_{x,r}‖ = ‖V‖_{x,r}`.
-* `Euclidean.IsStationary.monotone_densityRatio`: if `V` is stationary in `E`, the mass ratio
-  `R ↦ ‖V‖(B_R(x₀)) / (ω_k Rᵏ)` is non-decreasing on all of `ℝ`, by the monotonicity formula with
-  arbitrarily large balls.
-* `Euclidean.IsStationary.hasDensityAtTop`: hence the density at infinity `Θ^k(‖V‖, ∞)` exists in
-  `[0, ∞]` (and is the same about every point,
+* `Euclidean.IsStationary.hasDensityAtTop_upperDensityAtTop`: if `V` is stationary in `E`, its mass
+  ratios are non-decreasing in the radius (`Euclidean.IsStationary.monotone_densityRatio`), so the
+  density at infinity `Θ^k(‖V‖, ∞)` exists in `[0, ∞]` (and is the same about every point,
   `MeasureTheory.Measure.hasDensityAtTop_iff_hasDensityAtTop`).
 * `Euclidean.IsStationary.upperDensity_le_upperDensityAtTop`: `Θ^k(‖V‖, x₀) ≤ Θ^k(‖V‖, ∞)`.
 * `Euclidean.IsStationary.weight_ball_le`: `‖V‖(B_R(x₀)) ≤ Θ^k(‖V‖, ∞) ω_k Rᵏ` for every `R`.
@@ -59,17 +57,6 @@ theorem hasEuclideanVolumeGrowth_weight_blowUp_iff {W : Opens E}
 
 variable {V : Measure ((⊤ : Opens E) × grassmannian ℝ E k)} [IsFiniteMeasureOnCompacts V]
 
-/-- **Monotonicity of the mass ratio in the large.** If `V` is stationary in all of `E`, the mass
-ratio `R ↦ ‖V‖(B_R(x)) / (ω_k Rᵏ)` is non-decreasing (it vanishes for `R ≤ 0`). -/
-theorem IsStationary.monotone_densityRatio (hV : IsStationary V) (x : E) :
-    Monotone ((weight V).densityRatio k x) := by
-  intro a b hab
-  rcases le_or_gt a 0 with ha | ha
-  · rw [Measure.densityRatio_of_nonpos _ k x ha]
-    exact zero_le
-  exact hV.monotoneOn_densityRatio (ρ₀ := b + 1) (fun _ _ ↦ trivial)
-    ⟨ha, by linarith⟩ ⟨ha.trans_le hab, by linarith⟩ hab
-
 /-- If `V` is stationary in all of `E`, its upper density at infinity about `x` is the supremum of
 its mass ratios about `x`. -/
 theorem IsStationary.upperDensityAtTop_eq_iSup (hV : IsStationary V) (x : E) :
@@ -79,7 +66,7 @@ theorem IsStationary.upperDensityAtTop_eq_iSup (hV : IsStationary V) (x : E) :
 
 /-- **The density at infinity of a stationary varifold exists**, in `[0, ∞]`: if `V` is stationary
 in all of `E`, the mass ratios `‖V‖(B_R(x)) / (ω_k Rᵏ)` converge as `R → ∞`. -/
-theorem IsStationary.hasDensityAtTop (hV : IsStationary V) (x : E) :
+theorem IsStationary.hasDensityAtTop_upperDensityAtTop (hV : IsStationary V) (x : E) :
     (weight V).HasDensityAtTop k x ((weight V).upperDensityAtTop k x) := by
   rw [hV.upperDensityAtTop_eq_iSup x, Measure.hasDensityAtTop_iff]
   exact tendsto_atTop_iSup (hV.monotone_densityRatio x)
