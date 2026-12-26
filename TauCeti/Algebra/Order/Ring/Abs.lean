@@ -42,12 +42,28 @@ since it is its diagonal part plus `b` times the swap of the two coordinates. Fo
 `(a |a| + b |b|)² ≤ (a + b)² (|a| + |b|)²` (`TauCeti.sq_mul_abs_add_mul_abs_le`). Also in a
 commutative ring, a comparison bound `|x - y| ≤ δ (|a| + |b|) E` with `δ ≥ 0` survives scaling `x`,
 `y`, `a` and `b` by `c ≥ 0` and enlarging `E` (`TauCeti.abs_mul_sub_mul_le_of_abs_sub_le`).
-Everything else is stated for any linearly ordered ring, commutative or not.
+The product of two perturbed factors has an error bound from the two factor bounds and
+the two shift bounds (`TauCeti.abs_add_mul_add_sub_mul_le_of_abs_le`).
+The remaining inequalities hold for any linearly ordered ring, commutative or not.
 -/
 
 public section
 
 namespace TauCeti
+
+/-- Separate bounds on two factors and their shifts give a bound on the product error. -/
+theorem abs_add_mul_add_sub_mul_le_of_abs_le {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedRing R] {x y s t X Y S T : R}
+    (hx : |x| ≤ X) (hy : |y| ≤ Y) (hs : |s| ≤ S) (ht : |t| ≤ T) :
+    |(x + s) * (y + t) - x * y| ≤ (X + S) * T + S * Y := by
+  have hxs : |x + s| ≤ X + S := (abs_add_le _ _).trans (add_le_add hx hs)
+  calc
+    _ = |(x + s) * t + s * y| := by congr 1; noncomm_ring
+    _ ≤ |(x + s) * t| + |s * y| := abs_add_le _ _
+    _ ≤ _ := by
+      rw [abs_mul, abs_mul]
+      exact add_le_add (mul_le_mul hxs ht (abs_nonneg _) ((abs_nonneg _).trans hxs))
+        (mul_le_mul hs hy (abs_nonneg _) ((abs_nonneg _).trans hs))
 
 /-- Every element of a linearly ordered ring has a sign whose product with it is its
 absolute value, including at zero. -/

@@ -35,6 +35,8 @@ It maps each weight space `U_β` onto `U_(sᵢβ)`.
 * `braidOperator_symm_apply`: `Tᵢ⁻¹` is `Tᵢ` conjugated by the anti-involution `reverse`;
   `braidOperator_symm_e_self`, `braidOperator_symm_f_self`, `braidOperator_symm_k`,
   `braidOperator_symm_e_of_ne`, `braidOperator_symm_f_of_ne`: its values on the generators.
+* `list_prod_map_reverse_braidOperator_symm_apply`: the inverse of a word in the `Tᵢ` is the
+  reversed word conjugated by `reverse`.
 * `map_braidOperator_gradedPiece`: `Tᵢ(U_β) = U_(sᵢβ)`, for the simple reflection
   `CartanDatum.rootLatticeReflection` of the root lattice.
 * `list_prod_map_braidOperator_mem_gradedPiece`: a word in the `Tᵢ` maps `U_β` into the weight space
@@ -270,6 +272,25 @@ theorem braidOperator_symm_f_of_ne {i j : ι} (hij : i ≠ j) :
   refine sum_congr rfl fun r _ => ?_
   rw [quantumDividedPower_inv, quantumDividedPower_inv, inv_zpow',
     cartan_add_toNat_neg_cartan_sub_one hij, mul_neg_one, neg_neg, zpow_natCast]
+
+/-- The inverse of a word in the braid operators is the reversed word, up to the anti-involution
+`reverse`, which fixes the `Eₖ` and `Fₖ`. -/
+theorem list_prod_map_reverse_braidOperator_symm_apply (w : List ι)
+    (u : QuantizedEnvelopingAlgebra D q) :
+    (w.reverse.map (braidOperator hgen)).prod.symm u =
+      reverse D q ((w.map (braidOperator hgen)).prod (reverse D q u)) := by
+  rw [AlgEquiv.symm_apply_eq]
+  induction w generalizing u with
+  | nil => simp
+  | cons i w ih =>
+    have h (x : QuantizedEnvelopingAlgebra D q) :
+        braidOperator hgen i (reverse D q (braidOperator hgen i x)) = reverse D q x := by
+      have h := braidOperator_symm_apply hgen i (reverse D q x)
+      rw [reverse_reverse] at h
+      rw [← h, AlgEquiv.apply_symm_apply]
+    simp only [List.reverse_cons, List.map_append, List.prod_append, List.map_cons, List.map_nil,
+      List.prod_nil, mul_one, List.prod_cons, AlgEquiv.mul_apply, h]
+    exact ih u
 
 /-- `Tᵢ` maps the weight space `U_β` into `U_(sᵢβ)`. -/
 theorem braidOperator_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}

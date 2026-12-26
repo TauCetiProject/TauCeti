@@ -92,11 +92,6 @@ theorem smul_frobeniusAddAut_zpow (g : G) (n : ℤ) (x : D) :
     AddEquiv.ext fun x ↦ M.smul_frobenius g x
   exact DFunLike.congr_fun (h.zsmul_right n).eq x
 
-/-- The powers of `σ` fix the elements that `σ` fixes. -/
-private theorem zpow_apply_eq_self {b : L} (hb : σ b = b) (n : ℤ) : (σ ^ n) b = b :=
-  (Subgroup.zpowers_le (H := MulAction.stabilizer (L ≃ₐ[F] L) b)).2
-    (MulAction.mem_stabilizer_iff.2 hb) ⟨n, rfl⟩
-
 /-- If `σ` fixes `c`, then `N φ ^ n = c ^ n φ ^ n N`. -/
 theorem monodromy_frobeniusAddAut_zpow (hc : σ c = c) (hc0 : c ≠ 0) (n : ℤ) (x : D) :
     M.monodromy ((n • M.frobeniusAddAut) x) =
@@ -116,12 +111,13 @@ theorem monodromy_frobeniusAddAut_zpow (hc : σ c = c) (hc0 : c ≠ 0) (n : ℤ)
       M.monodromy_frobenius, frobeniusAddAut_zpow_smul, frobeniusAddAut_apply, smul_smul,
       zpow_add_one₀ hc0]
     congr 2
-    exact zpow_apply_eq_self hc _
+    exact MulAction.mem_fixedBy_zpow (α := L) (g := σ) hc _
   | pred n ih =>
     rw [sub_one_zsmul, AddAut.add_apply, AddAut.add_apply, ih, h, frobeniusAddAut_zpow_smul,
       smul_smul, zpow_sub_one₀ hc0]
     congr 2
-    exact zpow_apply_eq_self (by rw [map_inv₀, hc]) _
+    exact MulAction.mem_fixedBy_zpow (α := L) (g := σ) (a := c⁻¹)
+      (by rw [MulAction.mem_fixedBy, AlgEquiv.smul_def, map_inv₀, hc]) _
 
 /-- A morphism of `(φ, N, G)`-modules commutes with the powers of the Frobenii. -/
 theorem map_frobeniusAddAut_zpow [SMulCommClass G F L] [Module F D'] [IsScalarTower F L D']
