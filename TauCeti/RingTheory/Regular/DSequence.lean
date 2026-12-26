@@ -298,13 +298,13 @@ private theorem IsDSequence.inf_pow_smul_top_le_step {rs : List R} (h : IsDSeque
 
 /-- **The Goto–Yamagishi intersection identity.** For a d-sequence `rs` with ideal `J`, every `i`
 and `n ≥ 1`, `(rs.take i) M ∩ Jⁿ M = (rs.take i) J^{n-1} M`. For `i ≥ length rs` this is
-`J M ∩ Jⁿ M = Jⁿ M`. -/
-theorem IsDSequence.inf_pow_smul_top_eq {rs : List R} (h : IsDSequence M rs) (i : ℕ) {n : ℕ}
-    (hn : n ≠ 0) :
+`J M ∩ Jⁿ M = Jⁿ M`. For `n = 0`, where `n - 1 = 0`, both sides are `(rs.take i) M`. -/
+theorem IsDSequence.inf_pow_smul_top_eq {rs : List R} (h : IsDSequence M rs) (i n : ℕ) :
     (Ideal.ofList (rs.take i) • ⊤ : Submodule R M) ⊓ Ideal.ofList rs ^ n • ⊤ =
       (Ideal.ofList (rs.take i) * Ideal.ofList rs ^ (n - 1)) • ⊤ := by
   set J := Ideal.ofList rs
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hn
+  obtain _ | m := n
+  · simp
   rw [Nat.add_sub_cancel]
   refine le_antisymm ?_ (le_inf (smul_mono_left Ideal.mul_le_left) (smul_mono_left ?_))
   · -- induction on `m`, and for fixed `m` decreasing induction on `i`
@@ -326,7 +326,7 @@ theorem IsDSequence.inf_pow_smul_top_eq {rs : List R} (h : IsDSequence M rs) (i 
       | succ k ihk =>
         intro i hi
         rcases lt_or_ge i rs.length with hi' | hi'
-        · exact h.inf_pow_smul_top_le_step hi' (ihm i (by omega)) (ihk (i + 1) (by omega))
+        · exact h.inf_pow_smul_top_le_step hi' (ihm i) (ihk (i + 1) (by omega))
         · exact hge i hi'
   · rw [pow_succ']
     exact Ideal.mul_mono_left (Ideal.ofList_mono (List.take_subset i rs))
