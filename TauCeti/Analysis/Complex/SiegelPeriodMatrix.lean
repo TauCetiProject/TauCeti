@@ -204,6 +204,16 @@ theorem siegelLatticeMap_mul_transpose {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ 
     (hM : IsUnit M.det) : siegelLatticeMap M * Mᵀ = 1 := by
   rw [siegelLatticeMap_def, ← transpose_mul, mul_nonsing_inv _ hM, transpose_one]
 
+/-- For unimodular `M` and a ring map `f` out of `ℤ`, the reduction of `ρ(M) = M⁻ᵀ` along `f` is the
+identity exactly when that of `M` is. For `f` the reduction modulo `N`, this says that `M` acts
+trivially on `ℤ^{2g} ⧸ N` through `ρ` exactly when `M ≡ 1 mod N`. -/
+theorem map_siegelLatticeMap_eq_one_iff {R : Type*} [Ring R] (f : ℤ →+* R)
+    {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ} (hM : IsUnit M.det) :
+    (siegelLatticeMap M).map f = 1 ↔ M.map f = 1 := by
+  have h := congrArg (·.map f) (siegelLatticeMap_mul_transpose hM)
+  simp only [Matrix.map_mul, Matrix.map_one _ f.map_zero f.map_one, transpose_map] at h
+  exact (eq_one_iff_eq_one_of_mul_eq_one h).trans transpose_eq_one
+
 /-- For unimodular `M`, the lattice action `ρ(M)` is unimodular. -/
 theorem isUnit_det_siegelLatticeMap {M : Matrix (Fin g ⊕ Fin g) (Fin g ⊕ Fin g) ℤ}
     (hM : IsUnit M.det) : IsUnit (siegelLatticeMap M).det := by

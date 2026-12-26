@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Complex.SiegelPeriodMatrix
 public import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Manifold
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
 import TauCeti.Analysis.Complex.SiegelUpperHalfSpace.Topology
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # The Siegel universal family
@@ -30,7 +31,8 @@ maps `R_M(Ω) = (C Ω + D)⁻ᵀ` (`TauCeti.siegelFiberMap`) form a cocycle over
 representation `ρ(M) = M⁻ᵀ` (`TauCeti.siegelLatticeRepresentation`):
 `Π_{M · Ω}(M⁻ᵀ v) = R_M(Ω) Π_Ω(v)` (`TauCeti.siegelPeriod_smul`). These are exactly the inputs of
 the linear constructor `TauCeti.torusFamilyLinearMulAction`, which gives the action
-`TauCeti.SiegelFamily.symplecticAction`.
+`TauCeti.SiegelFamily.symplecticAction`. On fibres, `M` acts by the additive map
+`X_Ω → X_{M · Ω}`, `[z] ↦ [(C Ω + D)⁻ᵀ z]` (`TauCeti.SiegelFamily.fiberMap`).
 
 ## Main definitions
 
@@ -40,6 +42,7 @@ the linear constructor `TauCeti.torusFamilyLinearMulAction`, which gives the act
 * `TauCeti.SiegelFamily`: the family of complex tori `(H_g × ℂ^g)/ℤ^{2g}`.
 * `TauCeti.SiegelFamily.fiber`: the complex torus `ℂ^g/(ℤ^g + Ω ℤ^g)`.
 * `TauCeti.SiegelFamily.symplecticAction`: the action of `Sp_{2g}(ℤ)` on the family.
+* `TauCeti.SiegelFamily.fiberMap`: the additive map `X_Ω → X_{M · Ω}`, `[z] ↦ [(C Ω + D)⁻ᵀ z]`.
 
 ## Main results
 
@@ -53,6 +56,8 @@ the linear constructor `TauCeti.torusFamilyLinearMulAction`, which gives the act
 * `TauCeti.siegelPeriod_smul`: equivariance of the periods.
 * `TauCeti.SiegelFamily.torusFamilyProjection_smul`: the projection to `H_g` is equivariant, so
   `M` carries the fibre over `Ω` to the fibre over `M · Ω`.
+* `TauCeti.SiegelFamily.smul_fiberHomeomorph`: the action of `Sp_{2g}(ℤ)` on the family restricts
+  to the fibre maps.
 * `TauCeti.SiegelFamily.stabilizer_mk_zero`: the stabilizer of the origin of the fibre over `Ω` is
   the stabilizer of `Ω`.
 * The `ContMDiffConstSMul` instance: `Sp_{2g}(ℤ)` acts by biholomorphisms of the family.
@@ -334,6 +339,36 @@ theorem smul_mk (M : symplecticGroup (Fin g) ℤ) (p : SiegelUpperHalfSpace g ×
       Quotient.mk _ (M • p.1, siegelFiberCocycle M p.1 p.2) :=
   torusFamilyLinearMulAction_smul_mk siegelFiberCocycle siegelFiberCocycle_one
     siegelFiberCocycle_mul siegelPeriod siegelLatticeRepresentation siegelPeriod_smul M p
+
+/-- The fibre map `R_M(Ω) = (C Ω + D)⁻ᵀ` carries the period lattice at `Ω` into the period lattice
+at `M · Ω`. -/
+theorem range_siegelPeriod_le_comap (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
+    LinearMap.range (siegelPeriod Ω) ≤
+      (LinearMap.range (siegelPeriod (M • Ω))).comap (siegelFiberCocycle M Ω).toIntLinearMap :=
+  LinearMap.range_le_comap_range_of_comp_eq (LinearMap.ext fun l ↦ (siegelPeriod_smul M Ω l).symm)
+
+/-- **The fibre map** of `M = [[A, B], [C, D]]` in `Sp_{2g}(ℤ)`: the additive map from the fibre
+over `Ω` to the fibre over `M · Ω` induced by the complex linear map `z ↦ (C Ω + D)⁻ᵀ z`
+(`TauCeti.siegelFiberCocycle`). It is the restriction of the action of `M` on the family
+(`TauCeti.SiegelFamily.smul_fiberHomeomorph`). -/
+def fiberMap (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) :
+    fiber Ω →+ fiber (M • Ω) :=
+  (LinearMap.range (siegelPeriod Ω)).orbitRelQuotientMap _ (siegelFiberCocycle M Ω).toIntLinearMap
+    (range_siegelPeriod_le_comap M Ω)
+
+/-- The fibre map sends the class of `z` to the class of `(C Ω + D)⁻ᵀ z`. -/
+@[simp]
+theorem fiberMap_mk (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g) (z : Fin g → ℂ) :
+    fiberMap M Ω (Quotient.mk _ z) = Quotient.mk _ (siegelFiberCocycle M Ω z) :=
+  Submodule.orbitRelQuotientMap_mk _ _ _ _ z
+
+/-- **The action of `Sp_{2g}(ℤ)` restricts to the fibre maps**: `M` sends the point `x` of the fibre
+over `Ω` to the point `fiberMap M Ω x` of the fibre over `M · Ω`. -/
+theorem smul_fiberHomeomorph (M : symplecticGroup (Fin g) ℤ) (Ω : SiegelUpperHalfSpace g)
+    (x : fiber Ω) :
+    M • (fiberHomeomorph Ω x : SiegelFamily g) = fiberHomeomorph (M • Ω) (fiberMap M Ω x) := by
+  induction x using Quotient.inductionOn with
+  | h z => rw [fiberHomeomorph_mk, fiberMap_mk, fiberHomeomorph_mk, smul_mk]
 
 /-- **The projection is equivariant**: `M` carries the fibre over `Ω` to the fibre over
 `M · Ω`. -/
