@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Flow.Periodic
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
@@ -662,6 +663,46 @@ theorem timeDependentFlowOf_positiveEndHamiltonian
       rwa [h, neg_mul_neg, one_mul, neg_one_smul, neg_eq_zero_sub r] at h'
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hc hX hX' hrev, h, neg_one_mul, sub_zero,
       zero_sub]
+
+variable [CompleteSpace E] [CompactSpace M]
+  (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+    (fun p : ℝ × M ↦ (⟨p.2, σ.hamiltonianVectorField (H q p.1) p.2⟩ : TangentBundle I M)))
+  (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1 (fun p : ℝ × M ↦
+    (⟨p.2, σ.hamiltonianVectorField (positiveEndHamiltonian H q p.1) p.2⟩ : TangentBundle I M)))
+
+include hX' in
+/-- On a compact manifold the flow of the end Hamiltonian of a positive end is defined at all
+times. -/
+theorem mem_timeDependentFlowDomain_positiveEndHamiltonian (p : (ℝ × ℝ) × M) :
+    p ∈ timeDependentFlowDomain
+      fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t) :=
+  mem_timeDependentFlowDomain.2 <| IsCompleteVectorField.mem_flowDomain
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX') _ _
+
+variable {x : contractiblePeriodicSolutions (fun t ↦ σ.hamiltonianVectorField (H q t)) 1}
+
+include hX hX'
+
+/-- **The orbits of the end Hamiltonian of a positive end.** On a compact manifold, the trajectory
+of the end Hamiltonian `H'_q(t) = ±H_q(±t)` through the starting point of a one-periodic orbit `x`
+of `H_q` is `t ↦ x(±t)`. -/
+theorem timeDependentFlowOf_positiveEndHamiltonian_apply (t : ℝ) :
+    timeDependentFlowOf (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 t
+      (x.val 0) = x.val (q.endSign * t) := by
+  rw [timeDependentFlowOf_positiveEndHamiltonian hX hX'
+    (isCompleteVectorField_timeDependentSuspensionField_of_compactSpace hX)]
+  exact timeDependentFlowOf_eq_of_forall_hasMFDerivAt (fun _ ↦ hX.contMDiffAt)
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1 0 _
+
+/-- On a compact manifold, the starting point of a one-periodic orbit of `H_q` is fixed by the
+time-one map of the end Hamiltonian of the positive end. -/
+theorem isFixedPt_timeDependentFlowOf_positiveEndHamiltonian :
+    IsFixedPt (timeDependentFlowOf
+      (fun t ↦ σ.hamiltonianVectorField (positiveEndHamiltonian H q t)) 0 (0 + 1)) (x.val 0) := by
+  have h := periodic_comp_endSign_mul (q := q)
+    (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).2 0
+  dsimp only at h
+  rw [IsFixedPt, timeDependentFlowOf_positiveEndHamiltonian_apply hX hX', h, mul_zero]
 
 end Flow
 
