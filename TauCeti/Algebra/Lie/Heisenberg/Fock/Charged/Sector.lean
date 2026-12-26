@@ -125,6 +125,30 @@ theorem chargeCarrier_linearMap_ext {M : Type*} [AddCommMonoid M] [Module R M]
   simpa only [LinearMap.comp_assoc, LinearEquiv.symm_comp, LinearMap.comp_id] using
     (e.comp_toLinearMap_symm_eq (g.comp e.symm.toLinearMap) f).mp he
 
+open Classical in
+/-- Every linear map of a mixed state is the finite sum of its charge-sector values. -/
+theorem map_eq_sum_chargeSector {M : Type*} [AddCommMonoid M] [Module R M]
+    (f : ChargeCarrier R H L →ₗ[R] M) (x : ChargeCarrier R H L) :
+    f x = (TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L x).sum
+      (fun mu p => f (chargeSector mu p)) := by
+  symm
+  classical
+  rw [← map_finsuppSum]
+  congr 1
+  let e : ChargeCarrier R H L ≃ₗ[R] (L →₀ HeisenbergFockSpace R H) :=
+    TensorProduct.finsuppScalarRight R R (HeisenbergFockSpace R H) L
+  -- Use the local name e for the canonical tensor-coordinate equivalence.
+  change (e x).sum (fun mu p => chargeSector mu p) = x
+  calc
+    (e x).sum (fun mu p => chargeSector mu p) =
+        (e x).sum (fun mu p => e.symm (Finsupp.single mu p)) := by
+      apply Finsupp.sum_congr
+      intro mu _
+      simp only [e, chargeSector_apply, TensorProduct.finsuppScalarRight_symm_apply_single]
+    _ = e.symm ((e x).sum (fun mu p => Finsupp.single mu p)) :=
+      (map_finsuppSum e.symm _ _).symm
+    _ = x := by rw [Finsupp.sum_single, e.symm_apply_apply]
+
 /-- Project onto the copy of oscillator Fock space at a given charge. -/
 def chargeProjector (mu : L) : Module.End R (ChargeCarrier R H L) :=
   (chargeSector mu).comp (chargeComponent mu)
