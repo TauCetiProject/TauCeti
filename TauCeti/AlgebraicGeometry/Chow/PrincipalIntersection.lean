@@ -175,9 +175,9 @@ theorem principalIntersection_single_genericPoint_of_vanishingIdeal_eq [Decidabl
   -- The point `x` is the only maximal point of the zero locus of `f`.
   have hr (z : X) : z ∈ X.zeroLocus {f} ↔ z ≤ x := by
     have h := congrArg (fun I ↦ (I.support : Set X)) hx
-    rw [coe_support_vanishingIdeal, coe_support_ofIdealTop, Scheme.zeroLocus_span] at h
+    rw [coe_support_vanishingIdeal, Closeds.coe_mk, coe_support_ofIdealTop,
+      Scheme.zeroLocus_span] at h
     rw [← h, Scheme.le_iff_specializes, specializes_iff_mem_closure]
-    exact Iff.rfl
   have hc : coheight x = 1 :=
     Scheme.coheight_eq_one_of_maximal_mem_zeroLocus hf
       ⟨(hr x).mpr le_rfl, fun z hz _ ↦ (hr z).mp hz⟩
@@ -425,7 +425,8 @@ private lemma principalIntersection_single_of_specializes_section [DecidableEq X
     refine vanishingIdeal_le_ker_of_range_subset _ ?_
     rintro _ ⟨v, rfl⟩
     have hv := (mem_range_subschemeι_vanishingIdeal_closure_singleton_iff (p x) _).mp ⟨v, rfl⟩
-    exact specializes_iff_mem_closure.mp (hx.trans (hv.map s.continuous)))
+    rw [Closeds.coe_mk, ← specializes_iff_mem_closure, Scheme.Hom.comp_apply]
+    exact hx.trans (hv.map s.continuous))
   have ht : t ≫ j = i ≫ s := IsClosedImmersion.lift_fac _ _ _
   -- The restricted section is the base change of `s`, so the restriction of `f` is its equation.
   have H : IsPullback t i j s := by
@@ -444,7 +445,7 @@ private lemma principalIntersection_single_of_specializes_section [DecidableEq X
       Set.image_singleton] at ht'
     rw [ht']
     refine congrArg _ (Closeds.ext ?_)
-    rw [Closeds.coe_closure, ← Set.image_univ]
+    rw [Closeds.coe_mk, Closeds.coe_closure, ← Set.image_univ]
     exact ((genericPoint_spec _).image t.continuous).def
   have hj : j (genericPoint _) = x := subschemeι_genericPoint_vanishingIdeal_closure_singleton x
   have hne : j.appTop f ≠ 0 := fun h0 ↦ by
