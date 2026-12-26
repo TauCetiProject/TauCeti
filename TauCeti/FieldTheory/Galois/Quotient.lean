@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Basic
 public import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.FieldTheory.KrullTopology
 
 /-!
 # The Galois group of a normal subextension as a quotient
@@ -117,3 +118,21 @@ theorem isQuotientMap_restrictNormalHom :
     (AlgEquiv.restrictNormalHom_surjective E)
 
 end TauCeti
+
+/-- Restricting along an embedding of a normal extension induces the quotient Krull topology
+on its Galois group. -/
+theorem AlgHom.isQuotientMap_restrictNormalHom {F M E : Type*} [Field F] [Field M] [Field E]
+    [Algebra F M] [Algebra F E] [Normal F M] [Normal F E] (f : M →ₐ[F] E) :
+    Topology.IsQuotientMap f.restrictNormalHom := by
+  have h : ⇑f.restrictNormalHom = f.equivFieldRange.symm.autCongrContinuousMulEquiv ∘
+      AlgEquiv.restrictNormalHom f.fieldRange := by
+    funext σ
+    apply f.restrictNormalHom_eq_iff.mpr
+    intro x
+    simpa only [Function.comp_apply, AlgEquiv.autCongrContinuousMulEquiv_apply,
+      AlgEquiv.autCongr_apply, AlgEquiv.symm_symm, AlgEquiv.trans_apply,
+      ← AlgHom.equivFieldRange_apply_coe, AlgEquiv.apply_symm_apply] using
+      (AlgEquiv.restrictNormalHom_apply f.fieldRange σ (f.equivFieldRange x)).symm
+  rw [h]
+  exact f.equivFieldRange.symm.autCongrContinuousMulEquiv.toHomeomorph.isQuotientMap.comp
+    (TauCeti.isQuotientMap_restrictNormalHom f.fieldRange)

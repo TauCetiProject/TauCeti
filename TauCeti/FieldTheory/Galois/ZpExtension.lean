@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Algebra.CharZero.Infinite
+import Mathlib.Algebra.Group.TypeTags.Finite
 public import Mathlib.FieldTheory.Galois.Infinite
 public import Mathlib.FieldTheory.Galois.Abelian
 public import Mathlib.FieldTheory.Relrank
@@ -391,14 +393,21 @@ theorem finiteDimensional_of_ne_top (F : IntermediateField K L) (hF : F ≠ ⊤)
   infer_instance
 
 include E in
+/-- The Galois group of a p-adic extension is pro-p. -/
+theorem isProP : IsProP p Gal(L/K) :=
+  (isProP_multiplicative_padicInt p).of_equiv E.galEquiv.symm
+
+include E in
+/-- The Galois group of a p-adic extension is infinite. -/
+theorem infinite_gal : Infinite Gal(L/K) :=
+  Infinite.of_surjective E.galEquiv E.galEquiv.surjective
+
+include E in
 /-- The ambient field of a `ℤ_p`-extension is infinite-dimensional over the base. -/
 theorem not_finiteDimensional : ¬ FiniteDimensional K L := by
   intro h
-  have : Finite (Multiplicative ℤ_[p]) :=
-    Finite.of_surjective E.galEquiv E.galEquiv.surjective
-  have : Finite ℤ_[p] := Finite.of_surjective _ Multiplicative.toAdd.surjective
-  have : Finite ℕ := Finite.of_injective (Nat.cast : ℕ → ℤ_[p]) Nat.cast_injective
-  exact not_finite ℕ
+  have := E.infinite_gal
+  exact not_finite Gal(L/K)
 
 include E in
 /-- An intermediate field is finite precisely when it is proper. -/

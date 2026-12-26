@@ -8,6 +8,7 @@ module
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 import TauCeti.Topology.Algebra.Group.Generation.Basic
 
+import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 public import TauCeti.GroupTheory.GroupExtension.Of.Surjective
 public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.Topology.Algebra.Group.Profinite.EmbeddingProblem.Basic
@@ -138,22 +139,18 @@ variable (hcomm : ∀ x ∈ P.α.ker, ∀ y ∈ P.α.ker, x * y = y * x)
 /-- Conjugation on the abelian kernel descends to the finite quotient `Q`. -/
 noncomputable def kernelConj : P.Q →* MulAut P.α.ker := by
   haveI := IsMulCommutative.of_setLike_mul_comm hcomm
-  exact GroupExtension.conjActOfSection
-    (GroupExtension.ofSurjective P.α_surjective).surjInvRightHom
+  letI := (GroupExtension.ofSurjective P.α_surjective).conjugationAction
+  exact MulDistribMulAction.toMulAut P.Q P.α.ker
 
 /-- The action of the image of `e` is conjugation by `e`. -/
 theorem coe_kernelConj (e : P.E) (n : P.α.ker) :
     (P.kernelConj hcomm (P.α e) n : P.E) = e * n * e⁻¹ := by
   have := IsMulCommutative.of_setLike_mul_comm hcomm
   let S := GroupExtension.ofSurjective P.α_surjective
-  have he : S.rightHom (S.surjInvRightHom (P.α e)) = S.rightHom e := by
-    simpa only [S, GroupExtension.ofSurjective_rightHom] using
-      S.surjInvRightHom.rightHom_section (P.α e)
-  unfold kernelConj
-  rw [GroupExtension.conjActOfSection_apply,
-    GroupExtension.conjAct_eq_of_rightHom_eq he]
-  simpa only [S, GroupExtension.ofSurjective_inl, Subgroup.coe_subtype] using
-    S.inl_conjAct_comm (e := e) (n := n)
+  have h := congrArg S.inl (S.conjugationAction_rightHom_smul e n)
+  simpa only [S, GroupExtension.ofSurjective_inl, GroupExtension.ofSurjective_rightHom,
+    Subgroup.coe_subtype, kernelConj, MulDistribMulAction.toMulAut_apply,
+    MulDistribMulAction.toMulEquiv_apply] using h.trans S.inl_conjAct_comm
 
 /-- The action on the kernel obtained by restricting conjugation along `π`. -/
 @[instance_reducible]
