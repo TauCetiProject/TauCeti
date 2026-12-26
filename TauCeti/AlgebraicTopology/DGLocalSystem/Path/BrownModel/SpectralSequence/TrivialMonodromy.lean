@@ -197,7 +197,7 @@ theorem arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_eq (hp : serreFib
 of `TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceSecondPageXIsoSingularHomology`. -/
 @[reassoc]
 lemma
-    arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_hom_comp_singularHomologyTensorRightIso_hom_app
+arbitraryBaseSerreSpectralSequenceSecondPageXIsoTensor_comp_singularHomologyTensorRightIso_hom_app
     (hp : serreFibrations p) {M : ModuleCat.{0} R} [Module.Flat R M] (n q : ℕ)
     (e : serreFiberLocalSystem hp (ModuleCat.of R R) q ≅
       (LocalCoefficientSystem.constantFunctor B).obj M)
