@@ -59,7 +59,8 @@ over a coefficient field `F₀` of `K` containing the `α_j` and the images of t
 * `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt`: Yu's Lemma 2.3,
   the vanishing of the auxiliary functions of every stage `J ≤ J₀` on every support class.
 * `TauCeti.Yu.eq_zero_of_forall_sum_mul_aeval_hasseDeriv_mul_exp_eq_zero_of_lt`: when moreover
-  `q ^ J₀ > L_n` and the counting inequality of the last stage holds, every coefficient vanishes.
+  `q ^ J₀ > L_n`, the counting inequality of the last stage holds and the `ξ_i` sharing the data
+  `(l_{i₀}, m_{i₀}, e_{i₀})` are linearly independent over `ℚ`, the coefficient `a_{i₀}` vanishes.
 
 ## References
 
@@ -279,7 +280,8 @@ theorem sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt [Complete
     rw [filter_congr fun i _ ↦ Nat.forall_lt_succ_right, ← filter_filter]
     simpa only [Int.ediv_ediv_of_nonneg (pow_nonneg hqZ J), ← pow_succ] using h
 
-/-- **Yu's main inductive argument: every coefficient vanishes** (Yu 1990, §§2.4–2.5). Assume
+/-- **Yu's main inductive argument: a coefficient with ℚ-independent class vanishes**
+(Yu 1990, §§2.4–2.5). Assume
 the hypotheses of `TauCeti.Yu.sum_filter_mul_aeval_hasseDeriv_mul_exp_ediv_pow_eq_zero_of_lt`,
 with `m_i ≤ L₁` and `1 ≤ e_i ≤ L₀ + 1` (so `E = L₀ + 1`). Suppose that the last stage `J₀` is
 so large that `L_n < q ^ J₀`, and that the counting inequality of the last stage holds:
