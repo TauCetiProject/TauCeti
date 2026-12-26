@@ -21,6 +21,8 @@ step of an induction on the degree that peels off one linear factor at a time.
 * `Polynomial.exists_eq_mul_X_sub_C_of_natDegree_eq_add_one`: a polynomial of degree `n + 1` over
   an algebraically closed field is `q * (X - C σ)` with `q ≠ 0` of degree `n`.
 * `IsAlgClosed.exists_sq_sub_mul_add_eq_zero`: every monic quadratic has a root.
+* `IsAlgClosed.exists_mul_sub_eq_and_sub_eq_div`: every `u` is `x + c / x` for some `x` with
+  `x * (u - x) = c`.
 -/
 
 public section
@@ -52,3 +54,16 @@ theorem IsAlgClosed.exists_sq_sub_mul_add_eq_zero {k : Type*} [Field k] [IsAlgCl
   obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (C 1 * X ^ 2 + C (-a) * X + C b)
     (by rw [degree_quadratic one_ne_zero]; decide)
   exact ⟨x, by simpa [sub_eq_add_neg] using hx⟩
+
+/-- Over an algebraically closed field, for all `u` and `c` there is `x` with `x * (u - x) = c` and
+`u - x = c / x`: a root `x` of `X² - u X + c`, taken to be `u` when `c = 0`. So `u = x + c / x`. -/
+theorem IsAlgClosed.exists_mul_sub_eq_and_sub_eq_div {k : Type*} [Field k] [IsAlgClosed k]
+    (u c : k) : ∃ x : k, x * (u - x) = c ∧ u - x = c / x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · exact ⟨u, by simp⟩
+  obtain ⟨x, hx⟩ := exists_sq_sub_mul_add_eq_zero u c
+  have hx : x * (u - x) = c := by linear_combination -hx
+  have hx0 : x ≠ 0 := by
+    rintro rfl
+    exact hc (by simpa using hx.symm)
+  exact ⟨x, hx, by rw [eq_div_iff hx0, mul_comm, hx]⟩

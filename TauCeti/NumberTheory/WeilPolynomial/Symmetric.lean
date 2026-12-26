@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Polynomial.Dickson
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.FieldTheory.IsAlgClosed.Basic
 import TauCeti.RingTheory.Polynomial.SmallDegreeVieta
 
 /-!
@@ -25,8 +26,8 @@ symmetric `P`.
 If moreover `P` is monic and `h_P` splits over a domain `K`, for instance over an algebraically
 closed field, then `P = ∏_u (X ^ 2 - u X + q)` over `K`, the product over the roots `u` of `h_P`
 with multiplicity. So over an algebraically closed field the roots of `P` come in pairs `α`,
-`q / α`, one pair for each root `u = α + q / α` of `h_P`; and a root `s` of `P` with
-`s ^ 2 = q ≠ 0` has twice the multiplicity of the root `2 s` of `h_P`.
+`q / α`, one pair for each root `u = α + q / α` of `h_P`. Over any domain, a root `s` of a
+symmetric `P` with `s ^ 2 = q ≠ 0` has twice the multiplicity of the root `2 s` of `h_P`.
 
 ## Main definitions
 
@@ -61,7 +62,7 @@ with multiplicity. So over an algebraically closed field the roots of `P` come i
 * `TauCeti.IsWeilSymmetric.exists_aroots_eq_add_map_div`: over an algebraically closed field `K`,
   there is a multiset `S` with `P.aroots K = S + S.map (q / ·)` and
   `h_P.aroots K = S.map (fun α ↦ α + q / α)`: one root of `P` from each reciprocal pair.
-* `TauCeti.IsWeilSymmetric.count_aroots_eq_two_mul`: if `h_P` splits over `K`, `s * s = q` and
+* `TauCeti.IsWeilSymmetric.count_aroots_eq_two_mul`: over a domain `K`, if `s * s = q` and
   `q ≠ 0` in `K`, the multiplicity of `s` as a root of `P` is twice that of `2 s` as a root of
   `h_P`; for `s = ±√q`, a root `±√q` of `P` of multiplicity `2 m` gives the root `±2 √q` of `h_P`
   of multiplicity `m`.
@@ -311,61 +312,27 @@ theorem IsWeilSymmetric.aroots_eq_bind (hq : 0 < q) (hP : IsWeilSymmetric q g P)
   rw [Multiset.mem_map]
   exact fun ⟨u, _, hu⟩ ↦ (isMonicOfDegree_sub_add_two u (q : K)).ne_zero hu
 
-/-- **The square roots of `q` among the roots.** For a monic `q`-symmetric polynomial `P` of genus
-`g` whose real Weil polynomial `h_P` splits over a domain `K` in which `q ≠ 0`, and `s ∈ K` with
-`s * s = q`, the multiplicity of `s` as a root of `P` is twice the multiplicity of `2 s` as a root
-of `h_P`. For `s = ±√q` in `ℂ`: a root `±√q` of `P` of multiplicity `2 m` gives the root `±2 √q` of
-`h_P` of multiplicity `m`. -/
+/-- **The square roots of `q` among the roots.** For a `q`-symmetric polynomial `P` of genus `g`,
+a domain `K` in which `q ≠ 0`, and `s ∈ K` with `s * s = q`, the multiplicity of `s` as a root of
+`P` is twice the multiplicity of `2 s` as a root of `h_P`. For `s = ±√q` in `ℂ`: a root `±√q` of
+`P` of multiplicity `2 m` gives the root `±2 √q` of `h_P` of multiplicity `m`. -/
 theorem IsWeilSymmetric.count_aroots_eq_two_mul [DecidableEq K] (hqK : (q : K) ≠ 0)
-    (hP : IsWeilSymmetric q g P) (hm : P.Monic)
-    (hs : ((realWeilPolynomial q g P).map (algebraMap ℤ K)).Splits) {s : K} (hsq : s * s = q) :
+    (hP : IsWeilSymmetric q g P) {s : K} (hsq : s * s = q) :
     (P.aroots K).count s = 2 * ((realWeilPolynomial q g P).aroots K).count (2 * s) := by
   have hq : 0 < q := Nat.pos_of_ne_zero fun h ↦ hqK (by rw [h, Nat.cast_zero])
   have hs0 : s ≠ 0 := by
     rintro rfl
     exact hqK (by rw [← hsq, zero_mul])
-  -- the quadratic factor for `u` has `s` as a double root if `u = 2 s`, and not at all otherwise
-  have hcount (u : K) :
-      (X ^ 2 - C u * X + C (q : K)).roots.count s = if 2 * s = u then 2 else 0 := by
-    split_ifs with hu
-    · rw [roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff.2 ⟨by rw [← hu, two_mul], hsq.symm⟩]
-      simp
-    · rw [Multiset.count_eq_zero, mem_roots', not_and_or, not_not]
-      refine Or.inr fun h ↦ hu ?_
-      simp only [IsRoot, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at h
-      have : s * (2 * s - u) = 0 := by linear_combination h + hsq
-      exact sub_eq_zero.1 ((mul_eq_zero.1 this).resolve_left hs0)
-  rw [hP.aroots_eq_bind hq hm hs, Multiset.count_bind]
-  simp_rw [hcount]
-  induction ((realWeilPolynomial q g P).aroots K) using Multiset.induction_on with
-  | empty => simp
-  | cons u t ih =>
-    rw [Multiset.map_cons, Multiset.sum_cons, ih, Multiset.count_cons]
-    split_ifs <;> omega
+  rw [count_roots, count_roots]
+  conv_lhs => rw [realWeilPolynomial_spec hq hP, map_weilLift, map_natCast]
+  rw [rootMultiplicity_weilLift ((natDegree_map_le).trans (natDegree_realWeilPolynomial_le q g P))
+      hsq hs0]
 
 end Roots
 
 section IsAlgClosed
 
 variable {K : Type*} [Field K] [IsAlgClosed K]
-
-/-- Over an algebraically closed field, `X ^ 2 - u X + c` has a root `x`, so `x * (u - x) = c`;
-when `c = 0` the root may be taken to be `u`, and in all cases `u - x = c / x`. -/
-private theorem exists_mul_sub_eq_and_sub_eq_div (u c : K) :
-    ∃ x : K, x * (u - x) = c ∧ u - x = c / x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · exact ⟨u, by simp⟩
-  have h2 := isMonicOfDegree_sub_add_two u c
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_root (X ^ 2 - C u * X + C c) <| by
-    rw [degree_eq_natDegree h2.ne_zero, h2.natDegree_eq]
-    exact two_ne_zero
-  have hx : x * (u - x) = c := by
-    simp only [IsRoot, eval_add, eval_sub, eval_mul, eval_pow, eval_X, eval_C] at hx
-    linear_combination -hx
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    exact hc (by simpa using hx.symm)
-  exact ⟨x, hx, by rw [eq_div_iff hx0, mul_comm, hx]⟩
 
 /-- **The roots of the real Weil polynomial are the `α + q / α`, one per reciprocal pair.** For
 `0 < q` and a monic `q`-symmetric polynomial `P` of genus `g`, over an algebraically closed field
@@ -374,7 +341,7 @@ such that `P.aroots K = S + S.map (q / ·)` and `h_P.aroots K = S.map (fun α �
 theorem IsWeilSymmetric.exists_aroots_eq_add_map_div (hq : 0 < q) (hP : IsWeilSymmetric q g P)
     (hm : P.Monic) : ∃ S : Multiset K, P.aroots K = S + S.map (fun α ↦ (q : K) / α) ∧
       (realWeilPolynomial q g P).aroots K = S.map fun α ↦ α + (q : K) / α := by
-  choose x hx hdiv using fun u : K ↦ exists_mul_sub_eq_and_sub_eq_div u (q : K)
+  choose x hx hdiv using fun u : K ↦ IsAlgClosed.exists_mul_sub_eq_and_sub_eq_div u (q : K)
   have hroots (u : K) : (X ^ 2 - C u * X + C (q : K)).roots = {x u, u - x u} :=
     roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff.2 ⟨(add_sub_cancel _ _).symm, (hx u).symm⟩
   refine ⟨((realWeilPolynomial q g P).aroots K).map x, ?_, ?_⟩
