@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Measure.Differentiable
 import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.MeasureTheory.Measure.BallRadius
+import TauCeti.MeasureTheory.Measure.Ball.Radius
 
 /-!
 # The volume of geodesic spheres
