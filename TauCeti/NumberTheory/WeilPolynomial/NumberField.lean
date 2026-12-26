@@ -107,7 +107,7 @@ theorem IsWeilPolynomial.maximalRealSubfield_weilNumberField (hP : IsWeilPolynom
       (IntermediateField.adjoin ℚ {(AdjoinRoot.root (P.map (Int.castRingHom ℚ)) +
          q / AdjoinRoot.root (P.map (Int.castRingHom ℚ)) : weilNumberField P)}).toSubfield := by
   rw [← map_natCast (algebraMap ℚ (weilNumberField P)) q]
-  exact maximalRealSubfield_eq_adjoin_add_div_of_aeval_eq_zero (E := ℚ) hirr.out.ne_zero
+  exact maximalRealSubfield_eq_toSubfield_adjoin_add_div (E := ℚ) hirr.out.ne_zero
     ((aeval_map_algebraMap ℚ _ P).trans (aeval_root_weilNumberField P)) AdjoinRoot.adjoinRoot_eq_top
     hP.star_mul_self_of_mem_roots_map
 

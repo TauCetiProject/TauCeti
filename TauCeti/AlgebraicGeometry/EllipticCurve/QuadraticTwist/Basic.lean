@@ -99,10 +99,10 @@ change of variables, again over any commutative ring in which the relevant param
   sits on the right because inverting a product reverses it.
 * `WeierstrassCurve.not_exists_smul_quadraticTwist_eq` and
   `WeierstrassCurve.exists_smul_eq_or_exists_smul_eq_quadraticTwist`: **the classification**, for
-  `j ∉ {0, 1728}`. The twist is not `K`-isomorphic to `E`, and any curve becoming isomorphic to
-  `E` over `L` is `K`-isomorphic to one of the two. This is where the cocycle is used: forms are
-  classified by `H¹(Gal(L/K), Aut Eᴸ) = Hom(ℤ/2, {±1})`, of order two, and the two branches of
-  the proof are its two classes.
+  `j ∉ {0, 1728}`. The twist is not `K`-isomorphic to `E`, which needs only `j ≠ 1728`, and any
+  curve becoming isomorphic to `E` over `L` is `K`-isomorphic to one of the two. This is where the
+  cocycle is used: forms are classified by `H¹(Gal(L/K), Aut Eᴸ) = Hom(ℤ/2, {±1})`, of order two,
+  and the two branches of the proof are its two classes.
 
 The twist formulas here, in particular `nodePolynomial_quadraticTwistOf_neg_a₁`, are applied to
 curves with multiplicative reduction in `QuadraticTwist/SplitMultiplicative.lean`.
@@ -829,18 +829,14 @@ section Classification
 variable [E.IsElliptic]
 
 variable (L) in
-/-- **The quadratic twist is not isomorphic to `E` over `K`**, when `j(E) ∉ {0, 1728}`. Twisting is
-a genuinely nontrivial operation: this is what `map_quadraticTwistOfTraceNormVariableChange`
-deliberately stopped short of claiming, and the `j`-hypotheses are exactly what it lacked.
-
-What the `j`-hypotheses buy is `Aut(Eᴸ) = {±1}`
-(`eq_one_or_eq_negVariableChange_map`). At `j ∈ {0, 1728}` the automorphism group can be
-strictly larger, and the statement is not claimed there; nor is a counterexample asserted. -/
-theorem not_exists_smul_quadraticTwist_eq (hj₀ : E.j ≠ 0) (hj₁₇₂₈ : E.j ≠ 1728) :
+/-- **The quadratic twist is not isomorphic to `E` over `K`**, when `j(E) ≠ 1728`, so twisting is a
+nontrivial operation even though `E` and its twist become isomorphic over `L`. The value `j(E) = 0`
+is allowed. At `j(E) = 1728` the statement can fail: `y² = x³ - x` over `ℚ` is isomorphic to its
+twist by `ℚ(i)`. -/
+theorem not_exists_smul_quadraticTwist_eq (hj₁₇₂₈ : E.j ≠ 1728) :
     ¬∃ C : VariableChange K, C • E.quadraticTwist L = E := by
   rintro ⟨CK, hCK⟩
   obtain ⟨σ, hσ⟩ := Algebra.IsQuadraticExtension.exists_algEquiv_ne_one K L
-  have hinj := FaithfulSMul.algebraMap_injective K L
   -- `b := CKᴸ · T` fixes `Eᴸ`, where `T` is the change of variables carrying `Eᴸ` to the twist
   set b := CK.baseChange L * E.quadraticTwistVariableChange L with hb
   have haut : b • E.baseChange L = E.baseChange L := by
@@ -848,22 +844,15 @@ theorem not_exists_smul_quadraticTwist_eq (hj₀ : E.j ≠ 0) (hj₁₇₂₈ : 
   -- `σ` fixes the base change of a `K`-change and multiplies `T` by `[-1]`, so `σb = b · [-1]`
   have hCKmap : (CK.baseChange L).map (σ : L →+* L) = CK.baseChange L :=
     VariableChange.map_baseChange (C := CK) (σ : L →ₐ[K] L)
-  have hnegmap : (E.baseChange L).negVariableChange.map (σ : L →+* L)
-      = (E.baseChange L).negVariableChange :=
-    E.negVariableChange_baseChange_map L (σ : L →ₐ[K] L)
   have hbmap : b.map (σ : L →+* L) = b * (E.baseChange L).negVariableChange := by
     rw [hb, VariableChange.map_mul, hCKmap, E.map_quadraticTwistVariableChange L hσ, mul_assoc]
-  -- both values the dichotomy allows for `b` force `[-1] = 1`
-  apply (E.baseChange L).negVariableChange_ne_one
-  -- the dichotomy is stated for `E.map (algebraMap K L)`, which is `E.baseChange L` by definition
-  have hEL : E.map (algebraMap K L) = E.baseChange L := rfl
-  rcases E.eq_one_or_eq_negVariableChange_map (f := algebraMap K L) hinj hj₀ hj₁₇₂₈ haut with
-    hcase | hcase
-  on_goal 2 => rw [hEL] at hcase
-  · rw [hcase, VariableChange.map_one, one_mul] at hbmap
-    exact hbmap.symm
-  · rw [hcase, hnegmap, (E.baseChange L).negVariableChange_mul_self] at hbmap
-    exact hbmap
+  have hj : (E.baseChange L).j ≠ 1728 := (E.baseChange L).j_eq_1728_iff.not.mpr
+    (E.baseChange_c₆_ne_zero (FaithfulSMul.algebraMap_injective K L)
+      (E.j_eq_1728_iff.not.mp hj₁₇₂₈))
+  -- hence `σ` multiplies the automorphism `b⁻¹` by `[-1]` on the left
+  refine (E.baseChange L).map_ne_negVariableChange_mul_of_smul_eq hj
+    (inv_smul_eq_iff.mpr haut.symm) (σ : L →+* L) ?_
+  rw [VariableChange.map_inv, hbmap, mul_inv_rev, negVariableChange_inv]
 
 omit [E.IsElliptic] in
 /-- **An `L`-isomorphism `E'ᴸ ≅ Eᴸ` whose Galois conjugate differs from it by `[-1]` makes `E'`

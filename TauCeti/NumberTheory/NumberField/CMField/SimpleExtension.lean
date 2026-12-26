@@ -36,7 +36,7 @@ the CM structure of the number field of a Weil polynomial.
   the two CM criteria, for a base with a map `τ : E → E` inducing complex conjugation.
 * `NumberField.IsCMField.of_isTotallyReal_of_aeval_eq_zero`: a totally complex simple extension of
   an algebraic totally real field by such a root is CM.
-* `NumberField.maximalRealSubfield_eq_adjoin_add_div_of_aeval_eq_zero`: over a totally real base,
+* `NumberField.maximalRealSubfield_eq_toSubfield_adjoin_add_div`: over a totally real base,
   the maximal real subfield of `L = E(α)` is `E(α + a / α)`.
 
 ## Provenance
@@ -45,7 +45,8 @@ Adapted from `New.isCMField_adjoinRoot_of_forall_root_mul_star_eq` and
 `New.adjoinRoot_root_mul_star` in
 `src/Lib/General/NumberTheory/CMFields.lean` of `grh-lean` (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `AdjoinRoot P` and rational `ν : ℚ`
-to arbitrary simple extensions `L = E(α)` of algebraic CM extensions of `ℚ` and `a : E`.
+to arbitrary simple extensions `L = E(α)` and `a : E`, where `E` is an algebraic CM extension of `ℚ`
+or, for totally complex `L`, an algebraic totally real field.
 The adaptation of `New.adjoinRoot_embedding_root_mul_star` is
 `TauCeti.star_apply_mul_apply_of_aeval_eq_zero`, in the file
 `ComplexConjugation/MaximalRealSubfield.lean`.
@@ -136,7 +137,7 @@ namespace NumberField
 a root `α` of a nonzero polynomial `P : E[X]` all of whose complex roots `r`, under every complex
 embedding `σ : E →+* ℂ`, satisfy `star r * r = σ a` for a fixed `a : E`. Then the maximal real
 subfield of `L` is `E(α + a / α)`. The field `L` can be CM or totally real. -/
-theorem maximalRealSubfield_eq_adjoin_add_div_of_aeval_eq_zero {E L : Type*} [Field E] [CharZero E]
+theorem maximalRealSubfield_eq_toSubfield_adjoin_add_div {E L : Type*} [Field E] [CharZero E]
     [Algebra.IsIntegral ℚ E] [IsTotallyReal E] [Field L] [Algebra E L]
     {P : E[X]} (hP : P ≠ 0) {α : L} (hα : aeval α P = 0) (hgen : Algebra.adjoin E {α} = ⊤)
     {a : E} (ha : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, star r * r = σ a) :
