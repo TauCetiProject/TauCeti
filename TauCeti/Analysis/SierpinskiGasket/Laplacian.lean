@@ -17,7 +17,7 @@ networks. For functions `f` and `u` on the plane and a set `K`, write `Δf = u` 
 `m`, the sum running over the neighbours of `x` in the level-`m` graph
 (`isLaplacianOn_iff`). In terms of the Laplacian `L_m` of `levelNetwork m`,
 whose conductances are `(5/3)^m`, the level sum is `-(3/2) 3^m (L_m f)(x)`, and this is the form
-the definition uses (`levelNetwork_laplacian_mulVec_apply`).
+the definition uses (`neg_mul_levelNetwork_laplacian_mulVec_apply`).
 
 The factor `5^m = (5/3)^m 3^m` is the energy renormalisation times the inverse of the mass
 `3^(-m)` of a cell of level `m`, and `3/2` is the inverse of `2/3`, the integral of the tent
@@ -82,6 +82,21 @@ theorem isLaplacianOn_def {K : Set Plane} {f u : Plane → ℝ} :
         |-(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ f y) x - u x| ≤ ε :=
   Iff.rfl
 
+/-- The scaled level Laplacian as a sum over neighbours: for a function `f` on the vertices of level
+`m` and a vertex `x`, `-(3/2) 3^m (L_m f)(x)` is `(3/2) 5^m` times the sum of the differences
+`f(y) - f(x)` over the neighbours `y` of `x` in the level-`m` graph. -/
+theorem neg_mul_levelNetwork_laplacian_mulVec_apply {m : ℕ} (f : ↥(vertices m) → ℝ)
+    (x : ↥(vertices m)) :
+    -(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ f) x =
+      3 / 2 * 5 ^ m * ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f y - f x) := by
+  have hsum : ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f y - f x) =
+      -∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f x - f y) := by
+    rw [← Finset.sum_neg_distrib]
+    simp
+  rw [levelNetwork_laplacian_mulVec_apply, hsum,
+    show (5 : ℝ) ^ m = 3 ^ m * (5 / 3) ^ m by rw [← mul_pow]; norm_num]
+  ring
+
 /-- **The Laplacian through the level graphs.** `Δf = u` on `K` exactly when `f` and `u` are
 continuous on `K` and `(3/2) 5^m ∑_(y ∼_m x) (f(y) - f(x)) → u(x)` uniformly in the vertices `x`
 of level `m` outside the corners, the sum running over the neighbours `y` of `x` in the level-`m`
@@ -91,17 +106,7 @@ theorem isLaplacianOn_iff {K : Set Plane} {f u : Plane → ℝ} :
       ∀ ε > 0, ∃ M : ℕ, ∀ m ≥ M, ∀ x : ↥(vertices m), (x : Plane) ∉ vertices 0 →
         |3 / 2 * 5 ^ m * ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f y - f x) -
           u x| ≤ ε := by
-  have key (m : ℕ) (x : ↥(vertices m)) :
-      -(3 / 2 * 3 ^ m) * ((levelNetwork m).laplacian *ᵥ fun y ↦ f y) x =
-        3 / 2 * 5 ^ m * ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f y - f x) := by
-    have hsum : ∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f y - f x) =
-        -∑ y : ↥(vertices m) with s(x.val, y.val) ∈ edges m, (f x - f y) := by
-      rw [← Finset.sum_neg_distrib]
-      simp
-    rw [levelNetwork_laplacian_mulVec_apply, hsum,
-      show (5 : ℝ) ^ m = 3 ^ m * (5 / 3) ^ m by rw [← mul_pow]; norm_num]
-    ring
-  simp only [isLaplacianOn_def, key]
+  simp only [isLaplacianOn_def, neg_mul_levelNetwork_laplacian_mulVec_apply]
 
 namespace IsLaplacianOn
 
