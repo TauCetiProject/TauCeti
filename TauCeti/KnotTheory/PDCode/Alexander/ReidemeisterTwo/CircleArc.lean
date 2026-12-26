@@ -148,15 +148,6 @@ private theorem alexanderWeight_insertCircleClasp_last_one_mul :
       Bool.xor_true, Bool.xor_false, ↓reduceIte, Matrix.cons_val_zero, Matrix.cons_val_one,
       mul_one, neg_neg, ← T_add, neg_add_cancel, add_neg_cancel, T_zero]
 
-/-- The same strand is over at both new crossings: the cut arc (slots `0` of the first and `1` of
-the second) or the circle (slots `1` of the first and `0` of the second). -/
-private theorem alexanderWeight_insertCircleClasp_over :
-    ((D.insertCircleClasp p o b).alexanderWeight (Fin.last n).castSucc 0 = 1 ∧
-        (D.insertCircleClasp p o b).alexanderWeight (Fin.last (n + 1)) 1 = 1) ∨
-      ((D.insertCircleClasp p o b).alexanderWeight (Fin.last n).castSucc 1 = 1 ∧
-        (D.insertCircleClasp p o b).alexanderWeight (Fin.last (n + 1)) 0 = 1) := by
-  cases b <;> simp
-
 /-! ### The generators of the cut arc -/
 
 /-- In the code with the clasp, the relations of the two new crossings identify slots `2` and `3`
@@ -183,8 +174,7 @@ private theorem alexanderGenerator_insertCircleClasp_inr_two_three :
   rw [← arc₁] at rB₁
   obtain ⟨h₀, h₁⟩ := clasp_relations
     (alexanderWeight_insertCircleClasp_last_zero_mul D p o b)
-    (alexanderWeight_insertCircleClasp_last_one_mul D p o b)
-    (alexanderWeight_insertCircleClasp_over D p o b) rA₀ rA₁
+    (alexanderWeight_insertCircleClasp_last_one_mul D p o b) rA₀ rA₁
   refine ⟨rB₀.trans h₀, ?_⟩
   rw [rB₁, rB₀, h₀, h₁]
 
@@ -269,7 +259,6 @@ private def insertCircleClaspHom :
         obtain ⟨h₀, h₁⟩ := claspValue_relations
           (alexanderWeight_insertCircleClasp_last_zero_mul D p o b)
           (alexanderWeight_insertCircleClasp_last_one_mul D p o b)
-          (alexanderWeight_insertCircleClasp_over D p o b)
           ((D.adjoinCircle o).alexanderGenerator (.inl p)) (newCircleGenerator D o)
         refine (D.insertCircleClasp p o b).apply_crossing_add_two_of_zero_of_one
           (fun x ↦ insertCircleClaspValue D p o b (.inl x)) _ ?_ ?_
