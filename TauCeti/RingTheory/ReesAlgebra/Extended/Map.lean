@@ -94,6 +94,19 @@ theorem map_tInv (f : R →+* S) (h : I ≤ J.comap f) :
     map f h (tInv I) = tInv J := by
   exact Subtype.ext (by rw [coe_map, coe_tInv, coe_tInv, LaurentPolynomial.mapRingHom_T])
 
+/-- Coefficient comparison commutes with evaluation of a polynomial at the deformation
+parameter. -/
+@[simp]
+theorem map_aevalTInv (f : R →+* S) (h : I ≤ J.comap f) :
+    (map f h).comp (aevalTInv I).toRingHom =
+      (aevalTInv J).toRingHom.comp (Polynomial.mapRingHom f) := by
+  refine Polynomial.ringHom_ext (fun r ↦ ?_) ?_
+  · simp only [RingHom.comp_apply, Polynomial.coe_mapRingHom, Polynomial.map_C]
+    rw [← DFunLike.congr_fun Polynomial.algebraMap_eq r,
+      ← DFunLike.congr_fun Polynomial.algebraMap_eq (f r)]
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.commutes, map_algebraMap]
+  · simp [aevalTInv_X, map_tInv]
+
 /-- An extended Rees element belongs to the kernel precisely when all of its
 coefficients belong to the kernel of the underlying ring map. -/
 theorem mem_ker_map_iff (f : R →+* S) (h : I ≤ J.comap f) (g : I.extendedReesAlgebra) :
