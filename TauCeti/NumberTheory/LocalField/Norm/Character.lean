@@ -37,7 +37,7 @@ alone, without local class field theory.
   `g ↦ (-1) ^ v_L(det g)` restricts on `GL_n(K)` to `g ↦ η_{L/K}(det g)`
   (`TauCeti.unramifiedCharacter_neg_one_det_map`). For a ramified quadratic extension the
   ramification index is `2`, and the same formula restricts to the trivial character of `Kˣ`
-  (`TauCeti.unramifiedCharacter_neg_one_algebraMap_of_not_isUnramified`).
+  (`TauCeti.unramifiedCharacter_neg_one_algebraMap_eq_one_of_not_isUnramified`).
 
 ## Main definitions
 
@@ -166,7 +166,7 @@ extension `L/K` is ramified, its ramification index is `2`, so `v_L = 2 v_K` on 
 character `x ↦ (-1) ^ v_L(x)` of `Lˣ` is trivial on `Kˣ`. When `L/K` is moreover separable,
 `η_{L/K}` is nontrivial (`TauCeti.ClassFieldTheory.normCharacter_ne_one`), so this character does
 not restrict to it, in contrast with the unramified case. -/
-theorem unramifiedCharacter_neg_one_algebraMap_of_not_isUnramified (h : ¬ IsUnramified K L)
+theorem unramifiedCharacter_neg_one_algebraMap_eq_one_of_not_isUnramified (h : ¬ IsUnramified K L)
     (a : Kˣ) :
     unramifiedCharacter L (-1 : ℤˣ) (Units.map (algebraMap K L : K →* L) a) = 1 := by
   -- `e · f = 2` and `e ≠ 1`, so `e = 2`
