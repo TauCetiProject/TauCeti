@@ -17,10 +17,10 @@ Gaussian tail at `b`, imply
 
 `exp (-t/2) ≤ Φ(y) exp (-R(y)² t²/2) + 1-Φ(y)`
 
-for every `a ≤ y ≤ b` and `t ≥ 0`. Finitely many such certificates can cover a bounded
-height range `0 ≤ y ≤ B`. In the cited perimeter argument, the numerical table covers
-`0 ≤ y ≤ 1.5`; larger heights require an additional restriction on `t`. The tests are explicit
-scalar exponential inequalities; no global mixture estimate is assumed.
+for every `a ≤ y ≤ b` and `t ≥ 0`. The cited argument covers `0 ≤ y ≤ 1.5` by finitely many
+such certificates. The comparison for all `t ≥ 0` fails for every sufficiently large `y`, so no
+certificate exists there; above `y = 1.5` the source only claims it for `0 ≤ t ≤ y² + 1.5`.
+The tests are explicit scalar exponential inequalities; no global mixture estimate is assumed.
 
 For `R(y)² t ≤ 1` the comparison is immediate. Otherwise the Mills ratio decreases with `y`,
 and the maximum-bracketing estimate applies at the left endpoint `a` on its entire remaining
