@@ -9,7 +9,9 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SymplecticOLattice.Similitude
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.PrincipalLevel
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.Units
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant.BlockMatrix
+import TauCeti.Algebra.AlgebraicGroup.Hopf.IntPoints
 import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.Ideal.Span.Basic
@@ -26,13 +28,15 @@ finite adeles of `ℚ`. For an integer `N ≥ 1` this file defines the **princip
 as a subgroup of `G(𝔸_f)`, where `𝔸_f` is the ring of finite adeles of `ℚ`. It is compact and open,
 it is normalised by `G(Ô)`, and `K(N) ⊆ K(M)` if `M` divides `N`. For `N ≥ 3` it is neat.
 
-The finite adelic points `G(𝔸_f)` are those of the generic fibre `SymplecticOLattice.genericFibre`,
-as in `TauCeti.AdelicPoints.FiniteAdelicPoints`. They depend on a basis of the lattice, which is
-used to write down the coordinate Hopf algebra; the groups `G(Ô)` and `G(ℤ/N)` do not.
+The finite adelic points `G(𝔸_f)` are those of the generic fibre `SymplecticOLattice.genericFiber`,
+as in `TauCeti.AdelicPoints.FiniteAdelicPoints`. They are written with a basis of the lattice, which
+is used to write down the coordinate Hopf algebra; the groups `G(Ô)` and `G(ℤ/N)` are not. The
+groups `G(𝔸_f)` of two bases are canonically isomorphic, compatibly with the embeddings of `G(Ô)`
+and with the principal levels.
 
 ## Main declarations
 
-* `TauCeti.SymplecticOLattice.genericFibre`: the coordinate Hopf algebra over `ℚ` of the similitude
+* `TauCeti.SymplecticOLattice.genericFiber`: the coordinate Hopf algebra over `ℚ` of the similitude
   group.
 * `TauCeti.SymplecticOLattice.similitudeReduction`: the reduction `G(Ô) → G(ℤ/N)`.
 * `TauCeti.SymplecticOLattice.integralSimilitudeEmbedding`: the embedding `G(Ô) → G(𝔸_f)`.
@@ -42,6 +46,9 @@ used to write down the coordinate Hopf algebra; the groups `G(Ô)` and `G(ℤ/N)
 * `TauCeti.SymplecticOLattice.isOpen_principalLevel`,
   `TauCeti.SymplecticOLattice.isCompact_principalLevel`: it is a compact open subgroup.
 * `TauCeti.SymplecticOLattice.isNeatLevel_principalLevel`: it is neat for `N ≥ 3`.
+* `TauCeti.SymplecticOLattice.finiteAdelicPointsCongr`: the change of basis on `G(𝔸_f)`, with
+  `TauCeti.SymplecticOLattice.map_finiteAdelicPointsCongr_principalLevel`: it carries `K(N)` to
+  `K(N)`.
 
 ## References
 
@@ -63,7 +70,7 @@ variable {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V] [Module ℚ V] [Mo
 
 /-- **The generic fibre of the similitude group scheme**: the coordinate Hopf algebra over `ℚ`
 obtained from `SymplecticOLattice.coordinate` by extension of scalars. -/
-abbrev genericFibre : _root_.CommHopfAlgCat.{0} ℚ :=
+abbrev genericFiber : _root_.CommHopfAlgCat.{0} ℚ :=
   CommHopfAlgCat.baseChange (K := ℚ) (L.coordinate b)
 
 /-! ### Reduction modulo `N` -/
@@ -93,82 +100,66 @@ end Reduction
 
 /-! ### Integral points in the finite adelic points -/
 
-/-- The points of a Hopf algebra over `ℤ` do not depend on the structure of `ℤ`-algebra on the value
-ring `S`, which is unique. The ring `Ô` has such a structure as a ring and another one as a
-subalgebra of the finite adeles, and they do not agree by unfolding definitions. -/
-private def intPointsCongr {H S : Type*} [CommRing H] [HopfAlgebra ℤ H] [CommRing S]
-    (i₁ i₂ : Algebra ℤ S) :
-    (letI := i₁; WithConv (H →ₐ[ℤ] S)) ≃* (letI := i₂; WithConv (H →ₐ[ℤ] S)) := by
-  obtain rfl := Subsingleton.elim i₁ i₂
-  exact MulEquiv.refl _
-
-private theorem intPointsCongr_apply {H S : Type*} [CommRing H] [HopfAlgebra ℤ H] [CommRing S]
-    (i₁ i₂ : Algebra ℤ S) (f : letI := i₁; WithConv (H →ₐ[ℤ] S)) (h : H) :
-    (letI := i₂; (intPointsCongr i₁ i₂ f).ofConv h) = (letI := i₁; f.ofConv h) := by
-  obtain rfl := Subsingleton.elim i₁ i₂
-  rfl
-
-/-- A point `f` with values in `S` maps to the identity under a ring homomorphism `φ` out of `S`
-exactly when `φ` kills the differences `f(h) - ε(h)`. -/
-private theorem mapValue_toIntAlgHom_eq_one_iff {H S T : Type*} [CommRing H] [HopfAlgebra ℤ H]
-    [CommRing S] [CommRing T] (φ : S →+* T) (f : WithConv (H →ₐ[ℤ] S)) :
-    AlgHom.mapValue φ.toIntAlgHom f = 1 ↔
-      ∀ h, f.ofConv h - ((Bialgebra.counitAlgHom ℤ H h : ℤ) : S) ∈ RingHom.ker φ := by
-  rw [← MonoidHom.mem_ker, HopfAlgebra.ker_mapValue_eq_congruenceSubgroup,
-    HopfAlgebra.mem_congruenceSubgroup_iff]
-  exact forall_congr' fun h ↦ by rw [eq_intCast]; rfl
-
 /-- The points of the coordinate Hopf algebra of the similitude group over `Ô`, as a subalgebra of
 the finite adeles, are the similitudes over `Ô`. -/
 private def integralPointsEquiv :
     L.similitudePoints (integralAdeles ℤ ℚ) ≃*
       WithConv (L.coordinate b →ₐ[ℤ] integralAdeles ℤ ℚ) :=
-  (L.coordinatePoints b (integralAdeles ℤ ℚ)).symm.trans (intPointsCongr _ _)
+  (L.coordinatePoints b (integralAdeles ℤ ℚ)).symm.trans (AlgHom.intPointsCongr _ _)
 
 private theorem integralPointsEquiv_apply (p : L.similitudePoints (integralAdeles ℤ ℚ))
     (h : L.coordinate b) : (L.integralPointsEquiv b p).ofConv h =
       ((L.coordinatePoints b (integralAdeles ℤ ℚ)).symm p).ofConv h :=
-  intPointsCongr_apply _ _ _ h
+  AlgHom.intPointsCongr_apply _ _ _ h
 
 /-- **The embedding `G(Ô) → G(𝔸_f)`** of the similitudes over the integral finite adeles in the
 finite adelic points of the similitude group. -/
 def integralSimilitudeEmbedding :
-    L.similitudePoints (integralAdeles ℤ ℚ) →* FiniteAdelicPoints ℤ ℚ (L.genericFibre b) :=
-  (IntegralModel.pointsMap (O := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFibre b))
+    L.similitudePoints (integralAdeles ℤ ℚ) →* FiniteAdelicPoints ℤ ℚ (L.genericFiber b) :=
+  (IntegralModel.pointsMap (O := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFiber b))
     (integralAdeles ℤ ℚ)).comp (L.integralPointsEquiv b).toMonoidHom
 
-/-- The point of `G(𝔸_f)` attached to a similitude `p` over `Ô`, restricted to the coordinate ring
-over `ℤ`, has the values of the point of `G(Ô)` attached to `p`. -/
--- Not `@[simp]`: `simp` rewrites the left-hand side to a value at `1 ⊗ₜ h`.
-theorem baseChangePointsMulEquiv_symm_integralSimilitudeEmbedding
+/-- The embedding is `IntegralModel.pointsMap` on the point of the coordinate Hopf algebra attached
+to a similitude. -/
+private theorem integralSimilitudeEmbedding_apply (p : L.similitudePoints (integralAdeles ℤ ℚ)) :
+    L.integralSimilitudeEmbedding b p = IntegralModel.pointsMap (O := ℤ) (A := L.coordinate b)
+      (BialgEquiv.refl ℚ (L.genericFiber b)) (integralAdeles ℤ ℚ) (L.integralPointsEquiv b p) :=
+  rfl
+
+-- `1 ⊗ₜ h` lies in a tensor product over the `ℤ`-module structure that `L.coordinate b` has as a
+-- `ℤ`-algebra, not over the one it has as an additive group.
+attribute [-instance] AddCommGroup.toIntModule in
+/-- The point of `G(𝔸_f)` attached to a similitude `p` over `Ô` has, on the coordinate ring over
+`ℤ`, the values of the point of `G(Ô)` attached to `p`. -/
+@[simp]
+theorem integralSimilitudeEmbedding_apply_one_tmul
     (p : L.similitudePoints (integralAdeles ℤ ℚ)) (h : L.coordinate b) :
-    ((AlgHom.baseChangePointsMulEquiv (k := ℤ) (K := ℚ) (A := L.coordinate b)).symm
-        (L.integralSimilitudeEmbedding b p)).ofConv h =
+    (L.integralSimilitudeEmbedding b p).ofConv (1 ⊗ₜ[ℤ] h) =
       (((L.coordinatePoints b (integralAdeles ℤ ℚ)).symm p).ofConv h : integralAdeles ℤ ℚ) := by
-  rw [← integralPointsEquiv_apply]
+  rw [← integralPointsEquiv_apply, integralSimilitudeEmbedding_apply]
   exact IntegralModel.pointsMap_apply_one_tmul (O := ℤ) (A := L.coordinate b)
-    (BialgEquiv.refl ℚ (L.genericFibre b)) (integralAdeles ℤ ℚ) (L.integralPointsEquiv b p) h
+    (BialgEquiv.refl ℚ (L.genericFiber b)) (integralAdeles ℤ ℚ) (L.integralPointsEquiv b p) h
 
 /-- The map `G(Ô) → G(𝔸_f)` is injective. -/
 theorem integralSimilitudeEmbedding_injective :
     Function.Injective (L.integralSimilitudeEmbedding b) :=
-  (IntegralModel.pointsMap_injective (O := ℤ) (A := L.coordinate b)
-    (BialgEquiv.refl ℚ (L.genericFibre b)) (integralAdeles ℤ ℚ)).comp
-    (L.integralPointsEquiv b).injective
+  fun p q h ↦ by
+    rw [integralSimilitudeEmbedding_apply, integralSimilitudeEmbedding_apply] at h
+    exact (L.integralPointsEquiv b).injective (IntegralModel.pointsMap_injective _ _ h)
 
 /-! ### The principal levels -/
 
 /-- **The principal congruence level** `K(N) = {g ∈ G(Ô) : g ≡ 1 mod N}` of the similitude group of
 a symplectic `O`-lattice, a subgroup of `G(𝔸_f)`. -/
-def principalLevel (N : ℕ) : Subgroup (FiniteAdelicPoints ℤ ℚ (L.genericFibre b)) :=
+def principalLevel (N : ℕ) : Subgroup (FiniteAdelicPoints ℤ ℚ (L.genericFiber b)) :=
   IntegralModel.principalLevel (R := ℤ) (A := L.coordinate b)
-    (BialgEquiv.refl ℚ (L.genericFibre b)) (Ideal.span {(N : ℤ)})
+    (BialgEquiv.refl ℚ (L.genericFiber b)) (Ideal.span {(N : ℤ)})
 
 /-- The principal level is that of the integral model of the similitude group given by the
 lattice. -/
 theorem principalLevel_def (N : ℕ) : L.principalLevel b N =
     IntegralModel.principalLevel (R := ℤ) (A := L.coordinate b)
-      (BialgEquiv.refl ℚ (L.genericFibre b)) (Ideal.span {(N : ℤ)}) :=
+      (BialgEquiv.refl ℚ (L.genericFiber b)) (Ideal.span {(N : ℤ)}) :=
   (rfl)
 
 /-- **An integral similitude lies in `K(N)` exactly when it reduces to `1` modulo `N`.** -/
@@ -177,15 +168,16 @@ theorem integralSimilitudeEmbedding_mem_principalLevel_iff {N : ℕ} [NeZero N]
     {p : L.similitudePoints (integralAdeles ℤ ℚ)} :
     L.integralSimilitudeEmbedding b p ∈ L.principalLevel b N ↔ L.similitudeReduction N p = 1 := by
   obtain ⟨f, rfl⟩ := (L.coordinatePoints b (integralAdeles ℤ ℚ)).surjective p
-  rw [similitudeReduction_def, ← coordinatePoints_mapValue, map_eq_one_iff _ (MulEquiv.injective _)]
-  refine (IntegralModel.pointsMap_mem_principalLevel_iff (R := ℤ) (A := L.coordinate b)
-    (BialgEquiv.refl ℚ (L.genericFibre b))).trans <| HopfAlgebra.mem_congruenceSubgroup_iff.trans <|
-      .trans (forall_congr' fun h ↦ ?_)
-        (mapValue_toIntAlgHom_eq_one_iff (integralAdelesToZMod N) f).symm
-  have hf := L.integralPointsEquiv_apply b (L.coordinatePoints b (integralAdeles ℤ ℚ) f) h
-  rw [MulEquiv.symm_apply_apply] at hf
-  rw [← ker_integralAdelesToZMod, eq_intCast, ← hf]
-  rfl
+  rw [integralSimilitudeEmbedding_apply, principalLevel_def,
+    IntegralModel.pointsMap_mem_principalLevel_iff, HopfAlgebra.mem_congruenceSubgroup_iff,
+    similitudeReduction_def, ← coordinatePoints_mapValue, map_eq_one_iff _ (MulEquiv.injective _)]
+  -- The point `f` is over `Ô` with its structure of `ℤ`-algebra as a ring.
+  have hf := letI : Algebra ℤ (integralAdeles ℤ ℚ) := Ring.toIntAlgebra _
+    HopfAlgebra.mapValue_eq_one_iff (H := L.coordinate b) (integralAdelesToZMod N).toIntAlgHom
+      (x := f)
+  refine .trans (forall_congr' fun h ↦ ?_) hf.symm
+  rw [integralPointsEquiv_apply, MulEquiv.symm_apply_apply, RingHom.toIntAlgHom_toRingHom,
+    ker_integralAdelesToZMod, eq_intCast, eq_intCast]
 
 /-- **The principal level is the kernel of reduction**: `K(N)` is the image in `G(𝔸_f)` of the
 kernel of `G(Ô) → G(ℤ/N)`. -/
@@ -197,8 +189,7 @@ theorem map_ker_similitudeReduction (N : ℕ) [NeZero N] :
     exact (L.integralSimilitudeEmbedding_mem_principalLevel_iff b).mpr hp
   · obtain ⟨x, hx⟩ := IntegralModel.principalLevel_le_range _ _ hg
     have hp : L.integralSimilitudeEmbedding b ((L.integralPointsEquiv b).symm x) = g := by
-      rw [← hx, integralSimilitudeEmbedding, MonoidHom.comp_apply]
-      exact congrArg _ ((L.integralPointsEquiv b).apply_symm_apply x)
+      rw [← hx, integralSimilitudeEmbedding_apply, MulEquiv.apply_symm_apply]
     refine ⟨_, ?_, hp⟩
     rwa [SetLike.mem_coe, MonoidHom.mem_ker,
       ← L.integralSimilitudeEmbedding_mem_principalLevel_iff b, hp]
@@ -211,6 +202,12 @@ theorem principalLevel_one :
     integralSimilitudeEmbedding, MonoidHom.range_comp, MonoidHom.range_eq_map]
   exact congrArg _ (MonoidHom.range_eq_top.mpr (L.integralPointsEquiv b).surjective).symm
 
+/-- `K(0)` is trivial. -/
+@[simp]
+theorem principalLevel_zero : L.principalLevel b 0 = ⊥ := by
+  rw [principalLevel_def, Nat.cast_zero, Ideal.span_singleton_eq_bot.mpr rfl,
+    IntegralModel.principalLevel_bot]
+
 /-- If `M` divides `N`, then `K(N) ⊆ K(M)`. -/
 theorem principalLevel_le_of_dvd {M N : ℕ} (h : M ∣ N) :
     L.principalLevel b N ≤ L.principalLevel b M :=
@@ -218,23 +215,25 @@ theorem principalLevel_le_of_dvd {M N : ℕ} (h : M ∣ N) :
     Int.natCast_dvd_natCast.mpr h
 
 /-- The principal levels are normalised by `G(Ô)`. -/
-theorem conj_mem_principalLevel {N : ℕ} {g : FiniteAdelicPoints ℤ ℚ (L.genericFibre b)}
+theorem conj_mem_principalLevel {N : ℕ} {g : FiniteAdelicPoints ℤ ℚ (L.genericFiber b)}
     (hg : g ∈ L.principalLevel b N) (p : L.similitudePoints (integralAdeles ℤ ℚ)) :
     L.integralSimilitudeEmbedding b p * g * (L.integralSimilitudeEmbedding b p)⁻¹ ∈
-      L.principalLevel b N :=
-  IntegralModel.conj_mem_principalLevel _ hg (L.integralPointsEquiv b p)
+      L.principalLevel b N := by
+  rw [principalLevel_def] at hg ⊢
+  rw [integralSimilitudeEmbedding_apply]
+  exact IntegralModel.conj_mem_principalLevel _ hg (L.integralPointsEquiv b p)
 
 /-- **The principal levels are open** in `G(𝔸_f)`. -/
 theorem isOpen_principalLevel (N : ℕ) [NeZero N] :
-    IsOpen (L.principalLevel b N : Set (FiniteAdelicPoints ℤ ℚ (L.genericFibre b))) :=
+    IsOpen (L.principalLevel b N : Set (FiniteAdelicPoints ℤ ℚ (L.genericFiber b))) :=
   IntegralModel.isOpen_principalLevel _ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))
 
 /-- **The principal levels are compact.** -/
-theorem isCompact_principalLevel (N : ℕ) [NeZero N] :
-    IsCompact (L.principalLevel b N : Set (FiniteAdelicPoints ℤ ℚ (L.genericFibre b))) := by
+theorem isCompact_principalLevel (N : ℕ) :
+    IsCompact (L.principalLevel b N : Set (FiniteAdelicPoints ℤ ℚ (L.genericFiber b))) := by
   have (v : HeightOneSpectrum ℤ) : Finite (ℤ ⧸ v.asIdeal) :=
     Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-  exact IntegralModel.isCompact_principalLevel _ (Ideal.span_singleton_natCast_ne_bot (NeZero.ne N))
+  exact IntegralModel.isCompact_principalLevel _ _
 
 /-- **The principal level `K(N)` is neat for `N ≥ 3`**, over every field of characteristic zero. -/
 theorem isNeatLevel_principalLevel (F : Type*) [Field F] [Algebra ℚ F] {N : ℕ} (hN : 3 ≤ N) :
@@ -248,7 +247,69 @@ theorem isNeatLevel_principalLevel (F : Type*) [Field F] [Algebra ℚ F] {N : �
     (EquivariantSimilitude.comul_blockMatrix ℤ n (L.gramMatrix b) (L.actionMatrices b))
     (EquivariantSimilitude.counit_blockMatrix ℤ n _ _)
     (EquivariantSimilitude.adjoin_blockMatrix ℤ n _ _) (v := v) hp
-    (Ideal.mem_span_singleton_self _) (Nat.cast_ne_zero.mpr hp.ne_zero) hm
+    (Ideal.mem_span_singleton_self _) hm
     (Ideal.span_singleton_le_span_singleton.mpr (Int.natCast_dvd_natCast.mpr hdvd))
+
+/-! ### Independence of the basis -/
+
+section Basis
+
+variable (b' : Module.Basis (Fin n) ℤ L.lattice)
+
+/-- **The finite adelic points do not depend on the basis**: the isomorphism of topological groups
+between the finite adelic points of the similitude group for two bases, induced by
+`SymplecticOLattice.coordinateIso`. It is the identity on integral similitudes
+(`finiteAdelicPointsCongr_integralSimilitudeEmbedding`). -/
+def finiteAdelicPointsCongr : FiniteAdelicPoints ℤ ℚ (L.genericFiber b) ≃ₜ*
+    FiniteAdelicPoints ℤ ℚ (L.genericFiber b') :=
+  BialgEquiv.mapDomainContinuousMulEquiv (_root_.CommHopfAlgCat.ofIso
+    ((CommHopfAlgCat.baseChangeFunctor (K := ℚ)).mapIso (L.coordinateIso b b')))
+
+-- `1 ⊗ₜ h` lies in a tensor product over the `ℤ`-module structure that `L.coordinate b'` has as a
+-- `ℤ`-algebra, not over the one it has as an additive group.
+attribute [-instance] AddCommGroup.toIntModule in
+/-- Change of basis on finite adelic points is composition with `SymplecticOLattice.coordinateIso`
+on the coordinate rings over `ℤ`. -/
+@[simp]
+theorem finiteAdelicPointsCongr_apply_one_tmul (g : FiniteAdelicPoints ℤ ℚ (L.genericFiber b))
+    (h : L.coordinate b') : (L.finiteAdelicPointsCongr b b' g).ofConv (1 ⊗ₜ[ℤ] h) =
+      g.ofConv (1 ⊗ₜ[ℤ] (L.coordinateIso b b').hom.hom h) := by
+  rw [finiteAdelicPointsCongr, BialgEquiv.mapDomainContinuousMulEquiv_apply,
+    CommHopfAlgCat.coe_ofIso, CategoryTheory.Functor.mapIso_hom]
+  refine (BialgHom.mapDomain_apply_apply _ g _).trans (congrArg g.ofConv ?_)
+  exact CommHopfAlgCat.baseChangeMap_apply_tmul (K := ℚ) (L.coordinateIso b b').hom 1 h
+
+/-- Change of basis is the identity on the similitudes over the integral finite adeles. -/
+@[simp]
+theorem finiteAdelicPointsCongr_integralSimilitudeEmbedding
+    (p : L.similitudePoints (integralAdeles ℤ ℚ)) :
+    L.finiteAdelicPointsCongr b b' (L.integralSimilitudeEmbedding b p) =
+      L.integralSimilitudeEmbedding b' p := by
+  apply (AlgHom.baseChangePointsMulEquiv (k := ℤ) (K := ℚ) (A := L.coordinate b')).symm.injective
+  refine ofConv_injective (AlgHom.ext fun h ↦ ?_)
+  rw [AlgHom.baseChangePointsMulEquiv_symm_apply, AlgHom.baseChangePointsMulEquiv_symm_apply,
+    finiteAdelicPointsCongr_apply_one_tmul, integralSimilitudeEmbedding_apply_one_tmul,
+    integralSimilitudeEmbedding_apply_one_tmul]
+  -- The point attached to `p` in the basis `b'` is that in the basis `b`, composed with the change
+  -- of basis.
+  have hp := (MulEquiv.eq_symm_apply _).mpr ((L.coordinatePoints_coordinateIso b b'
+    ((L.coordinatePoints b (integralAdeles ℤ ℚ)).symm p)).trans (MulEquiv.apply_symm_apply _ p))
+  rw [← hp]
+  exact congrArg _ (CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply _ _ _ h).symm
+
+/-- **The principal levels do not depend on the basis**: change of basis carries `K(N)` to
+`K(N)`. -/
+@[simp]
+theorem map_finiteAdelicPointsCongr_principalLevel (N : ℕ) :
+    (L.principalLevel b N).map ((L.finiteAdelicPointsCongr b b').toMulEquiv.toMonoidHom) =
+      L.principalLevel b' N := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · rw [principalLevel_zero, principalLevel_zero, Subgroup.map_bot]
+  have : NeZero N := ⟨hN⟩
+  rw [← map_ker_similitudeReduction, ← map_ker_similitudeReduction, Subgroup.map_map]
+  congr 1
+  exact MonoidHom.ext fun p ↦ L.finiteAdelicPointsCongr_integralSimilitudeEmbedding b b' p
+
+end Basis
 
 end TauCeti.SymplecticOLattice

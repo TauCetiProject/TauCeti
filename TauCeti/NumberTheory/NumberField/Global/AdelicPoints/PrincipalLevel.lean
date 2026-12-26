@@ -12,8 +12,6 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Topology
 import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Topology
-import TauCeti.Algebra.AlgebraicGroup.Representation.Faithful.MatrixComodule
-import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
 import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.NeatLevel.OnePrime
 
 /-!
@@ -29,11 +27,11 @@ isomorphism `e : K ⊗[R] A ≃ H` of bialgebras. Write `Ô` for the integral fi
 the kernel of the reduction `𝒢(Ô) → 𝒢(Ô ⧸ N Ô)`, viewed in `G(𝔸_f)`. For `N ≠ 0` the diagonal map
 identifies `Ô ⧸ N Ô` with `R ⧸ N`, and `K(N)` is the kernel of the reduction `𝒢(Ô) → 𝒢(R ⧸ N)`.
 
-If `A` is of finite type and `N ≠ 0`, then `K(N)` is open; if the rings of integers of the
-completions are compact, it is compact. If a multiplicative matrix with entries in `A` generates `A`
-together with the antipodes of its entries, that is, if it defines a closed embedding of `𝒢` in a
-general linear group, then `K(N)` is neat as soon as `N ⊆ p ^ e R` for a prime number `p` with
-`3 ≤ p ^ e`.
+If `A` is of finite type and `N ≠ 0`, then `K(N)` is open. If the rings of integers of the
+completions are compact, then `K(N)` is compact for every `N`. If a multiplicative matrix with
+entries in `A` generates `A` together with the antipodes of its entries, that is, if it defines a
+closed embedding of `𝒢` in a general linear group, then `K(N)` is neat as soon as `N ⊆ p ^ m R` for
+a prime number `p` that lies in a maximal ideal of `R`, with `3 ≤ p ^ m`.
 
 ## Main declarations
 
@@ -45,8 +43,8 @@ general linear group, then `K(N)` is neat as soon as `N ⊆ p ^ e R` for a prime
   principal levels are open and compact.
 * `TauCeti.IntegralModel.exists_sub_counit_eq_mul_of_mem_principalLevel`: the values of an element
   of `K(N)` at one place.
-* `TauCeti.IntegralModel.isNeatLevel_principalLevel`: principal levels of level divisible by a prime
-  power `p ^ e ≥ 3` are neat.
+* `TauCeti.IntegralModel.isNeatLevel_principalLevel`: principal levels of level divisible by a
+  prime power `p ^ m ≥ 3` are neat, for a prime number `p` that is not a unit in `R`.
 
 ## References
 
@@ -124,6 +122,11 @@ theorem principalLevel_mono : Monotone (principalLevel (R := R) (K := K) e) := f
 theorem principalLevel_top :
     principalLevel e (⊤ : Ideal R) = (pointsMap e (integralAdeles R K)).range := by
   rw [principalLevel_def, completedIdeal_top, congruenceSubgroup_top, MonoidHom.range_eq_map]
+
+/-- The principal level of the zero ideal is trivial. -/
+@[simp]
+theorem principalLevel_bot : principalLevel e (⊥ : Ideal R) = ⊥ := by
+  rw [principalLevel_def, completedIdeal_bot, congruenceSubgroup_bot, Subgroup.map_bot]
 
 /-- Every principal level consists of integral points. -/
 theorem principalLevel_le_range (N : Ideal R) :
@@ -203,16 +206,12 @@ theorem isOpen_principalLevel [Algebra.FiniteType R A] {N : Ideal R} (hN : N ≠
   exact hemb.isOpenMap _ (isOpen_congruenceSubgroup (isOpen_completedIdeal K hN))
 
 /-- **Principal levels are compact.** If the rings of integers of the completions of `K` are
-compact, for instance for a number field `K`, and the coordinate ring of the model is of finite
-type, then `K(N)` is compact for `N ≠ 0`. -/
-theorem isCompact_principalLevel [Algebra.FiniteType R A]
-    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] {N : Ideal R}
-    (hN : N ≠ ⊥) : IsCompact (principalLevel e N : Set (FiniteAdelicPoints R K H)) := by
+compact, for instance for a number field `K`, then `K(N)` is compact for every ideal `N`. -/
+theorem isCompact_principalLevel
+    [∀ v : HeightOneSpectrum R, CompactSpace (v.adicCompletionIntegers K)] (N : Ideal R) :
+    IsCompact (principalLevel e N : Set (FiniteAdelicPoints R K H)) := by
   rw [principalLevel_def, Subgroup.coe_map]
-  have hopen : IsOpen (congruenceSubgroup R A (completedIdeal K N) :
-      Set (WithConv (A →ₐ[R] integralAdeles R K))) :=
-    isOpen_congruenceSubgroup (isOpen_completedIdeal K hN)
-  exact (Subgroup.isClosed_of_isOpen _ hopen).isCompact.image
+  exact (isClosed_congruenceSubgroup (isClosed_completedIdeal K N)).isCompact.image
     (isEmbedding_pointsMap e _).continuous
 
 end Defs
@@ -259,40 +258,11 @@ private theorem adjoin_entry {ι : Type*} {Y : Matrix ι ι A}
   rw [← BialgHomClass.map_antipode]
   simp
 
-/-- A level is neat if it is congruent to the identity modulo `p ^ m`, for a prime number `p` with
-`3 ≤ p ^ m`, on the entries of a multiplicative matrix that generate the coordinate ring together
-with their antipodes. -/
-private theorem isNeatLevel_of_entry [IsDedekindDomain R] [IsFractionRing R K] (L : Type*)
-    [Field L] [Algebra K L] {ι : Type} [Fintype ι] [DecidableEq ι] (Z : Matrix ι ι H)
-    (hcomul : ∀ i j, Coalgebra.comul (R := K) (Z i j) = ∑ k, Z i k ⊗ₜ[K] Z k j)
-    (hcounit : ∀ i j, Coalgebra.counit (R := K) (Z i j) = if i = j then 1 else 0)
-    (hgen : Algebra.adjoin K (Set.range (fun q : ι × ι ↦ Z q.1 q.2) ∪
-      Set.range (fun q : ι × ι ↦ HopfAlgebra.antipode K (Z q.1 q.2))) = ⊤)
-    {v : HeightOneSpectrum R} {p m : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (hm : 3 ≤ p ^ m) {U : Subgroup (FiniteAdelicPoints R K H)}
-    (hU : ∀ g ∈ U, ∀ i j, ∃ y : v.adicCompletionIntegers K,
-      finiteLocalProjection R K H v g (Z i j) - (1 : Matrix ι ι (v.adicCompletion K)) i j =
-        (p : v.adicCompletion K) ^ m * y) :
-    IsNeatLevel L U := by
-  have hZ₁ := (Comodule.map_comul_iff K Z).mpr hcomul
-  have hZ₂ := Comodule.counit_basisFun_of_map_counit K Z ((Comodule.map_counit_iff K Z).mpr hcounit)
-  let _ : Comodule K H (ι → K) := Comodule.matrixComodule K Z hZ₁ hZ₂
-  have hfaith : Comodule.IsFaithful (k := K) (H := H) (V := ι → K) :=
-    Comodule.isFaithful_matrixComodule Z hZ₁ hZ₂ hgen
-  refine isNeatLevel_of_forall_toMatrix_sub_one L (M := FGComoduleCat.of (R := K) (C := H) (ι → K))
-    hfaith hp hpv hpK hm ((Pi.basisFun K ι).baseChange (v.adicCompletion K)) fun g hg i j ↦ ?_
-  obtain ⟨y, hy⟩ := hU g hg i j
-  refine ⟨y, .trans (congrArg (· - _) ?_) hy⟩
-  have h := congrFun (congrFun (Comodule.toMatrix_endOfPoint (Pi.basisFun K ι)
-    (finiteLocalProjection R K H v g).ofConv) i) j
-  rw [Comodule.coefficientMatrix_matrixComodule K Z hZ₁ hZ₂] at h
-  exact h
-
 /-- **Principal levels are neat.** Let `Y` be a multiplicative square matrix over the coordinate
 ring `A` of the model whose entries generate `A` together with their antipodes, so that `Y` defines
 a closed embedding of the model in a general linear group. If `N ⊆ p ^ m R` for a prime number `p`
-which is nonzero in `K` and lies in some maximal ideal `v` of `R`, and `3 ≤ p ^ m`, then the
-principal level `K(N)` is neat over every field `L` over `K`. -/
+which lies in some maximal ideal `v` of `R`, and `3 ≤ p ^ m`, then the principal level `K(N)` is
+neat over every field `L` over `K`. If `p` is zero in `K`, then `K(N)` is trivial. -/
 theorem isNeatLevel_principalLevel [IsDedekindDomain R] [IsFractionRing R K] (L : Type*)
     [Field L] [Algebra K L] {ι : Type} [Fintype ι] [DecidableEq ι] {Y : Matrix ι ι A}
     (hcomul : ∀ i j, Coalgebra.comul (R := R) (Y i j) = ∑ k, Y i k ⊗ₜ[R] Y k j)
@@ -300,10 +270,19 @@ theorem isNeatLevel_principalLevel [IsDedekindDomain R] [IsFractionRing R K] (L 
     (hgen : Algebra.adjoin R (Set.range (fun q : ι × ι ↦ Y q.1 q.2) ∪
       Set.range (fun q : ι × ι ↦ HopfAlgebra.antipode R (Y q.1 q.2))) = ⊤)
     {v : HeightOneSpectrum R} {p m : ℕ} (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal)
-    (hpK : (p : K) ≠ 0) (hm : 3 ≤ p ^ m) {N : Ideal R}
+    (hm : 3 ≤ p ^ m) {N : Ideal R}
     (hN : N ≤ Ideal.span {((p ^ m : ℕ) : R)}) :
     IsNeatLevel L (principalLevel e N) := by
-  refine isNeatLevel_of_entry L (Matrix.of fun i j ↦ e (1 ⊗ₜ[R] Y i j)) (comul_entry e hcomul)
+  rcases eq_or_ne (p : K) 0 with hpK | hpK
+  · -- In characteristic `p` the level is trivial, as `N ⊆ p ^ m R = 0`.
+    have hpR : (p : R) = 0 := IsFractionRing.injective R K (by simpa using hpK)
+    have hm0 : m ≠ 0 := by
+      rintro rfl
+      simp at hm
+    rw [Nat.cast_pow, hpR, zero_pow hm0, Ideal.span_singleton_eq_bot.mpr rfl, le_bot_iff] at hN
+    rw [hN, principalLevel_bot]
+    exact isNeatLevel_bot L (Ring.not_isField_iff_exists_prime.2 ⟨v.asIdeal, v.ne_bot, v.isPrime⟩)
+  refine isNeatLevel_of_forall_matrix_sub_one L (Matrix.of fun i j ↦ e (1 ⊗ₜ[R] Y i j)) (comul_entry e hcomul)
     (fun i j ↦ ?_) (adjoin_entry e hgen) hp hpv hpK hm fun g hg i j ↦ ?_
   · refine (counit_entry e (Y i j)).trans ?_
     rw [hcounit]

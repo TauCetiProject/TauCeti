@@ -137,20 +137,12 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
 theorem range_inl_sup_range_inr :
     ((inl R n).hom : GeneralLinear.coordinateHopfAlgebra R n →ₐ[R] ambientHopfAlgebra R n).range ⊔
       ((inr R n).hom : R[T;T⁻¹] →ₐ[R] ambientHopfAlgebra R n).range = ⊤ := by
-  refine eq_top_iff.mpr fun z _ ↦ ?_
-  -- The ambient algebra is the tensor product, and `x ⊗ y = (x ⊗ 1) * (1 ⊗ y)`.
-  change GeneralLinear.coordinateHopfAlgebra R n ⊗[R] R[T;T⁻¹] at z
-  induction z with
-  | add x y hx hy => exact add_mem (hx trivial) (hy trivial)
-  | tmul x y =>
-    have h : (x ⊗ₜ[R] y : GeneralLinear.coordinateHopfAlgebra R n ⊗[R] R[T;T⁻¹]) =
-        x ⊗ₜ[R] 1 * 1 ⊗ₜ[R] y := by
-      rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one]
-    rw [h]
-    exact mul_mem (le_sup_left (α := Subalgebra R (ambientHopfAlgebra R n))
-        ⟨x, Bialgebra.TensorProduct.includeLeft_apply x⟩)
-      (le_sup_right (α := Subalgebra R (ambientHopfAlgebra R n))
-        ⟨y, Bialgebra.TensorProduct.includeRight_apply y⟩)
+  have h := Algebra.TensorProduct.map_range (AlgHom.id R (GeneralLinear.coordinateHopfAlgebra R n))
+    (AlgHom.id R R[T;T⁻¹])
+  rw [Algebra.TensorProduct.map_id, Algebra.range_id, AlgHom.comp_id, AlgHom.comp_id,
+    ← Bialgebra.TensorProduct.includeLeft_toAlgHom,
+    ← Bialgebra.TensorProduct.includeRight_toAlgHom] at h
+  exact h.symm
 
 /-- The generic matrix of the `GLₙ` factor, read in the ambient product coordinate algebra. -/
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=

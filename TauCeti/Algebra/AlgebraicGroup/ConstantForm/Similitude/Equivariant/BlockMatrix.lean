@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.FromMatrix
+import TauCeti.Algebra.Polynomial.Laurent.Adjoin
 
 /-!
 # The block matrix of the equivariant similitude group scheme
@@ -101,22 +102,11 @@ private theorem range_inr_le {B : Subalgebra R (ambientHopfAlgebra R n)}
     have h := hant (.inr ()) (.inr ())
     rwa [ambientBlock, fromBlocks_apply₂₂, Matrix.of_apply, multiplierCoord_def,
       ← BialgHomClass.map_antipode, LaurentPolynomial.antipode_T] at h
-  rintro _ ⟨y, rfl⟩
-  change (inr R n).hom y ∈ B
-  induction y using LaurentPolynomial.induction_on with
-  | h_C a =>
-    rw [show LaurentPolynomial.C a = algebraMap R R[T;T⁻¹] a from
-      (LaurentPolynomial.algebraMap_apply a).symm, AlgHomClass.commutes]
-    exact B.algebraMap_mem a
-  | h_add hp hq =>
-    rw [map_add]
-    exact add_mem hp hq
-  | h_C_mul_T n a h =>
-    rw [LaurentPolynomial.T_add, ← mul_assoc, map_mul]
-    exact mul_mem h hT
-  | h_C_mul_T_Z n a h =>
-    rw [sub_eq_add_neg, LaurentPolynomial.T_add, ← mul_assoc, map_mul]
-    exact mul_mem h hT'
+  rw [← Algebra.adjoin_image_eq_range _ (LaurentPolynomial.adjoin_T_one_T_neg_one R),
+    Algebra.adjoin_le_iff]
+  rintro _ ⟨_, rfl | rfl, rfl⟩
+  · exact hT
+  · exact hT'
 
 /-- The entries of `diag(X, r)` and their antipodes generate the coordinate ring of
 `GLₙ × 𝔾_m`. -/
@@ -170,7 +160,8 @@ theorem blockMatrix_map {A : Type*} [CommRing A] [Algebra R A]
         (Matrix.of fun _ _ ↦ ((pointsMulEquiv R n C S (A := A) f : GL (Fin n) A × Aˣ).2 : A)) := by
   rw [blockMatrix_def, fromBlocks_map, Matrix.map_zero _ (map_zero f.ofConv),
     Matrix.map_zero _ (map_zero f.ofConv), pointsMulEquiv_fst, pointsMulEquiv_snd,
-    multiplierCoordinateMap_def, multiplierCoord_def]
+    multiplierCoordinateMap_def, multiplierCoord_def, CommHopfAlgCat.hom_comp,
+    BialgHom.comp_apply, Matrix.map_map]
   rfl
 
 /-- The block matrix is compatible with comultiplication: `Δ(Y i j) = ∑ₖ Y i k ⊗ Y k j`. -/
@@ -187,10 +178,6 @@ theorem counit_blockMatrix (i j : Fin n ⊕ Unit) :
   rw [blockMatrix_eq_map]
   exact (Comodule.map_counit_iff R _).mp
     (Comodule.map_counit_map R _ (coordinateMap R n C S).hom (map_counit_ambientBlock R n)) i j
-
-private theorem coordinateMap_surjective : Function.Surjective (coordinateMap R n C S).hom := by
-  rw [coordinateMap_def]
-  exact CommHopfAlgCat.mkQuotient_surjective _ _
 
 /-- **The block matrix generates the coordinate Hopf algebra**: the entries of `diag(X, r)` and
 their antipodes generate it as an algebra. -/
