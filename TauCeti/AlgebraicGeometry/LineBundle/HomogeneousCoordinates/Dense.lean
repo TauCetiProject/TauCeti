@@ -175,35 +175,20 @@ theorem iSup_nonvanishingLocus_sum_smul_eq_top {κ : Type*} [Fintype κ]
     (hC : ∃ C' : Matrix I κ R, ∀ j t, θ (x j) t = ∑ a, C' t a * ∑ t', C a t' * θ (x j) t') :
     ⨆ a, M.nonvanishingLocus
       (∑ t, ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop).hom (C a t) • s t) = ⊤ := by
-  classical
   set c := ((Scheme.ΓSpecIso (.of R)).inv ≫ p.appTop).hom
   obtain ⟨C', hC'⟩ := hC
   refine top_unique (hs.symm.le.trans (iSup_le fun t ↦ ?_))
-  -- `μ` expresses `s t` minus its combination of the `∑ t', C a t' • s t'`
-  set μ : I → R := Pi.single t 1 - ∑ a, C' t a • fun t' ↦ C a t'
-  have h0 := nonvanishingLocus_sum_smul_eq_bot_of_dense hφ hv hd μ fun j ↦ by
-    have key : Fintype.linearCombination R (θ (x j)) μ = 0 := by
-      simp only [μ, map_sub, map_sum, map_smul, Fintype.linearCombination_apply_single, one_smul,
-        sub_eq_zero]
-      simpa only [Fintype.linearCombination_apply, smul_eq_mul] using hC' j t
-    simpa only [Fintype.linearCombination_apply, smul_eq_mul] using key
-  have hμ : (fun t' ↦ c (μ t')) = Pi.single t 1 - ∑ a, c (C' t a) • fun t' ↦ c (C a t') := by
-    ext t'
-    simp [μ, Pi.single_apply, apply_ite c]
-  have hs' : ∑ t', c (μ t') • s t' = s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t' := by
-    have := congrArg (Fintype.linearCombination Γ(X, ⊤) s) hμ
-    simp only [map_sub, map_sum, map_smul, Fintype.linearCombination_apply_single, one_smul] at this
-    simpa only [Fintype.linearCombination_apply] using this
-  rw [hs'] at h0
-  calc M.nonvanishingLocus (s t)
-      ≤ M.nonvanishingLocus (s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t') ⊔
-          M.nonvanishingLocus (∑ a, c (C' t a) • ∑ t', c (C a t') • s t') := by
-        simpa using M.nonvanishingLocus_add_le (s t - ∑ a, c (C' t a) • ∑ t', c (C a t') • s t')
-          (∑ a, c (C' t a) • ∑ t', c (C a t') • s t')
-    _ ≤ ⨆ a, M.nonvanishingLocus (∑ t', c (C a t') • s t') := by
-        rw [h0, bot_sup_eq]
-        exact Scheme.Modules.nonvanishingLocus_le_iSup_of_mem_span _ _
-          (Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩))
+  -- `s t` and its combination of the `∑ t', C a t' • s t'` have equal coordinates at the points
+  have := Scheme.Modules.nonvanishingLocus_eq_of_isHomogeneousCoordinates hd
+    (fun j ↦ (hv (x j)).isHomogeneousCoordinates_eval id) (i := s t)
+    (j := ∑ a, c (C' t a) • ∑ t', c (C a t') • s t') fun j ↦ by
+      simp only [id, Scheme.Hom.IsHomogeneousCoordinates.eval_section,
+        Scheme.Hom.IsHomogeneousCoordinates.eval_sum, c, (hv (x j)).eval_base_smul (hφ (x j)),
+        ← map_mul, ← map_sum, ← hC']
+  rw [id, id] at this
+  rw [this]
+  exact Scheme.Modules.nonvanishingLocus_le_iSup_of_mem_span _ _
+    (Submodule.sum_mem _ fun a _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨a, rfl⟩))
 
 /-- **Relations among homogeneous coordinates on a dense family hold everywhere.** Let `R` be
 reduced. If the points `φ w` of a scheme over `Spec R` have homogeneous coordinates `θ w` for the

@@ -18,8 +18,8 @@ scheme over `ℂ` that is smooth of relative dimension `d` and uniformised by `V
 
 ## Main results
 
-* `TauCeti.PolarizedPeriodMap.eq_of_isUniformization`: the relative dimension of an abelian
-  scheme uniformised by `V` is `n·f`.
+* `TauCeti.PolarizedPeriodMap.relativeDimension_eq_of_isUniformization`: the relative
+  dimension of an abelian scheme uniformised by `V` is `n·f`.
 
 ## References
 
@@ -41,7 +41,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ
 
 /-- **The relative dimension is `n·f`.** An abelian scheme over `ℂ` that is smooth of relative
 dimension `d` and uniformised by the parameter space of a polarized period map has `d = n·f`. -/
-theorem eq_of_isUniformization (x : PolarizedPeriodMap D g ℓ V)
+theorem relativeDimension_eq_of_isUniformization (x : PolarizedPeriodMap D g ℓ V)
     (A : AbelianScheme (Spec (.of ℂ))) {d : ℕ} [SmoothOfRelativeDimension d A.toOver.hom]
     {e : V →+ Additive (Points (R := ℂ) A.toOver.hom)} (he : IsUniformization e) :
     d = Nat.card Φ * Fintype.card n := by

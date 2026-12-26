@@ -98,7 +98,7 @@ theorem mem_dualSubmodule_of_forall_sum_mul_eq [FiniteDimensional ℂ V] [Discre
   have hσ : ⨆ a, N.obj.nonvanishingLocus (σ a) = ⊤ :=
     iSup_nonvanishingLocus_sum_smul_eq_top hφ h.isHomogeneousCoordinates hs hd
       (exists_matrix_of_dense hφ h.isHomogeneousCoordinates hd' hq0 hq)
-  have hA := h.matrix_sum hφ C
+  have hA := h.sum_smul hφ C
   -- so along `φ` the `σ a` have the translated theta coordinates, of the twisted type
   have h₂ : HasThetaCoordinates N.obj σ φ (D + AppellHumbertData.ofAddChar (D.riemannChar b))
       fun z i ↦ D.twistedTranslate b (fun w ↦ θ w i) z := by

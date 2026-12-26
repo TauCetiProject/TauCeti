@@ -49,7 +49,7 @@ section with the translate of the theta evaluation.
   sections of one system are among those of another, with proportional coordinates, the theta
   evaluations are proportional.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_sum_smul`,
-  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.matrix_sum`: theta evaluation and theta
+  `TauCeti.AlgebraicGeometry.HasThetaCoordinates.sum_smul`: theta evaluation and theta
   coordinates of complex linear combinations of the sections, over `Spec ℂ`.
 * `TauCeti.AlgebraicGeometry.HasThetaCoordinates.thetaEval_mem_thetaSpace`: the theta evaluation
   of a section in the span of the coordinate sections over the base ring is a theta function of
@@ -344,7 +344,7 @@ theorem thetaEval_sum_smul (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, �
 of type `D` for the sections `s i` along a family of complex points of a scheme over `Spec ℂ`,
 then `∑ i, C a i * θ i` are theta coordinates of type `D` for the sections `∑ i, C a i • s i`, for
 any complex matrix `C` with columns indexed by `ι`. -/
-theorem matrix_sum (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _) {κ : Type*}
+theorem sum_smul (h : HasThetaCoordinates M s φ D θ) (hφ : ∀ w, φ w ≫ p = 𝟙 _) {κ : Type*}
     (C : Matrix κ ι ℂ) :
     HasThetaCoordinates M
       (fun a ↦ ∑ i, ((Scheme.ΓSpecIso (.of ℂ)).inv ≫ p.appTop).hom (C a i) • s i) φ D
