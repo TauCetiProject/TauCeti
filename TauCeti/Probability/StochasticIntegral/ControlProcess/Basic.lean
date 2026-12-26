@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Probability.Process.LeftValue
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import Mathlib.Probability.Kernel.MeasurableLIntegral
+import TauCeti.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.Probability.Kernel.Stieltjes
 
 /-!
 # Control processes
@@ -37,12 +40,17 @@ tool with which the stochastic integral is extended from simple to predictable p
   `controlNormSq_smul`, `controlNormSq_const_mul`: the squared control seminorm is monotone in the
   norm of the process and in the time, and homogeneous of degree `2` in the process and in the
   control.
+* `MeasureTheory.Measure.tendsto_controlNormSq_of_le`: convergence to `0` at a random time gives
+  convergence to `0` at every smaller random time.
 * `MeasureTheory.Measure.controlNormSq_le_of_le`: it increases with the control `A` when both the
   paths of `A` and their Stieltjes measures increase.
 * `MeasureTheory.Measure.controlNormSq_add_controlNormSq_le`: it is superadditive in the control,
   for controls with nonnegative, nondecreasing and right-continuous paths.
 * `MeasureTheory.Measure.controlNormSq_le_of_forall_le`: its bound at a random time strictly before
   which the control and the process are bounded.
+* `MeasureTheory.Measure.controlNormSq_add_le`, `controlNormSq_sub_le`: the squared control seminorm
+  of a sum is at most twice the sum of the squared control seminorms, and the corresponding
+  triangle inequality for differences.
 * `ContinuousLinearMap.IsControlProcess.mono`, `add_right`, `add_const`, `const_mul`: a control
   process can be replaced by an adapted process with nondecreasing and right-continuous paths, if
   its values and the Stieltjes measures of its paths are larger.
@@ -76,12 +84,14 @@ Degenne: files `ControlProcess.lean`, `ControlMeasure.lean` and `Stopping.lean` 
 `MartingaleControl.lean` of `BrownianMotion/SemimartingaleIntegral/`. Here the stability under
 stopping, indistinguishability and linear maps is derived from the common criterion
 `IsControlProcess.of_ae_exists_norm_integral_le_mul`, and the control process of a sum from the
-superadditivity of the squared control seminorm.
+superadditivity of the squared control seminorm. The statements of `controlNormSq_add_le` and
+`controlNormSq_sub_le` are adapted from `Construction.lean` in `BrownianMotion/Integral/`, by the
+same author, with a proof that does not use the measurability of the left value.
 -/
 
 public section
 
-open Filter MeasureTheory ProbabilityTheory Set TauCeti
+open Filter Function MeasureTheory ProbabilityTheory Set TauCeti
 open scoped ENNReal Topology TauCeti.SimpleProcess
 
 variable {ι Ω E E' F F' G G' : Type*} [LinearOrder ι] [OrderBot ι] [TopologicalSpace ι]
@@ -141,6 +151,14 @@ theorem controlNormSq_mono_right (h : τ ≤ᵐ[P] σ) (V : ι → Ω → E) :
   filter_upwards [h] with ω hω
   exact mul_le_mul' (leftValue_mono_right hω)
     (lintegral_mono_set fun _ hs ↦ ⟨hs.1, hs.2.trans_le hω⟩)
+
+/-- If the squared control seminorms of processes `U n` tend to `0` at a random time `σ`, then they
+tend to `0` at every random time which is almost surely at most `σ`. -/
+theorem tendsto_controlNormSq_of_le {κ : Type*} {l : Filter κ} {U : κ → ι → Ω → E}
+    (hU : Tendsto (fun n ↦ P.controlNormSq A σ (U n)) l (𝓝 0)) (h : τ ≤ᵐ[P] σ) :
+    Tendsto (fun n ↦ P.controlNormSq A τ (U n)) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hU (fun _ ↦ zero_le)
+    fun n ↦ controlNormSq_mono_right h (U n)
 
 /-- Comparison of the squared control seminorms of two controls `A` and `A'`: on almost every path,
 `A` must be at most `A'` and its Stieltjes measure at most that of `A'`. -/
@@ -218,6 +236,61 @@ theorem controlNormSq_le_of_forall_le (hA_nonneg : ∀ᵐ ω ∂P, 0 ≤ A ⊥ �
           (leftValue_le_iff.2 hAω)
   calc _ ≤ a * (c ^ 2 * a) := mul_le_mul' (leftValue_le_iff.2 hAω) h_int
     _ = c ^ 2 * a ^ 2 := by ring
+
+section Triangle
+
+variable {H : Type*} [SeminormedAddCommGroup H] {U V W : ι → Ω → H}
+
+/-- The integral of a jointly measurable function over `(⊥, τ)` against the Stieltjes measures of
+the paths of `A` is a random variable, for every measurable random time `τ`. -/
+private theorem measurable_setLIntegral_bot_lt_coe_lt
+    (hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω)) (hτ : Measurable τ)
+    {f : ι × Ω → ℝ≥0∞} (hf : Measurable f) :
+    Measurable fun ω ↦ ∫⁻ s in {s | ⊥ < s ∧ (s : WithTop ι) < τ ω}, f (s, ω)
+      ∂(stieltjesMeasureOfMono (A · ω)) := by
+  have hD : MeasurableSet {p : ι × Ω | ⊥ < p.1 ∧ (p.1 : WithTop ι) < τ p.2} :=
+    (measurable_fst measurableSet_Ioi).inter
+      (measurableSet_lt (WithTop.measurable_coe.comp measurable_fst) (hτ.comp measurable_snd))
+  convert Measurable.lintegral_kernel_prod_left' (κ := stieltjesKernelOfMono A)
+    (hf.indicator hD) using 1
+  ext ω
+  rw [stieltjesKernelOfMono_apply hA]
+  exact (lintegral_indicator (measurable_prodMk_right (y := ω) hD) _).symm
+
+/-- The squared control seminorm of a sum is at most twice the sum of the squared control
+seminorms. The left value of `A` need not be measurable. -/
+theorem controlNormSq_add_le (hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω))
+    (hτ : Measurable τ) (hU : StronglyMeasurable (uncurry U))
+    (hW : StronglyMeasurable (uncurry W)) :
+    P.controlNormSq A τ (U + W) ≤ 2 * P.controlNormSq A τ U + 2 * P.controlNormSq A τ W := by
+  have hU' : Measurable fun p : ι × Ω ↦ ‖U p.1 p.2‖ₑ ^ 2 := hU.eNorm.pow_const 2
+  have hW' : Measurable fun p : ι × Ω ↦ ‖W p.1 p.2‖ₑ ^ 2 := hW.eNorm.pow_const 2
+  rw [← mul_add, controlNormSq_def P A τ U, controlNormSq_def P A τ W,
+    ← lintegral_mul_add _ (measurable_setLIntegral_bot_lt_coe_lt hA hτ hU').aemeasurable
+      (measurable_setLIntegral_bot_lt_coe_lt hA hτ hW').aemeasurable,
+    ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+  refine lintegral_mono fun ω ↦ ?_
+  rw [mul_left_comm (2 : ℝ≥0∞), ← lintegral_add_left (f := fun s ↦ ‖U s ω‖ₑ ^ 2)
+    (hU'.comp measurable_prodMk_right), ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+  gcongr with s
+  calc ‖(U + W) s ω‖ₑ ^ 2 ≤ (‖U s ω‖ₑ + ‖W s ω‖ₑ) ^ 2 := by gcongr; exact eNorm_add_le _ _
+    _ ≤ 2 * (‖U s ω‖ₑ ^ 2 + ‖W s ω‖ₑ ^ 2) := by
+      simp only [eNorm_eq_nnNorm]
+      exact_mod_cast add_sq_le (a := ‖U s ω‖₊) (b := ‖W s ω‖₊)
+
+/-- The triangle inequality for the squared control seminorm, with a factor `2`: the distance of
+`U` to `W` is bounded by their distances to `V`. -/
+theorem controlNormSq_sub_le (hA : Measurable fun ω ↦ stieltjesMeasureOfMono (A · ω))
+    (hτ : Measurable τ) (hU : StronglyMeasurable (uncurry U))
+    (hV : StronglyMeasurable (uncurry V)) (hW : StronglyMeasurable (uncurry W)) :
+    P.controlNormSq A τ (U - W) ≤
+      2 * P.controlNormSq A τ (U - V) + 2 * P.controlNormSq A τ (W - V) := by
+  rw [← sub_add_sub_cancel U V W]
+  refine (controlNormSq_add_le (U := U - V) (W := V - W) hA hτ (hU.sub hV) (hV.sub hW)).trans_eq ?_
+  rw [controlNormSq_congr_eNorm (V := V - W) (W := W - V)
+    (ae_of_all _ fun ω t _ _ ↦ eNorm_sub_rev _ _)]
+
+end Triangle
 
 end MeasureTheory.Measure
 
