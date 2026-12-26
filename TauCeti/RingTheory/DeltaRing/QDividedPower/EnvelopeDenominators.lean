@@ -23,12 +23,13 @@ generated, as such an algebra, by these.
 
 Let `D` be a `δ`-ring whose image in a `ℚ`-algebra `K` is derived `p`-complete, for example the
 `p`-completed divided power envelope of `P / (q - 1)` if that has no `p`-torsion, with `K = D ⊗ ℚ`.
-Consider a `δ`-map `P → K⟦X⟧` with `q ↦ 1 + X`, taking values in the ring `B`
-(`TauCeti.QCrys.denominatorSeries`) of power series with controlled denominators, for instance in
-`D⟦X⟧`. If the constant coefficient `a` of the image of every element of `J` satisfies
-`a ^ p / p ∈ D`, the map extends uniquely to a `δ`-map `C → B`
-(`TauCeti.QCrys.existsUnique_completeEnvelope_algHom`). This rests on `B` being derived
-`(p, [p]_q)`-complete: as a `D`-module it is a product of copies of the image of `D`, and
+Give `K⟦X⟧` a `δ`-structure with `δ (1 + X) = 0` for which `D → K⟦X⟧` is a `δ`-map, for example
+`TauCeti.DeltaRing.powerSeriesOneAddX` when `K` is a `δ`-ring over `D`. Consider a `δ`-map
+`P → K⟦X⟧` with `q ↦ 1 + X`, taking values in the ring `B` (`TauCeti.QCrys.denominatorSeries`) of
+power series with controlled denominators, for instance in `D⟦X⟧`. If the constant coefficient `a`
+of the image of every element of `J` satisfies `a ^ p / p ∈ D`, the map extends uniquely to a
+`δ`-map `C → B` (`TauCeti.QCrys.existsUnique_completeEnvelope_algHom`). This rests on `B` being
+derived `(p, [p]_q)`-complete: as a `D`-module it is a product of copies of the image of `D`, and
 `[p]_q / p` is a unit in it.
 
 By `TauCeti.QCrys.exists_natCast_pow_mul_eq_add_of_mem_denominatorSeries`, the image of `C` in
@@ -126,10 +127,12 @@ variable [DeltaRing p D] [DeltaRing p K⟦X⟧] {P : Type*} [CommRing P] [DeltaR
   [Algebra P K⟦X⟧] {q : P} {J : Ideal P}
 
 /-- **The `q`-divided power envelope has bounded denominators.** Let `D` be a `δ`-ring whose
-image in the `ℚ`-algebra `K` is derived `p`-complete, and let `P → K⟦X⟧` be a `δ`-map with
-`q ↦ 1 + X` and image in `B`. Suppose that `a ^ p / p ∈ D` for the constant coefficient `a` of the
-image of every element of `J`. Then there is a unique `δ`-map over `P` with image in `B` from the
-universal derived `(p, [p]_q)`-complete `δ`-algebra over `P` without `[p]_q`-torsion in which
+image in the `ℚ`-algebra `K` is derived `p`-complete. Give `K⟦X⟧` a `δ`-structure with
+`δ (1 + X) = 0` for which `D → K⟦X⟧` is a `δ`-map, for example
+`TauCeti.DeltaRing.powerSeriesOneAddX` when `K` is a `δ`-ring over `D`. Let `P → K⟦X⟧` be a `δ`-map
+with `q ↦ 1 + X` and image in `B`. Suppose that `a ^ p / p ∈ D` for the constant coefficient `a`
+of the image of every element of `J`. Then there is a unique `δ`-map over `P` with image in `B` from
+the universal derived `(p, [p]_q)`-complete `δ`-algebra over `P` without `[p]_q`-torsion in which
 `[p]_q` divides `φ (J)`. -/
 theorem existsUnique_completeEnvelope_algHom (hE : IsDeltaMap p (algebraMap D K⟦X⟧))
     (hX : delta p (1 + X : K⟦X⟧) = 0)
@@ -150,9 +153,8 @@ theorem existsUnique_completeEnvelope_algHom (hE : IsDeltaMap p (algebraMap D K�
   have hval (x : P) : ((algebraMap P B x : B) : K⟦X⟧) = algebraMap P K⟦X⟧ x := by
     rw [RingHom.algebraMap_toAlgebra, RingHom.codRestrict_apply]
   have hPB : IsDeltaMap p (algebraMap P B) := hP.codRestrict B.toSubring hBδ hB
-  have hu : IsUnit (qInteger (1 + X : K⟦X⟧) p) := by
-    rw [qInteger_one_add_X_eq_cyclotomicSeries, isUnit_cyclotomicSeries_iff]
-    exact isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero
+  have hu : IsUnit (qInteger (1 + X : K⟦X⟧) p) :=
+    isUnit_qInteger_one_add_X_iff.2 (isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero)
   have hqB : ((algebraMap P B (qInteger q p) : B) : K⟦X⟧) = qInteger (1 + X) p := by
     rw [hval, map_qInteger, hq]
   have hcB := isDerivedComplete_sup_denominatorSeries hc ((hval q).trans hq)
@@ -168,7 +170,7 @@ theorem existsUnique_completeEnvelope_algHom (hE : IsDeltaMap p (algebraMap D K�
       ⟨⟨_, add_mem (gamma_mem_denominatorSeries hE hX (hB j) (hJ j hj))
         (delta_mem_denominatorSeries hE hX (hB j))⟩, Subtype.ext ?_⟩
     rw [MulMemClass.coe_mul, hqB, hval, hP.map_frobenius,
-      pAnalog_mul_gamma (mem_frobeniusPreimageIdeal.2 hu.dvd)]
+      qInteger_mul_gamma_add_delta]
   let ι : B →ₐ[P] K⟦X⟧ := { (B.val : B →+* K⟦X⟧) with commutes' := hval }
   refine ⟨ι.comp (CompleteEnvelope.lift hcB htors hdvd hPB),
     ⟨hsub.comp (CompleteEnvelope.isDeltaMap_lift hcB htors hdvd hPB), fun x ↦ Subtype.property _⟩,

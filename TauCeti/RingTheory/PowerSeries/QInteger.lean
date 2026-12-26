@@ -17,16 +17,17 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 Viewing a polynomial as a power series commutes with taking `q`-integers
 (`Polynomial.coe_qInteger`). Write `t` for the variable and `q = 1 + t`. The `q`-integer
 `[n]_{1 + t}` is the cyclotomic series `PowerSeries.cyclotomicSeries n`. It has constant
-coefficient `[n]_1 = n`, so it is a nonzerodivisor of `R⟦t⟧` when `R` has no zero divisors and
-`(n : R) ≠ 0`. At the variable `q` of `R⟦q⟧` itself, the `q`-integers
-`[n]_q` with `n ≥ 1` and the `q`-factorials `[n]_q!` have constant coefficient `1`, so they are
-units.
+coefficient `[n]_1 = n`, so it is a unit of `R⟦t⟧` exactly when `n` is a unit of `R`, and a
+nonzerodivisor when `R` has no zero divisors and `(n : R) ≠ 0`. At the variable `q` of `R⟦q⟧`
+itself, the `q`-integers `[n]_q` with `n ≥ 1` and the `q`-factorials `[n]_q!` have constant
+coefficient `1`, so they are units.
 
 ## Main results
 
 * `Polynomial.coe_qInteger`: the power series of the polynomial `[n]_q` is `[n]_q`.
 * `TauCeti.constantCoeff_qInteger_one_add_X`: the constant coefficient of `[n]_{1 + t}` is `n`.
 * `TauCeti.qInteger_one_add_X_eq_cyclotomicSeries`: `[n]_{1 + t}` is the cyclotomic series of `n`.
+* `TauCeti.isUnit_qInteger_one_add_X_iff`: `[n]_{1 + t}` is a unit exactly when `(n : R)` is.
 * `TauCeti.isRegular_qInteger_one_add_X`: if `R` has no zero divisors, `[n]_{1 + t}` is a
   nonzerodivisor for `(n : R) ≠ 0`.
 * `TauCeti.isUnit_qInteger_X`, `TauCeti.isUnit_qFactorial_X`: the `q`-integer `[n]_q`, for
@@ -61,6 +62,12 @@ theorem constantCoeff_qInteger_one_add_X [Semiring R] (n : ℕ) :
 theorem qInteger_one_add_X_eq_cyclotomicSeries [Semiring R] (n : ℕ) :
     QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n = PowerSeries.cyclotomicSeries n := by
   rw [QCrys.qInteger_eq_sum, PowerSeries.cyclotomicSeries_def]
+
+/-- The `q`-integer `[n]_{1 + t}` is a unit of `R⟦t⟧` exactly when `n`, its constant coefficient, is
+a unit of `R`. -/
+theorem isUnit_qInteger_one_add_X_iff [Ring R] {n : ℕ} :
+    IsUnit (QCrys.qInteger (1 + PowerSeries.X : R⟦X⟧) n) ↔ IsUnit (n : R) := by
+  rw [qInteger_one_add_X_eq_cyclotomicSeries, PowerSeries.isUnit_cyclotomicSeries_iff]
 
 /-- If `R` has no zero divisors, `[n]_{1 + t}` is a nonzerodivisor of `R⟦t⟧` whenever
 `(n : R) ≠ 0`, this being its constant coefficient. -/

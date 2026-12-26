@@ -57,6 +57,7 @@ For odd `p` the polynomial `y₀` is not constant in general: the coefficient of
   `p ^ e_{n + 1 - p}` clears all denominators in `B`.
 * `TauCeti.QCrys.frobenius_mem_denominatorSeries`, `TauCeti.QCrys.delta_mem_denominatorSeries`,
   `TauCeti.QCrys.gamma_mem_denominatorSeries`: stability of `B` under `φ`, `δ` and `γ_q`.
+* `TauCeti.QCrys.qInteger_mul_gamma_add_delta`: `[p]_q (γ_q f + δ f) = φ f` for every `f ∈ K⟦X⟧`.
 * `TauCeti.QCrys.iterate_gamma_mem_denominatorSeries`,
   `TauCeti.QCrys.exists_iterate_gamma_eq_add`: the iterates of `γ_q` and their expansion.
 
@@ -339,25 +340,26 @@ theorem exists_eq_add_X_pow_mul_of_mem_denominatorSeries {f : K⟦X⟧}
   choose d hd using mem_denominatorSeries_iff.1 hf
   have hd0 (n : ℕ) (hn : n + 2 ≤ p) : algebraMap D K (d n) = coeff n f := by
     simpa [Nat.sub_eq_zero_of_le hn] using hd n
-  refine ⟨trunc (p - 1) (mk fun n ↦ if n = 0 then a else d n), ?_, ?_, fun i ↦ d (p - 1 + i), ?_⟩
+  refine ⟨trunc (p - 1) (mk fun n ↦ if n = 0 then a else d n), ?_, ?_, fun i ↦ d (i + (p - 1)), ?_⟩
   · obtain ⟨k, hk⟩ : ∃ k, p - 1 = k + 1 := ⟨p - 2, by omega⟩
     exact hk ▸ natDegree_trunc_lt _ k
   · simp [coeff_trunc, show 0 < p - 1 by omega]
-  · ext n
-    rw [map_add, Polynomial.coeff_coe, Polynomial.coeff_map, coeff_trunc, coeff_X_pow_mul']
-    rcases lt_or_ge n (p - 1) with hn | hn
-    · rcases eq_or_ne n 0 with rfl | h0
-      · simp [ha, hp.out.one_lt, show p - 1 ≠ 0 by omega]
-      · simp [hn, h0, hd0 n (by omega), show ¬ p ≤ n + 1 by omega]
-    · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
-      have h := hd (p - 1 + i)
-      rw [show p - 1 + i + 2 - p = i + 1 by omega] at h
-      have hpow : ((p : ℚ) ^ denominatorExponent p (i + 1)) ≠ 0 :=
-        pow_ne_zero _ (Nat.cast_ne_zero.2 hp.out.ne_zero)
-      simp only [not_lt.2 hn, ite_false, map_zero, zero_add, hn, ite_true, Nat.add_sub_cancel_left,
-        coeff_mk]
-      rw [eq_inv_smul_iff₀ hpow, h, Algebra.smul_def]
+  · have htrunc : (trunc (p - 1) (mk fun n ↦ if n = 0 then a else d n)).map (algebraMap D K) =
+        trunc (p - 1) f := by
+      ext n
+      rw [Polynomial.coeff_map, coeff_trunc, coeff_trunc, coeff_mk]
+      split_ifs with hn h0
+      · simp [h0, ha]
+      · exact hd0 n (by omega)
+      · exact map_zero _
+    have hshift (i : ℕ) : ((p : ℚ) ^ denominatorExponent p (i + 1))⁻¹ •
+        algebraMap D K (d (i + (p - 1))) = coeff (i + (p - 1)) f := by
+      rw [inv_smul_eq_iff₀ (pow_ne_zero _ (Nat.cast_ne_zero.2 hp.out.ne_zero)), hd,
+        show i + (p - 1) + 2 - p = i + 1 by omega, Algebra.smul_def]
       simp
+    simp only [htrunc, hshift]
+    rw [add_comm]
+    exact eq_X_pow_mul_shift_add_trunc (p - 1) f
 
 omit [Algebra ℚ K] in
 /-- **Bounded denominators modulo `X ^ n`.** For `f ∈ B`, the multiple `p ^ e_{n + 1 - p} f` is
@@ -412,8 +414,7 @@ omit [Algebra ℚ K] in
 /-- The Frobenius sends `z X ^ n` to `φ (z) X ^ n [p]_q ^ n`. -/
 private theorem frobenius_monomial (n : ℕ) (z : K) : frobenius p K⟦X⟧ (monomial n z) =
     frobenius p K⟦X⟧ (C z) * X ^ n * qInteger (1 + X) p ^ n := by
-  rw [← mul_one z, ← smul_eq_mul, map_smul, ← X_pow_eq, smul_eq_C_mul, map_mul, map_pow,
-    frobenius_X hq, mul_pow, smul_eq_mul, mul_one, mul_assoc]
+  rw [monomial_eq_C_mul_X_pow, map_mul, map_pow, frobenius_X hq, mul_pow, mul_assoc]
 
 include hE in
 omit [Algebra ℚ K] in
@@ -476,20 +477,21 @@ theorem delta_mem_denominatorSeries {f : K⟦X⟧} (hf : f ∈ denominatorSeries
   rw [← add_sub_cancel (algebraMap D K⟦X⟧ a) f, delta_add, ← hE.map_delta]
   exact add_mem (add_mem (algebraMap_mem _ _) hδ) (addCorrection_mem (algebraMap_mem _ _) ht)
 
-omit hE hq [DeltaRing p D] [Algebra D K] [DeltaRing p K⟦X⟧] in
-/-- `[p]_q` is a unit of `K⟦X⟧`. -/
-private theorem isUnit_qInteger : IsUnit (qInteger (1 + X : K⟦X⟧) p) := by
-  rw [qInteger_one_add_X_eq_cyclotomicSeries, isUnit_cyclotomicSeries_iff]
-  exact isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero
+omit hE hq [DeltaRing p D] [Algebra D K] in
+/-- The defining relation `[p]_q (γ_q f + δ f) = φ f` at `q = 1 + X`. It holds for every `f`, as
+`[p]_q` is a unit of `K⟦X⟧`. -/
+theorem qInteger_mul_gamma_add_delta (f : K⟦X⟧) :
+    qInteger (1 + X) p * (gamma p (1 + X) f + delta p f) = frobenius p K⟦X⟧ f :=
+  pAnalog_mul_gamma <| mem_frobeniusPreimageIdeal.2 <| IsUnit.dvd <|
+    isUnit_qInteger_one_add_X_iff.2 (isUnit_natCast_of_ne_zero ℚ hp.out.ne_zero)
 
 omit hE hq [DeltaRing p D] in
 /-- The defining relation `[p]_q (γ_q f + δ f) = φ f = f ^ p + p δ f`, divided by `p`. -/
 private theorem inv_smul_qInteger_mul_gamma_add (f : K⟦X⟧) :
     (p : ℚ)⁻¹ • qInteger (1 + X) p * (gamma p (1 + X) f + delta p f) =
       (p : ℚ)⁻¹ • f ^ p + delta p f := by
-  have h := pAnalog_mul_gamma (mem_frobeniusPreimageIdeal.2
-    (isUnit_qInteger.dvd (a := frobenius p K⟦X⟧ f)))
-  rw [smul_mul_assoc, h, frobenius_apply, smul_add, inv_natCast_smul_natCast_mul hp.out.ne_zero]
+  rw [smul_mul_assoc, qInteger_mul_gamma_add_delta, frobenius_apply, smul_add,
+    inv_natCast_smul_natCast_mul hp.out.ne_zero]
 
 omit hE hq [DeltaRing p D] [Algebra D K] in
 /-- Modulo `X`, that is at `q = 1`, the operation `γ_q` is `a ↦ a ^ p / p`. -/
@@ -560,8 +562,7 @@ theorem coeff_one_gamma_algebraMap (x : D) :
   have hp0 : (p : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hp.out.ne_zero
   set g := gamma p (1 + X) (algebraMap D K⟦X⟧ x) + delta p (algebraMap D K⟦X⟧ x) with hg
   have h : qInteger (1 + X) p * g = C (algebraMap D K (frobenius p D x)) := by
-    rw [hg, pAnalog_mul_gamma (mem_frobeniusPreimageIdeal.2 isUnit_qInteger.dvd),
-      ← hE.map_frobenius, algebraMap_apply]
+    rw [hg, qInteger_mul_gamma_add_delta, ← hE.map_frobenius, algebraMap_apply]
   have hsmul (m : ℕ) (z : K) : (m : K) * z = (m : ℚ) • z := by simp [Algebra.smul_def]
   have h0 : (p : ℚ) • coeff 0 g = algebraMap D K (frobenius p D x) := by
     simpa [coeff_mul, qInteger_one_add_X_eq_cyclotomicSeries, hsmul] using congrArg (coeff 0) h
