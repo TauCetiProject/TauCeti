@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
+public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Squarefree.Basic
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
@@ -27,7 +28,8 @@ For a modulus `q ≥ 1` and a residue `a` coprime to `q`, the squarefree `n` wit
 `(6 / π²) q⁻¹ ∏_{p ∣ q} (1 - p⁻²)⁻¹ x + O(√x)`,
 with the explicit error bound `2√x + 5/3`, uniform in `q`, `a` and `x ≥ 0`
 (`TauCeti.abs_card_squarefree_modEq_sub_le`). For `q = 1` this is the count of all squarefree
-`n ≤ x`, whose remainder `TauCeti.squarefreeRemainder` obeys the same bound. Applied to the odd
+`n ≤ x`, so the remainder `TauCeti.squarefreeRemainder` obeys the same bound
+(`TauCeti.abs_squarefreeRemainder_le`). Applied to the odd
 classes modulo `8`, and through `n = 2m` to the even squarefree `n`, it gives the densities of
 the squarefree integers in each class modulo `8`, as needed for families of quadratic twists
 cut out by a condition at the prime `2`.
@@ -39,8 +41,9 @@ as `μ(n)² = ∑_{d² ∣ n} μ(d)` gives, for any condition `P` on `n`,
 `n ≡ a (mod q)` the inner set is empty unless `d` is coprime to `q`, and is then a single
 residue class modulo `d² q`, with `x / (d² q)` members up to an error less than one. The
 resulting main term `(x / q) ∑_{d ≤ √x, (d, q) = 1} μ(d) / d²` differs from its completed series
-by at most `x / (q (⌊√x⌋ + 1/2))`; the bookkeeping of the two errors is that of
-`TauCeti.abs_squarefreeRemainder_le`. The complete series is
+by at most `x / (q (⌊√x⌋ + 1/2))` (`TauCeti.abs_tsum_nat_add_le_of_abs_le_one_div_sq`), and the
+two errors add up to at most `2√x + 5/3` (`Real.nat_sqrt_floor_add_div_le_two_mul_sqrt_add`). The
+complete series is
 `∑_{(d, q) = 1} μ(d) / d² = L(χ₀, 2)⁻¹ = (6 / π²) ∏_{p ∣ q} (1 - p⁻²)⁻¹`, where `χ₀` is the
 trivial Dirichlet character modulo `q` (`TauCeti.tsum_moebius_div_sq_coprime`).
 
@@ -48,10 +51,10 @@ trivial Dirichlet character modulo `q` (`TauCeti.tsum_moebius_div_sq_coprime`).
 
 * `TauCeti.summable_moebius_div_sq_coprime` and `TauCeti.tsum_moebius_div_sq_coprime`: the
   series `∑_{(d, q) = 1} μ(d) / d²` converges absolutely to `(6 / π²) ∏_{p ∣ q} (1 - p⁻²)⁻¹`.
-* `TauCeti.card_filter_squarefree_and_eq_sum_moebius_mul_card`: the Möbius expansion of the
-  number of squarefree `n ≤ N` satisfying a condition `P`.
 * `TauCeti.abs_card_squarefree_modEq_sub_le`: the squarefree integers in a coprime residue
   class, with the explicit error bound `2√x + 5/3`.
+* `TauCeti.abs_squarefreeRemainder_le`: its case `q = 1`, the explicit bound
+  `|Q(x) - 6x/π²| ≤ 2√x + 5/3` for the squarefree remainder.
 
 ## References
 
@@ -74,9 +77,11 @@ theorem summable_moebius_div_sq_coprime (q : ℕ) :
   (summable_abs_iff.2 summable_moebius_div_sq).of_norm_bounded fun d ↦ by
     split_ifs <;> simp only [Real.norm_eq_abs, abs_zero, abs_nonneg, le_refl]
 
-/-- **The density of the squarefree integers coprime to `q`.** For `q ≠ 0`,
-`∑_{(d, q) = 1} μ(d) / d² = (6 / π²) ∏_{p ∣ q} (1 - p⁻²)⁻¹`: the series is `1 / L(χ₀, 2)` for the
-trivial Dirichlet character `χ₀` modulo `q`, and `L(χ₀, 2) = ζ(2) ∏_{p ∣ q} (1 - p⁻²)`. -/
+/-- **The Möbius series over the integers coprime to `q`.** For `q ≠ 0`,
+`∑_{(d, q) = 1} μ(d) / d² = (6 / π²) ∏_{p ∣ q} (1 - p⁻²)⁻¹`; divided by `q`, this is the density
+of the squarefree integers in each residue class `a` modulo `q` with `a` coprime to `q`. The
+series is `1 / L(χ₀, 2)` for the trivial Dirichlet character `χ₀` modulo `q`, and
+`L(χ₀, 2) = ζ(2) ∏_{p ∣ q} (1 - p⁻²)`. -/
 theorem tsum_moebius_div_sq_coprime {q : ℕ} (hq : q ≠ 0) :
     ∑' d : ℕ, (if d.Coprime q then (μ d : ℝ) / (d : ℝ) ^ 2 else 0) =
       6 / π ^ 2 * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
@@ -106,42 +111,6 @@ theorem tsum_moebius_div_sq_coprime {q : ℕ} (hq : q ≠ 0) :
   rw [eq_inv_of_mul_eq_one_right hreal, prod_inv_distrib, mul_inv, inv_div]
   ring
 
-/-! ### The Möbius expansion of a squarefree count -/
-
-/-- For `1 ≤ n ≤ N`, the `d` with `d² ∣ n` among the divisors of `n` are those among
-`1 ≤ d ≤ √N`. -/
-private theorem divisors_filter_sq_dvd_eq {N n : ℕ} (hn : n ∈ Icc 1 N) :
-    {d ∈ n.divisors | d ^ 2 ∣ n} = {d ∈ Icc 1 N.sqrt | d ^ 2 ∣ n} := by
-  obtain ⟨hn1, hnN⟩ := mem_Icc.1 hn
-  have hn0 : n ≠ 0 := Nat.one_le_iff_ne_zero.1 hn1
-  ext d
-  simp only [mem_filter, Nat.mem_divisors, mem_Icc, and_congr_left_iff]
-  intro hd
-  have hdd : d ∣ n := (dvd_pow_self d two_ne_zero).trans hd
-  have hd0 : d ≠ 0 := by rintro rfl; exact hn0 (zero_dvd_iff.1 hdd)
-  refine ⟨fun _ ↦ ⟨Nat.one_le_iff_ne_zero.2 hd0, Nat.le_sqrt'.2 ?_⟩, fun _ ↦ ⟨hdd, hn0⟩⟩
-  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hn0) hd).trans hnN
-
-/-- **The Möbius expansion of a squarefree count.** For any condition `P`, the number of
-squarefree `n` with `1 ≤ n ≤ N` satisfying `P` is `∑_{d ≤ √N} μ(d) #{n ≤ N : d² ∣ n, P n}`, by
-the identity `μ(n)² = ∑_{d² ∣ n} μ(d)`. -/
-theorem card_filter_squarefree_and_eq_sum_moebius_mul_card (P : ℕ → Prop) [DecidablePred P]
-    (N : ℕ) :
-    (#{n ∈ Icc 1 N | Squarefree n ∧ P n} : ℤ) =
-      ∑ d ∈ Icc 1 N.sqrt, μ d * #{n ∈ Icc 1 N | d ^ 2 ∣ n ∧ P n} := by
-  have hterm (n : ℕ) (hn : n ∈ Icc 1 N) :
-      (if Squarefree n ∧ P n then 1 else 0 : ℤ) =
-        ∑ d ∈ Icc 1 N.sqrt, if d ^ 2 ∣ n ∧ P n then μ d else 0 := by
-    by_cases hP : P n
-    · have h := ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius (R := ℤ) n
-      simp only [Int.cast_id, ArithmeticFunction.moebius_sq, divisors_filter_sq_dvd_eq hn,
-        sum_filter] at h
-      simpa only [hP, and_true] using h.symm
-    · simp [hP]
-  rw [natCast_card_filter, sum_congr rfl hterm, sum_comm]
-  refine sum_congr rfl fun d _ ↦ ?_
-  rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
-
 /-! ### Squarefree integers in a residue class -/
 
 /-- The `n ≤ x` with `d² ∣ n` and `n ≡ a (mod q)`, for `a` coprime to `q`: if `d` is coprime to
@@ -153,17 +122,10 @@ private theorem abs_card_sq_dvd_and_modEq_sub_lt {q a d : ℕ} (hq : q ≠ 0) (h
       (if d.Coprime q then x / q * (1 / (d : ℝ) ^ 2) else 0)| < 1 := by
   split_ifs with hdq
   · have hco : (d ^ 2).Coprime q := hdq.pow_left 2
-    obtain ⟨c, hc0, hca⟩ := Nat.chineseRemainder hco 0 a
-    have hset : {n ∈ Icc 1 ⌊x⌋₊ | d ^ 2 ∣ n ∧ n ≡ a [MOD q]} =
-        {n ∈ Ioc 0 ⌊x⌋₊ | n ≡ c [MOD d ^ 2 * q]} := by
-      ext n
-      rw [mem_filter, mem_filter, ← Nat.modEq_and_modEq_iff_modEq_mul hco,
-        ← Nat.modEq_zero_iff_dvd, ← Icc_add_one_left_eq_Ioc, zero_add]
-      exact and_congr_right fun _ ↦ ⟨fun h ↦ ⟨h.1.trans hc0.symm, h.2.trans hca.symm⟩,
-        fun h ↦ ⟨h.1.trans hc0, h.2.trans hca⟩⟩
-    have h := Nat.abs_card_Ioc_natFloor_filter_modEq_sub_div_lt hx
-      (r := d ^ 2 * q) (by positivity) c
-    rw [hset]
+    have h := Nat.abs_card_Ioc_floor_filter_modEq_sub_div_lt hx
+      (r := d ^ 2 * q) (by positivity) (Nat.chineseRemainder hco 0 a)
+    rw [Nat.filter_dvd_and_modEq_eq_filter_modEq_mul hco,
+      show Icc 1 ⌊x⌋₊ = Ioc 0 ⌊x⌋₊ from Icc_add_one_left_eq_Ioc 0 _]
     convert h using 3
     push_cast
     field_simp
@@ -174,51 +136,6 @@ private theorem abs_card_sq_dvd_and_modEq_sub_lt {q a d : ℕ} (hq : q ≠ 0) (h
         exact ha
       exact hnq.coprime_dvd_left ((dvd_pow_self d two_ne_zero).trans hdn)
     simp [hempty]
-
-/-- With `T = ⌊√x⌋`, the error terms `T` and `x / (T + 1/2)` sum to at most `2√x + 5/3`. -/
-private theorem natSqrt_add_mul_one_div_le {x : ℝ} (hx : 0 ≤ x) :
-    (⌊x⌋₊.sqrt : ℝ) + x * (1 / ((⌊x⌋₊.sqrt : ℝ) + 1 / 2)) ≤ 2 * √x + 5 / 3 := by
-  set T := ⌊x⌋₊.sqrt
-  have hTx : ⌊√x⌋₊ = T := Real.nat_floor_real_sqrt_eq_nat_sqrt_floor x
-  have hTle : (T : ℝ) ≤ √x := hTx ▸ Nat.floor_le (Real.sqrt_nonneg x)
-  have hTlt : √x < T + 1 := hTx ▸ Nat.lt_floor_add_one √x
-  have hxlt : x < ((T : ℝ) + 1) ^ 2 := by
-    rw [← Real.sq_sqrt hx]
-    gcongr
-  have hsx := Real.sq_sqrt hx
-  rw [mul_one_div]
-  rcases Nat.eq_zero_or_pos T with hT | hT
-  · -- For `x < 1` the bound is `2x ≤ 2√x`.
-    rw [hT, Nat.cast_zero, zero_add, zero_add]
-    rw [hT, Nat.cast_zero, zero_add] at hTlt
-    nlinarith [Real.sqrt_nonneg x]
-  · have hT1 : (1 : ℝ) ≤ T := by exact_mod_cast hT
-    have hxT : x / ((T : ℝ) + 1 / 2) ≤ T + 5 / 3 := by
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith
-    linarith
-
-/-- The tail `∑_{d > T, (d, q) = 1} μ(d) / d²` is at most `1 / (T + 1/2)` in absolute value. -/
-private theorem abs_tsum_moebius_div_sq_coprime_tail_le (q T : ℕ) :
-    |∑' k : ℕ, (if (k + (T + 1)).Coprime q then
-        (μ (k + (T + 1)) : ℝ) / ((k + (T + 1) : ℕ) : ℝ) ^ 2 else 0)| ≤ 1 / ((T : ℝ) + 1 / 2) := by
-  have hs : Summable fun k : ℕ ↦ 1 / ((k + (T + 1) : ℕ) : ℝ) ^ 2 :=
-    (summable_nat_add_iff (T + 1)).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
-  rw [← Real.norm_eq_abs]
-  refine (tsum_of_norm_bounded hs.hasSum fun k ↦ ?_).trans (tsum_one_div_natCast_add_sq_le T)
-  split_ifs
-  · rw [Real.norm_eq_abs, abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ 2)]
-    gcongr
-    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
-  · rw [norm_zero]
-    positivity
-
-/-- Modulo zero a residue class has at most one element. -/
-private theorem card_filter_and_modEq_zero_le_one (s : Finset ℕ) (P : ℕ → Prop) [DecidablePred P]
-    (a : ℕ) : #{n ∈ s | P n ∧ n ≡ a [MOD 0]} ≤ 1 :=
-  card_le_one.2 fun m hm n hn ↦ by
-    simp only [mem_filter, Nat.modEq_zero_iff] at hm hn
-    rw [hm.2.2, hn.2.2]
 
 /-- The main term `(6 / π²) q⁻¹ ∏_{p ∣ q} (1 - p⁻²)⁻¹ x`, split as the part of its series with
 `d ≤ T` plus `x / q` times the tail. -/
@@ -248,7 +165,12 @@ theorem abs_card_squarefree_modEq_sub_le {q a : ℕ} (ha : a.Coprime q) {x : ℝ
   rcases eq_or_ne q 0 with rfl | hq
   · -- Modulo zero the residue class of `a` is `{a}` and the main term vanishes.
     have hle : (#{n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} : ℝ) ≤ 1 := by
-      exact_mod_cast card_filter_and_modEq_zero_le_one _ _ a
+      have hsub : {n ∈ Icc 1 ⌊x⌋₊ | Squarefree n ∧ n ≡ a [MOD 0]} ⊆
+          {n ∈ Icc 1 ⌊x⌋₊ | n ≡ a [MOD 0]} :=
+        fun n hn ↦ by
+          rw [mem_filter] at hn ⊢
+          exact ⟨hn.1, hn.2.2⟩
+      exact_mod_cast (card_le_card hsub).trans (Nat.card_filter_modEq_zero_le_one _ a)
     rw [Nat.cast_zero, div_zero, zero_mul, zero_mul, sub_zero, abs_of_nonneg (by positivity)]
     linarith [Real.sqrt_nonneg x]
   set T := ⌊x⌋₊.sqrt
@@ -276,7 +198,15 @@ theorem abs_card_squarefree_modEq_sub_le {q a : ℕ} (ha : a.Coprime q) {x : ℝ
               (Nat.one_le_iff_ne_zero.1 (mem_Icc.1 hd).1) hx).le
       _ = T := by simp
   -- The tail of the series is at most `1 / (T + 1/2)`.
-  have htail : |tail| ≤ 1 / ((T : ℝ) + 1 / 2) := abs_tsum_moebius_div_sq_coprime_tail_le q T
+  have htail : |tail| ≤ 1 / ((T : ℝ) + 1 / 2) :=
+    abs_tsum_nat_add_le_of_abs_le_one_div_sq fun n _ ↦ by
+      simp only [g]
+      split_ifs
+      · rw [abs_div, abs_of_nonneg (by positivity : (0 : ℝ) ≤ _ ^ 2)]
+        gcongr
+        exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+      · rw [abs_zero]
+        positivity
   have hxq : x / q ≤ x := div_le_self hx (Nat.one_le_cast.2 (Nat.one_le_iff_ne_zero.2 hq))
   rw [hexp, hmain]
   calc |∑ d ∈ Icc 1 T, (μ d : ℝ) * count d - (∑ d ∈ Icc 1 T, (μ d : ℝ) * main d + x / q * tail)|
@@ -287,6 +217,18 @@ theorem abs_card_squarefree_modEq_sub_le {q a : ℕ} (ha : a.Coprime q) {x : ℝ
         rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ x / q)]
     _ ≤ T + x * (1 / ((T : ℝ) + 1 / 2)) := by
         gcongr
-    _ ≤ 2 * √x + 5 / 3 := natSqrt_add_mul_one_div_le hx
+    _ ≤ 2 * √x + 5 / 3 := by
+        rw [mul_one_div]
+        exact Real.nat_sqrt_floor_add_div_le_two_mul_sqrt_add x
+
+/-- **An explicit bound for the squarefree remainder.** For every real `x ≥ 0`,
+`|Q(x) - 6x/π²| ≤ 2√x + 5/3`: the case `q = a = 1` of
+`TauCeti.abs_card_squarefree_modEq_sub_le`. -/
+theorem abs_squarefreeRemainder_le {x : ℝ} (hx : 0 ≤ x) :
+    |squarefreeRemainder x| ≤ 2 * √x + 5 / 3 := by
+  have h := abs_card_squarefree_modEq_sub_le (Nat.coprime_one_right 1) hx
+  simp only [Nat.modEq_one, and_true, Nat.primeFactors_one, prod_empty, Nat.cast_one, div_one,
+    mul_one] at h
+  rwa [squarefreeRemainder_def, squarefreeCount_eq_card, ← div_mul_eq_mul_div]
 
 end TauCeti
