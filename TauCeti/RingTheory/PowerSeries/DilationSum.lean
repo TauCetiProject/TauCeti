@@ -100,6 +100,7 @@ section Ring
 variable {R : Type*} [Ring R]
 
 /-- The dilation sum commutes with negation of the power series. -/
+@[simp]
 theorem dilationSum_neg (w : ℕ → R) (f : R⟦X⟧) : dilationSum w (-f) = -dilationSum w f := by
   ext n
   simp
@@ -151,6 +152,7 @@ theorem polyaExponent_add (f g : R⟦X⟧) :
   dilationSum_add _ f g
 
 /-- Pólya's exponent commutes with negation. -/
+@[simp]
 theorem polyaExponent_neg {R : Type*} [Ring R] [Algebra ℚ R] (f : R⟦X⟧) :
     polyaExponent (-f) = -polyaExponent f :=
   dilationSum_neg _ f
