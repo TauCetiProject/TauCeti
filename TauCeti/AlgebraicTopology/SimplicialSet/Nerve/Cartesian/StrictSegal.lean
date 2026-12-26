@@ -29,7 +29,6 @@ universe u v
 namespace TauCeti
 
 variable (C : Type u) [Category.{v} C] [Limits.HasPullbacks C] (E₁ E₂ : MorphismProperty C)
-  [E₁.ContainsIdentities] [E₂.ContainsIdentities]
   [E₁.IsStableUnderBaseChange] [E₂.IsStableUnderBaseChange]
   (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
   (h₂ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₂ p → (E₂ (q ≫ p) ↔ E₂ q))

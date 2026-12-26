@@ -137,11 +137,23 @@ end cartesianNerve
 open cartesianNerve
 
 include h₁ h₂ hfac in
+omit [E₁.ContainsIdentities] [E₂.ContainsIdentities] in
 /-- Under admissibility and factorization, the comparison of the cartesian nerve
 with the ordinary nerve induces an isomorphism of homotopy categories. -/
 public theorem cartesianNerveToNerve_isIso_hoFunctor_map :
-    IsIso (hoFunctor.map (cartesianNerveToNerve C E₁ E₂)) :=
-  ⟨⟨(inverseOnHomotopyCategory C E₁ E₂ h₁ h₂ hfac).toCatHom,
+    IsIso (hoFunctor.map (cartesianNerveToNerve C E₁ E₂)) := by
+  have : E₁.ContainsIdentities := by
+    constructor
+    intro X
+    obtain ⟨Z, q, p, _, hp, _⟩ := hfac (𝟙 X)
+    have hid : E₁ (𝟙 Z) := (h₁ _ _ hp).mp (by simpa using hp)
+    exact E₁.of_isPullback (IsPullback.id_vert q) hid
+  have : E₂.ContainsIdentities := by
+    constructor
+    intro X
+    obtain ⟨Z, q, _, hq, _, _⟩ := hfac (𝟙 X)
+    exact (h₂ _ _ hq).mp (by simpa using hq)
+  exact ⟨⟨(inverseOnHomotopyCategory C E₁ E₂ h₁ h₂ hfac).toCatHom,
     Cat.Hom.ext (comp_inverseOnHomotopyCategory C E₁ E₂ h₁ h₂ hfac),
     Cat.Hom.ext (inverseOnHomotopyCategory_comp C E₁ E₂ h₁ h₂ hfac)⟩⟩
 
