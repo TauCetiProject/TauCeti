@@ -46,6 +46,15 @@ theorem scatter_fst_sub_snd_eq_reflection (q v w : E) :
   simp only [smul_smul, div_eq_mul_inv, ← inv_pow]
   module
 
+/-- The scattering along the normal `ε⁻¹ q` undoes the reflection of a relative velocity in the
+plane orthogonal to `q`. -/
+theorem reflection_sub_two_inner_smul {ε : ℝ} {q : E} (hq : ‖q‖ = ε) (u : E) :
+    (ℝ ∙ q)ᗮ.reflection u - (2 * inner ℝ ((ℝ ∙ q)ᗮ.reflection u) (ε⁻¹ • q)) • ε⁻¹ • q = u := by
+  have h := scatter_fst_sub_snd_eq_reflection q ((ℝ ∙ q)ᗮ.reflection u) 0
+  rw [scatter_apply, NormedSpace.normalize, hq, sub_zero, Submodule.reflection_reflection] at h
+  refine Eq.trans ?_ h
+  module
+
 /-- In the Euclidean product, scattering reflects across the perpendicular to `(ν, -ν)`. -/
 theorem toLp_scatter_eq_reflection (ν : E) (hν : ‖ν‖ = 1) (p : E × E) :
     WithLp.toLp 2 (scatter ν p) =

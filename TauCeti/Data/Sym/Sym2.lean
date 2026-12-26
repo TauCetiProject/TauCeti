@@ -29,7 +29,9 @@ and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). A family of distinct pairs of
 a type with `n` elements has at most `n.choose 2` members
 (`Sym2.natCard_le_choose_two_of_forall_not_isDiag`). Finally, `Set.pairPartner P a` chooses a
 partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if
-there is none.
+there is none. If the pairs of `P` are disjoint, the partner is determined by `P`
+(`Set.Pairwise.pairPartner_eq_of_mem`) and `P.pairPartner` is an involution
+(`Set.Pairwise.pairPartner_involutive`).
 -/
 
 public section
@@ -170,5 +172,28 @@ theorem pairPartner_of_not_exists {P : Set (Sym2 α)} {a : α} (h : ¬ ∃ b, s(
   rw [pairPartner]
   split_ifs
   rfl
+
+/-- An element different from its partner forms a pair of `P` with it. -/
+theorem mk_pairPartner_mem_of_ne {P : Set (Sym2 α)} {a : α} (h : P.pairPartner a ≠ a) :
+    s(a, P.pairPartner a) ∈ P := by
+  by_contra h'
+  exact h (pairPartner_of_not_exists fun hex ↦ h' (mk_pairPartner_mem hex))
+
+/-- If the pairs of `P` are disjoint, the partner of `a` is the element that forms a pair of `P`
+with `a`. -/
+theorem Pairwise.pairPartner_eq_of_mem {P : Set (Sym2 α)}
+    (hP : P.Pairwise fun p q ↦ ∀ a, a ∈ p → a ∉ q) {a b : α} (h : s(a, b) ∈ P) :
+    P.pairPartner a = b := by
+  by_contra hne
+  exact hP (mk_pairPartner_mem ⟨b, h⟩) h (fun he ↦ hne (Sym2.congr_right.1 he)) a
+    (Sym2.mem_mk_left _ _) (Sym2.mem_mk_left _ _)
+
+/-- If the pairs of `P` are disjoint, the partner function is an involution. -/
+theorem Pairwise.pairPartner_involutive {P : Set (Sym2 α)}
+    (hP : P.Pairwise fun p q ↦ ∀ a, a ∈ p → a ∉ q) : Function.Involutive P.pairPartner := by
+  intro a
+  by_cases h : P.pairPartner a = a
+  · rw [h, h]
+  · exact hP.pairPartner_eq_of_mem (Sym2.eq_swap ▸ mk_pairPartner_mem_of_ne h)
 
 end Set

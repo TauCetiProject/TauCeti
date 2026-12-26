@@ -28,6 +28,27 @@ open FlatPositionSpace
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X]
 
+/-- The free motion of one particle preserves the product of the position volume and any σ-finite
+velocity law. -/
+theorem measurePreserving_add_cover_smul (t : ℝ) (ν : Measure (EuclideanSpace ℝ (Fin d)))
+    [SigmaFinite ν] :
+    MeasurePreserving (fun z : X × EuclideanSpace ℝ (Fin d) ↦ (z.1 + cover (t • z.2), z.2))
+      ((volume : Measure X).prod ν) ((volume : Measure X).prod ν) := by
+  let _ : SigmaFinite (volume : Measure X) := sigmaFinite_volume (d := d)
+  let transport (v : EuclideanSpace ℝ (Fin d)) (x : X) := x + cover (t • v)
+  have hcont : Continuous (uncurry transport) := by
+    have hcover := (lipschitzWith_cover (d := d) (X := X)).continuous
+    unfold transport Function.uncurry
+    fun_prop
+  have hg : ∀ᵐ v ∂ν, (volume : Measure X).map (transport v) = volume := by
+    filter_upwards with v
+    have he : transport v = (freeTransport t v : X → X) :=
+      funext fun x ↦ (freeTransport_apply t v x).symm
+    rw [he]
+    exact (measurePreserving_freeTransport (d := d) (X := X) t v).map_eq
+  have hskew := (MeasurePreserving.id ν).skew_product hcont.measurable hg
+  exact (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
+
 /-- The free time map preserves the product of position volumes and any σ-finite velocity laws. -/
 theorem measurePreserving_freeFlow_pi (t : ℝ)
     (ν : Fin N → Measure (EuclideanSpace ℝ (Fin d))) [∀ i, SigmaFinite (ν i)] :
@@ -35,23 +56,8 @@ theorem measurePreserving_freeFlow_pi (t : ℝ)
       (Measure.pi fun i ↦ (volume : Measure X).prod (ν i))
       (Measure.pi fun i ↦ (volume : Measure X).prod (ν i)) := by
   let _ : SigmaFinite (volume : Measure X) := sigmaFinite_volume (d := d)
-  let transport (v : EuclideanSpace ℝ (Fin d)) (x : X) := x + cover (t • v)
-  have hcont : Continuous (uncurry transport) := by
-    have hcover := (lipschitzWith_cover (d := d) (X := X)).continuous
-    unfold transport Function.uncurry
-    fun_prop
-  have hpair (i : Fin N) :
-      MeasurePreserving (fun z : X × EuclideanSpace ℝ (Fin d) ↦ (transport z.2 z.1, z.2))
-        ((volume : Measure X).prod (ν i)) ((volume : Measure X).prod (ν i)) := by
-    have hg : ∀ᵐ v ∂ν i, (volume : Measure X).map (transport v) = volume := by
-      filter_upwards with v
-      have he : transport v = (freeTransport t v : X → X) :=
-        funext fun x ↦ (freeTransport_apply t v x).symm
-      rw [he]
-      exact (measurePreserving_freeTransport (d := d) (X := X) t v).map_eq
-    have hskew := (MeasurePreserving.id (ν i)).skew_product hcont.measurable hg
-    exact (Measure.measurePreserving_swap.comp hskew).comp Measure.measurePreserving_swap
-  convert MeasureTheory.measurePreserving_pi _ _ hpair using 1
+  convert MeasureTheory.measurePreserving_pi _ _ fun i ↦
+    measurePreserving_add_cover_smul (X := X) t (ν i) using 1
   funext Z i
   exact freeFlow_apply t Z i
 
