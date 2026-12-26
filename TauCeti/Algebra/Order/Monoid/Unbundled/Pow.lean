@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.Pow
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Tactic.GCongr
 import Mathlib.Tactic.Linarith
 
@@ -24,6 +25,8 @@ coefficients into geometric decay on deep ideals.
   `a ^ n * b ≤ b * c ^ n`.
 * `TauCeti.pow_mul_pow_le_of_le`: bounds a product of powers using a bound `t ≤ γ ^ i` and
   inequalities between the exponents.
+* `TauCeti.mem_Ioo_of_sq_eq_mul`, `TauCeti.mem_Ioo_of_two_nsmul_eq_add`: an element whose square is
+  `a * b` (whose double is `a + b`) lies strictly between `a` and `b`.
 -/
 
 public section
@@ -74,5 +77,15 @@ theorem pow_mul_pow_le_of_le {M : Type*} [CommMonoid M] [Preorder M] [MulLeftMon
         mul_le_mul_right (pow_le_pow_right_of_le_one hγ hexp) _
     _ = t ^ d * (γ ^ s) ^ (m + 1) * γ ^ (d * (e * q)) := by
         rw [pow_add, ← pow_mul, mul_assoc]
+
+/-- An element whose square is `a * b` lies strictly between `a` and `b`. -/
+@[to_additive mem_Ioo_of_two_nsmul_eq_add
+/-- An element whose double is `a + b` lies strictly between `a` and `b`. -/]
+theorem mem_Ioo_of_sq_eq_mul {M : Type*} [Monoid M] [LinearOrder M] [MulLeftStrictMono M]
+    [MulRightStrictMono M] {a b m : M} (hab : a < b) (hm : m ^ 2 = a * b) : m ∈ Set.Ioo a b :=
+  have := mulLeftMono_of_mulLeftStrictMono M
+  have := mulRightMono_of_mulRightStrictMono M
+  ⟨lt_of_pow_lt_pow_left 2 (by simpa only [hm, sq] using mul_lt_mul_right hab a),
+    lt_of_pow_lt_pow_left 2 (by simpa only [hm, sq] using mul_lt_mul_left hab b)⟩
 
 end TauCeti
