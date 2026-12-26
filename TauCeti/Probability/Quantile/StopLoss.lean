@@ -30,6 +30,8 @@ integrand vanishes below `p` and drops its positive part above `p`.
 
 These identities turn comparisons of stop-loss transforms into comparisons of upper quantile
 integrals and back; they are how the increasing convex order is read off quantile functions.
+Since the quantile integral over all levels in `(0, 1)` is the mean, the lower quantile integral
+`∫ u in Ioo 0 p, μ.quantile u` is the mean less the upper one.
 
 ## Main statements
 
@@ -39,6 +41,8 @@ integrals and back; they are how the increasing convex order is read off quantil
   at `t = μ.quantile p`.
 * `MeasureTheory.Measure.integral_max_sub_zero_eq_setIntegral_quantile_sub`: the stop-loss
   transform at `t` is `∫ u in Ioo (cdf μ t) 1, μ.quantile u - (1 - cdf μ t) t`.
+* `MeasureTheory.Measure.setIntegral_Ioo_zero_quantile_add_setIntegral_Ioo_quantile`: the lower
+  and upper quantile integrals at any level add up to the mean.
 
 ## References
 
@@ -51,6 +55,31 @@ public section
 open MeasureTheory ProbabilityTheory Set
 
 namespace MeasureTheory.Measure
+
+/-- **Lower and upper quantile integrals.** For a real probability law with finite first moment
+and every level `p`, the quantile integrals over `Ioo 0 p` and over `Ioo p 1` add up to the mean.
+For `p ≤ 0` the first integral is over the empty set, and for `1 ≤ p` the second one is. -/
+theorem setIntegral_Ioo_zero_quantile_add_setIntegral_Ioo_quantile (μ : Measure ℝ)
+    [IsZeroOrProbabilityMeasure μ] (hμ : Integrable id μ) (p : ℝ) :
+    (∫ u in Ioo 0 p, μ.quantile u) + ∫ u in Ioo p 1, μ.quantile u = ∫ x, x ∂μ := by
+  rw [← setIntegral_quantile_eq_integral]
+  rcases le_or_gt p 0 with hp0 | hp0
+  · -- The quantile function vanishes at the levels `u ≤ 0`.
+    rw [Ioo_eq_empty_of_le hp0, setIntegral_empty, zero_add]
+    exact setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioo
+      (Ioo_subset_Ioo_left hp0) fun u hu ↦
+        μ.quantile_of_nonpos (not_lt.1 fun h ↦ hu.2 ⟨h, hu.1.2⟩)
+  rcases le_or_gt 1 p with hp1 | hp1
+  · -- The quantile function vanishes at the levels `u > 1`, and `{1}` is a null set.
+    rw [Ioo_eq_empty_of_le hp1, setIntegral_empty, add_zero]
+    refine setIntegral_eq_of_subset_of_ae_sdiff_eq_zero measurableSet_Ioo.nullMeasurableSet
+      (Ioo_subset_Ioo_right hp1) ((Measure.ae_ne volume 1).mono fun u hu1 hu ↦ ?_)
+    exact μ.quantile_of_one_lt ((le_of_not_gt fun h ↦ hu.2 ⟨hu.1.1, h⟩).lt_of_ne' hu1)
+  have hint : IntegrableOn μ.quantile (Ioo 0 1) := (integrableOn_quantile_iff μ).2 hμ
+  rw [← Ioo_union_Ico_eq_Ioo hp0 hp1.le, setIntegral_union
+    ((Iio_disjoint_Ici le_rfl).mono Ioo_subset_Iio_self Ico_subset_Ici_self) measurableSet_Ico
+    (hint.mono_set (Ioo_subset_Ioo_right hp1.le)) (hint.mono_set (Ico_subset_Ioo_left hp0)),
+    integral_Ico_eq_integral_Ioo]
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {p t : ℝ}
 
