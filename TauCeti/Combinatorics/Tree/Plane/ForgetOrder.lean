@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.ButcherTree.Height
 public import TauCeti.Combinatorics.Tree.Plane.OrderedTree
 public import TauCeti.Combinatorics.Tree.Plane.LocallyFinite
-public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Combinatorics.Tree.Plane.LeafCount
 
 /-!
 # Forgetting the order of a plane tree
@@ -68,13 +68,13 @@ theorem forgetPlane_surjective : Function.Surjective (forgetPlane (α := Unit)) 
     simp only [forgetPlane_node, ButcherTree.order_node, Multiset.map_coe, Multiset.sum_coe,
       List.map_map, Function.comp_def, List.map_congr_left ih, size_node]
 
-/-- The leaves of the underlying shape are counted by the zeros of the plane degree word. -/
+/-- Erasing labels and order preserves the number of leaves. -/
 @[simp] theorem leafCount_forgetPlane (t : PlaneTree α) :
-    t.forgetPlane.leafCount = t.degrees.count 0 := by
+    t.forgetPlane.leafCount = t.leafCount := by
   induction t using PlaneTree.rec' with
   | step a ts ih =>
-    rw [forgetPlane_node, ButcherTree.leafCount_node, degrees_node,
-      PlaneForest.degrees_eq_flatMap, List.count_cons, List.count_flatMap]
+    rw [forgetPlane_node, ButcherTree.leafCount_node, leafCount_def, degrees_node,
+      List.count_cons, PlaneForest.count_zero_degrees_eq_sum]
     simp only [Multiset.map_coe, Multiset.sum_coe, List.map_map, Function.comp_def,
       List.map_congr_left ih]
     cases ts <;> simp

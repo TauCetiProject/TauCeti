@@ -9,10 +9,12 @@ public import Mathlib.Algebra.Lie.Derivation.BaseChange
 public import TauCeti.Algebra.Lie.Derivation.Gauge.Basic
 public import TauCeti.Algebra.Lie.Filtration.Operations
 import TauCeti.Algebra.Lie.BCHGroup.Abelianization
+import TauCeti.Algebra.Lie.BaseChange.Basic
 import TauCeti.Algebra.Lie.BaseChange.Hom
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Derivation.BaseChange
 import TauCeti.Algebra.Lie.InnerAutomorphism
+import TauCeti.LinearAlgebra.End.DiagonalAction
 
 /-!
 # A slice theorem for the exponential gauge action
@@ -57,6 +59,12 @@ conclusion holds for `B ⊗ 𝔤`, with the derivation `δ ⊗ 1`, for every fla
   `TauCeti.eq_of_expGauge_sub_expGauge_mem_baseChange` and
   `TauCeti.existsUnique_mem_baseChange_expGauge_sub_mem`: the previous three statements after
   extension of scalars to a differential algebra.
+* `TauCeti.exists_mem_baseChange_iSup_add_lie_sum_tmul_mem`: transversality to a sum of homogeneous
+  elements `gⱼ` gives transversality to `∑ⱼ ψⱼ gⱼ` for suitable units `ψⱼ` of `B`.
+* `TauCeti.exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero`: for a filtration with a full
+  layer and under a transversality condition of this kind, infinitesimal gauge transformations with
+  coefficients in an ideal of `B` stable under `δ` move all perturbations with coefficients in this
+  ideal into layer `0`.
 * `TauCeti.map_expGauge_of_mem_baseChange`: naturality in the differential algebra.
 
 ## References
@@ -305,21 +313,53 @@ variable {K 𝔤 : Type*} [CommRing K] [Algebra ℚ K] [LieRing 𝔤] [LieAlgebr
   {F : LieFiltration ℤ K 𝔤} {d : ℤ} {f : 𝔤}
 
 omit [Algebra ℚ K] in
-/-- If every `b ∈ p` can be moved into `V` by adding `⁅y, f⁆` for some `y ∈ q`, then the same holds
-after extension of scalars. -/
-private theorem exists_mem_baseChange_add_lie_mem {p q V : Submodule K 𝔤}
-    (h : ∀ b ∈ p, ∃ y ∈ q, b + ⁅y, f⁆ ∈ V) {B : Type*} [CommRing B] [Algebra K B]
-    {b : B ⊗[K] 𝔤} (hb : b ∈ p.baseChange B) :
-    ∃ y ∈ q.baseChange B, b + ⁅y, (1 : B) ⊗ₜ[K] f⁆ ∈ V.baseChange B := by
-  have hle : p ≤ q.map (LieModule.toEnd K 𝔤 𝔤 f) ⊔ V := fun b hb ↦ by
-    obtain ⟨y, hy, hyV⟩ := h b hb
-    refine Submodule.mem_sup.2 ⟨_, ⟨y, hy, rfl⟩, _, hyV, ?_⟩
-    rw [LieModule.toEnd_apply_apply, ← lie_skew, add_left_comm, neg_add_cancel, add_zero]
-  have hb' := Submodule.baseChange_mono B hle hb
-  rw [Submodule.baseChange_sup, Submodule.baseChange_map, ← LieModule.toEnd_baseChange] at hb'
-  obtain ⟨_, ⟨y, hy, rfl⟩, v, hv, rfl⟩ := Submodule.mem_sup.1 hb'
-  refine ⟨y, hy, ?_⟩
-  rwa [LieModule.toEnd_apply_apply, ← lie_skew, add_right_comm, neg_add_cancel, zero_add]
+/-- **Transversality to a rescaled element.** Let `𝔤 = ⨁ W μ`, and let `g j` be homogeneous: the
+bracket with `g j` maps `W μ` to `W (τ j μ)`. Suppose that every `x` in the sum of the `W μ` for
+`μ ∈ S` is moved into the sum over `U` by adding `⁅y, ∑ⱼ gⱼ⁆` for some `y` in the sum over `T`.
+After extension of scalars to `B` the same holds for `∑ⱼ ψⱼ gⱼ` in place of `∑ⱼ gⱼ`, if there are
+units `s μ` with `s (τ j μ) = s μ * ψ j`. -/
+theorem exists_mem_baseChange_iSup_add_lie_sum_tmul_mem {Λ J : Type*} [DecidableEq Λ] [Fintype J]
+    {W : Λ → Submodule K 𝔤} (hW : DirectSum.IsInternal W) {g : J → 𝔤} {τ : J → Λ → Λ}
+    (hg : ∀ j μ, ∀ y ∈ W μ, ⁅y, g j⁆ ∈ W (τ j μ)) {S T U : Set Λ}
+    (h : ∀ x ∈ ⨆ μ ∈ S, W μ, ∃ y ∈ ⨆ μ ∈ T, W μ, x + ⁅y, ∑ j, g j⁆ ∈ ⨆ μ ∈ U, W μ)
+    {B : Type*} [CommRing B] [Algebra K B] {ψ : J → B} {s : Λ → Bˣ}
+    (hs : ∀ j μ, (s (τ j μ) : B) = s μ * ψ j) {x : B ⊗[K] 𝔤}
+    (hx : x ∈ (⨆ μ ∈ S, W μ).baseChange B) :
+    ∃ y ∈ (⨆ μ ∈ T, W μ).baseChange B,
+      x + ⁅y, ∑ j, ψ j ⊗ₜ[K] g j⁆ ∈ (⨆ μ ∈ U, W μ).baseChange B := by
+  -- `σ u` multiplies the extension of `W μ` by `u μ`.
+  let σ := (hW.baseChange (S := B)).diagonalAlgHom
+  have hσ (u : Λ → B) {μ} {z} (hz : z ∈ (W μ).baseChange B) : σ u z = u μ • z :=
+    (hW.baseChange (S := B)).diagonalAlgHom_apply_of_mem u hz
+  have hmem (u : Λ → B) (V : Set Λ) {z} (hz : z ∈ (⨆ μ ∈ V, W μ).baseChange B) :
+      σ u z ∈ (⨆ μ ∈ V, W μ).baseChange B := by
+    suffices (⨆ μ ∈ V, W μ).baseChange B ≤ ((⨆ μ ∈ V, W μ).baseChange B).comap (σ u) from this hz
+    simp only [Submodule.baseChange_iSup]
+    refine iSup₂_le fun μ hμ z hz ↦ ?_
+    rw [Submodule.mem_comap, hσ u hz]
+    exact Submodule.smul_mem _ _ (Submodule.mem_iSup_of_mem μ (Submodule.mem_iSup_of_mem hμ hz))
+  have hinv (z) : σ (fun μ ↦ s μ) (σ (fun μ ↦ ↑(s μ)⁻¹) z) = z := by
+    rw [← mul_apply_eq_comp, ← map_mul]
+    simp [Pi.mul_def, ← Pi.one_def]
+  -- `σ s` carries the bracket with `∑ⱼ gⱼ` to the bracket with `∑ⱼ ψⱼ gⱼ`.
+  have hlie (y : B ⊗[K] 𝔤) :
+      σ (fun μ ↦ s μ) ⁅y, 1 ⊗ₜ[K] ∑ j, g j⁆ = ⁅σ (fun μ ↦ s μ) y, ∑ j, ψ j ⊗ₜ[K] g j⁆ := by
+    induction y with
+    | add y z hy hz => rw [add_lie, map_add, map_add, add_lie, hy, hz]
+    | tmul c y =>
+      induction y using hW.induction with
+      | zero => simp
+      | add y z hy hz => rw [TensorProduct.tmul_add, add_lie, map_add, map_add, add_lie, hy, hz]
+      | mem μ y hy =>
+        simp only [hσ _ (Submodule.tmul_mem_baseChange_of_mem c hy), TensorProduct.tmul_sum,
+          lie_sum, map_sum, LieAlgebra.ExtendScalars.bracket_tmul, mul_one,
+          hσ _ (Submodule.tmul_mem_baseChange_of_mem c (hg _ μ y hy)), hs,
+          TensorProduct.smul_tmul', smul_eq_mul]
+        exact Finset.sum_congr rfl fun j _ ↦ by rw [mul_right_comm, mul_assoc _ c]
+  obtain ⟨y, hy, hxy⟩ :=
+    Submodule.exists_mem_baseChange_add_lie_mem h (hmem (fun μ ↦ ↑(s μ)⁻¹) S hx)
+  refine ⟨σ (fun μ ↦ s μ) y, hmem _ T hy, ?_⟩
+  simpa only [map_add, hinv, hlie] using hmem (fun μ ↦ s μ) U hxy
 
 omit [Algebra ℚ K] in
 /-- If `z ↦ ⁅z, f⁆` is injective from `p` to `𝔤 ⧸ V`, then it stays so after extension of scalars to
@@ -354,6 +394,58 @@ theorem expGauge_sub_mem_baseChange_layer_zero_iff (hd : 0 ≤ d) (hf : f ∈ F.
     exact Submodule.tmul_mem_baseChange_of_mem _ hf
 
 omit [Algebra ℚ K] in
+/-- **Infinitesimal gauge transformations move small perturbations into layer `0`.** Let `F` be a
+filtration of `𝔤` with a full layer, and let `δ` be a derivation of a commutative `K`-algebra `B`
+which preserves the ideal `J`. Suppose that `a` in `B ⊗ 𝔤` is such that, for `i < 0`, every `x` in
+the extension of layer `i` is moved into the extension of layer `i + 1` by adding `⁅y, a⁆` for some
+`y` in the extension of layer `i + 1`. Then every `u` in `J • (B ⊗ 𝔤)` is moved into the extension
+of layer `0` by adding `⁅y, a⁆ - y′` for some `y` in `J • (B ⊗ 𝔤)`, where `y′` is the derivative of
+`y` along `δ`. -/
+theorem exists_mem_smul_top_add_lie_sub_mem_baseChange_layer_zero {M : ℤ} (hM : F.layer M = ⊤)
+    {B : Type*} [CommRing B] [Algebra K B] (δ : Derivation K B B) {J : Ideal B}
+    (hJ : ∀ b ∈ J, δ b ∈ J) {a : B ⊗[K] 𝔤}
+    (hsurj : ∀ i < 0, ∀ x ∈ (F.layer i).baseChange B, ∃ y ∈ (F.layer (i + 1)).baseChange B,
+      x + ⁅y, a⁆ ∈ (F.layer (i + 1)).baseChange B)
+    {u : B ⊗[K] 𝔤} (hu : u ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤))) :
+    ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+      u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ (F.layer 0).baseChange B := by
+  -- One step: an element of layer `i < 0` is moved into layer `i + 1`.
+  have hstep {i : ℤ} (hi : i < 0) {u : B ⊗[K] 𝔤} (hu : u ∈ J • (F.layer i).baseChange B) :
+      ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+        u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ J • (F.layer (i + 1)).baseChange B := by
+    induction hu using Submodule.smul_induction_on' with
+    | smul j hj x hx =>
+      obtain ⟨y, hy, hxy⟩ := hsurj i hi x hx
+      refine ⟨j • y, Submodule.smul_mem_smul hj Submodule.mem_top, ?_⟩
+      have h : j • x + (⁅j • y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ (j • y)) =
+          j • (x + ⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) - δ j • y := by
+        rw [Lie.Derivation.ofDerivation_leibniz, smul_lie]
+        module
+      rw [h]
+      exact sub_mem (Submodule.smul_mem_smul hj (sub_mem hxy
+        (Lie.Derivation.ofDerivation_mem_baseChange δ hy))) (Submodule.smul_mem_smul (hJ j hj) hy)
+    | add u _ v _ hu hv =>
+      obtain ⟨y, hy, hyu⟩ := hu
+      obtain ⟨z, hz, hzv⟩ := hv
+      refine ⟨y + z, add_mem hy hz, ?_⟩
+      convert add_mem hyu hzv using 1
+      rw [add_lie, map_add, add_sub_add_comm, add_add_add_comm]
+  -- Iterate the step, from a layer that is everything up to layer `0`.
+  have key (n : ℕ) : ∀ u ∈ J • (F.layer (-n)).baseChange B, ∃ y ∈ J • (⊤ : Submodule B (B ⊗[K] 𝔤)),
+      u + (⁅y, a⁆ - Lie.Derivation.ofDerivation 𝔤 δ y) ∈ (F.layer 0).baseChange B := by
+    induction n with
+    | zero => exact fun u hu ↦ ⟨0, zero_mem _, by simpa using Submodule.smul_le_right hu⟩
+    | succ n ih =>
+      intro u hu
+      obtain ⟨y, hy, hyu⟩ := hstep (by omega) hu
+      obtain ⟨z, hz, hzu⟩ := ih _ (by simpa using hyu)
+      refine ⟨y + z, add_mem hy hz, ?_⟩
+      rwa [add_lie, map_add, add_sub_add_comm, ← add_assoc]
+  refine key M.natAbs u ?_
+  rwa [← F.baseChange_layer B, F.baseChange_layer_eq_top B
+    (top_le_iff.1 (hM.ge.trans (F.antitone (by omega))))]
+
+omit [Algebra ℚ K] in
 /-- The hypotheses of the slice theorem on the derivation, on `f` and on `V` pass to a flat
 extension of scalars `B` and the derivation `δ ⊗ 1`. -/
 private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submodule K 𝔤}
@@ -369,7 +461,7 @@ private theorem slice_hypotheses_baseChange (hf : f ∈ F.layer (-d)) {V : Submo
   simp only [LieFiltration.baseChange_layer]
   exact ⟨fun _ _ hx ↦ Lie.Derivation.ofDerivation_mem_baseChange δ hx,
     Submodule.tmul_mem_baseChange_of_mem _ hf,
-    fun i hi _ hb ↦ exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
+    fun i hi _ hb ↦ Submodule.exists_mem_baseChange_add_lie_mem (hsurj i hi) hb,
     fun _ hy hyV ↦ eq_zero_of_mem_baseChange_of_lie_mem hinj hy hyV⟩
 
 /-- **Gauge transforms that agree modulo the slice, after extension of scalars.** Let `F`, `f` and
@@ -430,11 +522,8 @@ theorem map_expGauge_of_mem_baseChange {M N : ℤ} (hM : F.layer M = ⊤) (hN : 
     induction y with
     | add y z hy hz => simp only [map_add, hy, hz]
     | tmul b z => simp [hg]
-  refine LieHom.map_expGauge _ (hcomm x) ?_ ?_ a
-  · exact (F.baseChange B).isNilpotent_ad_of_mem_layer K hd (by simpa using hx)
-      (F.baseChange_layer_eq_top B hM) (F.baseChange_layer_eq_bot B hN)
-  · exact (F.baseChange B').isNilpotent_ad_of_mem_layer K hd (by simpa using hgx)
-      (F.baseChange_layer_eq_top B' hM) (F.baseChange_layer_eq_bot B' hN)
+  exact LieHom.map_expGauge _ (hcomm x) (F.isNilpotent_ad_of_mem_baseChange_layer hd hx hM hN)
+    (F.isNilpotent_ad_of_mem_baseChange_layer hd hgx hM hN) a
 
 end BaseChange
 

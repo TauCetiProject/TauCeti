@@ -37,11 +37,16 @@ An integer-valued measure has finitely many atoms in a set of finite mass
 space a σ-finite one has finite mass in every set with finitely many atoms
 (`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`), and it vanishes
 on a set exactly when the set contains none of its atoms
-(`MeasureTheory.Measure.IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`).
+(`MeasureTheory.Measure.IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`), so
+that almost every point is an atom
+(`MeasureTheory.Measure.IsIntegerValued.ae_apply_singleton_ne_zero`).
 A locally finite integer-valued measure on a T1 space therefore has a closed and discrete set of
 atoms (`MeasureTheory.Measure.IsIntegerValued.isClosed_positiveSingletons`,
 `MeasureTheory.Measure.IsIntegerValued.isDiscrete_positiveSingletons`): every point has a
 neighbourhood of finite mass, which holds finitely many atoms.
+Removing one occurrence at almost every point `x` lowers the mass of a measurable set `B` by
+`1_B(x)`, even without σ-finiteness
+(`MeasureTheory.Measure.IsIntegerValued.ae_sub_dirac_apply`).
 
 ## References
 
@@ -298,6 +303,38 @@ theorem IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons [Standar
     (measure_mono_null (singleton_subset_iff.2 hxs) h), fun h ↦ ?_⟩
   rw [← hμ.atomicPart_eq_self, atomicPart_def,
     restrict_apply' (measurableSet_positiveSingletons μ), h.inter_eq, measure_empty]
+
+/-- On a standard Borel space, almost every point of a σ-finite integer-valued measure is one of
+its atoms. -/
+theorem IsIntegerValued.ae_apply_singleton_ne_zero [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued) : ∀ᵐ x ∂μ, μ {x} ≠ 0 :=
+  ae_iff.2 <| hμ.measure_eq_zero_iff_disjoint_positiveSingletons.2 <|
+    disjoint_left.2 fun x hx hx' ↦ hx ((mem_positiveSingletons_iff μ x).1 hx')
+
+/-- On a standard Borel space, removing one occurrence at almost every point `x` of an
+integer-valued measure lowers the mass of a measurable set containing `x` by one:
+`(μ - δ_x)(B) = μ(B) - 1_B(x)`. No σ-finiteness is needed. A set of infinite mass keeps infinite
+mass, and in a set of finite mass almost every point is an atom. -/
+theorem IsIntegerValued.ae_sub_dirac_apply [StandardBorelSpace X] (hμ : μ.IsIntegerValued)
+    {B : Set X} (hB : MeasurableSet B) :
+    ∀ᵐ x ∂μ, (μ - dirac x) B = μ B - B.indicator 1 x := by
+  have key (x : X) (hx : μ {x} ≠ 0) : (μ - dirac x) B = μ B - B.indicator 1 x := by
+    rw [sub_apply hB ((dirac_le_iff_one_le_apply_singleton μ x).2 (hμ.one_le_apply hx)),
+      dirac_apply' _ hB]
+  by_cases hBt : μ B = ∞
+  · refine ae_of_all _ fun x ↦ ?_
+    by_cases hx : μ {x} = 0
+    · rw [sub_dirac_eq_self_of_apply_singleton_eq_zero μ hx, hBt, ENNReal.top_sub]
+      exact (indicator_le (fun _ _ ↦ le_rfl) x).trans_lt (by simp) |>.ne
+    · exact key x hx
+  · have : IsFiniteMeasure (μ.restrict B) := ⟨by simpa [lt_top_iff_ne_top] using hBt⟩
+    have h := (hμ.restrict (A := B)).ae_apply_singleton_ne_zero
+    rw [ae_restrict_iff' hB] at h
+    filter_upwards [h] with x hx
+    by_cases hxB : x ∈ B
+    · exact key x fun h0 ↦
+        hx hxB (nonpos_iff_eq_zero.1 ((restrict_le_self (s := B) {x}).trans_eq h0))
+    · rw [sub_dirac_apply_of_notMem μ hB hxB, indicator_of_notMem hxB, tsub_zero]
 
 /-! ### Atoms of locally finite integer-valued measures -/
 

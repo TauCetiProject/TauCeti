@@ -75,6 +75,8 @@ differential of `HF̂` is a finite count.
 ## Main results
 
 * `TauCeti.HeegaardRegionSystem.finite_region`: a diagram has finitely many regions.
+* `TauCeti.HeegaardRegionSystem.finite_basepoint`: when distinct basepoints lie in distinct regions,
+  there are finitely many of them.
 * `TauCeti.HeegaardRegionSystem.boundary_boundary_eq_zero`: the full boundary of every region
   chain is a cycle.
 * `TauCeti.HeegaardRegionSystem.alphaArcBoundary_eq_zero_iff`: a `1`-chain on the `α`-arcs is a
@@ -342,6 +344,12 @@ theorem finite_region : Finite Region := by
     · exact ⟨(p, 2), h⟩
     · exact ⟨(p, 3), h⟩
     · exact (hP h).elim
+
+include H in
+/-- There are finitely many basepoints when distinct basepoints lie in distinct regions. -/
+theorem finite_basepoint (h : Function.Injective H.basepoint) : Finite Basepoint :=
+  have := H.finite_region
+  .of_injective H.basepoint h
 
 section WithBasepoints
 

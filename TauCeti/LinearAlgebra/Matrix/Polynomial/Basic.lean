@@ -227,11 +227,7 @@ of `det A` at `∑ j, e j` is the determinant of the matrix whose `j`-th column 
 theorem reflect_det_sum_eq_of_natDegree_le (A : Matrix n n R[X]) (e : n → ℕ)
     (h : ∀ i j, (A i j).natDegree ≤ e j) :
     A.det.reflect (∑ j, e j) = (of fun i j ↦ (A i j).reflect (e j)).det := by
-  let ρ : R[X] →+ R[X] := ⟨⟨reflect (∑ j, e j), reflect_zero⟩, fun f g ↦ reflect_add f g _⟩
-  have hsum := map_sum ρ (fun σ : Equiv.Perm n ↦ ((Equiv.Perm.sign σ : ℤ) : R[X]) *
-    ∏ i, A (σ i) i) Finset.univ
-  simp only [ρ, AddMonoidHom.coe_mk, ZeroHom.coe_mk] at hsum
-  rw [det_apply', det_apply', hsum]
+  rw [det_apply', det_apply', reflect_sum]
   refine Finset.sum_congr rfl fun σ _ ↦ ?_
   rw [← C_eq_intCast, reflect_C_mul, reflect_prod _ _ _ fun i _ ↦ h (σ i) i, C_eq_intCast]
   simp only [of_apply]

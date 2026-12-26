@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Reduced
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Normalizer.WeylGroup
 public import TauCeti.Algebra.AlgebraicGroup.Pinning.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 
 /-!
 # Realizing a based root datum on a split maximal torus
@@ -104,16 +105,9 @@ theorem isSimpleRoot_iff (α : ULift.{u} (Fin r) →₀ ℤ) :
 /-- The character identification determines the model, including the Weyl action. -/
 @[ext] theorem ext {M N : T.RootModel B b} (h : M.characterEquiv = N.characterEquiv) :
     M = N := by
-  have hw : M.weylGroupEquiv = N.weylGroupEquiv := by
-    apply MulEquiv.ext
-    intro w
-    apply Subtype.ext
-    apply RootPairing.Equiv.weightHom_injective P
-    apply LinearEquiv.ext
-    intro x
-    apply N.characterEquiv.injective
-    change N.characterEquiv (M.weylGroupEquiv w • x) = N.characterEquiv (N.weylGroupEquiv w • x)
-    rw [N.weylGroupEquiv_apply, ← h, M.weylGroupEquiv_apply]
+  have hw : M.weylGroupEquiv = N.weylGroupEquiv :=
+    MulEquiv.ext fun w ↦ RootPairing.weylGroup.ext fun x ↦ N.characterEquiv.injective <| by
+      rw [N.weylGroupEquiv_apply, ← h, M.weylGroupEquiv_apply]
   cases M
   cases N
   congr

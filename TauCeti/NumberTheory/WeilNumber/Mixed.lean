@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Filtration.Basic
 public import TauCeti.NumberTheory.WeilNumber.Weight.Decomposition
 
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
+import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Splits
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 import TauCeti.LinearAlgebra.Charpoly.Filtration
@@ -64,7 +65,8 @@ exactly when its inverse is, and, for `r ≠ 0` and `0 ≤ q`, exactly when its 
 * `TauCeti.isMixed_prodMap_iff`, `TauCeti.weightMultiset_prodMap`, `TauCeti.isMixed_piMap_iff`,
   `TauCeti.weightMultiset_piMap`: direct sums.
 * `TauCeti.IsMixed.tensorProduct`, `TauCeti.weightMultiset_tensorProduct`: tensor products.
-* `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
+* `TauCeti.isMixed_iff_of_mul_eq_one`, `TauCeti.isPure_iff_of_mul_eq_one`,
+  `TauCeti.weightMultiset_of_mul_eq_one`: inverses.
 * `TauCeti.isMixed_pow_iff`, `TauCeti.weightMultiset_pow`: powers, with `q` replaced by `q ^ r`.
 * `TauCeti.sum_weightMultiset_eq_map_aroots_prod_charpoly`: the weights of finitely many
   endomorphisms together, from the product of their characteristic polynomials.
@@ -254,6 +256,16 @@ theorem isMixed_iff_of_mul_eq_one {G : End K V} (h : G * F = 1) : IsMixed q G �
   refine forall₂_congr fun α _ ↦ ⟨fun ⟨n, hn⟩ ↦ ⟨-n, ?_⟩, fun ⟨n, hn⟩ ↦ ⟨-n, hn.inv⟩⟩
   rwa [← isWeilNumber_inv_iff]
 
+/-- If `G * F = 1`, then `G` is pure of weight `n` exactly when `F` is pure of weight `-n`: the
+characteristic roots of `G` are the inverses of those of `F`. -/
+theorem isPure_iff_of_mul_eq_one {G : End K V} (h : G * F = 1) :
+    IsPure q n G ↔ IsPure q (-n) F := by
+  rw [isPure_iff_forall_mem_aroots (AlgebraicClosure K),
+    isPure_iff_forall_mem_aroots (AlgebraicClosure K), LinearMap.aroots_charpoly_of_mul_eq_one h,
+    Multiset.forall_mem_map_iff]
+  refine forall₂_congr fun α _ ↦ ?_
+  rw [← isWeilNumber_inv_iff]
+
 /-- Every power of a mixed endomorphism is mixed, relative to the same `q`. -/
 theorem IsMixed.pow (h : IsMixed q F) (r : ℕ) : IsMixed q (F ^ r) := by
   intro γ hγ
@@ -393,9 +405,8 @@ theorem sum_weightMultiset_eq_map_aroots_prod_charpoly (Ω : Type*) [Field Ω] [
     [∀ i, Module K (U i)] [∀ i, FiniteDimensional K (U i)] (G : ∀ i, End K (U i)) (s : Finset ι) :
     ∑ i ∈ s, weightMultiset q (G i) =
       ((∏ i ∈ s, (G i).charpoly).aroots Ω).map (weilWeight q) := by
-  rw [aroots_def, Polynomial.map_prod, roots_prod _ _ (Finset.prod_ne_zero_iff.2 fun i _ ↦
-    ((G i).charpoly_monic.map _).ne_zero), Multiset.map_bind, Multiset.bind, Multiset.join,
-    Finset.sum_map_val]
+  rw [aroots_prod _ _ fun i _ ↦ ((G i).charpoly_monic.map _).ne_zero,
+    ← Multiset.coe_mapAddMonoidHom, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ weightMultiset_eq_map_aroots Ω
 
 /-- The weight multiset along a short exact sequence, which need not split, is the sum of the
