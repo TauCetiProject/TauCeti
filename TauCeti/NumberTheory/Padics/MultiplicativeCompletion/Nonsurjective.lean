@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.TensorProduct
 public import TauCeti.NumberTheory.Padics.PadicVal.Rat
-import Mathlib.Data.Nat.PrimeFin
 
 /-!
 # Infinite prime support in the multiplicative completion of the rationals
