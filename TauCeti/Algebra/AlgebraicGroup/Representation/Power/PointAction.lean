@@ -21,9 +21,7 @@ on which `I → Γ` acts through `φ`, are a coherent action of the representati
 
 So the excursion operators of a split extension `N → G → Q` with `Q` a finite constant group are
 defined for this action. The operator of `(I, V, α, β, γ)` is the scalar `β (φ(γ) • α 1)`, which is
-the usual value of the excursion datum at the parameter `φ`. In its statement `p` is the coordinate
-map of the projection `n * y ↦ y` from `G` to `Q`: the hypothesis `hp` says that `p x` has the value
-`x y` at `n * y`, for each function `x` on `Q`.
+the usual value of the excursion datum at the parameter `φ`.
 
 ## Main definitions
 
@@ -110,18 +108,6 @@ noncomputable abbrev _root_.TauCeti.PowerRep.moduleFunctor : PowerRep R H I ⥤ 
   (FGComoduleCat.isProjective.{u, u, u} R (tensorPower R H I)).ι ⋙
     moduleFiberFunctor R (tensorPower R H I)
 
--- The structure maps of `moduleFunctor` are those of the forgetful functors, which are the identity
--- by definition.
-private theorem moduleFunctor_ε_apply (r : R) : (ε (moduleFunctor R H I)).hom r = r :=
-  rfl
-
-private theorem moduleFunctor_η_apply (r : R) : (η (moduleFunctor R H I)).hom r = r :=
-  rfl
-
-private theorem moduleFunctor_μ_apply (V W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
-    (μ (moduleFunctor R H I) V W).hom x = x :=
-  rfl
-
 /-- The linear map by which a tuple in `Γ` acts on a representation of `G^I`, through `φ`. -/
 noncomputable def pointEnd (V : PowerRep R H I) (γ : I → Γ) : V.obj →ₗ[R] V.obj :=
   Comodule.basePointsRepresentation (R := R) (H := tensorPower R H I) V.obj (pointPower φ I γ)
@@ -180,21 +166,40 @@ instance : (pointFunctor φ I).Additive := (moduleFunctor R H I).toAction_additi
 
 instance : (pointFunctor φ I).Linear R := (moduleFunctor R H I).toAction_linear _ _
 
-private theorem pointFunctor_ε_apply (r : R) : (ε (pointFunctor φ I)).hom.hom r = r :=
+/-- In the value of `pointFunctor` a tuple acts by `pointEnd`. -/
+-- Not `simp`, like the next lemmas: `simp` first unfolds the objects in the types.
+theorem pointFunctor_ρ_apply (V : PowerRep R H I) (γ : I → Γ) (v : V.obj) :
+    (((pointFunctor φ I).obj V).ρ γ).asHom.hom v = pointEnd φ V γ v :=
+  pointRep_apply φ V γ v
+
+/-- The functor `pointFunctor` does not change the linear map under a morphism. -/
+theorem pointFunctor_map_apply {V W : PowerRep R H I} (a : V ⟶ W) (v : V.obj) :
+    ((pointFunctor φ I).map a).hom.hom v = a.hom.hom.toLinearMap v :=
+  (rfl)
+
+/-- The unit map of `pointFunctor` is the identity on `R`. -/
+theorem pointFunctor_ε_apply (r : R) : (ε (pointFunctor φ I)).hom.hom r = r :=
+  -- The structure maps of `moduleFunctor` are those of the forgetful functors, which are the
+  -- identity by definition. The same holds for the next three lemmas.
   (congrArg (·.hom r) (Functor.toActionMonoidal_ε_hom (moduleFunctor R H I) (pointRep φ I)
-    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ))).trans
-      (moduleFunctor_ε_apply r)
+    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ))).trans rfl
 
-private theorem pointFunctor_η_apply (r : R) : (η (pointFunctor φ I)).hom.hom r = r :=
+/-- The inverse unit map of `pointFunctor` is the identity on `R`. -/
+theorem pointFunctor_η_apply (r : R) : (η (pointFunctor φ I)).hom.hom r = r :=
   (congrArg (·.hom r) (Functor.toActionMonoidal_η_hom (moduleFunctor R H I) (pointRep φ I)
-    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ))).trans
-      (moduleFunctor_η_apply r)
+    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ))).trans rfl
 
-private theorem pointFunctor_μ_apply (V W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+/-- The tensor map of `pointFunctor` is the identity on the tensor product. -/
+theorem pointFunctor_μ_apply (V W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
     (μ (pointFunctor φ I) V W).hom.hom x = x :=
   (congrArg (·.hom x) (Functor.toActionMonoidal_μ_hom (moduleFunctor R H I) (pointRep φ I)
-    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ) V W)).trans
-      (moduleFunctor_μ_apply V W x)
+    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ) V W)).trans rfl
+
+/-- The inverse tensor map of `pointFunctor` is the identity on the tensor product. -/
+theorem pointFunctor_δ_apply (V W : PowerRep R H I) (x : V.obj ⊗[R] W.obj) :
+    (δ (pointFunctor φ I) V W).hom.hom x = x :=
+  (congrArg (·.hom x) (Functor.toActionMonoidal_δ_hom (moduleFunctor R H I) (pointRep φ I)
+    (pointRep_naturality φ) (ε_comp_pointRep φ) (pointRep_comp_μ φ) V W)).trans rfl
 
 /-- The comparison for a map of finite types is the identity of the module. -/
 noncomputable def pointPullbackIso (f : I → J) :
@@ -205,11 +210,20 @@ noncomputable def pointPullbackIso (f : I → J) :
     refine (LinearMap.congr_fun (Comodule.basePointsRepresentation_corestrict (M := V.obj)
       (iteratedTensorProductReindex R (fun _ : J ↦ H) f).hom (pointPower φ J γ)) v).trans ?_
     rw [mapDomain_reindex_pointPower, ← funLeftMonoidHom_apply Γ f γ]
-    rfl) fun a ↦ Action.Hom.ext (ModuleCat.hom_ext (LinearMap.ext fun v ↦ rfl))
+    -- By definition `Action.res` acts through `funLeftMonoidHom Γ f`, and the action of
+    -- `Functor.toAction` is `pointRep`.
+    rfl) fun a ↦ Action.Hom.ext (ModuleCat.hom_ext (LinearMap.ext fun v ↦
+      -- By definition the pullback, `Functor.toAction` and `Action.res` keep the linear map of `a`.
+      rfl))
 
 /-- The comparison for a map of finite types does not change the elements of the module. -/
 theorem pointPullbackIso_hom_apply (f : I → J) (V : PowerRep R H I) (v : V.obj) :
     ((pointPullbackIso φ f).hom.app V).hom.hom v = v :=
+  (rfl)
+
+/-- The inverse of the comparison does not change the elements of the module. -/
+theorem pointPullbackIso_inv_apply (f : I → J) (V : PowerRep R H I) (v : V.obj) :
+    ((pointPullbackIso φ f).inv.app V).hom.hom v = v :=
   (rfl)
 
 instance (f : I → J) : NatTrans.IsMonoidal (pointPullbackIso φ f).hom where
@@ -252,7 +266,9 @@ noncomputable def pointAction : PowerRepAction R H Γ (ModuleCat.{u} R) where
 
 private theorem unit_hom_ext {X : ModuleCat.{u} R} {a b : 𝟙_ (ModuleCat.{u} R) ⟶ X}
     (h : a.hom (1 : R) = b.hom (1 : R)) : a = b :=
-  ModuleCat.hom_ext (LinearMap.ext_ring h)
+  (ModuleCat.homSelfLinearEquiv R X).injective <|
+    (ModuleCat.homSelfLinearEquiv_apply (S := R) (M := X) a).trans <|
+      h.trans (ModuleCat.homSelfLinearEquiv_apply (S := R) (M := X) b).symm
 
 /-- On an inflated representation a tuple acts through its image in the points of the powers of
 `Q`. -/
@@ -264,23 +280,33 @@ theorem pointEnd_repInflateProjective (p : K ⟶ H) (M : PowerRep R K I) (γ : I
   rw [mapDomain_map_pointPower, pointEnd]
 
 variable (I) in
-/-- The module of an inflated representation, as a value of the coherent action. -/
 private noncomputable abbrev inflated (p : K ⟶ H) (M : PowerRep R K I) : ModuleCat.{u} R :=
   ((pointAction φ).underlying I).obj ((repInflateProjective R p I).obj M)
 
-/-- The morphism from the unit to `X` that sends `1` to `x`. -/
 private noncomputable abbrev ofElement (X : ModuleCat.{u} R) (x : X) : 𝟙_ (ModuleCat.{u} R) ⟶ X :=
-  ModuleCat.ofHom (LinearMap.toSpanSingleton R X x)
+  (ModuleCat.homSelfLinearEquiv R X).symm x
+
+private theorem ofElement_apply (X : ModuleCat.{u} R) (x : X) (r : R) :
+    (ofElement X x).hom r = r • x :=
+  (congrArg (fun a : 𝟙_ (ModuleCat.{u} R) ⟶ X ↦ a.hom r)
+    (ModuleCat.homSelfLinearEquiv_symm_apply (S := R) (M := X) x)).trans
+    (LinearMap.toSpanSingleton_apply R X x r)
 
 private theorem ofElement_apply_one (X : ModuleCat.{u} R) (x : X) :
     (ofElement X x).hom (1 : R) = x :=
-  one_smul R x
+  (ofElement_apply X x 1).trans (one_smul R x)
 
 private theorem inflated_μ_apply (p : K ⟶ H) (M N : PowerRep R K I) (x : M.obj ⊗[R] N.obj) :
     (μ (repInflateProjective R p I ⋙ (pointAction φ).underlying I) M N).hom x = x := by
   rw [Functor.LaxMonoidal.comp_μ]
   exact (congrArg (μ (repInflateProjective R p I) M N).hom.hom.toLinearMap
     (pointFunctor_μ_apply φ _ _ x)).trans (repInflateProjective_μ_apply R p M N x)
+
+private theorem ofElement_naturality (p : K ⟶ H) {M N : PowerRep R K I} (a : M ⟶ N) (m : M.obj) :
+    ofElement (inflated φ I p N) (a.hom.hom.toLinearMap m) = ofElement (inflated φ I p M) m ≫
+      ((pointAction φ).underlying I).map ((repInflateProjective R p I).map a) :=
+  unit_hom_ext <| (ofElement_apply_one (inflated φ I p N) _).trans
+    (congrArg a.hom.hom.toLinearMap (ofElement_apply_one (inflated φ I p M) m)).symm
 
 private theorem ofElement_tmul (p : K ⟶ H) (M N : PowerRep R K I) (m : M.obj) (n : N.obj) :
     ofElement (inflated φ I p (M ⊗ N)) (m ⊗ₜ[R] n) = (λ_ (𝟙_ (ModuleCat.{u} R))).inv ≫
@@ -302,10 +328,10 @@ private theorem ofElement_comp_ρ (p : K ⟶ H) (M : PowerRep R K I) (m : M.obj)
         (H := tensorPower R K I) M.obj
           ((iteratedTensorProductPointsMulEquiv R (CommAlgCat.of R R) fun _ : I ↦ K).symm
             fun i ↦ (BialgHom.mapDomain p.hom).comp φ (γ i)) m) :=
-  (ModuleCat.ofHom_toSpanSingleton_comp (M := inflated φ I p M) (N := _) m _).trans <|
-    congrArg (ofElement (inflated φ I p M)) <|
-      (pointRep_apply φ ((repInflateProjective R p I).obj M) γ m).trans <|
-        pointEnd_repInflateProjective φ p M γ m
+  unit_hom_ext <| (congrArg (pointEnd φ ((repInflateProjective R p I).obj M) γ)
+    (ofElement_apply_one (inflated φ I p M) m)).trans <|
+      (pointEnd_repInflateProjective φ p M γ m).trans
+        (ofElement_apply_one (inflated φ I p M) _).symm
 
 private theorem ofElement_braiding (p : K ⟶ H) (M : PowerRep R K I) (m : M.obj)
     (V : PowerRep R H I) :
@@ -324,7 +350,9 @@ private theorem ofElement_braiding (p : K ⟶ H) (M : PowerRep R K I) (m : M.obj
       (ModuleCat.MonoidalCategory.leftUnitor_inv_apply (M := Y) v)).trans
         (congrArg (· ⊗ₜ[R] v) (ofElement_apply_one X m))
   have h2 : ((ρ_ Y).inv ≫ Y ◁ ofElement X m).hom v = v ⊗ₜ[R] m :=
-    ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply (M := Y) (N := X) m v
+    (congrArg (fun a : 𝟙_ (ModuleCat.{u} R) ⟶ X ↦ ((ρ_ Y).inv ≫ Y ◁ a).hom v)
+      (ModuleCat.homSelfLinearEquiv_symm_apply (S := R) (M := X) m)).trans
+        (ModuleCat.rightUnitor_inv_whiskerLeft_toSpanSingleton_apply (M := Y) (N := X) m v)
   refine Eq.trans ?_ ((pointFunctor_μ_apply φ V _ _).trans h2).symm
   refine (congrArg (β_ ((repInflateProjective R p I).obj M).obj V.obj).hom.hom.toLinearMap
     ((pointFunctor_μ_apply φ _ V _).trans h1)).trans ?_
@@ -348,22 +376,17 @@ private theorem underlyingPullbackIso_hom_apply (f : I → J) (V : PowerRep R H 
 
 private theorem underlyingPullbackIso_inv_apply (f : I → J) (V : PowerRep R H I) (v : V.obj) :
     (((pointAction φ).underlyingPullbackIso f).inv.app V).hom v = v :=
-  -- The components of `pointPullbackIso` are identity maps, so the inverse unfolds.
-  (congrArg (·.hom v) ((pointAction φ).underlyingPullbackIso_inv_app f V)).trans rfl
+  (congrArg (·.hom v) ((pointAction φ).underlyingPullbackIso_inv_app f V)).trans
+    (pointPullbackIso_inv_apply φ f V v)
 
 /-- **The coherent action of `φ` is linear over the representations of `Q`**, for each homomorphism
 `p` from `G` to a quotient `Q`, and for the homomorphism `Γ → Q(R)` that `φ` gives. The map
 `M → Hom(R, M)` sends an element to its multiples. -/
 noncomputable def pointLinear (p : K ⟶ H) :
     (pointAction φ).RepLinear p ((BialgHom.mapDomain p.hom).comp φ) where
-  -- This is the inverse of `ModuleCat.homSelfLinearEquiv`, which does not unfold in this file.
-  unitMap I _ M := {
-    toFun m := ofElement (inflated φ I p M) m
-    map_add' m m' := by exact unit_hom_ext (smul_add (1 : R) m m')
-    map_smul' r m := by exact unit_hom_ext <|
-      (one_smul R (r • m)).trans (congrArg (r • ·) (one_smul R m).symm) }
-  unitMap_naturality a m := by
-    exact unit_hom_ext (map_smul a.hom.hom.toLinearMap (1 : R) m).symm
+  unitMap I _ M := (ModuleCat.homSelfLinearEquiv R (((pointAction φ).underlying I).obj
+    ((repInflateProjective R p I).obj M))).symm.toLinearMap
+  unitMap_naturality a m := by exact ofElement_naturality φ p a m
   unitMap_one I _ := by
     refine unit_hom_ext ?_
     rw [Functor.LaxMonoidal.comp_ε]
@@ -379,18 +402,19 @@ noncomputable def pointLinear (p : K ⟶ H) :
 -- Not `simp`, like the next three public lemmas: `simp` first unfolds the object in its type.
 theorem pointLinear_unitMap_apply (p : K ⟶ H) (M : PowerRep R K I) (m : M.obj) (r : R) :
     ((pointLinear φ p).unitMap I M m).hom r = r • m :=
-  (rfl)
+  ofElement_apply (inflated φ I p M) m r
 
 /-! ### The excursion operators -/
 
 variable {Q : Type u} [Group Q] [Finite Q] {N : CommHopfAlgCat.{u} R} {n : H ⟶ N}
   {p : .of R (coordinateRing R Q) ⟶ H} {s : Q →* WithConv (H →ₐ[R] R)} {ρ : Representation R Q N}
 
-/-- The family of the underlying linear maps extends the functor of one leg. -/
 private theorem isExtension_pointLinear : (pointLinear φ p).IsExtension n fun V U a ↦
     ModuleCat.ofHom (X := (moduleFunctor R H Unit).obj V) (Y := (moduleFunctor R H Unit).obj U)
       a.hom.hom.toLinearMap where
+  -- The linear map of a composite is the composite of the linear maps by definition.
   comp _ _ := (rfl)
+  -- By definition the restriction to `N` and `pointFunctor` keep the linear map of a morphism.
   map _ := (rfl)
   whiskerLeft Z V U a := by
     refine ModuleCat.hom_ext <| TensorProduct.ext' fun (z : Z.obj) (v : V.obj) ↦ ?_
@@ -442,10 +466,10 @@ theorem annihilation_pointLinear_apply (V : PowerRep R H I)
 theorem excursionOperator_pointLinear_apply (A : ExcursionDatum n Γ) (r : R) :
     ((pointLinear φ p).excursionOperator h hp A).asHom.hom r =
       A.β.hom.hom.toLinearMap (pointEnd φ A.V A.γ (A.α.hom.hom.toLinearMap r)) := by
-  rw [RepLinear.excursionOperator_def, RepLinear.asHom_excursion]
+  rw [RepLinear.excursionOperator_def, RepLinear.asHom_excursion, Action.coefficient_def]
   refine (annihilation_pointLinear_apply φ h hp A.V A.β _).trans
     (congrArg A.β.hom.hom.toLinearMap ?_)
-  exact (pointRep_apply φ A.V A.γ _).trans
+  exact (pointFunctor_ρ_apply φ A.V A.γ _).trans
     (congrArg (pointEnd φ A.V A.γ) (creation_pointLinear_apply φ h hp A.V A.α r))
 
 end PowerRepAction

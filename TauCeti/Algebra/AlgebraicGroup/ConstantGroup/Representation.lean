@@ -8,7 +8,6 @@ module
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
-public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -202,40 +201,6 @@ theorem corestrict {A : Type*} [CommSemiring A] [Bialgebra R A] (f : C →ₐc[R
   refine (Comodule.corestrict_coact_apply (R := R) f.toCoalgHom _).trans ?_
   rw [hC.coact_single, map_sum]
   rfl -- `LinearMap.lTensor` unfolds on pure tensors
-
-/-- The counit `x ↦ 1` of the group algebra is equivariant. -/
-theorem rTensor_counit_coact_single (x : G) :
-    (Coalgebra.counit (R := R) (A := R[G])).rTensor C
-        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) =
-      (1 : R) ⊗ₜ[R] (1 : C) := by
-  let := Fintype.ofFinite G
-  rw [hC.coact_single, map_sum]
-  simp only [LinearMap.rTensor_tmul, MonoidAlgebra.counit_single, CommSemiring.counit_apply]
-  rw [← TensorProduct.tmul_sum]
-  exact congrArg _ (completeOrthogonalIdempotents_map_delta R G
-    (p : coordinateRing R G →+* C)).complete
-
-/-- The comultiplication `x ↦ x ⊗ x` of the group algebra is equivariant. -/
-theorem rTensor_comul_coact_single (x : G) :
-    (Coalgebra.comul (R := R) (A := R[G])).rTensor C
-        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) =
-      Comodule.tensorCombine
-        (Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R)) ⊗ₜ[R]
-          Comodule.coact (R := R) (C := C) (MonoidAlgebra.single x (1 : R))) := by
-  classical
-  let := Fintype.ofFinite G
-  have ho := completeOrthogonalIdempotents_map_delta (R := R) (G := G)
-    (p : coordinateRing R G →+* C)
-  rw [hC.coact_single, TensorProduct.sum_tmul, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  rw [LinearMap.rTensor_tmul, (MonoidAlgebra.isGroupLikeElem_single_one (g * x)).comul_eq_tmul_self]
-  rw [TensorProduct.tmul_sum, map_sum, Finset.sum_eq_single g]
-  · rw [Comodule.tensorCombine_tmul_tmul]
-    exact (congrArg _ (ho.idem g)).symm
-  · intro z _ hz
-    rw [Comodule.tensorCombine_tmul_tmul]
-    exact (congrArg _ (ho.ortho hz.symm)).trans (TensorProduct.tmul_zero _ _)
-  · simp
 
 /-- A point `g` of `C` over the element `y` of `G` takes `x` to `y * x`. -/
 theorem lTensor_coact_single {A : Type*} [CommSemiring A] [Algebra R A] {g : C →ₐ[R] A} {y : G}

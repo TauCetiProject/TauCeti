@@ -37,11 +37,6 @@ does not use `N`.
   `N`-equivariant map is `L`-equivariant.
 * `TauCeti.ConstantGroup.eq_normalLift`: each `L`-equivariant map `V ⊗ R[Γ] → U` is the map
   `normalLift` of its restriction to the vectors `v ⊗ 1`.
-
-## References
-
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Section VIII.4](https://arxiv.org/abs/2102.13459), for the application; the lemmas are not there
 -/
 
 public section
@@ -62,8 +57,6 @@ variable {R Γ C : Type*} [CommRing R] [Group Γ] [CommSemiring C] [HopfAlgebra 
   [AddCommMonoid U] [Module R U] [Comodule R C U]
 
 variable (s V U) in
-/-- The action of `Γ` on the linear maps by conjugation: `x` sends `a` to
-`v ↦ s x • a (s x⁻¹ • v)`. -/
 private noncomputable abbrev conjRep : Representation R Γ (V →ₗ[R] U) :=
   Representation.linHom ((basePointsRepresentation (H := C) V).comp s)
     ((basePointsRepresentation (H := C) U).comp s)
@@ -90,7 +83,6 @@ variable [Finite Γ] {p : coordinateRing R Γ →ₐc[R] C}
   (hs : ∀ γ x, (s γ).ofConv (p x) = eval R Γ γ x) [Comodule R C R[Γ]] (hC : IsRegularCoaction p)
 
 include hs hC in
-/-- A point `s y` acts on both factors of `V ⊗ R[Γ]`. -/
 private theorem basePointsRepresentation_tmul_single (v : V) (x y : Γ) :
     letI := Comodule.tensor R C V R[Γ]
     basePointsRepresentation (H := C) (V ⊗[R] R[Γ]) (s y) (v ⊗ₜ[R] MonoidAlgebra.single x (1 : R)) =
@@ -124,7 +116,6 @@ variable {D : Type*} [CommSemiring D] [Bialgebra R D] {f : C →ₐc[R] D}
   (hf : ∀ x, f (p x) = algebraMap R D (eval R Γ 1 x))
 
 include hC hf in
-/-- The subgroup `N` acts on `V ⊗ R[Γ]` only on the first factor. -/
 private theorem corestrictCoact_tmul_single (v : V) (x : Γ) :
     letI := Comodule.tensor R C V R[Γ]
     corestrictCoact f.toCoalgHom (v ⊗ₜ[R] MonoidAlgebra.single x (1 : R)) =

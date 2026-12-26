@@ -312,6 +312,30 @@ theorem includeFactor_iteratedTensorProductDesc (H : ι → CommHopfAlgCat.{max 
   have hj := h ((Finite.equivFin ι).symm j)
   rwa [includeFactor_equivFin] at hj
 
+/-- On elements, the restriction of the induced morphism to the factor `i` is `f i`. -/
+theorem iteratedTensorProductDesc_includeFactor_apply (H : ι → CommHopfAlgCat.{max u w} R)
+    {L : CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ L) (i : ι) (x : H i) :
+    (iteratedTensorProductDesc R H f).hom ((includeFactor R H i).hom x) = (f i).hom x :=
+  DFunLike.congr_fun (congrArg (fun g : H i ⟶ L ↦ g.hom)
+    (includeFactor_iteratedTensorProductDesc R H f i)) x
+
+/-- The induced morphism, followed by `g`, is induced by the composites with `g`. -/
+@[reassoc]
+theorem iteratedTensorProductDesc_comp (H : ι → CommHopfAlgCat.{max u w} R)
+    {L L' : CommHopfAlgCat.{max u w} R} (f : ∀ i, H i ⟶ L) (g : L ⟶ L') :
+    iteratedTensorProductDesc R H f ≫ g = iteratedTensorProductDesc R H fun i ↦ f i ≫ g :=
+  iteratedTensorProduct_hom_ext R H fun i ↦ by
+    rw [includeFactor_iteratedTensorProductDesc_assoc, includeFactor_iteratedTensorProductDesc]
+
+/-- The first tensor power is the Hopf algebra: the map from the first power which is the identity
+on the factor, followed by the inclusion of the factor, is the identity. -/
+@[reassoc (attr := simp)]
+theorem iteratedTensorProductDesc_id_comp_includeFactor (H : CommHopfAlgCat.{u} R) :
+    (iteratedTensorProductDesc R _ fun _ : Unit ↦ 𝟙 H) ≫ includeFactor R (fun _ : Unit ↦ H) () =
+      𝟙 _ :=
+  iteratedTensorProduct_hom_ext R _ fun _ ↦ by
+    rw [includeFactor_iteratedTensorProductDesc_assoc, Category.id_comp, Category.comp_id]
+
 /-- For any finite family, the maps from its factors form a coproduct cocone.
 For an empty family this exhibits the group algebra of `PUnit` as an initial object. -/
 noncomputable def iteratedTensorProductIsColimit

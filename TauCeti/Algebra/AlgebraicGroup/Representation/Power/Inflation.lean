@@ -23,17 +23,6 @@ that it commutes with the pullbacks along the maps of finite types.
 * `CommHopfAlgCat.repInflateProjectivePullbackIso`: inflation commutes with the pullback along a map
   of finite types. The comparison is monoidal.
 
-## Main results
-
-* `CommHopfAlgCat.repInflateProjective_map_toLinearMap`: inflation does not change the linear map
-  under a morphism.
-* `CommHopfAlgCat.repInflateProjective_ε_hom`, `CommHopfAlgCat.repInflateProjective_η_hom`,
-  `CommHopfAlgCat.repInflateProjective_μ_hom` and `CommHopfAlgCat.repInflateProjective_δ_hom`: the
-  structure maps of the inflation functor.
-* `CommHopfAlgCat.repInflateProjectivePullbackIso_hom_app_toLinearMap`: the comparison acts by the
-  identity on the underlying modules.
-* `CommHopfAlgCat.isMonoidal_repInflateProjectivePullbackIso_hom`: the comparison is monoidal.
-
 ## References
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
@@ -79,36 +68,8 @@ theorem repInflateProjective_map_toLinearMap {M N : PowerRep R K I} (a : M ⟶ N
     ((repInflateProjective R p I).map a).hom.hom.toLinearMap = a.hom.hom.toLinearMap :=
   (rfl)
 
-/-- The unit map of the inflation functor is that of the corestriction. -/
-@[simp]
-theorem repInflateProjective_ε_hom :
-    (Functor.LaxMonoidal.ε (repInflateProjective R p I)).hom = Functor.LaxMonoidal.ε
-        (corestrict (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom) :=
-  BialgHom.corestrictProjective_ε_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom
-
-/-- The inverse unit map of the inflation functor is that of the corestriction. -/
-@[simp]
-theorem repInflateProjective_η_hom :
-    (Functor.OplaxMonoidal.η (repInflateProjective R p I)).hom = Functor.OplaxMonoidal.η
-        (corestrict (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom) :=
-  BialgHom.corestrictProjective_η_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom
-
-/-- The tensor map of the inflation functor is that of the corestriction. -/
-@[simp]
-theorem repInflateProjective_μ_hom (M N : PowerRep R K I) :
-    (Functor.LaxMonoidal.μ (repInflateProjective R p I) M N).hom = Functor.LaxMonoidal.μ
-        (corestrict (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom) M.obj N.obj :=
-  BialgHom.corestrictProjective_μ_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom M N
-
-/-- The inverse tensor map of the inflation functor is that of the corestriction. -/
-@[simp]
-theorem repInflateProjective_δ_hom (M N : PowerRep R K I) :
-    (Functor.OplaxMonoidal.δ (repInflateProjective R p I) M N).hom = Functor.OplaxMonoidal.δ
-        (corestrict (iteratedTensorProductMap R fun _ : I ↦ p).hom.toCoalgHom) M.obj N.obj :=
-  BialgHom.corestrictProjective_δ_hom (iteratedTensorProductMap R fun _ : I ↦ p).hom M N
-
 /-- The unit map of the inflation functor is the identity on `R`. -/
--- Not `simp`, like the next three: `simp` first applies `repInflateProjective_ε_hom`.
+-- Not `simp`, like the next three: `simp` first rewrites the application of `toLinearMap`.
 theorem repInflateProjective_ε_apply (r : R) :
     (Functor.LaxMonoidal.ε (repInflateProjective R p I)).hom.hom.toLinearMap r = r :=
   BialgHom.corestrictProjective_ε_apply (iteratedTensorProductMap R fun _ : I ↦ p).hom r
@@ -128,7 +89,6 @@ theorem repInflateProjective_δ_apply (M N : PowerRep R K I) (x : M.obj ⊗[R] N
     (Functor.OplaxMonoidal.δ (repInflateProjective R p I) M N).hom.hom.toLinearMap x = x :=
   BialgHom.corestrictProjective_δ_apply (iteratedTensorProductMap R fun _ : I ↦ p).hom M N x
 
-/-- The coordinate maps of the two composites `G^J ⟶ Q^I` agree. -/
 private theorem hom_reindex_map (f : I → J) :
     (iteratedTensorProductMap R fun _ : J ↦ p).hom.comp
         (iteratedTensorProductReindex R (fun _ : J ↦ K) f).hom =

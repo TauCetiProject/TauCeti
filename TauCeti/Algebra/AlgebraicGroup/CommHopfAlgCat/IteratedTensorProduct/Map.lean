@@ -21,16 +21,9 @@ with the laws for identities, composites and reindexing.
 
 ## Main results
 
-* `CommHopfAlgCat.iteratedTensorProductMap_desc`: the composite with a map out of the product of the
-  coordinate algebras.
 * `CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_map`: on points, the homomorphism acts in each
   factor by its component.
 * `CommHopfAlgCat.iteratedTensorProductReindex_map`: the map of a family commutes with reindexing.
-
-## References
-
-* J. S. Milne, *Algebraic Groups: The Theory of Group Schemes of Finite Type over a Field*,
-  Cambridge University Press (2017), Chapter 2.
 -/
 
 public section
@@ -74,17 +67,6 @@ theorem iteratedTensorProductMap_comp {H H' H'' : ι → CommHopfAlgCat.{max u w
     rw [includeFactor_iteratedTensorProductMap_assoc, includeFactor_iteratedTensorProductMap,
       includeFactor_iteratedTensorProductMap, Category.assoc]
 
-/-- The map of a family, followed by the map out of the tensor product that a family `φ` gives, is
-the map that the composites give. -/
-@[reassoc (attr := simp)]
-theorem iteratedTensorProductMap_desc {H H' : ι → CommHopfAlgCat.{max u w} R}
-    (f : ∀ i, H i ⟶ H' i) {K : CommHopfAlgCat.{max u w} R} (φ : ∀ i, H' i ⟶ K) :
-    iteratedTensorProductMap R f ≫ iteratedTensorProductDesc R H' φ =
-      iteratedTensorProductDesc R H fun i ↦ f i ≫ φ i :=
-  iteratedTensorProduct_hom_ext R H fun i ↦ by
-    rw [includeFactor_iteratedTensorProductMap_assoc, includeFactor_iteratedTensorProductDesc,
-      includeFactor_iteratedTensorProductDesc]
-
 /-- **The map of a family on points.** The homomorphism `∏ i, G' i ⟶ ∏ i, G i` sends a tuple `(g i)`
 of points to the tuple of the images of `g i`. The rule fires before the evaluation of the tuple
 at `i`. -/
@@ -114,14 +96,5 @@ theorem iteratedTensorProductReindex_map {H H' : κ → CommHopfAlgCat.{max u w}
       includeFactor_iteratedTensorProductMap,
       includeFactor_iteratedTensorProductMap_assoc R (fun i ↦ g (f i)) i,
       includeFactor_iteratedTensorProductReindex R H' f i]
-
-/-- The first tensor power is the Hopf algebra: the map from the first power which is the identity
-on the factor, followed by the inclusion of the factor, is the identity. -/
-@[reassoc (attr := simp)]
-theorem iteratedTensorProductDesc_id_comp_includeFactor (H : CommHopfAlgCat.{u} R) :
-    (iteratedTensorProductDesc R _ fun _ : Unit ↦ 𝟙 H) ≫ includeFactor R (fun _ : Unit ↦ H) () =
-      𝟙 _ :=
-  iteratedTensorProduct_hom_ext R _ fun _ ↦ by
-    rw [includeFactor_iteratedTensorProductDesc_assoc, Category.id_comp, Category.comp_id]
 
 end CommHopfAlgCat

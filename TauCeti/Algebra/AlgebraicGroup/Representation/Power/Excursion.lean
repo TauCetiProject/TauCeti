@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.Linear
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Power.RegularRepresentation
+public import TauCeti.CategoryTheory.Action.Coefficient
 
 /-!
 # Excursion data and excursion operators
@@ -22,7 +23,8 @@ on the diagonal, and a tuple `γ : I → Γ`. This file defines its excursion op
 `1 ⟶ T_I V ⟶ T_I V ⟶ 1`
 
 of the unit of `E`, in which the outer maps come from `α` and `β`, and the middle map is the action
-of `γ`. For `E = End(C)` it is an endomorphism of the identity functor of `C`.
+of `γ`: a matrix coefficient (`Action.coefficient`) of `T_I V`. For `E = End(C)` it is an
+endomorphism of the identity functor of `C`.
 
 The functor `T_1` of one leg is defined on `G`-equivariant maps, but `α` and `β` are only
 `N`-equivariant. The linearity over the representations of `Q` gives the extension: an
@@ -52,10 +54,6 @@ the linearity of `T` is a structure over `p`.
 ## Main results
 
 * `TauCeti.PowerRepAction.RepLinear.isExtension_iff`: existence and uniqueness of the extension.
-* `TauCeti.PowerRepAction.RepLinear.excursion_comp_map`: a morphism of representations moves from
-  `α` to `β`.
-* `TauCeti.PowerRepAction.RepLinear.excursion_one_of_comp_eq_smul`: if `α ≫ β` is the scalar `c`,
-  the operator at the tuple `1` is the scalar `c`.
 * `TauCeti.PowerRepAction.RepLinear.excursionOperator_tensorUnit`: the operator of the unit datum is
   the identity.
 * `TauCeti.PowerRepAction.RepLinear.excursion_repInflateProjective`: for a representation of `Q^I`,
@@ -139,15 +137,15 @@ theorem isCentralPoint_unitMap :
       (L.unitMap Unit (regularRep R Q) (regularRepSingle R Q 1)) where
   comp_counit := by
     have h1 := L.unitMap_naturality (regularRepCounit R Q) (regularRepSingle R Q 1)
-    rw [regularRepCounit_apply, L.unitMap_one] at h1
-    rw [inflatedRegularRepCounit, Functor.map_comp, ← Category.assoc]
+    rw [regularRepCounit_apply_one, L.unitMap_one] at h1
+    rw [inflatedRegularRepCounit_def, Functor.map_comp, ← Category.assoc]
     refine (congrArg (· ≫ _) h1.symm).trans ?_
     rw [Functor.LaxMonoidal.comp_ε, Category.assoc, ← Functor.map_comp, Functor.Monoidal.ε_η,
       CategoryTheory.Functor.map_id, Category.comp_id]
   comp_comul := by
     have h1 := L.unitMap_naturality (regularRepComul R Q) (regularRepSingle R Q 1)
-    rw [regularRepComul_apply, L.unitMap_tmul] at h1
-    rw [inflatedRegularRepComul, Functor.map_comp, ← Category.assoc]
+    rw [regularRepComul_apply_one, L.unitMap_tmul] at h1
+    rw [inflatedRegularRepComul_def, Functor.map_comp, ← Category.assoc]
     refine (congrArg (· ≫ _) h1.symm).trans ?_
     rw [Functor.LaxMonoidal.comp_μ, Category.assoc, Category.assoc, Category.assoc,
       ← Functor.map_comp, Functor.Monoidal.μ_δ, CategoryTheory.Functor.map_id, Category.comp_id]
@@ -300,15 +298,16 @@ noncomputable def excursion (V : PowerRep R H I) (γ : I → Γ) :
     (Linear.rightComp R _ (((T.functor I).obj V).ρ γ).asHom ∘ₗ L.creation h hp V)
     (L.annihilation h hp V)).compr₂ (End.linearEquiv (R := R) (X := 𝟙_ E)).symm.toLinearMap
 
-/-- The excursion operator is the composite of the creation map, the action of the tuple and the
+/-- The excursion operator is the matrix coefficient of `T_I V` at the creation map and the
 annihilation map. -/
 theorem asHom_excursion (V : PowerRep R H I) (γ : I → Γ)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V)
     (β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _) :
     (L.excursion h hp V γ α β).asHom =
-      L.creation h hp V α ≫ (((T.functor I).obj V).ρ γ).asHom ≫ L.annihilation h hp V β :=
+      ((T.functor I).obj V).coefficient (L.creation h hp V α) (L.annihilation h hp V β) γ :=
   -- By definition `excursion` is `(creation ≫ ρ γ) ≫ annihilation`: the bilinear maps unfold.
-  Category.assoc _ _ _
+  (Category.assoc (L.creation h hp V α) (((T.functor I).obj V).ρ γ).asHom
+    (L.annihilation h hp V β)).trans (Action.coefficient_def _ _ _ _).symm
 
 /-- A morphism `g : V ⟶ V'` of representations moves from `α` to `β`: the operator of `V'` at the
 image of `α` and at `β` is the operator of `V` at `α` and at the pullback of `β`. -/
@@ -317,34 +316,27 @@ theorem excursion_comp_map {V V' : PowerRep R H I} (g : V ⟶ V') (γ : I → Γ
     (β : (repDiagonalRestrictProjective n I).obj V' ⟶ 𝟙_ _) :
     L.excursion h hp V' γ (α ≫ (repDiagonalRestrictProjective n I).map g) β =
       L.excursion h hp V γ α ((repDiagonalRestrictProjective n I).map g ≫ β) := by
-  have h1 : (((T.functor I).obj V).ρ γ).asHom ≫ (T.underlying I).map g =
-      (T.underlying I).map g ≫ (((T.functor I).obj V').ρ γ).asHom :=
-    ((T.functor I).map g).comm γ
   apply End.ext
-  rw [asHom_excursion, asHom_excursion, ← creation_comp_map, ← map_comp_annihilation,
-    Category.assoc, ← Category.assoc ((T.underlying I).map g), ← h1, Category.assoc]
+  rw [asHom_excursion, asHom_excursion, ← creation_comp_map, ← map_comp_annihilation]
+  exact Action.coefficient_comp_hom_left ((T.functor I).map g) _ _ γ
 
-/-- If the tuple acts trivially on `T_I V` and the composite of `α` and `β` is the scalar `c`, the
-excursion operator is the scalar `c`. -/
-private theorem excursion_of_ρ_eq_id (V : PowerRep R H I) {γ : I → Γ}
-    (hγ : (((T.functor I).obj V).ρ γ).asHom = 𝟙 _)
+private theorem creation_comp_annihilation_of_comp_eq_smul (V : PowerRep R H I)
     {α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V}
-    {β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _}
-    {c : R} (hc : α ≫ β = c • 𝟙 _) : L.excursion h hp V γ α β = c • 1 := by
-  apply End.ext
-  refine (L.asHom_excursion h hp V γ α β).trans ((congrArg (fun z ↦ _ ≫ z ≫ _) hγ).trans ?_)
-  refine (congrArg (_ ≫ ·) (Category.id_comp (L.annihilation h hp V β))).trans ?_
+    {β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _} {c : R} (hc : α ≫ β = c • 𝟙 _) :
+    L.creation h hp V α ≫ L.annihilation h hp V β = c • 𝟙 (𝟙_ E) := by
   rw [creation_comp_annihilation, hc]
   simp only [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Functor.Monoidal.η_ε, map_smul,
-    extension_id, Functor.Monoidal.ε_η, End.smul_asHom, End.one_asHom]
+    extension_id, Functor.Monoidal.ε_η]
 
 /-- If the composite of `α` and `β` is the scalar `c`, the excursion operator at the tuple `1` is
 the scalar `c`. -/
 theorem excursion_one_of_comp_eq_smul (V : PowerRep R H I)
     {α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj V}
     {β : (repDiagonalRestrictProjective n I).obj V ⟶ 𝟙_ _}
-    {c : R} (hc : α ≫ β = c • 𝟙 _) : L.excursion h hp V 1 α β = c • 1 :=
-  L.excursion_of_ρ_eq_id h hp V (by rw [map_one, End.one_asHom]) hc
+    {c : R} (hc : α ≫ β = c • 𝟙 _) : L.excursion h hp V 1 α β = c • 1 := by
+  apply End.ext
+  rw [asHom_excursion, Action.coefficient_one, End.smul_asHom, End.one_asHom]
+  exact L.creation_comp_annihilation_of_comp_eq_smul h hp V hc
 
 /-- The excursion operator of an excursion datum. -/
 noncomputable def excursionOperator (A : ExcursionDatum n Γ) : End (𝟙_ E) :=
@@ -358,8 +350,7 @@ theorem excursionOperator_def (A : ExcursionDatum n Γ) :
 /-- The operator does not depend on the section `s` of the split extension: it depends only on the
 coherent action, its linearity and the excursion datum. -/
 theorem excursionOperator_eq_excursionOperator {s' : Q →* WithConv (H →ₐ[R] R)}
-    {ρ' : Representation R Q N}
-    (h' : IsSplitExtension n.hom s' ρ')
+    {ρ' : Representation R Q N} (h' : IsSplitExtension n.hom s' ρ')
     (hp' : ∀ y x, n.hom.restrictMulRight (s' y) (p.hom x) = algebraMap R N (eval R Q y x))
     (A : ExcursionDatum n Γ) :
     L.excursionOperator h hp A = L.excursionOperator h' hp' A :=
@@ -369,7 +360,14 @@ theorem excursionOperator_eq_excursionOperator {s' : Q →* WithConv (H →ₐ[R
 @[simp]
 theorem excursionOperator_tensorUnit (γ : I → Γ) :
     L.excursionOperator h hp (ExcursionDatum.tensorUnit n γ) = 1 := by
-  refine (L.excursion_of_ρ_eq_id h hp (𝟙_ _) (T.ρ_tensorUnit γ) (c := 1) ?_).trans (one_smul R _)
+  -- The tuple acts trivially, so the operator has the value at the tuple `1`.
+  have h1 : L.excursion h hp (𝟙_ _) γ (ε (repDiagonalRestrictProjective n I))
+      (η (repDiagonalRestrictProjective n I)) = L.excursion h hp (𝟙_ _) 1
+        (ε (repDiagonalRestrictProjective n I)) (η (repDiagonalRestrictProjective n I)) := by
+    apply End.ext
+    rw [asHom_excursion, asHom_excursion, Action.coefficient_def, Action.coefficient_def,
+      T.ρ_tensorUnit γ, T.ρ_tensorUnit 1]
+  refine h1.trans ((L.excursion_one_of_comp_eq_smul h hp (𝟙_ _) (c := 1) ?_).trans (one_smul R _))
   exact (Functor.Monoidal.ε_η (repDiagonalRestrictProjective n I)).trans (one_smul R _).symm
 
 attribute [reassoc] extension_comp creation_comp_map map_comp_annihilation
@@ -377,40 +375,49 @@ attribute [reassoc] extension_comp creation_comp_map map_comp_annihilation
 
 /-! ### Representations of the finite quotient -/
 
-/-- The value of the extension at the point `regularRepPoint` is the value of the linearity map. -/
-private theorem ε_comp_extension_regularRepPoint (j : inflatedRegularRep p ⟶ V) :
-    ε (T.underlying Unit) ≫ L.extension h hp (𝟙_ _) V
-        (η (repRestrictProjective n) ≫ regularRepPoint (apply_eq_eval_one hp) ≫
-          (repRestrictProjective n).map j) =
-      L.unitMap Unit (regularRep R Q) (regularRepSingle R Q 1) ≫ (T.underlying Unit).map j := by
+private theorem ε_comp_extension_eq_unitMap (M : PowerRep R (.of R (coordinateRing R Q)) Unit)
+    (α : 𝟙_ _ ⟶ (repRestrictProjective n).obj ((repInflateProjective R p Unit).obj M)) :
+    ε (T.underlying Unit) ≫ L.extension h hp (𝟙_ _) _ (η (repRestrictProjective n) ≫ α) =
+      L.unitMap Unit M (α.hom.hom.toLinearMap (1 : R)) := by
+  obtain ⟨f, hf⟩ : ∃ f : regularRep R Q ⟶ M, f.hom.hom.toLinearMap (regularRepSingle R Q 1) =
+      α.hom.hom.toLinearMap (1 : R) := ⟨_, regularRepHomEquiv_symm_apply_one _⟩
+  have hj := regularRepPoint_comp_map (apply_eq_eval_one hp) f α hf
   have h1 : L.extension h hp (𝟙_ _) (inflatedRegularRep p)
       (η (repRestrictProjective n) ≫ regularRepPoint (apply_eq_eval_one hp)) =
       η (T.underlying Unit) ≫ L.unitMap Unit (regularRep R Q) (regularRepSingle R Q 1) :=
     (L.extension_apply h hp _).trans (h.isRepresentingPoint_regularRepPoint hp).extend_point
-  rw [← Category.assoc (η (repRestrictProjective n)), extension_comp, extension_map, h1,
+  refine Eq.trans ?_ (congrArg (L.unitMap Unit M) hf)
+  rw [← hj, ← Category.assoc (η (repRestrictProjective n)), extension_comp, extension_map, h1,
     Category.assoc, Functor.Monoidal.ε_η_assoc]
+  exact (L.unitMap_naturality f (regularRepSingle R Q 1)).symm
 
 /-- The creation map of an element of a representation of `Q^I` is the value of the linearity
 map at this element. -/
 theorem creation_eq_unitMap (M : PowerRep R (.of R (coordinateRing R Q)) I)
     (α : 𝟙_ _ ⟶ (repDiagonalRestrictProjective n I).obj ((repInflateProjective R p I).obj M)) :
     L.creation h hp _ α = L.unitMap I M (α.hom.hom.toLinearMap (1 : R)) := by
-  obtain ⟨m, hα⟩ : ∃ m : M.obj, α.hom.hom.toLinearMap (1 : R) = m := ⟨_, rfl⟩
-  obtain ⟨f, hf⟩ :=
-    exists_regularRep_hom ((repPullbackProjective R _ (fun _ : I ↦ ())).obj M) m
-  have hj : α = regularRepPoint (apply_eq_eval_one hp) ≫ (repRestrictProjective n).map
-      ((repInflateProjective R p Unit).map f ≫
-        (repInflateProjectivePullbackIso R p (fun _ : I ↦ ())).hom.app M) :=
-    isProjective_hom_ext (LinearMap.ext_ring
-      (hα.trans ((regularRepPoint_comp_apply_one (apply_eq_eval_one hp) M f).trans hf).symm))
-  refine Eq.trans ?_ (congrArg (L.unitMap I M) hα.symm)
-  refine Eq.trans ?_ (congrArg (L.unitMap I M) hf)
-  rw [creation_apply, hj]
-  refine (congrArg (· ≫ _) (L.ε_comp_extension_regularRepPoint h hp _)).trans ?_
+  let e := (repInflateProjectivePullbackIso R p (fun _ : I ↦ ())).app M
+  let α' := α ≫ (repRestrictProjective n).map e.inv
+  have h1 : η (repRestrictProjective n) ≫ α =
+      (η (repRestrictProjective n) ≫ α') ≫ (repRestrictProjective n).map e.hom := by
+    have h0 : (repRestrictProjective n).map e.inv ≫ (repRestrictProjective n).map e.hom = 𝟙 _ := by
+      rw [← Functor.map_comp, e.inv_hom_id, CategoryTheory.Functor.map_id]
+    exact (congrArg (η (repRestrictProjective n) ≫ ·) ((Category.assoc α _ _).trans
+      ((congrArg (α ≫ ·) h0).trans (Category.comp_id α)))).symm.trans (Category.assoc _ _ _).symm
+  have h2 : α'.hom.hom.toLinearMap (1 : R) = α.hom.hom.toLinearMap (1 : R) :=
+    LinearMap.congr_fun (repInflateProjectivePullbackIso_inv_app_toLinearMap R p
+      (fun _ : I ↦ ()) M) (α.hom.hom.toLinearMap (1 : R))
+  have h3 : L.extension h hp (𝟙_ _) ((PowerRep.diagonal R H I).obj _)
+      (η (repRestrictProjective n) ≫ α) = L.extension h hp (𝟙_ _) _
+        (η (repRestrictProjective n) ≫ α') ≫ (T.underlying Unit).map e.hom :=
+    (congrArg (L.extension h hp (𝟙_ _) _) h1).trans
+      ((L.extension_comp h hp _ _).trans (congrArg (_ ≫ ·) (L.extension_map h hp e.hom)))
+  rw [creation_apply, underlyingPullbackIso_hom_app]
+  refine (congrArg (fun z ↦ (ε (T.underlying Unit) ≫ z) ≫ _) h3).trans ?_
   refine Eq.trans ?_ (L.unitMap_pullback (fun _ : I ↦ ()) M _)
-  refine Eq.trans ?_ (congrArg (· ≫ _) (L.unitMap_naturality f (regularRepSingle R Q 1)).symm)
-  refine (congrArg (fun z ↦ (_ ≫ z) ≫ _) ((T.underlying Unit).map_comp _ _)).trans ?_
-  rw [underlyingPullbackIso_hom_app]
+  refine Eq.trans ?_ (congrArg (· ≫ _) ((L.ε_comp_extension_eq_unitMap h hp
+    ((repPullbackProjective R _ (fun _ : I ↦ ())).obj M) α').trans
+      (congrArg (L.unitMap Unit ((repPullbackProjective R _ (fun _ : I ↦ ())).obj M)) h2)))
   exact (congrArg (· ≫ _) (Category.assoc _ _ _).symm).trans (Category.assoc _ _ _)
 
 /-- **The excursion operators of the representations of `Q^I` are scalars.** For a representation
@@ -435,8 +442,8 @@ theorem excursion_repInflateProjective (M : PowerRep R (.of R (coordinateRing R 
   have h1 := (congrArg (· ≫ (((T.functor I).obj ((repInflateProjective R p I).obj M)).ρ γ).asHom)
     (L.creation_eq_unitMap h hp M α)).trans ((L.unitMap_comp_ρ M _ γ).trans
       ((congrArg (L.unitMap I M) hα').symm.trans (L.creation_eq_unitMap h hp M α').symm))
-  rw [asHom_excursion, asHom_excursion, ← Category.assoc, h1, map_one, End.one_asHom]
-  exact (congrArg (_ ≫ ·) (Category.id_comp (L.annihilation h hp _ β))).symm
+  rw [asHom_excursion, asHom_excursion, Action.coefficient_one, Action.coefficient_def]
+  exact (Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) h1)
 
 variable (n) in
 /-- A family of maps extends the functor of one leg to the `N`-equivariant maps if it respects
@@ -482,21 +489,14 @@ theorem isExtension_iff {S : ∀ V U : PowerRep R H Unit,
         (hα : α.hom.hom.toLinearMap (1 : R) = m) :=
       (hS.unitMap M α).trans (congrArg (L.unitMap Unit M) hα)
     rw [← h1 (regularRep R Q) (regularRepSingle R Q 1) (regularRepPoint (apply_eq_eval_one hp))
-      (regularRepPoint_one (apply_eq_eval_one hp)), Functor.Monoidal.η_ε_assoc]
+      ((regularRepPoint_apply_one (apply_eq_eval_one hp)).trans
+        ((inflatedRegularRepSingle_def p 1).trans (regularRepSingle_def R Q 1).symm)),
+      Functor.Monoidal.η_ε_assoc]
   · obtain rfl : S = fun V U a ↦ L.extension h hp V U a :=
       funext fun V ↦ funext fun U ↦ funext (hS V U)
-    refine ⟨L.extension_comp h hp, L.extension_map h hp,
-      fun Z _ _ a ↦ L.extension_whiskerLeft h hp Z a, fun M α ↦ ?_⟩
-    obtain ⟨f, hf⟩ := exists_regularRep_hom M (α.hom.hom.toLinearMap (1 : R))
-    have hj : α = regularRepPoint (apply_eq_eval_one hp) ≫
-        (repRestrictProjective n).map ((repInflateProjective R p Unit).map f) :=
-      isProjective_hom_ext (LinearMap.ext_ring (hf.symm.trans
-        (congrArg ((repInflateProjective R p Unit).map f).hom.hom.toLinearMap
-          (regularRepPoint_one (apply_eq_eval_one hp))).symm))
-    refine Eq.trans ?_ (congrArg (L.unitMap Unit M) hf)
-    rw [hj]
-    exact (L.ε_comp_extension_regularRepPoint h hp _).trans
-      (L.unitMap_naturality f (regularRepSingle R Q 1)).symm
+    exact ⟨L.extension_comp h hp, L.extension_map h hp,
+      fun Z _ _ a ↦ L.extension_whiskerLeft h hp Z a,
+      fun M α ↦ L.ε_comp_extension_eq_unitMap h hp M α⟩
 
 end RepLinear
 

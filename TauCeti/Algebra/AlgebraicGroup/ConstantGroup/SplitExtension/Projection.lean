@@ -24,8 +24,8 @@ constant group to that of `L`.
 * `TauCeti.ConstantGroup.IsSplitExtension.restrictMulRight_projection`: the function on `L` given by
   a function `x` on `Γ` has the value `x γ` at `n * γ`.
 * `TauCeti.ConstantGroup.IsSplitExtension.eq_projection`: this property determines the projection.
-* `TauCeti.ConstantGroup.IsSplitExtension.ofConv_projection` and
-  `TauCeti.ConstantGroup.IsSplitExtension.apply_projection`: its values at `γ` and on `N`.
+* `TauCeti.ConstantGroup.coordinateRightHom_hom_eq_projection`: for a semidirect product it is
+  `TauCeti.GrpObj.Action.coordinateRightHom`, the projection to the acting factor.
 
 ## References
 
@@ -63,7 +63,6 @@ namespace IsSplitExtension
 
 variable {ρ : Representation R Γ D} (h : IsSplitExtension f s ρ)
 
-/-- The algebra map of `projection`: a function `x` on `Γ` gives the function `n * γ ↦ x γ`. -/
 private noncomputable def projectionAlgHom : coordinateRing R Γ →ₐ[R] C :=
   h.algEquiv.symm.toAlgHom.comp (AlgHom.pi fun γ ↦ (Algebra.ofId R D).comp (eval R Γ γ))
 
@@ -139,5 +138,33 @@ theorem apply_projection (x : coordinateRing R Γ) :
   apply_eq_eval_one h.restrictMulRight_projection x
 
 end IsSplitExtension
+
+section SemidirectProduct
+
+open CategoryTheory
+
+universe u
+
+variable {R : Type u} [CommRing R] {Γ : Type u} [Group Γ] [Finite Γ]
+  {H : _root_.CommHopfAlgCat.{u} R} (φ : Γ →* Aut H)
+
+/-- For a semidirect product, the function on `L` that the projection to the acting factor gives for
+a function `x` on `Γ` has the value `x γ` at `n * γ`. -/
+theorem restrictMulRight_coordinateRightHom (γ : Γ) (x : coordinateRing R Γ) :
+    (action φ).coordinateInl.hom.restrictMulRight
+        (((semidirectPoint φ R).comp SemidirectProduct.inr) γ)
+          ((action φ).coordinateRightHom.hom x) = algebraMap R H (eval R Γ γ x) := by
+  rw [MonoidHom.comp_apply, restrictMulRight_semidirectPoint_inr,
+    (action φ).coordinateRightHom_apply]
+  refine (semidirectProductAlgEquiv_coordinateAlgEquiv_symm_tmul φ 1 x γ).trans ?_
+  rw [← eval_apply, ← Algebra.algebraMap_eq_smul_one]
+
+/-- For a semidirect product, `projection` is the projection to the acting factor. -/
+theorem coordinateRightHom_hom_eq_projection (ρ : Representation R Γ H)
+    (hρ : ∀ γ x, ρ γ x = (φ γ).asIso.hom.hom x) :
+    (action φ).coordinateRightHom.hom = (isSplitExtension_semidirectProduct φ ρ hρ).projection :=
+  IsSplitExtension.eq_projection _ (restrictMulRight_coordinateRightHom φ)
+
+end SemidirectProduct
 
 end TauCeti.ConstantGroup

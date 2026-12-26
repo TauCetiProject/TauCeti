@@ -40,11 +40,6 @@ For a finite group `Q` with its constant affine group, `q` is the composite of a
 * `TauCeti.PowerRepAction.RepLinear`: the structure of linearity over the representations of the
   powers of `Q`.
 
-## Main results
-
-* `TauCeti.PowerRepAction.RepLinear.unitMap_tensorUnit_apply`: on the trivial representation the map
-  sends a scalar to the multiple of the unit morphism.
-
 ## References
 
 * [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,

@@ -33,17 +33,7 @@ these properties that sends `d` to `c`.
 
 ## Main results
 
-* `CategoryTheory.Functor.IsRepresentingPoint.extend_map`,
-  `CategoryTheory.Functor.IsRepresentingPoint.extend_comp`,
-  `CategoryTheory.Functor.IsRepresentingPoint.extend_whiskerLeft` and
-  `CategoryTheory.Functor.IsRepresentingPoint.extend_whiskerRight`: the extension agrees with `F` on
-  the values of `K`, and it respects composition and the tensor product.
 * `CategoryTheory.Functor.IsRepresentingPoint.eq_extend`: the extension is unique.
-
-## References
-
-* [L. Fargues, P. Scholze, *Geometrization of the local Langlands correspondence*,
-  Section VIII.4](https://arxiv.org/abs/2102.13459), for the application; the lemmas are not there
 -/
 
 public section
@@ -106,7 +96,6 @@ theorem tensorPoint_comp_tensorPoint (c : 𝟙_ E ⟶ F.obj C) (c' : 𝟙_ E ⟶
   rw [reassoc_of% h1, Functor.LaxMonoidal.associativity, reassoc_of% h2]
   simp only [MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
-/-- The insertion of a point after the tensor map of the functor. -/
 private theorem μ_comp_tensorPoint (c : 𝟙_ E ⟶ F.obj C) : μ F Z U ≫ F.tensorPoint (Z ⊗ U) c =
     (ρ_ _).inv ≫ (F.obj Z ⊗ F.obj U) ◁ c ≫ μ F Z U ▷ F.obj C ≫ μ F (Z ⊗ U) C := by
   rw [tensorPoint, rightUnitor_inv_naturality_assoc, whisker_exchange_assoc]
@@ -144,7 +133,7 @@ theorem tensorPoint_whiskerRight (c : 𝟙_ E ⟶ F.obj C) (s : C ⊗ Z ⟶ Z �
 
 /-- The composite of the insertion of a point and a morphism `V ⊗ C ⟶ U` respects the tensor
 product with an object on the left. -/
-theorem tensorPoint_map_whiskerLeft (c : 𝟙_ E ⟶ F.obj C) (Z : A) (b : V ⊗ C ⟶ U) :
+theorem whiskerLeft_tensorPoint_map (c : 𝟙_ E ⟶ F.obj C) (Z : A) (b : V ⊗ C ⟶ U) :
     μ F Z V ≫ F.tensorPoint (Z ⊗ V) c ≫ F.map ((α_ Z V C).hom ≫ Z ◁ b) =
       F.obj Z ◁ (F.tensorPoint V c ≫ F.map b) ≫ μ F Z U := by
   rw [← reassoc_of% (whiskerLeft_tensorPoint (Z := Z) (U := V) c), ← F.map_comp,
@@ -206,7 +195,7 @@ theorem tensorPoint_map (j : V ⟶ U) :
 
 /-- With a central point, the composite of two values is the value of the composite that uses the
 comultiplication of `C`. -/
-theorem tensorPoint_comp (b : V ⊗ C ⟶ U) (b' : U ⊗ C ⟶ Y) :
+theorem tensorPoint_map_comp (b : V ⊗ C ⟶ U) (b' : U ⊗ C ⟶ Y) :
     F.tensorPoint V c ≫ F.map (V ◁ Δ ≫ (α_ V C C).inv ≫ b ▷ C ≫ b') =
       (F.tensorPoint V c ≫ F.map b) ≫ F.tensorPoint U c ≫ F.map b' := by
   have h1 : F.tensorPoint V c ≫ F.map (V ◁ Δ) ≫ F.map (α_ V C C).inv =
@@ -219,7 +208,7 @@ theorem tensorPoint_comp (b : V ⊗ C ⟶ U) (b' : U ⊗ C ⟶ Y) :
 
 /-- With a central point, the value of a morphism `V ⊗ C ⟶ U` respects the tensor product with an
 object on the right. -/
-theorem tensorPoint_whiskerRight (b : V ⊗ C ⟶ U) (Z : A) :
+theorem tensorPoint_map_whiskerRight (b : V ⊗ C ⟶ U) (Z : A) :
     μ F V Z ≫ F.tensorPoint (V ⊗ Z) c ≫
         F.map ((α_ V Z C).hom ≫ V ◁ (β_ C Z).inv ≫ (α_ V C Z).inv ≫ b ▷ Z) =
       (F.tensorPoint V c ≫ F.map b) ▷ F.obj Z ≫ μ F U Z := by
@@ -330,9 +319,9 @@ theorem extend_id (V : A) : hr.extend F c (𝟙 (K.obj V)) = 𝟙 (F.obj V) := b
 /-- The extension respects composition. -/
 theorem extend_comp (a : K.obj V ⟶ K.obj U) (a' : K.obj U ⟶ K.obj Y) :
     hr.extend F c (a ≫ a') = hr.extend F c a ≫ hr.extend F c a' := by
-  have h := hd.tensorPoint_comp (hr.lift a) (hr.lift a')
+  have h := hd.tensorPoint_map_comp (hr.lift a) (hr.lift a')
   rw [hr.tensorPoint_map_lift, hr.tensorPoint_map_lift] at h
-  rw [extend_def, hr.lift_eq h, hc.tensorPoint_comp, extend_def, extend_def]
+  rw [extend_def, hr.lift_eq h, hc.tensorPoint_map_comp, extend_def, extend_def]
 
 end Extend
 
@@ -349,9 +338,9 @@ theorem extend_point [F.Monoidal] : hr.extend F c (η K ≫ d) = η F ≫ c := b
 theorem extend_whiskerLeft [F.LaxMonoidal] (Z : A) (a : K.obj V ⟶ K.obj U) :
     μ F Z V ≫ hr.extend F c (δ K Z V ≫ K.obj Z ◁ a ≫ μ K Z U) =
       F.obj Z ◁ hr.extend F c a ≫ μ F Z U := by
-  have h := tensorPoint_map_whiskerLeft d Z (hr.lift a)
+  have h := whiskerLeft_tensorPoint_map d Z (hr.lift a)
   rw [hr.tensorPoint_map_lift] at h
-  rw [← h, δ_μ_assoc, extend_tensorPoint_map, tensorPoint_map_whiskerLeft, extend_def]
+  rw [← h, δ_μ_assoc, extend_tensorPoint_map, whiskerLeft_tensorPoint_map, extend_def]
 
 /-- **Uniqueness of the extension.** A family of maps on the morphisms `K(V) ⟶ K(U)` that respects
 composition and the tensor product with an object on the left, agrees with `F` on the values of `K`
@@ -374,9 +363,9 @@ theorem extend_whiskerRight [BraidedCategory A] [F.LaxMonoidal] (hd : K.IsCentra
     (hc : F.IsCentralPoint e Δ c) (a : K.obj V ⟶ K.obj U) (Z : A) :
     μ F V Z ≫ hr.extend F c (δ K V Z ≫ a ▷ K.obj Z ≫ μ K U Z) =
       hr.extend F c a ▷ F.obj Z ≫ μ F U Z := by
-  have h := hd.tensorPoint_whiskerRight (hr.lift a) Z
+  have h := hd.tensorPoint_map_whiskerRight (hr.lift a) Z
   rw [hr.tensorPoint_map_lift] at h
-  rw [← h, δ_μ_assoc, extend_tensorPoint_map, hc.tensorPoint_whiskerRight, extend_def]
+  rw [← h, δ_μ_assoc, extend_tensorPoint_map, hc.tensorPoint_map_whiskerRight, extend_def]
 
 end Strong
 

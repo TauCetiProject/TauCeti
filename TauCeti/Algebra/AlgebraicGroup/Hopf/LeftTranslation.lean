@@ -93,6 +93,8 @@ theorem leftTranslationAlgEquiv_toAlgHom (g : WithConv (H →ₐ[R] R)) :
     (leftTranslationAlgEquiv g).toAlgHom =
       (rightTranslationAlgHom g).comp (pointConjugationAlgHom g) := by
   rw [← pointConjugationBialgEquiv_toAlgHom, ← rightTranslationAlgAut_toAlgHom]
+  -- `leftTranslationAlgEquiv g` is by definition the `AlgEquiv.trans` of the two equivalences, and
+  -- the algebra map of a `trans` is the composite.
   rfl
 
 /-- A homomorphism of affine groups commutes with left translation by a point and its image. -/
