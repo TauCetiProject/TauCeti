@@ -1259,11 +1259,8 @@ variable {C : Type u} [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C)
 /-- The unit circle `Circle` of `ℂ` has no singular homology in degrees `k ≥ 2`. -/
 theorem isZero_singularHomology_circle_of_two_le {k : ℕ} (hk : 2 ≤ k) :
     IsZero (((AlgebraicTopology.singularHomologyFunctor C k).obj R).obj (TopCat.of Circle)) := by
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have h := isZero_reducedSingularHomologyFunctor_sphere_of_ne R (E := ℂ) (n := 1) (k := k + 2)
-    Complex.finrank_real_complex (by lia)
-  exact (h.of_iso ((reducedSingularHomologySuccIso R (k + 1)).app _).symm).of_iso
-    (Circle.homeomorphSphere.toHomotopyEquiv.singularHomologyIso R (k + 2))
+  exact Circle.homeomorphSphere.toHomotopyEquiv.isZero_singularHomology_of_sphere_of_ne R
+    (n := 1) Complex.finrank_real_complex (by lia) (by lia)
 
 /-- The singular homology of the unit circle in degrees zero and one is isomorphic to the
 coefficient object. -/

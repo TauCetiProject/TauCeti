@@ -163,7 +163,7 @@ instance [CategoryWithHomology C] :
   exact HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ _ (by simp)
 
 /-- For a triple `(X, A, B)`, the map `Hₙ(X) ⟶ Hₙ(X, A)` factors through `Hₙ(X, B)`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma singularHomologyπ_comp_singularHomologyMap_totalToOuter [CategoryWithHomology C] (n : ℕ) :
     (totalPair.obj T).singularHomologyπ R n ≫
         TopPair.singularHomologyMap (totalToOuter.app T) R n =

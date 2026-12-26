@@ -203,15 +203,15 @@ theorem isZero_sphere2ProdCircleSerreSpectralSequence_page_X (r : ℤ) (hr : 2 �
     (g := fst (_root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
       (_root_.TopCat.of (sphere (0 : ℂ) 1))) mem_serreFibrations_fst
     (fun x _ q hq ↦ ?_) r hr pq hpq
-  exact (isZero_singularHomology_circle_of_two_le (ModuleCat.of R R) hq).of_iso
-    (((fstFiberHomeomorph (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
-      (_root_.TopCat.of (sphere (0 : ℂ) 1)) x).trans
-      Circle.homeomorphSphere.symm).toHomotopyEquiv.singularHomologyIso (ModuleCat.of R R) q)
+  exact (fstFiberHomeomorph (B := _root_.TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1))
+    (_root_.TopCat.of (sphere (0 : ℂ) 1)) x).toHomotopyEquiv.isZero_singularHomology_of_sphere_of_ne
+      (ModuleCat.of R R) (n := 1) Complex.finrank_real_complex (by lia) (by lia)
 
 /-- **The differential `d² : E²_{2,0} ⟶ E²_{0,1}` vanishes for the product** `S² × S¹ ⟶ S²`, at the
 positions `(-3, 1)` and `(0, -1)` of the page `3`. For the Hopf fibration, whose second page has the
 same entries, this differential is an isomorphism
 (`TauCeti.TopCat.isIso_hopfSerreSpectralSequence_page_three_d`). -/
+@[simp]
 theorem sphere2ProdCircleSerreSpectralSequence_page_three_d_eq_zero :
     ((sphere2ProdCircleSerreSpectralSequence R).page 3).d (-3, 1) (0, -1) = 0 :=
   (sphereProdSerreSpectralSequence_degeneratesAt _ _ R).d_eq_zero (by lia) _ _

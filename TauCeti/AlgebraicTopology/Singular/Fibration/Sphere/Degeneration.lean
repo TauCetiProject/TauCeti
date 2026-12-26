@@ -66,9 +66,9 @@ theorem sphereSerreSpectralSequence_page_d_eq_zero_of_mono (r : ℤ) (hr : 2 ≤
   let P := TopPair.ofInclusion (monotone_preimageSkeleton (C := univ) p
     (Int.le_add_one le_rfl : q ≤ q + 1))
   let i : P.fst ⟶ E := _root_.TopCat.ofHom (ContinuousMap.subtypeVal _)
-  -- The inclusion of the stage `q` in the stage `q + 1`, then in `E`, is its inclusion in `E`, by
-  -- definition.
-  have hfac : P.map ≫ i = _root_.TopCat.ofHom (ContinuousMap.subtypeVal _) := rfl
+  have hfac : P.map ≫ i = _root_.TopCat.ofHom (ContinuousMap.subtypeVal _) :=
+    _root_.TopCat.ofHom_inclusion_comp_ofHom_subtypeVal
+      (monotone_preimageSkeleton (C := univ) p (Int.le_add_one le_rfl : q ≤ q + 1))
   have : Mono (H.map P.map ≫ H.map i) := by
     rw [← H.map_comp, hfac]
     exact mono_singularHomologyFunctor_map_preimageSkeleton_sphere h p R k (hmono k hk) q

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Fibration.CellFiber
 public import TauCeti.AlgebraicTopology.Singular.ReducedRelative
 public import TauCeti.Topology.CWComplex.Classical.Sphere.Basic
 public import TauCeti.Topology.CWComplex.Comparison
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Serre fibrations over a sphere
@@ -243,20 +244,20 @@ lemma mono_singularHomologyFunctor_map_preimageSkeleton_sphere (m : ℕ)
       (Homeomorph.setCongr (preimageSkeleton_sphereRelCWComplex_of_lt h p hq hqn))
     have hfac : i = e.hom ≫ p.fiberι (spherePolePoint h) := by
       ext x
-      exact (p.fiberι_apply _ (e.hom x)).symm
+      rw [ConcreteCategory.comp_apply, p.fiberι_apply]
+      -- The underlying function of isoOfHomeo is the given homeomorphism.
+      change x.val = (Homeomorph.setCongr
+        (preimageSkeleton_sphereRelCWComplex_of_lt h p hq hqn) x).val
+      rw [Homeomorph.setCongr_apply]
     have : Mono (H.map (p.fiberι (spherePolePoint h))) := hmono
     have : Mono (H.map i) := by
       rw [hfac, H.map_comp]
       infer_instance
     exact this
-  · let e : _root_.TopCat.of X ≅ E := _root_.TopCat.isoOfHomeo ((Homeomorph.setCongr
-      (preimageSkeleton_sphereRelCWComplex_of_le h p hqn)).trans (Homeomorph.Set.univ E))
-    -- The homeomorphism `e` of the full subspace with `E` is the inclusion, by definition.
-    have hfac : i = e.hom := rfl
-    have : Mono (H.map i) := by
-      rw [hfac]
-      infer_instance
-    exact this
+  · rw [← TopPair.ofSubset_map]
+    have := TopPair.isIso_ofSubset_map_of_eq_univ
+      (preimageSkeleton_sphereRelCWComplex_of_le h p hqn)
+    infer_instance
 
 end Inclusion
 
