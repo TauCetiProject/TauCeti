@@ -9,16 +9,20 @@ public import TauCeti.RepresentationTheory.Quiver.String.Module
 public import TauCeti.RepresentationTheory.Quiver.String.Overlap
 import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Graph maps between finite string modules
 
-The string case of W. Crawley-Boevey, *Maps between representations of zero-relation
-algebras* (1989). We use the matrix argument of H. Krause, *Maps between tree and band
-modules* (1991), pp. 191–193. It works over a commutative ring because each arrow
-acts by a partial injection on positions. Commuting with the arrows therefore imposes
-only equalities of entries and vanishing conditions.
+For finite strings `w` and `w'`, the Hom module is free over the coefficient ring.
+`StringModule.homEquiv` identifies a map with one coefficient per admissible overlap
+component. In `StringModule.graphMapBasis`, the graph map of a component has matrix
+entry one at each pair in that component and zero elsewhere. Thus
+`StringModule.finrank_hom` counts these components over a nontrivial ring.
+
+See W. Crawley-Boevey, *Maps between representations of zero-relation algebras*
+(1989), and H. Krause, *Maps between tree and band modules* (1991), pp. 191–193.
+The matrix argument works over commutative rings since the arrow equations only
+equate entries or force them to vanish.
 -/
 
 public section
@@ -45,62 +49,6 @@ local notation "Y" => StringModule hm hle hw'
 local notation "B" => basis hm hle hw
 local notation "B'" => basis hm hle hw'
 
-private theorem coord_smul (r : A) (z : Position w) (g : X →ₗ[k] k)
-    (h : ∀ x, (B).coord z (r • B x) = g (B x)) (m : X) :
-    (B).coord z (r • m) = g m := by
-  have he : ((B).coord z).comp (Algebra.lsmul k k X r) = g := (B).ext h
-  exact DFunLike.congr_fun he m
-
-/-- An incoming step determines the corresponding coordinate of the arrow action. -/
-theorem coord_ofArrow_smul {x z : Position w} (h : Position.Step e x z) (m : X) :
-    (B).coord z (Ideal.Quotient.mk I (ofArrow e) • m) = (B).coord x m := by
-  classical
-  refine coord_smul _ _ _ (fun u => ?_) m
-  by_cases hu : ∃ v, Position.Step e u v
-  · obtain ⟨v, hv⟩ := hu
-    rw [ofArrow_smul_basis _ _ _ hv]
-    have he : v = z ↔ u = x := by
-      constructor
-      · rintro rfl
-        exact hw.step_eq_of_target_eq hv h
-      · rintro rfl
-        exact hw.hasUniqueSteps.eq hv h
-    simp only [Module.Basis.coord_apply, Module.Basis.repr_self_apply, he]
-  · have hne : u ≠ x := fun he => hu ⟨z, he.symm ▸ h⟩
-    rw [ofArrow_smul_basis_eq_zero _ _ _ hu]
-    simp [Module.Basis.coord_apply, hne]
-
-/-- At a position without an incoming step the corresponding row vanishes. -/
-theorem coord_ofArrow_smul_eq_zero {z : Position w} (h : ¬ ∃ x, Position.Step e x z)
-    (m : X) : (B).coord z (Ideal.Quotient.mk I (ofArrow e) • m) = 0 := by
-  classical
-  refine coord_smul _ _ 0 (fun u => ?_) m
-  by_cases hu : ∃ v, Position.Step e u v
-  · obtain ⟨v, hv⟩ := hu
-    have hne : v ≠ z := fun he => h ⟨u, he ▸ hv⟩
-    rw [ofArrow_smul_basis _ _ _ hv]
-    simp [Module.Basis.coord_apply, hne]
-  · rw [ofArrow_smul_basis_eq_zero _ _ _ hu, map_zero, LinearMap.zero_apply]
-
-open Classical in
-/-- The vertex projection keeps precisely the coordinates over that vertex. -/
-theorem coord_vertexIdempotent_smul (i : Q) (z : Position w) (m : X) :
-    (B).coord z (Ideal.Quotient.mk I (vertexIdempotent k i) • m) =
-      if z.vertex = i then (B).coord z m else 0 := by
-  suffices (B).coord z (Ideal.Quotient.mk I (vertexIdempotent k i) • m) =
-      (if z.vertex = i then (B).coord z else 0) m by
-    by_cases h : z.vertex = i
-    · rw [ite_eq_left h] at this ⊢
-      exact this
-    · rw [ite_eq_right h] at this ⊢
-      exact this
-  refine coord_smul _ _ _ (fun u => ?_) m
-  rw [vertexIdempotent_smul_basis]
-  by_cases h : u = z
-  · subst u
-    split <;> simp
-  · simp [apply_ite, ite_apply, Module.Basis.coord_apply, h]
-
 private theorem matrix_mem (f : X →ₗ[A] Y) :
     (fun p : Position w × Position w' => (B').coord p.2 (f (B p.1))) ∈
       Position.overlapMatrices k w w' := by
@@ -111,7 +59,7 @@ private theorem matrix_mem (f : X →ₗ[A] Y) :
     apply h
     have he (i : Q) (hx : x.vertex = i) (hy : y.vertex ≠ i) :
         (B').coord y (f (B x)) = 0 := by
-      have hv := coord_vertexIdempotent_smul i y (f (B x))
+      have hv := repr_vertexIdempotent_smul i y (f (B x))
       rw [← map_smul, vertexIdempotent_smul_basis, ite_eq_left hx, ite_eq_right hy] at hv
       exact hv
     exact he x.vertex rfl (Ne.symm hne)
@@ -138,9 +86,8 @@ private theorem map_vertex_basis (f : X →ₗ[k] Y)
       Ideal.Quotient.mk I (vertexIdempotent k i) • f (B x) := by
   apply (B').ext_elem_iff.mpr
   intro y
-  rw [← Module.Basis.coord_apply, ← Module.Basis.coord_apply]
-  rw [vertexIdempotent_smul_basis, coord_vertexIdempotent_smul, apply_ite f, map_zero,
-    apply_ite ((B').coord y), map_zero]
+  rw [vertexIdempotent_smul_basis, repr_vertexIdempotent_smul, apply_ite f, map_zero,
+    ← Module.Basis.coord_apply, apply_ite ((B').coord y), map_zero, ← Module.Basis.coord_apply]
   by_cases h : (B').coord y (f (B x)) = 0
   · simp [h]
   · rw [(Position.mem_overlapMatrices_iff.mp hf).1 (x := x) (y := y) h]
@@ -207,7 +154,8 @@ noncomputable def homMatrix :
 theorem homMatrix_apply (f : X →ₗ[A] Y) (p : Position w × Position w') :
     (homMatrix hm hle hw hw' f).val p = (B').coord p.2 (f (B p.1)) := (rfl)
 
-theorem bijective_homMatrix : Function.Bijective (homMatrix hm hle hw hw') := by
+/-- Every overlap matrix is the matrix of a unique string module homomorphism. -/
+theorem homMatrix_bijective : Function.Bijective (homMatrix hm hle hw hw') := by
   constructor
   · intro f g h
     suffices f.restrictScalars k = g.restrictScalars k from
@@ -216,7 +164,9 @@ theorem bijective_homMatrix : Function.Bijective (homMatrix hm hle hw hw') := by
     intro x
     apply (B').ext_elem_iff.mpr
     intro y
-    exact congrArg (fun M : Position.overlapMatrices k w w' => M.val (x, y)) h
+    have he := congrArg (fun M : Position.overlapMatrices k w w' => M.val (x, y)) h
+    simp only [homMatrix_apply, Module.Basis.coord_apply] at he
+    simpa only [LinearMap.restrictScalars_apply] using he
   · intro M
     let f := (B).constr k fun x => (B').equivFun.symm fun y => M.val (x, y)
     have he : (fun p : Position w × Position w' => (B').coord p.2 (f (B p.1))) = M.val := by
@@ -228,33 +178,68 @@ theorem bijective_homMatrix : Function.Bijective (homMatrix hm hle hw hw') := by
 /-- Homomorphisms are freely specified by one scalar per admissible component. -/
 noncomputable def homEquiv :
     (X →ₗ[A] Y) ≃ₗ[k] (Position.AdmissibleComponent w w' → k) :=
-  (LinearEquiv.ofBijective _ (bijective_homMatrix hm hle hw hw')).trans
+  (LinearEquiv.ofBijective _ (homMatrix_bijective hm hle hw hw')).trans
     (Position.overlapEquiv k w w')
+
+private theorem homEquiv_eq (f : X →ₗ[A] Y) :
+    homEquiv hm hle hw hw' f =
+      Position.overlapEquiv k w w' (homMatrix hm hle hw hw' f) := rfl
+
+/-- Entries outside admissible overlap components vanish for every homomorphism. -/
+theorem repr_apply_basis_eq_zero (f : X →ₗ[A] Y) (x : Position w) (y : Position w')
+    (h : ¬ Position.IsAdmissible (Quot.mk Position.MatchingStep (x, y))) :
+    (B').repr (f (B x)) y = 0 := by
+  have he : (homMatrix hm hle hw hw' f).val (x, y) = 0 :=
+    not_ne_iff.mp (mt (Position.isAdmissible_of_ne_zero _) h)
+  rw [homMatrix_apply, Module.Basis.coord_apply] at he
+  exact he
 
 /-- The coefficient of a component can be extracted at any of its pairs. -/
 theorem homEquiv_apply (f : X →ₗ[A] Y) (C : Position.AdmissibleComponent w w')
     (x : Position w) (y : Position w') (h : Quot.mk Position.MatchingStep (x, y) = C.val) :
     homEquiv hm hle hw hw' f C = (B').coord y (f (B x)) := by
-  exact (Position.overlapEquiv_apply k w w' (homMatrix hm hle hw hw' f) _ _ h).trans
-    (homMatrix_apply hm hle hw hw' f (x, y))
+  rw [homEquiv_eq, Position.overlapEquiv_apply k w w' _ _ _ h, homMatrix_apply]
+
+/-- Reconstructing from coefficients puts the component's scalar at each of its pairs. -/
+theorem homEquiv_symm_apply (c : Position.AdmissibleComponent w w' → k)
+    (C : Position.AdmissibleComponent w w') (x : Position w) (y : Position w')
+    (h : Quot.mk Position.MatchingStep (x, y) = C.val) :
+    (B').repr ((homEquiv hm hle hw hw').symm c (B x)) y = c C := by
+  rw [← Module.Basis.coord_apply, ← homEquiv_apply hm hle hw hw' _ C x y h,
+    LinearEquiv.apply_symm_apply]
 
 /-- The basis of graph maps between the two string modules. -/
 noncomputable def graphMapBasis :
     Module.Basis (Position.AdmissibleComponent w w') k (X →ₗ[A] Y) :=
   Module.Basis.ofEquivFun (homEquiv hm hle hw hw')
 
+/-- Graph map coordinates are precisely the overlap coefficients. -/
+@[simp]
+theorem graphMapBasis_repr_apply (f : X →ₗ[A] Y) (C : Position.AdmissibleComponent w w') :
+    (graphMapBasis hm hle hw hw').repr f C = homEquiv hm hle hw hw' f C :=
+  Module.Basis.ofEquivFun_repr_apply _ _ _
+
+/-- A single unit coefficient reconstructs the corresponding graph map. -/
+@[simp]
+theorem homEquiv_symm_single [DecidableEq (Position.AdmissibleComponent w w')]
+    (C : Position.AdmissibleComponent w w') :
+    (homEquiv hm hle hw hw').symm (Pi.single C 1) = graphMapBasis hm hle hw hw' C := by
+  rw [graphMapBasis, Module.Basis.coe_ofEquivFun]
+
 /-- Each graph map has ones on its component and zeros elsewhere. -/
-theorem coord_graphMapBasis (C : Position.AdmissibleComponent w w')
+@[simp]
+theorem repr_graphMapBasis (C : Position.AdmissibleComponent w w')
     (x : Position w) (y : Position w')
     [Decidable (Quot.mk Position.MatchingStep (x, y) = C.val)] :
-    (B').coord y (graphMapBasis hm hle hw hw' C (B x)) =
+    (B').repr (graphMapBasis hm hle hw hw' C (B x)) y =
       if Quot.mk Position.MatchingStep (x, y) = C.val then 1 else 0 := by
   classical
-  rw [graphMapBasis, Module.Basis.coe_ofEquivFun]
   have h := (homEquiv hm hle hw hw').apply_symm_apply (Pi.single C 1)
+  rw [homEquiv_symm_single, homEquiv_eq] at h
   have he := (Position.overlapEquiv k w w').eq_symm_apply.mpr h
-  exact (congrArg (fun M : Position.overlapMatrices k w w' => M.val (x, y)) he).trans
-    (Position.overlapEquiv_symm_single k w w' C 1 (x, y))
+  have hmxy := homMatrix_apply hm hle hw hw' (graphMapBasis hm hle hw hw' C) (x, y)
+  rw [Module.Basis.coord_apply, he, Position.overlapEquiv_symm_single] at hmxy
+  exact hmxy.symm
 
 /-- The Hom rank counts admissible components, including singleton overlaps. -/
 theorem finrank_hom [Nontrivial k] :

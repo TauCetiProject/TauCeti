@@ -107,36 +107,38 @@ private def componentValue (M : overlapMatrices k w w') :
     Quot (MatchingStep (w := w) (w' := w')) → k :=
   Quot.lift M.val fun _ _ ⟨_, _, _, hx, hy⟩ => M.property.2.1 hx hy
 
+private theorem componentValue_mk (M : overlapMatrices k w w') (p : Position w × Position w') :
+    componentValue M (Quot.mk MatchingStep p) = M.val p := rfl
+
 private theorem admissible_of_ne_zero (M : overlapMatrices k w w')
     {C : Quot (MatchingStep (w := w) (w' := w'))} (h : componentValue M C ≠ 0) :
     IsAdmissible C := by
   rintro ⟨x, y⟩ rfl
-  -- The quotient lift evaluates to the entry at this representative.
-  change M.val (x, y) ≠ 0 at h
+  rw [componentValue_mk] at h
   exact ⟨M.property.1 h, fun _ _ _ _ hx => M.property.2.2.1 hx h,
     fun _ _ _ _ hy => M.property.2.2.2 hy h⟩
 
-private noncomputable def extendCoeff (f : AdmissibleComponent w w' → k)
-    (C : Quot (MatchingStep (w := w) (w' := w'))) : k := by
-  classical
-  exact if h : IsAdmissible C then f ⟨C, h⟩ else 0
-
-private theorem extendCoeff_subtype (f : AdmissibleComponent w w' → k)
-    (C : AdmissibleComponent w w') : extendCoeff f C.val = f C := by
-  simp [extendCoeff, C.property]
+/-- Every nonzero matrix entry belongs to an admissible component. -/
+theorem isAdmissible_of_ne_zero (M : overlapMatrices k w w') {p : Position w × Position w'}
+    (h : M.val p ≠ 0) : IsAdmissible (Quot.mk MatchingStep p) :=
+  admissible_of_ne_zero M (by rwa [componentValue_mk])
 
 private noncomputable def reconstruct (f : AdmissibleComponent w w' → k) :
     overlapMatrices k w w' := by
-  refine ⟨fun p => extendCoeff f (Quot.mk MatchingStep p), ?_⟩
-  have aux (p : Position w × Position w') (h : extendCoeff f (Quot.mk MatchingStep p) ≠ 0) :
+  refine ⟨fun p => Function.extend Subtype.val f 0 (Quot.mk MatchingStep p), ?_⟩
+  have aux (p : Position w × Position w')
+      (h : Function.extend Subtype.val f 0 (Quot.mk MatchingStep p) ≠ 0) :
       IsAdmissible (Quot.mk MatchingStep p) := by
     by_contra hn
-    exact h (by simp [extendCoeff, hn])
+    exact h (by rw [Function.extend_val_apply' hn, Pi.zero_apply])
   exact ⟨fun ⦃x y⦄ h => (aux (x, y) h _ rfl).1,
-    fun ⦃i j e x z y t⦄ hx hy => congrArg (extendCoeff f)
+    fun ⦃i j e x z y t⦄ hx hy => congrArg (Function.extend Subtype.val f 0)
       (Quot.sound (show MatchingStep (x, y) (z, t) from ⟨i, j, e, hx, hy⟩)),
     fun ⦃_ _ _ _ z t⦄ hx h => (aux (z, t) h _ rfl).2.1 hx,
     fun ⦃_ _ _ x y _⦄ hy h => (aux (x, y) h _ rfl).2.2 hy⟩
+
+private theorem reconstruct_val (f : AdmissibleComponent w w' → k) (p : Position w × Position w') :
+    (reconstruct f).val p = Function.extend Subtype.val f 0 (Quot.mk MatchingStep p) := rfl
 
 variable (k w w')
 
@@ -149,52 +151,61 @@ noncomputable def overlapEquiv :
   left_inv M := by
     apply Subtype.ext
     funext p
-    -- Reconstruction reads the coefficient of the component containing the pair.
-    change extendCoeff (fun C => componentValue M C.val) (Quot.mk MatchingStep p) = M.val p
+    rw [reconstruct_val]
     by_cases h : IsAdmissible (Quot.mk MatchingStep p)
-    · exact extendCoeff_subtype (fun C => componentValue M C.val) ⟨_, h⟩
-    · have hp : M.val p = 0 := by
-        by_contra hn
-        exact h (admissible_of_ne_zero M hn)
-      simp [extendCoeff, h, hp]
+    · rw [Function.extend_val_apply h]
+      exact componentValue_mk M p
+    · rw [Function.extend_val_apply' h, Pi.zero_apply]
+      exact (not_ne_iff.mp (mt (isAdmissible_of_ne_zero M) h)).symm
   right_inv f := by
     funext C
-    -- At a representative, the quotient lift reads the extended coefficient.
+    -- Expose the forward function of the equivalence under construction.
     change componentValue (reconstruct f) C.val = f C
-    rw [← extendCoeff_subtype f C]
+    rw [← Subtype.val_injective.extend_apply f 0 C]
     obtain ⟨_, hp⟩ := Quot.exists_rep C.val
-    rw [← hp]
-    rfl
+    rw [← hp, componentValue_mk, reconstruct_val]
   map_add' M N := by
     funext C
+    -- Expose the quotient lifts before choosing a common representative.
     change componentValue (M + N) C.val = componentValue M C.val + componentValue N C.val
     obtain ⟨_, hp⟩ := Quot.exists_rep C.val
-    rw [← hp]
-    rfl
+    rw [← hp, componentValue_mk, componentValue_mk, componentValue_mk]
+    exact Pi.add_apply M.val N.val _
   map_smul' r M := by
     funext C
+    -- Expose the quotient lifts before choosing a common representative.
     change componentValue (r • M) C.val = r • componentValue M C.val
     obtain ⟨_, hp⟩ := Quot.exists_rep C.val
-    rw [← hp]
-    rfl
+    rw [← hp, componentValue_mk, componentValue_mk]
+    exact Pi.smul_apply r M.val _
+
+private theorem overlapEquiv_eq (M : overlapMatrices k w w') (C : AdmissibleComponent w w') :
+    overlapEquiv k w w' M C = componentValue M C.val := rfl
+
+private theorem overlapEquiv_symm_eq (f : AdmissibleComponent w w' → k) :
+    (overlapEquiv k w w').symm f = reconstruct f := rfl
 
 /-- Evaluate a component coefficient using any representative. -/
 theorem overlapEquiv_apply (M : overlapMatrices k w w')
     (p : Position w × Position w') (C : AdmissibleComponent w w')
     (h : Quot.mk MatchingStep p = C.val) :
     overlapEquiv k w w' M C = M.val p := by
-  change componentValue M C.val = M.val p
-  rw [← h]
-  rfl
+  rw [overlapEquiv_eq, ← h, componentValue_mk]
 
 theorem overlapEquiv_symm_apply (f : AdmissibleComponent w w' → k)
     (p : Position w × Position w') (C : AdmissibleComponent w w')
     (h : Quot.mk MatchingStep p = C.val) :
     ((overlapEquiv k w w').symm f).val p = f C := by
-  change extendCoeff f (Quot.mk MatchingStep p) = f C
-  rw [h, extendCoeff_subtype]
+  rw [overlapEquiv_symm_eq, reconstruct_val, h, Subtype.val_injective.extend_apply]
+
+/-- Reconstruction vanishes off the admissible components. -/
+theorem overlapEquiv_symm_apply_eq_zero (f : AdmissibleComponent w w' → k)
+    (p : Position w × Position w') (h : ¬ IsAdmissible (Quot.mk MatchingStep p)) :
+    ((overlapEquiv k w w').symm f).val p = 0 :=
+  not_ne_iff.mp (mt (isAdmissible_of_ne_zero _) h)
 
 /-- The matrix of a single coefficient is constant on its component and zero elsewhere. -/
+@[simp]
 theorem overlapEquiv_symm_single [DecidableEq (AdmissibleComponent w w')]
     (C : AdmissibleComponent w w') (r : k) (p : Position w × Position w')
     [Decidable (Quot.mk MatchingStep p = C.val)] :
@@ -207,7 +218,6 @@ theorem overlapEquiv_symm_single [DecidableEq (AdmissibleComponent w w')]
     · let D : AdmissibleComponent w w' := ⟨_, ha⟩
       have hne : D ≠ C := fun he => h (congrArg Subtype.val he)
       rw [overlapEquiv_symm_apply k w w' _ p D rfl, Pi.single_eq_of_ne hne]
-    · change extendCoeff (Pi.single C r) (Quot.mk MatchingStep p) = 0
-      simp [extendCoeff, ha]
+    · exact overlapEquiv_symm_apply_eq_zero k w w' _ p ha
 
 end TauCeti.PathAlgebra.Position
