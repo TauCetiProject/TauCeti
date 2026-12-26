@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.InnerProductSpace.Projection.DiscreteSubgroup
+import Mathlib.Analysis.LocallyConvex.HahnBanach
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
@@ -118,10 +119,9 @@ theorem Submodule.exists_contDiff_locallyFinite_finsum_translates_eq_one {V : Ty
   obtain ⟨χ, hχ, hχc, -, hsum⟩ := L.toAddSubgroup.exists_hasSum_translates_eq_one
   -- Compose `χ` with a projection `p` to the real span `F` of `L`.
   let F := span ℝ (L.toAddSubgroup : Set V)
-  obtain ⟨p₀, hp₀⟩ := F.subtype.exists_leftInverse_of_injective F.ker_subtype
-  let p : V →L[ℝ] F := p₀.toContinuousLinearMap
+  obtain ⟨p, hp₀⟩ := ClosedComplemented.of_finiteDimensional F
   have hp (a : L.toAddSubgroup) : p a = AddSubgroup.periodInSpan a :=
-    LinearMap.congr_fun hp₀ (AddSubgroup.periodInSpan a)
+    hp₀ (AddSubgroup.periodInSpan a)
   have hlf : LocallyFinite fun a : L.toAddSubgroup ↦ support fun z ↦ (χ ∘ p) (z - a) := by
     simpa only [comp_apply, map_sub, hp, ← support_comp_eq_preimage, comp_def] using
       (AddSubgroup.locallyFinite_support_sub_periodInSpan hχc).preimage_continuous p.continuous

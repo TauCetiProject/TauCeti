@@ -11,6 +11,7 @@ public import Mathlib.Topology.Homotopy.Contractible
 import Mathlib.Analysis.Normed.Algebra.GelfandMazur
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Topology.VectorBundle.Contractible
+import TauCeti.Topology.VectorBundle.Coordinates
 
 /-!
 # Nowhere zero scalar cocycles over a contractible space are coboundaries
@@ -76,8 +77,6 @@ theorem exists_continuousOn_eq_mul_of_cocycle {𝕜 ι B : Type*} [NontriviallyN
       coordChange_comp := fun i j k x hx v ↦ by
         simp [← hcocycle k j i x ⟨⟨hx.2, hx.1.2⟩, hx.1.1⟩, mul_assoc] }
   have hZ (i j : ι) (x : B) (c : 𝕜) : Z.coordChange i j x c = g j i x * c := by simp [Z]
-  have (x : B) : IsTopologicalAddGroup (Z.Fiber x) := inferInstanceAs (IsTopologicalAddGroup 𝕜)
-  have (x : B) : ContinuousSMul 𝕜 (Z.Fiber x) := inferInstanceAs (ContinuousSMul 𝕜 𝕜)
   -- The coordinates of a nowhere zero section of it.
   obtain ⟨w, hw, hw₀⟩ := exists_continuous_ne_zero_along (𝕜 := 𝕜) (F := 𝕜) (E := Z.Fiber)
     (continuous_id (X := B))
