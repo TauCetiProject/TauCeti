@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Order.CompleteLattice.Finset
 public import Mathlib.Topology.Order.Basic
-import Mathlib.Order.PartialSups
+import Mathlib.Order.SuccPred.Limit
+import Mathlib.Topology.Order.IsLUB
 import Mathlib.Topology.Order.MonotoneConvergence
-import TauCeti.Topology.Order.WithTop
 
 /-!
 # Sequences announcing a point from strictly below
@@ -23,10 +23,12 @@ random time.
 In a densely ordered space with the order topology, announcing `t` amounts to converging to `t`
 from strictly below (`TauCeti.announces_iff_tendsto`). The order-theoretic definition also makes
 sense at points isolated from the left: if `t` covers `a`, the constant sequence `a` announces `t`
-(`CovBy.announces_const`), although it does not converge to `t`. In general, a function evaluated
-along an announcing sequence of `t` converges to its left value at `t`: the value at the predecessor
-of `t` if there is one (`TauCeti.Announces.eventually_eq_of_covBy`), and otherwise its left limit
-(`TauCeti.Announces.tendsto_nhdsLT`).
+(`CovBy.announces_const`), although it does not converge to `t`. Announcing sequences compute left
+values. If `t` has a predecessor `a`, a function evaluated along an announcing sequence of `t` is
+eventually equal to its value at `a` (`TauCeti.Announces.eventually_eq_of_covBy`). If `t ≠ ⊥` has no
+predecessor, an announcing sequence converges to `t` from strictly below
+(`TauCeti.Announces.tendsto_nhdsLT`), so a function which has a left limit at `t` converges to it
+along the sequence.
 
 ## Main definitions
 
@@ -42,8 +44,8 @@ of `t` if there is one (`TauCeti.Announces.eventually_eq_of_covBy`), and otherwi
   when the first reaches a level `a < s`, gives an announcing sequence of `t`.
 * `TauCeti.announces_of_isLUB`: if `u i` announces `t i` for every `i : ℕ`, the diagonal maxima
   `n ↦ max_{i ≤ n} u i n` announce the least upper bound of the `t i`.
-* `TauCeti.exists_announces`: in a second-countable linear order with the order topology and a least
-  element, every point is announced by some sequence.
+* `TauCeti.exists_announces`: in a linear order with the order topology and a least element, every
+  point with a countable neighborhood basis is announced by some sequence.
 
 ## References
 
@@ -230,27 +232,22 @@ theorem announces_iff_tendsto [DenselyOrdered α] [TopologicalSpace α] [OrderTo
   · exact ((hlim.eventually_const_lt hv).exists).imp fun _ hn ↦ hn.le
 
 variable (t) in
-/-- In a second-countable linear order with the order topology and a least element, every point is
-announced by some sequence. -/
-theorem exists_announces [TopologicalSpace α] [OrderTopology α] [SecondCountableTopology α] :
+/-- In a linear order with the order topology and a least element, every point with a countable
+neighborhood basis is announced by some sequence. In particular, every point of a first-countable
+order is. -/
+theorem exists_announces [TopologicalSpace α] [OrderTopology α] [(𝓝 t).IsCountablyGenerated] :
     ∃ u : ℕ → α, Announces u t := by
-  classical
-  obtain ⟨D, hD, hDt⟩ := WithTop.exists_countable_forall_lt_exists_mem α
-  -- The sequence of the points of `D ∪ {⊥}` strictly below `t`, replaced by `⊥` when above `t`.
-  obtain ⟨e, he⟩ := (hD.insert ⊥).exists_eq_range (insert_nonempty _ _)
-  let d : ℕ → α := fun i ↦ if e i < t then e i else ⊥
-  have hd (i : ℕ) : d i ≤ t := by
-    dsimp only [d]
-    split_ifs with h
-    exacts [h.le, bot_le]
-  refine ⟨partialSups d, (partialSups d).monotone, fun n ↦ partialSups_le _ _ _ fun i _ ↦ hd i,
-    fun ht n ↦ ?_, fun v hv ↦ ?_⟩
-  · rw [partialSups_eq_sup_range]
-    exact (Finset.sup_lt_iff ht).2 fun i _ ↦ by by_cases h : e i < t <;> simp [d, h, ht]
-  obtain ⟨q, hqD, hvq, hqt⟩ := hDt v t (WithTop.coe_lt_coe.2 hv)
-  rw [WithTop.coe_lt_coe] at hqt
-  obtain ⟨i, rfl⟩ : q ∈ range e := he ▸ mem_insert_of_mem _ hqD
-  exact ⟨i, hvq.trans <| (by simp [d, hqt] : e i ≤ d i).trans (le_partialSups d i)⟩
+  rcases eq_bot_or_bot_lt t with rfl | ht
+  · exact ⟨_, announces_bot⟩
+  by_cases hcov : ∃ a, a ⋖ t
+  · obtain ⟨a, ha⟩ := hcov
+    exact ⟨_, ha.announces_const⟩
+  -- A point other than `⊥` without predecessor is the limit of a strictly increasing sequence.
+  have hlub : IsLUB (Iio t) t := Order.IsSuccPrelimit.isLUB_Iio (not_exists.1 hcov)
+  obtain ⟨u, hu, hut, hlim, -⟩ :=
+    hlub.exists_seq_strictMono_tendsto_of_notMem self_notMem_Iio ⟨⊥, ht⟩
+  exact ⟨u, hu.monotone, fun n ↦ (hut n).le, fun _ ↦ hut,
+    fun v hv ↦ (hlim.eventually_const_lt hv).exists.imp fun _ hn ↦ hn.le⟩
 
 end LinearOrder
 
