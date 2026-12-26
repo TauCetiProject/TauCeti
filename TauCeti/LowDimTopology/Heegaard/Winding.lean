@@ -72,8 +72,9 @@ the periodic domains of Maslov index zero.
 
 * P. Ozsváth and Z. Szabó, *Holomorphic disks and topological invariants for closed
   three-manifolds*, Ann. of Math. **159** (2004),
-  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5: Lemma 5.2 (weakly admissible
-  diagrams by winding) and Lemma 5.4 (strongly admissible diagrams by winding).
+  [arXiv:math/0101206](https://arxiv.org/abs/math/0101206), §5: the proof of Lemma 5.2 (the
+  winding construction) and Lemma 5.4 with its proof (strongly admissible diagrams by winding). A
+  strongly admissible diagram is weakly admissible (their Definition 4.10, for `P` and `-P`).
 -/
 
 public section
