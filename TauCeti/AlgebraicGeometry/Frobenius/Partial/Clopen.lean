@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Partial.Basic
-import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Frobenius.Partial.Fixed
+import TauCeti.AlgebraicGeometry.Morphisms.FpqcCover
 import TauCeti.Topology.Clopen
 
 /-!
@@ -46,7 +46,7 @@ to each other on points: their composite is the `q`-power Frobenius of `P`.
 
 public section
 
-open CategoryTheory Limits Topology
+open CategoryTheory Limits Topology TauCeti.AlgebraicGeometry
 
 universe u
 
@@ -116,13 +116,9 @@ private theorem mem_iff_mem_of_fst_eq {W : Set P} (hW : IsClopen W)
     rw [Set.mem_preimage, Set.mem_preimage, ← Hom.comp_apply, pullback.mapSnd_snd, Hom.comp_apply,
       ← Set.mem_preimage, hφ, Set.mem_preimage]
   have hW' := hW.preimage (pullback.snd i fst).continuous
-  have : Flat (pullback.snd i fst ≫ snd) := MorphismProperty.of_isPullback hi inferInstance
-  have : Surjective (pullback.snd i fst ≫ snd) := MorphismProperty.of_isPullback hi inferInstance
-  have : UniversallyOpen (pullback.snd i fst ≫ snd) :=
-    MorphismProperty.of_isPullback hi inferInstance
-  obtain ⟨W₀, hW₀, hW₀W⟩ := ((Hom.isOpenMap _).isQuotientMap (Hom.continuous _)
-    (Hom.surjective _)).exists_isClopen_preimage_eq hW'
-      fun x y ↦ mem_iff_mem_of_fst_eq_of_spec ha hi.flip hW' hstable
+  have : IsFpqcCover (pullback.snd i fst ≫ snd) := MorphismProperty.of_isPullback hi inferInstance
+  obtain ⟨W₀, hW₀, hW₀W⟩ := (IsFpqcCover.isQuotientMap _).exists_isClopen_preimage_eq hW'
+    fun x y ↦ mem_iff_mem_of_fst_eq_of_spec ha hi.flip hW' hstable
   -- As `Y` is connected, `W` contains all or nothing of the fibre.
   rw [← Set.mem_preimage, ← Set.mem_preimage, ← hW₀W]
   obtain rfl | rfl := isClopen_iff.mp hW₀ <;> simp
@@ -139,10 +135,9 @@ theorem isClopen_and_partialFrobenius_preimage_eq_self_iff {W : Set P} :
       have : IsEmpty P := Function.isEmpty snd
       exact ⟨∅, isClopen_empty, Subsingleton.elim _ _⟩
     | inr hY =>
-      have : UniversallyOpen fst := MorphismProperty.of_isPullback h.flip inferInstance
-      have : Surjective fst := MorphismProperty.of_isPullback h.flip inferInstance
-      exact (fst.isOpenMap.isQuotientMap fst.continuous fst.surjective).exists_isClopen_preimage_eq
-        hW fun x y ↦ mem_iff_mem_of_fst_eq h ha hW hφ
+      have : IsFpqcCover fst := MorphismProperty.of_isPullback h.flip inferInstance
+      exact (IsFpqcCover.isQuotientMap fst).exists_isClopen_preimage_eq hW
+        fun x y ↦ mem_iff_mem_of_fst_eq h ha hW hφ
   · rintro ⟨W₀, hW₀, rfl⟩
     refine ⟨hW₀.preimage fst.continuous, ?_⟩
     ext z

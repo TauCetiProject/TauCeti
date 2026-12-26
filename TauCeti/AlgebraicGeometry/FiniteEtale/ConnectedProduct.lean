@@ -35,9 +35,9 @@ reflects isomorphisms, for the category of equivariant covers.
 * `TauCeti.FiniteEtaleScheme.full_pullbackEquivariant_partialFrobenius` and
   `TauCeti.FiniteEtaleScheme.faithful_pullbackEquivariant_partialFrobenius`: base change from `X` to
   equivariant covers of `X ×_k Y` is fully faithful for connected `Y`.
-* `TauCeti.FiniteEtaleScheme.Equivariant.finrank_hom_eq_partialFrobenius`: for connected `X` and
+* `TauCeti.FiniteEtaleScheme.Equivariant.finrank_hom_eq_of_preconnectedSpace`: for connected `X` and
   `Y`, an equivariant cover has constant rank.
-* `TauCeti.FiniteEtaleScheme.Equivariant.isIso_of_isIso_pullback_map_partialFrobenius`: for
+* `TauCeti.FiniteEtaleScheme.Equivariant.isIso_of_isIso_pullback_map_of_preconnectedSpace`: for
   connected `X` and `Y`, isomorphisms of equivariant covers are detected at one point.
 
 ## References
@@ -95,7 +95,7 @@ variable [PreconnectedSpace X] [PreconnectedSpace Y]
 /-- **Equivariant covers have constant rank.** If `X` and `Y` are connected, the rank of a finite
 étale cover of `X ×_k Y` equivariant for the partial Frobenius is the same at all points, although
 `X ×_k Y` need not be connected. -/
-theorem finrank_hom_eq_partialFrobenius (x y : P) :
+theorem finrank_hom_eq_of_preconnectedSpace (x y : P) :
     T.cover.obj.hom.finrank x = T.cover.obj.hom.finrank y :=
   T.finrank_hom_eq (fun _ ↦ Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha)
     x y
@@ -106,7 +106,7 @@ variable {T} {T' : Equivariant (Scheme.partialFrobenius h ha)}
 A morphism of finite étale covers of `X ×_k Y` equivariant for the partial Frobenius is an
 isomorphism if its base change to some nonempty scheme `W ⟶ X ×_k Y`, for instance a geometric
 point, is. -/
-theorem isIso_of_isIso_pullback_map_partialFrobenius (α : T ⟶ T') {W : Scheme.{u}} [Nonempty W]
+theorem isIso_of_isIso_pullback_map_of_preconnectedSpace (α : T ⟶ T') {W : Scheme.{u}} [Nonempty W]
     (x : W ⟶ P) [IsIso ((pullback x).map α.hom)] : IsIso α :=
   isIso_of_isIso_pullback_map
     (fun _ ↦ Scheme.eq_empty_or_eq_univ_of_partialFrobenius_preimage_eq_self h ha) α x
