@@ -412,14 +412,15 @@ is within `2 ε` of `M₁(· + R, ·)`: they agree on `s < 0`, and on `[0, R / 2
 theorem ae_norm_uncurry_gluedCoeff_sub_le_left {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     {M : ℝ → V × V × V →L[ℝ] W} {ε T₁ T₂ R : ℝ}
     (hT₁ : ∀ s ≥ T₁, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₁ (s, t)) < ε)
-    (hT₂ : ∀ s ≤ T₂, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₂ (s, t)) < ε) (hε : 0 ≤ ε)
+    (hT₂ : ∀ s ≤ T₂, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₂ (s, t)) < ε)
     (hR : 0 < R) (hRT₁ : 2 * T₁ ≤ R) (hRT₂ : -2 * T₂ ≤ R) :
     ∀ᵐ z ∂stripMeasure, neckCutoff (-(2 / R)) z.1 ≠ 0 →
       ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z -
         M₁ (z + (R, 0))‖ ≤ 2 * ε := by
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hβ
   rcases lt_or_ge z.1 0 with h0 | h0
-  · rw [uncurry_gluedCoeff_of_neg _ _ _ h0, sub_self, norm_zero]
+  · have hε : 0 < ε := dist_nonneg.trans_lt (hT₁ T₁ le_rfl _ hz.2)
+    rw [uncurry_gluedCoeff_of_neg _ _ _ h0, sub_self, norm_zero]
     positivity
   have hs : z.1 < R / 2 := by
     by_contra h
@@ -437,14 +438,15 @@ within `2 ε` of `M₂(· - R, ·)`: they agree on `s ≥ 0`, and on `(-R / 2, 0
 theorem ae_norm_uncurry_gluedCoeff_sub_le_right {M₁ M₂ : ℝ × ℝ → V × V × V →L[ℝ] W}
     {M : ℝ → V × V × V →L[ℝ] W} {ε T₁ T₂ R : ℝ}
     (hT₁ : ∀ s ≥ T₁, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₁ (s, t)) < ε)
-    (hT₂ : ∀ s ≤ T₂, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₂ (s, t)) < ε) (hε : 0 ≤ ε)
+    (hT₂ : ∀ s ≤ T₂, ∀ t ∈ Icc (0 : ℝ) 1, dist (M t) (M₂ (s, t)) < ε)
     (hR : 0 < R) (hRT₁ : 2 * T₁ ≤ R) (hRT₂ : -2 * T₂ ≤ R) :
     ∀ᵐ z ∂stripMeasure, neckCutoff (2 / R) z.1 ≠ 0 →
       ‖Function.uncurry (gluedCoeff (Function.curry M₁) (Function.curry M₂) R) z -
         M₂ (z + (-R, 0))‖ ≤ 2 * ε := by
   filter_upwards [ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)] with z hz hβ
   rcases le_or_gt 0 z.1 with h0 | h0
-  · rw [uncurry_gluedCoeff_of_nonneg _ _ _ h0, sub_self, norm_zero]
+  · have hε : 0 < ε := dist_nonneg.trans_lt (hT₁ T₁ le_rfl _ hz.2)
+    rw [uncurry_gluedCoeff_of_nonneg _ _ _ h0, sub_self, norm_zero]
     positivity
   have hs : -(R / 2) < z.1 := by
     by_contra h
@@ -840,8 +842,8 @@ theorem exists_forall_ge_exists_rightInverse_coprod_jetOperator_gluedCoeff
     (hM₁.comp_measurePreserving (measurePreserving_add_strip R))
     (hM₂.comp_measurePreserving (measurePreserving_add_strip (-R))) (hB ▸ hGB) hB0
     (by positivity) hRpos hL hcut
-    (ae_norm_uncurry_gluedCoeff_sub_le_left hT₁ hT₂ hε0.le hRpos hRT₁ hRT₂)
-    (ae_norm_uncurry_gluedCoeff_sub_le_right hT₁ hT₂ hε0.le hRpos hRT₁ hRT₂)
+    (ae_norm_uncurry_gluedCoeff_sub_le_left hT₁ hT₂ hRpos hRT₁ hRT₂)
+    (ae_norm_uncurry_gluedCoeff_sub_le_right hT₁ hT₂ hRpos hRT₁ hRT₂)
     (fun σ ↦ (ae_translateLp_eq_zero_of_sub_lt hι₁ R σ).mono fun _ h hz ↦ h (by linarith))
     (fun σ ↦ (ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-R) σ).mono fun _ h hz ↦ h (by linarith))
     hQ₁' hQ₂'

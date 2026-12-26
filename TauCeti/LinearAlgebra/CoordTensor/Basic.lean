@@ -67,8 +67,10 @@ parties, even with no party, where a tensor is a scalar.
   preorder.
 * `TauCeti.CoordTensor.restrictLE.add`, `TauCeti.CoordTensor.restrictLE.mul`: restriction is
   compatible with the direct sum and the Kronecker product.
-* `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the Kronecker product of two
-  restrictions is the restriction by the Kronecker products of the matrices.
+* `TauCeti.CoordTensor.coeff_add_eq_kroneckerPi_mulVec`,
+  `TauCeti.CoordTensor.coeff_mul_eq_kroneckerPi_mulVec`: the direct sum and the Kronecker product
+  of two restrictions are the restrictions by the block-diagonal matrices and by the Kronecker
+  products of the matrices.
 * `TauCeti.CoordTensor.antisymmRel_restrictLE_add_congr`,
   `TauCeti.CoordTensor.antisymmRel_restrictLE_mul_congr`: equivalence for restriction is
   compatible with the direct sum and the Kronecker product.
@@ -314,12 +316,9 @@ instance : IsPreorder (CoordTensor F ι) restrictLE where
 /-- Reading the coordinates of `t` through maps `f p` of the indices of each party gives a
 restriction of `t`. -/
 theorem restrictLE_of_coeff_eq {s t : CoordTensor F ι} (f : ∀ p, Fin (s.dim p) → Fin (t.dim p))
-    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t := by
-  refine ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
-    funext fun x => ?_⟩
-  simp only [h, mulVec, dotProduct, kroneckerPi_apply, submatrix_apply, Matrix.one_apply, id_eq,
-    Fintype.prod_boole, ← funext_iff, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ↓reduceIte]
+    (h : ∀ x, s.coeff x = t.coeff fun p => f p (x p)) : s.restrictLE t :=
+  ⟨fun p => (1 : Matrix (Fin (t.dim p)) (Fin (t.dim p)) F).submatrix (f p) id,
+    (funext h).trans (kroneckerPi_one_submatrix_mulVec f t.coeff).symm⟩
 
 /-- Relabelling the indices of each party by bijections gives an equivalent tensor: if the
 coordinates of `s` are those of `t` read through bijections `e p` of the indices, then `s` and `t`
@@ -370,13 +369,18 @@ private theorem sum_mul_dite_natAdd (t t' : CoordTensor F ι)
         funext fun p => Fin.ext (by simp [Nat.add_sub_cancel' (h p)])⟩, mul_zero]
   · exact fun y => by simp
 
-/-- Restriction is compatible with the direct sum, by the block-diagonal matrices
-`Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
-theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
-    (h' : s'.restrictLE t') : (s + s').restrictLE (t + t') := by
-  obtain ⟨A, hA⟩ := h
-  obtain ⟨A', hA'⟩ := h'
-  let B (p : ι) := reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))
+/-- The coordinates of a direct sum of images under Kronecker products `kroneckerPi A` and
+`kroneckerPi A'` are the image of those of the direct sum under the Kronecker product of the
+block-diagonal matrices `Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
+theorem coeff_add_eq_kroneckerPi_mulVec {s s' t t' : CoordTensor F ι}
+    {A : ∀ p, Matrix (Fin (s.dim p)) (Fin (t.dim p)) F}
+    {A' : ∀ p, Matrix (Fin (s'.dim p)) (Fin (t'.dim p)) F}
+    (hA : s.coeff = kroneckerPi A *ᵥ t.coeff) (hA' : s'.coeff = kroneckerPi A' *ᵥ t'.coeff) :
+    (s + s').coeff = kroneckerPi (a := fun p => Fin ((s + s').dim p))
+      (b := fun p => Fin ((t + t').dim p)) (fun p =>
+        reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))) *ᵥ (t + t').coeff := by
+  set B : ∀ p, Matrix (Fin (s.dim p + s'.dim p)) (Fin (t.dim p + t'.dim p)) F := fun p =>
+    reindex finSumFinEquiv finSumFinEquiv (fromBlocks (A p) 0 0 (A' p))
   -- The entries of `B p` in the columns of `t` and in the columns of `t'`.
   have hBl (p : ι) (i : Fin (s.dim p + s'.dim p)) (j : Fin (t.dim p)) :
       B p i (Fin.castAdd (t'.dim p) j) = if h : (i : ℕ) < s.dim p then A p ⟨i, h⟩ j else 0 := by
@@ -385,7 +389,7 @@ theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
       B p i (Fin.natAdd (t.dim p) j) = if h : s.dim p ≤ (i : ℕ) then
         A' p ⟨i - s.dim p, Nat.sub_lt_left_of_lt_add h i.isLt⟩ j else 0 := by
     induction i using Fin.addCases <;> simp [B]
-  refine ⟨B, funext fun x => ?_⟩
+  funext x
   rw [coeff_add, mulVec, dotProduct]
   simp only [coeff_add, mul_add, Finset.sum_add_distrib]
   rw [sum_mul_dite_castAdd t t', sum_mul_dite_natAdd t t']
@@ -403,6 +407,14 @@ theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
       obtain ⟨p, hp⟩ := hx
       exact (Finset.sum_eq_zero fun y _ => by
         rw [Finset.prod_eq_zero (Finset.mem_univ p) (dite_eq_right hp.not_ge), zero_mul]).symm
+
+/-- Restriction is compatible with the direct sum, by the block-diagonal matrices
+`Matrix.fromBlocks (A p) 0 0 (A' p)`. -/
+theorem restrictLE.add {s s' t t' : CoordTensor F ι} (h : s.restrictLE t)
+    (h' : s'.restrictLE t') : (s + s').restrictLE (t + t') :=
+  let ⟨_, hA⟩ := h
+  let ⟨_, hA'⟩ := h'
+  ⟨_, coeff_add_eq_kroneckerPi_mulVec hA hA'⟩
 
 /-- If `s` is the restriction of `t` by matrices `A p` and `s'` that of `t'` by matrices `A' p`,
 then `s * s'` is the restriction of `t * t'` by the Kronecker products `A p ⊗ₖ A' p`, reindexed by

@@ -139,6 +139,8 @@ business importing Lie-algebra theory.
   from the diagonal and one off-diagonal position `(i, j)` is `1 + t Eᵢⱼ`.
 * `Matrix.isNilpotent_of_apply_eq_zero_of_le` — a matrix that is strictly block triangular for a
   ranking of its indices, not necessarily injective, is nilpotent.
+* `Matrix.StrictBlockTriangular.mul_eq_zero` — the product of two strictly block triangular
+  matrices for the same partition of the indices into two blocks vanishes.
 * `Matrix.isNilpotent_of_isUpperTriangular_of_diag_eq_zero` and
   `Matrix.pow_card_eq_zero_of_isUpperTriangular_of_diag_eq_zero` — a strictly upper-triangular
   matrix is nilpotent: its power at the cardinality of the index type vanishes.
@@ -529,6 +531,19 @@ theorem isNilpotent_of_apply_eq_zero_of_le [Fintype m] [DecidableEq m] {α : Typ
     [LinearOrder α] {b : m → α} {M : Matrix m m S} (hM : ∀ i j, b j ≤ b i → M i j = 0) :
     _root_.IsNilpotent M :=
   ⟨Fintype.card m, pow_card_eq_zero_of_apply_eq_zero_of_le hM⟩
+
+/-- The product of two strictly block triangular matrices for the same partition of the indices
+into two blocks, given by a ranking `b : m → Bool`, vanishes. In particular a matrix supported on
+the strictly upper off-diagonal block of a two-block partition squares to zero. -/
+theorem StrictBlockTriangular.mul_eq_zero [Fintype m] {T : Type*} [NonUnitalNonAssocSemiring T]
+    {b : m → Bool} {M N : Matrix m m T} (hM : M.StrictBlockTriangular b)
+    (hN : N.StrictBlockTriangular b) : M * N = 0 := by
+  ext i j
+  rw [Matrix.mul_apply, Matrix.zero_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  cases hk : b k with
+  | false => rw [hM (hk ▸ Bool.false_le _), zero_mul]
+  | true => rw [hN (hk ▸ Bool.le_true _), mul_zero]
 
 /-- A strictly upper-triangular matrix has power equal to zero at the cardinality of its index
 type. -/

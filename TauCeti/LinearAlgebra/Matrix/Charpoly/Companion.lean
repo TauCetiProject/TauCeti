@@ -21,6 +21,8 @@ public import TauCeti.LinearAlgebra.Matrix.Companion.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 -- `AdjoinRoot.minpoly_root_of_monic`: a monic `p` is the minimal polynomial of its root.
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
+-- `TauCeti.Polynomial.monicOfCoeff`: the monic polynomial with prescribed lower coefficients.
+import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 
 /-!
 # The companion matrix of a polynomial
@@ -67,6 +69,8 @@ monodromies `h_∞` and `h_0⁻¹` of a hypergeometric differential equation are
   root of `AdjoinRoot p` in the power basis `1, root p, …` is the companion matrix.
 * `Polynomial.charpoly_companion`: for monic `p` over any commutative ring, the characteristic
   polynomial of the companion matrix is `p`.
+* `Matrix.charpoly_companion_eq_sub_sum`: the characteristic polynomial of the companion matrix
+  with last column `a` is `X ^ n - ∑ᵢ aᵢ X ^ i`.
 * `Polynomial.det_companion`: its determinant is `(-1) ^ d * p.coeff 0`.
 * `Polynomial.minpoly_companion`: its minimal polynomial is `p`, so a companion matrix is
   non-derogatory.
@@ -227,6 +231,23 @@ theorem charpoly_companion (hp : p.Monic) : p.companion.charpoly = p := by
   rw [← leftMulMatrix_root_eq_companion hp]
   exact (charpoly_leftMulMatrix (AdjoinRoot.powerBasis' hp)).trans
     (AdjoinRoot.minpoly_root_of_monic hp)
+
+/-- **The characteristic polynomial of the companion matrix** with last column `a` is
+`X ^ n - ∑ᵢ aᵢ X ^ i`. -/
+theorem _root_.Matrix.charpoly_companion_eq_sub_sum {n : ℕ} (a : Fin n → R) :
+    (Matrix.companion a).charpoly = X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ) := by
+  nontriviality R
+  have hp : X ^ n - ∑ i : Fin n, C (a i) * X ^ (i : ℕ) =
+      TauCeti.Polynomial.monicOfCoeff fun i ↦ -a i := by
+    simp [TauCeti.Polynomial.monicOfCoeff_eq_X_pow_add, coe_degreeLTEquiv_symm_apply,
+      C_mul_X_pow_eq_monomial, sub_eq_add_neg]
+  have hd := TauCeti.Polynomial.natDegree_monicOfCoeff fun i ↦ -a i
+  have hc : Matrix.companion a = Matrix.reindex (finCongr hd) (finCongr hd)
+      (TauCeti.Polynomial.monicOfCoeff fun i ↦ -a i).companion := by
+    ext i j
+    simp [Matrix.companion_apply]
+  rw [hp, hc, Matrix.charpoly_reindex,
+    Polynomial.charpoly_companion (TauCeti.Polynomial.monic_monicOfCoeff _)]
 
 /-- The determinant of the companion matrix of a monic polynomial `p` of natural degree `d` is
 `(-1) ^ d * p.coeff 0`. -/

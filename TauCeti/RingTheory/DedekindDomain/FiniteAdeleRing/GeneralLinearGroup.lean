@@ -61,6 +61,8 @@ trivial at complementary sets of places
 * `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_self`,
   `IsDedekindDomain.FiniteAdeleRing.map_proj_ofAdicCompletionGL_of_ne`: the components of
   `ofAdicCompletionGL K v g`.
+* `IsDedekindDomain.FiniteAdeleRing.comap_ofAdicCompletionGL_iInf`: the preimage under
+  `ofAdicCompletionGL K v` of a product `∏_w U_w` of local subgroups is `U_v`.
 * `IsDedekindDomain.FiniteAdeleRing.ofAdicCompletionMatrix_apply_mem_integralAdeles`: if `A` has
   integral entries, so has `ofAdicCompletionMatrix K v A`.
 * `IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionMatrix`,
@@ -295,6 +297,21 @@ theorem map_proj_ofAdicCompletionGL_of_ne {u v : HeightOneSpectrum R} (h : u ≠
     GeneralLinearGroup.map (proj K u : _ →+* u.adicCompletion K) (ofAdicCompletionGL K v g) = 1 :=
   GeneralLinearGroup.ext fun i j ↦ by
     simpa using congr_fun₂ (map_proj_ofAdicCompletionMatrix_of_ne (K := K) h g.val) i j
+
+/-- **The local factors of a product are its factors**: for subgroups `U_v ≤ GL_n(K_v)`, a matrix
+at a single place `v`, extended by the identity, lies in `∏_w U_w` exactly when it lies
+in `U_v`. -/
+theorem comap_ofAdicCompletionGL_iInf (U : ∀ v : HeightOneSpectrum R,
+    Subgroup (GL ι (v.adicCompletion K))) (v : HeightOneSpectrum R) :
+    (⨅ w, (U w).comap (GeneralLinearGroup.map (proj K w : _ →+* w.adicCompletion K))).comap
+      (ofAdicCompletionGL K v) = U v := by
+  ext g
+  simp only [Subgroup.mem_comap, Subgroup.mem_iInf]
+  refine ⟨fun h ↦ by simpa using h v, fun h w ↦ ?_⟩
+  obtain rfl | hw := eq_or_ne w v
+  · simpa using h
+  · rw [map_proj_ofAdicCompletionGL_of_ne hw]
+    exact one_mem _
 
 /-- The determinant of the element of `GL_n(𝔸ᶠ)` with component `g` at `v` and `1` elsewhere is
 the finite idele with component `det g` at `v` and `1` elsewhere. -/

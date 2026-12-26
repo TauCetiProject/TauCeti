@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.MvPolynomial
+import TauCeti.MeasureTheory.Measure.Dirac
 
 /-!
 # Bisection of measures and finite sets by polynomials
@@ -27,7 +28,8 @@ it on the pieces cut out by previous polynomials.
 * `MvPolynomial.Bisects f μ`: `f` bisects the measure `μ`.
 * `MvPolynomial.BisectsFinset f S`: `f` bisects the finite set `S`.
 * `MvPolynomial.bisectsFinset_iff_bisects_sum_dirac`: bisecting a finite set is bisecting its
-  counting measure `∑ x ∈ S, dirac x`.
+  counting measure `∑ x ∈ S, dirac x`, which gives each set the number of points of `S` in it
+  (`Finset.sum_dirac_apply_eq_card_filter`).
 * `MvPolynomial.bisects_iff_measure_posSet_eq_measure_negSet`: for a finite measure that does not
   charge the zero set, bisecting means that the two open sides have equal measure.
 * `MvPolynomial.Bisects.neg`, `MvPolynomial.Bisects.smul`, `MvPolynomial.bisects_zero`: bisection
@@ -91,10 +93,8 @@ theorem bisectsFinset_iff_bisects_sum_dirac [LT R] [DecidableLT R] [MeasurableSp
     [MeasurableSingletonClass (σ → R)] {f : MvPolynomial σ R} {S : Finset (σ → R)} :
     BisectsFinset f S ↔ Bisects f (∑ x ∈ S, Measure.dirac x) := by
   classical
-  have key (A : Set (σ → R)) [DecidablePred (· ∈ A)] :
-      (∑ x ∈ S, Measure.dirac x) A = #{x ∈ S | x ∈ A} := by
-    simp [Measure.dirac_apply, Set.indicator_apply]
-  rw [bisectsFinset_iff, bisects_iff, key, key, key]
+  rw [bisectsFinset_iff, bisects_iff, Finset.sum_dirac_apply_eq_card_filter,
+    Finset.sum_dirac_apply_eq_card_filter, Finset.sum_dirac_apply_eq_card_filter]
   simp only [mem_posSet, mem_negSet, mem_univ, Finset.filter_true]
   norm_cast
 
