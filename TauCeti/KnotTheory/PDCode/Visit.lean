@@ -14,7 +14,9 @@ At an oriented crossing, its four half-edges are distinguished by two Boolean ch
 over versus under, and outgoing versus incoming. These coordinates identify outgoing
 half-edges with pairs consisting of a crossing and an over/under choice. They are useful
 for reading a diagram by following its component traversal, independently of the arbitrary
-starting slot of each crossing.
+starting slot of each crossing. The incoming and outgoing under-strand accessors
+are the inverse coordinates `(i, false, false)` and `(i, false, true)`; their slot formulas
+are derived from this same equivalence.
 
 ## References
 
@@ -67,6 +69,50 @@ theorem halfEdgeDataEquiv_orientation (D : OrientedPDCode n) (h : Fin (4 * n)) :
     (D.halfEdgeDataEquiv h).2.2 = D.orientation h := by
   obtain ⟨⟨c, s⟩, rfl⟩ := ((PDCode.crossingSlotEquiv n).trans D.halfEdge).surjective h
   simp
+
+/-- The half-edge at which the under-strand enters crossing `i`. -/
+def underIn (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
+  D.halfEdgeDataEquiv.symm (i, false, false)
+
+/-- The half-edge at which the under-strand leaves crossing `i`. -/
+def underOut (D : OrientedPDCode n) (i : Fin n) : Fin (4 * n) :=
+  D.halfEdgeDataEquiv.symm (i, false, true)
+
+/-- The incoming under-strand half-edge points into the crossing. -/
+@[simp] theorem orientation_underIn (D : OrientedPDCode n) (i : Fin n) :
+    D.orientation (D.underIn i) = false := by
+  unfold underIn
+  rw [← halfEdgeDataEquiv_orientation, Equiv.apply_symm_apply]
+
+/-- The outgoing under-strand half-edge points out of the crossing. -/
+@[simp] theorem orientation_underOut (D : OrientedPDCode n) (i : Fin n) :
+    D.orientation (D.underOut i) = true := by
+  unfold underOut
+  rw [← halfEdgeDataEquiv_orientation, Equiv.apply_symm_apply]
+
+/-- The incoming coordinate half-edge has the usual crossing-slot formula. -/
+theorem underIn_def (D : OrientedPDCode n) (i : Fin n) :
+    D.underIn i =
+      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 3)
+      else D.crossing i (D.overSlot i + 1) := by
+  have hd := D.orientation_crossing_of_add_two_eq i
+    (s := D.overSlot i + 1) (t := D.overSlot i + 3) (by simp [add_assoc])
+  unfold underIn
+  rw [Equiv.symm_apply_eq]
+  split_ifs <;> simp only [PDCode.crossing_apply, halfEdgeDataEquiv_crossing]
+  all_goals cases hp : D.overPair i <;> simp_all [overSlot_def, PDCode.isOver_def]
+
+/-- The outgoing coordinate half-edge has the usual crossing-slot formula. -/
+theorem underOut_def (D : OrientedPDCode n) (i : Fin n) :
+    D.underOut i =
+      if D.orientation (D.crossing i (D.overSlot i + 1)) then D.crossing i (D.overSlot i + 1)
+      else D.crossing i (D.overSlot i + 3) := by
+  have hd := D.orientation_crossing_of_add_two_eq i
+    (s := D.overSlot i + 1) (t := D.overSlot i + 3) (by simp [add_assoc])
+  unfold underOut
+  rw [Equiv.symm_apply_eq]
+  split_ifs <;> simp only [PDCode.crossing_apply, halfEdgeDataEquiv_crossing]
+  all_goals cases hp : D.overPair i <;> simp_all [overSlot_def, PDCode.isOver_def]
 
 /-- Outgoing half-edges are equivalently crossings together with an over/under choice. -/
 def outgoingHalfEdgeDataEquiv (D : OrientedPDCode n) :

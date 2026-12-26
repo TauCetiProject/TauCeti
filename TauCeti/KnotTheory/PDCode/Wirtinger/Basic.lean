@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.PresentedGroup
-public import TauCeti.KnotTheory.PDCode.Basic
+public import TauCeti.KnotTheory.PDCode.Visit
 
 /-!
 # The Wirtinger group of an oriented PD-code
@@ -49,6 +49,9 @@ planar diagram is a separate theorem, not proved here.
   agree on the generators.
 * `TauCeti.OrientedPDCode.wirtingerGroupEquivOfZeroCrossings`: a crossing-free code has the free
   group on its circle meridians, with forward and inverse generator formulas.
+* `TauCeti.OrientedPDCode.isCyclic_wirtingerGroup_unknot` and
+  `TauCeti.OrientedPDCode.wirtingerGroup_unknot_mul_comm`: the crossing-free unknot
+  has a cyclic, hence commutative, Wirtinger group.
 
 ## References
 
@@ -205,5 +208,21 @@ noncomputable def wirtingerGroupEquivOfZeroCrossings (D : OrientedPDCode 0) :
     (D : OrientedPDCode 0) (j : Fin D.crossinglessComponentCount) :
     D.wirtingerGroupEquivOfZeroCrossings.symm (FreeGroup.of j) = D.circleMeridian j := by
   simp [wirtingerGroupEquivOfZeroCrossings]
+
+/-! ### The unknot -/
+
+/-- The crossing-free unknot has a cyclic Wirtinger group. -/
+instance isCyclic_wirtingerGroup_unknot (o : Bool) : IsCyclic (unknot o).WirtingerGroup := by
+  have hcc : (unknot o).crossinglessComponentCount = 1 := by
+    rw [← (unknot o).card_crossinglessComponents, crossinglessComponents_unknot,
+      Multiset.card_singleton]
+  have : Subsingleton (Fin (unknot o).crossinglessComponentCount) := by
+    rw [hcc]
+    infer_instance
+  exact (unknot o).wirtingerGroupEquivOfZeroCrossings.isCyclic.mpr inferInstance
+
+/-- The Wirtinger group of the crossing-free unknot is commutative because it is cyclic. -/
+theorem wirtingerGroup_unknot_mul_comm (o : Bool) (a b : (unknot o).WirtingerGroup) :
+    a * b = b * a := IsMulCommutative.is_comm.comm a b
 
 end TauCeti.OrientedPDCode
