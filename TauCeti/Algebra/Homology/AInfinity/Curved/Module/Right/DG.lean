@@ -114,23 +114,24 @@ private theorem stasheffSum_dgRightModuleOperation {h : IsCurvedDGAlgebra 𝒜 d
       (dgRightModuleOperation dM) x e deg a n = 0 := by
   match n with
   | 0 =>
-    rw [CurvedAInfinityRightModule.stasheffSum_zero, dgRightModuleOperation_one_apply,
-      dgRightModuleOperation_one_apply, dgRightModuleOperation_two_apply,
-      IsCurvedDGAlgebra.curvature_toCurvedAInfinityAlgebra, hM.sq_eq, Matrix.cons_val_zero,
-      sub_self]
+    simp only [CurvedAInfinityRightModule.stasheffSum_zero, dgRightModuleOperation_one_apply,
+      dgRightModuleOperation_two_apply, IsCurvedDGAlgebra.curvature_toCurvedAInfinityAlgebra,
+      Matrix.cons_val_zero, hM.sq_eq, sub_self]
   | 1 =>
-    rw [CurvedAInfinityRightModule.stasheffSum_one, dgRightModuleOperation_of_three_le le_rfl,
-      dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
-      dgRightModuleOperation_two_apply, dgRightModuleOperation_one_apply,
-      dgRightModuleOperation_one_apply, IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_one_apply,
-      hM.leibniz hx, negOnePow_smul_eq_negOnePowCast_smul (R := R)]
-    simp
+    simp only [CurvedAInfinityRightModule.stasheffSum_one,
+      dgRightModuleOperation_of_three_le le_rfl, dgRightModuleOperation_one_apply,
+      dgRightModuleOperation_two_apply, IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_one_apply,
+      Matrix.cons_val_zero, hM.leibniz hx, negOnePow_smul_eq_negOnePowCast_smul (R := R),
+      LinearMap.zero_apply, _root_.zero_apply]
+    abel
   | 2 =>
-    rw [CurvedAInfinityRightModule.stasheffSum_two, dgRightModuleOperation_of_three_le le_rfl,
-      dgRightModuleOperation_of_three_le (n := 4) (by norm_num), dgRightModuleOperation_two_apply,
-      dgRightModuleOperation_two_apply, dgRightModuleOperation_two_apply,
-      IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_two_apply]
-    simp [mul_smul]
+    simp only [CurvedAInfinityRightModule.stasheffSum_two,
+      dgRightModuleOperation_of_three_le le_rfl,
+      dgRightModuleOperation_of_three_le (n := 4) (by norm_num), dgRightModuleOperation_one_apply,
+      dgRightModuleOperation_two_apply, IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_two_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, op_mul, mul_smul, LinearMap.zero_apply,
+      _root_.zero_apply, map_zero, smul_zero]
+    abel
   | n + 3 =>
     exact CurvedAInfinityRightModule.stasheffSum_eq_zero_of_m_eq_zero_of_three_le _
       (fun _ ↦ dgRightModuleOperation_of_three_le)
@@ -231,12 +232,11 @@ theorem isCurvedDGRightModule (MM : CurvedAInfinityRightModule h.toCurvedAInfini
     | zero => simp
     | @homogeneous i b =>
       have hs := MM.stasheff 1 hx' (fun _ ↦ i) (fun _ ↦ (b : A)) fun _ _ ↦ by simp
-      rw [stasheffSum_one, hm₃, hm₂, hm₂, hm₂,
-        IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_one_apply, Matrix.cons_val_zero,
-        LinearMap.zero_apply, _root_.zero_apply, _root_.zero_apply, sub_self, add_zero, sub_sub,
-        sub_eq_zero] at hs
-      rw [differential_apply, differential_apply, negOnePow_smul_eq_negOnePowCast_smul (R := R)]
-      exact hs
+      simp only [stasheffSum_one, hm₃, hm₂, IsCurvedDGAlgebra.toCurvedAInfinityAlgebra_m_one_apply,
+        Matrix.cons_val_zero, LinearMap.zero_apply, _root_.zero_apply] at hs
+      simp only [differential_apply, negOnePow_smul_eq_negOnePowCast_smul (R := R)]
+      rw [← sub_eq_zero, ← hs]
+      abel
     | add b c hb hc =>
       simp only [op_add, add_smul, map_add, hb, hc, smul_add]
       abel
