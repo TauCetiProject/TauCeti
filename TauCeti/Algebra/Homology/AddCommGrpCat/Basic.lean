@@ -170,33 +170,30 @@ lemma addCommGrpCat_homologyMap_eq_zero_iff {L : HomologicalComplex AddCommGrpCa
 
 end Homology
 
-/-- A diagram chase in complexes of abelian groups. Let `a : K₁ ⟶ K₂` and `b : K₂ ⟶ K₃` compose
-to zero, with `a` injective in degree `l` and exact at `K₂` in degree `j`, and let `α`, `β`, `γ` be
-compatible endomorphisms such that `α` sends the elements of degree `j` killed by the differential
-to boundaries. If `c` is an element of `K₂` of degree `i` whose image in `K₃` is killed by the
-differential, then `γ (b c)` is the image under `b` of an element of `K₂` killed by the
-differential. -/
+/-- A diagram chase in complexes of abelian groups. Let `τ : S ⟶ T` be a morphism of short complexes
+of such complexes, where `S.f` is injective in degree `l` and `S` is exact in degree `j`, and
+suppose that `τ.τ₁` sends the elements of degree `j` killed by the differential to boundaries. If
+`c` is an element of `S.X₂` of degree `i` whose image in `S.X₃` is killed by the differential, then
+the image of `c` in `T.X₃` is the image of an element of `T.X₂` killed by the differential. -/
 lemma addCommGrpCat_exists_d_eq_zero_and_f_eq {ι : Type*} {c' : ComplexShape ι}
-    {K₁ K₂ K₃ : HomologicalComplex AddCommGrpCat c'} (a : K₁ ⟶ K₂) (b : K₂ ⟶ K₃)
-    (α : K₁ ⟶ K₁) (β : K₂ ⟶ K₂) (γ : K₃ ⟶ K₃) (hab : a ≫ b = 0) (haβ : α ≫ a = a ≫ β)
-    (hbγ : β ≫ b = b ≫ γ) {i j l : ι} (ha : Function.Injective (a.f l).hom)
-    (hex : ∀ x : K₂.X j, (b.f j).hom x = 0 → ∃ z, (a.f j).hom z = x)
-    (hα : ∀ z : K₁.X j, (K₁.d j l).hom z = 0 → ∃ v : K₁.X i, (K₁.d i j).hom v = (α.f j).hom z)
-    (c : K₂.X i) (hc : (K₃.d i j).hom ((b.f i).hom c) = 0) :
-    ∃ w : K₂.X i, (K₂.d i j).hom w = 0 ∧ (b.f i).hom w = (γ.f i).hom ((b.f i).hom c) := by
-  obtain ⟨z, hz⟩ := hex ((K₂.d i j).hom c) ((Hom.comm_apply b i j c).symm.trans hc)
-  have hdz : (K₁.d j l).hom z = 0 := by
-    apply ha
-    rw [map_zero, ← Hom.comm_apply a, hz, addCommGrpCat_d_comp_d_apply]
-  obtain ⟨v, hv⟩ := hα z hdz
-  refine ⟨(β.f i).hom c - (a.f i).hom v, ?_, ?_⟩
-  · rw [map_sub, Hom.comm_apply β, Hom.comm_apply a, hv,
-      ← hz, sub_eq_zero, ← AddCommGrpCat.comp_apply,
-      ← AddCommGrpCat.comp_apply (α.f _), ← comp_f, ← comp_f, haβ]
-  · have h₁ : (b.f i).hom ((a.f i).hom v) = 0 := by
-      rw [← AddCommGrpCat.comp_apply, ← comp_f, hab, zero_f, AddCommGrpCat.zero_apply]
-    rw [map_sub, h₁, sub_zero, ← AddCommGrpCat.comp_apply, ← comp_f, hbγ, comp_f,
-      AddCommGrpCat.comp_apply]
+    {S T : ShortComplex (HomologicalComplex AddCommGrpCat c')} (τ : S ⟶ T) {i j l : ι}
+    [Mono (S.f.f l)] (hS : (S.map (eval AddCommGrpCat c' j)).Exact)
+    (hτ : ∀ z : S.X₁.X j, (S.X₁.d j l).hom z = 0 →
+      ∃ v : T.X₁.X i, (T.X₁.d i j).hom v = (τ.τ₁.f j).hom z)
+    (c : S.X₂.X i) (hc : (S.X₃.d i j).hom ((S.g.f i).hom c) = 0) :
+    ∃ w : T.X₂.X i, (T.X₂.d i j).hom w = 0 ∧
+      (T.g.f i).hom w = (τ.τ₃.f i).hom ((S.g.f i).hom c) := by
+  obtain ⟨z, hz : (S.f.f j).hom z = (S.X₂.d i j).hom c⟩ := (ShortComplex.ab_exact_iff _).1 hS
+    ((S.X₂.d i j).hom c) ((Hom.comm_apply S.g i j c).symm.trans hc)
+  obtain ⟨v, hv⟩ := hτ z <| (AddCommGrpCat.mono_iff_injective (S.f.f l)).1 inferInstance <| by
+    rw [map_zero, ← Hom.comm_apply S.f, hz, addCommGrpCat_d_comp_d_apply]
+  have h₁₂ := ConcreteCategory.congr_hom (congr_hom τ.comm₁₂ j) z
+  have h₂₃ := ConcreteCategory.congr_hom (congr_hom τ.comm₂₃ i) c
+  have h₀ := ConcreteCategory.congr_hom (congr_hom T.zero i) v
+  simp only [comp_f, zero_f, ConcreteCategory.comp_apply, AddCommGrpCat.zero_apply] at h₁₂ h₂₃ h₀
+  refine ⟨(τ.τ₂.f i).hom c - (T.f.f i).hom v, ?_, ?_⟩
+  · simp only [map_sub, Hom.comm_apply, hv, h₁₂, hz, sub_self]
+  · rw [map_sub, h₀, sub_zero, h₂₃]
 
 end HomologicalComplex
 

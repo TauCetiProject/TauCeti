@@ -299,6 +299,7 @@ variable {FA : A → A → Type*} {CA : A → Type max w v'} [∀ X Y, FunLike (
   [ConcreteCategory.{max w v'} A FA]
 
 /-- The elementwise form of `cechComplexFunctor_map_f_comp_cechXIso_hom_π`. -/
+@[simp]
 lemma cechComplexFunctor_map_f_π_apply {Q : Cᵒᵖ ⥤ A} (α : P ⟶ Q) (n : ℕ) (a : Fin (n + 1) → ι)
     (x : ToType (((cechComplexFunctor U).obj P).X n)) :
     Pi.π (fun a : Fin (n + 1) → ι ↦ Q.obj (op (∏ᶜ fun j ↦ U (a j)))) a
@@ -915,6 +916,7 @@ lemma cechAugmentation₀_comp_π (a : Fin 1 → ι) :
     (Category.id_comp _)
 
 /-- The elementwise form of `cechAugmentation₀_comp_π`. -/
+@[simp]
 lemma cechAugmentation₀_comp_π_apply {FA : A → A → Type*} {CA : A → Type*}
     [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory A FA] (a : Fin 1 → ι)
     (x : ToType (P.obj (op T))) :
@@ -987,6 +989,13 @@ theorem quasiIsoAt_cechAugmentation_zero_iff : QuasiIsoAt (cechAugmentation U hT
     ∀ E : Aᵒᵖ, (Presieve.ofArrows U fun i ↦ hT.from (U i)).IsSheafFor (P ⋙ coyoneda.obj E) :=
   (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).trans
     (isLimit_kernelFork_iff_isSheafFor U hT P)
+
+/-- If the augmentation of the Čech complex is a quasi-isomorphism in degree `0`, then its degree
+`0` component is a monomorphism. -/
+lemma mono_cechAugmentation₀_of_quasiIsoAt (h : QuasiIsoAt (cechAugmentation U hT P) 0) :
+    Mono (cechAugmentation₀ U hT P) :=
+  let ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT P).1 h
+  mono_of_isLimit_fork L
 
 /-- If the augmentation of the Čech complex of a presheaf of abelian groups is a quasi-isomorphism
 in degree `0`, then each Čech cocycle of degree `0` comes from a section over the terminal

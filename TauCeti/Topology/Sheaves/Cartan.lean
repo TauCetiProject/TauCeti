@@ -9,11 +9,8 @@ public import Mathlib.RingTheory.Ideal.Operations
 public import TauCeti.Topology.Sheaves.Cech.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Exact
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Sites.EpiMono
-import TauCeti.Algebra.Category.Grp.IsSheafFor
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
-import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.ShortComplex.Injective
 import TauCeti.Topology.Sheaves.Exact
 import TauCeti.Topology.Sheaves.Flasque.Basic
@@ -160,82 +157,45 @@ private lemma exists_cechOn_map_f_eq {G H : Sheaf (Opens.grothendieckTopology X)
     ∃ c : ((cechOn U Y).obj G).X m, ((cechOn U Y).map f).f m c = y :=
   exists_cechComplexFunctor_map_f_eq U _ (Functor.whiskerLeft (prod.functor.obj Y).op f.hom) m y hy
 
-/-- Exactness of the Čech complexes of `0 ⟶ F ⟶ I ⟶ Q`, for the chosen injective `I`. -/
-private lemma cechOn_injectiveCokernelSequence
-    (F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}) {ι : Type u} (U : ι → Opens X)
-    (Y : Opens X) (m : ℕ) :
-    Function.Injective (((cechOn U Y).map (injectiveCokernelSequence F).f).f m) ∧
-      ∀ x, ((cechOn U Y).map (injectiveCokernelSequence F).g).f m x = 0 →
-        ∃ z, ((cechOn U Y).map (injectiveCokernelSequence F).f).f m z = x := by
-  let E := cechOn U Y ⋙ HomologicalComplex.eval AddCommGrpCat.{u} (ComplexShape.up ℕ) m
-  have hE := injectiveCokernelSequence_shortExact F
-  have := hE.mono_f
-  have hex := hE.exact.map_of_mono_of_preservesKernel E hE.mono_f inferInstance
-  exact ⟨(AddCommGrpCat.mono_iff_injective _).1
-      (inferInstanceAs (Mono (E.map (injectiveCokernelSequence F).f))),
-    fun x hx ↦ (ShortComplex.ab_exact_iff _).1 hex x hx⟩
-
-/-- An endomorphism of `F` extends to an endomorphism of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`. -/
-private lemma exists_end_injectiveCokernelSequence
-    {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}} (φ : End F) :
-    ∃ τ : End (injectiveCokernelSequence F), (End.asHom τ).τ₁ = End.asHom φ := by
-  have : Injective (injectiveCokernelSequence F).X₂ := by dsimp; infer_instance
-  have hE := injectiveCokernelSequence_shortExact F
-  exact ⟨End.of (X := injectiveCokernelSequence F) (hE.homOfInjective (End.asHom φ)),
-    hE.homOfInjective_τ₁ _⟩
-
 /-- Let `τ` be an endomorphism of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` whose component on `F` vanishes on the Čech
 cohomology of degree `m + 1`. If `c` is a cochain of `I` of degree `m` whose image in `Q` is a
 cocycle, then the image of `c` in `Q`, after applying `τ`, is the image of a cocycle of `I`. -/
 private lemma exists_cechOn_d_eq_zero {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (τ : End (injectiveCokernelSequence F)) {ι : Type u} (U : ι → Opens X) (Y : Opens X) (m : ℕ)
-    (hτ : HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom τ).τ₁) (m + 1) = 0)
+    (τ : injectiveCokernelSequence F ⟶ injectiveCokernelSequence F) {ι : Type u}
+    (U : ι → Opens X) (Y : Opens X) (m : ℕ)
+    (hτ : HomologicalComplex.homologyMap ((cechOn U Y).map τ.τ₁) (m + 1) = 0)
     (c : ((cechOn U Y).obj (injectiveCokernelSequence F).X₂).X m)
     (hc : ((cechOn U Y).obj (injectiveCokernelSequence F).X₃).d m (m + 1)
       (((cechOn U Y).map (injectiveCokernelSequence F).g).f m c) = 0) :
     ∃ w : ((cechOn U Y).obj (injectiveCokernelSequence F).X₂).X m,
       ((cechOn U Y).obj (injectiveCokernelSequence F).X₂).d m (m + 1) w = 0 ∧
         ((cechOn U Y).map (injectiveCokernelSequence F).g).f m w =
-          ((cechOn U Y).map (End.asHom τ).τ₃).f m
+          ((cechOn U Y).map τ.τ₃).f m
             (((cechOn U Y).map (injectiveCokernelSequence F).g).f m c) := by
-  have hzero : (injectiveCokernelSequence F).f ≫ (injectiveCokernelSequence F).g = 0 :=
-    (injectiveCokernelSequence F).zero
+  have hE := injectiveCokernelSequence_shortExact F
+  have := hE.mono_f
+  let E (n : ℕ) := cechOn U Y ⋙ HomologicalComplex.eval AddCommGrpCat.{u} (ComplexShape.up ℕ) n
+  have : Mono (((cechOn U Y).mapShortComplex.obj (injectiveCokernelSequence F)).f.f (m + 2)) :=
+    (E (m + 2)).map_mono (injectiveCokernelSequence F).f
   exact HomologicalComplex.addCommGrpCat_exists_d_eq_zero_and_f_eq
-    ((cechOn U Y).map (injectiveCokernelSequence F).f)
-    ((cechOn U Y).map (injectiveCokernelSequence F).g)
-    ((cechOn U Y).map (End.asHom τ).τ₁) ((cechOn U Y).map (End.asHom τ).τ₂)
-    ((cechOn U Y).map (End.asHom τ).τ₃)
-    (by rw [← Functor.map_comp, hzero, Functor.map_zero])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, (End.asHom τ).comm₁₂])
-    (by rw [← Functor.map_comp, ← Functor.map_comp, (End.asHom τ).comm₂₃])
-    (cechOn_injectiveCokernelSequence F U Y (m + 2)).1
-    (cechOn_injectiveCokernelSequence F U Y (m + 1)).2
+    ((cechOn U Y).mapShortComplex.map τ) (l := m + 2)
+    (hE.exact.map_of_mono_of_preservesKernel (E (m + 1)) hE.mono_f inferInstance)
     ((HomologicalComplex.addCommGrpCat_homologyMap_eq_zero_iff _ _ _ (by simp) (by simp)).1 hτ)
     c hc
-
-/-- For a sheaf `G` and a cover of `Y`, the augmentation of the Čech complex of `V ↦ G(Y ∩ V)` is a
-quasi-isomorphism in degree `0`. -/
-private lemma quasiIsoAt_cechAugmentation_zero_prod
-    (G : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}) {ι : Type u}
-    (U : ι → Opens X) (Y : Opens X) (hYU : Y ≤ ⨆ i, U i) :
-    QuasiIsoAt (cechAugmentation U isTerminalTop ((prod.functor.obj Y).op ⋙ G.obj)) 0 :=
-  (quasiIsoAt_cechAugmentation_zero_iff U isTerminalTop _).2
-    ((Presieve.isSheafFor_comp_forget_addCommGrpCat_iff _ _).1
-      (TopCat.Sheaf.isSheafFor_ofArrows_prod G Y U hYU))
 
 /-- Let `τ` be an endomorphism of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` whose component on `F` vanishes on the first
 Čech cohomology of a finite cover `U` of `Y`. If a section `s` of `Q` over `Y` lifts to `I` on each
 member of the cover, then `τ s` lifts to `I` over `Y`. -/
 private lemma exists_app_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (τ : End (injectiveCokernelSequence F)) {ι : Type u}
+    (τ : injectiveCokernelSequence F ⟶ injectiveCokernelSequence F) {ι : Type u}
     (U : ι → Opens X) (Y : Opens X) (hUY : ∀ i, U i ≤ Y) (hYU : Y ≤ ⨆ i, U i)
-    (hτ : HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom τ).τ₁) 1 = 0)
+    (hτ : HomologicalComplex.homologyMap ((cechOn U Y).map τ.τ₁) 1 = 0)
     (s : (cokernel (Injective.ι F)).obj.obj (op Y))
     (t : ∀ i, (Injective.under F).obj.obj (op (U i)))
     (ht : ∀ i, (cokernel.π (Injective.ι F)).hom.app (op (U i)) (t i) =
       (cokernel (Injective.ι F)).obj.map (homOfLE (hUY i)).op s) :
     ∃ t' : (Injective.under F).obj.obj (op Y),
-      (cokernel.π (Injective.ι F)).hom.app (op Y) t' = (End.asHom τ).τ₃.hom.app (op Y) s := by
+      (cokernel.π (Injective.ι F)).hom.app (op Y) t' = τ.τ₃.hom.app (op Y) s := by
   let π := cokernel.π (Injective.ι F)
   let s' : ((prod.functor.obj Y).op ⋙ (cokernel (Injective.ι F)).obj).obj (op ⊤) :=
     (cokernel (Injective.ι F)).obj.map (prod.fst : Y ⨯ ⊤ ⟶ Y).op s
@@ -254,21 +214,20 @@ private lemma exists_app_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) A
     dsimp only [s']
     rw [NatTrans.naturality_apply, ht]
     dsimp
-    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← Functor.map_comp]
+    rw [← Functor.map_comp_apply, ← Functor.map_comp_apply]
     exact ConcreteCategory.congr_hom (congrArg (cokernel (Injective.ι F)).obj.map
       (Subsingleton.elim _ _)) s
   obtain ⟨w, hdw, hw⟩ := exists_cechOn_d_eq_zero τ U Y 0 hτ c₀ ((congrArg _ hc₀).trans hdy)
   obtain ⟨t', ht'⟩ := exists_cechAugmentation₀_eq_of_d_eq_zero U isTerminalTop _
-    (quasiIsoAt_cechAugmentation_zero_prod (Injective.under F) U Y hYU) w hdw
+    (TopCat.Sheaf.quasiIsoAt_cechAugmentation_zero_prod (Injective.under F) Y U hYU) w hdw
   let r : Y ⟶ Y ⨯ ⊤ := prod.lift (𝟙 Y) (isTerminalTop.from Y)
   refine ⟨(Injective.under F).obj.map r.op t', ?_⟩
-  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U isTerminalTop _).1
-    (quasiIsoAt_cechAugmentation_zero_prod (cokernel (Injective.ι F)) U Y hYU)
   have : Mono (cechAugmentation₀ U isTerminalTop
-      ((prod.functor.obj Y).op ⋙ (cokernel (Injective.ι F)).obj)) := mono_of_isLimit_fork L
+      ((prod.functor.obj Y).op ⋙ (cokernel (Injective.ι F)).obj)) :=
+    mono_cechAugmentation₀_of_quasiIsoAt U isTerminalTop _
+      (TopCat.Sheaf.quasiIsoAt_cechAugmentation_zero_prod (cokernel (Injective.ι F)) Y U hYU)
   let πY := Functor.whiskerLeft (prod.functor.obj Y).op π.hom
-  let τY := Functor.whiskerLeft (prod.functor.obj Y).op (End.asHom τ).τ₃.hom
+  let τY := Functor.whiskerLeft (prod.functor.obj Y).op τ.τ₃.hom
   -- both sides have the same Čech augmentation
   have key : πY.app (op ⊤) t' = τY.app (op ⊤) s' := by
     apply (AddCommGrpCat.mono_iff_injective _).1 this
@@ -278,12 +237,9 @@ private lemma exists_app_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) A
     rw [← h₁, ← h₂, ht']
     exact hw.trans (congrArg _ hc₀)
   have h := congrArg ((cokernel (Injective.ι F)).obj.map r.op) key
-  dsimp only [πY, τY, s', Functor.whiskerLeft_app, Functor.op_obj, prod.functor_obj_obj] at h
-  rw [← NatTrans.naturality_apply, ← NatTrans.naturality_apply,
-    ← ConcreteCategory.comp_apply ((cokernel (Injective.ι F)).obj.map prod.fst.op),
-    ← Functor.map_comp, ← op_comp, prod.lift_fst, op_id, CategoryTheory.Functor.map_id,
-    ConcreteCategory.id_apply] at h
-  exact h
+  simpa only [πY, τY, s', r, Functor.whiskerLeft_app, Functor.op_obj, prod.functor_obj_obj,
+    ← NatTrans.naturality_apply, ← Functor.map_comp_apply, ← op_comp, prod.lift_fst, op_id,
+    Functor.map_id_apply] using h
 
 include hcpt hbasis in
 /-- Let `τ` be an endomorphism of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` whose component on `F` vanishes on the first
@@ -291,13 +247,13 @@ include hcpt hbasis in
 of `Q` over a member of `B`, the section `τ s` lifts to `I`. -/
 private lemma exists_app_eq_of_homologyMap_eq_zero
     {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (τ : End (injectiveCokernelSequence F))
+    (τ : injectiveCokernelSequence F ⟶ injectiveCokernelSequence F)
     (hτ : ∀ ⦃ι : Type u⦄ [Finite ι] [Nonempty ι] (U : ι → Opens X) (Y : Opens X), Y ∈ B →
       (∀ i, U i ∈ B) → Y ≤ ⨆ i, U i →
-        HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom τ).τ₁) 1 = 0)
+        HomologicalComplex.homologyMap ((cechOn U Y).map τ.τ₁) 1 = 0)
     {Y : Opens X} (hY : Y ∈ B) (s : (cokernel (Injective.ι F)).obj.obj (op Y)) :
     ∃ t : (Injective.under F).obj.obj (op Y),
-      (cokernel.π (Injective.ι F)).hom.app (op Y) t = (End.asHom τ).τ₃.hom.app (op Y) s := by
+      (cokernel.π (Injective.ι F)).hom.app (op Y) t = τ.τ₃.hom.app (op Y) s := by
   choose V hVB hxV hVY t ht using fun x : Y ↦
     TopCat.Sheaf.exists_mem_lift_of_epi (hbasis Y hY) (cokernel.π (Injective.ι F)) s x.val
       x.property
@@ -328,20 +284,20 @@ degree `m + 2` Čech cohomology of the cover `U`. Then the composite of the comp
 vanishes on the degree `m + 1` Čech cohomology of `U`. -/
 private lemma homologyMap_cechOn_comp_eq_zero
     {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (τ₁ τ₂ : End (injectiveCokernelSequence F))
+    (τ₁ τ₂ : injectiveCokernelSequence F ⟶ injectiveCokernelSequence F)
     (hτ₂ : ∀ ⦃ι : Type u⦄ [Finite ι] [Nonempty ι] (U : ι → Opens X) (Y : Opens X), Y ∈ B →
       (∀ i, U i ∈ B) → Y ≤ ⨆ i, U i →
-        HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom τ₂).τ₁) 1 = 0)
+        HomologicalComplex.homologyMap ((cechOn U Y).map τ₂.τ₁) 1 = 0)
     {ι : Type u} [Finite ι] (U : ι → Opens X) (Y : Opens X) (hY : Y ∈ B)
     (hU : ∀ i, U i ∈ B) (hYU : Y ≤ ⨆ i, U i) (m : ℕ)
-    (hτ₁ : HomologicalComplex.homologyMap ((cechOn U Y).map (End.asHom τ₁).τ₁) (m + 2) = 0) :
+    (hτ₁ : HomologicalComplex.homologyMap ((cechOn U Y).map τ₁.τ₁) (m + 2) = 0) :
     HomologicalComplex.homologyMap
-      ((cechOn U Y).map ((End.asHom τ₂).τ₃ ≫ (End.asHom τ₁).τ₃)) (m + 1) = 0 := by
+      ((cechOn U Y).map (τ₂.τ₃ ≫ τ₁.τ₃)) (m + 1) = 0 := by
   refine (HomologicalComplex.addCommGrpCat_homologyMap_eq_zero_iff _ _ _ (k := m) (m := m + 2)
     (by simp) (by simp)).2 fun z hz ↦ ?_
   -- first lift `τ₂ z` to the injective sheaf, then correct the lift with `τ₁`
   obtain ⟨c, hc⟩ := exists_cechOn_map_f_eq (injectiveCokernelSequence F).g U Y (m + 1)
-    (((cechOn U Y).map (End.asHom τ₂).τ₃).f (m + 1) z) fun a ↦ by
+    (((cechOn U Y).map τ₂.τ₃).f (m + 1) z) fun a ↦ by
       obtain ⟨t, ht⟩ := exists_app_eq_of_homologyMap_eq_zero hcpt hbasis τ₂ hτ₂
         (by simpa [CompleteLattice.prod_eq_inf] using prod_pi_mem_of_inf_mem hinf hU hY (m + 1) a)
         (Pi.π (fun a : Fin (m + 2) → ι ↦ (injectiveCokernelSequence F).X₃.obj.obj
@@ -349,7 +305,7 @@ private lemma homologyMap_cechOn_comp_eq_zero
             ((cechXIso U ((prod.functor.obj Y).op ⋙ (injectiveCokernelSequence F).X₃.obj)
               (m + 1)).hom z))
       exact ⟨t, ht.trans (cechComplexFunctor_map_f_π_apply U _ (Functor.whiskerLeft
-        (prod.functor.obj Y).op (End.asHom τ₂).τ₃.hom) (m + 1) a z).symm⟩
+        (prod.functor.obj Y).op τ₂.τ₃.hom) (m + 1) a z).symm⟩
   obtain ⟨w, hdw, hw⟩ := exists_cechOn_d_eq_zero τ₁ U Y (m + 1) hτ₁ c (by
     rw [hc, HomologicalComplex.Hom.comm_apply, hz, map_zero])
   have : TopCat.Presheaf.IsFlasque (TopCat.Sheaf.presheaf (Injective.under F)) :=
@@ -365,29 +321,6 @@ private lemma homologyMap_cechOn_comp_eq_zero
   refine (congrArg _ hv).trans (hw.trans ?_)
   rw [hc, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, ← Functor.map_comp]
 
-/-- The endomorphisms of `Q` induced by those endomorphisms of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` whose component
-on `F` lies in `Φ`. -/
-private def inducedOnCokernel {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (Φ : Set (End F)) : Set (End (injectiveCokernelSequence F).X₃) :=
-  ShortComplex.π₃.mapEnd (injectiveCokernelSequence F) ''
-    (ShortComplex.π₁.mapEnd (injectiveCokernelSequence F) ⁻¹' Φ)
-
-/-- A product of `k` elements of `Φ` extends to an endomorphism of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0` which
-induces on `Q` a product of `k` endomorphisms induced by `Φ`. -/
-private lemma exists_end_mem_pow {F : Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}}
-    (Φ : Set (End F)) (k : ℕ) {ψ : End F} (hψ : ψ ∈ Φ ^ k) :
-    ∃ τ : End (injectiveCokernelSequence F), (End.asHom τ).τ₁ = End.asHom ψ ∧
-      (End.of (X := (injectiveCokernelSequence F).X₃) (End.asHom τ).τ₃) ∈
-        inducedOnCokernel Φ ^ k := by
-  have hΦ : ShortComplex.π₁.mapEnd (injectiveCokernelSequence F) ''
-      (ShortComplex.π₁.mapEnd (injectiveCokernelSequence F) ⁻¹' Φ) = Φ :=
-    Set.image_preimage_eq _ fun φ ↦
-      (exists_end_injectiveCokernelSequence φ).imp fun _ h ↦ End.ext h
-  rw [← hΦ, ← Set.image_pow] at hψ
-  obtain ⟨τ, hτ, rfl⟩ := hψ
-  exact ⟨τ, rfl, Set.image_pow (ShortComplex.π₃.mapEnd (injectiveCokernelSequence F)) _ k ▸
-    Set.mem_image_of_mem _ hτ⟩
-
 include hinf hcpt hbasis in
 /-- If every element of `Φ` is zero on the positive degree Čech cohomology of the finite covers of
 members of `B` by members of `B`, then composition with a product of `2 ^ n` elements of `Φ` is zero
@@ -400,16 +333,15 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
     {φ : End F} (hφ : φ ∈ Φ ^ 2 ^ n)
     (x : Ext ((freeYonedaSheafFunctor (Opens.grothendieckTopology X)).obj Y) F (n + 1)) :
     x.comp (Ext.mk₀ (End.asHom φ)) (add_zero _) = 0 := by
+  have hE := injectiveCokernelSequence_shortExact F
   induction n generalizing F with
   | zero =>
     rw [pow_zero, pow_one] at hφ
-    have hE := injectiveCokernelSequence_shortExact F
     have : Injective (injectiveCokernelSequence F).X₂ := by dsimp; infer_instance
-    obtain ⟨τ, hτ⟩ := exists_end_injectiveCokernelSequence φ
-    obtain rfl : φ = End.of (X := F) (End.asHom τ).τ₁ := End.ext hτ.symm
+    obtain ⟨τ, rfl⟩ := hE.π₁_mapEnd_surjective φ
     obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hE x (Ext.eq_zero_of_injective _) rfl
     obtain ⟨s, rfl⟩ := (Ext.mk₀_bijective _ _).2 y
-    obtain ⟨t, ht⟩ := exists_app_eq_of_homologyMap_eq_zero hcpt hbasis τ
+    obtain ⟨t, ht⟩ := exists_app_eq_of_homologyMap_eq_zero hcpt hbasis (End.asHom τ)
       (fun ι _ _ U Y hY hU hYU ↦ hΦ _ hφ U Y hY hU hYU 0) hY
       (freeYonedaSheafSectionsEquiv _ Y (injectiveCokernelSequence F).X₃ s)
     have hs : s ≫ (End.asHom τ).τ₃ =
@@ -418,22 +350,27 @@ private lemma comp_mk₀_eq_zero_of_mem_pow {Y : Opens X} (hY : Y ∈ B) (n : �
       rw [freeYonedaSheafSectionsEquiv_symm_naturality_right, AddEquiv.eq_symm_apply,
         freeYonedaSheafSectionsEquiv_naturality_right]
       exact ht.symm
+    simp only [Functor.mapEnd_apply_asHom, ShortComplex.π₁_map]
     rw [Ext.comp_assoc_of_third_deg_zero, hE.extClass_naturality hE (End.asHom τ),
-      ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, hs, ← Ext.mk₀_comp_mk₀,
-      Ext.comp_assoc_of_second_deg_zero, hE.comp_extClass, Ext.comp_zero]
+      Ext.mk₀_comp_mk₀_assoc, hs, ← Ext.mk₀_comp_mk₀_assoc, hE.comp_extClass, Ext.comp_zero]
   | succ n ih =>
-    have hE := injectiveCokernelSequence_shortExact F
-    obtain ⟨τ, hτ₁, hτ⟩ := exists_end_mem_pow Φ _ hφ
-    obtain rfl : φ = End.of (X := F) (End.asHom τ).τ₁ := End.ext hτ₁.symm
-    rw [pow_succ', pow_mul, sq] at hτ
     have : Injective (injectiveCokernelSequence F).X₂ := by dsimp; infer_instance
+    -- `Φ` is the set of the components on `F` of a set `T` of endomorphisms of `0 ⟶ F ⟶ I ⟶ Q ⟶ 0`
+    obtain ⟨T, rfl⟩ := hE.π₁_mapEnd_surjective.image_surjective Φ
+    rw [← Set.image_pow] at hφ
+    obtain ⟨τ, hτ, rfl⟩ := hφ
     obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ hE x (Ext.eq_zero_of_injective _) rfl
+    let Ψ := ShortComplex.π₃.mapEnd (injectiveCokernelSequence F) '' T
+    have hΨ : ShortComplex.π₃.mapEnd (injectiveCokernelSequence F) τ ∈ (Ψ * Ψ) ^ 2 ^ n := by
+      rw [← sq, ← pow_mul, ← pow_succ', ← Set.image_pow]
+      exact Set.mem_image_of_mem _ hτ
     have hy : y.comp (Ext.mk₀ (End.asHom τ).τ₃) (add_zero _) = 0 := by
-      refine ih (inducedOnCokernel Φ * inducedOnCokernel Φ) ?_ hτ y
+      refine ih (Ψ * Ψ) ?_ hΨ y (injectiveCokernelSequence_shortExact _)
       rintro _ ⟨_, ⟨τ₁, hτ₁, rfl⟩, _, ⟨τ₂, hτ₂, rfl⟩, rfl⟩ ι _ _ U Y' hY' hU hYU m
-      exact homologyMap_cechOn_comp_eq_zero hinf hcpt hbasis τ₁ τ₂
-        (fun ι _ _ U Y hY hU hYU ↦ hΦ _ hτ₂ U Y hY hU hYU 0) U Y' hY' hU hYU m
-        (hΦ _ hτ₁ U Y' hY' hU hYU (m + 1))
+      exact homologyMap_cechOn_comp_eq_zero hinf hcpt hbasis (End.asHom τ₁) (End.asHom τ₂)
+        (fun ι _ _ U Y hY hU hYU ↦ hΦ _ (Set.mem_image_of_mem _ hτ₂) U Y hY hU hYU 0) U Y' hY' hU
+        hYU m (hΦ _ (Set.mem_image_of_mem _ hτ₁) U Y' hY' hU hYU (m + 1))
+    simp only [Functor.mapEnd_apply_asHom, ShortComplex.π₁_map]
     rw [Ext.comp_assoc_of_third_deg_zero, hE.extClass_naturality hE (End.asHom τ),
       ← Ext.comp_assoc_of_second_deg_zero, hy, Ext.zero_comp]
 
