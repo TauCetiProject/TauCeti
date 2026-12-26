@@ -122,7 +122,7 @@ element of `K`, times `m`, for every `c`. -/
 theorem exists_twistedConjugate_mul_eq (h : LangSurjOn σ T K) {m x : H} (hm : m ∈ T)
     (hx : x ∈ K) :
     ∃ g ∈ K, ∃ z ∈ K, ∀ c, σ.twistedConjugate (x * c * m) g = z * c * z⁻¹ * m := by
-  obtain ⟨g, hg, hgm⟩ := h m hm x hx
+  obtain ⟨g, hg, hgm⟩ := langSurjOn_iff.mp h m hm x hx
   refine ⟨g, hg, g⁻¹ * x, mul_mem (inv_mem hg) hx, fun c ↦ ?_⟩
   rw [twistedConjugate_apply, ← eq_inv_mul_iff_mul_eq] at hgm
   rw [twistedConjugate_apply, hgm]
@@ -142,7 +142,7 @@ theorem of_forall_step (hK : Antitone K)
     (hclosed : ∀ k, IsClosed (K k : Set H))
     (hσ : Tendsto (fun k ↦ σ '' K k) atTop (𝓝 1).smallSets)
     (hstep : ∀ k, ∀ m ∈ T, ∀ x ∈ K k, ∃ g ∈ K k, g⁻¹ * x * (m * σ g * m⁻¹) ∈ K (k + 1)) :
-    LangSurjOn σ T (K 0) := fun m hm x hx ↦ by
+    LangSurjOn σ T (K 0) := langSurjOn_iff.mpr fun m hm x hx ↦ by
   refine exists_twistedConjugate_mem_of_forall_step hK hsmall hclosed hσ
     (isClosed_singleton (x := m)) (fun k y hy ↦ ?_) (Set.mul_mem_mul hx rfl)
   obtain ⟨x, hx, _, rfl, rfl⟩ := hy
@@ -250,17 +250,20 @@ private theorem exists_forall_prod_mul_prod_mul (hF : IsIwahoriFiltration F M U 
   let gu (k : ℕ) : H := (z k).1 * fu (r + k) (z k).2 * (z k).1⁻¹
   let ga (k : ℕ) : H := fa (r + k) (z k).2
   let gv (k : ℕ) : H := (fv (r + k) (z k).2)⁻¹
+  have hz_succ_fst (k : ℕ) : (z (k + 1)).1 = (z k).1 * ga k := rfl
+  have hz_succ_snd (k : ℕ) : (z (k + 1)).2 =
+      (fu (r + k) (z k).2 * fa (r + k) (z k).2)⁻¹ * (z k).2 * (fv (r + k) (z k).2)⁻¹ := rfl
   have hc (k : ℕ) : (z k).2 ∈ F (r + k) := by
     induction k with
-    | zero => exact hx
+    | zero => simpa [z] using hx
     | succ k ih =>
       have hv₀ := hF.antitone (Nat.zero_le _) (hv _ _ ih).2
       have h := hF.conj_mem _ _ hv₀ _ (hd _ _ ih)
-      rwa [mul_inv_rev, mul_assoc _⁻¹, mul_inv_cancel_left] at h
+      rwa [mul_inv_rev, mul_assoc _⁻¹, mul_inv_cancel_left, ← hz_succ_snd] at h
   have hz (k : ℕ) : (z k).1 = ((List.range k).map ga).prod := by
     induction k with
-    | zero => rfl
-    | succ k ih => rw [List.range_succ, List.map_append, List.prod_append, ← ih]; simp [z, ga]
+    | zero => simp [z]
+    | succ k ih => rw [List.prod_range_succ, ← ih, hz_succ_fst]
   have hz_mem (k : ℕ) : (z k).1 ∈ M ⊓ F 0 := by
     rw [hz]
     refine list_prod_mem fun y hy ↦ ?_
@@ -271,10 +274,9 @@ private theorem exists_forall_prod_mul_prod_mul (hF : IsIwahoriFiltration F M U 
     induction k with
     | zero => simp [z]
     | succ k ih =>
-      rw [List.range_succ]
-      simp only [List.map_append, List.prod_append, List.map_singleton, List.prod_singleton]
+      rw [List.prod_range_succ, List.prod_range_succ, List.prod_range_succ, hz_succ_snd]
       refine Eq.trans ?_ ih
-      simp only [gu, gv, ga, z, ← hz]
+      simp only [gu, gv, ga, ← hz]
       group
   refine ⟨gu, ga, gv, fun k ↦ (z k).2, fun k ↦ ?_, fun k ↦ ha _ _ (hc k),
     fun k ↦ inv_mem (hv _ _ (hc k)), hc, hx'⟩

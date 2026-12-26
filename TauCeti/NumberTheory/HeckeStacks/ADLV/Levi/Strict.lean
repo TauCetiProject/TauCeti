@@ -98,20 +98,22 @@ private theorem exists_seq_inv_prod_mul_mul_eq (hanti : Antitone F)
   choose! next hnext hnext' using hstep
   obtain ⟨p₀, hp₀, a₀, ha₀, v₀, hv₀, h₀⟩ := hfac 0 c hc
   let s : ℕ → H × H × H := fun n ↦ n.rec (p₀, a₀, v₀) next
+  have hs_zero : s 0 = (p₀, a₀, v₀) := rfl
+  have hs_succ (n : ℕ) : s (n + 1) = next n (s n) := rfl
   have hs (n : ℕ) : (s n).1 ∈ U ⊓ F n ∧ (s n).2.1 ∈ M ⊓ F 0 ∧ (s n).2.2 ∈ V ⊓ F 0 := by
     induction n with
-    | zero => exact ⟨hp₀, ha₀, hv₀⟩
-    | succ n ih => exact hnext n _ ih
+    | zero => rw [hs_zero]; exact ⟨hp₀, ha₀, hv₀⟩
+    | succ n ih => rw [hs_succ]; exact hnext n _ ih
   let P (n : ℕ) : H := ((List.range n).map fun n ↦ (s n).1).prod
   refine ⟨s, hs, fun n ↦ ?_⟩
   induction n with
-  | zero => simp [s, h₀]
+  | zero => simp [hs_zero, h₀]
   | succ n ih =>
-    have : P (n + 1) = P n * (s n).1 := by simp [P, List.range_succ]
+    have : P (n + 1) = P n * (s n).1 := List.prod_range_succ (fun n ↦ (s n).1) n
     calc (P (n + 1))⁻¹ * c * φ (P (n + 1))
         = (s n).1⁻¹ * ((P n)⁻¹ * c * φ (P n)) * φ (s n).1 := by rw [this, map_mul]; group
       _ = (s n).2.1 * (s n).2.2 * φ (s n).1 := by rw [ih]; group
-      _ = _ := hnext' n _ (hs n)
+      _ = _ := by rw [hs_succ]; exact hnext' n _ (hs n)
 
 /-- The contracting direction. If `φ` maps `U ⊓ F r` into `F (r + 1)`, then `c ∈ F 0` can be brought
 into `(M ⊓ F 0) (V ⊓ F 0)` by an element of `U ⊓ F 0`. -/
@@ -173,17 +175,19 @@ private theorem exists_map_eq_inv_mul (hanti : Antitone F) (hsep : ∀ x, (∀ r
     ∃ z ∈ V ⊓ F 0, φ z = c⁻¹ * z := by
   choose! ψ hψ hφψ using hV
   let g : ℕ → H := fun n ↦ n.rec (ψ 0 c⁻¹) fun n ↦ ψ (n + 1)
+  have hg_zero : g 0 = ψ 0 c⁻¹ := rfl
+  have hg_succ (n : ℕ) : g (n + 1) = ψ (n + 1) (g n) := rfl
   have hg (n : ℕ) : g n ∈ V ⊓ F (n + 1) := by
     induction n with
-    | zero => exact hψ 0 _ (inv_mem hc)
-    | succ n ih => exact hψ _ _ ih
+    | zero => rw [hg_zero]; exact hψ 0 _ (inv_mem hc)
+    | succ n ih => rw [hg_succ]; exact hψ _ _ ih
+  have hφg (n : ℕ) : φ (g (n + 1)) = g n := by rw [hg_succ, hφψ _ _ (hg n)]
   set P : ℕ → H := fun n ↦ ((List.range n).map g).prod
-  have hPsucc (n : ℕ) : P (n + 1) = P n * g n := by simp [P, List.range_succ]
+  have hPsucc (n : ℕ) : P (n + 1) = P n * g n := List.prod_range_succ g n
   have hP (n : ℕ) : φ (P (n + 1)) = c⁻¹ * P n := by
     induction n with
-    | zero => simpa [P, g] using hφψ 0 _ (inv_mem hc)
-    | succ n ih => rw [hPsucc, map_mul, ih, hPsucc n, mul_assoc, show φ (g (n + 1)) = g n from
-        hφψ _ _ (hg n)]
+    | zero => simpa [P, hg_zero] using hφψ 0 _ (inv_mem hc)
+    | succ n ih => rw [hPsucc, map_mul, ih, hPsucc n, mul_assoc, hφg]
   have hPV (n : ℕ) : P n ∈ V := list_prod_mem fun y hy ↦ by
     obtain ⟨j, -, rfl⟩ := List.mem_map.mp hy
     exact (hg j).1

@@ -39,7 +39,7 @@ theorem exists_tendsto_prod_and_forall_inv_mul_mem {F : ℕ → Subgroup G} (hF 
     induction n, hkn using Nat.le_induction with
     | base => simp
     | succ n hkn ih =>
-      have : P (n + 1) = P n * g n := by simp [P, List.range_succ]
+      have : P (n + 1) = P n * g n := List.prod_range_succ g n
       rw [this, ← mul_assoc]
       exact mul_mem ih (hF hkn (hg n))
   have hcauchy : CauchySeq P := by

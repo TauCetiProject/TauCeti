@@ -48,17 +48,17 @@ theorem exists_twistedConjugate_mem_of_forall_step {F : ℕ → Subgroup G} (hF 
   choose! g hgF hg using hstep
   -- `z k` is the `k`-th approximation, the twisted conjugate of `y` by `g₀ ⋯ gₖ₋₁`.
   let z : ℕ → G := fun k ↦ k.rec y fun k z ↦ σ.twistedConjugate z (g k z)
+  have hz_zero : z 0 = y := rfl
+  have hz_succ (k : ℕ) : z (k + 1) = σ.twistedConjugate (z k) (g k (z k)) := rfl
   have hz (k : ℕ) : z k ∈ (F k : Set G) * T := by
     induction k with
-    | zero => exact hy
-    | succ k ih => exact hg k _ ih
+    | zero => rw [hz_zero]; exact hy
+    | succ k ih => rw [hz_succ]; exact hg k _ ih
   have hzP (k : ℕ) :
       z k = σ.twistedConjugate y ((List.range k).map fun k ↦ g k (z k)).prod := by
     induction k with
-    | zero => simp [z]
-    | succ k ih =>
-      rw [List.range_succ, List.map_append, List.prod_append, List.map_singleton,
-        List.prod_singleton, ← twistedConjugate_twistedConjugate, ← ih]
+    | zero => simp [hz_zero]
+    | succ k ih => rw [List.prod_range_succ, ← twistedConjugate_twistedConjugate, ← ih, hz_succ]
   obtain ⟨x, hPx, hx⟩ := Subgroup.exists_tendsto_prod_and_forall_inv_mul_mem hF hsmall hclosed
     fun k ↦ hgF k (z k) (hz k)
   refine ⟨x, by simpa using hx 0, ?_⟩
