@@ -11,27 +11,28 @@ import Mathlib.Algebra.Ring.Action.ConjAct
 import TauCeti.LinearAlgebra.Matrix.SkewAdjoint
 
 /-!
-# Actions of classical type
+# Actions through endomorphisms and anti-endomorphisms
 
 The complex dual group `H` of a quasi-split classical group is a general linear, symplectic or
 special orthogonal group, and the Weil group `W` acts on it through conjugations by matrices or, for
 unitary groups, also through `g ↦ J (gᵀ)⁻¹ J⁻¹`. This file isolates the common feature of these
 actions. The group `H` is, up to components, a group of units of a complex algebra fixed by some
-endomorphisms and inverted by some anti-endomorphisms (`Subgroup.IsClassical`), and every element of
-`W` acts on `H` through an endomorphism `φ` of the algebra or as `h ↦ (ψ h)⁻¹` for an
-anti-endomorphism `ψ`.
+endomorphisms and inverted by some anti-endomorphisms
+(`Subgroup.IsFixedInvertedUnitsUpToComponent`), and every element of `W` acts on `H` through an
+endomorphism `φ` of the algebra or as `h ↦ (ψ h)⁻¹` for an anti-endomorphism `ψ`.
 
 ## Main definitions
 
-* `MonoidHom.IsClassicalAction`: actions of classical type.
+* `MonoidHom.IsFixedInvertedAction`: the actions with this feature, called fixed-inverted actions.
 
 ## Main results
 
-* `Subgroup.IsClassical.isClassicalAction_subtype`: an action by conjugations on a group of
-  classical type is of classical type. The isometry groups of matrices are of classical type by
-  `TauCeti.ConstantForm.isClassical_pointsSubgroup`.
-* `TauCeti.isClassicalAction_generalLinearGroup`: the actions on `GL n ℂ` through
-  `g ↦ J (gᵀ)⁻¹ J⁻¹` are of classical type.
+* `Subgroup.IsFixedInvertedUnitsUpToComponent.isFixedInvertedAction_subtype`: an action by
+  conjugations on a group of fixed and inverted units up to components is a fixed-inverted action.
+  The isometry groups of invertible matrices are such groups by
+  `TauCeti.ConstantForm.isFixedInvertedUnitsUpToComponent_pointsSubgroup`.
+* `TauCeti.isFixedInvertedAction_generalLinearGroup`: the actions on `GL n ℂ` through
+  `g ↦ J (gᵀ)⁻¹ J⁻¹` are fixed-inverted actions.
 
 ## References
 
@@ -51,41 +52,44 @@ variable {A H W : Type*} [Ring A] [Algebra ℂ A] [TopologicalSpace A] [IsTopolo
   [Group H] [Group W]
 
 /-- An action `α` of a group `W` on a group `H`, mapped by `ι` to the units of a complex algebra
-`A`, is of **classical type** if
+`A`, is a **fixed-inverted action** if
 
-* the image of `H` is of classical type (`Subgroup.IsClassical`), and
+* the image of `H` is a group of fixed and inverted units up to components
+  (`Subgroup.IsFixedInvertedUnitsUpToComponent`), and
 * each `α w` is the restriction of an algebra endomorphism `φ` of `A`, or is given by
   `h ↦ (ψ h)⁻¹` for an algebra anti-endomorphism `ψ` of `A`. -/
-structure _root_.MonoidHom.IsClassicalAction (ι : H →* Aˣ) (α : W →* MulAut H) : Prop where
-  /-- The image of the group is of classical type. -/
-  isClassical_range : ι.range.IsClassical
+structure _root_.MonoidHom.IsFixedInvertedAction (ι : H →* Aˣ) (α : W →* MulAut H) : Prop where
+  /-- The image of the group is a group of fixed and inverted units up to components. -/
+  isFixedInvertedUnitsUpToComponent_range : ι.range.IsFixedInvertedUnitsUpToComponent
   /-- Each element acts through an algebra endomorphism, or through the inverse of an
   anti-endomorphism. -/
   exists_algHom_or (w : W) : (∃ φ : A →ₐ[ℂ] A, ∀ h, φ (ι h) = ι (α w h)) ∨
     ∃ ψ : A →ₐ[ℂ] Aᵐᵒᵖ, ∀ h, ψ (ι h) = op (↑(ι (α w h))⁻¹ : A)
 
-/-- An action on the full group of units is of classical type exactly when each element acts through
-an algebra endomorphism, or through the inverse of an anti-endomorphism. -/
-theorem _root_.MonoidHom.isClassicalAction_id_iff {α : W →* MulAut Aˣ} :
-    (MonoidHom.id Aˣ).IsClassicalAction α ↔ ∀ w,
+/-- An action on the full group of units is a fixed-inverted action exactly when each element acts
+through an algebra endomorphism, or through the inverse of an anti-endomorphism. -/
+theorem _root_.MonoidHom.isFixedInvertedAction_id_iff {α : W →* MulAut Aˣ} :
+    (MonoidHom.id Aˣ).IsFixedInvertedAction α ↔ ∀ w,
       (∃ φ : A →ₐ[ℂ] A, ∀ u : Aˣ, φ u = α w u) ∨
         ∃ ψ : A →ₐ[ℂ] Aᵐᵒᵖ, ∀ u : Aˣ, ψ u = op (↑(α w u)⁻¹ : A) :=
   ⟨fun h ↦ by simpa only [MonoidHom.id_apply] using h.exists_algHom_or, fun h ↦
     ⟨by simpa [MonoidHom.range_eq_top.mpr fun u : Aˣ ↦ ⟨u, MonoidHom.id_apply _ u⟩]
-      using Subgroup.isClassical_top, by simpa only [MonoidHom.id_apply] using h⟩⟩
+      using Subgroup.isFixedInvertedUnitsUpToComponent_top,
+      by simpa only [MonoidHom.id_apply] using h⟩⟩
 
-/-- The trivial action on a group is of classical type exactly when the group is. -/
-theorem _root_.MonoidHom.isClassicalAction_one_iff {ι : H →* Aˣ} :
-    ι.IsClassicalAction (1 : W →* MulAut H) ↔ ι.range.IsClassical :=
-  ⟨fun h ↦ h.isClassical_range, fun h ↦ ⟨h, fun _ ↦ .inl ⟨.id ℂ A, by simp⟩⟩⟩
+/-- The trivial action on a group is a fixed-inverted action exactly when the image of the group is
+a group of fixed and inverted units up to components. -/
+theorem _root_.MonoidHom.isFixedInvertedAction_one_iff {ι : H →* Aˣ} :
+    ι.IsFixedInvertedAction (1 : W →* MulAut H) ↔ ι.range.IsFixedInvertedUnitsUpToComponent :=
+  ⟨fun h ↦ h.isFixedInvertedUnitsUpToComponent_range, fun h ↦ ⟨h, fun _ ↦ .inl ⟨.id ℂ A, by simp⟩⟩⟩
 
-/-- An action by conjugation by units on a group of units of classical type is of classical type.
-For the L-group of an even special orthogonal group, `W` acts through orthogonal matrices, whose
-determinant may be `-1`. -/
-theorem _root_.Subgroup.IsClassical.isClassicalAction_subtype {G : Subgroup Aˣ}
-    (hG : G.IsClassical) {α : W →* MulAut G}
+/-- An action by conjugation by units on a group of fixed and inverted units up to components is a
+fixed-inverted action. For the L-group of an even special orthogonal group, `W` acts through
+orthogonal matrices, whose determinant may be `-1`. -/
+theorem _root_.Subgroup.IsFixedInvertedUnitsUpToComponent.isFixedInvertedAction_subtype
+    {G : Subgroup Aˣ} (hG : G.IsFixedInvertedUnitsUpToComponent) {α : W →* MulAut G}
     (hα : ∀ w, ∃ x : Aˣ, ∀ g : G, (α w g : Aˣ) = x * g * x⁻¹) :
-    G.subtype.IsClassicalAction α := by
+    G.subtype.IsFixedInvertedAction α := by
   refine ⟨by rwa [G.range_subtype], fun w ↦ .inl ?_⟩
   obtain ⟨x, hx⟩ := hα w
   exact ⟨MulSemiringAction.toAlgHom ℂ A (ConjAct.toConjAct x), fun g ↦ by
@@ -98,14 +102,14 @@ section Matrix
 variable {n W : Type*} [Fintype n] [DecidableEq n] [Group W]
 
 /-- **Dual unitary actions.** An action on `GL n ℂ` in which each element acts trivially or by
-`g ↦ J (gᵀ)⁻¹ J⁻¹`, for a fixed invertible matrix `J`, is of classical type. This is the action in
-the L-group of a unitary group. -/
-theorem isClassicalAction_generalLinearGroup {α : W →* MulAut (GL n ℂ)} (J : GL n ℂ)
+`g ↦ J (gᵀ)⁻¹ J⁻¹`, for a fixed invertible matrix `J`, is a fixed-inverted action. This is the
+action in the L-group of a unitary group. -/
+theorem isFixedInvertedAction_generalLinearGroup {α : W →* MulAut (GL n ℂ)} (J : GL n ℂ)
     (hα : ∀ w, α w = 1 ∨ ∀ g : GL n ℂ,
       (α w g : Matrix n n ℂ) = J * (↑g⁻¹ : Matrix n n ℂ)ᵀ * (↑J⁻¹ : Matrix n n ℂ)) :
-    (MonoidHom.id (GL n ℂ)).IsClassicalAction α := by
-  refine MonoidHom.isClassicalAction_id_iff.mpr fun w ↦ (hα w).imp (fun h ↦ ⟨.id ℂ _, by simp [h]⟩)
-    fun h ↦ ⟨transposeConjAlgHom _ J⁻¹.isUnit, fun g ↦ ?_⟩
+    (MonoidHom.id (GL n ℂ)).IsFixedInvertedAction α := by
+  refine MonoidHom.isFixedInvertedAction_id_iff.mpr fun w ↦ (hα w).imp
+    (fun h ↦ ⟨.id ℂ _, by simp [h]⟩) fun h ↦ ⟨transposeConjAlgHom _ J⁻¹.isUnit, fun g ↦ ?_⟩
   rw [← map_inv, h, inv_inv, transposeConjAlgHom_apply, transposeConj_apply, ← coe_units_inv,
     inv_inv]
 

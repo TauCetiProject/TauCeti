@@ -32,16 +32,18 @@ connected subset of `ℂ`. No decomposition of `A` is used.
 
 ## Main definitions
 
-* `Subgroup.IsClassical`: a group of units of a complex algebra is of classical type if it lies
-  between a group of fixed and inverted units and its identity component. This includes the special
-  orthogonal groups, which in general are not themselves of the form `fixedInvertedUnits Φ Ψ`.
+* `Subgroup.IsFixedInvertedUnitsUpToComponent`: a group of units of a complex algebra is a group of
+  fixed and inverted units up to components if it lies between a group `fixedInvertedUnits Φ Ψ` and
+  the identity component of that group. This includes the special orthogonal groups, which in
+  general are not themselves of the form `fixedInvertedUnits Φ Ψ`.
 
 ## Main results
 
 * `TauCeti.sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits`: the square of an element of
   the group that is algebraic over `ℂ` lies in the identity component.
-* `Subgroup.IsClassical.sq_mem_ambientConnectedComponentOfOne`: the same for groups of classical
-  type, if `A` is algebraic over `ℂ`, for instance finite-dimensional.
+* `Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne`: the same for
+  groups of fixed and inverted units up to components, if `A` is algebraic over `ℂ`, for instance
+  finite-dimensional.
 -/
 
 public section
@@ -89,34 +91,39 @@ theorem sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits [ContinuousSMul
   ext
   simp [sq]
 
-/-- A group `G` of units of a complex algebra is of **classical type** if it lies between the group
-of units fixed by some endomorphisms and inverted by some anti-endomorphisms
-(`TauCeti.fixedInvertedUnits`) and the identity component of that group. The general linear,
-orthogonal, special orthogonal and symplectic groups are examples. -/
-def _root_.Subgroup.IsClassical (G : Subgroup Aˣ) : Prop :=
+/-- A group `G` of units of a complex algebra is a **group of fixed and inverted units up to
+components** if it lies between the group of units fixed by some endomorphisms and inverted by some
+anti-endomorphisms (`TauCeti.fixedInvertedUnits`) and the identity component of that group. The
+general linear, orthogonal, special orthogonal and symplectic groups are examples, and so are the
+centralizers of arbitrary sets of units, which need not be reductive. -/
+def _root_.Subgroup.IsFixedInvertedUnitsUpToComponent (G : Subgroup Aˣ) : Prop :=
   ∃ (Φ : Set (A →ₐ[ℂ] A)) (Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)),
     G ≤ fixedInvertedUnits Φ Ψ ∧ (fixedInvertedUnits Φ Ψ).ambientConnectedComponentOfOne ≤ G
 
-theorem _root_.Subgroup.isClassical_iff {G : Subgroup Aˣ} :
-    G.IsClassical ↔ ∃ (Φ : Set (A →ₐ[ℂ] A)) (Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)),
+theorem _root_.Subgroup.isFixedInvertedUnitsUpToComponent_iff {G : Subgroup Aˣ} :
+    G.IsFixedInvertedUnitsUpToComponent ↔ ∃ (Φ : Set (A →ₐ[ℂ] A)) (Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)),
       G ≤ fixedInvertedUnits Φ Ψ ∧ (fixedInvertedUnits Φ Ψ).ambientConnectedComponentOfOne ≤ G :=
   Iff.rfl
 
-/-- The group of units fixed by `Φ` and inverted by `Ψ` is of classical type. -/
-theorem isClassical_fixedInvertedUnits (Φ : Set (A →ₐ[ℂ] A)) (Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)) :
-    (fixedInvertedUnits Φ Ψ).IsClassical :=
+/-- The group of units fixed by `Φ` and inverted by `Ψ` is a group of fixed and inverted units up to
+components. -/
+theorem isFixedInvertedUnitsUpToComponent_fixedInvertedUnits (Φ : Set (A →ₐ[ℂ] A))
+    (Ψ : Set (A →ₐ[ℂ] Aᵐᵒᵖ)) : (fixedInvertedUnits Φ Ψ).IsFixedInvertedUnitsUpToComponent :=
   ⟨Φ, Ψ, le_rfl, Subgroup.ambientConnectedComponentOfOne_le _⟩
 
-/-- The group of all units is of classical type. -/
-theorem _root_.Subgroup.isClassical_top : (⊤ : Subgroup Aˣ).IsClassical :=
+/-- The group of all units is a group of fixed and inverted units up to components: no equation is
+imposed. -/
+theorem _root_.Subgroup.isFixedInvertedUnitsUpToComponent_top :
+    (⊤ : Subgroup Aˣ).IsFixedInvertedUnitsUpToComponent :=
   ⟨∅, ∅, fun _ _ ↦ by simp, le_top⟩
 
 /-- In a complex topological algebra all of whose elements are algebraic, for instance a
-finite-dimensional one, the square of every element of a group of units of classical type lies in
-the identity component of the group. -/
-theorem _root_.Subgroup.IsClassical.sq_mem_ambientConnectedComponentOfOne [ContinuousSMul ℂ A]
-    [Algebra.IsIntegral ℂ A] {G : Subgroup Aˣ} (hG : G.IsClassical)
-    (hu : u ∈ G) : u ^ 2 ∈ G.ambientConnectedComponentOfOne := by
+finite-dimensional one, the square of every element of a group of fixed and inverted units up to
+components lies in the identity component of the group. -/
+theorem _root_.Subgroup.IsFixedInvertedUnitsUpToComponent.sq_mem_ambientConnectedComponentOfOne
+    [ContinuousSMul ℂ A] [Algebra.IsIntegral ℂ A] {G : Subgroup Aˣ}
+    (hG : G.IsFixedInvertedUnitsUpToComponent) (hu : u ∈ G) :
+    u ^ 2 ∈ G.ambientConnectedComponentOfOne := by
   obtain ⟨Φ, Ψ, h, h'⟩ := hG
   exact Subgroup.le_ambientConnectedComponentOfOne h'
     (sq_mem_ambientConnectedComponentOfOne_fixedInvertedUnits (h hu)

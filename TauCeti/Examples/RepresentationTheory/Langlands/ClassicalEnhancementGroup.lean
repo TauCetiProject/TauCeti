@@ -48,9 +48,9 @@ theorem enhancementGroup_detOneIsometryGroup_sq_eq_one {J : GL n ℂ}
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
-  ((ConstantForm.isClassical_pointsSubgroup_inf_ker_det J).isClassicalAction_subtype
-    hα).enhancementGroup_sq_eq_one (by simpa only [Subgroup.coe_subtype] using .subtypeVal)
-      continuous_inl ψ
+  have hJ := ConstantForm.isFixedInvertedUnitsUpToComponent_pointsSubgroup_inf_ker_det J
+  (hJ.isFixedInvertedAction_subtype hα).enhancementGroup_sq_eq_one
+    (by simpa only [Subgroup.coe_subtype] using .subtypeVal) continuous_inl ψ
 
 /-- For a continuous action on `GL n ℂ` in which each element acts trivially or by
 `g ↦ J (gᵀ)⁻¹ J⁻¹`, as in the L-group of a unitary group, enhancement groups have exponent dividing
@@ -62,7 +62,7 @@ theorem enhancementGroup_unitary_sq_eq_one (J : GL n ℂ) {α : W →* MulAut (G
     have := isTopologicalGroup_of_continuous_action hcont
     ∀ g : ψ.EnhancementGroup rightHom, g ^ 2 = 1 :=
   have := isTopologicalGroup_of_continuous_action hcont
-  (isClassicalAction_generalLinearGroup J hα).enhancementGroup_sq_eq_one
+  (isFixedInvertedAction_generalLinearGroup J hα).enhancementGroup_sq_eq_one
     (by simpa only [MonoidHom.coe_id] using .id) continuous_inl ψ
 
 end TauCeti.Examples.ClassicalEnhancementGroup
