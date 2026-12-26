@@ -388,6 +388,31 @@ theorem val_pointsMulEquiv_mapValue {B : Type*} [CommSemiring B] [Algebra R B] (
       φ ((pointsMulEquiv R A f : ℕ+ → Aˣ) n : A) := by
   simp
 
+variable (R) in
+/-- If the units of `A` form a divisible group, then the values of `[1]` and `[1 / n]`
+at an `A`-point can be prescribed precisely when the latter is a unit whose `n`-th power
+is the former. -/
+theorem exists_algHom_apply_single_inv_natCast_iff
+    [IsRootableBy Aˣ ℕ] (n : ℕ+) (q a : A) :
+    (∃ f : CoordinateRing R →ₐ[R] A, f (MonoidAlgebra.single (ofAdd 1) 1) = q ∧
+      f (MonoidAlgebra.single (ofAdd ((n : ℕ) : ℚ)⁻¹) 1) = a) ↔
+      IsUnit a ∧ a ^ (n : ℕ) = q := by
+  constructor
+  · rintro ⟨f, rfl, rfl⟩
+    let s := pointsMulEquiv R A (toConv f)
+    exact ⟨by simpa [s] using (s.val n).isUnit,
+      by simpa [s] using compatibleRoots.val_pow s n⟩
+  · rintro ⟨ha, rfl⟩
+    obtain ⟨s, hs⟩ := compatibleRoots.surjective_eval n ha.unit
+    let F := (pointsMulEquiv R A).symm s
+    have hF (i : ℕ+) :
+        F.ofConv (MonoidAlgebra.single (ofAdd ((i : ℕ) : ℚ)⁻¹) 1) = (s.val i : A) := by
+      rw [← val_pointsMulEquiv_apply, MulEquiv.apply_symm_apply]
+    have hsn : (s.val n : A) = a := (congrArg Units.val hs).trans ha.unit_spec
+    refine ⟨F.ofConv, ?_, (hF n).trans hsn⟩
+    rw [← hsn, compatibleRoots.val_pow]
+    simpa using hF 1
+
 end Points
 
 end TauCeti.SlopeProtorus
