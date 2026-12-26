@@ -118,7 +118,8 @@ theorem exists_baseChangeCocharacter_comp_eq {K : Type*} [CommSemiring K] [Algeb
   simp [f', hf]
 
 variable {S} in
-/-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base change to `S`. -/
+/-- If `K → S` is injective, a cocharacter of `Spec (K ⊗[R] H)` is determined by its base
+change to `S`. -/
 theorem baseChangeCocharacter_tower_injective (K : Type*) [CommSemiring K] [Algebra R K]
     [Algebra K S] [IsScalarTower R K S] (hK : Function.Injective (algebraMap K S)) :
     Function.Injective fun l : K ⊗[R] H →ₐc[K] LaurentPolynomial K ↦

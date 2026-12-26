@@ -64,10 +64,11 @@ theorem baseChangePointsMulEquiv_pointsHom (l : H →ₐc[R] LaurentPolynomial R
   exact congrArg (s • ·) (AlgHom.congr_fun hev (l h)).symm
 
 /-- **The values of a cocharacter under base change.** For a cocharacter `l` of `G_K`, where
-`G = Spec H`, and a unit `u` of `K`, the image of `l(u)` in `G(S)` is the value of the base change of `l` to `S` at the image of
-`u`. -/
+`G = Spec H`, and a unit `u` of `K`, the image of `l(u)` in `G(S)` is the value of the base change
+of `l` to `S` at the image of `u`. -/
 theorem _root_.BialgHom.mapValue_baseChangePointsMulEquiv_symm_pointsHom_tower (S K : Type*)
-    [CommSemiring S] [Algebra R S] [CommSemiring K] [Algebra R K] [Algebra K S] [IsScalarTower R K S]
+    [CommSemiring S] [Algebra R S] [CommSemiring K] [Algebra R K] [Algebra K S]
+    [IsScalarTower R K S]
     (l : K ⊗[R] H →ₐc[K] LaurentPolynomial K) (u : Kˣ) :
     AlgHom.mapValue (IsScalarTower.toAlgHom R K S)
         ((AlgHom.baseChangePointsMulEquiv (k := R)).symm (pointsHom K l u)) =

@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.DecentPoint.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.SigmaCentralizer.Basic
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.RingTheory.Flat.Equalizer
+import TauCeti.RingTheory.TensorProduct.Injective
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -115,8 +116,7 @@ theorem exists_mapValue_map_eq_of_mem_fixedSubgroup {K : Type*} [CommRing K] [Al
     {g : WithConv (H →ₐ[E] A ⊗[E] L)}
     (hg : g ∈ fixedSubgroup ((σ : L →ₐ[E] L).innerTwist A b)) :
     ∃ g₀ : WithConv (H →ₐ[E] A ⊗[E] K), AlgHom.mapValue (map (.id E A) ι) g₀ = g :=
-  (AlgHom.mem_mrange_mapValue_iff_mapValue_eq
-    (Module.Flat.lTensor_preserves_injective_linearMap (M := A) ι.toLinearMap hι)
+  (AlgHom.mem_mrange_mapValue_iff_mapValue_eq (map_id_left_injective ι hι)
     (setOf_map_id_apply_eq_self_eq_range A hr)).2
     (h.mapValue_map_pow_eq_self_of_mem_fixedSubgroup hπ hg)
 
@@ -141,8 +141,7 @@ noncomputable def fixedSubgroupInnerTwistEquiv
       ↥(fixedSubgroup ((σ : L →ₐ[E] L).innerTwist A (AlgHom.mapValue ι b₀))) :=
   (AlgHom.mapValue (H := H) (map (.id E A) ι)).fixedSubgroupCongrOfInjective
     (AlgHom.mapValue_map_comp_innerTwist (.id E A) hσ₀ b₀)
-    (AlgHom.mapValue_injective
-      (Module.Flat.lTensor_preserves_injective_linearMap (M := A) ι.toLinearMap hι))
+    (AlgHom.mapValue_injective (map_id_left_injective ι hι))
     fun _ hg ↦ MonoidHom.mem_range.2 (h.exists_mapValue_map_eq_of_mem_fixedSubgroup hπ hι hr hg)
 
 /-- The identification `fixedSubgroupInnerTwistEquiv` is the map `G(A ⊗[E] K) → G(A ⊗[E] L)`. -/

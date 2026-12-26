@@ -51,13 +51,14 @@ universe u v w
 /-- The unramified extension `E_r` of `E` of degree `r`. -/
 local notation "unr[" E ", " r "]" => unramifiedExtension E (AlgebraicClosure E) r
 
-variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
-  [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] {r : ℕ} {ϖ : Eˣ}
-
-variable [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]]
-  [IsNonarchimedeanLocalField unr[E, r]] [ValuativeExtension E unr[E, r]]
-
 attribute [local instance] isUnramified_unramifiedExtension
+
+section Descent
+
+variable {E H : Type*} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [Semiring H] [Bialgebra E H] {r : ℕ} {ϖ : Eˣ}
+  [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]] [IsNonarchimedeanLocalField unr[E, r]]
+  [ValuativeExtension E unr[E, r]]
 
 /-- Let `ϖ` be a unit of `E` whose valuation is not `1`. A decent point of `G(Breve E)` of period
 `r` for `ϖ` is the image of a point of `G(E_r)` that is decent of period `r` for `ϖ`, with a
@@ -75,6 +76,13 @@ theorem exists_isDecentPoint_mapValue_eq {b : WithConv (H →ₐ[E] Breve E)}
     (eq_zero_of_frobenius_pow_eq_zpow_mul hϖ r) (unramifiedExtensionEmbedding E r).injective
     (fixedPoints_frobenius_pow h.pos.ne') frobenius_unramifiedExtensionEmbedding
     (by ext; simp)
+
+end Descent
+
+variable {E H : Type u} [Field E] [ValuativeRel E] [TopologicalSpace E]
+  [IsNonarchimedeanLocalField E] [CommRing H] [HopfAlgebra E H] {r : ℕ} {ϖ : Eˣ}
+  [ValuativeRel unr[E, r]] [TopologicalSpace unr[E, r]] [IsNonarchimedeanLocalField unr[E, r]]
+  [ValuativeExtension E unr[E, r]]
 
 /-- **The algebraic `σ`-centralizer.** The affine group over `E` attached to a point `b₀` of
 `G(E_r)`, whose points over an `E`-algebra `A` are the `g ∈ G(A ⊗[E] E_r)` with `b₀ σ(g) = g b₀`,
