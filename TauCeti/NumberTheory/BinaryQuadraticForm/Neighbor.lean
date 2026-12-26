@@ -141,8 +141,7 @@ private theorem normalizedAction_inv_mul_normalizedAction (Q : BinaryQuadraticFo
       (Q.map (Int.castRingHom ℚ)).normalizedAction
         (mapGL ℚ γ * GeneralLinearGroup.diagonal
           ![Units.mk0 (p : ℚ) (Nat.cast_ne_zero.mpr hp.out.ne_zero), 1])⁻¹ := by
-  rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, ← normalizedAction_mul,
-    map_mul]
+  rw [map_intCast_normalizedAction_coe_specialLinearGroup, ← normalizedAction_mul, map_mul]
   congr 1
   group
 
@@ -210,8 +209,8 @@ theorem normalizedOrbitRel_neighborForm (c : Q.neighborCosets p Γ) {γ : Γ}
   refine normalizedOrbitRel_iff.mpr
     ⟨η⁻¹, Γ.inv_mem hη, map_injective (Int.castRingHom ℚ).injective_int ?_⟩
   -- over `ℚ`, `(γ g)⁻¹ · Q = η⁻¹ · ((c.out g)⁻¹ · Q)`
-  rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq,
-    map_neighborForm, hP, hγη, ← normalizedAction_mul, map_inv]
+  rw [map_intCast_normalizedAction_coe_specialLinearGroup, map_neighborForm, hP, hγη,
+    ← normalizedAction_mul, map_inv]
   group
 
 /-- Every neighbor of `Q` has the discriminant of `Q`. -/
@@ -264,16 +263,15 @@ theorem mk_mem_neighbors_iff {P : BinaryQuadraticForm ℤ} :
   · rintro ⟨c, hc⟩
     obtain ⟨η, hη, rfl⟩ := normalizedOrbitRel_iff.mp (Quotient.exact hc)
     refine ⟨c.val.out, SetLike.coe_mem _, η⁻¹, Γ.inv_mem hη, ?_⟩
-    rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq,
-      map_neighborForm, ← normalizedAction_mul, map_inv]
+    rw [map_intCast_normalizedAction_coe_specialLinearGroup, map_neighborForm,
+      ← normalizedAction_mul, map_inv]
     group
   · rintro ⟨γ, hγ, δ, hδ, hP⟩
     refine ⟨⟨_, (mk_mem_neighborCosets_iff_mul ⟨γ, hγ⟩ δ).mpr ⟨P, hP⟩⟩, Quotient.sound ?_⟩
     -- `δ · P = (γ g)⁻¹ · Q` is equivalent both to the neighbor at `γ g Γ` and to `P`
     refine (normalizedOrbitRel Γ).trans (normalizedOrbitRel_neighborForm _ (γ := ⟨γ, hγ⟩) rfl ?_)
       ((normalizedOrbitRel Γ).symm (normalizedOrbitRel_normalizedAction hδ))
-    rw [← algebraMap_int_eq ℚ, map_normalizedAction_coe_specialLinearGroup, algebraMap_int_eq, hP,
-      ← normalizedAction_mul]
+    rw [map_intCast_normalizedAction_coe_specialLinearGroup, hP, ← normalizedAction_mul]
     group
 
 /-- **Multiplicities of neighbors.** A class occurs among the neighbors of `Q` once for every

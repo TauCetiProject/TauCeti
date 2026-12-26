@@ -154,6 +154,15 @@ theorem map_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRing S] [Al
   rw [map_normalizedAction, ← SpecialLinearGroup.toGL_map, SpecialLinearGroup.mapGL,
     MonoidHom.comp_apply]
 
+/-- Casting integer coefficients commutes with normalized change of variables by a
+determinant-one matrix `δ`: over `S`, the form `δ · P` is the change of variables of `P` by the
+image of `δ` in `GL(2, S)`. -/
+theorem map_intCast_normalizedAction_coe_specialLinearGroup {S : Type*} [CommRing S]
+    (P : BinaryQuadraticForm ℤ) (δ : SL(2, ℤ)) :
+    (P.normalizedAction (δ : GL (Fin 2) ℤ)).map (Int.castRingHom S) =
+      (P.map (Int.castRingHom S)).normalizedAction (SpecialLinearGroup.mapGL S δ) := by
+  rw [← algebraMap_int_eq, map_normalizedAction_coe_specialLinearGroup]
+
 section OrbitRel
 
 /-- **Equivalence of forms under a subgroup `Γ` of `SL(2, R)`.** The form `P` is related to `P'`
