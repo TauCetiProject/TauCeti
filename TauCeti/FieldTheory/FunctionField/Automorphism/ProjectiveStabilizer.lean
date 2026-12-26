@@ -182,14 +182,11 @@ theorem exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_rie
           (Matrix.toLin b b (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) k) f : F) =
             c * σ f := by
   obtain ⟨N, hN⟩ := b.exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff
-    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by omega))
   refine ⟨N, fun d hd g ↦ ?_⟩
-  -- the matrix of a rational point of `GLₙ` is invertible, so it gives an automorphism of `L(D)`
-  have hg := Matrix.isUnit_det_of_left_inverse (Units.inv_mul (pointToGeneralLinear n g))
-  rw [hN d hd g, show Matrix.toLin b b (pointToGeneralLinear n g : Matrix (Fin n) (Fin n) k) =
-    (Matrix.toLinearEquiv b _ hg : riemannRochSpace D →ₗ[k] riemannRochSpace D) from
-      LinearMap.ext fun _ ↦ (Matrix.toLinearEquiv_apply _ _ _ _).symm]
-  exact comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff hF hex hdeg _
+  -- Mathlib constructs `toLinearEquiv` with `toLin` as its underlying linear map.
+  rw [hN d hd g]
+  exact comap_symmetricAlgebraMap_relationIdeal_riemannRochSpace_eq_iff hF hex hdeg
+    (Matrix.toLinearEquiv b _ (Matrix.isUnits_det_units (pointToGeneralLinear n g)))
 
 /-- **Automorphisms as the rational points of a closed subgroup of `GLₙ`, pluricanonical form.**
 If `deg(nW) ≥ 2g + 1` and `b` is a basis of the `n`-canonical sections `L(nW)`, then in every
@@ -207,16 +204,11 @@ theorem exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_plu
           Matrix.toLin b b (pointToGeneralLinear m g : Matrix (Fin m) (Fin m) k) =
             a • pluricanonicalRepresentation hF hex hmem hω n σ := by
   obtain ⟨N, hN⟩ := b.exists_forall_mem_quotientPointsSubgroup_relationStabilizerHopfIdeal_iff
-    (Divisor.riemannRochSpace_ne_bot_of_genus_le_degree hF (by
-      rw [map_nsmul, nsmul_eq_mul]
-      omega))
   refine ⟨N, fun d hd g ↦ ?_⟩
-  -- the matrix of a rational point of `GLₘ` is invertible, so it gives an automorphism of `L(nW)`
-  have hg := Matrix.isUnit_det_of_left_inverse (Units.inv_mul (pointToGeneralLinear m g))
-  rw [hN d hd g, show Matrix.toLin b b (pointToGeneralLinear m g : Matrix (Fin m) (Fin m) k) =
-    (Matrix.toLinearEquiv b _ hg).toLinearMap from
-      LinearMap.ext fun _ ↦ (Matrix.toLinearEquiv_apply _ _ _ _).symm]
-  exact comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff hF hex hmem hω n hdeg _
+  -- Mathlib constructs `toLinearEquiv` with `toLin` as its underlying linear map.
+  rw [hN d hd g]
+  exact comap_symmetricAlgebraMap_relationIdeal_pluricanonical_eq_iff hF hex hmem hω n hdeg
+    (Matrix.toLinearEquiv b _ (Matrix.isUnits_det_units (pointToGeneralLinear m g)))
 
 /-- **Automorphisms as the rational points of a closed subgroup of `GLₙ`, tricanonical form.** In
 genus at least two, let `b` be a basis of the tricanonical sections `L(3W)`. In every sufficiently

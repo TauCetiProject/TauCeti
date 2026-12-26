@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Relations
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.LinearAlgebra.SymmetricAlgebra.Evaluation
 import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 
 /-!
@@ -121,14 +122,6 @@ in the variables is a relation exactly when it vanishes at the basis vectors. -/
 theorem comap_equivMvPolynomial_homogeneousRelations {ι : Type*} (b : Module.Basis ι k V) :
     (TauCeti.MvPolynomial.homogeneousRelations k (fun i ↦ (b i : F))).toIdeal.comap
         (SymmetricAlgebra.equivMvPolynomial b) = V.relationIdeal := by
-  -- evaluation at the basis vectors is the evaluation `Sym V → F` in these coordinates
-  have heval (a : SymmetricAlgebra k V) :
-      MvPolynomial.aeval (fun i ↦ (b i : F)) (SymmetricAlgebra.equivMvPolynomial b a) =
-        SymmetricAlgebra.lift V.subtype a := by
-    have : (MvPolynomial.aeval fun i ↦ (b i : F)).comp
-        (SymmetricAlgebra.equivMvPolynomial b).toAlgHom = SymmetricAlgebra.lift V.subtype :=
-      SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
-    exact AlgHom.congr_fun this a
   apply le_antisymm
   · -- the polynomial relations are spanned by forms, which pull back to forms vanishing in `F`
     intro a ha
@@ -139,8 +132,9 @@ theorem comap_equivMvPolynomial_homogeneousRelations {ι : Type*} (b : Module.Ba
       rintro p ⟨⟨n, hp⟩, hp0⟩
       rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe,
         mem_relationIdeal_iff_of_mem_homogeneousSubmodule V
-          (SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b hp), ← heval,
-        AlgEquiv.apply_symm_apply, hp0]
+          (SymmetricAlgebra.equivMvPolynomial_symm_mem_homogeneousSubmodule b hp),
+        b.lift_apply_eq_aeval_equivMvPolynomial, AlgEquiv.apply_symm_apply]
+      exact hp0
     simpa using hle ha
   · -- the relations of `V` are spanned by forms, which map to forms vanishing at `b`
     rw [← (isHomogeneous_relationIdeal V).toIdeal_homogeneousCore_eq_self]
@@ -149,8 +143,9 @@ theorem comap_equivMvPolynomial_homogeneousRelations {ι : Type*} (b : Module.Ba
     obtain ⟨n, hn⟩ := a.property
     rw [SetLike.mem_coe, Ideal.mem_comap, RingHom.coe_coe,
       ((SymmetricAlgebra.equivMvPolynomial_isHomogeneous_iff k V b n a).mpr
-        hn).mem_homogeneousRelations_iff, heval]
-    exact (mem_relationIdeal_iff_of_mem_homogeneousSubmodule V hn).mp ha
+        hn).mem_homogeneousRelations_iff]
+    exact (b.lift_apply_eq_aeval_equivMvPolynomial V.subtype a).symm.trans
+      ((mem_relationIdeal_iff_of_mem_homogeneousSubmodule V hn).mp ha)
 
 end CommSemiring
 
