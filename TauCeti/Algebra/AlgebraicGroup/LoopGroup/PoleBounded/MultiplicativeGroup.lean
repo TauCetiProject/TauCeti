@@ -49,16 +49,6 @@ section Semiring
 
 variable {R : Type*} [CommSemiring R] [Algebra k R]
 
-/-- The loop `g` of `𝔾ₘ` sends `T` to the unit `pointsMulEquiv g`. -/
-private theorem ofConv_T_one (g : WithConv (k[T;T⁻¹] →ₐ[k] R⸨X⸩)) :
-    g.ofConv (T 1) = (pointsMulEquiv g : R⸨X⸩) := by
-  rw [pointsMulEquiv_apply, laurentEvalEquiv_symm_apply]
-
-/-- The loop `g` of `𝔾ₘ` sends `T⁻¹` to the inverse of the unit `pointsMulEquiv g`. -/
-private theorem ofConv_T_neg_one (g : WithConv (k[T;T⁻¹] →ₐ[k] R⸨X⸩)) :
-    g.ofConv (T (-1)) = ((pointsMulEquiv g)⁻¹ : R⸨X⸩ˣ) := by
-  rw [pointsMulEquiv_apply, laurentEvalEquiv_symm_apply_inv]
-
 /-- For the generators `T, T⁻¹` of `𝔾ₘ`, a loop `u` lies in `LG_(≤N)(R)` exactly when `u` and
 `u⁻¹` lie in `X^(-N) R⟦X⟧`. -/
 theorem mem_poleBoundedLoops_T_T_inv_iff {N : ℕ} {g : WithConv (k[T;T⁻¹] →ₐ[k] R⸨X⸩)} :

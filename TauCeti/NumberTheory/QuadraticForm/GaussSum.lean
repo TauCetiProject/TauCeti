@@ -195,11 +195,8 @@ theorem IsSymm.sum_stdAddChar_dotProduct_mulVec_of_eq_sq_mul (hA : A.IsSymm) {N 
           fun i ↦ castHom (Dvd.intro_left p rfl) (ZMod M) (w i)) := by
     obtain ⟨v, rfl⟩ : ∃ v : ι → ℤ, (fun i ↦ (v i : ZMod (p * M))) = w :=
       ⟨fun i ↦ ((w i).cast : ℤ), funext fun i ↦ ZMod.intCast_zmod_cast _⟩
-    have hmul (j : ℤ) : ZMod.mulCastHom p hpM (j : ZMod (p * M)) = ((p * j : ℤ) : ZMod N) := by
-      rw [ZMod.mulCastHom_intCast]
-      push_cast
-      ring
-    simp only [hmul, map_intCast, intCast_dotProduct_mulVec]
+    simp only [← ZMod.intCast_natCast_mul_eq_mulCastHom p hpM, map_intCast,
+      intCast_dotProduct_mulVec]
     have hsq : (fun i ↦ (p : ℤ) * v i) ⬝ᵥ A *ᵥ (fun i ↦ (p : ℤ) * v i) =
         (p : ℤ) ^ 2 * (v ⬝ᵥ A *ᵥ v) := by
       have hpv : (fun i ↦ (p : ℤ) * v i) = (p : ℤ) • v := funext fun _ ↦ (smul_eq_mul _ _).symm

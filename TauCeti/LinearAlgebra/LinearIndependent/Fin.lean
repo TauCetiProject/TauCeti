@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.StdBasis
 
 /-!
 # Concatenating independent finite families
@@ -18,6 +19,10 @@ criteria. They allow bases with a common initial block to be used with
 Plücker coordinates, whose row indices are `Fin` types. In a product `Πⱼ U j`, a family of the
 `a`th factor followed by an independent family vanishing at `a` is independent
 (`TauCeti.linearIndependent_fin_append_single`).
+
+Replacing the vector `eᵢ` of the standard basis of `Rⁿ⁺¹` by a vector `b` preserves linear
+independence if and only if the coordinate `b i` is right-regular, which over a division ring means
+`b i ≠ 0` (`TauCeti.linearIndependent_finCons_single_succAbove_iff`).
 
 Over a semiring, a linear map `p` admits a family indexed by `Fin (finrank K (range p))`
 whose images under `p` are independent
@@ -77,6 +82,27 @@ theorem linearIndependent_fin_append_single [Ring R] {ι : Type*} [DecidableEq �
   obtain ⟨y, rfl⟩ := h₁ hx
   have hy : y = 0 := by simpa using h₂ hx'
   simp [hy]
+
+/-- A vector `b` of `Rⁿ⁺¹` followed by the standard basis vectors other than `eᵢ` is a linearly
+independent family if and only if the coordinate `b i` is right-regular. Over a division ring this
+means that `b i ≠ 0`. -/
+theorem linearIndependent_finCons_single_succAbove_iff [Ring R] {n : ℕ} {b : Fin (n + 1) → R}
+    {i : Fin (n + 1)} :
+    LinearIndependent R (Fin.cons b fun j ↦ Pi.single (i.succAbove j) 1 :
+      Fin (n + 1) → Fin (n + 1) → R) ↔ IsRightRegular (b i) := by
+  rw [isRightRegular_iff_left_eq_zero_of_mul]
+  refine ⟨fun h c hc ↦ ?_, fun h ↦ .finCons' _ _ ((Pi.linearIndependent_single_one _ R).comp _
+    Fin.succAbove_right_injective) fun c y hy hcy ↦ h c ?_⟩
+  · -- If `c * b i = 0`, then `c • b` is a combination of the other vectors.
+    refine Fintype.linearIndependent_iff.1 h (Fin.cons c fun j ↦ -(c * b (i.succAbove j))) ?_ 0
+    ext k
+    cases k using i.succAboveCases <;> simp [Fin.sum_univ_succ, Pi.single_apply, hc]
+  · -- The standard basis vectors other than `eᵢ` vanish at `i`.
+    have hle : span R (range fun j : Fin n ↦ (Pi.single (i.succAbove j) 1 : Fin (n + 1) → R)) ≤
+        LinearMap.ker (LinearMap.proj i) :=
+      span_le.2 (range_subset_iff.2 fun j ↦ by simp)
+    have hyi : y i = 0 := hle hy
+    simpa [hyi] using congrFun hcy i
 
 end TauCeti
 

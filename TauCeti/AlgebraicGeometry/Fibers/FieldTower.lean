@@ -6,27 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.BaseChangeSection
+public import TauCeti.AlgebraicGeometry.Morphisms.UniversalHomeomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 
 /-!
-# Fibres over a tower of field extensions
+# Base changes along a tower of rings
 
 Let `f : X ⟶ S` be a morphism of schemes and `g : Spec k ⟶ S` a point of `S` with values in a
-field `k`. For a field extension `K / k`, write `X_K = Spec K ×_S X` for the fibre of `f` over
-`Spec K ⟶ Spec k ⟶ S`. A tower `k → L → K` gives a morphism of fibres `X_K ⟶ X_L`, along which
-`X_K` is the base change of `X_L` to `Spec K`, and an `L`-rational point of `X_L` gives a
-`K`-rational point of `X_K`.
+commutative ring `k`, for instance a field. For a `k`-algebra `K`, write `X_K = Spec K ×_S X` for
+the base change of `f` along `Spec K ⟶ Spec k ⟶ S`, which is a fibre of `f` when `K` is a field. A
+tower `k → L → K`, for instance of field extensions, gives a morphism `X_K ⟶ X_L`, along which `X_K`
+is the base change of `X_L` to `Spec K`, and a section of `X_L ⟶ Spec L` gives a section of
+`X_K ⟶ Spec K`. For fields these sections are the rational points of the fibres.
 
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.specTowerOverHom`: the morphism `Spec K ⟶ Spec L` over `S` of a
   tower `k → L → K`;
-* `TauCeti.AlgebraicGeometry.fiberTowerMap`: the morphism of fibres `X_K ⟶ X_L` of a tower
-  `k → L → K`;
+* `TauCeti.AlgebraicGeometry.fiberTowerMap`: the morphism `X_K ⟶ X_L` between the base
+  changes of `f` along a tower `k → L → K`;
 * `TauCeti.AlgebraicGeometry.isPullback_fiberTowerMap`: `X_K` is the base change of `X_L` along
   `Spec K ⟶ Spec L`;
-* `TauCeti.AlgebraicGeometry.sectionOfTower`: the `K`-rational point of `X_K` given by an
-  `L`-rational point of `X_L`.
+* `TauCeti.AlgebraicGeometry.isUniversalHomeomorphism_fiberTowerMap`: `X_K ⟶ X_L` is a universal
+  homeomorphism when `Spec K ⟶ Spec L` is one;
+* `TauCeti.AlgebraicGeometry.sectionOfTower`: the section of `X_K ⟶ Spec K` given by a
+  section of `X_L ⟶ Spec L`.
 -/
 
 public section
@@ -41,11 +45,11 @@ universe u
 
 noncomputable section
 
-variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
+variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [CommRing k] (g : Spec (.of k) ⟶ S)
 
 section Tower
 
-variable (L K : Type u) [Field L] [Field K] [Algebra k L] [Algebra k K] [Algebra L K]
+variable (L K : Type u) [CommRing L] [CommRing K] [Algebra k L] [Algebra k K] [Algebra L K]
   [IsScalarTower k L K]
 
 /-- The morphism `Spec K ⟶ Spec L` of a tower `k → L → K`, over `S` through `g : Spec k ⟶ S`. -/
@@ -57,8 +61,9 @@ def specTowerOverHom :
 @[simp]
 lemma specTowerOverHom_left : (specTowerOverHom g L K).left = Spec.algebraMap L K := (rfl)
 
-/-- The morphism of fibres `X_K ⟶ X_L` of `f : X ⟶ S` over `Spec K ⟶ Spec k ⟶ S` and
-`Spec L ⟶ Spec k ⟶ S`, for a tower `k → L → K`. -/
+/-- The morphism `X_K ⟶ X_L` between the base changes of `f : X ⟶ S` along
+`Spec K ⟶ Spec k ⟶ S` and `Spec L ⟶ Spec k ⟶ S`, for a tower `k → L → K`. For fields it is a
+morphism between fibres of `f`. -/
 def fiberTowerMap :
     pullback (Spec.algebraMap k K ≫ g) f ⟶ pullback (Spec.algebraMap k L ≫ g) f :=
   ((Over.pullback f).map (specTowerOverHom g L K)).left
@@ -79,23 +84,30 @@ lemma fiberTowerMap_fst :
 lemma fiberTowerMap_snd : fiberTowerMap f g L K ≫ pullback.snd _ f = pullback.snd _ f := by
   simp [fiberTowerMap]
 
-/-- The fibre `X_K` is the base change of `X_L` along `Spec K ⟶ Spec L`. -/
+/-- `X_K` is the base change of `X_L` along `Spec K ⟶ Spec L`. -/
 lemma isPullback_fiberTowerMap :
     IsPullback (fiberTowerMap f g L K) (pullback.fst _ f) (pullback.fst _ f)
       (Spec.algebraMap L K) :=
   Over.isPullback_pullback_map_left f (specTowerOverHom g L K)
 
-/-- The morphisms of fibres compose along a tower `k → L → M → K`. -/
+/-- If `Spec K ⟶ Spec L` is a universal homeomorphism, so is its base change `X_K ⟶ X_L`. -/
+instance isUniversalHomeomorphism_fiberTowerMap [IsUniversalHomeomorphism (Spec.algebraMap L K)] :
+    IsUniversalHomeomorphism (fiberTowerMap f g L K) :=
+  MorphismProperty.of_isPullback (P := @IsUniversalHomeomorphism)
+    (isPullback_fiberTowerMap f g L K).flip inferInstance
+
+/-- The morphisms `X_K ⟶ X_M ⟶ X_L` compose along a tower `k → L → M → K`. -/
 @[reassoc (attr := simp)]
-lemma fiberTowerMap_comp_fiberTowerMap (M : Type u) [Field M] [Algebra k M] [Algebra L M]
+lemma fiberTowerMap_comp_fiberTowerMap (M : Type u) [CommRing M] [Algebra k M] [Algebra L M]
     [Algebra M K] [IsScalarTower k L M] [IsScalarTower k M K] [IsScalarTower L M K] :
     fiberTowerMap f g M K ≫ fiberTowerMap f g L M = fiberTowerMap f g L K :=
   pullback.hom_ext (by simp) (by simp)
 
 variable {L}
 
-/-- The `K`-rational point of the fibre `X_K` given by an `L`-rational point `s` of `X_L`, for a
-tower `k → L → K`: the graph (`graphSection`) of the point `Spec K ⟶ Spec L ⟶ X_L ⟶ X` of `X`
+/-- The section of `X_K ⟶ Spec K` given by a section `s` of `X_L ⟶ Spec L`, for a tower
+`k → L → K` (for fields, the `K`-rational point of the fibre `X_K` given by an `L`-rational point
+of `X_L`): the graph (`graphSection`) of the point `Spec K ⟶ Spec L ⟶ X_L ⟶ X` of `X`
 over `S`. Its components are `graphSection_fst` and `graphSection_snd`. -/
 abbrev sectionOfTower (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
     (hs : s ≫ pullback.fst _ f = 𝟙 _) :

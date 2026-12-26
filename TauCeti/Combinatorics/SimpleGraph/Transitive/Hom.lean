@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Clique
-public import TauCeti.Combinatorics.SimpleGraph.Core
+public import TauCeti.Combinatorics.SimpleGraph.Core.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive

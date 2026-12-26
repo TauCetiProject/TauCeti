@@ -91,10 +91,12 @@ theorem mem_typeDWeylSubgroup_iff {w : WreathProduct ℤˣ (Fin n)} :
     w ∈ typeDWeylSubgroup n ↔ ∏ i, w.left i = 1 := by
   rw [typeDWeylSubgroup, MonoidHom.mem_ker, WreathProduct.baseProd_apply]
 
-/-- In positive rank the even-sign subgroup has order `2ⁿ⁻¹ · n!`, half the order of the
-hyperoctahedral group. -/
-theorem card_typeDWeylSubgroup (hn : 1 ≤ n) :
+/-- The even-sign subgroup has order `2ⁿ⁻¹ · n!`. In positive rank this is half the order of the
+hyperoctahedral group; for `n = 0` both groups are trivial. -/
+theorem card_typeDWeylSubgroup :
     Nat.card (typeDWeylSubgroup n) = 2 ^ (n - 1) * n.factorial := by
+  rcases n.eq_zero_or_pos with rfl | hn
+  · simp
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have h := WreathProduct.card_ker_baseProd_mul_card (C := ℤˣ) (κ := Fin n)
   rw [WreathProduct.card, Nat.card_eq_fintype_card (α := ℤˣ), Fintype.card_units_int,
@@ -377,7 +379,7 @@ end Realization
 /-- **The Weyl group of the pinned integral datum of type `Dₙ` has order `2ⁿ⁻¹ · n!`.** -/
 theorem card_weylGroup_typeDSimplyConnectedRootDatum (hn : 4 ≤ n) :
     Nat.card (typeDSimplyConnectedRootDatum n hn).weylGroup = 2 ^ (n - 1) * n.factorial := by
-  rw [Nat.card_congr (typeDWeylGroupEquiv n hn).toEquiv, card_typeDWeylSubgroup (by omega)]
+  rw [Nat.card_congr (typeDWeylGroupEquiv n hn).toEquiv, card_typeDWeylSubgroup]
 
 private theorem reflectionPerm_rationalRootSystem_D (hn : 4 ≤ n) :
     ((DynkinType.D n).rationalRootSystem (DynkinType.valid_D.mpr hn)).reflectionPerm =
@@ -448,6 +450,6 @@ theorem card_weylGroup_of_hasCartanType_D (hn : 4 ≤ n) {b : P.Base}
     ((DynkinType.D n).rationalBase (DynkinType.valid_D.mpr hn)) (.D n) h
     ((DynkinType.D n).hasCartanType_rationalRootSystem (DynkinType.valid_D.mpr hn))
   rw [Nat.card_congr (e.trans (DynkinType.typeDRationalWeylGroupEquiv n hn)).toEquiv,
-    DynkinType.card_typeDWeylSubgroup (by omega)]
+    DynkinType.card_typeDWeylSubgroup]
 
 end RootPairing

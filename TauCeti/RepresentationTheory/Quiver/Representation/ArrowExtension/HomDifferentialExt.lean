@@ -13,13 +13,13 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
 # Arrow families and extension classes of quiver representations
 
 The linear map `arrowExtensionExtClass` sends each arrow family to the class of its upper
-triangular extension in `Ext¹(M,N)`. When the category of quiver representations has enough
-projectives, `homDifferentialCokerEquivExt` identifies the cokernel of `homDifferential M N` with
+triangular extension in `Ext¹(M,N)`. The equivalence
+`homDifferentialCokerEquivExt` identifies the cokernel of `homDifferential M N` with
 `Ext¹(M,N)`. For pointwise finite-dimensional representations of a finite quiver, this comparison
 turns `eulerForm_eq_finrank_hom_sub_finrank_coker` into the Hom-minus-Ext dimension identity.
 
 The comparison builds on the classification `exists_arrowExtension_hom_fixing_ends_iff`
-and the realization theorem `ShortComplex.ShortExact.exists_extClass_eq`.
+and the realization theorem `Abelian.Ext.exists_extClass_eq`.
 
 See W. Crawley-Boevey, *Lectures on Representations of Quivers*, §1, consequence (3),
 and H. Derksen and J. Weyman, *An Introduction to Quiver Representations*, Chapter 1.
@@ -155,11 +155,9 @@ theorem arrowExtensionExtClass_eq_iff {c d : HomArrow M N} :
     exact ⟨⟨𝟙 N, f, 𝟙 M, (Category.id_comp _).trans hf.symm,
       hg.trans (Category.comp_id _).symm⟩, rfl, rfl⟩
 
-variable (M N) [EnoughProjectives (QuiverRep.{u, v, w, t} k Q)]
+variable (M N)
 
-/-- The Hom cokernel computes `Ext¹(M,N)` when the representation category has enough projectives.
-For a finite vertex set this is the instance `TauCeti.QuiverRep.enoughProjectives` when the path
-algebra is small in the universe of the vertex spaces; the corresponding comparison with `Ext¹`
+/-- The Hom cokernel computes `Ext¹(M,N)`. The corresponding comparison with `Ext¹`
 over the path algebra is `TauCeti.QuiverRep.homDifferentialCokerEquivModuleExt`. -/
 noncomputable def homDifferentialCokerEquivExt :
     (HomArrow M N ⧸ (homDifferential M N).range) ≃ₗ[k] Ext.{e} M N 1 := by
@@ -171,10 +169,7 @@ noncomputable def homDifferentialCokerEquivExt :
   · rintro ⟨c⟩ ⟨d⟩ h
     exact arrowExtensionExtClass_eq_iff.mp h
   · intro α
-    let P := Projective.π M
-    have hP : (ShortComplex.mk (kernel.ι P) P (kernel.condition P)).ShortExact :=
-      ShortComplex.ShortExact.mk (ShortComplex.exact_kernel P)
-    obtain ⟨E, i, p, hip, hS, rfl⟩ := hP.exists_extClass_eq N α
+    obtain ⟨E, i, p, hip, hS, rfl⟩ := α.exists_extClass_eq
     obtain ⟨c, iso, hin, hout⟩ := exists_arrowExtension_iso_fixing_ends hS
     let φ : arrowExtensionComplex M N c ⟶ ShortComplex.mk i p hip :=
       ⟨𝟙 N, iso.hom, 𝟙 M, (Category.id_comp i).trans hin.symm,

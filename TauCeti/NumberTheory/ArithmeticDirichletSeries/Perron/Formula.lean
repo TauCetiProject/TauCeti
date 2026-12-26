@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 public import Mathlib.NumberTheory.LSeries.Basic
 import Mathlib.Analysis.Normed.Group.Tannery
-import TauCeti.NumberTheory.LSeries.Continuity
+import TauCeti.NumberTheory.LSeries.VerticalIntegral
 
 /-!
 # The arithmetic Perron formula
@@ -47,7 +47,7 @@ namespace TauCeti
 
 open Complex Filter MeasureTheory Topology
 
-open scoped ENNReal Real
+open scoped Real
 
 variable {f : ℕ → ℂ} {x c T : ℝ}
 
@@ -63,34 +63,6 @@ private theorem norm_term_mul_perronIntegrand_le (hx : 0 < x) (hc : 0 < c) (n : 
       exact LSeries.norm_term_le_of_re_le_re f (by simp) n
     _ ≤ _ := by gcongr
 
-/-- The termwise lower integrals of `‖term f (c + i t) n * perronIntegrand x c t‖` over the
-truncated segment have finite total sum, where the `L`-series converges absolutely on the line
-`Re s = c`.  This is the `L¹` hypothesis of `MeasureTheory.integral_tsum`. -/
-private theorem lintegral_norm_term_mul_perronIntegrand_ne_top (hx : 0 < x) (hc : 0 < c)
-    (h : LSeriesSummable f (c : ℂ)) :
-    ∑' n : ℕ, ∫⁻ t in Set.Ioc (-T) T,
-        ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ₑ ≠ ∞ := by
-  have hstep : ∀ n : ℕ, ∫⁻ t in Set.Ioc (-T) T,
-      ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ₑ ≤
-        ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) * ENNReal.ofReal (2 * T) := by
-    intro n
-    have hbd : ∀ t : ℝ, ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ₑ ≤
-        ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) := by
-      intro t
-      rw [← ofReal_norm]
-      exact ENNReal.ofReal_le_ofReal (norm_term_mul_perronIntegrand_le hx hc n t)
-    calc ∫⁻ t in Set.Ioc (-T) T, ‖LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t‖ₑ
-        ≤ ∫⁻ _ in Set.Ioc (-T) T,
-            ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) := lintegral_mono hbd
-      _ = ENNReal.ofReal (‖LSeries.term f (c : ℂ) n‖ * (x ^ c / c)) * ENNReal.ofReal (2 * T) := by
-          have hlen : T - -T = 2 * T := by ring
-          rw [setLIntegral_const, Real.volume_Ioc, hlen]
-  refine ne_of_lt (lt_of_le_of_lt (tsum_le_tsum hstep) ?_)
-  rw [ENNReal.tsum_mul_right]
-  refine ENNReal.mul_lt_top ?_ ENNReal.ofReal_lt_top
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ by positivity) (h.norm.mul_right _)]
-  exact ENNReal.ofReal_lt_top
-
 /-- **The interchange.**  Where the `L`-series converges absolutely on the line `Re s = c`, the
 integral over the truncated segment of the series times the Perron integrand is the series of the
 integrals. -/
@@ -98,12 +70,9 @@ theorem integral_LSeries_mul_perronIntegrand (hx : 0 < x) (hc : 0 < c)
     (h : LSeriesSummable f (c : ℂ)) :
     ∫ t in Set.Ioc (-T) T, (∑' n : ℕ, LSeries.term f ((c : ℂ) + t * I) n) * perronIntegrand x c t
       = ∑' n : ℕ, ∫ t in Set.Ioc (-T) T,
-          LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t := by
-  rw [← MeasureTheory.integral_tsum (fun n ↦ ?_) (lintegral_norm_term_mul_perronIntegrand_ne_top
-    hx hc h)]
-  · exact integral_congr_ae (.of_forall fun t ↦ tsum_mul_right.symm)
-  · exact ((TauCeti.LSeries.continuous_term_vertical f (c : ℂ) n).mul
-      (continuous_perronIntegrand hx.ne' hc.ne')).aestronglyMeasurable
+          LSeries.term f ((c : ℂ) + t * I) n * perronIntegrand x c t :=
+  LSeries.integral_vertical_mul_eq_tsum_integral
+    ((continuous_perronIntegrand hx.ne' hc.ne').integrableOn_Ioc) h
 
 /-- **Collecting a term into the integrand.**  The `n`-th `L`-series term against the Perron
 integrand at `x` is the coefficient `f n` against the Perron integrand at the ratio `x / n`. -/

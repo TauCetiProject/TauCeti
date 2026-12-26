@@ -21,6 +21,7 @@ purely combinatorial / pathwise layer.
 
 - `upcrossingsBefore_congr` / `upcrossingsBefore_succ_congr`: `upcrossingsBefore` (at horizon `N`,
   resp. the free-boundary horizon `N + 1`) depends only on the path values on `[0, N]`.
+- `upcrossingStrat_succ_congr`: so does the upcrossing strategy at the horizon `N + 1`.
 - `upcrossingsBefore_le_upcrossingsBefore_neg_revProcess_succ`: the reversal bound — upcrossings of
   `X` on `[a, b]` before time `N` are bounded by upcrossings of the negated time reversal
   `-(revProcess X N)` on `[-b, -a]` before time `N + 1`.
@@ -94,28 +95,41 @@ private lemma hittingBtwn_succ_congr {Ω β : Type*} {u v : ℕ → Ω → β} {
       exact hw ⟨j, Set.mem_Icc.mpr ⟨hj.1, Nat.lt_succ_iff.mp hj.2⟩, hjs⟩
     rw [key hex, key hexv]
 
-/-- Helper: `upperCrossingTime` at horizon `N + 1` respects pointwise equality on `[0, N]`. -/
-private lemma upperCrossingTime_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ}
-    {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) :
-    ∀ k, upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω := by
-  intro k
+/-- Helper: `upperCrossingTime` and `lowerCrossingTime` at horizon `N + 1` respect pointwise
+equality on `[0, N]`. -/
+private lemma crossingTime_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ}
+    {ω : Ω} (h : ∀ n ≤ N, f n ω = g n ω) (k : ℕ) :
+    upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω ∧
+      lowerCrossingTime a b f (N + 1) k ω = lowerCrossingTime a b g (N + 1) k ω := by
+  have lower {k : ℕ}
+      (hk : upperCrossingTime a b f (N + 1) k ω = upperCrossingTime a b g (N + 1) k ω) :
+      lowerCrossingTime a b f (N + 1) k ω = lowerCrossingTime a b g (N + 1) k ω := by
+    simp only [lowerCrossingTime]
+    rw [hk]
+    exact hittingBtwn_succ_congr fun j _ hj ↦ h j hj
   induction k with
-  | zero => simp [upperCrossingTime_zero]
+  | zero => exact ⟨by simp, lower (by simp)⟩
   | succ n ih =>
-    simp only [upperCrossingTime_succ_eq]
-    have lct_eq : lowerCrossingTime a b f (N + 1) n ω = lowerCrossingTime a b g (N + 1) n ω := by
-      simp only [lowerCrossingTime]
-      rw [ih]
-      exact hittingBtwn_succ_congr fun k _ hk_ub => h k hk_ub
-    rw [lct_eq]
-    exact hittingBtwn_succ_congr fun k _ hk_ub => h k hk_ub
+    have upper : upperCrossingTime a b f (N + 1) (n + 1) ω =
+        upperCrossingTime a b g (N + 1) (n + 1) ω := by
+      simp only [upperCrossingTime_succ_eq]
+      rw [ih.2]
+      exact hittingBtwn_succ_congr fun j _ hj ↦ h j hj
+    exact ⟨upper, lower upper⟩
 
 /-- Helper: `upcrossingsBefore` at horizon `N + 1` is invariant under pointwise equality on
 `[0, N]`. The extra index `N + 1` is a "free boundary" that never affects the crossing count. -/
 lemma upcrossingsBefore_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ} {ω : Ω}
     (h : ∀ n ≤ N, f n ω = g n ω) :
     upcrossingsBefore a b f (N + 1) ω = upcrossingsBefore a b g (N + 1) ω := by
-  simp [upcrossingsBefore, upperCrossingTime_succ_congr h]
+  simp [upcrossingsBefore, fun k ↦ (crossingTime_succ_congr (a := a) (b := b) h k).1]
+
+/-- The upcrossing strategy at horizon `N + 1` depends only on the path values on `[0, N]`. -/
+lemma upcrossingStrat_succ_congr {Ω : Type*} {a b : ℝ} {f g : ℕ → Ω → ℝ} {N : ℕ} {ω : Ω}
+    (h : ∀ n ≤ N, f n ω = g n ω) (k : ℕ) :
+    upcrossingStrat a b f (N + 1) k ω = upcrossingStrat a b g (N + 1) k ω := by
+  simp only [upcrossingStrat, fun j ↦ (crossingTime_succ_congr (a := a) (b := b) h j).1,
+    fun j ↦ (crossingTime_succ_congr (a := a) (b := b) h j).2]
 
 /-- Reversed-crossing bound: the upcrossings of `X` on `[a, b]` before time `N` are bounded by the
 upcrossings of the negated time-reversed process `-(revProcess X N)` on `[-b, -a]` before time

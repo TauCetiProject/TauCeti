@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Bifunctor
 public import Mathlib.Algebra.Homology.Single
+import Mathlib.Algebra.Homology.BifunctorFlip
 
 /-!
 # Bifunctor totalizations with a single complex
@@ -18,6 +19,10 @@ the pair of their degrees.
 
 ## Main results
 
+* `CategoryTheory.Functor.hasMapBifunctor_single_left` and
+  `CategoryTheory.Functor.hasMapBifunctor_single_right`: for integer cochain complexes,
+  a bifunctor preserving zero morphisms in each variable with preadditive target admits
+  totalization with a stalk in either variable, without a coproduct hypothesis.
 * `HomologicalComplex.single_mapBifunctor_d₁`: the first partial differential of
   `mapBifunctor A[j] K F c` vanishes.
 * `HomologicalComplex.mapBifunctor_single_d₂`: the second partial differential of
@@ -37,6 +42,40 @@ variable {C₁ C₂ D I₁ I₂ J : Type*} [Category* C₁] [Category* C₂] [Ca
   {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
   (F : C₁ ⥤ C₂ ⥤ D) [F.PreservesZeroMorphisms] [∀ X₁, (F.obj X₁).PreservesZeroMorphisms]
   (c : ComplexShape J) [TotalComplexShape c₁ c₂ c] [DecidableEq J]
+
+/-- A left stalk in any integer degree admits totalization against every cochain complex. -/
+instance _root_.CategoryTheory.Functor.hasMapBifunctor_single_left [HasZeroObject C₁]
+    (i : ℤ) (M : C₁) (L : CochainComplex C₂ ℤ) :
+    HasMapBifunctor ((single _ (.up ℤ) i).obj M) L F (.up ℤ) := by
+  -- Adapt Joël Riou’s GradedObject.mapBifunctorLeftUnitorCofanIsColimit and
+  -- mapBifunctorLeftUnitor_hasMap (Mathlib.CategoryTheory.GradedObject.Unitor).
+  -- In degree n the only possible nonzero summand is at (i, n - i), and we take
+  -- that summand itself as the coproduct, without a unitor for F.
+  let X : GradedObject (ℤ × ℤ) D := fun a ↦
+    (F.obj (((single _ (.up ℤ) i).obj M).X a.1)).obj (L.X a.2)
+  -- HasMapBifunctor asks for the coproducts of X along addition, the total index map.
+  refine GradedObject.CofanMapObjFun.hasMap X (fun a ↦ a.1 + a.2) (fun n ↦
+    GradedObject.CofanMapObjFun.mk _ _ _ (X (i, n - i)) fun a _ ↦
+      Pi.single (M := fun b ↦ X b ⟶ X (i, n - i)) (i, n - i) (𝟙 _) a) fun n ↦ ?_
+  have h : i + (n - i) = n := by omega
+  refine Limits.Cofan.IsColimit.mk _ (fun s ↦ s.inj ⟨(i, n - i), h⟩) ?_ ?_
+  · rintro s ⟨⟨p, q⟩, hpq⟩
+    simp only [Set.mem_preimage, Set.mem_singleton_iff] at hpq
+    by_cases hp : p = i
+    · subst p
+      obtain rfl : q = n - i := by omega
+      simp
+    · -- Fixing the second argument gives the functor whose value is X (p, q).
+      exact ((F.flip.obj (L.X q)).map_isZero
+        (isZero_single_obj_X (.up ℤ) i M p hp)).eq_of_src _ _
+  · intro s f hf
+    exact (Category.id_comp f).symm.trans (by simpa using hf ⟨(i, n - i), h⟩)
+
+/-- A right stalk in any integer degree admits totalization against every cochain complex. -/
+instance _root_.CategoryTheory.Functor.hasMapBifunctor_single_right [HasZeroObject C₂]
+    (K : CochainComplex C₁ ℤ) (i : ℤ) (M : C₂) :
+    HasMapBifunctor K ((single _ (.up ℤ) i).obj M) F (.up ℤ) :=
+  (hasMapBifunctor_flip_iff K _ F _).mp (F.flip.hasMapBifunctor_single_left i M K)
 
 /-- The first partial differential of `mapBifunctor A[j] K F c` vanishes, as the differential of
 the single complex `A[j]` does. Mathlib's `HomologicalComplex.unit_tensor_d₁` is the case of the

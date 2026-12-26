@@ -5,7 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Fiber.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Embedding
 import Mathlib.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Scheme.Opens

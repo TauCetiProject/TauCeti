@@ -315,31 +315,33 @@ theorem memLp_chartWeighted [LindelofSpace M] [MeasurableSpace M] [BorelSpace M]
 
 end Coefficients
 
-section SmoothCoefficients
+section ContDiffCoefficients
 
-variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {k : ℕ∞ω} [IsManifold I (k + 1) M]
+  [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
-/-- Smoothness of the chart volume density in coordinates when the Riemannian metric is smooth. -/
+/-- The chart volume density is `Cᵏ` in coordinates when the Riemannian metric is `Cᵏ`. -/
 theorem contDiffOn_chartVolumeDensity_chartInvMap (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target) :
-    ContDiffOn ℝ ∞ (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) s := by
-  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
-  exact ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
+    ContDiffOn ℝ k (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) s := by
+  have : IsManifold I k M := IsManifold.of_le (n := k + 1) le_self_add
+  exact ((contMDiffOn_chartVolumeDensity (I := I) p).comp
     (contMDiffOn_chartInvMap p hs) (mapsTo_chartInvMap_baseSet p hs)).contDiffOn
 
-/-- Smoothness of the density-weighted coordinate reading `chartWeighted p g` when the Riemannian
-metric is smooth and `g` is smooth on `chartInvMap p '' s`. -/
+/-- The density-weighted coordinate reading `chartWeighted p g` is `Cᵏ` when the Riemannian metric
+is `Cᵏ` and `g` is `Cᵏ` on `chartInvMap p '' s`. -/
 theorem contDiffOn_chartWeighted (p : M)
     {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
     (hs : MapsTo (finBasis ℝ E).euclideanEquivL.symm s (extChartAt I p).target)
-    {g : M → ℝ} (hg : ContMDiffOn I 𝓘(ℝ) ∞ g (chartInvMap (I := I) p '' s)) :
-    ContDiffOn ℝ ∞ (chartWeighted (I := I) p g) s := by
+    {g : M → ℝ} (hg : ContMDiffOn I 𝓘(ℝ) k g (chartInvMap (I := I) p '' s)) :
+    ContDiffOn ℝ k (chartWeighted (I := I) p g) s := by
+  have : IsManifold I k M := IsManifold.of_le (n := k + 1) le_self_add
   rw [chartWeighted_def]
   exact (contDiffOn_chartVolumeDensity_chartInvMap p hs).mul
     (hg.comp (contMDiffOn_chartInvMap p hs) (mapsTo_image _ _)).contDiffOn
 
-end SmoothCoefficients
+end ContDiffCoefficients
 
 end TauCeti

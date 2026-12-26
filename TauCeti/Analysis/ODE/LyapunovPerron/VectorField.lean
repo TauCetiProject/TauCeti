@@ -139,7 +139,7 @@ private theorem exists_vectorField_remainder_data (hn : 1 ≤ n) (hV : ContDiffA
   obtain ⟨r₂, hr₂, hNn⟩ := hN.exists_uniformContDiffOn_closedBall
   let r := min (min (r₁ / 2) r₂) R
   have hr : 0 < r := lt_min (lt_min (by positivity) hr₂) hR
-  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) K α ε hr
   refine ⟨ε, r, hr, min_le_right _ _, ρ, hρ, hNs.mono ?_, hN', hsmall, hNn.mono ?_, hρr, hball⟩
   · exact (closedBall_subset_ball (((min_le_left _ _).trans (min_le_left _ _)).trans_lt
       (by linarith))).trans hr₁s
@@ -308,7 +308,7 @@ private theorem exists_vectorField_remainder_tendsto_data (hU : U ∈ 𝓝 x)
     hgood.mono fun i hi ↦ by
       have hi : good i := hi
       simp [F, F', hi]
-  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) K α ε hr
   refine ⟨ε, r, hr, hrR, ρ, hρ, F, F', hsmall, hρr, hball, hN,
     fun z hz ↦ hNd z (ball_subset_closedBall hz), hN', fun i ↦ ?_, fun i ↦ ?_, fun i ↦ ?_,
     fun i ↦ ?_, hconv.congr (hFgood.mono fun i hi ↦ by rw [hi.1]; exact fun _ _ ↦ rfl),
@@ -604,7 +604,7 @@ private theorem exists_vectorFieldFamily_remainder_data (P : E →L[ℝ] E)
     else fun z ↦ V c₀ (x c₀ + z) - A z
   have hMc {c : Λ} (hc : c ∈ closedBall c₀ r) : M c = fun z ↦ V c (x c + z) - A z :=
     ite_eq_left hc
-  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) hsmall hr
+  obtain ⟨ρ, hρ, hρr, hball⟩ := exists_pos_lyapunovPerronBound_mul_lt (E := E) K α ε hr
   refine ⟨x, hxc₀, ε, r, hr, hrR, ρ, hρ, M, hsmall, hρr, hball, fun c ↦ ?_, ?_,
     by rw [hMc (mem_closedBall_self hr.le)]; exact hG0, fun c hc ↦ ?_,
     fun c hc ↦ funext fun _ ↦ funext fun z ↦ by simp [hMc (ball_subset_closedBall hc)],

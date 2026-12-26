@@ -196,6 +196,8 @@ fixing a sign relating the two classes.
   classified by their transition classes in `H²(M; ℤ)`.
 * `TauCeti.exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq`: every class of
   `H²(M; ℤ)` is the transition class of a principal circle bundle.
+* `TauCeti.exists_circleBundleTransitionClass_eq`: every class of `H²(M; ℤ)` is the transition class
+  of a smooth principal circle bundle.
 * `TauCeti.circleBundleTransitionClass_eq_zero_iff_exists_section`: a principal circle bundle has a
   global smooth section exactly when its transition class vanishes.
 * `TauCeti.circleBundleTransitionClass_tensor`, `TauCeti.circleBundleTransitionClass_inverse`:
@@ -1039,9 +1041,7 @@ theorem circleBundleTransitionClass_mem_range_iff_exists_equivariant_pullback
         𝟙 (TopCat.of N) := by
       ext y
       exact hfg y
-    rw [← ConcreteCategory.comp_apply, ← Functor.map_comp,
-      ← TopCat.singularCohomologyMap_comp, h, TopCat.singularCohomologyMap_id,
-      CategoryTheory.Functor.map_id, ConcreteCategory.id_apply]
+    exact TopCat.singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h c
   rw [← circleBundleTransitionClass_eq_iff_exists_equivariant,
     circleBundleTransitionClass_pullback f, circleBundleTransitionClass_pullback g]
   refine ⟨?_, fun h ↦ ⟨_, h.symm⟩⟩
@@ -1193,5 +1193,29 @@ theorem exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq
   | mk c hc => exact ⟨c, hc, circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle C _ _ hc⟩
 
 end Glued
+
+section Existence
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimensional ℝ EM]
+  {HM : Type*} [TopologicalSpace HM] {M : Type} [TopologicalSpace M] [ChartedSpace HM M]
+  (IM : ModelWithCorners ℝ EM HM) [IsManifold IM ∞ M] [T2Space M] [SecondCountableTopology M]
+  [IM.Boundaryless]
+
+/-- Every class of `H²(M; ℤ)` is the transition class of a smooth principal circle bundle. -/
+theorem exists_circleBundleTransitionClass_eq
+    (a : (CategoryTheory.forget₂ (ModuleCat.{0} ℤ) AddCommGrpCat.{0}).obj
+      (TopCat.singularCohomology (ModuleCat.of ℤ ℤ) ℤ (ModuleCat.of ℤ ℤ) (TopCat.of M) 2)) :
+    ∃ (Q : M → Type) (_ : TopologicalSpace (TotalSpace Circle Q)) (_ : ∀ x, TopologicalSpace (Q x))
+      (_ : FiberBundle Circle Q) (_ : ∀ x, MulAction Circleᵐᵒᵖ (Q x)) (_ : PrincipalBundle Circle Q)
+      (_ : ContMDiffFiberBundle ∞ Circle Q IM (𝓡 1)), circleBundleTransitionClass Q IM = a := by
+  obtain ⟨C, -⟩ := exists_smoothGoodCover_refining (I := IM) (fun _ : Unit ↦ (⊤ : Opens M))
+    fun _ ↦ ⟨(), trivial⟩
+  choose indexAt hindex using C.covers
+  obtain ⟨c, hc, h⟩ :=
+    exists_circleBundleTransitionClass_fiberBundleCoreOfGroupCocycle_eq C indexAt hindex a
+  exact ⟨_, _, _, _, _, _, contMDiffFiberBundle_fiberBundleCoreOfGroupCocycle ∞ IM (𝓡 1) Circle _ c
+    hc.mul_eq (fun i ↦ (C.openSet i).isOpen) indexAt hindex hc.continuousOn hc.contMDiffOn, h⟩
+
+end Existence
 
 end TauCeti

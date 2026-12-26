@@ -20,6 +20,10 @@ import TauCeti.AlgebraicGeometry.Normalization.IsIso
 * `TauCeti.AlgebraicGeometry.normalizationSpecIso` identifies the relative normalization of a
   morphism of spectra with the spectrum of its integral closure, compatibly with both maps
   in the normalization factorization.
+* `TauCeti.AlgebraicGeometry.overNormalizationSpecIso` states the same identification as an
+  isomorphism of schemes over `Spec A`, for any morphism equal to the structure morphism, and
+  `TauCeti.AlgebraicGeometry.toNormalization_overNormalizationSpecIso_hom_left` computes it on the
+  map from `Spec B`.
 
 The comparison uses Mathlib's `Scheme.Hom.normalizationDesc`, `Scheme.ΓSpecIso`,
 and `arrowIsoSpecΓOfIsAffine`, together with Tau Ceti's
@@ -168,5 +172,50 @@ theorem normalizationSpecIso_hom_algebraMap :
     (normalizationSpecIso A B C).hom ≫ Spec.algebraMap A C =
       (Spec.algebraMap A B).fromNormalization := by
   rw [normalizationSpecIso_hom, Scheme.Hom.normalizationDesc_comp]
+
+/-- If `C` is the integral closure of `A` in `B`, the relative normalization of a morphism
+`Spec B ⟶ Spec A` equal to the structure morphism is `Spec C`, as schemes over `Spec A`.
+
+The equality `h` lets the morphism come in another form, for instance through the generic point of
+`Spec A` when `B` is its function field. -/
+noncomputable def overNormalizationSpecIso (A B C : Type u) [CommRing A] [CommRing B] [CommRing C]
+    [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B] [IsIntegralClosure C A B]
+    {f : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)} [QuasiCompact f] [QuasiSeparated f]
+    (h : f = Spec.algebraMap A B) :
+    Over.mk f.fromNormalization ≅ Over.mk (Spec.algebraMap A C) := by
+  subst h
+  exact Over.isoMk (normalizationSpecIso A B C) normalizationSpecIso_hom_algebraMap
+
+/-- The identification `overNormalizationSpecIso` sends the map from `Spec B` to the relative
+normalization to the spectrum of the inclusion of the integral closure `C` into `B`. -/
+@[reassoc (attr := simp)]
+theorem toNormalization_overNormalizationSpecIso_hom_left (A B C : Type u) [CommRing A]
+    [CommRing B] [CommRing C] [Algebra A B] [Algebra A C] [Algebra C B] [IsScalarTower A C B]
+    [IsIntegralClosure C A B] {f : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of A)}
+    [QuasiCompact f] [QuasiSeparated f] (h : f = Spec.algebraMap A B) :
+    f.toNormalization ≫ (overNormalizationSpecIso A B C h).hom.left = Spec.algebraMap C B := by
+  subst h
+  exact toNormalization_normalizationSpecIso_hom
+
+open scoped nonZeroDivisors in
+/-- If `B` is integrally closed and integral over `A`, and `L` is both a total ring of
+fractions of `B` and a fraction ring of `A`, then `Spec B` is the normalization of `Spec A`
+in any fraction ring `F` of `A`, compatibly with the structure morphism. -/
+theorem exists_normalizationIso_of_isFractionRing (A B : Type u)
+    [CommRing A] [CommRing B] [IsIntegrallyClosed B]
+    [Algebra A B] [Algebra.IsIntegral A B]
+    (L : Type*) [CommRing L] [Algebra B L] [Algebra A L] [IsScalarTower A B L]
+    [IsFractionRing B L] [IsFractionRing A L]
+    (F : Type u) [CommRing F] [Algebra A F] [IsFractionRing A F]
+    (g : Spec (.of F) ⟶ Spec (.of A)) [QuasiCompact g] [QuasiSeparated g]
+    (hg : g = Spec.algebraMap A F) :
+    ∃ e : Spec (.of B) ≅ g.normalization, e.hom ≫ g.fromNormalization = Spec.algebraMap A B := by
+  let e : L ≃ₐ[A] F := IsLocalization.algEquiv A⁰ _ _
+  let ψ := e.toAlgHom.comp (IsScalarTower.toAlgHom A B L)
+  let _ := ψ.toRingHom.toAlgebra
+  have := IsScalarTower.of_algHom ψ
+  have : IsIntegralClosure B A F := IsIntegralClosure.of_algEquiv B e fun _ ↦ rfl
+  let i := overNormalizationSpecIso A F B hg
+  exact ⟨(Over.forget _).mapIso i.symm, Over.w i.inv⟩
 
 end TauCeti.AlgebraicGeometry

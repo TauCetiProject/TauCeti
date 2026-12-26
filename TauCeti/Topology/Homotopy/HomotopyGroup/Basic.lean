@@ -30,7 +30,8 @@ so the homotopy set is trivial (the instance `HomotopyGroup.subsingleton_of_infi
 On classes of generalized loops, Mathlib's identification of `π_0` with the path components and
 of a homotopy group indexed by a singleton with the fundamental group are computed by
 `HomotopyGroup.pi0EquivZerothHomotopy_mk` and `homotopyGroupEquivFundamentalGroupOfUnique_mk_asHom`,
-and the inverse of the identification `π_1 ≃* FundamentalGroup` by
+and the identification `π_1 ≃* FundamentalGroup` and its inverse by
+`HomotopyGroup.pi1MulEquivFundamentalGroup_mk` and
 `HomotopyGroup.pi1MulEquivFundamentalGroup_symm_fromPath_mk`.
 -/
 
@@ -108,6 +109,15 @@ theorem homotopyGroupEquivFundamentalGroupOfUnique_mk_asHom {M X : Type*} [Uniqu
     [TopologicalSpace X] {x : X} (γ : Ω^ M X x) :
     (homotopyGroupEquivFundamentalGroupOfUnique M ⟦γ⟧).asHom =
       Path.Homotopic.Quotient.mk (genLoopEquivOfUnique M γ) :=
+  (rfl)
+
+/-- The isomorphism `pi1MulEquivFundamentalGroup` sends the class of a generalized loop `g` to the
+class of the corresponding loop `genLoopEquivOfUnique (Fin 1) g`. -/
+@[simp]
+theorem HomotopyGroup.pi1MulEquivFundamentalGroup_mk {X : Type*} [TopologicalSpace X] {x : X}
+    (g : Ω^ (Fin 1) X x) :
+    pi1MulEquivFundamentalGroup ⟦g⟧ =
+      FundamentalGroup.fromPath (.mk (genLoopEquivOfUnique (Fin 1) g)) :=
   (rfl)
 
 /-- The inverse of `pi1MulEquivFundamentalGroup` sends the class of a loop `γ` to the class of the

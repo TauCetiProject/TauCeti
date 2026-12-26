@@ -63,6 +63,8 @@ cut-off frame sections of the factors
   pure tensor values span a dense subspace of `H^s(M × N; V ⊠ W)`.
 * `TauCeti.ext_toSectionChartSobolevSpace_of_forall_eq_tmul`: continuous linear maps on
   `H^s(M × N; V ⊠ W)` that agree on these sections are equal.
+* `TauCeti.exists_eq_sum_toSectionChartSobolevSpace_of_mem_span`: the elements of the span of
+  these sections are their finite sums.
 * `TauCeti.opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul`: a bound for a continuous
   linear map on `H^s(M × N; V ⊠ W)` on the finite sums of these sections bounds its operator
   norm.
@@ -233,6 +235,32 @@ theorem ext_toSectionChartSobolevSpace_of_forall_eq_tmul {s : ℝ} {X : Type*} [
     (dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul he ψ t ρ hρ b s)
     (by rintro _ ⟨σ, ⟨u, v, hσ⟩, rfl⟩; exact h σ u v hσ)
 
+omit [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)] [∀ y, Module ℝ (W y)]
+  [VectorBundle ℝ G W] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, CoordinateSpace m)] [T2Space M]
+  [CompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space N] [CompactSpace N]
+  [IsManifold 𝓘(ℝ, CoordinateSpace m) ∞ N] in
+/-- An element of the span of the smooth sections with pure tensor values in `H^s(M × N; V ⊠ W)`
+is a finite sum `∑ₗ σₗ` of smooth sections with pure tensor values `σₗ (x, y) = uₗ x ⊗ vₗ y`. -/
+theorem exists_eq_sum_toSectionChartSobolevSpace_of_mem_span {s : ℝ}
+    {x : sectionChartSobolevSpace he ψ t ρ hρ b s}
+    (hx : x ∈ Submodule.span ℂ (toSectionChartSobolevSpace he ψ t ρ hρ b s ''
+      {σ | ∃ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯) (v : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯),
+        ∀ p, σ p = (u p.1 ⊗ₜ[ℂ] v p.2 : ExternalTensor ℂ V W p)})) :
+    ∃ (k : ℕ)
+      (σ : Fin k →
+        Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + m)); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯)
+      (u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
+      (v : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace m); G, W⟯),
+      (∀ l p, σ l p = (u l p.1 ⊗ₜ[ℂ] v l p.2 : ExternalTensor ℂ V W p)) ∧
+        x = ∑ l, toSectionChartSobolevSpace he ψ t ρ hρ b s (σ l) := by
+  -- An element of the span is `∑ₗ cₗ σₗ`, and each `cₗ σₗ = (cₗ uₗ) ⊠ vₗ` is again a pure tensor.
+  obtain ⟨k, c, g, rfl⟩ := Submodule.mem_span_set'.1 hx
+  choose σ hσ hσx using fun l ↦ (g l).property
+  choose u v huv using hσ
+  refine ⟨k, fun l ↦ c l • σ l, fun l ↦ c l • u l, v, fun l p ↦ ?_, by simp only [map_smul, hσx]⟩
+  rw [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, huv l p,
+    ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, ExternalTensor.smul_tmul']
+
 /-- **Operator norms on `H^s(M × N; V ⊠ W)` are bounded on sums of external tensor products.**
 On compact `M` and `N`, a continuous linear map `L` from the Sobolev space `H^s(M × N; V ⊠ W)` into
 a seminormed space has operator norm at most `K ≥ 0` as soon as `‖L σ‖ ≤ K ‖σ‖` for every finite
@@ -252,13 +280,9 @@ theorem opNorm_le_of_forall_sum_toSectionChartSobolevSpace_eq_tmul {s : ℝ} {X 
   refine L.opNorm_le_bound hK fun x ↦
     (dense_span_toSectionChartSobolevSpace_setOf_forall_eq_tmul he ψ t ρ hρ b s).induction
       (fun x hx ↦ ?_) (isClosed_le (by fun_prop) (by fun_prop)) x
-  -- An element of the span is `∑ₗ cₗ σₗ`, and each `cₗ σₗ = (cₗ uₗ) ⊠ vₗ` is again a pure tensor.
-  obtain ⟨k, c, g, rfl⟩ := Submodule.mem_span_set'.1 hx
-  choose σ hσ hσx using fun l ↦ (g l).property
-  choose u v huv using hσ
-  simpa only [map_smul, hσx] using h k (fun l ↦ c l • σ l) (fun l ↦ c l • u l) v fun l p ↦ by
-    rw [ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, huv l p,
-      ContMDiffSection.coe_smul_of_normedAlgebra, Pi.smul_apply, ExternalTensor.smul_tmul']
+  obtain ⟨k, σ, u, v, huv, rfl⟩ :=
+    exists_eq_sum_toSectionChartSobolevSpace_of_mem_span he ψ t ρ hρ b hx
+  exact h k σ u v huv
 
 /-! ### Maps of the factors on the Sobolev spaces of a product -/
 

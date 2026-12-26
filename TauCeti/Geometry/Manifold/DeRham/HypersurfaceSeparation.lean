@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.UnitSection
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Smooth
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Crossing.Period
 public import TauCeti.Geometry.Manifold.TubularNeighborhood.Riemannian.NormalCollar.Separation
@@ -58,14 +57,13 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
         NormalCollar.sidePos c.toOpenPartialHomeomorph ε ⊆ A ∧
         NormalCollar.sideNeg c.toOpenPartialHomeomorph ε ⊆ B ∧
         closure A = A ∪ range f ∧ closure B = B ∪ range f := by
-  have hline : Module.finrank ℝ ℝ = Module.finrank ℝ V - Module.finrank ℝ E := by
-    rw [hdim, Nat.add_sub_cancel_left, Module.finrank_self]
-  let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  let := f.normalSpaceFiberBundle hn hline
-  let := f.normalSpaceVectorBundle hn hline
-  obtain ⟨u, hu, hu1, huν⟩ := f.exists_intrinsicUnitSection hline ν hνcont hνunit
-  obtain ⟨ε, hε, c, hc, he, hc0⟩ :=
-    f.exists_partialDiffeomorph_normalCollar hline (Module.finrank_self ℝ) u hu hu1
+  obtain ⟨r, c₀, hr, hs₀, -, -, -, hc₀⟩ :=
+    f.isSmoothEmbedding.exists_partialDiffeomorph_riemannianExpAlong hdim ν hνcont hνunit
+      isOpen_univ (subset_univ _)
+  obtain ⟨ε, hε, c, hc, -, -, -, he⟩ :=
+    c₀.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hs₀.ge
+  have hc0 (x : M) : c (x, 0) = f x := by
+    rw [he, hc₀, Manifold.riemannianExpAlong_mk_zero]
   have hclosed : IsClosed (range f) := (isCompact_range f.contMDiff.continuous).isClosed
   have : LocallyPathConnectedSpace G := J.locallyPathConnectedSpace
   have : LocallyPathConnectedSpace N := ChartedSpace.locallyPathConnectedSpace G N
@@ -73,8 +71,8 @@ theorem separates_of_subsingleton_deRhamCohomology_one [CompactSpace M] [Connect
   have hc0' (x : M) : c.toOpenPartialHomeomorph (x, 0) = f x :=
     (congrFun c.toFun'_toOpenPartialHomeomorph _).trans (hc0 x)
   refine ⟨ε, hε, c, hc, hc0, ?_, ?_⟩
-  · intro p hp
-    rw [he p hp, f.normalExp_apply, map_smul, huν]
+  · intro p _
+    rw [he, hc₀, Manifold.riemannianExpAlong_def]
   · apply NormalCollar.exists_components_of_not_isPreconnected_compl hs hε hc0'
     intro h
     let x : M := Classical.arbitrary M

@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Order.GroupWithZero.Canonical
 public import Mathlib.Algebra.Order.Ring.Defs
+public import Mathlib.Basic.Finite.Defs
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.GroupTheory.ArchimedeanDensely
 import Mathlib.Tactic.FieldSimp
 
@@ -19,7 +21,9 @@ This file collects power-comparison lemmas for nonnegative elements of a linearl
 with zero and divisibility rigidity in discrete archimedean ordered groups with zero:
 
 * a comparison `x ^ m ≤ y ^ n` depends only on the ratio `m : n`
-  (`TauCeti.pow_le_pow_iff_of_mul_eq`);
+  (`TauCeti.pow_le_pow_iff_of_mul_eq`), so that in a finite family `c` with positive weights `d`
+  some `c i` has the largest normalised value `c i ^ (1 / d i)`, a comparison stated without roots
+  (`TauCeti.exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow`);
 * replacing the base `c ≥ 0` by `max 1 c ≥ 1` allows raising the exponent (`c ^ m ≤ max 1 c ^ n`
   for `m ≤ n`) and re-basing shifted or rescaled geometric bounds (`c ^ m ≤ (max 1 c ^ k) ^ n`
   for `m ≤ k * n`);
@@ -36,6 +40,9 @@ with zero and divisibility rigidity in discrete archimedean ordered groups with 
 
 * `TauCeti.pow_le_pow_iff_of_mul_eq`: `x ^ m ≤ y ^ n ↔ x ^ m' ≤ y ^ n'` when the exponent pairs
   `(m, n)` and `(m', n')` are proportional.
+* `TauCeti.exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow`: in a finite linearly ordered family
+  of nonnegative `c i` with weights `d i ≠ 0`, there is a first index at which `c i ^ (1 / d i)` is
+  largest.
 * `TauCeti.pow_le_max_one_pow`: `c ^ m ≤ max 1 c ^ n` for `0 ≤ c` and `m ≤ n`.
 * `TauCeti.pow_le_max_one_pow_pow`: `c ^ m ≤ (max 1 c ^ k) ^ n` for `0 ≤ c` and `m ≤ k * n`.
 * `TauCeti.zpow_le_max_endpoints`: on a positive interval, an integer power is bounded above by
@@ -73,6 +80,32 @@ theorem pow_le_pow_iff_of_mul_eq {M₀ : Type*} [MonoidWithZero M₀] [LinearOrd
         (pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc).symm
     _ ↔ (x ^ m') ^ c' ≤ (y ^ n') ^ c' := by simp only [← pow_mul, hm, hn]
     _ ↔ x ^ m' ≤ y ^ n' := pow_le_pow_iff_left₀ (pow_nonneg hx _) (pow_nonneg hy _) hc'
+
+/-- **The first largest normalised value.** Let `c i ≥ 0` be a nonempty finite family in a linearly
+ordered monoid with zero, with a linearly ordered index set, and let `d i ≠ 0` be natural numbers.
+There is a first index `i₀` at which `c i ^ (1 / d i)` is largest. The comparison of
+`c i ^ (1 / d i)` with `c j ^ (1 / d j)` is stated without roots, as the comparison of `c i ^ d j`
+with `c j ^ d i`. -/
+theorem exists_forall_pow_le_pow_and_forall_lt_pow_lt_pow {ι M₀ : Type*} [LinearOrder ι] [Finite ι]
+    [Nonempty ι] [MonoidWithZero M₀] [LinearOrder M₀] [ZeroLEOneClass M₀] [PosMulStrictMono M₀]
+    [MulPosMono M₀] {c : ι → M₀} (hc : ∀ i, 0 ≤ c i) {d : ι → ℕ} (hd : ∀ i, d i ≠ 0) :
+    ∃ i₀, (∀ i, c i ^ d i₀ ≤ c i₀ ^ d i) ∧ ∀ i < i₀, c i ^ d i₀ < c i₀ ^ d i := by
+  have := Fintype.ofFinite ι
+  -- compare the powers `c i ^ (N / d i)`, for the product `N` of all `d i`
+  let k (i : ι) : ℕ := ∏ j ∈ Finset.univ.erase i, d j
+  have hk (i : ι) : d i * k i = ∏ j, d j := Finset.mul_prod_erase _ _ (Finset.mem_univ i)
+  have hk0 (i : ι) : k i ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ => hd j
+  have key (i j : ι) : c i ^ d j ≤ c j ^ d i ↔ c i ^ k i ≤ c j ^ k j :=
+    pow_le_pow_iff_of_mul_eq (hc i) (hc j) (mul_ne_zero (hk0 i) (hk0 j))
+      (Finset.prod_ne_zero_iff.2 fun j _ => hd j) (by rw [mul_left_comm, hk])
+      (by rw [← mul_assoc, hk, mul_comm])
+  obtain ⟨j, -, hj⟩ := Finset.univ.exists_max_image (fun i => c i ^ k i) Finset.univ_nonempty
+  have hne : (Finset.univ.filter fun i => ∀ l, c l ^ k l ≤ c i ^ k i).Nonempty :=
+    ⟨j, by simpa using hj⟩
+  obtain ⟨i₀, hi₀, hmin⟩ := Finset.exists_min_image _ id hne
+  simp only [Finset.mem_filter_univ, id] at hi₀ hmin
+  exact ⟨i₀, fun i => (key i i₀).2 (hi₀ i), fun i hi => lt_of_not_ge fun h =>
+    hi.not_ge (hmin i fun l => (hi₀ l).trans ((key i₀ i).1 h))⟩
 
 /-- For a nonnegative element `c` of a linearly ordered monoid with zero and exponents `m ≤ n`,
 `c ^ m ≤ max 1 c ^ n`. -/

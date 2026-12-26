@@ -16,7 +16,7 @@ public import TauCeti.LinearAlgebra.Dual.Basis
 The integral dual of an `R`-submodule of a `K`-module consists of the `K`-linear
 functionals taking values in `R` on that submodule. This construction requires no
 bilinear form on the ambient module. For the span of a finite basis it is the span
-of the dual basis; in particular the dual of a free full lattice is a full lattice.
+of the dual basis; in particular the dual of a free full lattice is a free full lattice.
 An integral basis of a full lattice has a dual integral basis of its integral dual
 (`Module.Basis.dualLatticeOfIsFullLattice`). Over a principal ideal domain every full lattice
 is free, so its integral dual is again full.
@@ -173,6 +173,21 @@ end IsFullLattice
 end Module.Basis
 
 namespace Submodule
+
+section Free
+
+variable {R K V : Type*} [CommRing R] [CommRing K] [Algebra R K] [AddCommGroup V] [Module K V]
+  [Module R V] [IsScalarTower R K V] [IsDomain R] [Nontrivial K] [Module.IsTorsionFree R K]
+
+/-- The integral dual of a free full lattice is free: the dual of a lattice basis is a basis
+(`Module.Basis.dualLatticeOfIsFullLattice`). -/
+instance free_dualLattice (N : Submodule R V) [N.IsFullLattice K] [Module.Free R N] :
+    Module.Free R (N.dualLattice K) := by
+  classical
+  have := IsLattice.finite K N
+  exact .of_basis ((Module.Free.chooseBasis R N).dualLatticeOfIsFullLattice K)
+
+end Free
 
 section IsFractionRing
 

@@ -87,6 +87,21 @@ theorem poissonMeasure_singleton_ne_zero_iff (r : ℝ≥0) (n : ℕ) :
     · intro _
       positivity
 
+/-- A Poisson law is a point mass at `n` exactly when the rate is zero and `n = 0`. -/
+theorem poissonMeasure_singleton_eq_one_iff {r : ℝ≥0} {n : ℕ} :
+    Po(r) {n} = 1 ↔ r = 0 ∧ n = 0 := by
+  refine ⟨fun h => ?_, fun ⟨hr, hn⟩ => hn ▸ poissonMeasure_singleton_zero_eq_one_iff.2 hr⟩
+  obtain rfl : n = 0 := by
+    by_contra hn
+    have h0 : Po(r) {0} = 0 := measure_mono_null (Set.singleton_subset_iff.2 (Ne.symm hn))
+      ((prob_compl_eq_zero_iff (measurableSet_singleton n)).2 h)
+    exact (poissonMeasure_singleton_ne_zero_iff r 0).2 (Or.inr rfl) h0
+  exact ⟨poissonMeasure_singleton_zero_eq_one_iff.1 h, rfl⟩
+
+/-- A Poisson law is never the point mass at a nonzero count: it charges `0`. -/
+theorem poissonMeasure_singleton_ne_one (r : ℝ≥0) {n : ℕ} (hn : n ≠ 0) : Po(r) {n} ≠ 1 :=
+  fun h => hn (poissonMeasure_singleton_eq_one_iff.1 h).2
+
 /-- The probability-generating series of a Poisson law: weighted by the Poisson masses, the powers
 `z ^ k` sum to `exp ((z - 1) * r)`. -/
 theorem hasSum_pow_poissonMeasure (r : ℝ≥0) (z : ℝ) :
@@ -142,6 +157,29 @@ theorem hasSum_descFactorial_poissonMeasure (r : ℝ≥0) (n : ℕ) :
     simp only [div_eq_mul_inv]
     ring
   · rw [mul_left_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, mul_one]
+
+/-- The first moment of a Poisson law about `c`: `∑ j, (j - c) Po(r){j} = r - c`. -/
+theorem hasSum_sub_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) * Po(r).real {j}) (r - c) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  convert h₁.sub (h₀.mul_left c) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one]
+    ring
+  · ring
+
+/-- The second moment of a Poisson law about `c`: `∑ j, (j - c)² Po(r){j} = r + (r - c)²`. -/
+theorem hasSum_sub_sq_mul_poissonMeasure_real (r : ℝ≥0) (c : ℝ) :
+    HasSum (fun j : ℕ ↦ ((j : ℝ) - c) ^ 2 * Po(r).real {j}) (r + (r - c) ^ 2) := by
+  have h₀ := hasSum_one_poissonMeasure r
+  have h₁ := hasSum_descFactorial_poissonMeasure r 1
+  have h₂ := hasSum_descFactorial_poissonMeasure r 2
+  convert (h₂.add (h₁.mul_left (1 - 2 * c))).add (h₀.mul_left (c ^ 2)) using 1
+  · funext j
+    rw [poissonMeasure_real_singleton, Nat.descFactorial_one, Nat.cast_descFactorial_two]
+    ring
+  · ring
 
 /-- The lower integral of a nonnegative observable against a Poisson law is the weighted sum of its
 values, whenever that sum converges. -/

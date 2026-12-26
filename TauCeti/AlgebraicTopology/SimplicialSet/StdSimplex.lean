@@ -70,7 +70,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.contraction`: the homotopy from the constant map at the initial vertex of
   `Δ[n]` to its identity, which fixes the initial vertex
   (`SSet.stdSimplex.lift_const_zero_contraction_h`); for `n = 1` it is the minimum of the two
-  coordinates of `Δ[1] ⊗ Δ[1]`.
+  coordinates of `Δ[1] ⊗ Δ[1]`, and so the second coordinate where the first is `1`
+  (`SSet.stdSimplex.lift_const_one_contraction_h`).
 * `SSet.stdSimplex.objEquiv_objMk₁_zero`, `SSet.stdSimplex.objEquiv_objMk₁_last`: the extreme
   simplices `objMk₁ 0` and `objMk₁ (Fin.last _)` of `Δ[1]` are constant.
 * `SSet.stdSimplex.objEquiv_symm_notMem_boundary_iff`: a simplex of `Δ[n]` lies outside the
@@ -491,6 +492,22 @@ lemma lift_const_zero_contraction_h {Z : SSet.{u}} (n : ℕ) (f : Z ⟶ Δ[1]) :
     const_app_apply _ z i
   simp only [hc, ite_self]
   exact hc.symm
+
+/-- The contraction of `Δ[1]` is the minimum of the two coordinates, so it is the second coordinate
+where the first one is the vertex `1`. -/
+@[reassoc]
+lemma lift_const_one_contraction_h {Z : SSet.{u}} (f : Z ⟶ Δ[1]) :
+    lift (SSet.const (obj₀Equiv.symm 1)) f ≫ (contraction 1).h = f := by
+  ext ⟨⟨m⟩⟩ z i
+  -- Evaluate the pairing, keeping the contraction behind its component API.
+  refine congrArg Fin.val ((contraction_h_app_apply
+    ((SSet.const (obj₀Equiv.symm 1) : Z ⟶ Δ[1]).app _ z, f.app _ z) i).trans ?_)
+  have hc : (SSet.const (obj₀Equiv.symm 1) : Z ⟶ Δ[1]).app _ z i = 1 :=
+    const_app_apply _ z i
+  rw [hc]
+  split_ifs with h
+  · exact h.symm
+  · exact (Fin.eq_one_of_ne_zero _ h).symm
 
 /-- The `m`-simplex of `Δ[1]` taking `0` times the value `0` is constant at `1`. -/
 @[simp]

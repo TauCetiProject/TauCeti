@@ -113,7 +113,7 @@ private theorem coe_reattachmentLoopTime_zero_annulusParam {n : ℕ} {w : TopCat
     (hw : 1 / 4 ≤ ‖w.down.val‖) :
     (reattachmentLoopTime 0 (TopCat.annulusParam (1 / 4) w) : ℝ) =
       min (4 * ‖w.down.val‖ - 1) (2 - 2 * ‖w.down.val‖) := by
-  have h := TopCat.add_one_sub_mul_annulusParam (by norm_num : (1 / 4 : ℝ) ≤ 1) hw
+  have h := TopCat.add_one_sub_mul_annulusParam hw
   rw [coe_reattachmentLoopTime, Icc.coe_zero, sub_zero, one_mul]
   congr 1 <;> linarith
 

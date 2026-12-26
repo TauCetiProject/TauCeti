@@ -60,6 +60,29 @@ public section
 open Metric RCLike
 open scoped InnerProductSpace
 
+/-- Scalar Strang estimate for a squared discrete error `N`. Stability with constant `α`,
+a residual bounded by `R` per unit error, and a scaled continuity bound with approximation
+term `E` and coefficient `C` suffice even without a normed space of trial functions.
+Here `A`, `B` and `L` are the discrete, comparison and exact actions on the error. -/
+theorem TauCeti.discrete_error_sq_le_strang {α C N A B L E R : ℝ} (hα : 0 < α) (hC : 0 ≤ C)
+    (hN : 0 ≤ N) (hstab : α * N ≤ A - B) (hres : A - L ≤ R * √N)
+    (hcont : ∀ t : ℝ, 2 * t * (L - B) ≤ E + t ^ 2 * C * N) :
+    N ≤ (1 + C) / α ^ 2 * (E + R ^ 2) := by
+  let t := α / (1 + C)
+  have ht : 0 < t := by unfold t; positivity
+  have hscale : t * (1 + C) = α := div_mul_cancel₀ _ (by positivity)
+  have hR : 2 * t * (A - L) ≤ R ^ 2 + t ^ 2 * N := by
+    have hsq := two_mul_le_add_sq R (t * √N)
+    rw [mul_pow, Real.sq_sqrt hN] at hsq
+    linarith only [hsq, mul_le_mul_of_nonneg_left hres ht.le]
+  have h : t * α * N ≤ E + R ^ 2 := by
+    linarith only [hR, hcont t, mul_le_mul_of_nonneg_left hstab ht.le,
+      congrArg (fun x ↦ t * x * N) hscale]
+  calc N = (1 + C) / α ^ 2 * (t * α * N) := by
+        unfold t
+        field_simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left h (by positivity)
+
 namespace ContinuousLinearMap
 
 variable {𝕜 V W : Type*} [NontriviallyNormedField 𝕜]

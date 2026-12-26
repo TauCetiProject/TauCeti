@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -71,12 +72,20 @@ These formulas adapt the change of variables in grh-lean,
 measurable, then `(v, w) ↦ (u v + c, w + f v)` preserves the product of an additive Haar measure and
 a right-invariant measure (`TauCeti.measurePreserving_mulVec_add_prod_add`).
 
+More generally than these matrix formulas, a complex-linear map `L` of a finite-dimensional
+complex normed space multiplies every additive Haar measure by `|det L|²`
+(`MeasureTheory.Measure.addHaar_image_complexLinearMap`),
+and if `det L ≠ 0` the pushforward of the measure under `L` is `|det L|⁻²` times the measure
+(`MeasureTheory.Measure.map_complexLinearMap_addHaar_eq_smul_addHaar`).
+
 An additive Haar measure on an `n`-dimensional real normed space has the power bound
 `μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` on closed balls of every radius
 (`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`), in the form taken by the results on
-measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. In
-particular the closure of a set has additive Haar measure at most the measure of the unit ball
-times the dimension power of its diameter
+measures with a power bound on closed balls in `TauCeti.MeasureTheory.Measure.PowerBound`. For
+`r > 0` it is also stated with `r ^ n` inside `ENNReal.ofReal`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_ofReal_rpow`), the growth hypothesis of the
+estimates for standard kernels. In particular the closure of a set has additive Haar measure at
+most the measure of the unit ball times the dimension power of its diameter
 (`MeasureTheory.Measure.addHaar_closure_le_mul_ediam_pow`).
 
 In a nontrivial finite-dimensional real normed space, the additive Haar measure of the ball of
@@ -104,6 +113,34 @@ public section
 open MeasureTheory Metric Set
 open scoped ENNReal Pointwise
 
+namespace MeasureTheory.Measure
+
+section ComplexLinear
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
+  [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+
+/-- A complex-linear map `L` multiplies additive Haar measure by `|det L|²`. -/
+theorem addHaar_image_complexLinearMap (L : E →ₗ[ℂ] E) (s : Set E) :
+    μ (L '' s) = ENNReal.ofReal (Complex.normSq L.det) * μ s := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  simpa only [LinearMap.coe_restrictScalars, LinearMap.abs_det_restrictScalars_eq_normSq] using
+    addHaar_image_linearMap μ (L.restrictScalars ℝ) s
+
+/-- The pushforward of additive Haar measure under a complex-linear map `L` with nonzero determinant
+is `|det L|⁻² • μ`. -/
+theorem map_complexLinearMap_addHaar_eq_smul_addHaar {L : E →ₗ[ℂ] E} (hL : L.det ≠ 0) :
+    μ.map L = ENNReal.ofReal (Complex.normSq L.det)⁻¹ • μ := by
+  have : FiniteDimensional ℝ E := .complexToReal E
+  simpa only [LinearMap.coe_restrictScalars, abs_inv,
+    LinearMap.abs_det_restrictScalars_eq_normSq] using
+    map_linearMap_addHaar_eq_smul_addHaar μ (f := L.restrictScalars ℝ)
+      (LinearMap.det_restrictScalars_pos hL).ne'
+
+end ComplexLinear
+
+end MeasureTheory.Measure
+
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
@@ -129,15 +166,10 @@ variable {ι : Type*} [Fintype ι]
 theorem map_mulVec_addHaar_eq_smul [DecidableEq ι] {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure]
     {u : Matrix ι ι ℂ} (hu : u.det ≠ 0) :
     μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ := by
-  let f : (ι → ℂ) →ₗ[ℝ] (ι → ℂ) := u.toLin'.restrictScalars ℝ
-  have h_det : LinearMap.det f = ‖u.det‖ ^ 2 := by
-    rw [LinearMap.det_restrictScalars_eq_normSq, Matrix.toLin'_apply', Matrix.det_mulVecLin,
-      Complex.normSq_eq_norm_sq]
-  have h_mulVec : (fun x : ι → ℂ ↦ u *ᵥ x) = (f : (ι → ℂ) → (ι → ℂ)) := by
-    funext x
-    rw [LinearMap.restrictScalars_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
-  rw [h_mulVec]
-  simp [μ.map_linearMap_addHaar_eq_smul_addHaar, h_det, hu]
+  have h := μ.map_complexLinearMap_addHaar_eq_smul_addHaar (L := u.mulVecLin)
+    (by rwa [Matrix.det_mulVecLin])
+  rwa [Matrix.coe_mulVecLin, Matrix.det_mulVecLin, Complex.normSq_eq_norm_sq,
+    ENNReal.ofReal_inv_of_pos (by positivity)] at h
 
 /-- Change of variables on `ι → ℂ` for any additive Haar measure `μ`: for an invertible complex
 matrix `u` and any `g : (ι → ℂ) → ENNReal`,
@@ -324,6 +356,17 @@ theorem addHaar_closedBall_le_mul_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x
   · simp [Metric.closedBall_eq_empty.2 hr]
   rw [addHaar_closedBall μ x hr, ENNReal.coe_toNNReal measure_ball_lt_top.ne,
     NNReal.coe_natCast, ENNReal.rpow_natCast, ENNReal.ofReal_pow hr, mul_comm]
+
+/-- An additive Haar measure `μ` on a real normed space of finite dimension `n` satisfies
+`μ (closedBall x r) ≤ μ (ball 0 1) * r ^ n` for every centre `x` and every `r > 0`, with `n` as a
+real exponent and the power inside `ENNReal.ofReal`. See
+`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow` for the form with `ENNReal.ofReal r ^ n`,
+for all real `r`. -/
+theorem addHaar_closedBall_le_mul_ofReal_rpow (μ : Measure E) [μ.IsAddHaarMeasure] (x : E) (r : ℝ)
+    (hr : 0 < r) : μ (Metric.closedBall x r) ≤
+      (μ (Metric.ball 0 1)).toNNReal * ENNReal.ofReal (r ^ (Module.finrank ℝ E : ℝ)) := by
+  refine (μ.addHaar_closedBall_le_mul_rpow x r).trans_eq ?_
+  rw [ENNReal.ofReal_rpow_of_pos hr, NNReal.coe_natCast]
 
 /-- The closure of a set of diameter `d` in an `n`-dimensional real normed space has additive
 Haar measure at most `μ (ball 0 1) * d ^ n`, since it lies in a closed ball of radius `d`.

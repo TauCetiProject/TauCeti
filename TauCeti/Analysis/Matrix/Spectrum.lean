@@ -13,8 +13,10 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Eigen-coordinates and eigenvalue multisets of a Hermitian matrix
@@ -96,6 +98,7 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.ker_mulVecLin_le_iff_forall_inner_ne_zero` gives the converse as well.
 * `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
   are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
   eigenvalues;
@@ -125,6 +128,9 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.iSup_eigenvalues_eq_eigenvalues₀` and
+  `Matrix.IsHermitian.iInf_eigenvalues_eq_eigenvalues₀` — the largest and smallest matrix-indexed
+  eigenvalues are the first and last sorted eigenvalues;
 * `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
   real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
@@ -460,6 +466,32 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
 
+/-- For Hermitian matrices, the kernel of `B` lies in the kernel of `A` exactly when every
+eigenvector of `B` with eigenvalue zero is orthogonal to all eigenvectors of `A` with nonzero
+eigenvalue, for the chosen orthonormal eigenbases. -/
+theorem ker_mulVecLin_le_iff_forall_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    LinearMap.ker B.mulVecLin ≤ LinearMap.ker A.mulVecLin ↔
+      ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+        hB.eigenvalues j = 0 → hA.eigenvalues i = 0 := by
+  refine ⟨fun h i j ↦ hA.eigenvalues_eq_zero_of_inner_ne_zero hB h, fun h x hx ↦ ?_⟩
+  have hBx : toEuclideanLin B (WithLp.toLp 2 x) = 0 := by
+    rw [toLpLin_toLp, ← mulVecLin_apply, LinearMap.mem_ker.1 hx, WithLp.toLp_zero]
+  suffices hAx : toEuclideanLin A (WithLp.toLp 2 x) = 0 by
+    simpa [toLpLin_toLp] using hAx
+  have hle : Module.End.eigenspace (toEuclideanLin B) 0 ≤
+      Module.End.eigenspace (toEuclideanLin A) 0 := by
+    rw [hB.eigenvectorBasis.toBasis.eigenspace_eq_span_image hB.toEuclideanLin_eigenvectorBasis,
+      Submodule.span_le]
+    rintro _ ⟨j, hj, rfl⟩
+    refine (hA.eigenvectorBasis.toBasis.mem_eigenspace_iff_of_apply_eq_smul
+      hA.toEuclideanLin_eigenvectorBasis).2 fun i hi ↦ ?_
+    rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+      OrthonormalBasis.coe_toBasis]
+    by_contra hij
+    exact hi (by rw [h i j hij (by simpa using hj), RCLike.ofReal_zero])
+  rw [Module.End.eigenspace_zero, Module.End.eigenspace_zero] at hle
+  exact hle hBx
+
 /-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
 with nonzero overlap have equal eigenvalues. -/
 theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
@@ -690,6 +722,22 @@ theorem eigenvalues₀_equivOfCardEq_symm (hA : A.IsHermitian) (i : ι) :
       hA.eigenvalues i := by
   rw [← eigenvalues_apply_equivOfCardEq, Equiv.apply_symm_apply]
 
+/-- The largest matrix-indexed eigenvalue is the first sorted eigenvalue. -/
+theorem iSup_eigenvalues_eq_eigenvalues₀ [Nonempty ι] (hA : A.IsHermitian) :
+    ⨆ i, hA.eigenvalues i = hA.eigenvalues₀ ⟨0, Fintype.card_pos⟩ := by
+  refine le_antisymm (ciSup_le fun i ↦ hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.zero_le _))) ?_
+  rw [← hA.eigenvalues_apply_equivOfCardEq]
+  exact le_ciSup (Set.finite_range hA.eigenvalues).bddAbove _
+
+/-- The smallest matrix-indexed eigenvalue is the last sorted eigenvalue. -/
+theorem iInf_eigenvalues_eq_eigenvalues₀ [Nonempty ι] (hA : A.IsHermitian) :
+    ⨅ i, hA.eigenvalues i =
+      hA.eigenvalues₀ ⟨Fintype.card ι - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ := by
+  refine le_antisymm ?_ (le_ciInf fun i ↦
+    hA.eigenvalues₀_antitone (Fin.le_def.2 (Nat.le_sub_one_of_lt (Fin.isLt _))))
+  rw [← hA.eigenvalues_apply_equivOfCardEq]
+  exact ciInf_le (Set.finite_range hA.eigenvalues).bddBelow _
+
 /-- A product of a function over the matrix-indexed eigenvalues of a Hermitian matrix is its
 product over the sorted eigenvalues. -/
 @[to_additive /-- A sum of a function over the matrix-indexed eigenvalues of a Hermitian matrix is
@@ -720,21 +768,24 @@ theorem eq_smul_one_of_eigenvalues_eq (hA : A.IsHermitian) {c : ℝ}
     ← RCLike.real_smul_eq_coe_smul]
 
 open Polynomial in
+/-- In an orthonormal eigenvector basis of a Hermitian matrix, a polynomial in the matrix
+is diagonal with entries given by evaluating the polynomial at the eigenvalues. -/
+theorem aeval_eq_conjStarAlgAut_diagonal (hA : A.IsHermitian) (p : 𝕜[X]) :
+    aeval A p = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
+      (diagonal fun i ↦ p.eval (hA.eigenvalues i : 𝕜)) := by
+  conv_lhs => rw [hA.spectral_theorem, aeval_algHom_apply, aeval_diagonal]
+  simp only [Function.comp_apply]
+
+open Polynomial in
 /-- A Hermitian matrix is annihilated by `∏ (X - t)` over its distinct eigenvalues `t`, the
 distinct roots of its characteristic polynomial. -/
 theorem aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero (hA : A.IsHermitian) :
     aeval A (∏ t ∈ A.charpoly.roots.toFinset, (X - C t)) = 0 := by
-  set P := ∏ t ∈ A.charpoly.roots.toFinset, (X - C t) with hP
-  have hz : aeval (RCLike.ofReal ∘ hA.eigenvalues : ι → 𝕜) P = 0 := by
-    funext i
-    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hP, eval_prod]
-    refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
-    simp [hA.roots_charpoly_eq_eigenvalues]
-  have hA' : A = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
-      (diagonalAlgHom 𝕜 (RCLike.ofReal ∘ hA.eigenvalues)) := by
-    simpa only [diagonalAlgHom_apply] using hA.spectral_theorem
-  clear_value P
-  rw [hA', aeval_algHom_apply, aeval_algHom_apply, hz, map_zero, map_zero]
+  rw [hA.aeval_eq_conjStarAlgAut_diagonal, EmbeddingLike.map_eq_zero_iff, diagonal_eq_zero]
+  funext i
+  rw [eval_prod]
+  refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
+  simp [hA.roots_charpoly_eq_eigenvalues]
 
 /-- The real part of the determinant of a Hermitian matrix is the product of its eigenvalues. -/
 theorem re_det_eq_prod_eigenvalues (hA : A.IsHermitian) :

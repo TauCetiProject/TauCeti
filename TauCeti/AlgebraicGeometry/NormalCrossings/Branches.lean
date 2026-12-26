@@ -130,14 +130,11 @@ instance unramified_branchToDivisor : Unramified C.branchToDivisor where
 
 /-- `C.branchToDivisor` is surjective on underlying topological spaces. -/
 instance surjective_branchToDivisor : Surjective C.branchToDivisor := ⟨fun y ↦ by
-  have hy : C.divisor.subschemeι y ∈ C.divisor.support :=
-    C.divisor.range_subschemeι.le ⟨y, rfl⟩
-  obtain ⟨i, hi⟩ := C.mem_support_divisor.mp hy
-  obtain ⟨z, hz⟩ : C.divisor.subschemeι y ∈ Set.range (C.comp i).subschemeι := by
-    rwa [IdealSheafData.range_subschemeι]
-  refine ⟨Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z,
-    C.divisor.subschemeι.isClosedEmbedding.injective ?_⟩
-  exact (C.subschemeι_branchToDivisor_sigmaι_apply i z).trans hz⟩
+  obtain ⟨i, z, hz⟩ := IdealSheafData.exists_mem_range_inclusion_of_support_cover
+    C.divisor_le_comp (fun _ hx ↦ C.mem_support_divisor.mp hx) y
+  refine ⟨Sigma.ι (fun j : C.ι ↦ (C.comp j).subscheme) i z, ?_⟩
+  rw [← Scheme.Hom.comp_apply, sigmaι_branchToDivisor]
+  exact hz⟩
 
 /-- The branch scheme of a transverse datum is regular. -/
 theorem IsTransverse.isRegular_branches {C : X.SNCData} (hC : C.IsTransverse) :

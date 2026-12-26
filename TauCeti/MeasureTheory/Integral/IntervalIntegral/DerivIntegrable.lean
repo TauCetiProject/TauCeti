@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Chris Birkbeck
+Authors: Chris Birkbeck, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -9,15 +9,16 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
-# Integrability and integral bounds for derivatives of `C¹` and monotone functions
+# Integrability and integral bounds for derivatives on intervals
 
 The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable on `a..b`. The
 within-interval derivative is continuous on the compact interval, and it agrees with `deriv`
-on the interior, hence almost everywhere. The same argument makes every continuous function
-of the derivative integrable on `[a, b]`.
+on the interior. The two endpoints each have finite measure, so any continuous function of
+the derivative is integrable on `[a, b]` for every locally finite measure.
 
 For a function monotone on `[a, b]`, the integral of the norm of its derivative over `[a, b]` is
 at most its increment (`MonotoneOn.lintegral_enorm_deriv_le`; G. Leoni, *A First Course in
@@ -26,10 +27,21 @@ p. 42). Consequently, for a family of functions monotone on `[a, b]` with arbitr
 increments, every common lower bound of their derivatives is almost everywhere nonpositive on
 `(a, b)` (`TauCeti.ae_nonpos_of_forall_le_deriv`).
 
+For a Banach-valued Lipschitz curve differentiable off a countable set,
+`LipschitzOnWith.norm_sub_sub_setIntegral_deriv_le` bounds the error in recovering the
+increment by integrating the derivative over a measurable subset of the interval.
+The bound is the Lipschitz constant times the omitted length.
+
 ## Provenance
 
 Adapted from `ClosedPwC1Curve.deriv_intervalIntegrable_piece` in the AINTLIB
 `LeanModularForms` development's `PaperPwC1Immersion.lean`, restated for an arbitrary function.
+
+## References
+
+Sources for the reduced-action development:
+[LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions) and the
+[Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
@@ -38,30 +50,44 @@ open MeasureTheory Set
 open scoped ContDiff ENNReal
 
 /-- A continuous function of the derivative of a `C¹` curve on `[a, b]` is integrable on
-`[a, b]`. The ordinary and within-interval derivatives agree away from the endpoints. -/
+`[a, b]` for any locally finite measure. -/
 theorem ContDiffOn.integrableOn_Icc_comp_deriv {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [NormedAddCommGroup F] {f : ℝ → E} {a b : ℝ} {n : ℕ∞ω}
-    (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) {g : E → F} (hg : Continuous g) :
-    IntegrableOn (fun t ↦ g (deriv f t)) (Icc a b) := by
-  rw [IntegrableOn, ← restrict_Ioo_eq_restrict_Icc]
-  by_cases hab : a < b
-  · have hc := hg.comp_continuousOn (hf.continuousOn_derivWithin (uniqueDiffOn_Icc hab) hn)
-    refine (hc.integrableOn_Icc.mono_set Ioo_subset_Icc_self).congr_fun ?_ measurableSet_Ioo
-    intro t ht
-    simp only [Function.comp_apply, derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
-  · simp [Ioo_eq_empty hab]
+    (hf : ContDiffOn ℝ n f (Icc a b)) (hn : 1 ≤ n) {g : E → F} (hg : Continuous g)
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] :
+    IntegrableOn (fun t ↦ g (deriv f t)) (Icc a b) μ := by
+  by_cases hab : a ≤ b
+  · have hInterior : IntegrableOn (fun t ↦ g (deriv f t)) (Ioo a b) μ := by
+      by_cases hlt : a < b
+      · have hc := hg.comp_continuousOn (hf.continuousOn_derivWithin (uniqueDiffOn_Icc hlt) hn)
+        refine ((hc.integrableOn_Icc (μ := μ)).mono_set Ioo_subset_Icc_self).congr_fun
+          ?_ measurableSet_Ioo
+        intro t ht
+        simp only [Function.comp_apply, derivWithin_of_mem_nhds (Icc_mem_nhds ht.1 ht.2)]
+      · simp [Ioo_eq_empty hlt]
+    rw [← Ioo_union_both hab, ← singleton_union]
+    exact hInterior.union (IntegrableOn.union
+      (integrableOn_singleton (hx := isCompact_singleton.measure_lt_top))
+      (integrableOn_singleton (hx := isCompact_singleton.measure_lt_top)))
+  · simp [Icc_eq_empty hab]
 
-/-- The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable on `a..b`. -/
+/-- A continuous function of the derivative of a `C¹` curve on `[[a, b]]` is interval integrable
+on `a..b` for every locally finite measure. -/
+theorem ContDiffOn.intervalIntegrable_comp_deriv {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [NormedAddCommGroup F] {f : ℝ → E} {a b : ℝ} {n : ℕ∞ω}
+    (hf : ContDiffOn ℝ n f (uIcc a b)) (hn : 1 ≤ n) {g : E → F} (hg : Continuous g)
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] :
+    IntervalIntegrable (fun t ↦ g (deriv f t)) μ a b :=
+  intervalIntegrable_iff.mpr
+    ((hf.integrableOn_Icc_comp_deriv hn hg).mono_set uIoc_subset_uIcc)
+
+/-- The derivative of a function that is `C¹` on `[[a, b]]` is interval integrable on `a..b`
+for every locally finite measure. -/
 theorem ContDiffOn.intervalIntegrable_deriv {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {f : ℝ → E} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (uIcc a b)) (hn : 1 ≤ n) :
-    IntervalIntegrable (deriv f) volume a b := by
-  rcases le_total a b with hab | hba
-  · rw [uIcc_of_le hab] at hf
-    exact (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr
-      (hf.integrableOn_Icc_comp_deriv hn continuous_id)
-  · rw [uIcc_of_ge hba] at hf
-    exact ((intervalIntegrable_iff_integrableOn_Icc_of_le hba).mpr
-      (hf.integrableOn_Icc_comp_deriv hn continuous_id)).symm
+    {f : ℝ → E} {a b : ℝ} {n : ℕ∞ω} (hf : ContDiffOn ℝ n f (uIcc a b)) (hn : 1 ≤ n)
+    {μ : Measure ℝ} [IsLocallyFiniteMeasure μ] :
+    IntervalIntegrable (deriv f) μ a b :=
+  hf.intervalIntegrable_comp_deriv hn continuous_id
 
 /-- The integral of the derivative of a function monotone on `[a, b]` is at most its increment:
 `∫⁻ x in Icc a b, ‖deriv f x‖ₑ ≤ f b - f a`. For `b < a` the integral is `0`. -/
@@ -118,3 +144,34 @@ theorem ae_nonpos_of_forall_le_deriv {a b : ℝ} {J : Type*} {g : J → ℝ → 
     (hx (Ioo_subset_Icc_self hxab))
 
 end TauCeti
+
+namespace LipschitzOnWith
+
+open scoped NNReal
+
+variable {a b : ℝ} {s : Set ℝ} {K : ℝ≥0}
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {f : ℝ → E}
+
+/-- For a Lipschitz curve differentiable off a countable set, integrating its derivative
+over a measurable subset recovers the increment up to the Lipschitz cost of the omission. -/
+theorem norm_sub_sub_setIntegral_deriv_le (hf : LipschitzOnWith K f (Icc a b))
+    (hab : a ≤ b) {t : Set ℝ} (ht : t.Countable)
+    (hd : ∀ x ∈ Ioo a b \ t, DifferentiableAt ℝ f x)
+    (hs : MeasurableSet s) (hsub : s ⊆ Icc a b) :
+    ‖f b - f a - ∫ x in s, deriv f x‖ ≤ K * volume.real (Icc a b \ s) := by
+  have hbound : ∀ᵐ x ∂volume.restrict (Icc a b), ‖deriv f x‖ ≤ K := by
+    rw [← restrict_Ioo_eq_restrict_Icc]
+    exact ae_restrict_of_forall_mem measurableSet_Ioo fun x hx ↦
+      norm_deriv_le_of_lipschitzOn (Icc_mem_nhds hx.1 hx.2) hf
+  have hi := IntegrableOn.of_bound measure_Icc_lt_top
+    (stronglyMeasurable_deriv f).aestronglyMeasurable K hbound
+  have he := integral_eq_of_hasDerivAt_off_countable_of_le f (deriv f) hab ht hf.continuousOn
+    (fun x hx ↦ (hd x hx).hasDerivAt) ((intervalIntegrable_iff_integrableOn_Icc_of_le hab).mpr hi)
+  rw [intervalIntegral.integral_of_le hab, setIntegral_congr_set Ioc_ae_eq_Icc] at he
+  rw [← he, ← setIntegral_sdiff hs hi hsub]
+  exact norm_setIntegral_le_of_norm_le_const_ae
+    (measure_lt_top_mono sdiff_subset measure_Icc_lt_top)
+    (hbound.filter_mono (ae_mono (Measure.restrict_mono_set _ sdiff_subset)))
+
+end LipschitzOnWith

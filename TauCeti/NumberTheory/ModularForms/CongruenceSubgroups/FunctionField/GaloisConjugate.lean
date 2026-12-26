@@ -119,8 +119,6 @@ private theorem exists_isBigO_div_eta_zpow_smul (hf : IsWeakForm (Gamma N) k f) 
   · rw [← Real.exp_add]
     ring_nf
 
-variable [NeZero N]
-
 variable (k) in
 /-- **The modular function `f / η ^ (2 k)` of level `12 N`.** For a weak form `f` of weight `k`
 on `Γ(N)`, the quotient `f / η ^ (2 k)` has weight zero and is invariant under `Γ(12 N)`, since
@@ -152,6 +150,8 @@ private theorem unop_modularFunctionAction_divEtaZPow (hf : IsWeakForm (Gamma N)
     rw [modularFunctionAction_apply_ofQuotient, divEtaZPow_ofQuotient_mk,
       MeromorphicFunction.mul_apply_of_eq_coe (by rw [MeromorphicFunction.coe_algebraMap])
         (divEtaZPow_ofQuotient_mk _ τ), ModularForm.div_eta_smul_zpow_two_mul]
+
+variable [NeZero N]
 
 /-- The conjugate `(f / η ^ (2 k))^σ` has no pole on the upper half-plane. -/
 private theorem coeffAction_divEtaZPow_ne_infty (σ : ℂ ≃+* ℂ) (hf : IsWeakForm (Gamma N) k f)
@@ -243,10 +243,12 @@ private theorem periodic_finitePart_ofQuotient
       ((12 * N : ℕ) : ℝ) := by
   simpa using Subgroup.CompactifiedQuotient.periodic_finitePart (cuspDatumInftyGamma (12 * N)) F
 
+omit [NeZero N] in
 private theorem finitePart_divEtaZPow (hf : IsWeakForm (Gamma N) k f) (τ : ℍ) :
     (divEtaZPow k hf).finitePart (ofQuotient (Quotient.mk _ τ)) = f τ / η τ ^ (2 * k) :=
   MeromorphicFunction.finitePart_of_eq_coe (divEtaZPow_ofQuotient_mk hf τ)
 
+omit [NeZero N] in
 /-- A weak form on `Γ(N)` is the product of `η ^ (2 k)` and the pullback of `f / η ^ (2 k)`. -/
 private theorem eq_eta_zpow_mul_finitePart (hf : IsWeakForm (Gamma N) k f) :
     f = (fun τ : ℍ ↦ η τ ^ (2 * k)) *
@@ -361,12 +363,13 @@ private theorem IsWeakForm.periodic_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     Function.Periodic (f ∘ ofComplex) ((12 * N : ℕ) : ℝ) := by
   simpa [mul_comm] using hf.periodic_level.nat_mul 12
 
+omit [NeZero N] in
 /-- The cusp function of a weak form on `Γ(N)` at period `12 N` is meromorphic at `0`. -/
 private theorem IsWeakForm.meromorphicAt_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction ((12 * N : ℕ) : ℝ) f) 0 := by
-  simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (Nat.cast_pos.2 (NeZero.pos N)) hf.periodic_level hf.meromorphicAt_cuspFunction_level 12
+  simpa using hf.meromorphicAt_cuspFunction_nat_mul_level 12
 
+omit [NeZero N] in
 /-- The Laurent expansion at period `12 N` of a weak form on `Γ(N)` is its expansion at period
 `N` in the variable `q ^ 12`. -/
 private theorem IsWeakForm.laurentQExpansion_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
@@ -509,6 +512,7 @@ private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
       (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff d).2 h]
   exact Gamma_mem'.2 (by rw [map_mul, map_inv, hγ, inv_mul_cancel])
 
+omit [NeZero N] in
 /-- Transfer the translate law from period `12 N` to period `N`, replacing a lifted partner
 by any partner with the same slash action on weak forms of level `N`. -/
 private theorem laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul {g : ℍ → ℂ}

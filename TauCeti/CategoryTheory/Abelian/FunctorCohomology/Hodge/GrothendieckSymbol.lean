@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.AffineSpace
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Hodge.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.WitnessCocycle
 public import TauCeti.CategoryTheory.Subfunctor.Basic
-public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 import TauCeti.Algebra.Category.Grp.Adjunctions
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Comparison.UniversalPoints
 import TauCeti.LinearAlgebra.Alternating.IdealCongruence
@@ -79,6 +78,9 @@ transformation law of these pull-backs: they are compared with the *generalized 
   the values of the definitions above.
 * `TauCeti.CommAlgCat.HodgePair.symbolPullback_eq_comp_toExt_symbolClass`: `[f_ι / f_A]` is the
   pull-back of the symbol `symbolClass d` along `tupleMap e f`.
+* `TauCeti.CommAlgCat.HodgePair.toExt_hodgeCohomologyPullback_symbolClass`: for a map `Φ` to `𝔸^d`
+  whose restriction to Hodge pairs is `tupleMap e f`, the pull-back of `symbolClass d` along
+  `relativeFreeMap` of `Φ` is `[f_ι / f_A]`.
 * `TauCeti.CommAlgCat.HodgePair.symbolPullback_comp_exteriorAction`: if `f_A = M g_A`, then
   `a • [g_ι / g_A] = [a det M · g_ι / f_A]`, the action of `a ∈ k` being composition with
   `exteriorAction a`.
@@ -170,16 +172,10 @@ private noncomputable def symbolCochainFun (d : ℕ) (X : HodgePair.{u} k)
 noncomputable def symbolCochain (d : ℕ) :
     Witnessed.functor (symbolRel (k := k) d) d ⋙ AddCommGrpCat.free ⟶ exteriorAddCommGrp where
   app X := AddCommGrpCat.freeDesc (symbolCochainFun d X)
-  naturality X Y f := AddCommGrpCat.freeDesc_naturality
+  naturality _ _ f := AddCommGrpCat.freeDesc_naturality
     (F := Witnessed.functor (symbolRel d) d) (H := exteriorAddCommGrp) (symbolCochainFun d) f
-    fun t ↦ by
-    rw [symbolCochainFun, symbolCochainFun, exteriorAddCommGrp_map_apply,
-      ExteriorAlgebra.semilinearMap_smul, ExteriorAlgebra.semilinearMap_ιMulti]
-    refine congrArg₂ (· • ·) ((congrArg Matrix.det ?_).trans (AlgHom.map_det _ _).symm)
-      (congrArg _ (funext fun j ↦ ?_))
-    · ext i j
-      exact AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
-    · exact AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod _
+    -- `(Witnessed.functor (symbolRel d) d).map f` is `(sqZeroExt.map f).hom` on each coordinate.
+    fun _ ↦ (exteriorAddCommGrp_map_det_smul_ιMulti f _ _).symm
 
 /-- The value of `symbolCochain d` on a generator. -/
 lemma symbolCochain_app_freeMk (d : ℕ) {X : HodgePair.{u} k}
@@ -465,29 +461,6 @@ lemma mem_preimage_tupleMap_of_isUnit (g : Fin d → TrivSqZeroExt c.baseAlg (c.
         rw [tupleMap_app_apply]
         exact (isUnit_iff_isUnit_fst.2 hi).map (sqZeroExt.map (e.homEquiv.symm x)).hom)))
 
-/-- On points without witnesses, `fracToSymbol` is `tupleMap e g`: the map of relative free
-functors induced by `tupleMap e g`, followed by `Witnessed.fromRelative`, agrees with
-`fracToSymbol` in degree `0`. -/
-private lemma π_comp_relativeFreeMap_tupleMap_comp_fromRelative
-    (f g : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
-    {U : Subfunctor R}
-    (hg : U ≤ ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e g))
-    {M : Matrix (Fin d) (Fin d) c.baseAlg} (hM : (fun i ↦ (f i).fst) = M *ᵥ fun i ↦ (g i).fst) :
-    cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫
-        U.relativeFreeMap ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) (tupleMap e g)
-          hg ≫ (𝟭 _).map (Witnessed.fromRelative (exists_symbolRel d)) =
-      Functor.whiskerRight (Witnessed.functorZeroIso (fracRel e f)).inv AddCommGrpCat.free ≫
-        Functor.whiskerRight (fracToSymbol e f g hM 0) AddCommGrpCat.free ≫
-          (𝟭 _).map (cokernel.π (Witnessed.boundary (symbolRel (k := k) d) 0)) := by
-  simp only [Functor.id_map, Subfunctor.π_comp_relativeFreeMap_assoc,
-    Witnessed.cokernel_π_fromRelative, ← Functor.whiskerRight_comp_assoc]
-  refine congrArg (Functor.whiskerRight · AddCommGrpCat.free ≫ _)
-    (NatTrans.ext (funext fun D ↦ ConcreteCategory.hom_ext _ _ fun x ↦ ?_))
-  rw [NatTrans.comp_app, NatTrans.comp_app, types_comp_apply, types_comp_apply, fracToSymbol]
-  exact Subtype.ext (Prod.ext (by
-    rw [Functor.witnessedComparison_app_val_fst, Witnessed.functorZeroIso_inv_app_fst,
-      Witnessed.functorZeroIso_inv_app_fst]) (funext fun i ↦ i.elim0))
-
 /-- On `d`-witnessed points, `fracToSymbol` pulls the symbol cochain followed by the action of
 `a ∈ k` back to the fraction cochain of `a det M · g_ι`, since
 `det(l · σ(M)) = det l · σ(det M)`. -/
@@ -634,6 +607,35 @@ lemma symbolPullback_eq_comp_toExt_symbolClass
   rw [toExt_symbolClass, ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀,
     Category.assoc, Iso.inv_hom_id, Category.comp_id, symbolPullback_def]
 
+/-- Pulling Grothendieck's symbol back along `relativeFreeMap` of a map `Φ` whose restriction to
+Hodge pairs is `tupleMap e f` is `symbolPullback e f`, up to `whiskerLeftCokernelFreeIso`. -/
+lemma toExt_hodgeCohomologyPullback_symbolClass {S : _root_.CommAlgCat.{u} k ⥤ Type u}
+    {c : HodgePair.{u} k} (e : (sqZeroExt ⋙ S).CorepresentableBy c)
+    (Φ : S ⟶ opOp _ ⋙ affineSpaceFunctor k (Fin d))
+    (f : Fin d → TrivSqZeroExt c.baseAlg (c.Index → c.baseAlg))
+    (hΦ : Functor.whiskerLeft sqZeroExt Φ = tupleMap e f) {V : Subfunctor S}
+    (hV : V ≤ (unimodular.{u, 0, u} k (Fin d)).preimage Φ)
+    (hf : V.whiskerLeft sqZeroExt ≤
+      ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt).preimage (tupleMap e f)) :
+    ExtWithAction.toExt _ (NatTrans.hodgeCohomologyPullback
+        (V.relativeFreeMap (unimodular.{u, 0, u} k (Fin d)) Φ hV) d (symbolClass.{t} d)) =
+      (Ext.mk₀ (V.whiskerLeftCokernelFreeIso sqZeroExt).hom).comp (symbolPullback e f hf)
+        (zero_add d) := by
+  have hw :=
+    Subfunctor.whiskerLeft_relativeFreeMap_comp_whiskerLeftCokernelFreeIso_hom sqZeroExt V _ Φ hV
+  rw [← Iso.eq_comp_inv] at hw
+  have key : ∀ (ψ : sqZeroExt ⋙ S ⟶ sqZeroExt ⋙ opOp _ ⋙ affineSpaceFunctor k (Fin d))
+      (_ : ψ = tupleMap e f) h₁ h₂,
+      (V.whiskerLeft sqZeroExt).relativeFreeMap
+          ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) ψ h₁ =
+        (V.whiskerLeft sqZeroExt).relativeFreeMap
+          ((unimodular.{u, 0, u} k (Fin d)).whiskerLeft sqZeroExt) (tupleMap e f) h₂ := by
+    rintro _ rfl _ _
+    -- the same map of pairs, with two proofs of the same inequality
+    rfl
+  rw [NatTrans.toExt_hodgeCohomologyPullback, symbolPullback_eq_comp_toExt_symbolClass,
+    ← Ext.comp_assoc_of_second_deg_zero, Ext.mk₀_comp_mk₀, hw, key _ hΦ, Category.assoc]
+
 /-- Let `f` and `g` be `d`-tuples in `A ⊕ A^ι`, unimodular on `U`, whose components in `A`
 satisfy `f_A = M g_A` for a matrix `M` over `A`. Then `a • [g_ι / g_A] = [a det M · g_ι / f_A]` for
 every `a ∈ k`. -/
@@ -657,7 +659,10 @@ lemma symbolPullback_comp_exteriorAction
       (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) σ
   have h := Witnessed.map_cocycleClass (exists_symbolRel d) (exists_fracRel e f hf) (𝟭 _)
     (exteriorAction a).asHom (fun m ↦ Functor.whiskerRight (fracToSymbol e f g hM m)
-      AddCommGrpCat.free) (π_comp_relativeFreeMap_tupleMap_comp_fromRelative e f g hg hM)
+      AddCommGrpCat.free)
+    (Functor.cokernel_π_relativeFreeMap_comp_fromRelative (symbolRel d) (fracRel e f)
+      (tupleMap e g) (vecMulWitness e M) (tupleMap_vecMulWitness_mem_symbolRel e f g hM) hg
+      (exists_symbolRel d))
     hre (symbolCocycle d)
   rw [Ext.id_mapExactFunctor] at h
   rw [symbolPullback, Ext.comp_assoc_of_third_deg_zero]

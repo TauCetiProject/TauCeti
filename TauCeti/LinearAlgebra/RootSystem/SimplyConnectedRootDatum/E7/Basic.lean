@@ -98,6 +98,11 @@ namespace DynkinType
       ![2, 2, 3, 4, 3, 2, 1]]]
     ⟨(i : ℕ) / 9, by omega⟩ ⟨(i : ℕ) % 9, by omega⟩
 
+/-- Every positive `E7` coroot has nonnegative simple-coroot coordinates. -/
+theorem e7PositiveCoroot_nonneg (i : Fin 63) (j : Fin 7) :
+    0 ≤ e7PositiveCoroot i j := by
+  fin_cases i <;> fin_cases j <;> decide
+
 private def e7PositiveCorootEmbedding : Fin 63 ↪ (Fin 7 → ℤ) where
   toFun := e7PositiveCoroot
   inj' := by decide
@@ -189,9 +194,9 @@ lemma e7SimpleIndex_injective : Function.Injective e7SimpleIndex :=
   rw [e7Root_apply, coroot_e7SimpleIndex, Matrix.single_one_vecMul]
   rfl
 
-/-- Every positive `E7` coroot has nonnegative simple-coroot coordinates. -/
+/-- Every positive entry of the `E7` coroot table has nonnegative simple-coroot coordinates. -/
 theorem e7Coroot_nonneg (i : Fin 63) (j : Fin 7) : 0 ≤ e7Coroot (Fin.castAdd 63 i) j := by
-  fin_cases i <;> fin_cases j <;> decide
+  simpa [e7Coroot_apply] using e7PositiveCoroot_nonneg i j
 
 /-- The last positive entry of the coroot table has the Bourbaki marks `(2, 2, 3, 4, 3, 2, 1)`. -/
 @[simp, grind =] theorem e7Coroot_apply_62 : e7Coroot 62 = ![2, 2, 3, 4, 3, 2, 1] := by decide

@@ -38,6 +38,9 @@ of the twisting sheaves.
 
 * `CategoryTheory.CommMon.relativeProjTwistingSheafMul_relativeProjToTwistingSheaf_app`: the
   components are compatible with the multiplications of `A` and of the twisting sheaves.
+* `CategoryTheory.CommMon.bijective_relativeProjToTwistingSheaf_app_iff`: over an affine open `U`
+  of `X`, whether `Aⱼ ⟶ p_* 𝒪(n)` is bijective can be tested on the chart
+  `Proj (⨁ n, Γ(Aₙ, U))`.
 
 ## References
 
@@ -240,6 +243,32 @@ theorem _root_.CategoryTheory.CommMon.π_app_relativeProjToTwistingSheaf_app
         ⟨DirectSum.of _ j a, A.of_mem_gradedSectionsGrading j a⟩ :=
   (congrArg (chartAddEquiv A n U) (presheafHom_app_affine A h U a)).trans
     (chartAddEquiv_affineHom A h U a)
+
+/-- **The graded map over an affine open `U` of `X`**: `Aⱼ ⟶ p_* 𝒪(n)` is bijective on sections over
+`U` exactly when, on the chart `Proj (⨁ n, Γ(Aₙ, U))`, the map `r ↦ r / 1` from the homogeneous
+elements of degree `j` to the global sections of the twisting sheaf is bijective. -/
+theorem _root_.CategoryTheory.CommMon.bijective_relativeProjToTwistingSheaf_app_iff
+    (U : X.AffineZariskiSite) :
+    Function.Bijective ((A.relativeProjToTwistingSheaf h).app U.toOpens) ↔
+      Function.Bijective (Proj.toTwistingSheaf (A.gradedSectionsGrading U.toOpens) h ⊤) := by
+  -- the homogeneous elements of degree `j` are the range of `DirectSum.lof`, and `ofGrade` is
+  -- `DirectSum.lof` with values in its range
+  have hof : Function.Bijective (ofGrade A (j := j) U.toOpens) :=
+    ((LinearEquiv.ofInjective (DirectSum.lof Γ(X, U.toOpens) ℕ (fun n ↦ Γ(A.X n, U.toOpens)) j)
+      (DirectSum.of_injective j)).trans
+        (LinearEquiv.ofEq _ _ (DirectSum.summand_def ..).symm)).bijective
+  -- the chart `A.relativeProjCover.f U` is `colimit.ι _ U` by definition
+  have htop : chartPreimage A U = ⊤ :=
+    (congrArg (colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ ·)
+      (A.relativeProjToBase_preimage U)).trans
+        (Scheme.Hom.preimage_opensRange (A.relativeProjCover.f U))
+  rw [← htop]
+  refine (Function.Bijective.of_comp_iff' (chartAddEquiv A n U).bijective _).symm.trans
+    (Iff.trans ?_ (Function.Bijective.of_comp_iff _ hof))
+  exact iff_of_eq (congrArg _
+    (funext fun a ↦ (chartAddEquiv_apply A U _).trans
+      ((CommMon.π_app_relativeProjToTwistingSheaf_app A h U a).trans
+        (congrArg _ (Subtype.ext (coe_ofGrade A U.toOpens a).symm)))))
 
 end Hom
 

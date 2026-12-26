@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.CohenMacaulay.Basic
-public import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.Algebra.Module.SpanRank
 import TauCeti.Data.List.Finite
 import TauCeti.RingTheory.CohenMacaulay.Height
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
 import TauCeti.RingTheory.Regular.RegularSequence
+import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
 # Regular local rings are Cohen–Macaulay
