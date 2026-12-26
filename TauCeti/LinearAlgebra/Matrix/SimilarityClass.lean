@@ -439,6 +439,17 @@ theorem ofEnd_toLin'_fromBlocks {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq 
       funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd y)
     ext <;> simp [Matrix.fromBlocks_mulVec, Module.End.blockTriangular_apply, h₁, h₂]
 
+/-- A block lower triangular matrix has the class of the block upper triangular map with
+the two coordinate blocks exchanged. -/
+theorem ofEnd_toLin'_fromBlocks_zero₁₂ {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
+    [Fintype n₂] [DecidableEq n₂] (A : Matrix n₁ n₁ k) (M : Matrix n₂ n₁ k)
+    (C : Matrix n₂ n₂ k) :
+    ofEnd (Matrix.toLin' (Matrix.fromBlocks A 0 M C)) =
+      ofEnd (Module.End.blockTriangular (Matrix.toLin' C) (Matrix.toLin' A) (Matrix.toLin' M)) := by
+  rw [← ofEnd_toLin'_submatrix (Equiv.sumComm n₂ n₁)]
+  change ofEnd (Matrix.toLin' ((Matrix.fromBlocks A 0 M C).submatrix Sum.swap Sum.swap)) = _
+  rw [Matrix.fromBlocks_submatrix_sum_swap_sum_swap, ofEnd_toLin'_fromBlocks]
+
 /-- Elements of `GL n k` whose matrices have the same similarity class are conjugate. -/
 theorem isConj_of_ofEnd_toLin'_eq {n : Type*} [Fintype n] [DecidableEq n] {g h : GL n k}
     (hgh : ofEnd (Matrix.toLin' (g : Matrix n n k)) = ofEnd (Matrix.toLin' (h : Matrix n n k))) :
