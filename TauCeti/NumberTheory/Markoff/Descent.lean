@@ -129,10 +129,9 @@ assume `0 < a`: then `c ≥ a` is positive, and the equation makes `3abc`, hence
 theorem three_mul_mul_sub_lt_of_markoff (h : a ^ 2 + b ^ 2 + c ^ 2 = 3 * a * b * c)
     (ha : 0 < a) (hac : a ≤ c) (hbc : b ≤ c) (hne : ¬(a = 1 ∧ b = 1 ∧ c = 1)) :
     3 * a * b - c < c := by
-  have hb : 0 < b := by
-    by_contra! hb
-    have := mul_nonneg (mul_pos ha (ha.trans_le hac)).le (neg_nonneg.2 hb)
-    nlinarith [sq_nonneg b, sq_nonneg c]
+  have hc := ha.trans_le hac
+  have hb : 0 < b := pos_of_mul_pos_right
+    (hc.trans (sub_pos.1 (three_mul_mul_sub_pos_of_markoff h hc))) (by positivity : 0 ≤ 3 * a)
   wlog hab : a ≤ b generalizing a b
   · have := this (b := a) (a := b) (by linear_combination h) hb hbc hac (by tauto) ha (by omega)
     linarith
