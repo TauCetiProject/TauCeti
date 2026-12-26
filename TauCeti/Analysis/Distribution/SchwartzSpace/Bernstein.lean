@@ -19,7 +19,8 @@ import TauCeti.MeasureTheory.Function.Lp.Dilation
 Let `E` be a finite-dimensional real inner product space, and let `f` be a Schwartz function on
 `E` whose Fourier transform vanishes outside the annulus `R ≤ ‖ξ‖ ≤ θ R`, for some `R > 0`. The
 **reverse Bernstein inequality** says that the derivatives of `f` control `f` itself: for
-`1 ≤ p ≤ ∞` and every order `k` there is `C`, depending on `θ` but not on `R` or `f`, with
+`1 ≤ p ≤ ∞` and every order `k` there is `C`, depending on `E`, `p`, `k` and `θ`
+but not on `R`, on `f` or on the complex Banach space in which `f` takes its values, with
 
 `‖f‖_p ≤ C R ^ (-k) ‖Dᵏ f‖_p`
 
@@ -61,8 +62,8 @@ namespace SchwartzMap
 open MeasureTheory Module LineDeriv
 open scoped ENNReal NNReal FourierTransform Pointwise
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- On the annulus `1 ≤ ‖ξ‖ ≤ θ` there are Schwartz symbols `σᵢ` inverting the partial derivatives
@@ -97,12 +98,13 @@ multipliers with Schwartz symbols applied to its partial derivatives: on the ann
 symbols of `OrthonormalBasis.exists_sum_mul_eq_one_of_one_le_norm_of_norm_le` invert the partial
 derivatives. -/
 private theorem exists_eq_sum_fourierMultiplierCLM_lineDerivOp (θ : ℝ) :
-    ∃ σ : Fin (finrank ℝ E) → 𝓢(E, ℂ), ∀ f : 𝓢(E, F),
+    ∃ σ : Fin (finrank ℝ E) → 𝓢(E, ℂ),
+      ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (f : 𝓢(E, F)),
       Function.support ⇑(𝓕 f : 𝓢(E, F)) ⊆ {ξ | 1 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ θ} →
         f = ∑ i, fourierMultiplierCLM F (σ i) (∂_{stdOrthonormalBasis ℝ E i} f) := by
   let b := stdOrthonormalBasis ℝ E
   obtain ⟨σ, hσ⟩ := b.exists_sum_mul_eq_one_of_one_le_norm_of_norm_le θ
-  refine ⟨σ, fun f hf => ?_⟩
+  refine ⟨σ, fun {F} _ _ _ f hf => ?_⟩
   have hv (v : E) : (inner ℝ · v : E → ℝ).HasTemperateGrowth := by fun_prop
   have key : 𝓕 f = 𝓕 (∑ i, fourierMultiplierCLM F (σ i) (∂_{b i} f)) := by
     rw [FourierTransform.fourier_sum]
@@ -122,16 +124,17 @@ private theorem exists_eq_sum_fourierMultiplierCLM_lineDerivOp (θ : ℝ) :
 
 /-- The reverse Bernstein inequality for the first partial derivatives, at frequency scale `1`. -/
 private theorem exists_eLpNorm_le_sum_eLpNorm_lineDerivOp (θ : ℝ) {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    ∃ C : ℝ≥0, ∀ f : 𝓢(E, F),
+    ∃ C : ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (f : 𝓢(E, F)),
       Function.support ⇑(𝓕 f : 𝓢(E, F)) ⊆ {ξ | 1 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ θ} →
         eLpNorm f p ≤ C * ∑ i, eLpNorm ⇑(∂_{stdOrthonormalBasis ℝ E i} f : 𝓢(E, F)) p := by
-  obtain ⟨σ, hσ⟩ := exists_eq_sum_fourierMultiplierCLM_lineDerivOp (E := E) (F := F) θ
+  obtain ⟨σ, hσ⟩ := exists_eq_sum_fourierMultiplierCLM_lineDerivOp (E := E) θ
   -- Each multiplier is bounded on `Lᵖ` by the `L¹` norm of its Schwartz kernel `𝓕⁻ σᵢ`.
   have hfin (i : Fin (finrank ℝ E)) : eLpNorm (𝓕⁻ (σ i : E → ℂ)) 1 ≠ ∞ := by
     rw [← fourierInv_coe]
     exact ((𝓕⁻ (σ i) : 𝓢(E, ℂ)).memLp 1 one_ne_zero).eLpNorm_ne_top
   let C (i : Fin (finrank ℝ E)) : ℝ≥0 := (eLpNorm (𝓕⁻ (σ i : E → ℂ)) 1).toNNReal
-  refine ⟨∑ i, C i, fun f hf => ?_⟩
+  refine ⟨∑ i, C i, fun {F} _ _ _ f hf => ?_⟩
   set b := stdOrthonormalBasis ℝ E
   have h (i : Fin (finrank ℝ E)) :
       eLpNorm ⇑(fourierMultiplierCLM F (σ i) (∂_{b i} f)) p ≤
@@ -161,19 +164,20 @@ private theorem exists_eLpNorm_le_sum_eLpNorm_lineDerivOp (θ : ℝ) {p : ℝ≥
 frequency scale `1`. -/
 private theorem exists_eLpNorm_le_sum_eLpNorm_iteratedLineDerivOp (θ : ℝ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (k : ℕ) :
-    ∃ C : ℝ≥0, ∀ f : 𝓢(E, F),
+    ∃ C : ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (f : 𝓢(E, F)),
       Function.support ⇑(𝓕 f : 𝓢(E, F)) ⊆ {ξ | 1 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ θ} →
         eLpNorm f p ≤ C * ∑ r : Fin k → Fin (finrank ℝ E),
           eLpNorm ⇑(∂^{fun j => stdOrthonormalBasis ℝ E (r j)} f : 𝓢(E, F)) p := by
   set b := stdOrthonormalBasis ℝ E
   induction k with
   | zero =>
-    refine ⟨1, fun f _ => ?_⟩
+    refine ⟨1, fun {F} _ _ _ f _ => ?_⟩
     simp [iteratedLineDerivOp_fin_zero]
   | succ k ih =>
-    obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_le_sum_eLpNorm_lineDerivOp (E := E) (F := F) θ hp
+    obtain ⟨C₁, hC₁⟩ := exists_eLpNorm_le_sum_eLpNorm_lineDerivOp (E := E) θ hp
     obtain ⟨C, hC⟩ := ih
-    refine ⟨C * C₁, fun f hf => ?_⟩
+    refine ⟨C * C₁, fun {F} _ _ _ f hf => ?_⟩
     -- Reindex the pairs `(i, r)` as the tuples `Fin.cons i r`.
     have hre : ∑ r : Fin k → Fin (finrank ℝ E), ∑ i,
           eLpNorm ⇑(∂_{b i} (∂^{fun j => b (r j)} f) : 𝓢(E, F)) p =
@@ -198,11 +202,12 @@ private theorem exists_eLpNorm_le_sum_eLpNorm_iteratedLineDerivOp (θ : ℝ) {p 
 /-- The reverse Bernstein inequality for the iterated derivative, at frequency scale `1`. -/
 private theorem exists_eLpNorm_le_eLpNorm_iteratedFDeriv_of_one_le_norm (θ : ℝ) {p : ℝ≥0∞}
     (hp : 1 ≤ p) (k : ℕ) :
-    ∃ C : ℝ≥0, ∀ f : 𝓢(E, F),
+    ∃ C : ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      (f : 𝓢(E, F)),
       Function.support ⇑(𝓕 f : 𝓢(E, F)) ⊆ {ξ | 1 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ θ} →
         eLpNorm f p ≤ C * eLpNorm (iteratedFDeriv ℝ k f) p := by
-  obtain ⟨C, hC⟩ := exists_eLpNorm_le_sum_eLpNorm_iteratedLineDerivOp (E := E) (F := F) θ hp k
-  refine ⟨C * Fintype.card (Fin k → Fin (finrank ℝ E)), fun f hf => ?_⟩
+  obtain ⟨C, hC⟩ := exists_eLpNorm_le_sum_eLpNorm_iteratedLineDerivOp (E := E) θ hp k
+  refine ⟨C * Fintype.card (Fin k → Fin (finrank ℝ E)), fun {F} _ _ _ f hf => ?_⟩
   set b := stdOrthonormalBasis ℝ E
   -- Each partial derivative along basis vectors is bounded by the full derivative.
   have h (r : Fin k → Fin (finrank ℝ E)) :
@@ -223,16 +228,19 @@ private theorem exists_eLpNorm_le_eLpNorm_iteratedFDeriv_of_one_le_norm (θ : �
         ring
 
 /-- **The reverse Bernstein inequality.** For `1 ≤ p ≤ ∞`, `k : ℕ` and `θ : ℝ` there is `C` such
-that every Schwartz function `f` whose Fourier transform vanishes outside the annulus
-`R ≤ ‖ξ‖ ≤ θ R`, for some `R > 0`, satisfies `‖f‖_p ≤ C R ^ (-k) ‖Dᵏ f‖_p`. -/
+that every Schwartz function `f` on `E`, with values in any complex Banach space `F`, whose Fourier
+transform vanishes outside the annulus `R ≤ ‖ξ‖ ≤ θ R`, for some `R > 0`, satisfies
+`‖f‖_p ≤ C R ^ (-k) ‖Dᵏ f‖_p`. The constant depends only on `E`, `p`, `k` and `θ`; the space `F`
+ranges over one universe. -/
 theorem exists_eLpNorm_le_eLpNorm_iteratedFDeriv_of_support_fourier_subset (k : ℕ) (θ : ℝ)
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
-    ∃ C : ℝ≥0, ∀ {R : ℝ}, 0 < R → ∀ f : 𝓢(E, F),
+    ∃ C : ℝ≥0, ∀ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+      {R : ℝ}, 0 < R → ∀ f : 𝓢(E, F),
       Function.support ⇑(𝓕 f : 𝓢(E, F)) ⊆ {ξ | R ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ θ * R} →
         eLpNorm f p ≤ C * ENNReal.ofReal (R⁻¹ ^ k) * eLpNorm (iteratedFDeriv ℝ k f) p := by
   obtain ⟨C, hC⟩ :=
-    exists_eLpNorm_le_eLpNorm_iteratedFDeriv_of_one_le_norm (E := E) (F := F) θ hp k
-  refine ⟨C, fun {R} hR f hf => ?_⟩
+    exists_eLpNorm_le_eLpNorm_iteratedFDeriv_of_one_le_norm (E := E) θ hp k
+  refine ⟨C, fun {F} _ _ _ {R} hR f hf => ?_⟩
   -- The dilation `g = f (R⁻¹ • ·)` has its frequencies in the annulus `1 ≤ ‖ξ‖ ≤ θ`.
   let g : 𝓢(E, F) := compCLMOfContinuousLinearEquiv ℝ
     (LinearEquiv.smulOfNeZero ℝ E R⁻¹ (inv_ne_zero hR.ne')).toContinuousLinearEquiv f

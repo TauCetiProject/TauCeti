@@ -45,6 +45,8 @@ to `(R, N)`, and so carries `I'` into the kernel of `ψ`.
 ## Main statements
 
 * `TauCeti.PrelogPushout.exactificationMap_surjective`: `A' → R` is surjective if `π` is.
+* `TauCeti.PrelogPushout.comp_exactificationMap`: `A' → R` is compatible with ring homomorphisms out
+  of `R`.
 * `TauCeti.PrelogPushout.map_ker_le_ker_exactificationMap`: `(A, ker π, M) → (A', I', M')`
   respects the ideals.
 * `TauCeti.DeltaLogStructure.exactificationLift_comp_toExtension`,
@@ -94,6 +96,13 @@ theorem exactificationMap_of (x : h.exactification) :
 theorem exactificationMap_comp_algebraMap :
     (exactificationMap h π hβ).comp (algebraMap A _) = π :=
   lift_comp_algebraMap _ _ _
+
+/-- For a ring homomorphism `ρ : R → S`, the composite of the map `A' → R` of the exactification
+with `ρ` is the map `A' → S` for `ρ ∘ π` and `ρ ∘ β`. -/
+theorem comp_exactificationMap {S : Type*} [CommSemiring S] (ρ : R →+* S) :
+    ρ.comp (exactificationMap h π hβ) =
+      exactificationMap h (ρ.comp π) (β := (ρ : R →* S).comp β) fun m => by simp [hβ] := by
+  simp only [exactificationMap, comp_lift, MonoidHom.comp_assoc]
 
 /-- The map `A' → R` of the exactification is surjective when `π` is. -/
 theorem exactificationMap_surjective (hπ : Function.Surjective π) :

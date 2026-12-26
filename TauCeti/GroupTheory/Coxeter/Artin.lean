@@ -204,6 +204,18 @@ theorem ArtinGroup.isLiftable_iff {H : Type*} [Monoid H] (f : B → H) :
       ((CoxeterSystem.braidWord M i' i).map f).prod :=
   (Iff.rfl)
 
+/-- Reversing both words of a braid relation preserves equality of their products. -/
+theorem ArtinGroup.IsLiftable.prod_map_reverse_braidWord {H : Type*} [Monoid H] {f : B → H}
+    (hf : ArtinGroup.IsLiftable M f) (i j : B) :
+    ((CoxeterSystem.braidWord M i j).reverse.map f).prod =
+      ((CoxeterSystem.braidWord M j i).reverse.map f).prod := by
+  have h := (ArtinGroup.isLiftable_iff M f).mp hf i j
+  rw [CoxeterSystem.braidWord, CoxeterSystem.braidWord, M.symmetric j i] at h ⊢
+  rw [reverse_alternatingWord, reverse_alternatingWord]
+  split_ifs
+  · exact h.symm
+  · exact h
+
 /-- Two homomorphisms from an Artin–Tits group are equal if they agree on every standard
 generator. -/
 @[ext]
