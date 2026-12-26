@@ -132,10 +132,11 @@ theorem mem_convexHull_range_comp_perm_iff_majorizes {R : Type*} [Field R] [Line
     (fun _ hz _ _ _ ↦ robinHood_mem_convexHull_range_comp_perm hz)
     (subset_convexHull R _ ⟨1, rfl⟩)
 
-/-- **The Hardy–Littlewood–Pólya theorem.** A real vector `x` is majorized by `y` exactly when
+/-- **The Hardy–Littlewood–Pólya theorem.** A vector `x` is majorized by `y` exactly when
 `x = D *ᵥ y` for a doubly stochastic matrix `D`. -/
-theorem majorizes_iff_exists_doublyStochastic [DecidableEq ι] (x y : ι → ℝ) :
-    Majorizes x y ↔ ∃ D ∈ doublyStochastic ℝ ι, x = D *ᵥ y := by
+theorem majorizes_iff_exists_doublyStochastic {R : Type*} [Field R] [LinearOrder R]
+    [IsStrictOrderedRing R] [DecidableEq ι] (x y : ι → R) :
+    Majorizes x y ↔ ∃ D ∈ doublyStochastic R ι, x = D *ᵥ y := by
   rw [← mem_convexHull_range_comp_perm_iff_majorizes, ← image_mulVec_doublyStochastic]
   simp only [Set.mem_image, SetLike.mem_coe, eq_comm]
 

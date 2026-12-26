@@ -39,7 +39,7 @@ convex in `c` and the right side is affine, so the points where it holds form a 
 the estimate passes to the convex hull. The estimate is the convexity input to Davis's lower
 bound on the change of the eigenvalues of a symmetric operator.
 
-For real `w` listed in decreasing order, Rado's theorem identifies the convex hull with the
+For antitone `w` over a linearly ordered field, Rado's theorem identifies the convex hull with the
 tuples majorized by `w`: those whose decreasing rearrangement has prefix sums at most those of `w`
 and whose total sum is that of `w`. One direction is the rearrangement inequality. For the other,
 the convex hull is closed under Robin Hood transfers, each being a convex combination of a point
@@ -276,24 +276,26 @@ theorem prefixSum_le_of_mem_convexHull_range_comp_perm [Semiring R] [LinearOrder
           gcongr
       _ = prefixSum k w := by rw [← add_mul, hab, one_mul]
 
+variable [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+
 /-- **Rado's theorem** for antitone tuples. For antitone `w` and `x`, the tuple `x` lies in the
 convex hull of the permutation orbit of `w` exactly when `x` is majorized by `w`: every prefix
 sum of `x` is at most the corresponding prefix sum of `w`, and the total sums agree. -/
-theorem mem_convexHull_range_comp_perm_iff_of_antitone {w x : Fin n → ℝ} (hw : Antitone w)
+theorem mem_convexHull_range_comp_perm_iff_of_antitone {w x : Fin n → R} (hw : Antitone w)
     (hx : Antitone x) :
-    x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦ w ∘ σ) ↔
+    x ∈ convexHull R (Set.range fun σ : Equiv.Perm (Fin n) ↦ w ∘ σ) ↔
       (∀ k, prefixSum k x ≤ prefixSum k w) ∧ ∑ i, x i = ∑ i, w i := by
   refine ⟨fun h ↦ ⟨prefixSum_le_of_mem_convexHull_range_comp_perm hw h,
     sum_eq_of_mem_convexHull_range_comp_perm h⟩, fun ⟨hle, hsum⟩ ↦ ?_⟩
   exact mem_of_prefixSum_le_of_sum_eq
     (fun _ hy _ _ _ ↦ robinHood_mem_convexHull_range_comp_perm hy)
-    (subset_convexHull ℝ _ ⟨1, rfl⟩) hx hle hsum
+    (subset_convexHull R _ ⟨1, rfl⟩) hx hle hsum
 
 /-- **Rado's theorem.** For antitone `w`, a tuple `x` lies in the convex hull of the permutation
 orbit of `w` exactly when `x` is majorized by `w`: the prefix sums of the decreasing
 rearrangement of `x` are at most those of `w`, and the total sums agree. -/
-theorem mem_convexHull_range_comp_perm_iff {w x : Fin n → ℝ} (hw : Antitone w) :
-    x ∈ convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin n) ↦ w ∘ σ) ↔
+theorem mem_convexHull_range_comp_perm_iff {w x : Fin n → R} (hw : Antitone w) :
+    x ∈ convexHull R (Set.range fun σ : Equiv.Perm (Fin n) ↦ w ∘ σ) ↔
       (∀ k, prefixSum k (x ∘ Tuple.sortDesc x) ≤ prefixSum k w) ∧ ∑ i, x i = ∑ i, w i := by
   rw [← (Tuple.sortDesc x).comp_perm_mem_convexHull_range_comp_perm_iff,
     mem_convexHull_range_comp_perm_iff_of_antitone hw (Tuple.antitone_sortDesc x)]
