@@ -232,9 +232,7 @@ theorem hasSum_legP_mul_pow_of_abs_le_one {x : ℝ} (hx₀ : -1 ≤ x) (hx₁ : 
     (hh : |h| < 1) :
     HasSum (fun n : ℕ ↦ ((shiftedLegendre n).map (Int.castRingHom ℝ)).eval ((1 - x) / 2) * h ^ n)
       ((1 - 2 * x * h + h ^ 2) ^ (-1 / 2 : ℝ)) := by
-  have hpos : 0 ≤ 1 - 2 * x * h + h ^ 2 := by nlinarith [sq_nonneg (h - x)]
-  rw [← Complex.hasSum_ofReal, Complex.ofReal_cpow hpos]
-  push_cast
-  exact Complex.hasSum_legP_mul_pow_of_abs_le_one hx₀ hx₁ (by rwa [Complex.norm_real])
+  simpa only [TauCeti.eval_gegenbauer_one_div_two, ← neg_div] using
+    hasSum_gegenbauer (1 / 2) (abs_le.mpr ⟨hx₀, hx₁⟩) hh
 
 end Real
