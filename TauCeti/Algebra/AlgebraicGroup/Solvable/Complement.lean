@@ -30,6 +30,7 @@ import TauCeti.Algebra.AlgebraicGroup.Torus.AlgebraicallyClosed
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Diagonalizable
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Morphism
+import TauCeti.Algebra.Bialgebra.Primitive
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Noetherian
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
 import TauCeti.RingTheory.TensorProduct.Reduced
