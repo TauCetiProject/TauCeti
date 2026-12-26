@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import Mathlib.RingTheory.Flat.Basic
+import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.RingTheory.Flat.TensorProduct
 
 /-!
@@ -70,17 +71,17 @@ noncomputable def ofIdealOfPointsSubgroup (I : Ideal H)
     have hh : h ∈ S A := (hS A h).mpr fun y hy ↦ by
       simp only [h, RingHom.mem_ker, RingHom.coe_coe, AlgHom.comp_apply]
       rw [show q y = 0 from RingHom.mem_ker.mp (hq hy), map_zero]
-    have hzero := RingHom.mem_ker.mp ((hS A (g * h)).mp ((S A).mul_mem hg hh) hx)
-    have hmap : Algebra.TensorProduct.lift g.ofConv h.ofConv (fun _ _ ↦ .all ..) =
-        Algebra.TensorProduct.map q q := by
-      dsimp [g, h, A]
-      ext a <;> simp
-    rw [RingHom.coe_coe, AlgHom.convMul_apply, hmap] at hzero
+    have hzero : (g * h).ofConv x = 0 :=
+      RingHom.mem_ker.mp ((hS A (g * h)).mp ((S A).mul_mem hg hh) hx)
+    have hmap := AlgHom.toConv_comp_convMul_toConv_comp_apply
+      (Algebra.TensorProduct.includeLeft : Q →ₐ[R] Q ⊗[R] Q) q
+      Algebra.TensorProduct.includeRight q x
+    rw [Algebra.TensorProduct.lift_includeLeft_includeRight, AlgHom.id_apply] at hmap
     have hker := AlgHom.ker_tensorProduct_map_eq_leftTensorIdeal_sup_rightTensorIdeal q q
       (Ideal.Quotient.mkₐ_surjective R I) (Ideal.Quotient.mkₐ_surjective R I)
     rw [hqker] at hker
     rw [← hker]
-    exact RingHom.mem_ker.mpr hzero
+    exact RingHom.mem_ker.mpr (hmap.symm.trans hzero)
   have hcounit {x : H} (hx : x ∈ I) : Coalgebra.counit (R := R) x = 0 := by
     have hz := RingHom.mem_ker.mp ((hS (CommAlgCat.of R H) 1).mp
       ((S (CommAlgCat.of R H)).one_mem) hx)
@@ -119,14 +120,11 @@ theorem comul_mem_of_convMul_comp_eq_zero {A : Type*} [CommRing A] [Algebra R A]
     Coalgebra.comul (R := R) x ∈
       Ideal.leftTensorIdeal R H (RingHom.ker (p : H →+* A)) ⊔
         Ideal.rightTensorIdeal R H (RingHom.ker (p : H →+* A)) := by
-  have key : (Algebra.TensorProduct.lift ι₁ ι₂ fun _ _ => .all _ _).comp
-      (Algebra.TensorProduct.map p p) =
-        Algebra.TensorProduct.lift (ι₁.comp p) (ι₂.comp p) fun _ _ => .all _ _ := by
-    ext y <;> simp
   have hmem : Coalgebra.comul (R := R) x ∈
       RingHom.ker (Algebra.TensorProduct.map p p : H ⊗[R] H →+* A ⊗[R] A) := by
     refine RingHom.mem_ker.mpr (hinj ?_)
-    rw [AlgHom.coe_toRingHom, map_zero, ← AlgHom.comp_apply, key, ← hx, AlgHom.convMul_apply]
+    rw [AlgHom.coe_toRingHom, map_zero, ← AlgHom.toConv_comp_convMul_toConv_comp_apply]
+    exact hx
   simpa only [Algebra.TensorProduct.map_ker_of_flat_flat, Ideal.leftTensorIdeal_def,
     Ideal.rightTensorIdeal_def, AlgHom.toRingHom_eq_coe] using hmem
 

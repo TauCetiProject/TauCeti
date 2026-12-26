@@ -59,7 +59,7 @@ theorem doubleDualEquiv_smul [Fact (q ≠ 0)] (a : UqSl2 q) (v : V) :
     doubleDualEquiv q V (a • v) =
       (Algebra.lsmul ℂ ℂ V).hopfDual.hopfDual a (doubleDualEquiv q V v) :=
   (Algebra.lsmul ℂ ℂ V).unitEvalEquiv_intertwines (kUnit q)⁻¹
-    (by simpa using antipode_antipode q a) v
+    (antipode_antipode_eq_kUnit_inv_conj q a) v
 
 end TauCeti.UqSl2
 
