@@ -138,26 +138,6 @@ theorem upper_num_pos (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (h�
     (hs' : 0 < s') : 0 < a' :=
   num_pos_of_eq hϖ h.map_lt_one hs' h.upper_den_pos h.upper_eq
 
-/-- `f` is multiplicative at the powers of `ϖ`. -/
-theorem map_pow_mul (h : IsSubintervalPresentation f c r' s' ϖ a b a' b') (k : ℕ) (x : A) :
-    f (ϖ ^ k * x) = f ϖ ^ k * f x := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ', mul_assoc, h.map_mul, ih, pow_succ', mul_assoc]
-
-/-- Multiplication of `x` by `ϖ ^ (m k j)` multiplies `f(x) ^ (σ / m)` by `f(ϖ) ^ (σ k j)`, which is
-a power of `c` if `f(ϖ) ^ (σ k)` is. -/
-private theorem map_pow_mul_rpow_div (h : IsSubintervalPresentation f c r' s' ϖ a b a' b')
-    (hϖ : 0 ≤ f ϖ) {σ : ℝ} {k i m : ℕ} (hki : f ϖ ^ (σ * k) = c ^ i) (hm : 0 < m) (j : ℕ) {x : A}
-    (hx : 0 ≤ f x) :
-    f (ϖ ^ (m * (k * j)) * x) ^ (σ / m) = c ^ (j * i) * f x ^ (σ / m) := by
-  have : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
-  rw [h.map_pow_mul, Real.mul_rpow (pow_nonneg hϖ _) hx, mul_comm j, pow_mul c, ← hki,
-    ← Real.rpow_natCast_mul hϖ, ← Real.rpow_mul_natCast hϖ]
-  congr 2
-  push_cast
-  field_simp
-
 /-- **Rational endpoints.** If `f(ϖ) = c` is the value of `π`, the interval `[a / b, a' / b']` is
 presented by `a, b, a', b'`. -/
 theorem natCast_div (hϖ : IsUnit ϖ) (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) (hϖ1 : f ϖ < 1)
@@ -181,6 +161,20 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] {π : O} {A : Type*}
   {F : Type*} [FunLike F A ℝ] [RingSeminormClass F A ℝ] {f : F} {c r s r' s' : ℝ}
   {hpow : IsPowMul f} {hπ : algebraMap O A π = 0} {hc : c ∈ Set.Ioo 0 1} {hr : 0 < r} {hs : 0 < s}
   {ϖ : A} {a b a' b' : ℕ} (h₁ : r ≤ r') (h₁₂ : r' ≤ s') (h₂ : s' ≤ s)
+
+/-- Multiplication of `x` by `ϖ ^ (m k j)` multiplies `f(x) ^ (σ / m)` by `f(ϖ) ^ (σ k j)`, which is
+a power of `c` if `f(ϖ) ^ (σ k)` is. -/
+private theorem map_pow_mul_rpow_div {F A : Type*} [MonoidWithZero A] [FunLike F A ℝ]
+    [NonnegHomClass F A ℝ] {f : F} {ϖ : A} (hmul : ∀ x, f (ϖ * x) = f ϖ * f x) {c σ : ℝ}
+    {k i m : ℕ} (hki : f ϖ ^ (σ * k) = c ^ i) (hm : 0 < m) (j : ℕ) (x : A) :
+    f (ϖ ^ (m * (k * j)) * x) ^ (σ / m) = c ^ (j * i) * f x ^ (σ / m) := by
+  have hϖ := apply_nonneg f ϖ
+  have : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hm.ne'
+  rw [pow_mul_apply_eq_pow_mul f hmul, Real.mul_rpow (pow_nonneg hϖ _) (apply_nonneg f x),
+    mul_comm j, pow_mul c, ← hki, ← Real.rpow_natCast_mul hϖ, ← Real.rpow_mul_natCast hϖ]
+  congr 2
+  push_cast
+  field_simp
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
@@ -217,51 +211,24 @@ private theorem norm_intervalRingRestrict_le_one_iff {y : B} {α : A} {l m n : �
     norm_verschiebung_pow_teichmuller_intervalRing] at h
   rw [pow_add, mul_assoc, ← h, mul_le_iff_le_one_right (pow_pos hc.1 m)]
 
-/-- The case of `mem_of_norm_intervalRingRestrict_le_one` of a fraction `x = w / πᵐ` of a bounded
-vector `w`. -/
-private theorem mem_of_algebraMap_pow_mul_eq {G : AddSubgroup B}
-    (hball : ∀ x : B, ‖x‖ ≤ 1 → x ∈ G)
-    (hterm : ∀ (y : B) (α : A) (m n : ℕ), algebraMap O B π ^ m * y = V[n, α] → ‖res y‖ ≤ 1 → y ∈ G)
-    {x : B} {w : Wᵇ} {m : ℕ} (hw : algebraMap O B π ^ m * x = algebraMap Wᵇ B w)
-    (hx : ‖res x‖ ≤ 1) : x ∈ G := by
-  have hcm := pow_pos hc.1 m
+/-- If a fraction `x = w / πᵐ` of a bounded vector `w` is at most `1` on `[r', s']`, then so are the
+terms `y = V ^ i [wᵢ] / πᵐ` of its expansion. -/
+private theorem norm_intervalRingRestrict_le_one_of_eq_coeff {x y : B} {w : Wᵇ} {m i : ℕ}
+    (hw : algebraMap O B π ^ m * x = algebraMap Wᵇ B w) (hx : ‖res x‖ ≤ 1)
+    (hy : algebraMap O B π ^ m * y = V[i, (w : W A).coeff i]) : ‖res y‖ ≤ 1 := by
   have hr' := hr.trans_le h₁
-  have hs' := hr'.trans_le h₁₂
   have hw1 : max (gaussNorm f c r' (w : W A)) (gaussNorm f c s' (w : W A)) ≤ c ^ m := by
     have h := congrArg (‖res ·‖) hw
     simp only [map_mul, map_pow, AlgHom.map_algebraMap, norm_algebraMap_self_pow_mul_intervalRing,
       norm_algebraMap_intervalRing] at h
-    exact h.symm.trans_le (mul_le_of_le_one_right hcm.le hx)
-  -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
-  obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
-      c ^ m := by
-    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const
-      (max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)))
-    rw [zero_mul] at h
-    exact (h.eventually_le_const hcm).exists
-  obtain ⟨z, hz, h⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ w N
-  obtain ⟨p', hp'⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
-    ).isUnit.exists_right_inv
-  have hdiv (y : B) : algebraMap O B π ^ m * (p' ^ m * y) = y := by
-    rw [← mul_assoc, ← mul_pow, hp', one_pow, one_mul]
-  have hsum : x = ∑ i ∈ Finset.range N, p' ^ m * V[i, (w : W A).coeff i] +
-      p' ^ m * algebraMap Wᵇ B z := by
-    rw [← Finset.mul_sum, ← mul_add, ← map_sum, ← map_add, hz, ← hw, mul_left_comm, hdiv]
-  rw [hsum]
-  refine G.add_mem (G.sum_mem fun i _ ↦ hterm _ _ m i (hdiv _) ?_) (hball _ ?_)
-  · rw [norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (l := 0) (n := i)
-      (by rw [hdiv, pow_zero, one_mul]), zero_add, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le i)]
-    have hle {ρ : ℝ} (hρ : 0 < ρ) :
-        c ^ i * f ((w : W A).coeff i) ^ (ρ / (q : ℝ) ^ i) ≤ gaussNorm f c ρ (w : W A) := by
-      simpa only [gaussTerm_def, mul_comm] using (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
-        w.property hc.1.le hc.2.le hρ.le).gaussTerm_le i
-    exact (max_le_max (hle hr') (hle hs')).trans hw1
-  · refine le_of_mul_le_mul_left ?_ hcm
-    rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hdiv,
-      norm_algebraMap_intervalRing, mul_one]
-    refine le_trans ?_ hN
-    rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le N)]
-    exact max_le_max (h hc.1.le hc.2.le hr) (h hc.1.le hc.2.le hs)
+    exact h.symm.trans_le (mul_le_of_le_one_right (pow_pos hc.1 m).le hx)
+  rw [norm_intervalRingRestrict_le_one_iff h₁ h₁₂ h₂ (l := 0) (n := i)
+    (by rw [hy, pow_zero, one_mul]), zero_add, mul_max_of_nonneg _ _ (pow_nonneg hc.1.le i)]
+  have hle {ρ : ℝ} (hρ : 0 < ρ) :
+      c ^ i * f ((w : W A).coeff i) ^ (ρ / (q : ℝ) ^ i) ≤ gaussNorm f c ρ (w : W A) := by
+    simpa only [gaussTerm_def, mul_comm] using (hasGaussNorm_of_mem_boundedSubalgebra _ _ hπ
+      w.property hc.1.le hc.2.le hρ.le).gaussTerm_le i
+  exact (max_le_max (hle hr') (hle (hr'.trans_le h₁₂))).trans hw1
 
 /-- **A criterion for containing all functions which are at most `1` on a subinterval.** An additive
 subgroup of `B_[r,s]` contains every `x` whose restriction to `[r', s']` has norm at most `1` as
@@ -277,16 +244,42 @@ theorem mem_of_norm_intervalRingRestrict_le_one {G : AddSubgroup B}
   rw [← sub_add_cancel x l]
   refine G.add_mem (hball _ hl.le) ?_
   have hl1 : ‖res l‖ ≤ 1 := by
-    rw [← sub_sub_cancel x (l : B), map_sub]
-    exact (IsUltrametricDist.norm_sub_le_max _ _).trans <| max_le hx <|
-      (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
-  obtain ⟨w, ⟨_, m, rfl⟩, rfl⟩ :=
-    IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) l
-  refine mem_of_algebraMap_pow_mul_eq h₁ h₁₂ h₂ hball hterm (w := w) (m := m) ?_ hl1
-  rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
-    Completion.algebraMap_def, ← Completion.coe_mul]
-  exact congrArg _ (IsLocalization.mk'_spec' _ w
-    (⟨algebraMap O Wᵇ π ^ m, m, rfl⟩ : Submonoid.powers (algebraMap O Wᵇ π)))
+    refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
+    rw [norm_sub_rev, ← map_sub]
+    exact (norm_intervalRingRestrict_le h₁ h₁₂ h₂ _).trans hl.le
+  obtain ⟨w, m, hw⟩ : ∃ (w : Wᵇ) (m : ℕ), algebraMap O B π ^ m * l = algebraMap Wᵇ B w := by
+    obtain ⟨w, ⟨_, m, rfl⟩, rfl⟩ :=
+      IsLocalization.exists_mk'_eq (Submonoid.powers (algebraMap O Wᵇ π)) l
+    refine ⟨w, m, ?_⟩
+    rw [IsScalarTower.algebraMap_apply O Wᵇ B, ← map_pow, Completion.algebraMap_def,
+      Completion.algebraMap_def, ← Completion.coe_mul]
+    exact congrArg _ (IsLocalization.mk'_spec' _ w
+      (⟨algebraMap O Wᵇ π ^ m, m, rfl⟩ : Submonoid.powers (algebraMap O Wᵇ π)))
+  -- Expand `w = ∑_{i < N} V ^ i [wᵢ] + z` so far that the remainder `z / πᵐ` has norm at most `1`.
+  have hcm := pow_pos hc.1 m
+  obtain ⟨N, hN⟩ : ∃ N, c ^ N * max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)) ≤
+      c ^ m := by
+    have h := (tendsto_pow_atTop_nhds_zero_of_lt_one hc.1.le hc.2).mul_const
+      (max (gaussNorm f 1 r (w : W A)) (gaussNorm f 1 s (w : W A)))
+    rw [zero_mul] at h
+    exact (h.eventually_le_const hcm).exists
+  obtain ⟨z, hz, h⟩ := exists_sum_boundedVerschiebung_pow_add_eq _ _ hπ w N
+  obtain ⟨p', hp'⟩ := (isPseudoUniformizer_algebraMap_self_intervalRing hpow hπ hc hr hs
+    ).isUnit.exists_right_inv
+  have hdiv (y : B) : algebraMap O B π ^ m * (p' ^ m * y) = y := by
+    rw [← mul_assoc, ← mul_pow, hp', one_pow, one_mul]
+  have hsum : (l : B) = ∑ i ∈ Finset.range N, p' ^ m * V[i, (w : W A).coeff i] +
+      p' ^ m * algebraMap Wᵇ B z := by
+    rw [← Finset.mul_sum, ← mul_add, ← map_sum, ← map_add, hz, ← hw, mul_left_comm, hdiv]
+  rw [hsum]
+  refine G.add_mem (G.sum_mem fun i _ ↦ hterm _ _ m i (hdiv _)
+    (norm_intervalRingRestrict_le_one_of_eq_coeff h₁ h₁₂ h₂ hw hl1 (hdiv _))) (hball _ ?_)
+  refine le_of_mul_le_mul_left ?_ hcm
+  rw [← norm_algebraMap_self_pow_mul_intervalRing hpow hπ hc hr hs, hdiv,
+    norm_algebraMap_intervalRing, mul_one]
+  refine le_trans ?_ hN
+  rw [mul_max_of_nonneg _ _ (pow_nonneg hc.1.le N)]
+  exact max_le_max (h hc.1.le hc.2.le hr) (h hc.1.le hc.2.le hs)
 
 /-- If `f(β) ≤ 1`, then `V ^ n [β] / πⁿ` lies in the unit ball. -/
 private theorem exists_mem_algebraMap_pow_mul_eq {S : Subring B}
@@ -326,7 +319,7 @@ private theorem algebraMap_pow_mul_mem (h : IsSubintervalPresentation f c r' s' 
   have hscale {σ : ℝ} {k i : ℕ} (hki : f ϖ ^ (σ * k) = c ^ i) (β : A) :
       f (ϖ ^ (q ^ n * (k * j)) * β) ^ (σ / (q : ℝ) ^ n) =
         c ^ (j * i) * f β ^ (σ / (q : ℝ) ^ n) := by
-    simpa using h.map_pow_mul_rpow_div (apply_nonneg f ϖ) hki hqn j (apply_nonneg f β)
+    simpa using map_pow_mul_rpow_div h.map_mul hki hqn j β
   have hle {σ x : ℝ} (hσ : 0 < σ) (h : x ^ (σ / (q : ℝ) ^ n) ≤ 1) : x ≤ 1 :=
     not_lt.1 fun h' ↦ h.not_gt (Real.one_lt_rpow h' (by positivity))
   -- The bound on `[r', s']`, in terms of `α`.
@@ -546,7 +539,8 @@ private theorem exists_eq_divBy_and_norm_le_one
               exact Real.rpow_le_rpow_of_exponent_ge' hϖ0 h.map_lt_one.le (by positivity)
                 (by gcongr)
           _ = f 1 ^ σ := by
-              rw [← hβ, h.map_pow_mul, Real.mul_rpow (pow_nonneg hϖ0 b') (apply_nonneg f β),
+              rw [← hβ, pow_mul_apply_eq_pow_mul f h.map_mul,
+                Real.mul_rpow (pow_nonneg hϖ0 b') (apply_nonneg f β),
                 ← Real.rpow_natCast_mul hϖ0, mul_comm σ]
           _ ≤ 1 := Real.rpow_le_one (apply_nonneg f 1) hf1 hσ.le
       simp only [add_zero, pow_zero, div_one]
@@ -684,10 +678,9 @@ theorem map_completedPlusSubring_ratLocEquivIntervalRing
     obtain ⟨y, hy⟩ := (denseRange_intervalRingRestrict (hs := hs) h₁ h₁₂ h₂).exists_dist_lt x
       (lt_min hε one_pos)
     have hy1 : ‖res y‖ ≤ 1 := by
-      rw [← sub_sub_cancel x (res y)]
-      rw [dist_eq_norm] at hy
-      exact (IsUltrametricDist.norm_sub_le_max _ _).trans <|
-        max_le hx (hy.le.trans (min_le_right _ _))
+      refine IsUltrametricDist.norm_le_of_norm_sub_le hx ?_
+      rw [← dist_eq_norm, dist_comm]
+      exact hy.le.trans (min_le_right _ _)
     refine ⟨res y, ⟨algebraMap B _ y, ?_, IsLocalization.Away.lift_eq _ _ y⟩,
       hy.trans_le (min_le_left _ _)⟩
     exact isIntegral_adjoin_of_norm_intervalRingRestrict_le_one h₁ h₁₂ h₂ h _ hy1
