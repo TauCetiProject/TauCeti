@@ -28,6 +28,8 @@ Log-convexity also bounds and orders the ratios of Gamma values at shifted point
 
 * `Real.Gamma_add_le_rpow_mul_Gamma`: `Γ(y + a) ≤ y^a Γ(y)` for `0 < y` and `0 ≤ a ≤ 1`, the
   interpolation step of Wendel's inequalities.
+* `Real.Gamma_add_div_Gamma_le_rpow_of_one_le`: `Γ(x + a) / Γ(x) ≤ (x + a - 1)^a` for `x > 0`
+  and `a ≥ 1`, using the slope over the last unit interval.
 * `Real.Gamma_add_div_Gamma_lt_rpow`: `Γ(x + a) / Γ(x) < x^a` for `x > 0` and `0 < a < 1`,
   using the Gamma recurrence and the strict Bernoulli inequality.
 * `Real.rpow_one_sub_le_Gamma_add_one_div_Gamma_add`,
@@ -89,6 +91,26 @@ theorem Gamma_add_le_rpow_mul_Gamma {y a : ℝ} (hy : 0 < y) (ha0 : 0 ≤ a) (ha
       rw [Gamma_add_one hy.ne', mul_rpow hy.le hΓ.le]
       ring
     _ = y ^ a * Gamma y := by rw [← rpow_add' hΓ.le (by simp), add_sub_cancel, rpow_one]
+
+/-- For a shift of at least one, the last unit interval bounds the growth of the Gamma
+function over the entire shift. In particular this bounds the moments of a gamma law. -/
+theorem Gamma_add_div_Gamma_le_rpow_of_one_le {x a : ℝ} (hx : 0 < x) (ha : 1 ≤ a) :
+    Gamma (x + a) / Gamma x ≤ (x + a - 1) ^ a := by
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hy : 0 < x + a - 1 := by linarith
+  have hz : 0 < x + a := by positivity
+  have h := convexOn_log_Gamma.secant_mono (a := x + a) (x := x) (y := x + a - 1)
+    hz hx hy (by linarith) (by linarith) (by linarith)
+  have heq : log (Gamma (x + a)) = log (x + a - 1) + log (Gamma (x + a - 1)) := by
+    rw [← log_mul hy.ne' (Gamma_pos_of_pos hy).ne', ← Gamma_add_one hy.ne', sub_add_cancel]
+  simp only [Function.comp_apply] at h
+  rw [show x - (x + a) = -a by ring, show x + a - 1 - (x + a) = -1 by ring] at h
+  rw [div_neg, div_neg, div_one, neg_le_neg_iff, le_div_iff₀ ha₀] at h
+  rw [← log_le_log_iff (div_pos (Gamma_pos_of_pos hz) (Gamma_pos_of_pos hx))
+    (rpow_pos_of_pos hy _), log_div (Gamma_pos_of_pos hz).ne' (Gamma_pos_of_pos hx).ne',
+    log_rpow hy]
+  rw [heq] at h ⊢
+  linarith
 
 /-- The strict Wendel bound `Γ(x + a) / Γ(x) < x^a` for `x > 0` and `0 < a < 1`. -/
 theorem Gamma_add_div_Gamma_lt_rpow {x a : ℝ} (hx : 0 < x) (ha₀ : 0 < a) (ha₁ : a < 1) :

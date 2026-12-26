@@ -27,7 +27,8 @@ cotype constant at `q` by `24 M²` times the square of the `ν`-cotype constant
 (`TauCeti.TypeCotype.cot_lt_top_iff_of_sixfold`). The implication from unit cotype to `ν`-cotype
 uses only the `q`-th moment of `ν`, through `TauCeti.TypeCotype.eLpNorm_mul_cot_le_cot`.
 
-The proof uses the function-coefficient estimate in the Bochner space `L^q(u; E)`. Its
+The intermediate estimate `TauCeti.TypeCotype.eLpNorm_lawNorm_smul_le_of_sixfold` applies
+to arbitrary function coefficients. It uses the Bochner space `L^q(u; E)`. Its
 coordinate generators absorb fresh unit rotations without changing their norm, so the
 larger cotype exponent `2q` does not incur a change-of-moment multiplier.
 
@@ -60,41 +61,26 @@ private theorem sixfold_coefficient_factor_le {q : ℝ} (hq : 1 ≤ q) :
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   {ν u : Measure 𝕜} [IsProbabilityMeasure ν] [IsProbabilityMeasure u] {q : ℝ}
 
-private theorem sixfold_lift_bound {ι : Type*} [Fintype ι] [Fact (1 ≤ ENNReal.ofReal q)]
-    (hν : SymmetricLaw 𝕜 id ν) (hu : IsUnitLaw u) {K : ℝ≥0}
-    (hK : cot (Lp E (.ofReal q) (Measure.pi fun _ : ι ↦ u)) u
-      (.ofReal (2 * q)) (.ofReal (2 * q)) ≤ K) (x : ι → E) :
-    lawNorm ν (.ofReal q) x ≤
-      6 * K * lawNorm u (.ofReal q) x * eLpNorm id (.ofReal (6 * q)) ν := by
-  have hq : 1 ≤ q := ENNReal.one_le_ofReal.mp Fact.out
-  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i) (.ofReal (6 * q))
-      (Measure.pi fun _ ↦ ν) = eLpNorm id (.ofReal (6 * q)) ν :=
-    eLpNorm_comp_measurePreserving aestronglyMeasurable_id (measurePreserving_eval _ i)
-  have hfactor : ENNReal.ofReal
-      ((2 * q) ^ (1 / (2 * q)) * lorentzEmbeddingConstant (2 * q) (6 * q)) ≤ 6 := by
-    exact_mod_cast ENNReal.ofReal_le_ofReal (sixfold_coefficient_factor_le hq)
-  rw [lawNorm_eq_eLpNorm_lawNorm_smul hν hu.ae_norm_eq_one x]
-  refine (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans
-    ((eLpNorm_lawNorm_smul_le_of_cot_Lp (r := 6 * q) hu.symmetricLaw (hu.memLp_id _) hu
-      (by linarith) (by linarith) hK (fun i (z : ι → 𝕜) ↦ z i) x).trans ?_)
-  gcongr
-  exact iSup_le fun i ↦ (hcoord i).le
-
-/-- **Sixfold-moment comparison.** Let `1 ≤ q`, let `ν` be a symmetric law with finite
-`6q`-moment `M`, and let `C < ∞` bound the `ν`-cotype constant at exponent and moment `q`. Then the
-`ν`-random norm at moment `q` is at most `24 C M²` times the unit random norm at that same moment.
-This holds over both scalar fields and includes the zero vector space and the law concentrated
-at zero. -/
-theorem lawNorm_le_twentyFour_mul_of_sixfold {ι : Type*} [Fintype ι]
-    (hν : SymmetricLaw 𝕜 id ν) (hu : IsUnitLaw u) (hq : 1 ≤ q)
+/-- **Function coefficients under symmetric cotype.** If the `ν`-cotype constant at `q` is at
+most `C`, then the outer `6q`-moment of unit random sums with function coefficients costs at
+most `24 C ‖ξ‖_{6q}` times the largest coefficient norm in `L^{6q}`. The coefficients need not
+be independent. This allows one to estimate just the excesses above a truncation level. -/
+theorem eLpNorm_lawNorm_smul_le_of_sixfold {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω]
+    {μ : Measure Ω} (hν : SymmetricLaw 𝕜 id ν) (hu : IsUnitLaw u) (hq : 1 ≤ q)
     (hmem : MemLp id (.ofReal (6 * q)) ν)
-    {C : ℝ≥0} (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) (x : ι → E) :
-    lawNorm ν (.ofReal q) x ≤
-      24 * C * eLpNorm id (.ofReal (6 * q)) ν ^ 2 * lawNorm u (.ofReal q) x := by
-  have : 0 < q := by linarith
-  rcases eq_or_ne (eLpNorm id (.ofReal (6 * q)) ν) 0 with h0 | h0
-  · rw [lawNorm_eq_zero_of_eLpNorm_eq_zero (by positivity) h0]
-    exact zero_le
+    {C : ℝ≥0} (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) (f : ι → Ω → 𝕜) (x : ι → E) :
+    eLpNorm (fun w ↦ lawNorm u (.ofReal q) (fun i ↦ f i w • x i)) (.ofReal (6 * q)) μ ≤
+      24 * C * eLpNorm id (.ofReal (6 * q)) ν * lawNorm u (.ofReal q) x *
+        ⨆ i, eLpNorm (f i) (.ofReal (6 * q)) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hx (y : ι → E) : y = 0 := Subsingleton.elim _ _
+    simp [hx]
+  have h0 : eLpNorm id (.ofReal (6 * q)) ν ≠ 0 := by
+    have hq₀ : ENNReal.ofReal q ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
+    have h := (inv_eLpNorm_le_cot hq₀).trans hC
+    refine ne_of_gt (lt_of_lt_of_le ?_ (eLpNorm_le_eLpNorm_of_exponent_le
+      (ENNReal.ofReal_le_ofReal (by linarith : q ≤ 6 * q))))
+    exact pos_iff_ne_zero.mpr (ENNReal.inv_ne_top.mp (ne_top_of_le_ne_top ENNReal.coe_ne_top h))
   have : Fact (1 ≤ ENNReal.ofReal q) := ⟨ENNReal.one_le_ofReal.mpr hq⟩
   have h2 : ENNReal.ofReal (2 * q) = 2 * .ofReal q := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
@@ -115,9 +101,33 @@ theorem lawNorm_le_twentyFour_mul_of_sixfold {ι : Type*} [Fintype ι]
     refine le_trans ?_ (mul_le_mul' le_rfl hBochner)
     simpa only [M, h2, h6] using cot_two_mul_le_four_mul_eLpNorm_mul_cot hν hu Fact.out
       ENNReal.ofReal_ne_top (h6 ▸ hmem) (h6 ▸ h0)
-  have h := sixfold_lift_bound hν hu hK x
-  rw [hKcoe] at h
-  exact h.trans_eq (by ring)
+  have hfactor : ENNReal.ofReal
+      ((2 * q) ^ (1 / (2 * q)) * lorentzEmbeddingConstant (2 * q) (6 * q)) ≤ 6 := by
+    exact_mod_cast ENNReal.ofReal_le_ofReal (sixfold_coefficient_factor_le hq)
+  refine (eLpNorm_lawNorm_smul_le_of_cot_Lp (r := 6 * q) hu.symmetricLaw (hu.memLp_id _) hu
+    (by linarith) (by linarith) hK f x).trans ?_
+  rw [hKcoe]
+  refine le_trans (mul_le_mul' (mul_le_mul' (mul_le_mul' hfactor le_rfl) le_rfl) le_rfl) ?_
+  exact le_of_eq (by ring)
+
+/-- **Sixfold-moment comparison.** Let `1 ≤ q`, let `ν` be a symmetric law with finite
+`6q`-moment `M`, and let `C < ∞` bound the `ν`-cotype constant at exponent and moment `q`. Then the
+`ν`-random norm at moment `q` is at most `24 C M²` times the unit random norm at that same moment.
+This holds over both scalar fields and includes the zero vector space and the law concentrated
+at zero. -/
+theorem lawNorm_le_twentyFour_mul_of_sixfold {ι : Type*} [Fintype ι]
+    (hν : SymmetricLaw 𝕜 id ν) (hu : IsUnitLaw u) (hq : 1 ≤ q)
+    (hmem : MemLp id (.ofReal (6 * q)) ν)
+    {C : ℝ≥0} (hC : cot E ν (.ofReal q) (.ofReal q) ≤ C) (x : ι → E) :
+    lawNorm ν (.ofReal q) x ≤
+      24 * C * eLpNorm id (.ofReal (6 * q)) ν ^ 2 * lawNorm u (.ofReal q) x := by
+  rw [lawNorm_eq_eLpNorm_lawNorm_smul hν hu.ae_norm_eq_one x]
+  refine (eLpNorm_le_eLpNorm_of_exponent_le (ENNReal.ofReal_le_ofReal (by linarith))).trans
+    ((eLpNorm_lawNorm_smul_le_of_sixfold hν hu hq hmem hC (fun i (z : ι → 𝕜) ↦ z i) x).trans ?_)
+  have hcoord (i : ι) : eLpNorm (fun z : ι → 𝕜 ↦ z i) (.ofReal (6 * q))
+      (Measure.pi fun _ ↦ ν) = eLpNorm id (.ofReal (6 * q)) ν :=
+    eLpNorm_comp_measurePreserving aestronglyMeasurable_id (measurePreserving_eval _ i)
+  exact (mul_le_mul' le_rfl (iSup_le fun i ↦ (hcoord i).le)).trans_eq (by ring)
 
 /-- Let `1 ≤ q` and let `ν` be a symmetric law with finite `6q`-moment `M`. The unit cotype
 constant at exponent and moment `q` is at most `24 M²` times the square of the `ν`-cotype constant

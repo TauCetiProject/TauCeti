@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.RandomSums.UnitRandomization
+public import TauCeti.Probability.RandomSums.MomentBound.Basic
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
@@ -33,6 +34,8 @@ gives comparisons with a separate weight for each coordinate:
 * `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le`: for coefficients `ξ` with a common
   symmetric law `ν`, the lower comparison becomes `‖ξ‖₁ Hₚ^μ(x) ≤ Hₚ^ν(x)`. It is behind the
   comparison of type and cotype constants for different symmetric coefficient laws.
+  Below one, `MeasureTheory.Measure.eLpNorm_one_mul_lawNorm_le_mul_of_momentBound` uses a
+  moment multiplier to pass through the first moment.
 
 Splitting coefficient moduli at a nonnegative threshold also gives an upper comparison
 with an excess term (`MeasureTheory.Measure.lawNorm_le_add_excess`). It holds without a
@@ -269,5 +272,15 @@ theorem eLpNorm_one_mul_lawNorm_le (hμ : IsUnitLaw μ)
     |>.lawNorm_smul_le_eLpNorm_sum_smul (fun i ↦ hν.of_identDistrib (hev i)) hμ hp
       (c := fun _ ↦ ((∫ z, ‖z‖ ∂ν : ℝ) : 𝕜))
       (fun i ↦ hc.trans_le (hev i).norm.integral_eq.ge) x
+
+/-- The lower comparison by the first absolute moment extends to moments below one at
+the cost of a multiplier from the requested moment to the first under the symmetric law. -/
+theorem eLpNorm_one_mul_lawNorm_le_mul_of_momentBound (hμ : IsUnitLaw μ)
+    (hν : TauCeti.SymmetricLaw 𝕜 id ν) {s : ℝ≥0∞} (hs : s ≤ 1) {B : NNReal}
+    (hB : TauCeti.MomentBound ν E 1 s B) (x : ι → E) :
+    eLpNorm id 1 ν * lawNorm μ s x ≤ B * lawNorm ν s x := by
+  refine (mul_le_mul' le_rfl (lawNorm_mono_exponent hs x)).trans
+    ((eLpNorm_one_mul_lawNorm_le hμ hν le_rfl x).trans ?_)
+  simpa only [lawNorm_def] using hB.eLpNorm_sum_smul_le x
 
 end MeasureTheory.Measure

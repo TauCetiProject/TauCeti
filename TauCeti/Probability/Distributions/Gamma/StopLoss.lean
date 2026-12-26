@@ -27,6 +27,8 @@ finitely many such squares by a logarithm of their number.
 
 * `TauCeti.Probability.gammaPDFReal_add_le`: the translated density is at most `exp (-r s)` times
   the density.
+* `TauCeti.Probability.integral_max_sub_zero_rpow_gammaMeasure_le`: the same decay for every
+  positive moment of the excess.
 * `TauCeti.Probability.integral_max_sub_zero_gammaMeasure_le`: the stop-loss bound
   `∫ (x - s)⁺ dγ ≤ exp (-r s) * (a / r)`.
 
@@ -62,36 +64,38 @@ theorem gammaPDFReal_add_le (ha : 0 < a) (ha₁ : a ≤ 1) (hr : 0 < r) (hs : 0 
       mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow hc)
         (Real.exp_pos _).le) (Real.exp_pos _).le
 
+/-- For a gamma law of shape at most one, every positive moment of the excess over a
+nonnegative threshold is bounded by the corresponding raw moment times the same exponential. -/
+theorem integral_max_sub_zero_rpow_gammaMeasure_le (ha : 0 < a) (ha₁ : a ≤ 1) (hr : 0 < r)
+    (hs : 0 ≤ s) {p : ℝ} (hp : 0 < p) :
+    ∫ x, max (x - s) 0 ^ p ∂gammaMeasure a r ≤
+      exp (-(r * s)) * ∫ x, x ^ p ∂gammaMeasure a r := by
+  have hid : Integrable (fun x ↦ gammaPDFReal a r x * x ^ p) := by
+    simpa only [smul_eq_mul] using (integrable_gammaMeasure_iff ha hr).1
+      ((integrable_rpow_gammaMeasure_iff ha hr p).2 (by linarith))
+  rw [integral_gammaMeasure_eq ha hr, integral_gammaMeasure_eq ha hr,
+    ← integral_add_right_eq_self (fun x ↦ gammaPDFReal a r x • max (x - s) 0 ^ p) s,
+    ← integral_const_mul]
+  simp only [smul_eq_mul, add_sub_cancel_right]
+  refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ ?_) (hid.const_mul _)
+    (ae_of_all _ fun x ↦ ?_)
+  · exact mul_nonneg (gammaPDFReal_nonneg ha hr _) (rpow_nonneg (le_max_right _ _) _)
+  · dsimp only
+    rcases le_or_gt x 0 with hx | hx
+    · rw [max_eq_right hx, Real.zero_rpow hp.ne', mul_zero]
+      rcases hx.lt_or_eq with hx | rfl
+      · simp [gammaPDFReal, not_le.2 hx]
+      · simp [Real.zero_rpow hp.ne']
+    · rw [max_eq_left hx.le, ← mul_assoc]
+      exact mul_le_mul_of_nonneg_right (gammaPDFReal_add_le ha ha₁ hr hs hx)
+        (rpow_nonneg hx.le _)
+
 /-- **Stop-loss transform of a gamma law of shape at most one.** For `0 < a ≤ 1`, `r > 0` and
 `s ≥ 0`, the expected excess of a gamma variable over `s` is at most `exp (-r s)` times its
 mean `a / r`. -/
 theorem integral_max_sub_zero_gammaMeasure_le (ha : 0 < a) (ha₁ : a ≤ 1) (hr : 0 < r)
     (hs : 0 ≤ s) : ∫ x, max (x - s) 0 ∂gammaMeasure a r ≤ exp (-(r * s)) * (a / r) := by
-  have hid : Integrable (fun x ↦ gammaPDFReal a r x * x) := by
-    have h := (integrable_rpow_gammaMeasure_iff ha hr 1).2 (by linarith)
-    simp only [Real.rpow_one] at h
-    simpa only [smul_eq_mul] using (integrable_gammaMeasure_iff ha hr).1 h
-  have hmean : ∫ x, gammaPDFReal a r x * x = a / r := by
-    simpa only [smul_eq_mul] using
-      (integral_gammaMeasure_eq ha hr (fun x ↦ x)).symm.trans (integral_id_gammaMeasure ha hr)
-  -- Translate the density by `s`, then compare the translated density with the density.
-  calc ∫ x, max (x - s) 0 ∂gammaMeasure a r
-      = ∫ x, gammaPDFReal a r (x + s) * max x 0 := by
-        rw [integral_gammaMeasure_eq ha hr,
-          ← integral_add_right_eq_self (fun x ↦ gammaPDFReal a r x • max (x - s) 0) s]
-        simp only [smul_eq_mul, add_sub_cancel_right]
-    _ ≤ ∫ x, exp (-(r * s)) * (gammaPDFReal a r x * x) := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun x ↦ ?_) (hid.const_mul _)
-          (ae_of_all _ fun x ↦ ?_)
-        · exact mul_nonneg (gammaPDFReal_nonneg ha hr _) (le_max_right _ _)
-        · dsimp only
-          rcases le_or_gt x 0 with hx | hx
-          · rw [max_eq_right hx, mul_zero]
-            rcases hx.lt_or_eq with hx | rfl
-            · simp [gammaPDFReal, not_le.2 hx]
-            · simp
-          · rw [max_eq_left hx.le, ← mul_assoc]
-            exact mul_le_mul_of_nonneg_right (gammaPDFReal_add_le ha ha₁ hr hs hx) hx.le
-    _ = exp (-(r * s)) * (a / r) := by rw [integral_const_mul, hmean]
+  simpa only [Real.rpow_one, integral_id_gammaMeasure ha hr] using
+    integral_max_sub_zero_rpow_gammaMeasure_le ha ha₁ hr hs zero_lt_one
 
 end TauCeti.Probability
