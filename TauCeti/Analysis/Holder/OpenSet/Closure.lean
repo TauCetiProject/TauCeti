@@ -38,6 +38,10 @@ an element of `C^{1,α}(Ω)`, for every exponent `α`
   element extends by zero (`TauCeti.CkHolderSpaceOn.closureExtend_zero`).
 * `TauCeti.CkHolderSpaceOn.closureExtend_eq_of_continuousWithinAt`: it is the value at the point
   of any function agreeing with the element on `Ω` and continuous within `Ω` there.
+* `TauCeti.CkHolderSpaceOn.holderWith_fderiv_extend`: the derivative of an element of
+  `C^{1,α}(Ω)` is `α`-Hölder on `Ω` with constant its norm.
+* `TauCeti.CkHolderSpaceOn.norm_sub_const_le`: the distance of an element of `C^{1,α}(Ω)` to a
+  constant, in terms of bounds on its values and derivative.
 * `TauCeti.CkHolderSpaceOn.differentiableOn_closureExtend`: from order one on, the extension to the
   closure is differentiable on `Ω`.
 * `TauCeti.CkHolderSpaceOn.lipschitzOnWith_extend`: on a convex open set an element of
@@ -128,6 +132,34 @@ theorem lipschitzOnWith_fderiv_extend (hΩ : Convex ℝ (Ω : Set E))
   have h := ((fderivL (k + 1) α Ω F f).lipschitzOnWith_extend hΩ).dist_le_mul x hx y hy
   rw [extend_apply_of_mem _ hx, extend_apply_of_mem _ hy, fderivL_apply, fderivL_apply] at h
   exact h.trans (mul_le_mul_of_nonneg_right hnorm dist_nonneg)
+
+/-- The derivative of the extension by zero of an element of `C^{1,α}(Ω)` is `α`-Hölder on `Ω`,
+as a map on the domain subtype, with constant the norm of the element. -/
+theorem holderWith_fderiv_extend (f : CkHolderSpaceOn 1 α Ω F) :
+    HolderWith ‖f‖₊ α fun x : Ω ↦ fderiv ℝ f.extend x :=
+  (holderOnWith_iteratedFDeriv_one_iff.1 (f.holderOnWith_iteratedFDeriv_extend.mono_const
+    (show _ ≤ ‖f‖₊ from f.nnHolderNorm_iteratedFDeriv_le))).holderWith
+
+/-- **The distance to a constant.** If an element of `C^{1,α}(Ω)` stays within `A` of `c` on `Ω`,
+and its derivative is bounded by `A` and has Hölder constant at most `A` there, then it is within
+`3 A` of the constant `c` in the norm of `C^{1,α}(Ω)`. -/
+theorem norm_sub_const_le {f : CkHolderSpaceOn 1 α Ω F} {c : F} {A : ℝ≥0}
+    (h₀ : ∀ x ∈ Ω, dist (f.extend x) c ≤ A) (h₁ : ∀ x ∈ Ω, ‖fderiv ℝ f.extend x‖ ≤ A)
+    (hH : HolderOnWith A α (fderiv ℝ f.extend) Ω) : ‖f - const 1 α Ω c‖ ≤ 3 * A := by
+  have hfd : fderiv ℝ (fun x ↦ f.extend x - c) = fderiv ℝ f.extend := by
+    funext x
+    exact fderiv_sub_const c
+  have h := norm_le_of_forall_norm_iteratedFDeriv_le (f := f - const 1 α Ω c)
+    (g := fun x ↦ f.extend x - c) (N := A) (fun x ↦ by simp [coe_sub, f.extend_apply])
+    (fun i hi x ↦ ?_) ?_
+  · exact h.trans_eq (by norm_num)
+  · interval_cases i
+    · rw [_root_.norm_iteratedFDeriv_zero, ← dist_eq_norm]
+      exact h₀ x x.property
+    · rw [_root_.norm_iteratedFDeriv_one, hfd]
+      exact h₁ x x.property
+  · rw [holderOnWith_iteratedFDeriv_one_iff, hfd]
+    exact hH
 
 /-- From order one on, the extension to the closure is differentiable on `Ω`. -/
 theorem differentiableOn_closureExtend (f : CkHolderSpaceOn (k + 1) α Ω F) :

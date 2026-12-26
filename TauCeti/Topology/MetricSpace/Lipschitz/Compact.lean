@@ -22,7 +22,10 @@ import TauCeti.Topology.MetricSpace.Holder
 # From local to global Lipschitz bounds over compact sets
 
 A map which is Lipschitz near every point of a compact set is Lipschitz, with a single constant, on
-a neighbourhood of the set (`IsCompact.exists_mem_nhdsSet_lipschitzOnWith`). Mathlib's
+a neighbourhood of the set (`IsCompact.exists_mem_nhdsSet_lipschitzOnWith`). For a function of a
+parameter `p` and a point `y`, this gives a Lipschitz constant in `y` on the compact set that is
+uniform for `p` near a given parameter (`IsCompact.exists_eventually_lipschitzOnWith_prodMk`).
+Mathlib's
 `LocallyLipschitzOn.exists_lipschitzOnWith_of_compact` is the corresponding statement on the compact
 set itself. It follows that a locally Lipschitz function with compact support is Lipschitz
 (`LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport`).
@@ -80,6 +83,24 @@ theorem IsCompact.exists_mem_nhdsSet_lipschitzOnWith {X Y : Type*} [PseudoMetric
   rw [NNReal.coe_one, Real.rpow_one]
   exact ((hK i).weaken (Finset.le_sup i.property)).dist_le_mul p
     (hi (mem_ball.2 (hpx.trans (half_lt_self hδ)))) q (hi (mem_ball.2 hqx))
+
+/-- A function `f (p, y)` which is Lipschitz near each point `(p₀, y)`, `y ∈ K`, for a compact set
+`K`, is Lipschitz in `y ∈ K` with a constant that does not depend on `p`, for `p` near `p₀`. -/
+theorem IsCompact.exists_eventually_lipschitzOnWith_prodMk {P Y Z : Type*} [PseudoMetricSpace P]
+    [PseudoMetricSpace Y] [PseudoMetricSpace Z] {f : P × Y → Z} {p₀ : P} {K : Set Y}
+    (hK : IsCompact K)
+    (hf : ∀ y ∈ K, ∃ L : ℝ≥0, ∃ V ∈ 𝓝 (p₀, y), LipschitzOnWith L f V) :
+    ∃ L : ℝ≥0, ∀ᶠ p in 𝓝 p₀, LipschitzOnWith L (fun y ↦ f (p, y)) K := by
+  obtain ⟨L, U, hU, hL⟩ := (isCompact_singleton (x := p₀)).prod hK
+    |>.exists_mem_nhdsSet_lipschitzOnWith (f := f) (by
+      rintro ⟨p, y⟩ ⟨rfl, hy⟩
+      exact hf y hy)
+  refine ⟨L, ?_⟩
+  have h : ∀ᶠ p in 𝓝 p₀, ∀ y ∈ K, (p, y) ∈ U :=
+    hK.eventually_forall_of_forall_eventually fun y hy ↦
+      mem_nhdsSet_iff_forall.1 hU (p₀, y) ⟨rfl, hy⟩
+  filter_upwards [h] with p hp y hy y' hy'
+  exact (hL (hp y hy) (hp y' hy')).trans_eq (by simp [Prod.edist_eq])
 
 /-- A locally Lipschitz function with compact support is Lipschitz. -/
 theorem LocallyLipschitz.exists_lipschitzWith_of_hasCompactSupport

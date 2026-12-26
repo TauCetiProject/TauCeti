@@ -58,6 +58,8 @@ The set-level counterpart of these statements, for `C²` forcing and with no Ban
 * `TauCeti.totallyRealConjWirtingerDerivL Λ α`: the operator `∂/∂(conj z) : X_Λ → C^{0,α}(D, E)`.
 * `TauCeti.IsMaximalTotallyReal.totallyRealBoundaryEvalEquiv`: the Banach isomorphism
   `X_Λ ≃L[ℝ] C^{0,α}(D, E) × Λ`.
+* `TauCeti.IsMaximalTotallyReal.exists_norm_le_mul_norm_conjWirtingerDerivL_add`: the a priori
+  estimate `‖u‖ ≤ C (‖∂u/∂(conj z)‖ + ‖u 1‖)` on `X_Λ`.
 * `TauCeti.IsMaximalTotallyReal.index_totallyRealConjWirtingerDerivL`: the index `dim_ℂ E`.
 
 ## References
@@ -289,6 +291,27 @@ theorem coe_totallyRealBoundaryEvalEquiv_apply_snd (hα0 : 0 < α) (hα1 : α < 
     ((hΛ.totallyRealBoundaryEvalEquiv hα0 hα1 u).2 : E) =
       (u : CkHolderSpaceOn 1 α (unitBallOpens ℂ) E).closureExtend 1 := by
   rw [totallyRealBoundaryEvalEquiv_apply, totallyRealBoundaryEvalL_apply]
+
+include hΛ in
+/-- **The a priori estimate.** The norm of an element of `X_Λ` is controlled by its
+Cauchy–Riemann derivative and its value at `1`. -/
+theorem exists_norm_le_mul_norm_conjWirtingerDerivL_add (hα0 : 0 < α) (hα1 : α < 1) :
+    ∃ C : ℝ≥0, 0 < C ∧ ∀ u ∈ totallyRealBoundarySubspace Λ α,
+      ‖u‖ ≤ C * (‖conjWirtingerDerivL α (unitBallOpens ℂ) E u‖ + ‖u.closureExtend 1‖) := by
+  let e := hΛ.totallyRealBoundaryEvalEquiv hα0 hα1
+  refine ⟨‖e.symm.toContinuousLinearMap‖₊ + 1, by positivity, fun u hu ↦ ?_⟩
+  have h := e.symm.toContinuousLinearMap.le_opNorm (e ⟨u, hu⟩)
+  rw [ContinuousLinearEquiv.coe_coe, e.symm_apply_apply] at h
+  have h1 : ‖e ⟨u, hu⟩‖ ≤
+      ‖conjWirtingerDerivL α (unitBallOpens ℂ) E u‖ + ‖u.closureExtend 1‖ := by
+    refine (Prod.norm_def _).trans_le (max_le ?_ ?_)
+    · rw [totallyRealBoundaryEvalEquiv_apply_fst]
+      exact le_add_of_nonneg_right (norm_nonneg _)
+    · rw [← Submodule.norm_coe, coe_totallyRealBoundaryEvalEquiv_apply_snd]
+      exact le_add_of_nonneg_left (norm_nonneg _)
+  refine h.trans (mul_le_mul ?_ h1 (norm_nonneg _) (by positivity))
+  push_cast
+  linarith
 
 /-! ### Surjectivity, kernel and index -/
 
