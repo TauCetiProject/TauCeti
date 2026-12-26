@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.NatCast
-public import TauCeti.NumberTheory.Cyclotomic.ExtendedCyclotomicNumber
+public import TauCeti.NumberTheory.Cyclotomic.ExtendedCyclotomicNumber.Basic
 public import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Naturality
 
 import TauCeti.NumberTheory.Padics.MultiplicativeCompletion.Torsion
@@ -246,20 +246,6 @@ become relations between their classes and between their Kummer classes. -/
 
 section Relations
 
-/-- Let `F/L` be a finite extension and `σ` an automorphism of `L`. If units `a` of `F` and `u` of
-`L` satisfy `N(a) · σ(u) = u`, then the completed norm sends the class of `a` to `(1 - σ)` times the
-class of `u`. -/
-private theorem padicCompletionUnitsNorm_of_eq_one_sub_single_smul {k L F : Type*} [Field k]
-    [Field L] [Field F] [Algebra k L] [Algebra L F] [FiniteDimensional L F] (σ : L ≃ₐ[k] L)
-    {a : Fˣ} {u : Lˣ} (h : Algebra.norm L (a : F) * σ (u : L) = u) :
-    padicCompletionUnitsNorm p L F (Additive.ofMul (padicCompletionUnitsOf p F a)) =
-      (1 - MonoidAlgebra.single σ (1 : ℤ_[p])) •
-        Additive.ofMul (padicCompletionUnitsOf p L u) := by
-  have hu : Algebra.normUnits L a * Units.map σ.toRingEquiv.toMonoidHom u = u :=
-    Units.ext (by simpa using h)
-  rw [padicCompletionUnitsNorm_of, sub_smul, one_smul, padicCompletionUnits_single_smul, one_smul,
-    padicCompletionUnitsAut_of, eq_sub_iff_add_eq, ← ofMul_mul, ← map_mul, hu]
-
 variable (K)
 
 /-- **The completed norm relation when `ℓ ∣ mp`**: if `ℓ` divides `m * p`, then the completed norm
@@ -305,7 +291,7 @@ theorem padicCompletionUnitsNorm_extendedCyclotomicClass_mul_of_coprime {ℓ : �
   let _ := T.fieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_fieldAlgebra K (dvd_mul_right m ℓ)
   rw [extendedCyclotomicClass, extendedCyclotomicClass]
-  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ ?_
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul p _ ?_
   rw [Units.val_mk0, Units.val_mk0]
   exact T.norm_extendedCyclotomicNumber_mul_mul_autEquivPow_symm_inv_apply K m hirr h hcop hℓp
 
@@ -354,13 +340,14 @@ theorem padicCompletionUnitsNorm_realExtendedCyclotomicClass_mul_of_coprime {ℓ
   let _ := T.realFieldAlgebra K (dvd_mul_right m ℓ)
   have := T.finite_realFieldAlgebra K (dvd_mul_right m ℓ)
   rw [realExtendedCyclotomicClass, realExtendedCyclotomicClass]
-  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul _ ?_
+  refine padicCompletionUnitsNorm_of_eq_one_sub_single_smul p _ ?_
   rw [Units.val_mk0, Units.val_mk0]
   exact T.norm_realExtendedCyclotomicNumber_mul_mul_restrictNormal_apply K m hirr h hcop hℓp
 
 /-- **From `K(ζ_m)` to its real field**: the completed norm `A(K(ζ_m)) → A(K(ζ_m + ζ_m⁻¹))`
 sends the class of `c_m` to the class of `c_m^+`. This relates the classes attached to the
 conductors `m∞` and `m`. -/
+@[simp]
 theorem padicCompletionUnitsNorm_extendedCyclotomicClass :
     padicCompletionUnitsNorm p (T.realField K m) (T.field K m)
         (T.extendedCyclotomicClass K p m) = T.realExtendedCyclotomicClass K p m := by
@@ -486,6 +473,7 @@ theorem kummerH1LimitCor_realExtendedCyclotomicKummerClass_mul_of_coprime
 
 /-- **Corestriction to the real field**: corestriction from `K(ζ_m)` to `K(ζ_m + ζ_m⁻¹)` sends
 `κ(c_m)` to `κ(c_m^+)`. -/
+@[simp]
 theorem kummerH1LimitCor_extendedCyclotomicKummerClass (hp : IsUnit (p : K))
     (σ : T.field K m →ₐ[T.realField K m] SeparableClosure (T.realField K m)) :
     kummerH1LimitCor p (T.realField K m) (T.field K m) σ
