@@ -44,6 +44,8 @@ and to the modules `V(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_add_eq_of_weightSpace_ne_bot`,
   `TauCeti.QuantizedEnvelopingAlgebra.finite_weightSpace_of_span_singleton_eq_top`: for generic
   `q`, a highest-weight module has weights in `λ - Q⁺` and finite-dimensional weight spaces.
+* `TauCeti.QuantizedEnvelopingAlgebra.isPositiveLocallyFinite_of_span_singleton_eq_top`: for
+  generic `q`, the positive half acts locally finitely on a highest-weight module.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_self_of_span_singleton_eq_top`: `M_λ = K v` for
   generic `q`.
 * `TauCeti.QuantizedEnvelopingAlgebra.eq_of_span_singleton_eq_top`,
@@ -284,6 +286,15 @@ theorem exists_add_eq_of_weightSpace_ne_bot (hq : IsGenericQuantumParameter q)
       Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ⟨γ, sub_add_cancel lam _⟩
         (negativeHalf_smul_mem_weightSpace hv hx (sub_add_cancel lam _)))
   exact (iSupIndep_weightSpace hq).mem_of_biSup_eq_top htop h
+
+/-- For generic `q`, the positive half acts locally finitely on a highest-weight module. -/
+theorem isPositiveLocallyFinite_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
+    (hv : v ∈ weightSpace D q M lam) (he : ∀ i, e D q i • v = 0)
+    (hspan : Submodule.span (QuantizedEnvelopingAlgebra D q) {v} = ⊤) :
+    IsPositiveLocallyFinite D q M :=
+  (isTypeOneWeightModule_of_span_singleton_eq_top hv he
+    hspan).isPositiveLocallyFinite_of_forall_exists_add_eq fun _ =>
+      exists_add_eq_of_weightSpace_ne_bot hq hv he hspan
 
 /-- For generic `q`, the weight spaces of a highest-weight module are finite-dimensional. -/
 theorem finite_weightSpace_of_span_singleton_eq_top (hq : IsGenericQuantumParameter q)
