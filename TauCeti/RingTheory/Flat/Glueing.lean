@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.LocalizedModule.Int
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.RingTheory.QuotSMulTop
 
-import Mathlib.RingTheory.Flat.EquationalCriterion
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Localization.Ideal
+import Mathlib.RingTheory.Flat.Tensor
+import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
-import TauCeti.RingTheory.Flat.EquationalCriterion
+import TauCeti.RingTheory.Flat.TensorProduct
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Regular.TensorProduct
 
 /-!
 # Glueing flatness along a nonzerodivisor
@@ -43,12 +44,11 @@ to those of `R`, but `M` is not flat over `R`.
 
 ## Implementation notes
 
-The proof is elementary, through the equational criterion for flatness
-(`Module.Flat.of_forall_isTrivialRelation`), and does not use `Tor`. Let `∑ i, c i • v i = 0` be a
-relation in `M`. Flatness of `M[1/x]`, which is also flat over `R`, makes the relation trivial
-after inverting `x`, and clearing denominators shows that `x ^ n • v` is a trivial relation for
-some `n`. It remains to divide by `x`, which flatness of `M ⧸ x M` allows
-(`Module.Flat.isTrivialRelation_of_isTrivialRelation_smul`).
+Flatness is tested on ideals (`Module.Flat.iff_lTensor_injective'`). Let `J` be an ideal of `R`
+and `t ∈ M ⊗[R] J` an element dying in `M`. As `M[1/x]` is flat over `R`, the image of `t` in
+`M[1/x] ⊗[R] J = (M ⊗[R] J)[1/x]` vanishes. Flatness of `M ⧸ x M` makes `x` regular on
+`J ⊗[R] M` (`IsSMulRegular.tensorProduct_of_flat_quotSMulTop`; in terms of `Tor`, `x` is a
+nonzerodivisor on `Tor₁ ^ R (R ⧸ J, M)`), so the localization map is injective and `t = 0`.
 
 For faithful flatness, a maximal ideal of `R` either contains `x`, and then comes from a maximal
 ideal of `R ⧸ (x)`, or does not, and then extends to a proper ideal of `R[1/x]`.
@@ -61,7 +61,7 @@ ideal of `R ⧸ (x)`, or does not, and then extends to a proper ideal of `R[1/x]
 
 public section
 
-open Pointwise
+open Pointwise TensorProduct
 
 namespace Module
 
@@ -80,25 +80,17 @@ theorem of_isLocalizedModule_of_flat_quotSMulTop (g : M →ₗ[R] Mₓ)
     [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)] (hxR : IsSMulRegular R x)
     (hxM : IsSMulRegular M x) : Flat R M := by
   have : Flat R Mₓ := (flat_iff_of_isLocalization Rₓ (.powers x) Mₓ).mp ‹_›
-  have hg := IsLocalizedModule.injective_of_isSMulRegular_powers g hxM
-  refine of_forall_isTrivialRelation fun {l c v} hcv ↦ ?_
-  -- After inverting `x` the relation becomes trivial over `R`, as `M[1/x]` is flat over `R`.
-  obtain ⟨k, a, z, hz, ha⟩ := isTrivialRelation_of_sum_smul_eq_zero (f := c) (x := g ∘ v) <| by
-    simpa [map_sum] using congr(g $hcv)
-  -- Clearing the denominators of `z` shows that `x ^ n • v` is a trivial relation.
-  obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalizedModule.exist_integer_multiples_of_finite (.powers x) g z
-  choose m hm using hn
-  have hxn : IsTrivialRelation c (x ^ n • v) := by
-    refine ⟨k, a, m, fun i ↦ hg ?_, ha⟩
-    have hgv : g (v i) = ∑ j, a i j • z j := hz i
-    simp [map_sum, hm, hgv, Finset.smul_sum, smul_comm (x ^ n)]
-  -- Dividing by `x` one factor at a time recovers `v`.
-  clear hz ha hm
-  induction n with
-  | zero => simpa using hxn
-  | succ n ih =>
-    rw [pow_succ', mul_smul] at hxn
-    exact ih (isTrivialRelation_of_isTrivialRelation_smul hxR hxM hxn)
+  -- Flatness is tested on ideals: an element `t` of `M ⊗[R] J` dying in `M ⊗[R] R` must vanish.
+  refine iff_lTensor_injective'.mpr fun J ↦ (injective_iff_map_eq_zero _).mpr fun t ht ↦ ?_
+  -- As `M[1/x]` is flat over `R`, the image of `t` in `M[1/x] ⊗[R] J` vanishes.
+  have ht' : g.rTensor J t = 0 := rTensor_apply_eq_zero_of_lTensor_apply_eq_zero g
+    J.injective_subtype ht
+  -- The map `M ⊗[R] J → M[1/x] ⊗[R] J` inverts `x`, which is regular on `M ⊗[R] J` by flatness
+  -- of `M ⧸ x M`, so it is injective.
+  have : IsLocalizedModule (.powers x) (g.rTensor J) := IsLocalizedModule.rTensor (A := R) _ g
+  have hreg : IsSMulRegular (M ⊗[R] J) x := ((TensorProduct.comm R J M).isSMulRegular_congr x).mp
+    (hxM.tensorProduct_of_flat_quotSMulTop (hxR.submodule J x))
+  exact IsLocalizedModule.injective_of_isSMulRegular_powers _ hreg (ht'.trans (map_zero _).symm)
 
 end Flat
 
@@ -125,8 +117,7 @@ theorem of_isLocalizedModule_of_faithfullyFlat_quotSMulTop (g : M →ₗ[R] Mₓ
     rw [← Submodule.restrictScalars_inj R, Ideal.smul_restrictScalars,
       Submodule.restrictScalars_top]
     -- `M ⧸ x M` is the image of `M = 𝔪 • M`.
-    have := congr(Submodule.map (x • (⊤ : Submodule R M)).mkQ $h)
-    rwa [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ] at this
+    exact 𝔪.smul_top_eq_top_of_surjective _ (Submodule.mkQ_surjective _) h
   · -- The maximal ideal `𝔪` avoids the powers of `x`, so it extends to a proper ideal of
     -- `R[1/x]`, whose extension to `M[1/x]` would be everything.
     have hne : 𝔪.map (algebraMap R Rₓ) ≠ ⊤ :=
