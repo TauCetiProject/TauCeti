@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
 public import Mathlib.CategoryTheory.Functor.TwoSquare
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
 
+import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 import TauCeti.CategoryTheory.Limits.Preserves.NatTrans
 
 /-!
@@ -29,6 +30,11 @@ A lax monoidal structure transports along a natural isomorphism of functors
 (`CategoryTheory.Functor.LaxMonoidal.transport`), in the same way as Mathlib's
 `CategoryTheory.Functor.Monoidal.transport` transports a monoidal structure. This is how a
 functor isomorphic to a composite of lax monoidal functors inherits a lax monoidal structure.
+A lax monoidal structure is determined by its tensor comparisons at the objects in the image of
+an essentially surjective functor (`CategoryTheory.Functor.LaxMonoidal.ext_of_essSurj`).
+
+The unit comparison of a lax monoidal functor `F` is a split monomorphism if the unit object is a
+retract of an object `F.obj X` (`CategoryTheory.Functor.LaxMonoidal.isSplitMono_ε_of_retract`).
 
 An oplax monoidal structure passes to a retract `G` of an oplax monoidal functor `F` whose
 idempotent does not change the counit and the comultiplication followed by the retraction
@@ -62,6 +68,11 @@ inverse is the mate of the tensorator of `G` (`CategoryTheory.Adjunction.inv_μ_
 the tensor comparison of `CategoryTheory.Adjunction.leftAdjointOplaxMonoidal`. This is how a
 left adjoint that is lax monoidal for an independent reason, such as restriction of sheaves to an
 open subset, is shown to have invertible oplax tensor comparisons.
+
+For a monoidal functor `F`, the tensorators and the unit comparison are natural isomorphisms
+`CategoryTheory.Functor.Monoidal.μPiNatIso`, between functors on families indexed by `Fin 2`, and
+`CategoryTheory.Functor.Monoidal.εConstNatIso`, between constant functors. In this form they are the
+naturality isomorphisms of addition and zero on a pseudofunctor with monoidal fibres.
 
 For a fully faithful monoidal functor `F`, morphisms `X ⊗ Y ⟶ Z` correspond to morphisms
 `F.obj X ⊗ F.obj Y ⟶ F.obj Z` (`CategoryTheory.Functor.FullyFaithful.tensorHomEquiv`), by
@@ -206,6 +217,31 @@ end Composition
 
 open MonoidalCategory
 
+/-- Two lax monoidal structures on `F` coincide when they have the same tensor comparisons at all
+pairs of objects in the image of an essentially surjective functor `G`. The unit comparisons then
+agree as well, just as the unit of a monoid is determined by its multiplication. -/
+theorem ext_of_essSurj {C' : Type*} [Category* C'] (G : C' ⥤ C) [G.EssSurj] {F : C ⥤ D}
+    {L₁ L₂ : F.LaxMonoidal}
+    (hμ : ∀ X Y : C', @μ _ _ _ _ _ _ F L₁ (G.obj X) (G.obj Y) =
+      @μ _ _ _ _ _ _ F L₂ (G.obj X) (G.obj Y)) :
+    L₁ = L₂ := by
+  have hμ' (M N : C) : @μ _ _ _ _ _ _ F L₁ M N = @μ _ _ _ _ _ _ F L₂ M N := by
+    let iM := G.objObjPreimageIso M
+    let iN := G.objObjPreimageIso N
+    rw [← cancel_epi (F.map iM.hom ⊗ₘ F.map iN.hom)]
+    exact (@μ_natural _ _ _ _ _ _ F L₁ _ _ _ _ iM.hom iN.hom).trans
+      ((congrArg (· ≫ _) (hμ _ _)).trans (@μ_natural _ _ _ _ _ _ F L₂ _ _ _ _ iM.hom iN.hom).symm)
+  have h₁ := @left_unitality _ _ _ _ _ _ F L₁ (𝟙_ C)
+  have h₂ := @right_unitality _ _ _ _ _ _ F L₂ (𝟙_ C)
+  rw [← hμ'] at h₂
+  ext M N
+  · -- Both `λ_ (𝟙_ D) ≫ ε₂` and `λ_ (𝟙_ D) ≫ ε₁` equal `(ε₁ ⊗ₘ ε₂) ≫ μ₁ (𝟙_ C) (𝟙_ C)` followed
+    -- by the image of the unitor `λ_ (𝟙_ C) = ρ_ (𝟙_ C)`.
+    rw [← cancel_epi (λ_ (𝟙_ D)).hom]
+    conv_lhs => rw [unitors_equal, ← rightUnitor_naturality, h₂]
+    rw [← leftUnitor_naturality, h₁, whisker_exchange_assoc, unitors_equal]
+  · exact hμ' M N
+
 /-- Transport a lax monoidal structure along a natural isomorphism of functors. This is the lax
 analogue of Mathlib's `CategoryTheory.Functor.Monoidal.transport`. -/
 @[instance_reducible]
@@ -255,6 +291,15 @@ lemma transport_ε {F G : C ⥤ D} [F.LaxMonoidal] (i : F ≅ G) : letI := trans
 lemma transport_μ {F G : C ⥤ D} [F.LaxMonoidal] (i : F ≅ G) (X Y : C) : letI := transport i
     μ G X Y = (i.inv.app X ⊗ₘ i.inv.app Y) ≫ μ F X Y ≫ i.hom.app (X ⊗ Y) :=
   (rfl)
+
+/-- The unit comparison `𝟙_ D ⟶ F.obj (𝟙_ C)` of a lax monoidal functor `F` is a split monomorphism
+if the unit object is a retract of an object `F.obj X`. The unit law of `F` gives the retraction. -/
+theorem isSplitMono_ε_of_retract (F : C ⥤ D) [F.LaxMonoidal] {X : C}
+    (r : Retract (𝟙_ D) (F.obj X)) : IsSplitMono (ε F) :=
+  .mk' ⟨(λ_ _).inv ≫ r.i ▷ _ ≫ μ F X (𝟙_ C) ≫ F.map (ρ_ X).hom ≫ r.r, by
+    rw [leftUnitor_inv_naturality_assoc, whisker_exchange_assoc,
+      ← reassoc_of% (right_unitality F X), rightUnitor_naturality_assoc, r.retract,
+      Category.comp_id, ← unitors_equal, Iso.inv_hom_id]⟩
 
 end LaxMonoidal
 
@@ -334,6 +379,41 @@ lemma ofRetract_δ (X Y : C) : letI := ofRetract e hδ hη
 end Retract
 
 end OplaxMonoidal
+
+section Pi
+
+universe v₃ u₃
+
+open MonoidalCategory
+
+variable (C) in
+/-- The tensor product of a monoidal category, as a functor on pairs of objects written as families
+indexed by `Fin 2`. This is `MonoidalCategory.tensor` with `Fin 2 → C` in place of `C × C`. -/
+abbrev _root_.CategoryTheory.MonoidalCategory.piTensor : (∀ _ : Fin 2, C) ⥤ C where
+  obj x := x 0 ⊗ x 1
+  map φ := φ 0 ⊗ₘ φ 1
+  map_id _ := id_tensorHom_id _ _
+  map_comp _ _ := (tensorHom_comp_tensorHom _ _ _ _).symm
+
+variable (F : C ⥤ D) [F.Monoidal]
+
+/-- The tensorators `μ` of a monoidal functor, as a natural isomorphism of functors on families
+indexed by `Fin 2`. This is `Functor.Monoidal.μNatIso` with `Fin 2 → C` in place of `C × C`. -/
+-- The body is exposed so that the components reduce to those of `F`: the coherence equations of a
+-- pseudofunctor with monoidal fibres are stated in terms of the latter.
+@[expose, simps!]
+def Monoidal.μPiNatIso : Functor.pi (fun _ : Fin 2 ↦ F) ⋙ piTensor D ≅ piTensor C ⋙ F :=
+  NatIso.ofComponents (fun x ↦ Monoidal.μIso F (x 0) (x 1))
+    (fun φ ↦ LaxMonoidal.μ_natural F (φ 0) (φ 1))
+
+/-- The unit comparison `ε` of a monoidal functor, as an isomorphism of constant functors. -/
+-- The body is exposed for the same reason as that of `μPiNatIso`.
+@[expose, simps!]
+def Monoidal.εConstNatIso (S : Type u₃) [Category.{v₃} S] :
+    (Functor.const S).obj (𝟙_ D) ≅ (Functor.const S).obj (𝟙_ C) ⋙ F :=
+  NatIso.ofComponents (fun _ ↦ Monoidal.εIso F) (fun _ ↦ by simp)
+
+end Pi
 
 namespace Monoidal
 

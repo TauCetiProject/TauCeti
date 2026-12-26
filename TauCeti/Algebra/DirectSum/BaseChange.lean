@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Algebra.DirectSum.IsCompl
 
 /-!
 # Homogeneous components after extension of scalars
@@ -16,6 +17,8 @@ Mathlib's `DirectSum.Decomposition.baseChange` extends an internal decomposition
 without flatness assumptions. Homogeneous projection of a pure tensor is the
 tensor of its homogeneous projection. This formula computes homogeneous components
 after scalar extension from the original components.
+
+Scalar extension preserves complementary pairs of submodules (`IsCompl.baseChange`).
 
 Conversely, along a faithfully flat extension a family of submodules is an internal direct sum
 decomposition as soon as its scalar extensions are (`DirectSum.IsInternal.of_baseChange`). Without
@@ -60,6 +63,12 @@ theorem iSupIndep.baseChange_eq_of_le {A : ι → Submodule R M} {W : ι → Sub
   have htop : ⨆ i, (A i).baseChange S = ⊤ := by
     rw [← Submodule.baseChange_iSup, hA, Submodule.baseChange_top]
   exact congrFun ((hW.le_iff_eq_of_iSup_eq_top htop).mp hle) i
+
+variable (S) in
+/-- The scalar extensions of complementary submodules are complementary. No flatness is needed. -/
+theorem IsCompl.baseChange {P Q : Submodule R M} (h : IsCompl P Q) :
+    IsCompl (P.baseChange S) (Q.baseChange S) :=
+  (DirectSum.IsInternal.baseChange (S := S) _ h.isInternal_pair).isCompl_fin_two
 
 variable [Module.FaithfullyFlat R S]
 

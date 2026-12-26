@@ -29,6 +29,7 @@ isomorphic as ordered groups is not enough: equivalence always provides such an 
   `Valuation.IsEquiv.orderMonoidIso_trans_eq` : the transport respects inverses, identities
   and composition.
 * `Valuation.valueMonoid_comap_le`, `Valuation.valueGroup_comap_le`,
+  `Valuation.valueGroup_comap_eq_of_forall_exists_map_eq`,
   `Valuation.valueGroup_comap_eq_of_surjective`, `Valuation.val_valueGroup_mk_comap`, and
   `Valuation.IsEquiv.map_orderMonoidIso_subgroupOf_valueGroup_comap` : restriction of value
   monoids and value groups along ring homomorphisms, and transport of restricted value subgroups
@@ -63,15 +64,24 @@ theorem valueGroup_comap_le [Ring R] [Ring S] (w : Valuation S Γ) (f : R →+* 
     (w.comap f).valueGroup ≤ w.valueGroup :=
   Subgroup.closure_mono (w.valueMonoid_comap_le f)
 
-/-- Restricting a valuation along a surjective ring homomorphism preserves its value group. -/
-theorem valueGroup_comap_eq_of_surjective [Ring R] [Ring S] (w : Valuation S Γ) {f : R →+* S}
-    (hf : Function.Surjective f) : (w.comap f).valueGroup = w.valueGroup := by
+/-- Restricting a valuation along a ring homomorphism preserves its value group when every
+nonzero value is attained on the image. -/
+theorem valueGroup_comap_eq_of_forall_exists_map_eq [Ring R] [Ring S] (w : Valuation S Γ)
+    {f : R →+* S} (h : ∀ s, w s ≠ 0 → ∃ r, w (f r) = w s) :
+    (w.comap f).valueGroup = w.valueGroup := by
+  rcases subsingleton_or_nontrivial Γ with _ | _
+  · exact Subsingleton.elim _ _
   refine le_antisymm (w.valueGroup_comap_le f) (Subgroup.closure_mono fun γ hγ ↦ ?_)
   simp only [SetLike.mem_coe, mem_valueMonoid_iff, Set.mem_preimage, Set.mem_range,
     _root_.Valuation.coe_toMonoidWithZeroHom] at hγ ⊢
   obtain ⟨s, hs⟩ := hγ
-  obtain ⟨r, rfl⟩ := hf s
-  exact ⟨r, by simpa only [comap_apply] using hs⟩
+  obtain ⟨r, hr⟩ := h s (hs ▸ γ.ne_zero)
+  exact ⟨r, by simpa only [comap_apply, hr] using hs⟩
+
+/-- Restricting a valuation along a surjective ring homomorphism preserves its value group. -/
+theorem valueGroup_comap_eq_of_surjective [Ring R] [Ring S] (w : Valuation S Γ) {f : R →+* S}
+    (hf : Function.Surjective f) : (w.comap f).valueGroup = w.valueGroup :=
+  w.valueGroup_comap_eq_of_forall_exists_map_eq fun s _ ↦ (hf s).imp fun r hr ↦ by rw [hr]
 
 end MonoidWithZero
 

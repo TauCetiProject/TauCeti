@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Huber.Kaehler.ConormalMap
 public import TauCeti.RingTheory.Huber.Kaehler.FiniteType
 
-import TauCeti.RingTheory.Derivation.Quotient
+import TauCeti.RingTheory.Derivation.Quotient.Basic
 import TauCeti.RingTheory.Huber.Kaehler.FiniteTarget
 
 /-!
