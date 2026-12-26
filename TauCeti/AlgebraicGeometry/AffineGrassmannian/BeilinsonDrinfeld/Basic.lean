@@ -73,17 +73,21 @@ variable {B X : Scheme.{u}} {f : X ⟶ B} {I : Type w} [Fintype I] {J : Type w'}
 section LegsCompl
 
 open Classical in
--- Exposed so that the open can be used as the complement of the support of this product of ideals.
 /-- For `T`-points `(x_i)_{i ∈ I}` of `X` over `B` and a map `p : I → Fin k`, the open subscheme of
 `T ×_B X` which is the complement of the supports of the kernel ideal sheaves of the graphs of the
 `x_i` with `p i = j`, that is, of the scheme-theoretic images of these graphs. If `f` is
 quasi-separated the graphs are quasi-compact, so this is the complement of their closures. If `f` is
 separated the graphs are closed, so it is the complement of the graphs themselves, see
 `mem_legsCompl_iff`. -/
-@[expose]
 def legsCompl (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     (pullback T.hom f).Opens :=
   (∏ i with p i = j, (graphSection (x i)).ker).support.compl
+
+open Classical in
+/-- `legsCompl p x j` is the complement of the support of the product of the kernel ideal sheaves of
+the graphs of the `x_i` with `p i = j`. -/
+lemma legsCompl_def (p : I → Fin k) {T : Over B} (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
+    legsCompl p x j = (∏ i with p i = j, (graphSection (x i)).ker).support.compl := (rfl)
 
 /-- A point lies in `legsCompl p x j` if and only if it lies outside the support of the ideal sheaf
 of the graph of every `x_i` with `p i = j`. If `f` is separated this support is the graph itself,
@@ -91,7 +95,7 @@ see `mem_legsCompl_iff`. -/
 lemma mem_legsCompl_iff_notMem_support {p : I → Fin k} {T : Over B} {x : I → (T ⟶ Over.mk f)}
     {j : Fin k} {z : ↥(pullback T.hom f)} :
     z ∈ legsCompl p x j ↔ ∀ i, p i = j → z ∉ (graphSection (x i)).ker.support := by
-  rw [legsCompl, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_compl]
+  rw [legsCompl_def, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_compl]
   simp
 
 /-- If `f` is separated, a point lies in `legsCompl p x j` if and only if it lies on no graph of an
@@ -109,7 +113,7 @@ lemma mem_legsCompl_iff [IsSeparated f] {p : I → Fin k} {T : Over B} {x : I �
 lemma legsCompl_comp [IsSeparated f] (p : I → Fin k) {T T' : Over B} (φ : T' ⟶ T)
     (x : I → (T ⟶ Over.mk f)) (j : Fin k) :
     legsCompl p (fun i ↦ φ ≫ x i) j = baseChangeMap f φ ⁻¹ᵁ legsCompl p x j := by
-  simp only [legsCompl, ker_graphSection_comp, ← Scheme.IdealSheafData.comap_prod,
+  simp only [legsCompl_def, ker_graphSection_comp, ← Scheme.IdealSheafData.comap_prod,
     Scheme.IdealSheafData.compl_support_comap]
 
 /-- Repeating legs does not change `legsCompl`, the complement of the scheme-theoretic images of
@@ -138,7 +142,7 @@ instance pullback_legsCompl_faithful [IsSeparated f] [SmoothOfRelativeDimension 
       (ker_graphSection_mem_relativeEffectiveCartierSubfunctor_obj (x i))).isEffectiveCartier
   have := h.isSchemeTheoreticallyDominant_support_compl_ι
   have := Scheme.IdealSheafData.isAffineHom_support_compl_ι_of_locallyPrincipal _ h.locallyPrincipal
-  rw [legsCompl]
+  rw [legsCompl_def]
   infer_instance
 
 end LegsCompl
@@ -397,7 +401,8 @@ def bdGrassmannian : (Over B)ᵒᵖ ⥤ Type (max w (u + 1)) where
 
 /-- The projection of the Beilinson–Drinfeld Grassmannian to the fibre power of `X` indexed by `I`,
 recording the legs. The fibre power is given by its functor of points, the families of `T`-points of
-`X` over `B` indexed by `I`. -/
+`X` over `B` indexed by `I`; the wide pullback of copies of `f` represents this functor, see
+`TauCeti.CategoryTheory.Limits.widePullbackRepresentableBy`. -/
 @[expose, simps]
 def bdGrassmannianLegs :
     bdGrassmannian f p n ⟶

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 public import Mathlib.CategoryTheory.MorphismProperty.Limits
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import Mathlib.Data.Fintype.Card
 import Mathlib.Logic.Equiv.Option
 
@@ -21,6 +22,9 @@ contravariant reindexing `widePullbackMapOfFun f g`, which becomes an isomorphis
 `widePullbackOptionIso`, and every multiplicative morphism property stable under base change
 passes from the factors of `f` outside the range of an injection `e : J' ↪ J` to
 `widePullbackMapOfFun f e` (`widePullbackMapOfFun_mem_of_injective`).
+
+As an object over `X`, the wide pullback represents the presheaf of families of morphisms to the
+`f j` over `X` (`widePullbackRepresentableBy`).
 -/
 
 public section
@@ -154,6 +158,63 @@ theorem widePullbackIsoOfEquiv_inv_π (e : J' ≃ J)
   IsLimit.conePointUniqueUpToIso_inv_comp (isLimitReindexCone f e) _ (some j')
 
 end Reindex
+
+section Representable
+
+-- The universe of morphisms contains that of `J`, so that families indexed by `J` stay in it.
+variable {C : Type u} [Category.{max v w} C] {X : C} {J J' : Type w} {Y : J → C}
+  (f : ∀ j : J, Y j ⟶ X) [HasWidePullback X Y f]
+
+/-- The wide pullback of `f`, as an object over `X`, represents the presheaf of families of
+morphisms to the `f j` over `X`. -/
+noncomputable def widePullbackRepresentableBy :
+    (FunctorToTypes.pi fun j ↦ yoneda.obj (Over.mk (f j))).RepresentableBy
+      (Over.mk (WidePullback.base f)) where
+  homEquiv {T} := {
+    toFun a j := a ≫ Over.homMk (WidePullback.π f j) (WidePullback.π_arrow f j)
+    invFun x := Over.homMk (WidePullback.lift T.hom (fun j ↦ (x j).left) fun j ↦ Over.w (x j))
+      (WidePullback.lift_base _ _ _ _)
+    left_inv a := by
+      ext1
+      apply WidePullback.hom_ext
+      · simp
+      · simpa using (Over.w a).symm
+    right_inv x := funext fun j ↦ by ext1; simp }
+  homEquiv_comp a b := by
+    have h (j : J) : (a ≫ b) ≫ Over.homMk (V := Over.mk (f j)) (WidePullback.π f j)
+        (WidePullback.π_arrow f j) = a ≫ b ≫ Over.homMk _ (WidePullback.π_arrow f j) :=
+      Category.assoc _ _ _
+    -- By `FunctorToTypes.pi_map` the right-hand side is this family. `rw` cannot use that lemma
+    -- here, because the family is not syntactically an element of the value of the presheaf.
+    exact funext h
+
+@[simp] lemma widePullbackRepresentableBy_homEquiv_apply {T : Over X}
+    (a : T ⟶ Over.mk (WidePullback.base f)) (j : J) :
+    (widePullbackRepresentableBy f).homEquiv a j =
+      a ≫ Over.homMk (V := Over.mk (f j)) (WidePullback.π f j) (WidePullback.π_arrow f j) := (rfl)
+
+@[simp] lemma widePullbackRepresentableBy_homEquiv_symm_apply_left {T : Over X}
+    (x : ∀ j, T ⟶ Over.mk (f j)) :
+    ((widePullbackRepresentableBy f).homEquiv.symm x).left =
+      WidePullback.lift (arrows := f) T.hom (fun j ↦ (x j).left) fun j ↦ Over.w (x j) := (rfl)
+
+/-- Under `widePullbackRepresentableBy`, reindexing families of morphisms along `g : J' → J` is
+composition with `widePullbackMapOfFun f g`. -/
+lemma piReindex_app_widePullbackRepresentableBy_homEquiv (g : J' → J)
+    [HasWidePullback X (fun j' ↦ Y (g j')) (fun j' ↦ f (g j'))] {T : Over X}
+    (a : T ⟶ Over.mk (WidePullback.base f)) :
+    (FunctorToTypes.piReindex (fun j ↦ yoneda.obj (Over.mk (f j))) g).app (.op T)
+        ((widePullbackRepresentableBy f).homEquiv a) =
+      (widePullbackRepresentableBy fun j' ↦ f (g j')).homEquiv
+        (a ≫ Over.homMk (widePullbackMapOfFun f g) (widePullbackMapOfFun_base f g)) := by
+  rw [FunctorToTypes.piReindex_app]
+  refine funext fun j' ↦ ?_
+  rw [widePullbackRepresentableBy_homEquiv_apply]
+  -- By definition the reindexed family has the value at `g j'` as its entry at `j'`.
+  refine (widePullbackRepresentableBy_homEquiv_apply f a (g j')).trans (Over.OverMorphism.ext ?_)
+  simp
+
+end Representable
 
 section OptionIso
 

@@ -260,7 +260,7 @@ theorem subsingleton_hom (hU : ∀ j, (FiniteLocallyFreeSheaf.pullback (ι (U j)
 theorem nonempty_iso_trivial (hU : ∀ j, U j = ⊤) (C : FramedModificationChain n U) :
     Nonempty (trivial n U ≅ C) := by
   have hU' (j : Fin k) : (FiniteLocallyFreeSheaf.pullback (ι (U j))).IsEquivalence := by
-    have : IsIso (ι (U j)) := by rw [hU j]; exact inferInstanceAs (IsIso X.topIso.hom)
+    have : IsIso (ι (U j)) := by rw [hU j, ← Scheme.topIso_hom]; infer_instance
     infer_instance
   let G (j : Fin k) := FiniteLocallyFreeSheaf.pullback (ι (U j))
   obtain ⟨e, he, he'⟩ : ∃ e : ∀ j, free X (ULift.{u} (Fin n)) ≅ (C.bundle j).obj,
@@ -349,11 +349,11 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
     FramedModificationChain n U ⥤ FramedModificationChain n W where
   obj C := {
     toModificationChain := (ModificationChain.pullback g h).obj C.toModificationChain
-    frame i := pullbackSection g _ (C.frame i)
-    isIso_frame := isIso_sectionEvaluation_pullbackSection g C.isIso_frame }
+    frame i := FiniteLocallyFreeSheaf.pullbackSections g _ (C.frame i)
+    isIso_frame := isIso_sectionEvaluation_pullbackSections g C.isIso_frame }
   map f := {
     toChain := (ModificationChain.pullback g h).map f.toChain
-    app_frame i := (pullback_map_app_pullbackSection g _ _).trans (congrArg _ (f.app_frame i)) }
+    app_frame i := (pullback_map_app_pullbackSections g _ _).trans (congrArg _ (f.app_frame i)) }
 
 /-- The trivialization of the last bundle of a pulled-back framed chain is the pullback of the
 trivialization, under `g^* 𝒪_X^n ≅ 𝒪_Y^n`. -/
@@ -416,7 +416,7 @@ def pullbackId (h : ∀ j, V j ≤ U j) :
   natIsoMk (fun C ↦ (ModificationChain.pullbackId h).app C.toModificationChain)
     (fun C i ↦ by
       rw [Iso.app_hom, ModificationChain.pullbackId_hom_app_app]
-      exact pullbackId_hom_app_app_pullbackSection _ (C.frame i))
+      exact pullbackId_hom_app_app_pullbackSections _ (C.frame i))
     fun f ↦ (ModificationChain.pullbackId h).hom.naturality f.toChain
 
 @[simp] lemma pullbackId_hom_app_toChain (h : ∀ j, V j ≤ U j) (C : FramedModificationChain n U) :
@@ -435,7 +435,7 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
   natIsoMk (fun C ↦ (ModificationChain.pullbackComp g f h h').app C.toModificationChain)
     (fun C i ↦ by
       rw [Iso.app_hom, ModificationChain.pullbackComp_hom_app_app]
-      exact pullbackComp_hom_app_app_pullbackSection f g _ (C.frame i))
+      exact pullbackComp_hom_app_app_pullbackSections f g _ (C.frame i))
     fun φ ↦ (ModificationChain.pullbackComp g f h h').hom.naturality φ.toChain
 
 @[simp] lemma pullbackComp_hom_app_toChain (f : Z ⟶ Y) {W' : Fin k → Z.Opens}

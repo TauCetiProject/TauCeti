@@ -14,7 +14,7 @@ import TauCeti.AlgebraicGeometry.Modules.Sheaf
 # Pullback of global sections of finite locally free sheaves
 
 For a morphism of schemes `g : Y ⟶ X` and a finite locally free sheaf `E` on `X`, a global
-section `s` of `E` pulls back to a global section `pullbackSection g E s` of the finite locally
+section `s` of `E` pulls back to a global section `pullbackSections g E s` of the finite locally
 free sheaf `g^* E`, semilinearly over the pullback of functions. This is
 `AlgebraicGeometry.Scheme.Hom.pullbackSections` for the underlying sheaf of modules, read in the
 finite locally free sheaf `(pullback g).obj E`.
@@ -25,11 +25,11 @@ generate `E` pull back to sections which freely generate `g^* E`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackSection`
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackId_hom_app_app_pullbackSection`
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackComp_hom_app_app_pullbackSection`
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackSections`
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackId_hom_app_app_pullbackSections`
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullbackComp_hom_app_app_pullbackSections`
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.pullback_map_sectionEvaluation`
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_sectionEvaluation_pullbackSection`
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.isIso_sectionEvaluation_pullbackSections`
 -/
 
 public section
@@ -49,7 +49,7 @@ variable {X Y Z : Scheme.{u}}
 /-- The pullback along `g : Y ⟶ X` of global sections of a finite locally free sheaf `E` on `X`, as
 global sections of the finite locally free sheaf `g^* E`. It is semilinear over the pullback
 `Γ(X, ⊤) → Γ(Y, ⊤)` of functions. -/
-def pullbackSection (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) :
+def pullbackSections (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) :
     Γ(E.obj, ⊤) →ₛₗ[g.appTop.hom] Γ(((pullback g).obj E).obj, ⊤) :=
   -- The open `g ⁻¹ᵁ ⊤` is `⊤` by definition, and `g.appTop` is `g.app ⊤`.
   LinearMap.comp (σ₁₂ := g.appTop.hom) (M₂ := Γ((Scheme.Modules.pullback g).obj E.obj, ⊤))
@@ -58,8 +58,8 @@ def pullbackSection (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) :
 
 /-- The pullback of a section of a finite locally free sheaf is the pullback of the section of its
 underlying sheaf of modules, up to the equality `pullback_obj_obj`. -/
-lemma pullbackSection_def (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) (s : Γ(E.obj, ⊤)) :
-    pullbackSection g E s =
+lemma pullbackSections_def (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) (s : Γ(E.obj, ⊤)) :
+    pullbackSections g E s =
       (eqToHom (pullback_obj_obj g E).symm).app ⊤ (g.pullbackSections E.obj ⊤ s) := (rfl)
 
 /-!
@@ -70,13 +70,13 @@ lemmas on `Scheme.Hom.pullbackSections` for sections over `⊤`. Below they ente
 /-- Pullback of global sections is natural in the finite locally free sheaf. -/
 -- The comparisons below are not simp lemmas: simp first rewrites the underlying morphism on the
 -- left-hand side to a morphism of sheaves of modules, so they would never fire.
-lemma pullback_map_app_pullbackSection (g : Y ⟶ X) {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F)
+lemma pullback_map_app_pullbackSections (g : Y ⟶ X) {E F : FiniteLocallyFreeSheaf X} (φ : E ⟶ F)
     (s : Γ(E.obj, ⊤)) :
-    ((pullback g).map φ).hom.app ⊤ (pullbackSection g E s) =
-      pullbackSection g F (φ.hom.app ⊤ s) := by
+    ((pullback g).map φ).hom.app ⊤ (pullbackSections g E s) =
+      pullbackSections g F (φ.hom.app ⊤ s) := by
   have h : eqToHom (pullback_obj_obj g E).symm ≫ ((pullback g).map φ).hom =
       (Scheme.Modules.pullback g).map φ.hom ≫ eqToHom (pullback_obj_obj g F).symm := by simp
-  rw [pullbackSection_def, pullbackSection_def]
+  rw [pullbackSections_def, pullbackSections_def]
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
   exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans
@@ -84,22 +84,22 @@ lemma pullback_map_app_pullbackSection (g : Y ⟶ X) {E F : FiniteLocallyFreeShe
 
 /-- The comparison `𝟙^* E ≅ E` carries the pullback of a section along the identity to that
 section. -/
-lemma pullbackId_hom_app_app_pullbackSection (E : FiniteLocallyFreeSheaf X) (s : Γ(E.obj, ⊤)) :
-    ((pullbackId X).hom.app E).hom.app ⊤ (pullbackSection (𝟙 X) E s) = s := by
+lemma pullbackId_hom_app_app_pullbackSections (E : FiniteLocallyFreeSheaf X) (s : Γ(E.obj, ⊤)) :
+    ((pullbackId X).hom.app E).hom.app ⊤ (pullbackSections (𝟙 X) E s) = s := by
   have h : eqToHom (pullback_obj_obj (𝟙 X) E).symm ≫ ((pullbackId X).hom.app E).hom =
       (Scheme.Modules.pullbackId X).hom.app E.obj := by simp
-  rw [pullbackSection_def]
+  rw [pullbackSections_def]
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
   exact Scheme.Hom.pullbackSections_id E.obj ⊤ s
 
 /-- The comparison `f^* g^* E ≅ (f ≫ g)^* E` carries the iterated pullback of a section to its
 pullback along the composite. -/
-lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
+lemma pullbackComp_hom_app_app_pullbackSections (f : Z ⟶ Y) (g : Y ⟶ X)
     (E : FiniteLocallyFreeSheaf X) (s : Γ(E.obj, ⊤)) :
     ((pullbackComp f g).hom.app E).hom.app ⊤
-        (pullbackSection f ((pullback g).obj E) (pullbackSection g E s)) =
-      pullbackSection (f ≫ g) E s := by
+        (pullbackSections f ((pullback g).obj E) (pullbackSections g E s)) =
+      pullbackSections (f ≫ g) E s := by
   have h : (Scheme.Modules.pullback f).map (eqToHom (pullback_obj_obj g E).symm) ≫
       eqToHom (pullback_obj_obj f ((pullback g).obj E)).symm ≫
         ((pullbackComp f g).hom.app E).hom =
@@ -107,10 +107,10 @@ lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
         eqToHom (pullback_obj_obj (f ≫ g) E).symm := by
     simp [eqToHom_map]
   -- The pullback along `f` of the transported section is the transport of the pullback.
-  have hf : f.pullbackSections _ ⊤ (pullbackSection g E s) =
+  have hf : f.pullbackSections _ ⊤ (pullbackSections g E s) =
       ((Scheme.Modules.pullback f).map (eqToHom (pullback_obj_obj g E).symm)).app ⊤
         (f.pullbackSections _ ⊤ (g.pullbackSections E.obj ⊤ s)) := by
-    rw [pullbackSection_def]
+    rw [pullbackSections_def]
     exact (f.pullbackSections_naturality _ ⊤ _ _).symm
   -- The comparison of the pullbacks of modules carries the iterated pullback to the pullback.
   have hc : ((Scheme.Modules.pullbackComp f g).hom.app E.obj).app ⊤
@@ -118,7 +118,7 @@ lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
         (f ≫ g).pullbackSections E.obj ⊤ s := by
     rw [← g.pullbackSectionsLE_top, ← f.pullbackSectionsLE_top, ← (f ≫ g).pullbackSectionsLE_top]
     exact g.pullbackSectionsLE_comp_hom E.obj ⊤ f ⊤ g.preimage_top.ge f.preimage_top.ge s
-  rw [pullbackSection_def f, pullbackSection_def (f ≫ g), hf]
+  rw [pullbackSections_def f, pullbackSections_def (f ≫ g), hf]
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
@@ -131,21 +131,21 @@ theorem pullback_map_sectionEvaluation (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf
     (Scheme.Modules.pullback g).map (E.obj.sectionEvaluation s) ≫
         eqToHom (pullback_obj_obj g E).symm =
       (SheafOfModules.pullbackObjFreeIso g.toRingCatSheafHom ι).hom ≫
-        ((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSection g E (s i) := by
+        ((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSections g E (s i) := by
   have h := Scheme.Modules.sectionEvaluation_comp _ (fun i ↦ g.pullbackSections E.obj ⊤ (s i))
     (eqToHom (pullback_obj_obj g E).symm)
-  simp only [pullbackSection_def]
+  simp only [pullbackSections_def]
   rw [Scheme.Modules.pullback_map_sectionEvaluation]
   exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) h)
 
 /-- If a family of global sections freely generates `E`, that is if its evaluation
 `𝒪_X^{(ι)} ⟶ E` is an isomorphism, then the pulled-back sections freely generate `g^* E`. -/
-theorem isIso_sectionEvaluation_pullbackSection (g : Y ⟶ X) {E : FiniteLocallyFreeSheaf X}
+theorem isIso_sectionEvaluation_pullbackSections (g : Y ⟶ X) {E : FiniteLocallyFreeSheaf X}
     {ι : Type u} {s : ι → Γ(E.obj, ⊤)} (hs : IsIso (E.obj.sectionEvaluation s)) :
-    IsIso (((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSection g E (s i)) := by
+    IsIso (((pullback g).obj E).obj.sectionEvaluation fun i ↦ pullbackSections g E (s i)) := by
   have h := Scheme.Modules.isIso_sectionEvaluation_pullbackSections g hs
   have h' : IsIso (eqToHom (pullback_obj_obj g E).symm) := inferInstance
-  simp only [pullbackSection_def]
+  simp only [pullbackSections_def]
   rw [← Scheme.Modules.sectionEvaluation_comp _ (fun i ↦ g.pullbackSections E.obj ⊤ (s i))
     (eqToHom (pullback_obj_obj g E).symm)]
   exact IsIso.comp_isIso' h h'
