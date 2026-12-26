@@ -118,8 +118,9 @@ noncomputable def submoduleGradeEquiv (n : ℕ) : F.N n ≃ₗ[R] F.submoduleGra
 /-- The identification of `F.N n` with the degree-`n` piece is the monomial map. -/
 @[simp]
 theorem coe_submoduleGradeEquiv (n : ℕ) (m : F.N n) :
-    (F.submoduleGradeEquiv n m : F.submodule) = F.submoduleSingle n m :=
-  (rfl)
+    (F.submoduleGradeEquiv n m : F.submodule) = F.submoduleSingle n m := by
+  rw [submoduleGradeEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+    LinearEquiv.ofInjective_apply]
 
 /-- The inverse identification of the degree-`n` piece with `F.N n` takes the coefficient of
 degree `n`. -/

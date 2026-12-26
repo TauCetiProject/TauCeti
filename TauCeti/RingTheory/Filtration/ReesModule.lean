@@ -52,10 +52,11 @@ module when `N` is finitely generated.
 
 * `Ideal.Filtration.coeff_mem`, `Ideal.Filtration.single_mem_submodule`,
   `Ideal.Filtration.single_mem_submodule_iff`,
-  `Ideal.Filtration.submodule_induction_on` and `Ideal.Filtration.sum_single_coeff`: the
-  coefficients of a Rees polynomial lie in the filtration, a monomial `m tⁿ` lies in the Rees
-  module exactly when `m ∈ F.N n`, these monomials generate it additively, and every Rees
-  polynomial is the sum of its monomials.
+  `Ideal.Filtration.submodule_induction_on`, `Ideal.Filtration.sum_single_coeff` and
+  `Ideal.Filtration.sum_single_coeff_restrictScalars`: the coefficients of a Rees polynomial lie
+  in the filtration, a monomial `m tⁿ` lies in the Rees module exactly when `m ∈ F.N n`, these
+  monomials generate it additively, and every Rees polynomial is the sum of its monomials, on
+  either carrier.
 * `Ideal.Filtration.submodule_ext`: elements of the Rees module are determined by their
   coefficients.
 * `Ideal.stableFiltration_N_le_comap`: linear maps are compatible with adic filtrations.
@@ -170,6 +171,7 @@ theorem coe_submoduleSingle (n : ℕ) (m : F.N n) :
 
 variable {F} in
 /-- Two elements of the Rees module of `F` are equal when all their coefficients are. -/
+@[ext]
 theorem submodule_ext {x y : F.submodule} (h : ∀ n, F.submoduleCoeff n x = F.submoduleCoeff n y) :
     x = y :=
   Subtype.ext <| coeff_injective <| Finsupp.ext fun n ↦ congrArg Subtype.val (h n)
@@ -215,12 +217,25 @@ variable {F} in
 theorem sum_single_coeff (x : F.submodule) :
     ∑ n ∈ (x : PolynomialModule R M).coeff.support, F.submoduleSingle n (F.submoduleCoeff n x) =
       x := by
-  ext1
+  refine Subtype.ext ?_
   rw [Submodule.coe_sum]
   ext1
   rw [PolynomialModule.coeff_sum]
   simp_rw [coe_submoduleSingle, coe_submoduleCoeff, coeff_single]
   exact Finsupp.sum_single _
+
+variable {F} in
+/-- A Rees polynomial is the sum of its monomials over its support, in the Rees module with its
+scalars restricted to `R`. This is `Ideal.Filtration.sum_single_coeff` on the carrier of the
+symbol map and of the quotient. -/
+theorem sum_single_coeff_restrictScalars (f : F.submodule.restrictScalars R) :
+    ∑ n ∈ (f : PolynomialModule R M).coeff.support,
+      (⟨single R n ((f : PolynomialModule R M).coeff n), single_mem_submodule (coeff_mem f n)⟩ :
+        F.submodule.restrictScalars R) = f :=
+  Subtype.ext <| by
+    simpa only [Submodule.coe_sum, coe_submoduleSingle, coe_submoduleCoeff] using
+      congrArg Subtype.val
+        (sum_single_coeff (⟨f, (Submodule.restrictScalars_mem _ _ _).mp f.property⟩ : F.submodule))
 
 /-- **The symbol map** `R_F(M) → gr_F M` of an `I`-filtration. It sends a Rees polynomial
 `∑ mₙ tⁿ`, with `mₙ ∈ F.N n`, to the family of classes `[mₙ] ∈ F.N n ⧸ F.N (n + 1)`
@@ -347,10 +362,9 @@ theorem mem_map_algebraMap_smul_top_stableFiltration_iff {N : Submodule R M}
       rw [toAssociatedGraded_smul, ← RingHom.coe_coe, RingHom.mem_ker.mp ha, zero_smul]
     · rw [map_add, hg, hg', add_zero]
   · -- Write `f` as the sum of its monomials, each lying in `I R_I(N)`.
-    rw [← (Submodule.restrictScalarsEquiv R (reesAlgebra I) _ _).symm_apply_apply f,
-      ← sum_single_coeff (Submodule.restrictScalarsEquiv R (reesAlgebra I) _ _ f), map_sum]
+    rw [← sum_single_coeff_restrictScalars f]
     refine Submodule.sum_mem _ fun n _ ↦ single_mem_map_algebraMap_smul_top ?_
-    rw [coe_submoduleCoeff, stableFiltration_N, ← Submodule.mul_smul, ← pow_succ']
+    rw [stableFiltration_N, ← Submodule.mul_smul, ← pow_succ']
     exact h n
 
 /-- For the `I`-adic filtration `Iⁿ N`, the kernel of the symbol map is `I R_I(N)`. -/
@@ -651,10 +665,7 @@ theorem sum_of_coeff_quotientMk (f : (I.stableFiltration N).submodule.restrictSc
     ∑ n ∈ (f : PolynomialModule R M).coeff.support,
         of I N n (coeff I N n (Submodule.Quotient.mk f)) = Submodule.Quotient.mk f := by
   simp only [coeff_quotientMk, of_mk, mk_apply]
-  conv_rhs =>
-    rw [← (Submodule.restrictScalarsEquiv R (reesAlgebra I) _ _).symm_apply_apply f,
-      ← Filtration.sum_single_coeff (Submodule.restrictScalarsEquiv R (reesAlgebra I) _ _ f),
-      map_sum]
+  conv_rhs => rw [← Filtration.sum_single_coeff_restrictScalars f]
   exact (map_sum (Submodule.mkQ _) _ _).symm
 
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
