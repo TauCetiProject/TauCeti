@@ -26,6 +26,11 @@ finite group (`ModuliProblem.RelRepData.fppfQuotient`). The action of `G` need n
 `𝒫`-structure after a finite étale covering of the base
 (`ModuliProblem.IsFppfQuotient.exists_isFinite_etale_surjective_app_eq`).
 
+Here the moduli problem `𝒬` is given, and the conditions on `ψ` show that it is represented by
+quotients. For a free action on a moduli problem which is affine over `Ell/B`, the file
+`TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.Free` constructs a quotient from the
+action alone.
+
 ## Main definitions
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.IsFppfQuotient ρ ψ`: `ψ` exhibits its target as the fppf

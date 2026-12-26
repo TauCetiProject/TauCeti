@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.ZMod.Units
 public import TauCeti.AlgebraicGeometry.ModularCurve.Comparison
 public import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Basic
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.FppfQuotient
+public import TauCeti.AlgebraicGeometry.ModularCurve.KatzMazurQuotient.FiniteEtale
 public import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
 import TauCeti.AlgebraicGeometry.ModularCurve.Gamma.Zero.Descent
