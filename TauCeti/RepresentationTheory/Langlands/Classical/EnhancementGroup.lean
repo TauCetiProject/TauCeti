@@ -9,7 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.GroupTheory.WildInertialParameter.EnhancementGroup.Restriction
 public import TauCeti.RepresentationTheory.Langlands.Classical.Action
 import Mathlib.Algebra.Ring.Action.ConjAct
-import TauCeti.RepresentationTheory.Irreducible.PairwiseCommute
+import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 
 /-!
 # Enhancement groups for classical groups

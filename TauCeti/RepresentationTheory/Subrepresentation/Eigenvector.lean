@@ -40,6 +40,8 @@ in a group they form the subgroup `Representation.eigenSubgroup`.
 * `Representation.IsIrreducible.finrank_eq_one_of_mclosure_eq_top`,
   `Representation.IsIrreducible.finrank_eq_one_of_closure_eq_top`: it suffices that the vector is
   an eigenvector of a set of generators of the monoid, or of the group.
+* `Representation.IsIrreducible.finrank_eq_one_of_sq_eq_one`: an irreducible representation of a
+  group of exponent dividing two is a line, over any field and with no finiteness hypothesis.
 * `Representation.isSemisimpleRepresentation_of_span_eq_top`: a representation spanned by common
   eigenvectors is semisimple.
 * `Representation.span_setOf_forall_apply_eq_smul_eq_top`: a finite-dimensional semisimple
@@ -141,6 +143,20 @@ theorem IsIrreducible.finrank_eq_one_of_closure_eq_top {H : Type*} [Group H]
     (Subgroup.closure_le _).2 fun s hs ↦ ρ.mem_eigenSubgroup_iff_exists_smul.2 (hv s hs)
   exact h.finrank_eq_one_of_forall_exists_apply_eq_smul hv0 fun g ↦
     ρ.mem_eigenSubgroup_iff_exists_smul.1 (hle (hS ▸ Subgroup.mem_top g))
+
+/-- **Irreducible representations of groups of exponent two are lines**, over any field and with no
+finiteness hypothesis: every element acts as `1` or as `-1`. -/
+theorem IsIrreducible.finrank_eq_one_of_sq_eq_one {H : Type*} [Group H] {ρ : Representation k H V}
+    (h : ρ.IsIrreducible) (hH : ∀ g : H, g ^ 2 = 1) : finrank k V = 1 := by
+  have := h.nontrivial
+  obtain ⟨v, hv⟩ := exists_ne (0 : V)
+  refine h.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g ↦ ?_
+  have hcomm (g' : H) : Commute g g' :=
+    .of_orderOf_dvd_two (fun g ↦ orderOf_dvd_of_pow_eq_one (hH g)) g g'
+  rcases h.eq_one_or_eq_neg_one_of_commute_of_mul_self_eq_one (fun g' ↦ ((hcomm g').map ρ).eq)
+    (by rw [← map_mul, ← sq, hH, map_one]) with hg | hg
+  · exact ⟨1, by simp [hg]⟩
+  · exact ⟨-1, by simp [hg]⟩
 
 /-- **A representation spanned by common eigenvectors is semisimple**: it is the sum of the lines
 through them, which are irreducible subrepresentations. -/
