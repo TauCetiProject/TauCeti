@@ -233,29 +233,23 @@ private theorem exists_lift_of_cone_pullback {J : Type*} [Category* J] [Nonempty
     (s : Cone (K ⋙ Over.pullback P ⊤ f)) :
     ∃ l : s.pt.left ⟶ c.pt.left, l ≫ c.pt.hom = s.pt.hom ≫ f ∧
       ∀ j, l ≫ (c.π.app j).left = (s.π.app j).left ≫ pullback.fst (K.obj j).hom f := by
-  -- `p j` is the leg of `s` at `j`, as a morphism to the pullback in `C`.
-  let p (j : J) : s.pt.left ⟶ Limits.pullback (K.obj j).hom f := (s.π.app j).left
-  have hw {i j : J} (g : i ⟶ j) : p j ≫ pullback.fst (K.obj j).hom f =
-      (p i ≫ pullback.fst (K.obj i).hom f) ≫ (K.map g).left :=
-    calc p j ≫ pullback.fst (K.obj j).hom f
-      _ = (p i ≫ ((Over.pullback P ⊤ f).map (K.map g)).left) ≫ pullback.fst (K.obj j).hom f :=
-          congr($(s.w g).left ≫ pullback.fst (K.obj j).hom f).symm
-      _ = p i ≫ pullback.fst (K.obj i).hom f ≫ (K.map g).left :=
-          (Category.assoc _ _ _).trans (p i ≫= (isPullback_pullback_map_left P ⊤ f (K.map g)).w)
-      _ = _ := (Category.assoc _ _ _).symm
-  let t : Cone (K ⋙ Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y) :=
-    { pt := s.pt.left
-      π := { app := fun j ↦ p j ≫ pullback.fst (K.obj j).hom f
-             naturality := fun _ _ g ↦ (Category.id_comp _).trans (hw g) } }
-  let l : s.pt.left ⟶ c.pt.left := hc.lift t
-  have hl (j : J) : l ≫ (c.π.app j).left = p j ≫ pullback.fst (K.obj j).hom f := hc.fac t j
-  -- `l` is a morphism over `Y`, because the shape has an object `j`.
+  -- The first projections of the base changes form a morphism of diagrams in `C`.
+  let α : (K ⋙ Over.pullback P ⊤ f) ⋙ Over.forget P ⊤ X ⋙ CategoryTheory.Over.forget X ⟶
+      K ⋙ Over.forget P ⊤ Y ⋙ CategoryTheory.Over.forget Y :=
+    { app := fun j ↦ pullback.fst (K.obj j).hom f
+      naturality := fun _ _ g ↦ (isPullback_pullback_map_left P ⊤ f (K.map g)).w }
+  let t := (Over.forget P ⊤ X ⋙ CategoryTheory.Over.forget X).mapCone s
+  have hl (j : J) : hc.map t α ≫ (c.π.app j).left =
+      (s.π.app j).left ≫ pullback.fst (K.obj j).hom f := hc.map_π t α j
+  -- `hc.map t α` is a morphism over `Y`, because the shape has an object `j`.
   obtain ⟨j⟩ := ‹Nonempty J›
-  refine ⟨l, ?_, hl⟩
-  calc l ≫ c.pt.hom = l ≫ (c.π.app j).left ≫ (K.obj j).hom := l ≫= (Over.w (c.π.app j)).symm
-    _ = p j ≫ pullback.fst (K.obj j).hom f ≫ (K.obj j).hom := by
-        rw [← Category.assoc, hl, Category.assoc]
-    _ = p j ≫ pullback.snd (K.obj j).hom f ≫ f := p j ≫= pullback.condition
+  refine ⟨hc.map t α, ?_, hl⟩
+  calc hc.map t α ≫ c.pt.hom = hc.map t α ≫ (c.π.app j).left ≫ (K.obj j).hom :=
+        hc.map t α ≫= (Over.w (c.π.app j)).symm
+    _ = ((s.π.app j).left ≫ pullback.fst (K.obj j).hom f) ≫ (K.obj j).hom :=
+        (Category.assoc _ _ _).symm.trans (hl j =≫ (K.obj j).hom)
+    _ = (s.π.app j).left ≫ pullback.snd (K.obj j).hom f ≫ f :=
+        (Category.assoc _ _ _).trans ((s.π.app j).left ≫= pullback.condition)
     _ = s.pt.hom ≫ f := (Category.assoc _ _ _).symm.trans (Over.w (s.π.app j) =≫ f)
 
 /-- Let pullbacks of morphisms of `P` along `f : X ⟶ Y` exist and be in `P`. If the functor from
@@ -277,21 +271,25 @@ instance preservesLimitsOfShape_pullback {J : Type*} [Category* J] [Nonempty J]
       Over.w ((Over.pullback P ⊤ f).map (c.π.app j))
     exact
       { lift := fun s ↦ Over.homMk (pullback.lift (l s) s.pt.hom (hY s)) (pullback.lift_snd _ _ _)
-        fac := fun s j ↦ Over.Hom.ext <| show pullback.lift (l s) s.pt.hom (hY s) ≫ β j = _ from
-          pullback.hom_ext
-            (by
-              rw [Category.assoc, hβ, pullback.lift_fst_assoc]
-              exact hl s j)
-            (by
-              rw [Category.assoc, hβ', pullback.lift_snd]
-              exact (Over.w (s.π.app j)).symm)
+        fac := fun s j ↦ by
+          have h : pullback.lift (l s) s.pt.hom (hY s) ≫ β j = (s.π.app j).left :=
+            pullback.hom_ext
+              (by
+                rw [Category.assoc, hβ, pullback.lift_fst_assoc]
+                exact hl s j)
+              (by
+                rw [Category.assoc, hβ', pullback.lift_snd]
+                exact (Over.w (s.π.app j)).symm)
+          apply Over.Hom.ext
+          rw [Comma.comp_left, Functor.mapCone_π_app]
+          exact h
         uniq := fun s m hm ↦ by
           let m' : s.pt.left ⟶ Limits.pullback c.pt.hom f := m.left
           have hm' (j : J) : m' ≫ β j = (s.π.app j).left := congr($(hm j).left)
-          have h : m' ≫ pullback.fst c.pt.hom f = l s := hG.hom_ext fun j ↦
-            show (m' ≫ pullback.fst c.pt.hom f) ≫ (c.π.app j).left = l s ≫ (c.π.app j).left by
-              rw [Category.assoc, ← hβ, ← Category.assoc, hm']
-              exact (hl s j).symm
+          have h : m' ≫ pullback.fst c.pt.hom f = l s := hG.hom_ext fun j ↦ by
+            rw [Functor.mapCone_π_app, Over.forget_comp_forget_map, Category.assoc, ← hβ,
+              ← Category.assoc, hm']
+            exact (hl s j).symm
           exact Over.Hom.ext (pullback.hom_ext (h.trans (pullback.lift_fst _ _ _).symm)
             ((Over.w m).trans (pullback.lift_snd _ _ _).symm)) }⟩⟩
 
