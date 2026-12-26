@@ -71,10 +71,6 @@ private theorem frobenius_apply_eq_iterate (x : Breve E) :
   rw [← AlgEquiv.coe_pow]
   exact (map_frobenius_pow_inertiaDegree (ψ := (ψ : Breve E →ₐ[E] Breve E')) hψ x).symm
 
-private theorem mem_zpowers_frobeniusAlgEquiv (g : E' ≃ₐ[E] E') :
-    g ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := E) (L := E')) :=
-  zpowers_frobeniusAlgEquiv (K := E) (L := E') ▸ Subgroup.mem_top g
-
 /-- **Kottwitz's set of an unramified Weil restriction.** For an unramified extension `E'/E` of
 nonarchimedean local fields and an affine group `G₀` over `E'` with coordinate ring `H`, the
 bijection `B(Res G₀) ≃ B(G₀)` given by the norm along the Frobenius of `Breve E` and a continuous

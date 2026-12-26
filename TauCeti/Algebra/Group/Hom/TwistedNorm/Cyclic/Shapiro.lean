@@ -114,15 +114,12 @@ private theorem lastFamily_last {n : ℕ} {τ : Monoid.End Q} : lastFamily n τ 
 
 private theorem partialProd_lastFamily_castSucc {n : ℕ} {τ : Monoid.End Q} (i : Fin (n + 1)) :
     Fin.partialProd (lastFamily n τ) i.castSucc = 1 := by
-  induction i using Fin.induction with
-  | zero => exact Fin.partialProd_zero _
-  | succ i ih =>
-    rw [← Fin.succ_castSucc, Fin.partialProd_succ, ih, lastFamily_castSucc, one_mul]
+  rw [← Fin.partialProd_init, lastFamily, Fin.init_snoc, Fin.partialProd_const, one_pow]
 
 private theorem partialProd_lastFamily_last {n : ℕ} {τ : Monoid.End Q} :
     Fin.partialProd (lastFamily n τ) (Fin.last (n + 1)) = τ := by
-  rw [← Fin.succ_last, Fin.partialProd_succ, partialProd_lastFamily_castSucc, lastFamily_last,
-    one_mul]
+  rw [Fin.partialProd_last_eq_init_mul, lastFamily, Fin.init_snoc, Fin.partialProd_const, one_pow,
+    one_mul, Fin.snoc_last]
 
 /-- The coordinates `e g, e (F g), …, e (F ^ n g)` turn `F` into the cyclic shift. -/
 private theorem cyclicShift_lastFamily {n : ℕ} {τ : Monoid.End Q}
@@ -204,13 +201,13 @@ theorem normEquiv_apply (c : F.TwistedConjClasses) : normEquiv hm hF he c = norm
 theorem normEquiv_symm_mk {a : Q} {b : G} (hb : e b = a)
     (hb' : ∀ i, 0 < i → i < m → e ((⇑F)^[i] b) = 1) :
     (normEquiv hm hF he).symm (mk τ a) = mk F b := by
-  rw [Equiv.symm_apply_eq, normEquiv_apply, norm_mk, twistedNorm_eq_list_prod_iterate]
+  have h (n : ℕ) (hn : n + 1 ≤ m) : e (F.twistedNorm (n + 1) b) = a := by
+    induction n with
+    | zero => simpa using hb
+    | succ n ih =>
+      rw [twistedNorm_succ', map_mul, ih (Nat.le_of_succ_le hn), hb' _ n.succ_pos hn, mul_one]
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hm
-  rw [List.range_succ_eq_map, List.map_cons, List.prod_cons, List.map_map, map_mul,
-    Function.iterate_zero_apply, hb, map_list_prod, List.prod_eq_one, mul_one]
-  simp only [List.map_map, List.mem_map, List.mem_range, Function.comp_apply]
-  rintro _ ⟨i, hi, rfl⟩
-  exact hb' _ i.succ_pos (Nat.succ_lt_succ hi)
+  rw [Equiv.symm_apply_eq, normEquiv_apply, norm_mk, h n le_rfl]
 
 end TwistedConjClasses
 

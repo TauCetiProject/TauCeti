@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.FixedPointFree
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Algebra.Group.Action.TwistedConj
 public import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
+public import TauCeti.Algebra.GroupAction.Prod
 
 /-!
 # Twisted conjugacy classes of a group endomorphism
@@ -234,33 +235,33 @@ variable (σ) (τ)
 
 /-- **Twisted conjugacy classes of a product.** The classes of the endomorphism `σ × τ` of `G × G'`
 are the pairs of a class of `σ` and a class of `τ`. -/
-noncomputable def prodEquiv :
+def prodEquiv :
     (σ.prodMap τ).TwistedConjClasses ≃ σ.TwistedConjClasses × τ.TwistedConjClasses :=
-  Equiv.ofBijective (fun c ↦
-      (map (τ := σ) (fst G G') (ext fun _ ↦ rfl) c,
-        map (τ := τ) (snd G G') (ext fun _ ↦ rfl) c)) <| by
-    refine ⟨fun c d h ↦ ?_, fun ⟨c, d⟩ ↦ ?_⟩
-    · obtain ⟨a, rfl⟩ := mk_surjective _ c
-      obtain ⟨b, rfl⟩ := mk_surjective _ d
-      simp only [map_mk, Prod.mk.injEq, mk_eq_mk_iff] at h ⊢
-      obtain ⟨⟨x, hx⟩, y, hy⟩ := h
-      exact ⟨(x, y), Prod.ext hx hy⟩
-    · obtain ⟨a, rfl⟩ := mk_surjective _ c
-      obtain ⟨b, rfl⟩ := mk_surjective _ d
-      exact ⟨mk _ (a, b), by simp⟩
-
-/-- The components of the bijection are the maps on classes induced by the projections. -/
-theorem prodEquiv_apply (c : (σ.prodMap τ).TwistedConjClasses) :
-    prodEquiv σ τ c =
-      (map (τ := σ) (fst G G') (ext fun _ ↦ rfl) c,
-        map (τ := τ) (snd G G') (ext fun _ ↦ rfl) c) :=
-  (rfl)
+  (@TauCeti.MulAction.orbitRelQuotientCongr (G × G') (G × G') _ (σ.prodMap τ).twistedConjAction
+    (G × G') (G × G') _ (@TauCeti.IndependentProd.mulAction _ _ _ _ _ _ σ.twistedConjAction
+      τ.twistedConjAction) (.refl _) (.refl _) fun x g ↦ by
+      rw [twistedConjAction_smul, @TauCeti.IndependentProd.smul_def _ _ _ _
+        σ.twistedConjAction.toSMul τ.twistedConjAction.toSMul, twistedConjAction_smul,
+        twistedConjAction_smul]
+      simp [Prod.ext_iff]).trans
+    (@TauCeti.MulAction.orbitRelQuotientProdEquiv _ _ _ _ _ _ σ.twistedConjAction
+      τ.twistedConjAction)
 
 /-- The bijection sends the class of a pair to the pair of the classes. -/
 @[simp]
 theorem prodEquiv_mk (g : G × G') :
     prodEquiv σ τ (mk (σ.prodMap τ) g) = (mk σ g.1, mk τ g.2) := by
-  simp [prodEquiv_apply]
+  simp only [← quotientMk_eq_mk, prodEquiv, Equiv.trans_apply,
+    TauCeti.MulAction.orbitRelQuotientCongr_mk, Equiv.refl_apply,
+    TauCeti.MulAction.orbitRelQuotientProdEquiv_mk]
+
+/-- The components of the bijection are the maps on classes induced by the projections. -/
+theorem prodEquiv_apply (c : (σ.prodMap τ).TwistedConjClasses) :
+    prodEquiv σ τ c =
+      (map (τ := σ) (fst G G') (ext fun _ ↦ rfl) c,
+        map (τ := τ) (snd G G') (ext fun _ ↦ rfl) c) := by
+  obtain ⟨g, rfl⟩ := mk_surjective _ c
+  simp only [prodEquiv_mk, map_mk, coe_fst, coe_snd]
 
 /-- A pair of classes corresponds to the class of the pair of representatives. -/
 @[simp]

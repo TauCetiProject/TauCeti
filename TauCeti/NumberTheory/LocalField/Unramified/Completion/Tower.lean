@@ -54,16 +54,7 @@ namespace TauCeti.MaxUnramifiedCompletion
 variable (E E' : Type*) [Field E] [ValuativeRel E] [TopologicalSpace E]
   [IsNonarchimedeanLocalField E] [Field E'] [ValuativeRel E'] [TopologicalSpace E']
   [IsNonarchimedeanLocalField E'] [Algebra E E'] [ValuativeExtension E E']
-
-/-- Multiplication by a scalar of `E` is uniformly continuous on the maximal unramified extension of
-`E'`, which makes `Breve E'` an algebra over `E`. -/
-instance unramifiedUniformContinuousConstSMulOfAlgebra :
-    UniformContinuousConstSMul E (Unramified E') where
-  uniformContinuous_const_smul c := by
-    simpa only [algebraMap_smul] using
-      uniformContinuous_const_smul (M := E') (X := Unramified E') (algebraMap E E' c)
-
-variable [IsUnramified E E']
+  [IsUnramified E E']
 
 /-- **The maximal unramified extensions in an unramified tower.** For an unramified extension `E'/E`
 of nonarchimedean local fields, an isomorphism over `E` from the maximal unramified extension of `E`
@@ -147,8 +138,8 @@ theorem map_frobenius_symm_algebraMap [Module.Finite E E'] (ψ : Breve E ≃ₐ[
   suffices h : ((ψ.autCongr (frobenius E)).toAlgHom.comp ι).comp
       (unramifiedExtension E E' (inertiaDegree E E')).val =
       (ι.comp (frobeniusAlgEquiv (K := E) (L := E')).toAlgHom).comp
-      (unramifiedExtension E E' (inertiaDegree E E')).val from
-    DFunLike.congr_fun h ⟨s, hE ▸ mem_top⟩
+      (unramifiedExtension E E' (inertiaDegree E E')).val by
+    simpa [ι, AlgEquiv.autCongr_apply] using DFunLike.congr_fun h ⟨s, hE ▸ mem_top⟩
   refine algHom_ext_of_eq_adjoin E (unramifiedExtension_def E E' _) fun z hz ↦ ?_
   rw [Polynomial.mem_rootSet, map_sub, map_pow, Polynomial.aeval_X, sub_eq_zero] at hz
   have hz' : ψ.symm (ι z) ^ Nat.card 𝓀[E] ^ inertiaDegree E E' = ψ.symm (ι z) := by

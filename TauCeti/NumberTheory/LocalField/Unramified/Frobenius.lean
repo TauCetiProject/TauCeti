@@ -502,8 +502,8 @@ theorem frobenius_pow_apply_of_pow_natCard_pow_eq_self {x : Breve E} {n : ℕ} (
     ⟨.X ^ Nat.card 𝓀[E] ^ n - .X, Polynomial.X_pow_sub_X_ne_zero
       (Nat.one_lt_pow hn Finite.one_lt_card), by simp [hx]⟩
   obtain ⟨ζ, rfl⟩ := isAlgebraic_iff_mem_range_coe.mp halg
-  have hpow (k : ℕ) : ((ζ ^ k : Unramified E) : Breve E) = (ζ : Breve E) ^ k :=
-    map_pow (Completion.coeRingHom (α := Unramified E)) ζ k
+  have hpow (k : ℕ) : ((ζ ^ k : Unramified E) : Breve E) = (ζ : Breve E) ^ k := by
+    rw [← Completion.coeRingHom_apply, map_pow, Completion.coeRingHom_apply]
   rw [← hpow] at hx ⊢
   rw [frobenius_pow_coe, maximalUnramifiedFrobenius_pow_apply_of_pow_natCard_pow_eq_self hn
     (Completion.coe_injective _ hx)]
