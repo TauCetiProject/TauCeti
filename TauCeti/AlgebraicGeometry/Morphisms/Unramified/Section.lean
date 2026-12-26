@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
@@ -174,8 +175,7 @@ theorem isIso_sigmaDesc_iff_existsUnique_section (f : X ⟶ S) [Unramified f]
   constructor
   · intro h x
     obtain ⟨y, rfl⟩ := (Sigma.desc s).surjective x
-    obtain ⟨i, t, rfl⟩ : ∃ (i : ι) (t : S), Sigma.ι (fun _ : ι ↦ S) i t = y :=
-      (sigmaOpenCover (fun _ : ι ↦ S)).exists_eq y
+    obtain ⟨i, t, rfl⟩ := sigmaι_jointly_surjective (fun _ : ι ↦ S) y
     rw [hi, hf]
     refine ⟨i, rfl, fun j hj ↦ ?_⟩
     change s j t = s i t at hj
