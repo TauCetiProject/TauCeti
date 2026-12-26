@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.LipschitzDomain.C2Domain.NormalEstimate
 import TauCeti.Analysis.Sobolev.LipschitzDomain.SurfaceMeasure.Growth
+import TauCeti.Analysis.SpecialFunctions.Pow.ENorm
 import TauCeti.Analysis.SpecialFunctions.Pow.Holder
 import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
 import TauCeti.MeasureTheory.Integral.DistRpow
@@ -82,18 +83,6 @@ open scoped ENNReal NNReal RealInnerProductSpace
 
 namespace TauCeti
 
-/-- A bound on a real number by an increment `A ‖x - x'‖ ^ β (a + b)`, in extended distances. -/
-private theorem eNorm_le_mul_edist_rpow_mul_add {G : Type*} [SeminormedAddCommGroup G] {x x' : G}
-    {u A a b : ℝ} {β : ℝ≥0} (hA : 0 ≤ A) (h : |u| ≤ A * ‖x - x'‖ ^ (β : ℝ) * (a + b)) :
-    ‖u‖ₑ ≤ A.toNNReal * edist x x' ^ (β : ℝ) * (ENNReal.ofReal a + ENNReal.ofReal b) :=
-  calc ‖u‖ₑ ≤ ENNReal.ofReal (A * ‖x - x'‖ ^ (β : ℝ) * (a + b)) := by
-        rw [Real.eNorm_eq_ofReal_abs]
-        exact ENNReal.ofReal_le_ofReal h
-    _ = A.toNNReal * edist x x' ^ (β : ℝ) * ENNReal.ofReal (a + b) := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_mul hA, edist_dist, dist_eq_norm,
-          ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) β.coe_nonneg, ENNReal.ofNNReal_toNNReal]
-    _ ≤ _ := by gcongr; exact ENNReal.ofReal_add_le
-
 /-! ### The single-layer potential -/
 
 section SingleLayer
@@ -110,16 +99,17 @@ private theorem exists_eNorm_laplaceFundamentalSolution_sub_le
           edist x' y ^ (-((finrank ℝ F : ℝ) - 2 + β))) := by
   obtain ⟨A, hA, h⟩ := exists_abs_laplaceFundamentalSolution_sub_le hF (NNReal.coe_pos.2 hβ)
     (NNReal.coe_le_one.2 hβ1)
+  lift A to ℝ≥0 using hA.le
   have hs : 0 < (finrank ℝ F : ℝ) - 2 + β := by
     have : (2 : ℝ) ≤ finrank ℝ F := by rcases hF with h | h <;> rw [h] <;> norm_num
     have := NNReal.coe_pos.2 hβ
     linarith
   set s := (finrank ℝ F : ℝ) - 2 + β
-  refine ⟨A.toNNReal, fun x x' y ↦ ?_⟩
+  refine ⟨A, fun x x' y ↦ ?_⟩
   rcases eq_or_ne x x' with rfl | hxx'
   · simp
-  have hne : (A.toNNReal : ℝ≥0∞) * edist x x' ^ (β : ℝ) ≠ 0 := by
-    simp [hA, hxx', edist_ne_top]
+  have hne : (A : ℝ≥0∞) * edist x x' ^ (β : ℝ) ≠ 0 := by
+    simp [(NNReal.coe_pos.1 hA).ne', hxx', edist_ne_top]
   rcases eq_or_ne x y with rfl | hxy
   · simp [ENNReal.zero_rpow_of_neg (neg_neg_of_pos hs), ENNReal.mul_top hne]
   rcases eq_or_ne x' y with rfl | hx'y
@@ -132,9 +122,9 @@ private theorem exists_eNorm_laplaceFundamentalSolution_sub_le
     · exact le_add_of_nonneg_left (by positivity)
   have hle := (h _ _ (sub_ne_zero.2 hxy) (sub_ne_zero.2 hx'y)).trans
     (mul_le_mul_of_nonneg_left hmin (by positivity))
-  rw [sub_sub_sub_cancel_right] at hle
+  rw [sub_sub_sub_cancel_right, ← Real.norm_eq_abs, ← dist_eq_norm x x'] at hle
   simpa only [edist_dist, dist_eq_norm, ENNReal.ofReal_rpow_of_pos hx,
-    ENNReal.ofReal_rpow_of_pos hx'] using eNorm_le_mul_edist_rpow_mul_add hA.le hle
+    ENNReal.ofReal_rpow_of_pos hx'] using eNorm_le_mul_edist_rpow_mul_add hle
 
 variable [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
 
@@ -262,14 +252,15 @@ private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
   -- The powers `‖x - y‖ ^ (1 - β - m)` have integrals bounded uniformly in the pole `x`.
   obtain ⟨M, hM⟩ := hΩ.exists_lintegral_ball_rpow_le hc (sub_pos.2 hβ')
   set r : ℝ := diam (frontier Ω) + 1
-  set A : ℝ := (3 + 2 * (finrank ℝ E + 1 : ℕ) * 3 ^ (finrank ℝ E + 1)) * B
-  have hA : 0 ≤ A := by positivity
+  obtain ⟨A, hA⟩ : ∃ A : ℝ≥0,
+      (A : ℝ) = (3 + 2 * (finrank ℝ E + 1 : ℕ) * 3 ^ (finrank ℝ E + 1)) * B :=
+    ⟨⟨_, by positivity⟩, rfl⟩
   have hexp : (2 : ℝ) - (finrank ℝ E + 1 : ℕ) - β = 1 - β - finrank ℝ E := by push_cast; ring
-  refine ⟨2 * A.toNNReal * (M * r ^ (1 - β : ℝ)).toNNReal, fun φ hφ ↦ ?_⟩
+  refine ⟨2 * A * (M * r ^ (1 - β : ℝ)).toNNReal, fun φ hφ ↦ ?_⟩
   have key := holderOnWith_integral_of_eNorm_sub_le (S := frontier Ω) (μ := boundaryMeasure Ω)
     (β := β) (f := fun x y ↦ N x y / ‖x - y‖ ^ (finrank ℝ E + 1) * φ y)
     (g := fun x y ↦ ENNReal.ofReal (‖x - y‖ ^ (1 - β - finrank ℝ E : ℝ)))
-    (C := A.toNNReal * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal)
+    (C := A * (eLpNorm φ ∞ (boundaryMeasure Ω)).toNNReal)
     (M := (M * r ^ (1 - β : ℝ)).toNNReal)
     (fun x hx ↦ ((hNm x hx).mul (by fun_prop : Measurable fun y ↦
       (‖x - y‖ ^ (finrank ℝ E + 1))⁻¹).aestronglyMeasurable).mul hφ.aestronglyMeasurable)
@@ -280,10 +271,10 @@ private theorem exists_holderOnWith_integral_div_norm_pow {L : ℝ≥0}
     have h := Real.abs_div_pow_sub_div_pow_le (finrank ℝ E + 1) hB (norm_nonneg _) (norm_nonneg _)
       (by simpa using abs_norm_sub_norm_le (x - y) (x' - y)) (hN x hx y hy)
       (hN x' hx' y hy) (hN' x hx x' hx' y hy) β.coe_nonneg hβ'.le
-    rw [hexp] at h
+    rw [hexp, ← hA, ← Real.norm_eq_abs, ← dist_eq_norm x x'] at h
     rw [← sub_mul, eNorm_mul]
     rw [← eLpNorm_exponent_top hφ.aestronglyMeasurable] at hφy
-    refine (mul_le_mul' (eNorm_le_mul_edist_rpow_mul_add hA h) hφy).trans_eq ?_
+    refine (mul_le_mul' (eNorm_le_mul_edist_rpow_mul_add h) hφy).trans_eq ?_
     rw [ENNReal.coe_mul, ENNReal.coe_toNNReal hφ.eLpNorm_ne_top]
     ring
   · have hball : ∀ᵐ y ∂boundaryMeasure Ω, y ∈ ball x r := hae.mono fun y hy ↦

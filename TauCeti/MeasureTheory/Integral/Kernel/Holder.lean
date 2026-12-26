@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.MetricSpace.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Hölder continuity of integrals depending on a parameter
@@ -62,16 +63,8 @@ theorem holderOnWith_integral_of_eNorm_sub_le {S : Set X} {f : X → Y → V} {g
           exact lintegral_const_mul'' _ ((hg x hx).add (hg x' hx'))
       _ ≤ C * edist x x' ^ (β : ℝ) * (M + M) := by gcongr <;> exact hM _ ‹_›
       _ = _ := by push_cast; ring
-  rcases eq_or_ne ((2 * C * M : ℝ≥0) * edist x x' ^ (β : ℝ)) ∞ with htop | htop
-  · exact le_top.trans_eq htop.symm
-  have hint : Integrable (f x - f x') μ :=
-    ⟨(hf x hx).sub (hf x' hx'), hle.trans_lt htop.lt_top⟩
-  by_cases h : Integrable (f x) μ
-  · have h' : Integrable (f x') μ := by simpa only [sub_sub_cancel] using h.sub hint
-    rw [eDist_eq_eNorm_sub, ← integral_sub h h']
-    exact (eNorm_integral_le_lintegral_eNorm _).trans hle
-  · have h' : ¬ Integrable (f x') μ := fun h' ↦ h (by
-      simpa only [sub_add_cancel] using hint.add h')
-    simp [integral_undef h, integral_undef h']
+  rw [eDist_eq_eNorm_sub]
+  exact (TauCeti.MeasureTheory.enorm_integral_sub_integral_le_lintegral_enorm_sub (hf x hx)
+    (hf x' hx')).trans hle
 
 end TauCeti
