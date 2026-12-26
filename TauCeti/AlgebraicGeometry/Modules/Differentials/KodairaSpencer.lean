@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
+public import TauCeti.Algebra.Homology.Ext.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Cotangent.Sequence
+public import TauCeti.AlgebraicGeometry.Modules.Linear
 
 /-!
 # The Kodaira–Spencer class of a smooth morphism
@@ -23,8 +25,10 @@ an element of `Ext¹(Ω_{X/Y}, 𝒪_X)`, which vanishes if and only if `v` exten
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.kodairaSpencerClass`: the Kodaira–Spencer class.
-* `TauCeti.AlgebraicGeometry.kodairaSpencerMap`: the contraction of the class with homomorphisms.
+* `TauCeti.AlgebraicGeometry.kodairaSpencerClass`: the Kodaira–Spencer class, characterized by
+  `TauCeti.AlgebraicGeometry.kodairaSpencerClass_def`.
+* `TauCeti.AlgebraicGeometry.kodairaSpencerMap`: the `R`-linear contraction of the class with
+  homomorphisms, with `TauCeti.AlgebraicGeometry.kodairaSpencerMap_comp`.
 * `TauCeti.AlgebraicGeometry.kodairaSpencerMap_eq_zero_iff`: its kernel consists of the
   homomorphisms that extend to `Ω_{X/R}`.
 * `TauCeti.AlgebraicGeometry.kodairaSpencerClass_eq_zero_iff`: the class vanishes if and only if
@@ -56,17 +60,22 @@ def kodairaSpencerClass : Ext.{u} (cokernel (cotangentMap R f))
     ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R)) 1 :=
   (shortExact_cotangentMap R f).extClass
 
-/-- The **Kodaira–Spencer map** with coefficients in an `𝒪_X`-module `M`: the contraction of the
-Kodaira–Spencer class with homomorphisms `f^* Ω_{Y/R} ⟶ M`. -/
+/-- Defining formula for `kodairaSpencerClass`. -/
+theorem kodairaSpencerClass_def :
+    kodairaSpencerClass R f = (shortExact_cotangentMap R f).extClass :=
+  (rfl)
+
+/-- The **Kodaira–Spencer map** with coefficients in an `𝒪_X`-module `M`: the `R`-linear
+contraction of the Kodaira–Spencer class with homomorphisms `f^* Ω_{Y/R} ⟶ M`. -/
 def kodairaSpencerMap (M : X.Modules) :
-    ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) →+
+    ((Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) →ₗ[R]
       Ext.{u} (cokernel (cotangentMap R f)) M 1 :=
-  ((kodairaSpencerClass R f).precomp M (add_zero 1)).comp Ext.addEquiv₀.symm.toAddMonoidHom
+  TauCeti.homBoundary R (shortExact_cotangentMap R f) M
 
 theorem kodairaSpencerMap_apply {M : X.Modules}
     (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) :
     kodairaSpencerMap R f M v = (kodairaSpencerClass R f).comp (Ext.mk₀ v) (add_zero 1) :=
-  (rfl)
+  TauCeti.homBoundary_apply R (shortExact_cotangentMap R f) M v
 
 /-- The Kodaira–Spencer map sends the identity to the Kodaira–Spencer class. -/
 @[simp]
@@ -74,26 +83,26 @@ theorem kodairaSpencerMap_id :
     kodairaSpencerMap R f _ (𝟙 _) = kodairaSpencerClass R f := by
   rw [kodairaSpencerMap_apply, Ext.comp_mk₀_id]
 
+/-- Compatibility of `kodairaSpencerMap` with post-composition by a morphism of `𝒪_X`-modules. -/
+theorem kodairaSpencerMap_comp {M N : X.Modules}
+    (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) (g : M ⟶ N) :
+    kodairaSpencerMap R f N (v ≫ g) =
+      (kodairaSpencerMap R f M v).comp (Ext.mk₀ g) (add_zero 1) := by
+  rw [kodairaSpencerMap_apply, kodairaSpencerMap_apply, ← Ext.mk₀_comp_mk₀,
+    Ext.comp_assoc _ _ _ (add_zero 1) (add_zero 0) (add_zero 1)]
+
 /-- **The Kodaira–Spencer class is the obstruction to lifting vector fields.** The contraction of
 the class with `v : f^* Ω_{Y/R} ⟶ M` vanishes if and only if `v` extends to `Ω_{X/R}`. -/
 theorem kodairaSpencerMap_eq_zero_iff {M : X.Modules}
     (v : (Scheme.Modules.pullback f).obj (Y.relativeDifferentials R) ⟶ M) :
     kodairaSpencerMap R f M v = 0 ↔ ∃ w, cotangentMap R f ≫ w = v := by
-  rw [kodairaSpencerMap_apply]
-  refine ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨x, hx⟩ := Ext.contravariant_sequence_exact₁ (shortExact_cotangentMap R f) M _ _ h
-    obtain ⟨w, rfl⟩ := Ext.addEquiv₀.symm.surjective x
-    refine ⟨w, Ext.addEquiv₀.symm.injective ?_⟩
-    simpa [Ext.mk₀_comp_mk₀] using hx
-  · rintro ⟨w, rfl⟩
-    rw [← Ext.mk₀_comp_mk₀]
-    exact (shortExact_cotangentMap R f).extClass_comp_assoc _
+  rw [kodairaSpencerMap_apply, kodairaSpencerClass_def]
+  exact (shortExact_cotangentMap R f).extClass_comp_mk₀_eq_zero_iff v
 
 /-- The Kodaira–Spencer class vanishes if and only if the cotangent sequence splits. -/
 theorem kodairaSpencerClass_eq_zero_iff :
-    kodairaSpencerClass R f = 0 ↔ IsSplitMono (cotangentMap R f) := by
-  rw [← kodairaSpencerMap_id, kodairaSpencerMap_eq_zero_iff]
-  exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, hw⟩⟩, fun ⟨⟨h⟩⟩ ↦ ⟨h.retraction, h.id⟩⟩
+    kodairaSpencerClass R f = 0 ↔ IsSplitMono (cotangentMap R f) :=
+  (shortExact_cotangentMap R f).extClass_eq_zero_iff_isSplitMono
 
 end
 
