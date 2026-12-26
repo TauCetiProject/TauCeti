@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
+public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import Mathlib.Data.Nat.ModEq
 import TauCeti.Combinatorics.Graph.Serre.OfSimpleGraph
+import TauCeti.Combinatorics.PlanarMatching.HalfDiagram
 import TauCeti.Combinatorics.SimpleGraph.Metric
 
 /-!
@@ -18,6 +20,9 @@ import TauCeti.Combinatorics.SimpleGraph.Metric
 The recurrence uses only the numbers of choices toward and away from the root, without
 constructing a `SimpleGraph`. The count vanishes above the length and at heights of the wrong
 parity, since each step changes the height by one. Parity is expressed using `Nat.ModEq`.
+Comparing this recurrence with the ballot recurrence of `TauCeti.halfCount`, whose value at
+`(2 l, 0)` is the Catalan number `C_l`, gives the Catalan lower bound
+`C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`.
 
 Classifying paths starting at a fixed vertex `v` in the Serre graph `G.toSerreGraph` by the length
 of their free reduction (`TauCeti.SerreGraph.Path.reduce`) compares closed walks in `G` with closed
@@ -28,6 +33,8 @@ the open ball `G.ball v ((ℓ / 2 : ℕ) + 1 : ℕ∞)` induces an acyclic subgr
 
 ## Main results
 
+* `TauCeti.catalan_mul_pow_le_treeWalkCount`: `C_l (d - 1)^l ≤ treeWalkCount d (2 l) 0`, for `C_l`
+  the Catalan number.
 * `SimpleGraph.treeWalkCount_le_card_walk`: in a locally finite graph of minimum degree at least
   `d`, at least `treeWalkCount d ℓ 0` closed walks of length `ℓ` start and end at `v`.
 * `SimpleGraph.card_walk_eq_treeWalkCount_of_isAcyclic`: equality holds when `G` is `d`-regular
@@ -111,6 +118,32 @@ theorem treeWalkCount_eq_zero_of_not_modEq (d : ℕ) {ℓ h : ℕ} (hpar : ¬ �
       have hlo : ¬ ℓ ≡ h [MOD 2] := fun heq => hpar (heq.add_right 1)
       have hhi : ¬ ℓ ≡ h + 2 [MOD 2] := fun heq => hlo (Nat.modEq_add_modulus_iff.mp heq)
       simp only [treeWalkCount_succ_succ, ih hlo, ih hhi, mul_zero, zero_add]
+
+/-- Each walk of length `n` from the root ending at height `h` has a height profile counted by
+`halfCount n h` (the ballot numbers, with the same recursion as `treeWalkCount` for one choice per
+step), and it takes `(n + h) / 2` steps away from the root, each with at least `d - 1` choices. -/
+private theorem pow_mul_halfCount_le_treeWalkCount (d n h : ℕ) :
+    (d - 1) ^ ((n + h) / 2) * halfCount n h ≤ treeWalkCount d n h := by
+  induction n generalizing h with
+  | zero => rcases h with _ | h <;> simp
+  | succ n ih =>
+    rcases h with _ | h
+    · simpa [halfCount_succ_zero] using ih 1
+    · rw [halfCount_succ_succ, treeWalkCount_succ_succ, mul_add,
+        show (n + 1 + (h + 1)) / 2 = (n + h) / 2 + 1 by omega]
+      refine Nat.add_le_add ?_ ?_
+      · rw [pow_succ', mul_assoc]
+        exact Nat.mul_le_mul (by split_ifs <;> omega) (ih h)
+      · simpa [show (n + (h + 2)) / 2 = (n + h) / 2 + 1 by omega] using ih (h + 2)
+
+/-- The closed-walk numbers of the `d`-regular tree are at least `C_l (d - 1)^l`, for `C_l` the
+Catalan number: the height profile of a closed walk of length `2 l` is one of the `C_l` Dyck paths
+of semilength `l`, and each of its `l` steps away from the root has at least `d - 1` choices
+(Hoory–Linial–Wigderson, §5.2.2, p. 485). -/
+theorem catalan_mul_pow_le_treeWalkCount (d l : ℕ) :
+    catalan l * (d - 1) ^ l ≤ treeWalkCount d (2 * l) 0 := by
+  have h := pow_mul_halfCount_le_treeWalkCount d (2 * l) 0
+  rwa [halfCount_two_mul_zero, add_zero, Nat.mul_div_cancel_left _ two_pos, mul_comm] at h
 
 end TauCeti
 
