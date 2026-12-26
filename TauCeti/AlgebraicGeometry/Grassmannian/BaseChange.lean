@@ -54,6 +54,9 @@ modules are not definitionally identified
   compose to the morphism for the composite base change.
 * `Module.Grassmannian.toSchemeHom_comp_baseChangeHom` and
   `Module.Grassmannian.isPullback_baseChangeHom`: the same for `baseChangeHom`.
+* `Module.Grassmannian.toSpec_iff_forall_free`: for `M` finitely presented and flat, a property
+  local on the target holds for `G(k, M) ⟶ Spec R` exactly when it holds over the basic opens on
+  which `M` is free.
 
 ## References
 
@@ -220,12 +223,8 @@ theorem grassmannianSchemeHom_comp :
       ← IsScalarTower.algebraMap_eq R' R'' A]
     exact RingHom.algebraMap_toAlgebra _
   rw [toSchemeHom_comp_grassmannianSchemeHom_assoc, toSchemeHom_comp_grassmannianSchemeHom,
-    toSchemeHom_comp_grassmannianSchemeHom]
-  congr 1
-  ext : 1
-  rw [toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv, toSubmodule_grassmannianEquiv,
-    ← Submodule.map_comp, ← LinearEquiv.coe_trans,
-    cancelBaseChange_trans_cancelBaseChange hf hg (hf.comp hg) A A]
+    toSchemeHom_comp_grassmannianSchemeHom,
+    hf.grassmannianEquiv_grassmannianEquiv hg (hf.comp hg) rfl N]
 
 end Comp
 
@@ -292,5 +291,23 @@ theorem isPullback_baseChangeHom :
     IsPullback (baseChangeHom R R' M k) (toSpec R' (R' ⊗[R] M) k) (toSpec R M k)
       (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
   IsBaseChange.isPullback_grassmannianSchemeHom _ k
+
+/-- **Locality on the base.** Let `M` be finitely presented and flat, so that `M` is free over a
+basic open neighbourhood `Spec R[1/r]` of each point of `Spec R`. A property of morphisms local on
+the target holds for the structure morphism of `G(k, M)` exactly when it holds for that of
+`G(k, R[1/r] ⊗[R] M)` for every `r` such that `R[1/r] ⊗[R] M` is free. -/
+theorem toSpec_iff_forall_free (P : MorphismProperty Scheme.{u}) [IsZariskiLocalAtTarget P]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    P (toSpec R M k) ↔
+      ∀ r : R, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) →
+        P (toSpec (Localization.Away r) (Localization.Away r ⊗[R] M) k) := by
+  refine ⟨fun h r _ ↦ IsZariskiLocalAtTarget.of_isPullback
+    (isPullback_baseChangeHom R (Localization.Away r) M k) h, fun h ↦ ?_⟩
+  obtain ⟨s, hs, hfree⟩ := Module.exists_finset_span_eq_top_free_tensor_away (R := R) M
+  -- the members of this cover are by definition the `Spec R[1/r] ⟶ Spec R` for `r : s`
+  exact (Scheme.affineOpenCoverOfSpanRangeEqTop (R := .of R) (fun r : s ↦ r.val)
+    (by simpa using hs)).openCover.of_forall_isPullback P fun (r : s) ↦
+      ⟨_, _, _, isPullback_baseChangeHom R (Localization.Away r.val) M k,
+        h r.val (hfree r r.property)⟩
 
 end Module.Grassmannian

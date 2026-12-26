@@ -19,6 +19,10 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A union of a directed family of preconnected sets is preconnected
+(`IsPreconnected.iUnion_of_directed`). In particular, a directed family of preconnected sets
+covering the space makes the space preconnected (`TauCeti.preconnectedSpace_of_directed_iUnion`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -32,8 +36,10 @@ intersection graph (`TauCeti.isPreconnected_iUnion_iff_reflTransGen`). Likewise,
 covering a preconnected set and each meeting it are joined by chains of members overlapping inside
 the set (`IsPreconnected.reflTransGen_of_subset_biUnion`). The preimage of a connected subset of
 the range of a closed continuous map with preconnected fibres is connected
-(`IsClosedMap.isConnected_preimage`). The fibres `V ∩ f ⁻¹' {v}` of a map in a set
-`V` are all preconnected once those over points of `f '' V` are, the others being empty
+(`IsClosedMap.isConnected_preimage`). For an open map with preconnected fibres, the preimage of a
+preconnected subset of the range is preconnected (`IsOpenMap.isPreconnected_preimage`). The fibres
+`V ∩ f ⁻¹' {v}` of a map in a set `V` are all preconnected once those over points of `f '' V` are,
+the others being empty
 (`TauCeti.isPreconnected_inter_preimage_singleton_of_forall_mem_image`).
 
 The same principle selects a limit: a function which tends to a finite subset of a Hausdorff
@@ -98,6 +104,20 @@ Original copyright (c) 2026 Mei contributors; original author: Codex.
 public section
 
 open Filter Function Set Topology
+
+/-- A union of a directed family of preconnected sets is preconnected. -/
+theorem IsPreconnected.iUnion_of_directed {α : Type*} [TopologicalSpace α]
+    {ι : Sort*} {s : ι → Set α} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i)) :
+    IsPreconnected (⋃ i, s i) := by
+  rw [← Set.sUnion_range]
+  exact IsPreconnected.sUnion_directed hdir.directedOn_range (forall_mem_range.mpr hs)
+
+/-- If a directed family of preconnected sets covers a space, the space is preconnected. -/
+theorem TauCeti.preconnectedSpace_of_directed_iUnion {X : Type*} [TopologicalSpace X]
+    {ι : Sort*} {s : ι → Set X} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i))
+    (hcover : ⋃ i, s i = univ) : PreconnectedSpace X := by
+  rw [preconnectedSpace_iff_univ, ← hcover]
+  exact IsPreconnected.iUnion_of_directed hdir hs
 
 variable {α ι : Type*} [TopologicalSpace α]
 
@@ -423,6 +443,29 @@ theorem IsClosedMap.isConnected_preimage {β : Type*} [TopologicalSpace β] {f :
   have hc := hr.isCoinducing.isConnected_preimage_of_isClosed hfib' isClosed_univ isConnected_univ
   rw [preimage_univ, ← connectedSpace_iff_univ] at hc
   exact isConnected_iff_connectedSpace.2 hc
+
+/-- **Preimages of preconnected sets under an open map with preconnected fibres.** If an open map
+`f` has preconnected fibres over the points of a preconnected set `s` contained in its range, then
+`f ⁻¹' s` is preconnected. No continuity is needed. This is the analogue of
+`IsClosedMap.isConnected_preimage` for open maps, and it extends Mathlib's
+`IsPreconnected.preimage_of_isOpenMap` from injective maps to maps with preconnected fibres. -/
+theorem IsOpenMap.isPreconnected_preimage {β : Type*} [TopologicalSpace β] {f : α → β}
+    {s : Set β} (ho : IsOpenMap f) (hfib : ∀ y ∈ s, IsPreconnected (f ⁻¹' {y}))
+    (hs : IsPreconnected s) (hsf : s ⊆ range f) : IsPreconnected (f ⁻¹' s) := by
+  intro u v hu hv hsuv ⟨a, has, hau⟩ ⟨b, hbs, hbv⟩
+  by_contra hne
+  -- The images of `u` and `v` are open and cover `s`, so they meet over some `f c ∈ s`.
+  obtain ⟨_, hcs, ⟨c, hcu, rfl⟩, ⟨d, hdv, hdc⟩⟩ := hs (f '' u) (f '' v) (ho u hu) (ho v hv)
+    (fun y hy ↦ by
+      obtain ⟨z, rfl⟩ := hsf hy
+      exact (hsuv hy).imp (mem_image_of_mem f) (mem_image_of_mem f))
+    ⟨f a, has, mem_image_of_mem f hau⟩ ⟨f b, hbs, mem_image_of_mem f hbv⟩
+  -- The fibre over `f c` meets both `u` and `v`, so it meets their intersection.
+  have hfs {z : α} (hz : z ∈ f ⁻¹' {f c}) : z ∈ f ⁻¹' s :=
+    preimage_mono (singleton_subset_iff.2 hcs) hz
+  obtain ⟨z, hz, hzuv⟩ := hfib _ hcs u v hu hv (fun z hz ↦ hsuv (hfs hz))
+    ⟨c, rfl, hcu⟩ ⟨d, hdc, hdv⟩
+  exact hne ⟨z, hfs hz, hzuv⟩
 
 namespace TauCeti
 

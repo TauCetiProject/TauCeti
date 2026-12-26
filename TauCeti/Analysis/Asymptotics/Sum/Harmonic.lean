@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Function.Floor
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Analysis.Asymptotics.Sum.EulerMaclaurin
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import TauCeti.NumberTheory.Bernoulli.Values
 import TauCeti.NumberTheory.ZetaValues
 
@@ -152,7 +153,7 @@ theorem integrableOn_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 1 ≤ k) {c 
     IntegrableOn (fun x => bernoulliFun k (Int.fract x) / x ^ (k + 1)) (Set.Ioi c) := by
   obtain ⟨M, hM⟩ := exists_norm_bernoulliFun_fract_le k
   simp only [div_eq_mul_inv]
-  exact (integrableOn_Ioi_inv_pow_succ hk hc).bdd_mul
+  exact (integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ hk, hc⟩).bdd_mul
     ((continuous_bernoulliFun k).measurable.comp measurable_fract).aestronglyMeasurable
     (Eventually.of_forall hM)
 
@@ -211,12 +212,12 @@ theorem isBigO_integral_Ioi_bernoulliFun_fract_div_pow {k : ℕ} (hk : 1 ≤ k) 
   have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
   have h := norm_integral_le_of_norm_le
     (f := fun x => bernoulliFun k (Int.fract x) / x ^ (k + 1))
-    ((integrableOn_Ioi_inv_pow_succ hk hn0).const_mul M)
+    ((integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ hk, hn0⟩).const_mul M)
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Eventually.of_forall fun x (hx : (n : ℝ) < x) => by
       have hx0 : 0 < x ^ (k + 1) := pow_pos (hn0.trans hx) _
       rw [norm_div, Real.norm_of_nonneg hx0.le, ← div_eq_mul_inv]
       exact div_le_div_of_nonneg_right (hM x) hx0.le))
-  rw [integral_const_mul, integral_Ioi_inv_pow_succ hk hn0, mul_inv, ← mul_assoc,
+  rw [integral_const_mul, integral_Ioi_inv_pow_succ k hn0.le, mul_inv, ← mul_assoc,
     ← div_eq_mul_inv] at h
   rwa [norm_pow, norm_inv, Real.norm_natCast, inv_pow]
 
@@ -262,8 +263,9 @@ private theorem sum_Ico_inv_eq_sub_sum_add_integral {m : ℕ} (hm : 1 ≤ m) {n 
       (∫ x in Set.Ioi (n : ℝ), bernoulliFun (2 * m) (Int.fract x) / x ^ (2 * m + 1)) -
         (bernoulli (2 * m) / (2 * m) : ℝ) * (n : ℝ)⁻¹ ^ (2 * m) := by
     have h := integral_sub (integrableOn_Ioi_bernoulliFun_fract_div_pow h2m hn0)
-      ((integrableOn_Ioi_inv_pow_succ h2m hn0).const_mul (bernoulli (2 * m) : ℝ))
-    rw [integral_const_mul, integral_Ioi_inv_pow_succ h2m hn0] at h
+      ((integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.succ_le_succ h2m, hn0⟩).const_mul
+        (bernoulli (2 * m) : ℝ))
+    rw [integral_const_mul, integral_Ioi_inv_pow_succ (2 * m) hn0.le] at h
     simp only [sub_div, ← div_eq_mul_inv] at h ⊢
     rw [h, inv_pow]
     push_cast

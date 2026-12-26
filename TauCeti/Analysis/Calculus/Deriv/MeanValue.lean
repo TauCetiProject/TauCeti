@@ -20,7 +20,8 @@ for derivatives within `interior D` at each interior point
 (`HasDerivWithinAt f (f' x) (interior D) x`). When the function has a derivative (`HasDerivAt`)
 at every point of `D`, both hypotheses follow, and `TauCeti.monotoneOn_of_hasDerivAt_nonneg`
 packages this common special case; as in Mathlib, the derivative need only be nonnegative on
-`interior D`. `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue, and
+`interior D`. `TauCeti.antitoneOn_of_hasDerivAt_nonpos` is the antitone counterpart for a
+nonpositive derivative, `TauCeti.strictMonoOn_of_hasDerivAt_pos` is the strict analogue, and
 `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos` its variant for a closed interval `[a, b]`, which
 asks for a derivative only on the open interval `(a, b)` and for continuity on `[a, b]`.
 
@@ -39,6 +40,7 @@ equating it with a derivative value, and covers `u = v`.
 ## Main results
 
 * `TauCeti.monotoneOn_of_hasDerivAt_nonneg`: monotonicity from a nonnegative derivative.
+* `TauCeti.antitoneOn_of_hasDerivAt_nonpos`: antitonicity from a nonpositive derivative.
 * `TauCeti.strictMonoOn_of_hasDerivAt_pos`: strict monotonicity from a positive derivative.
 * `TauCeti.strictMonoOn_Icc_of_hasDerivAt_pos`: strict monotonicity on `[a, b]` from a positive
   derivative on `(a, b)`.
@@ -51,12 +53,19 @@ equating it with a derivative value, and covers `u = v`.
   `[l, r]` is the derivative of `f` within `[l, r]` at some point of `[l, r]`.
 * `TauCeti.sub_le_of_hasDerivAt_deriv_le`: an upper second-derivative bound controls
   the increase over an interval `[a, b]` when the initial derivative vanishes.
+* `TauCeti.add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg`: if `F' = P` and `P' = Q ≥ 0` on
+  `(a, t)` with `F`, `P` continuous on `[a, t]` and `a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`.
+* `TauCeti.sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le`: if `u'' ≤ v''` on `(a, t)`
+  with `u`, `u'`, `v`, `v'` continuous on `[a, t]` and `a ≤ t`, then `v - u` lies at `t` on or
+  above its tangent at `a`.
 * `TauCeti.exists_hasDerivAt_add_sub_two_mul_eq`: the mean value theorem for second differences.
 * `TauCeti.abs_add_sub_two_mul_add_le`: a second derivative bounded by `M` on `(a, b]` bounds the
   second differences `K (x + h) - 2 K x + K (x - h)` on `[a, b]` by `M h²`.
 * `TauCeti.exists_mem_sub_eq_mul_sub_of_hasDerivAt`: if `f` is continuous on `[a, b]` with
   derivative in a nonempty set `s` at every point of `(a, b)`, then for all `u, v ∈ [a, b]` some
   `d ∈ s` satisfies `f v - f u = d * (v - u)`.
+* `TauCeti.mul_abs_sub_le_abs_sub_of_le_abs_deriv`: if `|f'| ≥ m` on the line, then
+  `m |x - y| ≤ |f x - f y|`.
 * `TauCeti.exists_abs_deriv_le_of_abs_le`: a function bounded by `C` at both endpoints of
   `[p, q]` has a derivative bounded by `2 C / (q - p)` somewhere in `(p, q)`.
 * `TauCeti.eqOn_Iio_of_deriv_eq`: two functions differentiable on `(-∞, a)` with equal derivatives
@@ -97,6 +106,15 @@ theorem monotoneOn_of_hasDerivAt_nonneg {D : Set ℝ} (hD : Convex ℝ D) {f f' 
     (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
     (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
 
+/-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, nonpositive on the
+interior of `D`, is antitone on `D`. -/
+theorem antitoneOn_of_hasDerivAt_nonpos {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℝ → ℝ}
+    (hf : ∀ x ∈ D, HasDerivAt f (f' x) x) (hf' : ∀ x ∈ interior D, f' x ≤ 0) :
+    AntitoneOn f D :=
+  antitoneOn_of_hasDerivWithinAt_nonpos hD
+    (fun x hx => (hf x hx).continuousAt.continuousWithinAt)
+    (fun x hx => (hf x (interior_subset hx)).hasDerivWithinAt) hf'
+
 /-- If `G'' ≤ M` on `[a, b]` and `G' a = 0`, then `G b - G a ≤ M / 2 * (b - a) ^ 2`. -/
 theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M a b : ℝ} (hab : a ≤ b)
     (hG : ∀ s ∈ Icc a b, HasDerivAt G (G' s) s)
@@ -119,6 +137,48 @@ theorem sub_le_of_hasDerivAt_deriv_le {G G' G'' : ℝ → ℝ} {M a b : ℝ} (ha
   have := h2 ⟨le_rfl, hab⟩ ⟨hab, le_rfl⟩ hab
   simp only [sub_self, mul_zero, zero_sub] at this
   linarith [sq (b - a)]
+
+/-- If `F' = P` and `P' = Q ≥ 0` on `(a, t)`, and `F`, `P` are continuous on `[a, t]` with
+`a ≤ t`, then `F(a) + P(a) (t - a) ≤ F(t)`. -/
+theorem add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg {F P Q : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
+    (hFc : ContinuousOn F (Icc a t)) (hPc : ContinuousOn P (Icc a t))
+    (hF : ∀ s ∈ Ioo a t, HasDerivAt F (P s) s) (hP : ∀ s ∈ Ioo a t, HasDerivAt P (Q s) s)
+    (hQ : ∀ s ∈ Ioo a t, 0 ≤ Q s) :
+    F a + P a * (t - a) ≤ F t := by
+  have hPmono : MonotoneOn P (Icc a t) :=
+    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc a t) hPc
+      (fun s hs ↦ by
+        rw [interior_Icc] at hs
+        exact (hP s hs).hasDerivWithinAt)
+      (fun s hs ↦ by
+        rw [interior_Icc] at hs
+        exact hQ s hs)
+  have h := (convex_Icc a t).mul_sub_le_image_sub_of_le_deriv hFc
+    (fun s hs ↦ by
+      rw [interior_Icc] at hs
+      exact (hF s hs).differentiableAt.differentiableWithinAt)
+    (fun s hs ↦ by
+      rw [interior_Icc] at hs
+      rw [(hF s hs).deriv]
+      exact hPmono (left_mem_Icc.2 hat) (Ioo_subset_Icc_self hs) hs.1.le)
+    a (left_mem_Icc.2 hat) t (right_mem_Icc.2 hat) hat
+  linarith
+
+/-- **Comparison of two functions by their second derivatives.** If `u` and `v` have first
+derivatives `u'`, `v'` and second derivatives `u'' ≤ v''` on `(a, t)`, and `u`, `u'`, `v`, `v'` are
+continuous on `[a, t]` with `a ≤ t`, then `v - u` lies at `t` on or above its tangent at `a`:
+`v(a) - u(a) + (v'(a) - u'(a)) (t - a) ≤ v(t) - u(t)`. -/
+theorem sub_add_sub_mul_sub_le_sub_of_hasDerivAt_of_hasDerivAt_le
+    {u u' u'' v v' v'' : ℝ → ℝ} {a t : ℝ} (hat : a ≤ t)
+    (huc : ContinuousOn u (Icc a t)) (huc' : ContinuousOn u' (Icc a t))
+    (hvc : ContinuousOn v (Icc a t)) (hvc' : ContinuousOn v' (Icc a t))
+    (hu : ∀ s ∈ Ioo a t, HasDerivAt u (u' s) s) (hu' : ∀ s ∈ Ioo a t, HasDerivAt u' (u'' s) s)
+    (hv : ∀ s ∈ Ioo a t, HasDerivAt v (v' s) s) (hv' : ∀ s ∈ Ioo a t, HasDerivAt v' (v'' s) s)
+    (h : ∀ s ∈ Ioo a t, u'' s ≤ v'' s) :
+    v a - u a + (v' a - u' a) * (t - a) ≤ v t - u t :=
+  add_mul_sub_le_of_hasDerivAt_of_hasDerivAt_nonneg hat (hvc.fun_sub huc) (hvc'.fun_sub huc')
+    (fun s hs ↦ (hv s hs).fun_sub (hu s hs)) (fun s hs ↦ (hv' s hs).fun_sub (hu' s hs))
+    fun s hs ↦ sub_nonneg.2 (h s hs)
 
 /-- A function with a derivative at every point of a convex set `D ⊆ ℝ`, positive on the
 interior of `D`, is strictly monotone on `D`. -/
@@ -318,6 +378,20 @@ theorem exists_mem_sub_eq_mul_sub_of_hasDerivAt {f : ℝ → ℝ} {s : Set ℝ} 
     exact ⟨d, hd, by simp⟩
   · obtain ⟨d, hd, h⟩ := hlt hv hu hvu
     exact ⟨d, hd, by linarith⟩
+
+/-- A function on the line whose derivative is at least `m` in absolute value changes by at least
+`m |x - y|` between `x` and `y`. If `m > 0`, the bound implies differentiability. -/
+theorem mul_abs_sub_le_abs_sub_of_le_abs_deriv {f : ℝ → ℝ} {m : ℝ} (hf : ∀ t, m ≤ |deriv f t|)
+    (x y : ℝ) : m * |x - y| ≤ |f x - f y| := by
+  rcases le_or_gt m 0 with hm | hm
+  · exact (mul_nonpos_of_nonpos_of_nonneg hm (abs_nonneg _)).trans (abs_nonneg _)
+  have hd (t : ℝ) : HasDerivAt f (deriv f t) t :=
+    (differentiableAt_of_deriv_ne_zero (abs_pos.1 (hm.trans_le (hf t)))).hasDerivAt
+  obtain ⟨d, hdm, h⟩ := exists_mem_sub_eq_mul_sub_of_hasDerivAt (s := {d | m ≤ |d|}) ⟨_, hf 0⟩
+    (fun t _ ↦ (hd t).continuousAt.continuousWithinAt) (fun t _ ↦ ⟨_, hf t, hd t⟩)
+    (right_mem_uIcc : y ∈ uIcc x y) left_mem_uIcc
+  rw [h, abs_mul]
+  exact mul_le_mul_of_nonneg_right hdm (abs_nonneg _)
 
 /-- **A derivative bound from endpoint values.** If `f` is continuous on `[p, q]`, `p < q`, has
 derivative `f'` on `(p, q)`, and `|f p| ≤ C` and `|f q| ≤ C`, then `|f' ξ| ≤ 2 C / (q - p)` at

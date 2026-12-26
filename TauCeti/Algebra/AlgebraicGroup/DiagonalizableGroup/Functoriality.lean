@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike
 
 /-!
 # Functoriality of the diagonalizable group in the abelian group
@@ -39,6 +40,8 @@ on-points half of the anti-equivalence `M ↦ D(M)`.
   point is precomposition of the character by `φ`.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_pointsMap`: the points homomorphism is
   intertwined by `pointsMulEquiv` with precomposition of characters by `φ`.
+* `TauCeti.DiagonalizableGroup.toConv_mapDomainBialgHom_pow_comp`: the homomorphisms to an affine
+  group obtained from `D(φ ^ n)` are the `n`-th powers of those obtained from `D(φ)`.
 
 ## References
 
@@ -108,7 +111,8 @@ theorem mapValue_pointsMap {B : Type*} [CommSemiring B] [Algebra R B] (φ : G �
 /-- Reading off the character of a point pre-composed by the induced bialgebra map is the
 character of the original point pre-composed by `φ`. -/
 @[simp]
-theorem charOfPoint_comp (φ : G →* G') (f : MonoidAlgebra R G' →ₐ[R] A) :
+theorem charOfPoint_comp {G G' : Type*} [Group G] [Group G'] (φ : G →* G')
+    (f : MonoidAlgebra R G' →ₐ[R] A) :
     charOfPoint (f.comp
         (MonoidAlgebra.mapDomainBialgHom R φ : MonoidAlgebra R G →ₐ[R] MonoidAlgebra R G')) =
       (charOfPoint f).comp φ := by
@@ -145,6 +149,23 @@ theorem pointsMap_pointsMulEquiv_symm_apply (φ : G →* G') (χ : G' →* Aˣ) 
   rw [pointsMulEquiv_pointsMap]
   rw [(pointsMulEquiv (R := R) (A := A) (G := G')).apply_symm_apply χ]
   exact ((pointsMulEquiv (R := R) (A := A) (G := G)).apply_symm_apply (χ.comp φ)).symm
+
+/-- **Powers of homomorphisms of characters are powers of points.** Let `ν : D(G) → Spec A` be a
+homomorphism to an affine group, given by its coordinate map `A → R[G]`. For `φ : G → H`, the
+composite of `ν` with the homomorphism `D(H) → D(G)` attached to `φ ^ n` is the `n`-th power of the
+composite of `ν` with the one attached to `φ`, in the monoid of `R[H]`-valued points of `Spec A`.
+The bialgebra `A` need not be cocommutative. -/
+theorem toConv_mapDomainBialgHom_pow_comp {R G H A : Type*} [CommSemiring R] [Monoid G]
+    [CommMonoid H] [Semiring A] [Bialgebra R A] (φ : G →* H)
+    (ν : A →ₐc[R] MonoidAlgebra R G) (n : ℕ) :
+    toConv ((MonoidAlgebra.mapDomainBialgHom R (φ ^ n)).comp ν : A →ₐ[R] MonoidAlgebra R H) =
+      toConv ((MonoidAlgebra.mapDomainBialgHom R φ).comp ν : A →ₐ[R] MonoidAlgebra R H) ^ n := by
+  have h := congrArg (fun f ↦ toConv (f.ofConv : MonoidAlgebra R G →ₐ[R] MonoidAlgebra R H))
+    (MonoidAlgebra.toConv_mapDomainBialgHom_pow R φ n)
+  rw [BialgHom.toAlgHom_convPow] at h
+  have hν := congrArg (BialgHom.mapDomain ν) h
+  rw [map_pow] at hν
+  simpa using hν
 
 end DiagonalizableGroup
 

@@ -50,6 +50,8 @@ On lifts of the geometric point, `σ ∈ Gal(Ω/K)` acts by precomposition with 
 
 * `TauCeti.FiniteEtaleScheme.fiberIsoFiniteEtaleFiber`: the geometric fibre functor at `x` is the
   functor of `Ω`-valued points of coordinate algebras.
+* `TauCeti.FiniteEtaleScheme.autFiberEquivGal`: the identification of `π₁(Spec K, y)` with the
+  absolute Galois group, for an étale path to `y` from the point of a separable closure.
 
 ## Main results
 
@@ -57,6 +59,10 @@ On lifts of the geometric point, `σ ∈ Gal(Ω/K)` acts by precomposition with 
   attached to a point of the geometric fibre has the corresponding lift of `x` as spectrum.
 * `TauCeti.FiniteEtaleScheme.instIsFundamentalGroupFiber`: `Gal(Ω/K)` is a fundamental group of
   the geometric fibre functor at `x`.
+* `TauCeti.FiniteEtaleScheme.subsingleton_aut_fiber_of_isSepClosed`,
+  `TauCeti.FiniteEtaleScheme.subsingleton_fiber_iso_of_isSepClosed`: over a separably closed
+  field the étale fundamental group is trivial and étale paths are unique, at all geometric
+  points.
 * `TauCeti.FiniteEtaleScheme.fiberCompInclIso_hom_app_smul_left`: `σ` acts on lifts of the
   geometric point by precomposition with `Spec σ`.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_toAutContinuousMulEquiv`: for fields
@@ -228,11 +234,47 @@ instance instIsFundamentalGroupFiber :
         (AlgEquiv.smul_algHom_def σ _).symm).trans <|
         (galoisFiber_obj_ρ_apply K Ω _ σ _).symm.trans (Action.ρ_apply_eq_smul _ σ _)
 
-/-- Over a separably closed field `K`, the étale fundamental group at the geometric point
-`Spec K ⟶ Spec K` is trivial. -/
-instance [IsSepClosed K] :
-    Subsingleton (Aut (fiber (Spec.map (CommRingCat.ofHom (algebraMap K K))))) :=
-  (toAutContinuousMulEquiv _ Gal(K/K)).toEquiv.symm.subsingleton
+variable {K Ω} in
+/-- For a separable closure `Ω` of `K`, an étale path `δ` to a geometric point `y` of `Spec K` from
+the point `Spec Ω ⟶ Spec K` identifies `π₁(Spec K, y)` with the absolute Galois group `Gal(Ω/K)`.
+Another path changes the identification by an inner automorphism. -/
+noncomputable def autFiberEquivGal {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y) :
+    Aut (fiber y) ≃ₜ* Gal(Ω/K) :=
+  δ.continuousConjAut.symm.trans (toAutContinuousMulEquiv (fiber (Spec.algebraMap K Ω)) _).symm
+
+variable {K Ω} in
+/-- The loop at `y` with Galois automorphism `σ` is the loop of `σ`, conjugated by the path `δ`. -/
+@[simp]
+theorem autFiberEquivGal_symm_apply {Ω' : Type u} [Field Ω'] [IsSepClosed Ω']
+    {y : Spec (.of Ω') ⟶ Spec (.of K)} (δ : fiber (Spec.algebraMap K Ω) ≅ fiber y)
+    (σ : Gal(Ω/K)) :
+    (autFiberEquivGal δ).symm σ = δ.conjAut (toAut (fiber (Spec.algebraMap K Ω)) _ σ) := by
+  simp [autFiberEquivGal]
+
+variable {K} in
+/-- **The étale fundamental group of a separably closed field is trivial**, at every geometric
+point. -/
+instance subsingleton_aut_fiber_of_isSepClosed [IsSepClosed K] {Ω' : Type u} [Field Ω']
+    [IsSepClosed Ω'] (x : Spec (.of Ω') ⟶ Spec (.of K)) : Subsingleton (Aut (fiber x)) := by
+  -- At the point `Spec K ⟶ Spec K` the fundamental group is `Gal(K/K)`, and all geometric fibre
+  -- functors of the connected scheme `Spec K` are isomorphic.
+  have := (toAutContinuousMulEquiv (fiber (Spec.map (CommRingCat.ofHom (algebraMap K K))))
+    Gal(K/K)).toEquiv.symm.subsingleton
+  obtain ⟨e⟩ := nonempty_fiber_iso x (Spec.map (CommRingCat.ofHom (algebraMap K K)))
+  exact e.conjAut.toEquiv.subsingleton
+
+variable {K} in
+/-- Étale paths between two geometric points of the spectrum of a separably closed field are
+unique. -/
+instance subsingleton_fiber_iso_of_isSepClosed [IsSepClosed K] {Ω' Ω'' : Type u} [Field Ω']
+    [IsSepClosed Ω'] [Field Ω''] [IsSepClosed Ω''] (x : Spec (.of Ω') ⟶ Spec (.of K))
+    (y : Spec (.of Ω'') ⟶ Spec (.of K)) : Subsingleton (fiber x ≅ fiber y) where
+  allEq γ δ := by
+    have h : Aut.of (γ ≪≫ δ.symm) = 1 := Subsingleton.elim _ _
+    have h' : γ ≪≫ δ.symm = Iso.refl _ := congrArg Aut.asIso h
+    calc γ = (γ ≪≫ δ.symm) ≪≫ δ := by simp
+      _ = δ := by simp [h']
 
 section Restriction
 

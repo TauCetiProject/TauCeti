@@ -7,11 +7,13 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
+import TauCeti.Algebra.Category.ModuleCat.Kernels
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.WeakSerre
 import TauCeti.LinearAlgebra.Exact
 
 /-!
-# Exactness of sections of quasicoherent modules over affine opens
+# Exactness of quasicoherent modules and their sections over affine opens
 
 Over an affine open of an arbitrary scheme, taking sections carries a complex
 `M₁ ⟶ M₂ ⟶ M₃` of quasicoherent module sheaves that is exact in the category of all module
@@ -28,6 +30,15 @@ sequences split when the quotient has projective sections
 
 This turns resolutions of quasicoherent sheaves into resolutions of their modules of sections over
 affine opens, as used for pseudo-coherent sheaves.
+
+In the other direction, exactness can be checked on sections over one affine open cover: a complex
+`M₁ ⟶ M₂ ⟶ M₃` of module sheaves is exact if the kernel of `M₂ ⟶ M₃` is quasicoherent, for
+instance if `M₂` and `M₃` are, and the sections over each member of the cover are exact
+(`AlgebraicGeometry.Scheme.Modules.exact_of_forall_exact_app`). The case `M₃ = 0` is
+`AlgebraicGeometry.Scheme.Modules.Hom.epi_of_forall_surjective_app`. Likewise a morphism `M ⟶ N`
+with `M` quasicoherent factors through a submodule of `N` if its values on the sections over each
+member of the cover lie in that submodule
+(`AlgebraicGeometry.Scheme.Modules.exists_comp_eq_of_forall_range_app_subset`).
 
 ## References
 
@@ -72,6 +83,52 @@ theorem exact_app_of_isAffineOpen {S : ShortComplex X.Modules} (hS : S.Exact)
   · rintro ⟨x, rfl⟩
     rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, S.zero, Hom.zero_app]
     simp
+
+/-- **Exactness is detected on an affine open cover.** A complex `M₁ ⟶ M₂ ⟶ M₃` of module sheaves
+such that the kernel of `M₂ ⟶ M₃` is quasicoherent is exact if its sections over each member `V i`
+of an affine open cover are exact. The kernel is quasicoherent if `M₂` and `M₃` are
+(`AlgebraicGeometry.Scheme.Modules.isQuasicoherent_kernel`). -/
+theorem exact_of_forall_exact_app {S : ShortComplex X.Modules} [(kernel S.g).IsQuasicoherent]
+    {ι : Type*} {V : ι → X.Opens} (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+    (h : ∀ i, Function.Exact (S.f.app (V i)) (S.g.app (V i))) : S.Exact := by
+  -- It suffices that the map from `S.X₁` to the quasicoherent kernel of `S.g` is surjective on
+  -- sections over each `V i`. Taking sections preserves this kernel.
+  rw [S.exact_iff_epi_kernel_lift]
+  refine Hom.epi_of_forall_surjective_app _ hV hcov fun i ↦ ?_
+  let F := sectionsFunctor (V i)
+  have happ {M N : X.Modules} (φ : M ⟶ N) : ⇑(F.map φ).hom = φ.app (V i) :=
+    funext (sectionsFunctor_map_hom_apply (V i) φ)
+  have hF : Function.Exact (F.map S.f).hom (F.map S.g).hom := by
+    rw [happ, happ]
+    exact h i
+  have hepi : Epi (F.map (kernel.lift S.g S.f S.zero)) := by
+    rw [← epi_comp_iff_of_isIso _ (kernelComparison S.g F), map_lift_kernelComparison]
+    exact (ModuleCat.shortComplex_exact (S.map F) hF).epi_kernelLift
+  rw [← happ]
+  exact (ModuleCat.epi_iff_surjective _).1 hepi
+
+/-- **Factoring through a submodule is detected on an affine open cover.** Let `f : L ⟶ N` be a
+monomorphism and `g : M ⟶ N` a morphism of modules with `M` quasicoherent. If over each member of an
+affine open cover the values of `g` on sections are values of `f`, then `g` factors through `f`. -/
+theorem exists_comp_eq_of_forall_range_app_subset {L M N : X.Modules} [M.IsQuasicoherent]
+    (f : L ⟶ N) [Mono f] (g : M ⟶ N) {ι : Type*} {V : ι → X.Opens}
+    (hV : ∀ i, IsAffineOpen (V i)) (hcov : ⨆ i, V i = ⊤)
+    (h : ∀ i, Set.range (g.app (V i)) ⊆ Set.range (f.app (V i))) : ∃ l : M ⟶ L, l ≫ f = g := by
+  -- It suffices that the composite of `g` with the cokernel of `f` is zero, that is, that its
+  -- kernel is all of `M`. This is checked on sections over the cover.
+  let q := g ≫ cokernel.π f
+  have : Epi (kernel.ι q) := Hom.epi_of_forall_surjective_app _ hV hcov fun i s ↦ by
+    obtain ⟨t, ht⟩ := h i ⟨s, rfl⟩
+    have hs : q.app (V i) s = 0 := by
+      rw [Hom.comp_app, ConcreteCategory.comp_apply, ← ht, ← ConcreteCategory.comp_apply,
+        ← Hom.comp_app, cokernel.condition, Hom.zero_app]
+      simp
+    obtain ⟨r, hr⟩ := (sectionsFunctor (V i)).exists_map_kernel_ι_eq q s
+      ((sectionsFunctor_map_hom_apply (V i) q s).trans hs)
+    exact ⟨r, (sectionsFunctor_map_hom_apply (V i) (kernel.ι q) r).symm.trans hr⟩
+  have hq : g ≫ cokernel.π f = 0 := by
+    rw [← cancel_epi (kernel.ι q), kernel.condition, comp_zero]
+  exact ⟨Abelian.monoLift f g hq, Abelian.monoLift_comp f g hq⟩
 
 /-- Sections over an affine open take a short exact sequence `0 ⟶ M₁ ⟶ M₂ ⟶ M₃ ⟶ 0` of
 module sheaves whose end terms are quasicoherent (so the middle term is quasicoherent too) to a

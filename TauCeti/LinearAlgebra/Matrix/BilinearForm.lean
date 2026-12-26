@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
+public import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.LinearAlgebra.Determinant
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.DirectSum.Internal
@@ -22,6 +24,7 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.Symmetric
 import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 
 /-!
 # Bilinear forms attached to matrices
@@ -67,15 +70,19 @@ parity condition holds.
 Pullback along a rectangular matrix preserves alternation over a commutative semiring. Over a
 commutative ring, alternation is equivalent to skew-symmetry together with a zero diagonal;
 the diagonal condition remains necessary in characteristic two. In a basis, the Gram matrix of an
-alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part.
+alternating form is `Z - Zᵀ`, with `Z` its strictly upper triangular part; in particular it is
+skew-symmetric with zero diagonal.
 
 A ring homomorphism `f` carries the value of `Matrix.toBilin' A` at `v` and `w` to the value of
-`Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`; this computes scalar extensions of forms given
-by a Gram matrix.
+`Matrix.toBilin' (A.map f)` at `f ∘ v` and `f ∘ w`. Hence, for an algebra `A` over `R`, the scalar
+extension of the form of a matrix over `R` is the form of the image of this matrix over `A`, in the
+coordinates `A ⊗[R] (n → R) ≃ (n → A)`.
 
 ## Main results
 
 * `RingHom.map_toBilin'_apply`: a ring homomorphism commutes with evaluating the form of a matrix.
+* `Matrix.baseChange_toBilin'_apply`: the scalar extension of the form of a matrix is the form of
+  the image of the matrix.
 * `Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp`: two square matrices are equal if their
   bilinear pairings agree on a family whose images under an injective ring homomorphism span the
   extended coordinate space.
@@ -165,6 +172,24 @@ theorem map_toBilin'_apply (f : R →+* S) (A : Matrix n n R) (v w : n → R) :
   simpa only [Matrix.toBilin'_apply'] using f.map_dotProduct_mulVec A v w
 
 end RingHom
+
+open scoped TensorProduct in
+/-- **Base change of the form of a matrix.** In the coordinates `A ⊗[R] (n → R) ≃ (n → A)`, the base
+change of the form of a matrix `M` over `R` is the form of the image of `M` over `A`. -/
+theorem Matrix.baseChange_toBilin'_apply {R A n : Type*} [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [Fintype n] [DecidableEq n] (M : Matrix n n R) (x y : A ⊗[R] (n → R)) :
+    (toBilin' M).baseChange A x y = toBilin' (M.map (algebraMap R A))
+      (TensorProduct.piScalarRight R A A n x) (TensorProduct.piScalarRight R A A n y) := by
+  induction x with
+  | add x x' hx hx' => simp only [map_add, LinearMap.add_apply, hx, hx']
+  | tmul a v =>
+    induction y with
+    | add y y' hy hy' => simp only [map_add, hy, hy']
+    | tmul b w =>
+      rw [TensorProduct.piScalarRight_tmul_eq_smul, TensorProduct.piScalarRight_tmul_eq_smul,
+        map_smul, map_smul, LinearMap.smul_apply, ← RingHom.map_toBilin'_apply,
+        LinearMap.BilinForm.baseChange_tmul, Algebra.smul_def, smul_eq_mul, smul_eq_mul]
+      ring
 
 namespace LinearMap.BilinForm
 
@@ -614,6 +639,20 @@ theorem exists_toMatrix_eq_sub_transpose_of_isAlt {R M ι : Type*} [CommRing R] 
   · simp [toMatrix_apply, Function.swap, h, h.not_gt]
   · simp [toMatrix_apply, hD.self_eq_zero]
   · simp [toMatrix_apply, Function.swap, h, h.not_gt, (LinearMap.IsAlt.neg hD (b j) (b i)).symm]
+
+/-- The Gram matrix of an alternating form is skew-symmetric. -/
+theorem IsAlt.transpose_toMatrix {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype ι] [DecidableEq ι] {B : BilinForm R M} (hB : B.IsAlt) (b : Basis ι R M) :
+    (toMatrix b B)ᵀ = -toMatrix b B := by
+  ext i j
+  rw [transpose_apply, Matrix.neg_apply, toMatrix_apply, toMatrix_apply,
+    ← LinearMap.IsAlt.neg hB]
+
+/-- The Gram matrix of an alternating form has zero diagonal. -/
+theorem IsAlt.toMatrix_apply_self {R M ι : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+    [Fintype ι] [DecidableEq ι] {B : BilinForm R M} (hB : B.IsAlt) (b : Basis ι R M) (i : ι) :
+    toMatrix b B i i = 0 := by
+  rw [toMatrix_apply, hB.self_eq_zero]
 
 end Alternating
 

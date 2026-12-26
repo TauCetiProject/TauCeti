@@ -54,55 +54,54 @@ section
 
 variable [OpensMeasurableSpace X]
 
-/-- Adding the mean of a continuous potential preserves upper semicontinuity of entropy on the
-invariant-probability space, including at measures of infinite entropy. -/
+/-- Adding the mean of a continuous potential preserves upper semicontinuity of entropy on any set
+of probabilities, including at measures of infinite entropy. -/
 theorem upperSemicontinuousOn_measureEntropy_add_integral (φ : C(X, ℝ))
+    {s : Set (ProbabilityMeasure X)}
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal)) (invariantProbabilities T)) :
+      (measureEntropy (η : Measure X) T : EReal)) s) :
     UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)))
-      (invariantProbabilities T) := by
+      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))) s := by
   have hcont := continuous_coe_real_ereal.comp
     (ProbabilityMeasure.continuous_integral_of_compactSpace φ)
   exact husc.add' (hcont.upperSemicontinuous.upperSemicontinuousOn _) fun _ _ ↦
     EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
 
+/-- If entropy is upper semicontinuous on a compact set `s` of probabilities, the members of `s` at
+which entropy plus the mean of a continuous potential attains its supremum over `s` form a compact
+set. -/
+theorem isCompact_setOf_measureEntropy_add_integral_eq_iSup (φ : C(X, ℝ))
+    {s : Set (ProbabilityMeasure X)} (hs : IsCompact s)
+    (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
+      (measureEntropy (η : Measure X) T : EReal)) s) :
+    IsCompact {η | η ∈ s ∧
+      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)) =
+        ⨆ μ ∈ s, (measureEntropy (μ : Measure X) T : EReal) + (∫ x, φ x ∂(μ : Measure X))} := by
+  let F (η : ProbabilityMeasure X) :=
+    (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))
+  have heq : {η | η ∈ s ∧ F η = ⨆ μ ∈ s, F μ} = s ∩ F ⁻¹' Ici (⨆ μ ∈ s, F μ) := by
+    ext η
+    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Ici]
+    exact and_congr_right fun hη ↦
+      ⟨fun h ↦ h.ge, fun h ↦ le_antisymm (le_iSup₂_of_le η hη le_rfl) h⟩
+  rw [heq]
+  exact (upperSemicontinuousOn_measureEntropy_add_integral φ husc).isCompact_inter_preimage_Ici hs _
+
+/-- If entropy is upper semicontinuous on a nonempty compact set `s` of probabilities, entropy plus
+the mean of a continuous potential attains its supremum over `s`. -/
+theorem exists_measureEntropy_add_integral_eq_iSup (φ : C(X, ℝ))
+    {s : Set (ProbabilityMeasure X)} (hs : IsCompact s) (hne : s.Nonempty)
+    (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
+      (measureEntropy (η : Measure X) T : EReal)) s) :
+    ∃ η ∈ s, (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X)) =
+      ⨆ μ ∈ s, (measureEntropy (μ : Measure X) T : EReal) + (∫ x, φ x ∂(μ : Measure X)) := by
+  obtain ⟨η, hη, hmax⟩ :=
+    (upperSemicontinuousOn_measureEntropy_add_integral φ husc).exists_isMaxOn hne hs
+  exact ⟨η, hη, le_antisymm (le_iSup₂_of_le η hη le_rfl) (iSup₂_le (isMaxOn_iff.1 hmax))⟩
+
 end
 
 variable [BorelSpace X] [T2Space X] [HasOuterApproxClosed X]
-
-/-- If entropy is upper semicontinuous, the set of equilibrium states is compact. -/
-private theorem isCompact_setOf_isEquilibriumState_of_variational (hT : Continuous T) (φ : C(X, ℝ))
-    (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal)) (invariantProbabilities T))
-    (hvar : topologicalPressure T φ = ⨆ η ∈ invariantProbabilities T,
-      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))) :
-    IsCompact {η | IsEquilibriumState T φ η} := by
-  let F (η : ProbabilityMeasure X) :=
-    (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))
-  have heq : {η | IsEquilibriumState T φ η} =
-      invariantProbabilities T ∩ F ⁻¹' Ici (topologicalPressure T φ) := by
-    ext η
-    simp only [mem_ofPred_eq, isEquilibriumState_def, mem_inter_iff, mem_preimage, mem_Ici]
-    apply and_congr_right
-    intro hη
-    exact ⟨fun h ↦ h.ge, fun h ↦ le_antisymm (hvar ▸ le_iSup₂_of_le η hη le_rfl) h⟩
-  rw [heq]
-  exact (upperSemicontinuousOn_measureEntropy_add_integral φ husc).isCompact_inter_preimage_Ici
-    (isCompact_invariantProbabilities hT) _
-
-/-- On a nonempty compact space, upper semicontinuity of entropy and the variational pressure
-equality give an equilibrium state at every continuous potential. -/
-private theorem exists_isEquilibriumState_of_variational [Nonempty X] (hT : Continuous T)
-    (φ : C(X, ℝ))
-    (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure X ↦
-      (measureEntropy (η : Measure X) T : EReal)) (invariantProbabilities T))
-    (hvar : topologicalPressure T φ = ⨆ η ∈ invariantProbabilities T,
-      (measureEntropy (η : Measure X) T : EReal) + (∫ x, φ x ∂(η : Measure X))) :
-    ∃ η, IsEquilibriumState T φ η := by
-  obtain ⟨η, hη, hmax⟩ := (upperSemicontinuousOn_measureEntropy_add_integral φ husc).exists_isMaxOn
-    (invariantProbabilities_nonempty hT) (isCompact_invariantProbabilities hT)
-  exact ⟨η, (isEquilibriumState_iff_isMaxOn_of_variational hvar).2 ⟨hη, hmax⟩⟩
 
 /-- Under upper semicontinuity, the invariant probabilities of infinite entropy form a
 compact set. -/
@@ -142,18 +141,22 @@ theorem isEquilibriumState_iff_isMaxOn (hS : Continuous S) (hψ : Continuous ψ)
 theorem isCompact_setOf_isEquilibriumState (hS : Continuous S) (ψ : C(Y, ℝ))
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure Y ↦
       (measureEntropy (η : Measure Y) S : EReal)) (invariantProbabilities S)) :
-    IsCompact {η | IsEquilibriumState S ψ η} :=
-  isCompact_setOf_isEquilibriumState_of_variational hS ψ husc
-    (topologicalPressure_eq_iSup_measureEntropy_add_integral hS ψ.continuous)
+    IsCompact {η | IsEquilibriumState S ψ η} := by
+  have h := isCompact_setOf_measureEntropy_add_integral_eq_iSup ψ
+    (isCompact_invariantProbabilities hS) husc
+  rw [← topologicalPressure_eq_iSup_measureEntropy_add_integral hS ψ.continuous] at h
+  simpa only [isEquilibriumState_def] using h
 
 /-- On a nonempty compact metric space, upper semicontinuity of entropy gives an equilibrium
 state for each continuous potential. -/
 theorem exists_isEquilibriumState [Nonempty Y] (hS : Continuous S) (ψ : C(Y, ℝ))
     (husc : UpperSemicontinuousOn (fun η : ProbabilityMeasure Y ↦
       (measureEntropy (η : Measure Y) S : EReal)) (invariantProbabilities S)) :
-    ∃ η, IsEquilibriumState S ψ η :=
-  exists_isEquilibriumState_of_variational hS ψ husc
-    (topologicalPressure_eq_iSup_measureEntropy_add_integral hS ψ.continuous)
+    ∃ η, IsEquilibriumState S ψ η := by
+  obtain ⟨η, hη, h⟩ := exists_measureEntropy_add_integral_eq_iSup ψ
+    (isCompact_invariantProbabilities hS) (invariantProbabilities_nonempty hS) husc
+  exact ⟨η, isEquilibriumState_def.2 ⟨hη,
+    h.trans (topologicalPressure_eq_iSup_measureEntropy_add_integral hS ψ.continuous).symm⟩⟩
 
 /-- If the entropy map is upper semicontinuous and topological entropy is infinite, some
 invariant probability has infinite entropy. -/

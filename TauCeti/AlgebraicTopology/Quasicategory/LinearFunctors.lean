@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FixedRestriction
+public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.FixedRestriction.Equivalence
 public import TauCeti.AlgebraicTopology.Quasicategory.HasLimits
 public import TauCeti.AlgebraicTopology.Quasicategory.LeftTensored
 
@@ -28,7 +28,17 @@ the module color `m` (`SSet.LeftTensoredQuasicategory.moduleFiber`). It is the s
 `Fun(M_X, M_Y)`, which sends identities to the identity and composites to composites
 (`SSet.linearFunctors.id_underlying`, `SSet.linearFunctors.comp_underlying`). On the algebra
 color, on the other hand, a linear functor is the identity of the common monoidal part
-(`SSet.linearFunctors.fiberMap_color_a`).
+(`SSet.linearFunctors.fiberMap_color_a`). Since categorical equivalences on all fibres are detected
+on the fibres over the two colors
+(`SSet.LeftTensoredQuasicategory.isCategoricalEquivalence_fiberMap_of_colors`), a linear functor
+is a categorical equivalence on every fibre exactly when its underlying functor is one.
+
+The equivalences of left-tensored quasicategories over the common monoidal part are the linear
+functors that have a linear inverse up to equivalences of linear functors
+(`SSet.ihomOver.fixedRestriction.coCartesianFunctors.IsEquivalence`, which is defined over every
+base). When the module fibres of `p` and `q` are quasicategories, the underlying functor of such an
+equivalence is a categorical equivalence
+(`SSet.linearFunctors.isCategoricalEquivalence_underlying`).
 
 The identities and composites of linear functors are those of
 `SSet.ihomOver.fixedRestriction.coCartesianFunctors`. The linear functors whose underlying functor
@@ -47,6 +57,14 @@ composition. Preservation of colimits indexed by a smaller universe follows by
   preserves colimits, with their identities `SSet.colimitPreservingLinearFunctors.id`
   and composites `SSet.colimitPreservingLinearFunctors.comp`.
 
+## Main results
+
+* `SSet.linearFunctors.forall_isCategoricalEquivalence_fiberMap_iff`: a linear functor induces
+  categorical equivalences on every fibre over `LM` exactly when its underlying functor of module
+  quasicategories is a categorical equivalence.
+* `SSet.linearFunctors.isCategoricalEquivalence_underlying`: the underlying functor of an
+  equivalence of left-tensored quasicategories is a categorical equivalence.
+
 ## References
 
 * J. Lurie, *Higher Algebra*, §4.2.1 (left-tensored ∞-categories) and §4.6.2 (the ∞-category
@@ -64,7 +82,7 @@ namespace SSet
 
 open LeftTensoredQuasicategory
 open ihomOver.fixedRestriction.coCartesianFunctors (obj₀EquivCoCartesianFunctor
-  toCoCartesianFunctors)
+  toCoCartesianFunctors ihomObj₀Equiv_toCoCartesianFunctors_evalFiber_app)
 
 variable {A X Y Z W : SSet.{u}} {p : X ⟶ nerve LM.{u}} {q : Y ⟶ nerve LM.{u}}
   {r : Z ⟶ nerve LM.{u}} {s : W ⟶ nerve LM.{u}}
@@ -102,13 +120,8 @@ lemma ihomObj₀Equiv_underlying_app (i : A ⟶ X) (j : A ⟶ Y) (h : j ≫ q = 
     dsimp% ihomObj₀Equiv _ _ ((underlying i j h).app _ v) =
       (obj₀EquivCoCartesianFunctor i ⟨j, h⟩ v).val.fiberMap
         LM.Color.m.vertex := by
-  rw [ihomOver.fixedRestriction.coCartesianFunctors.obj₀EquivCoCartesianFunctor_coe, underlying,
-    NatTrans.comp_app, NatTrans.comp_app, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ihomOver.ihomObj₀Equiv_evalFiber_app]
-  simp only [CoCartesianFunctor.fiberMap,
-    SSet.coCartesianFunctors.obj₀EquivCoCartesianFunctor_apply_hom, Subfunctor.ι_app]
-  -- The inclusion of a subcomplex evaluates a simplex to its underlying simplex.
-  rfl
+  rw [underlying]
+  exact ihomObj₀Equiv_toCoCartesianFunctors_evalFiber_app i ⟨j, h⟩ _ v
 
 /-- The underlying functor of the identity linear functor is the identity. -/
 @[reassoc (attr := simp)]
@@ -147,6 +160,48 @@ lemma fiberMap_color_a {pA : A ⟶ nerve Assoc.{u}} {i : A ⟶ X} {j : A ⟶ Y}
   simp only [Iso.hom_inv_id_assoc, Category.assoc, fiber.map_ι,
     algebraFiberIsoOfIsPullback_hom_ι_assoc, algebraFiberIsoOfIsPullback_hom_ι,
     (obj₀EquivCoCartesianFunctor i ⟨j, _⟩ v).property]
+
+/-- A linear functor induces categorical equivalences on every fibre over `LM` if and only if
+its underlying functor of module quasicategories is a categorical equivalence. Here `sqX` and
+`sqY` exhibit the two restrictions to the algebra color as the common monoidal quasicategory. -/
+theorem forall_isCategoricalEquivalence_fiberMap_iff [LeftTensoredQuasicategory p]
+    [LeftTensoredQuasicategory q] {pA : A ⟶ nerve Assoc.{u}} {i : A ⟶ X} {j : A ⟶ Y}
+    (sqX : IsPullback i pA p (nerveMap Assoc.toLM.{u}))
+    (sqY : IsPullback j pA q (nerveMap Assoc.toLM.{u}))
+    (F : (linearFunctors i j (sqY.w.trans sqX.w.symm) : SSet) _⦋0⦌) :
+    (∀ b : (nerve LM.{u}) _⦋0⦌, QCat.IsCategoricalEquivalence
+      (X := ⟨fiber p b, inferInstance⟩) (Y := ⟨fiber q b, inferInstance⟩)
+      (ObjectProperty.homMk ((obj₀EquivCoCartesianFunctor i ⟨j, _⟩ F).val.fiberMap b))) ↔
+    QCat.IsCategoricalEquivalence (X := ⟨moduleFiber p, inferInstance⟩)
+      (Y := ⟨moduleFiber q, inferInstance⟩) (ObjectProperty.homMk
+        (ihomObj₀Equiv _ _ ((underlying i j (sqY.w.trans sqX.w.symm)).app _ F))) := by
+  rw [ihomObj₀Equiv_underlying_app]
+  refine ⟨fun h ↦ h LM.Color.m.vertex, fun h ↦ ?_⟩
+  apply (obj₀EquivCoCartesianFunctor i ⟨j, _⟩ F).val.isCategoricalEquivalence_fiberMap_of_colors
+  intro c
+  cases c with
+  | m => exact h
+  | a =>
+    rw [fiberMap_color_a sqX sqY F]
+    let e : (⟨algebraFiber p, inferInstance⟩ : QCat) ≅ ⟨algebraFiber q, inferInstance⟩ :=
+      ObjectProperty.isoMk _ ((algebraFiberIsoOfIsPullback sqX).symm ≪≫
+        algebraFiberIsoOfIsPullback sqY)
+    exact QCat.IsCategoricalEquivalence.of_isIso e.hom
+
+/-- **The underlying functor of an equivalence of left-tensored quasicategories is a categorical
+equivalence.** Here a linear functor `F` is an equivalence when it has an inverse up to
+equivalences of linear functors, and its underlying functor is the map between the module
+quasicategories. The proof does not use that `p` and `q` are left-tensored, only that their module
+fibres are quasicategories. -/
+theorem isCategoricalEquivalence_underlying {i : A ⟶ X} {j : A ⟶ Y} {h : j ≫ q = i ≫ p}
+    {F : (linearFunctors i j h : SSet) _⦋0⦌}
+    (hF : ihomOver.fixedRestriction.coCartesianFunctors.IsEquivalence F)
+    [Quasicategory (moduleFiber p : SSet)] [Quasicategory (moduleFiber q : SSet)] :
+    QCat.IsCategoricalEquivalence (X := ⟨moduleFiber p, inferInstance⟩)
+      (Y := ⟨moduleFiber q, inferInstance⟩)
+      (ObjectProperty.homMk (ihomObj₀Equiv _ _ ((underlying i j h).app _ F))) := by
+  rw [ihomObj₀Equiv_underlying_app]
+  exact hF.isCategoricalEquivalence_fiberMap LM.Color.m.vertex
 
 end linearFunctors
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.Order.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
 /-!
@@ -68,16 +68,8 @@ theorem eval₂_periodLinearExt_eq_zero_of_jointly_injective {κ R R' : Type*} {
     (fun i ↦ (f i).toLinearMap.baseChange B) (fun w hw ↦ ?_) (fun i ↦ ?_) hc hQ
   · refine (_root_.TensorProduct.comm F B V).injective ?_
     rw [map_zero]
-    refine TensorProduct.tensor_eq_of_forall_tensorComponent_eq fun ψ ↦ ?_
-    rw [map_zero]
-    refine hinj _ fun i ↦ ?_
-    have hi : (f i).toLinearMap.rTensor B (_root_.TensorProduct.comm F B V w) = 0 := by
-      have hswap := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := B) (f i).toLinearMap) w
-      simpa [← LinearMap.baseChange_eq_lTensor, hw i] using hswap
-    simpa only [← LinearMap.rTensor_def, hi, map_zero, LinearMap.comp_id,
-      IntertwiningMap.coe_toLinearMap] using
-      (LinearMap.tensorComponent_map ψ (f i).toLinearMap LinearMap.id
-        (_root_.TensorProduct.comm F B V w)).symm
+    exact TauCeti.tensor_eq_zero_of_forall_rTensor_eq_zero (fun i ↦ (f i).toLinearMap) hinj _
+      fun i ↦ by rw [LinearMap.rTensor_comm, ← LinearMap.baseChange_eq_lTensor, hw i, map_zero]
   · exact ρ.comp_periodLinearExt_eq hbij (hbij_τ i) (periodInvariants.baseChange_mem (f i))
       (fun z ↦ (hT i z).trans <|
         congrArg (fun u ↦ (T_τ i u : B ⊗[F] S i)) (Subtype.ext (periodInvariants.coe_map (f i) z)))

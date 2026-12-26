@@ -178,7 +178,7 @@ theorem roughLaplacian_eq_zero_iff_apply_eq_zero [CompactSpace M]
     (hcov : cov.IsMetricCompatible) (hσ : CMDiff ∞ (T% σ)) :
     cov.roughLaplacian (leviCivitaConnection I M) σ = 0 ↔ cov σ = 0 :=
   ⟨hcov.apply_eq_zero_of_roughLaplacian_eq_zero hσ isClosed_closure.isCompact,
-    cov.roughLaplacian_eq_zero_of_apply_eq_zero _ hσ⟩
+    cov.roughLaplacian_eq_zero_of_apply_eq_zero _⟩
 
 end IsMetricCompatible
 

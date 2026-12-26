@@ -13,16 +13,20 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 # The principal square root and the slit plane
 
 The principal square root has nonnegative real part, and its real part is strictly positive
-exactly on the slit plane. These facts control the branches in algebraic transformations
-involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
-`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
+exactly on the slit plane. Hence `√(z²) = z` for `Re z > 0` (`Complex.sqrt_sq_of_re_pos`), and
+`‖√z - √w‖ Re √w ≤ ‖z - w‖` for all `z` and `w`
+(`Complex.norm_sqrt_sub_sqrt_mul_sqrt_re_le`), where `Re √w ≥ √(‖w‖ / 2)` if `Re w ≥ 0`
+(`Complex.sqrt_norm_div_two_le_sqrt_re`). These facts control the branches in algebraic
+transformations involving sums of principal roots. The file also records the values
+`√i = e^{π i / 4}` and `√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
 `(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
 (`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
-half-power `x ^ (1 / 2)` (also for numerals, `Complex.ofNat_cpow_one_half`), records that the
-real square root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation
-law `Complex.sqrt_neg` and inversion product law `Complex.sqrt_inv_mul_sqrt`, and packages the
-principal square root of a nonzero complex number as a unit, `Complex.sqrtUnit`. On the open
+half-power `x ^ (1 / 2)` (also for natural numbers and numerals, `Complex.natCast_cpow_one_half`,
+`Complex.ofNat_cpow_one_half`), records that the real square root of a nonnegative real, cast to
+`ℂ`, squares back to it, proves the negation law `Complex.sqrt_neg` and inversion product law
+`Complex.sqrt_inv_mul_sqrt`, and packages the principal square root of a nonzero complex number as
+a unit, `Complex.sqrtUnit`. On the open
 upper half-plane the principal square root lies in the open first quadrant
 (`Complex.sqrt_re_pos_iff`, `Complex.sqrt_im_pos`). A complex unit of absolute value one has a
 square root of absolute value one, `Complex.exists_sq_eq_and_star_mul_self_eq_one`.
@@ -65,6 +69,10 @@ theorem sqrt_eq_zero_iff {z : ℂ} : sqrt z = 0 ↔ z = 0 := by
 theorem ofReal_sqrt_eq_cpow {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) = (x : ℂ) ^ (1 / 2 : ℂ) := by
   rw [Real.sqrt_eq_rpow, ofReal_cpow hx]
   norm_num
+
+/-- For a natural number `n`, `n ^ (1 / 2) = √n` as complex numbers. -/
+theorem natCast_cpow_one_half (n : ℕ) : (n : ℂ) ^ (1 / 2 : ℂ) = ((√(n : ℝ) : ℝ) : ℂ) := by
+  rw [ofReal_sqrt_eq_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- For a numeral `n`, `n ^ (1 / 2) = √n` as complex numbers, for instance
 `(3 : ℂ) ^ (1 / 2 : ℂ) = √3`. -/
@@ -150,6 +158,33 @@ theorem sqrt_im_pos {z : ℂ} (h : 0 < z.im) : 0 < (sqrt z).im := by
   rw [sqrt, cpow_inv_two_im_eq_sqrt h.le, Real.sqrt_pos]
   linarith [le_abs_self z.re, abs_re_lt_norm.2 h.ne']
 
+/-- The principal square root undoes squaring on the open right half-plane. -/
+theorem sqrt_sq_of_re_pos {z : ℂ} (hz : 0 < z.re) : sqrt (z ^ 2) = z :=
+  sq_cpow_two_inv hz
+
+/-- The modulus of the principal square root is the square root of the modulus. -/
+@[simp]
+theorem norm_sqrt (z : ℂ) : ‖sqrt z‖ = √‖z‖ := by
+  rw [← Real.sqrt_sq (norm_nonneg (sqrt z)), ← norm_pow, sq_sqrt]
+
+/-- On the closed right half-plane the real part of the principal square root is at least
+`√(‖z‖ / 2)`: the argument of `√z` lies in `[-π / 4, π / 4]`. -/
+theorem sqrt_norm_div_two_le_sqrt_re {z : ℂ} (hz : 0 ≤ z.re) : √(‖z‖ / 2) ≤ (sqrt z).re := by
+  rw [sqrt, cpow_inv_two_re]
+  exact Real.sqrt_le_sqrt (by linarith)
+
+/-- The modulus of the difference of two principal square roots, times the real part of the second
+root, is at most the modulus of the difference of their squares. By symmetry the same holds with the
+real part of the first root. -/
+theorem norm_sqrt_sub_sqrt_mul_sqrt_re_le (z w : ℂ) :
+    ‖sqrt z - sqrt w‖ * (sqrt w).re ≤ ‖z - w‖ := by
+  have hre : (sqrt w).re ≤ ‖sqrt z + sqrt w‖ :=
+    (le_add_of_nonneg_left (sqrt_re_nonneg z)).trans
+      ((add_re _ _).symm.trans_le (re_le_norm _))
+  calc ‖sqrt z - sqrt w‖ * (sqrt w).re ≤ ‖sqrt z - sqrt w‖ * ‖sqrt z + sqrt w‖ := by gcongr
+    _ = ‖sqrt z ^ 2 - sqrt w ^ 2‖ := by rw [← norm_mul, sq_sub_sq, mul_comm]
+    _ = ‖z - w‖ := by rw [sq_sqrt, sq_sqrt]
+
 /-- The principal square root has positive real part exactly on the slit plane. -/
 @[simp]
 theorem sqrt_re_pos_iff (z : ℂ) : 0 < (sqrt z).re ↔ z ∈ slitPlane := by
@@ -234,6 +269,15 @@ theorem sq_ofReal_sqrt {x : ℝ} (hx : 0 ≤ x) : (√x : ℂ) ^ 2 = x := by
 theorem sq_ofReal_sqrt_two : (√2 : ℂ) ^ 2 = 2 := by
   rw [sq_ofReal_sqrt zero_le_two, ofReal_ofNat]
 
+/-- Scaling by `√2` cancels the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_two (z : ℂ) : (√2 * z) ^ 2 / 2 = z ^ 2 := by
+  rw [mul_pow, sq_ofReal_sqrt_two, mul_div_cancel_left₀ _ two_ne_zero]
+
+/-- Scaling by `√2` halves the denominator in a quadratic exponent. -/
+theorem sq_ofReal_sqrt_two_mul_div_four (z : ℂ) : (√2 * z) ^ 2 / 4 = z ^ 2 / 2 := by
+  rw [← sq_ofReal_sqrt_two_mul_div_two z, div_div]
+  norm_num
+
 /-- `(√3)² = 3` in `ℂ`. -/
 theorem sq_ofReal_sqrt_three : (√3 : ℂ) ^ 2 = 3 := by
   rw [sq_ofReal_sqrt (by norm_num), ofReal_ofNat]
@@ -266,3 +310,21 @@ theorem one_add_I_ne_zero : 1 + I ≠ 0 := fun h ↦ by
   simpa using congrArg re h
 
 end Complex
+
+namespace Nat
+
+open Complex
+
+/-- The half-integral powers of `2`: `2^{−m/2} = √2⁻ᵐ`. -/
+theorem two_cpow_neg_natCast_div_two (m : ℕ) :
+    (2 : ℂ) ^ (-(m / 2 : ℂ)) = ((√2 : ℂ) ^ m)⁻¹ := by
+  rw [ofReal_sqrt_eq_cpow zero_le_two, ofReal_ofNat, ← cpow_nat_mul, ← cpow_neg]
+  congr 1
+  ring
+
+/-- The product of two copies of the `n`th power of a real square root in `ℂ`. -/
+theorem ofReal_sqrt_pow_mul_self (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    (√x : ℂ) ^ n * (√x : ℂ) ^ n = (x : ℂ) ^ n := by
+  rw [← mul_pow, mul_self_ofReal_sqrt hx]
+
+end Nat

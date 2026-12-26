@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Continuous
 public import Mathlib.Topology.Neighborhoods
+public import Mathlib.Topology.Order
 import Mathlib.Order.Filter.Finite
 
 /-!
@@ -23,12 +24,23 @@ Points close enough to `w` lie in a neighbourhood `U` of `w` and are carried by 
 continuous at `w` into given neighbourhoods of the images of `w`
 (`TauCeti.inter_iInter_preimage_mem_nhds`).
 
+If, for `t` near a filter `l`, the points `v'` with `P t v'`, `v' ∈ Nv` and `Φ t v' ∈ Nw` are
+exactly `u t`, for neighbourhoods `Nv` and `Nw` of the limits of `u t` and `Φ t (u t)`, the same
+holds with open neighbourhoods eventually containing `u t` and `Φ t (u t)`
+(`TauCeti.exists_isOpen_eventually_eq_of_eventually_eq_singleton`).
+
+The open sets of the topology `TopologicalSpace.mkOfNhds n` are the sets that belong to `n a` for
+each of their points `a` (`TopologicalSpace.isOpen_mkOfNhds_iff`).
+
 ## Main results
 
 * `Set.exists_isOpen_superset_le_encard`: a set whose points have neighbourhoods of index at most
   `1` has an open neighbourhood of index at most its cardinality.
 * `TauCeti.inter_iInter_preimage_mem_nhds`: a neighbourhood of `w` intersected with the preimages
   of neighbourhoods under finitely many maps continuous at `w` is a neighbourhood of `w`.
+* `TauCeti.exists_isOpen_eventually_eq_of_eventually_eq_singleton`: an eventual singleton
+  characterisation within neighbourhoods holds within open neighbourhoods.
+* `TopologicalSpace.isOpen_mkOfNhds_iff`: the open sets of a topology defined by filters.
 -/
 
 public section
@@ -57,6 +69,13 @@ theorem Set.exists_isOpen_superset_le_encard (K : Set α)
         _ = (insert a s).encard := by rw [encard_insert_of_notMem ha, add_comm]
   · exact ⟨univ, isOpen_univ, subset_univ K, by simp [hK.encard_eq]⟩
 
+/-- A set is open for the topology defined by a family of filters `n` if and only if it belongs to
+`n a` for each of its points `a`. The filters `n a` need not be the neighbourhood filters of this
+topology; for that see `TopologicalSpace.nhds_mkOfNhds`. -/
+theorem TopologicalSpace.isOpen_mkOfNhds_iff {β : Type*} {n : β → Filter β} {s : Set β} :
+    IsOpen[.mkOfNhds n] s ↔ ∀ a ∈ s, s ∈ n a :=
+  isOpen_mk
+
 namespace TauCeti
 
 /-- Points close enough to `w` lie in the neighbourhood `U` of `w` and are carried by each of
@@ -66,5 +85,29 @@ theorem inter_iInter_preimage_mem_nhds {α ι : Type*} {β : ι → Type*} [Topo
     (hg : ∀ j, ContinuousAt (g j) w) {U : Set α} {N : ∀ j, Set (β j)} (hU : U ∈ 𝓝 w)
     (hN : ∀ j, N j ∈ 𝓝 (g j w)) : U ∩ ⋂ j, g j ⁻¹' N j ∈ 𝓝 w :=
   Filter.inter_mem hU <| Filter.iInter_mem.2 fun j ↦ (hg j).preimage_mem_nhds (hN j)
+
+open Filter in
+/-- **Gluing data with open neighbourhoods.** If `u t → v` and `Φ t (u t) → w` along `l`, and for
+`t` near `l` the points `v'` with `P t v'`, `v' ∈ Nv` and `Φ t v' ∈ Nw`, for neighbourhoods `Nv` of
+`v` and `Nw` of `w`, are exactly `u t`, then the same holds with open neighbourhoods `Ov` and `Ow`,
+which eventually contain `u t` and `Φ t (u t)`. -/
+theorem exists_isOpen_eventually_eq_of_eventually_eq_singleton {Y Z : Type*}
+    [TopologicalSpace Y] [TopologicalSpace Z] {α : Type*} {l : Filter α} {P : α → Y → Prop}
+    {Φ : α → Y → Z} {u : α → Y} {v : Y} {w : Z}
+    (hu : Tendsto u l (𝓝 v)) (hu' : Tendsto (fun t ↦ Φ t (u t)) l (𝓝 w)) {Nv : Set Y}
+    {Nw : Set Z} (hNv : Nv ∈ 𝓝 v) (hNw : Nw ∈ 𝓝 w)
+    (hsing : ∀ᶠ t in l, {v' | P t v' ∧ v' ∈ Nv ∧ Φ t v' ∈ Nw} = {u t}) :
+    ∃ (Ov : Set Y) (Ow : Set Z), IsOpen Ov ∧ IsOpen Ow ∧ (v, w) ∈ Ov ×ˢ Ow ∧ ∀ᶠ t in l, P t (u t) ∧
+      u t ∈ Ov ∧ Φ t (u t) ∈ Ow ∧ ∀ v', P t v' → v' ∈ Ov → Φ t v' ∈ Ow → v' = u t := by
+  have hv := mem_interior_iff_mem_nhds.2 hNv
+  have hw := mem_interior_iff_mem_nhds.2 hNw
+  refine ⟨interior Nv, interior Nw, isOpen_interior, isOpen_interior, ⟨hv, hw⟩, ?_⟩
+  filter_upwards [hsing, hu.eventually (isOpen_interior.mem_nhds hv),
+    hu'.eventually (isOpen_interior.mem_nhds hw)] with t hst hut hut'
+  have hmem : u t ∈ {v' | P t v' ∧ v' ∈ Nv ∧ Φ t v' ∈ Nw} := hst ▸ mem_singleton _
+  refine ⟨hmem.1, hut, hut', fun v' hv' hvO hwO ↦ ?_⟩
+  have : v' ∈ {v' | P t v' ∧ v' ∈ Nv ∧ Φ t v' ∈ Nw} :=
+    ⟨hv', interior_subset hvO, interior_subset hwO⟩
+  rwa [hst] at this
 
 end TauCeti

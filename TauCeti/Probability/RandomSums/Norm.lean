@@ -14,13 +14,17 @@ public import TauCeti.MeasureTheory.Function.Lp.Basic
 # Moments of finite sums with a common coefficient law
 
 `MeasureTheory.Measure.lawNorm ν s x` is the extended Lˢ norm of a finite linear combination with
-independent coefficients of law `ν`. The product model makes sense for arbitrary laws,
-including laws without finite moments. It provides the random norm used in type and
-cotype tests. A finite scalar moment makes every finite-vector test finite
-(`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple supported at one coordinate has the scalar
-moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`), and a tuple of
-multiples of one vector has the random norm of its scalar coefficients times the norm of that
-vector (`MeasureTheory.Measure.lawNorm_smul_const`).
+independent coefficients of law `ν`. The product model makes sense for arbitrary laws, including
+laws without finite moments. It provides the random norm used in type and cotype tests. A finite
+scalar moment makes every finite-vector test finite (`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple
+supported at one coordinate has the scalar moment times the norm of its vector
+(`MeasureTheory.AEStronglyMeasurable.lawNorm_single`), and a tuple of multiples of one vector has
+the random norm of its scalar coefficients times the norm of that vector
+(`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map and
+replacing the others by zero leaves the random sum over that fiber
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`). Pushing a real coefficient law into
+`ℂ` leaves the random norm in a complex space unchanged
+(`MeasureTheory.Measure.lawNorm_map_ofReal`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -53,6 +57,14 @@ def lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) : ℝ≥0∞ :=
 theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
+
+/-- Keeping the entries of one fiber of a map `σ : ι → κ` and replacing the others by zero
+leaves the random sum over that fiber. -/
+theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι → κ) (y : ι → E)
+    (j : κ) :
+    lawNorm ν s (fun i ↦ if σ i = j then y i else 0) =
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i with σ i = j, z i • y i) s (Measure.pi fun _ ↦ ν) := by
+  simp only [lawNorm_def, Finset.sum_filter, smul_ite_zero]
 
 end
 
@@ -109,12 +121,10 @@ theorem _root_.MeasureTheory.MemLp.lawNorm_ne_top [IsProbabilityMeasure ν]
     lawNorm ν s x ≠ ∞ :=
   (hν.sum_smul_pi x).eLpNorm_ne_top
 
-variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
-
-/-- A tuple supported at one coordinate has random norm equal to the scalar moment
-times the norm of its vector. -/
-@[simp]
-theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : E) :
+/-- For an a.e. strongly measurable scalar law, a tuple supported at one coordinate has random
+norm equal to the scalar moment times the norm of its vector. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.lawNorm_single [DecidableEq ι]
+    [IsProbabilityMeasure ν] (hν : AEStronglyMeasurable id ν) (i : ι) (x : E) :
     lawNorm ν s (Pi.single i x) = eLpNorm id s ν * ‖x‖ₑ := by
   rw [lawNorm_def]
   have heq : (fun z : ι → 𝕜 ↦ ∑ j, z j • Pi.single i x j) =
@@ -122,13 +132,13 @@ theorem lawNorm_single [DecidableEq ι] [IsProbabilityMeasure ν] (i : ι) (x : 
     funext z
     simp [Pi.single_apply]
   rw [heq]
-  have hm : StronglyMeasurable (fun z : ι → 𝕜 ↦ z i) :=
-    (measurable_pi_apply i).stronglyMeasurable
-  rw [hm.aestronglyMeasurable.eLpNorm_smul_const x s]
+  have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ z i) (Measure.pi fun _ : ι ↦ ν) :=
+    hν.comp_quasiMeasurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i).quasiMeasurePreserving
+  rw [hm.eLpNorm_smul_const x s]
   congr 1
-  exact eLpNorm_comp_measurePreserving
-    measurable_id.stronglyMeasurable.aestronglyMeasurable
-    (measurePreserving_eval (fun _ : ι ↦ ν) i)
+  exact eLpNorm_comp_measurePreserving hν (measurePreserving_eval (fun _ : ι ↦ ν) i)
+
+variable [OpensMeasurableSpace 𝕜] [SecondCountableTopology 𝕜]
 
 /-- Over an index type with at most one element, the random norm is the scalar moment
 times the norm of the vector at any coordinate, for every coefficient law. -/
@@ -159,5 +169,20 @@ theorem lawNorm_smul_const (a : ι → 𝕜) (v : E) :
   have hm : AEStronglyMeasurable (fun z : ι → 𝕜 ↦ ∑ i, z i • a i) (Measure.pi fun _ : ι ↦ ν) :=
     (by fun_prop : StronglyMeasurable _).aestronglyMeasurable
   rw [lawNorm_def, lawNorm_def, hsum, hm.eLpNorm_smul_const v s]
+
+/-- Pushing a real coefficient law into `ℂ` does not change the random norm of a tuple in a
+complex seminormed space. -/
+@[simp]
+theorem lawNorm_map_ofReal {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℂ E]
+    (μ : Measure ℝ) [SigmaFinite μ] (x : ι → E) :
+    (μ.map Complex.ofReal).lawNorm s x = μ.lawNorm s x := by
+  have hm : Measurable (Complex.ofReal : ℝ → ℂ) := by fun_prop
+  have : SigmaFinite (μ.map Complex.ofReal) :=
+    Complex.isometry_ofReal.isClosedEmbedding.measurableEmbedding.sigmaFinite_map
+  have hsum : Continuous (fun z : ι → ℂ ↦ ∑ i, z i • x i) := by fun_prop
+  have hcast : Measurable (fun z : ι → ℝ ↦ fun i ↦ (z i : ℂ)) := by fun_prop
+  rw [lawNorm_def, lawNorm_def, ← Measure.pi_map_pi (fun _ : ι ↦ hm.aemeasurable),
+    eLpNorm_map_measure hsum.aestronglyMeasurable hcast.aemeasurable]
+  simp only [Function.comp_def, Complex.coe_smul]
 
 end MeasureTheory.Measure

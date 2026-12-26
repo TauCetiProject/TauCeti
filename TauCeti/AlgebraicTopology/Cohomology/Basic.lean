@@ -169,6 +169,22 @@ lemma singularCohomologyMap_comp {X Y Z : TopCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z
   simp [TopCat.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
 
+/-- Pulling back along a retraction and then along its section is the identity: if
+`g ≫ f = 𝟙 Y`, then `g^* (f^* c) = c` for every class `c` of `Y`. -/
+lemma singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id {X Y : TopCat.{w}}
+    {f : X ⟶ Y} {g : Y ⟶ X} (h : g ≫ f = 𝟙 Y) {n : ℕ} (c : Y.singularCohomology R k M n) :
+    TopCat.singularCohomologyMap g n (TopCat.singularCohomologyMap f n c) = c := by
+  rw [← ConcreteCategory.comp_apply, ← singularCohomologyMap_comp, h, singularCohomologyMap_id,
+    ConcreteCategory.id_apply]
+
+/-- Pulling back along a map with a section is injective: if `g ≫ f = 𝟙 Y`, then
+`f^* : H^n(Y) → H^n(X)` is injective, with left inverse `g^*`. -/
+lemma singularCohomologyMap_injective_of_comp_eq_id {X Y : TopCat.{w}} {f : X ⟶ Y} {g : Y ⟶ X}
+    (h : g ≫ f = 𝟙 Y) (n : ℕ) :
+    Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
+  Function.LeftInverse.injective (g := TopCat.singularCohomologyMap g n)
+    (singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h)
+
 /-- A homeomorphism induces an isomorphism on singular cohomology. -/
 instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
     IsIso (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=

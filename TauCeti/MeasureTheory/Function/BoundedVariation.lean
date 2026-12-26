@@ -5,58 +5,64 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.EMetricSpace.BoundedVariation
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.ContinuousMap
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Basic
+public import Mathlib.Topology.EMetricSpace.BoundedVariation
+import Mathlib.Topology.Metrizable.Urysohn
+import TauCeti.Topology.EMetricSpace.BoundedVariation
+import TauCeti.Topology.EMetricSpace.BoundedVariation.RightContinuous
 
 /-!
 # Measurability of path variation
 
-A family of continuous paths with measurable evaluations has measurable total variation.
-This includes infinite variation and therefore also makes the event of bounded variation
-measurable. Restriction to a compact time interval gives the finite-horizon form used for
-variation processes of adapted continuous paths.
+The total variation on a countable set of a family of strongly measurable functions is measurable
+(`Set.Countable.measurable_eVariationOn`). For paths that are right-continuous on a set `s`
+of a second-countable order, the variation on `s` is the variation on a countable subset of `s`,
+which does not depend on the path, so it is measurable too
+(`TauCeti.measurable_eVariationOn_of_isRightContinuousOn`).
 
-The path-space step uses Mathlib's evaluation-generated Borel sigma algebra on continuous maps;
-lower semicontinuity of variation then supplies measurability without choosing partitions.
+Only the values at the times of `s` need to be strongly measurable. Hence the variation of a
+strongly adapted right-continuous process up to a time is known at that time. The variation may be
+infinite, so the event that a path has bounded variation is measurable. The values lie in an
+arbitrary pseudo-emetric space: strong measurability of the values replaces separability of the
+space.
+
+## Provenance
+
+The statements follow brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: file
+`BrownianMotion/StochasticIntegral/VariationProcess.lean` by Yongxi Lin, declarations
+`measurable_eVariationOn_of_countable` and `measurable_eVariationOn_of_continuousWithinAt_Ioi`,
+which rest on `BrownianMotion/Auxiliary/EVariationOn.lean` by the same author. No code was copied.
 -/
 
 public section
 
 open MeasureTheory Set
 
-namespace Measurable
+namespace TauCeti
 
-variable {Ω α E : Type*} [MeasurableSpace Ω] [LinearOrder α] [TopologicalSpace α]
-  [SecondCountableTopology α] [LocallyCompactSpace α]
-  [PseudoMetricSpace E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
-  {X : α → Ω → E}
+variable {Ω α E : Type*} [MeasurableSpace Ω] [LinearOrder α] [PseudoEMetricSpace E]
+  {X : α → Ω → E} {s : Set α}
 
-/-- Total variation of a continuous random path is measurable, even when it is infinite. -/
-theorem eVariationOn (hX : ∀ t, Measurable (X t))
-    (hc : ∀ ω, Continuous (fun t => X t ω)) (s : Set α) :
-    Measurable (fun ω => eVariationOn (fun t => X t ω) s) := by
-  let F : Ω → C(α, E) := fun ω => ⟨fun t => X t ω, hc ω⟩
-  have hF : Measurable F := ContinuousMap.measurable_iff_eval.mpr hX
-  exact (ContinuousMap.lowerSemicontinuous_eVariationOn s).measurable.comp hF
+/-- The variation of a random path on a countable set is measurable when the values of the path at
+the points of that set are strongly measurable. -/
+theorem _root_.Set.Countable.measurable_eVariationOn (hs : s.Countable)
+    (hX : ∀ t ∈ s, StronglyMeasurable (X t)) :
+    Measurable fun ω ↦ eVariationOn (X · ω) s := by
+  have : Countable s := hs.to_subtype
+  -- A subdivision has finitely many points, so there are countably many of them.
+  simp only [eVariationOn.eq_iSup_fin]
+  exact .iSup fun n ↦ .iSup fun v ↦ Finset.measurable_sum _ fun i _ ↦
+    ((hX _ (v.val i.succ).property).edist (hX _ (v.val i.castSucc).property)).measurable
 
-/-- Variation on a closed interval is measurable when evaluations are measurable and paths
-are continuous on that interval. No bounded-variation assumption is needed. -/
-theorem eVariationOn_Icc [OrderClosedTopology α] {a b : α}
-    (hX : ∀ t ∈ Icc a b, Measurable (X t))
-    (hc : ∀ ω, ContinuousOn (fun t => X t ω) (Icc a b)) :
-    Measurable (fun ω => _root_.eVariationOn (fun t => X t ω) (Icc a b)) := by
-  let : LocallyCompactSpace (Icc a b) := isClosed_Icc.locallyCompactSpace
-  have hm := Measurable.eVariationOn (X := fun t : Icc a b => X t)
-    (fun t => hX t t.property) (fun ω => (hc ω).domRestrict) univ
-  have he (ω : Ω) :
-      _root_.eVariationOn (fun t : Icc a b => X t ω) univ =
-        _root_.eVariationOn (fun t => X t ω) (Icc a b) := by
-    convert _root_.eVariationOn.comp_eq_of_monotoneOn (t := univ) (fun t => X t ω)
-      (Subtype.val : Icc a b → α) (fun _ _ _ _ h => h) using 1
-    · rfl
-    · congr 1
-      exact (Subtype.coe_image_univ _).symm
-  simpa only [he] using hm
+/-- The variation on `s` of a random path that is right-continuous on `s` is measurable when the
+values of the path at the points of `s` are strongly measurable. -/
+theorem measurable_eVariationOn_of_isRightContinuousOn [TopologicalSpace α] [OrderTopology α]
+    [SecondCountableTopology α] (hX : ∀ t ∈ s, StronglyMeasurable (X t))
+    (hc : ∀ ω, IsRightContinuousOn (X · ω) s) :
+    Measurable fun ω ↦ eVariationOn (X · ω) s := by
+  obtain ⟨d, hds, hdc, hd⟩ := Set.exists_countable_eVariationOn_eq (M := E) s
+  simpa only [hd _ (hc _)] using
+    hdc.measurable_eVariationOn fun t ht ↦ hX t (hds ht)
 
-end Measurable
+end TauCeti

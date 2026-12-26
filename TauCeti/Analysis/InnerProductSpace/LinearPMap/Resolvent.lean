@@ -90,6 +90,24 @@ theorem _root_.IsSelfAdjoint.spectrum_subset_im_eq_zero (hA : IsSelfAdjoint A) :
   by_contra him
   exact (A.mem_spectrum_iff z).mp hz (hA.mem_continuousResolventSet_of_im_ne_zero him)
 
+/-- Every point of the spectrum of a self-adjoint partial linear map is a real number. -/
+theorem _root_.IsSelfAdjoint.spectrum_subset_range_ofReal (hA : IsSelfAdjoint A) :
+    A.spectrum ⊆ Set.range ((↑) : ℝ → 𝕜) := fun z hz ↦
+  ⟨RCLike.re z, RCLike.ext (by simp) (by simpa using (hA.spectrum_subset_im_eq_zero hz).symm)⟩
+
+/-- The spectrum of a self-adjoint partial linear map is the image of any set of reals that has the
+same real points. -/
+theorem _root_.IsSelfAdjoint.spectrum_eq_image_of_forall_ofReal_mem_iff (hA : IsSelfAdjoint A)
+    {S : Set ℝ} (h : ∀ t : ℝ, (t : 𝕜) ∈ A.spectrum ↔ t ∈ S) :
+    A.spectrum = ((↑) : ℝ → 𝕜) '' S := by
+  ext z
+  refine ⟨fun hz ↦ ?_, ?_⟩
+  · have him : RCLike.im z = 0 := hA.spectrum_subset_im_eq_zero hz
+    have hz' : ((RCLike.re z : ℝ) : 𝕜) = z := RCLike.ext (by simp) (by simp [him])
+    exact ⟨_, (h _).1 (by rwa [hz']), hz'⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact (h t).2 ht
+
 /-- The resolvent of a self-adjoint partial linear map obeys the sharp off-real norm bound. -/
 theorem _root_.IsSelfAdjoint.norm_resolvent_le (hA : IsSelfAdjoint A)
     (him : RCLike.im z ≠ 0) : ‖A.resolvent z‖ ≤ |RCLike.im z|⁻¹ :=

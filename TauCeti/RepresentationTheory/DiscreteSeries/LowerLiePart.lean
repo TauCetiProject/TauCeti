@@ -56,6 +56,9 @@ diagonal contribute to the derivative of that coefficient.
   unipotent matrix whose entries are polynomial in `s`.
 * `TauCeti.DiscreteSeries.principalMinorProd_one_add_lowerMask_mul`: for `w` `K`-dominant, the
   lower unipotent factor `1 + lowerMask ε' o Z` does not change the product of minors `m_w`.
+* `TauCeti.DiscreteSeries.eventually_exists_lowerMask_mul_blockTriangularGroup`: near `1`, an
+  `ε'`-block-diagonal matrix is `(1 + lowerMask ε' o Z) * b` with `Z` near `0` and
+  `b = 1 + (Z - lowerMask ε' o Z)` block triangular for `o`.
 * `TauCeti.DiscreteSeries.IsCircleFactorization`,
   `TauCeti.DiscreteSeries.eventually_exists_isCircleFactorization`: local circle factorizations
   `diag (s ^ o) * x = A s * (diag (s ^ o) * b)` near `1` for `ε'`-block-diagonal matrices and
@@ -333,11 +336,13 @@ structure IsCircleFactorization (ε' : n → ℤˣ) (o : n → ℤ) (w : n → �
       A s * (Matrix.diagonal (fun i : n ↦ (s : ℂ) ^ o i) * (b : Matrix n n ℂ))
 
 /-- Every `ε'`-block-diagonal matrix `x` near `1` admits a lower-unipotent times block-triangular
-factorization `x = (1 + lowerMask ε' o Z) * b` with `Z` in any neighbourhood of `0`. -/
-private theorem eventually_exists_lowerMask_mul_blockTriangularGroup (ε' : n → ℤˣ) (o : n → ℤ)
+factorization `x = (1 + lowerMask ε' o Z) * b` with `Z` in any neighbourhood of `0` and
+`b = 1 + (Z - lowerMask ε' o Z)`. -/
+theorem eventually_exists_lowerMask_mul_blockTriangularGroup (ε' : n → ℤˣ) (o : n → ℤ)
     {P : Set (Matrix n n ℂ)} (hP : P ∈ 𝓝 0) :
     ∀ᶠ x : Matrix n n ℂ in 𝓝 1, x ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' →
       ∃ Z ∈ P, ∃ b : GL n ℂ,
+        (b : Matrix n n ℂ) = 1 + (Z - lowerMask ε' o Z) ∧
         b ∈ TauCeti.blockTriangularGroup ℂ o ∧
         (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
         x = (1 + lowerMask ε' o Z) * (b : Matrix n n ℂ) := by
@@ -358,8 +363,8 @@ private theorem eventually_exists_lowerMask_mul_blockTriangularGroup (ε' : n �
       (.const_add 1 (hasStrictFDerivAt_id 0)) (add_zero 1) hL_mem hL_lower
   have hZ : ∀ᶠ x in 𝓝 (1 : Matrix n n ℂ), ψ x ∈ P := hψ.continuousAt (hψ_one ▸ hP)
   filter_upwards [hchart, hZ] with x hx hZx hx_mem
-  obtain ⟨b, -, hb_tri, -, hb_mem, hx_eq⟩ := hx hx_mem
-  exact ⟨ψ x, hZx, b, hb_tri, hb_mem, hx_eq⟩
+  obtain ⟨b, hb, hb_tri, -, hb_mem, hx_eq⟩ := hx hx_mem
+  exact ⟨ψ x, hZx, b, hb, hb_tri, hb_mem, hx_eq⟩
 
 /-- **Existence of local circle factorizations.** For an injective order `o`, a `K`-dominant weight
 `w` for `ε'` and `o`, and a neighbourhood `P` of `1`, every `ε'`-block-diagonal matrix `x` near `1`
@@ -387,7 +392,7 @@ theorem eventually_exists_isCircleFactorization {ε' : n → ℤˣ} {o : n → �
     (isCompact_closedBall (0 : ℂ) 1).eventually_forall_of_forall_eventually fun s _ ↦
       hA_cont.continuousAt (x := ((0 : Matrix n n ℂ), s)) (by simpa [hA_zero] using hP)
   filter_upwards [eventually_exists_lowerMask_mul_blockTriangularGroup ε' o hnear] with x hx hx_mem
-  obtain ⟨Z, hZ_near, b, hb_tri, hb_mem, hx_eq⟩ := hx hx_mem
+  obtain ⟨Z, hZ_near, b, -, hb_tri, hb_mem, hx_eq⟩ := hx hx_mem
   refine ⟨A Z, b, ⟨hb_mem, hb_tri, ?_, ?_, ?_, ?_⟩, hZ_near⟩
   · intro i j s
     simp only [A, Matrix.add_apply, Matrix.of_apply]

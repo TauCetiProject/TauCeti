@@ -60,6 +60,11 @@ theorem gradedPiece_le_degreeFiltration (d : ℤ) :
   | dot r => simpa using y_mul_e_mem_degreeFiltration (P := P) r i
   | crossing r => simpa using psi_mul_e_mem_degreeFiltration (P := P) r i
 
+/-- A coloured generator belongs to the filtration piece indexed by its assigned degree. -/
+theorem coloredGenerator_mem_degreeFiltration (s : Generator I n × (Fin n → I)) :
+    coloredGenerator P s ∈ degreeFiltration P n (generatorDegree A n s) :=
+  gradedPiece_le_degreeFiltration P n _ (coloredGenerator_mem_gradedPiece P s)
+
 /-- The degree filtration is exactly the sum of the coloured word spans whose assigned degrees
 are at most `d`.
 No filteredness or homogeneity hypothesis is needed. -/

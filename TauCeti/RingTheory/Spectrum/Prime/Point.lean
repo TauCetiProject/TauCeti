@@ -19,11 +19,18 @@ residue field. Conversely, these data determine the algebra map. For a map to th
 (`AlgHom.residueFieldMap_bijective`). In particular the residue field at a `k`-point of a
 `k`-algebra is `k` (`AlgHom.algebraMap_residueField_bijective`).
 The forward map from residue-field data is defined for any commutative target algebra.
+A ring homomorphism to a field factors through a residue field
+(`RingHom.exists_comp_algebraMap_residueField_eq`), and one to an algebraically closed field
+extends to any product of algebraic extensions of all residue fields
+(`RingHom.exists_comp_pi_algebraMap_residueField_eq`).
 
 Over an algebraically closed field `k`, every residue field of an integral `k`-algebra is `k`
 (`Ideal.algebraMap_residueField_bijective_of_isIntegral`), so the points of such an algebra with
 values in a `k`-algebra that is a domain correspond to its primes
-(`TauCeti.algHomEquivPrimeSpectrumOfIsIntegral`).
+(`TauCeti.algHomEquivPrimeSpectrumOfIsIntegral`). As an application, an ideal `I` of a
+commutative `k`-algebra with `A ⧸ I` finite-dimensional contains a finite product of kernels of
+characters `A →ₐ[k] k` (`Ideal.exists_multiset_prod_ker_le_of_finiteDimensional`): the quotient is
+Artinian, a finite product of its primes is zero, and each prime is the kernel of a character.
 
 ## References
 
@@ -32,6 +39,13 @@ values in a `k`-algebra that is a domain correspond to its primes
 * Taylor Dupuy, Thomas Tucker, and Zhuoran Wang, pcfawd-formalization at `9a20b3f`,
   `lean/Pcf/Stacks/Abhyankar/StrictHenselizationConstruction.lean`,
   `PointedEtaleNeighborhood`.
+* `grh-lean` (https://github.com/lsernau/grh-lean, commit
+  `cf8d57980d503952316f62ee86a46790e7d60e8c`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
+  `src/Lib/Cohomology/ProperBaseChange/PlaceSpace.lean` (`exists_algebraMap_residueField_comp_eq`)
+  and `src/Lib/Cohomology/Etale/ProperFunctors.lean` (`exists_comp_algClosureResidueProd_eq`),
+  for `RingHom.exists_comp_algebraMap_residueField_eq` and
+  `RingHom.exists_comp_pi_algebraMap_residueField_eq`; the second is stated here for any algebraic
+  extensions of the residue fields.
 -/
 
 public section
@@ -108,6 +122,38 @@ theorem exists_algebra_residueField_isScalarTower {R F : Type*} [CommRing R] [Fi
   let : Algebra p.ResidueField F := (Ideal.ResidueField.lift p (algebraMap R F) hp.ge
     fun r hr ↦ isUnit_iff_ne_zero.mpr fun h ↦ hr (hp ▸ h)).toAlgebra
   exact ⟨_, .of_algebraMap_eq fun r ↦ (Ideal.ResidueField.lift_algebraMap _ _ _ _ r).symm⟩
+
+end Ideal
+
+namespace RingHom
+
+/-- A ring homomorphism to a field factors through the residue field at a prime. -/
+theorem exists_comp_algebraMap_residueField_eq {R F : Type*} [CommRing R] [Field F]
+    (g : R →+* F) : ∃ (q : PrimeSpectrum R) (l : q.asIdeal.ResidueField →+* F),
+      l.comp (algebraMap R q.asIdeal.ResidueField) = g := by
+  let := g.toAlgebra
+  have := RingHom.ker_isPrime g
+  obtain ⟨_, _⟩ := Ideal.exists_algebra_residueField_isScalarTower (F := F) (RingHom.ker g) rfl
+  exact ⟨⟨RingHom.ker g, this⟩, algebraMap _ F, (IsScalarTower.algebraMap_eq R _ F).symm⟩
+
+/-- A ring homomorphism from `T` to an algebraically closed field extends to any product of
+algebraic extensions `K q` of the residue fields of `T`, for instance of their algebraic
+closures. -/
+theorem exists_comp_pi_algebraMap_residueField_eq {T L : Type*} [CommRing T] [Field L]
+    [IsAlgClosed L] {K : PrimeSpectrum T → Type*} [∀ q, Field (K q)]
+    [∀ q, Algebra q.asIdeal.ResidueField (K q)]
+    [∀ q, Algebra.IsAlgebraic q.asIdeal.ResidueField (K q)] (v : T →+* L) :
+    ∃ g : (∀ q, K q) →+* L, g.comp (RingHom.pi fun q ↦ (algebraMap q.asIdeal.ResidueField
+      (K q)).comp (algebraMap T q.asIdeal.ResidueField)) = v := by
+  obtain ⟨q₀, l₀, hl₀⟩ := exists_comp_algebraMap_residueField_eq v
+  let := l₀.toAlgebra
+  let k : K q₀ →ₐ[q₀.asIdeal.ResidueField] L := IsAlgClosed.lift
+  refine ⟨k.toRingHom.comp (Pi.evalRingHom _ q₀), RingHom.ext fun t ↦ ?_⟩
+  exact (k.commutes _).trans (RingHom.congr_fun hl₀ t)
+
+end RingHom
+
+namespace Ideal
 
 variable {R S Ω : Type*} [CommRing R] [CommRing S] [CommRing Ω]
   [Algebra R S] [Algebra R Ω]
@@ -326,3 +372,34 @@ theorem algHomEquivPrimeSpectrumOfIsIntegral_comp_left {Ω' : Type*} [CommRing �
   simp only [AlgHom.comp_apply, algHomEquivPrimeSpectrumOfIsIntegral_symm_apply, AlgHom.commutes]
 
 end TauCeti
+
+namespace Ideal
+
+/-- Over an algebraically closed field, an ideal of finite codimension in a commutative algebra
+contains a finite product of kernels of characters, with repetitions. No finiteness of the algebra
+is assumed. -/
+theorem exists_multiset_prod_ker_le_of_finiteDimensional {k A : Type*} [Field k] [IsAlgClosed k]
+    [CommRing A] [Algebra k A] (I : Ideal A) [FiniteDimensional k (A ⧸ I)] :
+    ∃ s : Multiset (A →ₐ[k] k),
+      (s.map fun χ : A →ₐ[k] k ↦ RingHom.ker (χ : A →+* k)).prod ≤ I := by
+  have : IsNoetherianRing (A ⧸ I) := isNoetherian_of_tower k inferInstance
+  obtain ⟨s, hs⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le (A ⧸ I) ⊥
+  -- Every prime ideal `p` of `A / I` is the kernel of a character.
+  let e := TauCeti.algHomEquivPrimeSpectrumOfIsIntegral k (A ⧸ I) k
+  let ψ (p : PrimeSpectrum (A ⧸ I)) : A →ₐ[k] k := (e.symm p).comp (Ideal.Quotient.mkₐ k I)
+  have hψ (p) : (RingHom.ker (ψ p : A →+* k)).map (Ideal.Quotient.mk I) = p.asIdeal := by
+    have : RingHom.ker (ψ p : A →+* k) = p.asIdeal.comap (Ideal.Quotient.mk I) := by
+      ext a
+      rw [Ideal.mem_comap, ← congrArg PrimeSpectrum.asIdeal (e.apply_symm_apply p),
+        TauCeti.algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal]
+      simp [ψ, RingHom.mem_ker]
+    rw [this, Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
+  refine ⟨s.map ψ, ?_⟩
+  have hle : ((s.map ψ).map fun χ : A →ₐ[k] k ↦ RingHom.ker (χ : A →+* k)).prod.map
+      (Ideal.Quotient.mk I) ≤ ⊥ := by
+    rw [← Ideal.mapHom_apply, map_multiset_prod, Multiset.map_map, Multiset.map_map]
+    simpa only [Function.comp_def, Ideal.mapHom_apply, hψ] using hs
+  intro a ha
+  exact Ideal.Quotient.eq_zero_iff_mem.1 (hle (Ideal.mem_map_of_mem _ ha))
+
+end Ideal

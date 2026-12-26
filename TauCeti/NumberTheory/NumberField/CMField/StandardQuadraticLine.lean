@@ -137,8 +137,7 @@ def hodgeNormSq (z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))) : ℝ :=
 theorem baseChange_tmulConj_pos {z : ℂ ⊗[ℝ] (ℝ ⊗[ℚ] (K →ₗ⋆[K] K))} (hz : z ≠ 0) :
     0 < BilinForm.baseChange ℂ (BilinForm.baseChange ℝ (traceForm K)) z (tmulConj _ z) := by
   have hsymm : (BilinForm.baseChange ℝ (traceForm K)).IsSymm :=
-    BilinForm.isSymm_iff.mpr (BilinForm.IsSymm.baseChange ℝ
-      (BilinForm.isSymm_iff.mp traceForm_isSymm))
+    BilinForm.isSymm_baseChange ℝ traceForm_isSymm
   have hpos : (BilinForm.baseChange ℝ (traceForm K)).toQuadraticMap.PosDef :=
     (BilinForm.posDef_toQuadraticMap_baseChange_iff _).mpr fun f hf ↦
       traceForm_self_pos hf

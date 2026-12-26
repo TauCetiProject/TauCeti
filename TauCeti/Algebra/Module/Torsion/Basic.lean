@@ -26,8 +26,9 @@ A linear map `f` with a left inverse up to multiplication by a nonzerodivisor `a
 `g ∘ f = a • id`, reflects torsion: if `f x` is torsion then so is `x`. So does an injective
 linear map; if moreover its range contains every torsion element of `N`, it restricts to an
 isomorphism of torsion submodules, which computes the torsion of a module from a submodule that
-contains all of it. The quotient of a commutative ring by an ideal containing a nonzerodivisor is
-a torsion module.
+contains all of it. An injective linear map also reflects `a`-torsion and `s`-torsion, so whether
+the `a`-torsion and the `s`-torsion of a module coincide is invariant under linear equivalence.
+The quotient of a commutative ring by an ideal containing a nonzerodivisor is a torsion module.
 
 If `N ≤ P` and `M ⧸ P` is torsion-free, the torsion of `M ⧸ N` is computed inside `P ⧸ N`.
 
@@ -52,7 +53,8 @@ The kernel of the `n`-th power map on a commutative group `G` is the `n`-torsion
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
 commutative semiring the `a`-torsion submodule is the kernel of left scalar multiplication
-`LinearMap.lsmul R M a`. Linear maps send torsion elements to torsion elements, so submodules and
+`LinearMap.lsmul R M a`. Linear maps send `S`-torsion elements to `S`-torsion elements, in
+particular torsion elements to torsion elements, so submodules and
 linear images of torsion modules are torsion, and the torsion submodule of `M × N` is the product
 of the torsion submodules. A linear map into a torsion-free module vanishes on the torsion. A
 semilinear equivalence along a ring isomorphism maps the torsion submodule onto the torsion
@@ -89,7 +91,8 @@ submodule.
   group is the `n`-torsion of its additive form.
 * `TauCeti.Submodule.comap_torsion_of_comp_eq_smul`: a linear map with a left inverse up to a
   nonzerodivisor reflects torsion.
-* `LinearMap.le_comap_torsion`: a linear map sends torsion elements to torsion elements.
+* `LinearMap.le_comap_torsion'`, `LinearMap.le_comap_torsion`: a linear map sends `S`-torsion
+  elements to `S`-torsion elements, and torsion elements to torsion elements.
 * `LinearMap.comap_torsion_of_ker_le`: a linear map with torsion kernel reflects torsion.
 * `LinearMap.comap_torsion_of_injective`: an injective linear map reflects torsion.
 * `LinearMap.map_torsion_of_injective`: an injective linear map maps the torsion of `M` onto the
@@ -113,6 +116,8 @@ submodule.
   `LinearMap.lsmul R M a`.
 * `Submodule.mem_torsionBy_self_iff`: in a commutative semiring `R`, `x ∈ R[a]` if and only if
   `a * x = 0`.
+* `Submodule.mem_torsion'_powers_iff`: `x` lies in the `a`-power torsion of a module if and only if
+  `a ^ n • x = 0` for some `n`.
 * `Submodule.torsionBySet_pi`: the submodule of a product annihilated by a set of scalars is the
   product of the submodules annihilated by it.
 * `Submodule.torsionBy_pi`, `Submodule.torsionBy_prod`: the `a`-torsion of `∀ i, M i` or of
@@ -146,7 +151,9 @@ submodule.
 * `Module.isTorsion'_iff`, `Module.not_isTorsion'_iff`,
   `Module.exists_forall_smul_ne_zero_of_imp_of_not_isTorsion'`: elementwise characterizations of
   `S`-torsion, its negation, and extracting a witness from a torsion implication.
+* `Module.IsTorsion'.mono`: an `S`-torsion module is torsion for every larger submonoid.
 * `Module.isTorsion'_of_zero_mem`: every module is `S`-torsion when `0 ∈ S`.
+* `Module.IsTorsionBySet.ideal_smul_top`: if `J * I` kills `M`, then `J` kills `I • M`.
 * `Submodule.isTorsion'_quotient_iff`: elementwise characterization of `S`-torsion quotients.
 * `IsNilpotent.isTorsionBy_pow_nilpotencyClass`: a nilpotent scalar raised to its nilpotency
   class kills every module.
@@ -344,12 +351,17 @@ namespace Submodule
 variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
   [Module R N]
 
+/-- A linear map sends `S`-torsion elements to `S`-torsion elements. -/
+theorem _root_.LinearMap.le_comap_torsion' (S : Submonoid R) (f : M →ₗ[R] N) :
+    _root_.Submodule.torsion' R M S ≤ (_root_.Submodule.torsion' R N S).comap f := fun x hx ↦ by
+  obtain ⟨a, ha⟩ := (_root_.Submodule.mem_torsion'_iff (R := R) S x).mp hx
+  exact (_root_.Submodule.mem_torsion'_iff (R := R) S (f x)).mpr
+    ⟨a, by rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, ha, map_zero]⟩
+
 /-- A linear map sends torsion elements to torsion elements. -/
 theorem _root_.LinearMap.le_comap_torsion (f : M →ₗ[R] N) :
-    _root_.Submodule.torsion R M ≤ (_root_.Submodule.torsion R N).comap f := fun x hx ↦ by
-  obtain ⟨a, ha⟩ := (_root_.Submodule.mem_torsion_iff x).mp hx
-  exact (_root_.Submodule.mem_torsion_iff _).mpr
-    ⟨a, by rw [← LinearMap.map_smul_of_tower, ha, map_zero]⟩
+    _root_.Submodule.torsion R M ≤ (_root_.Submodule.torsion R N).comap f :=
+  f.le_comap_torsion' R⁰
 
 omit [Module R N] in
 /-- A semilinear equivalence along a ring isomorphism maps torsion elements to torsion elements:
@@ -457,6 +469,30 @@ theorem comap_torsion_of_injective (hf : Function.Injective f) :
   obtain ⟨a, ha⟩ := (Submodule.mem_torsion_iff _).mp (Submodule.mem_comap.mp hx)
   exact (Submodule.mem_torsion_iff x).mpr
     ⟨a, hf (by rw [LinearMap.map_smul_of_tower, ha, map_zero])⟩
+
+/-- An injective linear map reflects `s`-torsion: `x` is killed by every element of `s` exactly
+when `f x` is. -/
+theorem comap_torsionBySet_of_injective (hf : Function.Injective f) (s : Set R) :
+    (Submodule.torsionBySet R N s).comap f = Submodule.torsionBySet R M s := by
+  ext x
+  simp only [Submodule.mem_comap, Submodule.mem_torsionBySet_iff, ← map_smul,
+    map_eq_zero_iff f hf]
+
+/-- An injective linear map reflects `a`-torsion: `a • x = 0` exactly when `a • f x = 0`. -/
+theorem comap_torsionBy_of_injective (hf : Function.Injective f) (a : R) :
+    (Submodule.torsionBy R N a).comap f = Submodule.torsionBy R M a := by
+  simpa only [Submodule.torsionBySet_singleton_eq] using comap_torsionBySet_of_injective hf {a}
+
+/-- Whether the `a`-torsion and the `s`-torsion of a module coincide is invariant under linear
+equivalence. -/
+theorem _root_.LinearEquiv.torsionBy_eq_torsionBySet_iff (e : M ≃ₗ[R] N) (a : R) (s : Set R) :
+    Submodule.torsionBy R M a = Submodule.torsionBySet R M s ↔
+      Submodule.torsionBy R N a = Submodule.torsionBySet R N s := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [← comap_torsionBy_of_injective (f := e.symm.toLinearMap) e.symm.injective,
+      ← comap_torsionBySet_of_injective (f := e.symm.toLinearMap) e.symm.injective, h]
+  · rw [← comap_torsionBy_of_injective (f := e.toLinearMap) e.injective,
+      ← comap_torsionBySet_of_injective (f := e.toLinearMap) e.injective, h]
 
 /-- An injective linear map whose range contains every torsion element of `N` maps the torsion
 submodule of `M` onto the torsion submodule of `N`. -/
@@ -670,6 +706,16 @@ theorem mem_torsionBy_self_iff {R : Type*} [CommSemiring R] {a x : R} :
     x ∈ torsionBy R R a ↔ a * x = 0 := by
   rw [mem_torsionBy_iff, smul_eq_mul]
 
+/-- An element of a module lies in the `a`-power torsion exactly when some power of `a` kills
+it. -/
+-- High priority: `mem_torsion'_iff` also matches and would give an existential over the submonoid.
+@[simp high]
+theorem mem_torsion'_powers_iff {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {a : R} {x : M} :
+    x ∈ torsion' R M (Submonoid.powers a) ↔ ∃ n : ℕ, a ^ n • x = 0 := by
+  rw [mem_torsion'_iff]
+  exact ⟨fun ⟨⟨_, n, rfl⟩, h⟩ ↦ ⟨n, h⟩, fun ⟨n, h⟩ ↦ ⟨⟨_, n, rfl⟩, h⟩⟩
+
 /-- The submodule of a product `∀ i, M i` annihilated by a set `s` of scalars is the product of
 the submodules of the factors annihilated by `s`. -/
 @[simp]
@@ -874,6 +920,11 @@ theorem isTorsion'_iff {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M
   ⟨fun h x ↦ let ⟨s, hs⟩ := @h x; ⟨s, s.property, hs⟩,
    fun h x ↦ let ⟨s, hs, hsx⟩ := h x; ⟨⟨s, hs⟩, hsx⟩⟩
 
+/-- An `S`-torsion module is `T`-torsion for every larger submonoid `T`. -/
+theorem IsTorsion'.mono {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M]
+    {S T : Submonoid R} (h : Module.IsTorsion' M S) (hST : S ≤ T) : Module.IsTorsion' M T :=
+  isTorsion'_iff.mpr fun x ↦ (isTorsion'_iff.mp h x).imp fun _ hs ↦ ⟨hST hs.1, hs.2⟩
+
 /-- A module is not `S`-torsion if and only if some element is not annihilated by any element of
 `S`. -/
 theorem not_isTorsion'_iff {R M : Type*} [MulOneClass R] [AddCommMonoid M] [SMul R M]
@@ -897,6 +948,14 @@ theorem exists_forall_smul_ne_zero_of_imp_of_not_isTorsion' {ι R G : Type*} {F 
 theorem isTorsion'_of_zero_mem {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
     {S : Submonoid R} (h0 : (0 : R) ∈ S) : Module.IsTorsion' M S :=
   fun _ ↦ ⟨⟨0, h0⟩, by rw [Submonoid.smul_def, zero_smul]⟩
+
+/-- If the product `J * I` of two ideals kills `M`, then `J` kills `I • M`. -/
+theorem IsTorsionBySet.ideal_smul_top {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
+    {I J : Ideal R} (h : IsTorsionBySet R M (J * I : Ideal R)) :
+    IsTorsionBySet R (I • ⊤ : Submodule R M) J := by
+  rw [isTorsionBySet_iff_subset_annihilator, SetLike.coe_subset_coe] at h ⊢
+  rw [← Submodule.annihilator_top, Submodule.le_annihilator_iff, Submodule.mul_smul] at h
+  exact Submodule.le_annihilator_iff.2 h
 
 end Module
 

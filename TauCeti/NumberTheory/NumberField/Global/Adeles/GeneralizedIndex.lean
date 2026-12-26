@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
@@ -34,6 +35,12 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
+* `NumberField.FiniteAdeleRing.mem_toFractionalIdeal_iff_forall_norm_le`: `a` lies in the
+  fractional ideal of `t` exactly when `‖a‖_v ≤ ‖t_v‖` at every finite place `v`.
+* `NumberField.FiniteAdeleRing.exists_units_forall_norm_apply_eq`: a finite idele with prescribed
+  norms of its components.
+* `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
+  idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
   `t` and infinite part `1` has norm `[t]⁻¹`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
@@ -98,6 +105,14 @@ theorem genIndex_units (t : 𝔸ᶠ[K]ˣ) :
   simp only [genIndex, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk, dite_eq_left t.isUnit,
     IsUnit.unit_of_val_units]
 
+/-- The generalised index of the finite idele with component `u` at `v` and `1` elsewhere is the
+power of the norm of `v` given by the order of `u`. -/
+theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.adicCompletion K)ˣ) :
+    genIndex K (unitsOfAdicCompletion K v u) =
+      (v.asIdeal.absNorm : ℚ) ^ (-WithZero.log (Valued.v (u : v.adicCompletion K))) := by
+  rw [genIndex_units, toFractionalIdeal_unitsOfAdicCompletion, Units.val_zpow_eq_zpow_val,
+    map_zpow₀, HeightOneSpectrum.coe_unitOfPrime, FractionalIdeal.coeIdeal_absNorm]
+
 /-- The generalised index of a finite idele `t` is the inverse of its norm,
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/
 theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
@@ -112,6 +127,36 @@ theorem genIndex_units_eq_inv_norm (t : 𝔸ᶠ[K]ˣ) :
     map_finprod (Rat.castHom ℝ) (FractionalIdeal.hasFiniteMulSupport_zpow_count _ _),
     finprod_congr hnorm, finprod_inv_distrib, inv_inv]
   simp
+
+/-- **Membership in the fractional ideal of a finite idele, through norms.** An element `a` of `K`
+lies in the fractional ideal of the finite idele `t` exactly when `‖a‖_v ≤ ‖t_v‖` in the
+completion at every finite place `v`. -/
+theorem mem_toFractionalIdeal_iff_forall_norm_le (t : 𝔸ᶠ[K]ˣ) {a : K} :
+    a ∈ (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) ↔
+      ∀ v : HeightOneSpectrum (𝓞 K), ‖(a : v.adicCompletion K)‖ ≤ ‖(t : 𝔸ᶠ[K]) v‖ := by
+  rw [mem_toFractionalIdeal_iff]
+  refine forall_congr' fun v ↦ ?_
+  have ht : 0 < ‖(t : 𝔸ᶠ[K]) v‖ := norm_pos_iff.2 (coe_units_apply_ne_zero t v)
+  have hcoe : algebraMap K (v.adicCompletion K) a = a := by
+    simp [HeightOneSpectrum.algebraMap_adicCompletion]
+  rw [HeightOneSpectrum.mem_adicCompletionIntegers, ← Valued.toNormedField.norm_le_one_iff,
+    hcoe, FiniteAdeleRing.coe_units_inv_apply, norm_mul, norm_inv, inv_mul_le_iff₀ ht, mul_one]
+
+/-- **Finite ideles of prescribed norms.** If `R v` is the norm of a nonzero element of the
+completion at every finite place `v`, and `R v = 1` at all but finitely many `v`, then some finite
+idele `t` has `‖t_v‖ = R v` at every finite place. -/
+theorem exists_units_forall_norm_apply_eq {R : HeightOneSpectrum (𝓞 K) → ℝ}
+    (hR : ∀ v, ∃ y : v.adicCompletion K, y ≠ 0 ∧ ‖y‖ = R v)
+    (hcof : ∀ᶠ v in Filter.cofinite, R v = 1) :
+    ∃ t : 𝔸ᶠ[K]ˣ, ∀ v, ‖(t : 𝔸ᶠ[K]) v‖ = R v := by
+  classical
+  choose y hy0 hy using hR
+  refine ⟨∏ v ∈ (Filter.eventually_cofinite.mp hcof).toFinset,
+    unitsOfAdicCompletion K v (Units.mk0 (y v) (hy0 v)), fun v ↦ ?_⟩
+  rw [← coe_unitsProj_apply, unitsProj_prod_unitsOfAdicCompletion]
+  split_ifs with hv
+  · exact hy v
+  · simpa [eq_comm] using (Set.Finite.mem_toFinset _).not.mp hv
 
 /-- The generalised index of a finite adele that is not a unit is `0`. -/
 theorem genIndex_of_not_isUnit {a : 𝔸ᶠ[K]} (ha : ¬ IsUnit a) : genIndex K a = 0 := by

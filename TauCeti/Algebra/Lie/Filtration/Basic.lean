@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Lie.Abelian
 public import TauCeti.Algebra.Lie.LowerCentralSeries
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Descending Lie algebra filtrations
@@ -25,6 +26,10 @@ filtration with full layers in degrees zero and one, using `TauCeti.lie_lowerCen
 filtrations with a full degree-one layer, so that a filtration with a full degree-one layer and
 `F.layer (s + 1) = ⊥` makes the Lie algebra nilpotent of class at most `s`
 (`TauCeti.LieFiltration.lowerCentralSeries_eq_bot_of_layer_eq_bot`).
+In a filtration indexed by `ℤ` with a full and a vanishing layer, the elements of the layers of
+positive index are `ad`-nilpotent (`TauCeti.LieFiltration.isNilpotent_ad_of_mem_layer`), and the Lie
+subalgebras contained in such a layer are nilpotent
+(`TauCeti.LieFiltration.isNilpotent_of_forall_mem_layer`).
 -/
 
 public section
@@ -106,6 +111,37 @@ def layerLieIdeal {I : Type*} [Preorder I] [AddZeroClass I]
     x ∈ F.layerLieIdeal h0 i ↔ x ∈ F.layer i := by
   rw [← LieSubmodule.mem_toSubmodule, layerLieIdeal_toSubmodule]
 
+/-- If `x` lies in layer `i` and `y` in layer `j`, then `(ad x) ^ n y` lies in layer
+`n • i + j`. -/
+theorem ad_pow_apply_mem_layer {I : Type*} [Preorder I] [AddMonoid I] (F : LieFiltration I R L)
+    {i j : I} {x y : L} (hx : x ∈ F.layer i) (hy : y ∈ F.layer j) (n : ℕ) :
+    (LieAlgebra.ad R L x ^ n) y ∈ F.layer (n • i + j) := by
+  induction n with
+  | zero => simpa using hy
+  | succ n ih =>
+    rw [pow_succ', mul_apply_eq_comp, LieAlgebra.ad_apply, succ_nsmul', add_assoc]
+    exact F.lie_mem hx ih
+
+/-- If layer `j` is the whole algebra and layer `k` vanishes, then every `x` in layer `i` satisfies
+`(ad x) ^ n = 0` as soon as `k ≤ n • i + j`. -/
+theorem ad_pow_eq_zero_of_mem_layer {I : Type*} [Preorder I] [AddMonoid I]
+    (F : LieFiltration I R L) {i j k : I} {x : L} (hx : x ∈ F.layer i) (hj : F.layer j = ⊤)
+    (hk : F.layer k = ⊥) {n : ℕ} (hn : k ≤ n • i + j) : LieAlgebra.ad R L x ^ n = 0 := by
+  ext y
+  have h := F.antitone hn (F.ad_pow_apply_mem_layer hx (hj ▸ Submodule.mem_top (x := y)) n)
+  rwa [hk, Submodule.mem_bot] at h
+
+/-- In a filtration indexed by `ℤ` that has a full and a vanishing layer, every element of a layer
+of positive index is `ad`-nilpotent, over every base ring `S` of the Lie algebra. -/
+theorem isNilpotent_ad_of_mem_layer (S : Type*) [CommRing S] [LieAlgebra S L]
+    (F : LieFiltration ℤ R L) {i j k : ℤ} (hi : 0 < i) {x : L} (hx : x ∈ F.layer i)
+    (hj : F.layer j = ⊤) (hk : F.layer k = ⊥) : IsNilpotent (LieAlgebra.ad S L x) := by
+  refine ⟨(k - j).toNat, LinearMap.ext fun y ↦ ?_⟩
+  rw [ad_pow_apply_eq_ad_pow_apply S R, F.ad_pow_eq_zero_of_mem_layer hx hj hk ?_,
+    LinearMap.zero_apply, LinearMap.zero_apply]
+  rw [nsmul_eq_mul]
+  nlinarith [Int.self_le_toNat (k - j)]
+
 /-- A natural-number filtration whose degree-one layer is the whole algebra also has a full
 degree-zero layer, so `layerLieIdeal` applies to it. -/
 theorem layer_zero_eq_top_of_layer_one_eq_top (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤) :
@@ -154,6 +190,27 @@ nilpotent. -/
 theorem isNilpotent_of_layer_eq_bot (F : LieFiltration ℕ R L) (h1 : F.layer 1 = ⊤) {s : ℕ}
     (hs : F.layer (s + 1) = ⊥) : LieRing.IsNilpotent L :=
   (LieModule.isNilpotent_iff R L L).mpr ⟨s, F.lowerCentralSeries_eq_bot_of_layer_eq_bot h1 hs⟩
+
+/-- In a filtration indexed by `ℤ` that has a vanishing layer, every Lie subalgebra contained in a
+layer of positive index is nilpotent. The subalgebra may be over another base ring. -/
+theorem isNilpotent_of_forall_mem_layer {S : Type*} [CommRing S] [LieAlgebra S L]
+    (F : LieFiltration ℤ R L) {H : LieSubalgebra S L} {i k : ℤ} (hi : 0 < i)
+    (hH : ∀ x ∈ H, x ∈ F.layer i) (hk : F.layer k = ⊥) : LieRing.IsNilpotent H := by
+  -- The layers `n • i` filter `H`, regarded as a Lie algebra over `ℤ`.
+  let G : LieFiltration ℕ ℤ H :=
+    { layer n := ((F.layer (n • i)).toAddSubgroup.comap
+        H.toSubmodule.toAddSubgroup.subtype).toIntSubmodule
+      antitone _ _ hmn _ hx := F.antitone (nsmul_le_nsmul_left hi.le hmn) hx
+      lie_mem {m n} _ _ hx hy := (add_nsmul i m n).symm ▸ F.lie_mem hx hy }
+  have hG {n : ℕ} {x : H} : x ∈ G.layer n ↔ (x : L) ∈ F.layer (n • i) := .rfl
+  refine G.isNilpotent_of_layer_eq_bot (s := k.toNat) ?_ ?_
+  · exact Submodule.eq_top_iff'.2 fun x ↦ hG.2 (by rw [one_nsmul]; exact hH x x.property)
+  · refine (Submodule.eq_bot_iff _).2 fun x hx ↦ Subtype.ext ?_
+    have h := F.antitone (?_ : k ≤ (k.toNat + 1) • i) (hG.1 hx)
+    · simpa [hk] using h
+    · rw [nsmul_eq_mul]
+      push_cast
+      nlinarith [Int.self_le_toNat k]
 
 /-- When the degree-one layer is the whole algebra and `F.layer (s + 1) = ⊥`,
 the layer `F.layer s` lies in `LieAlgebra.center`. -/

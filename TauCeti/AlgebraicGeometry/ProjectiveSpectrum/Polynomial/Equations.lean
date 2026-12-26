@@ -25,7 +25,8 @@ Choose finitely many homogeneous generators. On a standard chart, multiply each 
 by a power of the nonvanishing coordinate to reach the chosen degree. Primality then
 recovers the original generator. Over a field in finitely many variables, the resulting
 finite-dimensional space of equations can be used to detect projective transformations
-preserving a projective variety.
+preserving a projective variety. These equations form the submodule
+`Set.vanishingForms` of the forms of that degree.
 
 This is the fixed-degree equations step in M. Rosenlicht, *Automorphisms of function
 fields*, Trans. Amer. Math. Soc. 79 (1955), Section 2, second lemma.
@@ -108,3 +109,34 @@ theorem IsClosed.exists_forall_projectiveSpectrum_zeroLocus_eq {R σ : Type*} [C
     I.isHomogeneous (IsNoetherian.noetherian I.toIdeal)
   refine ⟨N, fun n hn ↦ (hN n hn).trans ?_⟩
   exact (ProjectiveSpectrum.zeroLocus_vanishingIdeal_eq_closure _ Z).trans hZ.closure_eq
+
+namespace Set
+
+open ProjectiveSpectrum
+
+variable {R σ : Type*} [CommRing R]
+
+/-- The submodule of degree-`n` forms vanishing on a subset of polynomial projective space. -/
+noncomputable def vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
+    Submodule R (homogeneousSubmodule σ R n) :=
+  ((vanishingIdeal Z).toIdeal.restrictScalars R).submoduleOf (homogeneousSubmodule σ R n)
+
+/-- A form belongs to the equation submodule exactly when it vanishes at every point. -/
+@[simp]
+theorem mem_vanishingForms (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R)))
+    (n : ℕ) (p : homogeneousSubmodule σ R n) :
+    p ∈ vanishingForms Z n ↔ (p : MvPolynomial σ R) ∈ vanishingIdeal Z := (Iff.rfl)
+
+/-- The underlying polynomials of the equation submodule are precisely the homogeneous
+polynomials of the specified degree in the vanishing ideal. -/
+theorem image_subtype_vanishingForms
+    (Z : Set (ProjectiveSpectrum (homogeneousSubmodule σ R))) (n : ℕ) :
+    Subtype.val '' (vanishingForms Z n : Set (homogeneousSubmodule σ R n)) =
+      {p ∈ vanishingIdeal Z | p.IsHomogeneous n} := by
+  have h := congrArg ((↑) : Submodule R (MvPolynomial σ R) → Set (MvPolynomial σ R))
+    (Submodule.map_subtype_submoduleOf
+      ((vanishingIdeal Z).toIdeal.restrictScalars R) (homogeneousSubmodule σ R n))
+  rw [Submodule.map_coe, Submodule.coe_inf] at h
+  exact h
+
+end Set

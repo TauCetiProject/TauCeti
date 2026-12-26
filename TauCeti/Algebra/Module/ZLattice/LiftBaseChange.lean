@@ -23,7 +23,9 @@ space whose real extension `ℝ ⊗[ℤ] H → E`, `r ⊗ x ↦ r • l x`, is i
 preimages of bounded sets (`LinearMap.finite_preimage_of_injective_liftBaseChange`). Under this
 hypothesis the kernel of `l` is exactly the torsion subgroup of `H`, which is finite, and the
 images of a basis of the free part are linearly independent over `ℝ`, so they span a discrete
-subgroup of their real span.
+subgroup of their real span. In terms of a norm `x ↦ ‖L x‖` on `ℝ ⊗[ℤ] H`, given by an injective
+linear map `L` into a normed space, only finitely many `x : H` have `‖L (1 ⊗ x)‖ ≤ r`
+(`LinearMap.finite_setOf_norm_one_tmul_le`).
 
 The hypothesis cannot be weakened to injectivity of `l` itself: the map `ℤ² → ℝ`,
 `(a, b) ↦ a + b √2`, is injective, but its image is dense, so the preimage of `[-1, 1]` is
@@ -52,6 +54,8 @@ classes of pseudoholomorphic curves of bounded area is derived
   combinations of linearly independent vectors lie in a bounded set.
 * `LinearMap.finite_preimage_of_injective_liftBaseChange`: the preimage of a bounded set is
   finite.
+* `LinearMap.finite_setOf_norm_one_tmul_le`: only finitely many elements of `H` have bounded norm
+  in `ℝ ⊗[ℤ] H`.
 * `TauCeti.liftBaseChange_pi_injective_of_span_eq_top`: evaluation at a family spanning
   `H →+ ℝ` has injective real extension.
 * `TauCeti.exists_finset_liftBaseChange_pi_injective`: finitely many members of such a family
@@ -68,6 +72,7 @@ classes of pseudoholomorphic curves of bounded area is derived
 public section
 
 open Module Submodule
+open scoped TensorProduct
 
 namespace LinearIndependent
 
@@ -141,6 +146,17 @@ theorem finite_preimage_of_injective_liftBaseChange (l : H →ₗ[ℤ] E)
   refine ⟨(⇑(e x).1, (e x).2), ⟨?_, Set.mem_univ _⟩, ?_⟩
   · simpa [hlx] using hx
   · simp
+
+/-- **A finitely generated abelian group has finitely many elements of bounded norm.** For an
+injective linear map `L` from `ℝ ⊗[ℤ] H` into a normed space, so that `x ↦ ‖L x‖` is a norm on
+`ℝ ⊗[ℤ] H`, only finitely many `x : H` have `‖L (1 ⊗ x)‖ ≤ r`. -/
+theorem finite_setOf_norm_one_tmul_le (L : ℝ ⊗[ℤ] H →ₗ[ℝ] E)
+    (hL : Function.Injective L) (r : ℝ) : {x : H | ‖L (1 ⊗ₜ x)‖ ≤ r}.Finite := by
+  -- `l x = L (1 ⊗ x)` has real extension `L`.
+  let l := (LinearMap.liftBaseChangeEquiv ℝ).symm L
+  refine (l.finite_preimage_of_injective_liftBaseChange (by simpa [l] using hL)
+    (Metric.isBounded_closedBall (x := 0) (r := r))).subset fun x hx ↦ ?_
+  simpa [l] using hx
 
 end LinearMap
 

@@ -30,6 +30,8 @@ starting point and scale.
 * `TauCeti.gradient_comp_add_right`: `∇ (fun y ↦ f (y + a)) x = ∇ f (x + a)`.
 * `TauCeti.gradient_comp_sub`: `∇ (fun y ↦ f (y - a)) x = ∇ f (x - a)`.
 * `TauCeti.gradient_comp_smul`: `∇ (fun y ↦ f (c • y)) x = conj c • ∇ f (c • x)`.
+* `TauCeti.gradient_comp_smul_sub_left`:
+  `∇ (fun y ↦ f (a • (b - y))) x = -(conj a • ∇ f (a • (b - x)))`.
 * `TauCeti.gradient_mul_comp_smul_sub`:
   `∇ (fun y ↦ c * f (a • (y - b))) x = (conj c * conj a) • ∇ f (a • (x - b))`.
 * `LipschitzWith.gradient_sq_mul_comp_inv_smul_sub`: over `ℝ`, the rescaling
@@ -65,6 +67,16 @@ theorem gradient_comp_smul (c : 𝕜) (f : F → 𝕜) (x : F) :
     ∇ (fun y ↦ f (c • y)) x = conj c • ∇ f (c • x) := by
   apply (toDual 𝕜 F).injective
   rw [toDual_gradient, fderiv_comp_smul, map_smulₛₗ, toDual_gradient, RCLike.conj_conj]
+
+/-- Translating the variable by `-b` and then scaling it by `-a` scales the gradient by `-conj a`:
+`∇ (fun y ↦ f (a • (b - y))) x = -(conj a • ∇ f (a • (b - x)))`. Over `ℝ` the conjugation is the
+identity. No differentiability hypothesis is needed. -/
+theorem gradient_comp_smul_sub_left (a : 𝕜) (f : F → 𝕜) (b x : F) :
+    ∇ (fun y ↦ f (a • (b - y))) x = -(conj a • ∇ f (a • (b - x))) := by
+  have h (y : F) : a • (b - y) = (-a) • (y - b) := by
+    rw [neg_smul, ← smul_neg, neg_sub]
+  simp_rw [h]
+  rw [gradient_comp_sub (fun z ↦ f ((-a) • z)), gradient_comp_smul, map_neg, neg_smul]
 
 /-- **The gradient of a rescaled function.** The gradient of `y ↦ c f (a • (y - b))` at `x` is
 `(conj c * conj a) • ∇ f (a • (x - b))`. Over `ℝ` the conjugations are the identity. No

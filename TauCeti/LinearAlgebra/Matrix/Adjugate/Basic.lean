@@ -26,6 +26,8 @@ It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
 transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
 `adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
+Likewise, permuting the columns of `A` permutes the rows of its adjugate and multiplies it by the
+sign of the permutation (`Matrix.adjugate_submatrix_id_perm`).
 
 Taking determinants shows that if `A * B = c • M` for a left-regular scalar `c` and a matrix `M`
 with left-regular determinant, then `det A` and `det B` are left-regular
@@ -42,7 +44,10 @@ inverse `P'`, and `B₁ * D₁ = B₂ * D₂ = c • 1`, then `D₁ = P' * D₂ 
 (`Matrix.map_mul_eq_smul_one`, `Matrix.map_mul_eq_smul_one_iff`).
 
 Cramer's rule expresses the determinant of `A` with one row replaced by `x` as the dot product of
-the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`).
+the corresponding column of `adj A` with `x` (`Matrix.det_updateRow_eq_dotProduct_adjugate`). In
+particular, if `A *ᵥ y` is the `i`-th basis vector, replacing row `i` by `r` multiplies the
+determinant by `r ⬝ᵥ y`
+(`Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single`).
 Summing over the replaced row, or over the replaced column, gives in both cases
 `trace (adj A * B)` (`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
 `Matrix.sum_det_updateCol_eq_trace_adjugate_mul`): Jacobi's formula for the derivative of `det` at
@@ -67,6 +72,11 @@ Transporting the determinant trick along a ring homomorphism `ψ : S →+* T` sh
 every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors T`, then `ψ M.det = 0`
 (`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`). Cramer's rule itself commutes with ring
 homomorphisms applied to the entries (`RingHom.map_cramer`, `RingHom.map_cramer_apply`).
+
+A two-sided inverse `N` of `M` up to a non-zero-divisor `c` describes the matrices of the form
+`M * L` by congruences: `X` is one exactly when `c` divides every entry of `N * X`
+(`Matrix.exists_mul_eq_iff_forall_dvd`), and `v` has the form `M *ᵥ a` exactly when `c` divides
+every coordinate of `N *ᵥ v` (`Matrix.exists_mulVec_eq_iff_forall_dvd`).
 
 When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
 `Q.det` divides every entry of `Q.adjugate * X`
@@ -98,6 +108,12 @@ For an `A`-algebra homomorphism `O : S →ₐ[A] B`, if `U * U' = e • 1` and
 - `Matrix.det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul` is adapted from `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
   `src/Lib/PadicHodge/Crystalline/HodgeTateJumps.lean`.
+- `Matrix.det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single` is adapted from
+  `New.det_updateRow_of_mulVec_eq_single` in
+  `src/New/Spanning/RemainingTerms/BorderedDeterminant.lean` of
+  leanprover-community/riemann-hypothesis at `bc0e48a9c6`
+  (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, Copyright 2026 Anthropic,
+  PBC, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -134,6 +150,21 @@ theorem adjugate_mul_mul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
   rw [adjugate_mul_distrib, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one h,
     adjugate_eq_det_smul_of_mul_eq_one h', Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul,
     smul_smul, ← det_mul, h', det_one, one_smul, Matrix.mul_assoc]
+
+/-- Permuting the columns of a square matrix permutes the rows of the adjugate, and multiplies it by
+the sign of the permutation. -/
+theorem adjugate_submatrix_id_perm {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m m R) (σ : Equiv.Perm m) :
+    (A.submatrix id σ).adjugate = (Equiv.Perm.sign σ : R) • A.adjugate.submatrix σ id := by
+  -- `A.submatrix id σ` is the product of `A` with the permutation matrix `P`, whose inverse is `Q`.
+  set P : Matrix m m R := (1 : Matrix m m R).submatrix id σ
+  set Q : Matrix m m R := (1 : Matrix m m R).submatrix σ id
+  have hPQ : P * Q = 1 := by rw [submatrix_mul_equiv, Matrix.one_mul, submatrix_id_id]
+  have hP : P.det = Equiv.Perm.sign σ := by rw [det_permute', det_one, mul_one]
+  have hA : A.submatrix id σ = A * P := (mul_submatrix_one (Equiv.refl m) σ A).symm
+  have hQ : Q * A.adjugate = A.adjugate.submatrix σ id :=
+    one_submatrix_mul σ (Equiv.refl m) A.adjugate
+  rw [hA, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one hPQ, hP, Matrix.smul_mul, hQ]
 
 /-- **The determinant trick.** If a family `v` of elements of a module satisfies the linear
 relations `∑ⱼ A i j • v j = 0` for every `i`, then `det A` kills every member of the family. -/
@@ -236,6 +267,21 @@ theorem det_updateRow_eq_dotProduct_adjugate {n : Type*} [Fintype n] [DecidableE
   rw [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose,
     mulVec_transpose, vecMul, dotProduct_comm]
 
+/-- If `A *ᵥ y` is the `i`-th basis vector, then replacing row `i` of `A` by `r` multiplies the
+determinant by `r ⬝ᵥ y`. -/
+theorem det_updateRow_eq_dotProduct_mul_det_of_mulVec_eq_single {n : Type*} [Fintype n]
+    [DecidableEq n] {A : Matrix n n R} {i : n} {y : n → R} (hy : A *ᵥ y = Pi.single i 1)
+    (r : n → R) :
+    (A.updateRow i r).det = r ⬝ᵥ y * A.det := by
+  have h_mul : A.adjugate *ᵥ Pi.single i 1 = A.det • y := by
+    rw [← hy, mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec]
+  have h_col : (A.adjugate · i) = A.det • y := by
+    rw [← h_mul, mulVec_single_one]
+    ext k
+    rw [col_apply]
+  rw [det_updateRow_eq_dotProduct_adjugate, h_col, smul_dotProduct, smul_eq_mul, dotProduct_comm,
+    mul_comm]
+
 /-- **Jacobi's formula, by rows.** Replacing the `i`-th row of `A` by the `i`-th row of `B` and
 summing the determinants over `i` gives `trace (adj A * B)`, the derivative of `det` at `A` in the
 direction `B`. -/
@@ -334,27 +380,45 @@ theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintyp
       congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
   rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
 
+/-- **Solvability by congruences.** Let `N` be a two-sided inverse of `M` up to a non-zero-divisor
+`c`. Then `M * L = X` has a solution `L` exactly when `c` divides every entry of `N * X`. -/
+theorem exists_mul_eq_iff_forall_dvd {S m n k : Type*} [CommSemiring S] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] {M : Matrix m n S} {N : Matrix n m S} {c : S}
+    (hc : IsLeftRegular c) (hMN : M * N = c • 1) (hNM : N * M = c • 1) {X : Matrix m k S} :
+    (∃ L, M * L = X) ↔ ∀ i j, c ∣ (N * X) i j := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ i j
+    rw [← Matrix.mul_assoc, hNM, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply, smul_eq_mul]
+    exact dvd_mul_right _ _
+  · choose L hL using h
+    have hNX : N * X = c • of L :=
+      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
+    refine ⟨of L, hc.matrix ?_⟩
+    dsimp only
+    rw [← Matrix.mul_smul, ← hNX, ← Matrix.mul_assoc, hMN, Matrix.smul_mul, Matrix.one_mul]
+
+/-- **Solvability by congruences, for vectors.** Let `N` be a two-sided inverse of `M` up to a
+non-zero-divisor `c`. Then `M a = v` has a solution `a` exactly when `c` divides every coordinate
+of `N v`. -/
+theorem exists_mulVec_eq_iff_forall_dvd {S m n : Type*} [CommSemiring S] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] {M : Matrix m n S} {N : Matrix n m S} {c : S}
+    (hc : IsLeftRegular c) (hMN : M * N = c • 1) (hNM : N * M = c • 1) {v : m → S} :
+    (∃ a, M *ᵥ a = v) ↔ ∀ i, c ∣ (N *ᵥ v) i := by
+  have h := exists_mul_eq_iff_forall_dvd hc hMN hNM (X := replicateCol Unit v)
+  simp only [← replicateCol_mulVec, replicateCol_apply, forall_const] at h
+  rw [← h]
+  refine ⟨fun ⟨a, ha⟩ ↦ ⟨replicateCol Unit a, by rw [← replicateCol_mulVec, ha]⟩, ?_⟩
+  rintro ⟨L, hL⟩
+  obtain ⟨a, rfl⟩ : ∃ a, replicateCol Unit a = L := ⟨L.col (), by ext; simp⟩
+  exact ⟨a, replicateCol_injective (ι := Unit) (by rw [replicateCol_mulVec, hL])⟩
+
 /-- Over a commutative ring `R`, if `Q.det` is a non-zero-divisor, then `Q * L = X` for some
 `L : Matrix d n R` if and only if `Q.det` divides every entry of `Q.adjugate * X`. -/
 theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] [DecidableEq d]
     {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
-    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨L, rfl⟩ i j
-    rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
-      smul_eq_mul]
-    exact dvd_mul_right _ _
-  · choose L hL using h
-    have hadj : Q.adjugate * X = Q.det • of L :=
-      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
-    have hmul : Q.det • (Q * of L) = Q.det • X := by
-      rw [← Matrix.mul_smul, ← hadj, ← Matrix.mul_assoc, mul_adjugate, Matrix.smul_mul,
-        Matrix.one_mul]
-    refine ⟨of L, Matrix.ext fun i j ↦ ?_⟩
-    have hij : Q.det * (Q * of L) i j = Q.det * X i j := by
-      simpa only [Matrix.smul_apply, smul_eq_mul] using
-        congrArg (fun M : Matrix d n R ↦ M i j) hmul
-    exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
+    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j :=
+  exists_mul_eq_iff_forall_dvd (isRegular_iff_mem_nonZeroDivisors.mpr hQ).left (mul_adjugate Q)
+    (adjugate_mul Q)
 
 /-- If `Q.det` is a non-zero-divisor, then `Q * L = X` for some `L : Matrix d n R` if and only if
 every left relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ fun k ↦ X k j`. -/

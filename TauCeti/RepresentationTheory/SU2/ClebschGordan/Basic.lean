@@ -46,6 +46,8 @@ is meaningful for `i ≤ d`. So Edmonds's order `m = j, …, -j` is `i = d, …,
   contrapositive form.
 * `TauCeti.SU2.clebschGordanPrefactor_eq_mul_sq_triangleCoefficient`: the factor under the square
   root is `(2j + 1) Δ(j₁ j₂ j)² Π_r (j_r + m_r)! (j_r - m_r)!`.
+* `TauCeti.SU2.triangleCoefficient_eq_sqrt`: the triangle coefficient in the triangle coordinates
+  `j₁ + j₂ - j₃`, `j₁ - j₂ + j₃`, `-j₁ + j₂ + j₃` and `j₁ + j₂ + j₃`.
 * `TauCeti.SU2.triangleCoefficient_comm`, `TauCeti.SU2.triangleCoefficient_rotate`: `Δ(j₁ j₂ j₃)`
   is invariant under permutations of the three spins.
 * `TauCeti.SU2.clebschGordan_eq_sqrt_mul_clebschGordanTerm`: the coefficient when a single index
@@ -203,6 +205,16 @@ theorem sq_triangleCoefficient_of_eq {d₁ d₂ d₃ x y z s : ℕ} (hx : (d₁ 
       ((x.factorial * y.factorial * z.factorial : ℕ) : ℝ) / ((s + 1).factorial : ℕ) := by
   subst hx hy hz hs
   exact sq_triangleCoefficient d₁ d₂ d₃
+
+/-- The triangle coefficient in the triangle coordinates `p = j₁ + j₂ - j₃`, `q = j₁ - j₂ + j₃`,
+`r = -j₁ + j₂ + j₃` and `n = j₁ + j₂ + j₃`, given by equations between the doubled spins. -/
+theorem triangleCoefficient_eq_sqrt {d₁ d₂ d₃ p q r n : ℕ} (hp : d₁ + d₂ = d₃ + 2 * p)
+    (hq : d₁ + d₃ = d₂ + 2 * q) (hr : d₂ + d₃ = d₁ + 2 * r) (hn : d₁ + d₂ + d₃ = 2 * n) :
+    triangleCoefficient d₁ d₂ d₃ =
+      Real.sqrt ((p.factorial * q.factorial * r.factorial : ℕ) / ((n + 1).factorial : ℕ)) := by
+  rw [triangleCoefficient_def, show (d₁ + d₂ - d₃) / 2 = p by omega,
+    show (d₁ + d₃ - d₂) / 2 = q by omega, show (d₂ + d₃ - d₁) / 2 = r by omega,
+    show (d₁ + d₂ + d₃) / 2 = n by omega]
 
 /-- The triangle coefficient is positive. -/
 theorem triangleCoefficient_pos (d₁ d₂ d₃ : ℕ) : 0 < triangleCoefficient d₁ d₂ d₃ :=

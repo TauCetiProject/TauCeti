@@ -28,6 +28,16 @@ pullback of the base is what makes Cartier duality usable on fibres and after fi
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat.baseChangeDualIso`: the scalar extension of
   a finite dual is the finite dual of the scalar extension, naturally by
   `baseChangeDualIso_hom_naturality` and bundled as `baseChangeDualNatIso`.
+  The forward map projects to `baseChangeBialgEquiv` by `toBialgHom_baseChangeDualIso_hom`.
+* `baseChangeTowerIso` compares iterated and direct scalar extension, naturally by
+  `baseChangeTowerIso_hom_naturality`.
+  `baseChangeTowerIso_inv_baseChangeDualIso_hom` gives compatibility with duality,
+  and `baseChangeMap_evalIso_hom_baseChangeDualIso_hom` gives compatibility with evaluation.
+
+The tower comparison and its projections follow
+`TauCeti.FiniteTypeCommHopfAlgCat.baseChangeTowerIso` and its lemmas in
+`TauCeti.Algebra.AlgebraicGroup.FiniteType.BaseChange`, here for finite locally free
+bicommutative Hopf algebras.
 
 ## References
 
@@ -128,6 +138,23 @@ noncomputable def baseChangeFunctorCompιIso :
         CommHopfAlgCat.baseChangeFunctor (K := S) :=
   (finiteLocallyFreeBicommutativeHopfAlgProperty S).liftCompιIso _ _
 
+variable {R} in
+/-- Scalar extension preserves identity morphisms of Hopf algebras. -/
+@[simp]
+theorem baseChangeMap_id (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R) :
+    baseChangeMap S (𝟙 H) = 𝟙 (baseChange S H) := by
+  -- The implicit endpoints are the scalar extensions by baseChangeFunctor_obj.
+  simpa only [baseChangeFunctor_map] using! (baseChangeFunctor R S).map_id H
+
+variable {R} in
+/-- Scalar extension preserves composition of Hopf algebra morphisms. -/
+@[simp]
+theorem baseChangeMap_comp {A B C : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R}
+    (f : A ⟶ B) (g : B ⟶ C) :
+    baseChangeMap S (f ≫ g) = baseChangeMap S f ≫ baseChangeMap S g := by
+  -- The implicit endpoints are the scalar extensions by baseChangeFunctor_obj.
+  simpa only [baseChangeFunctor_map] using! (baseChangeFunctor R S).map_comp f g
+
 variable {R}
 
 /-- **Finite dualization commutes with extension of scalars.** -/
@@ -135,6 +162,14 @@ noncomputable def baseChangeDualIso (H : FiniteLocallyFreeBicommutativeHopfAlgCa
     baseChange S (dual H) ≅ dual (baseChange S H) :=
   ObjectProperty.isoMk (finiteLocallyFreeBicommutativeHopfAlgProperty S)
     (_root_.CommHopfAlgCat.isoMk (ConvolutionDual.baseChangeBialgEquiv R S H))
+
+/-- The bialgebra map underlying the finite-dual comparison is scalar extension of functionals. -/
+@[simp]
+theorem toBialgHom_baseChangeDualIso_hom (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R) :
+    toBialgHom (baseChangeDualIso S H).hom =
+      (ConvolutionDual.baseChangeBialgEquiv R S H).toBialgHom := by
+  simp only [toBialgHom, baseChangeDualIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+    _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- The forward map of `baseChangeDualIso` sends a scalar-extended functional to the
 scalar-extended evaluation it defines. This is not a `simp` lemma: the scalar-extended carrier
@@ -189,6 +224,83 @@ theorem baseChangeDualNatIso_hom_app (H : FiniteLocallyFreeBicommutativeHopfAlgC
 theorem baseChangeDualNatIso_inv_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R) :
     (baseChangeDualNatIso R S).inv.app H = (baseChangeDualIso S H).hom.op :=
   (rfl)
+
+variable {R}
+
+section Tower
+
+variable (T : Type u) [CommRing T] (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R)
+  [Algebra S T] [Algebra R T] [IsScalarTower R S T]
+
+/-- The tower comparison for scalar extension of finite locally free bicommutative
+Hopf algebras. -/
+noncomputable def baseChangeTowerIso : baseChange T (baseChange S H) ≅ baseChange T H :=
+  ObjectProperty.isoMk _ (CommHopfAlgCat.baseChangeTowerIso (E := S) R T H.obj)
+
+/-- Forgetting the full subcategory recovers the Hopf algebra tower comparison. -/
+@[simp]
+theorem baseChangeTowerIso_hom_hom :
+    (baseChangeTowerIso S T H).hom.hom =
+      (CommHopfAlgCat.baseChangeTowerIso (E := S) R T H.obj).hom := by
+  simp only [baseChangeTowerIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom]
+
+/-- The inverse comparison also lifts the one on commutative Hopf algebras. -/
+@[simp]
+theorem baseChangeTowerIso_inv_hom :
+    (baseChangeTowerIso S T H).inv.hom =
+      (CommHopfAlgCat.baseChangeTowerIso (E := S) R T H.obj).inv := by
+  simp only [baseChangeTowerIso, ObjectProperty.isoMk_inv, ObjectProperty.homMk_hom]
+
+/-- The tower comparison is natural in the Hopf algebra. -/
+@[reassoc (attr := simp)]
+theorem baseChangeTowerIso_hom_naturality
+    {A B : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R} (f : A ⟶ B) :
+    baseChangeMap T (baseChangeMap S f) ≫ (baseChangeTowerIso S T B).hom =
+      (baseChangeTowerIso S T A).hom ≫ baseChangeMap T f := by
+  apply ObjectProperty.hom_ext
+  simp only [ObjectProperty.FullSubcategory.comp_hom, baseChangeTowerIso_hom_hom,
+    baseChangeMap, ObjectProperty.homMk_hom]
+  exact f.hom.baseChangeTowerIso_hom_naturality (E := S) (K := T)
+
+variable (R) in
+/-- Successive scalar extensions are naturally isomorphic to direct scalar extension. -/
+noncomputable def baseChangeFunctorTowerIso :
+    baseChangeFunctor R S ⋙ baseChangeFunctor S T ≅ baseChangeFunctor R T :=
+  NatIso.ofComponents (fun H ↦ baseChangeTowerIso S T H)
+    (fun f ↦ baseChangeTowerIso_hom_naturality S T f)
+
+/-- The forward component is the scalar tower comparison. -/
+@[simp] theorem baseChangeFunctorTowerIso_hom_app :
+    (baseChangeFunctorTowerIso R S T).hom.app H = (baseChangeTowerIso S T H).hom := (rfl)
+
+/-- The inverse component is the inverse scalar tower comparison. -/
+@[simp] theorem baseChangeFunctorTowerIso_inv_app :
+    (baseChangeFunctorTowerIso R S T).inv.app H = (baseChangeTowerIso S T H).inv := (rfl)
+
+/-- Extending the finite dual through an intermediate ring agrees with extending it
+directly, after identifying both the source and the argument of evaluation. -/
+@[reassoc]
+theorem baseChangeTowerIso_inv_baseChangeDualIso_hom :
+    (baseChangeTowerIso S T (dual H)).inv ≫ baseChangeMap T (baseChangeDualIso S H).hom ≫
+      (baseChangeDualIso T (baseChange S H)).hom ≫ dualMap (baseChangeTowerIso S T H).inv =
+        (baseChangeDualIso T H).hom := by
+  apply hom_ext
+  simp only [toBialgHom_comp, toBialgHom_dualMap, toBialgHom_baseChangeMap,
+    toBialgHom_baseChangeDualIso_hom]
+  simp only [toBialgHom, baseChangeTowerIso_inv_hom, CommHopfAlgCat.hom_baseChangeTowerIso_inv]
+  exact ConvolutionDual.baseChangeBialgEquiv_tower R T H S
+
+/-- Extending evaluation agrees with evaluating on the extended functional. -/
+@[reassoc]
+theorem baseChangeMap_evalIso_hom_baseChangeDualIso_hom :
+    baseChangeMap S (evalIso H).hom ≫ (baseChangeDualIso S (dual H)).hom =
+      (evalIso (baseChange S H)).hom ≫ dualMap (baseChangeDualIso S H).hom := by
+  apply hom_ext
+  simp only [toBialgHom_comp, toBialgHom_dualMap, toBialgHom_baseChangeMap,
+    toBialgHom_baseChangeDualIso_hom, toBialgHom_evalIso_hom]
+  exact ConvolutionDual.baseChangeBialgEquiv_comp_evalBialgEquiv R S H
+
+end Tower
 
 end FiniteLocallyFreeBicommutativeHopfAlgCat
 

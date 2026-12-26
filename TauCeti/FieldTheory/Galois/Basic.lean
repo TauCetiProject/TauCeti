@@ -20,20 +20,25 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   `IntermediateField.restrictScalars_fixingSubgroupEquiv`: `IntermediateField.fixingSubgroupEquiv`
   matches `Gal(E/K)` with the fixing subgroup of `K` in `Gal(E/F)` by restriction of scalars;
   in particular `IntermediateField.restrictScalars_mem_fixingSubgroup`.
+* `IntermediateField.relIndex_fixingSubgroup_eq_index_extendScalars` identifies the relative
+  index `[G_K : G_L]` for intermediate fields `K ≤ L` with the index of the fixing subgroup
+  of `L` in the group of `K`-automorphisms of `E`.
 * `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`: an automorphism `τ` of a finite extension
   `L / K` is a power of `g` if and only if it is `g ^ p` for some `p < [L : K]`, since
   `orderOf g ≤ #Aut(L/K) ≤ [L : K]`.
 * Material for a quadratic extension `L / K`: it has at most two automorphisms, so the identity and
   any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution
   (registered as the instance `Algebra.IsQuadraticExtension.ringHomInvPair`). A
-  nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field. Only
-  the existence of a nontrivial automorphism (equivalently, `Gal(L/K)` having exactly two elements)
-  assumes separability. `Algebra.IsQuadraticExtension.quadraticCharacter` records the resulting
-  `Gal(L/K) →* ℤˣ` — the identity to `1`, a nontrivial automorphism to `-1`. It is there so that
+  nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field. With
+  separability, the Galois group has exactly two elements.
+  `Algebra.IsQuadraticExtension.quadraticCharacter : Gal(L/K) →* ℤˣ` sends the identity to `1`
+  and a nontrivial automorphism to `-1`, even without assuming separability. It is there so that
   a quantity alternating with the Galois action can be described uniformly in `σ` rather than by
   cases; `WeierstrassCurve.quadraticTwistPointEquiv_map_eq_quadraticCharacter_smul_map` is the
   intended consumer. Mathlib's `quadraticChar` is a different object — the Legendre symbol of a
   finite field, not a character of a Galois group.
+  For a separable quadratic extension, `Algebra.IsQuadraticExtension.quadraticCharacterEquiv`
+  identifies the Galois group with the two signs.
 
 Mathlib already supplies the surrounding structure: `Algebra.IsQuadraticExtension` makes `L/K`
 finite and normal (`Algebra.IsQuadraticExtension.normal`), hence Galois with separability
@@ -51,7 +56,8 @@ Apache 2.0). That file's own header reads `Authors: Kevin Buzzard, Claude`; foll
 repository's convention for adapted material, the upstream authorship is credited here rather
 than in the copyright header. Only the results consumed downstream are adapted here;
 `AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow`, the three fixing-subgroup lemmas and
-`IsGalois.of_fieldRange_sup_fieldRange_eq_top` are additional results.
+`IsGalois.of_fieldRange_sup_fieldRange_eq_top` are additional results. The sign isomorphism
+and its evaluation lemmas build on the quadratic character here independently of FLT.
 -/
 
 public section
@@ -107,6 +113,19 @@ defines by restricting scalars to `F`. -/
 theorem restrictScalars_fixingSubgroupEquiv (σ : K.fixingSubgroup) :
     (K.fixingSubgroupEquiv σ).restrictScalars F = σ :=
   AlgEquiv.ext fun y ↦ congrFun (coe_fixingSubgroupEquiv_apply K σ) y
+
+/-- The relative index of two fixing subgroups is the index of the upper field's
+fixing subgroup over the lower field. This holds without normality or separability. -/
+theorem relIndex_fixingSubgroup_eq_index_extendScalars {K L : IntermediateField F E}
+    (h : K ≤ L) :
+    L.fixingSubgroup.relIndex K.fixingSubgroup = (extendScalars h).fixingSubgroup.index := by
+  have heq : L.fixingSubgroup.subgroupOf K.fixingSubgroup =
+      (extendScalars h).fixingSubgroup.comap K.fixingSubgroupEquiv.toMonoidHom := by
+    ext σ
+    simp only [Subgroup.mem_subgroupOf, Subgroup.mem_comap, MulEquiv.coe_toMonoidHom,
+      mem_fixingSubgroup_iff, mem_extendScalars, coe_fixingSubgroupEquiv_apply]
+  rw [Subgroup.relIndex, heq]
+  exact Subgroup.index_comap_of_surjective _ K.fixingSubgroupEquiv.surjective
 
 end IntermediateField
 
@@ -231,6 +250,11 @@ theorem quadraticCharacter_eq_one_iff {σ : L ≃ₐ[K] L} :
   classical
   simp [quadraticCharacter]
 
+/-- The quadratic character distinguishes automorphisms of a quadratic extension. -/
+theorem quadraticCharacter_injective :
+    Function.Injective (quadraticCharacter K L) :=
+  (injective_iff_map_eq_one' _).mpr fun _ ↦ quadraticCharacter_eq_one_iff K L
+
 /-- The quadratic character takes the value `-1` exactly off the identity, there being nowhere
 else to go in `ℤˣ`. -/
 @[simp]
@@ -238,6 +262,36 @@ theorem quadraticCharacter_eq_neg_one_iff {σ : L ≃ₐ[K] L} :
     quadraticCharacter K L σ = -1 ↔ σ ≠ 1 := by
   classical
   simp [quadraticCharacter]
+
+variable [Algebra.IsSeparable K L]
+
+/-- The quadratic character of a separable quadratic extension is bijective. -/
+theorem quadraticCharacter_bijective : Function.Bijective (quadraticCharacter K L) := by
+  rw [Nat.bijective_iff_injective_and_card, card_algEquiv_eq_two, Nat.card_eq_fintype_card,
+    Fintype.card_units_int]
+  simp [injective_iff_map_eq_one]
+
+/-- The Galois group of a separable quadratic extension identifies with the two signs. -/
+noncomputable def quadraticCharacterEquiv : Gal(L/K) ≃* ℤˣ :=
+  MulEquiv.ofBijective _ (quadraticCharacter_bijective K L)
+
+/-- The sign isomorphism evaluates to the quadratic character. -/
+@[simp]
+theorem quadraticCharacterEquiv_apply (σ : Gal(L/K)) :
+    quadraticCharacterEquiv K L σ = quadraticCharacter K L σ :=
+  MulEquiv.ofBijective_apply _ _ _
+
+/-- The inverse sign isomorphism recovers an automorphism from its quadratic character. -/
+@[simp]
+theorem quadraticCharacterEquiv_symm_quadraticCharacter (σ : Gal(L/K)) :
+    (quadraticCharacterEquiv K L).symm (quadraticCharacter K L σ) = σ := by
+  rw [← quadraticCharacterEquiv_apply, MulEquiv.symm_apply_apply]
+
+/-- The automorphism corresponding to a sign has that sign as its quadratic character. -/
+@[simp]
+theorem quadraticCharacter_quadraticCharacterEquiv_symm (u : ℤˣ) :
+    quadraticCharacter K L ((quadraticCharacterEquiv K L).symm u) = u := by
+  rw [← quadraticCharacterEquiv_apply, MulEquiv.apply_symm_apply]
 
 end Algebra.IsQuadraticExtension
 

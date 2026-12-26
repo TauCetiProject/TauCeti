@@ -30,6 +30,7 @@ the dimension.
 * `IsDiscreteValuationRing.of_ringKrullDim_eq_one`: the dimension-one specialization.
 * `IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one`: the localization of a
   Noetherian integrally closed domain at a prime of height one is a discrete valuation ring.
+* `IsDiscreteValuationRing.localization_of_height_eq_one`: the same, as an instance.
 * `IsLocalization.AtPrime.isPrincipalIdealRing_of_height_le_one`: the localization of a
   Noetherian integrally closed domain at a prime of height at most one is a principal ideal ring.
 
@@ -88,6 +89,14 @@ theorem IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one {A : Typ
   have := isIntegrallyClosed_of_isLocalization Aₚ P.primeCompl P.primeCompl_le_nonZeroDivisors
   refine IsDiscreteValuationRing.of_ringKrullDim_eq_one ?_
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height P Aₚ, hP, WithBot.coe_one]
+
+/-- The localization of a Noetherian integrally closed domain at a prime of height one, as a point
+of the prime spectrum, is a discrete valuation ring. -/
+instance IsDiscreteValuationRing.localization_of_height_eq_one {A : Type*} [CommRing A]
+    [IsDomain A] [IsNoetherianRing A] [IsIntegrallyClosed A]
+    (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
+    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal) :=
+  IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one q.property _
 
 /-- The localization of a Noetherian integrally closed domain at a prime of height at most one is
 a principal ideal ring: a field at the zero ideal, and a discrete valuation ring at a prime of

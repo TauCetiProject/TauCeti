@@ -9,8 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.HigherCohomology
-import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
-import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange.Ordered
 
 /-!
 # Scalar extension of the cohomology of projective twisting sheaves
@@ -21,11 +20,18 @@ isomorphism for every coefficient algebra. For a nonnegative twist, this
 isomorphism agrees with extension of scalars on homogeneous forms
 (`cohomologyBaseChangeZeroTwistingSheafLinearEquiv_homogeneous`). Positive-degree
 comparisons are also isomorphisms in the vanishing ranges for twists of finite
-free modules.
+free modules. For a finite spanning family of `M`, arbitrary coefficient extension
+commutes with quasi-coherent cohomology on `Proj (Sym M)` in degrees at least the
+family cardinality minus one, by the associated standard open cover.
+Together these results give scalar extension in every degree for any finite free module
+(`bijective_cohomologyBaseChange_twistingSheaf`).
 
 ## References
 
-* [Stacks Project, Lemma 30.8.1](https://stacks.math.columbia.edu/tag/01XT).
+* [Stacks Project, Lemma 30.8.1](https://stacks.math.columbia.edu/tag/01XT), for the
+  cohomology calculation for `𝒪(m)` on projective space.
+* [Stacks Project, Lemma 30.8.2](https://stacks.math.columbia.edu/tag/01XV), for compatibility
+  with extension of the coefficient ring.
 -/
 
 public section
@@ -48,7 +54,7 @@ local notation "𝒜" => homogeneousSubmodule R M
 local notation "ℬ" => homogeneousSubmodule S (S ⊗[R] M)
 local notation "f" => Iso.hom (Proj.symmetricAlgebraScalarTensorIso R S M) ≫
   Proj.baseChangeProjection 𝒜 S
-local notation "H" => (Proj.isPullback_symmetricAlgebra_baseChange R S M :
+local notation "H" => IsPullback.toCommSq (Proj.isPullback_symmetricAlgebra_baseChange R S M :
   CategoryTheory.IsPullback f (Proj ℬ ↘ Spec (CommRingCat.of S))
     (Proj 𝒜 ↘ Spec (CommRingCat.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R S))))
@@ -199,28 +205,57 @@ theorem cohomologyBaseChangeZeroTwistingSheafLinearEquiv_tmul {κ : Type*} [Nont
   simpa only [e, cohomologyBaseLinearEquivOfIso_apply] using
     (congrArg e ht).trans (e.map_smul s _)
 
+/-- On the projective spectrum of a symmetric algebra with a finite spanning family, the
+cohomology of any quasi-coherent module commutes with arbitrary coefficient extension once
+the degree is at least the number of generators minus one. -/
+theorem bijective_cohomologyBaseChange_of_span_eq_top {κ : Type*} [Finite κ]
+    (v : κ → M) (hv : Submodule.span R (Set.range v) = ⊤)
+    (F : (Proj 𝒜).Modules) [F.IsQuasicoherent] {q : ℕ} (hq : Nat.card κ ≤ q + 1) :
+    Function.Bijective
+      (cohomologyBaseChange (R := R) (R' := S) (g := f) H F q) :=
+  bijective_cohomologyBaseChange_of_card_le (Proj.isPullback_symmetricAlgebra_baseChange R S M)
+    (fun i ↦ Proj.basicOpen 𝒜 (_root_.SymmetricAlgebra.ι R M (v i))) F
+    (isAffineOpen_finset_inf_basicOpen_ι R M v) (iSup_basicOpen_ι_eq_top R M v hv) hq
+
 /-- The canonical comparison is bijective in positive-degree vanishing ranges: intermediate
-degrees, twists above the negative basis-cardinality bound, and degrees at least the size
-of a nonempty finite basis. -/
+degrees and twists above the negative basis-cardinality bound.
+For degrees at least the basis cardinality minus one, use
+`bijective_cohomologyBaseChange_of_span_eq_top` with the basis as a spanning family. -/
 theorem bijective_cohomologyBaseChange_twistingSheaf_of_vanishing_range {κ : Type*} [Fintype κ]
     (b : Module.Basis κ R M) (m : ℤ) {q : ℕ} (hq : 0 < q)
-    (h : q + 1 < Fintype.card κ ∨ -(Fintype.card κ : ℤ) < m ∨
-      (0 < Fintype.card κ ∧ Fintype.card κ ≤ q)) :
+    (h : q + 1 < Fintype.card κ ∨ -(Fintype.card κ : ℤ) < m) :
     Function.Bijective
       (cohomologyBaseChange (R := R) (R' := S) (g := f) H (Proj.twistingSheaf 𝒜 m) q) := by
   have vanishes {A N : Type u} [CommRing A] [AddCommMonoid N] [Module A N]
       (basis : Module.Basis κ A N) :
       Subsingleton (Cohomology (Proj.twistingSheaf (homogeneousSubmodule A N) m) q) := by
-    rcases h with hlt | hm | ⟨hpos, hle⟩
+    rcases h with hlt | hm
     · exact basis.subsingleton_cohomology_twistingSheaf_of_lt_card m hq hlt
     · exact basis.subsingleton_cohomology_twistingSheaf_of_neg_card_lt hm hq
-    · let : Nonempty κ := Fintype.card_pos_iff.mp hpos
-      exact basis.subsingleton_cohomology_proj_of_card_le _ q hle
   have := vanishes b
   have := (cohomologyBaseLinearEquivOfIso S
     (Proj.pullbackTwistingSheafSymmetricBaseChangeIso R S M m) q).toEquiv.subsingleton_congr.mpr
       (vanishes (b.baseChange S))
   exact Function.bijective_of_subsingleton' _
+
+/-- Cohomology of a twisting sheaf on the projective spectrum of a finite free module
+commutes with arbitrary coefficient extension in every degree. -/
+theorem bijective_cohomologyBaseChange_twistingSheaf {κ : Type*} [Finite κ]
+    (b : Module.Basis κ R M) (m : ℤ) (q : ℕ) :
+    Function.Bijective
+      (cohomologyBaseChange (R := R) (R' := S) (g := f) H (Proj.twistingSheaf 𝒜 m) q) := by
+  by_cases h : Nat.card κ ≤ q + 1
+  · exact bijective_cohomologyBaseChange_of_span_eq_top R S M b b.span_eq
+      (Proj.twistingSheaf 𝒜 m) h
+  · have hlt := lt_of_not_ge h
+    let : Nontrivial κ := Finite.one_lt_card_iff_nontrivial.mp
+      (lt_of_le_of_lt (Nat.succ_le_succ (Nat.zero_le q)) hlt)
+    cases q with
+    | zero => exact bijective_cohomologyBaseChange_zero_twistingSheaf R S M b m
+    | succ q =>
+      let := Fintype.ofFinite κ
+      exact bijective_cohomologyBaseChange_twistingSheaf_of_vanishing_range R S M b m
+        (Nat.succ_pos _) (Or.inl (by simpa only [Nat.card_eq_fintype_card] using hlt))
 
 end
 

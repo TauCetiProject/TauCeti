@@ -18,8 +18,11 @@ This uses joint continuity in fixed charts (`TauCeti.tendsto_fderivWithin_extCha
 including at boundary points, where one must differentiate within the chart target.
 
 Consequently one can impose open conditions on `(x, f x)` at all zeros of the differential
-in a compact set. For real functions this controls both the location and the values of
-critical points under perturbations, without assuming nondegeneracy.
+in a compact set (`TauCeti.isOpen_setOf_forall_mfderiv_eq_zero_imp`); on a compact manifold, in
+particular, confining the zeros of the differential to an open set is an open condition
+(`TauCeti.isOpen_setOf_forall_mfderiv_eq_zero_imp_mem`). For real functions this controls both
+the location and the values of critical points under perturbations, without assuming
+nondegeneracy.
 -/
 
 public section
@@ -80,5 +83,15 @@ theorem isOpen_setOf_forall_mfderiv_eq_zero_imp (hn : 1 ≤ n) {K : Set M} (hK :
       (hU.preimage (continuous_snd.prodMk ContMDiffMap.continuous_eval_manifoldWeakWhitney))
   exact isOpen_iff_mem_nhds.mpr fun f hf ↦ hK.eventually_forall_of_forall_eventually
     fun x hx ↦ hopen.mem_nhds (hf x hx)
+
+/-- On a compact manifold and for `n ≥ 1`, the `C^n` maps whose differential vanishes only in a
+given open set `O` form an open set in the weak Whitney topology. For real functions these are
+the functions all of whose critical points lie in `O`. -/
+theorem isOpen_setOf_forall_mfderiv_eq_zero_imp_mem [CompactSpace M] (hn : 1 ≤ n) {O : Set M}
+    (hO : IsOpen O) : IsOpen {f : C^n⟮I, M; J, N⟯ | ∀ x, mfderiv I J f x = 0 → x ∈ O} := by
+  have h := isOpen_setOf_forall_mfderiv_eq_zero_imp (I := I) (J := J) hn hO.isClosed_compl.isCompact
+    (U := (∅ : Set (M × N))) isOpen_empty
+  simp only [mem_compl_iff, mem_empty_iff_false, imp_false] at h
+  simpa only [not_imp_not] using h
 
 end TauCeti

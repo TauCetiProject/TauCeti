@@ -60,7 +60,8 @@ private theorem hittingAfter_Ioi_ae_eq_Ici_of_pos {Ω : Type*} {mΩ : Measurable
   let τ₁ := fun ω ↦ Function.hittingAfter (W · ω) (Ici a) 0
   let τ₂ := fun ω ↦ Function.hittingAfter (W · ω) (Ioi a) 0
   have hτ₂_meas : Measurable τ₂ :=
-    measurable_hittingAfter_of_isOpen (fun t ↦ (hWm t).measurable) hWc isOpen_Ioi 0
+    measurable_hittingAfter_of_isOpen_of_isRightContinuous (fun t ↦ (hWm t).measurable)
+      (fun ω ↦ (hWc ω).isRightContinuous) isOpen_Ioi 0
   have hstep (t : ℝ≥0) : ∀ᵐ ω ∂P, τ₁ ω ≤ t → τ₂ ω ≤ t := by
     have hST : {ω | τ₂ ω ≤ t} ⊆ {ω | τ₁ ω ≤ t} :=
       fun ω hω ↦ (Function.hittingAfter_set_antitone (W · ω) 0 Ioi_subset_Ici_self).trans hω
@@ -104,8 +105,9 @@ theorem aemeasurable_hittingAfter_of_isClosed (hB : IsBrownianReal B P) {s : Set
 almost-everywhere measurable, without assuming completeness of the ambient measurable space. -/
 theorem aemeasurable_hittingAfter_of_isOpen (hB : IsBrownianReal B P) {s : Set ℝ} (hs : IsOpen s)
     (u : ℝ≥0) : AEMeasurable (fun ω ↦ Function.hittingAfter (B · ω) s u) P :=
-  MeasureTheory.aemeasurable_hittingAfter_of_isOpen
-    (fun t ↦ (hB.integrable_eval t).aemeasurable) hB.cont hs u
+  aemeasurable_hittingAfter_of_isOpen_of_isRightContinuous
+    (fun t ↦ (hB.integrable_eval t).aemeasurable) (hB.cont.mono fun _ hω ↦ hω.isRightContinuous)
+    hs u
 
 /-- **Immediate upward level crossing**: for every real threshold `a`, a real Brownian motion
 enters `(a, ∞)` at the same time it enters `[a, ∞)` almost surely. -/

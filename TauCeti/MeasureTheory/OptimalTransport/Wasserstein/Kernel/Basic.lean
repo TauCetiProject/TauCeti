@@ -264,9 +264,11 @@ theorem wassersteinEDist_comp_le_eLpNorm (hp1 : 1 ≤ p) (hp : p ≠ ∞)
     _ ≤ δ + ((eLpNorm g p π + (δ + δ)) + δ) := by
         rw [wassersteinEDist_comm measurable_edist p ((η ∘ₘ ν).map Q₂)]
         gcongr
-        · exact (wassersteinEDist_map_le measurable_edist hQ₁.aemeasurable p).trans h₁
+        · exact (wassersteinEDist_map_le measurable_edist.aestronglyMeasurable
+            hQ₁.aemeasurable p).trans h₁
         · exact hmid.trans (by gcongr)
-        · exact (wassersteinEDist_map_le measurable_edist hQ₂.aemeasurable p).trans h₂
+        · exact (wassersteinEDist_map_le measurable_edist.aestronglyMeasurable
+            hQ₂.aemeasurable p).trans h₂
     _ = eLpNorm g p π + ε := by
         rw [← hδε]
         ring

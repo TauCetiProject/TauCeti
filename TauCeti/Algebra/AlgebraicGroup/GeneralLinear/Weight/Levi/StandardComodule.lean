@@ -30,7 +30,7 @@ need not detect subcomodules.
 * J. C. Jantzen, *Representations of Algebraic Groups*, I.2.
 
 The corestriction and faithfulness construction follows the standard `SL_N` comodule in
-`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule`.
+`TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Standard.Comodule`.
 -/
 
 public section

@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Convex.Extreme
+import Mathlib.Analysis.Convex.Join
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Geometry.Convex.Cone.FiniteDuality
 import TauCeti.LinearAlgebra.AffineSpace.Independent
 
 /-!
@@ -19,7 +21,9 @@ reflect extreme subsets (`LinearMap.isExtreme_image_iff`, and
 ambient set) and commute with taking extreme points (`LinearMap.image_extremePoints`). If an extreme
 subset meets a closed segment between two points of the ambient set, it contains at least one
 endpoint (`IsExtreme.mem_or_mem_of_mem_segment`), so an extreme point on a segment is one of its
-ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of an extreme subset `B` in
+ends (`TauCeti.eq_or_eq_of_mem_extremePoints_of_mem_segment`). A point of a set is not extreme
+exactly when it lies in the open segment between two distinct points of the set
+(`TauCeti.notMem_extremePoints_iff`). A point of an extreme subset `B` in
 the convex hull of `s` lies in the convex hull of `s ∩ B` whenever `convexHull 𝕜 s ⊆ A`
 (`IsExtreme.convexHull_inter_subset`); this is how a triangulation of a convex set restricts to
 each of its faces. These results require no ring or group structure, so they apply in particular
@@ -39,7 +43,9 @@ topological, field, linear-order, or finite-dimensional assumptions.
 Over a linearly ordered field, an extreme subset `B` of `A` absorbs every point with strictly
 positive weight in a nonnegative convex combination that lands in `B`, as long as the convex hull
 of the combined points lies in `A` (`IsExtreme.mem_of_centerMass_mem`); its finite-set form with
-strictly positive weights is `IsExtreme.subset_of_centerMass_mem`.
+strictly positive weights is `IsExtreme.subset_of_centerMass_mem`. The convex hull of a nonempty
+finite set has an extreme point (`Set.Finite.extremePoints_convexHull_nonempty`), with no topology
+or finite dimension.
 
 Over a linearly ordered field with the order topology, an extreme subset meeting the intrinsic
 interior of its ambient set is the whole set (`IsExtreme.eq_of_mem_intrinsicInterior`); hence
@@ -51,6 +57,11 @@ linearly ordered semifield this decomposition is unique
 (`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus an extreme point of
 `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
 (`TauCeti.existsUnique_add_of_mem_extremePoints`).
+
+Over a linearly ordered field, a point `x` outside the convex hull of `T` is an extreme point of
+the convex hull of `insert x T` (`TauCeti.mem_extremePoints_convexHull_insert`), and the convex hull
+of a finite set is the convex hull of its extreme points
+(`Set.Finite.convexHull_extremePoints_convexHull`).
 -/
 
 public section
@@ -120,6 +131,22 @@ theorem IsExtreme.convexHull_inter_subset {A B : Set E} (hAB : IsExtreme 𝕜 A 
       · exact Or.inl ⟨subset_convexHull 𝕜 _ hx, hxB⟩) hconv
   rintro x ⟨hx, hxB⟩
   exact (hHull hx).resolve_left fun h ↦ h.2 hxB
+
+/-- A point of `A` fails to be an extreme point of `A` if and only if it lies in the open segment
+between two distinct points of `A`. -/
+theorem TauCeti.notMem_extremePoints_iff {A : Set E} {x : E} (hx : x ∈ A) :
+    x ∉ A.extremePoints 𝕜 ↔ ∃ a ∈ A, ∃ b ∈ A, a ≠ b ∧ x ∈ openSegment 𝕜 a b := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · simp only [mem_extremePoints_iff_left, hx, true_and, not_forall] at h
+    obtain ⟨a, ha, b, hb, hxab, hax⟩ := h
+    refine ⟨a, ha, b, hb, ?_, hxab⟩
+    rintro rfl
+    obtain ⟨s, t, -, -, hst, rfl⟩ := hxab
+    rw [← add_smul, hst, one_smul] at hax
+    exact hax rfl
+  · rintro ⟨a, ha, b, hb, hab, hxab⟩ h
+    obtain ⟨rfl, h'⟩ := (mem_extremePoints.1 h).2 a ha b hb hxab
+    exact hab h'.symm
 
 section LinearMap
 
@@ -295,6 +322,24 @@ theorem IsExtreme.subset_of_centerMass_mem (hAB : IsExtreme 𝕜 A B) {s : Finse
   hAB.mem_of_centerMass_mem (t := s) (z := id) (fun j hj ↦ (hw j hj).le)
     (by simpa only [Set.image_id] using hsA) hB (mem_coe.1 hi) (hw i (mem_coe.1 hi))
 
+/-- **The convex hull of a nonempty finite set has an extreme point**, over any linearly ordered
+field and without a topology. -/
+theorem Set.Finite.extremePoints_convexHull_nonempty {s : Set E} (hs : s.Finite)
+    (hne : s.Nonempty) : ((convexHull 𝕜 s).extremePoints 𝕜).Nonempty := by
+  induction s, hs using Set.Finite.induction_on with
+  | empty => exact absurd hne not_nonempty_empty
+  | @insert a s _ hs ih =>
+    by_cases ha : a ∈ convexHull 𝕜 s
+    · rw [(convexHull_mono (subset_insert a s)).antisymm'
+        (convexHull_min (insert_subset ha (subset_convexHull 𝕜 s)) (convex_convexHull 𝕜 s))]
+      exact ih (convexHull_nonempty_iff.mp ⟨a, ha⟩)
+    · -- A linear functional separating `a` from `s` has a strict maximum at `a`.
+      rw [hs.mem_convexHull_iff_forall_exists_apply_le] at ha
+      push Not at ha
+      obtain ⟨f, hf⟩ := ha
+      exact ⟨a, TauCeti.mem_extremePoints_convexHull_of_strict_max (mem_insert a s) f
+        fun q hq hqa ↦ hf q (hq.resolve_left hqa)⟩
+
 end LinearOrderedField
 
 section MinkowskiSum
@@ -347,6 +392,61 @@ theorem TauCeti.existsUnique_add_of_mem_extremePoints {v : E}
   rfl
 
 end MinkowskiSumConvexHull
+
+section FiniteConvexHull
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E]
+
+/-- A point `x` outside the convex hull of `T` is an extreme point of the convex hull of
+`insert x T`. -/
+theorem TauCeti.mem_extremePoints_convexHull_insert {T : Set E} {x : E}
+    (hx : x ∉ convexHull 𝕜 T) : x ∈ (convexHull 𝕜 (insert x T)).extremePoints 𝕜 := by
+  rcases T.eq_empty_or_nonempty with rfl | hT
+  · simp
+  rw [mem_extremePoints_iff_left]
+  refine ⟨subset_convexHull 𝕜 _ (mem_insert x T), fun u hu v hv huv ↦ ?_⟩
+  simp only [convexHull_insert hT, mem_convexJoin, mem_singleton_iff, exists_eq_left] at hu hv
+  obtain ⟨y, hy, a, b, -, hb, hab, rfl⟩ := hu
+  obtain ⟨z, hz, c, d, -, hd, hcd, rfl⟩ := hv
+  obtain ⟨s, t, hs, ht, hst, h⟩ := huv
+  -- `x` is the combination of `y` and `z` with weights proportional to `s b` and `t d`, unless
+  -- both weights vanish.
+  rcases hb.eq_or_lt with rfl | hb
+  · rw [add_zero] at hab
+    simp [hab]
+  have hpos : 0 < s * b + t * d := by positivity
+  have hw : (s * b + t * d) • x = (s * b) • y + (t * d) • z := by
+    have h1 : 1 - (s * a + t * c) = s * b + t * d := by linear_combination -hst - s * hab - t * hcd
+    rw [← h1, sub_smul, one_smul, sub_eq_iff_eq_add]
+    nth_rw 1 [← h]
+    module
+  refine absurd ?_ hx
+  have := convex_iff_div.1 (convex_convexHull 𝕜 T) hy hz (by positivity : 0 ≤ s * b)
+    (by positivity : 0 ≤ t * d) hpos
+  rwa [div_eq_inv_mul, div_eq_inv_mul, mul_smul _ (s * b), mul_smul _ (t * d), ← smul_add, ← hw,
+    inv_smul_smul₀ hpos.ne'] at this
+
+/-- The convex hull of a finite set is the convex hull of its extreme points. No topology is
+needed. -/
+theorem Set.Finite.convexHull_extremePoints_convexHull {S : Set E} (hS : S.Finite) :
+    convexHull 𝕜 ((convexHull 𝕜 S).extremePoints 𝕜) = convexHull 𝕜 S := by
+  refine (convexHull_min extremePoints_subset (convex_convexHull 𝕜 S)).antisymm ?_
+  -- Every point of a minimal subset `T` of `S` with the same convex hull is an extreme point.
+  obtain ⟨T, hT⟩ := (hS.finite_subsets.subset (sep_subset _ fun T ↦ convexHull 𝕜 T =
+    convexHull 𝕜 S)).exists_minimal ⟨S, Subset.rfl, rfl⟩
+  rw [← hT.prop.2]
+  refine convexHull_mono fun x hx ↦ ?_
+  have hins : insert x (T \ {x}) = T := by rw [insert_sdiff_singleton, insert_eq_of_mem hx]
+  nth_rw 1 [← hins]
+  refine TauCeti.mem_extremePoints_convexHull_insert fun hmem ↦ ?_
+  have hhull : convexHull 𝕜 (T \ {x}) = convexHull 𝕜 T := by
+    refine (convexHull_mono sdiff_subset).antisymm ?_
+    nth_rw 1 [← hins]
+    exact convexHull_min (insert_subset hmem (subset_convexHull 𝕜 _)) (convex_convexHull 𝕜 _)
+  exact (hT.le_of_le ⟨sdiff_subset.trans hT.prop.1, hhull.trans hT.prop.2⟩ sdiff_subset hx).2 rfl
+
+end FiniteConvexHull
 
 section Simplex
 

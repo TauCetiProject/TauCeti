@@ -10,10 +10,12 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import Mathlib.Basic.Sign.Defs
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.MeasureTheory.SetAlgebra
+public import Mathlib.RingTheory.Noetherian.Defs
 public import TauCeti.Algebra.MvPolynomial.Eval
 public import TauCeti.Data.List.PermanencesMinusVariations
 public import TauCeti.Data.Set.Lattice
 public import TauCeti.MeasureTheory.SetAlgebra
+import Mathlib.RingTheory.Polynomial.Basic
 
 /-!
 # Semialgebraic sets
@@ -29,6 +31,8 @@ closure is not built into the definition.
 Every closure property proved here follows directly from the definition:
 
 * the Boolean operations, including finite unions and intersections;
+* the common zero set of any family of polynomials in finitely many variables over a Noetherian
+  ring (`TauCeti.isSemialgebraic_iInter_eval_eq_zero`);
 * every prescribed polynomial sign `{x | sign p(x) = ε}`;
 * comparisons `{x | p(x) ≤ q(x)}` when addition preserves the order (`IsOrderedAddMonoid R`);
 * any condition on the signs of finitely many polynomials
@@ -186,6 +190,25 @@ theorem IsSemialgebraic.biInter {ι : Type*} {S : Set ι} (hS : S.Finite)
     {s : ι → Set (σ → R)} (hs : ∀ i ∈ S, IsSemialgebraic (s i)) :
     IsSemialgebraic (⋂ i ∈ S, s i) := by
   simpa using isSetAlgebra_setOf_isSemialgebraic.biInter_mem hS.toFinset (by simpa using hs)
+
+/-- **The common zero set of any family of polynomials is semialgebraic**, over a Noetherian ring
+and in finitely many variables: finitely many polynomials of the family generate the same ideal, so
+they have the same common zeros. -/
+theorem isSemialgebraic_iInter_eval_eq_zero [IsNoetherianRing R] [Finite σ] {ι : Sort*}
+    (p : ι → MvPolynomial σ R) : IsSemialgebraic (⋂ i, {x : σ → R | eval x (p i) = 0}) := by
+  obtain ⟨t, -, ht⟩ := (Submodule.fg_span_iff_fg_span_finset_subset (range p)).1
+    (IsNoetherian.noetherian (Ideal.span (range p)))
+  have hle (s : Set (MvPolynomial σ R)) (x : σ → R) :
+      Ideal.span s ≤ RingHom.ker (eval x) ↔ ∀ q ∈ s, eval x q = 0 := by
+    simp [Ideal.span_le, subset_def, RingHom.mem_ker]
+  have heq : ⋂ i, {x : σ → R | eval x (p i) = 0} =
+      ⋂ q ∈ (t : Set (MvPolynomial σ R)), {x | eval x q = 0} := by
+    ext x
+    have h1 := hle (range p) x
+    rw [← Ideal.submodule_span_eq, ht, Ideal.submodule_span_eq, hle, forall_mem_range] at h1
+    simpa using h1.symm
+  rw [heq]
+  exact .biInter t.finite_toSet fun q _ ↦ isSemialgebraic_eval_eq_zero q
 
 /-- A union of finitely many semialgebraic sets is semialgebraic. -/
 theorem IsSemialgebraic.iUnion {ι : Type*} [Finite ι] {s : ι → Set (σ → R)}

@@ -24,7 +24,12 @@ closure of its span there (`Continuous.apply_mem_of_mem_topologicalClosure_span`
 there when the span is dense (`Continuous.apply_mem_of_dense_span`), and finite
 linear combinations of a densely spanning family with coefficients from a dense-range scalar map
 are dense (`DenseRange.finset_sum_smul`). Over a separable scalar ring, a module containing a
-countable densely spanning family is separable (`TopologicalSpace.SeparableSpace.of_dense_span`).
+countable densely spanning family is separable (`TopologicalSpace.SeparableSpace.of_dense_span`),
+and so is one containing a separable densely spanning set
+(`TopologicalSpace.IsSeparable.separableSpace_of_dense_span`). A linear map has dense range when no
+proper closed submodule contains its range (`DenseRange.of_forall_isClosed_submodule_eq_top`), and
+a dense range together with any open submodule spans the target
+(`LinearMap.range_sup_eq_top_of_denseRange`).
 -/
 
 public section
@@ -131,10 +136,41 @@ theorem DenseRange.finset_sum_smul {R M ι α : Type*} [Semiring R] [Topological
   rw [Finset.sum_image (fun i _ j _ hij ↦ Subtype.ext (Prod.mk.inj hij).1)]
   simp [F]
 
+/-- Over a separable scalar ring, a topological module containing a separable set with dense span
+is separable. -/
+theorem TopologicalSpace.IsSeparable.separableSpace_of_dense_span {R M : Type*} [Semiring R]
+    [TopologicalSpace R] [SeparableSpace R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [ContinuousAdd M] [ContinuousSMul R M] {s : Set M} (hs : IsSeparable s)
+    (hd : Dense (Submodule.span R s : Set M)) : SeparableSpace M :=
+  isSeparable_univ_iff.1 <| hs.span.closure.mono hd.closure_eq.ge
+
 /-- Over a separable scalar ring, a topological module containing a countable family with dense
 span is separable. -/
 theorem TopologicalSpace.SeparableSpace.of_dense_span {R M ι : Type*} [Semiring R]
     [TopologicalSpace R] [SeparableSpace R] [AddCommMonoid M] [Module R M] [TopologicalSpace M]
     [ContinuousAdd M] [ContinuousSMul R M] [Countable ι] {d : ι → M}
     (hd : Dense (Submodule.span R (Set.range d) : Set M)) : SeparableSpace M :=
-  isSeparable_univ_iff.1 <| (Set.countable_range d).isSeparable.span.closure.mono hd.closure_eq.ge
+  (Set.countable_range d).isSeparable.separableSpace_of_dense_span hd
+
+/-- A linear map has dense range if the only closed submodule containing its range is the whole
+space. -/
+theorem DenseRange.of_forall_isClosed_submodule_eq_top {R M N F : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [TopologicalSpace N]
+    [ContinuousAdd N] [ContinuousConstSMul R N] [FunLike F M N] [LinearMapClass F R M N] {f : F}
+    (h : ∀ p : Submodule R N, IsClosed (p : Set N) → (∀ x, f x ∈ p) → p = ⊤) : DenseRange f := by
+  have hd := Submodule.dense_iff_topologicalClosure_eq_top.mpr <|
+    h (LinearMap.range (LinearMap.ofClass f)).topologicalClosure
+      (Submodule.isClosed_topologicalClosure _)
+      fun x ↦ Submodule.le_topologicalClosure _ (LinearMap.mem_range_self (LinearMap.ofClass f) x)
+  rwa [LinearMap.coe_range, LinearMap.coe_ofClass] at hd
+
+/-- The range of a linear map with dense range and an open submodule span the target. -/
+theorem LinearMap.range_sup_eq_top_of_denseRange {R M N : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [AddCommGroup N] [Module R N] [TopologicalSpace N] [IsTopologicalAddGroup N]
+    (f : M →ₗ[R] N) (hf : DenseRange f) {P : Submodule R N} (hP : IsOpen (P : Set N)) :
+    LinearMap.range f ⊔ P = ⊤ := by
+  refine eq_top_iff.2 fun y _ ↦ ?_
+  -- Over a semiring `P` need not be a subgroup, so the additive form of the lemma
+  -- `DenseRange.exists_mul_eq` on open subgroups does not apply.
+  obtain ⟨x, hx⟩ := hf.exists_mem_open (hP.preimage (continuous_sub_left y)) ⟨y, by simp⟩
+  exact Submodule.mem_sup.2 ⟨f x, f.mem_range_self x, y - f x, hx, by simp⟩
