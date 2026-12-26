@@ -37,7 +37,7 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
 
 ## Main declarations
 
-* `TauCeti.SemisimpleCuspData`: semisimple monodromy with normalized complex shifts.
+* `TauCeti.SemisimpleCuspData`: diagonal monodromy in product coordinates with normalized shifts.
 * `TauCeti.SemisimpleCuspData.shift_eq_iff`: the normalized shift is determined by its eigenvalue.
 * `TauCeti.SemisimpleCuspData.periodic_exponentGauge_component`: the actual monodromy cancellation.
 * `TauCeti.SemisimpleCuspData.meromorphicAt_cuspFunction_exponentGauge_component`:
@@ -52,7 +52,7 @@ exponential-growth hypothesis used here to obtain finite lower support is an add
   the shifted expansion under the translation law, eventual component holomorphy,
   and exponential growth of the component on one standard period strip.
 * `TauCeti.SemisimpleCuspData.exists_coeff_eq_zero_of_lt`: a common finite lower support bound for
-  all components, including repeated eigenvalues and the zero-dimensional case.
+  all components when `ι` is finite, including repeated eigenvalues and the zero-dimensional case.
 -/
 
 public noncomputable section
@@ -62,15 +62,17 @@ open scoped Manifold Topology
 
 namespace TauCeti
 
-/-- Semisimple translation data at a cusp of positive width. The field `eigenbasis` gives
-the chosen eigenbasis coordinates `V ≃ₗ[ℂ] (ι → ℂ)`. -/
+/-- Translation data at a cusp of positive width with diagonal monodromy in product coordinates
+`V ≃ₗ[ℂ] (ι → ℂ)`. When `ι` is finite, these are eigenbasis coordinates and the monodromy
+is semisimple. For infinite `ι`, the coordinate space is a product, not an algebraic basis. -/
 structure SemisimpleCuspData (ι V : Type*) [AddCommGroup V] [Module ℂ V] where
   /-- The positive translation width of the cusp. -/
   width : ℝ
   width_pos : 0 < width
   /-- The translation monodromy, a linear automorphism of the representation space `V`. -/
   monodromy : V ≃ₗ[ℂ] V
-  /-- A chosen linear eigenbasis for the monodromy. -/
+  /-- Product coordinates in which the monodromy acts diagonally; eigenbasis coordinates
+  when the index type is finite. -/
   eigenbasis : V ≃ₗ[ℂ] (ι → ℂ)
   /-- The normalized complex logarithmic shift of each eigenvalue. -/
   shift : ι → ℂ
@@ -240,19 +242,12 @@ theorem eventually_hasSum_component_of_isBigO_exp_strip_component {F : ℍ → V
 
 /-- A uniform explicit lower support bound for all components.  The sum-of-absolute-orders choice
 is deliberately canonical and also works when the index type is empty. -/
-def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
+private def commonLowerBound [Fintype ι] (F : ℍ → V) : ℤ :=
   -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
     (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order|
 
-/-- The canonical common lower support bound is the negative sum of absolute orders. -/
-theorem commonLowerBound_eq [Fintype ι] (F : ℍ → V) :
-    D.commonLowerBound F =
-      -∑ j, |(UpperHalfPlane.laurentQExpansion D.width
-        (UpperHalfPlane.exponentGauge D.width (D.shift j) (D.component F j))).order| := by
-  rfl
-
 /-- Every coefficient below `commonLowerBound` vanishes. -/
-theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : ι) {n : ℤ}
+private theorem coeff_eq_zero_of_lt_commonLowerBound [Fintype ι] (F : ℍ → V) (j : ι) {n : ℤ}
     (hn : n < D.commonLowerBound F) : D.coeff F j n = 0 := by
   apply HahnSeries.coeff_eq_zero_of_lt_order
   apply lt_of_lt_of_le hn

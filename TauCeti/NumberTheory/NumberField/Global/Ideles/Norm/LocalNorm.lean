@@ -49,13 +49,6 @@ theorem unitEmbedding_mem_range_ideleNormMap_iff (x : Kˣ) :
     InfinitePlace.ideleInfiniteCoord_unitEmbedding, isLocalNormEverywhere_def,
     isFiniteLocalNorm_def, isInfiniteLocalNorm_def]
 
-/-- **A global norm is a local norm everywhere.** This is the easy half of the Hasse norm
-principle, valid for every extension of number fields. -/
-theorem isLocalNormEverywhere_normUnits (y : Lˣ) :
-    IsLocalNormEverywhere K L (Algebra.normUnits K y) :=
-  (unitEmbedding_mem_range_ideleNormMap_iff _).mp
-    ⟨IdeleGroup.unitEmbedding (𝓞 L) L y, ideleNormMap_unitEmbedding K L y⟩
-
 open scoped AdicCompletionExtension in
 /-- If the `v`-component of `finiteAdeleNorm K L t` equals the image of `k ∈ Kˣ` in `K_v`,
 then `k` is a local norm at the finite place `v`. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -45,10 +46,15 @@ cutoff.
   gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeffLinearMap`: a single coefficient as
+  a linear functional on weak forms.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
   order at most `N j` in each component `j` as a finite coordinate space.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.boundedWeakForms`: the space `W_N` of weak
+  forms whose principal part has pole order at most `N j` in each component `j`, which contains
+  `ker P_η`.
 
 ## References
 
@@ -288,6 +294,16 @@ theorem IsExponent.add_one {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
   convert hη.add_intCast 1
   simp
 
+/-- If `ρ(T) ^ n = 1`, then `n` times every exponent is an integer. -/
+theorem IsExponent.exists_natCast_mul_eq_intCast {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ} {n : ℕ}
+    (hη : IsExponent ρ η) (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) :
+    ∃ L : ℤ, (n : ℂ) * η j = L := by
+  have h := congrArg (fun g : GL ι ℂ ↦ (g : Matrix ι ι ℂ) j j) hT
+  simp only [map_pow, Units.val_pow_eq_pow_val, isExponent_iff.mp hη,
+    diagonal_pow, diagonal_apply_eq, Pi.pow_apply, Units.val_one, one_apply_eq,
+    Complex.exp_two_pi_mul_I_mul_pow, mul_assoc (2 * π * I)] at h
+  exact Complex.exp_two_pi_mul_I_mul_eq_one_iff.mp h
+
 /-- A vector-valued weak form of integral weight `k` for a representation `ρ` of `SL₂(ℤ)`:
 holomorphic components, the covariance law `F ∣[k] γ = ρ(γ) F` componentwise, and on every
 vertical half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` an exponential bound for every component. -/
@@ -380,6 +396,36 @@ theorem apply_one_vadd (hF : IsVectorWeakForm k ρ F) (τ : ℍ) (j : ι) :
   have h := congrFun (hF.slash_eq (ModularGroup.T ^ (1 : ℤ)) j) τ
   rwa [ModularForm.slash_T_zpow_apply, zpow_one, Int.cast_one] at h
 
+/-- If `ρ(T) ^ n = 1`, every component of a weak form has period `n`. -/
+theorem periodic_apply {n : ℕ} (hF : IsVectorWeakForm k ρ F) (hT : ρ (ModularGroup.T ^ n) = 1)
+    (j : ι) : Periodic ((fun τ ↦ F τ j) ∘ ofComplex) ((n : ℝ) : ℂ) := by
+  rw [periodic_comp_ofComplex_iff]
+  intro τ
+  have h := congrFun (hF.slash_eq (ModularGroup.T ^ (n : ℤ)) j) τ
+  rw [ModularForm.slash_T_zpow_apply, zpow_natCast, hT] at h
+  simpa using h
+
+/-- If `ρ(T) ^ n = 1` for some `n ≠ 0`, every translate `F_j ∣[k] g` of a component of a weak form
+is `O(exp (C · Im τ))` at `i∞` for some real `C`. -/
+theorem exists_isBigO_slash_apply {n : ℕ} [NeZero n] (hF : IsVectorWeakForm k ρ F)
+    (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) (g : SL(2, ℤ)) :
+    ∃ C : ℝ, ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  have hl (l : ι) : ∃ C : ℝ, (fun τ ↦ F τ l) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+    obtain ⟨A, B, h⟩ := hF.exists_bound l 0 n 1 one_pos
+    exact ⟨B, isBigO_exp_of_isBigO_exp_strip (Nat.cast_pos.mpr (NeZero.pos n))
+      (hF.periodic_apply hT l) (Asymptotics.IsBigO.of_bound A ?_)⟩
+    filter_upwards [eventually_inf_principal.mpr
+      ((atImInfty_mem _).mpr ⟨1, fun _ hτ ↦ hτ⟩)] with τ hτ
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact h τ hτ.2.1 hτ.2.2.le hτ.1
+  choose C hC using hl
+  obtain ⟨M, hM⟩ := Finite.exists_le C
+  refine ⟨M, ?_⟩
+  rw [hF.slash_eq g j]
+  simp only [mulVec, dotProduct]
+  exact Asymptotics.IsBigO.fun_sum fun l _ ↦
+    (isBigO_exp_mul_im_of_le (hM l) (hC l)).const_mul_left _
+
 variable {η : ι → ℂ}
 
 /-- In the gauge of an exponent, every gauged component is `1`-periodic. -/
@@ -395,30 +441,16 @@ real `B`. -/
 theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
     (j : ι) : ∃ B : ℝ, gaugeComponent η F j =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
   obtain ⟨A, B, hAB⟩ := hF.exists_bound j 0 1 1 one_pos
-  refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_periodic_of_strip_bound one_pos
-    (hF.periodic_gaugeComponent hη j) (A := |A| * Real.exp (2 * π * |(η j).im|)) (C := 1)
-    fun τ h0 h1 hC ↦ ?_⟩
-  have hexp : ‖cexp (-(2 * π * I * η j * τ))‖ ≤
-      Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im) := by
-    rw [Complex.norm_exp, ← Real.exp_add, Real.exp_le_exp]
-    have hre : (-(2 * π * I * η j * (τ : ℂ))).re =
-        2 * π * ((η j).re * τ.im + (η j).im * τ.re) := by
-      simp only [neg_re, mul_re, mul_im, ofReal_re, ofReal_im, Complex.I_re, Complex.I_im, coe_re,
-        coe_im, re_ofNat, im_ofNat]
-      ring
-    rw [hre]
-    have : (η j).im * τ.re ≤ |(η j).im| := (le_abs_self _).trans <| by
-      rw [abs_mul, abs_of_nonneg h0]
-      exact mul_le_of_le_one_right (abs_nonneg _) h1
-    nlinarith [Real.pi_pos]
-  rw [gaugeComponent_apply, norm_mul]
-  calc ‖cexp (-(2 * π * I * η j * τ))‖ * ‖F τ j‖
-      ≤ (Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im)) *
-          (|A| * Real.exp (B * τ.im)) :=
-        by grw [hexp, hAB τ h0 h1 hC, le_abs_self A]
-    _ = |A| * Real.exp (2 * π * |(η j).im|) * Real.exp ((B + 2 * π * (η j).re) * τ.im) := by
-      rw [add_mul, Real.exp_add]
-      ring
+  have hstrip : (fun τ ↦ F τ j) =O[atImInfty ⊓
+      𝓟 {τ : ℍ | τ.re ∈ Set.Ico 0 1}] fun τ ↦ Real.exp (B * τ.im) := by
+    refine Asymptotics.IsBigO.of_bound A ?_
+    filter_upwards [eventually_inf_principal.mpr
+      ((atImInfty_mem _).mpr ⟨1, fun _ hτ ↦ hτ⟩)] with τ hτ
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+    exact hAB τ hτ.2.1 hτ.2.2.le hτ.1
+  refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_isBigO_exp_strip one_pos
+    (hF.periodic_gaugeComponent hη j) ?_⟩
+  simpa only [gaugeComponent_def, div_one] using isBigO_exponentGauge_strip (η j) hstrip
 
 /-- In the gauge of an exponent, every gauged component of a weak form is meromorphic at the
 cusp. -/
@@ -450,6 +482,20 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
 
 end IsVectorWeakForm
 
+/-- The coefficient `a_F(n)` of the `j`-th component in the gauge of an exponent `η`, as a linear
+functional on weak forms. -/
+def gaugeCoeffLinearMap (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (j : ι) (n : ℤ) : vectorWeakForms k ρ →ₗ[ℂ] ℂ where
+  toFun F := gaugeCoeff η F j n
+  map_add' F G := gaugeCoeff_add (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
+    (G.property.meromorphicAt_cuspFunction_gaugeComponent hη j) n
+  map_smul' c F := gaugeCoeff_smul (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) c n
+
+@[simp]
+theorem gaugeCoeffLinearMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (j : ι) (n : ℤ) (F : vectorWeakForms k ρ) :
+    gaugeCoeffLinearMap k ρ η hη j n F = gaugeCoeff η F j n := (rfl)
+
 /-! ### The principal-part map and its kernel -/
 
 /-- The inclusive principal-part map `P_η` on vector-valued weak forms, for an exponent `η`: in
@@ -476,6 +522,15 @@ theorem gaugePrincipalMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η :
     (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
     gaugePrincipalMap k ρ η hη F j n = gaugeCoeff η F j (-n) := by
   rw [coe_gaugePrincipalMap, gaugePrincipalPart_apply]
+
+/-- For an exponent `η` and integers `m j`, the degree-`n` part of the inclusive principal part in
+the gauge `η + m` is the coefficient at the index `m j - n` in the gauge `η`. -/
+theorem gaugePrincipalMap_add_intCast_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (m : ι → ℤ) (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
+    gaugePrincipalMap k ρ _ (hη.add_intCast m) F j n = gaugeCoeff η F j (m j - n) := by
+  rw [gaugePrincipalMap_apply,
+    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) m,
+    neg_add_eq_sub]
 
 /-- The space `M^η_k(ρ)` of weak forms whose coefficients in the gauge `η` vanish in every
 negative degree. -/
@@ -518,5 +573,44 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
   simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_gaugeHolomorphicForms_iff, hshift]
   refine ⟨fun h ↦ ⟨F.property, fun j n hn ↦ h j _ (by omega)⟩, fun h j n hn ↦ ?_⟩
   simpa using h.2 j (n - 1) (by omega)
+
+/-! ### Weak forms with bounded poles -/
+
+/-- The space `W_N` of weak forms whose principal part `P_η F` has pole order at most `N j` in
+every component `j`: the preimage of `cutoffParts N` under `P_η`. -/
+def boundedWeakForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) : Submodule ℂ (vectorWeakForms k ρ) :=
+  (cutoffParts N).comap (gaugePrincipalMap k ρ η hη)
+
+/-- `W_N` is the preimage of `cutoffParts N` under the principal-part map `P_η`. -/
+theorem boundedWeakForms_def (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) :
+    boundedWeakForms k ρ η hη N = (cutoffParts N).comap (gaugePrincipalMap k ρ η hη) :=
+  (rfl)
+
+/-- The principal part `P_η F` has pole order at most `N j` in every component `j` exactly when
+`F` lies in `W_N`. -/
+theorem gaugePrincipalMap_mem_cutoffParts_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    gaugePrincipalMap k ρ η hη F ∈ cutoffParts N ↔ F ∈ boundedWeakForms k ρ η hη N := by
+  rw [boundedWeakForms_def, Submodule.mem_comap]
+
+/-- A weak form lies in `W_N` exactly when its coefficients in the gauge `η` vanish below `-N j`
+in every component `j`. -/
+@[simp]
+theorem mem_boundedWeakForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    F ∈ boundedWeakForms k ρ η hη N ↔ ∀ j (u : ℤ), u < -(N j : ℤ) → gaugeCoeff η F j u = 0 := by
+  simp only [boundedWeakForms, Submodule.mem_comap, mem_cutoffParts_iff, gaugePrincipalMap_apply]
+  refine ⟨fun h j u hu ↦ ?_, fun h j n hn ↦ h j _ (by omega)⟩
+  have hu' : -((-u).toNat : ℤ) = u := by omega
+  rw [← hu']
+  exact h j (-u).toNat (by omega)
+
+/-- The kernel `M^(η + 1)` of `P_η` lies in every `W_N`. -/
+theorem ker_gaugePrincipalMap_le_boundedWeakForms {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {η : ι → ℂ} (hη : IsExponent ρ η) (N : ι → ℕ) :
+    LinearMap.ker (gaugePrincipalMap k ρ η hη) ≤ boundedWeakForms k ρ η hη N :=
+  LinearMap.ker_le_comap _
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms

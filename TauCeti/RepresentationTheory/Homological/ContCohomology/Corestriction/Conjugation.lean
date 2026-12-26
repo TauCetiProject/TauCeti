@@ -114,7 +114,7 @@ include hκ hf in
 `(g)_*` is the coefficient map of the conjugation `Coind_U^G M → Coind_V^G M` followed by Shapiro's
 map for `V`. Both are compatible-pair maps from `Hⁿ(G, Coind_U^G M)` to `Hⁿ(V, M)`; they differ by
 the pair of the inner automorphism `x ↦ g⁻¹ x g` of `G` and the action of `g`, which induces the
-identity (`exists_map_eq_id_conj_smul`, the step that uses local compactness of `G`). -/
+identity (`resMap_eq_of_conj`, the step that uses local compactness of `G`). -/
 theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
     shapiroMap U M n ≫ _root_.ContinuousCohomology.resMap κ f n =
       (continuousCohomologyFunctor _ _ n).map (ofDiscreteModuleMap
@@ -125,21 +125,6 @@ theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
         shapiroMap V M n := by
   have hVU := V.le_map_conj_of_forall_coe_eq U g κ hκ
   let X := ofDiscreteModule ℤ G (DiscreteCoind G U M)
-  obtain ⟨c, B, hc, hBΦ, hB⟩ := exists_map_eq_id_conj_smul (DiscreteCoind G U M) g n
-  -- Both sides are the compatible pair of `v ↦ g⁻¹ v g` and `Φ ↦ g • Φ 1`; on the left this needs
-  -- the inner pair, which induces the identity.
-  let F : DiscreteCoind G U M →ₗ[ℤ] M :=
-    ((DistribSMul.toAddMonoidHom M g).comp (DiscreteCoind.eval G U M)).toIntLinearMap
-  have hF (v : V) (Φ : DiscreteCoind G U M) :
-      F ((ContinuousMonoidHom.subgroupSubtype U).comp κ v • Φ) = v • F Φ := by
-    simp only [F, AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.coe_comp, Function.comp_apply,
-      DiscreteCoind.eval_apply, DistribSMul.toAddMonoidHom_apply, DiscreteCoind.coe_smul, one_mul,
-      ContinuousMonoidHom.comp_toFun, ContinuousMonoidHom.subgroupSubtype_apply,
-      DiscreteCoind.apply_coe, Subgroup.smul_def]
-    rw [hκ, smul_smul, smul_smul]
-    congr 1
-    group
-  have hFΦ (Φ : DiscreteCoind G U M) : F Φ = g • Φ 1 := by simp [F]
   let Ψ := ofDiscreteModuleMap (DiscreteCoind.conj U V M g hVU).toAddMonoidHom.toIntLinearMap
     fun h Φ => _root_.map_smul (DiscreteCoind.conj U V M g hVU) h Φ
   let evV := ofDiscreteModulePair (ContinuousMonoidHom.subgroupSubtype V : V →* G)
@@ -151,33 +136,23 @@ theorem shapiroMap_comp_map_of_conj [LocallyCompactSpace G] (n : ℕ) :
     rw [← map_comp_coeffMap _ _ evV Ψ (𝟙 _) (Category.comp_id _).symm,
       CategoryTheory.Functor.map_id]
     exact Category.comp_id _
-  -- Write both sides as single compatible-pair maps, inserting the inner pair on the left.
-  symm
-  rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.resMap_comp (X := X), hΨ,
-    ← Category.id_comp (_root_.ContinuousCohomology.resMap _ _ n), ← hB,
-    ← _root_.ContinuousCohomology.resMap_comp (X := X) c]
-  refine map_congr (ContinuousMonoidHom.ext fun v => by simp [hc, hκ]) ?_ n
+  -- Write both sides as single compatible-pair maps; the two pairs are conjugate by `g`.
+  rw [shapiroMap_def, shapiroMap_def, ← _root_.ContinuousCohomology.resMap_comp (X := X), hΨ]
+  refine resMap_eq_of_conj _ _ g _ _ (fun v ↦ by simp [hκ]) (fun (Φ : DiscreteCoind G U M) ↦ ?_) n
   -- Both coefficient maps send `Φ` to `g • Φ 1`.
-  refine HEq.trans (ofDiscreteModulePair_heq_of_hom_apply
-    (MonoidHom.ext fun v => by simp [hc, hκ]) F (fun v Φ => hF v Φ) _ ?_).symm
-    (heq_of_eq (ofDiscreteModulePair_eq_of_hom_apply _ F (fun v Φ => hF v Φ) _ ?_))
-  · intro Φ
-    let BV := (TopRep.resFunctor (ContinuousMonoidHom.subgroupSubtype V : V →* G)).map B
-    let ΨV := (TopRep.resFunctor (ContinuousMonoidHom.subgroupSubtype V : V →* G)).map Ψ
-    refine (TopRep.comp_apply BV (ΨV ≫ evV) Φ).trans ((TopRep.comp_apply ΨV evV _).trans ?_)
-    have h₂ : ΨV.hom (g • Φ) = DiscreteCoind.conj U V M g hVU (g • Φ) :=
-      ofDiscreteModuleMap_hom_apply (G := G) _
-        (fun h Φ => _root_.map_smul (DiscreteCoind.conj U V M g hVU) h Φ) (g • Φ)
-    refine (congrArg evV.hom ((congrArg ΨV.hom (hBΦ Φ)).trans h₂)).trans ?_
-    refine (ofDiscreteModulePair_hom_apply (ContinuousMonoidHom.subgroupSubtype V : V →* G)
+  let ΨV := (TopRep.resFunctor (ContinuousMonoidHom.subgroupSubtype V : V →* G)).map Ψ
+  have hΨV : ΨV.hom (g • Φ) = DiscreteCoind.conj U V M g hVU (g • Φ) :=
+    ofDiscreteModuleMap_hom_apply (G := G) _
+      (fun h Φ => _root_.map_smul (DiscreteCoind.conj U V M g hVU) h Φ) (g • Φ)
+  have hr := (TopRep.comp_apply ΨV evV (g • Φ)).trans <| (congrArg evV.hom hΨV).trans <|
+    (ofDiscreteModulePair_hom_apply (ContinuousMonoidHom.subgroupSubtype V : V →* G)
       (DiscreteCoind.eval G V M).toIntLinearMap
       (fun v Φ => eval_subgroupSubtype_smul G V M v Φ) _).trans
-      ((DiscreteCoind.eval_apply (A := M) _).trans ?_)
-    rw [hFΦ, DiscreteCoind.conj_apply, DiscreteCoind.coe_smul, mul_one, inv_mul_cancel]
-  · intro Φ
-    refine (TopRep.comp_apply _ _ _).trans ((hf _).trans ?_)
-    exact (congrArg (fun m : M => g • m) ((ofDiscreteModulePair_hom_apply _ _ _ Φ).trans
-      (DiscreteCoind.eval_apply Φ))).trans (hFΦ Φ).symm
+      (DiscreteCoind.eval_apply (A := M) _)
+  refine (TopRep.comp_apply _ _ _).trans ((hf _).trans (Eq.trans ?_ hr.symm))
+  rw [DiscreteCoind.conj_apply, DiscreteCoind.coe_smul, mul_one, inv_mul_cancel]
+  exact congrArg (fun m : M => g • m) ((ofDiscreteModulePair_hom_apply _ _ _ Φ).trans
+    (DiscreteCoind.eval_apply Φ))
 
 include hκ hf in
 /-- **Corestriction is invariant under conjugation**, in every degree: for `g : G`, an open

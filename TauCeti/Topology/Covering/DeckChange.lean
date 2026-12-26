@@ -13,7 +13,9 @@ public import TauCeti.Topology.IsLocalHomeomorph.Basic
 # Deck transformations between local sections of a quotient covering
 
 The local sections through two points of the total space differ on their common domain by a
-locally constant deck transformation. These transformations compose on triple overlaps.
+locally constant deck transformation. These transformations compose on triple overlaps. The deck
+transformation from a fixed local section to a moving point of the total space is equivariant and
+locally constant in that point.
 -/
 
 public section
@@ -195,6 +197,35 @@ theorem deckChange_localInverseAt_left
     (he : x ∈ (hp.isLocalHomeomorph.localInverseAt e).source) :
     hp.deckChange (hp.isLocalHomeomorph.localInverseAt e x) e' x = hp.deckChange e e' x := by
   rw [hp.deckChange_symm, hp.deckChange_localInverseAt_right he, ← hp.deckChange_symm]
+
+/-- The deck transformation from a fixed local section to a moving point is equivariant in that
+point. -/
+theorem deckChange_smul_right {y : E}
+    (h : p y ∈ (hp.isLocalHomeomorph.localInverseAt e).source) (g : G) :
+    hp.deckChange e (g • y) (p y) = g * hp.deckChange e y (p y) := by
+  have h' : p y ∈ (hp.isLocalHomeomorph.localInverseAt (g • y)).source := by
+    simpa only [hp.map_smul] using
+      hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := g • y)
+  rw [← hp.deckChange_mul_deckChange
+    ⟨⟨h, hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := y)⟩, h'⟩,
+    hp.deckChange_self_smul]
+
+/-- The deck transformation from a fixed local section to a moving point is locally constant in
+that point. -/
+theorem eventually_deckChange_apply_eq {y : E}
+    (h : p y ∈ (hp.isLocalHomeomorph.localInverseAt e).source) :
+    ∀ᶠ y' in 𝓝 y, hp.deckChange e y' (p y') = hp.deckChange e y (p y) := by
+  have hy := hp.isLocalHomeomorph.apply_self_mem_localInverseAt_source (x := y)
+  -- Near `y`, the point `y'` is the value at `p y'` of the local inverse through `y`.
+  filter_upwards [hp.isLocalHomeomorph.localInverseAt_comp_eventuallyEq (e := y) continuousAt_id
+      hp.isLocalHomeomorph.self_mem_localInverseAt_target (Eventually.of_forall fun _ ↦ rfl),
+    hp.continuous.continuousAt.eventually (hp.eventually_deckChange_eq ⟨h, hy⟩),
+    hp.continuous.continuousAt.preimage_mem_nhds
+      ((hp.isLocalHomeomorph.localInverseAt y).open_source.mem_nhds hy)] with y' h₁ h₂ h₃
+  simp only [Function.comp_apply, id_eq] at h₁
+  have h := hp.deckChange_localInverseAt_right (e := e) h₃
+  rw [h₁] at h
+  exact h.trans h₂
 
 end DeckChange
 

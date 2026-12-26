@@ -97,10 +97,13 @@ The descent composition `ofDescentSet n (descentSet w)` of a word `w : Fin n →
 order is `c` exactly when `w` strictly descends from a position to the next exactly when they lie
 in different blocks of `c` (`Composition.ofDescentSet_descentSet_eq_iff`). A composition `β`
 refines it exactly when `w` weakly increases between adjacent positions in the same block of `β`
-(`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), and `w` then weakly increases
-within each block of `β` (`Composition.apply_le_apply_of_index_eq`). Every composition of `n` is the
-descent composition of a permutation of `Fin n`
-(`Composition.exists_perm_ofDescentSet_descentSet_eq`).
+(`Composition.boundaries_ofDescentSet_descentSet_subset_iff`), that is, when the descents of `w`,
+counted from `1`, are among the boundaries of `β` other than `0` and `n`
+(`Composition.descentSubset_subset_erase_boundaries_iff`), and `w` then weakly increases within each
+block of `β` (`Composition.apply_le_apply_of_index_eq`). Every composition of `n` is the descent
+composition of a permutation of `Fin n` (`Composition.exists_perm_ofDescentSet_descentSet_eq`).
+Every subset of `{1, …, n - 1}` is the set of boundaries other than `0` and `n` of a composition
+(`Composition.exists_erase_boundaries_eq`).
 
 ## The composition of an exponent vector
 
@@ -144,6 +147,11 @@ public section
 namespace Composition
 
 variable {n : ℕ}
+
+/-- The only composition of `0` is the empty one. -/
+instance instUniqueZero : Unique (Composition 0) where
+  default := ones 0
+  uniq c := Composition.ext (by rw [c.blocks_eq_nil.mpr rfl, (ones 0).blocks_eq_nil.mpr rfl])
 
 /-- A block `k` of a composition of `n` and the number of blocks satisfy `k + c.length ≤ n + 1`,
 since each of the other blocks is at least `1`. In particular a composition with at least two
@@ -723,6 +731,23 @@ theorem nearAppend_append_single_blocks (α : Composition m) (β : Composition n
   ext x
   simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_image (f := (_ + ·)),
     Finset.mem_insert, Finset.mem_singleton]
+  grind
+
+/-- For `m ≠ 0`, the boundaries of `α.append (single b hb)` other than `0` and `m + b` are `m` and
+the boundaries of `α` other than `0` and `m`. -/
+theorem erase_boundaries_append_single (α : Composition m) {b : ℕ} (hb : 0 < b) (hm : m ≠ 0) :
+    (((α.append (single b hb)).boundaries.map Fin.valEmbedding).erase 0).erase (m + b) =
+      insert m (((α.boundaries.map Fin.valEmbedding).erase 0).erase m) := by
+  have hα : ∀ x ∈ α.boundaries.image Fin.val, x ≤ m := fun x hx => by
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hx
+    exact Nat.lt_succ_iff.1 i.isLt
+  have hm' : m ∈ α.boundaries.image Fin.val :=
+    Finset.mem_image.2 ⟨Fin.last m, α.last_mem_boundaries, rfl⟩
+  simp only [Finset.map_eq_image, Fin.valEmbedding_apply, image_val_boundaries_append,
+    boundaries_single, Finset.image_insert, Finset.image_singleton, Fin.val_zero, Fin.val_last,
+    Nat.add_zero]
+  ext x
+  simp only [Finset.mem_erase, Finset.mem_union, Finset.mem_insert, Finset.mem_singleton]
   grind
 
 /-! ### Coarsenings of concatenations
@@ -1368,6 +1393,59 @@ theorem boundaries_ofDescentSet_descentSet_subset_iff {β : Composition n} {w : 
     ← β.index_lt_index_iff_castSucc_mem_boundaries hik,
     (β.index_mono (Fin.le_def.mpr (by omega))).lt_iff_ne, ← not_lt]
   exact imp_not_comm
+
+/-- The boundaries of `ofDescentSet n D` other than `0` and `n` are the positions of `D`, counted
+from `1`, that lie in `{1, …, n - 1}`. -/
+theorem erase_boundaries_ofDescentSet (n : ℕ) (D : Finset ℕ) :
+    (((ofDescentSet n D).boundaries.map Fin.valEmbedding).erase 0).erase n =
+      {s ∈ Finset.Icc 1 (n - 1) | s - 1 ∈ D} := by
+  ext s
+  simp only [Finset.mem_erase, Finset.mem_map, Fin.valEmbedding_apply, Finset.mem_filter,
+    Finset.mem_Icc]
+  constructor
+  · rintro ⟨hn, h0, j, hj, rfl⟩
+    have hjn : (j : ℕ) < n := by omega
+    exact ⟨by omega, (castSucc_mem_boundaries_ofDescentSet (i := ⟨j - 1, by omega⟩)
+      (k := ⟨j, hjn⟩) (by simp; omega)).1 hj⟩
+  · rintro ⟨hs, hD⟩
+    exact ⟨by omega, by omega, _, (castSucc_mem_boundaries_ofDescentSet (i := ⟨s - 1, by omega⟩)
+      (k := ⟨s, by omega⟩) (by simp; omega)).2 hD, rfl⟩
+
+/-- Every subset of `{1, …, n - 1}` is the set of boundaries other than `0` and `n` of a composition
+of `n`. -/
+theorem exists_erase_boundaries_eq {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 (n - 1)) :
+    ∃ c : Composition n, ((c.boundaries.map Fin.valEmbedding).erase 0).erase n = S :=
+  ⟨ofDescentSet n (S.image (· - 1)), by rw [erase_boundaries_ofDescentSet]; grind⟩
+
+/-- The boundaries of the descent composition of a word, other than `0` and `n`, are the descents of
+the word, counted from `1`. -/
+theorem erase_boundaries_ofDescentSet_descentSet {L : Type*} [LT L] [DecidableLT L]
+    (w : Fin n → L) :
+    (((ofDescentSet n (TauCeti.descentSet w)).boundaries.map Fin.valEmbedding).erase 0).erase n =
+      TauCeti.descentSubset w := by
+  rw [erase_boundaries_ofDescentSet]
+  ext s
+  have := TauCeti.descentSubset_subset_Icc w
+  grind [TauCeti.mem_descentSubset]
+
+/-- The descents of a word, counted from `1`, are among the boundaries of a composition `c` other
+than `0` and `n` exactly when `c` refines the descent composition of the word. -/
+theorem descentSubset_subset_erase_boundaries_iff {L : Type*} [LT L] [DecidableLT L]
+    (c : Composition n) {w : Fin n → L} :
+    TauCeti.descentSubset w ⊆ ((c.boundaries.map Fin.valEmbedding).erase 0).erase n ↔
+      (ofDescentSet n (TauCeti.descentSet w)).boundaries ⊆ c.boundaries := by
+  have hmem (s : ℕ) : s ∈ ((c.boundaries.map Fin.valEmbedding).erase 0).erase n ↔
+      s ≠ n ∧ s ≠ 0 ∧ ∃ j ∈ c.boundaries, (j : ℕ) = s := by
+    simp only [Finset.mem_erase, Finset.mem_map, Fin.valEmbedding_apply]
+  rw [boundaries_subset_boundaries_iff]
+  refine ⟨fun h i k hik hk ↦ ?_, fun h s hs ↦ ?_⟩
+  · rw [castSucc_mem_boundaries_ofDescentSet hik, ← TauCeti.add_one_mem_descentSubset, ← hik] at hk
+    obtain ⟨-, -, j, hj, hjk⟩ := (hmem k).1 (h hk)
+    rwa [← Fin.ext (a := j) (b := k.castSucc) hjk]
+  · obtain ⟨i, hi, rfl⟩ := TauCeti.mem_descentSubset.1 hs
+    have hin := TauCeti.lt_of_mem_descentSet hi
+    exact (hmem _).2 ⟨hin.ne, i.succ_ne_zero, _, h ⟨i, by omega⟩ ⟨i + 1, hin⟩ rfl
+      ((castSucc_mem_boundaries_ofDescentSet (i := ⟨i, by omega⟩) rfl).2 hi), rfl⟩
 
 /-- A word weakly increases within each block of a composition `β` refining its descent
 composition, in particular within each block of its descent composition. -/

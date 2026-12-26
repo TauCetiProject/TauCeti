@@ -5,16 +5,15 @@ Authors: Jin-Cheng Guu
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Null
-public import Mathlib.MeasureTheory.Measure.WithDensityFinite
+public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.MaximalVector
 
 /-!
 # Finite control measures for projection-valued measures
 
 A countable family with dense linear span detects the zero projections of a
-normalized PVM through its diagonal measures. The sum of those measures is
-s-finite; Mathlib's finite equivalent measure then has exactly the PVM's
-almost-everywhere filter, including predicates with nonmeasurable failure sets.
+normalized PVM through its diagonal measures. The diagonal measure of a maximal spectral
+vector is a finite measure with exactly the PVM's almost-everywhere filter, including
+predicates with nonmeasurable failure sets.
 A separable Hilbert space supplies such a family without a nontriviality assumption.
 
 ## References
@@ -38,10 +37,8 @@ theorem exists_isFiniteMeasure_ae_eq_of_dense_span [Countable J] (P : ProjValMea
     (u : J → H) (htotal : (Submodule.span ℂ (Set.range u)).topologicalClosure = ⊤) :
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
       MeasureTheory.ae ν = P.ae := by
-  let ρ : Measure X := Measure.sum (fun j => P.diag (u j))
-  refine ⟨ρ.toFinite, inferInstance, ?_⟩
-  rw [MeasureTheory.ae_toFinite]
-  exact P.ae_diag_sum_eq_ae_of_dense_span u htotal
+  obtain ⟨ψ, hψ⟩ := P.exists_isMaximalSpectralVector_of_dense_span u htotal
+  exact ⟨P.diag ψ, inferInstance, (P.isMaximalSpectralVector_iff_ae_diag_eq_ae ψ).1 hψ⟩
 
 /-- Every PVM on a separable Hilbert space has a finite measure with exactly
 its null sets and almost-everywhere filter; the zero Hilbert space is included. -/
@@ -49,11 +46,7 @@ theorem exists_isFiniteMeasure_ae_eq [TopologicalSpace.SeparableSpace H]
     (P : ProjValMeasure X H) :
     ∃ ν : Measure X, IsFiniteMeasure ν ∧
       MeasureTheory.ae ν = P.ae := by
-  let u : ℕ → H := TopologicalSpace.denseSeq H
-  have hdense : Dense (Set.range u) := TopologicalSpace.denseRange_denseSeq H
-  have hspan : Dense (Submodule.span ℂ (Set.range u) : Set H) :=
-    hdense.mono Submodule.subset_span
-  exact P.exists_isFiniteMeasure_ae_eq_of_dense_span u
-    (Submodule.dense_iff_topologicalClosure_eq_top.mp hspan)
+  obtain ⟨ψ, hψ⟩ := P.exists_isMaximalSpectralVector
+  exact ⟨P.diag ψ, inferInstance, (P.isMaximalSpectralVector_iff_ae_diag_eq_ae ψ).1 hψ⟩
 
 end TauCeti.ProjValMeasure

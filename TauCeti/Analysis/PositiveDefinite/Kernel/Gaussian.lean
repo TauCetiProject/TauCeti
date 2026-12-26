@@ -80,7 +80,8 @@ kernel `(c² + ‖x - y‖²) ^ |β|`, which is `imqKernel c β` for `β < 0`; a
   kernels are symmetric.
 * `TauCeti.gaussianKernel_lt_one`: for `σ ≠ 0` the Gaussian kernel is less than `1` off the
   diagonal; `TauCeti.gaussianKernel_neg` and `TauCeti.gaussianKernel_zero`: it depends on `σ`
-  only through `σ²`, and is the constant kernel `1` at `σ = 0`.
+  only through `σ²`, and is the constant kernel `1` at `σ = 0`;
+  `TauCeti.gaussianKernel_eq_one_iff`: it takes the value `1` only on the diagonal or for `σ = 0`.
 * `TauCeti.gaussianKernel_pos`, `TauCeti.gaussianKernel_le_one`, `TauCeti.laplaceKernel_pos`,
   `TauCeti.laplaceKernel_le_one`, `TauCeti.imqKernel_pos`: bounds on the values.
 * `TauCeti.continuous_gaussianKernel`, `TauCeti.continuous_laplaceKernel`,
@@ -158,6 +159,13 @@ by `0` is `0`. -/
 theorem gaussianKernel_zero : gaussianKernel (d := d) 0 = fun _ _ ↦ 1 := by
   ext x y
   simp [gaussianKernel_def]
+
+/-- The Gaussian kernel takes the value `1` exactly on the diagonal, or everywhere when
+`σ = 0`. -/
+@[simp]
+theorem gaussianKernel_eq_one_iff {σ : ℝ} {x y : EuclideanSpace ℝ (Fin d)} :
+    gaussianKernel σ x y = 1 ↔ σ = 0 ∨ x = y := by
+  simp [gaussianKernel_eq_exp_neg_mul, sub_eq_zero]
 
 /-- The Gaussian kernel is jointly continuous. -/
 theorem continuous_gaussianKernel (σ : ℝ) :

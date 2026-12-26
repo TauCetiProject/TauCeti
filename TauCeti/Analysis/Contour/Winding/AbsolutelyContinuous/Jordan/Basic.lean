@@ -266,7 +266,7 @@ private theorem winding_dichotomy_of_points
 normal ray enters `filledHull C \ C` with winding number `1` on all of `filledHull C \ C` and the
 right normal ray enters `(filledHull C)ᶜ`, or the reverse holds with winding number `-1`. -/
 private theorem simple_closed_normal_dichotomy
-    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ} (hab : a < b)
+    {γ : ℝ → ℂ} {a b t₀ : ℝ} {v : ℂ}
     (hγ : AbsolutelyContinuousOnInterval γ a b) (hclosed : γ a = γ b)
     (hinj : InjOn γ (Ico a b)) (ht₀ : t₀ ∈ Ioo a b) (hd : HasDerivAt γ v t₀) (hv : v ≠ 0) :
     ((∀ z ∈ filledHull (γ '' uIcc a b) \ (γ '' uIcc a b), windingNumber γ a b z = 1) ∧
@@ -278,9 +278,10 @@ private theorem simple_closed_normal_dichotomy
       ∀ᶠ h : ℝ in 𝓝[>] 0,
         γ t₀ - h • (I * v) ∈ filledHull (γ '' uIcc a b) \ (γ '' uIcc a b) ∧
           γ t₀ + h • (I * v) ∉ filledHull (γ '' uIcc a b)) := by
+  have hab : a < b := ht₀.1.trans ht₀.2
   set C := γ '' uIcc a b
   have hC : TauCeti.IsJordanCurve C := hγ.isJordanCurve_image_uIcc hab hclosed hinj
-  have hjump := hγ.eventually_windingNumber_add_I_mul_eq_add_one hab hclosed hinj ht₀ hd hv
+  have hjump := hγ.eventually_windingNumber_add_I_mul_eq_add_one hclosed hinj ht₀ hd hv
   have hpointwise := fun {h : ℝ} (hh : γ t₀ + h • (I * v) ∉ γ '' uIcc a b ∧
       γ t₀ - h • (I * v) ∉ γ '' uIcc a b ∧
       windingNumber γ a b (γ t₀ + h • (I * v)) =
@@ -396,7 +397,7 @@ theorem jordanSign_eq_one_or_neg_one
         (hinj ⟨le_rfl, hab⟩ ⟨by linarith, by linarith⟩ heq)⟩
   obtain ⟨t₀, ht₀, v, hv, hd⟩ := hγ.exists_mem_Ioo_hasDerivAt_ne_zero hnonconst
   have hC := hγ.isJordanCurve_image_uIcc hab hclosed hinj
-  rcases simple_closed_normal_dichotomy hab hγ hclosed hinj ht₀ hd hv with
+  rcases simple_closed_normal_dichotomy hγ hclosed hinj ht₀ hd hv with
     ⟨hall1, -⟩ | ⟨halln1, -⟩
   · exact Or.inl (jordanSign_of_windingNumber_eq_one hC.nonempty_filledHull_sdiff hall1)
   · exact Or.inr (jordanSign_of_windingNumber_eq_neg_one hC.nonempty_filledHull_sdiff halln1)
@@ -446,7 +447,7 @@ theorem eventually_mem_filledHull_sdiff_and_notMem_of_hasDerivAt
       γ t₀ - h • ((jordanSign γ a b : ℝ) • (I * v)) ∉ filledHull (γ '' uIcc a b) := by
   have hab : a < b := ht₀.1.trans ht₀.2
   have hC := hγ.isJordanCurve_image_uIcc hab hclosed hinj
-  rcases simple_closed_normal_dichotomy hab hγ hclosed hinj ht₀ hd hv with
+  rcases simple_closed_normal_dichotomy hγ hclosed hinj ht₀ hd hv with
     ⟨hall1, hev⟩ | ⟨halln1, hev⟩
   · rw [jordanSign_of_windingNumber_eq_one hC.nonempty_filledHull_sdiff hall1]
     simpa using hev

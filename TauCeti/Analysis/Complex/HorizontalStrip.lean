@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Periodic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Basic
 import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.ReProdIm
 import TauCeti.Topology.Frontier
 
 /-!
@@ -31,7 +33,10 @@ right of `R` with the complement of the closed strip.
 If, as `s → ±∞`, the maps `t ↦ u (s + i t)` on the strip `ℝ × [0, 1]` converge jointly in `s` and
 `t ∈ [0, 1]` to limits lying in an open set `U`, as the ends of finite-energy Floer strips converge
 to chords, then `u` maps the ends `|ℜ z| ≥ T` into `U` for some `T`
-(`TauCeti.exists_forall_mem_of_tendsto_strip_ends`), by compactness of `[0, 1]`.
+(`TauCeti.exists_forall_mem_of_tendsto_strip_ends`), by compactness of `[0, 1]`. For a map `u`
+periodic under `z ↦ z + i`, a cylinder, whose ends converge in this way to loops in a set `V`, this
+says that `u z` tends to `V` as `|ℜ z| → ∞`
+(`Function.Periodic.tendsto_nhdsSet_of_tendsto_strip_ends`).
 -/
 
 public section
@@ -95,6 +100,28 @@ theorem exists_forall_mem_of_tendsto_strip_ends {X : Type*} [TopologicalSpace X]
   rcases le_abs'.1 hz with h | h
   · exact ha z.re (by linarith [le_max_left (-a) b]) z.im ⟨hz₀, hz₁⟩
   · exact hb z.re ((le_max_right _ _).trans h) z.im ⟨hz₀, hz₁⟩
+
+/-- **The ends of a cylinder converging to loops in a set.** Let `u` be a map from the plane to a
+topological space, periodic under `z ↦ z + i`, and suppose that as `s → -∞` and as `s → +∞` the
+loops `t ↦ u (s + i t)` converge to `x` and to `y`, jointly in `s` and `t ∈ [0, 1]`. If the loops
+`x` and `y` lie in `V`, then `u z` tends to `V` as `|ℜ z| → ∞`: every neighbourhood of `V` contains
+the image of the two ends `|ℜ z| ≥ T` for some `T`. -/
+theorem _root_.Function.Periodic.tendsto_nhdsSet_of_tendsto_strip_ends {X : Type*}
+    [TopologicalSpace X] {u : ℂ → X} (hper : Function.Periodic u I) {x y : ℝ → X} {V : Set X}
+    (hx : ∀ t ∈ Icc (0 : ℝ) 1, x t ∈ V) (hy : ∀ t ∈ Icc (0 : ℝ) 1, y t ∈ V)
+    (hux : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun p : ℝ × ℝ ↦ u (p.1 + p.2 * I)) (atBot ×ˢ 𝓝[Icc 0 1] t) (𝓝 (x t)))
+    (huy : ∀ t ∈ Icc (0 : ℝ) 1,
+      Tendsto (fun p : ℝ × ℝ ↦ u (p.1 + p.2 * I)) (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 (y t))) :
+    Tendsto u (comap (fun z : ℂ ↦ |z.re|) atTop) (𝓝ˢ V) := by
+  intro s hs
+  obtain ⟨U, hU, hVU, hUs⟩ := mem_nhdsSet_iff_exists.1 hs
+  obtain ⟨T, hT⟩ := exists_forall_mem_of_tendsto_strip_ends hU (fun t ht ↦ hVU (hx t ht))
+    (fun t ht ↦ hVU (hy t ht)) hux huy
+  refine mem_comap.2 ⟨Ici T, Ici_mem_atTop T, fun z hz ↦ hUs ?_⟩
+  -- By periodicity, `u` takes the value `u z` at a point of the strip with the same real part.
+  obtain ⟨w, hre, him, hw⟩ := hper.exists_re_eq_and_im_mem_Ico_and_apply_eq z
+  exact hw ▸ hT w (hre ▸ hz) him.1 him.2.le
 
 end StripEnds
 
