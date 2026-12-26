@@ -464,6 +464,9 @@ lemma reducedSingularHomologyFunctorIso_inv_app_reducedSingularHomologyι (n : �
     (X : TopCat.{w}) :
     (reducedSingularHomologyFunctorIso R n).inv.app X ≫ (reducedSingularHomologyι R n).app X =
       (TopCat.toSSet.obj X).augmentedHomologyι R n :=
+  -- A term, because the targets of the two sides, the singular homology of `X` and the homology of
+  -- `TopCat.toSSet.obj X`, are equal only by definition
+  -- (`TauCeti.singularHomologyFunctor_obj_obj_eq_toSSet_homology`).
   (Iso.inv_comp_eq ((reducedSingularHomologyFunctorIso R n).app X)).2
     (reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι R n X).symm
 
@@ -825,6 +828,10 @@ lemma reducedSingularHomologyFunctorIso_hom_app_coefficient_naturality (φ : R �
     Category.assoc, reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι,
     SSet.augmentedHomologyι_coefficient_naturality,
     reducedSingularHomologyFunctorIso_hom_app_augmentedHomologyι_assoc]
+  -- The rest is a term, because the singular homology of `X` is the homology of
+  -- `TopCat.toSSet.obj X` only by definition
+  -- (`TauCeti.singularHomologyFunctor_obj_obj_eq_toSSet_homology`), so that `rw` does not see that
+  -- the two composites match.
   exact (reducedSingularHomologyCoefficientMap_app_comp_ι φ n X).trans
     (congrArg _ (singularHomologyFunctor_map_app φ n X))
 

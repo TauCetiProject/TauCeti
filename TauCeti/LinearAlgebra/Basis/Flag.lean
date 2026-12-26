@@ -56,8 +56,8 @@ construct the Schubert cells or their closures as schemes.
   indexed by `Fin j`.
 * `Module.Basis.flag_eq_of_span_singleton_eq`: the flag depends only on the lines spanned by the
   basis vectors.
-* `Module.Basis.flag_reindex_eq`: `F_k` is unchanged by a permutation of the basis that preserves
-  the first `k` indices.
+* `Module.Basis.flag_reindex_eq_flag_of_lt_iff`: `F_k` is unchanged by a permutation of
+  the basis that preserves the first `k` indices.
 * `Module.Basis.flag_reindex_eq_flag_iff`: a nontrivial permutation of the basis changes the flag.
 * `Module.Basis.flag_mapₛₗ`: the flag of the image of a basis under a semilinear equivalence.
 * `Module.Basis.properFlag`: the chain of proper nonzero submodules of the flag of a basis.
@@ -321,8 +321,9 @@ theorem flag_eq_of_span_singleton_eq {b b' : Basis (Fin n) R M} (h : ∀ i, R �
 
 /-- Reindexing a basis along a permutation that preserves the first `k` indices does not change the
 span of the first `k` basis vectors. -/
-theorem flag_reindex_eq (b : Basis (Fin n) R M) {k : Fin (n + 1)} {e : Equiv.Perm (Fin n)}
-    (he : ∀ i, (e i).castSucc < k ↔ i.castSucc < k) : (b.reindex e).flag k = b.flag k := by
+theorem flag_reindex_eq_flag_of_lt_iff (b : Basis (Fin n) R M) {k : Fin (n + 1)}
+    {e : Equiv.Perm (Fin n)} (he : ∀ i, (e i).castSucc < k ↔ i.castSucc < k) :
+    (b.reindex e).flag k = b.flag k := by
   rw [b.flag_reindex e k]
   simp only [he, flag]
 
@@ -368,7 +369,7 @@ lemma properFlag_reindex_swap [Nontrivial R] (b : Basis (Fin (n + 1)) R M) {i j 
     (h : j ≠ i) :
     (b.reindex (Equiv.swap i.castSucc i.succ)).properFlag j = b.properFlag j := by
   ext1
-  refine b.flag_reindex_eq fun l ↦ ?_
+  refine b.flag_reindex_eq_flag_of_lt_iff fun l ↦ ?_
   grind
 
 /-- The chain of proper submodules of a basis determines its flag. -/
