@@ -10,8 +10,11 @@ public import TauCeti.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.Analytification
 public import TauCeti.Analysis.Normed.Unbundled.MulRingSeminorm.FractionField
+import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated.AffineOverlap
+import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.BaseAlgebra
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # The Berkovich analytification of a scheme over a seminormed ring
@@ -45,10 +48,7 @@ open charts of it:
   embedding of `TauCeti.AffineAnalytification k A` into `(X / k)^an`, so `(X / k)^an` is covered by
   the open affine charts attached to an affine open cover of `X`
   (`TauCeti.SchemeAnalytification.isOpenEmbedding_affineChart`,
-  `TauCeti.SchemeAnalytification.range_affineChart`). Every affine open of `X` is the image of
-  such a chart (`TauCeti.SchemeAnalytification.exists_affineChart_range_eq`), with `A` of finite
-  type over `k` when `X` is locally of finite type over `Spec k`
-  (`TauCeti.SchemeAnalytification.exists_affineChart_range_eq_of_locallyOfFiniteType`).
+  `TauCeti.SchemeAnalytification.range_affineChart`).
 * `TauCeti.SchemeAnalytification.toSpectrum`, `TauCeti.SchemeAnalytification.continuous_point`: the
   continuous structure maps `(X / k)^an → M(k)` and `(X / k)^an → X`.
 
@@ -605,42 +605,17 @@ theorem range_affineChart : range (affineChart ι hι) = {y | y.point ∈ range 
 
 end Chart
 
-/-- The chart `Spec Γ(X, U) → X` of an affine open `U`, over `Spec k` for the algebra structure on
-`Γ(X, U)` coming from the structure morphism, together with finiteness of `Γ(X, U)` over `k` when
-`X` is locally of finite type over `Spec k`. -/
-private theorem exists_affineChart_range_eq_and {U : X.left.Opens} (hU : IsAffineOpen U) :
-    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra k A) (ι : Spec (CommRingCat.of A) ⟶ X.left)
-      (_ : IsOpenImmersion ι) (_ : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))),
-      range ι = U ∧ (LocallyOfFiniteType X.hom → Algebra.FiniteType k A) := by
-  let φ := Spec.preimage (hU.fromSpec ≫ X.hom)
-  let : Algebra k Γ(X.left, U) := φ.hom.toAlgebra
-  have hι : hU.fromSpec ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k Γ(X.left, U))) := by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-  refine ⟨Γ(X.left, U), inferInstance, this, hU.fromSpec, inferInstance, hι, hU.range_fromSpec,
-    fun _ => ?_⟩
-  have : LocallyOfFiniteType (Spec.map (CommRingCat.ofHom (algebraMap k Γ(X.left, U)))) :=
-    hι ▸ inferInstance
-  exact RingHom.finiteType_algebraMap.mp (HasRingHomProperty.Spec_iff.mp this)
-
-/-- Every affine open subset `U` of `X` is the image of an open immersion `ι : Spec A → X` over
-`Spec k`, so that `TauCeti.SchemeAnalytification.affineChart` identifies
-`TauCeti.AffineAnalytification k A` with the points of `(X / k)^an` over `U`. -/
-theorem exists_affineChart_range_eq {U : X.left.Opens} (hU : IsAffineOpen U) :
-    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra k A) (ι : Spec (CommRingCat.of A) ⟶ X.left)
-      (_ : IsOpenImmersion ι) (_ : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))),
+/-- Every affine open subset `U` of a scheme `Y` over `Spec R` is the image of an open immersion
+`ι : Spec A → Y` over `Spec R`, namely `IsAffineOpen.fromSpec` for the `R`-algebra structure on
+`Γ(Y, U)` coming from the structure morphism. -/
+private theorem _root_.AlgebraicGeometry.IsAffineOpen.exists_isOpenImmersion_range_eq
+    {Y : Scheme.{u}} {U : Y.Opens} (hU : IsAffineOpen U) {R : Type u} [CommRing R]
+    (π : Y ⟶ Spec (CommRingCat.of R)) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (ι : Spec (CommRingCat.of A) ⟶ Y)
+      (_ : IsOpenImmersion ι) (_ : ι ≫ π = Spec.map (CommRingCat.ofHom (algebraMap R A))),
       range ι = U :=
-  let ⟨A, _, _, ι, _, hι, h, _⟩ := exists_affineChart_range_eq_and hU
-  ⟨A, _, _, ι, inferInstance, hι, h⟩
-
-/-- If `X` is locally of finite type over `Spec k`, every affine open subset `U` of `X` is the
-image of an open immersion `ι : Spec A → X` over `Spec k` with `A` of finite type over `k`. -/
-theorem exists_affineChart_range_eq_of_locallyOfFiniteType [LocallyOfFiniteType X.hom]
-    {U : X.left.Opens} (hU : IsAffineOpen U) :
-    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra k A) (_ : Algebra.FiniteType k A)
-      (ι : Spec (CommRingCat.of A) ⟶ X.left) (_ : IsOpenImmersion ι)
-      (_ : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))), range ι = U :=
-  let ⟨A, _, _, ι, _, hι, h, hA⟩ := exists_affineChart_range_eq_and hU
-  ⟨A, _, _, hA inferInstance, ι, inferInstance, hι, h⟩
+  letI := π.sectionsAlgebra U
+  ⟨Γ(Y, U), _, _, hU.fromSpec, inferInstance, π.fromSpec_toSpec hU, hU.range_fromSpec⟩
 
 /-! ### Hausdorffness and local compactness -/
 
@@ -679,10 +654,10 @@ instance instT2Space [IsSeparated X.hom] : T2Space (SchemeAnalytification X) := 
   refine t2_iff_ultrafilter.mpr fun {y z} 𝒰 hy hz => ?_
   obtain ⟨U, hU, hyU, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y.point)
-  obtain ⟨A, _, _, ιA, _, hA, hrA⟩ := exists_affineChart_range_eq hU
+  obtain ⟨A, _, _, ιA, _, hA, hrA⟩ := hU.exists_isOpenImmersion_range_eq X.hom
   obtain ⟨V, hV, hzV, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top z.point)
-  obtain ⟨B, _, _, ιB, _, hB, hrB⟩ := exists_affineChart_range_eq hV
+  obtain ⟨B, _, _, ιB, _, hB, hrB⟩ := hV.exists_isOpenImmersion_range_eq X.hom
   obtain ⟨C, _, _, qA, qB, hq, _, hAB, hrange⟩ :=
     exists_surjective_productMap_of_isSeparated X.hom ιA hA ιB hB
   have hψA : (Spec.map (CommRingCat.ofHom (qA : A →+* C)) ≫ ιA) ≫ X.hom =
@@ -726,24 +701,24 @@ variable [LocallyOfFiniteType X.hom]
 
 /-- Every point of `X` lies in the image of an open immersion `ι : Spec A → X` over `Spec k` with
 `A` of finite type over `k`. -/
-private theorem exists_affineChart_mem_range (x : X.left) :
+private theorem exists_isOpenImmersion_mem_range (x : X.left) :
     ∃ (A : Type u) (_ : CommRing A) (_ : Algebra k A) (_ : Algebra.FiniteType k A)
       (ι : Spec (CommRingCat.of A) ⟶ X.left) (_ : IsOpenImmersion ι)
       (_ : ι ≫ X.hom = Spec.map (CommRingCat.ofHom (algebraMap k A))), x ∈ range ι := by
-  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
-  obtain ⟨A, _, _, _, ι, _, hι, hr⟩ := exists_affineChart_range_eq_of_locallyOfFiniteType hU
-  exact ⟨A, _, _, inferInstance, ι, inferInstance, hι, hr ▸ hxU⟩
+  obtain ⟨A, g, _, y, φ, hφ, rfl, hA⟩ := X.hom.exists_isOpenImmersion_finiteType x
+  let : Algebra k A := φ.hom.toAlgebra
+  exact ⟨A, _, _, RingHom.finiteType_algebraMap.mp hA, g, inferInstance, hφ.symm,
+    mem_range_self y⟩
 
 /-- **The analytification of a scheme locally of finite type over `k` is locally compact.** It is
 covered by the open affine charts of finitely generated `k`-algebras, which are locally compact
 (`TauCeti.AffineAnalytification.instWeaklyLocallyCompactSpace`). -/
 instance instLocallyCompactSpace : LocallyCompactSpace (SchemeAnalytification X) := by
-  refine ⟨fun y N hN => ?_⟩
-  obtain ⟨A, _, _, _, ι, _, hι, hy⟩ := exists_affineChart_mem_range y.point
+  refine TauCeti.locallyCompactSpace_of_forall_exists_mem_nhds fun y => ?_
+  obtain ⟨A, _, _, _, ι, _, hι, hy⟩ := exists_isOpenImmersion_mem_range y.point
   have he := isOpenEmbedding_affineChart ι hι
-  obtain ⟨z, rfl⟩ : y ∈ range (affineChart ι hι) := by rw [range_affineChart]; exact hy
-  obtain ⟨K, hK, hKN, hKc⟩ := local_compact_nhds (he.continuous.continuousAt.preimage_mem_nhds hN)
-  exact ⟨_, he.isOpenMap.image_mem_nhds hK, image_subset_iff.mpr hKN, hKc.image he.continuous⟩
+  exact ⟨range (affineChart ι hι), he.isOpen_range.mem_nhds (by rw [range_affineChart]; exact hy),
+    he.isEmbedding.toHomeomorph.symm.isOpenEmbedding.locallyCompactSpace⟩
 
 /-- The analytification of a quasi-compact scheme locally of finite type over `k`, for instance of
 a scheme of finite type over `k`, is σ-compact: it is covered by finitely many affine charts of
@@ -751,7 +726,7 @@ finitely generated `k`-algebras, which are σ-compact
 (`TauCeti.AffineAnalytification.instSigmaCompactSpace`). -/
 instance instSigmaCompactSpace [CompactSpace X.left] :
     SigmaCompactSpace (SchemeAnalytification X) := by
-  choose A _ _ _ ι _ hι hx using exists_affineChart_mem_range (X := X)
+  choose A _ _ _ ι _ hι hx using exists_isOpenImmersion_mem_range (X := X)
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover (fun x => range (ι x))
     (fun x => (ι x).isOpenEmbedding.isOpen_range) fun x _ => mem_iUnion.mpr ⟨x, hx x⟩
   refine isSigmaCompact_univ_iff.mp ?_
