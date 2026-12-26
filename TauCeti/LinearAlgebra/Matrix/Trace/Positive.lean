@@ -133,7 +133,7 @@ variable {m n D S F : Type*} [Fintype m] [Fintype n] [NonUnitalNonAssocSemiring 
 
 /-- An additive functional `τ` on `D` with `τ (a * star a) > 0` for every nonzero `a` is positive
 on `trace (x * xᴴ)` for every nonzero matrix `x`. -/
-theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedCancelAddMonoid S]
+theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedAddMonoid S]
     (τ : F) (hτ : ∀ a : D, a ≠ 0 → 0 < τ (a * star a)) {x : Matrix m n D} (hx : x ≠ 0) :
     0 < τ (trace (x * xᴴ)) := by
   have hnonneg (a : D) : 0 ≤ τ (a * star a) := by
@@ -144,9 +144,9 @@ theorem map_trace_mul_conjTranspose_self_pos [PartialOrder S] [IsOrderedCancelAd
     by_contra! h
     exact hx (ext h)
   simp only [trace, diag, Matrix.mul_apply, conjTranspose_apply, map_sum]
-  exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _)
-    ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ hnonneg _)
-      ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
+  exact (Finset.sum_pos_iff_of_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnonneg _).2
+    ⟨i, Finset.mem_univ _,
+      (Finset.sum_pos_iff_of_nonneg fun _ _ ↦ hnonneg _).2 ⟨j, Finset.mem_univ _, hτ _ hij⟩⟩
 
 /-- For a cyclic additive functional `τ` on `D`, the value of `τ ∘ trace` at `g * x * xᴴ` is the
 sum over the columns `v` of `x` of the Hermitian form `τ (vᴴ g v)`. -/

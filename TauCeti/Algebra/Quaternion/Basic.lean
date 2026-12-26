@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Quaternion
 public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import TauCeti.Algebra.Ring.Invertible
 import Mathlib.LinearAlgebra.Dimension.Finite
+import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -24,10 +26,11 @@ Mathlib's `Mathlib.Algebra.Quaternion`.
   quaternion conjugation, so for example `ℍ` is a real star module.
 * `QuaternionAlgebra.instInvertibleTwo`: `2` is invertible in `ℍ[R,c₁,c₂,c₃]` whenever `2` is
   invertible in `R`.
+* `QuaternionAlgebra.invOf_two_eq_coe`: in `ℍ[R,c₁,c₂,c₃]`, `⅟2` is the image of `⅟2` from `R`.
 * `QuaternionAlgebra.coe_basisOneIJK`: Mathlib's basis `QuaternionAlgebra.basisOneIJK` is the
   quadruple `1, i, j, k`.
 * `Quaternion.selfAdjointEquiv`, `Quaternion.finrank_selfAdjoint`: the `R`-linear equivalence
-  `selfAdjoint ℍ[R] ≃ₗ[R] R` and `Module.finrank K (selfAdjoint ℍ[K]) = 1`.
+  `selfAdjoint ℍ[R] ≃ₗ[R] R` and `Module.finrank R (selfAdjoint ℍ[R]) = 1`.
 * `Quaternion.isLeftRegular_two`: if `ℍ[R]` has no zero divisors then `2` is left regular in `R`,
   because the quaternion `r + r i` squares to `2 r² i`.
 * `Quaternion.normSq_mk_div`: the norm of `(a + b i + c j + d k) / e` is
@@ -60,8 +63,13 @@ variable {R : Type*} [CommRing R] {c₁ c₂ c₃ : R}
 
 /-- `2` is invertible in a quaternion algebra whenever `2` is invertible in the base ring. -/
 instance instInvertibleTwo [Invertible (2 : R)] : Invertible (2 : ℍ[R,c₁,c₂,c₃]) :=
-  (Invertible.map (algebraMap R ℍ[R,c₁,c₂,c₃]) (2 : R)).copy' 2
-    (algebraMap R ℍ[R,c₁,c₂,c₃] ⅟(2 : R)) (map_ofNat (algebraMap R ℍ[R,c₁,c₂,c₃]) 2).symm rfl
+  TauCeti.invertibleTwoOfRingHom (algebraMap R ℍ[R,c₁,c₂,c₃])
+
+/-- In a quaternion algebra, `⅟2` is the image of `⅟2` from the base ring. -/
+theorem invOf_two_eq_coe [Invertible (2 : R)] [Invertible (2 : ℍ[R,c₁,c₂,c₃])] :
+    ⅟(2 : ℍ[R,c₁,c₂,c₃]) = ((⅟(2 : R) : R) : ℍ[R,c₁,c₂,c₃]) := by
+  rw [← TauCeti.map_invOf_ofNat (algebraMap R ℍ[R,c₁,c₂,c₃]) 2, Algebra.algebraMap_eq_smul_one]
+  ext <;> simp
 
 /-- The basis `1, i, j, k` of `ℍ[R,c₁,c₂,c₃]` as a quadruple of quaternions. -/
 theorem coe_basisOneIJK :
@@ -145,10 +153,10 @@ theorem coe_selfAdjointEquiv_symm_apply [NoZeroDivisors R] [CharZero R] [Star R]
     (r : R) : ((selfAdjointEquiv R).symm r : ℍ[R]) = (r : ℍ[R]) := by
   rfl
 
-/-- The self-adjoint quaternions over a field of characteristic zero with trivial star form a
-`1`-dimensional vector space. -/
-theorem finrank_selfAdjoint (K : Type*) [Field K] [CharZero K] [Star K] [TrivialStar K] :
-    Module.finrank K (selfAdjoint ℍ[K]) = 1 := by
-  rw [(selfAdjointEquiv K).finrank_eq, Module.finrank_self]
+/-- The self-adjoint quaternions over a commutative domain of characteristic zero with trivial
+star form a `1`-dimensional module (`Module.finrank R (selfAdjoint ℍ[R]) = 1`). -/
+theorem finrank_selfAdjoint (R : Type*) [CommRing R] [NoZeroDivisors R] [CharZero R] [Star R]
+    [TrivialStar R] : Module.finrank R (selfAdjoint ℍ[R]) = 1 := by
+  rw [(selfAdjointEquiv R).finrank_eq, Module.finrank_self]
 
 end Quaternion

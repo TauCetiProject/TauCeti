@@ -17,17 +17,17 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Algebra.Quaternion.Basic
+public import TauCeti.Algebra.Ring.Invertible
 public import TauCeti.Algebra.Ring.IsFormallyReal
 public import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.FiniteDimensional.SelfAdjoint
-public import TauCeti.LinearAlgebra.Matrix.Diagonal
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hermitian.Coordinates
 import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
-import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.Matrix.Frobenius
+import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 /-!
 # Jordan algebras of Hermitian matrices
@@ -51,7 +51,7 @@ transported from Mathlib's `SymAlg`.
   `TauCeti.Jordan.HermitianMatrix.instIsCommJordan`,
   `TauCeti.Jordan.HermitianMatrix.instSMulCommClass`,
   `TauCeti.Jordan.HermitianMatrix.instIsScalarTower`: `HermitianMatrix n K` is a unital
-  commutative Jordan algebra over any commutative (semi)ring `R` with trivial star whose action on
+  commutative Jordan algebra over any semiring `R` with trivial star whose action on
   `K` is compatible with `star` and with multiplication.
 * `TauCeti.Jordan.HermitianMatrix.isFormallyReal_of_map_mul_star_self_pos`: formal reality from any
   additive map `φ : K →+ M` strictly positive on `a * star a` for `a ≠ 0`, yielding
@@ -261,20 +261,19 @@ theorem val_mul (A B : HermitianMatrix n K) :
   rfl
 
 @[simp]
-theorem toSymAlg_mul (A B : HermitianMatrix n K) :
-    letI : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
+theorem toSymAlg_mul [Invertible (2 : Matrix n n K)] (A B : HermitianMatrix n K) :
     toSymAlg (A * B) = toSymAlg A * toSymAlg B := by
-  -- Under `Matrix.invertibleTwo n K`, `⅟(2 : Matrix n n K)` is definitionally
-  -- `Matrix.diagonal (fun _ ↦ ⅟2)`, matching `instMul` and `SymAlg.sym_mul_sym`.
-  let _ : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
+  have h2 : Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) = ⅟(2 : Matrix n n K) :=
+    TauCeti.map_invOf_ofNat (Matrix.scalar n) 2
+  rw [toSymAlg, val_mul, h2]
   exact (SymAlg.sym_mul_sym A.val B.val).symm
 
 @[simp high]
 theorem val_mul_self (A : HermitianMatrix n K) : (A * A).val = A.val * A.val := by
-  let _ : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
+  let _ : Invertible (2 : Matrix n n K) := TauCeti.invertibleTwoOfRingHom (Matrix.scalar n)
   rw [← unsym_toSymAlg, toSymAlg_mul A A, SymAlg.unsym_mul_self, unsym_toSymAlg]
 
-theorem val_mul_eq_smul {R : Type*} [CommSemiring R] [Invertible (2 : R)] [Module R K]
+theorem val_mul_eq_smul {R : Type*} [Semiring R] [Invertible (2 : R)] [Module R K]
     (A B : HermitianMatrix n K) :
     (A * B).val = ⅟(2 : R) • (A.val * B.val + B.val * A.val) := by
   ext i j
@@ -288,7 +287,7 @@ theorem val_mul_eq_smul {R : Type*} [CommSemiring R] [Invertible (2 : R)] [Modul
     _ = ⅟(2 : R) • x := by rw [invOf_mul_self, one_mul]
 
 instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) :=
-  letI : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
+  letI : Invertible (2 : Matrix n n K) := TauCeti.invertibleTwoOfRingHom (Matrix.scalar n)
   let r := toSymAlg_injective.nonUnitalNonAssocRing toSymAlg toSymAlg_zero toSymAlg_add
     toSymAlg_mul toSymAlg_neg toSymAlg_sub toSymAlg_nsmul toSymAlg_zsmul
   let m := toSymAlg_injective.mulOneClass toSymAlg toSymAlg_one toSymAlg_mul
@@ -312,25 +311,29 @@ instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) :=
 
 instance instIsCommJordan : IsCommJordan (HermitianMatrix n K) where
   lmul_comm_rmul_rmul A B := by
-    let _ : Invertible (2 : Matrix n n K) := Matrix.invertibleTwo n K
+    let _ : Invertible (2 : Matrix n n K) := TauCeti.invertibleTwoOfRingHom (Matrix.scalar n)
     have hmul (X Y : HermitianMatrix n K) : toSymAlg (X * Y) = toSymAlg X * toSymAlg Y :=
       toSymAlg_mul X Y
     apply toSymAlg_injective
     simp only [hmul]
     exact IsCommJordan.lmul_comm_rmul_rmul (toSymAlg A) (toSymAlg B)
 
-instance instSMulCommClass {R : Type*} [CommSemiring R] [Star R] [TrivialStar R]
-    [Module R K] [StarModule R K] [SMulCommClass R K K] [IsScalarTower R K K] :
+instance instSMulCommClass {R : Type*} [Semiring R] [Star R] [TrivialStar R]
+    [Module R K] [StarModule R K] [SMulCommClass R K K] :
     SMulCommClass R (HermitianMatrix n K) (HermitianMatrix n K) where
   smul_comm r A B := by
+    have : IsScalarTower R K K := ⟨fun s a b ↦ star_injective <| by
+      simp [star_mul, star_smul, star_trivial, mul_smul_comm]⟩
     ext i j
     simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
       diagonal_mul, Matrix.smul_apply, mul_smul_comm]
 
-instance instIsScalarTower {R : Type*} [CommSemiring R] [Star R] [TrivialStar R]
-    [Module R K] [StarModule R K] [IsScalarTower R K K] [SMulCommClass R K K] :
+instance instIsScalarTower {R : Type*} [Semiring R] [Star R] [TrivialStar R]
+    [Module R K] [StarModule R K] [IsScalarTower R K K] :
     IsScalarTower R (HermitianMatrix n K) (HermitianMatrix n K) where
   smul_assoc r A B := by
+    have : SMulCommClass R K K := ⟨fun s a b ↦ star_injective <| by
+      simp [star_mul, star_smul, star_trivial, smul_mul_assoc]⟩
     ext i j
     simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
       diagonal_mul, Matrix.smul_apply, mul_smul_comm]
@@ -341,18 +344,8 @@ end Jordan
 
 section RealDiagonalAndTrace
 
-private theorem map_trace_mul_self_val {n K M : Type*} [Fintype n] [DecidableEq n]
-    [Ring K] [StarRing K] [Invertible (2 : K)] [AddCommMonoid M]
-    (φ : K →+ M) (A : HermitianMatrix n K) :
-    φ (Matrix.trace (A * A).val) = ∑ i : n, ∑ j : n, φ (A.val i j * star (A.val i j)) := by
-  rw [val_mul_self, Matrix.trace, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Matrix.diag_apply, Matrix.mul_apply, map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [(A.isHermitian.apply j i).symm]
-
 /-- If a star ring `K` with invertible `2` admits an additive map `φ` into an ordered additive
-commutative monoid with `0 < φ (a * star a)` for every `a ≠ 0`, then `HermitianMatrix n K` is
+commutative monoid with `0 < φ (a * star a)` for every nonzero `a`, then `HermitianMatrix n K` is
 formally real. -/
 theorem isFormallyReal_of_map_mul_star_self_pos {n K M : Type*} [Fintype n] [DecidableEq n]
     [Ring K] [StarRing K] [Invertible (2 : K)]
@@ -364,20 +357,10 @@ theorem isFormallyReal_of_map_mul_star_self_pos {n K M : Type*} [Fintype n] [Dec
       map_zero' := by simp
       map_add' := fun A B ↦ by simp [Matrix.trace_add] }
   refine IsFormallyReal.of_map_mul_self_pos f fun A hA ↦ ?_
-  change 0 < φ (Matrix.trace (A * A).val)
-  rw [map_trace_mul_self_val]
-  have hterm (i j : n) : 0 ≤ φ (A.val i j * star (A.val i j)) := by
-    rcases eq_or_ne (A.val i j) 0 with h | h
-    · simp [h]
-    · exact (hφ _ h).le
-  obtain ⟨i₀, j₀, hij₀⟩ : ∃ i j : n, A.val i j ≠ 0 := by
-    by_contra h
-    push Not at h
-    exact hA (ext (Matrix.ext h))
-  exact (Finset.sum_pos_iff_of_nonneg fun i _ ↦
-    Finset.sum_nonneg fun j _ ↦ hterm i j).2 ⟨i₀, Finset.mem_univ _,
-      (Finset.sum_pos_iff_of_nonneg fun j _ ↦ hterm i₀ j).2
-        ⟨j₀, Finset.mem_univ _, hφ _ hij₀⟩⟩
+  have hf (B : HermitianMatrix n K) : f B = φ (Matrix.trace B.val) := rfl
+  rw [hf]
+  have h := Matrix.map_trace_mul_conjTranspose_self_pos φ hφ (x := A.val) (fun h ↦ hA (ext h))
+  rwa [A.isHermitian.eq, ← val_mul_self] at h
 
 section RCLike
 
@@ -445,9 +428,13 @@ norms of its entries. -/
 theorem re_trace_mul_self_quaternion [Invertible (2 : R)] [Fintype n] [DecidableEq n]
     (A : HermitianMatrix n (Quaternion R)) :
     (Matrix.trace (A * A).val).re = ∑ i, ∑ j, Quaternion.normSq (A.val i j) := by
-  simpa only [LinearMap.toAddMonoidHom_coe, QuaternionAlgebra.reₗ_apply,
-    ← Quaternion.normSq_def] using
-    map_trace_mul_self_val (QuaternionAlgebra.reₗ (-1 : R) 0 (-1 : R)).toAddMonoidHom A
+  let φ := (QuaternionAlgebra.reₗ (-1 : R) 0 (-1 : R)).toAddMonoidHom
+  have h : φ (Matrix.trace (A * A).val) = ∑ i, ∑ j, φ (A.val i j * star (A.val i j)) := by
+    simp only [val_mul_self, Matrix.trace, Matrix.diag_apply, Matrix.mul_apply, map_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by
+      rw [← A.isHermitian.apply j i]
+  simpa only [φ, LinearMap.toAddMonoidHom_coe, QuaternionAlgebra.reₗ_apply,
+    ← Quaternion.normSq_def] using h
 
 instance instIsFormallyRealQuaternion [LinearOrder R] [IsStrictOrderedRing R] [Invertible (2 : R)]
     [Fintype n] [DecidableEq n] :
@@ -522,9 +509,7 @@ theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
   let _ : LinearOrder n := LinearOrder.lift' e e.injective
   have hcard : Fintype.card {p : n × n // p.1 < p.2} =
       Fintype.card n * (Fintype.card n - 1) / 2 := by
-    have heq : {p : n × n // p.1 < p.2} ≃ FinStrictUpper (Fintype.card n) :=
-      Equiv.subtypeEquiv (e.prodCongr e) fun _ ↦ Iff.rfl
-    rw [Fintype.card_congr heq, card_finStrictUpper, Nat.choose_two_right]
+    rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Nat.choose_two_right]
   rw [(coordsEquiv R (n := n) (K := K)).finrank_eq, Module.finrank_prod,
     Module.finrank_pi_fintype, Module.finrank_pi_fintype]
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, hcard,
