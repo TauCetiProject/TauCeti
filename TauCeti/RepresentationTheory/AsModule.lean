@@ -240,13 +240,16 @@ theorem _root_.Representation.finite_asModule_lift {ι : Type*} (f : ι → Modu
   let P : Subrepresentation ρ := Subrepresentation.ofSubmodule' N
   have hf (i : ι) : ρ (.of i) = f i := FreeMonoid.lift_eval_of f i
   have hN : P.toSubmodule = ⊤ := h P.toSubmodule
-    (fun v hv ↦ Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span ⟨v, hv, rfl⟩))
+    (fun v hv ↦ Subrepresentation.mem_ofSubmodule'_iff.2 (Submodule.subset_span
+      ⟨v, hv, _root_.Representation.asModuleEquiv_symm_apply v⟩))
     fun i x hx ↦ hf i ▸ P.apply_mem_toSubmodule (.of i) hx
   refine ⟨Submodule.fg_def.2 ⟨ρ.asModuleEquiv.symm '' s, hs.image _,
     Submodule.eq_top_iff'.2 fun (x : ρ.asModule) ↦ ?_⟩⟩
   have hx : ρ.asModuleEquiv x ∈ P.toSubmodule := hN.symm ▸ Submodule.mem_top
-  have hxN := (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
-  exact hxN
+  -- `ρ.asModule` is a type synonym of `V`, and `ρ.asModuleEquiv` is the identity. After a rewrite
+  -- with `asModuleEquiv_apply`, the membership has the element type `V`, not `ρ.asModule`. The two
+  -- agree by definition.
+  exact (Subrepresentation.mem_ofSubmodule'_iff (ρ := ρ) (N := N)).1 hx
 
 /-- **The action of `k[G]` on `V` is its action on `ρ.asModule`**, transported along
 `Representation.asModuleEquiv`. -/
