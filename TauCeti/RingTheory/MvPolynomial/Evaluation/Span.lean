@@ -5,13 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Degrees
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
+import Mathlib.Algebra.MvPolynomial.CommRing
 import Mathlib.Algebra.MvPolynomial.Funext
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.MvPolynomial.Degrees
 
 /-!
 # Spanning by polynomial evaluation vectors
@@ -22,7 +25,8 @@ zero locus of any nonzero polynomial without changing this criterion. In particu
 polynomial basis the evaluations determine every linear map out of the coordinate space.
 
 If each point of a finite set `X` is separated from the others by a polynomial of a subspace `V`,
-then evaluation at `X` maps `V` onto `K^X`, so its image has dimension `#X`.
+then evaluation at `X` maps `V` onto `K^X`, so its image has dimension `#X`. The polynomials of
+total degree at most `#X` separate the points of `X`.
 -/
 
 public section
@@ -84,6 +88,31 @@ theorem finrank_map_pi_aeval_eq_card
     Module.finrank K (V.map (LinearMap.pi fun x : X ↦ (aeval (x : σ → K)).toLinearMap)) =
       X.card := by
   rw [map_pi_aeval_eq_top hX, finrank_top, Module.finrank_fintype_fun_eq_card, Fintype.card_coe]
+
+/-- For a finite set `X` and a point `x` there is a polynomial of total degree at most `#X` that is
+nonzero at `x` and zero at the other points of `X`. The variable type `σ` need not be finite. -/
+theorem exists_totalDegree_le_card_eval_ne_zero_and_forall_eval_eq_zero (X : Finset (σ → K))
+    (x : σ → K) : ∃ F : MvPolynomial σ K, F.totalDegree ≤ X.card ∧
+      eval x F ≠ 0 ∧ ∀ y ∈ X, y ≠ x → eval y F = 0 := by
+  classical
+  -- For `y ≠ x` take `X i - y i` with a coordinate `i` at which `x` and `y` differ.
+  have hsep (y : σ → K) : ∃ G : MvPolynomial σ K, G.totalDegree ≤ 1 ∧
+      (y ≠ x → eval x G ≠ 0 ∧ eval y G = 0) := by
+    by_cases hy : y = x
+    · exact ⟨0, by simp, fun h ↦ (h hy).elim⟩
+    · obtain ⟨i, hi⟩ := Function.ne_iff.1 hy
+      exact ⟨MvPolynomial.X i - C (y i),
+        (totalDegree_sub_C_le _ _).trans (TauCeti.totalDegree_X_le i), fun _ ↦
+          ⟨by simpa [sub_eq_zero] using hi.symm, by simp⟩⟩
+  choose G hG hGx using hsep
+  refine ⟨∏ y ∈ X.erase x, G y, ?_, ?_, fun y hy hyx ↦ ?_⟩
+  · refine (totalDegree_finsetProd _ _).trans
+      ((Finset.sum_le_card_nsmul _ _ 1 fun y _ ↦ hG y).trans ?_)
+    simpa using Finset.card_erase_le
+  · rw [eval_prod]
+    exact Finset.prod_ne_zero_iff.2 fun y hy ↦ (hGx y (Finset.ne_of_mem_erase hy)).1
+  · rw [eval_prod]
+    exact Finset.prod_eq_zero (Finset.mem_erase.2 ⟨hyx, hy⟩) (hGx y hyx).2
 
 end Separating
 
