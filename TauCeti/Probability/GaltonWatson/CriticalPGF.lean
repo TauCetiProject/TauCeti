@@ -38,28 +38,17 @@ open scoped ENNReal Topology ProbabilityTheory
 
 namespace TauCeti.Probability
 
-private theorem integrable_natCast_of_offspringMean_eq_one {ν : Measure ℕ}
-    (h : ν.offspringMean = 1) : Integrable (fun k : ℕ ↦ (k : ℝ)) ν :=
-  Measure.offspringMean_lt_top_iff.mp (h ▸ ENNReal.one_lt_top)
-
-private theorem integral_natCast_eq_one_of_offspringMean_eq_one {ν : Measure ℕ}
-    (h : ν.offspringMean = 1) : ∫ k : ℕ, (k : ℝ) ∂ν = 1 := by
-  have heq := (Measure.offspringMean_eq_ofReal_integral
-    (integrable_natCast_of_offspringMean_eq_one h)).symm.trans h
-  have := congrArg ENNReal.toReal heq
-  rwa [ENNReal.toReal_ofReal (integral_nonneg fun k ↦ Nat.cast_nonneg k),
-    ENNReal.toReal_one] at this
-
 private theorem integral_natCast_rclike_eq_one_of_offspringMean_eq_one {𝕜 : Type*} [RCLike 𝕜]
     {ν : Measure ℕ} (h : ν.offspringMean = 1) : ∫ k : ℕ, (k : 𝕜) ∂ν = 1 := by
-  rw [← RCLike.ofReal_one, ← integral_natCast_eq_one_of_offspringMean_eq_one h, ← integral_ofReal]
+  rw [← RCLike.ofReal_one, ← Measure.integral_natCast_eq_one_of_offspringMean_eq_one h,
+    ← integral_ofReal]
   simp only [RCLike.ofReal_natCast]
 
 /-- For a mean-one law the extended variance equals the extended second factorial moment. -/
 theorem evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) :
     eVar[(fun k : ℕ ↦ (k : ℝ)); ν] = ∫⁻ k, (k.descFactorial 2 : ℝ≥0∞) ∂ν := by
-  rw [evariance_eq_lintegral_ofReal, integral_natCast_eq_one_of_offspringMean_eq_one hmean]
+  rw [evariance_eq_lintegral_ofReal, Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean]
   have he (k : ℕ) : (k.descFactorial 2 : ℝ≥0∞) + 1 =
       ENNReal.ofReal (((k : ℝ) - 1) ^ 2) + (k : ℝ≥0∞) := by
     have hreal : (k.descFactorial 2 : ℝ) + 1 = ((k : ℝ) - 1) ^ 2 + k := by
@@ -77,13 +66,14 @@ private theorem integral_descFactorial_two_of_offspringMean_eq_one {𝕜 : Type*
     {ν : Measure ℕ} [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1)
     (hν : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν) :
     ∫ k, (k.descFactorial 2 : 𝕜) ∂ν = (Var[(fun k : ℕ ↦ (k : ℝ)); ν] : 𝕜) := by
-  have hm := integral_natCast_eq_one_of_offspringMean_eq_one hmean
+  have hm := Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean
   have he (k : ℕ) : (k.descFactorial 2 : ℝ) = (k : ℝ) ^ 2 - k := by
     rw [Nat.cast_descFactorial_two]
     ring
   have hreal : ∫ k, (k.descFactorial 2 : ℝ) ∂ν = Var[(fun k : ℕ ↦ (k : ℝ)); ν] := by
     simp only [he, variance_eq_sub hν, Pi.pow_apply, hm, one_pow]
-    rw [integral_sub hν.integrable_sq (integrable_natCast_of_offspringMean_eq_one hmean), hm]
+    rw [integral_sub hν.integrable_sq (Measure.integrable_natCast_of_offspringMean_eq_one hmean),
+      hm]
   rw [← hreal, ← integral_ofReal]
   simp only [RCLike.ofReal_natCast]
 
@@ -91,7 +81,8 @@ private theorem integral_descFactorial_two_of_offspringMean_eq_one {𝕜 : Type*
 theorem evariance_eq_zero_iff_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) :
     eVar[(fun k : ℕ ↦ (k : ℝ)); ν] = 0 ↔ ν {1} = 1 := by
-  rw [evariance_eq_zero_iff (by fun_prop), integral_natCast_eq_one_of_offspringMean_eq_one hmean,
+  rw [evariance_eq_zero_iff (by fun_prop),
+    Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean,
     ← prob_compl_eq_zero_iff (measurableSet_singleton 1)]
   simp only [EventuallyEq, Nat.cast_eq_one, ae_iff, Set.compl_def, Set.mem_singleton_iff]
 
@@ -108,8 +99,8 @@ theorem variance_pos_of_offspringMean_eq_one {ν : Measure ℕ} [IsProbabilityMe
 theorem self_le_pgf_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) {s : ℝ} (hs : s ∈ Icc (-1 : ℝ) 1) :
     s ≤ pgf id ν s := by
-  have hm := integral_natCast_eq_one_of_offspringMean_eq_one hmean
-  have hk := integrable_natCast_of_offspringMean_eq_one hmean
+  have hm := Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean
+  have hk := Measure.integrable_natCast_of_offspringMean_eq_one hmean
   simpa only [hm, pgf_one, probReal_univ, one_mul, add_sub_cancel] using tangent_one_le_pgf hk hs
 
 /-- The reciprocal defect of a critical PGF is nonnegative on `(-1, 1]`. -/
@@ -130,8 +121,8 @@ theorem tendsto_ofReal_pgf_quadratic_of_offspringMean_eq_one {ν : Measure ℕ}
     [IsProbabilityMeasure ν] (hmean : ν.offspringMean = 1) :
     Tendsto (fun s ↦ ENNReal.ofReal ((pgf id ν s - s) / (1 - s) ^ 2)) (𝓝[<] 1)
       (𝓝 (eVar[(fun k : ℕ ↦ (k : ℝ)); ν] / 2)) := by
-  have hm := integral_natCast_eq_one_of_offspringMean_eq_one hmean
-  have hk := integrable_natCast_of_offspringMean_eq_one hmean
+  have hm := Measure.integral_natCast_eq_one_of_offspringMean_eq_one hmean
+  have hk := Measure.integrable_natCast_of_offspringMean_eq_one hmean
   have he (s : ℝ) : pgf id ν s - 1 + (1 - s) = pgf id ν s - s := by ring
   simpa only [hm, pgf_one, probReal_univ, one_mul, he,
     evariance_eq_lintegral_descFactorial_two_of_offspringMean_eq_one hmean] using
@@ -177,7 +168,7 @@ theorem hasDerivWithinAt_integral_pow_one_of_offspringMean_eq_one
     HasDerivWithinAt (fun w : 𝕜 ↦ ∫ k, w ^ k ∂ν) 1 (Metric.closedBall 0 1) 1 := by
   simpa only [integral_natCast_rclike_eq_one_of_offspringMean_eq_one hmean] using
     hasDerivWithinAt_integral_pow_one (𝕜 := 𝕜)
-      (integrable_natCast_of_offspringMean_eq_one hmean)
+      (Measure.integrable_natCast_of_offspringMean_eq_one hmean)
 
 /-- **The reciprocal defect on the closed unit disc.** For an offspring law `ν` of mean one and
 finite variance `σ²`, the generating function `f w = ∫ k, w ^ k ∂ν` satisfies
@@ -189,7 +180,7 @@ theorem tendsto_inv_one_sub_integral_pow_sub_inv_one_sub_of_offspringMean_eq_one
       (𝓝[Metric.closedBall 0 1 \ {1}] 1)
       (𝓝 ((Var[(fun k : ℕ ↦ (k : ℝ)); ν] : 𝕜) / 2)) := by
   have hL2 : MemLp (fun k : ℕ ↦ (k : ℝ)) 2 ν := (evariance_lt_top_iff_memLp
-    (integrable_natCast_of_offspringMean_eq_one hmean).aestronglyMeasurable).mp hvar.lt_top
+    (Measure.integrable_natCast_of_offspringMean_eq_one hmean).aestronglyMeasurable).mp hvar.lt_top
   have hm' := integral_natCast_rclike_eq_one_of_offspringMean_eq_one (𝕜 := 𝕜) hmean
   -- With `q w = (f w - w) / (1 - w) ^ 2`, the reciprocal defect is `q w / (1 - (1 - w) q w)`.
   have hq := tendsto_integral_pow_quadratic_nhdsWithin_one (𝕜 := 𝕜) hL2.integrable_sq

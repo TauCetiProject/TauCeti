@@ -304,11 +304,7 @@ theorem codiscrete_hom_ext {R : Type*} [CommRing R] [Algebra k R] {g h : B ⊗[k
     (ht : g.comp (codiscrete k B).target = h.comp (codiscrete k B).target) : g = h := by
   rw [codiscrete_source] at hs
   rw [codiscrete_target] at ht
-  exact Algebra.TensorProduct.ext' fun a b ↦ by
-    have ha : g (a ⊗ₜ 1) = h (a ⊗ₜ 1) := DFunLike.congr_fun hs a
-    have hb : g (1 ⊗ₜ b) = h (1 ⊗ₜ b) := DFunLike.congr_fun ht b
-    have hab : a ⊗ₜ[k] b = (a ⊗ₜ 1) * (1 ⊗ₜ b) := by simp
-    rw [hab, map_mul, map_mul, ha, hb]
+  exact Algebra.TensorProduct.ext hs (AlgHom.ext fun b ↦ DFunLike.congr_fun ht b)
 
 /-- Two points of `S` are the source and the target of an arrow of `S × S`. -/
 theorem exists_codiscrete_comp_eq {R : Type*} [CommRing R] [Algebra k R] (x y : B →ₐ[k] R) :

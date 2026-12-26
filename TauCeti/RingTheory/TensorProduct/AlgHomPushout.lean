@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.RingTheory.TensorProduct.Compatible
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -118,10 +119,9 @@ variable {f : B →ₐ[k] A₁} {g : B →ₐ[k] A₂}
 def lift (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) : Pushout f g →ₐ[k] R :=
   letI := f.toRingHom.toAlgebra
   letI := g.toRingHom.toAlgebra
-  { Algebra.TensorProduct.liftRingHom u.toRingHom v.toRingHom
-      (congrArg AlgHom.toRingHom h) with
-    commutes' := fun c ↦ (Algebra.TensorProduct.liftRingHom_tmul _ _ _ (algebraMap k A₁ c) 1).trans
-      (by simp) }
+  haveI : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
+  haveI : IsScalarTower k B A₂ := .of_algebraMap_eq' g.comp_algebraMap.symm
+  tensorProductLift (C := B) u v (AlgHom.ext fun b ↦ DFunLike.congr_fun h b)
 
 /-- The value of `lift u v h` on a pure tensor. This is the one place that unfolds `lift`. -/
 theorem lift_tmul (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) (b : A₂) :
@@ -130,8 +130,9 @@ theorem lift_tmul (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = 
     lift u v h (a ⊗ₜ[B] b) = u a * v b := by
   let := f.toRingHom.toAlgebra
   let := g.toRingHom.toAlgebra
-  exact Algebra.TensorProduct.liftRingHom_tmul u.toRingHom v.toRingHom
-    (congrArg AlgHom.toRingHom h) a b
+  have : IsScalarTower k B A₁ := .of_algebraMap_eq' f.comp_algebraMap.symm
+  have : IsScalarTower k B A₂ := .of_algebraMap_eq' g.comp_algebraMap.symm
+  exact tensorProductLift_tmul (C := B) u v (AlgHom.ext fun b ↦ DFunLike.congr_fun h b) a b
 
 @[simp]
 theorem lift_inl (u : A₁ →ₐ[k] R) (v : A₂ →ₐ[k] R) (h : u.comp f = v.comp g) (a : A₁) :

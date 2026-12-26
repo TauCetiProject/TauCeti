@@ -22,8 +22,7 @@ For the proof, let `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `x = ∑ dⱼ Fʲ
 coordinates satisfy `d₀ = a₀ t ^ q - 1` and `dⱼ₊₁ = dⱼ ^ q + aⱼ₊₁ t ^ q` for `t = dₙ`. These
 equations give each `dⱼ` as a polynomial `Dⱼ` in `t` with derivative zero, and `Dₙ(t) = t` remains.
 This adapts the proof of `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius` in
-`TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints`: the term `-1` in `d₀` is new, and
-separability replaces algebraic closedness.
+`TauCeti.FieldTheory.Frobenius.FixedPoints`: the term `-1` in `d₀` is new.
 The polynomial `Dₙ - X` has derivative `-1`, so it is separable and has a root in `k`.
 
 For `F x = a x ^ q` on `k` this is the Artin–Schreier equation `a x ^ q - x = v`.

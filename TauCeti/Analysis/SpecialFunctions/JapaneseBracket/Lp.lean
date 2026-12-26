@@ -25,7 +25,9 @@ import TauCeti.MeasureTheory.Integral.MeanInequalities
 Let `V` be a finite-dimensional real normed space of dimension `d`. For `2s > d` the negative
 power `(1 + ‖x‖ ^ 2) ^ (-s / 2)` of the Japanese bracket is square integrable for every additive
 Haar measure (`TauCeti.memLp_rpow_neg_one_add_norm_sq`), since its square is the integrable
-function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). More generally, on a
+function `(1 + ‖x‖ ^ 2) ^ (-2s / 2)` (`integrable_rpow_neg_one_add_norm_sq`). For `s = 2` this says
+that `(1 + ‖x‖ ^ 2)⁻¹` is square integrable when `d < 4`
+(`TauCeti.memLp_inv_one_add_norm_sq`). More generally, on a
 nontrivial space and for `0 < p < ∞`, the power lies in `Lᵖ` exactly when `d < p s`
 (`TauCeti.memLp_rpow_neg_one_add_norm_sq_iff`), and so does every function dominated by a
 multiple of it (`TauCeti.memLp_of_norm_le_mul_rpow_neg_one_add_norm_sq`); in particular, the
@@ -88,6 +90,16 @@ theorem memLp_rpow_neg_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional �
   rw [← ofReal_norm, Real.norm_of_nonneg (by positivity), ENNReal.toReal_ofNat,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num), ← Real.rpow_mul hpos.le]
   ring_nf
+
+/-- In dimension less than four `(1 + ‖x‖ ^ 2)⁻¹` is square integrable. -/
+theorem memLp_inv_one_add_norm_sq [NormedSpace ℝ V] [FiniteDimensional ℝ V] [BorelSpace V]
+    (μ : Measure V) [μ.IsAddHaarMeasure] (hd : finrank ℝ V < 4) :
+    MemLp (fun x : V ↦ (1 + ‖x‖ ^ 2)⁻¹) 2 μ := by
+  have hd' : (finrank ℝ V : ℝ) < 2 * 2 := by
+    norm_num
+    exact_mod_cast hd
+  simpa only [neg_div, div_self (two_ne_zero' ℝ), Real.rpow_neg_one] using
+    memLp_rpow_neg_one_add_norm_sq μ hd'
 
 /-- **Exact `Lᵖ` integrability of the Japanese bracket.** On a nontrivial finite-dimensional real
 normed space of dimension `d`, for `0 < p < ∞`, `x ↦ (1 + ‖x‖ ^ 2) ^ (-s / 2)` lies in `Lᵖ` of an
