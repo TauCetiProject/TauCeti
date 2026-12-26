@@ -31,8 +31,8 @@ by the same coinvariants.
 
 ## Main results
 
-* `RootPairing.Base.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer`: two elements of
-  `Ω` are `σ`-conjugate in `N ⋊ W` exactly when they have the same Kottwitz class.
+* `RootPairing.Base.twistedConjClasses_mk_eq_mk_iff_of_mem_componentAlcoveStabilizer`: two elements
+  of `Ω` are `σ`-conjugate in `N ⋊ W` exactly when they have the same Kottwitz class.
 * `RootPairing.IsInnerFrobenius.isStraight_and_mem_corootKer_iff`: the basic straight classes are
   the classes of the elements of `Ω`.
 * `RootPairing.IsInnerFrobenius.bijOn_twistedConjClassesToCoinvariants`: **the basic straight
@@ -62,7 +62,7 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] {P : RootPairing ι 
 /-- **The elements of `Ω` are classified up to `σ`-conjugacy by the Kottwitz class.** Here `σ` maps
 `Ω` into itself and acts on the translation parts modulo the coroot lattice as `μ φ`, and `Γ` acts
 through the powers of `μ φ`. -/
-theorem Base.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
+theorem Base.twistedConjClasses_mk_eq_mk_iff_of_mem_componentAlcoveStabilizer (b : P.Base)
     (hΩ : ∀ f : P.extendedAffineWeylGroup, f.val ∈ P.componentAlcoveStabilizer b →
       (σ f).val ∈ P.componentAlcoveStabilizer b)
     (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
@@ -156,7 +156,7 @@ theorem bijOn_twistedConjClassesToCoinvariants (h : P.IsInnerFrobenius (μ φ) �
   refine ⟨mapsTo_univ _ _, ?_, fun c _ ↦ ?_⟩
   · rintro _ ⟨v, rfl, hv⟩ _ ⟨w, rfl, hw⟩ hvw
     rw [twistedConjClassesToCoinvariants_mk, twistedConjClassesToCoinvariants_mk] at hvw
-    exact (b.twistedConjClassesMk_eq_iff_of_mem_componentAlcoveStabilizer hΩ hφ
+    exact (b.twistedConjClasses_mk_eq_mk_iff_of_mem_componentAlcoveStabilizer hΩ hφ
       h.map_apply_zero_sub_mem_corootSpan hv hw).mpr hvw
   · obtain ⟨x, rfl⟩ := P.hodgeSharp_surjective μ c
     obtain ⟨f, hf, hfx⟩ := (bijOn_quotientMk_apply_zero_componentAlcoveStabilizer b).surjOn

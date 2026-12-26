@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.BaseChange.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.BaseChange
 public import TauCeti.LinearAlgebra.RootSystem.DualAction.Smooth
+public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Integrality
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.DominantRepresentative
 public import TauCeti.RepresentationTheory.Coinvariants.Restriction
 public import TauCeti.RepresentationTheory.Smooth.Averaging.BaseChange
@@ -64,6 +65,8 @@ datum, that is, the action for the quasi-split inner form.
 * `RootPairing.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers`: if `Γ` acts through the powers
   of `φ`, then `x^♯ = y^♯` exactly when the classes of `x` and `y` in `π₁` differ by some
   `φ z - z`.
+* `RootPairing.one_tmul_sub_one_tmul_mem_displacementSubgroup`: in that case, if `x^♯ = y^♯`, then
+  `x` and `y` agree modulo `ℤΦ^∨ + (1 - φ) V` in `V = S ⊗ N`.
 * `RootPairing.hodgeSharp_weylGroup_smul`, `RootPairing.Base.hodgeDiamond_weylGroup_smul`: both
   invariants depend only on the Weyl orbit.
 * `RootPairing.Base.hodgeDiamond_eq_finsum_orbit`,
@@ -161,19 +164,33 @@ theorem hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers {φ : Γ}
     P.hodgeSharp μ x = P.hodgeSharp μ y ↔ ∃ z : N ⧸ P.corootSpan ℤ,
       P.fundamentalGroupRepresentation μ φ z - z =
         Submodule.Quotient.mk x - Submodule.Quotient.mk y := by
-  let ρ := P.fundamentalGroupRepresentation (Subgroup.zpowers (μ φ)).subtype
-  have hρ (γ : Γ) : P.fundamentalGroupRepresentation μ γ = ρ ⟨μ γ, hφ γ⟩ :=
-    Submodule.linearMap_qext _ <| LinearMap.ext fun z ↦ by simp [ρ]
-  have hker : Coinvariants.ker (P.fundamentalGroupRepresentation μ) ≤
-      LinearMap.range (P.fundamentalGroupRepresentation μ φ - LinearMap.id) := by
-    rw [hρ, ← coinvariantsKer_eq_range_of_forall_mem_zpowers ρ _ (by
-      rintro ⟨_, n, rfl⟩
-      exact ⟨n, Subtype.ext (by simp)⟩)]
-    refine Submodule.span_le.mpr ?_
-    rintro _ ⟨⟨γ, z⟩, rfl⟩
-    exact Coinvariants.mem_ker_of_eq ⟨μ γ, hφ γ⟩ z _ (by simp only [hρ])
-  rw [hodgeSharp_apply, hodgeSharp_apply, Coinvariants.mk_eq_iff]
-  exact ⟨fun h ↦ hker h, fun ⟨z, hz⟩ ↦ Coinvariants.mem_ker_of_eq φ z _ hz⟩
+  rw [hodgeSharp_apply, hodgeSharp_apply, Coinvariants.mk_eq_iff,
+    coinvariantsKer_eq_range_of_forall_map_mem_zpowers
+      (P.fundamentalGroupRepresentation (MonoidHom.id P.Aut)) μ
+      (by rw [← fundamentalGroupRepresentation_comp, MonoidHom.id_comp]) hφ]
+  simp only [LinearMap.mem_range, LinearMap.sub_apply, LinearMap.id_apply]
+
+/-- **Cocharacters with the same integral Hodge invariant agree modulo the displacement subgroup.**
+If `Γ` acts through the powers of `φ` and `x^♯ = y^♯`, then `1 ⊗ x - 1 ⊗ y` lies in
+`ℤΦ^∨ + (1 - φ) (S ⊗ N) + ∑_{j ∈ J} S αⱼ^∨`, for every set `J` of roots. -/
+theorem one_tmul_sub_one_tmul_mem_displacementSubgroup (S : Type*) [CommRing S] [FaithfulSMul ℤ S]
+    [Module.Free ℤ M] [Module.Finite ℤ M] {φ : Γ} (hφ : ∀ γ, μ γ ∈ Subgroup.zpowers (μ φ))
+    (J : Set ι) {x y : N} (hxy : P.hodgeSharp μ x = P.hodgeSharp μ y) :
+    (1 : S) ⊗ₜ[ℤ] x - (1 : S) ⊗ₜ[ℤ] y ∈ (P.flip.baseChange S).displacementSubgroup
+      (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J := by
+  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp hxy
+  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
+    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, eq_comm, Submodule.Quotient.eq] at hz
+  have h₁ : (1 : S) ⊗ₜ[ℤ] _ ∈ (P.flip.baseChange S).displacementSubgroup
+      (Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) J :=
+    mem_displacementSubgroup_of_mem_rootSpan (mem_rootSpan_baseChange_iff.mpr ⟨_, hz, rfl⟩)
+  have h₂ := sub_smul_mem_displacementSubgroup (P := P.flip.baseChange S)
+    (σ := Equiv.baseChangeHom P.flip S (Equiv.autFlip P (μ φ))) (J := J) ((1 : S) ⊗ₜ[ℤ] z)
+  rw [Equiv.baseChangeHom_smul_tmul, Equiv.autFlip_smul_coweight] at h₂
+  convert sub_mem h₁ h₂ using 1
+  simp only [tmul_sub]
+  abel
 
 /-- **Restricting the action**: the integral Hodge invariant for `Γ` is the image of the one for a
 subgroup, or more generally for a group mapping to `Γ`, in the smaller coinvariants. -/

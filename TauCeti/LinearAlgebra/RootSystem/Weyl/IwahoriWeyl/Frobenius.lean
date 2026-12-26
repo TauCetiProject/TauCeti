@@ -279,16 +279,13 @@ theorem dominantNewtonPoint_eq_of_mem_corootKer {Γ : Type*} [Monoid Γ] {μ : �
     b.dominantNewtonPoint σ v = b.dominantNewtonPoint σ w := by
   obtain ⟨hgv, e, he⟩ := h.exists_sub_mem_rootSpan hv
   obtain ⟨hgw, e', he'⟩ := h.exists_sub_mem_rootSpan hw
-  obtain ⟨z, hz⟩ := (P.hodgeSharp_eq_hodgeSharp_iff_of_forall_mem_zpowers μ hφ).mp hvw
-  obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-  rw [fundamentalGroupRepresentation_mk, dualGaloisRepresentation_apply_eq_coweightEquiv_symm,
-    ← Submodule.Quotient.mk_sub, ← Submodule.Quotient.mk_sub, Submodule.Quotient.eq] at hz
-  have hzQ : 1 ⊗ₜ _ ∈ (P.flip.baseChange ℚ).rootSpan ℚ :=
-    span_subset_span ℤ ℚ _ (mem_rootSpan_baseChange_iff.mpr ⟨_, hz, rfl⟩)
-  refine sub_eq_zero.mp (h.eq_zero_of_sub_mem_rootSpan (e := e' - e - 1 ⊗ₜ z) (sub_mem hv hw)
+  obtain ⟨q, hq, z, s, hs, hz⟩ := mem_displacementSubgroup.mp
+    (P.one_tmul_sub_one_tmul_mem_displacementSubgroup μ ℚ hφ ∅ hvw)
+  obtain rfl : s = 0 := by simpa using hs
+  refine sub_eq_zero.mp (h.eq_zero_of_sub_mem_rootSpan (e := e' - e + z) (sub_mem hv hw)
     (by rw [smul_sub, hgv, hgw]) ?_)
-  convert sub_mem (sub_mem he' he) hzQ using 1
-  simp only [smul_sub, tmul_sub, Equiv.baseChangeHom_smul_tmul, Equiv.autFlip_smul_coweight]
+  convert add_mem (sub_mem he' he) (span_subset_span ℤ ℚ _ hq) using 1
+  rw [eq_sub_of_add_eq hz, smul_add, smul_sub]
   abel
 
 /-- **The Newton point is constrained by the Kottwitz class.** For an inner form `F` of the based
