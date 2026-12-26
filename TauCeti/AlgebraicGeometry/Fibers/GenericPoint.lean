@@ -44,6 +44,8 @@ a point has dimension that of the closure of its image plus `n`
   under base change along a preimmersion.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_of_injective`: if `f` is injective on points,
   every point is a generic point of its fibre.
+* `AlgebraicGeometry.Scheme.Hom.exists_isFiberGenericPoint_specializes`: every point is a
+  specialization of a generic point of its fibre.
 * `AlgebraicGeometry.Scheme.Hom.IsFiberGenericPoint.eq_fiberι_genericPoint`: an irreducible fibre
   has only one generic point.
 * `AlgebraicGeometry.Scheme.Hom.isFiberGenericPoint_fiberι_genericPoint`: the generic point of an
@@ -143,6 +145,18 @@ lemma IsFiberGenericPoint.eq_fiberι_genericPoint {f : X ⟶ Y} {x : X} {y : Y} 
     exact h
   · simpa only [f.fiberι_asFiber] using
       (genericPoint_specializes (f.asFiber x)).map (f.fiberι (f x)).continuous
+
+/-- Every point is a specialization of a generic point of its fibre. -/
+lemma exists_isFiberGenericPoint_specializes (f : X ⟶ Y) (x : X) :
+    ∃ z, f.IsFiberGenericPoint z ∧ z ⤳ x ∧ f z = f x := by
+  obtain ⟨z, hz, hzx, -⟩ :=
+    (f.fiberToSpecResidueField (f x)).continuous.exists_mem_genericPoints_specializes_apply_eq
+      (x := f.asFiber x) (TauCeti.mem_genericPoints_iff.mpr fun _ _ ↦ Subsingleton.elim _ _)
+  have h : f (f.fiberι (f x) z) = f x := f.apply_fiberι (f x) z
+  refine ⟨f.fiberι (f x) z, (f.isFiberGenericPoint_fiberToSpecResidueField_iff _ z).mp ?_, ?_, h⟩
+  · exact (isFiberGenericPoint_iff_forall_specializes _ _).mpr fun w _ hw ↦
+      TauCeti.mem_genericPoints_iff.mp hz w hw
+  · simpa only [f.fiberι_asFiber] using hzx.map (f.fiberι (f x)).continuous
 
 /-- The image of the generic point of an irreducible fibre is a generic point of its fibre. -/
 lemma isFiberGenericPoint_fiberι_genericPoint (f : X ⟶ Y) (y : Y) [IrreducibleSpace (f.fiber y)] :
@@ -253,5 +267,18 @@ lemma isFiberGenericPoint_comp_iff_of_generalizingMap {Z : Scheme.{u}} {f : X �
     (hf : GeneralizingMap f) (x : X) :
     IsFiberGenericPoint (f ≫ g) x ↔ IsFiberGenericPoint g (f x) ∧ IsFiberGenericPoint f x :=
   ⟨fun hx ↦ ⟨hx.of_comp_of_generalizingMap hf, hx.of_comp⟩, fun h ↦ h.1.comp h.2⟩
+
+/-- A generic point of an irreducible component of `X` is a generic point of its fibre. -/
+lemma isFiberGenericPoint_of_mem_genericPoints (f : X ⟶ Y) {x : X} (hx : x ∈ genericPoints X) :
+    f.IsFiberGenericPoint x :=
+  (f.isFiberGenericPoint_iff_forall_specializes x).mpr fun z _ hz ↦
+    TauCeti.mem_genericPoints_iff.mp hx z hz
+
+/-- A generic point of a fibre over a generic point of an irreducible component of `Y` is a generic
+point of an irreducible component of `X`. -/
+lemma mem_genericPoints_of_isFiberGenericPoint (f : X ⟶ Y) {x : X} (hx : f.IsFiberGenericPoint x)
+    (hfx : f x ∈ genericPoints Y) : x ∈ genericPoints X :=
+  TauCeti.mem_genericPoints_iff.mpr fun z hz ↦ (f.isFiberGenericPoint_iff_forall_specializes x).mp
+    hx z (TauCeti.mem_genericPoints_iff.mp hfx _ (hz.map f.continuous)) hz
 
 end AlgebraicGeometry.Scheme.Hom

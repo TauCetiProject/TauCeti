@@ -199,6 +199,24 @@ theorem zpowers_frobeniusAlgEquiv [IsUnramified K L] :
     orderOf_frobeniusAlgEquiv, IsGalois.card_aut_eq_finrank,
     IsUnramified.inertiaDegree_eq_finrank]
 
+section Generator
+
+attribute [local instance] finite_of_valuativeExtension
+
+variable (K L : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K]
+  [IsNonarchimedeanLocalField K] [Field L] [ValuativeRel L] [TopologicalSpace L]
+  [IsNonarchimedeanLocalField L] [Algebra K L] [ValuativeExtension K L] [IsGalois K L]
+  [IsUnramified K L]
+
+/-- Every automorphism of an unramified local extension is a power of Frobenius. This is the
+elementwise form of `zpowers_frobeniusAlgEquiv` that the constructions at a generator take. -/
+theorem mem_zpowers_frobeniusAlgEquiv (σ : L ≃ₐ[K] L) :
+    σ ∈ Subgroup.zpowers (frobeniusAlgEquiv (K := K) (L := L)) := by
+  rw [zpowers_frobeniusAlgEquiv]
+  exact Subgroup.mem_top σ
+
+end Generator
+
 /-- The Galois group of an unramified local extension is cyclic. -/
 noncomputable instance isCyclic_algEquiv [IsUnramified K L] : IsCyclic (L ≃ₐ[K] L) :=
   (residueFieldAutEquiv (K := K) (L := L)).isCyclic.mpr inferInstance

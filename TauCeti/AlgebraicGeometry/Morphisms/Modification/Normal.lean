@@ -27,15 +27,18 @@ universe u
 variable {X Y S : Scheme.{u}}
 
 /-- If the inverse image of the isomorphism locus of an integral morphism is dense
-and quasi-compact over a normal scheme, the canonical lift there extends uniquely. -/
+and quasi-compact over the source, normality outside this open suffices for unique lifting. -/
 theorem AlgebraicGeometry.Scheme.Hom.existsUnique_lift_of_dense_preimage_isoLocus
-    [IsNormalScheme X] (q : Y ⟶ S) [IsIntegralHom q] (f : X ⟶ S)
-    [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] (hd : Dense (f ⁻¹ᵁ q.isoLocus : Set X)) :
+    (q : Y ⟶ S) [IsIntegralHom q] (f : X ⟶ S)
+    [QuasiCompact (f ⁻¹ᵁ q.isoLocus).ι] (hd : Dense (f ⁻¹ᵁ q.isoLocus : Set X))
+    (hX : ∀ x ∉ (f ⁻¹ᵁ q.isoLocus : Set X), IsDomain (X.presheaf.stalk x) ∧
+      IsIntegrallyClosed (X.presheaf.stalk x)) :
     ∃! a : X ⟶ Y, a ≫ q = f := by
   let U := f ⁻¹ᵁ q.isoLocus
   have := Opens.isDominant_ι hd
   have hr : Set.range (U.ι ≫ f) ⊆ q.isoLocus := Set.range_subset_iff.mpr fun x ↦ x.property
-  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isIntegralHom f q
+  obtain ⟨a, ha, hu⟩ := U.ι.existsUnique_extension_of_isIntegralHom
+    (by simpa only [Scheme.Opens.range_ι, U] using hX) f q
     (q.liftOfRangeSubsetIsoLocus _ hr) (q.liftOfRangeSubsetIsoLocus_comp _ hr)
   exact ⟨a, ha.1, fun b hb ↦ hu b ⟨hb,
     q.eq_liftOfRangeSubsetIsoLocus hr _ (by rw [Category.assoc, hb])⟩⟩
@@ -50,6 +53,7 @@ theorem existsUnique_lift_of_normal [IsNormalScheme X]
     ∃! a : X ⟶ Y, a ≫ q = f :=
   q.existsUnique_lift_of_dense_preimage_isoLocus f
     (IsModification.dense_preimage inferInstance (dense_isoLocus q))
+    (fun _ _ ↦ ⟨inferInstance, inferInstance⟩)
 
 /-- Integral modifications with normal sources are uniquely isomorphic over their common
 base. The quasi-compactness conditions hold automatically for locally noetherian sources. -/

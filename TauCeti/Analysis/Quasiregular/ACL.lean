@@ -13,12 +13,16 @@ import TauCeti.MeasureTheory.Function.MemLpLoc
 # Quasiregular maps are the `ACLⁿ` maps of Martio, Rickman and Väisälä
 
 Let `Ω ⊆ ℝⁿ` be open, with `ℝⁿ = EuclideanSpace ℝ (Fin n)`, and let `K` be real. Martio, Rickman
-and Väisälä define a `K`-quasiregular map (with outer dilatation at most `K`) to be a map that is
-`ACLⁿ` on `Ω` (`TauCeti.IsACLpOn`) with `‖f'(x)‖ⁿ ≤ K det f'(x)` for almost every `x ∈ Ω`, where
-`f'` is the formal derivative (`TauCeti.formalDeriv`), the matrix of partial derivatives. This
-file proves that for `K ≥ 1` this is exactly the Sobolev definition `TauCeti.IsQuasiregularOn`,
-which asks for a weak derivative `Du` with `‖Du‖ⁿ` locally integrable and
-`‖Du(x)‖ⁿ ≤ K det Du(x)` almost everywhere.
+and Väisälä define a quasiregular map with outer dilatation at most `K` to be a map that is `ACLⁿ`
+on `Ω` (`TauCeti.IsACLpOn`) with `‖f'(x)‖ⁿ ≤ K det f'(x)` for almost every `x ∈ Ω`, where `f'` is
+the formal derivative (`TauCeti.formalDeriv`), the matrix of partial derivatives. This file proves
+that for `K ≥ 1` this is exactly the Sobolev definition `TauCeti.IsQuasiregularOn`, which asks for
+a weak derivative `Du` with `‖Du‖ⁿ` locally integrable and `‖Du(x)‖ⁿ ≤ K det Du(x)` almost
+everywhere.
+
+In this library `K`-quasiregular means outer dilatation at most `K`. Martio, Rickman and Väisälä
+call a map `K`-quasiregular when its maximal dilatation is at most `K`, which also bounds the inner
+dilatation; see `TauCeti.maximalDilatationOn_le_ofReal_iff_isACLpOn`.
 
 ## Main statements
 

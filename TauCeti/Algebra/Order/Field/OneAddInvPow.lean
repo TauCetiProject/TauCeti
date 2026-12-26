@@ -24,6 +24,9 @@ In a linearly ordered field the sequence `(1 + 1/n)ⁿ` is nondecreasing in `n`
 
 The step from `n` to `n + 1` is Bernoulli's inequality (`one_add_mul_le_pow`) applied to
 `(1 + 1/(n+1)) / (1 + 1/n) = 1 - 1/(n+1)²`.
+
+The reciprocal of `(1 + 1/n)ⁿ` is `(n/(n+1))ⁿ` (`TauCeti.div_add_one_pow_eq_inv`), the form in which
+the sequence appears in lower bounds.
 -/
 
 public section
@@ -60,5 +63,13 @@ theorem monotone_one_add_inv_pow : Monotone fun n : ℕ ↦ (1 + (n : α)⁻¹) 
     _ ≤ (1 + (n : α)⁻¹) ^ (n + 1) * (1 + -((n + 1 : α) ^ 2)⁻¹) ^ (n + 1) := by
         gcongr
     _ = (1 + ((n + 1 : ℕ) : α)⁻¹) ^ (n + 1) := by rw [hratio, mul_pow]
+
+/-- `(n/(n+1))ⁿ` is the reciprocal of `(1 + 1/n)ⁿ`, in any division semiring of characteristic
+zero. At `n = 0` both sides are `1`. -/
+theorem div_add_one_pow_eq_inv {K : Type*} [DivisionSemiring K] [CharZero K] (n : ℕ) :
+    ((n : K) / (n + 1)) ^ n = ((1 + (n : K)⁻¹) ^ n)⁻¹ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [← inv_pow, ← one_div (n : K), one_add_div (Nat.cast_ne_zero.2 hn), inv_div]
 
 end TauCeti
