@@ -17,7 +17,7 @@ import Mathlib.Topology.Sheaves.Forget
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Topology.Sets.Compacts
 import TauCeti.Topology.Sheaves.KSheaf.Basic
-import TauCeti.Topology.Sheaves.KSheaf.Gluing
+import TauCeti.CategoryTheory.Sites.FiniteGluing
 
 /-!
 # The presheaf of a K-presheaf
@@ -43,8 +43,8 @@ the same thing as a compatible family of elements of `F(L)` for the compact sets
 in a single member of `U` (`TopCat.KPresheaf.IsKSheaf.existsUnique_forall_map_eq_types`). Indeed,
 `K` is covered by finitely many members of `U`, and in a Hausdorff space it is then covered by
 finitely many compact sets, each inside one of these members (`IsCompact.finite_compact_cover`);
-finite gluing along compact sets (`TopCat.KPresheaf.eq_of_forall_map_eq_of_finset` and
-`TopCat.KPresheaf.exists_forall_map_eq_of_finset`) concludes.
+finite gluing along compact sets (`CategoryTheory.Functor.eq_of_forall_map_eq_of_finset` and
+`CategoryTheory.Functor.existsUnique_forall_map_eq_of_finset`) concludes.
 
 Taking presheaves commutes with every functor preserving limits
 (`TopCat.KPresheaf.toPresheafCompIso`), and on a locally compact Hausdorff space a functor
@@ -238,7 +238,7 @@ theorem IsKSheaf.eq_of_forall_map_eq_types (hF : F.IsKSheaf) {K : Compacts X}
       F.map (opHomOfLE hLK) y = F.map (opHomOfLE hLK) y') :
     y = y' := by
   obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
-  exact eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t hKL
+  exact Functor.eq_of_forall_map_eq_of_finset F hF.nonempty_isTerminal hF.isPullback L t hKL
     fun i _ M hM hMi ↦ h M hM ⟨i, (SetLike.coe_subset_coe.2 hMi).trans (hLU i)⟩
 
 /-- **Gluing on compact sets.** Let `F` be a K-sheaf of types on a Hausdorff space, let `U` be a
@@ -253,21 +253,9 @@ theorem IsKSheaf.existsUnique_forall_map_eq_types (hF : F.IsKSheaf)
     ∃! y : F.obj (op K), ∀ (L : Compacts X) (h : L ≤ K) (hL : ∃ i, (L : Set X) ⊆ U i),
       F.map (opHomOfLE h) y = x L hL := by
   obtain ⟨t, L, hLU, hKL⟩ := Compacts.exists_finset_le_sup_of_subset_iUnion hK
-  have hLU' (i : ι) (M : Compacts X) (hM : M ≤ L i) : ∃ i, (M : Set X) ⊆ U i :=
-    ⟨i, (SetLike.coe_subset_coe.2 hM).trans (hLU i)⟩
-  obtain ⟨y, hy⟩ := exists_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L
-    (fun i ↦ x (L i) (hLU' i _ le_rfl))
-    (fun i j M hi hj ↦ (hx _ _ _ (hLU' i M hi) hi).trans (hx _ _ _ _ hj).symm) t hKL
-  -- `y` restricts to `x M` on every compact `M ⊆ K` in a member of `U`, as both sides restrict to
-  -- the values of `x` on the compact subsets of `M` in a single `L i`.
-  have hyx (M : Compacts X) (hM : M ≤ K) (hMU : ∃ i, (M : Set X) ⊆ U i) :
-      F.map (opHomOfLE hM) y = x M hMU :=
-    eq_of_forall_map_eq_of_finset hF.nonempty_isTerminal hF.isPullback L t (hM.trans hKL)
-      fun i hi N hN hNi ↦ by
-        rw [map_opHomOfLE_comp_map_opHomOfLE_apply, hy i hi N _ hNi, hx _ _ _ (hLU' i N hNi),
-          hx _ _ _ (hLU' i N hNi)]
-  exact ⟨y, hyx, fun y' hy' ↦ hF.eq_of_forall_map_eq_types U hK fun M h hM ↦
-    (hy' M h hM).trans (hyx M h hM).symm⟩
+  exact Functor.existsUnique_forall_map_eq_of_finset F hF.nonempty_isTerminal hF.isPullback L
+    (fun M ↦ ∃ i, (M : Set X) ⊆ U i) x hx
+    (fun _ _ h ⟨i, hi⟩ ↦ ⟨i, (SetLike.coe_subset_coe.2 h).trans hi⟩) (fun i ↦ ⟨i, hLU i⟩) t hKL
 
 /-- On a Hausdorff space, the presheaf of a K-sheaf of types is a sheaf. -/
 theorem IsKSheaf.isSheaf_toPresheaf_types (hF : F.IsKSheaf) : F.toPresheaf.IsSheaf := by
