@@ -105,6 +105,13 @@ theorem OperatorRing.X_mul_C (a : A) :
     (X : D.OperatorRing) * C a = C a * X + C (D a) := by
   simp [OreExtension.X_mul_C]
 
+/-- **The classical Miura factorization**: `(X - v) (X + v) = X² - (v² - D v)`. -/
+theorem OperatorRing.X_sub_C_mul_X_add_C {A : Type*} [CommRing A] [Algebra R A]
+    (D : Derivation R A A) (v : A) :
+    (X - C v) * (X + C v) = (X ^ 2 - C (v ^ 2 - D v) : D.OperatorRing) := by
+  simp only [mul_add, sub_mul, OperatorRing.X_mul_C, C_mul, map_sub, pow_two]
+  abel
+
 /-- The action of the differential operators `∑ aᵢ Xⁱ` on `A`, in which `X` acts by `D`. -/
 noncomputable def operatorRingEnd : D.OperatorRing →ₐ[R] Module.End R A :=
   liftAlgHom (Algebra.lmul R A) (D : A →ₗ[R] A) fun a ↦ LinearMap.ext fun b ↦ by
