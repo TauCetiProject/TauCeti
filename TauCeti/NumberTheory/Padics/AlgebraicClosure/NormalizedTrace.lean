@@ -11,9 +11,11 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
-import TauCeti.FieldTheory.Normal.Embeddings
+import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Trace
+import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Trace
+import TauCeti.GroupTheory.Index.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
-import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.NormedAlgebra
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
@@ -35,7 +37,7 @@ from the cyclotomic polynomial, which is the minimal polynomial over `ℚ_p`. An
 uniformizer `π = ζ - 1`. Since `‖π‖ ^ e = ‖p‖`, the nonzero terms have distinct norms, so each is
 at most `‖z‖`, and `‖aᵢ‖ ≤ p ‖aᵢ πⁱ‖ ≤ p ‖z‖`. Expanding `πⁱ` binomially, `‖T πⁱ‖ ≤ 1`.
 
-For a finite Galois extension `K` of `ℚ_p`, the bound extends to `K(μ_{p^∞})` in the form
+For a finite extension `K` of `ℚ_p`, the bound extends to `K(μ_{p^∞})` in the form
 `‖[K : ℚ_p] T x‖ ≤ p ‖x‖`: take the trace from `K(μ_{p^∞})` to `ℚ_p(μ_{p^∞})` first. The constant
 `p` does not depend on `K`. For unramified `K` this is the trace estimate behind Tate's theorem over
 the maximal unramified extension of `ℚ_p`
@@ -47,7 +49,7 @@ the maximal unramified extension of `ℚ_p`
   of `p`-power order has norm at most one.
 * `PadicAlgCl.norm_normalizedTrace_le`: Tate's bound `‖T z‖ ≤ p ‖z‖` on `ℚ_p(μ_{p^∞})`.
 * `PadicAlgCl.norm_finrank_mul_normalizedTrace_le`: the bound `‖[K : ℚ_p] T x‖ ≤ p ‖x‖` on
-  `K(μ_{p^∞})`, for `K` finite Galois over `ℚ_p`.
+  `K(μ_{p^∞})`, for `K` finite over `ℚ_p`.
 
 ## References
 
@@ -176,57 +178,45 @@ theorem norm_normalizedTrace_le {z : PadicAlgCl p}
         obtain ⟨hj, hj0⟩ := Finset.mem_filter.mp hj
         exact ⟨Finset.mem_range.mp hj, fun h0 ↦ hj0 (by simp [h0])⟩
 
-/-- **Tate's bound over a finite Galois extension.** Let `K` be a finite Galois extension of `ℚ_p`
-inside `PadicAlgCl p`. On `K(μ_{p^∞})`, the normalized trace `T` to `ℚ_p` satisfies
-`‖[K : ℚ_p] T x‖ ≤ p ‖x‖`: up to an integer factor, `[K : ℚ_p] T x` is the normalized trace of the
-trace of `x` to `ℚ_p(μ_{p^∞})`. -/
+/-- **Tate's bound over a finite extension.** Let `K` be a finite extension of `ℚ_p` inside
+`PadicAlgCl p`. On `K(μ_{p^∞})`, the normalized trace `T` to `ℚ_p` satisfies
+`‖[K : ℚ_p] T x‖ ≤ p ‖x‖`. -/
 theorem norm_finrank_mul_normalizedTrace_le {K : IntermediateField ℚ_[p] (PadicAlgCl p)}
-    [FiniteDimensional ℚ_[p] K] [IsGalois ℚ_[p] K] {x : PadicAlgCl p}
+    [FiniteDimensional ℚ_[p] K] {x : PadicAlgCl p}
     (hx : x ∈ K ⊔ TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)) :
     ‖(Module.finrank ℚ_[p] K : ℚ_[p]) * normalizedTrace ℚ_[p] (PadicAlgCl p) x‖ ≤ p * ‖x‖ := by
   set F := TauCeti.cyclotomicTower p ℚ_[p] (PadicAlgCl p)
-  let N := K ⊔ F
-  let A : IntermediateField ℚ_[p] N := K.restrict le_sup_left
-  let B : IntermediateField ℚ_[p] N := F.restrict le_sup_right
-  have hAB : A ⊔ B = ⊤ := restrict_sup_restrict_eq_top K F
-  let e : K ≃ₐ[ℚ_[p]] A := restrictAlgEquiv le_sup_left
-  have : IsGalois ℚ_[p] A := IsGalois.of_algEquiv e
-  have : FiniteDimensional ℚ_[p] A := e.toLinearEquiv.finiteDimensional
-  have : IsGalois B N := IsGalois.sup_right A B hAB
-  have hinj := restrictRestrictAlgEquivMapHom_injective A B hAB
-  have : Finite Gal(N/B) := Finite.of_injective _ hinj
-  have : FiniteDimensional B N := IsGalois.finiteDimensional_of_finite B N
-  obtain ⟨c, hc⟩ : Nat.card Gal(N/B) ∣ Module.finrank ℚ_[p] K := by
-    rw [e.toLinearEquiv.finrank_eq, ← IsGalois.card_aut_eq_finrank]
-    exact Subgroup.card_dvd_of_injective _ hinj
-  -- Every automorphism of `N` over `F` preserves the norm and the normalized trace.
-  have hσ (σ : Gal(N/B)) : ∃ g : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p, ∀ z : N, g z = σ z := by
-    let f : N →ₐ[ℚ_[p]] PadicAlgCl p := N.val.comp (σ.toAlgHom.restrictScalars ℚ_[p])
-    obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) N.val f
-    exact ⟨g, fun z ↦ by simpa [f] using DFunLike.congr_fun hg z⟩
-  choose g hg using hσ
-  let y : PadicAlgCl p := ∑ σ, g σ x
-  have hy : y ∈ F := by
-    have h : ((algebraMap B N (Algebra.trace B N ⟨x, hx⟩) : N) : PadicAlgCl p) = y := by
-      rw [trace_eq_sum_automorphisms, AddSubmonoidClass.coe_finsetSum]
-      exact Finset.sum_congr rfl fun σ _ ↦ (hg σ _).symm
-    exact h ▸ mem_restrict _ _ |>.mp (Algebra.trace B N ⟨x, hx⟩).property
-  have hTy : normalizedTrace ℚ_[p] (PadicAlgCl p) y =
-      Nat.card Gal(N/B) * normalizedTrace ℚ_[p] (PadicAlgCl p) x := by
-    have h (σ : Gal(N/B)) : normalizedTrace ℚ_[p] (PadicAlgCl p) (g σ x) =
-        normalizedTrace ℚ_[p] (PadicAlgCl p) x := by
-      simpa only [AlgEquiv.coe_toAlgHom] using
-        normalizedTrace_map ℚ_[p] (PadicAlgCl p) (g σ).toAlgHom x
-    simp [y, h, Nat.card_eq_fintype_card]
-  calc _ = ‖(c : ℚ_[p])‖ * ‖normalizedTrace ℚ_[p] (PadicAlgCl p) y‖ := by
+  let N : IntermediateField F (PadicAlgCl p) := extendScalars (le_sup_right : F ≤ K ⊔ F)
+  obtain ⟨c, hc⟩ : Module.finrank F N ∣ Module.finrank ℚ_[p] K := by
+    have hF : F.fixingSubgroup.Normal := inferInstance
+    rw [finrank_eq_fixingSubgroup_index, finrank_eq_fixingSubgroup_index,
+      ← relIndex_fixingSubgroup_eq_index_extendScalars, fixingSubgroup_sup,
+      Subgroup.inf_relIndex_right,
+      ← Subgroup.relIndex_sup_of_le_normalizer Subgroup.le_normalizer_of_normal]
+    exact Subgroup.relIndex_dvd_index_of_le le_sup_left
+  have : FiniteDimensional F N := .of_finrank_pos <| Nat.pos_of_ne_zero fun h ↦
+    Module.finrank_pos.ne' (hc.trans (by rw [h, zero_mul]))
+  let y : F := Algebra.trace F N ⟨x, hx⟩
+  have hTy : normalizedTrace ℚ_[p] (PadicAlgCl p) (y : PadicAlgCl p) =
+      (Module.finrank F N : ℚ_[p]) * normalizedTrace ℚ_[p] (PadicAlgCl p) x := by
+    have h : normalizedTrace F N ⟨x, hx⟩ = normalizedTrace F (PadicAlgCl p) x :=
+      (normalizedTrace_intermediateField F (PadicAlgCl p) (⟨x, hx⟩ : N)).symm
+    rw [normalizedTrace_intermediateField, ← normalizedTrace_trans_apply ℚ_[p] F (PadicAlgCl p) x,
+      ← h, ← nsmul_eq_mul, ← map_nsmul, nsmul_eq_mul]
+    exact congrArg _ (TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace F N ⟨x, hx⟩)
+  have : Algebra.IsAlgebraic ℚ_[p] N := .trans ℚ_[p] F N
+  let : NormedAlgebra ℚ_[p] N :=
+    { (inferInstance : Algebra ℚ_[p] N) with
+      norm_smul_le := fun r z ↦ norm_smul_le r (z : PadicAlgCl p) }
+  have hy : ‖(y : PadicAlgCl p)‖ ≤ ‖x‖ :=
+    TauCeti.norm_trace_le_of_isAlgebraic_tower ℚ_[p] (D := F) (E := N) ⟨x, hx⟩
+  calc _ = ‖(c : ℚ_[p])‖ * ‖normalizedTrace ℚ_[p] (PadicAlgCl p) (y : PadicAlgCl p)‖ := by
         rw [hTy, hc, ← norm_mul]; push_cast; ring_nf
-    _ ≤ p * ‖y‖ := by
-        refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans (norm_normalizedTrace_le hy)
+    _ ≤ p * ‖(y : PadicAlgCl p)‖ := by
+        refine (mul_le_of_le_one_left (norm_nonneg _) ?_).trans
+          (norm_normalizedTrace_le y.property)
         exact IsUltrametricDist.norm_natCast_le_one _ _
-    _ ≤ p * ‖x‖ := by
-        gcongr
-        exact IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun σ _ ↦
-          (AlgEquiv.norm_apply (g σ) x).le
+    _ ≤ p * ‖x‖ := by gcongr
 
 end PadicAlgCl
 

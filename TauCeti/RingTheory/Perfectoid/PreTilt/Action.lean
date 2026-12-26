@@ -168,17 +168,17 @@ open Ideal in
 /-- **Lifting invariants along Fontaine's map.** Let `A` be `p`-adically complete and `p`-torsion
 free, and suppose that every `G`-invariant element of `A` is congruent modulo `p` to the `p`-th
 power of a `G`-invariant element. Then every `G`-invariant element of `A` is the image under `θ` of
-a `G`-invariant element of `W(A♭)`. Indeed the ring of invariants `Aᴳ` satisfies the conditions
-under which its own Fontaine map is surjective, and `G` acts trivially on the image of `W((Aᴳ)♭)`.
--/
+a `G`-invariant element of `W(A♭)`. -/
 theorem exists_smul_eq_and_fontaineTheta_eq (hp : (p : A) ∈ nonZeroDivisors A)
     (hF : ∀ x : A, (∀ g : G, g • x = x) → ∃ y : A, (∀ g : G, g • y = y) ∧ (p : A) ∣ x - y ^ p)
     {x : A} (hx : ∀ g : G, g • x = x) :
     ∃ w : WittVector p (PreTilt A p), (∀ g : G, g • w = w) ∧ fontaineTheta A p w = x := by
+  -- The Fontaine map of the ring of invariants `R` is surjective, and `G` acts trivially on the image
+  -- of `W(R♭)` in `W(A♭)`.
   let R := FixedPoints.subring A G
   have hpR : ((p : R) : A) = p := Subring.coe_natCast _ _
   have : IsAdicComplete (span {((p : R) : A)}) A := by rwa [hpR]
-  have : IsAdicComplete (span {(p : R)}) R := FixedPoints.isAdicComplete_subring (by rwa [hpR])
+  have : IsAdicComplete (span {(p : R)}) R := FixedPoints.isAdicComplete_subring
   have : Fact ¬IsUnit (p : R) :=
     ⟨fun h ↦ (Fact.out : ¬IsUnit (p : A)) (by simpa using h.map R.subtype)⟩
   have hsurj : Function.Surjective (_root_.frobenius (ModP R p) p) := fun y ↦ by

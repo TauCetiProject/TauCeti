@@ -145,9 +145,9 @@ include hTate hθ_smul hθ_ι ht_smul
 
 /-- Suppose that no nonzero element of `ℂ_p` is `Γ`-invariant in a nonzero Tate twist. Then an
 equivariant ring homomorphism `θ : R →+* ℂ_p` kills any element `t : R` on which `Γ` acts via the
-cyclotomic character through a section `ι : PadicAlgCl p →+* R` of `θ`: its image is invariant in
-`ℂ_p(-1)`. -/
+cyclotomic character through a section `ι : PadicAlgCl p →+* R` of `θ`. -/
 theorem map_eq_zero_of_smul_eq_cyclotomicCharacter_mul : θ t = 0 := by
+  -- The image of `t` is invariant in `ℂ_p(-1)`.
   refine hTate (-1) (by decide) _ fun g ↦ ?_
   rw [← hθ_smul, ht_smul, map_mul, map_cyclotomicCharacter θ ι hθ_ι, ← mul_assoc,
     twist_neg_mul_twist, one_mul]

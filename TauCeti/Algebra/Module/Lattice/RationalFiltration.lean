@@ -30,9 +30,10 @@ filtration does not depend on `ϖ`, it is exhaustive if `Λ` spans `B ⊗[L] D`,
 of the standard lattice. If `L` is a field and `Λ` is a full lattice, the elementary divisors of `Λ`
 relative to the standard lattice bound the indices at which `F` jumps.
 
-Every decreasing filtration of a vector space `D` over a field `L` is induced by a lattice, if `ϖ`
-is not a unit and `A → B` is injective: the lattice `Fil⁰ (B ⊗ D) = ∑ᵢ t ^ (-i) A ⊗ F^i` induces
-`F`. In the other direction, the filtration forgets a large part of `Λ` in general. The files in
+Every decreasing filtration `F` of a vector space `D` over a field `L` is induced by an
+`A`-submodule, if `ϖ` is a nonzero nonunit and `A → B` is injective: the submodule
+`Fil⁰ (B ⊗ D) = ∑ᵢ t ^ (-i) A ⊗ F^i` induces `F`. It is a full lattice if `D` is finite-dimensional
+and `F` is exhaustive and separated. In the other direction, the filtration forgets a large part of `Λ` in general. The files in
 `TauCeti.Algebra.Module.Lattice.GaloisStable` show that it determines `Λ` if `Λ` is stable under a
 suitable group action.
 
@@ -49,7 +50,7 @@ suitable group action.
 * `TauCeti.iInf_rationalFiltration`: it is separated if `Λ` is finitely generated and `L`
   is a field.
 * `TauCeti.rationalFiltration_filtrationLattice`: a decreasing filtration `F` is the one induced by
-  its lattice `Fil⁰ (B ⊗ D)` (`TauCeti.filtrationLattice`).
+  the submodule `Fil⁰ (B ⊗ D)` (`TauCeti.filtrationLattice`).
 * `TauCeti.mk_toStandardLattice_mem_traceFiltration`: its `i`-th step maps to the `i`-th step of the
   trace filtration.
 * `TauCeti.rationalFiltration_eq_top_of_forall_le`,
@@ -156,7 +157,7 @@ theorem iInf_rationalFiltration [IsLocalRing A] [IsNoetherianRing A] [Module.Fai
 
 end Definition
 
-/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, then the filtration induced by the lattice
+/-- If `ϖ` is a nonzero nonunit of `A ⊆ B`, then the filtration induced by the submodule
 `Fil⁰ (B ⊗ D)` of a decreasing filtration `F` of `D` is `F` itself. -/
 theorem rationalFiltration_filtrationLattice {L A B D : Type*} [Field L] [CommRing A] [Field B]
     [Algebra L A] [Algebra L B] [Algebra A B] [IsScalarTower L A B] [FaithfulSMul A B]

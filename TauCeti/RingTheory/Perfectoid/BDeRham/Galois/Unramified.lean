@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Galois.Action
 import TauCeti.Algebra.Algebra.SMulDistribClass
 import TauCeti.Algebra.Ring.Action.Invariant
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.NumberTheory.Padics.Complex.DeRhamInvariants
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
@@ -59,6 +60,8 @@ invariants of `ℂ_p` are the span of `M` over the completion of `ℚ_p^{ur}`, a
   classes of `B_dR` modulo a `B_dR⁺`-submodule come from `G_M`-invariants of `B_dR⁺`.
 * `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff`: the image of the
   completion of `M` in `B_dR⁺` is the ring of `G_M`-invariants.
+* `TauCeti.PadicComplexInt.mem_range_algebraMap_fixedPoints_bDeRham_iff`: the image of the completion
+  of `M` in `B_dR` is the ring of `G_M`-invariants.
 
 ## References
 
@@ -92,7 +95,7 @@ private theorem exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified {y
     simp [algEquiv_smul_eq_toRingHom]
   obtain ⟨w, hw, hwx⟩ := WittVector.exists_smul_eq_and_fontaineTheta_eq
     (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero))
-    (fun _ ↦ exists_dvd_sub_pow) hx
+    (fun _ ↦ exists_smul_eq_and_natCast_dvd_sub_pow) hx
   refine ⟨PadicAlgCl.toBDeRhamPlus p ((p : PadicAlgCl p) ^ n)⁻¹ * toBDeRhamPlus O p w,
     fun σ ↦ ?_, ?_⟩
   · rw [smul_mul', PadicAlgCl.smul_toBDeRhamPlus, BDeRhamPlus.smul_toBDeRhamPlus, hw]
@@ -119,16 +122,33 @@ theorem exists_smul_eq_and_bDeRhamPlusResidue_eq {y : ℂ_[p]}
     obtain ⟨b, hb, h⟩ := Subring.mem_map.mp h
     exact ⟨b, FixedPoints.mem_subring.mp hb, h⟩
   refine Submodule.span_induction ?_ S.zero_mem (fun _ _ _ _ ↦ S.add_mem)
-    (fun c _ _ hv ↦ S.mul_mem ?_ hv) (mem_span_range_coe_of_forall_smul_eq hy)
+    (fun c v _ hv ↦ ?_) (mem_span_range_coe_of_forall_smul_eq hy)
   · rintro _ ⟨m, rfl⟩
     refine Subring.mem_map.mpr ⟨PadicAlgCl.toBDeRhamPlus p m,
       FixedPoints.mem_subring.mpr fun σ ↦ ?_,
       PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p m⟩
     rw [PadicAlgCl.smul_toBDeRhamPlus]
     exact congrArg _ (σ.commutes m)
-  · obtain ⟨b, hb, h⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified c.property
+  · obtain ⟨b, hb, h⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq_of_maximalUnramified
+      (FixedPoints.mem_subfield.mp c.property)
+    rw [Subfield.smul_def, smul_eq_mul]
+    refine S.mul_mem ?_ hv
     exact Subring.mem_map.mpr ⟨b, FixedPoints.mem_subring.mpr fun σ ↦ by
       rw [← restrictScalars_smul_bDeRhamPlus (K := U), hb], h⟩
+
+omit [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M] in
+/-- `G_M` acts on `ℂ_p` through its restriction to `Gal(PadicAlgCl p / ℚ_p)`. -/
+private theorem restrictScalarsHom_smul (σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (y : ℂ_[p]) :
+    AlgEquiv.restrictScalarsHom ℚ_[p] σ • y = σ • y := by
+  rw [AlgEquiv.restrictScalarsHom_apply, UniformSpace.Completion.algEquiv_restrictScalars_smul]
+
+omit [FiniteDimensional (maximalUnramifiedExtension ℚ_[p] (PadicAlgCl p)) M] in
+/-- The residue map is equivariant for `G_M` acting on `ℂ_p` through `Gal(PadicAlgCl p / ℚ_p)`. -/
+private theorem bDeRhamPlusResidue_smul_eq_restrictScalarsHom_smul
+    (σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p) (b : BDeRhamPlus O p) :
+    bDeRhamPlusResidue O p ℂ_[p] (σ • b) =
+      AlgEquiv.restrictScalarsHom ℚ_[p] σ • bDeRhamPlusResidue O p ℂ_[p] b := by
+  rw [bDeRhamPlusResidue_smul, restrictScalarsHom_smul]
 
 /-- Tate's vanishing theorem over `M`, for `G_M` acting through `Gal(PadicAlgCl p / ℚ_p)`. -/
 private theorem eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq (n : ℤ) (hn : n ≠ 0)
@@ -139,7 +159,7 @@ private theorem eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq (n : ℤ)
   have h : (AlgEquiv.restrictScalarsHom ℚ_[p] σ).toRingEquiv = σ.toRingEquiv := by
     ext
     simp
-  rw [← h, ← UniformSpace.Completion.algEquiv_restrictScalars_smul (R := ℚ_[p])]
+  rw [← h, ← restrictScalarsHom_smul]
   exact hy σ
 
 section Invariants
@@ -161,13 +181,12 @@ theorem exists_sub_algebraMap_mem_of_forall_smul_sub_mem (S : Submodule (BDeRham
     (Γ := PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
     (F := {b | ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • b = b})
     (AlgEquiv.restrictScalarsHom ℚ_[p]) eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq
-    (bDeRhamPlusResidue O p ℂ_[p]) (fun σ b ↦ (bDeRhamPlusResidue_smul σ b).trans
-      (UniformSpace.Completion.algEquiv_restrictScalars_smul σ _).symm)
+    (bDeRhamPlusResidue O p ℂ_[p]) bDeRhamPlusResidue_smul_eq_restrictScalarsHom_smul
     (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
     (smul_bDeRhamLogarithm hε.untilt_eq_one) (irreducible_bDeRhamLogarithm hε)
     (fun σ r ↦ (algebraMap.smul' σ r B).symm) (fun _ hb ↦ hb)
     (fun y hy ↦ exists_smul_eq_and_bDeRhamPlusResidue_eq fun σ ↦
-      (UniformSpace.Completion.algEquiv_restrictScalars_smul σ y).symm.trans (hy σ)) S hx
+      (restrictScalarsHom_smul σ y).symm.trans (hy σ)) S hx
 
 /-- If `B_dR⁺` is an algebra over `L` such that the image of `L` contains the `G_M`-invariants, then
 modulo every `B_dR⁺`-submodule of `B_dR` each `G_M`-invariant class comes from `L`. -/
@@ -191,25 +210,24 @@ restricts to an isomorphism from the ring of `G_M`-invariants of `B_dR⁺` to th
 noncomputable def fixedPointsBDeRhamPlusEquiv :
     FixedPoints.subring (BDeRhamPlus 𝓞_ℂ_[p] p) (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ≃+*
       FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p] :=
-  -- Membership in `FixedPoints.subfield` is by definition invariance under every `σ`; Mathlib has
-  -- no separate lemma for it.
   RingEquiv.ofBijective
     (((bDeRhamPlusResidue O p ℂ_[p]).comp (FixedPoints.subring _ _).subtype).codRestrict
-      (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) fun b σ ↦
-        (bDeRhamPlusResidue_smul σ (b : BDeRhamPlus O p)).symm.trans
-          (congrArg _ (FixedPoints.mem_subring.mp b.property σ)))
+      (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) fun b ↦
+        FixedPoints.mem_subfield.mpr fun σ ↦
+          (bDeRhamPlusResidue_smul σ (b : BDeRhamPlus O p)).symm.trans
+            (congrArg _ (FixedPoints.mem_subring.mp b.property σ)))
     ⟨(injective_iff_map_eq_zero _).mpr fun b hb ↦ by
       obtain ⟨ε, hε⟩ := PreTilt.exists_isPrimitiveRootSystem (A := O) (p := p)
       exact Subtype.ext <| PadicComplex.eq_zero_of_forall_smul_eq_of_map_eq_zero
         (Γ := PadicAlgCl p ≃ₐ[M] PadicAlgCl p)
         (AlgEquiv.restrictScalarsHom ℚ_[p]) eq_zero_of_forall_twist_mul_restrictScalarsHom_smul_eq
-        (bDeRhamPlusResidue O p ℂ_[p]) (fun σ b ↦ (bDeRhamPlusResidue_smul σ b).trans
-          (UniformSpace.Completion.algEquiv_restrictScalars_smul σ _).symm)
+        (bDeRhamPlusResidue O p ℂ_[p]) bDeRhamPlusResidue_smul_eq_restrictScalarsHom_smul
         (PadicAlgCl.toBDeRhamPlus p) (PadicAlgCl.bDeRhamPlusResidue_toBDeRhamPlus p)
         (smul_bDeRhamLogarithm hε.untilt_eq_one) (irreducible_bDeRhamLogarithm hε)
         (FixedPoints.mem_subring.mp b.property) (congrArg Subtype.val hb),
     fun y ↦ by
-      obtain ⟨b, hb, hby⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq y.property
+      obtain ⟨b, hb, hby⟩ := exists_smul_eq_and_bDeRhamPlusResidue_eq
+        (FixedPoints.mem_subfield.mp y.property)
       exact ⟨⟨b, FixedPoints.mem_subring.mpr hb⟩, Subtype.ext hby⟩⟩
 
 /-- `fixedPointsBDeRhamPlusEquiv` is given by the residue map `B_dR⁺ → ℂ_p`. -/
@@ -218,6 +236,13 @@ theorem coe_fixedPointsBDeRhamPlusEquiv_apply
     (b : FixedPoints.subring (BDeRhamPlus 𝓞_ℂ_[p] p) (PadicAlgCl p ≃ₐ[M] PadicAlgCl p)) :
     (fixedPointsBDeRhamPlusEquiv M b : ℂ_[p]) = bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] b :=
   (rfl)
+
+/-- The inverse of `fixedPointsBDeRhamPlusEquiv` sends an invariant of `ℂ_p` to a lift of it. -/
+@[simp]
+theorem bDeRhamPlusResidue_fixedPointsBDeRhamPlusEquiv_symm_apply
+    (y : FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) :
+    bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] ((fixedPointsBDeRhamPlusEquiv M).symm y).val = y := by
+  rw [← coe_fixedPointsBDeRhamPlusEquiv_apply, RingEquiv.apply_symm_apply]
 
 section CompletionAlgebra
 
@@ -243,8 +268,8 @@ theorem algebraMap_fixedPoints_bDeRhamPlus_apply
 theorem bDeRhamPlusResidue_algebraMap_fixedPoints
     (y : FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) :
     bDeRhamPlusResidue 𝓞_ℂ_[p] p ℂ_[p] (algebraMap _ (BDeRhamPlus 𝓞_ℂ_[p] p) y) = y := by
-  rw [algebraMap_fixedPoints_bDeRhamPlus_apply, ← coe_fixedPointsBDeRhamPlusEquiv_apply,
-    RingEquiv.apply_symm_apply]
+  rw [algebraMap_fixedPoints_bDeRhamPlus_apply,
+    bDeRhamPlusResidue_fixedPointsBDeRhamPlusEquiv_symm_apply]
 
 /-- **The image of the completion of `M` in `B_dR⁺`** is the ring of `G_M`-invariants. -/
 theorem mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff {b : BDeRhamPlus 𝓞_ℂ_[p] p} :
@@ -302,6 +327,23 @@ instance smulCommClass_fixedPoints_bDeRham [Semiring B] [Algebra (BDeRhamPlus �
     (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p]) (BDeRhamPlus O p)
     (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) B
   .symm _ _ _
+
+/-- **The invariants of `B_dR`.** The image of the completion of `M` in `B_dR` is the ring of
+`G_M`-invariants. -/
+theorem mem_range_algebraMap_fixedPoints_bDeRham_iff {x : BDeRham 𝓞_ℂ_[p] p} :
+    x ∈ Set.range (algebraMap (FixedPoints.subfield (PadicAlgCl p ≃ₐ[M] PadicAlgCl p) ℂ_[p])
+      (BDeRham 𝓞_ℂ_[p] p)) ↔ ∀ σ : PadicAlgCl p ≃ₐ[M] PadicAlgCl p, σ • x = x := by
+  refine ⟨?_, fun hx ↦ ?_⟩
+  · rintro ⟨y, rfl⟩ σ
+    rw [IsScalarTower.algebraMap_apply _ (BDeRhamPlus O p) (BDeRham O p),
+      BDeRham.smul_algebraMap_eq_algebraMap_smul,
+      mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mp ⟨y, rfl⟩ σ]
+  · let : Field (BDeRham O p) := (bDeRham_isField p ℂ_[p] O).toField
+    have : IsFractionRing (BDeRhamPlus O p) (BDeRham O p) := bDeRham_isFractionRing p ℂ_[p] O
+    obtain ⟨y, hy⟩ := exists_sub_algebraMap_mem_of_fixedPoints_subset_range
+      (fun _ ↦ mem_range_algebraMap_fixedPoints_bDeRhamPlus_iff.mpr) ⊥ x
+      fun σ ↦ (Submodule.mem_bot _).mpr (sub_eq_zero.mpr (hx σ))
+    exact ⟨y, (sub_eq_zero.mp ((Submodule.mem_bot _).mp hy)).symm⟩
 
 end CompletionAlgebra
 

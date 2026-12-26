@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 import TauCeti.Algebra.Group.Pow
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Data.Nat.GCD
+import TauCeti.FieldTheory.Trace
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
@@ -37,9 +38,10 @@ the Frobenius is surjective modulo `p` on the integers of the completion of `ℚ
 
 * `PadicAlgCl.exists_norm_mul_normalizedTrace_mul_eq`: the trace pairing of an unramified
   extension of `ℚ_p` is perfect.
-* `PadicAlgCl.norm_le_inv_of_mem_unramifiedExtension`: an element of norm less than one of an
-  unramified extension of `ℚ_p` has norm at most `p⁻¹`.
-* `PadicAlgCl.exists_norm_sub_pow_le`: integral elements of `ℚ_p^{ur}` are `p`-th powers modulo `p`.
+* `PadicAlgCl.norm_le_inv_of_mem_maximalUnramifiedExtension`: an element of norm less than one of
+  `ℚ_p^{ur}` has norm at most `p⁻¹`.
+* `PadicAlgCl.exists_mem_maximalUnramifiedExtension_norm_sub_pow_le`: integral elements of
+  `ℚ_p^{ur}` are `p`-th powers modulo `p`.
 
 ## References
 
@@ -98,9 +100,8 @@ theorem exists_norm_mul_normalizedTrace_mul_eq {f : ℕ} (hf : f ≠ 0) {x : Pad
       Algebra.trace ℚ_[p] K (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k) := by
     have := normalizedTrace_intermediateField ℚ_[p] (PadicAlgCl p) (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k : K)
     rw [MulMemClass.coe_mul, SubmonoidClass.coe_pow] at this
-    rw [this, normalizedTrace_eq_of_finiteDimensional_apply,
-      TauCeti.finrank_unramifiedExtension hf, smul_eq_mul,
-      mul_inv_cancel_left₀ (by exact_mod_cast hf)]
+    rw [this, TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace,
+      TauCeti.finrank_unramifiedExtension hf]
   have hsum : algebraMap ℚ_[p] (PadicAlgCl p) (Algebra.trace ℚ_[p] K (⟨x, hx⟩ * ⟨ζ, hζK⟩ ^ k)) =
       x * ∑ σ, (σ ⟨x, hx⟩ : PadicAlgCl p) / x * u σ ^ k := by
     rw [IsScalarTower.algebraMap_apply ℚ_[p] K (PadicAlgCl p), trace_eq_sum_automorphisms, map_sum,
@@ -110,32 +111,24 @@ theorem exists_norm_mul_normalizedTrace_mul_eq {f : ℕ} (hf : f ≠ 0) {x : Pad
       IntermediateField.algebraMap_apply, ← mul_assoc, mul_div_cancel₀ _ hx0]
   rw [h, ← PadicAlgCl.norm_extends, hsum, norm_mul, hk, mul_one]
 
-/-- **`p` is a uniformizer of `ℚ_p^{ur}`.** An element of an unramified extension of `ℚ_p` of norm
-less than one has norm at most `‖p‖ = p⁻¹`. -/
-theorem norm_le_inv_of_mem_unramifiedExtension {f : ℕ} {x : PadicAlgCl p}
-    (hx : x ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) f) (hx1 : ‖x‖ < 1) :
-    ‖x‖ ≤ (p : ℝ)⁻¹ := by
-  -- For `f = 0` the unramified extension is `ℚ_p`, the one of degree `1`.
-  obtain ⟨g, hg, hx⟩ : ∃ g ≠ 0, x ∈ TauCeti.unramifiedExtension ℚ_[p] (PadicAlgCl p) g := by
-    rcases eq_or_ne f 0 with rfl | hf
-    · rw [TauCeti.unramifiedExtension_zero] at hx
-      exact ⟨1, one_ne_zero, (bot_le : ⊥ ≤ TauCeti.unramifiedExtension _ _ 1) hx⟩
-    · exact ⟨f, hf, hx⟩
-  obtain ⟨a, -, -, h⟩ := exists_norm_mul_normalizedTrace_mul_eq hg hx
+/-- **`p` is a uniformizer of `ℚ_p^{ur}`.** An element of `ℚ_p^{ur}` of norm less than one has norm
+at most `‖p‖ = p⁻¹`. -/
+theorem norm_le_inv_of_mem_maximalUnramifiedExtension {x : PadicAlgCl p} (hx : x ∈ U)
+    (hx1 : ‖x‖ < 1) : ‖x‖ ≤ (p : ℝ)⁻¹ := by
+  obtain ⟨f, hf, hx⟩ := mem_maximalUnramifiedExtension_iff.mp hx
+  obtain ⟨a, -, -, h⟩ := exists_norm_mul_normalizedTrace_mul_eq hf hx
   rw [← h] at hx1 ⊢
   rw [← zpow_neg_one, Padic.norm_le_pow_iff_norm_lt_pow_add_one, neg_add_cancel, zpow_zero]
   exact hx1
 
 /-- **Approximate `p`-th roots in `ℚ_p^{ur}`.** Every integral element of `ℚ_p^{ur}` is congruent
-modulo `p` to the `p`-th power of an integral element. Indeed it is congruent to `0` or to a root of
-unity of order prime to `p`, and `p` generates the maximal ideal of the integers of `ℚ_p^{ur}`. -/
-theorem exists_norm_sub_pow_le {u : PadicAlgCl p} (hu : u ∈ U) (hu1 : ‖u‖ ≤ 1) :
-    ∃ y ∈ U, ‖y‖ ≤ 1 ∧ ‖u - y ^ p‖ ≤ (p : ℝ)⁻¹ := by
-  have key {v : PadicAlgCl p} (hv : v ∈ U) (hv1 : ‖v‖ < 1) : ‖v‖ ≤ (p : ℝ)⁻¹ := by
-    obtain ⟨f, -, hv⟩ := mem_maximalUnramifiedExtension_iff.mp hv
-    exact norm_le_inv_of_mem_unramifiedExtension hv hv1
+modulo `p` to the `p`-th power of an integral element of `ℚ_p^{ur}`. -/
+theorem exists_mem_maximalUnramifiedExtension_norm_sub_pow_le {u : PadicAlgCl p} (hu : u ∈ U)
+    (hu1 : ‖u‖ ≤ 1) : ∃ y ∈ U, ‖y‖ ≤ 1 ∧ ‖u - y ^ p‖ ≤ (p : ℝ)⁻¹ := by
+  -- Modulo the maximal ideal, `u` is `0` or a root of unity of order prime to `p`.
   rcases hu1.lt_or_eq with hu1 | hu1
-  · exact ⟨0, zero_mem _, by simp, by simpa [hp.out.ne_zero] using key hu hu1⟩
+  · exact ⟨0, zero_mem _, by simp, by
+      simpa [hp.out.ne_zero] using norm_le_inv_of_mem_maximalUnramifiedExtension hu hu1⟩
   obtain ⟨m, ζ, hm, hζ, hζ1, hlt⟩ :=
     TauCeti.PadicAlgCl.exists_rootOfUnity_norm_sub_lt_one one_ne_zero hu1
   rw [pow_one] at hζ
@@ -144,6 +137,6 @@ theorem exists_norm_sub_pow_le {u : PadicAlgCl p} (hu : u ∈ U) (hu1 : ‖u‖ 
   refine ⟨ζ ^ p ^ (m - 1), pow_mem hζU _, by rw [norm_pow, hζ1, one_pow], ?_⟩
   rw [← pow_mul, ← pow_succ, Nat.sub_add_cancel (Nat.pos_of_ne_zero hm),
     pow_eq_self_of_pow_sub_one_eq_one (pow_ne_zero m hp.out.ne_zero) hζ]
-  exact key (sub_mem hu hζU) hlt
+  exact norm_le_inv_of_mem_maximalUnramifiedExtension (sub_mem hu hζU) hlt
 
 end PadicAlgCl

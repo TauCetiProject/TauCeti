@@ -188,14 +188,14 @@ theorem Valued.integer.submodule_mem_of_norm_le {M : Submodule (Valued.integer K
 /-- **Some weighted power sum of a separated family is a unit.** In a nonarchimedean normed field,
 let `u` be a finite family in the closed unit ball whose members are at mutual distance at least
 `1`, and let `c` be a family in the closed unit ball with at least one member of norm `1`. Then some
-weighted power sum `∑ i, c i * u i ^ k` has norm `1`: the residues of the `u i` are distinct, and
-the residues of the `c i` are not all zero, so some power sum of the residues is nonzero. -/
+weighted power sum `∑ i, c i * u i ^ k` has norm `1`. -/
 theorem IsUltrametricDist.exists_norm_sum_mul_pow_eq_one {ι : Type*} [Fintype ι] {c u : ι → K}
     (hc : ∀ i, ‖c i‖ ≤ 1) (hc1 : ∃ i, ‖c i‖ = 1) (hu : ∀ i, ‖u i‖ ≤ 1)
     (h : Pairwise fun i j ↦ 1 ≤ ‖u i - u j‖) : ∃ k : ℕ, ‖∑ i, c i * u i ^ k‖ = 1 := by
   let v (i : ι) : Valued.integer K := ⟨u i, Valued.integer.mem_iff_norm_le_one.mpr (hu i)⟩
   let d (i : ι) : Valued.integer K := ⟨c i, Valued.integer.mem_iff_norm_le_one.mpr (hc i)⟩
   obtain ⟨i₀, hi₀⟩ := hc1
+  -- The residues of the `u i` are distinct, and those of the `c i` are not all zero.
   obtain ⟨k, -, hk⟩ := TauCeti.exists_lt_card_sum_mul_pow_ne_zero (s := Finset.univ)
     (θ := fun i ↦ residue _ (v i)) (w := fun i ↦ residue _ (d i))
     (fun i _ j _ hij ↦ by_contra fun hne ↦ (h hne).not_gt

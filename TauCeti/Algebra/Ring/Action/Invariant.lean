@@ -32,7 +32,9 @@ and preserve units (`TauCeti.isUnit_coe_fixedPoints_subring_iff`,
 `TauCeti.isUnit_coe_fixedPoints_subalgebra_iff`) and divisibility under left-cancellative
 multiplication (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff`,
 `TauCeti.coe_dvd_coe_fixedPoints_subring_iff`, `TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff`)
-or by a left regular element (`TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular`),
+or by a left regular element (`TauCeti.coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular`,
+`TauCeti.coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular`),
 and the tower infrastructure `B^G ≤ B^H` (`TauCeti.fixedPoints_subalgebra_le`,
 `TauCeti.fixedPointsSubalgebraAlgebra`, `TauCeti.coe_algebraMap_fixedPoints_subalgebra`,
 `TauCeti.isScalarTower_fixedPoints_subalgebra`, `TauCeti.faithfulSMul_fixedPoints_subalgebra`).
@@ -274,6 +276,15 @@ theorem coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular [Semiring B]
 theorem coe_dvd_coe_fixedPoints_subring_iff_of_isLeftRegular [Ring B] [MulSemiringAction G B]
     {x y : FixedPoints.subring B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
   let e := fixedPointsSubsemiringEquivSubring B G
+  (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
+    hx).trans (map_dvd_iff e.symm.toMulEquiv)
+
+/-- Divisibility by a left regular element of `FixedPoints.subalgebra A B G` may be tested in
+`B`. -/
+theorem coe_dvd_coe_fixedPoints_subalgebra_iff_of_isLeftRegular {A : Type*} [CommSemiring A]
+    [Semiring B] [Algebra A B] [MulSemiringAction G B] [SMulCommClass G A B]
+    {x y : FixedPoints.subalgebra A B G} (hx : IsLeftRegular (x : B)) : (x : B) ∣ (y : B) ↔ x ∣ y :=
+  let e := fixedPointsSubsemiringEquivSubalgebra A B G
   (coe_dvd_coe_fixedPoints_subsemiring_iff_of_isLeftRegular (x := e.symm x) (y := e.symm y)
     hx).trans (map_dvd_iff e.symm.toMulEquiv)
 

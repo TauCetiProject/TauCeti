@@ -23,8 +23,8 @@ the integral invariants.
 
 ## Main results
 
-* `TauCeti.PadicComplexInt.exists_dvd_sub_pow`: the Frobenius is surjective modulo `p` on the
-  elements of `𝓞_ℂ_[p]` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})`.
+* `TauCeti.PadicComplexInt.exists_smul_eq_and_natCast_dvd_sub_pow`: the Frobenius is surjective
+  modulo `p` on the elements of `𝓞_ℂ_[p]` fixed by `Gal(PadicAlgCl p / ℚ_p^{ur})`.
 
 ## References
 
@@ -44,7 +44,8 @@ namespace TauCeti.PadicComplexInt
 
 /-- **The Frobenius modulo `p` on invariants.** Every element of `𝓞_ℂ_[p]` fixed by
 `Gal(PadicAlgCl p / ℚ_p^{ur})` is congruent modulo `p` to the `p`-th power of such an element. -/
-theorem exists_dvd_sub_pow {x : O} (hx : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • x = x) :
+theorem exists_smul_eq_and_natCast_dvd_sub_pow {x : O}
+    (hx : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • x = x) :
     ∃ y : O, (∀ σ : PadicAlgCl p ≃ₐ[U] PadicAlgCl p, σ • y = y) ∧ (p : O) ∣ x - y ^ p := by
   have hp0 : (0 : ℝ) < (p : ℝ)⁻¹ := inv_pos.mpr (by exact_mod_cast hp.out.pos)
   have hxc : (x : ℂ_[p]) ∈ MulAction.fixedPoints (PadicAlgCl p ≃ₐ[U] PadicAlgCl p) ℂ_[p] :=
@@ -58,7 +59,8 @@ theorem exists_dvd_sub_pow {x : O} (hx : ∀ σ : PadicAlgCl p ≃ₐ[U] PadicAl
     exact (IsUltrametricDist.norm_sub_le_max _ _).trans
       (max_le (PadicComplexInt.mem_iff_norm_le_one.mp x.property)
         (hu.le.trans (inv_le_one_of_one_le₀ (by exact_mod_cast hp.out.one_le))))
-  obtain ⟨y, hyU, hy1, hy⟩ := PadicAlgCl.exists_norm_sub_pow_le u.property hu1
+  obtain ⟨y, hyU, hy1, hy⟩ :=
+    PadicAlgCl.exists_mem_maximalUnramifiedExtension_norm_sub_pow_le u.property hu1
   refine ⟨⟨(y : ℂ_[p]), PadicComplexInt.mem_iff_norm_le_one.mpr
     (by rwa [UniformSpace.Completion.norm_coe])⟩, fun σ ↦ Subtype.ext ?_, ?_⟩
   · rw [smul_eq_galoisEquiv, galoisEquiv_apply_coe]

@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.FieldTheory.Galois.AxSen
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.Topology.Algebra.ConstMulAction
 
@@ -117,8 +118,7 @@ theorem fixedPoints_algEquiv_eq_range (K : IntermediateField ℚ_[p] (PadicAlgCl
 
 /-- **The completion of a finite extension.** Let `M` be a finite extension of `k`, both between
 `ℚ_p` and `PadicAlgCl p`. Every element of `ℂ_p` fixed by `Gal(PadicAlgCl p / M)` lies in the span
-of `M` over the field of `Gal(PadicAlgCl p / k)`-invariants of `ℂ_p`, the completion of `k`: this
-span is finite-dimensional over a complete field, hence closed. -/
+of `M` over the field of `Gal(PadicAlgCl p / k)`-invariants of `ℂ_p`, the completion of `k`. -/
 theorem mem_span_range_coe_of_forall_smul_eq {k : Type*} [Field k] [Algebra ℚ_[p] k]
     [Algebra k (PadicAlgCl p)] [IsScalarTower ℚ_[p] k (PadicAlgCl p)]
     {M : IntermediateField k (PadicAlgCl p)} [FiniteDimensional k M] {y : ℂ_[p]}
@@ -126,11 +126,10 @@ theorem mem_span_range_coe_of_forall_smul_eq {k : Type*} [Field k] [Algebra ℚ_
     y ∈ Submodule.span (FixedPoints.subfield (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) ℂ_[p])
       (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) := by
   set F : Subfield ℂ_[p] := FixedPoints.subfield (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) ℂ_[p]
+  -- The span is finite-dimensional over the complete field `F`, hence closed.
   have hF : IsClosed (F : Set ℂ_[p]) := by
-    -- By definition, `F` has the carrier `MulAction.fixedPoints _ _`.
-    have h : (F : Set ℂ_[p]) = MulAction.fixedPoints (PadicAlgCl p ≃ₐ[k] PadicAlgCl p) ℂ_[p] :=
-      rfl
-    exact h ▸ TauCeti.isClosed_fixedPoints_of_continuousConstSMul
+    rw [FixedPoints.coe_subfield]
+    exact TauCeti.isClosed_fixedPoints_of_continuousConstSMul
   have : CompleteSpace F := hF.completeSpace_coe
   have hnorm : ∃ c : F, 1 < ‖c‖ := by
     refine ⟨(p : F)⁻¹, ?_⟩
@@ -142,15 +141,15 @@ theorem mem_span_range_coe_of_forall_smul_eq {k : Type*} [Field k] [Algebra ℚ_
     Submodule.span F (Set.range fun i ↦ ((b i : PadicAlgCl p) : ℂ_[p]))
   have hMV : (Set.range fun m : M ↦ ((m : PadicAlgCl p) : ℂ_[p])) ⊆ V := by
     refine Set.range_subset_iff.mpr fun m ↦ ?_
-    have h : ((m : PadicAlgCl p) : ℂ_[p]) =
-        ∑ i, ((algebraMap k (PadicAlgCl p) (b.repr m i) : PadicAlgCl p) : ℂ_[p]) *
-          ((b i : PadicAlgCl p) : ℂ_[p]) := by
+    let c (i) : F := ⟨(algebraMap k (PadicAlgCl p) (b.repr m i) : PadicAlgCl p),
+      FixedPoints.mem_subfield.mpr fun σ ↦
+        (algEquiv_smul_coe σ _).trans (congrArg _ (σ.commutes _))⟩
+    have h : ((m : PadicAlgCl p) : ℂ_[p]) = ∑ i, c i • ((b i : PadicAlgCl p) : ℂ_[p]) := by
       have h := congrArg (fun m : M ↦ algebraMap (PadicAlgCl p) ℂ_[p] m) (b.sum_repr m)
+      simp only [c, Subfield.smul_def, smul_eq_mul]
       simpa [PadicComplex.coe_eq, Algebra.smul_def] using h.symm
     rw [h]
-    exact Submodule.sum_mem _ fun i _ ↦ V.smul_mem
-      (⟨_, fun σ ↦ (algEquiv_smul_coe σ _).trans (congrArg _ (σ.commutes _))⟩ : F)
-      (Submodule.subset_span ⟨i, rfl⟩)
+    exact Submodule.sum_mem _ fun i _ ↦ V.smul_mem _ (Submodule.subset_span ⟨i, rfl⟩)
   have : FiniteDimensional F V := FiniteDimensional.span_of_finite F (Set.finite_range _)
   have hyc := (TauCeti.fixedPoints_algEquiv_completion_eq_closure (F := M) hp.out
     (PadicAlgCl.norm_p_lt_one p)).subset hy
