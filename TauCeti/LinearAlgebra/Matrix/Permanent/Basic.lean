@@ -16,7 +16,8 @@ The permanent expands along any column by deleting that column and each possible
 The minors use the order-preserving maps `Fin.succAbove`. Independent equivalences of the
 row and column indices preserve the permanent. These identities support iterated Gaussian
 covariance contractions. The product of the permanents on complementary sets enumerates
-the permutations preserving those sets.
+the permutations preserving those sets. The permanent is also the full symmetrization of the
+multilinear map `x ↦ ∏ i, x i i` at the columns of the matrix, the form used by polarization.
 
 The column expansion adapts Mathlib's `Matrix.det_succ_column_zero`, `Matrix.det_succ_row`,
 and `Matrix.det_succ_column` in `Mathlib/LinearAlgebra/Matrix/Determinant/Basic.lean`,
@@ -38,6 +39,18 @@ theorem permanent_submatrix_equiv {R α β : Type*} [CommSemiring R] [Fintype α
   refine Fintype.sum_equiv (Equiv.equivCongr e₂ e₁) _ _ fun σ ↦ ?_
   refine Fintype.prod_equiv e₂ _ _ fun i ↦ ?_
   simp [Equiv.equivCongr]
+
+/-- Over a commutative semiring, the permanent of `A` is the full symmetrization of the
+multilinear map `x ↦ ∏ i, x i i` at the columns `j ↦ (i ↦ A i j)` of `A`: the sum, over the
+permutations `σ`, of its values at the permuted columns `j ↦ (i ↦ A i (σ j))`. -/
+theorem permanent_eq_sum_perm_mkPiAlgebra {R n : Type*} [CommSemiring R] [Fintype n]
+    [DecidableEq n] (A : Matrix n n R) :
+    A.permanent = ∑ σ : Perm n,
+      (MultilinearMap.mkPiAlgebra R n R).compLinearMap (fun i ↦ LinearMap.proj i)
+        (fun j i ↦ A i (σ j)) := by
+  rw [← permanent_transpose, permanent]
+  simp only [transpose_apply, MultilinearMap.compLinearMap_apply,
+    MultilinearMap.mkPiAlgebra_apply, LinearMap.proj_apply]
 
 /-- Expand the permanent along an arbitrary column using order-preserving minors.
 No alternating signs occur. -/

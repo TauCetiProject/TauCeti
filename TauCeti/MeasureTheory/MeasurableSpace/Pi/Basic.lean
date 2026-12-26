@@ -25,6 +25,8 @@ It also records that appending an entry to a tuple with `Fin.snoc` is measurable
 tuple (`TauCeti.MeasureTheory.measurable_finSnoc_apply_self`), and that the length-`n + 1` prefix
 of a sequence is its length-`n` prefix with the entry at index `n` appended this way
 (`TauCeti.MeasureTheory.prefix_succ_eq_finSnoc_comp`).
+Forgetting one entry of a tuple, possibly of varying types, is measurable
+(`Fin.measurable_removeNth`).
 At the other end of a tuple, possibly of varying types, `MeasurableEquiv.piFinSuccAbove` at `0` is
 `Fin.cons` in the reverse direction (`MeasurableEquiv.piFinSuccAbove_zero_symm_apply_eq_cons`,
 `MeasurableEquiv.coe_piFinSuccAbove_zero_symm`), so `Fin.cons` is a measurable embedding
@@ -52,6 +54,8 @@ The coordinate disagreement event is measurable when singletons in that coordina
 condition as well (`TauCeti.measurableSet_setOf_forall_eq`).
 For a countable index type and a codomain with a measurable diagonal, the event that a measurable
 family of functions is constant is measurable (`TauCeti.measurableSet_forall_apply_eq`).
+A measurable set of families cannot separate two families whose coordinates no measurable set
+separates (`TauCeti.mem_measurableSet_pi_iff_of_forall_mem_iff`).
 
 ## Main definitions
 
@@ -91,6 +95,19 @@ theorem measurableSet_forall_apply_eq {α ι β : Type*} [MeasurableSpace α] [C
   simp only [Set.ofPred_forall]
   exact .iInter fun x => .iInter fun y =>
     measurableSet_eq_fun ((measurable_pi_apply x).comp hF) ((measurable_pi_apply y).comp hF)
+
+/-- A measurable set of families cannot separate two families `x` and `y` whose coordinates no
+measurable set separates: if every measurable set of `X i` contains both `x i` and `y i` or
+neither, then so does every measurable set of `∀ i, X i`. -/
+theorem mem_measurableSet_pi_iff_of_forall_mem_iff {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {x y : ∀ i, X i} (h : ∀ i s, MeasurableSet s → (x i ∈ s ↔ y i ∈ s))
+    {T : Set (∀ i, X i)} (hT : MeasurableSet T) : x ∈ T ↔ y ∈ T := by
+  -- It suffices to check the generators, the preimages of measurable sets under the projections.
+  rw [MeasurableSpace.pi, ← MeasurableSpace.generateFrom_iUnion_measurableSet] at hT
+  refine MeasurableSpace.forall_generateFrom_mem_iff_mem_iff.2 ?_ T hT
+  simp only [Set.mem_iUnion, Set.mem_ofPred_eq, MeasurableSpace.measurableSet_comap]
+  rintro _ ⟨i, s, hs, rfl⟩
+  exact h i s hs
 
 namespace MeasureTheory
 
@@ -205,6 +222,12 @@ theorem MeasurableSpace.pi_eq_generateFrom_setOf_apply_eq_true {ι : Type*} :
     exact ⟨i, by ext; simp⟩
   · rintro _ ⟨i, rfl⟩
     exact measurableSet_eq_fun (measurable_pi_apply i) measurable_const
+
+/-- Forgetting the entry `i` of a tuple is measurable. -/
+@[fun_prop]
+theorem Fin.measurable_removeNth {n : ℕ} {α : Fin (n + 1) → Type*} [∀ i, MeasurableSpace (α i)]
+    (i : Fin (n + 1)) : Measurable (i.removeNth (α := α)) :=
+  Measurable.of_eval fun j ↦ measurable_pi_apply (i.succAbove j)
 
 /-- The inverse of `MeasurableEquiv.piFinSuccAbove` at `0` is `Fin.cons`. The tail `w` has
 entries in `α i.succ`; this is the type `α (Fin.succAbove 0 i)` of the entries that

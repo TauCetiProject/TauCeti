@@ -25,8 +25,9 @@ induced by its compact-window restrictions. Over a complete ultrametric normed f
 compact-window Gauss seminorms give the chart its Fréchet topology. The coefficient map is
 uniformly continuous into the pointwise product by `OpenAnnulusRing.uniformContinuous_coeff`
 and `uniformContinuous_pi`. Use `OpenAnnulusRing.tendsto_iff` for convergence in the Gauss
-topology. Rational endpoints suffice to induce the uniformity. The cofinality proof
-follows the closed-disc argument in
+topology. A homomorphism of coefficient rings that preserves convergence induces
+`OpenAnnulusRing.map`. Rational endpoints suffice to induce the uniformity. The cofinality
+proof follows the closed-disc argument in
 `TauCeti.PowerSeries.GaussFamily.isUniformInducing_restrictSubfamily`, using restriction of
 closed annuli to control both Laurent tails.
 
@@ -177,6 +178,10 @@ theorem coe_ofCoeffs (a : ℤ → R) (ha : a ∈ annularCoeff R r) :
 theorem coeff_mem (f : OpenAnnulusRing R r) : (f : ℤ → R) ∈ annularCoeff R r :=
   mem_annulus.mp f.toAnnulus.property
 
+/-- The coefficients of a chart series tend to zero at `-∞`. -/
+theorem tendsto_coeff_atBot (f : OpenAnnulusRing R r) : Tendsto (f : ℤ → R) atBot (𝓝 0) :=
+  tendsto_atBot_of_mem_robbaCoeff (annularCoeff_le_robbaCoeff r.property f.coeff_mem)
+
 /-- Reconstructing an open-annulus series from its Laurent coefficients recovers the series. -/
 @[simp]
 theorem ofCoeffs_coe (f : OpenAnnulusRing R r) : ofCoeffs (f : ℤ → R) f.coeff_mem = f := (rfl)
@@ -199,6 +204,26 @@ theorem monomial_mul_monomial (m n : ℤ) (a b : R) :
   toAnnulusAlgEquiv.injective (Subtype.ext
     (IsConvolutionRing.monomial_mul_monomial (S := robbaCoeff R) m n a b))
 
+/-- The coefficients of a product are convergent convolution sums. -/
+theorem hasSum_coeff_mul (f g : OpenAnnulusRing R r) (n : ℤ) :
+    HasSum (fun y ↦ (f : ℤ → R) (n - y) * (g : ℤ → R) y)
+      (((f * g : OpenAnnulusRing R r) : ℤ → R) n) :=
+  IsConvolutionRing.hasSum_coeff_mul (f.toAnnulus : RobbaRing R) (g.toAnnulus : RobbaRing R) n
+
+/-- Multiplication by `c tᵐ` shifts the coefficients by `m` and multiplies them by `c`. -/
+@[simp↓]
+theorem coe_monomial_mul_apply (m : ℤ) (c : R) (f : OpenAnnulusRing R r) (n : ℤ) :
+    ((monomial m c * f : OpenAnnulusRing R r) : ℤ → R) n = c * (f : ℤ → R) (n - m) :=
+  IsConvolutionRing.coe_monomial_mul_apply (S := robbaCoeff R) m c (f.toAnnulus : RobbaRing R) n
+
+/-- Raising a Laurent monomial to a natural power multiplies its degree by the exponent. -/
+@[simp]
+theorem monomial_pow (m : ℤ) (a : R) (k : ℕ) :
+    (monomial m a : OpenAnnulusRing R r) ^ k = monomial (k * m) (a ^ k) :=
+  toAnnulusAlgEquiv.injective <| Subtype.ext <| by
+    rw [map_pow]
+    exact IsConvolutionRing.monomial_pow (S := robbaCoeff R) m a k
+
 /-- Evaluation at a Laurent degree as an additive homomorphism. -/
 def coeffAddHom (n : ℤ) : OpenAnnulusRing R r →+ R where
   toFun f := (f : ℤ → R) n
@@ -215,6 +240,65 @@ theorem coe_sum {ι : Type*} (S : Finset ι) (f : ι → OpenAnnulusRing R r) :
   let coeLinearMap := (robbaCoeff R).subtype.comp
     ((annulus R r).val.toLinearMap.comp (toAnnulusAlgEquiv (R := R) (r := r)).toLinearMap)
   exact map_sum coeLinearMap f S
+
+section Map
+
+variable {S T : Type*} [NormedCommRing S] [IsUltrametricDist S] [CompleteSpace S]
+  [NormedCommRing T] [IsUltrametricDist T] [CompleteSpace T] {s t : Set.Iio (1 : ℝ)}
+
+/-- **Change of coefficients.** A ring homomorphism `σ : R →+* S` that carries the series
+converging on `r < |t| < 1` to series converging on `s < |t| < 1` induces the ring homomorphism
+`∑ aₙ tⁿ ↦ ∑ σ(aₙ) tⁿ`. Such a `σ` is continuous (`continuous_of_comp_mem_annularCoeff`). By
+`mem_annularCoeff_of_norm_le`, every norm-nonincreasing `σ` qualifies for `r = s`. -/
+def map (σ : R →+* S) (h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s) :
+    OpenAnnulusRing R r →+* OpenAnnulusRing S s where
+  toFun f := ofCoeffs (⇑σ ∘ (f : ℤ → R)) (h _ f.coeff_mem)
+  map_zero' := by ext n; simp
+  map_one' := by ext n; simp [Pi.single_apply, apply_ite σ]
+  map_add' f g := by ext n; simp
+  map_mul' f g := by
+    ext n
+    refine ((hasSum_coeff_mul f g n).map σ
+      (continuous_of_comp_mem_annularCoeff s.property σ.toAddMonoidHom h)).unique ?_
+    simpa only [Function.comp_def, map_mul, coe_ofCoeffs] using
+      hasSum_coeff_mul (ofCoeffs _ (h _ f.coeff_mem)) (ofCoeffs _ (h _ g.coeff_mem)) n
+
+variable {σ : R →+* S} {h : ∀ a ∈ annularCoeff R r, ⇑σ ∘ a ∈ annularCoeff S s}
+
+@[simp]
+theorem coe_map (f : OpenAnnulusRing R r) :
+    (map σ h f : ℤ → S) = ⇑σ ∘ (f : ℤ → R) := (rfl)
+
+@[simp]
+theorem map_monomial (n : ℤ) (c : R) :
+    map σ h (monomial n c) = monomial n (σ c) := by
+  ext m
+  simp [Pi.single_apply, apply_ite σ]
+
+@[simp]
+theorem map_algebraMap (c : R) :
+    map σ h (algebraMap R _ c) = algebraMap S _ (σ c) := by
+  rw [← monomial_zero_left, map_monomial, monomial_zero_left]
+
+@[simp]
+theorem map_id : map (r := r) (RingHom.id R) (fun _ ha ↦ ha) =
+    RingHom.id (OpenAnnulusRing R r) :=
+  RingHom.ext fun f ↦ ext fun n ↦ by simp
+
+/-- Two successive changes of coefficients are the change of coefficients along the composite. -/
+@[simp]
+theorem map_map {τ : S →+* T} {h' : ∀ a ∈ annularCoeff S s, ⇑τ ∘ a ∈ annularCoeff T t}
+    (f : OpenAnnulusRing R r) :
+    map τ h' (map σ h f) = map (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) f :=
+  ext fun n ↦ by simp
+
+theorem map_comp_map {τ : S →+* T}
+    {h' : ∀ a ∈ annularCoeff S s, ⇑τ ∘ a ∈ annularCoeff T t} :
+    (map τ h').comp (map σ h) =
+      map (τ.comp σ) (fun a ha ↦ h' _ (h a ha)) :=
+  RingHom.ext map_map
+
+end Map
 
 /-- Restriction to a smaller open annulus preserves the Laurent series. -/
 noncomputable def restrict {s : Set.Iio (1 : ℝ)} (hrs : r ≤ s) :
@@ -381,6 +465,21 @@ theorem tendsto_iff {X : Type*} {l : Filter X} {f : X → OpenAnnulusRing R r}
     Tendsto f l (𝓝 g) ↔ ∀ w : AnnulusWindow r,
       Tendsto (fun x ↦ restrictFamily (f x) w) l (𝓝 (restrictFamily g w)) :=
   isUniformInducing_restrictFamily.isInducing.tendsto_nhds_iff.trans tendsto_pi_nhds
+
+/-- A family of series tends to zero as soon as, at every radius of the open annulus, its weighted
+coefficients are bounded by a function tending to zero. -/
+theorem tendsto_zero_of_forall_norm_mul_zpow_le {X : Type*} {l : Filter X}
+    {f : X → OpenAnnulusRing R r}
+    (h : ∀ ρ, 0 < ρ → (r : ℝ) < ρ → ρ < 1 → ∃ c : X → ℝ, Tendsto c l (𝓝 0) ∧
+      ∀ᶠ x in l, ∀ n, ‖(f x : ℤ → R) n‖ * ρ ^ n ≤ c x) : Tendsto f l (𝓝 0) := by
+  refine tendsto_iff.2 fun w ↦ ?_
+  obtain ⟨c, hc, hfc⟩ := h w.fst Fact.out w.inner_lt w.fst.property.2
+  obtain ⟨d, hd, hfd⟩ := h w.snd Fact.out (w.inner_lt.trans_le w.fst_le_snd) w.snd.property.2
+  rw [map_zero, Pi.zero_apply]
+  refine squeeze_zero_norm' ?_ (by simpa using hc.max hd)
+  filter_upwards [hfc, hfd] with x hx hx'
+  rw [restrictFamily_apply, ClosedAnnulusRing.norm_def, coe_restrictToClosedAnnulus]
+  exact max_le_max (laurentGaussNorm_le hx) (laurentGaussNorm_le hx')
 
 /-- A family containing a larger window for every compact window induces the same uniformity. -/
 theorem isUniformInducing_restrictFamily_of_cofinal {ι : Type*} {σ : ι → AnnulusWindow r}

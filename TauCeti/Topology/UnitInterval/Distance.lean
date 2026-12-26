@@ -6,26 +6,42 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.UnitInterval
-import TauCeti.Topology.UnitInterval
 
 /-!
 # Distances in the unit interval
 
-The largest distance from `0` to a point of the unit interval is `1`
-(`unitInterval.iSup_edist_zero`): this is the radius of `[0, 1]` about its end point `0`.
+The largest distance from `s` to a point of the unit interval, the radius of `[0, 1]` about `s`, is
+the larger of `s` and `1 - s` (`unitInterval.iSup_edist`). It is `1` about each of the end points
+(`unitInterval.iSup_edist_zero`, `unitInterval.iSup_edist_one`).
 -/
 
 public section
 
 namespace unitInterval
 
+/-- The largest distance from `s` to a point of the unit interval is the larger of `s` and `1 - s`,
+its distances to the two end points. -/
+theorem iSup_edist (s : I) : ⨆ t : I, edist s t = ENNReal.ofReal (max s (1 - s)) := by
+  have hdist (t : I) : edist s t = ENNReal.ofReal |(s : ℝ) - t| := by
+    rw [edist_dist, Subtype.dist_eq, Real.dist_eq]
+  refine le_antisymm (iSup_le fun t ↦ ?_) ?_
+  · rw [hdist, abs_sub_comm]
+    refine ENNReal.ofReal_le_ofReal
+      ((abs_sub_le_max_sub t.property.1 t.property.2 s).trans_eq ?_)
+    rw [sub_zero, max_comm]
+  · rw [ENNReal.ofReal_max]
+    refine max_le (le_iSup_of_le 0 ?_) (le_iSup_of_le 1 ?_) <;> rw [hdist]
+    · simp [abs_of_nonneg s.property.1]
+    · rw [Set.Icc.coe_one, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 s.property.2)]
+
 /-- The largest distance from `0` to a point of the unit interval is `1`, attained at `1`. -/
 @[simp]
 theorem iSup_edist_zero : ⨆ t : I, edist 0 t = 1 := by
-  refine le_antisymm (iSup_le fun t ↦ ?_) (le_iSup_of_le 1 ?_)
-  · rw [edist_dist, ENNReal.ofReal_le_one, Subtype.dist_eq, Real.dist_eq]
-    simpa using abs_coe_le_one t
-  · rw [edist_dist, Subtype.dist_eq, Real.dist_eq]
-    simp
+  simp [iSup_edist]
+
+/-- The largest distance from `1` to a point of the unit interval is `1`, attained at `0`. -/
+@[simp]
+theorem iSup_edist_one : ⨆ t : I, edist 1 t = 1 := by
+  simp [iSup_edist]
 
 end unitInterval

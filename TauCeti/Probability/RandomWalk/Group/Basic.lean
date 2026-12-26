@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
-import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -32,8 +32,10 @@ For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^
 (`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
 return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
 satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
-(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`), and the `limsup` of the
-even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`); more generally, for
+`0 ≤ r`, a bound `p_n ≤ K rⁿ` for all large `n` gives `ρ(μ) ≤ r`
+(`TauCeti.walkSpectralRadius_le_of_returnProb_le_mul_pow`).
+The `limsup` of the even roots `p_{2n}^(1/(2n))` is at most `ρ(μ)`
 (`TauCeti.limsup_returnProb_two_mul_rpow_le_walkSpectralRadius`); conversely, a bound
 `r^(2n) ≤ K p_{2n}` for all large `n` gives `r ≤ ρ(μ)`
 (`TauCeti.le_walkSpectralRadius_of_pow_le_mul_returnProb`). Moreover `p_j ^ n ≤ p_{j n}`
@@ -214,20 +216,17 @@ theorem walkSpectralRadius_def (μ : M → ℝ) :
     walkSpectralRadius μ = limsup (fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹) atTop :=
   (rfl)
 
-/-- For nonnegative `μ` with sum `m`, `p_n^(1/n) ≤ m` for every `n ≠ 0`. -/
-theorem returnProb_rpow_inv_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m)
-    {n : ℕ} (hn : n ≠ 0) : returnProb μ n ^ (n : ℝ)⁻¹ ≤ m :=
-  calc returnProb μ n ^ (n : ℝ)⁻¹ ≤ (m ^ n) ^ (n : ℝ)⁻¹ := by
-        gcongr
-        · exact returnProb_nonneg h0 n
-        · exact returnProb_le_pow h0 hμ n
-    _ = m := Real.pow_rpow_inv_natCast (hμ.nonneg h0) hn
+/-- For nonnegative `μ` and `0 ≤ r`, if `p_n ≤ rⁿ` for some `n ≠ 0`, then `p_n^(1/n) ≤ r`. -/
+theorem returnProb_rpow_inv_le {μ : M → ℝ} {r : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hr : 0 ≤ r) {n : ℕ}
+    (h : returnProb μ n ≤ r ^ n) (hn : n ≠ 0) : returnProb μ n ^ (n : ℝ)⁻¹ ≤ r :=
+  (Real.rpow_le_rpow (returnProb_nonneg h0 n) h (by positivity)).trans_eq
+    (Real.pow_rpow_inv_natCast hr hn)
 
 /-- For nonnegative summable `μ`, the sequence `p_n^(1/n)` is bounded above. -/
 theorem isBoundedUnder_returnProb_rpow {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ) :
     IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹ :=
   ⟨∑' g, μ g, eventually_map.2 <| (eventually_ne_atTop 0).mono fun _ hn ↦
-    returnProb_rpow_inv_le h0 hμ.hasSum hn⟩
+    returnProb_rpow_inv_le h0 (hμ.hasSum.nonneg h0) (returnProb_le_pow h0 hμ.hasSum _) hn⟩
 
 /-- The spectral radius of a nonnegative function is nonnegative. -/
 theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 ≤ walkSpectralRadius μ := by
@@ -236,12 +235,31 @@ theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 
   obtain ⟨n, hn⟩ := ha.exists
   exact (Real.rpow_nonneg (returnProb_nonneg h0 n) _).trans hn
 
+/-- **Upper bounds on the spectral radius.** For nonnegative `μ` on a monoid and `0 ≤ r`, if
+`p_n ≤ K rⁿ` for all large `n`, then `ρ(μ) ≤ r`. -/
+theorem walkSpectralRadius_le_of_returnProb_le_mul_pow {μ : M → ℝ} {r K : ℝ}
+    (h0 : ∀ g, 0 ≤ μ g) (hr : 0 ≤ r) (h : ∀ᶠ n in atTop, returnProb μ n ≤ K * r ^ n) :
+    walkSpectralRadius μ ≤ r := by
+  -- with `K' = max K 1 > 0`, `p_n ≤ (K'^(1/n) r)ⁿ` for large `n`, and `K'^(1/n) r` tends to `r`
+  set K' := max K 1
+  have hK' : 0 < K' := lt_max_of_lt_right one_pos
+  have hv : Tendsto (fun n : ℕ ↦ K' ^ (n : ℝ)⁻¹ * r) atTop (𝓝 r) := by
+    simpa only [one_mul, Function.comp_def] using
+      ((Real.tendsto_const_rpow_inv_atTop hK'.ne').comp tendsto_natCast_atTop_atTop).mul_const r
+  have hle : ∀ᶠ n : ℕ in atTop, returnProb μ n ^ (n : ℝ)⁻¹ ≤ K' ^ (n : ℝ)⁻¹ * r :=
+    (h.and (eventually_ne_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦
+      returnProb_rpow_inv_le h0 (by positivity) (by
+        rw [mul_pow, Real.rpow_inv_natCast_pow hK'.le hn0]
+        exact hn.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (pow_nonneg hr n))) hn0
+  rw [walkSpectralRadius_def, ← hv.limsup_eq]
+  exact limsup_le_limsup hle (isCoboundedUnder_le_of_le atTop fun n ↦
+    Real.rpow_nonneg (returnProb_nonneg h0 n) _) hv.isBoundedUnder_le
+
 /-- The spectral radius of a nonnegative function is at most its total mass. -/
 theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) :
     walkSpectralRadius μ ≤ m :=
-  limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
-      Real.rpow_nonneg (returnProb_nonneg h0 n) _)
-    ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
+  walkSpectralRadius_le_of_returnProb_le_mul_pow (K := 1) h0 (hμ.nonneg h0)
+    (.of_forall fun n ↦ (one_mul (m ^ n)).symm ▸ returnProb_le_pow h0 hμ n)
 
 /-- For nonnegative summable `μ`, the `limsup` of the even roots `p_{2n}^(1/(2n))` is at most
 `ρ(μ)`, since the even times are a subsequence. -/
@@ -269,11 +287,9 @@ theorem le_walkSpectralRadius_of_pow_le_mul_returnProb {μ : M → ℝ}
   set K' := max K 1
   have hK' : 0 < K' := lt_max_of_lt_right one_pos
   have hv : Tendsto (fun n : ℕ ↦ K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r) atTop (𝓝 r) := by
-    have h2 : Tendsto (fun n : ℕ ↦ (((2 * n : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
-      tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp
-        (tendsto_id.const_mul_atTop' two_pos))
-    have hc := (Real.continuousAt_const_rpow (a := K'⁻¹) (b := 0) (by positivity)).tendsto.comp h2
-    simpa only [Real.rpow_zero, one_mul, Function.comp_def] using hc.mul_const r
+    have hc := (Real.tendsto_const_rpow_inv_atTop (inv_ne_zero hK'.ne')).comp
+      (tendsto_natCast_atTop_atTop.comp (tendsto_id.const_mul_atTop' two_pos))
+    simpa only [one_mul, Function.comp_def, id] using hc.mul_const r
   have hle : ∀ᶠ n in atTop, K'⁻¹ ^ (((2 * n : ℕ) : ℝ)⁻¹) * r ≤ u (2 * n) :=
     (h.and (eventually_gt_atTop 0)).mono fun n ⟨hn, hn0⟩ ↦ by
       have hp := returnProb_nonneg h0 (2 * n)
