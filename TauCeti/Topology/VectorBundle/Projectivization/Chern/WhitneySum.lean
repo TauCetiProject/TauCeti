@@ -42,6 +42,7 @@ projective relation of `E₁ ⊕ E₂` is the only one (`TauCeti.eq_chernClass_o
 
 * `TauCeti.totalChernClass_hermitianSum`: `c(E₁ ⊕ E₂) = c(E₁) c(E₂)`.
 * `TauCeti.of_chernClass_hermitianSum`: `cₖ(E₁ ⊕ E₂) = ∑_{i = 0}^{k} cᵢ(E₁) cₖ₋ᵢ(E₂)`.
+* `TauCeti.chernClass_one_hermitianSum`: `c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)`.
 
 ## References
 
@@ -161,6 +162,19 @@ theorem of_chernClass_hermitianSum (k : ℕ) :
     rcases le_or_gt i (finrank ℂ F₁) with hi | hi
     · rw [chernClass_eq_zero_of_finrank_lt (F := F₂) (by omega), map_zero, mul_zero]
     · rw [chernClass_eq_zero_of_finrank_lt hi, map_zero, zero_mul]
+
+/-- **The Whitney sum formula in degree `2`.** For complex vector bundles `E₁` and `E₂` with fibre
+inner products over a compact base `B`, the first Chern classes of their orthogonal direct sum are
+`c₁(E₁ ⊕ E₂) = c₁(E₁) + c₁(E₂)`. -/
+theorem chernClass_one_hermitianSum :
+    chernClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V 1 =
+      chernClass F₁ E₁ V₁ 1 + chernClass F₂ E₂ V₂ 1 := by
+  have h := of_chernClass_hermitianSum (F₁ := F₁) (F₂ := F₂) (E₁ := E₁) (E₂ := E₂) (V₁ := V₁)
+    (V₂ := V₂) (V := V) 1
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceSub,
+    chernClass_zero, ← (TopCat.of B).one_evenSingularCohomology, one_mul, mul_one] at h
+  rw [add_comm, ← map_add] at h
+  exact DirectSum.of_injective (β := evenH(TopCat.of B)) 1 h
 
 /-- **The Whitney sum formula for Chern classes.** For complex vector bundles `E₁` and `E₂` with
 fibre inner products over a compact base `B`, the total Chern class of their orthogonal direct sum
