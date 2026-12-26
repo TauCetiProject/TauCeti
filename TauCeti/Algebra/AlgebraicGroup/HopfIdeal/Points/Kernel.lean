@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Basic
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
 # Points of the kernel of an affine group-scheme morphism
@@ -28,6 +29,8 @@ functors.
   same property as an equality of subgroups of points.
 * `TauCeti.CommHopfAlgCat.mapDomain_quotientPointsHom_eq_one`: a morphism kills the points of
   every closed subgroup contained in its kernel.
+* `CommHopfAlgCat.Hom.mem_quotientPointsSubgroup_of_mapDomain_eq`: the points of a closed
+  subgroup containing the kernel form a union of fibres of the morphism.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one`: a point killed by a morphism with
   central kernel is central.
 -/
@@ -96,6 +99,20 @@ theorem mapDomain_quotientPointsHom_eq_one {I : HopfIdeal R K} (f : H ⟶ K)
   have hu := quotientPointsHom_mem_quotientPointsSubgroup K I A u
   rw [mem_quotientPointsSubgroup_iff] at hu ⊢
   exact fun h hh => hu h (hf hh)
+
+/-- A closed subgroup containing the kernel of a homomorphism is a union of fibres of that
+homomorphism on points: if `I` is contained in the kernel Hopf ideal of `f`, a point with the same
+image under `f` as a point killing `I` kills `I`. -/
+theorem _root_.CommHopfAlgCat.Hom.mem_quotientPointsSubgroup_of_mapDomain_eq {I : HopfIdeal R K}
+    (f : H ⟶ K) (hI : I ≤ kernelHopfIdeal f) (A : CommAlgCat.{w} R)
+    {g h : HopfAlgebra.points (R := R) (H := K) A}
+    (hgh : BialgHom.mapDomain (A := A) f.hom g = BialgHom.mapDomain (A := A) f.hom h)
+    (hh : h ∈ quotientPointsSubgroup K I A) : g ∈ quotientPointsSubgroup K I A := by
+  have hker : g * h⁻¹ ∈ quotientPointsSubgroup K (kernelHopfIdeal f) A := by
+    refine (mapPointsFunctor_app_eq_one_iff f A _).mp ?_
+    rw [← BialgHom.mapDomain_apply, map_mul, map_inv, hgh, mul_inv_cancel]
+  simpa only [inv_mul_cancel_right] using
+    Subgroup.mul_mem _ (quotientPointsSubgroup_le_of_le K hI A hker) hh
 
 /-- A point killed by a homomorphism with central kernel is a central point of the source group. -/
 theorem isCentralPoint_of_mapDomain_eq_one {f : H ⟶ K}

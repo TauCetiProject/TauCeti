@@ -77,8 +77,8 @@ theorem isShortExact_quotientMap {Q G : _root_.CommHopfAlgCat.{v} R} (π : Q ⟶
     (hπ : π.hom.toAlgHom.toRingHom.FaithfullyFlat) (J : HopfIdeal R Q) :
     IsShortExact (quotientMap J (J.map π.hom) π le_rfl)
       (liftQuotient (J.map π.hom) (mkQuotient G (kernelHopfIdeal π)) (by
-        rw [mkQuotient_ker, kernelHopfIdeal_def]
-        exact HopfIdeal.map_mono _ (HopfIdeal.le_augmentation _ _ _))) := by
+        rw [mkQuotient_ker]
+        exact HopfIdeal.toIdeal_le_toIdeal.mpr (π.map_le_kernelHopfIdeal J))) := by
   refine ⟨?_, liftQuotient_surjective_of_surjective _ _ _ (mkQuotient_surjective _ _), ?_⟩
   · exact quotientMap_property_of_eq_map RingHom.FaithfullyFlat.isStableUnderBaseChange
       J (J.map π.hom) π rfl hπ
