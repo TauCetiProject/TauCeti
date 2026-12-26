@@ -153,7 +153,7 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
     · rw [map_zero, zero_dvd_iff, zero_dvd_iff, map_eq_zero_iff _ hinj]
     · exact AdicCompletion.algebraMap_dvd_algebraMap_iff ((ht a ha).imp fun _ ↦ And.left)
   have : Nontrivial S := hinj.nontrivial
-  have : PerfectRing S p := AdicCompletion.perfectRing_span_singleton p
+  have : PerfectRing S p := AdicCompletion.perfectRing (Submodule.fg_span_singleton t) p
   have : IsReduced S := TauCeti.isReduced_of_perfectRing S p
   have : (⊥ : Ideal S).IsPrime := by
     rw [← (RingHom.injective_iff_ker_eq_bot (RingHom.id S)).mp Function.injective_id]

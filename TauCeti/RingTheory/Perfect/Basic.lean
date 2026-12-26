@@ -28,8 +28,6 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   `p`-th power map.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
   submonoid of a perfect monoid.
-* `PerfectRing.pow_dvd_pow_iff`: in a perfect commutative monoid, `a ^ p ∣ b ^ p` if and only if
-  `a ∣ b`.
 * `AlgHom.perfectRing_range`: the range of an algebra homomorphism between perfect rings is
   perfect.
 * `Subalgebra.perfectRing_saturation`: the saturation of a perfect subalgebra of a perfect ring
@@ -120,12 +118,6 @@ theorem PerfectRing.injective_pow_of_submonoidClass {A T : Type*} [Monoid A]
     Function.Injective fun x : t ↦ x ^ p := fun _ _ h ↦
   Subtype.ext <| (PerfectRing.bijective_frobenius (R := A) (p := p)).injective <| by
     simpa only [SubmonoidClass.coe_pow] using congrArg Subtype.val h
-
-/-- In a perfect commutative monoid, divisibility can be tested on `p`-th powers. -/
-@[simp]
-theorem PerfectRing.pow_dvd_pow_iff {M : Type*} [CommMonoid M] {p : ℕ} [PerfectRing M p] {a b : M} :
-    a ^ p ∣ b ^ p ↔ a ∣ b :=
-  map_dvd_iff (powMulEquiv M p)
 
 /-- The range of an algebra homomorphism between perfect rings is perfect. -/
 instance AlgHom.perfectRing_range {S R A : Type*} [CommSemiring S] [CommSemiring R]
