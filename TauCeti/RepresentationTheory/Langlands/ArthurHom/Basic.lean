@@ -52,8 +52,9 @@ field of definition and no boundedness of the image of `W` is imposed.
 
 ## Main results
 
-* `TauCeti.Langlands.ArthurHom.langlandsHom_smul`, `TauCeti.Langlands.ArthurHom.langlandsHom_map`,
-  `TauCeti.Langlands.ArthurHom.langlandsHom_comp`: its naturality.
+* `TauCeti.Langlands.ArthurHom.langlandsHom_smul_apply`,
+  `TauCeti.Langlands.ArthurHom.langlandsHom_map`, `TauCeti.Langlands.ArthurHom.langlandsHom_comp`:
+  its naturality.
 * `TauCeti.Langlands.ArthurHom.isSemisimplePoint_langlandsHom_iff`: its value at `w` is semisimple
   exactly when `ψ(w)` is.
 * `TauCeti.Langlands.ArthurHom.map_langlandsHom_eq_map_weil`: in characteristic zero its value at
@@ -141,7 +142,7 @@ noncomputable instance : SMul (WithConv (H →ₐ[k] k)) (ArthurHom W H) where
 
 /-- Conjugation on the restriction to `W`. -/
 @[simp]
-theorem weil_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (w : W) :
+theorem weil_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (w : W) :
     (g • ψ).weil w = g * ψ.weil w * g⁻¹ :=
   (rfl)
 
@@ -163,7 +164,7 @@ noncomputable instance : MulAction (WithConv (H →ₐ[k] k)) (ArthurHom W H) wh
 
 /-- Conjugation on the values at points of `SL₂`. -/
 @[simp]
-theorem sl2Points_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (s : SL(2, k)) :
+theorem sl2Points_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (s : SL(2, k)) :
     (g • ψ).sl2Points s = g * ψ.sl2Points s * g⁻¹ := by
   simp only [sl2Points_apply, sl2_smul]
   have h := CommHopfAlgCat.Hom.mapDomain_smul_apply ψ.sl2 g (CommAlgCat.of k k)
@@ -172,7 +173,7 @@ theorem sl2Points_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (s : 
 
 /-- Conjugation on the values on `W × SL₂(k)`. -/
 @[simp]
-theorem toMonoidHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (x : W × SL(2, k)) :
+theorem toMonoidHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (x : W × SL(2, k)) :
     (g • ψ).toMonoidHom x = g * ψ.toMonoidHom x * g⁻¹ := by
   simp [toMonoidHom_apply, mul_assoc]
 
@@ -221,7 +222,7 @@ theorem map_smul (f : H' ⟶ H) (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W
 
 /-- The values of a composite at points of `SL₂`. -/
 @[simp]
-theorem sl2Points_map (f : H' ⟶ H) (ψ : ArthurHom W H) (s : SL(2, k)) :
+theorem sl2Points_map_apply (f : H' ⟶ H) (ψ : ArthurHom W H) (s : SL(2, k)) :
     (ψ.map f).sl2Points s = BialgHom.mapDomain f.hom (ψ.sl2Points s) := by
   simp [sl2Points_apply, AlgHom.comp_assoc]
 
@@ -230,7 +231,7 @@ theorem sl2Points_map (f : H' ⟶ H) (ψ : ArthurHom W H) (s : SL(2, k)) :
 theorem toMonoidHom_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
     (ψ.map f).toMonoidHom = (BialgHom.mapDomain f.hom).comp ψ.toMonoidHom :=
   MonoidHom.ext fun x ↦ by
-    simp [-BialgHom.mapDomain_apply, toMonoidHom_apply, sl2Points_map]
+    simp [-BialgHom.mapDomain_apply, toMonoidHom_apply, sl2Points_map_apply]
 
 /-- The restriction of an Arthur homomorphism along a homomorphism `f : W' → W`. For the inclusion
 of a decomposition group this is the localization at a place. -/
@@ -372,15 +373,15 @@ theorem sl2_ofSl2 : (ofSl2 W s).sl2 = s :=
 
 /-- The values at points of `SL₂` of the Arthur homomorphism of `s` are those of `s`. -/
 @[simp]
-theorem sl2Points_ofSl2 (x : SL(2, k)) : (ofSl2 W s).sl2Points x =
+theorem sl2Points_ofSl2_apply (x : SL(2, k)) : (ofSl2 W s).sl2Points x =
     BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm x) := by
   rw [sl2Points_apply, sl2_ofSl2]
 
 /-- The value at `(w, x)` of the Arthur homomorphism of `s` is that of `s` at `x`. -/
 @[simp]
-theorem toMonoidHom_ofSl2 (x : W × SL(2, k)) : (ofSl2 W s).toMonoidHom x =
+theorem toMonoidHom_ofSl2_apply (x : W × SL(2, k)) : (ofSl2 W s).toMonoidHom x =
     BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm x.2) := by
-  rw [toMonoidHom_apply, weil_ofSl2, one_apply, one_mul, sl2Points_ofSl2]
+  rw [toMonoidHom_apply, weil_ofSl2, one_apply, one_mul, sl2Points_ofSl2_apply]
 
 /-- Conjugating the Arthur homomorphism of `s` conjugates `s`. -/
 @[simp]
@@ -492,9 +493,9 @@ theorem langlandsHom_one (ψ : ArthurHom W H) : ψ.langlandsHom 1 = ψ.weil :=
 
 /-- Conjugate Arthur homomorphisms have conjugate Langlands homomorphisms. -/
 @[simp]
-theorem langlandsHom_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (χ : W →* kˣ) (w : W) :
-    (g • ψ).langlandsHom χ w = g * ψ.langlandsHom χ w * g⁻¹ := by
-  rw [langlandsHom_apply_eq_toMonoidHom, toMonoidHom_smul, langlandsHom_apply_eq_toMonoidHom]
+theorem langlandsHom_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) (χ : W →* kˣ)
+    (w : W) : (g • ψ).langlandsHom χ w = g * ψ.langlandsHom χ w * g⁻¹ := by
+  rw [langlandsHom_apply_eq_toMonoidHom, toMonoidHom_smul_apply, langlandsHom_apply_eq_toMonoidHom]
 
 /-- The Langlands homomorphism is natural in the affine group. -/
 @[simp]
@@ -520,11 +521,12 @@ theorem langlandsHom_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) (χ : W →* 
 /-- For the Arthur homomorphism of `s : SL₂ → G`, the value of the Langlands homomorphism at `w` is
 `s(diag(χ w, (χ w)⁻¹))`. -/
 @[simp]
-theorem langlandsHom_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (χ : W →* kˣ) (w : W) :
-    (ofSl2 W s).langlandsHom χ w =
+theorem langlandsHom_ofSl2_apply (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) (χ : W →* kˣ)
+    (w : W) : (ofSl2 W s).langlandsHom χ w =
       BialgHom.mapDomain s.hom ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
         (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) := by
-  rw [langlandsHom_apply, pointsHom_cocharacter, sl2Points_ofSl2, weil_ofSl2, one_apply, one_mul]
+  rw [langlandsHom_apply, pointsHom_cocharacter, sl2Points_ofSl2_apply, weil_ofSl2, one_apply,
+    one_mul]
 
 section Field
 

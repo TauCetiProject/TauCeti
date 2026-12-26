@@ -86,7 +86,7 @@ theorem differential_apply (ψ : ArthurHom W H) (A : SpecialLinear.sl (Fin 2) k)
 
 /-- Conjugation by `g` changes the differential by `Ad(g)`. -/
 @[simp]
-theorem differential_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
+theorem differential_smul_apply (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
     (A : SpecialLinear.sl (Fin 2) k) :
     (g • ψ).differential A =
       Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)
@@ -97,7 +97,7 @@ theorem differential_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H)
 /-- The image of `W` fixes the image of the differential. -/
 -- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
 @[simp↓]
-theorem adDerivationLieEquiv_weil_differential (ψ : ArthurHom W H) (w : W)
+theorem adDerivationLieEquiv_weil_differential_apply (ψ : ArthurHom W H) (w : W)
     (A : SpecialLinear.sl (Fin 2) k) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w))
       (ψ.differential A) = ψ.differential A := by
@@ -106,7 +106,7 @@ theorem adDerivationLieEquiv_weil_differential (ψ : ArthurHom W H) (w : W)
 
 /-- The differential of the composite with a homomorphism of affine groups. -/
 @[simp]
-theorem differential_map (f : H' ⟶ H) (ψ : ArthurHom W H) (A : SpecialLinear.sl (Fin 2) k) :
+theorem differential_map_apply (f : H' ⟶ H) (ψ : ArthurHom W H) (A : SpecialLinear.sl (Fin 2) k) :
     (ψ.map f).differential A = derivationComp (B := k) f.hom (ψ.differential A) := by
   rw [differential_apply, differential_apply, sl2_map, CommHopfAlgCat.hom_comp,
     derivationComp_comp, LinearMap.comp_apply]
@@ -127,7 +127,7 @@ theorem differential_ofWeil (φ : W →* WithConv (H →ₐ[k] k)) :
 
 /-- The differential of the Arthur homomorphism of `s : SL₂ → G` is the differential of `s`. -/
 @[simp]
-theorem differential_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
+theorem differential_ofSl2_apply (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2)
     (A : SpecialLinear.sl (Fin 2) k) :
     (ofSl2 W s).differential A = derivationComp (B := k) s.hom
       ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm A) := by
@@ -166,14 +166,14 @@ theorem isSl2TripleOrZero (ψ : ArthurHom W H) :
 theorem nilpotent_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
     (g • ψ).nilpotent = Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)
       ψ.nilpotent := by
-  rw [nilpotent_def, differential_smul, nilpotent_def]
+  rw [nilpotent_def, differential_smul_apply, nilpotent_def]
 
 /-- Conjugation by `g` changes the neutral element by `Ad(g)`. -/
 @[simp]
 theorem neutral_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
     (g • ψ).neutral = Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)
       ψ.neutral := by
-  rw [neutral_def, differential_smul, neutral_def]
+  rw [neutral_def, differential_smul_apply, neutral_def]
 
 /-- The image of `W` fixes `N_ψ`. -/
 -- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
@@ -181,7 +181,7 @@ theorem neutral_smul (g : WithConv (H →ₐ[k] k)) (ψ : ArthurHom W H) :
 theorem adDerivationLieEquiv_weil_nilpotent (ψ : ArthurHom W H) (w : W) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.nilpotent =
       ψ.nilpotent := by
-  rw [nilpotent_def, adDerivationLieEquiv_weil_differential]
+  rw [nilpotent_def, adDerivationLieEquiv_weil_differential_apply]
 
 /-- The image of `W` fixes the neutral element. -/
 -- Match the adjoint action before `Derivation.adDerivationLieEquiv_apply` unfolds it.
@@ -189,19 +189,19 @@ theorem adDerivationLieEquiv_weil_nilpotent (ψ : ArthurHom W H) (w : W) :
 theorem adDerivationLieEquiv_weil_neutral (ψ : ArthurHom W H) (w : W) :
     Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k (ψ.weil w)) ψ.neutral =
       ψ.neutral := by
-  rw [neutral_def, adDerivationLieEquiv_weil_differential]
+  rw [neutral_def, adDerivationLieEquiv_weil_differential_apply]
 
 /-- The nilpotent element of the composite with a homomorphism of affine groups. -/
 @[simp]
 theorem nilpotent_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
     (ψ.map f).nilpotent = derivationComp (B := k) f.hom ψ.nilpotent := by
-  rw [nilpotent_def, differential_map, nilpotent_def]
+  rw [nilpotent_def, differential_map_apply, nilpotent_def]
 
 /-- The neutral element of the composite with a homomorphism of affine groups. -/
 @[simp]
 theorem neutral_map (f : H' ⟶ H) (ψ : ArthurHom W H) :
     (ψ.map f).neutral = derivationComp (B := k) f.hom ψ.neutral := by
-  rw [neutral_def, differential_map, neutral_def]
+  rw [neutral_def, differential_map_apply, neutral_def]
 
 /-- Restriction along `W' → W` does not change the nilpotent element. -/
 @[simp]
@@ -232,7 +232,7 @@ theorem nilpotent_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
     (ofSl2 W s).nilpotent = derivationComp (B := k) s.hom
       ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm
         (SpecialLinear.single 0 1 zero_ne_one 1)) := by
-  rw [nilpotent_def, differential_ofSl2]
+  rw [nilpotent_def, differential_ofSl2_apply]
 
 /-- The neutral element of the Arthur homomorphism of `s : SL₂ → G` is the image of `diag(1, -1)`
 under the differential of `s`. -/
@@ -241,7 +241,7 @@ theorem neutral_ofSl2 (s : H ⟶ SpecialLinear.coordinateHopfAlgebra k 2) :
     (ofSl2 W s).neutral = derivationComp (B := k) s.hom
       ((SpecialLinear.tangentLieEquivSl (R := k) (B := k) 2).symm
         (SpecialLinear.singleSubSingle 0 1 1)) := by
-  rw [neutral_def, differential_ofSl2]
+  rw [neutral_def, differential_ofSl2_apply]
 
 /-- The differential of the cocharacter sends a tangent vector of `𝔾ₘ` with parameter `c` to `c`
 times the neutral element. -/
@@ -379,11 +379,11 @@ theorem smul_ofSl2Triple (g : WithConv (H →ₐ[k] k)) :
     g • ofSl2Triple φ t hh he = ofSl2Triple ((MulAut.conj g).toMonoidHom.comp φ)
       (t.mapLieEquiv (Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)))
       (fun w ↦ by
-        simpa only [neutral_smul, neutral_ofSl2Triple, weil_smul, weil_ofSl2Triple,
+        simpa only [neutral_smul, neutral_ofSl2Triple, weil_smul_apply, weil_ofSl2Triple,
           MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
           (g • ofSl2Triple φ t hh he).adDerivationLieEquiv_weil_neutral w)
       (fun w ↦ by
-        simpa only [nilpotent_smul, nilpotent_ofSl2Triple, weil_smul, weil_ofSl2Triple,
+        simpa only [nilpotent_smul, nilpotent_ofSl2Triple, weil_smul_apply, weil_ofSl2Triple,
           MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] using
           (g • ofSl2Triple φ t hh he).adDerivationLieEquiv_weil_nilpotent w) := by
   refine ArthurHom.ext (MonoidHom.ext fun w ↦ by simp) ?_

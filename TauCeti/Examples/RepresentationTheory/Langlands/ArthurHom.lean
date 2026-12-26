@@ -43,8 +43,8 @@ example (χ : W →* kˣ) (w : W) :
     SpecialLinear.pointsMulEquiv (R := k) (A := k) 2
       ((ArthurHom.ofSl2 W (𝟙 (SpecialLinear.coordinateHopfAlgebra k 2))).langlandsHom χ w) =
         Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w) := by
-  rw [ArthurHom.langlandsHom_ofSl2, CommHopfAlgCat.hom_id_eq_bialgHom_id, BialgHom.mapDomain_id,
-    MonoidHom.id_apply, MulEquiv.apply_symm_apply]
+  rw [ArthurHom.langlandsHom_ofSl2_apply, CommHopfAlgCat.hom_id_eq_bialgHom_id,
+    BialgHom.mapDomain_id, MonoidHom.id_apply, MulEquiv.apply_symm_apply]
 
 /-- The Langlands homomorphism of `SL₂ → PGL₂`. -/
 example (χ : W →* kˣ) (w : W) :
@@ -52,7 +52,7 @@ example (χ : W →* kˣ) (w : W) :
       BialgHom.mapDomain (SpecialLinear.conjugationMap 2 k).hom
         ((SpecialLinear.pointsMulEquiv (R := k) (A := k) 2).symm
           (Matrix.SpecialLinearGroup.diag2nUnit zero_ne_one (χ w))) :=
-  ArthurHom.langlandsHom_ofSl2 _ χ w
+  ArthurHom.langlandsHom_ofSl2_apply _ χ w
 
 attribute [local instance] SpecialLinear.standardComodule in
 /-- The standard basis vectors have weights `1` and `-1` for the identity of `SL₂`. -/

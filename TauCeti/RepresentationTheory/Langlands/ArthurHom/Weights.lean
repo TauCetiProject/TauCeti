@@ -72,7 +72,7 @@ variable [CommRing k] {H : CommHopfAlgCat.{u} k} (ψ : ArthurHom W H) (χ : W �
   {V : Type*} [AddCommGroup V] [Module k V] [Comodule k H V] {i : ℤ}
 
 /-- The image of `W` preserves the weight spaces of the cocharacter of `ψ`. -/
-theorem mapsTo_basePointsRepresentation_weil (i : ℤ) :
+theorem mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace (i : ℤ) :
     Set.MapsTo (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w))
       (ψ.cocharacter.cocharacterWeightSpace V i) (ψ.cocharacter.cocharacterWeightSpace V i) :=
   BialgHom.mapsTo_basePointsRepresentation_cocharacterWeightSpace V
@@ -80,7 +80,7 @@ theorem mapsTo_basePointsRepresentation_weil (i : ℤ) :
 
 /-- On a vector of weight `i`, the Langlands homomorphism acts at `w` as `(χ w) ^ i` times
 `ψ(w)`. -/
-theorem basePointsRepresentation_langlandsHom_of_mem {v : V}
+theorem basePointsRepresentation_langlandsHom_of_mem_cocharacterWeightSpace {v : V}
     (hv : v ∈ ψ.cocharacter.cocharacterWeightSpace V i) :
     Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w) v =
       ((χ w ^ i : kˣ) : k) •
@@ -101,7 +101,8 @@ theorem charpoly_basePointsRepresentation_langlandsHom :
     (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.langlandsHom χ w)).charpoly =
       ∏ i ∈ (ψ.cocharacter.finite_setOf_cocharacterWeightSpace_ne_bot V).toFinset,
         (((χ w ^ i : kˣ) : k) • (Comodule.basePointsRepresentation (R := k) (H := H) V
-          (ψ.weil w)).restrict (ψ.mapsTo_basePointsRepresentation_weil w i)).charpoly := by
+          (ψ.weil w)).restrict
+            (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)).charpoly := by
   rw [langlandsHom_apply]
   exact BialgHom.charpoly_basePointsRepresentation_mul_pointsHom V
     (ψ.conjCocharacter_weil_cocharacter w) (χ w)
@@ -113,7 +114,8 @@ homomorphism at `w` are the `c i`, each repeated `dim V_i` times. -/
 private theorem map_aroots_charpoly_basePointsRepresentation_langlandsHom {Ω : Type*} [Field Ω]
     [IsAlgClosed Ω] [Algebra k Ω] {B : Type*} (f : Ω → B) (c : ℤ → B)
     (h : ∀ i, ∀ α ∈ (((χ w ^ i : kˣ) : k) • (Comodule.basePointsRepresentation (R := k) (H := H) V
-      (ψ.weil w)).restrict (ψ.mapsTo_basePointsRepresentation_weil w i)).charpoly.aroots Ω,
+      (ψ.weil w)).restrict
+        (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)).charpoly.aroots Ω,
         f α = c i) :
     ((Comodule.basePointsRepresentation (R := k) (H := H) V
       (ψ.langlandsHom χ w)).charpoly.aroots Ω).map f =
@@ -149,7 +151,7 @@ theorem map_iotaWeight_aroots_charpoly_basePointsRepresentation_langlandsHom
   have hi : IsIotaPure ι q i (algebraMap k Ω (χ w ^ i : kˣ)) := by
     simpa using hχ.zpow i
   have hd : ((Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).restrict
-      (ψ.mapsTo_basePointsRepresentation_weil w i)).charpoly ∣
+      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)).charpoly ∣
         (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).charpoly :=
     LinearMap.charpoly_dvd_of_injective_of_comp_eq_comp _ _ (Submodule.subtype _)
       (Submodule.subtype_injective _) (LinearMap.subtype_comp_restrict _)
@@ -181,10 +183,11 @@ variable [Algebra ℚ k] {q : ℝ}
 private theorem isPure_smul_restrict (hχ : IsWeilNumber q 1 (χ w : k))
     (hw : IsPure q 0 (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w))) (i : ℤ) :
     IsPure q i (((χ w ^ i : kˣ) : k) • (Comodule.basePointsRepresentation (R := k) (H := H) V
-      (ψ.weil w)).restrict (ψ.mapsTo_basePointsRepresentation_weil w i)) := by
+      (ψ.weil w)).restrict
+        (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i)) := by
   have h := (hw.of_injective (Submodule.subtype_injective _)
     (F₁ := (Comodule.basePointsRepresentation (R := k) (H := H) V (ψ.weil w)).restrict
-      (ψ.mapsTo_basePointsRepresentation_weil w i))
+      (ψ.mapsTo_basePointsRepresentation_weil_cocharacterWeightSpace w i))
     (LinearMap.subtype_comp_restrict _).symm).smul (hχ.zpow i)
   simpa using h
 
