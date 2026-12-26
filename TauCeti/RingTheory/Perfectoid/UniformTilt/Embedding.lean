@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.UniformTilt.Approximation
-public import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Map
-import TauCeti.RingTheory.Perfectoid.PseudoUniformizerRoots.Existence
+import TauCeti.RingTheory.Perfectoid.UniformTilt.OfHom
 
 /-!
 # Strict inclusions under tilting
@@ -34,7 +33,7 @@ open TauCeti.Huber Topology
 
 namespace TauCeti.Perfectoid.uniformTilt
 
-variable {p : ℕ} [hp : Fact p.Prime] {A B : Type*}
+variable {p : ℕ} [Fact p.Prime] {A B : Type*}
   [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
   [IsTateRing A] [CompleteSpace A] [T2Space A] [IsUniform A]
   [Fact (IsTopologicallyNilpotent (p : A))] [IsPerfectoidTateRing p A]
@@ -70,24 +69,19 @@ exactly when its tilt is. The target need not be perfectoid. -/
 theorem isEmbedding_map_iff (f : A →+* B) (hf : Continuous f) :
     IsEmbedding (map (p := p) f hf) ↔ IsEmbedding f := by
   obtain ⟨ϖ⟩ := PseudoUniformizerRoots.nonempty (p := p) (R := A)
-  obtain ⟨ψ, h⟩ := ϖ.exists_map f hf
-  have hA : IsPseudoUniformizer (coeff p A 0 ϖ.toTilt) := by
-    simpa using ϖ.isPseudoUniformizer_root_zero
-  have hB : IsPseudoUniformizer (coeff p B 0 ψ.toTilt) := by
-    simpa using ψ.isPseudoUniformizer_root_zero
-  let := isTateRing_of_sharp hA
-  let := isTateRing_of_sharp hB
-  let := isPerfectoidTateRing_of_sharp hA
-  let := isPerfectoidTateRing_of_sharp hB
+  let ψ := ϖ.map f hf
+  have h : f (ϖ.root 0) = ψ.root 0 := (ϖ.root_map f hf 0).symm
+  let := (RingHom.id A).isTateRing_uniformTilt (p := p) continuous_id
+  let := f.isTateRing_uniformTilt (p := p) hf
+  let := (RingHom.id A).isPerfectoidTateRing_uniformTilt (p := p) continuous_id
+  let := f.isPerfectoidTateRing_uniformTilt (p := p) hf
   let := IsPerfectoidTateRing.isUniform p (R := uniformTilt p A)
   let := IsPerfectoidTateRing.isUniform p (R := uniformTilt p B)
   have ht : map f hf (ϖ.tiltRoots.root 0) = ψ.tiltRoots.root 0 := by
-    apply ext
-    intro m
-    simp [h]
+    simp [ψ]
   rw [isEmbedding_iff_isInducing, isEmbedding_iff_isInducing,
-    ϖ.tiltRoots.isInducing_iff_gauge_eq ψ.tiltRoots hp.out.one_lt _ ht,
-    ϖ.isInducing_iff_gauge_eq ψ hp.out.one_lt f (h 0)]
-  exact gauge_map_eq_iff ϖ ψ f hf (h 0)
+    ϖ.tiltRoots.isInducing_iff_gauge_eq ψ.tiltRoots _ ht,
+    ϖ.isInducing_iff_gauge_eq ψ f h]
+  exact gauge_map_eq_iff ϖ ψ f hf h
 
 end TauCeti.Perfectoid.uniformTilt

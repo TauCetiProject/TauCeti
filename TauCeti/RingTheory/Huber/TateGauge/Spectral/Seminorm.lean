@@ -50,6 +50,7 @@ uniformization of a Tate Huber pair.
 * `TauCeti.Huber.spectralSeminorm_eq_zero_iff`: the kernel of the spectral seminorm.
 * `TauCeti.Huber.spectralSeminorm_one`: `|1|_sp = 1` for a nonzero Hausdorff ring.
 * `TauCeti.Huber.spectralSeminorm_map_le`: functoriality.
+* `TauCeti.Huber.spectralSeminorm_map_eq_of_isInducing`: preservation under inducing maps.
 
 ## References
 
@@ -234,5 +235,40 @@ theorem spectralSeminorm_map_le {B : Type*} [CommRing B] [TopologicalSpace B]
     spectralSeminorm d' (φ x) ≤ spectralSeminorm d x :=
   φ.smoothingFun_map_le_of_le_mul (C := 1)
     (fun y ↦ by simpa using tateNorm_map_le d d' φ hA₀ hϖ hr y) x
+
+/-- A homomorphism inducing the topology on its source preserves the spectral seminorm
+when the pseudouniformisers and radii match. The rings of definition need not match. -/
+theorem spectralSeminorm_map_eq_of_isInducing {B : Type*} [CommRing B] [TopologicalSpace B]
+    [IsTopologicalRing B] (d' : TateNormDatum B) (φ : A →+* B) (hφ : IsInducing φ)
+    (hϖ : φ d.pseudoUniformizer = d'.pseudoUniformizer) (hr : d'.radius = d.radius) (x : A) :
+    spectralSeminorm d' (φ x) = spectralSeminorm d x := by
+  -- Pull back the target ring of definition so that even the unsmoothed norms agree.
+  let e : TateNormDatum A :=
+    { d with
+      ringOfDefinition := d'.ringOfDefinition.comap φ
+      isOpen_ringOfDefinition := d'.isOpen_ringOfDefinition.preimage hφ.continuous
+      isBounded_ringOfDefinition := by
+        rw [isBounded_iff]
+        intro U hU
+        rw [hφ.nhds_eq_comap, map_zero, mem_comap] at hU
+        obtain ⟨W, hW, hWU⟩ := hU
+        obtain ⟨V, hV, hVW⟩ := isBounded_iff.mp d'.isBounded_ringOfDefinition W hW
+        refine ⟨φ ⁻¹' V, hφ.continuous.continuousAt.preimage_mem_nhds (by simpa), ?_⟩
+        rintro _ ⟨a, ha, b, hb, rfl⟩
+        apply hWU
+        rw [Set.mem_preimage, map_mul]
+        exact hVW (Set.mul_mem_mul ha hb)
+      pseudoUniformizer_mem := by
+        rw [Subring.mem_comap, hϖ]
+        exact d'.pseudoUniformizer_mem }
+  have hu : Units.map φ.toMonoidHom d.pseudoUniformizer = d'.pseudoUniformizer := Units.ext hϖ
+  have he (y : A) : tateNorm d' (φ y) = tateNorm e y := by
+    apply eq_of_forall_gt_iff
+    intro r
+    simp only [tateNorm_lt_iff, e, Subring.mem_comap, map_mul, ← hu, ← map_zpow,
+      Units.coe_map, RingHom.coe_toMonoidHom, hr]
+  rw [spectralSeminorm_eq_of_ringOfDefinition d e rfl rfl]
+  apply tendsto_nhds_unique (tendsto_spectralSeminorm d' (φ x))
+  simpa only [← map_pow, he] using tendsto_spectralSeminorm e x
 
 end TauCeti.Huber
