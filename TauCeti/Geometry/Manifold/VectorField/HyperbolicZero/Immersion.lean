@@ -16,7 +16,7 @@ import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
 import TauCeti.Geometry.Manifold.VectorField.Chart.IntegralCurve
 import TauCeti.Geometry.Manifold.VectorField.Regularity
-import TauCeti.Topology.ContinuousMap.Bounded.Normed
+import TauCeti.Topology.UniformSpace.UniformConvergence.Limit
 
 /-!
 # The global stable manifold of a hyperbolic zero of a vector field
@@ -163,8 +163,8 @@ private theorem contMDiff_of_flowOf_eq : ContMDiff 𝓘(ℝ, E) I n F := by
   have hV1 := hV.of_le (show (1 : WithTop ℕ∞) ≤ n by exact_mod_cast hn)
   intro v
   obtain ⟨T, hT⟩ :=
-    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
-      (ball_mem_nhds 0 hr)
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+      (hSn.continuous.tendsto v)).exists_eventually_forall_ge_mem (hS0 v) (ball_mem_nhds 0 hr)
   have hST : ContDiffAt ℝ n (fun w ↦ S w T) v :=
     ((BoundedContinuousFunction.evalCLM ℝ T : (ℝ≥0 →ᵇ E) →L[ℝ] E).contDiff.comp hSn).contDiffAt
   have hchart : ContMDiffAt 𝓘(ℝ, E) I n (fun z ↦ (extChartAt I p).symm (extChartAt I p p + z))
@@ -215,8 +215,8 @@ private theorem exists_mdifferentiableAt_eventually_apply_eq (hWn : ContDiff ℝ
   have hn1 : (1 : WithTop ℕ∞) ≤ n := by exact_mod_cast hn
   have hV1 := hV.of_le hn1
   obtain ⟨T, hT⟩ :=
-    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
-      (ball_mem_nhds 0 hr)
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+      (hSn.continuous.tendsto v)).exists_eventually_forall_ge_mem (hS0 v) (ball_mem_nhds 0 hr)
   have hread {w : E} (hw : ∀ t, T ≤ t → S w t ∈ ball 0 r) :
       flowOf V T (F w) ∈ (extChartAt I p).source ∧
         extChartAt I p (flowOf V T (F w)) - extChartAt I p p = S w T := by
@@ -298,8 +298,8 @@ private theorem exists_eventually_hasFDerivAt_flowOf (hn : 1 ≤ n) (v : E) :
     ∃ C, ∀ᶠ t in atTop, flowOf V t (F v) ∈ (extChartAt I p).source ∧ ∃ D : E →L[ℝ] E, ‖D‖ ≤ C ∧
       HasFDerivAt (fun w ↦ extChartAt I p (flowOf V t (F w))) D v := by
   obtain ⟨T, hT⟩ :=
-    BoundedContinuousFunction.exists_eventually_forall_ge_mem (hSn.continuous.tendsto v) (hS0 v)
-      (ball_mem_nhds 0 hr)
+    (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1
+      (hSn.continuous.tendsto v)).exists_eventually_forall_ge_mem (hS0 v) (ball_mem_nhds 0 hr)
   refine ⟨‖fderiv ℝ S v‖, (eventually_ge_atTop (T : ℝ)).mono fun t ht ↦ ?_⟩
   lift t to ℝ≥0 using T.coe_nonneg.trans ht
   have hflow {w : E} (hw : ∀ t, T ≤ t → S w t ∈ ball 0 r) :
