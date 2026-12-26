@@ -16,7 +16,9 @@ import TauCeti.Order.Fin.Tuple
 `Finsupp.cons x s : Fin (n + 1) →₀ M` puts `x` in front of `s`, and `s.mapDomain Fin.succ` is
 `Finsupp.cons 0 s`. Adding or componentwise comparing two `Finsupp.cons` vectors operates on heads
 and tails separately. The lexicographic order compares the entries at `0` first, so two of them are
-compared by their heads, and then by their tails.
+compared by their heads, and then by their tails. Dually, `Finsupp.mem_range_mapDomain_castSucc_iff`
+characterizes the range of `Finsupp.mapDomain Fin.castSucc` as the functions vanishing at
+`Fin.last n`.
 
 Dually, `Finsupp.snoc s x : Fin (n + 1) →₀ M` appends `x` after `s`, and `Finsupp.init t` forgets
 the last entry of `t`; these are the `Finsupp` versions of `Fin.snoc` and `Fin.init`. Adding or
@@ -54,6 +56,16 @@ theorem mapDomain_finSucc [AddCommMonoid M] (s : Fin n →₀ M) :
   cases k using Fin.cases with
   | zero => exact (mapDomain_of_notMem_range s 0 (by simp)).trans (cons_zero 0 s).symm
   | succ i => rw [cons_succ, mapDomain_apply_of_injective (Fin.succ_injective n)]
+
+/-- A finitely supported function on `Fin (n + 1)` lies in the range of
+`Finsupp.mapDomain Fin.castSucc` if and only if its last coordinate vanishes. -/
+theorem mem_range_mapDomain_castSucc_iff [AddCommMonoid M] (e : Fin (n + 1) →₀ M) :
+    e ∈ Set.range (Finsupp.mapDomain Fin.castSucc) ↔ e (Fin.last n) = 0 := by
+  rw [Finsupp.mem_range_mapDomain_iff _ (Fin.castSucc_injective n), Fin.range_castSucc]
+  exact ⟨fun h ↦ h (Fin.last n) (by simp), fun hel b hb ↦ by
+    have hlast : b = Fin.last n :=
+      Fin.ext (by simp only [Set.mem_ofPred_eq, not_lt] at hb; simp only [Fin.val_last]; omega)
+    exact hlast ▸ hel⟩
 
 /-- Componentwise comparison of `Finsupp.cons` compares heads and tails separately. -/
 @[simp]

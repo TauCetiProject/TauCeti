@@ -353,12 +353,12 @@ theorem linearMapOfPowLe_eq_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (x : AdicCo
   obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
   obtain ⟨r, hr⟩ := Submodule.Quotient.mk_surjective _ (x.val k)
   have h1 : evalₐ I k x = Ideal.Quotient.mk (I ^ k) r := by
-    rw [← factor_eval_eq_evalₐ I x (le_of_eq (Ideal.mul_top _)), eval_apply, ← hr]
-    rfl
+    rw [← factor_eval_eq_evalₐ I x (le_of_eq (Ideal.mul_top _)), eval_apply, ← hr,
+      ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
   have h2 : evalₐ J n (linearMapOfPowLe hIJ x) = Ideal.Quotient.mk (J ^ n) r := by
     rw [← factor_eval_eq_evalₐ J _ (le_of_eq (Ideal.mul_top _)), eval_apply,
-      linearMapOfPowLe_val hIJ hk, ← hr]
-    rfl
+      linearMapOfPowLe_val hIJ hk, ← hr, ← Submodule.mkQ_apply, Submodule.factor_mk,
+      Submodule.factor_mk, Submodule.mkQ_apply, Ideal.Quotient.mk_eq_mk]
   simp [h2, toQuotient_eq I _ hk, h1]
 
 /-- As an `R`-linear map, `ofPowLe` equals `linearMapOfPowLe`. -/
@@ -413,11 +413,6 @@ theorem linearEquivOfPowLe_trans (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k :
         (Ideal.exists_pow_le_trans hLJ hJI) := by
   ext x
   simp
-
-/-- `linearEquivOfPowLe` commutes with `AdicCompletion.of`. -/
-theorem linearEquivOfPowLe_of (hIJ : ∃ k : ℕ, I ^ k ≤ J) (hJI : ∃ k : ℕ, J ^ k ≤ I) (m : M) :
-    linearEquivOfPowLe hIJ hJI (of I M m) = of J M m := by
-  rw [linearEquivOfPowLe_apply, linearMapOfPowLe_of]
 
 /-- As an `R`-linear equivalence, `equivOfPowLe` equals `linearEquivOfPowLe`. -/
 @[simp]

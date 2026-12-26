@@ -70,6 +70,8 @@ the full variable type is infinite.
 * `Finsupp.mapDomain_apply_eq_degree`: pushed forward to a type with a single element,
   a finitely supported function takes its degree as value.
 * `Finsupp.prod_pow_sumElim`: splitting variables splits the weighted product into two factors.
+* `Finsupp.prod_pow_add_single`: adding `k` to the exponent at coordinate `i` multiplies
+  `∏ j, a j ^ e j` by `a i ^ k`.
 * `Finsupp.prod_pow_optionElim`, `Finsupp.sum_nsmul_optionElim`: extending by `n` at `none`
   splits off the factor `c none ^ n` from the weighted product `∏ c i ^ (f.optionElim n) i`, and
   the summand `n • c none` from the weighted sum.
@@ -322,6 +324,15 @@ theorem mul_prod_pow_sumElim {α β N : Type*} [CommMonoid N] (x : N)
     x * (a.sumElim b).prod (Sum.elim c d · ^ ·) =
       x * b.prod (d · ^ ·) * a.prod (c · ^ ·) := by
   rw [prod_pow_sumElim, mul_comm (a.prod (c · ^ ·)) (b.prod (d · ^ ·)), ← mul_assoc]
+
+/-- Adding `k` to the exponent at coordinate `i` multiplies `∏ j, a j ^ e j` by `a i ^ k`. -/
+theorem prod_pow_add_single {σ M : Type*} [Fintype σ] [CommMonoid M]
+    (a : σ → M) (e : σ →₀ ℕ) (i : σ) (k : ℕ) :
+    ∏ j : σ, a j ^ ((e + single i k) j) = a i ^ k * ∏ j : σ, a j ^ e j := by
+  rw [← Finsupp.prod_pow,
+    Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+    Finsupp.prod_single_index (h := fun j m ↦ a j ^ m) (pow_zero _), mul_comm,
+    Finsupp.prod_pow]
 
 /-- A power `a ^ degree f` is bounded by the power `b ^ degree (f.optionElim m)` of a larger
 base `b ≥ 1`, for any value `m` at `none`. -/

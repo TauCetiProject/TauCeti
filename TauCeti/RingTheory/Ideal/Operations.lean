@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Ring.Subgroup
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
+public import Mathlib.Data.Finsupp.Weight
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
@@ -63,6 +64,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
   cofactor, at the power `J ^ card ι`.
 * `Ideal.pow_smul_eq_span_prod_smul`: `I ^ n • N` is spanned by the vectors `(a₁ ⋯ aₙ) • y` with
   `aᵢ ∈ I` and `y ∈ N`.
+* `Ideal.mem_span_pow_smul_iff_exists_sum_smul`: elements of `(span (Set.range a)) ^ ν • N` are
+  the finite sums of degree-`ν` monomials in `a` with coefficients in `N`.
 * `Ideal.mem_iff_notMem_of_mul_mem_of_mul_notMem_sq`: if `x * y` lies in a prime `P` but not
   in `P ^ 2`, then `P` contains exactly one of `x` and `y`.
 * `Ideal.smul_top_eq_top_of_isIdempotentElem`: an idempotent ideal `I` satisfies `I • ⊤ = ⊤` as a
@@ -435,6 +438,75 @@ theorem pow_smul_eq_span_prod_smul (I : Ideal R) (n : ℕ) (N : Submodule R M) :
   · rintro _ ⟨a, ha, z, hz, rfl⟩
     refine Submodule.smul_mem_smul ?_ hz
     simpa using prod_mem_prod (s := Finset.univ) (I := fun _ ↦ I) fun i _ ↦ ha i
+
+private def spanPowSumSubmodule {ι : Type*} (a : ι → R) (N : Submodule R M) (n : ℕ) :
+    Submodule R M where
+  carrier := {y | ∃ c : (ι →₀ ℕ) →₀ M, (∀ e ∈ c.support, e.degree = n) ∧ (∀ e, c e ∈ N) ∧
+    (c.sum fun e x ↦ (e.prod fun i k ↦ a i ^ k) • x) = y}
+  zero_mem' := ⟨0, by simp, fun _ ↦ zero_mem N, by simp⟩
+  add_mem' := by
+    classical
+    rintro _ _ ⟨c₁, h₁, hN₁, rfl⟩ ⟨c₂, h₂, hN₂, rfl⟩
+    refine ⟨c₁ + c₂, fun e he ↦ ?_, fun e ↦ add_mem (hN₁ e) (hN₂ e),
+      Finsupp.sum_add_index' (fun _ ↦ smul_zero _) fun _ _ _ ↦ smul_add _ _ _⟩
+    exact (Finset.mem_union.mp (Finsupp.support_add he)).elim (h₁ e) (h₂ e)
+  smul_mem' := by
+    rintro r _ ⟨c, hc, hN, rfl⟩
+    refine ⟨r • c, fun e he ↦ hc e (Finsupp.support_smul he),
+      fun e ↦ Submodule.smul_mem N r (hN e), ?_⟩
+    rw [Finsupp.sum_smul_index' (fun _ ↦ smul_zero _), Finsupp.sum, Finsupp.sum,
+      Finset.smul_sum]
+    exact Finset.sum_congr rfl fun e _ ↦ smul_comm _ _ _
+
+/-- An element of `(span (Set.range a)) ^ ν • N` is a finite sum of degree-`ν` monomials in `a`
+with coefficients in `N`. -/
+theorem mem_span_pow_smul_iff_exists_sum_smul {ι : Type*} (a : ι → R) (ν : ℕ)
+    (N : Submodule R M) (m : M) :
+    m ∈ Ideal.span (Set.range a) ^ ν • N ↔
+      ∃ c : (ι →₀ ℕ) →₀ M, (∀ e ∈ c.support, e.degree = ν) ∧ (∀ e, c e ∈ N) ∧
+        (c.sum fun e x ↦ (e.prod fun i k ↦ a i ^ k) • x) = m := by
+  classical
+  have hle : Ideal.span (Set.range a) ^ ν • N ≤ spanPowSumSubmodule a N ν := by
+    induction ν with
+    | zero =>
+      rw [pow_zero, Ideal.one_eq_top, Submodule.top_smul]
+      exact fun y hy ↦ ⟨Finsupp.single 0 y, fun e he ↦ by
+        simp [Finset.mem_singleton.mp (Finsupp.support_single_subset he)],
+        fun e ↦ by by_cases h0 : e = 0 <;> simp [h0, hy], by simp⟩
+    | succ ν ih =>
+      rw [pow_succ', Submodule.mul_smul, Submodule.smul_le]
+      intro r hr y hy
+      induction hr using Submodule.span_induction with
+      | mem r hgen =>
+        obtain ⟨i, rfl⟩ := hgen
+        obtain ⟨c, hc, hN, rfl⟩ := ih hy
+        let f : (ι →₀ ℕ) → (ι →₀ ℕ) := (· + Finsupp.single i 1)
+        refine ⟨c.mapDomain f, fun e he ↦ ?_, fun e ↦ ?_, ?_⟩
+        · obtain ⟨e₀, he₀, rfl⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support he)
+          rw [map_add, Finsupp.degree_single, hc e₀ he₀]
+        · by_cases hmem : e ∈ Set.range f
+          · obtain ⟨e₀, rfl⟩ := hmem
+            rw [Finsupp.mapDomain_apply_of_injective (add_left_injective _)]
+            exact hN e₀
+          · rw [Finsupp.mapDomain_of_notMem_range _ _ hmem]
+            exact zero_mem N
+        · rw [Finsupp.sum_mapDomain_index_inj (add_left_injective _),
+            Finsupp.sum, Finsupp.sum, Finset.smul_sum]
+          refine Finset.sum_congr rfl fun e _ ↦ ?_
+          rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) (fun _ _ _ ↦ pow_add _ _ _),
+            Finsupp.prod_single_index (h := fun j k ↦ a j ^ k) (pow_zero _),
+            pow_one, mul_comm, mul_smul]
+      | zero => simp [zero_mem]
+      | add r s _ _ hr hs => rw [add_smul]; exact add_mem hr hs
+      | smul r s _ hs => rw [smul_assoc]; exact Submodule.smul_mem _ r hs
+  refine ⟨fun hm ↦ hle hm, ?_⟩
+  rintro ⟨c, hc, hN, rfl⟩
+  rw [Finsupp.sum]
+  refine Submodule.sum_mem _ fun e he ↦ ?_
+  have hr : (e.prod fun i k ↦ a i ^ k) ∈ Ideal.span (Set.range a) ^ ν := by
+    rw [Finsupp.prod, ← hc e he, Finsupp.degree_apply]
+    exact Ideal.prod_pow_mem_pow_sum (fun i _ ↦ subset_span (Set.mem_range_self i)) e
+  exact Submodule.smul_mem_smul hr (hN e)
 
 end PowSMul
 

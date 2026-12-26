@@ -53,8 +53,8 @@ a power of `𝔪` lies in `(x₁, …, x_d)`, a module `M` satisfies `(x₁, …
   `(x₁, …, x_d) M = M` if and only if `𝔪 M = M`.
 * `TauCeti.IsSystemOfParameters.isAdicComplete_ofList_iff`: completeness for `(xs)` is equivalent
   to completeness for `𝔪`.
-* `TauCeti.IsSystemOfParameters.ringKrullDim_quotient_ofList_le_one`: the quotient by the tail of a
-  system of parameters has Krull dimension at most `1`.
+* `TauCeti.IsSystemOfParameters.ringKrullDim_quotient_ofList_eq_length`: if `xs ++ ys` is a system
+  of parameters, then `R ⧸ (xs)` has Krull dimension `ys.length`.
 * `TauCeti.IsSystemOfParameters.cons_of_notMem_minimalPrimes`: replacing the first entry by an
   element of `𝔪` avoiding all minimal primes of the tail yields a system of parameters.
 * `TauCeti.IsSystemOfParameters.exists_isSystemOfParameters_cons`: two nonempty systems of
@@ -240,27 +240,37 @@ theorem eq_nil_of_ringKrullDim_eq_zero (h : IsSystemOfParameters R xs)
   rw [h0] at this
   exact List.eq_nil_of_length_eq_zero (by exact_mod_cast this)
 
-/-- If `x :: xs` is a system of parameters of a Noetherian local ring `R`, then `R ⧸ (xs)` has Krull
-dimension at most `1`. -/
-theorem ringKrullDim_quotient_ofList_le_one [IsNoetherianRing R] {x : R}
-    (hxs : IsSystemOfParameters R (x :: xs)) :
-    ringKrullDim (R ⧸ ofList xs) ≤ 1 := by
-  let I := ofList xs
-  let S := R ⧸ I
-  let mk := Ideal.Quotient.mk I
-  have : Nontrivial S := Ideal.Quotient.nontrivial_iff.mpr
-    (ne_top_of_le_ne_top (maximalIdeal.isMaximal R).ne_top
-      (le_trans (by rw [ofList_cons]; exact le_sup_right) hxs.ofList_le_maximalIdeal))
-  have : IsLocalRing S := IsLocalRing.of_surjective' mk Ideal.Quotient.mk_surjective
-  have hmin : maximalIdeal R ∈ (I ⊔ span {x}).minimalPrimes := by
-    rw [sup_comm, ← ofList_cons, ← Ideal.radical_minimalPrimes, hxs.radical_ofList_eq,
-      Ideal.minimalPrimes_eq_subsingleton_self]
-    exact Set.mem_singleton _
-  have hht : ((maximalIdeal R).map mk).height ≤ 1 :=
-    Ideal.map_height_le_one_of_mem_minimalPrimes hmin
-  rw [map_maximalIdeal_of_surjective mk Ideal.Quotient.mk_surjective] at hht
-  rw [← maximalIdeal_height_eq_ringKrullDim]
-  exact_mod_cast hht
+private theorem ringKrullDim_quotient_ofList_eq_length_aux :
+    ∀ (n : ℕ) {S : Type*} [CommRing S] [IsLocalRing S] [IsNoetherianRing S]
+      {xs ys : List S}, xs.length = n → IsSystemOfParameters S (xs ++ ys) →
+      ringKrullDim (S ⧸ ofList xs) = ys.length
+  | 0, S, _, _, _, xs, ys, hn, h => by
+    obtain rfl := List.eq_nil_of_length_eq_zero hn
+    have heq : ofList ([] : List S) = ⊥ := by simp [ofList]
+    rw [heq, ringKrullDim_eq_of_ringEquiv (RingEquiv.quotientBot S), ← h.length_eq,
+      List.nil_append]
+  | n + 1, S, _, _, _, xs, ys, hn, h => by
+    cases xs with
+    | nil => simp at hn
+    | cons x xs =>
+      obtain ⟨_, hq⟩ := h.quotient
+      let f := Ideal.Quotient.mk (span {x})
+      have hmap : (ofList (x :: xs)).map f = ofList (xs.map f) := by
+        rw [ofList_cons, Ideal.map_sup, map_quotient_self, Ideal.map_ofList, bot_sup_eq]
+      have hle : span {x} ≤ ofList (x :: xs) := by
+        rw [ofList_cons]; exact le_sup_left
+      have hequiv : (S ⧸ span {x}) ⧸ ofList (xs.map f) ≃+* S ⧸ ofList (x :: xs) :=
+        (Ideal.quotEquivOfEq hmap.symm).trans (DoubleQuot.quotQuotEquivQuotOfLE hle)
+      rw [← ringKrullDim_eq_of_ringEquiv hequiv, ← List.length_map f]
+      exact ringKrullDim_quotient_ofList_eq_length_aux n (by simpa using hn)
+        (by simpa [List.map_append] using hq)
+
+/-- If `xs ++ ys` is a system of parameters of a Noetherian local ring `R`, then `R ⧸ (xs)` has
+Krull dimension equal to `ys.length`. -/
+theorem ringKrullDim_quotient_ofList_eq_length [IsNoetherianRing R] {xs ys : List R}
+    (h : IsSystemOfParameters R (xs ++ ys)) :
+    ringKrullDim (R ⧸ ofList xs) = ys.length :=
+  ringKrullDim_quotient_ofList_eq_length_aux xs.length rfl h
 
 /-- If `x :: xs` is a system of parameters and `z ∈ 𝔪` avoids every minimal prime of `(xs)`, then
 `z :: xs` is also a system of parameters. -/
@@ -301,7 +311,10 @@ theorem cons_of_notMem_minimalPrimes [IsNoetherianRing R] {x z : R}
     _ ≤ ringKrullDim (R ⧸ P) := TauCeti.ringKrullDim_quotient_add_one_le_of_lt hPlt
     _ ≤ ringKrullDim (R ⧸ ofList xs) :=
         ringKrullDim_le_of_surjective _ (Ideal.Quotient.factor_surjective hPmin.1.2)
-  exact not_lt_of_ge (ringKrullDim_quotient_ofList_le_one hxs) (lt_of_lt_of_le (by norm_num) h2)
+  have h1 : ringKrullDim (R ⧸ ofList xs) = 1 := by
+    simpa using ringKrullDim_quotient_ofList_eq_length
+      (hxs.perm (List.perm_append_singleton x xs).symm)
+  exact not_lt_of_ge h1.le (lt_of_lt_of_le (by norm_num) h2)
 
 /-- **Common head replacement for two systems of parameters.** Given systems of parameters
 `x :: xs` and `y :: ys` of a Noetherian local ring `(R, 𝔪)`, there exists `z ∈ 𝔪` such that both
