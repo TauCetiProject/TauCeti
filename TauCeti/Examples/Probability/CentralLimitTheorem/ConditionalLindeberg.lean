@@ -223,15 +223,6 @@ section NaturalFiltration
 variable (hUm : ∀ j, StronglyMeasurable (U j)) (hind : iIndepFun U μ)
   (hlaw : ∀ j, HasLaw (U (j + 1)) (volume.restrict (Set.Icc 0 1)) μ)
 
-include hUm in
-/-- Entry `j` of every row is measurable for the natural filtration of `U` at time `j + 1`. -/
-private lemma stronglyMeasurable_comp_bernoulliArray {E : Type*} [TopologicalSpace E]
-    (φ : ℝ → E) (n j : ℕ) :
-    StronglyMeasurable[Filtration.natural U hUm (j + 1)] fun ω ↦ φ (bernoulliArray U n j ω) := by
-  rw [bernoulliArray_eq_comp]
-  exact (stronglyMeasurable_comp_bern φ _).comp_measurable
-    (Filtration.stronglyAdapted_natural hUm (j + 1)).measurable
-
 include hUm hind in
 /-- A function of entry `j` is independent of the natural filtration of `U` at time `j`, so its
 conditional expectation given that σ-algebra is its mean. -/
@@ -250,15 +241,18 @@ include hUm hind hlaw
 independent sequence `U` whose terms `U (j + 1)` are uniform on `[0, 1]`, in every row. The law of
 `U 0` does not matter: it only enters the filtration. -/
 theorem isMartingaleDiffArray_bernoulliArray :
-    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) (fun n ↦ n) (bernoulliArray U) where
-  stronglyMeasurable n j _ := stronglyMeasurable_comp_bernoulliArray hUm id n j
-  integrable n j _ := by
-    have := hind.isProbabilityMeasure
-    exact memLp_one_iff_integrable.1 (memLp_bernoulliArray (hUm _).measurable.aemeasurable 1)
-  condExp_eq_zero n j _ := by
-    refine (condExp_comp_bernoulliArray hUm hind id n j).trans (Eventually.of_forall fun _ ↦ ?_)
-    rw [integral_comp_bernoulliArray hlaw id]
-    simp only [id, smul_eq_mul, Pi.zero_apply]
+    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) (fun n ↦ n) (bernoulliArray U) := by
+  have := hind.isProbabilityMeasure
+  have h (n j : ℕ) (ω : Ω) : bernoulliArray U n j ω = bern (n : ℝ)⁻¹ (U (j + 1) ω) :=
+    congrFun (bernoulliArray_eq_comp n j) ω
+  rw [funext₂ fun n j ↦ funext (h n j)]
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun hUm hind (g := fun n _ ↦ bern (n : ℝ)⁻¹)
+    (fun n _ _ ↦ measurable_bern _) (fun n j _ ↦ ?_) fun n j _ ↦ ?_
+  · exact (memLp_one_iff_integrable.1 (memLp_bernoulliArray (hlaw j).aemeasurable 1)).congr
+      (.of_forall (h n j))
+  · refine (integral_congr_ae (.of_forall (h n j))).symm.trans
+      ((integral_comp_bernoulliArray hlaw id n j).trans ?_)
+    simp only [id, smul_eq_mul]
     ring
 
 /-- The conditional variances of the Bernoulli array are the constants `n⁻¹ (1 - n⁻¹)`. -/

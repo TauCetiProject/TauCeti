@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Martingale.Difference.Series
 import Mathlib.Probability.BorelCantelli
+import Mathlib.Probability.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 
@@ -27,7 +28,8 @@ for `ℱ` stays one for any smaller filtration to which its entries are still ad
 each entry by a factor measurable for the previous σ-algebra preserves the property as long as
 the products stay integrable (in particular, stopping each row at a predictable time does), and
 square-integrable entries of one row are orthogonal. It also builds the array of a single martingale
-difference sequence scaled by a constant in each row, as in the central limit theorem.
+difference sequence scaled by a constant in each row, as in the central limit theorem, and the
+array whose entries are centred functions of the terms of an independent sequence.
 
 ## Main definitions
 
@@ -49,9 +51,12 @@ difference sequence scaled by a constant in each row, as in the central limit th
 * `TauCeti.MeasureTheory.IsMartingaleDiffArray.integral_sq_sum_range`: the second moment of a
   partial row sum of square-integrable entries is the sum of their second moments.
 * `TauCeti.MeasureTheory.isMartingaleDiffArray_const_mul`: a martingale difference sequence,
-  scaled by a constant in each row and cut to the row lengths, is a martingale difference array;
+  scaled by a constant in each row and cut to the row lengths, is a martingale difference array.
+* `TauCeti.MeasureTheory.isMartingaleDiffArray_comp_succ_of_iIndepFun`: centred functions
+  `g n j (U (j + 1))` of an independent sequence `U` form a martingale difference array for the
+  natural filtration of `U`;
   `TauCeti.MeasureTheory.isMartingaleDiffArray_const_mul_succ_of_iIndepFun` is the case of
-  independent centred variables.
+  independent centred variables scaled by a constant in each row.
 
 ## References
 
@@ -238,6 +243,30 @@ theorem isMartingaleDiffArray_const_mul {ℱ : Filtration ℕ m₀} {Y : ℕ →
   exact hY'.mul_left (H := fun n _ _ ↦ c n) (fun _ _ _ ↦ stronglyMeasurable_const)
     fun _ j _ ↦ (hint j).const_mul _
 
+/-- **Centred functions of an independent sequence form a martingale difference array.** Let `U`
+be an independent sequence and let `g n j`, for `j < k n`, be measurable functions such that
+`g n j (U (j + 1))` is integrable with mean `0`. Then the entries `g n j (U (j + 1))` form a
+martingale difference array with row lengths `k`, every row carrying the natural filtration of `U`.
+The index is shifted because the natural filtration at time `j` contains `U j`; the term `U 0` only
+enters the filtration. -/
+theorem isMartingaleDiffArray_comp_succ_of_iIndepFun {E : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] {U : ℕ → Ω → E}
+    (hUm : ∀ j, StronglyMeasurable (U j)) (hind : iIndepFun U μ) {g : ℕ → ℕ → E → ℝ}
+    (hg : ∀ ⦃n j : ℕ⦄, j < k n → Measurable (g n j))
+    (hint : ∀ ⦃n j : ℕ⦄, j < k n → Integrable (fun ω ↦ g n j (U (j + 1) ω)) μ)
+    (hmean : ∀ ⦃n j : ℕ⦄, j < k n → ∫ ω, g n j (U (j + 1) ω) ∂μ = 0) :
+    IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural U hUm) k
+      fun n j ω ↦ g n j (U (j + 1) ω) where
+  stronglyMeasurable n j hj := ((hg hj).comp
+    (Filtration.stronglyAdapted_natural hUm (j + 1)).measurable).stronglyMeasurable
+  integrable := hint
+  condExp_eq_zero n j hj := by
+    have := hind.isProbabilityMeasure
+    refine (condExp_indep_eq (hUm (j + 1)).measurable.comap_le (Filtration.le _ j)
+      ((hg hj).comp (comap_measurable (U (j + 1)))).stronglyMeasurable
+      (hind.indep_comap_natural_of_lt hUm j.lt_succ_self)).trans (.of_forall fun _ ↦ ?_)
+    exact hmean hj
+
 /-- For independent `ξ 0, ξ 1, …`, those with positive index being integrable and centred, the array
 `c n * ξ (j + 1)` is a martingale difference array for the filtration `σ(ξ 0, …, ξ j)`, with any row
 lengths. -/
@@ -246,10 +275,10 @@ theorem isMartingaleDiffArray_const_mul_succ_of_iIndepFun {ξ : ℕ → Ω → �
     (hint : ∀ j, Integrable (ξ (j + 1)) μ) (hmean : ∀ j, μ[ξ (j + 1)] = 0) (k : ℕ → ℕ)
     (c : ℕ → ℝ) :
     IsMartingaleDiffArray μ (fun _ ↦ Filtration.natural ξ hξ) k fun n j ω ↦ c n * ξ (j + 1) ω := by
-  refine isMartingaleDiffArray_const_mul (Y := fun j ↦ ξ (j + 1))
-    (fun j ↦ Filtration.stronglyAdapted_natural hξ (j + 1)) hint (fun j ↦ ?_) k c
-  refine (hind.condExp_natural_ae_eq_of_lt hξ j.lt_succ_self).trans (ae_of_all _ fun _ ↦ ?_)
-  exact hmean j
+  refine isMartingaleDiffArray_comp_succ_of_iIndepFun hξ hind (g := fun n _ x ↦ c n * x)
+    (fun n _ _ ↦ measurable_const_mul (c n)) (fun n j _ ↦ (hint j).const_mul (c n))
+    fun n j _ ↦ ?_
+  rw [integral_const_mul, hmean j, mul_zero]
 
 end MeasureTheory
 
