@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearMap.Gram.Determinant
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Basic
-import TauCeti.LinearAlgebra.BilinearMap.Gram.Congruence
 
 /-!
 # Gram determinants of integral lattices
@@ -28,7 +27,8 @@ discriminant group.
 
 * `TauCeti.IntegralLattice.gramMatrix`: the integral matrix of the restricted form in a carrier
   basis.
-* `TauCeti.IntegralLattice.gramDet`: its signed determinant.
+* `TauCeti.IntegralLattice.gramDet`: its signed determinant, the Gram determinant
+  `LinearMap.BilinForm.gramDet` of the basis for the integral form.
 * `TauCeti.IntegralLattice.determinant`: the basis-independent signed determinant.
 * `TauCeti.IntegralLattice.discriminant`: the nonnegative absolute determinant.
 * `TauCeti.IntegralLattice.determinantUnit`: the signed determinant of a nondegenerate lattice as a
@@ -146,16 +146,24 @@ theorem map_gramMatrix {ι : Type v} [Fintype ι] [DecidableEq ι] (e : Basis ι
     LinearMap.BilinForm.toMatrix_apply, Basis.extendOfIsFullLattice_apply,
     Basis.extendOfIsFullLattice_apply]
 
-/-- The signed determinant of the Gram matrix in a carrier basis. -/
+/-- The signed Gram determinant of a carrier basis: its Gram determinant for the integral form, the
+determinant of its Gram matrix (`gramDet_def`). -/
 noncomputable def gramDet {ι : Type v} [Fintype ι] [DecidableEq ι]
     (e : Basis ι ℤ L) : ℤ :=
-  Matrix.det (L.gramMatrix e)
+  L.integralForm.gramDet e
 
-/-- Unfolding the signed Gram determinant to the matrix determinant. -/
+/-- The signed Gram determinant is the Gram determinant for the integral form. -/
+theorem gramDet_eq_integralForm_gramDet {ι : Type v} [Fintype ι] [DecidableEq ι]
+    (e : Basis ι ℤ L) :
+    L.gramDet e = L.integralForm.gramDet e :=
+  (rfl)
+
+/-- The signed Gram determinant is the determinant of the Gram matrix. -/
 theorem gramDet_def {ι : Type v} [Fintype ι] [DecidableEq ι]
     (e : Basis ι ℤ L) :
-    L.gramDet e = Matrix.det (L.gramMatrix e) :=
-  (rfl)
+    L.gramDet e = Matrix.det (L.gramMatrix e) := by
+  rw [gramDet_eq_integralForm_gramDet, LinearMap.BilinForm.gramDet_eq_det_toMatrix,
+    gramMatrix_eq_toMatrix]
 
 /-- Casting the signed Gram determinant to `ℚ` gives the determinant of the ambient rational form
 in the extended basis. -/
@@ -187,19 +195,16 @@ theorem gramMatrix_reindex {ι : Type v} {κ : Type w}
 theorem gramDet_reindex {ι : Type v} {κ : Type w} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (e : Basis ι ℤ L) (σ : ι ≃ κ) :
     L.gramDet (e.reindex σ) = L.gramDet e := by
-  rw [gramDet_def, gramMatrix_reindex, Matrix.det_submatrix_equiv_self, ← gramDet_def]
+  rw [gramDet_eq_integralForm_gramDet, gramDet_eq_integralForm_gramDet, Basis.coe_reindex,
+    LinearMap.BilinForm.gramDet_comp_equiv]
 
 /-- **The signed Gram determinant is independent of the carrier basis.** This permits both the
 index type and the basis to change. -/
 theorem gramDet_eq_gramDet {ι : Type v} {κ : Type w} [Fintype ι] [Fintype κ]
     [DecidableEq ι] [DecidableEq κ] (e : Basis ι ℤ L) (f : Basis κ ℤ L) :
     L.gramDet e = L.gramDet f := by
-  have he : L.gramMatrix e = LinearMap.toMatrix₂Aux ℤ (e : ι → L) (e : ι → L) L.integralForm :=
-    Matrix.ext fun i j ↦ by rw [gramMatrix_apply, LinearMap.toMatrix₂Aux_apply]
-  have hf : L.gramMatrix f = LinearMap.toMatrix₂Aux ℤ (f : κ → L) (f : κ → L) L.integralForm :=
-    Matrix.ext fun i j ↦ by rw [gramMatrix_apply, LinearMap.toMatrix₂Aux_apply]
-  rw [gramDet_def, gramDet_def, he, hf]
-  exact (LinearMap.det_toMatrix₂Aux_eq_det_toMatrix₂Aux L.integralForm e f).symm
+  simpa only [gramDet_eq_integralForm_gramDet, LinearMap.id_coe, Function.id_comp] using
+    L.integralForm.gramDet_comp_eq_gramDet_comp LinearMap.id e f
 
 /-- A Gram determinant is nonzero exactly when the ambient rational form is nondegenerate. -/
 @[simp]
