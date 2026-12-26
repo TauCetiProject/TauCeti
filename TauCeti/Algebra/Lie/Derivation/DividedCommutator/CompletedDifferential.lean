@@ -290,7 +290,8 @@ omit [IsTopologicalRing A] [IsUniformAddGroup B] [SeparatelyContinuousMul B] [Is
   [CompleteSpace B] [ContinuousConstSMul k B] in
 /-- The ordered substitution of the lifts of the `c q_(i,j)` lifts `c`. -/
 private theorem map_orderedLift_eq_center [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k) :
-    π (orderedLift (fun p ↦ (x p : A)) ((continuous_subtypeVal.tendsto _).comp hx) z) = c z := by
+    π (orderedLift (fun p ↦ (x p : A))
+      ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z) = c z := by
   simpa using map_orderedLift _ π hopen.continuous ((Subalgebra.center k B).val.comp c)
     (continuous_subtypeVal.comp hc) (by simpa using hxc) z
 
@@ -301,20 +302,20 @@ given by divided commutators with `w`. This is an identity of derivations, not o
 modulo inner derivations. -/
 theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordinateAlgebra ι k)
     {w : (Subalgebra.center k B).comap π}
-    (hw : (w : A) = orderedLift (fun p ↦ (x p : A)) ((continuous_subtypeVal.tendsto _).comp hx) z) :
+    (hw : (w : A) = orderedLift (fun p ↦ (x p : A))
+      ((continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx) z) :
     D hx (d ι k z) = δc w := by
   have hx' : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0) :=
-    (continuous_subtypeVal.tendsto _).comp hx
+    (continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx
   -- the ordered substitution with values in the lifts of central elements
   let s : LaurentCoordinateAlgebra ι k →ₗ[k] (Subalgebra.center k B).comap π :=
-    (orderedLift (fun p ↦ (x p : A)) hx').toLinearMap.codRestrict
-      (Subalgebra.toSubmodule ((Subalgebra.center k B).comap π)) fun z ↦ by
-        rw [Subalgebra.mem_toSubmodule, Subalgebra.mem_comap, ContinuousLinearMap.coe_coe,
-          map_orderedLift_eq_center π hopen c hc hx hxc]
-        exact (c z).property
+    { toFun := fun z ↦ ⟨orderedLift _ hx' z, by
+        rw [Subalgebra.mem_comap, map_orderedLift_eq_center π hopen c hc hx hxc]
+        exact (c z).property⟩
+      map_add' := fun z₁ z₂ ↦ Subtype.ext (by simp)
+      map_smul' := fun r z ↦ Subtype.ext (by simp) }
   have hs : Continuous s := (orderedLift _ hx').continuous.subtype_mk _
-  have hsA (z : LaurentCoordinateAlgebra ι k) : (s z : A) = orderedLift _ hx' z :=
-    LinearMap.codRestrict_apply _ _ _
+  have hsA (z : LaurentCoordinateAlgebra ι k) : (s z : A) = orderedLift _ hx' z := rfl
   have hsw : s z = w := Subtype.ext ((hsA z).trans hw.symm)
   rw [← hsw]
   -- the two sides as continuous linear functions of `z`
@@ -337,7 +338,7 @@ theorem completedDifferentialToDerivation_d [LinearOrder ι] (z : LaurentCoordin
       ((orderedFactors m).map x).prod := by
     refine Subtype.ext ?_
     rw [hsA, orderedLift_monomial, ← orderedProd_def]
-    exact (map_orderedProd ((Subalgebra.center k B).comap π).val.toMonoidHom x m).symm
+    exact (map_orderedProd ((Subalgebra.center k B).comap π).val x m).symm
   rw [LinearMap.comp_apply, hsm, ← orderedProd_coord, orderedProd_def]
   exact completedDifferentialToDerivation_d_prod π h hcentral hregular hkernel hopen hind c hc hx
     hxc _
@@ -353,7 +354,7 @@ theorem completedDifferentialToOuterDerivation_d (z : LaurentCoordinateAlgebra �
   classical
   let : LinearOrder ι := linearOrderOfSTO WellOrderingRel
   have hx' : Tendsto (fun p ↦ (x p : A)) (comap Prod.snd atBot) (𝓝 0) :=
-    (continuous_subtypeVal.tendsto _).comp hx
+    (continuous_subtypeVal.tendsto' 0 0 (Subalgebra.coe_zero _)).comp hx
   have hw := map_orderedLift_eq_center π hopen c hc hx hxc z
   let w : (Subalgebra.center k B).comap π :=
     ⟨orderedLift _ hx' z, (Subalgebra.mem_comap _ _ _).2 (hw ▸ (c z).property)⟩

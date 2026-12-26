@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.LaurentSeries.CoordinateAlgebra.Basic
 import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 import TauCeti.Order.Filter.AtTopBot.Group
 import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.Nonarchimedean.SubmodulesBasis
 
 /-!
 # Continuous differentials of the coordinate algebra of Laurent tuples
@@ -205,11 +206,8 @@ instance : ContinuousSMul 𝒜 Ω :=
 /-- The differentials which vanish in the stage `N`, for varying `N`, form a basis of neighbourhoods
 of zero. -/
 theorem hasBasis_nhds_zero :
-    (𝓝 (0 : Ω)).HasBasis (fun _ : ℕ ↦ True) fun N ↦ (stageKer ι k N : Set Ω) := by
-  let h := (submodulesBasis_stageKer ι k).toModuleFilterBasis.toAddGroupFilterBasis
-  refine h.nhds_zero_hasBasis.to_hasBasis ?_ fun N _ ↦ ⟨_, ⟨N, rfl⟩, subset_rfl⟩
-  rintro _ ⟨N, rfl⟩
-  exact ⟨N, trivial, subset_rfl⟩
+    (𝓝 (0 : Ω)).HasBasis (fun _ : ℕ ↦ True) fun N ↦ (stageKer ι k N : Set Ω) :=
+  (submodulesBasis_stageKer ι k).hasBasis_nhds_zero
 
 instance : IsLinearTopology 𝒜 Ω :=
   .mk_of_hasBasis 𝒜 hasBasis_nhds_zero
@@ -295,7 +293,7 @@ private theorem exists_nat_forall_smul_mem {σ : 𝒜 →+* S}
   obtain ⟨N₁, h₁⟩ := hσ U hU
   obtain ⟨N₂, -, h₂⟩ := (atBot_basis_Iio_neg_natCast.comap _).tendsto_left_iff.1 hm U hU
   exact ⟨max N₁ N₂, fun f hf ↦ h₁ f (proj_eq_zero_of_le (le_max_left _ _) hf),
-    fun p hp ↦ h₂ (show p.2 < -(N₂ : ℤ) by omega)⟩
+    fun p hp ↦ h₂ (by rw [Set.mem_preimage, Set.mem_Iio]; omega)⟩
 
 variable [IsUniformAddGroup M] [IsLinearTopology S M] [CompleteSpace M]
 

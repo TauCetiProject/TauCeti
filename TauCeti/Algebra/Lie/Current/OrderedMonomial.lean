@@ -102,6 +102,11 @@ modes of highest order stand on the right. -/
 def orderedMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) : UE :=
   standardMonomial (fun x ↦ UniversalEnvelopingAlgebra.ι R (basisMode Φ hΦ hΦs b x)) α
 
+/-- The ordered monomial is the standard monomial in the modes. -/
+theorem orderedMonomial_eq_standardMonomial (α : (ℤ ×ₗ ι) →₀ ℕ) : orderedMonomial Φ hΦ hΦs b α =
+    standardMonomial (fun x ↦ UniversalEnvelopingAlgebra.ι R (basisMode Φ hΦ hΦs b x)) α :=
+  (rfl)
+
 /-- The ordered monomial is the PBW monomial of the sorted list of the modes with multiplicities. -/
 theorem orderedMonomial_def (α : (ℤ ×ₗ ι) →₀ ℕ) : orderedMonomial Φ hΦ hΦs b α =
     pbwMonomial R E (basisMode Φ hΦ hΦs b) (α.toMultiset.sort (· ≤ ·)) := by

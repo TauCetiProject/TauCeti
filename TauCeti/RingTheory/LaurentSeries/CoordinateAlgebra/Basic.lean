@@ -686,7 +686,7 @@ theorem hasBasis_nhds_zero :
 theorem tendsto_coord :
     Tendsto (fun p : ι × ℤ ↦ coord (k := k) p.1 p.2) (comap Prod.snd atBot) (𝓝 0) :=
   ((atBot_basis_Iio_neg_natCast.comap _).tendsto_iff hasBasis_nhds_zero).2 fun N _ ↦
-    ⟨N, trivial, fun p hp ↦ proj_coord_of_lt p.1 hp⟩
+    ⟨N, trivial, fun p hp ↦ proj_coord_of_lt p.1 (by simpa using hp)⟩
 
 /-- The polynomials in all the coordinates are dense in the coordinate algebra. -/
 theorem denseRange_ofMvPolynomial : DenseRange (ofMvPolynomial ι k) := fun x ↦ by

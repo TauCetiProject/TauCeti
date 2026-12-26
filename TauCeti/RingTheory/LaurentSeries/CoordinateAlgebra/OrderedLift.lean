@@ -43,6 +43,9 @@ right. Ties are broken by a linear order on `ι`. The map is not multiplicative 
 * `TauCeti.LaurentCoordinateAlgebra.orderedLift_one`,
   `TauCeti.LaurentCoordinateAlgebra.orderedLift_coord_pow`: its values at `1` and at the powers of a
   coordinate.
+* `TauCeti.LaurentCoordinateAlgebra.orderedLift_mem`: compatibility with the stages; if the
+  `x (i,j)` with `j < -N` lie in a closed left ideal, then so do the values on the kernel of the
+  projection to the stage `N`.
 * `TauCeti.LaurentCoordinateAlgebra.map_orderedLift`: a continuous homomorphism `A → B` such that
   the images of the `x (i,j)` are the values on the `q_(i,j)` of a continuous homomorphism `F → B`
   carries the ordered substitution to this homomorphism.
@@ -125,8 +128,9 @@ theorem orderedProd_single [Monoid A] (x : ι × ℤ → A) (p : ι × ℤ) (n :
   simp [orderedProd, Finsupp.mapDomain_single]
 
 /-- Homomorphisms preserve ordered products. -/
-theorem map_orderedProd [Monoid A] {B : Type*} [Monoid B] (φ : A →* B) (x : ι × ℤ → A)
-    (m : ι × ℤ →₀ ℕ) : φ (orderedProd x m) = orderedProd (fun p ↦ φ (x p)) m := by
+theorem map_orderedProd [Monoid A] {B F : Type*} [Monoid B] [FunLike F A B] [MonoidHomClass F A B]
+    (φ : F) (x : ι × ℤ → A) (m : ι × ℤ →₀ ℕ) :
+    φ (orderedProd x m) = orderedProd (fun p ↦ φ (x p)) m := by
   simp only [orderedProd, map_standardMonomial, Function.comp_def]
 
 /-- In a commutative monoid the order of the factors does not matter. -/
@@ -165,6 +169,17 @@ private theorem orderedLiftPoly_monomial (x : ι × ℤ → A) (m : ι × ℤ �
     orderedLiftPoly (k := k) x (monomial m 1) = orderedProd x m := by
   simpa [orderedLiftPoly] using (basisMonomials (ι × ℤ) k).constr_basis k (orderedProd x) m
 
+private theorem orderedLiftPoly_mem {U : Submodule A A} {x : ι × ℤ → A} {N : ℕ}
+    (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) {f : MvPolynomial (ι × ℤ) k}
+    (hf : proj N (ofMvPolynomial ι k f) = 0) : orderedLiftPoly x f ∈ U := by
+  rw [proj_ofMvPolynomial_eq_zero_iff, mem_ideal_span_X_image] at hf
+  rw [f.as_sum, map_sum]
+  refine U.sum_mem fun m hm ↦ ?_
+  obtain ⟨p, hp, hpm⟩ := hf m hm
+  rw [← mul_one (f.coeff m), ← smul_eq_mul, ← smul_monomial, map_smul, orderedLiftPoly_monomial,
+    Algebra.smul_def]
+  exact U.smul_mem _ (orderedProd_mem hU hpm hp)
+
 variable [UniformSpace A] [IsLinearTopology A A]
 
 private theorem exists_nat_forall_orderedLiftPoly_mem {x : ι × ℤ → A}
@@ -172,14 +187,7 @@ private theorem exists_nat_forall_orderedLiftPoly_mem {x : ι × ℤ → A}
     ∃ N : ℕ, ∀ f, proj N (ofMvPolynomial ι k f) = 0 → orderedLiftPoly x f ∈ V := by
   obtain ⟨U, hU, hUV⟩ := (IsLinearTopology.hasBasis_submodule A).mem_iff.1 hV
   obtain ⟨N, -, hN⟩ := (atBot_basis_Iio_neg_natCast.comap _).tendsto_left_iff.1 hx U hU
-  refine ⟨N, fun f hf ↦ hUV ?_⟩
-  rw [proj_ofMvPolynomial_eq_zero_iff, mem_ideal_span_X_image] at hf
-  rw [f.as_sum, map_sum]
-  refine U.sum_mem fun m hm ↦ ?_
-  obtain ⟨p, hp, hpm⟩ := hf m hm
-  rw [← mul_one (f.coeff m), ← smul_eq_mul, ← smul_monomial, map_smul, orderedLiftPoly_monomial,
-    Algebra.smul_def]
-  exact U.smul_mem _ (orderedProd_mem (fun p hp ↦ hN hp) hpm hp)
+  exact ⟨N, fun f hf ↦ hUV (orderedLiftPoly_mem (fun p hp ↦ hN (by simpa using hp)) hf)⟩
 
 variable [IsUniformAddGroup A] [CompleteSpace A] [T2Space A]
 
@@ -219,6 +227,22 @@ theorem orderedLift_coord (i : ι) (j : ℤ) :
     orderedLift x hx (coord (k := k) i j) = x (i, j) := by
   simpa only [pow_one] using orderedLift_coord_pow (k := k) hx i j 1
 
+/-- **The ordered substitution and the stages.** If the elements `x (i,j)` with `j < -N` lie in a
+closed left ideal, then the ordered substitution sends the functions which vanish in the stage `N`
+to this left ideal. -/
+theorem orderedLift_mem {U : Submodule A A} (hUc : IsClosed (U : Set A)) {N : ℕ}
+    (hU : ∀ p : ι × ℤ, p.2 < -(N : ℤ) → x p ∈ U) {f : LaurentCoordinateAlgebra ι k}
+    (hf : proj N f = 0) : orderedLift x hx f ∈ U := by
+  -- the kernel of `proj N` is open, so the claim is a closed condition on `f`
+  have hker : IsOpen {f : LaurentCoordinateAlgebra ι k | proj N f = 0} :=
+    (proj (ι := ι) (k := k) N : LaurentCoordinateAlgebra ι k →+ Stage ι k N).ker.isOpen_of_mem_nhds
+      (hasBasis_nhds_zero.mem_of_mem trivial)
+  refine denseRange_ofMvPolynomial.induction_on (p := fun f ↦ proj N f = 0 → orderedLift x hx f ∈ U)
+    f (isClosed_imp hker (hUc.preimage (orderedLift x hx).continuous)) (fun g hg ↦ ?_) hf
+  have := IsLinearTopology.continuousConstSMul_of_isScalarTower k A A
+  rw [orderedLift, extendLinear_ofMvPolynomial]
+  exact orderedLiftPoly_mem hU hg
+
 /-- **The ordered substitution lifts homomorphisms.** Let `π : A → B` be a continuous homomorphism
 and `c` a continuous homomorphism from the coordinate algebra to `B`. If `x (i,j)` lifts
 `c q_(i,j)`, then the ordered substitution lifts `c`. -/
@@ -230,11 +254,10 @@ theorem map_orderedLift {B : Type*} [Semiring B] [Algebra k B] [TopologicalSpace
     refine linearMap_ext_of_continuous (hπ.comp (orderedLift x hx).continuous) hc fun m ↦ ?_
     -- both sides are the ordered product of the `c q_(i,j)`
     have h₁ : π (orderedProd x m) = orderedProd (fun p ↦ c (coord p.1 p.2)) m := by
-      simpa [hxc] using map_orderedProd (π : A →* B) x m
+      simpa only [hxc] using map_orderedProd π x m
     have h₂ : c (ofMvPolynomial ι k (monomial m 1)) =
         orderedProd (fun p ↦ c (coord p.1 p.2)) m := by
-      simpa using map_orderedProd (c : LaurentCoordinateAlgebra ι k →* B)
-        (fun p ↦ coord p.1 p.2) m
+      simpa only [orderedProd_coord] using map_orderedProd c (fun p ↦ coord p.1 p.2) m
     simpa using h₁.trans h₂.symm
   exact LinearMap.congr_fun h f
 
