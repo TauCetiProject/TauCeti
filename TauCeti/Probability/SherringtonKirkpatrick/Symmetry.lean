@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.SherringtonKirkpatrick.Basic
 
+import TauCeti.Logic.Equiv.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Probability.Distributions.Gaussian.Affine
@@ -65,11 +66,6 @@ variable {ι ι' : Type*}
 
 /-! ### Relabelling the sites of the disorder -/
 
-/-- Relabelling the sites of a configuration along `e` is composition with `e.symm`. -/
-private theorem coe_arrowCongr_refl (e : ι ≃ ι') :
-    ⇑(e.arrowCongr (.refl Bool)) = (· ∘ e.symm) :=
-  rfl
-
 /-- Relabelling the sites of the disorder along a bijection `e : ι ≃ ι'`: the energy field `H`
 becomes `x ↦ H(x ∘ e)`, and the external field `h_i` becomes the field at the site `e i`. -/
 def relabelDisorder (e : ι ≃ ι') : Disorder ι ≃ᵐ Disorder ι' :=
@@ -113,9 +109,10 @@ theorem gibbsLaw_relabelDisorder (e : ι ≃ ι') (ω : Disorder ι) :
   have h : (fun x ↦ -exponent ω x) =
       (fun x ↦ -exponent (relabelDisorder e ω) x) ∘ e.arrowCongr (.refl Bool) := by
     funext x
-    simp [coe_arrowCongr_refl, Function.comp_assoc]
+    simp [Equiv.arrowCongr_refl_right_apply, Function.comp_assoc]
+  have hcoe : ⇑(e.arrowCongr (.refl Bool)) = (· ∘ e.symm) := funext e.arrowCongr_refl_right_apply
   simp only [gibbsLaw_def]
-  rw [h, ← coe_arrowCongr_refl, map_gibbs_comp .of_discrete]
+  rw [h, ← hcoe, map_gibbs_comp .of_discrete]
 
 /-! ### Invariance of the law of the energy field -/
 
@@ -166,7 +163,7 @@ theorem map_xor_multivariateGaussian_energyCovariance (ξ : Mixture) (ε : ι �
 theorem partitionFunction_relabelDisorder (e : ι ≃ ι') (ω : Disorder ι) :
     partitionFunction (relabelDisorder e ω) = partitionFunction ω := by
   rw [partitionFunction_def, partitionFunction_def, ← (e.symm.arrowCongr (.refl Bool)).sum_comp]
-  simp only [exponent_relabelDisorder, coe_arrowCongr_refl, e.symm_symm]
+  simp only [exponent_relabelDisorder, Equiv.arrowCongr_refl_right_apply, e.symm_symm]
 
 /-- **Relabelling the sites preserves the law of the disorder**: for a bijection `e : ι ≃ ι'`, the
 relabelled disorder has the law of the disorder on `ι'`. -/
