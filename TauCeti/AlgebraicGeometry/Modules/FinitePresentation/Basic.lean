@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
+public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Presentation
 public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Instances
 public import TauCeti.AlgebraicGeometry.Modules.Localization
@@ -28,10 +28,8 @@ The forward implication uses Mathlib's `presentationTilde`, whose generating and
 families are precisely those of the module presentation. For the converse, finite local sheaf
 presentations can be refined to basic opens. A finite global presentation on an affine scheme
 gives a finite module presentation, and Mathlib's localization descent glues these finite
-presentations of modules. The analogous finite-type comparison supplies ambient cokernel
-closure for maps from quasicoherent sheaves of finite type to finitely presented sheaves.
-Over a Noetherian ring, ambient kernels of maps from quasicoherent sheaves of finite type
-to quasicoherent sheaves are also finitely presented.
+presentations of modules. Over a Noetherian ring, ambient kernels of maps from quasicoherent sheaves
+of finite type to quasicoherent sheaves are finitely presented.
 This supplies the affine algebraic description of coherent sheaves on locally Noetherian
 schemes without imposing a Noetherian hypothesis on the affine result.
 
@@ -368,26 +366,6 @@ theorem _root_.ModuleCat.isFiniteType_tilde_iff (M : ModuleCat.{u} R) :
 open _root_.AlgebraicGeometry.Scheme.Modules
 
 variable {M N : (Spec R).Modules}
-
-/-- The ambient cokernel of a morphism from a quasicoherent sheaf of finite type to a finitely
-presented sheaf on a spectrum is finitely presented, without a Noetherian hypothesis. -/
-instance _root_.AlgebraicGeometry.Scheme.Modules.isFinitePresentation_cokernel_spec
-    (f : M ⟶ N) [M.IsQuasicoherent] [M.IsFiniteType] [N.IsFinitePresentation] :
-    (cokernel f).IsFinitePresentation := by
-  have : N.IsQuasicoherent := SheafOfModules.instIsQuasicoherentOfIsFinitePresentation N
-  let g := (moduleSpecΓFunctor (R := R)).map f
-  have : Module.Finite R (moduleSpecΓFunctor.obj M) :=
-    finite_moduleSpecΓ M
-  have : Module.FinitePresentation R (moduleSpecΓFunctor.obj N) :=
-    finitePresentation_moduleSpecΓ N
-  have : Module.FinitePresentation R
-      ((moduleSpecΓFunctor.obj N) ⧸ LinearMap.range g.hom) :=
-    Module.finitePresentation_of_surjective (LinearMap.range g.hom).mkQ
-      (LinearMap.range g.hom).mkQ_surjective (by simp)
-  have : Module.FinitePresentation R (cokernel g : ModuleCat R) :=
-    Module.FinitePresentation.of_equiv (ModuleCat.cokernelIsoRangeQuotient g).symm.toLinearEquiv
-  exact (SheafOfModules.isFinitePresentation (Spec R).ringCatSheaf).prop_of_iso
-    (tildeCokernelIso f) (isFinitePresentation_tilde (cokernel g))
 
 /-- Over a Noetherian ring, the ambient kernel of a morphism from a quasicoherent sheaf
 of finite type to a quasicoherent sheaf is finitely presented. -/
