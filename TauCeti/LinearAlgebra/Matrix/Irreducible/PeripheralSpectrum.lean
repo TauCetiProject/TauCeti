@@ -108,7 +108,7 @@ theorem IsIrreducible.rootMultiplicity_charpoly_map_eq_one_of_pow_period_eq {K :
   have hr : r ≠ 0 := (hA.eigenvalue_pos_of_mulVec_eq_smul hv hAv).ne'
   have hmul : f r * f r⁻¹ = 1 := by rw [← map_mul, mul_inv_cancel₀ hr, map_one]
   have hζ : (μ * f r⁻¹) ^ A.period i = 1 := by
-    rw [mul_pow, hμ, ← mul_pow, mul_comm (f r⁻¹), hmul, one_pow]
+    rw [mul_pow, hμ, ← mul_pow, hmul, one_pow]
   rw [← show (μ * f r⁻¹) * f r = μ by rw [mul_assoc, mul_comm (f r⁻¹), hmul, mul_one],
     rootMultiplicity_charpoly_map_mul_of_pow_period_eq_one hA i f hζ, charpoly_map,
     ← eq_rootMultiplicity_map f.injective, hA.rootMultiplicity_charpoly_eq_one hv hAv]
