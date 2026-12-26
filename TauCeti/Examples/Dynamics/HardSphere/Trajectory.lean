@@ -95,48 +95,24 @@ theorem contactScatter_headOn_one (he : ‖e‖ = 1) :
 
 /-- **Check: the head-on collision is a trajectory on `ℝ`.** -/
 theorem isTrajectory_headOn (he : ‖e‖ = 1) : IsTrajectory d 1 univ (headOn e) := by
-  have hW : headOn e 1 ∈ hardCoreSet 1 2 := by
-    rw [mem_hardCoreSet_two_iff, headOn_one]
-    simp [he]
-  have h := isTrajectory_freeFlow_ite (J := univ) (d := d) (ε := 1) hW
-    (isContactMatching_fin_two 1 (headOn e 1)) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_)
-    (fun t _ ht ↦ ?_)
-  · have h' := h.comp_add_right (-1)
-    rw [preimage_univ] at h'
-    convert h' using 1
-    funext t
-    rcases lt_or_ge t 1 with ht | ht
-    · rw [ite_eq_left (by linarith), contactScatter_headOn_one he, headOn_of_lt ht]
-      refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-      · simp only [freeFlow_apply, Matrix.cons_val_zero, cover_euclidean]
-        refine Prod.ext ?_ rfl
-        module
-      · simp
-    · rw [ite_eq_right (by linarith), headOn_one, headOn_of_ge ht]
-      refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
-      · simp
-      · simp only [freeFlow_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one, cover_euclidean]
-        refine Prod.ext ?_ rfl
-        module
-  · -- The contact is outgoing.
-    have hij' := contactPairs_headOn_one he ▸ hij
-    rcases Sym2.eq_iff.1 (mem_singleton_iff.1 hij') with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rw [normalVelocity_headOn_one he]
-      exact one_pos
-    · rw [normalVelocity_swap, normalVelocity_headOn_one he]
-      exact one_pos
-  · -- Before the collision the distance is `1 − t`.
-    rw [mem_openHardCoreSet_two_iff, contactScatter_headOn_one he]
-    have : e + t • -e = (1 - t) • e := by module
-    simp only [freeFlow_apply, Matrix.cons_val_zero, Matrix.cons_val_one, cover_euclidean,
-      smul_zero, add_zero, sub_zero, this, norm_smul, he, mul_one, Real.norm_eq_abs]
-    exact (by linarith : 1 < 1 - t).trans_le (le_abs_self _)
-  · -- After the collision the distance is `1 + t`.
-    rw [mem_openHardCoreSet_two_iff, headOn_one]
-    have : e - t • -e = (1 + t) • e := by module
-    simp only [freeFlow_apply, Matrix.cons_val_zero, Matrix.cons_val_one, cover_euclidean,
-      smul_zero, add_zero, zero_add, this, norm_smul, he, mul_one, Real.norm_eq_abs]
-    exact (by linarith : 1 < 1 + t).trans_le (le_abs_self _)
+  have h := (isTrajectory_freeFlow_ite_fin_two (d := d) (ε := 1) (W := headOn e 1)
+    (by simp [headOn_one, he]) (by simp [headOn_one, he])).comp_add_right (-1)
+  rw [preimage_univ] at h
+  convert h using 1
+  funext t
+  rcases lt_or_ge t 1 with ht | ht
+  · rw [ite_eq_left (by linarith), contactScatter_headOn_one he, headOn_of_lt ht]
+    refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+    · simp only [freeFlow_apply, Matrix.cons_val_zero, cover_euclidean]
+      refine Prod.ext ?_ rfl
+      module
+    · simp
+  · rw [ite_eq_right (by linarith), headOn_one, headOn_of_ge ht]
+    refine funext (Fin.forall_fin_two.2 ⟨?_, ?_⟩)
+    · simp
+    · simp only [freeFlow_apply, Matrix.cons_val_one, Matrix.cons_val_fin_one, cover_euclidean]
+      refine Prod.ext ?_ rfl
+      module
 
 /-- **Check: the spheres are at contact at time `1` only.** -/
 theorem contactPairs_headOn_nonempty_iff (he : ‖e‖ = 1) {t : ℝ} :

@@ -204,6 +204,14 @@ theorem norm_le_norm_add_smul_of_inner_nonneg {a u : F} (hout : 0 ≤ inner ℝ 
   simpa only [zero_smul, add_zero] using
     monotoneOn_norm_add_smul_of_inner_nonneg hout Set.self_mem_Ici hs hs
 
+/-- The norm strictly increases along an affine line at the parameters with the sign of the inner
+product of the starting point with the direction. -/
+theorem norm_lt_norm_add_smul_of_mul_inner_pos {a u : F} {t : ℝ} (h : 0 < t * inner ℝ a u) :
+    ‖a‖ < ‖a + t • u‖ := by
+  refine lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) ?_
+  rw [norm_add_smul_sq_real_inner]
+  nlinarith [mul_nonneg (sq_nonneg t) (sq_nonneg ‖u‖)]
+
 /-- `-2 t ≤ a² / 2 + 2 t² / a²` for `t = ⟪g, ε⟫` and `a = ‖g‖`. -/
 theorem neg_two_mul_inner_le (g ε : F) :
     -2 * ⟪g, ε⟫ ≤ ‖g‖ ^ 2 / 2 + 2 * (⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2) := by
