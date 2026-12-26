@@ -63,7 +63,8 @@ proves their basic properties.
   Moreover,
   when `μ` is an additive Haar measure, the point lies in the topological frontier of `s`
   (`TauCeti.reducedBoundary_subset_frontier`). Then `|Dχ_s|` vanishes off the frontier
-  (`TauCeti.variationMeasure_indicator_compl_frontier_eq_zero`).
+  (`TauCeti.variationMeasure_indicator_compl_frontier_eq_zero`), and so does the outer normal
+  (`TauCeti.outerNormal_eq_zero_of_notMem_frontier`).
 * The outer normal concentrates at `ν_s x` in mean at every point `x` of the reduced boundary:
   `⨍_{closedBall x r} ‖ν_s - ν_s x‖ d|Dχ_s| → 0`
   (`TauCeti.tendsto_setLIntegral_enorm_outerNormal_sub_div`). The averages of the unit vectors
@@ -337,6 +338,19 @@ theorem variationMeasure_indicator_compl_frontier_eq_zero [μ.IsAddHaarMeasure] 
       ← perimeter_def]
     exact perimeter_eq_zero_of_disjoint_frontier (disjoint_left.2 fun _ hx hxV => hxV.1 hx)
   · simp [variationMeasure_eq_zero_of_not h]
+
+/-- Off the topological frontier of `s` the measure-theoretic outer normal against an additive Haar
+measure is `0`, since the perimeter measure vanishes near the point. -/
+theorem outerNormal_eq_zero_of_notMem_frontier [μ.IsAddHaarMeasure] (hx : x ∉ frontier s) :
+    outerNormal μ Ω s x = 0 := by
+  obtain ⟨r, hr, hrs⟩ := Metric.nhds_basis_closedBall.mem_iff.1
+    (isClosed_frontier.isOpen_compl.mem_nhds hx)
+  rw [← neg_zero]
+  refine outerNormal_eq_of_tendsto (tendsto_const_nhds.congr' ?_)
+  filter_upwards [Ioc_mem_nhdsGT hr] with ρ hρ
+  rw [Measure.restrict_eq_zero.2 (measure_mono_null (preimage_mono
+    ((Metric.closedBall_subset_closedBall hρ.2).trans hrs))
+      variationMeasure_indicator_compl_frontier_eq_zero), average_zero_measure]
 
 /-- At `|Dχ_s|`-almost every point the polar density has norm one and is the limit of its averages
 over shrinking closed balls. -/
