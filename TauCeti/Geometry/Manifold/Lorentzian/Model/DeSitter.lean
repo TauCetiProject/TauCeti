@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.Radius.Basic
 
 /-!
 # De Sitter space
