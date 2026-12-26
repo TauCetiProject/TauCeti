@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Newton.Puncture
+import TauCeti.Analysis.Normed.Operator.Splitting.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 
 /-!
@@ -145,25 +146,6 @@ theorem exists_eventually_forall_exists_mem_range_ae_floerConformal_add
   rw [hξ, hQy, sub_self, sub_zero, norm_zero, ← hΛ] at h
   exact sub_eq_zero.1 (norm_le_zero_iff.1 (by nlinarith [norm_nonneg (Q y - ξ)]))
 
-/-- From a two-sided inverse of a pair `(D, ℓ)`, a right inverse of `D` of no larger norm whose
-range is the kernel of `ℓ`. -/
-private theorem exists_rightInverse_forall_mem_range_iff {X Y E : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
-    [NormedAddCommGroup E] [NormedSpace ℝ E] {D : X →L[ℝ] Y} {ℓ : X →L[ℝ] E}
-    {S : Y × E →L[ℝ] X} (hS : (D.prod ℓ).comp S = ContinuousLinearMap.id ℝ _)
-    (hS' : S.comp (D.prod ℓ) = ContinuousLinearMap.id ℝ _) :
-    ∃ Q : Y →L[ℝ] X, D.comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ ‖S‖ ∧
-      ∀ x, x ∈ range Q ↔ ℓ x = 0 := by
-  have h (y : Y) : (D (S (y, 0)), ℓ (S (y, 0))) = (y, 0) := DFunLike.congr_fun hS (y, 0)
-  refine ⟨S.comp (.inl ℝ Y E), ContinuousLinearMap.ext fun y ↦ congrArg Prod.fst (h y),
-    (ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_inl_le_one ℝ _ _)),
-    fun x ↦ ⟨?_, fun hx ↦ ⟨D x, ?_⟩⟩⟩
-  · rintro ⟨y, rfl⟩
-    exact congrArg Prod.snd (h y)
-  · have hx' : S (D x, ℓ x) = x := DFunLike.congr_fun hS' x
-    rwa [hx] at hx'
-
 /-- **The unique solution satisfying a constraint, along a family of approximate solutions.** Under
 the hypotheses of
 `TauCeti.SymplecticForm.exists_eventually_forall_exists_mem_range_ae_floerConformal_add`, let
@@ -224,9 +206,15 @@ theorem exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     hκ hw hwB hp hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal
   -- The right inverse of `D_{w_R}` whose range is the kernel of the constraint.
   have hsol := (h.and hS).mono fun R ⟨hR, S, hS₁, hS₂, hSA⟩ ↦ by
-    obtain ⟨Q, hQ, hQS, hrange⟩ := exists_rightInverse_forall_mem_range_iff hS₁ hS₂
-    have := hR Q hQ ((hQS.trans hSA).trans (Real.le_coe_toNNReal A))
-    simpa only [hrange] using this
+    have hinv := ContinuousLinearMap.isInvertible_prod_comm.1 (.of_inverse hS₁ hS₂)
+    have hSk := ContinuousLinearMap.eq_kerSection hinv (g := S.comp (.inl ℝ _ _)) fun y ↦
+      congrArg Prod.swap (DFunLike.congr_fun hS₁ (y, 0))
+    have hsec := hR _ (ContinuousLinearMap.ext (ContinuousLinearMap.apply_kerSection_right hinv))
+      (hSk ▸ ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right
+        (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ _ _))).trans
+          (hSA.trans (Real.le_coe_toNNReal A)))
+    rwa [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
+      ContinuousLinearMap.range_kerSection hinv] at hsec
   obtain ⟨ξ, hξ⟩ := Filter.skolem.1 hsol
   exact ⟨C', r, ξ, hr, hξ⟩
 

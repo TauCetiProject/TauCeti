@@ -117,62 +117,6 @@ theorem continuousValue_farEndTransferW1p_positiveEndChart (q : Puncture) (hp : 
   rw [hx, ← positiveEndBandChart_chart, h, positiveEndBandChart_chart,
     endCutoff_positiveEndChart_eq_one q (by linarith), one_smul]
 
-/-- An operator with a bounded right inverse whose kernel is a line, on which the functional `ℓ`
-does not vanish, is bounded below together with `ℓ`. -/
-private theorem exists_forall_norm_le_of_finrank_ker_eq_one {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {A : E →L[ℝ] F} {Q : F →L[ℝ] E} (hQ : A.comp Q = ContinuousLinearMap.id ℝ F)
-    (hA : Module.finrank ℝ A.ker = 1) {ℓ : E →L[ℝ] ℝ} {y : E} (hy : A y = 0) (hℓ : ℓ y ≠ 0) :
-    ∃ C, ∀ x, ‖x‖ ≤ C * (‖A x‖ + ‖ℓ x‖) := by
-  have : FiniteDimensional ℝ A.ker := .of_finrank_eq_succ hA
-  obtain ⟨S, hS, -⟩ := ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le hQ
-    (P := ContinuousLinearMap.toSpanSingleton ℝ ((ℓ y)⁻¹ • y)) (ℓ := ℓ) (δ := 0) le_rfl le_rfl
-    le_rfl (by rw [ContinuousLinearMap.comp_toSpanSingleton]; simp [hy])
-    (by
-      refine (norm_eq_zero.2 (sub_eq_zero.2 (ContinuousLinearMap.ext_ring ?_))).le
-      simp [hℓ]) (by simp)
-  have hS' := ContinuousLinearMap.comp_prod_eq_id_of_finrank_ker_eq (hA.trans (by simp)) hS
-  refine ⟨‖S‖, fun x ↦ ?_⟩
-  calc ‖x‖ = ‖S (A x, ℓ x)‖ := congrArg norm (DFunLike.congr_fun hS' x).symm
-    _ ≤ ‖S‖ * ‖(A x, ℓ x)‖ := S.le_opNorm _
-    _ ≤ ‖S‖ * (‖A x‖ + ‖ℓ x‖) := by
-        gcongr
-        exact norm_prod_le_iff.2 ⟨le_add_of_nonneg_right (norm_nonneg _),
-          le_add_of_nonneg_left (norm_nonneg _)⟩
-
-/-- A right inverse `Q` of `A`, corrected along an approximate kernel element `e` of `A` with
-`ℓ e = 1`, gives a right inverse of `(A, ℓ)`; it is two-sided if `A` and `ℓ` together are bounded
-below. -/
-private theorem exists_inverse_prod_of_norm_apply_le {E F : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
-    {A : E →L[ℝ] F} {Q : F →L[ℝ] E} (hQ : A.comp Q = ContinuousLinearMap.id ℝ F) {ℓ : E →L[ℝ] ℝ}
-    {C C₁ K m : ℝ} (hQC : ‖Q‖ ≤ C) (hℓ : ‖ℓ‖ ≤ K) {e : E} (he : ‖e‖ ≤ m)
-    (hAe : ‖A e‖ ≤ 1 / (2 * (1 + K * max C 0))) (hℓe : ℓ e = 1)
-    (hlow : ∀ x, ‖x‖ ≤ C₁ * (‖A x‖ + ‖ℓ x‖)) :
-    ∃ S : F × ℝ →L[ℝ] E, (A.prod ℓ).comp S = ContinuousLinearMap.id ℝ _ ∧
-      S.comp (A.prod ℓ) = ContinuousLinearMap.id ℝ _ ∧
-        ‖S‖ ≤ 2 * (max C 0 + m * (1 + K * max C 0)) := by
-  have hK : 0 ≤ K := (norm_nonneg _).trans hℓ
-  obtain ⟨S, hS, hSn⟩ := ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le hQ
-    (P := ContinuousLinearMap.toSpanSingleton ℝ e) (m := m) (δ := 1 / (2 * (1 + K * max C 0)))
-    (hQC.trans (le_max_left C 0)) hℓ (by rwa [ContinuousLinearMap.norm_toSpanSingleton])
-    (by rwa [ContinuousLinearMap.comp_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton])
-    (by
-      have h : ℓ.comp (ContinuousLinearMap.toSpanSingleton ℝ e) =
-          ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring (by simp [hℓe])
-      rw [h, sub_self, norm_zero]
-      positivity)
-    (by field_simp; rfl)
-  refine ⟨S, hS, ContinuousLinearMap.ext fun x ↦ ?_, hSn⟩
-  -- `S (A x, ℓ x)` and `x` have the same image under `(A, ℓ)`, which is injective.
-  have h := DFunLike.congr_fun hS (A.prod ℓ x)
-  have hA : A (S (A.prod ℓ x)) = A x := congrArg Prod.fst h
-  have hℓ' : ℓ (S (A.prod ℓ x)) = ℓ x := congrArg Prod.snd h
-  have h0 := hlow (S (A.prod ℓ x) - x)
-  rw [map_sub, map_sub, hA, hℓ', sub_self, sub_self, norm_zero, norm_zero, add_zero, mul_zero]
-    at h0
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 h0)
-
 section Glued
 
 variable {q : Puncture} {M N M' : ℝ × ℝ → V × V × V →L[ℝ] W} {G : ℝ → V × V × V →L[ℝ] W}
@@ -332,8 +276,8 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
     have hx := LinearMap.ker_eq_bot.1 hinj (DFunLike.congr_fun hQ₁ (jetOperator p _ M
       (x : Lp (V × V × V) p _)))
     exact (congrArg norm hx).symm.trans_le (Q₁.le_opNorm _)
-  obtain ⟨A₂, h₂⟩ := exists_forall_norm_le_of_finrank_ker_eq_one hQ₂ hker (y := y)
-    (ℓ := (l.comp (BoundedContinuousFunction.evalCLM ℝ z₀)).comp
+  obtain ⟨A₂, h₂⟩ := ContinuousLinearMap.exists_forall_norm_le_of_finrank_ker_eq_one hQ₂ hker
+    (y := y) (ℓ := (l.comp (BoundedContinuousFunction.evalCLM ℝ z₀)).comp
       (CylinderSobolev.continuousValue p)) hy hl
   rw [← positiveEndBandChart_chart q] at hMG
   obtain ⟨δ₁, hδ₁, R₁, C₁, hlow⟩ := exists_forall_ge_norm_le_of_isEndGlued hp hpt hM hN hMG hNG h₁
@@ -357,7 +301,7 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
   have h2 := (min_le_right δ₁ (min δ₂ δ₃)).trans (min_le_left _ _)
   obtain ⟨Q, hQ, hQC⟩ := hright R hR.2.1 M' hM' hMB (hcore.mono fun _ h hz ↦ (h hz).trans h2)
     (hend.mono fun _ h hz ↦ (h hz).trans h2)
-  exact exists_inverse_prod_of_norm_apply_le hQ hQC (hK ▸ norm_endConstraint_le q z₀ l R) hem heD
-    hel (hlow R hR.1 M' (hg.mono (min_le_left _ _)))
+  exact ContinuousLinearMap.exists_inverse_prod_of_norm_apply_le hQ (hQC.trans (le_max_left _ _))
+    (hK ▸ norm_endConstraint_le q z₀ l R) hem heD hel (hlow R hR.1 M' (hg.mono (min_le_left _ _)))
 
 end TauCeti.Floer

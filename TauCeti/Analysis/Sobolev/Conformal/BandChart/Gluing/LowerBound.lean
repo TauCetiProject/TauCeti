@@ -8,8 +8,8 @@ module
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
-import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.SlowCutoff
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -63,24 +63,6 @@ open Set Function Filter MeasureTheory TauCeti.StripSobolev TauCeti.ConformalSob
 open scoped ENNReal Topology
 
 namespace TauCeti
-
-private theorem slowCutoff_nonneg (R s : ℝ) : 0 ≤ slowCutoff R s := by
-  rw [slowCutoff_apply]
-  exact neckCutoff_nonneg _ _
-
-private theorem slowCutoff_le_one (R s : ℝ) : slowCutoff R s ≤ 1 := by
-  rw [slowCutoff_apply]
-  exact neckCutoff_le_one _ _
-
-/-- The slowly varying cutoff is stationary where it is `0`, its minimum. -/
-private theorem deriv_slowCutoff_eq_zero_of_eq_zero {R s : ℝ} (h : slowCutoff R s = 0) :
-    deriv (slowCutoff R) s = 0 :=
-  IsLocalMin.deriv_eq_zero (.of_forall fun t ↦ h ▸ slowCutoff_nonneg R t)
-
-/-- The slowly varying cutoff is stationary where it is `1`, its maximum. -/
-private theorem deriv_slowCutoff_eq_zero_of_eq_one {R s : ℝ} (h : slowCutoff R s = 1) :
-    deriv (slowCutoff R) s = 0 :=
-  IsLocalMax.deriv_eq_zero (.of_forall fun t ↦ h ▸ slowCutoff_le_one R t)
 
 namespace ConformalBandChart
 
