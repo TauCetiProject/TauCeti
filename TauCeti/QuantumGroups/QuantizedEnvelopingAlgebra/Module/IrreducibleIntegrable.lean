@@ -533,22 +533,14 @@ theorem smul_highestVector_zero_eq_counitAlgHom_smul (x : QuantizedEnvelopingAlg
 /-! ### Simple-root strings -/
 
 /-- `Eᵢ Fᵢ^(j+1) u_λ = [⟨λ, hᵢ⟩ - j]_(qᵢ) Fᵢ^(j) u_λ` for the divided powers in `qᵢ = q^(dᵢ)`, when
-`[j+1]_(qᵢ)! ≠ 0`: the case `r = 1` of `quantumDividedPower_e_smul_quantumDividedPower_f_add_smul`.
--/
+`[j+1]_(qᵢ)! ≠ 0`: `e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero` for `u_λ`. -/
 theorem e_smul_quantumDividedPower_f_succ_smul_highestVector (i : ι) {j : ℕ}
     (hj : quantumFactorial (q ^ D.symmetrizer i) (j + 1) ≠ 0) :
     e D q i • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) (j + 1) • highestVector D q lam =
       quantumInteger (q ^ D.symmetrizer i) (D.coweight lam i - j) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) j • highestVector D q lam := by
-  have hqi : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ ≠ 0 :=
-    sub_inv_ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj
-  have hq : q ≠ 0 := (pow_ne_zero_iff (D.symmetrizer_pos i).ne').mp
-    (ne_zero_of_quantumFactorial_ne_zero (Nat.succ_ne_zero j) hj)
-  have h := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (Units.val_mk0 hq)
-    (highestVector_mem_weightSpace (D := D) (lam := lam)) (e_smul_highestVector i) hj
-  rwa [quantumDividedPower_one hqi, signedLaurentQuantumBinomial_one_right,
-    laurentEval_laurentQuantumInteger (by simpa using hqi), Units.val_pow_eq_pow_val,
-    Units.val_mk0, ← D.coweight_def] at h
+  rw [e_smul_quantumDividedPower_f_succ_smul_of_e_smul_eq_zero i highestVector_mem_weightSpace
+    (e_smul_highestVector i) hj, D.coweight_def]
 
 /-- For `λ` dominant, generic `q` and `⟨λ, hᵢ⟩ = n`, the vectors `Fᵢʲ u_λ`, `0 ≤ j ≤ n`, are
 linearly independent: they are nonzero, of the distinct weights `λ - jαᵢ`. -/
