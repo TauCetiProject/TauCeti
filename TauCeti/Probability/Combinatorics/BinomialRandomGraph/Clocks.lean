@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 import TauCeti.Probability.Combinatorics.BinomialRandomGraph.Basic
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Independent edge clocks for binomial random graphs
@@ -21,13 +22,20 @@ and it is jointly measurable in the clocks and the time
 (`TauCeti.RandomGraph.measurable_uncurry_atTime`). At time `1` it is the complete graph
 (`TauCeti.RandomGraph.atTime_one`). Reindexing the clocks along an
 injection of unordered pairs, in particular along a permutation, preserves their law
-(`TauCeti.RandomGraph.measurePreserving_clocks_comp`).
+(`TauCeti.RandomGraph.measurePreserving_clocks_comp`). On a finite vertex type the graph changes
+only at the clock values of pairs of distinct vertices
+(`TauCeti.RandomGraph.atTime_eq_or_exists_atTime_apply_eq`), and it is right-continuous in time
+(`TauCeti.RandomGraph.eventually_atTime_eq`).
 
 For a countable vertex type `V` and each fixed `t`, `TauCeti.RandomGraph.law_atTime` gives
 the law `SimpleGraph.binomialRandom V t`. At time `0` the graph is then almost surely edgeless
 (`TauCeti.RandomGraph.ae_atTime_zero_eq_bot`). The strict and closed thresholds give the same
 graph almost surely for each fixed time. At an edge's own arrival time, only the closed
 threshold includes that edge.
+
+On a countable vertex type, almost surely all clocks lie strictly between zero and one and are
+distinct (`TauCeti.RandomGraph.ae_forall_mem_Ioo_clocks`,
+`TauCeti.RandomGraph.ae_injective_clocks`).
 
 On a finite vertex type the process is a Markov chain in time with an explicit transition law.
 For `s ≤ t` and `(1 - s) q = t - s`, given `G_s = F`, the graph `G_t` has the law of `F ⊔ H`
@@ -45,7 +53,7 @@ laws of the process.
 
 public section
 
-open MeasureTheory ProbabilityTheory SimpleGraph unitInterval
+open MeasureTheory ProbabilityTheory SimpleGraph Topology unitInterval
 
 namespace TauCeti.RandomGraph
 
@@ -107,6 +115,16 @@ theorem ae_ne_clocks [Countable V] (t : I) : ∀ᵐ U ∂clocks V, ∀ e, U e �
   filter_upwards [(measurePreserving_eval_infinitePi (fun _ => volume) e).quasiMeasurePreserving.ae
     (Measure.ae_ne (volume : Measure I) t)] with U hU using hU
 
+/-- On a countable vertex type, almost surely no clock rings at time zero or at time one. -/
+theorem ae_forall_mem_Ioo_clocks [Countable V] : ∀ᵐ U ∂clocks V, ∀ e, U e ∈ Set.Ioo 0 1 := by
+  filter_upwards [ae_ne_clocks 0, ae_ne_clocks 1] with U h0 h1 e
+  exact ⟨unitInterval.pos_iff_ne_zero.2 (h0 e), unitInterval.lt_one_iff_ne_one.2 (h1 e)⟩
+
+/-- On a countable vertex type, almost surely no two clocks ring at the same time. -/
+theorem ae_injective_clocks [Countable V] : ∀ᵐ U ∂clocks V, Function.Injective U := by
+  rw [clocks_def]
+  exact Probability.ae_injective_infinitePi fun _ => volume
+
 /-- At each fixed time `t`, independent uniform edge clocks give the binomial graph
 law with parameter `t` on any countable vertex type. -/
 @[simp]
@@ -158,6 +176,39 @@ theorem atTime_eq_iff (U : Sym2 V → I) (t : I) (G : SimpleGraph V) :
   rw [← edgeSet_inj, edgeSet_atTime, Set.ext_iff]
   refine forall_congr' fun e => ?_
   by_cases he : e.IsDiag <;> simp [he]
+
+/-- On a finite vertex type, the graph changes only when the clock of a pair of distinct vertices
+rings: if the graphs at times `s ≤ t` differ, then some such clock rings in `(s, t]` and shows the
+same graph as time `t`. -/
+theorem atTime_eq_or_exists_atTime_apply_eq [Finite V] (U : Sym2 V → I) {s t : I} (hst : s ≤ t) :
+    atTime U t = atTime U s ∨
+      ∃ e, ¬e.IsDiag ∧ U e ∈ Set.Ioc s t ∧ atTime U (U e) = atTime U t := by
+  -- The last clock to ring in `(s, t]`, if there is one, shows the graph at time `t`.
+  rcases Set.eq_empty_or_nonempty {e : Sym2 V | ¬e.IsDiag ∧ U e ∈ Set.Ioc s t} with h | h
+  · refine .inl ((atTime_eq_iff _ _ _).2 fun e he => ?_)
+    have : ¬(s < U e ∧ U e ≤ t) := fun hU => Set.eq_empty_iff_forall_notMem.1 h e ⟨he, hU⟩
+    simp only [edgeSet_atTime, Set.mem_sdiff, Set.mem_ofPred_eq, Sym2.mem_diagSet, he,
+      not_false_eq_true, and_true]
+    grind
+  · obtain ⟨e, ⟨he, hU⟩, hmax⟩ := Set.exists_max_image _ U (Set.toFinite _) h
+    refine .inr ⟨e, he, hU, (atTime_eq_iff _ _ _).2 fun f hf => ?_⟩
+    have := hmax f
+    simp only [edgeSet_atTime, Set.mem_sdiff, Set.mem_ofPred_eq, Sym2.mem_diagSet, hf,
+      not_false_eq_true, and_true, true_and, Set.mem_Ioc] at this hU ⊢
+    grind
+
+/-- On a finite vertex type, the graph process is right-continuous: it stays constant for a
+while after each time `s`. -/
+theorem eventually_atTime_eq [Finite V] (U : Sym2 V → I) (s : I) :
+    ∀ᶠ t in 𝓝[≥] s, atTime U t = atTime U s := by
+  have h : ∀ᶠ t in 𝓝[≥] s, ∀ e, s < U e → t < U e :=
+    Filter.eventually_all.2 fun e => Filter.eventually_imp_distrib_left.2 fun he =>
+      nhdsWithin_le_nhds (eventually_lt_nhds he)
+  filter_upwards [h, self_mem_nhdsWithin] with t ht hst
+  ext x y
+  simp only [atTime_adj]
+  exact and_congr_left fun _ =>
+    ⟨fun hU => not_lt.1 fun hs => (ht _ hs).not_ge hU, fun hU => hU.trans hst⟩
 
 section Transition
 

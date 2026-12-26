@@ -28,10 +28,6 @@ namespace TauCeti
 
 noncomputable section
 
-/-- The coordinate coalgebra of a rational torus is cocommutative. -/
-local instance (T : TorusCommHopfAlgCat ℚ) : Coalgebra.IsCocomm ℚ T.obj.obj :=
-  torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-
 variable (T : TorusCommHopfAlgCat ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
 

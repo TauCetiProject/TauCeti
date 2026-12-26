@@ -10,6 +10,7 @@ public import TauCeti.GroupTheory.Index.Indicator
 public import TauCeti.GroupTheory.QuotientGroup.Basic
 import Mathlib.GroupTheory.IndexNormal
 import Mathlib.Tactic.Group
+import TauCeti.Algebra.Group.Subgroup.EqOn
 import TauCeti.GroupTheory.Subgroup.InvertingInvolution
 
 /-!
@@ -34,6 +35,10 @@ inverting element: `G ⧸ N` consists of the trivial coset and the coset of any 
 sum over `G ⧸ N` has exactly those two terms. Conversely, a subgroup `H` such that the product of
 any two elements outside `H` lies in `H` has index dividing two.
 
+Finally, a group `S` with no subgroup of index two cannot detect a subgroup of index at most two:
+if the image of `g : S →* H` lies in the image of `f : G →* H`, it already lies in the image of
+any subgroup `N ≤ G` of index `1` or `2`, as the preimage of `f(N)` in `S` has index at most two.
+
 ## Main statements
 
 * `TauCeti.conj_eq_inv_of_notMem_of_index_two`: **one inverting element outside a subgroup of index
@@ -56,6 +61,12 @@ any two elements outside `H` lies in `H` has index dividing two.
   two elements of `K` lies in the subgroup exactly when both factors do or neither does.
 * `Subgroup.indexTwoCharacter`: the character `G →* Multiplicative (ZMod 2)` with kernel a given
   subgroup of index two (`Subgroup.ker_indexTwoCharacter`).
+* `TauCeti.range_le_map_of_index_dvd_two`: if `S` has no subgroup of index two and the image of
+  `g : S →* H` lies in the image of `f : G →* H`, then it lies in the image of every subgroup of
+  index `1` or `2`; consequently (`TauCeti.range_le_range_iff_of_eqOn_of_index_dvd_two`) changing
+  `f` off such a subgroup does not change whether its image contains that of `g`. This is why
+  twisting a representation by a quadratic character does not change whether its image contains
+  the special linear group.
 -/
 
 public section
@@ -236,3 +247,47 @@ theorem conj_mem_of_relIndex_eq_two {H K : Subgroup G} (hHK : H ≤ K)
   (Subgroup.normal_of_index_eq_two hidx).conj_mem ⟨h, hHK hh⟩ hh ⟨k, hk⟩
 
 end Subgroup
+
+namespace TauCeti
+
+/-! ### Images of groups without subgroups of index two -/
+
+variable {G H S : Type*} [Group G] [Group H] [Group S]
+
+/-- **A group without subgroups of index two maps into the image of a subgroup of index at most
+two.** Let `N` be a subgroup of `G` of index `1` or `2`, and `f : G →* H`. If the image of
+`g : S →* H` lies in the image of `f` and `S` has no subgroup of index two, then the image of `g`
+lies in `f(N)`. Indeed the preimage of `f(N)` under `g` has index at most `[f(G) : f(N)]`, which
+divides `[G : N]`. -/
+theorem range_le_map_of_index_dvd_two {f : G →* H} {g : S →* H} {N : Subgroup G}
+    (hS : ∀ T : Subgroup S, T.index ≠ 2) (hN : N.index ∣ 2) (hgf : g.range ≤ f.range) :
+    g.range ≤ N.map f := by
+  -- `f(N)` has index dividing `2` in `f(G)`
+  have hf : (N.map f).relIndex f.range ∣ 2 := by
+    rw [f.range_eq_map, Subgroup.relIndex_map_map, top_sup_eq, Subgroup.relIndex_top_right]
+    exact (Subgroup.index_dvd_of_le le_sup_left).trans hN
+  have hf0 : (N.map f).relIndex f.range ≠ 0 := fun h ↦ by simp [h] at hf
+  -- so the preimage `T` of `f(N)` under `g` has index `1` or `2` in `S`, hence index `1`
+  have hT := Subgroup.index_comap (N.map f) g
+  have hT0 : ((N.map f).comap g).index ≠ 0 :=
+    hT ▸ fun h ↦ hf0 (Subgroup.relIndex_eq_zero_of_le_right hgf h)
+  have hT2 : ((N.map f).comap g).index ≤ 2 :=
+    hT ▸ (Subgroup.relIndex_le_of_le_right hgf hf0).trans (Nat.le_of_dvd two_pos hf)
+  have htop : (N.map f).comap g = ⊤ :=
+    Subgroup.index_eq_one.mp (by have := hS ((N.map f).comap g); omega)
+  rintro _ ⟨x, rfl⟩
+  exact Subgroup.mem_comap.mp (htop ▸ Subgroup.mem_top x)
+
+/-- **Images of a group without subgroups of index two do not see a change off a subgroup of index
+at most two.** If `f, f' : G →* H` agree on a subgroup `N` of index `1` or `2`, and `S` has no
+subgroup of index two, then the image of `g : S →* H` lies in that of `f` exactly when it lies in
+that of `f'`. -/
+theorem range_le_range_iff_of_eqOn_of_index_dvd_two {f f' : G →* H} {g : S →* H}
+    {N : Subgroup G} (hS : ∀ T : Subgroup S, T.index ≠ 2) (hN : N.index ∣ 2)
+    (hff' : Set.EqOn f f' N) : g.range ≤ f.range ↔ g.range ≤ f'.range := by
+  have hmap : N.map f = N.map f' := hff'.subgroup_map_eq
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f' N)
+  · exact (hmap ▸ range_le_map_of_index_dvd_two hS hN h).trans (Subgroup.map_le_range f N)
+
+end TauCeti
