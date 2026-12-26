@@ -79,13 +79,14 @@ theorem motionCount_id (P : Finset α) : P.motionCount id = #P := by
   classical
   simp [motionCount_eq_card_filter]
 
-open scoped Classical in
 /-- **Guth–Katz, Lemma 2.4**, for any isometry. An isometry that maps `m` points of `P` into `P`
 carries the first pair to the second pair of exactly `m (m - 1)` equal-distance quadruples. -/
 theorem card_filter_isometry_eq [PseudoMetricSpace α] (P : Finset α) {g : α → α}
-    (hg : Isometry g) :
+    (hg : Isometry g)
+    [DecidablePred fun x : α × α × α × α ↦ g x.1 = x.2.2.1 ∧ g x.2.1 = x.2.2.2] :
     #{x ∈ P.distanceQuadruples | g x.1 = x.2.2.1 ∧ g x.2.1 = x.2.2.2} =
       P.motionCount g * (P.motionCount g - 1) := by
+  classical
   rw [motionCount_eq_card_filter, Nat.mul_sub_one, ← offDiag_card]
   symm
   refine card_bij (fun x _ ↦ (x.1, x.2, g x.1, g x.2)) ?_ ?_ ?_
@@ -149,13 +150,15 @@ theorem finite_richMotions {k : ℕ} (hk : 2 ≤ k) : (P.richMotions k).Finite :
     rw [mem_filter] at hx
     exact Set.mem_biUnion (mem_coe.2 hx.1) hx.2
 
-open scoped Classical in
 /-- The number of equal-distance quadruples whose rigid motion lies in a set `M` is the sum of
 `(2 k - 2) * #(richMotions P k ∩ M)` over the thresholds `2 ≤ k ≤ #P`. -/
-theorem card_filter_exists_rigidMotion_eq_sum (M : Set (Circle × ℂ)) :
+theorem card_filter_exists_rigidMotion_eq_sum (M : Set (Circle × ℂ))
+    [DecidablePred fun x : ℂ × ℂ × ℂ × ℂ ↦ ∃ g ∈ M,
+      g.1.rigidMotion g.2 x.1 = x.2.2.1 ∧ g.1.rigidMotion g.2 x.2.1 = x.2.2.2] :
     #{x ∈ P.distanceQuadruples | ∃ g ∈ M,
         g.1.rigidMotion g.2 x.1 = x.2.2.1 ∧ g.1.rigidMotion g.2 x.2.1 = x.2.2.2} =
       ∑ k ∈ Icc 2 #P, (2 * k - 2) * (P.richMotions k ∩ M).ncard := by
+  classical
   -- The finitely many motions of `M` that carry a quadruple.
   let G : Finset (Circle × ℂ) := {g ∈ (P.finite_richMotions le_rfl).toFinset | g ∈ M}
   let F (g : Circle × ℂ) : Finset (ℂ × ℂ × ℂ × ℂ) := {x ∈ P.distanceQuadruples |
@@ -213,10 +216,11 @@ theorem card_distanceQuadruples_eq_sum :
   obtain ⟨g, hg, -⟩ := Circle.existsUnique_rigidMotion_apply_eq hpq hd
   exact ⟨g, Set.mem_univ g, hg⟩
 
-open scoped Classical in
 /-- **Guth–Katz, Lemma 2.12**. At most `#P ^ 3` equal-distance quadruples come from translations:
 the last point is determined by the other three. -/
-theorem card_filter_translation_le :
+theorem card_filter_translation_le
+    [DecidablePred fun x : ℂ × ℂ × ℂ × ℂ ↦ ∃ b : ℂ,
+      Circle.rigidMotion 1 b x.1 = x.2.2.1 ∧ Circle.rigidMotion 1 b x.2.1 = x.2.2.2] :
     #{x ∈ P.distanceQuadruples | ∃ b : ℂ,
         Circle.rigidMotion 1 b x.1 = x.2.2.1 ∧ Circle.rigidMotion 1 b x.2.1 = x.2.2.2} ≤
       #P ^ 3 := by
