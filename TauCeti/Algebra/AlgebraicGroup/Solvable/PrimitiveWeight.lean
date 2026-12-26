@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Comodule
-import Mathlib.Algebra.CharP.Algebra
 import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Primitive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
@@ -329,7 +328,6 @@ private theorem HasWeight.exists_pow_eq_of_cotangentMap_eq_zero [IsAlgClosed k]
   obtain ⟨p, hp⟩ := CharP.exists k
   obtain hp' | rfl := CharP.char_is_prime_or_zero k p
   · have : Fact p.Prime := ⟨hp'⟩
-    have : CharP N p := charP_of_injective_algebraMap (algebraMap k N).injective p
     obtain ⟨z, hz⟩ := (exists_pow_eq_iff_D_eq_zero p).mpr
       ((HopfAlgebra.D_eq_zero_iff_cotangentMap_eq_zero_of_isPrimitiveElem hprim).mpr hD)
     obtain ⟨f', rfl⟩ := CommHopfAlgCat.mkQuotient_surjective H I z

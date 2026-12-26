@@ -13,7 +13,7 @@ public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Construction
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.SemidirectProduct
-import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.SeparablyClosed
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Complement
 import TauCeti.Algebra.AlgebraicGroup.Solvable.DiagonalizableConjugacy

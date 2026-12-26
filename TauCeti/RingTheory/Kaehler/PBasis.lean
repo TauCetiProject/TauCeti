@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Derivation.PBasis
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 public import TauCeti.RingTheory.Kaehler.Frobenius
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.CharP.Lemmas
 
 /-!
 # `p`-bases and Kähler differentials
@@ -361,8 +362,9 @@ end DualDerivation
 perfect ring `R` of prime characteristic `p`, an element of an integrally closed domain `A` is a
 `p`-th power in `A` if and only if its differential in `Ω[A⁄R]` is zero. -/
 theorem exists_pow_eq_iff_D_eq_zero (p : ℕ) [Fact p.Prime] {R A : Type*} [CommRing R] [CharP R p]
-    [PerfectRing R p] [CommRing A] [IsDomain A] [IsIntegrallyClosed A] [Algebra R A] [CharP A p]
-    {x : A} : (∃ z : A, z ^ p = x) ↔ D R A x = 0 := by
+    [PerfectRing R p] [CommRing A] [IsDomain A] [IsIntegrallyClosed A] [Algebra R A] {x : A} :
+    (∃ z : A, z ^ p = x) ↔ D R A x = 0 := by
+  have : CharP A p := charP_of_ringHom_of_prime (algebraMap R A) p
   constructor
   · rintro ⟨z, rfl⟩
     exact (D R A).map_pow_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p) z
