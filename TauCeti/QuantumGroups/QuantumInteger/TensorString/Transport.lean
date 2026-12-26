@@ -18,8 +18,8 @@ that `f` intertwines with them. For a linear equivalence these can be the conjug
 * `TauCeti.IsTensorLadder.map`: the image of a tensor ladder.
 
 By `LinearMap.map_quantumDividedPower_smul`, `f` also intertwines the divided powers of the
-operators. The extremal vectors of the image are given by `LinearMap.extremalVector_map`, and the
-flipped family of the image by `LinearMap.flipLadder_map`.
+operators. The highest vectors of the image are given by `LinearMap.tensorHighestVector_map`,
+and the flipped family of the image by `LinearMap.flipTensorLadder_map`.
 -/
 
 public section

@@ -11,35 +11,36 @@ import TauCeti.LinearAlgebra.LinearIndependent.Recurrence
 import TauCeti.QuantumGroups.QuantumInteger.Absorption
 
 /-!
-# Extremal vectors in the tensor product of two strings
+# Highest vectors in the tensor product of two strings
 
 Let `p a b` be a family of vectors in a vector space over a field `K`, and let `Q` be a nonzero
 element of `K`. An operator `g` acts on the family as the raising generator of quantum `sl₂` on the
 products of the vectors of two strings of lengths `l` and `m` if
 `g (p a b) = [l - a + 1] p (a - 1) b + Q^(l - 2a) [m - b + 1] p a (b - 1)`,
 where the first term is omitted if `a = 0` and the second if `b = 0`.
-For `k ≤ l` and `k ≤ m` this file studies the extremal vector `∑_(b ≤ k) c_b p (k - b) b`, with
+For `k ≤ l` and `k ≤ m` this file studies the highest vector `∑_(b ≤ k) c_b p (k - b) b`, with
 `c_0 = 1`, and shows that `g` kills it when the quantum factorial `[m]!` is not zero. If the vectors
 `p (k - 1 - b) b` with `b < k` are linearly independent, then every combination of the
 `p (k - b) b` with `b ≤ k` killed by `g` is a multiple of it, for the same `Q`.
 
 If `Q` is a generic parameter, that is, nonzero and not a root of unity, then for the products
-`F^(a) x ⊗ F^(b) y` the extremal vectors with `k ≤ l` and `k ≤ m` are the highest weight vectors of
-the quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
+`F^(a) x ⊗ F^(b) y` these vectors with `k ≤ l` and `k ≤ m` are the highest weight vectors of the
+quantum Clebsch-Gordan decomposition of `V(l) ⊗ V(m)`.
 
 ## Main definitions
 
-* `TauCeti.tensorHighestCoeff`, `TauCeti.extremalVector`: the coefficients and the extremal vector.
+* `TauCeti.tensorHighestCoeff`, `TauCeti.tensorHighestVector`: the coefficients and the highest
+  vector.
 * `TauCeti.IsTensorStringE`: the action of the raising generator `E` on the family.
 
 ## Main results
 
-* `TauCeti.IsTensorStringE.apply_extremalVector`: the extremal vector is killed.
-* `TauCeti.IsTensorStringE.eq_smul_extremalVector`: it is unique up to scalars.
-* `LinearIndepOn.extremalVector_ne_zero`: it is nonzero if the `p (k - b) b` with `b ≤ k` and
+* `TauCeti.IsTensorStringE.apply_tensorHighestVector`: the highest vector is killed.
+* `TauCeti.IsTensorStringE.eq_smul_tensorHighestVector`: it is unique up to scalars.
+* `LinearIndepOn.tensorHighestVector_ne_zero`: it is nonzero if the `p (k - b) b` with `b ≤ k` and
   `b ≤ m` are independent.
-* `LinearMap.extremalVector_map`: a linear map sends the extremal vectors of a family to those of
-  the image family.
+* `LinearMap.tensorHighestVector_map`: a linear map sends the highest vectors of a family to those
+  of the image family.
 
 ## References
 
@@ -114,39 +115,39 @@ theorem tensorHighestCoeff_succ {Q : K} {l m k b : ℕ} (hm : quantumFactorial Q
     quantumBinomial Q (b + 1 + d) (b + 1)) * quantumInteger Q (((b + 1 + d : ℕ) : ℤ) - b)) * hz -
       ((-1) ^ b * Q ^ (-((b : ℤ) * (((k + c : ℕ) : ℤ) - 2 * k + b + 1)))) * key
 
-/-! ### Extremal vectors -/
+/-! ### Highest vectors -/
 
-/-- The extremal vector `Σ_(b ≤ k) c_b p (k - b) b`, where `c_b` is
+/-- The highest vector `Σ_(b ≤ k) c_b p (k - b) b`, where `c_b` is
 `TauCeti.tensorHighestCoeff Q l m k b`. -/
-noncomputable def extremalVector (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) : P :=
+noncomputable def tensorHighestVector (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) : P :=
   ∑ b ∈ range (k + 1), tensorHighestCoeff Q l m k b • p (k - b) b
 
-theorem extremalVector_def (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) :
-    extremalVector Q l m k p =
+theorem tensorHighestVector_def (Q : K) (l m k : ℕ) (p : ℕ → ℕ → P) :
+    tensorHighestVector Q l m k p =
       ∑ b ∈ range (k + 1), tensorHighestCoeff Q l m k b • p (k - b) b := by
-  rw [extremalVector]
+  rw [tensorHighestVector]
 
-/-- For `k = 0` the extremal vector is `p 0 0`. -/
+/-- For `k = 0` the highest vector is `p 0 0`. -/
 @[simp]
-theorem extremalVector_zero (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) :
-    extremalVector Q l m 0 p = p 0 0 := by
-  simp [extremalVector]
+theorem tensorHighestVector_zero (Q : K) (l m : ℕ) (p : ℕ → ℕ → P) :
+    tensorHighestVector Q l m 0 p = p 0 0 := by
+  simp [tensorHighestVector]
 
-/-- The extremal vectors of the family `f (p a b)` are the images of those of `p a b`. -/
+/-- The highest vectors of the family `f (p a b)` are the images of those of `p a b`. -/
 @[simp]
-theorem _root_.LinearMap.extremalVector_map {P' : Type*} [AddCommGroup P'] [Module K P']
+theorem _root_.LinearMap.tensorHighestVector_map {P' : Type*} [AddCommGroup P'] [Module K P']
     (f : P →ₗ[K] P') :
-    extremalVector Q l m k (fun a b => f (p a b)) = f (extremalVector Q l m k p) := by
-  simp [extremalVector]
+    tensorHighestVector Q l m k (fun a b => f (p a b)) = f (tensorHighestVector Q l m k p) := by
+  simp [tensorHighestVector]
 
-/-- The extremal vector is nonzero if the vectors `p (k - b) b` with `b ≤ k` and `b ≤ m` are
+/-- The highest vector is nonzero if the vectors `p (k - b) b` with `b ≤ k` and `b ≤ m` are
 linearly independent. -/
-theorem _root_.LinearIndepOn.extremalVector_ne_zero
+theorem _root_.LinearIndepOn.tensorHighestVector_ne_zero
     (hli : LinearIndepOn K (fun b => p (k - b) b) (range (min k m + 1) : Set ℕ)) :
-    extremalVector Q l m k p ≠ 0 := by
+    tensorHighestVector Q l m k p ≠ 0 := by
   intro h0
   have hsum : ∑ b ∈ range (min k m + 1), tensorHighestCoeff Q l m k b • p (k - b) b = 0 := by
-    rw [← h0, extremalVector_def]
+    rw [← h0, tensorHighestVector_def]
     refine sum_subset (range_subset_range.2 (by omega)) fun b hb hb' => ?_
     rw [mem_range] at hb hb'
     -- The coefficient has the denominator `[m, b] = 0`, hence is zero by convention.
@@ -156,12 +157,12 @@ theorem _root_.LinearIndepOn.extremalVector_ne_zero
   rw [tensorHighestCoeff_zero] at h1
   exact one_ne_zero h1
 
-/-- The extremal vector is nonzero if `k ≤ l` and the vectors `p a b` with `a ≤ l` and `b ≤ m` are
+/-- The highest vector is nonzero if `k ≤ l` and the vectors `p a b` with `a ≤ l` and `b ≤ m` are
 linearly independent. -/
-theorem _root_.LinearIndepOn.extremalVector_ne_zero_of_le
+theorem _root_.LinearIndepOn.tensorHighestVector_ne_zero_of_le
     (hli : LinearIndepOn K (fun r : ℕ × ℕ => p r.1 r.2) (Set.Iic l ×ˢ Set.Iic m)) (hkl : k ≤ l) :
-    extremalVector Q l m k p ≠ 0 := by
-  refine LinearIndepOn.extremalVector_ne_zero
+    tensorHighestVector Q l m k p ≠ 0 := by
+  refine LinearIndepOn.tensorHighestVector_ne_zero
     ((hli.mono ?_).comp_of_image (f := fun b => (k - b, b)) ?_)
   · rintro _ ⟨b, hb, rfl⟩
     have := mem_range.1 (mem_coe.1 hb)
@@ -203,28 +204,29 @@ theorem IsTensorStringE.apply_sum (h : IsTensorStringE Q l m p g) (d : ℕ → K
     omega
   · congr 2 <;> · push_cast; omega
 
-/-- If `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, the raising generator kills the extremal vector. -/
-theorem IsTensorStringE.apply_extremalVector (h : IsTensorStringE Q l m p g)
+/-- If `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, the raising generator kills the highest vector. -/
+theorem IsTensorStringE.apply_tensorHighestVector (h : IsTensorStringE Q l m p g)
     (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m) :
-    g (extremalVector Q l m k p) = 0 := by
-  rw [extremalVector, h.apply_sum]
+    g (tensorHighestVector Q l m k p) = 0 := by
+  rw [tensorHighestVector, h.apply_sum]
   exact sum_eq_zero fun b hb => by
     rw [tensorHighestCoeff_succ hm hkl ((mem_range.mp hb).trans_le hkm), zero_smul]
 
 /-- **Uniqueness.** Let `[m]! ≠ 0`, `k ≤ l` and `k ≤ m`, and let the vectors `p (k - b - 1) b`
 with `b < k` be linearly independent. Then every combination of the `p (k - b) b` with `b ≤ k` that
-the raising generator kills is a multiple of the extremal vector. -/
-theorem IsTensorStringE.eq_smul_extremalVector (h : IsTensorStringE Q l m p g)
+the raising generator kills is a multiple of the highest vector. -/
+theorem IsTensorStringE.eq_smul_tensorHighestVector (h : IsTensorStringE Q l m p g)
     (hm : quantumFactorial Q m ≠ 0) (hkl : k ≤ l) (hkm : k ≤ m)
     (hp : LinearIndepOn K (fun b => p (k - b - 1) b) (range k : Set ℕ)) (d : ℕ → K)
     (hd : g (∑ b ∈ range (k + 1), d b • p (k - b) b) = 0) :
-    ∑ b ∈ range (k + 1), d b • p (k - b) b = d 0 • extremalVector Q l m k p := by
+    ∑ b ∈ range (k + 1), d b • p (k - b) b = d 0 • tensorHighestVector Q l m k p := by
   let d' (b : ℕ) := d b - d 0 * tensorHighestCoeff Q l m k b
   have hsub : ∑ b ∈ range (k + 1), d' b • p (k - b) b =
-      ∑ b ∈ range (k + 1), d b • p (k - b) b - d 0 • extremalVector Q l m k p := by
-    simp only [d', extremalVector, sub_smul, sum_sub_distrib, smul_sum, smul_smul]
+      ∑ b ∈ range (k + 1), d b • p (k - b) b - d 0 • tensorHighestVector Q l m k p := by
+    simp only [d', tensorHighestVector, sub_smul, sum_sub_distrib, smul_sum, smul_smul]
   have h0 := h.apply_sum (k := k) d'
-  rw [hsub, map_sub, map_smul, hd, h.apply_extremalVector hm hkl hkm, smul_zero, sub_zero] at h0
+  rw [hsub, map_sub, map_smul, hd, h.apply_tensorHighestVector hm hkl hkm, smul_zero,
+    sub_zero] at h0
   have hz (b : ℕ) (hb : b ≤ k) : d' b = 0 :=
     hp.eq_zero_of_sum_range_smul_eq_zero h0.symm (by simp [d'])
       (fun b hb => mul_ne_zero
