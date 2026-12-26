@@ -17,10 +17,10 @@ import TauCeti.Geometry.Lie.Exponential.Units.Compatibility
 
 Let `K` be a closed subgroup of a finite-dimensional real Lie group. Suppose that `s`
 normalizes `K` and that conjugation by `s` contracts every element of `K` to the identity.
-Then `TauCeti.Lie.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
+Then `IsClosed.coe_eq_image_lieExp_of_le_contractingSubgroup` identifies `K` with the
 exponential image of its Lie algebra. Thus `K` is connected
 (`ModelWithCorners.connectedSpace_of_le_contractingSubgroup`). For algebra units,
-`Subgroup.coe_eq_image_expUnit_of_le_contractingSubgroup` gives the same formula in the
+`IsClosed.coe_eq_image_expUnit_of_le_contractingSubgroup` gives the same formula in the
 ambient algebra.
 
 ## References
@@ -53,7 +53,7 @@ attribute [local instance] ContMDiffMul.boundarylessManifold
 
 /-- A closed subgroup normalized by `s` and contained in the contraction group of conjugation
 by `s` is the exponential image of its Lie algebra. -/
-theorem coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G))
+theorem _root_.IsClosed.coe_eq_image_lieExp_of_le_contractingSubgroup (hc : IsClosed (K : Set G))
     (hn : s ∈ Subgroup.normalizer (K : Set G))
     (h : K ≤ contractingSubgroup (TauCeti.ContinuousAut.conj s)) :
     let _ : T2Space G := I.t2Space_of_lieGroup ∞
@@ -87,7 +87,7 @@ theorem _root_.ModelWithCorners.connectedSpace_of_le_contractingSubgroup
     (h : K ≤ contractingSubgroup (TauCeti.ContinuousAut.conj s)) : ConnectedSpace K := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   apply isConnected_iff_connectedSpace.mp
-  rw [coe_eq_image_lieExp_of_le_contractingSubgroup (I := I) hc hn h]
+  rw [hc.coe_eq_image_lieExp_of_le_contractingSubgroup (I := I) hn h]
   let L := lieSubalgebraOfSubgroup (I := I) K
   exact (L.toSubmodule.convex.isConnected ⟨0, L.zero_mem⟩).image _
     contMDiff_lieExp.continuous.continuousOn
@@ -109,10 +109,10 @@ local instance completeContractionAlgebra : CompleteSpace E :=
 
 /-- A closed subgroup of `Eˣ` normalized by `s` and contained in the contraction group of
 conjugation by `s` is the image of its linear Lie algebra under `expUnit`. -/
-theorem coe_eq_image_expUnit_of_le_contractingSubgroup (hc : IsClosed (H : Set Eˣ))
+theorem _root_.IsClosed.coe_eq_image_expUnit_of_le_contractingSubgroup (hc : IsClosed (H : Set Eˣ))
     (hn : s ∈ Subgroup.normalizer (H : Set Eˣ)) (h : H ≤ contractingSubgroup (conj s)) :
     (H : Set Eˣ) = TauCeti.expUnit '' (H.linearLieSubalgebra : Set E) := by
-  refine (coe_eq_image_lieExp_of_le_contractingSubgroup (I := 𝓘(ℝ, E)) hc hn h).trans ?_
+  refine (hc.coe_eq_image_lieExp_of_le_contractingSubgroup (I := 𝓘(ℝ, E)) hn h).trans ?_
   ext g
   constructor
   · rintro ⟨X, hx, rfl⟩
