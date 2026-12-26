@@ -34,6 +34,9 @@ graph `G`.
 * `SimpleGraph.eval_charpoly_adjMatrix_le`: for `H ≤ G` and `x ≥ θ₁(G)`, `χ_G(x) ≤ χ_H(x)`.
 * `SimpleGraph.Connected.eval_charpoly_adjMatrix_lt`: for connected `G`, `H < G` and
   `x ≥ θ₁(G)`, `χ_G(x) < χ_H(x)`.
+* `SimpleGraph.Connected.eval_charpoly_adjMatrix_lt_mul_eval_charpoly_adjMatrix_induce`: for
+  connected `G` with at least two vertices, a vertex `w` and `x ≥ θ₁(G)`,
+  `χ_G(x) < x χ_{G - w}(x)`, the strict inequality for the spanning subgraph isolating `w`.
 
 ## Implementation notes
 
@@ -138,5 +141,29 @@ theorem Connected.eval_charpoly_adjMatrix_lt [Nonempty V] (hG : G.Connected) (hH
   have hH := H.eval_charpoly_adjMatrix_pos hlt
   simp only [eval_charpoly_adjMatrix_largestEigenvalue, sub_zero] at h
   linarith
+
+/-- **Isolating a vertex.** If `G` is connected with at least two vertices, then for every vertex
+`w` and every real `x ≥ θ₁(G)`, `χ_G(x) < x χ_{G - w}(x)`, where `G - w` is the graph induced on
+`{w}ᶜ`. Indeed `X χ_{G - w}` is the characteristic polynomial of the proper spanning subgraph of
+`G` in which `w` is isolated. -/
+theorem Connected.eval_charpoly_adjMatrix_lt_mul_eval_charpoly_adjMatrix_induce [Nontrivial V]
+    (hG : G.Connected) (w : V) {x : ℝ} (hx : G.largestEigenvalue ≤ x) :
+    (G.adjMatrix ℝ).charpoly.eval x <
+      x * ((G.induce ({w}ᶜ : Set V)).adjMatrix ℝ).charpoly.eval x := by
+  obtain ⟨v, hwv⟩ := hG.preconnected.exists_adj_of_nontrivial w
+  have hlt : G.deleteIncidenceSet w < G :=
+    lt_of_le_of_ne (G.deleteIncidenceSet_le w) fun h ↦ by
+      have : (G.deleteIncidenceSet w).Adj w v := by rw [h]; exact hwv
+      simp [deleteIncidenceSet_adj] at this
+  have hw : (G.deleteIncidenceSet w).degree w = 0 :=
+    ((G.deleteIncidenceSet w).degree_eq_zero w).2 fun u h ↦ by
+      simp [deleteIncidenceSet_adj] at h
+  -- The vertex-deleted graphs of `G` and of `G` with `w` isolated coincide.
+  have hχ : ((G.deleteIncidenceSet w).adjMatrix ℝ).charpoly =
+      X * ((G.induce ({w}ᶜ : Set V)).adjMatrix ℝ).charpoly := by
+    rw [charpoly_adjMatrix_of_degree_eq_zero _ ℝ hw]
+    congr 3
+    exact G.induce_deleteIncidenceSet_of_notMem (by simp)
+  simpa [hχ] using hG.eval_charpoly_adjMatrix_lt hlt hx
 
 end SimpleGraph

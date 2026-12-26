@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.RingTheory.PowerSeries.Derivative
 import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 import TauCeti.Topology.Algebra.Order.Group
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Basic
 import TauCeti.Topology.Order.IntermediateValue
 
 /-!
@@ -64,10 +65,6 @@ namespace Asymptotics
 /-- The coercion `ℝ → ℂ` tends to `0` as `u → 0+`. -/
 private lemma tendsto_ofReal_nhdsGT_zero : Tendsto (fun u : ℝ => (u : ℂ)) (𝓝[>] 0) (𝓝 0) :=
   (Complex.continuous_ofReal.tendsto' 0 0 Complex.ofReal_zero).mono_left nhdsWithin_le_nhds
-
-/-- `exp (log x) = x` for real `x > 0`, in `ℂ`. -/
-private lemma cexp_ofReal_log {x : ℝ} (hx : 0 < x) : Complex.exp (Real.log x : ℂ) = x := by
-  rw [← Complex.ofReal_exp, Real.exp_log hx]
 
 /-- Near the endpoint, the phase of Laplace's method is continuous and increasing: if
 `p(t) - p(a) ∼ ∑ pₛ (t - a) ^ (s + μ)` and `p′(t) ∼ ∑ (s + μ) pₛ (t - a) ^ (s + μ - 1)` as
@@ -125,7 +122,7 @@ private lemma exists_hasAsymptoticExpansion_inverse {Pr y : ℝ → ℝ} {μ p�
       HasAsymptoticExpansion (𝓝[>] 0) (fun n (v : ℝ) => ((v ^ μ⁻¹ : ℝ) : ℂ) ^ n)
         (fun n => coeff n U) fun v => (y v : ℂ) := by
   set ℓ : ℂ := (Real.log p₀ : ℂ)
-  have hPℓ : constantCoeff P = Complex.exp ℓ := hP.trans (cexp_ofReal_log hp₀).symm
+  have hPℓ : constantCoeff P = Complex.exp ℓ := hP.trans (Complex.exp_ofReal_log hp₀).symm
   have hlog : Complex.log (constantCoeff P) = ℓ := by rw [hP, ← Complex.ofReal_log hp₀.le]
   have hw0 := tendsto_ofReal_nhdsGT_zero
   have hPos : ∀ᶠ u in 𝓝[>] (0 : ℝ), 0 < Pr u := by
@@ -205,7 +202,7 @@ private lemma hasAsymptoticExpansion_amplitude_of_inverse {Pr Dr y : ℝ → ℝ
       (laplaceCoeff μ lam (Real.log p₀) P Q)
       fun v => (y v : ℂ) ^ (lam - μ) * Qc (y v) / Dr (y v) := by
   have hPℓ : constantCoeff P = Complex.exp (Real.log p₀ : ℂ) :=
-    hP.trans (cexp_ofReal_log hp₀).symm
+    hP.trans (Complex.exp_ofReal_log hp₀).symm
   have hw0 := tendsto_ofReal_nhdsGT_zero
   have hw : Tendsto (fun v : ℝ => ((v ^ μ⁻¹ : ℝ) : ℂ)) (𝓝[>] 0) (𝓝 0) := by
     have h := ((Real.continuousAt_rpow_const 0 μ⁻¹ (Or.inr (inv_nonneg.2 hμ.le))).tendsto.comp

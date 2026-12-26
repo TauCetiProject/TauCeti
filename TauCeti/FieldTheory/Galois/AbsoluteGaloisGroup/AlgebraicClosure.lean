@@ -109,9 +109,10 @@ theorem absoluteGaloisGroupExtend_apply_algebraicClosureRingEquiv [FiniteDimensi
     (AlgebraicClosure L) (AlgebraicClosure K) (RingHom.ext fun y ↦ ?_)
   simp only [e, f, g, RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
     IntermediateField.algebraMap_apply]
-  rw [algebraicClosureRingEquiv_coe, ← coe_absoluteGaloisGroupRestrictEquiv_apply,
-    ← coe_absoluteGaloisGroupRestrictEquiv_apply, algebraicClosureRingEquiv_coe]
-  exact congrArg Subtype.val (absoluteGaloisGroupExtend_apply_separableClosureRingEquiv K L σ τ y)
+  rw [algebraicClosureRingEquiv_coe,
+    ← coe_absoluteGaloisGroupRestrictEquiv_apply L (toAlgEquiv τ) y, algebraicClosureRingEquiv_coe]
+  -- The transport formula views both Galois automorphisms as algebra automorphisms directly.
+  exact absoluteGaloisGroupExtend_apply_coe_separableClosureRingEquiv K L σ τ y
 
 /-- Compatibility of the inverse identification with the Galois embedding. -/
 theorem algebraicClosureRingEquiv_symm_absoluteGaloisGroupExtend_apply [FiniteDimensional K L]

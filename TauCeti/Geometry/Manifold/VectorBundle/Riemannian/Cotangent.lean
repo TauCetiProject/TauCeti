@@ -10,10 +10,10 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Euler
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 import Mathlib.Analysis.Calculus.Deriv.Mul
-import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.Compact
 import TauCeti.Analysis.InnerProductSpace.Operator.InnerComponent
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.ContMDiff.Sqrt
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Hom
 
@@ -159,13 +159,10 @@ theorem contMDiff_norm_snd_sq :
 
 /-- Off the zero section, the norm of covectors is as smooth as the metric. -/
 theorem contMDiffAt_norm_snd {z : CotangentBundle I M} (hz : z.snd ≠ 0) :
-    ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) n (fun z : CotangentBundle I M ↦ ‖z.snd‖) z := by
-  have hne : ‖z.snd‖ ^ 2 ≠ 0 := pow_ne_zero 2 ((norm_ne_zero_iff (a := z.snd)).2 hz)
-  refine ((Real.contDiffAt_sqrt hne).comp_contMDiffAt
-    (f := fun z : CotangentBundle I M ↦ ‖z.snd‖ ^ 2)
-        (contMDiff_norm_snd_sq z)).congr_of_eventuallyEq
-    (Eventually.of_forall fun z ↦ ?_)
-  exact (Real.sqrt_sq (norm_nonneg z.snd)).symm
+    ContMDiffAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ) n (fun z : CotangentBundle I M ↦ ‖z.snd‖) z :=
+  ((contMDiff_norm_snd_sq z).sqrt (pow_ne_zero 2 ((norm_ne_zero_iff (a := z.snd)).2 hz)))
+    |>.congr_of_eventuallyEq
+      (Eventually.of_forall fun z ↦ (Real.sqrt_sq (norm_nonneg z.snd)).symm)
 
 end Smooth
 

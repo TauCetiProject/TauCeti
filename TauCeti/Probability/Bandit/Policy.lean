@@ -38,7 +38,8 @@ integral form; that these identities characterize `envLaw ρ π` (`TauCeti.Bandi
 that the law depends on the kernels of the policy only almost everywhere
 (`TauCeti.Bandit.envLaw_congr`). In every round the arm and reward have the law of the arm
 followed by the environment (`TauCeti.Bandit.envLaw_map_eval`), which gives the law of the reward
-of one round (`TauCeti.Bandit.envLaw_map_reward`) and its expectations
+of one round (`TauCeti.Bandit.envLaw_map_reward`), in particular when the round plays one arm
+almost surely (`TauCeti.Bandit.envLaw_map_reward_of_ae_arm_eq`), and its expectations
 (`TauCeti.Bandit.integral_ite_arm`, `TauCeti.Bandit.integral_arm_reward`).
 Deterministic policies (`TauCeti.Bandit.Policy.deterministic`)
 play in the sets containing their choices, so that for a nonempty countable type of arms every
@@ -379,6 +380,15 @@ theorem restrict_map_eval_envLaw (t : ℕ) (a : ι) :
     ← Measure.compProd_restrict_left _ _ (measurableSet_singleton a),
     Measure.restrict_singleton_compProd,
     Measure.map_apply (by fun_prop) (measurableSet_singleton a)]
+
+omit [MeasurableSingletonClass ι] in
+/-- If round `t` plays the arm `a` almost surely, its reward has the law `ρ t a`. -/
+theorem envLaw_map_reward_of_ae_arm_eq {t : ℕ} {a : ι}
+    (h : ∀ᵐ ω ∂envLaw ρ π, (ω t).1 = a) :
+    (envLaw ρ π).map (fun ω ↦ (ω t).2) = ρ t a := by
+  have harm : (envLaw ρ π).map (fun ω ↦ (ω t).1) = Measure.dirac a := by
+    rw [Measure.map_congr h, Measure.map_const, measure_univ, one_smul]
+  rw [envLaw_map_reward, harm, Measure.dirac_bind (ρ t).measurable]
 
 variable {E : Type*} {t : ℕ}
 

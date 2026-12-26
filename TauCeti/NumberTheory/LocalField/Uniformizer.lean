@@ -17,7 +17,8 @@ on `Kˣ`, where the normalized valuation is defined.  The characterization below
 the irreducible elements of the ring of integers, the convention used by the local-fields
 infrastructure.
 
-A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`).
+A uniformizer is not `1` (`TauCeti.IsUniformizer.ne_one`), and it has order one for
+`(valuation K).discreteNormalization` (`TauCeti.IsUniformizer.ord_discreteNormalization`).
 
 An element of `𝒪[K]` with the valuation of an irreducible element is itself irreducible
 (`TauCeti.irreducible_of_valuation_eq`); this does not need `K` to be a local field.
@@ -149,6 +150,11 @@ theorem IsUniformizer.ne_one {π : Kˣ} (hπ : IsUniformizer K π) : (π : K) �
   have hϖ1 : ϖ = 1 := Subtype.ext (by simp [hϖπ, h1])
   rw [hϖ1] at hϖ
   exact not_irreducible_one hϖ
+
+/-- A uniformizer has order one for `(valuation K).discreteNormalization`. -/
+theorem IsUniformizer.ord_discreteNormalization {π : Kˣ} (hπ : IsUniformizer K π) :
+    (valuation K).discreteNormalization.ord (π : K) = 1 := by
+  rw [← toAdd_normalizedValuation_eq_ord, (isUniformizer_def π).1 hπ, toAdd_ofAdd]
 
 /-- A uniformizer has valuation `ValuativeRel.uniformizer K`. -/
 theorem IsUniformizer.valuation_eq {π : Kˣ} (hπ : IsUniformizer K π) :
