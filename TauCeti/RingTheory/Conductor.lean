@@ -16,6 +16,8 @@ public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Conductor
 public import TauCeti.RingTheory.Localization.Away.CommonIdeal
 
+import Mathlib.RingTheory.Support
+
 /-!
 # The conductor of an algebra
 
@@ -60,6 +62,8 @@ affine form of Ferrand's pinching along the conductor.
   in `A`.
 * `Subring.conductor_toSubring_adjoin_singleton`: for `A = R<x>` the ambient conductor is
   Mathlib's `conductor R x`.
+* `Subring.isRadical_conductor`: if `A` contains every `x : B` whose square and cube it contains,
+  then `c(A, B)` is a radical ideal.
 * `Subring.image_comap_subtype_conductor`: the image of the contracted conductor is the
   ambient conductor, so the ambient conductor is a common ideal of `A` and `B`.
 * `Subring.awayMap_subtype_bijective_of_mem_conductor`: for `t ∈ A` lying in `c(A, B)`, the map
@@ -77,6 +81,9 @@ affine form of Ferrand's pinching along the conductor.
 * `TauCeti.Algebra.conductor_eq_colon`: the conductor is the colon ideal `(A : B)`.
 * `TauCeti.Algebra.conductor_eq_top_iff`: the conductor is the unit ideal exactly when
   `A → B` is surjective.
+* `TauCeti.Algebra.conductor_le_iff_exists_notMem_range`: for `B / A` finite over `A`, the conductor
+  lies in a prime `P` exactly when some `b : B` has no multiple in the image of `A` by an element
+  outside `P`.
 * `TauCeti.Algebra.ker_algebraMap_le_conductor`: the kernel of `A → B` lies in the conductor.
 * `TauCeti.Algebra.map_conductor_le`: the extension of the conductor to a localization
   lies in the conductor of the localization.
@@ -91,6 +98,8 @@ affine form of Ferrand's pinching along the conductor.
   normalization of a singular curve.
 * D. Ferrand, *Conducteur, descente et pincement*, Bull. Soc. Math. France 131 (2003),
   Introduction and Théorème 5.1, for the ambient conductor of an arbitrary subring.
+* C. Traverso, *Seminormality and Picard group*, Ann. Scuola Norm. Sup. Pisa 24 (1970), Lemma 1.3,
+  for the conductor of a seminormal subring.
 * [Stacks Project, Section 0ET0](https://stacks.math.columbia.edu/tag/0ET0), Lemma 37.14.1.
 -/
 
@@ -156,6 +165,13 @@ theorem conductor_toSubring_adjoin_singleton (R : Type*) [CommRing R] [Algebra R
   ext b
   simp [_root_.mem_conductor_iff]
 
+/-- **The conductor of a seminormal subring is radical.** If a subring `A` of `B` contains every
+element of `B` whose square and cube it contains, then its ambient conductor is a radical ideal. -/
+theorem isRadical_conductor (h : ∀ x, x ^ 2 ∈ A → x ^ 3 ∈ A → x ∈ A) : A.conductor.IsRadical :=
+  (Ideal.isRadical_iff_pow_one_lt 2 one_lt_two).mpr fun b hb x ↦ h _
+    (by simpa only [mul_pow] using hb (x ^ 2))
+    (by simpa only [mul_pow, pow_succ b 2, mul_assoc] using hb (b * x ^ 3))
+
 /-- The image in `B` of the contracted conductor is the ambient conductor itself, not just the
 ideal it generates. -/
 theorem image_comap_subtype_conductor :
@@ -218,6 +234,15 @@ theorem mem_conductor_iff {a : A} :
 @[simp]
 theorem conductor_eq_top_iff : conductor A B = ⊤ ↔ Function.Surjective (algebraMap A B) := by
   simp [Ideal.eq_top_iff_one, Function.Surjective]
+
+/-- If `B / A` is finite over `A`, the conductor lies in a prime `P` exactly when some `b : B` does
+not come from `A` after multiplication by any element outside `P`. -/
+theorem conductor_le_iff_exists_notMem_range [Module.Finite A (B ⧸ (1 : Submodule A B))]
+    {P : Ideal A} [hP : P.IsPrime] :
+    conductor A B ≤ P ↔ ∃ b : B, ∀ r ∉ P, algebraMap A B r * b ∉ (algebraMap A B).range := by
+  rw [conductor_eq_annihilator, ← Module.mem_support_iff_of_finite (p := ⟨P, hP⟩),
+    Module.mem_support_iff', (Submodule.Quotient.mk_surjective _).exists]
+  simp [← Submodule.Quotient.mk_smul, Submodule.mem_one, Algebra.smul_def]
 
 /-- The kernel of `A → B` lies in the conductor: an element mapping to zero carries `B` to
 zero. -/
