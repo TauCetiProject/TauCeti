@@ -11,16 +11,17 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Adjo
 /-!
 # Parallel sections of the adjoint bundle
 
-For a connection form on a principal bundle, parallel equivariant functions are determined
-by their value over one base point. On a preconnected noncompact base this eliminates
-compactly supported parallel parameters. The support here is measured on the base.
+Over a preconnected base a parallel equivariant function is determined by its value
+over one base point. More generally, vanishing at a point propagates through its
+connected component. On a preconnected noncompact base this eliminates compactly
+supported parallel parameters. The support here is measured on the base.
 -/
 
 public section
 
 open Bundle Manifold MulOpposite Set
 open scoped ContDiff Manifold
-open TauCeti.ManifoldTotalSpace (homeomorph)
+open TauCeti.ManifoldTotalSpace (homeomorph proj proj_homeomorph)
 
 noncomputable section
 
@@ -41,24 +42,61 @@ variable {B G : Type*}
 
 namespace IsConnectionForm
 
-variable [PreconnectedSpace B] {ξ : adTensorialForms G P IB IG 0}
+variable {ξ : adTensorialForms G P IB IG 0}
+
+omit [T2Space G] [IG.Boundaryless] in
+private theorem adjoint_apply_eq_zero_iff {b : B} (p : P b) :
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0 ↔
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
+        (homeomorph G P ⟨b, p⟩) 0 = 0 := by
+  rw [coe_adTensorialFormsEquivAdjointBundleForms]
+  have h := adjointBundleForm_apply_mfderiv (mem_adTensorialForms.mp ξ.property) p 0
+  constructor
+  · intro hz
+    rw [hz] at h
+    exact (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mp
+      ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mp h.symm)
+  · intro hz
+    have h₀ := (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mpr hz
+    have he := h.trans ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mpr h₀)
+    exact ContinuousAlternatingMap.ext fun v ↦
+      (congrArg _ (Subsingleton.elim v _)).trans he
+
+/-- A parallel adjoint section that vanishes at `b` vanishes throughout its connected
+component. The base itself may be disconnected. -/
+theorem apply_eq_zero_of_adCovariantDeriv_eq_zero_of_mem_connectedComponent
+    (hA : IsConnectionForm A) (hξ : adCovariantDeriv hβ hA ξ = 0) {b c : B}
+    (hbc : b ∈ connectedComponent c)
+    (hb : (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0) :
+    (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val c = 0 := by
+  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
+  obtain ⟨q⟩ := nonempty_fiber_of_nonempty G P c
+  obtain ⟨γ, hγ, h₀, h₁⟩ :=
+    isPreconnected_connectedComponent.exists_contMDiff_curve (I := IB) (n := 2)
+      hbc mem_connectedComponent
+  let x := homeomorph G P ⟨b, p⟩
+  have hx : proj G P x = γ 0 := (proj_homeomorph G b p).trans (h₀ 0 le_rfl).symm
+  have he : proj G P (horizontalLift A γ 0 x 1) = proj G P (homeomorph G P ⟨c, q⟩) :=
+    ((hA.proj_horizontalLift hγ hx 1).trans (h₁ 1 le_rfl)).trans (proj_homeomorph G c q).symm
+  obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq he
+  have hd := (mem_ker_adCovariantDeriv_iff hβ hA).mp hξ
+  have ht := mem_adTensorialForms.mp ξ.property
+  apply (adjoint_apply_eq_zero_iff q).mpr
+  rw [← hg, ht.apply_op_smul_zero, hA.apply_horizontalLift_of_gaugeCovariantDeriv_eq_zero hd hγ hx,
+    (adjoint_apply_eq_zero_iff p).mp hb]
+  exact map_zero _
+
+variable [PreconnectedSpace B]
 
 /-- Over a preconnected base, a parallel adjoint section vanishing at one point is zero. -/
 theorem eq_zero_of_adCovariantDeriv_eq_zero_of_apply_eq_zero (hA : IsConnectionForm A)
     (hξ : adCovariantDeriv hβ hA ξ = 0) {b : B}
     (hb : (adTensorialFormsEquivAdjointBundleForms G P IB IG 0 ξ).val b = 0) :
     ξ = 0 := by
-  obtain ⟨p⟩ := nonempty_fiber_of_nonempty G P b
-  refine Subtype.ext (hA.eq_zero_of_gaugeCovariantDeriv_eq_zero_of_apply_eq_zero
-    (mem_adTensorialForms.mp ξ.property) ((mem_ker_adCovariantDeriv_iff hβ hA).mp hξ)
-    (x₀ := homeomorph G P ⟨b, p⟩) ?_)
-  rw [coe_adTensorialFormsEquivAdjointBundleForms] at hb
-  have h := adjointBundleForm_apply_mfderiv (mem_adTensorialForms.mp ξ.property) p 0
-  rw [hb] at h
-  -- Here the projection of ⟨b, p⟩ reduces to b. The zero alternating map on that
-  -- fibre evaluates to the zero vector by definition, even on the empty tuple.
-  exact (Lie.AdjointModule.of (I := IG) (G := G)).map_eq_zero_iff.mp
-    ((AssociatedBundle.mk_eq_zero_iff (G := G) p _).mp h.symm)
+  apply (adTensorialFormsEquivAdjointBundleForms G P IB IG 0).map_eq_zero_iff.mp
+  refine Subtype.ext (funext fun c ↦ ?_)
+  exact hA.apply_eq_zero_of_adCovariantDeriv_eq_zero_of_mem_connectedComponent hβ hξ
+    (b := b) (c := c) (by simp [PreconnectedSpace.connectedComponent_eq_univ]) hb
 
 /-- A compactly supported infinitesimal stabilizer vanishes on a preconnected noncompact
 base, without any compactness assumption on the structure group. -/

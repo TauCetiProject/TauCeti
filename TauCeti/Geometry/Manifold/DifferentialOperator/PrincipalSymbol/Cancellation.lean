@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.PrincipalSymbol.Section
 import TauCeti.Geometry.Manifold.Boundary.Invariance
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.Section.Trivial
 import TauCeti.Topology.FiberBundle.Separation
 
 /-!
@@ -19,7 +20,8 @@ points. Its injectivity forces the principal symbol of the inner operator to van
 there. By polarization, every top iterated commutator then vanishes on the interior.
 It vanishes on the boundary as well by continuity. This lowers the order of the inner
 operator. At order zero a single nonzero covector detects the full value at each
-interior point.
+interior point. An arbitrary parameter module reduces to the trivial line bundle
+by restricting the inner operator to scalar multiples of each input.
 -/
 
 public section
@@ -47,7 +49,10 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)] [∀ x, TopologicalSpace (U x)]
   [FiberBundle F'' U] [VectorBundle ℝ F'' U]
   {m k : ℕ} {P : Cₛ^∞⟮I; F', W⟯ →ₗ[ℝ] Cₛ^∞⟮I; F'', U⟯}
-  {Q : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
+
+section
+
+variable {Q : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
 
 /-- At a covector where the symbol of the outer operator is injective, the inner
 operator of a differential complex has vanishing principal symbol. -/
@@ -63,11 +68,7 @@ theorem sectionPrincipalSymbol_eq_zero_of_comp_eq_zero {x : M} (hx : I.IsInterio
   rw [LinearMap.zero_apply, map_zero]
   exact DFunLike.congr_fun hc v
 
-/-- **Left cancellation for finite-order differential operators.** On a positive-dimensional
-finite-dimensional manifold, it suffices that the outer symbol be injective at nonzero
-covectors over interior points. Continuity of the iterated commutator sections propagates
-the vanishing to the boundary. -/
-theorem comp_eq_zero_iff_of_injective_sectionPrincipalSymbol [Nontrivial E]
+private theorem comp_eq_zero_iff_of_injective_symbol_of_sections [Nontrivial E]
     (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m)
     (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ k)
     (hσ : ∀ (x : M) (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
@@ -77,8 +78,8 @@ theorem comp_eq_zero_iff_of_injective_sectionPrincipalSymbol [Nontrivial E]
   have vanish (t : Cₛ^∞⟮I; F', W⟯) (ht : ∀ x, I.IsInteriorPoint x → t x = 0) : t = 0 := by
     have he := Continuous.ext_on (I.dense_interior_of_finiteDimensional (M := M))
       t.contMDiff.continuous (0 : Cₛ^∞⟮I; F', W⟯).contMDiff.continuous (fun x hx ↦ by
-        change (⟨x, t x⟩ : TotalSpace F' W) = ⟨x, (0 : W x)⟩
-        rw [ht x hx])
+        apply TotalSpace.mk_inj.mpr
+        simp only [ContMDiffSection.coe_zero, Pi.zero_apply, ht x hx])
     exact ContMDiffSection.ext fun x ↦ TotalSpace.mk_injective x (congrFun he x)
   induction k with
   | zero =>
@@ -103,5 +104,29 @@ theorem comp_eq_zero_iff_of_injective_sectionPrincipalSymbol [Nontrivial E]
         hx R LinearMap.id 0 (by simp) (by simp [hz])
     rw [← sectionCommutatorSymbol_mvfderiv hx, hc]
     simp
+
+end
+
+/-- **Left cancellation for finite-order differential operators.** On a positive-dimensional
+Hausdorff manifold with finite-dimensional model space, suppose the intermediate bundle is
+smooth and of finite rank. If the symbol of `P` is injective at every nonzero covector over
+an interior point, then `P ∘ₗ Q = 0 ↔ Q = 0` for any parameter module `S`. -/
+theorem comp_eq_zero_iff_of_injective_sectionPrincipalSymbol [Nontrivial E]
+    {S : Type*} [AddCommMonoid S] [Module ℝ S] [Module C^∞⟮I, M; ℝ⟯ S]
+    [IsScalarTower ℝ C^∞⟮I, M; ℝ⟯ S] {Q : S →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯}
+    (hP : P ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ m)
+    (hQ : Q ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯ _ _ k)
+    (hσ : ∀ (x : M) (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ), ξ ≠ 0 →
+      Function.Injective (sectionPrincipalSymbol I hx ⟨P, hP⟩ ξ)) :
+    P ∘ₗ Q = 0 ↔ Q = 0 := by
+  refine ⟨fun h ↦ LinearMap.ext fun s ↦ ?_, fun h ↦ by rw [h, LinearMap.comp_zero]⟩
+  let e : Cₛ^∞⟮I; ℝ, Bundle.Trivial M ℝ⟯ ≃ₗ[C^∞⟮I, M; ℝ⟯] C^∞⟮I, M; ℝ⟯ :=
+    ContMDiffSection.trivialEquiv
+  let T := (LinearMap.toSpanSingleton C^∞⟮I, M; ℝ⟯ S s).comp e.toLinearMap
+  have hc : P ∘ₗ (Q ∘ₗ T.restrictScalars ℝ) = 0 := by
+    rw [← LinearMap.comp_assoc, h, LinearMap.zero_comp]
+  have hz := (comp_eq_zero_iff_of_injective_symbol_of_sections hP
+    (comp_restrictScalars_mem_differentialOperators hQ T) hσ).mp hc
+  simpa [T] using DFunLike.congr_fun hz (e.symm 1)
 
 end TauCeti
