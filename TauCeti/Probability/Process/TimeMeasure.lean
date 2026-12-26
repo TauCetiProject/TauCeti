@@ -24,7 +24,8 @@ shorter horizons are recorded explicitly for time-product measures used in stoch
 integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
-integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time integral
+integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). A function bounded by `c` has
+integral at most `c T` (`TauCeti.Probability.lintegral_timeMeasure_le`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
 `TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
@@ -175,6 +176,13 @@ theorem _root_.Continuous.memLp_timeMeasure {E : Type*} [NormedAddCommGroup E] {
     hf.continuousOn
   refine MemLp.of_bound hf.aestronglyMeasurable C ?_
   filter_upwards [ae_mem_Ioc_timeMeasure T] with s hs using hC s ⟨bot_le, hs.2⟩
+
+/-- A function bounded by `c` on `(0, T]` has integral at most `c T` for the time measure. -/
+theorem lintegral_timeMeasure_le {T : ℝ≥0} {f : ℝ≥0 → ℝ≥0∞} {c : ℝ≥0∞}
+    (hf : ∀ t ∈ Ioc 0 T, f t ≤ c) : ∫⁻ t, f t ∂timeMeasure T ≤ c * T := by
+  calc ∫⁻ t, f t ∂timeMeasure T ≤ ∫⁻ _, c ∂timeMeasure T :=
+        lintegral_mono_ae ((ae_mem_Ioc_timeMeasure T).mono hf)
+    _ = c * T := by simp
 
 /-- The horizon of length zero carries the zero measure. -/
 @[simp]
