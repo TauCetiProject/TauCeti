@@ -27,6 +27,8 @@ matrix terms.
 * `Matrix.exists_isLeastSquares_toEuclideanLin`: a least-squares solution exists, all of them
   have the same fitted value `A x`, and the solution is unique exactly when `A` has full column
   rank.
+* `Matrix.starProjection_range_toEuclideanLin_apply`: if `AᴴA` is invertible, the orthogonal
+  projection onto the range of `A` is `b ↦ A (AᴴA)⁻¹ Aᴴ b`.
 
 ## References
 
@@ -82,5 +84,18 @@ theorem exists_isLeastSquares_toEuclideanLin (A : Matrix m n 𝕜) (b : Euclidea
     ← existsUnique_isLeastSquares_iff_injective (toEuclideanLin A) b]
   exact ⟨fun h ↦ ⟨x₀, hx₀, fun y hy ↦ h y x₀ hy hx₀⟩,
     fun ⟨_, _, h⟩ x y hx hy ↦ (h x hx).trans (h y hy).symm⟩
+
+/-- **The projection onto the range of a matrix.** If the Gram matrix `AᴴA` is invertible, the
+orthogonal projection of `b` onto the range of `A` is `A (AᴴA)⁻¹ Aᴴ b`: the vector
+`(AᴴA)⁻¹ Aᴴ b` solves the normal equations. -/
+theorem starProjection_range_toEuclideanLin_apply (A : Matrix m n 𝕜) (hA : IsUnit (Aᴴ * A).det)
+    (b : EuclideanSpace 𝕜 m) :
+    (range (toEuclideanLin A)).starProjection b =
+      toEuclideanLin A (WithLp.toLp 2 ((Aᴴ * A)⁻¹ *ᵥ (Aᴴ *ᵥ b.ofLp))) := by
+  classical
+  refine Eq.symm (((isLeastSquares_toEuclideanLin_tfae A b
+    (WithLp.toLp 2 ((Aᴴ * A)⁻¹ *ᵥ (Aᴴ *ᵥ b.ofLp)))).out 2 4).1 ?_)
+  rw [toLpLin_apply, toLpLin_apply, WithLp.ofLp_toLp, mulVec_mulVec, mul_nonsing_inv _ hA,
+    one_mulVec]
 
 end Matrix
