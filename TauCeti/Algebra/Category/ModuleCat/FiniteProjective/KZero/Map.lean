@@ -102,15 +102,10 @@ theorem map_id : map (RingHom.id R) = AddMonoidHom.id (KZero R) :=
 
 /-- Extension of scalars along a composite `g ∘ f` induces the composite of the maps induced by
 `f` and by `g`. -/
-theorem map_comp (f : R →+* S) (g : S →+* T) : map (g.comp f) = (map g).comp (map f) := by
-  -- Extending along `fᵐᵒᵖ` and then `gᵐᵒᵖ` agrees with extending along `(g ∘ f)ᵐᵒᵖ` and then
-  -- along the identity, around the commuting square of opposite ring homomorphisms.
-  have h : (map g).comp (map f) = (map (RingHom.id T)).comp (map (g.comp f)) :=
-    (SplitK0.map_comp.{u, u, u} _ _).symm.trans <|
-      (SplitK0.map_congr.{u, u} fun P ↦ ⟨(RingHom.finiteProjectiveModulesExtendScalarsCompIso
-        (RingHom.op f) (RingHom.op g) (RingHom.op (g.comp f)) (RingHom.op (RingHom.id T))
-        (RingHom.ext fun _ ↦ rfl)).app P⟩).trans (SplitK0.map_comp.{u, u, u} _ _)
-  rw [h, map_id, AddMonoidHom.id_comp]
+theorem map_comp (f : R →+* S) (g : S →+* T) : map (g.comp f) = (map g).comp (map f) :=
+  (SplitK0.map_congr.{u, u} fun P ↦ ⟨(RingHom.finiteProjectiveModulesExtendScalarsOfCompIso
+    (RingHom.op f) (RingHom.op g) _ (RingHom.ext fun _ ↦ rfl)).app P⟩).trans
+      (SplitK0.map_comp.{u, u, u} _ _)
 
 /-- Applying the maps induced by `f` and then by `g` is applying the map induced by `g ∘ f`. -/
 @[simp]

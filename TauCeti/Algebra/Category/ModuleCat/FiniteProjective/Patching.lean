@@ -125,16 +125,6 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_eq_commSqEquiv_s
         congr($((finiteProjectiveModulesExtendScalarsCompIso
           f₁ g₁ f₂ g₂ h).inv_hom_id_app P).hom.hom x)
 
-/-- The inverse of the component at `P` of `RingHom.finiteProjectiveModulesExtendScalarsCompIso`
-sends `1 ⊗ (1 ⊗ p)` to `1 ⊗ (1 ⊗ p)`. -/
-theorem finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_one_tmul_one_tmul
-    (P : (finiteProjectiveModules A).FullSubcategory) (p : P.obj) :
-    ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).inv.app P).hom.hom
-        (tmul g₂ 1 (tmul f₂ 1 p)) = tmul g₁ 1 (tmul f₁ 1 p) :=
-  (LinearMap.congr_fun
-    (finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_eq_commSqEquiv_symm f₁ g₁ f₂ g₂ h P)
-    _).trans ((commSqEquiv_symm_tmul h 1 1 p).trans (by simp))
-
 /-- **Extension of scalars around a commutative cube.** For a commutative cube of ring homomorphisms
 from `A` to `C''`, the isomorphisms `RingHom.finiteProjectiveModulesExtendScalarsCompIso` of its six
 faces are compatible: the two composites

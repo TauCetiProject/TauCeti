@@ -415,7 +415,13 @@ private theorem map_compIso_inv_app_one_tmul_one_tmul {A B C D : Type u} [Ring A
     [AddCommGroup N] [Module B N] (c : BalancedExtension f₁ P.obj →ₗ[B] N) (p : P.obj) :
     map g₁ c (((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).inv.app P).hom.hom
         (tmul g₂ 1 (tmul f₂ 1 p))) = tmul g₁ 1 (c (tmul f₁ 1 p)) := by
-  rw [finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_one_tmul_one_tmul, map_tmul]
+  -- The `eqToHom`s of `finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_tmul` are identities
+  -- by definition.
+  have key : ((finiteProjectiveModulesExtendScalarsCompIso f₁ g₁ f₂ g₂ h).inv.app P).hom.hom
+      (tmul g₂ 1 (tmul f₂ 1 p)) = tmul g₁ 1 (tmul f₁ 1 p) :=
+    (finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_tmul f₁ g₁ f₂ g₂ h P 1 1 p).trans
+      (by rw [map_one, mul_one])
+  rw [key, map_tmul]
 
 /-- The isomorphism `M(T) ⊗_D D' ≅ M(T')` sends `(x, y) ⊗ 1` to `(x ⊗ 1, y ⊗ 1)`: its first
 component. Not `@[simp]`: `simp` first rewrites the types of the objects in the left-hand side. -/
