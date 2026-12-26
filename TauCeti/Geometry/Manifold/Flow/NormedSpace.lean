@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.Flow.OfLipschitz
 public import TauCeti.Geometry.Manifold.Flow.Complete
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
-# Translation, dilation and rotation as maximal flows
+# Maximal flows on normed spaces
 
 The maximal flow of a constant field on a real normed space is translation, and the maximal flow
 of the multiple `x ↦ c • x` of the position field is the dilation `x ↦ e^(c t) • x`. On the real
@@ -21,6 +22,9 @@ time, not just locally or at points where their totalized values happen to be de
 
 The statements use the standard model `𝓘(ℝ, E)`, identifying its tangent fibers with `E`.
 No completeness or finite-dimensionality assumption is needed for translation and dilation.
+On a real Banach space a globally Lipschitz field has the same maximal flow as the global flow
+given by the Lipschitz ODE theory (`LipschitzWith.flowOf_eq_flowOfLipschitz`), even when the
+field is not differentiable.
 
 ## References
 
@@ -30,9 +34,26 @@ No completeness or finite-dimensionality assumption is needed for translation an
 public section
 
 open Set
-open scoped Manifold
+open scoped Manifold NNReal
 
 namespace TauCeti
+
+/-- **The maximal flow of a globally Lipschitz field on a Banach space** agrees at every time
+with the global flow given by the Lipschitz ODE theory. -/
+theorem _root_.LipschitzWith.flowOf_eq_flowOfLipschitz {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {v : E → E} {K : ℝ≥0} (hv : LipschitzWith K v) (t : ℝ) :
+    flowOf (I := 𝓘(ℝ, E)) v t = flowOfLipschitz v hv t := by
+  funext x
+  have h : IsMIntegralCurve (I := 𝓘(ℝ, E)) (fun s ↦ flowOfLipschitz v hv s x) v :=
+    isMIntegralCurve_iff_isIntegralCurve.mpr (isIntegralCurve_flowOfLipschitz hv x)
+  have ht : t ∈ maximalIntegralCurveInterval (I := 𝓘(ℝ, E)) v x := by
+    rw [h.maximalIntegralCurveInterval_eq_univ ((flowOfLipschitz v hv).map_zero_apply x)]
+    exact mem_univ _
+  obtain ⟨γ, a, b, hγ, hx, h0, ht', heq⟩ := exists_isMIntegralCurveOn_maximalIntegralCurve_eq ht
+  refine (flowOf_apply (I := 𝓘(ℝ, E)) v t x).trans (heq.trans ?_)
+  rw [← hx]
+  exact eq_flowOfLipschitz_of_isIntegralCurveOn hv (isMIntegralCurveOn_iff_isIntegralCurveOn.mp hγ)
+    (ordConnected_Ioo.uIcc_subset h0 ht')
 
 section Translation
 
@@ -58,8 +79,8 @@ theorem isCompleteVectorField_const (v : E) :
 theorem flowOf_const (v : E) (t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun _ : E ↦ v) t x = x + t • v := by
   simpa only [zero_smul, add_zero] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const)
-      (isMIntegralCurve_translation v x) t
+    (isMIntegralCurve_translation v x).flowOf_eq
+      (fun _ ↦ contMDiff_vectorSpace_iff_contDiff.mpr contDiff_const _) t
 
 end Translation
 
@@ -94,7 +115,8 @@ theorem isCompleteVectorField_dilation (c : ℝ) :
 theorem flowOf_dilation (c t : ℝ) (x : E) :
     flowOf (I := 𝓘(ℝ, E)) (fun y : E ↦ c • y) t x = Real.exp (c * t) • x := by
   simpa only [mul_zero, Real.exp_zero, one_smul] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_dilation c 1) (isMIntegralCurve_dilation c x) t
+    (isMIntegralCurve_dilation c x).flowOf_eq
+      (fun _ ↦ contMDiff_dilation c 1 _) t
 
 end Dilation
 
@@ -138,8 +160,8 @@ theorem flowOf_planarRotation (ω t : ℝ) (p : ℝ × ℝ) :
         Real.sin (ω * t) * p.1 + Real.cos (ω * t) * p.2) := by
   simpa only [mul_zero, Real.cos_zero, Real.sin_zero, one_mul, zero_mul, sub_zero,
     zero_add, Prod.mk.eta] using
-    flowOf_eq_of_isMIntegralCurve (contMDiff_planarRotation ω 1)
-      (isMIntegralCurve_planarRotation ω p) t
+    (isMIntegralCurve_planarRotation ω p).flowOf_eq
+      (fun _ ↦ contMDiff_planarRotation ω 1 _) t
 
 /-- At angular velocity one, the point `(1, 0)` reaches `(0, 1)` at time `π / 2`, fixing the
 orientation and time normalization of the rotation formula. -/

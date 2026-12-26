@@ -14,8 +14,9 @@ import Mathlib.Topology.Connected.Clopen
 /-!
 # The flow law for maximal integral curves
 
-The maximal integral curve of an autonomous vector field can be restarted at any time in its
-interval of existence. Its new maximal interval is the translate of the original interval, and
+On a Hausdorff manifold the maximal integral curve of an autonomous `C^1` field can be restarted
+at any time in its interval of existence. Its new maximal interval is the translate of the
+original interval, and
 the restarted curve is the corresponding translate of the original curve. These are the domain
 and value laws that turn the family `maximalIntegralCurve v` into a partial flow.
 
@@ -31,15 +32,17 @@ be false. The results below always carry the precise membership hypotheses.
   `φ x (t + s) = φ (φ x t) s`.
 * `maximalIntegralCurveFlowDomain`: the natural domain of the maximal flow, which is everything
   for a complete field (`maximalIntegralCurveFlowDomain_eq_univ`).
-* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain is open.
-* `contMDiffOn_maximalIntegralCurve`: the maximal flow of a `C^n` vector field (`1 ≤ n ≤ ∞`) is
+* `isOpen_maximalIntegralCurveFlowDomain`: the natural domain of a `C^1` field on a
+  boundaryless manifold with complete model space is open.
+* `contMDiffOn_maximalIntegralCurve`: on such a manifold the maximal flow of a `C^n` vector field
+  (`1 ≤ n ≤ ∞`) is
   `C^n` on its natural domain, and `continuousAt_maximalIntegralCurve` records its joint
   continuity at each point of that domain.
 * `mapClusterPt_atTop_maximalIntegralCurve`: the ω-limit set of a maximal integral curve defined
   for all positive time is invariant under the maximal flow.
-* `Flow.apply_eq_maximalIntegralCurve`, `Flow.apply_eq_self_of_eq_zero`: the orbits of a flow `φ`
-  whose orbits are integral curves of a `C¹` field `v` are the maximal integral curves of `v`, and
-  the zeros of `v` are rest points of `φ`.
+* `Flow.apply_eq_maximalIntegralCurve`: an orbit of a flow that solves the equation of a field
+  `v` is the maximal integral curve if `v` is C¹ along that orbit. At a zero of `v`, regularity
+  there suffices to show that the orbit is constant (`Flow.apply_eq_self_of_eq_zero`).
 
 ## References
 
@@ -59,7 +62,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {v : (x : M) → TangentSpace I x} {s t : ℝ} {x : M}
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
 
 /-- If `s` and `t` belong to the maximal interval through `x`, then `s - t` belongs to the
 maximal interval through the point reached at time `t`. This is the domain half of restarting an
@@ -144,13 +147,13 @@ maximal integral curve through `x` is defined at time `t`. -/
 def maximalIntegralCurveFlowDomain (v : (x : M) → TangentSpace I x) : Set (M × ℝ) :=
   {p | p.2 ∈ maximalIntegralCurveInterval v p.1}
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- Membership in the natural domain of the maximal flow. -/
 @[simp] theorem mem_maximalIntegralCurveFlowDomain {p : M × ℝ} :
     p ∈ maximalIntegralCurveFlowDomain v ↔ p.2 ∈ maximalIntegralCurveInterval v p.1 :=
   Iff.rfl
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For a complete vector field, whose maximal integral curves are all defined for all time, the
 natural domain of the maximal flow is everything. -/
 theorem maximalIntegralCurveFlowDomain_eq_univ
@@ -167,7 +170,7 @@ private def IsMaximalIntegralCurveFlowPoint (n : ℕ) (v : (x : M) → TangentSp
     ContMDiffAt (I.prod 𝓘(ℝ, ℝ)) I (n + 1 : ℕ)
       (fun q : M × ℝ ↦ maximalIntegralCurve v q.1 q.2) p
 
-omit [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M] in
+omit [T2Space M] [IsManifold I 1 M] in
 /-- For finite differentiability order, being a regular point of the maximal flow is an open
 condition. -/
 private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
@@ -185,6 +188,8 @@ private theorem isOpen_isMaximalIntegralCurveFlowPoint (n : ℕ)
   rintro q ⟨hqu, hq⟩
   refine ⟨Filter.mem_of_superset (hu.mem_nhds hqu) hup, hq⟩
 
+variable [BoundarylessManifold I M]
+
 /-- Every initial state at time zero is a regular point of the finite-order maximal flow. -/
 private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
     (n : ℕ) (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) (x : M) :
@@ -195,6 +200,7 @@ private theorem isMaximalIntegralCurveFlowPoint_zero [CompleteSpace E]
   apply contMDiffAt_maximalIntegralCurve (n := (n : ℕ∞))
   simpa using hv.contMDiffAt
 
+omit [BoundarylessManifold I M] in
 /-- Regular points compose according to the flow law. -/
 private theorem IsMaximalIntegralCurveFlowPoint.add (n : ℕ)
     (hv : CMDiff (n + 1 : ℕ) (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
@@ -411,18 +417,19 @@ theorem mapClusterPt_atTop_maximalIntegralCurve [CompleteSpace E]
 
 /-! ### Flows whose orbits are integral curves -/
 
-/-- **The orbits of a flow of `v` are the maximal integral curves of `v`.** If the orbits
-`t ↦ φ t x` of a flow `φ` are integral curves of a `C¹` vector field `v`, then they are the maximal
-integral curves of `v`. -/
+omit [BoundarylessManifold I M]
+
+/-- An orbit of a flow is the maximal integral curve through its initial point if it solves
+the equation of `v` and `v` is C¹ at every point of that orbit. -/
 theorem _root_.Flow.apply_eq_maximalIntegralCurve {φ : Flow ℝ M}
-    (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hφ : ∀ x, IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) (x : M) :
+    (hv : ∀ u, CMDiffAt 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)) (φ u x))
+    (hφ : IsMIntegralCurve (fun t ↦ φ t x) v) (t : ℝ) :
     φ t x = maximalIntegralCurve v x t := by
-  have h := (hφ x).maximalIntegralCurve_eq hv t
+  have h := hφ.maximalIntegralCurve_eq hv t
   rw [Flow.map_zero_apply] at h
   exact h.symm
 
-omit [T2Space M] [BoundarylessManifold I M] in
+omit [T2Space M] in
 /-- A flow fixes a zero of a vector field if the field is C¹ there and the orbit of that
 point is an integral curve of the field. -/
 theorem _root_.Flow.apply_eq_self_of_eq_zero {φ : Flow ℝ M} {p : M}

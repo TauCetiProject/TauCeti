@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Flow
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
+import TauCeti.Geometry.Manifold.Flow.NormedSpace
 
 /-!
 # Hamiltonian flows of a symplectic vector space as manifold flows
@@ -22,8 +23,9 @@ Hamiltonian vector field of the manifold theory
   (`TauCeti.SymplecticForm.isMIntegralCurve_hamiltonianFlow_constSmooth`);
 * the Hamiltonian vector field of `ω.constSmooth` is complete as soon as `X_H` is globally
   Lipschitz (`TauCeti.SymplecticForm.isCompleteVectorField_hamiltonianVectorField_constSmooth`);
-* for a `C²` Hamiltonian its flow is `φ_t`
-  (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`).
+* under the same Lipschitz assumption its flow is `φ_t`
+  (`TauCeti.SymplecticForm.flowOf_hamiltonianVectorField_constSmooth`), by the general comparison
+  `LipschitzWith.flowOf_eq_flowOfLipschitz` on Banach spaces.
 
 ## References
 
@@ -61,16 +63,13 @@ theorem isCompleteVectorField_hamiltonianVectorField_constSmooth
   isCompleteVectorField_of_forall_exists_isMIntegralCurve fun x ↦
     ⟨_, by simp, ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x⟩
 
-/-- **The two Hamiltonian flows agree.** For a `C²` Hamiltonian with globally Lipschitz vector
+/-- **The two Hamiltonian flows agree.** For a Hamiltonian with globally Lipschitz vector
 field, the flow of the Hamiltonian vector field of the constant symplectic form `ω.constSmooth` is
 the Hamiltonian flow of the linear theory. -/
-theorem flowOf_hamiltonianVectorField_constSmooth (hH : ContDiff ℝ 2 H)
+theorem flowOf_hamiltonianVectorField_constSmooth
     (hX : LipschitzWith L (ω.hamiltonianVectorField H)) (t : ℝ) :
     flowOf (ω.constSmooth.hamiltonianVectorField H) t = ω.hamiltonianFlow H hX t := by
-  funext x
-  have hv := (isNondegenerate_constSmooth ω).contMDiff_hamiltonianVectorField (n := 1) (by simp)
-    (by simpa [one_add_one_eq_two] using hH.contMDiff)
-  simpa using
-    flowOf_eq_of_isMIntegralCurve hv (ω.isMIntegralCurve_hamiltonianFlow_constSmooth hX x) t
+  rw [hamiltonianVectorField_constSmooth, hamiltonianFlow_eq]
+  exact hX.flowOf_eq_flowOfLipschitz t
 
 end TauCeti.SymplecticForm

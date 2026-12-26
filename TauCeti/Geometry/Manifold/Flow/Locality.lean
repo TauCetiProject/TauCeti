@@ -13,13 +13,16 @@ import TauCeti.Topology.Connected.Clopen
 /-!
 # Flows depend only on the field near a trajectory
 
-Let `v` and `w` be `C¹` vector fields on a Hausdorff boundaryless manifold. If `w` agrees with
-`v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
-it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
-same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`). If `w` agrees with `v` on an open set `U`
-containing the trajectory of `x` from time `0` to time `t`, the same holds for all initial points
-and times near `(t, x)`, because the trajectories of nearby points stay in `U` for nearby times
-(`TauCeti.eventually_flowOf_eq_of_eqOn`).
+Let `v` be a `C¹` vector field on a Hausdorff manifold. If `w` agrees with `v` along a trajectory
+of `v` and is `C¹` at each point of that trajectory, uniqueness identifies the two trajectories
+through the same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
+
+If `w` agrees with `v` on an open set `U` containing the trajectory of `x` from time `0` to
+time `t`, then the flows agree at `(t, x)` even when `v` is only `C¹` on `U`
+(`ContMDiffOn.flowOf_eq_of_eqOn`). If `v` is globally `C¹` and the manifold is boundaryless
+with complete model space, the flows agree near `(t, x)` because nearby trajectories stay in `U`
+for nearby times (`TauCeti.eventually_flowOf_eq_of_eqOn`). In both statements `w` may be
+arbitrary outside `U`.
 
 When the selected flow is defined through time `t` and stays from `0` to `t` in an open set
 where the field is `C¹`, every integral curve with the same initial value defined on that
@@ -47,17 +50,19 @@ transitions whose last leg runs where the fields agree
 * `TauCeti.flowOf_eq_of_eqOn_of_straightening`: a locally injective differentiable map
   that turns model curves into translations near time zero identifies the flow of any field
   agreeing with the model on the open set.
-* `TauCeti.flowOf_eq_of_forall_mem_Ioo`: a trajectory of `v` along which `w = v` is a trajectory
-  of `w`.
-* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: fields agreeing along a closed orbit have the same
-  trajectory there.
-* `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: the trajectories of the points near a
-  trajectory segment inside an open set stay in it.
-* `TauCeti.flowOf_eq_of_eqOn`, `TauCeti.eventually_flowOf_eq_of_eqOn`: the flows of fields
-  agreeing on an open set containing the trajectory of `x` from time `0` to `t` agree at `(t, x)`
-  and on a neighbourhood of `(t, x)`.
-* `TauCeti.mfderiv_flowOf_add_eq_of_eqOn`: after reaching the trajectory at time `τ`, the flow of
-  `w` continues as the flow of `v`, and the derivatives of the time maps compose accordingly.
+* `TauCeti.flowOf_eq_of_forall_mem_Ioo`: if `v` is globally `C¹`, a trajectory of `v` on an open
+  interval through zero is a trajectory of `w` when `w` is `C¹` and equals `v` at its points.
+* `TauCeti.flowOf_eq_of_forall_mem_Icc_eq`: for a globally `C¹` field `v` with a closed orbit, it
+  suffices that `w` be `C¹` and agree with `v` at the points of one period.
+* `TauCeti.eventually_mem_flowDomain_and_mapsTo_flowOf`: on a boundaryless Banach manifold with
+  `v` globally `C¹`, trajectories near a trajectory segment inside an open set stay in it.
+* `ContMDiffOn.flowOf_eq_of_eqOn`: the flows agree at `(t, x)` if the fields agree and are `C¹`
+  on an open set containing the trajectory from time `0` to `t`.
+* `TauCeti.eventually_flowOf_eq_of_eqOn`: on a boundaryless Banach manifold with `v` globally
+  `C¹` the flows then agree in a neighbourhood of `(t, x)`.
+* `TauCeti.mfderiv_flowOf_add_eq_of_eqOn`: if `w` is also globally `C¹`, after reaching the
+  trajectory at time `τ` the flow of `w` continues as the flow of `v`, and the derivatives of the
+  time maps compose accordingly.
 
 ## References
 
@@ -229,14 +234,16 @@ namespace TauCeti
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+  [T2Space M] [IsManifold I 1 M]
   {v w : (x : M) → TangentSpace I x} {U : Set M} {x : M} {t : ℝ}
 
-/-- **A trajectory along which two fields agree.** If `w` agrees with `v` at the points of the
-trajectory of `x` under `v` for the times of an open interval around `0` on which this trajectory
-is defined, then the trajectory of `x` under `w` is defined on that interval and equals it. -/
+/-- **A trajectory along which two fields agree.** Let `v` be globally `C¹` and let the trajectory
+of `x` under `v` be defined on an open interval around `0`. If `w` is `C¹` at every point of that
+trajectory and agrees with `v` there, the trajectory of `x` under `w` is defined on the interval
+and equals it. -/
 theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {a b : ℝ} (h0 : (0 : ℝ) ∈ Ioo a b)
+    {a b : ℝ} (hw : ∀ s ∈ Ioo a b, CMDiffAt 1 (T% w) (flowOf v s x))
+    (h0 : (0 : ℝ) ∈ Ioo a b)
     (hdom : ∀ s ∈ Ioo a b, (s, x) ∈ flowDomain v)
     (hvw : ∀ s ∈ Ioo a b, w (flowOf v s x) = v (flowOf v s x)) (ht : t ∈ Ioo a b) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
@@ -246,25 +253,55 @@ theorem flowOf_eq_of_forall_mem_Ioo (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : Ta
   rw [flowOf_apply]
   exact hγ.eqOn_maximalIntegralCurve hw h0 (flowOf_zero v x) ht
 
-/-- **Fields agreeing along a closed orbit.** If `x` returns to itself at time `T₀ > 0` and a `C¹`
-field `w` agrees with `v` at the points `flowOf v s x`, `s ∈ [0, T₀]`, then the trajectory of `x`
-under `w` is defined for all time and is the trajectory of `x` under `v`. -/
+/-- **Fields agreeing along a closed orbit.** Suppose `v` is globally `C¹` and `x` returns to
+itself at time `T₀ > 0`. If `w` is `C¹` and agrees with `v` at each `flowOf v s x` for
+`s ∈ [0, T₀]`, then the trajectory of `x` under `w` is defined for all time and is the
+trajectory of `x` under `v`. -/
 theorem flowOf_eq_of_forall_mem_Icc_eq (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
-    (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) {T₀ : ℝ} (hT₀ : 0 < T₀)
+    {T₀ : ℝ} (hw : ∀ s ∈ Icc 0 T₀, CMDiffAt 1 (T% w) (flowOf v s x)) (hT₀ : 0 < T₀)
     (hP : (T₀, x) ∈ flowDomain v) (hx : flowOf v T₀ x = x)
     (hvw : ∀ s ∈ Icc 0 T₀, w (flowOf v s x) = v (flowOf v s x)) (t : ℝ) :
     (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
-  refine flowOf_eq_of_forall_mem_Ioo hv hw (a := -|t| - 1) (b := |t| + 1)
-    ⟨by linarith [abs_nonneg t], by linarith [abs_nonneg t]⟩
-    (fun s _ ↦ mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s) (fun s _ ↦ ?_)
-    ⟨by linarith [neg_abs_le t], by linarith [le_abs_self t]⟩
-  obtain ⟨r, hr, hsr⟩ := (periodic_flowOf_of_flowOf_eq hv hP hx).exists_mem_Ico₀ hT₀ s
-  rw [hsr]
-  exact hvw r (Ico_subset_Icc_self hr)
+  have hall := mapsTo_flowOf_univ (K := {p | CMDiffAt 1 (T% w) p ∧ w p = v p}) hv hT₀ hP hx
+    (fun s hs ↦ ⟨hw s hs, hvw s hs⟩)
+  have hγ : IsMIntegralCurve (fun s ↦ flowOf v s x) w := by
+    refine (isMIntegralCurve_congr_vectorField (w := v) fun s ↦ (hall (mem_univ s)).2).2 ?_
+    exact isMIntegralCurve_iff_isMIntegralCurveAt.2 fun s ↦ isMIntegralCurveAt_flowOf hv
+      (mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT₀.ne' s)
+  refine ⟨mem_flowDomain.mpr ?_, ?_⟩
+  · rw [hγ.maximalIntegralCurveInterval_eq_univ (flowOf_zero v x)]
+    exact mem_univ t
+  · simpa using hγ.flowOf_eq (fun s ↦ (hall (mem_univ s)).1) t
 
-/-- **Trajectories near a trajectory segment stay in an open set.** On a complete model space, if
-the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open set `O` for
-the times between `0` and `t`, then so do the trajectories of all points near `q`. -/
+/-- Let `v` be `C¹` on an open set `U` containing the trajectory of `x` under `v` from time `0`
+to time `t`. If `w` agrees with `v` on `U`, its flow is defined at `(t, x)` and equals that of `v`.
+Neither field needs regularity outside `U`. -/
+theorem _root_.ContMDiffOn.flowOf_eq_of_eqOn (hv : ContMDiffOn I I.tangent 1 (T% v) U)
+    (hU : IsOpen U) (hvw : EqOn w v U) (ht : (t, x) ∈ flowDomain v)
+    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
+    (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x := by
+  obtain ⟨γ, a, b, hγ, hγx, h0, ht', heq⟩ :=
+    exists_isMIntegralCurveOn_maximalIntegralCurve_eq (mem_flowDomain.mp ht)
+  -- The witness stays in `U` on the closed segment, hence on a slightly larger open interval.
+  have hseg := ordConnected_Ioo.uIcc_subset h0 ht'
+  have hsub := (hγ.mono hseg).mapsTo_of_mapsTo_flowOf hγx hU hv ht htU
+  have hopen := hγ.continuousOn.isOpen_inter_preimage isOpen_Ioo hU
+  obtain ⟨c, d, hcd, hγU⟩ := hopen.exists_Ioo_subset_of_uIcc_subset (subset_inter hseg hsub)
+  have hγw : IsMIntegralCurveOn γ w (Ioo c d) := fun s hs ↦ by
+    simpa only [hvw (hγU hs).2] using (hγ.mono (hγU.trans inter_subset_left)) s hs
+  have hw : ContMDiffOn I I.tangent 1 (T% w) U := hv.congr fun y hy ↦ by simp [hvw hy]
+  have hc := hcd left_mem_uIcc
+  have hd := hcd right_mem_uIcc
+  refine ⟨mem_flowDomain.mpr (hγw.subset_maximalIntegralCurveInterval hc hγx hd), ?_⟩
+  rw [flowOf_apply, flowOf_apply, heq]
+  exact hγw.eqOn_maximalIntegralCurve (fun _ hs ↦ hw.contMDiffAt (hU.mem_nhds (hγU hs).2))
+    hc hγx hd
+
+variable [BoundarylessManifold I M]
+
+/-- **Trajectories near a trajectory segment stay in an open set.** On a boundaryless Banach
+manifold, if the trajectory of `q` under a `C¹` field is defined up to time `t` and stays in an open
+set `O` for the times between `0` and `t`, then so do the trajectories of all points near `q`. -/
 theorem eventually_mem_flowDomain_and_mapsTo_flowOf [CompleteSpace E]
     (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M))) {O : Set M} (hO : IsOpen O) {q : M}
     (ht : (t, q) ∈ flowDomain v) (htO : MapsTo (fun s ↦ flowOf v s q) (uIcc 0 t) O) :
@@ -282,11 +319,12 @@ section Flow
 variable [CompleteSpace E]
   (hv : CMDiff 1 (fun y ↦ (⟨y, v y⟩ : TangentBundle I M)))
   (hw : CMDiff 1 (fun y ↦ (⟨y, w y⟩ : TangentBundle I M))) (hU : IsOpen U) (hvw : EqOn w v U)
-include hv hw hU hvw
+include hv hU hvw
 
-/-- **Flows of fields agreeing on an open set.** Let `w` agree with `v` on an open set `U`
-containing the trajectory of `x` under `v` from time `0` to time `t`. Then, for all initial points
-and times near `(t, x)`, the flow of `w` is defined and equals the flow of `v`. -/
+/-- **Flows of fields agreeing on an open set.** On a boundaryless Banach manifold let `v` be
+globally `C¹` and let `w` agree with `v` on an open set `U` containing the trajectory of `x`
+under `v` from time `0` to time `t`. Then, for all initial points and times near `(t, x)`, the
+flow of `w` is defined and equals the flow of `v`. -/
 theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
     (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
     ∀ᶠ y in 𝓝 (t, x), y ∈ flowDomain w ∧ flowOf w y.1 y.2 = flowOf v y.1 y.2 := by
@@ -295,12 +333,9 @@ theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
   -- open interval around `uIcc 0 t` and a neighbourhood of `x`.
   set O : Set (ℝ × M) := flowDomain v ∩ (fun y : ℝ × M ↦ flowOf v y.1 y.2) ⁻¹' U
   have hO : IsOpen O := isOpen_setOf_mem_flowDomain_and_flowOf_mem hv hU
-  have hseg : uIcc 0 t ⊆ maximalIntegralCurveInterval v x :=
-    ordConnected_maximalIntegralCurveInterval.uIcc_subset
-      (mem_flowDomain.mp (mem_flowDomain_zero (hv x))) (mem_flowDomain.mp ht)
   have hsub : uIcc 0 t ×ˢ {x} ⊆ O := by
     rintro ⟨s, y⟩ ⟨hs, rfl⟩
-    exact ⟨mem_flowDomain.mpr (hseg hs), htU hs⟩
+    exact ⟨uIcc_subset_setOf_mem_flowDomain ht hs, htU hs⟩
   obtain ⟨u, V, hu, hV, hKu, hxV, huV⟩ :=
     generalized_tube_lemma isCompact_uIcc isCompact_singleton hO hsub
   -- Since `u` is open, it contains an open interval `Ioo a b` around `uIcc 0 t`.
@@ -310,18 +345,13 @@ theorem eventually_flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
   filter_upwards [prod_mem_nhds (isOpen_Ioo.mem_nhds htab) (hV.mem_nhds (hxV rfl))]
     with y ⟨hy₁, hy₂⟩
   have hO' : ∀ s ∈ Ioo a b, (s, y.2) ∈ O := fun s hs ↦ huV ⟨hab hs, hy₂⟩
-  exact flowOf_eq_of_forall_mem_Ioo hv hw h0 (fun s hs ↦ (hO' s hs).1)
-    (fun s hs ↦ hvw (hO' s hs).2) hy₁
+  exact hv.contMDiffOn.flowOf_eq_of_eqOn hU hvw (hO' _ hy₁).1 fun s hs ↦
+    (hO' s (ordConnected_Ioo.uIcc_subset h0 hy₁ hs)).2
 
-/-- Let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from
-time `0` to time `t`. Then the flow of `w` is defined at `(t, x)` and equals the flow of `v`. -/
-theorem flowOf_eq_of_eqOn (ht : (t, x) ∈ flowDomain v)
-    (htU : MapsTo (fun s ↦ flowOf v s x) (uIcc 0 t) U) :
-    (t, x) ∈ flowDomain w ∧ flowOf w t x = flowOf v t x :=
-  (eventually_flowOf_eq_of_eqOn hv hw hU hvw ht htU).self_of_nhds
-
-/-- **Flowing on along a segment where the fields agree.** Let `w` carry `p` to `x` at time `τ`,
-and let `w` agree with `v` on an open set `U` containing the trajectory of `x` under `v` from time
+include hw in
+/-- **Flowing on along a segment where the fields agree.** Let `v` and `w` be `C¹` fields on a
+boundaryless Banach manifold. Suppose `w` carries `p` to `x` at time `τ` and agrees with `v`
+on an open set `U` containing the trajectory of `x` under `v` from time
 `0` to time `t`. Then `w` carries `p` at time `τ + t` to the point `flowOf v t x`, and the
 derivative of its time-`(τ + t)` map at `p` is that of its time-`τ` map followed by that of the
 time-`t` map of `v` at `x`. -/
@@ -333,7 +363,7 @@ theorem mfderiv_flowOf_add_eq_of_eqOn {τ : ℝ} {p : M} (hτ : (τ, p) ∈ flow
         -- The tangent spaces at the two values are both the model space `E`.
         @Eq E (mfderiv I I (flowOf w (τ + t)) p ξ)
           (mfderiv I I (flowOf v t) x (mfderiv I I (flowOf w τ) p ξ)) := by
-  have h := eventually_flowOf_eq_of_eqOn hv hw hU hvw ht htU
+  have h := eventually_flowOf_eq_of_eqOn hv hU hvw ht htU
   obtain ⟨htw, hteq⟩ := h.self_of_nhds
   obtain ⟨hdom, hval⟩ := flowOf_add hw hτ (hx ▸ htw)
   refine ⟨hdom, by rw [← hval, hx, hteq], fun ξ ↦ ?_⟩

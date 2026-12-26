@@ -85,8 +85,6 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
   have : IsManifold I m M := .of_le (le_self_add.trans hmn)
   have : IsManifold I 1 M := .of_le ((by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m).trans
     (le_self_add.trans hmn))
-  have : IsManifold I 2 M := .of_le (one_add_one_eq_two (R := ℕ∞ω) ▸
-    (add_le_add_left (by exact_mod_cast hm : (1 : ℕ∞ω) ≤ m) 1).trans hmn)
   let e := extChartAt I x
   -- A bump function `ρ` around `e x`, supported in the chart target and in the image of `U`.
   obtain ⟨ρ, hρt, hρU⟩ := exists_contDiffBump_extChartAt_subset (I := I)
@@ -102,7 +100,9 @@ theorem eventually_exists_diffeotopy_final_apply_eq (hm : 1 ≤ m)
   rw [Diffeotopy.final_apply, compactlySupportedFlowDiffeotopy_apply]
   dsimp only
   rw [Set.Icc.coe_one, one_mul]
-  exact maximalIntegralCurve_bumpChartField_extChartAt_sub hρt hys hyr
+  exact maximalIntegralCurve_bumpChartField_extChartAt_sub
+    (fun _ hp ↦ hρt ((mem_ball.mp hp).trans ρ.rIn_lt_rOut).le)
+    hys hyr
 
 /-- **Homogeneity lemma.** For two points `x` and `y` of a preconnected open subset `U` of a
 finite-dimensional Hausdorff boundaryless manifold, some diffeotopy fixing everything outside a
@@ -150,7 +150,6 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
       ContMDiff I I.tangent ∞ (fun p ↦ (⟨p, v p⟩ : TangentBundle I M)) ∧
         (∃ K ⊆ V, IsCompact K ∧ ∀ z ∉ K, v z = 0) ∧ flowOf v 1 x = y := by
   let : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-  have : IsManifold I 2 M := .of_le (n := ∞) (by simp)
   let e := extChartAt I x
   obtain ⟨ρ, hρ, hKV⟩ :=
     exists_contDiffBump_extChartAt_subset (I := I) BoundarylessManifold.isInteriorPoint hV
@@ -165,7 +164,9 @@ theorem eventually_exists_flowOf_one_eq {V : Set M} {x : M} (hV : V ∈ 𝓝 x) 
     isCompact_extChartAt_symm_image_closedBall hρ
   refine ⟨v, hv, ⟨_, hKV, hK, fun _ hp ↦ bumpChartField_eq_zero d hp⟩, ?_⟩
   rw [flowOf_apply]
-  exact maximalIntegralCurve_bumpChartField_extChartAt_sub hρ hys hyr
+  exact maximalIntegralCurve_bumpChartField_extChartAt_sub
+    (fun _ hp ↦ hρ ((mem_ball.mp hp).trans ρ.rIn_lt_rOut).le)
+    hys hyr
 
 /-- On a preconnected Hausdorff boundaryless smooth manifold of finite dimension, any point
 `y` is reached from `x` by the time-one flow of a compactly supported smooth vector field.

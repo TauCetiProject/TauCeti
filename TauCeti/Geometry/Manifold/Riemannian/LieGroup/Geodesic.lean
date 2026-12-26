@@ -110,8 +110,7 @@ end Curves
 
 section Exponential
 
-variable [I.Boundaryless]
-  [IsContMDiffRiemannianBundle I ∞ E (fun g : G ↦ TangentSpace I g)]
+variable [IsContMDiffRiemannianBundle I ∞ E (fun g : G ↦ TangentSpace I g)]
 
 /-- The Riemannian exponential of an invariant field value is the left translate of the
 tangent-space Lie exponential of its generator. -/

@@ -18,9 +18,10 @@ This file establishes the escape criterion and completeness criteria for time-de
 fields on manifolds, together with the global properties of a time-dependent flow whose suspension
 is complete.
 
-The **escape criterion** says a solution can fail to reach a finite time only by leaving every
-compact subset. It follows from the autonomous escape criteria applied to the suspension
-`TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A time-dependent field vanishing outside a
+Suppose that the manifold is Hausdorff and boundaryless with complete model space, and the
+field is jointly `C¹`. The **escape criterion** says a solution can fail to reach a finite time
+only by leaving every compact subset. It follows by applying the autonomous escape criteria to
+the suspension `TauCeti.timeDependentSuspensionField` on `[s, b] × K`. A field vanishing outside a
 fixed compact subset of `M` at all times has a complete suspension (providing the ambient
 diffeomorphisms used in isotopy extension), and on a compact manifold every jointly `C¹`
 time-dependent field has a complete suspension.
@@ -39,6 +40,9 @@ linear equivalence of tangent spaces (`TauCeti.timeDependentFlowMFDerivEquiv`).
   time map as a continuous linear equivalence of tangent spaces.
 
 ## Main results
+
+The escape criterion and the compactness consequences below assume a Hausdorff boundaryless
+manifold modelled on a complete normed space.
 
 * `TauCeti.timeDependentFlowOf_const_smul`: the time-dependent flow of a constant multiple `c • v`
   of a complete autonomous field `v` is a time map of the flow of `v`.
@@ -92,7 +96,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- **The time-dependent flow of a constant multiple of a complete autonomous field.** For a
 complete `C¹` vector field `v` and `c : ℝ`, flowing the time-independent field `c • v` from time `s`
 to time `t` is the time-`(t - s) * c` map of the flow of `v`. -/
-theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem timeDependentFlowOf_const_smul [T2Space M] [IsManifold I 1 M]
     {v : (x : M) → TangentSpace I x}
     (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (hcomplete : IsCompleteVectorField v) (c s t : ℝ) :
@@ -119,7 +123,7 @@ include hX
 
 variable [T2Space M]
 
-omit [CompleteSpace E] in
+omit [CompleteSpace E] [BoundarylessManifold I M] in
 /-- Under a time-dependent field vanishing outside `K` at all times, the time-dependent flow keeps
 every point in `K` together with its initial point. -/
 theorem timeDependentFlowOf_mem_insert {K : Set M} (hXK : ∀ u, ∀ y ∉ K, X u y = 0)
@@ -260,7 +264,7 @@ theorem timeDependentFlowDomain_eq_univ : timeDependentFlowDomain X = univ :=
 
 /-- If the suspension is complete, flowing from time `r` to time `s` and then from `s` to `t` is
 flowing from `r` to `t`. -/
-theorem timeDependentFlowOf_trans [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+theorem timeDependentFlowOf_trans [T2Space M] [IsManifold I 1 M]
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (r s t : ℝ) (x : M) :
@@ -273,7 +277,6 @@ theorem timeDependentFlowOf_trans [T2Space M] [IsManifold I 1 M] [BoundarylessMa
 time `θ`, `X' u = -X (θ - u)`, then flowing `X'` from time `s` to time `t` is flowing `X` from time
 `θ - s` to time `θ - t`. -/
 theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     {X' : ℝ → (x : M) → TangentSpace I x}
@@ -297,7 +300,6 @@ theorem timeDependentFlowOf_eq_timeDependentFlowOf_sub [T2Space M] [IsManifold I
 /-- If the suspension is complete, then on the times where the time-dependent field `X` is an
 autonomous field `v`, the curves of its time-dependent flow are integral curves of `v`. -/
 theorem isMIntegralCurveOn_timeDependentFlowOf [T2Space M] [IsManifold I 1 M]
-    [BoundarylessManifold I M]
     (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     {v : (x : M) → TangentSpace I x} {T : Set ℝ} (hT : ∀ u ∈ T, X u = v) :

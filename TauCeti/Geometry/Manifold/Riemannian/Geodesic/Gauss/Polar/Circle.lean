@@ -80,7 +80,7 @@ theorem geodesicCircle_def (r θ : ℝ) :
     geodesicCircle b r θ = riemannianExp I M p (r • b (circleMap 0 1 θ)) := by rfl
 
 /-- The geodesic circle of radius zero is constant at the centre. -/
-@[simp] theorem geodesicCircle_zero [I.Boundaryless] [T2Space M] (θ : ℝ) :
+@[simp] theorem geodesicCircle_zero (θ : ℝ) :
     geodesicCircle b 0 θ = p := by
   rw [geodesicCircle_def, zero_smul, riemannianExp_zero]
 

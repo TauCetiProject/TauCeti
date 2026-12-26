@@ -144,7 +144,7 @@ private theorem flowOf_hamiltonianVectorField_dotProduct_mem_connectedComponentI
       (hF.of_le (by simp)) hcomm hK
   have hFW : ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ (F ∘ Subtype.val : W → ι → ℝ) :=
     hF.comp contMDiff_subtypeVal
-  rw [hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hFW hcommW hcW v t
+  rw [hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hFW hcommW hcW v t
     ⟨y, hLW hy⟩]
   exact hσ.coe_hamiltonianFlowAction_mpullback_mem_connectedComponentIn hFW hcommW hcW _ hy _
 
@@ -184,7 +184,7 @@ theorem coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback {W : Open
       (((hσ.mpullback_subtype_val W).hamiltonianFlowAction hF' hcomm' hc' v).toMul
         ⟨y, hLW y.property⟩ : M) := by
   rw [coe_componentFlowAction,
-    hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hF' hcomm' hc' v 1
+    hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF' hcomm' hc' v 1
       ⟨y, hLW y.property⟩, one_smul]
 
 /-- **For complete vector fields, the flow action on a compact component is the restriction of
@@ -208,7 +208,7 @@ theorem coe_componentFlowAction_smul (v : ι → ℝ) (t : ℝ)
     hF.comp contMDiff_subtypeVal
   rw [hσ.coe_componentFlowAction_eq_coe_hamiltonianFlowAction_mpullback hF hcomm hK hLW hFW hcommW
     hcW]
-  exact (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hF hFW hcommW hcW
+  exact (hσ.flowOf_hamiltonianVectorField_dotProduct_eq_coe_mpullback_subtype_val hFW hcommW hcW
     v t ⟨y, hLW y.property⟩).symm
 
 /-- **The action on a compact component restricts to the flows on the coordinate axes.** The

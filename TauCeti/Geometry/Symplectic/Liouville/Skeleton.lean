@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Liouville.Completion
 import TauCeti.Geometry.Manifold.Flow.LeastPeriod
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
+import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 
 /-!
@@ -48,12 +49,12 @@ the other.
 
 * `TauCeti.notMem_liouvilleSkeleton_of_tendsto_atTop`: a point along whose forward trajectory a
   continuous function tends to `+∞` lies off the skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_eq_zero`: the zeros of a `C¹` vector field lie in its
-  skeleton.
+* `ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero`: a zero lies in the skeleton if the field is `C¹`
+  there.
 * `TauCeti.mem_liouvilleSkeleton_of_flowOf_eq`: the periodic points of a `C¹` vector field lie in
   its skeleton.
-* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point whose forward trajectory converges lies in
-  the skeleton of a complete `C¹` vector field.
+* `TauCeti.mem_liouvilleSkeleton_of_tendsto`: a point lies in the skeleton of a `C¹` vector
+  field if its trajectory exists for all forward time and converges.
 * `TauCeti.mem_flowDomain_of_mem_liouvilleSkeleton`: the forward trajectory of a point of the
   skeleton of a `C¹` vector field, complete or not, is defined for all `t ≥ 0`.
 * `TauCeti.isInvariant_liouvilleSkeleton`, `TauCeti.flowOf_mem_liouvilleSkeleton_iff`,
@@ -130,14 +131,13 @@ theorem notMem_liouvilleSkeleton_of_tendsto_atTop {g : M → ℝ} (hg : Continuo
 
 section Flow
 
-variable [T2Space M] [IsManifold I 1 M] [BoundarylessManifold I M]
+variable [T2Space M] [IsManifold I 1 M]
 
-/-- **The zeros of a vector field lie in its skeleton**: the trajectory through a zero of a `C¹`
-field is constant. -/
-theorem mem_liouvilleSkeleton_of_eq_zero (hZ : ContMDiff I I.tangent 1 (T% Z)) (hx : Z x = 0) :
-    x ∈ liouvilleSkeleton Z :=
-  ⟨{x}, isCompact_singleton, fun t _ ↦
-    flowOf_eq_of_isMIntegralCurve hZ (isMIntegralCurve_const (I := I) hx) t⟩
+omit [T2Space M] in
+/-- A zero of a vector field lies in its skeleton if the field is `C¹` there. -/
+theorem _root_.ContMDiffAt.mem_liouvilleSkeleton_of_eq_zero
+    (hZ : ContMDiffAt I I.tangent 1 (T% Z) x) (hx : Z x = 0) : x ∈ liouvilleSkeleton Z :=
+  ⟨{x}, isCompact_singleton, fun t _ ↦ hZ.flowOf_eq_self_of_eq_zero hx t⟩
 
 /-- **The periodic points of a vector field lie in its skeleton**: the trajectory of a point which
 returns to itself at a nonzero time is compact. -/
@@ -147,18 +147,20 @@ theorem mem_liouvilleSkeleton_of_flowOf_eq (hZ : ContMDiff I I.tangent 1 (T% Z))
   ⟨range fun s ↦ flowOf Z s x, (periodic_flowOf_of_flowOf_eq hZ ht hx).compact_of_continuous ht₀
     (continuous_flowOf_of_flowOf_eq hZ ht hx ht₀), fun s _ ↦ mem_range_self s⟩
 
-/-- **A point whose forward trajectory converges lies in the skeleton** of a complete `C¹` vector
-field: the trajectory on `[0, ∞)`, together with its limit, is compact. -/
+/-- **A point whose forward trajectory exists and converges lies in the skeleton.** For a `C¹`
+field the trajectory on `[0, ∞)`, together with its limit, is compact. -/
 theorem mem_liouvilleSkeleton_of_tendsto (hZ : ContMDiff I I.tangent 1 (T% Z))
-    (hc : IsCompleteVectorField Z) {p : M} (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) :
-    x ∈ liouvilleSkeleton Z := by
-  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x), Tendsto.isCompact_insert_range_of_cocompact
-    ?_ ((hc.isMIntegralCurve_flowOf hZ x).continuous.comp NNReal.continuous_coe),
-    fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
+    (hdom : ∀ t ≥ 0, (t, x) ∈ flowDomain Z) {p : M}
+    (hx : Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p)) : x ∈ liouvilleSkeleton Z := by
+  have hcont : Continuous fun t : ℝ≥0 ↦ flowOf Z t x :=
+    (isMIntegralCurveOn_flowOf hZ x).continuousOn.comp_continuous NNReal.continuous_coe
+      fun t ↦ hdom t t.coe_nonneg
+  refine ⟨insert p (range fun t : ℝ≥0 ↦ flowOf Z t x),
+    Tendsto.isCompact_insert_range_of_cocompact ?_ hcont, fun t ht ↦ .inr ⟨⟨t, ht⟩, rfl⟩⟩
   rw [cocompact_eq_atTop]
   exact hx.comp (NNReal.tendsto_coe_atTop.2 tendsto_id)
 
-variable [CompleteSpace E]
+variable [CompleteSpace E] [BoundarylessManifold I M]
 
 /-- **The forward trajectory of a point of the skeleton is defined for all `t ≥ 0`.** A trajectory
 of a `C¹` field that stays in a compact set cannot end at a finite time. No completeness of the

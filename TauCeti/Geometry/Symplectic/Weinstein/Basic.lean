@@ -253,7 +253,7 @@ theorem mem_liouvilleSkeleton_iff (h : IsWeinstein σ α Z φ) :
     x ∈ liouvilleSkeleton Z ↔
       ∃ p, Z p = 0 ∧ Tendsto (fun t ↦ flowOf Z t x) atTop (𝓝 p) := by
   refine ⟨fun hx ↦ ?_, fun ⟨_, _, hlim⟩ ↦ mem_liouvilleSkeleton_of_tendsto
-    (h.contMDiff.of_le (by simp)) h.isCompleteVectorField hlim⟩
+    (h.contMDiff.of_le (by simp)) (fun t _ ↦ h.isCompleteVectorField.mem_flowDomain t x) hlim⟩
   obtain ⟨K, hK, hxK⟩ := mem_liouvilleSkeleton.1 hx
   obtain ⟨p, -, hp⟩ := h.exists_tendsto_flowOf_atTop hK ((eventually_ge_atTop 0).mono hxK)
   exact ⟨p, hp⟩
