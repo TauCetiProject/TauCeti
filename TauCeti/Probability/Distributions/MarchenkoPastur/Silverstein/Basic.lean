@@ -10,8 +10,9 @@ import TauCeti.Analysis.Analytic.Inverse
 import TauCeti.Analysis.Complex.OneAddOfRealMul.Basic
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.UpperHalfPlane.IterateContraction
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Basic.Complex.OfRealSub
-import TauCeti.MeasureTheory.Integral.OneAddOfRealMul
+import TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic
 
 /-!
 # Silverstein's equation
@@ -34,7 +35,7 @@ Write `f(t) = t / (1 + t m)`. Taking imaginary parts gives
 `Im z > 0`. For such `z`, two solutions `m₁ ≠ m₂` would satisfy `1 = y m₁ m₂ ∫ f₁ f₂ dν`. By the
 Cauchy–Schwarz inequality the right side has modulus at most
 `(y |m₁|² ∫ |f₁|² dν)^(1/2) (y |m₂|² ∫ |f₂|² dν)^(1/2) < 1`. The kernel estimates behind these
-steps are in `TauCeti.MeasureTheory.Integral.OneAddOfRealMul`.
+steps are in `TauCeti.MeasureTheory.Integral.OneAddOfRealMul.Basic`.
 
 For existence, let `Φ(m) = -(z - y ∫ f dν)⁻¹`. Then `Im Φ(m) = |Φ(m)|² (Im z + y Im m ∫ |f|² dν)`,
 so `Φ` maps the upper half-plane into the region `Im z |m|² ≤ Im m`. The same Cauchy–Schwarz
@@ -65,6 +66,10 @@ solutions are the solution.
 * `TauCeti.Probability.IsSilversteinSolution.unique`: there is at most one solution.
 * `TauCeti.Probability.existsUnique_isSilversteinSolution`: if `∫ t² dν < ∞`, there is exactly
   one solution.
+* `TauCeti.Probability.isSilversteinSolution_iff_mul_integral_inv_one_add`: for `Im m ≥ 0` the
+  equation is equivalent to `y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`.
+* `TauCeti.Probability.IsSilversteinSolution.im_mul_nonneg`: if `ν` lives on `[0, ∞)`, every
+  solution satisfies `0 ≤ Im (z m)`.
 * `TauCeti.Probability.IsSilversteinSolution.exists_analyticAt`,
   `TauCeti.Probability.exists_analyticOnNhd_isSilversteinSolution`: the solution depends
   analytically on `z`, so if `∫ t² dν < ∞` it is an analytic function on the upper half-plane.
@@ -238,6 +243,57 @@ theorem exists_analyticAt (h : IsSilversteinSolution ν y z m) (hz : 0 < z.im) :
   linear_combination hw
 
 end IsSilversteinSolution
+
+/-! ### An equivalent form of the equation -/
+
+/-- For `Im z > 0` and `0 ≤ Im m`, Silverstein's equation is equivalent to
+`y ∫ (1 + t m)⁻¹ dν(t) = y - 1 - z m`. In particular, for `Im z > 0` the latter equation has no real
+solutions `m`. -/
+theorem isSilversteinSolution_iff_mul_integral_inv_one_add [IsProbabilityMeasure ν]
+    (hz : 0 < z.im) (hm : 0 ≤ m.im) :
+    IsSilversteinSolution ν y z m ↔ (y : ℂ) * ∫ t, (1 + (t : ℂ) * m)⁻¹ ∂ν = y - 1 - z * m := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · rw [integral_inv_one_add_ofReal_mul h.im_pos.ne', probReal_univ, ofReal_one]
+    linear_combination m * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
+  · have hm' : 0 < m.im := by
+      refine hm.lt_of_ne' fun hm0 ↦ ?_
+      -- For real `m` the left side is real, so `Im (z m) = 0`, hence `m = 0` and `y = y - 1`.
+      obtain ⟨r, rfl⟩ : ∃ r : ℝ, (r : ℂ) = m := ⟨m.re, Complex.ext rfl (by simp [hm0])⟩
+      have hreal : ∫ t, (1 + (t : ℂ) * r)⁻¹ ∂ν = ((∫ t, (1 + t * r)⁻¹ ∂ν : ℝ) : ℂ) := by
+        rw [← integral_complex_ofReal]
+        simp
+      rw [hreal] at h
+      have him := congrArg Complex.im h
+      have hr : r = 0 := by simpa [hz.ne'] using him
+      simp [hr, eq_sub_iff_add_eq] at h
+    refine ⟨hm', ?_⟩
+    have hm0 : m ≠ 0 := Complex.ne_zero_of_im_pos hm'
+    rw [integral_inv_one_add_ofReal_mul hm'.ne', probReal_univ, ofReal_one] at h
+    apply mul_left_cancel₀ hm0
+    linear_combination h + mul_inv_cancel₀ hm0
+
+/-- If `ν` lives on `[0, ∞)`, then every solution `m` of Silverstein's equation at `z` satisfies
+`0 ≤ Im (z m)`. -/
+theorem IsSilversteinSolution.im_mul_nonneg [IsFiniteMeasure ν]
+    (h : IsSilversteinSolution ν y z m) (hν : ∀ᵐ t ∂ν, 0 ≤ t) : 0 ≤ (z * m).im := by
+  have hint := integrable_ofReal_div_one_add_ofReal_mul (ν := ν) h.im_pos.ne'
+  have hzm : z * m = -1 + y * ∫ t, m * ((t : ℂ) / (1 + t * m)) ∂ν := by
+    rw [integral_const_mul]
+    linear_combination m * h.eq_neg_inv_add_mul_integral - mul_inv_cancel₀ h.ne_zero
+  have him := integral_im (hint.const_mul m)
+  simp only [RCLike.im_eq_complex_im] at him
+  rw [hzm, add_im, neg_im, one_im, neg_zero, zero_add, im_ofReal_mul, ← him]
+  refine mul_nonneg y.coe_nonneg (integral_nonneg_of_ae ?_)
+  filter_upwards [hν] with t ht
+  -- `m t / (1 + t m) = 1 - (1 + t m)⁻¹` has imaginary part `t Im m / |1 + t m|²`.
+  have hne := slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane h.im_pos.ne' t)
+  have he : m * ((t : ℂ) / (1 + t * m)) = 1 - (1 + (t : ℂ) * m)⁻¹ := by
+    rw [mul_div_assoc', div_eq_iff hne, sub_mul, inv_mul_cancel₀ hne]
+    ring
+  rw [he]
+  simp only [Pi.zero_apply, sub_im, one_im, inv_im, zero_sub, add_im, im_ofReal_mul, zero_add,
+    neg_div, neg_neg]
+  exact div_nonneg (mul_nonneg ht h.im_pos.le) (normSq_nonneg _)
 
 /-! ### Existence by iteration -/
 
@@ -529,7 +585,7 @@ theorem isSilversteinSolution_marchenkoPasturCompanion (hz : 0 < z.im) :
   isSilversteinSolution_dirac_one_iff.2
     ⟨im_marchenkoPasturCompanion_pos hz,
       marchenkoPasturCompanion_quadratic_eq_zero_of_notMem_image_support
-        (Complex.notMem_image_ofReal_of_im_ne_zero hz.ne') fun h ↦ by simp [h] at hz⟩
+        (Complex.notMem_image_ofReal_of_im_ne_zero hz.ne') (Complex.ne_zero_of_im_pos hz)⟩
 
 /-- For `ν = δ₁` and `z` in the upper half-plane, the unique solution of Silverstein's equation is
 the companion transform `y m_{MP_y}(z) - (1 - y) z⁻¹` of the Marchenko–Pastur law. -/
