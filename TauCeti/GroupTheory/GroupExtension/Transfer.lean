@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Abelianization.Defs
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Transfer
 public import TauCeti.GroupTheory.GroupExtension.FactorSetOfSection
 import TauCeti.GroupTheory.Transfer.Basic
 
@@ -30,10 +31,10 @@ group of `L`, and this homomorphism compares the abelianization with the idele c
 
 ## Main results
 
-* `GroupExtension.transfer_eq_prod`: the transfer computed with a section.
+* `GroupExtension.Section.transfer_eq_prod`: the transfer computed with a section.
 * `GroupExtension.transfer_inl`: on the kernel the transfer is the norm.
-* `GroupExtension.transfer_section`: on a section the transfer is a product of values of the factor
-  set.
+* `GroupExtension.Section.transfer_section`: on a section the transfer is a product of values of
+  the factor set.
 * `GroupExtension.smul_transfer`: the values of the transfer are fixed by `G`.
 
 ## References
@@ -50,57 +51,42 @@ namespace GroupExtension
 
 variable {M E G : Type*} [CommGroup M] [Group E] [Group G] (S : GroupExtension M E G)
 
-/-- The kernel of an extension of a finite group has finite index. -/
-theorem finiteIndex_range_inl [Finite G] : S.inl.range.FiniteIndex :=
-  ⟨by rw [S.index_range_inl]; exact Nat.card_pos.ne'⟩
-
 /-- The **transfer** `E →* M` of an extension of a finite group `G` by an abelian group `M`. -/
 noncomputable def transfer [Finite G] : E →* M :=
   haveI := S.finiteIndex_range_inl
   MonoidHom.transfer (MonoidHom.ofInjective S.inl_injective).symm.toMonoidHom
 
-variable {S}
+/-- The transfer of an extension is `MonoidHom.transfer` for the image of the kernel. -/
+theorem transfer_def [Finite G] :
+    haveI := S.finiteIndex_range_inl
+    S.transfer = MonoidHom.transfer (MonoidHom.ofInjective S.inl_injective).symm.toMonoidHom :=
+  (rfl)
 
-/-- The inverses of the values of a section represent the cosets of the kernel. -/
-private theorem Section.bijective_mk_inv (σ : S.Section) :
-    Function.Bijective fun g ↦ (((σ g)⁻¹ : E) : E ⧸ S.inl.range) := by
-  refine ⟨fun a b h ↦ ?_, fun q ↦ ?_⟩
-  · have h := QuotientGroup.eq.1 h
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker] at h
-    simpa [mul_inv_eq_one] using h
-  · obtain ⟨e, rfl⟩ := QuotientGroup.mk_surjective q
-    refine ⟨(S.rightHom e)⁻¹, QuotientGroup.eq.2 ?_⟩
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker]
-    simp
+variable {S}
 
 /-- **The transfer computed with a section** `σ`. If `σ g * e = m g * σ (g * ē)` for all `g`, where
 `ē` is the image of `e` in `G`, then the transfer of `e` is the product of the elements `m g`. -/
-theorem transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G → M}
+theorem Section.transfer_eq_prod [Fintype G] (σ : S.Section) {e : E} {m : G → M}
     (hm : ∀ g, σ g * e = S.inl (m g) * σ (g * S.rightHom e)) : S.transfer e = ∏ g, m g := by
-  have hm' (g : G) : σ (g * (S.rightHom e)⁻¹) * (e * (σ g)⁻¹) =
-      S.inl (m (g * (S.rightHom e)⁻¹)) := by
-    rw [← mul_assoc, hm, inv_mul_cancel_right, mul_inv_cancel_right]
-  have h := MonoidHom.transfer_eq_prod_of_bijective
-    (MonoidHom.ofInjective S.inl_injective).symm.toMonoidHom (fun g ↦ (σ g)⁻¹) σ.bijective_mk_inv e
-    (fun g ↦ g * (S.rightHom e)⁻¹) fun g ↦ QuotientGroup.eq.2 (by
-      rw [inv_inv, hm']
-      exact ⟨_, rfl⟩)
-  refine h.trans (Fintype.prod_equiv (Equiv.mulRight (S.rightHom e)⁻¹) _ _ fun g ↦ ?_)
-  exact (MulEquiv.symm_apply_eq _).2 (Subtype.ext (by
-    simpa [MonoidHom.ofInjective_apply] using hm' g))
+  rw [S.transfer_def, MonoidHom.transfer_eq_prod_mul_of_bijective _ σ σ.bijective_mk e
+    (· * S.rightHom e) fun g ↦ by
+      rw [eq_comm, QuotientGroup.eq_iff_div_mem, div_eq_mul_inv, hm, mul_inv_cancel_right]
+      exact ⟨_, rfl⟩]
+  refine Fintype.prod_congr _ _ fun g ↦ (MulEquiv.symm_apply_eq _).2 (Subtype.ext ?_)
+  simp [MonoidHom.ofInjective_apply, hm g]
 
 /-- **On a section the transfer is the product of Nakayama** of the factor set `α`: the transfer of
 `σ g` is the product of the values `α (h, g)`. -/
-theorem transfer_section [Fintype G] (σ : S.Section) (g : G) :
+theorem Section.transfer_section [Fintype G] (σ : S.Section) (g : G) :
     S.transfer (σ g) = ∏ h, factorSetFun σ (h, g) :=
-  transfer_eq_prod σ fun h ↦ by rw [section_mul, σ.rightHom_section]
+  σ.transfer_eq_prod fun h ↦ by rw [section_mul, σ.rightHom_section]
 
 variable [MulDistribMulAction G M]
 
 /-- **On the kernel the transfer is the norm.** -/
 theorem transfer_inl [Fintype G] (hS : S.InducesAction) (m : M) :
     S.transfer (S.inl m) = ∏ g : G, g • m :=
-  transfer_eq_prod S.surjInvRightHom fun g ↦ by
+  S.surjInvRightHom.transfer_eq_prod fun g ↦ by
     rw [S.surjInvRightHom.inl_smul hS, S.rightHom_inl, mul_one, inv_mul_cancel_right]
 
 /-- The values of the transfer are fixed by `G`. -/
@@ -117,9 +103,8 @@ theorem smul_transfer [Finite G] (hS : S.InducesAction) (g : G) (e : E) :
 theorem exists_transfer_eq_prod_smul_mul [Fintype G] (hS : S.InducesAction) {e e' : E}
     (h : S.rightHom e = S.rightHom e') :
     ∃ m : M, S.transfer e = (∏ g : G, g • m) * S.transfer e' := by
-  obtain ⟨m, hm⟩ : e * e'⁻¹ ∈ S.inl.range := by
-    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
-  exact ⟨m, by rw [← transfer_inl hS, hm, ← map_mul, inv_mul_cancel_right]⟩
+  obtain ⟨m, rfl⟩ := exists_eq_inl_mul_of_rightHom_eq h
+  exact ⟨m, by rw [map_mul, transfer_inl hS]⟩
 
 /-- The transfer as a homomorphism from the abelianization of `E` to the fixed points `Mᴳ`. -/
 noncomputable def abelianizationTransfer [Finite G] (hS : S.InducesAction) :
@@ -130,7 +115,6 @@ noncomputable def abelianizationTransfer [Finite G] (hS : S.InducesAction) :
 theorem coe_abelianizationTransfer_of [Finite G] (hS : S.InducesAction) (e : E) :
     (abelianizationTransfer hS (Group.Abelianization.of e) : M) = S.transfer e := by
   rw [abelianizationTransfer, Group.Abelianization.lift_apply_of]
-  -- The value of a corestricted homomorphism is the old value, by the definition of `codRestrict`.
-  rfl
+  exact congrArg Subtype.val (MonoidHom.codRestrict_apply S.transfer (FixedPoints.subgroup G M) _ e)
 
 end GroupExtension

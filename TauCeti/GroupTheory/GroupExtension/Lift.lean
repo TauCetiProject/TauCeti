@@ -34,11 +34,8 @@ variable {K E Q H : Type*} [Group K] [Group E] [Group Q] [Monoid H]
 
 /-- Every element factors as a kernel element followed by its section representative. -/
 theorem exists_eq_inl_mul_section (e : E) :
-    ∃ d : K, e = S.inl d * s (S.rightHom e) := by
-  have he : e * (s (S.rightHom e))⁻¹ ∈ S.inl.range := by
-    simp [S.range_inl_eq_ker_rightHom]
-  obtain ⟨d, hd⟩ := he
-  exact ⟨d, by rw [hd, inv_mul_cancel_right]⟩
+    ∃ d : K, e = S.inl d * s (S.rightHom e) :=
+  exists_eq_inl_mul_of_rightHom_eq (s.rightHom_section _).symm
 
 /-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
 section `s` at `q` to the value of any section `s'` of the target at `β q`, up to a kernel

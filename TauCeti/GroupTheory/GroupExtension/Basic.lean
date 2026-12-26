@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.Index
 
+import Mathlib.GroupTheory.GroupExtension.Basic
 import Mathlib.Tactic.Group
 
 /-!
@@ -20,7 +21,12 @@ This file provides operations on an existing group extension.
 * `GroupExtension.card_fiber_rightHom`: every fiber of the projection has the cardinality of the
   kernel term.
 * `GroupExtension.index_range_inl`: the image of the kernel term has index the cardinality of the
-  quotient term.
+  quotient term, and `GroupExtension.finiteIndex_range_inl`: it has finite index if the quotient
+  term is finite.
+* `GroupExtension.exists_eq_inl_mul_of_rightHom_eq`: elements with the same image in the quotient
+  term differ by an element of the kernel term.
+* `GroupExtension.Section.bijective_mk`: the values of a section represent the cosets of the image
+  of the kernel term.
 * `GroupExtension.relabelKer`: relabels the kernel term of a group extension.
 * `GroupExtension.relabelQuotient`: relabels the quotient term of a group extension.
 * `GroupExtension.relabel`: relabels both the kernel and quotient terms of a group extension.
@@ -83,6 +89,33 @@ term. -/
 theorem index_range_inl (S : GroupExtension N E G) : S.inl.range.index = Nat.card G := by
   rw [S.range_inl_eq_ker_rightHom, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.rightHom_surjective, Subgroup.card_top]
+
+/-- If the quotient term of a group extension is finite, the image of the kernel term has finite
+index. -/
+@[to_additive
+  /-- If the quotient term of an additive group extension is finite, the image of the kernel term
+  has finite index. -/]
+theorem finiteIndex_range_inl (S : GroupExtension N E G) [Finite G] : S.inl.range.FiniteIndex :=
+  ⟨by rw [S.index_range_inl]; exact Nat.card_pos.ne'⟩
+
+/-- Two elements of a group extension with the same image in the quotient term differ by an element
+of the kernel term on the left. -/
+@[to_additive
+  /-- Two elements of an additive group extension with the same image in the quotient term differ
+  by an element of the kernel term on the left. -/]
+theorem exists_eq_inl_mul_of_rightHom_eq {S : GroupExtension N E G} {e e' : E}
+    (h : S.rightHom e = S.rightHom e') : ∃ n, e = S.inl n * e' := by
+  obtain ⟨n, hn⟩ : e * e'⁻¹ ∈ S.inl.range := by
+    rw [S.range_inl_eq_ker_rightHom, MonoidHom.mem_ker, map_mul, map_inv, h, mul_inv_cancel]
+  exact ⟨n, by rw [hn, inv_mul_cancel_right]⟩
+
+/-- The values of a section represent the cosets of the image of the kernel term. -/
+theorem Section.bijective_mk {S : GroupExtension N E G} (σ : S.Section) :
+    Function.Bijective fun g ↦ ((σ g : E) : E ⧸ S.inl.range) := by
+  refine (Function.Bijective.of_comp_iff' S.quotientRangeInlEquivRight.bijective _).1 ?_
+  convert Function.bijective_id
+  ext g
+  simp [quotientRangeInlEquivRight]
 
 /-- Relabel the kernel term of a group extension along a multiplicative equivalence. -/
 @[to_additive /-- Relabel the kernel term of an additive group extension along an additive
