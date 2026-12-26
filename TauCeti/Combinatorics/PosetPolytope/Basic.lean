@@ -82,7 +82,7 @@ theorem comp_mem_chainPolytope_iff {Q : Type*} [LE P] [LE Q] (σ : P ≃ Q)
       simpa only [Relation.SymmGen] using hσ x y
     rw [Equiv.finsetCongr_apply, Finset.coe_map, Equiv.coe_toEmbedding, IsChain, IsChain,
       σ.injective.injOn.pairwise_image]
-    simp only [Function.onFun, hσ']
+    simp only [Set.Pairwise, Function.onFun_apply, hσ']
   · simp
 
 end TauCeti
