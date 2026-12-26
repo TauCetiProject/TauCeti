@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Character
 public import TauCeti.RingTheory.Norm.Character
 import TauCeti.NumberTheory.LocalField.InertiaDegree
 import TauCeti.NumberTheory.LocalField.Norm.Open
+import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Basic
 
 /-!
 # The norm character over a nonarchimedean local field
@@ -23,7 +24,7 @@ alone, without local class field theory.
 * **Continuity.** The norm group of a finite separable extension of `K` is open
   (`TauCeti.isOpen_normGroup`), so `η_{L/K}` is continuous
   (`TauCeti.continuous_normCharacter_of_isSeparable`), and so is the character `g ↦ η_{L/K}(det g)`
-  of `GL_n(K)` (`TauCeti.continuous_normCharacter_comp_det_of_isSeparable`). Read in `ℂˣ` through
+  of `GL_n(K)` (`TauCeti.continuous_normCharacter_comp_det`). Read in `ℂˣ` through
   `{±1} = ℤˣ ⊆ ℂˣ`, `η_{L/K}` is the continuous character `TauCeti.complexNormCharacter K L`,
   with the same kernel (`TauCeti.ker_complexNormCharacter`).
 * **Unramified case.** If `L/K` is an unramified quadratic extension, the norms are the elements of
@@ -69,37 +70,33 @@ section Separable
 
 variable (K) (L : Type*) [Field L] [Algebra K L] [FiniteDimensional K L] [Algebra.IsSeparable K L]
 
-/-- **The norm character of `GL_n` of a finite separable extension is continuous**: for such an
-extension `L/K`, the character `g ↦ η_{L/K}(det g)` of `GL_n(K)` is continuous, because `η_{L/K}`
-is (`continuous_normCharacter_of_isSeparable`). -/
-theorem continuous_normCharacter_comp_det_of_isSeparable (n : Type*) [Fintype n] [DecidableEq n] :
-    Continuous ((normCharacter K L).comp (Matrix.GeneralLinearGroup.det : GL n K →* Kˣ)) :=
-  continuous_normCharacter_comp_det (continuous_normCharacter_of_isSeparable K L) n
-
 /-- **The norm character read in `ℂˣ`**: the norm character `η_{L/K}` of a finite separable
 extension, followed by the inclusion `{±1} = ℤˣ → ℂˣ`, as a continuous character of `Kˣ`. It is
-continuous because `η_{L/K}` is (`continuous_normCharacter_of_isSeparable`) and `ℤˣ` is
-discrete. This is the form in which `η_{L/K}` is a quasi-character of `Kˣ`, with a conductor
-exponent in the sense of characters. -/
-def complexNormCharacter : Kˣ →ₜ* ℂˣ where
-  toMonoidHom := (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L)
-  continuous_toFun :=
-    (continuous_of_discreteTopology (f := Units.map (Int.castRingHom ℂ).toMonoidHom)).comp
-      (continuous_normCharacter_of_isSeparable K L)
+continuous because `η_{L/K}` is (`continuous_normCharacter_of_isSeparable`), as the image of
+`η_{L/K}` under the coefficient map `ℤ → ℂ` (`ContinuousRep.unitsMapCharacter`). This is the form
+in which `η_{L/K}` is a quasi-character of `Kˣ`, with a conductor exponent in the sense of
+characters. -/
+def complexNormCharacter : Kˣ →ₜ* ℂˣ :=
+  ContinuousRep.unitsMapCharacter ℂ ⟨normCharacter K L, continuous_normCharacter_of_isSeparable K L⟩
 
 variable {K L} in
 /-- The norm character read in `ℂˣ` takes the value `η_{L/K}(a) = ±1`. -/
 @[simp]
 theorem coe_complexNormCharacter_apply (a : Kˣ) :
-    (complexNormCharacter K L a : ℂ) = ((normCharacter K L a : ℤ) : ℂ) :=
-  Units.coe_map _ _
+    (complexNormCharacter K L a : ℂ) = ((normCharacter K L a : ℤ) : ℂ) := by
+  rw [complexNormCharacter, ContinuousRep.coe_unitsMapCharacter_apply, algebraMap_int_eq,
+    eq_intCast]
+  rfl
 
 /-- **The norm character read in `ℂˣ` has the kernel of the norm character**, since the inclusion
 `ℤˣ → ℂˣ` is injective. -/
 @[simp]
 theorem ker_complexNormCharacter :
-    (complexNormCharacter K L : Kˣ →* ℂˣ).ker = (normCharacter K L).ker :=
-  MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)
+    (complexNormCharacter K L : Kˣ →* ℂˣ).ker = (normCharacter K L).ker := by
+  have h : (complexNormCharacter K L : Kˣ →* ℂˣ) =
+      (Units.map (Int.castRingHom ℂ).toMonoidHom).comp (normCharacter K L) :=
+    MonoidHom.ext fun a ↦ Units.ext (coe_complexNormCharacter_apply a)
+  rw [h, MonoidHom.ker_comp_of_injective _ _ (Units.map_injective Int.cast_injective)]
 
 end Separable
 
