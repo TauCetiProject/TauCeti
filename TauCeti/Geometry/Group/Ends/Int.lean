@@ -84,7 +84,7 @@ theorem numberOfEnds_ofSet_int_prod_int
     (h : AddSubgroup.closure ({(1, 0), (0, 1)} : Set (ℤ × ℤ)) = ⊤) :
     (ofSet h).numberOfEnds = 1 := by
   rw [numberOfEnds_ofSet, insert_eq, ← singleton_prod_singleton, ← singleton_prod_singleton]
-  exact AddGroup.card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one
+  exact TauCeti.card_end_addCayley_prod_eq_one Int.addSubgroupClosure_one
     Int.addSubgroupClosure_one
 
 end AddGroup.Generators

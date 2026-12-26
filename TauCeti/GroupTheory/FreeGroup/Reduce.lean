@@ -511,8 +511,8 @@ theorem mk_append_cons_cons_of_ne {X Y : List (α × Bool)} {x : α} {b c : Bool
   obtain rfl := Bool.eq_not_of_ne hbc.symm
   exact Red.Step.not.mk_eq
 
-/-- Multiplying an element by a letter on the right appends that letter to the reduced word or removes
-the inverse letter from its end. -/
+/-- Multiplying an element by a letter on the right appends that letter to the reduced word or
+removes the inverse letter from its end. -/
 theorem toWord_mul_mk_eq_append_or_eq_append [DecidableEq α] (a : α) (b : Bool) (x : FreeGroup α) :
     (x * mk [(a, b)]).toWord = x.toWord ++ [(a, b)] ∨
       x.toWord = (x * mk [(a, b)]).toWord ++ [(a, !b)] := by

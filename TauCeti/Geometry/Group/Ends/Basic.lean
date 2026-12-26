@@ -78,6 +78,13 @@ theorem numberOfEnds_eq_of_range_eq (Q : Generators G κ) (h : Set.range P.val =
     P.numberOfEnds = Q.numberOfEnds := by
   rw [numberOfEnds_eq_card_end, numberOfEnds_eq_card_end, h]
 
+/-- Reindexing a generating family along a surjection does not change the number of ends. -/
+@[to_additive (attr := simp) /-- Reindexing an additive generating family along a surjection does
+not change the number of ends. -/]
+theorem numberOfEnds_reindex {f : κ → ι} (hf : Function.Surjective f) :
+    (P.reindex hf).numberOfEnds = P.numberOfEnds :=
+  numberOfEnds_eq_of_range_eq _ _ (by rw [reindex_val, hf.range_comp])
+
 /-- In the Cayley graph of a finite generating family, every finite set of vertices leaves finitely
 many components. -/
 @[to_additive /-- In the Cayley graph of a finite additive generating family, every finite set of
@@ -145,6 +152,25 @@ class AddGroup.IsOneEnded (G : Type*) [AddGroup G] : Prop where
   exists_numberOfEnds_eq (G) : ∃ (S : Set G) (hS : AddSubgroup.closure S = ⊤),
     S.Finite ∧ (AddGroup.Generators.ofSet hS).numberOfEnds = 1
 
+namespace TauCeti
+
+variable {G H : Type*} [Group G] [Group H]
+
+/-- The union of the generating sets `S × {1}` and `{1} × T` of `G × H` gives exactly one end, if
+`S` and `T` generate the infinite groups `G` and `H`. The generating sets may be infinite. -/
+@[to_additive card_end_addCayley_prod_eq_one
+/-- The union of the generating sets `S × {0}` and `{0} × T` of `G × H` gives exactly one end, if
+`S` and `T` generate the infinite additive groups `G` and `H`. The generating sets may be
+infinite. -/]
+theorem card_end_mulCayley_prod_eq_one [Infinite G] [Infinite H] {S : Set G} {T : Set H}
+    (hS : Subgroup.closure S = ⊤) (hT : Subgroup.closure T = ⊤) :
+    ENat.card (mulCayley (S ×ˢ {1} ∪ {1} ×ˢ T)).end = 1 := by
+  rw [mulCayley_prod_eq_boxProd]
+  exact card_end_boxProd_eq_one ((connected_mulCayley_iff S).2 hS).preconnected
+    ((connected_mulCayley_iff T).2 hT).preconnected
+
+end TauCeti
+
 namespace Group
 
 variable {G H ι κ : Type*} [Group G] [Group H]
@@ -187,23 +213,10 @@ instance [h : IsOneEnded G] : IsMulFG G := by
 
 /-- One-ended groups are infinite. -/
 @[to_additive /-- One-ended additive groups are infinite. -/]
-theorem IsOneEnded.infinite (G : Type*) [Group G] [h : IsOneEnded G] : Infinite G := by
+instance IsOneEnded.infinite [h : IsOneEnded G] : Infinite G := by
   obtain ⟨S, hS, -, h⟩ := h.exists_numberOfEnds_eq
   rw [← not_finite_iff_infinite, ← (Generators.ofSet hS).numberOfEnds_eq_zero_iff, h]
   exact one_ne_zero
-
-/-- The union of the generating sets `S × {1}` and `{1} × T` of `G × H` gives exactly one end, if
-`S` and `T` generate the infinite groups `G` and `H`. The generating sets may be infinite. -/
-@[to_additive card_end_addCayley_prod_eq_one
-/-- The union of the generating sets `S × {0}` and `{0} × T` of `G × H` gives exactly one end, if
-`S` and `T` generate the infinite additive groups `G` and `H`. The generating sets may be
-infinite. -/]
-theorem card_end_mulCayley_prod_eq_one [Infinite G] [Infinite H] {S : Set G} {T : Set H}
-    (hS : Subgroup.closure S = ⊤) (hT : Subgroup.closure T = ⊤) :
-    ENat.card (mulCayley (S ×ˢ {1} ∪ {1} ×ˢ T)).end = 1 := by
-  rw [TauCeti.mulCayley_prod_eq_boxProd]
-  exact card_end_boxProd_eq_one ((TauCeti.connected_mulCayley_iff S).2 hS).preconnected
-    ((TauCeti.connected_mulCayley_iff T).2 hT).preconnected
 
 /-- **The product of two infinite finitely generated groups is one-ended.** -/
 @[to_additive AddGroup.IsOneEnded.prod
@@ -213,7 +226,7 @@ instance IsOneEnded.prod [Infinite G] [Infinite H] [hG : IsMulFG G] [hH : IsMulF
   obtain ⟨m, ⟨P⟩⟩ := fg_iff_nonempty_finite_generators.1 hG
   obtain ⟨n, ⟨Q⟩⟩ := fg_iff_nonempty_finite_generators.1 hH
   refine isOneEnded_iff_exists_card_end_eq_one.2 ⟨_, ?_, ?_,
-    card_end_mulCayley_prod_eq_one P.closure_eq_top Q.closure_eq_top⟩
+    TauCeti.card_end_mulCayley_prod_eq_one P.closure_eq_top Q.closure_eq_top⟩
   · exact ((Set.finite_range _).prod (Set.finite_singleton 1)).union
       ((Set.finite_singleton 1).prod (Set.finite_range _))
   · rw [← TauCeti.connected_mulCayley_iff, TauCeti.mulCayley_prod_eq_boxProd]

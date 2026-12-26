@@ -20,7 +20,8 @@ formed.
 ## Complements of boxes
 
 If `G` and `H` are connected and `K`, `L` are proper subsets of their vertex sets, then `G □ H`
-stays connected when the box `K × L` is removed (`SimpleGraph.Preconnected.boxProd_induce_compl_prod`).
+stays connected when the box `K × L` is removed
+(`SimpleGraph.Preconnected.boxProd_induce_compl_prod`).
 -/
 
 public section

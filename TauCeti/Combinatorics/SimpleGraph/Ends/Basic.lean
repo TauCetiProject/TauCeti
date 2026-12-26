@@ -82,9 +82,9 @@ theorem ComponentCompl.eq_of_eventually_mem {α : Type*} {l : Filter α} [l.NeBo
   obtain ⟨a, haC, haD⟩ := (hC.and hD).exists
   exact ComponentCompl.pairwise_disjoint.eq (Set.not_disjoint_iff.2 ⟨_, haC, haD⟩)
 
-/-- A connected graph in which every vertex has finitely many neighbours has finitely many components
-outside a finite set of vertices. This is Mathlib's `SimpleGraph.componentCompl_finite` for finite
-sets instead of finsets. -/
+/-- A connected graph in which every vertex has finitely many neighbours has finitely many
+components outside a finite set of vertices. This is Mathlib's `SimpleGraph.componentCompl_finite`
+for finite sets instead of finsets. -/
 theorem finite_componentCompl_of_finite (hG : G.Preconnected)
     (hfin : ∀ v, (G.neighborSet v).Finite) {K : Set V} (hK : K.Finite) :
     Finite (G.ComponentCompl K) := by
