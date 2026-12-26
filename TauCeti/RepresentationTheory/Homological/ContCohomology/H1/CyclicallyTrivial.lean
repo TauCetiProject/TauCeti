@@ -130,10 +130,7 @@ theorem H1Cyc_eq_bot_of_leftInverse
   refine (AddSubgroup.eq_bot_iff_forall _).2 fun x hx ↦ ?_
   have hx' : explicitCoeff1 G M i hi x = 0 :=
     (AddSubgroup.eq_bot_iff_forall _).1 hN _ (i.explicitCoeff1_mem_H1Cyc hi hx)
-  have hid : r.comp i = DistribMulActionHom.id G := DistribMulActionHom.ext h
-  have hcomp := DFunLike.congr_fun (explicitCoeff1_comp G M i r hi hr) x
-  rw [AddMonoidHom.comp_apply, hx', map_zero] at hcomp
-  simpa [hid, explicitCoeff1_id] using hcomp
+  exact (explicitCoeff1_rightInverse G N r i hr hi h x).symm.trans (by rw [hx', map_zero])
 
 variable (G M)
 
