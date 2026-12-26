@@ -110,6 +110,7 @@ noncomputable def toLieAlgebraBasis (hCM : CM.IsFiniteCartan) :
   h := serreH K CM
   e := serreE K CM
   f := serreF K CM
+  -- The Cartan subalgebra in the type is given as this span.
   cartan_eq_lieSpan := rfl
   span_ef := lieSpan_serreE_union_serreF_eq_top K CM
   linInd := hCM.linearIndependent_serreH K
@@ -119,6 +120,7 @@ noncomputable def toLieAlgebraBasis (hCM : CM.IsFiniteCartan) :
   sl2 i := (isSerreSystem_serre K CM).isSl2Triple (hCM.diag i)
     ((hCM.linearIndependent_serreH K).ne_zero i)
   lie_h_h := lie_serreH_serreH K CM
+  -- In the next two fields, `CMᵀ i j` is `CM j i` by definition of the transpose.
   lie_h_e i j := lie_serreH_serreE K CM j i
   lie_h_f i j := (lie_serreH_serreF K CM j i).trans (neg_smul _ _).symm
   lie_e_f_ne _ _ hij := lie_serreE_serreF_of_ne K CM hij

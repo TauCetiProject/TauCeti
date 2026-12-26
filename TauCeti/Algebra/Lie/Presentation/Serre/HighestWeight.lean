@@ -9,10 +9,13 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Matrix.Cartan.Basic
 public import TauCeti.Algebra.Lie.Presentation.Serre
+import TauCeti.Algebra.FreeAlgebra
+import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.HighestWeight.Basis
 import TauCeti.Algebra.Lie.HighestWeight.CompleteReducibility
 import TauCeti.Algebra.Lie.HighestWeight.Irreducible
 import TauCeti.Algebra.Lie.Presentation.Serre.FiniteType
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 
 /-!
 # Highest-weight vectors of Serre systems of operators
@@ -59,8 +62,7 @@ algebra acts by the operator `Eᵢ`. -/
 private theorem lie_serreE (hS : IsSerreSystem K C H E F) (i : ι) (x : V) :
     letI := LieRingModule.compLieHom V (serreLift hS)
     ⁅serreE K C i, x⁆ = E i x := by
-  rw [LieRingModule.compLieHom_apply, serreLift_serreE]
-  rfl
+  rw [LieRingModule.compLieHom_apply, serreLift_serreE, Module.End.lie_apply]
 
 omit [Fintype ι] [CharZero K] in
 /-- On the module over the Serre algebra defined by a Serre system, the generator `Fᵢ` of the Serre
@@ -68,8 +70,7 @@ algebra acts by the operator `Fᵢ`. -/
 private theorem lie_serreF (hS : IsSerreSystem K C H E F) (i : ι) (x : V) :
     letI := LieRingModule.compLieHom V (serreLift hS)
     ⁅serreF K C i, x⁆ = F i x := by
-  rw [LieRingModule.compLieHom_apply, serreLift_serreF]
-  rfl
+  rw [LieRingModule.compLieHom_apply, serreLift_serreF, Module.End.lie_apply]
 
 /-- A nonzero vector killed by the `Eᵢ` and with `Hᵢ m = cᵢ m` is a highest-weight vector of the
 module over the Serre algebra, for the basis of the Serre algebra given by its generators. -/
@@ -86,40 +87,40 @@ private theorem isHighestWeightVector_of_serreLift (hS : IsSerreSystem K C H E F
   have _ := LieModule.compLieHom V (serreLift hS)
   have _ := hC.isKilling_toLieAlgebra K
   have _ := hC.finite_toLieAlgebra K
-  refine (hC.toLieAlgebraBasis K).isHighestWeightVector_constr_iff.2
+  refine (hC.toLieAlgebraBasis K).isHighestWeightVector_iff_forall_h_e.2
     ⟨hm, fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [Matrix.IsFiniteCartan.toLieAlgebraBasis_h, LieRingModule.compLieHom_apply,
-      serreLift_serreH]
-    exact hHm i
-  · rw [Matrix.IsFiniteCartan.toLieAlgebraBasis_e, lie_serreE]
-    exact hEm i
+  · rw [← LieAlgebra.Basis.cartanBasis_apply, Module.Basis.constr_basis,
+      Matrix.IsFiniteCartan.toLieAlgebraBasis_h, LieRingModule.compLieHom_apply, serreLift_serreH,
+      Module.End.lie_apply, hHm]
+  · rw [Matrix.IsFiniteCartan.toLieAlgebraBasis_e, lie_serreE, hEm]
 
 omit [Fintype ι] [CharZero K] in
-/-- A homomorphism between submodules commutes with every polynomial in the operators `Fᵢ`. -/
-private theorem exists_coe_eq_lift_apply (hS : IsSerreSystem K C H E F)
-    (hS' : IsSerreSystem K C H' E' F') (p : FreeAlgebra K ι) :
+/-- A polynomial in the operators `Fᵢ` kills an element of a submodule over the Serre algebra if and
+only if the same polynomial in the generators `Fᵢ`, as an element of the enveloping algebra, acts by
+zero on it in the submodule. -/
+private theorem lift_apply_eq_zero_iff_representation (hS : IsSerreSystem K C H E F)
+    (p : FreeAlgebra K ι) :
     letI := LieRingModule.compLieHom V (serreLift hS)
-    letI := LieRingModule.compLieHom V' (serreLift hS')
-    ∀ {N : LieSubmodule K (Matrix.ToLieAlgebra K C) V}
-      {N' : LieSubmodule K (Matrix.ToLieAlgebra K C) V'}
-      (e : N →ₗ⁅K, Matrix.ToLieAlgebra K C⁆ N') (z : N),
-      ∃ y : N, (y : V) = FreeAlgebra.lift K F p z ∧
-        (e y : V') = FreeAlgebra.lift K F' p (e z) := by
-  intro N N' e z
-  induction p using FreeAlgebra.induction generalizing z with
-  | grade0 r => exact ⟨r • z, by simp [Module.algebraMap_end_apply]⟩
-  | grade1 i =>
-    refine ⟨⁅serreF K C i, z⁆, by simp [lie_serreF hS], ?_⟩
-    rw [FreeAlgebra.lift_ι_apply, ← lie_serreF hS']
-    exact congrArg Subtype.val (e.map_lie (serreF K C i) z)
-  | mul p q hp hq =>
-    obtain ⟨y, hy, hy'⟩ := hq z
-    obtain ⟨x, hx, hx'⟩ := hp y
-    exact ⟨x, by simp [hx, hy], by simp [hx', hy']⟩
-  | add p q hp hq =>
-    obtain ⟨y, hy, hy'⟩ := hp z
-    obtain ⟨x, hx, hx'⟩ := hq z
-    exact ⟨y + x, by simp [hx, hy], by simp [hx', hy']⟩
+    haveI := LieModule.compLieHom V (serreLift hS)
+    ∀ {N : LieSubmodule K (Matrix.ToLieAlgebra K C) V} (z : N),
+      FreeAlgebra.lift K F p z = 0 ↔
+        UniversalEnvelopingAlgebra.representation K (Matrix.ToLieAlgebra K C) N
+          (FreeAlgebra.lift K (fun i ↦ _root_.UniversalEnvelopingAlgebra.ι K (serreF K C i)) p) z =
+            0 := by
+  let _ := LieRingModule.compLieHom V (serreLift hS)
+  have _ := LieModule.compLieHom V (serreLift hS)
+  intro N z
+  have h : UniversalEnvelopingAlgebra.representation K (Matrix.ToLieAlgebra K C) V
+      (FreeAlgebra.lift K (fun i ↦ _root_.UniversalEnvelopingAlgebra.ι K (serreF K C i)) p) =
+        FreeAlgebra.lift K F p := by
+    rw [FreeAlgebra.hom_map_lift]
+    refine congrArg (FreeAlgebra.lift K · p) (funext fun i ↦ LinearMap.ext fun x ↦ ?_)
+    rw [Function.comp_apply, UniversalEnvelopingAlgebra.representation_ι_apply, lie_serreF]
+  -- The inclusion of `N` into `V` intertwines the actions of the enveloping algebra.
+  have h' := UniversalEnvelopingAlgebra.map_representation K (Matrix.ToLieAlgebra K C) N V N.incl
+    (FreeAlgebra.lift K (fun i ↦ _root_.UniversalEnvelopingAlgebra.ι K (serreF K C i)) p) z
+  rw [N.incl_apply, N.incl_apply, h] at h'
+  rw [← h', ZeroMemClass.coe_eq_zero]
 
 omit [Fintype ι] [CharZero K] in
 /-- If no nontrivial subspace is stable under the `Eᵢ` and `Fᵢ`, the module over the Serre algebra
@@ -129,13 +130,10 @@ private theorem isIrreducible_of_forall_eq_bot_or_eq_top [Nontrivial V]
     (hV : ∀ N : Submodule K V, (∀ i, ∀ x ∈ N, E i x ∈ N) → (∀ i, ∀ x ∈ N, F i x ∈ N) →
       N = ⊥ ∨ N = ⊤) :
     letI := LieRingModule.compLieHom V (serreLift hS)
-    LieModule.IsIrreducible K (Matrix.ToLieAlgebra K C) V := by
-  let _ := LieRingModule.compLieHom V (serreLift hS)
-  have _ := LieModule.compLieHom V (serreLift hS)
-  refine LieModule.IsIrreducible.mk fun N hN ↦ ?_
-  rw [← LieSubmodule.toSubmodule_eq_top]
-  exact (hV N.toSubmodule (fun i x hx ↦ lie_serreE hS i x ▸ N.lie_mem hx)
-    fun i x hx ↦ lie_serreF hS i x ▸ N.lie_mem hx).resolve_left (by simpa using hN)
+    LieModule.IsIrreducible K (Matrix.ToLieAlgebra K C) V :=
+  (LieModule.isIrreducible_compLieHom_iff (serreLift hS)).2 fun N hN ↦
+    hV N (fun i x hx ↦ by simpa using hN (serreE K C i) (Submodule.mem_map_of_mem hx))
+      fun i x hx ↦ by simpa using hN (serreF K C i) (Submodule.mem_map_of_mem hx)
 
 /-- **The relations between lowering words on a highest-weight vector depend only on the weight.**
 Let `C` be of finite type, `K` of characteristic zero, and let `m` and `m'` be nonzero
@@ -164,14 +162,16 @@ theorem lift_apply_eq_zero_iff [FiniteDimensional K V] [FiniteDimensional K V']
   -- The submodules generated by `m` and `m'` are irreducible, hence isomorphic.
   have _ := isIrreducible_lieSpan_of_isHighestWeightVector hv
   have _ := isIrreducible_lieSpan_of_isHighestWeightVector hv'
-  let e := lieModuleEquivOfIsHighestWeightVector (isHighestWeightVector_generator hv)
-    (isHighestWeightVector_generator hv')
-  obtain ⟨y, hy, hy'⟩ :=
-    exists_coe_eq_lift_apply hS hS' p e.toLieModuleHom ⟨m, LieSubmodule.subset_lieSpan rfl⟩
-  change (e y : V') = FreeAlgebra.lift K F' p (e _) at hy'
-  rw [lieModuleEquivOfIsHighestWeightVector_apply] at hy'
-  rw [← hy, ← hy', ZeroMemClass.coe_eq_zero, ZeroMemClass.coe_eq_zero,
-    EmbeddingLike.map_eq_zero_iff]
+  have hz := isHighestWeightVector_generator hv
+  have hz' := isHighestWeightVector_generator hv'
+  refine (lift_apply_eq_zero_iff_representation hS p (N := LieSubmodule.lieSpan K L {m})
+    ⟨m, LieSubmodule.subset_lieSpan rfl⟩).trans (.trans ?_
+      (lift_apply_eq_zero_iff_representation hS' p (N := LieSubmodule.lieSpan K L {m'})
+        ⟨m', LieSubmodule.subset_lieSpan rfl⟩).symm)
+  rw [← lieModuleEquivOfIsHighestWeightVector_apply hz hz', ← LieModuleEquiv.coe_toLieModuleHom,
+    ← UniversalEnvelopingAlgebra.map_representation, LieModuleEquiv.coe_toLieModuleHom]
+  exact (EmbeddingLike.map_eq_zero_iff
+    (f := lieModuleEquivOfIsHighestWeightVector hz hz')).symm
 
 /-- **Simple representations with the same highest weight are isomorphic.** Let `C` be of finite
 type and `K` of characteristic zero. Let `V` and `V'` be representations without nontrivial
@@ -206,11 +206,12 @@ theorem exists_linearEquiv_of_forall_eq_bot_or_eq_top
   let e := lieModuleEquivOfIsHighestWeightVector
     (isHighestWeightVector_of_serreLift hS hC hm hHm hEm)
     (isHighestWeightVector_of_serreLift hS' hC hm' hHm' hEm')
-  refine ⟨e.toLinearEquiv, lieModuleEquivOfIsHighestWeightVector_apply _ _, fun i x ↦ ?_,
-    fun i x ↦ ?_⟩
-  · rw [← lie_serreE hS, ← lie_serreE hS']
-    exact e.toLieModuleHom.map_lie _ _
-  · rw [← lie_serreF hS, ← lie_serreF hS']
-    exact e.toLieModuleHom.map_lie _ _
+  have he (x : L) (v : V) : e ⁅x, v⁆ = ⁅x, e v⁆ := by
+    rw [← LieModuleEquiv.coe_toLieModuleHom, LieModuleHom.map_lie]
+  refine ⟨e.toLinearEquiv, ?_, fun i x ↦ ?_, fun i x ↦ ?_⟩ <;>
+    simp only [LieModuleEquiv.coe_toLinearEquiv]
+  · exact lieModuleEquivOfIsHighestWeightVector_apply _ _
+  · rw [← lie_serreE hS, ← lie_serreE hS', he]
+  · rw [← lie_serreF hS, ← lie_serreF hS', he]
 
 end TauCeti.IsSerreSystem
