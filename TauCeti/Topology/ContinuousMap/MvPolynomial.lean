@@ -261,6 +261,12 @@ variable {ι R : Type*} [CommSemiring R] [TopologicalSpace R] [IsTopologicalSemi
 noncomputable def toContinuousMapOnAlgHom (K : Set (ι → R)) : MvPolynomial ι R →ₐ[R] C(K, R) :=
   aeval fun i ↦ (ContinuousMap.eval i : C(ι → R, R)).restrict K
 
+/-- A variable restricts to the corresponding coordinate function. -/
+@[simp]
+theorem toContinuousMapOnAlgHom_X (K : Set (ι → R)) (i : ι) :
+    toContinuousMapOnAlgHom K (X i) = (ContinuousMap.eval i : C(ι → R, R)).restrict K :=
+  aeval_X _ _
+
 /-- The restriction of a polynomial `p` to `K` takes the value `p(x)` at `x ∈ K`. -/
 @[simp]
 theorem toContinuousMapOnAlgHom_apply (K : Set (ι → R)) (p : MvPolynomial ι R) (x : K) :
