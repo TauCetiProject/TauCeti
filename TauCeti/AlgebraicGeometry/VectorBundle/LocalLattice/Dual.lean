@@ -150,6 +150,15 @@ def dualGenericFiberIso :
       FiniteProjectiveModules.dual X.functionField ((genericFiber X).obj E) :=
   ObjectProperty.isoMk _ E.dualGenericFiberEquiv.toModuleIso
 
+@[simp↓] theorem dualGenericFiberIso_hom_apply (v : ((genericFiber X).obj (dual E)).obj) :
+    E.dualGenericFiberIso.hom.hom v = E.dualGenericFiberEquiv v :=
+  (rfl)
+
+@[simp↓] theorem dualGenericFiberIso_inv_apply
+    (φ : (FiniteProjectiveModules.dual X.functionField ((genericFiber X).obj E)).obj) :
+    E.dualGenericFiberIso.inv.hom φ = E.dualGenericFiberEquiv.symm φ :=
+  (rfl)
+
 section Contragredient
 
 variable {E F H : FiniteLocallyFreeSheaf X}
@@ -167,15 +176,18 @@ def contragredientGenericIso :
     (v : ((genericFiber X).obj (dual E)).obj) :
     F.dualGenericFiberEquiv ((contragredientGenericIso g).hom.hom v) =
       g.inv.hom.hom.dualMap (E.dualGenericFiberEquiv v) := by
-  -- The middle object is written both as a dual and as the value of dualFunctor.
-  simp only [contragredientGenericIso, Iso.trans_hom,
-    ObjectProperty.FullSubcategory.comp_hom, ModuleCat.comp_apply]
-  erw [Iso.trans_hom, Iso.symm_hom,
-    Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom, FiniteProjectiveModules.dualFunctor_map,
-    Quiver.Hom.unop_op, ObjectProperty.FullSubcategory.comp_hom,
-    FiniteProjectiveModules.dualMap_hom, ModuleCat.comp_apply]
-  -- The underlying maps of the two isoMk comparisons are the linear equivalence
-  -- and its inverse, viewed as ModuleCat morphisms through toModuleIso.
+  have hm : (contragredientGenericIso g).hom = E.dualGenericFiberIso.hom ≫
+      FiniteProjectiveModules.dualMap X.functionField g.inv ≫ F.dualGenericFiberIso.inv := by
+    rw [contragredientGenericIso, Iso.trans_hom]
+    -- The intermediate dual is presented as dualFunctor.obj in the composite.
+    erw [Iso.trans_hom]
+    rw [Iso.symm_hom, Functor.mapIso_hom, Iso.op_hom, Iso.symm_hom,
+      FiniteProjectiveModules.dualFunctor_map, Quiver.Hom.unop_op]
+    -- The endpoints of dualMap are duals of the unop of an opposite object.
+    rfl
+  simp only [hm, ObjectProperty.FullSubcategory.comp_hom, ModuleCat.comp_apply]
+  rw [dualGenericFiberIso_inv_apply, dualGenericFiberIso_hom_apply,
+    FiniteProjectiveModules.dualMap_hom]
   exact F.dualGenericFiberEquiv.apply_symm_apply (g.inv.hom.hom.dualMap (E.dualGenericFiberEquiv v))
 
 @[simp] theorem contragredientGenericIso_refl (E : FiniteLocallyFreeSheaf X) :
@@ -186,6 +198,7 @@ def contragredientGenericIso :
     contragredientGenericIso g.symm = (contragredientGenericIso g).symm := by
   simp only [contragredientGenericIso, FiniteProjectiveModules.dualFunctor_obj,
     Iso.symm_symm_eq, Iso.op_symm, Functor.mapIso_symm, Iso.trans_symm, Iso.trans_assoc]
+  -- The mapIso endpoints are dualFunctor.obj, while the comparison uses dual directly.
   erw [Iso.symm_symm_eq]
 
 @[simp↓] theorem dualGenericFiberEquiv_contragredientGenericIso_inv
@@ -203,12 +216,13 @@ def contragredientGenericIso :
 
 @[simp] theorem contragredientGenericIso_mapIso (e : E ≅ F) :
     contragredientGenericIso ((genericFiber X).mapIso e) =
-      (genericFiber X).mapIso (dualFunctor.mapIso e.symm.op) := by
+      (genericFiber X).mapIso (dualIsoOfIso e.symm) := by
   apply Iso.ext
   apply ObjectProperty.hom_ext
   ext v
   apply F.dualGenericFiberEquiv.injective
-  rw [dualGenericFiberEquiv_contragredientGenericIso_hom]
+  rw [dualGenericFiberEquiv_contragredientGenericIso_hom, Functor.mapIso_hom,
+    dualIsoOfIso_hom, Iso.symm_hom, Functor.mapIso_inv]
   exact (dualGenericFiberEquiv_naturality e.inv v).symm
 
 /-- Under inverse transpose the modified lattice becomes the integral dual of the
