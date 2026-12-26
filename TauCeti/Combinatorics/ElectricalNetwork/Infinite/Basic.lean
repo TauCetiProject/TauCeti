@@ -41,6 +41,9 @@ and finite sets of pairs with endpoints in `S`.
 
 * `TauCeti.ElectricalNetwork.weight_wired_some`: wiring outside a finite set `S` preserves the
   weight of every vertex `x ∈ S` whose conductance row has finite support.
+* `TauCeti.ElectricalNetwork.laplacian_wired_mulVec_some`: for a potential that is constant outside
+  `S`, the current leaving a vertex `x ∈ S` in `N.wired S` is the current leaving `x` in `N`,
+  provided the conductance row of `x` has finite support.
 * `TauCeti.ElectricalNetwork.ofReal_wired_cond_some_none`: for a finitely supported row,
   the boundary conductance is the extended nonnegative sum of the outside conductances.
 * `TauCeti.ElectricalNetwork.connected_wired`: wiring a proper finite set in a preconnected
@@ -53,7 +56,7 @@ and finite sets of pairs with endpoints in `S`.
 
 public section
 
-open scoped ENNReal
+open scoped ENNReal Matrix
 
 namespace Finset
 
@@ -230,6 +233,24 @@ theorem weight_wired_some (S : Finset V) (x : S)
     finsum_subtype_eq_finsum_cond (f := N.cond x.val) (fun i => i ∉ S),
     add_comm (∑ᶠ y ∈ (↑S : Set V)ᶜ, N.cond x.val y)]
   simp only [wired_cond_some_some, Set.mem_compl_iff, Finset.mem_coe]
+
+/-- Let the potential `f` on the vertices of `N` take the value `g none` at every vertex outside
+`S`, and agree with the potential `g` on `S`. Then at a vertex `x ∈ S` whose conductance row in `N`
+has finite support, the Laplacian of `N.wired S` sends `g` to the current that `f` drives out of `x`
+in `N`. -/
+theorem laplacian_wired_mulVec_some [DecidableEq V] {S : Finset V} {f : V → ℝ} {g : Option S → ℝ}
+    (hg : ∀ y : S, g (some y) = f y) (hf : ∀ y ∉ S, f y = g none) (x : S)
+    (hx : (Function.support (N.cond x)).Finite) :
+    ((N.wired S).laplacian *ᵥ g) (some x) = ∑ᶠ y, N.cond x y * (f x - f y) := by
+  have hfin : (Function.support fun y => N.cond x y * (f x - f y)).Finite :=
+    hx.subset fun y hy => left_ne_zero_of_mul hy
+  rw [laplacian_mulVec_apply, Fintype.sum_option, TauCeti.finsum_eq_sum_add_finsum_compl hfin S,
+    finsum_subtype_eq_finsum_cond (f := fun y => N.cond x y * (f x - f y)) (fun y => y ∉ S),
+    add_comm]
+  congr 1
+  · simp only [wired_cond_some_some, hg]
+  · rw [wired_cond_some_none, finsum_mem_mul, hg]
+    exact finsum_mem_congr rfl fun y hy => by rw [hf y hy]
 
 /-- The effective resistance from `a` to the merged vertex `none` in `N.wired S`, and `0`
 when `a ∉ S`. -/

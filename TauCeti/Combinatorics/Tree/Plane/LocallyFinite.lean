@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.Combinatorics.Tree.Plane.Address
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.MeasurableSpace.Option
 
 /-!
@@ -62,6 +63,8 @@ on their degrees at the addresses of length less than `h`.
   height at least its own gives it back.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff` and `List.toPlaneForest?_eq_some_iff`:
   `toPlaneTree?` and `toPlaneForest?` invert `toLocallyFinite`.
+* `TauCeti.LocallyFiniteTree.measurable_vertexCount`: the number of vertices, possibly infinite, is
+  measurable.
 * `TauCeti.LocallyFiniteTree.measurable_map_degrees_toPlaneTree?` and
   `List.measurable_map_degrees_toPlaneForest?_ofFn`: the depth-first word of a tree or of a forest,
   undefined when it is infinite, is measurable.
@@ -427,6 +430,16 @@ theorem PlaneTree.range_toLocallyFinite :
 
 namespace LocallyFiniteTree
 
+/-- The number of vertices, with value `⊤` at the infinite trees, is a measurable function of the
+tree. -/
+@[fun_prop]
+theorem measurable_vertexCount : Measurable vertexCount := by
+  -- The value is `⊤` except at the finite trees, and there are countably many of them.
+  refine measurable_const.measurable_of_countable_ne (f := fun _ ↦ ⊤) ?_
+  simp only [ne_comm (a := (⊤ : ℕ∞)), vertexCount_ne_top_iff]
+  rw [← PlaneTree.range_toLocallyFinite]
+  exact Set.countable_range _
+
 /-! ### The partial inverse of `toLocallyFinite` -/
 
 /-- The finite plane tree of a locally finite tree, when the tree is finite, and `none` for an
@@ -546,6 +559,12 @@ theorem _root_.List.sum_map_vertexCount_eq_natCast_iff {L : List LocallyFiniteTr
     exact_mod_cast h
   · rintro ⟨f, hf, rfl⟩
     rw [← List.toPlaneForest?_eq_some_iff.1 hf, hsize]
+
+/-- The trees of a finite family have `n` vertices in total, with `n` finite, exactly when they form
+a finite plane forest with `n` vertices. -/
+theorem sum_vertexCount_eq_natCast_iff {r n : ℕ} {F : Fin r → LocallyFiniteTree} :
+    ∑ i, (F i).vertexCount = n ↔ ∃ f, (List.ofFn F).toPlaneForest? = some f ∧ f.size = n := by
+  simp [← List.sum_map_vertexCount_eq_natCast_iff, List.map_ofFn, List.sum_ofFn]
 
 /-- The depth-first word of a list of locally finite trees is a forest code for their number. -/
 theorem _root_.List.isForestCode_of_map_degrees_toPlaneForest?_eq {L : List LocallyFiniteTree}

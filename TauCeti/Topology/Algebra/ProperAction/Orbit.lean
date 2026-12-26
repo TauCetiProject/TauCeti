@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Index
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.NhdsSet
 public import Mathlib.Topology.Algebra.Support
+public import Mathlib.Topology.InductiveDimension.Classes
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.GroupTheory.GroupAction.Free
 
 /-!
@@ -23,13 +26,23 @@ the **orbit map** `g ↦ g • x` is itself proper (`ProperSMul.isProperMap_smul
 * every orbit, the range of the orbit map, is closed (`ProperSMul.isClosed_orbit`);
 * where the stabilizer is trivial, the orbit map is injective, hence a closed embedding of `G`
   onto the orbit (`ProperSMul.isClosedEmbedding_smul_const`);
+* if the action is free, the map `(g, y) ↦ (g • y, y)` itself is a closed embedding
+  (`ProperSMul.isClosedEmbedding_smul_pair`);
 * more generally, the orbit map descends to a closed embedding `[g] ↦ g • x` of the coset space
   `G ⧸ G_x` onto the orbit (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`);
 * the elements moving a small neighbourhood `W` of `x` to meet itself shrink into any
   neighbourhood of the stabilizer, and every such set is a neighbourhood of the stabilizer
   (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed. In
   particular, they lie in `G_x * U` for any neighbourhood `U` of `1`
-  (`ProperSMul.exists_mem_nhds_subset_stabilizer_mul`).
+  (`ProperSMul.exists_mem_nhds_subset_stabilizer_mul`);
+* on a zero-dimensional space, the small neighbourhood can be chosen clopen
+  (`ProperSMul.exists_isClopen_subset_of_mem_nhdsSet_stabilizer`);
+* for an open subgroup `H` containing the stabilizer `G_x`, the elements of `G` which carry one
+  given coset in `G ⧸ H` to another form an open set
+  (`ProperSMul.isOpen_setOfPred_smul_eq_of_stabilizer_le`). So the normal core of `H` is open if `H`
+  has finite index (`ProperSMul.isOpen_normalCore_of_stabilizer_le`), and `H` has finite index if
+  `G` is compact (`ProperSMul.finiteIndex_of_isOpen_of_stabilizer_le`). For general open subgroups
+  these facts need separately continuous multiplication, which is not assumed here;
 * on a weakly locally compact space, if the support of `β` meets the preimage of every compact
   set of orbits in a compact set, then near each point `x₀` the functions `a ↦ β (a • x)` all
   vanish outside one compact set of `G`
@@ -90,6 +103,19 @@ theorem isClosedEmbedding_smul_const {x : X} (hx : MulAction.stabilizer G x = �
   .of_continuous_injective_isClosedMap (isProperMap_smul_const x).continuous
     (MulAction.smul_left_injective_of_stabilizer_eq_bot hx) (isProperMap_smul_const x).isClosedMap
 
+variable (G X) in
+/-- **Free proper actions embed `G × X` into `X × X`.** For a free proper action, the map
+`(g, y) ↦ (g • y, y)` is a closed embedding. -/
+@[to_additive /-- **Free proper actions embed `G × X` into `X × X`.** For a free proper additive
+action, the map `(g, y) ↦ (g +ᵥ y, y)` is a closed embedding. -/]
+theorem isClosedEmbedding_smul_pair [IsCancelSMul G X] :
+    IsClosedEmbedding fun p : G × X ↦ (p.1 • p.2, p.2) :=
+  .of_continuous_injective_isClosedMap isProperMap_smul_pair.continuous
+    (fun p q h ↦ by
+      obtain ⟨h₁, h₂⟩ := Prod.mk_inj.mp h
+      exact Prod.ext (IsCancelSMul.right_cancel _ _ q.2 (h₂ ▸ h₁)) h₂)
+    isProperMap_smul_pair.isClosedMap
+
 /-- **Orbit maps of proper actions are proper on `G ⧸ G_x`.** For a proper action, the map
 `[g] ↦ g • x` (`MulAction.ofQuotientStabilizer G x`) out of the coset space `G ⧸ G_x` is proper: its
 composite with the projection `G → G ⧸ G_x` is the proper orbit map `g ↦ g • x`. -/
@@ -142,6 +168,21 @@ theorem mem_nhdsSet_stabilizer_iff {x : X} {V : Set G} :
     rw [mem_preimage, MulAction.mem_stabilizer_iff.mp hg]
     exact mem_interior_iff_mem_nhds.mpr hW
 
+/-- **Small clopen neighbourhoods for proper actions.** Let `G` act properly on a
+zero-dimensional space, for example a profinite one, and let `V` be a neighbourhood of the
+stabilizer of `x`, for example an open subgroup that contains it. Then `x` has a clopen
+neighbourhood that only elements of `V` move to meet itself. -/
+@[to_additive /-- **Small clopen neighbourhoods for proper actions.** Let `G` act properly on a
+zero-dimensional space, for example a profinite one, and let `V` be a neighbourhood of the
+stabilizer of `x`, for example an open additive subgroup that contains it. Then `x` has a clopen
+neighbourhood that only elements of `V` move to meet itself. -/]
+theorem exists_isClopen_subset_of_mem_nhdsSet_stabilizer [ZeroDimensionalSpace X] {x : X}
+    {V : Set G} (hV : V ∈ 𝓝ˢ (MulAction.stabilizer G x : Set G)) :
+    ∃ U : Set X, IsClopen U ∧ x ∈ U ∧ {g : G | (g • U ∩ U).Nonempty} ⊆ V := by
+  obtain ⟨W, hW, hWV⟩ := mem_nhdsSet_stabilizer_iff.mp hV
+  obtain ⟨U, ⟨hU, hxU⟩, hUW⟩ := (nhds_basis_isClopen x).mem_iff.mp hW
+  exact ⟨U, hU, hxU, fun g hg ↦ hWV (hg.mono (inter_subset_inter (smul_set_mono hUW) hUW))⟩
+
 /-- **Elements moving a small neighbourhood to meet itself lie near the stabilizer.** For a
 proper action and a neighbourhood `U` of `1`, every element moving some neighbourhood `W` of `x` to
 meet itself lies in `G_x * U`, as `G_x * U` is a neighbourhood of the stabilizer `G_x`. -/
@@ -153,6 +194,65 @@ theorem exists_mem_nhds_subset_stabilizer_mul [ContinuousConstSMul G G] {x : X} 
     ∃ W ∈ 𝓝 x, {g : G | (g • W ∩ W).Nonempty} ⊆ (MulAction.stabilizer G x : Set G) * U :=
   mem_nhdsSet_stabilizer_iff.mp <| mem_nhdsSet_iff_forall.mpr fun _ hg ↦
     mem_of_superset (smul_mem_nhds_self.mpr hU) (smul_set_subset_mul hg)
+
+/-- **Open subgroups containing a stabilizer.** For a proper action and an open subgroup `H`
+containing the stabilizer of a point `x`, the elements of `G` which carry a given coset of `H` to
+another one form an open set. The multiplication of `G` need not be continuous: the cosets of `H`
+correspond to the translates of the relatively open subset `H • x` of the orbit of `x`. -/
+@[to_additive /-- **Open subgroups containing a stabilizer.** For a proper additive action and an
+open additive subgroup `H` containing the stabilizer of a point `x`, the elements of `G` which carry
+a given coset of `H` to another one form an open set. The addition of `G` need not be
+continuous. -/]
+theorem isOpen_setOfPred_smul_eq_of_stabilizer_le {H : Subgroup G} (hH : IsOpen (H : Set G)) {x : X}
+    (hx : MulAction.stabilizer G x ≤ H) (p q : G ⧸ H) : IsOpen {g : G | g • p = q} := by
+  induction p using QuotientGroup.induction_on with | H k => ?_
+  induction q using QuotientGroup.induction_on with | H l => ?_
+  -- The complement consists of the `g` such that `l⁻¹ * g * k` carries `x` into the closed set
+  -- `Hᶜ • x`.
+  have hclosed : IsClosed ((fun g : G ↦ l⁻¹ • g • k • x) ⁻¹' ((H : Set G)ᶜ • ({x} : Set X))) :=
+    (hH.isClosed_compl.smul_right_of_isCompact isCompact_singleton).preimage (by fun_prop)
+  convert hclosed.isOpen_compl using 1
+  ext g
+  rw [mem_ofPred_eq, MulAction.Quotient.smul_coe, eq_comm, QuotientGroup.eq, mem_compl_iff,
+    mem_preimage, smul_singleton, iff_not_comm]
+  refine ⟨?_, fun h ↦ ⟨_, h, by simp [mul_smul]⟩⟩
+  rintro ⟨m, hm, hmx⟩ hg
+  refine hm ((H.mul_mem_cancel_left (H.inv_mem hg)).1 (hx ?_))
+  simp_all [MulAction.mem_stabilizer_iff, mul_smul]
+
+/-- **The normal core of an open subgroup containing a stabilizer is open**, for a proper action and
+a subgroup of finite index. If the multiplication of `G` is separately continuous, no action is
+needed. -/
+@[to_additive /-- **The normal core of an open additive subgroup containing a stabilizer is open**,
+for a proper additive action and an additive subgroup of finite index. If the addition of `G` is
+separately continuous, no action is needed. -/]
+theorem isOpen_normalCore_of_stabilizer_le {H : Subgroup G} [H.FiniteIndex]
+    (hH : IsOpen (H : Set G)) {x : X} (hx : MulAction.stabilizer G x ≤ H) :
+    IsOpen (H.normalCore : Set G) := by
+  -- The normal core is the set of the elements which fix all cosets.
+  convert isOpen_iInter_of_finite fun q : G ⧸ H ↦
+    isOpen_setOfPred_smul_eq_of_stabilizer_le hH hx q q
+  ext g
+  rw [SetLike.mem_coe, mem_iInter, QuotientGroup.mk_surjective.forall, Subgroup.mem_normalCore_iff,
+    inv_surjective.forall]
+  refine forall_congr' fun k ↦ ?_
+  rw [mem_ofPred_eq, MulAction.Quotient.smul_coe, eq_comm, QuotientGroup.eq, inv_inv, smul_eq_mul,
+    mul_assoc]
+
+/-- **An open subgroup of a compact group containing a stabilizer has finite index**, for a proper
+action. If the multiplication of `G` is separately continuous, no action is needed. -/
+@[to_additive /-- **An open additive subgroup of a compact additive group containing a stabilizer
+has finite index**, for a proper additive action. If the addition of `G` is separately continuous,
+no action is needed. -/]
+theorem finiteIndex_of_isOpen_of_stabilizer_le [CompactSpace G] {H : Subgroup G}
+    (hH : IsOpen (H : Set G)) {x : X} (hx : MulAction.stabilizer G x ≤ H) : H.FiniteIndex := by
+  -- The coset space is compact and discrete.
+  have : DiscreteTopology (G ⧸ H) := discreteTopology_iff_isOpen_singleton.2 fun q ↦
+    (QuotientGroup.isQuotientMap_mk H).isOpen_preimage.1 <| by
+      convert isOpen_setOfPred_smul_eq_of_stabilizer_le hH hx (1 : G) q with g
+      simp
+  have := finite_of_compact_of_discrete (X := G ⧸ H)
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- **Orbitwise compactly supported functions vanish off one compact set near each point.** On a
 weakly locally compact space with a proper action, if the support of `β` meets the preimage of

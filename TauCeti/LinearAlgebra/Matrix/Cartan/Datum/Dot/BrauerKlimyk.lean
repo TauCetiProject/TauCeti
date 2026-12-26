@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.Coxeter.Inversion
-public import TauCeti.Data.Fintype.Fiber
+public import TauCeti.Data.Fintype.Fiber.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Dot.Action
 import TauCeti.GroupTheory.Coxeter.Length
 

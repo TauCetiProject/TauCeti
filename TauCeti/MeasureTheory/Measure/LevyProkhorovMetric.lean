@@ -25,14 +25,20 @@ that Borel measures at zero Lévy–Prokhorov edistance are equal when the first
 * `MeasureTheory.ProbabilityMeasure.tendsto_iff_tendsto_levyProkhorovEDist`: on a separable
   pseudometric space, weak convergence of probability measures is convergence to `0` of the
   Lévy–Prokhorov edistances to the limit.
+* `Filter.Tendsto.of_tendsto_levyProkhorovEDist`: on any pseudometric space with measurable open
+  sets, convergence to `0` of the Lévy–Prokhorov edistances implies weak convergence.
+* `MeasureTheory.Measure.levyProkhorovEDist_le_of_forall_le_of_measure_univ_le`: when `ν` is finite
+  and its mass is at most that of `μ`, one of the two inequalities defining `d_LP (μ, ν) ≤ δ`
+  implies the other, whether or not open sets are measurable.
 * `MeasureTheory.Measure.levyProkhorovEDist_map_le_of_edist_le`: if two a.e.-measurable maps are
   almost everywhere at distance at most `δ`, then the Lévy–Prokhorov distance between the
   pushforwards of a measure along them is at most `δ`.
 * `MeasureTheory.Measure.levyProkhorovEDist_smul_add_smul_le`: a convex combination
   `s • μ + t • ν` of measures of mass at most one is at Lévy–Prokhorov distance at most `t`
   from `μ`.
-* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along a measurable `1`-Lipschitz map
-  does not increase Lévy–Prokhorov edistance.
+* `LipschitzWith.levyProkhorovEDist_map_le`: pushforward along an a.e.-measurable `K`-Lipschitz
+  map multiplies the Lévy–Prokhorov edistance by at most `max K 1`; for `K = 1` it does not
+  increase it.
 * `MeasureTheory.eq_of_levyProkhorovEDist_eq_zero`: Borel measures at zero Lévy–Prokhorov
   edistance are equal when the first measure is finite.
 * `MeasureTheory.FiniteMeasure.instFirstCountableTopology`: on a separable pseudo-metrizable
@@ -118,6 +124,16 @@ end TauCeti
 
 namespace MeasureTheory.ProbabilityMeasure
 
+/-- On a pseudometric space with measurable open sets, separable or not, probability measures `μ i`
+whose Lévy–Prokhorov edistances to `ν` tend to `0` converge weakly to `ν`. -/
+theorem _root_.Filter.Tendsto.of_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpace Ω]
+    [MeasurableSpace Ω] [OpensMeasurableSpace Ω] {l : Filter ι} {μ : ι → ProbabilityMeasure Ω}
+    {ν : ProbabilityMeasure Ω}
+    (h : Tendsto (fun i ↦ levyProkhorovEDist (μ i : Measure Ω) ν) l (𝓝 0)) : Tendsto μ l (𝓝 ν) := by
+  have hLP : Tendsto (fun i ↦ LevyProkhorov.ofMeasure (μ i)) l (𝓝 (.ofMeasure ν)) := by
+    simpa only [tendsto_iff_edist_tendsto_0, LevyProkhorov.edist_probabilityMeasure_def] using h
+  exact (LevyProkhorov.continuous_toMeasure_probabilityMeasure.tendsto _).comp hLP
+
 /-- **The Lévy–Prokhorov edistance metrizes weak convergence.** On a separable pseudometric space
 with measurable open sets, probability measures `μ i` converge weakly to `ν` exactly when their
 Lévy–Prokhorov edistances to `ν` tend to `0`. -/
@@ -132,6 +148,34 @@ theorem tendsto_iff_tendsto_levyProkhorovEDist {Ω ι : Type*} [PseudoMetricSpac
 end MeasureTheory.ProbabilityMeasure
 
 namespace MeasureTheory.Measure
+
+/-- If `ν` is finite and its total mass is at most that of `μ`, then the inequalities
+`μ B ≤ ν (thickening ε B) + ε` for measurable `B` and `δ < ε < ∞` are enough to bound the
+Lévy–Prokhorov edistance of `μ` and `ν` by `δ`. Open sets need not be measurable.
+
+This extends Mathlib's `MeasureTheory.levyProkhorovEDist_le_of_forall_le`, for probability measures
+on a space with measurable open sets. The proof is the same, with a measurable hull in place of the
+thickening. -/
+theorem levyProkhorovEDist_le_of_forall_le_of_measure_univ_le
+    {Ω : Type*} [PseudoEMetricSpace Ω] [MeasurableSpace Ω] (μ ν : Measure Ω) [IsFiniteMeasure ν]
+    (huniv : ν univ ≤ μ univ) (δ : ℝ≥0∞)
+    (h : ∀ ε B, δ < ε → ε < ∞ → MeasurableSet B → μ B ≤ ν (thickening ε.toReal B) + ε) :
+    levyProkhorovEDist μ ν ≤ δ := by
+  refine levyProkhorovEDist_le_of_forall μ ν δ fun ε B hδε hε hB ↦ ⟨h ε B hδε hε hB, ?_⟩
+  -- Apply `h` to the complement of a measurable hull `C` of the thickening of `B`.
+  let C := toMeasurable μ (thickening ε.toReal B)
+  have hC : MeasurableSet C := measurableSet_toMeasurable _ _
+  have hCB : thickening ε.toReal Cᶜ ⊆ Bᶜ :=
+    (thickening_subset_of_subset _ (compl_subset_compl.2 (subset_toMeasurable _ _))).trans
+      (thickening_compl_thickening_self_subset_compl _ _)
+  refine (ENNReal.add_le_add_iff_right (measure_ne_top ν Bᶜ)).1 ?_
+  calc ν B + ν Bᶜ = ν univ := measure_add_measure_compl hB
+    _ ≤ μ C + μ Cᶜ := huniv.trans_eq (measure_add_measure_compl hC).symm
+    _ ≤ μ C + (ν Bᶜ + ε) := by
+        gcongr
+        exact (h ε Cᶜ hδε hε hC.compl).trans (by gcongr)
+    _ = μ (thickening ε.toReal B) + ε + ν Bᶜ := by
+        rw [measure_toMeasurable, add_comm (ν Bᶜ), add_assoc]
 
 /-- If two almost-everywhere measurable maps into a common extended pseudometric space are
 almost everywhere at distance at most `δ`, then their pushforwards are at most `δ` apart in the
@@ -212,30 +256,27 @@ end MeasureTheory.FiniteMeasure
 
 namespace LipschitzWith
 
-/-- A measurable map that does not increase distances does not increase the Lévy–Prokhorov
-edistance between two measures. -/
+/-- An a.e.-measurable `K`-Lipschitz map multiplies the Lévy–Prokhorov edistance between two
+measures by at most `max K 1`. For `K < 1` the constant `K` would not do: a contraction shrinks the
+radii of thickenings, but not the masses that the edistance also controls. -/
 theorem levyProkhorovEDist_map_le {Z W : Type*} [PseudoEMetricSpace Z]
-    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W}
-    (hφ : LipschitzWith 1 φ) (hφm : Measurable φ) (μ ν : Measure Z) :
-    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ levyProkhorovEDist μ ν := by
-  refine levyProkhorovEDist_le_of_forall _ _ _ fun ε B hε _ hB ↦ ?_
-  have hsub : thickening ε.toReal (φ ⁻¹' B) ⊆ φ ⁻¹' thickening ε.toReal B := by
-    intro z hz
-    rw [mem_thickening_iff_exists_edist_lt] at hz
-    rw [mem_preimage, mem_thickening_iff_exists_edist_lt]
-    obtain ⟨w, hw, hzw⟩ := hz
-    exact ⟨φ w, hw, (hφ.edist_le_mul z w).trans_lt (by simpa using hzw)⟩
-  have key (ρ σ : Measure Z) (h : levyProkhorovEDist ρ σ < ε) :
-      ρ.map φ B ≤ σ.map φ (thickening ε.toReal B) + ε := by
-    calc
-      ρ.map φ B = ρ (φ ⁻¹' B) := Measure.map_apply hφm hB
-      _ ≤ σ (thickening ε.toReal (φ ⁻¹' B)) + ε :=
-        left_measure_le_of_levyProkhorovEDist_lt h (hφm hB)
-      _ ≤ σ (φ ⁻¹' thickening ε.toReal B) + ε :=
-        add_le_add_left (measure_mono hsub) _
-      _ ≤ σ.map φ (thickening ε.toReal B) + ε :=
-        add_le_add_left (Measure.le_map_apply hφm.aemeasurable _) _
-  exact ⟨key μ ν hε, key ν μ (by simpa only [levyProkhorovEDist_comm] using hε)⟩
+    [MeasurableSpace Z] [PseudoEMetricSpace W] [MeasurableSpace W] {φ : Z → W} {K : ℝ≥0}
+    (hφ : LipschitzWith K φ) {μ ν : Measure Z} (hμ : AEMeasurable φ μ) (hν : AEMeasurable φ ν) :
+    levyProkhorovEDist (μ.map φ) (ν.map φ) ≤ max (K : ℝ≥0∞) 1 * levyProkhorovEDist μ ν := by
+  have hM0 : max (K : ℝ≥0∞) 1 ≠ 0 := by positivity
+  have hMtop : max (K : ℝ≥0∞) 1 ≠ ∞ := by finiteness
+  refine (ENNReal.div_le_iff' hM0 hMtop).1 (le_of_forall_gt_imp_ge_of_dense fun r hr ↦
+    ENNReal.div_le_of_le_mul' ?_)
+  have key {ρ σ : Measure Z} (h : levyProkhorovEDist ρ σ < r) (A : Set Z) (hA : MeasurableSet A) :
+      ρ A ≤ σ {w | ∃ z ∈ A, edist (φ z) (φ w) < max (K : ℝ≥0∞) 1 * r} + max (K : ℝ≥0∞) 1 * r := by
+    refine (left_measure_le_of_levyProkhorovEDist_lt h hA).trans
+      (add_le_add (measure_mono fun w hw ↦ ?_) (le_mul_of_one_le_left' (le_max_right _ _)))
+    obtain ⟨z, hz, hwz⟩ := (mem_thickening_iff_exists_edist_lt _ _).1 hw
+    refine ⟨z, hz, ((hφ.edist_le_mul z w).trans (mul_le_mul_left (le_max_left _ 1) _)).trans_lt ?_⟩
+    rw [edist_comm]
+    exact ENNReal.mul_lt_mul_right hM0 hMtop (hwz.trans_le ENNReal.ofReal_toReal_le)
+  exact TauCeti.levyProkhorovEDist_map_le_of_forall hμ hν (key hr)
+    (key (by rwa [levyProkhorovEDist_comm]))
 
 end LipschitzWith
 

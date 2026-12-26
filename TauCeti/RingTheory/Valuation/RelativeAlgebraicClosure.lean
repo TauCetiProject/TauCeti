@@ -36,9 +36,7 @@ theorem henselianLocalRing_of_algebraicClosure_eq_bot (hVW : W.comap (algebraMap
   refine V.henselianLocalRing_iff_bijective_algebraMap.mpr
     ⟨(algebraMap K _).injective, fun x ↦ ?_⟩
   -- The henselization embeds over K into L, so its image lies in K.
-  let f : V.HenselizationField →ₐ[K] L :=
-    { henselizationLift (algebraMap K L) hVW with
-      commutes' := henselizationLift_algebraMap _ hVW }
+  let f := henselizationLiftAlgHom hVW
   have hx : f x ∈ algebraicClosure K L :=
     mem_algebraicClosure_iff.mpr ((Algebra.IsAlgebraic.isAlgebraic x).algHom f)
   rw [halg, IntermediateField.mem_bot] at hx

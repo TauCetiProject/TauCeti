@@ -11,6 +11,8 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Terminal
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.Topology.Algebra.Algebra
 
+import TauCeti.Analysis.Normed.Unbundled.RingSeminorm
+
 /-!
 # Sympathetic algebras
 
@@ -132,6 +134,11 @@ variable {p C}
 instance : CoeSort (SympatheticAlgebra.{u, v} p C) (Type v) := ⟨carrier⟩
 
 attribute [coe] carrier
+
+instance (Λ : SympatheticAlgebra.{u, v} p C) : Nontrivial Λ := Λ.isSympathetic.nontrivial
+
+instance (Λ : SympatheticAlgebra.{u, v} p C) : NormOneClass Λ :=
+  Λ.isSympathetic.isPowMul_norm.normOneClass
 
 /-- The sympathetic algebra given by a complete sympathetic normed `C`-algebra. -/
 abbrev of (Λ : Type v) [NormedCommRing Λ] [NormedAlgebra C Λ] [CompleteSpace Λ]

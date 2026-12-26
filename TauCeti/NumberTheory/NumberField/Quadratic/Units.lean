@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Quadratic.Radicand
 public import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
-public import TauCeti.NumberTheory.NumberField.Units.Torsion
+public import TauCeti.NumberTheory.NumberField.Units.Torsion.Basic
 import TauCeti.Algebra.Squarefree
 import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.NumberField.Units.Basic
