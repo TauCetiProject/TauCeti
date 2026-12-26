@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 public import Mathlib.Algebra.Central.Defs
 public import Mathlib.Algebra.Lie.OfAssociative
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.Tactic.Abel
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.Algebra.Subalgebra.Center.Basic
 
@@ -100,6 +101,8 @@ coboundaries the inner derivations `a ↦ a m - m a`.
 * `TauCeti.mem_hochschildBimoduleCoboundaries_one_iff`,
   `TauCeti.hochschildBimoduleCohomology.mk_one_eq_zero_iff`: a degree-one cochain is a coboundary
   exactly when it is an inner derivation.
+* `TauCeti.apply_swap_of_mem_hochschildBimoduleCoboundaries_two`: for commutative `A` and equal left
+  and right actions, the degree-two coboundaries are symmetric.
 
 The construction of the complex and of the class map follows the bounded Hochschild complex in
 `TauCeti.Analysis.Normed.Algebra.HochschildCohomology.Complex` and the Hochschild complex with
@@ -254,6 +257,23 @@ theorem mem_hochschildBimoduleCoboundaries_one_iff
     simpa only [ha] using (hm (a 0)).symm
 
 end Cocycles
+
+section Commutative
+
+variable {R A M : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] [AddCommGroup M]
+  [Module R M] [Module A M] [Module Aᵐᵒᵖ M] [IsCentralScalar A M] [IsScalarTower R A M]
+  [IsScalarTower R Aᵐᵒᵖ M]
+
+/-- A `2`-coboundary of a commutative algebra with coefficients in a module is symmetric. -/
+theorem apply_swap_of_mem_hochschildBimoduleCoboundaries_two {f : (Fin 2 → A) →ₘₗ[R] M}
+    (hf : f ∈ hochschildBimoduleCoboundaries R A M 2) (a b : A) : f ![a, b] = f ![b, a] := by
+  obtain ⟨χ, rfl⟩ := mem_hochschildBimoduleCoboundaries_succ_iff.1 hf
+  obtain ⟨g, rfl⟩ := (MultilinearMap.ofSubsingleton (RingHom.id R) A M (0 : Fin 1)).surjective χ
+  simp only [hochschildBimoduleCoboundary_ofSubsingleton, Matrix.cons_val_zero,
+    Matrix.cons_val_one, op_smul_eq_smul, mul_comm b a]
+  abel
+
+end Commutative
 
 section Center
 
