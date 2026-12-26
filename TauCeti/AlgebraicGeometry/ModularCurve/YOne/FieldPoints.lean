@@ -44,6 +44,9 @@ coefficients of the Tate normal form of `(W, P)`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder`:
+  over any commutative ring `R`, a morphism `Spec R ⟶ Spec ℤ[A, B][Δ⁻¹]` factors through `Y₁(N)`
+  exactly when `(0, 0)` has naive exact order `N` on the corresponding Tate normal form.
 * `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_SpecMap_iff`: a morphism
   `Spec F ⟶ Spec ℤ[A, B][Δ⁻¹]` factors through `Y₁(N)` exactly when the images of `A` and `B` are
   the coefficients of an elliptic Tate normal form on which `(0, 0)` has exact order `N`.
@@ -71,6 +74,28 @@ open CategoryTheory Limits AlgebraicGeometry MonoidalCategory MonObj TauCeti.Alg
 
 namespace TauCeti.AlgebraicGeometry.UniversalTate
 
+/-- **Points of `Y₁(N)` over an affine base.** Let `φ : ℤ[A, B][Δ⁻¹] →+* R` be a homomorphism to a
+commutative ring `R` and `W` the Tate normal form over `R` with coefficients `φ(A)` and `φ(B)`. The
+morphism `Spec φ` factors through `Y₁(N)` exactly when the point `(0, 0)` of `W` has naive exact
+order `N`. -/
+theorem exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder {R : Type u} [CommRing R]
+    {φ : ULift.{u} UniversalTate.Ring →+* R} {W : WeierstrassCurve R} [W.IsElliptic]
+    (hW : curveULift.map φ = W) (h : W.toAffine.Equation 0 0) (N : ℕ) [NeZero N] :
+    (∃ f : Spec (.of R) ⟶ yOne.{u} N, f ≫ yOneι N = Spec.map (CommRingCat.ofHom φ)) ↔
+      W.toEllipticCurveGeom.IsOfNaiveExactOrder (W.affineSection h) N := by
+  subst hW
+  have hP := EllipticCurveGeom.pointsPullback_left_comp
+    (isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
+    (zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ) pointHom
+  have hs : (curveULift.map φ).affineSection (equation_curveULift_zero.map φ) =
+      (curveULift.map φ).affineSection h := (affineSection_inj _).mpr (by simp)
+  rw [pointHom_def, pointsPullback_affineSection, ← pointHom_def, hs] at hP
+  rw [EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback
+    (isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ)
+    (zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ) hP N,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_forall_lt]
+  simp only [EllipticCurveGeom.isEmpty_equalizer_one_iff]
+
 variable {F : Type u} [Field F] [DecidableEq F]
 
 -- Read exact order on the pulled-back universal section through the existing naive-order API.
@@ -80,28 +105,10 @@ private theorem exists_comp_yOneι_eq_SpecMap_iff_addOrderOf
     (∃ f : Spec (.of F) ⟶ yOne.{u} N, f ≫ yOneι N = Spec.map (CommRingCat.ofHom φ)) ↔
       addOrderOf (Affine.Point.some 0 0 h) = N := by
   subst hW
-  let P := (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.symm (.ofAdd (.some 0 0 h))
-  have hg := isPullback_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ
-  have h₀ := zero_toEllipticCurveGeomIso_hom_projModelBaseChange curveULift φ
-  have hP : P.left ≫ ((toEllipticCurveGeomIso (curveULift.map φ)).hom ≫
-      curveULift.projModelBaseChange φ ≫ (toEllipticCurveGeomIso curveULift).inv) =
-      Spec.map (CommRingCat.ofHom φ) ≫ pointHom.left := by
-    have key : ((curveULift.map φ).projModelPointsEquiv.symm (.some 0 0 h)).val ≫
-        curveULift.projModelBaseChange φ = Spec.map (CommRingCat.ofHom φ) ≫ point := by
-      rw [projModelPointsEquiv_symm_some_projModelBaseChange, point_def,
-        SpecMap_projModelAffinePoint]
-      simp only [map_zero]
-    simp [P, pointHom_def, reassoc_of% key]
-  have hnaive : (curveULift.map φ).toEllipticCurveGeom.IsOfNaiveExactOrder P N ↔
-      P ^ N = 1 ∧ ∀ k : ℕ, 0 < k → k < N →
-        ∀ s, (P ^ k).left s ≠ (curveULift.map φ).toEllipticCurveGeom.zero s := by
-    rw [EllipticCurveGeom.isOfNaiveExactOrder_iff_forall_lt]
-    simp only [EllipticCurveGeom.isEmpty_equalizer_one_iff]
-  rw [EllipticCurveGeom.exists_comp_yOneι_eq_iff_of_isPullback hg h₀ hP N, ← hnaive,
-    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq]
-  have hord : orderOf P = addOrderOf (Affine.Point.some 0 0 h) :=
-    (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.symm.orderOf_eq _
-  exact hord ▸ Iff.rfl
+  rw [exists_comp_yOneι_eq_SpecMap_iff_isOfNaiveExactOrder rfl h.1 N,
+    EllipticCurveGeom.isOfNaiveExactOrder_iff_orderOf_eq,
+    ← (curveULift.map φ).toEllipticCurveGeomPointsMulEquiv.orderOf_eq,
+    toEllipticCurveGeomPointsMulEquiv_affineSection, orderOf_ofAdd_eq_addOrderOf]
 
 /-- **The `F`-points of `Y₁(N)`.** For a field `F` and `N ≥ 1`, the morphism
 `Spec φ : Spec F ⟶ Spec ℤ[A, B][Δ⁻¹]` of a ring homomorphism `φ` factors through `Y₁(N)` exactly

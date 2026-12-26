@@ -158,8 +158,11 @@ condition is a condition at the points of `S`.
 * `TauCeti.AlgebraicGeometry.UniversalTate.exists_comp_yOneι_eq_iff`: the morphisms to the base
   factoring through `Y₁(N)` are those along which `N • (0, 0)` vanishes and no `k • (0, 0)`,
   `0 < k < N`, meets the zero section.
+* `TauCeti.AlgebraicGeometry.UniversalTate.isAffine_yOne`: `Y₁(N)` is an affine scheme.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_yOne`: for `N ≥ 4`, `Y₁(N)` is a fine
   moduli scheme for points of exact order `N` in every fibre.
+* `TauCeti.AlgebraicGeometry.EllipticCurveGeom.IsOfNaiveExactOrder.isTatePoint`: for `N ≥ 4`, a
+  point of naive exact order `N` is a Tate point.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.exists_yOne_iff`: the pullback of `(0, 0)` along a
   morphism to `Y₁(N)` has exact order `N` in every fibre, and these are all such points.
 * `TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_yOne_of_isFiberwiseInjective`: the
@@ -255,6 +258,24 @@ theorem mem_exactOrderOpens_iff {N : ℕ} {t : Spec (.of (ULift.{u} UniversalTat
     t ∈ exactOrderOpens N ↔ ∀ k : ℕ, 0 < k → k < N → (pointHom ^ k).left t ≠ curveGeom.zero t :=
   Iff.rfl
 
+/-- `exactOrderOpens N` is affine: it is the locus where the values at `(0, 0)` of the division
+polynomials `ψₖ`, `0 < k < N`, do not vanish. -/
+theorem isAffineOpen_exactOrderOpens (N : ℕ) : IsAffineOpen (exactOrderOpens.{u} N) := by
+  have h : exactOrderOpens.{u} N = PrimeSpectrum.basicOpen
+      (∏ k ∈ Finset.Ioo 0 N, (UniversalTate.curveULift.ψ (k : ℤ)).evalEval 0 0) := by
+    ext t
+    have := t.isPrime
+    have key (k : ℕ) : (pointHom ^ k).left t ≠ curveGeom.zero t ↔
+        (UniversalTate.curveULift.ψ (k : ℤ)).evalEval 0 0 ∉ t.asIdeal := by
+      rw [ne_eq, pointHom_pow_left_apply_eq_zero_iff, UniversalTate.point_def]
+      exact projModelAffinePoint_projModelMulBy_ne_projModelZero_iff ..
+    refine (mem_exactOrderOpens_iff.trans ?_).trans (PrimeSpectrum.mem_basicOpen _ t).symm
+    simp only [key]
+    rw [Ideal.IsPrime.prod_mem_iff]
+    simp
+  rw [h]
+  exact IsAffineOpen.Spec_basicOpen _
+
 /-- The open subset of the `N`-torsion locus lying over `exactOrderOpens N`. -/
 noncomputable def yOneOpens (N : ℕ) : (torsionLocus.{u} N).Opens :=
   torsionLocusι N ⁻¹ᵁ exactOrderOpens N
@@ -272,6 +293,11 @@ scheme of elliptic curves with a point of exact order `N` in every fibre
 (`TauCeti.AlgebraicGeometry.EllipticCurveGeom.existsUnique_yOne`). -/
 noncomputable abbrev yOne (N : ℕ) : Scheme.{u} :=
   (yOneOpens.{u} N).toScheme
+
+/-- **`Y₁(N)` is affine**, for every `N`: it is an affine open subscheme of a closed subscheme of
+`Spec ℤ[A, B][Δ⁻¹]`. -/
+instance isAffine_yOne (N : ℕ) : IsAffine (yOne.{u} N) :=
+  (isAffineOpen_exactOrderOpens N).preimage (torsionLocusι N)
 
 /-- The morphism `Y₁(N) ⟶ Spec ℤ[A, B][Δ⁻¹]`: the inclusion of an open subscheme of the
 `N`-torsion locus followed by the inclusion of that closed subscheme. -/
@@ -345,6 +371,13 @@ theorem exists_comp_yOneι_eq_iff_of_isPullback
   · exact ht s k hk hkN ((pow_left_apply_eq_zero_iff_of_isPullback hg h₀ hP k s).mp hs)
   · exact hk k hk' hkN s ((pow_left_apply_eq_zero_iff_of_isPullback hg h₀ hP k s).mpr hs)
 
+/-- For `N ≥ 4`, a point of naive exact order `N` is a Tate point. -/
+theorem IsOfNaiveExactOrder.isTatePoint {N : ℕ} (hP : E.IsOfNaiveExactOrder P N) (hN : 4 ≤ N) :
+    E.IsTatePoint P := by
+  have : NeZero N := ⟨by omega⟩
+  exact isTatePoint_of_forall_pow_left_ne_zero hN fun k hk hkN ↦
+    (isEmpty_equalizer_one_iff _).mp ((isOfNaiveExactOrder_iff_forall_lt.mp hP).2 k hk hkN)
+
 /-- **`Y₁(N)` is a fine moduli scheme for points of exact order `N`.** Let `N ≥ 4` and let `P` be
 an `S`-point of an elliptic curve `E` over `S` with `N • P = 0` such that none of
 `P, 2P, …, (N - 1)P` meets the zero section at any point of `S`. Then there are a unique morphism
@@ -358,13 +391,7 @@ theorem existsUnique_yOne {N : ℕ} (hN : 4 ≤ N) (hPN : P ^ N = 1)
         E.zero ≫ fg.2 = (fg.1 ≫ yOneι N) ≫ curveGeom.zero ∧
         P.left ≫ fg.2 = (fg.1 ≫ yOneι N) ≫ pointHom.left := by
   -- `P`, `2P` and `3P` miss the zero section, so `(E, P)` has a Tate normal form
-  have hmul (k : ℕ) : P.left ≫ (E.mulBy k).left = (P ^ k).left := by
-    rw [← Over.comp_left, comp_mulBy, zpow_natCast]
-  have h₁ : ∀ s, P.left s ≠ E.zero s := by simpa using hPk 1 (by omega) (by omega)
-  have h₂ : ∀ s, (P.left ≫ (E.mulBy 2).left) s ≠ E.zero s := by
-    simpa only [← hmul, Nat.cast_ofNat] using hPk 2 (by omega) (by omega)
-  have h₃ : ∀ s, (P.left ≫ (E.mulBy 3).left) s ≠ E.zero s := by
-    simpa only [← hmul, Nat.cast_ofNat] using hPk 3 (by omega) (by omega)
+  obtain ⟨h₁, h₂, h₃⟩ := isTatePoint_iff.mp (isTatePoint_of_forall_pow_left_ne_zero hN hPk)
   obtain ⟨⟨f, g⟩, ⟨hg, h₀, hgP⟩, huniq⟩ :=
     E.existsUnique_tateNormalForm_curveGeom (left_comp_structureMap P) h₁ h₂ h₃
   -- the classifying morphism factors through `Y₁(N)`
@@ -607,10 +634,8 @@ private theorem naiveLevelEquiv_map_yOneStructure {X : EllObj B} (k : X ⟶ yOne
   exact (EllipticCurveGeom.pointsPullback_comp _ _ _ _ _).symm
 
 -- For `N ≥ 4`, the point `(0, 0)` of the universal elliptic curve over `Y₁(N)` is a Tate point.
-private theorem isTatePoint_yOnePoint (h4 : 4 ≤ N) : (yOne B N).curve.IsTatePoint yOnePoint := by
-  have h := (ModuliProblem.naiveLevelEquiv _ (yOneStructure (B := B))).property.isTatePoint h4
-  rw [yOneStructure, naiveLevelEquiv_structureOfPoint] at h
-  exact h
+private theorem isTatePoint_yOnePoint (h4 : 4 ≤ N) : (yOne B N).curve.IsTatePoint yOnePoint :=
+  isOfNaiveExactOrder_yOnePoint.isTatePoint h4
 
 -- Pulling back the universal naive `[Γ₁(N)]`-structure is a bijection from arrows into `Y₁(N)`.
 private theorem bijective_map_yOneStructure (h4 : 4 ≤ N) (X : EllObj B) :
