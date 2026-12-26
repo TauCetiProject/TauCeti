@@ -12,6 +12,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Fibres of a composite morphism
@@ -82,6 +83,15 @@ namespace AlgebraicGeometry.Scheme.Hom
 universe u
 
 variable {X Y S : Scheme.{u}}
+
+/-- A base-change-stable property of the restriction to the fibre of `g` through `y`
+passes to the fibre of `f` at `y`. -/
+theorem fiberToSpecResidueField_mem_of_pullback_fiberι (P : MorphismProperty Scheme.{u})
+    [P.IsStableUnderBaseChange] (f : X ⟶ Y) (g : Y ⟶ S) (y : Y)
+    (h : P (pullback.snd f (g.fiberι (g y)))) : P (f.fiberToSpecResidueField y) := by
+  unfold Scheme.Hom.fiberToSpecResidueField
+  exact MorphismProperty.pullback_snd_of_comp_eq f (g.fiberι (g y)) (g.asFiberHom y)
+    (g.asFiberHom_fiberι y) h
 
 /-- The fibres of a proper morphism are proper over the residue fields. -/
 instance isProper_fiberToSpecResidueField (f : X ⟶ S) [IsProper f] (s : S) :

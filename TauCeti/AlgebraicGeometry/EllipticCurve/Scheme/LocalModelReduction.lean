@@ -6,14 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.BaseChange
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Smooth
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Integral
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.FiberwiseIsomorphism
 import TauCeti.CategoryTheory.MorphismProperty.Limits
 import TauCeti.AlgebraicGeometry.SpecialFiber.Basic
 
 /-!
 # Recognizing a Weierstrass model over a local ring from its closed fibre
+
+`WeierstrassCurve.isElliptic_and_isIso_of_reduction` recognizes a Weierstrass model of
+a proper flat finitely presented family over a local ring. If the reduced equation is
+elliptic and the given map to the cubic is an isomorphism on the closed fibre, then
+the equation is elliptic and the map is an isomorphism over the local ring.
 -/
 
 public section
@@ -39,13 +42,15 @@ private theorem isIso_pullback_snd_of_reduction {S T T' X Y X' Y' : Scheme.{u}}
     f v h'.isoPullback.inv h'.isoPullback_inv_fst hs
 
 variable {R : Type u} [CommRing R] [IsLocalRing R] {X Y : Scheme.{u}}
-  (W : WeierstrassCurve R) {π : X ⟶ Spec (.of R)} [IsProper π] [SmoothOfRelativeDimension 1 π]
-  [GeometricallyIntegral π] {g : Y ⟶ X} {q : Y ⟶ Spec (.of (IsLocalRing.ResidueField R))}
+  (W : WeierstrassCurve R) {π : X ⟶ Spec (.of R)} [IsProper π] [Flat π]
+  [LocallyOfFinitePresentation π] {g : Y ⟶ X} {q : Y ⟶ Spec (.of (IsLocalRing.ResidueField R))}
   (H : IsPullback g q π (Spec.map (CommRingCat.ofHom (IsLocalRing.residue R))))
 
 include H in
-/-- An isomorphism with a smooth Weierstrass equation on the residue field lifts to an
-isomorphism for a given morphism to the cubic over the local ring. -/
+/-- Let `f` be a morphism from a proper flat finitely presented family over a local ring
+to the projective model of `W`. If the reduction of `W` is elliptic and the restriction
+`l` of `f` to the closed fibre is an isomorphism, then `W` is elliptic and `f` is an
+isomorphism. -/
 theorem isElliptic_and_isIso_of_reduction (f : X ⟶ W.projModel) (hf : f ≫ W.projModelOver = π)
     (l : Y ⟶ (W.map (IsLocalRing.residue R)).projModel)
     (hl : l ≫ W.projModelBaseChange (IsLocalRing.residue R) = g ≫ f)
@@ -56,10 +61,11 @@ theorem isElliptic_and_isIso_of_reduction (f : X ⟶ W.projModel) (hf : f ≫ W.
   rw [map_Δ] at hΔ
   have : W.IsElliptic := (isElliptic_iff _).mpr (isUnit_of_map_unit ρ W.Δ hΔ)
   refine ⟨this, ?_⟩
-  have : SmoothOfRelativeDimension 1 (f ≫ W.projModelOver) := hf ▸ inferInstance
-  have : GeometricallyIntegral (f ≫ W.projModelOver) := hf ▸ inferInstance
+  have : Flat (f ≫ W.projModelOver) := hf ▸ inferInstance
+  have : LocallyOfFinitePresentation (f ≫ W.projModelOver) := hf ▸ inferInstance
   have : IsProper (f ≫ W.projModelOver) := hf ▸ inferInstance
-  apply f.isIso_of_isIso_closedFiber_of_smooth_curves W.projModelOver
+  apply f.isIso_of_isIso_pullback_closedFiber W.projModelOver
+  unfold Scheme.Hom.fiberι
   exact isIso_pullback_snd_of_reduction (specLocalResidueFieldIso (.of R))
     (specLocalResidueFieldIso_hom_fromSpecResidueField (.of R)) H
     (W.isPullback_projModelBaseChange ρ) hf hl hlq
