@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Almost.Pure.FinitePresentation
-public import TauCeti.RingTheory.SplitAlgebra.Basic
-import TauCeti.Algebra.Module.FinitePresentation
-import TauCeti.LinearAlgebra.TensorProduct.Dual
+public import TauCeti.RingTheory.Pure.Basic
+import TauCeti.RingTheory.Almost.Pure.FinitePresentation
 
 /-!
 # Pure maps and finitely presented modules
@@ -21,10 +19,9 @@ presented modules.
   finitely presented module to `P` lifts to `N`.
 * *The splitting criterion*: if `P` is finitely presented, `f` is pure exactly when it is a split
   injection, that is, when it has a linear left inverse.
-* *Algebras*: for an `R`-algebra `S` that is finitely presented as an `R`-module, the structure map
-  `R → S` is pure exactly when `S` is split over `R` (`TauCeti.SplitAlgebra`: some `R`-linear form
-  on `S` takes `1` to `1`), and exactly when `S` is a generator of the category of `R`-modules
-  (`TauCeti.Module.IsGenerator`).
+
+The consequences for algebras that are finitely presented as modules are in
+`TauCeti.RingTheory.SplitAlgebra.FinitePresentation`.
 
 ## Main results
 
@@ -33,19 +30,11 @@ presented modules.
 * `LinearMap.isPure_iff_exists_retraction`, `LinearMap.isPure_iff_exists_section`: for a
   finitely presented cokernel, purity of `f` means that `f` has a linear left inverse, or for
   injective `f`, that `N → P` has a linear right inverse.
-* `TauCeti.splitAlgebra_iff_isPure_of_finitePresentation`,
-  `RingHom.isPure_algebraMap_iff_isGenerator`: the retraction and generator criteria for algebras
-  that are finitely presented modules.
 
 ## Implementation notes
 
-The forward directions are the classical case `(R, R)` of the corresponding results on almost pure
-maps. The converse of the lifting criterion goes through the equational form of purity: under
-`Rᵏ ⊗ X ≃ (Dual Rᵏ →ₗ X)` (`TauCeti.tensorEquivDualHom`), for a finite presentation
-`Rᵐ → Rⁿ → Q → 0`, an element of `Rⁿ ⊗ X` vanishes in `Q ⊗ X` exactly when the corresponding map
-`Dual Rⁿ → X` extends along the dual map `Dual Rⁿ → Dual Rᵐ`. Such extension problems with values
-in `M` that are solvable in `N` become solvable in `M` once maps from the finitely presented
-cokernel of the dual map lift to `N`.
+All results are the classical case `(R, R)` of the corresponding results on almost pure maps in
+`TauCeti.RingTheory.Almost.Pure.FinitePresentation`.
 
 ## References
 
@@ -56,8 +45,6 @@ cokernel of the dual map lift to `N`.
 -/
 
 public section
-
-open TensorProduct Module
 
 universe u
 
@@ -80,45 +67,9 @@ theorem isPure_iff_forall_exists_comp_eq (hf : Function.Injective f) (hfg : Func
     (hg : Function.Surjective g) :
     f.IsPure ↔ ∀ (Q : Type u) [AddCommGroup Q] [Module R Q] [Module.FinitePresentation R Q]
       (φ : Q →ₗ[R] P), ∃ ψ : Q →ₗ[R] N, g ∘ₗ ψ = φ := by
-  refine ⟨fun h Q _ _ _ φ ↦ h.exists_comp_eq hfg hg φ, fun H ↦ ?_⟩
-  rw [isPure_iff_forall_finitePresentation]
-  intro T _ _ _
-  obtain ⟨n, m, π, b, hπ, hbπ⟩ := Module.FinitePresentation.exists_fin' R T
-  rw [injective_iff_map_eq_zero]
-  intro w hw
-  obtain ⟨w, rfl⟩ := rTensor_surjective M hπ w
-  rw [lTensor_rTensor_comm] at hw
-  obtain ⟨v, hv⟩ := (rTensor_exact N hbπ hπ _).mp hw
-  -- Through `Rᵏ ⊗ X ≃ (Dual Rᵏ →ₗ X)`, `w` and `v` become maps `χ : Dual Rⁿ → M` and
-  -- `ψ : Dual Rᵐ → N` with `f ∘ χ = ψ ∘ a`, where `a` is the dual map of `b`.
-  set a := b.dualMap
-  set χ := TauCeti.tensorEquivDualHom R _ M w
-  set ψ := TauCeti.tensorEquivDualHom R _ N v
-  have h : f ∘ₗ χ = ψ ∘ₗ a := by
-    rw [← TauCeti.tensorEquivDualHom_lTensor, ← hv, TauCeti.tensorEquivDualHom_rTensor]
-  -- The map `g ∘ ψ` kills the range of `a`, so it descends to the finitely presented cokernel of
-  -- `a`, and the descended map lifts to some `ψ'` with values in `N`.
-  have ha : range a ≤ ker (g ∘ₗ ψ) := by
-    rw [range_le_ker_iff, comp_assoc, ← h, ← comp_assoc, hfg.linearMap_comp_eq_zero, zero_comp]
-  have : Module.FinitePresentation R (Dual R (Fin m → R)) :=
-    Module.finitePresentation_of_projective R _
-  have : Module.FinitePresentation R (Dual R (Fin m → R) ⧸ range a) :=
-    Module.FinitePresentation.quotient (Submodule.fg_range a)
-  obtain ⟨ψ', hψ'⟩ := H _ ((range a).liftQ _ ha)
-  -- Then `ψ - ψ' ∘ mkQ` takes values in `M` and extends `χ` along `a`.
-  have hr (x : Dual R (Fin m → R)) : (ψ - ψ' ∘ₗ (range a).mkQ) x ∈ range f := (hfg _).mp <| by
-    simp [← comp_apply g ψ', hψ']
-  set θ := (ψ - ψ' ∘ₗ (range a).mkQ).codRestrictOfInjective f hf hr
-  have hθ : θ ∘ₗ a = χ := by
-    ext x
-    apply hf
-    simpa [θ, (Submodule.Quotient.mk_eq_zero _).mpr (mem_range_self a x)] using
-      (LinearMap.congr_fun h x).symm
-  -- So `w` comes from `Rᵐ ⊗ M`, and its image in `T ⊗ M` vanishes.
-  obtain ⟨u, hu⟩ := (TauCeti.tensorEquivDualHom R (Fin m → R) M).surjective θ
-  obtain rfl : b.rTensor M u = w := (TauCeti.tensorEquivDualHom R _ M).injective <| by
-    rw [TauCeti.tensorEquivDualHom_rTensor, hu, hθ]
-  exact (rTensor_exact M hbπ hπ).apply_apply_eq_zero u
+  rw [← TauCeti.Almost.BasicSetup.isAlmostPure_classical_iff,
+    TauCeti.Almost.BasicSetup.isAlmostPure_iff_forall_exists_comp_eq_smul hf hfg hg]
+  exact ⟨fun h Q _ _ _ φ ↦ by simpa using h 1 (by simp) Q φ, fun h ε _ Q _ _ _ φ ↦ h Q (ε • φ)⟩
 
 section Splitting
 
@@ -144,33 +95,3 @@ theorem isPure_iff_exists_section (hf : Function.Injective f) (hfg : Function.Ex
 end Splitting
 
 end LinearMap
-
-namespace TauCeti
-
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.FinitePresentation R S]
-
-/-- An `R`-algebra `S` that is finitely presented as an `R`-module is split over `R`, that is,
-`R → S` has an `R`-linear retraction, if and only if its structure map is pure. -/
-theorem splitAlgebra_iff_isPure_of_finitePresentation :
-    SplitAlgebra R S ↔ (algebraMap R S).IsPure := by
-  refine ⟨SplitAlgebra.isPure_algebraMap, fun h ↦ ?_⟩
-  have : Module.FinitePresentation R (S ⧸ LinearMap.range (Algebra.linearMap R S)) :=
-    Module.FinitePresentation.quotient (Submodule.fg_range _)
-  obtain ⟨ρ, hρ⟩ := (LinearMap.isPure_iff_exists_retraction (LinearMap.exact_map_mkQ_range _)
-    (Submodule.mkQ_surjective _)).mp (RingHom.isPure_algebraMap_iff.mp h)
-  exact SplitAlgebra.of_map_one ρ (by simpa using LinearMap.congr_fun hρ 1)
-
-end TauCeti
-
-namespace RingHom
-
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Module.FinitePresentation R S]
-
-/-- **The generator criterion.** For an `R`-algebra `S` that is finitely presented as an
-`R`-module, the structure map `R → S` is pure if and only if `S` is a generator of the category of
-`R`-modules: finitely many linear forms `φᵢ` on `S` and elements `sᵢ` satisfy `∑ᵢ φᵢ(sᵢ) = 1`. -/
-theorem isPure_algebraMap_iff_isGenerator :
-    (algebraMap R S).IsPure ↔ TauCeti.Module.IsGenerator R S := by
-  rw [← TauCeti.splitAlgebra_iff_isPure_of_finitePresentation, TauCeti.isGenerator_iff_splitAlgebra]
-
-end RingHom
