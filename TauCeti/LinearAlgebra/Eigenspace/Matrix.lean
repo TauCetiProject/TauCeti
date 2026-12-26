@@ -477,7 +477,7 @@ theorem dotProduct_eq_zero_of_mem_maxGenEigenspace_transpose
       A.mulVecLin Aᵀ.mulVecLin := fun u v ↦ by
     simp only [dotProductBilin_apply_apply, mulVecLin_apply, mulVec_transpose]
     rw [dotProduct_comm (A *ᵥ u), dotProduct_mulVec, dotProduct_comm (v ᵥ* A)]
-  exact hadj.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hμν).isUnit hv hw
+  exact hadj.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hμν)) hv hw
 
 omit [Fintype m] [DecidableEq n] in
 /-- The generalized eigenspaces of `Aᵀ` span if and only if those of `A` span. -/

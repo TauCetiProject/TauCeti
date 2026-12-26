@@ -82,14 +82,16 @@ variable {E B E' B' : _root_.TopCat.{u}} [T2Space B] [T2Space B'] {C D : Set B}
 `b` is restricting it to the fibre of `p'` over `g b` and pulling back along `p⁻¹(b) ⟶ p'⁻¹(g b)`.
 -/
 @[reassoc]
-lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber
+lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFiber
     (sq : CommSq f p p' g) (hg : ∀ n : ℕ, MapsTo g (skeletonLT C n) (skeletonLT C' n)) (q : ℕ)
     (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q) {b : B}
     (hb : b ∈ (skeletonLT C ((0 + 1 : ℕ) : ℕ∞) : Set B)) :
     ((serreCohomologySpectralSequenceMap C C' R k M sq.w hg).hom 1 le_rfl).f st ≫
-        (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q st hs ht).hom ≫
+        (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M 0 q st
+          hs (by lia)).hom ≫
         preimageSkeletonZeroCohomologyToFiber p C R k M q hb =
-      (serreCohomologySpectralSequenceFirstPageXZeroIso C' R k M q st hs ht).hom ≫
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C' R k M 0 q st
+        hs (by lia)).hom ≫
         preimageSkeletonZeroCohomologyToFiber p' C' R k M q (hg (0 + 1) hb) ≫
         _root_.TopCat.singularCohomologyMap (sq.fiberMap b) q := by
   have hι : fiberToPreimageSkeletonZero p C hb ≫
@@ -101,18 +103,15 @@ lemma serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXZeroIso_hom_comp_t
       ((coe_fiberToPreimageSkeletonZero_apply (hg (0 + 1) hb) _).trans
         (sq.fiberMap_apply_coe b e)).symm
   have h := serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_assoc
-    R k M sq.w hg 0 q st.1 st.2 (0 - 1) (by lia) (by lia) (by lia)
+    R k M sq.w hg 0 q st.1 st.2 (st.1 - 1) (by lia) (by lia) (by lia)
     (preimageSkeletonZeroCohomologyToFiber p C R k M q hb)
-  rw [serreCohomologySpectralSequenceFirstPageXZeroIso_hom,
-    serreCohomologySpectralSequenceFirstPageXZeroIso_hom]
+  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom]
   simp only [Category.assoc]
   refine h.trans ?_
-  -- The relative-to-absolute maps are natural in the pair. The two sides are then the same up to
-  -- the index `0 - 1 + 1` of the filtration, which is `0` by evaluation, whence the closing `rfl`.
   rw [preimageSkeletonZeroCohomologyToFiber_def, preimageSkeletonZeroCohomologyToFiber_def,
     ← TopPair.singularCohomologyπ_naturality_assoc, ← _root_.TopCat.singularCohomologyMap_comp, hι,
     _root_.TopCat.singularCohomologyMap_comp, Category.assoc]
-  rfl
 
 end FirstPageMap
 
@@ -125,28 +124,27 @@ variable {E B : _root_.TopCat.{u}} [T2Space B] {C D : Set B} [RelCWComplex C D] 
 values of a class of `E₁^{0,q} = Hq(p⁻¹(X⁰), p⁻¹(X⁻¹); M)` along `ψ : M ⟶ M'` and restricting it to
 the fibre over a point `b` of the `0`-skeleton is restricting it and changing its values. -/
 @[reassoc]
-lemma serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber
+lemma serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_comp_toFiber
     {M M' : ModuleCat.{u} R} (ψ : M ⟶ M') (q : ℕ) (st : ℤ × ℤ) (hs : st.1 = 0) (ht : st.2 = q)
     {b : B} (hb : b ∈ (skeletonLT C ((0 + 1 : ℕ) : ℕ∞) : Set B)) :
     ((serreCohomologySpectralSequenceCoefficientMap C p R k ψ).hom 1 le_rfl).f st ≫
-        (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M' q st hs ht).hom ≫
+        (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M' 0 q st
+          hs (by lia)).hom ≫
         preimageSkeletonZeroCohomologyToFiber p C R k M' q hb =
-      (serreCohomologySpectralSequenceFirstPageXZeroIso C R k M q st hs ht).hom ≫
+      (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair C R k M 0 q st
+        hs (by lia)).hom ≫
         preimageSkeletonZeroCohomologyToFiber p C R k M q hb ≫
         (p.fiber b).singularCohomologyValueMap k ψ q := by
   have h := serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_assoc
-    (C := C) (p := p) R k ψ 0 q st.1 st.2 (0 - 1) (by lia) (by lia) (by lia)
+    (C := C) (p := p) R k ψ 0 q st.1 st.2 (st.1 - 1) (by lia) (by lia) (by lia)
     (preimageSkeletonZeroCohomologyToFiber p C R k M' q hb)
-  rw [serreCohomologySpectralSequenceFirstPageXZeroIso_hom,
-    serreCohomologySpectralSequenceFirstPageXZeroIso_hom]
+  rw [serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom,
+    serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair_hom]
   simp only [Category.assoc]
   refine h.trans ?_
-  -- The relative-to-absolute maps are natural in the values; the closing `rfl` evaluates the index
-  -- `0 - 1 + 1` of the filtration, as above.
   rw [preimageSkeletonZeroCohomologyToFiber_def, preimageSkeletonZeroCohomologyToFiber_def,
     Category.assoc, _root_.TopCat.singularCohomologyValueMap_naturality,
     TopPair.singularCohomologyπ_comp_homologyMap_linearYonedaObjMap_assoc]
-  rfl
 
 end FirstPageCoefficients
 
@@ -167,7 +165,8 @@ private lemma secondPageZero_of_fiber_evaluation
     (h : ∀ b : B, ∀ hb : b ∈ (skeletonLT (univ : Set B) ((0 + 1 : ℕ) : ℕ∞) : Set B),
       ((serreCohomologySpectralSequence univ p' R k M').page 1 le_rfl).iCycles st ≫
           (Φ.hom 1).f st ≫
-          (serreCohomologySpectralSequenceFirstPageXZeroIso univ R k M q st hs ht).hom ≫
+          (serreCohomologySpectralSequenceFirstPageXIsoPreimageSkeletonPair univ R k M 0 q st
+            hs (by lia)).hom ≫
           preimageSkeletonZeroCohomologyToFiber p univ R k M q hb =
         ((serreCohomologySpectralSequence univ p' R k M').page 1 le_rfl).homologyπ st ≫
           ((serreCohomologySpectralSequence univ p' R k M').iso 1 2 st rfl le_rfl).hom ≫
@@ -237,7 +236,7 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_naturali
   refine secondPageZero_of_fiber_evaluation hp hp' R k M M q st hs ht
     (serreCohomologySpectralSequenceMap univ univ R k M sq.w hg) _ fun b hb ↦ ?_
   simp only [Category.assoc]
-  rw [serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R k M sq hg q
+  rw [serreCohomologySpectralSequenceMap_hom_f_comp_firstPageXIso_hom_comp_toFiber R k M sq hg q
       st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp'
       q st hs ht (hg (0 + 1) hb),
@@ -298,7 +297,7 @@ theorem serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_coeffici
   refine secondPageZero_of_fiber_evaluation hp hp R k M' M q st hs ht
     (serreCohomologySpectralSequenceCoefficientMap univ p R k ψ) _ fun b hb ↦ ?_
   simp only
-  rw [serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXZeroIso_hom_comp_toFiber R
+  rw [serreCohomologySpectralSequenceCoefficientMap_hom_f_comp_firstPageXIso_hom_comp_toFiber R
       k ψ q st hs ht hb,
     ← homologyπ_comp_serreCohomologySpectralSequenceSecondPageXZeroIsoCohomology_hom_assoc R k M hp
       q st hs ht hb,

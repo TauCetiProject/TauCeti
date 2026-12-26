@@ -83,6 +83,32 @@ theorem baseChangeCube_eq_of_tensorCubeMap_eq
   rw [TensorProduct.tmul_sub, sub_eq_zero] at this
   exact TensorProduct.baseChangeCube_eq_of_one_tmul_eq R this
 
+/-- Elements of the tensor square of `A` with the same image over `H` have the same image in the
+base change. -/
+theorem one_tmul_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S]
+    {t u : A ⊗[R] A} (h : tensorSquareMap K A t = tensorSquareMap K A u) :
+    (1 : S) ⊗ₜ[R] t = 1 ⊗ₜ u := by
+  have h1 := IsTensorSeparated.one_tmul_eq_zero (K := K) (S := S) ((1 : A) ⊗ₜ[R] (t - u))
+    (by rw [tensorCubeMap_tmul, map_sub, h, sub_self, TensorProduct.tmul_zero])
+  -- Multiplying the first two factors is a retraction of `x ↦ 1 ⊗ x`.
+  let m : A ⊗[R] (A ⊗[R] A) →ₗ[R] A ⊗[R] A :=
+    (LinearMap.mul' R A).rTensor A ∘ₗ (TensorProduct.assoc R A A A).symm.toLinearMap
+  have hm (x : A ⊗[R] A) : m (1 ⊗ₜ x) = x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [TensorProduct.tmul_add, map_add, hx, hy]
+    | tmul a b => simp [m]
+  have h3 : (1 : S) ⊗ₜ[R] (t - u) = 0 := by simpa [hm] using congrArg (m.lTensor S) h1
+  rwa [TensorProduct.tmul_sub, sub_eq_zero] at h3
+
+/-- Elements of the tensor square of `A` with the same image over `H` agree after base change. -/
+theorem baseChangeSquare_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S] {t u : A ⊗[R] A}
+    (h : tensorSquareMap K A t = tensorSquareMap K A u) :
+    Algebra.TensorProduct.baseChangeSquare R S A t =
+      Algebra.TensorProduct.baseChangeSquare R S A u := by
+  rw [Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
+    Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
+    one_tmul_eq_of_tensorSquareMap_eq h]
+
 /-- The condition passes from `S` to every `S`-algebra. -/
 theorem IsTensorSeparated.of_isScalarTower (S' : Type*) [CommRing S'] [Algebra R S'] [Algebra S S']
     [IsScalarTower R S S'] [IsTensorSeparated K A S] : IsTensorSeparated K A S' where
@@ -151,27 +177,10 @@ end Defs
 
 namespace IsStableUnderHopfOps
 
-variable [HopfAlgebra K H] [Algebra R H] [IsScalarTower R K H] [FaithfulSMul R K]
+variable [HopfAlgebra K H] [Algebra R H] [IsScalarTower R K H]
   {A : Subalgebra R H} (hA : A.IsStableUnderHopfOps K) (S : Type*) [CommRing S] [Algebra R S]
 include hA
 
-variable {S} in
-/-- Elements of the tensor square of `A` with the same image over `H` agree after base change,
-when `A` is stable under the Hopf operations. -/
-theorem baseChangeSquare_eq_of_tensorSquareMap_eq [IsTensorSeparated K A S] {t u : A ⊗[R] A}
-    (h : tensorSquareMap K A t = tensorSquareMap K A u) :
-    Algebra.TensorProduct.baseChangeSquare R S A t =
-      Algebra.TensorProduct.baseChangeSquare R S A u := by
-  have h1 := IsTensorSeparated.one_tmul_eq_zero (K := K) (S := S) ((1 : A) ⊗ₜ[R] (t - u))
-    (by rw [tensorCubeMap_tmul, map_sub, h, sub_self, TensorProduct.tmul_zero])
-  have h2 := congrArg (LinearMap.lTensor S ((TensorProduct.lid R (A ⊗[R] A)).toLinearMap ∘ₗ
-    LinearMap.rTensor (A ⊗[R] A) hA.counitAlgHom.toLinearMap)) h1
-  have h3 : (1 : S) ⊗ₜ[R] (t - u) = 0 := by simpa using h2
-  rw [TensorProduct.tmul_sub, sub_eq_zero] at h3
-  rw [Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
-    Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange, h3]
-
-omit [FaithfulSMul R K] in
 /-- The comultiplication of an element of `A` lifts to `A ⊗[R] A`. -/
 private theorem exists_tensorSquareMap_eq_comul (a : A) :
     ∃ t, tensorSquareMap K A t = Coalgebra.comul (R := K) (a : H) :=
@@ -185,33 +194,33 @@ private noncomputable def comulAux : A →ₐ[R] (S ⊗[R] A) ⊗[S] (S ⊗[R] A
   { toFun x := Algebra.TensorProduct.baseChangeSquare R S A
       (hA.exists_tensorSquareMap_eq_comul x).choose
     map_one' := by
-      refine (hA.baseChangeSquare_eq_of_tensorSquareMap_eq (u := 1) ((key 1).trans ?_)).trans
+      refine (baseChangeSquare_eq_of_tensorSquareMap_eq (u := 1) ((key 1).trans ?_)).trans
         (Algebra.TensorProduct.baseChangeSquare R S A).toRingHom.map_one
       rw [map_one, OneMemClass.coe_one, Bialgebra.comul_one]
     map_mul' x y := by
       rw [← map_mul (Algebra.TensorProduct.baseChangeSquare R S A)]
-      refine hA.baseChangeSquare_eq_of_tensorSquareMap_eq ((key (x * y)).trans ?_)
+      refine baseChangeSquare_eq_of_tensorSquareMap_eq ((key (x * y)).trans ?_)
       rw [map_mul, MulMemClass.coe_mul, Bialgebra.comul_mul]
       exact congrArg₂ (· * ·) (key x).symm (key y).symm
     map_zero' := by
       rw [← map_zero (Algebra.TensorProduct.baseChangeSquare R S A)]
-      refine hA.baseChangeSquare_eq_of_tensorSquareMap_eq ((key 0).trans ?_)
+      refine baseChangeSquare_eq_of_tensorSquareMap_eq ((key 0).trans ?_)
       rw [map_zero, ZeroMemClass.coe_zero, map_zero]
     map_add' x y := by
       rw [← map_add (Algebra.TensorProduct.baseChangeSquare R S A)]
-      refine hA.baseChangeSquare_eq_of_tensorSquareMap_eq ((key (x + y)).trans ?_)
+      refine baseChangeSquare_eq_of_tensorSquareMap_eq ((key (x + y)).trans ?_)
       rw [map_add, AddMemClass.coe_add, map_add]
       exact congrArg₂ (· + ·) (key x).symm (key y).symm
     commutes' r := by
       rw [← AlgHom.commutes (Algebra.TensorProduct.baseChangeSquare R S A) r]
-      refine hA.baseChangeSquare_eq_of_tensorSquareMap_eq ((key _).trans ?_)
+      refine baseChangeSquare_eq_of_tensorSquareMap_eq ((key _).trans ?_)
       rw [AlgHom.commutes, Subalgebra.coe_algebraMap, IsScalarTower.algebraMap_apply R K H,
         Bialgebra.comul_algebraMap, ← IsScalarTower.algebraMap_apply] }
 
 private theorem comulAux_eq (a : A) (t : A ⊗[R] A)
     (h : tensorSquareMap K A t = Coalgebra.comul (R := K) (a : H)) :
     hA.comulAux S a = Algebra.TensorProduct.baseChangeSquare R S A t :=
-  hA.baseChangeSquare_eq_of_tensorSquareMap_eq
+  baseChangeSquare_eq_of_tensorSquareMap_eq
     ((hA.exists_tensorSquareMap_eq_comul a).choose_spec.trans h.symm)
 
 /-- The comultiplication of `S ⊗[R] A`. -/
@@ -227,6 +236,8 @@ theorem baseChangeComul_one_tmul (a : A) (t : A ⊗[R] A)
   exact DFunLike.congr_fun (Algebra.TensorProduct.lift_comp_includeRight (Algebra.ofId S _)
     (hA.comulAux S) fun s _ => Algebra.commutes s _) a
 
+variable [FaithfulSMul R K]
+
 /-- The counit of `S ⊗[R] A`. -/
 noncomputable def baseChangeCounit : S ⊗[R] A →ₐ[S] S :=
   (Algebra.TensorProduct.rid R S S).toAlgHom.comp
@@ -239,6 +250,7 @@ theorem baseChangeCounit_tmul (s : S) (a : A) :
     hA.baseChangeCounit S (s ⊗ₜ a) = hA.counitAlgHom a • s := by
   simp [baseChangeCounit]
 
+omit [FaithfulSMul R K] in
 private theorem exists_assoc_comul (t : A ⊗[R] A) :
     ∃ w, tensorCubeMap K A w = TensorProduct.assoc K H H H
         ((Coalgebra.comul (R := K) (A := H)).rTensor H (tensorSquareMap K A t)) ∧
@@ -259,6 +271,7 @@ private theorem exists_assoc_comul (t : A ⊗[R] A) :
         Algebra.TensorProduct.baseChangeSquare_tmul, Algebra.TensorProduct.map_tmul,
         hA.baseChangeComul_one_tmul S x u hu, AlgHom.id_apply]
 
+omit [FaithfulSMul R K] in
 private theorem exists_comul (t : A ⊗[R] A) :
     ∃ w, tensorCubeMap K A w =
         (Coalgebra.comul (R := K) (A := H)).lTensor H (tensorSquareMap K A t) ∧
@@ -440,6 +453,7 @@ private theorem baseChangeCounit_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
         Algebra.TensorProduct.map_tmul, Algebra.TensorProduct.rid_tmul, baseChangeCounit_tmul,
         smul_assoc, AlgHom.id_apply]
 
+omit [FaithfulSMul R K] in
 private theorem baseChangeComul_cancel (z : S' ⊗[S] (S ⊗[R] A)) :
     Algebra.TensorProduct.map (baseChangeTowerAlgEquiv R S A S').toAlgHom
         (baseChangeTowerAlgEquiv R S A S').toAlgHom
