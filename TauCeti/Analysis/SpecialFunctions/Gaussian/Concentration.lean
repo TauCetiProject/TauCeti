@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Gaussian.Real
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Gaussian densities and complex-kernel estimates
@@ -192,39 +193,23 @@ theorem differentiable_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGr
       (norm_nonneg _) (by positivity)) (hB t) (norm_nonneg _) (by positivity)).trans_eq (by ring)
 
 /-- As `c → ∞`, integrating a bounded continuous function against `Complex.gaussianKernel c · 0`
-tends to `f 0`. -/
+tends to `f 0`. This is `TauCeti.tendsto_integral_comp_inv_smul_smul` for the dilations of the
+Gaussian density of parameter `1`. -/
 theorem tendsto_integral_gaussianKernel_smul {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℂ E] [CompleteSpace E] {f : ℝ → E} (hf : Continuous f) {B : ℝ}
     (hB : ∀ t, ‖f t‖ ≤ B) :
     Tendsto (fun c : ℝ => ∫ t : ℝ, gaussianKernel c t 0 • f t) atTop (𝓝 (f 0)) := by
-  have hgauss_cont : Continuous (Real.gaussianDensity 1) := by unfold Real.gaussianDensity; fun_prop
   have hgauss_int : Integrable (Real.gaussianDensity 1) := by
     rw [Real.gaussianDensity_eq_gaussianPDFReal zero_lt_one]
     exact ProbabilityTheory.integrable_gaussianPDFReal _ _
-  have hlim : Tendsto (fun c : ℝ => ∫ u : ℝ, Real.gaussianDensity 1 u • f (u / c)) atTop
-      (𝓝 (∫ u : ℝ, Real.gaussianDensity 1 u • f 0)) := by
-    refine tendsto_integral_filter_of_dominated_convergence
-      (fun u => Real.gaussianDensity 1 u * B)
-      (Eventually.of_forall fun c =>
-        (hgauss_cont.smul (hf.comp (continuous_id.div_const c))).aestronglyMeasurable)
-      (Eventually.of_forall fun c => ae_of_all _ fun u => by
-        rw [norm_smul, Real.norm_of_nonneg (Real.gaussianDensity_nonneg zero_le_one u)]
-        exact mul_le_mul_of_nonneg_left (hB _) (Real.gaussianDensity_nonneg zero_le_one u))
-      (hgauss_int.mul_const B)
-      (ae_of_all _ fun u => tendsto_const_nhds.smul
-        (hf.continuousAt.tendsto.comp (tendsto_const_nhds.div_atTop tendsto_id)))
-  have htarget : (∫ u : ℝ, Real.gaussianDensity 1 u • f 0) = f 0 := by
-    rw [integral_smul_const, Real.integral_gaussianDensity zero_lt_one, one_smul]
-  rw [htarget] at hlim
-  refine hlim.congr' ((eventually_gt_atTop 0).mono fun c hc => ?_)
-  have hpt (t : ℝ) : gaussianKernel c t 0 • f t =
-      c • (Real.gaussianDensity 1 (c * t) • f ((c * t) / c)) := by
-    rw [← Complex.ofReal_zero, gaussianKernel_ofReal, sub_zero, Complex.coe_smul,
-      Real.gaussianDensity_def, Real.gaussianDensity_def, one_mul, one_mul,
-      mul_div_cancel_left₀ _ hc.ne', mul_smul]
-  simp_rw [hpt]
-  rw [integral_smul,
-    Measure.integral_comp_mul_left (fun u : ℝ => Real.gaussianDensity 1 u • f (u / c)) c,
-    abs_of_pos (inv_pos.mpr hc), smul_smul, mul_inv_cancel₀ hc.ne', one_smul]
+  -- The kernel of parameter `c` is the dilation `c * φ (c * t)` of `φ = Real.gaussianDensity 1`.
+  have hscale (c t : ℝ) :
+      gaussianKernel c t 0 = ((c * Real.gaussianDensity 1 (c * t) : ℝ) : ℂ) := by
+    rw [← Complex.ofReal_zero, gaussianKernel_ofReal, sub_zero]
+    simp only [Real.gaussianDensity_def, one_mul]
+  simpa only [Function.comp_def, Module.finrank_self, pow_one, inv_inv, smul_eq_mul, hscale,
+    Complex.coe_smul, Real.integral_gaussianDensity zero_lt_one, one_smul] using
+    (TauCeti.tendsto_integral_comp_inv_smul_smul hgauss_int hf.aestronglyMeasurable
+      (ae_of_all _ hB) hf.continuousAt).comp tendsto_inv_atTop_nhdsGT_zero
 
 end Complex
