@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.ODE.Basic
-public import Mathlib.Geometry.Manifold.ImmersionDiff
 public import Mathlib.Geometry.Manifold.IntegralCurve.Basic
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 import Mathlib.Analysis.ODE.ExistUnique
@@ -32,8 +31,8 @@ the field.
 
 * `IsMIntegralCurveOn.map_of_mfderiv_eq`: a map differentiable along an integral curve whose
   derivative intertwines the vector fields there sends it to an integral curve of the second field.
-* `IsMIntegralCurveOn.of_comp`: a continuous lift through an immersion along which the fields
-  are related is an integral curve.
+* `IsMIntegralCurveOn.of_comp`: a continuous lift is an integral curve if the fields are related
+  along the lift and the differential there is a topological embedding.
 * `IsMIntegralCurveAt.map_of_mfderiv_eq`: the corresponding result for local integral curves.
 * `IsMIntegralCurveAt.of_comp_of_injective_mfderiv`: a differentiable curve whose image under a
   map with injective differential is a local integral curve of a related field is itself a local
@@ -95,6 +94,16 @@ open scoped ContDiff Manifold Pointwise Topology
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
 
+-- Express the relation between velocities as an equality of derivative maps from the time line.
+private theorem comp_velocity_eq {E F : Type*}
+    [AddCommMonoid E] [TopologicalSpace E] [Module ℝ E] [ContinuousSMul ℝ E]
+    [AddCommMonoid F] [TopologicalSpace F] [Module ℝ F] [ContinuousSMul ℝ F]
+    {L : E →L[ℝ] F} {v : E} {w : F} (h : L v = w) :
+    L.comp ((1 : ℝ →L[ℝ] ℝ).smulRight v) = (1 : ℝ →L[ℝ] ℝ).smulRight w := by
+  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+    ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
+    ContinuousLinearMap.comp_toSpanSingleton, h]
+
 namespace IsMIntegralCurveOn
 
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
@@ -110,35 +119,20 @@ theorem map_of_mfderiv_eq {f : M → M'} {V : (x : M) → TangentSpace I x}
     (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
     (hγ : IsMIntegralCurveOn γ V s) : IsMIntegralCurveOn (f ∘ γ) W s := by
   intro t ht
-  have hder :
-      (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-        (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVW t ht]
-  -- Unfold composition at the base point so the dependent target tangent spaces are definitionally
-  -- identical; no rewrite lemma expresses this type-level conversion.
-  change HasMFDerivAt[s] (f ∘ γ) t
-    ((1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))))
-  rw [← hder]
-  exact (hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)
+  refine ((hf t ht).hasMFDerivAt.comp_hasMFDerivWithinAt t (hγ t ht)).congr_mfderiv ?_
+  exact comp_velocity_eq (hVW t ht)
 
 /-- A continuous lift of an integral curve is an integral curve of the related field if the
-differential of the projection has a continuous linear left inverse along the lift. -/
+differential of the projection is a topological embedding along the lift. -/
 theorem of_comp {f : M → M'} {V : (x : M) → TangentSpace I x} {W : (x : M') → TangentSpace I' x}
     {γ : ℝ → M} {s : Set ℝ} (hγ : IsMIntegralCurveOn (f ∘ γ) W s)
-    (hf : ∀ t ∈ s, IsDiffImmersionAt I I' f (γ t))
+    (hf : ∀ t ∈ s, Topology.IsEmbedding (mfderiv I I' f (γ t)))
     (hVW : ∀ t ∈ s, mfderiv I I' f (γ t) (V (γ t)) = W (f (γ t)))
     (hc : ContinuousOn γ s) : IsMIntegralCurveOn γ V s := by
   intro t ht
-  obtain ⟨L, hL⟩ := isDiffImmersionAt_iff.mp (hf t ht)
-  refine (HasMFDerivWithinAt.of_comp_of_leftInverse
-    (hf t ht).mdifferentiableAt.hasMFDerivAt (hc t ht) (hγ t ht) hL).congr_mfderiv ?_
-  rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-    ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
-  -- Applying the composition law identifies the parameter tangent space with ℝ.
-  refine (ContinuousLinearMap.comp_toSpanSingleton L (W (f (γ t)))).trans ?_
-  rw [← hVW t ht, hL _]
+  have hd := mdifferentiableAt_of_mfderiv_injective (hf t ht).injective
+  refine HasMFDerivWithinAt.of_comp_of_isEmbedding hd.hasMFDerivAt (hc t ht) (hf t ht) ?_
+  exact (hγ t ht).congr_mfderiv (comp_velocity_eq (hVW t ht)).symm
 
 /-- **Being an integral curve on a set is a property of the values on that set.** The values of a
 curve outside its parameter set are junk, so a curve agreeing with an integral curve on the set is
@@ -253,11 +247,7 @@ theorem of_comp_of_injective_mfderiv {f : M → M'} {V : (x : M) → TangentSpac
     (h : IsMIntegralCurveAt (f ∘ γ) W t₀) : IsMIntegralCurveAt γ V t₀ := by
   filter_upwards [hγ, hf, hVW, h] with t hγd hft hVWt ht
   have hγt := hγd.hasMFDerivAt
-  have hder : (mfderiv I I' f (γ t)).comp ((1 : ℝ →L[ℝ] ℝ).smulRight (V (γ t))) =
-      (1 : ℝ →L[ℝ] ℝ).smulRight (W (f (γ t))) := by
-    rw [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.smulRight_one_eq_toSpanSingleton,
-      ContinuousLinearMap.comp_toSpanSingleton, hVWt]
+  have hder := comp_velocity_eq hVWt
   -- The chain rule and the integral curve equation give two derivatives of `f ∘ γ` at `t`, so
   -- the differential of `f` identifies the velocity of `γ` with `V`.
   have heq := ((mdifferentiableAt_of_mfderiv_injective hft).hasMFDerivAt.comp t

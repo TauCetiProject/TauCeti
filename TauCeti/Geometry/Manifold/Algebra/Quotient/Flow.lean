@@ -63,7 +63,8 @@ theorem isCompleteVectorField_mpullback_quotientMk (hVc : IsCompleteVectorField 
     IsCompleteVectorField (mpullback 𝓘(ℝ, E) 𝓘(ℝ, E) (QuotientAddGroup.mk : E → E ⧸ N) V) :=
   (N.isAddQuotientCoveringMap_of_comm (isDiscrete_iff_discreteTopology.2 ‹_›)).isCoveringMap
     |>.isCompleteVectorField (fun y ↦
-      (N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1) y).isDiffImmersionAt one_ne_zero)
+      ((N.isLocalDiffeomorph_quotientMk (I := 𝓘(ℝ, E)) (n := 1) y).isDiffImmersionAt
+        one_ne_zero).isEmbedding_mfderiv)
       N.mfderiv_quotientMk_mpullback (fun _ ↦ hVc.maximalIntegralCurveInterval_eq_univ _)
 
 /-- The pullback of a `C^m` vector field on `E ⧸ N` along the projection is `C^m`: it is the

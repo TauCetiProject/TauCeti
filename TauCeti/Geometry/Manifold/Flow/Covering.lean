@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Flow.Related
 public import TauCeti.Geometry.Manifold.IntegralCurve.GlobalFlow
 public import TauCeti.Geometry.Manifold.MFDeriv.OfCompLeft
-public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 public import TauCeti.Topology.SeparatedMap
 import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Topology.Homotopy.Lifting
@@ -18,18 +17,20 @@ import TauCeti.Topology.ContinuousOn.Extension
 /-!
 # Integral curves and maximal flows on differentiable coverings
 
-A covering map whose differential has a continuous linear left inverse at each point lifts
-integral curves of related vector fields through any prescribed point above their initial point.
-Their maximal existence intervals agree, so completeness lifts as well.
+A covering map whose differential is a topological embedding at each point lifts integral
+curves of related vector fields through any prescribed point above their initial point.
+Their maximal existence intervals agree, so completeness lifts as well. The lifting and
+maximal-interval arguments follow the geodesic treatment in
+`TauCeti.Geometry.Manifold.Riemannian.Covering.Complete`.
 
 The curve is first lifted continuously (`IsCoveringMapOn.existsUnique_continuousMap_lifts`).
 Then `IsMIntegralCurveOn.of_comp` recovers its velocity from the velocity downstairs. For a
-prescribed curve we need the covering, immersion and field hypotheses only over its image.
+prescribed curve we need the covering, embedding and field hypotheses only over its image.
 Neither uniqueness of the vector fields' integral curves nor completeness of their model spaces
 is needed for the interval equality. On a Hausdorff `C¹` base, if the base field is `C¹` at the
 points of the image, the covering intertwines the maximal flows at every time
-(`IsCoveringMap.apply_flowOf`), even outside their domains. For complete `C¹` fields the
-covering also intertwines the global flows (`IsCoveringMap.apply_globalFlow`).
+(`IsCoveringMap.apply_flowOf`), even outside their domains. For a split differential and
+complete `C¹` fields it also intertwines the global flows (`IsCoveringMap.apply_globalFlow`).
 -/
 
 public section
@@ -47,11 +48,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 namespace IsCoveringMapOn
 
-/-- An integral curve on an interval lifts through an immersive covering with prescribed initial
-point. The lift is unique on the interval among continuous lifts with that initial value. All
-three hypotheses on the map are required only over the image of the curve. -/
+/-- An integral curve on an interval lifts through a prescribed initial point if the projection
+is a covering with embedded differential and relates the fields over the image of the curve.
+The lift is unique on the interval among continuous lifts with that initial value. -/
 theorem exists_isMIntegralCurveOn_lift {γ : ℝ → N} {s : Set ℝ}
-    (hcov : IsCoveringMapOn p (γ '' s)) (hp : ∀ z, p z ∈ γ '' s → IsDiffImmersionAt I J p z)
+    (hcov : IsCoveringMapOn p (γ '' s))
+    (hp : ∀ z, p z ∈ γ '' s → Topology.IsEmbedding (mfderiv I J p z))
     (hXY : ∀ z, p z ∈ γ '' s → mfderiv I J p z (X z) = Y (p z))
     (hs : s.OrdConnected) {t₀ : ℝ} (ht₀ : t₀ ∈ s) (hγ : IsMIntegralCurveOn γ Y s)
     (x : M) (hx : γ t₀ = p x) :
@@ -75,11 +77,11 @@ theorem exists_isMIntegralCurveOn_lift {γ : ℝ → N} {s : Set ℝ}
     ⟨hΓ'₀, funext fun u ↦ hΓ'γ u.property⟩
   exact (DFunLike.congr_fun he ⟨t, ht⟩).trans (hΓ ⟨t, ht⟩).symm
 
-/-- A global integral curve lifts uniquely through an immersive covering once its initial point is
-specified. Uniqueness here is uniqueness of lifts of the specified curve, requiring no regularity
-of either vector field. -/
+/-- A global integral curve lifts uniquely through a covering with embedded differential once
+the initial point is specified. This is uniqueness of lifts of a fixed curve, requiring no
+regularity of either vector field. -/
 theorem existsUnique_isMIntegralCurve_lift {γ : ℝ → N} (hcov : IsCoveringMapOn p (range γ))
-    (hp : ∀ z, p z ∈ range γ → IsDiffImmersionAt I J p z)
+    (hp : ∀ z, p z ∈ range γ → Topology.IsEmbedding (mfderiv I J p z))
     (hXY : ∀ z, p z ∈ range γ → mfderiv I J p z (X z) = Y (p z))
     (hγ : IsMIntegralCurve γ Y) {t₀ : ℝ} (x : M) (hx : γ t₀ = p x) :
     ∃! Γ : ℝ → M, Γ t₀ = x ∧ IsMIntegralCurve Γ X ∧ p ∘ Γ = γ := by
@@ -97,13 +99,14 @@ end IsCoveringMapOn
 
 namespace IsCoveringMap
 
-/-- An immersive covering preserves the maximal interval of related integral curves through
-corresponding points. No uniqueness or field regularity assumptions are needed. -/
+/-- A covering with embedded differential preserves the maximal interval of related integral
+curves through corresponding points. No uniqueness or field regularity assumptions are needed. -/
 theorem maximalIntegralCurveInterval_eq (hcov : IsCoveringMap p)
-    (hp : ∀ x, IsDiffImmersionAt I J p x)
+    (hp : ∀ x, Topology.IsEmbedding (mfderiv I J p x))
     (hXY : ∀ x, mfderiv I J p x (X x) = Y (p x)) (x : M) :
     maximalIntegralCurveInterval X x = maximalIntegralCurveInterval Y (p x) := by
-  have hdp : MDifferentiable I J p := fun y ↦ (hp y).mdifferentiableAt
+  have hdp : MDifferentiable I J p :=
+    fun y ↦ mdifferentiableAt_of_mfderiv_injective (hp y).injective
   refine Subset.antisymm (hdp.maximalIntegralCurveInterval_subset hXY x) ?_
   intro t ht
   obtain ⟨γ, a, b, hγ, hγ0, h0, ht, -⟩ :=
@@ -113,10 +116,10 @@ theorem maximalIntegralCurveInterval_eq (hcov : IsCoveringMap p)
     (fun z _ ↦ hp z) (fun z _ ↦ hXY z) ordConnected_Ioo h0 hγ x hγ0
   exact hΓ.subset_maximalIntegralCurveInterval h0 hΓ0 ht
 
-/-- Completeness ascends along an immersive covering relating the fields. The base field need
-only be complete at the points of the image, since a covering need not be surjective. -/
+/-- Completeness ascends along a covering with embedded differential relating the fields.
+The base field need only be complete on the image, since a covering need not be surjective. -/
 theorem isCompleteVectorField (hcov : IsCoveringMap p)
-    (hp : ∀ x, IsDiffImmersionAt I J p x)
+    (hp : ∀ x, Topology.IsEmbedding (mfderiv I J p x))
     (hXY : ∀ x, mfderiv I J p x (X x) = Y (p x))
     (hY : ∀ x, maximalIntegralCurveInterval Y (p x) = univ) :
     IsCompleteVectorField X := by
@@ -124,15 +127,17 @@ theorem isCompleteVectorField (hcov : IsCoveringMap p)
   intro x
   exact (hcov.maximalIntegralCurveInterval_eq hp hXY x).trans (hY x)
 
-/-- An immersive covering relating two fields intertwines their maximal flows at every time,
-including outside the common interval. Only the base field needs to be `C¹` on the image. -/
+/-- A covering with embedded differential relating two fields intertwines their maximal flows
+at every time, including outside the common interval. Only the base field needs to be `C¹` on
+the image. -/
 theorem apply_flowOf [T2Space N] [IsManifold J 1 N] (hcov : IsCoveringMap p)
-    (hp : ∀ x, IsDiffImmersionAt I J p x)
+    (hp : ∀ x, Topology.IsEmbedding (mfderiv I J p x))
     (hXY : ∀ x, mfderiv I J p x (X x) = Y (p x))
     (hY : ∀ z, CMDiffAt 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N)) (p z))
     (t : ℝ) (x : M) :
     p (flowOf X t x) = flowOf Y t (p x) := by
-  have hdp : MDifferentiable I J p := fun y ↦ (hp y).mdifferentiableAt
+  have hdp : MDifferentiable I J p :=
+    fun y ↦ mdifferentiableAt_of_mfderiv_injective (hp y).injective
   exact hdp.apply_flowOf_of_mem_imp hY hXY fun ht ↦ by
     rwa [mem_flowDomain, hcov.maximalIntegralCurveInterval_eq hp hXY, ← mem_flowDomain]
 
@@ -151,20 +156,16 @@ theorem apply_globalFlow (hcov : IsCoveringMap p) (hp : ∀ x, IsDiffImmersionAt
     (hX : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, X x⟩ : TangentBundle I M)))
     (hY : ContMDiff J J.tangent 1 (fun y ↦ (⟨y, Y y⟩ : TangentBundle J N)))
     (hYc : IsCompleteVectorField Y) (t : ℝ) (x : M) :
-    haveI : BoundarylessManifold I M := ⟨fun z ↦ by
-      obtain ⟨e, he, rfl⟩ := hcov.isLocalHomeomorph z
-      rw [← e.left_inv he]
-      exact (hp _).isInteriorPoint_of_section (e.symm.continuousAt (e.map_source he))
-        (e.eventually_right_inverse (e.map_source he)) BoundarylessManifold.isInteriorPoint⟩
+    haveI : BoundarylessManifold I M :=
+      hcov.isLocalHomeomorph.boundarylessManifold_of_isDiffImmersionAt hp
+        (fun _ ↦ BoundarylessManifold.isInteriorPoint)
     haveI : T2Space M := hcov.t2Space
-    haveI : CompleteSpace E := ((tangentSpaceCastModel J (p x)).hasLeftInverse.comp
-      ((isDiffImmersionAt_iff.mp (hp x)).comp
-        (tangentSpaceCastModel I x).symm.hasLeftInverse)).completeSpace
-    p (globalFlow X hX (hcov.isCompleteVectorField hp hXY
+    haveI : CompleteSpace E := (hp x).completeSpace
+    p (globalFlow X hX (hcov.isCompleteVectorField (fun z ↦ (hp z).isEmbedding_mfderiv) hXY
       (fun _ ↦ hYc.maximalIntegralCurveInterval_eq_univ _)) t x) =
       globalFlow Y hY hYc t (p x) := by
   simp only [← flowOf_eq_globalFlow]
-  exact hcov.apply_flowOf hp hXY (fun _ ↦ hY.contMDiffAt) t x
+  exact hcov.apply_flowOf (fun z ↦ (hp z).isEmbedding_mfderiv) hXY (fun _ ↦ hY.contMDiffAt) t x
 
 end GlobalFlow
 

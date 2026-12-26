@@ -47,7 +47,8 @@ theorem maximalIntegralCurveInterval_smul_metricDual_mpullback
       maximalIntegralCurveInterval (c • α.metricDual) (p x) := by
   intro hE
   exact hcov.maximalIntegralCurveInterval_eq
-    (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
+    (fun y ↦ (IsDiffImmersionAt.of_mfderiv_isInvertible
+      (hp.isInvertible_mfderiv y)).isEmbedding_mfderiv)
     (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback]) x
 
 /-- The flow of the scaled metric dual upstairs projects to the corresponding base flow
@@ -62,7 +63,9 @@ theorem apply_flowOf_smul_metricDual_mpullback [T2Space N]
     p (flowOf (c • (mpullback I J p α).metricDual) t x) =
       flowOf (c • α.metricDual) t (p x) := by
   intro hE
-  exact hcov.apply_flowOf (fun y ↦ .of_mfderiv_isInvertible (hp.isInvertible_mfderiv y))
+  exact hcov.apply_flowOf
+    (fun y ↦ (IsDiffImmersionAt.of_mfderiv_isInvertible
+      (hp.isInvertible_mfderiv y)).isEmbedding_mfderiv)
     (fun y ↦ by simp only [Pi.smul_apply, map_smul, hp.mfderiv_metricDual_mpullback])
     hα t x
 
