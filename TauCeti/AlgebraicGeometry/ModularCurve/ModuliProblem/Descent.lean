@@ -7,18 +7,16 @@ module
 
 public import Mathlib.CategoryTheory.Sites.IsSheafFor
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatDescent
-public import TauCeti.AlgebraicGeometry.ModularCurve.Ell.ChangeOfBase
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Restrict
 import TauCeti.AlgebraicGeometry.Descent.Fpqc
 import TauCeti.CategoryTheory.EffectiveEpi.Representable
 
 /-!
 # Descent of moduli problems along flat covers of the base
 
-Let `p : B' ⟶ B` be a morphism of schemes. A moduli problem `𝒫` over `Ell/B` restricts to the
-moduli problem `(E/S) ↦ 𝒫(E/S)` over `Ell/B'` (`ModuliProblem.restrict`), where `S` is regarded as
-a `B`-scheme through `p`. If `𝒫` is relatively representable, so is its restriction, by the same
-schemes (`RelRepData.restrict`).
+Let `p : B' ⟶ B` be a morphism of schemes. A moduli problem `𝒫` over `Ell/B` restricts to a moduli
+problem over `Ell/B'` (`ModuliProblem.restrict`), and if `𝒫` is relatively representable, so is its
+restriction, by the same schemes (`RelRepData.restrict`).
 
 Suppose that `p` is surjective, flat and quasi-compact. This file proves converses.
 
@@ -34,9 +32,6 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
 
 ## Main definitions
 
-* `TauCeti.AlgebraicGeometry.ModuliProblem.restrict P p`: the restriction to `Ell/B'`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.restrict`: relative-representability data of
-  the restriction.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.SatisfiesFpqcDescent`: the sheaf condition.
 
 ## Main results
@@ -45,6 +40,8 @@ Suppose that `p` is surjective, flat and quasi-compact. This file proves convers
   descent of relative representability.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.hasProperty_restrict_iff`: descent of
   properties of the representing morphisms.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.IsRigid.restrict`: restrictions of rigid problems are
+  rigid.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isRigid_restrict_iff`: descent of rigidity.
 
 ## References
@@ -66,46 +63,7 @@ variable {B B' : Scheme.{u}}
 
 namespace ModuliProblem
 
-/-- The **restriction** of a moduli problem over `Ell/B` along `p : B' ⟶ B`: the level structures on
-an elliptic curve over a `B'`-scheme `S` are those over `S ⟶ B' ⟶ B`. -/
-abbrev restrict (P : ModuliProblem B) (p : B' ⟶ B) : ModuliProblem B' :=
-  (EllObj.map p).op ⋙ P
-
 variable {P : ModuliProblem B} (p : B' ⟶ B)
-
-/-- The presheaf on `Sch/S` attached to the restriction of `P` and an object `(E/S)` of `Ell/B'` is
-the one attached to `P` and `(E/S)`. -/
-noncomputable def restrictFibreIso (P : ModuliProblem B) (X : EllObj B') :
-    (P.restrict p).fibre X ≅ P.fibre ((EllObj.map p).obj X) :=
-  Functor.isoWhiskerRight (NatIso.op (X.baseChangeFunctorCompMapIso p)).symm P
-
-/-- The components of `restrictFibreIso` are the maps of `P` along the components of
-`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
-@[simp]
-theorem restrictFibreIso_hom_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
-    (P.restrictFibreIso p X).hom.app T =
-      P.map ((X.baseChangeFunctorCompMapIso p).inv.app T.unop).op :=
-  (rfl)
-
-/-- The components of the inverse of `restrictFibreIso` are the maps of `P` along the components of
-`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
-@[simp]
-theorem restrictFibreIso_inv_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
-    (P.restrictFibreIso p X).inv.app T =
-      P.map ((X.baseChangeFunctorCompMapIso p).hom.app T.unop).op :=
-  (rfl)
-
-/-- The restriction of a relatively representable problem is relatively representable, by the same
-schemes. -/
-noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRepData where
-  rep X := D.rep ((EllObj.map p).obj X)
-  representableBy X := (D.representableBy _).ofIso (P.restrictFibreIso p X).symm
-
-/-- The restriction of a problem is represented by the same schemes. -/
-@[simp]
-theorem RelRepData.restrict_rep (D : P.RelRepData) (X : EllObj B') :
-    (D.restrict p).rep X = D.rep ((EllObj.map p).obj X) :=
-  (rfl)
 
 /-- A moduli problem over `Ell/B` **satisfies fpqc descent** when it satisfies the sheaf condition
 for every arrow `X ⟶ Y` of `Ell/B` whose morphism of bases is surjective, flat and quasi-compact: a
@@ -146,11 +104,9 @@ theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X :
   let k₂ : Over.mk (g₁ ≫ X.baseChangeFunctorHom T').base ⟶ T' :=
     Over.homMk g₂.base hX'
   have h₁ : e.hom ≫ X.baseChangeFunctor.map k₁ = g₁ :=
-    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom T') (by simp [e])
-      ((congrArg (· ≫ g₁.base) (EllObj.isoBaseChange_hom_base _)).trans (Category.id_comp _))
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₁ rfl
   have h₂ : e.hom ≫ X.baseChangeFunctor.map k₂ = g₂ :=
-    EllObj.hom_ext_of_comp (X.baseChangeFunctorHom T') (by simp [e, hX])
-      ((congrArg (· ≫ g₂.base) (EllObj.isoBaseChange_hom_base _)).trans (Category.id_comp _))
+    EllObj.isoBaseChange_hom_comp_baseChangeFunctor_map g₂ hX
   rw [← h₁, ← h₂, op_comp, op_comp, Functor.map_comp, Functor.map_comp]
   exact congrArg (P.map e.hom.op) (hx k₁ k₂ (Over.OverMorphism.ext hb))
 
@@ -202,43 +158,45 @@ theorem RelRepData.hasProperty_restrict_iff [Surjective p] [Flat p] [QuasiCompac
     [W.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] :
     D'.HasProperty W ↔ D.HasProperty W := by
   rw [D'.hasProperty_congr (D.restrict p), RelRepData.hasProperty_iff, RelRepData.hasProperty_iff]
-  refine ⟨fun h X ↦ ?_, fun h X ↦ h _⟩
+  have key (X : EllObj B') : W ((D.restrict p).rep X).hom ↔ W (D.rep ((EllObj.map p).obj X)).hom :=
+    iff_of_eq (congrArg (fun Z : Over X.base ↦ W Z.hom) (D.restrict_rep p X))
+  refine ⟨fun h X ↦ ?_, fun h X ↦ (key X).mpr (h _)⟩
   exact MorphismProperty.of_isPullback_of_descendsAlong
     (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) (D.isPullback (X.pullbackHom p)).flip
     ⟨⟨inferInstance, inferInstance⟩, inferInstance⟩
-    (h (X.pullback p))
+    ((key _).mp (h (X.pullback p)))
+
+/-- The restriction of a rigid moduli problem is rigid. -/
+theorem IsRigid.restrict (hP : P.IsRigid) : (P.restrict p).IsRigid := by
+  -- `EllObj.map p` does not change bases and their morphisms (`EllObj.map_obj_base` and
+  -- `EllObj.map_map_base`), and `P.restrict p` is a composite with `EllObj.map p`, so `hσ` and
+  -- `hα` are also the conditions on `(EllObj.map p).map σ`
+  refine (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_
+  exact (EllObj.map p).map_injective
+    (((isRigid_iff _).1 hP _ hσ α hα).trans ((EllObj.map p).map_id X).symm)
 
 /-- **Descent of rigidity.** For `p : B' ⟶ B` surjective and flat, a moduli problem
 over `Ell/B` is rigid exactly when its restriction to `Ell/B'` is. -/
 theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid ↔ P.IsRigid := by
-  rw [isRigid_iff, isRigid_iff]
-  refine ⟨fun h X σ hσ α hα ↦ ?_, fun h X σ hσ α hα ↦ ?_⟩
-  · -- base change `σ` to an arrow `σ'` over the identity, which fixes the pull-back of `α`
-    let q := X.pullbackHom p
-    have hq : 𝟙 _ ≫ q.base = (q ≫ σ).base := by simp [hσ]
-    let σ' : X.pullback p ⟶ X.pullback p :=
-      EllObj.homOfMap (EllObj.Hom.lift q (q ≫ σ) (𝟙 _) hq)
-        (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
-    have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := by
-      rw [EllObj.map_map_homOfMap, EllObj.Hom.lift_comp]
-    -- the identity in `lift_base` is typed over the base of `(EllObj.map p).obj (X.pullback p)`,
-    -- which is that of `X.pullback p` by definition (`EllObj.map_obj_base`)
-    have hb : σ'.base = 𝟙 _ :=
-      (EllObj.homOfMap_base _ _).trans (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq)
-    have h1 : σ' = 𝟙 _ := h σ' hb (P.map q.op α) <| by
-      rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
-        ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
-    rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
-    have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
-    have : Epi q.total := Flat.epi_of_flat_of_surjective _
-    refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
-    rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
-  · have hσ' : (EllObj.map p).map σ = 𝟙 _ := h _ hσ α hα
-    have h := congrArg EllObj.Hom.total hσ'
-    rw [EllObj.map_map_total, EllObj.id_total] at h
-    -- `h` is typed with the curve of `(EllObj.map p).obj X`, which is that of `X` by definition
-    exact EllObj.hom_ext h
+  refine ⟨fun h ↦ (isRigid_iff _).2 fun X σ hσ α hα ↦ ?_, fun h ↦ h.restrict p⟩
+  -- the base change `σ'` of `σ` lies over the identity and fixes the pull-back of `α`
+  let q := X.pullbackHom p
+  let σ' : X.pullback p ⟶ X.pullback p := (EllObj.pullbackFunctor p).map σ
+  have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ :=
+    EllObj.map_pullbackFunctor_map_comp_pullbackHom p σ
+  have hb : σ'.base = 𝟙 _ := by
+    rw [EllObj.pullbackFunctor_map_base]
+    simp only [hσ]
+    exact pullback.map_id
+  have h1 : σ' = 𝟙 _ := (isRigid_iff _).1 h σ' hb (P.map q.op α) <| by
+    rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
+      ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
+  rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
+  have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
+  have : Epi q.total := Flat.epi_of_flat_of_surjective _
+  refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
+  rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
 
 end ModuliProblem
 

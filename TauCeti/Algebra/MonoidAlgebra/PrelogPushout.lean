@@ -165,6 +165,13 @@ theorem lift_unique (f : A →+* B) (g : N →* B) (h : ∀ m, g (ι m) = f (α 
     (h₂ : ∀ n, F (of α ι n) = g n) : F = lift f g h :=
   ringHom_ext (by simp [h₁]) (by simp [h₂])
 
+/-- For a ring homomorphism `ρ : B → S`, the composite of `lift f g h` with `ρ` is the ring
+homomorphism attached to `ρ ∘ f` and `ρ ∘ g`. -/
+theorem comp_lift {S : Type*} [CommSemiring S] (ρ : B →+* S) (f : A →+* B) (g : N →* B)
+    (h : ∀ m, g (ι m) = f (α m)) :
+    ρ.comp (lift f g h) = lift (ρ.comp f) ((ρ : B →* S).comp g) fun m => by simp [h] :=
+  lift_unique _ _ _ _ (by simp) (by simp)
+
 variable (α ι B) in
 /-- The universal property of `A ⊗_{ℤ[M]} ℤ[N]`: ring homomorphisms to `B` correspond to pairs of
 a ring homomorphism `f : A →+* B` and a monoid homomorphism `g : N →* B` with `g ∘ ι = f ∘ α`. -/
