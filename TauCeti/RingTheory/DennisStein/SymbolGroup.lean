@@ -42,8 +42,8 @@ The proof is a computation with the two presentations and does not mention `K₂
   with `r` a unit.
 * `TauCeti.SymbolGroup.map_toDennisSteinGroup`: naturality in ring homomorphisms.
 * `TauCeti.DennisSteinGroup.equivSymbolGroup_symbol`,
-  `TauCeti.DennisSteinGroup.equivSymbolGroup_symbol_val_right`: the isomorphism sends `⟨r, s⟩` to
-  `{r, 1 - r s}` if `r ≠ 0`, and to `{1 - r s, s}` if `s ≠ 0`.
+  `TauCeti.DennisSteinGroup.equivSymbolGroup_symbol_of_ne_zero_right`: the isomorphism sends
+  `⟨r, s⟩` to `{r, 1 - r s}` if `r ≠ 0`, and to `{1 - r s, s}` if `s ≠ 0`.
 * `TauCeti.DennisSteinGroup.subsingleton_of_finite`: `D(F) = 0` for a finite field `F`.
 
 ## References
@@ -270,11 +270,6 @@ theorem equivSymbolGroup_toDennisSteinGroup (x : SymbolGroup F) :
     equivSymbolGroup F (SymbolGroup.toDennisSteinGroup F x) = x := by
   rw [← equivSymbolGroup_symm_apply, AddEquiv.apply_symm_apply]
 
-/-- The isomorphism `D(F) ≃+ SymbolGroup F` sends `⟨r, s⟩` to `{r, 1 - r s}` when `r ≠ 0`. -/
-theorem equivSymbolGroup_symbol_val_left (r : Fˣ) {s : F} (h : IsUnit (1 - (r : F) * s)) :
-    equivSymbolGroup F (symbol (r : F) s) = .symbol r h.unit := by
-  rw [← SymbolGroup.toDennisSteinGroup_symbol_unit r h, equivSymbolGroup_toDennisSteinGroup]
-
 /-- The isomorphism `D(F) ≃+ SymbolGroup F` sends `⟨r, s⟩` to `{r, 1 - r s}`. The hypotheses are
 `r ≠ 0` and `1 - r s ≠ 0`, the `simp` normal forms of `IsUnit r` and `IsUnit (1 - r * s)` over a
 field. -/
@@ -285,14 +280,11 @@ theorem equivSymbolGroup_symbol {r s : F} (hr : r ≠ 0) (h : 1 - r * s ≠ 0) :
   simp [hr]
 
 /-- The isomorphism `D(F) ≃+ SymbolGroup F` sends `⟨r, s⟩` to `{1 - r s, s}` when `s ≠ 0`. -/
-theorem equivSymbolGroup_symbol_val_right {r : F} (s : Fˣ) (h : IsUnit (1 - r * (s : F))) :
-    equivSymbolGroup F (symbol r (s : F)) = .symbol h.unit s := by
-  have h' : IsUnit (1 - (s : F) * r) := by rwa [mul_comm]
-  rw [symbol_swap (s : F) r, map_neg, equivSymbolGroup_symbol_val_left s h',
-    SymbolGroup.symbol_swap h.unit s]
-  congr 2
-  ext
-  simp [mul_comm]
+theorem equivSymbolGroup_symbol_of_ne_zero_right {r s : F} (hs : s ≠ 0) (h : 1 - r * s ≠ 0) :
+    equivSymbolGroup F (symbol r s) = .symbol (.mk0 (1 - r * s) h) (.mk0 s hs) := by
+  rw [symbol_swap s r, map_neg, equivSymbolGroup_symbol hs (by rwa [mul_comm]),
+    SymbolGroup.symbol_swap (.mk0 (1 - r * s) h)]
+  simp only [mul_comm]
 
 /-- The isomorphism `D(F) ≃+ SymbolGroup F` is natural in field homomorphisms. -/
 @[simp]
