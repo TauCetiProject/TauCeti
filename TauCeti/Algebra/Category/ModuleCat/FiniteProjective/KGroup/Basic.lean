@@ -165,6 +165,7 @@ def functor (n : ℕ) : RingCat.{u} ⥤ CommGrpCat.{u} where
 
 /-- **Naturality in degree zero.** Under the identification of `K₀` with the Grothendieck group of
 finitely generated projective modules, the map of `K₀` of `f : R →+* S` is `[P] ↦ [S ⊗_R P]`. -/
+@[simp]
 theorem map_exactK0MulEquiv (f : R →+* S)
     (x : ExactK0.{u} (finiteProjectiveModulesExactStructure R)) :
     map f 0 (SmallKGroup.exactK0MulEquiv.{u} _ (Multiplicative.ofAdd x)) =

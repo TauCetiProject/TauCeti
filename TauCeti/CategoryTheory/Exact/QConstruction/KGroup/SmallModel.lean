@@ -298,6 +298,7 @@ theorem exactK0MulEquiv_symm_loopClass (X : C) :
 
 /-- **Naturality in degree zero.** The identifications of `K₀` with the Grothendieck groups carry
 the map `[X] ↦ [F X]` to the map of K-groups of `F`. -/
+@[simp]
 theorem map_exactK0MulEquiv {F : C ⥤ D} [F.Additive] (hF : E.IsConflationExact E' F)
     (x : ExactK0.{w} E) :
     map hF 0 (exactK0MulEquiv E (Multiplicative.ofAdd x)) =
