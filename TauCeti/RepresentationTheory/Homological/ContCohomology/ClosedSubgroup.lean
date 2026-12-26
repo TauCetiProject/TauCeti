@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.ModuleCat.Topology.FilteredColimits
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialGroup
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Separation.ZeroDimensional
+import Mathlib.Topology.Algebra.IsUniformGroup.DiscreteSubgroup
 import Mathlib.Topology.Separation.Connected
 
 /-!
@@ -24,8 +26,8 @@ cohomology of those `V`:
 Hⁿ(H, X) = colim_{H ≤ V open} Hⁿ(V, X).
 ```
 
-This file proves that description elementwise, in every degree, on Mathlib's canonical carrier
-`continuousCohomology n`:
+This file proves that description in every degree, on Mathlib's canonical carrier
+`continuousCohomology n`, first elementwise:
 
 * **surjectivity**: every class of `Hⁿ(H, X)` is the restriction of a class of `Hⁿ(V, X)` for some
   open `V ⊇ H`;
@@ -33,8 +35,8 @@ This file proves that description elementwise, in every degree, on Mathlib's can
   `V ⊇ H`. Applied with an open subgroup in place of `G`, this says that two classes of `Hⁿ(V, X)`
   with the same restriction to `H` agree after restriction to some open `V' ⊆ V` containing `H`.
 
-Together they identify `Hⁿ(H, X)` with the direct limit of the groups `Hⁿ(V, X)` along the
-restriction maps `resLE`, over the open subgroups `V ⊇ H` ordered by reverse inclusion. In
+Together they identify `Hⁿ(H, X)` with the colimit in `TopModuleCat k` of the groups `Hⁿ(V, X)`
+along the restriction maps `resLE`, over the open subgroups `V ⊇ H` ordered by reverse inclusion. In
 particular any question about a class of `Hⁿ(H, X)` — whether it vanishes, whether two classes
 agree — can be settled at some open, hence finite-index, subgroup of `G`. The results are stated
 for smooth discrete `X`, so the action of `G` on `X` is required to be continuous.
@@ -55,6 +57,12 @@ for smooth discrete `X`, so the action of `G` on `X` is required to be continuou
   restricts to zero on some open subgroup.
 * `TauCeti.ContinuousCohomology.exists_openSubgroup_le_resLE_eq`: every class of a closed subgroup
   is restricted from an open subgroup containing it.
+* `TauCeti.ContinuousCohomology.exists_openSubgroup_resLE_eq_resLE`: classes of two open subgroups
+  with the same restriction to a closed subgroup agree on a smaller open subgroup containing it.
+* `TauCeti.ContinuousCohomology.openSubgroupSystem`,
+  `TauCeti.ContinuousCohomology.closedSubgroupCocone` and
+  `TauCeti.ContinuousCohomology.isColimitClosedSubgroupCocone`: the system of the `Hⁿ(V, X)`, its
+  cocone with point `Hⁿ(H, X)`, and the theorem that this cocone is a colimit.
 
 ## References
 
@@ -349,6 +357,121 @@ theorem exists_openSubgroup_le_resLE_eq (hX : IsSmoothDiscrete k X) {H : Subgrou
     (ContinuousMonoidHom.subgroupInclusion hHV) (𝟙 _) (𝟙 _)).f n)) Cc
   simp only [HomologicalComplex.comp_f, ConcreteCategory.comp_apply] at h₂
   exact h₂.symm
+
+omit [CompactSpace G] [DiscreteTopology X.V] [TotallyDisconnectedSpace G] in
+/-- For subgroups `T ≤ S` of `G`, a class of `Hⁿ(S, X)` vanishes on `T` exactly when it vanishes on
+`T` as a subgroup of `S`. -/
+theorem res_subgroupOf_eq_zero_iff {S T : Subgroup G} (hTS : T ≤ S)
+    {x : continuousCohomology n (TopRep.res (S.subtype : S →* G) X)} :
+    (res (T.subgroupOf S) (TopRep.res (S.subtype : S →* G) X) n).hom x = 0 ↔
+      (resLE hTS X n).hom x = 0 := by
+  -- the two groups are isomorphic over `S`, and each restriction factors through the other
+  let e := Subgroup.subgroupOfContinuousMulEquivOfLe hTS
+  let a : T →ₜ* T.subgroupOf S := ⟨e.symm.toMonoidHom, e.symm.continuous⟩
+  let b : T.subgroupOf S →ₜ* T := ⟨e.toMonoidHom, e.continuous⟩
+  have ha := _root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
+    (ContinuousMonoidHom.subgroupSubtype (T.subgroupOf S)) a (𝟙 _) (𝟙 _) n
+  have hb := _root_.ContinuousCohomology.resMap_comp (X := TopRep.res (S.subtype : S →* G) X)
+    (ContinuousMonoidHom.subgroupInclusion hTS) b (𝟙 _) (𝟙 _) n
+  rw [res_def, resLE_def]
+  constructor <;> intro hx
+  · refine (ConcreteCategory.congr_hom ((map_congr rfl (heq_of_eq rfl) n).trans ha) x).trans ?_
+    exact (congrArg (_root_.ContinuousCohomology.resMap a (𝟙 _) n).hom hx).trans (map_zero _)
+  · refine (ConcreteCategory.congr_hom ((map_congr rfl (heq_of_eq rfl) n).trans hb) x).trans ?_
+    exact (congrArg (_root_.ContinuousCohomology.resMap b (𝟙 _) n).hom hx).trans (map_zero _)
+
+omit [DiscreteTopology X.V] in
+/-- **Classes with the same restriction to a closed subgroup agree on an open one.** For a profinite
+group `G`, a smooth discrete representation `X` and a closed subgroup `H`, let `x` and `y` be
+classes of two open subgroups `U` and `W` that contain `H`. If they have the same restriction to
+`H`, they have the same restriction to some open subgroup `V ⊇ H` of `U ⊓ W`. -/
+theorem exists_openSubgroup_resLE_eq_resLE (hX : IsSmoothDiscrete k X) {H : Subgroup G}
+    (hH : IsClosed (H : Set G)) {U W : OpenSubgroup G} (hHU : H ≤ U) (hHW : H ≤ W)
+    (x : continuousCohomology n (TopRep.res ((U : Subgroup G).subtype : U →* G) X))
+    (y : continuousCohomology n (TopRep.res ((W : Subgroup G).subtype : W →* G) X))
+    (hxy : (resLE hHU X n).hom x = (resLE hHW X n).hom y) :
+    ∃ (V : OpenSubgroup G) (_ : H ≤ V) (hVU : (V : Subgroup G) ≤ U) (hVW : (V : Subgroup G) ≤ W),
+      (resLE hVU X n).hom x = (resLE hVW X n).hom y := by
+  have := hX.discreteTopology
+  -- the difference `d` of the two classes on `S = U ⊓ W` restricts to zero on `H`
+  let S : OpenSubgroup G := U ⊓ W
+  have hHS : H ≤ S := le_inf hHU hHW
+  have hSU : (S : Subgroup G) ≤ U := inf_le_left
+  have hSW : (S : Subgroup G) ≤ W := inf_le_right
+  have comp {A B C : Subgroup G} (hAB : A ≤ B) (hBC : B ≤ C)
+      (z : continuousCohomology n (TopRep.res (C.subtype : C →* G) X)) :
+      (resLE hAB X n).hom ((resLE hBC X n).hom z) = (resLE (hAB.trans hBC) X n).hom z :=
+    ConcreteCategory.congr_hom (resLE_comp_resLE hAB hBC X n) z
+  set d := (resLE hSU X n).hom x - (resLE hSW X n).hom y with hd
+  have hdH : (resLE hHS X n).hom d = 0 := by
+    rw [hd, map_sub, comp, comp, hxy, sub_self]
+  -- so it vanishes on an open subgroup `V` of `S` that contains `H`
+  have hS : CompactSpace S := isCompact_iff_compactSpace.1 S.isClosed.isCompact
+  obtain ⟨V, hHV, hV⟩ := exists_openSubgroup_le_res_eq_zero (n := n)
+    (hX.res continuous_subtypeVal) (H := H.subgroupOf S)
+    (hH.preimage continuous_subtypeVal) (x := d) ((res_subgroupOf_eq_zero_iff hHS).2 hdH)
+  let V' : OpenSubgroup G :=
+    ⟨(V : Subgroup S).map (S : Subgroup G).subtype,
+      S.isOpen.isOpenEmbedding_subtypeVal.isOpenMap _ V.isOpen⟩
+  have hV'S : (V' : Subgroup G) ≤ S := Subgroup.map_subtype_le _
+  have hHV' : H ≤ V' := fun h hh ↦ ⟨⟨h, hHS hh⟩, hHV hh, rfl⟩
+  have hVV' : (V : Subgroup S) = (V' : Subgroup G).subgroupOf S :=
+    (Subgroup.comap_map_eq_self_of_injective (Subgroup.subtype_injective _) _).symm
+  rw [hVV'] at hV
+  have key := (res_subgroupOf_eq_zero_iff hV'S).1 hV
+  refine ⟨V', hHV', hV'S.trans hSU, hV'S.trans hSW, ?_⟩
+  rwa [hd, map_sub, comp, comp, sub_eq_zero] at key
+
+/-! ### The colimit -/
+
+section Colimit
+
+variable (X) (n) (H : Subgroup G)
+
+omit [CompactSpace G] [DiscreteTopology X.V] [TotallyDisconnectedSpace G] in
+/-- The system of the cohomology groups `Hⁿ(V, X)` of the open subgroups `V` that contain `H`,
+ordered by reverse inclusion. The transition maps are the restrictions `resLE`. -/
+-- Exposed, so that its objects and those of the cocone below reduce in other modules.
+@[expose, simps]
+noncomputable def openSubgroupSystem : {V : OpenSubgroup G // H ≤ V}ᵒᵖ ⥤ TopModuleCat k where
+  obj V :=
+    continuousCohomology n (TopRep.res ((V.unop.val : Subgroup G).subtype : V.unop.val →* G) X)
+  map f := resLE (leOfHom f.unop) X n
+  map_id _ := resLE_refl X n
+  map_comp f g := (resLE_comp_resLE (leOfHom g.unop) (leOfHom f.unop) X n).symm
+
+/-- The cocone over `openSubgroupSystem X n H` with point `Hⁿ(H, X)`, given by restriction to
+`H`. -/
+-- Exposed for the same reason as `openSubgroupSystem`.
+@[expose, simps]
+noncomputable def closedSubgroupCocone : Limits.Cocone (openSubgroupSystem X n H) where
+  pt := continuousCohomology n (TopRep.res (H.subtype : H →* G) X)
+  ι :=
+    { app V := resLE V.unop.property X n
+      naturality _ V f :=
+        (resLE_comp_resLE V.unop.property (leOfHom f.unop) X n).trans (Category.comp_id _).symm }
+
+variable {X H}
+
+omit [DiscreteTopology X.V] in
+/-- **The cohomology of a closed subgroup is the colimit of the cohomology of the open subgroups
+containing it.** For a profinite group `G`, a smooth discrete representation `X` and a closed
+subgroup `H`, the restriction maps exhibit `Hⁿ(H, X)` as the colimit in `TopModuleCat k` of the
+`Hⁿ(V, X)` over the open subgroups `V ⊇ H`. -/
+noncomputable def isColimitClosedSubgroupCocone (hX : IsSmoothDiscrete k X)
+    (hH : IsClosed (H : Set G)) : Limits.IsColimit (closedSubgroupCocone X n H) := by
+  have := hX.discreteTopology
+  have : CompactSpace H := isCompact_iff_compactSpace.1 hH.isCompact
+  have : DiscreteTopology (closedSubgroupCocone X n H).pt :=
+    inferInstanceAs (DiscreteTopology (continuousCohomology n (TopRep.res (H.subtype : H →* G) X)))
+  refine TopModuleCat.isColimitOfJointlySurjective _ (fun y ↦ ?_) fun U W x y hxy ↦ ?_
+  · obtain ⟨V, hHV, x, hx⟩ := exists_openSubgroup_le_resLE_eq hX hH y
+    exact ⟨.op ⟨V, hHV⟩, x, hx⟩
+  · obtain ⟨V, hHV, hVU, hVW, h⟩ :=
+      exists_openSubgroup_resLE_eq_resLE hX hH U.unop.property W.unop.property x y hxy
+    exact ⟨.op ⟨V, hHV⟩, (homOfLE hVU).op, (homOfLE hVW).op, h⟩
+
+end Colimit
 
 end ContinuousCohomology
 
