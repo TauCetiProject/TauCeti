@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.Geometry.Lie.SchwartzFunction.Basic
 import Mathlib.Analysis.Analytic.Constructions
+import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 import TauCeti.Geometry.Lie.SchwartzFunction.Operations
 import TauCeti.Geometry.Lie.Tangent.Commutator
