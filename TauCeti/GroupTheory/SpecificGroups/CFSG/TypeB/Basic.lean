@@ -133,6 +133,12 @@ theorem carrierRank_add_one : d.carrierRank + 1 = d.val.rank := by
   rw [carrierRank]
   omega
 
+/-- **The Dynkin type of the spin carrier serving a validated type-`B` index is valid**: it is
+`B (carrierRank + 1)`, of rank the rank of the index, which is at least two. -/
+theorem valid_B_carrierRank_add_one : (DynkinType.B (d.carrierRank + 1)).Valid := by
+  rw [DynkinType.valid_B, d.carrierRank_add_one]
+  exact d.two_le_rank
+
 /-- **The carrier node numbered by a Bourbaki node of the index's diagram.** This is the rank
 identification and nothing else: the spin carrier at `TauCeti.TypeBLieIndex.carrierRank` numbers
 its generators by the Bourbaki numbering of the type-`B` diagram that the index names, node for
@@ -200,18 +206,17 @@ theorem rootGeneratorWeight_carrierNode_eq_root_simpleIndex (i j : Fin d.val.ran
       (d.val.dynkinType.simplyConnectedRootDatum d.val.dynkinType_valid).root
         (d.val.dynkinType.simpleIndex d.val.dynkinType_valid i) j := by
   -- The carrier reads its raising-generator weight as a simple root of the pinned datum at
-  -- `B (carrierRank + 1)`, which is a valid type since the rank is at least two. Both sides are
+  -- `B (carrierRank + 1)`, a valid type by `valid_B_carrierRank_add_one`. Both sides are
   -- then entries of the type-`B` Cartan matrix, by the uniform `DynkinType.root_simpleIndex`, and
   -- the two index transports that remain are the stated equations `cartanMatrix_B_carrierNode`
   -- and `dynkinType_cartanMatrix_apply`.
-  have ht : (DynkinType.B (d.carrierRank + 1)).Valid := by
-    rw [DynkinType.valid_B, d.carrierRank_add_one]
-    exact d.two_le_rank
   -- The carrier-side instance of `root_simpleIndex` is given explicitly: its node is typed by the
   -- carrier's `Fin (carrierRank + 1)`, which is the datum's `Fin (B (carrierRank + 1)).rank` only
   -- after unfolding `DynkinType.rank`, further than `simp` unifies.
-  rw [TypeBSpinCarrier.rootGeneratorWeight_inl_eq_root_simpleIndex d.carrierRank ht,
-    DynkinType.root_simpleIndex (DynkinType.B (d.carrierRank + 1)) ht (d.carrierNode i)]
+  rw [TypeBSpinCarrier.rootGeneratorWeight_inl_eq_root_simpleIndex d.carrierRank
+      d.valid_B_carrierRank_add_one,
+    DynkinType.root_simpleIndex (DynkinType.B (d.carrierRank + 1)) d.valid_B_carrierRank_add_one
+      (d.carrierNode i)]
   simp only [DynkinType.root_simpleIndex, DynkinType.cartanMatrix_B]
   rw [d.dynkinType_cartanMatrix_apply, d.cartanMatrix_B_carrierNode]
 
