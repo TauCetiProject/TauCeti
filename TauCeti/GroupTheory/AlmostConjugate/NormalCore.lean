@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.AlmostConjugate
+import Mathlib.Algebra.Group.Subgroup.Basic
 import Mathlib.GroupTheory.IndexNormal
 
 /-!
@@ -27,13 +28,10 @@ variable {G : Type*} [Group G] {H K : Subgroup G}
 
 /-- Every finite normal subgroup contained in one of two almost-conjugate subgroups is
 contained in the other. -/
-theorem le_of_normal {N : Subgroup G} [hn : N.Normal] [Finite N] (h : H.AlmostConjugate K)
+theorem le_of_normal {N : Subgroup G} [N.Normal] [Finite N] (h : H.AlmostConjugate K)
     (hN : N ≤ H) : N ≤ K := by
   intro g hg
-  have hc : {x | IsConj g x} ⊆ (N : Set G) := by
-    intro x hx
-    obtain ⟨a, rfl⟩ := isConj_iff.mp hx
-    exact hn.conj_mem g hg a
+  have hc : {x | IsConj g x} ⊆ (N : Set G) := Group.conjugates_subset_normal hg
   have hf := (Set.toFinite (N : Set G)).subset hc
   have he : {x | IsConj g x ∧ x ∈ H} = {x | IsConj g x} :=
     Set.ext fun _ ↦ and_iff_left_of_imp fun hx ↦ hN (hc hx)
@@ -54,7 +52,7 @@ theorem normalCore_eq [Finite H.normalCore] [Finite K.normalCore] (h : H.AlmostC
     (normal_le_normalCore.mpr (h.symm.le_of_normal K.normalCore_le))
 
 /-- A finite normal subgroup is the only finite subgroup in its almost-conjugacy class. -/
-theorem eq_of_normal [hH : H.Normal] [Finite H] [Finite K] (h : H.AlmostConjugate K) : H = K := by
+theorem eq_of_normal [H.Normal] [Finite H] [Finite K] (h : H.AlmostConjugate K) : H = K := by
   refine le_antisymm (h.le_of_normal le_rfl) ?_
   intro g hg
   have hf := (Set.toFinite (K : Set G)).subset
@@ -63,8 +61,7 @@ theorem eq_of_normal [hH : H.Normal] [Finite H] [Finite K] (h : H.AlmostConjugat
     rw [almostConjugate_iff_forall_natCard_isConj.mp h g]
     exact Nat.card_ne_zero.mpr ⟨⟨⟨g, .refl g, hg⟩⟩, hf.to_subtype⟩
   obtain ⟨x, hx, hxH⟩ := (Nat.card_ne_zero.mp hn).1
-  obtain ⟨a, rfl⟩ := isConj_iff.mp hx.symm
-  exact hH.conj_mem x hxH a
+  exact Group.conjugates_subset_normal hxH hx.symm
 
 /-- No Gassmann triple in a finite group has index two. -/
 theorem eq_of_index_eq_two [Finite G] (h : H.AlmostConjugate K) (hi : H.index = 2) :
