@@ -23,6 +23,7 @@ import Mathlib.RingTheory.LocalRing.Length
 import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Support
+import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.Algebra.Module.Torsion.Basic
 import TauCeti.LinearAlgebra.Pi
 import TauCeti.RingTheory.KrullDimension.Regular
@@ -345,12 +346,14 @@ theorem length_quotient_eq_length_quotient_comap_subtype_add {P N : Submodule A 
       Module.length A (↥N ⧸ P.comap N.subtype) + Module.length A (M ⧸ N) := by
   rw [length_quotient_eq_length_map_add_length_quotient_sup N P, length_map_mkQ, sup_eq_right.2 h]
 
-/-- An injective linear map `φ` induces `φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
-theorem length_quotient_comap_subtype_range_map {M' : Type*} [AddCommGroup M'] [Module A M']
-    {φ : M →ₗ[A] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
-    Module.length A (↥(LinearMap.range φ) ⧸ (N.map φ).comap (LinearMap.range φ).subtype) =
+/-- An injective semilinear map `φ` induces `φ(M) ⧸ φ(N) ≃ M ⧸ N`, so these have the same length. -/
+theorem length_quotient_comap_subtype_range_map {B M' : Type*} [Ring B] [AddCommGroup M']
+    [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    {φ : M →ₛₗ[σ] M'} (hφ : Function.Injective φ) (N : Submodule A M) :
+    Module.length B (↥(LinearMap.range φ) ⧸ (N.map φ).comap (LinearMap.range φ).subtype) =
       Module.length A (M ⧸ N) := by
-  refine (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).length_eq.symm
+  refine LinearEquiv.length_eq_of_semilinear
+    (Submodule.Quotient.equiv N _ (LinearEquiv.ofInjective φ hφ) ?_).symm
   ext ⟨x, hx⟩
   simp only [Submodule.mem_map, Submodule.mem_comap, Submodule.subtype_apply,
     LinearEquiv.coe_toLinearMap, Subtype.ext_iff, LinearEquiv.ofInjective_apply]
@@ -565,19 +568,20 @@ theorem length_add_length_add_length_eq_of_cyclic_exact {A₀ B₀ C₀ A₁ B�
     h₃.linearMap_ker_eq, h₄.linearMap_ker_eq, h₅.linearMap_ker_eq]
   ac_rfl
 
-/-- An injective linear map `f` identifies `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
+/-- An injective semilinear map `f` identifies `N ⧸ (N ⊓ P)` with `f(N) ⧸ (f(N) ⊓ f(P))`, so these
 have the same length. -/
-theorem length_quotient_comap_subtype_map {M' : Type*} [AddCommGroup M'] [Module A M']
-    {f : M →ₗ[A] M'} (hf : Function.Injective f) (N P : Submodule A M) :
-    Module.length A (↥(N.map f) ⧸ (P.map f).comap (N.map f).subtype) =
+theorem length_quotient_comap_subtype_map {B M' : Type*} [Ring B] [AddCommGroup M']
+    [Module B M'] {σ : A →+* B} {τ : B →+* A} [RingHomInvPair σ τ] [RingHomInvPair τ σ]
+    {f : M →ₛₗ[σ] M'} (hf : Function.Injective f) (N P : Submodule A M) :
+    Module.length B (↥(N.map f) ⧸ (P.map f).comap (N.map f).subtype) =
       Module.length A (↥N ⧸ P.comap N.subtype) := by
-  have hr : LinearMap.range (f ∘ₗ N.subtype) = N.map f := by
+  have hr : LinearMap.range (f.comp N.subtype) = N.map f := by
     rw [LinearMap.range_comp, Submodule.range_subtype]
-  have hc : ((P.comap N.subtype).map (f ∘ₗ N.subtype)).comap (N.map f).subtype =
+  have hc : ((P.comap N.subtype).map (f.comp N.subtype)).comap (N.map f).subtype =
       (P.map f).comap (N.map f).subtype := by
     rw [Submodule.map_comp, Submodule.map_comap_subtype, Submodule.map_inf f hf,
       Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq]
-  have hφ : Function.Injective (f ∘ₗ N.subtype) := hf.comp N.injective_subtype
+  have hφ : Function.Injective (f.comp N.subtype) := hf.comp N.injective_subtype
   rw [← length_quotient_comap_subtype_range_map hφ, hr, hc]
 
 /-- For submodules `P ≤ Q ≤ N`, the quotient `N ⧸ P` is filtered by `Q ⧸ P` and `N ⧸ Q`. -/

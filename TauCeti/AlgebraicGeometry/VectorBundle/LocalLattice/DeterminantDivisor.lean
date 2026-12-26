@@ -165,6 +165,39 @@ theorem existsUnique_genericFiber_mapIso_eq_iff_weightedDegree_eq_zero
 
 end
 
+section Pullback
+
+variable {Y : Scheme.{u}} [IsIntegral Y]
+
+/-- An isomorphism of schemes transports the local lattice and preserves its index
+relative to any submodule of the generic fiber. -/
+theorem lengthIndex_localLattice_pullback (e : Y ≅ X)
+    (E : FiniteLocallyFreeSheaf X) (y : Y)
+    (L : Submodule (X.stalkSubring (e.hom y)) ((genericFiber X).obj E).obj) :
+    (((pullback e.hom).obj E).localLattice y).lengthIndex
+      (L.map (pullbackGenericSemilinearStalkOfIso e E y)) =
+      (E.localLattice (e.hom y)).lengthIndex L := by
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y)
+  let := RingHomInvPair.of_ringEquiv (Scheme.stalkSubringEquivOfIso e y).symm
+  have hi : Function.Injective (pullbackGenericSemilinearStalkOfIso e E y) := by
+    simpa only [Function.Injective, pullbackGenericSemilinearStalkOfIso_apply] using
+      pullbackGenericSemilinear_injective e.hom E
+  rw [localLattice_pullback_of_iso, Submodule.lengthIndex_map hi]
+
+/-- Determinant divisors commute with pullback along an isomorphism of schemes. -/
+theorem determinantDivisor_pullbackGenericIso [NoetherianSpace X] [NoetherianSpace Y] (e : Y ≅ X)
+    {E F : FiniteLocallyFreeSheaf X}
+    (g : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    determinantDivisor (pullbackGenericIso e.hom g) = WeilDivisor.pullback
+      (CodimensionOnePoint.isoCongr e).injective (determinantDivisor g) := by
+  apply WeilDivisor.ext
+  intro p
+  rw [WeilDivisor.coeff_pullback, coeff_determinantDivisor, coeff_determinantDivisor,
+    CodimensionOnePoint.coe_isoCongr_apply, modifiedLattice_pullbackGenericIso_symm,
+    lengthIndex_localLattice_pullback]
+
+end Pullback
+
 variable [IsNoetherian X]
 
 /-- A rational automorphism gives the principal divisor of its determinant. -/

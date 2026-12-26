@@ -159,6 +159,20 @@ lemma relativeDegree_nonneg (f : X ⟶ Y) {D : SchemeWeilDivisor X}
 
 end
 
+/-- Transport along an isomorphism of source schemes preserves relative degree. -/
+theorem relativeDegree_pullback_iso (e : Y ≅ X)
+    (f : X ⟶ Z) (D : SchemeWeilDivisor X) :
+    relativeDegree (e.hom ≫ f)
+      (WeilDivisor.pullback (CodimensionOnePoint.isoCongr e).injective D) =
+      relativeDegree f D := by
+  rw [relativeDegree_apply, relativeDegree_apply,
+    Finsupp.sum, Finsupp.sum]
+  refine Finset.sum_equiv (CodimensionOnePoint.isoCongr e) (fun p ↦ ?_) fun p _ ↦ ?_
+  · exact WeilDivisor.mem_support_pullback _
+  · rw [← WeilDivisor.coeff_eq_apply, WeilDivisor.coeff_pullback, WeilDivisor.coeff_eq_apply,
+      Scheme.Hom.residueDegree_comp, Scheme.Hom.residueDegree_eq_one_of_surjectiveOnStalks e.hom,
+      mul_one, CodimensionOnePoint.coe_isoCongr_apply]
+
 end SchemeWeilDivisor
 
 end AlgebraicGeometry
