@@ -114,6 +114,12 @@ def ofIso (F : HNFiltration P E) (e : E ≅ E') : HNFiltration P E' where
   __ := F
   isoTop := F.isoTop ≪≫ e
 
+/-- The phases of `F.ofIso e` are those of `F`. -/
+@[simp]
+lemma range_ofIso_phase (F : HNFiltration P E) (e : E ≅ E') :
+    Set.range (F.ofIso e).phase = Set.range F.phase :=
+  (rfl)
+
 /-- The Harder–Narasimhan filtration of a zero object, with no factors. -/
 @[simps n obj isoTop]
 def ofIsZero (hE : IsZero E) : HNFiltration P E where
@@ -395,6 +401,13 @@ lemma shift_phase_eq_add (F : HNFiltration P E) (a : ℤ)
     (F.shift a hP).phase j = F.phase (j.cast (F.shift_n a hP)) + a :=
   (rfl)
 
+/-- The phases of `F.shift a hP` are those of `F`, increased by `a`. -/
+@[simp]
+lemma range_shift_phase (F : HNFiltration P E) (a : ℤ)
+    (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) :
+    Set.range (F.shift a hP).phase = (· + (a : ℝ)) '' Set.range F.phase :=
+  Set.range_comp (· + (a : ℝ)) F.phase
+
 /-- A shifted filtration has a factor whenever the original filtration has a factor. -/
 instance (F : HNFiltration P E) [NeZero F.n] (a : ℤ)
     (hP : ∀ (φ : ℝ) (X : C), P φ X → P (φ + a) (X⟦a⟧)) : NeZero (F.shift a hP).n :=
@@ -492,6 +505,13 @@ lemma snoc_mor_castSucc (i : Fin F.n) :
         eqToHom (Fin.snoc_castSucc (α := fun _ ↦ C) (p := F.obj) (x := E') (i := i.succ)).symm := by
   simp only [snoc, Fin.lastCases_castSucc]
 
+/-- The phases of `F.snoc f g h hT hA hA' hφ` are `φ` and those of `F`. -/
+@[simp]
+lemma range_snoc_phase :
+    Set.range (F.snoc f g h hT hA hA' hφ).phase = insert φ (Set.range F.phase) :=
+  -- the phases of `F.snoc ..` are `Fin.snoc F.phase φ`, by definition
+  Fin.range_snoc _ _
+
 end snoc
 
 /-- The truncation of a Harder–Narasimhan filtration `0 = E₀ → ⋯ → Eₙ ≅ E` at a step `Eₖ`: the
@@ -514,6 +534,13 @@ def truncate (F : HNFiltration P E) (k : Fin (F.n + 1)) : HNFiltration P (F.obj 
   exists_distTriang i := F.exists_distTriang (Fin.castLE (Nat.le_of_lt_succ k.isLt) i)
   not_isZero_factor i := F.not_isZero_factor _
   mem_factor i := F.mem_factor _
+
+/-- The phases of the truncation of `F` at the step `Eₖ` are the first `k` phases of `F`. -/
+@[simp]
+lemma range_truncate_phase (F : HNFiltration P E) (k : Fin (F.n + 1)) :
+    Set.range (F.truncate k).phase = F.phase '' {j | j.castSucc < k} :=
+  -- the phases of `F.truncate k` are `F.phase ∘ Fin.castLE _`, by definition
+  (Set.range_comp F.phase _).trans (congrArg (F.phase '' ·) (Fin.range_castLE _))
 
 /-- **Cutting a filtration at a phase.** For every real `φ`, some step `Eₖ` of a
 Harder–Narasimhan filtration separates the factors of phase greater than `φ`, those before it, from

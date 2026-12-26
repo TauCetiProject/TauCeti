@@ -27,7 +27,10 @@ If moreover `‖f x‖ ≤ M` everywhere, the approximant can be chosen with the
 `g` with the radial retraction onto the closed ball of radius `M` keeps it continuous and
 integrable, does not move the values of `f`, and at most doubles the distance from them, so it
 costs only a factor of two in each `L¹` error. A sequence of such approximants then has `L¹`
-errors tending to zero for every `μ i`. When `f` vanishes outside a closed set `K`, multiplying
+errors tending to zero for every `μ i`. For the sum measure, a subsequence converges almost
+everywhere, so the same subsequence converges almost everywhere for each `μ i`.
+
+When `f` vanishes outside a closed set `K`, multiplying
 the approximant by an Urysohn function cuts it off outside a given neighbourhood of `K` without
 increasing the error.
 
@@ -143,9 +146,7 @@ theorem exists_seq_continuous_norm_le_tendsto_integral_norm_sub {f : α → E}
 
 /-- **Bounded continuous approximation almost everywhere.** On a normal Borel space, a function
 bounded by `M` and integrable for each of finitely many weakly regular measures `μ i` is the limit,
-`μ i`-almost everywhere for all `i` at once, of a sequence of continuous functions bounded by `M`:
-an `L¹` approximating sequence for the sum measure has a subsequence converging almost everywhere
-for it, hence for every `μ i`. -/
+`μ i`-almost everywhere for every `i`, of a sequence of continuous functions bounded by `M`. -/
 theorem exists_seq_continuous_norm_le_ae_tendsto {f : α → E} (hf : ∀ i, Integrable f (μ i))
     {M : ℝ} (hfM : ∀ x, ‖f x‖ ≤ M) :
     ∃ g : ℕ → C(α, E), (∀ n x, ‖g n x‖ ≤ M) ∧

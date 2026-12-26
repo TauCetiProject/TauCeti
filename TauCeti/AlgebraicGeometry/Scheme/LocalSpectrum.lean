@@ -20,14 +20,17 @@ import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 # Local rings on the spectrum of a stalk
 
 The canonical map `Spec 𝒪_{X,x} ⟶ X` identifies local rings at corresponding points.
-Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`.
-Together with `Scheme.range_fromSpecStalk`, this identifies height-one primes of a stalk
-with codimension-one generizations of its point, as needed to pass between local algebra
-and pointwise ramification conditions. Since its stalk maps are isomorphisms, the canonical map
-is flat (`Scheme.flat_fromSpecStalk`), so the base change of a reduced scheme along it is reduced
-(`Scheme.isReduced_pullback_fromSpecStalk`). A point of `X` with values in a local ring whose
-closed point specialises to `x` factors through `Spec 𝒪_{X,x}`
-(`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`).
+Consequently the height of a prime of `𝒪_{X,x}` is the local dimension at its image in `X`, and
+so the codimension of that image (`Scheme.coheight_fromSpecStalk`).
+Together with `Scheme.range_fromSpecStalk`, this identifies the primes of height `c` of a stalk
+with the generizations of codimension `c` of its point (`Scheme.bijOn_fromSpecStalk`). The case
+`c = 1` is needed to pass between local algebra and pointwise ramification conditions. Since its
+stalk maps are isomorphisms, the canonical map is flat (`Scheme.flat_fromSpecStalk`), so the base
+change of a reduced scheme along it is reduced (`Scheme.isReduced_pullback_fromSpecStalk`). A point
+of `X` with values in a local ring whose closed point specialises to `x` factors through
+`Spec 𝒪_{X,x}` (`Scheme.SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk`). It also
+factors through every open immersion whose image contains the image of its closed point
+(`Scheme.range_subset_range_of_closedPoint_mem`).
 
 The local-ring comparison uses Mathlib's
 `isIso_specMap_stalkMap_localization` on an affine neighbourhood.
@@ -102,6 +105,24 @@ theorem height_eq_ringKrullDim_fromSpecStalk (X : Scheme.{u}) (x : X)
   exact (ringKrullDim_eq_of_ringEquiv
     (asIso ((X.fromSpecStalk x).stalkMap q)).commRingCatIsoToRingEquiv).symm
 
+/-- The codimension in `X` of the image of a point of `Spec 𝒪_{X,x}` is the height of the
+corresponding prime. -/
+theorem coheight_fromSpecStalk (X : Scheme.{u}) (x : X) (q : Spec (X.presheaf.stalk x)) :
+    Order.coheight (X.fromSpecStalk x q) = q.asIdeal.height := by
+  have h := X.height_eq_ringKrullDim_fromSpecStalk x q
+  rw [ringKrullDim_stalk_eq_coheight] at h
+  exact_mod_cast h.symm
+
+/-- The primes of height `c` of `𝒪_{X,x}` are the points of codimension `c` of `X` specializing
+to `x`. -/
+theorem bijOn_fromSpecStalk (X : Scheme.{u}) (x : X) (c : ℕ∞) :
+    Set.BijOn (X.fromSpecStalk x) {q | q.asIdeal.height = c}
+      {y | Order.coheight y = c ∧ y ⤳ x} := by
+  refine ⟨fun q hq ↦ ⟨(X.coheight_fromSpecStalk x q).trans hq, range_fromSpecStalk.subset ⟨q, rfl⟩⟩,
+    (X.fromSpecStalk x).isEmbedding.injective.injOn, fun y ⟨hy, hyx⟩ ↦ ?_⟩
+  obtain ⟨q, rfl⟩ := range_fromSpecStalk.superset hyx
+  exact ⟨q, (X.coheight_fromSpecStalk x q).symm.trans hy, rfl⟩
+
 /-- The canonical morphism from the spectrum of a stalk is flat. -/
 instance flat_fromSpecStalk (X : Scheme.{u}) (x : X) : Flat (X.fromSpecStalk x) :=
   Flat.of_stalkMap _ fun q ↦
@@ -120,6 +141,15 @@ theorem SpecMap_stalkSpecializes_stalkClosedPointTo_fromSpecStalk {S : Scheme.{u
     Spec.map (S.presheaf.stalkSpecializes h ≫ stalkClosedPointTo f) ≫ S.fromSpecStalk x = f := by
   rw [Spec.map_comp, Category.assoc, SpecMap_stalkSpecializes_fromSpecStalk,
     Spec_stalkClosedPointTo_fromSpecStalk]
+
+/-- A point `f` of `S` with values in a local ring lands in the image of an open immersion `i` as
+soon as its closed point does, so that `f` factors through `i` by `IsOpenImmersion.lift`. -/
+theorem range_subset_range_of_closedPoint_mem {S U : Scheme.{u}} {R : CommRingCat.{u}}
+    [IsLocalRing R] (f : Spec R ⟶ S) (i : U ⟶ S) [IsOpenImmersion i]
+    (h : f (IsLocalRing.closedPoint R) ∈ Set.range i) : Set.range f ⊆ Set.range i := by
+  rw [← i.coe_opensRange] at h ⊢
+  rintro _ ⟨s, rfl⟩
+  exact f.mem_preimage.mp ((preimage_eq_top_of_closedPoint_mem f h).ge trivial)
 
 /-- If the image of `f` consists of generizations of `y`, its base change to `Spec 𝒪_{Y,y}`
 projects isomorphically to the source of `f`. The condition only concerns the image of `f`,

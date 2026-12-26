@@ -12,11 +12,14 @@ import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.SolutionSpace
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.HalfLineExpKernel
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
 /-!
 # The Laplace integral of Tricomi's function
@@ -35,6 +38,7 @@ the integral by which `U` is usually introduced as the solution of Kummer's equa
 * `Complex.integrableOn_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi`: the integrand is integrable
   on `(0, ∞)` for `0 < Re a` and `0 < Re z`;
 * `Complex.kummerU_eq_integral`: the Laplace integral DLMF 13.4.4.
+* `Complex.kummerU_eq_cpow_mul_integral` gives the rescaled integral on the slit plane.
 
 ## Implementation notes
 
@@ -316,35 +320,6 @@ private theorem tendsto_laplaceU_nhdsGT_zero {a c : ℂ} (ha : 0 < a.re) (hac : 
       fun x : ℝ => cexp (-((x : ℂ) * t)) * (t : ℂ) ^ (a - 1) * (1 + (t : ℂ)) ^ c).tendsto 0)
     simpa using h
 
-/-- The substitution `t = s / x` in `L(a + 1, c, x)`:
-`x^{a+c+1} L(a + 1, c, x) = ∫₀^∞ e^{−s} s^a (x + s)^c ds` for `x > 0`. -/
-private theorem cpow_mul_laplaceU_eq_integral (a c : ℂ) {x : ℝ} (hx : 0 < x) :
-    (x : ℂ) ^ (a + c + 1) * laplaceU (a + 1) c x =
-      ∫ s : ℝ in Ioi 0, cexp (-(s : ℂ)) * (s : ℂ) ^ a * ((x + s : ℝ) : ℂ) ^ c := by
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.mpr hx.ne'
-  have hxa : (x : ℂ) ^ a ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  have hxc : (x : ℂ) ^ c ≠ 0 := cpow_ne_zero_iff.mpr (Or.inl hx0)
-  have hdiv : ∀ {u : ℝ}, 0 ≤ u → ∀ e : ℂ, ((u / x : ℝ) : ℂ) ^ e = (u : ℂ) ^ e / (x : ℂ) ^ e := by
-    intro u hu e
-    rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow hu, ofReal_inv,
-      inv_cpow _ _ (by rw [arg_ofReal_of_nonneg hx.le]; exact Real.pi_ne_zero.symm),
-      div_eq_mul_inv]
-  set G : ℝ → ℂ := fun s => cexp (-(s : ℂ)) * ((s / x : ℝ) : ℂ) ^ a * (((x + s) / x : ℝ) : ℂ) ^ c
-  have hL : laplaceU (a + 1) c x = (x : ℂ)⁻¹ * ∫ s : ℝ in Ioi 0, G s := by
-    have h := integral_comp_mul_left_Ioi G 0 hx
-    rw [mul_zero] at h
-    rw [← ofReal_inv, ← real_smul, ← h]
-    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
-    simp only [G, add_sub_cancel_right]
-    rw [show x * t / x = t by field_simp, show (x + x * t) / x = 1 + t by field_simp]
-    push_cast
-    ring
-  rw [hL, ← mul_assoc, ← integral_const_mul]
-  refine setIntegral_congr_fun measurableSet_Ioi fun s (hs : 0 < s) => ?_
-  simp only [G]
-  rw [hdiv hs.le, hdiv (by linarith), cpow_add _ _ hx0, cpow_add _ _ hx0, cpow_one]
-  field_simp
-
 /-- For `0 < Re a` and `0 < Re (a + c + 1)`, `∫₀^∞ e^{−s} s^a (x + s)^c ds → Γ(a + c + 1)` as
 `x ↓ 0`, by dominated convergence. -/
 private theorem tendsto_integral_exp_neg_mul_cpow_mul_add_cpow {a c : ℂ} (ha : 0 < a.re)
@@ -398,7 +373,9 @@ private theorem tendsto_cpow_mul_laplaceU_nhdsGT_zero {a c : ℂ} (ha : 0 < a.re
     Tendsto (fun x : ℝ => (x : ℂ) ^ (a + c + 1) * laplaceU (a + 1) c x) (𝓝[>] 0)
       (𝓝 (Gamma (a + c + 1))) :=
   (tendsto_integral_exp_neg_mul_cpow_mul_add_cpow ha hb).congr'
-    (eventually_nhdsWithin_of_forall fun _ hx => (cpow_mul_laplaceU_eq_integral a c hx).symm)
+    (eventually_nhdsWithin_of_forall fun _ hx => by
+      simpa only [laplaceU, add_sub_cancel_right] using
+        (TauCeti.cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi a c hx).symm)
 
 /-- An entire function of `z`, evaluated along the positive reals, tends to its value at `0`. -/
 private theorem tendsto_ofReal_nhdsGT_zero_of_analyticAt {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) :
@@ -547,5 +524,29 @@ theorem kummerU_eq_integral {a b z : ℂ} (ha : 0 < a.re) (hz : 0 < z.re) :
     fun b hb => laplaceU_eq_Gamma_mul_kummerU_of_re_mem_Ioo ha hb.1 hb.2 hz)) b
   unfold laplaceU at h
   rw [h, ← mul_assoc, inv_mul_cancel₀ (Gamma_ne_zero_of_re_pos ha), one_mul]
+
+/-- For `Re a > 0` and `z` in the slit plane, Tricomi's function satisfies
+`U(a, b, z) = z^{1−b} / Γ(a) ∫₀^∞ t^{a−1} e^{−t} (t + z)^{b−a−1} dt`. -/
+theorem kummerU_eq_cpow_mul_integral {a b z : ℂ} (ha : 0 < a.re) (hz : z ∈ slitPlane) :
+    kummerU a b z = z ^ (1 - b) / Gamma a *
+      ∫ t : ℝ in Ioi 0, (t : ℂ) ^ (a - 1) * cexp (-t) * ((t : ℂ) + z) ^ (b - a - 1) := by
+  have hd := TauCeti.differentiableOn_integral_mul_ofReal_add_cpow
+    (g := fun t ↦ (t : ℂ) ^ (a - 1) * cexp (-t)) one_mem_slitPlane
+    ((TauCeti.integrableOn_cpow_mul_cexp_neg_mul_add_cpow_iff (b - a - 1)
+      one_mem_slitPlane).2 (by simp [ha]))
+  have hp : DifferentiableOn ℂ (fun w : ℂ ↦ w ^ (1 - b)) slitPlane :=
+    differentiableOn_id.cpow_const fun _ hw ↦ hw
+  refine (analyticOnNhd_kummerU a b).eqOn_slitPlane_of_ofReal_pos_eq
+    (((hp.div_const (Gamma a)).mul hd).analyticOnNhd isOpen_slitPlane) ?_ hz
+  intro x hx
+  have h := TauCeti.cpow_mul_integral_exp_neg_mul_mul_cpow_mul_one_add_cpow_Ioi
+    (a - 1) (b - a - 1) hx
+  rw [show a - 1 + (b - a - 1) + 1 = -(1 - b) by ring, cpow_neg] at h
+  simp only [ofReal_add, add_comm (x : ℂ) _] at h
+  simp only [Pi.mul_apply]
+  simp_rw [mul_comm (_ ^ (a - 1)) (cexp (-_))]
+  rw [kummerU_eq_integral ha (by simpa using hx), ← h]
+  have hx' : (x : ℂ) ^ (1 - b) ≠ 0 := cpow_ne_zero_iff.mpr (.inl (ofReal_ne_zero.mpr hx.ne'))
+  field_simp
 
 end Complex

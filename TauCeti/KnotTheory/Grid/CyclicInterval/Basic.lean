@@ -38,6 +38,9 @@ pairs in `TauCeti.KnotTheory.Grid.CyclicInterval.Noninterleaving`.
 * `TauCeti.Grid.mem_cIoo`, `TauCeti.Grid.mem_cIco`: membership in the clockwise open and half-open
   arcs, unfolded as inequalities between standard representatives.
 * `TauCeti.Grid.card_cIco`: the length of a half-open arc in standard representatives.
+* `TauCeti.Grid.card_cIco_eq_val_sub`: the length of the half-open arc from `a` to `b` is the value
+  of `b - a` in the cyclic group `Fin n`; in particular it is less than `n`
+  (`TauCeti.Grid.card_cIco_lt`).
 * `TauCeti.Grid.natCast_add_card_cIco`: modulo `n`, the number of squares of the half-open arc from
   `a` to `b` is the difference `b - a`.
 * `TauCeti.Grid.disjoint_cIco_swap`, `TauCeti.Grid.cIco_union_swap`: opposite nondegenerate
@@ -218,6 +221,13 @@ theorem left_mem_cIco {a b : Fin n} (h : a ≠ b) : a ∈ cIco a b := by
   rw [cIco_of_ne h]
   exact Finset.mem_insert_self _ _
 
+/-- A half-open cyclic interval is empty exactly when its endpoints coincide. -/
+@[simp]
+theorem cIco_eq_empty_iff {a b : Fin n} : cIco a b = ∅ ↔ a = b := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ cIco_self a⟩
+  by_contra hab
+  exact Finset.ne_empty_of_mem (left_mem_cIco hab) h
+
 /-- The terminal endpoint is not in its half-open cyclic interval. -/
 theorem right_notMem_cIco (a b : Fin n) : b ∉ cIco a b := by
   by_cases hab : a = b
@@ -284,6 +294,23 @@ theorem card_cIco (a b : Fin n) :
         simp only [Finset.mem_Ici, Finset.mem_Iio, Fin.le_def, Fin.lt_def] at hx hxb
         omega)]
     simp [hab, hlt, Fin.card_Ici, Fin.card_Iio]
+
+/-- The number of points of the half-open arc from `a` to `b` is the value of the difference `b - a`
+in the cyclic group `Fin n`. -/
+theorem card_cIco_eq_val_sub (a b : Fin n) : (cIco a b).card = (b - a).val := by
+  have := a.isLt
+  have := b.isLt
+  rw [card_cIco, Fin.val_sub]
+  split_ifs with h1 h2
+  · rw [h1, Nat.sub_add_cancel (by omega), Nat.mod_self]
+  · rw [show n - a.val + b.val = b.val - a.val + n by omega, Nat.add_mod_right,
+      Nat.mod_eq_of_lt (by omega)]
+  · have : a.val ≠ b.val := fun h ↦ h1 (Fin.ext h)
+    rw [Nat.mod_eq_of_lt (by omega)]
+
+/-- A clockwise half-open cyclic interval is never the whole cycle. -/
+theorem card_cIco_lt (a b : Fin n) : (cIco a b).card < n :=
+  (card_cIco_eq_val_sub a b).trans_lt (b - a).isLt
 
 /-- The number of points of the half-open arc from `a` to `b` is the difference `b - a`
 modulo `n`. -/

@@ -88,9 +88,8 @@ theorem IsUpperTriangular.compound_apply_eq_zero (hA : A.IsUpperTriangular)
   by_contra! hne
   have hle := toColex_image_le_toColex_image_of_le (s := ofFinEmbEquiv.symm S ∘ σ)
     (ofFinEmbEquiv.symm T).injective fun i ↦ not_lt.1 fun hlt ↦ hne i (hA hlt)
-  have himg (U : Set.powersetCard ι r) : univ.image (ofFinEmbEquiv.symm U) = U :=
-    image_orderEmbOfFin_univ U.val (mem_iff.1 U.prop)
-  rw [← image_image, image_univ_equiv, himg, himg] at hle
+  rw [← image_image, image_univ_equiv, image_ofFinEmbEquiv_symm_univ,
+    image_ofFinEmbEquiv_symm_univ] at hle
   exact h.not_ge hle
 
 /-- The compound matrix of an upper triangular matrix is block triangular for the

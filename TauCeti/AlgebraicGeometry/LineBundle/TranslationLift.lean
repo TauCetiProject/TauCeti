@@ -34,6 +34,8 @@ structure morphism, so when `z^*c = 1^*c`, for instance when the Picard group of
 * `TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_iff_pullback_leftTranslation`:
   when `z^*c = 1^*c`, the point `z` is in the kernel of the pairing of `c` exactly when
   `t_z^*c = c`.
+* `TauCeti.AlgebraicGeometry.LineBundleClass.mem_pairingKernel_of_pullback_leftTranslation_eq`:
+  a point whose translation fixes `c` is in the kernel of the pairing of `c`, over any base.
 * `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_mul`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_one`,
   `AlgebraicGeometry.Scheme.Hom.IsSectionLift.leftTranslation_iterate`: lifts of `t_z` and `t_w`
@@ -90,6 +92,15 @@ theorem mem_pairingKernel_iff_pullback_leftTranslation {c : LineBundleClass G.le
     z ∈ pairingKernel c (𝟙_ (Over S)) ↔ pullback (leftTranslation z).hom.left c = c := by
   rw [mem_pairingKernel_tensorUnit_iff, pairing_toUnit_comp_id, h]
   simp [mul_inv_eq_one]
+
+/-- A point whose translation fixes `c` is in the kernel of the pairing of `c`: pulling
+`t_z^*c = c` back along the unit point gives `z^*c = 1^*c`. -/
+theorem mem_pairingKernel_of_pullback_leftTranslation_eq {c : LineBundleClass G.left}
+    {z : 𝟙_ (Over S) ⟶ G} (h : pullback (leftTranslation z).hom.left c = c) :
+    z ∈ pairingKernel c (𝟙_ (Over S)) := by
+  refine (mem_pairingKernel_iff_pullback_leftTranslation ?_).2 h
+  have h1 := congrArg (pullback (1 : 𝟙_ (Over S) ⟶ G).left) h
+  rwa [pullback_comp, ← Over.comp_left, one_comp_leftTranslation_hom] at h1
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 

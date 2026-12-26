@@ -12,6 +12,8 @@ import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
+import TauCeti.Topology.Covering.Countable
 
 /-!
 # Measures on the circle
@@ -26,6 +28,7 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`, a
 ## Main definitions and results
 
 * `TauCeti.circleDensityMeasure`: normalized arc length weighted by a density.
+* `TauCeti.nullSingletonClass_circleDensityMeasure`: every such measure vanishes on singletons.
 * `TauCeti.isFiniteMeasure_circleDensityMeasure`: a circle-integrable density gives a finite
   measure.
 * `TauCeti.integral_map_circleExp_of_restrict_Ioc`: integration against the pushforward along
@@ -78,6 +81,14 @@ is `φ` itself. -/
 def circleDensityMeasure (φ : ℂ → ℝ) : Measure Circle :=
   ((volume.restrict (Ioc 0 (2 * π))).withDensity
     fun θ ↦ ENNReal.ofReal ((2 * π)⁻¹ * φ (circleMap 0 1 θ))).map Circle.exp
+
+/-- A measure given by a circle density assigns zero mass to every singleton. -/
+instance nullSingletonClass_circleDensityMeasure (φ : ℂ → ℝ) :
+    NullSingletonClass (circleDensityMeasure φ) := by
+  rw [circleDensityMeasure]
+  exact Measure.nullSingletonClass_map_of_countable_preimage
+    Circle.exp.continuous.measurable.aemeasurable fun ζ ↦
+      (Circle.isCoveringMap_exp.countable_fiber ζ).to_set
 
 /-- A measure on `Circle` given by a circle-integrable density with respect to normalized arc
 length is finite. -/

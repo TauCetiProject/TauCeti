@@ -15,11 +15,11 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.BigOperators.Finset.Pairs
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
-import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Lagrange
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -186,6 +186,9 @@ The index type `α` may be infinite, and then the rank is `n`.
   the power sums `∑ᵢ wᵢ θᵢ ^ m` for pairwise distinct nodes of a domain vanish for all `m ≥ m₀`,
   then the weights at the nonzero nodes vanish. For arbitrary nodes, the power sums then vanish
   in all positive degrees.
+* `TauCeti.sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero`: **vanishing power sums with vector
+  weights.** If `N` exceeds the number of distinct nonzero nodes `bᵢ` in a field and the power sums
+  `∑ᵢ bᵢ ^ j • vᵢ` vanish for `1 ≤ j < N`, then the `vᵢ` sum to zero over each nonzero node.
 * `TauCeti.mul_pow_eq_sum_inv_vandermonde_mul_sum_mul_pow_add`: **moment recovery.** For
   pairwise distinct nodes `βᵢ` of a field and arbitrary weights `cᵢ`, each weighted power
   `c_k β_k ^ n` is a fixed linear combination, with coefficients the column `k` of the inverse
@@ -806,6 +809,39 @@ theorem sum_mul_pow_eq_zero_of_forall_ge {ι R : Type*} [CommRing R] [IsDomain R
   · simp [hm]
   · rw [eq_zero_of_forall_ge_sum_mul_pow_eq_zero (θ := id) (Set.injOn_id _)
       (fun n hn ↦ (key n).symm.trans (h n hn)) hx hx0, zero_mul]
+
+/-- **Vanishing power sums with vector weights.** Let `b` be any nodes on a finite set `s` of
+indices, with values in a field, and let `v i` be vectors. If the power sums
+`∑ i ∈ s, b i ^ j • v i` vanish for `1 ≤ j < N`, where `N` exceeds the number of distinct nonzero
+nodes, then the sum of the `v i` over the indices with node `c` is zero, for every `c ≠ 0`. -/
+theorem sum_filter_eq_zero_of_forall_sum_pow_smul_eq_zero {ι K E : Type*} [Field K] [DecidableEq K]
+    [AddCommGroup E] [Module K E] {s : Finset ι} {b : ι → K} {v : ι → E} {N : ℕ}
+    (hN : #((s.image b).erase 0) < N)
+    (h : ∀ j, 1 ≤ j → j < N → ∑ i ∈ s, b i ^ j • v i = 0) {c : K} (hc : c ≠ 0) :
+    ∑ i ∈ s with b i = c, v i = 0 := by
+  by_cases hcb : c ∈ s.image b
+  swap
+  · rw [filter_eq_empty_iff.2 fun i hi hbi ↦ hcb (mem_image.2 ⟨i, hi, hbi⟩), sum_empty]
+  -- The Lagrange polynomial which is `1` at `c` and `0` at `0` and at the other nodes.
+  set t := insert 0 (s.image b)
+  have hct : c ∈ t := mem_insert_of_mem hcb
+  set p := Lagrange.basis t id c
+  have hdeg : p.natDegree < N := by
+    rwa [Lagrange.natDegree_basis (Set.injOn_id _) hct, ← card_erase_of_mem (mem_insert_self 0 _),
+      erase_insert_eq_erase]
+  have hp0 : p.eval 0 = 0 := Lagrange.eval_basis_id_of_ne hc (mem_insert_self 0 _)
+  have hp (i : ι) (hi : i ∈ s) : p.eval (b i) = if b i = c then 1 else 0 :=
+    Lagrange.eval_basis_id_of_mem (mem_insert_of_mem (mem_image_of_mem b hi))
+  calc ∑ i ∈ s with b i = c, v i = ∑ i ∈ s, p.eval (b i) • v i := by
+        rw [sum_filter]
+        exact sum_congr rfl fun i hi ↦ by rw [hp i hi, ite_smul, one_smul, zero_smul]
+    _ = ∑ j ∈ range N, p.coeff j • ∑ i ∈ s, b i ^ j • v i := by
+        simp_rw [eval_eq_sum_range' hdeg, sum_smul, mul_smul, smul_sum]
+        exact sum_comm
+    _ = 0 := sum_eq_zero fun j hj ↦ by
+        rcases Nat.eq_zero_or_pos j with rfl | hj0
+        · rw [coeff_zero_eq_eval_zero, hp0, zero_smul]
+        · rw [h j hj0 (mem_range.1 hj), smul_zero]
 
 /-! ### Moment recovery -/
 

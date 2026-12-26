@@ -134,14 +134,11 @@ theorem hellingerAffinity_infinitePi_le_prod {ι : Type*} {X : ι → Type*}
   swap
   · rwa [MeasureTheory.Measure.infinitePi_of_not_isProbabilityMeasure hQ,
       hellingerAffinity_zero_right]
-  have h : hellingerIntegral (1 / 2) (Measure.infinitePi P) (Measure.infinitePi Q) ≤
-      hellingerIntegral (1 / 2) ((Measure.infinitePi P).map I.restrict)
-        ((Measure.infinitePi Q).map I.restrict) :=
-    hellingerIntegral_le_hellingerIntegral_map (by norm_num) (by norm_num)
-      (Finset.measurable_restrict I).aemeasurable (Finset.measurable_restrict I).aemeasurable
-  rw [Measure.infinitePi_map_restrict, Measure.infinitePi_map_restrict] at h
-  rw [hellingerAffinity_eq_toReal_hellingerIntegral, ← Finset.prod_coe_sort I,
-    ← hellingerAffinity_pi, hellingerAffinity_eq_toReal_hellingerIntegral]
-  exact ENNReal.toReal_mono (hellingerIntegral_lt_top (by norm_num) (by norm_num)).ne h
+  have h := hellingerAffinity_le_hellingerAffinity_map (P := Measure.infinitePi P)
+    (Q := Measure.infinitePi Q) (g := I.restrict)
+    (Finset.measurable_restrict I).aemeasurable (Finset.measurable_restrict I).aemeasurable
+  rw [Measure.infinitePi_map_restrict, Measure.infinitePi_map_restrict,
+    hellingerAffinity_pi] at h
+  exact h.trans_eq (Finset.prod_coe_sort I fun i ↦ hellingerAffinity (P i) (Q i))
 
 end TauCeti

@@ -460,17 +460,15 @@ instance instStarCompCommuteOfIsCMField {K : Type*} [Field K] [CharZero K]
 
 /-- A finite product of rings on whose complex embeddings every endomorphism of `ℂ` commutes with
 complex conjugation has the same property, since every complex embedding of the product factors
-through a projection (`AlgHom.exists_eq_comp_piEvalAlgHom`). In particular this holds for a
+through a projection (`RingHom.exists_comp_evalRingHom_eq`). In particular this holds for a
 finite product of CM fields. -/
 instance instStarCompCommutePi {ι : Type*} [Finite ι] (F : ι → Type*) [∀ i, CommRing (F i)]
     [∀ i, StarCompCommute (F i)] : StarCompCommute (∀ i, F i) where
   star_comp σ φ := by
-    obtain ⟨i, ψ, h⟩ := AlgHom.exists_eq_comp_piEvalAlgHom φ.toNatAlgHom
-    obtain rfl : φ = (ψ : F i →+* ℂ).comp (Pi.evalRingHom F i) := RingHom.ext fun x ↦ by
-      simpa using (AlgHom.congr_fun h x).trans (AlgHom.comp_apply ψ (Pi.evalAlgHom ℕ F i) x)
+    obtain ⟨i, ψ, rfl⟩ := φ.exists_comp_evalRingHom_eq
     ext x
     simpa [RingHom.star_apply, RingHom.comp_apply] using
-      RingHom.congr_fun (StarCompCommute.star_comp σ (ψ : F i →+* ℂ)) (x i)
+      RingHom.congr_fun (StarCompCommute.star_comp σ ψ) (x i)
 
 /-- If conjugation commutes with the action on the complex embeddings of both factors, it also
 commutes with the action on the embeddings of their product. -/

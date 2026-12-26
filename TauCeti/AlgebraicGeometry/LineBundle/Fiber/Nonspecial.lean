@@ -157,8 +157,7 @@ theorem
     Function.Bijective (cohomologyBaseChange H.toCommSq L.obj 0) :=
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  -- The general criterion; the qualified name avoids the recursive reference to this theorem.
-  AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+  bijective_cohomologyBaseChange_of_forall_subsingleton_cohomology_succ_fiber
     L.obj (fun x ↦ L.obj.flat_stalk_over_base R x)
     (fun n ↦ finite_cohomology_of_isProper R L.obj n)
     (fun I _ ↦ (subsingleton_cohomology_fiber_iff_cohomology_pullback L.obj ⟨I, inferInstance⟩
@@ -271,8 +270,7 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
     refine (L'.pullbackSections_fiberι_ne_zero_iff_of_isPullback f Hq t
       (IsLocalRing.closedPoint K)).mpr (ht _) ?_
     exact (congrArg _ h0).trans (map_zero _)
-  let v := Units.map (baseRingToGlobalSections A Y).toMonoidHom hu.unit
-  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_units_smul v s')
+  exact (congrArg L'.zeroIdealSheaf ha).trans (L'.zeroIdealSheaf_base_smul hu s')
 
 variable {L} in
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family
