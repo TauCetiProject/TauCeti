@@ -194,6 +194,12 @@ def selfFullyFaithful : self.{u}.FullyFaithful where
     · exact (f.alg_algebraMap a).symm
   preimage_map _ := rfl
 
+/-- The `Λ`-map given by a morphism `(A, A) ⟶ (A', A')` is its first component. -/
+@[simp]
+theorem selfFullyFaithful_preimage_hom {A B : PerfectlyCoveredLambdaRingCat.{u}}
+    (f : self.obj A ⟶ self.obj B) : (selfFullyFaithful.preimage f).hom = f.base :=
+  (rfl)
+
 instance : self.{u}.Full := selfFullyFaithful.full
 
 instance : self.{u}.Faithful := selfFullyFaithful.faithful

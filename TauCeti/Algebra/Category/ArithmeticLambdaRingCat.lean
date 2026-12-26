@@ -175,9 +175,9 @@ underlying map. -/
 def isoOfRingEquiv (f : ArithmeticLambdaHom A.lambda B.lambda) (e : A ≃+* B)
     (he : ∀ a, e a = f a) : A ≅ B where
   hom := ofHom f
-  inv := ofHom (f.symm e he)
-  hom_inv_id := by ext; simp [← he]
-  inv_hom_id := by ext; simp [← he]
+  inv := ofHom (f.inverse e he)
+  hom_inv_id := by ext1; simp
+  inv_hom_id := by ext1; simp
 
 /-- A `Λ`-map which is an isomorphism of rings is an isomorphism of `Λ`-rings. -/
 instance reflectsIsomorphisms_forget₂ :

@@ -35,7 +35,7 @@ coaction, and is a weaker notion: its Adams operations need not be multiplicativ
 * `TauCeti.ArithmeticLambdaStructure A`: `Λ`-structures on the commutative ring `A`.
 * `TauCeti.ArithmeticLambdaStructure.adams`: the Adams operation `ψ_n : A →+* A`.
 * `TauCeti.ArithmeticLambdaHom Λ Λ'`: `Λ`-maps.
-* `TauCeti.ArithmeticLambdaHom.symm`: the inverse of a bijective `Λ`-map.
+* `TauCeti.ArithmeticLambdaHom.inverse`: the inverse of a bijective `Λ`-map.
 * `TauCeti.ArithmeticLambdaStructure.adamsHom`: the Adams operation `ψ_n` as a `Λ`-map.
 
 ## Main results
@@ -329,7 +329,7 @@ theorem comp_assoc (h : ArithmeticLambdaHom Λ'' Λ''') (g : ArithmeticLambdaHom
   (rfl)
 
 /-- The inverse of a ring isomorphism whose underlying map is a `Λ`-map is a `Λ`-map. -/
-def symm (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+def inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
     ArithmeticLambdaHom Λ' Λ where
   __ := (e.symm : B →+* A)
   map_coaction' b := by
@@ -342,9 +342,23 @@ def symm (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a
     rw [e.symm_apply_apply, he, ← f.map_coaction, map_map, h, map_id, RingHom.id_apply]
 
 @[simp]
-theorem coe_symm (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
-    ⇑(f.symm e he) = e.symm :=
+theorem coe_inverse (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    ⇑(f.inverse e he) = e.symm :=
   (rfl)
+
+/-- The inverse of a bijective `Λ`-map composed with it is the identity of the source. -/
+@[simp]
+theorem inverse_comp_cancel (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    (f.inverse e he).comp f = ArithmeticLambdaHom.id Λ := by
+  ext a
+  simp [← he]
+
+/-- A bijective `Λ`-map composed with its inverse is the identity of the target. -/
+@[simp]
+theorem comp_inverse_cancel (f : ArithmeticLambdaHom Λ Λ') (e : A ≃+* B) (he : ∀ a, e a = f a) :
+    f.comp (f.inverse e he) = ArithmeticLambdaHom.id Λ' := by
+  ext b
+  simp [← he]
 
 end ArithmeticLambdaHom
 

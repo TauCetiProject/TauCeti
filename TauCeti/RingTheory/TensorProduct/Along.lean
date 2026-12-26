@@ -88,7 +88,7 @@ theorem includeRightRingHom_apply (s : S) : includeRightRingHom f S s = tmul 1 s
   includeRight_apply s
 
 /-- Scalars of `A` pass from the right factor to the left one through `f`. -/
-theorem tmul_one_algebraMap (a : A) :
+theorem one_tmul_algebraMap (a : A) :
     (tmul 1 (algebraMap A S a) : TensorAlong f S) = tmul (f a) 1 := by
   rw [Algebra.algebraMap_eq_smul_one, tmul_smul, mul_one]
 
@@ -96,7 +96,7 @@ theorem tmul_one_algebraMap (a : A) :
 ring homomorphisms. -/
 theorem includeRightRingHom_algebraMap (a : A) :
     includeRightRingHom f S (algebraMap A S a) = algebraMap B (TensorAlong f S) (f a) := by
-  rw [includeRightRingHom_apply, tmul_one_algebraMap, algebraMap_apply]
+  rw [includeRightRingHom_apply, one_tmul_algebraMap, algebraMap_apply]
 
 variable {C : Type*}
 
@@ -138,11 +138,12 @@ theorem liftRingHom_comp_includeRightRingHom :
 
 /-- The twist of an algebra along an endomorphism `φ` of its scalars is its base change along `φ`,
 the two tautological maps agreeing. On the underlying modules this is
-`TauCeti.AlgebraTwist.moduleTwistEquiv`. -/
+`TauCeti.AlgebraTwist.moduleTwistEquiv`, by
+`TauCeti.TensorAlong.algebraTwistEquiv_toLinearEquiv`. -/
 def algebraTwistEquiv (φ : A →+* A) (S : Type*) [CommSemiring S] [Algebra A S] :
     AlgebraTwist φ S ≃ₐ[A] TensorAlong φ S :=
   AlgEquiv.ofAlgHom
-    (AlgebraTwist.lift φ S (includeRightRingHom φ S) fun a ↦ by simp [tmul_one_algebraMap])
+    (AlgebraTwist.lift φ S (includeRightRingHom φ S) fun a ↦ by simp [one_tmul_algebraMap])
     { liftRingHom (algebraMap A _) (AlgebraTwist.mk φ S) fun a ↦ by simp with
       commutes' := fun a ↦ by simp }
     (AlgHom.toRingHom_injective <| ringHom_ext (by ext; simp) (by ext; simp))
@@ -157,6 +158,18 @@ theorem algebraTwistEquiv_mk (φ : A →+* A) (s : S) :
 theorem algebraTwistEquiv_symm_tmul (φ : A →+* A) (a : A) (s : S) :
     (algebraTwistEquiv φ S).symm (tmul a s) = a • AlgebraTwist.mk φ S s := by
   rw [AlgEquiv.symm_apply_eq, map_smul, algebraTwistEquiv_mk, smul_tmul', smul_eq_mul, mul_one]
+
+variable (S) in
+/-- On the underlying modules, `algebraTwistEquiv` is the comparison
+`TauCeti.AlgebraTwist.moduleTwistEquiv` of the twist with the extension of scalars. -/
+@[simp]
+theorem algebraTwistEquiv_toLinearEquiv (φ : A →+* A) :
+    (algebraTwistEquiv φ S).toLinearEquiv = AlgebraTwist.moduleTwistEquiv φ S := by
+  apply LinearEquiv.symm_bijective.injective
+  ext x
+  induction x using inductionOn with
+  | tmul a s => simp [← AlgEquiv.toLinearEquiv_symm]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
 
 end Semiring
 

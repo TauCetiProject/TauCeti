@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Ring.PadicCompletion
 public import TauCeti.RingTheory.Etale.FrobeniusLift
 public import TauCeti.RingTheory.LambdaRing.Arithmetic.EtalePair.Basic
-public import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # The completed Frobenius on étale algebras over `Λ`-rings
@@ -23,7 +23,8 @@ maps after completion, although a morphism of pairs contains no condition on the
 
 ## Main definitions
 
-* `TauCeti.EtaleLambdaPair.completion p`: the functor `(A, R) ↦ R̂`.
+* `TauCeti.EtaleLambdaPair.completion p`: the functor `(A, R) ↦ R̂`, the `p`-adic completion functor
+  `CommRingCat.padicCompletion p` applied to `R`.
 * `TauCeti.EtaleLambdaPair.toCompletion p`: the natural map `R → R̂`.
 * `TauCeti.EtaleLambdaPair.completedFrobenius p`: the Frobenius of `R̂`, as a natural
   transformation.
@@ -48,22 +49,33 @@ open DeltaRing
 variable (p : ℕ)
 
 /-- The functor sending a pair `(A, R)` to the `p`-adic completion of `R`. -/
-@[expose, simps obj]
-def completion : EtaleLambdaPair.{u, v} ⥤ CommRingCat.{v} where
-  obj P := CommRingCat.of (AdicCompletion (span {(p : P.alg)}) P.alg)
-  map φ := CommRingCat.ofHom
-    (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom
-  map_id P := CommRingCat.hom_ext <| RingHom.ext fun x ↦
-    congr($(AdicCompletion.mapₐ_id (R := ℤ) (S := P.alg) _) x)
-  map_comp φ ψ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
-    (AdicCompletion.mapₐ_mapₐ ψ.alg.toIntAlgHom _ φ.alg.toIntAlgHom _ x).symm
+@[expose, simps! obj]
+def completion : EtaleLambdaPair.{u, v} ⥤ CommRingCat.{v} :=
+  algFunctor ⋙ CommRingCat.padicCompletion p
+
+/-- The completion of a morphism of pairs is the map of completions `AdicCompletion.mapₐ` of its
+second component. -/
+theorem completion_map_hom {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) :
+    ((completion p).map φ).hom =
+      (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom :=
+  CommRingCat.padicCompletion_map_hom p (algFunctor.map φ)
+
+/-- The completion of a morphism of pairs extends its second component. -/
+@[simp]
+theorem completion_map_algebraMap {P Q : EtaleLambdaPair.{u, v}} (φ : P ⟶ Q) (r : P.alg) :
+    ((completion p).map φ).hom (algebraMap P.alg (AdicCompletion (span {(p : P.alg)}) P.alg) r) =
+      algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg) (φ.alg r) :=
+  CommRingCat.padicCompletion_map_algebraMap p (algFunctor.map φ) r
 
 /-- The natural map from `R` to its `p`-adic completion. -/
-@[expose, simps]
-def toCompletion : algFunctor.{u, v} ⟶ completion p where
-  app P := CommRingCat.ofHom (algebraMap P.alg _)
-  naturality _ _ φ := CommRingCat.hom_ext <| RingHom.ext fun r ↦
-    (AdicCompletion.mapₐ_of φ.alg.toIntAlgHom (span_natCast_le_comap (n := p)) r).symm
+def toCompletion : algFunctor.{u, v} ⟶ completion p :=
+  (Functor.rightUnitor _).inv ≫ Functor.whiskerLeft algFunctor (CommRingCat.toPadicCompletion p)
+
+@[simp]
+theorem toCompletion_app (P : EtaleLambdaPair.{u, v}) :
+    (toCompletion p).app P =
+      CommRingCat.ofHom (algebraMap P.alg (AdicCompletion (span {(p : P.alg)}) P.alg)) :=
+  Category.id_comp _
 
 variable [Fact p.Prime]
 
@@ -81,9 +93,9 @@ def completedFrobenius : completion.{u, v} p ⟶ completion p where
   naturality P Q φ := CommRingCat.hom_ext <| RingHom.ext fun x ↦
     ((P.isFrobeniusLift_adams_base p).semiconj_completedEtaleFrobenius_of_semiconj
       (Q.isFrobeniusLift_adams_base p) (φ.base.hom.map_adams _)
-      (g := (AdicCompletion.mapₐ φ.alg.toIntAlgHom (span_natCast_le_comap (n := p))).toRingHom)
-      (RingHom.ext fun a ↦
-        (AdicCompletion.mapₐ_of φ.alg.toIntAlgHom (span_natCast_le_comap (n := p)) _).trans
-          (congrArg (algebraMap Q.alg _) (φ.alg_algebraMap a))) x).symm
+      (R := P.alg) (R' := Q.alg) (g := ((completion p).map φ).hom)
+      (RingHom.ext fun a ↦ (completion_map_algebraMap p φ _).trans
+        (congrArg (algebraMap Q.alg (AdicCompletion (span {(p : Q.alg)}) Q.alg))
+          (φ.alg_algebraMap a))) x).symm
 
 end TauCeti.EtaleLambdaPair

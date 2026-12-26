@@ -68,48 +68,51 @@ def Gaussian : Type := gaussianPresentation.Ring
 
 instance : CommRing Gaussian := inferInstanceAs (CommRing gaussianPresentation.Ring)
 
-instance : Algebra.Etale ℤ Gaussian := by
-  -- `Gaussian` is `gaussianPresentation.Ring` by definition, and any two `ℤ`-algebra structures on
-  -- a ring are equal.
-  change @Algebra.Etale ℤ gaussianPresentation.Ring _ _ (Ring.toIntAlgebra _)
-  rw [Subsingleton.elim (Ring.toIntAlgebra gaussianPresentation.Ring)
-    gaussianPresentation.instAlgebraRing]
-  infer_instance
+/-- The identity, as a ring isomorphism from the presentation to `Gaussian`. The two rings carry
+different `ℤ`-algebra structures: the presentation that of a quotient of a polynomial ring over `ℤ`,
+and `Gaussian` the canonical one of a ring. The declarations below use this isomorphism, and do not
+unfold `Gaussian`. -/
+def gaussianEquiv : gaussianPresentation.Ring ≃+* Gaussian :=
+  RingEquiv.refl gaussianPresentation.Ring
+
+instance : Algebra.Etale ℤ Gaussian := .of_equiv gaussianEquiv.toIntAlgEquiv
 
 /-- The square root `i` of `-1`. -/
-def i : Gaussian := gaussianPresentation.X
+def i : Gaussian := gaussianEquiv gaussianPresentation.X
 
-theorem i_sq : i ^ 2 = -1 := by
-  have h : Polynomial.aeval i (Polynomial.X ^ 2 + 1 : Polynomial ℤ) = 0 :=
-    gaussianPresentation.hasMap_X.1
-  exact eq_neg_of_add_eq_zero_left (by simpa using h)
+/-- The condition for `x` to be the image of `i` under a homomorphism out of `ℤ[i, 1 / 2]`: it is a
+square root of `-1`, and `2` is invertible. -/
+theorem hasMap_iff {S : Type*} [CommRing S] [Algebra ℤ S] (x : S) :
+    gaussianPresentation.HasMap x ↔ x ^ 2 = -1 ∧ IsUnit (2 : S) := by
+  rw [StandardEtalePair.HasMap, gaussianPresentation, map_ofNat, map_add, map_pow, map_one,
+    Polynomial.aeval_X, eq_neg_iff_add_eq_zero]
+
+theorem hasMap_i : gaussianPresentation.HasMap i :=
+  -- By definition, `i` is the image of `X` under `gaussianEquiv`.
+  gaussianPresentation.hasMap_X.map gaussianEquiv.toIntAlgEquiv.toAlgHom
+
+theorem i_sq : i ^ 2 = -1 :=
+  ((hasMap_iff i).1 hasMap_i).1
 
 theorem hasMap_neg_i : gaussianPresentation.HasMap (-i) := by
-  -- `HasMap` asks that `f` vanishes and `g` is invertible, here for `f = X ^ 2 + 1` and `g = 2`.
-  constructor
-  · change Polynomial.aeval (-i) (Polynomial.X ^ 2 + 1 : Polynomial ℤ) = 0
-    simp [i_sq]
-  · have h : IsUnit (Polynomial.aeval i (2 : Polynomial ℤ)) := gaussianPresentation.hasMap_X.2
-    change IsUnit (Polynomial.aeval (-i) (2 : Polynomial ℤ))
-    simpa only [map_ofNat] using h
+  simpa [hasMap_iff] using hasMap_i
 
 /-- Ring homomorphisms out of `ℤ[i, 1 / 2]` are determined by the image of `i`. -/
 theorem ringHom_ext {S : Type} [CommRing S] {f g : Gaussian →+* S} (h : f i = g i) : f = g := by
-  let toAlgHom (f : Gaussian →+* S) : gaussianPresentation.Ring →ₐ[ℤ] S :=
-    { f with
-      commutes' := fun n ↦ by
-        rw [eq_intCast, eq_intCast]
-        exact map_intCast f n }
-  exact congrArg AlgHom.toRingHom (gaussianPresentation.hom_ext (f := toAlgHom f)
-    (g := toAlgHom g) h)
+  -- By definition, `i` is the image of `X` under `gaussianEquiv`.
+  have H : (f.comp gaussianEquiv.toRingHom).toIntAlgHom =
+      (g.comp gaussianEquiv.toRingHom).toIntAlgHom :=
+    gaussianPresentation.hom_ext h
+  ext x
+  simpa using DFunLike.congr_fun H (gaussianEquiv.symm x)
 
 /-- Complex conjugation on `ℤ[i, 1 / 2]`. -/
 def conj : Gaussian →+* Gaussian :=
-  (gaussianPresentation.lift (-i) hasMap_neg_i).toRingHom
+  (gaussianPresentation.lift (-i) hasMap_neg_i).toRingHom.comp gaussianEquiv.symm.toRingHom
 
 @[simp]
-theorem conj_i : conj i = -i :=
-  gaussianPresentation.lift_X _ hasMap_neg_i
+theorem conj_i : conj i = -i := by
+  simp [conj, i]
 
 /-- The pair `(ℤ, ℤ[i, 1 / 2])`. -/
 abbrev gaussianPair : EtaleLambdaPair.{0, 0} :=
@@ -132,6 +135,7 @@ example : (completion 3).map conjHom ≫ (completedFrobenius 3).app gaussianPair
 theorem toCompletion_completedFrobenius :
     (toCompletion 3).app gaussianPair ≫ (completedFrobenius 3).app gaussianPair =
       CommRingCat.ofHom conj ≫ (toCompletion 3).app gaussianPair := by
+  rw [toCompletion_app, completedFrobenius_app]
   refine CommRingCat.hom_ext <| ringHom_ext ?_
   refine (IsFrobeniusLift.completedEtaleFrobenius_algebraMap_of_pow_eq_one _ (n := 4)
     (R := Gaussian) (by decide) (by rw [pow_mul i 2 2, i_sq, neg_one_sq])).trans
@@ -149,6 +153,7 @@ example : (completedFrobenius 3).app gaussianPair = (completion 3).map conjHom :
   refine CommRingCat.hom_ext (IsFrobeniusLift.eq_completedEtaleFrobenius _
     (Subsingleton.elim _ _) (isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ ?_)).symm
   have hx := congr(($(toCompletion_completedFrobenius.trans hc.symm)).hom x)
+  rw [toCompletion_app, completedFrobenius_app] at hx
   exact hx ▸ ((gaussianPair.isFrobeniusLift_adams_base
     3).isFrobeniusLift_completedEtaleFrobenius Gaussian).dvd_sub_pow _
 
