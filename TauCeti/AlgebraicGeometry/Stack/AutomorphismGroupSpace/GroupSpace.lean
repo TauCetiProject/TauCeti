@@ -193,6 +193,8 @@ spaces is an isomorphism exactly when `f` induces an isomorphism of automorphism
 theorem isIso_groupSpaceMap_iff :
     IsIso (groupSpaceMap x h hY f) ↔ f.InducesIsoOnAutomorphismGroups x := by
   rw [groupSpaceMap_def, Hom.inducesIsoOnAutomorphismGroups_iff]
+  -- The source and target `(groupSpace _ _).toGrp` are values of `Over.sigmaGrp T` by definition
+  -- (`toGrp_groupSpace`).
   exact isIso_iff_of_reflects_iso _ (Over.sigmaGrp T)
 
 /-- The identity of a stack induces the identity of the automorphism groups. -/

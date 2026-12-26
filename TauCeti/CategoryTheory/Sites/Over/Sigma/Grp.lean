@@ -75,6 +75,9 @@ private def secInv (x : Sec P T) : Sec P T :=
 private abbrev res (g : T ⟶ T') (x : Sec P T) : Sec P T' :=
   (sigmaPresheaf (P ⋙ CategoryTheory.forget GrpCat)).map g x
 
+/-! On explicit pairs over the same morphism to `S`, the operations `secMul`, `secOne` and `secInv`
+are by definition those of the fibre on second components. The next lemmas reduce to that case. -/
+
 private lemma secMul_fst (x y : Sec P T) (h : x.1 = y.1) : (secMul x y h).1 = x.1 := by
   rcases x with ⟨k, s⟩
   rcases y with ⟨k', t⟩
@@ -86,14 +89,21 @@ private lemma res_secMul (x y : Sec P T) (h : x.1 = y.1) (g : T ⟶ T') :
   rcases x with ⟨k, s⟩
   rcases y with ⟨k', t⟩
   cases (show k = k' from h)
+  simp only [secMul, res, sigmaPresheaf_map]
+  -- The restriction maps of `P ⋙ forget GrpCat` are the functions underlying those of `P`.
   exact congrArg (Sigma.mk _) (map_mul (P.map _).hom _ _)
 
 private lemma res_secOne (h : T.unop ⟶ S) (g : T ⟶ T') :
-    res (P := P) g (secOne h) = secOne (g.unop ≫ h) :=
-  congrArg (Sigma.mk _) (map_one (P.map _).hom)
+    res (P := P) g (secOne h) = secOne (g.unop ≫ h) := by
+  rw [res, secOne, sigmaPresheaf_map]
+  -- The restriction maps of `P ⋙ forget GrpCat` are the functions underlying those of `P`.
+  exact congrArg (Sigma.mk _) (map_one (P.map _).hom)
 
-private lemma res_secInv (x : Sec P T) (g : T ⟶ T') : res g (secInv x) = secInv (res g x) :=
-  congrArg (Sigma.mk _) (map_inv (P.map _).hom _)
+private lemma res_secInv (x : Sec P T) (g : T ⟶ T') : res g (secInv x) = secInv (res g x) := by
+  rcases x with ⟨h, s⟩
+  simp only [secInv, res, sigmaPresheaf_map]
+  -- The restriction maps of `P ⋙ forget GrpCat` are the functions underlying those of `P`.
+  exact congrArg (Sigma.mk _) (map_inv (P.map _).hom _)
 
 private lemma secMul_assoc (x y z : Sec P T) (h : x.1 = y.1) (h' : y.1 = z.1) :
     secMul (secMul x y h) z ((secMul_fst x y h).trans (h.trans h')) =
@@ -253,6 +263,7 @@ lemma sigmaOver_mul_left_app_of_eq {h : T.unop ⟶ S} {s s' : P.obj (op (mk h))}
   have aux (x y : Sec P T) (hx : x = ⟨h, s⟩) (hy : y = ⟨h, s'⟩) (hxy : x.1 = y.1) :
       secMul x y hxy = ⟨h, s * s'⟩ := by
     subst hx hy
+    -- By definition, `secMul` multiplies the second components of two pairs over the same `h`.
     rfl
   rw [mul_eq_homMul, homMul_left_app]
   exact aux _ _ ha hb _
@@ -307,17 +318,17 @@ def sigmaGrp (S : C) : ((Over S)ᵒᵖ ⥤ GrpCat.{v}) ⥤ Grp (Over (yoneda.obj
   obj P := ⟨sigmaOver (P ⋙ CategoryTheory.forget GrpCat)⟩
   map φ := Grp.homMk (sigmaOverMap (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)))
   map_id P := by
-    have h : sigmaOverMap (Functor.whiskerRight (𝟙 P) (CategoryTheory.forget GrpCat)) = 𝟙 _ :=
-      Over.OverMorphism.ext (sigmaPresheafMap_id (P := P ⋙ CategoryTheory.forget GrpCat))
+    have h : sigmaOverMap (Functor.whiskerRight (𝟙 P) (CategoryTheory.forget GrpCat)) = 𝟙 _ := by
+      rw [Functor.whiskerRight_id']
+      exact Over.OverMorphism.ext sigmaPresheafMap_id
     apply Grp.hom_ext
     rw [Grp.homMk_hom_hom, Grp.id_hom_hom, h]
   map_comp φ ψ := by
     have h : sigmaOverMap (Functor.whiskerRight (φ ≫ ψ) (CategoryTheory.forget GrpCat)) =
         sigmaOverMap (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)) ≫
-          sigmaOverMap (Functor.whiskerRight ψ (CategoryTheory.forget GrpCat)) :=
-      Over.OverMorphism.ext (sigmaPresheafMap_comp
-        (Functor.whiskerRight φ (CategoryTheory.forget GrpCat))
-        (Functor.whiskerRight ψ (CategoryTheory.forget GrpCat)))
+          sigmaOverMap (Functor.whiskerRight ψ (CategoryTheory.forget GrpCat)) := by
+      rw [Functor.whiskerRight_comp]
+      exact Over.OverMorphism.ext (sigmaPresheafMap_comp _ _)
     apply Grp.hom_ext
     rw [Grp.homMk_hom_hom, Grp.comp_hom_hom, Grp.homMk_hom_hom, Grp.homMk_hom_hom, h]
 
@@ -349,9 +360,9 @@ private def sigmaPoint (s : P.obj (op Y)) :
     exact (sigmaPresheafFst_app_apply _ _ x).trans (yonedaEquiv_yoneda_map Y.hom).symm
 
 private lemma sigmaPoint_left_app_id (s : P.obj (op Y)) :
-    (sigmaPoint P Y s).left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, s⟩ :=
-  let x : Sec P (op Y.left) := ⟨Y.hom, s⟩
-  yonedaEquiv.apply_symm_apply x
+    (sigmaPoint P Y s).left.app (op Y.left) (𝟙 Y.left) = ⟨Y.hom, s⟩ := by
+  -- The morphism underlying `sigmaPoint P Y s` is `yonedaEquiv.symm ⟨Y.hom, s⟩` by definition.
+  exact (yonedaEquiv_apply _).symm.trans (yonedaEquiv.apply_symm_apply _)
 
 private lemma bijective_sigmaPoint : Function.Bijective (sigmaPoint P Y) := by
   refine ⟨fun s s' h ↦ ?_, fun g ↦ ?_⟩
@@ -360,6 +371,8 @@ private lemma bijective_sigmaPoint : Function.Bijective (sigmaPoint P Y) := by
     exact sigma_mk_injective (β := fun k : Y.left ⟶ S ↦ P.obj (op (mk k))) this
   · obtain ⟨h, s, hs⟩ : ∃ h, ∃ s : P.obj (op (mk h)),
       g.left.app (op Y.left) (𝟙 Y.left) = ⟨h, s⟩ := ⟨_, _, rfl⟩
+    -- The structure morphism of `(Over.post yoneda).obj Y` is `yoneda.map Y.hom`, whose value at
+    -- `𝟙 Y.left` is `𝟙 Y.left ≫ Y.hom` by definition.
     obtain rfl : Y.hom = h := (Category.id_comp _).symm.trans
       ((sigmaOver_left_app_fst g _ _).symm.trans (congrArg Sigma.fst hs))
     exact ⟨s, sigmaOver_hom_ext ((sigmaPoint_left_app_id P Y s).trans hs.symm)⟩
@@ -449,14 +462,16 @@ def fullyFaithfulSigmaGrp (S : C) : (sigmaGrp S).FullyFaithful where
           (IsMonHom.monoidHom ψ.hom.hom _)).comp (sigmaPointsMulEquiv P Y.unop).symm.toMonoidHom)
       naturality Y Y' f := by
         ext s
-        -- Evaluate the composites of homomorphisms of groups at `s`.
+        rw [GrpCat.comp_apply, GrpCat.comp_apply, GrpCat.ofHom_apply, GrpCat.ofHom_apply]
+        -- Evaluate the composites of homomorphisms of groups at `s`. The source and target of
+        -- `ψ.hom.hom` are `sigmaOver _` only by definition (`sigmaGrp_obj_X`), so `rw` and `simp`
+        -- cannot match `MonoidHom.comp_apply`.
         change sigmaPointsMulEquiv Q Y'.unop
             ((sigmaPointsMulEquiv P Y'.unop).symm (P.map f.unop.op s) ≫ ψ.hom.hom) =
           Q.map f.unop.op (sigmaPointsMulEquiv Q Y.unop
             ((sigmaPointsMulEquiv P Y.unop).symm s ≫ ψ.hom.hom))
         rw [sigmaPointsMulEquiv_symm_map]
-        -- The source of `ψ.hom.hom` is `sigmaOver _` only by definition (`sigmaGrp_obj_X`), so `rw`
-        -- cannot match `Category.assoc`.
+        -- For the same reason, `rw` cannot match `Category.assoc`.
         exact (congrArg _ (Category.assoc _ _ _)).trans (sigmaPointsMulEquiv_comp f.unop _) }
   map_preimage {P Q} ψ := by
     apply Grp.hom_ext
@@ -469,7 +484,10 @@ def fullyFaithfulSigmaGrp (S : C) : (sigmaGrp S).FullyFaithful where
       (sigmaOver_left_app_mk (Y := mk h) ψ.hom.hom s).symm)
   preimage_map {P Q} φ := by
     ext Y s
-    -- Evaluate the composite of homomorphisms of groups at `s`.
+    rw [GrpCat.hom_ofHom]
+    -- Evaluate the composite of homomorphisms of groups at `s`. As for `naturality`, `rw` and
+    -- `simp` cannot match `MonoidHom.comp_apply`, since the source and target of
+    -- `((sigmaGrp S).map φ).hom.hom` are `sigmaOver _` only by definition.
     change sigmaPointsMulEquiv Q Y.unop
       ((sigmaPointsMulEquiv P Y.unop).symm s ≫ ((sigmaGrp S).map φ).hom.hom) = φ.app Y s
     rw [sigmaPointsMulEquiv_comp_map, MulEquiv.apply_symm_apply]

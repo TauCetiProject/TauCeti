@@ -84,8 +84,12 @@ lemma sigmaOver_left_app_fst {Q : (Over S)ᵒᵖ ⥤ Type v} {A : Over (yoneda.o
 the presheaf represented by `Y`, are equal when they agree on the universal section `𝟙 Y.left`. -/
 lemma sigmaOver_hom_ext {P : (Over S)ᵒᵖ ⥤ Type v} {Y : Over S}
     {g g' : (Over.post yoneda).obj Y ⟶ sigmaOver P}
-    (h : g.left.app (op Y.left) (𝟙 Y.left) = g'.left.app (op Y.left) (𝟙 Y.left)) : g = g' :=
-  Over.OverMorphism.ext (yonedaEquiv.injective h)
+    (h : g.left.app (op Y.left) (𝟙 Y.left) = g'.left.app (op Y.left) (𝟙 Y.left)) : g = g' := by
+  apply Over.OverMorphism.ext
+  -- The object underlying `(Over.post yoneda).obj Y` is `yoneda.obj Y.left` by definition.
+  apply yonedaEquiv.injective
+  rw [yonedaEquiv_apply, yonedaEquiv_apply]
+  exact h
 
 /-- The morphism over `h_S` of total presheaves induced by a morphism of presheaves of sets. -/
 abbrev sigmaOverMap {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) : sigmaOver P ⟶ sigmaOver Q :=
