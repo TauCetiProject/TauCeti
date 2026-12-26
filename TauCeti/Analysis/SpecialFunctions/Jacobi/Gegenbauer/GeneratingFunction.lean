@@ -9,8 +9,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.RingTheory.Polynomial.Jacobi.Gegenbauer.GeneratingFunction
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import TauCeti.Analysis.Analytic.Binomial
+import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.Complex.SlitPlane
-import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -76,18 +76,14 @@ real `λ`, and for `|t| ≤ 1` and `|z| < 1`, `∑_l C_l^{(λ)}(t) zˡ = (1 - 2t
 theorem hasSum_gegenbauer (lam : ℝ) {t z : ℝ} (ht : |t| ≤ 1) (hz : |z| < 1) :
     HasSum (fun l : ℕ ↦ (gegenbauer lam l).eval t * z ^ l)
       ((1 - 2 * t * z + z ^ 2) ^ (-lam)) := by
-  -- `w = t + i √(1 - t²)` has modulus `1` and real part `t`.
-  set w : ℂ := ⟨t, √(1 - t ^ 2)⟩
-  have hnorm : ‖w‖ = 1 := by
-    rw [Complex.norm_def, Complex.normSq_mk, ← pow_two, ← pow_two, Real.sq_sqrt_one_sub_sq ht,
-      add_sub_cancel, Real.sqrt_one]
-  have hlt {u : ℂ} (hu : ‖u‖ = 1) : ‖u * z‖ < 1 := by
-    rwa [norm_mul, hu, one_mul, Complex.norm_real, Real.norm_eq_abs]
+  let w := Circle.upperSemicircle ⟨t, abs_le.mp ht⟩
+  have hlt (u : Circle) : ‖(u : ℂ) * z‖ < 1 := by
+    rwa [norm_mul, Circle.norm_coe, one_mul, Complex.norm_real, Real.norm_eq_abs]
   have hbase : 0 ≤ 1 - 2 * t * z + z ^ 2 := by
     nlinarith [sq_nonneg (t - z), (sq_le_one_iff_abs_le_one t).mpr ht]
-  have h := hasSum_gegenbauer_cpow (lam : ℂ) (t := t) (w := w) (w' := star w) (z := z)
-    (by simp [Complex.add_conj, w]) (by simp [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm])
-    (hlt hnorm) (hlt (by rw [norm_star, hnorm]))
+  have h := hasSum_gegenbauer_cpow (lam : ℂ) (t := t) (w := (w : ℂ)) (w' := (↑(w⁻¹) : ℂ)) (z := z)
+    (by rw [Circle.coe_inv_eq_conj, Complex.add_conj, Circle.re_upperSemicircle]; simp)
+    (by rw [← Circle.coe_mul, mul_inv_cancel, Circle.coe_one]) (hlt w) (hlt w⁻¹)
   rw [← Complex.hasSum_ofReal, Complex.ofReal_cpow hbase]
   push_cast
   refine h.congr_fun fun l ↦ ?_
