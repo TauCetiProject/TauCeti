@@ -57,7 +57,9 @@ grid point. On the real line, this holds as soon as the mesh tends to `0`.
 
 This condition on the grids, the description of left values by limits along `atTop` on `Iio s`, and
 the argument for the convergence of the step functions at a fixed time are shared with TauCeti
-PR #66272, on limits of sums along grids of a càdlàg path.
+PR #66272, on limits of sums along grids of a càdlàg path. That argument is the lemma
+`TauCeti.tendsto_comp_of_isGreatest_inter_Iio`, which is also used for the sums over the jumps of a
+path in `TauCeti.Analysis.QuadraticSums.Jumps`.
 
 ## Main results
 
@@ -97,13 +99,14 @@ private noncomputable def leftStepSum [AddCommMonoid E] (f : X → E) (τ : ℕ 
     E :=
   ∑ i ∈ Finset.range n, (Ioc (τ i) (τ (i + 1))).indicator (fun _ ↦ f (τ i)) s
 
-/-- The step function takes the value of `f` at a grid point `τ i < s`, and `τ i` is the last
-one. -/
+/-- The step function takes at `s` the value of `f` at the last grid point `τ i < s`. -/
 private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E) (hτ : Monotone τ)
     (hs : s ∈ Ioc (τ 0) (τ n)) :
-    ∃ i < n, τ i < s ∧ (∀ j, τ j < s → τ j ≤ τ i) ∧ leftStepSum f τ n s = f (τ i) := by
+    ∃ i < n, IsGreatest (range τ ∩ Iio s) (τ i) ∧ leftStepSum f τ n s = f (τ i) := by
   obtain ⟨i, hi, hsi⟩ := TauCeti.exists_lt_mem_Ioc_of_mem_Ioc hs
-  refine ⟨i, hi, hsi.1, fun j hj ↦ hτ (not_lt.1 fun h ↦ (hsi.2.trans (hτ h)).not_gt hj), ?_⟩
+  refine ⟨i, hi, ⟨⟨mem_range_self i, hsi.1⟩, ?_⟩, ?_⟩
+  · rintro _ ⟨⟨j, rfl⟩, hj⟩
+    exact hτ (not_lt.1 fun h ↦ (hsi.2.trans (hτ h)).not_gt hj)
   exact Finset.sum_indicator_apply_of_mem (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _)
     (Finset.mem_range.2 hi) hsi fun j _ ↦ f (τ j)
 
@@ -111,7 +114,7 @@ private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C 
     (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C) (hτ : Monotone τ) (h₀ : τ 0 = a) (hn : τ n = b)
     (hs : s ∈ Ioc a b) : ‖leftStepSum f τ n s‖ ≤ C := by
   subst h₀ hn
-  obtain ⟨i, hi, -, -, heq⟩ := exists_leftStepSum_eq f hτ hs
+  obtain ⟨i, hi, -, heq⟩ := exists_leftStepSum_eq f hτ hs
   rw [heq]
   exact hC _ ⟨hτ i.zero_le, hτ hi.le⟩
 
@@ -127,15 +130,11 @@ private theorem tendsto_leftStepSum [AddCommMonoid E] [TopologicalSpace E] {f : 
     (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d)
     (hs : s ∈ Ioc a b) (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) :
     Tendsto (fun k ↦ leftStepSum f (τ k) (n k) s) l (𝓝 y) := by
-  refine fun U hU ↦ mem_map.2 ?_
-  have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hy hU)
-  filter_upwards [hfine (max a c) s (le_max_left _ _) (max_lt hs.1 c.property) hs.2]
-    with k ⟨j, hj⟩
-  obtain ⟨i, -, his, hi, heq⟩ := exists_leftStepSum_eq f (hτ k) (s := s) (n := n k)
-    (by rwa [h₀, hn])
-  rw [mem_preimage, heq]
-  exact hc ⟨_, his⟩ (((le_max_right _ _).trans hj.1).trans (hi j hj.2))
+  choose i _ hi heq using fun k ↦
+    exists_leftStepSum_eq f (hτ k) (s := s) (n := n k) (by rwa [h₀, hn])
+  simp only [heq]
+  exact TauCeti.tendsto_comp_of_isGreatest_inter_Iio hs.1 hy
+    (fun c hac hcs ↦ by simpa [Set.Nonempty] using hfine c s hac hcs hs.2) (.of_forall hi)
 
 /-- Along finer and finer grids, the step functions converge to the left values in `L¹`, for every
 finite measure carried by `(a, b]`. -/

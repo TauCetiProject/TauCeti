@@ -10,6 +10,7 @@ public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Semicontinuity.Basic
 import TauCeti.Order.Interval.Set.Subdivision
 import TauCeti.Order.Monotone.Basic
+import TauCeti.Topology.Order.FineGrid
 
 /-!
 # Sums over the jumps of a path and sums over grids
@@ -77,17 +78,18 @@ private theorem exists_cellIndex {κ E : Type*} [TopologicalSpace E] {J S : Set 
     (hu k).reflect_lt (h.trans_le hi)
   have hge {k : κ} {s : S} {i : ℕ} (h : s ≤ u k (j k s + 1)) (hi : u k i < s) : i ≤ j k s :=
     Nat.lt_succ_iff.1 ((hu k).reflect_lt (hi.trans_le h))
-  refine ⟨j, fun s ↦ (hj' s).mono fun k hk ↦ hk.1, fun s t hst ↦ ?_, fun s U hU ↦ mem_map.2 ?_,
+  refine ⟨j, fun s ↦ (hj' s).mono fun k hk ↦ hk.1, fun s t hst ↦ ?_, fun s ↦ ?_,
     fun s U hU ↦ mem_map.2 ?_⟩
   · filter_upwards [hj' s, hj' t, hleft (hSJ s.property).1 hst]
       with k ⟨_, h1, _⟩ ⟨_, _, h2⟩ ⟨i, _, hi⟩
     exact (Nat.lt_of_succ_le ((hle h1 hi.1).trans (hge h2 hi.2))).ne
-  · have : Nonempty (Iio (s : ι)) := ⟨⟨r, (hSJ s.property).2⟩⟩
-    obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hf' s s.property hU)
-    have hcs : max r c < s := max_lt (hSJ s.property).2 c.property
-    have hcJ : max r c ∈ J := OrdConnected.out ‹_› hr (hSJ s.property).1 ⟨le_max_left _ _, hcs.le⟩
-    filter_upwards [hj' s, hleft hcJ hcs] with k ⟨_, h1, h2⟩ ⟨i, _, hi⟩
-    exact hc ⟨_, h1⟩ (((le_max_right _ _).trans hi.1).trans (hu k (hge h2 hi.2)))
+  · refine tendsto_comp_of_isGreatest_inter_Iio (S := fun k ↦ range (u k)) (hSJ s.property).2
+      (hf' s s.property) (fun c hrc hcs ↦ ?_) ((hj' s).mono fun k hk ↦ ?_)
+    · have hcJ : c ∈ J := OrdConnected.out ‹_› hr (hSJ s.property).1 ⟨hrc, hcs.le⟩
+      exact (hleft hcJ hcs).mono fun k ⟨i, _, hi⟩ ↦ ⟨_, mem_range_self i, hi⟩
+    · refine ⟨⟨mem_range_self _, hk.2.1⟩, ?_⟩
+      rintro _ ⟨⟨i, rfl⟩, hi⟩
+      exact hu k (hge hk.2.2 hi)
   · obtain ⟨V, hV, hVU⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 (hf s s.property hU)
     have hIcc : ∀ᶠ x in 𝓝 (s : ι), Icc (s : ι) x ⊆ V :=
       (tendsto_const_nhds.Icc tendsto_id).eventually (eventually_smallSets_subset.2 hV)

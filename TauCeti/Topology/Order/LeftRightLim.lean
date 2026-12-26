@@ -39,6 +39,8 @@ has a left limit at `t` when `g` is monotone, tends to `a` at `t` from the left 
 * `Filter.Tendsto.inseparable_leftLim` and `Filter.Tendsto.inseparable_rightLim`: in a preregular
   (R₁) space, a one-sided limit in the sense of Mathlib is inseparable from every limit on that
   side, provided the point is not isolated on that side.
+* `TauCeti.leftLim_sub` and `TauCeti.rightLim_sub`: one-sided limits of a difference of functions
+  which have a limit on that side.
 * `Filter.Tendsto.leftLim_nhdsGT`: if `f` converges from the right at `x` in a regular space, its
   strict left limit also converges from the right to the same limit.
 * `Filter.Tendsto.comp_min_const_nhdsLT`: the limit from the left of a function stopped at a
@@ -182,6 +184,19 @@ theorem Filter.Tendsto.inseparable_leftLim {X Y : Type*} [LinearOrder X] [Topolo
     [OrderTopology X] [TopologicalSpace Y] [R1Space Y] {f : X → Y} {a : X} {y : Y}
     [(𝓝[<] a).NeBot] (h : Tendsto f (𝓝[<] a) (𝓝 y)) : Inseparable (f.leftLim a) y :=
   tendsto_nhds_unique_inseparable (tendsto_leftLim_of_tendsto ⟨y, h⟩) h
+
+/-- If `f` and `g` have a limit from the left at `a`, then the left limit of their difference is the
+difference of their left limits. The point `a` may be isolated on the left. -/
+@[to_dual /-- If `f` and `g` have a limit from the right at `a`, then the right limit of their
+difference is the difference of their right limits. The point `a` may be isolated on the right. -/]
+theorem TauCeti.leftLim_sub {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+    [TopologicalSpace Y] [T2Space Y] [Sub Y] [ContinuousSub Y] {f g : X → Y} {a : X}
+    (hf : ∃ y, Tendsto f (𝓝[<] a) (𝓝 y)) (hg : ∃ y, Tendsto g (𝓝[<] a) (𝓝 y)) :
+    leftLim (f - g) a = leftLim f a - leftLim g a := by
+  obtain ha | ha := eq_or_neBot (𝓝[<] a)
+  · simp [leftLim_eq_of_eq_bot _ ha]
+  · exact leftLim_eq_of_tendsto
+      ((tendsto_leftLim_of_tendsto hf).sub (tendsto_leftLim_of_tendsto hg))
 
 section RightConvergence
 

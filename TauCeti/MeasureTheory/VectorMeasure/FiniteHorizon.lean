@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Topology.Order.ProjIcc
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation.Gaps
 
 /-!
 # Finite-horizon Stieltjes vector measures
@@ -300,25 +301,10 @@ measures. No right continuity is needed. -/
 theorem vectorMeasureIcc_sub (hf : BoundedVariationOn f (Icc a b))
     (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b) :
     (hf.sub hg).vectorMeasureIcc hab = hf.vectorMeasureIcc hab - hg.vectorMeasureIcc hab := by
-  have hF := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hf
-  have hG := (TauCeti.boundedVariationOn_IccExtend_iff hab).2 hg
-  have hlim (x : α) : (IccExtend hab ((f - g) ∘ Subtype.val)).rightLim x =
-      (IccExtend hab (f ∘ Subtype.val)).rightLim x -
-        (IccExtend hab (g ∘ Subtype.val)).rightLim x := by
-    obtain hx | hx := eq_or_neBot (𝓝[>] x)
-    · simp [rightLim_eq_of_eq_bot _ hx, IccExtend]
-    · exact rightLim_eq_of_tendsto ((hF.tendsto_rightLim x).sub (hG.tendsto_rightLim x))
-  have hincr (h : α → E) (hh : BoundedVariationOn h (Icc a b)) (x : α) (hx : x ∈ Icc a b) :
-      hh.vectorMeasureIcc hab (Ioc a x) = (IccExtend hab (h ∘ Subtype.val)).rightLim x -
-        (IccExtend hab (h ∘ Subtype.val)).rightLim a := by
-    rw [vectorMeasureIcc_def, VectorMeasure.restrict_eq_self _ measurableSet_Ioc measurableSet_Ioc
-      (Ioc_subset_Ioc_right hx.2), BoundedVariationOn.vectorMeasure_Ioc _ hx.1]
-  refine VectorMeasure.ext_of_restrict_Ioc hab (vectorMeasureIcc_restrict _ hab) ?_
-    fun x hx ↦ ?_
-  · rw [VectorMeasure.restrict_sub, hf.vectorMeasureIcc_restrict hab,
-      hg.vectorMeasureIcc_restrict hab]
-  · rw [sub_apply, hincr _ _ x hx, hincr _ _ x hx, hincr _ _ x hx, hlim, hlim]
-    abel
+  simp only [vectorMeasureIcc_def, ← stieltjesMeasure_eq_vectorMeasure]
+  rw [← VectorMeasure.restrict_sub, ← stieltjesMeasure_sub]
+  -- The constant extension of `f - g` is by definition the difference of the extensions.
+  rfl
 
 /-- The total variation of the finite-horizon Stieltjes measure is at most the variation of the
 path on the horizon. No right continuity is needed. -/
