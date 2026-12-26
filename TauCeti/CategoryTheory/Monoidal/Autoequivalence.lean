@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
+import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # The group of monoidal autoequivalence classes
@@ -18,7 +19,10 @@ form a monoid under composition. Its group of units is the group of monoidal aut
 if it is an equivalence. The product of the classes of `F` and `G` is the class of `G ⋙ F`, that
 is, of `F` after `G`.
 
-If `C` is linear over a semiring `R`, the classes of the `R`-linear functors are a subgroup.
+If `C` is preadditive and linear over a semiring `R`, the classes of the functors that are additive
+and `R`-linear are a subgroup. Both conditions are needed, since `CategoryTheory.Functor.Linear`
+only says that a functor commutes with scalar multiplication. If `C` has binary products, then every
+equivalence `C ⥤ C` is additive.
 
 This is the monoidal version of `TauCeti.AutoequivalenceClass`, the group of autoequivalences of a
 category up to natural isomorphism.
@@ -29,8 +33,8 @@ category up to natural isomorphism.
 * `TauCeti.MonoidalAutoequivalenceClass`: its group of units.
 * `TauCeti.MonoidalAutoequivalenceClass.mk`: the class of a strong monoidal endofunctor that is an
   equivalence.
-* `TauCeti.MonoidalAutoequivalenceClass.linearSubgroup`: the subgroup of the classes of linear
-  functors.
+* `TauCeti.MonoidalAutoequivalenceClass.linearSubgroup`: the subgroup of the classes of
+  additive linear functors.
 
 ## Main results
 
@@ -38,7 +42,9 @@ category up to natural isomorphism.
   when there is a monoidal natural isomorphism between them.
 * `TauCeti.MonoidalAutoequivalenceClass.exists_mk_eq`: every element is the class of a functor.
 * `TauCeti.MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff`: the class of a functor is in the
-  linear subgroup exactly when the functor is linear.
+  linear subgroup exactly when the functor is additive and linear.
+* `TauCeti.MonoidalAutoequivalenceClass.mk_mem_linearSubgroup_iff_linear`: if `C` has binary
+  products, linearity is enough.
 -/
 
 public section
@@ -201,35 +207,47 @@ section Linear
 
 variable (C) (R : Type*) [Semiring R] [Preadditive C] [Linear R C]
 
-/-- The classes of the `R`-linear functors, as a subgroup of the group of monoidal
-autoequivalences up to monoidal natural isomorphism. -/
+/-- The classes of the additive `R`-linear functors, as a subgroup of the group of monoidal
+autoequivalences up to monoidal natural isomorphism. Additivity is a separate condition, because
+`CategoryTheory.Functor.Linear` only says that a functor commutes with scalar multiplication. -/
 def linearSubgroup : Subgroup (MonoidalAutoequivalenceClass C) where
-  carrier := {x | ∃ (F : C ⥤ C) (_ : F.Monoidal) (_ : F.IsEquivalence), F.Linear R ∧ mk F = x}
-  one_mem' := ⟨𝟭 C, inferInstance, inferInstance, inferInstance, mk_id⟩
+  carrier := {x | ∃ (F : C ⥤ C) (_ : F.Monoidal) (_ : F.IsEquivalence),
+    (F.Additive ∧ F.Linear R) ∧ mk F = x}
+  one_mem' := ⟨𝟭 C, inferInstance, inferInstance, ⟨inferInstance, inferInstance⟩, mk_id⟩
   mul_mem' := by
-    rintro _ _ ⟨F, _, _, _, rfl⟩ ⟨G, _, _, _, rfl⟩
-    exact ⟨G ⋙ F, inferInstance, inferInstance, inferInstance, mk_comp G F⟩
+    rintro _ _ ⟨F, _, _, ⟨_, _⟩, rfl⟩ ⟨G, _, _, ⟨_, _⟩, rfl⟩
+    exact ⟨G ⋙ F, inferInstance, inferInstance, ⟨inferInstance, inferInstance⟩, mk_comp G F⟩
   inv_mem' := by
-    rintro _ ⟨F, _, _, hF, rfl⟩
+    rintro _ ⟨F, _, _, ⟨hF', hF⟩, rfl⟩
+    have : F.asEquivalence.functor.Additive := hF'
     have : F.asEquivalence.functor.Linear R := hF
     let : F.asEquivalence.functor.Monoidal := inferInstanceAs F.Monoidal
-    exact ⟨F.asEquivalence.inverse, F.asEquivalence.inverseMonoidal, inferInstance, inferInstance,
-      (inv_mk F).symm⟩
+    exact ⟨F.asEquivalence.inverse, F.asEquivalence.inverseMonoidal, inferInstance,
+      ⟨inferInstance, inferInstance⟩, (inv_mk F).symm⟩
 
 variable {C R}
 
-/-- The elements of the linear subgroup are the classes of linear functors. -/
+/-- The elements of the linear subgroup are the classes of additive linear functors. -/
 theorem mem_linearSubgroup_iff {x : MonoidalAutoequivalenceClass C} : x ∈ linearSubgroup C R ↔
-    ∃ (F : C ⥤ C) (_ : F.Monoidal) (_ : F.IsEquivalence), F.Linear R ∧ mk F = x :=
+    ∃ (F : C ⥤ C) (_ : F.Monoidal) (_ : F.IsEquivalence),
+      (F.Additive ∧ F.Linear R) ∧ mk F = x :=
   Iff.rfl
 
-/-- The class of a functor is in the linear subgroup exactly when the functor is linear. -/
+/-- The class of a functor is in the linear subgroup exactly when the functor is additive and
+linear. -/
 @[simp]
 theorem mk_mem_linearSubgroup_iff (F : C ⥤ C) [F.Monoidal] [F.IsEquivalence] :
-    mk F ∈ linearSubgroup C R ↔ F.Linear R := by
-  refine ⟨fun ⟨G, _, _, _, h⟩ ↦ ?_, fun _ ↦ ⟨F, inferInstance, inferInstance, inferInstance, rfl⟩⟩
+    mk F ∈ linearSubgroup C R ↔ F.Additive ∧ F.Linear R := by
+  refine ⟨fun ⟨G, _, _, ⟨_, _⟩, h⟩ ↦ ?_, fun h ↦ ⟨F, inferInstance, inferInstance, h, rfl⟩⟩
   obtain ⟨τ, -⟩ := (mk_eq_mk_iff G F).1 h
-  exact Functor.linear_of_iso R τ
+  exact ⟨Functor.additive_of_iso τ, Functor.linear_of_iso R τ⟩
+
+/-- If `C` has binary products, the class of a functor is in the linear subgroup exactly when the
+functor is linear, because an equivalence preserves products and is therefore additive. -/
+theorem mk_mem_linearSubgroup_iff_linear [Limits.HasBinaryProducts C] (F : C ⥤ C) [F.Monoidal]
+    [F.IsEquivalence] : mk F ∈ linearSubgroup C R ↔ F.Linear R :=
+  (mk_mem_linearSubgroup_iff F).trans
+    (and_iff_right (Functor.additive_of_preserves_binary_products F))
 
 end Linear
 
