@@ -38,13 +38,16 @@ of the braiding of the centre, which at `(X, β)` is `β`. Its inverse is the lo
 *inverse* twist occurs in `E^{(m,m)}(f) = f ∘ θ_X⁻¹`, which has the form of Lemma 2.7 of Ng and
 Schauenburg.
 
-Only the exponents `m ≥ 0` are treated here. The operators on `X.1 ⟶ V^⊗m` for `m < 0`, where
-`V^⊗m` is a tensor power of the dual of `V`, are not defined.
+Only the exponents `m ≥ 0` are treated here. The operators for all integers `m`, where `V^⊗m` is a
+tensor power of the dual of `V` if `m < 0`, are `CategoryTheory.Center.frobeniusSchurZRotate` in
+`TauCeti/CategoryTheory/Monoidal/Pivotal/FrobeniusSchur/Center/ZPow.lean`.
 
 The strand led around `X` is `V^⊗|l|`, and it is closed with its chosen right dual `(V^⊗|l|)ᘁ`, for
 both signs of `l`. Ng and Schauenburg close it instead with the tensor power `(Vᘁ)^⊗|l|` of the
-dual, through a canonical isomorphism of the two duals. That form of the operator is not
-constructed here.
+dual. The operator does not depend on this choice: by
+`CategoryTheory.Center.encircle_eq_of_exactPairing` and
+`CategoryTheory.Center.coencircle_eq_of_exactPairing` the strand may be closed with any dual, and
+`TauCeti.tensorZPowExactPairing` is the duality with the tensor power of the dual.
 
 ## Main declarations
 
