@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
+import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
@@ -226,8 +227,8 @@ theorem exists_isCentralProjection_projectionSubequivalent (p q : M.Projection) 
     obtain ⟨u, huM, hu, hue, huf⟩ := projectionEquivalent_iff.1 he'f'
     have huPI := ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry.1 hu
     have hu0 := eq_zero_of_maximal hp hq hv hvM hvp hqv hmax huPI.isStarProjection_star_mul_self
-      huM (huPI.mul_eq_self_of_star_mul_self_le hp₁ (hue ▸ he'p))
-      (huPI.mul_eq_self_of_mul_star_self_le hq₁ (huf ▸ hf'q))
+      huM (StarOrderedRing.mul_eq_self_of_star_mul_self_le (hue ▸ he'p) hp₁.isIdempotentElem.eq)
+      (StarOrderedRing.mul_eq_self_of_mul_star_self_le (huf ▸ hf'q) hq₁.isIdempotentElem.eq)
     exact he'0 (by rw [← hue, hu0, star_zero, zero_mul])
   -- The central projection `z = 1 - c(p₁)` kills `p₁`, and `1 - z = c(p₁)` kills `q₁`.
   have hc := M.isCentralProjection_centralSupport p₁
