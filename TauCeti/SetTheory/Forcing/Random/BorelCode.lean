@@ -8,7 +8,6 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.BorelCode
 public import TauCeti.ModelTheory.SetTheory.Function
 public import TauCeti.ModelTheory.SetTheory.Rank
-public import TauCeti.SetTheory.ZFC.Ordinal
 
 /-!
 # Borel codes in transitive models
@@ -123,24 +122,14 @@ theorem exists_sequenceCode_eq (h : IsFunc omega s z)
     obtain ⟨n, rfl⟩ := mem_omega_iff.1 ha
     exact ⟨n, congrArg _ (h.eq_of_pair_mem (hf n) hw)⟩
 
-private theorem omega_ne_empty : omega.{u} ≠ ∅ := fun h ↦ notMem_empty _ (h ▸ omega_zero)
-
-private theorem omega_ne_tag : omega.{u} ≠ {omega} :=
-  fun h ↦ mem_irrefl _ (h.symm ▸ mem_singleton.2 rfl)
-
-private theorem pair_ne_empty (a b : ZFSet.{u}) : pair a b ≠ ∅ :=
-  fun h ↦ notMem_empty _ (h ▸ singleton_mem_pair a b)
-
-private theorem tag_ne_empty : ({omega} : ZFSet.{u}) ≠ ∅ :=
-  fun h ↦ notMem_empty _ (h ▸ mem_singleton.2 rfl)
-
 /-- Material coding distinguishes different descriptions even if their evaluations coincide. -/
 theorem toZFSet_injective : Function.Injective toZFSet.{u} := by
   intro c d
   induction c generalizing d <;> cases d <;>
     simp only [toZFSet_basic, toZFSet_empty, toZFSet_compl, toZFSet_iUnion, pair_inj,
       pair_ne_empty, Ne.symm (pair_ne_empty _ _), omega_ne_empty, omega_ne_empty.symm,
-      omega_ne_tag, omega_ne_tag.symm, tag_ne_empty, tag_ne_empty.symm,
+      ne_singleton_self, (ne_singleton_self _).symm, singleton_ne_empty,
+      (singleton_ne_empty _).symm,
       Ordinal.toZFSet_injective.eq_iff, Nat.cast_inj, and_false, and_true,
       false_implies, implies_true]
   · exact fun h ↦ congrArg basic h
@@ -189,24 +178,60 @@ theorem toZFSet_mem_of_sequenceCode_mem (hf : sequenceCode f ∈ M) (n : ℕ) :
 
 variable [M ⊨ Theory.zf]
 
-private theorem omega_mem : omega ∈ M :=
-  Ordinal.toZFSet_omega0 ▸ hM.toZFSet_omega0_mem
-
 /-- Each coordinate cylinder has its basic code in the ground. -/
 theorem toZFSet_basic_mem (n : ℕ) : (basic n).toZFSet ∈ M := by
   rw [toZFSet_basic]
-  exact hM.pair_mem (hM.mem_trans (mem_omega_iff.2 ⟨n, rfl⟩) (omega_mem hM)) hM.empty_mem
+  exact hM.pair_mem (hM.mem_trans (mem_omega_iff.2 ⟨n, rfl⟩) hM.omega_mem) hM.empty_mem
 
 /-- Ground codes are closed under complements, in both directions. -/
 theorem toZFSet_compl_mem_iff {c : BorelCode ℕ} : c.compl.toZFSet ∈ M ↔ c.toZFSet ∈ M := by
   rw [toZFSet_compl]
-  exact ⟨hM.mem_of_pair_mem_left, fun h ↦ hM.pair_mem h (omega_mem hM)⟩
+  exact ⟨hM.mem_of_pair_mem_left, fun h ↦ hM.pair_mem h hM.omega_mem⟩
 
 /-- The union code belongs to the ground exactly when the whole sequence is coded there.
 Having all the individual codes in the ground would not suffice. -/
 theorem toZFSet_iUnion_mem_iff : (iUnion f).toZFSet ∈ M ↔ sequenceCode f ∈ M := by
   rw [toZFSet_iUnion]
-  exact ⟨hM.mem_of_pair_mem_left, fun h ↦ hM.pair_mem h (hM.singleton_mem (omega_mem hM))⟩
+  exact ⟨hM.mem_of_pair_mem_left, fun h ↦ hM.pair_mem h (hM.singleton_mem hM.omega_mem)⟩
+
+/-- The code for the whole space belongs to every transitive model of ZF. -/
+theorem toZFSet_univ_mem : (univ : BorelCode ℕ).toZFSet ∈ M := by
+  rw [univ_def, toZFSet_compl_mem_iff hM, toZFSet_empty]
+  exact hM.empty_mem
+
+/-- The ground contains the code of a binary union of ground codes. -/
+theorem toZFSet_union_mem {c d : BorelCode ℕ} (hc : c.toZFSet ∈ M) (hd : d.toZFSet ∈ M) :
+    (c.union d).toZFSet ∈ M := by
+  rw [union_def, toZFSet_iUnion_mem_iff hM]
+  -- The sequence has the value c at zero and the constant value d on the remaining indices.
+  have ht : omega.sep (· ∉ ({∅} : ZFSet.{u})) ∈ M :=
+    hM.sep_mem_of_definable (definable_mem_const (hM.singleton_mem hM.empty_mem) 0).compl
+      hM.omega_mem
+  convert hM.insert_mem (hM.pair_mem hM.empty_mem hc) (hM.range_pair_const_mem hd ht) using 1
+  ext z
+  rw [mem_sequenceCode, mem_insert_iff, mem_range]
+  constructor
+  · rintro ⟨n, rfl⟩
+    by_cases hn : n = 0
+    · simp [hn]
+    · refine .inr ⟨⟨(n : Ordinal).toZFSet, mem_sep.2 ⟨mem_omega_iff.2 ⟨n, rfl⟩, ?_⟩⟩, ?_⟩
+      · rw [notMem_singleton, ← Ordinal.toZFSet_zero, ne_eq, Ordinal.toZFSet_injective.eq_iff]
+        simpa using hn
+      · simp [hn]
+  · rintro (rfl | ⟨a, rfl⟩)
+    · exact ⟨0, by simp⟩
+    · obtain ⟨ha, hne⟩ := mem_sep.1 a.prop
+      obtain ⟨n, hn⟩ := mem_omega_iff.1 ha
+      have hn' : n ≠ 0 := by
+        rintro rfl
+        exact hne (mem_singleton.2 (by simp [← hn]))
+      exact ⟨n, by simp [hn', hn]⟩
+
+/-- The ground contains the code of a binary intersection of ground codes. -/
+theorem toZFSet_inter_mem {c d : BorelCode ℕ} (hc : c.toZFSet ∈ M) (hd : d.toZFSet ∈ M) :
+    (c.inter d).toZFSet ∈ M := by
+  rw [inter_def, toZFSet_compl_mem_iff hM]
+  exact toZFSet_union_mem hM ((toZFSet_compl_mem_iff hM).2 hc) ((toZFSet_compl_mem_iff hM).2 hd)
 
 private theorem mem_range_iff (hz : z ∈ M) :
     z ∈ Set.range toZFSet ↔ z = ∅ ∨ ∃ y : M,
@@ -252,23 +277,22 @@ private theorem definable_node {α : Type*} (i j : α) {P Q R : (α → M) → P
   have tag {t : ZFSet.{u}} (ht : t ∈ M) : (Set.univ : Set M).Definable Language.set
       {v : α → M | (v i : ZFSet.{u}) = pair (v j) t} := by
     simpa using (hM.definable_eq_pair_const ht).preimage_comp ![j, i]
-  exact ((tag hM.empty_mem).inter hP).union <| ((tag (omega_mem hM)).inter hQ).union
-    ((tag (hM.singleton_mem (omega_mem hM))).inter hR)
+  exact ((tag hM.empty_mem).inter hP).union <| ((tag hM.omega_mem).inter hQ).union
+    ((tag (hM.singleton_mem hM.omega_mem)).inter hR)
 
 /-- **Recognition of material Borel codes.** A transitive model of ZF can define exactly
 the elements of its universe that encode well-founded descriptions. -/
-theorem definable_mem_range_toZFSet :
-    (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
-      (v 0 : ZFSet.{u}) ∈ Set.range toZFSet} := by
-  have hseq {α : Type} (i j : α) :
-      (Set.univ : Set M).Definable Language.set {v : α → M |
-        IsFunc omega (v i : ZFSet.{u}) (v j)} := by
-    refine Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (x : M) ↦
-      IsFunc x (v i) (v j)) ?_ (Set.mem_univ ⟨_, omega_mem hM⟩)
-    refine (Set.empty_definable_iff.2 ⟨set.isFuncFormula.relabel
-      ![Sum.inr (), Sum.inl i, Sum.inl j], ?_⟩).mono (Set.empty_subset _)
-    ext v
-    simp [Formula.realize_relabel, hM.realize_isFuncFormula]
+theorem definable_mem_range_toZFSet {α : Type*} (i : α) :
+    (Set.univ : Set M).Definable Language.set {v : α → M |
+      (v i : ZFSet.{u}) ∈ Set.range toZFSet} := by
+  suffices h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
+      (v 0 : ZFSet.{u}) ∈ Set.range toZFSet} by
+    simpa using h.preimage_comp ![i]
+  have hseq {β : Type} (j k : β) :
+      (Set.univ : Set M).Definable Language.set {v : β → M |
+        IsFunc omega (v j : ZFSet.{u}) (v k)} :=
+    Set.Definable.ofPred_const (L := Language.set) (p := fun (v : β → M) (x : M) ↦
+      IsFunc x (v j) (v k)) (hM.definable_isFunc _ _ _ _) (Set.mem_univ ⟨_, hM.omega_mem⟩)
   have he : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
       (v 0 : ZFSet.{u}) = ∅} := by
     simpa only [Subtype.ext_iff] using
@@ -279,7 +303,7 @@ theorem definable_mem_range_toZFSet :
     (z = pair (y : ZFSet.{u}) omega ∧ (y : ZFSet.{u}) ∈ S) ∨
     (z = pair (y : ZFSet.{u}) {omega} ∧ IsFunc omega S y)) (fun _ ↦ mem_range_iff hM) ?_
   exact he.union <| Set.Definable.ofPred_exists (L := Language.set) <|
-    definable_node hM _ _ (definable_mem_const (omega_mem hM) _) (definable_mem _ _ _) (hseq _ _)
+    definable_node hM _ _ (definable_mem_const hM.omega_mem _) (definable_mem _ _ _) (hseq _ _)
 
 end Recognition
 
@@ -332,16 +356,16 @@ private theorem evalStep_iff (hc : c.toZFSet ∈ M) (hxM : x ∈ M) (hx : x ⊆ 
     simp [evalStep, Ne.symm (pair_ne_empty _ _)]
   | basic n =>
     rw [toZFSet_basic] at hc ⊢
-    simp only [evalStep, pair_inj, omega_ne_empty.symm, tag_ne_empty.symm, and_true, and_false,
-      false_and, or_false, eval_basic, Set.mem_ofPred_eq]
+    simp only [evalStep, pair_inj, omega_ne_empty.symm, (singleton_ne_empty _).symm,
+      and_true, and_false, false_and, or_false, eval_basic, Set.mem_ofPred_eq]
     exact ⟨fun ⟨y, he, hy⟩ ↦ he.symm ▸ hy, fun h ↦ ⟨⟨_, hM.mem_of_pair_mem_left hc⟩, rfl, h⟩⟩
   | compl c =>
     have hc' := (toZFSet_compl_mem_iff hM).1 hc
     have h := pair_mem_evalSlice hM hxM hx hc' (rank_toZFSet_lt_compl c)
       (by rw [toZFSet_compl]; exact rank_lt_rank_pair_right _ _)
     rw [toZFSet_compl] at h ⊢
-    simp only [evalStep, pair_inj, omega_ne_empty, omega_ne_tag, and_true, and_false, false_and,
-      false_or, or_false, eval_compl, Set.mem_compl_iff]
+    simp only [evalStep, pair_inj, omega_ne_empty, ne_singleton_self, and_true, and_false,
+      false_and, false_or, or_false, eval_compl, Set.mem_compl_iff]
     rw [← h]
     exact ⟨fun ⟨y, he, hy⟩ ↦ by rwa [← he] at hy, fun hy ↦ ⟨⟨_, hc'⟩, rfl, hy⟩⟩
   | iUnion f =>
@@ -351,8 +375,8 @@ private theorem evalStep_iff (hc : c.toZFSet ∈ M) (hxM : x ∈ M) (hx : x ⊆ 
         rw [toZFSet_iUnion]
         exact (rank_lt_of_mem (mem_singleton.2 rfl)).trans (rank_lt_rank_pair_right _ _))
     rw [toZFSet_iUnion]
-    simp only [evalStep, pair_inj, tag_ne_empty, omega_ne_tag.symm, and_true, and_false, false_and,
-      false_or, eval_iUnion, Set.mem_iUnion]
+    simp only [evalStep, pair_inj, singleton_ne_empty, (ne_singleton_self _).symm, and_true,
+      and_false, false_and, false_or, eval_iUnion, Set.mem_iUnion]
     constructor
     · rintro ⟨y, hy, i, t, hit, ht⟩
       rw [← hy] at hit
@@ -362,7 +386,7 @@ private theorem evalStep_iff (hc : c.toZFSet ∈ M) (hxM : x ∈ M) (hx : x ⊆ 
     · rintro ⟨n, hn⟩
       have ht := (h n).2 hn
       rw [toZFSet_iUnion] at ht
-      exact ⟨⟨_, hf⟩, rfl, ⟨_, hM.mem_trans (mem_omega_iff.2 ⟨n, rfl⟩) (omega_mem hM)⟩,
+      exact ⟨⟨_, hf⟩, rfl, ⟨_, hM.mem_trans (mem_omega_iff.2 ⟨n, rfl⟩) hM.omega_mem⟩,
         ⟨_, toZFSet_mem_of_sequenceCode_mem hM hf n⟩, pair_mem_sequenceCode.2 rfl, ht⟩
 
 private theorem definable_evalStep {α : Type*} (i j k : α) :
@@ -376,14 +400,11 @@ private theorem definable_evalStep {α : Type*} (i j k : α) :
 
 private theorem definable_evalPair :
     (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | evalPair (v 0)} := by
-  have hcode {α : Type} (i : α) : (Set.univ : Set M).Definable Language.set
-      {v : α → M | (v i : ZFSet.{u}) ∈ Set.range toZFSet} := by
-    simpa using (definable_mem_range_toZFSet hM).preimage_comp ![i]
   have hreal {α : Type} (i : α) : (Set.univ : Set M).Definable Language.set
       {v : α → M | (v i : ZFSet.{u}) ⊆ omega} :=
     Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (o : M) ↦
       (v i : ZFSet.{u}) ⊆ (o : ZFSet.{u})) (hM.definable_subset _ _ _)
-      (Set.mem_univ ⟨_, omega_mem hM⟩)
+      (Set.mem_univ ⟨_, hM.omega_mem⟩)
   refine hM.definable_of_rank_recursion (R := fun p S ↦ ∃ z x : M,
     p = pair (z : ZFSet.{u}) x ∧ (z : ZFSet.{u}) ∈ Set.range toZFSet ∧
     (x : ZFSet.{u}) ⊆ omega ∧ evalStep M z x S) ?_ ?_
@@ -398,25 +419,25 @@ private theorem definable_evalPair :
       exact ⟨c, x, rfl, hx, (evalStep_iff hM (hc.symm ▸ z.prop) x.prop hx).1 h⟩
   · exact Set.Definable.ofPred_exists (L := Language.set) <|
       Set.Definable.ofPred_exists (L := Language.set) <|
-      (hM.definable_eq_pair _ _ _ _).inter <| (hcode _).inter <|
+      (hM.definable_eq_pair _ _ _ _).inter <| (definable_mem_range_toZFSet hM _).inter <|
       (hreal _).inter (definable_evalStep hM _ _ _)
 
 /-- **Joint definability of Borel membership.** Over a transitive ZF model the relation
 between a material description and a real is definable, with the same interpretation as
 external evaluation on subsets of ω. Noncodes and nonreals are excluded. -/
-theorem definable_mem_eval :
-    (Set.univ : Set M).Definable Language.set {v : Fin 2 → M |
-      (v 1 : ZFSet.{u}) ⊆ omega ∧ ∃ c : BorelCode ℕ, c.toZFSet = (v 0 : ZFSet.{u}) ∧
-        (v 1 : ZFSet.{u}) ∈ c.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r})} := by
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 2 ⊕ Unit → M |
+theorem definable_mem_eval {α : Type*} (i j : α) :
+    (Set.univ : Set M).Definable Language.set {v : α → M |
+      (v j : ZFSet.{u}) ⊆ omega ∧ ∃ c : BorelCode ℕ, c.toZFSet = (v i : ZFSet.{u}) ∧
+        (v j : ZFSet.{u}) ∈ c.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r})} := by
+  have h : (Set.univ : Set M).Definable Language.set {v : α ⊕ Unit → M |
       evalPair (v (Sum.inr ()))} := by
     simpa using (definable_evalPair hM).preimage_comp ![Sum.inr ()]
-  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : Fin 2 → M) (p : M) ↦
-    (p : ZFSet.{u}) = pair (v 0 : ZFSet.{u}) (v 1) ∧ evalPair p)
+  convert Set.Definable.ofPred_exists (L := Language.set) (p := fun (v : α → M) (p : M) ↦
+    (p : ZFSet.{u}) = pair (v i : ZFSet.{u}) (v j) ∧ evalPair p)
     ((hM.definable_eq_pair _ _ _ _).inter h) using 1
   ext v
   simp only [Set.mem_ofPred_eq, ← evalPair_iff]
-  exact ⟨fun hp ↦ ⟨⟨_, hM.pair_mem (v 0).prop (v 1).prop⟩, rfl, hp⟩,
+  exact ⟨fun hp ↦ ⟨⟨_, hM.pair_mem (v i).prop (v j).prop⟩, rfl, hp⟩,
     fun ⟨_, he, hp⟩ ↦ he ▸ hp⟩
 
 end Definability
@@ -429,6 +450,7 @@ noncomputable def evalIn (c : BorelCode ℕ) (M : ZFSet.{u}) : ZFSet.{u} :=
   (M ∩ powerset omega).sep (fun x ↦ x ∈ c.eval
     (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r}))
 
+@[simp]
 theorem mem_evalIn :
     x ∈ c.evalIn M ↔ x ∈ M ∧ x ⊆ omega ∧
       x ∈ c.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r}) := by
@@ -437,18 +459,13 @@ theorem mem_evalIn :
 /-- **Ground interpretation.** The set of ground reals satisfying a ground code belongs to
 the ground. No external countability assumption on the ground is needed. -/
 theorem evalIn_mem (hM : M.IsTransitive) [M ⊨ Theory.zf] (hc : c.toZFSet ∈ M) : c.evalIn M ∈ M := by
-  have h : (Set.univ : Set M).Definable Language.set {v : Fin 1 ⊕ Unit → M |
-      (v (Sum.inl 0) : ZFSet.{u}) ⊆ omega ∧ ∃ d : BorelCode ℕ,
-        d.toZFSet = (v (Sum.inr ()) : ZFSet.{u}) ∧ (v (Sum.inl 0) : ZFSet.{u}) ∈
-          d.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r})} := by
-    simpa using (definable_mem_eval hM).preimage_comp ![Sum.inr (), Sum.inl 0]
   have hd := Set.Definable.ofPred_const (L := Language.set) (p := fun (v : Fin 1 → M) (z : M) ↦
     (v 0 : ZFSet.{u}) ⊆ omega ∧ ∃ d : BorelCode ℕ, d.toZFSet = (z : ZFSet.{u}) ∧
       (v 0 : ZFSet.{u}) ∈ d.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r}))
-    h (Set.mem_univ ⟨_, hc⟩)
+    (definable_mem_eval hM _ _) (Set.mem_univ ⟨_, hc⟩)
   convert hM.sep_mem_of_definable (p := fun x ↦ x ⊆ omega ∧ ∃ d : BorelCode ℕ,
     d.toZFSet = c.toZFSet ∧ x ∈ d.eval (fun n : ℕ ↦ {r : ZFSet.{u} | (n : Ordinal).toZFSet ∈ r}))
-    hd (hM.inter_powerset_mem (omega_mem hM)) using 1
+    hd (hM.inter_powerset_mem hM.omega_mem) using 1
   ext x
   simp [mem_evalIn, and_assoc]
 
@@ -497,5 +514,33 @@ theorem evalIn_iUnion (f : ℕ → BorelCode ℕ) (M : ZFSet.{u}) :
     (iUnion f).evalIn M = ⋃ n, (f n).evalIn M := by
   ext x
   simp only [mem_evalIn, eval_iUnion, Set.mem_iUnion, mem_iUnion, exists_and_left]
+
+@[simp]
+theorem evalIn_univ (M : ZFSet.{u}) :
+    (univ : BorelCode ℕ).evalIn M = M ∩ powerset omega := by
+  ext x
+  simp
+
+/-- The interpretation of a countable intersection is the intersection of the range of
+the sequence of interpretations. -/
+@[simp]
+theorem evalIn_iInter (f : ℕ → BorelCode ℕ) (M : ZFSet.{u}) :
+    (iInter f).evalIn M = ⋂₀ (range fun n ↦ (f n).evalIn M) := by
+  ext x
+  rw [mem_sInter (nonempty_of_mem (mem_range.2 ⟨0, rfl⟩))]
+  simp [mem_range, forall_and]
+
+@[simp]
+theorem evalIn_union (c d : BorelCode ℕ) (M : ZFSet.{u}) :
+    (c.union d).evalIn M = c.evalIn M ∪ d.evalIn M := by
+  ext x
+  simp [and_or_left]
+
+@[simp]
+theorem evalIn_inter (c d : BorelCode ℕ) (M : ZFSet.{u}) :
+    (c.inter d).evalIn M = c.evalIn M ∩ d.evalIn M := by
+  ext x
+  simp
+  tauto
 
 end TauCeti.BorelCode
