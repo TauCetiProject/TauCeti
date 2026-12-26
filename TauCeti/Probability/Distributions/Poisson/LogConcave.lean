@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Probability.Distributions.Poisson.Basic
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Data.Nat.Factorial.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
 import TauCeti.Probability.Reliability.NewBetterThanUsed
@@ -18,9 +19,9 @@ import TauCeti.Probability.Reliability.NewBetterThanUsed
 
 The masses `π k = Po(r){k}` of a Poisson law are log-concave:
 `π a π (a + d + e) ≤ π (a + d) π (a + e)`. By
-`TauCeti.Reliability.measure_Ici_mul_measure_Ici_add_le` and
-`TauCeti.Reliability.measure_Iio_mul_measure_Iio_sub_le`, the parts of the law above and below a
-threshold are then new better than used, the hypothesis of the moment bound
+`TauCeti.Reliability.map_sub_restrict_Ici_univ_mul_Ici_add_le` and
+`TauCeti.Reliability.map_sub_restrict_Iio_univ_mul_Ici_add_le`, the parts of the law above and
+below a threshold are then new better than used, the hypothesis of the moment bound
 `TauCeti.Reliability.measure_univ_mul_lintegral_two_mul_add_one_sq_le`.
 
 The main results compare the product of the two tails at a threshold `n` with the mass at `n`:
@@ -61,7 +62,7 @@ open scoped NNReal ENNReal Nat
 
 namespace TauCeti.Probability
 
-/-! ### Log-concavity of the masses and the two parts of the law -/
+/-! ### Log-concavity of the masses -/
 
 /-- **The Poisson masses are log-concave**: `π a π (a + d + e) ≤ π (a + d) π (a + e)`. -/
 theorem poissonMeasure_singleton_mul_le (r : ℝ≥0) (a d e : ℕ) :
@@ -85,54 +86,6 @@ theorem poissonMeasure_singleton_mul_le (r : ℝ≥0) (a d e : ℕ) :
         field_simp
         ring
 
-/-- The upper part `X - n` given `X ≥ n` of a Poisson count, as an unnormalized measure. -/
-private noncomputable def upperPart (r : ℝ≥0) (n : ℕ) : Measure ℕ :=
-  ((poissonMeasure r).restrict (Ici n)).map fun x ↦ x - n
-
-/-- The lower part `n - 1 - X` given `X < n` of a Poisson count, as an unnormalized measure. -/
-private noncomputable def lowerPart (r : ℝ≥0) (n : ℕ) : Measure ℕ :=
-  ((poissonMeasure r).restrict (Iio n)).map fun x ↦ n - 1 - x
-
-private theorem upperPart_Ici (r : ℝ≥0) (n k : ℕ) :
-    upperPart r n (Ici k) = poissonMeasure r (Ici (n + k)) := by
-  rw [upperPart, Measure.map_apply (measurable_of_countable _) measurableSet_Ici,
-    Measure.restrict_apply .of_discrete]
-  congr 1
-  ext x
-  simp only [mem_inter_iff, mem_preimage, mem_Ici]
-  omega
-
-private theorem lowerPart_Ici (r : ℝ≥0) (n k : ℕ) :
-    lowerPart r n (Ici k) = poissonMeasure r (Iio (n - k)) := by
-  rw [lowerPart, Measure.map_apply (measurable_of_countable _) measurableSet_Ici,
-    Measure.restrict_apply .of_discrete]
-  congr 1
-  ext x
-  simp only [mem_inter_iff, mem_preimage, mem_Ici, mem_Iio]
-  omega
-
-private theorem upperPart_univ (r : ℝ≥0) (n : ℕ) :
-    upperPart r n univ = poissonMeasure r (Ici n) := by
-  simpa using upperPart_Ici r n 0
-
-private theorem lowerPart_univ (r : ℝ≥0) (n : ℕ) :
-    lowerPart r n univ = poissonMeasure r (Iio n) := by
-  simpa using lowerPart_Ici r n 0
-
-/-- The upper part of a Poisson count is new better than used. -/
-private theorem upperPart_newBetterThanUsed (r : ℝ≥0) (n i j : ℕ) :
-    upperPart r n univ * upperPart r n (Ici (i + j)) ≤
-      upperPart r n (Ici i) * upperPart r n (Ici j) := by
-  simpa only [upperPart_univ, upperPart_Ici] using
-    Reliability.measure_Ici_mul_measure_Ici_add_le (poissonMeasure_singleton_mul_le r) n i j
-
-/-- The lower part of a Poisson count is new better than used. -/
-private theorem lowerPart_newBetterThanUsed (r : ℝ≥0) (n i j : ℕ) :
-    lowerPart r n univ * lowerPart r n (Ici (i + j)) ≤
-      lowerPart r n (Ici i) * lowerPart r n (Ici j) := by
-  simpa only [lowerPart_univ, lowerPart_Ici] using
-    Reliability.measure_Iio_mul_measure_Iio_sub_le (poissonMeasure_singleton_mul_le r) n i j
-
 /-! ### The product of the two tails -/
 
 /-- The weight `2 (x - n) + 1` of a count `x ≥ n`, and `0` below `n`. -/
@@ -140,17 +93,6 @@ private def upperWeight (n x : ℕ) : ℕ := if n ≤ x then 2 * (x - n) + 1 els
 
 /-- The weight `2 (n - 1 - x) + 1` of a count `x < n`, and `0` from `n` on. -/
 private def lowerWeight (n x : ℕ) : ℕ := if x < n then 2 * (n - 1 - x) + 1 else 0
-
-private theorem lintegral_upperPart (r : ℝ≥0) (n : ℕ) (g : ℕ → ℝ≥0∞) :
-    ∫⁻ y, g y ∂upperPart r n = ∫⁻ x, (Ici n).indicator (fun x ↦ g (x - n)) x ∂poissonMeasure r := by
-  rw [upperPart, lintegral_map (measurable_of_countable _) (measurable_of_countable _),
-    lintegral_indicator measurableSet_Ici]
-
-private theorem lintegral_lowerPart (r : ℝ≥0) (n : ℕ) (g : ℕ → ℝ≥0∞) :
-    ∫⁻ y, g y ∂lowerPart r n =
-      ∫⁻ x, (Iio n).indicator (fun x ↦ g (n - 1 - x)) x ∂poissonMeasure r := by
-  rw [lowerPart, lintegral_map (measurable_of_countable _) (measurable_of_countable _),
-    lintegral_indicator measurableSet_Iio]
 
 /-- The moment bound of measures that are new better than used, transported to a weight `w` on
 the Poisson law whose first two moments are those of `2 Y + 1` under the measure `ν`. -/
@@ -182,21 +124,33 @@ private theorem moment_le_of_newBetterThanUsed {ν : Measure ℕ}
 private theorem upper_moment_le (r : ℝ≥0) (n : ℕ) :
     (poissonMeasure r).real (Ici n) * ∫ x, ((upperWeight n x : ℕ) : ℝ) ^ 2 ∂poissonMeasure r ≤
       2 * (∫ x, ((upperWeight n x : ℕ) : ℝ) ∂poissonMeasure r) ^ 2 := by
-  have h := moment_le_of_newBetterThanUsed (upperPart_newBetterThanUsed r n) r n (upperWeight n)
+  have h := moment_le_of_newBetterThanUsed
+    (Reliability.map_sub_restrict_Ici_univ_mul_Ici_add_le (poissonMeasure_singleton_mul_le r) n)
+    r n (upperWeight n)
     (fun x ↦ by unfold upperWeight; split_ifs <;> omega)
-    (by rw [lintegral_upperPart]; congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
-    (by rw [lintegral_upperPart]; congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
-  rwa [upperPart_univ] at h
+    (by
+      rw [lintegral_map .of_discrete .of_discrete, ← lintegral_indicator measurableSet_Ici]
+      congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
+    (by
+      rw [lintegral_map .of_discrete .of_discrete, ← lintegral_indicator measurableSet_Ici]
+      congr 1; funext x; by_cases hx : n ≤ x <;> simp [upperWeight, hx])
+  rwa [← Ici_bot, bot_eq_zero, Measure.map_sub_restrict_Ici_apply_Ici, add_zero] at h
 
 /-- The moment bound of measures that are new better than used, for the lower part. -/
 private theorem lower_moment_le (r : ℝ≥0) (n : ℕ) :
     (poissonMeasure r).real (Iio n) * ∫ x, ((lowerWeight n x : ℕ) : ℝ) ^ 2 ∂poissonMeasure r ≤
       2 * (∫ x, ((lowerWeight n x : ℕ) : ℝ) ∂poissonMeasure r) ^ 2 := by
-  have h := moment_le_of_newBetterThanUsed (lowerPart_newBetterThanUsed r n) r n (lowerWeight n)
+  have h := moment_le_of_newBetterThanUsed
+    (Reliability.map_sub_restrict_Iio_univ_mul_Ici_add_le (poissonMeasure_singleton_mul_le r) n)
+    r n (lowerWeight n)
     (fun x ↦ by unfold lowerWeight; split_ifs <;> omega)
-    (by rw [lintegral_lowerPart]; congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
-    (by rw [lintegral_lowerPart]; congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
-  rwa [lowerPart_univ] at h
+    (by
+      rw [lintegral_map .of_discrete .of_discrete, ← lintegral_indicator measurableSet_Iio]
+      congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
+    (by
+      rw [lintegral_map .of_discrete .of_discrete, ← lintegral_indicator measurableSet_Iio]
+      congr 1; funext x; by_cases hx : x < n <;> simp [lowerWeight, hx])
+  rwa [← Ici_bot, bot_eq_zero, Measure.map_sub_restrict_Iio_apply_Ici, Nat.sub_zero] at h
 
 private theorem upperWeight_sub_lowerWeight (n x : ℕ) :
     ((upperWeight n x : ℕ) : ℝ) - lowerWeight n x = 2 * x - 2 * n + 1 := by
@@ -310,11 +264,6 @@ private theorem integral_upperWeight_sq_add_integral_lowerWeight_sq (r : ℝ≥0
       4 * r + (2 * r - 2 * n + 1) ^ 2 := by
   have hX := integrable_natCast_poissonMeasure r
   have hX2 := integrable_natCast_sq_poissonMeasure r
-  have hmean := integral_natCast_poissonMeasure r
-  have hsq : ∫ x, (x : ℝ) ^ 2 ∂poissonMeasure r = r + r ^ 2 := by
-    have h := integral_sq_map_cast_poissonMeasure r
-    rw [integral_map (by fun_prop) (by fun_prop)] at h
-    rw [h, add_comm]
   rw [← integral_add (integrable_upperWeight_sq r n) (integrable_lowerWeight_sq r n)]
   simp only [upperWeight_sq_add_lowerWeight_sq]
   have hexp : ∀ x : ℕ, (2 * (x : ℝ) - 2 * n + 1) ^ 2 =
@@ -324,7 +273,7 @@ private theorem integral_upperWeight_sq_add_integral_lowerWeight_sq (r : ℝ≥0
     (hX2.const_mul 4).add (hX.const_mul _)
   rw [integral_add hquad (integrable_const _),
     integral_add (hX2.const_mul 4) (hX.const_mul _), integral_const_mul, integral_const_mul,
-    hsq, hmean]
+    integral_natCast_sq_poissonMeasure, integral_natCast_poissonMeasure]
   simp only [integral_const, probReal_univ, smul_eq_mul, one_mul]
   ring
 

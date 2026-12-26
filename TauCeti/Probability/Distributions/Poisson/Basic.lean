@@ -308,6 +308,13 @@ theorem integral_natCast_poissonMeasure (r : ℝ≥0) :
   have h := integral_id_map_cast_poissonMeasure r
   rwa [integral_map (by fun_prop) (by fun_prop)] at h
 
+/-- The second raw moment of the native Poisson count is `r ^ 2 + r`. -/
+@[simp]
+theorem integral_natCast_sq_poissonMeasure (r : ℝ≥0) :
+    ∫ n : ℕ, (n : ℝ) ^ 2 ∂poissonMeasure r = (r : ℝ) ^ 2 + r := by
+  have h := integral_sq_map_cast_poissonMeasure r
+  rwa [integral_map (by fun_prop) (by fun_prop)] at h
+
 /-- The variance of the native Poisson count is its rate. -/
 @[simp]
 theorem variance_natCast_poissonMeasure (r : ℝ≥0) :

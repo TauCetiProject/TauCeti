@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Topology.Order.LeftRight
 import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Measures of intervals
@@ -76,6 +77,10 @@ longer windows linearly in their length, and so makes the measure locally finite
   half-line `{n ≥ k}` into its first point and the rest, and into all of its points.
 * `MeasureTheory.Measure.tsum_mul_measure_Ici_add_one`: for a measure on `ℕ`, a weighted sum
   `∑_k c k μ{n ≥ k + 1}` of the tails is the sum `∑_n (∑_{k < n} c k) μ{n}` over the points.
+* `MeasureTheory.Measure.map_sub_restrict_Ici_apply_Ici`,
+  `MeasureTheory.Measure.map_sub_restrict_Iio_apply_Ici`: the tails of the part of a measure on
+  `ℕ` above a threshold, shifted to start at `0`, and of the part below it, reflected to start
+  at `0`.
 -/
 
 public section
@@ -484,15 +489,29 @@ theorem measure_Ici_eq_tsum (μ : Measure ℕ) (k : ℕ) : μ (Ici k) = ∑' e, 
 the points of the masses against the partial sums `∑_{k < n} c k`. -/
 theorem tsum_mul_measure_Ici_add_one (μ : Measure ℕ) (c : ℕ → ℝ≥0∞) :
     ∑' k, c k * μ (Ici (k + 1)) = ∑' n, (∑ k ∈ Finset.range n, c k) * μ {n} := by
-  have hA : ∀ k, μ (Ici (k + 1)) = ∑' n, (Ici (k + 1)).indicator (fun n ↦ μ {n}) n := fun k ↦
-    (tsum_indicator_apply_singleton μ _ measurableSet_Ici).symm
-  simp_rw [hA, ← ENNReal.tsum_mul_left]
-  rw [tsum_comm]
-  refine tsum_congr fun n ↦ ?_
-  rw [Finset.sum_mul, tsum_eq_sum (s := Finset.range n) fun k hk ↦ ?_]
-  · refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [indicator_of_mem (Set.mem_Ici.2 (by simpa using hk))]
-  · rw [indicator_of_notMem (by simpa using hk), mul_zero]
+  rw [tsum_eq_zero_add' (f := fun n ↦ (∑ k ∈ Finset.range n, c k) * μ {n}) CompleteLattice.summable]
+  simpa [measure_Ici_eq_tsum, add_right_comm] using
+    ENNReal.tsum_mul_tsum_add_eq_tsum_sum_range_mul c fun m ↦ μ {m + 1}
+
+/-- The part of a measure on `ℕ` above a threshold `n`, shifted by `x ↦ x - n` to start at `0`,
+gives the tail `{x ≥ k}` the mass `μ{x ≥ n + k}`. -/
+theorem map_sub_restrict_Ici_apply_Ici (μ : Measure ℕ) (n k : ℕ) :
+    (μ.restrict (Ici n)).map (fun x ↦ x - n) (Ici k) = μ (Ici (n + k)) := by
+  rw [map_apply .of_discrete measurableSet_Ici, restrict_apply .of_discrete]
+  congr 1
+  ext x
+  simp only [mem_inter_iff, mem_preimage, mem_Ici]
+  omega
+
+/-- The part of a measure on `ℕ` below a threshold `n`, reflected by `x ↦ n - 1 - x` to start at
+`0`, gives the tail `{x ≥ k}` the mass `μ{x < n - k}`. -/
+theorem map_sub_restrict_Iio_apply_Ici (μ : Measure ℕ) (n k : ℕ) :
+    (μ.restrict (Iio n)).map (fun x ↦ n - 1 - x) (Ici k) = μ (Iio (n - k)) := by
+  rw [map_apply .of_discrete measurableSet_Ici, restrict_apply .of_discrete]
+  congr 1
+  ext x
+  simp only [mem_inter_iff, mem_preimage, mem_Ici, mem_Iio]
+  omega
 
 end Measure
 

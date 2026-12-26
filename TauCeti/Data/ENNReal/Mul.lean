@@ -61,6 +61,8 @@ how a strict inequality between two ratios is separated by a rational number.
   read in `ℝ≥0∞`.
 * `ENNReal.mul_sum_choose_mul_mul_ne_top`: a Leibniz-type bound
   `c ∑_{i ≤ k} (k choose i) s_i t_(k-i)` with finite factors is finite.
+* `ENNReal.apply_zero_mul_apply_add_le_mul`: `A 0 A (i + j) ≤ A i A j` for an antitone log-concave
+  sequence `A : ℕ → ℝ≥0∞`.
 
 ## References
 
@@ -352,5 +354,32 @@ theorem add_le_add_one_mul {k A B P : ℝ≥0∞} (hk : k ≠ 0) (hAB : A + B �
       (by rw [mul_comm]; exact hkA)).trans (ENNReal.div_le_of_le_mul' hB)
   rw [add_one_mul, add_comm]
   exact add_le_add hB hAP
+
+/-- An antitone log-concave sequence `A` in `ℝ≥0∞` satisfies `A 0 A (i + j) ≤ A i A j`.
+Log-concavity is stated as `A (i + k + 1) A i ≤ A (i + 1) A (i + k)`: the ratios `A (i + 1) / A i`
+decrease. The terms may be infinite. -/
+theorem apply_zero_mul_apply_add_le_mul {A : ℕ → ℝ≥0∞} (hA : Antitone A)
+    (h : ∀ i k, A (i + k + 1) * A i ≤ A (i + 1) * A (i + k)) (i j : ℕ) :
+    A 0 * A (i + j) ≤ A i * A j := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    rcases eq_or_ne (A (i + 1 + j)) 0 with h0 | h0
+    · simp [h0]
+    have hi0 : A i ≠ 0 := fun hi ↦ h0 (le_antisymm (hi ▸ hA (by omega)) bot_le)
+    have hstep : A (i + 1 + j) * A i ≤ A (i + 1) * A (i + j) := by
+      simpa only [Nat.add_right_comm i 1 j] using h i j
+    rcases eq_or_ne (A i) ∞ with hi | hi
+    · have htop : A (i + 1) * A j = ∞ := by
+        rw [← top_le_iff, ← mul_top h0, ← hi]
+        exact hstep.trans (mul_le_mul' le_rfl (hA (by omega)))
+      exact htop ▸ le_top
+    refine (ENNReal.mul_le_mul_iff_right hi0 hi).1 ?_
+    calc A i * (A 0 * A (i + 1 + j))
+        = A 0 * (A (i + 1 + j) * A i) := by ring
+      _ ≤ A 0 * (A (i + 1) * A (i + j)) := mul_le_mul' le_rfl hstep
+      _ = A (i + 1) * (A 0 * A (i + j)) := by ring
+      _ ≤ A (i + 1) * (A i * A j) := by gcongr
+      _ = A i * (A (i + 1) * A j) := by ring
 
 end ENNReal
