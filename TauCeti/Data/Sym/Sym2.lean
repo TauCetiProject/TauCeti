@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Basic
+public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Data.Sym.Sym2
+public import Mathlib.SetTheory.Cardinal.NatCard
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Sym.NatCard
 
 /-!
 # Unordered-pair infrastructure
@@ -17,11 +20,14 @@ unordered pairs and for distinguishing unordered pairs by membership, and the eq
 unordered pairs induced by an equivalence of their entries. It also lifts injectivity of a map on a
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
-disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
-depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a fixed
-entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`), and
+disjoint ranges (`Sym2.disjoint_range_map`). Forming unordered pairs is injective on the product of
+two disjoint sets (`Sym2.injOn_uncurry_mk_prod`). The number of entries of a pair equal to a point
+only depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a
+fixed entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`), and
 the pairs joining `a` to a finite set `s` and `b` to a finite set `t` are disjoint when `a ≠ b`
-and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). Finally, `Set.pairPartner P a` chooses a
+and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). A family of distinct pairs of distinct points of
+a type with `n` elements has at most `n.choose 2` members
+(`Sym2.natCard_le_choose_two_of_forall_not_isDiag`). Finally, `Set.pairPartner P a` chooses a
 partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if
 there is none.
 -/
@@ -83,6 +89,15 @@ theorem disjoint_range_map {γ : Type*} {f : α → γ} {g : β → γ}
   obtain ⟨y, -, hy⟩ := mem_map.1 (hb ▸ mem_map.2 ⟨_, a.out_fst_mem, rfl⟩ : f a.out.1 ∈ map g b)
   exact Set.disjoint_left.mp h ⟨_, rfl⟩ ⟨y, hy⟩
 
+/-- An unordered pair with one entry in `s` and the other in a set `t` disjoint from `s` determines
+the ordered pair: `Sym2.mk` is injective on `s ×ˢ t`. -/
+theorem injOn_uncurry_mk_prod {s t : Set α} (hst : Disjoint s t) :
+    Set.InjOn (Sym2.mk (α := α)).uncurry (s ×ˢ t) := by
+  rintro ⟨a, b⟩ ⟨ha, -⟩ ⟨c, d⟩ ⟨-, hd⟩ h
+  obtain ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ := Sym2.eq_iff.1 h
+  · rfl
+  · exact (hst.notMem_of_mem_left ha hd).elim
+
 /-- The number of entries of a pair equal to a point only depends on the unordered pair: if an
 injective map carries the unordered pair `{a 0, a 1}` to `{b 0, b 1}`, then it carries the entries
 of `a` equal to `x` to the entries of `b` equal to the image of `x`. -/
@@ -121,6 +136,14 @@ theorem disjoint_image_mk_image_mk [DecidableEq α] {a b : α} (hab : a ≠ b) {
   rcases Sym2.eq_iff.1 hxy with ⟨h, -⟩ | ⟨h, -⟩
   · exact hab h.symm
   · exact hb (h.symm ▸ hx)
+
+/-- A family of distinct pairs of distinct points of a finite type has at most as many members as
+there are such pairs. -/
+theorem natCard_le_choose_two_of_forall_not_isDiag {ι : Type*} [Finite α] {f : ι → Sym2 α}
+    (hf : Function.Injective f) (hd : ∀ i, ¬ (f i).IsDiag) :
+    Nat.card ι ≤ (Nat.card α).choose 2 := by
+  rw [← natCard_subtype_not_diag]
+  exact Nat.card_le_card_of_injective (fun i ↦ ⟨f i, hd i⟩) fun _ _ h ↦ hf (Subtype.mk.inj h)
 
 end Sym2
 

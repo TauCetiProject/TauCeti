@@ -312,12 +312,6 @@ variable {N q} {R S : CommAlgCat.{a} k}
 variable {hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (s : Q) (x : N.obj R),
   N.map a ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map a x)}
 
-variable (N) in
-/-- The trivial action on a group-valued functor is natural in the coefficient algebra. -/
-theorem map_one_apply ⦃R T : CommAlgCat.{a} k⦄ (f : R ⟶ T) (s : Q) (x : N.obj R) :
-    N.map f ((1 : Q →* MulAut (N.obj R)) s x) = (1 : Q →* MulAut (N.obj T)) s (N.map f x) := by
-  simp
-
 /-- The evaluation of the invariant word algebra at a homomorphism `ρ : Γ →* N(R)`, if `Q` acts
 trivially on `N`. The class of `f` at `γ` goes to the value of `f` at the tuple of the elements
 `(ρ (γ i), q (γ i))`. -/

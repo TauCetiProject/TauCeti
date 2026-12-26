@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Support
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
-import TauCeti.Topology.VectorBundle.Section.Basic
+import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # The support of the distributional section of a section
@@ -27,8 +27,13 @@ vanishes on an open set `U` containing `x`, then for a cutoff `ρ` supported in 
 `ofSection` is injective on continuous sections
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`), `ρ u = 0`, so `u x = 0`.
 
-This is the bundle form of the scalar statements `Distribution.dsupport_ofFun_subset_tsupport`
-and `Distribution.ae_eq_zero_of_notMem_dsupport_ofFun`. It turns statements about the support of a
+Multiplication by a smooth function `f` preserves agreement near a point with a smooth section
+(`TauCeti.BundleDistribution.notMem_dsupport_smulLeftDualCLM_sub_ofSection`), since
+`f · ofSection u = ofSection (f u)`.
+
+The description of the support is the bundle form of the scalar statements
+`Distribution.dsupport_ofFun_subset_tsupport` and
+`Distribution.ae_eq_zero_of_notMem_dsupport_ofFun`. It turns statements about the support of a
 distributional section into pointwise statements about a continuous section, for instance for the
 outputs of an operator described by its Schwartz kernel.
 -/
@@ -73,6 +78,17 @@ theorem dsupport_ofSection_subset_tsupport (u : (x : M) → W x) :
     rw [ofSection_apply hu, h0, integralDensity_zero]
   · simp [ofSection_eq_zero_of_not_locallyIntegrableSection hu]
 
+open BundleTest
+
+omit [FiniteDimensional ℝ G] in
+/-- If a distributional section `T` agrees near `x` with the distributional section of the smooth
+section `u`, then `f T`, for a smooth function `f`, agrees near `x` with that of `f u`. -/
+theorem notMem_dsupport_smulLeftDualCLM_sub_ofSection {T : BundleDistribution I M G W} {x : M}
+    {u : Cₛ^∞⟮I; G, W⟯} (hx : x ∉ dsupport ⇑(T - ofSection I G u)) (f : C^∞⟮I, M; ℝ⟯) :
+    x ∉ dsupport ⇑(smulLeftDualCLM f T - ofSection I G ⇑(f • u)) := by
+  rw [← smulLeftDualCLM_ofSection, ← map_sub]
+  exact fun h ↦ hx (dsupport_smulLeftDualCLM_subset f _ h).1
+
 end NormedSpace
 
 section InnerProductSpace
@@ -95,24 +111,20 @@ theorem eq_zero_of_notMem_dsupport_ofSection (hu : Continuous fun x ↦ TotalSpa
   obtain ⟨ρ, hρ, hρ1, -, hρU, -⟩ :=
     isCompact_singleton.exists_contMDiff_one_nhds_tsupport_subset I hU (singleton_subset_iff.2 hxU)
   let ρ' : C^∞⟮I, M; ℝ⟯ := ⟨ρ, hρ⟩
-  have hρu : Continuous fun y ↦ TotalSpace.mk' G y (ρ y • u y) :=
-    continuous_iff_continuousAt.2 fun y ↦
-      hρ.continuous.continuousAt.smul_section (𝕜 := ℝ) hu.continuousAt
-  -- The distributional section of `ρ u` is zero: `∫ φ (ρ u) = ∫ (ρ φ) (u)` and `ρ φ` is a test
-  -- supported in `U`.
-  have h0 : ofSection I G (fun y ↦ ρ y • u y) = ofSection I G (fun y ↦ (0 : W y)) := by
+  have hρu : Continuous fun y ↦ TotalSpace.mk' G y (ρ' y • u y) :=
+    (ρ'.contMDiff.continuous.smul_totalSpace hu :)
+  -- The distributional section of `ρ u` is `ρ (ofSection u)`, which is zero: for a test `φ`,
+  -- `ρ φ` is a test supported in `U`.
+  have h0 : ofSection I G (fun y ↦ ρ' y • u y) = ofSection I G (fun y ↦ (0 : W y)) := by
+    rw [← smulLeftDualCLM_ofSection_of_locallyIntegrableSection ρ'
+      (hu.locallyIntegrableSection I), ofSection_zero]
     ext φ
-    rw [ofSection_zero, zero_apply,
-      ofSection_apply (hρu.locallyIntegrableSection I)]
-    have hφ := BundleTest.isVanishingOn_iff.1 hUu (BundleTest.smulLeftCLM ρ' φ)
+    rw [BundleTest.smulLeftDualCLM_apply, zero_apply]
+    exact BundleTest.isVanishingOn_iff.1 hUu (BundleTest.smulLeftCLM ρ' φ)
       (((BundleTest.tsupport_smulLeftCLM_subset ρ' φ).trans inter_subset_left).trans hρU)
-    rw [ofSection_apply (hu.locallyIntegrableSection I)] at hφ
-    convert hφ using 2
-    funext y
-    rw [BundleTest.smulLeftCLM_apply, map_smul, smul_apply, ContMDiffMap.coeFn_mk]
   have h := congrFun (ofSection_injective_of_continuous hρu
     (Trivialization.continuous_zeroSection ℝ) h0) x
-  simpa [hρ1.self_of_nhdsSet x rfl] using h
+  simpa [ρ', hρ1.self_of_nhdsSet x rfl] using h
 
 /-- **The support of the distributional section of a continuous section** is the closed support of
 the section. -/

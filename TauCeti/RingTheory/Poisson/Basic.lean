@@ -111,6 +111,12 @@ theorem apply_skew (a b : A) : -π b a = π a b := by
   simp only [map_add, add_apply, apply_self, zero_add, add_zero] at h
   exact (eq_neg_of_add_eq_zero_right h).symm
 
+/-- Whether a bracket lies in an ideal, or in any other subset closed under negation, does not
+depend on the order of its arguments. -/
+theorem apply_mem_comm {S : Type*} [SetLike S A] [NegMemClass S A] {s : S} {a b : A} :
+    π a b ∈ s ↔ π b a ∈ s := by
+  rw [← π.apply_skew, neg_mem_iff]
+
 /-- The Hamiltonian derivation of `{a, b}` is the commutator of the Hamiltonian derivations of `a`
 and `b`. -/
 theorem map_apply (a b : A) : π (π a b) = ⁅π a, π b⁆ := π.map_apply' a b

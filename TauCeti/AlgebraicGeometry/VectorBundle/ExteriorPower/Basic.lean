@@ -150,12 +150,6 @@ theorem exteriorPowerStalkEquiv_naturality {E F : FiniteLocallyFreeSheaf X}
           (fun i ↦ E.obj.presheaf.germ U x h (s i)) :=
   E.obj.exteriorPowerStalkEquiv_germ_mk (R := X.sheaf) x n U h s
 
-/-- The exterior power of a finite locally free `𝒪_X`-module is of finite type. -/
-instance isFiniteType_exteriorPower (n : ℕ) (M : X.Modules) [M.IsLocallyFree]
-    [M.IsFinitePresentation] :
-    ((SheafOfModules.exteriorPower X.sheaf n).obj M : X.Modules).IsFiniteType :=
-  inferInstanceAs (((exteriorPower X n).obj ⟨M, inferInstance, inferInstance⟩).obj.IsFiniteType)
-
 /-- The exterior power of a free sheaf, expressed in the finite locally free category. -/
 noncomputable def exteriorPowerFreeIso (X : Scheme.{u}) (I : Type u) [LinearOrder I] [Finite I]
     (n : ℕ) :

@@ -9,12 +9,16 @@ public import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 
 /-!
-# One-sided power bounds from integer samples
+# Power bounds and limits from integer samples
 
 An upper bound on the integer samples of a function extends to large real arguments if the
 increase from `⌊x⌋₊` to `x` is bounded by a multiple of `1/x`. A strictly larger exponent absorbs
 both the interpolation error and the constant in the integer bound. This lets estimates for
 normalized Riesz remainders at integer cutoffs give one-sided bounds at real cutoffs.
+
+A function of `⌊x⌋₊` has no interpolation error, and a limit of `n ^ α f n` along the integers is
+then also the limit of `x ^ α f ⌊x⌋₊` along the reals
+(`TauCeti.tendsto_rpow_mul_comp_natFloor_iff`).
 
 The application to prime remainders is `New.eventually_primeRemainder_le_rpow` in
 `grh/src/New/Reduction/OneSidedBound.lean` of the shorter GRH formalization
@@ -24,7 +28,7 @@ The application to prime remainders is `New.eventually_primeRemainder_le_rpow` i
 public section
 
 open Asymptotics Filter
-open scoped Nat
+open scoped Nat Topology
 
 namespace TauCeti
 
@@ -86,5 +90,23 @@ theorem eventually_le_rpow_add_iff_natCast {f : ℝ → ℝ} {a D : ℝ} (ha : -
   · intro h ε hε
     obtain ⟨C, hC⟩ := h (ε / 2) (half_pos hε)
     exact eventually_le_rpow_of_nat_floor (by linarith) (by linarith) hC herr
+
+/-- For a function `f` on the naturals and any real exponent `α`, `x ^ α f ⌊x⌋₊` has the limit `C`
+as `x → ∞` along the reals if and only if `n ^ α f n` has the limit `C` as `n → ∞` along the
+naturals. -/
+theorem tendsto_rpow_mul_comp_natFloor_iff {f : ℕ → ℝ} {α C : ℝ} :
+    Tendsto (fun x : ℝ ↦ x ^ α * f ⌊x⌋₊) atTop (𝓝 C) ↔
+      Tendsto (fun n : ℕ ↦ (n : ℝ) ^ α * f n) atTop (𝓝 C) := by
+  refine ⟨fun h ↦ by simpa [Function.comp_def] using h.comp tendsto_natCast_atTop_atTop,
+    fun h ↦ ?_⟩
+  have hratio := ((tendsto_nat_floor_div_atTop (R := ℝ)).inv₀ one_ne_zero).rpow_const (p := α)
+    (.inl (by simp))
+  have hlim := hratio.mul (h.comp tendsto_nat_floor_atTop)
+  rw [inv_one, Real.one_rpow, one_mul] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_ge_atTop 1] with x hx
+  have hfl : (0 : ℝ) < ⌊x⌋₊ := Nat.cast_pos.2 (Nat.floor_pos.2 hx)
+  rw [Function.comp_apply, inv_div, Real.div_rpow (by positivity) hfl.le, ← mul_assoc,
+    div_mul_cancel₀ _ (Real.rpow_pos_of_pos hfl α).ne']
 
 end TauCeti

@@ -317,9 +317,7 @@ private lemma exists_coheight_subschemeι (f : X ⟶ W) [Flat f] [f.IsOver (Spec
     isClosed_closure⟩).subschemeι x') = a := ⟨_, height_eq_toNat_trdeg_residueField k _⟩
   -- The closure of `ξ` has dimension `N + n`, since `ξ` is generic in its fibre over the generic
   -- point of `W`.
-  have hgξ : f.IsFiberGenericPoint ξ :=
-    (isFiberGenericPoint_iff_forall_specializes f _).mpr fun z _ hz ↦
-      TauCeti.mem_genericPoints_iff.mp hξ z hz
+  have hgξ := f.isFiberGenericPoint_of_mem_genericPoints hξ
   have h := coheight_add_height_subschemeι_vanishingIdeal_closure_singleton k ξ x'
   rw [ha, height_eq_height_add_of_isFiberGenericPoint k f n hgξ,
     (Flat.generalizingMap f).apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ, hN] at h
