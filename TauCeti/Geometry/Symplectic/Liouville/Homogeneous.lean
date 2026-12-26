@@ -81,8 +81,9 @@ as the trajectory stays where the equation holds
   identity outside a compact set, for a Liouville field and `F` homogeneous at infinity.
 * `TauCeti.IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq`: `F (φ_t x) = e^(α t) F x`
   along trajectories outside a compact set.
-* `TauCeti.isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq`: it suffices to test the
-  scaling law for small times depending on the starting point, even for incomplete fields.
+* `TauCeti.isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq`: on a Hausdorff
+  manifold, if `F` is differentiable and the flow lines are local integral curves near infinity,
+  homogeneity at infinity is equivalent to local scaling `F (φ_t x) = e^(α t) F x` near infinity.
 
 ## References
 
@@ -318,10 +319,10 @@ theorem IsHomogeneousAtInfinity.exists_isCompact_apply_flowOf_eq [T2Space M]
       right_mem_uIcc
   rwa [sub_zero, flowOf_zero, smul_eq_mul] at h
 
-/-- **Local flow criterion for homogeneity at infinity.** Outside a compact set, it suffices
-to test exponential scaling for times in a neighbourhood of zero that may shrink with the
-starting point. We only need the flow lines near infinity to be local integral curves, as
-provided by `isMIntegralCurveAt_flowOf` in the domain of a smooth flow. -/
+/-- **Local flow criterion for homogeneity at infinity.** Suppose `M` is Hausdorff and,
+outside a compact set, `F` is differentiable and `t ↦ φ_t x` is an integral curve of `Z` near
+zero. Then `F` is homogeneous of degree `α` at infinity if and only if, outside a compact set,
+`F (φ_t x) = e^(α t) F x` for all `t` in a neighbourhood of zero that may depend on `x`. -/
 theorem isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq [T2Space M]
     (hflow : ∀ᶠ x in cocompact M, IsMIntegralCurveAt (fun t ↦ flowOf Z t x) Z 0)
     (hF : ∀ᶠ x in cocompact M, MDifferentiableAt I 𝓘(ℝ) F x) :
@@ -343,10 +344,8 @@ theorem isHomogeneousAtInfinity_iff_eventually_apply_flowOf_eq [T2Space M]
     rwa [sub_zero, flowOf_zero, smul_eq_mul] at heq
   · intro h
     filter_upwards [h, hflow, hF] with x hx hγ hFx
-    have hd := Manifold.hasDerivAt_comp_curve (g := F)
-      (by simpa [flowOf_zero] using hFx) hγ.hasMFDerivAt
-    have he := ((hasDerivAt_id' (0 : ℝ)).const_mul α).exp.mul_const (F x)
-    refine (congrArg (fun y ↦ mvfderiv I F y (Z y)) (flowOf_zero Z x)).symm.trans ?_
-    exact (hd.unique (he.congr_of_eventuallyEq hx)).trans (by simp)
+    have hd := hγ.mvfderiv_apply_eq_smul_of_eventuallyEq_exp_smul (g := F) (a := α)
+    simp only [flowOf_zero, sub_zero, smul_eq_mul] at hd
+    exact (congrArg (fun y ↦ mvfderiv I F y (Z y)) (flowOf_zero Z x)).symm.trans (hd hFx hx)
 
 end TauCeti
