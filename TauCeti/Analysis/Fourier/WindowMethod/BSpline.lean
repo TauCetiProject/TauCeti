@@ -292,21 +292,17 @@ theorem norm_sub_nfftApprox_bsplineWindow_le {n n' m : ℕ} (hn : n < n') (hm : 
   rcases Nat.eq_zero_or_pos n with rfl | hn0
   · simp [bandTrigPoly_def]
   have hn' : n' ≠ 0 := by omega
-  -- every frequency of the band satisfies `|k| ≤ n`, hence `|k| < n'`
-  have hband {k : ℤ} (hk : k ∈ band n) : |k| ≤ n := by
-    rw [mem_band] at hk
-    rw [abs_le]
-    omega
   refine (norm_sub_nfftApprox_le n n' (by omega) _
     (continuous_periodize_bsplineWindow hn' hm).continuousOn (periodic_periodize _ _)
     (summable_norm_fourierCoeffOn_periodize_bsplineWindow hn' hm)
     (fun k hk ↦ fourierCoeffOn_periodize_bsplineWindow_ne_zero hm
-      ((hband hk).trans_lt (by omega))) fh x).trans ?_
+      ((abs_le_of_mem_band hk).trans_lt (by omega))) fh x).trans ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun k hk ↦ ?_
   rw [mul_comm (‖fh k‖)]
   gcongr
-  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm (hband hk)
+  exact tsum_norm_fourierCoeffOn_periodize_bsplineWindow_div_le_of_abs_le hn hm
+    (abs_le_of_mem_band hk)
 
 section
 
