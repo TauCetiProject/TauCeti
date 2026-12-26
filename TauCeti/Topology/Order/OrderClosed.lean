@@ -73,6 +73,8 @@ The upper closure of a compact set is closed when the order relation is closed.
 * `TauCeti.isOpen_lt_add_const`, `TauCeti.isClosed_le_add_const`: in a linearly ordered additive
   group with an order-closed topology, `{p | p.1 < p.2 + d}` is open and `{p | p.1 ≤ p.2 + d}` is
   closed, without continuity of translation.
+* `exists_countable_Ioi_eq_biUnion_Ici`: in a separable linear order with an order-closed topology,
+  an open ray `(a, ∞)` is a countable union of closed rays `[b, ∞)`.
 -/
 
 public section
@@ -325,6 +327,23 @@ theorem isClosed_le_add_const (d : α) : IsClosed {p : α × α | p.1 ≤ p.2 + 
 end OrderedAddGroup
 
 end TauCeti
+
+/-- In a separable linear order with an order-closed topology, every open ray `(a, ∞)` is the union
+of countably many closed rays `[b, ∞)` with `a < b`. The order may have gaps. -/
+theorem exists_countable_Ioi_eq_biUnion_Ici {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [OrderClosedTopology α] [TopologicalSpace.SeparableSpace α] (a : α) :
+    ∃ S ⊆ Set.Ioi a, S.Countable ∧ Set.Ioi a = ⋃ b ∈ S, Set.Ici b := by
+  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense α
+  have hcov : {b | a ⋖ b}.Subsingleton := fun _ hx _ hy ↦ hx.unique_right hy
+  refine ⟨(D ∪ {b | a ⋖ b}) ∩ Set.Ioi a, Set.inter_subset_right,
+    (hDc.union hcov.countable).mono Set.inter_subset_left,
+    Set.Subset.antisymm (fun c (hac : a < c) ↦ ?_)
+      (Set.iUnion₂_subset fun b hb ↦ Set.Ici_subset_Ioi.2 hb.2)⟩
+  by_cases hc : a ⋖ c
+  · exact Set.mem_iUnion₂.2 ⟨c, ⟨.inr hc, hac⟩, le_rfl⟩
+  · obtain ⟨b, hbD, hab, hbc⟩ := hDd.exists_mem_open isOpen_Ioo
+      ((not_covBy_iff_exists_mem_Ioo hac).1 hc)
+    exact Set.mem_iUnion₂.2 ⟨b, ⟨.inl hbD, hab⟩, hbc.le⟩
 
 /-- The upper closure of a compact set is closed in a space with closed order relation. -/
 theorem IsCompact.isClosed_upperClosure {α : Type*} [TopologicalSpace α] [Preorder α]

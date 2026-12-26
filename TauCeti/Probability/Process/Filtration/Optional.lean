@@ -13,6 +13,7 @@ public import TauCeti.Topology.Order.Cadlag
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Probability.Process.OscillationExit
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The optional sigma algebra and stopping-time ray generation
@@ -223,26 +224,11 @@ theorem measurableSet_optional_Ici_prod (t : ι) {A : Set Ω} (hA : MeasurableSe
 /-- An open deterministic-time ray over an event known at its left endpoint is optional. -/
 theorem measurableSet_optional_Ioi_prod [TopologicalSpace.SeparableSpace ι] (t : ι) {A : Set Ω}
     (hA : MeasurableSet[F t] A) : MeasurableSet[F.optional] (Ioi t ×ˢ A) := by
-  obtain ⟨D, hDc, hDd⟩ := TopologicalSpace.exists_countable_dense ι
-  let S := D ∪ {u : ι | t ⋖ u}
-  have hSc : S.Countable := hDc.union (Set.Subsingleton.countable fun _ hx _ hy =>
-    hx.unique_right hy)
-  have he : Ioi t = ⋃ q ∈ S ∩ Ioi t, Ici q := by
-    ext s
-    simp only [mem_Ioi, mem_iUnion, mem_inter_iff, mem_Ici]
-    constructor
-    · intro hts
-      by_cases hcov : t ⋖ s
-      · exact ⟨s, ⟨Or.inr hcov, hts⟩, le_rfl⟩
-      · obtain ⟨q, hqD, htq, hqs⟩ := hDd.exists_mem_open isOpen_Ioo
-          ((not_covBy_iff_exists_mem_Ioo hts).mp hcov)
-        exact ⟨q, ⟨Or.inl hqD, htq⟩, hqs.le⟩
-    · rintro ⟨q, ⟨_, htq⟩, hqs⟩
-      exact htq.trans_le hqs
+  obtain ⟨S, hSt, hSc, he⟩ := exists_countable_Ioi_eq_biUnion_Ici t
   rw [he, iUnion_prod_const]
   simp_rw [iUnion_prod_const]
-  exact MeasurableSet.biUnion (hSc.mono inter_subset_left) fun q hq =>
-    F.measurableSet_optional_Ici_prod q (F.mono hq.2.le _ hA)
+  exact MeasurableSet.biUnion hSc fun q hq =>
+    F.measurableSet_optional_Ici_prod q (F.mono (hSt hq).le _ hA)
 
 /-- A single deterministic time over an event known at that time is optional. -/
 theorem measurableSet_optional_singleton_prod [TopologicalSpace.SeparableSpace ι] (t : ι)

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Probability.Process.Filtration.Optional
 public import TauCeti.Probability.Process.Projection.Basic
+import TauCeti.Probability.Process.Projection.Uniqueness
+import TauCeti.Probability.Process.SectionTheorem.Optional
 import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.Stopping
 
@@ -41,6 +43,9 @@ times does not determine the values at stopping times.
   time.
 * `MeasureTheory.isOptionalProjection_iff_forall_ae_eq_condExp`: the optional projection when time
   is countable.
+* `MeasureTheory.IsOptionalProjection.indist`, `MeasureTheory.IsOptionalProjection.ae_le`:
+  uniqueness and monotonicity of the optional projection up to indistinguishability, on a
+  conditionally complete time set.
 
 ## References
 
@@ -133,5 +138,34 @@ theorem isOptionalProjection_iff_forall_ae_eq_condExp [LinearOrder ι] [Nonempty
   have hτ' : IsStoppingTime 𝓕 τ := hτ
   exact hτ'.indicator_stoppedValue_ae_eq_condExp_of_countable_range (to_countable _) (hX τ hτ')
     (fun t _ ↦ by simpa using hX _ (isStoppingTime_const 𝓕 t)) fun t _ ↦ hY t
+
+/-! ### Uniqueness and monotonicity -/
+
+section Uniqueness
+
+variable [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι] [OrderTopology ι]
+  [SecondCountableTopology ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {𝓕 : Filtration ι mΩ}
+  {P : Measure Ω} [SFinite P] {X X' Y Y' : ι → Ω → E}
+
+/-- *Uniqueness of the optional projection*: two optional projections of the same process are
+indistinguishable. -/
+theorem IsOptionalProjection.indist (hY : IsOptionalProjection 𝓕 P X Y)
+    (hY' : IsOptionalProjection 𝓕 P X Y') : Y ≡ᵐ[P] Y' :=
+  IsProjection.indist hY hY' 𝓕.isSectionClass_isStoppingTime
+    𝓕.optional_eq_generateFrom_stochIco.le
+
+/-- *Monotonicity of the optional projection*: if `X ≤ X'` up to an evanescent set, and if the
+values of `X` and `X'` at the stopping times are integrable, then their optional projections satisfy
+`Y ≤ Y'` up to an evanescent set. -/
+theorem IsOptionalProjection.ae_le [CompleteSpace E] [PartialOrder E] [OrderClosedTopology E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] (hY : IsOptionalProjection 𝓕 P X Y)
+    (hY' : IsOptionalProjection 𝓕 P X' Y')
+    (hX : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X τ)) P)
+    (hX' : ∀ τ, IsStoppingTime 𝓕 τ → Integrable ({ω | τ ω ≠ ⊤}.indicator (stoppedValue X' τ)) P)
+    (h : ∀ᵐ ω ∂P, ∀ t, X t ω ≤ X' t ω) : ∀ᵐ ω ∂P, ∀ t, Y t ω ≤ Y' t ω :=
+  IsProjection.ae_le hY hY' 𝓕.isSectionClass_isStoppingTime
+    𝓕.optional_eq_generateFrom_stochIco.le hX hX' h
+
+end Uniqueness
 
 end MeasureTheory
