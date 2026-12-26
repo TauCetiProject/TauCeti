@@ -54,8 +54,10 @@ nonreduced ones included.
 ## Main results
 
 * `Derivation.pointRightLogDeriv_mul`: the crossed-homomorphism law.
-* `Derivation.pointRightLogDeriv_smul`: compatibility with rescaling the derivation.
+* `Derivation.pointRightLogDeriv_smul`, `Derivation.zero_pointRightLogDeriv`: compatibility with
+  rescaling the derivation, and vanishing for the zero derivation.
 * `Derivation.pointRightLogDeriv_eq_zero_iff`: `dlog g = 0` exactly when `D ∘ g = 0`.
+* `Derivation.pointRightLogDeriv_mapValue_ofId`: `dlog g = 0` for a constant point `g`.
 * `Derivation.algEquivSelf_pointRightLogDeriv_apply_mem`: if `D` maps the coordinates of `g` into
   an ideal, then `dlog g` has its values in that ideal.
 * `Derivation.pointRightLogDeriv_mem_lieSubalgebra`: the logarithmic derivative of a point of a
@@ -67,6 +69,8 @@ nonreduced ones included.
 * `Derivation.derivationComp_pointRightLogDeriv`, `Derivation.derivationComp_pointGauge`:
   naturality in the group.
 * `Derivation.pointGauge_one`, `Derivation.pointGauge_mul`: the gauge action is a left action.
+* `Derivation.pointGauge_smul_smul`: compatibility with rescaling the derivation.
+* `Derivation.zero_pointGauge`: for the zero derivation the gauge action is the adjoint action.
 * `Derivation.pointGauge_eq_iff`: gauge transformations are the solutions of a linear
   differential equation.
 * `Derivation.mul_mul_inv_mem_pointGaugeStabilizer`: gauge transformations of two connections to
@@ -254,6 +258,17 @@ theorem pointRightLogDeriv_eq_zero_iff (g : WithConv (H →ₐ[R] B)) :
     rw [toConv_algEquivSelf_comp_pointRightLogDeriv, h0, toConv_zero, zero_mul,
       Derivation.coe_zero_linearMap, LinearMap.comp_zero, toConv_zero]
 
+/-- The logarithmic derivative of a constant point, one with coordinates in `R`, vanishes. -/
+theorem pointRightLogDeriv_mapValue_ofId (g : WithConv (H →ₐ[R] R)) :
+    D.pointRightLogDeriv (AlgHom.mapValue (Algebra.ofId R B) g) = 0 :=
+  (D.pointRightLogDeriv_eq_zero_iff _).2 (LinearMap.ext fun x ↦ by simp)
+
+/-- The logarithmic derivative along the zero derivation vanishes. -/
+@[simp]
+theorem zero_pointRightLogDeriv (g : WithConv (H →ₐ[R] B)) :
+    (0 : Derivation R B B).pointRightLogDeriv g = 0 := by
+  rw [pointRightLogDeriv_eq_zero_iff, Derivation.coe_zero_linearMap, LinearMap.zero_comp]
+
 section Naturality
 
 variable {C : Type*} [CommSemiring C] [Algebra R C]
@@ -364,6 +379,23 @@ theorem pointGauge_add (g : WithConv (H →ₐ[R] B))
     D.pointGauge g (A + X) = D.pointGauge g A +
       adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) X := by
   simp only [pointGauge_def, ← adRepresentation_apply, map_add, add_sub_right_comm]
+
+/-- **The gauge action and rescaling**: multiplying both the derivation and the connection form by
+`b` multiplies the gauge transform by `b`. -/
+theorem pointGauge_smul_smul (b : B) (g : WithConv (H →ₐ[R] B))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (b • D).pointGauge g (b • A) = b • D.pointGauge g A := by
+  rw [pointGauge_def, pointGauge_def, pointRightLogDeriv_smul, smul_sub,
+    ← adRepresentation_apply, ← adRepresentation_apply, LinearMap.map_smul]
+
+/-- For the zero derivation the gauge action is the adjoint action. -/
+@[simp]
+theorem zero_pointGauge (g : WithConv (H →ₐ[R] B))
+    (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    (0 : Derivation R B B).pointGauge g A =
+      adDerivation B ((Bialgebra.CounitAlgebra.pointsMulEquiv R H B).symm g) A := by
+  rw [pointGauge_def, (pointRightLogDeriv_eq_zero_iff _ g).2 (by
+    rw [Derivation.coe_zero_linearMap, LinearMap.zero_comp]), sub_zero]
 
 /-- The gauge action of a closed subgroup preserves its Lie algebra: if `g` is a point of the
 closed subgroup defined by the Hopf ideal `I` and the connection `D + A` has its connection form

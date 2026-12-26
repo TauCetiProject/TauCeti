@@ -28,9 +28,9 @@ the variation of `X`.
 
 The agreement is stated for any vector measure `μ` of finite variation on `(⊥, t]` which gives mass
 `X v ω - X u ω` to the intervals `(u, v]`, on a time index which may have gaps, such as `ℕ`. It is
-then specialized to the Stieltjes measure of a monotone right-continuous path, on a time index which
-may have gaps and whose closed intervals are compact, and to the Stieltjes vector measure of a path
-of bounded variation on `[⊥, t]`, right-continuous within `[⊥, t]`, on a densely ordered time index.
+then specialized, on a time index which may have gaps and whose closed intervals are compact, to the
+Stieltjes measure of a monotone right-continuous path and to the Stieltjes vector measure of a path
+of bounded variation on `[⊥, t]`, right-continuous within `[⊥, t]`.
 The value of `V` at `⊥` does not contribute.
 
 The bounds hold with no completeness assumption. The intervals of a simple process may overlap, so
@@ -49,7 +49,7 @@ variation `|X|`, which is the path of the variation process `TauCeti.variationPr
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_stieltjesMeasureOfMono`: the case of a
   monotone right-continuous path.
 * `TauCeti.SimpleProcess.integral_apply_eq_setIntegral_vectorMeasureIcc`: the case of a path of
-  bounded variation on `[⊥, t]`, right-continuous within `[⊥, t]`, on a densely ordered time index.
+  bounded variation on `[⊥, t]`, right-continuous within `[⊥, t]`.
 * `TauCeti.SimpleProcess.eVariationOn_integral_le_lintegral`: the variation of the path of
   `V ●[B] X` on `[s, t]` is at most `‖B‖ ∫_{(s, t]} ‖V‖ dm`, for a measure `m` dominating the
   increments of `X`.
@@ -138,10 +138,10 @@ end Agreement
 
 /-- Against a process whose path has bounded variation on `[⊥, t]` and is right-continuous within
 `[⊥, t]`, the elementary integral is the integral for the Stieltjes vector measure of this path. The
-path is arbitrary after `t`. -/
+path is arbitrary after `t`, and the time index may have gaps. -/
 theorem integral_apply_eq_setIntegral_vectorMeasureIcc [MeasurableSpace ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι] [DenselyOrdered ι]
-    [CompactIccSpace ι] [CompleteSpace F] [CompleteSpace G] (V : SimpleProcess E 𝓕)
+    [OrderTopology ι] [SecondCountableTopology ι] [BorelSpace ι] [CompactIccSpace ι]
+    [CompleteSpace F] [CompleteSpace G] (V : SimpleProcess E 𝓕)
     (hX : BoundedVariationOn (X · ω) (Icc ⊥ t))
     (hX_rc : ∀ u ∈ Icc ⊥ t, ContinuousWithinAt (X · ω) (Icc u t) u) :
     (V ●[B] X) t ω = ∫ᵛ u in Ioc ⊥ t, V u ω ∂[B; hX.vectorMeasureIcc bot_le] :=
