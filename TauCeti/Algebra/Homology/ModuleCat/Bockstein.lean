@@ -61,8 +61,11 @@ private theorem pow_smul_top_le_ker_homologyMap_cokernel_π (r : R) (i : ι) (n 
     Submodule.pointwise_smul_def, Submodule.map_top, LinearMap.range_le_ker_iff]
   have hz := congrArg (fun f ↦ homologyMap f i) (cokernel.condition (r ^ (n + 1) • 𝟙 K))
   simp only [homologyMap_comp, homologyMap_smul, homologyMap_id, homologyMap_zero] at hz
-  simpa only [ModuleCat.hom_comp, ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero]
-    using! congrArg ModuleCat.Hom.hom hz
+  have hsmul (a : R) : DistribSMul.toLinearMap R (K.homology i) a = a • LinearMap.id := by
+    ext x
+    simp
+  simpa only [hsmul, ModuleCat.hom_comp, ModuleCat.hom_smul, ModuleCat.hom_id, ModuleCat.hom_zero]
+    using congrArg ModuleCat.Hom.hom hz
 
 private def reductionToHomologyReductionApp (r : R) (i : ι) (n : ℕ) :
     (reduction (Ideal.span {r}) (K.homology i)).obj (op n) →ₗ[R]
@@ -164,7 +167,8 @@ theorem homologyReductionBockstein_app_surjective (n : ℕ) :
     Function.Surjective ((K.homologyReductionBockstein h hij).app (op n)).hom := by
   rintro ⟨y, hy⟩
   rw [LinearMap.mem_ker, ← map_pow, Algebra.lsmul_apply] at hy
-  have hmem : y ∈ Submodule.torsionBy R (K.homology j) (r ^ n) := hy
+  have hmem : y ∈ Submodule.torsionBy R (K.homology j) (r ^ n) :=
+    (Submodule.mem_torsionBy_iff _ _).mpr hy
   rw [← K.range_δ_smul_id_cokernel (fun a ↦ (h a).pow n) i j hij] at hmem
   obtain ⟨x, hx⟩ := hmem
   exact ⟨x, Subtype.ext ((K.homologyReductionBockstein_app_apply h hij n x).trans hx)⟩
