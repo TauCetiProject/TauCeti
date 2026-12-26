@@ -437,9 +437,8 @@ theorem not_integrable_id_inverseWishartMeasure (hp : 0 < p) (hS : S.PosDef)
 /-- In dimension zero the identity is integrable against every inverse-Wishart law, since the
 space of symmetric matrices is a single point. -/
 theorem integrable_id_inverseWishartMeasure_zero (n : ℝ) (S : Matrix (Fin 0) (Fin 0) ℝ) :
-    Integrable id (inverseWishartMeasure n S) := by
-  rw [Subsingleton.elim id 0]
-  exact integrable_zero _ _ _
+    Integrable id (inverseWishartMeasure n S) :=
+  .of_subsingleton_codomain
 
 /-- In dimension zero every inverse-Wishart law has mean zero, the unique symmetric matrix. -/
 theorem integral_id_inverseWishartMeasure_zero (n : ℝ) (S : Matrix (Fin 0) (Fin 0) ℝ) :
