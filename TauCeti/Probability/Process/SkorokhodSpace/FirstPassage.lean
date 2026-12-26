@@ -182,7 +182,7 @@ theorem le_firstPassage_of_runningSup_le (h : x.runningSup t ≤ a) : t ≤ firs
     le_of_not_ge fun hst ↦ (hs.trans_le (x.le_runningSup hst)).not_ge h
 
 /-- A path and its running supremum pass every level at the same time. -/
-@[simp] theorem firstPassage_runningSup (a : ℝ) (x : Cadlag ℝ) :
+@[simp↓] theorem firstPassage_runningSup (a : ℝ) (x : Cadlag ℝ) :
     firstPassage a x.runningSup = firstPassage a x :=
   le_antisymm (le_firstPassage_iff.2 fun _ h ↦
       firstPassage_le_of_lt_apply (h.trans_le (x.self_le_runningSup _)))
