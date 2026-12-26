@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.Connection.BaseChange
 public import TauCeti.RingTheory.Connection.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Map
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Pullback of Hom and dual connections
@@ -53,10 +54,8 @@ theorem isHorizontal_hom_baseChange [Module.Projective A M] [Module.Finite A M]
   simp only [AlgebraTensorModule.curry_apply, curry_apply, LinearMap.coe_restrictScalars,
     rTensorHomEquivHomRTensor_apply, rTensorHomToHomRTensor_hom, baseChange_tmul,
     Derivation.map_one_eq_zero, tmul_zero, add_zero, rTensorHomToHomRTensor_baseChangeHom,
-    map_sub, tmul_sub, LinearMap.tensorProduct_apply, TensorProduct.liftAux_tmul,
-    LinearMap.coe_restrictScalars, LinearMap.coe_mk, AddHom.coe_mk, one_smul,
-    LinearMap.baseChangeHom_apply,
-    LinearMap.baseChange_tmul, baseChange_rTensor_lTensor_distribBaseChange]
+    map_sub, tmul_sub, LinearMap.tensorProduct_tmul, one_smul, LinearMap.baseChange_tmul,
+    baseChange_rTensor_lTensor_distribBaseChange]
 
 end Hom
 
@@ -80,8 +79,7 @@ theorem isHorizontal_dual_baseChange [Module.Projective A M] [Module.Finite A M]
         LinearMap.llcomp B (B ⊗[A] M) (B ⊗[A] A) B (AlgebraTensorModule.rid A B B).toLinearMap ∘ₗ
           LinearMap.tensorProduct A B M A := by
     ext f m
-    simp [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul, LinearMap.tensorProduct_apply,
-      TensorProduct.liftAux_tmul]
+    simp [TauCeti.Module.Dual.baseChangeEvaluation_one_tmul]
   rw [hcomp, dual_def, dual_def]
   exact ((isHorizontal_rid d' φ hφ).hom_llcomp (c.baseChange d' φ hφ)).comp
     (isHorizontal_hom_baseChange c d.moduleConnection d' φ hφ)

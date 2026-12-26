@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Lift
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.TensorProduct.Maps
 import TauCeti.LinearAlgebra.TensorProduct.Tower
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Evaluating `Hom(M, P) ⊗ Q` at a point
@@ -106,7 +107,7 @@ theorem rTensorHomToHomRTensor_baseChangeHom (φ : B ⊗[A] Ω →ₗ[B] Ω') (b
         LinearMap.tensorProduct A B M N =
       ((LinearMap.id (R := A) (M := M →ₗ[A] N)).flip m).baseChange B := by
     ext f
-    simp [LinearMap.tensorProduct_apply, TensorProduct.liftAux_tmul]
+    simp
   rw [hcomp, baseChange_rTensor_lTensor_distribBaseChange, rTensorHomToHomRTensor_apply_eq_rTensor]
 
 end BaseChange
