@@ -9,6 +9,7 @@ public import TauCeti.Probability.Percolation.LastPassage.Basic
 public import Mathlib.Dynamics.HittingTime
 public import Mathlib.Topology.Order.Cadlag
 import TauCeti.Order.Northcott.Basic
+import TauCeti.Probability.Process.HittingTime.Basic
 import TauCeti.Topology.Order.Cadlag
 public import Mathlib.Topology.Order
 import Mathlib.Data.Fintype.Order
@@ -52,10 +53,9 @@ theorem entryTimes_def (x y : ℝ) (π : ℝ → Fin (n + 1)) (i : Fin (n + 2)) 
 theorem entryTimes_congr {π π' : ℝ → Fin (n + 1)} (h : EqOn π π' (Icc x y)) :
     entryTimes x y π = entryTimes x y π' := by
   funext i
-  apply eq_of_forall_le_iff
-  intro t
-  simp only [entryTimes_def, le_hittingBtwn_iff, mem_ofPred_eq]
-  exact and_congr_right fun _ ↦ forall_congr' fun u ↦ forall_congr' fun hu ↦ by rw [h hu]
+  rw [entryTimes_def, entryTimes_def]
+  exact MeasureTheory.hittingBtwn_congr (u := fun t (_ : Unit) ↦ π t)
+    (v := fun t _ ↦ π' t) (ω := ()) fun t hx hy ↦ h ⟨hx, hy⟩
 
 /-- On an ordered interval every path starts at or beyond the first line. -/
 @[simp]
