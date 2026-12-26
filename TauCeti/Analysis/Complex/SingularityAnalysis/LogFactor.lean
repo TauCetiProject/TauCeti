@@ -55,6 +55,8 @@ coefficients at `0` are the coefficients of any power series that represents it 
 * `TauCeti.differentiableOn_standardFn_ball`,
   `TauCeti.exists_one_lt_differentiableOn_standardFn_deltaDomain`: holomorphy of the standard
   functions on the unit disc and on Δ-domains.
+* `TauCeti.hasSum_standardCoeff_mul_pow`: every standard function is the sum of its Taylor series
+  on the open unit disc.
 * `TauCeti.standardCoeff_eq_of_hasSum`: the Taylor coefficients of `standardFn α β` are the
   coefficients of any power series representing it on a disc about `0`; for instance
   `standardCoeff α 0 n = Ring.choose (α + n - 1) n` and `standardCoeff 0 1 n = 1 / (n + 1)`.
@@ -269,17 +271,24 @@ theorem exists_one_lt_differentiableOn_standardFn_deltaDomain :
 
 /-! ### The Taylor coefficients of the standard functions -/
 
+/-- **Taylor series of the standard functions.** On the open unit disc, the standard function
+`(1 - z) ^ (-α) * λ(z) ^ β` is the sum of its Taylor series `∑ standardCoeff α β n * zⁿ`. -/
+theorem hasSum_standardCoeff_mul_pow (α β : ℂ) (hz : z ∈ ball (0 : ℂ) 1) :
+    HasSum (fun n ↦ standardCoeff α β n * z ^ n) (standardFn α β z) := by
+  convert Complex.hasSum_taylorSeries_on_ball (differentiableOn_standardFn_ball α β) hz
+    using 2 with n
+  rw [standardCoeff_def, smul_eq_mul, smul_eq_mul, sub_zero]
+  ring
+
 /-- The Taylor coefficients of a standard function are the coefficients of any power series
 representing it on a disc about `0`. -/
 theorem standardCoeff_eq_of_hasSum {a : ℕ → ℂ} {r : ℝ} (hr : 0 < r)
     (ha : ∀ z ∈ ball (0 : ℂ) r, HasSum (fun n ↦ a n * z ^ n) (standardFn α β z)) (n : ℕ) :
-    standardCoeff α β n = a n := by
-  refine congrFun (eq_of_forall_norm_lt_hasSum_mul_pow (lt_min hr one_pos) (fun z hz ↦ ?_)
+    standardCoeff α β n = a n :=
+  congrFun (eq_of_forall_norm_lt_hasSum_mul_pow (lt_min hr one_pos)
+    (fun _ hz ↦ hasSum_standardCoeff_mul_pow α β
+      (mem_ball_zero_iff.2 (hz.trans_le (min_le_right _ _))))
     fun z hz ↦ ha z (mem_ball_zero_iff.2 (hz.trans_le (min_le_left _ _)))) n
-  convert Complex.hasSum_taylorSeries_on_ball (differentiableOn_standardFn_ball α β)
-    (mem_ball_zero_iff.2 (hz.trans_le (min_le_right _ _))) using 2 with m
-  rw [standardCoeff_def, smul_eq_mul, smul_eq_mul, sub_zero]
-  ring
 
 /-- Without logarithmic factor, the Taylor coefficients of `(1 - z) ^ (-α)` are the generalized
 binomial coefficients `Ring.choose (α + n - 1) n`. -/
