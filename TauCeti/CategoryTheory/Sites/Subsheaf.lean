@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.KernelPair
 public import Mathlib.CategoryTheory.Sites.JointlySurjective
 public import Mathlib.CategoryTheory.Sites.Subsheaf
 
 /-!
-# Membership in sheafified subfunctors and subsheaves
+# Membership and images of subsheaves
 
 For a subfunctor `G` of a presheaf `F`, Mathlib defines the sieve `G.sieveOfSection s` of arrows
 along which a section `s` lands in `G`, and the sheafification `G.sheafify J` as the sections whose
@@ -22,6 +23,8 @@ Given a functor `S : C ⥤ Type t` and sets `U T x ⊆ S.obj (unop T)` for the s
 sieve of a section `x` consists of the maps `f` such that the range of `S.map f` lies in `U T x`.
 When `F` is a sheaf and the covering sieves are jointly surjective after applying `S`, it is a
 subsheaf.
+
+Passing to the image of a sheaf morphism preserves its kernel pair.
 
 ## Main results
 
@@ -116,3 +119,21 @@ theorem isSheaf_ofEqUniv {J : GrothendieckTopology C} (hF : Presieve.IsSheaf J F
 end OfEqUniv
 
 end CategoryTheory.Subfunctor
+
+namespace CategoryTheory.Sheaf
+
+open Limits
+
+/-- Factoring a sheaf morphism through its image does not change its kernel pairs. -/
+theorem isKernelPair_toImage_iff {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+    {R F G : Sheaf J (Type w)} (b : F ⟶ G) (p q : R ⟶ F) :
+    IsKernelPair (toImage b) p q ↔ IsKernelPair b p q := by
+  have : Mono (imageι b) := inferInstance
+  constructor
+  · intro h
+    simpa only [toImage_ι] using h.comp_of_mono (f₂ := imageι b)
+  · intro h
+    apply IsKernelPair.cancel_right_of_mono (f₂ := imageι b)
+    simpa only [toImage_ι] using h
+
+end CategoryTheory.Sheaf
