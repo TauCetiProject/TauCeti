@@ -8,9 +8,13 @@ module
 public import TauCeti.Probability.Distributions.Levy.Gaussian
 public import TauCeti.Probability.GaltonWatson.Forest
 import Mathlib.Analysis.SpecialFunctions.Gaussian.PoissonSummation
+import Mathlib.Probability.CentralLimitTheorem
+import TauCeti.Analysis.Bochner.CharFun.Support
 import TauCeti.Probability.Distributions.Gaussian.Basic
+import TauCeti.Probability.Distributions.Gaussian.CharFun
 import TauCeti.Probability.GaltonWatson.LocalLimit.Basic
 import TauCeti.Probability.GaltonWatson.TailBounds
+import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Independence.IdenticallyDistributed
 import TauCeti.Probability.LocalLimit.FirstHit
 import TauCeti.Probability.LocalLimit.RealLattice
@@ -62,9 +66,8 @@ by `w³ / r` gives the claim for `w ≤ K`. For `w ≥ K` both terms are small, 
 * `MeasureTheory.Measure.localLimit_bgwForestLaw_sum_vertexCount_levyPDFReal`: the Lévy limit as the
   number of trees tends to infinity.
 
-For offspring laws in the domain of attraction of another stable law, the first of these applies,
-with `MeasureTheory.Measure.hasMaximalSpan_map_sub_one_eval_infinitePi` for the span of the steps in
-the local limit theorem for the walk.
+For offspring laws in the domain of attraction of any stable law, the corresponding estimate is
+`ProbabilityTheory.iIndepFun.localLimit_bgwForestLaw_sum_vertexCount_of_tendstoInDistribution`.
 
 ## References
 
@@ -117,8 +120,29 @@ theorem localLimit_bgwForestLaw_sum_vertexCount_of_localLimit {a b : ℕ → ℝ
   have h := hn r (by simpa [← sub_eq_add_neg] using Nat.modEq_iff_dvd.1 hr)
   rwa [measureReal_def, bgwForestLaw_sum_vertexCount_eq_firstHit, ← measureReal_def]
 
+variable {ν} in
+omit [IsProbabilityMeasure ν] in
+/-- When `ν` does not charge `0`, trees are infinite, so for `n ≠ 0` the event `|F_r| = n` has
+probability `0`. The estimate `|A · P(|F_r| = n) - r z| ≤ ε r` of the local limit theorems for
+`|F_r|` then holds for every factor `A` as soon as the limit term satisfies `|z| ≤ ε`. -/
+theorem abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero (h0 : ν {0} = 0) {n : ℕ}
+    (hn : n ≠ 0) (r : ℕ) (A : ℝ) {z ε : ℝ} (hz : |z| ≤ ε) :
+    |A * (bgwForestLaw ν r).real {F | ∑ i, (F i).vertexCount = n} - r * z| ≤ ε * r := by
+  have hzero : bgwForestLaw ν r {F | ∑ i, (F i).vertexCount = n} = 0 := by
+    by_cases hν : IsProbabilityMeasure ν
+    · exact bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn
+    -- Otherwise `bgwLaw ν = 0` by convention, and the forest of no tree has `0` vertices.
+    rcases eq_or_ne r 0 with rfl | hr
+    · simp [eq_comm (a := (0 : ℕ∞)), hn]
+    · refine measure_mono_null (Set.subset_univ _) ?_
+      rw [bgwForestLaw_def, bgwLaw_of_not_isProbabilityMeasure hν, pi_univ]
+      simp [hr]
+  rw [measureReal_def, hzero, ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg, abs_mul,
+    Nat.abs_cast, mul_comm ε]
+  gcongr
+
 /-- When `ν` does not charge `0`, trees are infinite, and the limit term is small too: either the
-variance is `0`, or the mean exceeds `1`. -/
+variance is `0`, or the central limit theorem holds for sums which are at least `n`. -/
 private theorem eventually_gaussianPDFReal_le_of_apply_zero (h0 : ν {0} = 0) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ r : ℕ,
       gaussianPDFReal 0 (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
@@ -126,31 +150,20 @@ private theorem eventually_gaussianPDFReal_le_of_apply_zero (h0 : ν {0} = 0) :
   intro ε hε
   rcases eq_or_ne (Var[fun k : ℕ ↦ (k : ℝ); ν]) 0 with hv | hv
   · exact .of_forall fun n r ↦ by simp [hv, hε.le]
-  have hL2 := memLp_two_of_variance_ne_zero .of_discrete hv
-  have hint := hL2.integrable one_le_two
-  have hm : 1 < ∫ k, (k : ℝ) ∂ν := by
-    by_contra! h
-    refine hv ?_
-    rw [eq_dirac_one_of_offspringMean_le_one
-      ((offspringMean_eq_ofReal_integral hint).trans_le (ENNReal.ofReal_le_one.2 h)) h0,
-      variance_dirac]
-  set m := ∫ k, (k : ℝ) ∂ν
-  set v := (Var[fun k : ℕ ↦ (k : ℝ); ν]).toNNReal
-  -- At distance at least `n (m - 1)` from the mean of the sum, the density is at most its value at
-  -- `√n (m - 1)`.
-  have hlim : Tendsto (fun n : ℕ ↦ gaussianPDFReal 0 v (√(n : ℝ) * (m - 1))) atTop (𝓝 0) :=
-    ((tendsto_gaussianPDFReal_cocompact 0 v).mono_left atTop_le_cocompact).comp
-      ((Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop).atTop_mul_const (sub_pos.2 hm))
-  filter_upwards [hlim.eventually_le_const hε, eventually_gt_atTop 0] with n hn hn0 r
-  refine (gaussianPDFReal_le_of_sq_le ?_).trans hn
-  have hx : (n - r - n * m) / √(n : ℝ) = -(√(n : ℝ) * (m - 1) + r / √(n : ℝ)) := by
-    have : √(n : ℝ) * √(n : ℝ) = n := Real.mul_self_sqrt n.cast_nonneg
-    field_simp
-    linear_combination (m - 1) * this
-  rw [sub_zero, sub_zero, hx, neg_sq]
-  have : 0 ≤ m - 1 := by linarith
-  gcongr
-  exact le_add_of_nonneg_right (by positivity)
+  have hiid := ν.isIndependentIdenticallyDistributed_eval_infinitePi (ι := ℕ)
+  have hcast := hiid.comp (f := (Nat.cast : ℕ → ℝ)) .of_discrete
+  have hvar : Var[fun x : ℕ → ℕ ↦ (x 0 : ℝ); infinitePi fun _ ↦ ν] = Var[fun k : ℕ ↦ (k : ℝ); ν] :=
+    (measurePreserving_eval_infinitePi (fun _ : ℕ ↦ ν) 0).variance_fun_comp .of_discrete
+  have hclt := tendstoInDistribution_inv_sqrt_mul_sum_sub
+    (X := fun i (x : ℕ → ℕ) ↦ (x i : ℝ)) HasLaw.id
+    (memLp_two_of_variance_ne_zero (hcast.hasLaw 0).aemeasurable.aestronglyMeasurable
+      (hvar.trans_ne hv)) hcast.iIndepFun fun i ↦ hcast.identDistrib i 0
+  simp only [integral_natCast_eval_infinitePi, hvar, ← div_eq_inv_mul] at hclt
+  rw [← charFunDensity_gaussianReal]
+  filter_upwards [hclt.eventually_forall_le_sub_div_charFunDensity_le
+    (fun i ↦ ((hiid.hasLaw i).ae_one_le_of_apply_zero h0).mono fun _ ↦ Nat.one_le_cast.2)
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by positivity) hε] with n hn r
+  exact hn _ (by gcongr; simp)
 
 /-- **The local limit theorem for the total progeny, uniformly in the number of ancestors.** Let `ν`
 be an offspring law of span `d`, mean `m` and variance `σ²`, let `F_r` be a forest of `r`
@@ -168,11 +181,8 @@ theorem localLimit_bgwForestLaw_sum_vertexCount :
   by_cases h0 : ν {0} = 0
   · filter_upwards [eventually_gaussianPDFReal_le_of_apply_zero ν h0 ε hε, eventually_ne_atTop 0]
       with n hn hn0 r _
-    rw [measureReal_def, bgwForestLaw_sum_vertexCount_eq_zero_of_apply_zero_of_ne_zero h0 r hn0,
-      ENNReal.toReal_zero, mul_zero, zero_sub, abs_neg,
-      abs_of_nonneg (mul_nonneg r.cast_nonneg (gaussianPDFReal_nonneg _ _ _)), mul_comm ε]
-    gcongr
-    exact hn r
+    exact abs_mul_bgwForestLaw_real_sum_vertexCount_sub_le_of_apply_zero h0 hn0 r _
+      ((abs_of_nonneg (gaussianPDFReal_nonneg _ _ _)).trans_le (hn r))
   rcases eq_or_ne ν.offspringSpan 0 with hd | hd
   · have hae : (fun k : ℕ ↦ (k : ℝ)) =ᵐ[ν] 0 := ae_iff_of_countable.2 fun k hk ↦ by
       simpa using offspringSpan_eq_zero_iff.1 hd k hk

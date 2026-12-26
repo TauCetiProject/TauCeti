@@ -26,11 +26,9 @@ oper isomorphisms.
 
 By the results of `Derivation.IsomonodromyGroupoid`, its comparison functor to the gauge groupoid is
 fully faithful, and it is an equivalence exactly when every connection on the trivial torsor is
-gauge equivalent to an oper. This last condition is not proved here. An analogue for the
-`PGL₂`-specific predicate `TauCeti.ProjectiveGeneralLinear.IsOper`, over a field in which `2` is
-invertible, with a nonzero derivation, is
-`TauCeti.ProjectiveGeneralLinear.exists_pointGauge_operTangent_eq`; that predicate is not compared
-with `Derivation.IsOper` here.
+gauge equivalent to an oper. This last condition is not proved here for a general group. For `PGLₙ`
+over a field of characteristic zero with a nonzero derivation, the resulting equivalence is
+`TauCeti.ProjectiveGeneralLinear.operIsomonodromyGaugeEquivalence`.
 
 When the roots span the character lattice of `T`, every oper can be normalized by a point of the
 torus. So the opers of the form `f + v`, with `f = ∑ᵢ fᵢ` and `v ∈ 𝔟 ⊗ B`, already give an
