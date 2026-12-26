@@ -36,10 +36,13 @@ the place of the rank-one computation with tensor products in Kashiwara's argume
 
 ## Main results
 
-* `TauCeti.TwoSidedBoson.linearIndepOn_stringVec`: for generic `p` and `c ≠ 0`, the left strings of
-  one degree are linearly independent.
-* `TauCeti.TwoSidedBoson.flip_adString_eq_zero`: for generic `p`, `κ_(m+1) = 0` implies
-  `κ*_(m+1) = 0`.
+* `TauCeti.TwoSidedBoson.exists_isCoord_iff_mem_span`, `TauCeti.TwoSidedBoson.IsCoord.unique`: the
+  vectors with coordinates are those in the span of the left strings, and the coordinates are unique
+  if `c ≠ 0` and `[m]!`, `[n]!` are not zero.
+* `TauCeti.TwoSidedBoson.flip_mem_span`: if `κ_(m+1) = 0` and `[n]! ≠ 0`, the right strings of
+  degree `n` are in the span of the left strings of degree `n`.
+* `TauCeti.TwoSidedBoson.flip_adString_eq_zero`: `κ_(m+1) = 0` implies `κ*_(m+1) = 0`, for every
+  `p`.
 * `TauCeti.TwoSidedBoson.exists_isCoord_sub_mem_coeSubmodule`: the comparison of the two families.
 
 ## References
@@ -273,49 +276,89 @@ variable {M : TwoSidedBoson p V} {m : ℕ} {c : V}
 open Finset
 
 /-- `g` lists the coordinates of `x` in the vectors `M.stringVec c n s`, `s ≤ min n m`, and is `0`
-for `s > min n m`. If `p` is generic and `c` is a nonzero primitive vector of weight `m`, there is
-at most one such `g` (`TauCeti.TwoSidedBoson.IsCoord.unique`). -/
+for `s > min n m`. If `[m]!` and `[n]!` are not `0` and `c` is a nonzero primitive vector of weight
+`m`, there is at most one such `g` (`TauCeti.TwoSidedBoson.IsCoord.unique`). -/
 structure IsCoord (M : TwoSidedBoson p V) (m : ℕ) (c : V) (n : ℕ) (g : ℕ → K) (x : V) : Prop where
   eq_zero_of_lt : ∀ s, n < s → g s = 0
   eq_zero_of_weight_lt : ∀ s, m < s → g s = 0
   eq_sum : x = ∑ s ∈ range (m + 1), g s • M.stringVec c n s
 
-/-- Every vector in the span of the vectors `M.stringVec c n s`, `s ≤ m`, has coordinates. -/
-theorem exists_isCoord_of_mem_span {n : ℕ} {x : V}
-    (hx : x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ))) :
-    ∃ g, IsCoord M m c n g x := by
-  classical
-  obtain ⟨g, rfl⟩ := Submodule.mem_span_image_finset_iff_exists_fun K |>.1 hx
-  refine ⟨fun s => if h : s ≤ n ∧ s ∈ range (m + 1) then g ⟨s, h.2⟩ else 0,
-    fun s hs => dite_eq_right (by omega), fun s hs => dite_eq_right (by simp; omega), ?_⟩
-  rw [← sum_coe_sort (range (m + 1))]
-  refine sum_congr rfl fun s _ => ?_
-  by_cases h : (s : ℕ) ≤ n
-  · rw [dite_eq_left ⟨h, s.property⟩]
+namespace IsCoord
+
+variable {n : ℕ} {f g : ℕ → K} {x y : V}
+
+/-- A vector with coordinates is in the span of the vectors `M.stringVec c n s`, `s ≤ m`. -/
+theorem mem_span (hg : IsCoord M m c n g x) :
+    x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ)) :=
+  (Submodule.mem_span_image_finset_iff_exists_fun' K).2 ⟨g, hg.eq_sum.symm⟩
+
+variable (M m c n) in
+/-- The vector `0` has the coordinates `0`. -/
+theorem zero : IsCoord M m c n 0 0 :=
+  ⟨fun _ _ => rfl, fun _ _ => rfl, by simp⟩
+
+/-- Coordinates add. -/
+theorem add (hf : IsCoord M m c n f x) (hg : IsCoord M m c n g y) :
+    IsCoord M m c n (f + g) (x + y) where
+  eq_zero_of_lt s hs := by rw [Pi.add_apply, hf.eq_zero_of_lt s hs, hg.eq_zero_of_lt s hs, add_zero]
+  eq_zero_of_weight_lt s hs := by
+    rw [Pi.add_apply, hf.eq_zero_of_weight_lt s hs, hg.eq_zero_of_weight_lt s hs, add_zero]
+  eq_sum := by simp only [Pi.add_apply, add_smul, sum_add_distrib, ← hf.eq_sum, ← hg.eq_sum]
+
+/-- Coordinates are compatible with scalars. -/
+theorem smul (a : K) (hg : IsCoord M m c n g x) : IsCoord M m c n (a • g) (a • x) where
+  eq_zero_of_lt s hs := by rw [Pi.smul_apply, hg.eq_zero_of_lt s hs, smul_zero]
+  eq_zero_of_weight_lt s hs := by rw [Pi.smul_apply, hg.eq_zero_of_weight_lt s hs, smul_zero]
+  eq_sum := by simp only [Pi.smul_apply, smul_assoc, ← smul_sum, ← hg.eq_sum]
+
+end IsCoord
+
+/-- For `s ≤ min n m`, the vector `M.stringVec c n s` has the coordinate `1` at `s` and `0`
+elsewhere. -/
+theorem isCoord_stringVec (M : TwoSidedBoson p V) (c : V) {n s : ℕ} (hsn : s ≤ n) (hsm : s ≤ m) :
+    IsCoord M m c n (Pi.single s 1) (M.stringVec c n s) where
+  eq_zero_of_lt r hr := Pi.single_eq_of_ne (by omega) 1
+  eq_zero_of_weight_lt r hr := Pi.single_eq_of_ne (by omega) 1
+  eq_sum := by
+    rw [sum_eq_single s (fun r _ hr => by rw [Pi.single_eq_of_ne hr, zero_smul])
+      (fun h => absurd (mem_range.2 (by omega)) h), Pi.single_eq_same, one_smul]
+
+/-- A vector has coordinates exactly when it is in the span of the vectors `M.stringVec c n s`,
+`s ≤ m`. -/
+theorem exists_isCoord_iff_mem_span {n : ℕ} {x : V} :
+    (∃ g, IsCoord M m c n g x) ↔
+      x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ)) := by
+  refine ⟨fun ⟨g, hg⟩ => hg.mem_span, fun hx => ?_⟩
+  obtain ⟨g, rfl⟩ := (Submodule.mem_span_image_finset_iff_exists_fun' K).1 hx
+  refine ⟨fun s => if s ≤ n ∧ s ≤ m then g s else 0, fun s hs => ite_eq_right (by omega),
+    fun s hs => ite_eq_right (by omega), sum_congr rfl fun s hs => ?_⟩
+  have hsm : s ≤ m := Nat.lt_succ_iff.1 (mem_range.1 hs)
+  by_cases h : s ≤ n
+  · rw [ite_eq_left ⟨h, hsm⟩]
   · rw [stringVec_of_lt (by omega), smul_zero, smul_zero]
 
-variable (hc : M.IsPrimitive m c) (hp : IsGenericQuantumParameter p)
-include hc hp
-
-omit hc in
-private theorem mulLeft_mem_span {n : ℕ} {x : V}
+private theorem mulLeft_mem_span {n : ℕ} (hn : quantumFactorial p (n + 1) ≠ 0) {x : V}
     (hx : x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ))) :
     M.mulLeft x ∈ Submodule.span K (M.stringVec c (n + 1) '' (range (m + 1) : Set ℕ)) := by
   refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hx)
   rintro _ ⟨s, hs, rfl⟩
   rcases le_or_gt s n with h | h
-  · rw [mulLeft_stringVec (quantumFactorial_ne_zero hp _) h]
+  · rw [mulLeft_stringVec hn h]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, hs, rfl⟩)
   · rw [stringVec_of_lt h, map_zero]
     exact zero_mem _
 
-private theorem mulRight_mem_span (hm : M.adString c (m + 1) = 0) {n : ℕ} {x : V}
+variable (hc : M.IsPrimitive m c)
+include hc
+
+private theorem mulRight_mem_span (hm : M.adString c (m + 1) = 0) {n : ℕ}
+    (hn : quantumFactorial p (n + 1) ≠ 0) {x : V}
     (hx : x ∈ Submodule.span K (M.stringVec c n '' (range (m + 1) : Set ℕ))) :
     M.mulRight x ∈ Submodule.span K (M.stringVec c (n + 1) '' (range (m + 1) : Set ℕ)) := by
   refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hx)
   rintro _ ⟨s, hs, rfl⟩
   rcases le_or_gt s n with h | h
-  · rw [mulRight_stringVec (quantumFactorial_ne_zero hp _) hc.scale_eq h]
+  · rw [mulRight_stringVec hn hc.scale_eq h]
     refine add_mem (Submodule.smul_mem _ _ ?_)
       (Submodule.smul_mem _ _ (Submodule.subset_span ⟨s, hs, rfl⟩))
     rcases (by simpa [Nat.lt_succ_iff] using hs : s ≤ m).eq_or_lt with rfl | hlt
@@ -325,108 +368,76 @@ private theorem mulRight_mem_span (hm : M.adString c (m + 1) = 0) {n : ℕ} {x :
   · rw [stringVec_of_lt h, map_zero]
     exact zero_mem _
 
-/-- Every right string lies in the span of the left strings of the same degree. -/
-private theorem flip_mem_span (hm : M.adString c (m + 1) = 0) (b t : ℕ) :
+/-- If `κ_(m+1) = 0` and `[b + t]! ≠ 0`, the right string `r^(b) κ*_t` is in the span of the left
+strings `l^(b+t-s) κ_s` of the same degree. -/
+theorem flip_mem_span (hm : M.adString c (m + 1) = 0) {b t : ℕ}
+    (hn : quantumFactorial p (b + t) ≠ 0) :
     M.flip.dividedLeft b (M.flip.adString c t) ∈
       Submodule.span K (M.stringVec c (b + t) '' (range (m + 1) : Set ℕ)) := by
   induction b with
   | zero =>
-    simp only [dividedLeft_zero, zero_add]
+    simp only [dividedLeft_zero, zero_add] at hn ⊢
     induction t with
     | zero =>
       exact Submodule.subset_span ⟨0, by simp, by simp [stringVec_of_le]⟩
     | succ t ih =>
+      have ih := ih (quantumFactorial_ne_zero_of_le t.le_succ hn)
       rw [adString_succ, flip_mulRight, flip_mulLeft]
-      refine Submodule.smul_mem _ _ (sub_mem (mulLeft_mem_span hp ih) ?_)
+      refine Submodule.smul_mem _ _ (sub_mem (mulLeft_mem_span hn ih) ?_)
       rw [scale_adString hc.flip.scale_eq, map_smul]
-      exact Submodule.smul_mem _ _ (mulRight_mem_span hc hp hm ih)
+      exact Submodule.smul_mem _ _ (mulRight_mem_span hc hm hn ih)
   | succ b ih =>
-    rw [dividedLeft_succ, add_right_comm, flip_mulLeft]
-    exact Submodule.smul_mem _ _ (mulRight_mem_span hc hp hm ih)
+    rw [add_right_comm] at hn ⊢
+    rw [dividedLeft_succ, flip_mulLeft]
+    exact Submodule.smul_mem _ _ (mulRight_mem_span hc hm hn
+      (ih (quantumFactorial_ne_zero_of_le (b + t).le_succ hn)))
 
-/-- If `p` is generic, `c` is a nonzero primitive vector of weight `m` and `s ≤ m`, the vector `κ_s`
-is nonzero. -/
-theorem adString_ne_zero (hc0 : c ≠ 0) {s : ℕ} (hs : s ≤ m) : M.adString c s ≠ 0 := by
-  induction s with
-  | zero => simpa
-  | succ s ih =>
-    intro h
-    have h1 := removeRight_adString_succ (quantumFactorial_ne_zero hp (s + 1))
-      hc.removeRight_eq_zero hc.scale_eq
-    rw [h, map_zero, eq_comm, smul_eq_zero] at h1
-    refine h1.elim (fun h2 => ?_) (ih (by omega))
-    rcases mul_eq_zero.1 h2 with h2 | h2
-    · exact zpow_ne_zero _ hp.ne_zero h2
-    · obtain ⟨j, hj⟩ : ∃ j : ℕ, 2 * ((m : ℤ) - s) = j := ⟨(2 * ((m : ℤ) - s)).toNat, by omega⟩
-      rw [hj, zpow_natCast, sub_eq_zero] at h2
-      exact hp.pow_ne_one (by omega) h2.symm
-
-/-- If `p` is generic and `c` is a nonzero primitive vector of weight `m`, a vanishing linear
-combination of the vectors `M.stringVec c n s`, `s ≤ m`, has coefficient `0` at every
-`s ≤ min n m`. -/
-theorem eq_zero_of_sum_stringVec_eq_zero (hc0 : c ≠ 0) {n : ℕ} {g : ℕ → K}
-    (h : ∑ s ∈ range (m + 1), g s • M.stringVec c n s = 0) {s : ℕ} (hsm : s ≤ m) (hsn : s ≤ n) :
-    g s = 0 := by
-  induction n generalizing g s with
-  | zero =>
-    obtain rfl : s = 0 := by omega
-    rw [sum_eq_single 0 (fun s _ hs => by rw [stringVec_of_lt (by omega), smul_zero])
-      (by simp)] at h
-    simpa [stringVec_of_le, hc0] using h
-  | succ n ih =>
-    have low : ∀ s, s ≤ m → s ≤ n → g s = 0 := by
-      intro s h1 h2
-      have h3 := congrArg M.removeLeft h
-      simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (n + 1))
-        hc.removeLeft_eq_zero, smul_smul, map_zero] at h3
-      exact (mul_eq_zero.1 (ih h3 h1 h2)).resolve_right (zpow_ne_zero _ hp.ne_zero)
-    rcases hsn.eq_or_lt with rfl | hlt
-    · rw [sum_eq_single (n + 1)] at h
-      · rw [stringVec_of_le le_rfl, Nat.sub_self, dividedLeft_zero] at h
-        exact (smul_eq_zero.1 h).resolve_right (adString_ne_zero hc hp hc0 hsm)
-      · intro j hj hne
-        rcases lt_or_ge (n + 1) j with h' | h'
-        · rw [stringVec_of_lt h', smul_zero]
-        · rw [low j (by simpa [Nat.lt_succ_iff] using hj) (by omega), zero_smul]
-      · intro h'; exact absurd (mem_range.2 (by omega)) h'
-    · exact low s hsm (by omega)
-
-/-- If `p` is generic and `c` is a nonzero primitive vector of weight `m`, the left strings
-`M.stringVec c n s`, `s ≤ min n m`, are linearly independent. -/
-theorem linearIndepOn_stringVec (hc0 : c ≠ 0) (n : ℕ) :
-    LinearIndepOn K (M.stringVec c n) (Set.Iic (min n m)) := by
-  rw [← Finset.coe_Iic, linearIndepOn_finset_iff]
-  intro g hg s hs
-  have hs' : s ≤ n ∧ s ≤ m := by simpa using hs
-  have h : ∑ s ∈ range (m + 1), (if s ≤ n then g s else 0) • M.stringVec c n s = 0 := by
-    rw [← hg]
-    refine (sum_subset (fun i hi => ?_) fun i hi hi' => ?_).symm.trans
-      (sum_congr rfl fun i hi => ?_)
-    · have : i ≤ n ∧ i ≤ m := by simpa using hi
-      exact mem_range.2 (by omega)
-    · have h1 : ¬ i ≤ n := fun h => hi' (by simp at hi ⊢; omega)
-      rw [ite_eq_right h1, zero_smul]
-    · rw [ite_eq_left (by simp at hi; omega)]
-  simpa [hs'.1] using eq_zero_of_sum_stringVec_eq_zero hc hp hc0 h hs'.2 hs'.1
-
-private theorem coord_eq (hc0 : c ≠ 0) {n : ℕ} {f g : ℕ → K}
+private theorem coord_eq (hm : quantumFactorial p m ≠ 0) {n : ℕ} (hn : quantumFactorial p n ≠ 0)
+    (hc0 : c ≠ 0) {f g : ℕ → K}
     (h : ∑ s ∈ range (m + 1), f s • M.stringVec c n s =
       ∑ s ∈ range (m + 1), g s • M.stringVec c n s) {s : ℕ} (hsm : s ≤ m) (hsn : s ≤ n) :
     f s = g s := by
   rw [← sub_eq_zero, ← sum_sub_distrib] at h
   simp only [← sub_smul] at h
-  exact sub_eq_zero.1 (eq_zero_of_sum_stringVec_eq_zero hc hp hc0 h hsm hsn)
+  exact sub_eq_zero.1 (eq_zero_of_sum_stringVec_eq_zero hc hm hn hc0 h hsm hsn)
 
-/-- If `p` is generic and `c` is a nonzero primitive vector of weight `m`, a vector has at most one
-list of coordinates. -/
-theorem IsCoord.unique (hc0 : c ≠ 0) {n : ℕ} {f g : ℕ → K} {x : V} (hf : IsCoord M m c n f x)
-    (hg : IsCoord M m c n g x) : f = g := by
+/-- If `[m]!` and `[n]!` are not `0` and `c` is a nonzero primitive vector of weight `m`, a vector
+has at most one list of coordinates. -/
+theorem IsCoord.unique (hm : quantumFactorial p m ≠ 0) {n : ℕ} (hn : quantumFactorial p n ≠ 0)
+    (hc0 : c ≠ 0) {f g : ℕ → K} {x : V} (hf : IsCoord M m c n f x) (hg : IsCoord M m c n g x) :
+    f = g := by
   funext s
   rcases lt_or_ge n s with h | hsn
   · rw [hf.eq_zero_of_lt s h, hg.eq_zero_of_lt s h]
   rcases lt_or_ge m s with h | hsm
   · rw [hf.eq_zero_of_weight_lt s h, hg.eq_zero_of_weight_lt s h]
-  exact coord_eq hc hp hc0 (hf.eq_sum.symm.trans hg.eq_sum) hsm hsn
+  exact coord_eq hc hm hn hc0 (hf.eq_sum.symm.trans hg.eq_sum) hsm hsn
+
+/-- If `c` is a primitive vector of weight `m ≥ 0` with `κ_(m+1) = 0`, then also `κ*_(m+1) = 0`.
+This holds for every `p`: if `[m + 1]! = 0`, both vectors are `0` by definition. -/
+theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
+    M.flip.adString c (m + 1) = 0 := by
+  by_cases hf : quantumFactorial p (m + 1) = 0
+  · rw [adString_def, quantumDividedPower_def, hf, inv_zero, zero_smul, LinearMap.zero_apply]
+  by_cases hc0 : c = 0
+  · rw [hc0, adString_zero_left]
+  have hmem := flip_mem_span hc hm (b := 0) (t := m + 1) (by rwa [zero_add])
+  rw [dividedLeft_zero, zero_add] at hmem
+  obtain ⟨g, hg⟩ := exists_isCoord_iff_mem_span.2 hmem
+  have h : M.removeLeft (M.flip.adString c (m + 1)) = 0 := by
+    rw [← flip_removeRight]
+    refine (removeRight_adString_succ hf hc.flip.removeRight_eq_zero hc.flip.scale_eq).trans ?_
+    simp
+  rw [hg.eq_sum] at h ⊢
+  simp only [map_sum, map_smul, removeLeft_stringVec_succ hf hc.removeLeft_eq_zero, smul_smul] at h
+  have hf' := quantumFactorial_ne_zero_of_le m.le_succ hf
+  refine sum_eq_zero fun s hs => ?_
+  have hs' : s ≤ m := by simpa [Nat.lt_succ_iff] using hs
+  rw [(mul_eq_zero.1 (eq_zero_of_sum_stringVec_eq_zero hc hf' hf' hc0 h hs' hs')).resolve_right
+    (zpow_ne_zero _ (ne_zero_of_quantumFactorial_ne_zero m.succ_ne_zero hf)), zero_smul]
+
+variable (hp : IsGenericQuantumParameter p)
+include hp
 
 /-- The operator `R` on a right string. -/
 private theorem removeRight_flip (b t : ℕ) :
@@ -471,28 +482,6 @@ private theorem removeLeft_flip (b t : ℕ) :
     · split_ifs <;> simp
     · congr 2; push_cast; ring
 
-/-- If `p` is generic and `c` is a primitive vector of weight `m ≥ 0` with `κ_(m+1) = 0`, then also
-`κ*_(m+1) = 0`. -/
-theorem flip_adString_eq_zero (hm : M.adString c (m + 1) = 0) :
-    M.flip.adString c (m + 1) = 0 := by
-  by_cases hc0 : c = 0
-  · rw [hc0, adString_zero_left]
-  have hmem := flip_mem_span hc hp hm 0 (m + 1)
-  rw [dividedLeft_zero, zero_add] at hmem
-  obtain ⟨g, hg⟩ := exists_isCoord_of_mem_span hmem
-  have h : M.removeLeft (M.flip.adString c (m + 1)) = 0 := by
-    rw [← flip_removeRight]
-    refine (removeRight_adString_succ (quantumFactorial_ne_zero hp (m + 1))
-      hc.flip.removeRight_eq_zero hc.flip.scale_eq).trans ?_
-    simp
-  rw [hg.eq_sum] at h ⊢
-  simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (m + 1))
-    hc.removeLeft_eq_zero, smul_smul] at h
-  refine sum_eq_zero fun s hs => ?_
-  have hs' : s ≤ m := by simpa [Nat.lt_succ_iff] using hs
-  rw [(mul_eq_zero.1 (eq_zero_of_sum_stringVec_eq_zero hc hp hc0 h hs' hs')).resolve_right
-    (zpow_ne_zero _ hp.ne_zero), zero_smul]
-
 end Coordinates
 
 /-! ### The theorem -/
@@ -520,7 +509,8 @@ private theorem isCoord_left : G b t s = p ^ ((b : ℤ) - s) * (1 - p ^ (2 * ((m
   rw [(hG b t).eq_sum, hk] at h
   simp only [map_sum, map_smul, removeLeft_stringVec_succ (quantumFactorial_ne_zero hp (k + 1))
     hc.removeLeft_eq_zero, smul_smul] at h
-  have h2 := coord_eq hc hp hc0 (n := k) (f := fun s => G b t s * p ^ ((s : ℤ) - k))
+  have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
+    (f := fun s => G b t s * p ^ ((s : ℤ) - k))
     (g := fun s => (p ^ (1 - t : ℤ) * (1 - p ^ (2 * ((m : ℤ) - t + 1)))) *
         (if t = 0 then 0 else G b (t - 1) s) +
       p ^ ((m : ℤ) - 2 * t + 1 - b) * (if b = 0 then 0 else G (b - 1) t s))
@@ -556,7 +546,7 @@ private theorem isCoord_right : (1 - p ^ (2 * ((m : ℤ) - s))) * G b t (s + 1) 
     removeRight_stringVec_zero (quantumFactorial_ne_zero hp (k + 1)) hc.removeRight_eq_zero
       hc.scale_eq, smul_add, smul_smul,
     sum_add_distrib] at h
-  have h2 := coord_eq hc hp hc0 (n := k)
+  have h2 := coord_eq hc (quantumFactorial_ne_zero hp m) (quantumFactorial_ne_zero hp k) hc0
     (f := fun s => G b t (s + 1) * (p ^ (-s : ℤ) * (1 - p ^ (2 * ((m : ℤ) - s)))) +
       G b t s * p ^ ((m : ℤ) - s - k))
     (g := fun s => p ^ (1 - b : ℤ) * (if b = 0 then 0 else G (b - 1) t s)) ?_ hsm hs
@@ -589,13 +579,11 @@ private theorem flip_eq_sum_of_eq_zero (h0 : p = 0) (b : ℕ) {t : ℕ} (ht : t 
     M.flip.dividedLeft b (M.flip.adString c t) =
       ∑ s ∈ range (m + 1), (if s = min b (m - t) then (1 : K) else 0) •
         M.stringVec c (b + t) s := by
-  have hf {n : ℕ} (hn : n ≠ 0) : quantumFactorial p n = 0 := by
-    by_contra h
-    exact ne_zero_of_quantumFactorial_ne_zero hn h h0
-  have hd (N : TwoSidedBoson p V) {n : ℕ} (hn : n ≠ 0) (x : V) : N.dividedLeft n x = 0 := by
-    rw [N.dividedLeft_apply, hf hn, inv_zero, zero_smul]
-  have hk (N : TwoSidedBoson p V) {n : ℕ} (hn : n ≠ 0) : N.adString c n = 0 := by
-    rw [N.adString_def, quantumDividedPower_def, hf hn, inv_zero, zero_smul, LinearMap.zero_apply]
+  subst h0
+  have hd (N : TwoSidedBoson (0 : K) V) {n : ℕ} (hn : n ≠ 0) (x : V) : N.dividedLeft n x = 0 := by
+    rw [N.dividedLeft_def, quantumDividedPower_zero_left_of_ne_zero _ hn, LinearMap.zero_apply]
+  have hk (N : TwoSidedBoson (0 : K) V) {n : ℕ} (hn : n ≠ 0) : N.adString c n = 0 := by
+    rw [N.adString_def, quantumDividedPower_zero_left_of_ne_zero _ hn, LinearMap.zero_apply]
   simp only [ite_smul, one_smul, zero_smul, sum_ite_eq', mem_range]
   rw [ite_eq_left (by omega)]
   rcases Nat.eq_zero_or_pos b with rfl | hb
@@ -613,9 +601,10 @@ variable (A : Type*) [CommRing A] [IsLocalRing A] [Algebra A K]
 
 /-- **The two families of strings through a primitive vector agree modulo the maximal ideal.** Let
 `p` be the image of an element of the maximal ideal of the local ring `A`, let `c` be primitive
-of weight `m ≥ 0` with `κ_(m+1) = 0`, and let `t ≤ m`. Then the coordinates of `r^(b) κ*_t` in the
-left strings `l^(b+t-s) κ_s` are congruent to `1` for `s = min b (m - t)` and to `0` otherwise,
-modulo the image of the maximal ideal. -/
+of weight `m ≥ 0` with `κ_(m+1) = 0`, and let `t ≤ m`. Then `r^(b) κ*_t` has coordinates in the left
+strings `l^(b+t-s) κ_s` that are congruent to `1` for `s = min b (m - t)` and to `0` otherwise,
+modulo the image of the maximal ideal. If `p ≠ 0` and `c ≠ 0`, then `p` is generic, and these are
+the only coordinates (`TauCeti.TwoSidedBoson.IsCoord.unique`). -/
 theorem exists_isCoord_sub_mem_coeSubmodule
     (hpA : p ∈ IsLocalization.coeSubmodule K (IsLocalRing.maximalIdeal A))
     (hc : M.IsPrimitive m c) (hm : M.adString c (m + 1) = 0) (b : ℕ) {t : ℕ} (ht : t ≤ m) :
@@ -632,9 +621,11 @@ theorem exists_isCoord_sub_mem_coeSubmodule
     exact flip_eq_sum_of_eq_zero h0 b ht
   obtain ⟨a, ha, rfl⟩ := (IsLocalization.mem_coeSubmodule K _).1 hpA
   have hp := isGenericQuantumParameter_map_of_mem_maximalIdeal h0 ha
-  choose G hG using fun b t => exists_isCoord_of_mem_span (flip_mem_span hc hp hm b t)
+  choose G hG using fun b t => exists_isCoord_iff_mem_span.2
+    (flip_mem_span hc hm (quantumFactorial_ne_zero hp (b + t)))
   refine ⟨G b t, hG b t, fun s => IsTransition.sub_mem ⟨?_, ?_, ?_, ?_, ?_⟩ h0 ha b t s ht⟩
-  · refine coord_eq hc hp hc0 (n := 0) (f := G 0 0) (g := fun s => if s = 0 then 1 else 0)
+  · refine coord_eq hc (quantumFactorial_ne_zero hp m) (n := 0) (by simp) hc0
+      (f := G 0 0) (g := fun s => if s = 0 then 1 else 0)
       ((hG 0 0).eq_sum.symm.trans ?_) (Nat.zero_le m) le_rfl
     simp [stringVec_of_le]
   · exact fun b t => (hG b t).eq_zero_of_lt

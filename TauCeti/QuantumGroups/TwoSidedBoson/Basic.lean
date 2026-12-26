@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 
 import TauCeti.Algebra.Module.LinearMap.LoweringString
 import TauCeti.QuantumGroups.QuantumInteger.SkewCommute
@@ -66,6 +67,9 @@ The formulas for `l`, `r`, `L` and `R` below assume that the relevant quantum fa
   `TauCeti.TwoSidedBoson.removeRight_stringVec_zero`,
   `TauCeti.TwoSidedBoson.removeRight_stringVec_succ`: the matrices of `L` and `R`.
 * `TauCeti.TwoSidedBoson.scale_stringVec`: the vectors `l^(n-s) κ_s` have weight `m - 2n`.
+* `TauCeti.TwoSidedBoson.linearIndepOn_stringVec`: for a nonzero primitive vector of weight `m ≥ 0`,
+  the vectors `l^(n-s) κ_s`, `s ≤ min n m`, are linearly independent if `[m]!` and `[n]!` are not
+  zero.
 
 ## References
 
@@ -471,6 +475,87 @@ theorem removeRight_stringVec_succ {k : ℕ} (hk : quantumFactorial p (k + 1) �
       smul_zero, smul_zero, add_zero]
 
 end primitive
+
+/-! ### Linear independence of the vectors `l^(n-s) κ_s` -/
+
+section independence
+
+open Finset
+
+variable {M} {m : ℕ} {c : V} (hc : M.IsPrimitive m c)
+include hc
+
+/-- If `[m]! ≠ 0`, `c` is a nonzero primitive vector of weight `m` and `s ≤ m`, the vector `κ_s` is
+nonzero. -/
+theorem adString_ne_zero (hm : quantumFactorial p m ≠ 0) (hc0 : c ≠ 0) {s : ℕ} (hs : s ≤ m) :
+    M.adString c s ≠ 0 := by
+  induction s with
+  | zero => simpa
+  | succ s ih =>
+    intro h
+    have hp := ne_zero_of_quantumFactorial_ne_zero (by omega) hm
+    have h1 := removeRight_adString_succ (quantumFactorial_ne_zero_of_le hs hm)
+      hc.removeRight_eq_zero hc.scale_eq
+    rw [h, map_zero, eq_comm, smul_eq_zero] at h1
+    refine h1.elim (fun h2 => ?_) (ih (by omega))
+    refine quantumInteger_ne_zero_of_quantumFactorial_ne_zero hm (k := (m : ℤ) - s) (by omega)
+      (by omega) ?_
+    rw [quantumInteger_eq_zero_iff hp]
+    exact (sub_eq_zero.1 ((mul_eq_zero.1 h2).resolve_left (zpow_ne_zero _ hp))).symm
+
+/-- If `[m]!` and `[n]!` are not `0` and `c` is a nonzero primitive vector of weight `m`, a
+vanishing linear combination of the vectors `M.stringVec c n s`, `s ≤ m`, has coefficient `0` at
+every `s ≤ min n m`. -/
+theorem eq_zero_of_sum_stringVec_eq_zero (hm : quantumFactorial p m ≠ 0) {n : ℕ}
+    (hn : quantumFactorial p n ≠ 0) (hc0 : c ≠ 0) {g : ℕ → K}
+    (h : ∑ s ∈ range (m + 1), g s • M.stringVec c n s = 0) {s : ℕ} (hsm : s ≤ m) (hsn : s ≤ n) :
+    g s = 0 := by
+  induction n generalizing g s with
+  | zero =>
+    obtain rfl : s = 0 := by omega
+    rw [sum_eq_single 0 (fun s _ hs => by rw [stringVec_of_lt (by omega), smul_zero])
+      (by simp)] at h
+    simpa [stringVec_of_le, hc0] using h
+  | succ n ih =>
+    have hp := ne_zero_of_quantumFactorial_ne_zero n.succ_ne_zero hn
+    have low : ∀ s, s ≤ m → s ≤ n → g s = 0 := by
+      intro s h1 h2
+      have h3 := congrArg M.removeLeft h
+      simp only [map_sum, map_smul, removeLeft_stringVec_succ hn hc.removeLeft_eq_zero,
+        smul_smul, map_zero] at h3
+      exact (mul_eq_zero.1 (ih (quantumFactorial_ne_zero_of_le n.le_succ hn) h3 h1
+        h2)).resolve_right (zpow_ne_zero _ hp)
+    rcases hsn.eq_or_lt with rfl | hlt
+    · rw [sum_eq_single (n + 1)] at h
+      · rw [stringVec_of_le le_rfl, Nat.sub_self, dividedLeft_zero] at h
+        exact (smul_eq_zero.1 h).resolve_right (adString_ne_zero hc hm hc0 hsm)
+      · intro j hj hne
+        rcases lt_or_ge (n + 1) j with h' | h'
+        · rw [stringVec_of_lt h', smul_zero]
+        · rw [low j (by simpa [Nat.lt_succ_iff] using hj) (by omega), zero_smul]
+      · intro h'; exact absurd (mem_range.2 (by omega)) h'
+    · exact low s hsm (by omega)
+
+/-- If `[m]!` and `[n]!` are not `0` and `c` is a nonzero primitive vector of weight `m`, the
+vectors `M.stringVec c n s`, `s ≤ min n m`, are linearly independent. -/
+theorem linearIndepOn_stringVec (hm : quantumFactorial p m ≠ 0) {n : ℕ}
+    (hn : quantumFactorial p n ≠ 0) (hc0 : c ≠ 0) :
+    LinearIndepOn K (M.stringVec c n) (Set.Iic (min n m)) := by
+  rw [← Finset.coe_Iic, linearIndepOn_finset_iff]
+  intro g hg s hs
+  have hs' : s ≤ n ∧ s ≤ m := by simpa using hs
+  have h : ∑ s ∈ range (m + 1), (if s ≤ n then g s else 0) • M.stringVec c n s = 0 := by
+    rw [← hg]
+    refine (sum_subset (fun i hi => ?_) fun i hi hi' => ?_).symm.trans
+      (sum_congr rfl fun i hi => ?_)
+    · have : i ≤ n ∧ i ≤ m := by simpa using hi
+      exact mem_range.2 (by omega)
+    · have h1 : ¬ i ≤ n := fun h => hi' (by simp at hi ⊢; omega)
+      rw [ite_eq_right h1, zero_smul]
+    · rw [ite_eq_left (by simp at hi; omega)]
+  simpa [hs'.1] using eq_zero_of_sum_stringVec_eq_zero hc hm hn hc0 h hs'.2 hs'.1
+
+end independence
 
 end TwoSidedBoson
 

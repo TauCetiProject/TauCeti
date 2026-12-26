@@ -37,9 +37,10 @@ maps to zero.
 * `TauCeti.HasLeadingZPow.exists_algebraMap_eq_iff`,
   `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal_iff`, `TauCeti.hasLeadingZPow_zero_iff`: the
   elements that come from `O`, from `𝔪` and from `1 + 𝔪`.
-* `TauCeti.hasLeadingZPow_zero_iff_sub_one_mem`, `TauCeti.HasLeadingZPow.mul_mem_coeSubmodule`:
-  leading terms and congruences modulo the image of `𝔪` in `K`, which is
-  `IsLocalization.coeSubmodule K 𝔪`.
+* `TauCeti.hasLeadingZPow_zero_iff_sub_one_mem`: leading terms and congruences modulo the image of
+  `𝔪` in `K`, which is `IsLocalization.coeSubmodule K 𝔪`.
+* `TauCeti.HasLeadingZPow.mul_mem_coeSubmodule`: for `d ≥ 0`, multiplication by an element with
+  leading term `t ^ d` preserves the image of every ideal.
 -/
 
 public section
@@ -211,11 +212,10 @@ theorem mem_coeSubmodule (htm : t ∈ maximalIdeal O) (hd : 0 < d) (hx : HasLead
     x ∈ IsLocalization.coeSubmodule K (maximalIdeal O) :=
   (IsLocalization.mem_coeSubmodule K _).mpr (hx.exists_mem_maximalIdeal htm hd)
 
-/-- For `d ≥ 0`, multiplication by an element with leading term `t ^ d` preserves the image
-of `𝔪`. -/
-theorem mul_mem_coeSubmodule (hd : 0 ≤ d) (hx : HasLeadingZPow t d x)
-    (hy : y ∈ IsLocalization.coeSubmodule K (maximalIdeal O)) :
-    x * y ∈ IsLocalization.coeSubmodule K (maximalIdeal O) := by
+/-- For `d ≥ 0`, multiplication by an element with leading term `t ^ d` preserves the image of every
+ideal of `O`. -/
+theorem mul_mem_coeSubmodule {I : Ideal O} (hd : 0 ≤ d) (hx : HasLeadingZPow t d x)
+    (hy : y ∈ IsLocalization.coeSubmodule K I) : x * y ∈ IsLocalization.coeSubmodule K I := by
   obtain ⟨-, u, -, rfl⟩ := hx
   lift d to ℕ using hd
   rw [zpow_natCast, ← map_pow, ← map_mul, ← Algebra.smul_def]
