@@ -137,4 +137,9 @@ theorem IsRegularlyVarying.tendsto_atTop (h : IsRegularlyVarying ρ U) (hU : Mea
   filter_upwards [h.eventually_rpow_le_and_le_rpow hU (half_pos hρ)] with x hx
   simpa only [sub_half] using hx.1
 
+/-- A measurable function regularly varying with negative index tends to `0`. -/
+theorem IsRegularlyVarying.tendsto_nhds_zero (h : IsRegularlyVarying ρ U) (hU : Measurable U)
+    (hρ : ρ < 0) : Tendsto U atTop (𝓝 0) := by
+  simpa [Pi.inv_def] using (h.inv.tendsto_atTop hU.inv (neg_pos.2 hρ)).inv_tendsto_atTop
+
 end TauCeti
