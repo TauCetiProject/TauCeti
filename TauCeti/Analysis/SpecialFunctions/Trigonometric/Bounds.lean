@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Theta
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
@@ -83,6 +85,8 @@ following Theorem 2.2.
 For `c : ℂ` and `|Im z| ≤ a`, the lower bound `‖c‖ - Real.cosh a ≤ ‖c - Complex.cos z‖`
 bounds the norm of `1 / (c - Complex.cos z)` by `1 / (‖c‖ - Real.cosh a)` when
 `Real.cosh a < ‖c‖`.
+On horizontal lines `sin (π z) / π` is bounded (`Complex.isBigO_sin_pi_mul_add_mul_ofReal_div_pi`)
+and, off the real axis, bounded away from zero (`Complex.isTheta_sin_pi_mul_add_mul_ofReal_div_pi`).
 -/
 
 public section
@@ -572,6 +576,28 @@ theorem norm_cos_le_cosh_im (z : ℂ) : ‖cos z‖ ≤ Real.cosh z.im := by
 /-- The norm of the complex sine is at most `Real.cosh z.im`. -/
 theorem norm_sin_le_cosh_im (z : ℂ) : ‖sin z‖ ≤ Real.cosh z.im := by
   simpa [cos_pi_div_two_sub] using norm_cos_le_cosh_im (π / 2 - z)
+
+open Asymptotics Filter
+
+/-- The normalized sine is bounded along every horizontal line, including the real axis. -/
+theorem isBigO_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} (a : ℂ) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =O[l] fun _ => (1 : ℝ) := by
+  refine isBigO_iff.mpr ⟨Real.exp |π * a.im| / π, Eventually.of_forall fun t => ?_⟩
+  rw [norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos, norm_one, mul_one]
+  apply div_le_div_of_nonneg_right _ Real.pi_pos.le
+  simpa using norm_sin_le_exp_abs_im (π * (a + b * (t : ℂ)))
+
+/-- Off the real axis the normalized sine on a horizontal line is also bounded away from zero. -/
+theorem isTheta_sin_pi_mul_add_mul_ofReal_div_pi {l : Filter ℝ} {a : ℂ} (ha : a.im ≠ 0) (b : ℝ) :
+    (fun t : ℝ => sin (π * (a + b * (t : ℂ))) / π) =Θ[l] fun _ => (1 : ℝ) := by
+  have hp := abs_pos.mpr (Real.sinh_ne_zero.mpr (mul_ne_zero Real.pi_pos.ne' ha))
+  refine ⟨isBigO_sin_pi_mul_add_mul_ofReal_div_pi a b,
+    isBigO_iff.mpr ⟨π / |Real.sinh (π * a.im)|, Eventually.of_forall fun t => ?_⟩⟩
+  rw [norm_one, norm_div, norm_real, Real.norm_eq_abs, abs_of_pos Real.pi_pos]
+  have hl : |Real.sinh (π * a.im)| ≤ ‖sin (π * (a + b * (t : ℂ)))‖ := by
+    simpa using abs_sinh_im_le_norm_sin (π * (a + b * (t : ℂ)))
+  field_simp
+  exact hl
 
 /-- On a vertical line with `Real.sin z.re ≠ 0`, the norm of cotangent is bounded independently
 of the imaginary part. -/

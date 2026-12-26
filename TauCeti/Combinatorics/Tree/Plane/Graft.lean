@@ -32,6 +32,8 @@ sets, which determines convergence in distribution towards a law carried by such
 
 * `TauCeti.PlaneTree.toLocallyFinite_graft`: grafting finite plane trees agrees with grafting the
   corresponding locally finite trees.
+* `TauCeti.PlaneTree.preimage_toLocallyFinite_graftSet`: the finite trees in
+  `t.toLocallyFinite.graftSet x` are the grafts of finite trees at `x`.
 * `TauCeti.LocallyFiniteTree.mem_graftSet_iff`: a tree lies in `T.graftSet x` exactly when it agrees
   with `T` at every address that does not extend `x`.
 * `TauCeti.LocallyFiniteTree.prune_mem_graftSet_iff`: the tree of a degree function `d` lies in
@@ -333,6 +335,30 @@ theorem toLocallyFinite_graft (t s : PlaneTree α) (x : List ℕ) :
     rw [val_toLocallyFinite, degreeAt_graft hx, val_graft_apply (isVertex_toLocallyFinite.2 hx),
       val_toLocallyFinite, val_toLocallyFinite]
   · rw [graft_eq_self_of_notMem hx, graft_of_not_isVertex (mt isVertex_toLocallyFinite.1 hx)]
+
+/-- The unlabelled finite plane trees in the set of locally finite grafts of `t` at `x` are the
+grafts of finite plane trees at `x`. When `x` is not a vertex, `t` is the only one. -/
+theorem preimage_toLocallyFinite_graftSet (t : PlaneTree Unit) (x : List ℕ) :
+    toLocallyFinite ⁻¹' t.toLocallyFinite.graftSet x = Set.range (t.graft x) := by
+  by_cases hx : x ∈ t.vertices
+  swap
+  · ext s
+    simp [graftSet_of_not_isVertex (mt isVertex_toLocallyFinite.1 hx), range_graft_of_notMem hx]
+  ext s
+  refine ⟨fun hs ↦ ?_, ?_⟩
+  · have hx' := isVertex_toLocallyFinite.2 hx
+    have hxs : x ∈ s.vertices :=
+      isVertex_toLocallyFinite.1 ((isVertex_iff_of_mem_graftSet hs).2 hx')
+    obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (mem_vertices_iff_isSome_fringe?.1 hxs)
+    obtain ⟨S, hS⟩ := mem_graftSet_iff_exists.1 hs
+    -- the grafted tree is the subtree of `s` at `x`
+    have hSr : S = r.toLocallyFinite := by
+      rw [← foldl_child_graft_self hx' S, hS, foldl_child_toLocallyFinite hr]
+    refine ⟨r, toLocallyFinite_injective ?_⟩
+    rw [toLocallyFinite_graft, ← hSr, hS]
+  · rintro ⟨r, rfl⟩
+    rw [Set.mem_preimage, toLocallyFinite_graft]
+    exact graft_mem_graftSet _ _ x
 
 end PlaneTree
 
