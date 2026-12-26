@@ -7,13 +7,13 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Valuation
-import Mathlib.RingTheory.Valuation.ExtendToLocalization
-import Mathlib.RingTheory.Valuation.Quotient
+import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeTilting
 import TauCeti.RingTheory.Perfectoid.Integral.ValuationRing
+import TauCeti.RingTheory.Valuation.Integral.Basic
+import TauCeti.RingTheory.Valuation.ResidueField
 import TauCeti.FieldTheory.Perfect
-import TauCeti.RingTheory.Perfect.Basic
 
 /-!
 # Lifting valuations from the tilt of an integral perfectoid ring
@@ -53,14 +53,6 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R] [IsIntegralPerfectoi
   [Fact ¬IsUnit (p : R)] {ξ : WittVector p (PreTilt R p)}
   {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
 
-private theorem valuation_algebraMap_le_iff {O : Type*} [CommRing O] [IsDomain O] [ValuationRing O]
-    {a b : O} : ValuationRing.valuation O (FractionRing O) (algebraMap O _ a) ≤
-      ValuationRing.valuation O (FractionRing O) (algebraMap O _ b) ↔ b ∣ a :=
-  Valuation.Integers.le_iff_dvd
-    { hom_inj := IsFractionRing.injective O (FractionRing O)
-      map_le_one := fun x ↦ (ValuationRing.mem_integer_iff O _ _).mpr ⟨x, rfl⟩
-      exists_of_le_one := fun {_} h ↦ (ValuationRing.mem_integer_iff O _ _).mp h }
-
 /-- The lifting theorem for a valuation that is divisibility in a complete perfect valuation
 ring over the tilt. -/
 private theorem exists_valuation_of_dvd_iff (hξ : RingHom.ker (fontaineTheta R p) = span {ξ})
@@ -89,18 +81,16 @@ private theorem exists_valuation_of_dvd_iff (hξ : RingHom.ker (fontaineTheta R 
   let v := (ValuationRing.valuation O (FractionRing O)).comap
     ((algebraMap O (FractionRing O)).comp (algebraMap R O))
   have hvle (a b : R) : v a ≤ v b ↔ algebraMap R O b ∣ algebraMap R O a :=
-    valuation_algebraMap_le_iff
+    (ValuationRing.integers O (FractionRing O)).le_iff_dvd
   have hv0 {a : R} (ha : v a ≠ 0) : algebraMap R O a ≠ 0 := fun h ↦ ha (by simp [v, h])
   have huntilt (x : PreTilt R p) :
       algebraMap R O x.untilt = (e (algebraMap _ S x)).untilt := by
     rw [he, PreTilt.untilt_natural]
   have hv (b : R) (hb : v b ≠ 0) : ∃ n : ℕ, ∀ c : R, v ((p : R) ^ n * c) < v b := by
     by_contra! h
-    refine hv0 hb (IsHausdorff.haus (I := span {(p : O)}) inferInstance _ fun n ↦ ?_)
+    refine hv0 hb (IsHausdorff.eq_zero_of_forall_pow_dvd (p : O) fun n ↦ ?_)
     obtain ⟨c, hc⟩ := h n
-    rw [SModEq.zero, smul_eq_mul, mul_top, span_singleton_pow, mem_span_singleton]
-    refine dvd_trans ⟨algebraMap R O c, ?_⟩ ((hvle _ _).mp hc)
-    simp
+    exact dvd_trans ⟨algebraMap R O c, by simp⟩ ((hvle _ _).mp hc)
   refine ⟨_, inferInstance, v, hv, fun a ↦ ?_, fun x y ↦ ?_, fun a ha ↦ ?_⟩
   · rw [← map_one v, hvle, map_one]
     exact one_dvd _
@@ -114,54 +104,24 @@ private theorem exists_valuation_of_dvd_iff (hξ : RingHom.ker (fontaineTheta R 
     rw [huntilt]
     exact hb.dvd.trans (PreTilt.untilt_dvd_untilt_iff.mpr (map_dvd e hsx))
 
-/-- The residue field of the support of a valuation on a perfect ring of characteristic `p`: a
-perfect field with a valuation inducing the given one, all of whose elements are fractions. -/
-private theorem exists_perfect_field {A : Type u} [CommRing A] [CharP A p] [PerfectRing A p]
-    (w : Valuation A Γ₀) :
-    ∃ (K : Type u) (_ : Field K) (_ : CharP K p) (_ : PerfectRing K p) (f : A →+* K)
-      (wK : Valuation K Γ₀), (∀ x, wK (f x) = w x) ∧
-        ∀ z, ∃ x y, w y ≠ 0 ∧ z * f y = f x := by
-  have hrad : w.supp.IsRadical := (inferInstance : w.supp.IsPrime).isRadical
-  have : CharP (A ⧸ w.supp) p :=
-    (CharP.charP_iff_prime_eq_zero Fact.out).mpr (by
-      rw [← map_natCast (Ideal.Quotient.mk w.supp), CharP.cast_eq_zero, map_zero])
-  have : PerfectRing (A ⧸ w.supp) p := hrad.perfectRing_quotient p
-  let K := FractionRing (A ⧸ w.supp)
-  have : CharP K p :=
-    charP_of_injective_ringHom (IsFractionRing.injective (A ⧸ w.supp) K) p
-  have : PerfectRing K p := IsFractionRing.perfectRing (A ⧸ w.supp) p
-  let q := w.onQuot le_rfl
-  have hq (x : A) : q (Ideal.Quotient.mk _ x) = w x := rfl
-  have hS : nonZeroDivisors (A ⧸ w.supp) ≤ q.supp.primeCompl := by
-    rintro x hx h
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    exact nonZeroDivisors.ne_zero hx (Ideal.Quotient.eq_zero_iff_mem.mpr h)
-  refine ⟨K, inferInstance, ‹_›, ‹_›, (algebraMap (A ⧸ w.supp) K).comp (Ideal.Quotient.mk w.supp),
-    q.extendToLocalization hS K, fun x ↦ ?_, fun z ↦ ?_⟩
-  · rw [RingHom.comp_apply, Valuation.extendToLocalization_apply_map_apply, hq]
-  · obtain ⟨⟨x, y, hy⟩, h⟩ := IsLocalization.surj (nonZeroDivisors (A ⧸ w.supp)) z
-    obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
-    exact ⟨x, y, hS hy, h⟩
+/-- The residue field of the support of a valuation on a perfect ring of characteristic `p` is
+perfect. -/
+private theorem perfectRing_residueField_supp {A : Type*} [CommRing A] [CharP A p] [PerfectRing A p]
+    (w : Valuation A Γ₀) : PerfectRing w.supp.ResidueField p := by
+  have : CharP (A ⧸ w.supp) p := charP_of_ringHom_of_prime (Ideal.Quotient.mk w.supp) p
+  have : PerfectRing (A ⧸ w.supp) p :=
+    (inferInstance : w.supp.IsPrime).isRadical.perfectRing_quotient p
+  exact IsFractionRing.perfectRing (A ⧸ w.supp) p
 
-private theorem perfectRing_valuationSubring {K : Type*} [Field K] [CharP K p] [PerfectRing K p]
-    (v : Valuation K Γ₀) : PerfectRing v.valuationSubring p := by
-  have : CharP v.valuationSubring p :=
-    v.valuationSubring.subtype.charP Subtype.val_injective p
-  refine PerfectRing.ofSurjective _ p fun x ↦ ?_
-  obtain ⟨y, hy⟩ := surjective_frobenius K p x
-  have hle : v y ^ p ≤ 1 := by
-    rw [← map_pow, ← frobenius_def, hy]
-    exact (v.mem_valuationSubring_iff _).mp x.property
-  exact ⟨⟨y, (v.mem_valuationSubring_iff _).mpr
-    ((pow_le_one_iff (Fact.out : p.Prime).ne_zero).mp hle)⟩, Subtype.ext hy⟩
-
-private theorem valuationSubring_dvd_iff {K : Type*} [Field K] (v : Valuation K Γ₀)
-    {x y : v.valuationSubring} : x ∣ y ↔ v y ≤ v x :=
-  (Valuation.Integers.le_iff_dvd (O := v.valuationSubring)
-    { hom_inj := Subtype.val_injective
-      map_le_one := fun x ↦ (v.mem_valuationSubring_iff _).mp x.property
-      exists_of_le_one := fun {z} h ↦ ⟨⟨z, (v.mem_valuationSubring_iff _).mpr h⟩, rfl⟩ }).symm
+/-- Every element of the residue field of the support of a valuation `w` is a fraction `f x / f y`
+with `w y ≠ 0`. -/
+private theorem exists_mul_algebraMap_residueField_supp {A : Type*} [CommRing A]
+    (w : Valuation A Γ₀) (z : w.supp.ResidueField) :
+    ∃ x y, w y ≠ 0 ∧ z * algebraMap A _ y = algebraMap A _ x := by
+  obtain ⟨⟨x, y, hy⟩, h⟩ := IsLocalization.surj (nonZeroDivisors (A ⧸ w.supp)) z
+  obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective x
+  obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
+  exact ⟨x, y, w.onQuot_ne_zero rfl (nonZeroDivisors.ne_zero hy), h⟩
 
 /-- **Valuations lift from the tilt.** Let `R` be an integral perfectoid ring, `ξ` a generator of
 the kernel of `θ : W(R♭) → R`, and `w ≤ 1` a valuation on `R♭` such that the powers of `ξ₀` tend to
@@ -174,20 +134,23 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
       (hv : ∀ b : R, v b ≠ 0 → ∃ n : ℕ, ∀ c : R, v ((p : R) ^ n * c) < v b),
       (∀ a, v a ≤ 1) ∧ (v.preTilt hv).IsEquiv w ∧
         ∀ a, v a ≠ 0 → ∃ x : PreTilt R p, w x ≠ 0 ∧ v x.untilt ≤ v a := by
-  obtain ⟨K, _, _, _, f, wK, hf, hfrac⟩ := exists_perfect_field (p := p) w
+  let f := algebraMap (PreTilt R p) w.supp.ResidueField
+  let wK := w.residueFieldValuation rfl
+  have hf (x : PreTilt R p) : wK (f x) = w x := w.residueFieldValuation_algebraMap rfl x
+  have : CharP w.supp.ResidueField p := charP_of_ringHom_of_prime f p
+  have : PerfectRing w.supp.ResidueField p := perfectRing_residueField_supp w
   let V := wK.valuationSubring
-  have : PerfectRing V p := perfectRing_valuationSubring wK
   have : CharP V p := V.subtype.charP Subtype.val_injective p
+  have : PerfectRing V p := inferInstanceAs (PerfectRing wK.integer p)
   let g : PreTilt R p →+* V :=
     f.codRestrict V fun x ↦ (wK.mem_valuationSubring_iff _).mpr ((hf x).trans_le (hw x))
   have hg (x y : PreTilt R p) : g x ∣ g y ↔ w y ≤ w x := by
-    rw [valuationSubring_dvd_iff, ← hf, ← hf]
-    rfl
+    rw [← hf, ← hf]
+    exact (Valuation.valuationSubring.integers wK).dvd_iff_le
   -- every nonzero element of `V` divides an element of `R♭` with nonzero value
   have hV (z : V) (hz : z ≠ 0) : ∃ x, w x ≠ 0 ∧ z ∣ g x := by
-    obtain ⟨x, y, hy, hxy⟩ := hfrac z
-    have hzx : z * g y = g x := Subtype.ext hxy
-    refine ⟨x, fun hx ↦ hz ?_, ⟨g y, hzx.symm⟩⟩
+    obtain ⟨x, y, hy, hxy⟩ := exists_mul_algebraMap_residueField_supp w z
+    refine ⟨x, fun hx ↦ hz ?_, ⟨g y, Subtype.ext hxy.symm⟩⟩
     have h0 : wK z * w y = 0 := by rw [← hf y, ← map_mul, hxy, hf, hx]
     exact Subtype.ext (wK.zero_iff.mp ((mul_eq_zero.mp h0).resolve_right hy))
   let t := g (ξ.coeff 0)
@@ -200,10 +163,9 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
     rw [← map_pow, hg, map_pow]
     exact hn.le
   let S := AdicCompletion (span {t}) V
-  have hinj : Function.Injective (algebraMap V S) := (injective_iff_map_eq_zero _).mpr fun b hb ↦ by
-    by_contra h
-    obtain ⟨n, -, hn⟩ := ht b h
-    exact hn (AdicCompletion.algebraMap_pow_dvd_algebraMap_iff.mp (hb ▸ dvd_zero _))
+  have hinj : Function.Injective (algebraMap V S) := (injective_iff_map_eq_zero _).mpr fun b hb ↦
+    of_not_not fun h ↦ (ht b h).elim fun _ hn ↦
+      hn.2 (AdicCompletion.algebraMap_pow_dvd_algebraMap_iff.mp (hb ▸ dvd_zero _))
   have hS {a b : V} : algebraMap V S a ∣ algebraMap V S b ↔ a ∣ b := by
     rcases eq_or_ne a 0 with rfl | ha
     · rw [map_zero, zero_dvd_iff, zero_dvd_iff, map_eq_zero_iff _ hinj]
@@ -211,11 +173,10 @@ theorem exists_valuation_preTilt_isEquiv (hξ : RingHom.ker (fontaineTheta R p) 
   have : Nontrivial S := hinj.nontrivial
   have : PerfectRing S p := AdicCompletion.perfectRing_span_singleton p
   have : IsReduced S := AdicCompletion.isReduced_span_singleton p
-  have : NoZeroDivisors S := ⟨fun {x y} hxy ↦ by
-    obtain ⟨c, hc | hc⟩ := PreValuationRing.cond x y
-    · exact .inr (IsReduced.eq_zero y ⟨2, by linear_combination c * hxy - y * hc⟩)
-    · exact .inl (IsReduced.eq_zero x ⟨2, by linear_combination c * hxy - x * hc⟩)⟩
-  have : IsDomain S := NoZeroDivisors.to_isDomain S
+  have : (⊥ : Ideal S).IsPrime := by
+    rw [← (RingHom.injective_iff_ker_eq_bot (RingHom.id S)).mp Function.injective_id]
+    exact RingHom.ker_isPrime_of_dvd_total _ (PreValuationRing.iff_dvd_total.mp inferInstance).total
+  have : IsDomain S := .of_bot_isPrime S
   let _ : Algebra (PreTilt R p) S := ((algebraMap V S).comp g).toAlgebra
   have : IsAdicComplete (span {algebraMap (PreTilt R p) S (ξ.coeff 0)}) S :=
     AdicCompletion.isAdicComplete_span_algebraMap t
