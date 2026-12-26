@@ -837,6 +837,42 @@ noncomputable def homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustiv
         exact h₃ i (by lia)) ≪≫
     eqToIso (by dsimp only; rw [show 1 - 2 * p - q + (p - 1) = -(p + q) by lia])
 
+/-- The stable page comparison for an exhaustive increasing filtration is natural in
+filtration-preserving maps, with the graded map in filtration degree `p - 1` and total degree
+`-(p + q)`. -/
+@[reassoc]
+theorem homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality
+    {L : CochainComplex (ModuleCat.{v} R) ℤ} {F : ℤ → Subobject K} {hF : Monotone F}
+    {G : ℤ → Subobject L} {hG : Monotone G} (f : K ⟶ L)
+    (hf : ∀ p, (G p).Factors ((F p).arrow ≫ f)) (r : ℤ) (hr : 1 ≤ r) (p q : ℤ)
+    (hexF : ∀ x : K.X (-(p + q) - 1),
+      ∃ j, x ∈ LinearMap.range ((F j).arrow.f (-(p + q) - 1)).hom)
+    (h₀F : IsZero ((F (p - r) : CochainComplex (ModuleCat R) ℤ).homology (-(p + q) + 1)))
+    (h₃F : ∀ j, p + r - 1 ≤ j →
+      IsZero ((cokernel (Subobject.ofLE (F j) (F (j + 1)) (hF (by lia)))).homology
+        (-(p + q) - 1)))
+    (hexG : ∀ x : L.X (-(p + q) - 1),
+      ∃ j, x ∈ LinearMap.range ((G j).arrow.f (-(p + q) - 1)).hom)
+    (h₀G : IsZero ((G (p - r) : CochainComplex (ModuleCat R) ℤ).homology (-(p + q) + 1)))
+    (h₃G : ∀ j, p + r - 1 ≤ j →
+      IsZero ((cokernel (Subobject.ofLE (G j) (G (j + 1)) (hG (by lia)))).homology
+        (-(p + q) - 1))) :
+    ((homologicalFiltrationSpectralSequenceMap hF hG f hf).hom r hr).f (p, q) ≫
+        (homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustive G hG r hr p q hexG h₀G
+          h₃G).hom =
+      (homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustive F hF r hr p q hexF h₀F
+          h₃F).hom ≫
+        Abelian.SpectralObject.abutmentGradedMap
+          (spectralObjectMap (filtrationFunctorMap hF hG f hf)) (p - 1) (-(p + q)) := by
+  simp only [homologicalFiltrationSpectralSequencePageXIsoGradedOfExhaustive, Iso.trans_hom,
+    eqToIso.hom, Category.assoc]
+  rw [homologicalFiltrationSpectralSequencePageXIso_hom_naturality_assoc,
+    ← eqToHom_naturality (Abelian.SpectralObject.abutmentGradedMap _ (p - 1))
+      (show 1 - 2 * p - q + (p - 1) = -(p + q) by lia)]
+  exact congrArg (_ ≫ ·) <|
+    filtrationSpectralSequencePageXIsoGradedOfExhaustive_hom_naturality_assoc _ _ _ _
+      (filtrationFunctorMap hF hG f hf) (r + 1) _ _ _ _ _ _ _ _ _
+
 end ModuleCat
 
 end CochainComplex

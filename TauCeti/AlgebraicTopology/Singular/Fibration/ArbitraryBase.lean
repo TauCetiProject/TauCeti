@@ -67,8 +67,10 @@ fibrations it is described at both ends:
   (`TauCeti.TopCat.arbitraryBaseSerreSpectralSequenceFirstPageXIsoSigma_hom_naturality`).
 
 The strong convergence isomorphisms are natural in `f`: on every late enough page, the morphism of
-spectral sequences is the map induced on the graded pieces of the filtrations of the abutments. This
-is proved in `TauCeti.AlgebraicTopology.Singular.Fibration.Naturality.Convergence`.
+spectral sequences is the map induced on the graded pieces of the filtrations of the abutments.
+The results below
+also identify the induced maps on filtration pieces with the restrictions of the maps on
+the abutments.
 
 If `f` induces isomorphisms on the homology of every fibre, the morphism is an isomorphism of
 spectral sequences (`TauCeti.TopCat.isIso_arbitraryBaseSerreSpectralSequenceMapOver`). So is the
@@ -492,6 +494,46 @@ theorem _root_.TauCeti.FiberHomotopyEquiv.isIso_arbitraryBaseSerreSpectralSequen
   simpa only [Φ.ofHom_pullbackTopCat_toFun] using
     FiberHomotopyEquiv.isIso_serreSpectralSequenceMapOver (C := univ) R
       (Φ.pullbackTopCat (sigmaCWApproximationMap B))
+
+open Abelian.SpectralObject
+
+variable (hp : serreFibrations p) (hp' : serreFibrations p')
+
+/-- **Over an arbitrary base, the maps of the pieces of the filtrations are the restrictions of
+`Hₙ(f)`.** Let `f` be a map over `B` between Serre fibrations `p` and `p'`. Under the
+identifications `TauCeti.TopCat.arbitraryBaseSerreAbutmentIso` of the abutments in degree `-n` with
+`Hₙ(E; R)` and `Hₙ(E'; R)`, the map `F_b Hₙ(E; R) ⟶ F_b Hₙ(E'; R)` induced by the morphism of
+spectral objects of `f`, followed by the inclusion into `Hₙ(E'; R)`, is the inclusion into
+`Hₙ(E; R)` followed by `Hₙ(f)`. -/
+@[reassoc]
+theorem arbitraryBaseSerreSpectralObjectMapOver_comp_abutmentFiltrationι (hf : f ≫ p' = p) (b : ℤ)
+    (n : ℕ) :
+    opcyclesMapOfHom (arbitraryBaseSerreSpectralObjectMapOver R hf)
+        (homOfLE (bot_le : (⊥ : EInt) ≤ b)) (homOfLE (le_top : (b : EInt) ≤ ⊤)) (-n) ≫
+        (p'.arbitraryBaseSerreSpectralObject R).abutmentFiltrationι b (-n) ≫
+          (arbitraryBaseSerreAbutmentIso hp' R n).hom =
+      (p.arbitraryBaseSerreSpectralObject R).abutmentFiltrationι b (-n) ≫
+        (arbitraryBaseSerreAbutmentIso hp R n).hom ≫
+          ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) n).obj
+            (ModuleCat.of R R)).map f := by
+  rw [abutmentFiltrationι_naturality_assoc, arbitraryBaseSerreAbutmentIso_hom_naturality R hp hp']
+
+/-- **Strong convergence of the Serre spectral sequence over an arbitrary base is natural.** Let `f`
+be a map over `B` between Serre fibrations `p` and `p'`, with no hypothesis on `B`. On every page
+`r ≥ 2` with `b + 3 ≤ r` and `2 - a - 2b ≤ r`, the isomorphisms
+`TauCeti.TopCat.arbitraryBaseSerreSpectralSequencePageXIsoGraded` carry the morphism of Serre
+spectral sequences over an arbitrary base induced by `f` on the objects at `pq = (a, b)` to the map
+induced by `f` on the graded pieces `F_{b+1} H / F_b H` of the homology of `E` and `E'`. -/
+@[reassoc]
+theorem arbitraryBaseSerreSpectralSequencePageXIsoGraded_hom_naturality (hf : f ≫ p' = p) (r : ℤ)
+    (hr : 2 ≤ r) (pq : ℤ × ℤ) (hra : pq.2 + 3 ≤ r) (hrb : 2 - pq.1 - 2 * pq.2 ≤ r) :
+    ((arbitraryBaseSerreSpectralSequenceMapOver R hf).hom r hr).f pq ≫
+        (arbitraryBaseSerreSpectralSequencePageXIsoGraded hp' R r hr pq hra hrb).hom =
+      (arbitraryBaseSerreSpectralSequencePageXIsoGraded hp R r hr pq hra hrb).hom ≫
+        abutmentGradedMap (arbitraryBaseSerreSpectralObjectMapOver R hf) pq.2 (pq.1 + pq.2) := by
+  rw [arbitraryBaseSerreSpectralSequencePageXIsoGraded_eq,
+    arbitraryBaseSerreSpectralSequencePageXIsoGraded_eq]
+  exact serreSpectralSequencePageXIsoGraded_hom_naturality_over ..
 
 end MapOver
 
