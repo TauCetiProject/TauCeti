@@ -235,9 +235,9 @@ theorem fderiv_apply_single_eq_of_comp_swap {f : (ι → E) → F} {i j : ι}
 
 /-- The product of the partial derivatives of a function locally invariant under a permutation `σ`
 of coordinates near `μ` is the same at `μ ∘ σ` as at `μ`. -/
-theorem prod_fderiv_comp_perm_apply_single [Fintype ι] {R : Type*} [NormedCommRing R]
-    [NormedAlgebra 𝕜 R] {f : (ι → E) → R} {σ : Equiv.Perm ι} {μ : ι → E}
-    (hf : (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (c : E) :
+theorem prod_fderiv_comp_perm_apply_single [Fintype ι] {R : Type*} [CommRing R] [Algebra 𝕜 R]
+    [TopologicalSpace R] [ContinuousAdd R] [ContinuousSMul 𝕜 R] [T2Space R] {f : (ι → E) → R}
+    {σ : Equiv.Perm ι} {μ : ι → E} (hf : (fun ν ↦ f (ν ∘ σ)) =ᶠ[𝓝 μ] f) (c : E) :
     ∏ j, fderiv 𝕜 f (μ ∘ σ) (Pi.single j c) = ∏ j, fderiv 𝕜 f μ (Pi.single j c) := by
   simp_rw [fderiv_comp_perm_apply_single hf]
   exact Equiv.prod_comp σ fun j ↦ fderiv 𝕜 f μ (Pi.single j c)
