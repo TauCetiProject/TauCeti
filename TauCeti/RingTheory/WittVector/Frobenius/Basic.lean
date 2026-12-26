@@ -45,6 +45,7 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.coeff_frobenius_congr` gives the coordinate dependence needed for truncation.
 * `WittVector.map_frobenius` : `φ` is natural, `W(f) (φ x) = φ (W(f) x)` for every ring
   homomorphism `f`.
+* `WittVector.map_comp_frobenius_pow` : `W(f) ∘ φⁿ = φⁿ ∘ W(f)` as ring homomorphisms.
 * `WittVector.map_iterate_verschiebung` : `W(f) (Vⁿ x) = Vⁿ (W(f) x)` for every ring
   homomorphism `f`.
 * `WittVector.semiconj_map_frobeniusEquiv`, `WittVector.semiconj_map_frobeniusEquiv_symm`,
@@ -120,6 +121,14 @@ theorem map_frobenius (f : R →+* S) (x : WittVector p R) :
   simp only [map_coeff, coeff_frobenius, MvPolynomial.aeval_def, MvPolynomial.eval₂_comp_left]
   congr 1
   exact RingHom.ext_int _ _
+
+/-- `W(f)` commutes with every power of the Witt-vector Frobenius: `W(f) ∘ φⁿ = φⁿ ∘ W(f)`. -/
+theorem map_comp_frobenius_pow (f : R →+* S) (n : ℕ) :
+    (map f).comp ((frobenius : WittVector p R →+* WittVector p R) ^ n) =
+      ((frobenius : WittVector p S →+* WittVector p S) ^ n).comp (map f) := by
+  ext1 x
+  simpa only [RingHom.comp_apply, RingHom.coe_pow] using
+    Function.Semiconj.iterate_right (map_frobenius f) n x
 
 /-- `W(f)` commutes with every iterate of the Verschiebung: `W(f) (Vⁿ x) = Vⁿ (W(f) x)`. -/
 @[simp]

@@ -75,7 +75,8 @@ in `TauCeti/CategoryTheory/GrothendieckGroup/Relative/Conflation.lean`.
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural
   isomorphism `T ⋙ G ≅ F ⋙ T'`. The isomorphisms `TauCeti.RelativeK0.tripleMapId`,
   `TauCeti.RelativeK0.tripleMapComp` and `TauCeti.RelativeK0.tripleMapCongr` give the functoriality
-  of `tripleMap` in the square.
+  of `tripleMap` in the square, and `TauCeti.RelativeK0.tripleMapTripleBiprodIso` its compatibility
+  with direct sums of triples.
 * `TauCeti.RelativeK0.toSplitK0EquivOfIsZero`: when every object of `D` is zero, the difference
   map is an isomorphism `K₀(T) ≃+ K₀(C)`, with inverse `[P] ↦ [(P, 0, 0)]`.
 
@@ -1144,7 +1145,7 @@ variable [F.PreservesZeroMorphisms] [PreservesBiproductsOfShape WalkingPair F]
 
 /-- The functor of triples carries direct sums of triples to direct sums, through the
 identifications `F (X ⊞ Y) ≅ F X ⊞ F Y`. -/
-private noncomputable def tripleMapTripleBiprodIso (x y : T ⊡ T) :
+noncomputable def tripleMapTripleBiprodIso (x y : T ⊡ T) :
     (tripleMap F G e).obj (tripleBiprod T x y) ≅
       tripleBiprod T' ((tripleMap F G e).obj x) ((tripleMap F G e).obj y) :=
   letI := preservesBinaryBiproducts_of_preservesBiproducts F
@@ -1163,6 +1164,26 @@ private noncomputable def tripleMapTripleBiprodIso (x y : T ⊡ T) :
       <;> simp only [Functor.comp_map, ← G.map_comp_assoc, Category.assoc,
         Functor.mapBiprod_inv_map_fst, Functor.mapBiprod_inv_map_snd, biprod.map_fst,
         biprod.map_snd, biprod.lift_fst_assoc, biprod.lift_snd_assoc])
+
+@[simp]
+lemma tripleMapTripleBiprodIso_hom_fst (x y : T ⊡ T) :
+    (tripleMapTripleBiprodIso F G e x y).hom.fst =
+      biprod.lift (F.map biprod.fst) (F.map biprod.snd) := (rfl)
+
+@[simp]
+lemma tripleMapTripleBiprodIso_hom_snd (x y : T ⊡ T) :
+    (tripleMapTripleBiprodIso F G e x y).hom.snd =
+      biprod.lift (F.map biprod.fst) (F.map biprod.snd) := (rfl)
+
+@[simp]
+lemma tripleMapTripleBiprodIso_inv_fst (x y : T ⊡ T) :
+    (tripleMapTripleBiprodIso F G e x y).inv.fst =
+      biprod.desc (F.map biprod.inl) (F.map biprod.inr) := (rfl)
+
+@[simp]
+lemma tripleMapTripleBiprodIso_inv_snd (x y : T ⊡ T) :
+    (tripleMapTripleBiprodIso F G e x y).inv.snd =
+      biprod.desc (F.map biprod.inl) (F.map biprod.inr) := (rfl)
 
 variable [EssentiallySmall.{w} C] [LocallySmall.{w} D] [EssentiallySmall.{w'} C']
   [LocallySmall.{w'} D']

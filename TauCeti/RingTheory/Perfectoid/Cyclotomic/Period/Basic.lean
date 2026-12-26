@@ -305,6 +305,12 @@ theorem untilt_frobeniusEquiv_symm_ne_one_of_ker {ε : PreTilt A p} (hp : (p : A
     PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1 :=
   untilt_frobeniusEquiv_symm_ne_one hp (fontaineTheta_xi_eq_zero_of_ker hker)
 
+/-- If Fontaine's map `θ : W(A♭) → A` kills `ξ = xi p ε`, then `ε♯ = 1`. -/
+theorem untilt_eq_one_of_fontaineTheta_xi_eq_zero {ε : PreTilt A p}
+    (hξ : fontaineTheta A p (xi p ε) = 0) :
+    ε.untilt = 1 :=
+  untilt_eq_one_of_geom_sum_eq_zero ((fontaineTheta_xi ε).symm.trans hξ)
+
 /-- If the sharp of `ε ^ (1 / p)` is a primitive `p`-th root of unity, then `ε♯ = 1`. -/
 theorem untilt_eq_one_of_isPrimitiveRoot (ε : PreTilt A p)
     (hε : IsPrimitiveRoot

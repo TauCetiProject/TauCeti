@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Orthogonal.TypeB.DiagonalCartan
-import TauCeti.Algebra.Lie.GeneralLinear.RootSpace
+import TauCeti.Algebra.Lie.GeneralLinear.Root.Space
 
 /-!
 # Root-space coordinates for the split odd orthogonal Lie algebra
@@ -25,7 +25,7 @@ requires characteristic zero or invertibility of two.
 
 The diagonal-operator argument follows the existing type-D construction in
 `TauCeti.Algebra.Lie.Orthogonal.TypeD.Root.Space`, reusing the ambient diagonal action from
-`TauCeti.Algebra.Lie.GeneralLinear.RootSpace`.
+`TauCeti.Algebra.Lie.GeneralLinear.Root.Space`.
 
 ## References
 
