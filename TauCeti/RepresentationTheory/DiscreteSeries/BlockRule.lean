@@ -56,6 +56,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   is above `card ι₂ - card ι₁`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add`: the second weight of a matching is at most
+  `l c / 2 + card ι₁ / 2` when the sign of `c` agrees with every sign on the second space.
 
 ## References
 
@@ -84,6 +86,12 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
   are also adapted from the closed Tau Ceti pull request
   [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science.
+* `TauCeti.DiscreteSeries.IsMatching.le_div_two_add` is adapted from
+  `New.Exchange.le_div_two_add_of_paramsCorrespond` in
+  `src/New/Determinant/AuxiliaryForms/LastPath.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from grh-lean (Copyright 2026 Anthropic, PBC). Here it is stated for a single
+  matching with any gap, and the ranks are not compared.
 -/
 
 public section
@@ -408,6 +416,19 @@ theorem IsMatching.exists_right_of_le (h : IsMatching gap s t γ γ' l l') (hle 
     (c : ι₁) : ∃ r : ι₂, IsMatchedPair s t γ γ' l l' c r :=
   (h.left_matched_or_central c).resolve_right ((by omega : (card ι₁ : ℤ) - card ι₂ ≤ 0).trans
     (abs_nonneg _)).not_gt
+
+/-- If `l`, `l'` match for the weights `γ`, `γ'` and the sign of the entry `c` of `l` agrees with
+every sign on the second space, then the second weight satisfies
+`γ' ≤ l c / 2 + card ι₁ / 2` (in integer division). The bound involves neither `l'` nor the rank
+`card ι₂`. -/
+theorem IsMatching.le_div_two_add (h : IsMatching gap s t γ γ' l l') (c : ι₁)
+    (hst : ∀ r, t r = s c) : γ' ≤ l c / 2 + card ι₁ / 2 := by
+  rcases h.left_matched_or_central c with ⟨r, hr⟩ | hc
+  · obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hr
+    rw [hst r, Int.units_mul_self, Units.val_one, one_mul, heq, shiftedEntry_def, abs_lt] at hlt
+    omega
+  · rw [shiftedEntry_def, abs_lt] at hc
+    omega
 
 private theorem isBlockRule_iff_isMatching_of_le (hle : card ι₁ ≤ card ι₂) :
     IsBlockRule gap s t γ γ' l l' ↔ IsMatching gap s t γ γ' l l' := by

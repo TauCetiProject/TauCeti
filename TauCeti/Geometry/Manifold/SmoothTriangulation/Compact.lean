@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Step
+public import TauCeti.Topology.Triangulable.Vertices
 import TauCeti.Analysis.Convex.SimplicialComplex.Neighborhood
 import TauCeti.Geometry.Manifold.ExtChartAt
 
@@ -27,6 +28,14 @@ them gives an injective star immersion of a complex on finitely many points of `
 star immersion is onto, so it is a homeomorphism from the compact realization, and a smooth
 triangulation of `M` (`TauCeti.exists_isSmoothTriangulation`).
 
+Passing to a fine edgewise subdivision, the triangulation can be chosen subordinate to any open
+cover of `M` (`TauCeti.exists_isSmoothTriangulation_forall_range_subset`). Forgetting smoothness,
+a compact Hausdorff `C¹` manifold without boundary is triangulable
+(`TauCeti.isTriangulable_of_isManifold`), so it has finite CW type by
+`TauCeti.IsTriangulable.finiteCWType`: it is homotopy equivalent to a finite CW complex, so its
+Euler characteristic is defined. For `C^∞` manifolds this conclusion is
+`TauCeti.FiniteCWType.of_isManifold`.
+
 ## Main results
 
 * `TauCeti.exists_isStarMImmersion_subset_interior_range`: on a Hausdorff manifold without
@@ -35,6 +44,10 @@ triangulation of `M` (`TauCeti.exists_isSmoothTriangulation`).
 * `TauCeti.exists_isSmoothTriangulation`: **Cairns–Whitehead for compact manifolds without
   boundary.** A compact Hausdorff `Cⁿ` manifold without boundary, `1 ≤ n`, has a `C^(min n ∞)`
   triangulation by a complex on finitely many points of `M`.
+* `TauCeti.exists_isSmoothTriangulation_forall_range_subset`: such a triangulation may be chosen
+  with every closed simplex mapped into a member of a prescribed open cover.
+* `TauCeti.isTriangulable_of_isManifold`: a compact Hausdorff `C¹` manifold without boundary is
+  triangulable.
 
 ## References
 
@@ -47,14 +60,16 @@ triangulation of `M` (`TauCeti.exists_isSmoothTriangulation`).
 
 public section
 
-open Set Function AbstractSimplicialComplex Topology
+open Set Function AbstractSimplicialComplex Topology TauCeti.SetLike
 open scoped Manifold ContDiff
 
 namespace TauCeti
 
+universe u v
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
+  {M : Type u} [TopologicalSpace M] [ChartedSpace H M] {n : WithTop ℕ∞}
 
 /-- **Chart simplices.** On a manifold without boundary modelled on a finite-dimensional real
 normed space, some closed ball of positive radius about the chart image of every point `x` lies
@@ -132,5 +147,30 @@ theorem exists_isSmoothTriangulation [I.Boundaryless] [CompactSpace M] [T2Space 
     (range_eq_univ.mp (eq_univ_of_univ_subset (hHM.trans interior_subset)))
   have hf : ⇑f = H := funext (Topology.IsEmbedding.toHomeomorphOfSurjective_apply _ _)
   exact ⟨V, K, f, hV, isSmoothTriangulation_iff.mpr fun σ => hf ▸ hH.isSimplexImmersion σ⟩
+
+/-- **Smooth triangulations subordinate to an open cover.** Every compact Hausdorff `Cⁿ` manifold
+`M` without boundary, `1 ≤ n`, has a `C^(min n ∞)` triangulation by a complex with finitely many
+vertices in which every closed simplex is mapped into a member of a prescribed open cover of `M`.
+-/
+theorem exists_isSmoothTriangulation_forall_range_subset [I.Boundaryless] [CompactSpace M]
+    [T2Space M] [IsManifold I n M] (hn : 1 ≤ n) {α : Sort*} {U : α → Set M}
+    (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = univ) :
+    ∃ (ι : Type u) (K : AbstractSimplicialComplex ι) (f : Realization K ≃ₜ M),
+      Finite ι ∧ IsSmoothTriangulation I (min n ∞) f ∧
+        ∀ σ : Face K, ∃ i, range (f ∘ faceInclusion K σ) ⊆ U i := by
+  obtain ⟨V, K, f, hV, hf⟩ := exists_isSmoothTriangulation (I := I) (M := M) hn
+  -- Edgewise subdivisions are defined for linearly ordered vertex types; any order will do.
+  let : LinearOrder V := LinearOrder.lift' _ (Finite.equivFin V).injective
+  obtain ⟨k, hk, hfk, hsub⟩ := hf.exists_edgewiseSubdivision_forall_range_subset hU hcov
+  exact ⟨_, K.edgewiseSubdivision k, _, inferInstance, hfk, hsub⟩
+
+variable (I) in
+/-- **Compact smooth manifolds are triangulable.** A compact Hausdorff `C¹` manifold without
+boundary is homeomorphic to the realization of a simplicial complex, whose vertex type may be
+taken in any universe. -/
+theorem isTriangulable_of_isManifold [I.Boundaryless] [CompactSpace M] [T2Space M]
+    [IsManifold I 1 M] : IsTriangulable.{v} M := by
+  obtain ⟨V, K, f, -, -⟩ := exists_isSmoothTriangulation (I := I) (M := M) (n := 1) le_rfl
+  exact IsTriangulable.lift_of_compactSpace ((isTriangulable_iff.{u} M).mpr ⟨V, K, ⟨f⟩⟩)
 
 end TauCeti

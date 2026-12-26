@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Singular.Kunneth.Pair
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.Cap
 import TauCeti.Algebra.Module.Equiv.SpanSingleton
-import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross
+import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cross.Basic
 import TauCeti.AlgebraicTopology.Singular.LocalHomology.OpenEmbedding
 
 /-!

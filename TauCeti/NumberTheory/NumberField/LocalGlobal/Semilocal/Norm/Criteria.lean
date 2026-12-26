@@ -11,8 +11,8 @@ import TauCeti.Analysis.Normed.Field.Powers
 /-!
 # Local norms at a finite place from limits of global norms
 
-For a finite extension `L` of a number field `K` and a finite place `v` of `K`, this file shows
-that `x ∈ Kˣ` is a local norm at `v`, that is a norm from the local étale algebra `K_v ⊗[K] L`,
+For a nonzero finite algebra `L` over a number field `K` and a finite place `v`, this file shows
+that `x ∈ Kˣ` is a local norm at `v`, that is a norm from the algebra `K_v ⊗[K] L`,
 as soon as its image in `K_v` is a limit of global norms `N_{L/K}(y)`, `y ∈ L`.
 
 The `[L : K]`-th powers of `K_vˣ` are local norms (the norm of a scalar) and are open in `K_vˣ`
@@ -27,7 +27,7 @@ The corresponding statements at the infinite places are
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.isOpen_range_finiteLocalNormMap`: the local norms at a
+* `IsDedekindDomain.HeightOneSpectrum.isOpen_normGroup_adicCompletion`: the local norms at a
   finite place form an open subgroup of `K_vˣ`.
 * `IsDedekindDomain.HeightOneSpectrum.isFiniteLocalNorm_of_mem_closure`: if the image of
   `x ∈ Kˣ` in `K_v` lies in the closure of the image of `N_{L/K}(L)`, then `x` is a local norm
@@ -46,21 +46,23 @@ open scoped TensorProduct
 
 namespace IsDedekindDomain.HeightOneSpectrum
 
-variable {K L : Type*} [Field K] [NumberField K] [Field L] [Algebra K L] [FiniteDimensional K L]
+variable {K L : Type*} [Field K] [NumberField K] [Ring L] [Nontrivial L] [Algebra K L]
+  [FiniteDimensional K L]
 
-/-- **The local norms at a finite place form an open subgroup.** For a finite extension `L/K`
+/-- **The local norms at a finite place form an open subgroup.** For a nonzero finite algebra `L/K`
 and a finite place `v` of the number field `K`, the norms from `K_v ⊗[K] L` contain the
 `[L : K]`-th powers, which are open in `K_vˣ`. -/
-theorem isOpen_range_finiteLocalNormMap (v : HeightOneSpectrum (𝓞 K)) :
-    IsOpen ((finiteLocalNormMap K L v).range : Set (v.adicCompletion K)ˣ) := by
+theorem isOpen_normGroup_adicCompletion (v : HeightOneSpectrum (𝓞 K)) :
+    IsOpen (TauCeti.normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) :
+      Set (v.adicCompletion K)ˣ) := by
   have : CharZero (v.adicCompletion K) :=
     charZero_of_injective_algebraMap (algebraMap K (v.adicCompletion K)).injective
   exact Subgroup.isOpen_mono
-    (TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange K L (v.adicCompletion K))
+    (TauCeti.range_powMonoidHom_le_normGroup_baseChange K L (v.adicCompletion K))
     (TauCeti.isOpen_range_powMonoidHom_units (Nat.cast_ne_zero.2 Module.finrank_pos.ne'))
 
-/-- **Elements of the closure of the norms are local norms.** For a finite extension `L` of a
-number field `K` and a finite place `v` of `K`, if the image of `x ∈ Kˣ` in `K_v` lies in the
+/-- **Elements of the closure of the norms are local norms.** For a nonzero finite algebra `L` over
+a number field `K` and a finite place `v` of `K`, if the image of `x ∈ Kˣ` in `K_v` lies in the
 closure of the image of `N_{L/K}(L)`, then `x` is a norm from `K_v ⊗[K] L`. -/
 theorem isFiniteLocalNorm_of_mem_closure (v : HeightOneSpectrum (𝓞 K)) {x : Kˣ}
     (hx : algebraMap K (v.adicCompletion K) x ∈
@@ -70,19 +72,13 @@ theorem isFiniteLocalNorm_of_mem_closure (v : HeightOneSpectrum (𝓞 K)) {x : K
   rw [isFiniteLocalNorm_def] at hxN
   -- The units of `K_v` outside the local norms form an open subset `O` of `K_v` containing `x`.
   set O : Set (v.adicCompletion K) :=
-    Units.val '' ((finiteLocalNormMap K L v).range : Set (v.adicCompletion K)ˣ)ᶜ
+    Units.val '' (↑(TauCeti.normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L)))ᶜ
   have hO : IsOpen O := Units.isOpenMap_val _
-    (Subgroup.isClosed_of_isOpen _ (v.isOpen_range_finiteLocalNormMap (L := L))).isOpen_compl
+    (Subgroup.isClosed_of_isOpen _ (v.isOpen_normGroup_adicCompletion (L := L))).isOpen_compl
   obtain ⟨_, ⟨u, hu, rfl⟩, y, hy⟩ :=
     mem_closure_iff.1 hx O hO ⟨_, hxN, by simp⟩
-  -- A norm `N_{L/K}(y)` that is a unit of `K_v` comes from `y ≠ 0`, and it is the norm of the
-  -- unit `1 ⊗ y` of `K_v ⊗[K] L`.
-  have hy0 : y ≠ 0 := by
-    rintro rfl
-    simp only [Algebra.norm_zero, map_zero] at hy
-    exact u.ne_zero hy.symm
-  refine hu ⟨Units.map (Algebra.TensorProduct.includeRight : L →ₐ[K] _).toMonoidHom
-    (Units.mk0 y hy0), Units.ext ?_⟩
-  simp [hy]
+  refine hu (TauCeti.mem_normGroup_of_norm_eq (x := 1 ⊗ₜ[K] y) ?_)
+  rw [TauCeti.Algebra.norm_baseChange_tmul]
+  exact hy
 
 end IsDedekindDomain.HeightOneSpectrum

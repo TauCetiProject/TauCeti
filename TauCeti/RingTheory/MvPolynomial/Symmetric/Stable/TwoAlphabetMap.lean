@@ -106,9 +106,7 @@ theorem coeff_sumElim_twoAlphabetMap_tmul (f g : SymmetricFunction R) (s t : ℕ
     MvPowerSeries.coeff (s.sumElim t) (twoAlphabetMap R (f ⊗ₜ g)) =
       MvPowerSeries.coeff s (toMvPowerSeries R f) *
         MvPowerSeries.coeff t (toMvPowerSeries R g) := by
-  rw [twoAlphabetMap_tmul, ← MvPowerSeries.coeff_embDomain_add_embDomain_rename_mul_rename _ _
-    (e₁ := Function.Embedding.inl) (e₂ := Function.Embedding.inr) (by simp)]
-  simp [← Finsupp.sumElim_add]
+  rw [twoAlphabetMap_tmul, MvPowerSeries.coeff_sumElim_rename_inl_mul_rename_inr]
 
 /-- **The two-alphabet map restricts to the split specializations**: setting to zero the variables
 of `κ(z)` outside `x₀, …, x_(d-1)` and `y₀, …, y_(e-1)` gives the specialization of `z` to these two

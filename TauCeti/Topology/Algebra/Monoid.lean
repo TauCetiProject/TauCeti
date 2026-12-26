@@ -19,7 +19,8 @@ coordinate embeddings `Pi.mulSingle` of a product of pointed topological spaces,
 `continuous_mulSingle`. The continuous family of right multiplications, viewed as a map into the
 compact-open topology, also shows that the right translations carrying a compact set into an open
 set form an open set. In a topological monoid, the pointwise powers of a compact set are compact,
-next to Mathlib's `IsCompact.mul`. The partial products `Fin.partialProd` of a tuple of continuous
+next to Mathlib's `IsCompact.mul`, and in a commutative one so are finite pointwise products of
+compact sets. The partial products `Fin.partialProd` of a tuple of continuous
 functions into a topological monoid are continuous, next to Mathlib's `continuous_list_prod`, and so
 is the homomorphism `MonoidHom.noncommPiCoprod` out of a finite product built from continuous
 homomorphisms with commuting images. In a Hausdorff monoid with separately continuous
@@ -40,6 +41,8 @@ multiplication, the powers of an element tend to `1` only when the element is `1
   set form an open set, with additive version `IsCompact.isOpen_setOf_mapsTo_add`.
 * `IsCompact.pow`: the powers of a compact subset of a topological monoid are compact, with
   additive version `IsCompact.nsmul`.
+* `Finset.isCompact_prod`: a finite pointwise product of compact subsets of a topological
+  commutative monoid is compact, with additive version `Finset.isCompact_sum`.
 * `TauCeti.tendsto_mulSingle_cofinite`: in a product `∀ i, M i` of pointed topological spaces, the
   elements `Pi.mulSingle i (x i)` supported at a single coordinate tend to `1` along the cofinite
   filter on the index type.
@@ -130,6 +133,21 @@ theorem pow {M : Type*} [Monoid M] [TopologicalSpace M] [ContinuousMul M] {s : S
   | n + 1 => by simpa only [pow_succ] using (hs.pow n).mul hs
 
 end IsCompact
+
+namespace Finset
+
+open scoped Pointwise in
+/-- A finite pointwise product of compact subsets of a topological commutative monoid is
+compact. -/
+@[to_additive /-- A finite Minkowski sum of compact subsets of a topological additive commutative
+monoid is compact. -/]
+theorem isCompact_prod {ι M : Type*} [CommMonoid M] [TopologicalSpace M] [ContinuousMul M]
+    (s : Finset ι) {K : ι → Set M} (hK : ∀ i ∈ s, IsCompact (K i)) :
+    IsCompact (∏ i ∈ s, K i) :=
+  Finset.prod_induction _ IsCompact (fun _ _ ha hb ↦ ha.mul hb)
+    (by simpa only [← Set.singleton_one] using isCompact_singleton) hK
+
+end Finset
 
 namespace TauCeti
 

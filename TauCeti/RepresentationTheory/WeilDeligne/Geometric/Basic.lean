@@ -7,9 +7,11 @@ module
 
 public import TauCeti.NumberTheory.WeilNumber.Mixed
 public import Mathlib.RepresentationTheory.Intertwining
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import TauCeti.Algebra.Group.Hom.Powers
 import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.NumberTheory.WeilNumber.Twist
 import TauCeti.RepresentationTheory.Charpoly
 
 /-!
@@ -50,6 +52,8 @@ lift, so it is stable under `W`.
 
 * `Representation.isGeometric_trivial`: the trivial representation is geometric relative to every
   `q > 1`.
+* `Representation.isGeometric_ofLinearCharacter_iff`: a character is geometric exactly when all its
+  values are Weil `q`-numbers of integer weights.
 * `Representation.isMixed_apply_inv_iff`, `TauCeti.IsMixed.apply_zpow`: if `ρ(w)` is mixed, so are
   `ρ(w⁻¹)` and every `ρ(w ^ k)`.
 * `Representation.isGeometric_iff_of_exact`, `Representation.isGeometric_prod_iff`,
@@ -71,8 +75,8 @@ lift, so it is stable under `W`.
 
 ## References
 
-* D. Ciubotaru, M. Harris, *Geometric local parameters and the purity of discrete series*,
-  §2.3, Definition 2.5.
+* D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
+  fields*, arXiv:2311.15300, §2.3, Definition 2.5.
 * P. Deligne, *La conjecture de Weil. II*, Publ. Math. IHÉS 52 (1980), §1.2, (1.2.1)–(1.2.2) and
   Stabilités (1.2.5).
 -/
@@ -114,6 +118,20 @@ variable (V) in
 theorem isGeometric_trivial (hq : 1 < q) : (trivial E W V).IsGeometric q :=
   isGeometric_iff.mpr fun _ ↦ (isMixed_iff_forall_mem_aroots (AlgebraicClosure E)).mpr
     fun _ hα ↦ ⟨0, by rw [eq_one_of_mem_roots_map_charpoly_trivial hα]; exact isWeilNumber_one hq⟩
+
+/-- The one-dimensional representation of a character `χ` is mixed at `w` exactly when `χ(w)` is a
+Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isMixed_ofLinearCharacter_apply_iff (χ : W →* Eˣ) (w : W) :
+    IsMixed q (ofLinearCharacter χ w) ↔ ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  rw [ofLinearCharacter_eq_smul_one, isMixed_smul_one_iff]
+
+/-- The one-dimensional representation of a character `χ` is geometric exactly when every value of
+`χ` is a Weil `q`-number of some integer weight. -/
+@[simp]
+theorem isGeometric_ofLinearCharacter_iff (χ : W →* Eˣ) :
+    (ofLinearCharacter χ).IsGeometric q ↔ ∀ w, ∃ n : ℤ, IsWeilNumber q n (χ w : E) := by
+  simp only [isGeometric_iff, isMixed_ofLinearCharacter_apply_iff]
 
 /-- The restriction of a geometric representation along a monoid homomorphism is geometric. -/
 theorem IsGeometric.comp {W' : Type*} [Monoid W'] (h : ρ.IsGeometric q) (f : W' →* W) :

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Kernel.IonescuTulcea.Traj
+public import Mathlib.Probability.ProductMeasure
 public import TauCeti.Probability.Kernel.IonescuTulcea.Maps
 
 /-!
@@ -29,6 +30,10 @@ modified on a null set of prefixes (`ProbabilityTheory.Kernel.trajMeasure_congr`
 initial law: this follows by uniqueness from almost every starting point. The splitting of a
 prefix through time `n + 1` into its prefix through time `n` and its last coordinate is
 `MeasurableEquiv.IicProdSucc`.
+
+When every transition kernel is constant, so that each coordinate is drawn without looking at the
+past, the trajectory measure is the product of the initial law and the constant values
+(`ProbabilityTheory.Kernel.trajMeasure_const`), Mathlib's `MeasureTheory.Measure.infinitePi`.
 -/
 
 public section
@@ -174,5 +179,19 @@ theorem trajMeasure_congr
     rw [← Measure.compProd_congr hn,
       map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure_of_sFinite]
   exact Measure.comp_congr htraj
+
+/-- **Constant kernels give the product measure.** The trajectory measure of the initial law
+`μ 0` and of the transition kernels constant equal to `μ (n + 1)` is the product measure
+`Measure.infinitePi μ`: when no coordinate depends on the past, the coordinates are independent
+with laws `μ n`. -/
+theorem trajMeasure_const (μ : (n : ℕ) → Measure (X n)) [∀ n, IsProbabilityMeasure (μ n)] :
+    trajMeasure (μ 0) (fun n ↦ const _ (μ (n + 1))) = Measure.infinitePi μ := by
+  -- Mathlib builds the product over `ℕ` as the same trajectory measure, `infinitePiNat`, from
+  -- the product law on the prefixes through time `0`.
+  have h₀ : (μ 0).map (MeasurableEquiv.piUnique fun i : Iic 0 ↦ X i).symm =
+      Measure.pi fun i : Iic 0 ↦ μ i :=
+    ((measurePreserving_piUnique fun i : Iic 0 ↦ μ i).symm _).map_eq
+  rw [trajMeasure, h₀, ← Measure.infinitePiNat]
+  exact (Measure.isProjectiveLimit_infinitePiNat μ).unique (Measure.isProjectiveLimit_infinitePi μ)
 
 end ProbabilityTheory.Kernel

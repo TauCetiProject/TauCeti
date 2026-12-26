@@ -30,11 +30,11 @@ enough to treat one place at a time.
   (`powerSubgroup_le_normGroup_of_exponent_dvd`).
 * At an infinite place, the local degree `[L_w : K_v]` is the order of the decomposition group,
   which is `1` or `2`; that group is cyclic, so its order divides `n` and every `n`-th power is a
-  power of `a ^ [L_w : K_v] = N_{L_w/K_v}(a)` (`TauCeti.pow_mem_range_normUnits_completion`).
+  power of `a ^ [L_w : K_v] = N_{L_w/K_v}(a)` (`TauCeti.pow_mem_normGroup_completion`).
 * At a place outside `S ∪ T`, units are norms from the unramified completions
   (`TauCeti.exists_unit_preimages_of_isUnramifiedAt`).
 * At a place of local degree one, every element is a norm
-  (`TauCeti.mem_range_normUnits_adicCompletion_of_finrank_eq_one`).
+  (`TauCeti.normGroup_adicCompletion_eq_top_of_finrank_eq_one`).
 
 This is the inclusion of the "Kummer idele subgroup" in the norms of the Kummer extension, the
 norm half of the computation of the norm index of a Kummer extension through `S`-units in the
@@ -47,7 +47,7 @@ everywhere, but need not be global norms.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.pow_mem_range_normUnits_adicCompletion`: at a finite place every
+* `TauCeti.ClassFieldTheory.pow_mem_normGroup_adicCompletion`: at a finite place every
   `n`-th power is a local norm.
 * `TauCeti.ClassFieldTheory.mem_range_ideleNormMap_of_exponent_dvd`: the ideles displayed above
   are idele norms from `L`.
@@ -77,10 +77,9 @@ variable (K : Type) [Field K] [NumberField K] (L : Type*) [Field L] [NumberField
 `n`-th power of `K_vˣ` is a norm from the local étale algebra `K_v ⊗[K] L`: the local Galois group
 at a place above `v` is a decomposition group, so `n` kills it too, and local reciprocity applies.
 -/
-theorem pow_mem_range_normUnits_adicCompletion {n : ℕ} (hn : Monoid.exponent Gal(L/K) ∣ n)
+theorem pow_mem_normGroup_adicCompletion {n : ℕ} (hn : Monoid.exponent Gal(L/K) ∣ n)
     (v : HeightOneSpectrum (𝓞 K)) (a : (v.adicCompletion K)ˣ) :
-    a ^ n ∈ (Algebra.normUnits (v.adicCompletion K) (S := v.adicCompletion K ⊗[K] L)).range := by
-  classical
+    a ^ n ∈ normGroup (v.adicCompletion K) (v.adicCompletion K ⊗[K] L) := by
   let : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
   obtain ⟨P, hP, hPv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 L) v.asIdeal
   let w : HeightOneSpectrum (𝓞 L) :=
@@ -91,13 +90,9 @@ theorem pow_mem_range_normUnits_adicCompletion {n : ℕ} (hn : Monoid.exponent G
     (Monoid.exponent_dvd_of_monoidHom
       ((Subgroup.subtype _).comp (decompositionEquiv v w).symm.toMonoidHom)
       (Subtype.val_injective.comp (decompositionEquiv v w).symm.injective)).trans hn
-  obtain ⟨b, hb⟩ := mem_normGroup_iff.1 <| powerSubgroup_le_normGroup_of_exponent_dvd
-    (v.adicCompletion K) (w.adicCompletion L) hloc ((mem_powerSubgroup_iff n).2 ⟨a, rfl⟩)
-  rw [mem_range_normUnits_adicCompletion_iff]
-  refine ⟨Pi.mulSingle ⟨w, hw⟩ b, ?_⟩
-  rw [finprod_eq_single _ ⟨w, hw⟩ fun w' hw' ↦ by simp [Pi.mulSingle_eq_of_ne hw']]
-  ext
-  simp [hb]
+  refine (v.adicCompletionSemilocalEquiv K (𝓞 L) L).normGroup_le_normGroup_of_pi ⟨w, hw⟩ ?_
+  exact powerSubgroup_le_normGroup_of_exponent_dvd (v.adicCompletion K) (w.adicCompletion L)
+    hloc ((mem_powerSubgroup_iff n).2 ⟨a, rfl⟩)
 
 /-- **Idele norms from a Galois extension of exponent `n`.** Let `L/K` be a finite Galois
 extension of number fields such that `n` kills `Gal(L/K)`. Let `S` and `T` be sets of finite
@@ -119,14 +114,15 @@ theorem mem_range_ideleNormMap_of_exponent_dvd {n : ℕ} (hn : Monoid.exponent G
   refine (GlobalNumberFields.mem_range_ideleNormMap_iff K L x).2 ⟨fun v ↦ ?_, fun v ↦ ?_⟩
   · by_cases hvS : v ∈ S
     · obtain ⟨y, hy⟩ := (mem_powerSubgroup_iff n).1 (hxS v hvS)
-      exact hy ▸ pow_mem_range_normUnits_adicCompletion K L hn v y
+      exact hy ▸ pow_mem_normGroup_adicCompletion K L hn v y
     by_cases hvT : v ∈ T
-    · exact mem_range_normUnits_adicCompletion_of_finrank_eq_one K L v (hT v hvT) _
+    · rw [normGroup_adicCompletion_eq_top_of_finrank_eq_one K L v (hT v hvT)]
+      exact Subgroup.mem_top _
     · obtain ⟨u, hu, -⟩ := exists_unit_preimages_of_isUnramifiedAt K L v _ (hxU v hvS hvT)
         (hU v hvS hvT)
-      exact (mem_range_normUnits_adicCompletion_iff K L v _).2 ⟨u, hu⟩
+      exact (mem_normGroup_adicCompletion_iff K L v _).2 ⟨u, hu⟩
   · obtain ⟨y, hy⟩ := (mem_powerSubgroup_iff n).1 (hxinf v)
-    exact hy ▸ pow_mem_range_normUnits_completion K L hn v y
+    exact hy ▸ pow_mem_normGroup_completion K L hn v y
 
 /-- **`n`-th powers are local norms everywhere.** If `n` kills `Gal(L/K)`, then for every
 `x ∈ Kˣ` the power `xⁿ` is a norm from the local étale algebra `K_v ⊗[K] L` at every finite and
@@ -135,9 +131,9 @@ theorem isLocalNormEverywhere_pow_of_exponent_dvd {n : ℕ} (hn : Monoid.exponen
     (x : Kˣ) : GlobalNumberFields.IsLocalNormEverywhere K L (x ^ n) :=
   (GlobalNumberFields.isLocalNormEverywhere_def _).2 ⟨fun v ↦ by
     rw [GlobalNumberFields.isFiniteLocalNorm_def, map_pow]
-    exact pow_mem_range_normUnits_adicCompletion K L hn v _,
+    exact pow_mem_normGroup_adicCompletion K L hn v _,
    fun v ↦ by
     rw [GlobalNumberFields.isInfiniteLocalNorm_def, map_pow]
-    exact pow_mem_range_normUnits_completion K L hn v _⟩
+    exact pow_mem_normGroup_completion K L hn v _⟩
 
 end TauCeti.ClassFieldTheory

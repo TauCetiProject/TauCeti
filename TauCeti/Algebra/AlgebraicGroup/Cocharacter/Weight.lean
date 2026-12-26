@@ -48,6 +48,10 @@ A morphism of comodules `f : V → W` commutes with the projections
 (`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
 
+For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections and
+filtration of a representation of `G` restricted to `K` are those of the composite cocharacter
+(`BialgHom.cocharacterWeightProj_corestrict` and `BialgHom.weightFiltration_corestrict`).
+
 ## References
 
 * SGA 3, Exposé I, Proposition 4.7.3 (revised edition, p. 31), for the correspondence
@@ -466,5 +470,37 @@ theorem weightFiltrationMap_injective {f : Comodule.Hom R H V W} (hf : Function.
   exact LinearMap.injective_restrict hf _
 
 end Map
+
+section Corestrict
+
+variable {K M : Type*} [Semiring K] [Bialgebra R K] [AddCommMonoid M] [Module R M]
+  [Comodule R H M]
+
+/-- The projections onto the weight spaces of a corestricted comodule are those of the composite
+cocharacter. -/
+@[simp]
+theorem cocharacterWeightProj_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K)
+    (n : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.cocharacterWeightProj M n) = (l.comp φ).cocharacterWeightProj M n := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  ext v
+  rw [cocharacterWeightProj_apply, cocharacterWeightProj_apply, Comodule.corestrict_coact_apply,
+    TensorProduct.map_map, LinearMap.id_comp]
+  have h : (l.comp φ).toLinearMap = l.toLinearMap ∘ₗ φ.toCoalgHom.toLinearMap := by
+    ext x
+    simp
+  rw [h]
+
+/-- The weight filtration of a corestricted comodule is that of the composite cocharacter. -/
+@[simp]
+theorem weightFiltration_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K) (a : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.weightFiltration M a) = (l.comp φ).weightFiltration M a := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  ext v
+  simp only [mem_weightFiltration_iff, cocharacterWeightProj_corestrict]
+
+end Corestrict
 
 end BialgHom

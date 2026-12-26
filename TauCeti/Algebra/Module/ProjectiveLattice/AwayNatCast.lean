@@ -76,6 +76,14 @@ theorem Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap {R S : Type
   funext v i
   simp
 
+/-- The coordinatewise map of `Localization.awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
+theorem Localization.compLeft_awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) {ι : Type*} (r : R) (v : ι → Localization.Away (n : R)) :
+    (awayNatCastMap n f).compLeft ι (r • v) = f r • (awayNatCastMap n f).compLeft ι v := by
+  simpa only [coe_compLeftSemilinear_awayNatCastSemilinearMap] using
+    map_smulₛₗ ((awayNatCastSemilinearMap n f).compLeftSemilinear ι) r v
+
 /-- The coordinatewise map of `Localization.awayNatCastMap n (RingHom.id R)` is the identity. -/
 theorem Localization.coe_compLeft_awayNatCastMap_id {R : Type*} [CommSemiring R] (n : ℕ)
     (ι : Type*) : ⇑((awayNatCastMap n (RingHom.id R)).compLeft ι) = id := by

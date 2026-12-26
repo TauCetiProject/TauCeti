@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Convex.Intrinsic
 public import Mathlib.Analysis.Normed.Module.Convex
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Convex.Gauge.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 
 /-!
 # Intrinsic interior points of compact and convex sets
@@ -783,8 +784,7 @@ theorem image_intrinsicInterior_subset (f : E →ᵃ[𝕜] F) (C : Set E)
   have hfv : f.linear v = y - f x := by
     simpa [g] using congrArg Subtype.val hvy
   refine ⟨x + v, hv, ?_⟩
-  rw [add_comm, ← vadd_eq_add, f.map_vadd]
-  simp [hfv]
+  rw [f.map_add_eq_add_linear, hfv, add_sub_cancel]
 
 end FiniteDimensionalImage
 
