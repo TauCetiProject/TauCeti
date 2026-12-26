@@ -18,10 +18,11 @@ The real Poincaré homotopy preserves complex linearity in the remaining argumen
 form of type `(n + 1, 0)` to one of type `(n, 0)` for a fixed almost complex structure on the
 model vector space.
 
-Together with `StarConvex.extDeriv_poincareHomotopy`, this type statement can be used as follows:
-on an open set star-convex about `x₀`, for a `C¹` closed form `ω` of type `(n + 1, 0)` with
-complete complex normed coefficients, `poincareHomotopy x₀ ω` is a primitive of type `(n, 0)`.
-The radial primitive is motivated by
+Together with `StarConvex.extDeriv_poincareHomotopy`, this type statement gives a primitive of
+class `C^r` for `1 ≤ r` and type `(n, 0)` on an open set star-convex about `x₀`, for a closed
+form `ω` of type `(n + 1, 0)` with complete complex normed coefficients
+(`StarConvex.exists_contDiffOn_forall_extDeriv_eq_isOfType`). The radial primitive is
+motivated by
 [HodgeConjecture](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/Analysis/Calculus/DifferentialForm/HolomorphicPoincare.lean).
 -/
 
@@ -68,3 +69,26 @@ theorem isOfType_poincareHomotopy (J : E →L[ℝ] E) (hJ : ∀ v, J (J v) = -v)
     simp
 
 end TauCeti
+
+namespace StarConvex
+
+open TauCeti
+
+/-- On an open star-convex set, a closed form of type `(n + 1, 0)` with complete complex
+coefficients has a primitive of class `C^r` and type `(n, 0)` that vanishes at the centre.
+The model space is an arbitrary real normed space with a fixed complex structure. -/
+theorem exists_contDiffOn_forall_extDeriv_eq_isOfType
+    [CompleteSpace F] (hs : StarConvex ℝ x₀ s) (hso : IsOpen s) {r : ℕ∞} (hr : 1 ≤ r)
+    {J : E →L[ℝ] E} (hJ : ∀ v, J (J v) = -v)
+    {ω : E → E [⋀^Fin (n + 1)]→L[ℝ] F} (hω : ContDiffOn ℝ r ω s)
+    (hclosed : ∀ y ∈ s, extDeriv ω y = 0)
+    (hform : ∀ y ∈ s, (ω y).IsOfType J (n + 1) 0) :
+    ∃ η : E → E [⋀^Fin n]→L[ℝ] F,
+      ContDiffOn ℝ r η s ∧ η x₀ = 0 ∧
+        ∀ x ∈ s, extDeriv η x = ω x ∧ (η x).IsOfType J n 0 := by
+  refine ⟨poincareHomotopy x₀ ω, hs.contDiffOn_poincareHomotopy hso hω,
+    poincareHomotopy_self x₀ ω, fun x hx ↦ ⟨?_, ?_⟩⟩
+  · exact hs.extDeriv_poincareHomotopy hso (hω.of_le (by exact_mod_cast hr)) hclosed hx
+  · exact isOfType_poincareHomotopy J hJ x₀ x fun y hy ↦ hform y (hs.segment_subset hx hy)
+
+end StarConvex
