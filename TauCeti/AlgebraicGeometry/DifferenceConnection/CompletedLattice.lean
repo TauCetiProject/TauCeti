@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.DifferenceConnection.LocalLattice
-public import TauCeti.AlgebraicGeometry.VectorBundle.CompletedLattice
+public import TauCeti.AlgebraicGeometry.VectorBundle.LocalLattice.Completion
 
 /-!
 # Extension of horizontal maps from completed local data
@@ -44,9 +44,8 @@ theorem existsUnique_toWithRationalHom_map_eq_iff_map_completedLocalLattice_le
         (E.bundle.completedLocalLattice p).map
           (((WithRationalHom.fiberMap f).hom.hom.restrictScalars (X.stalkSubring p)).baseChange
             (X.completedStalkSubring p)) ≤ F.bundle.completedLocalLattice p := by
-  rw [existsUnique_toWithRationalHom_map_eq_iff_forall_codimensionOnePoint hX]
-  refine forall_congr' fun p ↦ ?_
-  exact (map_completedLocalLattice_le_iff (p : X) (WithRationalHom.fiberMap f)).symm
+  exact (existsUnique_toWithRationalHom_map_eq_iff_existsUnique_genericFiber_map_eq f).trans
+    (existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le hX _)
 
 /-- A rational horizontal isomorphism extends uniquely iff the extended generic maps
 carry the completed lattices onto the target lattices at codimension-one points. -/
@@ -57,8 +56,9 @@ theorem existsUnique_toWithRationalHom_mapIso_eq_iff_map_completedLocalLattice_e
         (E.bundle.completedLocalLattice p).map
           (((WithRationalHom.fiberMap e.hom).hom.hom.restrictScalars (X.stalkSubring p)).baseChange
             (X.completedStalkSubring p)) = F.bundle.completedLocalLattice p := by
-  rw [existsUnique_toWithRationalHom_mapIso_eq_iff_forall_codimensionOnePoint hX]
-  exact forall_congr' fun p ↦
-    (map_completedLocalLattice_eq_iff p (WithRationalHom.fiberMap e.hom)).symm
+  have h := existsUnique_genericFiber_mapIso_eq_iff_map_completedLocalLattice_eq hX
+    (WithRationalHom.fiberIso e)
+  rw [WithRationalHom.fiberIso_hom] at h
+  exact (existsUnique_toWithRationalHom_mapIso_eq_iff_existsUnique_genericFiber_mapIso_eq e).trans h
 
 end TauCeti.AlgebraicGeometry.RationalDifferenceConnection

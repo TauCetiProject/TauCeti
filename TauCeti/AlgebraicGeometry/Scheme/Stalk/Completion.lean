@@ -11,8 +11,8 @@ public import Mathlib.RingTheory.AdicCompletion.LocalRing
 /-!
 # Completion of the stalk subring
 
-Transport the local and Noetherian ring structures along the stalk equivalence
-to form the maximal-ideal completion inside the local lattice construction.
+The image of the stalk in the function field is local as a quotient of the stalk.
+Its maximal-ideal completion is defined even when the stalk has zero divisors.
 -/
 
 public section
@@ -23,14 +23,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable (X : Scheme.{u}) [IrreducibleSpace X] (x : X) [IsDomain (X.presheaf.stalk x)]
-
-instance isLocalRing_stalkSubring : IsLocalRing (X.stalkSubring x) :=
-  (X.stalkSubringEquiv x).isLocalRing
-
-instance isNoetherianRing_stalkSubring [IsNoetherianRing (X.presheaf.stalk x)] :
-    IsNoetherianRing (X.stalkSubring x) :=
-  isNoetherianRing_of_ringEquiv _ (X.stalkSubringEquiv x)
+variable (X : Scheme.{u}) [IrreducibleSpace X] (x : X)
 
 /-- The maximal-ideal completion of the local ring viewed inside the function field. -/
 abbrev completedStalkSubring :=

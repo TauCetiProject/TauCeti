@@ -39,6 +39,17 @@ noncomputable def completedLocalLattice :
       (X.completedStalkSubring x ⊗[X.stalkSubring x] ((genericFiber X).obj E).obj) :=
   (E.localLattice x).baseChange _
 
+theorem completedLocalLattice_def :
+    E.completedLocalLattice x = (E.localLattice x).baseChange (X.completedStalkSubring x) :=
+  (rfl)
+
+/-- A scalar multiple of a local vector belongs to the completed lattice. -/
+theorem tmul_mem_completedLocalLattice (a : X.completedStalkSubring x)
+    {v : ((genericFiber X).obj E).obj} (hv : v ∈ E.localLattice x) :
+    a ⊗ₜ[X.stalkSubring x] v ∈ E.completedLocalLattice x := by
+  rw [completedLocalLattice_def]
+  exact Submodule.tmul_mem_baseChange_of_mem a hv
+
 section Comparison
 
 variable [IsNoetherianRing (X.stalkSubring x)]
@@ -83,7 +94,7 @@ theorem map_completedLocalLattice_le_iff
     (E.completedLocalLattice x).map
       ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) ≤
         F.completedLocalLattice x ↔ ∀ v ∈ E.localLattice x, f.hom v ∈ F.localLattice x := by
-  unfold completedLocalLattice
+  rw [completedLocalLattice_def, completedLocalLattice_def]
   rw [← Submodule.baseChange_map, Submodule.baseChange_le_iff, Submodule.map_le_iff_le_comap]
   rfl
 
@@ -94,7 +105,41 @@ theorem map_completedLocalLattice_eq_iff
       ((f.hom.hom.restrictScalars (X.stalkSubring x)).baseChange (X.completedStalkSubring x)) =
         F.completedLocalLattice x ↔
       (E.localLattice x).map (f.hom.hom.restrictScalars (X.stalkSubring x)) = F.localLattice x := by
-  unfold completedLocalLattice
+  rw [completedLocalLattice_def, completedLocalLattice_def]
   rw [← Submodule.baseChange_map, Submodule.baseChange_inj]
+
+section Extension
+
+variable [∀ p : CodimensionOnePoint X,
+    Module.FaithfullyFlat (X.stalkSubring p) (X.completedStalkSubring p)]
+  (hX : ∀ y : X, Order.coheight y ≤ 1)
+
+include hX
+
+/-- A generic map of vector bundles extends uniquely exactly when its scalar extensions
+preserve the completed lattices at all codimension-one points. -/
+theorem existsUnique_genericFiber_map_eq_iff_map_completedLocalLattice_le
+    (f : (genericFiber X).obj E ⟶ (genericFiber X).obj F) :
+    (∃! φ : E ⟶ F, (genericFiber X).map φ = f) ↔
+      ∀ p : CodimensionOnePoint X,
+        (E.completedLocalLattice p).map
+          ((f.hom.hom.restrictScalars (X.stalkSubring p)).baseChange (X.completedStalkSubring p)) ≤
+            F.completedLocalLattice p := by
+  rw [existsUnique_genericFiber_map_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ (map_completedLocalLattice_le_iff p f).symm
+
+/-- A generic isomorphism of vector bundles extends uniquely exactly when it identifies
+the completed lattices at all codimension-one points. -/
+theorem existsUnique_genericFiber_mapIso_eq_iff_map_completedLocalLattice_eq
+    (e : (genericFiber X).obj E ≅ (genericFiber X).obj F) :
+    (∃! φ : E ≅ F, (genericFiber X).mapIso φ = e) ↔
+      ∀ p : CodimensionOnePoint X,
+        (E.completedLocalLattice p).map
+          ((e.hom.hom.hom.restrictScalars (X.stalkSubring p)).baseChange
+            (X.completedStalkSubring p)) = F.completedLocalLattice p := by
+  rw [existsUnique_genericFiber_mapIso_eq_iff_forall_codimensionOnePoint hX]
+  exact forall_congr' fun p ↦ (map_completedLocalLattice_eq_iff p e.hom).symm
+
+end Extension
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

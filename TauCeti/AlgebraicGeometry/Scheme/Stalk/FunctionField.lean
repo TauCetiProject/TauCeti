@@ -221,6 +221,16 @@ section
 
 variable {Y : Scheme.{u}} [IrreducibleSpace Y] (p : Y ⟶ X) [IsDominant p] [IsIso p.functionFieldMap]
 
+/-- The stalk image is local, even when the map to the function field has a kernel. -/
+instance isLocalRing_stalkSubringOver (y : Y) : IsLocalRing (p.stalkSubringOver y) := by
+  rw [stalkSubringOver_def]
+  exact IsLocalRing.of_surjective' _ (p.stalkToBaseFunctionField y).rangeRestrict_surjective
+
+instance isNoetherianRing_stalkSubringOver (y : Y) [IsNoetherianRing (Y.presheaf.stalk y)] :
+    IsNoetherianRing (p.stalkSubringOver y) := by
+  rw [stalkSubringOver_def]
+  exact isNoetherianRing_range _
+
 /-- Transport the domain structure of the local stalk along `stalkEquivStalkSubringOver`. -/
 instance (y : Y) [IsDomain (Y.presheaf.stalk y)] : IsDomain (p.stalkSubringOver y) :=
   (p.stalkEquivStalkSubringOver y).symm.injective.isDomain (p.stalkEquivStalkSubringOver y).symm
