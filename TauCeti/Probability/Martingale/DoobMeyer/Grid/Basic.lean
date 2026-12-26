@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import Mathlib.Probability.Martingale.Centering
 public import Mathlib.Probability.Process.Predictable
+public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.ClassD
+import TauCeti.Analysis.Convex.ForwardCombination
 import TauCeti.Data.Nat.Count
 import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.Probability.Martingale.DoobMeyer.Discrete
 import TauCeti.Probability.Martingale.Basic
+import TauCeti.Probability.Martingale.ContinuousStopping
 import TauCeti.Probability.Martingale.DoobMeyer.UniformIntegrable
 import TauCeti.Probability.Process.Predictable.Basic
+import TauCeti.Topology.Order.NextGridPoint
 
 /-!
 # The Doob compensator along a grid as a process on the whole time set
@@ -32,7 +37,9 @@ It is equal to `A (k + 1)` on `(g k, g (k + 1)]`, to `A k` at `g k`, and to `A N
 predictable, and when `X` is a submartingale almost every path is nondecreasing. In the
 construction of the Doob–Meyer decomposition of a submartingale of class D, the predictable
 increasing process is a limit of convex combinations of these processes along finer and finer
-grids.
+grids. The predictability of the limit rests on the convergence of the expectations at stopping
+times, which holds because the first grid time after a stopping time `τ` tends to `τ` as the
+grid is refined.
 
 ## Main statements
 
@@ -52,6 +59,13 @@ grids.
 * `TauCeti.IsClassDL.uniformIntegrable_stoppedValue_gridPredictablePart`: for a submartingale of
   class DL, the values of the extensions at almost surely finite stopping times are uniformly
   integrable, jointly in the stopping time and in the grid before a fixed horizon.
+* `TauCeti.IsClassDL.tendsto_integral_stoppedValue_gridPredictablePart`: for a process of class DL
+  with almost surely right-continuous paths, along grids which refine `[r, T]`, the expectations of
+  the compensators at a stopping time `τ` with values in `[r, T]` converge to `E[X_τ] - E[X_r]`.
+* `TauCeti.IsClassDL.tendsto_integral_stoppedValue_sum_smul_gridPredictablePart`: the same
+  limit for forward convex combinations of the compensators. If `M` is a right-continuous martingale
+  with `E[M_r] = E[X_r]`, the limit is the expectation of `X - M` at `τ`
+  (`TauCeti.IsClassDL.tendsto_integral_stoppedValue_sum_smul_gridPredictablePart_sub`).
 
 ## References
 
@@ -67,14 +81,16 @@ brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
 Francesco Chotuck and Raphael Coelho, declarations `predictableSeqStep`,
 `stronglyAdapted_predictableSeqStep`, `isStronglyPredictable_predictableSeqStep`,
 `predictableSeqStep_monotone_ae`, `predictableSeqStep_ae_eq_sub_martingaleSeqStep`,
-`stoppedValue_predictableSeqStep_ceil_mesh` and `integral_stoppedValue_predictableSeqStep`.
+`stoppedValue_predictableSeqStep_ceil_mesh`, `integral_stoppedValue_predictableSeqStep`,
+`tendsto_integral_stoppedValue_ceil_mesh` and
+`integral_stoppedValue_predictableConvexStep_tendsto_stoppedValue_predictablePartLim`.
 There the grids are the meshes of a dense set of times; here they are arbitrary.
 -/
 
 public section
 
 open Filter Finset MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -371,3 +387,110 @@ theorem IsClassDL.uniformIntegrable_stoppedValue_gridPredictablePart (hD : IsCla
   exact abs_le_abs_of_nonneg (h0 _) (hle _)
 
 end TauCeti
+
+/-! ### Limits of expectations at stopping times along refining grids -/
+
+namespace TauCeti.IsClassDL
+
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [IsFiniteMeasure μ]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [LinearOrder ι] [Nonempty ι] [TopologicalSpace ι] [OrderTopology ι]
+  {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {g : ℕ → ℕ → ι} {N : ℕ → ℕ} {r T : ι}
+  {τ : Ω → WithTop ι}
+
+/-- **Expectations of the compensators along refining grids.** Let `X` be of class DL with almost
+surely right-continuous paths, and let the grids `g m 0, …, g m (N m)` go from `r` to `T` and
+eventually meet every interval `[s, t)` with `r ≤ s < t ≤ T`. At a stopping time `τ` with values in
+`[r, T]`, the expectations of the compensators of `X` along these grids converge to
+`E[X_τ] - E[X_r]`.
+
+The condition on the grids holds if they eventually contain each point of a dense set of times
+which contains the points of `[r, T)` isolated on the right. -/
+theorem tendsto_integral_stoppedValue_gridPredictablePart (hD : IsClassDL X ℱ μ)
+    (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) (hg : ∀ m, Monotone (g m))
+    (hg0 : ∀ m, g m 0 = r) (hgN : ∀ m, g m (N m) = T)
+    (hgrid : ∀ s t, r ≤ s → s < t → t ≤ T → ∀ᶠ m in atTop, ∃ k, g m k ∈ Set.Ico s t)
+    (hτ : IsStoppingTime ℱ τ) (hrτ : ∀ ω, r ≤ τ ω) (hτT : ∀ ω, τ ω ≤ T) :
+    Tendsto (fun m ↦ ∫ ω, stoppedValue (gridPredictablePart X ℱ μ (g m) (N m)) τ ω ∂μ) atTop
+      (𝓝 (∫ ω, stoppedValue X τ ω ∂μ - ∫ ω, X r ω ∂μ)) := by
+  have hτ_top (ω : Ω) : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (hτT ω)
+  -- `ρ m` is the first time of the `m`-th grid which is at least `τ`
+  let ρ (m : ℕ) : BoundedStoppingTime ℱ T :=
+    .ofComp (hg m) (hgN m).le (hτ.count_comp (hg m) (N m)) fun ω ↦
+      WithTop.coe_le_coe.2 (Nat.count_le _)
+  have hρ (m : ℕ) : (ρ m).val = fun ω ↦
+      (g m (Nat.count (fun k ↦ (g m k : WithTop ι) < τ ω) (N m)) : WithTop ι) := by
+    simp only [ρ, BoundedStoppingTime.val_ofComp, Nat.cast_withTop, WithTop.map_coe]
+  have hmono (m : ℕ) : Monotone fun k ↦ (g m k : WithTop ι) := WithTop.coe_mono.comp (hg m)
+  have hlim (ω : Ω) : Tendsto (fun m ↦ (ρ m).val ω) atTop (𝓝 (τ ω)) := by
+    simp only [hρ]
+    refine tendsto_apply_count hmono (fun m ↦ congrArg _ (hgN m)) (hτT ω) fun b hb hbT ↦ ?_
+    obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hτ_top ω)
+    obtain ⟨b, rfl⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_le_ne_top WithTop.coe_ne_top hbT)
+    have hrs := hrτ ω
+    rw [← hs] at hb hrs ⊢
+    simpa using hgrid s b (by simpa using hrs) (by simpa using hb) (by simpa using hbT)
+  have hle (m : ℕ) (ω : Ω) : τ ω ≤ (ρ m).val ω := by
+    rw [hρ]
+    exact (hmono m).le_apply_count ((hτT ω).trans (congrArg _ (hgN m)).ge)
+  have hexp := tendsto_integral_of_L1' _
+    (.of_forall fun m ↦ hD.integrable_stoppedValue (ρ m).property.1 (ρ m).property.2)
+    (hD.tendsto_eLpNorm_stoppedValue hX (fun m ↦ (ρ m).property.1) (fun m ↦ (ρ m).property.2)
+      (.of_forall hlim) (.of_forall fun ω ↦ .of_forall fun m ↦ hle m ω))
+  refine (hexp.sub_const (∫ ω, X r ω ∂μ)).congr fun m ↦ ?_
+  rw [(hg m).integral_stoppedValue_gridPredictablePart (fun k ↦ hD.integrable _) hτ
+    (.of_forall hτ_top), hg0 m, BoundedStoppingTime.stoppedValue_ofComp]
+  simp only [stoppedValue, Nat.cast_withTop, WithTop.untopA, WithTop.untopD_coe]
+
+/-- **Expectations of forward convex combinations of the compensators along refining grids.** In the
+setting of `TauCeti.IsClassDL.tendsto_integral_stoppedValue_gridPredictablePart`, the expectations
+at `τ` of convex combinations of the compensators whose `n`-th weights vanish below `n` also
+converge to `E[X_τ] - E[X_r]`. -/
+theorem tendsto_integral_stoppedValue_sum_smul_gridPredictablePart
+    (hD : IsClassDL X ℱ μ) (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) (hg : ∀ m, Monotone (g m))
+    (hg0 : ∀ m, g m 0 = r) (hgN : ∀ m, g m (N m) = T)
+    (hgrid : ∀ s t, r ≤ s → s < t → t ≤ T → ∀ᶠ m in atTop, ∃ k, g m k ∈ Set.Ico s t)
+    {η : ℕ → Convexity.StdSimplex ℝ ℕ} (hη : ∀ n, ∀ m < n, (η n).weights m = 0)
+    (hτ : IsStoppingTime ℱ τ) (hrτ : ∀ ω, r ≤ τ ω) (hτT : ∀ ω, τ ω ≤ T) :
+    Tendsto (fun n ↦ ∫ ω, stoppedValue ((η n).weights.sum fun m c ↦
+        c • gridPredictablePart X ℱ μ (g m) (N m)) τ ω ∂μ) atTop
+      (𝓝 (∫ ω, stoppedValue X τ ω ∂μ - ∫ ω, X r ω ∂μ)) := by
+  refine ((hD.tendsto_integral_stoppedValue_gridPredictablePart hX hg hg0 hgN hgrid hτ hrτ
+    hτT).sum_weights_smul_of_forall_lt_eq_zero hη).congr fun n ↦ ?_
+  have hint (m : ℕ) :
+      Integrable (fun ω ↦ stoppedValue (gridPredictablePart X ℱ μ (g m) (N m)) τ ω) μ :=
+    hτ.integrable_stoppedValue_gridPredictablePart
+      (.of_forall fun ω ↦ ne_top_of_le_ne_top WithTop.coe_ne_top (hτT ω))
+  simp only [stoppedValue] at hint
+  simp only [Finsupp.sum, stoppedValue, Finset.sum_apply, Pi.smul_apply]
+  simp only [integral_finsetSum _ fun m _ ↦ (hint m).fun_smul _, integral_smul]
+
+/-- In the setting of `TauCeti.IsClassDL.tendsto_integral_stoppedValue_gridPredictablePart`, let `M`
+be a martingale with almost surely right-continuous paths and `E[M_r] = E[X_r]`. Then the
+expectations at `τ` of convex combinations of the compensators whose `n`-th weights vanish below `n`
+converge to that of `X - M`. In the Doob–Meyer decomposition `X = M + A`, this says that the
+expectations of the approximating compensators at `τ` converge to `E[A_τ]`. -/
+theorem tendsto_integral_stoppedValue_sum_smul_gridPredictablePart_sub
+    [SecondCountableTopology ι] (hD : IsClassDL X ℱ μ)
+    (hX : ∀ᵐ ω ∂μ, IsRightContinuous (X · ω)) {M : ι → Ω → E} (hM : Martingale M ℱ μ)
+    (hMcont : ∀ᵐ ω ∂μ, IsRightContinuous (M · ω)) (hMr : ∫ ω, M r ω ∂μ = ∫ ω, X r ω ∂μ)
+    (hg : ∀ m, Monotone (g m)) (hg0 : ∀ m, g m 0 = r) (hgN : ∀ m, g m (N m) = T)
+    (hgrid : ∀ s t, r ≤ s → s < t → t ≤ T → ∀ᶠ m in atTop, ∃ k, g m k ∈ Set.Ico s t)
+    {η : ℕ → Convexity.StdSimplex ℝ ℕ} (hη : ∀ n, ∀ m < n, (η n).weights m = 0)
+    (hτ : IsStoppingTime ℱ τ) (hrτ : ∀ ω, r ≤ τ ω) (hτT : ∀ ω, τ ω ≤ T) :
+    Tendsto (fun n ↦ ∫ ω, stoppedValue ((η n).weights.sum fun m c ↦
+        c • gridPredictablePart X ℱ μ (g m) (N m)) τ ω ∂μ) atTop
+      (𝓝 (∫ ω, stoppedValue (X - M) τ ω ∂μ)) := by
+  have hrT : r ≤ T := (hg0 0).ge.trans ((hg 0 (Nat.zero_le _)).trans (hgN 0).le)
+  have hMτ : ∫ ω, stoppedValue M τ ω ∂μ = ∫ ω, X r ω ∂μ := by
+    have h₁ := hM.setIntegral_stoppedValue_eq hMcont hτ hτT .univ
+    have h₂ := hM.setIntegral_eq hrT .univ
+    simp only [setIntegral_univ] at h₁ h₂
+    rw [h₁, ← h₂, hMr]
+  have h := hD.tendsto_integral_stoppedValue_sum_smul_gridPredictablePart hX hg hg0 hgN
+    hgrid hη hτ hrτ hτT
+  rw [← hMτ, ← integral_sub (hD.integrable_stoppedValue hτ hτT)
+    (hM.integrable_stoppedValue hMcont hτ hτT)] at h
+  simpa only [stoppedValue, Pi.sub_apply] using h
+
+end TauCeti.IsClassDL
