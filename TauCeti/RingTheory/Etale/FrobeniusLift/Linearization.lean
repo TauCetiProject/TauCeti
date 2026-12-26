@@ -130,15 +130,30 @@ private theorem etale_twistStr_adicCompletion [Algebra.Etale A R] :
   convert (RingHom.Etale.of_bijective hb).comp (etale_twistStr (p := p) (S := R) (θ := θ)) using 1
   exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
 
-/-- Let `φ` be a Frobenius lift of an `A`-algebra `S` extending `ψ`, and suppose that the reductions
-modulo `p` of the twists of `S` along `θ ∘ ψ` and `θ` are étale over `A ⧸ p`. Then the homomorphism
-of twists `a ⊗ x ↦ a ⊗ φ x` is bijective modulo `p`. -/
-private theorem quotientMap_mapSemilinear_bijective [Fact p.Prime] (hψ : IsFrobeniusLift p ψ)
-    {φ : S →+* S} (hφ : IsFrobeniusLift p φ)
-    (hφA : ∀ a, φ (algebraMap A S a) = algebraMap A S (ψ a)) (hτ : τ = θ.comp ψ)
-    (h₁ : (twistStr p S τ).Etale) (h₂ : (twistStr p S θ).Etale) :
-    Bijective (quotientMap (span {(p : AlgebraTwist θ S)})
-      (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap) := by
+end Reduction
+
+variable [Fact p.Prime] [Algebra.FormallyEtale A R] (hψ : IsFrobeniusLift p ψ)
+
+/-- The iterates of the completed étale Frobenius extend those of `ψ`. -/
+private theorem completedEtaleFrobenius_pow_algebraMap (n : ℕ) (a : A) :
+    (hψ.completedEtaleFrobenius R ^ n) (algebraMap A _ a) = algebraMap A _ ((ψ ^ n) a) := by
+  simp
+
+/-- For the completed étale Frobenius `φ` of `R̂`, the homomorphism of twists of `R̂` given by
+`a ⊗ x ↦ a ⊗ φ x` is `p`-radical modulo `p`. -/
+private theorem isPRadical_quotientMap_mapSemilinear (hτ : τ = θ.comp (ψ ^ 1)) :
+    IsPRadical (quotientMap (span {(p : AlgebraTwist θ (AdicCompletion (span {(p : R)}) R))})
+      (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
+        (hψ.completedEtaleFrobenius_pow_algebraMap 1)).toRingHom span_natCast_le_comap) p := by
+  let S := AdicCompletion (span {(p : R)}) R
+  -- The argument uses only that `ψ` and `φ` are compatible Frobenius lifts.
+  suffices ∀ (ψ : A →+* A) (_ : IsFrobeniusLift p ψ) (hτ : τ = θ.comp ψ) (φ : S →+* S)
+      (_ : IsFrobeniusLift p φ) (hφA : ∀ a, φ (algebraMap A S a) = algebraMap A S (ψ a)),
+      IsPRadical (quotientMap (span {(p : AlgebraTwist θ S)})
+        (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap) p from
+    this _ (by rwa [pow_one]) hτ _
+      (by simpa only [pow_one] using hψ.isFrobeniusLift_completedEtaleFrobenius R) _
+  intro ψ hψ hτ φ hφ hφA
   have hA (a : A) : red p _ (algebraMap A (AlgebraTwist τ S) (τ a)) =
       red p _ (algebraMap A _ (θ a)) ^ p := by
     simpa [hτ] using hψ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p)
@@ -157,13 +172,6 @@ private theorem quotientMap_mapSemilinear_bijective [Fact p.Prime] (hψ : IsFrob
     (Ideal.Quotient.lift_mk _ _ _).trans (by simp [v₀])
   have hvS (x : S) : v (Ideal.Quotient.mk _ (AlgebraTwist.mk θ S x)) =
       Ideal.Quotient.mk _ (AlgebraTwist.mk τ S x) := by simp [v, v₀]
-  suffices IsPRadical (quotientMap (span {(p : AlgebraTwist θ S)})
-      (mapSemilinear hτ φ hφA).toRingHom span_natCast_le_comap) p by
-    refine RingHom.Etale.bijective_of_isPRadical (p := p) (.of_comp h₁.formallyUnramified
-      (.of_finitePresentation (RingHom.Etale.iff_flat_and_formallyUnramified.mp h₁).2.2) ?_)
-      (Ideal.Quotient.natCast_singleton_self p)
-    convert h₂ using 1
-    exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
   refine ⟨fun x ↦ ⟨1, v x, ?_⟩, fun x hx ↦ mem_pNilradical.mpr ⟨1, ?_⟩⟩
   · rw [pow_one]
     suffices (quotientMap (span {(p : AlgebraTwist θ S)})
@@ -183,15 +191,6 @@ private theorem quotientMap_mapSemilinear_bijective [Fact p.Prime] (hψ : IsFrob
     · simp [hvA, -Ideal.Quotient.mk_algebraMap]
     · simpa [hvS] using hφ.map_apply_eq_pow (Ideal.Quotient.natCast_singleton_self p)
         ((red p _).comp (AlgebraTwist.mk τ S)) x
-
-end Reduction
-
-variable [Fact p.Prime] [Algebra.FormallyEtale A R] (hψ : IsFrobeniusLift p ψ)
-
-/-- The iterates of the completed étale Frobenius extend those of `ψ`. -/
-private theorem completedEtaleFrobenius_pow_algebraMap (n : ℕ) (a : A) :
-    (hψ.completedEtaleFrobenius R ^ n) (algebraMap A _ a) = algebraMap A _ ((ψ ^ n) a) := by
-  simp
 
 variable (R) in
 /-- For the completed étale Frobenius `φ` of the `p`-adic completion `R̂` of `R` and an endomorphism
@@ -268,6 +267,20 @@ section Etale
 
 variable {R : Type*} [CommRing R] [Algebra A R] [Algebra.Etale A R]
 
+/-- For étale `R`, the homomorphism of twists of `R̂` given by `a ⊗ x ↦ a ⊗ φ x` is bijective
+modulo `p`: it is `p`-radical, and étale because both sides are étale over `A ⧸ p`. -/
+private theorem quotientMap_mapSemilinear_bijective (hτ : τ = θ.comp (ψ ^ 1)) :
+    Bijective (quotientMap (span {(p : AlgebraTwist θ (AdicCompletion (span {(p : R)}) R))})
+      (mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
+        (hψ.completedEtaleFrobenius_pow_algebraMap 1)).toRingHom span_natCast_le_comap) := by
+  have h := etale_twistStr_adicCompletion (p := p) (R := R) (θ := τ)
+  have := hψ.isPRadical_quotientMap_mapSemilinear (R := R) hτ
+  refine RingHom.Etale.bijective_of_isPRadical (p := p) (.of_comp h.formallyUnramified
+    (.of_finitePresentation (RingHom.Etale.iff_flat_and_formallyUnramified.mp h).2.2) ?_)
+    (Ideal.Quotient.natCast_singleton_self p)
+  convert etale_twistStr_adicCompletion (p := p) (R := R) (θ := θ) using 1
+  exact Ideal.Quotient.ringHom_ext (RingHom.ext fun a ↦ by simp [twistStr])
+
 /-- The inverse of the homomorphism of twists `a ⊗ x ↦ a ⊗ φ x` modulo `p`, as a homomorphism `g` to
 the reduction of the completed twist: it is the identity on scalars, sends `1 ⊗ φ x` to `1 ⊗ x`, and
 is a right inverse modulo `p` of the homomorphism of completed twists. -/
@@ -282,11 +295,7 @@ private theorem exists_inverse_mod (hτ : τ = θ.comp (ψ ^ 1)) :
         red p _ (hψ.completedEtaleFrobeniusTwist R 1 hτ z) = red p _ (algebraMap _ _ y) := by
   let L := mapSemilinear hτ (hψ.completedEtaleFrobenius R ^ 1)
     (hψ.completedEtaleFrobenius_pow_algebraMap 1)
-  have hφ : IsFrobeniusLift p (hψ.completedEtaleFrobenius R ^ 1) := by
-    simpa only [pow_one] using hψ.isFrobeniusLift_completedEtaleFrobenius R
-  have hL := quotientMap_mapSemilinear_bijective (by rwa [pow_one]) hφ
-    (hψ.completedEtaleFrobenius_pow_algebraMap 1) hτ
-    etale_twistStr_adicCompletion etale_twistStr_adicCompletion
+  have hL := hψ.quotientMap_mapSemilinear_bijective (R := R) hτ
   let e := RingEquiv.ofBijective _ hL
   have he (y : AlgebraTwist τ (AdicCompletion (span {(p : R)}) R)) :
       e.symm (red p _ (L y)) = red p _ y := by

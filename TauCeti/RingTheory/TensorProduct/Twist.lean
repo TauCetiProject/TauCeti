@@ -279,7 +279,7 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra k B] {f g : AlgebraTwist φ
 
 /-- Ring homomorphisms out of the twist are determined by their values on the scalars and by their
 composites with the tautological map. -/
-theorem ringHom_ext {B : Type*} [Semiring B] {f g : AlgebraTwist φ A →+* B}
+theorem ringHom_ext {B : Type*} [NonAssocSemiring B] {f g : AlgebraTwist φ A →+* B}
     (hk : ∀ μ, f (algebraMap k _ μ) = g (algebraMap k _ μ)) (h : ∀ a, f (mk φ A a) = g (mk φ A a)) :
     f = g := by
   ext x
