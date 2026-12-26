@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.DividedPower
-public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Weight
+public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 
 /-!
@@ -60,6 +60,8 @@ picking out the coefficient of a character, this says how the weight projections
 * `BialgHom.HasConjugationWeight.mapDomain_mul_mapDomain` and
   `BialgHom.hasConjugationWeight_iff_forall`: normalization through `α` holds for the points
   with values in every commutative algebra, and can be checked on them.
+* `BialgHom.HasConjugationWeight.pointsHom_mul_mapDomain`: if `X` is a group, then a cocharacter `ψ`
+  of `D(X)` acts on `x` through its pairing with `α`, by `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)`.
 * `BialgHom.HasConjugationWeight.convPrecomp_mul_convPrecomp_coeff`: the commutation relation
   `φ * γₙ = γₙ * (αⁿ · φ)` in the convolution algebra.
 * `BialgHom.HasConjugationWeight.dividedPower_mem_weightSpace`: **the operator `E⁽ⁿ⁾` maps the
@@ -185,6 +187,21 @@ theorem HasConjugationWeight.comp {H' : Type*} [Semiring H'] [Bialgebra R H']
   rw [hasConjugationWeight_iff, mapDomain_comp, mapDomain_comp, MonoidHom.comp_apply,
     MonoidHom.comp_apply, MonoidHom.comp_apply, ← map_mul, ← map_mul,
     hasConjugationWeight_iff.mp h]
+
+/-- **A cocharacter acts through its pairing with the character.** If the diagonalizable group
+`D(X)` normalizes `x : 𝔾ₐ → G` through `α`, then `ψ(u) x(a) = x(u ^ ⟨α, ψ⟩ a) ψ(u)` for every
+cocharacter `ψ` of `D(X)` and every unit `u`. -/
+theorem HasConjugationWeight.pointsHom_mul_mapDomain {R H X A : Type*} [CommRing R] [CommRing H]
+    [Bialgebra R H] [CommGroup X] [CommRing A] [Algebra R A] {x : H →ₐc[R] SymmetricAlgebra R R}
+    {π : H →ₐc[R] MonoidAlgebra R X} {α : X} (h : x.HasConjugationWeight π α)
+    (ψ : X →* Multiplicative ℤ) (u : Aˣ) (a : A) :
+    Cocharacter.pointsHom A (π.cocharacter ψ) u * x.mapDomain (gaPointsMulEquiv.symm (.ofAdd a)) =
+      x.mapDomain (gaPointsMulEquiv.symm
+          (.ofAdd (↑(u ^ DiagonalizableGroup.pairing α ψ) * a))) *
+        Cocharacter.pointsHom A (π.cocharacter ψ) u := by
+  rw [pointsHom_cocharacter, h.mapDomain_mul_mapDomain, ← DiagonalizableGroup.charOfPoint_apply_coe,
+    ← DiagonalizableGroup.pointsMulEquiv_apply,
+    DiagonalizableGroup.pointsMulEquiv_cocharPoints_symm_zpowersHom]
 
 section Distribution
 
