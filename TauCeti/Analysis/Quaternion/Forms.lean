@@ -238,45 +238,35 @@ theorem norm_dq_sq (x : Fin 4 → ℝ) : ‖dq x‖ ^ 2 = ∑ i : Fin 4, (x i) ^
   rw [norm_dq, PiLp.norm_sq_eq_of_L2]
   simp [Real.norm_eq_abs]
 
-/-- The coordinate cube of half-side `r ≥ 0` centred at `x₀` in `Fin 4 → ℝ` maps under `dq` into
+/-- The coordinate cube of half-side `r` centred at `x₀` in `Fin 4 → ℝ` maps under `dq` into
 the closed Euclidean ball `Metric.closedBall (dq x₀) (2 * r)`. -/
-theorem dq_image_Icc_subset_closedBall (x₀ : Fin 4 → ℝ) {r : ℝ} (hr : 0 ≤ r) :
+theorem dq_image_Icc_subset_closedBall (x₀ : Fin 4 → ℝ) (r : ℝ) :
     dq '' Set.Icc (fun j ↦ x₀ j - r) (fun j ↦ x₀ j + r) ⊆ Metric.closedBall (dq x₀) (2 * r) := by
   rintro _ ⟨x, hx, rfl⟩
-  rw [Metric.mem_closedBall, dist_eq_norm, ← map_sub]
-  refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [norm_dq_sq]
-  calc ∑ i : Fin 4, (x i - x₀ i) ^ 2
-      ≤ ∑ _i : Fin 4, r ^ 2 := Finset.sum_le_sum fun i _ ↦ by
-        rw [← sq_abs, sq_le_sq₀ (abs_nonneg _) hr, abs_le]
-        exact ⟨by linarith [hx.1 i], by linarith [hx.2 i]⟩
-    _ = (2 * r) ^ 2 := by simp [Finset.sum_const]; ring
+  rw [Metric.mem_closedBall, dist_eq_norm]
+  exact norm_dq_sub_le_two_mul_of_abs_sub_le fun i ↦
+    abs_le.2 ⟨by linarith [hx.1 i], by linarith [hx.2 i]⟩
 
-/-- The open coordinate cube of half-side `r > 0` centred at `x₀` in `Fin 4 → ℝ` maps under `dq`
+/-- The open coordinate cube of half-side `r` centred at `x₀` in `Fin 4 → ℝ` maps under `dq`
 into the open Euclidean ball `Metric.ball (dq x₀) (2 * r)`. -/
-theorem dq_image_pi_Ioo_subset_ball (x₀ : Fin 4 → ℝ) {r : ℝ} (hr : 0 < r) :
+theorem dq_image_pi_Ioo_subset_ball (x₀ : Fin 4 → ℝ) (r : ℝ) :
     dq '' Set.pi Set.univ (fun j ↦ Set.Ioo (x₀ j - r) (x₀ j + r)) ⊆
       Metric.ball (dq x₀) (2 * r) := by
   rintro _ ⟨x, hx, rfl⟩
   rw [Metric.mem_ball, dist_eq_norm, ← map_sub]
-  refine (sq_lt_sq₀ (norm_nonneg _) (by positivity)).1 ?_
-  rw [norm_dq_sq]
-  calc ∑ i : Fin 4, (x i - x₀ i) ^ 2
-      < ∑ _i : Fin 4, r ^ 2 := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ ↦ by
-        have hi := hx i (Set.mem_univ i)
-        rw [← sq_abs, sq_lt_sq₀ (abs_nonneg _) hr.le, abs_lt]
-        exact ⟨by linarith [hi.1], by linarith [hi.2]⟩
-    _ = (2 * r) ^ 2 := by simp [Finset.sum_const]; ring
+  refine norm_dq_lt_two_mul fun i ↦ ?_
+  have hi := hx i (Set.mem_univ i)
+  exact abs_lt.2 ⟨by linarith [hi.1, Pi.sub_apply x x₀ i], by linarith [hi.2, Pi.sub_apply x x₀ i]⟩
 
-/-- Every point on a hyperplane `x i = x₀ i ± r` (`r ≥ 0`) sits at Euclidean quaternion distance at
+/-- Every point on a hyperplane `x i = x₀ i ± r` sits at Euclidean quaternion distance at
 least `r` from `dq x₀`. -/
-theorem le_norm_dq_insertNth_sub (x₀ : Fin 4 → ℝ) {r : ℝ} (hr : 0 ≤ r)
+theorem le_norm_dq_insertNth_sub (x₀ : Fin 4 → ℝ) {r : ℝ}
     (i : Fin 4) {c : ℝ} (hc : c = x₀ i - r ∨ c = x₀ i + r) (w : Fin 3 → ℝ) :
     r ≤ ‖dq (i.insertNth c w) - dq x₀‖ := by
-  rw [← map_sub, norm_dq]
-  have hcoord := PiLp.norm_apply_le (WithLp.toLp 2 (i.insertNth c w - x₀)) i
-  simp only [Pi.sub_apply, Fin.insertNth_apply_same, Real.norm_eq_abs] at hcoord
-  rcases hc with rfl | rfl <;> simpa [abs_of_nonneg hr] using hcoord
+  have h := abs_sub_apply_le_norm_dq_sub (i.insertNth c w) x₀ i
+  rw [Fin.insertNth_apply_same] at h
+  refine le_trans ?_ h
+  rcases hc with rfl | rfl <;> simp [le_abs_self]
 
 /-- Every quaternion is the sum of the units `1, i, j, k` weighted by its real inner products
 with them. -/
