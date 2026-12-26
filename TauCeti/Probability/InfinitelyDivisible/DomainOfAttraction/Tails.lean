@@ -8,15 +8,11 @@ module
 public import TauCeti.Probability.Distributions.Stable.SpectrallyPositive
 public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
-import Mathlib.MeasureTheory.Measure.DiracProba
-import Mathlib.MeasureTheory.Measure.LevyConvergence
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
-import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.Distributions.Stable.Mean
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
-import TauCeti.Probability.InfinitelyDivisible.IidArray
 import TauCeti.Probability.InfinitelyDivisible.ScaledRoot
 import TauCeti.Probability.Moments.Tail.Basic
 import TauCeti.Topology.Order.Monotone.JointContinuity
@@ -40,8 +36,8 @@ The proof writes `(S n - b n) / a n`, for `n ≥ 1`, as the sum of `n` independe
 with the law of `(X 0 - b n / n) / a n`. These laws, multiplied by `n`, converge to the Lévy measure
 of the limit away from the origin
 (`MeasureTheory.TendstoInDistribution.tendstoAwayFromZero_of_iid`). The shift `b n / (n a n)` tends
-to `0`, and since the tails are monotone in `x` and their limit is continuous in `x`, it does not
-change the limit.
+to `0` (`ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming`), and since the
+tails are monotone in `x` and their limit is continuous in `x`, it does not change the limit.
 
 If the left tail of the summands is negligible with respect to the right tail, then `β = 1`. This
 is the case for summands bounded below, for instance for the steps of a left-continuous random walk.
@@ -51,13 +47,11 @@ its Laplace exponent is `t l ^ α` up to a linear term, and its density is a tra
 
 ## Main results
 
-* `ProbabilityTheory.iIndepFun.tendsto_centering_div_natCast_mul_norming`: `b n / (n a n) → 0` when
-  the limit is not a point mass.
 * `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_measureReal_mul_norming_lt`,
   `ProbabilityTheory.iIndepFun.tendsto_natCast_mul_measureReal_lt_neg_mul_norming`: the right and
   the left tail of the summands at the scale of the norming.
-* `ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_one_right_of_isLittleO`,
-  `ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_one_right_of_ae_le`: the limit has skewness
+* `ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_one_skew_of_isLittleO`,
+  `ProbabilityTheory.iIndepFun.exists_eq_stableMeasure_one_skew_of_ae_le`: the limit has skewness
   `1` when the left tail is negligible, in particular when the summands are bounded below.
 * `ProbabilityTheory.iIndepFun.exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_isLittleO`:
   the Laplace exponent and the density of such a limit when it has a mean.
@@ -81,43 +75,6 @@ namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {X : ℕ → Ω → ℝ} {a b : ℕ → ℝ} {ν : Measure ℝ} [IsProbabilityMeasure ν]
-
-/-- **The centering constants are `o(n a n)`.** If the normalized sums
-`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables converge
-in distribution to a law that is not a point mass, then `b n / (n a n) → 0`. The signs of the `a n`
-play no role. This can fail when the limit is a point mass: for `X i = 1`, `a n = 1` and
-`b n = n` the limit is the point mass at `0`, and `b n / (n a n) = 1` for `n ≥ 1`. -/
-theorem tendsto_centering_div_natCast_mul_norming (hindep : iIndepFun X P)
-    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : ¬ IsDegenerate ν)
-    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
-      (fun _ ↦ P) ν) :
-    Tendsto (fun n ↦ b n / (n * a n)) atTop (𝓝 0) := by
-  have hrows := (hindep.tendstoInDistribution_sum_range_sub_div_iff_iid hident).1 hconv
-  have hinv : Tendsto (fun n ↦ (a n)⁻¹) atTop (𝓝 0) :=
-    (tendsto_zero_iff_abs_tendsto_zero _).2 <| by
-      simpa only [Function.comp_def, abs_inv] using tendsto_inv_atTop_zero.comp
-        (tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν
-          (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv))
-  -- It suffices that the point masses at `-b n / (n a n)` converge weakly to the point mass at `0`.
-  have hneg : Tendsto (fun n ↦ -(b n / (n * a n))) atTop (𝓝 0) := by
-    refine tendsto_map'_iff.1 ((tendsto_diracProba_iff_tendsto _).1 (tendsto_map'_iff.2 ?_))
-    refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
-    -- Both the rows and `X 0 / a n` tend to `0`, and their quotient is the point mass.
-    have h1 := hrows.tendsto_charFun_pow_of_iid tendsto_id (j := fun _ ↦ 1) (c := 0)
-      (by simpa using tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)) t
-    have h2 : Tendsto (fun n ↦ charFun (P.map (X 0)) (t / a n)) atTop (𝓝 1) := by
-      have := (TauCeti.continuous_charFun_of_opensMeasurableSpace (μ := P.map (X 0))).tendsto 0
-      rw [charFun_zero, probReal_univ, Complex.ofReal_one] at this
-      exact this.comp (by simpa only [div_eq_mul_inv, mul_zero] using hinv.const_mul t)
-    have h3 := h1.div h2 one_ne_zero
-    simp only [pow_one, Complex.ofReal_zero, zero_mul, Complex.exp_zero, div_one] at h3
-    simp only [Function.comp_apply, diracProba, ProbabilityMeasure.coe_mk, charFun_dirac,
-      inner_zero_left, Complex.ofReal_zero, zero_mul, Complex.exp_zero]
-    refine h3.congr' ?_
-    filter_upwards [h2.eventually_ne one_ne_zero] with n hn
-    rw [Pi.div_apply, Measure.charFun_map_sub_div, mul_div_cancel_right₀ _ hn]
-    simp [div_div, mul_comm]
-  simpa using hneg.neg
 
 variable {α β m : ℝ} {s : ℝ≥0} [IsProbabilityMeasure (stableMeasure α β s m)]
 
@@ -159,7 +116,7 @@ theorem tendsto_natCast_mul_measureReal_mul_norming_lt (hindep : iIndepFun X P)
   have hG : ContinuousAt (fun y : ℝ ↦ stableTailConstant α * (1 + β) * (s / y) ^ α) x :=
     continuousAt_const.mul ((continuousAt_const.div continuousAt_id hx.ne').rpow_const
       (Or.inr hα.1.le))
-  have hlim := (tendsto_uncurry_prod_nhds_of_antitoneOn (f := fun y n ↦ n * (ρ n).real (Ioi y))
+  have hlim := (tendsto_uncurry_nhds_prod_of_antitoneOn (f := fun y n ↦ n * (ρ n).real (Ioi y))
     univ_mem (Eventually.of_forall fun n y _ z _ hyz ↦ by dsimp only; gcongr; finiteness) hG
     ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hx)).mono hrow).frequently
     ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds hx)).mono hrow).frequently).comp
@@ -213,7 +170,7 @@ real random variables whose left tail is negligible, `P(X 0 < -x) = o(P(X 0 > x)
 let `a n > 0` for large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution to a
 law `ν` that is not a point mass, then `ν = stableMeasure α 1 s m` for some `0 < α ≤ 2`, `s > 0` and
 `m`. For `α = 2` this is a normal law, for which the skewness plays no role. -/
-theorem exists_eq_stableMeasure_one_right_of_isLittleO (hindep : iIndepFun X P)
+theorem exists_eq_stableMeasure_one_skew_of_isLittleO (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
     (hν : ¬ IsDegenerate ν)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
@@ -247,13 +204,13 @@ identically distributed real random variables with `X 0 ≥ c` almost surely, an
 large `n`. If `(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution to a law `ν` that is not
 a point mass, then `ν = stableMeasure α 1 s m` for some `0 < α ≤ 2`, `s > 0` and `m`. For the steps
 of a left-continuous random walk, `c = -1`. -/
-theorem exists_eq_stableMeasure_one_right_of_ae_le (hindep : iIndepFun X P)
+theorem exists_eq_stableMeasure_one_skew_of_ae_le (hindep : iIndepFun X P)
     (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
     (hν : ¬ IsDegenerate ν)
     (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
       (fun _ ↦ P) ν) {c : ℝ} (hc : ∀ᵐ ω ∂P, c ≤ X 0 ω) :
     ∃ α ∈ Ioc (0 : ℝ) 2, ∃ s : ℝ≥0, 0 < s ∧ ∃ m : ℝ, ν = stableMeasure α 1 s m :=
-  hindep.exists_eq_stableMeasure_one_right_of_isLittleO hident ha hν hconv
+  hindep.exists_eq_stableMeasure_one_skew_of_isLittleO hident ha hν hconv
     ((measureReal_lt_neg_eventuallyEq_zero hc).trans_isLittleO (isLittleO_zero _ _))
 
 /-- **The Laplace exponent and the density of a spectrally positive limit with a mean.** Let
@@ -276,14 +233,14 @@ theorem exists_cgf_eq_and_charFunDensity_eq_stableDensity_of_isLittleO (hindep :
       (∀ l, 0 ≤ l → cgf id ν (-l) = t * l ^ α - l * ∫ x, x ∂ν) ∧
       ν.charFunDensity = fun y ↦ stableDensity α t (y - ∫ x, x ∂ν) := by
   obtain ⟨α, hα, s, hs, m, rfl⟩ :=
-    hindep.exists_eq_stableMeasure_one_right_of_isLittleO hident ha hν hconv htail
+    hindep.exists_eq_stableMeasure_one_skew_of_isLittleO hident ha hν hconv htail
   have hα' : α ∈ Ioc 1 2 :=
     ⟨((integrable_id_stableMeasure_iff hα (by simp) s m).1 hint).resolve_left hs.ne', hα.2⟩
   have := coe_stableScale_pos hα'
   rw [integral_id_stableMeasure hα' (by simp)]
   refine ⟨α, hα', isStableLawWithIndex_stableMeasure hα (by simp) hs m,
     (s / stableScale α : ℝ) ^ α, by positivity,
-    fun l hl ↦ cgf_id_stableMeasure_one_right hα' s m hl, funext fun y ↦ ?_⟩
-  rw [← stablePDFReal_def, stablePDFReal_one_right hα'.1]
+    fun l hl ↦ cgf_id_stableMeasure_one_skew hα' s m hl, funext fun y ↦ ?_⟩
+  rw [← stablePDFReal_def, stablePDFReal_one_skew hα'.1]
 
 end ProbabilityTheory.iIndepFun

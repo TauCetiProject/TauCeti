@@ -56,8 +56,8 @@ no meaning (`Real.toNNReal` clips a negative power to `0`).
   `TauCeti.Probability.stableDensity_zero_right` and `TauCeti.Probability.stableDensity_zero_pos`:
   the value of `p_t(0)` and its positivity.
 * `TauCeti.Probability.continuous_stableDensity`: `p_t` is continuous.
-* `TauCeti.Probability.cgf_id_stableMeasure_one_right` and
-  `TauCeti.Probability.stablePDFReal_one_right`: the Laplace exponent and the density of
+* `TauCeti.Probability.cgf_id_stableMeasure_one_skew` and
+  `TauCeti.Probability.stablePDFReal_one_skew`: the Laplace exponent and the density of
   `S₀(α, 1, s, m)`, for every scale `s` and location `m`.
 
 ## References
@@ -161,7 +161,7 @@ theorem stableS1Location_stableScale_stableLocation (α : ℝ) :
 /-- **The Laplace exponent of a spectrally positive stable law.** For `1 < α ≤ 2` and `l ≥ 0`, the
 law `S₀(α, 1, s, m)` has `log E e^{-l X} = (s / s_α) ^ α l ^ α - l m₁`, where the `S₁` location `m₁`
 is its mean. -/
-theorem cgf_id_stableMeasure_one_right (hα : α ∈ Ioc 1 2) (s : ℝ≥0) (m : ℝ) {l : ℝ} (hl : 0 ≤ l) :
+theorem cgf_id_stableMeasure_one_skew (hα : α ∈ Ioc 1 2) (s : ℝ≥0) (m : ℝ) {l : ℝ} (hl : 0 ≤ l) :
     cgf id (stableMeasure α 1 s m) (-l) =
       (s / stableScale α : ℝ) ^ α * l ^ α - l * stableS1Location α 1 s m := by
   rw [cgf_id_stableMeasure_of_ne_one ⟨by linarith [hα.1], hα.2⟩ hα.1.ne' abs_one _ _ (by linarith),
@@ -174,7 +174,7 @@ theorem cgf_id_stableMeasure_one_right (hα : α ∈ Ioc 1 2) (s : ℝ≥0) (m :
 theorem cgf_id_stableMeasure_stableScale (hα : α ∈ Ioc 1 2) {l : ℝ} (hl : 0 ≤ l) :
     cgf id (stableMeasure α 1 (stableScale α) (stableLocation α)) (-l) = l ^ α := by
   simpa [div_self (coe_stableScale_pos hα).ne'] using
-    cgf_id_stableMeasure_one_right hα (stableScale α) (stableLocation α) hl
+    cgf_id_stableMeasure_one_skew hα (stableScale α) (stableLocation α) hl
 
 /-- **The characteristic function.** For `1 < α ≤ 2` and `t ≥ 0`, the law `S₀(α, 1, s_α, m_α)`
 has `E e^{itX} = exp (t ^ α e^{-iπα/2}) = exp ((-it) ^ α)`. -/
@@ -354,7 +354,7 @@ theorem stableDensity_zero_pos (hα : α ∈ Ioc 1 2) {t : ℝ} (ht : 0 < t) :
 /-- **The density of a spectrally positive stable law.** For `1 < α ≤ 2`, the density of
 `S₀(α, 1, s, m)` is `y ↦ p_t(y - m₁)` with `t = (s / s_α) ^ α`, where the `S₁` location `m₁` is its
 mean. For `s = 0`, and for the invalid shapes `α > 2`, both sides are `0` by convention. -/
-theorem stablePDFReal_one_right (hα : 1 < α) (s : ℝ≥0) (m y : ℝ) :
+theorem stablePDFReal_one_skew (hα : 1 < α) (s : ℝ≥0) (m y : ℝ) :
     stablePDFReal α 1 s m y =
       stableDensity α ((s / stableScale α : ℝ) ^ α) (y - stableS1Location α 1 s m) := by
   rcases lt_or_ge 2 α with hα2 | hα2

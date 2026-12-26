@@ -22,8 +22,8 @@ a function `g` near `t` converge continuously at `t` if `g` is continuous there.
 
 ## Main results
 
-* `TauCeti.tendsto_uncurry_prod_nhds_of_monotoneOn`,
-  `TauCeti.tendsto_uncurry_prod_nhds_of_antitoneOn`: pointwise convergence of monotone functions to
+* `TauCeti.tendsto_uncurry_nhds_prod_of_monotoneOn`,
+  `TauCeti.tendsto_uncurry_nhds_prod_of_antitoneOn`: pointwise convergence of monotone functions to
   a function continuous at `t` is continuous convergence at `t`.
 * `TauCeti.continuousAt_uncurry_of_monotoneOn`, `TauCeti.continuousAt_uncurry_of_antitoneOn`:
   separate continuity and monotonicity in the first variable give joint continuity at a point.
@@ -44,7 +44,7 @@ variable {α X β : Type*} [LinearOrder α] [TopologicalSpace α] [OrderClosedTo
 `t`, the same for all `y` far enough along the filter `l`, and let `f s y → g s` as `y` tends along
 `l`, for `s` arbitrarily near `t` on each side. If `g` is continuous at `t`, then `f s y → g t` as
 `s → t` and `y` tends along `l`, jointly. -/
-theorem tendsto_uncurry_prod_nhds_of_monotoneOn {ι : Type*} {l : Filter ι} {f : α → ι → β}
+theorem tendsto_uncurry_nhds_prod_of_monotoneOn {ι : Type*} {l : Filter ι} {f : α → ι → β}
     {g : α → β} (hI : I ∈ 𝓝 t) (hmono : ∀ᶠ y in l, MonotoneOn (f · y) I) (hg : ContinuousAt g t)
     (hlt : ∃ᶠ s in 𝓝[<] t, Tendsto (f s) l (𝓝 (g s)))
     (hgt : ∃ᶠ s in 𝓝[>] t, Tendsto (f s) l (𝓝 (g s))) :
@@ -65,7 +65,7 @@ theorem tendsto_uncurry_prod_nhds_of_monotoneOn {ι : Type*} {l : Filter ι} {f 
 `t`, the same for all `y` far enough along the filter `l`, and let `f s y → g s` as `y` tends along
 `l`, for `s` arbitrarily near `t` on each side. If `g` is continuous at `t`, then `f s y → g t` as
 `s → t` and `y` tends along `l`, jointly. -/
-theorem tendsto_uncurry_prod_nhds_of_antitoneOn {ι : Type*} {l : Filter ι} {f : α → ι → β}
+theorem tendsto_uncurry_nhds_prod_of_antitoneOn {ι : Type*} {l : Filter ι} {f : α → ι → β}
     {g : α → β} (hI : I ∈ 𝓝 t) (hanti : ∀ᶠ y in l, AntitoneOn (f · y) I) (hg : ContinuousAt g t)
     (hlt : ∃ᶠ s in 𝓝[<] t, Tendsto (f s) l (𝓝 (g s)))
     (hgt : ∃ᶠ s in 𝓝[>] t, Tendsto (f s) l (𝓝 (g s))) :
@@ -73,7 +73,7 @@ theorem tendsto_uncurry_prod_nhds_of_antitoneOn {ι : Type*} {l : Filter ι} {f 
   have hd {s : α} (h : Tendsto (f s) l (𝓝 (g s))) :
       Tendsto (fun y => toDual (f s y)) l (𝓝 (toDual (g s))) :=
     (continuous_toDual.tendsto _).comp h
-  exact (continuous_ofDual.tendsto _).comp <| tendsto_uncurry_prod_nhds_of_monotoneOn
+  exact (continuous_ofDual.tendsto _).comp <| tendsto_uncurry_nhds_prod_of_monotoneOn
     (f := fun s y => toDual (f s y)) hI (hanti.mono fun _ h => h.dual_right)
     (continuous_toDual.continuousAt.comp hg) (hlt.mono fun _ => hd) (hgt.mono fun _ => hd)
 
@@ -85,7 +85,7 @@ theorem continuousAt_uncurry_of_monotoneOn (hI : I ∈ 𝓝 t)
     (hlt : ∃ᶠ s in 𝓝[<] t, ContinuousAt (f s) x) (hgt : ∃ᶠ s in 𝓝[>] t, ContinuousAt (f s) x) :
     ContinuousAt (uncurry f) (t, x) := by
   rw [ContinuousAt, nhds_prod_eq]
-  exact tendsto_uncurry_prod_nhds_of_monotoneOn hI hmono ht hlt hgt
+  exact tendsto_uncurry_nhds_prod_of_monotoneOn hI hmono ht hlt hgt
 
 /-- Let `f s y` be antitone in `s` on a neighbourhood of `t`, for all `y` near `x`. If `f` is
 continuous in the first variable at `(t, x)`, and in the second variable at `(s, x)` for `s`
@@ -95,6 +95,6 @@ theorem continuousAt_uncurry_of_antitoneOn (hI : I ∈ 𝓝 t)
     (hlt : ∃ᶠ s in 𝓝[<] t, ContinuousAt (f s) x) (hgt : ∃ᶠ s in 𝓝[>] t, ContinuousAt (f s) x) :
     ContinuousAt (uncurry f) (t, x) := by
   rw [ContinuousAt, nhds_prod_eq]
-  exact tendsto_uncurry_prod_nhds_of_antitoneOn hI hanti ht hlt hgt
+  exact tendsto_uncurry_nhds_prod_of_antitoneOn hI hanti ht hlt hgt
 
 end TauCeti
