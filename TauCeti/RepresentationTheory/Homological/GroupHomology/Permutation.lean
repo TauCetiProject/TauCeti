@@ -239,15 +239,10 @@ theorem map_stabilizerSingleHom_comp_map_of_smul {Y : Type u} [MulAction G Y]
       map (conjCoresHom (stabilizer G y) (stabilizer G x).subtype g h)
           (isIntertwiningMap_trivial k _).toRes n ≫
         map (stabilizer G y).subtype (stabilizerSingleHom k G y) n := by
-  -- Conjugation by `g⁻¹`, together with the action of `g⁻¹` on `k[Y]`, is the identity on
-  -- `Hₙ(G, k[Y])`, and it carries `[g • y]` to `[y]`.
-  let c : G →* G := (MulAut.conj g⁻¹).toMonoidHom
-  have hc (t : G) : c t = g⁻¹ * t * g := by simp [c]
-  have hid := map_eq_id_of_inner g c hc (Rep.ofMulAction k G Y) (innerConjCoeff g c hc _)
-    (innerConjCoeff_hom_apply g c hc _) n
-  rw [← Category.comp_id (map (stabilizer G x).subtype _ n ≫ _), ← hid, ← map_comp, ← map_comp,
-    ← map_comp]
-  refine map_congr (MonoidHom.ext fun s ↦ by simp [hc]) ?_ n
+  -- The two sides are induced by compatible pairs conjugate by `g`, whose action carries `[y]` to
+  -- `[g • y]`.
+  rw [← map_comp, ← map_comp]
+  refine map_eq_of_conj g _ _ (fun s ↦ by simp) ?_ n
   simp only [Rep.hom_comp_toLinearMap, resMap_hom_toLinearMap]
   apply LinearMap.ext_ring
   simp [hF]
