@@ -44,7 +44,7 @@ namespace GroupExtension
 variable {N E G : Type*} [Group N] [Group E] [Group G]
   {S : GroupExtension N E G}
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem Splitting.toMonoidHom_apply (s : S.Splitting) (g : G) :
     s.toMonoidHom g = s g := (rfl)
 
@@ -244,11 +244,14 @@ variable {N' G' : Type*} [Group N'] [Group G'] {T : GroupExtension N' E' G'} (φ
 
 /-- A homomorphism `φ` of the middle groups of two extensions, covering an isomorphism `q` of the
 quotients, carries a splitting `s` to the splitting `φ ∘ s ∘ q⁻¹`. -/
+@[to_additive
+  /-- A homomorphism `φ` of the middle groups of two additive extensions, covering an isomorphism
+  `q` of the quotients, carries a splitting `s` to the splitting `φ ∘ s ∘ q⁻¹`. -/]
 def Splitting.mapOfMulEquiv (s : S.Splitting) : T.Splitting where
   toMonoidHom := (φ.comp s.toMonoidHom).comp q.symm.toMonoidHom
   rightInverse_rightHom g := by simp [h]
 
-@[simp]
+@[to_additive (attr := simp)]
 theorem Splitting.mapOfMulEquiv_apply (s : S.Splitting) (g : G') :
     s.mapOfMulEquiv φ q h g = φ (s (q.symm g)) :=
   (rfl)
@@ -316,21 +319,11 @@ def splittingEquivOfMulEquiv {N' E' G' : Type*} [Group N'] [Group E'] [Group G']
     (S' : GroupExtension N' E' G') (eE : E ≃* E') (eG : G ≃* G')
     (hright : S'.rightHom.comp eE.toMonoidHom = eG.toMonoidHom.comp S.rightHom) :
     S.Splitting ≃ S'.Splitting where
-  toFun s :=
-    { toMonoidHom := eE.toMonoidHom.comp ((s : G →* E).comp eG.symm.toMonoidHom)
-      rightInverse_rightHom g' := by
-        have h := DFunLike.congr_fun hright (s (eG.symm g'))
-        simpa only [MonoidHom.toFun_eq_coe, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-          MonoidHom.coe_ofClass, s.rightHom_splitting, eG.apply_symm_apply] using h }
-  invFun s' :=
-    { toMonoidHom := eE.symm.toMonoidHom.comp ((s' : G' →* E').comp eG.toMonoidHom)
-      rightInverse_rightHom g := by
-        simp only [MonoidHom.toFun_eq_coe, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-          MonoidHom.coe_ofClass]
-        have h := DFunLike.congr_fun hright (eE.symm (s' (eG g)))
-        simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, eE.apply_symm_apply,
-          s'.rightHom_splitting] at h
-        exact eG.injective h.symm }
+  toFun s := s.mapOfMulEquiv eE.toMonoidHom eG (DFunLike.congr_fun hright)
+  invFun s' := s'.mapOfMulEquiv eE.symm.toMonoidHom eG.symm fun e' ↦ by
+    obtain ⟨e, rfl⟩ := eE.surjective e'
+    have h : S'.rightHom (eE e) = eG (S.rightHom e) := DFunLike.congr_fun hright e
+    simp [h]
   left_inv s := DFunLike.ext _ _ fun _ => by simp
   right_inv s' := DFunLike.ext _ _ fun _ => by simp
 

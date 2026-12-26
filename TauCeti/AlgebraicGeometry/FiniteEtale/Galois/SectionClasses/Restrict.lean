@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FieldExtension
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SectionClasses.Map
 import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Category
-import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Clopen
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
@@ -20,9 +20,10 @@ be separably closed algebraic extensions of `k` and `k'`, and `ι : K → K'` an
 
 `π₁(X'_K') → π₁(X_K)`
 
-induced by `g` and `ι` is bijective, the arithmetic fundamental group of `X'` is the fibre product
-of `π₁(X)` and `π₁(Spec k')` over `π₁(Spec k)`, and a Galois section `s` of `X` restricts to the
-Galois section `σ ↦ (s(σ), σ)` of `X'`. This gives a map of classes of Galois sections
+induced by `g` and `ι` (`TauCeti.FiniteEtaleScheme.geometricMap`) is bijective, the arithmetic
+fundamental group of `X'` is the fibre product of `π₁(X)` and `π₁(Spec k')` over `π₁(Spec k)`, and
+a Galois section `s` of `X` restricts to the Galois section `σ ↦ (s(σ), σ)` of `X'`. This gives a
+map of classes of Galois sections
 
 `TauCeti.FiniteEtaleScheme.SectionClasses.restrict : Sect(X/k) → Sect(X'/k')`.
 
@@ -31,16 +32,15 @@ the étale path used to compare them, nor on the embedding `ι`
 (`TauCeti.FiniteEtaleScheme.SectionClasses.restrict_eq_restrictOfPullback`,
 `TauCeti.FiniteEtaleScheme.SectionClasses.restrict_congr`).
 
-The kernel condition holds if `X' = X ×_k k'` and `ι` is bijective, in particular if `k'` is an
-extension of `k` inside `K`, for instance a finite separable extension, and `K' = K`
-(`TauCeti.FiniteEtaleScheme.mapAutFiber_geometricMap_bijective_of_isPullback`). This case is
-`TauCeti.FiniteEtaleScheme.SectionClasses.baseChange`. When `X' = X ×_k k'` and `ι` is arbitrary,
-the condition says that the fundamental group of `X_K` does not change under the extension
+The homomorphism `π₁(X'_K') → π₁(X_K)` is bijective if `X' = X ×_k k'` and `ι` is bijective, in
+particular if `k'` is an extension of `k` inside `K`, for instance a finite separable extension, and
+`K' = K` (`TauCeti.FiniteEtaleScheme.mapAutFiber_geometricMap_bijective_of_isPullback`). This case
+is `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange`. When `X' = X ×_k k'` and `ι` is arbitrary,
+the bijectivity says that the fundamental group of `X_K` does not change under the extension
 `K → K'` of separably closed fields. It is a hypothesis here.
 
 ## Main definitions
 
-* `TauCeti.FiniteEtaleScheme.geometricMap`: the morphism `X'_K' ⟶ X_K` induced by `g` and `ι`.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.restrict`: restriction of classes of Galois sections.
 * `TauCeti.FiniteEtaleScheme.SectionClasses.baseChange`: restriction to `X ×_k k'` for an
   extension `k'` of `k` in `K`.
@@ -74,74 +74,6 @@ variable {Ω Ω' Ω'' : Type u} [Field Ω] [IsSepClosed Ω] [Field Ω'] [IsSepCl
   [IsSepClosed Ω''] {k k' K K' : Type u} [Field k] [Field k'] [Algebra k k'] [Field K]
   [Algebra k K] [Field K'] [Algebra k' K']
 
-section GeometricMap
-
-variable {X X' : Scheme.{u}} {p : X ⟶ Spec (.of k)} {p' : X' ⟶ Spec (.of k')} {g : X' ⟶ X}
-  (hg : g ≫ p = p' ≫ Spec.algebraMap k k') (ι : K →+* K')
-  (hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k'))
-
-include hι in
-/-- The square of spectra of a commutative square of field extensions. -/
-theorem specMap_comp_algebraMap_eq : Spec.map (CommRingCat.ofHom ι) ≫ Spec.algebraMap k K =
-    Spec.algebraMap k' K' ≫ Spec.algebraMap k k' := by
-  rw [Spec.algebraMap, Spec.algebraMap, Spec.algebraMap, ← Spec.map_comp, ← Spec.map_comp,
-    ← CommRingCat.ofHom_comp, ← CommRingCat.ofHom_comp, hι]
-
-/-- **The comparison of geometric fibres** `X'_K' ⟶ X_K` induced by a morphism `g : X' ⟶ X` over
-`Spec k' ⟶ Spec k` and an embedding `ι : K → K'` over `k → k'`. -/
-noncomputable def geometricMap : Limits.pullback p' (Spec.algebraMap k' K') ⟶
-    Limits.pullback p (Spec.algebraMap k K) :=
-  Limits.pullback.map _ _ _ _ g (Spec.map (CommRingCat.ofHom ι)) (Spec.algebraMap k k') hg.symm
-    (specMap_comp_algebraMap_eq ι hι).symm
-
-@[reassoc (attr := simp)]
-theorem geometricMap_fst : geometricMap hg ι hι ≫ Limits.pullback.fst p (Spec.algebraMap k K) =
-    Limits.pullback.fst p' (Spec.algebraMap k' K') ≫ g :=
-  Limits.pullback.lift_fst _ _ _
-
-@[reassoc (attr := simp)]
-theorem geometricMap_snd : geometricMap hg ι hι ≫ Limits.pullback.snd p (Spec.algebraMap k K) =
-    Limits.pullback.snd p' (Spec.algebraMap k' K') ≫ Spec.map (CommRingCat.ofHom ι) :=
-  Limits.pullback.lift_snd _ _ _
-
-/-- If `X' = X ×_k k'`, then `X'_K' = X_K ×_K K'`. -/
-theorem isPullback_geometricMap (sq : IsPullback g p' p (Spec.algebraMap k k')) :
-    IsPullback (geometricMap sq.w ι hι) (Limits.pullback.snd p' (Spec.algebraMap k' K'))
-      (Limits.pullback.snd p (Spec.algebraMap k K)) (Spec.map (CommRingCat.ofHom ι)) := by
-  refine IsPullback.of_right ?_ (geometricMap_snd sq.w ι hι)
-    (IsPullback.of_hasPullback p (Spec.algebraMap k K))
-  rw [geometricMap_fst, specMap_comp_algebraMap_eq ι hι]
-  exact (IsPullback.of_hasPullback p' (Spec.algebraMap k' K')).paste_horiz sq
-
-/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K' ⟶ X_K` is an isomorphism. -/
-theorem isIso_geometricMap (sq : IsPullback g p' p (Spec.algebraMap k k'))
-    (hbij : Function.Bijective ι) : IsIso (geometricMap sq.w ι hι) := by
-  have : IsIso (CommRingCat.ofHom ι) :=
-    inferInstanceAs (IsIso (RingEquiv.ofBijective ι hbij).toCommRingCatIso.hom)
-  exact (isPullback_geometricMap ι hι sq).isIso_fst_of_isIso
-
-/-- **Invariance of the geometric fundamental group, trivial case.** If `X' = X ×_k k'` and
-`ι : K → K'` is bijective, then `π₁(X'_K') → π₁(X_K)` is bijective. In particular this holds if `k'`
-is an extension of `k` in `K`, and `K' = K`. -/
-theorem mapAutFiber_geometricMap_bijective_of_isPullback
-    (sq : IsPullback g p' p (Spec.algebraMap k k')) (hbij : Function.Bijective ι)
-    {w : Spec (.of Ω') ⟶ Limits.pullback p' (Spec.algebraMap k' K')}
-    {v : Spec (.of Ω') ⟶ Limits.pullback p (Spec.algebraMap k K)}
-    (hv : w ≫ geometricMap sq.w ι hι = v) :
-    Function.Bijective (mapAutFiber (geometricMap sq.w ι hι) hv) :=
-  have := isIso_geometricMap ι hι sq hbij
-  mapAutFiber_bijective_of_mono _ hv
-
-include hι in
-/-- If `X' = X ×_k k'` and `ι : K → K'` is bijective, then `X'_K'` is connected if `X_K` is. -/
-theorem connectedSpace_pullback_of_isPullback (sq : IsPullback g p' p (Spec.algebraMap k k'))
-    (hbij : Function.Bijective ι) [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))] :
-    ConnectedSpace ↥(Limits.pullback p' (Spec.algebraMap k' K')) :=
-  have := isIso_geometricMap ι hι sq hbij
-  (geometricMap sq.w ι hι).homeomorph.symm.surjective.connectedSpace (Homeomorph.continuous _)
-
-end GeometricMap
-
 namespace SectionClasses
 
 variable [IsSepClosed K] [Algebra.IsAlgebraic k K] [IsSepClosed K'] [Algebra.IsAlgebraic k' K']
@@ -173,11 +105,9 @@ theorem rightHom_comp_mapAutFiberPath :
   refine MonoidHom.ext fun σ ↦ ?_
   have h₁ := mapAutFiber_mapAutFiberPath g hv hg hv₁ hy h γ σ
   have h₂ := mapAutFiber_mapAutFiber (rfl : p' ≫ Spec.algebraMap k k' = _) hz hzv h σ
-  simp only [MonoidHom.comp_apply, arithmeticExtension_rightHom]
-  refine h₁.trans ?_
-  rw [← h₂, ← mapAutFiberPath_apply]
-  -- Coercing a continuous homomorphism to a homomorphism does not change its values.
-  rfl
+  simp only [MonoidHom.comp_apply, arithmeticExtension_rightHom,
+    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
+  rw [h₁, ← h₂, mapAutFiberPath_apply]
 
 variable {ι : K →+* K'} {hι : ι.comp (algebraMap k K) = (algebraMap k' K').comp (algebraMap k k')}
   {v₀ : Spec (.of Ω') ⟶ Limits.pullback p (Spec.algebraMap k K)}
@@ -285,9 +215,8 @@ theorem restrict_mk_eq_mk_iff (s : (arithmeticExtension p hx hy).Splitting) (hs 
               (mapAutFiber (Limits.pullback.fst p (Spec.algebraMap k K)) hx n)⁻¹ := by
   obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg hv γ H
   rw [restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H hv hv₁ hzv γ e he,
-    ContinuousConjClasses.restrictOfPullback_mk_eq_mk_iff, arithmeticExtension_inl]
-  -- Coercing continuous homomorphisms to homomorphisms does not change their values.
-  rfl
+    ContinuousConjClasses.restrictOfPullback_mk_eq_mk_iff]
+  simp only [arithmeticExtension_inl, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 /-- **Restriction is compatible with rational points.** If `a` is a `k`-rational point of `X` and
 `a'` a `k'`-rational point of `X'` over it, the class `κ_X(a)` restricts to `κ_X'(a')`. -/
@@ -353,11 +282,11 @@ theorem restrict_map (f : X ⟶ Y) (hf : f ≫ q = p) (f' : X' ⟶ Y') (hf' : f'
   obtain ⟨e, he⟩ := exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hx) (hy := hy) hw hz hg rfl γ H
   obtain ⟨e', he'⟩ :=
     exists_mulEquiv_mapAutFiberPath_comp_inl (hx := hs) (hy := hb) ht hc hh rfl ε Hh
-  rw [map_eq_mapOfEquiv hs hb f hf rfl (by rw [Category.assoc, hf, hy]) δ,
-    map_eq_mapOfEquiv ht hc f' hf' rfl (by rw [Category.assoc, hf', hz]) δ',
+  rw [map_eq_mapOfMulEquiv hs hb f hf rfl (by rw [Category.assoc, hf, hy]) δ,
+    map_eq_mapOfMulEquiv ht hc f' hf' rfl (by rw [Category.assoc, hf', hz]) δ',
     restrict_eq_restrictOfPullback hw hz hg ι hι hv₀ H rfl rfl hzv γ e he,
     restrict_eq_restrictOfPullback ht hc hh ι hι hu₀ Hh rfl rfl hcv ε e' he']
-  refine ContinuousConjClasses.restrictOfPullback_mapOfEquiv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+  refine ContinuousConjClasses.restrictOfPullback_mapOfMulEquiv _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
     (fun σ ↦ ?_) d
   have h₁ := mapAutFiberPath_mapAutFiberPath f' rfl (rfl : f' ≫ h = _) hw₁ rfl hw₂ δ' ε σ
   have h₂ := mapAutFiberPath_mapAutFiberPath g rfl hff'.symm rfl rfl hw₂ γ δ σ
