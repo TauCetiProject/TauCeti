@@ -32,6 +32,8 @@ of the whole state space for it.
 * `ediam_le_two_mul_iff`: the diameter is at most `2 * r` exactly when `‖q a‖ₑ ≤ r * L a` for
   every `a`; `ediam_le_two_mul_coe_iff` is the finite form on the finite domain of `L`.
 * `ediam_eq_zero_iff`: the diameter vanishes exactly when `E` is the line spanned by `e`.
+* `image_mk_centeredUnitBall`: for a functional `φ` with `φ e = 1`, the centered unit ball at `φ`
+  has the same image modulo the scalar line as the unit ball of `L`.
 * `enorm_le_ediam_of_mem_centeredUnitBall`: elements of the unit ball of `L` on which a fixed
   state vanishes have norm at most the diameter.
 
@@ -61,6 +63,19 @@ def centeredUnitBall (φ : WeakDual ℝ E) : Set E :=
 theorem mem_centeredUnitBall {φ : WeakDual ℝ E} {a : E} :
     a ∈ L.centeredUnitBall φ ↔ L a ≤ 1 ∧ φ a = 0 :=
   .rfl
+
+/-- For a functional `φ` with `φ e = 1`, the unit sublevel of `L` and its centered unit ball at
+`φ` have the same image modulo the scalar line: `a` and `a - φ a • e` have the same class and the
+same seminorm. -/
+theorem image_mk_centeredUnitBall {φ : WeakDual ℝ E} (hφ : φ e = 1) :
+    Submodule.Quotient.mk (p := ℝ ∙ e) '' L.centeredUnitBall φ =
+      Submodule.Quotient.mk (p := ℝ ∙ e) '' {a | L a ≤ 1} := by
+  refine (image_mono fun a ha => (L.mem_centeredUnitBall.1 ha).1).antisymm ?_
+  rintro _ ⟨a, ha, rfl⟩
+  refine ⟨a - φ a • e, L.mem_centeredUnitBall.2
+    ⟨(L.map_sub_smul_self a (φ a)).trans_le ha, by simp [hφ]⟩, ?_⟩
+  rw [Submodule.Quotient.eq, sub_sub_cancel_left, neg_mem_iff]
+  exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self e)
 
 variable [Preorder E]
 
