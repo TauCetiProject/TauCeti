@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Operator.Compact.Compression
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.FiniteRank
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.L2.Fredholm
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Positivity
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Dual
 
 /-!
 # The principal symbol as the distance to the compact operators
@@ -96,16 +97,6 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M]
-  [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M] in
-/-- A manifold with a nonzero covector has positive dimension. -/
-private theorem neZero_of_covector_ne_zero {x : M}
-    {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) : NeZero n := by
-  refine ⟨?_⟩
-  rintro rfl
-  exact hξ (ContinuousLinearMap.ext fun w ↦ by
-    rw [Subsingleton.elim (α := CoordinateSpace 0) w 0]; exact map_zero ξ)
-
 /-- `sectionLpExtension_toLp` for operators of order `0` on `L²`. -/
 private theorem sectionLpExtension_two_toLp (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 0)
@@ -148,10 +139,11 @@ private theorem exists_sectionLpExtension_eq_smul_sub_adjoint_comp [NeZero n]
       id_mem_sectionClassicalPseudodifferentialOperators, sectionClassicalPrincipalSymbol_id x hξ]
     have h := inner_sectionClassicalPrincipalSymbol_eq_of_forall_integral_inner_eq hμ hE hF hP hPP'
       x ξ v (sectionClassicalPrincipalSymbol 0 P x ξ v)
-    rw [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,
-      inner_sub_left, map_sub, inner_smul_left, Complex.conj_ofReal,
-      ← RCLike.ofReal_eq_complex_ofReal, RCLike.re_ofReal_mul, inner_self_eq_norm_sq,
-      inner_re_symm, ← h, inner_self_eq_norm_sq]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, LinearMap.id_apply, LinearMap.comp_apply,
+      inner_sub_left, inner_smul_left, Complex.conj_ofReal, map_sub, RCLike.re_to_complex,
+      Complex.re_ofReal_mul]
+    simp only [← RCLike.re_to_complex, inner_self_eq_norm_sq]
+    rw [inner_re_symm, ← h, inner_self_eq_norm_sq]
 
 /-- The principal symbol is bounded by the operator norm of the extension to `L²`. This is the case
 `K = 0` of
@@ -168,7 +160,8 @@ private theorem norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExte
   rcases eq_or_ne ξ 0 with rfl | hξ
   · rw [sectionClassicalPrincipalSymbol_zero_covector]
     simpa using by positivity
-  have := neZero_of_covector_ne_zero hξ
+  have : Nontrivial (CoordinateSpace n) := nontrivial_of_covector_ne_zero hξ
+  have : NeZero n := ⟨by simpa using (Module.finrank_pos (R := ℝ) (M := CoordinateSpace n)).ne'⟩
   set T := sectionLpExtension 2 μ P
   obtain ⟨A, hA, hAT, hσ⟩ :=
     exists_sectionLpExtension_eq_smul_sub_adjoint_comp hμ hE hF hP (‖T‖ ^ 2)
@@ -187,11 +180,11 @@ private theorem norm_sectionClassicalPrincipalSymbol_apply_le_norm_sectionLpExte
     have h : ‖T f‖ ^ 2 ≤ ‖T‖ ^ 2 * ‖f‖ ^ 2 := by
       rw [← mul_pow]
       exact pow_le_pow_left₀ (norm_nonneg _) (T.le_opNorm f) 2
-    rw [sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply, inner_sub_left,
-      map_sub, inner_smul_left, Complex.conj_ofReal, ← RCLike.ofReal_eq_complex_ofReal,
-      RCLike.re_ofReal_mul, ContinuousLinearMap.adjoint_inner_left, inner_self_eq_norm_sq,
-      inner_self_eq_norm_sq]
-    exact sub_nonneg.2 h
+    simp only [sub_apply, smul_apply, one_apply_eq_self, ContinuousLinearMap.comp_apply,
+      inner_sub_left, inner_smul_left, Complex.conj_ofReal, map_sub, RCLike.re_to_complex,
+      Complex.re_ofReal_mul]
+    rw [ContinuousLinearMap.adjoint_inner_left]
+    simpa only [← RCLike.re_to_complex, inner_self_eq_norm_sq, sub_nonneg] using h
 
 /-- **The principal symbol is bounded by the distance to the compact operators.** Let `P` be a
 classical pseudodifferential operator of order `0` between bundles with smooth Hermitian metrics
@@ -263,8 +256,7 @@ theorem exists_isCompactOperator_norm_sectionLpExtension_sub_le
   · -- Over a manifold of dimension `0` every covector vanishes, so the extension is compact.
     refine ⟨_, (isCompactOperator_sectionLpExtension_iff hμ hP).2 fun x ξ ↦ ?_,
       by simpa using hc⟩
-    have hξ : ξ = 0 := by_contra fun hξ ↦ (neZero_of_covector_ne_zero hξ).out rfl
-    rw [hξ, sectionClassicalPrincipalSymbol_zero_covector]
+    rw [Subsingleton.elim ξ 0, sectionClassicalPrincipalSymbol_zero_covector]
   have : NeZero n := ⟨hn⟩
   refine ContinuousLinearMap.exists_isCompactOperator_norm_sub_le_of_forall_isFredholm _ hc
     fun t ht ↦ ?_
@@ -331,8 +323,11 @@ theorem isCompactOperator_iff_of_tendsto_sectionLpExtension {ι : Type*} {l : Fi
         ‖sectionClassicalPrincipalSymbol 0 (R i) x ξ v‖ ≤ ε * ‖v‖ := by
   set C := compactOperator (RingHom.id ℂ) (LpSection ℂ V E 2 μ) (LpSection ℂ W F 2 μ)
   have hlim := ((Metric.continuous_infDist_pt (C : Set _)).tendsto T).comp hT
+  have hCc : IsClosed (C : Set (LpSection ℂ V E 2 μ →L[ℂ] LpSection ℂ W F 2 μ)) :=
+    isClosed_setOfPred_isCompactOperator
+  -- Membership in `compactOperator` is `IsCompactOperator` by definition.
   have hC : IsCompactOperator T ↔ Metric.infDist T (C : Set _) = 0 :=
-    (isClosed_setOfPred_isCompactOperator.mem_iff_infDist_zero ⟨0, zero_mem C⟩ :)
+    hCc.mem_iff_infDist_zero ⟨0, zero_mem C⟩
   rw [hC]
   refine ⟨fun h ε hε ↦ ?_, fun h ↦ ?_⟩
   · filter_upwards [hlim.eventually (gt_mem_nhds (h.trans_lt hε))] with i hi

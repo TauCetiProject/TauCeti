@@ -1097,11 +1097,7 @@ theorem IsSectionClassicalEllipticAt.mem_or_subsingleton [Nontrivial (Coordinate
 /-- In dimension zero every covector vanishes, so every operator between bundles is elliptic at
 every point, whatever the ranks of the bundles. -/
 theorem isSectionClassicalEllipticAt_of_subsingleton [Subsingleton (CoordinateSpace n)] (x : M) :
-    IsSectionClassicalEllipticAt m P x := fun ξ hξ ↦ by
-  -- The tangent space at `x` is `ℝ⁰`.
-  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    inferInstanceAs (Subsingleton (CoordinateSpace n))
-  exact absurd (ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]) hξ
+    IsSectionClassicalEllipticAt m P x := fun ξ hξ ↦ absurd (Subsingleton.elim ξ 0) hξ
 
 /-- Between bundles whose model fibres are both trivial, every operator is elliptic at every point:
 every linear map between the trivial fibres is bijective. -/

@@ -84,7 +84,7 @@ theorem isCompactOperator_cfc_of_forall_isFredholm {S : H →L[ℂ] H} {a : ℝ}
   -- The spectrum of the self-adjoint class of `S` is real, and beyond `a` the class of `t - S` is
   -- invertible.
   have hre : z = z.re := hπ.mem_spectrum_eq_re hz
-  have hza : z.re ≤ a := not_lt.1 fun hat ↦ hz <| by
+  have hza : z.re ≤ a := not_lt.1 fun hat ↦ spectrum.mem_iff.1 hz <| by
     have hu := CalkinAlgebra.isUnit_mk_iff.2 (h z.re hat)
     rwa [map_sub, map_smul, map_one, ← hre, ← Algebra.algebraMap_eq_smul_one] at hu
   simp [hg0 _ hza]
@@ -108,7 +108,7 @@ private theorem exists_isCompactOperator_norm_sub_le_of_pos (T : H →L[ℂ] K) 
   -- `T - T (1 - f(S)) = T f(S)`, and `(T f(S))† (T f(S)) = f(S) S f(S)`.
   have hsub : T - T ∘L cfc (fun t ↦ 1 - f t) S = T ∘L cfc f S := by
     rw [cfc_sub (fun _ ↦ 1) f S, cfc_const_one ℝ S, comp_sub, one_def, comp_id, sub_sub_cancel]
-  have hfa : adjoint (cfc f S) = cfc f S := (cfc_predicate f S : IsSelfAdjoint _)
+  have hfa : adjoint (cfc f S) = cfc f S := IsSelfAdjoint.cfc.adjoint_eq
   have hprod : adjoint (T ∘L cfc f S) ∘L (T ∘L cfc f S) = cfc (fun t ↦ f t * t * f t) S := by
     rw [cfc_mul (fun t ↦ f t * t) f S, cfc_mul f (fun t ↦ t) S, cfc_id' ℝ S, adjoint_comp, hfa]
     simp only [S, mul_def, comp_assoc]

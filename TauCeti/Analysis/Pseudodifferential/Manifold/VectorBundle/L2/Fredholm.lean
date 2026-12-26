@@ -8,9 +8,9 @@ module
 public import TauCeti.Analysis.Fredholm.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Lp
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PrincipalSymbol
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CompactOperator
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Fredholm
-import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.L2
 
 /-!
 # Fredholm and compact pseudodifferential operators of order `0` on `L²`
@@ -24,10 +24,14 @@ if `P` is elliptic, and compact exactly when the principal symbol of `P` vanishe
 
 Under the identifications `H⁰ = L²` (`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`) the
 extension is the operator `H⁰(M; E) → H⁰(M; F)` induced by `P`
-(`TauCeti.sectionChartSobolevExtension`), so both statements follow from those on the Sobolev scale.
+(`TauCeti.sectionChartSobolevExtension`), by
+`TauCeti.sectionLpExtension_eq_comp_sectionChartSobolevExtension`. So both statements follow from
+those on the Sobolev scale.
 
 ## Main results
 
+* `TauCeti.sectionLpExtension_eq_comp_sectionChartSobolevExtension`: the extension to `L²` of an
+  operator of order at most `0` is its extension to `H⁰`, under the isomorphisms `H⁰ ≃ L²`.
 * `TauCeti.IsSectionClassicalElliptic.isFredholm_sectionLpExtension`: the extension to `L²` of an
   elliptic operator of order `0` is Fredholm.
 * `TauCeti.isCompactOperator_sectionLpExtension_iff`: the extension to `L²` of an operator of order
@@ -63,48 +67,46 @@ variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (CoordinateSp
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm W F]
   {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-/-- Under the identifications `H⁰ = L²`, the extension of an operator of order `0` to `L²` is its
-extension `H⁰(M; E) → H⁰(M; F)`, so the criteria for the latter to be Fredholm or compact apply. -/
-private theorem isFredholm_and_isCompactOperator_sectionLpExtension
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
-    (IsSectionClassicalElliptic 0 P → (sectionLpExtension 2 μ P).IsFredholm) ∧
-      (IsCompactOperator (sectionLpExtension 2 μ P) ↔
-        ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0) := by
-  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
-  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
-    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
-  let Φ := sectionChartSobolevSpaceZeroEquivLpSection μ
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ (fun i ↦ trivializationAt V E (c i)) ρ hρ
-    (Module.finBasis ℂ V) hμ hψ hρψ
-  let Φ' := sectionChartSobolevSpaceZeroEquivLpSection μ
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c' i)) φ (fun i ↦ trivializationAt W F (c' i)) χ hχ
-    (Module.finBasis ℂ W) hμ hφ hχφ
-  let L := sectionChartSobolevExtension (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) ψ
-    (fun i ↦ trivializationAt V E (c i)) ρ hρ (Module.finBasis ℂ V)
-    (fun i ↦ IsManifold.chart_mem_maximalAtlas (c' i)) φ (fun i ↦ trivializationAt W F (c' i)) χ hχ
-    (Module.finBasis ℂ W) P 0 0
-  have h : sectionLpExtension 2 μ P =
-      (Φ' : _ →L[ℂ] LpSection ℂ W F 2 μ) ∘L L ∘L (Φ.symm : LpSection ℂ V E 2 μ →L[ℂ] _) := by
-    refine (eq_sectionLpExtension hμ hP le_rfl ENNReal.one_lt_two ENNReal.ofNat_ne_top _
-      fun u ↦ ?_).symm
-    simp [L, Φ, Φ', sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ
-      (sub_zero (0 : ℝ)).ge]
-  refine ⟨fun hPe ↦ ?_, ?_⟩
-  · have hL := hPe.isFredholm_sectionChartSobolevExtension hP (b := Module.finBasis ℂ V)
-      (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hψ hρψ hφ hχφ 0
-    rw [sub_zero] at hL
-    rw [h]
-    exact (hL.comp_equiv Φ.symm).equiv_comp Φ'
-  · have hL := isCompactOperator_sectionChartSobolevExtension_iff (b := Module.finBasis ℂ V)
-      (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hP hψ hρψ hφ hχφ 0
-    rw [sub_zero] at hL
-    rw [← hL, h]
-    refine ⟨fun hK ↦ ?_, fun hK ↦ (hK.comp_clm _).clm_comp _⟩
-    convert (hK.comp_clm Φ.toContinuousLinearMap).clm_comp Φ'.symm.toContinuousLinearMap using 1
-    ext1 f
-    simp [L]
+section Sobolev
+
+variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintype κ']
+  {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ))
+  (t : ι → Trivialization V (π V E)) [∀ i, MemTrivializationAtlas (t i)]
+  (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet)
+  (b : Module.Basis κ ℂ V)
+  {e' : ι' → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ))
+  (t' : ι' → Trivialization W (π W F)) [∀ j, MemTrivializationAtlas (t' j)]
+  (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet)
+  (b' : Module.Basis κ' ℂ W)
+
+/-- **The extension to `L²` is the extension to `H⁰`.** Let `P : Γ(E) → Γ(F)` be a classical
+pseudodifferential operator of order `m ≤ 0` on a compact manifold. For any chart and frame data
+that form partitions, the isomorphisms `H⁰(M; E) ≃ L²(E, μ)` and `H⁰(M; F) ≃ L²(F, μ)`
+(`TauCeti.sectionChartSobolevSpaceZeroEquivLpSection`) carry the extension
+`H⁰(M; E) → H⁰(M; F)` of `P` to its extension `L²(E, μ) → L²(F, μ)`. -/
+theorem sectionLpExtension_eq_comp_sectionChartSobolevExtension
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {m : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hm : m ≤ 0)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1)
+    (hφ : ∀ x, ∑ j, (e' j).cutoffPullback (he' j) (φ j) 1 x = 1)
+    (hχφ : ∀ j, ∀ y ∈ tsupport (φ j), χ j ((e' j).symm y) = 1) :
+    sectionLpExtension 2 μ P =
+      (sectionChartSobolevSpaceZeroEquivLpSection μ he' φ t' χ hχ b' hμ hφ hχφ :
+          sectionChartSobolevSpace he' φ t' χ hχ b' 0 →L[ℂ] LpSection ℂ W F 2 μ) ∘L
+        sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P 0 0 ∘L
+          ((sectionChartSobolevSpaceZeroEquivLpSection μ he ψ t ρ hρ b hμ hψ hρψ).symm :
+            LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b 0) := by
+  refine (eq_sectionLpExtension hμ hP hm ENNReal.one_lt_two ENNReal.ofNat_ne_top _
+    fun u ↦ ?_).symm
+  simp [sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hP hψ hρψ
+    (show (0 : ℝ) ≤ 0 - m by linarith)]
+
+end Sobolev
 
 /-- **Elliptic operators of order `0` are Fredholm on `L²`.** On a compact manifold, the extension
 `L²(E, μ) → L²(F, μ)` of an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
@@ -112,8 +114,17 @@ order `0` is a Fredholm operator. -/
 theorem IsSectionClassicalElliptic.isFredholm_sectionLpExtension
     (hPe : IsSectionClassicalElliptic 0 P) (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
-    (sectionLpExtension 2 μ P).IsFredholm :=
-  (isFredholm_and_isCompactOperator_sectionLpExtension hμ hP).1 hPe
+    (sectionLpExtension 2 μ P).IsFredholm := by
+  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
+  have hL := hPe.isFredholm_sectionChartSobolevExtension hP (b := Module.finBasis ℂ V)
+    (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hψ hρψ hφ hχφ 0
+  rw [sub_zero] at hL
+  rw [sectionLpExtension_eq_comp_sectionChartSobolevExtension _ ψ _ ρ hρ (Module.finBasis ℂ V) _ φ _
+    χ hχ (Module.finBasis ℂ W) hμ hP le_rfl hψ hρψ hφ hχφ]
+  exact (hL.comp_equiv _).equiv_comp _
 
 /-- **Compactness on `L²` and the principal symbol.** On a compact manifold, the extension
 `L²(E, μ) → L²(F, μ)` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `0` is
@@ -122,7 +133,23 @@ theorem isCompactOperator_sectionLpExtension_iff
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hP : P ∈ sectionClassicalPseudodifferentialOperators 0) :
     IsCompactOperator (sectionLpExtension 2 μ P) ↔
-      ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0 :=
-  (isFredholm_and_isCompactOperator_sectionLpExtension hμ hP).2
+      ∀ x ξ, sectionClassicalPrincipalSymbol 0 P x ξ = 0 := by
+  obtain ⟨_, c, ψ, ρ, hψ, hρ, hρψ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := V) (V := E)
+  obtain ⟨_, c', φ, χ, hφ, hχ, hχφ⟩ :=
+    exists_sum_cutoffPullback_eq_one_and_baseSet_cutoff (EM := CoordinateSpace n) (F := W) (V := F)
+  have hL := isCompactOperator_sectionChartSobolevExtension_iff (b := Module.finBasis ℂ V)
+    (b' := Module.finBasis ℂ W) (hρ := hρ) (hχ := hχ) hP hψ hρψ hφ hχφ 0
+  rw [sub_zero] at hL
+  rw [← hL, sectionLpExtension_eq_comp_sectionChartSobolevExtension _ ψ _ ρ hρ (Module.finBasis ℂ V)
+    _ φ _ χ hχ (Module.finBasis ℂ W) hμ hP le_rfl hψ hρψ hφ hχφ]
+  refine ⟨fun hK ↦ ?_, fun hK ↦ (hK.comp_clm _).clm_comp _⟩
+  -- Undo the two isomorphisms.
+  convert (hK.comp_clm (sectionChartSobolevSpaceZeroEquivLpSection μ _ ψ _ ρ hρ
+    (Module.finBasis ℂ V) hμ hψ hρψ).toContinuousLinearMap).clm_comp
+      (sectionChartSobolevSpaceZeroEquivLpSection μ _ φ _ χ hχ
+        (Module.finBasis ℂ W) hμ hφ hχφ).symm.toContinuousLinearMap using 1
+  ext1 f
+  simp
 
 end TauCeti
