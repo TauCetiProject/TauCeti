@@ -31,9 +31,10 @@ and completion equivalence in `TauCeti.RingTheory.PowerSeries.Expansion`.
 * `AlgHom.jetEquivOfKer` identifies jets with residues modulo powers of a regular
   generator of the kernel.
 * `RingHom.ext_of_surjective_mk_comp` determines maps to separated adic rings by their values
-  on the constants and the generator when the latter maps into the defining ideal.
+  on the constants and `t` when scalars represent every class modulo `t` and the image of `t`
+  belongs to the defining ideal.
 * `Polynomial.exists_pow_dvd_sub_aeval_of_surjective` approximates any element by a polynomial
-  in `t` to arbitrary order.
+  in `t` to arbitrary order when scalars represent every class modulo `t`.
 * `AlgHom.pow_dvd_aeval_iff` shows that evaluation at a regular parameter in the kernel
   reflects divisibility by powers of `X`.
 -/
@@ -70,8 +71,9 @@ theorem Polynomial.exists_pow_dvd_sub_aeval_of_surjective (x : A) (n : ℕ) :
   exact ⟨p, Ideal.mem_span_singleton.mp hp⟩
 
 include hs in
-/-- Two maps to a separated adic ring coincide if they agree on constants and the
-parameter and the common parameter image belongs to the defining ideal. -/
+/-- Suppose the scalars represent every class modulo `t`. Two maps to a separated adic
+ring coincide if they agree on constants and on `t`, and the common image of `t` belongs
+to the defining ideal. -/
 theorem RingHom.ext_of_surjective_mk_comp {T : Type*} [CommRing T] {J : Ideal T}
     [IsHausdorff J T] {f g : A →+* T}
     (hc : f.comp (algebraMap R A) = g.comp (algebraMap R A))

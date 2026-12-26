@@ -117,8 +117,9 @@ theorem ker_toQuotient (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ 
     exact sup_eq_left.mpr (Ideal.map_mono hn)
   simpa only [toQuotient_eq I _ hn, ← RingHom.comap_ker, Ideal.Quotient.factor_ker] using hpullback
 
-/-- A completed element reduces to the class of `a` precisely when their difference
-lies in the extension of the ideal defining the quotient. -/
+/-- For finitely generated `I` and an ideal `K` containing a power of `I`, an element of the
+`I`-adic completion reduces to the class of `a` modulo `K` precisely when their difference
+lies in the extension of `K`. -/
 theorem toQuotient_eq_mk_iff (I : Ideal R) {K : Ideal R} (hK : ∃ n : ℕ, I ^ n ≤ K)
     (hfg : I.FG) (x : AdicCompletion I R) (a : R) :
     toQuotient I hK x = Ideal.Quotient.mk K a ↔

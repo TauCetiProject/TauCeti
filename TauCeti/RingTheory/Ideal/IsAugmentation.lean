@@ -32,9 +32,9 @@ has, with no flatness, freeness or finiteness hypothesis:
   `A₊ ^ n / A₊ ^ (n + 1)` are spanned over `R` by the monomials of degree `n` in the `tⱼ`, and
   `A` acts on `N / A₊ • N` through `ε` for every `A`-module `N`.
 
-* If a single element `t` generates the kernel, divisibility by `t` detects vanishing under `ε`.
-  The polynomial approximations and the divisibility criterion for regular parameters are in
-  `TauCeti.RingTheory.AdjoinRoot.Jet`.
+For a principal kernel, see `RingHom.dvd_iff_of_ker_eq_span` in
+`TauCeti.RingTheory.Ideal.Span.Basic`. Polynomial approximation and divisibility at a
+regular parameter are treated in `TauCeti.RingTheory.AdjoinRoot.Jet`.
 
 The identity `IA ⊓ A₊ = IA * A₊` is the compatibility condition between the divided powers of an
 augmentation ideal and the base ideal `I`, used for divided-power algebras and divided-power
