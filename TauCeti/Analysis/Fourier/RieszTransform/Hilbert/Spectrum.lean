@@ -58,9 +58,7 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 theorem rieszTransform_real_eq_smul_rieszProjection_add (v : ℝ) :
     rieszTransform F v =
       (-(v * I)) • rieszProjection F + (v * I) • (1 - rieszProjection F) := by
-  have hv : rieszTransform F v = (v : ℂ) • rieszTransform F (1 : ℝ) := by
-    simpa using rieszTransform_smul (F := F) v (1 : ℝ)
-  rw [hv, rieszProjection_eq_smul_add, ← ContinuousLinearMap.one_def]
+  rw [rieszTransform_real_eq_smul v, rieszProjection_eq_smul_add, ← ContinuousLinearMap.one_def]
   match_scalars
   · linear_combination (v : ℂ) * I_sq
   · ring

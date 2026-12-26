@@ -82,10 +82,9 @@ theorem hasEigenvalue_sum_smul_iff (hP : CompleteOrthogonalIdempotents P) (c : �
     exact h (Finset.sum_eq_zero fun i hi ↦ hne i (Finset.mem_filter.1 hi).2)
   · rintro ⟨j, hj, hPj⟩ h
     -- Multiplying `∑ i with c i = μ, P i = 0` by `P j` gives `P j = 0`.
-    have hj' := congrArg (P j * ·) h
-    simp only [Finset.mul_sum, hP.mul_eq, Finset.sum_ite_eq, Finset.mem_filter, Finset.mem_univ,
-      true_and, hj, ite_true, mul_zero] at hj'
-    exact hPj hj'
+    have hj' := hP.mul_sum_of_mem (i := j) (s := {i | c i = μ}) (by simp [hj])
+    rw [h, mul_zero] at hj'
+    exact hPj hj'.symm
 
 /-- For a complete orthogonal family of nonzero idempotent endomorphisms `P`, the eigenvalues of
 `∑ i, c i • P i` are exactly its coefficients. -/
