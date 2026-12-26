@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.Function.Lp.ExtendByZero
 public import TauCeti.MeasureTheory.Measure.NNReal
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 
 /-!
 # Lebesgue time measure on a finite nonnegative horizon
@@ -21,7 +22,8 @@ import TauCeti.MeasureTheory.Integral.Bochner.Cumulative
 time, obtained by pulling back real Lebesgue measure along the coercion to `ℝ`.
 The origin has zero mass. Interval masses, monotonicity in the horizon and restriction to
 shorter horizons are recorded explicitly for time-product measures used in stochastic
-integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
+integration, and `TauCeti.Probability.sq_lintegral_timeMeasure_le` is the Cauchy–Schwarz inequality
+on a horizon; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
 integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
@@ -126,6 +128,13 @@ theorem map_coe_timeMeasure (T : ℝ≥0) :
     NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
     Measure.restrict_restrict measurableSet_Ici,
     inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
+/-- The Cauchy–Schwarz inequality on a finite horizon: the square of a time integral is at most the
+length of the horizon times the integral of the square. The function need not be measurable. -/
+theorem sq_lintegral_timeMeasure_le (T : ℝ≥0) (f : ℝ≥0 → ℝ≥0∞) :
+    (∫⁻ s, f s ∂timeMeasure T) ^ 2 ≤ T * ∫⁻ s, f s ^ 2 ∂timeMeasure T :=
+  sq_lintegral_le_mul_lintegral_sq_of_ae_support_subset (N := univ)
+    (.of_forall fun _ _ ↦ mem_univ _) (timeMeasure_univ T).le
 
 /-- Integration against time measure is the interval integral over `(0,T]` of the function
 extended to real time by truncation at zero. -/
