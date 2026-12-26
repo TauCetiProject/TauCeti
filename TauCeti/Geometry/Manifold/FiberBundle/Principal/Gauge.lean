@@ -16,6 +16,7 @@ public import TauCeti.Topology.Algebra.ConstMulAction.ComponentStabilizer
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
 import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Subgroup.Center
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The gauge group of a principal bundle
@@ -686,12 +687,13 @@ theorem mfderiv_gaugeMap_eq_mfderiv_op_smul [ContMDiffMul IG 1 G] {u : ManifoldT
   have hact : MDifferentiableAt ((IB.prod IG).prod IG) (IB.prod IG)
       (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x) :=
     (contMDiff_op_smul (n := 1) _).mdifferentiableAt one_ne_zero
-  have hpair := mfderiv_prodMk (mdifferentiableAt_id (I := IB.prod IG) (x := x)) hu
-  rw [mfderiv_id] at hpair
+  have hpair := MDifferentiableAt.mfderiv_prodMk_apply
+    (mdifferentiableAt_id (I := IB.prod IG) (x := x)) hu v
+  rw [mfderiv_id, ContinuousLinearMap.id_apply] at hpair
   rw [gaugeMap_def]
   exact (mfderiv_comp_apply_of_eq (f := fun y ↦ (y, u y))
     (g := fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) x hact
-      (mdifferentiableAt_id.prodMk hu) rfl v).trans (congrArg _ (DFunLike.congr_fun hpair v))
+      (mdifferentiableAt_id.prodMk hu) rfl v).trans (congrArg _ hpair)
 
 omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
 /-- **The derivative of a gauge transformation.** The derivative of `x ↦ x · u(x)` is the right

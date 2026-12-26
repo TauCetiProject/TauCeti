@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.FlatModuli
 public import TauCeti.Geometry.Manifold.Sobolev.Map.PullbackForm
 import TauCeti.Geometry.Manifold.ContMDiff.TangentMap
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne.WeakWhitney
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Geometry.Manifold.Sobolev.Map.ChainRule
 import TauCeti.Geometry.Manifold.Sobolev.Map.Prod
 import TauCeti.Geometry.Manifold.Sobolev.Map.Regularity
@@ -163,12 +164,10 @@ private theorem IsConnectionForm.apply_mfderiv_op_smul_prod_eq_iff (hA : IsConne
   let z : TangentSpace ((IB.prod IG).prod IG) (x, g) := (v, w)
   have key := hA.mpullback_op_smul_apply_sub_mpullback_apply (IM := (IB.prod IG).prod IG)
     (s := Prod.fst) (g := Prod.snd) (x := (x, g)) mdifferentiableAt_fst mdifferentiableAt_snd z
-  have h₁ : mfderiv ((IB.prod IG).prod IG) (IB.prod IG) Prod.fst (x, g) z = v := by
-    rw [mfderiv_fst]
-    rfl
-  have h₂ : mfderiv ((IB.prod IG).prod IG) IG Prod.snd (x, g) z = w := by
-    rw [mfderiv_snd]
-    rfl
+  have h₁ : mfderiv ((IB.prod IG).prod IG) (IB.prod IG) Prod.fst (x, g) z = v :=
+    mfderiv_fst_apply (x, g) z
+  have h₂ : mfderiv ((IB.prod IG).prod IG) IG Prod.snd (x, g) z = w :=
+    mfderiv_snd_apply (x, g) z
   rw [mpullback_apply_one, mpullback_apply_one, mpullback_apply_one, h₁, h₂,
     leftMaurerCartanForm_apply] at key
   rw [gaugeEquationMap_apply, ← mulInvariantVectorFieldEquiv_apply,
@@ -280,6 +279,8 @@ theorem HasWeakMFDerivMap.gaugeMap [IsManifold IB 1 B] [ContMDiffMul IG 1 G]
         (fun p : ManifoldTotalSpace G P × G ↦ op p.2 • p.1) (x, u x)).comp
           ((ContinuousLinearMap.id ℝ (TangentSpace (IB.prod IG) x)).prod (Du x)) := by
   have hpair := (hasWeakMFDerivMap_id (I := IB.prod IG) (M := ManifoldTotalSpace G P)).prodMk h
+  -- The two differential families differ only in `id x` versus `x`, and in the base point of the
+  -- target tangent space, which is the model space by definition.
   exact (hpair.contMDiff_comp (continuous_id.prodMk hu) (contMDiff_op_smul (n := 1))
     le_rfl).congr_of_eq (gaugeMap_def u).symm fun _ _ ↦ rfl
 

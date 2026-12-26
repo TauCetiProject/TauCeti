@@ -184,10 +184,7 @@ theorem contMDiff_succ_of_forall_hasMFDerivAt {n : ℕ∞} [IsManifold I (n + 1)
       have : IsManifold J ((k : ℕ∞ω) + 1) N := .of_le hle
       exact_mod_cast contMDiff_succ_iff_contMDiff_tangentMap.2
         ⟨hd, hT k (mod_cast hkn) (ih hkn)⟩
-  have hn : ContMDiff I J n f := by
-    induction n using ENat.recTopCoe with
-    | top => exact contMDiff_infty.2 fun k ↦ key k le_top
-    | coe n => exact_mod_cast key n le_rfl
+  have hn : ContMDiff I J n f := fun x ↦ contMDiffAt_iff_nat.2 fun k hk ↦ key k hk x
   exact contMDiff_succ_iff_contMDiff_tangentMap.2 ⟨hd, hT n le_rfl hn⟩
 
 end TotalDifferentialEquation
