@@ -28,6 +28,7 @@ Supplements to `Mathlib.Algebra.Module.LinearMap.End`.
   `1` to a unit.
 * `Module.End.sub_one_bijective_of_pow_sub_one_bijective`: bijectivity of `T ^ n - 1`
   implies bijectivity of `T - 1`.
+* `LinearMap.isUnit_one_sub_comp_comm`: `1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is.
 * `Module.range_toModuleEnd_le_iSup_range_of_mem_span`: an element of the right ideal generated
   by a family `u` acts with image inside the sum of the images of the `u i`;
   `Module.range_toModuleEnd_le_range_of_mem_span_singleton` is the case of the right ideal `e S`.
@@ -72,6 +73,33 @@ theorem isUnit_apply_one (φ : A ≃ₗ[A] A) : IsUnit (φ 1) :=
   (((Module.End.isUnit_iff φ.toLinearMap).2 φ.bijective).map (RingEquiv.moduleEndSelf A).symm).unop
 
 end LinearEquiv
+
+namespace LinearMap
+
+variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+private theorem isUnit_one_sub_comp_of (f : M →ₗ[R] N) (g : N →ₗ[R] M)
+    (h : IsUnit (1 - f ∘ₗ g : Module.End R N)) : IsUnit (1 - g ∘ₗ f : Module.End R M) := by
+  obtain ⟨t, ht, ht'⟩ := isUnit_iff_exists.mp h
+  -- The inverse is `1 + g ∘ t ∘ f`: both identities are `g` applied to those for `t` at `f x`.
+  refine isUnit_iff_exists.mpr ⟨1 + g ∘ₗ t ∘ₗ f, ?_, ?_⟩ <;> ext x
+  · have := congrArg g (DFunLike.congr_fun ht (f x))
+    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
+      Function.comp_apply, map_sub, LinearMap.add_apply, map_add] at this ⊢
+    grind
+  · have := congrArg g (DFunLike.congr_fun ht' (f x))
+    simp only [mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self, coe_comp,
+      Function.comp_apply, map_sub, LinearMap.add_apply] at this ⊢
+    grind
+
+/-- The rectangular Jacobson identity: for linear maps `f : M → N` and `g : N → M`,
+`1 - g ∘ₗ f` is invertible exactly when `1 - f ∘ₗ g` is. The version for continuous linear maps is
+`ContinuousLinearMap.isUnit_one_sub_comp_comm`. -/
+theorem isUnit_one_sub_comp_comm (f : M →ₗ[R] N) (g : N →ₗ[R] M) :
+    IsUnit (1 - g ∘ₗ f : Module.End R M) ↔ IsUnit (1 - f ∘ₗ g : Module.End R N) :=
+  ⟨isUnit_one_sub_comp_of g f, isUnit_one_sub_comp_of f g⟩
+
+end LinearMap
 
 /-- If subtracting the identity from a power of an endomorphism gives a bijection, then
 subtracting the identity from the endomorphism also gives a bijection. -/
