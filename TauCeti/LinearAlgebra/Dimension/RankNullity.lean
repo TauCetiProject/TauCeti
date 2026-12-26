@@ -22,8 +22,9 @@ generated.
 ## Main results
 
 * `LinearMap.finrank_map_add_finrank_inf_ker`: `dim f(p) + dim (p ⊓ ker f) = dim p`.
-* `LinearMap.finrank_ker_add_finrank_ker_inf`: if `G'` is induced by an endomorphism `G` on the
-  quotient by `W` and `range G ⊓ W = G(W)`, then `dim (ker G') + dim (ker G ⊓ W) = dim (ker G)`.
+* `LinearMap.finrank_ker_add_finrank_ker_inf`: if `G'` is induced by a linear map `G` on the
+  quotients by `W` and `W₂` and `range G ⊓ W₂ = G(W)`, then
+  `dim (ker G') + dim (ker G ⊓ W) = dim (ker G)`.
 * `LinearMap.finrank_span_inf_ker_of_map_eq_span_singleton`: the span of a finite independent
   family mapping onto a nonzero line loses one dimension on intersecting the kernel.
 * `LinearMap.finrank_inf_ker_add_one_of_apply_ne_zero`: a linear form that does not vanish on `p`
@@ -50,20 +51,21 @@ theorem finrank_map_add_finrank_inf_ker {K : Type*} {M : Type v} {N : Type*} [Ri
   rw [← (f.domRestrict p).finrank_range_add_finrank_ker, range_domRestrict, ker_domRestrict,
     ← Submodule.finrank_map_subtype_eq p, Submodule.map_comap_subtype]
 
-/-- Let `G'` be induced by an endomorphism `G` on the quotient by `W`. If the part of the range of
-`G` in `W` is the image of `W`, then the dimensions of the kernels of `G'` and of `G` on `W` add up
-to the dimension of the kernel of `G`. Only this kernel has to be finitely generated. -/
+/-- Let `G'` be induced by a linear map `G` on the quotients by `W` and `W₂`. If the part of the
+range of `G` in `W₂` is the image of `W`, then the dimensions of the kernels of `G'` and of `G` on
+`W` add up to the dimension of the kernel of `G`. Only this kernel has to be finitely generated. -/
 theorem finrank_ker_add_finrank_ker_inf {K : Type*} {V : Type v} [Ring K]
-    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V] (G : V →ₗ[K] V)
-    [Module.Finite K (ker G)] {W : Submodule K V} {G' : V ⧸ W →ₗ[K] V ⧸ W}
-    (hG' : G'.comp W.mkQ = W.mkQ.comp G) (hW : range G ⊓ W = W.map G) :
+    [HasRankNullity.{v} K] [StrongRankCondition K] [AddCommGroup V] [Module K V] {V₂ : Type*}
+    [AddCommGroup V₂] [Module K V₂] (G : V →ₗ[K] V₂) [Module.Finite K (ker G)] {W : Submodule K V}
+    {W₂ : Submodule K V₂} {G' : V ⧸ W →ₗ[K] V₂ ⧸ W₂} (hG' : G'.comp W.mkQ = W₂.mkQ.comp G)
+    (hW : range G ⊓ W₂ = W.map G) :
     Module.finrank K (ker G') + Module.finrank K ↥(ker G ⊓ W) = Module.finrank K (ker G) := by
   have hker : ker G' = (ker G).map W.mkQ := by
     refine le_antisymm (fun y hy ↦ ?_) ?_
     · obtain ⟨x, rfl⟩ := W.mkQ_surjective y
       have h := LinearMap.congr_fun hG' x
       rw [LinearMap.comp_apply, LinearMap.comp_apply, mem_ker.1 hy] at h
-      have hGx : G x ∈ ker W.mkQ := mem_ker.2 h.symm
+      have hGx : G x ∈ ker W₂.mkQ := mem_ker.2 h.symm
       rw [Submodule.ker_mkQ] at hGx
       -- correct `x` by an element of `W` with the same image under `G`
       obtain ⟨w, hw, hwx⟩ : G x ∈ W.map G := by
