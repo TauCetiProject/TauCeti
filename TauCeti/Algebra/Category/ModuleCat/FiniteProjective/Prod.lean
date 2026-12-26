@@ -92,6 +92,10 @@ private theorem existsUnique_map_eq {P Q : (finiteProjectiveModules (R × S)).Fu
   BalancedExtension.existsUnique_map_eq_and_map_eq (toPUnit_comp_fst R S)
     (fun r s _ ↦ existsUnique_fst_eq_and_snd_eq R S r s) g₁ g₂ fun _ ↦ Subsingleton.elim _ _
 
+-- In the next three instances, the module underlying the extension of `P` along a projection `f` is
+-- `BalancedExtension f P.obj` by definition, which is
+-- `RingHom.finiteProjectiveModulesExtendScalars_obj_obj`. So a linear map underlying a morphism of
+-- extensions is a map between these modules, and conversely.
 instance faithful_prodFunctor : (prodFunctor R S).Faithful where
   map_injective {P Q} φ ψ h := by
     have h₁ := congr($(congrArg Prod.fst h).hom.hom)
@@ -105,6 +109,7 @@ instance faithful_prodFunctor : (prodFunctor R S).Faithful where
 
 instance full_prodFunctor : (prodFunctor R S).Full where
   map_surjective {P Q} φ := by
+    -- The linear maps underlying `φ` go between the modules `BalancedExtension _ _.obj`, see above.
     obtain ⟨g, ⟨h₁, h₂⟩, -⟩ := existsUnique_map_eq (P := P) (Q := Q) φ.1.hom.hom φ.2.hom.hom
     exact ⟨ObjectProperty.homMk (ModuleCat.ofHom g), Prod.ext
       (ObjectProperty.hom_ext _ (ModuleCat.hom_ext
@@ -121,6 +126,8 @@ instance essSurj_prodFunctor : (prodFunctor R S).EssSurj where
       existsUnique_fst_eq_and_snd_eq R S r s
     have hπ := Or.inl (b := Function.Surjective (toPUnit S))
       (Function.surjective_to_subsingleton (toPUnit R))
+    -- The comparison maps start at `BalancedExtension _ (PatchedModule _ _)`, the module underlying the
+    -- extension of the patched module, see above.
     exact ⟨⟨ModuleCat.of _ (PatchedModule (toPUnit_comp_fst R S) α.toLinearMap),
       finiteProjectiveModules_iff.2 ⟨finite_patchedModule _ α hD hπ,
         projective_patchedModule _ α hD hπ⟩⟩,
@@ -136,6 +143,8 @@ finitely generated projective modules over `R` and over `S`, with the componentw
 structure. Its functor is `P ↦ (R ⊗ P, S ⊗ P)`. -/
 def prodExactEquiv : ExactEquiv (finiteProjectiveModulesExactStructure (R × S))
     ((finiteProjectiveModulesExactStructure R).prod (finiteProjectiveModulesExactStructure S)) :=
+  -- The functor of `(prodFunctor R S).asEquivalence` is `prodFunctor R S` by definition, which is
+  -- `Functor.asEquivalence_functor`. It gives the additivity and the exactness of the functor.
   haveI : (prodFunctor R S).asEquivalence.functor.Additive :=
     inferInstanceAs (prodFunctor R S).Additive
   { equiv := (prodFunctor R S).asEquivalence

@@ -315,6 +315,8 @@ structures. -/
 protected def _root_.TauCeti.ExactEquiv.prod (h : ExactEquiv E₁ E₂) (h' : ExactEquiv E₁' E₂') :
     ExactEquiv (E₁.prod E₁') (E₂.prod E₂') where
   equiv := h.equiv.prod h'.equiv
+  -- By definition of `Equivalence.prod`, the functor and the inverse are the products `Functor.prod`
+  -- of the functors and of the inverses.
   functor_additive := inferInstanceAs (h.equiv.functor.prod h'.equiv.functor).Additive
   isConflationExact := h.isConflationExact.prod h'.isConflationExact
   inverse_isConflationExact := h.inverse_isConflationExact.prod h'.inverse_isConflationExact
