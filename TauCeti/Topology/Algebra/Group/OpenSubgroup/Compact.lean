@@ -24,9 +24,10 @@ representations are studied in the representation theory of `p`-adic groups: the
 smooth when it is fixed by a compact open subgroup, so the basis of compact open subgroups is what
 makes smoothness and invariants under compact open subgroups interchangeable.
 
-The argument is the translation stabilizer of a compact open set `C`. Compactness of `C` and
-continuity of multiplication give an identity neighbourhood `V` with `V * C ⊆ C`, so `C` is
-stabilised by `V ∩ V⁻¹` and its stabilizer `{g | g • C = C}` is an open subgroup. When `1 ∈ C`
+The argument is the stabilizer of a compact open set `C` in a space with a continuous action,
+applied to the translation action. Compactness of `C` and continuity of the action give an
+identity neighbourhood `V` with `V • C ⊆ C`, so `C` is stabilised by `V ∩ V⁻¹` and its stabilizer
+`{g | g • C = C}` is an open subgroup. For the translation action, when `1 ∈ C`
 the stabilizer lies inside `C`, hence is compact, being closed. In a zero-dimensional, weakly
 locally compact group, such as a Hausdorff, totally disconnected, weakly locally compact group,
 the compact clopen sets form a basis at the identity, so every identity neighbourhood contains a
@@ -34,7 +35,9 @@ compact open subgroup.
 
 ## Main results
 
-* `IsCompact.isOpen_stabilizer`: the left translation stabilizer of a compact open set is open.
+* `IsCompact.isOpen_stabilizer`: the stabilizer of a compact open set under a continuous action
+  is open.
+* `IsCompact.finite_orbit`: a compact open set has finitely many translates under a compact group.
 * `IsCompact.exists_openSubgroup_subset`: a compact open set containing the identity contains a
   compact open subgroup.
 * `TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace`: a
@@ -81,20 +84,38 @@ variable {G : Type*} [Group G] [TopologicalSpace G]
 
 section Stabilizer
 
-variable [IsTopologicalGroup G] {C : Set G}
+variable [ContinuousInv G] [SeparatelyContinuousMul G] {X : Type*} [TopologicalSpace X]
+  [MulAction G X] [ContinuousSMul G X] {C : Set X}
 
-/-- In a topological group, the left translation stabilizer `{g | g • C = C}` of a compact open
-set `C` is open. -/
-@[to_additive IsCompact.isOpen_addStabilizer /-- In a topological additive group, the translation
-stabilizer `{g | g +ᵥ C = C}` of a compact open set `C` is open. -/]
+/-- If a topological group acts continuously on a space `X`, the stabilizer `{g | g • C = C}` of
+a compact open set `C ⊆ X` is open. -/
+@[to_additive IsCompact.isOpen_addStabilizer /-- If a topological additive group acts
+continuously on a space `X`, the stabilizer `{g | g +ᵥ C = C}` of a compact open set `C ⊆ X` is
+open. -/]
 theorem IsCompact.isOpen_stabilizer (hC : IsCompact C) (hCo : IsOpen C) :
     IsOpen (MulAction.stabilizer G C : Set G) := by
-  obtain ⟨V, hV, hVC⟩ := compact_open_separated_mul_left hC hCo subset_rfl
-  have hsub (g : G) (hg : g ∈ V) : g • C ⊆ C := (smul_set_subset_mul hg).trans hVC
+  have hV : ∀ᶠ g in 𝓝 (1 : G), ∀ x ∈ C, g • x ∈ C :=
+    hC.eventually_forall_of_forall_eventually fun x hx ↦
+      continuous_smul.continuousAt.preimage_mem_nhds (hCo.mem_nhds (by rwa [one_smul]))
   refine Subgroup.isOpen_of_mem_nhds _ (g := 1) ?_
-  filter_upwards [hV, inv_mem_nhds_one G hV] with g hg hg'
-  refine MulAction.mem_stabilizer_iff.2 ((hsub g hg).antisymm fun c hc ↦ ?_)
-  exact ⟨g⁻¹ • c, hsub g⁻¹ hg' (smul_mem_smul_set hc), smul_inv_smul g c⟩
+  filter_upwards [hV, (continuous_inv.tendsto' (1 : G) 1 inv_one).eventually hV] with g hg hg'
+  refine MulAction.mem_stabilizer_iff.2 ((smul_set_subset_iff.2 hg).antisymm fun c hc ↦ ?_)
+  exact ⟨g⁻¹ • c, hg' c hc, smul_inv_smul g c⟩
+
+/-- A compact open set has only finitely many translates under a compact group acting
+continuously. -/
+@[to_additive IsCompact.finite_addOrbit /-- A compact open set has only finitely many
+translates under a compact additive group acting continuously. -/]
+theorem IsCompact.finite_orbit [CompactSpace G] (hC : IsCompact C) (hCo : IsOpen C) :
+    (MulAction.orbit G C).Finite :=
+  have := Subgroup.quotient_finite_of_isOpen _ (hC.isOpen_stabilizer (G := G) hCo)
+  Set.finite_coe_iff.1 (Finite.of_equiv _ (MulAction.orbitEquivQuotientStabilizer G C).symm)
+
+end Stabilizer
+
+section ExistsOpenSubgroup
+
+variable [IsTopologicalGroup G] {C : Set G}
 
 /-- **Compact open subgroups inside compact open sets.** In a topological group, a compact open
 set containing the identity contains a compact open subgroup: its left translation stabilizer. -/
@@ -107,7 +128,7 @@ theorem IsCompact.exists_openSubgroup_subset (hC : IsCompact C) (hCo : IsOpen C)
     simpa [MulAction.mem_stabilizer_iff.1 hh] using smul_mem_smul_set (a := h) h1
   exact ⟨H, hC.of_isClosed_subset H.isClosed hHC, hHC⟩
 
-end Stabilizer
+end ExistsOpenSubgroup
 
 /-- The compact open subgroups of a topological group are directed under reverse inclusion: the
 intersection of two of them is again one. -/
