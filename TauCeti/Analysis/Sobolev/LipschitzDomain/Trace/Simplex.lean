@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Simplex
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Intrinsic
+public import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
+public import TauCeti.Geometry.Euclidean.Altitude
 public import TauCeti.Geometry.Euclidean.Volume.Simplex
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Locality
 
@@ -113,6 +115,23 @@ theorem facetTrace_ae_eq_of_continuousOn (K : Simplex ℝ F (n + 1))
     (ae_mono (K.restrict_euclideanHausdorffMeasure_faceOpposite_le_frontier hF i) htrace)
 
 variable [FiniteDimensional ℝ F]
+
+/-- The trace of the outward normal derivative on a simplex facet, obtained by
+taking the facet trace of the weak derivative in its outward unit normal direction. -/
+def normalDerivTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {m : ℕ} :
+    Wkp μ K.cellOpen p (m + 2) →L[ℝ]
+      Lp ℝ p ((μHE[n] : Measure F).restrict (K.faceOpposite i).closedInterior) :=
+  (K.facetTrace hF hp i).comp <| (Wkp.firstOrderL m).comp <|
+    Wkp.lineDerivL (K.facetNormal i) (m + 1)
+
+/-- Evaluate the normal derivative trace via the first-order facet trace. -/
+theorem normalDerivTrace_apply (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)
+    (hp : p ≠ ⊤) (i : Fin (n + 2)) {m : ℕ} (u : Wkp μ K.cellOpen p (m + 2)) :
+    K.normalDerivTrace hF hp i u =
+      K.facetTrace hF hp i (Wkp.firstOrder m (Wkp.lineDerivL (K.facetNormal i) (m + 1) u)) := by
+  simp only [normalDerivTrace, ContinuousLinearMap.comp_apply]
+  rw [Wkp.firstOrderL_apply]
 
 /-- A bounded facet trace agreeing with the restrictions of ambient test functions is unique. -/
 theorem eq_facetTrace (K : Simplex ℝ F (n + 1)) (hF : finrank ℝ F = n + 1)

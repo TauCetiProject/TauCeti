@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Green
-public import TauCeti.NumericalAnalysis.FiniteElement.BoundaryFacet
 public import TauCeti.NumericalAnalysis.FiniteElement.Neighbor
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.NumericalAnalysis.FiniteElement.Cell.Basic
 import TauCeti.NumericalAnalysis.FiniteElement.FacetTrace
 
@@ -62,17 +59,6 @@ open scoped ENNReal RealInnerProductSpace
 namespace TauCeti.SimplicialMesh
 
 variable {n : ℕ} (M : SimplicialMesh (n + 1)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-/-- **Zero trace on boundary facets.** On a boundary facet of a mesh, the trace of the restriction
-to the cell of a function in `W^{1,p}_0` of the open mesh domain vanishes. -/
-theorem facetTrace_restrictL_eq_zero_of_isBoundaryFacet (hp : p ≠ ⊤) {i : Fin M.numCells}
-    {a : Fin (n + 2)} (h : M.IsBoundaryFacet i a) {v : W1p volume M.domainOpens p}
-    (hv : v ∈ w1p0Submodule volume M.domainOpens p) :
-    (M.cell i).facetTrace finrank_euclideanSpace_fin hp a
-      (W1p.restrictL (M.cellOpen_le_domainOpens i) v) = 0 :=
-  (M.cell i).facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule finrank_euclideanSpace_fin hp a
-    (M.cellOpen_le_domainOpens i)
-    (by rw [coe_domainOpens, frontier_interior_domain]; exact h.closedInterior_subset_frontier) hv
 
 variable {w : Fin M.numCells → EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
 
