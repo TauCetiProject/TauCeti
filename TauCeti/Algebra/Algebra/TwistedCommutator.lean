@@ -26,6 +26,7 @@ on the left by multiplication, and on the right by multiplication through `σ`. 
 
 ## Main results
 
+* `TauCeti.twistedCommutatorSubmodule_def`: it is the span of the elements `x * y - y * σ x`.
 * `TauCeti.twistedCommutatorSubmodule_le_iff`: it lies in a submodule exactly when all twisted
   commutators do.
 * `TauCeti.twistedCommutatorSubmodule_le_ker_iff`: a linear map kills it exactly when it is a
@@ -74,6 +75,17 @@ theorem twistedCommutatorSubmodule_le_iff {S : Submodule k A} :
 theorem mul_sub_mul_map_mem_twistedCommutatorSubmodule (x y : A) :
     x * y - y * σ x ∈ twistedCommutatorSubmodule k σ :=
   twistedCommutatorSubmodule_le_iff.mp le_rfl x y
+
+variable (k σ) in
+/-- The submodule `[A, A]_σ` is the span of the twisted commutators `x * y - y * σ x`. -/
+theorem twistedCommutatorSubmodule_def :
+    twistedCommutatorSubmodule k σ =
+      Submodule.span k (Set.range fun p : A × A ↦ p.1 * p.2 - p.2 * σ p.1) := by
+  refine le_antisymm
+    (twistedCommutatorSubmodule_le_iff.mpr fun x y ↦ Submodule.subset_span ⟨(x, y), rfl⟩)
+    (Submodule.span_le.mpr ?_)
+  rintro _ ⟨p, rfl⟩
+  exact mul_sub_mul_map_mem_twistedCommutatorSubmodule p.1 p.2
 
 /-- A linear map kills `[A, A]_σ` exactly when it is a `σ`-twisted trace. -/
 theorem twistedCommutatorSubmodule_le_ker_iff {M : Type*} [AddCommMonoid M] [Module k M]

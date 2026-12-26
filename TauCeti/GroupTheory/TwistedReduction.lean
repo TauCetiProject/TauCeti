@@ -99,6 +99,13 @@ theorem conj (hfg : τ.TwistedReduces ℓ s f g) (k : κ)
     τ.TwistedReduces ℓ s f (s k * g * (τ (s k))⁻¹) :=
   Relation.ReflTransGen.tail hfg ⟨k, rfl, hk⟩
 
+/-- A reduction can be prolonged by a conjugation that does not increase the length. If `s k` has
+square `1`, then the conjugate can be written as `s k * g * τ (s k)`. -/
+theorem conj_of_mul_self_eq_one (hfg : τ.TwistedReduces ℓ s f g) {k : κ} (hs : s k * s k = 1)
+    (hk : ℓ (s k * g * τ (s k)) ≤ ℓ g) : τ.TwistedReduces ℓ s f (s k * g * τ (s k)) := by
+  have hinv : (τ (s k))⁻¹ = τ (s k) := by rw [← map_inv, inv_eq_of_mul_eq_one_left hs]
+  simpa only [hinv] using hfg.conj k (by rwa [hinv])
+
 /-- A reduction does not increase the length. -/
 theorem length_le (hfg : τ.TwistedReduces ℓ s f g) : ℓ g ≤ ℓ f := by
   induction hfg with

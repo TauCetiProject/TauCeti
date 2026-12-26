@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Polynomial.Degree.Defs
 public import Mathlib.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.TwistedReduction
 import Mathlib.Algebra.Polynomial.Degree.Operations
+import TauCeti.Algebra.MonoidAlgebra.ZeroSumFree
+import TauCeti.Algebra.Polynomial.Coeff.Basic
 
 /-!
 # Reduction polynomials of the elements of a Coxeter group
@@ -63,6 +65,8 @@ Neither statement is proved or used here.
 * `CoxeterSystem.HasReductionPolynomials.eq_sup_filter_support`: the same formula when `D(x)` is
   `ℓ(x) - c` or `-∞` for terminal `x`. This is the shape of He's formula for the dimension of an
   affine Deligne–Lusztig variety.
+* `CoxeterSystem.isTwistedTerminal_id_of_length_le_two`: for `φ = id`, the elements of length at
+  most two are terminal.
 * `CoxeterSystem.hasReductionPolynomials_simple_mul_simple_mul_simple`: for `φ = id` and a reduced
   product `w = s t s`, the polynomials are `z` at `t s` and `1` at `t`.
 
@@ -113,50 +117,9 @@ local prefix:100 "ℓ " => cs.length
 
 namespace HasReductionPolynomials
 
-/-! ### Coefficients of a reduction step -/
-
-section Coefficients
-
-variable {ι : Type*} {f g : ι →₀ ℕ[X]} {x : ι}
-
-/-- There is no cancellation in `X • f + g`, because the coefficients are natural numbers. -/
-private theorem coeff_X_smul_add_ne_zero_iff {n : ℕ} :
-    (((X : ℕ[X]) • f + g) x).coeff n ≠ 0 ↔
-      (∃ m, m + 1 = n ∧ (f x).coeff m ≠ 0) ∨ (g x).coeff n ≠ 0 := by
-  cases n <;> simp [Polynomial.coeff_X_mul, Polynomial.coeff_X_mul_zero, imp_iff_not_or,
-    -Polynomial.mul_coeff_zero]
-
-private theorem X_smul_add_apply_ne_zero_iff :
-    ((X : ℕ[X]) • f + g) x ≠ 0 ↔ f x ≠ 0 ∨ g x ≠ 0 := by
-  have key (p : ℕ[X]) : p ≠ 0 ↔ ∃ n, p.coeff n ≠ 0 := by
-    simp [AddMonoidAlgebra.ext_iff, DFunLike.ext_iff]
-  simp only [key, coeff_X_smul_add_ne_zero_iff]
-  grind
-
-/-- The only nonzero coefficient of the family `Finsupp.single y 1` is the constant one at `y`. -/
-private theorem eq_and_eq_zero_of_coeff_single_ne_zero {y : ι} {n : ℕ}
-    (hn : ((Finsupp.single y (1 : ℕ[X])) x).coeff n ≠ 0) : y = x ∧ n = 0 := by
-  classical
-  rw [Finsupp.single_apply] at hn
-  split_ifs at hn with hx
-  · exact ⟨hx.symm, by_contra fun h0 ↦ hn (by simp [Polynomial.coeff_one, h0])⟩
-  · simp at hn
-
-end Coefficients
-
 variable {w x : W} {f : W →₀ ℕ[X]}
 
 /-! ### Existence -/
-
-private theorem inv_map_simple (i : B) : (φ (cs.simple i))⁻¹ = φ (cs.simple i) := by
-  rw [← map_inv, cs.inv_simple]
-
-/-- A conjugation by a simple reflection that does not increase the length is a reduction. -/
-private theorem twistedReduces_simple {i : B}
-    (hw : ℓ (cs.simple i * w * φ (cs.simple i)) ≤ ℓ w) :
-    φ.TwistedReduces cs.length cs.simple w (cs.simple i * w * φ (cs.simple i)) := by
-  have hinv := inv_map_simple (cs := cs) (φ := φ) i
-  exact hinv ▸ (MonoidHom.TwistedReduces.refl w).conj i (by rwa [hinv])
 
 /-- If `w` reduces to `v` without a change of length, then reduction polynomials of `v` are
 reduction polynomials of `w`. -/
@@ -169,7 +132,7 @@ theorem of_twistedReduces {v : W} (hwv : φ.TwistedReduces cs.length cs.simple w
   | @head w u hstep huv ih =>
     have huv' := (MonoidHom.twistedReduces_iff_reflTransGen.mpr huv).length_le
     obtain ⟨i, rfl, hle⟩ := MonoidHom.twistedReductionStep_iff.mp hstep
-    rw [inv_map_simple] at ih huv' hle
+    rw [← map_inv, cs.inv_simple] at ih huv' hle
     have hu : ℓ (cs.simple i * w * φ (cs.simple i)) = ℓ w := by omega
     exact .conj hu (ih (hv.trans hu.symm))
 
@@ -185,7 +148,7 @@ theorem _root_.CoxeterSystem.exists_hasReductionPolynomials
   · exact ⟨_, .of_isTwistedTerminal hw⟩
   obtain ⟨v, hwv, hv, i, hi⟩ :=
     MonoidHom.exists_twistedReduces_length_lt_of_not_isTwistedTerminal hw
-  rw [inv_map_simple] at hi
+  rw [← map_inv, cs.inv_simple] at hi
   have h₁ := cs.length_simple_mul v i
   have h₂ : ℓ (cs.simple i * v * φ (cs.simple i)) = ℓ (cs.simple i * v) + 1 ∨
       ℓ (cs.simple i * v * φ (cs.simple i)) + 1 = ℓ (cs.simple i * v) := by
@@ -206,7 +169,10 @@ theorem isTwistedTerminal (h : cs.HasReductionPolynomials φ w f) (hx : x ∈ f.
     obtain rfl := (Finsupp.single_apply_ne_zero.mp hx).1
     exact hw
   | conj _ _ ih => exact ih hx
-  | reduce _ _ _ _ ihf ihg => exact (X_smul_add_apply_ne_zero_iff.mp hx).elim ihf ihg
+  | reduce _ _ _ _ ihf ihg =>
+    simp only [add_apply, smul_apply, smul_eq_mul, add_ne_zero, mul_ne_zero_iff,
+      X_ne_zero, ne_eq, not_false_eq_true, true_and] at hx
+    exact hx.elim ihf ihg
 
 /-- **The exponents that occur.** If the monomial `X ^ n` occurs in the reduction polynomial of `w`
 at `x`, then `ℓ(w) - ℓ(x) - n` is even and nonnegative. -/
@@ -214,12 +180,17 @@ theorem exists_add_length_add_two_mul_eq (h : cs.HasReductionPolynomials φ w f)
     (hn : (f x).coeff n ≠ 0) : ∃ k, n + ℓ x + 2 * k = ℓ w := by
   induction h generalizing n with
   | of_isTwistedTerminal =>
-    obtain ⟨rfl, rfl⟩ := eq_and_eq_zero_of_coeff_single_ne_zero hn
+    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
+    obtain rfl : n = 0 := by simpa [coeff_one] using hn
     exact ⟨0, by omega⟩
   | conj hw _ ih => exact hw ▸ ih hn
   | reduce hw hw' _ _ ihf ihg =>
-    rcases coeff_X_smul_add_ne_zero_iff.mp hn with ⟨m, rfl, hm⟩ | hn
-    · obtain ⟨k, hk⟩ := ihf hm
+    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero] at hn
+    rcases hn with hn | hn
+    · obtain _ | n := n
+      · simp at hn
+      rw [coeff_X_mul] at hn
+      obtain ⟨k, hk⟩ := ihf hn
       exact ⟨k, by omega⟩
     · obtain ⟨k, hk⟩ := ihg hn
       exact ⟨k + 1, by omega⟩
@@ -232,12 +203,14 @@ theorem exists_eq_single (h : cs.HasReductionPolynomials φ w f)
   induction h with
   | of_isTwistedTerminal => exact ⟨_, .refl _, rfl⟩
   | conj hl _ ih =>
-    have hred := twistedReduces_simple hl.le
+    have hred := (MonoidHom.TwistedReduces.refl _).conj_of_mul_self_eq_one
+      (cs.simple_mul_simple_self _) hl.le
     obtain ⟨x, hx, rfl⟩ := ih (hw.of_twistedReduces hred)
     exact ⟨x, hred.trans hx, rfl⟩
   | @reduce w i _ _ hl hl' =>
     have hlt : ℓ (cs.simple i * w * φ (cs.simple i)) < ℓ w := by omega
-    exact absurd (hw.length_eq (twistedReduces_simple hlt.le)) hlt.ne
+    exact absurd (hw.length_eq ((MonoidHom.TwistedReduces.refl w).conj_of_mul_self_eq_one
+      (cs.simple_mul_simple_self i) hlt.le)) hlt.ne
 
 /-! ### Recursions along simple conjugations -/
 
@@ -258,7 +231,8 @@ theorem iff_exists_mem_support (h : cs.HasReductionPolynomials φ w f) {P : W �
   | of_isTwistedTerminal => simp [Finsupp.single_apply_ne_zero]
   | conj hw _ ih => rw [hconj _ _ hw, ih]
   | reduce hw hw' _ _ ihf ihg =>
-    simp only [hreduce _ _ hw hw', ihf, ihg, X_smul_add_apply_ne_zero_iff, or_and_right, exists_or]
+    simp only [hreduce _ _ hw hw', ihf, ihg, add_apply, smul_apply, smul_eq_mul, add_ne_zero,
+      mul_ne_zero_iff, X_ne_zero, ne_eq, not_false_eq_true, true_and, or_and_right, exists_or]
 
 /-- Some reduction polynomial of `w` is nonzero. -/
 theorem support_nonempty (h : cs.HasReductionPolynomials φ w f) : f.support.Nonempty := by
@@ -280,7 +254,8 @@ private theorem add_le_iff (h : cs.HasReductionPolynomials φ w f) {D : W → Wi
   induction h generalizing r with
   | @of_isTwistedTerminal w _ =>
     refine ⟨fun h x n hn ↦ ?_, fun h ↦ by simpa using h w 0 (by simp)⟩
-    obtain ⟨rfl, rfl⟩ := eq_and_eq_zero_of_coeff_single_ne_zero hn
+    obtain ⟨rfl, -⟩ := Finsupp.single_apply_ne_zero.mp (ne_zero_of_coeff_ne_zero hn)
+    obtain rfl : n = 0 := by simpa [coeff_one] using hn
     simpa using h
   | conj hw _ ih => rw [hconj _ _ hw, ih, hw]
   | @reduce w i f g hw hw' _ _ ihf ihg =>
@@ -291,13 +266,13 @@ private theorem add_le_iff (h : cs.HasReductionPolynomials φ w f) {D : W → Wi
     have hadd (d : WithBot ℚ) : d + 1 + r = d + ((1 + r : ℚ) : WithBot ℚ) := by
       rw [WithBot.coe_add, WithBot.coe_one, add_assoc]
     rw [hreduce _ _ hw hw', hadd, ← max_add_add_right, max_le_iff, ihf, ihg, h₁, h₂]
-    simp only [coeff_X_smul_add_ne_zero_iff, or_imp, forall_and]
-    refine and_congr ⟨?_, fun h x n hn ↦ ?_⟩ ?_
-    · rintro h x _ ⟨m, rfl, hm⟩
-      convert h x m hm using 3
-      push_cast; ring
-    · convert h x _ ⟨n, rfl, hn⟩ using 3
-      push_cast; ring
+    simp only [add_apply, smul_apply, smul_eq_mul, coeff_add, add_ne_zero, or_imp, forall_and]
+    refine and_congr (forall_congr' fun x ↦ ?_) ?_
+    · refine Iff.trans ?_ Nat.and_forall_add_one
+      simp only [coeff_X_mul, coeff_X_mul_zero, ne_eq, not_true_eq_false, false_imp_iff, true_and]
+      refine forall₂_congr fun n _ ↦ ?_
+      rw [show ((ℓ w : ℚ) - ℓ x + (n + 1 : ℕ)) / 2 + r = ((ℓ w : ℚ) - 1 - ℓ x + n) / 2 + (1 + r) by
+        push_cast; ring]
     · refine forall₃_congr fun x n _ ↦ ?_
       rw [show ((ℓ w : ℚ) - 2 - ℓ x + n) / 2 + (1 + r) = ((ℓ w : ℚ) - ℓ x + n) / 2 + r by ring]
 
@@ -362,12 +337,13 @@ end HasReductionPolynomials
 
 /-! ### An example of rank two -/
 
-/-- An element of length at most two other than `1` is terminal for ordinary conjugation: the parity
-of the length is a class function, and only `1` is conjugate to `1`. -/
-private theorem isTwistedTerminal_id_of_length_le_two {w : W} (hw : w ≠ 1) (hl : ℓ w ≤ 2) :
-    (MonoidHom.id W).IsTwistedTerminal cs.length cs.simple w := by
+variable (cs) in
+/-- An element of length at most two is terminal for ordinary conjugation, by any family `s` of
+elements: the parity of the length is a class function, and only `1` is conjugate to `1`. -/
+theorem isTwistedTerminal_id_of_length_le_two {κ : Type*} (s : κ → W) {w : W} (hl : ℓ w ≤ 2) :
+    (MonoidHom.id W).IsTwistedTerminal cs.length s w := by
   refine MonoidHom.isTwistedTerminal_of_forall_length_le fun x ↦ ?_
-  have hx : ℓ (x * w * x⁻¹) ≠ 0 := by simpa [cs.length_eq_zero_iff] using hw
+  have hx : ℓ (x * w * x⁻¹) = 0 ↔ ℓ w = 0 := by simp [cs.length_eq_zero_iff]
   have h₁ := cs.length_mul_mod_two (x * w) x⁻¹
   have h₂ := cs.length_mul_mod_two x w
   rw [cs.length_inv] at h₁
@@ -392,7 +368,6 @@ theorem hasReductionPolynomials_simple_mul_simple_mul_simple {i j : B}
     have h₄ := cs.length_mul_simple (cs.simple j) i
     rw [← mul_assoc, h] at h₃
     omega
-  have hne {w : W} (hw : ℓ w ≠ 0) : w ≠ 1 := mt cs.length_eq_zero_iff.mpr hw
   have key := HasReductionPolynomials.reduce (cs := cs) (φ := MonoidHom.id W) (i := i)
     (w := cs.simple i * cs.simple j * cs.simple i)
     (f := Finsupp.single (cs.simple j * cs.simple i) 1)
@@ -400,11 +375,10 @@ theorem hasReductionPolynomials_simple_mul_simple_mul_simple {i j : B}
     (by rw [h₁, MonoidHom.id_apply, h₂, hj, hji])
     (by
       rw [h₁]
-      exact .of_isTwistedTerminal (isTwistedTerminal_id_of_length_le_two (hne (by omega)) hji.le))
+      exact .of_isTwistedTerminal (cs.isTwistedTerminal_id_of_length_le_two _ hji.le))
     (by
       rw [h₁, MonoidHom.id_apply, h₂]
-      exact .of_isTwistedTerminal (isTwistedTerminal_id_of_length_le_two (hne (by omega))
-        (by omega)))
+      exact .of_isTwistedTerminal (cs.isTwistedTerminal_id_of_length_le_two _ (by omega)))
   simpa using key
 
 end CoxeterSystem
