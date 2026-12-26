@@ -38,6 +38,8 @@ local: the shear `(x, y) ↦ (x, y + x³/3)` of `ℝ²` is quasiregular on every
 
 ## Main results
 
+* `TauCeti.Manifold.Orientation.orientedJacobian_tangentSpaceOpenLinearIsometryEquiv`: the
+  identification of the tangent spaces of `U` and `M` has oriented Jacobian one.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_subtypeVal_le`: restriction does not increase
@@ -82,18 +84,15 @@ namespace Manifold.Orientation
 /-- The identification of the tangent spaces of `U` and of `M` at `x ∈ U` is an isometry for the
 restricted metric which carries the restricted orientation to that of `M`, so its Jacobian is
 one. -/
-private theorem orientedJacobian_tangentSpaceOpenLinearIsometryEquiv {U : Opens M} (x : U) :
+theorem orientedJacobian_tangentSpaceOpenLinearIsometryEquiv {U : Opens M} (x : U) :
     letI := (oM.restrict U).fact_finrank_tangentSpace x
     letI := oM.fact_finrank_tangentSpace x
     ((oM.restrict U).orientationAt x).orientedJacobian (oM.orientationAt x)
       (Manifold.tangentSpaceOpenLinearIsometryEquiv (I := I) U x).toLinearMap = 1 := by
   let := (oM.restrict U).fact_finrank_tangentSpace x
   let := oM.fact_finrank_tangentSpace x
-  have he : (Manifold.tangentSpaceOpenLinearIsometryEquiv (I := I) U x).toLinearEquiv =
-      (Manifold.tangentSpaceOpenEquiv (I := I) x).toLinearEquiv :=
-    LinearEquiv.ext fun v ↦ congrFun (Manifold.coe_tangentSpaceOpenLinearIsometryEquiv U x) v
   refine _root_.Orientation.orientedJacobian_linearIsometryEquiv_of_map_eq _ _ _ ?_
-  rw [he]
+  rw [Manifold.toLinearEquiv_tangentSpaceOpenLinearIsometryEquiv]
   exact map_orientationAt_restrict oM U x
 
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ F] [IsManifold J 1 N]

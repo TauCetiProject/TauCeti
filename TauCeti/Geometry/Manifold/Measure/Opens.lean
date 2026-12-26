@@ -14,15 +14,18 @@ import TauCeti.Geometry.Manifold.Measure.Atlas
 
 An open subset `U` of a manifold `M` carries the charts it inherits from `M`, so it has its own
 chartwise null sets (`TauCeti.IsNullSet`) and almost-everywhere filter `TauCeti.Manifold.ae I U`.
-They are those of `M`: a subset of `U` is null in `U` exactly when it is null in `M`
-(`TauCeti.isNullSet_image_subtypeVal_iff`), so a property of the points of `M` that holds almost
-everywhere on `M` holds almost everywhere on `U` (`TauCeti.Manifold.tendsto_subtypeVal_ae`).
+A null set of `M` meets `U` in a null set of `U` (`TauCeti.IsNullSet.preimage_subtypeVal`), so a
+property of the points of `M` that holds almost everywhere on `M` holds almost everywhere on `U`
+(`TauCeti.Manifold.tendsto_subtypeVal_ae`); this needs no condition on `M`.
 
-Conversely, almost everywhere is local: a property holds almost everywhere on `M` when every point
-has an open neighbourhood on which it holds almost everywhere
-(`TauCeti.Manifold.ae_of_forall_exists_opens`), so it can be tested on the members of any open
-cover (`TauCeti.Manifold.ae_iff_of_iSup_eq_top`). The cover may be uncountable and `M` need not be
-second countable, since nullity is itself local (`TauCeti.isNullSet_iff_forall_exists_nhds`).
+For a finite-dimensional `C¹` manifold `M` the converse holds too: a subset of `U` is null in `U`
+exactly when it is null in `M` (`TauCeti.isNullSet_image_subtypeVal_iff`), and almost everywhere is
+local: a property holds almost everywhere on `M` when every point has an open neighbourhood on
+which it holds almost everywhere (`TauCeti.Manifold.ae_of_forall_exists_opens`), so it can be
+tested on the members of any open cover (`TauCeti.Manifold.ae_iff_of_iSup_eq_top`). The `C¹`
+condition is needed: a merely topological atlas can make a set null in `U` but not in `M`. The
+cover may be uncountable and `M` need not be second countable, since nullity is itself local
+(`TauCeti.isNullSet_iff_forall_exists_nhds`).
 These statements let conditions imposed almost everywhere, such as the distortion inequality of a
 quasiregular map, be restricted to open subsets and glued from them.
 -/
