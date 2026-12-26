@@ -262,14 +262,50 @@ theorem map_maximalRealSubfield {K K' : Type*} [Field K] [Field K'] (σ : K ≃+
   · have := hy (φ.comp (σ.symm : K' →+* K))
     simpa using this
 
+end NumberField
+
+namespace RingEquiv
+
+open NumberField
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- The restriction of a field isomorphism to the maximal real subfields. -/
+def maximalRealSubfieldCongr (e : K ≃+* L) : maximalRealSubfield K ≃+* maximalRealSubfield L :=
+  e.restrict _ _ fun x ↦ by
+    rw [← map_maximalRealSubfield e]
+    exact (Subfield.map_mem_map (e : K →+* L)).symm
+
+@[simp]
+theorem coe_maximalRealSubfieldCongr_apply (e : K ≃+* L) (x : maximalRealSubfield K) :
+    (e.maximalRealSubfieldCongr x : L) = e x :=
+  (rfl)
+
+@[simp]
+theorem maximalRealSubfieldCongr_symm (e : K ≃+* L) :
+    e.maximalRealSubfieldCongr.symm = e.symm.maximalRealSubfieldCongr :=
+  RingEquiv.ext fun _ ↦ Subtype.ext rfl
+
+@[simp]
+theorem maximalRealSubfieldCongr_refl :
+    (RingEquiv.refl K).maximalRealSubfieldCongr = RingEquiv.refl (maximalRealSubfield K) :=
+  RingEquiv.ext fun _ ↦ Subtype.ext rfl
+
+@[simp]
+theorem maximalRealSubfieldCongr_trans {M : Type*} [Field M] (e : K ≃+* L) (f : L ≃+* M) :
+    (e.trans f).maximalRealSubfieldCongr =
+      e.maximalRealSubfieldCongr.trans f.maximalRealSubfieldCongr :=
+  RingEquiv.ext fun _ ↦ Subtype.ext rfl
+
 /-- A field isomorphism preserves the rational degree of the maximal real subfield. -/
-theorem _root_.RingEquiv.finrank_maximalRealSubfield_eq {K K' : Type*}
+theorem finrank_maximalRealSubfield_eq {K K' : Type*}
     [Field K] [CharZero K] [Field K'] [CharZero K'] (e : K ≃+* K') :
-    Module.finrank ℚ (maximalRealSubfield K) = Module.finrank ℚ (maximalRealSubfield K') := by
-  let f : maximalRealSubfield K ≃+* maximalRealSubfield K' :=
-    (e.subringMap (s := (maximalRealSubfield K).toSubring)).trans
-      (RingEquiv.subfieldCongr (map_maximalRealSubfield e))
-  exact f.toRatAlgEquiv.toLinearEquiv.finrank_eq
+    Module.finrank ℚ (maximalRealSubfield K) = Module.finrank ℚ (maximalRealSubfield K') :=
+  e.maximalRealSubfieldCongr.toRatAlgEquiv.toLinearEquiv.finrank_eq
+
+end RingEquiv
+
+namespace NumberField
 
 /-- Viewing a subfield of a field of characteristic zero as an intermediate field over `ℚ`
 keeps its degree over `ℚ`: `Subfield.toIntermediateField` changes neither the carrier nor the

@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.RingTheory.Unramified.AlgEquiv
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
+import TauCeti.RingTheory.Ideal.PrimesOver.Transport
 import TauCeti.RingTheory.RamificationInertia.Bijective
 
 /-!
@@ -80,19 +81,9 @@ theorem under_comap_mapRingEquiv_symm (eK : K ≃+* K') (eL : L ≃+* L')
     (he : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (eK c)) (Q : Ideal (𝓞 L)) :
     (Q.comap ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L)).under (𝓞 K') =
       (Q.under (𝓞 K)).map (NumberField.RingOfIntegers.mapRingEquiv eK : 𝓞 K →+* 𝓞 K') := by
-  -- Read the commuting square of rings of integers backwards along the two isomorphisms.
-  have hcomp : ((NumberField.RingOfIntegers.mapRingEquiv eL).symm : 𝓞 L' →+* 𝓞 L).comp
-      (algebraMap (𝓞 K') (𝓞 L')) = (algebraMap (𝓞 K) (𝓞 L)).comp
-        ((NumberField.RingOfIntegers.mapRingEquiv eK).symm : 𝓞 K' →+* 𝓞 K) := by
-    refine RingHom.ext fun c ↦ ?_
-    have h := RingHom.congr_fun (algebraMap_comp_mapRingEquiv eK eL he)
-      ((NumberField.RingOfIntegers.mapRingEquiv eK).symm c)
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe,
-      apply_symm_apply] at h
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_coe, RingHom.coe_coe, symm_apply_eq, h]
-  -- Contract along the square, then turn `comap` along the inverse into `map`.
-  simp only [Ideal.under, Ideal.comap_comap, hcomp]
-  rw [← Ideal.comap_comap, Ideal.comap_symm]
+  rw [Ideal.comap_symm]
+  exact ((Ideal.liesOver_map_ringEquiv_iff _ _ (algebraMap_comp_mapRingEquiv eK eL he)).mpr
+    (Ideal.over_under Q)).over.symm
 
 end RingEquiv
 
