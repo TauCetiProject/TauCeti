@@ -57,8 +57,8 @@ of bounded degree and bounded house.
 * `TauCeti.one_le_house`, `TauCeti.house_eq_one_iff`: a nonzero algebraic integer has house at
   least `1`, and Kronecker's theorem, an algebraic integer has house `1` exactly when it is a root
   of unity.
-* `TauCeti.exists_ringHom_one_le_norm`: a nonzero algebraic integer of an algebraic extension of
-  `ℚ` has a complex conjugate of modulus at least `1`.
+* `TauCeti.exists_ringHom_one_le_norm`: a nonzero algebraic integer of an algebraic extension `K`
+  of `ℚ` has an image under some embedding `K →+* ℂ` of modulus at least `1`.
 * `TauCeti.exists_algEquiv_one_le_norm`: a nonzero algebraic integer of a finite normal subfield
   `L` of `ℂ` has a Galois conjugate over `ℚ` of modulus at least `1`.
 * `TauCeti.house_le_mahlerMeasure`,
@@ -305,7 +305,7 @@ theorem one_le_house {x : F} (hx : IsIntegral ℤ x) (h0 : x ≠ 0) : 1 ≤ hous
   rw [← IntermediateField.algebraMap_apply, isIntegral_algebraMap_iff] at hx
   exact NumberField.one_le_house_of_isIntegral hx (by simpa using h0)
 
-/-- **A complex conjugate of modulus at least `1`.** In an algebraic extension `K` of `ℚ`, a
+/-- **A conjugate in `ℂ` of modulus at least `1`.** In an algebraic extension `K` of `ℚ`, a
 nonzero algebraic integer `x` has a conjugate `σ x`, for some embedding `σ : K →+* ℂ`, of modulus
 at least `1`. For a number field `K` this is `NumberField.exists_conjugate_one_le_norm`. -/
 theorem exists_ringHom_one_le_norm {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
