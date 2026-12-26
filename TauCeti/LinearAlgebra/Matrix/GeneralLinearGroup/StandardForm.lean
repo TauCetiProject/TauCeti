@@ -62,7 +62,7 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
   `TauCeti.HasStableRangeLE.nonempty_standardForm_add_three`: over a ring of stable range at most
   two, the completion hypothesis holds in every rank at least two, and standard forms exist in
   every rank at least three.
-* `Ideal.orientedRel_rightCornerGL`, `Ideal.OrientedRel.of_leftCornerGL`: the oriented relation
+* `Ideal.orientedRel_rightCornerGL`, `Ideal.orientedRel_leftCornerGL_iff`: the oriented relation
   between corner matrices.
 * `Ideal.standardFormValue_eq_value`, `Ideal.standardFormValue_one`,
   `Ideal.standardFormValue_leftCornerGL`, `Ideal.standardFormValue_rightCornerGL`: under the
@@ -206,21 +206,20 @@ theorem orientedRel_rightCornerGL (b : GL (Fin n) A) (p : Fin n → A) :
     obtain ⟨j, rfl⟩ := Fin.exists_succ_eq.2 hj
     simp
 
-/-- If two left corner matrices are in oriented relation at the first index, so are their
-corners. -/
-theorem OrientedRel.of_leftCornerGL [NeZero n] {a a' : GL (Fin n) A} {y y' : Fin n → A}
-    (h : I.OrientedRel 0 t (leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
-      (leftCornerGL a' y' : Matrix (Fin (n + 1)) (Fin (n + 1)) A)) :
-    I.OrientedRel 0 t (a : Matrix (Fin n) (Fin n) A) (a' : Matrix (Fin n) (Fin n) A) := by
+/-- Two left corner matrices `L(a, y)` and `L(a', y')` are in oriented relation at the first index
+exactly when `a` and `a'` are and `y'` is `y` with its first entry multiplied by `t`. -/
+theorem orientedRel_leftCornerGL_iff [NeZero n] {a a' : GL (Fin n) A} {y y' : Fin n → A} :
+    I.OrientedRel 0 t (leftCornerGL a y : Matrix (Fin (n + 1)) (Fin (n + 1)) A)
+        (leftCornerGL a' y' : Matrix (Fin (n + 1)) (Fin (n + 1)) A) ↔
+      I.OrientedRel 0 t (a : Matrix (Fin n) (Fin n) A) (a' : Matrix (Fin n) (Fin n) A) ∧
+        y' 0 = t * y 0 ∧ ∀ i, i ≠ 0 → y' i = y i := by
   have h0 : (0 : Fin (n + 1)) = Fin.castSucc 0 := Fin.castSucc_zero.symm
-  have hne {i : Fin n} (hi : i ≠ 0) : i.castSucc ≠ Fin.castSucc 0 := by simpa using hi
-  rw [h0, orientedRel_iff] at h
-  obtain ⟨hs, hcol, hrow, hrest⟩ := h
-  refine orientedRel_iff.2 ⟨by simpa only [coe_leftCornerGL_castSucc_castSucc] using hs,
-    fun i hi ↦ ?_, fun j hj ↦ ?_, fun i j hi hj ↦ ?_⟩
-  · simpa only [coe_leftCornerGL_castSucc_castSucc] using hcol _ (hne hi)
-  · simpa only [coe_leftCornerGL_castSucc_castSucc] using hrow _ (hne hj)
-  · simpa only [coe_leftCornerGL_castSucc_castSucc] using hrest _ _ (hne hi) (hne hj)
+  have hne : Fin.last n ≠ Fin.castSucc 0 := (Fin.castSucc_ne_last 0).symm
+  -- keep the first index in the form `castSucc 0`, in which the entries of `L(a, y)` are stated
+  simp only [h0, orientedRel_iff, Fin.forall_fin_succ', coe_leftCornerGL_castSucc_castSucc,
+    coe_leftCornerGL_castSucc_last, coe_leftCornerGL_last_castSucc, coe_leftCornerGL_last_last,
+    ne_eq, Fin.castSucc_inj, hne]
+  grind
 
 end OrientedRelCorner
 

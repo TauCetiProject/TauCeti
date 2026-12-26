@@ -17,11 +17,14 @@ import TauCeti.RingTheory.StableRange.Commutative
 Let `I` be an ideal of a commutative ring `A` and write `GLₙ(A, I)` for the kernel of
 `GLₙ(A) → GLₙ(A ⧸ I)`. Bass, Milnor and Serre extend a homomorphism `κ : GLₙ(A, I) → C` to
 `GL_{n+1}(A, I)` by the formula `g ↦ κ a * κ b` for a standard form
-`g = L(a, y) e_{n,0}(t) R(b, p)`. This file collects the conditions on `κ` that make this work in
-a structure `Ideal.ExtensionConditions`, and shows that the extended homomorphism satisfies them
-again. The extension can therefore be iterated.
+`g = L(a, y) e_{n,0}(t) R(b, p)`. This file collects their conditions on `κ` in a structure
+`Ideal.ExtensionConditions`. The formula gives a homomorphism if `κ` satisfies these conditions,
+every matrix of `GL_{n+1}(A, I)` has a standard form and conjugation by elementary matrices
+preserves the values of the formula. The main result is that the extended homomorphism then
+satisfies the conditions again. If `n ≥ 2` and every nonzero prime ideal of `A` is maximal, the two
+further hypotheses hold in every rank from `n` on, so in that case the extension can be iterated.
 
-The conditions are:
+The conditions on `κ` are:
 
 * `κ` takes the same value at matrices in the oriented relation `Rel I t` with `t ∈ I`;
 * `κ` is invariant under conjugation by elementary matrices and by invertible diagonal matrices;
@@ -40,6 +43,9 @@ related matrices, and the second quotient again has the last standard row. So
 
 ## Main results
 
+* `Ideal.ExtensionConditions.comp_of_injective`, `Ideal.ExtensionConditions.of_stabilizeGL`: the
+  conditions transport along injective homomorphisms `C →* D` and restrict along the corner map
+  `GLₙ(A, I) → GL_{n+1}(A, I)`.
 * `Ideal.StandardForm.exists_orientedRel_a`: a standard form of `g` gives a standard form of every
   matrix `h` in oriented relation with `g`, with the same right block and related left blocks.
 * `Ideal.StandardForm.value_eq_standardFormValue_of_orientedRel`: the value function takes the same
@@ -65,9 +71,13 @@ namespace Ideal
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {n : ℕ} [NeZero n] {C : Type*}
 
-/-- **The conditions of Bass, Milnor and Serre** on a homomorphism `κ : GLₙ(A, I) →* C` under which
-the value `κ a * κ b` of a standard form `L(a, y) e_{n,0}(t) R(b, p)` extends `κ` to
-`GL_{n+1}(A, I)`. -/
+/-- **The conditions of Bass, Milnor and Serre** on a homomorphism `κ : GLₙ(A, I) →* C`. They are
+the hypotheses on `κ` itself in the theorem that the value `κ a * κ b` of a standard form
+`L(a, y) e_{n,0}(t) R(b, p)` extends `κ` to `GL_{n+1}(A, I)`. That theorem needs two more
+hypotheses: every matrix of `GL_{n+1}(A, I)` has a standard form, and conjugation by elementary
+matrices preserves the value function. Both hold if `n ≥ 2` and every nonzero prime ideal of `A` is
+maximal. For `n = 1` standard forms need not exist, and the formula can fail to give a
+homomorphism. -/
 structure ExtensionConditions [MulOneClass C]
     (κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C) : Prop where
   /-- `κ` takes the same value at matrices in the oriented relation `Rel I t`, for `t ∈ I`. -/
@@ -87,6 +97,49 @@ structure ExtensionConditions [MulOneClass C]
   /-- The kernel of `κ` is stable under transposition. -/
   transpose_eq_one : ∀ x, κ x = 1 →
     κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin n) (Ideal.Quotient.mk I) x).unop = 1
+
+/-- The conditions transport along an injective homomorphism `φ : C →* D`, for example an
+isomorphism. For a general `φ` the kernel of `φ ∘ κ` need not be stable under transposition. -/
+theorem ExtensionConditions.comp_of_injective {D : Type*} [MulOneClass C] [MulOneClass D]
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    (hκ : I.ExtensionConditions κ) {φ : C →* D} (hφ : Injective φ) :
+    I.ExtensionConditions (φ.comp κ) where
+  eq_of_orientedRel t ht x x' h := congrArg φ (hκ.eq_of_orientedRel t ht x x' h)
+  conj_elementary e he x x' hx' := congrArg φ (hκ.conj_elementary e he x x' hx')
+  conj_diagonal d x x' hx' := congrArg φ (hκ.conj_diagonal d x x' hx')
+  transpose_eq_one x hx := by
+    rw [MonoidHom.comp_apply, map_eq_one_iff φ hφ] at hx ⊢
+    exact hκ.transpose_eq_one x hx
+
+/-- The conditions restrict along the corner map `a ↦ a ⊕ 1`: if a homomorphism `ψ` on
+`GL_{n+1}(A, I)` satisfies them, so does its restriction `κ` to `GLₙ(A, I)`. -/
+theorem ExtensionConditions.of_stabilizeGL [MulOneClass C]
+    {ψ : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker →* C}
+    (hψ : I.ExtensionConditions ψ)
+    {κ : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker →* C}
+    (h : ∀ (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker)
+      (x : (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker),
+      (x : GL (Fin (n + 1)) A) = stabilizeGL A n.le_succ a → ψ x = κ a) :
+    I.ExtensionConditions κ := by
+  let c (a : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
+      (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker :=
+    ⟨leftCornerGL a 0, (leftCornerGL_mem_ker_map_quotientMk_iff I _ _).2
+      ⟨a.property, fun _ ↦ I.zero_mem⟩⟩
+  have hc a : κ a = ψ (c a) := (h a (c a) (leftCornerGL_zero _)).symm
+  refine ⟨fun t ht x x' hR ↦ ?_, fun e he x x' hx' ↦ ?_, fun d x x' hx' ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [hc, hc]
+    exact hψ.eq_of_orientedRel t ht _ _ (orientedRel_leftCornerGL_iff.2 ⟨hR, by simp⟩)
+  · rw [hc, hc]
+    exact hψ.conj_elementary _ (leftCornerGL_mem_elementarySubgroup he 0) _ _ (by
+      simp only [c, hx', leftCornerGL_zero, map_mul, map_inv])
+  · rw [hc, hc]
+    exact hψ.conj_diagonal (Fin.snoc d 1) _ _ (by
+      simp only [c, hx', ← leftCornerGL_diagGL, leftCornerGL_zero, map_mul, map_inv])
+  · rw [hc] at hx ⊢
+    -- the transpose of `a ⊕ 1` is `aᵀ ⊕ 1`
+    rw [← hψ.transpose_eq_one _ hx]
+    refine congrArg ψ (Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_)))
+    induction i using Fin.lastCases <;> induction j using Fin.lastCases <;> simp [c]
 
 /-- A homomorphism that satisfies the conditions is invariant under conjugation by permutation
 matrices, since the matrix of a transposition is the product of an elementary matrix and a
@@ -151,7 +204,7 @@ private theorem exists_eq_leftCornerGL_mul_of_orientedRel {t : A} {a : GL (Fin n
   obtain ⟨⟨a', y'⟩, hay⟩ := mem_range_uncurry_leftCornerGL_iff.2 hlast
   rw [uncurry_apply_pair] at hay
   rw [← hay] at hR'
-  exact ⟨a', y', by rw [hay, ← transvectionUnit_inv, inv_mul_cancel_right], hR'.of_leftCornerGL⟩
+  exact ⟨a', y', by rw [hay, ← transvectionUnit_inv, inv_mul_cancel_right], (orientedRel_leftCornerGL_iff.1 hR').1⟩
 
 /-- **Standard forms of related matrices**: if `g` has a standard form at level `I` and `h` is a
 matrix of `GL_{n+1}(A, I)` in oriented relation with `g` at the first index, then `h` has a

@@ -35,6 +35,8 @@ and it is the only such homomorphism because the class map is surjective.
   satisfies the conditions again.
 * `Ideal.ExtensionConditions.liftK1_mkGL`: the value of the induced homomorphism at the class of
   `x ∈ GLₙ(A, I)` is `κ x`.
+* `Ideal.ExtensionConditions.extensionConditions_liftK1_comp_mkGL`: the homomorphisms induced on
+  `GL_{n+k}(A, I)`, for all `k`, satisfy the conditions.
 * `Ideal.ExtensionConditions.eq_liftK1`: the induced homomorphism is unique.
 * `Ideal.ExtensionConditions.ker_mkGL_le_ker`: `κ` kills the matrices with trivial class in
   `K₁(A, I)`.
@@ -154,6 +156,16 @@ theorem liftK1_mkGL (hκ : I.ExtensionConditions κ) (hn : 2 ≤ n)
     (x : (GeneralLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker) :
     hκ.liftK1 hn (mkGL n I x) = κ x :=
   (liftGL_mkGL (k := 0) _ _ _ x).trans (hκ.extension_zero_apply hn x)
+
+/-- **The compatible extensions of `κ` to all higher ranks**: the homomorphism that `κ` induces on
+`GL_{n+k}(A, I)` through `K₁(A, I)` satisfies the conditions of Bass, Milnor and Serre. For `k = 0`
+it is `κ` (`Ideal.ExtensionConditions.liftK1_mkGL`), and these homomorphisms are compatible with
+stabilization (`TauCeti.idealAlgebraicK1.mkGL_eq_of_coe_eq_stabilizeGL`). -/
+theorem extensionConditions_liftK1_comp_mkGL (hκ : I.ExtensionConditions κ) (hn : 2 ≤ n) (k : ℕ) :
+    I.ExtensionConditions ((hκ.liftK1 hn).comp (mkGL (n + k) I)) := by
+  have h : (hκ.liftK1 hn).comp (mkGL (n + k) I) = (hκ.extension hn k).val :=
+    MonoidHom.ext fun x ↦ liftGL_mkGL _ _ _ x
+  exact h ▸ (hκ.extension hn k).property
 
 /-- The homomorphism induced by `κ` on `K₁(A, I)` is the only one whose composite with the class map
 is `κ`. -/
