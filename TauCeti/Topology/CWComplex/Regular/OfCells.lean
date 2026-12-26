@@ -20,7 +20,8 @@ ball of the real normed space `E` and `B` corresponds to the unit sphere.
 
 Let `(K i, B i)` be a family of closed cells modelled on finite-dimensional spaces, in a
 Hausdorff space, such that the sets `K i \ B i` are disjoint, the sets `K i` cover the space, and
-every point of `B i` lies in some `K j ⊆ B i`. Then the family is a regular cell decomposition (`TauCeti.exists_regularCellDecomposition`).
+every point of `B i` lies in some `K j ⊆ B i`. Then the family is a regular cell decomposition
+(`TauCeti.exists_regularCellDecomposition`).
 
 ## Main definitions
 

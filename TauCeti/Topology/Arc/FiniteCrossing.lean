@@ -258,7 +258,8 @@ theorem preimage {f : Y → X} (hf : IsOpenEmbedding f) (h : HasFiniteCrossings 
 
 /-- In a T₁ space without isolated points, a set with finitely many exceptional points has empty
 interior, since an arc in the interior would meet the set in infinitely many points. -/
-theorem interior_eq_empty [T1Space X] [∀ x : X, (𝓝[≠] x).NeBot] (h : HasFiniteCrossings G) : interior G = ∅ := by
+theorem interior_eq_empty [T1Space X] [∀ x : X, (𝓝[≠] x).NeBot] (h : HasFiniteCrossings G) :
+    interior G = ∅ := by
   by_contra hne
   obtain ⟨p₀, hp₀⟩ := ne_empty_iff_nonempty.1 hne
   obtain ⟨p, hp, hpG⟩ := ((infinite_of_mem_nhds p₀
