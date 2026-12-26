@@ -17,7 +17,7 @@ import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.RayPrincipal
 For an embedding `ι` of a CM field, the principal-ideal law `φ((x)) = ι(x)` for
 `x ≡ 1` modulo the conductor specifies the ideal infinity type. Equivariance means that
 conjugating an ideal conjugates its value whenever both ideals are prime to the conductor.
-These are the characters twisted in Jia's nonvanishing theorem.
+When `K` is imaginary quadratic, these are the characters twisted in Jia's nonvanishing theorem.
 
 The principal law alone gives the *negative* exponent at `ι` on the idelic side.
 Consequently the shift is `-1/2`, giving the half-plane of convergence `Re s > 3/2`
@@ -39,9 +39,9 @@ namespace TauCeti.GlobalNumberFields.HeckeCharacter
 variable {K : Type*} [Field K] [NumberField K] {ι : K →+* ℂ} {φ : HeckeCharacter K}
 
 open scoped Classical in
-/-- On a totally complex field the ideal law `φ((x)) = ι(x)` on the ray is equivalent
+/-- The ideal law `φ((x)) = ι(x)` on the ray is equivalent
 to idelic exponent `-1` at `ι` and zero at every other embedding. -/
-theorem infinityType_eq_neg_single_iff [IsTotallyComplex K] :
+theorem infinityType_eq_neg_single_iff :
     φ.infinityType = AlgebraicInfinityType.toContinuous (-Pi.single ι 1) ↔
       ∀ (x : Kˣ) (hx : IsCongrOne φ.conductorModulus x),
         (φ.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K x, hx.toPrincipalIdeal_mem_idealsPrimeTo⟩ :
@@ -101,6 +101,24 @@ open scoped Classical in
 theorem infinityType_eq (h : IsEquivariantTypeOneZero ι φ) :
     φ.infinityType = AlgebraicInfinityType.toContinuous (-Pi.single ι 1) :=
   infinityType_eq_neg_single_iff.mpr h.idealCharacter_apply_toPrincipalIdeal
+
+/-- The shift of an equivariant character of ideal type `(1,0)` is `-1/2`. -/
+theorem shift_eq (h : IsEquivariantTypeOneZero ι φ) : φ.shift = -(1 / 2) :=
+  shift_eq_of_infinityType_eq_neg_single h.infinityType_eq
+
+/-- The absolute value of an ideal value is the square root of the absolute ideal norm. -/
+theorem norm_idealCharacter (h : IsEquivariantTypeOneZero ι φ)
+    (a : idealsPrimeTo φ.conductorModulus) :
+    ‖(φ.idealCharacter a : ℂ)‖ =
+      Real.sqrt (FractionalIdeal.absNorm (a.val : FractionalIdeal (𝓞 K)⁰ K) : ℝ) :=
+  norm_idealCharacter_of_shift_eq_neg_half h.shift_eq a
+
+/-- An ideal value times its complex conjugate is the absolute ideal norm. -/
+theorem idealCharacter_mul_conj (h : IsEquivariantTypeOneZero ι φ)
+    (a : idealsPrimeTo φ.conductorModulus) :
+    (φ.idealCharacter a : ℂ) * conj (φ.idealCharacter a : ℂ) =
+      (FractionalIdeal.absNorm (a.val : FractionalIdeal (𝓞 K)⁰ K) : ℂ) :=
+  idealCharacter_mul_conj_of_shift_eq_neg_half h.shift_eq a
 
 /-- Equivariant characters of ideal type `(1,0)` are algebraic. -/
 theorem isAlgebraic (h : IsEquivariantTypeOneZero ι φ) : φ.IsAlgebraic := by

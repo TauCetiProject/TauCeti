@@ -26,6 +26,7 @@ variable {K : Type*} [Field K] [NumberField K]
 
 /-- The absolute value of the ideal character on any fractional ideal prime to the
 conductor is the absolute ideal norm raised to the negative of the shift. -/
+@[simp]
 public theorem norm_idealCharacter (χ : HeckeCharacter K) (I : idealsPrimeTo χ.conductorModulus) :
     ‖(χ.idealCharacter I : ℂ)‖ =
       (FractionalIdeal.absNorm (I.val : FractionalIdeal (𝓞 K)⁰ K) : ℝ) ^ (-χ.shift) := by
