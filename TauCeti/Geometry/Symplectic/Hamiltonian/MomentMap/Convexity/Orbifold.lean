@@ -104,12 +104,33 @@ variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimens
   {σ : SmoothTwoForm I' C}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
-  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [CommGroup G] [LieGroup I ∞ G]
-  [CompactSpace G] [MulAction G C] [ContMDiffSMul I I' ∞ G C]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G]
+
+include J
+
+section Group
+
+variable [Group G] [LieGroup I ∞ G] [MulAction G C] [ContMDiffSMul I I' ∞ G C]
   {μ : C → Module.Dual ℝ (GroupLieAlgebra I G)}
   {μ' : Quotient (isIsomorphicSetoid C) → Module.Dual ℝ (GroupLieAlgebra I G)}
 
-include J
+omit [I.Boundaryless] in
+/-- **Continuity of the orbifold moment map.** Let a Lie group `G` act smoothly on the objects of a
+proper étale Lie groupoid `C` with a two-form `σ`, with a moment map `μ` induced by a map `μ'` on
+the coarse space of `C`. Then `μ'` is continuous, read in the continuous dual `𝔤*`. -/
+theorem continuous_toContinuousLinearMap_isomorphismClasses
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ)
+    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
+    Continuous fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) := by
+  rw [(IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C).isQuotientMap.continuous_iff]
+  simpa only [comp_def, hμ'] using h.contMDiff_toContinuousLinearMap.continuous
+
+end Group
+
+variable [CommGroup G] [LieGroup I ∞ G] [CompactSpace G] [MulAction G C]
+  [ContMDiffSMul I I' ∞ G C]
+  {μ : C → Module.Dual ℝ (GroupLieAlgebra I G)}
+  {μ' : Quotient (isIsomorphicSetoid C) → Module.Dual ℝ (GroupLieAlgebra I G)}
 
 /-- **Convexity charts on a symplectic orbifold.** Let `C` be a proper étale Lie groupoid with a
 symplectic form `σ` on its objects, and let a compact commutative Lie group `G` act smoothly on the
@@ -130,17 +151,6 @@ theorem exists_isConvexChart_isomorphismClasses
   refine ⟨_, mem_image_of_mem _ hxU,
     IsConvexChart.image_of_isOpenMap hπ.continuous hπ.isOpenMap ?_⟩
   simpa only [comp_def, hμ'] using hU
-
-omit [I.Boundaryless] [CompactSpace G] in
-/-- **Continuity of the orbifold moment map.** Let a commutative Lie group `G` act smoothly on the
-objects of a proper étale Lie groupoid `C` with a two-form `σ`, with a moment map `μ` induced by a
-map `μ'` on the coarse space of `C`. Then `μ'` is continuous, read in the continuous dual `𝔤*`. -/
-theorem continuous_toContinuousLinearMap_isomorphismClasses
-    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' C) μ)
-    (hμ' : ∀ x : C, μ' (Quotient.mk _ x) = μ x) :
-    Continuous fun q ↦ (LinearMap.toContinuousLinearMap (μ' q) : StrongDual ℝ E) := by
-  rw [(IsLieGroupoid.isOpenQuotientMap_isomorphismClassesMk I' J C).isQuotientMap.continuous_iff]
-  simpa only [comp_def, hμ'] using h.contMDiff_toContinuousLinearMap.continuous
 
 variable [CompactSpace (Quotient (isIsomorphicSetoid C))]
 
