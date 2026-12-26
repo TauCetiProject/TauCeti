@@ -234,13 +234,14 @@ the diagonal subgroup of `St(R)`, since each Steinberg symbol is the commutator 
 elements `h₀₁(u)` and `h₀₂(v)`. -/
 theorem mem_diagonalSubgroup_of_mem_symbolSubgroup {x : AlgebraicK2 R}
     (hx : x ∈ symbolSubgroup R) :
-    (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ R := by
-  refine (symbolSubgroup_le_iff (H := (IndexedSteinbergGroup.diagonalSubgroup ℕ R).comap
-    (SteinbergGroup.toStableGL R).ker.subtype)).2 (fun u v h ↦ ?_) hx
+    (x : SteinbergGroup R) ∈ IndexedSteinbergGroup.diagonalSubgroup ℕ (⊤ : Subgroup Rˣ) := by
+  refine (symbolSubgroup_le_iff (H :=
+    (IndexedSteinbergGroup.diagonalSubgroup ℕ (⊤ : Subgroup Rˣ)).comap
+      (SteinbergGroup.toStableGL R).ker.subtype)).2 (fun u v h ↦ ?_) hx
   rw [Subgroup.mem_comap, Subgroup.coe_subtype, coe_steinbergSymbol_eq_commutatorElement_h]
   exact Subgroup.commutator_le_self _ (Subgroup.commutator_mem_commutator
-    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) u)
-    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) v))
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 1) (Subgroup.mem_top _))
+    (IndexedSteinbergGroup.h_mem_diagonalSubgroup (by decide : (0 : ℕ) ≠ 2) (Subgroup.mem_top _)))
 
 /-- The homomorphism `K₂(R) →* K₂(S)` induced by a ring homomorphism `f` maps the symbol subgroup
 of `K₂(R)` into that of `K₂(S)`, since it sends `{u, v}` to `{f u, f v}`. -/

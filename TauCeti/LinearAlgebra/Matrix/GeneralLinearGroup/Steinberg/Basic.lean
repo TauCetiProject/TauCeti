@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable
 import Mathlib.Algebra.Group.Equiv.Opposite
 import Mathlib.Algebra.Group.Units.Opposite
 import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Order.Atoms
 
 /-!
 # Steinberg groups over a ring
@@ -74,6 +75,8 @@ the finite-rank groups `Stₙ(R)` along the index inclusions `Fin m ↪ Fin n`.
 * `TauCeti.IndexedSteinbergGroup.induction_on`: generator induction on `St_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.exists_list_prod_map_x_eq`: every element of `St_ι(ℤ)` is a
   product of signed unit roots `x_{ij}(±1)`.
+* `TauCeti.IndexedSteinbergGroup.subgroup_eq_top_of_covBy`: for index types such as `Fin n` and `ℕ`,
+  the generators `x_{ij}(a)` and `x_{ji}(a)` with `i ⋖ j` generate `St_ι(R)`.
 * `TauCeti.IndexedSteinbergGroup.mem_center_iff_forall_commute_x`: an element is central exactly
   when it commutes with every generator `x_{ij}(a)`.
 * `TauCeti.IndexedSteinbergGroup.isPerfect_of_three_le_card`,
@@ -326,6 +329,30 @@ theorem subgroup_eq_top_iff {H : Subgroup (IndexedSteinbergGroup ι R)} :
     H = ⊤ ↔ ∀ ⦃i j : ι⦄ (hij : i ≠ j) (a : R), x hij a ∈ H :=
   ⟨fun h _ _ _ _ ↦ h ▸ Subgroup.mem_top _,
     fun h ↦ top_unique fun z _ ↦ PresentedGroup.generated_by _ H (fun ⟨_, a⟩ ↦ h _ a) z⟩
+
+/-- **The generators at neighbouring indices generate.** For a well-ordered index type `ι` in
+which every nonminimal element covers another, such as `Fin n` or `ℕ`, a subgroup of `St_ι(R)`
+containing `x_{ij}(a)` and `x_{ji}(a)` for all `i ⋖ j` and `a ∈ R` is everything. -/
+theorem subgroup_eq_top_of_covBy [LinearOrder ι] [WellFoundedLT ι] [IsStronglyCoatomic ι]
+    {H : Subgroup (IndexedSteinbergGroup ι R)}
+    (hup : ∀ ⦃i j : ι⦄ (hij : i ⋖ j) (a : R), x hij.lt.ne a ∈ H)
+    (hdown : ∀ ⦃i j : ι⦄ (hij : i ⋖ j) (a : R), x hij.lt.ne' a ∈ H) : H = ⊤ := by
+  have key (q : ι) : ∀ ⦃p : ι⦄ (hpq : p < q) (a : R), x hpq.ne a ∈ H ∧ x hpq.ne' a ∈ H := by
+    induction q using WellFoundedLT.induction with
+    | ind q ih =>
+      intro p hpq a
+      obtain ⟨m, hpm, hmq⟩ := exists_le_covBy_of_lt hpq
+      rcases hpm.eq_or_lt with rfl | hpm
+      · exact ⟨hup hmq a, hdown hmq a⟩
+      rw [← mul_one a, ← commutatorElement_x hpm.ne hmq.lt.ne hpq.ne,
+        ← commutatorElement_x hmq.lt.ne' hpm.ne' hpq.ne']
+      exact ⟨H.commutator_le_self (Subgroup.commutator_mem_commutator (ih m hmq.lt hpm a).1
+        (hup hmq 1)), H.commutator_le_self (Subgroup.commutator_mem_commutator (hdown hmq a)
+        (ih m hmq.lt hpm 1).2)⟩
+  refine subgroup_eq_top_iff.2 fun i j hij a ↦ ?_
+  rcases hij.lt_or_gt with h | h
+  · exact (key j h a).1
+  · exact (key i h a).2
 
 /-- An element of `IndexedSteinbergGroup ι R` is central if and only if it commutes with every
 Steinberg generator `x hij a`. -/

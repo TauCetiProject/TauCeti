@@ -179,11 +179,11 @@ theorem adjacentDiagonalProd_def (c : Fin (n - 1) → Rˣ) :
 
 /-- A product of adjacent diagonal elements lies in the diagonal subgroup. -/
 theorem adjacentDiagonalProd_mem_diagonalSubgroup (c : Fin (n - 1) → Rˣ) :
-    adjacentDiagonalProd c ∈ diagonalSubgroup (Fin n) R := by
+    adjacentDiagonalProd c ∈ diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ) := by
   rw [adjacentDiagonalProd_def]
   refine list_prod_mem fun _ hx ↦ ?_
   obtain ⟨i, rfl⟩ := (List.mem_ofFn' _ _).1 hx
-  exact h_mem_diagonalSubgroup _ _
+  exact h_mem_diagonalSubgroup _ (Subgroup.mem_top _)
 
 /-- The image of `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` in `GL_n(R)` is the diagonal matrix of the
 ordered product of the families with `c_i` at `i`, `c_i⁻¹` at `i + 1` and `1` elsewhere. -/
@@ -254,20 +254,22 @@ private theorem toGL_adjacentDiagonalProd_partialProd
   rw [toGL_adjacentDiagonalProd, List.prod_ofFn, prod_mulSingle_partialProd hd]
 
 /-- The diagonal entries of the image in `GL_n(R)` of an element of `H_n(R)`. -/
-private noncomputable def diagonalSubgroupDiag : diagonalSubgroup (Fin n) R →* (Fin n → Rˣ) :=
+private noncomputable def diagonalSubgroupDiag :
+    diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ) →* (Fin n → Rˣ) :=
   (diagonalTorusEquiv R n).symm.toMonoidHom.comp
-    ((toGL.comp (diagonalSubgroup (Fin n) R).subtype).codRestrict (diagonalTorus R n) fun x ↦
-      mem_diagonalTorus_iff_exists_diagGL.2
-        ((exists_toGL_eq_diagGL x.property).imp fun _ ↦ Eq.symm))
+    ((toGL.comp (diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)).subtype).codRestrict
+      (diagonalTorus R n) fun x ↦ mem_diagonalTorus_iff_exists_diagGL.2 <| by
+        obtain ⟨v, hv⟩ := exists_toGL_eq_diagGL x.property
+        exact ⟨_, hv.symm⟩)
 
-private theorem diagGL_diagonalSubgroupDiag (x : diagonalSubgroup (Fin n) R) :
+private theorem diagGL_diagonalSubgroupDiag (x : diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) :
     Matrix.GeneralLinearGroup.diagonal (diagonalSubgroupDiag x) =
       toGL (x : IndexedSteinbergGroup (Fin n) R) := by
   simp [diagonalSubgroupDiag, ← coe_diagonalTorusEquiv_apply]
 
 private theorem ker_diagonalSubgroupDiag (hn : 3 ≤ n) :
     (diagonalSubgroupDiag (R := R) (n := n)).ker =
-      (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) R) := by
+      (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) := by
   ext x
   rw [MonoidHom.mem_ker, Subgroup.mem_subgroupOf, ← monomialKernel_eq_symbolSubgroup hn,
     mem_monomialKernel_iff, ← Matrix.GeneralLinearGroup.diagonal_injective.eq_iff,
@@ -277,20 +279,20 @@ private theorem ker_diagonalSubgroupDiag (hn : 3 ≤ n) :
 /-- The diagonal entries of the image in `GL_n(R)` of an element of `H_n(R)`, as a family of units
 with product one. -/
 private noncomputable def diagonalSubgroupTorus :
-    diagonalSubgroup (Fin n) R →*
+    diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ) →*
       (Matrix.GeneralLinearGroup.det.comp
         (Matrix.GeneralLinearGroup.diagonal (R := R) (n := Fin n))).ker :=
   diagonalSubgroupDiag.codRestrict _ fun x ↦ by
     rw [MonoidHom.mem_ker, MonoidHom.comp_apply, diagGL_diagonalSubgroupDiag]
     exact det_toGL _
 
-private theorem coe_diagonalSubgroupTorus (x : diagonalSubgroup (Fin n) R) :
+private theorem coe_diagonalSubgroupTorus (x : diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) :
     (diagonalSubgroupTorus x : Fin n → Rˣ) = diagonalSubgroupDiag x := by
   rw [diagonalSubgroupTorus, MonoidHom.codRestrict_apply]
 
 private theorem ker_diagonalSubgroupTorus (hn : 3 ≤ n) :
     (diagonalSubgroupTorus (R := R) (n := n)).ker =
-      (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) R) := by
+      (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) := by
   rw [diagonalSubgroupTorus, MonoidHom.ker_codRestrict, ker_diagonalSubgroupDiag hn]
 
 private theorem diagonalSubgroupTorus_surjective :
@@ -309,7 +311,8 @@ diagonal entries `d` of its image `diag(d)` in `GL_n(R)` induces an isomorphism 
 coordinates `h_{0,1}(c₀) ⋯ h_{n-2,n-1}(c_{n-2})` of `H_n(R) / S_n(R)` the inverse is
 `c_i = d₀ ⋯ d_i` (`diagonalSubgroupQuotientMulEquivTorus_symm_apply`). -/
 noncomputable def diagonalSubgroupQuotientMulEquivTorus (hn : 3 ≤ n) :
-    diagonalSubgroup (Fin n) R ⧸ (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) R) ≃*
+    diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ) ⧸
+        (symbolSubgroup R hn).subgroupOf (diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) ≃*
       (Matrix.GeneralLinearGroup.det.comp
         (Matrix.GeneralLinearGroup.diagonal (R := R) (n := Fin n))).ker :=
   (QuotientGroup.quotientMulEquivOfEq (ker_diagonalSubgroupTorus hn).symm).trans
@@ -319,7 +322,7 @@ noncomputable def diagonalSubgroupQuotientMulEquivTorus (hn : 3 ≤ n) :
 diagonal entries of the image of `x` in `GL_n(R)`. -/
 @[simp]
 theorem diagGL_diagonalSubgroupQuotientMulEquivTorus_mk (hn : 3 ≤ n)
-    (x : diagonalSubgroup (Fin n) R) :
+    (x : diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) :
     Matrix.GeneralLinearGroup.diagonal (diagonalSubgroupQuotientMulEquivTorus R hn x : Fin n → Rˣ) =
       toGL (x : IndexedSteinbergGroup (Fin n) R) := by
   rw [diagonalSubgroupQuotientMulEquivTorus, MulEquiv.trans_apply,
@@ -335,7 +338,8 @@ theorem diagonalSubgroupQuotientMulEquivTorus_symm_apply (hn : 3 ≤ n)
       (Matrix.GeneralLinearGroup.diagonal (R := R) (n := Fin n))).ker) :
     (diagonalSubgroupQuotientMulEquivTorus R hn).symm d =
       (⟨adjacentDiagonalProd fun i ↦ Fin.partialProd (d : Fin n → Rˣ) (strand i).succ,
-        adjacentDiagonalProd_mem_diagonalSubgroup _⟩ : diagonalSubgroup (Fin n) R) := by
+        adjacentDiagonalProd_mem_diagonalSubgroup _⟩ :
+          diagonalSubgroup (Fin n) (⊤ : Subgroup Rˣ)) := by
   rw [MulEquiv.symm_apply_eq]
   refine Subtype.ext (Matrix.GeneralLinearGroup.diagonal_injective ?_)
   rw [diagGL_diagonalSubgroupQuotientMulEquivTorus_mk, toGL_adjacentDiagonalProd_partialProd]
