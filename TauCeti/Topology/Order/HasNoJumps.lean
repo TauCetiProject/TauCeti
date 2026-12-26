@@ -35,6 +35,7 @@ time.
   is constant.
 * `IsCadlag.hasNoJumps_iff`: a càdlàg function has no jumps if and only if, at every time, its value
   is its left limit and its value at the predecessor, when there is one.
+* `TauCeti.HasNoJumps.comp_min_const`: stopping at a deterministic time creates no jump.
 * `TendstoLocallyUniformly.hasNoJumps`: a locally uniform limit of functions without jumps has no
   jumps.
 -/
@@ -122,6 +123,15 @@ end Preorder
 section LinearOrder
 
 variable [LinearOrder ι] {f : ι → E}
+
+/-- Stopping a function without jumps at a deterministic time gives a function without jumps. -/
+theorem HasNoJumps.comp_min_const [OrderClosedTopology ι] (hf : HasNoJumps f) (u : ι) :
+    HasNoJumps fun t ↦ f (min t u) := by
+  refine ⟨hf.continuous.comp (continuous_id.min continuous_const), fun s t hst ↦ ?_⟩
+  rcases le_or_gt t u with htu | hut
+  · rw [min_eq_left htu, min_eq_left (hst.le.trans htu)]
+    exact hf.eq_of_covBy hst
+  · rw [min_eq_right hut.le, min_eq_right (hst.le_of_lt hut)]
 
 /-- On a time set in which any two times are finitely many successors apart, such as `ℕ` or `ℤ`, the
 functions without jumps are the constant functions. -/

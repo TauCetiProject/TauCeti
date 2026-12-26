@@ -128,6 +128,12 @@ theorem uniformIntegrable [IsFiniteMeasure P] (hX : IsAESquareIntegrable X 𝓕 
   let ⟨_, hZ, hXZ⟩ := hX
   hZ.uniformIntegrable.ae_eq fun t ↦ (hXZ.ae_eq_eval t).symm
 
+/-- A strongly adapted process which is a.e. square integrable is a martingale. -/
+theorem martingale [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)
+    (hX' : StronglyAdapted 𝓕 X) : Martingale X 𝓕 P :=
+  let ⟨_, hZ, hXZ⟩ := hX
+  hZ.martingale.congr hX' fun t ↦ (hXZ.ae_eq_eval t).symm
+
 /-- A strongly adapted process with càdlàg paths which is a.e. square integrable is a
 square-integrable martingale. -/
 theorem isSquareIntegrable [CompleteSpace E] (hX : IsAESquareIntegrable X 𝓕 P)

@@ -41,8 +41,10 @@ surely.
 * Constructions: a strongly adapted càdlàg version of `t ↦ E[ξ | ℱ_t]` with `ξ ∈ L²`
   (`MeasureTheory.StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp`), and a càdlàg martingale
   stopped at a fixed time at which its value is in `L²`
-  (`MeasureTheory.Martingale.isSquareIntegrable_const_min`). When the index has a last time, a
-  càdlàg martingale is square integrable exactly when its last value is in `L²`
+  (`MeasureTheory.Martingale.isSquareIntegrable_const_min`), or restricted to its increments on
+  `(s, t] × A` for an event `A` known at time `s`
+  (`MeasureTheory.Martingale.isSquareIntegrable_indicator_min_sub_min`). When the index has a last
+  time, a càdlàg martingale is square integrable exactly when its last value is in `L²`
   (`MeasureTheory.Martingale.isSquareIntegrable_iff_memLp_two_apply_top`).
 
 ## References
@@ -213,6 +215,33 @@ theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_const_min [OrderClose
   (hX.const_min T).isSquareIntegrable_of_eLpNorm_le
     (fun ω ↦ by simpa only [min_comm] using (hc ω).comp_min_const T) hT.eLpNorm_ne_top
     fun _ ↦ hX.eLpNorm_monotone one_le_two (min_le_left _ _)
+
+/-- For a martingale `X` with càdlàg paths, `s ≤ t` such that `X t` is in `L²` and an event `A`
+known at time `s`, the process `r ↦ 1_A (X (t ∧ r) - X (s ∧ r))`, which follows the increments of
+`X` on `(s, t] × A`, is a square-integrable martingale. -/
+theorem _root_.MeasureTheory.Martingale.isSquareIntegrable_indicator_min_sub_min
+    [OrderClosedTopology ι] [CompleteSpace E] [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
+    (hc : ∀ ω, IsCadlag (X · ω)) {s t : ι} (hst : s ≤ t) (ht : MemLp (X t) 2 μ) {A : Set Ω}
+    (hA : MeasurableSet[ℱ s] A) :
+    IsSquareIntegrable (fun r ↦ A.indicator (X (min t r) - X (min s r))) ℱ μ := by
+  -- The process vanishes until time `s`, from which on `A` is known.
+  have h0 {r : ι} (hr : r ≤ s) : A.indicator (X (min t r) - X (min s r)) = 0 := by
+    simp [min_eq_right hr, min_eq_right (hr.trans hst)]
+  refine StronglyAdapted.isSquareIntegrable_of_ae_eq_condExp (fun r ↦ ?_) (fun ω ↦ ?_)
+    ((ht.sub (hX.memLp_of_le hst one_le_two ht)).indicator (ℱ.le s A hA).nullMeasurableSet)
+    fun r ↦ ?_
+  · rcases le_total r s with hr | hr
+    · simpa only [h0 hr] using stronglyMeasurable_zero
+    · exact (((hX.const_min t).stronglyMeasurable r).sub
+        ((hX.const_min s).stronglyMeasurable r)).indicator (ℱ.mono hr A hA)
+  · by_cases hω : ω ∈ A
+    · simpa only [Set.indicator_of_mem hω, Pi.sub_def, min_comm] using
+        ((hc ω).comp_min_const t).sub ((hc ω).comp_min_const s)
+    · simpa only [Set.indicator_of_notMem hω] using IsCadlag.const
+  · refine Eq.eventuallyEq ?_ |>.trans (hX.condExp_indicator_sub hst hA r).symm
+    rcases le_total r s with hr | hr
+    · rw [h0 hr, max_eq_left ((min_le_right t r).trans hr), sub_self, Set.indicator_zero']
+    · rw [max_eq_right (le_min hst hr), min_eq_left hr]
 
 namespace IsSquareIntegrable
 
