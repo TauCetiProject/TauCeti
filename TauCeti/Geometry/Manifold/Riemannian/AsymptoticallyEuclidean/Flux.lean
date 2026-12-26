@@ -38,7 +38,10 @@ rule for coefficients `w g_ij` with a scalar factor `w` (`TauCeti.coordinateFlux
 The flux is homogeneous in `g`, additive for coefficients differentiable on the sphere with
 integrable flux densities, and unchanged by adding constant coefficients such as `δ_ij`.
 Continuous coefficient derivatives on a sphere suffice for integrability
-(`TauCeti.integrableOn_coordinateFluxIntegrand`).
+(`TauCeti.integrableOn_coordinateFluxIntegrand`). The flux density is Lipschitz in the first
+derivatives of the coefficients (`TauCeti.abs_coordinateFluxIntegrand_sub_le`), so the flux at a
+fixed radius `r` is continuous for uniform convergence of these derivatives on the sphere of
+radius `r` (`TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`).
 Replacing `g` by `g(s ·)` for `s > 0` turns the flux at radius `r` into `s ^ (2 - n)` times the
 flux at radius `s r` (`TauCeti.normalizedCoordinateFlux_comp_smul`): for the metric `λ g` in the
 coordinates `√λ x`, whose coefficients are `g(x / √λ)`, this is the scaling law
@@ -374,6 +377,104 @@ theorem tendsto_normalizedCoordinateFlux_add {g h : EuclideanSpace ℝ (Fin n) �
     integrableOn_coordinateFluxIntegrand fun i j ↦
       ((hf i j).continuousOn_fderiv_of_isOpen hU le_rfl).mono hs
   exact (normalizedCoordinateFlux_add (hd hg) (hd hh) (hi hg) (hi hh)).symm
+
+/-! ### Continuity at a fixed radius -/
+
+section Continuity
+
+variable {ι : Type*} {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+
+/-- The flux densities of two sets of coefficients differ at `x` by at most the sum of the norms
+of the differences of the first derivatives of their entries `g_ij` and `g_ii` there. -/
+theorem abs_coordinateFluxIntegrand_sub_le
+    (g g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+    |coordinateFluxIntegrand g x - coordinateFluxIntegrand g₀ x| ≤
+      ∑ j, ∑ i, (‖fderiv ℝ (fun y ↦ g y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x‖ +
+        ‖fderiv ℝ (fun y ↦ g y i i) x - fderiv ℝ (fun y ↦ g₀ y i i) x‖) := by
+  rw [coordinateFluxIntegrand_def, coordinateFluxIntegrand_def, ← Finset.sum_sub_distrib]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  have hx : |x j / ‖x‖| ≤ 1 := by
+    rw [abs_div, abs_norm]
+    exact div_le_one_of_le₀ (EuclideanSpace.abs_apply_le_norm x j) (norm_nonneg _)
+  rw [← sub_mul, ← Finset.sum_sub_distrib, abs_mul]
+  refine (mul_le_of_le_one_right (abs_nonneg _) hx).trans
+    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
+  have h₁ := (fderiv ℝ (fun y ↦ g y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x).le_opNorm
+    (EuclideanSpace.single i 1)
+  have h₂ := (fderiv ℝ (fun y ↦ g y i i) x - fderiv ℝ (fun y ↦ g₀ y i i) x).le_opNorm
+    (EuclideanSpace.single j 1)
+  simp only [_root_.sub_apply, Real.norm_eq_abs] at h₁ h₂
+  simp only [PiLp.norm_single, norm_one, mul_one] at h₁ h₂
+  refine (le_of_eq (congrArg abs (by ring))).trans ((abs_sub _ _).trans (add_le_add h₁ h₂))
+
+/-- If the first derivatives of the coefficients `g k` converge uniformly on a set `S` to those of
+`g₀`, then so do their flux densities. -/
+theorem eventually_norm_coordinateFluxIntegrand_sub_le
+    {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {S : Set (EuclideanSpace ℝ (Fin n))}
+    (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
+      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l S) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ k in l, ∀ x ∈ S, ‖coordinateFluxIntegrand (g k) x - coordinateFluxIntegrand g₀ x‖ ≤ ε := by
+  have hε' : 0 < ε / (2 * n ^ 2 + 1) := by positivity
+  filter_upwards [eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
+    Metric.tendstoUniformlyOn_iff.1 (hD i j) _ hε'] with k hk x hx
+  have hb (i j : Fin n) : ‖fderiv ℝ (fun y ↦ g k y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x‖ ≤
+      ε / (2 * n ^ 2 + 1) := by
+    rw [← dist_eq_norm, dist_comm]; exact (hk i j x hx).le
+  rw [Real.norm_eq_abs]
+  refine (abs_coordinateFluxIntegrand_sub_le _ _ x).trans ?_
+  calc _ ≤ ∑ j : Fin n, ∑ i : Fin n, (ε / (2 * n ^ 2 + 1) + ε / (2 * n ^ 2 + 1)) :=
+        Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun i _ ↦ add_le_add (hb i j) (hb i i)
+    _ = 2 * n ^ 2 * (ε / (2 * n ^ 2 + 1)) := by simp; ring
+    _ ≤ ε := by
+      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
+      nlinarith
+
+/-- **Continuity of the flux at a fixed radius.** If the first derivatives of the coefficients
+`g k` converge uniformly on the sphere of radius `r` to those of `g₀`, then the normalized flux of
+`g k` at radius `r` tends to that of `g₀`. -/
+theorem tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn
+    {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r : ℝ}
+    (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
+      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l (sphere 0 r)) :
+    Tendsto (fun k ↦ normalizedCoordinateFlux (g k) r) l (𝓝 (normalizedCoordinateFlux g₀ r)) := by
+  have hμ : μHE[n - 1] (sphere (0 : EuclideanSpace ℝ (Fin n)) r) < ⊤ := by
+    simpa only [finrank_euclideanSpace_fin] using
+      euclideanHausdorffMeasure_sphere_lt_top (0 : EuclideanSpace ℝ (Fin n)) r
+  -- The flux densities converge uniformly on the sphere.
+  have hF {ε : ℝ} (hε : 0 < ε) := eventually_norm_coordinateFluxIntegrand_sub_le hD hε
+  -- The differences of the flux densities are eventually bounded, hence integrable.
+  have hint : ∀ᶠ k in l, IntegrableOn (fun x ↦ coordinateFluxIntegrand (g k) x -
+      coordinateFluxIntegrand g₀ x) (sphere 0 r) μHE[n - 1] := by
+    filter_upwards [hF one_pos] with k hk
+    exact Measure.integrableOn_of_bounded hμ.ne
+      ((measurable_coordinateFluxIntegrand _).sub
+        (measurable_coordinateFluxIntegrand _)).aestronglyMeasurable
+      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk)
+  simp only [normalizedCoordinateFlux_def]
+  refine Tendsto.div_const ?_ _
+  by_cases h₀ : IntegrableOn (coordinateFluxIntegrand g₀) (sphere 0 r) μHE[n - 1]
+  · -- The integrals of the differences are small.
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+    have hε' : 0 < ε / ((μHE[n - 1]).real (sphere (0 : EuclideanSpace ℝ (Fin n)) r) + 1) := by
+      positivity
+    filter_upwards [hint, hF hε'] with k hk hk'
+    rw [Real.dist_eq, ← integral_sub ((hk.add h₀).congr_fun (fun x _ ↦ sub_add_cancel _ _)
+      isClosed_sphere.measurableSet) h₀]
+    refine (norm_setIntegral_le_of_norm_le_const_ae hμ
+      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk')).trans_lt ?_
+    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
+    nlinarith [measureReal_nonneg (μ := μHE[n - 1]) (s := sphere (0 : EuclideanSpace ℝ (Fin n)) r)]
+  · -- Otherwise the flux densities of the `g k` are eventually not integrable either, and all the
+    -- integrals vanish.
+    have hnot : ∀ᶠ k in l,
+        ¬IntegrableOn (coordinateFluxIntegrand (g k)) (sphere 0 r) μHE[n - 1] := by
+      filter_upwards [hint] with k hk hgk
+      exact h₀ ((hgk.sub hk).congr_fun (fun x _ ↦ sub_sub_cancel _ _)
+        isClosed_sphere.measurableSet)
+    rw [integral_undef h₀]
+    exact tendsto_const_nhds.congr' (hnot.mono fun k hk ↦ (integral_undef hk).symm)
+
+end Continuity
 
 /-! ### Rescaling the coordinates -/
 

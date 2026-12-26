@@ -6,9 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.ScalarCurvature
-import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
-import TauCeti.Analysis.Calculus.SecondDerivative
-import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.MeasureTheory.Integral.NormRpow
 
 /-!
@@ -25,7 +22,7 @@ mass depends continuously on the coefficients: `m k` tends to the mass `m₀` of
   and `|∂^α (g k)_ij - ∂^α δ_ij| ≤ C |x|^(-t-|α|)` there for `|α| ≤ 2`, with constants independent
   of `k`;
 * their coordinate scalar curvatures converge in `L¹` outside the ball;
-* their first derivatives converge uniformly to those of `g₀` outside the ball
+* their first derivatives converge locally uniformly to those of `g₀` outside the ball
 
 (`TauCeti.tendsto_of_eventually_tendsto_normalizedCoordinateFlux`). For `g₀` itself of order `t`,
 these conditions hold when `g k - g₀` tends to zero in the weighted `C²` norm of order `t` and the
@@ -38,16 +35,17 @@ additivity (`TauCeti.tendsto_normalizedCoordinateFlux_add`) and homogeneity
 
 The mass minus the flux at radius `r` is the normalized integral of the linearized scalar curvature
 over `|x| > r` (`TauCeti.tendsto_normalizedCoordinateFlux_of_integrableOn`), which is the
-coordinate scalar curvature minus a quadratic remainder. Applying the jet estimate
-`TauCeti.Manifold.isBigO_scalarCurvatureOfJet_sub` along the product of `l` with the cobounded
-filter bounds the remainder by `C' |x|^(-2t-2)` uniformly in `k`
+coordinate scalar curvature minus a quadratic remainder. This remainder is `O(|x|^(-2t-2))` along
+the product of `l` with the cobounded filter
+(`TauCeti.isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature`), so it is bounded
+by `C' |x|^(-2t-2)` uniformly in `k`
 (`TauCeti.exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le`), and
 `2t + 2 > n` makes this integrable at infinity. With the `L¹` convergence of the scalar curvatures,
 the tails of these integrals are small uniformly in `k`: the flux converges to the mass uniformly
 in `k` (`TauCeti.tendstoUniformlyOnFilter_normalizedCoordinateFlux`). At each fixed radius, the
-flux of `g k` tends to that of `g₀` by the uniform convergence of the first derivatives on the
-sphere (`TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`), and the two limits can
-be interchanged (`TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto`).
+first derivatives converge uniformly on the compact sphere, so the flux of `g k` tends to that of
+`g₀` (`TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`), and the two limits can be
+interchanged (`TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto`).
 
 ## Main results
 
@@ -56,8 +54,6 @@ be interchanged (`TendstoUniformlyOnFilter.tendsto_of_eventually_tendsto`).
   `O₂(|x|^(-t))` bounds.
 * `TauCeti.tendstoUniformlyOnFilter_normalizedCoordinateFlux`: under these bounds and `L¹`
   convergence of the scalar curvatures, the flux tends to the mass uniformly along the family.
-* `TauCeti.tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn`: the flux at a fixed radius is
-  continuous for uniform convergence of the first derivatives on the sphere.
 * `TauCeti.tendsto_of_eventually_tendsto_normalizedCoordinateFlux`: **continuity of the mass**.
 
 ## References
@@ -79,34 +75,6 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- The second-order jet of a function `C²` at `x` is bounded by the derivatives of order at most
-`2` of its difference from a constant. -/
-private lemma abs_jet_le {f : EuclideanSpace ℝ (Fin n) → ℝ} {c C t : ℝ}
-    {x : EuclideanSpace ℝ (Fin n)} (hf : ContDiffAt ℝ 2 f x)
-    (hC : ∀ a ≤ 2, ‖iteratedFDeriv ℝ a (fun y ↦ f y - c) x‖ ≤ C * ‖x‖ ^ (-t - a)) (k m : Fin n) :
-    |f x - c| ≤ C * ‖x‖ ^ (-t) ∧
-      |fderiv ℝ f x (EuclideanSpace.single k 1)| ≤ C * ‖x‖ ^ (-t - 1) ∧
-      |fderiv ℝ (fun y ↦ fderiv ℝ f y (EuclideanSpace.single k 1)) x
-        (EuclideanSpace.single m 1)| ≤ C * ‖x‖ ^ (-t - 2) := by
-  have hd : fderiv ℝ (fun y ↦ f y - c) = fderiv ℝ f := funext fun y ↦ fderiv_sub_const c
-  have hD : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    (hf.fderiv_right (m := 1) le_rfl).differentiableAt one_ne_zero
-  refine ⟨by simpa using hC 0 (by norm_num), ?_, ?_⟩
-  · refine (Real.norm_eq_abs _ ▸ (fderiv ℝ f x).le_opNorm _).trans ?_
-    simpa [hd] using hC 1 (by norm_num)
-  · rw [fderiv_clm_apply_const_apply hD]
-    refine (Real.norm_eq_abs _ ▸ (fderiv ℝ (fderiv ℝ f) x).le_opNorm₂ _ _).trans ?_
-    have h2 := hC 2 le_rfl
-    rw [← norm_iteratedFDeriv_fderiv, hd, norm_iteratedFDeriv_one] at h2
-    simpa using h2
-
-/-- Both quadratic terms of the scalar curvature of coefficients of order `t` are of order
-`2t + 2`: for `x > 0`, `x^(-t) x^(-t-2) + (x^(-t-1))² = 2 x^(-2t-2)`. -/
-private lemma rpow_mul_rpow_add_sq {x : ℝ} (hx : 0 < x) (t : ℝ) :
-    x ^ (-t) * x ^ (-t - 2) + (x ^ (-t - 1)) ^ 2 = 2 * x ^ (-2 * t - 2) := by
-  rw [← Real.rpow_add hx, ← Real.rpow_mul_natCast hx.le]
-  ring_nf
-
 variable {ι : Type*} {l : Filter ι} {g : ι → EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
   {t R C : ℝ}
 
@@ -124,55 +92,21 @@ theorem exists_abs_coordinateScalarCurvature_sub_linearizedScalarCurvature_le (h
     ∃ C' R', ∀ᶠ k in l, ∀ x : EuclideanSpace ℝ (Fin n), R' < ‖x‖ →
       |coordinateScalarCurvature (g k) x - linearizedScalarCurvature (g k) x| ≤
         C' * ‖x‖ ^ (-2 * t - 2) := by
-  set L := l ×ˢ cobounded (EuclideanSpace ℝ (Fin n))
   -- Along `l ×ˢ cobounded`, the coefficients are `C²` near the point and obey the bounds there.
-  have hev : ∀ᶠ p in L, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g p.1 y i j) p.2 ∧ ∀ k m,
-      |g p.1 p.2 i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j| ≤ C * ‖p.2‖ ^ (-t) ∧
-      |fderiv ℝ (fun y ↦ g p.1 y i j) p.2 (EuclideanSpace.single k 1)| ≤ C * ‖p.2‖ ^ (-t - 1) ∧
-      |fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single k 1)) p.2
-        (EuclideanSpace.single m 1)| ≤ C * ‖p.2‖ ^ (-t - 2) := by
-    filter_upwards [(hg.and hC).prod_mk
-      (isBounded_def.1 (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := R)))]
-      with p ⟨⟨hg, hC⟩, hx⟩ i j
-    have hf := (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx)
-    exact ⟨hf, abs_jet_le hf fun a ha ↦ hC a ha i j p.2 hx⟩
-  have hnorm (s : ℝ) (p : ι × EuclideanSpace ℝ (Fin n)) : ‖‖p.2‖ ^ s‖ = ‖p.2‖ ^ s :=
-    Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)
-  have hga (i j : Fin n) : (fun p ↦ (Matrix.of (fun i j ↦ g p.1 p.2 i j) - 1) i j) =O[L]
-      fun p ↦ ‖p.2‖ ^ (-t) :=
-    .of_bound C (hev.mono fun p hp ↦ by simpa [hnorm] using ((hp i j).2 i i).1)
-  have hdg (k i j : Fin n) : (fun p ↦ fderiv ℝ (fun y ↦ g p.1 y i j) p.2
-      (EuclideanSpace.single k 1)) =O[L] fun p ↦ ‖p.2‖ ^ (-t - 1) :=
-    .of_bound C (hev.mono fun p hp ↦ by simpa [hnorm] using ((hp i j).2 k k).2.1)
-  have hddg (m k i j : Fin n) : (fun p ↦ fderiv ℝ
-      (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single k 1)) p.2
-      (EuclideanSpace.single m 1)) =O[L] fun p ↦ ‖p.2‖ ^ (-t - 2) :=
-    .of_bound C (hev.mono fun p hp ↦ by simpa [hnorm] using ((hp i j).2 k m).2.2)
-  have hsymm : ∀ᶠ p in L, ∀ m k i j : Fin n,
-      fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single k 1)) p.2
-          (EuclideanSpace.single m 1) =
-        fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g p.1 z i j) y (EuclideanSpace.single m 1)) p.2
-          (EuclideanSpace.single k 1) :=
-    hev.mono fun p hp m k i j ↦ fderiv_fderiv_apply_comm (hp i j).1 (by simp) _ _
-  -- The Gram matrices tend to the identity, since `|x|^(-t) → 0`.
-  have h0 : Tendsto (fun p : ι × EuclideanSpace ℝ (Fin n) ↦ ‖p.2‖ ^ (-t)) L (𝓝 0) :=
-    (tendsto_rpow_neg_atTop ht).comp (tendsto_norm_cobounded_atTop.comp tendsto_snd)
-  have htend : Tendsto (fun p ↦ Matrix.of fun i j ↦ g p.1 p.2 i j) L (𝓝 1) :=
-    tendsto_pi_nhds.2 fun i ↦ tendsto_pi_nhds.2 fun j ↦ by
-      simpa using tendsto_sub_nhds_zero_iff.1 ((hga i j).trans_tendsto h0)
-  obtain ⟨C', hC'⟩ := (Manifold.isBigO_scalarCurvatureOfJet_sub htend hga hdg hddg hsymm).bound
+  have hR := isBounded_def.1 (isBounded_closedBall (x := (0 : EuclideanSpace ℝ (Fin n))) (r := R))
+  have hO := isBigO_prod_coordinateScalarCurvature_sub_linearizedScalarCurvature ht
+    ((hg.prod_mk hR).mono fun p ⟨hg, hx⟩ i j ↦
+      (hg i j).contDiffAt (isClosed_closedBall.isOpen_compl.mem_nhds hx))
+    fun a ha i j ↦ .of_bound C ((hC.prod_mk hR).mono fun p ⟨hC, hx⟩ ↦ by
+      rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
+      exact hC a ha i j p.2 hx)
+  obtain ⟨C', hC'⟩ := hO.bound
   obtain ⟨P, hP, Q, hQ, hPQ⟩ := eventually_prod_iff.1 hC'
   obtain ⟨R', -, hR'⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).eventually_iff.1 hQ
-  refine ⟨2 * C', max R' 0, hP.mono fun k hk x hx ↦ ?_⟩
-  have hx₀ : 0 < ‖x‖ := (le_max_right _ _).trans_lt hx
-  have h := hPQ hk (hR' (by simpa using (le_max_left _ _).trans_lt hx))
-  have habs (s : ℝ) : |‖x‖ ^ s| = ‖x‖ ^ s := abs_of_nonneg (Real.rpow_nonneg hx₀.le s)
-  simp only [Real.norm_eq_abs, habs, rpow_mul_rpow_add_sq hx₀] at h
-  rw [coordinateScalarCurvature_def, linearizedScalarCurvature_def]
-  refine h.trans (le_of_eq ?_)
-  rw [abs_of_nonneg (by positivity)]
-  ring
+  refine ⟨C', R', hP.mono fun k hk x hx ↦ ?_⟩
+  have h := hPQ hk (hR' (by simpa using hx))
+  rwa [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg x) _)] at h
 
 variable {m : ι → ℝ} {s : EuclideanSpace ℝ (Fin n) → ℝ}
 
@@ -271,14 +205,17 @@ theorem tendstoUniformlyOnFilter_normalizedCoordinateFlux (htn : (n : ℝ) < 2 *
   obtain ⟨R₂, -, hR₂⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1 hU
   set R₁ := max (max R R') (max R₂ 0)
+  have hRR₁ : R ≤ R₁ := by simp [R₁]
+  have hR'R₁ : R' ≤ R₁ := by simp [R₁]
+  have hR₂R₁ : R₂ ≤ R₁ := by simp [R₁]
+  have h0R₁ : 0 ≤ R₁ := by simp [R₁]
   have hR₁ (ρ : ℝ) (hρ : ρ ≤ R₁) :
       (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₁)ᶜ ⊆ (closedBall 0 ρ)ᶜ :=
     compl_subset_compl.2 (closedBall_subset_closedBall hρ)
   have hb : IntegrableOn (fun x : EuclideanSpace ℝ (Fin n) ↦ |s x| + C' * ‖x‖ ^ (-2 * t - 2))
       (closedBall 0 R₁)ᶜ :=
-    (IntegrableOn.mono_set hs.abs (hR₁ R ((le_max_left _ _).trans (le_max_left _ _)))).add
-      ((hUi.mono_set ((hR₁ R₂ ((le_max_left _ _).trans (le_max_right _ _))).trans
-        hR₂)).const_mul C')
+    (IntegrableOn.mono_set hs.abs (hR₁ R hRR₁)).add
+      ((hUi.mono_set ((hR₁ R₂ hR₂R₁).trans hR₂)).const_mul C')
   -- The tails of the bound tend to zero.
   have hT : Tendsto (fun r ↦ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) r)ᶜ,
       (|s x| + C' * ‖x‖ ^ (-2 * t - 2))) atTop (𝓝 0) := by
@@ -297,112 +234,19 @@ theorem tendstoUniformlyOnFilter_normalizedCoordinateFlux (htn : (n : ℝ) < 2 *
   filter_upwards [(eventually_gt_atTop R₁).prod_mk (hg.and (hS.and (hm.and hQ))), hB]
     with p ⟨hr, hgk, hSk, hmk, hQk⟩ hp
   rw [Real.dist_eq]
-  refine (abs_sub_normalizedCoordinateFlux_le ((le_max_left _ _).trans (le_max_left _ _)) hr
-    ((le_max_right R₂ 0).trans (le_max_right _ _) |>.trans hr.le) hgk hSk hs hb
-    (fun x hx ↦ hQk x (((le_max_right _ _).trans (le_max_left _ _)).trans_lt
+  refine (abs_sub_normalizedCoordinateFlux_le hRR₁ hr (h0R₁.trans hr.le) hgk hSk hs hb
+    (fun x hx ↦ hQk x (hR'R₁.trans_lt
       (by rwa [mem_compl_iff, mem_closedBall_zero_iff, not_le] at hx))) hmk).trans_lt ?_
   simpa using hp
-
-/-- The flux densities of two sets of coefficients differ at `x` by at most the sum of the norms
-of the differences of the first derivatives of their entries `g_ij` and `g_ii` there. -/
-private lemma abs_coordinateFluxIntegrand_sub_le
-    (g g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) (x : EuclideanSpace ℝ (Fin n)) :
-    |coordinateFluxIntegrand g x - coordinateFluxIntegrand g₀ x| ≤
-      ∑ j, ∑ i, (‖fderiv ℝ (fun y ↦ g y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x‖ +
-        ‖fderiv ℝ (fun y ↦ g y i i) x - fderiv ℝ (fun y ↦ g₀ y i i) x‖) := by
-  rw [coordinateFluxIntegrand_def, coordinateFluxIntegrand_def, ← Finset.sum_sub_distrib]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
-  have hx : |x j / ‖x‖| ≤ 1 := by
-    rw [abs_div, abs_norm]
-    exact div_le_one_of_le₀ (EuclideanSpace.abs_apply_le_norm x j) (norm_nonneg _)
-  rw [← sub_mul, ← Finset.sum_sub_distrib, abs_mul]
-  refine (mul_le_of_le_one_right (abs_nonneg _) hx).trans
-    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_))
-  have h₁ := (fderiv ℝ (fun y ↦ g y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x).le_opNorm
-    (EuclideanSpace.single i 1)
-  have h₂ := (fderiv ℝ (fun y ↦ g y i i) x - fderiv ℝ (fun y ↦ g₀ y i i) x).le_opNorm
-    (EuclideanSpace.single j 1)
-  simp only [_root_.sub_apply, Real.norm_eq_abs] at h₁ h₂
-  simp only [PiLp.norm_single, norm_one, mul_one] at h₁ h₂
-  refine (le_of_eq (congrArg abs (by ring))).trans ((abs_sub _ _).trans (add_le_add h₁ h₂))
-
-/-- If the first derivatives of the coefficients `g k` converge uniformly on a set `S` to those of
-`g₀`, then so do their flux densities. -/
-private lemma eventually_norm_coordinateFluxIntegrand_sub_le
-    {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {S : Set (EuclideanSpace ℝ (Fin n))}
-    (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
-      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l S) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ k in l, ∀ x ∈ S, ‖coordinateFluxIntegrand (g k) x - coordinateFluxIntegrand g₀ x‖ ≤ ε := by
-  have hε' : 0 < ε / (2 * n ^ 2 + 1) := by positivity
-  filter_upwards [eventually_all.2 fun i ↦ eventually_all.2 fun j ↦
-    Metric.tendstoUniformlyOn_iff.1 (hD i j) _ hε'] with k hk x hx
-  have hb (i j : Fin n) : ‖fderiv ℝ (fun y ↦ g k y i j) x - fderiv ℝ (fun y ↦ g₀ y i j) x‖ ≤
-      ε / (2 * n ^ 2 + 1) := by
-    rw [← dist_eq_norm, dist_comm]; exact (hk i j x hx).le
-  rw [Real.norm_eq_abs]
-  refine (abs_coordinateFluxIntegrand_sub_le _ _ x).trans ?_
-  calc _ ≤ ∑ j : Fin n, ∑ i : Fin n, (ε / (2 * n ^ 2 + 1) + ε / (2 * n ^ 2 + 1)) :=
-        Finset.sum_le_sum fun j _ ↦ Finset.sum_le_sum fun i _ ↦ add_le_add (hb i j) (hb i i)
-    _ = 2 * n ^ 2 * (ε / (2 * n ^ 2 + 1)) := by simp; ring
-    _ ≤ ε := by
-      rw [mul_div_assoc', div_le_iff₀ (by positivity)]
-      nlinarith
-
-/-- **Continuity of the flux at a fixed radius.** If the first derivatives of the coefficients
-`g k` converge uniformly on the sphere of radius `r` to those of `g₀`, then the normalized flux of
-`g k` at radius `r` tends to that of `g₀`. -/
-theorem tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn
-    {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r : ℝ}
-    (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
-      (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l (sphere 0 r)) :
-    Tendsto (fun k ↦ normalizedCoordinateFlux (g k) r) l (𝓝 (normalizedCoordinateFlux g₀ r)) := by
-  have hμ : μHE[n - 1] (sphere (0 : EuclideanSpace ℝ (Fin n)) r) < ⊤ := by
-    simpa only [finrank_euclideanSpace_fin] using
-      euclideanHausdorffMeasure_sphere_lt_top (0 : EuclideanSpace ℝ (Fin n)) r
-  -- The flux densities converge uniformly on the sphere.
-  have hF {ε : ℝ} (hε : 0 < ε) := eventually_norm_coordinateFluxIntegrand_sub_le hD hε
-  simp only [normalizedCoordinateFlux_def]
-  refine Tendsto.div_const ?_ _
-  by_cases h₀ : IntegrableOn (coordinateFluxIntegrand g₀) (sphere 0 r) μHE[n - 1]
-  · -- The differences are bounded, hence integrable, and their integrals are small.
-    have hint : ∀ᶠ k in l, IntegrableOn (fun x ↦ coordinateFluxIntegrand (g k) x -
-        coordinateFluxIntegrand g₀ x) (sphere 0 r) μHE[n - 1] := by
-      filter_upwards [hF one_pos] with k hk
-      exact Measure.integrableOn_of_bounded hμ.ne
-        ((measurable_coordinateFluxIntegrand _).sub
-          (measurable_coordinateFluxIntegrand _)).aestronglyMeasurable
-        (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk)
-    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-    have hε' : 0 < ε / ((μHE[n - 1]).real (sphere (0 : EuclideanSpace ℝ (Fin n)) r) + 1) := by
-      positivity
-    filter_upwards [hint, hF hε'] with k hk hk'
-    rw [Real.dist_eq, ← integral_sub ((hk.add h₀).congr_fun (fun x _ ↦ sub_add_cancel _ _)
-      isClosed_sphere.measurableSet) h₀]
-    refine (norm_setIntegral_le_of_norm_le_const_ae hμ
-      (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk')).trans_lt ?_
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [measureReal_nonneg (μ := μHE[n - 1]) (s := sphere (0 : EuclideanSpace ℝ (Fin n)) r)]
-  · -- Otherwise the flux densities of the `g k` are eventually not integrable either, and all the
-    -- integrals vanish.
-    have hnot : ∀ᶠ k in l,
-        ¬IntegrableOn (coordinateFluxIntegrand (g k)) (sphere 0 r) μHE[n - 1] := by
-      filter_upwards [hF one_pos] with k hk hgk
-      refine h₀ ((hgk.sub (Measure.integrableOn_of_bounded hμ.ne
-        ((measurable_coordinateFluxIntegrand _).sub
-          (measurable_coordinateFluxIntegrand _)).aestronglyMeasurable
-        (ae_restrict_of_forall_mem isClosed_sphere.measurableSet hk))).congr_fun
-        (fun x _ ↦ sub_sub_cancel _ _) isClosed_sphere.measurableSet)
-    rw [integral_undef h₀]
-    exact tendsto_const_nhds.congr' (hnot.mono fun k hk ↦ (integral_undef hk).symm)
 
 /-- **Continuity of the ADM mass.** Let `g k` be a family of metric coefficients which, for `k`
 eventually along `l`, are `C²` outside the ball of radius `R` and satisfy
 `|∂^α (g k)_ij - ∂^α δ_ij| ≤ C |x|^(-t-|α|)` there for `|α| ≤ 2`, with constants
 `t > (n - 2) / 2`, `R` and `C` independent of `k`, and whose coordinate scalar curvatures are
 integrable outside the ball and converge in `L¹` there. Suppose that the first derivatives of the
-`g k` converge uniformly outside the ball to those of coefficients `g₀`. If `g k` has mass `m k`
-and `g₀` has mass `m₀`, that is, their normalized fluxes tend to these values as the radius tends
-to infinity, then `m k` tends to `m₀`. -/
+`g k` converge locally uniformly outside the ball to those of coefficients `g₀`. If `g k` has mass
+`m k` and `g₀` has mass `m₀`, that is, their normalized fluxes tend to these values as the radius
+tends to infinity, then `m k` tends to `m₀`. -/
 theorem tendsto_of_eventually_tendsto_normalizedCoordinateFlux
     {g₀ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {m₀ : ℝ} (htn : (n : ℝ) < 2 * t + 2)
     (hg : ∀ᶠ k in l, ∀ i j, ContDiffOn ℝ 2 (fun y ↦ g k y i j) (closedBall 0 R)ᶜ)
@@ -413,7 +257,7 @@ theorem tendsto_of_eventually_tendsto_normalizedCoordinateFlux
     (hs : IntegrableOn s (closedBall 0 R)ᶜ)
     (hSs : Tendsto (fun k ↦ ∫ x in (closedBall (0 : EuclideanSpace ℝ (Fin n)) R)ᶜ,
       |coordinateScalarCurvature (g k) x - s x|) l (𝓝 0))
-    (hD : ∀ i j, TendstoUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
+    (hD : ∀ i j, TendstoLocallyUniformlyOn (fun k x ↦ fderiv ℝ (fun y ↦ g k y i j) x)
       (fun x ↦ fderiv ℝ (fun y ↦ g₀ y i j) x) l (closedBall 0 R)ᶜ)
     (hm : ∀ᶠ k in l, Tendsto (normalizedCoordinateFlux (g k)) atTop (𝓝 (m k)))
     (hm₀ : Tendsto (normalizedCoordinateFlux g₀) atTop (𝓝 m₀)) :
@@ -421,8 +265,9 @@ theorem tendsto_of_eventually_tendsto_normalizedCoordinateFlux
   (tendstoUniformlyOnFilter_normalizedCoordinateFlux htn hg hC hS hs hSs hm
     ).tendsto_of_eventually_tendsto
     ((eventually_gt_atTop R).mono fun r hr ↦ tendsto_normalizedCoordinateFlux_of_tendstoUniformlyOn
-      fun i j ↦ (hD i j).mono fun x hx ↦ by
-        rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, mem_sphere_zero_iff_norm.1 hx]
-        exact hr) hm₀
+      fun i j ↦ (tendstoLocallyUniformlyOn_iff_forall_isCompact isClosed_closedBall.isOpen_compl).1
+        (hD i j) _ (fun x hx ↦ by
+          rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, mem_sphere_zero_iff_norm.1 hx]
+          exact hr) (isCompact_sphere 0 r)) hm₀
 
 end TauCeti
