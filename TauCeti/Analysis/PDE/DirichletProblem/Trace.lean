@@ -17,9 +17,10 @@ for `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u`, `g ∈ H¹(Ω)` and `�
 
 `u - g ∈ H¹₀(Ω)` and `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`,
 
-and it has exactly one solution when the energy form is coercive on `H¹₀(Ω)`
-(`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`). The boundary condition
-is membership of `u - g` in the closure of the test functions, which needs no regularity of `∂Ω`.
+and it has exactly one solution when the energy density is essentially bounded and the energy form
+is coercive on `H¹₀(Ω)` (`TauCeti.PDE.existsUnique_sub_mem_w1p0Submodule_forall_energyFormH1_eq`).
+The boundary condition is membership of `u - g` in the closure of the test functions, which needs no
+regularity of `∂Ω`.
 
 On a bounded Lipschitz domain it is the boundary condition in its classical sense. The trace
 `W^{1,2}(Ω) → L²(∂Ω)` for surface measure on the frontier has kernel exactly `H¹₀(Ω)`
@@ -82,9 +83,9 @@ variable {ι : Type*} [Fintype ι] [Nonempty ι] {mu : Measure (EuclideanSpace �
 
 /-- **The Dirichlet problem with trace boundary values on a Lipschitz domain.** Let `Ω` be a
 bounded Lipschitz domain of `EuclideanSpace ℝ ι` with `ι` nonempty, let `μ` be an additive Haar
-measure, and let the energy form be bounded and coercive on `H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and
-every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with the same trace on `frontier Ω` as `g`
-and
+measure, and let the energy density be essentially bounded and the energy form coercive on
+`H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` with the
+same trace on `frontier Ω` as `g` and
 
 `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 
@@ -113,9 +114,10 @@ variable {ι : Type*} [Fintype ι] {Omega : Opens (EuclideanSpace ℝ ι)}
   {c : EuclideanSpace ℝ ι → ℝ}
 
 /-- **The Dirichlet problem with trace boundary values.** Let an affine isometry `e` carry
-`Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let the energy form be bounded
-and coercive on `H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and every `ℓ ∈ H⁻¹(Ω)` there is exactly one
-`u ∈ H¹(Ω)` such that `u ∘ e⁻¹` and `g ∘ e⁻¹` have the same trace on `frontier V` and
+`Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let the energy density be
+essentially bounded and the energy form coercive on `H¹₀(Ω)`. For every `g ∈ H¹(Ω)` and every
+`ℓ ∈ H⁻¹(Ω)` there is exactly one `u ∈ H¹(Ω)` such that `u ∘ e⁻¹` and `g ∘ e⁻¹` have the same
+trace on `frontier V` and
 
 `a(u, v) = ℓ v` for every `v ∈ H¹₀(Ω)`.
 

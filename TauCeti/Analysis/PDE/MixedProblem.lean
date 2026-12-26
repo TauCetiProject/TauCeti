@@ -95,8 +95,8 @@ When `ℓ` is defined on all of `H¹(Ω)`, as for interior and conormal data `f`
 * In the namespace `TauCeti.PDE`,
   `exists_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_exists_w1pVanishingOn` and
   `existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_iff_existsUnique`: the
-  problem with datum `g` as the problem `B(w, ·) = ℓ - B(g, ·)` for `w ∈ H¹_Γ(Ω)`, with no
-  assumption on the form beyond boundedness.
+  problem with datum `g` as the problem `B(w, ·) = ℓ - B(g, ·)` for `w ∈ H¹_Γ(Ω)`, assuming
+  only that the energy density is essentially bounded.
 * `TauCeti.PDE.existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq`: existence
   and uniqueness of the weak solution of the mixed problem for a coercive form.
 * `TauCeti.PDE.UniformlyEllipticOn.isCoercive_energyFormH1LVanishingOn_of_mass_lower_bound` and
@@ -339,9 +339,10 @@ theorem mixedSolutionL_sub_mem (g : W1p mu Omega 2)
   ((mixedSolutionL_eq_iff hcoeff hcoercive).1 rfl).1
 
 include hcoercive in
-/-- **The mixed problem with a coercive form.** For a divergence-form operator whose energy form
-is bounded and coercive on `H¹_Γ(Ω)`, every Dirichlet datum `g ∈ H¹(Ω)` and every forcing
-`ℓ ∈ (H¹_Γ(Ω))*`, there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
+/-- **The mixed problem with a coercive form.** For a divergence-form operator whose energy
+density is essentially bounded and whose energy form is coercive on `H¹_Γ(Ω)`, every Dirichlet
+datum `g ∈ H¹(Ω)` and every forcing `ℓ ∈ (H¹_Γ(Ω))*`, there is exactly one `u ∈ H¹(Ω)` with
+`u - g ∈ H¹_Γ(Ω)` and
 
 `B(u, v) = ℓ v` for every `v ∈ H¹_Γ(Ω)`.
 
@@ -776,9 +777,9 @@ include hcoercive in
 /-- **The mixed problem with interior and conormal data.** Let `Ω ⊆ EuclideanSpace ℝ ι` be a
 bounded Lipschitz domain, `σ = μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1]` the codimension-one
 Hausdorff (surface) measure on its frontier and `T` the trace. For a
-divergence-form operator whose energy form `B` is bounded and coercive on `H¹_Γ(Ω)`, every
-Dirichlet datum `g ∈ H¹(Ω)`, interior datum `f ∈ L²(Ω)` and conormal datum `h ∈ L²(∂Ω \ Γ, σ)`,
-there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
+divergence-form operator whose energy density is essentially bounded and whose energy form `B` is
+coercive on `H¹_Γ(Ω)`, every Dirichlet datum `g ∈ H¹(Ω)`, interior datum `f ∈ L²(Ω)` and conormal
+datum `h ∈ L²(∂Ω \ Γ, σ)`, there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
 
 `B(u, v) = ∫_Ω f v + ∫_{∂Ω \ Γ} h · T v dσ` for every `v ∈ H¹_Γ(Ω)`.
 

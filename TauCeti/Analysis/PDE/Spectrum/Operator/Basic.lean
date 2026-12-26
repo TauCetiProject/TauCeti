@@ -16,10 +16,10 @@ import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 # The Dirichlet realization of a divergence-form operator
 
 Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator on an open set `Ω ⊆ ℝⁿ` whose
-energy form `a` is bounded and coercive on `H¹₀(Ω)`. This file realizes `L` with the Dirichlet
-boundary condition as an unbounded operator on `L²(Ω)`, the partial linear map
-`TauCeti.PDE.dirichletOperator`. Its domain consists of the `u ∈ H¹₀(Ω)` with `L u ∈ L²(Ω)` in the
-weak sense, and it sends `u` to `L u`: `(u, f)` lies on its graph exactly when
+energy density is essentially bounded and whose energy form `a` is coercive on `H¹₀(Ω)`. This file
+realizes `L` with the Dirichlet boundary condition as an unbounded operator on `L²(Ω)`, the partial
+linear map `TauCeti.PDE.dirichletOperator`. Its domain consists of the `u ∈ H¹₀(Ω)` with
+`L u ∈ L²(Ω)` in the weak sense, and it sends `u` to `L u`: `(u, f)` lies on its graph exactly when
 
 `a(u, v) = ∫_Ω f v` for every `v ∈ H¹₀(Ω)`,
 

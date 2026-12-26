@@ -13,12 +13,12 @@ import TauCeti.Analysis.PDE.EnergyForm.Restriction
 /-!
 # The Dirichlet problem along an exhaustion of the domain
 
-Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator whose energy form `B` is
-bounded and coercive on `H¹₀(Ω)`, with `C ‖w‖² ≤ B(w, w)`, and let `ℓ ∈ H⁻¹(Ω)`. The same
-coercivity constant works on every open `U ⊆ Ω`, because zero extension `H¹₀(U) → H¹₀(Ω)` is an
-isometry that preserves the energy, so the Dirichlet problem `L w = ℓ` on `U`, tested against
-`H¹₀(U)` through zero extension, also has a unique weak solution. This file compares it with the
-solution `u` on `Ω`.
+Let `L u = -∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u` be a divergence-form operator whose energy density is
+essentially bounded and whose energy form `B` is coercive on `H¹₀(Ω)`, with `C ‖w‖² ≤ B(w, w)`, and
+let `ℓ ∈ H⁻¹(Ω)`. The same coercivity constant works on every open `U ⊆ Ω`, because zero extension
+`H¹₀(U) → H¹₀(Ω)` is an isometry that preserves the energy, so the Dirichlet problem `L w = ℓ` on
+`U`, tested against `H¹₀(U)` through zero extension, also has a unique weak solution. This file
+compares it with the solution `u` on `Ω`.
 
 The zero extension of `w` is the Galerkin approximation of `u` in the closed subspace of `H¹₀(Ω)`
 formed by the zero extensions of `H¹₀(U)`: `B(u - w, v) = ℓ(v) - ℓ(v) = 0` for every such `v`.
