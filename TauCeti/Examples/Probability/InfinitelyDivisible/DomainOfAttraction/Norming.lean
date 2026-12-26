@@ -9,6 +9,9 @@ public import Mathlib.Probability.CentralLimitTheorem
 public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
+import TauCeti.Probability.Distributions.Stable.Classification
+import TauCeti.Probability.Distributions.Stable.Levy
+import TauCeti.Probability.LocalLimit.Stable.PassageTime
 
 /-!
 # Norming constants: examples
@@ -22,6 +25,9 @@ For independent identically distributed summands whose normalized sums `(S n - b
   `α = 2` and `L = σ`.
 * Standard Cauchy summands have the norming constants `n` for the standard Cauchy limit, so `α = 1`
   and `L = 1`.
+* The first time at which the simple random walk is at the level `n` is distributed as a sum of `n`
+  independent copies of the first time at which it is at `1`. It has the norming constants `n²` for
+  the Lévy limit, so `α = 1 / 2` and `L = 1`.
 * A power `n ^ γ` can only be a sequence of norming constants for a stable law with index `α` when
   `γ = 1 / α`.
 * The form `a n = n ^ (1 / α) L(n)` fails at `n = 0` when `a 0 ≠ 0`.
@@ -81,6 +87,21 @@ example (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
   push_cast
   field_simp
   simp
+
+/-- For the passage times `T n` of the simple random walk, `T n / n²` converges in distribution to
+a random variable `Z` with the Lévy law, which is stable with index `1 / 2`, and
+`n² = n ^ (1 / (1 / 2)) * 1`. -/
+example {ξ : ℕ → Ω → ℤ} (h : Probability.IsSimpleRandomWalk P ξ) {Z : Ω → ℝ}
+    (hZ : HasLaw Z (Probability.levyMeasure 0 1) P) :
+    IsStableLawWithIndex 2⁻¹ (P.map Z) ∧
+      TendstoInDistribution (fun (n : ℕ) ω ↦
+        (((Function.hittingAfter (Probability.partialSum ξ · ω) {(n : ℤ)} 0).untopD 0 : ℕ) : ℝ) /
+          (n : ℝ) ^ 2) atTop Z (fun _ ↦ P) P ∧
+      ∀ n : ℕ, (n : ℝ) ^ 2 = (n : ℝ) ^ (2⁻¹ : ℝ)⁻¹ * 1 := by
+  refine ⟨?_, h.tendstoInDistribution_hittingAfter_div_sq hZ, fun n ↦ by simp⟩
+  have hstable : Probability.stableMeasure 2⁻¹ 1 1 1 = Probability.levyMeasure 0 1 := by simp
+  rw [hZ.map_eq, ← hstable]
+  exact Probability.isStableLawWithIndex_stableMeasure (by norm_num) (by norm_num) one_pos 1
 
 /-- A power `n ^ γ` is a sequence of norming constants for a stable law with index `α` only when
 `γ = 1 / α`. In particular `n ^ γ` with `γ ≠ 1 / 2` never gives a nondegenerate normal limit. -/

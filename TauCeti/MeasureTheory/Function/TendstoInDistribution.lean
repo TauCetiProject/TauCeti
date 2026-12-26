@@ -52,6 +52,8 @@ moment also gives convergence of the moments of a continuous function of the ran
 * `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
   distribution exactly when the constants converge.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
+* `MeasureTheory.TendstoInDistribution.if'` — a family that is, at each index, a member of one of
+  two families with the same limit in distribution has this limit.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
   spaces).
@@ -133,6 +135,18 @@ protected theorem TendstoInDistribution.mono_left {l₁ l₂ : Filter ι}
     (h : TendstoInDistribution X l₂ Z μ μ') (hl : l₁ ≤ l₂) :
     TendstoInDistribution X l₁ Z μ μ' :=
   h.comp_tendsto (tendsto_id'.2 hl)
+
+/-- If `X i` and `Y i` both converge in distribution to `Z`, then so does the family that is `X i`
+for the indices `i` satisfying `p` and `Y i` for the others. -/
+protected theorem TendstoInDistribution.if' {l : Filter ι} {X Y : (i : ι) → Ω i → E} {Z : Ω' → E}
+    {p : ι → Prop} [DecidablePred p] (hX : TendstoInDistribution X l Z μ μ')
+    (hY : TendstoInDistribution Y l Z μ μ') :
+    TendstoInDistribution (fun i ω ↦ if p i then X i ω else Y i ω) l Z μ μ' where
+  forall_aemeasurable i := by
+    split_ifs
+    exacts [hX.forall_aemeasurable i, hY.forall_aemeasurable i]
+  aemeasurable_limit := hX.aemeasurable_limit
+  tendsto := (hX.tendsto.if' (p := p) hY.tendsto).congr fun i ↦ by split_ifs <;> rfl
 
 /-- Convergence in distribution depends only on the eventual pushforward laws of the random
 variables and the law of the limit, allowing both the index sample spaces and the limit space to
