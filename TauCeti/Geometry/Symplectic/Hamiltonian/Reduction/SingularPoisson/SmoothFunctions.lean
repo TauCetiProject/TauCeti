@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.SingularPoisson
+public import TauCeti.RingTheory.Poisson.Basic
 
 /-!
 # The Poisson algebra of smooth functions on a singular reduced space
@@ -57,6 +58,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 * `reducedSmoothFunctions`: the algebra `C^∞(X)` of smooth functions on `X = μ⁻¹(O) / G`.
 * `reducedPoissonBracket`: the Poisson bracket of two smooth functions on `X`.
+* `reducedSmoothFunctionsPoissonBracket`: the reduced bracket as a Poisson bracket on `C^∞(X)`.
 * `levelVanishingLieIdealQuotientEquiv`: the identification of `C^∞(M)^G / I_Z` with `C^∞(X)`.
 
 ## Main results
@@ -454,6 +456,56 @@ theorem reducedPoissonBracket_jacobi (hσ : σ.IsSymplectic)
   rcases hF with hF | hF | hF <;>
     simp only [h.reducedPoissonBracket_of_notMem_left hF,
       h.reducedPoissonBracket_of_notMem_right hF, h.reducedPoissonBracket_zero_right hnd, add_zero]
+
+variable (c) in
+/-- **The Poisson algebra of smooth functions on the reduced space**: the reduced bracket as a
+Poisson bracket on the algebra `C^∞(X)` of smooth functions on `X = μ⁻¹(O) / G`. -/
+def reducedSmoothFunctionsPoissonBracket (hσ : σ.IsSymplectic)
+    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ) :
+    PoissonBracket ℝ (h.reducedSmoothFunctions c) :=
+  .ofBilinear
+    (LinearMap.mk₂ ℝ (fun F₁ F₂ ↦
+        ⟨h.reducedPoissonBracket c F₁ F₂, h.reducedPoissonBracket_mem hσ.isNondegenerate hσG _ _⟩)
+      (fun F₁ F₂ _ ↦ by
+        ext1
+        simpa only [Subalgebra.coe_add] using
+          h.reducedPoissonBracket_add_left hσ.isNondegenerate F₁.property F₂.property)
+      (fun r _ _ ↦ by
+        ext1
+        simpa only [Subalgebra.coe_smul] using
+          h.reducedPoissonBracket_smul_left hσ.isNondegenerate r)
+      (fun _ F₂ F₃ ↦ by
+        ext1
+        simpa only [Subalgebra.coe_add] using
+          h.reducedPoissonBracket_add_right hσ.isNondegenerate F₂.property F₃.property)
+      (fun r _ _ ↦ by
+        ext1
+        simpa only [Subalgebra.coe_smul] using
+          h.reducedPoissonBracket_smul_right hσ.isNondegenerate r))
+    (fun F ↦ by
+      ext1
+      simpa only [LinearMap.mk₂_apply, ZeroMemClass.coe_zero] using
+        h.reducedPoissonBracket_self (F : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ))
+    (fun _ F₂ F₃ ↦ by
+      ext1
+      simpa only [LinearMap.mk₂_apply, Subalgebra.coe_add, Subalgebra.coe_mul] using
+        h.reducedPoissonBracket_mul_right hσ.isNondegenerate F₂.property F₃.property)
+    (fun _ _ _ ↦ by
+      ext1
+      simpa only [LinearMap.mk₂_apply, Subalgebra.coe_add, ZeroMemClass.coe_zero] using
+        h.reducedPoissonBracket_jacobi hσ hσG)
+
+/-- The bracket of `reducedSmoothFunctionsPoissonBracket` is the reduced bracket. -/
+@[simp]
+theorem coe_reducedSmoothFunctionsPoissonBracket_apply (hσ : σ.IsSymplectic)
+    (hσG : ∀ a : G, SmoothForm.mpullback (fun x : M ↦ a • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) a) σ = σ)
+    (F₁ F₂ : h.reducedSmoothFunctions c) :
+    (h.reducedSmoothFunctionsPoissonBracket c hσ hσG F₁ F₂ :
+        orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ) =
+      h.reducedPoissonBracket c F₁ F₂ := by
+  rw [reducedSmoothFunctionsPoissonBracket, PoissonBracket.ofBilinear_apply, LinearMap.mk₂_apply]
 
 end PoissonAlgebra
 

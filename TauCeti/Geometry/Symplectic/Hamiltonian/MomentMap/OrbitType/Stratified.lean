@@ -22,19 +22,22 @@ import TauCeti.Topology.Algebra.ProperAction.Basic
 Let a σ-compact Lie group `G` act smoothly and properly on a σ-compact symplectic manifold
 `(M, σ)` by symplectomorphisms, with coadjoint-equivariant momentum map `μ : M → 𝔤*`, and let `O`
 be the coadjoint orbit of a value `c ∈ 𝔤*`, assumed locally closed in `𝔤*`. This file proves that
-the singular reduced space `X = μ⁻¹(O) / G` is a stratified symplectic space in the sense of
-Sjamaar and Lerman (`TauCeti.IsStratifiedSymplecticSpace`), for the orbit type
+the singular reduced space `X = μ⁻¹(O) / G` is a stratified symplectic space after Sjamaar and
+Lerman, in the form of `TauCeti.IsStratifiedSymplecticSpace`, for the orbit type
 (`MulAction.orbitRel.Quotient.orbitType`), the algebra `C^∞(X)` of smooth functions
-(`reducedSmoothFunctions`) and the reduced Poisson bracket (`reducedPoissonBracket`):
-`isStratifiedSymplecticSpace_orbitType`. The model space of a stratum is Euclidean and the links of
-its cone charts lie in the universe of the model space of `M`.
+(`reducedSmoothFunctions`) and the reduced Poisson bracket
+(`reducedSmoothFunctionsPoissonBracket`): `isStratifiedSymplecticSpace_orbitType`. The model space
+of a stratum is Euclidean and the links of its cone charts lie in the universe of the model space
+of `M`. Paracompactness of `X` and the stratification of the links, which Sjamaar and Lerman also
+require, are not proved here.
 
 **Proof.** `X` is Hausdorff since `G` acts properly on `μ⁻¹(O)`, the orbit type is a cone-charted
 decomposition of `X` (`isConeChartedDecomposition_orbitType`), and `C^∞(X)` is a Poisson algebra of
-continuous functions (`continuous_of_mem_reducedSmoothFunctions` and the laws of
-`reducedPoissonBracket`). The stratum of an orbit is the image of a connected component `U` of an
-orbit-type stratum `P / W` under the stratum map `j` (`stratum_orbitType_orbitTypeStratumMap`). As
-`P / W` is a manifold, `U` is open in it, and it inherits the reduced symplectic form of `P / W`
+continuous functions (`continuous_of_mem_reducedSmoothFunctions`,
+`reducedSmoothFunctionsPoissonBracket`). The stratum of an orbit is the image of a connected
+component `U` of an orbit-type stratum `P / W` under the stratum map `j`
+(`stratum_orbitType_orbitTypeStratumMap`). As `P / W` is a manifold, `U` is open in it, and it
+inherits the reduced symplectic form of `P / W`
 (`existsUnique_isSymplectic_mpullback_quotientMk_orbitTypeStratum`). The map `j` is an embedding
 (`isEmbedding_orbitTypeStratumMap_of_isLocallyClosed`), and restriction along it is a map of
 Poisson algebras into the smooth functions of `P / W` (`contMDiff_comp_orbitTypeStratumMap`,
@@ -104,8 +107,11 @@ theorem exists_isSymplectic_isEmbedding_range_eq_stratum_orbitType [SigmaCompact
       range j = stratum (orbitRel.Quotient.orbitType (G := G)) q ∧
       (∀ F ∈ h.reducedSmoothFunctions c,
         ContMDiff 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) 𝓘(ℝ) ∞ (F ∘ j)) ∧
-      ∀ F₁ ∈ h.reducedSmoothFunctions c, ∀ F₂ ∈ h.reducedSmoothFunctions c,
-        h.reducedPoissonBracket c F₁ F₂ ∘ j = η.poissonBracket (F₁ ∘ j) (F₂ ∘ j) := by
+      ∀ F₁ F₂ : h.reducedSmoothFunctions c,
+        (h.reducedSmoothFunctionsPoissonBracket c hσ hσG F₁ F₂ :
+            orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ) ∘ j =
+          η.poissonBracket ((F₁ : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ) ∘ j)
+            ((F₂ : orbitRel.Quotient G (h.orbitPreimageSubMulAction c) → ℝ) ∘ j) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := IM) ∞
@@ -140,12 +146,12 @@ theorem exists_isSymplectic_isEmbedding_range_eq_stratum_orbitType [SigmaCompact
     h.orbitTypeStratumMap K d c ∘ Subtype.val, hη.mpullback_subtype_val U,
     (h.isEmbedding_orbitTypeStratumMap_of_isLocallyClosed hO).comp IsEmbedding.subtypeVal, ?_,
     fun F hF ↦ (h.contMDiff_comp_orbitTypeStratumMap D hP hF).comp contMDiff_subtypeVal,
-    fun F₁ hF₁ F₂ hF₂ ↦ ?_⟩
+    fun F₁ F₂ ↦ ?_⟩
   · rw [range_comp, Subtype.range_coe, TopologicalSpace.Opens.coe_mk,
       h.stratum_orbitType_orbitTypeStratumMap hO]
-  · rw [← comp_assoc, ← comp_assoc, ← comp_assoc,
-      h.reducedPoissonBracket_comp_orbitTypeStratumMap D hP hσ.isNondegenerate hσG hrange hF₁ hF₂
-        η hη.isNondegenerate hπ]
+  · rw [coe_reducedSmoothFunctionsPoissonBracket_apply, ← comp_assoc, ← comp_assoc, ← comp_assoc,
+      h.reducedPoissonBracket_comp_orbitTypeStratumMap D hP hσ.isNondegenerate hσG hrange
+        F₁.property F₂.property η hη.isNondegenerate hπ]
     funext x
     rw [comp_apply, SmoothTwoForm.poissonBracket_comp_subtype_val]
 
@@ -153,9 +159,10 @@ theorem exists_isSymplectic_isEmbedding_range_eq_stratum_orbitType [SigmaCompact
 act smoothly and properly on a σ-compact symplectic manifold `(M, σ)` by symplectomorphisms, with
 an equivariant momentum map `μ`, and let the coadjoint orbit `O` of `c` be locally closed in `𝔤*`.
 Then `X = μ⁻¹(O) / G` is a stratified symplectic space for the orbit type, the algebra `C^∞(X)` of
-smooth functions and the reduced Poisson bracket: it is Hausdorff, the orbit type is a cone-charted
-decomposition of `X`, `C^∞(X)` is a Poisson algebra of continuous functions, and every stratum is a
-symplectic manifold, restriction to which is a map of Poisson algebras. -/
+smooth functions and the reduced Poisson bracket, in the form of
+`TauCeti.IsStratifiedSymplecticSpace`: it is Hausdorff, the orbit type is a cone-charted
+decomposition of `X`, `C^∞(X)` consists of continuous functions, and every stratum is a symplectic
+manifold, restriction to which is a map of Poisson algebras. -/
 theorem isStratifiedSymplecticSpace_orbitType [SigmaCompactSpace M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -163,20 +170,13 @@ theorem isStratifiedSymplecticSpace_orbitType [SigmaCompactSpace M]
     (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap c))) :
     IsStratifiedSymplecticSpace.{_, _, u}
       (orbitRel.Quotient.orbitType (G := G) (X := h.orbitPreimageSubMulAction c))
-      (h.reducedSmoothFunctions c) (h.reducedPoissonBracket c) where
+      (h.reducedSmoothFunctions c) (h.reducedSmoothFunctionsPoissonBracket c hσ hσG) where
   t2Space :=
-    have := IsEmbedding.subtypeVal.properSMul_of_isEmbedding (X := M)
-      (Y := h.orbitPreimageSubMulAction c) IsEmbedding.id (fun g z ↦ SubMulAction.val_smul g z)
-      fun g _ _ _ ↦ ⟨g, rfl⟩
+    have := IsEmbedding.subtypeVal.properSMul (X := M) (Y := h.orbitPreimageSubMulAction c)
+      fun g z ↦ SubMulAction.val_smul g z
     inferInstance
   isConeChartedDecomposition := h.isConeChartedDecomposition_orbitType hσ hσG hO
   continuous_of_mem := h.continuous_of_mem_reducedSmoothFunctions
-  bracket_mem _ _ := h.reducedPoissonBracket_mem hσ.isNondegenerate hσG _ _
-  bracket_add_left hF₁ hF₂ _ := h.reducedPoissonBracket_add_left hσ.isNondegenerate hF₁ hF₂
-  bracket_smul_left _ _ r := h.reducedPoissonBracket_smul_left hσ.isNondegenerate r
-  neg_bracket _ _ := h.neg_reducedPoissonBracket
-  bracket_mul_right _ hF₂ hF₃ := h.reducedPoissonBracket_mul_right hσ.isNondegenerate hF₂ hF₃
-  bracket_jacobi _ _ _ := h.reducedPoissonBracket_jacobi hσ hσG
   exists_symplectic_stratum :=
     h.exists_isSymplectic_isEmbedding_range_eq_stratum_orbitType hσ hσG hO
 
