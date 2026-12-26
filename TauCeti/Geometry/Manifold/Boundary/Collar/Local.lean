@@ -58,6 +58,8 @@ boundary, which is what Hirsch's bump-function argument does and what this file 
 
 * `TauCeti.EuclideanHalfSpace.exists_normalIio_subset`: the segments `[0, ε)` are a neighbourhood
   basis of the origin of the one-dimensional half-space model.
+* `TauCeti.EuclideanHalfSpace.continuous_normalCoord_snd`: the depth is a continuous function on a
+  cylinder `B × [0, ε)`.
 * `TauCeti.EuclideanHalfSpace.setOf_normalCoord_lt_mem_nhds`: the points of depth less than `δ > 0`
   form a neighbourhood of the zero slice of a cylinder `B × [0, ε)`.
 * `TauCeti.EuclideanHalfSpace.isCompact_setOf_normalCoord_le`: the part `[0, t]` of the open
@@ -228,6 +230,11 @@ theorem exists_forall_prod_mem_of_normalIioOpensZero_mem {B : Type*} [Topologica
       fun x _ ↦ (hO.preimage continuous_swap).mem_nhds (h0 x))
   obtain ⟨δ, hδ, hδε, h⟩ := exists_forall_mem_of_normalIioOpensZero_mem hε hW h0W
   exact ⟨δ, hδ, hδε, fun p hp ↦ hWO _ (h p.2 hp) p.1 (mem_univ _)⟩
+
+/-- The depth is a continuous function on the cylinder `B × [0, ε)`. -/
+theorem continuous_normalCoord_snd {B : Type*} [TopologicalSpace B] {ε : ℝ} :
+    Continuous fun p : B × normalIioOpens ε ↦ (p.2 : EuclideanHalfSpace 1).val 0 :=
+  (contMDiff_val_zero (k := 0)).continuous.comp (continuous_subtypeVal.comp continuous_snd)
 
 /-- The points of the cylinder `B × [0, ε)` of depth less than `δ > 0` form a neighbourhood of every
 point of the zero slice. -/

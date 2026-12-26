@@ -77,6 +77,8 @@ injection.
 
 * `TauCeti.IsDiscreteValuationRing.elementaryDivisors`: the multiset of exponents `e i` of a
   decomposition `M ≃ ∏ i, R ⧸ 𝔪 ^ e i` with positive exponents.
+* `Irreducible.piQuotientSpanPowEquiv`: for a uniformizer `ϖ`, the isomorphism
+  `∏ i, R ⧸ (ϖ ^ e i) ≃ ∏ i, R ⧸ 𝔪 ^ e i`.
 
 ## Main results
 
@@ -155,6 +157,32 @@ namespace TauCeti.IsDiscreteValuationRing
 open Finset _root_.IsLocalRing _root_.Module _root_.Submodule
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+
+/-- For a uniformizer `ϖ`, the product `∏ i, R ⧸ (ϖ ^ e i)` is `∏ i, R ⧸ 𝔪 ^ e i`. -/
+noncomputable def _root_.Irreducible.piQuotientSpanPowEquiv {ϖ : R} (hϖ : Irreducible ϖ)
+    {ι : Type*} (e : ι → ℕ) :
+    (∀ i, R ⧸ Ideal.span {ϖ ^ e i}) ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i :=
+  LinearEquiv.piCongrRight fun i ↦ quotEquivOfEq _ _ (hϖ.span_pow_eq_maximalIdeal_pow (e i))
+
+/-- The comparison sends the classes of the `x i` modulo `(ϖ ^ e i)` to their classes modulo
+`𝔪 ^ e i`. -/
+@[simp]
+theorem _root_.Irreducible.piQuotientSpanPowEquiv_mk {ϖ : R} (hϖ : Irreducible ϖ)
+    {ι : Type*} (e : ι → ℕ) (x : ι → R) :
+    hϖ.piQuotientSpanPowEquiv e (fun i ↦ Ideal.Quotient.mk _ (x i)) =
+      fun i ↦ Ideal.Quotient.mk _ (x i) := by
+  ext i
+  simp only [Irreducible.piQuotientSpanPowEquiv, LinearEquiv.piCongrRight_apply,
+    ← Ideal.Quotient.mk_eq_mk, quotEquivOfEq_mk]
+
+/-- The inverse comparison sends the classes of the `x i` modulo `𝔪 ^ e i` to their classes modulo
+`(ϖ ^ e i)`. -/
+@[simp]
+theorem _root_.Irreducible.piQuotientSpanPowEquiv_symm_mk {ϖ : R} (hϖ : Irreducible ϖ)
+    {ι : Type*} (e : ι → ℕ) (x : ι → R) :
+    (hϖ.piQuotientSpanPowEquiv e).symm (fun i ↦ Ideal.Quotient.mk _ (x i)) =
+      fun i ↦ Ideal.Quotient.mk _ (x i) := by
+  rw [LinearEquiv.symm_apply_eq, Irreducible.piQuotientSpanPowEquiv_mk]
 
 /-- The quotient of the cyclic module `R ⧸ 𝔪 ^ e` by `𝔪 ^ k` times itself is `R ⧸ 𝔪 ^ min k e`,
 so it has length `min k e`. -/
@@ -471,8 +499,7 @@ theorem exists_linearEquiv_pi_elementaryDivisors (hM : IsFiniteLength R M) :
         (LinearMap.single R (fun _ ↦ R) ⟨0, Nat.pos_of_ne_zero hn⟩))
       (f.symm.injective.comp (LinearMap.inl_injective.comp fun _ _ h ↦ Pi.single_injective _ h)))
   let g : M ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ e i := f.trans <| LinearEquiv.uniqueProd.trans <|
-    LinearEquiv.piCongrRight fun i ↦ quotEquivOfEq _ _
-      (Ideal.submodule_span_eq.trans (hϖ.span_pow_eq_maximalIdeal_pow (e i)))
+    hϖ.piQuotientSpanPowEquiv e
   refine ⟨m, e, ?_, ⟨g⟩⟩
   rw [elementaryDivisors_eq_of_linearEquiv g, eq_comm, Multiset.filter_eq_self]
   simp [he]
