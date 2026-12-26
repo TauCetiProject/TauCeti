@@ -24,6 +24,10 @@ formula enters series with reciprocal Gamma factors.
 * `Int.inv_Gamma_one_half_sub`: `Γ(1/2 - k)⁻¹ = (-1)ᵏ Γ(1/2 + k) / π` for `k ∈ ℤ`.
 * `Complex.mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub`:
   `x Γ(1 + x)⁻¹ Γ(1 - x)⁻¹ = sin(πx)/π`.
+* `Complex.inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub`:
+  `Γ(1/2 + x)⁻¹ Γ(1/2 - x)⁻¹ = cos(πx)/π`.
+* `Complex.mul_inv_Gamma_three_div_two_add_mul_inv_Gamma_three_div_two_sub`:
+  `(1/4 - x²) Γ(3/2 + x)⁻¹ Γ(3/2 - x)⁻¹ = cos(πx)/π`.
 
 ## References
 
@@ -49,6 +53,26 @@ theorem mul_inv_Gamma_one_add_mul_inv_Gamma_one_sub (x : ℂ) :
     x * ((Gamma (1 + x))⁻¹ * (Gamma (1 - x))⁻¹) = sin (π * x) / π := by
   rw [← mul_assoc, add_comm, ← one_div_Gamma_eq_self_mul_one_div_Gamma_add_one,
     inv_Gamma_mul_inv_Gamma_one_sub]
+
+/-- The reflection formula about `1/2`: `Γ(1/2 + x)⁻¹ Γ(1/2 - x)⁻¹ = cos(πx)/π` for every complex
+`x`, including the half-odd integers, where both sides vanish. -/
+theorem inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub (x : ℂ) :
+    (Gamma (1 / 2 + x))⁻¹ * (Gamma (1 / 2 - x))⁻¹ = cos (π * x) / π := by
+  have h := inv_Gamma_mul_inv_Gamma_one_sub (1 / 2 + x)
+  -- These forms are the arguments of reflection and of `sin_add_pi_div_two`, respectively.
+  rwa [show (1 : ℂ) - (1 / 2 + x) = 1 / 2 - x by ring,
+    show (π : ℂ) * (1 / 2 + x) = π * x + π / 2 by ring, sin_add_pi_div_two] at h
+
+/-- The reflection formula about `3/2`: `(1/4 - x²) Γ(3/2 + x)⁻¹ Γ(3/2 - x)⁻¹ = cos(πx)/π` for every
+complex `x`. -/
+theorem mul_inv_Gamma_three_div_two_add_mul_inv_Gamma_three_div_two_sub (x : ℂ) :
+    (1 / 4 - x ^ 2) * ((Gamma (3 / 2 + x))⁻¹ * (Gamma (3 / 2 - x))⁻¹) = cos (π * x) / π := by
+  have h₁ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 / 2 + x)
+  have h₂ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one (1 / 2 - x)
+  rw [show (1 : ℂ) / 2 + x + 1 = 3 / 2 + x by ring] at h₁
+  rw [show (1 : ℂ) / 2 - x + 1 = 3 / 2 - x by ring] at h₂
+  rw [← inv_Gamma_one_half_add_mul_inv_Gamma_one_half_sub, h₁, h₂]
+  ring
 
 end Complex
 
