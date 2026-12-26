@@ -34,6 +34,8 @@ The category of composable pairs of loose arrows of an internal pseudo double ca
   `H : X ⥤ A` and `K : X ⥤ C` with `H ⋙ F = K ⋙ G`. It is the unique functor with projections `H`
   and `K` (`StrictCategoricalPullback.lift_comp_π₁`, `StrictCategoricalPullback.lift_comp_π₂`,
   `StrictCategoricalPullback.functor_ext`).
+* `TauCeti.StrictCategoricalPullback.mkIso`: an isomorphism in the strict pullback from compatible
+  isomorphisms in `A` and `C`.
 -/
 
 public section
@@ -197,6 +199,20 @@ theorem functor_ext {S T : X ⥤ StrictCategoricalPullback F G}
       (by simpa [π₂] using Functor.congr_hom h₂ f)
 
 end lift
+
+/-! ### Isomorphisms -/
+
+/-- Isomorphisms `e₁` in `A` and `e₂` in `C` whose images in `B` agree up to the `eqToHom`s of the
+two objects define an isomorphism in the strict pullback. -/
+@[expose, simps]
+def mkIso {X Y : StrictCategoricalPullback F G} (e₁ : X.fst ≅ Y.fst) (e₂ : X.snd ≅ Y.snd)
+    (w : F.map e₁.hom ≫ eqToHom Y.eq = eqToHom X.eq ≫ G.map e₂.hom) : X ≅ Y where
+  hom := ⟨e₁.hom, e₂.hom, w⟩
+  inv := ⟨e₁.inv, e₂.inv, by
+    rw [← Functor.mapIso_inv, Iso.inv_comp_eq, Functor.mapIso_hom, reassoc_of% w,
+      ← G.map_comp, e₂.hom_inv_id, G.map_id, Category.comp_id]⟩
+  hom_inv_id := hom_ext e₁.hom_inv_id e₂.hom_inv_id
+  inv_hom_id := hom_ext e₁.inv_hom_id e₂.inv_hom_id
 
 end StrictCategoricalPullback
 
