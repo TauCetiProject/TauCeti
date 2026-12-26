@@ -20,6 +20,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Extension
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.LinearlyReductive
 import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
+import TauCeti.Algebra.AlgebraicGroup.Solvable.Derived.Basic
 import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
 import TauCeti.Algebra.AlgebraicGroup.Solvable.UnipotentRadical.Basic
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.Radical.Candidate
@@ -178,12 +179,7 @@ private theorem exists_minimal_injective_comp_mkQuotient {G : FiniteTypeCommHopf
     refine (injective_iff_map_eq_zero _).mpr fun d hd ↦ (map_eq_zero_iff _ hS).mp ?_
     exact (CommHopfAlgCat.mkQuotient_eq_zero_iff _ S _).mpr (HopfIdeal.mem_comapOfSurjective
       (f := q.hom) (hf := hq).mp ((CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J₁ _).mp hd))
-  have hle : J₁ ≤ J := hmax hJ₁ hJJ₁
-  refine le_antisymm (fun x hx ↦ ?_) bot_le
-  obtain ⟨y, rfl⟩ := hq x
-  rw [(CommHopfAlgCat.mkQuotient_eq_zero_iff G.obj J y).mpr
-    (hle (HopfIdeal.mem_comapOfSurjective.mpr hx))]
-  exact zero_mem _
+  exact CommHopfAlgCat.eq_bot_of_comapOfSurjective_le S (hmax hJ₁ hJJ₁)
 
 /-- A group that maps onto an integral group and has no proper closed subgroup with this property is
 reduced and connected. -/
@@ -255,9 +251,7 @@ private theorem exists_bijective_comp_mkQuotient [IsAlgClosed k]
   let F := FiniteTypeCommHopfAlgCat.quotient G J
   obtain ⟨hFred, hFconn⟩ := isReduced_and_connectedSpace_of_minimal (F := F) _ hJ hmin
   have hFsolv : Group.IsSolvable (WithConv (F →ₐ[k] k)) :=
-    Group.isSolvable_of_isSolvable_injective
-      (f := (CommHopfAlgCat.quotientPointsHom G.obj J (CommAlgCat.of k k)).hom)
-      (CommHopfAlgCat.quotientPointsHom_injective G.obj J (CommAlgCat.of k k))
+    CommHopfAlgCat.isSolvable_points_quotient G.obj J (CommAlgCat.of k k) ‹_›
   have hFsm : Algebra.Smooth k F := (smoothCommHopfAlgProperty_iff _).mp
     (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k F.obj)
   have hU := unipotentRadicalDefiningIdeal_eq_augmentation_of_minimal (F := F) hD _ hJ hmin

@@ -19,6 +19,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Primitive
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Comap
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Smooth
 import TauCeti.Algebra.AlgebraicGroup.Solvable.PrimitiveWeight
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.ClosedSubgroup
 import TauCeti.Algebra.AlgebraicGroup.Unipotent.GeometricPoints
@@ -145,11 +146,9 @@ private theorem isUnipotentRadicalCandidate_identityComponent_ker [IsAlgClosed k
     subst hK
     have := hI.isDomain
     have := hI.smooth
-    have := hprim.smooth_quotient_ofPrimitive hcot
-    let e := _root_.CommHopfAlgCat.ofIso
-      ((CommHopfAlgCat.mkQuotient G.obj I).quotientIsoOfSurjective
-        (CommHopfAlgCat.mkQuotient_surjective G.obj I) (HopfIdeal.ofPrimitive hprim))
-    exact Algebra.Smooth.of_equiv (AlgEquiv.ofClass e).symm
+    exact (CommHopfAlgCat.Hom.smooth_quotient_comapOfSurjective_iff
+      (CommHopfAlgCat.mkQuotient G.obj I) (CommHopfAlgCat.mkQuotient_surjective G.obj I)
+      (HopfIdeal.ofPrimitive hprim)).mpr (hprim.smooth_quotient_ofPrimitive hcot)
   have hKred : IsReduced (FiniteTypeCommHopfAlgCat.quotient G K) := isReduced_of_smooth k _
   exact ⟨hKred,
     ((smoothUnipotentCommHopfAlgProperty_iff_smooth_and_unipotent _).mp (hquot hIK hKsm)).2,
