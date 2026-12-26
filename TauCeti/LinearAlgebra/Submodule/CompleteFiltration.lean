@@ -34,6 +34,8 @@ perturbation lemma for complete filtered contractions, where the series need not
 
 ## Main results
 
+* `TauCeti.IsCompleteFiltration.bijOn_of_graded` gives bijectivity on initial submodules
+  from injectivity and surjectivity on graded pieces for a semilinear map.
 * `TauCeti.IsCompleteFiltration.bijOn_of_unit_scalar`: unit scalar action on graded pieces
   gives a bijection on the initial submodule of a complete separated filtration.
 * `TauCeti.IsCompleteFiltration.bijOn_one_sub`: if `T` raises a complete separated filtration,
@@ -237,17 +239,31 @@ variable {S N : Type*} [Ring S] [AddCommGroup N] [Module S N] {σ : R →+* S}
   {F : ℕ → Submodule R M} {G : ℕ → Submodule S N}
   (hG : Antitone G) (f : M →ₛₗ[σ] N)
 
+/-- Starting in the initial submodule, reflection of the successive steps detects
+membership at any depth where the image has passed all the preceding steps. -/
+private theorem mem_of_graded
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
+    {x : M} (hx : x ∈ F 0) (n : ℕ) (h : ∀ i ≤ n, f x ∈ G i) : x ∈ F n := by
+  induction n with
+  | zero => exact hx
+  | succ n ih =>
+    exact hi n x (ih fun i hle ↦ h i (Nat.le_succ_of_le hle)) (h _ le_rfl)
+
+include hG in
+/-- For a decreasing target filtration, membership of the image at a single step
+suffices for a vector in the initial submodule. -/
+theorem mem_of_map_mem_of_graded
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
+    {x : M} (hx : x ∈ F 0) (n : ℕ) (h : f x ∈ G n) : x ∈ F n :=
+  mem_of_graded f hi hx n fun _ hle ↦ hG hle h
+
 include hG in
 /-- Injectivity on the initial quotient and each graded piece detects membership
 in every filtration step. -/
 theorem comap_le_of_graded (h0 : (G 0).comap f ≤ F 0)
     (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1)) (n : ℕ) :
-    (G n).comap f ≤ F n := by
-  induction n with
-  | zero => exact h0
-  | succ n ih =>
-    intro x hx
-    exact hi n x (ih (hG (Nat.le_succ n) hx)) hx
+    (G n).comap f ≤ F n :=
+  fun _ hx ↦ mem_of_map_mem_of_graded hG f hi (h0 (hG (Nat.zero_le n) hx)) n hx
 
 end Graded
 
@@ -331,24 +347,31 @@ variable {F : ℕ → Submodule R M} (hF : IsCompleteFiltration F) (hF0 : F 0 = 
   {T : Module.End R M} (hT : ∀ n, (F n).map T ≤ F (n + 1))
 include hF
 
+/-- A semilinear map from a complete separated filtration to a separated filtration
+that is bijective on successive quotients is bijective on the initial submodules.
+The initial submodules can be proper. -/
+theorem bijOn_of_graded {S N : Type*} [Ring S] [AddCommGroup N] [Module S N]
+    {σ : R →+* S} {G : ℕ → Submodule S N}
+    (hG : ∀ y, (∀ n, y ∈ G n) → y = 0) (f : M →ₛₗ[σ] N) (hf : ∀ n, F n ≤ (G n).comap f)
+    (hi : ∀ n, ∀ x ∈ F n, f x ∈ G (n + 1) → x ∈ F (n + 1))
+    (hs : ∀ n, ∀ z ∈ G n, ∃ x ∈ F n, z - f x ∈ G (n + 1)) :
+    Set.BijOn f (F 0) (G 0) := by
+  refine ⟨fun _ hx ↦ hf 0 hx, ?_, hF.surjOn hG f hf hs⟩
+  rw [Set.injOn_iff_map_eq_zero]
+  intro x hx he
+  exact hF.eq_zero_of_forall_mem x fun n ↦
+    mem_of_graded f hi hx n fun i _ ↦ by rw [he]; exact (G i).zero_mem
+
 /-- An endomorphism acting by a unit scalar on each graded piece of a complete separated
 filtration is bijective on its initial submodule, which may be proper. -/
 theorem bijOn_of_unit_scalar (B : Module.End R M) (c : ℕ → Rˣ)
     (hB : ∀ n, ∀ x ∈ F n, B x - (c n : R) • x ∈ F (n + 1)) :
     Set.BijOn B (F 0) (F 0) := by
-  have hle := le_comap_of_scalar hF.antitone B (fun n ↦ (c n : R)) hB
-  refine ⟨fun _ hx ↦ hle 0 hx, ?_, hF.surjOn hF.eq_zero_of_forall_mem B hle ?_⟩
-  · rw [Set.injOn_iff_map_eq_zero]
-    intro x hx he
-    apply hF.eq_zero_of_forall_mem
-    intro n
-    induction n with
-    | zero => exact hx
-    | succ n ih =>
-      exact mem_succ_of_unit_scalar B c hB n x ih (by rw [he]; exact (F _).zero_mem)
-  · intro n y hy
-    obtain ⟨x, hx, hxy⟩ := exists_sub_mem_of_unit_scalar B c hB n y hy
-    exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
+  refine hF.bijOn_of_graded hF.eq_zero_of_forall_mem B
+    (le_comap_of_scalar hF.antitone B (fun n ↦ (c n : R)) hB)
+    (mem_succ_of_unit_scalar B c hB) fun n y hy ↦ ?_
+  obtain ⟨x, hx, hxy⟩ := exists_sub_mem_of_unit_scalar B c hB n y hy
+  exact ⟨x, hx, by simpa only [neg_sub] using (F (n + 1)).neg_mem hxy⟩
 
 include hT
 
