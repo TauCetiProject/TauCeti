@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import TauCeti.Analysis.PositiveDefinite.Function.Autocorrelation
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -182,6 +184,27 @@ theorem odlyzkoKernel_eq_zero_iff {x : ℝ} : odlyzkoKernel x = 0 ↔ 1 ≤ |x| 
   rw [← not_lt, ← odlyzkoKernel_pos_iff, not_lt]
   exact ⟨fun h ↦ h.le, fun h ↦ h.antisymm (odlyzkoKernel_nonneg x)⟩
 
+/-- Global quadratic control of the deficit at the origin. -/
+theorem one_sub_odlyzkoKernel_le (x : ℝ) :
+    1 - odlyzkoKernel x ≤ π ^ 2 * x ^ 2 / 2 := by
+  have hm : MonotoneOn (fun t ↦ odlyzkoKernel t + π ^ 2 * t ^ 2 / 2) (Ici 0) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Ici _) (by fun_prop)
+      (fun t _ ↦ ((hasDerivAt_odlyzkoKernel t).add
+        (((hasDerivAt_pow 2 t).const_mul (π ^ 2)).div_const 2)).hasDerivWithinAt) ?_
+    intro t ht
+    have ht₀ : 0 ≤ t := interior_subset ht
+    have h : max (1 - |t|) 0 * sin (π * t) ≤ 1 * (π * t) :=
+      calc
+        _ ≤ max (1 - |t|) 0 * (π * t) :=
+          mul_le_mul_of_nonneg_left (sin_le (by positivity)) (le_max_right ..)
+        _ ≤ _ := mul_le_mul_of_nonneg_right
+          (max_le (sub_le_self _ (abs_nonneg _)) zero_le_one) (by positivity)
+    norm_num
+    nlinarith [mul_le_mul_of_nonneg_left h pi_pos.le]
+  have h := hm self_mem_Ici (abs_nonneg x) (abs_nonneg x)
+  simp only [odlyzkoKernel_abs, sq_abs, odlyzkoKernel_zero] at h
+  linarith
+
 /-- The nonzero set of the Odlyzko kernel. -/
 theorem support_odlyzkoKernel : Function.support odlyzkoKernel = Ioo (-1) 1 := by
   ext x
@@ -330,5 +353,10 @@ theorem isPositiveDefiniteSub_odlyzkoKernel :
     rw [odlyzkoKernel_eq_two_mul_convolution, Complex.real_smul, Complex.ofReal_mul]
   rw [heq]
   exact hp.real_smul (by norm_num)
+
+/-- The kernel is largest at the origin. -/
+theorem odlyzkoKernel_le_one (x : ℝ) : odlyzkoKernel x ≤ 1 := by
+  simpa [Real.norm_of_nonneg (odlyzkoKernel_nonneg x)] using
+    isPositiveDefiniteSub_odlyzkoKernel.norm_apply_le_map_zero_re x
 
 end TauCeti
