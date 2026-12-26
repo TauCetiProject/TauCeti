@@ -7,6 +7,11 @@ module
 
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import Mathlib.RingTheory.SimpleModule.Basic
+
+import TauCeti.LinearAlgebra.LinearMap.PseudoInverse
+import TauCeti.RingTheory.SimpleModule.Basic
+import Mathlib.LinearAlgebra.Prod
 
 /-!
 # The exact sequence of two submodules, their intersection and their sum
@@ -20,12 +25,16 @@ whose maps are the diagonal `x ↦ (x, x)` (`Submodule.infToProd`), the differen
 exact. The difference map follows the convention `(ξ, η) ↦ α ξ - β η` of the transverse fibre
 products of `Orientation.fiberProduct`.
 
+For a semisimple module, a linear map on the ambient space selects the
+second summand of each element of the sum.
+
 ## Main definitions
 
 * `Submodule.infToProd`, `Submodule.prodSub`: the first two maps of the sequence.
 
 ## Main results
 
+* `Submodule.exists_linearMap_mem_and_sub_mem` gives the linear choice of second summand.
 * `Submodule.infToProd_injective`: the diagonal is injective.
 * `Submodule.exact_infToProd_prodSub`, `Submodule.exact_prodSub_mkQ`: exactness of the sequence.
 * `Submodule.range_prodSub`: the range of the difference map is `U ⊔ W`.
@@ -83,3 +92,25 @@ theorem prodSub_surjective_of_sup_eq_top (h : U ⊔ W = ⊤) : Function.Surjecti
   LinearMap.range_eq_top.1 ((range_prodSub U W).trans h)
 
 end Submodule
+
+/-- A linear choice of the second summand on a sum of submodules, extended to the
+ambient module. This does not require disjointness of the submodules. -/
+theorem Submodule.exists_linearMap_mem_and_sub_mem {R E : Type*} [Ring R]
+    [AddCommGroup E] [Module R E] [IsSemisimpleModule R E] (V W : Submodule R E) :
+    ∃ p : E →ₗ[R] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by
+  obtain ⟨q, hq⟩ := (V.prodSub W).exists_comp_comp_eq_self
+  refine ⟨-(W.subtype.comp ((LinearMap.snd R V W).comp q)), ?_, ?_⟩
+  · intro x
+    simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.snd_apply,
+      Submodule.subtype_apply, Submodule.neg_mem_iff]
+    exact (q x).2.property
+  intro x hx
+  rw [← V.range_prodSub W] at hx
+  obtain ⟨z, rfl⟩ := hx
+  have he := LinearMap.congr_fun hq z
+  simp only [LinearMap.comp_apply] at he
+  rw [V.prodSub_apply W (q _)] at he
+  simp only [LinearMap.neg_apply, LinearMap.comp_apply, LinearMap.snd_apply,
+    Submodule.subtype_apply, sub_neg_eq_add]
+  rw [← eq_add_of_sub_eq he]
+  exact (q _).1.property

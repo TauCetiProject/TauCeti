@@ -16,6 +16,11 @@ For every subgroup and every representation, tangent vectors are exactly
 the generators of exponential lines in the image of the subgroup
 (`Subgroup.mem_linearTangent_iff`). For a closed subgroup and a closed embedding, logarithms of
 elements near one are tangent (`Subgroup.eventually_log_mem_linearTangent`).
+For a closed embedding, a closed connected subgroup lies in any subgroup whose tangent
+space contains its own (`Topology.IsClosedEmbedding.le_of_linearTangent_le`).
+Nested subgroups with tangent spaces of equal dimension coincide if the larger subgroup
+is closed and connected (`Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le`).
+
 The map `TauCeti.linearExp` lifts the exponential to the group. For an injective representation, on
 tangent vectors the lift lies in the subgroup and maps back to the given exponential.
 -/
@@ -57,6 +62,29 @@ theorem mem_linearTangent_iff :
     z ∈ linearTangent ρ H ↔ ∀ t : ℝ, TauCeti.expUnit (t • z) ∈ H.map ρ :=
   Subgroup.mem_linearLieSubalgebra_iff.trans
     Subgroup.mem_linearLieAlgebra_iff
+
+variable [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
+
+include hρ
+
+/-- If a closed connected subgroup has its tangent space in that of a second subgroup,
+then the first subgroup is contained in the second. -/
+theorem _root_.Topology.IsClosedEmbedding.le_of_linearTangent_le
+    (hH : IsClosed (H : Set G)) [ConnectedSpace H]
+    (h : linearTangent ρ H ≤ linearTangent ρ K) : H ≤ K := by
+  have hc : IsConnected (H : Set G) := isConnected_iff_connectedSpace.mpr inferInstance
+  exact (Subgroup.map_le_map_iff_of_injective hρ.injective).mp
+    (Subgroup.le_of_linearLieSubalgebra_le (hρ.isClosedMap _ hH)
+      (hc.image ρ hρ.continuous.continuousOn).isPreconnected
+      (fun _ hz ↦ mem_linearTangent_iff_mem_linearLieSubalgebra.mp
+        (h (mem_linearTangent_iff_mem_linearLieSubalgebra.mpr hz))))
+
+/-- If the larger subgroup is closed and connected, equal dimensions imply equality. -/
+theorem _root_.Topology.IsClosedEmbedding.eq_of_le_of_finrank_linearTangent_le
+    (hK : IsClosed (K : Set G)) [ConnectedSpace K] (h : H ≤ K)
+    (hd : finrank ℝ (linearTangent ρ K) ≤ finrank ℝ (linearTangent ρ H)) : H = K := by
+  have he := Submodule.eq_of_le_of_finrank_le (linearTangent_mono ρ h) hd
+  exact le_antisymm h (hρ.le_of_linearTangent_le hK he.ge)
 
 end Subgroup
 
