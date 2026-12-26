@@ -422,8 +422,14 @@ theorem exists_representableBy_quotient {Q : (Over S)ᵒᵖ ⥤ Type w}
     ext1
     simp only [Over.comp_left, ha, Category.assoc]
     rw [hg t]
-  rw [← hinv (g t), ← Functor.map_comp_apply, ← Functor.map_comp_apply, hinv, ← op_comp, ← op_comp,
-    ← Functor.map_comp_apply, ← op_comp, Category.assoc, hfg]
+  calc Q.map f.op (Q.map y₁.op c)
+      = Q.map f.op (Q.map y₁.op
+          (Q.map (F.map (X := SingleObj.star G) (Y := SingleObj.star G) (g t)).hom.op c)) := by
+        rw [hinv]
+    _ = Q.map
+          (f ≫ y₁ ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) (g t)).hom).op c := by
+        simp only [op_comp, Functor.map_comp_apply]
+    _ = Q.map f.op (Q.map y₂.op c) := by rw [hfg, op_comp, Functor.map_comp_apply]
 
 variable (G) in
 /-- **Finite étale schemes over any scheme have quotients by finite groups.** -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Adapted
 public import Mathlib.Probability.Process.Stopping
 import Mathlib.Topology.Order.Basic
+public import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Data.Nat.Count
 
 /-!
@@ -28,6 +29,9 @@ original process stopped at the mapped time (`MeasureTheory.stoppedValue_comp_of
 In the other direction, the number of times of a finite grid which are strictly before a stopping
 time is a stopping time of the sampled filtration (`MeasureTheory.IsStoppingTime.count_comp`).
 Sampling at later times preserves stopping times (`MeasureTheory.IsStoppingTime.comp_of_le`).
+For time `ℝ≥0`, sampling at the last time `⌊c t⌋₊ / c` of the grid of step `1 / c` gives a
+filtration whose stopping times `τ` have their grid cell `⌊c τ⌋₊ = k` known at the start `k / c` of
+the cell (`MeasureTheory.IsStoppingTime.measurableSet_natFloor_mul_eq`).
 A filtration `F` indexed by `ℕ` read along `Int.toNat` is the filtration `F.compToNat` indexed
 by `ℤ` (`MeasureTheory.Filtration.compToNat`); reading it back along the inclusion `ℕ → ℤ` recovers
 `F` (`MeasureTheory.Filtration.compToNat_comp_natCast`) and its tail σ-algebra is `F 0`
@@ -219,6 +223,9 @@ theorem StronglyAdapted.comp {E : ι → Type*} [∀ i, TopologicalSpace (E i)]
 
 end MeasureTheory
 
+open Set
+open scoped NNReal
+
 namespace MeasureTheory
 
 variable {Ω ι κ : Type*} {m : MeasurableSpace Ω} [Preorder ι] [PartialOrder κ] [Countable κ]
@@ -270,5 +277,41 @@ theorem stoppedValue_comp_of_ne_top [Nonempty ι] [Nonempty κ] {β : Type*} {X 
     stoppedValue (fun k ↦ X (τ k)) σ ω = stoppedValue X (fun ω ↦ (σ ω).map τ) ω := by
   obtain ⟨k, hk⟩ := WithTop.ne_top_iff_exists.1 hω
   simp [stoppedValue, ← hk]
+
+/-- **The grid cell of a stopping time.** For `c > 0`, let `τ` be a stopping time of the filtration
+that at time `t` knows what `F` knows at the last time `⌊c t⌋₊ / c` of the grid of step `1 / c`.
+Then the event that `τ` lies in the cell `[k / c, (k + 1) / c)` belongs to `F (k / c)`. For `c = 0`
+this event is empty or the whole space. -/
+theorem IsStoppingTime.measurableSet_natFloor_mul_eq {F : Filtration ℝ≥0 m} {c : ℝ≥0} {τ : Ω → ℝ≥0}
+    (hτ : IsStoppingTime (F.comp (TauCeti.monotone_natFloor_mul_div c))
+      fun ω ↦ (τ ω : WithTop ℝ≥0)) (k : ℕ) :
+    MeasurableSet[F (k / c)] {ω | ⌊c * τ ω⌋₊ = k} := by
+  obtain rfl | hc := eq_zero_or_pos c
+  · simp
+  -- Before time `(j + 1) / c`, the sampled filtration only knows what `F` knows at time `j / c`.
+  have hlt (j : ℕ) (hj : j ≤ k) : MeasurableSet[F (k / c)] {ω | c * τ ω < j + 1} := by
+    obtain ⟨D, hDc, hD⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
+    have heq : {ω | c * τ ω < j + 1} = ⋃ s ∈ D ∩ {s | c * s < j + 1}, {ω | τ ω ≤ s} := by
+      ext ω
+      simp only [mem_ofPred_eq, mem_iUnion, mem_inter_iff, exists_prop]
+      constructor
+      · intro h
+        obtain ⟨s, hsD, hs⟩ := hD.exists_between ((lt_div_iff₀' hc).2 h)
+        exact ⟨s, ⟨hsD, (lt_div_iff₀' hc).1 hs.2⟩, hs.1.le⟩
+      · rintro ⟨s, ⟨-, hs⟩, hτs⟩
+        exact (mul_le_mul_right hτs c).trans_lt hs
+    rw [heq]
+    refine MeasurableSet.biUnion (hDc.mono inter_subset_left) fun s hs ↦ ?_
+    have hle : (⌊c * s⌋₊ : ℝ≥0) / c ≤ k / c := by
+      have hsj : ⌊c * s⌋₊ < j + 1 := (Nat.floor_lt' j.succ_ne_zero).2 (by exact_mod_cast hs.2)
+      gcongr
+      exact (Nat.lt_succ_iff.1 hsj).trans hj
+    simpa only [WithTop.coe_le_coe] using F.mono hle _ (hτ s)
+  cases k with
+  | zero => simpa [Nat.floor_eq_zero] using hlt 0 le_rfl
+  | succ k =>
+    convert! (hlt (k + 1) le_rfl).diff (hlt k k.le_succ) using 1
+    ext ω
+    simp [Nat.floor_eq_iff, and_comm]
 
 end MeasureTheory

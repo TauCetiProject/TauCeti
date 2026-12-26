@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Quotient
-public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem
+public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Rep
 import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.Descent
 
 /-!
@@ -34,9 +34,10 @@ finite group (`ModuliProblem.RelRepData.fppfQuotient`). The action of `G` need n
   the finite étale schemes representing a moduli problem.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.fppfQuotient`: the fppf quotient is
   represented by the quotients of the representing schemes.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.RelRepData.fppfQuotientπ`: the projection from
-  `𝒫_{E/S}` to its quotient. It is `FiniteEtaleScheme.quotientπ` (`fppfQuotientπ_comp_eqToHom`), so
-  it is invariant under `G` (`autRep_hom_comp_fppfQuotientπ`).
+
+The projection from `𝒫_{E/S}` to its quotient is the morphism `RelRepData.mapRep` induced by `ψ`. It
+is the quotient map `FiniteEtaleScheme.quotientπ`
+(`ModuliProblem.RelRepData.mapRep_fppfQuotient_comp_eqToHom`).
 
 ## References
 
@@ -83,13 +84,13 @@ variable (D : P.RelRepData)
 variable [∀ X, IsFinite (D.rep X).hom] [∀ X, Etale (D.rep X).hom] (ρ : G →* Aut P)
 
 /-- **The action of `G` on the representing scheme.** If `𝒫` is finite étale over `Ell/B`, an
-action of `G` on `𝒫` induces an action on the finite étale `S`-scheme `𝒫_{E/S}`, where `g` acts by
-`autRep`. -/
+action of `G` on `𝒫` induces an action on the finite étale `S`-scheme `𝒫_{E/S}`: the action
+`repAction`, in the category of finite étale `S`-schemes. -/
 -- exposed because the statement of `finiteEtaleAction_map_hom` identifies the object with `D.rep X`
 @[expose]
 noncomputable def finiteEtaleAction (X : EllObj B) : SingleObj G ⥤ FiniteEtaleScheme X.base :=
   SingleObj.functor (X := FiniteEtaleScheme.ofOver (D.rep X))
-    { toFun g := .of (ObjectProperty.homMk (D.autRep X (ρ g)).asIso.hom)
+    { toFun g := .of (ObjectProperty.homMk (D.repAction ρ X g).asIso.hom)
       map_one' := by
         ext1
         exact ObjectProperty.hom_ext _ (by simp)
@@ -103,12 +104,12 @@ theorem finiteEtaleAction_obj_obj (X : EllObj B) :
     ((D.finiteEtaleAction ρ X).obj (SingleObj.star G)).obj = D.rep X :=
   (rfl)
 
-/-- An element `g` acts on the representing scheme by `autRep`. -/
+/-- An element `g` acts on the representing scheme by the morphism induced by its action on `𝒫`. -/
 @[simp]
 theorem finiteEtaleAction_map_hom (X : EllObj B) (g : G) :
     ((D.finiteEtaleAction ρ X).map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom =
-      (D.autRep X (ρ g)).asIso.hom :=
-  (rfl)
+      D.mapRep D (ρ g).asIso.hom X :=
+  D.repAction_asIso_hom ρ X g
 
 variable {ρ} {ψ : P ⟶ Q} [Finite G]
 
@@ -122,13 +123,18 @@ private theorem exists_representableBy_quotient (h : IsFppfQuotient ρ ψ) (X : 
   -- `(P.fibre X).obj (op T)` is `P.obj` of the base change of `X` to `T` by definition, and in the
   -- same way for `Q` and for restriction maps; `hψ`, `hR` and `hρ` record the formulas for `P` and
   -- `Q` which are used below for the points `y` of the scheme representing `P`
-  have hψ {T : Over X.base} (y : T ⟶ D.rep X) := D.fibre_map_app_universal ψ X y
+  have hψ {T : Over X.base} (y : T ⟶ D.rep X) :
+      (Q.fibre X).map y.op (ψ.app _ (D.universal X)) = ψ.app _ (R.homEquiv y) := by
+    rw [← D.map_baseChangeFunctor_map_universal y]
+    exact (NatTrans.naturality_apply ψ (X.baseChangeFunctor.map y).op (D.universal X)).symm
   have hR {T T' : Over X.base} (f : T' ⟶ T) (y : T ⟶ D.rep X) :
       R.homEquiv (f ≫ y) = P.map (X.baseChangeFunctor.map f).op (R.homEquiv y) :=
     R.homEquiv_comp f y
   have hρ {T : Over X.base} (y : T ⟶ D.rep X) (g : G) :
       R.homEquiv (y ≫ (F.map (X := SingleObj.star G) (Y := SingleObj.star G) g).hom) =
-        (ρ g).asIso.hom.app _ (R.homEquiv y) := D.homEquiv_comp_autRep_hom X (ρ g) y
+        (ρ g).asIso.hom.app _ (R.homEquiv y) := by
+    rw [finiteEtaleAction_map_hom]
+    exact homEquiv_comp_mapRep _ X y
   refine FiniteEtaleScheme.exists_representableBy_quotient F (h.isSeparated X)
     (isSheafFor_fibre_singleton _ ?_) _ (fun g ↦ ?_) (fun T y₁ y₂ e ↦ ?_) fun T q ↦ ?_
   · have hb : (X.baseChangeFunctor.map (FiniteEtaleScheme.quotientπ F).hom).base =
@@ -159,8 +165,8 @@ private theorem exists_representableBy_quotient (h : IsFppfQuotient ρ ψ) (X : 
 
 /-- **The fppf quotient of a finite étale moduli problem by a finite group is relatively
 representable.** Over an object `(E/S)` of `Ell/B` it is represented by the quotient
-`𝒫_{E/S} / G` of the scheme representing `𝒫`. The quotient map corresponds to the image of the
-universal `𝒫`-structure (`fppfQuotient_homEquiv_comp_fppfQuotientπ`). -/
+`𝒫_{E/S} / G` of the scheme representing `𝒫`. The quotient map is the morphism of representing
+schemes induced by `ψ` (`mapRep_fppfQuotient_comp_eqToHom`). -/
 noncomputable def fppfQuotient (h : IsFppfQuotient ρ ψ) : Q.RelRepData where
   rep X := (FiniteEtaleScheme.quotient (D.finiteEtaleAction ρ X)).obj
   representableBy X := (D.exists_representableBy_quotient h X).choose
@@ -171,51 +177,34 @@ theorem fppfQuotient_rep (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
     (D.fppfQuotient h).rep X = (FiniteEtaleScheme.quotient (D.finiteEtaleAction ρ X)).obj :=
   (rfl)
 
-/-- The projection `𝒫_{E/S} ⟶ 𝒫_{E/S} / G`, as a morphism to the scheme representing the fppf
-quotient. -/
-noncomputable def fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
-    D.rep X ⟶ (D.fppfQuotient h).rep X :=
-  (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom
+private theorem mapRep_fppfQuotient (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    D.mapRep (D.fppfQuotient h) ψ X = (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom :=
+  ((D.fppfQuotient h).representableBy X).homEquiv.injective <|
+    (homEquiv_mapRep ψ X).trans (D.exists_representableBy_quotient h X).choose_spec.symm
 
-/-- The projection `𝒫_{E/S} ⟶ 𝒫_{E/S} / G` is the quotient map `FiniteEtaleScheme.quotientπ` of
-finite étale `S`-schemes, under the identification `fppfQuotient_rep` of the targets. -/
-theorem fppfQuotientπ_comp_eqToHom (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
-    D.fppfQuotientπ h X ≫ eqToHom (D.fppfQuotient_rep h X) =
+/-- **The morphism `𝒫_{E/S} ⟶ 𝒬_{E/S}` induced by `ψ` is the projection to the quotient**
+`𝒫_{E/S} / G`, that is, the quotient map `FiniteEtaleScheme.quotientπ` of finite étale `S`-schemes,
+under the identification `fppfQuotient_rep` of the targets. -/
+theorem mapRep_fppfQuotient_comp_eqToHom (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    D.mapRep (D.fppfQuotient h) ψ X ≫ eqToHom (D.fppfQuotient_rep h X) =
       (FiniteEtaleScheme.quotientπ (D.finiteEtaleAction ρ X)).hom :=
   -- `fppfQuotient_rep` holds by definition, so `eqToHom` is the identity
-  Category.comp_id _
+  (Category.comp_id _).trans (D.mapRep_fppfQuotient h X)
 
-/-- **The projection to the quotient is invariant** under the action of `G` on `𝒫_{E/S}`. -/
-@[reassoc (attr := simp)]
-theorem autRep_hom_comp_fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X : EllObj B) (g : G) :
-    (D.autRep X (ρ g)).asIso.hom ≫ D.fppfQuotientπ h X = D.fppfQuotientπ h X := by
-  rw [← cancel_mono (eqToHom (D.fppfQuotient_rep h X)), Category.assoc,
-    fppfQuotientπ_comp_eqToHom, ← finiteEtaleAction_map_hom]
-  exact congrArg (·.hom) (FiniteEtaleScheme.map_quotientπ (D.finiteEtaleAction ρ X) g)
+instance isFinite_mapRep_fppfQuotient_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    IsFinite (D.mapRep (D.fppfQuotient h) ψ X).left := by
+  rw [mapRep_fppfQuotient]
+  exact FiniteEtaleScheme.isFinite_hom_left _
 
-/-- **The projection to the quotient induces `ψ` on points**: if a point `y` of `𝒫_{E/S}`
-corresponds to a `𝒫`-structure `α`, its image in `𝒫_{E/S} / G` corresponds to `ψ α`. -/
-@[simp]
-theorem fppfQuotient_homEquiv_comp_fppfQuotientπ (h : IsFppfQuotient ρ ψ) (X : EllObj B)
-    {T : Over X.base} (y : T ⟶ D.rep X) :
-    ((D.fppfQuotient h).representableBy X).homEquiv (y ≫ D.fppfQuotientπ h X) =
-      ψ.app _ ((D.representableBy X).homEquiv y) := by
-  have hc : ((D.fppfQuotient h).representableBy X).homEquiv (D.fppfQuotientπ h X) =
-      ψ.app _ (D.universal X) := (D.exists_representableBy_quotient h X).choose_spec
-  rw [Functor.RepresentableBy.homEquiv_comp, hc]
-  exact D.fibre_map_app_universal ψ X y
+instance etale_mapRep_fppfQuotient_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    Etale (D.mapRep (D.fppfQuotient h) ψ X).left := by
+  rw [mapRep_fppfQuotient]
+  exact FiniteEtaleScheme.etale_hom_left _
 
-instance isFinite_fppfQuotientπ_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
-    IsFinite (D.fppfQuotientπ h X).left :=
-  FiniteEtaleScheme.isFinite_hom_left _
-
-instance etale_fppfQuotientπ_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
-    Etale (D.fppfQuotientπ h X).left :=
-  FiniteEtaleScheme.etale_hom_left _
-
-instance surjective_fppfQuotientπ_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
-    Surjective (D.fppfQuotientπ h X).left :=
-  FiniteEtaleScheme.surjective_quotientπ_hom_left _
+instance surjective_mapRep_fppfQuotient_left (h : IsFppfQuotient ρ ψ) (X : EllObj B) :
+    Surjective (D.mapRep (D.fppfQuotient h) ψ X).left := by
+  rw [mapRep_fppfQuotient]
+  exact FiniteEtaleScheme.surjective_quotientπ_hom_left _
 
 /-- The fppf quotient of a finite étale moduli problem by a finite group is finite over `Ell/B`. -/
 theorem hasProperty_isFinite_fppfQuotient (h : IsFppfQuotient ρ ψ) :
@@ -242,7 +231,7 @@ theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : 
     ∃ (Y : EllObj B) (f : Y ⟶ X), IsFinite f.base ∧ Etale f.base ∧ Surjective f.base ∧
       ∃ p : P.obj (op Y), ψ.app _ p = Q.map f.op q := by
   let R := (D.fppfQuotient h).representableBy X
-  let π := D.fppfQuotientπ h X
+  let π := D.mapRep (D.fppfQuotient h) ψ X
   -- `z` is the section of `𝒫_{E/S} / G` classifying `q`, and `T` is its preimage in `𝒫_{E/S}`
   let z : Over.mk (𝟙 X.base) ⟶ (D.fppfQuotient h).rep X :=
     R.homEquiv.symm (Q.map (X.baseChangeFunctorHom (Over.mk (𝟙 X.base))).op q)
@@ -260,7 +249,7 @@ theorem IsFppfQuotient.exists_isFinite_etale_surjective_app_eq [Finite G] {ρ : 
   · exact hb ▸ (inferInstance : IsFinite (pullback.fst z.left π.left))
   · exact hb ▸ (inferInstance : Etale (pullback.fst z.left π.left))
   · exact hb ▸ (inferInstance : Surjective (pullback.fst z.left π.left))
-  · refine (D.fppfQuotient_homEquiv_comp_fppfQuotientπ h X b).symm.trans ?_
+  · refine (RelRepData.homEquiv_comp_mapRep (D' := D.fppfQuotient h) ψ X b).symm.trans ?_
     rw [hab, R.homEquiv_comp, fibre_map, ← X.baseChangeFunctor_map_baseChangeFunctorHom a, op_comp,
       Functor.map_comp_apply]
     -- `X.baseChangeFunctor.op.map a.op` is `(X.baseChangeFunctor.map a).op` by definition of `op`

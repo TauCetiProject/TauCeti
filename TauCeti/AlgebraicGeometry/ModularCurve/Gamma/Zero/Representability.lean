@@ -42,16 +42,19 @@ in the classical definition of a cyclic subgroup.
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroRelRepData`: relative-representability data of
   `[Γ₀(N)]`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneToGammaZeroRep`: the finite étale quotient map
-  from the scheme of points of exact order `N` to the scheme of cyclic subgroups of order `N`.
+
+The map from the scheme of points of exact order `N` to the scheme of cyclic subgroups of order `N`
+is the morphism `ModuliProblem.RelRepData.mapRep` induced by `[Γ₁(N)] ⟶ [Γ₀(N)]`. It is finite,
+étale and surjective.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.isFppfQuotient_gammaOneToGammaZero`: `[Γ₀(N)]` is the
   quotient of `[Γ₁(N)]` by the diamond operators.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.gammaZeroRelRepData_rep` and
-  `TauCeti.AlgebraicGeometry.ModuliProblem.gammaOneToGammaZeroRep_comp_eqToHom`: the representing
-  scheme and the map to it are the quotient by the diamond operators in finite étale schemes.
+  `TauCeti.AlgebraicGeometry.ModuliProblem.mapRep_gammaOneToGammaZero_comp_eqToHom`: the
+  representing scheme and the map to it are the quotient by the diamond operators in finite étale
+  schemes.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_isFinite_gammaZeroRelRepData`,
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_etale_gammaZeroRelRepData` and
   `TauCeti.AlgebraicGeometry.ModuliProblem.hasProperty_surjective_gammaZero`: `[Γ₀(N)]`
@@ -140,61 +143,36 @@ theorem gammaZeroRelRepData_rep (X : EllObj B) :
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
   (gammaOneRelRepData B N).fppfQuotient_rep (isFppfQuotient_gammaOneToGammaZero B N hN) X
 
-/-- **The scheme of points of exact order `N` maps to the scheme of cyclic subgroups**: over an
-object `X = (E/S)` of `Ell/B`, the quotient map by the diamond operators from the scheme
-representing `[Γ₁(N)]` to the scheme representing `[Γ₀(N)]`. It sends a point to the subgroup it
-generates (`gammaZeroRelRepData_homEquiv_comp_gammaOneToGammaZeroRep`), and is finite, étale and
-surjective. -/
-noncomputable def gammaOneToGammaZeroRep (X : EllObj B) :
-    (gammaOneRelRepData B N).rep X ⟶ (gammaZeroRelRepData B N hN).rep X :=
-  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).fppfQuotientπ (isFppfQuotient_gammaOneToGammaZero B N hN) X
-
-/-- `gammaOneToGammaZeroRep` is the quotient map `FiniteEtaleScheme.quotientπ` by the diamond
-operators, under the identification `gammaZeroRelRepData_rep` of the targets. -/
-theorem gammaOneToGammaZeroRep_comp_eqToHom (X : EllObj B) :
+/-- **The scheme of points of exact order `N` maps to the scheme of cyclic subgroups by the quotient
+map**: the morphism of representing schemes induced by `(E, P) ↦ (E, ⟨P⟩)` is the quotient map
+`FiniteEtaleScheme.quotientπ` by the diamond operators, under the identification
+`gammaZeroRelRepData_rep` of the targets. -/
+theorem mapRep_gammaOneToGammaZero_comp_eqToHom (X : EllObj B) :
     haveI := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-    gammaOneToGammaZeroRep hN X ≫ eqToHom (gammaZeroRelRepData_rep hN X) =
+    (gammaOneRelRepData B N).mapRep (gammaZeroRelRepData B N hN) (gammaOneToGammaZero B N) X ≫
+        eqToHom (gammaZeroRelRepData_rep hN X) =
       (FiniteEtaleScheme.quotientπ
         ((gammaOneRelRepData B N).finiteEtaleAction (gammaOneDiamond B N) X)).hom :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).fppfQuotientπ_comp_eqToHom _ X
+  (gammaOneRelRepData B N).mapRep_fppfQuotient_comp_eqToHom _ X
 
-/-- **The diamond operators act trivially through the quotient map** from the scheme of points of
-exact order `N` to the scheme of cyclic subgroups of order `N`. -/
-@[reassoc (attr := simp)]
-theorem autRep_hom_comp_gammaOneToGammaZeroRep (X : EllObj B) (a : (ZMod N)ˣ) :
-    ((gammaOneRelRepData B N).autRep X (gammaOneDiamond B N a)).asIso.hom ≫
-        gammaOneToGammaZeroRep hN X = gammaOneToGammaZeroRep hN X :=
+instance isFinite_mapRep_gammaOneToGammaZero_left (X : EllObj B) :
+    IsFinite ((gammaOneRelRepData B N).mapRep (gammaZeroRelRepData B N hN)
+      (gammaOneToGammaZero B N) X).left :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).autRep_hom_comp_fppfQuotientπ _ X a
+  (gammaOneRelRepData B N).isFinite_mapRep_fppfQuotient_left _ X
 
-/-- If `y` is the point of the exact-order scheme given by a point `P` of exact order `N` on a base
-change of `E`, then its image under `gammaOneToGammaZeroRep` is the point given by the cyclic
-subgroup `⟨P⟩`. -/
-@[simp]
-theorem gammaZeroRelRepData_homEquiv_comp_gammaOneToGammaZeroRep (X : EllObj B) {T : Over X.base}
-    (y : T ⟶ (gammaOneRelRepData B N).rep X) :
-    ((gammaZeroRelRepData B N hN).representableBy X).homEquiv
-        (y ≫ gammaOneToGammaZeroRep hN X) =
-      (gammaOneToGammaZero B N).app _ (((gammaOneRelRepData B N).representableBy X).homEquiv y) :=
+instance etale_mapRep_gammaOneToGammaZero_left (X : EllObj B) :
+    Etale ((gammaOneRelRepData B N).mapRep (gammaZeroRelRepData B N hN)
+      (gammaOneToGammaZero B N) X).left :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).fppfQuotient_homEquiv_comp_fppfQuotientπ _ X y
+  (gammaOneRelRepData B N).etale_mapRep_fppfQuotient_left _ X
 
-instance isFinite_gammaOneToGammaZeroRep_left (X : EllObj B) :
-    IsFinite (gammaOneToGammaZeroRep hN X).left :=
+instance surjective_mapRep_gammaOneToGammaZero_left (X : EllObj B) :
+    Surjective ((gammaOneRelRepData B N).mapRep (gammaZeroRelRepData B N hN)
+      (gammaOneToGammaZero B N) X).left :=
   have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).isFinite_fppfQuotientπ_left _ X
-
-instance etale_gammaOneToGammaZeroRep_left (X : EllObj B) :
-    Etale (gammaOneToGammaZeroRep hN X).left :=
-  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).etale_fppfQuotientπ_left _ X
-
-instance surjective_gammaOneToGammaZeroRep_left (X : EllObj B) :
-    Surjective (gammaOneToGammaZeroRep hN X).left :=
-  have := (RelRepData.hasProperty_iff _).1 (hasProperty_etale_gammaOneRelRepData B N hN)
-  (gammaOneRelRepData B N).surjective_fppfQuotientπ_left _ X
+  (gammaOneRelRepData B N).surjective_mapRep_fppfQuotient_left _ X
 
 variable (B N) in
 /-- **The moduli problem `[Γ₀(N)]` is finite over `Ell/B` where `N` is invertible.** -/

@@ -255,17 +255,21 @@ theorem mk_tensor (X Y : FreeMonoidalCategory S.Obj) :
     (⟨MonoidalCategoryStruct.tensorObj (C := FreeMonoidalCategory (no_index S.Obj)) X Y⟩ :
       S.FreeBraided) = ⟨X⟩ ⊗ ⟨Y⟩ := rfl
 
+/-- The word underlying the interpretation of a tensor word by objects `h` of the free braided
+monoidal category on a signature is its interpretation by the words underlying those objects. -/
+theorem as_projectObj {A : Type*} (h : A → S.FreeBraided) (X : FreeMonoidalCategory A) :
+    (projectObj h X).as = projectObj (fun a ↦ (h a).as) X := by
+  induction X with
+  | of a => rfl
+  | unit => rfl
+  | tensor X Y hX hY => exact congrArg₂ FreeMonoidalCategory.tensor hX hY
+
 /-- Interpreting a word in the objects of `S` by the generating objects of the free braided
 category recovers the word. -/
 @[simp]
 theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
-    projectObj (D := S.FreeBraided) of X = ⟨X⟩ := by
-  -- Both sides unfold on the constructors of the word: `projectObj` sends `tensor` to `⊗`, and
-  -- the tensor product of `S.FreeBraided` is `tensor` on the underlying words.
-  induction X with
-  | of a => rfl
-  | unit => rfl
-  | tensor X Y hX hY => exact congrArg₂ (· ⊗ ·) hX hY
+    projectObj (D := S.FreeBraided) of X = ⟨X⟩ :=
+  congrArg FreeBraided.mk ((as_projectObj of X).trans (FreeMonoidalCategory.projectObj_of X))
 
 /-- The braiding on `S.FreeBraided`, given by the equivalence classes of `Hom.β_hom` and
 `Hom.β_inv`. -/

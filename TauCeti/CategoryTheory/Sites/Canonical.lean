@@ -123,17 +123,21 @@ theorem exists_representableBy_of_isSheafFor_singleton {Q : Cᵒᵖ ⥤ Type w}
       refine J.hom_ext_of_mem (J.intersection_covering (J.pullback_stable f₁ hπ)
         (J.pullback_stable f₂ hπ)) ?_
       rintro U g ⟨⟨_, y₁, _, ⟨⟩, h₁⟩, ⟨_, y₂, _, ⟨⟩, h₂⟩⟩
-      rw [← h₁, ← h₂, ← hc, ← hzπ, ← hzπ, h₁, h₂, op_comp, op_comp, Functor.map_comp_apply,
-        Functor.map_comp_apply, h]
+      have hy : Q.map y₁.op c = Q.map y₂.op c := by
+        rw [← hzπ y₁, ← hzπ y₂, h₁, h₂]
+        simp only [op_comp, Functor.map_comp_apply, h]
+      exact h₁.symm.trans (((hc y₁ y₂).1 hy).trans h₂)
     · -- the local lifts of `q` to `Y` become compatible in `Z`
       obtain ⟨R, hR, hRq⟩ := hloc q
       choose y hy using hRq
       obtain ⟨f, hf, -⟩ := Subcanonical.isSheaf_of_isRepresentable (J := J)
         (CategoryTheory.yoneda.obj Z) R hR (fun U g hg ↦ y g hg ≫ π)
         fun U₁ U₂ V g₁ g₂ f₁ f₂ h₁ h₂ e ↦ by
-          have : (g₁ ≫ y f₁ h₁) ≫ π = (g₂ ≫ y f₂ h₂) ≫ π := by
-            rw [← hc, op_comp, op_comp, Functor.map_comp_apply, Functor.map_comp_apply, hy, hy,
-              ← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp, ← op_comp, e]
+          have hq {W : C} (g : V ⟶ W) (f : W ⟶ T) (hf : R f) :
+              Q.map (g ≫ y f hf).op c = Q.map (g ≫ f).op q := by
+            simp only [op_comp, Functor.map_comp_apply, hy]
+          have : (g₁ ≫ y f₁ h₁) ≫ π = (g₂ ≫ y f₂ h₂) ≫ π :=
+            (hc _ _).1 ((hq g₁ f₁ h₁).trans (e ▸ (hq g₂ f₂ h₂).symm))
           simpa using this
       refine ⟨f, (hQ R hR).ext fun U g hg ↦ ?_⟩
       have hg' : g ≫ f = y g hg ≫ π := hf g hg
