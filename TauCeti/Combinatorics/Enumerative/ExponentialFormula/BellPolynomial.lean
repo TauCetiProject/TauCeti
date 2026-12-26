@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Enumerative.ExponentialFormula
 import Mathlib.Data.Nat.Choose.Sum
-import TauCeti.Order.Partition.Finpartition
+import TauCeti.Order.Partition.Equiv
 import TauCeti.Order.Partition.Insert
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 

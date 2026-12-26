@@ -84,7 +84,7 @@ theorem map_lieSubalgebra_weightParabolicDefiningHopfIdeal (w : Fin N → ℤ) :
     refine ⟨(tangentLieEquivMatrix (R := R) (B := B) N).symm X, ?_,
       (tangentLieEquivMatrix (R := R) (B := B) N).apply_symm_apply X⟩
     rw [mem_lieSubalgebra_weightParabolicDefiningHopfIdeal_iff,
-      ← tangentLieEquivMatrix_apply, LieEquiv.apply_symm_apply]
+      tangentMatrix_tangentLieEquivMatrix_symm]
     exact hX
 
 /-- The Lie algebra of the represented weight parabolic is the block-triangular matrix

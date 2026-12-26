@@ -14,6 +14,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.Order
 import Mathlib.FieldTheory.SeparableDegree
 import TauCeti.FieldTheory.Minpoly
 import TauCeti.FieldTheory.Minpoly.DegreeBound
+import TauCeti.FieldTheory.Separable.SimpleRoot
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Valuation
 
@@ -96,16 +97,8 @@ the separable binomial `X ^ n - C a` (for `a = 0`, `y = 0` is a root of `X`). No
 needed. -/
 theorem isSeparable_of_pow_eq_of_adjoin_eq_top {y : E} {n : ℕ} (hn : (n : F) ≠ 0)
     (hy : y ^ n = algebraMap F E a) (hgen : F⟮y⟯ = ⊤) : Algebra.IsSeparable F E := by
-  have hsep : (minpoly F y).Separable := by
-    by_cases ha : a = 0
-    · have hn0 : n ≠ 0 := fun h ↦ hn (by rw [h, Nat.cast_zero])
-      have hy0 : y = 0 := pow_eq_zero_iff hn0 |>.mp (by rw [hy, ha, map_zero])
-      rw [hy0, minpoly.zero]
-      exact separable_X
-    · have hroot : aeval y (X ^ n - C a) = 0 := by
-        rw [map_sub, aeval_X_pow, aeval_C, hy, sub_self]
-      exact (separable_X_pow_sub_C a hn ha).of_dvd (minpoly.dvd F y hroot)
-  have := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable F E).mpr hsep
+  have := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable F E).mpr
+    (isSeparable_of_pow_eq_algebraMap hn hy)
   rw [hgen] at this
   exact AlgEquiv.Algebra.isSeparable IntermediateField.topEquiv
 

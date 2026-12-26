@@ -114,12 +114,8 @@ into itself, for every real order `s`. As in
 theorem MemSobolev.fourierMultiplierCLM_of_fourierMultiplierBound (hp : p ≠ ∞)
     (h : FourierMultiplierBound p (fun ξ ↦ m ξ • ContinuousLinearMap.id ℂ X) C) {s : ℝ}
     {f : 𝓢'(V, X)} (hf : MemSobolev s p f) : MemSobolev s p (fourierMultiplierCLM X m f) := by
-  by_cases hm : m.HasTemperateGrowth
-  swap
-  · rw [fourierMultiplierCLM_eq_zero_of_not_hasTemperateGrowth hm, zero_apply]
-    exact mem_sobolevSubmodule.1 (sobolevSubmodule V X s p).zero_mem
   obtain ⟨f', hf'⟩ := hf
   obtain ⟨g, hg, -⟩ := h.exists_fourierMultiplierCLM_eq_and_norm_le hp f'
-  exact ⟨g, by rw [besselPotential_fourierMultiplierCLM hm, hf', hg]⟩
+  exact ⟨g, by rw [besselPotential_fourierMultiplierCLM, hf', hg]⟩
 
 end TemperedDistribution
