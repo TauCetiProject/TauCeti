@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.FunctionField.Differential.Automorphism
-public import TauCeti.FieldTheory.FunctionField.Hermitian.Genus
+public import TauCeti.FieldTheory.FunctionField.Hermitian.RiemannRoch
+import TauCeti.Algebra.Ring.Powers
 import TauCeti.FieldTheory.FunctionField.Different.Derivative
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.FunctionField.Place.Zeros
@@ -28,7 +29,8 @@ The proof is an orbit–stabilizer count at `P_∞`.
 
 * *Riemann–Roch spaces at infinity.* The functions `1, x, y` have pole orders `0, 3, 4` at `P_∞`
   and no other poles, so `L(4 P_∞)` is spanned by them. The divisor `4 P_∞` has degree
-  `4 = 2g - 2` and dimension `3 = g`, so it is canonical.
+  `4 = 2g - 2` and dimension `3 = g`, so it is canonical. These facts are proved in
+  `TauCeti.FieldTheory.FunctionField.Hermitian.RiemannRoch`.
 * *The stabilizer.* An automorphism `σ` fixing `P_∞` maps `L(3 P_∞) = K + K x` and
   `L(4 P_∞) = K + K x + K y` to themselves. Writing `σ x = λ x + μ` and `σ y = ν y + ρ x + τ` and
   comparing coefficients in `(σ y) ^ 3 + σ y = (σ x) ^ 4` gives `λ ^ 8 = 1`, `μ ^ 9 = μ`,
@@ -48,11 +50,6 @@ elements found above. This file proves finiteness, not this order.
 
 ## Main results
 
-* `TauCeti.IsHermitianCoordinates.divisorClass_four_zsmul_ofPoint_eq_canonicalClass`: `4 P_∞` is
-  a canonical divisor.
-* `TauCeti.IsHermitianCoordinates.riemannRochSpace_four_zsmul_ofPoint_eq_span` and
-  `TauCeti.IsHermitianCoordinates.mem_riemannRochSpace_three_zsmul_ofPoint_iff`:
-  `L(4 P_∞) = K + K x + K y` and `L(3 P_∞) = K + K x`.
 * `TauCeti.IsHermitianCoordinates.exists_apply_eq_of_smul_eq`: the automorphisms fixing `P_∞`
   are affine substitutions `x ↦ λ x + μ`, `y ↦ λ ^ 4 y + λ μ ^ 3 x + τ`, with `λ ^ 8 = 1`,
   `μ ^ 9 = μ` and `τ ^ 3 + τ = μ ^ 4`; hence
@@ -96,10 +93,8 @@ omit h in
 private theorem finite_setOf_hermitian_constants :
     {u : K × K | u.1 ^ 9 = u.1 ∧ u.2 ^ 3 + u.2 = u.1 ^ 4}.Finite := by
   classical
-  have h9 : {a : K | a ^ 9 = a}.Finite :=
-    ((nthRoots 8 (1 : K)).toFinset.finite_toSet.insert 0).subset fun a (ha : a ^ 9 = a) ↦ by
-      have : a * (a ^ 8 - 1) = 0 := by linear_combination ha
-      simpa [mem_nthRoots, sub_eq_zero] using mul_eq_zero.mp this
+  have h9 : {a : K | a ^ 9 = a}.Finite := by
+    simpa only [pow_one] using finite_setOf_pow_eq_pow (K := K) (m := 9) (n := 1) (by decide)
   refine (h9.biUnion fun a _ ↦ (Set.finite_singleton a).prod (finite_setOfPred_isRoot
     (Monic.ne_zero (by monicity! : (X ^ 3 + X - C (a ^ 4) : K[X]).Monic)))).subset ?_
   rintro ⟨a, α⟩ ⟨ha, hα⟩
@@ -175,14 +170,13 @@ theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord
   set p : K[X] := X ^ 4 + C (β ^ 3) * X ^ 3 + C β * X + C (α ^ 3 + α) with hp_def
   have hpm : p.Monic := by rw [hp_def]; monicity!
   have hpd : p.natDegree = 4 := by rw [hp_def]; compute_degree!
-  have h3 : (3 : F) = 0 := by rw [← map_ofNat (algebraMap K F) 3, hchar, map_zero]
+  have : CharP F 3 := (CharP.charP_iff_prime_eq_zero Nat.prime_three).mpr
+    (by rw [Nat.cast_ofNat, ← map_ofNat (algebraMap K F) 3, hchar, map_zero])
+  have hf3 : f ^ 3 = y ^ 3 + (algebraMap K F β * x) ^ 3 + algebraMap K F α ^ 3 := by
+    rw [hf_def, add_pow_char, add_pow_char]
   have hp : aeval x p = f * (f ^ 2 + 1) := by
-    simp only [hp_def, hf_def, map_add, map_mul, map_pow, aeval_X, aeval_C]
-    linear_combination (-1 : F) * h.equation - (y ^ 2 * (algebraMap K F β * x) +
-      y ^ 2 * algebraMap K F α + (algebraMap K F β * x) ^ 2 * y +
-      (algebraMap K F β * x) ^ 2 * algebraMap K F α + (algebraMap K F α) ^ 2 * y +
-      (algebraMap K F α) ^ 2 * (algebraMap K F β * x) +
-      2 * y * (algebraMap K F β * x) * algebraMap K F α) * h3
+    simp only [hp_def, map_add, map_mul, map_pow, aeval_X, aeval_C]
+    linear_combination -hf3 - hf_def - h.equation
   have hp0 : aeval x p ≠ 0 := fun h0 ↦ h.transcendental_x ⟨p, hpm.ne_zero, h0⟩
   have hf0 : f ≠ 0 := fun hf0 ↦ hp0 (by rw [hp, hf0, zero_mul])
   have hg0 : f ^ 2 + 1 ≠ 0 := fun hg0 ↦ hp0 (by rw [hp, hg0, mul_zero])
@@ -220,147 +214,28 @@ theorem exists_eq_neg_pow_three_of_four_le_ord {Q : Place K F} (hQ : 0 ≤ Q.ord
 
 end Unramified
 
-/-! ### Riemann–Roch spaces at the pole of `x` -/
+/-! ### The stabilizer of the pole of `x` -/
 
 section Infinity
 
 variable {P : Place K F} (hP : P.ord x < 0)
 include hP
 
-private theorem ord_x : P.ord x = -3 := by
-  simpa using h.ord_x_eq_of_ord_x_neg (by norm_num) hP
-
-private theorem ord_y : P.ord y = -4 := by
-  have := h.ord_y_eq_of_ord_x_neg (by norm_num) hP
-  push_cast at this
-  linarith
-
-private theorem ord_x_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord x :=
-  not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg (by norm_num)).unique hlt hP)
-
-private theorem ord_y_nonneg {Q : Place K F} (hQ : Q ≠ P) : 0 ≤ Q.ord y :=
-  h.ord_y_nonneg_of_ord_x_nonneg (by norm_num) (h.ord_x_nonneg hP hQ)
-
-omit h hP in
-private theorem one_mem {n : ℤ} (hn : 0 ≤ n) :
-    (1 : F) ∈ riemannRochSpace (n • WeilDivisor.ofPoint P) :=
-  (mem_riemannRochSpace_zsmul_ofPoint_iff one_ne_zero).mpr ⟨by simpa using hn, fun _ _ ↦ by simp⟩
-
-private theorem x_mem : x ∈ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) :=
-  (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_x.ne_zero).mpr
-    ⟨by rw [h.ord_x hP], fun _ hQ ↦ h.ord_x_nonneg hP hQ⟩
-
-private theorem y_mem : y ∈ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) :=
-  (mem_riemannRochSpace_zsmul_ofPoint_iff h.transcendental_y.ne_zero).mpr
-    ⟨by rw [h.ord_y hP], fun _ hQ ↦ h.ord_y_nonneg hP hQ⟩
-
-private theorem y_notMem : y ∉ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) := by
-  rw [mem_riemannRochSpace_iff_neg_le_ord h.transcendental_y.ne_zero]
-  intro hy
-  have := hy P
-  simp [h.ord_y hP] at this
-
-/-- The functions `1, x, y` are linearly independent over `K`: their orders at `P_∞` are
-`0, -3, -4`. -/
-private theorem linearIndependent_one_x_y : LinearIndependent K ![(1 : F), x, y] := by
-  refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
-  · fin_cases i
-    · exact one_ne_zero
-    · exact h.transcendental_x.ne_zero
-    · exact h.transcendental_y.ne_zero
-  · fin_cases i <;> fin_cases j <;> simp_all [h.ord_x hP, h.ord_y hP]
-
-private theorem span_le :
-    Submodule.span K {1, x, y} ≤ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) := by
-  have h34 : riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) ≤
-      riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) :=
-    riemannRochSpace_mono (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P) (by norm_num))
-  rw [Submodule.span_le, Set.insert_subset_iff, Set.insert_subset_iff, Set.singleton_subset_iff]
-  exact ⟨one_mem (by norm_num), h34 (h.x_mem hP), h.y_mem hP⟩
-
-private theorem finrank_span : Module.finrank K (Submodule.span K {(1 : F), x, y}) = 3 := by
-  have := finrank_span_eq_card (h.linearIndependent_one_x_y hP)
-  rw [show Set.range ![(1 : F), x, y] = {1, x, y} by
-    ext; simp only [Matrix.range_cons, Matrix.range_empty, Set.union_empty, Set.mem_union,
-      Set.mem_singleton_iff, Set.mem_insert_iff]] at this
-  simpa using this
-
-variable (hchar : (3 : K) = 0)
-include hchar
-
-/-- **`4 P_∞` is a canonical divisor**: it has degree `4 = 2g - 2`, and its Riemann–Roch space
-contains the three independent functions `1, x, y`, while `g = 3`. -/
-theorem divisorClass_four_zsmul_ofPoint_eq_canonicalClass :
-    (Place.orderSystem h.isFunctionField).divisorClass ((4 : ℤ) • WeilDivisor.ofPoint P) =
-      canonicalClass h.isFunctionField (h.isIntegrallyClosedIn (by norm_num)) := by
-  have := finiteDimensional_riemannRochSpace h.isFunctionField
-    ((4 : ℤ) • WeilDivisor.ofPoint P)
-  rw [divisorClass_eq_canonicalClass_iff, Divisor.degree_zsmul, Divisor.degree_ofPoint,
-    h.degree_eq_one_of_ord_x_neg (by norm_num) hP, h.genus_eq_three hchar, Divisor.dim_def]
-  refine ⟨by norm_num, ?_⟩
-  rw [← h.finrank_span hP]
-  exact Submodule.finrank_mono (h.span_le hP)
-
-/-- **`L(4 P_∞)` is spanned by `1`, `x` and `y`.** -/
-theorem riemannRochSpace_four_zsmul_ofPoint_eq_span :
-    riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) = Submodule.span K {1, x, y} := by
-  have := finiteDimensional_riemannRochSpace h.isFunctionField
-    ((4 : ℤ) • WeilDivisor.ofPoint P)
-  have hdim := (isRiemannRochDivisor_of_divisorClass_eq_canonicalClass _ _
-    (h.divisorClass_four_zsmul_ofPoint_eq_canonicalClass hP hchar)).dim_eq h.isFunctionField
-    (h.isIntegrallyClosedIn (by norm_num))
-  rw [h.genus_eq_three hchar, Divisor.dim_def] at hdim
-  exact (Submodule.eq_of_le_of_finrank_eq (h.span_le hP) (by rw [h.finrank_span hP, hdim])).symm
-
-/-- **Membership in `L(4 P_∞)`**: the functions with poles bounded by `4 P_∞` are the
-`a + b x + c y` with `a, b, c ∈ K`. -/
-theorem mem_riemannRochSpace_four_zsmul_ofPoint_iff {f : F} :
-    f ∈ riemannRochSpace ((4 : ℤ) • WeilDivisor.ofPoint P) ↔
-      ∃ a b c : K, algebraMap K F a + algebraMap K F b * x + algebraMap K F c * y = f := by
-  rw [h.riemannRochSpace_four_zsmul_ofPoint_eq_span hP hchar, Submodule.mem_span_insert]
-  simp only [Submodule.mem_span_pair, Algebra.smul_def, mul_one]
-  constructor
-  · rintro ⟨a, z, ⟨b, c, rfl⟩, rfl⟩
-    exact ⟨a, b, c, by ring⟩
-  · rintro ⟨a, b, c, rfl⟩
-    exact ⟨a, _, ⟨b, c, rfl⟩, by ring⟩
-
-/-- **Membership in `L(3 P_∞)`**: the functions with poles bounded by `3 P_∞` are the `a + b x`
-with `a, b ∈ K`. -/
-theorem mem_riemannRochSpace_three_zsmul_ofPoint_iff {f : F} :
-    f ∈ riemannRochSpace ((3 : ℤ) • WeilDivisor.ofPoint P) ↔
-      ∃ a b : K, algebraMap K F a + algebraMap K F b * x = f := by
-  refine ⟨fun hf ↦ ?_, ?_⟩
-  · have hf4 := riemannRochSpace_mono
-      (zsmul_le_zsmul_left (WeilDivisor.ofPoint_nonneg P) (by norm_num : (3 : ℤ) ≤ 4)) hf
-    obtain ⟨a, b, c, rfl⟩ := (h.mem_riemannRochSpace_four_zsmul_ofPoint_iff hP hchar).mp hf4
-    obtain rfl | hc := eq_or_ne c 0
-    · exact ⟨a, b, by simp⟩
-    refine absurd ?_ (h.y_notMem hP)
-    have hy : y = c⁻¹ • ((algebraMap K F a + algebraMap K F b * x + algebraMap K F c * y) -
-        (a • 1 + b • x)) := by
-      have : algebraMap K F c ≠ 0 := (_root_.map_ne_zero _).mpr hc
-      simp only [Algebra.smul_def, map_inv₀, mul_one]
-      field_simp
-      ring
-    rw [hy]
-    exact Submodule.smul_mem _ _ (Submodule.sub_mem _ hf (Submodule.add_mem _
-      (Submodule.smul_mem _ _ (one_mem (by norm_num))) (Submodule.smul_mem _ _ (h.x_mem hP))))
-  · rintro ⟨a, b, rfl⟩
-    rw [Algebra.algebraMap_eq_smul_one, ← Algebra.smul_def]
-    exact Submodule.add_mem _ (Submodule.smul_mem _ _ (one_mem (by norm_num)))
-      (Submodule.smul_mem _ _ (h.x_mem hP))
-
-/-! ### The stabilizer of the pole of `x` -/
-
-omit hchar in
 /-- The functions `x ^ 4, y, x ^ 3, x, 1` are linearly independent over `K`: their orders at
 `P_∞` are `-12, -4, -9, -3, 0`. -/
 private theorem linearIndependent_five :
     LinearIndependent K ![x ^ 4, y, x ^ 3, x, (1 : F)] := by
+  have hx : P.ord x = -3 := by simpa using h.ord_x_eq_of_ord_x_neg (by norm_num) hP
+  have hy : P.ord y = -4 := by
+    have := h.ord_y_eq_of_ord_x_neg (by norm_num) hP
+    push_cast at this
+    linarith
   refine P.linearIndependent_of_injective_ord (fun i ↦ ?_) fun i j hij ↦ ?_
   · fin_cases i <;> simp [h.transcendental_x.ne_zero, h.transcendental_y.ne_zero]
-  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow, h.ord_x hP, h.ord_y hP]
+  · fin_cases i <;> fin_cases j <;> simp_all [Place.ord_pow]
+
+variable (hchar : (3 : K) = 0)
+include hchar
 
 /-- **The automorphisms fixing `P_∞`** (Stichtenoth 1973): an automorphism `σ` of `F / K` with
 `σ P_∞ = P_∞` is an affine substitution `x ↦ λ x + μ`, `y ↦ λ ^ 4 y + λ μ ^ 3 x + τ` with
@@ -371,8 +246,10 @@ theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
       σ y = algebraMap K F (l ^ 4) * y + algebraMap K F (l * m ^ 3) * x + algebraMap K F t := by
   have hD (n : ℤ) : σ • (n • WeilDivisor.ofPoint P) = n • WeilDivisor.ofPoint P := by
     rw [smul_comm, WeilDivisor.smul_ofPoint, hσ]
-  have hx3 := (mem_riemannRochSpace_smul_iff σ _).mpr (h.x_mem hP)
-  have hy4 := (mem_riemannRochSpace_smul_iff σ _).mpr (h.y_mem hP)
+  have hx3 := (mem_riemannRochSpace_smul_iff σ _).mpr
+    ((h.mem_riemannRochSpace_three_zsmul_ofPoint_iff hP hchar (f := x)).mpr ⟨0, 1, by simp⟩)
+  have hy4 := (mem_riemannRochSpace_smul_iff σ _).mpr
+    ((h.mem_riemannRochSpace_four_zsmul_ofPoint_iff hP hchar (f := y)).mpr ⟨0, 0, 1, by simp⟩)
   rw [hD] at hx3 hy4
   obtain ⟨m, l, hx⟩ := (h.mem_riemannRochSpace_three_zsmul_ofPoint_iff hP hchar).mp hx3
   obtain ⟨t, r, c, hy⟩ := (h.mem_riemannRochSpace_four_zsmul_ofPoint_iff hP hchar).mp hy4
@@ -381,26 +258,24 @@ theorem exists_apply_eq_of_smul_eq {σ : F ≃ₐ[K] F} (hσ : σ • P = P) :
     refine h.transcendental_x ?_
     rw [map_zero, zero_mul, add_zero, ← σ.commutes] at hx
     exact σ.injective hx ▸ isAlgebraic_algebraMap m
-  have h3 : (3 : F) = 0 := by rw [← map_ofNat (algebraMap K F) 3, hchar, map_zero]
+  have : CharP F 3 := (CharP.charP_iff_prime_eq_zero Nat.prime_three).mpr
+    (by rw [Nat.cast_ofNat, ← map_ofNat (algebraMap K F) 3, hchar, map_zero])
   have heq : (σ y) ^ 3 + σ y = (σ x) ^ 4 := by
     rw [← map_pow, ← map_pow, ← map_add, h.equation]
   rw [← hx, ← hy] at heq
+  have hy3 : (algebraMap K F t + algebraMap K F r * x + algebraMap K F c * y) ^ 3 =
+      algebraMap K F t ^ 3 + (algebraMap K F r * x) ^ 3 + (algebraMap K F c * y) ^ 3 := by
+    rw [add_pow_char, add_pow_char]
+  have hx4 : (algebraMap K F m + algebraMap K F l * x) ^ 4 =
+      (algebraMap K F m ^ 3 + (algebraMap K F l * x) ^ 3) *
+        (algebraMap K F m + algebraMap K F l * x) := by
+    rw [pow_succ, add_pow_char]
   have hcoef := Fintype.linearIndependent_iff.mp (h.linearIndependent_five hP)
     ![c ^ 3 - l ^ 4, c - c ^ 3, r ^ 3 - l ^ 3 * m, r - l * m ^ 3, t ^ 3 + t - m ^ 4] (by
       simp only [Fin.sum_univ_five, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.head_cons,
         Matrix.tail_cons, Algebra.smul_def, map_sub, map_add, map_mul, map_pow, mul_one]
-      linear_combination heq - (algebraMap K F c) ^ 3 * h.equation -
-        ((algebraMap K F t) ^ 2 * (algebraMap K F r * x) +
-          (algebraMap K F t) ^ 2 * (algebraMap K F c * y) +
-          (algebraMap K F r * x) ^ 2 * algebraMap K F t +
-          (algebraMap K F r * x) ^ 2 * (algebraMap K F c * y) +
-          (algebraMap K F c * y) ^ 2 * algebraMap K F t +
-          (algebraMap K F c * y) ^ 2 * (algebraMap K F r * x) +
-          2 * algebraMap K F t * (algebraMap K F r * x) * (algebraMap K F c * y) -
-          ((algebraMap K F l) ^ 3 * algebraMap K F m * x ^ 3 +
-            2 * (algebraMap K F l) ^ 2 * (algebraMap K F m) ^ 2 * x ^ 2 +
-            algebraMap K F l * (algebraMap K F m) ^ 3 * x)) * h3)
+      linear_combination heq - hy3 + hx4 - (algebraMap K F c) ^ 3 * h.equation)
   have e0 : c ^ 3 - l ^ 4 = 0 := hcoef 0
   have e1 : c - c ^ 3 = 0 := hcoef 1
   have e2 : r ^ 3 - l ^ 3 * m = 0 := hcoef 2
@@ -480,7 +355,9 @@ theorem exists_ord_sub_mul_add_eq_four_of_divisorClass_eq {Q : Place K F} (hQ : 
     rw [← hz', map_div₀, map_div₀, map_inv₀]
     field_simp
     ring
-  obtain ⟨a, hβ, ha, hα⟩ := h.exists_eq_neg_pow_three_of_four_le_ord hchar (h.ord_x_nonneg hP hQ)
+  have hxQ : 0 ≤ Q.ord x :=
+    not_lt.mp fun hlt ↦ hQ ((h.existsUnique_ord_x_neg (by norm_num)).unique hlt hP)
+  obtain ⟨a, hβ, ha, hα⟩ := h.exists_eq_neg_pow_three_of_four_le_ord hchar hxQ
     (α := a₀ / c₀) (β := b₀ / c₀) (by
       rw [hf, Q.ord_mul ((_root_.map_ne_zero _).mpr (inv_ne_zero hc₀)) z.ne_zero,
         Place.ord_algebraMap, hzQ, zero_add])
