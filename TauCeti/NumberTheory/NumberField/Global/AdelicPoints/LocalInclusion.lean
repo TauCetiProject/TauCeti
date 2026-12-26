@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.FunctorOfPoints
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Away.Basic
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.RestrictedProduct
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
-import Mathlib.GroupTheory.NoncommCoprod
+import TauCeti.Algebra.Group.Subgroup.SplitKernel
 import TauCeti.Topology.Algebra.PointTopology.Separation
 
 /-!
@@ -265,53 +265,50 @@ theorem range_finiteLocalInclusion_eq_iInf_ker :
   ext x
   simp
 
-/-- The point `ι_v(p_v(x))⁻¹ x` has trivial component at `v`. -/
-private theorem inv_finiteLocalInclusion_mul_mem_ker (x : FiniteAdelicPoints R K H) :
-    (finiteLocalInclusion R K H v (finiteLocalProjection R K H v x))⁻¹ * x ∈
-      (finiteLocalProjection R K H v).ker := by
-  simp [MonoidHom.mem_ker]
-
 variable (R K H) in
 /-- **Splitting a finite adelic point into its part at `v` and its part away from `v`**: the
 isomorphism of topological groups `G(𝔸_{K,f}) ≃ₜ* G(K_v) × ker p_v`,
 `x ↦ (p_v(x), ι_v(p_v(x))⁻¹ x)`, with inverse `(g, y) ↦ ι_v(g) y`. -/
 def finiteLocalProdKerContinuousMulEquiv :
-    FiniteAdelicPoints R K H ≃ₜ* LocalPoints R K H v × (finiteLocalProjection R K H v).ker :=
-  -- The inverse is the product map, a homomorphism as the two factors commute.
-  let f := (finiteLocalInclusion R K H v).noncommCoprod (finiteLocalProjection R K H v).ker.subtype
-    fun g y ↦ commute_finiteLocalInclusion g y.property
-  ContinuousMulEquiv.symm
-    { toFun := f
-      invFun := fun x ↦
-        (finiteLocalProjection R K H v x, ⟨_, inv_finiteLocalInclusion_mul_mem_ker v x⟩)
-      left_inv := fun p ↦ by
-        have hp : finiteLocalProjection R K H v p.2 = 1 := p.2.property
-        ext1
-        · simp [f, hp]
-        · exact Subtype.ext <| by simp [f, hp]
-      right_inv := fun x ↦ mul_inv_cancel_left _ x
-      map_mul' := map_mul f
-      continuous_toFun := ((continuous_finiteLocalInclusion v).comp continuous_fst).mul
-        (continuous_subtypeVal.comp continuous_snd)
-      continuous_invFun := by fun_prop }
+    FiniteAdelicPoints R K H ≃ₜ* LocalPoints R K H v × (finiteLocalProjection R K H v).ker where
+  toMulEquiv := ((finiteLocalProjection R K H v).mulEquivKerProdOfRightInverse
+    (finiteLocalInclusion R K H v) (finiteLocalProjection_finiteLocalInclusion_self v)
+    (fun y g ↦ commute_finiteLocalInclusion g y.property)).trans MulEquiv.prodComm
+  continuous_toFun := by
+    refine continuous_prodMk.mpr ⟨?_, continuous_induced_rng.mpr ?_⟩
+    · simpa [Function.comp_def] using (continuous_finiteLocalProjection (K := K) (H := H) v)
+    · suffices Continuous (fun x ↦ x *
+          (finiteLocalInclusion R K H v (finiteLocalProjection R K H v x))⁻¹) by
+        simpa [Function.comp_def] using this
+      fun_prop
+  continuous_invFun := by
+    -- Present invFun as an application of the inverse so the splitting lemma matches.
+    change Continuous (fun p ↦ (MulEquiv.trans _ MulEquiv.prodComm).symm p)
+    simp only [MulEquiv.symm_trans_apply, MulEquiv.coe_prodComm_symm,
+      MonoidHom.mulEquivKerProdOfRightInverse_symm_apply, Prod.fst_swap, Prod.snd_swap]
+    fun_prop
 
 @[simp]
 theorem finiteLocalProdKerContinuousMulEquiv_apply_fst (x : FiniteAdelicPoints R K H) :
-    (finiteLocalProdKerContinuousMulEquiv R K H v x).1 = finiteLocalProjection R K H v x :=
-  (rfl)
-
-@[simp]
-theorem coe_finiteLocalProdKerContinuousMulEquiv_apply_snd (x : FiniteAdelicPoints R K H) :
-    ((finiteLocalProdKerContinuousMulEquiv R K H v x).2 : FiniteAdelicPoints R K H) =
-      (finiteLocalInclusion R K H v (finiteLocalProjection R K H v x))⁻¹ * x :=
-  (rfl)
+    (finiteLocalProdKerContinuousMulEquiv R K H v x).1 = finiteLocalProjection R K H v x := by
+  exact MonoidHom.mulEquivKerProdOfRightInverse_snd _ _ _ _ x
 
 @[simp]
 theorem finiteLocalProdKerContinuousMulEquiv_symm_apply
     (p : LocalPoints R K H v × (finiteLocalProjection R K H v).ker) :
     (finiteLocalProdKerContinuousMulEquiv R K H v).symm p =
-      finiteLocalInclusion R K H v p.1 * p.2 :=
-  (rfl)
+      finiteLocalInclusion R K H v p.1 * p.2 := by
+  exact (MonoidHom.mulEquivKerProdOfRightInverse_symm_apply _ _ _ _ p.swap).trans
+    (commute_finiteLocalInclusion p.1 p.2.property).symm.eq
+
+@[simp]
+theorem coe_finiteLocalProdKerContinuousMulEquiv_apply_snd (x : FiniteAdelicPoints R K H) :
+    ((finiteLocalProdKerContinuousMulEquiv R K H v x).2 : FiniteAdelicPoints R K H) =
+      (finiteLocalInclusion R K H v (finiteLocalProjection R K H v x))⁻¹ * x := by
+  rw [eq_inv_mul_iff_mul_eq]
+  simpa only [finiteLocalProdKerContinuousMulEquiv_symm_apply,
+    finiteLocalProdKerContinuousMulEquiv_apply_fst] using
+    (finiteLocalProdKerContinuousMulEquiv R K H v).symm_apply_apply x
 
 /-- The part away from `v` of a finite adelic point is the identity extension of its projection
 away from `v`: the splitting along the component at `v` is the splitting off of the place `v`,
