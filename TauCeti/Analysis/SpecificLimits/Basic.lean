@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.Analysis.SpecificLimits.ArithmeticGeometric
 
@@ -25,8 +26,10 @@ large `i`, with series dominated by a geometric sequence `b / x ^ e`, with the d
 inverse powers `((n + 1) ^ k)⁻¹` in an Archimedean ordered semifield, with the stability of a
 limit under the correction `d / (n + 1)`, with the equality of the averaged limits `n⁻¹ b n`
 and `n⁻¹ a n` of two real sequences with `a (n + 1) - b n` bounded, with the limit of `C / n`
-from above for `0 < C`, and with the invariance of a sublevel set `u < r` under a contraction
-that holds only on it.
+from above for `0 < C`, with the bound `y ≤ M` for a number that is at most `max M (r ^ n)` for
+all `n`, with the invariance of a sublevel set `u < r` under a contraction
+that holds only on it, and with the comparison, for large `s`, of a finite sum of powers
+`(c + d_j s + 1) ^ n` of natural numbers with `N (s + 1) ^ n`.
 
 ## Main results
 
@@ -60,12 +63,16 @@ that holds only on it.
 * `TauCeti.tendsto_inv_natCast_add_one_pow_atTop_nhds_zero`: for `k ≠ 0`, `((n + 1) ^ k)⁻¹ → 0`
   in an Archimedean linearly ordered semifield with the order topology.
 * `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
+* `TauCeti.le_of_forall_le_max_pow`: if `0 ≤ M`, `0 ≤ r < 1` and `y ≤ max M (r ^ n)` for all `n`,
+  then `y ≤ M`.
 * `TauCeti.tendsto_const_div_atTop_nhdsGT_zero_nat`: `C / n → 0+` for `0 < C`. This refines
   `tendsto_const_div_atTop_nhds_zero_nat`, which gives the limit in `𝓝 0`.
 * `TauCeti.tendsto_nat_floor_mul_add_one_div_atTop`: `(⌊c * n⌋₊ + 1) / n → c` for `0 ≤ c`, with
   the `ℝ≥0∞`-valued form `TauCeti.tendsto_ennreal_nat_floor_mul_add_one_div_atTop`.
 * `TauCeti.forall_lt_and_tendsto_zero_of_le_mul`: a nonnegative sequence with `u 0 < r` that
   contracts by a factor `q < 1` at every term below `r` stays below `r` and tends to `0`.
+* `Finset.eventually_sum_pow_lt_mul_pow`: for natural numbers with `∑ j ∈ S, d j ^ n < N`, all large
+  `s` satisfy `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -375,5 +382,26 @@ theorem forall_lt_and_tendsto_zero_of_le_mul {u : ℕ → ℝ} {q r : ℝ} (hq :
     ?_⟩
   simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (le_max_right q 0)
     (max_lt hq one_pos)).mul_const (u 0)
+
+/-- Let `S` be a finite set and let `d j`, `c`, `n` and `N` be natural numbers. If
+`∑ j ∈ S, d j ^ n < N`, then `∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n` for all
+sufficiently large natural numbers `s`. -/
+theorem _root_.Finset.eventually_sum_pow_lt_mul_pow {κ : Type*} (S : Finset κ) (d : κ → ℕ) (c : ℕ)
+    {n N : ℕ} (h : ∑ j ∈ S, d j ^ n < N) :
+    ∀ᶠ s : ℕ in atTop, ∑ j ∈ S, (c + d j * s + 1) ^ n < N * (s + 1) ^ n := by
+  have hlim := tendsto_finsetSum S fun j _ ↦
+    (tendsto_add_mul_div_add_mul_atTop_nhds ((c : ℝ) + 1) 1 (d j : ℝ) one_ne_zero).pow n
+  filter_upwards [hlim.eventually_lt_const (u := (N : ℝ)) (by simpa using mod_cast h)] with s hs
+  have hs0 : (0 : ℝ) < s + 1 := by positivity
+  simp only [div_pow, ← Finset.sum_div, one_mul, add_right_comm (c : ℝ) 1, add_comm 1 (s : ℝ),
+    div_lt_iff₀ (pow_pos hs0 n)] at hs
+  exact mod_cast hs
+
+/-- A real number that is at most `max M (r ^ n)` for all `n`, where `0 ≤ M` and `0 ≤ r < 1`,
+is at most `M`. -/
+theorem le_of_forall_le_max_pow {y M r : ℝ} (hM : 0 ≤ M) (hr : 0 ≤ r) (hr1 : r < 1)
+    (h : ∀ n : ℕ, y ≤ max M (r ^ n)) : y ≤ M := by
+  have := ge_of_tendsto' (tendsto_const_nhds.max (tendsto_pow_atTop_nhds_zero_of_lt_one hr hr1)) h
+  rwa [max_eq_left hM] at this
 
 end TauCeti

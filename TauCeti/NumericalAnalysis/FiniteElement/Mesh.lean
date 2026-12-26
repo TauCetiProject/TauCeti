@@ -116,12 +116,8 @@ theorem mem_toSimplicialComplex_faces (s : Finset (EuclideanSpace ℝ (Fin d))) 
     s ∈ M.toSimplicialComplex.faces ↔ s.Nonempty ∧ ∃ i, s ⊆ M.cellVertices i :=
   Geometry.SimplicialComplex.mem_ofSimplices_faces
 
-theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite := by
-  refine (Set.finite_iUnion (fun i : Fin M.numCells =>
-    (M.cellVertices i).powerset.finite_toSet)).subset ?_
-  intro s hs
-  obtain ⟨_, i, hi⟩ := (M.mem_toSimplicialComplex_faces s).mp hs
-  exact mem_iUnion.mpr ⟨i, Finset.mem_powerset.mpr hi⟩
+theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite :=
+  Geometry.SimplicialComplex.finite_faces_ofSimplices
 
 /-- The closed region covered by the mesh. -/
 noncomputable def domain : Set (EuclideanSpace ℝ (Fin d)) := ⋃ i, (M.cell i).closedInterior
@@ -303,6 +299,13 @@ theorem SharesFacet.ne {M : SimplicialMesh d} {i j : Fin M.numCells}
 theorem not_sharesFacet_self (i : Fin M.numCells) : ¬M.SharesFacet i i :=
   fun h => h.ne rfl
 
+/-- The common vertices of two cells sharing a facet are the vertices of a facet of the first. -/
+theorem SharesFacet.exists_range_faceOpposite_points_eq [NeZero d] {M : SimplicialMesh d}
+    {i j : Fin M.numCells} (h : M.SharesFacet i j) :
+    ∃ l, range ((M.cell i).faceOpposite l).points =
+      range (M.cell i).points ∩ range (M.cell j).points :=
+  (M.cell i).exists_range_faceOpposite_points_eq_of_ncard_eq inter_subset_left h
+
 /-- Every star (the cells containing a fixed point) is connected by facet adjacency. -/
 def HasConnectedStars : Prop :=
   ∀ x, ∀ i j, x ∈ (M.cell i).closedInterior → x ∈ (M.cell j).closedInterior →
@@ -440,6 +443,14 @@ theorem restrict_domainOpens :
     exact fun h => hx.2 (interior_mono (M.closedInterior_subset_domain i) h)
   refine measure_mono_null hsub (measure_iUnion_null fun i => ?_)
   exact (M.cell i).convex_closedInterior.addHaar_frontier volume
+
+omit [NeZero d] in
+/-- A function is integrable on the mesh region iff it is integrable on every closed cell. -/
+@[simp]
+theorem integrableOn_domain_iff {F : Type*} [NormedAddCommGroup F]
+    {f : EuclideanSpace ℝ (Fin d) → F} {μ : Measure (EuclideanSpace ℝ (Fin d))} :
+    IntegrableOn f M.domain μ ↔ ∀ i, IntegrableOn f (M.cell i).closedInterior μ := by
+  rw [domain_eq_iUnion, integrableOn_finite_iUnion]
 
 omit [NeZero d] in
 /-- An almost-everywhere statement on the mesh domain is equivalent to the corresponding

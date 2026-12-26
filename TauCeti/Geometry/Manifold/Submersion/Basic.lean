@@ -57,6 +57,10 @@ constant on the fibres factors through a unique `C^m` map
   regularity order preserves submersions.
 * `Manifold.IsSubmersionAtOfComplement.mfderiv_extend_comp_mfderiv`: the derivative of a
   submersion in its normal-form charts.
+* `Manifold.IsSubmersionAtOfComplement.of_extChartAt_comp`: for a boundaryless source model, a map
+  continuous at a point is a submersion there when it is one after reading it in the preferred
+  extended chart of the target; `Manifold.IsSubmersionAtOfComplement.exists_domChart_extChartAt`
+  gives the chart of the source, with the preferred chart of the target.
 * `Manifold.IsSubmersionAtOfComplement.surjective_mfderiv`,
   `Manifold.IsSubmersionAt.surjective_mfderiv` and `Manifold.IsSubmersion.surjective_mfderiv`: the
   derivative of a submersion is surjective. Mathlib lists this as a TODO.
@@ -434,6 +438,47 @@ theorem exists_domChart_of_codChart [I.Boundaryless] [J.Boundaryless] [IsManifol
       Homeomorph.liftCodTransition_apply_fst, ContinuousLinearEquiv.coe_toHomeomorph,
       OpenPartialHomeomorph.trans_apply, codChart_extendTrans_symm_equiv_fst h hzd]
     simp
+
+/-- For a boundaryless source model, let `f` be continuous at `x` and a submersion at `x` when read
+in the preferred extended chart of the target at `f x`. Then there is a chart `φ` of the maximal
+atlas around `x`, sending `φ.source` into the domain of the preferred chart at `f x`, in which `f`
+reads against that chart as the first projection of the linear equivalence of the given normal form.
+The target model may have boundary. -/
+theorem exists_domChart_extChartAt [I.Boundaryless] [IsManifold I n M] (hf : ContinuousAt f x)
+    (h : IsSubmersionAtOfComplement F I 𝓘(𝕜, E'') n (extChartAt J (f x) ∘ f) x) :
+    ∃ φ : OpenPartialHomeomorph M H,
+      φ ∈ IsManifold.maximalAtlas I n M ∧
+      x ∈ φ.source ∧
+      φ.source ⊆ f ⁻¹' (chartAt G (f x)).source ∧
+      Set.EqOn ((chartAt G (f x)).extend J ∘ f ∘ (φ.extend I).symm) (Prod.fst ∘ h.equiv)
+        (φ.extend I).target := by
+  -- Retarget the normal form onto the identity chart of the model space `E''`.
+  obtain ⟨φ, hφ, hxφ, -, heq⟩ := h.exists_domChart_of_codChart
+    (ψ := OpenPartialHomeomorph.refl E'') (StructureGroupoid.id_mem_maximalAtlas _) (Set.mem_univ _)
+  -- Restrict the chart to an open set which `f` sends into the domain of the chart at `f x`.
+  obtain ⟨V, hVc, hV, hxV⟩ := mem_nhds_iff.1 <|
+    hf.preimage_mem_nhds (chart_source_mem_nhds G (f x))
+  have hsource : (φ.restr V).source = φ.source ∩ V := φ.restr_source' V hV
+  have heq' : ∀ z ∈ (φ.restr V).source,
+      extChartAt J (f x) (f z) = (h.equiv ((φ.restr V).extend I z)).1 := fun z hz ↦ by
+    simpa using heq z (hsource.subset hz).1
+  refine ⟨φ.restr V, restr_mem_maximalAtlas (contDiffGroupoid n I) hφ hV,
+    hsource.superset ⟨hxφ, hxV⟩, fun z hz ↦ hVc (hsource.subset hz).2, fun u hu ↦ ?_⟩
+  have hu' : ((φ.restr V).extend I).symm u ∈ (φ.restr V).source := by
+    simpa only [(φ.restr V).extend_source] using ((φ.restr V).extend I).map_target hu
+  simpa only [Function.comp_apply, ((φ.restr V).extend I).right_inv hu, extChartAt] using
+    heq' _ hu'
+
+/-- For a boundaryless source model, a map continuous at `x` which is a submersion at `x` when read
+in the preferred extended chart of the target at `f x` is a submersion at `x`, with the same
+complement. The target model may have boundary. -/
+theorem of_extChartAt_comp [I.Boundaryless] [IsManifold I n M] [IsManifold J n N]
+    (hf : ContinuousAt f x)
+    (h : IsSubmersionAtOfComplement F I 𝓘(𝕜, E'') n (extChartAt J (f x) ∘ f) x) :
+    IsSubmersionAtOfComplement F I J n f x := by
+  obtain ⟨φ, hφ, hxφ, hsub, heq⟩ := h.exists_domChart_extChartAt hf
+  exact mk_of_charts h.equiv φ (chartAt G (f x)) hxφ (mem_chart_source G (f x)) hφ
+    (IsManifold.chart_mem_maximalAtlas (f x)) hsub heq
 
 end IsSubmersionAtOfComplement
 

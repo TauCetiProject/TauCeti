@@ -884,7 +884,8 @@ theorem exists_pos_equivariantIndex_eq_sectionChartSobolevEquivariantIndex_of_re
   have : MeasurableMul G := inferInstance
   have hsmul := contMDiff_inv_smul (G := G) (M := M₁ × M₂) IG 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) ∞
   have hcE := Φ.continuous_lpSectionRepresentation_apply 𝓘(ℝ, CoordinateSpace (n₁ + n₂)) hμG
-    (p := 2) ENNReal.ofNat_ne_top fun _ hs ↦ hΦ.continuous_apply_section hsmul.continuous hs
+    (p := 2) ENNReal.ofNat_ne_top fun u ↦
+      hΦ.continuous_apply_section hsmul.continuous u.contMDiff.continuous
   -- Move smooth sections of the source by `g⁻¹`.
   choose σ hσΦ using fun g u ↦ hΦ.exists_contMDiffSection_apply_eq g⁻¹ u
   -- `δ` comes from the comparison of Haar averages of norm approximations with `T`, so it depends

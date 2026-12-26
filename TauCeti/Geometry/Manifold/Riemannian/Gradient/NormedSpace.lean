@@ -99,6 +99,12 @@ theorem norm_mgradient_eq_norm_gradient_of_eq {F : Type*} [NormedAddCommGroup F]
   subst hg
   exact norm_tangentSpace_vectorSpace
 
+/-- In the standard flat metric, the gradient of `f` has the length of the Fréchet derivative. -/
+theorem norm_mgradient_eq_norm_fderiv {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+    [FiniteDimensional ℝ F] (f : F → ℝ) (x : F) :
+    ‖mgradient 𝓘(ℝ, F) f x‖ = ‖fderiv ℝ f x‖ :=
+  (norm_mgradient_eq_norm_gradient_of_eq rfl f x).trans (norm_gradient_eq_norm_fderiv f x)
+
 /-- In the standard flat metric, the gradient of the linear functional `x ↦ ⟪e, x⟫`, read in `F`,
 is `e`. -/
 @[simp]

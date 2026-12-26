@@ -16,7 +16,9 @@ Let `f : G → H` be a homomorphism which is an open quotient map (`IsOpenQuotie
 surjective, continuous and open, so `H` carries the quotient topology of `G`. If `G` is a
 topological group, then so is `H` (`IsOpenQuotientMap.isTopologicalGroup`), since the composites
 of multiplication and inversion on `H` with the open quotient maps `f × f` and `f` are continuous.
-This is the counterpart for groups of `IsOpenQuotientMap.isTopologicalRing`. Every surjective
+This is the counterpart for groups of `IsOpenQuotientMap.isTopologicalRing`. Separate continuity of
+multiplication descends along any quotient map that is multiplicative
+(`Topology.IsQuotientMap.separatelyContinuousMul`). Every surjective
 homomorphism out of a topological group is an open quotient map for the topology it coinduces on
 its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
 
@@ -26,6 +28,9 @@ its target, by Mathlib's `MonoidHom.isOpenQuotientMap_of_isQuotientMap`.
   which is a quotient map is open, if the multiplication of its domain is separately continuous.
 * `IsOpenQuotientMap.isTopologicalGroup`, `IsOpenQuotientMap.isTopologicalAddGroup`: the target
   of an open quotient homomorphism out of a topological group is a topological group.
+* `Topology.IsQuotientMap.separatelyContinuousMul`,
+  `Topology.IsQuotientMap.separatelyContinuousAdd`: the target of a multiplicative quotient map has
+  separately continuous multiplication if the source does.
 * `IsOpenQuotientMap.dense_mul_ker_iff`, `IsOpenQuotientMap.dense_add_ker_iff`: the product of a
   set with the kernel of an open quotient homomorphism is dense exactly when the image of the set
   is dense.
@@ -67,6 +72,22 @@ theorem IsOpenQuotientMap.isTopologicalGroup {F G H : Type*} [Group G] [Topologi
   have : ContinuousMul H := ⟨hmul⟩
   have : ContinuousInv H := ⟨hinv⟩
   exact {}
+
+/-- If `f : M → N` is multiplicative and a quotient map, and multiplication on `M` is separately
+continuous, then so is multiplication on `N`. -/
+@[to_additive /-- If `f : M → N` is additive and a quotient map, and addition on `M` is separately
+continuous, then so is addition on `N`. -/]
+theorem Topology.IsQuotientMap.separatelyContinuousMul {F M N : Type*} [Mul M] [Mul N]
+    [FunLike F M N] [MulHomClass F M N] [TopologicalSpace M] [TopologicalSpace N]
+    [SeparatelyContinuousMul M] {f : F} (hf : IsQuotientMap f) : SeparatelyContinuousMul N where
+  continuous_const_mul {n} := by
+    obtain ⟨m, rfl⟩ := hf.surjective n
+    exact hf.continuous_iff.2 ((hf.continuous.comp (continuous_const_mul m)).congr
+      fun x ↦ map_mul f m x)
+  continuous_mul_const {n} := by
+    obtain ⟨m, rfl⟩ := hf.surjective n
+    exact hf.continuous_iff.2 ((hf.continuous.comp (continuous_mul_const m)).congr
+      fun x ↦ map_mul f x m)
 
 /-- For a homomorphism `f` that is an open quotient map, the product of a set `s` with the kernel
 of `f` is dense exactly when the image of `s` is dense. -/

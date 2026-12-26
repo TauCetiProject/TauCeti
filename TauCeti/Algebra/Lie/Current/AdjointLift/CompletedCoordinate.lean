@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Current.AdjointLift.Completion
 public import TauCeti.Algebra.Lie.Current.AdjointLift.Coordinate
 public import TauCeti.Algebra.Lie.Current.CompletedCoordinateAction
 
@@ -15,17 +14,21 @@ public import TauCeti.Algebra.Lie.Current.CompletedCoordinateAction
 Let `G` be an affine group over a field `K`, with finite-dimensional cotangent space and Lie algebra
 `𝔤`, let `Φ` be an invariant symmetric form on `𝔤`, and let `Û` be the completion of the enveloping
 algebra `U(ĝ) / (ι K - a)` of the residue central extension `ĝ` of `Φ`. The loops `g ∈ G(K⸨t⸩)`
-preserving `Φ` act on `Û` by `TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut`, and the coordinate
+preserving `Φ` act on `Û` by `TauCeti.CurrentAlgebra.MaurerCartanAction.completedEnvelopingAut` for
+their Maurer–Cartan action `TauCeti.CurrentAlgebra.loopMaurerCartanAction`, and the coordinate
 changes `σ` of `K⟦t⟧` by `TauCeti.CurrentAlgebra.coordinateCompletedEnvelopingAut`; write `a_g` and
 `a_σ` for these actions. A formal coordinate `φ` acts on loops by `φ • g = σ ∘ g`, where `σ` is the
 substitution of the inverse coordinate `φ⁻¹`. The semidirect conjugacy
 
 `a_(φ • g) = a_σ a_g a_σ⁻¹`
 
-(`TauCeti.CurrentAlgebra.loopCompletedEnvelopingAut_smul`) follows by continuity from the one on
-`U(ĝ) / (ι K - a)` (`TauCeti.CurrentAlgebra.loopEnvelopingAut_smul`). Hence `(g, φ) ↦ a_g a_σ` is an
+(`TauCeti.CurrentAlgebra.completedEnvelopingAut_loopMaurerCartanAction_smul`) follows by continuity
+from the one on `U(ĝ) / (ι K - a)`
+(`TauCeti.CurrentAlgebra.envelopingAut_loopMaurerCartanAction_smul`). Hence `(g, φ) ↦ a_g a_σ` is an
 action of the semidirect product of the loops and the coordinate changes on `Û`
-(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut`), by homeomorphisms.
+(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut`), by homeomorphisms. It extends the
+action `TauCeti.CurrentAlgebra.loopSemidirectEnvelopingAut` on `U(ĝ) / (ι K - a)`
+(`TauCeti.CurrentAlgebra.loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping`).
 
 ## Main definitions
 
@@ -61,17 +64,19 @@ variable {Φ : LinearMap.BilinForm K (Module.Dual K (Bialgebra.CotangentSpace K 
 /-- **The semidirect conjugacy on the completed enveloping algebra**: `a_(φ • g) = a_σ a_g a_σ⁻¹`,
 where `σ` substitutes the inverse coordinate `φ⁻¹`. As `φ` runs over the formal coordinates, `σ`
 runs over all algebra automorphisms of `K⟦X⟧`, and `φ • g = σ ∘ g`. -/
-theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormStabilizer K H Φ) :
-    loopCompletedEnvelopingAut hΦ hΦs a (φ • g) =
+theorem completedEnvelopingAut_loopMaurerCartanAction_smul (φ : FormalCoordinate K)
+    (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
+    (loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a (φ • g) =
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv *
-        loopCompletedEnvelopingAut hΦ hΦs a g *
+        (loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a g *
           (coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv)⁻¹ := by
   rw [eq_mul_inv_iff_mul_eq]
-  have h := eq_mul_inv_iff_mul_eq.1 (loopEnvelopingAut_smul hΦ hΦs a φ g)
+  have h := eq_mul_inv_iff_mul_eq.1 (envelopingAut_loopMaurerCartanAction_smul hΦ hΦs a φ g)
+  have hc := (loopMaurerCartanAction K H Φ).continuous_completedEnvelopingAut hΦ hΦs a
   -- Both sides are continuous and agree on the image of the enveloping algebra.
   exact AlgEquiv.coe_toAlgHom_injective <| algHom_ext_toLimQuotients
-    ((continuous_loopCompletedEnvelopingAut _).comp (continuous_coordinateCompletedEnvelopingAut _))
-    ((continuous_coordinateCompletedEnvelopingAut _).comp (continuous_loopCompletedEnvelopingAut _))
+    ((hc _).comp (continuous_coordinateCompletedEnvelopingAut _))
+    ((continuous_coordinateCompletedEnvelopingAut _).comp (hc _))
     fun x ↦ by
       simpa using congrArg
         (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a))
@@ -81,29 +86,31 @@ theorem loopCompletedEnvelopingAut_smul (φ : FormalCoordinate K) (g : loopFormS
 `(g, φ)` acts by `a_g a_σ`, where `σ` substitutes the inverse coordinate `φ⁻¹`; this is a group
 homomorphism from the semidirect product, with `(g, φ) (h, ψ) = (g (φ • h), φ ψ)`. -/
 def loopSemidirectCompletedEnvelopingAut :
-    loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K →*
+    Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+        FormalCoordinate K →*
       (CompletedEnveloping Φ hΦ hΦs a ≃ₐ[K] CompletedEnveloping Φ hΦ hΦs a) :=
-  SemidirectProduct.lift (loopCompletedEnvelopingAut hΦ hΦs a)
+  SemidirectProduct.lift ((loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a)
     ((coordinateCompletedEnvelopingAut Φ hΦ hΦs a).comp
       ((MulEquiv.inv' _).symm.toMonoidHom.comp
         (FormalCoordinate.substAlgEquivMulEquiv K).toMonoidHom))
     fun φ ↦ MonoidHom.ext fun g ↦ by
-      simp [loopCompletedEnvelopingAut_smul]
+      simp [completedEnvelopingAut_loopMaurerCartanAction_smul]
 
 /-- The pair `(g, φ)` acts by the coordinate change of the inverse coordinate `φ⁻¹`, followed by the
 loop `g`. -/
 theorem loopSemidirectCompletedEnvelopingAut_apply
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a p =
-      loopCompletedEnvelopingAut hΦ hΦs a p.left *
+      (loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a p.left *
         coordinateCompletedEnvelopingAut Φ hΦ hΦs a p.right⁻¹.substAlgEquiv := by
   simp [loopSemidirectCompletedEnvelopingAut, SemidirectProduct.lift]
 
 /-- On loops the joint action is the action of loops. -/
 @[simp]
-theorem loopSemidirectCompletedEnvelopingAut_inl (g : loopFormStabilizer K H Φ) :
+theorem loopSemidirectCompletedEnvelopingAut_inl (g : Derivation.adjointFormStabilizer K⸨X⸩ Φ) :
     loopSemidirectCompletedEnvelopingAut hΦ hΦs a (SemidirectProduct.inl g) =
-      loopCompletedEnvelopingAut hΦ hΦs a g := by
+      (loopMaurerCartanAction K H Φ).completedEnvelopingAut hΦ hΦs a g := by
   simp [loopSemidirectCompletedEnvelopingAut]
 
 /-- On coordinate changes the joint action substitutes the inverse coordinate. -/
@@ -113,19 +120,50 @@ theorem loopSemidirectCompletedEnvelopingAut_inr (φ : FormalCoordinate K) :
       coordinateCompletedEnvelopingAut Φ hΦ hΦs a φ⁻¹.substAlgEquiv := by
   simp [loopSemidirectCompletedEnvelopingAut]
 
+/-- The joint action of loops and coordinate changes on the completion extends their joint action on
+the enveloping algebra, along the canonical map `U → Û` in the simp normal form
+`TauCeti.ModuleTower.toLimQuotients`. -/
+@[simp]
+theorem loopSemidirectCompletedEnvelopingAut_toLimQuotients
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K)
+    (x : UniversalEnvelopingAlgebra.CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+      (twoCocycleOfBilinear K _ Φ hΦ hΦs)) a) :
+    loopSemidirectCompletedEnvelopingAut hΦ hΦs a p
+        (ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a) x) =
+      ModuleTower.toLimQuotients _ (orderLeftIdeal_natCast_antitone Φ hΦ hΦs a)
+        (loopSemidirectEnvelopingAut hΦ hΦs a p x) := by
+  simp only [loopSemidirectCompletedEnvelopingAut_apply, loopSemidirectEnvelopingAut_apply,
+    AlgEquiv.mul_apply, coordinateCompletedEnvelopingAut_toLimQuotients,
+    MaurerCartanAction.completedEnvelopingAut_toLimQuotients]
+
+/-- The joint action of loops and coordinate changes on the completion extends their joint action on
+the enveloping algebra, along the canonical algebra map
+`TauCeti.CurrentAlgebra.toCompletedEnveloping`. -/
+theorem loopSemidirectCompletedEnvelopingAut_toCompletedEnveloping
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K)
+    (x : UniversalEnvelopingAlgebra.CentralQuotient K (LieAlgebra.ofTwoCocycle.centralElement
+      (twoCocycleOfBilinear K _ Φ hΦ hΦs)) a) :
+    loopSemidirectCompletedEnvelopingAut hΦ hΦs a p (toCompletedEnveloping Φ hΦ hΦs a x) =
+      toCompletedEnveloping Φ hΦ hΦs a (loopSemidirectEnvelopingAut hΦ hΦs a p x) := by
+  simp only [coe_toCompletedEnveloping, loopSemidirectCompletedEnvelopingAut_toLimQuotients]
+
 variable {hΦ hΦs a}
 
 /-- The joint action of loops and coordinate changes is by continuous maps. -/
 theorem continuous_loopSemidirectCompletedEnvelopingAut
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     Continuous (loopSemidirectCompletedEnvelopingAut hΦ hΦs a p) := by
   rw [loopSemidirectCompletedEnvelopingAut_apply]
-  exact (continuous_loopCompletedEnvelopingAut _).comp
+  exact ((loopMaurerCartanAction K H Φ).continuous_completedEnvelopingAut hΦ hΦs a _).comp
     (continuous_coordinateCompletedEnvelopingAut _)
 
 /-- The inverses of the joint action of loops and coordinate changes are continuous. -/
 theorem continuous_loopSemidirectCompletedEnvelopingAut_symm
-    (p : loopFormStabilizer K H Φ ⋊[MulDistribMulAction.toMulAut _ _] FormalCoordinate K) :
+    (p : Derivation.adjointFormStabilizer K⸨X⸩ Φ ⋊[MulDistribMulAction.toMulAut _ _]
+      FormalCoordinate K) :
     Continuous (loopSemidirectCompletedEnvelopingAut hΦ hΦs a p).symm := by
   rw [← AlgEquiv.aut_inv, ← map_inv]
   exact continuous_loopSemidirectCompletedEnvelopingAut p⁻¹

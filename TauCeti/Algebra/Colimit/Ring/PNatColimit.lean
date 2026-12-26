@@ -6,8 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Colimit.DirectLimit
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.Algebra.Ring.Action.End
 public import TauCeti.RingTheory.LaurentSeries.RamificationIndex
+
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Colimit
+import TauCeti.RingTheory.RingHom.FaithfullyFlat
+import TauCeti.RingTheory.RingHom.Pure
 
 /-!
 # The colimit of a semiring along an action of the positive integers
@@ -42,6 +47,8 @@ endomorphisms is inverted at once.
 * `MonoidHom.PNatColimit.mk_eq_mk_iff`: `mk ψ n x = mk ψ n y` iff `ψ k x = ψ k y` for some `k`.
 * `MonoidHom.PNatColimit.of_bijective_iff`: the map from `R` to the colimit is bijective exactly
   when every `ψ k` is.
+* `MonoidHom.PNatColimit.faithfullyFlat_of_iff`: for a commutative ring `R`, the map from `R` to
+  the colimit is faithfully flat exactly when every `ψ k` is.
 -/
 
 public noncomputable section
@@ -255,6 +262,28 @@ theorem of_bijective_iff : Function.Bijective (of ψ) ↔ ∀ k, Function.Biject
   · obtain ⟨n, x, rfl⟩ := exists_eq_mk z
     obtain ⟨y, rfl⟩ := (h n).2 x
     exact ⟨y, (mk_apply n y).symm⟩
+
+/-! ### Faithful flatness -/
+
+section FaithfullyFlat
+
+variable {A : Type*} [CommRing A] {ψ : ℕ+ →* (A →+* A)}
+
+/-- **Faithful flatness of the colimit**: `of ψ` is faithfully flat exactly when every `ψ k` is. -/
+theorem faithfullyFlat_of_iff : (of ψ).FaithfullyFlat ↔ ∀ k, (ψ k).FaithfullyFlat := by
+  refine ⟨fun h k ↦ ?_, fun h ↦ ?_⟩
+  · -- `of ψ ∘ ψ k` is `of ψ` followed by an automorphism of the colimit; cancel `of ψ`.
+    have hc : (of ψ).comp (ψ k) = (ringEquiv ψ k : _ →+* _).comp (of ψ) := by ext; simp
+    exact .of_comp_of_isPure (hc ▸ h.comp (.of_bijective (ringEquiv ψ k).bijective)) h.isPure
+  · -- `of ψ` is the composite `mk ψ n ∘ ψ n`, and the `n`-th stage is faithfully flat along `ψ n`.
+    have hof : of ψ = (mk ψ 1).comp (ψ 1) := RingHom.ext fun x ↦ (mk_apply 1 x).symm
+    rw [hof, mk]
+    refine .directLimit (φ := fun i : RamificationIndex ↦ ψ i.toPNat) (fun i ↦ h i.toPNat)
+      (fun i j hij ↦ RingHom.ext fun x ↦ ?_) ⟨1⟩
+    rw [RingHom.comp_apply, transition, ← map_mul_apply, mul_comm,
+      RamificationIndex.mul_transitionDegree]
+
+end FaithfullyFlat
 
 end PNatColimit
 
