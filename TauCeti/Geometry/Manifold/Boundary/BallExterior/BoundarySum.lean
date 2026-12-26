@@ -508,18 +508,6 @@ private theorem contMDiffOn_ambient_symm_trans_radial [IsManifold (𝓡∂ (n + 
     (contMDiffAt_snd.comp z hB)
   simpa [hσz, hbinv] using hq2
 
-include n in
-omit [TopologicalSpace X] [ChartedSpace (EuclideanHalfSpace (n + 1)) X] [T2Space X] in
-private theorem sphereBicollar_eq_comp (hr : r ≠ 0) :
-    ∃ L : E ≃L[ℝ] E, TauCeti.sphereBicollar φ r = φ ∘ L ∘ TauCeti.polar := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
-    (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
-  refine ⟨L, funext fun p ↦ ?_⟩
-  simp only [TauCeti.sphereBicollar_apply, Function.comp_apply, TauCeti.polar_apply, L,
-    LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, smul_smul]
-  rw [mul_assoc, ← Real.exp_add, add_sub_cancel]
-
 open scoped ContDiff in
 omit [T2Space X] in
 private theorem isLocalDiffeomorph_bicollar
@@ -528,23 +516,19 @@ private theorem isLocalDiffeomorph_bicollar
     IsLocalDiffeomorph ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k
       (TauCeti.sphereBicollar φ r) := by
   have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  obtain ⟨L, h⟩ := sphereBicollar_eq_comp (n := n) (φ := φ) hr
+  let L : E ≃L[ℝ] E := (LinearEquiv.smulOfNeZero ℝ E (r * Real.exp 1)
+    (mul_ne_zero hr (Real.exp_pos 1).ne')).toContinuousLinearEquiv
+  have h : TauCeti.sphereBicollar φ r = φ ∘ L ∘ TauCeti.polar := by
+    funext p
+    simp only [TauCeti.sphereBicollar_apply, Function.comp_apply, TauCeti.polar_apply, L,
+      LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.smulOfNeZero_apply, smul_smul]
+    rw [mul_assoc, ← Real.exp_add, add_sub_cancel]
   have hL : IsLocalDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) k L := fun x ↦ by
     simpa using (L.toPartialDiffeomorph (n := k)).isLocalDiffeomorphAt _ _ _ (x := x) (by simp)
   rw [h]
   exact fun p ↦ IsLocalDiffeomorphAt.comp (hg := hφd _)
     (hf := IsLocalDiffeomorphAt.comp (hg := hL _)
       (hf := (TauCeti.isLocalDiffeomorph_polar.of_le hk) p))
-
-omit [T2Space X] in
-private theorem contMDiff_bicollar (hk : k ≤ ∞) (hr : r ≠ 0)
-    (hφd : ContMDiff 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ) :
-    ContMDiff ((𝓡 n).prod 𝓘(ℝ)) (𝓡∂ (n + 1)) k (TauCeti.sphereBicollar φ r) := by
-  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
-  obtain ⟨L, h⟩ := sphereBicollar_eq_comp (n := n) (φ := φ) hr
-  have hL : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E) k L := L.toDiffeomorph.contMDiff.of_le hk
-  rw [h]
-  exact hφd.comp (hL.comp (TauCeti.isLocalDiffeomorph_polar.of_le hk).contMDiff)
 
 end Smooth
 
@@ -593,16 +577,18 @@ theorem isManifold_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1
   simpa using symm_trans_trans_mem_contDiffGroupoid_of_contMDiffOn hrefl hrefl (key x x')
     (by rw [← OpenPartialHomeomorph.symm_source, hsymm]; exact key x' x)
 
-/-- If the open embedding `φ : E → X` is `C^k`, for some `k ≤ ∞`, then the inclusion of the
-exterior of the ball of radius `r` into `X` is `C^k` for the direct atlas `chartedSpace`. -/
+/-- If the open embedding `φ : E → X` is a `C^k` local diffeomorphism, for some `k ≤ ∞`, then
+the inclusion of the exterior of the ball of radius `r` into `X` is `C^k` for the direct atlas
+`chartedSpace`. -/
 theorem contMDiff_subtypeVal_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡∂ (n + 1)) k X]
-    (hφ : IsOpenEmbedding φ) (hφd : ContMDiff 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
+    (hφ : IsOpenEmbedding φ) (hφd : IsLocalDiffeomorph 𝓘(ℝ, E) (𝓡∂ (n + 1)) k φ)
     (hk : k ≤ ∞) (hr : 0 < r) :
     letI := chartedSpace (n := n) hφ hr
     ContMDiff (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
       (Subtype.val : TauCeti.ballExterior φ r → X) := by
   let := chartedSpace (n := n) hφ hr
   have : IsManifold (𝓡 n) k (S E) := IsManifold.of_le le_top
+  have hbd := (isLocalDiffeomorph_bicollar hφd hk hr.ne').contMDiff
   intro x
   have hx := (exteriorChart (n := n) hφ hr x).map_source (exteriorChart_spec hφ hr x).1
   have key : ContMDiffAt (𝓡∂ (n + 1)) (𝓡∂ (n + 1)) k
@@ -612,7 +598,7 @@ theorem contMDiff_subtypeVal_chartedSpace {k : WithTop ℕ∞} [IsManifold (𝓡
     unfold exteriorChart
     split_ifs
     · intro hx
-      refine (contMDiffAt_radialChart_symm_coe (contMDiff_bicollar hk hr.ne' hφd) _
+      refine (contMDiffAt_radialChart_symm_coe hbd _
         (mem_radialChart_target hφ hr _ hx)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun z ↦ ?_)
       simp only [radialChart_symm_apply, coe_collarPiece]
