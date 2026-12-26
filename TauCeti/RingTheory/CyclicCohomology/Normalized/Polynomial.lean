@@ -119,6 +119,7 @@ private lemma epi_homologyMap_cyclicMap_ofId_two :
     rw [hy]
     exact (congrArg _ (ConcreteCategory.congr_hom (M.cyclicHomologyS_cyclicHomologyB 2) x)).trans
       (map_zero _)
+  have := HasUniqueDiv.of_module_rat k
   obtain ⟨c, hc⟩ := (homologyB_polynomial_eq_zero_iff _).1 hB
   obtain ⟨w, hw⟩ := (ModuleCat.epi_iff_surjective _).1 hSN
     (HomologicalComplex.homologyMap N.toCyclic (2 - 2) (eN.inv ((hkrZeroEquiv k k).symm c)))

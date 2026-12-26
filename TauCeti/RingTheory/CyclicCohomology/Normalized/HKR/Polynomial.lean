@@ -23,17 +23,19 @@ Hochschild–Kostant–Rosenberg theorem for `k[X]` is
 `TauCeti.formsToHochschildCommHomology_polynomial_bijective`.
 
 Under `HH_0(k[X]/k) ≃ k[X]` and `HH_1(k[X]/k) ≃ Ω[k[X]⁄k] ≃ k[X]`, Connes' operator
-`B : HH_0 → HH_1` is the derivative `d/dX`. When `k` contains `ℚ` it is therefore surjective, and
-its kernel consists of the constant polynomials.
+`B : HH_0 → HH_1` is the derivative `d/dX`. Its kernel therefore consists of the constant
+polynomials when the additive group of `k` is torsion-free, and it is surjective when `k` contains
+`ℚ`.
 
 ## Main results
 
 * `TauCeti.normalizedHochschildChains.isZero_homology_polynomial`: `HH_n(k[X]/k) = 0` for `n ≥ 2`.
 * `TauCeti.normalizedHochschildChains.polynomialEquiv_hkrOneEquiv_homologyB`: Connes' operator is
   the derivative.
-* `TauCeti.normalizedHochschildChains.homologyB_polynomial_surjective`,
-  `TauCeti.normalizedHochschildChains.homologyB_polynomial_eq_zero_iff`: its image and kernel when
-  `k` contains `ℚ`.
+* `TauCeti.normalizedHochschildChains.homologyB_polynomial_eq_zero_iff`: its kernel when the
+  additive group of `k` is torsion-free.
+* `TauCeti.normalizedHochschildChains.homologyB_polynomial_surjective`: its surjectivity when `k`
+  contains `ℚ`.
 
 ## References
 
@@ -67,6 +69,16 @@ theorem polynomialEquiv_hkrOneEquiv_homologyB (x : (chainComplex k k[X]).homolog
     homologyB_hkrAntisymmetrization, hkrOneEquiv_hkrAntisymmetrization,
     DeRham.oneEquiv_d_zeroEquiv_symm, KaehlerDifferential.polynomialEquiv_D]
 
+variable {k} in
+/-- If the additive group of `k` is torsion-free, the kernel of Connes' operator
+`HH_0(k[X]/k) → HH_1(k[X]/k)` consists of the classes of constant polynomials. -/
+theorem homologyB_polynomial_eq_zero_iff [HasUniqueDiv k] (x : (chainComplex k k[X]).homology 0) :
+    homologyB k k[X] 0 x = 0 ↔ ∃ c : k, hkrZeroEquiv k k[X] x = C c := by
+  rw [← (hkrOneEquiv k k[X]).map_eq_zero_iff,
+    ← (KaehlerDifferential.polynomialEquiv k).map_eq_zero_iff,
+    polynomialEquiv_hkrOneEquiv_homologyB]
+  exact ⟨fun h ↦ ⟨_, eq_C_of_derivative_eq_zero h⟩, fun ⟨c, hc⟩ ↦ by rw [hc, derivative_C]⟩
+
 variable [Algebra ℚ k]
 
 /-- If `k` contains `ℚ`, Connes' operator `HH_0(k[X]/k) → HH_1(k[X]/k)` is surjective, since every
@@ -78,16 +90,5 @@ theorem homologyB_polynomial_surjective : Surjective (homologyB k k[X] 0) := fun
   refine ⟨(hkrZeroEquiv k k[X]).symm p, (hkrOneEquiv k k[X]).injective <|
     (KaehlerDifferential.polynomialEquiv k).injective ?_⟩
   rw [polynomialEquiv_hkrOneEquiv_homologyB, LinearEquiv.apply_symm_apply, hp]
-
-variable {k} in
-/-- If `k` contains `ℚ`, the kernel of Connes' operator `HH_0(k[X]/k) → HH_1(k[X]/k)` consists of
-the classes of constant polynomials. -/
-theorem homologyB_polynomial_eq_zero_iff (x : (chainComplex k k[X]).homology 0) :
-    homologyB k k[X] 0 x = 0 ↔ ∃ c : k, hkrZeroEquiv k k[X] x = C c := by
-  have := HasUniqueDiv.of_module_rat k
-  rw [← (hkrOneEquiv k k[X]).map_eq_zero_iff,
-    ← (KaehlerDifferential.polynomialEquiv k).map_eq_zero_iff,
-    polynomialEquiv_hkrOneEquiv_homologyB]
-  exact ⟨fun h ↦ ⟨_, eq_C_of_derivative_eq_zero h⟩, fun ⟨c, hc⟩ ↦ by rw [hc, derivative_C]⟩
 
 end TauCeti.normalizedHochschildChains

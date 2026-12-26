@@ -196,6 +196,28 @@ noncomputable def mixedComplexHomologyIso (n : ℕ) {i : ℤ} (h : n = i) :
     (mixedComplex R A).complex.homology i ≅ (chainComplex R A).homology n :=
   (chainComplex R A).extendHomologyIso embeddingDownNatDownInt h
 
+open ComplexShape in
+variable (R A) in
+/-- `mixedComplexHomologyIso` sends the class of a cycle of the extension by zero to the class of
+the corresponding cycle of the normalized Hochschild complex. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+lemma homologyπ_mixedComplexHomologyIso_hom (n : ℕ) {i : ℤ} (h : n = i) :
+    (mixedComplex R A).complex.homologyπ i ≫ (mixedComplexHomologyIso R A n h).hom =
+      ((chainComplex R A).extendCyclesIso embeddingDownNatDownInt h).hom ≫
+        (chainComplex R A).homologyπ n :=
+  (chainComplex R A).homologyπ_extendHomologyIso_hom embeddingDownNatDownInt h
+
+open ComplexShape in
+variable (R A) in
+/-- The inverse of `mixedComplexHomologyIso` sends the class of a cycle of the normalized Hochschild
+complex to the class of the corresponding cycle of the extension by zero. -/
+@[reassoc (attr := simp), elementwise (attr := simp)]
+lemma homologyπ_mixedComplexHomologyIso_inv (n : ℕ) {i : ℤ} (h : n = i) :
+    (chainComplex R A).homologyπ n ≫ (mixedComplexHomologyIso R A n h).inv =
+      ((chainComplex R A).extendCyclesIso embeddingDownNatDownInt h).inv ≫
+        (mixedComplex R A).complex.homologyπ i :=
+  (chainComplex R A).homologyπ_extendHomologyIso_inv embeddingDownNatDownInt h
+
 /-- The identification of the `b`-homology with normalized Hochschild homology is natural. -/
 @[simp]
 lemma mixedComplexHomologyIso_hom_homologyMap_apply (f : A →ₐ[R] A') (n : ℕ) {i : ℤ} (h : n = i)
@@ -247,8 +269,7 @@ private lemma mixedComplexHomologyIso_hom_homologyπ (n : ℕ) {i : ℤ} (h : n 
         ((chainComplex R A).extendXIso embeddingDownNatDownInt h).hom
           ((mixedComplex R A).complex.iCycles i z) :=
   ⟨((chainComplex R A).extendCyclesIso embeddingDownNatDownInt h).hom z,
-    ConcreteCategory.congr_hom
-      ((chainComplex R A).homologyπ_extendHomologyIso_hom embeddingDownNatDownInt h) z,
+    homologyπ_mixedComplexHomologyIso_hom_apply R A n h z,
     ConcreteCategory.congr_hom
       ((chainComplex R A).extendCyclesIso_hom_iCycles embeddingDownNatDownInt h) z⟩
 

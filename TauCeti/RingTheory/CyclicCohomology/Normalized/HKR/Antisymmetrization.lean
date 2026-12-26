@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.CyclicCohomology.Normalized.HKR.One
-public import TauCeti.RingTheory.CyclicCohomology.Normalized.MixedComplex
 public import TauCeti.RingTheory.Kaehler.AlternatingLift
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 import TauCeti.RingTheory.CyclicCohomology.Normalized.Leibniz
@@ -37,7 +36,6 @@ and in degree one it is the inverse of the HKR isomorphism `hkrOneEquiv`.
   a unit.
 * `TauCeti.normalizedHochschildChains.hkrOneEquiv_hkrAntisymmetrization`: the degree-one case.
 * `TauCeti.normalizedHochschildChains.hkrZeroEquiv`: the isomorphism `HH₀(A/R) ≃ A`.
-* `TauCeti.normalizedHochschildChains.cyclicHomologyZeroEquiv`: the isomorphism `HC₀(A/R) ≃ A`.
 
 ## References
 
@@ -186,20 +184,5 @@ theorem hkrZeroEquiv_antisymmetrizedClass (a₀ : A) (a : Fin 0 → A) :
 theorem hkrZeroEquiv_symm_apply (a₀ : A) :
     (hkrZeroEquiv R A).symm a₀ = antisymmetrizedClass R A 0 a₀ Fin.elim0 := by
   rw [LinearEquiv.symm_apply_eq, hkrZeroEquiv_antisymmetrizedClass]
-
-/-- **Cyclic homology of a commutative algebra in degree zero**: the `R`-linear isomorphism
-`HC₀(A/R) ≃ A`, the composite of `HC₀(A/R) ≅ HH₀(A/R)` and `hkrZeroEquiv`. -/
-def cyclicHomologyZeroEquiv : (mixedComplex R A).cyclic.homology 0 ≃ₗ[R] A :=
-  (cyclicHomologyZeroIso R A).toLinearEquiv ≪≫ₗ hkrZeroEquiv R A
-
-/-- `HC₀(A/R) ≃ A` sends the image in cyclic homology of a class of `HH₀(A/R)` to the
-corresponding element of `A`. -/
-@[simp]
-theorem cyclicHomologyZeroEquiv_homologyMap_toCyclic
-    (x : (mixedComplex R A).complex.homology 0) :
-    cyclicHomologyZeroEquiv R A
-        (HomologicalComplex.homologyMap (mixedComplex R A).toCyclic 0 x) =
-      hkrZeroEquiv R A ((mixedComplexHomologyIso R A 0 rfl).hom x) := by
-  simp [cyclicHomologyZeroEquiv]
 
 end TauCeti.normalizedHochschildChains
