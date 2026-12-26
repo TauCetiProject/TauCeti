@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import Mathlib.Algebra.CharP.Algebra
 import TauCeti.RingTheory.CohenMacaulay.Denominators
 import TauCeti.RingTheory.Ideal.CompatibleRoots
-import TauCeti.RingTheory.LocalRing.Integral
+import TauCeti.RingTheory.LocalRing.SystemOfParameters.Integral
 import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!

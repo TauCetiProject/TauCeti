@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Length
 
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.Length.Endomorphism
-import TauCeti.RingTheory.LocalRing.SystemOfParameters
+import TauCeti.RingTheory.LocalRing.SystemOfParameters.Basic
 
 /-!
 # The Hilbert–Samuel function of a quotient of a local ring
