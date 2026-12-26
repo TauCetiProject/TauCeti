@@ -373,12 +373,11 @@ theorem dist_stopAt_smul_heightFunction_smul_contourFunction_le (t : PlaneTree �
     rw [div_lt_iff₀ hδ] at hnc
     refine hnc.trans_le ?_
     gcongr
-  have hsmul (b : I) (f : C(I, ℝ)) : stopAt b (c • f) = c • stopAt b f := by ext; simp
   -- The height function reaches `1` before the time `a'`, so `c ≤ R`.
   have hcR : c ≤ R := by
     have hle (u : I) : c * stopAt a' t.heightFunction u ≤ R := by
       have := (le_abs_self _).trans ((ContinuousMap.norm_coe_le_norm _ u).trans hR)
-      rwa [hsmul, smul_apply, smul_eq_mul] at this
+      rwa [stopAt_smul, smul_apply, smul_eq_mul] at this
     rcases le_total ((1 : ℕ) : ℝ) (a' * t.size) with h1 | h1
     · obtain ⟨u, -, hu⟩ := t.exists_stopAt_heightFunction_eq h1
       simpa only [hu, heights_getD_one ht, Nat.cast_one, mul_one] using hle u
@@ -391,11 +390,11 @@ theorem dist_stopAt_smul_heightFunction_smul_contourFunction_le (t : PlaneTree �
   have hM : ((R / c + 2) / t.size : ℝ) < δ := by
     rw [div_lt_iff₀ hs, ← mul_lt_mul_iff_right₀ hc, mul_add, mul_div_cancel₀ _ hc.ne']
     linarith
-  rw [hsmul, hsmul, dist_eq_norm, ← smul_sub, norm_smul, ← dist_eq_norm, Real.norm_of_nonneg hc.le,
-    ← le_div_iff₀' hc, mul_div_assoc]
+  rw [stopAt_smul, stopAt_smul, dist_eq_norm, ← smul_sub, norm_smul, ← dist_eq_norm,
+    Real.norm_of_nonneg hc.le, ← le_div_iff₀' hc, mul_div_assoc]
   refine t.dist_stopAt_heightFunction_contourFunction_le (M := R / c) (a' := a') ?_
     (by linarith) fun u v huv ↦ (le_div_iff₀' hc).2 ?_
-  · rwa [le_div_iff₀' hc, ← Real.norm_of_nonneg hc.le, ← norm_smul, ← hsmul]
+  · rwa [le_div_iff₀' hc, ← Real.norm_of_nonneg hc.le, ← norm_smul, ← stopAt_smul]
   · simpa [dist_smul₀, abs_of_pos hc, ← mul_sub, abs_mul, Real.dist_eq] using
       (h u v (huv.trans_lt hM)).le
 

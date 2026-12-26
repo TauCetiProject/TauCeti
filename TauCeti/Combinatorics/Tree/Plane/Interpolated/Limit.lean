@@ -50,7 +50,7 @@ visited at the end.
 * `TauCeti.PlaneTree.tendstoInProbability_dist_smul_contourFunction_of_forall_stopAt`: the
   contour functions are close on `[0, 1]` to paths that converge in distribution and are close to
   the height functions before every time `a < 1`.
-* `TauCeti.PlaneTree.tendstoInDistribution_prodMk_smul_heightFunction_smul_contourFunction`:
+* `tendstoInDistribution_prodMk_prodMk_smul_heightFunction_smul_contourFunction_of_forall_stopAt`:
   the joint convergence deduced from this.
 
 ## References
@@ -228,7 +228,8 @@ converge in distribution to `Z`. If for every `a < 1` the uniform distance on `[
 `κ • X i` and the height function multiplied by `c i` tends to `0` in probability, then `X i`, the
 height function and the contour function, the last two multiplied by `c i`, converge jointly in
 distribution to `(Z, κ • Z, κ • Z)`. -/
-theorem tendstoInDistribution_prodMk_smul_heightFunction_smul_contourFunction
+theorem
+    tendstoInDistribution_prodMk_prodMk_smul_heightFunction_smul_contourFunction_of_forall_stopAt
     {P : ℕ → Measure (PlaneTree Unit)} [∀ i, IsProbabilityMeasure (P i)] {n : ℕ → ℕ} {c : ℕ → ℝ}
     {Ω' : Type*} [MeasurableSpace Ω'] {μ' : Measure Ω'} [IsProbabilityMeasure μ']
     {X : ℕ → PlaneTree Unit → C(I, ℝ)} {Z : Ω' → C(I, ℝ)} {κ : ℝ}

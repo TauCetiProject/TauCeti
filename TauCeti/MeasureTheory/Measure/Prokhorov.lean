@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
 public import Mathlib.MeasureTheory.Integral.CompactlySupported
 public import Mathlib.MeasureTheory.Measure.WithDensity
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.MeasureTheory.Measure.LevyProkhorovMetric
 import TauCeti.MeasureTheory.Measure.Tight.Basic
 import TauCeti.MeasureTheory.Measure.Tight.ContinuousWeight
@@ -26,8 +25,8 @@ frequently lies in a tight, mass-bounded set: the other terms may have infinite 
 measures with uniformly bounded masses on compact sets, weighting by a positive continuous
 function that decays fast enough along a compact exhaustion makes them tight with bounded mass
 (`TauCeti.exists_isTightMeasureSet_withDensity_of_iSup_measure_ne_top`), which gives vague
-compactness. For probability measures on a Polish space, a weakly convergent
-sequence is tight.
+compactness. For probability measures on a second countable, completely pseudometrizable space, for
+instance a Polish space, a weakly convergent sequence is tight.
 
 ## Main declarations
 
@@ -51,7 +50,7 @@ sequence is tight.
   set of measures with uniformly bounded masses on every compact set has a subsequence in the set
   converging vaguely to a locally finite measure.
 * `TauCeti.isTightMeasureSet_range_of_tendsto`: a weakly convergent sequence of probability
-  measures on a Polish space is tight.
+  measures on a second countable, completely pseudometrizable space is tight.
 * `TauCeti.exists_tendsto_and_fst_eq`: finite measures on a compact metrizable product with a fixed
   first marginal converge weakly along an ultrafilter to a measure with the same first marginal.
 
@@ -267,18 +266,18 @@ theorem exists_subseq_tendsto_integral_of_iSup_measure_ne_top [LocallyCompactSpa
 
 section ProbabilityMeasure
 
-variable [PolishSpace α] {μs : ℕ → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
+variable {μs : ℕ → ProbabilityMeasure α} {μ : ProbabilityMeasure α}
 
-omit [T2Space α] in
-/-- **A weakly convergent sequence of probability measures on a Polish space is tight.** -/
-theorem isTightMeasureSet_range_of_tendsto (hμ : Tendsto μs atTop (𝓝 μ)) :
+omit [T2Space α] [BorelSpace α] in
+/-- **A weakly convergent sequence of probability measures is tight** on a second countable,
+completely pseudometrizable space, for instance a Polish space. -/
+theorem isTightMeasureSet_range_of_tendsto [OpensMeasurableSpace α] [SecondCountableTopology α]
+    [IsCompletelyPseudoMetrizableSpace α] (hμ : Tendsto μs atTop (𝓝 μ)) :
     IsTightMeasureSet (Set.range fun n ↦ (μs n).toMeasure) := by
-  -- Prokhorov's converse asks for a complete metric; a Polish topology supplies one.
-  let : MetricSpace α := TopologicalSpace.completelyMetrizableMetric α
-  have : CompleteSpace α := TopologicalSpace.complete_completelyMetrizableMetric α
-  have hcompact : IsCompact (insert μ (Set.range μs)) := hμ.isCompact_insert_range
+  -- Prokhorov's converse asks for a complete pseudometric, which the topology supplies.
+  let := upgradeIsCompletelyPseudoMetrizable α
   refine (MeasureTheory.isTightMeasureSet_of_isCompact_closure
-    (S := insert μ (Set.range μs)) (by rwa [hcompact.isClosed.closure_eq])).subset ?_
+    (S := insert μ (Set.range μs)) hμ.isCompact_insert_range.closure).subset ?_
   rintro - ⟨n, rfl⟩
   exact ⟨μs n, mem_insert_of_mem _ (mem_range_self n), rfl⟩
 

@@ -88,8 +88,9 @@ example (ν : Measure ℕ) {n : ℕ → ℕ} (hn : Tendsto n atTop atTop)
         (√(n i))⁻¹ • t.heightFunction, (√(n i))⁻¹ • t.contourFunction)) atTop
       (fun ω ↦ (Z ω, (2 / sd) • Z ω, (2 / sd) • Z ω)) (fun i ↦ ν.sizeConditionedLaw (n i)) μ := by
   have hsize (i : ℕ) := ν.ae_size_eq_sizeConditionedLaw (n i)
-  refine tendstoInDistribution_prodMk_smul_heightFunction_smul_contourFunction (by simp)
-    (.of_forall fun i ↦ (hsize i).mono fun t ht ↦ ht.ge) ?_ hW fun a ha ↦ ?_
+  refine
+    tendstoInDistribution_prodMk_prodMk_smul_heightFunction_smul_contourFunction_of_forall_stopAt
+    (by simp) (.of_forall fun i ↦ (hsize i).mono fun t ht ↦ ht.ge) ?_ hW fun a ha ↦ ?_
   · simpa [← div_eq_mul_inv, Real.div_sqrt, Function.comp_def] using
       Real.tendsto_sqrt_atTop.comp (tendsto_natCast_atTop_atTop.comp hn)
   obtain ⟨a', haa', ha'⟩ := exists_between (Subtype.coe_lt_coe.2 ha)

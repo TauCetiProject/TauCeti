@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import Mathlib.MeasureTheory.Measure.Tight
-public import Mathlib.Topology.MetricSpace.Polish
+public import Mathlib.Topology.Metrizable.CompletelyMetrizable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
@@ -80,7 +80,8 @@ moment also gives convergence of the moments of a continuous function of the ran
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
 * `MeasureTheory.TendstoInDistribution.isTightMeasureSet_range_map` — the laws of a sequence of
-  random variables that converges in distribution in a Polish space are tight.
+  random variables that converges in distribution are tight, in a second countable, completely
+  pseudometrizable space, for instance a Polish space.
 -/
 
 public section
@@ -441,10 +442,11 @@ theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
     (h.forall_aemeasurable i) (measurableSet_le measurable_const (by fun_prop))] at hi
   simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
 
-/-- The laws of a sequence of random variables that converges in distribution in a Polish space form
-a tight set. -/
+/-- The laws of a sequence of random variables that converges in distribution in a second countable,
+completely pseudometrizable space, for instance a Polish space, form a tight set. -/
 theorem TendstoInDistribution.isTightMeasureSet_range_map {E : Type*} [MeasurableSpace E]
-    [TopologicalSpace E] [PolishSpace E] [BorelSpace E] {Ω : ℕ → Type*}
+    [TopologicalSpace E] [OpensMeasurableSpace E] [SecondCountableTopology E]
+    [TopologicalSpace.IsCompletelyPseudoMetrizableSpace E] {Ω : ℕ → Type*}
     {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
     {X : ∀ i, Ω i → E} {Z : Ω' → E} (h : TendstoInDistribution X atTop Z μ μ') :
     IsTightMeasureSet (Set.range fun i ↦ (μ i).map (X i)) := by
