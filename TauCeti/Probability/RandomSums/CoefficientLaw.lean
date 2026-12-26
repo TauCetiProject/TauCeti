@@ -233,6 +233,19 @@ theorem IsStandardGaussianLaw.isProbabilityMeasure {ν : Measure 𝕜}
   -- The projection along zero is a Dirac mass.
   exact ⟨by simpa using congrArg (fun m : Measure ℝ ↦ m Set.univ) (hν 0)⟩
 
+/-- The real projection along `√(1 + ‖I‖)` of a standard Gaussian law is the standard real
+Gaussian law: the real part itself over `ℝ`, and `√2` times the real part over `ℂ`. -/
+theorem IsStandardGaussianLaw.map_re_sqrt_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν) :
+    ν.map (fun z ↦ RCLike.re ((√(1 + ‖(RCLike.I : 𝕜)‖) : 𝕜) * z)) = gaussianReal 0 1 := by
+  rw [hν]
+  congr 1
+  ext
+  have hk : √(1 + ‖(RCLike.I : 𝕜)‖) ^ 2 = 1 + ‖(RCLike.I : 𝕜)‖ :=
+    Real.sq_sqrt (by positivity)
+  simp only [nnNorm_algebraMap', NNReal.coe_div, NNReal.coe_pow, coe_nnNorm, Real.norm_eq_abs,
+    sq_abs, NNReal.coe_add, NNReal.coe_one]
+  rw [hk, div_self (by positivity)]
+
 variable [BorelSpace 𝕜]
 
 /-- There is only one standard Gaussian law on `𝕜`. -/

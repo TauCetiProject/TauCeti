@@ -12,9 +12,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Probability.Distributions.Gamma.Maximum
 import TauCeti.Probability.Distributions.Gamma.StopLoss
+import TauCeti.Probability.Distributions.Gaussian.Maximum
 
 /-!
-# Maxima of squared standard Gaussian moduli
+# Maxima of standard Gaussian moduli and of their products
 
 Let `ν` be a standard Gaussian law over `𝕜 = ℝ` or `ℂ`
 (`MeasureTheory.Measure.IsStandardGaussianLaw`). Its squared modulus is a gamma law whose shape
@@ -30,6 +31,11 @@ norm of the coordinate vectors in the sup-normed space `ι → 𝕜`, are at mos
 this bound. These estimates control the single Gaussian maximum in comparisons with maxima of
 Gaussian products on finite `ℓ∞` blocks.
 
+In the other direction, for `N` independent pairs of independent standard Gaussians over `𝕜`, the
+expected largest product modulus is at least `log N / (2e (1 + ‖I‖))`. The real part of `√(1 + ‖I‖)`
+times a standard Gaussian coefficient is a standard real Gaussian, so this follows from the real
+estimate `ProbabilityTheory.iIndepFun.log_card_div_le_integral_sup'_abs_mul_gaussianReal`.
+
 ## Main results
 
 * `MeasureTheory.Measure.IsStandardGaussianLaw.integral_max_norm_sq_sub_zero_le`:
@@ -40,6 +46,8 @@ Gaussian products on finite `ℓ∞` blocks.
   largest modulus is at most the square root of the squared-maximum bound.
 * `MeasureTheory.Measure.IsStandardGaussianLaw.lawNorm_two_pi_single_le`: the coordinate vectors
   of `ι → 𝕜` satisfy the same `L²` bound under the product law.
+* `MeasureTheory.Measure.IsStandardGaussianLaw.log_card_div_le_integral_sup'_norm_mul`:
+  `E maxᵢ ‖Zᵢ.1 Zᵢ.2‖ ≥ log N / (2e (1 + ‖I‖))` for independent pairs `Zᵢ` of law `ν ⊗ ν`.
 
 ## References
 
@@ -141,5 +149,63 @@ theorem IsStandardGaussianLaw.lawNorm_two_pi_single_le {ι : Type*} [Fintype ι]
   simp only [Finset.card_univ] at hmax
   rw [lawNorm_def]
   exact (eLpNorm_mono_real hmem.aestronglyMeasurable hle).trans hmax
+
+/-- **Maxima of products of standard Gaussians.** If `N ≥ 1` independent pairs `Zᵢ` each have
+law `ν ⊗ ν` for a standard Gaussian law `ν` over `𝕜`, then the expected largest product modulus
+`E maxᵢ ‖Zᵢ.1 Zᵢ.2‖` is at least `log N / (2e (1 + ‖I‖))`. This is `log N / (2e)` over `ℝ` and
+`log N / (4e)` over `ℂ`. -/
+theorem IsStandardGaussianLaw.log_card_div_le_integral_sup'_norm_mul {Ω ι : Type*}
+    {m : MeasurableSpace Ω} {P : Measure Ω} [Fintype ι] [Nonempty ι]
+    (hν : IsStandardGaussianLaw ν) {Z : ι → Ω → 𝕜 × 𝕜} (hindep : iIndepFun Z P)
+    (hlaw : ∀ i, HasLaw (Z i) (ν.prod ν) P) :
+    log (Fintype.card ι) / (2 * exp 1 * (1 + ‖(RCLike.I : 𝕜)‖)) ≤
+      ∫ ω, Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖) ∂P := by
+  have := hν.isProbabilityMeasure
+  set k : ℝ := 1 + ‖(RCLike.I : 𝕜)‖
+  have hk : 1 ≤ k := le_add_of_nonneg_right (norm_nonneg _)
+  -- The real part of `√k z` is a standard real Gaussian under `ν`.
+  set φ : 𝕜 → ℝ := fun z ↦ RCLike.re ((√k : 𝕜) * z)
+  have hφ : MeasurePreserving φ ν (gaussianReal 0 1) := ⟨by fun_prop, hν.map_re_sqrt_mul⟩
+  -- The real projections of the pairs are independent pairs of independent standard Gaussians.
+  have hreal := (hindep.comp (fun _ ↦ Prod.map φ φ) fun _ ↦ hφ.measurable.prodMap hφ.measurable)
+    |>.log_card_div_le_integral_sup'_abs_mul_gaussianReal fun i ↦ (hφ.prod hφ).comp_hasLaw (hlaw i)
+  -- Each real product is at most `k` times the modulus of the original product.
+  have hpt (a b : 𝕜) : |φ a * φ b| ≤ k * ‖a * b‖ := by
+    have ha := RCLike.abs_re_le_norm ((√k : 𝕜) * a)
+    have hb := RCLike.abs_re_le_norm ((√k : 𝕜) * b)
+    rw [norm_mul, RCLike.norm_ofReal, abs_of_nonneg (Real.sqrt_nonneg k)] at ha hb
+    calc |φ a * φ b| = |φ a| * |φ b| := abs_mul _ _
+      _ ≤ (√k * ‖a‖) * (√k * ‖b‖) := mul_le_mul ha hb (abs_nonneg _) (by positivity)
+      _ = k * ‖a * b‖ := by
+        rw [mul_mul_mul_comm, Real.mul_self_sqrt (by linarith), norm_mul]
+  -- The maximum of the original product moduli is integrable.
+  have hpair : Integrable (fun p : 𝕜 × 𝕜 ↦ ‖p.1 * p.2‖) (ν.prod ν) := by
+    have hi := ((hν.memLp_id (p := 1) ENNReal.one_ne_top).integrable le_rfl).norm
+    simpa only [norm_mul, id_eq] using hi.mul_prod hi
+  have hint : Integrable
+      (fun ω ↦ Finset.univ.sup' Finset.univ_nonempty (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖)) P := by
+    have h := memLp_finset_sup' (p := 1) Finset.univ_nonempty
+      fun i _ ↦ memLp_one_iff_integrable.2 ((hlaw i).integrable_comp hpair)
+    refine memLp_one_iff_integrable.1 ((memLp_congr_ae (.of_forall fun ω ↦ ?_)).1 h)
+    exact Finset.sup'_apply _ _ ω
+  calc log (Fintype.card ι) / (2 * exp 1 * k) = log (Fintype.card ι) / (2 * exp 1) / k := by
+        rw [div_div]
+    _ ≤ (∫ ω, Finset.univ.sup' Finset.univ_nonempty
+          (fun i ↦ |(Prod.map φ φ (Z i ω)).1 * (Prod.map φ φ (Z i ω)).2|) ∂P) / k := by
+        gcongr
+        simpa only [Function.comp_apply] using hreal
+    _ = ∫ ω, Finset.univ.sup' Finset.univ_nonempty
+          (fun i ↦ |(Prod.map φ φ (Z i ω)).1 * (Prod.map φ φ (Z i ω)).2|) / k ∂P :=
+        (integral_div k _).symm
+    _ ≤ _ := by
+        refine integral_mono_of_nonneg (.of_forall fun ω ↦ ?_) hint (.of_forall fun ω ↦ ?_)
+        · exact div_nonneg ((abs_nonneg _).trans (Finset.le_sup'
+            (fun i ↦ |(Prod.map φ φ (Z i ω)).1 * (Prod.map φ φ (Z i ω)).2|)
+            (Finset.mem_univ (Classical.arbitrary ι)))) (by linarith)
+        · rw [div_le_iff₀ (by linarith)]
+          refine Finset.sup'_le _ _ fun i _ ↦ (hpt _ _).trans ?_
+          rw [mul_comm]
+          gcongr
+          exact Finset.le_sup' (fun i ↦ ‖(Z i ω).1 * (Z i ω).2‖) (Finset.mem_univ i)
 
 end MeasureTheory.Measure
