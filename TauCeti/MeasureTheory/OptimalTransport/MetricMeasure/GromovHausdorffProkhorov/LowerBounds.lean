@@ -22,6 +22,10 @@ Dropping the Hausdorff distance of the carriers cannot increase it either: by
 `TauCeti.gromovProkhorovEDist_le_ghpEDist`, the Gromov–Prokhorov distance of the measures is at most
 the Gromov–Hausdorff–Prokhorov distance, for arbitrary measures on extended pseudometric spaces.
 
+The two terms together control the masses of balls about every point of the carrier:
+`TauCeti.exists_measure_eball_le_of_ghpEDist_lt` bounds the mass of each ball of one space from
+below by the mass of a slightly smaller ball of the other, up to a small error.
+
 For a space carrying a single atom of mass one, `TauCeti.ghpEDist_dirac_dirac_of_subsingleton`
 computes the distance to a point. It distinguishes the cost of matching the atom from the cost
 of ignoring it and comparing just the carriers.
@@ -31,6 +35,9 @@ of ignoring it and comparing just the carriers.
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
   between (locally) compact metric measure spaces*, arXiv:1202.5464v1, (15), p. 10. For the
   diameter estimate we use the factor two required by the Hausdorff distance convention here.
+* S. Athreya, W. Löhr and A. Winter, *The gap between Gromov-vague and Gromov–Hausdorff-vague
+  topology*, Stochastic Process. Appl. 126 (2016), 2527–2553; read in arXiv:1407.6309v2,
+  proof of Proposition 5.5, p. 19, for comparing the balls of two close spaces.
 * See also random-trees-lean v1.0.1, `BGW/MetricMeasure/GHPUnderlyingGH.lean`,
   `ghDist_le_ghpDistance`, for the comparison using an infimum over ambient spaces. Here both
   distances are compared using `TauCeti.IsMetricCoupling`.
@@ -53,6 +60,26 @@ theorem gromovProkhorovEDist_le_ghpEDist [PseudoEMetricSpace X] [MeasurableSpace
   refine le_ghpEDist_iff.mpr fun f hf ↦ ?_
   rw [ghpCost_def]
   exact (gromovProkhorovEDist_le_levyProkhorovEDist_map_inl_inr hf μ ν).trans le_add_self
+
+/-- **Masses of balls in two close spaces.** If the Gromov–Hausdorff–Prokhorov distance of `μ` and
+`ν` is less than `δ`, then the mass of every ball of radius `r + 2 * δ` in the second space, plus
+`δ`, is at least the mass of some ball of radius `r` in the first. The centre is any point of the
+second space, in the support of `ν` or not. -/
+theorem exists_measure_eball_le_of_ghpEDist_lt [PseudoEMetricSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [PseudoEMetricSpace Y] [MeasurableSpace Y] {μ : Measure X}
+    {ν : Measure Y} {δ : ℝ≥0∞} (h : ghpEDist μ ν < δ) (r : ℝ≥0∞) (y : Y) :
+    ∃ x, μ (eball x r) ≤ ν (eball y (r + 2 * δ)) + δ := by
+  obtain ⟨f, hf, hfδ⟩ := ghpEDist_lt_iff.1 h
+  obtain ⟨x, hx⟩ := iInf_lt_iff.1 ((hf.iInf_left_le_ghpCost μ ν y).trans_lt hfδ)
+  rw [ghpCost_def] at hfδ
+  obtain ⟨hle, -⟩ := measure_le_of_levyProkhorovEDist_map_inl_inr_lt hf (le_add_self.trans_lt hfδ)
+  refine ⟨x, (hle _ measurableSet_eball).trans ?_⟩
+  gcongr
+  rintro y' ⟨x', hx', hxy'⟩
+  calc edist y' y ≤ f x' y' + f x' y := hf.edist_right_le x' y' y
+    _ ≤ f x' y' + (edist x' x + f x y) := by gcongr; exact hf.le_edist_add_left x' x y
+    _ < δ + (r + δ) := ENNReal.add_lt_add hxy' (ENNReal.add_lt_add hx' hx)
+    _ = r + 2 * δ := by ring
 
 section Comparison
 
