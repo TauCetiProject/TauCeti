@@ -155,20 +155,6 @@ def pushforwardPullbackIsoOfIsIsoApp (hf : ∀ U, IsIso (f.app U))
     FiniteLocallyFreeSheaf.tensorPushforwardUnitIso f E
 
 open Scheme.Modules in
-/-- The unit `M ⟶ f_* f^* M` of the adjunction between pullback and direct image is the composite
-of the map `M ≅ M ⊗ 𝒪_Y ⟶ M ⊗ f_* 𝒪_X` and the projection morphism
-`M ⊗ f_* 𝒪_X ⟶ f_* (f^* M ⊗ 𝒪_X) ≅ f_* f^* M`, for every sheaf of modules `M` on `Y`. -/
-theorem pullbackPushforwardAdjunction_unit_app_eq (M : Y.Modules) :
-    (pullbackPushforwardAdjunction f).unit.app M =
-      (ρ_ M).inv ≫ M ◁ Functor.LaxMonoidal.ε (pushforward f) ≫
-        f.tensorPushforwardHom M (𝟙_ X.Modules) ≫
-          (pushforward f).map (ρ_ ((pullback f).obj M)).hom := by
-  rw [Iso.eq_inv_comp, tensorPushforwardHom_def, Category.assoc, whisker_exchange_assoc]
-  have h := rightUnitor_naturality ((pullbackPushforwardAdjunction f).unit.app M)
-  simp only [Functor.comp_obj, Functor.id_obj] at h ⊢
-  rw [← h, Functor.LaxMonoidal.right_unitality]
-
-open Scheme.Modules in
 /-- The isomorphism `E ≅ f_* f^* E` is the unit of the adjunction between pullback and direct
 image, up to the identification of the underlying module of `f^* E`. -/
 @[simp]

@@ -948,8 +948,8 @@ theorem isUniversalHomeomorphism_perfection_iff :
 theorem geometricallyConnected_perfection_iff :
     GeometricallyConnected (f.perfection p hX hY) ↔ GeometricallyConnected f := by
   -- Geometrically connected morphisms do not compose in general, so `perfection_mem_iff` does not
-  -- apply. Instead, cancel the universal homeomorphism `X^perf ⟶ X ×_Y Y^perf` and descend along the
-  -- surjective morphism `Y^perf ⟶ Y`.
+  -- apply. Instead, cancel the universal homeomorphism `X^perf ⟶ X ×_Y Y^perf` and descend along
+  -- the surjective morphism `Y^perf ⟶ Y`.
   rw [← perfectionToPullback_snd, geometricallyConnected_comp_iff]
   exact MorphismProperty.pullback_snd_iff (P := @GeometricallyConnected) (Q := @Surjective)
     inferInstance

@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 
@@ -16,6 +17,10 @@ On an open of the target, the sections of the direct image of the structure shea
 the regular functions on the inverse image. Scalars act through the section ring map. If all
 these ring maps are isomorphisms, the module-sheaf unit identifies the two structure sheaves
 (`AlgebraicGeometry.Scheme.Hom.isIso_unitToPushforwardObjUnit_of_isIso_app`).
+
+The map `𝒪_Y ⟶ f_* 𝒪_X` determines the unit `M ⟶ f_* f^* M` of the adjunction between pullback and
+direct image, for every sheaf of modules `M` on `Y`: tensor it with `M` and apply the projection
+morphism (`AlgebraicGeometry.Scheme.Hom.pullbackPushforwardAdjunction_unit_app_eq`).
 -/
 
 public section
@@ -81,5 +86,19 @@ theorem isIso_unitToPushforwardObjUnit_of_isIso_app (hf : ∀ U, IsIso (f.app U)
   have := hf U
   exact (ConcreteCategory.isIso_iff_bijective _).mpr
     (ConcreteCategory.bijective_of_isIso (f.app U))
+
+open Scheme.Modules in
+/-- The unit `M ⟶ f_* f^* M` of the adjunction between pullback and direct image is the composite
+of the map `M ≅ M ⊗ 𝒪_Y ⟶ M ⊗ f_* 𝒪_X` and the projection morphism
+`M ⊗ f_* 𝒪_X ⟶ f_* (f^* M ⊗ 𝒪_X) ≅ f_* f^* M`, for every sheaf of modules `M` on `Y`. -/
+theorem pullbackPushforwardAdjunction_unit_app_eq (M : Y.Modules) :
+    (pullbackPushforwardAdjunction f).unit.app M =
+      (ρ_ M).inv ≫ M ◁ Functor.LaxMonoidal.ε (pushforward f) ≫
+        f.tensorPushforwardHom M (𝟙_ X.Modules) ≫
+          (pushforward f).map (ρ_ ((pullback f).obj M)).hom := by
+  rw [Iso.eq_inv_comp, tensorPushforwardHom_def, Category.assoc, whisker_exchange_assoc]
+  have h := rightUnitor_naturality ((pullbackPushforwardAdjunction f).unit.app M)
+  simp only [Functor.comp_obj, Functor.id_obj] at h ⊢
+  rw [← h, Functor.LaxMonoidal.right_unitality]
 
 end AlgebraicGeometry.Scheme.Hom
