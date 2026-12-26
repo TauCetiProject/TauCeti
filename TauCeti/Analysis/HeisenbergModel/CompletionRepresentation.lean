@@ -18,8 +18,8 @@ Let `M(β, e)` be the reproducing model of a vacuum `e` for a Heisenberg datum `
 invariant measure `μ` (`TauCeti.ReproducingModel`), and `ℋ` its completion for the inner product
 `⟨v, w⟩ = ∫ conj (v x) * w x dμ(x)` (`TauCeti.ReproducingModel.HilbertCompletion`), with the
 embedding `j : M(β, e) → ℋ`, bounded for the `L¹` norm of the model
-(`TauCeti.ReproducingModel.toHilbertCompletionCLM`). Operators of the model that preserve
-`⟨·, ·⟩` extend to linear isometries of `ℋ` (`TauCeti.ReproducingModel.completionIsometry`).
+(`TauCeti.ReproducingModel.toHilbertCompletion`). Operators of the model that preserve
+`⟨·, ·⟩` extend to linear isometries of `ℋ` (`ContinuousLinearMap.hilbertCompletionIsometry`).
 
 * The Heisenberg operators `ϱ(y)` extend to a representation `ϱ_ℋ` of `β` on `ℋ`: the operators
   `ϱ_ℋ(y)` are isometries with `ϱ_ℋ(x) ϱ_ℋ(y) = β(x, y) ϱ_ℋ(x + y)`, jointly continuous in
@@ -80,6 +80,8 @@ variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] [MeasurableSpace W]
 namespace ReproducingModel
 
 open HeisenbergDatum.Representation
+open ContinuousLinearMap (denseRange_toHilbertCompletion ext_toHilbertCompletion
+  inner_toHilbertCompletion)
 
 /-! ### The Heisenberg operators -/
 
@@ -88,7 +90,8 @@ variable [μ.IsAddLeftInvariant]
 /-- The extension to the completion of the Heisenberg operator `ϱ(y)`. -/
 private def heisenbergIsometry (y : W) :
     HilbertCompletion β μ e →ₗᵢ[ℂ] HilbertCompletion β μ e :=
-  completionIsometry (heisenbergRep y : ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
+  innerSL.hilbertCompletionIsometry (conj_innerSL · ·) re_innerSL_self_pos
+    (heisenbergRep y : ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
     fun v w ↦ innerSL_heisenbergRep v w y
 
 private theorem heisenbergIsometry_toHilbertCompletion (y : W) (v : ReproducingModel β μ e) :
@@ -106,7 +109,7 @@ private theorem continuous_heisenbergIsometry :
     (fun y ↦ LinearIsometry.norm_toContinuousLinearMap_le _) ?_ f
   rintro _ ⟨v, rfl⟩
   simp only [LinearIsometry.coe_toContinuousLinearMap, heisenbergIsometry_toHilbertCompletion]
-  exact continuous_toHilbertCompletion.comp
+  exact toHilbertCompletion.continuous.comp
     (heisenbergRep.continuous_apply_apply continuous_id continuous_const)
 
 variable (β μ e) in
@@ -139,11 +142,10 @@ theorem integrated_hilbertHeisenbergRep (w : ReproducingModel β μ e) (f : Hilb
       ⟪toHilbertCompletion (vacuum : ReproducingModel β μ e), f⟫_ℂ • toHilbertCompletion w := by
   refine denseRange_toHilbertCompletion.induction_on f
     (isClosed_eq (by fun_prop) (by fun_prop)) fun v ↦ ?_
-  have h := map_integrated_of_intertwines heisenbergRep (toHilbertCompletionCLM β μ e) w v
-    (ϱ' := hilbertHeisenbergRep β μ e) fun y u ↦ by
-      rw [toHilbertCompletionCLM_apply, toHilbertCompletionCLM_apply]
-      exact (hilbertHeisenbergRep_toHilbertCompletion y u).symm
-  simp only [toHilbertCompletionCLM_apply, integrated_eq_smul, map_smul] at h
+  have h := map_integrated_of_intertwines heisenbergRep toHilbertCompletion w v
+    (ϱ' := hilbertHeisenbergRep β μ e) fun y u ↦
+      (hilbertHeisenbergRep_toHilbertCompletion y u).symm
+  simp only [integrated_eq_smul, map_smul] at h
   rw [← h, inner_toHilbertCompletion, innerSL_vacuum]
 
 /-- **Schur's lemma on the completion**: a bounded operator `T` of the Hilbert space completion
@@ -170,35 +172,23 @@ section WeilRep
 variable {G : Type*} [Group G] [TopologicalSpace G] [DistribMulAction G W] [ContinuousSMul G W]
   (Δ : β.Multiplier μ G) (hc : ∀ g h, Δ.cocycle e g h = 1)
 
-/-- The extensions of the Weil operators, as a homomorphism to the bounded operators of the
-completion. -/
-private def hilbertWeilRepCLM : G →* HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e where
-  toFun g := (completionIsometry (weilRep e Δ hc g :
-      ReproducingModel β μ e →L[ℂ] ReproducingModel β μ e)
-    fun v w ↦ innerSL_weilRep Δ g v w hc).toContinuousLinearMap
-  map_one' := ext_toHilbertCompletion fun v ↦ by simp
-  map_mul' g h := ext_toHilbertCompletion fun v ↦ by simp
-
-private theorem hilbertWeilRepCLM_toHilbertCompletion (g : G) (v : ReproducingModel β μ e) :
-    hilbertWeilRepCLM Δ hc g (toHilbertCompletion v) =
-      toHilbertCompletion (weilRep e Δ hc g v) := by
-  simp [hilbertWeilRepCLM]
-
 /-- The *Weil representation* `ω_ℋ` of a multiplier `Δ` with cocycle `1` on the Hilbert space
-completion of the model: the homomorphism to the unitary operators of the completion with
+completion of the model: the extension `ContinuousLinearMap.hilbertCompletionHom` of the Weil
+representation `ω` of the model, as a homomorphism to the unitary operators of the completion, with
 `ω_ℋ(g) (j v) = j (ω(g) v)` (`TauCeti.ReproducingModel.hilbertWeilRep_toHilbertCompletion`). -/
 def hilbertWeilRep :
     G →* unitary (HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e) :=
-  (hilbertWeilRepCLM Δ hc).codRestrict _ <|
-    ((ContRepresentation.ofMonoidHom (hilbertWeilRepCLM Δ hc)).isUnitary_iff_norm_map.2
-      fun _ x ↦ LinearIsometry.norm_map _ x).mem_unitary
+  let ω := innerSL.hilbertCompletionHom (conj_innerSL · ·) re_innerSL_self_pos (weilRep e Δ hc)
+    fun g v w ↦ innerSL_weilRep Δ g v w hc
+  ω.codRestrict _ <| ((ContRepresentation.ofMonoidHom ω).isUnitary_iff_norm_map.2
+    fun _ ↦ ContinuousLinearMap.norm_hilbertCompletionHom_apply _ _ _).mem_unitary
 
 /-- `ω_ℋ(g)` extends the Weil operator `ω(g)` of the model: `ω_ℋ(g) (j v) = j (ω(g) v)`. -/
 @[simp]
 theorem hilbertWeilRep_toHilbertCompletion (g : G) (v : ReproducingModel β μ e) :
     (hilbertWeilRep Δ hc g : HilbertCompletion β μ e →L[ℂ] HilbertCompletion β μ e)
         (toHilbertCompletion v) = toHilbertCompletion (weilRep e Δ hc g v) :=
-  hilbertWeilRepCLM_toHilbertCompletion Δ hc g v
+  ContinuousLinearMap.hilbertCompletionHom_toHilbertCompletion _ _ g v
 
 /-- **The Weil operators move the Heisenberg operators**: `ω_ℋ(g) ϱ_ℋ(y) = ϱ_ℋ(g • y) ω_ℋ(g)`. -/
 theorem hilbertWeilRep_hilbertHeisenbergRep (g : G) (y : W) (f : HilbertCompletion β μ e) :
@@ -264,7 +254,7 @@ theorem continuous_hilbertWeilStrongUnitary [FirstCountableTopology G] :
   refine (StrongUnitary.continuous_iff_forall_continuous_of_dense
     denseRange_toHilbertCompletion).2 fun v ↦ ?_
   simp only [hilbertWeilStrongUnitary_apply, hilbertWeilRep_toHilbertCompletion]
-  exact continuous_toHilbertCompletion.comp
+  exact toHilbertCompletion.continuous.comp
     ((continuous_weilRep Δ hc).comp (continuous_id.prodMk continuous_const))
 
 end WeilRep

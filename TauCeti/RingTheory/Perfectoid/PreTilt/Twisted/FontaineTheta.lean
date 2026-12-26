@@ -36,10 +36,12 @@ Modulo `π`, `θ_Q(x)` is the zeroth coordinate of the compatible system `x_0`
 (`TauCeti.RamifiedWittVector.mk_fontaineTheta`). When `Q(0) = 0`, the `Q`-Teichmüller
 representative `[a]_Q` (`TauCeti.RamifiedWittVector.twistedTeichmuller`), whose twisted
 coordinates are `(a, 0, 0, …)`, is sent to the zeroth coordinate `a⁽⁰⁾` of `a`
-(`TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`). The map
-`θ_Q` is natural in `R` (`TauCeti.RamifiedWittVector.fontaineTheta_map`) and is surjective when
-Frobenius is surjective on `R ⧸ π` (`TauCeti.RamifiedWittVector.surjective_fontaineTheta`), by
-lifting one `π`-adic digit at a time.
+(`TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`). If `π` vanishes in `R`, then
+`θ_Q(x)` is the zeroth coordinate of `x_0` itself
+(`TauCeti.RamifiedWittVector.fontaineTheta_of_algebraMap_eq_zero`). The map `θ_Q` is natural in `R`
+(`TauCeti.RamifiedWittVector.fontaineTheta_map`) and is surjective when Frobenius is surjective on
+`R ⧸ π` (`TauCeti.RamifiedWittVector.surjective_fontaineTheta`), by lifting one `π`-adic digit at a
+time.
 
 The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case `O = ℤ_p`,
 `Q = X ^ p` in the `p`-typical setting.
@@ -52,8 +54,14 @@ The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case
 
 * `TauCeti.RamifiedWittVector.mk_pow_fontaineTheta`: `θ_Q(x) ≡ ∑_{i ≤ n} πⁱ yᵢ⁽ⁱ⁾` modulo
   `π ^ (n + 1)`, for the twisted coordinates `y` of `x`.
+* `TauCeti.RamifiedWittVector.coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta`: the zeroth Witt
+  coordinate of an element of `ker θ_Q` lies in the Jacobson radical of `R^(♭,Q)`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`: `θ_Q([a]_Q) = a⁽⁰⁾` if
   `Q(0) = 0`.
+* `TauCeti.RamifiedWittVector.fontaineTheta_teichmuller`: `θ_Q([a])` is the multiplicative
+  Teichmüller lift of the reduction of `a` modulo `π`, for every `Q`.
+* `TauCeti.RamifiedWittVector.fontaineTheta_of_algebraMap_eq_zero`: `θ_Q(x) = x_0⁽⁰⁾` if `π`
+  vanishes in `R`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_map`: naturality in `R`.
 * `TauCeti.RamifiedWittVector.surjective_fontaineTheta`: surjectivity when Frobenius is surjective
   on `R ⧸ π`.
@@ -232,6 +240,22 @@ theorem mk_fontaineTheta (x : RamifiedWittVector π T) :
     ← coeff_ramifiedEquiv_zero (ramifiedEquiv.symm x), AlgEquiv.apply_symm_apply] at h
   exact Ideal.Quotient.eq.2 h
 
+/-- The zeroth Witt coordinate of an element of `ker θ_Q` lies in the Jacobson radical of the
+twisted pretilt. -/
+theorem coeff_zero_mem_jacobson_of_mem_ker_fontaineTheta {ξ : RamifiedWittVector π T}
+    (hξ : fontaineTheta ξ = 0) : ξ.coeff 0 ∈ Ring.jacobson T :=
+  mem_jacobson_of_coeffResidue_eq_zero (n := 0) <| by
+    rw [coeffResidue_apply, ← mk_fontaineTheta, hξ, map_zero]
+
+/-- **`θ_Q` when `π` vanishes.** If `π` vanishes in `R`, then `θ_Q(x)` is the zeroth coordinate of
+the compatible system `x_0`. When `R` is moreover perfect, this coordinate identifies the twisted
+pretilt with `R ⧸ π`, that is with `R` (`TauCeti.TwistedPreTilt.equivOfPerfectRing`), and `θ_Q` is
+the zeroth Witt coordinate under this identification. -/
+theorem fontaineTheta_of_algebraMap_eq_zero (hπ : algebraMap O R π = 0)
+    (x : RamifiedWittVector π T) : fontaineTheta x = (x.coeff 0).coeff 0 := by
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.1 (Ideal.Quotient.eq.1 (mk_fontaineTheta x))
+  exact sub_eq_zero.1 (hc.trans (by rw [hπ, zero_mul]))
+
 /-- **`θ_Q` on `Q`-Teichmüller representatives.** If `Q(0) = 0`, the `Q`-Teichmüller
 representative `[a]_Q`, whose twisted coordinates are `(a, 0, 0, …)`, is sent to the zeroth
 coordinate of `a`. -/
@@ -247,6 +271,20 @@ theorem fontaineTheta_twistedTeichmuller (hQ₀ : Q.eval 0 = 0) (a : T) :
   · intro i _ hi
     simp [hi, TwistedPreTilt.coeff_zero hP₀]
   · simp
+
+/-- **`θ_Q` on Teichmüller representatives.** For every `Q`, the Teichmüller representative `[a]` is
+sent to the sharp of `a`, the multiplicative Teichmüller lift of the reduction of `a` modulo `π`.
+Under `TauCeti.TwistedPreTilt.preTiltEquiv` this is the untilt of `a`. -/
+@[simp]
+theorem fontaineTheta_teichmuller (a : T) :
+    fontaineTheta (teichmuller a : RamifiedWittVector π T) =
+      Perfection.teichmuller₀ p 𝔭 (equivPerfection a) := by
+  refine (Perfection.teichmuller₀_spec fun n ↦ ?_).symm
+  -- `θ([b ^ (p ^ n)])` is the `p ^ n`-th power of `θ([b])`, a lift of the zeroth coordinate of `b`.
+  obtain ⟨b, rfl⟩ := (powMulEquiv T (p ^ n)).surjective a
+  refine ⟨fontaineTheta (teichmuller b), ?_, by rw [powMulEquiv_apply, map_pow, map_pow]⟩
+  simpa [mk_fontaineTheta, ← coeff_equivPerfection] using
+    (Perfection.coeffMonoidHom_pow_p_pow_self (equivPerfection b) n).symm
 
 /-- **Surjectivity of `θ_Q`.** If Frobenius is surjective on `R ⧸ π`, then `θ_Q` is surjective. -/
 theorem surjective_fontaineTheta (hF : Function.Surjective (_root_.frobenius (R ⧸ 𝔭) p)) :

@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.FixedPoint
 public import TauCeti.Probability.GaltonWatson.Process
+import Mathlib.Analysis.Convex.Deriv
+import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 import TauCeti.Probability.MarkovChain.Reachability
 
 /-!
@@ -39,6 +42,12 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.isLeast_extinctionProb`: `q` is the least fixed point of `f` in
   `[0, 1]`; in particular `0 ≤ q ≤ 1` and `f q = q` (`extinctionProb_nonneg`,
   `extinctionProb_le_one`, `pgf_extinctionProb`).
+* `MeasureTheory.Measure.eq_extinctionProb_of_pgf_eq_self`: unless `ν {1} = 1`, any fixed point
+  of `f` in `[0, 1)` equals `q`; in particular there is none when `q = 1`.
+* `MeasureTheory.Measure.eq_extinctionProb_or_eq_one_of_le_pgf`: unless `ν {1} = 1`, the only
+  points `s` of `[q, 1]` with `s ≤ f s` are `q` and `1`.
+* `MeasureTheory.Measure.deriv_pgf_extinctionProb_lt_one`: unless `ν {1} = 1`, if `q < 1` then
+  `f' q < 1`.
 * `MeasureTheory.Measure.extinctionProb_eq_one_iff`: `q = 1` if and only if `m ≤ 1` and
   `ν {1} ≠ 1`.
 * `MeasureTheory.Measure.apply_singleton_zero_ne_zero_of_offspringMean_le_one`: if `m ≤ 1`
@@ -48,10 +57,18 @@ individuals, the chain dies out with probability `q ^ j`, where `q` is the extin
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_eq_zero`,
   `MeasureTheory.Measure.IsGaltonWatson.measure_pos`,
   `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos`: for a Galton–Watson process `Z`,
-  `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`.
+  `P(Z n = 0) = f^[n] 0` and `P(Z n > 0) = 1 - f^[n] 0`;
+  `MeasureTheory.Measure.IsGaltonWatson.ofReal_measureReal_pos` is the survival probability
+  `1 - f^[n] 0` read in `𝕜 = ℝ` or `ℂ`.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_pos_pos`: if `m ≠ 0`, then
   `P(Z n > 0) > 0` for every `n`; `MeasureTheory.Measure.IsGaltonWatson.measure_pos_eq_zero_iff`:
-  `P(Z n > 0) = 0` if and only if `n ≠ 0` and `m = 0`.
+  `P(Z n > 0) = 0` if and only if `n ≠ 0` and `m = 0`;
+  `MeasureTheory.Measure.IsGaltonWatson.isProbabilityMeasure_cond_pos`: if `m ≠ 0`, the law
+  conditioned on survival to generation `n` is a probability measure.
+* `MeasureTheory.Measure.IsGaltonWatson.integral_pow_cond_pos`: on the closed unit disc of `ℝ` or
+  `ℂ`, the generating function of `Z n` given `Z n > 0` is
+  `(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`; `MeasureTheory.Measure.IsGaltonWatson.setIntegral_pow_pos`
+  is the unnormalised form.
 * `MeasureTheory.Measure.IsGaltonWatson.measureReal_exists_eq_zero`: `P(∃ n, Z n = 0) = q`.
 
 ## References
@@ -146,6 +163,46 @@ theorem extinctionProb_le_one : ν.extinctionProb ≤ 1 :=
 theorem pgf_extinctionProb : pgf id ν ν.extinctionProb = ν.extinctionProb :=
   isLeast_extinctionProb.1.2.2
 
+/-- Unless `ν` is the point mass at `1`, any fixed point of the offspring generating function in
+`[0, 1)` equals the extinction probability; in particular there is none when the extinction
+probability is `1`. -/
+theorem eq_extinctionProb_of_pgf_eq_self (h1 : ν {1} ≠ 1) {s : ℝ} (hs0 : 0 ≤ s) (hs1 : s < 1)
+    (hfs : pgf id ν s = s) : s = ν.extinctionProb := by
+  have hmem : s ∈ {s : ℝ | 0 ≤ s ∧ s ≤ 1 ∧ pgf id ν s = s} := ⟨hs0, hs1.le, hfs⟩
+  rw [setOf_pgf_eq_self_eq_pair ν h1 isLeast_extinctionProb] at hmem
+  exact hmem.resolve_right hs1.ne
+
+/-- Unless `ν` is the point mass at `1`, the only points `s` of `[q, 1]` with `s ≤ f s`, where `q`
+is the extinction probability and `f` the offspring generating function, are `q` and `1`. -/
+theorem eq_extinctionProb_or_eq_one_of_le_pgf (h1 : ν {1} ≠ 1) {s : ℝ}
+    (hqs : ν.extinctionProb ≤ s) (hs1 : s ≤ 1) (hfs : s ≤ pgf id ν s) :
+    s = ν.extinctionProb ∨ s = 1 := by
+  rcases (ν.measure_singleton_add_measure_singleton_le zero_ne_one).lt_or_eq with h | h
+  · -- strictly between the fixed points `q` and `1`, the graph of `f` lies below the diagonal
+    by_contra! hs
+    exact (pgf_lt_self_of_add_lt_one ν h extinctionProb_nonneg le_rfl pgf_extinctionProb
+      (by simp) (hqs.lt_of_ne' hs.1) (hs1.lt_of_ne hs.2)).not_ge hfs
+  · -- here `q = 1`
+    have hq := eq_one_of_pgf_eq_self_of_add_eq_one ν h h1 pgf_extinctionProb
+    exact .inr (le_antisymm hs1 (hq ▸ hqs))
+
+/-- **The dual mean is subcritical.** Unless `ν` is the point mass at `1`, if the process survives
+with positive probability, then the offspring generating function `f` has slope `f' q < 1` at the
+extinction probability `q`. This is the mean offspring number of the process conditioned to die
+out. -/
+theorem deriv_pgf_extinctionProb_lt_one (h1 : ν {1} ≠ 1) (hq : ν.extinctionProb < 1) :
+    deriv (pgf id ν) ν.extinctionProb < 1 := by
+  have hq0 := extinctionProb_nonneg (ν := ν)
+  rcases (ν.measure_singleton_add_measure_singleton_le zero_ne_one).lt_or_eq with h | h
+  · -- by strict convexity, `f' q` is below the slope `(f 1 - f q) / (1 - q) = 1` of the chord
+    have hd : DifferentiableAt ℝ (pgf id ν) ν.extinctionProb :=
+      (analyticOnNhd_pgf ν _ ⟨by linarith, hq⟩).differentiableAt
+    have := (strictConvexOn_pgf_of_add_lt_one ν h).deriv_lt_slope ⟨hq0, hq.le⟩
+      ⟨zero_le_one, le_rfl⟩ hq hd
+    rwa [slope_def_field, pgf_extinctionProb, pgf_one, probReal_univ,
+      div_self (sub_ne_zero.2 hq.ne')] at this
+  · exact absurd (eq_one_of_pgf_eq_self_of_add_eq_one ν h h1 pgf_extinctionProb) hq.ne
+
 /-- **Criterion for extinction.** The extinction probability is `1` if and only if the mean
 offspring number `m` is at most `1` and `ν` is not the point mass at `1`. An offspring law of
 infinite mean has `m > 1`. -/
@@ -234,6 +291,55 @@ theorem IsGaltonWatson.measure_pos_eq_zero_iff (h : IsGaltonWatson ν Z μ) {n :
     exact (h.hasLaw n).measure_eq (measurableSet_singleton 0).compl
   rw [hlaw, ← offspringMean_eq_zero_iff, offspringMean_def, lintegral_gwKernel_pow_apply,
     Nat.cast_one, one_mul, pow_eq_zero_iff', and_comm]
+
+/-- If the offspring mean is not zero, the law of a Galton–Watson process conditioned on survival
+to generation `n` is a probability measure. -/
+theorem IsGaltonWatson.isProbabilityMeasure_cond_pos (h : IsGaltonWatson ν Z μ)
+    (hm : ν.offspringMean ≠ 0) (n : ℕ) :
+    IsProbabilityMeasure (μ[|{ω | 0 < Z n ω}]) := by
+  have := h.isProbabilityMeasure
+  exact ProbabilityTheory.cond_isProbabilityMeasure fun h0 ↦
+    hm (h.measure_pos_eq_zero_iff.mp h0).2
+
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the integral of `w ^ Z n` over survival to
+generation `n` is `f^[n] w - f^[n] 0`, where `f w = ∫ k, w ^ k ∂ν` is the offspring generating
+function. At `w = 1` this is the survival probability `1 - f^[n] 0`, read in `𝕜`. -/
+theorem IsGaltonWatson.setIntegral_pow_pos {𝕜 : Type*} [RCLike 𝕜] (h : IsGaltonWatson ν Z μ)
+    (n : ℕ) {w : 𝕜} (hw : ‖w‖ ≤ 1) :
+    ∫ ω in {ω | 0 < Z n ω}, w ^ Z n ω ∂μ =
+      (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] w - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
+  have := h.isProbabilityMeasure
+  have hZ := (h.hasLaw n).aemeasurable
+  have hA : NullMeasurableSet {ω | 0 < Z n ω} μ := hZ.nullMeasurable measurableSet_Ioi
+  -- Since `0 ^ Z n` is the indicator of extinction, `w ^ Z n - 0 ^ Z n` is `w ^ Z n` on survival.
+  rw [← h.integral_pow_eq_iterate n hw, ← h.integral_pow_eq_iterate n (w := (0 : 𝕜)) (by simp),
+    ← integral_sub (integrable_pow_of_norm_le_one hZ hw)
+      (integrable_pow_of_norm_le_one hZ (by simp)), ← integral_indicator₀ hA]
+  refine integral_congr_ae (.of_forall fun ω ↦ ?_)
+  rcases (Z n ω).eq_zero_or_pos with h0 | h0
+  · simp [h0]
+  · simp [h0, h0.ne']
+
+/-- A Galton–Watson process with offspring generating function `f w = ∫ k, w ^ k ∂ν` survives to
+generation `n` with probability `1 - f^[n] 0`, read in `𝕜 = ℝ` or `ℂ`. -/
+theorem IsGaltonWatson.ofReal_measureReal_pos {𝕜 : Type*} [RCLike 𝕜]
+    (h : IsGaltonWatson ν Z μ) (n : ℕ) :
+    (μ.real {ω | 0 < Z n ω} : 𝕜) = 1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0 := by
+  simpa [Function.iterate_fixed (f := fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν) (x := 1) (by simp),
+    RCLike.real_smul_eq_coe_mul] using h.setIntegral_pow_pos n (w := (1 : 𝕜)) (by simp)
+
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of generation `n` of a
+Galton–Watson process conditioned on survival to generation `n` is
+`(f^[n] w - f^[n] 0) / (1 - f^[n] 0)`, where `f w = ∫ k, w ^ k ∂ν` is the offspring generating
+function. If survival to generation `n` has probability zero, both sides are `0`. -/
+theorem IsGaltonWatson.integral_pow_cond_pos {𝕜 : Type*} [RCLike 𝕜] (h : IsGaltonWatson ν Z μ)
+    (n : ℕ) {w : 𝕜} (hw : ‖w‖ ≤ 1) :
+    ∫ ω, w ^ Z n ω ∂μ[|{ω | 0 < Z n ω}] =
+      ((fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] w - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) /
+        (1 - (fun z : 𝕜 ↦ ∫ k, z ^ k ∂ν)^[n] 0) := by
+  rw [ProbabilityTheory.cond, integral_smul_measure, h.setIntegral_pow_pos n hw,
+    ← h.ofReal_measureReal_pos (𝕜 := 𝕜) n, ENNReal.toReal_inv, RCLike.real_smul_eq_coe_mul,
+    RCLike.ofReal_inv, div_eq_inv_mul, measureReal_def]
 
 /-- A Galton–Watson process dies out with probability `ν.extinctionProb`. -/
 theorem IsGaltonWatson.measureReal_exists_eq_zero (h : IsGaltonWatson ν Z μ) :

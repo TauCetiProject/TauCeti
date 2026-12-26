@@ -147,7 +147,8 @@ theorem hilbert_lintegral_lt {p q : ℝ} (hpq : p.HolderConjugate q) {f g : ℝ 
   rw [← kernelConstant_hilbert hpq.lt]
   refine lt_of_eq_of_lt ?_ (lintegral_lintegral_kernel_lt measurable_hilbertKernel
     (fun c x y hc _ _ ↦ hilbertKernel_mul_mul hc.le x y)
-    (fun _ _ _ _ ↦ ENNReal.inv_pos.2 ENNReal.ofReal_ne_top) hpq
+    hpq (kernelConstant_pos (measurable_hilbertKernel.comp measurable_prodMk_right)
+      (fun _ _ ↦ ENNReal.inv_pos.2 ENNReal.ofReal_ne_top) p).ne'
     (kernelConstant_hilbert hpq.lt ▸ ENNReal.ofReal_ne_top) hf hg hf0 hf1 hg0 hg1)
   refine lintegral_congr fun x ↦ lintegral_congr fun y ↦ ?_
   rw [div_eq_mul_inv]

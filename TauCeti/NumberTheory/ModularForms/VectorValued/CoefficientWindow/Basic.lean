@@ -541,7 +541,7 @@ theorem lower_le_of_coeff_ne_zero (F : HolomorphicWeakVectorForm D k) {i : Fin d
   by_contra h
   exact hcoeff (F.coeff_eq_zero_of_lt i n (lt_of_not_ge h))
 /-- The effective-rank bound is no larger than the ambient-rank cutoff used by the finite window. -/
-theorem index_le_upper_of_exponent_le_effectiveBound (F : HolomorphicWeakVectorForm D k)
+theorem index_le_upper_of_exponent_le_effectiveCoefficientBound (F : HolomorphicWeakVectorForm D k)
     {i : Fin d} {n : ℤ} (h : D.exponent i n ≤ F.effectiveCoefficientBound) :
     n ≤ D.upper k i := by
   rw [NormalizedCuspData.upper, Int.le_floor]
@@ -552,12 +552,13 @@ theorem index_le_upper_of_exponent_le_effectiveBound (F : HolomorphicWeakVectorF
   linarith
 /-- Any nonzero coefficient satisfying the effective-rank bound occurs in the stated finite
 ambient window. -/
-theorem coeff_mem_window_of_effectiveBound (F : HolomorphicWeakVectorForm D k)
+theorem coeff_mem_window_of_effectiveCoefficientBound (F : HolomorphicWeakVectorForm D k)
     {i : Fin d} {n : ℤ} (hcoeff : F.coeff i n ≠ 0)
     (hbound : D.exponent i n ≤ F.effectiveCoefficientBound) :
     n ∈ D.componentWindow k i := by
   exact D.mem_componentWindow.mpr
-    ⟨F.lower_le_of_coeff_ne_zero hcoeff, F.index_le_upper_of_exponent_le_effectiveBound hbound⟩
+    ⟨F.lower_le_of_coeff_ne_zero hcoeff,
+      F.index_le_upper_of_exponent_le_effectiveCoefficientBound hbound⟩
 /-- Restriction of the actual coefficient array to the uniform finite window. -/
 def window (F : HolomorphicWeakVectorForm D k) : D.WindowCoefficients k :=
   fun a ↦ F.coeff a.1 a.2

@@ -223,7 +223,7 @@ theorem eq_of_window_eq (F G : HolomorphicWeakVectorForm D k) (hwindow : F.windo
   obtain ⟨i, n, hcoeff, hle⟩ :=
     (F - G).hasEffectiveBoundedCoefficient_iff.mp
       ((F - G).hasEffectiveBoundedCoefficient_of_ne_zero hsub)
-  have hmem := (F - G).coeff_mem_window_of_effectiveBound hcoeff hle
+  have hmem := (F - G).coeff_mem_window_of_effectiveCoefficientBound hcoeff hle
   have heq := (F.window_eq_iff G).mp hwindow i n hmem
   exact hcoeff (by simp only [coeff_sub, Pi.sub_apply, heq, sub_self])
 
@@ -235,7 +235,7 @@ theorem windowLinearMap_injective :
   exact F.eq_of_window_eq G h
 
 /-- The space of holomorphic weak forms with these real cusp shifts is finite-dimensional. -/
-theorem finiteDimensional : Module.Finite ℂ (HolomorphicWeakVectorForm D k) :=
+instance finiteDimensional : Module.Finite ℂ (HolomorphicWeakVectorForm D k) :=
   Module.Finite.of_injective windowLinearMap windowLinearMap_injective
 
 /-- The dimension is at most the number of positions in the finite coefficient window. -/

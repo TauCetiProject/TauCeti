@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
 import TauCeti.Algebra.Group.Prod
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.DiscrNondegenerate
+import TauCeti.LinearAlgebra.QuadraticForm.Isometry.OfSimilitude
 
 /-!
 # Similitudes of a quadratic map
@@ -156,11 +157,11 @@ theorem similitudeGroup_le_similitudeGroup_polarBilin {R M N : Type*} [CommRing 
     Q.similitudeGroup ≤ Q.polarBilin.similitudeGroup R := fun p hp ↦ by
   refine LinearMap.mem_similitudeGroup_iff.mpr fun x y ↦ ?_
   -- `p.1` is an isometry from `c • Q` to `Q`.
-  let e : ((p.2 : R) • Q).IsometryEquiv Q :=
-    { p.1 with map_app' := fun m ↦ (mem_similitudeGroup_iff.mp hp m).trans (smul_apply ..).symm }
-  have he (m : M) : e m = p.1 m := by rw [← IsometryEquiv.coe_toLinearEquiv]
-  rw [polarBilin_apply_apply, polarBilin_apply_apply, ← he, ← he, e.polar_apply, FunLike.coe_smul,
-    polar_smul, Units.smul_def]
+  have h := (IsometryEquiv.ofSimilitude p.1 (p.2 : R) (mem_similitudeGroup_iff.mp hp)).polar_apply
+    x y
+  rw [IsometryEquiv.ofSimilitude_apply, IsometryEquiv.ofSimilitude_apply] at h
+  rw [polarBilin_apply_apply, polarBilin_apply_apply, h, FunLike.coe_smul, polar_smul,
+    Units.smul_def]
 
 end QuadraticMap
 

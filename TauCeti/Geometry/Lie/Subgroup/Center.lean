@@ -505,6 +505,13 @@ theorem center_le_invariants_adjointRepresentation_comp [PreconnectedSpace G] {�
   rw [MonoidHom.comp_apply, adjointRepresentation_apply]
   exact adjointContinuousLinearMap_apply_eq_self_of_mem_connectedComponentOfOne hγ hX
 
+/-- **The adjoint action of a connected Lie group fixes the centre of its Lie algebra.** -/
+theorem adjointContinuousLinearMap_apply_eq_self_of_mem_center [PreconnectedSpace G] (g : G)
+    {X : GroupLieAlgebra I G} (hX : X ∈ center ℝ (GroupLieAlgebra I G)) :
+    adjointContinuousLinearMap (I := I) g X = X :=
+  mem_invariants_adjointRepresentation_iff.1
+    (center_le_invariants_adjointRepresentation_comp (MonoidHom.id G) hX) g
+
 /-- **Vectors fixed by the adjoint action are central**, for any Lie group, connected or not: if
 `Ad_g Y = Y` for every `g ∈ G`, then differentiating `Ad_(exp (s X)) Y = Y` at `s = 0` gives
 `⁅X, Y⁆ = 0`. For a connected group this is the converse of

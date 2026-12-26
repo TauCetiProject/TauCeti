@@ -23,8 +23,9 @@ Noetherian ring with two minimal primes, as in `IsLocalRing.isDomain_of_isIntegr
 
 A nilpotent ideal of a nontrivial ring, at the other extreme, kills a nonzero element: its last
 nonzero power does. By contrast, if no nonzero element kills an ideal, then none kills a power of
-it; this applies to invertible ideals. For a submodule and its quotient, the product of their
-annihilators annihilates the ambient module.
+it; this applies to invertible ideals. The top ideal is faithful, a product of faithful ideals is
+faithful. For a submodule and its quotient, the product of their annihilators annihilates the
+ambient module.
 
 ## Main results
 
@@ -32,6 +33,7 @@ annihilators annihilates the ambient module.
   together with its annihilator contains a nonzerodivisor.
 * `Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent`: a nilpotent ideal of a nontrivial
   ring kills a nonzero element.
+* `Ideal.faithfulSMul_mul`: a product of faithful ideals is faithful.
 * `Ideal.annihilator_pow_eq_bot`: the powers of a faithful ideal have zero annihilator.
 * `Submodule.annihilator_mul_annihilator_quotient_le`: the product of annihilators in an extension.
 -/
@@ -70,21 +72,33 @@ theorem Ideal.exists_ne_zero_forall_mul_eq_zero_of_isNilpotent {R : Type*} [Comm
   rwa [← pow_succ', Nat.sub_add_cancel (pos_nilpotencyClass_iff.mpr hI), pow_nilpotencyClass hI,
     Ideal.zero_eq_bot, Ideal.mem_bot] at hmem
 
+/-- The top ideal of a semiring `R` is a faithful `R`-module. -/
+instance Ideal.faithfulSMul_top {R : Type*} [Semiring R] : FaithfulSMul R (⊤ : Ideal R) :=
+  ⟨fun h ↦ by simpa using congrArg Subtype.val (h ⟨1, Submodule.mem_top⟩)⟩
+
+/-- A product of two faithful ideals is faithful. -/
+theorem Ideal.faithfulSMul_mul {R : Type*} [Semiring R] (I J : Ideal R) [FaithfulSMul R I]
+    [FaithfulSMul R J] : FaithfulSMul R ↥(I * J) := by
+  refine ⟨fun {z₁ z₂} h ↦ FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_⟩
+  have ha : z₁ * a = z₂ * a := FaithfulSMul.eq_of_smul_eq_smul (α := J) fun b ↦ Subtype.ext <| by
+    have h := congrArg Subtype.val (h ⟨a * b, Ideal.mul_mem_mul a.property b.property⟩)
+    simpa only [Submodule.coe_smul, smul_eq_mul, mul_assoc] using h
+  simpa only [Submodule.coe_smul, smul_eq_mul] using ha
+
 /-- If an ideal `I` is a faithful module, for instance if it is invertible, then only `0` kills
 `I ^ n`. For the ideal of a prism `(R, I)`, this says that `R` has no `I ^ n`-torsion (Bhatt and
 Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), Lemma 3.7(2) for `M = R`). -/
 theorem Ideal.annihilator_pow_eq_bot {R : Type*} [CommSemiring R] (I : Ideal R) [FaithfulSMul R I]
     (n : ℕ) : (I ^ n).annihilator = ⊥ := by
-  refine (Submodule.eq_bot_iff _).2 fun b hb ↦ ?_
-  rw [Submodule.mem_annihilator] at hb
-  induction n generalizing b with
-  | zero => simpa using hb 1 (by simp)
-  | succ n ih =>
-    refine FaithfulSMul.eq_of_smul_eq_smul (α := I) fun a ↦ Subtype.ext ?_
-    rw [zero_smul, Submodule.coe_smul, Submodule.coe_zero]
-    refine ih _ fun c hc ↦ ?_
-    rw [smul_assoc]
-    exact hb _ (pow_succ' I n ▸ Ideal.mul_mem_mul a.property hc)
+  -- `I ^ n` is faithful, as a product of copies of `I`
+  have : FaithfulSMul R ↥(I ^ n) := by
+    induction n with
+    | zero => rw [pow_zero, Ideal.one_eq_top]; infer_instance
+    | succ n ih => rw [pow_succ']; exact Ideal.faithfulSMul_mul _ _
+  refine (Submodule.eq_bot_iff _).2 fun b hb ↦
+    FaithfulSMul.eq_of_smul_eq_smul (α := ↥(I ^ n)) fun a ↦ Subtype.ext ?_
+  rw [Submodule.coe_smul, zero_smul, Submodule.coe_zero]
+  exact Submodule.mem_annihilator.1 hb _ a.property
 
 /-- The product of the annihilators of a submodule and its quotient annihilates the
 ambient module. -/

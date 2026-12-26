@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.CompactlyGenerated.Basic
+public import Mathlib.Data.Set.Countable
+public import Mathlib.Order.CompactlyGenerated.Intervals
+public import Mathlib.Order.CompleteLatticeIntervals
 import Mathlib.Order.Bounds.OrderIso
 
 /-!
@@ -13,7 +15,8 @@ import Mathlib.Order.Bounds.OrderIso
 
 This file records preservation of compact elements by order isomorphisms, lattice consequences
 of independence that involve compact elements and compact generation, and irredundant finite
-families realizing a compact element.
+families realizing a compact element. It also defines countably generated elements, the suprema
+of countable sets of compact elements.
 
 ## Main declarations
 
@@ -35,6 +38,10 @@ families realizing a compact element.
   of preorders transfers compact generation in both directions.
 * `IsCompactElement.exists_fin_iSup_eq_of_sSup_eq`: a compact element that is the supremum of a set
   is the supremum of an irredundant finite family of its members.
+* `TauCeti.IsCountablyGeneratedElement`: the supremum of a countable set of compact elements. In
+  the lattice of submodules of a module, these are the countably generated submodules.
+* `TauCeti.IsCountablyGeneratedElement.exists_countable_le_iSup`: a countably generated element
+  below the supremum of a family lies below the supremum of a countable subfamily.
 -/
 
 public section
@@ -141,3 +148,92 @@ theorem IsCompactElement.exists_fin_iSup_eq_of_sSup_eq {α : Type*} [CompleteLat
   · refine Eq.trans ?_ hi
     rw [iSup_subtype']
     exact e.symm.iSup_comp (g := fun j : {j // j ≠ i} ↦ (Nat.find_spec hex).choose j.val)
+
+namespace TauCeti
+
+variable {α : Type*} [CompleteLattice α]
+
+/-- An element of a complete lattice is *countably generated* if it is the supremum of a countable
+set of compact elements. In a lattice of submodules, these are the countably generated
+submodules. -/
+def IsCountablyGeneratedElement (a : α) : Prop :=
+  ∃ s : Set α, s.Countable ∧ (∀ c ∈ s, IsCompactElement c) ∧ sSup s = a
+
+theorem isCountablyGeneratedElement_iff (a : α) :
+    IsCountablyGeneratedElement a ↔
+      ∃ s : Set α, s.Countable ∧ (∀ c ∈ s, IsCompactElement c) ∧ sSup s = a :=
+  Iff.rfl
+
+/-- A compact element is countably generated. -/
+theorem _root_.IsCompactElement.isCountablyGeneratedElement {a : α} (ha : IsCompactElement a) :
+    IsCountablyGeneratedElement a :=
+  ⟨{a}, Set.countable_singleton a, by simpa using ha, sSup_singleton⟩
+
+/-- The bottom element is countably generated. -/
+@[simp]
+theorem isCountablyGeneratedElement_bot : IsCountablyGeneratedElement (⊥ : α) :=
+  IsCompactElement.bot.isCountablyGeneratedElement
+
+/-- The supremum of a countable family of countably generated elements is countably generated. -/
+theorem isCountablyGeneratedElement_iSup {ι : Sort*} [Countable ι] {f : ι → α}
+    (hf : ∀ i, IsCountablyGeneratedElement (f i)) : IsCountablyGeneratedElement (⨆ i, f i) := by
+  choose s hs hc hsup using hf
+  refine ⟨⋃ i, s i, Set.countable_iUnion hs, ?_, by simp only [sSup_iUnion, hsup]⟩
+  simp only [Set.mem_iUnion]
+  rintro c ⟨i, hci⟩
+  exact hc i c hci
+
+/-- The supremum of countably many countably generated elements is countably generated. -/
+theorem isCountablyGeneratedElement_biSup {ι : Type*} {J : Set ι} (hJ : J.Countable) {f : ι → α}
+    (hf : ∀ i ∈ J, IsCountablyGeneratedElement (f i)) :
+    IsCountablyGeneratedElement (⨆ i ∈ J, f i) := by
+  have := hJ.to_subtype
+  simpa only [iSup_subtype''] using
+    isCountablyGeneratedElement_iSup (f := fun i : J ↦ f i) fun i ↦ hf i i.property
+
+/-- The supremum of two countably generated elements is countably generated. -/
+@[simp, grind .]
+theorem IsCountablyGeneratedElement.sup {a b : α} (ha : IsCountablyGeneratedElement a)
+    (hb : IsCountablyGeneratedElement b) : IsCountablyGeneratedElement (a ⊔ b) := by
+  rw [sup_eq_iSup]
+  exact isCountablyGeneratedElement_iSup (Bool.forall_bool.2 ⟨hb, ha⟩)
+
+/-- A countably generated element below the supremum of a family lies below the supremum of a
+countable subfamily. -/
+theorem IsCountablyGeneratedElement.exists_countable_le_iSup {a : α}
+    (ha : IsCountablyGeneratedElement a) {ι : Type*} {f : ι → α} (hle : a ≤ ⨆ i, f i) :
+    ∃ J : Set ι, J.Countable ∧ a ≤ ⨆ i ∈ J, f i := by
+  obtain ⟨s, hs, hc, rfl⟩ := ha
+  have := hs.to_subtype
+  choose F hF using fun c : s ↦
+    (hc c c.property).exists_finset_of_le_iSup f ((le_sSup c.property).trans hle)
+  refine ⟨⋃ c, (F c : Set ι), Set.countable_iUnion fun c ↦ (F c).countable_toSet,
+    sSup_le fun c hcs ↦ (hF ⟨c, hcs⟩).trans (iSup₂_le fun i hi ↦ le_biSup f ?_)⟩
+  exact Set.mem_iUnion.2 ⟨⟨c, hcs⟩, hi⟩
+
+/-- An order isomorphism of complete lattices sends countably generated elements to countably
+generated elements. -/
+theorem _root_.OrderIso.isCountablyGeneratedElement {β : Type*} [CompleteLattice β] (e : α ≃o β)
+    {a : α} (ha : IsCountablyGeneratedElement a) : IsCountablyGeneratedElement (e a) := by
+  obtain ⟨s, hs, hc, rfl⟩ := ha
+  refine ⟨e '' s, hs.image e, ?_, by rw [e.map_sSup, sSup_image]⟩
+  rintro _ ⟨c, hcs, rfl⟩
+  exact e.isCompactElement (hc c hcs)
+
+/-- An order isomorphism of complete lattices preserves and reflects countable generation. -/
+@[simp]
+theorem _root_.OrderIso.isCountablyGeneratedElement_iff {β : Type*} [CompleteLattice β]
+    (e : α ≃o β) {a : α} : IsCountablyGeneratedElement (e a) ↔ IsCountablyGeneratedElement a :=
+  ⟨fun h ↦ by simpa using e.symm.isCountablyGeneratedElement h, e.isCountablyGeneratedElement⟩
+
+/-- An element of `Set.Iic a` that is countably generated in the ambient lattice is countably
+generated in `Set.Iic a`. -/
+theorem _root_.Set.Iic.isCountablyGeneratedElement {a : α} {b : Set.Iic a}
+    (hb : IsCountablyGeneratedElement (b : α)) : IsCountablyGeneratedElement b := by
+  obtain ⟨s, hs, hc, hsup⟩ := hb
+  have hle (c : α) (hcs : c ∈ s) : c ≤ a := (le_sSup hcs).trans (hsup.le.trans b.property)
+  refine ⟨Subtype.val ⁻¹' s, hs.preimage Subtype.val_injective,
+    fun c hcs ↦ Set.Iic.isCompactElement (hc c hcs), Subtype.ext ?_⟩
+  rw [Set.Iic.coe_sSup, Set.image_preimage_eq_of_subset fun c hcs ↦ ⟨⟨c, hle c hcs⟩, rfl⟩, hsup]
+
+end TauCeti

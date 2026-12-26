@@ -32,7 +32,9 @@ Consequently the **window sums** `j ↦ ∑_{j - L ≤ k < j + L} f k` of a sequ
 a sum of `2 L` shifts, lie in `ℓᵖ`, and for `1 ≤ p` their norm is at most `2 L ‖f‖`
 (`Memℓp.sum_Ico_sub_add`, `lp.norm_le_of_forall_eq_sum_Ico_sub_add`); together, for `f ∈ ℓᵖ`
 they give an element of `ℓᵖ` with these entries and norm bound
-(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`). Over an additive group the sums
+(`lp.exists_eq_sum_Ico_sub_add_and_norm_le`); a sequence whose entries are bounded by `K` times the
+window sums of the norms of a sequence `v ∈ ℓᵖ` lies in `ℓᵖ`, with norm at most `K (2 L) ‖v‖`
+(`lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add`). Over an additive group the sums
 `j ↦ ∑_{i ∈ S} f (j + i)` of finitely many shifts satisfy the bound `#S ‖f‖`
 (`lp.exists_eq_sum_add_and_norm_le`), so over `ℤ` the window sums `j ↦ ∑_{-L ≤ i < L} f (j + i)`
 satisfy the same bound `2 L ‖f‖` (`lp.exists_eq_sum_Ico_add_and_norm_le`).
@@ -217,6 +219,29 @@ theorem lp.exists_eq_sum_Ico_sub_add_and_norm_le [Fact (1 ≤ p)] (f : lp (fun _
     ⟨fun j ↦ ∑ k ∈ Finset.Ico (j - L) (j + L), f k, (lp.memℓp f).sum_Ico_sub_add L⟩
   have h (j : ℕ) : f' j = ∑ k ∈ Finset.Ico (j - L) (j + L), f k := by simp [f']
   exact ⟨f', h, lp.norm_le_of_forall_eq_sum_Ico_sub_add L h⟩
+
+/-- **Domination by window sums.** For `1 ≤ p` and `0 ≤ K`, if the entries of a sequence `f` satisfy
+`‖f j‖ ≤ K ∑_{j - L ≤ k < j + L} ‖v k‖` for some `v ∈ ℓᵖ`, then `f` is the sequence of entries of an
+element of `ℓᵖ` of norm at most `K (2 L) ‖v‖`. -/
+theorem lp.exists_eq_and_norm_le_of_forall_norm_le_sum_Ico_sub_add [Fact (1 ≤ p)]
+    {H : Type*} [NormedAddCommGroup H] {K : ℝ} (hK : 0 ≤ K) {L : ℕ}
+    (v : lp (fun _ : ℕ ↦ G) p) {f : ℕ → H}
+    (h : ∀ j, ‖f j‖ ≤ K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖v k‖) :
+    ∃ f' : lp (fun _ : ℕ ↦ H) p, (∀ j, f' j = f j) ∧ ‖f'‖ ≤ K * (2 * L) * ‖v‖ := by
+  -- The window sums of the norms of the entries of `v`, as an element of `ℓᵖ`.
+  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm v) L
+  have hle (j : ℕ) : ‖f j‖ ≤ (K • w) j := by
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
+    simpa only [lp.coe_toNorm] using h j
+  set f' : lp (fun _ : ℕ ↦ H) p := ⟨f, (lp.memℓp (K • w)).mono hle⟩
+  have hf' (j : ℕ) : f' j = f j := rfl
+  refine ⟨f', hf', ?_⟩
+  calc ‖f'‖ ≤ ‖K • w‖ :=
+        lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
+          rw [hf']; exact (hle j).trans (Real.le_norm_self _)
+    _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
+    _ ≤ K * (2 * L * ‖lp.toNorm v‖) := by gcongr
+    _ = K * (2 * L) * ‖v‖ := by rw [lp.norm_toNorm, mul_assoc K]
 
 /-- **Interactions dominated by a summable kernel in `ℓᵖ`.** Let `1 ≤ p`, `0 ≤ c`,
 `x ∈ ℓᵖ(ℕ, G)` with `G` complete, and `a : ℤ → ℝ` nonnegative and summable. If

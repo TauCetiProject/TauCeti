@@ -33,17 +33,27 @@ over a base `B` and filtrations by the preimages of a filtration of `B`, such as
 filtrations giving Serre spectral sequences, every homotopy through maps over `B` preserves the
 filtrations (`TauCeti.filteredSpaceSpectralSequenceMap_preimage_eq_of_homotopy`).
 
-Homotopies of cellular maps between CW complexes typically raise skeleta by one, so `s = 1` is
-the case that compares the spectral sequences of different cellular models, from the second page
-on.
+For general `s`, maps `g₀` and `g₁` that preserve the filtrations induce the same map on the pages
+`r ≥ s + 2` (`TauCeti.filteredSpaceSpectralSequenceMap_hom_eq_of_homotopy`), that is from `E^{s+1}`
+on in the classical homological numbering, in which page `r` is `E^{r-1}`. Homotopies of cellular
+maps between CW complexes typically raise skeleta by one, so `s = 1` is the case that compares the
+spectral sequences of different cellular models, from `E²` on. A homotopy equivalence of filtered
+spaces whose two homotopies raise the filtrations by at most `s` induces isomorphisms on the same
+pages (`TauCeti.isIso_filteredSpaceSpectralSequenceMap_hom_of_homotopy`).
 
 ## Main results
 
 * `TopCat.Homotopy.isFiltered_extend_singularChainComplexFunctorObjMap`: the singular chain
   homotopy of a homotopy carrying `X q` into `X' (q + s)` raises the filtrations by `s`.
+* `TauCeti.filteredSpaceSpectralSequenceMap_hom_eq_of_homotopy`: maps of filtered spaces that are
+  homotopic through a homotopy carrying each `X q` into `X' (q + s)` induce the same map on the
+  pages `r ≥ s + 2`.
 * `TauCeti.filteredSpaceSpectralSequenceMap_eq_of_homotopy`: maps of filtered spaces that are
   homotopic through a homotopy keeping each `X q` inside `X' q` induce the same morphism of
   spectral sequences.
+* `TauCeti.isIso_filteredSpaceSpectralSequenceMap_hom_of_homotopy`: a homotopy equivalence of
+  filtered spaces whose two homotopies raise the filtrations by at most `s` induces isomorphisms on
+  the pages `r ≥ s + 2`.
 * `TauCeti.isIso_filteredSpaceSpectralSequenceMap_of_homotopy`: a homotopy equivalence of filtered
   spaces whose two homotopies preserve the filtrations induces an isomorphism of spectral
   sequences.
@@ -124,6 +134,22 @@ namespace TauCeti
 
 variable {X : ℤ → Set Y} {X' : ℤ → Set Y'} (hX : Monotone X) (hX' : Monotone X')
 
+/-- **Homotopies raising the filtration by `s` induce equal maps from page `s + 2` on.** Let
+`g₀ g₁ : Y ⟶ Y'` carry each `X q` into `X' q`, and let `H` be a homotopy between them which carries
+each `X q` into `X' (q + s)` at every time. Then `g₀` and `g₁` induce the same map on every page
+`r ≥ s + 2` of the spectral sequences of the filtered spaces. In the classical homological
+numbering, in which page `r` is `E^{r-1}`, they agree from `E^{s+1}` on. -/
+theorem filteredSpaceSpectralSequenceMap_hom_eq_of_homotopy (H : TopCat.Homotopy g₀ g₁)
+    (hg₀ : ∀ q, MapsTo g₀ (X q) (X' q)) (hg₁ : ∀ q, MapsTo g₁ (X q) (X' q)) (s : ℤ)
+    (hH : ∀ q τ x, x ∈ X q → H (τ, x) ∈ X' (q + s)) (r : ℤ) (hr : 2 ≤ r) (hsr : s + 2 ≤ r) :
+    (filteredSpaceSpectralSequenceMap R hX hX' g₀ hg₀).hom r hr =
+      (filteredSpaceSpectralSequenceMap R hX hX' g₁ hg₁).hom r hr := by
+  rw [filteredSpaceSpectralSequenceMap_def, filteredSpaceSpectralSequenceMap_def,
+    chainFiltrationMap_def, chainFiltrationMap_def]
+  simp only [NatTrans.id_app, Category.comp_id]
+  exact CochainComplex.spectralSequenceMap_filtrationFunctorMap_hom_eq_of_homotopy _ s
+    (H.isFiltered_extend_singularChainComplexFunctorObjMap R s hH) r hr hsr
+
 /-- **Maps homotopic through filtration-preserving homotopies induce the same morphism of
 spectral sequences.** If `H` is a homotopy between maps `g₀ g₁ : Y ⟶ Y'` which carries each `X q`
 into `X' q` at every time, then `g₀` and `g₁` induce the same morphism from the spectral sequence
@@ -133,17 +159,41 @@ theorem filteredSpaceSpectralSequenceMap_eq_of_homotopy (H : TopCat.Homotopy g�
     (hH : ∀ q τ x, x ∈ X q → H (τ, x) ∈ X' q) (hg₀ : ∀ q, MapsTo g₀ (X q) (X' q))
     (hg₁ : ∀ q, MapsTo g₁ (X q) (X' q)) :
     filteredSpaceSpectralSequenceMap R hX hX' g₀ hg₀ =
-      filteredSpaceSpectralSequenceMap R hX hX' g₁ hg₁ := by
-  have hH' := H.isFiltered_extend_singularChainComplexFunctorObjMap R 0
-    (by simpa only [add_zero] using hH)
-  simp only [add_zero] at hH'
-  rw [filteredSpaceSpectralSequenceMap_def, filteredSpaceSpectralSequenceMap_def,
-    chainFiltrationMap_def, chainFiltrationMap_def]
-  -- The chain maps of `chainFiltrationMap` are the singular chain maps of `g₀` and `g₁`, composed
-  -- with the identity natural transformation of singular chains.
-  simp only [NatTrans.id_app, Category.comp_id]
-  rw [CochainComplex.spectralObjectMap_filtrationFunctorMap_eq_of_homotopy
-    ((H.singularChainComplexFunctorObjMap R).extend ComplexShape.embeddingDownNat) hH']
+      filteredSpaceSpectralSequenceMap R hX hX' g₁ hg₁ :=
+  SpectralSequence.hom_ext fun r hr ↦
+    filteredSpaceSpectralSequenceMap_hom_eq_of_homotopy R hX hX' H hg₀ hg₁ 0
+      (by simpa only [add_zero] using hH) r hr (by lia)
+
+/-- If `g ≫ g'` is homotopic to the identity through a homotopy raising the filtration by at most
+`s`, then on every page `r ≥ s + 2` the map induced by `g` followed by that induced by `g'` is the
+identity. -/
+private lemma filteredSpaceSpectralSequenceMap_comp_hom_eq_id {g : Y ⟶ Y'} {g' : Y' ⟶ Y}
+    (hg : ∀ q, MapsTo g (X q) (X' q)) (hg' : ∀ q, MapsTo g' (X' q) (X q)) (s : ℤ)
+    (H : TopCat.Homotopy (g ≫ g') (𝟙 Y)) (hH : ∀ q τ x, x ∈ X q → H (τ, x) ∈ X (q + s)) (r : ℤ)
+    (hr : 2 ≤ r) (hsr : s + 2 ≤ r) :
+    (filteredSpaceSpectralSequenceMap R hX hX' g hg).hom r hr ≫
+      (filteredSpaceSpectralSequenceMap R hX' hX g' hg').hom r hr = 𝟙 _ := by
+  rw [← SpectralSequence.comp_hom _ _ r hr,
+    ← filteredSpaceSpectralSequenceMap_comp R hX hX' hX g hg g' hg' fun q ↦ (hg' q).comp (hg q),
+    filteredSpaceSpectralSequenceMap_hom_eq_of_homotopy R hX hX H _
+      (fun q ↦ by rw [TopCat.coe_id]; exact mapsTo_id _) s hH r hr hsr,
+    filteredSpaceSpectralSequenceMap_id, SpectralSequence.id_hom _ r hr]
+
+/-- **A homotopy equivalence raising the filtrations by `s` induces isomorphisms from page `s + 2`
+on.** If `g : Y ⟶ Y'` carries each `X q` into `X' q`, `g' : Y' ⟶ Y` carries each `X' q` into `X q`,
+and the composites `g ≫ g'` and `g' ≫ g` are homotopic to the identities through homotopies which
+raise the filtrations by at most `s`, then `g` induces an isomorphism on every page `r ≥ s + 2` of
+the spectral sequences of the filtered spaces. In the classical homological numbering, in which page
+`r` is `E^{r-1}`, these are the pages from `E^{s+1}` on. -/
+theorem isIso_filteredSpaceSpectralSequenceMap_hom_of_homotopy (g : Y ⟶ Y')
+    (hg : ∀ q, MapsTo g (X q) (X' q)) (g' : Y' ⟶ Y) (hg' : ∀ q, MapsTo g' (X' q) (X q))
+    (H : TopCat.Homotopy (g ≫ g') (𝟙 Y)) (H' : TopCat.Homotopy (g' ≫ g) (𝟙 Y')) (s : ℤ)
+    (hH : ∀ q τ x, x ∈ X q → H (τ, x) ∈ X (q + s))
+    (hH' : ∀ q τ x, x ∈ X' q → H' (τ, x) ∈ X' (q + s)) (r : ℤ) (hr : 2 ≤ r) (hsr : s + 2 ≤ r) :
+    IsIso ((filteredSpaceSpectralSequenceMap R hX hX' g hg).hom r hr) :=
+  ⟨(filteredSpaceSpectralSequenceMap R hX' hX g' hg').hom r hr,
+    filteredSpaceSpectralSequenceMap_comp_hom_eq_id R hX hX' hg hg' s H hH r hr hsr,
+    filteredSpaceSpectralSequenceMap_comp_hom_eq_id R hX' hX hg' hg s H' hH' r hr hsr⟩
 
 /-- **A homotopy equivalence of filtered spaces through filtration-preserving homotopies induces
 an isomorphism of spectral sequences.** If `g : Y ⟶ Y'` carries each `X q` into `X' q`,
@@ -156,15 +206,9 @@ theorem isIso_filteredSpaceSpectralSequenceMap_of_homotopy (g : Y ⟶ Y')
     (H : TopCat.Homotopy (g ≫ g') (𝟙 Y)) (hH : ∀ q τ x, x ∈ X q → H (τ, x) ∈ X q)
     (H' : TopCat.Homotopy (g' ≫ g) (𝟙 Y')) (hH' : ∀ q τ x, x ∈ X' q → H' (τ, x) ∈ X' q) :
     IsIso (filteredSpaceSpectralSequenceMap R hX hX' g hg) :=
-  ⟨filteredSpaceSpectralSequenceMap R hX' hX g' hg', by
-    rw [← filteredSpaceSpectralSequenceMap_comp R hX hX' hX g hg g' hg'
-        fun q ↦ (hg' q).comp (hg q),
-      filteredSpaceSpectralSequenceMap_eq_of_homotopy R hX hX H hH _ fun _ _ hx ↦ hx]
-    exact filteredSpaceSpectralSequenceMap_id R hX _, by
-    rw [← filteredSpaceSpectralSequenceMap_comp R hX' hX hX' g' hg' g hg
-        fun q ↦ (hg q).comp (hg' q),
-      filteredSpaceSpectralSequenceMap_eq_of_homotopy R hX' hX' H' hH' _ fun _ _ hx ↦ hx]
-    exact filteredSpaceSpectralSequenceMap_id R hX' _⟩
+  have := isIso_filteredSpaceSpectralSequenceMap_hom_of_homotopy R hX hX' g hg g' hg' H H' 0
+    (by simpa only [add_zero] using hH) (by simpa only [add_zero] using hH') 2 le_rfl (by lia)
+  SpectralSequence.Hom.isIso_of_isIso_hom_f _ fun _ ↦ inferInstance
 
 /-- **Homotopic maps over a base induce the same morphism of spectral sequences.** Let
 `p : E ⟶ B` and `p' : E' ⟶ B` be maps to a common base, `S : ℤ → Set B` a family of subsets of `B`,

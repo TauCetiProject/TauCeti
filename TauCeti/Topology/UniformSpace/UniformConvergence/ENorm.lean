@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.Topology.EMetricSpace.Basic
-public import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.Normed.Group.ENorm
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # Uniform convergence through the supremum of the extended norm
@@ -31,11 +30,7 @@ variable {ι α X : Type*} [SeminormedAddCommGroup X] {l : Filter ι} {f : ι �
 tend to zero. -/
 theorem TendstoUniformlyOn.tendsto_iSup_enorm_sub (h : TendstoUniformlyOn f f₀ l s) :
     Tendsto (fun i => ⨆ x ∈ s, ‖f i x - f₀ x‖ₑ) l (𝓝 0) := by
-  refine ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_
-  filter_upwards [EMetric.tendstoUniformlyOn_iff.1 h ε hε] with i hi
-  refine iSup₂_le fun x hx => ?_
-  rw [← eDist_eq_eNorm_sub, edist_comm]
-  exact (hi x hx).le
+  simpa only [eDist_eq_eNorm_sub] using TauCeti.tendstoUniformlyOn_iff_tendsto_iSup_edist.1 h
 
 /-- Uniform convergence on `s` makes the supremum over `s` of the extended norm of the maps tend to
 the supremum of the extended norm of the limit. -/

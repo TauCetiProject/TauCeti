@@ -61,9 +61,9 @@ passed to `IsCoercive` and `IsCoercive.formSolutionMap` below.
 * `InnerProductSpace.isCompactOperator_formSolutionMap`: the Lax--Milgram solution map
   `B♯⁻¹ ∘ j†` along a compact operator `j` between Hilbert spaces is compact.
 * `TauCeti.CompactFormPair.IsSolutionMap.eq_formSolutionMap`: when the form is invertible, the
-  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it is
-  compact (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`) and has dense range
-  (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`) when `H` is complete.
+  solution map on `V` is the Lax--Milgram map `InnerProductSpace.formSolutionMap`; hence it has
+  dense range (`TauCeti.CompactFormPair.IsSolutionMap.denseRange`), and it is compact when `H` is
+  complete (`TauCeti.CompactFormPair.IsSolutionMap.isCompactOperator`).
 
 ## References
 
@@ -244,13 +244,11 @@ theorem IsSolutionMap.eq_formSolutionMap {P : CompactFormPair ℝ V H} {S₀ : H
   ContinuousLinearMap.ext fun f ↦ InnerProductSpace.eq_formSolutionMap P.form hB P.inclusion
     fun _ ↦ h₀.form_apply f Submodule.mem_top
 
-variable [CompleteSpace H]
-
 /-- When the Fréchet--Riesz operator of the form is invertible, for instance when the form is
-coercive, the solution map on `V` is a compact operator `H → V`: it factors as `B♯⁻¹ ∘ j†` with
-`j† : H → V` compact. -/
-theorem IsSolutionMap.isCompactOperator {P : CompactFormPair ℝ V H} {S₀ : H →L[ℝ] V}
-    (h₀ : P.IsSolutionMap ⊤ S₀)
+coercive, and `H` is complete, the solution map on `V` is a compact operator `H → V`: it factors
+as `B♯⁻¹ ∘ j†` with `j† : H → V` compact. -/
+theorem IsSolutionMap.isCompactOperator [CompleteSpace H] {P : CompactFormPair ℝ V H}
+    {S₀ : H →L[ℝ] V} (h₀ : P.IsSolutionMap ⊤ S₀)
     (hB : IsUnit (InnerProductSpace.continuousLinearMapOfBilin P.form)) :
     IsCompactOperator S₀ := by
   rw [h₀.eq_formSolutionMap hB]

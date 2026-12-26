@@ -6,9 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
+public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Nat.Choose.Vandermonde
+import Mathlib.Data.Fin.Tuple.NatAntidiagonal
+import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Order.Antidiag.Pi
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Vandermonde's identity for finitely many groups
@@ -45,6 +49,25 @@ the falling factorials `(K i).descFactorial (k i)` sum to the falling factorial
   `antidiagonal m ×ˢ antidiagonal n` with fixed coordinatewise sum `(a, b)`.
 * `Nat.sum_range_neg_one_pow_mul_choose_mul_choose`: the alternating convolution
   `∑_j (-1)ʲ C(n, j) C(k + m - j, k) = C(k + m - n, m)` for `n ≤ k + m`, in any ring.
+* `Nat.sum_range_neg_one_pow_mul_choose_mul_add_choose_add`: the same convolution read in the
+  other direction, `∑_j (-1)ʲ C(n, j) C(m + j, k + j) = (-1)ⁿ C(m, k + n)`, with no hypothesis.
+* `Nat.sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose`: the transformation
+  `∑_j (-1)ʲ C(p, j) C(n, x - j) C(m, x + k - j)
+    = (-1)ˣ ∑_j (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`
+  of an alternating sum of three binomial coefficients. On the left is Racah's sum for a
+  Clebsch–Gordan coefficient of `SU(2)`, on the right the Hahn polynomial that it is.
+* `Nat.sum_piAntidiag_fin_two_multinomial_sq`: for two parts,
+  `multinomial(m₀, m₁) = C(m₀ + m₁, m₀)`, so Vandermonde's identity `∑ₖ C(n, k)² = C(2n, n)`
+  says that the squares of the multinomial coefficients over the `m : Fin 2 → ℕ` with
+  `m₀ + m₁ = n` add up to `centralBinom n`. Combined with `Nat.multinomial_univ_comp_fst`, it
+  counts the closed paths of length `2n` in the plane `ℤ²` as `centralBinom n ^ 2`.
+
+## References
+
+* [Edmonds] A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press,
+  1957, (3.6.11), p. 45, for Racah's sum.
+* [VK] N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
+  Vol. 1, Kluwer, 1991, §8.5.1.
 -/
 
 public section
@@ -223,5 +246,104 @@ theorem sum_range_neg_one_pow_mul_choose_mul_choose {R : Type*} [Ring R] {k m n 
     · rw [Nat.choose_symm_of_eq_add (by omega : k + m - n = (k - n) + m)]
     · rw [Nat.choose_eq_zero_of_lt (by omega : k + m - n < m), Nat.cast_zero]
   exact_mod_cast congrArg (Int.cast : ℤ → R) hZ
+
+open Finset in
+/-- **Vandermonde's identity for two-part multinomial coefficients.** The squares of the
+multinomial coefficients `multinomial(m₀, m₁) = C(n, m₀)` over the `m : Fin 2 → ℕ` with
+`m₀ + m₁ = n` add up to the central binomial coefficient `C(2n, n)`. -/
+theorem sum_piAntidiag_fin_two_multinomial_sq (n : ℕ) :
+    ∑ m ∈ (univ : Finset (Fin 2)).piAntidiag n, multinomial univ m ^ 2 = n.centralBinom := by
+  rw [piAntidiag_univ_fin_eq_antidiagonalTuple, Nat.antidiagonalTuple_two, sum_map,
+    centralBinom_eq_two_mul_choose, ← sum_range_choose_sq,
+    ← Nat.sum_antidiagonal_eq_sum_range_succ (fun i _ ↦ n.choose i ^ 2)]
+  refine sum_congr rfl fun ⟨a, b⟩ hab ↦ ?_
+  simp only [mem_antidiagonal] at hab
+  rw [← hab, choose_symm_add, add_choose]
+  exact congrArg (· ^ 2) (multinomial_univ_two a b)
+
+/-- The alternating convolution `∑_{j ≤ n} (-1)ʲ C(n, j) C(m + j, k + j) = (-1)ⁿ C(m, k + n)`, in
+any ring. It is `Nat.sum_range_neg_one_pow_mul_choose_mul_choose` with the order of summation
+reversed, and it needs no hypothesis: for `m < k` both sides vanish. -/
+theorem sum_range_neg_one_pow_mul_choose_mul_add_choose_add {R : Type*} [Ring R] (n m k : ℕ) :
+    ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (m + j).choose (k + j) : R) =
+      (-1) ^ n * m.choose (k + n) := by
+  suffices h : ∑ j ∈ Finset.range (n + 1), ((-1) ^ j * n.choose j * (m + j).choose (k + j) : ℤ) =
+      (-1) ^ n * m.choose (k + n) by
+    exact_mod_cast congrArg (Int.cast : ℤ → R) h
+  rcases le_or_gt k m with hkm | hmk
+  · have h := sum_range_neg_one_pow_mul_choose_mul_choose (R := ℤ) (k := m - k) (m := k + n)
+      (n := n) (by omega)
+    rw [show m - k + (k + n) - n = m by omega] at h
+    rw [← h, Finset.mul_sum, ← Finset.sum_range_reflect]
+    refine Finset.sum_congr rfl fun j hj ↦ ?_
+    have hj : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hj
+    have hs : ((j + i).choose j : ℤ) = (j + i).choose i := by exact_mod_cast Nat.choose_symm_add
+    rw [show j + i + 1 - 1 - j = i by omega,
+      Nat.choose_symm_of_eq_add (show m + i = (k + i) + (m - k) by omega),
+      show m - k + (k + (j + i)) - j = m + i by omega, pow_add]
+    linear_combination -(-1) ^ i * ((m + i).choose (m - k) : ℤ) * hs -
+      (-1) ^ i * ((m + i).choose (m - k) * (j + i).choose j : ℤ) *
+        TauCeti.neg_one_pow_mul_neg_one_pow (α := ℤ) j
+  · rw [Nat.choose_eq_zero_of_lt (by omega : m < k + n)]
+    simp [Nat.choose_eq_zero_of_lt (Nat.add_lt_add_right hmk _)]
+
+/-- **A transformation of alternating sums of three binomial coefficients**:
+`∑_{j ≤ x} (-1)ʲ C(p, j) C(n, x - j) C(m, x + k - j)
+  = (-1)ˣ ∑_{j ≤ x} (-1)ʲ C(n, j) C(p + n - j, x - j) C(m + j, k + j)`, in any ring.
+
+With `p = j₁ + j₂ - j`, `n = j - j₂ + j₁` and `m = j + j₂ - j₁`, the left side is Racah's sum
+[Edmonds, (3.6.11)] for the Clebsch–Gordan coefficient `(j₁ m₁ j₂ m₂ | j m)` with `x = j₁ - m₁`
+and `k = j₂ - j₁ + m`, and the right side is the Hahn polynomial `Q_n(x; k, m - n - k, p + n)`
+written with binomial coefficients [VK, §8.5.1], both up to factorial factors. -/
+theorem sum_range_neg_one_pow_mul_choose_mul_choose_mul_choose {R : Type*} [Ring R]
+    (p n m k x : ℕ) :
+    ∑ j ∈ Finset.range (x + 1),
+        ((-1) ^ j * p.choose j * n.choose (x - j) * m.choose (x + k - j) : R) =
+      (-1) ^ x * ∑ j ∈ Finset.range (x + 1),
+        ((-1) ^ j * n.choose j * (p + n - j).choose (x - j) * (m + j).choose (k + j) : R) := by
+  suffices h : ∑ j ∈ Finset.range (x + 1),
+        ((-1) ^ j * p.choose j * n.choose (x - j) * m.choose (x + k - j) : ℤ) =
+      (-1) ^ x * ∑ j ∈ Finset.range (x + 1),
+        ((-1) ^ j * n.choose j * (p + n - j).choose (x - j) * (m + j).choose (k + j) : ℤ) by
+    exact_mod_cast congrArg (Int.cast : ℤ → R) h
+  -- expand `C(p + n - j, x - j)` by Vandermonde's identity, exchange the two sums and evaluate
+  -- the inner one by `sum_range_neg_one_pow_mul_choose_mul_add_choose_add`
+  have hV : ∀ j ∈ Finset.range (x + 1),
+      ((-1) ^ j * n.choose j * (p + n - j).choose (x - j) * (m + j).choose (k + j) : ℤ) =
+        ∑ i ∈ Finset.range (x - j + 1),
+          ((-1) ^ j * n.choose j * (p.choose i * (n - j).choose (x - j - i)) *
+            (m + j).choose (k + j) : ℤ) := by
+    intro j _
+    rcases le_or_gt j n with hjn | hnj
+    · rw [show p + n - j = p + (n - j) by omega, Nat.add_choose_eq,
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Nat.cast_sum, Finset.mul_sum,
+        Finset.sum_mul]
+      push_cast
+      rw [Nat.succ_eq_add_one]
+    · simp [Nat.choose_eq_zero_of_lt hnj]
+  -- exchange the two sums; the inner sum is then an alternating convolution
+  rw [Finset.sum_congr rfl hV, Finset.sum_comm' (t' := Finset.range (x + 1))
+    (s' := fun i ↦ Finset.range (x - i + 1)) (by intro j i; simp only [Finset.mem_range]; omega),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have hi : i ≤ x := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  have hinner : ∀ j ∈ Finset.range (x - i + 1),
+      ((-1) ^ j * n.choose j * (p.choose i * (n - j).choose (x - j - i)) *
+        (m + j).choose (k + j) : ℤ) =
+      p.choose i * n.choose (x - i) * ((-1) ^ j * (x - i).choose j * (m + j).choose (k + j)) := by
+    intro j hj
+    have hj : j ≤ x - i := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+    have hc : (n.choose j * (n - j).choose (x - j - i) : ℤ) =
+        n.choose (x - i) * (x - i).choose j := by
+      rw [show x - j - i = x - i - j by omega]
+      exact_mod_cast (Nat.choose_mul hj).symm
+    linear_combination ((-1) ^ j * p.choose i * (m + j).choose (k + j) : ℤ) * hc
+  rw [Finset.sum_congr rfl hinner, ← Finset.mul_sum,
+    sum_range_neg_one_pow_mul_choose_mul_add_choose_add, show k + (x - i) = x + k - i by omega]
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hi
+  rw [show i + l - i = l by omega, pow_add]
+  linear_combination -(-1) ^ i * (p.choose i * n.choose l * m.choose (i + l + k - i) : ℤ) *
+    TauCeti.neg_one_pow_mul_neg_one_pow (α := ℤ) l
 
 end Nat
