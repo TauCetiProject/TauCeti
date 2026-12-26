@@ -150,8 +150,8 @@ example : IsEmpty (WebExpr ℕ [(1, true), (1, true)] []) :=
   ⟨fun f ↦ by simpa using (f.map (Nat.castAddMonoidHom ℤ).toAddHom).weight_eq⟩
 
 /-- A cup `∅ → 2↑ 2↓` is unchanged by erasure. -/
-example : (cup 2 true).eraseZero = (cup 2 true).cast (by simp) (by simp) :=
-  eraseZero_eq_cast (by simp)
+example : (cup 2 true).eraseZero = (cup 2 true).cast (by simp) (by simp) := by
+  simp
 
 end WebExpr
 

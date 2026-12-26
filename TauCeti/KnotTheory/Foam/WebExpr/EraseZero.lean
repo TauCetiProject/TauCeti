@@ -65,6 +65,12 @@ def toPNat (s : WebBoundary ℕ) : WebBoundary ℕ+ :=
     eraseZero (s ++ s') = eraseZero s ++ eraseZero s' := by
   simp [eraseZero]
 
+/-- A `0`-labelled strand in second position is deleted. -/
+@[simp] theorem eraseZero_cons_cons_zero (x : ℕ × Bool) (b : Bool) (s : WebBoundary ℕ) :
+    eraseZero (x :: (0, b) :: s) = eraseZero (x :: s) := by
+  rw [← List.singleton_append, eraseZero_append, eraseZero_cons_zero, ← eraseZero_append,
+    List.singleton_append]
+
 /-- A word is unchanged by erasure exactly when it has no `0`-labelled strand. -/
 theorem eraseZero_eq_self {s : WebBoundary ℕ} : eraseZero s = s ↔ ∀ x ∈ s, x.1 ≠ 0 := by
   simp [eraseZero]
@@ -89,11 +95,19 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
 @[simp] theorem toPNat_cons_coe (a : ℕ+) (b : Bool) (s : WebBoundary ℕ) :
     toPNat (((a : ℕ), b) :: s) = (a, b) :: toPNat s := by
   rw [toPNat_cons_of_ne_zero a.ne_zero]
+  -- The erased label is `⟨(a : ℕ), _⟩`, which is `a` by structure eta. `Subtype.coe_eta` does
+  -- not rewrite here, because `ℕ+` is not reducibly a subtype.
   rfl
 
 @[simp] theorem toPNat_append (s s' : WebBoundary ℕ) :
     toPNat (s ++ s') = toPNat s ++ toPNat s' := by
   simp [toPNat]
+
+/-- A `0`-labelled strand in second position is deleted. -/
+@[simp] theorem toPNat_cons_cons_zero (x : ℕ × Bool) (b : Bool) (s : WebBoundary ℕ) :
+    toPNat (x :: (0, b) :: s) = toPNat (x :: s) := by
+  rw [← List.singleton_append, toPNat_append, toPNat_cons_zero, ← toPNat_append,
+    List.singleton_append]
 
 @[simp] theorem mem_toPNat {s : WebBoundary ℕ} {x : ℕ+ × Bool} :
     x ∈ toPNat s ↔ ((x.1 : ℕ), x.2) ∈ s := by
@@ -107,6 +121,7 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
       obtain ⟨rfl, rfl⟩ := h
       exact hy
   · intro h
+    -- The label `⟨(a : ℕ), _⟩` produced by the filter is `a` by structure eta.
     exact ⟨_, h, by simp [a.ne_zero]; rfl⟩
 
 /-- Transporting the positive part back to natural labels gives the erasure. -/
@@ -120,7 +135,7 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
     · subst ha
       simpa using ih
     · rw [toPNat_cons_of_ne_zero ha, eraseZero_cons_of_ne_zero ha, List.map_cons, ih]
-      rfl
+      exact congrArg (· :: eraseZero s) (Prod.ext (PNat.coeAddHom_apply _) rfl)
 
 /-- Erasure is a left inverse of the transport of words from `ℕ+` to `ℕ`. -/
 @[simp] theorem toPNat_map_coeAddHom (s : WebBoundary ℕ+) :
@@ -134,8 +149,13 @@ theorem toPNat_cons_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) (s : WebBound
 @[simp] theorem toPNat_eraseZero (s : WebBoundary ℕ) : toPNat (eraseZero s) = toPNat s := by
   rw [← map_coeAddHom_toPNat, toPNat_map_coeAddHom]
 
+/-- The transport of words from `ℕ+` to `ℕ` is injective. -/
+theorem map_coeAddHom_injective :
+    Function.Injective (List.map (Prod.map PNat.coeAddHom (_root_.id : Bool → Bool))) :=
+  Function.LeftInverse.injective toPNat_map_coeAddHom
+
 /-- A word with natural labels comes from `ℕ+` exactly when it has no `0`-labelled strand.
-The transport is injective by `WebBoundary.toPNat_map_coeAddHom`. -/
+That word is unique by `WebBoundary.map_coeAddHom_injective`. -/
 theorem range_map_coeAddHom :
     Set.range (List.map (Prod.map PNat.coeAddHom _root_.id)) =
       {s : WebBoundary ℕ | ∀ x ∈ s, x.1 ≠ 0} := by
@@ -167,18 +187,14 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
     else (cap ⟨a, Nat.pos_of_ne_zero ha⟩ b).cast (by simp [toPNat_cons_of_ne_zero ha]) (by simp)
   | _, _, .merge (a := a) (b := b) (c := c) h =>
     if ha : a = 0 then (id _).cast (by subst ha; simp only [Nat.zero_add] at h; simp [h]) rfl
-    else if hb : b = 0 then (id _).cast (by
-      subst hb; simp only [Nat.add_zero] at h; subst h
-      exact (toPNat_append [(a, true)] [(0, true)]).trans (by simp) |>.symm) rfl
+    else if hb : b = 0 then (id _).cast (by subst hb; simp [← h]) rfl
     else (merge (a := ⟨a, Nat.pos_of_ne_zero ha⟩) (b := ⟨b, Nat.pos_of_ne_zero hb⟩)
         (c := ⟨c, by omega⟩) (PNat.eq (by exact h))).cast
       (by simp [toPNat_cons_of_ne_zero ha, toPNat_cons_of_ne_zero hb])
       (by simp [toPNat_cons_of_ne_zero (show c ≠ 0 by omega)])
   | _, _, .split (a := a) (b := b) (c := c) h =>
     if ha : a = 0 then (id _).cast rfl (by subst ha; simp only [Nat.zero_add] at h; simp [h])
-    else if hb : b = 0 then (id _).cast rfl (by
-      subst hb; simp only [Nat.add_zero] at h; subst h
-      exact (toPNat_append [(a, true)] [(0, true)]).trans (by simp) |>.symm)
+    else if hb : b = 0 then (id _).cast rfl (by subst hb; simp [← h])
     else (split (a := ⟨a, Nat.pos_of_ne_zero ha⟩) (b := ⟨b, Nat.pos_of_ne_zero hb⟩)
         (c := ⟨c, by omega⟩) (PNat.eq (by exact h))).cast
       (by simp [toPNat_cons_of_ne_zero (show c ≠ 0 by omega)])
@@ -220,10 +236,8 @@ def toPNat : {s t : WebBoundary ℕ} → WebExpr ℕ s t → WebExpr ℕ+ s.toPN
     (merge h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast (by simp [← h]) rfl := by
   simp [toPNat]
 
-theorem toPNat_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
-    (merge h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast
-      (by simp only [Nat.add_zero] at h; subst h
-          exact (toPNat_append [(a, true)] [(0, true)]).trans (by simp) |>.symm) rfl := by
+@[simp] theorem toPNat_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
+    (merge h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast (by simp [← h]) rfl := by
   by_cases ha : a = 0
   · subst ha
     simp only [Nat.add_zero] at h
@@ -241,10 +255,8 @@ theorem toPNat_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
     (split h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast rfl (by simp [← h]) := by
   simp [toPNat]
 
-theorem toPNat_split_zero_right {a c : ℕ} (h : a + 0 = c) :
-    (split h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast rfl
-      (by simp only [Nat.add_zero] at h; subst h
-          exact (toPNat_append [(a, true)] [(0, true)]).trans (by simp) |>.symm) := by
+@[simp] theorem toPNat_split_zero_right {a c : ℕ} (h : a + 0 = c) :
+    (split h).toPNat = (id (WebBoundary.toPNat [(c, true)])).cast rfl (by simp [← h]) := by
   by_cases ha : a = 0
   · subst ha
     simp only [Nat.add_zero] at h
@@ -279,7 +291,7 @@ theorem toPNat_split_zero_right {a c : ℕ} (h : a + 0 = c) :
     rcases eq_or_ne a 0 with rfl | ha
     · simp
     rcases eq_or_ne b 0 with rfl | hb
-    · simp [toPNat_merge_zero_right, toPNat_split_zero_right]
+    · simp
     lift a to ℕ+ using Nat.pos_of_ne_zero ha
     lift b to ℕ+ using Nat.pos_of_ne_zero hb
     lift c to ℕ+ using h ▸ Nat.add_pos_left a.pos _
@@ -334,7 +346,7 @@ theorem toPNat_split_zero_right {a c : ℕ} (h : a + 0 = c) :
     rcases eq_or_ne b 0 with rfl | hb
     · simp only [Nat.add_zero] at h
       subst h
-      simp [toPNat_merge_zero_right, toPNat_split_zero_right]
+      simp
     lift a' to ℕ+ using Nat.pos_of_ne_zero ha
     lift b to ℕ+ using Nat.pos_of_ne_zero hb
     lift c to ℕ+ using h ▸ Nat.add_pos_left a'.pos _
@@ -406,10 +418,8 @@ theorem eraseZero_heq_map_toPNat (f : WebExpr ℕ s t) :
   rw [toPNat_merge_zero_left, map_cast, cast_heq_iff, map_id, map_coeAddHom_toPNat]
 
 /-- A merge whose right leg is labelled `0` is erased to a straight strand. -/
-theorem eraseZero_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
-    (merge h).eraseZero = (id (WebBoundary.eraseZero [(c, true)])).cast
-      (by simp only [Nat.add_zero] at h; subst h
-          exact (eraseZero_append [(a, true)] [(0, true)]).trans (by simp) |>.symm) rfl := by
+@[simp] theorem eraseZero_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
+    (merge h).eraseZero = (id (WebBoundary.eraseZero [(c, true)])).cast (by simp [← h]) rfl := by
   rw [← heq_iff_eq, heq_cast_iff]
   refine (eraseZero_heq_map_toPNat _).trans ?_
   rw [toPNat_merge_zero_right, map_cast, cast_heq_iff, map_id, map_coeAddHom_toPNat]
@@ -422,10 +432,8 @@ theorem eraseZero_merge_zero_right {a c : ℕ} (h : a + 0 = c) :
   rw [toPNat_split_zero_left, map_cast, cast_heq_iff, map_id, map_coeAddHom_toPNat]
 
 /-- A split whose right leg is labelled `0` is erased to a straight strand. -/
-theorem eraseZero_split_zero_right {a c : ℕ} (h : a + 0 = c) :
-    (split h).eraseZero = (id (WebBoundary.eraseZero [(c, true)])).cast rfl
-      (by simp only [Nat.add_zero] at h; subst h
-          exact (eraseZero_append [(a, true)] [(0, true)]).trans (by simp) |>.symm) := by
+@[simp] theorem eraseZero_split_zero_right {a c : ℕ} (h : a + 0 = c) :
+    (split h).eraseZero = (id (WebBoundary.eraseZero [(c, true)])).cast rfl (by simp [← h]) := by
   rw [← heq_iff_eq, heq_cast_iff]
   refine (eraseZero_heq_map_toPNat _).trans ?_
   rw [toPNat_split_zero_right, map_cast, cast_heq_iff, map_id, map_coeAddHom_toPNat]
@@ -443,7 +451,8 @@ theorem eraseZero_split_zero_right {a c : ℕ} (h : a + 0 = c) :
     obtain ⟨b, hb, rfl⟩ := List.mem_map.1 h
     exact ⟨(mem_labels_toPNat f).1 hb, b.ne_zero⟩
   · rintro ⟨ha, ha0⟩
-    exact List.mem_map.2 ⟨⟨a, Nat.pos_of_ne_zero ha0⟩, (mem_labels_toPNat f).2 ha, rfl⟩
+    exact List.mem_map.2 ⟨⟨a, Nat.pos_of_ne_zero ha0⟩, (mem_labels_toPNat f).2 ha,
+      PNat.coeAddHom_apply _⟩
 
 theorem zero_notMem_labels_eraseZero (f : WebExpr ℕ s t) : 0 ∉ f.eraseZero.labels := by
   simp
@@ -492,6 +501,28 @@ theorem eraseZero_eq_cast {f : WebExpr ℕ s t} (hf : 0 ∉ f.labels) :
     congr! 1 <;> first | exact ihf hf.1 | exact ihg hf.2 |
       simp [eraseZero_source_eq_self hf.1, eraseZero_target_eq_self hf.1,
         eraseZero_source_eq_self hf.2, eraseZero_target_eq_self hf.2]
+
+/-- A cup with a positive label is unchanged by erasure. -/
+@[simp] theorem eraseZero_cup_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) :
+    (cup a b).eraseZero = (cup a b).cast (by simp) (by simp [ha]) :=
+  eraseZero_eq_cast (by simp [ha.symm])
+
+/-- A cap with a positive label is unchanged by erasure. -/
+@[simp] theorem eraseZero_cap_of_ne_zero {a : ℕ} (ha : a ≠ 0) (b : Bool) :
+    (cap a b).eraseZero = (cap a b).cast (by simp [ha]) (by simp) :=
+  eraseZero_eq_cast (by simp [ha.symm])
+
+/-- A merge with positive labels is unchanged by erasure. -/
+@[simp] theorem eraseZero_merge_of_ne_zero {a b c : ℕ} (h : a + b = c) (ha : a ≠ 0)
+    (hb : b ≠ 0) :
+    (merge h).eraseZero = (merge h).cast (by simp [ha, hb]) (by simp [← h, ha]) :=
+  eraseZero_eq_cast (by simp [← h]; omega)
+
+/-- A split with positive labels is unchanged by erasure. -/
+@[simp] theorem eraseZero_split_of_ne_zero {a b c : ℕ} (h : a + b = c) (ha : a ≠ 0)
+    (hb : b ≠ 0) :
+    (split h).eraseZero = (split h).cast (by simp [← h, ha]) (by simp [ha, hb]) :=
+  eraseZero_eq_cast (by simp [← h]; omega)
 
 /-- Erasure is idempotent. -/
 @[simp] theorem eraseZero_eraseZero (f : WebExpr ℕ s t) :
