@@ -8,10 +8,10 @@ module
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.Action
 public import TauCeti.RingTheory.WittVector.Ramified.Perfect
+import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Comap
 import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # The period domain `𝒴` for ramified Witt vectors, and its Frobenius
@@ -87,19 +87,6 @@ variable {O : Type*} [CommRing O] [IsLocalRing O] [Finite (ResidueField O)] {π 
 
 local notation "q" => Nat.card (ResidueField O)
 local notation "W" => RamifiedWittVector π
-
-/-- If a self-homeomorphism `F` of a subset acts on points as a group element `g`, then `F ^ k` acts
-as `g ^ k`. -/
-private theorem val_zpow_apply {G X : Type*} [Group G] [MulAction G X] [TopologicalSpace X]
-    {Y : Set X} (F : Y ≃ₜ Y) (g : G) (h : ∀ z, (F z).val = g • z.val) (k : ℤ) (y : Y) :
-    ((F ^ k) y).val = g ^ k • y.val := by
-  induction k generalizing y with
-  | zero => simp
-  | succ n ih => rw [zpow_add_one, Homeomorph.mul_apply, ih, h, smul_smul, zpow_add_one]
-  | pred n ih =>
-    have hy : (F⁻¹ y).val = g⁻¹ • y.val := by
-      rw [eq_inv_smul_iff, ← h, Homeomorph.inv_apply, Homeomorph.apply_symm_apply]
-    rw [zpow_sub_one, Homeomorph.mul_apply, ih, hy, smul_smul, zpow_sub_one]
 
 section Frobenius
 
@@ -219,17 +206,6 @@ end PTypical
 
 variable [TopologicalSpace (RamifiedWittVector π R)] {ϖ : R}
 
-/-- At a point of `𝒴`, the valuation of `π` lies strictly between `0` and `1`. -/
-private theorem valuation_algebraMap_pos_and_lt_one
-    (hI : IsAdic (Ideal.span {algebraMap O (W R) π, teichmuller ϖ} : Ideal (W R)))
-    {v : Spv (W R)} (hv : v ∈ ramifiedSpaY π ϖ) :
-    0 < v.valuation (algebraMap O (W R) π) ∧ v.valuation (algebraMap O (W R) π) < 1 := by
-  obtain ⟨hspa, hπv, -⟩ := (mem_ramifiedSpaY_iff ϖ v).mp hv
-  refine ⟨pos_iff_ne_zero.mpr fun h ↦ hπv ?_, ?_⟩
-  · rwa [supp_eq_valuation_supp, Valuation.mem_supp_iff]
-  · exact ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hspa).1).lt_one_of_isTopologicallyNilpotent
-      (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp)))
-
 /-- **`𝒴` is stable under Frobenius and its inverse**: the inverse of the Frobenius automorphism
 acts on `Spv (W_π(R))` by pullback along Frobenius, and a point lies in `𝒴` exactly when its image
 does. -/
@@ -296,8 +272,8 @@ theorem ramifiedFrobeniusHomeomorph_zpow_apply_val
     ((ramifiedFrobeniusHomeomorph hI hπ hR ^ k) y).val =
       (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR ^ k)⁻¹ • y.val := by
   rw [← inv_zpow]
-  exact val_zpow_apply (ramifiedFrobeniusHomeomorph hI hπ hR)
-    (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹ (fun _ ↦ rfl) k y
+  exact apply_zpow_smul (f := Subtype.val) (a := ramifiedFrobeniusHomeomorph hI hπ hR)
+    (b := (RamifiedWittVector.frobeniusEquiv (π := π) hπ hR)⁻¹) (fun _ ↦ rfl) k y
 
 /-- Two rational bounds on the radius cut out an open subset of `𝒴`. -/
 private theorem isOpen_setOf_mem_fracPowLE_mem_fracPowGE (ϖ : R) (r s : ℚ≥0) :
@@ -396,7 +372,10 @@ theorem exists_opens_subsingleton_ramifiedFrobeniusHomeomorph_zpow
   have hle {x : ramifiedSpaY π ϖ} {r s : ℚ≥0}
       (hr : x.val ∈ fracPowLE (teichmuller ϖ) (algebraMap O (W R) π) r)
       (hs : x.val ∈ fracPowGE (teichmuller ϖ) (algebraMap O (W R) π) s) : r ≤ s := by
-    obtain ⟨h0, h1⟩ := valuation_algebraMap_pos_and_lt_one hI x.property
+    obtain ⟨hspa, hP, -⟩ := (mem_ramifiedSpaY_iff ϖ _).mp x.property
+    obtain ⟨h0, h1⟩ :=
+      ((mem_spa_iff _ _).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
+        (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hP
     exact not_lt.mp fun h ↦ notMem_fracPowGE_of_mem_fracPowLE h0 h1 h hr hs
   suffices key : ∀ k l : ℤ, k < l → ∀ w w' : ramifiedSpaY π ϖ,
       w.val ∈ fracPowGE (teichmuller ϖ) (algebraMap O (W R) π) (c ^ (n + 1)) →

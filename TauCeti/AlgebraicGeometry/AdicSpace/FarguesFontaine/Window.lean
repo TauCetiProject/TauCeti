@@ -7,9 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.FarguesFontaine.Y
 public import TauCeti.AlgebraicGeometry.AdicSpace.ValuationSpectrum.FractionalBound
+import TauCeti.AlgebraicGeometry.AdicSpace.Cont.DominatingUnit
 import TauCeti.Data.NNRat.CommonDenominator
 import TauCeti.RingTheory.Huber.Adic
-import TauCeti.RingTheory.Valuation.Continuous.TopologicallyNilpotent
 
 /-!
 # Frobenius windows in `𝒴 = D(p) ∩ D([ϖ])`
@@ -189,26 +189,15 @@ theorem IsRadiusUpperBound.of_le {q q' : ℚ≥0} {v : Spv (WittVector p R)}
   rw [isRadiusUpperBound_iff_mem_fracPowGE] at h ⊢
   exact mem_fracPowGE_of_le (((mem_spa_iff _ v).mp hv).2 _ (Subring.mem_top _)) hq h
 
-variable (p) in
-/-- At a point of `𝒴`, the valuation of `p` is nonzero and strictly below `1`: `p` lies off the
-support, and it is topologically nilpotent for the `(p, [ϖ])`-adic topology. -/
-private theorem valuation_natCast_pos_and_lt_one
-    (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
-    {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ) :
-    0 < v.valuation (p : WittVector p R) ∧ v.valuation (p : WittVector p R) < 1 := by
-  obtain ⟨hspa, hp, -⟩ := (mem_spaY_iff p ϖ v).mp hv
-  refine ⟨pos_iff_ne_zero.mpr fun h ↦ hp ?_, ?_⟩
-  · rwa [supp_eq_valuation_supp, Valuation.mem_supp_iff]
-  · exact ((isContinuous_def v).mp ((mem_spa_iff _ v).mp hspa).1).lt_one_of_isTopologicallyNilpotent
-      (IsAdic.isTopologicallyNilpotent_of_mem hI (Ideal.subset_span (by simp)))
-
 /-- **Separation of radius bounds on `𝒴`**: at a point of `𝒴` with `q ≤ κ(v)`, no `q' < q` is an
 upper bound for `κ(v)`. This uses `0 < v(p) < 1`. -/
 theorem IsRadiusLowerBound.not_isRadiusUpperBound
     (hI : IsAdic (Ideal.span {(p : WittVector p R), teichmuller p ϖ}))
     {q q' : ℚ≥0} {v : Spv (WittVector p R)} (hv : v ∈ spaY p ϖ)
     (h : IsRadiusLowerBound p ϖ q v) (hq : q' < q) : ¬ IsRadiusUpperBound p ϖ q' v :=
-  let ⟨h0, h1⟩ := valuation_natCast_pos_and_lt_one p hI hv
+  let ⟨hspa, hp, _⟩ := (mem_spaY_iff p ϖ v).mp hv
+  let ⟨h0, h1⟩ := ((mem_spa_iff _ v).mp hspa).1.valuation_pos_and_lt_one_of_isTopologicallyNilpotent
+    (hI.isTopologicallyNilpotent_of_mem (Ideal.subset_span (by simp))) hp
   notMem_fracPowGE_of_mem_fracPowLE h0 h1 hq h
 
 /-- **The radius lies between consecutive powers of `p`**: every point of `𝒴` satisfies
