@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.FrameTorsor.Power
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
-public import TauCeti.AlgebraicGeometry.Frobenius.Basic
+public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.PullHom
 public import TauCeti.CategoryTheory.Sites.Descent.PullHomMapObj
 import TauCeti.AlgebraicGeometry.Sites.Big.Sheafify
@@ -28,7 +28,8 @@ extension of that of `L` along the `p`-th power map, which is the frame torsor o
 * `AlgebraicGeometry.Scheme.Modules.frameTorsorFrobeniusIso`: the frame torsor of `F_S^* M` is the
   extension of that of `M` along the `p`-th power map of `𝔾_m`.
 * `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_frobenius`: `F_S^* L ≅ L^{⊗p}` for every line
-  bundle `L`.
+  bundle `L`, and `TauCeti.AlgebraicGeometry.LineBundleClass.pullback_iterateFrobenius`:
+  `(F_S^n)^* L ≅ L^{⊗pⁿ}` for its iterates.
 
 ## References
 
@@ -248,5 +249,15 @@ theorem pullback_frobenius (a : LineBundleClass S) :
     Sheaf.NonabelianH1.mk_eq_mk_iff]
   -- The underlying sheaf of `(InvertibleSheaf.pullback F_S).obj L` is by definition `F_S^* L`.
   exact ⟨(frameTorsorFrobeniusIso hS L.obj _ le_rfl).symm ≪≫ frameTorsorPowIso _ le_rfl L p⟩
+
+/-- Pulling back along the `n`-fold absolute Frobenius is the `p ^ n`-th power on line bundles. -/
+@[simp]
+theorem pullback_iterateFrobenius (n : ℕ) (a : LineBundleClass S) :
+    pullback (S.iterateFrobenius p hS n) a = a ^ p ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [iterateFrobenius_succ, ← pullback_comp, pullback_frobenius, pullback_pow, ih, ← pow_mul,
+      ← pow_succ]
 
 end TauCeti.AlgebraicGeometry.LineBundleClass

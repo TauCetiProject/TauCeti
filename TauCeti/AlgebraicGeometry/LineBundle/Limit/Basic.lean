@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
 public import TauCeti.AlgebraicGeometry.LineBundle.Endomorphisms
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Class
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Limit
@@ -76,7 +77,9 @@ by the result for quasi-coherent modules
 stages over `F i`.
 Its nonvanishing locus at that stage is quasi-compact and has affine preimage in the limit, so it
 is affine at a later stage (Mathlib's `AlgebraicGeometry.Scheme.exists_isAffine_of_isLimit`), and
-the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`).
+the finitely many loci cover a still later stage (`AlgebraicGeometry.exists_map_eq_top`). The same
+argument, without the affineness, shows that global generation of a class on a quasi-compact
+quasi-separated stage descends from the limit to a finite stage.
 
 Triviality, and hence equality, of line-bundle classes descends in the same way: a nowhere
 vanishing section of the pullback to the limit comes from a section at some stage, whose
@@ -113,6 +116,8 @@ Artinian quotients of `𝒪_{S,s}` or over its completion does not by itself giv
   section of the pullback to the limit of a line bundle on a stage comes from some later stage.
 * `CategoryTheory.Limits.IsLimit.exists_isAmple_pullback`: a line-bundle class on a stage whose
   pullback to the limit is ample is ample at some later stage.
+* `CategoryTheory.Limits.IsLimit.exists_isGloballyGenerated_pullback`: the same for global
+  generation.
 * `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_one` and
   `CategoryTheory.Limits.IsLimit.exists_lineBundleClass_pullback_eq_pullback`: a line-bundle
   class on a stage that is trivial on the limit is trivial at some later stage, and two classes
@@ -598,6 +603,56 @@ theorem exists_isAmple_pullback (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
     exact hz
   · exact ht' ▸ (ht y.val).preimage e
 
+/-- The case of `exists_isGloballyGenerated_pullback` in which all stages are quasi-compact and
+quasi-separated. -/
+private theorem exists_isGloballyGenerated_pullback_of_forall_compactSpace
+    (hc : IsLimit c) [∀ i, CompactSpace (F.obj i)]
+    [∀ i, QuasiSeparatedSpace (F.obj i)] {i : I} {a : LineBundleClass (F.obj i)}
+    (ha : (LineBundleClass.pullback (c.π.app i) a).IsGloballyGenerated) :
+    ∃ (j : I) (f : j ⟶ i), (LineBundleClass.pullback (F.map f) a).IsGloballyGenerated := by
+  obtain ⟨K, rfl⟩ := LineBundleClass.mk_surjective a
+  rw [LineBundleClass.pullback_mk, LineBundleClass.isGloballyGenerated_mk_iff,
+    InvertibleSheaf.isGloballyGenerated_iff] at ha
+  choose s hs using ha
+  choose k h t ht using fun x ↦
+    hc.exists_preimage_nonvanishingLocus_eq_of_invertibleSheaf K (s x)
+  have : IsAffineHom (c.π.app i) := isAffineHom_π_app F c hc i
+  have : CompactSpace c.pt := QuasiCompact.compactSpace_of_compactSpace (c.π.app i)
+  -- Finitely many of the loci cover the limit; pass to a common stage `l` over all of them.
+  let U (x : c.pt) : c.pt.Opens := ((PB (c.π.app i)).obj K).obj.nonvanishingLocus (s x)
+  obtain ⟨σ, hσ⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ (U x : Set c.pt))
+    fun x ↦ (U x).isOpen.mem_nhds (hs x)
+  obtain ⟨l, fl, g, hg⟩ := IsCofiltered.wideCospan fun y : σ ↦ h y.val
+  let W (y : σ) : (F.obj l).Opens :=
+    F.map (g y) ⁻¹ᵁ ((PB (F.map (h y.val))).obj K).obj.nonvanishingLocus (t y.val)
+  -- The preimages of these loci cover some later stage `m`.
+  obtain ⟨m, fm, hm⟩ := exists_map_eq_top F c hc (⨆ y, W y) <| top_unique fun x _ ↦ by
+    obtain ⟨y, hy, hxy⟩ := Set.mem_iUnion₂.mp (hσ.ge (Set.mem_univ x))
+    refine TopologicalSpace.Opens.mem_iSup.mpr ⟨⟨y, hy⟩, ?_⟩
+    simp only [W, U, ← ht y] at hxy ⊢
+    rwa [Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, c.w]
+  refine ⟨m, fm ≫ fl, LineBundleClass.isGloballyGenerated_iff.mpr ⟨_,
+    (LineBundleClass.pullback_mk _ _).symm, InvertibleSheaf.isGloballyGenerated_iff.mpr
+      fun z ↦ ?_⟩⟩
+  have hz : z ∈ F.map fm ⁻¹ᵁ ⨆ y, W y := hm ▸ trivial
+  rw [Scheme.Hom.mem_preimage, TopologicalSpace.Opens.mem_iSup] at hz
+  obtain ⟨y, hz⟩ := hz
+  let e := F.map (fm ≫ g y)
+  let M := (PB (F.map (h y.val))).obj K
+  -- As above, the module pullback is the underlying bundled pullback by
+  -- `InvertibleSheaf.pullback_obj_obj`, with global domain given by `Scheme.Hom.preimage_top`.
+  let t' : Γ(((PB e).obj M).obj, ⊤) := e.pullbackSections M.obj ⊤ (t y.val)
+  have ht' : ((PB e).obj M).obj.nonvanishingLocus t' = e ⁻¹ᵁ M.obj.nonvanishingLocus (t y.val) :=
+    e.nonvanishingLocus_pullbackSections (t y.val)
+  obtain ⟨φ⟩ : Nonempty (((PB e).obj M).obj ≅ ((PB (F.map (fm ≫ fl))).obj K).obj) := by
+    rw [← LineBundleClass.mk_eq_mk_iff, ← LineBundleClass.pullback_mk,
+      ← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, LineBundleClass.pullback_comp,
+      ← Functor.map_comp, Category.assoc, hg]
+  refine ⟨φ.hom.app ⊤ t', ?_⟩
+  rw [nonvanishingLocus_hom_app, ht',
+    show e = F.map fm ≫ F.map (g y) from F.map_comp _ _, Scheme.Hom.comp_preimage]
+  exact hz
+
 section QcqsRestriction
 
 local instance {i : I} {j k : Over i} (f : j ⟶ k) :
@@ -611,6 +666,20 @@ local instance {i : I} [CompactSpace (F.obj i)] (j : Over i) :
 local instance {i : I} [QuasiSeparatedSpace (F.obj i)] (j : Over i) :
     QuasiSeparatedSpace ((Over.forget i ⋙ F).obj j) :=
   quasiSeparatedSpace_of_quasiSeparated (F.map j.hom)
+
+/-- **Global generation descends to a finite stage of a limit.** Let `F` be a cofiltered diagram of
+schemes with affine transition morphisms and limit cone `c`, and let `a` be a line-bundle class on a
+quasi-compact quasi-separated stage `F i`. If the pullback of `a` to the limit is globally
+generated, then its pullback to `F j` along `F.map f` is globally generated for some `f : j ⟶ i`. -/
+theorem exists_isGloballyGenerated_pullback (hc : IsLimit c) {i : I}
+    [CompactSpace (F.obj i)] [QuasiSeparatedSpace (F.obj i)] {a : LineBundleClass (F.obj i)}
+    (ha : (LineBundleClass.pullback (c.π.app i) a).IsGloballyGenerated) :
+    ∃ (j : I) (f : j ⟶ i), (LineBundleClass.pullback (F.map f) a).IsGloballyGenerated := by
+  -- Restrict to the stages over `i`, which are quasi-compact and quasi-separated as `F i` is.
+  let hc' := (Functor.Initial.isLimitWhiskerEquiv (Over.forget i) c).symm hc
+  obtain ⟨j, f, hf⟩ :=
+    hc'.exists_isGloballyGenerated_pullback_of_forall_compactSpace (i := Over.mk (𝟙 i)) (a := a) ha
+  exact ⟨j.left, f.left, hf⟩
 
 /-- **Triviality of a line bundle descends to a finite stage of a limit.** Let `F` be a cofiltered
 diagram of schemes with affine transition morphisms and limit cone `c`, and let `a` be a
