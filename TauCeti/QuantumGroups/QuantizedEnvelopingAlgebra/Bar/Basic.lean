@@ -142,11 +142,9 @@ theorem lusztigBar_toralBinomial {u : K} (hu : σ u = u⁻¹) (y : Y) (c : ℤ) 
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [toralBinomial_succ, map_mul, ih, lusztigBar_smul, map_sub, lusztigBar_smul, lusztigBar_smul,
-      lusztigBar_k, lusztigBar_k, neg_neg, map_inv₀, map_sub, map_zpow₀, map_zpow₀, map_zpow₀,
-      map_zpow₀, hu]
+    simp only [toralBinomial_succ, map_mul, ih, lusztigBar_smul, map_sub, lusztigBar_k, map_inv₀,
+      map_zpow₀, hu, inv_zpow', neg_neg, neg_sub]
     -- both the numerator and the denominator of the last factor change sign
-    simp only [inv_zpow', neg_neg, neg_sub]
     rw [← neg_sub (u ^ ((m : ℤ) + 1)), inv_neg, neg_smul, ← smul_neg, neg_sub]
 
 /-- Lusztig's bar fixes the simple-coroot binomials `[Kᵢ; 0 choose m]`. -/

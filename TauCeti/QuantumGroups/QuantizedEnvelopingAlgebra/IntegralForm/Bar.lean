@@ -41,26 +41,12 @@ public section
 
 open LaurentPolynomial
 
-namespace TauCeti
-
-variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K]
-
-/-- A ring endomorphism of `K` which inverts `v` restricts to `v ↦ v⁻¹` on the image of
-`ℤ[v, v⁻¹]`. -/
-theorem map_algebraMap_laurentPolynomial_int {σ : K →+* K}
-    (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (a : ℤ[T;T⁻¹]) :
-    σ (algebraMap ℤ[T;T⁻¹] K a) = algebraMap ℤ[T;T⁻¹] K (invert a) := by
-  induction a using LaurentPolynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | C_mul_T n a => simp [hσ]
-
-namespace QuantizedEnvelopingAlgebra
+namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
-  {σ : K →+* K} (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹)
-  (hσ₂ : Function.Involutive σ)
+  {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] {σ : K →+* K}
+  (hσ : σ (laurentParameter K) = (laurentParameter K)⁻¹) (hσ₂ : Function.Involutive σ)
 
-local notation "v" => laurentParameter K
 local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 local notation "ψ" => lusztigBar D (laurentParameter_ne_zero K) hσ hσ₂
 
@@ -125,9 +111,8 @@ theorem lusztigBar_mem_integralFormNegative_iff {x : U} :
 /-- Lusztig's bar involution of `U_A`, the restriction of the one of the quantized enveloping
 algebra over `K`. -/
 noncomputable def integralFormLusztigBar : integralForm D K ≃+* integralForm D K :=
-  { (ψ).toEquiv.subtypeEquiv fun _ => (lusztigBar_mem_integralForm_iff D hσ hσ₂).symm with
-    map_mul' := fun _ _ => Subtype.ext (map_mul ψ _ _)
-    map_add' := fun _ _ => Subtype.ext (map_add ψ _ _) }
+  (ψ).restrict (integralForm D K) (integralForm D K) fun _ =>
+    (lusztigBar_mem_integralForm_iff D hσ hσ₂).symm
 
 /-- The bar involution of `U_A` is Lusztig's bar involution on underlying elements. -/
 @[simp]
@@ -158,6 +143,4 @@ theorem integralFormLusztigBar_integralFormChevalleyInvolution (x : integralForm
       integralFormChevalleyInvolution D K (integralFormLusztigBar D hσ hσ₂ x) :=
   Subtype.ext (by simp [lusztigBar_chevalleyInvolution])
 
-end QuantizedEnvelopingAlgebra
-
-end TauCeti
+end TauCeti.QuantizedEnvelopingAlgebra
