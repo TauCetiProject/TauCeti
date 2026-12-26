@@ -52,6 +52,7 @@ time.
 
 ## Main results
 
+* `Module.Basis.lift_apply_eq_aeval_equivMvPolynomial`: algebra-valued evaluation in coordinates.
 * `Module.Basis.lift_apply_eq_eval_equivMvPolynomial`: in the coordinates of a basis,
   the evaluation at a linear form is the evaluation of a polynomial at the values of the form on
   the basis.
@@ -82,6 +83,18 @@ namespace Module.Basis
 
 variable {R M ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 
+/-- **Algebra-valued evaluation in coordinates.** Through the polynomial algebra structure
+induced by a basis `b`, evaluating at a linear map `f` into a commutative algebra is evaluating
+the corresponding polynomial at the values of `f` on `b`. -/
+theorem lift_apply_eq_aeval_equivMvPolynomial {A : Type*} [CommSemiring A] [Algebra R A]
+    (b : Module.Basis ι R M) (f : M →ₗ[R] A) (p : SymmetricAlgebra R M) :
+    SymmetricAlgebra.lift f p =
+      MvPolynomial.aeval (fun i ↦ f (b i)) (SymmetricAlgebra.equivMvPolynomial b p) := by
+  have h : SymmetricAlgebra.lift f = (MvPolynomial.aeval fun i ↦ f (b i)).comp
+      (SymmetricAlgebra.equivMvPolynomial b : SymmetricAlgebra R M →ₐ[R] MvPolynomial ι R) :=
+    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
+  exact AlgHom.congr_fun h p
+
 /-- **Evaluation in coordinates.** Through the polynomial algebra structure induced by a basis `b`,
 evaluating an element of the symmetric algebra at the linear form `f` is evaluating the
 corresponding polynomial at the values of `f` on `b`. -/
@@ -89,10 +102,7 @@ theorem lift_apply_eq_eval_equivMvPolynomial (b : Module.Basis ι R M) (f : M �
     (p : SymmetricAlgebra R M) :
     SymmetricAlgebra.lift f p =
       MvPolynomial.eval (fun i ↦ f (b i)) (SymmetricAlgebra.equivMvPolynomial b p) := by
-  have h : SymmetricAlgebra.lift f = (MvPolynomial.aeval fun i ↦ f (b i)).comp
-      (SymmetricAlgebra.equivMvPolynomial b : SymmetricAlgebra R M →ₐ[R] MvPolynomial ι R) :=
-    SymmetricAlgebra.algHom_ext <| b.ext fun i ↦ by simp
-  rw [h, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, ← MvPolynomial.aeval_eq_eval]
+  rw [b.lift_apply_eq_aeval_equivMvPolynomial, MvPolynomial.aeval_eq_eval]
 
 /-- **Polynomial functions in coordinates.** For a finite basis `b` of `M`, an element `p` of the
 algebra `S(M*)` of polynomial functions on `M` is a polynomial in the coordinate functions of `b`
