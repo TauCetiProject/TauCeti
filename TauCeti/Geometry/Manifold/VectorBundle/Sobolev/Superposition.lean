@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Morrey
 import TauCeti.Analysis.Sobolev.ContinuousW1p.Superposition
 import TauCeti.Geometry.Manifold.ContMDiff.Defs
+import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.TotalSpace
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Atlas.Transfer
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ContinuousW1p
 import TauCeti.Topology.VectorBundle.Trivialization

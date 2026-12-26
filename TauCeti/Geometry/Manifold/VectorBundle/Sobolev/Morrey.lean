@@ -411,7 +411,8 @@ private theorem continuous_coordRestrictₗ (h : HasContinuousRepresentatives A 
       (hUi.trans (A.image_subset_target_inter_preimage_baseSet i))) := by
   set L := closure (U : Set E)
   have : CompactSpace L := isCompact_iff_compactSpace.1 hUc
-  refine (coordRestrictₗ h i _).continuous_of_seq_closed_graph fun w w₀ g hw hg ↦ ?_
+  have hL := hUi.trans (A.image_subset_target_inter_preimage_baseSet i)
+  refine (coordRestrictₗ h i hL).continuous_of_seq_closed_graph fun w w₀ g hw hg ↦ ?_
   -- Along a subsequence the chart data converge almost everywhere.
   have hval : Tendsto (fun n ↦ A.sectionChartData.chartValueL μ p k i (w n)) atTop
       (𝓝 (A.sectionChartData.chartValueL μ p k i w₀)) :=
@@ -427,7 +428,7 @@ private theorem continuous_coordRestrictₗ (h : HasContinuousRepresentatives A 
   -- The limit `g` agrees with the chart expression of the representative of the limit almost
   -- everywhere on `U`, hence on its closure.
   refine DFunLike.coe_injective (U.isOpen.ext_closure_of_ae_eq (μ := μ) g.continuous
-    (coordRestrictₗ h i _ w₀).continuous ?_)
+    (coordRestrictₗ h i hL w₀).continuous ?_)
   filter_upwards [(ae_restrict_iff' (A.image i).isOpen.measurableSet).1 hae] with y hy hyU
   exact tendsto_nhds_unique (((continuous_eval_const (⟨y, subset_closure hyU⟩ : L)).tendsto g).comp
     (hg.comp hns_mono.tendsto_atTop)) (hy (hUi (subset_closure hyU)))

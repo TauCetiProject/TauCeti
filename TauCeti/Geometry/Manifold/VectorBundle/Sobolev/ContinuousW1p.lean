@@ -83,7 +83,8 @@ private theorem hasWeakFDerivOn_coordMapL (h : HasContinuousRepresentatives A μ
   refine (A.sectionChartData.hasWeakFDerivOn_chartValueL μ p i w).congr_ae ?_
   filter_upwards [chartValueL_ae_eq_coord_toSection h w i,
     ae_restrict_mem (A.image i).isOpen.measurableSet] with y hy hyi
-  rw [hy, extendZero_of_mem _ (subset_closure hyi), coordRestrictL_apply]
+  exact hy.trans ((extendZero_of_mem (coordMapL h i w) (subset_closure hyi)).trans
+    (coordRestrictL_apply ..)).symm
 
 /-- The reading in chart `i`, with its weak derivative. -/
 private def coordContinuousW1p (h : HasContinuousRepresentatives A μ p 1) (i : Fin A.n)
