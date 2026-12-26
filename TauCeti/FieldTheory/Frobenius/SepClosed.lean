@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Iterate
+import TauCeti.LinearAlgebra.Matrix.SemilinearMap
 
 /-!
 # The equation `F x - x = v` over a separably closed field
@@ -20,6 +21,9 @@ needed: it may have a kernel, and if `k` is not perfect, its range need not be a
 For the proof, let `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`. The vector `x = ∑ dⱼ Fʲ v` is a solution if its
 coordinates satisfy `d₀ = a₀ t ^ q - 1` and `dⱼ₊₁ = dⱼ ^ q + aⱼ₊₁ t ^ q` for `t = dₙ`. These
 equations give each `dⱼ` as a polynomial `Dⱼ` in `t` with derivative zero, and `Dₙ(t) = t` remains.
+This adapts the proof of `LinearMap.exists_ne_zero_isFixedPt_of_iterate_ne_zero_iterateFrobenius` in
+`TauCeti.FieldTheory.IsAlgClosed.FrobeniusFixedPoints`: the term `-1` in `d₀` is new, and
+separability replaces algebraic closedness.
 The polynomial `Dₙ - X` has derivative `-1`, so it is separable and has a root in `k`.
 
 For `F x = a x ^ q` on `k` this is the Artin–Schreier equation `a x ^ q - x = v`.
@@ -53,33 +57,28 @@ theorem surjective_sub_id_iterateFrobenius (hf : f ≠ 0)
   · exact ⟨0, by simp⟩
   have hq0 : ((p ^ f : ℕ) : k) = 0 := by simp [hf]
   obtain ⟨n, -, hspan⟩ := exists_linearIndependent_iterate_mem_span (K := k) (v := v) F hv
-  obtain ⟨a', ha'⟩ := (mem_span_range_iff_exists_fun k).1 hspan
-  -- the coefficients of the relation `Fⁿ⁺¹ v = ∑ aᵢ Fⁱ v`, indexed by `ℕ`
-  let a : ℕ → k := fun i ↦ if h : i < n + 1 then a' ⟨i, h⟩ else 0
-  have hrel : F^[n + 1] v = ∑ i ∈ Finset.range (n + 1), a i • F^[i] v := by
-    rw [← ha', ← Fin.sum_univ_eq_sum_range (fun i ↦ a i • F^[i] v)]
-    simp [a, Fin.is_le]
+  obtain ⟨a, ha⟩ := (mem_span_range_iff_exists_fun k).1 hspan
   -- the coordinates of the solution, as polynomials in the last coordinate
-  let D : ℕ → k[X] := Nat.rec (C (a 0) * X ^ p ^ f - 1)
-    fun j P ↦ P ^ p ^ f + C (a (j + 1)) * X ^ p ^ f
-  have hder (j : ℕ) : derivative (D j) = 0 := by
-    cases j <;> simp [D, derivative_pow, hq0]
-  have hsub : derivative (D n - X) = -1 := by simp [hder]
-  have hsep : (D n - X).Separable := by
+  let D : Fin (n + 1) → k[X] := Fin.induction (C (a 0) * X ^ p ^ f - 1)
+    fun i P ↦ P ^ p ^ f + C (a i.succ) * X ^ p ^ f
+  have hD0 : D 0 = C (a 0) * X ^ p ^ f - 1 := Fin.induction_zero ..
+  have hDsucc (i : Fin n) : D i.succ = D i.castSucc ^ p ^ f + C (a i.succ) * X ^ p ^ f :=
+    Fin.induction_succ ..
+  have hder (i : Fin (n + 1)) : derivative (D i) = 0 := by
+    cases i using Fin.cases <;> simp [hD0, hDsucc, derivative_pow, hq0]
+  have hsub : derivative (D (Fin.last n) - X) = -1 := by simp [hder]
+  have hsep : (D (Fin.last n) - X).Separable := by
     rw [separable_def, hsub]
     exact isCoprime_one_right.neg_right
-  obtain ⟨t, ht⟩ := IsSepClosed.exists_root (D n - X) (fun h ↦ by
+  obtain ⟨t, ht⟩ := IsSepClosed.exists_root (D (Fin.last n) - X) (fun h ↦ by
     rw [eq_C_of_degree_eq_zero h, derivative_C] at hsub
     simp at hsub) hsep
-  have hdn : (D n).eval t = t := by simpa [sub_eq_zero] using ht
-  have hd0 : (D 0).eval t = a 0 * t ^ p ^ f - 1 := by simp [D]
-  have hdsucc (j : ℕ) : (D (j + 1)).eval t = (D j).eval t ^ p ^ f + a (j + 1) * t ^ p ^ f := by
-    simp [D]
-  refine ⟨∑ j ∈ Finset.range (n + 1), (D j).eval t • F^[j] v, ?_⟩
-  simp only [map_sum, map_smulₛₗ, _root_.iterateFrobenius_def, ← iterate_succ_apply' F]
-  rw [sum_range_succ, hdn, hrel, sum_range_succ', sum_range_succ' _ n, hd0]
-  simp only [hdsucc, add_smul, sub_smul, one_smul, mul_smul, smul_add, Finset.smul_sum,
-    sum_add_distrib, iterate_zero, id_eq, smul_comm (t ^ p ^ f), Nat.succ_eq_add_one]
-  abel
+  have hlast : (D (Fin.last n)).eval t = t := by simpa [sub_eq_zero] using ht
+  refine ⟨∑ i, (D i).eval t • F^[i] v, ?_⟩
+  beta_reduce
+  -- `F` acts through the companion matrix, so only the coordinate of `v` changes
+  rw [← sum_companion_mulVec_smul F ha, ← Finset.sum_sub_distrib, Fin.sum_univ_succ]
+  simp [Matrix.companion_mulVec_apply_zero, Matrix.companion_mulVec_apply_succ, hlast, hD0, hDsucc,
+    _root_.iterateFrobenius_def, ← sub_smul]
 
 end LinearMap
