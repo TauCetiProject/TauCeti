@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Analysis.Normed.Group.FunctionSeries
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 
 /-!
 # Analyticity of series of entire functions in several variables
@@ -50,19 +51,8 @@ theorem analyticAt_tsum_of_norm_add_le {T : ℕ → V → E} (hT : ∀ n, Differ
     AnalyticAt ℂ (fun q ↦ ∑' n, T n q) p := by
   -- The first `M` terms are bounded on the closed ball, which is compact.
   have := FiniteDimensional.proper ℂ V
-  choose B hB using fun n ↦ (isCompact_closedBall p ε).exists_bound_of_continuousOn
-    (hT n).continuous.continuousOn
-  let v : ℕ → ℝ := fun n ↦ if n < M then B n else u (n - M)
-  have hv : Summable v := by
-    rw [← summable_nat_add_iff M]
-    exact hu.congr fun k ↦ by simp [v]
-  have hle (n : ℕ) (q : V) (hq : q ∈ Metric.ball p ε) : ‖T n q‖ ≤ v n := by
-    simp only [v]
-    split_ifs with hn
-    · exact hB n q (Metric.ball_subset_closedBall hq)
-    · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (not_lt.mp hn)
-      rw [Nat.add_sub_cancel_left]
-      exact hbound k q hq
+  obtain ⟨v, hv, hle⟩ :=
+    exists_summable_bound_of_norm_add_le (fun n ↦ (hT n).continuous) hu hbound
   -- The partial sums are entire and converge uniformly on the ball.
   have hd : DifferentiableOn ℂ (fun q ↦ ∑' n, T n q) (Metric.ball p ε) :=
     (tendstoUniformlyOn_tsum hv hle).differentiableOn

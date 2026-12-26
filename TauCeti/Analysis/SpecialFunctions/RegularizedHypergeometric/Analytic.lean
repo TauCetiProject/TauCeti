@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import TauCeti.Analysis.Complex.AnalyticTsum
+import TauCeti.Analysis.Normed.Group.InfiniteSum
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
@@ -50,6 +51,8 @@ here; it makes `₀F₁` an entire function of its parameter, which is what make
   `Differentiable.regularizedHGFun_zero_singleton`: `₀F₁(; b; z)` is jointly analytic in
   `(b, z) ∈ ℂ × ℂ`, and so entire in the parameter `b`; composition with analytic or holomorphic
   maps on complex normed spaces.
+* `Complex.hasSum_deriv_regularizedHGFun_zero_singleton_left`: the series of `₀F₁(; c; w)` may be
+  differentiated termwise in the parameter `c`.
 * `Complex.continuous_regularizedHGFun_zero_singleton_ofReal_re`: for real `b` and `y`, the real
   part of `₀F₁(; b; y)` is jointly continuous in `(b, y)`.
 
@@ -243,6 +246,49 @@ theorem _root_.Differentiable.regularizedHGFun_zero_singleton (hb : Differentiab
   fun x => (hb x).regularizedHGFun_zero_singleton (hz x)
 
 end Comp
+
+/-- The series `∑ₖ wᵏ / (k! Γ(c + k))` of the regularized `₀F₁(; c; w)` may be differentiated
+termwise in the parameter `c`: its derivative at `c₀` is `∑ₖ wᵏ / k! (1/Γ)′(c₀ + k)`.
+
+Adapted from B. Braams, `lean-DLMF`, `DLMF/Bessel/WeberSeries.lean`
+(`hasSum_deriv_regularized0F1_param`). -/
+theorem hasSum_deriv_regularizedHGFun_zero_singleton_left (w c₀ : ℂ) :
+    HasSum (fun k : ℕ => w ^ k / k ! * deriv (fun s => (Gamma s)⁻¹) (c₀ + k))
+      (deriv (fun c => regularizedHGFun 0 {c} w) c₀) := by
+  set T : ℕ → ℂ → ℂ := fun k c => regularizedHGFunCoeff 0 {c} k * w ^ k
+  have hT' (k : ℕ) (c : ℂ) : T k c = w ^ k / k ! * (Gamma (c + k))⁻¹ := by
+    simp only [T, regularizedHGFunCoeff_zero_singleton]
+    ring
+  have hT (k : ℕ) : Differentiable ℂ (T k) := by
+    simp only [funext (hT' k)]
+    exact (differentiable_const _).mul (differentiable_one_div_Gamma.comp (by fun_prop))
+  have hF : (fun c => regularizedHGFun 0 {c} w) = fun c => ∑' k, T k c :=
+    funext fun c => regularizedHGFun_eq_tsum _ _ _
+  -- from the index `N` on, the general tail estimate of this file bounds the terms on the unit
+  -- ball around `c₀`; the first `N` terms are bounded by compactness
+  obtain ⟨N, hN⟩ := exists_nat_ge (‖c₀‖ + 2)
+  obtain ⟨B', hB'⟩ := (isCompact_closedBall c₀ 1).exists_bound_of_continuousOn
+    (f := fun c => (Gamma (c + N))⁻¹)
+    (differentiable_one_div_Gamma.comp (by fun_prop)).continuous.continuousOn
+  have htail (j : ℕ) (c : ℂ) (hc : c ∈ Metric.ball c₀ 1) :
+      ‖T (N + j) c‖ ≤ B' * ‖w‖ ^ N * ‖regularizedHGFunCoeff 0 {1} j * (‖w‖ : ℂ) ^ j‖ := by
+    have hcN : ‖c‖ + 1 ≤ (N : ℝ) := by
+      have := norm_le_norm_add_norm_sub' c c₀
+      rw [Metric.mem_ball, dist_eq_norm] at hc
+      linarith
+    have h := norm_regularizedHGFunCoeff_map_univ_mul_pow_add_le (α := ![]) (β := ![c]) (z := w)
+      (M := N) (k := j) (CΓ := B') (r := ‖w‖) (fun i => i.elim0) (fun _ => by simpa using hcN)
+      (fun _ => by simpa using hB' c (Metric.ball_subset_closedBall hc)) le_rfl
+    simpa [T] using h
+  obtain ⟨u, hu, hle⟩ := TauCeti.exists_summable_bound_of_norm_add_le (fun k => (hT k).continuous)
+    ((summable_norm_regularizedHGFun (by simp) (‖w‖ : ℂ)).mul_left (B' * ‖w‖ ^ N)) htail
+  rw [hF]
+  refine (hasSum_deriv_of_summable_norm hu (fun k => (hT k).differentiableOn) Metric.isOpen_ball
+    hle (Metric.mem_ball_self one_pos)).congr_fun fun k => ?_
+  simp only [funext (hT' k)]
+  have hd : DifferentiableAt ℂ (fun c : ℂ => (Gamma (c + k))⁻¹) c₀ :=
+    (differentiable_one_div_Gamma.comp (f := fun c : ℂ => c + k) (by fun_prop)) c₀
+  rw [deriv_const_mul _ hd, deriv_comp_add_const (f := fun s : ℂ => (Gamma s)⁻¹)]
 
 /-- The real part of `₀F₁(; b; y)` is jointly continuous in the real parameter `b` and the real
 argument `y`. -/

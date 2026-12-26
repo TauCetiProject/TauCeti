@@ -324,20 +324,13 @@ private theorem struveAux_ode (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
 
 /-! ### The power series -/
 
-/-- `(z/2)^{ν+1} (σ (z/2)²)ᵏ = σᵏ (z/2)^{2k+ν+1}` for `z ≠ 0`. -/
-private theorem cpow_add_one_mul_pow {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) (k : ℕ) :
-    (z / 2) ^ (ν + 1) * (σ * (z / 2) ^ 2) ^ k = σ ^ k * (z / 2) ^ (2 * k + ν + 1) := by
-  have hs0 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-  rw [show 2 * (k : ℂ) + ν + 1 = ((2 * k : ℕ) : ℂ) + (ν + 1) by push_cast; ring,
-    cpow_add (((2 * k : ℕ) : ℂ)) (ν + 1) hs0, cpow_natCast, mul_pow, ← pow_mul]
-  ring
-
 private theorem hasSum_struveAux {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) :
     HasSum (fun k : ℕ => σ ^ k * (z / 2) ^ (2 * k + ν + 1) /
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveAux σ ν z) := by
   refine ((hasSum_struveSeries ν (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
     fun k => ?_
-  rw [← cpow_add_one_mul_pow hz, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
+  rw [add_assoc (2 * (k : ℂ)) ν 1, cpow_two_mul_natCast_add (div_ne_zero hz two_ne_zero),
+    mul_pow, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
     show (k : ℂ) + ν + 3 / 2 = ν + 3 / 2 + k by ring]
   ring
 
