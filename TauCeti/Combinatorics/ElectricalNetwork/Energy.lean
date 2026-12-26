@@ -317,11 +317,12 @@ theorem dirichletEnergy_inv_effResistance_smul_voltage (a z : V) :
   rw [dirichletEnergy_smul, dirichletEnergy_voltage, sq]
   simpa using mul_self_mul_inv (N.effResistance a z)⁻¹
 
-/-- On a preconnected network and for `a ≠ z`, a potential equal to `1` at `a` and `0` at `z`
-agrees on `{a, z}` with the harmonic potential `v / R(a ↔ z)`. -/
-private theorem eqOn_inv_effResistance_smul_voltage (hN : N.graph.Preconnected) (ha : a ≠ z)
+/-- On a preconnected network, a potential equal to `1` at `a` and `0` at `z` agrees
+on `{a, z}` with the harmonic potential `v / R(a ↔ z)`. -/
+private theorem eqOn_inv_effResistance_smul_voltage (hN : N.graph.Preconnected)
     (hfa : f a = 1) (hfz : f z = 0) :
     Set.EqOn f ((N.effResistance a z)⁻¹ • N.voltage a z) {a, z} := by
+  have ha : a ≠ z := by rintro rfl; simp [hfa] at hfz
   rintro x (rfl | rfl)
   · simp [hfa, ← effResistance_def, (N.effResistance_pos hN ha).ne']
   · simp [hfz]
@@ -338,17 +339,17 @@ theorem isLeast_dirichletEnergy (hN : N.graph.Preconnected) (ha : a ≠ z) :
   · rintro _ ⟨f, ⟨hfa, hfz⟩, rfl⟩
     rw [← N.dirichletEnergy_inv_effResistance_smul_voltage a z]
     exact N.dirichletEnergy_le_of_harmonicAt hu
-      (N.eqOn_inv_effResistance_smul_voltage hN ha hfa hfz)
+      (N.eqOn_inv_effResistance_smul_voltage hN hfa hfz)
 
-/-- The minimizer in Dirichlet's principle is unique: on a preconnected network and for `a ≠ z`,
-a potential equal to `1` at `a` and `0` at `z` has energy `1 / R(a ↔ z)` exactly when it is
-`v / R(a ↔ z)`, for the voltage `v` of a unit current from `a` to `z`. -/
-theorem dirichletEnergy_eq_inv_effResistance_iff (hN : N.graph.Preconnected) (ha : a ≠ z)
+/-- The minimizer in Dirichlet's principle is unique: on a preconnected network, a potential equal
+to `1` at `a` and `0` at `z` has energy `1 / R(a ↔ z)` exactly when it is `v / R(a ↔ z)`, for the
+voltage `v` of a unit current from `a` to `z`. -/
+theorem dirichletEnergy_eq_inv_effResistance_iff (hN : N.graph.Preconnected)
     (hfa : f a = 1) (hfz : f z = 0) :
     N.dirichletEnergy f = (N.effResistance a z)⁻¹ ↔
       f = (N.effResistance a z)⁻¹ • N.voltage a z := by
   set u := (N.effResistance a z)⁻¹ • N.voltage a z
-  have hf := N.eqOn_inv_effResistance_smul_voltage hN ha hfa hfz
+  have hf := N.eqOn_inv_effResistance_smul_voltage hN hfa hfz
   rw [N.dirichletEnergy_eq_add_dirichletEnergy_sub
       (fun x hx => (N.harmonicAt_voltage hx).const_smul _) hf,
     N.dirichletEnergy_inv_effResistance_smul_voltage, add_eq_left,
