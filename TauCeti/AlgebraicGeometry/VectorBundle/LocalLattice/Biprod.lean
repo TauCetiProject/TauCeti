@@ -19,9 +19,6 @@ two lattices used to calculate the local Smith type split in the same coordinate
 Extension to a bundle isomorphism can be checked on the summands. At a codimension-one
 point with Noetherian stalk, the length index measuring the order of the determinant
 is the sum of the two indices, even when the point is singular.
-
-The comparison uses the biproduct of the composite functor to modules, following
-the construction of `TauCeti.FiniteProjectiveModules.biprodLinearEquiv`.
 -/
 
 public section
@@ -36,37 +33,7 @@ open _root_.AlgebraicGeometry
 
 variable {X : Scheme.{u}} [IsIntegral X] (E F : FiniteLocallyFreeSheaf X)
 
-attribute [local instance] preservesBinaryBiproduct_of_preservesBinaryCoproduct
 noncomputable section
-
-/-- Identify the generic fiber of a direct sum with the product of generic fibers. -/
-def genericFiberBiprodEquiv :
-    ((genericFiber X).obj (E ⊞ F)).obj ≃ₗ[X.functionField]
-      ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj :=
-  (((genericFiber X ⋙ (finiteProjectiveModules _).ι).mapBiprod E F) ≪≫
-    ModuleCat.biprodIsoProd _ _).toLinearEquiv
-
-/-- The comparison is given by the generic fibers of the two projections. -/
-theorem genericFiberBiprodEquiv_apply (v : ((genericFiber X).obj (E ⊞ F)).obj) :
-    genericFiberBiprodEquiv E F v =
-      (((genericFiber X).map biprod.fst).hom v, ((genericFiber X).map biprod.snd).hom v) := by
-  let G := genericFiber X ⋙ (finiteProjectiveModules _).ι
-  have h : (G.mapBiprod E F ≪≫ ModuleCat.biprodIsoProd _ _).hom =
-      ModuleCat.ofHom ((G.map biprod.fst).hom.prod (G.map biprod.snd).hom) := by
-    rw [Iso.trans_hom, ← Iso.eq_comp_inv]
-    apply biprod.hom_ext <;> simp [← ModuleCat.ofHom_comp]
-  -- The underlying map of the comparison is the composite in h.
-  exact congr($h v)
-
-/-- The inverse adds the images of both inclusions. -/
-theorem genericFiberBiprodEquiv_symm_apply
-    (p : ((genericFiber X).obj E).obj × ((genericFiber X).obj F).obj) :
-    (genericFiberBiprodEquiv E F).symm p =
-      ((genericFiber X).map biprod.inl).hom p.1 + ((genericFiber X).map biprod.inr).hom p.2 := by
-  apply (genericFiberBiprodEquiv E F).injective
-  rw [LinearEquiv.apply_symm_apply, genericFiberBiprodEquiv_apply]
-  simp [map_add, ← ModuleCat.comp_apply, ← ObjectProperty.FullSubcategory.comp_hom,
-    ← Functor.map_comp, -genericFiber_map_hom]
 
 /-- The local lattice of a direct sum is the product in generic fiber coordinates. -/
 @[simp] theorem localLattice_biprod (x : X) :
@@ -86,42 +53,18 @@ theorem genericFiberBiprodEquiv_symm_apply
     exact Submodule.add_mem _ (genericFiber_map_mem_localLattice biprod.inl x hp)
       (genericFiber_map_mem_localLattice biprod.inr x hq)
 
+/-- A vector lies in the lattice of a direct sum exactly when both projections lie in
+the corresponding lattices. -/
+theorem mem_localLattice_biprod_iff (x : X) (w : ((genericFiber X).obj (E ⊞ F)).obj) :
+    w ∈ (E ⊞ F).localLattice x ↔
+      (genericFiberBiprodEquiv E F w).1 ∈ E.localLattice x ∧
+        (genericFiberBiprodEquiv E F w).2 ∈ F.localLattice x := by
+  rw [← Submodule.mem_prod, ← localLattice_biprod, ← LinearEquiv.restrictScalars_toLinearMap,
+    Submodule.mem_map_equiv, LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_apply_apply]
+
 variable {E F} {E' F' : FiniteLocallyFreeSheaf X}
     (g : (genericFiber X).obj E ≅ (genericFiber X).obj E')
     (h : (genericFiber X).obj F ≅ (genericFiber X).obj F')
-
-/-- The direct sum of two generic isomorphisms between vector bundles. -/
-def biprodGenericIso :
-    (genericFiber X).obj (E ⊞ F) ≅ (genericFiber X).obj (E' ⊞ F') :=
-  (genericFiber X).mapBiprod E F ≪≫ biprod.mapIso g h ≪≫
-    ((genericFiber X).mapBiprod E' F').symm
-
-@[simp] theorem biprodGenericIso_symm :
-    (biprodGenericIso g h).symm = biprodGenericIso g.symm h.symm := by
-  ext
-  simp [biprodGenericIso]
-
-@[simp] theorem biprodGenericIso_mapIso (e : E ≅ E') (f : F ≅ F') :
-    biprodGenericIso ((genericFiber X).mapIso e) ((genericFiber X).mapIso f) =
-      (genericFiber X).mapIso (biprod.mapIso e f) := by
-  apply Iso.ext
-  rw [biprodGenericIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom, ← Category.assoc,
-    Iso.comp_inv_eq]
-  apply biprod.hom_ext <;> simp [← Functor.map_comp]
-
-/-- In product coordinates the direct sum acts componentwise. -/
-@[simp] theorem genericFiberBiprodEquiv_biprodGenericIso_hom
-    (v : ((genericFiber X).obj (E ⊞ F)).obj) :
-    genericFiberBiprodEquiv E' F' ((biprodGenericIso g h).hom.hom v) =
-      (g.hom.hom ((genericFiberBiprodEquiv E F v).1),
-        h.hom.hom ((genericFiberBiprodEquiv E F v).2)) := by
-  rw [genericFiberBiprodEquiv_apply, genericFiberBiprodEquiv_apply]
-  have hfst : (biprodGenericIso g h).hom ≫ (genericFiber X).map biprod.fst =
-      (genericFiber X).map biprod.fst ≫ g.hom := by simp [biprodGenericIso]
-  have hsnd : (biprodGenericIso g h).hom ≫ (genericFiber X).map biprod.snd =
-      (genericFiber X).map biprod.snd ≫ h.hom := by simp [biprodGenericIso]
-  -- Evaluate the two identities of morphisms on the underlying module.
-  exact Prod.ext (congrArg (fun k ↦ k.hom v) hfst) (congrArg (fun k ↦ k.hom v) hsnd)
 
 /-- The pullback of a direct sum lattice by a direct sum map splits componentwise. -/
 @[simp] theorem modifiedLattice_biprodGenericIso (x : X) :
@@ -132,13 +75,8 @@ def biprodGenericIso :
   rw [← LinearEquiv.restrictScalars_toLinearMap, Submodule.mem_map_equiv,
     LinearEquiv.restrictScalars_symm_apply, mem_modifiedLattice_iff, Submodule.mem_prod,
     mem_modifiedLattice_iff, mem_modifiedLattice_iff]
-  have hm (w : ((genericFiber X).obj (E' ⊞ F')).obj) :
-      w ∈ (E' ⊞ F').localLattice x ↔ genericFiberBiprodEquiv E' F' w ∈
-        (E'.localLattice x).prod (F'.localLattice x) := by
-    rw [← localLattice_biprod, ← LinearEquiv.restrictScalars_toLinearMap,
-      Submodule.mem_map_equiv, LinearEquiv.restrictScalars_symm_apply, LinearEquiv.symm_apply_apply]
-  rw [hm, genericFiberBiprodEquiv_biprodGenericIso_hom, LinearEquiv.apply_symm_apply,
-    Submodule.mem_prod]
+  rw [mem_localLattice_biprod_iff, genericFiberBiprodEquiv_biprodGenericIso_hom,
+    LinearEquiv.apply_symm_apply]
 
 /-- The length index splits over direct sums whenever each lattice is commensurable
 with the inverse image of the corresponding target lattice. For the order of the

@@ -201,9 +201,12 @@ theorem Commensurable.lengthIndex_prod {A B : Submodule R M} {C D : Submodule R 
   have len (P Q : Submodule R M) (S T : Submodule R N) :
       Module.length R (P.prod S ⧸ (Q.prod T).comap (P.prod S).subtype) =
         Module.length R (P ⧸ Q.comap P.subtype) + Module.length R (S ⧸ T.comap S.subtype) := by
-    rw [← length_quotient_prod, ← LinearMap.length_quotient_comap_of_surjective
-      (P.prodEquiv S).toLinearMap (P.prodEquiv S).surjective]
-    rfl
+    have hc : (Q.prod T).comap (P.prod S).subtype =
+        ((Q.comap P.subtype).prod (T.comap S.subtype)).comap (P.prodEquiv S).toLinearMap := by
+      ext x
+      simp [Submodule.mem_prod]
+    rw [hc, LinearMap.length_quotient_comap_of_surjective _ (P.prodEquiv S).surjective,
+      length_quotient_prod]
   obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
   obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
   simp only [lengthIndex_def, len, ENat.toNat_add h₁ k₁, ENat.toNat_add h₂ k₂, Nat.cast_add]
