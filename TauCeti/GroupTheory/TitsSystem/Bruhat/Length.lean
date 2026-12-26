@@ -45,6 +45,8 @@ inversion carries the cell at `w` to the cell at `w⁻¹` and preserves the leng
 * `TauCeti.TitsSystem.bruhatCell_mul_eq_iff_wordLength_lt` and
   `TauCeti.TitsSystem.bruhatCell_mul_eq_union_iff_wordLength_lt`: the two alternatives of the
   rank-one law are characterized by the length function.
+* `TauCeti.TitsSystem.bruhatCell_mul_eq_of_wordLength_mul`: `(B u B)(B v B) = B (u v) B` when
+  `ℓ (u v) = ℓ u + ℓ v`.
 * The `_right` variants of the above, for multiplication by a simple cell on the right.
 
 ## References
@@ -278,5 +280,20 @@ theorem bruhatCell_mul_eq_union_iff_wordLength_lt_right (w : T.WeylGroup) {s : T
   rw [(T.bruhatCell_mul_eq_iff_wordLength_lt_right w hs).mpr hlt'] at h
   have h3 : T.bruhatCell w ⊆ T.bruhatCell (w * s) := h ▸ Set.subset_union_right
   exact T.simple_ne_one hs (by simpa using T.bruhatCell_subset_iff.mp h3)
+
+/-! ### Products of two cells whose lengths add -/
+
+/-- **Where lengths add, the product of two cells is one cell**: `(B u B)(B v B) = B (u v) B` if
+`ℓ (u v) = ℓ u + ℓ v`. -/
+theorem bruhatCell_mul_eq_of_wordLength_mul {u v : T.WeylGroup} (h : ℓ (u * v) = ℓ u + ℓ v) :
+    T.bruhatCell u * T.bruhatCell v = T.bruhatCell (u * v) := by
+  induction u using T.wordLength_induction with
+  | one => rw [T.bruhatCell_one, T.subgroupB_mul_bruhatCell, one_mul]
+  | simple_mul s hs u hu ih =>
+    have h₁ := T.wordLength_simple_mul_le hs (u * v)
+    have h₂ := Group.Generators.wordLength_mul_le T.simpleGenerators u v
+    rw [mul_assoc] at h
+    rw [← T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc, ih (by omega),
+      T.bruhatCell_mul_eq_of_wordLength_le hs (by omega), mul_assoc]
 
 end TauCeti.TitsSystem
