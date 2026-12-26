@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Chow.PointCycle
-public import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+public import TauCeti.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.Degree
 
 /-!

@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Fibers.ResidueField
 import TauCeti.AlgebraicGeometry.LineBundle.LocalRing
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.QuasiAffine
-import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Finiteness from an ample pullback

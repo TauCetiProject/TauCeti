@@ -8,7 +8,7 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Equivariant morphisms of schemes representing homogeneous quotients

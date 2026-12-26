@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.CartierDivisor.IdealSheaf
 public import TauCeti.AlgebraicGeometry.LineBundle.Ample
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
-import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Positive powers of ample classes are effective

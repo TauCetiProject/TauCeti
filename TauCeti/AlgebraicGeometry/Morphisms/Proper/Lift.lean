@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.RingTheory.Valuation.ValuationRing
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -18,22 +17,22 @@ import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 Let `p : Y' ⟶ Y` be a proper morphism and `f : X ⟶ Y` a morphism for which the points mapped to
 the iso locus of `p`, the largest open over which `p` is an isomorphism, are dense in `X`. Over
-that open `f` lifts uniquely to `Y'`. If `X` is locally Noetherian and its local rings are
-valuation rings, for instance if `X` is a regular scheme of dimension one, then the lift extends
-to all of `X`, by the valuative criterion.
+that open `f` lifts uniquely to `Y'`. If the local rings of `X` are valuation rings and its
+irreducible components are open, for instance if `X` is a regular scheme of dimension one, then the
+lift extends to all of `X`, by the valuative criterion on each component. The components are open if
+`X` is locally Noetherian or integral.
 
-Neither `X` nor `Y` has to be irreducible, and `f` does not have to be dominant. If `X` is integral,
-it does not have to be locally Noetherian. When `p` is a modification, `X` is integral with
-valuation rings as local rings and `f` is dominant, the lift is
+Neither `X` nor `Y` has to be irreducible, and `f` does not have to be dominant. When `p` is a
+modification, `X` is integral with valuation rings as local rings and `f` is dominant, the lift is
 `TauCeti.AlgebraicGeometry.IsModification.lift`.
 
 ## Main results
 
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_of_isIntegral`: the lift exists if `X` is integral
   with valuation rings as local rings and its generic point is mapped to the iso locus of `p`.
-* `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_valuationRing`: the lift exists and is
-  unique if `X` is locally Noetherian with valuation rings as local rings and the points mapped to
-  the iso locus of `p` are dense.
+* `AlgebraicGeometry.Scheme.Hom.existsUnique_comp_eq_of_isOpen_irreducibleComponents`: the lift
+  exists and is unique if the irreducible components of `X` are open, its local rings are valuation
+  rings and the points mapped to the iso locus of `p` are dense.
 
 ## References
 
@@ -70,20 +69,20 @@ theorem exists_comp_eq_of_isIntegral [IsIntegral X]
       (Scheme.isOver_homOfFunctionField hX _ (p.liftOfRangeSubsetIsoLocus_comp _ hj))⟩
 
 /-- **Lifting along a proper morphism.** Let `p : Y' ⟶ Y` be a proper morphism and `f : X ⟶ Y` a
-morphism from a locally Noetherian scheme whose local rings are valuation rings. If the points of
-`X` which are mapped to the iso locus of `p` are dense, then there is exactly one `h : X ⟶ Y'` with
-`h ≫ p = f`. -/
-theorem existsUnique_comp_eq_of_valuationRing [IsLocallyNoetherian X]
+morphism from a scheme whose irreducible components are open and whose local rings are valuation
+rings. If the points of `X` which are mapped to the iso locus of `p` are dense, then there is
+exactly one `h : X ⟶ Y'` with `h ≫ p = f`. -/
+theorem existsUnique_comp_eq_of_isOpen_irreducibleComponents
     [∀ x : X, IsDomain (X.presheaf.stalk x)] (hX : ∀ x : X, ValuationRing (X.presheaf.stalk x))
-    (f : X ⟶ Y) (hd : Dense (f ⁻¹' (p.isoLocus : Set Y))) : ∃! h : X ⟶ Y', h ≫ p = f := by
+    (ho : ∀ c ∈ irreducibleComponents X, IsOpen c) (f : X ⟶ Y)
+    (hd : Dense (f ⁻¹' (p.isoLocus : Set Y))) : ∃! h : X ⟶ Y', h ≫ p = f := by
   have : IsReduced X := isReduced_of_isReduced_stalk _
   refine existsUnique_of_exists_of_unique ?_ fun h₁ h₂ e₁ e₂ ↦
     p.eq_of_comp_eq_of_dense_preimage_isoLocus (e₁.trans e₂.symm) (by rwa [e₁])
-  let hU (x : X) : Unique (minimalPrimes (X.presheaf.stalk x)) := inferInstance
-  let C := irreducibleComponentAsOpen hU
+  let C := irreducibleComponentAsOpen ho
   -- the lift on each irreducible component, which is an integral open subscheme
   have hex (c) : ∃ h : (C c).toScheme ⟶ Y', h ≫ p = (C c).ι ≫ f := by
-    have : IrreducibleSpace (C c) := irreducibleSpace_irreducibleComponentAsOpen _ c
+    have : IrreducibleSpace (C c) := irreducibleSpace_irreducibleComponentAsOpen ho c
     have : IsIntegral (C c).toScheme := isIntegral_of_irreducibleSpace_of_isReduced _
     refine p.exists_comp_eq_of_isIntegral (fun x ↦ ?_) _ ?_
     · have := hX ((C c).ι x)
@@ -97,9 +96,9 @@ theorem existsUnique_comp_eq_of_valuationRing [IsLocallyNoetherian X]
   choose h hh using hex
   -- `X` is the disjoint union of its irreducible components
   obtain ⟨hc⟩ := nonempty_isColimit_cofanMk_of (fun c ↦ (C c).ι)
-    (by simpa only [Scheme.Opens.opensRange_ι] using iSup_irreducibleComponentAsOpen_eq_top hU)
+    (by simpa only [Scheme.Opens.opensRange_ι] using iSup_irreducibleComponentAsOpen_eq_top ho)
     (by simpa only [Scheme.Opens.opensRange_ι] using
-      pairwise_disjoint_irreducibleComponentAsOpen hU)
+      pairwise_disjoint_irreducibleComponentAsOpen ho)
   refine ⟨Cofan.IsColimit.desc hc h, Cofan.IsColimit.hom_ext hc _ _ fun c ↦ ?_⟩
   have hfac : (C c).ι ≫ Cofan.IsColimit.desc hc h = h c := Cofan.IsColimit.fac hc h c
   rw [cofan_mk_inj, reassoc_of% hfac, hh]

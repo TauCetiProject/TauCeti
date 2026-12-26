@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Smooth
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Separated
 public import TauCeti.AlgebraicGeometry.Hilbert.RelativeDivisor
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.FiniteFlatDescent
-import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Properness of the scheme of effective divisors of a curve

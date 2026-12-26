@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Coinvaria
 import TauCeti.Algebra.AlgebraicGroup.Connected.Irreducible
 import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Coinvariants
 import TauCeti.Algebra.AlgebraicGroup.Parabolic.ProjectiveOrbit
-import TauCeti.AlgebraicGeometry.Morphisms.Proper.Basic
+import TauCeti.AlgebraicGeometry.Morphisms.Proper
 
 /-!
 # Linearly reductive subgroups containing a Borel subgroup
