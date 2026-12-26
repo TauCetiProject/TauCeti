@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Density
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Degree bounds on the largest Laplacian eigenvalue
@@ -34,8 +37,9 @@ Haemers through the line graph and the signless Laplacian by the same row estima
 directly to the edge differences of `ψ`.
 
 For the lower bound, the vector `x` equal to `d(v)` at `v`, to `-1` at the neighbours of `v` and to
-`0` elsewhere has `xᵀx = d(v) (d(v) + 1)` and, from the `d(v)` edges at `v` alone,
-`xᵀLx ≥ d(v) (d(v) + 1)²`; the Rayleigh bound `xᵀLx ≤ ν₁ xᵀx` concludes.
+`0` elsewhere has `xᵀx = d(v) (d(v) + 1)` and `xᵀLx = d(v) (d(v) + 1)² + b`, where `b`
+counts edges leaving the closed neighbourhood of `v`. Keeping this term in the Rayleigh bound
+gives a strict inequality whenever such an edge exists.
 
 Both bounds need an edge: the graph without edges has `ν₁ = 0` and no edge to choose, and on a
 single vertex `ν₁ = 0 < 1 = Δ + 1`. The star `K_{1,Δ}` attains both, with `ν₁ = Δ + 1`.
@@ -116,50 +120,51 @@ theorem exists_adj_largestLapEigenvalue_le [Nonempty V] (hG : G ≠ ⊥) :
 
 /-! ### The Grone–Merris bound -/
 
+/-- The gap above the Grone–Merris lower bound at `v`, multiplied by `d(v) (d(v) + 1)`, is at
+least the number of edges leaving its closed neighbourhood. -/
+theorem card_interedges_insert_neighborFinset_le [Nonempty V] (v : V) :
+    (#(G.interedges (insert v (G.neighborFinset v)) (insert v (G.neighborFinset v))ᶜ) : ℝ) ≤
+      (G.largestLapEigenvalue - (G.degree v + 1)) * G.degree v * (G.degree v + 1) := by
+  let S := insert v (G.neighborFinset v)
+  let d : ℝ := G.degree v
+  let u : V → ℝ := (S : Set V).indicator 1
+  let e : V → ℝ := Pi.single v 1
+  have hv : v ∈ S := mem_insert_self _ _
+  have huu : u ⬝ᵥ u = d + 1 := by
+    rw [indicator_one_dotProduct_self S]
+    simp [S, d, G.notMem_neighborFinset_self]
+  -- All neighbours of v lie in S, so the cross terms vanish.
+  have heu : e ⬝ᵥ (G.lapMatrix ℝ *ᵥ u) = 0 := by
+    have hempty : {w ∈ Sᶜ | G.Adj v w} = ∅ := by
+      ext w
+      simp [S]
+    simp [e, u, G.lapMatrix_mulVec_indicator_apply_of_mem hv, hempty]
+  have hue := (G.isSymm_lapMatrix ℝ).dotProduct_mulVec_comm (x := u) (y := e)
+  have hee : e ⬝ᵥ (G.lapMatrix ℝ *ᵥ e) = d := by simp [e, d]
+  let x := (d + 1) • e - u
+  have hxx : x ⬝ᵥ x = d * (d + 1) := by
+    have huv : u v = 1 := by simp [u, hv]
+    simp only [x, sub_dotProduct, dotProduct_sub, smul_dotProduct, dotProduct_smul, huu]
+    simp [e, huv]
+    ring
+  have hxLx : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) =
+      d * (d + 1) ^ 2 + #(G.interedges S Sᶜ) := by
+    simp only [x, mulVec_sub, mulVec_smul, sub_dotProduct, dotProduct_sub, smul_dotProduct,
+      dotProduct_smul, hue, heu, hee, smul_eq_mul]
+    rw [G.dotProduct_mulVec_lapMatrix_indicator S]
+    ring
+  have h := G.dotProduct_mulVec_lapMatrix_le x
+  rw [hxLx, hxx] at h
+  linarith only [h]
+
 /-- **The Grone–Merris bound at a vertex**: a vertex `v` that is not isolated has
 `d(v) + 1 ≤ ν₁`. -/
 theorem degree_add_one_le_largestLapEigenvalue [Nonempty V] {v : V} (hv : 0 < G.degree v) :
     (G.degree v : ℝ) + 1 ≤ G.largestLapEigenvalue := by
-  set d : ℝ := (G.degree v : ℝ)
-  -- The test vector: `d` at `v`, `-1` at the neighbours of `v`, `0` elsewhere.
-  set x : V → ℝ := fun w ↦ (if w = v then d else 0) - if G.Adj v w then 1 else 0
-  have hxv : x v = d := by simp [x]
-  have hxw (w : V) (hw : G.Adj v w) : x w = -1 := by simp [x, hw, hw.ne']
-  -- Its squared norm is `d (d + 1)`.
-  have hxx : x ⬝ᵥ x = d * (d + 1) := by
-    have (w : V) : x w * x w = (if w = v then d ^ 2 else 0) + if G.Adj v w then 1 else 0 := by
-      by_cases h : w = v
-      · subst h; simp [x, sq]
-      · by_cases hw : G.Adj v w <;> simp [x, h, hw]
-    simp only [dotProduct, this, sum_add_distrib, sum_ite_eq', mem_univ, ite_true, sum_boole,
-      ← neighborFinset_eq_filter, card_neighborFinset_eq_degree]
-    ring
-  -- The `d` edges at `v` contribute `(d + 1)²` each to its quadratic form.
-  have hxLx : d * (d + 1) ^ 2 ≤ x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) := by
-    rw [dotProduct_mulVec_lapMatrix_self]
-    have hinj : Set.InjOn (fun w ↦ s(v, w)) (G.neighborFinset v) := fun _ _ _ _ h ↦
-      Sym2.congr_right.mp h
-    have hsub : (G.neighborFinset v).image (fun w ↦ s(v, w)) ⊆ G.edgeFinset := by
-      intro e he
-      obtain ⟨w, hw, rfl⟩ := mem_image.mp he
-      simpa using hw
-    refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg hsub fun e _ _ ↦ ?_)
-    · rw [sum_image hinj]
-      have : ∀ w ∈ G.neighborFinset v,
-          Sym2.lift ⟨fun a b ↦ (x a - x b) ^ 2, fun a b ↦ by
-            dsimp only; rw [← neg_sub, neg_sq]⟩ s(v, w) = (d + 1) ^ 2 := fun w hw ↦ by
-        rw [Sym2.lift_mk]
-        dsimp only
-        rw [hxv, hxw w ((mem_neighborFinset G v w).mp hw), sub_neg_eq_add]
-      rw [sum_congr rfl this, sum_const, card_neighborFinset_eq_degree, nsmul_eq_mul]
-    · induction e using Sym2.ind with | _ a b => exact sq_nonneg _
-  -- The Rayleigh bound `xᵀLx ≤ ν₁ xᵀx`.
-  have hR : x ⬝ᵥ (G.lapMatrix ℝ *ᵥ x) ≤ G.largestLapEigenvalue * (x ⬝ᵥ x) := by
-    simpa [largestLapEigenvalue_def, lapEigenvalues_def] using
-      ((G.isHermitian_lapMatrix ℝ).re_star_dotProduct_mulVec_mem_Icc x).2
-  have hd : 0 < d := Nat.cast_pos.mpr hv
-  rw [hxx] at hR
-  nlinarith [mul_pos hd (by positivity : (0 : ℝ) < d + 1)]
+  have h := (Nat.cast_nonneg _).trans (G.card_interedges_insert_neighborFinset_le v)
+  have hd : (0 : ℝ) < G.degree v := Nat.cast_pos.mpr hv
+  exact sub_nonneg.mp (nonneg_of_mul_nonneg_left
+    (nonneg_of_mul_nonneg_left h (by positivity)) hd)
 
 /-- **The Grone–Merris bound** (Brouwer–Haemers, Proposition 3.9.3): a graph with an edge and
 maximum degree `Δ` has `Δ + 1 ≤ ν₁`. -/
