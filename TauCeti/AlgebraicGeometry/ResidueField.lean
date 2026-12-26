@@ -107,6 +107,8 @@ give residue-field generators even after restricting the source to an open subsc
   through an affine open around `x` by evaluation at `x`.
 * `AlgebraicGeometry.IsAffineOpen.closure_range_evaluation`: the functions on an affine open around
   `x` generate the residue field `κ(x)` as a field.
+* `AlgebraicGeometry.Scheme.Hom.essFiniteType_residueFieldMap`: for `f` locally of finite type, the
+  extension `κ(f x) ⟶ κ(x)` is essentially of finite type.
 * `AlgebraicGeometry.Scheme.Hom.isIso_residueFieldMap_of_comp_eq_fromSpecResidueField`: a morphism
   through which the point `Spec κ(x) ⟶ X` factors induces an isomorphism on residue fields.
 * `AlgebraicGeometry.Scheme.Hom.exists_comp_eq_fromSpecResidueField`: conversely, a morphism
@@ -949,6 +951,13 @@ theorem IsAffineOpen.essFiniteType_evaluation {X : Scheme.{u}} {U : X.Opens}
   rw [← TopCat.Presheaf.stalk_open_algebraMap X.presheaf (⟨x, hx⟩ : U),
     RingHom.essFiniteType_algebraMap]
   exact .of_isLocalization _ (hU.primeIdealOf ⟨x, hx⟩).asIdeal.primeCompl
+
+/-- For a morphism `f : X ⟶ Y` locally of finite type, the extension `κ(f x) ⟶ κ(x)` of residue
+fields is essentially of finite type, that is, `κ(x)` is finitely generated as a field over
+`κ(f x)`. -/
+theorem Scheme.Hom.essFiniteType_residueFieldMap {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyOfFiniteType f] (x : X) : (f.residueFieldMap x).hom.EssFiniteType :=
+  (LocallyOfFiniteType.stalkMap f x).residueFieldMap
 
 /-- The functions on an affine open `U` around `x` generate the residue field `κ(x)` as a field:
 every element of `κ(x)` is a quotient of values at `x` of functions on `U`. This holds because the

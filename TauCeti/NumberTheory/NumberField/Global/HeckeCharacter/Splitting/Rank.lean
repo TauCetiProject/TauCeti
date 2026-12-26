@@ -12,8 +12,8 @@ import TauCeti.Algebra.Group.Hom.SplittingTwist
 /-!
 # Splitting characters of rank `k`
 
-For a splitting character `υ` of a CM field `E`, a Hecke character `χ` is *splitting of rank `k`*
-when it agrees with `υ ^ k` on the ideles fixed by conjugation. This holds exactly when
+For a splitting character `υ` of a CM field `E`, a Hecke character `χ` is *splitting of rank `k`*,
+`k : ℤ`, when it agrees with `υ ^ k` on the ideles fixed by conjugation. This holds exactly when
 `χ = ν(· / conj ·) · υ⁻ᵏ` for a unique automorphic character `ν` of the norm-one torus `U(1)`.
 
 ## Main definitions
@@ -52,12 +52,12 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- A Hecke character `χ` of a CM field is **splitting of rank `k`** relative to `υ` when it agrees
 with `υ ^ k` on the ideles fixed by conjugation. For a splitting character `υ`, whose restriction
 there is the quadratic character of `E / E⁺`, this is the condition of Harris, Kudla and Sweet. -/
-def IsSplittingOfRank (χ υ : HeckeCharacter E) (k : ℕ) : Prop :=
+def IsSplittingOfRank (χ υ : HeckeCharacter E) (k : ℤ) : Prop :=
   ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x →
     χ (QuotientGroup.mk x) = υ (QuotientGroup.mk x) ^ k
 
 /-- Unfolding `IsSplittingOfRank`. -/
-theorem isSplittingOfRank_iff {χ υ : HeckeCharacter E} {k : ℕ} :
+theorem isSplittingOfRank_iff {χ υ : HeckeCharacter E} {k : ℤ} :
     χ.IsSplittingOfRank υ k ↔ ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x →
       χ (QuotientGroup.mk x) = υ (QuotientGroup.mk x) ^ k :=
   Iff.rfl
@@ -67,7 +67,7 @@ conjugation, a Hecke character `χ` is splitting of rank `k` relative to `υ` if
 `χ = ν(· / conj ·) · υ⁻ᵏ` for exactly one automorphic character `ν` of the norm-one torus. -/
 theorem isSplittingOfRank_iff_of_sq {υ : HeckeCharacter E}
     (hυ : ∀ x : IdeleGroup (𝓞 E) E, complexConj E • x = x → υ (QuotientGroup.mk x) ^ 2 = 1)
-    (χ : HeckeCharacter E) (k : ℕ) :
+    (χ : HeckeCharacter E) (k : ℤ) :
     χ.IsSplittingOfRank υ k ↔ ∃! ν, ofNormOneHom ν * υ⁻¹ ^ k = χ := by
   -- Restriction to the ideles fixed by conjugation; it cuts out the range of `ofNormOneHom`.
   let res : HeckeCharacter E →* ({x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ) :=
@@ -77,17 +77,18 @@ theorem isSplittingOfRank_iff_of_sq {υ : HeckeCharacter E}
   have hres {a b : {x : IdeleGroup (𝓞 E) E // complexConj E • x = x} → ℂˣ} :
       a = b ↔ ∀ x hx, a ⟨x, hx⟩ = b ⟨x, hx⟩ :=
     funext_iff.trans Subtype.forall
-  rw [MonoidHom.existsUnique_mul_inv_pow_eq_iff_map_eq_map_pow _
+  rw [MonoidHom.existsUnique_mul_inv_zpow_eq_iff_map_eq_map_zpow _
     (ofNormOneHom_injective (E := E)) res
     (fun ψ ↦ mem_range_ofNormOneHom_iff.trans (hres (a := res ψ) (b := 1)).symm)
     (funext fun x ↦ hυ x.val x.property)]
-  exact (hres (a := res χ) (b := res υ ^ k)).symm
+  refine Iff.trans (forall₂_congr fun x _ ↦ ?_) (hres (a := res χ) (b := res (υ ^ k))).symm
+  exact Eq.congr_right (ContinuousMonoidHom.zpow_apply υ k (QuotientGroup.mk x)).symm
 
 /-- **Splitting characters of rank `k`.** For a splitting character `υ`, a Hecke character `χ` is
 splitting of rank `k` if and only if `χ = ν(· / conj ·) · υ⁻ᵏ` for exactly one automorphic
 character `ν` of the norm-one torus. -/
 theorem IsSplitting.isSplittingOfRank_iff {Φ : CMType E} {υ : HeckeCharacter E}
-    (hυ : υ.IsSplitting Φ) (χ : HeckeCharacter E) (k : ℕ) :
+    (hυ : υ.IsSplitting Φ) (χ : HeckeCharacter E) (k : ℤ) :
     χ.IsSplittingOfRank υ k ↔ ∃! ν, ofNormOneHom ν * υ⁻¹ ^ k = χ := by
   refine isSplittingOfRank_iff_of_sq (fun x hx ↦ ?_) χ k
   -- Conjugation inverts `υ` and fixes `x`, so `υ` squares to one at `x`.
