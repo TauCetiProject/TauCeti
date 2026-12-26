@@ -10,7 +10,6 @@ import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Manifold.Flow.NormedSpace
 import TauCeti.Geometry.Manifold.Flow.Straightening
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
