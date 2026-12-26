@@ -14,6 +14,7 @@ public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Cochains.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
 public import TauCeti.CategoryTheory.Subobject.Cokernel
+import TauCeti.Algebra.Homology.Embedding.ExtendHomology.ExactAt
 import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
 import TauCeti.CategoryTheory.Subobject.FactorThru
 
@@ -571,14 +572,11 @@ theorem isZero_filteredSpaceCohomologySpectralObject_abutmentFiltration
   -- The stage `F^p` is the reindexed complex of cochains relative to `X (p - 1)`.
   refine IsZero.of_iso ?_ ((homologyFunctor (ModuleCat.{v} k) _ n).mapIso
     (singularCochainFiltrationIso R k M X (p - 1)))
-  rcases lt_or_ge n 0 with hn₀ | hn₀
-  · exact (extend_exactAt _ ComplexShape.embeddingUpNat n fun m hm ↦ by
-      rw [ComplexShape.embeddingUpNat_f] at hm
-      lia).isZero_homology
-  · obtain ⟨m, rfl⟩ := Int.eq_ofNat_of_zero_le hn₀
-    exact (isZero_singularCohomology_ofSubset_of_isZero_steps hX hK
-      fun j hj ↦ hvanish j m (by lia)).of_iso
-        (extendHomologyIso _ ComplexShape.embeddingUpNat rfl)
+  refine (exactAt_iff_isZero_homology _ _).1
+    ((extend_exactAt_iff_forall _ ComplexShape.embeddingUpNat n).2 fun m hm ↦ ?_)
+  rw [ComplexShape.embeddingUpNat_f] at hm
+  exact (exactAt_iff_isZero_homology _ _).2
+    (isZero_singularCohomology_ofSubset_of_isZero_steps hX hK fun j hj ↦ hvanish j m (by lia))
 
 /-- **Strong convergence of the cohomology spectral sequence of a complete filtration of a
 space.** Suppose that every compact subset of `Y` lies in some `X q`, that `X (-1) = ∅`, and that

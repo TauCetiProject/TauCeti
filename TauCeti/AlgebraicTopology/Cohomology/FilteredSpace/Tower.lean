@@ -107,6 +107,23 @@ abbrev filteredSpaceCohomologyToLim (n : ℕ) :
   singularCohomologyToLim R k M
     (subsetCocone (U := fun j : ℕ ↦ X j) (hX.comp Nat.mono_cast)) n
 
+/-- The coordinate at stage `j` is restriction to `X j`. -/
+@[simp]
+lemma coe_filteredSpaceCohomologyToLim_apply (n : ℕ) (x : Y.singularCohomology R k M n) (j : ℕ) :
+    (filteredSpaceCohomologyToLim R k M hX n x :
+        (filteredSpaceCohomologyTower R k M hX n).Product) j =
+      TopCat.singularCohomologyMap (TopCat.ofHom (ContinuousMap.subtypeVal (X j))) n x :=
+  coe_singularCohomologyToLim_apply R k M
+    (subsetCocone (U := fun j : ℕ ↦ X j) (hX.comp Nat.mono_cast)) n x j
+
+/-- The transition is restriction along the inclusion of consecutive stages. -/
+lemma filteredSpaceCohomologyTower_transition (n j : ℕ) :
+    (filteredSpaceCohomologyTower R k M hX n).transition j =
+      (TopCat.singularCohomologyMap (R := R) (k := k) (M := M)
+        (TopCat.ofHom (ContinuousMap.inclusion (hX (by lia : (j : ℤ) ≤ (j + 1 : ℕ))))) n).hom :=
+  singularCochainComplexTower_homology_transition R k M
+    (F := subsetDiagram (U := fun j : ℕ ↦ X j) (hX.comp Nat.mono_cast)) n j
+
 variable {n : ℕ} (N : ℤ)
 
 /-- **The cohomology of the stages of a filtered space is a Mittag-Leffler tower** in degree `n`
@@ -121,9 +138,7 @@ theorem isMittagLeffler_filteredSpaceCohomologyTower
   rw [TopPair.ofInclusion_congr _ (hX (by lia : (j : ℤ) ≤ (j + 1 : ℕ))) (by simp) rfl] at hz
   have := ((TopPair.ofInclusion (hX (by lia : (j : ℤ) ≤ (j + 1 : ℕ)))
     ).singularCohomology_exact_subspace R k M n (n + 1)).epi_f (hz.eq_of_tgt _ _)
-  rw [singularCochainComplexTower_homology_transition]
-  -- Unfolding TopPair.ofInclusion and subsetDiagram identifies both maps with the
-  -- cohomology restriction along the inclusion X j ⟶ X (j + 1).
+  rw [filteredSpaceCohomologyTower_transition]
   exact (ModuleCat.epi_iff_surjective _).1 this
 
 /-- **The inverse-limit obstruction of a filtered space vanishes**: `lim¹ⱼ Hⁿ(X j) = 0` when the
