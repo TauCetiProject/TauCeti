@@ -27,7 +27,9 @@ condition on the modulus in the characterization of the tight sets of laws on th
 The condition says nothing about the size of the values of the paths, so it does not imply tightness
 by itself. If moreover `E` is complete and the laws of `X n t` are tight for each `t` in a dense set
 of times, then the laws of the `X n` are tight: this is Aldous's criterion,
-`TauCeti.Cadlag.isTightMeasureSet_of_aldous`.
+`TauCeti.Cadlag.isTightMeasureSet_of_aldous`. For families indexed by an arbitrary type, the bound
+on the increments is assumed uniformly over the family
+(`TauCeti.Cadlag.isTightMeasureSet_of_forall_exists_forall_measure_le_dist_le`).
 
 The filtrations need not be complete or right-continuous, and the state space is a second-countable
 pseudometric space. Completeness is used only to deduce tightness from tightness at the times of a
@@ -112,5 +114,34 @@ theorem isTightMeasureSet_of_aldous [CompleteSpace E]
       using heval t ht
   · simpa only [forall_mem_range] using
       exists_forall_map_le_cadlagModulus_le_of_forall_tendstoInProbability hX h hT hε hη
+
+/-- **Aldous's criterion, uniform form.** Let `E` be complete and let `X i` be random càdlàg paths
+under finite measures, indexed by an arbitrary type and adapted to filtrations `F i`. Suppose that
+
+* for each `t` in a dense set `D` of times, the laws of `X i t` form a tight set; and
+* for all `N`, `ε > 0` and `η > 0` there is `δ > 0` such that, for all `i`, all `F i`-stopping times
+  `τ ≤ N` and all `u ≤ δ`, the increment of `X i` over `[τ, τ + u]` is at least `ε` with measure at
+  most `η`.
+
+Then the laws of the paths `X i` form a tight set for the J1 topology. -/
+theorem isTightMeasureSet_of_forall_exists_forall_measure_le_dist_le {ι : Type*} {Ω : ι → Type*}
+    {m : ∀ i, MeasurableSpace (Ω i)} {μ : ∀ i, Measure (Ω i)} [∀ i, IsFiniteMeasure (μ i)]
+    {F : ∀ i, Filtration ℝ≥0 (m i)} {X : ∀ i, Ω i → Cadlag E} [CompleteSpace E]
+    (hX : ∀ i, Adapted (F i) fun t ω ↦ X i ω t) {D : Set ℝ≥0} (hD : Dense D)
+    (heval : ∀ t ∈ D, IsTightMeasureSet (range fun i ↦ (μ i).map fun ω ↦ X i ω t))
+    (h : ∀ N : ℝ≥0, ∀ ε : ℝ, 0 < ε → ∀ η : ℝ≥0∞, 0 < η → ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i,
+      ∀ τ : Ω i → ℝ≥0, IsStoppingTime (F i) (fun ω ↦ (τ ω : WithTop ℝ≥0)) → (∀ ω, τ ω ≤ N) →
+        ∀ u ≤ δ, μ i {ω | ε ≤ dist (X i ω (τ ω + u)) (X i ω (τ ω))} ≤ η) :
+    IsTightMeasureSet (range fun i ↦ (μ i).map (X i)) := by
+  have hXm (i : ι) : Measurable (X i) := measurable_iff_eval.2 fun t ↦ (hX i).measurable (i := t)
+  refine hD.cadlag_isTightMeasureSet_iff_map_eval_and_cadlagModulus.2
+    ⟨fun t ht ↦ ?_, fun T hT ε η hε hη ↦ ?_⟩
+  · simpa only [← range_comp, Function.comp_def, Measure.map_map (measurable_eval t) (hXm _)]
+      using heval t ht
+  obtain ⟨δ, hδ, hle⟩ := exists_eventually_measure_le_cadlagModulus_le (l := ⊤) (μ := μ)
+    (fun i ↦ (hX i).stronglyAdapted) (fun i ω ↦ (X i ω).isCadlag) (by simpa using h) hT hε hη
+  refine ⟨δ, hδ, forall_mem_range.2 fun i ↦ ?_⟩
+  rw [Measure.map_apply (hXm i) (measurableSet_le measurable_const (measurable_cadlagModulus δ T))]
+  exact eventually_top.1 hle i
 
 end TauCeti.Cadlag
