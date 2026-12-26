@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.NumDen
+-- Proof-only: uniqueness of the factorization as a square times a squarefree element.
+import TauCeti.Algebra.Squarefree
 
 /-!
 # What the reduced denominator of a fraction measures
@@ -18,6 +20,8 @@ measures: it is exactly the obstruction to `x` being integral, in the sense that
 ## Main results
 
 * `IsFractionRing.den_dvd_iff_isInteger_mul`: `den x ∣ d ↔ IsLocalization.IsInteger R (d * x)`.
+* `IsFractionRing.exists_isUnit_algebraMap_eq_of_sq_mul_eq`: if `x² P = Q` for squarefree
+  `P, Q ∈ R`, then `x` is a unit of `R`.
 
 The forward direction holds for any denominator; the converse is where being in *lowest terms*
 matters, and it is the reason this is an `Iff` rather than a one-way bound.
@@ -51,5 +55,24 @@ theorem den_dvd_iff_isInteger_mul {x : K} {d : R} :
   refine (num_den_reduced R x).symm.dvd_of_dvd_mul_right ⟨s, IsFractionRing.injective R K ?_⟩
   rw [map_mul, map_mul, ← hx, hs]
   ring
+
+/-- **A square ratio of squarefree elements is the square of a unit**: if `x ^ 2 * P = Q` in the
+fraction field for squarefree `P, Q ∈ R`, then `x` is the image of a unit of `R`. Indeed, writing
+`x = n / d` gives `n ^ 2 P = d ^ 2 Q`, and the factorization as a square times a squarefree element
+is unique up to units (`Squarefree.associated_of_associated_sq_mul`), so `n` and `d` are
+associated. This is the uniqueness complementing Mathlib's
+`IsFractionRing.exists_sq_mul_squarefree`. -/
+theorem exists_isUnit_algebraMap_eq_of_sq_mul_eq {P Q : R} (hP : Squarefree P)
+    (hQ : Squarefree Q) {x : K} (h : x ^ 2 * algebraMap R K P = algebraMap R K Q) :
+    ∃ v : R, IsUnit v ∧ algebraMap R K v = x := by
+  obtain ⟨n, d, hd, rfl⟩ := div_surjective (A := R) x
+  have hd0 : algebraMap R K d ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hd
+  have hnd : n ^ 2 * P = d ^ 2 * Q := IsFractionRing.injective R K (by
+    rw [map_mul, map_mul, map_pow, map_pow, ← h, div_pow, ← mul_assoc,
+      mul_div_cancel₀ _ (pow_ne_zero 2 hd0)])
+  obtain ⟨⟨v, hv⟩, -⟩ := Squarefree.associated_of_associated_sq_mul hQ hP
+    (nonZeroDivisors.ne_zero hd) (Associated.of_eq hnd.symm)
+  refine ⟨v, v.isUnit, ?_⟩
+  rw [← hv, map_mul, mul_div_cancel_left₀ _ hd0]
 
 end IsFractionRing
