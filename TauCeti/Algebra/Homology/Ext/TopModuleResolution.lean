@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.Topology.Homology
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
+import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Computing `Ext` linearly by a complex of topological modules
@@ -120,16 +121,10 @@ class of a cocycle `e n x` corresponds to the homology class of the cycle `x`
 (`CochainComplex.extLinearEquivHomologyOfResolution_extMk`). -/
 noncomputable def extLinearEquivHomologyOfResolution (n : ℕ) :
     Ext.{w} P F n ≃ₗ[R] L.homology n :=
-  (LinearEquiv.ofBijective
-    (L.descHomologyₗ (topCyclesToExt ι hι hι' hK L e he n)
-      fun z ↦ (topCyclesToExt_eq_zero_iff ι hι hι' hK hP L e he n z).2)
-    ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ by
-      obtain ⟨z, rfl⟩ := L.homologyπ_surjective n x
-      exact (topCyclesToExt_eq_zero_iff ι hι hι' hK hP L e he n z).1
-        ((L.descHomologyₗ_π _ _ z).symm.trans hx),
-    fun α ↦ by
-      obtain ⟨z, rfl⟩ := topCyclesToExt_surjective ι hι hι' hK hP L e he n α
-      exact ⟨_, L.descHomologyₗ_π _ _ z⟩⟩).symm
+  LinearMap.equivOfSurjectiveOfKerEq (topCyclesToExt ι hι hι' hK L e he n)
+    (L.homologyπ n).hom.toLinearMap (topCyclesToExt_surjective ι hι hι' hK hP L e he n)
+    (L.homologyπ_surjective n)
+    (Submodule.ext fun z ↦ topCyclesToExt_eq_zero_iff ι hι hι' hK hP L e he n z)
 
 /-- `CochainComplex.extLinearEquivHomologyOfResolution` sends the class `CochainComplex.extMk` of a
 cocycle `f : P ⟶ Kⁿ` to the homology class of the cycle of `L` that corresponds to `f`. -/
@@ -137,9 +132,8 @@ lemma extLinearEquivHomologyOfResolution_extMk {n : ℕ} (f : P ⟶ K.X n)
     (hf : f ≫ K.d n (n + 1) = 0) (z : L.cycles n) (hz : e n (L.iCycles n z) = f) :
     extLinearEquivHomologyOfResolution ι hι hι' hK hP L e he n (K.extMk ι hι hι' hK f hf) =
       L.homologyπ n z := by
-  apply (extLinearEquivHomologyOfResolution ι hι hι' hK hP L e he n).symm.injective
-  rw [LinearEquiv.symm_apply_apply, ← topCyclesToExt_eq_extMk ι hι hι' hK L e he z f hf hz]
-  exact (L.descHomologyₗ_π _ _ z).symm
+  rw [← topCyclesToExt_eq_extMk ι hι hι' hK L e he z f hf hz]
+  exact LinearMap.equivOfSurjectiveOfKerEq_apply ..
 
 variable {F' : C} {K' : CochainComplex C ℕ} (ι' : F' ⟶ K'.X 0) [Mono ι']
   (hι₁ : ι' ≫ K'.d 0 1 = 0) (hι₁' : (ShortComplex.mk ι' (K'.d 0 1) hι₁).Exact)

@@ -14,6 +14,7 @@ import TauCeti.Algebra.Homology.Ext.TopModuleResolution
 import TauCeti.RepresentationTheory.Homological.ContCohomology.CompactDiscrete
 import TauCeti.RepresentationTheory.Homological.ContCohomology.DegreeZero
 import TauCeti.RepresentationTheory.Smooth.CompactInduction.Trivial
+import TauCeti.RepresentationTheory.Smooth.Induction.DiscreteComparison
 import TauCeti.RepresentationTheory.Smooth.Induction.Exact
 import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.RepresentationTheory.Smooth.Res.Exact
@@ -80,14 +81,12 @@ private theorem subsingleton_ext_trivial_indFunctor_bot [HasExt.{w} (SmoothRep.{
         (of (trivial A G (ULift.{v} A)))) :=
     projective_trivial (A := A) (G := (⊥ : Subgroup G)) hasUnitProOrder_of_subsingleton
   have : CompactSpace (G ⧸ (⊥ : Subgroup G)) := inferInstance
-  have := Functor.preservesFiniteLimits_of_preservesHomology
-    (indFunctor.{u, v, u} A (⊥ : Subgroup G))
   have := Functor.preservesFiniteColimits_of_preservesHomology
     (indFunctor.{u, v, u} A (⊥ : Subgroup G))
   have hS : Subsingleton (Ext ((resFunctor.{max u v} A
       (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
         (of (trivial A G (ULift.{v} A)))) Y (n + 1)) :=
-    subsingleton_of_forall_eq 0 fun e ↦ e.eq_zero_of_projective
+    Ext.subsingleton_of_projective _ Y n
   exact (resIndAdjunction.{u, v, u} A (⊥ : Subgroup G)).extEquiv.symm.toEquiv.subsingleton
 
 variable [TopologicalSpace A] [DiscreteTopology A]
@@ -96,85 +95,14 @@ variable [TopologicalSpace A] [DiscreteTopology A]
 private abbrev under (X : SmoothDiscreteTopRep.{u, v, max u v} A G) : SmoothRep.{max u v} A G :=
   (equivSmoothDiscreteTopRep A G).inverse.obj X
 
-/-- The `G`-map from `C(G, X)` to the smooth induction of `X` from the trivial subgroup that
-corresponds to evaluation at `1`. -/
-private noncomputable def coindToInd (X : SmoothDiscreteTopRep.{u, v, max u v} A G) :
-    under ⟨X.obj.coind₁, X.property.coind₁⟩ ⟶ (indFunctor.{u, v, u} A (⊥ : Subgroup G)).obj
-      ((resFunctor.{max u v} A
-        (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
-          (under X)) :=
-  (resIndAdjunction.{u, v, u} A (⊥ : Subgroup G)).homEquiv _ _ <|
-    ObjectProperty.homMk <| Rep.ofHom
-      ⟨{ toFun := fun F : C(G, X.obj.V) ↦ F 1
-         map_add' := fun _ _ ↦ rfl
-         map_smul' := fun _ _ ↦ rfl }, fun g ↦ by
-        rw [Subsingleton.elim g 1, map_one, map_one]
-        rfl⟩
-
-private theorem coindToInd_apply (X : SmoothDiscreteTopRep.{u, v, max u v} A G)
-    (F : C(G, X.obj.V)) (g : G) :
-    ((coindToInd X).hom.hom F).val.val g = X.obj.ρ g (F (g⁻¹ * 1)) := by
-  rw [coindToInd, resIndAdjunction_homEquiv_apply]
-  exact resIndHomEquiv_apply_hom_hom_apply_val_val _ _ _
-
-omit [CompactSpace G] in
-private theorem ρ_ρ_inv (X : SmoothDiscreteTopRep.{u, v, max u v} A G) (g : G) (x : X.obj.V) :
-    X.obj.ρ g (X.obj.ρ g⁻¹ x) = x :=
-  (under X).obj.ρ.self_inv_apply g x
-
-private theorem injective_coindToInd (X : SmoothDiscreteTopRep.{u, v, max u v} A G) :
-    Function.Injective (coindToInd X).hom.hom := by
-  intro F F' h
-  refine ContinuousMap.ext (f := F) (g := F') fun x ↦ ?_
-  have h' := congrArg (fun f ↦ f.val.val x⁻¹) h
-  simp only [coindToInd_apply X F, coindToInd_apply X F', inv_inv, mul_one] at h'
-  simpa only [ρ_ρ_inv] using congrArg (X.obj.ρ x) h'
-
-private theorem surjective_coindToInd (X : SmoothDiscreteTopRep.{u, v, max u v} A G) :
-    Function.Surjective (coindToInd X).hom.hom := by
-  intro f
-  let F₀ : G → X.obj.V := fun x ↦ X.obj.ρ x (f.val.val x⁻¹)
-  have hF₀ : Continuous F₀ := by
-    refine continuous_iff_continuousAt.2 fun x ↦ ?_
-    refine Filter.EventuallyEq.continuousAt (y := F₀ x) ?_
-    -- near `x` both `f y⁻¹` and the action on `F₀ x` are constant
-    have h₁ : IsOpen {g : G | X.obj.ρ g (F₀ x) = F₀ x} := X.property.stabilizer_isOpen _
-    have h₂ := IsSmooth.isOpen_stabilizer (ρ := ((indFunctor.{u, v, u} A (⊥ : Subgroup G)).obj
-      ((resFunctor.{max u v} A
-        (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj
-          (under X))).obj.ρ) f
-    have hc : Continuous fun y : G ↦ y * x⁻¹ := continuous_mul_const _
-    filter_upwards [(h₁.preimage hc).mem_nhds (by simp),
-      (h₂.preimage hc.inv).mem_nhds (by simp)] with y hy₁ hy₂
-    have e : f.val.val y⁻¹ = f.val.val x⁻¹ := by
-      have h := (indFunctor_obj_ρ_apply_val_val _ (y * x⁻¹)⁻¹ f x⁻¹).symm.trans
-        (congrArg (fun f' ↦ f'.val.val x⁻¹) hy₂)
-      rwa [mul_inv_rev, inv_inv, inv_mul_cancel_left] at h
-    have hy₁' : X.obj.ρ (y * x⁻¹) (X.obj.ρ x (f.val.val x⁻¹)) = F₀ x := hy₁
-    have hmul : X.obj.ρ (y * x⁻¹ * x) (f.val.val x⁻¹) = _ :=
-      congrArg (fun T ↦ T (f.val.val x⁻¹)) (map_mul (under X).obj.ρ (y * x⁻¹) x)
-    rw [inv_mul_cancel_right] at hmul
-    -- unfold the local definition `F₀` at `y`, where no rewriting lemma exists
-    change X.obj.ρ y (f.val.val y⁻¹) = F₀ x
-    rw [e]
-    exact hmul.trans hy₁'
-  refine ⟨(⟨F₀, hF₀⟩ : C(G, X.obj.V)), indFunctor_obj_ext fun g ↦ ?_⟩
-  rw [coindToInd_apply]
-  -- unfold the local definition `F₀` in the value of the continuous map
-  change X.obj.ρ g (X.obj.ρ (g⁻¹ * 1) (f.val.val (g⁻¹ * 1)⁻¹)) = _
-  rw [mul_one, inv_inv]
-  exact ρ_ρ_inv X g _
-
 private theorem subsingleton_ext_trivial_coind₁ [HasExt.{w} (SmoothRep.{max u v} A G)]
     (X : SmoothDiscreteTopRep.{u, v, max u v} A G) (n : ℕ) :
     Subsingleton (Ext.{w} (of (trivial A G (ULift.{v} A)))
       (under ⟨X.obj.coind₁, X.property.coind₁⟩) (n + 1)) := by
-  have : Mono (coindToInd X) := (mono_iff_injective _).2 (injective_coindToInd X)
-  have : Epi (coindToInd X) := (epi_iff_surjective _).2 (surjective_coindToInd X)
-  have : IsIso (coindToInd X) := isIso_of_mono_of_epi _
   have := subsingleton_ext_trivial_indFunctor_bot.{w} ((resFunctor.{max u v} A
     (⟨(⊥ : Subgroup G).subtype, continuous_subtypeVal⟩ : (⊥ : Subgroup G) →ₜ* G)).obj (under X)) n
-  exact (extAddEquivOfIso (Iso.refl _) (asIso (coindToInd X)) (n + 1)).toEquiv.subsingleton
+  exact (extAddEquivOfIso (Iso.refl _)
+    (coind₁IsoIndFunctorBot.{u, v, u} X) (n + 1)).toEquiv.subsingleton
 
 end Acyclic
 
@@ -234,18 +162,6 @@ of a morphism. -/
 private theorem resι_apply (V : SmoothRep.{max u v} A G) (x : V.obj) :
     (resι V).hom.hom x = (TopRep.d (disc V).obj 0).hom x := rfl
 
-omit [CompactSpace G] in
-private theorem contract (V : SmoothRep.{max u v} A G) (m : ℕ)
-    (F : (TopRep.resolutionX (disc V).obj (m + 1)).V)
-    (hF : (TopRep.d (disc V).obj (m + 1)).hom F = 0) :
-    ∃ y, (TopRep.d (disc V).obj m).hom y = F := by
-  have h : ((TopRep.d (disc V).obj (m + 1)).hom F :
-      C(G, (TopRep.resolutionX (disc V).obj (m + 1)).V)) 1 = 0 := by
-    rw [hF]
-    rfl
-  exact ⟨(F : C(G, (TopRep.resolutionX (disc V).obj m).V)) 1,
-    (sub_eq_zero.1 ((TopRep.hom_d_succ_apply_apply (disc V).obj m F 1).symm.trans h)).symm⟩
-
 private instance mono_resι (V : SmoothRep.{max u v} A G) : Mono (resι V) :=
   (mono_iff_injective _).2 fun x y h ↦
     congrArg (fun F : C(G, (disc V).obj.V) ↦ F 1)
@@ -260,7 +176,8 @@ private theorem resι_d (V : SmoothRep.{max u v} A G) : resι V ≫ (res V).d 0 
 private theorem res_exact_zero (V : SmoothRep.{max u v} A G) :
     (ShortComplex.mk (resι V) ((res V).d 0 1) (resι_d V)).Exact := by
   rw [exact_iff_function_exact]
-  refine fun x ↦ ⟨fun h ↦ contract V 0 x ((res_d_apply V 0 x).symm.trans h), ?_⟩
+  refine fun x ↦ ⟨fun h ↦ (TopRep.exact_hom_d (disc V).obj 0 x).1
+    ((res_d_apply V 0 x).symm.trans h), ?_⟩
   rintro ⟨y, rfl⟩
   exact congrArg (fun f ↦ f.hom.hom y) (resι_d V)
 
@@ -268,7 +185,8 @@ private theorem res_exactAt (V : SmoothRep.{max u v} A G) (j : ℕ) : (res V).Ex
   rw [HomologicalComplex.exactAt_iff' _ j (j + 1) (j + 1 + 1) (by simp) (by simp),
     exact_iff_function_exact]
   refine fun x ↦ ⟨fun h ↦ ?_, ?_⟩
-  · obtain ⟨y, hy⟩ := contract V (j + 1) x ((res_d_apply V (j + 1) x).symm.trans h)
+  · obtain ⟨y, hy⟩ := (TopRep.exact_hom_d (disc V).obj (j + 1) x).1
+      ((res_d_apply V (j + 1) x).symm.trans h)
     exact ⟨y, (res_d_apply V j y).trans hy⟩
   · rintro ⟨y, rfl⟩
     exact congrArg (fun f ↦ f.hom.hom y) ((res V).d_comp_d j (j + 1) (j + 1 + 1))
@@ -370,6 +288,7 @@ theorem extTrivialEquivContinuousCohomology_comp_mk₀ (f : V ⟶ W)
 
 /-- **The isomorphism `Extⁿ(A, V) ≃ Hⁿ(G, V)` in degree zero**: under `H⁰(G, V) ≅ V^G`, the class of
 a morphism `f : A ⟶ V` goes to the invariant vector `f 1`. -/
+@[simp]
 theorem coe_zeroIso_hom_extTrivialEquivContinuousCohomology_mk₀
     (f : of (trivial A G (ULift.{v} A)) ⟶ V) :
     ((ContinuousCohomology.zeroIso ((equivSmoothDiscreteTopRep A G).functor.obj V).obj).hom
@@ -403,7 +322,7 @@ end Resolution
 section Frobenius
 
 variable {A : Type u} [CommRing A] {G : Type v} [Group G] [TopologicalSpace G]
-  [NonarchimedeanGroup G] (U : OpenSubgroup G) [CompactSpace U]
+  [SeparatelyContinuousMul G] (U : OpenSubgroup G)
 
 /-- Restriction of smooth representations of `G` to the open subgroup `U`. -/
 private abbrev resOpen : SmoothRep.{max u v} A G ⥤ SmoothRep.{max u v} A (U : Subgroup G) :=
@@ -412,14 +331,12 @@ private abbrev resOpen : SmoothRep.{max u v} A G ⥤ SmoothRep.{max u v} A (U : 
 
 private theorem preservesFiniteLimits_cIndFunctor :
     PreservesFiniteLimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have : LocallyCompactSpace G := (isCompact_iff_compactSpace.2 ‹CompactSpace U›)
-    |>.locallyCompactSpace_of_mem_nhds_of_group (U.isOpen.mem_nhds U.one_mem)
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
   Functor.preservesFiniteLimits_of_preservesHomology _
 
 private theorem preservesFiniteColimits_cIndFunctor :
     PreservesFiniteColimits (cIndFunctor.{u, v, max u v} A (U : Subgroup G)) :=
-  have : LocallyCompactSpace G := (isCompact_iff_compactSpace.2 ‹CompactSpace U›)
-    |>.locallyCompactSpace_of_mem_nhds_of_group (U.isOpen.mem_nhds U.one_mem)
+  have := preservesHomology_cIndFunctor_of_isOpen.{u, v, max u v} (A := A) U.isOpen
   Functor.preservesFiniteColimits_of_preservesHomology _
 
 attribute [local instance] preservesFiniteLimits_cIndFunctor preservesFiniteColimits_cIndFunctor
@@ -503,6 +420,7 @@ theorem extOfMulActionQuotientEquivContinuousCohomology_comp_mk₀ {V W : Smooth
 variable {V} in
 /-- **The isomorphism `Extⁿ(A[G ⧸ U], V) ≃ Hⁿ(U, V)` in degree zero**: under `H⁰(U, V) ≅ V^U`, the
 class of a morphism `f : A[G ⧸ U] ⟶ V` goes to the value of `f` at the coset `U`. -/
+@[simp]
 theorem coe_zeroIso_hom_extOfMulActionQuotientEquivContinuousCohomology_mk₀
     (f : of (ofMulAction A G (G ⧸ (U : Subgroup G))) ⟶ V) :
     ((ContinuousCohomology.zeroIso ((equivSmoothDiscreteTopRep A (U : Subgroup G)).functor.obj
