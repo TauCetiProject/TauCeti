@@ -25,6 +25,6 @@ namespace TauCeti.ButcherTree
 /-- The discrete measurable structure on rooted trees: every set of trees is measurable. -/
 instance instMeasurableSpace : MeasurableSpace ButcherTree := ⊤
 
-instance : DiscreteMeasurableSpace ButcherTree := ⟨fun _ ↦ MeasurableSpace.measurableSet_top⟩
+instance : DiscreteMeasurableSpace ButcherTree := inferInstance
 
 end TauCeti.ButcherTree

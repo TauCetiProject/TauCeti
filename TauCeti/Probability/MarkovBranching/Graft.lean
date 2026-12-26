@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.ButcherTree.RootSplit
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 import TauCeti.Data.Fintype.Fiber.Basic
+import TauCeti.Data.Fintype.Fin
 
 /-!
 # Grafting independent random trees
@@ -90,8 +91,9 @@ theorem graftPi_apply (μ : ι → Measure ButcherTree) (s : Set ButcherTree) :
 
 /-- Grafting independent trees with probability laws gives a probability law. -/
 instance (μ : ι → Measure ButcherTree) [∀ i, IsProbabilityMeasure (μ i)] :
-    IsProbabilityMeasure (graftPi μ) :=
-  inferInstanceAs (IsProbabilityMeasure ((Measure.pi μ).map _))
+    IsProbabilityMeasure (graftPi μ) := by
+  rw [graftPi_def]
+  infer_instance
 
 /-- The graft of an empty family is the single vertex. -/
 theorem graftPi_of_isEmpty [IsEmpty ι] (μ : ι → Measure ButcherTree) :
@@ -134,14 +136,6 @@ theorem graftPi_singleton_node (μ : ι → Measure ButcherTree) [∀ i, SigmaFi
     (q := fun f ↦ univ.val.map f = c) fun _ ↦ Set.mem_ofPred_eq.to_iff).tsum_eq
       fun f ↦ ∏ i, μ i {f.val i}
 
-/-- A pair `f : Fin 2 → α` has multiset of values `{a, b}` exactly when it is `![a, b]` or
-`![b, a]`. -/
-private theorem univ_val_map_eq_pair_iff {α : Type*} {f : Fin 2 → α} {a b : α} :
-    univ.val.map f = {a, b} ↔ f = ![a, b] ∨ f = ![b, a] := by
-  rw [Fin.univ_val_map, List.ofFn_succ, List.ofFn_succ, List.ofFn_zero, Multiset.insert_eq_cons,
-    ← Multiset.coe_singleton, Multiset.cons_coe, Multiset.coe_eq_coe, List.perm_pair]
-  simp [funext_iff, Fin.forall_fin_two]
-
 /-- Two children with distinct trees `a ≠ b` give the tree `[a, b]` through both assignments. -/
 theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i, SigmaFinite (μ i)]
     {a b : ButcherTree} (hab : a ≠ b) :
@@ -149,7 +143,7 @@ theorem graftPi_singleton_node_pair (μ : Fin 2 → Measure ButcherTree) [∀ i,
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, b}} : Set _)} =
       ↑({![a, b], ![b, a]} : Finset (Fin 2 → ButcherTree)) := by
     ext f
-    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, univ_val_map_eq_pair_iff]
+    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, Fin.univ_val_map_eq_pair_iff]
     simp
   rw [graftPi_apply, hS, ← sum_measure_singleton, sum_pair (by simp [funext_iff, hab])]
   simp
@@ -161,7 +155,7 @@ theorem graftPi_singleton_node_pair_self (μ : Fin 2 → Measure ButcherTree)
   have hS : {f : Fin 2 → ButcherTree | node (univ.val.map f) ∈ ({node {a, a}} : Set _)} =
       {![a, a]} := by
     ext f
-    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, univ_val_map_eq_pair_iff,
+    simp only [Set.mem_singleton_iff, node_inj, Set.mem_ofPred_eq, Fin.univ_val_map_eq_pair_iff,
       or_self]
   rw [graftPi_apply, hS, Measure.pi_singleton]
   simp
@@ -205,13 +199,13 @@ theorem graftLaw_def (T : ℕ → Measure ButcherTree) (ℓ : List ℕ) :
 /-- The graft along the empty list is the single vertex. -/
 @[simp] theorem graftLaw_nil (T : ℕ → Measure ButcherTree) :
     graftLaw T [] = Measure.dirac (node 0) := by
-  have : IsEmpty (Fin ([] : List ℕ).length) := Fin.isEmpty'
-  exact graftPi_of_isEmpty _
+  have : IsEmpty (Fin ([] : List ℕ).length) := (finCongr List.length_nil).isEmpty
+  rw [graftLaw_def, graftPi_of_isEmpty]
 
 /-- The graft along a single size `i` adds a root above a tree with law `T i`. -/
 @[simp] theorem graftLaw_singleton (T : ℕ → Measure ButcherTree) (i : ℕ) :
     graftLaw T [i] = (T i).map fun t ↦ node {t} := by
-  have : Unique (Fin [i].length) := inferInstanceAs (Unique (Fin 1))
+  have : Unique (Fin [i].length) := (finCongr List.length_singleton).unique
   rw [graftLaw_def, graftPi_of_unique]
   simp
 
@@ -219,7 +213,8 @@ theorem graftLaw_def (T : ℕ → Measure ButcherTree) (ℓ : List ℕ) :
 theorem isProbabilityMeasure_graftLaw (hT : ∀ i ∈ ℓ, IsProbabilityMeasure (T i)) :
     IsProbabilityMeasure (graftLaw T ℓ) := by
   have : ∀ j : Fin ℓ.length, IsProbabilityMeasure (T ℓ[j]) := fun j ↦ hT _ (List.getElem_mem j.isLt)
-  exact inferInstanceAs (IsProbabilityMeasure (graftPi _))
+  rw [graftLaw_def]
+  infer_instance
 
 /-- The graft along a list of sizes only depends on the multiset of the sizes. -/
 theorem graftLaw_perm (hT : ∀ i ∈ ℓ, SigmaFinite (T i)) (h : ℓ.Perm ℓ') :

@@ -74,15 +74,15 @@ theorem finite_setOf_order_le (n : ℕ) : {t : ButcherTree | t.order ≤ n}.Fini
       exact Finite.of_equiv _ (childMultiplicityEquiv fun t ht ↦ ih.mem_toFinset.mpr ht)
     exact (ih.union he).subset fun t ht ↦ (Nat.lt_or_eq_of_le ht).imp_left Nat.le_of_lt_succ
 
-/-- There are countably many rooted trees: finitely many of each order. -/
-instance instCountable : Countable ButcherTree :=
-  Set.Countable.of_preimage_singleton (f := order) fun n ↦
-    ((finite_setOf_order_le n).subset (t := order ⁻¹' {n}) fun _ ht ↦ le_of_eq ht).countable
-
 /-- Each order gives a finite index type for the corresponding terms of a B-series. -/
 instance finite_order_eq (n : ℕ) : Finite {t : ButcherTree // t.order = n} :=
   ((finite_setOf_order_le n).subset (t := {t : ButcherTree | t.order = n})
     fun _ ht ↦ le_of_eq ht).to_subtype
+
+/-- There are countably many rooted trees: finitely many of each order. -/
+instance instCountable : Countable ButcherTree :=
+  Set.Countable.of_preimage_singleton (f := order) fun n ↦
+    (Set.finite_coe_iff.mp (finite_order_eq n)).countable
 
 end
 
