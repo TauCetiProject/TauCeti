@@ -155,4 +155,23 @@ noncomputable def koszulStepFunctor :
   map_id _ := koszulStepMap_id g
   map_comp _ _ := koszulStepMap_comp g _ _
 
+/-- Coefficient maps on the total complex act on every column. -/
+@[expose] noncomputable def koszulCoefficientsMap (φ : C ⟶ D) :
+    ∀ rs : List R, C.koszulCoefficients rs ⟶ D.koszulCoefficients rs
+  | [] => φ
+  | r :: rs => koszulStepMap r (koszulCoefficientsMap φ rs)
+
+@[simp]
+lemma koszulCoefficientsMap_id (rs : List R) :
+    koszulCoefficientsMap (𝟙 C) rs = 𝟙 _ := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih => exact (congrArg (koszulStepMap r) ih).trans (koszulStepMap_id r)
+
+lemma koszulCoefficientsMap_comp (φ : C ⟶ D) (ψ : D ⟶ E) (rs : List R) :
+    koszulCoefficientsMap (φ ≫ ψ) rs = koszulCoefficientsMap φ rs ≫ koszulCoefficientsMap ψ rs := by
+  induction rs with
+  | nil => rfl
+  | cons r rs ih => exact (congrArg (koszulStepMap r) ih).trans (koszulStepMap_comp r _ _)
+
 end CochainComplex

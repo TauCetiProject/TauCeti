@@ -83,8 +83,8 @@ noncomputable def principalDecalageKoszulStepIso :
         rw [smul_principalDecalage_d]
         exact (congrArg Prod.fst e).symm
       · beta_reduce
-        simp (config := { index := false }) only [Submodule.coe_sub, Submodule.coe_smul, smul_sub, smul_principalDecalage_d,
-          cast_val, ← mul_smul]
+        simp (config := { index := false }) only [Submodule.coe_sub, Submodule.coe_smul,
+          smul_sub, smul_principalDecalage_d, cast_val, ← mul_smul]
         exact (congrArg Prod.snd e).symm
 
 @[simp]
@@ -104,5 +104,46 @@ noncomputable def principalDecalageKoszulCoefficientsIso (rs : List R) :
   | cons r rs ih =>
     exact principalDecalageKoszulStepIso r
       (isSMulRegular_koszulCoefficients hC (rs.map (f * ·))) ≪≫ (koszulStepFunctor r).mapIso ih
+
+variable {D : CochainComplex (ModuleCat.{v} R) ℤ} (hD : ∀ i, IsSMulRegular (D.X i) f)
+
+@[reassoc]
+lemma principalDecalageKoszulStepIso_naturality (φ : C ⟶ D) :
+    principalDecalageMap (isSMulRegular_koszulStep (f * g) hC)
+        (isSMulRegular_koszulStep (f * g) hD) (koszulStepMap (f * g) φ) ≫
+      (principalDecalageKoszulStepIso g hD).hom =
+    (principalDecalageKoszulStepIso g hC).hom ≫ koszulStepMap g (principalDecalageMap hC hD φ) := by
+  refine HomologicalComplex.hom_ext _ _ fun i ↦ ConcreteCategory.ext_apply fun x ↦ ?_
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, ModuleCat.comp_apply,
+    ModuleCat.comp_apply, principalDecalageKoszulStepIso_hom_f_apply,
+    principalDecalageKoszulStepIso_hom_f_apply, koszulStepMap_f_apply]
+  have e := principalDecalageMap_f_apply (isSMulRegular_koszulStep (f * g) hC)
+    (isSMulRegular_koszulStep (f * g) hD) (koszulStepMap (f * g) φ) i x
+  rw [koszulStepMap_f_apply] at e
+  refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
+  · exact (congrArg Prod.fst e).trans
+      (principalDecalageMap_f_apply hC hD φ i (C.decalageKoszulStepEquiv f g i x).1).symm
+  · exact (congrArg Prod.snd e).trans
+      (principalDecalageMap_f_apply hC hD φ (i - 1) (C.decalageKoszulStepEquiv f g i x).2).symm
+
+/-- The Koszul division isomorphism is natural for arbitrary coefficient chain maps. -/
+@[reassoc]
+lemma principalDecalageKoszulCoefficientsIso_naturality (φ : C ⟶ D) (rs : List R) :
+    principalDecalageMap (isSMulRegular_koszulCoefficients hC (rs.map (f * ·)))
+        (isSMulRegular_koszulCoefficients hD _) (koszulCoefficientsMap φ _) ≫
+      (principalDecalageKoszulCoefficientsIso hD rs).hom =
+    (principalDecalageKoszulCoefficientsIso hC rs).hom ≫
+      koszulCoefficientsMap (principalDecalageMap hC hD φ) rs := by
+  induction rs with
+  | nil => exact (Category.comp_id _).trans (Category.id_comp _).symm
+  | cons r rs ih =>
+    let t := rs.map (f * ·)
+    let h₁ := isSMulRegular_koszulCoefficients hC t
+    let h₂ := isSMulRegular_koszulCoefficients hD t
+    refine (principalDecalageKoszulStepIso_naturality_assoc r h₁ h₂
+      (koszulCoefficientsMap φ t)
+      (koszulStepMap r (principalDecalageKoszulCoefficientsIso hD rs).hom)).trans ?_
+    rw [← koszulStepMap_comp, ih, koszulStepMap_comp, ← Category.assoc]
+    rfl
 
 end CochainComplex
