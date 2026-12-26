@@ -7,10 +7,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Invertible
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Monoidal
 import TauCeti.AlgebraicGeometry.Cohomology.SectionsQuotient.Basic
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.CanonicalSection
 import TauCeti.AlgebraicGeometry.IdealSheaf.Tensor.Sequence
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.Topology.Sets.Opens
@@ -39,7 +41,10 @@ sections from the zero scheme of `s` instead.
 
 For a closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets every section over `V(I)` of
 the restriction of a line bundle `M` lift to a global section on `X`, whose nonvanishing locus meets
-`V(I)` in that of the given section. If `V(I)` is affine, each of its points has a section of the
+`V(I)` in that of the given section. When `I` cuts out an effective Cartier divisor `D`, the
+sections of `M ⊗ I = M(-D)` multiplied by the canonical section of `𝒪(D)` generate `M` off `D`, so
+that `M` is globally generated as soon as `M(-D)` and the restriction of `M` to `D` are. If `V(I)`
+is affine, each of its points has a section of the
 restriction generating there. If `V(I)` is the union of a closed point `x` and the complement of an
 affine open `U ∋ x`, some section of the restriction generates at `x` and vanishes off `U`, and the
 nonvanishing locus of its lift is an affine open neighbourhood of `x`.
@@ -50,6 +55,8 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
   namespace `TauCeti.AlgebraicGeometry`: the global generation statement above.
 * `InvertibleSheaf.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one`:
   lifting a section from a closed subscheme, with control of the nonvanishing locus.
+* `InvertibleSheaf.isGloballyGenerated_of_isEffectiveCartier`: global generation of `M` from that
+  of `M(-D)` and of the restriction of `M` to `D`, when `H¹(X, M(-D)) = 0`.
 * `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`:
   lifting a section that generates at a point of an affine closed subscheme.
 * `InvertibleSheaf.exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one`:
@@ -66,6 +73,10 @@ nonvanishing locus of its lift is an affine open neighbourhood of `x`.
 * The affine closed subscheme argument is adapted from
   [QPainleve's ampleness criterion](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/Cohomology/AmpleCriterion.lean)
   (Apache-2.0), following [The Stacks Project, Tag 0B5P](https://stacks.math.columbia.edu/tag/0B5P).
+* Global generation from an effective Cartier divisor, by lifting sections on the divisor and
+  twisting by its canonical section off it, follows `eventually_isGloballyGenerated_of_isAmple` in
+  [QPainleve's global generation from an ample Cartier restriction](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/EffectiveCartierDivisor/GlobalGeneration.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -93,6 +104,30 @@ theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M :
   exact I.subschemeι.exists_preimage_nonvanishingLocus_eq_of_surjective_pullbackSectionsLE M
     (I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
       ((toFiniteLocallyFree X).obj M) hvan) g
+
+/-- **Global generation is tested on an effective Cartier divisor.** Let `M` be a line bundle on
+`X` and `I = 𝒪(-D)` the ideal sheaf of an effective Cartier divisor `D`, such that `M(-D)` is
+globally generated and `H¹(X, M(-D)) = 0`. If the restriction of `M` to `D` is globally generated,
+then so is `M`. -/
+theorem isGloballyGenerated_of_isEffectiveCartier (M : InvertibleSheaf X) {I : X.IdealSheafData}
+    (hI : I.IsEffectiveCartier) (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1))
+    (hgen : (M ⊗ hI.toInvertibleSheaf).IsGloballyGenerated)
+    (hD : ((pullback I.subschemeι).obj M).IsGloballyGenerated) : M.IsGloballyGenerated := by
+  rw [isGloballyGenerated_iff] at hgen hD ⊢
+  intro x
+  by_cases hx : x ∈ I.support
+  · -- On `D`, lift a section of the restriction.
+    obtain ⟨y, rfl⟩ : x ∈ Set.range I.subschemeι := by rwa [I.range_subschemeι]
+    obtain ⟨g, hg⟩ := hD y
+    obtain ⟨z, hz⟩ :=
+      M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
+    exact ⟨z, hz.ge hg⟩
+  · -- Off `D`, multiply a section of `M(-D)` by the canonical section of `𝒪(D)`.
+    obtain ⟨s, hs⟩ := hgen x
+    obtain ⟨z, hz⟩ := hI.exists_nonvanishingLocus_eq_inf_support_compl
+      (L := M ⊗ hI.toInvertibleSheaf) (M := M) one_pos
+      (by rw [LineBundleClass.mk_tensorObj, pow_one, mul_inv_cancel_right]) s
+    exact ⟨z, hz.ge ⟨hs, hx⟩⟩
 
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of

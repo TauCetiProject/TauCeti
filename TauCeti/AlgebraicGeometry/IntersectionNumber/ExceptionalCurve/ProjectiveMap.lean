@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.Cartier.Fiber
-import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.CanonicalSection
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.CanonicalSection
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 import TauCeti.AlgebraicGeometry.Scheme.ConstantOnClosed
@@ -137,7 +137,7 @@ theorem exists_projective_morphism_with_exceptional_fiber_of_sections
 loci. If a section of `M` generates along `E` and sections of its ideal twist generate there, a
 finite linear system in `M` makes `E` the fibre over a closed point of a proper map to projective
 space. This map is over the base and is quasi-finite away from `E`. -/
-theorem exists_projective_morphism_with_exceptional_fiber_of_twist [IsIntegral X]
+theorem exists_projective_morphism_with_exceptional_fiber_of_twist
     (hE : E.IsExceptionalCurveOfFirstKind) (f : X ⟶ Spec (.of R)) [IsProper f]
     (L M : InvertibleSheaf X) {n : ℕ} (hn : 0 < n)
     (hM : LineBundleClass.mk M =

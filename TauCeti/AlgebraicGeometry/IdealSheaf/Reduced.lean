@@ -10,7 +10,6 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Localization.Ideal
-import Mathlib.RingTheory.Noetherian.Nilpotent
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 
 /-!
@@ -20,9 +19,13 @@ A closed subscheme is reduced exactly when its defining ideal sheaf is radical. 
 its ideal on every affine open is radical. This permits reducedness of a divisor to be checked
 on its local equations, rather than on the local rings of the closed subscheme. In particular a
 scheme is reduced exactly when its nilradical vanishes
-(`AlgebraicGeometry.Scheme.nilradical_eq_bot_iff`). On a Noetherian scheme the nilradical is
-nilpotent (`AlgebraicGeometry.Scheme.isNilpotent_nilradical`), so every ideal sheaf whose
-vanishing locus is the whole scheme is nilpotent.
+(`AlgebraicGeometry.Scheme.nilradical_eq_bot_iff`).
+
+On a quasi-compact scheme, if a closed subscheme `V(I)` is supported in `V(J)` and the ideals of `J`
+are finitely generated, then `I` contains a power of `J`
+(`AlgebraicGeometry.Scheme.IdealSheafData.exists_pow_le_of_support_le`). In particular, on a
+Noetherian scheme every ideal sheaf whose vanishing locus is the whole scheme is nilpotent, and so
+is the nilradical (`AlgebraicGeometry.Scheme.isNilpotent_nilradical`).
 
 ## References
 
@@ -134,37 +137,36 @@ theorem nilradical_ideal {X : Scheme} (U : X.affineOpens) :
     Pi.bot_apply, Ideal.mem_radical_iff, mem_nilradical]
   simp only [Ideal.mem_bot, IsNilpotent]
 
-variable {X : Scheme} [IsNoetherian X]
-
-/-- **The nilradical of a Noetherian scheme is nilpotent.** -/
-theorem isNilpotent_nilradical : IsNilpotent X.nilradical := by
-  classical
+/-- On a quasi-compact scheme, if the vanishing locus of `I` is contained in that of an ideal sheaf
+`J` with finitely generated ideals over affine opens, then some power of `J` is contained in `I`. -/
+theorem IdealSheafData.exists_pow_le_of_support_le {X : Scheme} [CompactSpace X]
+    {I J : X.IdealSheafData} (hJ : ∀ U : X.affineOpens, (J.ideal U).FG)
+    (h : I.support ≤ J.support) : ∃ n : ℕ, J ^ n ≤ I := by
+  have hrad : J ≤ I.radical := by
+    rw [← vanishingIdeal_support]
+    exact le_support_iff_le_vanishingIdeal.mp h
   -- A finite affine cover of the quasi-compact `X`.
   obtain ⟨s, _, _, hs⟩ := X.exists_finite_affineOpens_cover (U := ⊤)
     (by simpa using isCompact_univ)
   let := Fintype.ofFinite s
-  -- On each affine open of the cover the nilradical of the Noetherian ring of sections is
-  -- nilpotent.
-  have hnil (U : s) : ∃ n : ℕ, (X.nilradical.ideal U.val) ^ n = ⊥ := by
-    have := IsLocallyNoetherian.component_noetherian (X := X) U.val
-    obtain ⟨n, hn⟩ := IsNoetherianRing.isNilpotent_nilradical Γ(X, U.val)
-    exact ⟨n, (congrArg (· ^ n) (nilradical_ideal U.val)).trans hn⟩
-  choose n hn using hnil
-  refine ⟨Finset.univ.sup n,
-    IdealSheafData.ext_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩
-  rw [← bot_eq_zero, IdealSheafData.ideal_bot, IdealSheafData.ideal_pow, Pi.pow_apply]
-  have hone : X.nilradical.ideal U.val ≤ 1 := by rw [Ideal.one_eq_top]; exact le_top
-  exact le_bot_iff.mp ((pow_le_pow_right_of_le_one hone
-    (Finset.le_sup (f := n) (Finset.mem_univ U))).trans_eq (hn U))
+  choose n hn using fun U : s ↦
+    Ideal.exists_pow_le_of_le_radical_of_fg (hrad U.val) (hJ U.val)
+  refine ⟨Finset.univ.sup n, le_of_iSup_eq_top (fun U : s ↦ U.val) (top_unique hs) fun U ↦ ?_⟩
+  rw [ideal_pow, Pi.pow_apply]
+  exact (Ideal.pow_le_pow_right (Finset.le_sup (f := n) (Finset.mem_univ U))).trans (hn U)
+
+variable {X : Scheme} [IsNoetherian X]
 
 /-- **Ideal sheaves vanishing everywhere are nilpotent.** On a Noetherian scheme, an ideal sheaf
 whose vanishing locus is the whole scheme is nilpotent. -/
 theorem IdealSheafData.isNilpotent_of_support_eq_top (I : X.IdealSheafData) (hI : I.support = ⊤) :
     IsNilpotent I := by
-  have hle : I ≤ X.nilradical := by
-    rw [← vanishingIdeal_top, ← hI]
-    exact I.le_radical.trans_eq vanishingIdeal_support.symm
-  obtain ⟨n, hn⟩ := isNilpotent_nilradical (X := X)
-  exact ⟨n, le_bot_iff.mp ((pow_le_pow_left hle n).trans_eq hn)⟩
+  obtain ⟨n, hn⟩ := exists_pow_le_of_support_le (I := ⊥)
+    (fun U ↦ (IsLocallyNoetherian.component_noetherian U).noetherian (I.ideal U)) (hI ▸ le_top)
+  exact ⟨n, le_bot_iff.mp hn⟩
+
+/-- **The nilradical of a Noetherian scheme is nilpotent.** -/
+theorem isNilpotent_nilradical : IsNilpotent X.nilradical :=
+  X.nilradical.isNilpotent_of_support_eq_top X.support_nilradical
 
 end AlgebraicGeometry.Scheme
