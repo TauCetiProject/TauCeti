@@ -49,6 +49,8 @@ from the one with values in `M'` to the one with values in `M`.
 * `TauCeti.TopCat.dressSpectralSequenceSecondPageXIsoCohomology_hom_naturality_coeff` and
   `TopCat.Hom.dressSpectralSequenceAbutmentIso_hom_naturality_coeff`: the same for a morphism of
   value modules.
+* `CategoryTheory.CommSq.dressSpectralSequenceValueMap_comp_dressSpectralSequenceMap`: the maps
+  induced by a commutative square and by a morphism of values commute.
 
 ## References
 
@@ -110,6 +112,70 @@ private lemma simplexLiftsTotalHomologyIso_hom_comp_op
     ← HomologicalComplex.homologyMap_comp_assoc, h, HomologicalComplex.homologyMap_comp,
     Category.assoc, homologyMap_simplexLiftsTotalι_comp_simplexLiftsTotalHomologyIso_hom]
   exact HomologicalComplex.homologyOp_hom_naturality a n
+
+/-- If a map `φ` of Dress's double complexes acts on the homology of the column in degree `s` by
+the opposite of a map `c` of cohomology of spaces of lifts, then the map of spectral sequences it
+induces acts by `c` on the first page in that column. -/
+private lemma dressSpectralSequenceFirstPageXIso_hom_comp_op
+    (φ : p.simplexLiftsDoubleComplex R k M ⟶ p'.simplexLiftsDoubleComplex R k M') (s q : ℕ)
+    (c : (p'.simplexLifts _⦋s⦌).singularCohomology R k M' q ⟶
+      (p.simplexLifts _⦋s⦌).singularCohomology R k M q)
+    (h : HomologicalComplex.homologyMap (φ.f s) q ≫
+        (((p'.simplexLifts _⦋s⦌).singularCochainComplex R k M').homologyOp q).hom =
+      (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom ≫ c.op) :
+    ((HomologicalComplex₂.columnFiltrationSpectralSequenceMap φ).hom 2).f
+          (-(q : ℤ) - 2 * s, s) ≫
+        (p'.dressSpectralSequenceFirstPageXIso R k M' s q).hom =
+      (p.dressSpectralSequenceFirstPageXIso R k M s q).hom ≫ c.op := by
+  rw [dressSpectralSequenceFirstPageXIso_hom, dressSpectralSequenceFirstPageXIso_hom]
+  -- The columns are opposite singular cochain complexes by definition
+  -- (`simplexLiftsDoubleComplex_X`), and the composites are typed by the columns, so `rw` finds no
+  -- type-correct motive, and the squares are composed as terms.
+  exact (HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_hom_naturality_assoc
+    φ s q _).trans ((congrArg (_ ≫ ·) h).trans (Category.assoc _ _ _).symm)
+
+/-- If a map `φ` of Dress's double complexes acts on the homology of each column by the opposite of
+the component of a map `χ` of cosimplicial modules of cohomology of spaces of lifts, then the
+identification of the homology of the columns carries `φ` to the map induced by `χ`. -/
+private lemma simplexLiftsDoubleComplexColumnHomologyIso_hom_comp_op
+    (φ : p.simplexLiftsDoubleComplex R k M ⟶ p'.simplexLiftsDoubleComplex R k M') (q : ℕ)
+    (χ : p'.simplexLiftsCohomology R k M' q ⟶ p.simplexLiftsCohomology R k M q)
+    (h : ∀ s : ℕ, HomologicalComplex.homologyMap (φ.f s) q ≫
+        (((p'.simplexLifts _⦋s⦌).singularCochainComplex R k M').homologyOp q).hom =
+      (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom ≫ (χ.app ⦋s⦌).op) :
+    ((HomologicalComplex.homologyFunctor _ (ComplexShape.down ℕ) q).mapHomologicalComplex
+        (ComplexShape.down ℕ)).map φ ≫
+        (p'.simplexLiftsDoubleComplexColumnHomologyIso R k M' q).hom =
+      (p.simplexLiftsDoubleComplexColumnHomologyIso R k M q).hom ≫
+        (alternatingFaceMapComplex _).map (NatTrans.op χ) := by
+  ext s : 1
+  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
+    simplexLiftsDoubleComplexColumnHomologyIso_hom_f,
+    simplexLiftsDoubleComplexColumnHomologyIso_hom_f]
+  -- the composites are typed by the columns, which are opposite singular cochain complexes by
+  -- definition, so the square `h s` is applied as a term
+  exact h s
+
+/-- Under the hypothesis of `simplexLiftsDoubleComplexColumnHomologyIso_hom_comp_op`, the map of
+spectral sequences induced by `φ` acts on the second page by the map induced by `χ`. -/
+private lemma dressSpectralSequenceSecondPageXIso_hom_comp_op
+    (φ : p.simplexLiftsDoubleComplex R k M ⟶ p'.simplexLiftsDoubleComplex R k M') (s q : ℕ)
+    (χ : p'.simplexLiftsCohomology R k M' q ⟶ p.simplexLiftsCohomology R k M q)
+    (h : ∀ s : ℕ, HomologicalComplex.homologyMap (φ.f s) q ≫
+        (((p'.simplexLifts _⦋s⦌).singularCochainComplex R k M').homologyOp q).hom =
+      (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom ≫ (χ.app ⦋s⦌).op) :
+    ((HomologicalComplex₂.columnFiltrationSpectralSequenceMap φ).hom 3).f
+          (-(q : ℤ) - 2 * s, s) ≫
+        (p'.dressSpectralSequenceSecondPageXIso R k M' s q).hom =
+      (p.dressSpectralSequenceSecondPageXIso R k M s q).hom ≫
+        (HomologicalComplex.homologyMap ((alternatingCofaceMapComplex _).map χ) s).op := by
+  rw [dressSpectralSequenceSecondPageXIso_hom, dressSpectralSequenceSecondPageXIso_hom,
+    Category.assoc, Category.assoc,
+    HomologicalComplex₂.columnFiltrationSpectralSequenceSecondPageXIso_hom_naturality_assoc,
+    ← HomologicalComplex.homologyMap_comp_assoc,
+    simplexLiftsDoubleComplexColumnHomologyIso_hom_comp_op φ q χ h,
+    HomologicalComplex.homologyMap_comp_assoc,
+    alternatingFaceMapComplexOpHomologyIso_hom_naturality]
 
 end TopCat.Hom
 
@@ -195,6 +261,23 @@ abbrev dressSpectralObjectMap (sq : CommSq f p p' g) :
     p.dressSpectralObject R k M ⟶ p'.dressSpectralObject R k M :=
   HomologicalComplex₂.columnFiltrationSpectralObjectMap (sq.simplexLiftsDoubleComplexMap R k M)
 
+/-- The identity square induces the identity of the spectral object of Dress's double complex. -/
+@[simp]
+lemma dressSpectralObjectMap_id (sq : CommSq (𝟙 E) p p (𝟙 B)) :
+    sq.dressSpectralObjectMap R k M = 𝟙 _ :=
+  (congrArg _ (sq.simplexLiftsDoubleComplexMap_id R k M)).trans
+    HomologicalComplex₂.columnFiltrationSpectralObjectMap_id
+
+/-- The maps of the spectral objects of Dress's double complexes induced by two squares compose to
+the map induced by their horizontal composite. -/
+@[reassoc (attr := simp)]
+lemma dressSpectralObjectMap_comp_dressSpectralObjectMap (sq : CommSq f p p' g)
+    (sq' : CommSq f' p' p'' g') :
+    sq.dressSpectralObjectMap R k M ≫ sq'.dressSpectralObjectMap R k M =
+      (sq.horiz_comp sq').dressSpectralObjectMap R k M :=
+  (HomologicalComplex₂.columnFiltrationSpectralObjectMap_comp _ _).symm.trans
+    (congrArg _ (sq.simplexLiftsDoubleComplexMap_comp_simplexLiftsDoubleComplexMap R k M sq'))
+
 /-- **Functoriality of Dress's spectral sequence.** A commutative square from `p` to `p'` induces a
 map from the spectral sequence of `p` to that of `p'`, in the opposite of the category of modules.
 -/
@@ -234,6 +317,18 @@ lemma dressSpectralSequenceAbutmentIso_hom_naturality (sq : CommSq f p p' g) (n 
   exact HomologicalComplex₂.columnFiltrationSpectralObjectMap_abutment_naturality_assoc
     (sq.simplexLiftsDoubleComplexMap R k M) n _
 
+/-- On the homology of the column in degree `s`, the map of Dress's double complexes induced by a
+commutative square is the opposite of the restriction along the map of spaces of lifts. -/
+private lemma homologyMap_simplexLiftsDoubleComplexMap_f_comp_homologyOp_hom
+    (sq : CommSq f p p' g) (q s : ℕ) :
+    HomologicalComplex.homologyMap ((sq.simplexLiftsDoubleComplexMap R k M).f s) q ≫
+        (((p'.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom =
+      (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom ≫
+        ((sq.simplexLiftsCohomologyMap R k M q).app ⦋s⦌).op := by
+  rw [simplexLiftsDoubleComplexMap_f, singularCochainComplexOpFunctor_map,
+    simplexLiftsCohomologyMap_app]
+  exact HomologicalComplex.homologyOp_hom_naturality _ q
+
 /-- **The first page of Dress's spectral sequence is natural in commutative squares.** On
 `H^q(simplexLifts p s; M)`, a commutative square acts by the restriction along the map of spaces of
 lifts of singular `s`-simplices. -/
@@ -243,18 +338,9 @@ lemma dressSpectralSequenceFirstPageXIso_hom_naturality (sq : CommSq f p p' g) (
         (p'.dressSpectralSequenceFirstPageXIso R k M s q).hom =
       (p.dressSpectralSequenceFirstPageXIso R k M s q).hom ≫
         (TopCat.singularCohomologyMap (sq.simplexLiftsMap.app (.op ⦋s⦌)) q).op := by
-  have h := HomologicalComplex.homologyOp_hom_naturality
-    (TopCat.singularCochainComplexMap (R := R) (k := k) (M := M)
-      (sq.simplexLiftsMap.app (.op ⦋s⦌))) q
-  rw [TopCat.Hom.dressSpectralSequenceFirstPageXIso_hom,
-    TopCat.Hom.dressSpectralSequenceFirstPageXIso_hom]
-  -- The columns are opposite singular cochain complexes, and the map of columns is the one in `h`,
-  -- by definition (`simplexLiftsDoubleComplex_X`, `simplexLiftsDoubleComplexMap_f` and
-  -- `singularCochainComplexOpFunctor_map`). The composites are typed by the columns, so `rw` finds
-  -- no type-correct motive, and the squares are composed as terms.
-  exact (HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_hom_naturality_assoc
-    (sq.simplexLiftsDoubleComplexMap R k M) s q _).trans
-      ((congrArg (_ ≫ ·) h).trans (Category.assoc _ _ _).symm)
+  rw [← simplexLiftsCohomologyMap_app]
+  exact TopCat.Hom.dressSpectralSequenceFirstPageXIso_hom_comp_op _ s q _
+    (sq.homologyMap_simplexLiftsDoubleComplexMap_f_comp_homologyOp_hom R k M q s)
 
 /-- The identification of the homology of the columns of Dress's double complex is natural in
 commutative squares. -/
@@ -264,18 +350,9 @@ lemma simplexLiftsDoubleComplexColumnHomologyIso_hom_naturality (sq : CommSq f p
         (ComplexShape.down ℕ)).map (sq.simplexLiftsDoubleComplexMap R k M) ≫
         (p'.simplexLiftsDoubleComplexColumnHomologyIso R k M q).hom =
       (p.simplexLiftsDoubleComplexColumnHomologyIso R k M q).hom ≫
-        (alternatingFaceMapComplex _).map (NatTrans.op (sq.simplexLiftsCohomologyMap R k M q)) := by
-  ext s : 1
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
-    TopCat.Hom.simplexLiftsDoubleComplexColumnHomologyIso_hom_f,
-    TopCat.Hom.simplexLiftsDoubleComplexColumnHomologyIso_hom_f]
-  -- the map of columns is by definition the opposite of the restriction of cochains
-  -- (`simplexLiftsDoubleComplexMap_f`, `singularCochainComplexOpFunctor_map`), but the composites
-  -- are typed by the columns, so the naturality square is applied as a term
-  exact (HomologicalComplex.homologyOp_hom_naturality
-    (TopCat.singularCochainComplexMap (R := R) (k := k) (M := M)
-      (sq.simplexLiftsMap.app (.op ⦋s⦌))) q).trans
-        (congrArg (fun φ ↦ _ ≫ Quiver.Hom.op φ) (sq.simplexLiftsCohomologyMap_app R k M q ⦋s⦌).symm)
+        (alternatingFaceMapComplex _).map (NatTrans.op (sq.simplexLiftsCohomologyMap R k M q)) :=
+  TopCat.Hom.simplexLiftsDoubleComplexColumnHomologyIso_hom_comp_op _ q _
+    (sq.homologyMap_simplexLiftsDoubleComplexMap_f_comp_homologyOp_hom R k M q)
 
 /-- **The second page of Dress's spectral sequence is natural in commutative squares.** On the
 cohomology of the cosimplicial module `s ↦ H^q(simplexLifts p s; M)`, a commutative square acts by
@@ -286,14 +363,9 @@ lemma dressSpectralSequenceSecondPageXIso_hom_naturality (sq : CommSq f p p' g) 
         (p'.dressSpectralSequenceSecondPageXIso R k M s q).hom =
       (p.dressSpectralSequenceSecondPageXIso R k M s q).hom ≫
         (HomologicalComplex.homologyMap ((alternatingCofaceMapComplex _).map
-          (sq.simplexLiftsCohomologyMap R k M q)) s).op := by
-  rw [TopCat.Hom.dressSpectralSequenceSecondPageXIso_hom,
-    TopCat.Hom.dressSpectralSequenceSecondPageXIso_hom, Category.assoc, Category.assoc,
-    HomologicalComplex₂.columnFiltrationSpectralSequenceSecondPageXIso_hom_naturality_assoc,
-    ← HomologicalComplex.homologyMap_comp_assoc,
-    simplexLiftsDoubleComplexColumnHomologyIso_hom_naturality,
-    HomologicalComplex.homologyMap_comp_assoc,
-    alternatingFaceMapComplexOpHomologyIso_hom_naturality]
+          (sq.simplexLiftsCohomologyMap R k M q)) s).op :=
+  TopCat.Hom.dressSpectralSequenceSecondPageXIso_hom_comp_op _ s q _
+    (sq.homologyMap_simplexLiftsDoubleComplexMap_f_comp_homologyOp_hom R k M q)
 
 end General
 
@@ -397,6 +469,23 @@ abbrev dressSpectralObjectValueMap (ψ : M ⟶ M') :
     p.dressSpectralObject R k M' ⟶ p.dressSpectralObject R k M :=
   HomologicalComplex₂.columnFiltrationSpectralObjectMap (p.simplexLiftsDoubleComplexValueMap R k ψ)
 
+/-- The identity of the values induces the identity of the spectral object of Dress's double
+complex. -/
+@[simp]
+lemma dressSpectralObjectValueMap_id :
+    p.dressSpectralObjectValueMap R k (𝟙 M) = 𝟙 _ :=
+  (congrArg _ (p.simplexLiftsDoubleComplexValueMap_id R k)).trans
+    HomologicalComplex₂.columnFiltrationSpectralObjectMap_id
+
+/-- The maps of the spectral objects of Dress's double complexes induced by morphisms of values
+compose, contravariantly. -/
+@[reassoc]
+lemma dressSpectralObjectValueMap_comp (ψ : M ⟶ M') (ψ' : M' ⟶ M'') :
+    p.dressSpectralObjectValueMap R k (ψ ≫ ψ') =
+      p.dressSpectralObjectValueMap R k ψ' ≫ p.dressSpectralObjectValueMap R k ψ :=
+  (congrArg _ (p.simplexLiftsDoubleComplexValueMap_comp R k ψ ψ')).trans
+    (HomologicalComplex₂.columnFiltrationSpectralObjectMap_comp _ _)
+
 /-- **Functoriality of Dress's spectral sequence in the values.** A morphism `ψ : M ⟶ M'` induces a
 map from the spectral sequence with values in `M'` to the one with values in `M`, in the opposite of
 the category of modules. -/
@@ -435,6 +524,18 @@ lemma dressSpectralSequenceAbutmentIso_hom_naturality_coeff (ψ : M ⟶ M') (n :
   exact HomologicalComplex₂.columnFiltrationSpectralObjectMap_abutment_naturality_assoc
     (p.simplexLiftsDoubleComplexValueMap R k ψ) n _
 
+/-- On the homology of the column in degree `s`, the map of Dress's double complexes induced by a
+morphism of values is the opposite of the change of values on the cohomology of the space of lifts.
+-/
+private lemma homologyMap_simplexLiftsDoubleComplexValueMap_f_comp_homologyOp_hom (ψ : M ⟶ M')
+    (q s : ℕ) :
+    HomologicalComplex.homologyMap ((p.simplexLiftsDoubleComplexValueMap R k ψ).f s) q ≫
+        (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M).homologyOp q).hom =
+      (((p.simplexLifts _⦋s⦌).singularCochainComplex R k M').homologyOp q).hom ≫
+        ((p.simplexLiftsCohomologyValueMap R k q ψ).app ⦋s⦌).op := by
+  rw [simplexLiftsDoubleComplexValueMap_f, simplexLiftsCohomologyValueMap_app]
+  exact homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_hom R k ψ _ q
+
 /-- **The first page of Dress's spectral sequence is natural in the values.** On
 `H^q(simplexLifts p s; M)`, a morphism of values acts by the map it induces on cohomology. -/
 @[reassoc]
@@ -443,15 +544,9 @@ lemma dressSpectralSequenceFirstPageXIso_hom_naturality_coeff (ψ : M ⟶ M') (s
         (p.dressSpectralSequenceFirstPageXIso R k M s q).hom =
       (p.dressSpectralSequenceFirstPageXIso R k M' s q).hom ≫
         ((p.simplexLifts _⦋s⦌).singularCohomologyValueMap (R := R) k ψ q).op := by
-  have h := homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_hom R k ψ
-    (p.simplexLifts _⦋s⦌) q
-  rw [dressSpectralSequenceFirstPageXIso_hom, dressSpectralSequenceFirstPageXIso_hom]
-  -- the map of columns is the change of values in `h` by definition
-  -- (`simplexLiftsDoubleComplexValueMap_f`), but the composites are typed by the columns, so `rw`
-  -- finds no type-correct motive, and the squares are composed as terms
-  exact (HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_hom_naturality_assoc
-    (p.simplexLiftsDoubleComplexValueMap R k ψ) s q _).trans
-      ((congrArg (_ ≫ ·) h).trans (Category.assoc _ _ _).symm)
+  rw [← simplexLiftsCohomologyValueMap_app]
+  exact dressSpectralSequenceFirstPageXIso_hom_comp_op _ s q _
+    (p.homologyMap_simplexLiftsDoubleComplexValueMap_f_comp_homologyOp_hom R k ψ q s)
 
 /-- The identification of the homology of the columns of Dress's double complex is natural in the
 values. -/
@@ -462,17 +557,9 @@ lemma simplexLiftsDoubleComplexColumnHomologyIso_hom_naturality_coeff (ψ : M �
         (p.simplexLiftsDoubleComplexColumnHomologyIso R k M q).hom =
       (p.simplexLiftsDoubleComplexColumnHomologyIso R k M' q).hom ≫
         (alternatingFaceMapComplex _).map
-          (NatTrans.op (p.simplexLiftsCohomologyValueMap R k q ψ)) := by
-  ext s : 1
-  rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f,
-    simplexLiftsDoubleComplexColumnHomologyIso_hom_f,
-    simplexLiftsDoubleComplexColumnHomologyIso_hom_f]
-  -- the map of columns is the change of values of cochains by definition
-  -- (`simplexLiftsDoubleComplexValueMap_f`), but the composites are typed by the columns, so the
-  -- naturality square is applied as a term
-  exact (homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_hom R k ψ
-    (p.simplexLifts _⦋s⦌) q).trans (congrArg (fun φ ↦ _ ≫ Quiver.Hom.op φ)
-      (p.simplexLiftsCohomologyValueMap_app R k q ψ ⦋s⦌).symm)
+          (NatTrans.op (p.simplexLiftsCohomologyValueMap R k q ψ)) :=
+  simplexLiftsDoubleComplexColumnHomologyIso_hom_comp_op _ q _
+    (p.homologyMap_simplexLiftsDoubleComplexValueMap_f_comp_homologyOp_hom R k ψ q)
 
 /-- **The second page of Dress's spectral sequence is natural in the values.** On the cohomology of
 the cosimplicial module `s ↦ H^q(simplexLifts p s; M)`, a morphism of values acts by the map it
@@ -483,14 +570,9 @@ lemma dressSpectralSequenceSecondPageXIso_hom_naturality_coeff (ψ : M ⟶ M') (
         (p.dressSpectralSequenceSecondPageXIso R k M s q).hom =
       (p.dressSpectralSequenceSecondPageXIso R k M' s q).hom ≫
         (HomologicalComplex.homologyMap ((alternatingCofaceMapComplex _).map
-          (p.simplexLiftsCohomologyValueMap R k q ψ)) s).op := by
-  rw [dressSpectralSequenceSecondPageXIso_hom, dressSpectralSequenceSecondPageXIso_hom,
-    Category.assoc, Category.assoc,
-    HomologicalComplex₂.columnFiltrationSpectralSequenceSecondPageXIso_hom_naturality_assoc,
-    ← HomologicalComplex.homologyMap_comp_assoc,
-    simplexLiftsDoubleComplexColumnHomologyIso_hom_naturality_coeff,
-    HomologicalComplex.homologyMap_comp_assoc,
-    alternatingFaceMapComplexOpHomologyIso_hom_naturality]
+          (p.simplexLiftsCohomologyValueMap R k q ψ)) s).op :=
+  dressSpectralSequenceSecondPageXIso_hom_comp_op _ s q _
+    (p.homologyMap_simplexLiftsDoubleComplexValueMap_f_comp_homologyOp_hom R k ψ q)
 
 end TopCat.Hom
 
@@ -516,3 +598,52 @@ theorem dressSpectralSequenceSecondPageXIsoCohomology_hom_naturality_coeff (ψ :
     Category.assoc, ← op_comp, ← op_comp, cohomologyIsoSimplexLifts_hom_naturality_coeff]
 
 end TauCeti.TopCat
+
+/-! ### Compatibility of the two maps -/
+
+namespace CategoryTheory.CommSq
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C]
+  (R : C) (k : Type*) [Ring k] [Linear k C] {M M' : C}
+  {E B E' B' : TopCat.{w}} {p : E ⟶ B} {p' : E' ⟶ B'} {f : E ⟶ E'} {g : B ⟶ B'}
+
+/-- The maps of Dress's double complexes induced by a commutative square and by a morphism of values
+commute. -/
+@[reassoc]
+lemma simplexLiftsDoubleComplexValueMap_comp_simplexLiftsDoubleComplexMap (sq : CommSq f p p' g)
+    (ψ : M ⟶ M') :
+    p.simplexLiftsDoubleComplexValueMap R k ψ ≫ sq.simplexLiftsDoubleComplexMap R k M =
+      sq.simplexLiftsDoubleComplexMap R k M' ≫ p'.simplexLiftsDoubleComplexValueMap R k ψ := by
+  rw [TopCat.Hom.simplexLiftsDoubleComplexValueMap, TopCat.Hom.simplexLiftsDoubleComplexValueMap,
+    simplexLiftsDoubleComplexMap, simplexLiftsDoubleComplexMap]
+  -- the composites are typed by the double complexes, which are the alternating face map complexes
+  -- only by definition, so `Functor.map_comp` is applied as a term
+  exact ((alternatingFaceMapComplex _).map_comp _ _).symm.trans
+    ((congrArg _ (Functor.whiskerLeft_comp_whiskerRight _ _)).trans
+      ((alternatingFaceMapComplex _).map_comp _ _))
+
+/-- The maps of the spectral objects of Dress's double complexes induced by a commutative square and
+by a morphism of values commute. -/
+@[reassoc]
+lemma dressSpectralObjectValueMap_comp_dressSpectralObjectMap (sq : CommSq f p p' g)
+    (ψ : M ⟶ M') :
+    p.dressSpectralObjectValueMap R k ψ ≫ sq.dressSpectralObjectMap R k M =
+      sq.dressSpectralObjectMap R k M' ≫ p'.dressSpectralObjectValueMap R k ψ :=
+  (HomologicalComplex₂.columnFiltrationSpectralObjectMap_comp _ _).symm.trans
+    ((congrArg _
+      (sq.simplexLiftsDoubleComplexValueMap_comp_simplexLiftsDoubleComplexMap R k ψ)).trans
+      (HomologicalComplex₂.columnFiltrationSpectralObjectMap_comp _ _))
+
+/-- The maps of Dress's spectral sequences induced by a commutative square and by a morphism of
+values commute. -/
+@[reassoc]
+lemma dressSpectralSequenceValueMap_comp_dressSpectralSequenceMap (sq : CommSq f p p' g)
+    (ψ : M ⟶ M') :
+    p.dressSpectralSequenceValueMap R k ψ ≫ sq.dressSpectralSequenceMap R k M =
+      sq.dressSpectralSequenceMap R k M' ≫ p'.dressSpectralSequenceValueMap R k ψ :=
+  (HomologicalComplex₂.columnFiltrationSpectralSequenceMap_comp _ _).symm.trans
+    ((congrArg _
+      (sq.simplexLiftsDoubleComplexValueMap_comp_simplexLiftsDoubleComplexMap R k ψ)).trans
+      (HomologicalComplex₂.columnFiltrationSpectralSequenceMap_comp _ _))
+
+end CategoryTheory.CommSq

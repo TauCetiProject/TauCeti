@@ -158,8 +158,9 @@ lemma homologyMap_singularCochainComplexOpFunctorValueMap_app_comp_homologyOp_ho
     HomologicalComplex.homologyMap ((singularCochainComplexOpFunctorValueMap R k ψ).app X) n ≫
         ((X.singularCochainComplex R k M).homologyOp n).hom =
       ((X.singularCochainComplex R k M').homologyOp n).hom ≫
-        (X.singularCohomologyValueMap (R := R) k ψ n).op :=
-  HomologicalComplex.homologyOp_hom_naturality
+        (X.singularCohomologyValueMap (R := R) k ψ n).op := by
+  rw [singularCochainComplexOpFunctorValueMap_app]
+  exact HomologicalComplex.homologyOp_hom_naturality
     (((TopCat.toSSet.obj X).chainComplex R).linearYonedaObjMap k ψ) n
 
 end TauCeti

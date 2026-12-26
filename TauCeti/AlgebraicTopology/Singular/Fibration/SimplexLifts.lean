@@ -201,7 +201,9 @@ lemma coe_simplexLiftsMap_app_apply (sq : CommSq f p p' g) {n : SimplexCategory�
 @[simp]
 lemma simplexLiftsMap_id (sq : CommSq (𝟙 E) p p (𝟙 B)) : sq.simplexLiftsMap = 𝟙 _ :=
   NatTrans.ext <| funext fun _ ↦ TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
-    congrArg (fun φ ↦ (φ x.2).val) (sq.liftPostcomp_id (TopCat.simplexMap x.1) rfl)
+    -- the points of the spaces of lifts are pairs only after unfolding `simplexLifts`, so `rw`
+    -- finds no type-correct motive; the identity of `p.simplexLifts` fixes `x` by definition
+    (sq.coe_simplexLiftsMap_app_apply x).trans (ContinuousMap.id_comp _)
 
 /-- The maps of simplicial spaces of lifts induced by two squares compose to the map induced by
 their horizontal composite. -/
@@ -209,8 +211,12 @@ their horizontal composite. -/
 lemma simplexLiftsMap_comp_simplexLiftsMap (sq : CommSq f p p' g) (sq' : CommSq f' p' p'' g') :
     sq.simplexLiftsMap ≫ sq'.simplexLiftsMap = (sq.horiz_comp sq').simplexLiftsMap :=
   NatTrans.ext <| funext fun _ ↦ TopCat.ext fun x ↦ TopCat.Hom.simplexLifts_ext <|
-    congrArg (fun φ ↦ (φ x.2).val) <| sq.liftPostcomp_comp_liftPostcomp sq'
-      (TopCat.simplexMap x.1) (TopCat.simplexMap_app g x.1).symm (TopCat.simplexMap_app g' _).symm
+    -- the points of the spaces of lifts are pairs only after unfolding `simplexLifts`, so `rw`
+    -- finds no type-correct motive, and the three maps are computed as terms
+    (sq'.coe_simplexLiftsMap_app_apply _).trans <|
+      (congrArg f'.hom.comp (sq.coe_simplexLiftsMap_app_apply x)).trans <|
+        (ContinuousMap.comp_assoc _ _ _).symm.trans
+          ((sq.horiz_comp sq').coe_simplexLiftsMap_app_apply x).symm
 
 /-- On the lifts of a singular simplex `σ`, the map of simplicial spaces of lifts is composition of
 lifts with the map of fibrations. -/

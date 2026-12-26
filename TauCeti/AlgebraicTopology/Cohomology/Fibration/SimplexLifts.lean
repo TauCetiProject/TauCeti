@@ -53,6 +53,8 @@ structure.
   induces isomorphisms on cohomology.
 * `TauCeti.TopCat.isIso_cochainsToSimplexLiftsCohomology`: the map of cosimplicial modules is an
   isomorphism.
+* `CategoryTheory.CommSq.simplexLiftsCohomologyMap_comp_simplexLiftsCohomologyValueMap`: the two
+  maps of cosimplicial modules commute.
 * `CategoryTheory.CommSq.cohomologyIsoSimplexLifts_hom_naturality`,
   `TauCeti.TopCat.cohomologyIsoSimplexLifts_hom_naturality_coeff`: the isomorphism from
   `H^s(B; H^q(F; M))` is natural in maps of Serre fibrations and in the value module.
@@ -391,6 +393,18 @@ lemma simplexLiftsCohomologyMap_comp_simplexLiftsCohomologyMap (sq : CommSq f p 
   rw [NatTrans.comp_app, simplexLiftsCohomologyMap_app, simplexLiftsCohomologyMap_app,
     simplexLiftsCohomologyMap_app, ← simplexLiftsMap_comp_simplexLiftsMap]
   exact (TopCat.singularCohomologyMap_comp _ _ q).symm
+
+/-- The maps induced by a commutative square and by a morphism of value modules commute. -/
+@[reassoc]
+lemma simplexLiftsCohomologyMap_comp_simplexLiftsCohomologyValueMap (sq : CommSq f p p' g)
+    {M' : C} (ψ : M ⟶ M') :
+    sq.simplexLiftsCohomologyMap R k M q ≫ p.simplexLiftsCohomologyValueMap R k q ψ =
+      p'.simplexLiftsCohomologyValueMap R k q ψ ≫ sq.simplexLiftsCohomologyMap R k M' q := by
+  refine NatTrans.ext (funext fun n ↦ ?_)
+  rw [NatTrans.comp_app, NatTrans.comp_app, simplexLiftsCohomologyMap_app,
+    simplexLiftsCohomologyMap_app, TopCat.Hom.simplexLiftsCohomologyValueMap_app,
+    TopCat.Hom.simplexLiftsCohomologyValueMap_app]
+  exact TopCat.singularCohomologyValueMap_naturality _ k ψ q
 
 end General
 
