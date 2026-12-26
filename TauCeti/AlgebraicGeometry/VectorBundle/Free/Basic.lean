@@ -256,7 +256,7 @@ lemma freeMatrixHomEquiv_symm_apply (f : free X I ⟶ free X J) (j : J) (i : I) 
 
 /-- The endomorphism ring of `𝒪_X^I` is the ring of matrices of global functions, as a monoid. -/
 def matrixMulEquivEndFree : Matrix I I Γ(X, ⊤) ≃* End (free X I) where
-  toEquiv := freeMatrixHomEquiv.trans ⟨End.of, End.asHom, fun _ ↦ rfl, fun _ ↦ rfl⟩
+  toEquiv := freeMatrixHomEquiv.trans End.homEquiv.symm
   map_mul' A B := End.ext (freeMatrixHom_mul A B)
 
 /-- The endomorphism with matrix `A` is `freeMatrixHom A`. -/

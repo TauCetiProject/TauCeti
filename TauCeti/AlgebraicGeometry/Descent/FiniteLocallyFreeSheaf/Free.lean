@@ -276,6 +276,16 @@ lemma autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom
   exact congrArg (fun φ ↦ φ.hom) (generalLinearGroupMulEquivAutFree_apply_asIso_hom
     (A.reindex _ Equiv.ulift.{u}.symm))
 
+/-- The inverse of the automorphism of `𝒪_X^n` given by an invertible matrix `A` is the morphism
+with matrix `A⁻¹`. -/
+@[simp]
+lemma autFreeVectorBundleMulEquiv_apply_asIso_inv_iso_hom_hom_hom
+    (A : Matrix.GeneralLinearGroup (Fin n) Γ(X, ⊤)) :
+    (autFreeVectorBundleMulEquiv n X A).asIso.inv.iso.hom.hom.hom =
+      (freeMatrixHom ((A⁻¹).val.submatrix ULift.down ULift.down)).hom := by
+  rw [← autFreeVectorBundleMulEquiv_apply_asIso_hom_iso_hom_hom_hom, map_inv,
+    Aut.inv_asIso, Iso.symm_hom]
+
 /-- **Pullback of automorphisms of the free sheaf.** Pulling back along `f : X ⟶ Y` the automorphism
 of `𝒪_Y^n` given by an invertible matrix pulls back the entries of the matrix. -/
 theorem map_autFreeVectorBundleMulEquiv (f : X ⟶ Y)

@@ -84,4 +84,17 @@ def pullbackSpecMapIsoFreeOfBasis {R : CommRingCat.{u}} (S : Type u) [CommRing S
   isoFreeOfBasis _ (b.map ((moduleSpecΓFunctor.obj E.obj).extendScalarsAlgebraMapIso.symm ≪≫
     (moduleSpecΓPullbackFiniteLocallyFreeIso φ).app E).toLinearEquiv)
 
+/-- `pullbackSpecMapIsoFreeOfBasis` is `isoFreeOfBasis` for the basis of the global sections of the
+pullback which corresponds to `b` under the base change comparison
+`moduleSpecΓPullbackFiniteLocallyFreeIso`. -/
+lemma pullbackSpecMapIsoFreeOfBasis_def {R : CommRingCat.{u}} (S : Type u) [CommRing S]
+    [Algebra R S] (E : FiniteLocallyFreeSheaf (Spec R)) {I : Type u} [Finite I]
+    (b : Module.Basis I S (S ⊗[R] moduleSpecΓFunctor.obj E.obj)) :
+    pullbackSpecMapIsoFreeOfBasis S E b =
+      isoFreeOfBasis ((pullback (Spec.map (CommRingCat.ofHom (algebraMap R S)))).obj E)
+        (b.map ((moduleSpecΓFunctor.obj E.obj).extendScalarsAlgebraMapIso.symm ≪≫
+          (moduleSpecΓPullbackFiniteLocallyFreeIso
+            (CommRingCat.ofHom (algebraMap R S))).app E).toLinearEquiv) :=
+  (rfl)
+
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

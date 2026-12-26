@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Functor.TwoFiberProduct
 public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Sites.Descent.Mapping.Basic
+import TauCeti.CategoryTheory.Aut.Conjugation
 import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Sites.Descent.Pi
 import TauCeti.CategoryTheory.Sites.Descent.TwoFiberProduct
@@ -46,7 +47,8 @@ on `F` and `N`.
 * `CategoryTheory.Pseudofunctor.framedMapping.existsUnique_smul_iso`: the action on framings is
   simply transitive;
 * `CategoryTheory.Pseudofunctor.framedMappingRestrict`: the restriction of a framing along
-  `N' ⟶ N`.
+  `N' ⟶ N`. It is equivariant for the restriction `mappingConstAutRestrict` of automorphisms of the
+  pullback of `G` (`framedMappingRestrict_app_obj_smul`).
 -/
 
 public section
@@ -96,6 +98,16 @@ lemma mappingConstIso_hom {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T')
           Over.fiberProduct_obj_map_comp_fiberProductSnd])).hom.toNatTrans.app G :=
   (rfl)
 
+/-- The inverse of `mappingConstIso` is an inverse composition comparison of `F`. -/
+lemma mappingConstIso_inv {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
+    (mappingConstIso F N G g).inv =
+      (F.mapComp' (Over.fiberProductSnd N T.as.unop).op.toLoc
+        (((Over.fiberProduct B).obj N).map g.as.unop).op.toLoc
+        (Over.fiberProductSnd N T'.as.unop).op.toLoc
+        (by rw [← Quiver.Hom.comp_toLoc, ← op_comp,
+          Over.fiberProduct_obj_map_comp_fiberProductSnd])).inv.toNatTrans.app G :=
+  (rfl)
+
 /-- The point of the mapping pseudofunctor out of `N` given by an object `G` of `F` over `N`: over
 `T` it is the pullback `mappingConst F N G T` of `G`. -/
 @[expose]
@@ -108,6 +120,27 @@ noncomputable def mappingPoint : Stack.terminal ⟶ mapping F N :=
       rw [mapping_mapComp]
       exact (F.mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (fiberProductSnd_comp N f) _ (fiberProductSnd_comp N g) G).symm)
+
+/-- Over `T`, the point given by `G` is the constant functor at the pullback of `G`. -/
+@[simp]
+lemma mappingPoint_app_toFunctor (T : LocallyDiscrete (Over B)ᵒᵖ) :
+    ((mappingPoint F N G).app T).toFunctor = (Functor.const _).obj (mappingConst F N G T) :=
+  Stack.terminal.point_app_toFunctor _ _ _ _ T
+
+/-- The naturality isomorphisms of the point given by `G` are the comparisons `mappingConstIso`. -/
+@[simp]
+lemma mappingPoint_naturality_hom_app {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T')
+    (x : (Stack.terminal (C := Over B)).obj T) :
+    ((mappingPoint F N G).naturality g).hom.toNatTrans.app x = (mappingConstIso F N G g).hom :=
+  Stack.terminal.point_naturality_hom_app _ _ _ _ g x
+
+/-- The inverse naturality isomorphisms of the point given by `G` are the inverses of
+`mappingConstIso`. -/
+@[simp]
+lemma mappingPoint_naturality_inv_app {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T')
+    (x : (Stack.terminal (C := Over B)).obj T) :
+    ((mappingPoint F N G).naturality g).inv.toNatTrans.app x = (mappingConstIso F N G g).inv :=
+  Stack.terminal.point_naturality_inv_app _ _ _ _ g x
 
 /-- Pullback along `T' ⟶ T` of automorphisms of the pullback of `G` to `T ×_B N`. -/
 noncomputable def mappingConstAutMap {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
@@ -171,6 +204,18 @@ lemma mappingConstRestrictIso_hom (T : LocallyDiscrete (Over B)ᵒᵖ) :
         (F.map (Over.fiberProductSnd N' T.as.unop).op.toLoc).toFunctor.map e.hom :=
   (rfl)
 
+/-- The inverse of `mappingConstRestrictIso` is the pullback of the inverse of `e`, followed by the
+inverse comparison of `F` for the commutative square formed by the projections to `N` and `N'`. -/
+lemma mappingConstRestrictIso_inv (T : LocallyDiscrete (Over B)ᵒᵖ) :
+    (mappingConstRestrictIso F j e T).inv =
+      (F.map (Over.fiberProductSnd N' T.as.unop).op.toLoc).toFunctor.map e.inv ≫
+        (F.isoMapOfCommSq (t := (Over.fiberProductSnd N T.as.unop).op.toLoc) (l := j.left.op.toLoc)
+          (r := (((Over.fiberProduct B).map j).app T.as.unop).op.toLoc)
+          (b := (Over.fiberProductSnd N' T.as.unop).op.toLoc)
+          ⟨by rw [← Quiver.Hom.comp_toLoc, ← Quiver.Hom.comp_toLoc, ← op_comp, ← op_comp,
+            Over.fiberProduct_map_app_comp_fiberProductSnd]⟩).inv.toNatTrans.app G :=
+  (rfl)
+
 /-- The identifications `mappingConstRestrictIso` are compatible with base change in `T`. -/
 lemma mappingConstRestrictIso_naturality {T T' : LocallyDiscrete (Over B)ᵒᵖ} (g : T ⟶ T') :
     (mappingConstRestrictIso F j e T').hom ≫ (mappingConstIso F N' G' g).hom =
@@ -206,6 +251,55 @@ noncomputable def mappingPointRestrictIso :
       ext
       rw [Cat.Hom₂.comp_app, Cat.Hom₂.comp_app, Pseudofunctor.StrongTrans.comp_naturality_hom_app]
       exact mappingConstRestrictIso_naturality F j e g)
+
+/-- The components of `mappingPointRestrictIso` are the identifications
+`mappingConstRestrictIso`. -/
+@[simp]
+lemma mappingPointRestrictIso_hom_as_app_toNatTrans_app (T : LocallyDiscrete (Over B)ᵒᵖ)
+    (x : (Stack.terminal (C := Over B)).obj T) :
+    ((mappingPointRestrictIso F j e).hom.as.app T).toNatTrans.app x =
+      (mappingConstRestrictIso F j e T).hom :=
+  (rfl)
+
+/-- The components of the inverse of `mappingPointRestrictIso` are the inverses of
+`mappingConstRestrictIso`. -/
+@[simp]
+lemma mappingPointRestrictIso_inv_as_app_toNatTrans_app (T : LocallyDiscrete (Over B)ᵒᵖ)
+    (x : (Stack.terminal (C := Over B)).obj T) :
+    ((mappingPointRestrictIso F j e).inv.as.app T).toNatTrans.app x =
+      (mappingConstRestrictIso F j e T).inv :=
+  (rfl)
+
+/-- Restriction along `j : N' ⟶ N` of automorphisms of the pullback of `G` to `T ×_B N`, for an
+identification `e` of the pullback of `G` along `j` with `G'`. -/
+noncomputable def mappingConstAutRestrict (T : LocallyDiscrete (Over B)ᵒᵖ) :
+    Aut (mappingConst F N G T) →* Aut (mappingConst F N' G' T) :=
+  (Aut.autMulEquivOfIso (mappingConstRestrictIso F j e T)).toMonoidHom.comp
+    (((mappingRestrict F j).app T).toFunctor.mapAut _)
+
+/-- The restriction of an automorphism, conjugated by the identification
+`mappingConstRestrictIso`. -/
+@[simp]
+lemma mappingConstAutRestrict_apply_asIso (T : LocallyDiscrete (Over B)ᵒᵖ)
+    (a : Aut (mappingConst F N G T)) :
+    (mappingConstAutRestrict F j e T a).asIso = (mappingConstRestrictIso F j e T).symm ≪≫
+      ((mappingRestrict F j).app T).toFunctor.mapIso a.asIso ≪≫ mappingConstRestrictIso F j e T :=
+  (rfl)
+
+/-- Restriction of automorphisms, read through identifications `m` and `m'` of the pullbacks of `G`
+and `G'` with objects `W` and `W'`: if `k` identifies the restriction of `W` with `W'`, compatibly
+with `m` and `m'`, and the restriction of an automorphism `a` of `W` corresponds to the automorphism
+`a'` of `W'` under `k`, then the restriction of the conjugate of `a` is the conjugate of `a'`. -/
+lemma mappingConstAutRestrict_autMulEquivOfIso (T : LocallyDiscrete (Over B)ᵒᵖ)
+    {W : (mapping F N).obj T} {W' : (mapping F N').obj T} (m : mappingConst F N G T ≅ W)
+    (m' : mappingConst F N' G' T ≅ W') (k : ((mappingRestrict F j).app T).toFunctor.obj W ≅ W')
+    (h : (mappingConstRestrictIso F j e T).hom ≫ m'.hom =
+      ((mappingRestrict F j).app T).toFunctor.map m.hom ≫ k.hom) (a : Aut W) (a' : Aut W')
+    (ha : ((mappingRestrict F j).app T).toFunctor.map a.asIso.hom ≫ k.hom =
+      k.hom ≫ a'.asIso.hom) :
+    mappingConstAutRestrict F j e T (Aut.autMulEquivOfIso m.symm a) =
+      Aut.autMulEquivOfIso m'.symm a' :=
+  (Aut.autMulEquivOfIso_eq_iff _ _ _).2 (by rw [← cancel_mono m'.hom]; simp [h, reassoc_of% h, ha])
 
 end Restrict
 
@@ -300,6 +394,27 @@ lemma exists_map_eq_iff {x y : (framedMapping F i G).obj T}
   · rintro ⟨f, rfl⟩
     exact f.w.trans (Category.comp_id _)
   · exact h.trans (Category.comp_id _).symm
+
+/-- The object underlying the pullback of a framed object is the pullback of the underlying
+object. -/
+@[simp]
+lemma framedMappingForget_app_obj_map_obj (g : T ⟶ T') (x : (framedMapping F i G).obj T) :
+    ((framedMappingForget F i G).app T').toFunctor.obj
+        (((framedMapping F i G).map g).toFunctor.obj x) =
+      ((mapping F X).map g).toFunctor.obj
+        (((framedMappingForget F i G).app T).toFunctor.obj x) :=
+  (rfl)
+
+/-- The morphism underlying the pullback of a morphism of framed objects is the pullback of the
+underlying morphism. -/
+@[simp]
+lemma framedMappingForget_app_map_map_map (g : T ⟶ T') {x y : (framedMapping F i G).obj T}
+    (f : x ⟶ y) :
+    ((framedMappingForget F i G).app T').toFunctor.map
+        (((framedMapping F i G).map g).toFunctor.map f) =
+      ((mapping F X).map g).toFunctor.map
+        (((framedMappingForget F i G).app T).toFunctor.map f) :=
+  (rfl)
 
 /-- The framing of the pullback of a framed object along `T' ⟶ T` is the pullback of its framing, up
 to the comparisons of the restriction to `N` and of the pullbacks of `G`. -/
@@ -447,6 +562,22 @@ noncomputable def framedMappingRestrictCompForget :
     framedMappingRestrict F i j k h e ≫ framedMappingForget F k G' ≅ framedMappingForget F i G :=
   twoFiberProduct.liftCompFst _ _ _ _ _
 
+/-- The components of `framedMappingRestrictCompForget` are identities. -/
+@[simp]
+lemma framedMappingRestrictCompForget_hom_as_app_toNatTrans_app {T : LocallyDiscrete (Over B)ᵒᵖ}
+    (x : (framedMapping F i G).obj T) :
+    ((framedMappingRestrictCompForget F i j k h e).hom.as.app T).toNatTrans.app x =
+      𝟙 (((framedMappingForget F i G).app T).toFunctor.obj x) :=
+  (rfl)
+
+/-- The components of the inverse of `framedMappingRestrictCompForget` are identities. -/
+@[simp]
+lemma framedMappingRestrictCompForget_inv_as_app_toNatTrans_app {T : LocallyDiscrete (Over B)ᵒᵖ}
+    (x : (framedMapping F i G).obj T) :
+    ((framedMappingRestrictCompForget F i j k h e).inv.as.app T).toNatTrans.app x =
+      𝟙 (((framedMappingForget F i G).app T).toFunctor.obj x) :=
+  (rfl)
+
 /-- Restricting the framing does not change the underlying object. -/
 @[simp]
 lemma framedMappingForget_app_obj_framedMappingRestrict {T : LocallyDiscrete (Over B)ᵒᵖ}
@@ -454,6 +585,15 @@ lemma framedMappingForget_app_obj_framedMappingRestrict {T : LocallyDiscrete (Ov
     ((framedMappingForget F k G').app T).toFunctor.obj
         (((framedMappingRestrict F i j k h e).app T).toFunctor.obj x) =
       ((framedMappingForget F i G).app T).toFunctor.obj x :=
+  (rfl)
+
+/-- Restricting the framing does not change the underlying morphism. -/
+@[simp]
+lemma framedMappingForget_app_map_framedMappingRestrict {T : LocallyDiscrete (Over B)ᵒᵖ}
+    {x y : (framedMapping F i G).obj T} (f : x ⟶ y) :
+    ((framedMappingForget F k G').app T).toFunctor.map
+        (((framedMappingRestrict F i j k h e).app T).toFunctor.map f) =
+      ((framedMappingForget F i G).app T).toFunctor.map f :=
   (rfl)
 
 /-- The restricted framing is the restriction along `j` of the framing, up to the comparison of the
@@ -490,6 +630,23 @@ lemma framing_framedMappingRestrict_hom_comp {T : LocallyDiscrete (Over B)ᵒᵖ
         κ ≫ R.map ((framedMapping.framing x).hom ≫ a) ≫ b := by simp [R, hc]
   rw [framing_framedMappingRestrict_hom]
   exact h' _
+
+/-- **Restriction of framings is equivariant.** Restricting a framing along `j : N' ⟶ N` takes the
+action of an automorphism of the pullback of `G` to the action of its restriction. -/
+lemma framedMappingRestrict_app_obj_smul {T : LocallyDiscrete (Over B)ᵒᵖ}
+    (a : Aut (mappingConst F N G T)) (x : (framedMapping F i G).obj T) :
+    ((framedMappingRestrict F i j k h e).app T).toFunctor.obj (a • x) =
+      mappingConstAutRestrict F j e T a •
+        ((framedMappingRestrict F i j k h e).app T).toFunctor.obj x := by
+  let R := ((mappingRestrict F j).app T).toFunctor
+  let c := mappingConstRestrictIso F j e T
+  have h' {Z} (κ : Z ⟶ R.obj _) : κ ≫ R.map ((framedMapping.framing x).hom ≫ a.asIso.hom) ≫ c.hom =
+      (κ ≫ R.map (framedMapping.framing x).hom ≫ c.hom) ≫ c.inv ≫ R.map a.asIso.hom ≫ c.hom := by
+    simp
+  -- The objects underlying both sides are the object underlying `x`.
+  refine (framedMapping.mk_framing _).symm.trans (congrArg (framedMapping.mk _) (Iso.ext ?_))
+  exact (framing_framedMappingRestrict_hom F i j k h e (a • x)).trans ((h' _).trans
+    (congrArg (· ≫ _) (framing_framedMappingRestrict_hom F i j k h e x)).symm)
 
 end Restrict
 
