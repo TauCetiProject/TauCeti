@@ -68,8 +68,7 @@ composite `cup ≫ cap = δ • 𝟙 (of 0)` is a monomorphism (or epimorphism) 
 * `TauCeti.TLCat.cup_comp_cap`: `cup ≫ cap = δ • 𝟙 (of 0)`.
 * `TauCeti.TLCat.mono_smul_iff`, `TauCeti.TLCat.epi_smul_iff`: `r • f` is a monomorphism
   (epimorphism) iff `f` is one and `r ∈ nonZeroDivisors R`.
-* `TauCeti.TLCat.isIso_smul_id_zero_iff`: `r • 𝟙 (of 0)` is a monomorphism (or epimorphism) iff
-  `r ∈ nonZeroDivisors R`, and an isomorphism iff `IsUnit r`.
+* `TauCeti.TLCat.isIso_smul_id_zero_iff`: `r • 𝟙 (of 0)` is an isomorphism iff `IsUnit r`.
 
 ## Implementation notes
 
@@ -801,14 +800,6 @@ theorem smul_id_eq_zero_iff {r : R} : r • 𝟙 X = 0 ↔ r = 0 := by
   refine ⟨fun h => ?_, fun h => by rw [h, zero_smul]⟩
   simpa using DFunLike.congr_fun (congrArg Hom.coeff h) (PlanarMatching.nested X.as)
 
-/-- Multiplication by a non-zero-divisor is injective on morphisms. -/
-theorem smul_injective_of_mem_nonZeroDivisors {r : R} (hr : r ∈ nonZeroDivisors R) :
-    Function.Injective (fun f : X ⟶ Y => r • f) := by
-  intro f₁ f₂ h
-  refine hom_ext (Finsupp.ext fun x => sub_eq_zero.mp (mem_nonZeroDivisors_iff_left.mp hr _ ?_))
-  have hx := DFunLike.congr_fun (congrArg Hom.coeff h) x
-  simpa [mul_sub, sub_eq_zero] using hx
-
 /-- A scalar multiple `r • f` of a morphism of the Temperley–Lieb category is a monomorphism if and
 only if `r` is a non-zero-divisor and `f` is a monomorphism. -/
 theorem mono_smul_iff {r : R} {f : X ⟶ Y} :
@@ -819,7 +810,8 @@ theorem mono_smul_iff {r : R} {f : X ⟶ Y} :
   · refine Preadditive.mono_of_cancel_zero _ fun g hg => Limits.zero_of_comp_mono (r • f) ?_
     rw [Linear.comp_smul, hg, smul_zero]
   · refine ⟨fun g₁ g₂ hg => (cancel_mono f).mp ?_⟩
-    exact smul_injective_of_mem_nonZeroDivisors hr (by simpa only [Linear.comp_smul] using hg)
+    exact (isRegular_iff_mem_nonZeroDivisors.mpr hr).smul_right_injective _
+      (by simpa only [Linear.comp_smul] using hg)
 
 /-- A scalar multiple `r • f` of a morphism of the Temperley–Lieb category is an epimorphism if and
 only if `r` is a non-zero-divisor and `f` is an epimorphism. -/
@@ -831,7 +823,8 @@ theorem epi_smul_iff {r : R} {f : X ⟶ Y} :
   · refine Preadditive.epi_of_cancel_zero _ fun g hg => Limits.zero_of_epi_comp (r • f) ?_
     rw [Linear.smul_comp, hg, smul_zero]
   · refine ⟨fun g₁ g₂ hg => (cancel_epi f).mp ?_⟩
-    exact smul_injective_of_mem_nonZeroDivisors hr (by simpa only [Linear.smul_comp] using hg)
+    exact (isRegular_iff_mem_nonZeroDivisors.mpr hr).smul_right_injective _
+      (by simpa only [Linear.smul_comp] using hg)
 
 /-- A scalar endomorphism `r • 𝟙 (of 0)` of the empty boundary is an isomorphism if and only if
 `r` is a unit in `R`. -/
