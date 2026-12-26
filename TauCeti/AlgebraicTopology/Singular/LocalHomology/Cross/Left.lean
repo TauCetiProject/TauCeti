@@ -156,24 +156,22 @@ theorem localHomologyCrossLeft_comp_localHomologyIso_hom [T1Space M] [T1Space N]
       (Φ.localHomologyIso (ModuleCat.of ℤ (ULift.{0} ℤ)) hy hy' k).hom ≫
         localHomologyCrossLeft x o k y' := by
   -- By excision, it suffices to compare the two maps on the source of `Φ`.
-  let ι : C(Φ.source, N) := ⟨Subtype.val, continuous_subtypeVal⟩
-  let φ : C(Φ.source, N') :=
-    ⟨fun w ↦ Φ w, Φ.continuousOn.comp_continuous continuous_subtypeVal fun w ↦ w.property⟩
-  have hι : ι ⁻¹' {y} ⊆ {⟨y, hy⟩} := fun w hw ↦ Subtype.ext (show (w : N) = y from hw)
-  have hφ : φ ⁻¹' {y'} ⊆ {⟨y, hy⟩} := fun w hw ↦ Subtype.ext
-    (Φ.injOn w.property hy ((mem_singleton_iff.1 hw).trans hy'.symm))
+  subst hy'
+  refine localHomology_hom_ext_of_isOpen _ Φ.open_source hy fun hι ↦ ?_
   have hid : ContinuousMap.id M ⁻¹' {x} ⊆ {x} := subset_rfl
-  have := isIso_localHomologyMap_singleton_of_isOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) ι
-    Φ.open_source.isOpenEmbedding_subtypeVal (a := (⟨y, hy⟩ : Φ.source)) rfl hι k
-  have h₁ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) ι hid hι o k
-  have h₂ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) φ hid hφ o k
+  have hφ : Φ.sourceRestrict ⁻¹' {Φ y} ⊆ {⟨y, hy⟩} := fun w hw ↦
+    Subtype.ext (Φ.sourceRestrict_preimage hy hw)
+  have h₁ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M)
+    (ContinuousMap.subtypeVal Φ.source) hid hι o k
+  have h₂ := localHomologyCrossLeft_comp_localHomologyMap x (ContinuousMap.id M) Φ.sourceRestrict
+    hid hφ o k
   rw [localHomologyMap_eq_id _ rfl hid, ConcreteCategory.id_apply] at h₁ h₂
-  rw [← cancel_epi (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ι hι k), ← reassoc_of% h₁,
-    Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy hy' (j := φ) (fun w ↦ w.property)
-      (fun _ ↦ rfl) hι hφ, ← h₂]
+  rw [← reassoc_of% h₁, Φ.localHomologyMap_comp_localHomologyIso_hom_assoc _ hy rfl
+      (j := Φ.sourceRestrict) (fun w ↦ w.property) (fun w ↦ (Φ.sourceRestrict_apply w).symm) hι hφ,
+    ← h₂]
   congr 1
   exact ((OpenPartialHomeomorph.refl M).prod Φ).localHomologyMap_comp_localHomologyIso_hom _ hxy
-    hxy' (fun w ↦ by simp [ι]) (fun w ↦ by simp [ι, φ, Prod.map]) _ _ (m + k)
+    hxy' (fun w ↦ by simp) (fun w ↦ by simp [Prod.map]) _ _ (m + k)
 
 variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F]

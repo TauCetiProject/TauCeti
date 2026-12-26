@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Slice.Iterated
-public import TauCeti.Topology.Algebra.Module.Equiv.FinsetSdiff
+public import TauCeti.Topology.Algebra.Module.Equiv.Finset.Sdiff
 public import TauCeti.Topology.ImplicitAtlas.LocallyOrientable.OrientationLine
 
 /-!
@@ -24,7 +24,9 @@ coordinate change from `X_I` to `X_J` at `ψ_JK x` with class `o`, followed by t
 
 * **Normal classes.** The class `o' × o` lives in the local homology of
   `E_(K ∖ I) ≃ E_(K ∖ J) × E_(J ∖ I)` (`ContinuousLinearEquiv.piFinsetSdiff`); it is
-  `TauCeti.localHomologySdiffCross`. If `o'` and `o` are orientations, so is `o' × o`
+  `TauCeti.localHomologySdiffCross`. It is linear in each factor
+  (`TauCeti.localHomologySdiffCross_add_left`, `TauCeti.localHomologySdiffCross_zsmul_right`, and
+  their siblings). If `o'` and `o` are orientations, so is `o' × o`
   (`TauCeti.IsLocalOrientation.localHomologySdiffCross`).
 * **Geometry.** By the cocycle condition of the footprint maps, `ψ_JK` restricts to a map
   `Z_IK → Z_IJ` near `x`, through which `s_(J ∖ I)` on `X_J` becomes the `E_(J ∖ I)` component of
@@ -88,6 +90,70 @@ theorem localHomologySdiffCross_def (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
           (map_zero (ContinuousLinearEquiv.piFinsetSdiff ℝ E hIJ hJK))) (s + r)
         (localHomologyCrossLeft 0 o' r 0 o) :=
   (rfl)
+
+/-- The product of normal classes is additive in its first factor. -/
+@[simp]
+theorem localHomologySdiffCross_add_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o'₁ o'₂ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK (o'₁ + o'₂) o =
+      localHomologySdiffCross hIJ hJK o'₁ o + localHomologySdiffCross hIJ hJK o'₂ o := by
+  simp only [localHomologySdiffCross_def, localHomologyCrossLeft_add, ModuleCat.hom_add,
+    LinearMap.add_apply, map_add]
+
+/-- The product of normal classes is additive in its second factor. -/
+@[simp]
+theorem localHomologySdiffCross_add_right (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o₁ o₂ : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK o' (o₁ + o₂) =
+      localHomologySdiffCross hIJ hJK o' o₁ + localHomologySdiffCross hIJ hJK o' o₂ := by
+  simp only [localHomologySdiffCross_def, map_add]
+
+/-- The product of normal classes is linear in its first factor. -/
+@[simp]
+theorem localHomologySdiffCross_zsmul_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ} (c : ℤ)
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK (c • o') o = c • localHomologySdiffCross hIJ hJK o' o := by
+  simp only [localHomologySdiffCross_def, localHomologyCrossLeft_zsmul, ModuleCat.hom_smul,
+    LinearMap.smul_apply, LinearMap.map_smul_of_tower]
+
+/-- The product of normal classes is linear in its second factor. -/
+@[simp]
+theorem localHomologySdiffCross_zsmul_right (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ} (c : ℤ)
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK o' (c • o) = c • localHomologySdiffCross hIJ hJK o' o := by
+  simp only [localHomologySdiffCross_def, map_zsmul]
+
+/-- Reversing the first factor reverses the product of normal classes. -/
+@[simp]
+theorem localHomologySdiffCross_neg_left (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK (-o') o = -localHomologySdiffCross hIJ hJK o' o := by
+  simpa using localHomologySdiffCross_zsmul_left hIJ hJK (-1) o' o
+
+/-- Reversing the second factor reverses the product of normal classes. -/
+@[simp]
+theorem localHomologySdiffCross_neg_right (hIJ : I ⊆ J) (hJK : J ⊆ K) {s r : ℕ}
+    (o' : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(K \ J)) → E α)) s)
+    (o : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ))
+      ({0} : Set ((α : ↥(J \ I)) → E α)) r) :
+    localHomologySdiffCross hIJ hJK o' (-o) = -localHomologySdiffCross hIJ hJK o' o := by
+  simpa using localHomologySdiffCross_zsmul_right hIJ hJK (-1) o' o
 
 /-- The product of local orientations is a local orientation. -/
 theorem IsLocalOrientation.localHomologySdiffCross [∀ α, FiniteDimensional ℝ (E α)] (hIJ : I ⊆ J)
@@ -177,8 +243,8 @@ private theorem localHomologySliceCross_comp_inv_comp_localHomologySliceCross {F
       Set (kuranishiZeroSet 𝒜.kuranishi J K))} {y : kuranishiZeroSet 𝒜.kuranishi I J}
     {Ψ : OpenPartialHomeomorph (kuranishiZeroSet 𝒜.kuranishi J K) (T J)}
     (hΨ : 𝒜.footprintMap hJK = Ψ)
-    (hD : ∀ z ∈ Ψ.source, z ∈ (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
-      Set (kuranishiZeroSet 𝒜.kuranishi J K)) ↔ Ψ z ∈ kuranishiZeroSet 𝒜.kuranishi I J)
+    (hD : Ψ.IsImage (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K)) (kuranishiZeroSet 𝒜.kuranishi I J))
     (hxΨ : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ Ψ.source) (hΨx : Ψ x = y)
     {e₁ : OpenPartialHomeomorph (T J) (((α : ↥(J \ I)) → E α) × F)}
     {e₂ : OpenPartialHomeomorph (T K) (((α : ↥(K \ J)) → E α) × F')}
@@ -212,7 +278,7 @@ private theorem localHomologySliceCross_comp_inv_comp_localHomologySliceCross {F
   let e₁' := Ψ.trans e₁
   have he₁s (z) (hz : z ∈ e₁'.source) : z ∈ Ψ.source ∧ Ψ z ∈ e₁.source := by simpa [e₁'] using hz
   have hC₁ := 𝒜.mem_kuranishiZeroSet_iff_fst_eq_zero he₁
-  have hC₁' := fun z hz ↦ (hD z (he₁s z hz).1).trans (hC₁ _ (he₁s z hz).2)
+  have hC₁' := fun z hz ↦ (hD.apply_mem_iff (he₁s z hz).1).symm.trans (hC₁ _ (he₁s z hz).2)
   have hxe₁' : (x : kuranishiZeroSet 𝒜.kuranishi J K) ∈ e₁'.source := by
     simpa [e₁', hΨx] using ⟨hxΨ, hye₁⟩
   -- The slices in the charts `e₁'` and `e₂` compose to the slice in the chart `e`.
@@ -272,9 +338,9 @@ theorem localHomologyCoordinateChange_comp {I J K : Finset A} (hIJ : I ⊆ J) (h
   have : Nonempty (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
     Set (kuranishiZeroSet 𝒜.kuranishi J K)) := ⟨x₁⟩
   have : Nonempty (kuranishiZeroSet 𝒜.kuranishi I J) := ⟨y⟩
-  have hD : ∀ z ∈ Ψ.source, z ∈ (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
-      Set (kuranishiZeroSet 𝒜.kuranishi J K)) ↔ Ψ z ∈ kuranishiZeroSet 𝒜.kuranishi I J :=
-    fun z _ ↦ hΨ ▸ 𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK z
+  have hD : Ψ.IsImage (Subtype.val ⁻¹' kuranishiZeroSet 𝒜.kuranishi I K :
+      Set (kuranishiZeroSet 𝒜.kuranishi J K)) (kuranishiZeroSet 𝒜.kuranishi I J) :=
+    fun z _ ↦ (hΨ ▸ 𝒜.mem_kuranishiZeroSet_iff_footprintMap_mem hJK z).symm
   have hbase := 𝒜.localHomologyIso_inv_comp_localHomologyMap_preimageVal hIJ hJK
     (kuranishiZeroSet_mono 𝒜.kuranishi hIJ K) (x := x₁)
     (y := y) (ψ := Ψ.subtypeMap hD) ((Ψ.subtypeMap_source hD).symm ▸ hxΨ)
@@ -287,9 +353,12 @@ theorem localHomologyCoordinateChange_comp {I J K : Finset A} (hIJ : I ⊆ J) (h
   rw [𝒜.localHomologyCoordinateChange_eq hIJ y hy e₁ hye₁ he₁,
     𝒜.localHomologyCoordinateChange_eq hJK x hxJ e₂ hxe₂ he₂,
     𝒜.localHomologyCoordinateChange_eq (hIJ.trans hJK) _ hx e hxe he,
-    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hIJ y hy Ψ₁ hyΨ₁ hΨ₁,
-    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hJK x hxJ Ψ hxΨ hΨ,
-    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ (hIJ.trans hJK) _ hx Ψ₂ hxΨ₂ hΨ₂]
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hIJ y hy Ψ₁ hyΨ₁
+      (Filter.Eventually.of_forall fun z ↦ (congrFun hΨ₁ z).symm),
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ hJK x hxJ Ψ hxΨ
+      (Filter.Eventually.of_forall fun z ↦ (congrFun hΨ z).symm),
+    𝒜.localHomologyFootprintMapIso_eq_localHomologyIso _ (hIJ.trans hJK) _ hx Ψ₂ hxΨ₂
+      (Filter.Eventually.of_forall fun z ↦ (congrFun hΨ₂ z).symm)]
   simp only [Category.assoc]
   rw [𝒜.localHomologySliceCross_comp_inv_comp_localHomologySliceCross hIJ hJK (x := x₁) hΨ hD hxΨ
     (congrFun hΨ.symm x) he₁ he₂ he hye₁ hxe₂ hxe o' o k, reassoc_of% hbase]

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Equiv.Basic
-public import Mathlib.Data.Finset.SDiff
+public import Mathlib.Topology.Algebra.Module.Equiv.Pi
+public import Mathlib.Data.Finset.Image
 
 /-!
 # Products over a difference of finite sets, split at an intermediate set
@@ -33,46 +33,42 @@ variable (R : Type*) [Semiring R] {ι : Type*} [DecidableEq ι] (M : ι → Type
   [∀ i, AddCommMonoid (M i)] [∀ i, Module R (M i)] [∀ i, TopologicalSpace (M i)]
   {s t u : Finset ι}
 
+/-- For `s ⊆ t ⊆ u`, the indices of `u ∖ s` are those of `u ∖ t` together with those of `t ∖ s`. -/
+private def sdiffSumEquiv (hst : s ⊆ t) (htu : t ⊆ u) : ↥(u \ t) ⊕ ↥(t \ s) ≃ ↥(u \ s) :=
+  (Equiv.Finset.union _ _ (disjoint_sdiff_self_left.mono_right Finset.sdiff_subset)).trans
+    (Finset.equivOfEq (Finset.sdiff_union_sdiff_cancel htu hst))
+
 /-- For `s ⊆ t ⊆ u`, a family on `u ∖ t` and a family on `t ∖ s` glue to a family on `u ∖ s`, by a
-continuous linear equivalence. Its inverse takes the restrictions to `u ∖ t` and to `t ∖ s`. -/
+continuous linear equivalence. Its inverse takes the restrictions to `u ∖ t` and to `t ∖ s`. It is
+`ContinuousLinearEquiv.sumPiEquivProdPi` followed by `ContinuousLinearEquiv.piCongrLeft`. -/
 def piFinsetSdiff (hst : s ⊆ t) (htu : t ⊆ u) :
-    ((∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i) ≃L[R] ∀ i : ↥(u \ s), M i where
-  toFun p i := if hi : i.val ∈ t then
-      p.2 ⟨i, Finset.mem_sdiff.2 ⟨hi, (Finset.mem_sdiff.1 i.property).2⟩⟩
-    else p.1 ⟨i, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 i.property).1, hi⟩⟩
-  invFun f := (Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff subset_rfl hst) f,
-    Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff htu subset_rfl) f)
-  map_add' p q := funext fun i ↦ by by_cases hi : i.val ∈ t <;> simp [hi]
-  map_smul' c p := funext fun i ↦ by by_cases hi : i.val ∈ t <;> simp [hi]
-  left_inv p := by
-    ext i
-    · simp [(Finset.mem_sdiff.1 i.property).2]
-    · simp [(Finset.mem_sdiff.1 i.property).1]
-  right_inv f := funext fun i ↦ by by_cases hi : i.val ∈ t <;> simp [hi]
-  continuous_toFun := continuous_pi fun i ↦ by
-    by_cases hi : i.val ∈ t
-    · simp only [hi, ↓reduceDIte]
-      fun_prop
-    · simp only [hi, ↓reduceDIte]
-      fun_prop
-  continuous_invFun := (continuous_pi fun _ ↦ continuous_apply _).prodMk
-    (continuous_pi fun _ ↦ continuous_apply _)
+    ((∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i) ≃L[R] ∀ i : ↥(u \ s), M i :=
+  (sumPiEquivProdPi R _ _ fun b ↦ M (sdiffSumEquiv hst htu b)).symm.trans
+    (piCongrLeft R (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu))
 
 variable (hst : s ⊆ t) (htu : t ⊆ u)
 
 /-- At an index of `t`, the glued family is the family on `t ∖ s`. -/
+@[simp]
 theorem piFinsetSdiff_apply_of_mem (p : (∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i)
     {i : ↥(u \ s)} (hi : i.val ∈ t) :
     piFinsetSdiff R M hst htu p i =
       p.2 ⟨i, Finset.mem_sdiff.2 ⟨hi, (Finset.mem_sdiff.1 i.property).2⟩⟩ :=
-  dite_eq_left hi
+  -- The index `i` is the image of the index `⟨i, _⟩` of `t ∖ s`, up to proofs of membership.
+  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu)
+    ((Equiv.sumPiEquivProdPi _).symm p)
+    (.inr ⟨i, Finset.mem_sdiff.2 ⟨hi, (Finset.mem_sdiff.1 i.property).2⟩⟩)
 
 /-- At an index outside `t`, the glued family is the family on `u ∖ t`. -/
+@[simp]
 theorem piFinsetSdiff_apply_of_notMem (p : (∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i)
     {i : ↥(u \ s)} (hi : i.val ∉ t) :
     piFinsetSdiff R M hst htu p i =
       p.1 ⟨i, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 i.property).1, hi⟩⟩ :=
-  dite_eq_right hi
+  -- The index `i` is the image of the index `⟨i, _⟩` of `u ∖ t`, up to proofs of membership.
+  Equiv.piCongrLeft_apply_apply (fun i : ↥(u \ s) ↦ M i) (sdiffSumEquiv hst htu)
+    ((Equiv.sumPiEquivProdPi _).symm p)
+    (.inl ⟨i, Finset.mem_sdiff.2 ⟨(Finset.mem_sdiff.1 i.property).1, hi⟩⟩)
 
 /-- The inverse of the gluing takes the restrictions to `u ∖ t` and to `t ∖ s`. -/
 @[simp]
@@ -81,5 +77,19 @@ theorem piFinsetSdiff_symm_apply (f : ∀ i : ↥(u \ s), M i) :
       (Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff subset_rfl hst) f,
         Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff htu subset_rfl) f) :=
   (rfl)
+
+/-- The restriction of a glued family to `u ∖ t` is the family on `u ∖ t`. -/
+@[simp]
+theorem restrict₂_piFinsetSdiff_fst (p : (∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i) :
+    Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff subset_rfl hst)
+      (piFinsetSdiff R M hst htu p) = p.1 :=
+  congrArg Prod.fst ((piFinsetSdiff R M hst htu).symm_apply_apply p)
+
+/-- The restriction of a glued family to `t ∖ s` is the family on `t ∖ s`. -/
+@[simp]
+theorem restrict₂_piFinsetSdiff_snd (p : (∀ i : ↥(u \ t), M i) × ∀ i : ↥(t \ s), M i) :
+    Finset.restrict₂ (π := M) (Finset.sdiff_subset_sdiff htu subset_rfl)
+      (piFinsetSdiff R M hst htu p) = p.2 :=
+  congrArg Prod.snd ((piFinsetSdiff R M hst htu).symm_apply_apply p)
 
 end ContinuousLinearEquiv
