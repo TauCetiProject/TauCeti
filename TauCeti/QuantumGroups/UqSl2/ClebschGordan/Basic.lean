@@ -9,10 +9,10 @@ public import TauCeti.QuantumGroups.UqSl2.Casimir.Basic
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.Basic
 public import TauCeti.QuantumGroups.UqSl2.TensorProduct
 
-import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.Tactic
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.QuantumGroups.UqSl2.HighestWeight
+import TauCeti.QuantumGroups.UqSl2.LadderModule.TensorWeights
 
 /-!
 # The quantum Clebsch–Gordan decomposition
@@ -177,16 +177,23 @@ theorem clebschGordanVector_mem_weightSpace (j : ℕ) :
     clebschGordanVector q m ε n δ j ∈
       weightSpace q (Tensor ℂ (UqSl2 q) (LadderModule q m ε) (LadderModule q n δ))
         ((ε * δ : ℤˣ) * q ^ ((m : ℤ) + n - 2 * j)) := by
-  have hq0 : q ≠ 0 := Fact.out
   rw [clebschGordanVector_def]
-  refine Submodule.sum_mem _ fun i _ => Submodule.smul_of_tower_mem _ _ ?_
-  rw [mem_weightSpace_iff, k_smul_tmul, k_smul_vec, k_smul_vec, ← smul_tmul', tmul_smul,
-    smul_smul]
-  congr 1
-  rw [mul_mul_mul_comm, ← zpow_add₀ hq0]
-  push_cast
-  congr 2
-  ring
+  refine Submodule.sum_mem _ fun i hi => Submodule.smul_of_tower_mem _ _ ?_
+  have hij : i ≤ j := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+  by_cases hm : i ≤ m
+  · by_cases hn : j - i ≤ n
+    · let p : Fin (m + 1) × Fin (n + 1) := (⟨i, by omega⟩, ⟨j - i, by omega⟩)
+      have hp : (p.1.val : ℤ) + p.2.val = j := by dsimp [p]; omega
+      have hcast : ((p.2.val : ℕ) : ℤ) = (j : ℤ) - i := by dsimp [p]; omega
+      let μ : ℂ := (ε * δ : ℤˣ) * q ^ ((m : ℤ) + n - 2 * j)
+      have hμ : ((ε * δ : ℤˣ) : ℂ) * q ^ ((m : ℤ) + n - 2 * (p.1.val + p.2.val)) = μ := by
+        rw [hp]
+      have h := (tensorWeightBasis (q := q) m ε n δ μ ⟨p, hμ⟩).property
+      rw [coe_tensorWeightBasis] at h
+      rw [← hcast]
+      exact h
+    · simp [vec_eq_zero_of_lt (by omega : (n : ℤ) < j - i)]
+  · simp [vec_eq_zero_of_lt (by omega : (m : ℤ) < i)]
 
 /-- For `j ≤ m`, the Clebsch–Gordan vector `w_j` is a highest-weight vector: `E w_j = 0`. -/
 theorem e_smul_clebschGordanVector (hq : IsGenericQuantumParameter q) {j : ℕ} (hj : j ≤ m) :
@@ -225,10 +232,10 @@ theorem e_smul_clebschGordanVector (hq : IsGenericQuantumParameter q) {j : ℕ} 
 theorem clebschGordanVector_ne_zero {j : ℕ} (hj : j ≤ n) :
     clebschGordanVector q m ε n δ j ≠ 0 := by
   intro h
-  have := congrArg (fun x => ((basis q m ε).tensorProduct (basis q n δ)).repr
-    (tensorEquiv ℂ (UqSl2 q) _ _ x) (0, ⟨j, by omega⟩)) h
-  simp only [clebschGordanVector_def, map_sum, map_smul, tensorEquiv_tmul, sum_apply,
-    smul_apply, Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul,
+  have := congrArg (fun x => (tensorBasis (q := q) m ε n δ).repr x
+    (0, ⟨j, by omega⟩)) h
+  simp only [clebschGordanVector_def, map_sum, map_smul, sum_apply,
+    smul_apply, tensorBasis_repr_tmul, basis_repr_vec, smul_eq_mul,
     map_zero, FunLike.coe_zero, Pi.zero_apply] at this
   rw [Finset.sum_eq_single 0 (fun i _ hi => by simp [show (0 : ℤ) ≠ i by omega]) (by simp)]
     at this
