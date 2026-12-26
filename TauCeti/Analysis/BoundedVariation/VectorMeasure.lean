@@ -44,6 +44,12 @@ with density the polar density `σ_u` (`TauCeti.polarDensity`) against the varia
   (`TauCeti.eq_derivativeMeasure`): a scalar measure on `Ω` is determined by its integrals of test
   functions (`MeasureTheory.VectorMeasure.ext_of_integral_testFunction_eq`), and a vector measure
   by its components.
+* For `u` of locally finite variation on `Ω`, every open `U` contained in a compact subset of `Ω`
+  has `|Du|(U) < ∞`, so `Du` on `U` is a finite vector measure. These derivative measures are
+  compatible with restriction: transported to `Ω` along the inclusion, `Du` on an open `U ⊆ Ω` is
+  `σ_u |Du|` restricted to `U`, with `σ_u` and `|Du|` taken on `Ω`
+  (`TauCeti.map_inclusion_derivativeMeasure_eq_withDensityᵥ`), which is the restriction of `Du` on
+  `Ω` when `|Du|(Ω) < ∞` (`TauCeti.map_inclusion_derivativeMeasure`).
 
 The sign convention is that of the polar decomposition: for the indicator of `(0, ∞)` on the
 line, `∫ χ ψ' = -ψ(0)` makes `Dχ` the Dirac mass at `0`. When `|Du|(Ω) = ∞` the derivative is
@@ -63,6 +69,12 @@ not a finite vector measure, and `TauCeti.derivativeMeasure μ Ω u` is `0` by c
 * `TauCeti.totalVariationOn_ne_top_of_forall_integral_lineDeriv_mul_eq` and
   `TauCeti.eq_derivativeMeasure`: a vector measure representing the derivative forces finite
   variation, and is `Du`.
+* `TauCeti.map_inclusion_derivativeMeasure` and
+  `TauCeti.derivativeMeasure_apply_eq_image_inclusion`: for an open `U ⊆ Ω` and `|Du|(Ω) < ∞`,
+  `Du` on `U` is the restriction of `Du` on `Ω`.
+* `TauCeti.map_inclusion_derivativeMeasure_eq_withDensityᵥ`: for `u` of locally finite variation
+  on `Ω` and an open `U ⊆ Ω`, `Du` on `U` is `σ_u |Du|` restricted to `U`, with `σ_u` and `|Du|`
+  taken on `Ω`.
 * `TauCeti.derivativeMeasure_congr_ae` and `TauCeti.derivativeMeasure_const_sub`: `Du` only
   depends on `u` almost everywhere on `Ω`, and, against an additive Haar measure, `D(c - u) = -Du`.
 
@@ -257,5 +269,68 @@ theorem derivativeMeasure_eq_zero_of_totalVariationOn_eq_top (h : totalVariation
   · rw [variationMeasure_eq_zero_of_not hloc]
     ext s hs
     simp [withDensityᵥ_apply (integrable_zero_measure) hs]
+
+/-! ### Restriction to an open subset -/
+
+section Restriction
+
+variable {U : Opens E} (hu : LocallyIntegrableOn u Ω μ)
+include hu
+
+/-- **The derivative measure on an open subset, for locally finite variation.** Let `u` be locally
+integrable on `Ω` with locally finite variation there, and let `U ⊆ Ω` be open. The image of `Du`
+on `U` under the inclusion `U → Ω` is the vector measure with density `σ_u`, the polar density on
+`Ω`, against the restriction of `|Du|` on `Ω` to `U`. When `U` is contained in a compact subset of
+`Ω`, `|Du|(U)` is finite (`TauCeti.totalVariationOn_ne_top_of_subset_of_isCompact`), so that `Du`
+on `U` represents the derivative of `u` on `U`. -/
+theorem map_inclusion_derivativeMeasure_eq_withDensityᵥ
+    (hfin : ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞)
+    (hU : U ≤ Ω) :
+    (derivativeMeasure μ U u).map (inclusion (SetLike.coe_subset_coe.2 hU)) =
+      ((variationMeasure μ Ω u).restrict ((↑) ⁻¹' (U : Set E))).withDensityᵥ
+        (polarDensity μ Ω u) := by
+  rw [derivativeMeasure_def,
+    ← WithDensityᵥEq.congr_ae (polarDensity_comp_inclusion_ae_eq hu hfin hU),
+    (Opens.isOpenEmbedding_of_le hU).measurableEmbedding.map_withDensityᵥ_comp,
+    map_inclusion_variationMeasure hu hfin hU]
+
+variable (hfin : totalVariationOn μ Ω u ≠ ∞)
+include hfin
+
+/-- **Restriction of the derivative measure.** For `u` locally integrable on `Ω` with
+`|Du|(Ω) < ∞` and an open `U ⊆ Ω`, the derivative measure `Du` on `U`, transported to `Ω` along
+the inclusion `U → Ω`, is the restriction to `U` of the derivative measure on `Ω`. -/
+theorem map_inclusion_derivativeMeasure (hU : U ≤ Ω) :
+    (derivativeMeasure μ U u).map (inclusion (SetLike.coe_subset_coe.2 hU)) =
+      (derivativeMeasure μ Ω u).restrict ((↑) ⁻¹' (U : Set E)) := by
+  have hU' : MeasurableSet (((↑) : Ω → E) ⁻¹' (U : Set E)) :=
+    measurable_subtypeVal U.isOpen.measurableSet
+  rw [map_inclusion_derivativeMeasure_eq_withDensityᵥ hu
+      (forall_isCompact_exists_totalVariationOn_ne_top hfin) hU,
+    derivativeMeasure_def, restrict_withDensityᵥ (integrable_polarDensity hfin) hU']
+
+/-- For `u` locally integrable on `Ω` with `|Du|(Ω) < ∞` and an open `U ⊆ Ω`, the derivative
+measure of `u` on `U` gives every set `s ⊆ U` the value that the derivative measure on `Ω` gives
+`s`. -/
+theorem derivativeMeasure_apply_eq_image_inclusion (hU : U ≤ Ω) (s : Set U) :
+    derivativeMeasure μ U u s =
+      derivativeMeasure μ Ω u (inclusion (SetLike.coe_subset_coe.2 hU) '' s) := by
+  have hemb := (Opens.isOpenEmbedding_of_le hU).measurableEmbedding
+  -- Both sides vanish on a non-measurable set, whose image is not measurable either.
+  by_cases hs : MeasurableSet s
+  swap
+  · rw [VectorMeasure.not_measurable _ hs,
+      VectorMeasure.not_measurable _ (mt hemb.measurableSet_image.1 hs)]
+  have hs' := hemb.measurableSet_image.2 hs
+  have hU' : MeasurableSet (((↑) : Ω → E) ⁻¹' (U : Set E)) :=
+    measurable_subtypeVal U.isOpen.measurableSet
+  have h := congr($(map_inclusion_derivativeMeasure hu hfin hU)
+    (inclusion (SetLike.coe_subset_coe.2 hU) '' s))
+  rwa [VectorMeasure.map_apply _ hemb.measurable hs', hemb.injective.preimage_image,
+    VectorMeasure.restrict_apply _ hU' hs', inter_eq_left.2 ?_] at h
+  rintro - ⟨x, -, rfl⟩
+  exact x.property
+
+end Restriction
 
 end TauCeti
