@@ -55,22 +55,17 @@ variable {E : Type*} [NormedAddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] [
 
 /-- The functionals dominating some term of `f` on the positive cone. -/
 private def dominatingSet (f : ℕ → StrongDual ℝ E) : Set (StrongDual ℝ E) :=
-  {g | ∃ m, ∀ x, 0 ≤ x → f m x ≤ g x}
+  ⋃ m, ⋂ x, ⋂ (_ : 0 ≤ x), {g | f m x ≤ g x}
 
 omit [IsOrderedAddMonoid E] [HasSolidNorm E] in
 /-- For a sequence decreasing on the positive cone, the dominating functionals form a convex set. -/
 private theorem convex_dominatingSet {f : ℕ → StrongDual ℝ E}
     (hdec : ∀ n x, 0 ≤ x → f (n + 1) x ≤ f n x) : Convex ℝ (dominatingSet f) := by
-  have hdom {m n : ℕ} (hmn : m ≤ n) (x : E) (hx : 0 ≤ x) : f n x ≤ f m x :=
-    antitone_nat_of_succ_le (f := fun n ↦ f n x) (fun n ↦ hdec n x hx) hmn
-  rintro g ⟨m, hm⟩ h ⟨l, hl⟩ a b ha hb hab
-  refine ⟨max m l, fun x hx ↦ ?_⟩
-  have h₁ := (hdom (le_max_left m l) x hx).trans (hm x hx)
-  have h₂ := (hdom (le_max_right m l) x hx).trans (hl x hx)
-  calc f (max m l) x = a * f (max m l) x + b * f (max m l) x := by
-        rw [← add_mul, hab, one_mul]
-    _ ≤ a * g x + b * h x := by gcongr
-    _ = (a • g + b • h) x := by simp
+  refine Directed.convex_iUnion (directed_of_isDirected_le fun m n hmn ↦ ?_) fun m ↦
+    convex_iInter₂ fun x _ ↦ convex_halfSpace_ge (ContinuousLinearMap.apply ℝ ℝ x).isLinear (f m x)
+  simp only [subset_def, mem_iInter, mem_ofPred_eq]
+  exact fun g hg x hx ↦
+    (antitone_nat_of_succ_le (f := fun n ↦ f n x) (fun n ↦ hdec n x hx) hmn).trans (hg x hx)
 
 /-- For positive functionals, the closure of the dominating set lies outside the open ball whose
 radius is the infimum of the norms of the terms. -/
@@ -78,7 +73,9 @@ private theorem iInf_norm_le_of_mem_closure_dominatingSet {f : ℕ → StrongDua
     (hpos : ∀ n, Monotone (f n)) {g : StrongDual ℝ E} (hg : g ∈ closure (dominatingSet f)) :
     ⨅ n, ‖f n‖ ≤ ‖g‖ := by
   refine closure_minimal ?_ (isClosed_le continuous_const continuous_norm) hg
-  rintro g ⟨m, hm⟩
+  intro g hg
+  obtain ⟨m, hm⟩ := mem_iUnion.1 hg
+  simp only [mem_iInter, mem_ofPred_eq] at hm
   exact (ciInf_le ⟨0, by rintro _ ⟨n, rfl⟩; exact norm_nonneg _⟩ m).trans
     ((f m).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos m) hm)
 
@@ -95,7 +92,7 @@ theorem hasSequentiallyOrderContinuousDualNorm (hE : IsGrothendieck ℝ E) :
   -- The weak limit `0` of the sequence lies in the weakly closed set `closure (dominatingSet f)`.
   obtain ⟨g, hg, hg0⟩ := ((convex_dominatingSet hdec).closure.isClosed_toWeakSpace_image ℝ
     isClosed_closure).mem_of_tendsto hweak
-    (.of_forall fun n ↦ ⟨f n, subset_closure ⟨n, fun _ _ ↦ le_rfl⟩, rfl⟩)
+    (.of_forall fun n ↦ ⟨f n, subset_closure (mem_iUnion_of_mem n (by simp)), rfl⟩)
   rw [(toWeakSpace ℝ (StrongDual ℝ E)).injective hg0] at hg
   have hanti : Antitone fun n ↦ ‖f n‖ := antitone_nat_of_succ_le fun n ↦
     (f (n + 1)).opNorm_le_opNorm_of_monotone_of_le_of_nonneg (hpos (n + 1)) (hdec n)

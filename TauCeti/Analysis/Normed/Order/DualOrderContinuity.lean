@@ -8,7 +8,9 @@ module
 public import TauCeti.Analysis.Normed.Order.Lattice.Basic
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 import TauCeti.Algebra.Order.Group.DimensionGroup.OrderIdeal
+import TauCeti.Algebra.Order.Group.Lattice
 import TauCeti.Algebra.Order.Module.Disjoint
+import TauCeti.Analysis.Normed.Order.Lattice.Dual
 import TauCeti.Analysis.Normed.Order.PositiveDual
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 import TauCeti.Topology.Order.PointwiseLimit
@@ -340,10 +342,8 @@ theorem hasSequentiallyOrderContinuousDualNorm_of_hasOrderContinuousDualNorm
       have hg0 (x : E) (hx : 0 ≤ x) : g x = 0 :=
         le_antisymm (ge_of_tendsto' (hlim x hx) fun n ↦ hgf (ULift.up n) x hx)
           ((monotone_iff_map_nonneg g).1 hg x hx)
-      ext x
-      have hx := congrArg g (posPart_sub_negPart x)
-      rw [map_sub, hg0 _ (posPart_nonneg x), hg0 _ (negPart_nonneg x), sub_zero] at hx
-      simpa using hx.symm
+      exact LatticeDual.toStrongDual.symm.injective
+        (LatticeDual.ext_of_nonneg fun x hx ↦ by simpa using hg0 x hx)
   exact hnet.comp (tendsto_atTop_atTop.2 fun b ↦ ⟨b.down, fun _ hn ↦ hn⟩)
 
 omit [PosSMulMono ℝ E] in
@@ -402,10 +402,6 @@ theorem tendsto_dual_apply_of_hasSequentiallyOrderContinuousDualNorm
     (hseq : HasSequentiallyOrderContinuousDualNorm E) {u : ℕ → E} {C : ℝ}
     (hC : ∀ n, ‖u n‖ ≤ C) (hdisj : Pairwise fun i j ↦ |u i| ⊓ |u j| = 0)
     (φ : StrongDual ℝ E) : Tendsto (fun n ↦ φ (u n)) atTop (𝓝 0) := by
-  have hpos_le (x : E) : x⁺ ≤ |x| := by
-    rw [← posPart_add_negPart]; exact le_add_of_nonneg_right (negPart_nonneg x)
-  have hneg_le (x : E) : x⁻ ≤ |x| := by
-    rw [← posPart_add_negPart]; exact le_add_of_nonneg_left (posPart_nonneg x)
   have hdisj' {w : E → E} (hw0 : ∀ x, 0 ≤ w x) (hw : ∀ x, w x ≤ |x|) :
       Pairwise fun i j ↦ w (u i) ⊓ w (u j) = 0 := fun i j hij ↦
     le_antisymm ((inf_le_inf (hw _) (hw _)).trans (hdisj hij).le) (le_inf (hw0 _) (hw0 _))
@@ -413,10 +409,10 @@ theorem tendsto_dual_apply_of_hasSequentiallyOrderContinuousDualNorm
   have hmono (g : StrongDual ℝ E) (hg : Monotone g) : Tendsto (fun n ↦ g (u n)) atTop (𝓝 0) := by
     have hp := tendsto_apply_of_monotone_of_hasSequentiallyOrderContinuousDualNorm hseq
       (fun n ↦ posPart_nonneg (u n)) (fun n ↦ (norm_posPart_le _).trans (hC n))
-      (hdisj' posPart_nonneg hpos_le) g hg
+      (hdisj' posPart_nonneg posPart_le_abs) g hg
     have hn := tendsto_apply_of_monotone_of_hasSequentiallyOrderContinuousDualNorm hseq
       (fun n ↦ negPart_nonneg (u n)) (fun n ↦ (norm_negPart_le _).trans (hC n))
-      (hdisj' negPart_nonneg hneg_le) g hg
+      (hdisj' negPart_nonneg negPart_le_abs) g hg
     simpa [← map_sub, posPart_sub_negPart] using hp.sub hn
   obtain ⟨g, h, rfl⟩ := φ.exists_eq_sub_positive
   simpa using (hmono g.toContinuousLinearMap g.monotone).sub
