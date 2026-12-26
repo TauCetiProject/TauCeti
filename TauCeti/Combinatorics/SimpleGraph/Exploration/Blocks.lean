@@ -242,10 +242,10 @@ theorem explorationBlockVertices_nonempty (hb : b ∈ G.explorationBlocks) :
   rw [← card_pos, card_explorationBlockVertices h']
   omega
 
-/-- At a boundary up to the final step, the vertices reachable from a processed vertex are
-processed: no edge joins the components already explored to the rest of the graph. -/
+/-- At a boundary, the vertices reachable from a processed vertex are processed: no edge joins the
+components already explored to the rest of the graph. -/
 theorem IsExplorationBoundary.mem_processed_of_reachable {k : ℕ}
-    (hk : G.IsExplorationBoundary k) (hkV : k ≤ Fintype.card V) {u v : V}
+    (hk : G.IsExplorationBoundary k) {u v : V}
     (hu : u ∈ (G.explorationState k).processed) (huv : G.Reachable u v) :
     v ∈ (G.explorationState k).processed := by
   obtain ⟨p⟩ := huv
@@ -253,17 +253,17 @@ theorem IsExplorationBoundary.mem_processed_of_reachable {k : ℕ}
   | nil => exact hu
   | cons h _ ih =>
     refine ih ?_
-    simpa [(G.waiting_explorationState_eq_empty_iff hkV).2 hk] using
+    simpa [(G.waiting_explorationState_eq_empty_iff hk.le_card).2 hk] using
       G.mem_processed_union_waiting_explorationState_of_adj hu h
 
 /-- A vertex reachable from a vertex of a block belongs to the block. -/
 theorem mem_explorationBlockVertices_of_reachable (hb : b ∈ G.explorationBlocks) {u v : V}
     (hu : u ∈ G.explorationBlockVertices b) (huv : G.Reachable u v) :
     v ∈ G.explorationBlockVertices b := by
-  obtain ⟨h, h', hl, hr, -⟩ := mem_explorationBlocks.1 hb
+  obtain ⟨-, -, hl, hr, -⟩ := mem_explorationBlocks.1 hb
   rw [explorationBlockVertices, mem_sdiff] at hu ⊢
-  exact ⟨hr.mem_processed_of_reachable h' hu.1 huv,
-    fun hv ↦ hu.2 (hl.mem_processed_of_reachable (h.le.trans h') hv huv.symm)⟩
+  exact ⟨hr.mem_processed_of_reachable hu.1 huv,
+    fun hv ↦ hu.2 (hl.mem_processed_of_reachable hv huv.symm)⟩
 
 /-- During a block, every vertex found since its start is reachable from its first vertex. -/
 private theorem reachable_of_mem_of_mem_explorationBlocks (hb : b ∈ G.explorationBlocks) {w : V}

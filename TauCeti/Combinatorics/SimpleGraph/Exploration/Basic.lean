@@ -502,6 +502,16 @@ theorem waiting_explorationState_eq_empty_iff {k : ℕ} (hk : k ≤ Fintype.card
 theorem isExplorationBoundary_card : G.IsExplorationBoundary (Fintype.card V) :=
   (G.waiting_explorationState_eq_empty_iff le_rfl).1 (G.waiting_explorationState_of_le le_rfl)
 
+variable {G} in
+/-- No boundary comes after the final step `Fintype.card V`, since the walk is constant from
+there on. -/
+theorem IsExplorationBoundary.le_card {k : ℕ} (hk : G.IsExplorationBoundary k) :
+    k ≤ Fintype.card V := by
+  by_contra! h
+  rcases hk with hk | hk
+  · omega
+  · exact (hk _ h).ne (G.explorationWalk_of_le h.le)
+
 /-- Before every vertex is processed, the number of waiting vertices after step `k + 1` is one
 more than the height of the exploration walk above its minimum over the first `k + 1` times. -/
 theorem card_waiting_explorationState_succ {k : ℕ} (hk : k < Fintype.card V) :
@@ -520,12 +530,7 @@ theorem explorationWalk_succ_of_isExplorationBoundary {k : ℕ}
     (h : G.IsExplorationBoundary (k + 1)) :
     G.explorationWalk (k + 1) =
       (range (k + 1)).inf' nonempty_range_add_one G.explorationWalk - 1 := by
-  -- After the final step the walk is constant, so there is no further boundary.
-  have hk : k < Fintype.card V := by
-    by_contra hk
-    rcases h with h | h
-    · omega
-    · exact (h _ (by omega)).ne (G.explorationWalk_of_le (by omega))
+  have hk : k < Fintype.card V := h.le_card
   have := G.card_waiting_explorationState_succ hk
   rw [(G.waiting_explorationState_eq_empty_iff hk).2 h, card_empty] at this
   omega
