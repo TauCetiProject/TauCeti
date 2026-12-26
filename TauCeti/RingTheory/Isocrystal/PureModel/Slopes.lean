@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Isocrystal.DecentBasis
 public import TauCeti.RingTheory.Isocrystal.PureModel.Basic
-import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.RingTheory.Finiteness.Nakayama.SMul
 import TauCeti.RingTheory.Ideal.KrullIntersection
 import TauCeti.RingTheory.Isocrystal.DecentBasis.Existence
@@ -74,9 +74,11 @@ private theorem exists_fg_forall_mem_pow_smul (h : Φ.IsPureModel ϖ c d M₀)
     (hπ : algebraMap A₀ A π = ϖ) {x : M} (hx : ∀ n : ℕ, ϖ ^ (-n : ℤ) • x ∈ M₀) :
     ∃ N₀ : Submodule A₀ M, N₀.FG ∧ ∃ k : ℕ, ∀ n : ℕ, ϖ ^ k • x ∈ π ^ n • N₀ := by
   obtain ⟨N₀, hN₀, k, hk, -⟩ := h.exists_fg
-  refine ⟨N₀, hN₀, k, fun n ↦ (mem_smul_pointwise_iff_exists _ _ _).2 ⟨_, hk _ (hx n), ?_⟩⟩
-  rw [← Units.smul_eq_smul_of_algebraMap_eq (u := ϖ ^ (n : ℤ)) (by simp [hπ]), smul_comm,
-    smul_smul (ϖ ^ (n : ℤ)), ← zpow_add, add_neg_cancel, zpow_zero, one_smul]
+  refine ⟨N₀, hN₀, k, fun n ↦ ?_⟩
+  rw [← units_smul_eq_smul_of_val_eq (a := ϖ ^ n) (by simp [hπ])]
+  refine mem_pointwise_smul_iff_inv_smul_mem.2 ?_
+  rw [smul_comm]
+  simpa using hk _ (hx n)
 
 /-- **A bounded model is separated.** Let `A₀` be Noetherian and let `ϖ` come from an element `π` of
 the Jacobson radical of `A₀`. Then a pure model contains no nonzero vector `x` together with all the
@@ -125,15 +127,10 @@ theorem eq_zero_of_iterate_eq_zpow_smul_of_forall_zpow_smul_mem_eq_zero
         rw [hyx, hΘ, abs_of_pos hpos, add_neg_cancel, zpow_zero, one_smul]
       exact this ▸ hy
   refine hsep x fun n ↦ ?_
-  have hle : n ≤ k.natAbs * n := Nat.le_mul_of_pos_left n (Int.natAbs_pos.2 hne)
-  have : ϖ ^ (-n : ℤ) • x = π ^ (k.natAbs * n - n) • ϖ ^ (-(|k| * n)) • x := by
-    rw [← Units.smul_eq_smul_of_algebraMap_eq (u := ϖ ^ ((k.natAbs * n - n : ℕ) : ℤ))
-      (by simp [hπ]), smul_smul, ← zpow_add]
-    congr 2
-    push_cast [hle, Int.natCast_natAbs]
-    ring
-  rw [this]
-  exact smul_mem _ _ (hmem n)
+  have hle : (n : ℤ) ≤ |k| * n := le_mul_of_one_le_left n.cast_nonneg (Int.one_le_abs hne)
+  have hx' : x ∈ ϖ ^ (|k| * n) • M₀ :=
+    mem_pointwise_smul_iff_inv_smul_mem.2 (by simpa using hmem n)
+  simpa using mem_pointwise_smul_iff_inv_smul_mem.1 (zpow_smul_le_zpow_smul hπ.symm hle M₀ hx')
 
 /-- **A pure model determines the slopes of the eigenvectors.** Let `A₀` be Noetherian, let `π` be
 in its Jacobson radical, let `A` be the localization of `A₀` away from `π`, and let `σ` fix the

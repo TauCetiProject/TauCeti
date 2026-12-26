@@ -11,12 +11,12 @@ public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.Localization.Away.Basic
 import Mathlib.Data.Fintype.Order
-import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.Group.Action.Basic
 import TauCeti.Algebra.Module.Lattice.BaseChange
 import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.Algebra.Module.Submodule.Pointwise
 import TauCeti.LinearAlgebra.Basis.RangeSpan
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.LinearAlgebra.Pi
@@ -82,6 +82,7 @@ The relation with Newton slopes is in `TauCeti.RingTheory.Isocrystal.PureModel.S
 public section
 
 open Function Submodule
+open scoped Pointwise
 
 namespace LinearMap
 
@@ -173,17 +174,19 @@ theorem pi {ι : Type*} [Finite ι] {M : ι → Type*} [∀ i, AddCommGroup (M i
     Ψ.IsPureModel ϖ c d (Submodule.pi Set.univ M₀) := by
   choose N₀ hN₀ n hn hn' using fun i ↦ (h i).exists_fg
   obtain ⟨k, hk⟩ := Finite.exists_le n
-  have hk' (i : ι) (x : M i) : ϖ ^ k • x = π ^ (k - n i) • ϖ ^ n i • x := by
-    rw [← pow_sub_mul_pow ϖ (hk i), mul_smul]
-    exact Units.smul_eq_smul_of_algebraMap_eq (by simp [hπ]) _
+  have hk' (i : ι) {N : Submodule A₀ (M i)} {x : M i} (hx : ϖ ^ n i • x ∈ N) : ϖ ^ k • x ∈ N := by
+    have hx' : x ∈ ϖ ^ (-n i : ℤ) • N :=
+      mem_pointwise_smul_iff_inv_smul_mem.2 (by simpa using hx)
+    simpa using mem_pointwise_smul_iff_inv_smul_mem.1
+      (zpow_smul_le_zpow_smul hπ.symm (neg_le_neg (Nat.cast_le.2 (hk i))) N hx')
   have hΘ (x : ∀ i, M i) (i : ι) : (ϖ ^ c • Ψ^[d]) x i = (ϖ ^ c • (Φ i)^[d]) (x i) := by
     have : Semiconj (fun x : ∀ i, M i ↦ x i) Ψ (Φ i) := fun x ↦ hΨ x i
     simp [(this.iterate_right d).eq x]
   refine ⟨hd, ⟨_, Submodule.fg_pi hN₀, k, fun x hx i _ ↦ ?_, fun x hx i _ ↦ ?_⟩, ?_, ?_, ?_, ?_⟩
-  · rw [Pi.smul_apply, hk']
-    exact smul_mem _ _ (hn i _ (hx i trivial))
-  · rw [Pi.smul_apply, hk']
-    exact smul_mem _ _ (hn' i _ (hx i trivial))
+  · rw [Pi.smul_apply]
+    exact hk' i (hn i _ (hx i trivial))
+  · rw [Pi.smul_apply]
+    exact hk' i (hn' i _ (hx i trivial))
   · convert (IsBaseChange.pi _ fun i ↦ (h i).isBaseChange).comp_equiv (Submodule.piEquiv M₀) _
     ext
     simp
@@ -346,7 +349,8 @@ theorem exists_pow_smul_mem (h : Φ.IsPureModel ϖ c d M₀) [IsLocalization.Awa
     (hπ : algebraMap A₀ A π = ϖ) (x : M) : ∃ n : ℕ, ϖ ^ n • x ∈ M₀ := by
   obtain ⟨_, ⟨n, rfl⟩, hn⟩ := (span_eq_top_iff_forall_exists_smul_mem (F := A)
     (Submonoid.powers π)).1 h.span_eq_top x
-  exact ⟨n, by rwa [Units.smul_eq_smul_of_algebraMap_eq (r := π ^ n) (by simp [hπ])]⟩
+  exact ⟨n, by
+    rwa [Units.smul_def, Units.val_pow_eq_pow_val, ← hπ, ← map_pow, algebraMap_smul]⟩
 
 /-- If `A` is the localization of `A₀` away from `π`, `ϖ` is the image of `π`, and `σ` fixes `ϖ`,
 the twisted Frobenius `ϖ ^ c • Φ ^ d` of a `(c, d)`-pure model is bijective on the whole module. -/
