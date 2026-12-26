@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Dimension.Localization
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 import TauCeti.LinearAlgebra.Matrix.Rank.ERank
 
 /-!
@@ -21,6 +22,10 @@ of `A` (for the product `L A`). For the ranks in `ℕ`, also the column index `q
 A permutation of the column blocks gives the off-diagonal formula
 `rank [[0, B], [C, 0]] = rank B + rank C`.
 
+More generally, over a field, a sum of finitely many matrices with pairwise disjoint sets of
+nonzero rows and pairwise disjoint sets of nonzero columns is block diagonal up to permutations of
+the rows and of the columns, and its rank is the sum of their ranks.
+
 ## Main statements
 
 * `Matrix.eRank_fromBlocks_zero₁₂_zero₂₁`: `eRank [[A, 0], [0, D]] = eRank A + eRank D`.
@@ -32,6 +37,8 @@ A permutation of the column blocks gives the off-diagonal formula
   when `L A = C`.
 * `Matrix.rank_fromBlocks_zero₁₂_of_mul_eq`: `rank [[A, 0], [C, D]] = rank A + rank D` when
   `L A = C`.
+* `Matrix.rank_sum_of_pairwise_disjoint`: over a field, the rank of a sum of matrices with
+  pairwise disjoint nonzero rows and pairwise disjoint nonzero columns is the sum of their ranks.
 -/
 
 public section
@@ -117,5 +124,58 @@ theorem rank_fromBlocks_zero₁₂_of_mul_eq [IsDomain R] [Fintype m] [Finite q]
   rw [← eRank_toNat_eq_rank, eRank_fromBlocks_zero₁₂_of_mul_eq A D hL,
     ENat.toNat_add (eRank_ne_top_of_finite_height A) (eRank_ne_top_of_finite_width D),
     eRank_toNat_eq_rank, eRank_toNat_eq_rank]
+
+open Function in
+/-- **Rank of a sum of matrices with disjoint supports.** Over a field, if the members of a finite
+family of matrices have pairwise disjoint sets of nonzero rows and pairwise disjoint sets of
+nonzero columns, the rank of their sum is the sum of their ranks: up to permutations of the rows
+and of the columns, the sum is block diagonal with the members as blocks. -/
+theorem rank_sum_of_pairwise_disjoint {K ι : Type*} [Field K] [Finite n] [Fintype ι]
+    {M : ι → Matrix m n K} (hrow : Pairwise (Disjoint on fun i => Function.support (M i).row))
+    (hcol : Pairwise (Disjoint on fun i => Function.support (M i).col)) :
+    (∑ i, M i).rank = ∑ i, (M i).rank := by
+  classical
+  have := Fintype.ofFinite n
+  simp only [← finrank_range_mulVecLin]
+  -- A vector in the range of `M i` vanishes off the nonzero rows of `M i`.
+  have hzero {i : ι} {a : m} (ha : a ∉ Function.support (M i).row) {w : m → K}
+      (hw : w ∈ LinearMap.range (M i).mulVecLin) : w a = 0 := by
+    obtain ⟨v, rfl⟩ := hw
+    rw [Function.notMem_support] at ha
+    simp [mulVec, dotProduct, show M i a = 0 from ha]
+  -- The range of the sum is the supremum of the ranges: `M i *ᵥ v` is the image under the sum of
+  -- `v` cut down to the nonzero columns of `M i`.
+  have hrange : LinearMap.range (∑ i, M i).mulVecLin = ⨆ i, LinearMap.range (M i).mulVecLin := by
+    refine le_antisymm ?_ (iSup_le fun i => ?_)
+    · rintro _ ⟨v, rfl⟩
+      rw [mulVecLin_apply, sum_mulVec]
+      exact Submodule.sum_mem _ fun i _ => Submodule.mem_iSup_of_mem i ⟨v, rfl⟩
+    · rintro _ ⟨v, rfl⟩
+      refine ⟨fun b => if b ∈ Function.support (M i).col then v b else 0, ?_⟩
+      rw [mulVecLin_apply, mulVecLin_apply, sum_mulVec, Finset.sum_eq_single i]
+      · ext a
+        refine Finset.sum_congr rfl fun b _ => ?_
+        by_cases hb : b ∈ Function.support (M i).col
+        · simp [hb]
+        · rw [Function.notMem_support] at hb
+          simp [show M i a b = 0 from congrFun hb a]
+      · intro j _ hji
+        ext a
+        refine Finset.sum_eq_zero fun b _ => ?_
+        by_cases hb : b ∈ Function.support (M i).col
+        · have hb' : b ∉ Function.support (M j).col := fun h => (hcol hji).le_bot ⟨h, hb⟩
+          rw [Function.notMem_support] at hb'
+          simp [show M j a b = 0 from congrFun hb' a]
+        · simp [hb]
+      · simp
+  rw [hrange, TauCeti.finrank_iSup_eq_sum_finrank_of_iSupIndep]
+  rw [iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero]
+  intro s w hw hsum i hi
+  ext a
+  by_cases ha : a ∈ Function.support (M i).row
+  · have h := congrFun hsum a
+    rwa [Finset.sum_apply, Finset.sum_eq_single_of_mem i hi fun j hj hji =>
+      hzero (fun h => (hrow hji).le_bot ⟨h, ha⟩) (hw j hj)] at h
+  · exact hzero ha (hw i hi)
 
 end Matrix

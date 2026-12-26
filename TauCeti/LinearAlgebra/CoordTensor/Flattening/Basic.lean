@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.CoordTensor.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # Flattenings of coordinate tensors
@@ -17,6 +18,12 @@ semiring is `t.flatRank S`.
 
 `TauCeti.CoordTensor.submatrix_flattening` describes the square submatrix selected by a
 family of full index tuples. Each tuple selects a row on `S` and a column off `S`.
+
+Over a field, the flattening rank vanishes exactly at tensors with zero coordinates
+(`TauCeti.CoordTensor.flatRank_eq_zero_iff`). When every party lies in `S`, or none does, the
+flattening has a single column or a single row, so the flattening rank is at most `1`
+(`TauCeti.CoordTensor.flatRank_le_one_of_forall_mem`,
+`TauCeti.CoordTensor.flatRank_le_one_of_forall_notMem`).
 -/
 
 public section
@@ -62,5 +69,37 @@ theorem flatRank_def [Semiring F] (t : CoordTensor F ι) (S : Finset ι)
     [DecidablePred (· ∈ S)] :
     t.flatRank S = (t.flattening S).rank :=
   (rfl)
+
+/-- Over a field and with finitely many parties, the flattening rank of `t` at `S` is `0` exactly
+when all the coordinates of `t` vanish. -/
+theorem flatRank_eq_zero_iff [Field F] [Finite ι] {t : CoordTensor F ι} {S : Finset ι}
+    [DecidablePred (· ∈ S)] : t.flatRank S = 0 ↔ t.coeff = 0 := by
+  rw [flatRank_def, Matrix.rank_eq_zero_iff]
+  constructor
+  · intro h
+    funext x
+    have hx := congrFun (congrFun h
+      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).1)
+      (Equiv.piEquivPiSubtypeProd (· ∈ S) (fun p => Fin (t.dim p)) x).2
+    rwa [flattening_apply, Prod.mk.eta, Equiv.symm_apply_apply] at hx
+  · intro h
+    ext x y
+    rw [flattening_apply, h, Pi.zero_apply, Matrix.zero_apply]
+
+/-- When every party lies in `S`, the flattening of `t` at `S` has a single column, so its rank is
+at most `1`. -/
+theorem flatRank_le_one_of_forall_mem [Semiring F] [StrongRankCondition F]
+    (t : CoordTensor F ι) {S : Finset ι} [DecidablePred (· ∈ S)] (h : ∀ p, p ∈ S) :
+    t.flatRank S ≤ 1 := by
+  have : IsEmpty {p // p ∉ S} := ⟨fun p => p.property (h p)⟩
+  exact (Matrix.rank_le_card_width _).trans_eq Fintype.card_unique
+
+/-- When no party lies in `S`, the flattening of `t` at `S` has a single row, so its rank is at
+most `1`. -/
+theorem flatRank_le_one_of_forall_notMem [Semiring F] [StrongRankCondition F]
+    (t : CoordTensor F ι) {S : Finset ι} [DecidablePred (· ∈ S)] (h : ∀ p, p ∉ S) :
+    t.flatRank S ≤ 1 := by
+  have : IsEmpty {p // p ∈ S} := ⟨fun p => h p p.property⟩
+  exact (Matrix.rank_le_card_height _).trans_eq Fintype.card_unique
 
 end TauCeti.CoordTensor
