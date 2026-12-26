@@ -130,27 +130,6 @@ theorem integral_Ioo_eq_sum_intervalIntegral_cell [NormedSpace ℝ E] {a b : ℝ
     TauCeti.add_natCast_mul_sub_div_natCast_self a b hN, ← integral_Ioc_eq_integral_Ioo,
     ← intervalIntegral.integral_of_le hab.le]
 
-/-- **Integrals of cellwise constant functions.** For the partition of `(a, b)` into `N` cells of
-length `h = (b - a) / N`, the integral of `t ↦ F (intervalCellIndex a h t)` is
-`∑ₖ h F (k + 1)`. -/
-theorem integral_Ioo_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpace E] {a b : ℝ}
-    (hab : a < b) {N : ℕ} (hN : 0 < N) (F : ℕ → E) :
-    ∫ t in Ioo a b, F (intervalCellIndex a ((b - a) / N) t) =
-      ∑ k ∈ Finset.range N, ((b - a) / N) • F (k + 1) := by
-  have hh : 0 < (b - a) / N := div_pos (sub_pos.2 hab) (Nat.cast_pos.2 hN)
-  have hae (k : ℕ) : ∀ᵐ t ∂volume,
-      t ∈ Ι (a + k * ((b - a) / N)) (a + (k + 1) * ((b - a) / N)) →
-        F (intervalCellIndex a ((b - a) / N) t) = F (k + 1) := Eventually.of_forall fun t ht ↦ by
-    rw [uIoc_of_le (by nlinarith)] at ht
-    rw [intervalCellIndex_eq ht]
-  rw [integral_Ioo_eq_sum_intervalIntegral_cell hab hN fun k _ ↦
-    (intervalIntegrable_const (c := F (k + 1))).congr_ae
-    ((ae_restrict_iff' measurableSet_uIoc).2 ((hae k).mono fun t ht ht' ↦ (ht ht').symm))]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [intervalIntegral.integral_congr_ae (hae k), intervalIntegral.integral_const]
-  congr 1
-  ring
-
 /-- Reflecting in `a` exchanges the partitions of steps `h` and `-h` starting at `a`. -/
 private theorem intervalCellIndex_neg_add_sub (a h t : ℝ) :
     intervalCellIndex a (-h) (a + a - t) = intervalCellIndex a h t := by
@@ -224,6 +203,17 @@ theorem intervalIntegral_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpa
     simp only [neg_smul, neg_neg]
   · simp
   · exact intervalIntegral_comp_intervalCellIndex_of_pos F hh n
+
+/-- **Integrals of cellwise constant functions.** For the partition of `(a, b)` into `N` cells of
+length `h = (b - a) / N`, the integral of `t ↦ F (intervalCellIndex a h t)` is
+`∑ₖ h F (k + 1)`. -/
+theorem integral_Ioo_comp_intervalCellIndex [NormedSpace ℝ E] [CompleteSpace E] {a b : ℝ}
+    (hab : a < b) {N : ℕ} (hN : 0 < N) (F : ℕ → E) :
+    ∫ t in Ioo a b, F (intervalCellIndex a ((b - a) / N) t) =
+      ∑ k ∈ Finset.range N, ((b - a) / N) • F (k + 1) := by
+  rw [← intervalIntegral_comp_intervalCellIndex F a ((b - a) / N) N,
+    TauCeti.add_natCast_mul_sub_div_natCast_self a b hN, intervalIntegral.integral_of_le hab.le,
+    integral_Ioc_eq_integral_Ioo]
 
 /-- **Dominated convergence for cellwise constant functions.** Let `F` be bounded and continuous,
 and let the cellwise constant functions `t ↦ U i (intervalCellIndex a (h i) t)` converge along `l`

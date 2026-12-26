@@ -249,7 +249,7 @@ private theorem exists_continuous_and_norm_integral_laplacian_sub_le (hψ : Cont
     rw [h]
     exact hψc.gradient.fderiv ℝ |>.comp_left (by simp)
   have hWc : Continuous fun x ↦ ⟪∇ V x, ∇ ψ x⟫ :=
-    (hV.continuous_fderiv one_ne_zero |> (toDual ℝ E).symm.continuous.comp).inner
+    (hV.continuous_gradient one_ne_zero).inner
       (hψ.gradient_right (m := 1) (by norm_num)).continuous
   have hWs : HasCompactSupport fun x ↦ ⟪∇ V x, ∇ ψ x⟫ :=
     hψc.gradient.mono (Function.support_subset_iff'.2 fun x hx ↦ by
@@ -402,12 +402,11 @@ theorem integral_sub_integral_eq_intervalIntegral_of_forall_mem_moreauYosidaReso
       hB₀).comp WassersteinSpace.continuous_toProbabilityMeasure |>.tendsto (u t)).comp
       (hu t ⟨ht, le_rfl⟩)).sub_const _
   have hI : Tendsto I atTop (𝓝 (∫ s in (0 : ℝ)..t, F (u s))) := by
-    have h := tendsto_intervalIntegral_comp_intervalCellIndex (l := atTop) (a := 0)
-      (h := fun j ↦ (τ j : ℝ)) hFc hFb (ae_of_all _ fun s hs ↦ by
-        rw [uIoc_of_le ht] at hs
-        simpa only [intervalCellIndex_def, sub_zero] using hu s (Ioc_subset_Icc_self hs))
-    simp only [intervalCellIndex_def, sub_zero] at h
-    exact h
+    simpa only [intervalCellIndex_def, sub_zero] using
+      tendsto_intervalIntegral_comp_intervalCellIndex (a := 0) (h := fun j ↦ (τ j : ℝ)) (U := J)
+        (u := u) hFc hFb (ae_of_all _ fun s hs ↦ by
+          rw [uIoc_of_le ht] at hs
+          simpa only [intervalCellIndex_def, sub_zero] using hu s (Ioc_subset_Icc_self hs))
   have hdiff : Tendsto (fun j ↦ A j - I j) atTop (𝓝 0) :=
     squeeze_zero_norm' hest (by
       simpa using (NNReal.continuous_coe.tendsto 0 |>.comp hτ₀).const_mul (2 * L * (a - K) + B))
