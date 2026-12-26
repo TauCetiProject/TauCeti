@@ -8,6 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Bar.Half
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Semilinear
 
+import TauCeti.Algebra.Module.LinearMap.Semilinear.Tower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.WeightSpace
 
 /-!
@@ -143,14 +144,14 @@ theorem kashiwaraBar_kashiwaraBar (w : IrreducibleIntegrable D q lam) :
 /-- `ψ_λ` is semilinear along `σ`. -/
 @[simp]
 theorem lusztigBar_scalar_smul (c : K) (w : IrreducibleIntegrable D q lam) :
-    lusztigBar D lam hq hσ hσ₂ (c • w) = σ c • lusztigBar D lam hq hσ hσ₂ w := by
-  rw [← algebraMap_smul U c, lusztigBar_smul, lusztigBar_algebraMap, algebraMap_smul]
+    lusztigBar D lam hq hσ hσ₂ (c • w) = σ c • lusztigBar D lam hq hσ hσ₂ w :=
+  LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap (lusztigBar_algebraMap D hq hσ hσ₂) _ c w
 
 /-- Kashiwara's bar map of `V(λ)` is semilinear along `σ`. -/
 @[simp]
 theorem kashiwaraBar_scalar_smul (c : K) (w : IrreducibleIntegrable D q lam) :
-    kashiwaraBar D lam hq hσ hσ₂ (c • w) = σ c • kashiwaraBar D lam hq hσ hσ₂ w := by
-  rw [← algebraMap_smul U c, kashiwaraBar_smul, kashiwaraBar_algebraMap, algebraMap_smul]
+    kashiwaraBar D lam hq hσ hσ₂ (c • w) = σ c • kashiwaraBar D lam hq hσ hσ₂ w :=
+  LinearMap.map_smulₛₗ_of_tower_of_map_algebraMap (kashiwaraBar_algebraMap D hq hσ hσ₂) _ c w
 
 variable (lam) in
 /-- Lusztig's bar map `ψ_λ` of `V(λ)`, as a map which is semilinear over the field. -/
@@ -278,9 +279,11 @@ theorem kashiwaraBar_f_smul (i : ι) {mu : X} {w : IrreducibleIntegrable D q lam
         f D q i • kashiwaraBar D lam hq hσ hσ₂ w := by
   have h := kashiwaraBar_negativeHalf_smul D hq hσ hσ₂
     (halfGenerator_mem_halfGradedPiece _ (cartanBraiding_symm D q) i) hw
-  rwa [halfBar_generator, negativeHalf_generator, D.kashiwaraExponent_single,
-    D.degreeTorus_single, one_smul, Nat.cast_one, sub_self, mul_zero, mul_zero, neg_zero, zero_add,
-    mul_comm, zpow_mul, zpow_pairing_simpleTorus_eq, ← zpow_mul, mul_comm] at h
+  have hexp : q ^ (2 * (D.kashiwaraExponent (Finsupp.single i 1) +
+      D.pairing mu (D.degreeTorus (Finsupp.single i 1)))) =
+        (q ^ D.symmetrizer i) ^ (2 * D.pairing mu (D.coroot i)) := by
+    simp [mul_comm (2 : ℤ), zpow_mul, zpow_pairing_simpleTorus_eq]
+  rwa [halfBar_generator, negativeHalf_generator, hexp] at h
 
 /-- **Comparison of the two bar maps of `V(λ)`**: for `x` of degree `ν`, Kashiwara's bar map is
 `q^(2 (c(ν) + ⟨λ, κ_ν⟩)) ψ_λ` on `x⁻ u_λ`, where `c(ν) = Σ νᵢ dᵢ - (ν, ν) / 2` and
