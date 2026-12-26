@@ -26,7 +26,7 @@ open compactificationBisimplex
 
 variable {pq : SimplexCategoryᵒᵖ × SimplexCategoryᵒᵖ}
 
-private lemma piece_zero :
+public lemma piece_zero :
     (objEquiv (piece.{u} 1 0)).val = (SimplexCategory.δ 1, 𝟙 ⦋1⦌) := by
   refine Prod.ext ?_ ?_
   · rw [SimplexCategory.δ_one_eq_const]
@@ -36,7 +36,7 @@ private lemma piece_zero :
     rw [piece_snd_apply]
     exact Nat.zero_add _
 
-private lemma piece_one :
+public lemma piece_one :
     (objEquiv (piece.{u} 1 1)).val = (𝟙 ⦋1⦌, SimplexCategory.δ 0) := by
   refine Prod.ext ?_ ?_
   · exact SimplexCategory.Hom.ext _ _
