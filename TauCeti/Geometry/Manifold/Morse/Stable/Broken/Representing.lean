@@ -496,6 +496,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
 include h hf hc hdense
 
+omit [Countable ι] hc hdense in
 /-- **A fundamental class gives every rigid trajectory a unit coefficient.** For critical points
 `x` and `y` with `ind x ≤ ind y + 1`, the trajectory space `L(x, y)` is discrete with empty
 boundary: for `ind x = ind y + 1` it is the finite set of rigid trajectories. If a chain `a`
@@ -512,9 +513,9 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
     (ha : IsRepresentingChain a μ) (w : hX.morseBrokenTrajectorySpace c x y) :
     IsUnit (NormalizedCubicalChain.zeroEquiv _ k (a 0) w) := by
   -- The trajectory space is discrete with empty boundary.
-  have := h.discreteTopology_morseBrokenTrajectorySpace hf hc hdense hxy
+  have := h.discreteTopology_morseBrokenTrajectorySpace (c := c) hf hxy
   have hw : w ∉ hX.morseBrokenTrajectorySpaceBoundary c x y := by
-    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf hxy]
+    rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf hxy]
     exact notMem_empty w
   -- The class has degree `(ind x - ind y - 1).toNat = 0`.
   generalize hn : ((manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ) -
@@ -522,6 +523,7 @@ theorem isUnit_zeroEquiv_apply_of_isFundamentalClassRel (k : Type) [CommRing k]
   obtain rfl : n = 0 := by omega
   exact ha.isFundamentalClassRel_iff.1 hμ w hw
 
+omit [Countable ι] hdense in
 /-- **Representing chain systems count rigid trajectories with coefficient `1`.** With
 coefficients in a commutative ring `k` whose only unit is `1`, such as `ZMod 2`, a twisting chain
 system on the trajectory spaces representing their fundamental classes relative to the boundary
@@ -549,7 +551,7 @@ theorem zeroEquiv_chain_apply_eq_one_of_isRepresenting [Fintype (criticalPoints 
     (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
     (w : hX.morseBrokenTrajectorySpace c x y) :
     NormalizedCubicalChain.zeroEquiv _ k (S.chain x y 0) w = 1 :=
-  isUnit_iff_eq_one.1 <| h.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hf hc hdense k hxy.le
+  isUnit_iff_eq_one.1 <| h.isUnit_zeroEquiv_apply_of_isFundamentalClassRel hf k hxy.le
     (hμ x y (by omega))
     ((TwistingChainSystem.isRepresenting_iff _ _).1 hS x y (by omega)) w
 

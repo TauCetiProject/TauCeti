@@ -248,8 +248,6 @@ private theorem exists_levels_eq {D : MorseBoxChain hX n} (h : Follows hc D w) {
     ∃ w' : hX.morseBrokenTrajectorySpace c p r, levels D w' = l := by
   rw [h.x_zero, h.x_last] at hl0
   obtain ⟨w', -, hw'⟩ := hX.exists_notMem_morseBrokenTrajectorySpaceBoundary hf (hdense p r)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 p.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 r.property)
     (mem_morseBrokenTrajectorySpace.1 w.property).1 hl0
   refine ⟨w', funext fun i ↦ ?_⟩
   obtain ⟨T, hT⟩ := hl i

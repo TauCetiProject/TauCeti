@@ -224,7 +224,6 @@ homotopy class the image under `θ` of the class of the path traced by the traje
 theorem mk_toPath_morseLoopEvaluation (hf : IsMorse 𝓘(ℝ, E) f)
     (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
     (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀) {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : (x : M) ≠ y)
     (w : hX.morseBrokenTrajectoryRecords x y ((c ⁻¹' Ioo (f y) (f x)).domRestrict c)) {z : M}
     (hz : z ∈ hX.flow.unstableSet x ∩ hX.flow.stableSet y)
     (hw : ∀ i, ∃ t, hX.flow t z = w.val i) :
@@ -240,8 +239,7 @@ theorem mk_toPath_morseLoopEvaluation (hf : IsMorse 𝓘(ℝ, E) f)
     simp [MooreLoopSpace.toPath_apply]
   rw [hloop, Path.Homotopic.Quotient.mk_cast, Path.Homotopic.Quotient.mk_map,
     Path.Homotopic.Quotient.eq.2 (hX.homotopic_toPath_morseLevelPath hf hdense'
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy hz w hw)]
+      hz w hw)]
 
 namespace IsMorseSmale
 
@@ -262,7 +260,6 @@ theorem mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass
         θ).cast (hθ x).symm (hθ y).symm := by
   rw [trajectoryPathClass_def]
   exact hX.mk_toPath_morseLoopEvaluation hf hdense' hθ
-    (ne_of_manifoldMorseIndex_eq_add_one hind)
     (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _) w)
     (hX.morseTrajectorySlice_subset x y
       (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense' x y) hind w).property)

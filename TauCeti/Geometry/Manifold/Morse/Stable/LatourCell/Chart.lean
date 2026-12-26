@@ -311,7 +311,7 @@ theorem eq_or_eq_of_morseLatourCellComp_eq {x z₁ z₂ z : criticalPoints 𝓘(
     -- The trajectory `r'` from `z₁` to `z` is rigid, so unbroken.
     have hz₁z := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf r'.property
     have hr' : r' ∉ hX.morseBrokenTrajectorySpaceBoundary c z₁ z := by
-      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf (by omega)]
+      rw [h.morseBrokenTrajectorySpaceBoundary_eq_empty hf (by omega)]
       exact notMem_empty _
     exact hX.eq_of_morseLatourCellComp_eq hc hdense hr' hr hru
   · exact Or.inl (hX.eq_of_morseLatourCellComp_eq hc hdense ha' ha hp)
@@ -343,7 +343,7 @@ private theorem exists_arc_left [Countable ι] {x z : criticalPoints 𝓘(ℝ, E
           (p : hX.morseLatourCell c x) ∈ hX.morseLatourCellComp hc x z '' ({a} ×ˢ O) →
             p ∈ α '' Ico 0 (1 / 2) := by
   have := (h.finite_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hz).to_subtype
-  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz.le
   -- Concatenation after the isolated `a` is open on the unbroken half-trajectories.
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O, hO, hbO, hαO⟩ := exists_arc_of_isCollared
     (h.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one hf hc hz (hdense z)) hb
@@ -441,7 +441,7 @@ private theorem mem_nhds_of_corner [Countable ι] {x z₁ z₂ : criticalPoints 
   have := h.compactSpace_morseLatourCell hf hreg z₂
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z₁
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z₂
-  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxz₁
+  have := h.finite_coe_morseBrokenTrajectorySpace hf (c := c) hxz₁.le
   have := hX.subsingleton_morseLatourCell_of_manifoldMorseIndex_eq_zero hf
     (mem_criticalPoints_iff_mfderiv_eq_zero.1 z₂.property) hz₂ (c := c)
   -- The closed set of the boundary points away from the corner.

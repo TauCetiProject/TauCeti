@@ -233,7 +233,7 @@ private theorem levelPoint_mem_of_mem_morseRootBrokenDiagonalSet
   obtain ⟨hpa, -, hz, -⟩ := (mem_morseRootBrokenDiagonalSet hX₀).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₀.mem_morseTrajectorySlice).1 hz
   obtain ⟨hpa', hac⟩ := hX₀.ne_and_apply_lt_of_manifoldMorseIndex_eq_add_one hgap₀ hpa ⟨hz₁, hz₂⟩
-  exact ⟨hpa', hac, hX₀.mapsTo_levelPoint hpa' hac hc₀ ⟨hz₁, hz₂⟩⟩
+  exact ⟨hpa', hac, hX₀.mapsTo_levelPoint hac hc₀ ⟨hz₁, hz₂⟩⟩
 
 include hc₀ hgap₀ in
 /-- **Crossing times near a Y-flow line broken at the root.** At the records `w` of points of the
@@ -406,7 +406,7 @@ private theorem levelPoint_mem_of_mem_morseFirstLeafBrokenDiagonalSet
   obtain ⟨-, hbq, -, hz⟩ := (mem_morseFirstLeafBrokenDiagonalSet hX₁).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₁.mem_morseTrajectorySlice).1 hz
   obtain ⟨hbq', hcb⟩ := hX₁.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₁ hbq ⟨hz₁, hz₂⟩
-  exact ⟨hbq', hcb, hX₁.mapsTo_levelPoint hbq' hc₁ hcb ⟨hz₁, hz₂⟩⟩
+  exact ⟨hbq', hcb, hX₁.mapsTo_levelPoint hc₁ hcb ⟨hz₁, hz₂⟩⟩
 
 include hc₁ hgap₁ in
 /-- **Crossing times near a Y-flow line broken at the first leaf.** At the records `w` of points of
@@ -577,7 +577,7 @@ private theorem levelPoint_mem_of_mem_morseSecondLeafBrokenDiagonalSet
   obtain ⟨-, hcr, -, hz⟩ := (mem_morseSecondLeafBrokenDiagonalSet hX₂).1 hx
   obtain ⟨hz₁, hz₂, -⟩ := (hX₂.mem_morseTrajectorySlice).1 hz
   obtain ⟨hcr', hcc⟩ := hX₂.ne_and_lt_apply_of_manifoldMorseIndex_eq_add_one hgap₂ hcr ⟨hz₁, hz₂⟩
-  exact ⟨hcr', hcc, hX₂.mapsTo_levelPoint hcr' hc₂ hcc ⟨hz₁, hz₂⟩⟩
+  exact ⟨hcr', hcc, hX₂.mapsTo_levelPoint hc₂ hcc ⟨hz₁, hz₂⟩⟩
 
 include hc₂ hgap₂ in
 /-- **Crossing times near a Y-flow line broken at the second leaf.** At the records `w` of points of

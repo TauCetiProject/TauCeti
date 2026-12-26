@@ -146,7 +146,7 @@ private theorem exists_arc_source_snd [Countable ι] {x z : criticalPoints 𝓘(
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
   have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
     hc₀ hc₁ (hdense₀ z) (hdense₁ · r) hzr.le).to_subtype
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
   -- Composition at the source after the isolated `a` is open on the unbroken configurations.
   exact exists_arc_snd_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hz hr hzr) (map_continuous _)
@@ -220,7 +220,7 @@ private theorem exists_arc_target_fst [Countable ι] {x : criticalPoints 𝓘(�
           Subtype.val '' (α '' Ico 0 (1 / 2)) := by
   have := (h.finite_morseContinuationSpaceBoundary h₀ h₁ hf₀ (hf₁ := hf₁) (hφ.of_le (by simp))
     hc₀ hc₁ (hdense₀ x) (hdense₁ · w) hxw.le).to_subtype
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hwr
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr.le
   -- Composition at the target before the isolated `b` is open on the unbroken configurations.
   exact exists_arc_fst_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hφ hc₀ hc₁ hx hw hxw) (map_continuous _)
@@ -350,7 +350,6 @@ include h h₀ h₁ hf₀ hdense₀ hdense₁ in
 the target, and on the faces at the source of its two breaks only. -/
 private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f₀}
     {r : criticalPoints 𝓘(ℝ, E') f₁}
-    (hxz : manifoldMorseIndex 𝓘(ℝ, E) f₀ x = manifoldMorseIndex 𝓘(ℝ, E) f₀ z + 1)
     (hzz₂ : manifoldMorseIndex 𝓘(ℝ, E) f₀ z = manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ + 1)
     (hz₂r : manifoldMorseIndex 𝓘(ℝ, E) f₀ z₂ = manifoldMorseIndex 𝓘(ℝ, E') f₁ r)
     {a : hX₀.morseBrokenTrajectorySpace c₀ x z} {a' : hX₀.morseBrokenTrajectorySpace c₀ z z₂}
@@ -383,7 +382,7 @@ private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f
     have hz₃z' := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a₄.property
     have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
     have ha₄ : a₄ ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z₃ z' := by
-      rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₀ (by omega)]
+      rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)]
       exact notMem_empty _
     exact Or.inr (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha₄ ha' hq')
   · exact Or.inl (eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha'' ha hq)
@@ -416,7 +415,7 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
       -- corner.
       have hxz' : manifoldMorseIndex 𝓘(ℝ, E) f₀ z' + 1 < manifoldMorseIndex 𝓘(ℝ, E) f₀ x := by
         by_contra hle
-        rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₀ (by omega)] at ha''
+        rw [h₀.morseBrokenTrajectorySpaceBoundary_eq_empty hf₀ (by omega)] at ha''
         exact ha''
       have hz'r := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨d''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceTargetComp_image_sourceComp
@@ -429,7 +428,7 @@ private theorem faces_of_source_target {x z : criticalPoints 𝓘(ℝ, E) f₀}
       -- corner.
       have hw'r : manifoldMorseIndex 𝓘(ℝ, E') f₁ r + 1 < manifoldMorseIndex 𝓘(ℝ, E') f₁ w' := by
         by_contra hle
-        rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₁ (by omega)] at hb''
+        rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)] at hb''
         exact hb''
       have hxw' := h.manifoldMorseIndex_le_of_nonempty_morseContinuationSpace h₀ h₁ hf₀ ⟨e''⟩
       exact (disjoint_left.1 (disjoint_range_morseContinuationSpaceSourceComp_image_targetComp
@@ -473,7 +472,7 @@ private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
     have hww₃ := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₃.property
     have hw₃r := h₁.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₁ b₄.property
     have hb₄ : b₄ ∉ hX₁.morseBrokenTrajectorySpaceBoundary c₁ w₃ r := by
-      rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty_of_le_add_one hf₁ (by omega)]
+      rw [h₁.morseBrokenTrajectorySpaceBoundary_eq_empty hf₁ (by omega)]
       exact notMem_empty _
     rw [← morseContinuationSpaceTargetComp_assoc] at hq
     obtain rfl := eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₄ hb hq
@@ -594,7 +593,7 @@ private theorem exists_openPartialHomeomorph_source_source [Countable ι]
       (a, hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ z z₂ r (a', n)) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hz₂r.le
   have hassoc := morseContinuationSpaceSourceComp_assoc hX₀ φ hX₁ hf₁ hc₀ x z z₂ r a a' n
@@ -607,9 +606,9 @@ private theorem exists_openPartialHomeomorph_source_source [Countable ι]
     exists_arc_source_fst h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (x := x) (by omega) hz₂r
       (hX₀.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₀ hdense₀ x z z₂
         (a, a')) n
-  have hzz₂' : z ≠ z₂ := fun he ↦ by rw [he] at hzz₂; omega
+  have hzz₂' : z ≠ z₂ := ne_of_apply_ne Subtype.val (ne_of_manifoldMorseIndex_eq_add_one hzz₂)
   obtain ⟨hF₁, hF₀⟩ :=
-    faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxz hzz₂ hz₂r ha ha' n
+    faces_of_source_source h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hzz₂ hz₂r ha ha' n
   refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ {z, z₂} ∅
     (fun z' hz' ⟨q, hq⟩ ↦ hz' (hF₀ z' q (hq.trans hv.symm)))
     (fun w _ ⟨q, hq⟩ ↦ hF₁ w q (hq.trans hv.symm)) hαc hβc (Subtype.ext (hα0.trans hv))
@@ -650,8 +649,8 @@ private theorem exists_openPartialHomeomorph_source_target [Countable ι]
       (a, hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ z w r (n, b)) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₀.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₀ (c := c₀) hxz
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hwr
+  have := h₀.finite_coe_morseBrokenTrajectorySpace hf₀ (c := c₀) hxz.le
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hwr.le
   have hcomm :=
     morseContinuationSpaceTargetComp_sourceComp hX₀ φ hX₁ hf₁ hc₀ hc₁ x z w r a n b
   obtain ⟨α, hαc, hα0, hαi, hα₁, hαo, O₁, hO₁, hu₁, hαO⟩ :=
@@ -706,7 +705,7 @@ private theorem exists_openPartialHomeomorph_target_target [Countable ι]
       (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w₂ w₁ (n, b'), b) = v) :
     ∃ e : OpenPartialHomeomorph (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) ℝ,
       v ∈ e.source := by
-  have := h₁.finite_morseBrokenTrajectorySpace_of_eq_add_one hf₁ (c := c₁) hw₁r
+  have := h₁.finite_coe_morseBrokenTrajectorySpace hf₁ (c := c₁) hw₁r.le
   have := h.finite_morseContinuationSpace h₀ h₁ hf₀ (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁)
     (hφ.of_le (by simp)) hxw₂.le
   have hassoc := morseContinuationSpaceTargetComp_assoc hX₀ φ hX₁ hf₁ hc₁ x w₂ w₁ r n b' b
@@ -719,7 +718,8 @@ private theorem exists_openPartialHomeomorph_target_target [Countable ι]
     exists_arc_target_snd h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hφ (r := r) hxw₂ (by omega) n
       (hX₁.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc₁ hdense₁ w₂ w₁ r
         (b', b))
-  have hw₁₂ : w₁ ≠ w₂ := fun he ↦ by rw [he] at hw₂w₁; omega
+  have hw₁₂ : w₁ ≠ w₂ :=
+    ne_of_apply_ne Subtype.val (ne_of_manifoldMorseIndex_eq_add_one hw₂w₁).symm
   obtain ⟨hF₀, hF₁⟩ :=
     faces_of_target_target h h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ hxw₂ hw₂w₁ hw₁r n hb' hb
   refine exists_openPartialHomeomorph_of_arcs h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ ∅ {w₁, w₂}

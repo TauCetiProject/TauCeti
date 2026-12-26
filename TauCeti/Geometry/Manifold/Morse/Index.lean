@@ -212,6 +212,12 @@ theorem ne_of_manifoldMorseIndex_eq_add_one {y : M}
   rintro rfl
   omega
 
+/-- Points whose Morse indices differ by two are distinct. -/
+theorem ne_of_manifoldMorseIndex_eq_add_two {y : M}
+    (h : manifoldMorseIndex I f x = manifoldMorseIndex I f y + 2) : x ≠ y := by
+  rintro rfl
+  omega
+
 namespace IsManifoldNondegenerateCriticalPoint
 
 /-- At a nondegenerate critical point, the Morse indices of a function and its negation add to

@@ -353,11 +353,7 @@ theorem exists_homeomorph_morseBrokenTrajectoryStratum_orbitQuotient {k : ℕ}
   refine ⟨Φ.trans (Homeomorph.piCongrRight fun j ↦ ?_)⟩
   haveI : Nonempty {i // c i ∈ Ioo (f (x j.succ)) (f (x j.castSucc))} :=
     (hlev j).elim fun i hi ↦ ⟨⟨i, hi⟩⟩
-  -- A step with a level strictly between the values at its ends joins distinct points.
-  have hne : x j.castSucc ≠ x j.succ := fun h ↦ by
-    obtain ⟨i, hi⟩ := hlev j
-    exact (hi.1.trans hi.2).ne (by rw [h])
-  exact (hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient hne fun i ↦ i.property).some
+  exact (hX.exists_homeomorph_morseTrajectoryRecords_orbitQuotient fun i ↦ i.property).some
 
 /-- **A record determines its chain.** Let `x 0, …, x k` be a chain with a level strictly between
 `f (x (j + 1))` and `f (x j)` for every step `j`, and `x' 0, …, x' k'` a chain with the same ends

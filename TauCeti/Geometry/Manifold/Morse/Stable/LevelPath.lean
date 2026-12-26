@@ -15,6 +15,7 @@ import TauCeti.Data.Fin.Basic
 import TauCeti.Dynamics.Flow.LevelCrossing
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.Morse.Stable.Stratum
+import TauCeti.Order.Interval.Set.Basic
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -600,17 +601,32 @@ theorem morseLevelPoint_eq (hf : IsMorse 𝓘(ℝ, E) f) (hdense : Ioo (f r) (f 
   rw [min_eq_left h.mem_Icc.2, max_eq_right h.mem_Icc.1] at h'
   exact h'.unique hf hdense h
 
+/-- Above the level of `p`, the point of a recorded broken trajectory is `p`. -/
+theorem morseLevelPoint_of_apply_le (h : f p ≤ a) : hX.morseLevelPoint p r c w a = p := by
+  simp only [morseLevelPoint, h, ↓reduceIte]
+
 /-- On the record `w` of the trajectory through `y` from `p` to `r`, the point on the level of a
 point `m` of that trajectory, or of one of its ends, is `m`: the case of one component of
 `TauCeti.IsAdaptedPseudoGradient.morseLevelPoint_eq`. -/
 theorem morseLevelPoint_eq_of_orbit {y : M} (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c))
     (hy : y ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r)
     (hw : ∀ i, f (w i) = c i ∧ ∃ t, hX.flow t y = w i)
     (hm : m = p ∨ m = r ∨ ∃ t, hX.flow t y = m) : hX.morseLevelPoint p r c w (f m) = m := by
+  rcases eq_or_ne p r with rfl | hpr
+  · -- The only trajectory from `p` to itself is the constant one.
+    have hyp : y = p := hX.eq_of_mem_unstableSet_inter_stableSet hy
+    have hfix := hX.flow_apply_of_mfderiv_eq_zero (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
+    have hmp : m = p := by
+      rcases hm with h | h | ⟨t, rfl⟩
+      exacts [h, h, by rw [hyp, hfix t]]
+    rw [hmp, hX.morseLevelPoint_of_apply_le le_rfl]
   refine hX.morseLevelPoint_eq (k := 1) (x := ![p, r]) (z := ![y]) hf hdense rfl rfl
-    (fun j ↦ by fin_cases j; exacts [hp, hr]) (fun j ↦ by fin_cases j; exact hpr)
+    (fun j ↦ by
+      fin_cases j
+      exacts [hX.mfderiv_eq_zero_of_mem_unstableSet hy.1,
+        hX.mfderiv_eq_zero_of_mem_stableSet hy.2])
+    (fun j ↦ by fin_cases j; exact hpr)
     (fun j ↦ by fin_cases j; exact hy) (fun i ↦ ⟨(hw i).1, 0, (hw i).2⟩) ?_
   rcases hm with rfl | rfl | ⟨t, rfl⟩
   · exact Or.inl ⟨0, rfl⟩
@@ -657,11 +673,11 @@ theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse �
     (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
     (hw' : w' ∈ hX.morseBrokenTrajectoryRecords p r c) (ha : a ∈ Icc (f r) (f p))
     (heq : hX.morseLevelPoint p r c w a = hX.morseLevelPoint p r c w' a) {q₁ q₂ : M}
-    (hq : q₁ ≠ q₂)
     (hm : hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet q₁ ∩ hX.flow.stableSet q₂) {b : ℝ}
     (hb : b ∈ Ioo (f q₂) (f q₁)) :
     hX.morseLevelPoint p r c w b = hX.morseLevelPoint p r c w' b := by
-  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet hq hm
+  have hreg := hX.mfderiv_ne_zero_of_mem_unstableSet_inter_stableSet
+    (Set.ne_of_mem_Ioo_apply hb) hm
   obtain ⟨t, rfl⟩ := (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hm hb.1
     hb.2).exists
   rw [hX.morseLevelPoint_apply_flow hf hdense hw ha hreg, heq,
@@ -670,14 +686,14 @@ theorem morseLevelPoint_eq_of_morseLevelPoint_eq {w' : ι → M} (hf : IsMorse �
 /-- On the record of an unbroken trajectory from `p` to `r`, the point on each level strictly
 between `f r` and `f p` lies on a trajectory from `p` to `r`. -/
 theorem morseLevelPoint_mem_of_mem_morseTrajectoryRecords (hf : IsMorse 𝓘(ℝ, E) f)
-    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hp : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f p = 0)
-    (hr : mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f r = 0) (hpr : p ≠ r) (hw : w ∈ hX.morseTrajectoryRecords p r c)
+    (hdense : Ioo (f r) (f p) ⊆ closure (range c)) (hw : w ∈ hX.morseTrajectoryRecords p r c)
     (ha : a ∈ Ioo (f r) (f p)) :
     hX.morseLevelPoint p r c w a ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet r := by
   obtain ⟨y, hy, hwy⟩ := hX.mem_morseTrajectoryRecords.1 hw
   obtain ⟨t, rfl⟩ :=
     (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hy ha.1 ha.2).exists
-  rw [hX.morseLevelPoint_eq_of_orbit hf hdense hp hr hpr hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
+  rw [hX.morseLevelPoint_eq_of_orbit hf hdense
+    hy hwy (Or.inr (Or.inr ⟨t, rfl⟩))]
   exact hX.flow.isInvariant_unstableSet_inter_stableSet p r t hy
 
 /-- The point on the level `a`, between the levels of the ends, of a recorded broken trajectory
@@ -694,10 +710,6 @@ theorem morseLevelPoint_apply_level (hf : IsMorse 𝓘(ℝ, E) f)
   obtain ⟨k, x, z, hx0, hxk, hxc, hxne, hz, hrec⟩ := hX.mem_morseBrokenTrajectoryRecords.1 hw
   rw [← (hrec i).1]
   exact hX.morseLevelPoint_eq hf hdense hx0 hxk hxc hxne hz hrec (Or.inr (hrec i).2)
-
-/-- Above the level of `p`, the point of a recorded broken trajectory is `p`. -/
-theorem morseLevelPoint_of_apply_le (h : f p ≤ a) : hX.morseLevelPoint p r c w a = p := by
-  simp only [morseLevelPoint, h, ↓reduceIte]
 
 /-- Below the level of `r`, the point of a recorded broken trajectory is `r`. -/
 theorem morseLevelPoint_of_le_apply (hw : w ∈ hX.morseBrokenTrajectoryRecords p r c)
@@ -837,8 +849,7 @@ theorem morseLevelPath_eq_ofLevel (hpr : p ≠ r) {y : M}
     (hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hpr
       (hX.flow.isInvariant_unstableSet_inter_stableSet p r s hy)).2.le
   rw [morseLevelPath_apply, Real.coe_toNNReal _ (sub_nonneg.2 hle), sub_sub_cancel]
-  exact hX.morseLevelPoint_eq_of_orbit hf hdense (hX.mfderiv_eq_zero_of_mem_unstableSet hy.1)
-    (hX.mfderiv_eq_zero_of_mem_stableSet hy.2) hpr hy
+  exact hX.morseLevelPoint_eq_of_orbit hf hdense hy
     (fun i ↦ ⟨hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords w.property i, hwy i⟩)
     (Or.inr (Or.inr ⟨s, rfl⟩))
 

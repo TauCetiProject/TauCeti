@@ -35,7 +35,7 @@ with local coefficients in the second page of its index spectral sequence.
 * **Between consecutive indices it is the Morse differential with monodromy.** Under the
   Morse–Smale condition, if `ind x = ind y + 1`, the trajectory space `L(x, y)` is a finite set
   of unbroken trajectories from `x` to `y`, one point for each unparametrized trajectory
-  (`IsAdaptedPseudoGradient.IsMorseSmale.finite_morseBrokenTrajectorySpace`,
+  (`IsAdaptedPseudoGradient.IsMorseSmale.finite_coe_morseBrokenTrajectorySpace`,
   `IsAdaptedPseudoGradient.IsMorseSmale.natCard_morseBrokenTrajectorySpace`). If every trajectory
   carries the coefficient `1` in the chain of `S`, the truncated entry is the sum of the classes
   of the loops `θ ∘ u` over the trajectories `u`, and its augmentation is the number of
@@ -182,14 +182,12 @@ private theorem natCard_morseBrokenTrajectorySpace_of_eq_add_one (h : hX.IsMorse
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
     Nat.card (hX.morseBrokenTrajectorySpace c x y) =
       Nat.card (Quotient (Flow.connectingOrbitSetoid hX.flow x y)) := by
-  have hxy : (x : M) ≠ y := fun hxy ↦ by rw [hxy] at hind; omega
+  have hxy : (x : M) ≠ y := ne_of_manifoldMorseIndex_eq_add_one hind
   by_cases hlt : f y < f x
   · -- A level of `c` lies between `f y` and `f x`, since the levels are dense there.
     obtain ⟨m, hm⟩ := exists_between hlt
     obtain ⟨-, hmc, i, rfl⟩ := mem_closure_iff.1 (hdense x y hm) _ isOpen_Ioo hm
-    exact h.natCard_morseBrokenTrajectorySpace hf
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) hxy hind.le ⟨i, hmc⟩
+    exact h.natCard_morseBrokenTrajectorySpace hf hind.le ⟨i, hmc⟩
   · -- Without a drop in value there are no trajectories at all.
     have hL : IsEmpty (hX.morseBrokenTrajectorySpace c x y) :=
       ⟨fun w ↦ hlt (value_lt_of_mem_morseBrokenTrajectorySpace w.property)⟩
@@ -213,7 +211,7 @@ theorem augmentation_loopChainToGroupAlgebra_barraudCorneaCocycle_m (h : hX.IsMo
   rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
   simp only [MonoidAlgebra.augmentation_single]
   -- Every trajectory has the coefficient `1`, so the augmentation counts them.
-  have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one (c := c) hf hind
+  have := h.finite_coe_morseBrokenTrajectorySpace (c := c) hf hind.le
   rw [← NormalizedCubicalChain.augment_eq_sum_zeroEquiv,
     NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one _ hS,
     natCard_morseBrokenTrajectorySpace_of_eq_add_one hf hdense h hind]

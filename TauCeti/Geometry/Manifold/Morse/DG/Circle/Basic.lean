@@ -444,9 +444,7 @@ noncomputable def circleCosTrajectory (ε : ℤˣ) :
     hX.morseBrokenTrajectorySpace c 0 ((π : ℝ) : AddCircle (2 * π)) :=
   ⟨fun i ↦ hX.flow (circleCosCrossingTime hX c ε i) (circleCosHalfPath ε 1),
     mem_morseBrokenTrajectorySpace.2 ⟨zero_ne_coe_pi,
-    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 circleCosMaxCrit.property)
-      (mem_criticalPoints_iff_mfderiv_eq_zero.1 circleCosMinCrit.property) zero_ne_coe_pi _
+    hX.morseTrajectoryRecords_subset_morseBrokenTrajectoryRecords zero_ne_coe_pi _
       (hX.mem_morseTrajectoryRecords.2
         ⟨_, hX.circleCosHalfPath_apply_one_mem_unstableSet_inter_stableSet ε, fun i ↦
           ⟨circleCos_flow_circleCosCrossingTime hX c ε i, _, rfl⟩⟩)⟩⟩
@@ -510,8 +508,7 @@ theorem morseBrokenTrajectorySpaceBoundary_circleCos_eq_empty
     · exact .inl (by simp)
     · exact .inr (by rw [coe_circleCosMinCrit, circleCos_pi])
   refine hX.morseBrokenTrajectorySpaceBoundary_eq_empty_of_forall_notMem
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 x.property)
-    (mem_criticalPoints_iff_mfderiv_eq_zero.1 y.property) fun z hz hmem ↦ ?_
+    fun z hz hmem ↦ ?_
   obtain h | h : circleCos z = 1 ∨ circleCos z = -1 :=
     hval ⟨z, mem_criticalPoints_iff_mfderiv_eq_zero.2 hz⟩
   all_goals
