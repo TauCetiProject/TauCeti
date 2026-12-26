@@ -114,21 +114,26 @@ theorem integral_smul_smul_eq {G M V : Type*} [Group G] [MeasurableSpace G] [Mea
     ∫ a, φ (a • b • x) ∂ν = ∫ a, φ (a • x) ∂ν := by
   simpa only [smul_smul] using integral_mul_right_eq_self (μ := ν) (fun a ↦ φ (a • x)) b
 
-/-- **Orbit averages are positive.** For a proper action on a locally compact space, let `β ≥ 0` be
-continuous with support meeting the preimage of every compact set of orbits in a compact set. The
-average `∫ β (a • x) da` against a measure which is positive on nonempty open sets is positive if
-`β` is nonzero somewhere on the orbit of `x`. -/
+/-- **Orbit averages are positive.** For a proper action, let `β ≥ 0` be continuous with support
+meeting the preimage of every compact set of orbits in a compact set. The average `∫ β (a • x) da`
+against a measure which is positive on nonempty open sets is positive if `β` is nonzero somewhere on
+the orbit of `x`. -/
 theorem integral_smul_pos {G M : Type*} [Group G] [TopologicalSpace G] [MeasurableSpace G]
-    [OpensMeasurableSpace G] [TopologicalSpace M] [WeaklyLocallyCompactSpace M] [MulAction G M]
-    [ProperSMul G M] (ν : Measure G) [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] {β : M → ℝ}
-    (hβc : Continuous β) (hβ0 : ∀ x, 0 ≤ β x)
+    [OpensMeasurableSpace G] [TopologicalSpace M] [MulAction G M] [ProperSMul G M] (ν : Measure G)
+    [IsFiniteMeasureOnCompacts ν] [ν.IsOpenPosMeasure] {β : M → ℝ} (hβc : Continuous β)
+    (hβ0 : ∀ x, 0 ≤ β x)
     (hβ : ∀ ⦃L : Set (orbitRel.Quotient G M)⦄, IsCompact L →
       IsCompact (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' L))
     {a : G} {x : M} (hx : β (a • x) ≠ 0) : 0 < ∫ a, β (a • x) ∂ν := by
-  obtain ⟨K, hK, hKx⟩ := ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero hβ x
-  have hKx0 : ∀ b ∉ K, β (b • x) = 0 := hKx.self_of_nhds
+  -- The orbit map of `x` is proper, so `b ↦ β (b • x)` vanishes off a compact set `K`.
+  set K : Set G := (· • x) ⁻¹' (tsupport β ∩ Quotient.mk (orbitRel G M) ⁻¹' {Quotient.mk _ x})
+  have hK : IsCompact K :=
+    (ProperSMul.isProperMap_smul_const (G := G) x).isCompact_preimage (hβ isCompact_singleton)
+  have hKx0 : ∀ b ∉ K, β (b • x) = 0 := fun b hb ↦ by
+    by_contra h0
+    exact hb ⟨subset_tsupport β h0, Quotient.sound ⟨b, rfl⟩⟩
   have hc : Continuous fun b : G ↦ β (b • x) := hβc.comp (continuous_id.smul continuous_const)
-  -- The integrand is bounded and vanishes off the compact set `K`, so it is integrable.
+  -- The integrand is bounded and vanishes off `K`, so it is integrable.
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hc.continuousOn
   have hint : Integrable (fun b : G ↦ β (b • x)) ν := by
     refine IntegrableOn.integrable_of_forall_notMem_eq_zero (s := K)
