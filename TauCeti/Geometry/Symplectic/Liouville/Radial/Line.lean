@@ -66,17 +66,18 @@ theorem hasDerivAt_neg_div_two_radialPrimitive_stdSymplecticForm (x : ℝ) :
     HasDerivAt (fun s : ℝ ↦ -s / 2)
       (stdSymplecticForm.radialPrimitive.val (x, (1 : ℝ)) ![(1, 0)]) x := by
   rw [radialPrimitive_stdSymplecticForm_apply_horizontal_one]
-  simpa [div_eq_mul_inv] using (hasDerivAt_id' x).neg.div_const 2
+  simpa [div_eq_mul_inv] using (hasDerivAt_neg' x).div_const 2
 
 /-- No primitive on the horizontal line at height one is locally constant at infinity. -/
 theorem not_eventually_eventuallyEq_const_of_hasDerivAt_radialPrimitive_stdSymplecticForm
     {F : ℝ → ℝ} (hF : ∀ x : ℝ, HasDerivAt F
       (stdSymplecticForm.radialPrimitive.val (x, (1 : ℝ)) ![(1, 0)]) x) :
     ¬ (∀ᶠ x in cocompact ℝ, F =ᶠ[𝓝 x] fun _ ↦ F x) := by
-  intro h
-  obtain ⟨x, hx⟩ := h.exists
-  have he := (hF x).deriv.symm.trans hx.deriv_eq
-  rw [radialPrimitive_stdSymplecticForm_apply_horizontal_one] at he
-  simp at he
+  refine (eventually_eventuallyEq_const_iff_of_hasDerivAt_radialPrimitive_line
+    stdSymplecticForm ((0 : ℝ), (1 : ℝ)) (1, 0) (F := F) fun x ↦ ?_).not.mpr (by simp)
+  rw [radialPrimitive_apply_line]
+  have h := hF x
+  rw [radialPrimitive_stdSymplecticForm_apply_horizontal_one] at h
+  simpa using h
 
 end TauCeti.SymplecticForm
