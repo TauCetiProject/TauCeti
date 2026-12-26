@@ -53,9 +53,9 @@ right-continuous path makes them Stieltjes functions
 `LocallyBoundedVariationOn.negVariationStieltjesFunction`). They are strongly adapted when `A` is
 strongly adapted with right-continuous paths, and stopping commutes with both.
 
-If the paths are continuous with locally bounded variation and take the same value at `s` and `t`
-whenever `t` covers `s`, a condition that is void on a densely ordered index such as `ℝ≥0`, then the
-variation process of a strongly adapted process is predictable
+If the paths are continuous with locally bounded variation and their values at `s` and `t` are at
+distance zero whenever `t` covers `s`, a condition that is void on a densely ordered index such as
+`ℝ≥0`, then the variation process of a strongly adapted process is predictable
 (`MeasureTheory.StronglyAdapted.isStronglyPredictable_variationProcess`), and so are the positive
 and negative variation processes of a real one. Continuity alone is not enough: on `ℕ` every path is
 continuous, and an adapted process need not be predictable.
@@ -147,12 +147,14 @@ theorem ofReal_variationProcess_le (X : ι → Ω → E) (a t : ι) (ω : Ω) :
   · rw [ENNReal.ofReal_of_nonpos (variationProcess_nonpos h)]
     exact zero_le
 
-/-- If a path takes the same value at a time `s` and at a time `t` covering it, so does its
-variation process. This holds without any assumption on the variation of the path. -/
-theorem _root_.CovBy.variationProcess_eq {s : ι} (hst : s ⋖ t) (h : X t ω = X s ω) (a : ι) :
+/-- If the values of a path at a time `s` and at a time `t` covering it are at distance zero, in
+particular if they are equal, then its variation process takes the same value at `s` and `t`. This
+holds without any assumption on the variation of the path. -/
+theorem _root_.CovBy.variationProcess_eq {s : ι} (hst : s ⋖ t) (h : edist (X s ω) (X t ω) = 0)
+    (a : ι) :
     variationProcess X a t ω = variationProcess X a s ω := by
   have h0 : eVariationOn (X · ω) (univ ∩ Icc s t) = 0 := by
-    rw [univ_inter, hst.Icc_eq, eVariationOn.pair, h, edist_self]
+    rw [univ_inter, hst.Icc_eq, eVariationOn.pair, h]
   rcases le_or_gt a s with has | hsa
   · rw [variationProcess_of_le (has.trans hst.le), variationProcess_of_le has,
       ← univ_inter (Icc a t), ← eVariationOn.Icc_add_Icc _ has hst.le (mem_univ s), h0, add_zero,
@@ -289,13 +291,15 @@ theorem _root_.Monotone.negVariationProcess_eq_zero (hA : Monotone (A · ω)) (t
 variation process. This holds without any assumption on the variation of the path. -/
 theorem _root_.CovBy.posVariationProcess_eq {s t : ι} (hst : s ⋖ t) (h : A t ω = A s ω) :
     posVariationProcess A t ω = posVariationProcess A s ω := by
-  rw [posVariationProcess_apply, posVariationProcess_apply, h, hst.variationProcess_eq h ⊥]
+  rw [posVariationProcess_apply, posVariationProcess_apply, h,
+    hst.variationProcess_eq (by rw [h, edist_self]) ⊥]
 
 /-- If a path takes the same value at a time `s` and at a time `t` covering it, so does its negative
 variation process. This holds without any assumption on the variation of the path. -/
 theorem _root_.CovBy.negVariationProcess_eq {s t : ι} (hst : s ⋖ t) (h : A t ω = A s ω) :
     negVariationProcess A t ω = negVariationProcess A s ω := by
-  rw [negVariationProcess_apply, negVariationProcess_apply, h, hst.variationProcess_eq h ⊥]
+  rw [negVariationProcess_apply, negVariationProcess_apply, h,
+    hst.variationProcess_eq (by rw [h, edist_self]) ⊥]
 
 /-- Stopping commutes with taking the positive variation process. -/
 theorem posVariationProcess_stopIndicator (τ : Ω → WithTop ι) (A : ι → Ω → ℝ) :
@@ -574,11 +578,11 @@ theorem variationProcess [OrderBot ι] (hX : StronglyAdapted ℱ X)
     bot_le).stronglyMeasurable
 
 /-- The variation process from the initial time of a strongly adapted process with continuous paths
-of locally bounded variation that take the same value at `s` and `t` whenever `t` covers `s` is
-predictable. The condition on covering times is void when the index is densely ordered. No condition
-on the filtration is needed. -/
+of locally bounded variation whose values at `s` and `t` are at distance zero whenever `t` covers
+`s` is predictable. The condition on covering times is void when the index is densely ordered. No
+condition on the filtration is needed. -/
 theorem isStronglyPredictable_variationProcess [OrderBot ι] (hX : StronglyAdapted ℱ X)
-    (hc : ∀ ω, Continuous (X · ω)) (hcov : ∀ ω s t, s ⋖ t → X t ω = X s ω)
+    (hc : ∀ ω, Continuous (X · ω)) (hcov : ∀ ω s t, s ⋖ t → edist (X s ω) (X t ω) = 0)
     (hv : ∀ ω, LocallyBoundedVariationOn (X · ω) univ) :
     IsStronglyPredictable ℱ (TauCeti.variationProcess X ⊥) :=
   (hX.variationProcess fun ω ↦ (hc ω).isRightContinuous)
@@ -615,7 +619,8 @@ theorem isStronglyPredictable_posVariationProcess (hA : StronglyAdapted ℱ A)
     (hv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ) :
     IsStronglyPredictable ℱ (TauCeti.posVariationProcess A) :=
   (hA.isStronglyPredictable_of_isLeftContinuous_of_covBy (fun ω ↦ (hc ω).isLeftContinuous)
-    hcov).posVariationProcess (hA.isStronglyPredictable_variationProcess hc hcov hv)
+    hcov).posVariationProcess <| hA.isStronglyPredictable_variationProcess hc
+      (fun ω s t hst ↦ by rw [hcov ω s t hst, edist_self]) hv
 
 /-- The negative variation process of a strongly adapted process with continuous paths of locally
 bounded variation that take the same value at `s` and `t` whenever `t` covers `s` is predictable.
@@ -625,7 +630,8 @@ theorem isStronglyPredictable_negVariationProcess (hA : StronglyAdapted ℱ A)
     (hv : ∀ ω, LocallyBoundedVariationOn (A · ω) univ) :
     IsStronglyPredictable ℱ (TauCeti.negVariationProcess A) :=
   (hA.isStronglyPredictable_of_isLeftContinuous_of_covBy (fun ω ↦ (hc ω).isLeftContinuous)
-    hcov).negVariationProcess (hA.isStronglyPredictable_variationProcess hc hcov hv)
+    hcov).negVariationProcess <| hA.isStronglyPredictable_variationProcess hc
+      (fun ω s t hst ↦ by rw [hcov ω s t hst, edist_self]) hv
 
 end VariationParts
 
