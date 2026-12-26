@@ -52,6 +52,16 @@ theorem derivedSeries_one_eq_top_of_le_span_lie
     coe_derivedSeries_one_eq]
   exact top_le_iff.mp h
 
+/-- A linear map out of a perfect Lie algebra vanishes if it kills all brackets. -/
+theorem _root_.LinearMap.apply_eq_zero_of_lie_eq_zero {M : Type*} [AddCommMonoid M] [Module R M]
+    (f : L →ₗ[R] M) (hL : derivedSeries R L 1 = ⊤) (hf : ∀ a b : L, f ⁅a, b⁆ = 0) (x : L) :
+    f x = 0 := by
+  have h : Submodule.span R {⁅a, b⁆ | (a : L) (b : L)} ≤ f.ker := by
+    refine Submodule.span_le.mpr ?_
+    rintro _ ⟨a, b, rfl⟩
+    exact LinearMap.mem_ker.mpr (hf a b)
+  exact LinearMap.mem_ker.mp (h (mem_span_lie_of_derivedSeries_one_eq_top hL x))
+
 namespace ExtendScalars
 
 /-- **Tensors over a perfect Lie algebra are sums of brackets with prescribed coefficients.** If
