@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.AlgebraicGroup.CongruenceSubgroup.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Adjoint.Points
 import Mathlib.RingTheory.Finiteness.Finsupp
+import TauCeti.Algebra.AlgebraicGroup.Smooth.Points
 import TauCeti.Algebra.Coalgebra.Convolution
 import TauCeti.Algebra.Group.Hom.Lift.Cocycle
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.FinitelyGenerated
@@ -21,6 +22,10 @@ let `Γ` be a finitely generated group and `ρ : Γ → G(k)` a homomorphism wit
 Then `ρ` has no nontrivial deformations over square-zero ideals: two homomorphisms `Γ → G(R)` that
 agree with `ρ` modulo an ideal `I` with `I² = 0` are conjugate by a point of `G(R)` that is trivial
 modulo `I`. The main theorem is `TauCeti.HopfAlgebra.exists_conj_of_subsingleton_H1`.
+
+If `G` is formally smooth, then a homomorphism `Γ → G(R)` whose reduction modulo `I` is conjugate to
+`ρ` by a point `g₀` of `G(R ⧸ I)` is itself conjugate to `ρ`, by a point of `G(R)` that lifts `g₀`.
+This is `TauCeti.HopfAlgebra.exists_mapValue_eq_and_eq_conj_of_subsingleton_H1`.
 
 The ring `R` and the ideal `I` are arbitrary. In particular `I` can have infinite dimension over
 `k`, and this is where `Γ` has to be finitely generated.
@@ -213,5 +218,41 @@ theorem exists_conj_of_subsingleton_H1 [Group.FG Γ] [Module.Finite k (Cotangent
     MonoidHom.LiftThrough.crossedCocycleEquiv_one,
     MonoidHom.LiftThrough.conjugation_coe_smul_apply] at h
   exact h
+
+/-- Let `Γ` be a finitely generated group and `ρ : Γ → G(k)` a homomorphism with
+`H¹(Γ, ad ρ) = 0`, where `G` is a formally smooth affine group over a field `k` with
+finite-dimensional cotangent space at the identity. Let `I` be an ideal of square zero in a
+`k`-algebra `R`, and let `σ : Γ → G(R)` be a homomorphism whose reduction modulo `I` is the
+conjugate of `ρ` by a point `g₀` of `G(R ⧸ I)`. Then `g₀` lifts to a point `g` of `G(R)` such that
+`σ` is the conjugate of `ρ` by `g`. -/
+theorem exists_mapValue_eq_and_eq_conj_of_subsingleton_H1 [Group.FG Γ]
+    [Module.Finite k (CotangentSpace k H)] [Algebra.FormallySmooth k H]
+    (ρ : Γ →* WithConv (H →ₐ[k] k))
+    [Subsingleton (groupCohomology.H1 (Rep.of ((Derivation.adjointRepresentation k H k).comp ρ)))]
+    (hI : I * I ≤ ⊥) (σ : Γ →* WithConv (H →ₐ[k] R)) (g₀ : WithConv (H →ₐ[k] R ⧸ I))
+    (hσ : ∀ γ, AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) (σ γ) =
+      g₀ * AlgHom.mapValue (H := H) (Algebra.ofId k (R ⧸ I)) (ρ γ) * g₀⁻¹) :
+    ∃ g : WithConv (H →ₐ[k] R), AlgHom.mapValue (H := H) (Ideal.Quotient.mkₐ k I) g = g₀ ∧
+      ∀ γ, σ γ = g * AlgHom.mapValue (H := H) (Algebra.ofId k R) (ρ γ) * g⁻¹ := by
+  have hker : IsNilpotent (RingHom.ker (Ideal.Quotient.mkₐ k I : R →+* R ⧸ I)) :=
+    ⟨2, by rw [Ideal.Quotient.mkₐ_ker, pow_two]; exact le_bot_iff.1 hI⟩
+  obtain ⟨g₁, rfl⟩ := AlgHom.mapValue_surjective_of_formallySmooth (H := H)
+    (Ideal.Quotient.mkₐ_surjective k I) hker g₀
+  -- The conjugate of `σ` by `g₁⁻¹` agrees with `ρ` modulo `I`.
+  obtain ⟨g, hg, h⟩ := exists_conj_of_subsingleton_H1 ρ hI
+    ((AlgHom.mapValue (H := H) (Algebra.ofId k R)).comp ρ)
+    ((MulAut.conj g₁⁻¹).toMonoidHom.comp σ)
+    (MonoidHom.ext fun γ => AlgHom.mapValue_mapValue_ofId _ _)
+    (MonoidHom.ext fun γ => by
+      simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+        MulAut.conj_apply, inv_inv]
+      simp only [map_mul, map_inv, hσ]
+      group)
+  refine ⟨g₁ * g, ?_, fun γ => ?_⟩
+  · rw [map_mul, mem_congruenceSubgroup_iff_mapValue_eq_one.1 hg, mul_one]
+  · have hγ : g₁⁻¹ * σ γ * g₁ = g * AlgHom.mapValue (H := H) (Algebra.ofId k R) (ρ γ) * g⁻¹ := by
+      simpa using h γ
+    rw [mul_inv_rev, ← mul_assoc, mul_assoc g₁ g, mul_assoc g₁, ← hγ]
+    group
 
 end TauCeti.HopfAlgebra
