@@ -32,9 +32,9 @@ no exceptional pairs.
 
 ## Main results
 
-* `SimpleGraph.sum_card_disagree_false` and `SimpleGraph.sum_card_disagree_add_card_interedges`:
-  the disagreements of the rows of `s` on `t` count the edges, respectively the non-edges, from `s`
-  to `t`.
+* `SimpleGraph.sum_card_disagree_false` and
+  `SimpleGraph.sum_card_disagree_true_add_card_interedges`: the disagreements of the rows of `s` on
+  `t` count the edges, respectively the non-edges, from `s` to `t`.
 * `SimpleGraph.IsUniformPair.forall_edgeDensity_lt_or_forall_lt_edgeDensity`: in a `u`-uniform
   pair, either every pair of subsets of relative sizes at least `ξ` has edge density below
   `2 u / ξ`, or every such pair has edge density above `1 - 2 u / ξ`.
@@ -66,7 +66,7 @@ theorem sum_card_disagree_false (s t : Finset V) :
 
 /-- The disagreements of the rows of `s` with the vote `true` on `t` are the non-edges from `s` to
 `t`, so together with the edges they number `#s * #t`. -/
-theorem sum_card_disagree_add_card_interedges (s t : Finset V) :
+theorem sum_card_disagree_true_add_card_interedges (s t : Finset V) :
     ∑ a ∈ s, #(G.disagree t a true) + #(G.interedges s t) = #s * #t := by
   rw [card_interedges_eq_sum, ← sum_add_distrib, ← smul_eq_mul, ← sum_const]
   refine sum_congr rfl fun a _ => ?_
@@ -79,10 +79,11 @@ size at least `ξ` disagree with `σ` on a nonempty subset `B' ⊆ B` of relativ
 fewer than `(2 u / ξ) · #A' · #B'` times. -/
 private theorem sum_card_disagree_lt {σ : Bool} {A' B' : Finset V}
     (hσ : (#(A.filter fun a => ¬ ((#(G.disagree B a σ) : ℝ) < u * #B)) : ℝ) < u * #A)
-    (hu : 0 ≤ u) (hξ : 0 < ξ) (hA' : A' ⊆ A) (hB' : B' ⊆ B) (hAc : (#A : ℝ) * ξ ≤ #A')
+    (hξ : 0 < ξ) (hA' : A' ⊆ A) (hB' : B' ⊆ B) (hAc : (#A : ℝ) * ξ ≤ #A')
     (hBc : (#B : ℝ) * ξ ≤ #B') (hB'ne : B'.Nonempty) :
     (∑ a ∈ A', #(G.disagree B' a σ) : ℝ) < 2 * u / ξ * (#A' * #B') := by
   classical
+  have hu : 0 ≤ u := (pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hσ) (Nat.cast_nonneg _)).le
   set F := A.filter fun a => ¬ ((#(G.disagree B a σ) : ℝ) < u * #B)
   have hB'pos : (0 : ℝ) < #B' := by exact_mod_cast hB'ne.card_pos
   -- a row with the vote `σ` disagrees fewer than `u #B` times; a failing row at most `#B'` times
@@ -145,7 +146,7 @@ theorem IsUniformPair.forall_edgeDensity_lt_or_forall_lt_edgeDensity (h : G.IsUn
     have hA'pos : (0 : ℝ) < #A' := (mul_pos hApos hξ).trans_le hAc
     have hB'pos : (0 : ℝ) < #B' := (mul_pos hBpos hξ).trans_le hBc
     exact ⟨mul_pos hA'pos hB'pos, card_mul_card_mul_edgeDensity_real G A' B',
-      sum_card_disagree_lt hσ h.pos.le hξ hA' hB' hAc hBc (card_pos.1 (by exact_mod_cast hB'pos))⟩
+      sum_card_disagree_lt hσ hξ hA' hB' hAc hBc (card_pos.1 (by exact_mod_cast hB'pos))⟩
   cases σ
   · -- the common vote `false`: the disagreements are the edges
     refine Or.inl fun A' hA' B' hB' hAc hBc => ?_
@@ -159,7 +160,7 @@ theorem IsUniformPair.forall_edgeDensity_lt_or_forall_lt_edgeDensity (h : G.IsUn
     obtain ⟨hpos, hd, hlt⟩ := hgen hA' hB' hAc hBc
     have hcount : (∑ a ∈ A', #(G.disagree B' a true) : ℝ) + #(G.interedges A' B') =
         #A' * #B' := by
-      exact_mod_cast sum_card_disagree_add_card_interedges A' B'
+      exact_mod_cast sum_card_disagree_true_add_card_interedges A' B'
     nlinarith
 
 /-- **A uniform pair is regular** (Malliaris–Shelah, Claim 5.17(1), with equal tolerances). A

@@ -206,27 +206,17 @@ theorem IsGood.pos [Nonempty V] {η : ℝ} {P : Finset V} (h : G.IsGood η P) : 
   by_contra hη
   nlinarith [hP, h0]
 
-/-- The first set of a uniform pair is nonempty, and the tolerance is positive: fewer than `ε · #A`
-vertices of `A` fail the common vote, so `0 < ε · #A`. -/
-private theorem IsUniformPair.pos_and_nonempty {ε : ℝ} {A B : Finset V}
-    (h : G.IsUniformPair ε A B) : 0 < ε ∧ A.Nonempty := by
-  obtain ⟨σ, hσ⟩ := h
-  have hmul : 0 < ε * #A := (Nat.cast_nonneg _).trans_lt hσ
-  have hA : (0 : ℝ) < #A := by
-    rcases (Nat.cast_nonneg #A : (0 : ℝ) ≤ #A).eq_or_lt with h0 | h0
-    · rw [← h0, mul_zero] at hmul
-      exact absurd hmul (lt_irrefl 0)
-    · exact h0
-  exact ⟨(pos_iff_pos_of_mul_pos hmul).2 hA, card_pos.1 (by exact_mod_cast hA)⟩
-
 /-- The tolerance of a uniform pair is positive. -/
-theorem IsUniformPair.pos {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) : 0 < ε :=
-  h.pos_and_nonempty.1
+theorem IsUniformPair.pos {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) : 0 < ε := by
+  obtain ⟨σ, hσ⟩ := h
+  exact pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hσ) (Nat.cast_nonneg _)
 
 /-- The first set of a uniform pair is nonempty. -/
 theorem IsUniformPair.nonempty {ε : ℝ} {A B : Finset V} (h : G.IsUniformPair ε A B) :
-    A.Nonempty :=
-  h.pos_and_nonempty.2
+    A.Nonempty := by
+  obtain ⟨σ, hσ⟩ := id h
+  have : (0 : ℝ) < #A := pos_of_mul_pos_right ((Nat.cast_nonneg _).trans_lt hσ) h.pos.le
+  exact card_pos.1 (mod_cast this)
 
 /-- An excellent set is good. -/
 theorem IsExcellent.isGood {ε : ℝ} {A : Finset V} (hA : G.IsExcellent ε A) : G.IsGood ε A :=
