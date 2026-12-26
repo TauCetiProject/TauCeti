@@ -74,6 +74,15 @@ variable {S : GroupExtension Lˣ W (L ≃ₐ[k] L)} {H H' : Type*} [CommSemiring
 /-- The class of an algebraic 1-cocycle. -/
 noncomputable def mk (b : AlgebraicCocycle S H) : AlgebraicH1 S H := Quotient.mk _ b
 
+/-- The class of an algebraic 1-cocycle is its orbit. -/
+theorem mk_def (b : AlgebraicCocycle S H) : mk b = Quotient.mk _ b :=
+  (rfl)
+
+/-- The orbit of an algebraic 1-cocycle is written as its class `mk b`. -/
+@[simp]
+theorem quotientMk_eq_mk (b : AlgebraicCocycle S H) : (Quotient.mk _ b : AlgebraicH1 S H) = mk b :=
+  (rfl)
+
 theorem mk_surjective : Function.Surjective (mk : AlgebraicCocycle S H → AlgebraicH1 S H) :=
   Quotient.mk_surjective
 
@@ -143,14 +152,10 @@ theorem newton_one :
 /-- **The Newton map is natural in `G`**: a homomorphism `f : G → G'` over `k` carries the Newton
 point of a class to that of its image. -/
 theorem newton_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
-    newton (map φ x) = MulActionHom.orbitRelQuotientMap (σ := GaloisPoints.map L φ)
-      ⟨fun ν ↦ ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ), smul_cocharacter_comp φ⟩
-      (newton x) := by
+    newton (map φ x) = mapCocharacterQuotient φ (newton x) := by
   obtain ⟨b, rfl⟩ := mk_surjective x
   rw [map_mk, newton_mk, newton_mk, AlgebraicCocycle.newton_map,
-    MulActionHom.orbitRelQuotientMap_mk]
-  -- An equivariant map applied to a point is its underlying function applied to it.
-  rfl
+    mapCocharacterQuotient_mk]
 
 /-- The Newton point of a class is trivial exactly when that of a representative is. -/
 theorem newton_mk_eq_mk_trivialCocharacter_iff {b : AlgebraicCocycle S H} :

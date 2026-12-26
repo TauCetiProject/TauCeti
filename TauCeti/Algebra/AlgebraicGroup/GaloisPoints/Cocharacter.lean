@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
 # Cocharacters over an extension and Galois points
@@ -26,6 +27,8 @@ Let `G` be an affine group over `k` with coordinate Hopf algebra `H`, and let `L
 
 * `TauCeti.GaloisPoints.ofCocharacter`: the homomorphism `Lˣ → G(L)` of a cocharacter of `G_L`.
 * The action of `TauCeti.GaloisPoints k H L` on the cocharacters of `G_L` by conjugation.
+* `TauCeti.GaloisPoints.mapCocharacterQuotient`: the map on conjugacy classes of cocharacters
+  induced by a homomorphism of groups over `k`.
 
 ## Main results
 
@@ -143,6 +146,21 @@ theorem smul_cocharacter_comp (φ : H' →ₐc[k] H) (g : GaloisPoints k H L)
       map L φ g • ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ) := by
   rw [smul_cocharacter_def, BialgHom.conjCocharacter_comp, smul_cocharacter_def,
     baseChangeEquiv_map]
+
+/-- The map on conjugacy classes of cocharacters, `[ν] ↦ [f ∘ ν]`, of a homomorphism `f : G → G'`
+over `k`, given by its coordinate map `φ`. -/
+noncomputable def mapCocharacterQuotient (φ : H' →ₐc[k] H) :
+    MulAction.orbitRel.Quotient (GaloisPoints k H L) (L ⊗[k] H →ₐc[L] LaurentPolynomial L) →
+      MulAction.orbitRel.Quotient (GaloisPoints k H' L) (L ⊗[k] H' →ₐc[L] LaurentPolynomial L) :=
+  MulActionHom.orbitRelQuotientMap (σ := map L φ)
+    ⟨fun ν ↦ ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ), smul_cocharacter_comp φ⟩
+
+/-- The class of `ν` goes to the class of `f ∘ ν`. -/
+@[simp]
+theorem mapCocharacterQuotient_mk (φ : H' →ₐc[k] H) (ν : L ⊗[k] H →ₐc[L] LaurentPolynomial L) :
+    mapCocharacterQuotient φ (Quotient.mk _ ν) =
+      Quotient.mk _ (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)) :=
+  MulActionHom.orbitRelQuotientMap_mk _ ν
 
 /-- Conjugation fixes the trivial cocharacter. -/
 @[simp]

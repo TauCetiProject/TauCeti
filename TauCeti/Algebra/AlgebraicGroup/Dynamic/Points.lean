@@ -180,7 +180,8 @@ theorem trivialCocharacter_apply (h : H) :
 
 /-- The image of the trivial cocharacter under a homomorphism is trivial. -/
 @[simp]
-theorem trivialCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H'] (f : H' →ₐc[R] H) :
+theorem _root_.BialgHom.trivialCocharacter_comp {H' : Type*} [Semiring H'] [Bialgebra R H']
+    (f : H' →ₐc[R] H) :
     (trivialCocharacter R H).comp f = trivialCocharacter R H' := by
   ext h : 1
   simp
