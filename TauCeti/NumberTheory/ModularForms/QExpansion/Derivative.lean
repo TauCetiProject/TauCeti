@@ -272,7 +272,6 @@ private theorem analyticAt_cuspFunction_qParamPowMul_normalizedDeriv
     rw [hsolve]
     rw [normalizedDerivCuspModel_def]
     filter_upwards [hsub, hsmul, hDg_cusp] with q h₁ h₂ h₃
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h₁
     rw [h₁, h₂, h₃]
     ring
   have hcuspB : cuspFunction h (qk * Derivative.normalizedDerivOfComplex f) =ᶠ[𝓝 0]
