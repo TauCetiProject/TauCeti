@@ -37,7 +37,8 @@ endomorphisms of the unit to those of `Y`. It is natural in `Y`
 (`CategoryTheory.End.scalarRightHom_naturality`). On a tensor product it is the action on the
 right factor (`CategoryTheory.End.whiskerLeft_scalarRightHom`), and in a braided category also the
 action on the left factor (`CategoryTheory.End.scalarRightHom_whiskerRight`). Monoidal functors
-preserve it (`CategoryTheory.Functor.map_scalarRightHom`).
+preserve it (`CategoryTheory.Functor.map_scalarRightHom`), and induce a homomorphism between the
+monoids of endomorphisms of the units (`CategoryTheory.Functor.mapEndTensorUnit`).
 
 `TauCeti.CirclesCommuteAt d X` records agreement of the two actions of a particular scalar `d`
 on a particular object `X`. These objects form a replete monoidal full subcategory: agreement
@@ -173,6 +174,42 @@ theorem CategoryTheory.Functor.map_scalarRightHom {C D : Type*} [Category* C] [M
     Functor.Monoidal.map_rightUnitor_inv, Functor.Monoidal.map_whiskerLeft,
     Functor.Monoidal.map_rightUnitor, MonoidalCategory.whiskerLeft_comp, Category.assoc,
     Functor.Monoidal.μ_δ_assoc]
+
+namespace CategoryTheory.Functor
+
+open LaxMonoidal OplaxMonoidal
+
+section Monoidal
+
+variable {C D : Type*} [Category* C] [Category* D] [MonoidalCategory C] [MonoidalCategory D]
+  (F : C ⥤ D) [F.Monoidal]
+
+/-- The homomorphism of the endomorphisms of the unit objects that a monoidal functor induces. -/
+def mapEndTensorUnit : End (𝟙_ C) →* End (𝟙_ D) :=
+  (Monoidal.εIso F).symm.conj.toMonoidHom.comp (F.mapEnd (𝟙_ C))
+
+/-- The morphism underlying the image of an endomorphism of the unit under `F.mapEndTensorUnit`. -/
+@[simp]
+theorem mapEndTensorUnit_apply_asHom (e : End (𝟙_ C)) :
+    (F.mapEndTensorUnit e).asHom = ε F ≫ F.map e.asHom ≫ η F := by
+  simp [mapEndTensorUnit, mapEnd]
+
+/-- The identity functor induces the identity of the endomorphisms of the unit. -/
+@[simp]
+theorem mapEndTensorUnit_id : (𝟭 C).mapEndTensorUnit = MonoidHom.id (End (𝟙_ C)) := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+/-- A composite of monoidal functors induces the composite homomorphism. -/
+theorem mapEndTensorUnit_comp {E : Type*} [Category* E] [MonoidalCategory E]
+    (G : D ⥤ E) [G.Monoidal] :
+    (F ⋙ G).mapEndTensorUnit = G.mapEndTensorUnit.comp F.mapEndTensorUnit := by
+  refine MonoidHom.ext fun e ↦ End.ext ?_
+  simp
+
+end Monoidal
+
+end CategoryTheory.Functor
 
 namespace TauCeti
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeTwo
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Torsion
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Form
@@ -15,7 +16,6 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.LinearAlgebra.Alternating.OfCyclic
-import TauCeti.LinearAlgebra.BilinearMap.Multilinear
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -41,6 +41,7 @@ All forms and connections use the native alternating-map and Hom bundles.
 public noncomputable section
 
 open Bundle FiberBundle TauCeti
+open TauCeti.SmoothBundleForm (toBilinearSection toBilinearSection_apply_apply eval₂_apply)
 open scoped ContDiff Manifold
 
 namespace CovariantDerivative
@@ -55,53 +56,33 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   (cov : CovariantDerivative I F V)
   (covT : CovariantDerivative I E (TangentSpace I : M → Type _))
 
-private def twoFormTensor (α : SmoothBundleForm I F V 2) (x : M) :
-    TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] V x :=
-  LinearMap.toContinuousLinearMap
-    (LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ
-      (α.val x).toAlternatingMap.toMultilinearMap.toBilinMap)
-
-omit [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
-private theorem twoFormTensor_apply (α : SmoothBundleForm I F V 2) (x : M)
-    (u v : TangentSpace I x) : twoFormTensor α x u v = α.eval₂ x u v := by
-  simp [twoFormTensor, SmoothBundleForm.eval₂_apply]
-
-private theorem contMDiff_twoFormTensor (α : SmoothBundleForm I F V 2) :
-    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] F)) ∞
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] F) x (twoFormTensor α x)) := by
-  apply (TauCeti.Manifold.contMDiff_hom_iff _).2
-  intro X hX
-  apply (TauCeti.Manifold.contMDiff_hom_iff _).2
-  intro Y hY
-  simpa only [twoFormTensor_apply] using α.contMDiff_eval₂ hX hY
-
-private theorem hom_twoFormTensor_apply (α : SmoothBundleForm I F V 2)
+private theorem hom_toBilinearSection_apply (α : SmoothBundleForm I F V 2)
     {X Y : Π x : M, TangentSpace I x}
     {x : M} (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (u : TangentSpace I x) :
-    (covT.hom (covT.hom cov)) (twoFormTensor α) x u (X x) (Y x) =
+    (covT.hom (covT.hom cov)) (toBilinearSection α) x u (X x) (Y x) =
       cov (fun y ↦ α.eval₂ y (X y) (Y y)) x u -
         α.eval₂ x (covT X x u) (Y x) - α.eval₂ x (X x) (covT Y x u) := by
-  have hα := contMDiff_twoFormTensor α
+  have hα := (toBilinearSection α).contMDiff
   rw [hom_apply _ _ (hα.mdifferentiableAt (by simp)) hX,
     sub_apply,
     hom_apply _ _ ((hα.mdifferentiableAt (by simp)).clm_bundle_apply hX) hY]
-  simp only [twoFormTensor_apply]
+  simp only [toBilinearSection_apply_apply, eval₂_apply]
   abel
 
-private theorem hom_twoFormTensor_swap (α : SmoothBundleForm I F V 2) (x : M)
+private theorem hom_toBilinearSection_swap (α : SmoothBundleForm I F V 2) (x : M)
     (d u v : TangentSpace I x) :
-    (covT.hom (covT.hom cov)) (twoFormTensor α) x d u v =
-      -(covT.hom (covT.hom cov)) (twoFormTensor α) x d v u := by
+    (covT.hom (covT.hom cov)) (toBilinearSection α) x d u v =
+      -(covT.hom (covT.hom cov)) (toBilinearSection α) x d v u := by
   obtain ⟨X, hX, rfl⟩ := exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
   have heq : (fun y ↦ α.eval₂ y (X y) (Y y)) =
       -(fun y ↦ α.eval₂ y (Y y) (X y)) := by
     funext y
     exact α.eval₂_swap y _ _
-  rw [hom_twoFormTensor_apply cov covT α
+  rw [hom_toBilinearSection_apply cov covT α
       (hX.mdifferentiableAt (by simp)) (hY.mdifferentiableAt (by simp)),
-    hom_twoFormTensor_apply cov covT α
+    hom_toBilinearSection_apply cov covT α
       (hY.mdifferentiableAt (by simp)) (hX.mdifferentiableAt (by simp)), heq,
     cov.isCovariantDerivativeOnUniv.neg
       ((α.contMDiff_eval₂ hY hX).mdifferentiableAt (by simp))]
@@ -111,24 +92,23 @@ private theorem hom_twoFormTensor_swap (α : SmoothBundleForm I F V 2) (x : M)
 
 private def exteriorTwoValue (α : SmoothBundleForm I F V 2) (x : M)
     (u v w : TangentSpace I x) : V x :=
-  let D := (covT.hom (covT.hom cov)) (twoFormTensor α) x
-  let A := twoFormTensor α x
+  let D := (covT.hom (covT.hom cov)) (toBilinearSection α) x
+  let A := toBilinearSection α x
   D u v w + D v w u + D w u v +
     A (covT.torsion x u v) w + A (covT.torsion x v w) u + A (covT.torsion x w u) v
 
 private theorem exteriorTwoValue_self (α : SmoothBundleForm I F V 2) (x : M)
     (u v : TangentSpace I x) : exteriorTwoValue cov covT α x u u v = 0 := by
-  have hD := hom_twoFormTensor_swap cov covT α x v u u
-  have hD₀ : (covT.hom (covT.hom cov)) (twoFormTensor α) x v u u = 0 := by
+  have hD := hom_toBilinearSection_swap cov covT α x v u u
+  have hD₀ : (covT.hom (covT.hom cov)) (toBilinearSection α) x v u u = 0 := by
     have hz := eq_neg_iff_add_eq_zero.mp hD
     rw [← two_smul ℝ] at hz
     exact (smul_eq_zero.mp hz).resolve_left (by norm_num)
-  simp only [exteriorTwoValue, hom_twoFormTensor_swap cov covT α x u u v,
+  simp only [exteriorTwoValue, hom_toBilinearSection_swap cov covT α x u u v,
     hD₀, covT.torsion_self, map_zero, zero_apply,
     covT.torsion_antisymm (x := x) v u, map_neg, neg_apply]
   abel
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ F V I] in
 private theorem exteriorTwoValue_cyclic (α : SmoothBundleForm I F V 2) (x : M)
     (u v w : TangentSpace I x) :
     exteriorTwoValue cov covT α x u v w = exteriorTwoValue cov covT α x v w u := by
@@ -172,15 +152,14 @@ private theorem exteriorTwoValue_apply (α : SmoothBundleForm I F V 2)
       α.eval₂ x (VectorField.mlieBracket I Z X x) (Y x) := by
   rw [exteriorTwoValue]
   dsimp only
-  rw [hom_twoFormTensor_apply cov covT α hY hZ,
-    hom_twoFormTensor_apply cov covT α hZ hX,
-    hom_twoFormTensor_apply cov covT α hX hY,
+  rw [hom_toBilinearSection_apply cov covT α hY hZ,
+    hom_toBilinearSection_apply cov covT α hZ hX,
+    hom_toBilinearSection_apply cov covT α hX hY,
     covT.torsion_apply hX hY, covT.torsion_apply hY hZ, covT.torsion_apply hZ hX]
-  simp only [← twoFormTensor_apply, map_sub, sub_apply]
+  simp only [eval₂_apply, ← toBilinearSection_apply_apply, map_sub, sub_apply]
   have hswap (u v : TangentSpace I x) :
-      twoFormTensor α x u v = -twoFormTensor α x v u := by
-    simp only [twoFormTensor_apply]
-    exact α.eval₂_swap x u v
+      toBilinearSection α x u v = -toBilinearSection α x v u := by
+    simpa only [toBilinearSection_apply_apply, eval₂_apply] using α.eval₂_swap x u v
   rw [hswap (Y x) (covT Z x (X x)), hswap (Z x) (covT X x (Y x)),
     hswap (X x) (covT Y x (Z x))]
   abel
@@ -198,10 +177,11 @@ private theorem contMDiffOn_exteriorTwoValue [ContMDiffCovariantDerivative cov �
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold I (∞ + 1) M := by
     simpa using (inferInstance : IsManifold I ∞ M)
-  have hA := (contMDiff_twoFormTensor α).contMDiffOn (s := u)
+  have hA := (toBilinearSection α).contMDiff.contMDiffOn (s := u)
   have hEval (i j : Fin 3) : CMDiff[u] ∞
       (T% (fun y ↦ α.eval₂ y (X i y) (X j y))) := by
-    simpa only [twoFormTensor_apply] using (hA.clm_bundle_apply (hX i)).clm_bundle_apply (hX j)
+    simpa only [toBilinearSection_apply_apply, eval₂_apply] using
+      (hA.clm_bundle_apply (hX i)).clm_bundle_apply (hX j)
   have hCov := cov.contMDiffCovariantDerivativeOn_of_isOpen (n := ∞) hu
   have hD (i j k : Fin 3) : CMDiff[u] ∞
       (T% (fun y ↦ cov (fun z ↦ α.eval₂ z (X i z) (X j z)) y (X k y))) :=
@@ -213,7 +193,7 @@ private theorem contMDiffOn_exteriorTwoValue [ContMDiffCovariantDerivative cov �
       ((hX j y hy).contMDiffAt (hu.mem_nhds hy)) (m := ⊤) (by simp)).contMDiffWithinAt
   have hB (i j k : Fin 3) : CMDiff[u] ∞
       (T% (fun y ↦ α.eval₂ y (VectorField.mlieBracket I (X i) (X j) y) (X k y))) := by
-    simpa only [twoFormTensor_apply] using
+    simpa only [toBilinearSection_apply_apply, eval₂_apply] using
       (hA.clm_bundle_apply (hBracket i j)).clm_bundle_apply (hX k)
   apply ((((((hD 1 2 0).add_section (hD 2 0 1)).add_section (hD 0 1 2)).sub_section
     (hB 0 1 2)).sub_section (hB 1 2 0)).sub_section (hB 2 0 1)).congr
@@ -254,12 +234,9 @@ private theorem exteriorTwoValue_add (α β : SmoothBundleForm I F V 2) (x : M)
     (u v w : TangentSpace I x) :
     exteriorTwoValue cov covT (α + β) x u v w =
       exteriorTwoValue cov covT α x u v w + exteriorTwoValue cov covT β x u v w := by
-  have hsum : twoFormTensor (α + β) = twoFormTensor α + twoFormTensor β := by
-    ext y a b
-    simp [twoFormTensor_apply]
-  have hα := (contMDiff_twoFormTensor α).mdifferentiableAt (by simp) (x := x)
-  have hβ := (contMDiff_twoFormTensor β).mdifferentiableAt (by simp) (x := x)
-  simp only [exteriorTwoValue, hsum,
+  have hα := (toBilinearSection α).contMDiff.mdifferentiableAt (by simp) (x := x)
+  have hβ := (toBilinearSection β).contMDiff.mdifferentiableAt (by simp) (x := x)
+  simp only [exteriorTwoValue, map_add, ContMDiffSection.coe_add,
     (covT.hom (covT.hom cov)).isCovariantDerivativeOnUniv.add hα hβ,
     Pi.add_apply, add_apply]
   abel
@@ -267,11 +244,8 @@ private theorem exteriorTwoValue_add (α β : SmoothBundleForm I F V 2) (x : M)
 private theorem exteriorTwoValue_smul (c : ℝ) (α : SmoothBundleForm I F V 2) (x : M)
     (u v w : TangentSpace I x) :
     exteriorTwoValue cov covT (c • α) x u v w = c • exteriorTwoValue cov covT α x u v w := by
-  have hsmul : twoFormTensor (c • α) = c • twoFormTensor α := by
-    ext y a b
-    simp [twoFormTensor_apply]
-  have hα := (contMDiff_twoFormTensor α).mdifferentiableAt (by simp) (x := x)
-  simp only [exteriorTwoValue, hsmul,
+  have hα := (toBilinearSection α).contMDiff.mdifferentiableAt (by simp) (x := x)
+  simp only [exteriorTwoValue, map_smul, ContMDiffSection.coe_smul,
     (covT.hom (covT.hom cov)).isCovariantDerivativeOnUniv.smul_const c hα,
     Pi.smul_apply, smul_apply, smul_add]
 
@@ -342,9 +316,9 @@ torsion assumption or choice of frame is involved. -/
 @[simp]
 theorem exteriorCovariantDerivativeTwo_curvatureForm [FiniteDimensional ℝ F] :
     (cov.hom cov).exteriorCovariantDerivativeTwo covT cov.curvatureForm = 0 := by
-  have hΩ : twoFormTensor cov.curvatureForm = cov.curvatureTensorCLM := by
+  have hΩ : toBilinearSection cov.curvatureForm = cov.curvatureTensorCLM := by
     ext x u v s
-    simp [twoFormTensor_apply, curvatureTensorCLM_apply]
+    simp [toBilinearSection_apply_apply, curvatureTensorCLM_apply]
   apply SmoothBundleForm.ext
   intro x v
   ext s

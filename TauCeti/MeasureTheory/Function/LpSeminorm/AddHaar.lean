@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
@@ -30,7 +30,9 @@ The witnesses are the indicators of balls
 The class `Lᵖ(μ)` itself does not depend on which additive Haar measure `μ` is used
 (`MeasureTheory.MemLp.of_isAddHaarMeasure`, `MeasureTheory.memLp_iff_of_isAddHaarMeasure`): on a
 second countable locally compact group two of them differ by a finite factor
-(`MeasureTheory.Measure.isAddLeftInvariant_eq_smul`).
+(`MeasureTheory.Measure.isAddLeftInvariant_eq_smul`). The seminorms over any set are then
+proportional (`MeasureTheory.eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul`), so an estimate
+between `Lᵖ` seminorms proved for one Haar measure holds for every other, with another constant.
 -/
 
 public section
@@ -57,6 +59,26 @@ class. -/
 theorem memLp_iff_of_isAddHaarMeasure (μ ν : Measure G) [μ.IsAddHaarMeasure]
     [ν.IsAddHaarMeasure] : MemLp f p μ ↔ MemLp f p ν :=
   ⟨fun h => h.of_isAddHaarMeasure ν, fun h => h.of_isAddHaarMeasure μ⟩
+
+/-- `Lᵖ` membership on a set `s` does not depend on the choice of additive Haar measure. -/
+theorem MemLp.restrict_of_isAddHaarMeasure {μ : Measure G} [μ.IsAddHaarMeasure] {s : Set G}
+    (ν : Measure G) [ν.IsAddHaarMeasure] (hf : MemLp f p (μ.restrict s)) :
+    MemLp f p (ν.restrict s) := by
+  rw [Measure.isAddLeftInvariant_eq_smul ν μ, Measure.restrict_smul]
+  exact hf.smul_measure_nnreal
+
+/-- **The `Lᵖ` seminorms on a set for two Haar measures are proportional.** On a second countable
+locally compact group, the `Lᵖ` seminorm over a set `s` for the additive Haar measure `μ` is
+`c ^ (1 / p)` times the one for the additive Haar measure `ν`, where `μ = c • ν`. The factor depends
+neither on the function nor on `s`. -/
+theorem eLpNorm_restrict_eq_addHaarScalarFactor_rpow_smul (μ ν : Measure G) [μ.IsAddHaarMeasure]
+    [ν.IsAddHaarMeasure] (f : G → ε) (p : ℝ≥0∞) (s : Set G) :
+    eLpNorm f p (μ.restrict s) =
+      μ.addHaarScalarFactor ν ^ p.toReal⁻¹ • eLpNorm f p (ν.restrict s) := by
+  conv_lhs => rw [Measure.isAddLeftInvariant_eq_smul μ ν]
+  rw [Measure.restrict_smul]
+  exact eLpNorm_smul_measure_of_ne_zero'
+    (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure μ ν).ne' f p _
 
 end MeasureTheory
 

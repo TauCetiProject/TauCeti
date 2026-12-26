@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import Mathlib.MeasureTheory.Measure.DiracProba
 import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -44,6 +46,8 @@ moment also gives convergence of the moments of a continuous function of the ran
   bound on a moment of order `p > 1` of a continuous real function gives convergence of its
   expectations.
 * `MeasureTheory.TendstoInDistribution.comp_tendsto` — precompose the index along a filter limit.
+* `MeasureTheory.tendstoInDistribution_const_iff` — constant random variables converge in
+  distribution exactly when the constants converge.
 * `MeasureTheory.TendstoInDistribution.mono_left` — weaken the index filter.
 * `MeasureTheory.TendstoInDistribution.congr_map` — transfer convergence in distribution between
   random variables with eventually equal pushforward laws (possibly on different probability
@@ -103,6 +107,19 @@ protected theorem TendstoInDistribution.comp_tendsto {l : Filter ι} {l' : Filte
   forall_aemeasurable k := h.forall_aemeasurable (f k)
   aemeasurable_limit := h.aemeasurable_limit
   tendsto := h.tendsto.comp hf
+
+/-- Constant random variables converge in distribution exactly when the constants converge. -/
+@[simp]
+theorem tendstoInDistribution_const_iff [CompletelyRegularSpace E] {l : Filter ι} {c : ι → E}
+    {a : E} : TendstoInDistribution (fun i _ ↦ c i) l (fun _ ↦ a) μ μ' ↔ Tendsto c l (𝓝 a) := by
+  have hX : (fun i ↦ ((μ i).map fun _ ↦ c i).toProbabilityMeasure) = diracProba ∘ c :=
+    funext fun i ↦ Subtype.ext (by simp [diracProba])
+  have hZ : (μ'.map fun _ ↦ a).toProbabilityMeasure = diracProba a :=
+    Subtype.ext (by simp [diracProba])
+  have hd : Tendsto (diracProba ∘ c) l (𝓝 (diracProba a)) ↔ Tendsto c l (𝓝 a) := by
+    rw [← tendsto_map'_iff, tendsto_diracProba_iff_tendsto, tendsto_map'_iff, Function.id_comp]
+  rw [← hd, ← hX, ← hZ]
+  exact ⟨fun h ↦ h.tendsto, fun h ↦ ⟨by fun_prop, by fun_prop, h⟩⟩
 
 /-- Convergence in distribution is monotone in the index filter. -/
 protected theorem TendstoInDistribution.mono_left {l₁ l₂ : Filter ι}

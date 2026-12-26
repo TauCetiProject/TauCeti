@@ -24,7 +24,9 @@ compatible with the `𝕜`-action.
 It also records that, for ordered `E` and `𝕜`, the functionals that are nonnegative on
 nonnegative elements form a weak-* closed set, `WeakDual.isClosed_setOf_map_nonneg`, and that the
 product functional `φ ⊗ ψ` on `E ⊗[𝕜] F`, evaluated at a fixed tensor, is weak-* continuous in `φ`,
-`WeakDual.continuous_dualDistrib_toStrongDual_tmul`.
+`WeakDual.continuous_dualDistrib_toStrongDual_tmul`. The difference of two functionals that
+agree at `e` vanishes on the scalar line `𝕜 ∙ e`,
+`WeakDual.span_singleton_le_ker_toStrongDual_sub`.
 -/
 
 public section
@@ -68,5 +70,19 @@ theorem continuous_dualDistrib_toStrongDual_tmul {F : Type*} [AddCommMonoid F] [
   | add x z hx hz =>
     simp only [map_add]
     exact hx.add hz
+
+end WeakDual
+
+namespace WeakDual
+
+variable {𝕜 E : Type*} [CommRing 𝕜] [TopologicalSpace 𝕜] [IsTopologicalAddGroup 𝕜]
+  [ContinuousConstSMul 𝕜 𝕜] [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+
+/-- The difference of two continuous functionals that agree at `e` vanishes on the scalar line
+`𝕜 ∙ e`. -/
+theorem span_singleton_le_ker_toStrongDual_sub {e : E} {φ ψ : WeakDual 𝕜 E} (h : φ e = ψ e) :
+    𝕜 ∙ e ≤ (toStrongDual (φ - ψ)).ker := by
+  rw [Submodule.span_singleton_le_iff_mem, LinearMap.mem_ker]
+  simp [h]
 
 end WeakDual

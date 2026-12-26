@@ -95,6 +95,12 @@ theorem IsHalfSpaceDomain.mem_nhds (hD : IsHalfSpaceDomain t₀ D) (hp : p ∈ D
   rw [← nhdsWithin_eq_nhds.2 (prod_mem_nhds (Ici_mem_nhds h) Filter.univ_mem)]
   exact hD.mem_nhdsWithin hp
 
+/-- A half-space domain is locally closed: it is the intersection of an open set with the closed
+half-space. -/
+theorem IsHalfSpaceDomain.isLocallyClosed (hD : IsHalfSpaceDomain t₀ D) : IsLocallyClosed D := by
+  obtain ⟨W, hW, rfl⟩ := hD
+  exact ⟨W, _, hW, isClosed_Ici.prod isClosed_univ, rfl⟩
+
 /-- The empty set is a half-space domain. -/
 @[simp]
 theorem isHalfSpaceDomain_empty (t₀ : ℝ) : IsHalfSpaceDomain t₀ (∅ : Set (ℝ × E)) :=
