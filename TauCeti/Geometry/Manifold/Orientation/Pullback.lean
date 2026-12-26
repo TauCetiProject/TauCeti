@@ -486,10 +486,11 @@ theorem forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt
       (mem_univ x) (mem_univ x₀)).1 hx)
 
 /-- A `C^n` diffeomorphism of a preconnected manifold, `n ≠ 0`, outside `Diff⁺(M)` reverses the
-orientation at every point. -/
-theorem isOrientationReversingAt_of_notMem_orientationPreservingSubgroup {hn : n ≠ 0}
+orientation at every point. At regularity zero, the real homeomorphism `x ↦ x ^ 3` has zero
+derivative at `0`, where it fails both orientation predicates. -/
+theorem isOrientationReversingAt_of_notMem_orientationPreservingSubgroup (hn : n ≠ 0)
     {o : TauCeti.Manifold.Orientation I M ι} {Φ : TauCeti.Diff I M n}
-    (h : Φ ∉ orientationPreservingSubgroup hn o) (x : M) :
+    (h : Φ ∉ orientationPreservingSubgroup o) (x : M) :
     IsOrientationReversingAt o o Φ x :=
   (Φ.forall_isOrientationPreservingAt_or_forall_isOrientationReversingAt hn o o).resolve_left
     (mt mem_orientationPreservingSubgroup_iff.2 h) x

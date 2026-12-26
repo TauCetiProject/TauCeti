@@ -275,7 +275,7 @@ theorem isOrientationPreservingAt_piCons_torusOrientation (p : Fin (m + 1) → �
 circle, preserves orientation from the torus orientation to the product of the positive orientation
 of the circle with the torus orientation of the remaining factors, read in degree `m + 1`. -/
 theorem isOrientationPreservingAt_piCons_symm_torusOrientation (p : Fin (m + 1) → ℝ)
-    [∀ i, Fact (0 < p i)] {n : ℕ∞ω} (_hn : n ≠ 0) (x : ∀ i, AddCircle (p i)) :
+    [∀ i, Fact (0 < p i)] {n : ℕ∞ω} (x : ∀ i, AddCircle (p i)) :
     IsOrientationPreservingAt (torusOrientation p)
       (((AddCircle.orientation (p 0)).prod (torusOrientation fun i : Fin m ↦ p i.succ)).reindex
         (finCongr (add_comm 1 m)))
