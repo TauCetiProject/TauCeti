@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
+public import TauCeti.GroupTheory.CrossedCocycle.Functor
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
 import TauCeti.GroupTheory.CrossedCocycle.FreeGroup.Basic
@@ -51,6 +52,8 @@ components in `Q`.
 
 ## Main results
 
+* `TauCeti.InvariantWordAlgebra.val_homEquiv`: an invariant function is determined by its value at
+  the universal crossed cocycle, if the crossed cocycles are corepresentable.
 * `TauCeti.InvariantWordAlgebra.toCocycleInvariants_surjective`: extension by zero.
 * `TauCeti.InvariantWordAlgebra.descCocycle_comp_ιCocycle` and
   `TauCeti.InvariantWordAlgebra.algHom_ext_ιCocycle`: the universal property, for algebras in every
@@ -101,6 +104,16 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
         a.hom (f R c) = f S (c.map (N.map a).hom fun δ n ↦ hφ a (η δ) n)) ∧
       ∀ R (g : N.obj R) (c : CrossedCocycle ((φ R).comp η)), f R (g • c) = f R c :=
   mem_naturalInvariants
+
+/-- If `A` corepresents the crossed cocycles, then an invariant function at the crossed cocycle
+classified by `p : A ⟶ S` is the image under `p` of its value at the universal crossed cocycle. -/
+theorem val_homEquiv (η : Δ →* Q) {A : CommAlgCat.{a} k}
+    (e : (crossedCocycleFunctor N (fun R ↦ (φ R).comp η)
+      fun _ _ f δ n ↦ hφ f (η δ) n).CorepresentableBy A)
+    (F : cocycleInvariants N φ hφ η) {S : CommAlgCat.{a} k} (p : A ⟶ S) :
+    F.val S (e.homEquiv p) = p.hom (F.val A (e.homEquiv (𝟙 A))) :=
+  (congrArg (F.val S) ((e.homEquiv_eq p).trans (crossedCocycleFunctor_map_eq_map _ _ _ p _))).trans
+    ((mem_cocycleInvariants.1 F.property).1 p _).symm
 
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
