@@ -11,6 +11,9 @@ public import TauCeti.LinearAlgebra.Projectivization.PSL.Stabilizer
 public import Mathlib.NumberTheory.NumberField.FractionalIdeal
 -- Non-public: `TauCeti.Gamma0Component.upperRightHom_mem_iff`, the translations at `∞`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level.Cusp.Stabilizer
+-- Non-public: `Matrix.SpecialLinearGroup.toGL_smul_projectivization`, the `SL₂` and `GL₂` actions
+-- on `ℙ¹` agree.
+import TauCeti.LinearAlgebra.Projectivization.Action
 -- Non-public: fractional ideals as additive subgroups, and membership rules for products.
 import TauCeti.RingTheory.FractionalIdeal.Basic
 
@@ -56,9 +59,9 @@ every cusp, as at `∞`, where it is `𝔞⁻¹`.
   `TauCeti.Gamma0Component.translationIdeal_mul_left`: the dependence on `σ`.
 * `TauCeti.Gamma0Component.translationIdeal_ne_zero`: for `𝔫 ≠ 0` and `𝔞 ≠ 0` the translation
   ideal is nonzero.
-* `TauCeti.Gamma0Component.nonempty_mulEquiv_lineStab_subgroupOf`: over the ring of integers
-  of a number field `K`, for `𝔫 ≠ 0` and `𝔞 ≠ 0`, the translations of `Γ₀(𝔫, 𝔞)` at every cusp
-  form a free abelian group of rank `[K : ℚ]`.
+* `TauCeti.Gamma0Component.nonempty_mulEquiv_map_toGL_lineStab_subgroupOf`: over the ring of
+  integers of a number field `K`, for `𝔫 ≠ 0` and `𝔞 ≠ 0`, the translations of `Γ₀(𝔫, 𝔞)` at every
+  cusp form a free abelian group of rank `[K : ℚ]`.
 
 ## References
 
@@ -219,14 +222,8 @@ theorem translationIdeal_mul_left {γ : GL (Fin 2) K} (hγ : γ ∈ Gamma0Compon
 /-- **The translation ideal is nonzero** for `𝔫 ≠ 0` and `𝔞 ≠ 0`. -/
 theorem translationIdeal_ne_zero (h𝔫 : 𝔫 ≠ ⊥) (h𝔞 : 𝔞 ≠ 0) : translationIdeal 𝔫 𝔞 σ ≠ 0 := by
   -- Nonzero elements of `A` lying in `𝔞⁻¹` and in `𝔞𝔫`; their product lies in every entry ideal.
-  obtain ⟨s₁, hs₁, hs₁'⟩ : ∃ s : A, s ≠ 0 ∧ algebraMap A K s ∈ 𝔞⁻¹ := by
-    obtain ⟨a, ha, ha'⟩ := 𝔞.isFractional
-    refine ⟨a, nonZeroDivisors.ne_zero ha, ?_⟩
-    rw [inv_eq, mem_div_iff_of_ne_zero h𝔞]
-    intro y hy
-    obtain ⟨z, hz⟩ := ha' y hy
-    rw [mem_one_iff, ← Algebra.smul_def, ← hz]
-    exact ⟨z, rfl⟩
+  obtain ⟨s₁, hs₁, hs₁'⟩ : ∃ s : A, s ≠ 0 ∧ algebraMap A K s ∈ 𝔞⁻¹ :=
+    ⟨𝔞.den, nonZeroDivisors.ne_zero 𝔞.den.prop, den_mem_inv h𝔞⟩
   obtain ⟨s₂, hs₂, hs₂'⟩ :=
     exists_ne_zero_mem_isInteger (mul_ne_zero h𝔞 (coeIdeal_ne_zero.mpr h𝔫) : 𝔞 * 𝔫 ≠ 0)
   have hs : ∀ i j, algebraMap A K (s₁ * s₂) ∈ entryIdeal 𝔫 𝔞 i j := by
@@ -285,7 +282,7 @@ open NumberField in
 number field `K`, for nonzero `𝔫` and `𝔞`, the translations of `Γ₀(𝔫, 𝔞)` at any point `c` of
 `ℙ¹(K)` form a free abelian group of rank `[K : ℚ]`. For an imaginary quadratic field this is a
 rank-two lattice. -/
-theorem nonempty_mulEquiv_lineStab_subgroupOf {K : Type*} [Field K] [NumberField K]
+theorem nonempty_mulEquiv_map_toGL_lineStab_subgroupOf {K : Type*} [Field K] [NumberField K]
     {𝔫 : Ideal (𝓞 K)} (h𝔫 : 𝔫 ≠ ⊥) {𝔞 : FractionalIdeal (𝓞 K)⁰ K} (h𝔞 : 𝔞 ≠ 0)
     (c : ℙ K (Fin 2 → K)) :
     Nonempty (((lineStab c.submodule).map toGL).subgroupOf (Gamma0Component 𝔫 𝔞) ≃*
@@ -293,7 +290,8 @@ theorem nonempty_mulEquiv_lineStab_subgroupOf {K : Type*} [Field K] [NumberField
   obtain ⟨τ, hτ⟩ := MulAction.exists_smul_eq (SpecialLinearGroup (Fin 2) K)
     (mk K ![(1 : K), 0] (by simp)) c
   set σ : GL (Fin 2) K := toGL τ
-  have hσ : σ • mk K ![(1 : K), 0] (by simp) = c := hτ
+  have hσ : σ • mk K ![(1 : K), 0] (by simp) = c :=
+    (SpecialLinearGroup.toGL_smul_projectivization τ _).trans hτ
   have hI := translationIdeal_ne_zero (σ := σ) h𝔫 h𝔞
   have hrank : Module.finrank ℤ (translationIdeal 𝔫 𝔞 σ) = Module.finrank ℚ K := by
     rw [← RingOfIntegers.rank]
