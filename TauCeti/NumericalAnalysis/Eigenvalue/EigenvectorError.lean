@@ -27,24 +27,25 @@ images `j wⱼ`, spanning `L`. Testing the equation of `x` with `wⱼ` gives, fo
 `(μⱼ - λ) cⱼ = λ ⟪j wⱼ, j (e - x)⟫`.
 
 If `|μⱼ - λ| ≥ g > 0` for `j` outside a set `s` of indices, then Bessel's inequality bounds the part
-of `x` outside `span {wⱼ | j ∈ s}` by `‖j (e - x)‖`, both in `H` and in the energy. If `a` is
-coercive on `L`, `α ‖u‖² ≤ a(u, u)` for `u ∈ L` with `α > 0`, the energy bound gives a bound in the
-norm of `V` (`TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`). No
-complexification, spectral projection or convergence of eigenspaces is involved, and the constants
-are explicit. Completeness of `V` and `H` is not needed.
+of `x` outside `span {wⱼ | j ∈ s}` by `‖j (e - x)‖`, both in `H` and in the energy. A shifted
+coercivity bound `α ‖u‖² ≤ a(u, u) + ω ‖j u‖²` on `L`, with `α > 0` and `ω ≥ 0`, which every compact
+form pair has, turns these into a bound in the norm of `V`
+(`TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`). No complexification, spectral
+projection or convergence of eigenspaces is involved, and the constants are explicit in `α` and
+`ω`. Completeness of `V` and `H` is not needed.
 
-For a family of trial spaces, let `V` and `H` be complete and `a` coercive on all of `V`. For
-finite-dimensional trial spaces `Lᵢ` whose solution operators converge in norm, the Ritz values
-`rayleighMinMax Lᵢ j`, `j < dim Lᵢ`, whose limit `rayleighMinMax ⊤ j` differs from `λ` stay away
-from `λ` uniformly in `j`
+For a family of trial spaces, let `V` and `H` be complete, and let `S₀` be a solution map on `V`.
+For finite-dimensional trial spaces `Lᵢ` whose solution operators converge in norm to `j ∘ S₀`, the
+Ritz values `rayleighMinMax Lᵢ j`, `j < dim Lᵢ`, whose limit `rayleighMinMax ⊤ j` differs from `λ`
+stay away from `λ` uniformly in `j`
 (`TauCeti.CompactFormPair.exists_pos_eventually_le_abs_rayleighMinMax_sub`). So `s` can be taken to
 be the indices `j` with `rayleighMinMax ⊤ j = λ`, the positions of `λ` in the ordered list of
 eigenvalues counted with multiplicity.
 
 ## Main results
 
-The first result assumes `a` coercive on the trial space; the other two assume `a` coercive on `V`,
-and `V` and `H` complete.
+The last two results assume `V` and `H` complete. Only the last one assumes `a` coercive, for Céa's
+lemma.
 
 * `TauCeti.CompactFormPair.exists_mem_span_norm_sub_le_of_le_abs_sub`: the bound on a fixed trial
   space, in the norms of `H` and of `V`, with explicit constants.
@@ -182,24 +183,25 @@ private theorem exists_mem_span_energy_sub_le (hwL : ∀ j, w j ∈ L)
 
 /-- **The eigenvector error on a fixed trial space.** Let `wⱼ` be discrete eigenvectors in `L`,
 `a(wⱼ, v) = μⱼ ⟪j wⱼ, j v⟫` for `v ∈ L`, with orthonormal images `j wⱼ`, spanning `L`. Let
-`α ‖u‖² ≤ a(u, u)` on `L` with `α > 0`, and let `S` be the solution map on `L`. If
-`|μⱼ - λ| ≥ g > 0` for every `j ∉ s`, then for every `e : V`, with `x = S (λ j e)`, some `v` in the
-span of the `wⱼ`, `j ∈ s`, satisfies
+`α ‖u‖² ≤ a(u, u) + ω ‖j u‖²` on `L` with `α > 0` and `ω ≥ 0`, where `ω = 0` is coercivity on `L`,
+and let `S` be a solution map on `L`. If `|μⱼ - λ| ≥ g > 0` for every `j ∉ s`, then for every
+`e : V`, with `x = S (λ j e)`, some `v` in the span of the `wⱼ`, `j ∈ s`, satisfies
 
 * `‖j (e - v)‖ ≤ (1 + |λ| / g) ‖j (e - x)‖`;
-* `‖e - v‖ ≤ ‖e - x‖ + |λ| √((1 / g + |λ| / g²) / α) ‖j (e - x)‖`.
+* `‖e - v‖ ≤ ‖e - x‖ + |λ| √((1 / g + (|λ| + ω) / g²) / α) ‖j (e - x)‖`.
 
 If `e` is an eigenvector of eigenvalue `λ`, then `x` is its Galerkin approximation. -/
 theorem exists_mem_span_norm_sub_le_of_le_abs_sub (hwL : ∀ j, w j ∈ L)
     (hspan : L ≤ span ℝ (Set.range w)) (hw : Orthonormal ℝ fun j ↦ P.inclusion (w j))
     (heq : ∀ j, ∀ v ∈ L, P.form (w j) v = μ j * ⟪P.inclusion (w j), P.inclusion v⟫_ℝ)
-    {α : ℝ} (hα : 0 < α) (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u)
+    {α ω : ℝ} (hα : 0 < α) (hω : 0 ≤ ω)
+    (hcoer : ∀ u ∈ L, α * ‖u‖ ^ 2 ≤ P.energy u + ω * ‖P.inclusion u‖ ^ 2)
     {S : H →L[ℝ] V} (hS : P.IsSolutionMap L S) {lam g : ℝ} (hg : 0 < g) {s : Set κ}
     (hgap : ∀ j ∉ s, g ≤ |μ j - lam|) (e : V) :
     ∃ v ∈ span ℝ (w '' s),
       ‖P.inclusion (e - v)‖ ≤
         (1 + |lam| / g) * ‖P.inclusion (e - S (lam • P.inclusion e))‖ ∧
-      ‖e - v‖ ≤ ‖e - S (lam • P.inclusion e)‖ + |lam| * √((1 / g + |lam| / g ^ 2) / α) *
+      ‖e - v‖ ≤ ‖e - S (lam • P.inclusion e)‖ + |lam| * √((1 / g + (|lam| + ω) / g ^ 2) / α) *
         ‖P.inclusion (e - S (lam • P.inclusion e))‖ := by
   obtain ⟨v, hv, hvH, hvE⟩ := exists_mem_span_energy_sub_le hwL hspan hw heq hS hg hgap e
   have hxL := hS.apply_mem (lam • P.inclusion e)
@@ -213,8 +215,14 @@ theorem exists_mem_span_norm_sub_le_of_le_abs_sub (hwL : ∀ j, w j ∈ L)
     refine (norm_add_le _ _).trans (add_le_add_right ?_ _)
     refine le_of_sq_le_sq ?_ (by positivity)
     rw [mul_pow, mul_pow, sq_abs, Real.sq_sqrt (by positivity), ← mul_le_mul_iff_right₀ hα]
-    refine ((hcoer _ (L.sub_mem hxL hvL)).trans hvE).trans_eq ?_
-    field_simp
+    calc α * ‖x - v‖ ^ 2 ≤ P.energy (x - v) + ω * ‖P.inclusion (x - v)‖ ^ 2 :=
+          hcoer _ (L.sub_mem hxL hvL)
+      _ ≤ (1 / g + |lam| / g ^ 2) * lam ^ 2 * ‖P.inclusion (e - x)‖ ^ 2 +
+          ω * (|lam| / g * ‖P.inclusion (e - x)‖) ^ 2 := by gcongr
+      _ = _ := by
+          rw [mul_pow, div_pow, sq_abs]
+          field_simp
+          ring
 
 end Fixed
 
@@ -222,19 +230,20 @@ variable [CompleteSpace V] [CompleteSpace H]
 
 /-! ### The eigenvector error -/
 
-/-- **Discrete eigenvectors are as accurate as the Galerkin approximation.** Let the solution
-operators on finite-dimensional trial spaces `L i` converge in norm, `‖j ∘ S₀ - j ∘ S i‖ → 0`
-along `l`, for a coercive pair on Hilbert spaces. For `j < dim (L i)` let `w i j ∈ L i` be a
-discrete eigenvector for the `j`-th Ritz value `μ = rayleighMinMax (L i) j`, that is
-`a(w i j, v) = μ ⟪j (w i j), j v⟫` for `v ∈ L i`, with orthonormal images in `H`. For every real
-`λ` there is `C` such that eventually along `l`, for every `e : V`, some combination `v` of the
-`w i j` with `rayleighMinMax ⊤ j = λ` satisfies both `‖j (e - v)‖ ≤ C ‖j (e - S i (λ j e))‖` and
-`‖e - v‖ ≤ C ‖e - S i (λ j e)‖`. For an eigenvector `e` of eigenvalue `λ`, the right sides are the
-errors in `H` and in `V` of its Galerkin approximation. -/
-theorem exists_eventually_exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V H) {α : ℝ}
-    (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
-    {L : ι → Submodule ℝ V} [∀ i, FiniteDimensional ℝ (L i)] {S₀ : H →L[ℝ] V}
-    (hS₀ : P.IsSolutionMap ⊤ S₀) {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+/-- **Discrete eigenvectors are as accurate as the Galerkin approximation.** For a compact form pair
+on Hilbert spaces, let the solution operators on finite-dimensional trial spaces `L i` converge in
+norm to that of a solution map `S₀` on `V`, `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`. For
+`j < dim (L i)` let `w i j ∈ L i` be a discrete eigenvector for the `j`-th Ritz value
+`μ = rayleighMinMax (L i) j`, that is `a(w i j, v) = μ ⟪j (w i j), j v⟫` for `v ∈ L i`, with
+orthonormal images in `H`. For every real `λ` there is `C` such that eventually along `l`, for every
+`e : V`, some combination `v` of the `w i j` with `rayleighMinMax ⊤ j = λ` satisfies both
+`‖j (e - v)‖ ≤ C ‖j (e - S i (λ j e))‖` and `‖e - v‖ ≤ C ‖e - S i (λ j e)‖`. For an eigenvector `e`
+of eigenvalue `λ`, the right sides are the errors in `H` and in `V` of its Galerkin approximation.
+The form need not be coercive. -/
+theorem exists_eventually_exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V H)
+    {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} [∀ i, FiniteDimensional ℝ (L i)]
+    {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀) {S : ι → H →L[ℝ] V}
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0))
     {w : ι → ℕ → V} (hwL : ∀ i, ∀ j < finrank ℝ (L i), w i j ∈ L i)
     (hw : ∀ i, Orthonormal ℝ fun j : Fin (finrank ℝ (L i)) ↦ P.inclusion (w i j))
@@ -244,9 +253,9 @@ theorem exists_eventually_exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V
       ∃ v ∈ span ℝ (w i '' {j | j < finrank ℝ (L i) ∧ P.rayleighMinMax ⊤ j = lam}),
         ‖P.inclusion (e - v)‖ ≤ C * ‖P.inclusion (e - S i (lam • P.inclusion e))‖ ∧
         ‖e - v‖ ≤ C * ‖e - S i (lam • P.inclusion e)‖ := by
-  obtain ⟨g, hg, hsep⟩ :=
-    P.exists_pos_eventually_le_abs_rayleighMinMax_sub hα hcoer hS₀ hS hconv lam
-  set K := |lam| * √((1 / g + |lam| / g ^ 2) / α)
+  obtain ⟨g, hg, hsep⟩ := P.exists_pos_eventually_le_abs_rayleighMinMax_sub hS₀ hS hconv lam
+  obtain ⟨α, hα, ω, hω⟩ := P.exists_mul_norm_sq_le_energy_add
+  set K := |lam| * √((1 / g + (|lam| + max ω 0) / g ^ 2) / α)
   refine ⟨max (1 + |lam| / g) (1 + K * ‖P.inclusion‖), hsep.mono fun i hi e ↦ ?_⟩
   -- The discrete eigenvectors are linearly independent, so they span `L i`.
   have hspan : L i ≤ span ℝ (Set.range fun j : Fin (finrank ℝ (L i)) ↦ w i j) := by
@@ -259,8 +268,8 @@ theorem exists_eventually_exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V
     exact ⟨M, hML, finrank_eq_of_rank_eq hM⟩
   obtain ⟨v, hv, hvH, hvV⟩ := exists_mem_span_norm_sub_le_of_le_abs_sub
     (fun j : Fin (finrank ℝ (L i)) ↦ hwL i j j.isLt) hspan (hw i) (fun j ↦ heq i j j.isLt) hα
-    (fun u _ ↦ hcoer u) (hS i) hg (s := {j | P.rayleighMinMax ⊤ j = lam})
-    (fun j hj ↦ hi j (hdim j j.isLt) hj) e
+    (le_max_right ω 0) (fun u _ ↦ (hω u).trans (by gcongr; exact le_max_left _ _)) (hS i) hg
+    (s := {j | P.rayleighMinMax ⊤ j = lam}) (fun j hj ↦ hi j (hdim j j.isLt) hj) e
   refine ⟨v, span_mono ?_ hv, hvH.trans (by gcongr; exact le_max_left _ _), hvV.trans ?_⟩
   · rintro _ ⟨j, hj, rfl⟩
     exact ⟨j, ⟨j.isLt, hj⟩, rfl⟩
@@ -293,7 +302,7 @@ theorem exists_mem_span_norm_sub_le (P : CompactFormPair ℝ V H) {α : ℝ}
       ∃ v ∈ span ℝ (w i '' {j | j < finrank ℝ (L i) ∧ P.rayleighMinMax ⊤ j = lam}),
         ‖e - v‖ ≤ C * directedGap (P.formEigenspace lam) (L i) * ‖e‖ := by
   obtain ⟨C, hC⟩ :=
-    P.exists_eventually_exists_mem_span_norm_sub_le hα hcoer hS₀ hS hconv hwL hw heq lam
+    P.exists_eventually_exists_mem_span_norm_sub_le hS₀ hS hconv hwL hw heq lam
   refine ⟨|C| * √(‖P.form‖ / α), hC.mono fun i hi e he ↦ ?_⟩
   obtain ⟨v, hv, -, hvV⟩ := hi e
   refine ⟨v, hv, hvV.trans ?_⟩

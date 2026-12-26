@@ -14,11 +14,11 @@ import TauCeti.NumericalAnalysis.Eigenvalue.SolutionOperatorConvergence
 /-!
 # Convergence of the Ritz values under norm convergence of the solution operators
 
-Let `P` be a real compact form pair on Hilbert spaces `V` and `H`, with inclusion `j : V → H` and a
-coercive form, and let `Lᵢ` be subspaces of `V` with solution maps `Sᵢ` whose solution operators
-converge in norm, `‖j ∘ S₀ - j ∘ Sᵢ‖ → 0`. This file proves the qualitative statements about the
-Ritz values `rayleighMinMax Lᵢ k` that need no rate of convergence. The subspaces `Lᵢ` are
-arbitrary.
+Let `P` be a real compact form pair on Hilbert spaces `V` and `H`, with inclusion `j : V → H`. Let
+`S₀` be a solution map on `V`, and let `Lᵢ` be subspaces of `V` with solution maps `Sᵢ` whose
+solution operators converge in norm, `‖j ∘ S₀ - j ∘ Sᵢ‖ → 0`. This file proves the qualitative
+statements about the Ritz values `rayleighMinMax Lᵢ k` that need no rate of convergence. The
+subspaces `Lᵢ` are arbitrary, and the form need not be coercive: the existence of `S₀` suffices.
 
 For infinite-dimensional `H`, each eigenvector `u` of eigenvalue `λ` is the limit of
 `Sᵢ (λ j u) ∈ Lᵢ`, so its distance to `Lᵢ` tends to `0` and Ritz–Galerkin convergence applies. For
@@ -50,15 +50,13 @@ variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedA
   [InnerProductSpace ℝ H] [CompleteSpace V] [CompleteSpace H]
 
 /-- **Convergence of the Ritz values under norm convergence.** For a real compact form pair on
-Hilbert spaces with coercive form, `α ‖u‖² ≤ a(u, u)` with `α > 0`, and solution maps `S i` on
-subspaces `L i` whose solution operators converge in norm, `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`,
-every min–max value of `L i` converges to that of `V`:
-`rayleighMinMax (L i) k → rayleighMinMax ⊤ k`. -/
+Hilbert spaces, a solution map `S₀` on `V` and solution maps `S i` on subspaces `L i` whose solution
+operators converge in norm, `‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`, every min–max value of `L i`
+converges to that of `V`: `rayleighMinMax (L i) k → rayleighMinMax ⊤ k`. -/
 theorem tendsto_rayleighMinMax_of_tendsto_norm
-    (P : CompactFormPair ℝ V H) {α : ℝ} (hα : 0 < α)
-    (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
-    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
-    {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+    (P : CompactFormPair ℝ V H) {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V}
+    {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀) {S : ι → H →L[ℝ] V}
+    (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (k : ℕ) :
     Tendsto (fun i ↦ P.rayleighMinMax (L i) k) l (𝓝 (P.rayleighMinMax ⊤ k)) := by
   by_cases hH : FiniteDimensional ℝ H
@@ -74,23 +72,23 @@ theorem tendsto_rayleighMinMax_of_tendsto_norm
   refine tendsto_rayleighMinMax_of_tendsto_infDist b hb hmono heq fun m _ ↦ ?_
   -- `Sᵢ (λₘ j uₘ) ∈ Lᵢ` converges to `uₘ`.
   have hSu := P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS (heq m) (by
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer (heq m)] using
+    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace (heq m)] using
       hT (lam m • P.inclusion (u m)))
   exact squeeze_zero (fun _ ↦ infDist_nonneg)
     (fun i ↦ infDist_le_dist_of_mem ((hS i).apply_mem (lam m • P.inclusion (u m))))
     (by simpa [dist_comm] using tendsto_iff_dist_tendsto_zero.1 hSu)
 
-/-- **Uniform separation of the Ritz values.** Let the solution operators on `L i` converge in norm,
-`‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`, for a coercive pair on Hilbert spaces, and let `λ` be a real
-number. There is `g > 0` such that eventually along `l`, for every `j` for which `L i` has a
-`(j + 1)`-dimensional submodule and the `j`-th eigenvalue `rayleighMinMax ⊤ j` of the pair is not
-`λ`, the Ritz value `rayleighMinMax (L i) j` has distance at least `g` from `λ`. The `L i` may be
-infinite dimensional, and then every `j` is allowed; for finite-dimensional `L i` the condition on
-`j` is `j < dim (L i)`. -/
-theorem exists_pos_eventually_le_abs_rayleighMinMax_sub (P : CompactFormPair ℝ V H) {α : ℝ}
-    (hα : 0 < α) (hcoer : ∀ u, α * ‖u‖ ^ 2 ≤ P.energy u) {ι : Type*} {l : Filter ι}
-    {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V} (hS₀ : P.IsSolutionMap ⊤ S₀)
-    {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
+/-- **Uniform separation of the Ritz values.** For a compact form pair on Hilbert spaces, let the
+solution operators on `L i` converge in norm to that of a solution map `S₀` on `V`,
+`‖j ∘ S₀ - j ∘ S i‖ → 0` along `l`, and let `λ` be a real number. There is `g > 0` such that
+eventually along `l`, for every `j` for which `L i` has a `(j + 1)`-dimensional submodule and the
+`j`-th eigenvalue `rayleighMinMax ⊤ j` of the pair is not `λ`, the Ritz value
+`rayleighMinMax (L i) j` has distance at least `g` from `λ`. The `L i` may be infinite dimensional,
+and then every `j` is allowed; for finite-dimensional `L i` the condition on `j` is
+`j < dim (L i)`. -/
+theorem exists_pos_eventually_le_abs_rayleighMinMax_sub (P : CompactFormPair ℝ V H)
+    {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S₀ : H →L[ℝ] V}
+    (hS₀ : P.IsSolutionMap ⊤ S₀) {S : ι → H →L[ℝ] V} (hS : ∀ i, P.IsSolutionMap (L i) (S i))
     (hconv : Tendsto (fun i ↦ ‖P.inclusion ∘L S₀ - P.inclusion ∘L S i‖) l (𝓝 0)) (lam : ℝ) :
     ∃ g > 0, ∀ᶠ i in l, ∀ j, (∃ M ≤ L i, finrank ℝ M = j + 1) →
       P.rayleighMinMax ⊤ j ≠ lam → g ≤ |P.rayleighMinMax (L i) j - lam| := by
@@ -111,8 +109,7 @@ theorem exists_pos_eventually_le_abs_rayleighMinMax_sub (P : CompactFormPair ℝ
     refine (Set.finite_Iio N).eventually_all.2 fun j hj ↦ ?_
     by_cases h : P.rayleighMinMax ⊤ j = lam
     · simp [h]
-    · have := ((P.tendsto_rayleighMinMax_of_tendsto_norm hα hcoer hS₀ hS hconv j).sub_const
-        lam).abs
+    · have := ((P.tendsto_rayleighMinMax_of_tendsto_norm hS₀ hS hconv j).sub_const lam).abs
       filter_upwards [this.eventually_const_lt (hgN j hj h)] with i hi _ using hi
   filter_upwards [hlow] with i hi j hj hne
   rcases lt_or_ge j N with hjN | hjN

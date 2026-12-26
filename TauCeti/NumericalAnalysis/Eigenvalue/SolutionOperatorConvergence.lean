@@ -161,8 +161,8 @@ theorem tendsto_solutionMap_of_tendsto_norm (P : CompactFormPair ℝ V H) {α : 
 eigenvector of eigenvalue `λ`, and let `Sᵢ` be solution maps on subspaces `Lᵢ`. If the Galerkin
 approximations `Sᵢ (λ j e) ∈ Lᵢ` of `e` converge to `e` in `H`, then they converge to `e` in `V`.
 This is `TauCeti.CompactFormPair.tendsto_solutionMap_apply_of_forall_form_eq_inner` for the source
-`λ j e`. When the solution operators converge in norm and the form is coercive, the hypothesis holds
-because `S₀ (λ j e) = e`
+`λ j e`. When the solution operators converge in norm to that of a solution map `S₀` on `V`, the
+hypothesis holds because `S₀ (λ j e) = e`
 (`TauCeti.CompactFormPair.IsSolutionMap.apply_smul_inclusion_of_mem_formEigenspace`). -/
 theorem tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace (P : CompactFormPair ℝ V H)
     {ι : Type*} {l : Filter ι} {L : ι → Submodule ℝ V} {S : ι → H →L[ℝ] V}

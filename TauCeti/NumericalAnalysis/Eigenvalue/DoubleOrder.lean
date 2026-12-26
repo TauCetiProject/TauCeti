@@ -206,7 +206,7 @@ private theorem norm_sq_le_and_energy_le {L : Submodule ℝ V} {S₀ S : H →L[
           ‖P.inclusion (y + S (μ • P.inclusion e))‖ ^ 2 := by
   have hkey := energy_add_sub_mul_norm_sq_le hS hg he hyL hy
   have hgap := P.norm_solutionMap_apply_sub_le_directedGap hα hcoer hS he
-  have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer he
+  have hS₀e := h₀.apply_smul_inclusion_of_mem_formEigenspace he
   set x := S (μ • P.inclusion e)
   set z := y + x
   set K' := P.defectConst μ g
@@ -366,7 +366,7 @@ theorem rayleighMinMax_le_eigenvalue_add_sq_directedGap (P : CompactFormPair ℝ
       (𝓝 fun j ↦ u j) := tendsto_pi_nhds.2 fun j ↦ by
     have hj := heq j (j.isLt.trans_le hk₀).le
     refine P.tendsto_solutionMap_smul_inclusion_of_mem_formEigenspace hS hj ?_
-    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hα hcoer hj] using
+    simpa only [hS₀.apply_smul_inclusion_of_mem_formEigenspace hj] using
       hT (lam j • P.inclusion (u j))
   have huE : Orthonormal ℝ fun j : Fin (k + 1 - Nat.find hex) ↦
       P.inclusion (u (Nat.find hex + j)) :=
