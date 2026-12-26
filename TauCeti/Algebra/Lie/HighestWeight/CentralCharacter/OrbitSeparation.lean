@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.DotOrbit
 public import TauCeti.Algebra.Lie.HighestWeight.CentralCharacter.Linear
+import TauCeti.Algebra.Group.Subgroup.MulOpposite
 import TauCeti.Algebra.Lie.Weights.InvariantForm
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import TauCeti.RingTheory.Invariant.OrbitSeparation
@@ -79,7 +80,6 @@ theorem exists_mem_linearInvariants_lift_eq_zero_one {lam mu : Dual K H}
     ∃ p ∈ linearInvariants H,
       SymmetricAlgebra.lift lam p = 0 ∧ SymmetricAlgebra.lift mu p = 1 := by
   have : Finite (rootSystem H).weylGroup := RootPairing.finite_weylGroup (rootSystem H)
-  have : Finite (rootSystem H).weylGroup.op := Finite.of_equiv _ (Subgroup.equivOp _)
   let ρ := (rootSystem H).weylGroupCorootRep
   let := ρ.symmetricAlgebraMulSemiringAction
   have := ρ.smulCommClass_symmetricAlgebraMulSemiringAction

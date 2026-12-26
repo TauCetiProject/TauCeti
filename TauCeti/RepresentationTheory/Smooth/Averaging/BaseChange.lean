@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.BaseChange
+import Mathlib.RingTheory.Flat.TorsionFree
 import TauCeti.LinearAlgebra.Projection.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Torsion
 
@@ -18,12 +19,16 @@ representation commutes with extension to any commutative `A`-algebra `B`. In pa
 identifies the fixed vectors after specialization along a quotient of the coefficient ring.
 The comparison is the base change of the inclusion of the invariant submodule, and its inverse
 is induced by `Representation.smoothAverage` with its codomain restricted to the invariants. Both
-come from `LinearMap.IsProj.baseChangeEquiv`.
+come from `LinearMap.IsProj.baseChangeEquiv`. In the other direction, the averaging projector does
+not change under restriction of scalars
+(`Representation.smoothAverage_restrictScalars_apply`).
 
 If the pro-order of `K` is only invertible in `B`, averaging after scalar extension still gives a
 map `Representation.coinvariantsAverage` from the coinvariants over `A` to the invariants in
 `B ⊗[A] V`. For `A = ℤ` and `B` a field of characteristic zero, its kernel is the torsion of the
-integral coinvariants (`Representation.coinvariantsAverage_eq_zero_iff`).
+integral coinvariants (`Representation.coinvariantsAverage_eq_zero_iff`). It follows that
+taking coinvariants of integral smooth representations preserves injections up to torsion
+(`Representation.IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero`).
 -/
 
 public section
@@ -35,6 +40,21 @@ namespace Representation
 variable {A B K V : Type*} [CommRing A] [CommRing B] [Algebra A B] [Group K]
   [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V] [Module A V]
   (σ : Representation A K V) [IsSmooth σ] (hK : TauCeti.HasUnitProOrder A K)
+
+/-- The averaging projector of a representation over `B` is also the averaging projector of the
+representation over `A` obtained by restriction of scalars. -/
+theorem smoothAverage_restrictScalars_apply {W : Type*} [AddCommGroup W] [Module A W] [Module B W]
+    [IsScalarTower A B W] (τ : Representation B K W) [IsSmooth τ]
+    (hKB : TauCeti.HasUnitProOrder B K) (w : W) :
+    (τ.restrictScalars A).smoothAverage hK w = τ.smoothAverage hKB w := by
+  -- `e_B` is constant on orbits, so `e_B (e_A w) = e_B w`; and `e_A w` is invariant.
+  have h := (τ.restrictScalars A).map_smoothAverage_of_forall_apply_eq hK
+    ((τ.smoothAverage hKB).restrictScalars A) (v := w) (by simp)
+  rw [← LinearMap.restrictScalars_apply A (τ.smoothAverage hKB) w, ← h,
+    LinearMap.restrictScalars_apply]
+  refine (τ.smoothAverage_apply_of_mem_invariants hKB fun k ↦ ?_).symm
+  exact (τ.restrictScalars_apply A k _).symm.trans
+    ((τ.restrictScalars A).apply_smoothAverage_apply hK k w)
 
 /-- Extending scalars on the averaging projector gives the averaging projector for the
 base-changed representation. -/
@@ -166,5 +186,21 @@ theorem coinvariantsAverage_eq_zero_iff {F K V : Type*} [Field F] [CharZero F] [
     -- `h` uses the `ℤ`-action underlying the additive group of coinvariants, which is by definition
     -- the one descended from `V`.
     exact (congrArg _ h).trans (map_zero _)
+
+/-- **Coinvariants preserve injections modulo torsion.** Let `f : V → W` be an injective map of
+integral representations of a compact group `K`, with `W` smooth. Then the kernel of `V_K → W_K` is
+torsion. It can be nonzero: for the action of `ℤ/2` on `W = ℤ ⊕ ℤ` which exchanges the coordinates
+and the antidiagonal `V`, all of `V_K = ℤ/2` maps to zero. -/
+theorem IntertwiningMap.isOfFinAddOrder_of_coinvariantsMap_eq_zero {K V W : Type*} [Group K]
+    [TopologicalSpace K] [SeparatelyContinuousMul K] [CompactSpace K] [AddCommGroup V]
+    [AddCommGroup W] {σ : Representation ℤ K V} {ρ : Representation ℤ K W} [IsSmooth ρ]
+    (f : σ.IntertwiningMap ρ) (hf : Function.Injective f) {c : Coinvariants σ}
+    (hc : Coinvariants.map σ ρ f c = 0) : IsOfFinAddOrder c := by
+  have : IsSmooth σ := .of_injective f hf
+  have hK := TauCeti.hasUnitProOrder_of_algebra (A := ℚ) (U := K) ℚ
+  have hinj : Function.Injective (f.toLinearMap.baseChange ℚ) :=
+    Module.Flat.lTensor_preserves_injective_linearMap f.toLinearMap hf
+  have h := σ.coinvariantsAverage_map hK (ρ := ρ) f c
+  rwa [hc, map_zero, eq_comm, map_eq_zero_iff _ hinj, coinvariantsAverage_eq_zero_iff] at h
 
 end Representation

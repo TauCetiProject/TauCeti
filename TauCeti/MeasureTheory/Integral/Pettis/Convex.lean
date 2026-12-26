@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Extend
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.RCLike.Lemmas
+import TauCeti.MeasureTheory.Integral.StrongDual
 
 /-!
 # Convexity of weak integrals
@@ -43,10 +43,11 @@ This file deduces from them:
 
 Convexity is over `ℝ`. Over `ℂ` the separation theorems test with real parts of complex
 functionals; a weak integral for the complex dual is also one for the real dual
-(`TauCeti.strongDual_real_apply_eq_integral`). Jensen's inequality reduces to the membership
-statement in the real space `X × ℝ`: the pair `(x, ∫ a, g (f a) ∂μ)` is a weak integral of
-`a ↦ (f a, g (f a))` (`TauCeti.strongDual_apply_prodMk_eq_integral`), and the values of this
-function lie in the closed convex epigraph of `g` over `C`.
+(`TauCeti.strongDual_real_apply_eq_integral`, for which `X` need not be normed). Jensen's
+inequality reduces to the membership statement in the real space `X × ℝ`: the pair
+`(x, ∫ a, g (f a) ∂μ)` is a weak integral of `a ↦ (f a, g (f a))`
+(`TauCeti.strongDual_apply_prodMk_eq_integral`), and the values of this function lie in the closed
+convex epigraph of `g` over `C`.
 
 For a Pettis integrable `f` (`TauCeti.PettisIntegrable`) the Pettis integral is a weak integral,
 so these results specialize to the Pettis integral `TauCeti.pettisIntegral 𝕜 μ f` and to the
@@ -78,27 +79,9 @@ variable {𝕜 α X : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} [NormedAdd
   [NormedSpace 𝕜 X] [NormedSpace ℝ X] [IsScalarTower ℝ 𝕜 X]
   {μ : Measure α} {f : α → X} {C : Set X} {x : X}
 
-/-! ### Weak integrals for the real dual -/
+/-! ### Closed convex hulls -/
 
 namespace TauCeti
-
-/-- If every scalar evaluation of `f` by a `𝕜`-linear functional is integrable, so is every
-evaluation by an `ℝ`-linear functional: the latter is the real part of a `𝕜`-linear one. -/
-theorem integrable_strongDual_real_apply
-    (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ) (ℓ : StrongDual ℝ X) :
-    Integrable (fun a ↦ ℓ (f a)) μ := by
-  simpa using (hf (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ)).re
-
-/-- A weak integral of `f` for the `𝕜`-dual is also a weak integral for the real dual. -/
-theorem strongDual_real_apply_eq_integral
-    (hf : ∀ ℓ : StrongDual 𝕜 X, Integrable (fun a ↦ ℓ (f a)) μ)
-    (hx : ∀ ℓ : StrongDual 𝕜 X, ℓ x = ∫ a, ℓ (f a) ∂μ) (ℓ : StrongDual ℝ X) :
-    ℓ x = ∫ a, ℓ (f a) ∂μ := by
-  have h := congrArg re (hx (StrongDual.extendRCLike (𝕜 := 𝕜) ℓ))
-  rw [← integral_re (hf _)] at h
-  simpa using h
-
-/-! ### Closed convex hulls -/
 
 /-- A weak integral of `f` against a probability measure lies in the closed convex hull of the
 values of `f` on any set of full measure. -/

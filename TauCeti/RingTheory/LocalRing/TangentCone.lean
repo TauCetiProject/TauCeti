@@ -7,10 +7,11 @@ module
 
 public import TauCeti.RingTheory.Ideal.AssociatedGraded.SymmetricAlgebra
 public import TauCeti.RingTheory.LocalRing.FormalCurve
+import TauCeti.RingTheory.GradedAlgebra.Rescale
 import TauCeti.RingTheory.Ideal.Cotangent.Basic
 import TauCeti.RingTheory.LocalRing.AssociatedGraded
 import TauCeti.RingTheory.LocalRing.Retraction
-import TauCeti.RingTheory.MvPowerSeries.Ideal.LocalOrder
+import TauCeti.RingTheory.PowerSeries.AssociatedGraded
 
 /-!
 # The rational points of the tangent cone of a local ring
@@ -27,9 +28,10 @@ field of `A`, a tangent vector `v` belongs to it exactly when `P(v(aᵢ)) = 0` f
 polynomial `P` over `k`, of some degree `n`, with `P(a) ∈ 𝔪 ^ (n + 1)`. In particular it is stable
 under scalar multiplication, but in general it is not a subspace.
 
-The derivative of a formal curve `A → k⟦X⟧` is a `k`-point of the tangent cone: the tangent vector
-`∂/∂X` of the formal disc is a point of the tangent cone of `k⟦X⟧`, and tangent cones are
-functorial. So the tangent cone bounds the directions of formal curves.
+The derivative of a formal curve `φ : A → k⟦X⟧` is a `k`-point of the tangent cone: the map of
+associated graded rings induced by `φ`, followed by evaluation at one, sends the class of
+`a ∈ 𝔪 ^ n` to the coefficient of `X ^ n` in `φ a`, and in degree one this is the derivative. So the
+tangent cone bounds the directions of formal curves.
 
 ## Main declarations
 
@@ -37,6 +39,8 @@ functorial. So the tangent cone bounds the directions of formal curves.
   functionals on `𝔪 ⧸ 𝔪 ^ 2`.
 * `TauCeti.IsLocalRing.mem_tangentConePoints_iff_exists_nilradical_le_ker`: they are the `k`-points
   of the reduced tangent cone.
+* `TauCeti.IsLocalRing.apply_eq_zero_of_mem_tangentConePoints_of_isNilpotent`: points of the
+  tangent cone vanish on the cotangent vectors whose degree-one class is nilpotent.
 * `TauCeti.IsLocalRing.mem_tangentConePoints_iff_forall_isHomogeneous`: the equations of the tangent
   cone.
 * `TauCeti.IsLocalRing.zero_mem_tangentConePoints`,
@@ -102,6 +106,32 @@ theorem mem_tangentConePoints_iff_exists_nilradical_le_ker :
     (algebraMap_residueField_bijective_of_mem_tangentConePoints hv).injective
   obtain ⟨χ, h⟩ := hv
   exact ⟨χ, fun a ha ↦ ((mem_nilradical.mp ha).map χ).eq_zero, h⟩
+
+/-- A cotangent vector whose degree-one class is nilpotent vanishes at every `k`-point of the
+tangent cone. -/
+theorem apply_eq_zero_of_mem_tangentConePoints_of_isNilpotent
+    (hv : v ∈ tangentConePoints k A) {w : CotangentSpace A}
+    (hw : IsNilpotent (ofCotangent (maximalIdeal A) w)) : v w = 0 := by
+  obtain ⟨χ, hχ, -, hv⟩ := mem_tangentConePoints_iff_exists_nilradical_le_ker.mp hv
+  rw [← hv]
+  exact hχ (mem_nilradical.mpr hw)
+
+/-- The tangent cone is stable under scalar multiplication. -/
+theorem smul_mem_tangentConePoints (c : k) (hv : v ∈ tangentConePoints k A) :
+    c • v ∈ tangentConePoints k A := by
+  obtain ⟨f, h, hf⟩ := hv
+  -- Compose with the endomorphism of `gr_𝔪 A` that multiplies the degree-`n` part by `c ^ n`.
+  let χ : AddChar ℕ A := AddChar.toMonoidHomEquiv.symm (powersHom _ (algebraMap k A c))
+  let 𝒜 := DirectSum.summand A (maximalIdeal A).GradedPiece
+  let g := TauCeti.GradedAlgebra.rescale 𝒜 χ
+  refine ⟨f.comp g.toAlgHom.toRingHom, fun r ↦ ?_, fun w ↦ ?_⟩
+  · simpa using h r
+  · obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective w
+    have hχ : χ 1 = algebraMap k A c := by simp [χ, AddChar.toMonoidHomEquiv_symm_apply]
+    simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, AlgHom.toRingHom_eq_coe,
+      GradedAlgHom.coe_toAlgHom, LinearMap.smul_apply, ← hf, ofCotangent_toCotangent, mk_apply]
+    rw [TauCeti.GradedAlgebra.rescale_of_mem 𝒜 χ (DirectSum.of_mem_summand _ _), hχ,
+      Algebra.smul_def, map_mul, h, smul_eq_mul]
 
 variable {B : Type*} [CommRing B] [IsLocalRing B] [Algebra k B]
 
@@ -257,45 +287,19 @@ theorem zero_mem_tangentConePoints (hk : Function.Surjective (algebraMap k (Resi
   rw [← AlgHom.comp_apply, comp_aeval] at h0
   simpa [h, ← aeval_eq_eval] using h0
 
-/-- The tangent cone is stable under scalar multiplication. -/
-theorem smul_mem_tangentConePoints (c : k) (hv : v ∈ tangentConePoints k A) :
-    c • v ∈ tangentConePoints k A := by
-  have hk := (algebraMap_residueField_bijective_of_mem_tangentConePoints hv).surjective
-  refine (mem_tangentConePoints_iff_forall_maximalIdeal hk).mpr fun n P hP hmem ↦ ?_
-  have := hP.eval_smul c fun a ↦ v (Ideal.toCotangent _ a)
-  rw [(mem_tangentConePoints_iff_forall_maximalIdeal hk).mp hv n P hP hmem, mul_zero] at this
-  exact this
-
 /-! ### Derivatives of formal curves -/
 
 open _root_.PowerSeries in
-/-- The derivative of the identity of `k⟦X⟧`, the tangent vector `∂/∂X` of the formal disc, is a
-point of the tangent cone. -/
-private theorem curveDerivative_id_mem_tangentConePoints :
-    (AlgHom.id k k⟦X⟧).curveDerivative ∈ tangentConePoints k k⟦X⟧ := by
-  have hX : ∀ _ : Unit, (PowerSeries.X : k⟦X⟧) ∈ maximalIdeal k⟦X⟧ := fun _ ↦ by
-    rw [maximalIdeal_eq_span_X]
-    exact Ideal.mem_span_singleton_self _
-  refine (mem_tangentConePoints_iff_forall_isHomogeneous hX
-    MvPowerSeries.surjective_algebraMap_residueField ?_).mpr fun n P hP hmem ↦ ?_
-  · rw [maximalIdeal_eq_span_X, Set.range_const]
-  · -- `P(X) = P(1) * X ^ n`, so `P(X)` is divisible by `X ^ (n + 1)` only if `P(1) = 0`.
-    have h := hP.aeval_smul_of_algebra (algebraMap k k⟦X⟧ ∘ fun _ ↦ 1) (PowerSeries.X : k⟦X⟧)
-    have hX1 : (PowerSeries.X : k⟦X⟧) • (algebraMap k k⟦X⟧ ∘ fun _ : Unit ↦ 1) =
-        fun _ ↦ PowerSeries.X := funext fun _ ↦ by simp
-    rw [hX1, aeval_algebraMap_apply] at h
-    rw [h, maximalIdeal_eq_span_X, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
-      X_pow_dvd_iff] at hmem
-    simpa [coeff_X_pow_mul', aeval_eq_eval] using hmem n n.lt_succ_self
-
-open _root_.PowerSeries in
 /-- **Derivatives of formal curves lie in the tangent cone.** The derivative of a homomorphism
-`φ : A → k⟦X⟧` is a point of the tangent cone of `A`: if `P(a) ∈ 𝔪 ^ (n + 1)` for a homogeneous
-polynomial `P` of degree `n`, then `P` vanishes at the linear coefficients of the series `φ(aᵢ)`. -/
+`φ : A → k⟦X⟧` is a point of the tangent cone of `A`: it is the restriction to degree one of the
+point obtained by evaluating the induced map of associated graded rings at one. -/
 theorem _root_.AlgHom.curveDerivative_mem_tangentConePoints (φ : A →ₐ[k] k⟦X⟧) :
     φ.curveDerivative ∈ tangentConePoints k A := by
-  have h := φ.dualMap_cotangentSpaceMap_mem_tangentConePoints
-    (curveDerivative_id_mem_tangentConePoints (k := k))
-  rwa [← AlgHom.curveDerivative_comp, AlgHom.id_comp] at h
+  have h : maximalIdeal A ≤ (Ideal.span {PowerSeries.X}).comap (φ : A →+* k⟦X⟧) := by
+    rw [← maximalIdeal_eq_span_X, maximalIdeal_comap]
+  refine ⟨(associatedGradedEvalOne k).comp (Ideal.AssociatedGraded.map _ h), fun c ↦ by simp,
+    fun w ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := (maximalIdeal A).toCotangent_surjective w
+  simp [AlgHom.curveDerivative_toCotangent]
 
 end TauCeti.IsLocalRing

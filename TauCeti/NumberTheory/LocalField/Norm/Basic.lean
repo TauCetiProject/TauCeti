@@ -472,12 +472,6 @@ theorem addVal_norm (z : 𝒪[L]) :
       inertiaDegree K L • IsDiscreteValuationRing.addVal 𝒪[L] z := by
   rw [IsDiscreteValuationRing.addVal_norm, inertiaDegree_eq_inertiaDeg]
 
--- `normGroup K L` and the sums over `L ≃ₐ[K] L` below need `FiniteDimensional K L` in their
--- statements.
-section FiniteDimensional
-
-variable [FiniteDimensional K L]
-
 variable (L) in
 /-- The normalized valuation of an element of the norm group `N_{L/K}(Lˣ)` is divisible by the
 residue degree `f(L/K)`. -/
@@ -510,6 +504,10 @@ theorem comap_zmultiples_inertiaDegree_le_normGroup
       toAdd_ofAdd, hk, toAdd_one, smul_eq_mul]
     ring
   simpa using mul_mem hunit (zpow_mem hy k)
+
+section FiniteDimensional
+
+variable [FiniteDimensional K L]
 
 section Galois
 

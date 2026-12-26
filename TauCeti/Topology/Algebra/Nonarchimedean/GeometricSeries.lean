@@ -25,8 +25,9 @@ consumed) — and for the powers of `a` that is precisely topological nilpotence
 `Summable.one_sub_mul_tsum_pow` and `Summable.tsum_pow_mul_one_sub` then exhibit `∑ aⁿ` as a
 two-sided inverse.
 
-For a ring element what is exported is unit-hood alone; a consumer wanting the inverse should use
-`ha.summable_pow.one_sub_mul_tsum_pow` directly. The file also exports the operator form, the
+For a ring element the inverse itself is exported as a convergent series,
+`(1 - a)⁻¹ = ∑ aⁿ`, and more generally `p⁻¹ = ∑ b aⁿ` for a unit `p` with `p b = 1 - a`: an inverse
+of `p` up to the error `a` determines the exact one. The file also exports the operator form, the
 Neumann series in a complete nonarchimedean group: for a continuous additive endomorphism `N`
 whose iterates `Nⁿ x` tend to zero, `y = ∑ Nⁿ x` converges and solves `y - N y = x`. So
 `x ↦ ∑ Nⁿ x` is a right inverse of `1 - N` on such `x`, for maps that are not multiplication by an
@@ -45,6 +46,9 @@ canonical norm.
   `∑ cₙ aⁿ` is summable for every family of coefficients `cₙ`.
 * `IsTopologicallyNilpotent.isUnit_one_sub` : the unit-hood half of Proposition 5.38.
 * `IsTopologicallyNilpotent.isUnit_one_add` : the `1 + a` form, which is the one consumers want.
+* `IsTopologicallyNilpotent.hasSum_ringInverse_one_sub` : the inverse of `1 - a` is `∑ aⁿ`.
+* `IsTopologicallyNilpotent.hasSum_ringInverse_of_mul_eq_one_sub` : if `p` is a unit and
+  `p b = 1 - a`, then the inverse of `p` is `∑ b aⁿ`.
 * `NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate` : the Neumann series of a
   continuous additive endomorphism `N` of a complete nonarchimedean group. If the iterates `Nⁿ x`
   tend to zero then `y = ∑ Nⁿ x` solves `y - N y = x`. This is the operator form of the geometric
@@ -59,9 +63,9 @@ ring here is only a `Ring`, the unit being built from both one-sided geometric i
 from commutativity; and the negation-stability lemma the `1 + a` form needs lives in
 `TauCeti/Topology/Algebra/TopologicallyNilpotent/Basic.lean`, stated at the hypotheses it actually
 requires rather than under this file's uniform nonarchimedean block. The `omit` annotations record
-which hypotheses each proof uses. The `NeumannSeries` section
-(`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) is not from AINTLIB: it was written
-for Tau Ceti, as the operator form of the ported geometric-series identity.
+which hypotheses each proof uses. The two `hasSum_ringInverse` theorems and the `NeumannSeries`
+section (`NonarchimedeanAddGroup.tsum_iterate_sub_apply_tsum_iterate`) are not from AINTLIB: they
+were written for Tau Ceti, the latter as the operator form of the ported geometric-series identity.
 
 ## References
 
@@ -71,6 +75,7 @@ for Tau Ceti, as the operator form of the ported geometric-series identity.
 -/
 
 open Filter Topology
+open scoped Ring
 
 public section
 
@@ -96,8 +101,8 @@ theorem IsTopologicallyNilpotent.summable_mul_pow [IsLinearTopology A A] {a : A}
   exact IsLinearTopology.tendsto_mul_zero_of_right c _ ha
 
 /-- **Wedhorn Proposition 5.38**: in a complete nonarchimedean ring, `1 - a` is a unit for every
-topologically nilpotent `a`. The inverse is `∑ aⁿ`, which the proof exhibits and
-`ha.summable_pow.one_sub_mul_tsum_pow` states. -/
+topologically nilpotent `a`. The inverse is `∑ aⁿ`
+(`IsTopologicallyNilpotent.hasSum_ringInverse_one_sub`). -/
 theorem IsTopologicallyNilpotent.isUnit_one_sub {a : A} (ha : IsTopologicallyNilpotent a) :
     IsUnit (1 - a) :=
   ⟨⟨1 - a, ∑' i : ℕ, a ^ i, ha.summable_pow.one_sub_mul_tsum_pow,
@@ -110,6 +115,29 @@ theorem IsTopologicallyNilpotent.isUnit_one_add {a : A} (ha : IsTopologicallyNil
     IsUnit (1 + a) := by
   rw [← sub_neg_eq_add]
   exact ha.neg.isUnit_one_sub
+
+/-- If `p` is a unit and `p b = 1 - a` with `a` topologically nilpotent, then the inverse of `p` is
+the convergent series `∑ b aⁿ`. As `p` is assumed to be a unit, the ring need not be complete. -/
+theorem IsTopologicallyNilpotent.hasSum_ringInverse_of_mul_eq_one_sub {R : Type*} [Ring R]
+    [TopologicalSpace R] [SeparatelyContinuousMul R] [NonarchimedeanAddGroup R] {a b p : R}
+    (ha : IsTopologicallyNilpotent a) (hp : IsUnit p) (h : p * b = 1 - a) :
+    HasSum (fun n : ℕ ↦ b * a ^ n) p⁻¹ʳ := by
+  let : UniformSpace R := IsTopologicalAddGroup.rightUniformSpace R
+  have : IsUniformAddGroup R := isUniformAddGroup_of_addCommGroup
+  have hcauchy : CauchySeq fun s : Finset ℕ ↦ ∑ n ∈ s, b * a ^ n :=
+    NonarchimedeanAddGroup.cauchySeq_sum_of_tendsto_cofinite_zero <| by
+      simpa [Nat.cofinite_eq_atTop] using ha.const_mul b
+  have hsum (N : ℕ) : ∑ n ∈ Finset.range N, b * a ^ n = p⁻¹ʳ * (1 - a ^ N) := by
+    rw [← mul_neg_geom_sum, ← h, mul_assoc, Ring.inverse_mul_cancel_left _ _ hp, Finset.mul_sum]
+  refine tendsto_nhds_of_cauchySeq_of_subseq hcauchy tendsto_finset_range ?_
+  simpa [Function.comp_def, hsum] using (ha.const_sub 1).const_mul p⁻¹ʳ
+
+/-- **The geometric series**: for a topologically nilpotent `a`, the inverse of `1 - a` is the
+convergent series `∑ aⁿ`. This is the nonarchimedean counterpart of Mathlib's
+`hasSum_geom_series_inverse`. -/
+theorem IsTopologicallyNilpotent.hasSum_ringInverse_one_sub {a : A}
+    (ha : IsTopologicallyNilpotent a) : HasSum (a ^ · : ℕ → A) (1 - a)⁻¹ʳ := by
+  simpa using ha.hasSum_ringInverse_of_mul_eq_one_sub ha.isUnit_one_sub (mul_one (1 - a))
 
 section NeumannSeries
 

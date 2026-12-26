@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
 public import TauCeti.NumberTheory.ModularForms.QExpansion.PrincipalPart
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 import TauCeti.LinearAlgebra.Finsupp.CoordinateInclusion
 import TauCeti.NumberTheory.ModularForms.Cusps.Basic
@@ -45,10 +46,15 @@ cutoff.
   gauged components of a weak form are meromorphic at the cusp.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.IsVectorWeakForm.hasSum_gaugeCoeff`: the
   expansion of each component in the gauge `η` converges to that component.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugeCoeffLinearMap`: a single coefficient as
+  a linear functional on weak forms.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.gaugePrincipalMap`: the linear map `P_η`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.ker_gaugePrincipalMap`: `ker P_η = M^(η + 1)`.
 * `TauCeti.PrincipalPartsOfVectorValuedModularForms.cutoffCoordinates`: principal parts of pole
   order at most `N j` in each component `j` as a finite coordinate space.
+* `TauCeti.PrincipalPartsOfVectorValuedModularForms.boundedWeakForms`: the space `W_N` of weak
+  forms whose principal part has pole order at most `N j` in each component `j`, which contains
+  `ker P_η`.
 
 ## References
 
@@ -70,92 +76,36 @@ variable {ι : Type*}
 
 /-! ### Gauged components and coefficients -/
 
-/-- The gauged `j`-th component `τ ↦ exp (-2πi η_j τ) F_j(τ)` of `F`. -/
-def gaugeComponent (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) : ℍ → ℂ :=
-  exponentGauge 1 (η j) fun τ ↦ F τ j
-
-/-- The gauged component is the exponent gauge `exponentGauge 1 (η j)` of the `j`-th
-component. -/
-theorem gaugeComponent_def (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) :
-    gaugeComponent η F j = exponentGauge 1 (η j) fun τ ↦ F τ j := (rfl)
-
-@[simp]
-theorem gaugeComponent_apply (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) :
-    gaugeComponent η F j τ = cexp (-(2 * π * I * η j * τ)) * F τ j := by
-  simp [gaugeComponent_def]
-
-@[simp]
-theorem gaugeComponent_zero (η : ι → ℂ) (j : ι) : gaugeComponent η 0 j = 0 :=
-  exponentGauge_zero 1 (η j)
-
-@[simp]
-theorem gaugeComponent_add (η : ι → ℂ) (F G : ℍ → ι → ℂ) (j : ι) :
-    gaugeComponent η (F + G) j = gaugeComponent η F j + gaugeComponent η G j :=
-  exponentGauge_add 1 (η j) _ _
-
-@[simp]
-theorem gaugeComponent_smul (η : ι → ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
-    gaugeComponent η (c • F) j = c • gaugeComponent η F j :=
-  exponentGauge_smul 1 (η j) c _
-
 /-- Taking the gauged `j`-th component, as a linear map. -/
 def gaugeComponentLinearMap (η : ι → ℂ) (j : ι) : (ℍ → ι → ℂ) →ₗ[ℂ] (ℍ → ℂ) where
-  toFun F := gaugeComponent η F j
-  map_add' F G := gaugeComponent_add η F G j
-  map_smul' c F := gaugeComponent_smul η c F j
+  toFun F := gaugeComponent 1 η F j
+  map_add' F G := gaugeComponent_add 1 η F G j
+  map_smul' c F := gaugeComponent_smul 1 η c F j
 
 @[simp]
 theorem gaugeComponentLinearMap_apply (η : ι → ℂ) (j : ι) (F : ℍ → ι → ℂ) :
-    gaugeComponentLinearMap η j F = gaugeComponent η F j := (rfl)
+    gaugeComponentLinearMap η j F = gaugeComponent 1 η F j := (rfl)
 
 /-- Shifting the exponent of every component by an integer is a further integral gauge. -/
 theorem gaugeComponent_add_intCast (η : ι → ℂ) (m : ι → ℤ) (F : ℍ → ι → ℂ) (j : ι) :
-    gaugeComponent (η + fun i ↦ (m i : ℂ)) F j = exponentGauge 1 (m j) (gaugeComponent η F j) := by
+    gaugeComponent 1 (η + fun i ↦ (m i : ℂ)) F j =
+      exponentGauge 1 (m j) (gaugeComponent 1 η F j) := by
   rw [gaugeComponent_def, gaugeComponent_def, exponentGauge_exponentGauge, Pi.add_apply,
     add_comm]
-
-/-- The coefficient `a_F(n)` of `F` in the gauge `η`: the `n`-th Laurent coefficient, in
-`q = exp (2πi τ)`, of the gauged `j`-th component. -/
-def gaugeCoeff (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) : ℂ :=
-  (laurentQExpansion 1 (gaugeComponent η F j)).coeff n
-
-theorem gaugeCoeff_def (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
-    gaugeCoeff η F j n = (laurentQExpansion 1 (gaugeComponent η F j)).coeff n := (rfl)
-
-@[simp]
-theorem gaugeCoeff_zero (η : ι → ℂ) (j : ι) (n : ℤ) : gaugeCoeff η 0 j n = 0 := by
-  rw [gaugeCoeff_def, gaugeComponent_zero, laurentQExpansion_zero, HahnSeries.coeff_zero]
 
 /-- **Integral gauge shifts.** Shifting the exponent by an integral vector `m` reindexes the
 coefficients: the coefficient at `n` in the gauge `η + m` is the coefficient at `n + m_j` in the
 gauge `η`. -/
 theorem gaugeCoeff_add_intCast {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
-    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0) (m : ι → ℤ) (n : ℤ) :
-    gaugeCoeff (η + fun i ↦ (m i : ℂ)) F j n = gaugeCoeff η F j (n + m j) := by
+    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 η F j)) 0) (m : ι → ℤ) (n : ℤ) :
+    gaugeCoeff 1 (η + fun i ↦ (m i : ℂ)) F j n = gaugeCoeff 1 η F j (n + m j) := by
   rw [gaugeCoeff_def, gaugeComponent_add_intCast,
     laurentQExpansion_coeff_exponentGauge_intCast one_pos hF, gaugeCoeff_def]
-
-/-- The gauged Laurent coefficients are additive on functions whose gauged components are
-meromorphic at the cusp. -/
-theorem gaugeCoeff_add {η : ι → ℂ} {F G : ℍ → ι → ℂ} {j : ι}
-    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0)
-    (hG : MeromorphicAt (cuspFunction 1 (gaugeComponent η G j)) 0) (n : ℤ) :
-    gaugeCoeff η (F + G) j n = gaugeCoeff η F j n + gaugeCoeff η G j n := by
-  rw [gaugeCoeff_def, gaugeComponent_add, laurentQExpansion_add hF hG, HahnSeries.coeff_add,
-    gaugeCoeff_def, gaugeCoeff_def]
-
-/-- The gauged Laurent coefficients are homogeneous on functions whose gauged components are
-meromorphic at the cusp. -/
-theorem gaugeCoeff_smul {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
-    (hF : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0) (c : ℂ) (n : ℤ) :
-    gaugeCoeff η (c • F) j n = c * gaugeCoeff η F j n := by
-  rw [gaugeCoeff_def, gaugeComponent_smul, laurentQExpansion_smul hF, HahnSeries.coeff_smul,
-    smul_eq_mul, gaugeCoeff_def]
 
 /-- In the gauge `0` the coefficients of a constant function are its value in degree zero and
 `0` elsewhere. -/
 theorem gaugeCoeff_zero_const (v : ι → ℂ) (j : ι) (n : ℤ) :
-    gaugeCoeff 0 (fun _ ↦ v) j n = if n = 0 then v j else 0 := by
+    gaugeCoeff 1 0 (fun _ ↦ v) j n = if n = 0 then v j else 0 := by
   rw [gaugeCoeff_def, gaugeComponent_def, Pi.zero_apply, exponentGauge_zero_exponent,
     laurentQExpansion_const, HahnSeries.C_apply, HahnSeries.coeff_single]
   split_ifs <;> rfl
@@ -163,12 +113,13 @@ theorem gaugeCoeff_zero_const (v : ι → ℂ) (j : ι) (n : ℤ) :
 /-- The inclusive principal part `P_η F`: in component `j`, the coefficient of degree `n` is
 `a_F(-n)`, for every `n ≥ 0`, the constant term included. -/
 def gaugePrincipalPart (η : ι → ℂ) (F : ℍ → ι → ℂ) : ι → ℕ →₀ ℂ :=
-  fun j ↦ principalPart 1 (gaugeComponent η F j)
+  fun j ↦ principalPart 1 (gaugeComponent 1 η F j)
 
 @[simp]
 theorem gaugePrincipalPart_apply (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℕ) :
-    gaugePrincipalPart η F j n = gaugeCoeff η F j (-n) :=
-  principalPart_apply 1 _ n
+    gaugePrincipalPart η F j n = gaugeCoeff 1 η F j (-n) := by
+  rw [gaugeCoeff_def]
+  exact principalPart_apply 1 _ n
 
 @[simp]
 theorem gaugePrincipalPart_zero (η : ι → ℂ) : gaugePrincipalPart η 0 = 0 := by
@@ -189,7 +140,7 @@ theorem gaugePrincipalPart_neg_one_const (v : ι → ℂ) :
     gaugePrincipalPart (-1) (fun _ ↦ v) = 0 := by
   funext j
   ext n
-  have hc : MeromorphicAt (cuspFunction 1 (gaugeComponent 0 (fun _ ↦ v) j)) 0 := by
+  have hc : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 0 (fun _ ↦ v) j)) 0 := by
     simp [gaugeComponent_def, cuspFunction_const]
   have hη : (0 + fun _ ↦ ((-1 : ℤ) : ℂ)) = (-1 : ι → ℂ) := funext fun _ ↦ by simp
   rw [gaugePrincipalPart_apply, ← hη, gaugeCoeff_add_intCast hc, gaugeCoeff_zero_const]
@@ -288,6 +239,16 @@ theorem IsExponent.add_one {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
   convert hη.add_intCast 1
   simp
 
+/-- If `ρ(T) ^ n = 1`, then `n` times every exponent is an integer. -/
+theorem IsExponent.exists_natCast_mul_eq_intCast {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ} {n : ℕ}
+    (hη : IsExponent ρ η) (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) :
+    ∃ L : ℤ, (n : ℂ) * η j = L := by
+  have h := congrArg (fun g : GL ι ℂ ↦ (g : Matrix ι ι ℂ) j j) hT
+  simp only [map_pow, Units.val_pow_eq_pow_val, isExponent_iff.mp hη,
+    diagonal_pow, diagonal_apply_eq, Pi.pow_apply, Units.val_one, one_apply_eq,
+    Complex.exp_two_pi_mul_I_mul_pow, mul_assoc (2 * π * I)] at h
+  exact Complex.exp_two_pi_mul_I_mul_eq_one_iff.mp h
+
 /-- A vector-valued weak form of integral weight `k` for a representation `ρ` of `SL₂(ℤ)`:
 holomorphic components, the covariance law `F ∣[k] γ = ρ(γ) F` componentwise, and on every
 vertical half-strip `a ≤ Re τ ≤ b`, `Im τ ≥ C > 0` an exponential bound for every component. -/
@@ -380,11 +341,37 @@ theorem apply_one_vadd (hF : IsVectorWeakForm k ρ F) (τ : ℍ) (j : ι) :
   have h := congrFun (hF.slash_eq (ModularGroup.T ^ (1 : ℤ)) j) τ
   rwa [ModularForm.slash_T_zpow_apply, zpow_one, Int.cast_one] at h
 
+/-- If `ρ(T) ^ n = 1`, every component of a weak form has period `n`. -/
+theorem periodic_apply {n : ℕ} (hF : IsVectorWeakForm k ρ F) (hT : ρ (ModularGroup.T ^ n) = 1)
+    (j : ι) : Periodic ((fun τ ↦ F τ j) ∘ ofComplex) ((n : ℝ) : ℂ) := by
+  rw [periodic_comp_ofComplex_iff]
+  intro τ
+  have h := congrFun (hF.slash_eq (ModularGroup.T ^ (n : ℤ)) j) τ
+  rw [ModularForm.slash_T_zpow_apply, zpow_natCast, hT] at h
+  simpa using h
+
+/-- If `ρ(T) ^ n = 1` for some `n ≠ 0`, every translate `F_j ∣[k] g` of a component of a weak form
+is `O(exp (C · Im τ))` at `i∞` for some real `C`. -/
+theorem exists_isBigO_slash_apply {n : ℕ} [NeZero n] (hF : IsVectorWeakForm k ρ F)
+    (hT : ρ (ModularGroup.T ^ n) = 1) (j : ι) (g : SL(2, ℤ)) :
+    ∃ C : ℝ, ((fun τ ↦ F τ j) ∣[k] g) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+  have hl (l : ι) : ∃ C : ℝ, (fun τ ↦ F τ l) =O[atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
+    obtain ⟨A, B, h⟩ := hF.exists_bound l 0 n 1 one_pos
+    exact ⟨B, isBigO_exp_of_periodic_of_strip_bound (Nat.cast_pos.mpr (NeZero.pos n))
+      (hF.periodic_apply hT l) fun τ h0 h1 hC ↦ h τ h0 h1 hC⟩
+  choose C hC using hl
+  obtain ⟨M, hM⟩ := Finite.exists_le C
+  refine ⟨M, ?_⟩
+  rw [hF.slash_eq g j]
+  simp only [mulVec, dotProduct]
+  exact Asymptotics.IsBigO.fun_sum fun l _ ↦
+    (isBigO_exp_mul_im_of_le (hM l) (hC l)).const_mul_left _
+
 variable {η : ι → ℂ}
 
 /-- In the gauge of an exponent, every gauged component is `1`-periodic. -/
 theorem periodic_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η) (j : ι) :
-    Periodic (gaugeComponent η F j ∘ ofComplex) 1 := by
+    Periodic (gaugeComponent 1 η F j ∘ ofComplex) 1 := by
   have h := (periodic_exponentGauge_comp_ofComplex_iff (h := 1) (r := η j)
     (f := fun τ ↦ F τ j) one_ne_zero).mpr fun τ ↦ by
       rw [hF.apply_one_vadd, isExponent_iff.mp hη, mulVec_diagonal]
@@ -393,7 +380,7 @@ theorem periodic_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent
 /-- In the gauge of an exponent, every gauged component is `O(exp (B · Im τ))` at `i∞` for some
 real `B`. -/
 theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η)
-    (j : ι) : ∃ B : ℝ, gaugeComponent η F j =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
+    (j : ι) : ∃ B : ℝ, gaugeComponent 1 η F j =O[atImInfty] fun τ ↦ Real.exp (B * τ.im) := by
   obtain ⟨A, B, hAB⟩ := hF.exists_bound j 0 1 1 one_pos
   refine ⟨B + 2 * π * (η j).re, isBigO_exp_of_periodic_of_strip_bound one_pos
     (hF.periodic_gaugeComponent hη j) (A := |A| * Real.exp (2 * π * |(η j).im|)) (C := 1)
@@ -411,7 +398,7 @@ theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExp
       rw [abs_mul, abs_of_nonneg h0]
       exact mul_le_of_le_one_right (abs_nonneg _) h1
     nlinarith [Real.pi_pos]
-  rw [gaugeComponent_apply, norm_mul]
+  rw [gaugeComponent_apply, ofReal_one, div_one, norm_mul]
   calc ‖cexp (-(2 * π * I * η j * τ))‖ * ‖F τ j‖
       ≤ (Real.exp (2 * π * |(η j).im|) * Real.exp (2 * π * (η j).re * τ.im)) *
           (|A| * Real.exp (B * τ.im)) :=
@@ -423,21 +410,24 @@ theorem exists_isBigO_gaugeComponent (hF : IsVectorWeakForm k ρ F) (hη : IsExp
 /-- In the gauge of an exponent, every gauged component of a weak form is meromorphic at the
 cusp. -/
 theorem meromorphicAt_cuspFunction_gaugeComponent (hF : IsVectorWeakForm k ρ F)
-    (hη : IsExponent ρ η) (j : ι) : MeromorphicAt (cuspFunction 1 (gaugeComponent η F j)) 0 := by
+    (hη : IsExponent ρ η) (j : ι) : MeromorphicAt (cuspFunction 1 (gaugeComponent 1 η F j)) 0 := by
   obtain ⟨B, hB⟩ := hF.exists_isBigO_gaugeComponent hη j
   exact meromorphicAt_cuspFunction_of_isBigO_exp one_pos (hF.periodic_gaugeComponent hη j)
-    (.of_forall fun τ ↦ mdifferentiable_exponentGauge (hF.mdifferentiable j) τ) hB
+    (.of_forall (by
+      rw [gaugeComponent_def]
+      exact mdifferentiable_exponentGauge (hF.mdifferentiable j))) hB
 
 /-- **Expansion in a chosen exponent.** Sufficiently high in the upper half-plane,
 `F_j(τ) = ∑ₙ a_F(n) exp (2πi (η_j + n) τ)`, where `a_F(n)` are the coefficients in the gauge
 `η`. -/
 theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η) (j : ι) :
     ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun n : ℤ ↦ gaugeCoeff η F j n * cexp (2 * π * I * (η j + n) * (τ : ℂ))) (F τ j) := by
+      HasSum (fun n : ℤ ↦
+        gaugeCoeff 1 η F j n * cexp (2 * π * I * (η j + n) * (τ : ℂ))) (F τ j) := by
   filter_upwards [hasSum_laurentQExpansion one_pos (hF.periodic_gaugeComponent hη j)
     (hF.meromorphicAt_cuspFunction_gaugeComponent hη j)] with τ hτ
   have h := hτ.mul_left (cexp (2 * π * I * η j * τ))
-  have hval : cexp (2 * π * I * η j * τ) * gaugeComponent η F j τ = F τ j := by
+  have hval : cexp (2 * π * I * η j * τ) * gaugeComponent 1 η F j τ = F τ j := by
     simpa only [ofReal_one, div_one, gaugeComponent_def] using
       exp_mul_exponentGauge 1 (η j) (fun τ ↦ F τ j) τ
   rw [hval] at h
@@ -449,6 +439,20 @@ theorem hasSum_gaugeCoeff (hF : IsVectorWeakForm k ρ F) (hη : IsExponent ρ η
   ring
 
 end IsVectorWeakForm
+
+/-- The coefficient `a_F(n)` of the `j`-th component in the gauge of an exponent `η`, as a linear
+functional on weak forms. -/
+def gaugeCoeffLinearMap (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (j : ι) (n : ℤ) : vectorWeakForms k ρ →ₗ[ℂ] ℂ where
+  toFun F := gaugeCoeff 1 η F j n
+  map_add' F G := gaugeCoeff_add (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j)
+    (G.property.meromorphicAt_cuspFunction_gaugeComponent hη j) n
+  map_smul' c F := gaugeCoeff_smul (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) c n
+
+@[simp]
+theorem gaugeCoeffLinearMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (j : ι) (n : ℤ) (F : vectorWeakForms k ρ) :
+    gaugeCoeffLinearMap k ρ η hη j n F = gaugeCoeff 1 η F j n := (rfl)
 
 /-! ### The principal-part map and its kernel -/
 
@@ -474,15 +478,24 @@ theorem coe_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
 
 theorem gaugePrincipalMap_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ} (hη : IsExponent ρ η)
     (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
-    gaugePrincipalMap k ρ η hη F j n = gaugeCoeff η F j (-n) := by
+    gaugePrincipalMap k ρ η hη F j n = gaugeCoeff 1 η F j (-n) := by
   rw [coe_gaugePrincipalMap, gaugePrincipalPart_apply]
+
+/-- For an exponent `η` and integers `m j`, the degree-`n` part of the inclusive principal part in
+the gauge `η + m` is the coefficient at the index `m j - n` in the gauge `η`. -/
+theorem gaugePrincipalMap_add_intCast_apply {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    (hη : IsExponent ρ η) (m : ι → ℤ) (F : vectorWeakForms k ρ) (j : ι) (n : ℕ) :
+    gaugePrincipalMap k ρ _ (hη.add_intCast m) F j n = gaugeCoeff 1 η F j (m j - n) := by
+  rw [gaugePrincipalMap_apply,
+    gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j) m,
+    neg_add_eq_sub]
 
 /-- The space `M^η_k(ρ)` of weak forms whose coefficients in the gauge `η` vanish in every
 negative degree. -/
 def gaugeHolomorphicForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η) :
     Submodule ℂ (ℍ → ι → ℂ) where
-  carrier := {F | IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff η F j n = 0}
-  zero_mem' := ⟨.zero, fun j n _ ↦ gaugeCoeff_zero η j n⟩
+  carrier := {F | IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff 1 η F j n = 0}
+  zero_mem' := ⟨.zero, fun j n _ ↦ gaugeCoeff_zero 1 η j n⟩
   add_mem' {F G} hF hG := ⟨hF.1.add hG.1, fun j n hn ↦ by
     rw [gaugeCoeff_add (hF.1.meromorphicAt_cuspFunction_gaugeComponent hη j)
       (hG.1.meromorphicAt_cuspFunction_gaugeComponent hη j), hF.2 j n hn, hG.2 j n hn, add_zero]⟩
@@ -494,7 +507,7 @@ def gaugeHolomorphicForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι �
 theorem mem_gaugeHolomorphicForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
     (hη : IsExponent ρ η) {F : ℍ → ι → ℂ} :
     F ∈ gaugeHolomorphicForms k ρ η hη ↔
-      IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff η F j n = 0 := Iff.rfl
+      IsVectorWeakForm k ρ F ∧ ∀ j, ∀ n < 0, gaugeCoeff 1 η F j n = 0 := Iff.rfl
 
 /-- **The kernel of `P_η` is `M^(η + 1)`**: a weak form has zero inclusive principal part in
 the gauge `η` exactly when its coefficients in the gauge `η + 1` vanish in every negative
@@ -506,11 +519,11 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
   have h1 : (η + fun i ↦ ((1 : ι → ℤ) i : ℂ)) = η + 1 := by
     funext
     simp
-  have hshift (j : ι) (n : ℤ) : gaugeCoeff (η + 1) F j n = gaugeCoeff η F j (n + 1) := by
+  have hshift (j : ι) (n : ℤ) : gaugeCoeff 1 (η + 1) F j n = gaugeCoeff 1 η F j (n + 1) := by
     rw [← h1, gaugeCoeff_add_intCast (F.property.meromorphicAt_cuspFunction_gaugeComponent hη j),
       Pi.one_apply]
   have hker : F ∈ LinearMap.ker (gaugePrincipalMap k ρ η hη) ↔
-      ∀ j, ∀ n ≤ 0, gaugeCoeff η F j n = 0 := by
+      ∀ j, ∀ n ≤ 0, gaugeCoeff 1 η F j n = 0 := by
     simp only [gaugePrincipalMap, LinearMap.ker_pi, Submodule.mem_iInf, LinearMap.ker_comp,
       Submodule.mem_comap, mem_principalMap_ker_iff, LinearMap.submoduleMap_coe_apply,
       gaugeComponentLinearMap_apply, gaugeCoeff_def]
@@ -518,5 +531,44 @@ theorem ker_gaugePrincipalMap {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : �
   simp only [Submodule.mem_comap, Submodule.coe_subtype, mem_gaugeHolomorphicForms_iff, hshift]
   refine ⟨fun h ↦ ⟨F.property, fun j n hn ↦ h j _ (by omega)⟩, fun h j n hn ↦ ?_⟩
   simpa using h.2 j (n - 1) (by omega)
+
+/-! ### Weak forms with bounded poles -/
+
+/-- The space `W_N` of weak forms whose principal part `P_η F` has pole order at most `N j` in
+every component `j`: the preimage of `cutoffParts N` under `P_η`. -/
+def boundedWeakForms (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) : Submodule ℂ (vectorWeakForms k ρ) :=
+  (cutoffParts N).comap (gaugePrincipalMap k ρ η hη)
+
+/-- `W_N` is the preimage of `cutoffParts N` under the principal-part map `P_η`. -/
+theorem boundedWeakForms_def (k : ℤ) (ρ : SL(2, ℤ) →* GL ι ℂ) (η : ι → ℂ) (hη : IsExponent ρ η)
+    (N : ι → ℕ) :
+    boundedWeakForms k ρ η hη N = (cutoffParts N).comap (gaugePrincipalMap k ρ η hη) :=
+  (rfl)
+
+/-- The principal part `P_η F` has pole order at most `N j` in every component `j` exactly when
+`F` lies in `W_N`. -/
+theorem gaugePrincipalMap_mem_cutoffParts_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    gaugePrincipalMap k ρ η hη F ∈ cutoffParts N ↔ F ∈ boundedWeakForms k ρ η hη N := by
+  rw [boundedWeakForms_def, Submodule.mem_comap]
+
+/-- A weak form lies in `W_N` exactly when its coefficients in the gauge `η` vanish below `-N j`
+in every component `j`. -/
+@[simp]
+theorem mem_boundedWeakForms_iff {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ} {η : ι → ℂ}
+    {hη : IsExponent ρ η} {N : ι → ℕ} {F : vectorWeakForms k ρ} :
+    F ∈ boundedWeakForms k ρ η hη N ↔ ∀ j (u : ℤ), u < -(N j : ℤ) → gaugeCoeff 1 η F j u = 0 := by
+  simp only [boundedWeakForms, Submodule.mem_comap, mem_cutoffParts_iff, gaugePrincipalMap_apply]
+  refine ⟨fun h j u hu ↦ ?_, fun h j n hn ↦ h j _ (by omega)⟩
+  have hu' : -((-u).toNat : ℤ) = u := by omega
+  rw [← hu']
+  exact h j (-u).toNat (by omega)
+
+/-- The kernel `M^(η + 1)` of `P_η` lies in every `W_N`. -/
+theorem ker_gaugePrincipalMap_le_boundedWeakForms {k : ℤ} {ρ : SL(2, ℤ) →* GL ι ℂ}
+    {η : ι → ℂ} (hη : IsExponent ρ η) (N : ι → ℕ) :
+    LinearMap.ker (gaugePrincipalMap k ρ η hη) ≤ boundedWeakForms k ρ η hη N :=
+  LinearMap.ker_le_comap _
 
 end TauCeti.PrincipalPartsOfVectorValuedModularForms

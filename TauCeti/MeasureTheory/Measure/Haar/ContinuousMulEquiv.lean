@@ -16,7 +16,9 @@ import TauCeti.MeasureTheory.Group.Measure
 Let `e : G ≃ₜ* H` be an isomorphism of topological groups, with `H` second countable and locally
 compact. The pushforward along `e` of a Haar measure on `G` is a Haar measure on `H`, so by
 uniqueness of Haar measure `e` carries any Haar measure `ν` on `G` to a positive multiple of any
-Haar measure `μ` on `H`.
+Haar measure `μ` on `H`. Consequently a property of a subgroup and a Haar measure that does not
+depend on the Haar measure, such as being a lattice, holds for a subgroup `Γ` of `G` exactly when
+it holds for `e(Γ)`, as soon as `e` and its inverse transport it for the image measures.
 
 If `G = G₁ × G₂` with both factors second countable and locally compact, and every Haar measure
 on `H` is right invariant (`H` is unimodular), then so is every Haar measure on `G₁` and on `G₂`:
@@ -27,6 +29,9 @@ invariant product are right invariant.
 
 * `ContinuousMulEquiv.exists_measurePreserving_smul`: `e` carries `ν` to `c • μ` for some
   `c > 0`. The additive version is `ContinuousAddEquiv.exists_measurePreserving_smul`.
+* `ContinuousMulEquiv.map_iff_of_isHaarMeasure`: the transport principle for properties of a
+  subgroup that do not depend on the Haar measure. The additive version is
+  `ContinuousAddEquiv.map_iff_of_isAddHaarMeasure`.
 * `ContinuousMulEquiv.exists_integral_eq_smul_integral_comp`: hence `∫ f dμ = c • ∫ f ∘ e dν`
   for one `c > 0` and every `f`. The additive version is
   `ContinuousAddEquiv.exists_integral_eq_smul_integral_comp`.
@@ -71,6 +76,37 @@ theorem exists_measurePreserving_smul [LocallyCompactSpace H] [SecondCountableTo
   have : (ν.map e).IsHaarMeasure := e.isHaarMeasure_map ν
   ⟨haarScalarFactor (ν.map e) μ, haarScalarFactor_pos_of_isHaarMeasure _ _,
     e.continuous.measurable, isMulLeftInvariant_eq_smul _ μ⟩
+
+/-- **Transport of properties independent of the Haar measure.** Let `P` and `P'` be properties of
+a subgroup and a measure, on `G` and on `H`, such as being a lattice. If an isomorphism `e` and
+its inverse transport them for the image measures (`map`, `map_symm`), and neither depends on the
+choice of Haar measure (`congr`, `congr'`), then `P'` holds for `e(Γ)` exactly when `P` holds for
+`Γ`, for arbitrary Haar measures on the two groups. The countability and compactness assumptions
+are made on `G` only, and are available on `H` in `congr'`. -/
+@[to_additive /-- **Transport of properties independent of the additive Haar measure.** Let `P` and
+`P'` be properties of an additive subgroup and a measure, on `G` and on `H`. If an isomorphism `e`
+and its inverse transport them for the image measures (`map`, `map_symm`), and neither depends on
+the choice of additive Haar measure (`congr`, `congr'`), then `P'` holds for `e(Γ)` exactly when `P`
+holds for `Γ`, for arbitrary additive Haar measures on the two groups. The countability and
+compactness assumptions are made on `G` only, and are available on `H` in `congr'`. -/]
+theorem map_iff_of_isHaarMeasure {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    [MeasurableSpace G] [BorelSpace G] [LocallyCompactSpace G] [SecondCountableTopology G]
+    (e : G ≃ₜ* H) {Γ : Subgroup G} {μ : Measure G} [μ.IsHaarMeasure] {ν : Measure H}
+    [ν.IsHaarMeasure] {P : Subgroup G → Measure G → Prop} {P' : Subgroup H → Measure H → Prop}
+    (map : P Γ μ → P' (Γ.map (e : G →* H)) (μ.map e))
+    (map_symm : P' (Γ.map (e : G →* H)) ν →
+      P ((Γ.map (e : G →* H)).map (e.symm : H →* G)) (ν.map e.symm))
+    (congr : ∀ {ρ : Measure G} [ρ.IsHaarMeasure], P Γ ρ → P Γ μ)
+    (congr' : ∀ [LocallyCompactSpace H] [SecondCountableTopology H] {ρ : Measure H}
+      [ρ.IsHaarMeasure], P' (Γ.map (e : G →* H)) ρ → P' (Γ.map (e : G →* H)) ν) :
+    P' (Γ.map (e : G →* H)) ν ↔ P Γ μ := by
+  have : LocallyCompactSpace H := e.symm.toHomeomorph.isClosedEmbedding.locallyCompactSpace
+  have : SecondCountableTopology H := e.symm.toHomeomorph.secondCountableTopology
+  have := e.isHaarMeasure_map μ
+  have := e.symm.isHaarMeasure_map ν
+  have he : (Γ.map (e : G →* H)).map (e.symm : H →* G) = Γ :=
+    (Subgroup.map_symm_eq_iff_map_eq (e := e.toMulEquiv) Γ).mpr rfl
+  exact ⟨fun h ↦ congr (he ▸ map_symm h), fun h ↦ congr' (map h)⟩
 
 /-- An isomorphism of topological groups `e : G ≃ₜ* H` changes integrals against Haar measures
 `ν` on `G` and `μ` on `H` by one positive constant: `∫ f dμ = c • ∫ f ∘ e dν` for every `f`. -/

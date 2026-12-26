@@ -67,8 +67,9 @@ integrable function of `η`, and Minkowski's integral inequality
   the estimate `B^r_{p,∞} → B^s_{p,∞}` on Schwartz functions for `s ≤ r - m`.
 * `TauCeti.Symbol.quantizeLittleBesov`: the bounded extension `b^s_{p,∞} → b^{s-m}_{p,∞}` between
   the little Besov spaces, with its values on Schwartz functions
-  (`TauCeti.Symbol.coe_quantizeLittleBesov_toLittleBesovCLM`) and a bound on its operator norm
-  uniform in `p` (`TauCeti.Symbol.exists_norm_quantizeLittleBesov_le`).
+  (`TauCeti.Symbol.coe_quantizeLittleBesov_toLittleBesovCLM`), its linearity in the symbol
+  (`TauCeti.Symbol.quantizeLittleBesov_add`, `TauCeti.Symbol.quantizeLittleBesov_smul`) and a bound
+  on its operator norm uniform in `p` (`TauCeti.Symbol.exists_norm_quantizeLittleBesov_le`).
 
 ## References
 
@@ -548,6 +549,40 @@ theorem coe_quantizeLittleBesov_toLittleBesovCLM (ha : a.HasCompactSpatialSuppor
     LinearMap.extendOfNorm_eq (SchwartzMap.denseRange_toLittleBesovCLM (F := ℂ) φ s p) ⟨C, hC⟩ u,
     quantizeToLittleBesov, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
     ContinuousLinearMap.coe_coe, SchwartzMap.coe_toLittleBesovCLM_apply]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` only depends on the coefficient of `a`. -/
+theorem quantizeLittleBesov_congr {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (h : a.coefficient = b.coefficient)
+    (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    a.quantizeLittleBesov ha φ s p = b.quantizeLittleBesov hb φ s p :=
+  BesovSpace.littleBesov_continuousLinearMap_ext fun u ↦ Subtype.ext <| by
+    simp [quantizeUniformCLM_congr ha.isUniform hb.isUniform h]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is additive in the symbol. -/
+theorem quantizeLittleBesov_add {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    (a + b).quantizeLittleBesov (ha.add hb) φ s p =
+      a.quantizeLittleBesov ha φ s p + b.quantizeLittleBesov hb φ s p :=
+  BesovSpace.littleBesov_continuousLinearMap_ext fun u ↦ Subtype.ext <| by
+    simp [quantizeUniformCLM_add ha.isUniform hb.isUniform]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is homogeneous in the symbol. -/
+theorem quantizeLittleBesov_smul (ha : a.HasCompactSpatialSupport) (c : ℂ)
+    (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    (c • a).quantizeLittleBesov (ha.smul c) φ s p = c • a.quantizeLittleBesov ha φ s p :=
+  BesovSpace.littleBesov_continuousLinearMap_ext fun u ↦ Subtype.ext <| by
+    simp [quantizeUniformCLM_smul ha.isUniform]
+
+/-- The operator `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` takes differences of symbols to differences of
+operators. -/
+theorem quantizeLittleBesov_sub {b : Symbol n ℂ ℂ m} (ha : a.HasCompactSpatialSupport)
+    (hb : b.HasCompactSpatialSupport) (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] :
+    (a - b).quantizeLittleBesov (ha.sub hb) φ s p =
+      a.quantizeLittleBesov ha φ s p - b.quantizeLittleBesov hb φ s p :=
+  BesovSpace.littleBesov_continuousLinearMap_ext fun u ↦ Subtype.ext <| by
+    simp [quantizeUniformCLM_sub ha.isUniform hb.isUniform]
 
 /-- **The norm of `Op(a)` on the little Besov spaces.** The operator norm of
 `Op(a) : b^s_{p,∞} → b^{s-m}_{p,∞}` is bounded uniformly in `1 ≤ p ≤ ∞`. -/

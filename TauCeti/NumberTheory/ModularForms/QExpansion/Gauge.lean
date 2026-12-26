@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
+import Mathlib.NumberTheory.ModularForms.Petersson
 import TauCeti.Analysis.Complex.Periodic.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
@@ -35,16 +36,32 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   multiplier equation.
 * `image_support_laurentQExpansion_pnat_mul_exponentGauge` preserves the nonzero
   coefficients paired with their actual exponents `(n + r) / h`.
+* `isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero` bounds `f` by
+  `exp (-2π c Im τ / h)` when its gauge at a real `r` has no coefficient at an index `n` with
+  `n + r < c`, and `tendsto_zero_of_laurentQExpansion_exponentGauge_coeff_eq_zero` gives the limit
+  `0` at `i∞` when there is none with `n + r ≤ 0`.
 * `laurentQExpansion_exponentGauge_sum_smul` expands a finite linear combination `∑ c_j f_j` at the
   exponent `s`, when each `f_j` with `c_j ≠ 0` has an exponent `e_j = s + m_j` with `m_j` an
   integer and its gauge at `e_j` is meromorphic at the cusp. Its coefficient at `n` is
   `∑ c_j a_j(n - m_j)`, where `a_j` are the coefficients of `f_j` at the exponent `e_j`.
+* `exponentGauge_mul` gauges products at the sum of the exponents; the corresponding
+  Laurent order laws add cusp orders under meromorphy hypotheses.
+
+* `gaugeComponent` and `gaugeCoeff` evaluate the gauged components of a
+  vector-valued function and their Laurent coefficients at arbitrary width.
+
+## References
+
+* Terry Gannon, *The theory of vector-valued modular forms for the modular group*,
+  arXiv:1310.4458v1, §2.2 (p. 6), Eq. (12): an exponent `λ` satisfies `exp (2πiλ) = T`,
+  and `q⁻λ X(τ)` is invariant under translation by one. Here `exponentGauge` removes this
+  factor in one scalar component; the product laws do not assume a modular transformation law.
 -/
 
 public section
 
-open UpperHalfPlane Complex Real Function
-open scoped Manifold
+open UpperHalfPlane Complex Real Function Filter
+open scoped Manifold Topology
 
 namespace TauCeti.UpperHalfPlane
 
@@ -95,7 +112,21 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   funext τ
   simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
 
-variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
+/-- Gauging a product at the sum of two exponents gives the product of the two gauges. -/
+theorem exponentGauge_mul (h : ℝ) (r s : ℂ) (f g : ℍ → ℂ) :
+    exponentGauge h (r + s) (f * g) = exponentGauge h r f * exponentGauge h s g := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_add, add_mul, add_div, neg_add,
+    Complex.exp_add]
+  ring
+
+/-- A factor that is not gauged passes through the gauge. -/
+theorem exponentGauge_mul_left (h : ℝ) (r : ℂ) (g f : ℍ → ℂ) :
+    exponentGauge h r (g * f) = g * exponentGauge h r f := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.mul_apply, mul_left_comm]
+
+variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f g : ℍ → ℂ}
 
 /-- The gauge of a holomorphic function is holomorphic. -/
 theorem mdifferentiable_exponentGauge (hf : MDiff f) : MDiff (exponentGauge h r f) := by
@@ -255,6 +286,68 @@ theorem image_support_laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
   rw [← hd, ← mul_div_mul_left ((n : ℂ) + r) (h : ℂ) (by positivity : (t : ℂ) ≠ 0)]
   ring
 
+/-! ### Growth at the cusp -/
+
+/-- **Growth from the lowest exponent.** Let the gauge of `f` at the real exponent `r` be periodic
+of period `h` and meromorphic at the cusp. If the coefficients of the gauge at the indices `n` with
+`n + r < c` all vanish, then `f = O(exp (-2π c Im τ / h))` at `i∞`. -/
+theorem isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero (hh : 0 < h) {r c : ℝ}
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (h0 : ∀ n : ℤ, n + r < c → (laurentQExpansion h (exponentGauge h r f)).coeff n = 0) :
+    f =O[atImInfty] fun τ ↦ Real.exp (-(2 * π * c * τ.im / h)) := by
+  -- Raise the exponent to `m + r`, where `m` is the least integer with `c ≤ m + r`.
+  set m : ℤ := ⌈c - r⌉
+  have hcm : c ≤ m + r := by linarith [Int.le_ceil (c - r)]
+  have hgauge : exponentGauge h ((m + r : ℝ) : ℂ) f = exponentGauge h m (exponentGauge h r f) := by
+    rw [exponentGauge_exponentGauge]
+    push_cast
+    rfl
+  have hp' : Periodic (exponentGauge h ((m + r : ℝ) : ℂ) f ∘ ofComplex) h := by
+    simpa using periodic_pnat_mul_exponentGauge (t := 1) (s := ((m + r : ℝ) : ℂ)) (d := -m) hp
+      (by simp)
+  have hm' : MeromorphicAt (cuspFunction h (exponentGauge h ((m + r : ℝ) : ℂ) f)) 0 := by
+    rw [hgauge]
+    exact meromorphicAt_cuspFunction_exponentGauge_intCast hm m
+  have hlim := tendsto_laurentQExpansion_coeff_zero hh hp' hm' <|
+    HahnSeries.le_orderTop_iff_forall.2 fun n hn ↦ by
+      rw [hgauge, laurentQExpansion_coeff_exponentGauge_intCast hh hm]
+      refine h0 _ ?_
+      have : ((n + m : ℤ) : ℝ) < c - r := Int.lt_ceil.1 (by
+        have : n < 0 := by exact_mod_cast hn
+        omega)
+      linarith
+  have hexp : (fun τ : ℍ ↦ Complex.exp (2 * π * I * ((m + r : ℝ) : ℂ) * τ / h)) =O[atImInfty]
+      fun τ ↦ Real.exp (-(2 * π * c * τ.im / h)) := by
+    refine .of_norm_le fun τ ↦ ?_
+    rw [Complex.norm_exp, Real.exp_le_exp]
+    have hre : (2 * π * I * ((m + r : ℝ) : ℂ) * τ / h).re = -(2 * π * (m + r) * τ.im / h) := by
+      rw [Complex.div_ofReal_re]
+      simp
+      ring
+    rw [hre, neg_le_neg_iff]
+    have := τ.im_pos
+    gcongr
+  simpa only [exp_mul_exponentGauge, mul_one] using hexp.mul (hlim.isBigO_one ℝ)
+
+/-- **Decay from positive exponents.** Let the gauge of `f` at the real exponent `r` be periodic of
+period `h` and meromorphic at the cusp. If the coefficients of the gauge at the indices `n` with
+`n + r ≤ 0` all vanish, then `f` tends to zero at `i∞`. -/
+theorem tendsto_zero_of_laurentQExpansion_exponentGauge_coeff_eq_zero (hh : 0 < h) {r : ℝ}
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (h0 : ∀ n : ℤ, n + r ≤ 0 → (laurentQExpansion h (exponentGauge h r f)).coeff n = 0) :
+    Tendsto f atImInfty (𝓝 0) := by
+  -- The least positive exponent is `⌊-r⌋ + 1 + r`.
+  have hc : 0 < ⌊-r⌋ + 1 + r := by linarith [Int.lt_floor_add_one (-r)]
+  refine IsZeroAtImInfty.of_exp_decay ⟨2 * π * (⌊-r⌋ + 1 + r) / h, by positivity,
+    (isBigO_exp_of_laurentQExpansion_exponentGauge_coeff_eq_zero hh hp hm (c := ⌊-r⌋ + 1 + r)
+      fun n hn ↦ h0 n ?_).congr_right fun τ ↦ by ring_nf⟩
+  have : n ≤ ⌊-r⌋ := by
+    have : (n : ℝ) < ((⌊-r⌋ + 1 : ℤ) : ℝ) := by push_cast; linarith
+    exact Int.lt_add_one_iff.1 (by exact_mod_cast this)
+  linarith [Int.le_floor.1 this]
+
 /-! ### Linear combinations whose exponents differ by integers -/
 
 section LinearCombination
@@ -336,5 +429,96 @@ theorem laurentQExpansion_coeff_exponentGauge_sum_smul (hh : 0 < h)
   simp [HahnSeries.coeff_single_mul]
 
 end LinearCombination
+
+/-! ### Products -/
+
+/-- **Cusp orders add.** If the gauges of `f` and `g` with exponents `r` and `s` are meromorphic
+at the cusp, the order of the gauge of `f * g` with exponent `r + s` is the sum of the orders.
+Thus the leading actual exponents `(n + r) / h` add under multiplication. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hg : MeromorphicAt (cuspFunction h (exponentGauge h s g)) 0) :
+    (laurentQExpansion h (exponentGauge h (r + s) (f * g))).orderTop =
+      (laurentQExpansion h (exponentGauge h r f)).orderTop +
+        (laurentQExpansion h (exponentGauge h s g)).orderTop := by
+  rw [exponentGauge_mul, laurentQExpansion_mul hf hg, HahnSeries.orderTop_mul]
+
+/-- Multiplying by a function `g` meromorphic at the cusp keeps the exponent `r` and adds the
+order of `g` to the order of the gauge of `f`. -/
+theorem orderTop_laurentQExpansion_exponentGauge_mul_left
+    (hg : MeromorphicAt (cuspFunction h g) 0)
+    (hf : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0) :
+    (laurentQExpansion h (exponentGauge h r (g * f))).orderTop =
+      (laurentQExpansion h g).orderTop + (laurentQExpansion h (exponentGauge h r f)).orderTop := by
+  rw [exponentGauge_mul_left, laurentQExpansion_mul hg hf, HahnSeries.orderTop_mul]
+
+
+/-! ### Laurent coefficients of gauged vector components -/
+
+variable {ι : Type*}
+
+/-- The component of a vector-valued function after applying its exponent gauge at width `h`. -/
+noncomputable def gaugeComponent (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) : ℍ → ℂ :=
+  exponentGauge h (η j) fun τ ↦ F τ j
+
+/-- The gauged component is the scalar exponent gauge applied to the component function. -/
+theorem gaugeComponent_def (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η F j = exponentGauge h (η j) (fun τ ↦ F τ j) :=
+  (rfl)
+
+@[simp]
+theorem gaugeComponent_apply (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (τ : ℍ) :
+    gaugeComponent h η F j τ = Complex.exp (-(2 * π * I * η j * τ / h)) * F τ j := by
+  rw [gaugeComponent_def, exponentGauge_apply]
+
+@[simp]
+theorem gaugeComponent_zero (h : ℝ) (η : ι → ℂ) (j : ι) :
+    gaugeComponent h η 0 j = 0 :=
+  exponentGauge_zero h (η j)
+
+@[simp]
+theorem gaugeComponent_add (h : ℝ) (η : ι → ℂ) (F G : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η (F + G) j =
+      gaugeComponent h η F j + gaugeComponent h η G j :=
+  exponentGauge_add h (η j) _ _
+
+@[simp]
+theorem gaugeComponent_smul (h : ℝ) (η : ι → ℂ) (c : ℂ) (F : ℍ → ι → ℂ) (j : ι) :
+    gaugeComponent h η (c • F) j = c • gaugeComponent h η F j :=
+  exponentGauge_smul h (η j) c _
+
+/-- The Laurent coefficient of degree `n` of the gauged component at width `h`. -/
+noncomputable def gaugeCoeff (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ)
+    (j : ι) (n : ℤ) : ℂ :=
+  (laurentQExpansion h (gaugeComponent h η F j)).coeff n
+
+/-- Evaluation of a gauged coefficient in its Laurent series. -/
+theorem gaugeCoeff_def (h : ℝ) (η : ι → ℂ) (F : ℍ → ι → ℂ) (j : ι) (n : ℤ) :
+    gaugeCoeff h η F j n = (laurentQExpansion h (gaugeComponent h η F j)).coeff n :=
+  (rfl)
+
+@[simp]
+theorem gaugeCoeff_zero (h : ℝ) (η : ι → ℂ) (j : ι) (n : ℤ) :
+    gaugeCoeff h η 0 j n = 0 := by
+  rw [gaugeCoeff_def, gaugeComponent_zero, laurentQExpansion_zero,
+    HahnSeries.coeff_zero]
+
+/-- Gauged Laurent coefficients are additive when both component germs are meromorphic. -/
+theorem gaugeCoeff_add {h : ℝ} {η : ι → ℂ} {F G : ℍ → ι → ℂ} {j : ι}
+    (hF : MeromorphicAt (cuspFunction h (gaugeComponent h η F j)) 0)
+    (hG : MeromorphicAt (cuspFunction h (gaugeComponent h η G j)) 0) (n : ℤ) :
+    gaugeCoeff h η (F + G) j n =
+      gaugeCoeff h η F j n + gaugeCoeff h η G j n := by
+  simp only [gaugeCoeff_def, gaugeComponent_add, laurentQExpansion_add hF hG,
+    HahnSeries.coeff_add]
+
+/-- Gauged Laurent coefficients are homogeneous when the component germ is meromorphic. -/
+theorem gaugeCoeff_smul {h : ℝ} {η : ι → ℂ} {F : ℍ → ι → ℂ} {j : ι}
+    (hF : MeromorphicAt (cuspFunction h (gaugeComponent h η F j)) 0)
+    (c : ℂ) (n : ℤ) :
+    gaugeCoeff h η (c • F) j n = c * gaugeCoeff h η F j n := by
+  simp only [gaugeCoeff_def, gaugeComponent_smul, laurentQExpansion_smul hF,
+    HahnSeries.coeff_smul, smul_eq_mul]
 
 end TauCeti.UpperHalfPlane

@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import TauCeti.Topology.ContinuousMap.Ascoli
+public import TauCeti.Topology.ContinuousMap.Stopped
+import TauCeti.MeasureTheory.Measure.Tight.Basic
 
 /-!
 # Tightness of laws on a space of continuous curves
@@ -49,6 +51,8 @@ are `1`-Lipschitz, but they do not form a tight set.
 * `MeasureTheory.IsTightMeasureSet.exists_measure_continuity_modulus_le`: conversely, a tight set
   of measures on `C(α, X)` satisfies the uniform modulus of continuity in probability.
 * `TauCeti.isTightMeasureSet_iff_map_eval_and_continuity_modulus`: the characterization.
+* `TauCeti.isTightMeasureSet_iff_map_stopAt_and_map_stopAt_comp_symm`: for paths on `[0, 1]` and
+  `a ≥ 1/2`, tightness can be checked on the windows `[0, a]` and `[1 - a, 1]`.
 
 ## References
 
@@ -60,7 +64,7 @@ are `1`-Lipschitz, but they do not form a tight set.
 public section
 
 open Filter MeasureTheory Metric Set Topology
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal unitInterval
 
 variable {α X : Type*} [PseudoMetricSpace α] [PseudoMetricSpace X]
   [MeasurableSpace C(α, X)] {S : Set (Measure C(α, X))}
@@ -149,5 +153,23 @@ theorem isTightMeasureSet_iff_map_eval_and_continuity_modulus [CompactSpace α]
   ⟨fun hS ↦ ⟨fun t _ ↦ hS.map (continuous_eval_const t),
       hS.exists_measure_continuity_modulus_le⟩,
     fun h ↦ isTightMeasureSet_of_map_eval_of_continuity_modulus hD h.1 h.2⟩
+
+/-- **Tightness on two overlapping windows.** For `a ≥ 1/2`, a set of measures on the paths
+`[0, 1] → E` in a Hausdorff space is tight if and only if the laws of the path stopped at `a`
+and the laws of the reversed path stopped at `a` are both tight. -/
+theorem isTightMeasureSet_iff_map_stopAt_and_map_stopAt_comp_symm {E : Type*} [TopologicalSpace E]
+    [T2Space E] [MeasurableSpace C(I, E)] [BorelSpace C(I, E)] {S : Set (Measure C(I, E))}
+    {a : I} (ha : (1 / 2 : ℝ) ≤ a) :
+    IsTightMeasureSet S ↔ IsTightMeasureSet (Measure.map (stopAt a) '' S) ∧
+      IsTightMeasureSet
+        (Measure.map (fun f ↦ stopAt a (f.comp ⟨σ, unitInterval.continuous_symm⟩)) '' S) := by
+  have hc₁ : Continuous (stopAt (α := E) a) := continuous_stopAt a
+  have hc₂ : Continuous fun f : C(I, E) ↦ stopAt a (f.comp ⟨σ, unitInterval.continuous_symm⟩) :=
+    (continuous_stopAt a).comp (ContinuousMap.continuous_precomp _)
+  refine ⟨fun h ↦ ⟨h.map hc₁, h.map hc₂⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
+  refine (isClosedEmbedding_stopAt_prodMk_stopAt_comp_symm ha).isProperMap.isTightMeasureSet_of_map
+    (fun _ _ ↦ (hc₁.measurable.prodMk hc₂.measurable).aemeasurable) (.prodMk ?_ ?_)
+  · simpa only [image_image, Measure.fst_map_prodMk hc₁.measurable hc₂.measurable] using h₁
+  · simpa only [image_image, Measure.snd_map_prodMk hc₁.measurable hc₂.measurable] using h₂
 
 end TauCeti

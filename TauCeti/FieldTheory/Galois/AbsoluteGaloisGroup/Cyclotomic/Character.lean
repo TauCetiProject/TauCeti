@@ -12,9 +12,11 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Map
 public import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.RingHoms
+import TauCeti.Algebra.Algebra.Units.Action
 import TauCeti.NumberTheory.Cyclotomic.FixingSubgroup
 import TauCeti.NumberTheory.Cyclotomic.ModularCharacter
 import TauCeti.NumberTheory.Cyclotomic.Surjectivity
@@ -42,6 +44,9 @@ Mathlib's `modularCyclotomicCharacter` on `G_K`, the action on the `N`-th roots 
 power equation, its uniqueness, continuity for the Krull topology, its open kernel (the fixing
 subgroup of `K(ζ)` for a primitive `N`-th root of unity `ζ`), compatibility with reduction to a
 divisor of `N`, and surjectivity when the `N`-th cyclotomic polynomial is irreducible over `K`.
+On the units of `AlgebraicClosure K` written additively, `σ` multiplies the `N`-torsion by
+`χ_N(σ)` (`smul_eq_val_localModularCyclotomicCharacter_nsmul`), and conjugate elements have the same
+character (`localModularCyclotomicCharacter_conj`).
 For `N = p ^ k` it is the reduction of `localCyclotomicCharacter p K` modulo `p ^ k`
 (`toZModPow_localCyclotomicCharacter`, and on units
 `unitsToZModPow_comp_localCyclotomicCharacter`).
@@ -191,6 +196,30 @@ theorem localModularCyclotomicCharacter_spec (σ : Field.absoluteGaloisGroup K)
   rw [localModularCyclotomicCharacter_apply]
   exact modularCyclotomicCharacter.spec _ _ σ.toRingEquiv hζ
 
+variable {K N} in
+/-- On the `N`-torsion of the units of `AlgebraicClosure K`, written additively, `σ` acts as
+multiplication by `χ_N(σ)`. -/
+theorem smul_eq_val_localModularCyclotomicCharacter_nsmul (σ : Gal(AlgebraicClosure K/K))
+    {u : Additive (AlgebraicClosure K)ˣ} (hu : N • u = 0) :
+    σ • u = (localModularCyclotomicCharacter K N σ : ZMod N).val • u := by
+  have hmem : u.toMul ∈ rootsOfUnity N (AlgebraicClosure K) := by
+    rw [mem_rootsOfUnity, ← toMul_nsmul, hu, toMul_zero]
+  apply Additive.toMul.injective
+  apply Units.ext
+  rw [toMul_nsmul, Units.val_pow_eq_pow_val, AlgEquiv.coe_toMul_smul]
+  -- the value of `σ` as an algebra automorphism is that of `σ.toRingEquiv`, by definition
+  exact localModularCyclotomicCharacter_spec K N σ hmem
+
+/-- The mod `N` cyclotomic character takes the same value at conjugate elements. -/
+theorem localModularCyclotomicCharacter_conj (σ τ : Gal(AlgebraicClosure K/K)) :
+    localModularCyclotomicCharacter K N (τ * σ * τ⁻¹ : Gal(AlgebraicClosure K/K)) =
+      localModularCyclotomicCharacter K N σ := by
+  have h (σ τ : Field.absoluteGaloisGroup K) : localModularCyclotomicCharacter K N (τ * σ * τ⁻¹) =
+      localModularCyclotomicCharacter K N σ := by
+    rw [map_mul, map_mul, map_inv, mul_inv_cancel_comm]
+  -- `Field.absoluteGaloisGroup K` is `Gal(AlgebraicClosure K/K)` only by unfolding its definition
+  exact h σ τ
+
 /-- If `σ ζ = ζ ^ c` for every `N`-th root of unity `ζ`, then `c = χ_N(σ)`. -/
 theorem localModularCyclotomicCharacter_unique (σ : Field.absoluteGaloisGroup K) {c : ZMod N}
     (hc : ∀ ζ ∈ rootsOfUnity N (AlgebraicClosure K), σ.toRingEquiv ζ = ζ ^ c.val) :
@@ -222,6 +251,16 @@ theorem unitsMap_localModularCyclotomicCharacter {M : ℕ} [NeZero (M : K)] (h :
   have : NeZero M := .of_neZero_natCast K
   rw [localModularCyclotomicCharacter_apply, localModularCyclotomicCharacter_apply]
   exact modularCyclotomicCharacter.unitsMap h _ _ _
+
+variable {K N} in
+/-- If the cyclotomic character mod `M` at `σ` is the class of `a`, so is the cyclotomic character
+mod `N` for a divisor `N` of `M`. -/
+theorem coe_localModularCyclotomicCharacter_eq_of_dvd {M : ℕ} [NeZero (M : K)] (h : N ∣ M)
+    {σ : Field.absoluteGaloisGroup K} {a : ℕ}
+    (ha : (localModularCyclotomicCharacter K M σ : ZMod M) = a) :
+    (localModularCyclotomicCharacter K N σ : ZMod N) = a := by
+  rw [← unitsMap_localModularCyclotomicCharacter K h σ, ZMod.unitsMap_val, ha,
+    ZMod.cast_natCast h]
 
 variable {p} in
 /-- Reducing the `p`-adic cyclotomic character modulo `p ^ k` gives the cyclotomic character

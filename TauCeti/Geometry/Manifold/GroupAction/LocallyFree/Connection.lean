@@ -8,9 +8,13 @@ module
 public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.MapCoeff
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 public import TauCeti.Geometry.Manifold.Riemannian.Invariant
+public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
+public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.VerticalDegree
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousLinearEquiv
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
+import TauCeti.Geometry.Manifold.DifferentialForm.Gauge.Coadjoint
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -60,7 +64,11 @@ action of a compact Lie group has a one-form `A` with `A(ξ_M) = -ξ` and `(a �
 right action `z · k = k⁻¹ • z`, whose fundamental vector fields are `-ξ_M`, this is a connection
 form in the convention `A(ξ_right) = ξ`. This applies in particular to a torus acting locally
 freely on a regular level of a moment map, where such an invariant connection enters the
-Duistermaat–Heckman variation formula.
+Duistermaat–Heckman variation formula. For a commutative group `A` is invariant, so for every
+`ν ∈ 𝔤*` the component `⟨ν, A⟩` is an invariant one-form with constant values `-ν(ξ)` on the
+fundamental vector fields, and its differential is horizontal: it vanishes as soon as one of its
+arguments is tangent to an orbit
+(`TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT`).
 
 ## Main definitions
 
@@ -69,7 +77,7 @@ Duistermaat–Heckman variation formula.
 
 ## Main results
 
-All but the last are in the namespace `Bundle.ContMDiffRiemannianMetric`.
+All but the last two are in the namespace `Bundle.ContMDiffRiemannianMetric`.
 
 * `locallyFreeConnectionForm_apply_eq_iff`: `A_x(v) = ξ` exactly when `v + ξ_M(x)` is orthogonal
   to the orbit through `x`.
@@ -82,6 +90,8 @@ All but the last are in the namespace `Bundle.ContMDiffRiemannianMetric`.
   isometry, `A` is invariant under it.
 * `TauCeti.exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg`: a locally
   free smooth action of a compact Lie group has a connection form.
+* `TauCeti.exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT`: for a
+  commutative group, the components of a connection form have horizontal differentials.
 
 ## References
 
@@ -394,5 +404,30 @@ theorem exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_ne
   obtain ⟨g, hg⟩ := exists_contMDiffRiemannianMetric_inner_mfderiv (G := G) (n := ⊤) I g₀
   exact ⟨g.locallyFreeConnectionForm h, fun a ↦ mpullback_smul_locallyFreeConnectionForm a (hg a),
     locallyFreeConnectionForm_apply_fundamentalVectorField⟩
+
+/-- **Components of a connection form.** If a compact commutative Lie group `G` acts smoothly on a
+σ-compact Hausdorff manifold with trivial isotropy algebras, every `ν ∈ 𝔤*` has a one-form `α`
+with `α(η_M) = -ν(η)` and horizontal differential: `dα` vanishes as soon as one of its arguments is
+tangent to an orbit. It is the component along `ν` of a connection form, which is invariant because
+`G` is commutative. -/
+theorem exists_apply_fundamentalVectorField_eq_neg_and_mextDeriv_verticalDegreeLT
+    [CompactSpace G] [IsMulCommutative G] [T2Space G] [I.Boundaryless] [I'.Boundaryless]
+    [T2Space M] [SigmaCompactSpace M]
+    (hfree : ∀ x, (InfinitesimalAction.fundamental I G I' M).isotropy x = ⊥)
+    (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    ∃ α : SmoothForm I' M ℝ 1,
+      (∀ (x : M) (η : GroupLieAlgebra I G), α.val x ![fundamentalVectorField I' η x] = -ν η) ∧
+      ∀ x, ((mextDerivₗ I' 1 α).val x).VerticalDegreeLT
+        ((InfinitesimalAction.fundamental I G I' M).orbitTangent x) 1 := by
+  obtain ⟨A, hAinv, hA⟩ :=
+    exists_mpullback_smul_eq_mapCoeff_and_apply_fundamentalVectorField_eq_neg hfree
+  have hα (x : M) (η : GroupLieAlgebra I G) :=
+    Lie.mapCoeff_apply_eq_neg_of_apply_eq_neg (hA x η) ν
+  refine ⟨_, hα, fun x ↦ ContinuousAlternatingMap.verticalDegreeLT_one_iff_fin_two.2 ?_⟩
+  simp only [InfinitesimalAction.mem_orbitTangent_iff, forall_exists_index,
+    forall_apply_eq_imp_iff, InfinitesimalAction.fundamental_apply]
+  exact fun η v ↦ mextDerivₗ_apply_fundamentalVectorField_eq_zero (c := -ν)
+    (fun g ↦ Lie.mpullback_mapCoeff_eq_self_of_coadjointRepresentation_eq (hAinv g)
+      (by rw [Lie.coadjointRepresentation_eq_one, one_apply_eq_self])) hα η x v
 
 end TauCeti

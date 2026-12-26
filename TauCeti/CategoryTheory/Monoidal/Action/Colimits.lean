@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Action.Basic
 public import Mathlib.CategoryTheory.Limits.Preserves.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Cospan
 
 /-!
 # Colimit preservation for the tensor self-action
@@ -26,6 +27,18 @@ open CategoryTheory Limits MonoidalCategory
 namespace CategoryTheory.MonoidalCategory.MonoidalLeftAction
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+
+/-- The tensor self-action preserves every colimit preserved by left tensoring. -/
+instance preservesColimit_actionLeft_self {J : Type u'} [Category.{v'} J] (F : J ⥤ C)
+    (X : C) [PreservesColimit F (tensorLeft X)] : PreservesColimit F (actionLeft C X) :=
+  inferInstanceAs (PreservesColimit F (tensorLeft X))
+
+/-- The tensor self-action preserves the pushout of two morphisms acted on by `X` if left tensoring
+preserves the pushout of their whiskerings by `X`. -/
+instance preservesColimit_span_actionHomRight_self (X : C) {U Y Z : C} (f : U ⟶ Y) (g : U ⟶ Z)
+    [PreservesColimit (span (X ◁ f) (X ◁ g)) (tensorLeft X)] :
+    PreservesColimit (span (X ⊴ₗ f) (X ⊴ₗ g)) (actionLeft C X) :=
+  inferInstanceAs (PreservesColimit (span (X ◁ f) (X ◁ g)) (tensorLeft X))
 
 /-- The tensor self-action preserves every colimit shape preserved by left tensoring. -/
 instance preservesColimitsOfShape_actionLeft_self (J : Type u') [Category.{v'} J]

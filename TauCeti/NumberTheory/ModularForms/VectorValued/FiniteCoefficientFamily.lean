@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Gauge
 public import TauCeti.LinearAlgebra.Dual.Lemmas
 public import TauCeti.LinearAlgebra.Matrix.ToLin
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
 public import Mathlib.LinearAlgebra.Dual.Lemmas
@@ -57,44 +58,25 @@ structure IsShiftedMeromorphicFamily (w : ℝ) (r : I → ℂ)
   width_pos : 0 < w
   holomorphic : ∀ F : E, ∀ i, MDiff fun τ ↦ F.val τ i
   meromorphic : ∀ F : E, ∀ i,
-    MeromorphicAt (cuspFunction w (exponentGauge w (r i) (fun τ ↦ F.val τ i))) 0
+    MeromorphicAt (cuspFunction w (gaugeComponent w r F.val i)) 0
 
 variable {w : ℝ} {r : I → ℂ} {E : Submodule ℂ (ℍ → I → ℂ)}
-
-/-- The Laurent coefficient at coordinate `i` and exponent `n`. -/
-def familyCoefficient (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) : ℂ :=
-  (laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i))).coeff n
-
-/-- The actual Laurent coefficient represented by the family coefficient API. -/
-theorem familyCoefficient_def (w : ℝ) (r : I → ℂ) (F : E) (i : I) (n : ℤ) :
-    familyCoefficient w r F i n =
-      (laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i))).coeff n := by
-  simp only [familyCoefficient]
 
 /-- Coefficient extraction is complex-linear on the actual family. -/
 def familyCoefficientLinearMap (H : IsShiftedMeromorphicFamily w r E) (i : I) (n : ℤ) :
     E →ₗ[ℂ] ℂ where
-  toFun F := familyCoefficient w r F i n
+  toFun F := gaugeCoeff w r F.val i n
   map_add' F G := by
-    -- Addition of the projected coordinates is addition of scalar functions.
-    change (laurentQExpansion w
-      (exponentGauge w (r i) ((fun τ ↦ F.val τ i) + fun τ ↦ G.val τ i))).coeff n = _
-    rw [exponentGauge_add]
-    simpa only [familyCoefficient, HahnSeries.coeff_add] using
-      congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
-        (laurentQExpansion_add (H.meromorphic F i) (H.meromorphic G i))
+    simp only [Submodule.coe_add]
+    exact gaugeCoeff_add (H.meromorphic F i) (H.meromorphic G i) n
   map_smul' c F := by
-    change (laurentQExpansion w
-      (exponentGauge w (r i) (c • fun τ ↦ F.val τ i))).coeff n = _
-    rw [exponentGauge_smul]
-    simpa only [familyCoefficient, HahnSeries.coeff_smul, RingHom.id_apply] using
-      congrArg (fun q : LaurentSeries ℂ ↦ q.coeff n)
-        (laurentQExpansion_smul (H.meromorphic F i) c)
+    simp only [Submodule.coe_smul, RingHom.id_apply, smul_eq_mul]
+    exact gaugeCoeff_smul (H.meromorphic F i) c n
 
 @[simp]
 theorem familyCoefficientLinearMap_apply (H : IsShiftedMeromorphicFamily w r E)
     (F : E) (i : I) (n : ℤ) :
-    familyCoefficientLinearMap H i n F = familyCoefficient w r F i n := by
+    familyCoefficientLinearMap H i n F = gaugeCoeff w r F.val i n := by
   simp [familyCoefficientLinearMap]
 
 /-- The linear map recording exactly the family coefficients at an indexed selection of
@@ -108,7 +90,7 @@ def selectedFamilyCoefficients {κ : Type*} (H : IsShiftedMeromorphicFamily w r 
 theorem selectedFamilyCoefficients_apply {κ : Type*} (H : IsShiftedMeromorphicFamily w r E)
     (p : κ → I × ℤ) (F : E) :
     selectedFamilyCoefficients H p F =
-      fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
+      fun j ↦ gaugeCoeff w r F.val (p j).1 (p j).2 := by
   ext j
   simp only [selectedFamilyCoefficients, LinearMap.pi_apply, familyCoefficientLinearMap_apply]
 
@@ -119,24 +101,31 @@ def allFamilyCoefficients (H : IsShiftedMeromorphicFamily w r E) : E →ₗ[ℂ]
 @[simp]
 theorem allFamilyCoefficients_apply (H : IsShiftedMeromorphicFamily w r E)
     (F : E) (p : I × ℤ) :
-    allFamilyCoefficients H F p = familyCoefficient w r F p.1 p.2 := by
+    allFamilyCoefficients H F p = gaugeCoeff w r F.val p.1 p.2 := by
   simp only [allFamilyCoefficients, selectedFamilyCoefficients_apply, id_eq]
 
 /-- If every coefficient of a family member vanishes, then the actual vector-valued function is
 zero on the whole upper half-plane. -/
 theorem eq_zero_of_forall_familyCoefficient_eq_zero
     (H : IsShiftedMeromorphicFamily w r E) (F : E)
-    (hF : ∀ i n, familyCoefficient w r F i n = 0) : F = 0 := by
+    (hF : ∀ i n, gaugeCoeff w r F.val i n = 0) : F = 0 := by
   apply Subtype.ext
   funext τ i
-  change F.val τ i = 0
-  have hseries : laurentQExpansion w (exponentGauge w (r i) (fun τ ↦ F.val τ i)) = 0 := by
+  rw [Submodule.coe_zero, Pi.zero_apply, Pi.zero_apply]
+  have hseries : laurentQExpansion w (gaugeComponent w r F.val i) = 0 := by
     ext n
-    simpa [familyCoefficient] using hF i n
-  have hg := eq_zero_of_laurentQExpansion_eq_zero H.width_pos (H.meromorphic F i)
-    (mdifferentiable_exponentGauge (H.holomorphic F i)) hseries
+    simpa only [gaugeCoeff_def, HahnSeries.coeff_zero] using hF i n
+  have hg : gaugeComponent w r F.val i = (0 : ℍ → ℂ) :=
+    eq_of_laurentQExpansion_eq H.width_pos
+      (by
+        rw [gaugeComponent_def]
+        exact mdifferentiable_exponentGauge (H.holomorphic F i))
+      (by simpa only [Pi.zero_def] using (mdifferentiable_const (c := (0 : ℂ))))
+      (H.meromorphic F i)
+      (by simpa only [Pi.zero_def] using (meromorphicAt_cuspFunction_const (h := w) 0))
+      (hseries.trans (laurentQExpansion_zero w).symm)
   have hvalue := exp_mul_exponentGauge w (r i) (fun z ↦ F.val z i) τ
-  rw [congrFun hg τ] at hvalue
+  rw [← gaugeComponent_def, hg] at hvalue
   simpa only [Pi.zero_apply, mul_zero] using hvalue.symm
 
 /-- The complete coefficient map determines every member of the family. -/
@@ -163,13 +152,13 @@ bound for all coordinate Laurent coefficients. -/
 theorem exists_common_familyCoefficient_lowerBound [Finite I]
     (H : IsShiftedMeromorphicFamily w r E) :
     ∃ L : ℤ, L ≤ 0 ∧
-      ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0 := by
+      ∀ (F : E) (i : I) (n : ℤ), n < L → gaugeCoeff w r F.val i n = 0 := by
   let := Fintype.ofFinite I
   let D := Module.finrank ℂ E
   let b : Module.Basis (Fin D) ℂ E := Module.finBasis ℂ E
   choose k hk using fun p : Fin D × I ↦
     exists_neg_le_meromorphicOrderAt_cuspFunction w
-      (exponentGauge w (r p.2) (fun τ ↦ (b p.1).val τ p.2))
+      (gaugeComponent w r (b p.1).val p.2)
   let K : ℕ := Finset.univ.sup k
   refine ⟨-(K : ℤ), neg_nonpos.mpr (by positivity), fun F i n hn ↦ ?_⟩
   rw [← familyCoefficientLinearMap_apply H F i n]
@@ -177,8 +166,9 @@ theorem exists_common_familyCoefficient_lowerBound [Finite I]
   apply Finset.sum_eq_zero
   intro j _hj
   rw [map_smul, smul_eq_mul]
-  suffices familyCoefficient w r (b j) i n = 0 by
+  suffices gaugeCoeff w r (b j).val i n = 0 by
     rw [familyCoefficientLinearMap_apply, this, mul_zero]
+  rw [gaugeCoeff_def]
   apply laurentQExpansion_coeff_eq_zero_of_lt_neg (k := K)
   · have hle : k (j, i) ≤ K := by
       exact Finset.le_sup (s := Finset.univ) (f := k) (by simp)
@@ -190,7 +180,7 @@ omit [FiniteDimensional ℂ E] in
 /-- Coefficients above a common lower bound have no common kernel other than zero. -/
 theorem iInf_ker_familyCoefficientLinearMap_eq_bot
     (H : IsShiftedMeromorphicFamily w r E) (L : ℤ)
-    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
+    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → gaugeCoeff w r F.val i n = 0) :
     (⨅ p : {p : I × ℤ // L ≤ p.2},
       LinearMap.ker (familyCoefficientLinearMap H p.val.1 p.val.2)) = ⊥ := by
   apply le_antisymm ?_ bot_le
@@ -208,7 +198,7 @@ theorem iInf_ker_familyCoefficientLinearMap_eq_bot
 theorem exists_injective_familyCoefficient_positions
     (H : IsShiftedMeromorphicFamily w r E)
     (L : ℤ)
-    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) :
+    (hL : ∀ (F : E) (i : I) (n : ℤ), n < L → gaugeCoeff w r F.val i n = 0) :
     ∃ p : Fin (Module.finrank ℂ E) → I × ℤ,
       Function.Injective p ∧ (∀ j, L ≤ (p j).2) ∧
         Function.Injective (selectedFamilyCoefficients H p) := by
@@ -242,7 +232,7 @@ theorem familyCoefficientLinearEquiv_apply (H : IsShiftedMeromorphicFamily w r E
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective (selectedFamilyCoefficients H p)) (F : E) :
     familyCoefficientLinearEquiv H p hp F =
-      fun j ↦ familyCoefficient w r F (p j).1 (p j).2 := by
+      fun j ↦ gaugeCoeff w r F.val (p j).1 (p j).2 := by
   ext j
   simp only [familyCoefficientLinearEquiv, LinearMap.linearEquivOfInjective_apply,
     selectedFamilyCoefficients_apply]
@@ -260,20 +250,18 @@ theorem familyCoefficientLinearEquiv_toLinearMap
     selectedFamilyCoefficients_apply]
 
 /-- The representing matrix of the selected coefficient linear map in a family basis. -/
-def familyCoefficientMatrix (H : IsShiftedMeromorphicFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ) :
-    Matrix (Fin (Module.finrank ℂ E)) (Fin (Module.finrank ℂ E)) ℂ :=
+def familyCoefficientMatrix {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
+    (H : IsShiftedMeromorphicFamily w r E) (b : Module.Basis ι ℂ E)
+    (p : κ → I × ℤ) : Matrix κ ι ℂ :=
   LinearMap.toMatrix b (Pi.basisFun ℂ _)
     (selectedFamilyCoefficients H p)
 
 /-- Entrywise evaluation of the selected coefficient matrix. -/
 @[simp]
-theorem familyCoefficientMatrix_apply (H : IsShiftedMeromorphicFamily w r E)
-    (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E)
-    (p : Fin (Module.finrank ℂ E) → I × ℤ)
-    (j k : Fin (Module.finrank ℂ E)) :
-    familyCoefficientMatrix H b p j k = familyCoefficient w r (b k) (p j).1 (p j).2 := by
+theorem familyCoefficientMatrix_apply {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Finite κ]
+    (H : IsShiftedMeromorphicFamily w r E) (b : Module.Basis ι ℂ E)
+    (p : κ → I × ℤ) (j : κ) (k : ι) :
+    familyCoefficientMatrix H b p j k = gaugeCoeff w r (b k).val (p j).1 (p j).2 := by
   simp only [familyCoefficientMatrix, LinearMap.toMatrix_apply, Pi.basisFun_repr,
     selectedFamilyCoefficients_apply]
 
@@ -308,7 +296,7 @@ theorem reconstructFamilyMember_def (H : IsShiftedMeromorphicFamily w r E)
 theorem reconstructFamilyMember_familyCoefficient (H : IsShiftedMeromorphicFamily w r E)
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective (selectedFamilyCoefficients H p)) (F : E) :
-    reconstructFamilyMember H p hp (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F := by
+    reconstructFamilyMember H p hp (fun j ↦ gaugeCoeff w r F.val (p j).1 (p j).2) = F := by
   rw [reconstructFamilyMember_def, ← familyCoefficientLinearEquiv_apply H p hp F]
   exact (familyCoefficientLinearEquiv H p hp).symm_apply_apply F
 
@@ -318,7 +306,7 @@ theorem familyCoefficient_reconstructFamilyMember (H : IsShiftedMeromorphicFamil
     (p : Fin (Module.finrank ℂ E) → I × ℤ)
     (hp : Function.Injective (selectedFamilyCoefficients H p))
     (v : Fin (Module.finrank ℂ E) → ℂ) (j : Fin (Module.finrank ℂ E)) :
-    familyCoefficient w r (reconstructFamilyMember H p hp v) (p j).1 (p j).2 = v j := by
+    gaugeCoeff w r (reconstructFamilyMember H p hp v).val (p j).1 (p j).2 = v j := by
   have h := (familyCoefficientLinearEquiv H p hp).apply_symm_apply v
   rw [familyCoefficientLinearEquiv_apply, ← reconstructFamilyMember_def] at h
   exact congrFun h j
@@ -357,12 +345,12 @@ def familyCoefficientWindowLinearMap (H : IsShiftedMeromorphicFamily w r E) (L U
 @[simp]
 theorem familyCoefficientWindowLinearMap_apply (H : IsShiftedMeromorphicFamily w r E)
     (L U : ℤ) (F : E) (p : FiniteCoefficientWindow I L U) :
-    familyCoefficientWindowLinearMap H L U F p = familyCoefficient w r F p.val.1 p.val.2 := by
+    familyCoefficientWindowLinearMap H L U F p = gaugeCoeff w r F.val p.val.1 p.val.2 := by
   simp only [familyCoefficientWindowLinearMap, selectedFamilyCoefficients_apply]
 
 /-- A full coefficient window containing separating positions determines every member. -/
-theorem familyCoefficientWindowLinearMap_injective (H : IsShiftedMeromorphicFamily w r E)
-    (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ)
+theorem familyCoefficientWindowLinearMap_injective {κ : Type*}
+    (H : IsShiftedMeromorphicFamily w r E) (L U : ℤ) (p : κ → I × ℤ)
     (hpBounds : ∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U)
     (hp : Function.Injective (selectedFamilyCoefficients H p)) :
     Function.Injective (familyCoefficientWindowLinearMap H L U) := by
@@ -423,17 +411,17 @@ theorem exists_finite_familyCoefficient_reconstruction [Finite I]
     (b : Module.Basis (Fin (Module.finrank ℂ E)) ℂ E) :
     ∃ (L U : ℤ) (p : Fin (Module.finrank ℂ E) → I × ℤ),
       L ≤ 0 ∧ L ≤ U ∧
-      (∀ (F : E) (i : I) (n : ℤ), n < L → familyCoefficient w r F i n = 0) ∧
+      (∀ (F : E) (i : I) (n : ℤ), n < L → gaugeCoeff w r F.val i n = 0) ∧
       ∃ hp : Function.Injective
         (selectedFamilyCoefficients H p),
       Function.Injective p ∧ (∀ j, L ≤ (p j).2 ∧ (p j).2 ≤ U) ∧
       Function.Injective (familyCoefficientWindowLinearMap H L U) ∧
       (familyCoefficientMatrix H b p).det ≠ 0 ∧
       (∀ F : E,
-        reconstructFamilyMember H p hp (fun j ↦ familyCoefficient w r F (p j).1 (p j).2) = F) ∧
+        reconstructFamilyMember H p hp (fun j ↦ gaugeCoeff w r F.val (p j).1 (p j).2) = F) ∧
       (∀ v : Fin (Module.finrank ℂ E) → ℂ,
-        (fun j ↦ familyCoefficient w r
-          (reconstructFamilyMember H p hp v) (p j).1 (p j).2) = v) := by
+        (fun j ↦ gaugeCoeff w r
+          (reconstructFamilyMember H p hp v : ℍ → I → ℂ) (p j).1 (p j).2) = v) := by
   let _ : FiniteDimensional ℂ E := b.finiteDimensional_of_finite
   obtain ⟨L, hL0, hL⟩ := exists_common_familyCoefficient_lowerBound H
   obtain ⟨p, hp, hpL, hpinj⟩ := exists_injective_familyCoefficient_positions H L hL
