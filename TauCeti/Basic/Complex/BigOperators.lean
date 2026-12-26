@@ -20,9 +20,8 @@ A finitely supported family of complex numbers `f` and real weights `w` give the
 (`Finsupp.sum_normSq_mul_nonneg`) and vanishes exactly when `f` vanishes at every index of nonzero
 weight (`Finsupp.sum_normSq_mul_eq_zero_iff`). The coordinate contraction
 `Complex.sum_intCast_mul_single` selects one coordinate of an integer-valued family using a
-real coordinate vector. A sum over a list of the real affine expressions `p Re (f x) + q g x + r`
-is the same expression in the sums of `f` and `g` and the length of the list
-(`List.sum_map_mul_re_add_mul_add`).
+real coordinate vector, and `Complex.re_list_sum` takes the real part of a sum over a list
+termwise.
 -/
 
 public section
@@ -72,21 +71,11 @@ theorem sum_intCast_mul_single {d : Type*} [Fintype d] [DecidableEq d] (i : d) (
     simp [Pi.single_apply, apply_ite Complex.ofReal]
   rw [← dotProduct, hcast, dotProduct_single_one]
 
+/-- The real part of a sum over a list is the sum of the real parts: the list version of
+`Complex.re_sum`. -/
+@[simp]
+theorem re_list_sum {ι : Type*} (L : List ι) (f : ι → ℂ) :
+    (L.map f).sum.re = (L.map fun x ↦ (f x).re).sum := by
+  simpa [Function.comp_def] using map_list_sum reAddGroupHom (L.map f)
+
 end Complex
-
-namespace List
-
-/-- A sum over a list of the affine expressions `p Re (f x) + q g x + r`, with `f` complex-valued
-and `g` real-valued. -/
-theorem sum_map_mul_re_add_mul_add {ι : Type*} (L : List ι) (f : ι → ℂ) (g : ι → ℝ)
-    (p q r : ℝ) :
-    (L.map fun x ↦ p * (f x).re + q * g x + r).sum =
-      p * (L.map f).sum.re + q * (L.map g).sum + r * L.length := by
-  induction L with
-  | nil => simp
-  | cons x L ih =>
-    simp only [List.map_cons, List.sum_cons, List.length_cons, ih, Complex.add_re]
-    push_cast
-    ring
-
-end List

@@ -281,11 +281,13 @@ private theorem logAsymp_foxHKernel (σ : ℝ) {ε : ℝ} (hε : |ε| = 1) :
       (hb x (P.aBot_pos hx)).inv.of_eq (by ring) (by ring)
   refine ((((hbTop.mul haTop).mul hbBot).mul haBot).congr fun τ =>
     (P.foxHKernel_def _).symm).of_eq ?_ ?_
-  · simp only [List.sum_map_mul_re_add_mul_add, verticalExponent_def, kappa_def, List.map_append,
-      List.sum_append, List.length_append, sub_re, add_re]
+  · simp only [List.sum_map_add, List.sum_map_mul_left, List.map_const', List.sum_replicate,
+      nsmul_eq_mul, verticalExponent_def, kappa_def, List.map_append, List.sum_append,
+      List.length_append, sub_re, add_re, re_list_sum]
     push_cast
     ring
-  · simp only [List.sum_map_mul_re_add_mul_add, delta_def]
+  · simp only [List.sum_map_add, List.sum_map_mul_left, List.map_const', List.sum_replicate,
+      nsmul_eq_mul, delta_def]
     ring
 
 /-- On the line `s = σ + ε τ i`, `|ε| = 1`, `‖K(s)‖ / (τ ^ γ(σ) e^{-πΔτ/2})` tends to a positive
