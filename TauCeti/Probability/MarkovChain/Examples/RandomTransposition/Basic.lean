@@ -128,6 +128,7 @@ theorem randomTransposition_singleton_one [NeZero n] :
 
 /-- A random transposition of `n` cards is the transposition of two given distinct positions with
 probability `2 / n²`. -/
+@[simp]
 theorem randomTransposition_singleton_swap {a b : Fin n} (h : a ≠ b) :
     randomTransposition n {swap a b} = 2 / (n : ℝ≥0∞) ^ 2 := by
   have : (Finset.univ.filter fun p : Fin n × Fin n ↦ swap p.1 p.2 = swap a b) =
