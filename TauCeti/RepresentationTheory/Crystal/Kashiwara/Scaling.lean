@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.List
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Normal
+public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Word
 public import TauCeti.RepresentationTheory.Crystal.Similarity
 import Mathlib.Order.SuccPred.Int
 import TauCeti.Algebra.Order.SuccPred.WithBot
@@ -40,6 +41,12 @@ For normal crystals over a root datum the corresponding notion is
   `TauCeti.KashiwaraCrystal.IsScaling.iterate_e_apply_eq_map`: if `m ≠ 0`, then `fᵢᵐ (S x)` is
   defined only if `fᵢ x` is, for seminormal crystals, and similarly for `eᵢ`, for upper seminormal
   crystals.
+* `TauCeti.KashiwaraCrystal.IsScaling.fWord_flatMap_replicate`: a scaling map of factor `m` turns
+  a lowering word into the word with every letter repeated `m` times.
+* `TauCeti.KashiwaraCrystal.IsScaling.eq_of_apply_eq_of_forall_exists_fWord_eq_some`: a scaling map
+  is determined by its value at a generating element.
+* `TauCeti.KashiwaraCrystal.φ_eq_nsmul`, `TauCeti.KashiwaraCrystal.tensor_ε_eq_nsmul`: if `wt` and
+  `εᵢ` scale at one element, then so does `φᵢ`, and `εᵢ` scales on tensor products.
 * `TauCeti.KashiwaraCrystal.IsScaling.comp`: the composition of scaling maps.
 * `TauCeti.KashiwaraCrystal.IsScaling.tensor`: the product of scaling maps on a tensor product.
 * `TauCeti.KashiwaraCrystal.IsScaling.list`: a scaling map applied to the entries of a list.
@@ -78,14 +85,19 @@ structure IsScaling (m : ℕ) (c : KashiwaraCrystal D B) (c' : KashiwaraCrystal 
   iterate_f_apply {i : ι} {x y : B} :
     c.f i x = some y → Option.iterate (c'.f i) m (S x) = some (S y)
 
+/-- If `wt` and `εᵢ` scale by `m` from `x` to `x'`, then so does `φᵢ`. -/
+theorem φ_eq_nsmul {i : ι} {x : B} {x' : B'} (hwt : c'.wt x' = m • c.wt x)
+    (hε : c'.ε i x' = m • c.ε i x) : c'.φ i x' = m • c.φ i x := by
+  rw [c'.φ_eq_ε_add, c.φ_eq_ε_add, hwt, hε, nsmul_add, map_nsmul, LinearMap.smul_apply,
+    WithBot.coe_nsmul]
+
 namespace IsScaling
 
 variable {S : B → B'} {T : B' → B''}
 
 /-- A scaling map multiplies `φᵢ` by its factor. -/
-theorem φ_apply (hS : IsScaling m c c' S) (i : ι) (x : B) : c'.φ i (S x) = m • c.φ i x := by
-  rw [c'.φ_eq_ε_add, c.φ_eq_ε_add, hS.wt_apply, hS.ε_apply, nsmul_add, map_nsmul,
-    LinearMap.smul_apply, WithBot.coe_nsmul]
+theorem φ_apply (hS : IsScaling m c c' S) (i : ι) (x : B) : c'.φ i (S x) = m • c.φ i x :=
+  φ_eq_nsmul (hS.wt_apply x) (hS.ε_apply i x)
 
 /-- A scaling map of factor `m` turns `eᵢ` into `eᵢᵐ`. -/
 theorem iterate_e_apply (hS : IsScaling m c c' S) {i : ι} {x y : B} (h : c.e i x = some y) :
@@ -133,6 +145,29 @@ theorem iterate_e_apply_eq_map (hS : IsScaling m c c' S) (hc : c.IsUpperSeminorm
       rw [hc'.e_eq_none_iff, hS.ε_apply, (hc.e_eq_none_iff i x).1 hx, nsmul_zero]
     rw [Option.iterate_succ, hSx, Option.bind_none, Option.map_none]
 
+/-- A scaling map of factor `m` turns a lowering word into the word with every letter repeated `m`
+times. -/
+theorem fWord_flatMap_replicate (hS : IsScaling m c c' S) {w : List ι} {x y : B}
+    (h : c.fWord w x = some y) :
+    c'.fWord (w.flatMap (List.replicate m)) (S x) = some (S y) := by
+  induction w generalizing x with
+  | nil => simpa using congrArg (Option.map S) h
+  | cons i w ih =>
+    rw [fWord_cons, Option.bind_eq_some_iff] at h
+    obtain ⟨z, hz, h⟩ := h
+    rw [List.flatMap_cons, fWord_append, fWord_replicate, hS.iterate_f_apply hz, Option.bind_some,
+      ih h]
+
+/-- Two scaling maps of the same factor are equal if they agree at an element from which every
+element is reached by a lowering word. -/
+theorem eq_of_apply_eq_of_forall_exists_fWord_eq_some {S' : B → B'} (hS : IsScaling m c c' S)
+    (hS' : IsScaling m c c' S') {x₀ : B} (h : S x₀ = S' x₀)
+    (hx₀ : ∀ y, ∃ w, c.fWord w x₀ = some y) : S = S' := by
+  funext y
+  obtain ⟨w, hw⟩ := hx₀ y
+  exact Option.some_injective _ ((hS.fWord_flatMap_replicate hw).symm.trans
+    (h ▸ hS'.fWord_flatMap_replicate hw))
+
 /-- The identity is a scaling map of factor `1`. -/
 protected theorem id : IsScaling 1 c c id where
   wt_apply x := by simp
@@ -157,7 +192,9 @@ section Tensor
 
 variable {i : ι} {x : B} {y : B₁}
 
-private theorem tensor_ε_eq_nsmul {x' : B'} {y' : B₂} (hwt : c'.wt x' = m • c.wt x)
+/-- If `wt` and `εᵢ` scale by `m` from `x` to `x'`, and `εᵢ` from `y` to `y'`, then `εᵢ` scales by
+`m` from `x ⊗ y` to `x' ⊗ y'`. -/
+theorem tensor_ε_eq_nsmul {x' : B'} {y' : B₂} (hwt : c'.wt x' = m • c.wt x)
     (hx : c'.ε i x' = m • c.ε i x) (hy : d'.ε i y' = m • d.ε i y) :
     (c'.tensor d').ε i (x', y') = m • (c.tensor d).ε i (x, y) := by
   simp only [tensor_ε, hx, hy, hwt]
@@ -174,8 +211,8 @@ private theorem iterate_tensor_f_eq_some {S : B → B'} {T : B₁ → B₂} {z :
   · rw [tensor_f_of_lt hxy, Option.map_eq_some_iff] at h
     obtain ⟨u, hu, rfl⟩ := h
     rw [iterate_tensor_f_left, hSx u hu, Option.map_some]
-    rw [hx, hy, ← nsmul_one, ← nsmul_add]
-    exact nsmul_le_nsmul_right (WithBot.add_one_le_of_lt hxy) m
+    rw [hx, hy]
+    exact WithBot.nsmul_add_natCast_le_nsmul_of_lt hxy m
   · rw [tensor_f_of_le hxy, Option.map_eq_some_iff] at h
     obtain ⟨u, hu, rfl⟩ := h
     rw [iterate_tensor_f_right, hTy u hu, Option.map_some]

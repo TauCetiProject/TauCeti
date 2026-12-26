@@ -140,31 +140,29 @@ private theorem exists_fWord_tensor (h : Transfers c b c' b' n)
     exact ⟨[], [], b' mu, b' lam, by simp⟩
   | append_singleton w i ih =>
     rw [List.length_append, List.length_singleton] at hw
-    rw [fWord_append, Option.bind_eq_some_iff] at hpq
-    obtain ⟨⟨p₀, q₀⟩, h₀, hpq⟩ := hpq
+    obtain ⟨⟨p₀, q₀⟩, h₀, hpq⟩ := (fWord_append_singleton_eq_some_iff _).1 hpq
     obtain ⟨u, v, p', q', hlen, hp, hp', hq, hq', hpq'⟩ := ih (by omega) h₀
     have hε := ε_eq_of_transfers hc hc' h h' (w := v) (by omega) hq hq' i
     have hφ := φ_eq_of_transfers hc hc' h h' (w := u) (by omega) hp hp' i
-    rw [fWord_singleton] at hpq
     by_cases hlt : (c lam).ε i q₀ < (c mu).φ i p₀
     · rw [tensor_f_of_lt hlt, Option.map_eq_some_iff] at hpq
       obtain ⟨p₁, hp₁, heq⟩ := hpq
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
       obtain ⟨p₁', hp₁'⟩ := exists_f_eq_some hc hc' h h' (w := u) (by omega) hp hp' hp₁
-      refine ⟨u ++ [i], v, p₁', q', by simp; omega, ?_, ?_, hq, hq', ?_⟩
-      · rw [fWord_append, hp, Option.bind_some, fWord_singleton, hp₁]
-      · rw [fWord_append, hp', Option.bind_some, fWord_singleton, hp₁']
-      · rw [fWord_append, hpq', Option.bind_some, fWord_singleton,
-          tensor_f_of_lt (by rwa [hε, hφ]), hp₁', Option.map_some]
+      refine ⟨u ++ [i], v, p₁', q', by simp; omega,
+        (fWord_append_singleton_eq_some_iff _).2 ⟨p₀, hp, hp₁⟩,
+        (fWord_append_singleton_eq_some_iff _).2 ⟨p', hp', hp₁'⟩, hq, hq',
+        (fWord_append_singleton_eq_some_iff _).2 ⟨_, hpq', ?_⟩⟩
+      rw [tensor_f_of_lt (by rwa [hε, hφ]), hp₁', Option.map_some]
     · rw [tensor_f_of_le (not_lt.1 hlt), Option.map_eq_some_iff] at hpq
       obtain ⟨q₁, hq₁, heq⟩ := hpq
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
       obtain ⟨q₁', hq₁'⟩ := exists_f_eq_some hc hc' h h' (w := v) (by omega) hq hq' hq₁
-      refine ⟨u, v ++ [i], p', q₁', by simp; omega, hp, hp', ?_, ?_, ?_⟩
-      · rw [fWord_append, hq, Option.bind_some, fWord_singleton, hq₁]
-      · rw [fWord_append, hq', Option.bind_some, fWord_singleton, hq₁']
-      · rw [fWord_append, hpq', Option.bind_some, fWord_singleton,
-          tensor_f_of_le (by rw [hε, hφ]; exact not_lt.1 hlt), hq₁', Option.map_some]
+      refine ⟨u, v ++ [i], p', q₁', by simp; omega, hp, hp',
+        (fWord_append_singleton_eq_some_iff _).2 ⟨q₀, hq, hq₁⟩,
+        (fWord_append_singleton_eq_some_iff _).2 ⟨q', hq', hq₁'⟩,
+        (fWord_append_singleton_eq_some_iff _).2 ⟨_, hpq', ?_⟩⟩
+      rw [tensor_f_of_le (by rw [hε, hφ]; exact not_lt.1 hlt), hq₁', Option.map_some]
 
 end Two
 
@@ -184,13 +182,11 @@ private theorem exists_last_step (h : Transfers c b c' b' n)
       (c' lam).fWord v (b' lam) = some x' := by
   obtain ⟨v₀, i, rfl⟩ := (List.eq_nil_or_concat' v).resolve_left (by rintro rfl; simp at hv)
   rw [List.length_append, List.length_singleton] at hv
-  rw [fWord_append, Option.bind_eq_some_iff] at hx
-  obtain ⟨y, hy, hyx⟩ := hx
-  rw [fWord_singleton] at hyx
+  obtain ⟨y, hy, hyx⟩ := (fWord_append_singleton_eq_some_iff _).1 hx
   obtain ⟨y', hy', -⟩ := h lam v₀ y (by omega) hy
   obtain ⟨x', hx'⟩ := exists_f_eq_some hc hc' h h' (w := v₀) (by omega) hy hy' hyx
   exact ⟨v₀, i, y, y', x', rfl, by omega, hy, hy', hyx, hx',
-    by rw [fWord_append, hy', Option.bind_some, fWord_singleton, hx']⟩
+    (fWord_append_singleton_eq_some_iff _).2 ⟨y', hy', hx'⟩⟩
 
 /-- Two words of length `n + 1` that agree on `b_μ ⊗ b_λ`, with a value `p ⊗ q` for which
 `p ≠ b_μ` and `q ≠ b_λ`, agree on `b'_μ ⊗ b'_λ`: both factors have depth at most `n`. -/
