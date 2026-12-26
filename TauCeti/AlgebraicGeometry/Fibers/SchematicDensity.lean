@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Fibers
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+import TauCeti.AlgebraicGeometry.StructureSheaf.Stalk.Basic
 
 /-!
 # Schematic density of the generic fibre
@@ -25,10 +26,9 @@ rings; see Q. Liu, *Algebraic Geometry and Arithmetic Curves*, §4.3. The constr
 Mathlib's stability of schematic dominance under flat base change.
 
 Over a Bezout domain `R`, for instance a discrete valuation ring, the converse holds: a scheme over
-`R` whose generic fibre is scheme-theoretically dense is flat, because it is then the
-scheme-theoretic image of a scheme over the fraction field. The corresponding statements over an
-integral scheme whose stalks are valuation rings are in
-`TauCeti.AlgebraicGeometry.Morphisms.Flat.Image`.
+`R` whose generic fibre is scheme-theoretically dense is flat. This is a case of
+`AlgebraicGeometry.Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp`, the criterion for
+schematically dominant morphisms over an integral scheme whose stalks are valuation rings.
 -/
 
 public section
@@ -81,9 +81,15 @@ theorem flat_of_isSchemeTheoreticallyDominant_genericFiberι {R : Type u} (K : T
     (toBase : X ⟶ Spec (.of R)) [IsSchemeTheoreticallyDominant (genericFiberι R K toBase)] :
     Flat toBase := by
   have : IsDomain R := (FaithfulSMul.algebraMap_injective R K).isDomain _
-  have := (genericFiberι R K toBase).flat_imageι_comp toBase (genericFiber R K toBase).hom
-    (genericFiberι_toBase R K toBase)
-  rw [← IsIso.inv_hom_id_assoc (genericFiberι R K toBase).imageι toBase]
-  infer_instance
+  have : Module.Flat R K := Module.Flat.flat_iff_torsion_eq_bot_of_isBezout.2
+    (Submodule.isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
+  have : Flat (Spec.map (CommRingCat.ofHom (algebraMap R K))) :=
+    Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 ‹_›)
+  -- The generic fibre is flat over the field `K`, which is flat over `R`.
+  have : Flat (genericFiberι R K toBase ≫ toBase) := by
+    rw [genericFiberι_toBase]
+    infer_instance
+  exact Scheme.Hom.flat_of_isSchemeTheoreticallyDominant_of_flat_comp (fun _ ↦ inferInstance)
+    (genericFiberι R K toBase) toBase
 
 end TauCeti
