@@ -112,15 +112,6 @@ theorem Scheme.Hom.coheight_eq_coheight_add_coheight_preimage [IsLocallyNoetheri
   exact hV.fromSpec.isOpenEmbedding.isInducing.coheight_subtype_eq
     hV.fromSpec.isOpenEmbedding.generalizingMap hTF rfl
 
-/-- A point has codimension zero in its fibre exactly when it is the generic point of an irreducible
-component of its fibre. -/
-theorem Scheme.Hom.coheight_preimage_eq_zero_iff_isFiberGenericPoint (f : X ⟶ Y) {x : X} :
-    coheight (⟨x, rfl⟩ : f ⁻¹' {f x}) = 0 ↔ f.IsFiberGenericPoint x := by
-  rw [coheight_eq_zero, f.isFiberGenericPoint_iff_forall_specializes]
-  -- `a ≤ b` in the specialization order means `b ⤳ a`.
-  exact ⟨fun hmax z hz hzx ↦ (hzx.antisymm (hmax (b := ⟨z, hz⟩) hzx)).eq,
-    fun hgen z hzx ↦ (hgen z z.property hzx).le⟩
-
 /-- **Codimension at the generic points of the fibres.** For a morphism `f : X ⟶ Y` from a locally
 Noetherian scheme whose underlying map is generalizing, for instance a flat morphism, a point `x`
 has the codimension of `f x` exactly when it is the generic point of an irreducible component of its
