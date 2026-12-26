@@ -109,6 +109,7 @@ whose entry in row `i` and column `j` is the iterated Serre derivative `∂_k^[j
 def modularWronskian {s : ℕ} (k : ℂ) (F : Fin s → ℍ → ℂ) : ℍ → ℂ :=
   fun τ ↦ (of fun i j : Fin s ↦ serreIter k j (F i) τ).det
 
+/-- Evaluating the modular Wronskian gives the determinant of the Serre-iterate matrix. -/
 theorem modularWronskian_apply {s : ℕ} (k : ℂ) (F : Fin s → ℍ → ℂ) (τ : ℍ) :
     modularWronskian k F τ = (of fun i j : Fin s ↦ serreIter k j (F i) τ).det :=
   (rfl)
@@ -163,5 +164,13 @@ theorem modularWronskian_slash {s : ℕ} {F : Fin s → ℍ → ℂ} (hF : ∀ i
     funext (modularWronskian_apply k F)
   rw [hW, ← sum_fin_add_two_mul_val k s]
   exact det_serreIter_slash hF hA (fun j : Fin s ↦ (j : ℕ))
+
+/-- The weight of the modular Wronskian of a rank-`r`, weight-`k` family. -/
+def modularWronskianWeight (r : ℕ) (k : ℤ) : ℤ := (r : ℤ) * (k + (r : ℤ) - 1)
+
+/-- The explicit expression for the modular Wronskian weight. -/
+theorem modularWronskianWeight_def (r : ℕ) (k : ℤ) :
+    modularWronskianWeight r k = (r : ℤ) * (k + (r : ℤ) - 1) := by
+  exact modularWronskianWeight.eq_def r k
 
 end TauCeti
