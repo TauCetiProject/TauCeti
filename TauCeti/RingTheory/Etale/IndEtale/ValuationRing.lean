@@ -39,7 +39,7 @@ The value group is not compared with that of `R` here.
 
 ## References
 
-* [Stacks Project, Lemma 15.125.6](https://stacks.math.columbia.edu/tag/0ASK), the henselization
+* [Stacks Project, Lemma 15.127.6](https://stacks.math.columbia.edu/tag/0ASK), the henselization
   of a valuation ring.
 -/
 
