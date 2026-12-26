@@ -33,9 +33,11 @@ kernel and the cokernel uniformly under base change.
 
 * L. Fargues and P. Scholze, *Geometrization of the local Langlands correspondence*,
   arXiv:2102.13459, Section VI.7.
-* The inverse up to a denominator follows the first part of the proof of Mathlib's
-  `exists_bijective_map_powers` (`Mathlib.Algebra.Module.FinitePresentation`), which constructs the
-  same map `g` and the same denominators inside its proof.
+* The proof of Mathlib's `exists_bijective_map_powers`
+  (`Mathlib.Algebra.Module.FinitePresentation`) contains a similar construction: a lift of the
+  inverse of the localized map whose composites with the original map agree with multiplication by
+  an element of `S` after multiplying by further elements of `S`. Here those further factors are
+  absorbed into `g` and `s`.
 -/
 
 public section
