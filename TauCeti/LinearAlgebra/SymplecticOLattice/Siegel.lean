@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.SymplecticOLattice.IntegralPELDatum
 import TauCeti.Algebra.Group.Submonoid.MulAction
+import TauCeti.LinearAlgebra.SymplecticGroup
 
 /-!
 # The Siegel lattice and its integral PEL datum
@@ -80,9 +81,8 @@ def siegelPairing : LinearMap.BilinForm ℚ (ι ⊕ ι → ℚ) :=
   (Matrix.J ι ℚ).toBilin'
 
 theorem siegelPairing_apply (v w : ι ⊕ ι → ℚ) :
-    siegelPairing ι v w = ∑ i, (v (.inr i) * w (.inl i) - v (.inl i) * w (.inr i)) := by
-  simp [siegelPairing, Matrix.toBilin'_apply', dotProduct, Matrix.mulVec, Matrix.J,
-    Fintype.sum_sum_type, Matrix.one_apply, Finset.sum_add_distrib, sub_eq_neg_add]
+    siegelPairing ι v w = ∑ i, (v (.inr i) * w (.inl i) - v (.inl i) * w (.inr i)) :=
+  Matrix.toBilin'_J_apply v w
 
 /-- `ψ(e_i, f_i) = -1`. -/
 theorem siegelPairing_single_inl_single_inr (i : ι) :
@@ -97,10 +97,8 @@ def siegel : SymplecticOLattice StarOrder.int (ι ⊕ ι → ℚ) where
   isFullLattice := restrictScalars_siegelSubmodule (ι := ι) ▸
     Submodule.isFullLattice_span (Set.finite_range _) (Pi.basisFun ℚ _).span_eq
   pairing := siegelPairing ι
-  isAlt v := by
-    simp [siegelPairing_apply, mul_comm]
-  nondegenerate :=
-    LinearMap.BilinForm.nondegenerate_toBilin'_iff_det_ne_zero.mpr (isUnit_det_J ι ℚ).ne_zero
+  isAlt := Matrix.isAlt_toBilin'_J ι ℚ
+  nondegenerate := Matrix.nondegenerate_toBilin'_J ι ℚ
   integral v hv w hw := by
     obtain ⟨m, hm⟩ := StarOrder.mem_int.mp <| show siegelPairing ι v w ∈ StarOrder.int by
       rw [siegelPairing_apply]
