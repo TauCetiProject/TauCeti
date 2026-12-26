@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 import TauCeti.LinearAlgebra.RootSystem.Indivisible
 import TauCeti.LinearAlgebra.RootSystem.Inversions.Length
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The closed dominant chamber is a strict fundamental domain
@@ -163,7 +162,6 @@ weight. -/
 private theorem coroot'_eq_zero_of_mem_inversions {w : P.weylGroup} {x : M}
     (hx : x ∈ dominantChamber P b) (hw : w • x ∈ dominantChamber P b) {i : ι}
     (hiw : i ∈ inversions P b w) (hi : i ∈ b.support) : P.coroot' i x = 0 := by
-  have := P.flip_isReduced
   have hneg : P.weylGroupToPerm w i ∈ negRoots P b :=
     (mem_negRoots P b _).mpr ((mem_inversions P b w i).mp hiw).2
   have hle := coroot'_nonpos_of_mem_negRoots P b hw hneg
@@ -236,7 +234,6 @@ theorem _root_.RootPairing.orbit_weylGroup_induction {x : M} (hx : x ∈ dominan
     (raise : ∀ y ∈ MulAction.orbit P.weylGroup x, ∀ i ∈ b.support, P.coroot' i y < 0 →
       p (P.reflection i y) → p y) {y : M} (hy : y ∈ MulAction.orbit P.weylGroup x) : p y := by
   have := b.isReduced
-  have := P.flip_isReduced
   suffices h : ∀ w : P.weylGroup, p (w⁻¹ • x) by
     obtain ⟨w, rfl⟩ := hy
     simpa using h w⁻¹

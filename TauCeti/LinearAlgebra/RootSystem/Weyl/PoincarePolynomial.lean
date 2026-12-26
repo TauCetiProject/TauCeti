@@ -190,7 +190,6 @@ theorem sum_weylSign_smul_map_mul_prod_eq [Fintype P.weylGroup] {A : Type*} [Com
     intro S hS hS'
     rw [weylNumerator_neg_sum_eq_zero P b (Finset.mem_powerset.mp hS)
       fun w hw ↦ hS' (Finset.mem_image.mpr ⟨w, Finset.mem_univ w, hw⟩), map_zero, mul_zero]
-  have := P.flip_isReduced
   rw [← Finset.sum_subset hsub hzero,
     Finset.sum_image (g := fun w ↦ inversionsFinset P b w)
       (inversionsFinset_injective P b).injOn, Finset.sum_mul]

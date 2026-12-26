@@ -9,7 +9,6 @@ public import TauCeti.RepresentationTheory.LSPath.Crystal.Basic
 public import TauCeti.RepresentationTheory.LSPath.Lower
 
 import TauCeti.Data.List.TakeDrop
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.RepresentationTheory.LSPath.Weight
 
 /-!
@@ -482,7 +481,6 @@ variable {ι M N 𝕜 V : Type*} [AddCommGroup M] [AddCommGroup N]
 theorem isIntegralPath_straight (f : M →+ V) (F : b.support → Module.Dual 𝕜 V)
     (hF : ∀ (i : b.support) (x : M), F i (f x) = (P.coroot' i x : 𝕜)) :
     IsIntegralPath b f F (straight 𝕜 (f lam)) := by
-  have := P.flip_isReduced
   obtain ⟨w, hw⟩ := P.exists_mem_dominantChamber b lam
   obtain ⟨τ, ⟨hτmin, hτ⟩, -⟩ := existsUnique_isMinimalCosetRep_smul_eq hw w⁻¹
   have hsingle : (LSPath.single ⟨τ, hτmin⟩ : LSPath P b (w • lam)).toPLPath 𝕜 f =

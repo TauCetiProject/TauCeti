@@ -193,7 +193,6 @@ chamber**: the chamber meets each dot orbit at most once. -/
 theorem coeff_weylNumerator_eq_zero_of_mem_openDotDominantChamber {lam nu : M}
     (hlam : lam ∈ openDotDominantChamber P b) (hnu : nu ∈ openDotDominantChamber P b)
     (hne : lam ≠ nu) : (weylNumerator P b lam).coeff nu = 0 :=
-  have := P.flip_isReduced
   coeff_weylNumerator_eq_zero P b fun _ hw ↦
     hne (eq_of_dotAction_eq_of_mem_openDotDominantChamber P b hlam hnu hw).symm
 

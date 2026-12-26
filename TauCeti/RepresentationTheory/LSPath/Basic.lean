@@ -12,7 +12,6 @@ import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Set.Finite.List
 import TauCeti.Data.Rat.BoundedDen
 import TauCeti.Data.Rat.Cast.Order
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.IntervalBondGcd
 
 /-!
@@ -355,7 +354,6 @@ every LS path of shape `χ` equals `straight χ`. -/
 theorem eq_straight_of_forall_coroot'_eq_zero {χ : M}
     (hχ : ∀ i ∈ b.support, P.coroot' i χ = 0) (π : LSPath P b χ) :
     π = straight χ := by
-  have := P.flip_isReduced
   rw [eq_straight_iff_dir_zero_eq_one]
   exact eq_of_isMinimalCosetRep_of_smul_eq
     (mem_dominantChamber_of_forall_coroot'_eq_zero P b hχ) (π.dir 0).property

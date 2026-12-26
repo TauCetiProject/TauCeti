@@ -95,7 +95,7 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
 
 /-! ### Minimal coset representatives -/
 
-variable [P.IsCrystallographic] [P.IsReduced] [P.flip.IsReduced] {lam : M}
+variable [P.IsCrystallographic] [P.IsReduced] {lam : M}
 
 /-- **Minimal coset representatives are detected by their inversions.** For a dominant weight `λ`,
 a Weyl-group element `w` is the minimal representative of its coset `w W_λ` exactly when no
@@ -197,7 +197,7 @@ theorem ncard_setOf_isPos_and_mul_coroot'_smul_pos_of_neg_mem_openDominantChambe
 
 section ToDominant
 
-omit [P.IsReduced] [P.flip.IsReduced]
+omit [P.IsReduced]
 
 /-- **The inversions of `w` are the positive roots pairing negatively with the weight `x`** exactly
 when `w x` is dominant and no inversion of `w` is orthogonal to `x`. -/
@@ -222,7 +222,6 @@ theorem inversions_eq_setOf_isPos_and_coroot'_neg_iff {w : P.weylGroup} {x : M} 
       rw [P.indexNeg_neg, coroot'_reflectionPerm_self, LinearMap.neg_apply] at hneg
       linarith
   · have := b.isReduced
-    have := b.flip.isReduced
     have hmin := (isMinimalCosetRep_iff_forall_mem_inversions_inv_coroot'_smul_ne_zero hdom
       (w := w⁻¹)).mpr (by simpa only [inv_inv, inv_smul_smul] using hne)
     simpa only [inv_inv, inv_smul_smul] using
@@ -235,7 +234,6 @@ roots pairing negatively with `x`.** It carries `x` into the dominant chamber, b
 theorem existsUnique_inversions_eq_setOf_isPos_and_coroot'_neg (x : M) :
     ∃! w : P.weylGroup, inversions P b w = {i | b.IsPos i ∧ P.coroot' i x < 0} := by
   have := b.isReduced
-  have := b.flip.isReduced
   obtain ⟨u, hu⟩ := P.dominantRepresentative_mem_orbit b x
   have hdom := P.dominantRepresentative_mem_dominantChamber b x
   rw [← hu] at hdom

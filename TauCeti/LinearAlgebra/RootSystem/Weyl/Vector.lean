@@ -511,7 +511,6 @@ variable {P b} in
 simple coroots this is `TauCeti.add_weylVector_mem_openDominantChamber`. -/
 theorem coroot'_add_weylVector_pos {x : M} (hx : x ∈ dominantChamber P b) {j : ι}
     (hj : b.IsPos j) : 0 < P.coroot' j (x + weylVector P b) :=
-  have := P.flip_isReduced
   coroot'_pos_of_mem_posRoots P b (add_weylVector_mem_openDominantChamber P b hx)
     ((mem_posRoots P b j).mpr hj)
 
