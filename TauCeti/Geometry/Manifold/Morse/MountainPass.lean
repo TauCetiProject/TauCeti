@@ -60,9 +60,10 @@ bands.
 ## References
 
 The minimax over compact connected sets containing two points, and the conclusion that the critical
-point is not a local minimum, are those of the finite-dimensional mountain pass theorem of Courant,
-for coercive `C¹` functions on `ℝⁿ` with two strict local minima; see Struwe's book for a modern
-account. The deformation argument on a manifold replaces its proof.
+point is not a local minimum, are those of the finite-dimensional mountain pass theorem of Courant.
+Struwe's book treats a modern form, for coercive `C¹` functions on `ℝⁿ` with two strict local
+minima. Here `g` is a smooth function on a manifold of which only bands are compact, and the
+connected sets are deformed by `TauCeti.exists_criticalLevelDeformation`.
 
 * R. Courant, *Dirichlet's Principle, Conformal Mapping, and Minimal Surfaces*, Interscience, 1950,
   Chapter VI.
