@@ -26,7 +26,7 @@ universe u v
 namespace CategoryTheory.MorphismProperty.MapFactorizationData
 
 variable {C : Type u} [Category.{v} C] [HasPullbacks C] {E₁ E₂ : MorphismProperty C}
-  [E₁.ContainsIdentities] [E₁.IsStableUnderBaseChange]
+  [E₁.IsStableUnderBaseChange]
   (h₁ : ∀ ⦃X Y Z : C⦄ (q : X ⟶ Y) (p : Y ⟶ Z), E₁ p → (E₁ (q ≫ p) ↔ E₁ q))
   (hfac : ∀ ⦃X Y : C⦄ (f : X ⟶ Y),
     ∃ (Z : C) (q : X ⟶ Z) (p : Z ⟶ Y), E₂ q ∧ E₁ p ∧ q ≫ p = f)
@@ -39,8 +39,6 @@ category. -/
 public theorem isCofiltered_composableArrows :
     IsCofiltered (MapFactorizationData (E₂.functorCategory (Fin (n + 1)))
       (E₁.functorCategory (Fin (n + 1))) η) := by
-  have : (E₁.functorCategory (Fin (n + 1))).ContainsIdentities :=
-    ⟨fun X j ↦ E₁.id_mem (X.obj j)⟩
   exact isCofiltered (fun _ _ _ ↦ functorCategory_cancel _ h₁)
     (fun _ _ f ↦ exists_factorization_composableArrows h₁ hfac f) η
 

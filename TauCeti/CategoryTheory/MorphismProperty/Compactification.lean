@@ -19,8 +19,8 @@ For two classes of morphisms `E₂` and `E₁`, the category of compactification
 `f = i ≫ p` with `E₂ i` and `E₁ p`. We use `MapFactorizationData E₂ E₁ f` as its
 type of objects.
 
-Suppose that every morphism admits such a factorization and that `E₁` contains the
-identities, is stable under base change and composition, and admits cancellation on
+Suppose that every morphism admits such a factorization and that `E₁` is
+stable under base change and composition, and admits cancellation on
 the right. The category of compactifications is then cofiltered. For two objects,
 factor the map to the pullback of their second arrows. For two parallel morphisms,
 factor the map to their equalizer, whose inclusion belongs to `E₁` by base change
@@ -62,7 +62,7 @@ include h₁
 lemma hom_mem {A B : MapFactorizationData E₂ E₁ f} (g : A ⟶ B) : E₁ g.hom.h := by
   exact (h₁ _ B.p B.hp).mp (g.hom.h_π.symm ▸ A.hp)
 
-variable [HasPullbacks C] [E₁.ContainsIdentities] [E₁.IsStableUnderBaseChange]
+variable [HasPullbacks C] [E₁.IsStableUnderBaseChange]
   (hfac : ∀ ⦃U V : C⦄ (g : U ⟶ V),
     ∃ (Z : C) (q : U ⟶ Z) (p : Z ⟶ V), E₂ q ∧ E₁ p ∧ q ≫ p = g)
 
@@ -93,7 +93,9 @@ theorem isCofiltered (f : X ⟶ Y) : IsCofiltered (MapFactorizationData E₂ E�
     have e' : A.i ≫ a = A.i ≫ b := g.hom.ι_h.trans h.hom.ι_h.symm
     have := hasEqualizer_of_hasPullback_diagonal B.p e
     have hd : E₁ (pullback.diagonal B.p) :=
-      (h₁ _ _ (pullback_fst B.p B.p B.hp)).mp (by simpa using E₁.id_mem B.Z)
+      (h₁ _ _ (pullback_fst B.p B.p B.hp)).mp (by
+        apply (h₁ _ _ B.hp).mp
+        simpa using B.hp)
     have he := of_isPullback (isPullback_equalizer_diagonal B.p e).flip hd
     obtain ⟨Z, i, p, hi, hp, w⟩ := hfac (equalizer.lift A.i e')
     let k := p ≫ equalizer.ι a b

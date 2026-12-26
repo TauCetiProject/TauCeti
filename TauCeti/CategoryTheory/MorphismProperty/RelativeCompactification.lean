@@ -146,8 +146,6 @@ theorem exists_hom_over (B : RelativeCompactification E₂ E₁ η) {d : D} (b :
     simp only [a, k, Category.assoc, pullback.condition]
   exact ⟨⟨Z, i, a, ha, hi, (h₁ _ _ (pullback_fst _ _ B.data.hp)).mpr hp⟩, ⟨b, k, hk, h⟩, rfl⟩
 
-variable [E₁.ContainsIdentities]
-
 /-- Parallel maps lying over the same change of index can be equalized without
 changing the source index. -/
 theorem exists_equalizing_refinement {A B : RelativeCompactification E₂ E₁ η}
@@ -158,7 +156,9 @@ theorem exists_equalizing_refinement {A B : RelativeCompactification E₂ E₁ �
   have e' : A.data.i ≫ f.mid = A.data.i ≫ g.mid := by rw [f.i_mid, g.i_mid, h]
   have := hasEqualizer_of_hasPullback_diagonal B.data.p e
   have hd : E₁ (pullback.diagonal B.data.p) :=
-    (h₁ _ _ (pullback_fst _ _ B.data.hp)).mp (by simpa using E₁.id_mem B.data.Z)
+    (h₁ _ _ (pullback_fst _ _ B.data.hp)).mp (by
+      apply (h₁ _ _ B.data.hp).mp
+      simpa using B.data.hp)
   have he := of_isPullback (isPullback_equalizer_diagonal B.data.p e).flip hd
   obtain ⟨Z, i, p, hi, hp, w⟩ := hfac (equalizer.lift A.data.i e')
   let k := p ≫ equalizer.ι f.mid g.mid
