@@ -10,6 +10,7 @@ import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.BoundedSupportExponential
 import TauCeti.MeasureTheory.Function.PolynomialMemLp
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Affine
 
@@ -51,6 +52,8 @@ polynomials in `L²(jacobiMeasure α β)`. At `α = β = 0` the measure is Lebes
   `2 ^ (α + β + 1) B(α + 1, β + 1)`.
 * `Polynomial.integral_jacobiMeasure`: integration against the Jacobi measure as a weighted
   integral over `Set.Ioo (-1) 1`.
+* `Polynomial.aestronglyMeasurable_jacobiMeasure_of_continuousOn`: continuity on `(-1, 1)` gives
+  measurability for the Jacobi measure.
 * `Polynomial.integral_one_sub_rpow_mul_one_add_rpow_jacobiMeasure`: the mixed moments.
 * `Polynomial.jacobiMeasure_univ`: the total mass is `2 ^ (α + β + 1) B(α + 1, β + 1)`.
 * `Polynomial.isFiniteMeasure_jacobiMeasure_iff`: the measure is finite iff `-1 < α` and `-1 < β`.
@@ -169,6 +172,13 @@ theorem ae_pos_jacobiWeight (α β : ℝ) :
 /-- The Jacobi measure is concentrated on `(-1, 1)`. -/
 theorem ae_mem_Ioo_jacobiMeasure (α β : ℝ) : ∀ᵐ x ∂jacobiMeasure α β, x ∈ Ioo (-1 : ℝ) 1 :=
   (withDensity_absolutelyContinuous _ _).ae_le (ae_restrict_mem measurableSet_Ioo)
+
+/-- A function continuous on `(-1, 1)` is almost everywhere strongly measurable for the Jacobi
+measure, whatever its values outside `(-1, 1)`. -/
+theorem aestronglyMeasurable_jacobiMeasure_of_continuousOn {F : Type*} [TopologicalSpace F]
+    {f : ℝ → F} (α β : ℝ) (hf : ContinuousOn f (Ioo (-1) 1)) :
+    AEStronglyMeasurable f (jacobiMeasure α β) :=
+  hf.comp_aestronglyMeasurable aestronglyMeasurable_id (ae_mem_Ioo_jacobiMeasure α β)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {α β : ℝ}
 

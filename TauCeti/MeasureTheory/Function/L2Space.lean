@@ -134,6 +134,14 @@ theorem MemLp.integral_add_sq {f g : α → ℝ} (hf : MemLp f 2 μ) (hg : MemLp
   rw [integral_add hsum (hprod.const_mul 2),
     integral_add hf.integrable_sq hg.integrable_sq, integral_const_mul]
 
+/-- Adding an orthogonal real square-integrable function cannot decrease the squared `L²`
+norm. -/
+theorem MemLp.integral_sq_le_integral_add_sq_of_integral_mul_eq_zero {f g : α → ℝ}
+    (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) (h : ∫ x, f x * g x ∂μ = 0) :
+    ∫ x, f x ^ 2 ∂μ ≤ ∫ x, (f x + g x) ^ 2 ∂μ := by
+  rw [hf.integral_add_sq hg, h, mul_zero, add_zero]
+  exact le_add_of_nonneg_right (integral_nonneg fun _ ↦ sq_nonneg _)
+
 /-- The pointwise inner product of two square-integrable functions is integrable. -/
 theorem MemLp.integrable_inner {f g : α → E} (hf : MemLp f 2 μ) (hg : MemLp g 2 μ) :
     Integrable (fun x ↦ ⟪f x, g x⟫_𝕜) μ :=
