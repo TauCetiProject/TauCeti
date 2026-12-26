@@ -170,6 +170,14 @@ noncomputable def chainComplexXRetract (R : C) (P : SSetPair.{w}) (n : ℕ) :
     Retract ((P.chainComplex R).X n) ((P.right.chainComplex R).X n) :=
   ⟨(chainComplexXSplitting R P n).s, (P.chainComplexπ R).f n, (chainComplexXSplitting R P n).s_g⟩
 
+@[simp]
+lemma chainComplexXRetract_i (R : C) (P : SSetPair.{w}) (n : ℕ) :
+    (chainComplexXRetract R P n).i = (chainComplexXSplitting R P n).s := (rfl)
+
+@[simp]
+lemma chainComplexXRetract_r (R : C) (P : SSetPair.{w}) (n : ℕ) :
+    (chainComplexXRetract R P n).r = (P.chainComplexπ R).f n := (rfl)
+
 /-- The relative chains `Cₙ(Y, X; R)` of a pair of simplicial sets are projective whenever the
 ambient chains `Cₙ(Y; R)` are, for instance for chains with coefficients in a projective module. -/
 instance projective_chainComplex_X (R : C) (P : SSetPair.{w}) (n : ℕ)

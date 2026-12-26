@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.MapCoefficients
-public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # Restriction of scalars for relative simplicial homology
@@ -25,17 +24,17 @@ noncomputable section
 
 open CategoryTheory
 
-universe u
+universe u v w
 
 namespace SSetPair
 
-variable {R : Type u} [Ring R]
+variable {R : Type v} [Ring R]
 
 /-- For morphisms of pairs `α : P ⟶ Q` and `β : P' ⟶ Q` and a ring homomorphism `f : k →+* R`, if
 the image of `α` on relative homology is contained in that of `β` with coefficients in a
 `k`-module `N` isomorphic to the restriction of `M`, then so it is with coefficients
 in the `R`-module `M`. -/
-lemma range_homologyMap_le_of_restrictScalars {k : Type u} [Ring k] (f : k →+* R)
+lemma range_homologyMap_le_of_restrictScalars {k : Type w} [Ring k] (f : k →+* R)
     (M : ModuleCat.{u} R) {N : ModuleCat.{u} k} (i : N ≅ (ModuleCat.restrictScalars f).obj M)
     (n : ℕ) {P P' Q : SSetPair.{u}} (α : P ⟶ Q) (β : P' ⟶ Q)
     (h : LinearMap.range (SSetPair.homologyMap α N n).hom ≤
@@ -43,7 +42,7 @@ lemma range_homologyMap_le_of_restrictScalars {k : Type u} [Ring k] (f : k →+*
     LinearMap.range (SSetPair.homologyMap α M n).hom ≤
       LinearMap.range (SSetPair.homologyMap β M n).hom := by
   let e := homologyFunctorCoefficientIso i n ≪≫
-    (SSetPair.homologyFunctorObjCompIso (ModuleCat.restrictScalars.{u} f) M n).symm
+    ((ModuleCat.restrictScalars.{u} f).relativeHomologyFunctorObjCompIso M n).symm
   -- Restriction of scalars leaves the underlying types and functions unchanged, so the
   -- witnesses and the equalities obtained from naturality also work over R.
   rintro _ ⟨x, rfl⟩

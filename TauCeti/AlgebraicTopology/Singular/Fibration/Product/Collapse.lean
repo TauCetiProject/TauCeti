@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Convergence
 public import TauCeti.AlgebraicTopology.Singular.Kunneth.Relative
-import TauCeti.Algebra.Homology.PrincipalIdealRing
 import TauCeti.AlgebraicTopology.Cellular.Projective
 import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Relative.ModuleCoefficients
-import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 import TauCeti.AlgebraicTopology.Singular.Fibration.Cells
 import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 
@@ -20,15 +18,15 @@ import TauCeti.AlgebraicTopology.Singular.FilteredSpace.PermanentCycle
 Let `B` and `F` be topological spaces, `C ⊆ B` a relative CW complex with skeleta `Xᵏ`, and `R` a
 ring. The Serre spectral sequence of the first projection `p : B × F ⟶ B`
 (`CartesianMonoidalCategory.fst B F`) with coefficients in `R` degenerates at the second page
-(`TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`). Nothing is assumed about the homology of
-`F`: it need not be flat over `R`, so the second page `H_k(C,D; H_q(F; R))` need not be a tensor
-product.
+(`TopCat.serreSpectralSequence_fst_degeneratesAt`). Nothing is assumed about the homology of
+`F`: it need not be flat over `R`, so the classical relative second page `H_k(C,D; H_q(F; R))` need
+not be a tensor product. This relative formula is background for the degeneration theorem.
 
 * **The cross product.** Let `k` be a commutative ring and `S` a `k`-module. The homology
   `H_*(Xᵐ, Xᵐ⁻¹; k)` is free and concentrated in degree `m`, so by the relative Künneth theorem the
   relative cross product `H_m(Xᵐ, Xᵐ⁻¹; k) ⊗ H_q(F; S) ⟶ H_{m+q}(p⁻¹(Xᵐ), p⁻¹(Xᵐ⁻¹); k ⊗ S)` is an
   isomorphism
-  (`TauCeti.TopCat.isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton`).
+  (`TopCat.isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton`).
 * **The collapse over a principal ideal domain.** The inclusion of cellular cycles into
   chains splits over a PID, hence remains injective after tensoring with the fibre homology.
   Cancelling this inclusion in the factorization of the connecting map gives the vanishing
@@ -39,16 +37,18 @@ product.
   with restriction of scalars along `ℤ →+* R` (`SSetPair.homologyFunctorObjCompIso`). So the case
   `k = ℤ`, with `S` the abelian group `R`, suffices.
 
-The second page is computed in `TauCeti.AlgebraicTopology.Singular.Fibration.Product`. The spectral
+For an absolute CW complex over a commutative ring with flat fibre homology in degree `q`,
+`TauCeti.AlgebraicTopology.Singular.Fibration.Product` computes the second page by tensoring with
+that homology group. The spectral
 sequences are indexed as in `TauCeti.filteredSpaceSpectralSequence`: the second page is the page
 numbered `3`, and the classical position `(k, q)` is `(a, b) = (1 - q - 2k, k - 1)`.
 
 ## Main results
 
-* `TauCeti.TopCat.isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton`: the cross product
+* `TopCat.isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton`: the cross product
   with `H_q(F; S)` on consecutive stages of the skeletal filtrations is an isomorphism.
-* `TauCeti.TopCat.serreSpectralSequence_fst_page_d_eq_zero`,
-  `TauCeti.TopCat.serreSpectralSequence_fst_degeneratesAt`: the Serre spectral sequence of a
+* `TopCat.serreSpectralSequence_fst_page_d_eq_zero`,
+  `TopCat.serreSpectralSequence_fst_degeneratesAt`: the Serre spectral sequence of a
   product collapses from the second page on.
 
 ## References
@@ -70,7 +70,7 @@ universe u
 open CategoryTheory Limits Set Topology Topology.RelCWComplex MonoidalCategory
   CartesianMonoidalCategory AlgebraicTopology
 
-namespace TauCeti
+open TauCeti TauCeti.TopCat
 
 namespace TopCat
 
@@ -86,44 +86,51 @@ section CommRing
 
 variable {k : Type u} [CommRing k] (S : ModuleCat.{u} k)
 
-/-- **The cross product on consecutive stages of the skeletal filtrations.** For `b = a + 1 = m`,
-the relative cross product `H_m(Xᵇ, Xᵃ; k) ⊗ H_q(F; S) ⟶ Hₙ(p⁻¹(Xᵇ), p⁻¹(Xᵃ); k ⊗ S)` is an
-isomorphism, for every commutative ring `k`, space `F` and `k`-module `S`: the homology
-`H_*(Xᵇ, Xᵃ; k)` is free and concentrated in degree `m`. -/
-theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (a b : ℤ) (hb : b = a + 1)
+variable (C) in
+/-- The cross product of a consecutive skeletal pair with a space is an isomorphism in
+total degree `m + q` for flat coefficients on the base. -/
+theorem isIso_singularHomologyCrossRelOfInclusion_skeletonPair
+    (M : ModuleCat.{u} k) [Module.Flat k M] (m q n : ℕ) (hn : m + q = n) :
+    IsIso (singularHomologyCrossRelOfInclusion M S
+      (preimage_mono (f := 𝟙 B) (skeletonLT_subset_skeletonLT_succ C m))
+      (preimage_mono (f := fst B F) (skeletonLT_subset_skeletonLT_succ C m))
+      (fun _ ↦ Iff.rfl) (fun _ ↦ Iff.rfl) m q n hn) := by
+  classical
+  have hf : Module.Flat k (cellularChainGroup C M m : ModuleCat.{u} k) :=
+    Module.Flat.of_linearEquiv (cellularChainGroupIso C M m ≪≫
+      ModuleCat.coprodIsoDirectSum _).toLinearEquiv
+  exact isIso_singularHomologyCrossRelOfInclusion_of_isZero M S _ _ _ _ m q n hn
+    (ha := hf) fun p hp ↦ isZero_singularHomology_skeletonPair_of_ne C M hp
+
+/-- The cross product is an isomorphism for consecutive integer stages ending at `m ≥ 0`. -/
+theorem isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton
+    (M : ModuleCat.{u} k) [Module.Flat k M] (a b : ℤ) (hb : b = a + 1)
     (m q n : ℕ) (hm : b = m) (hn : m + q = n) :
-    IsIso (_root_.TopCat.singularHomologyCrossRelOfInclusion (ModuleCat.of k k) S
+    IsIso (singularHomologyCrossRelOfInclusion M S
       (monotone_preimageSkeleton (C := C) (𝟙 B) (by lia : a ≤ b))
       (monotone_preimageSkeleton (C := C) (fst B F) (by lia : a ≤ b))
       (mem_preimageSkeleton_fst_iff F a) (mem_preimageSkeleton_fst_iff F b) m q n hn) := by
   subst hb
-  -- `(Xᵇ, Xᵃ)` is the pair of consecutive skeleta `skeletonPair C m`.
-  have hP : TopPair.ofInclusion (monotone_preimageSkeleton (C := C) (𝟙 B)
-      (by lia : a ≤ a + 1)) = skeletonPair C m :=
-    ofInclusion_preimageSkeleton_eq_preimageSkeletonPair (p := 𝟙 B) m a (by lia)
-  have : Module.Flat k ((TopPair.ofInclusion (monotone_preimageSkeleton (C := C) (𝟙 B)
-      (by lia : a ≤ a + 1))).singularHomology (ModuleCat.of k k) m : ModuleCat.{u} k) := by
-    rw [hP]
-    exact Module.Flat.of_free (M := (cellularChainGroup C (ModuleCat.of k k) m : ModuleCat.{u} k))
-  refine _root_.TopCat.isIso_singularHomologyCrossRelOfInclusion_of_isZero _ S _ _ _ _ m q n hn
-    fun p hp ↦ ?_
-  rw [hP]
-  exact isZero_singularHomology_skeletonPair_of_ne C (ModuleCat.of k k) hp
+  have ha : a = m - 1 := by lia
+  have transport {s t : Set B} {s' t' : Set ↑(B ⊗ F)}
+      (es : s = (𝟙 B) ⁻¹' (skeletonLT C m : Set B))
+      (et : t = (𝟙 B) ⁻¹' (skeletonLT C ((m + 1 : ℕ) : ℕ∞) : Set B))
+      (es' : s' = fst B F ⁻¹' (skeletonLT C m : Set B))
+      (et' : t' = fst B F ⁻¹' (skeletonLT C ((m + 1 : ℕ) : ℕ∞) : Set B))
+      (h : s ⊆ t) (h' : s' ⊆ t') (hs : ∀ x, x ∈ s' ↔ fst B F x ∈ s)
+      (ht : ∀ x, x ∈ t' ↔ fst B F x ∈ t) :
+      IsIso (singularHomologyCrossRelOfInclusion M S h h' hs ht m q n hn) := by
+    subst s t s' t'
+    exact isIso_singularHomologyCrossRelOfInclusion_skeletonPair C F S M m q n hn
+  exact transport (preimageSkeleton_eq_preimage_skeletonLT (𝟙 B) m a ha)
+    (preimageSkeleton_add_one_eq_preimage_skeletonLT (𝟙 B) m a ha)
+    (preimageSkeleton_eq_preimage_skeletonLT (fst B F) m a ha)
+    (preimageSkeleton_add_one_eq_preimage_skeletonLT (fst B F) m a ha) _ _ _ _
 
 section PrincipalIdealRing
 
 variable [IsDomain k] [IsPrincipalIdealRing k]
 
-
-/-- The map from homology relative to the base to the cellular chains splits over a PID. -/
-private lemma isSplitMono_skeletonBasePairToSkeletonPair (n : ℕ) :
-    IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
-      (ModuleCat.of k k) n) := by
-  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C (ModuleCat.of k k) n))
-    (cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) n)
-  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
-  rw [← e]
-  infer_instance
 
 /-- The key step of `singularHomologyMap_comp_singularHomologyδ_eq_zero`, for `q = c + 1`: through
 the inverse of the cross product `H_{q+1}(X^{q+1}, X^q) ⊗ H_b(F) ≅ Hₙ(E_{q+1}, E_q)`, the classes
@@ -139,6 +146,7 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
         (monotone_preimageSkeleton (C := C) (fst B F) (show q ≤ q + 1 by lia))))
         (ModuleCat.of k k ⊗ S) (c + 1 + b + 1) ≫
       (@asIso _ _ _ _ _ (isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k)
         q (q + 1) rfl (c + 1 + 1) b (c + 1 + b + 1) (by lia) (by lia))).inv ≫
       ((TopTriple.ofInclusions
         (monotone_preimageSkeleton (C := C) (𝟙 B) (show (-1 : ℤ) ≤ q by lia))
@@ -148,7 +156,8 @@ private lemma singularHomologyMap_comp_inv_comp_whiskerRight_singularHomologyδ_
   have h₀ : (-1 : ℤ) ≤ q - 1 := by lia
   have h₁ : q - 1 ≤ q := by lia
   have h₂ : q ≤ q + 1 := by lia
-  have hχ₃ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S (q - 1) q
+  have hχ₃ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k) (q - 1) q
     (by lia) (c + 1) b (c + 1 + b) (by lia) (by lia)
   have key₃ := _root_.TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
     (ModuleCat.of k k) S
@@ -209,7 +218,8 @@ private lemma singularHomologyMap_comp_singularHomologyδ_eq_zero (q : ℤ) (c b
   have h₃ : (-1 : ℤ) ≤ q := by lia
   -- The connecting map of `(E_{q+1}, E_q, E_{-1})` is that of `(X^{q+1}, X^q, X⁻¹)` tensored with
   -- `H_b(F)`, through the cross products on `(X^{q+1}, X^q)` and `(X^q, X⁻¹)`.
-  have hχ₁ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S q (q + 1)
+  have hχ₁ := isIso_singularHomologyCrossRelOfInclusion_preimageSkeleton (C := C) F S
+      (ModuleCat.of k k) q (q + 1)
     rfl (c + 1 + 1) b (c + 1 + b + 1) (by lia) (by lia)
   have key₁ := _root_.TopCat.whiskerRight_singularHomologyδ_comp_singularHomologyCrossRelOfInclusion
     (ModuleCat.of k k) S
@@ -304,5 +314,3 @@ theorem serreSpectralSequence_fst_degeneratesAt :
     fun r hr _ _ ↦ serreSpectralSequence_fst_page_d_eq_zero C F R r hr _ _
 
 end TopCat
-
-end TauCeti

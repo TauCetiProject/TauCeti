@@ -53,46 +53,6 @@ open TauCeti TauCeti.TopCat
 
 namespace TopCat
 
-namespace Hom
-
-section BaseChange
-
-variable {B B' : _root_.TopCat.{u}} (g : B' ⟶ B) (F : _root_.TopCat.{u})
-
-variable [T2Space B'] (C : Set B') {D : Set B'} [RelCWComplex C D] (R : Type u) [Ring R]
-
-/-- **The Serre spectral sequence of a base change of a product.** For a map `g : B' ⟶ B` and a
-relative CW complex `C ⊆ B'`, the Serre spectral sequence of the base change of the first projection
-`B × F ⟶ B` along `g` is that of the first projection `B' × F ⟶ B'`, by the homeomorphism
-`B' ×_B (B × F) ≅ B' × F` over `B'`. -/
-def serreSpectralSequencePullbackFstIso :
-    serreSpectralSequence C (_root_.TopCat.pullbackFst g (fst B F)) R ≅
-      serreSpectralSequence C (fst B' F) R :=
-  filteredSpaceSpectralSequenceIso _ _ _ (pullbackFstProductIso g F)
-    (mapsTo_preimageSkeleton (C := C) _
-      (ConcreteCategory.congr_hom (pullbackFstProductIso_hom_fst g F)))
-    (mapsTo_preimageSkeleton (C := C) _
-      (ConcreteCategory.congr_hom (pullbackFstProductIso_inv_pullbackFst g F)))
-
-/-- The identification of the Serre spectral sequences of `B' ×_B (B × F)` and of `B' × F` is the
-morphism induced by the map `(b', (b, y)) ↦ (b', y)` over `B'`. -/
-@[simp]
-lemma serreSpectralSequencePullbackFstIso_hom :
-    (serreSpectralSequencePullbackFstIso g F C R).hom =
-      serreSpectralSequenceMapOver C R (pullbackFstProductIso_hom_fst g F) :=
-  filteredSpaceSpectralSequenceIso_hom ..
-
-/-- The inverse identification is induced by the inverse map over the base. -/
-@[simp]
-lemma serreSpectralSequencePullbackFstIso_inv :
-    (serreSpectralSequencePullbackFstIso g F C R).inv =
-      serreSpectralSequenceMapOver C R (pullbackFstProductIso_inv_pullbackFst g F) :=
-  filteredSpaceSpectralSequenceIso_inv ..
-
-end BaseChange
-
-end Hom
-
 open Hom
 
 variable (B F : _root_.TopCat.{u})
@@ -152,12 +112,9 @@ def cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso (k q : �
     cokernel (((fst B F).arbitraryBaseSerreSpectralObject R).abutmentFiltrationMap b m) ≅
       ((singularHomologyFunctor (ModuleCat.{u} R) k).obj (ModuleCat.of R R)).obj B ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of R R)).obj F :=
-  eqToIso (by dsimp only; rw [sub_add_cancel]) ≪≫
-    (arbitraryBaseSerreSpectralSequencePageXIsoGraded mem_serreFibrations_fst R (k + q + 3)
-      (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).symm ≪≫
-    (((fst B F).arbitraryBaseSerreSpectralSequence R).pageXIsoOfStabilises (m - b, b) 3
-      (by norm_num) ((arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R).stabilisesAt
-        (m - b, b)) (k + q + 3) (by lia)).symm ≪≫
+  serreGradedIsoPageThree
+    (mem_serreFibrations_pullbackFst mem_serreFibrations_fst (sigmaCWApproximationMap B)) R
+    (arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R) k q b m hb hm ≪≫
     arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
       (by dsimp only; lia)
 
@@ -168,12 +125,9 @@ lemma cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso_hom (k
     [Module.Flat R (((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).obj F)]
     (b m : ℤ) (hb : b = k - 1) (hm : m = -(q + k : ℕ)) :
     (cokernelArbitraryBaseSerreSpectralObjectFstAbutmentFiltrationMapIso B F R k q b m hb hm).hom =
-      eqToHom (by dsimp only; rw [sub_add_cancel]) ≫
-        (arbitraryBaseSerreSpectralSequencePageXIsoGraded mem_serreFibrations_fst R (k + q + 3)
-          (by lia) (m - b, b) (by dsimp only; lia) (by dsimp only; lia)).inv ≫
-        (((fst B F).arbitraryBaseSerreSpectralSequence R).pageXIsoOfStabilises (m - b, b) 3
-          (by norm_num) ((arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R).stabilisesAt
-            (m - b, b)) (k + q + 3) (by lia)).inv ≫
+      (serreGradedIsoPageThree
+        (mem_serreFibrations_pullbackFst mem_serreFibrations_fst (sigmaCWApproximationMap B)) R
+        (arbitraryBaseSerreSpectralSequence_fst_degeneratesAt B F R) k q b m hb hm).hom ≫
         (arbitraryBaseSerreSpectralSequenceFstSecondPageXIsoTensor B F R k q (m - b, b) hb
           (by dsimp only; lia)).hom :=
   (rfl)

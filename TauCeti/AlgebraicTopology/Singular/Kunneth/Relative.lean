@@ -56,8 +56,8 @@ product is injective (`TopCat.mono_singularHomologyCrossRel`).
 
 The chain-level constructions and the relative cross product are stated for coefficients in any
 abelian monoidal category with coproducts, as for the absolute Künneth map
-(`TopCat.singularHomologyKunneth`); only the splitting results are specific to modules over a
-commutative ring.
+(`TopCat.singularHomologyKunneth`). The splitting results, flatness criteria and cross products for
+nested subspaces use modules over a commutative ring.
 
 The pair is written with a subset rather than an arbitrary `TopPair` because relative homology
 modulo the complement of a fibre, which this cross product is used to compute, is stated for

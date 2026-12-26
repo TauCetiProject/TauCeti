@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Module.Projective
 public import Mathlib.LinearAlgebra.DirectSum.Basis
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.AlgebraicTopology.Cellular.Coproduct
+import TauCeti.AlgebraicTopology.Cellular.Homology
+import TauCeti.Algebra.Homology.PrincipalIdealRing
 
 /-!
 # Freeness and projectivity of cellular chains over a ring
@@ -71,6 +73,18 @@ projective `k`-modules, with no finiteness assumption on the cell sets. -/
 instance moduleProjective_cellularChainComplex_X [Module.Projective k M] (n : ℕ) :
     Module.Projective k ((cellularChainComplex C M).X n : ModuleCat k) := by
   rw [cellularChainComplex_X]
+  infer_instance
+
+/-- The map from homology relative to the base to the cellular chains splits over a PID. -/
+lemma isSplitMono_skeletonBasePairToSkeletonPair {X : Type u} [TopologicalSpace X] [T2Space X]
+    {D C : Set X} [RelCWComplex C D] {k : Type u} [CommRing k] [IsDomain k]
+    [IsPrincipalIdealRing k] (n : ℕ) :
+    IsSplitMono ((skeletonBasePair C n).singularHomologyMap (skeletonBasePairToSkeletonPair C n)
+      (ModuleCat.of k k) n) := by
+  have e := congrArg (fun f ↦ f ≫ eqToHom (cellularChainComplex_X C (ModuleCat.of k k) n))
+    (cellularCyclesIso_inv_comp_iCycles C (ModuleCat.of k k) n)
+  simp only [Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id] at e
+  rw [← e]
   infer_instance
 
 end TauCeti
