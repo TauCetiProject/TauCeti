@@ -268,13 +268,20 @@ def genericFiberDesc : ((genericFiber X).obj E).obj →ₗ[X.functionField] V :=
   (TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm φ
     |>.comp E.genericStalkEquiv.symm.toLinearMap
 
+/-- The descended map evaluates the stalk map on the corresponding generic germ. -/
+theorem genericFiberDesc_apply (v : ((genericFiber X).obj E).obj) :
+    E.genericFiberDesc φ v =
+      (TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm
+        φ (E.genericStalkEquiv.symm v) := by
+  -- The skyscraper adjunction is linear over the generic stalk, definitionally
+  -- X.functionField. This scalar identification prevents comp_apply from matching.
+  rfl
+
 private theorem genericFiberDesc_genericStalkEquiv (m : E.obj.presheaf.stalk (genericPoint X)) :
     E.genericFiberDesc φ (E.genericStalkEquiv m) =
       (TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm
         φ m := by
-  exact congrArg
-    ((TauCeti.SheafOfModules.skyscraperHomEquiv (R := X.sheaf) (genericPoint X) V E.obj).symm φ)
-    (E.genericStalkEquiv.symm_apply_apply m)
+  rw [genericFiberDesc_apply, LinearEquiv.symm_apply_apply]
 
 /-- On the image of a section `s`, the induced map on the generic fiber evaluates
 `φ.app U s` at the generic point. -/
@@ -319,6 +326,9 @@ theorem modelHom_genericFiberDesc : E.modelHom (E.genericFiberDesc φ) = φ := b
     (genericPoint X) V E.obj).symm.injective
   rw [modelHom, Equiv.symm_apply_apply]
   ext m
+  -- The composition uses the generic stalk as scalars for the skyscraper map and
+  -- X.functionField for the fiber map, so comp_apply does not match here either.
+  change E.genericFiberDesc φ (E.genericStalkEquiv m) = _
   exact E.genericFiberDesc_genericStalkEquiv φ m
 
 /-- An embedding into the rational sheaf is injective on the generic fiber. -/
@@ -343,39 +353,42 @@ variable (h : ∀ x : X, ∃ U : X.Opens, x ∈ U ∧ ∃ (F : FiniteLocallyFree
 @[expose] def ofLocalLattices : FiniteLocallyFreeSheaf X :=
   ⟨(latticeSubmodule L).toSheafOfModules, isFiniteLocallyFree_latticeSubmodule L h⟩
 
--- The inclusion of the subsheaf forgets the proof of the lattice conditions.
-private theorem latticeSubmodule_ι_app (U : X.Opens)
-    (s : Γ((ofLocalLattices L h).obj, U)) :
-    Scheme.Modules.Hom.app (M := (ofLocalLattices L h).obj)
-      (N := genericSkyscraper (X := X) V) (latticeSubmodule L).ι U s = s.val := rfl
+/-- The natural inclusion of the glued bundle into the sheaf of rational vectors. -/
+def ofLocalLatticesι : (ofLocalLattices L h).obj ⟶ genericSkyscraper (X := X) V :=
+  (latticeSubmodule L).ι
+
+/-- On sections the inclusion forgets the proof of the lattice conditions. -/
+@[simp]
+theorem ofLocalLatticesι_app (U : X.Opens) (s : Γ((ofLocalLattices L h).obj, U)) :
+    (ofLocalLatticesι L h).app U s = s.val := by rfl
 
 private theorem image_localLattice_ofLocalLattices (x : X) :
     let F := ofLocalLattices L h
-    F.genericFiberDesc (latticeSubmodule L).ι '' (F.localLattice x : Set _) = L x := by
+    F.genericFiberDesc (ofLocalLatticesι L h) '' (F.localLattice x : Set _) = L x := by
   let F := ofLocalLattices L h
-  let φ : F.obj ⟶ genericSkyscraper (X := X) V := (latticeSubmodule L).ι
+  let φ := ofLocalLatticesι L h
   ext v
   rw [F.mem_genericFiberDesc_image_localLattice_iff φ]
   constructor
   · rintro ⟨U, hx, s, p, rfl⟩
-    rw [latticeSubmodule_ι_app L h U s]
+    rw [ofLocalLatticesι_app L h U s]
     exact s.property x hx p
   · intro hv
     obtain ⟨U, hx, hU⟩ := exists_open_forall_mem_of_mem L x (h x) v hv
     have : Nonempty U := ⟨⟨x, hx⟩⟩
+    -- Sections of the glued bundle are rational sections satisfying the lattice conditions.
+    -- The constant section with value v satisfies them on U by hU.
     let s : Γ(F.obj, U) := ⟨fun _ ↦ v, fun y hy _ ↦ hU y hy⟩
     refine ⟨U, hx, s, ⟨Scheme.genericPoint_mem U⟩, ?_⟩
-    rw [latticeSubmodule_ι_app L h U s]
+    rw [ofLocalLatticesι_app L h U s]
 
-/-- The generic identification of the glued bundle induced by its inclusion into the
-sheaf of rational vectors. -/
-def ofLocalLatticesEquiv :
-    ((genericFiber X).obj (ofLocalLattices L h)).obj ≃ₗ[X.functionField] V := by
+private theorem bijective_genericFiberDesc_ofLocalLatticesι :
+    Function.Bijective ((ofLocalLattices L h).genericFiberDesc (ofLocalLatticesι L h)) := by
   let F := ofLocalLattices L h
-  let φ : F.obj ⟶ genericSkyscraper (X := X) V := (latticeSubmodule L).ι
+  let φ := ofLocalLatticesι L h
   have hi := F.genericFiberDesc_injective φ (fun U s t he ↦ by
     apply Subtype.ext
-    rw [latticeSubmodule_ι_app, latticeSubmodule_ι_app] at he
+    rw [ofLocalLatticesι_app, ofLocalLatticesι_app] at he
     exact he)
   have hs : Function.Surjective (F.genericFiberDesc φ) := by
     obtain ⟨U, hx, E, f, hf⟩ := h (genericPoint X)
@@ -386,15 +399,19 @@ def ofLocalLatticesEquiv :
     obtain ⟨w, _, hw⟩ := (show v ∈ F.genericFiberDesc φ '' (F.localLattice (genericPoint X) : Set _)
       by rw [ht]; trivial)
     exact ⟨w, hw⟩
-  exact LinearEquiv.ofBijective (F.genericFiberDesc φ) ⟨hi, hs⟩
+  exact ⟨hi, hs⟩
+
+/-- The generic identification of the glued bundle induced by its inclusion into the
+sheaf of rational vectors. -/
+def ofLocalLatticesEquiv :
+    ((genericFiber X).obj (ofLocalLattices L h)).obj ≃ₗ[X.functionField] V :=
+  LinearEquiv.ofBijective _ (bijective_genericFiberDesc_ofLocalLatticesι L h)
 
 @[simp]
 theorem ofLocalLatticesEquiv_apply (v : ((genericFiber X).obj (ofLocalLattices L h)).obj) :
     ofLocalLatticesEquiv L h v =
-      (ofLocalLattices L h).genericFiberDesc (V := V) (latticeSubmodule L).ι v := by
-  -- The inclusion of the lattice subsheaf is the map from the underlying glued bundle.
-  dsimp only [ofLocalLatticesEquiv]
-  erw [LinearEquiv.ofBijective_apply]
+      (ofLocalLattices L h).genericFiberDesc (ofLocalLatticesι L h) v := by
+  rw [ofLocalLatticesEquiv, LinearEquiv.ofBijective_apply]
 
 /-- The generic identification recovers each prescribed lattice. -/
 @[simp]
