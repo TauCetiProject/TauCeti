@@ -6,6 +6,7 @@ Authors: Jin-Cheng Guu
 module
 
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Basic
+import TauCeti.QuantumGroups.QuantumInteger.Absorption
 
 /-!
 # Closed formulas for the quantum Clebsch–Gordan highest vectors
@@ -34,8 +35,9 @@ namespace TauCeti.UqSl2
 
 variable {q : ℂ}
 
-/-- The normalized Clebsch–Gordan coefficients in factorial form. The bounds ensure that
-both descending and ascending factorial indices have their intended integer values. -/
+/-- The normalized Clebsch–Gordan coefficients in factorial form for `j ≤ n` and `i ≤ m`.
+The bounds ensure that both descending and ascending factorial indices have their intended
+integer values. -/
 theorem clebschGordanCoeff_eq_quantumFactorial (m n : ℕ) (δ : ℤˣ) {j i : ℕ}
     (hj : j ≤ n) (hi : i ≤ m) (hm : quantumFactorial q m ≠ 0)
     (hnj : quantumFactorial q (n - j) ≠ 0) :
@@ -77,36 +79,6 @@ This uses the defining division-by-zero convention and holds at every parameter.
       subst i
       simp
 
-private theorem quantumBinomial_succ_left_eq (q : ℂ) {n k : ℕ} (hk : k ≤ n) :
-    quantumBinomial q (n + 1) k * quantumInteger q ((n + 1 - k : ℕ) : ℤ) =
-      quantumBinomial q n k * quantumInteger q (n + 1) := by
-  cases k with
-  | zero => simp
-  | succ k =>
-    have habs := quantumBinomial_succ_right_eq q n k
-    have hadd := quantumInteger_add q ((n : ℤ) - k) ((k : ℤ) + 1)
-    rw [show (n : ℤ) - k + (k + 1) = n + 1 by ring] at hadd
-    rw [quantumBinomial_succ_succ_zpow]
-    push_cast at habs ⊢
-    rw [show ((n - k : ℕ) : ℤ) = (n : ℤ) - k by omega]
-    linear_combination -q ^ ((n : ℤ) - k) * habs -
-      quantumBinomial q n (k + 1) * hadd
-
-private theorem quantumBinomial_cg_num_succ (q : ℂ) (n j i : ℕ) (hj : j ≤ n) :
-    quantumBinomial q (n - j + (i + 1)) (i + 1) * quantumInteger q (i + 1) =
-      quantumBinomial q (n - j + i) i *
-        quantumInteger q ((n : ℤ) - j + i + 1) := by
-  have hright := quantumBinomial_succ_right_eq q (n - j + i + 1) i
-  have hleft := quantumBinomial_succ_left_eq q (n := n - j + i) (k := i) (by omega)
-  rw [show ((n - j + i + 1 : ℕ) : ℤ) - i = (n : ℤ) - j + 1 by omega] at hright
-  rw [show ((n - j + i + 1 - i : ℕ) : ℤ) = (n : ℤ) - j + 1 by omega,
-    show ((n - j + i : ℕ) : ℤ) + 1 = (n : ℤ) - j + i + 1 by omega] at hleft
-  rw [show n - j + (i + 1) = n - j + i + 1 by omega]
-  calc
-    _ = quantumBinomial q (n - j + i + 1) i *
-        quantumInteger q ((n : ℤ) - j + 1) := hright
-    _ = _ := hleft
-
 private theorem quantumBinomial_cg_ratio_succ (q : ℂ) (m n j i : ℕ)
     (hi : quantumFactorial q (i + 1) ≠ 0) (hj : j ≤ n) :
     (quantumInteger q ((n : ℤ) - j + i + 1) / quantumInteger q ((m : ℤ) - i)) *
@@ -114,7 +86,15 @@ private theorem quantumBinomial_cg_ratio_succ (q : ℂ) (m n j i : ℕ)
       quantumBinomial q (n - j + (i + 1)) (i + 1) /
         quantumBinomial q m (i + 1) := by
   have hiq := quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hi
-  have hnum := quantumBinomial_cg_num_succ q n j i hj
+  have hnum :
+      quantumBinomial q (n - j + (i + 1)) (i + 1) * quantumInteger q (i + 1) =
+        quantumBinomial q (n - j + i) i *
+          quantumInteger q ((n : ℤ) - j + i + 1) := by
+    have h := quantumInteger_add_add_one_mul_quantumBinomial q (n - j + i) i 0
+    simp only [add_zero, quantumInteger_zero, mul_zero, sub_zero] at h
+    rw [show ((n - j + i : ℕ) : ℤ) + 1 = (n : ℤ) - j + i + 1 by omega] at h
+    rw [show n - j + (i + 1) = n - j + i + 1 by omega]
+    simpa [mul_comm] using h.symm
   have hden := quantumBinomial_succ_right_eq q m i
   by_cases hmi : quantumInteger q ((m : ℤ) - i) = 0
   · have hbms : quantumBinomial q m (i + 1) = 0 := by
@@ -141,7 +121,7 @@ private theorem quantumBinomial_cg_ratio_succ (q : ℂ) (m n j i : ℕ)
           rw [hnum, hden]
     _ = _ := by field_simp
 
-/-- The normalized coefficients satisfy
+/-- For `j ≤ n`, the normalized coefficients satisfy
 `α_i = (-δ)^i q^(im - i(i-1)) [n-j+i choose i]_q / [m choose i]_q`.
 The nonvanishing of `[i]_q!` is the only genericity needed, and the zero denominator beyond the
 left ladder makes the formula valid for every `i`. -/
@@ -169,8 +149,8 @@ theorem clebschGordanCoeff_eq_quantumBinomial (m n : ℕ) (δ : ℤˣ) {j i : �
 
 variable [Fact (q ≠ 0)]
 
-/-- An explicit symmetric quantum-binomial formula for the signed tensor highest vector, assuming
-only `[j]_q! ≠ 0`. The vector has weight `εδ q^(m+n-2j)` by
+/-- For `j ≤ n`, an explicit symmetric quantum-binomial formula for the signed tensor highest
+vector, assuming only `[j]_q! ≠ 0`. The vector has weight `εδ q^(m+n-2j)` by
 `clebschGordanVector_mem_weightSpace`; when `q` is generic and `j ≤ m`, it is also killed by `E`
 by `e_smul_clebschGordanVector`. -/
 theorem clebschGordanVector_eq_sum_quantumBinomial (m : ℕ) (ε : ℤˣ) (n : ℕ) (δ : ℤˣ)
