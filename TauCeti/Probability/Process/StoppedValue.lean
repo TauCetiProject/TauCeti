@@ -58,6 +58,11 @@ More generally, sampling along a random time reduces to sets: if the event that 
 measurable `f` the function equal to `f (τ ω, ω)` on `{τ ≠ ⊤}` and to `0` elsewhere is `m'`-strongly
 measurable (`MeasureTheory.stronglyMeasurable_indicator_comp_of_measurableSet`).
 
+If a process is bounded by `a` before a random time `τ`, the norm of the process stopped at `τ` is
+at each time at most the maximum of `a` and its norm at any later time
+(`MeasureTheory.eNorm_stoppedProcess_le_max`), and its supremum up to time `t` is at most `a` plus
+the norm of the value at `min τ t` (`MeasureTheory.iSup_eNorm_stoppedProcess_le_add`).
+
 For a strongly progressive process on a second-countable linear order, the stopped value at any
 stopping time is strongly measurable for the σ-algebra of that stopping time
 (`MeasureTheory.IsStronglyProgressive.stronglyMeasurable_stoppedValue`). Two processes which are
@@ -200,6 +205,29 @@ value of the process at that time, with the time cast to `WithTop ℕ` as a natu
 theorem stoppedValue_of_eq_natCast {u : ℕ → Ω → β} {τ : Ω → WithTop ℕ} {n : ℕ} {ω : Ω}
     (h : τ ω = n) : stoppedValue u τ ω = u n ω :=
   stoppedValue_of_eq (h.trans (Nat.cast_withTop n))
+
+/-- If the extended norm of `u` at time `j` is at most `a` as soon as `j < τ ω`, then the stopped
+value at `j` has extended norm at most the maximum of `a` and the extended norm of the stopped value
+at any later time `k`: from the time `τ ω` on, the stopped process is constant. -/
+theorem eNorm_stoppedProcess_le_max [LinearOrder ι] [ENorm β] {j k : ι} {ω : Ω} {a : ENNReal}
+    (ha : j < τ ω → ‖u j ω‖ₑ ≤ a) (hjk : j ≤ k) :
+    ‖stoppedProcess u τ j ω‖ₑ ≤ max a ‖stoppedProcess u τ k ω‖ₑ := by
+  rcases le_or_gt (τ ω) j with h | h
+  · rw [stoppedProcess_eq_of_ge h, stoppedProcess_eq_of_ge (h.trans (WithTop.coe_le_coe.2 hjk))]
+    exact le_max_right _ _
+  · rw [stoppedProcess_eq_of_le h.le]
+    exact (ha h).trans (le_max_left _ _)
+
+/-- If `‖u s ω‖ ≤ a` for all `s < τ ω`, the supremum over the times `s ≤ t` of the norm of `u`
+stopped at `τ` is at most `a` plus the norm of the value at `min τ t`: only the value at `τ` is not
+controlled by `a`. -/
+theorem iSup_eNorm_stoppedProcess_le_add [LinearOrder ι] [ENorm β] {t : ι} {ω : Ω}
+    {a : ENNReal}
+    (ha : ∀ s : ι, s < τ ω → ‖u s ω‖ₑ ≤ a) :
+    ⨆ s ≤ t, ‖stoppedProcess u τ s ω‖ₑ ≤ a + ‖stoppedValue u (fun ω ↦ min (τ ω) t) ω‖ₑ := by
+  simp only [min_comm (τ _), ← stoppedProcess_eq_stoppedValue_apply]
+  exact iSup₂_le fun s hs ↦ (eNorm_stoppedProcess_le_max (ha s) hs).trans
+    (max_le_add_of_nonneg zero_le zero_le)
 
 /-- On the finite-time event `{τ ≠ ⊤}`, subtracting the stopped value from the stopped value at a
 translated time agrees with sampling the shifted increment process at `τ`. -/

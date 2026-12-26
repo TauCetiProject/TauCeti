@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.SquareChartPartition
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.BundleChartCutoff
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartLocalization
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalSobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet
@@ -41,7 +42,9 @@ basis `Module.finBasis ℝ F` of the model fibre (chosen non-constructively).
 * The **localization** `χᵢ Tᵢⱼ` of `T` (`TauCeti.SquareChartPartition.localization`) is the
   tempered distribution on the model space `E` obtained from the component `φ ↦ T (φ • bⱼ)` of `T`
   in the `i`-th chart and frame (`Bundle.Trivialization.chartComponent`) by cutting it off with
-  `χᵢ` read in the chart (`Distribution.cutoffTempered`).
+  `χᵢ` read in the chart (`Distribution.cutoffTempered`). It is the localization
+  `TauCeti.BundleChartCutoff.localization` by the `i`-th chart, frame and cutoff, a bundle chart
+  cutoff (`TauCeti.SquareChartPartition.bundleChartCutoff`).
 * Dually, a bundle test `s` has localizations `sᵢⱼ`, the complex Schwartz functions
   `y ↦ χᵢ (cᵢ⁻¹ y) bⱼ* (tᵢ (s (cᵢ⁻¹ y)))` (`TauCeti.SquareChartPartition.testLocalization`).
 * The **reconstruction** of tempered distributions `vᵢⱼ` is the functional `s ↦ ∑ᵢⱼ Re vᵢⱼ (sᵢⱼ)`
@@ -152,69 +155,69 @@ private theorem tsupport_cutoff_mul_subset (i : ι) :
   rw [ContMDiffMap.coe_mul]
   exact tsupport_mul_subset_left
 
+/-- The `i`-th chart, frame and cutoff of a square chart partition, as a bundle chart cutoff: the
+cutoff is the `i`-th cutoff read in the `i`-th chart. -/
+@[expose, simps toChartTestData cutoff]
+def bundleChartCutoff (i : ι) : BundleChartCutoff I F V where
+  toChartTestData := A.chartData i
+  contMDiffOn_chart_symm := A.contMDiffOn_chart_symm i
+  cutoff := A.chartCutoff i
+
+private theorem hasCompactSupport_cutoff (i : ι) : HasCompactSupport (A.cutoff i) :=
+  A.isCompact_tsupport_cutoff i
+
+private theorem tsupport_cutoff_subset_source (i : ι) :
+    tsupport (A.cutoff i) ⊆ (A.bundleChartCutoff i).chart.source := by
+  rw [bundleChartCutoff_toChartTestData]
+  exact A.tsupport_cutoff_subset i
+
+private theorem bundleChartCutoff_cutoff_apply_of_mem {i : ι} {y : E}
+    (hy : y ∈ (A.bundleChartCutoff i).chart.target) :
+    (A.bundleChartCutoff i).cutoff y = A.cutoff i ((A.bundleChartCutoff i).chart.symm y) := by
+  rw [bundleChartCutoff_toChartTestData] at hy
+  exact A.chartCutoff_apply_of_mem hy
+
+private theorem hasCompactSupport_cutoff_mul (i : ι) :
+    HasCompactSupport ⇑(A.cutoff i * A.cutoff i) :=
+  (A.isCompact_tsupport_cutoff i).of_isClosed_subset (isClosed_tsupport _)
+    (A.tsupport_cutoff_mul_subset i)
+
+private theorem tsupport_cutoff_mul_subset_source (i : ι) :
+    tsupport ⇑(A.cutoff i * A.cutoff i) ⊆ (A.bundleChartCutoff i).chart.source := by
+  rw [bundleChartCutoff_toChartTestData]
+  exact (A.tsupport_cutoff_mul_subset i).trans (A.tsupport_cutoff_subset i)
+
 /-! ### Localization and reconstruction -/
 
 variable [FiniteDimensional ℝ E] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
   [ContMDiffVectorBundle ∞ F V I] [IsManifold I ∞ M]
 
-/-- The chart localization of bundle tests by a cutoff `ψ` supported in the support of the `i`-th
-cutoff, as a continuous linear map into the test functions supported in `A.chartSupport i`. -/
-private def localizationCLM (i : ι) (ψ : C^∞⟮I, M; ℝ⟯) (hψ : tsupport ψ ⊆ tsupport (A.cutoff i)) :
-    BundleTest I F V →L[ℝ] 𝓓_{A.chartSupport i}(E, F) :=
-  (A.chartData i).trivialization.chartLocalizationCLM (A.chartData i).chart
-    (A.contMDiffOn_chart_symm i) (A.chartData i).source_subset ψ (A.chartSupport i)
-    (A.chartSupport_subset_target i) ((A.mapsTo_chartSupport i).mono_left hψ)
-
-omit [FiniteDimensional ℝ F] in
-private theorem localizationCLM_apply_of_mem (i : ι) (ψ : C^∞⟮I, M; ℝ⟯)
-    (hψ : tsupport ψ ⊆ tsupport (A.cutoff i)) (s : BundleTest I F V) {y : E}
-    (hy : y ∈ (A.chartData i).chart.target) :
-    A.localizationCLM i ψ hψ s y = ψ ((A.chartData i).chart.symm y) •
-      ((A.chartData i).trivialization
-        ⟨(A.chartData i).chart.symm y, s ((A.chartData i).chart.symm y)⟩).2 :=
-by
-  rw [localizationCLM, Bundle.Trivialization.chartLocalizationCLM_apply]
-  exact (A.chartData i).trivialization.chartLocalization_apply_of_mem _ _ _ _ _ _ _ _ hy
-
-omit [FiniteDimensional ℝ F] in
-private theorem localizationCLM_apply_of_notMem (i : ι) (ψ : C^∞⟮I, M; ℝ⟯)
-    (hψ : tsupport ψ ⊆ tsupport (A.cutoff i)) (s : BundleTest I F V) {y : E}
-    (hy : y ∉ (A.chartData i).chart.target) :
-    A.localizationCLM i ψ hψ s y = 0 := by
-  rw [localizationCLM, Bundle.Trivialization.chartLocalizationCLM_apply]
-  exact (A.chartData i).trivialization.chartLocalization_apply_of_notMem _ _ _ _ _ _ _ _ hy
-
-/-- The `j`-th coordinate functional of the fixed basis `Module.finBasis ℝ F` of the model fibre
-(chosen non-constructively), with complex values. -/
-private def coordCLM (j : Fin (Module.finrank ℝ F)) : F →L[ℝ] ℂ :=
-  ofRealCLM ∘L LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j)
-
-@[simp]
-private theorem coordCLM_apply (j : Fin (Module.finrank ℝ F)) (v : F) :
-    coordCLM j v = ((Module.finBasis ℝ F).repr v j : ℂ) :=
-  rfl
-
 /-- The **localization of bundle tests**: a bundle test `s` goes to the complex Schwartz function
 `y ↦ χᵢ (cᵢ⁻¹ y) bⱼ* (tᵢ (s (cᵢ⁻¹ y)))` on the model space, the `j`-th frame coordinate of `s` in
-the `i`-th chart cut off by `χᵢ`, extended by zero. Here `(bⱼ*)` is the dual basis of the fixed
-basis `Module.finBasis ℝ F` of the model fibre (chosen non-constructively). -/
+the `i`-th chart cut off by `χᵢ`, extended by zero (`TauCeti.BundleChartCutoff.testLocalization`).
+Here `(bⱼ*)` is the dual basis of the fixed basis `Module.finBasis ℝ F` of the model fibre (chosen
+non-constructively). -/
 def testLocalization (i : ι) (j : Fin (Module.finrank ℝ F)) :
     BundleTest I F V →L[ℝ] 𝓢(E, ℂ) :=
-  ContDiffMapSupportedIn.toSchwartzMapCLM ℝ ∘L ContDiffMapSupportedIn.postcompCLM (coordCLM j) ∘L
-    A.localizationCLM i (A.cutoff i) subset_rfl
+  (A.bundleChartCutoff i).testLocalization (A.cutoff i) (A.hasCompactSupport_cutoff i)
+    (A.tsupport_cutoff_subset_source i) ((Module.finBasis ℝ F).coord j).toContinuousLinearMap
 
 theorem testLocalization_apply_of_mem (i : ι) (j : Fin (Module.finrank ℝ F))
     (s : BundleTest I F V) {y : E} (hy : y ∈ (A.chartData i).chart.target) :
     A.testLocalization i j s y = (A.cutoff i ((A.chartData i).chart.symm y) *
       (Module.finBasis ℝ F).repr ((A.chartData i).trivialization
         ⟨(A.chartData i).chart.symm y, s ((A.chartData i).chart.symm y)⟩).2 j : ℝ) := by
-  simp [testLocalization, A.localizationCLM_apply_of_mem _ _ _ _ hy]
+  rw [testLocalization, BundleChartCutoff.testLocalization_apply_of_mem _ _ _ _ _ _ hy]
+  simp only [LinearMap.coe_toContinuousLinearMap', Module.Basis.coord_apply]
+  -- `A.bundleChartCutoff i` has the chart and the frame of `A.chartData i` by definition; the chart
+  -- cannot be rewritten in the fibre of the bundle test, which depends on the point.
+  rfl
 
 theorem testLocalization_apply_of_notMem (i : ι) (j : Fin (Module.finrank ℝ F))
     (s : BundleTest I F V) {y : E} (hy : y ∉ (A.chartData i).chart.target) :
     A.testLocalization i j s y = 0 := by
-  simp [testLocalization, A.localizationCLM_apply_of_notMem _ _ _ _ hy]
+  rw [testLocalization, BundleChartCutoff.testLocalization_apply_of_notMem _ _ _ _ _ _ hy]
 
 /-- The localization of a bundle test vanishes at every point of the model space where the
 `i`-th cutoff, read in the `i`-th chart, vanishes, and off the chart target. -/
@@ -281,17 +284,8 @@ theorem reconstruction_single_apply [DecidableEq ι] (k : ι × Fin (Module.finr
 /-- A bundle test vanishing wherever `χᵢ` does not has zero localization in the `i`-th chart. -/
 theorem testLocalization_eq_zero (i : ι) (j : Fin (Module.finrank ℝ F)) {s : BundleTest I F V}
     (hs : ∀ z, A.cutoff i z ≠ 0 → s z = 0) : A.testLocalization i j s = 0 := by
-  ext y
-  by_cases hy : y ∈ (A.chartData i).chart.target
-  · rw [A.testLocalization_apply_of_mem _ _ _ hy, zero_apply]
-    by_cases hz : A.cutoff i ((A.chartData i).chart.symm y) = 0
-    · simp [hz]
-    have hzb := (A.chartData i).source_subset ((A.chartData i).chart.map_target hy)
-    have h0 := (A.chartData i).trivialization.apply_mk_symm hzb 0
-    rw [← Bundle.Trivialization.symmL_apply (R := ℝ) _ hzb, map_zero] at h0
-    rw [hs _ hz, h0]
-    simp
-  · simp [A.testLocalization_apply_of_notMem _ _ _ hy]
+  rw [testLocalization]
+  exact BundleChartCutoff.testLocalization_eq_zero _ _ _ _ _ hs
 
 end Reconstruction
 
@@ -310,49 +304,22 @@ variable {ι : Type*} [Fintype ι]
 
 variable (A : SquareChartPartition ι I F V)
 
-omit [FiniteDimensional ℝ F] in
-/-- Extending the localization by `ψ` back through the chart and the frame gives `ψ • s`. -/
-private theorem chartTestCLM_localizationCLM (i : ι) (ψ : C^∞⟮I, M; ℝ⟯)
-    (hψ : tsupport ψ ⊆ tsupport (A.cutoff i)) (s : BundleTest I F V) (x : M) :
-    (A.chartData i).trivialization.chartTestCLM (A.chartData i).chart
-      (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset
-      (TestFunction.ofSupportedIn (A.chartSupport_subset_target i) (A.localizationCLM i ψ hψ s)) x =
-      ψ x • s x := by
-  rw [Bundle.Trivialization.coe_chartTestCLM, localizationCLM,
-    Bundle.Trivialization.chartLocalizationCLM_apply]
-  refine (congr($((A.chartData i).trivialization.chartTestSection_chartLocalization
-    (A.chartData i).chart (A.contMDiffOn_chart_symm i) (A.chartData i).source_subset ψ
-    (A.chartSupport i) (A.chartSupport_subset_target i) ((A.mapsTo_chartSupport i).mono_left hψ)
-    (A.chartData i).contMDiffOn_chart (hψ.trans (A.tsupport_cutoff_subset i))
-    ((BundleTest.ofCompactlySupported I F V).symm s).val) x)).trans ?_
-  simp
-
 /-- The **localization of distributions**: a real functional `T` on bundle tests goes to the
 tempered distribution `χᵢ Tᵢⱼ` on the model space, where `Tᵢⱼ` is the component of `T` along the
 `j`-th basis vector `bⱼ` of the model fibre in the `i`-th chart and frame, `φ ↦ T (φ • bⱼ)`
 (`Bundle.Trivialization.chartComponent`), cut off by `χᵢ` read in the chart. -/
 def localization (i : ι) (j : Fin (Module.finrank ℝ F)) :
-    (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] 𝓢'(E, ℂ) where
-  toFun T := ((A.chartData i).trivialization.chartComponent (A.chartData i).chart
-    (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset T
-      (Module.finBasis ℝ F j)).cutoffTempered (A.chartCutoff i)
-  map_add' T S := by
-    ext ψ
-    simp only [Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
-      Bundle.Trivialization.chartComponent_apply, _root_.add_apply, ofReal_add]
-    ring
-  map_smul' a T := by
-    ext ψ
-    simp only [Distribution.cutoffTempered_def, Distribution.complexPairing_apply,
-      Bundle.Trivialization.chartComponent_apply, _root_.smul_apply, RingHom.id_apply]
-    simp only [smul_eq_mul, ofReal_mul, smul_add, real_smul]
-    ring
+    (BundleTest I F V →L_c[ℝ] ℝ) →ₗ[ℝ] 𝓢'(E, ℂ) :=
+  (A.bundleChartCutoff i).localization (Module.finBasis ℝ F j)
 
 theorem localization_apply (i : ι) (j : Fin (Module.finrank ℝ F)) (T : BundleTest I F V →L_c[ℝ] ℝ) :
     A.localization i j T = ((A.chartData i).trivialization.chartComponent (A.chartData i).chart
       (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset T
-        (Module.finBasis ℝ F j)).cutoffTempered (A.chartCutoff i) :=
-  (rfl)
+        (Module.finBasis ℝ F j)).cutoffTempered (A.chartCutoff i) := by
+  rw [localization, BundleChartCutoff.localization_apply]
+  -- The chart data and the cutoff of `A.bundleChartCutoff i` are those of `A` by definition; the
+  -- chart cannot be rewritten, since the smoothness proofs passed with it depend on it.
+  rfl
 
 omit [IsManifold I ∞ M] [T2Space M] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V]
@@ -455,27 +422,28 @@ frame component of `χᵢ² s`. -/
 private theorem localization_apply_testLocalization (T : BundleTest I F V →L_c[ℝ] ℝ) (i : ι)
     (j : Fin (Module.finrank ℝ F)) (s : BundleTest I F V) :
     A.localization i j T (A.testLocalization i j s) =
-      (T ((A.chartData i).trivialization.chartTestCLM (A.chartData i).chart
-        (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset
+      (T ((A.bundleChartCutoff i).trivialization.chartTestCLM (A.bundleChartCutoff i).chart
+        (A.bundleChartCutoff i).contMDiffOn_chart (A.bundleChartCutoff i).source_subset
         (TestFunction.postcompCLM (ContinuousLinearMap.toSpanSingleton ℝ (Module.finBasis ℝ F j))
-          (TestFunction.postcompCLM
-            (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))
-            (TestFunction.ofSupportedIn (A.chartSupport_subset_target i)
-              (A.localizationCLM i _ (A.tsupport_cutoff_mul_subset i) s))))) : ℂ) := by
-  rw [localization_apply, Distribution.cutoffTempered_apply _ _ (χ := TestFunction.postcompCLM
-    (𝕜 := ℝ) ofRealCLM (TestFunction.postcompCLM
-      (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord j))
-      (TestFunction.ofSupportedIn (A.chartSupport_subset_target i)
-        (A.localizationCLM i _ (A.tsupport_cutoff_mul_subset i) s)))),
-    Distribution.complexPairing_postcompCLM_ofRealCLM,
-    Bundle.Trivialization.chartComponent_apply]
-  intro y
-  by_cases hy : y ∈ (A.chartData i).chart.target
-  · simp [A.testLocalization_apply_of_mem _ _ _ hy, A.chartCutoff_apply_of_mem hy,
-      A.localizationCLM_apply_of_mem _ _ _ _ hy, ContMDiffMap.coe_mul]
+          (TestFunction.postcompCLM ((Module.finBasis ℝ F).coord j).toContinuousLinearMap
+            ((A.bundleChartCutoff i).trivialization.chartTestLocalizationCLM
+              (A.bundleChartCutoff i).chart (A.bundleChartCutoff i).contMDiffOn_chart_symm
+              (A.bundleChartCutoff i).source_subset (A.cutoff i * A.cutoff i)
+              (A.hasCompactSupport_cutoff_mul i) (A.tsupport_cutoff_mul_subset_source i) s)))) :
+        ℂ) := by
+  rw [localization, testLocalization]
+  refine (A.bundleChartCutoff i).localization_apply_of_forall _ _ fun y ↦ ?_
+  rw [TestFunction.postcompCLM_apply, Function.comp_apply]
+  by_cases hy : y ∈ (A.bundleChartCutoff i).chart.target
+  · rw [Bundle.Trivialization.chartTestLocalizationCLM_apply_of_mem _ _ _ _ _ _ _ _ hy,
+      BundleChartCutoff.testLocalization_apply_of_mem _ _ _ _ _ _ hy,
+      A.bundleChartCutoff_cutoff_apply_of_mem hy, ContMDiffMap.coe_mul, Pi.mul_apply, map_smul,
+      smul_eq_mul]
+    push_cast
     ring
-  · simp [A.testLocalization_apply_of_notMem _ _ _ hy,
-      A.localizationCLM_apply_of_notMem _ _ _ _ hy]
+  · rw [Bundle.Trivialization.chartTestLocalizationCLM_apply_of_notMem _ _ _ _ _ _ _ _ hy,
+      BundleChartCutoff.testLocalization_apply_of_notMem _ _ _ _ _ _ hy, map_zero, ofReal_zero,
+      mul_zero]
 
 /-- **Reconstruction inverts localization.** A real functional `T` on bundle tests is recovered
 from its localizations: `T s = ∑ᵢⱼ Re (χᵢ Tᵢⱼ) (sᵢⱼ)`. This is `∑ᵢ χᵢ² = 1`: the pairing of the
@@ -484,14 +452,17 @@ localizations of `T` and `s` in the `i`-th chart is `T (χᵢ² s)`. -/
 theorem reconstruction_localization (T : BundleTest I F V →L_c[ℝ] ℝ) :
     A.reconstruction (fun k ↦ A.localization k.1 k.2 T) = T := by
   ext s
-  have hi : ∑ i, (A.chartData i).trivialization.chartTestCLM (A.chartData i).chart
-      (A.chartData i).contMDiffOn_chart (A.chartData i).source_subset
-      (TestFunction.ofSupportedIn (A.chartSupport_subset_target i)
-        (A.localizationCLM i _ (A.tsupport_cutoff_mul_subset i) s)) = s := by
+  have hi : ∑ i, (A.bundleChartCutoff i).trivialization.chartTestCLM (A.bundleChartCutoff i).chart
+      (A.bundleChartCutoff i).contMDiffOn_chart (A.bundleChartCutoff i).source_subset
+      ((A.bundleChartCutoff i).trivialization.chartTestLocalizationCLM
+        (A.bundleChartCutoff i).chart (A.bundleChartCutoff i).contMDiffOn_chart_symm
+        (A.bundleChartCutoff i).source_subset (A.cutoff i * A.cutoff i)
+        (A.hasCompactSupport_cutoff_mul i) (A.tsupport_cutoff_mul_subset_source i) s) = s := by
     ext x
     have h : ∑ i, (A.cutoff i * A.cutoff i) x = 1 := by
       simpa only [sq, ContMDiffMap.coe_mul, Pi.mul_apply] using A.sum_sq_cutoff x
-    simp only [BundleTest.sum_apply, chartTestCLM_localizationCLM, ← Finset.sum_smul, h, one_smul]
+    simp only [Bundle.Trivialization.chartTestCLM_chartTestLocalizationCLM, BundleTest.sum_apply,
+      BundleTest.smulLeftCLM_apply, ← Finset.sum_smul, h, one_smul]
   rw [reconstruction_apply, Fintype.sum_prod_type]
   simp only [localization_apply_testLocalization, ofReal_re, ← map_sum,
     TestFunction.sum_postcompCLM_toSpanSingleton_coord, hi]
@@ -867,10 +838,12 @@ theorem forall_localization_iff_forall_isLocallyAt {P : (Ω : Opens E) → 𝓓'
     refine (BundleTest.isLocallyAt_iff hP T (A.chartData i).contMDiffOn_chart
       (A.contMDiffOn_chart_symm i) (A.chartData i).source_subset hx).2
       (Bundle.Trivialization.chartComponent_of_basis hP.toIsLocalRegularity
-        (Module.finBasis ℝ F) T hcx fun j ↦ hQP _ _ (A.chartCutoff i) _ ?_ (hT i j))
+        (Module.finBasis ℝ F) T hcx fun j ↦
+          hQP _ _ (A.chartCutoff i) _ ?_ (A.localization_apply i j T ▸ hT i j))
     -- The chart cutoff does not vanish at `cᵢ x`.
     rwa [A.chartCutoff_apply_of_mem hcx, (A.chartData i).chart.left_inv hx, ofReal_ne_zero]
   · intro hT i j
+    rw [localization_apply]
     refine hPQ _ _ _ fun y hy ↦ ?_
     -- A point of the support of the chart cutoff is `cᵢ x` for `x` in the support of `χᵢ`.
     obtain ⟨x, hx, rfl⟩ : y ∈ (A.chartData i).chart '' tsupport (A.cutoff i) := by

@@ -41,6 +41,7 @@ log immersions and of `δ_log`-triples (Kato, Proposition 4.10; Koshikawa, Const
 ## Main statements
 
 * `MonoidHom.IsExact.comp`: exact homomorphisms compose.
+* `MulEquiv.isExact`: isomorphisms are exact.
 * `MonoidHom.exactification_eq_mrange_iff`: `h` is exact iff its exactification is `M`.
 * `MonoidHom.isExact_exactificationHom`: the exactification is exact.
 * `MonoidHom.associated_exactificationHom_iff`: `h'` reflects association.
@@ -85,6 +86,13 @@ theorem isExact_id : (MonoidHom.id M).IsExact := fun x hx => by
 theorem IsExact.comp {k : L →* N} {g : M →* L} (hk : k.IsExact) (hg : g.IsExact) :
     (k.comp g).IsExact := fun x hx =>
   hg x (hk _ (by rwa [GrothendieckGroup.map_map]))
+
+/-- An isomorphism of commutative monoids is exact. -/
+theorem _root_.MulEquiv.isExact (e : M ≃* N) : (e : M →* N).IsExact := fun x ⟨n, hn⟩ => by
+  refine ⟨(e.symm : N →* M) n, ?_⟩
+  have h := GrothendieckGroup.map_map (e.symm : N →* M) (e : M →* N) x
+  rwa [← hn, GrothendieckGroup.map_of, MulEquiv.toMonoidHom_symm_comp_toMonoidHom,
+    GrothendieckGroup.map_id, MonoidHom.id_apply] at h
 
 /-! ### The exactification -/
 

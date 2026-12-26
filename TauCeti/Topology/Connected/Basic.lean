@@ -19,6 +19,10 @@ A preconnected set covered by a family of pairwise disjoint open sets lies in ea
 family that it meets. This is the form in which connectedness is used to show that a region
 contained in a union of disjoint open cells lies in a single cell.
 
+A union of a directed family of preconnected sets is preconnected
+(`IsPreconnected.iUnion_of_directed`). In particular, a directed family of preconnected sets
+covering the space makes the space preconnected (`TauCeti.preconnectedSpace_of_directed_iUnion`).
+
 A preconnected set meeting an open parametrized image lies in that image when it admits
 continuous coordinates which are a left inverse of the parametrization
 (`IsPreconnected.subset_image_of_leftInvOn`).
@@ -100,6 +104,20 @@ Original copyright (c) 2026 Mei contributors; original author: Codex.
 public section
 
 open Filter Function Set Topology
+
+/-- A union of a directed family of preconnected sets is preconnected. -/
+theorem IsPreconnected.iUnion_of_directed {α : Type*} [TopologicalSpace α]
+    {ι : Sort*} {s : ι → Set α} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i)) :
+    IsPreconnected (⋃ i, s i) := by
+  rw [← Set.sUnion_range]
+  exact IsPreconnected.sUnion_directed hdir.directedOn_range (forall_mem_range.mpr hs)
+
+/-- If a directed family of preconnected sets covers a space, the space is preconnected. -/
+theorem TauCeti.preconnectedSpace_of_directed_iUnion {X : Type*} [TopologicalSpace X]
+    {ι : Sort*} {s : ι → Set X} (hdir : Directed (· ⊆ ·) s) (hs : ∀ i, IsPreconnected (s i))
+    (hcover : ⋃ i, s i = univ) : PreconnectedSpace X := by
+  rw [preconnectedSpace_iff_univ, ← hcover]
+  exact IsPreconnected.iUnion_of_directed hdir hs
 
 variable {α ι : Type*} [TopologicalSpace α]
 

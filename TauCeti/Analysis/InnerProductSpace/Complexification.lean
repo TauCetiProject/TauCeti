@@ -293,16 +293,15 @@ with `ω² g(z, z) ≥ 0` for the complex bilinear square
 `g(z, z) = ‖z.re‖² - ‖z.im‖² + 2 i ⟪z.re, z.im⟫`. -/
 theorem exists_norm_eq_one_inner_smul_re_smul_im_eq_zero (z : Complexification X) :
     ∃ ω : ℂ, ‖ω‖ = 1 ∧ ⟪(ω • z).re, (ω • z).im⟫_ℝ = 0 ∧ ‖(ω • z).im‖ ≤ ‖(ω • z).re‖ := by
-  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_sq_eq_neg_norm
-    (-⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩)
-  have hre : (_ * ω ^ 2).re ≤ 0 := (congrArg Complex.re hγω).trans_le (by simp)
+  obtain ⟨ω, hω, hγω⟩ := Complex.exists_norm_eq_one_mul_pow_eq_norm
+    ⟨‖z.re‖ ^ 2 - ‖z.im‖ ^ 2, 2 * ⟪z.re, z.im⟫_ℝ⟩ two_ne_zero
+  have hre : 0 ≤ (_ * ω ^ 2).re := (norm_nonneg _).trans_eq (congrArg Complex.re hγω).symm
   have him := congrArg Complex.im hγω
-  simp only [neg_mul, Complex.neg_re, Complex.neg_im, Complex.mul_re, Complex.mul_im,
-    pow_two, Complex.ofReal_im] at hre him
+  simp only [Complex.mul_re, Complex.mul_im, pow_two, Complex.ofReal_im] at hre him
   refine ⟨ω, hω, ?_, ?_⟩
   · simp only [smul_re, smul_im, inner_sub_left, inner_add_right, real_inner_smul_left,
       real_inner_smul_right, real_inner_self_eq_norm_sq, real_inner_comm z.re z.im]
-    linear_combination -him / 2
+    linear_combination him / 2
   · rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero]
     simp only [smul_re, smul_im, sub_eq_add_neg, ← neg_smul, norm_smul_add_smul_sq_real_inner]
     nlinarith [hre]
