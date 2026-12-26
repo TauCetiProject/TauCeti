@@ -124,8 +124,9 @@ theorem coe_frobeniusCentralizerPointsMulEquiv {A : Type w} [CommRing A] [Algebr
     (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
     (frobeniusCentralizerPointsMulEquiv h hϖ A x : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
       AlgHom.mapValue (Algebra.TensorProduct.map (.id E A) (unramifiedExtensionEmbedding E r))
-        (CommHopfAlgCat.sigmaCentralizerPointsMulEquiv _ b₀ A x) :=
-  h.coe_sigmaCentralizerPointsMulEquiv _ _ _ _ x
+        (CommHopfAlgCat.sigmaCentralizerPointsMulEquiv _ b₀ A x) := by
+  rw [frobeniusCentralizerPointsMulEquiv]
+  exact h.coe_sigmaCentralizerPointsMulEquiv _ _ _ _ x
 
 /-- The point of `frobeniusCentralizer b₀` that corresponds to a point `g` of the `σ`-centralizer
 over `Breve E` corresponds to the point of `G(A ⊗[E] E_r)` with image `g` in
@@ -136,8 +137,9 @@ theorem mapValue_map_frobeniusCentralizerPointsMulEquiv_symm {A : Type w} [CommR
     AlgHom.mapValue (Algebra.TensorProduct.map (.id E A) (unramifiedExtensionEmbedding E r))
       (CommHopfAlgCat.sigmaCentralizerPointsMulEquiv _ b₀ A
         ((frobeniusCentralizerPointsMulEquiv h hϖ A).symm g) :
-          WithConv (H →ₐ[E] A ⊗[E] unr[E, r])) = g :=
-  h.mapValue_map_sigmaCentralizerPointsMulEquiv_symm _ _ _ _ g
+          WithConv (H →ₐ[E] A ⊗[E] unr[E, r])) = g := by
+  rw [frobeniusCentralizerPointsMulEquiv]
+  exact h.mapValue_map_sigmaCentralizerPointsMulEquiv_symm _ _ _ _ g
 
 /-- The identification `frobeniusCentralizerPointsMulEquiv` is natural in the `E`-algebra `A`. -/
 theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [CommRing A]
@@ -145,8 +147,9 @@ theorem mapValue_frobeniusCentralizerPointsMulEquiv {A : Type v} {B : Type w} [C
     (x : WithConv (frobeniusCentralizer b₀ →ₐ[E] A)) :
     AlgHom.mapValue (Algebra.TensorProduct.map φ (.id E (Breve E)))
         (frobeniusCentralizerPointsMulEquiv h hϖ A x : WithConv (H →ₐ[E] A ⊗[E] Breve E)) =
-      frobeniusCentralizerPointsMulEquiv h hϖ B (AlgHom.mapValue φ x) :=
-  h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
+      frobeniusCentralizerPointsMulEquiv h hϖ B (AlgHom.mapValue φ x) := by
+  rw [frobeniusCentralizerPointsMulEquiv, frobeniusCentralizerPointsMulEquiv]
+  exact h.mapValue_sigmaCentralizerPointsMulEquiv _ _ _ _ φ x
 
 end Points
 

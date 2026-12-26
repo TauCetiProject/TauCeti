@@ -64,7 +64,7 @@ The remaining results use the rigidity of cocharacters
 (`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`). They assume that
 for `n ≠ 0` the equation `σ ^ r c = π ^ n c` has only the solution `c = 0` in `L`, and the last two
 also that `σ π = π`. The first assumption holds if `L` is a field with a valuation `v` preserved by
-`σ ^ r` such that `v π ≠ 1` (`Valuation.eq_zero_of_map_eq_zpow_mul`).
+`σ ^ r` such that `v π ≠ 1` (`Valuation.eq_zero_of_apply_eq_zpow_mul`).
 
 * `TauCeti.IsDecentPoint.mapValue_pow_eq_self_of_mul_mapValue_eq` and
   `TauCeti.IsDecentPoint.conjCocharacter_eq_of_mul_mapValue_eq`: if `b' = g b σ(g)⁻¹` and both are

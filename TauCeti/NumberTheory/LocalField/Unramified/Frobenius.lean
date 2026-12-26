@@ -410,7 +410,7 @@ theorem eq_zero_of_frobenius_pow_eq_zpow_mul {ϖ : Eˣ} (hϖ : valuation E ϖ �
     (n : ℤ) (hn : n ≠ 0) (c : Breve E) (hc : (frobenius E ^ r) c =
       ((Units.map (algebraMap E (Breve E) : E →* Breve E) ϖ ^ n : (Breve E)ˣ) : Breve E) * c) :
     c = 0 := by
-  refine (valuation (Breve E)).eq_zero_of_map_eq_zpow_mul (σ := ⇑(frobenius E ^ r))
+  refine (valuation (Breve E)).eq_zero_of_apply_eq_zpow_mul (σ := ⇑(frobenius E ^ r))
     (fun x ↦ ?_) ?_ hn hc
   · rw [frobenius_eq_galAction, ← map_pow, galAction_valuation_eq]
   · rw [Units.coe_map, MonoidHom.coe_ofClass]

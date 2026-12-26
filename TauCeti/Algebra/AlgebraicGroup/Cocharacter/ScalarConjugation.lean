@@ -38,8 +38,8 @@ map `K → S`, the base change of cocharacters from `K` to `S` is compatible wit
 The main result is a rigidity statement for an automorphism `σ` of an algebra `L` and a unit `u` of
 `L` such that, for `n ≠ 0`, the equation `σ c = uⁿ c` has only the solution `c = 0` in `L`. This
 holds if `L` is a field with a valuation `v` preserved by `σ` and `v u ≠ 1`
-(`Valuation.eq_zero_of_map_eq_zpow_mul`). Let `l` and `l'` be cocharacters of `G_L` fixed by `σ`. If
-a point `g ∈ G(L)` satisfies the single equation `l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`
+(`Valuation.eq_zero_of_apply_eq_zpow_mul`). Let `l` and `l'` be cocharacters of `G_L` fixed by `σ`.
+If a point `g ∈ G(L)` satisfies the single equation `l'(u) σ(g) = g l(u)`, then `g l(T) = l'(T) g`
 (`TauCeti.Cocharacter.constPoint_mul_genericPoint_eq_of_mul_mapValue_eq`), so `l' = g l g⁻¹`
 (`BialgHom.conjCocharacter_eq_of_mul_mapValue_eq`), and `σ` fixes `g`
 (`TauCeti.Cocharacter.mapValue_eq_self_of_mul_mapValue_eq`). In particular a cocharacter fixed by

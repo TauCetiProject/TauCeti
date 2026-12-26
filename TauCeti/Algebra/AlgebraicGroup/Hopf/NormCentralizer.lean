@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
-public import TauCeti.GroupTheory.FixedSubgroup.InnerTwist
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.InnerTwist
 public import TauCeti.RingTheory.Etale.Torsor.GaloisMap
 import TauCeti.Algebra.TensorProduct.BaseChange
 
@@ -21,9 +20,10 @@ Let `G₀` be an affine group scheme over a commutative ring `R`, with coordinat
 
 on commutative `R`-algebras `A`, where `σ` acts on `G₀(A ⊗[R] S)` through the factor `S`, and `δ`
 stands for its image in `G₀(A ⊗[R] S)`. In this file `I_δ(A)` is the fixed subgroup
-(`TauCeti.fixedSubgroup`) of the inner twist `x ↦ δ * σ x * δ⁻¹` (`AlgHom.innerTwist`), and
-`AlgHom.mem_fixedSubgroup_innerTwist_iff` is the equation above. If `σ ^ r = 1`, the
-*Frobenius norm* of `δ` is `γ = δ * σ δ * ⋯ * σ^(r - 1) δ` (`MonoidHom.twistedNorm`).
+(`TauCeti.fixedSubgroup`) of the inner twist `x ↦ δ * σ x * δ⁻¹` (`AlgHom.innerTwist`, from
+`TauCeti.Algebra.AlgebraicGroup.Hopf.InnerTwist`), and `AlgHom.mem_fixedSubgroup_innerTwist_iff` is
+the equation above. If `σ ^ r = 1`, the *Frobenius norm* of `δ` is
+`γ = δ * σ δ * ⋯ * σ^(r - 1) δ` (`MonoidHom.twistedNorm`).
 
 The twisted equation, applied `r` times, shows that `I_δ(A)` centralizes `γ`. The main result says
 that nothing else remains over `S`. Let `S` be a finite étale torsor over `R` under a cyclic group
@@ -50,8 +50,6 @@ inverses of points are stated for a bialgebra `H` and for the action of a monoid
 
 ## Main definitions
 
-* `AlgHom.innerTwist`: the endomorphism `x ↦ δ * σ x * δ⁻¹` of `G₀(A ⊗[R] S)`, for any endomorphism
-  `σ` of `S`.
 * `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizer`: the isomorphism from `I_δ(A)` to the
   centralizer of `γ` in `G₀(A)`, for an algebra `A` over a cyclic finite étale torsor `S`.
 * `TauCeti.HopfAlgebra.tensorFixedSubgroupEquivCentralizerPow`: the isomorphism from the
@@ -59,7 +57,6 @@ inverses of points are stated for a bialgebra `H` and for the action of a monoid
 
 ## Main results
 
-* `AlgHom.mapValue_map_comp_innerTwist`: functoriality of the inner twist in `A` and `S`.
 * `TauCeti.HopfAlgebra.fixedSubgroup_innerTwist_le_centralizer`: `I_δ(A)` centralizes `γ`,
   for every `R`-algebra `A`.
 * `TauCeti.HopfAlgebra.iterate_innerTwist_apply_eq_self_iff`: the inner twist
@@ -106,67 +103,6 @@ local notation "base[" R ", " S ", " A "]" => mapValue (H := H) (IsScalarTower.t
 the multiplication, for an `S`-algebra `A`. -/
 local notation "eval[" R ", " S ", " A "]" =>
   mapValue (H := H) (productMap (AlgHom.id R A) (IsScalarTower.toAlgHom R S A))
-
-section InnerTwist
-
-variable [CommSemiring R] [Semiring H] [_root_.HopfAlgebra R H] [CommSemiring S] [Algebra R S]
-
-/-- **The inner twist of `σ` by `δ`.** For a point `δ ∈ G₀(S)` this is the endomorphism
-`x ↦ δ * σ x * δ⁻¹` of `G₀(A ⊗[R] S)`, where `σ` acts through `id ⊗ σ` and `δ` is regarded as a
-point of `G₀(A ⊗[R] S)` through the map `S → A ⊗[R] S`. -/
-noncomputable def _root_.AlgHom.innerTwist (σ : S →ₐ[R] S) (A : Type*) [CommSemiring A]
-    [Algebra R A] (δ : WithConv (H →ₐ[R] S)) :
-    WithConv (H →ₐ[R] A ⊗[R] S) →* WithConv (H →ₐ[R] A ⊗[R] S) :=
-  (MulAut.conj (incl[R, S, A] δ) : _ →* _).comp (mapValue (map (.id R A) σ))
-
-variable {A : Type*} [CommSemiring A] [Algebra R A]
-
-/-- The inner twist is the composite of `σ` with the conjugation by `δ`. -/
-theorem _root_.AlgHom.innerTwist_def (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S)) :
-    σ.innerTwist A δ =
-      (MulAut.conj (incl[R, S, A] δ) : _ →* _).comp (mapValue (map (.id R A) σ)) := (rfl)
-
-/-- The inner twist of `σ` by `δ` sends `x` to `δ * σ x * δ⁻¹`. -/
-theorem _root_.AlgHom.innerTwist_apply (σ : S →ₐ[R] S) (δ : WithConv (H →ₐ[R] S))
-    (x : WithConv (H →ₐ[R] A ⊗[R] S)) :
-    σ.innerTwist A δ x =
-      incl[R, S, A] δ * mapValue (map (.id R A) σ) x * (incl[R, S, A] δ)⁻¹ := (rfl)
-
-/-- A point `x` is fixed by the inner twist of `σ` by `δ` if and only if `δ * σ x = x * δ`. -/
-theorem _root_.AlgHom.mem_fixedSubgroup_innerTwist_iff {σ : S →ₐ[R] S} {δ : WithConv (H →ₐ[R] S)}
-    {x : WithConv (H →ₐ[R] A ⊗[R] S)} :
-    x ∈ fixedSubgroup (σ.innerTwist A δ) ↔
-      incl[R, S, A] δ * mapValue (map (.id R A) σ) x = x * incl[R, S, A] δ :=
-  MonoidHom.mem_fixedSubgroup_conj_comp_iff_mul_eq_mul _ _ _
-
-variable {B S' : Type*} [CommSemiring B] [Algebra R B] [CommSemiring S'] [Algebra R S']
-
-/-- **Functoriality of the inner twists.** Let `φ : A → B` be any homomorphism of `R`-algebras and
-let `ψ : S → S'` intertwine the endomorphisms `σ` and `σ'`. Then `G₀(A ⊗[R] S) → G₀(B ⊗[R] S')`
-intertwines the inner twist of `σ` by `δ` with the inner twist of `σ'` by the image of `δ`. By
-`MonoidHom.fixedSubgroupMap` it restricts to the twisted centralizers. -/
-theorem _root_.AlgHom.mapValue_map_comp_innerTwist (φ : A →ₐ[R] B) {ψ : S →ₐ[R] S'}
-    {σ : S →ₐ[R] S} {σ' : S' →ₐ[R] S'} (hψ : ψ.comp σ = σ'.comp ψ) (δ : WithConv (H →ₐ[R] S)) :
-    (mapValue (H := H) (map φ ψ)).comp (σ.innerTwist A δ) =
-      (σ'.innerTwist B (mapValue ψ δ)).comp (mapValue (map φ ψ)) := by
-  have hδ : mapValue (map φ ψ) (incl[R, S, A] δ) = incl[R, S', B] (mapValue ψ δ) := by
-    rw [mapValue_mapValue, mapValue_mapValue, map_comp_includeRight]
-  rw [AlgHom.innerTwist_def, AlgHom.innerTwist_def, ← hδ]
-  refine MonoidHom.comp_conj_comp_of_comp_eq _ ?_ _
-  rw [← AlgHom.mapValue_comp, ← AlgHom.mapValue_comp, ← map_comp, ← map_comp, hψ, AlgHom.comp_id,
-    AlgHom.id_comp]
-
-/-- **Functoriality of the inner twist in the value algebra.** For every homomorphism `φ : A → B` of
-`R`-algebras, `G₀(A ⊗[R] S) → G₀(B ⊗[R] S)` commutes with the inner twists of `σ` by `δ`. -/
-theorem _root_.AlgHom.mapValue_map_id_comp_innerTwist (φ : A →ₐ[R] B) (σ : S →ₐ[R] S)
-    (δ : WithConv (H →ₐ[R] S)) :
-    (mapValue (H := H) (map φ (.id R S))).comp (σ.innerTwist A δ) =
-      (σ.innerTwist B δ).comp (mapValue (map φ (.id R S))) := by
-  simpa only [AlgHom.mapValue_id, MonoidHom.id_apply] using
-    AlgHom.mapValue_map_comp_innerTwist φ (ψ := .id R S) (σ := σ) (σ' := σ)
-      ((AlgHom.id_comp σ).trans (AlgHom.comp_id σ).symm) δ
-
-end InnerTwist
 
 /-- The inner twist of the action of `g` by `δ`, on the points with values in `A ⊗ S`. -/
 local notation "twist[" R ", " S ", " A ", " g ", " δ "]" =>

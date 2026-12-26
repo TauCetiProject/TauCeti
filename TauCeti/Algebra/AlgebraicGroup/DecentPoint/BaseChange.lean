@@ -105,6 +105,17 @@ theorem IsDecentPoint.exists_isDecentPoint_mapValue_eq {K : Type*} [CommSemiring
       AlgHom.mapValue ι b₀ = b ∧ IsDecentPoint σ₀ π₀ b₀ r l₀ := by
   let := ι.toRingHom.toAlgebra
   have : IsScalarTower E K L := .of_algHom ι
+  -- `ι` is the structure map of the `K`-algebra `L`.
+  have hι' : ι = IsScalarTower.toAlgHom E K L := by
+    ext x
+    rw [IsScalarTower.coe_toAlgHom', RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
+      RingHom.coe_coe]
+  rw [hι', IsScalarTower.coe_toAlgHom'] at hι hr
+  simp only [hι', IsScalarTower.coe_toAlgHom'] at hσ₀
+  replace hπ₀ : Units.map (algebraMap K L : K →* L) π₀ = π := by
+    ext
+    simp [← hπ₀, hι']
+  rw [hι']
   obtain ⟨b₀, rfl⟩ := h.exists_mapValue_eq (K := K) hσ hπ hι hr
   obtain ⟨l₀, rfl⟩ := h.exists_baseChangeCocharacter_eq (K := K) hι hr
   subst hπ₀

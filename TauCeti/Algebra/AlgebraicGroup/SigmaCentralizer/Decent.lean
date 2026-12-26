@@ -80,10 +80,17 @@ theorem mapValue_map_pow_eq_self_of_mem_fixedSubgroup (h : IsDecentPoint σ π b
   let τ : A ⊗[E] L ≃ₐ[E] A ⊗[E] L := congr 1 σ
   have hτ (x : L) : τ (algebraMap L (A ⊗[E] L) x) = algebraMap L (A ⊗[E] L) (σ x) := by
     simp [τ, Algebra.TensorProduct.right_algebraMap_apply]
+  have hcongr (e : L ≃ₐ[E] L) :
+      ((congr 1 e : A ⊗[E] L ≃ₐ[E] A ⊗[E] L) : A ⊗[E] L →ₐ[E] A ⊗[E] L) =
+        map (.id E A) (e : L →ₐ[E] L) := by
+    ext <;> simp
   have hτr : ((τ ^ r : A ⊗[E] L ≃ₐ[E] A ⊗[E] L) : A ⊗[E] L →ₐ[E] A ⊗[E] L) =
       map (.id E A) ((σ ^ r : L ≃ₐ[E] L) : L →ₐ[E] L) := by
-    rw [congr_pow, one_pow]
-    ext <;> simp
+    rw [congr_pow, one_pow, hcongr]
+  have hincl : IsScalarTower.toAlgHom E L (A ⊗[E] L) = includeRight := by
+    ext x
+    rw [IsScalarTower.coe_toAlgHom', Algebra.TensorProduct.right_algebraMap_apply,
+      includeRight_apply]
   have hc (n : ℤ) (hn : n ≠ 0) (c : A ⊗[E] L)
       (hc : (τ ^ r) c = ((Units.map (algebraMap L (A ⊗[E] L)) π ^ n : (A ⊗[E] L)ˣ) : _) * c) :
       c = 0 := by
@@ -92,8 +99,8 @@ theorem mapValue_map_pow_eq_self_of_mem_fixedSubgroup (h : IsDecentPoint σ π b
       Algebra.TensorProduct.right_algebraMap_apply] at hc
   -- The image of `b` in `G(A ⊗[E] L)` is decent for `id ⊗ σ`.
   have key := (h.baseChange (B := A ⊗[E] L) (τ := τ) hτ).mapValue_pow_eq_self_of_mul_eq hc (g := g)
-    (AlgHom.mem_fixedSubgroup_innerTwist_iff.1 hg).symm
-  rwa [hτr] at key
+  rw [hτr, hincl, hcongr] at key
+  exact key (AlgHom.mem_fixedSubgroup_innerTwist_iff.1 hg).symm
 
 /-- Let `ι : K → L` be injective with image the subring fixed by `σ ^ r`. For a decent point `b` of
 period `r`, every point of the `σ`-centralizer of `b` with values in a flat algebra `A` comes from
@@ -192,8 +199,8 @@ theorem coe_sigmaCentralizerPointsMulEquiv {A : Type w} [CommRing A] [Algebra E 
     [Module.Flat E A] (x : WithConv (CommHopfAlgCat.sigmaCentralizer σ₀ b₀ →ₐ[E] A)) :
     (h.sigmaCentralizerPointsMulEquiv hπ hι hr hσ₀ A x : WithConv (H →ₐ[E] A ⊗[E] L)) =
       AlgHom.mapValue (map (.id E A) ι)
-        (CommHopfAlgCat.sigmaCentralizerPointsMulEquiv σ₀ b₀ A x) :=
-  h.coe_fixedSubgroupInnerTwistEquiv hπ hι hr hσ₀ _
+        (CommHopfAlgCat.sigmaCentralizerPointsMulEquiv σ₀ b₀ A x) := by
+  rw [sigmaCentralizerPointsMulEquiv, MulEquiv.trans_apply, coe_fixedSubgroupInnerTwistEquiv]
 
 /-- The point of `sigmaCentralizer σ₀ b₀` that corresponds to a point `g` of the `σ`-centralizer
 over `L` corresponds to the point of `G(A ⊗[E] K)` with image `g` in `G(A ⊗[E] L)`. -/
