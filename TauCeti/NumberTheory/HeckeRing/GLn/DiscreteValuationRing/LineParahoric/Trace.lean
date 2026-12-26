@@ -138,12 +138,9 @@ private theorem mul_adjoint_eq_and_commute {σ : Representation ℂ (GL ι K) V}
       (y : V) ∈ weightSpace (σ.comp (lineParahoric R K i).subtype) 1 := by
     rw [weightSpace_one]
     exact y.property
-  let S := (σ.doubleCosetOperator (lineParahoric R K i) t⁻¹).restrict
-    (p := invariants (σ.comp (lineParahoric R K i).subtype))
-    (q := invariants (σ.comp (lineParahoric R K i).subtype)) fun y hy ↦ by
-      rw [← weightSpace_one] at hy ⊢
-      exact doubleCosetOperator_apply_mem_weightSpace _ hy
-  have hS (y) : (S y : V) = σ.doubleCosetOperator (lineParahoric R K i) t⁻¹ y := rfl
+  let S := σ.invariantsDoubleCosetOperator (lineParahoric R K i) t⁻¹
+  have hS (y) : (S y : V) = σ.doubleCosetOperator (lineParahoric R K i) t⁻¹ y :=
+    σ.coe_invariantsDoubleCosetOperator_apply (lineParahoric R K i) t⁻¹ y
   have h_inv : σ.IsInvariantSesqForm (innerₛₗ ℂ (E := V)) := isInvariantSesqForm_iff.2 hσ
   have h_adj : adjoint T = S := by
     rw [← adjoint_adjoint S]
