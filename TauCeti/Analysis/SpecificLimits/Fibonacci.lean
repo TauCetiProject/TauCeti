@@ -21,7 +21,7 @@ themselves tend to infinity, which follows from `n ≤ fib n + 1`, and the conse
 ## Main statements
 
 * `Nat.tendsto_fib_atTop`: `fib n → ∞` as `n → ∞`.
-* `Nat.tendsto_inv_fib_add_one_sq_atTop`: `1 / fib (n + 1) ^ 2 → 0` as `n → ∞`.
+* `Nat.tendsto_inv_fib_add_one_sq_atTop_nhds_zero`: `1 / fib (n + 1) ^ 2 → 0` as `n → ∞`.
 -/
 
 public section
@@ -36,7 +36,7 @@ theorem tendsto_fib_atTop : Tendsto fib atTop atTop :=
   tendsto_atTop_mono (fun n => by have := le_fib_add_one n; omega) (tendsto_sub_atTop_nat 1)
 
 /-- The reciprocal squares `1 / fib (n + 1) ^ 2` of the Fibonacci numbers tend to zero. -/
-theorem tendsto_inv_fib_add_one_sq_atTop :
+theorem tendsto_inv_fib_add_one_sq_atTop_nhds_zero :
     Tendsto (fun n : ℕ => ((fib (n + 1) : ℝ) ^ 2)⁻¹) atTop (𝓝 0) :=
   tendsto_inv_atTop_zero.comp ((tendsto_pow_atTop two_ne_zero).comp
     (tendsto_natCast_atTop_atTop.comp (tendsto_fib_atTop.comp (tendsto_add_atTop_nat 1))))

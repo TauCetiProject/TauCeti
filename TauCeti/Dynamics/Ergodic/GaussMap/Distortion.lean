@@ -24,7 +24,7 @@ This gives the two estimates behind the metric theory of continued fractions:
 * *uniform shrinking*: `q` is at least the Fibonacci number `fib (n + 1)`, so `v_w` maps `[0, 1]`
   onto an interval of length at most `1 / fib (n + 1) ^ 2`, and every cylinder of length `n` has
   diameter at most `1 / fib (n + 1) ^ 2`; this bound tends to zero as `n → ∞`
-  (`Nat.tendsto_inv_fib_add_one_sq_atTop`).
+  (`Nat.tendsto_inv_fib_add_one_sq_atTop_nhds_zero`).
 
 By the change of variables formula, bounded distortion makes the Gauss cylinders almost
 independent of later digits for Lebesgue measure `m` on `(0, 1)`: for every word `w` of length
