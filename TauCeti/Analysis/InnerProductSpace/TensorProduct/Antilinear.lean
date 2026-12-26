@@ -24,7 +24,8 @@ flip of the vector of `J`.
 ## Main declarations
 
 * `LinearMap.cupVector`: the vector of a conjugate-linear map, with
-  `LinearMap.cupVector_eq_sum` in any orthonormal basis and `LinearMap.inner_cupVector_tmul`.
+  `LinearMap.cupVector_eq_sum` in any orthonormal basis and `LinearMap.inner_cupVector_tmul`. It is
+  linear in the map: `LinearMap.cupVector_add`, `LinearMap.cupVector_smul`.
 * `LinearIsometryEquiv.comm_cupVector`: the flip of the vector of `J` is the vector of `J⁻¹`.
 * `LinearMap.rTensor_innerSL_cupVector_tmul_cupVector`: contracting two vectors gives the
   composite.
@@ -68,6 +69,20 @@ theorem cupVector_eq_sum {ι : Type*} [Fintype ι] (J : E →ₗ⋆[𝕜] F)
     (b : OrthonormalBasis ι 𝕜 E) : J.cupVector = ∑ i, b i ⊗ₜ[𝕜] J (b i) :=
   TensorProduct.ext_iff_inner_right.2 fun x y ↦ by rw [inner_cupVector_tmul, inner_sum_tmul]
 
+/-- The vector of the zero map is zero. -/
+@[simp] theorem cupVector_zero : (0 : E →ₗ⋆[𝕜] F).cupVector = 0 := by
+  simp [cupVector]
+
+/-- The vector of a sum is the sum of the vectors. -/
+@[simp] theorem cupVector_add (J K : E →ₗ⋆[𝕜] F) :
+    (J + K).cupVector = J.cupVector + K.cupVector := by
+  simp [cupVector, tmul_add, Finset.sum_add_distrib]
+
+/-- The vector of `J` is linear in `J`, although `J` is conjugate linear. -/
+@[simp] theorem cupVector_smul (r : 𝕜) (J : E →ₗ⋆[𝕜] F) :
+    (r • J).cupVector = r • J.cupVector := by
+  simp [cupVector, Finset.smul_sum]
+
 /-- Contracting the vector of `K : F → G` against the vector of `J : E → F` gives the linear map
 `K ∘ J`: the contraction of `x ⊗ ∑ⱼ cⱼ ⊗ K cⱼ` in the first two factors is `K (J x)`. -/
 theorem rTensor_innerSL_cupVector_tmul_cupVector {G : Type*} [NormedAddCommGroup G]
@@ -92,7 +107,7 @@ theorem inner_cupVector_rTensor_cupVector (J : E →ₗᵢ⋆[𝕜] F) (T : E �
   simp [inner_sum]
 
 /-- The squared norm of the vector of a conjugate-linear isometry is the dimension. -/
-theorem norm_cupVector_sq (J : E →ₗᵢ⋆[𝕜] F) :
+@[simp] theorem norm_cupVector_sq (J : E →ₗᵢ⋆[𝕜] F) :
     ‖J.toLinearMap.cupVector‖ ^ 2 = finrank 𝕜 E := by
   have h := J.inner_cupVector_rTensor_cupVector (ContinuousLinearMap.id 𝕜 E)
   rw [ContinuousLinearMap.rTensor_id, ContinuousLinearMap.id_apply, inner_self_eq_norm_sq_to_K,
@@ -104,12 +119,14 @@ end LinearIsometry
 namespace LinearIsometryEquiv
 
 /-- The flip of the vector of an antiunitary map is the vector of its inverse. -/
-theorem comm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
+@[simp] theorem comm_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) :
+    haveI : FiniteDimensional 𝕜 F := Module.Finite.of_surjective J.toLinearEquiv.toLinearMap
+      J.surjective
     TensorProduct.comm 𝕜 E F J.toLinearEquiv.toLinearMap.cupVector =
-      J.symm.toLinearEquiv.toLinearMap.cupVector :=
-  TensorProduct.ext_iff_inner_right.2 fun y x ↦ by
-    rw [← TensorProduct.comm_tmul 𝕜 E F x y, inner_comm_comm, TensorProduct.comm_tmul]
-    simp [← inner_map_map_comm J x (J.symm y)]
+      J.symm.toLinearEquiv.toLinearMap.cupVector := by
+  refine TensorProduct.ext_iff_inner_right.2 fun y x ↦ ?_
+  rw [← TensorProduct.comm_tmul 𝕜 E F x y, inner_comm_comm, TensorProduct.comm_tmul]
+  simp [← inner_map_map_comm J x (J.symm y)]
 
 /-- Closing an operator on the second factor with the vector of an antiunitary map gives its
 trace. -/
@@ -126,8 +143,10 @@ theorem inner_cupVector_lTensor_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) (T : F �
     J.symm.toLinearIsometry_toLinearMap, ← J.comm_cupVector, hT, inner_comm_comm]
 
 /-- The vector of the inverse of an antiunitary map has the same norm. -/
-theorem norm_symm_cupVector [FiniteDimensional 𝕜 F] (J : E ≃ₗᵢ⋆[𝕜] F) :
-    ‖J.symm.toLinearEquiv.toLinearMap.cupVector‖ = ‖J.toLinearEquiv.toLinearMap.cupVector‖ := by
-  rw [← J.comm_cupVector, norm_comm]
+@[simp] theorem norm_symm_cupVector (J : E ≃ₗᵢ⋆[𝕜] F) :
+    haveI : FiniteDimensional 𝕜 F := Module.Finite.of_surjective J.toLinearEquiv.toLinearMap
+      J.surjective
+    ‖J.toLinearEquiv.symm.toLinearMap.cupVector‖ = ‖J.toLinearEquiv.toLinearMap.cupVector‖ := by
+  rw [← J.toLinearEquiv_symm, ← J.comm_cupVector, norm_comm]
 
 end LinearIsometryEquiv

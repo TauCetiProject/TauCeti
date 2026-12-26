@@ -127,9 +127,7 @@ theorem norm_cupVector_sq (F : Matrix n n 𝕜) :
 
 /-- The zero matrix has zero cup vector. -/
 @[simp] theorem cupVector_zero : (0 : Matrix n n 𝕜).cupVector = 0 := by
-  have hz (i : n) : EuclideanSpace.single i (0 : 𝕜) = 0 :=
-    (PiLp.single_eq_zero_iff 2 i).2 rfl
-  simp [cupVector_eq_sum_single, hz]
+  rw [cupVector_eq_cupVector_toEuclideanConjLin, toEuclideanConjLin_zero, LinearMap.cupVector_zero]
 
 /-- Acting on the first factor of a matrix cup computes the trace against `Fᴴ F`,
 with the transpose determined by the convention `F_ji eᵢ ⊗ eⱼ`. -/
@@ -191,10 +189,8 @@ theorem cup_eq_cup_toEuclideanConjLin (F : Matrix n n 𝕜) :
 
 /-- The cup of the zero matrix is the zero morphism. -/
 @[simp] theorem cup_zero : (0 : Matrix n n 𝕜).cup = 0 := by
-  ext1
-  rw [cup_eq_cup_toEuclideanConjLin, LinearMap.cup_hom,
-    ← cupVector_eq_cupVector_toEuclideanConjLin, cupVector_zero]
-  simp
+  rw [cup_eq_cup_toEuclideanConjLin, toEuclideanConjLin_zero]
+  exact LinearMap.cup_zero
 
 /-- The left closure of a matrix cup is its inner product with the action on the
 first tensor factor. -/

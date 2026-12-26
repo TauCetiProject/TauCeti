@@ -31,7 +31,8 @@ for the other closure, and the pairing is standard.
 
 ## Main declarations
 
-* `LinearMap.cup`: the cup of a conjugate-linear map.
+* `LinearMap.cup`: the cup of a conjugate-linear map, linear in the map by `LinearMap.cup_add` and
+  `LinearMap.cup_smul`.
 * `LinearMap.whiskerLeft_cup_comp_dagger_cup`: the contraction of two cups.
 * `LinearMap.cup_comp_comp_dagger_cup`: the closure of a morphism with two cups.
 * `LinearMap.isSignedCup_cup_iff`: the zigzag sign of the cup of `J` is the sign of `J²`.
@@ -86,6 +87,24 @@ theorem _root_.OrthonormalBasis.cup_hom_one_eq_sum {ι : Type*} [Fintype ι]
   -- to be unfolded to `𝕜`.
   exact ContinuousLinearMap.toSpanSingleton_apply_one 𝕜 _
 
+/-- The cup of the zero map is zero. -/
+@[simp] theorem cup_zero : (0 : X →ₗ⋆[𝕜] Y).cup = 0 := by
+  ext1
+  rw [cup_hom, cupVector_zero]
+  exact ContinuousLinearMap.toSpanSingleton_zero 𝕜
+
+/-- The cup of a sum is the sum of the cups. -/
+@[simp] theorem cup_add (J K : X →ₗ⋆[𝕜] Y) : (J + K).cup = J.cup + K.cup := by
+  ext1
+  rw [ObjectProperty.add_hom, cup_hom, cup_hom, cup_hom, cupVector_add]
+  exact ContinuousLinearMap.toSpanSingleton_add 𝕜 _ _
+
+/-- The cup of `J` is linear in `J`, although `J` is conjugate linear. -/
+@[simp] theorem cup_smul (r : 𝕜) (J : X →ₗ⋆[𝕜] Y) : (r • J).cup = r • J.cup := by
+  ext1
+  rw [ObjectProperty.smul_hom, cup_hom, cup_hom, cupVector_smul]
+  exact ContinuousLinearMap.toSpanSingleton_smul 𝕜 _ _
+
 /-- The dagger of the cup of `J` is the inner product with its vector. -/
 @[simp high] theorem dagger_cup_hom (J : X →ₗ⋆[𝕜] Y) :
     (dagger J.cup).hom = innerSL 𝕜 J.cupVector := by
@@ -94,7 +113,7 @@ theorem _root_.OrthonormalBasis.cup_hom_one_eq_sum {ι : Type*} [Fintype ι]
     ContinuousLinearMap.adjoint_toSpanSingleton]
 
 /-- The dagger of the cup of `J` sends `x ⊗ y` to `⟪J x, y⟫`. -/
-theorem dagger_cup_hom_tmul (J : X →ₗ⋆[𝕜] Y) (x : X) (y : Y) :
+@[simp↓] theorem dagger_cup_hom_tmul (J : X →ₗ⋆[𝕜] Y) (x : X) (y : Y) :
     ((dagger J.cup).hom : X ⊗[𝕜] Y →L[𝕜] 𝕜) (x ⊗ₜ y) = ⟪J x, y⟫_𝕜 := by
   rw [dagger_cup_hom]
   exact J.inner_cupVector_tmul x y
@@ -145,7 +164,7 @@ theorem whiskerLeft_cup_comp_dagger_cup_of_leftInverse {J : X →ₗ⋆[𝕜] Y}
   rw [whiskerLeft_cup_comp_dagger_cup, hid, Category.id_comp]
 
 /-- The cup of a conjugate-linear endomap `J` has zigzag sign `s` exactly when `J² = s`. -/
-theorem isSignedCup_cup_iff {s : ℤˣ} (J : X →ₗ⋆[𝕜] X) :
+@[simp] theorem isSignedCup_cup_iff {s : ℤˣ} (J : X →ₗ⋆[𝕜] X) :
     IsSignedCup s J.cup ↔ ∀ x, J (J x) = (s : ℤ) • x := by
   have hs : (s : ℤ) • ((ρ_ X).hom ≫ (λ_ X).inv) =
       (ρ_ X).hom ≫ ((s : ℤ) • 𝟙 X) ≫ (λ_ X).inv := by simp
@@ -210,7 +229,7 @@ def exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) : ExactPairing X Y where
       dagger (J.symm : Y →ₗ⋆[𝕜] X).cup := (rfl)
 
 /-- The dagger of the pairing of `J` is the pairing of `J⁻¹`. -/
-theorem dagger_exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) :
+@[simp] theorem dagger_exactPairingFDHilbertCat (J : X ≃ₗ⋆[𝕜] Y) :
     J.exactPairingFDHilbertCat.dagger = J.symm.exactPairingFDHilbertCat := by
   refine ExactPairing.ext_of_evaluation_eq _ _ ?_
   rw [ExactPairing.dagger_evaluation, exactPairingFDHilbertCat_coevaluation,

@@ -131,6 +131,8 @@ section Complete
 variable [CompleteSpace E]
 
 /-- The Riesz isomorphism sends `w` to the functional `innerSL 𝕜 w = ⟪w, ·⟫`. -/
+-- Not a simp lemma: simp lemmas such as `IsCoercive.solutionOfFunctional_toDual` have
+-- `toDual 𝕜 E w` in their left-hand sides.
 theorem toDual_eq_innerSL (w : E) : toDual 𝕜 E w = innerSL 𝕜 w :=
   ContinuousLinearMap.ext fun v ↦ by rw [toDual_apply_apply, innerSL_apply_apply]
 

@@ -107,11 +107,13 @@ instance rigidCategory : RigidCategory (FDHilbertCat.{u, u} 𝕜) where
 variable (X : FDHilbertCat.{u, u} 𝕜)
 
 /-- The coevaluation is the cup of the Riesz isomorphism. -/
+-- Not a simp lemma: `simp` proves it by `LinearEquiv.exactPairingFDHilbertCat_coevaluation`.
 theorem coevaluation_eq_cup :
     η_ X (dual X) = LinearMap.cup (X := X) (Y := dual X) (toDual 𝕜 X).toLinearEquiv.toLinearMap :=
   LinearEquiv.exactPairingFDHilbertCat_coevaluation (Y := dual X) (toDual 𝕜 X).toLinearEquiv
 
 /-- The evaluation is the dagger of the cup of the inverse Riesz isomorphism. -/
+-- Not a simp lemma: `simp` proves it by `LinearEquiv.exactPairingFDHilbertCat_evaluation`.
 theorem evaluation_eq_dagger_cup :
     ε_ X (dual X) = dagger (LinearMap.cup (X := dual X) (Y := X)
       (toDual 𝕜 X).symm.toLinearEquiv.toLinearMap) :=
@@ -186,8 +188,8 @@ theorem norm_coevaluation_sq : ‖η_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
 
 /-- The squared norm of the evaluation is the Hilbert dimension. -/
 theorem norm_evaluation_sq : ‖ε_ X (dual X)‖ ^ 2 = finrank 𝕜 X := by
-  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup, (toDual 𝕜 X).norm_symm_cupVector,
-    ← (toDual 𝕜 X).toLinearIsometry_toLinearMap,
+  rw [evaluation_eq_dagger_cup, LinearMap.norm_dagger_cup, LinearIsometryEquiv.toLinearEquiv_symm,
+    (toDual 𝕜 X).norm_symm_cupVector, ← (toDual 𝕜 X).toLinearIsometry_toLinearMap,
     (toDual 𝕜 X).toLinearIsometry.norm_cupVector_sq]
 
 /-- The intrinsic dimension of a finite-dimensional complex Hilbert space, the infimum of the norm
@@ -229,6 +231,8 @@ private theorem eq_precomp_of_forall_evaluation {f : X →L[𝕜] Y}
   exact eq_precomp_of_forall_evaluation fun φ x ↦ congr($h (φ ⊗ₜ x))
 
 /-- The mate of `f` for the left duals is also its transpose `φ ↦ φ ∘ f`. -/
+-- Not a simp lemma: `simp` proves it by `leftAdjointMate_eq_rightAdjointMate` and
+-- `rightAdjointMate_hom`.
 theorem leftAdjointMate_hom (f : X ⟶ Y) :
     (@leftAdjointMate _ _ _ X Y (leftDual X) (leftDual Y) f).hom =
       ContinuousLinearMap.precomp 𝕜 (f.hom : X →L[𝕜] Y) := by
