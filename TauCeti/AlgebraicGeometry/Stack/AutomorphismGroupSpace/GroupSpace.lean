@@ -144,12 +144,19 @@ the fibre product given by `automorphismGroupSpace.isPullback_baseChange`. -/
 lemma baseChangeIso_hom_left_fst :
     (baseChangeIso x h q).hom.hom.hom.left ≫ pullback.fst (toBase x).hom (yoneda.map q) =
       (baseChange x q).hom := by
-  refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (Over.sigmaGrpRestrictIso_hom_left_fst _ q)).trans ?_)
+  let P := X.toSchPseudofunctor.automorphismPresheaf x
+  let φ := Functor.whiskerRight
+    (X.toSchPseudofunctor.overMapCompAutomorphismPresheafIso x q).inv (forget GrpCat)
+  have h' : (Over.sigmaPresheafMap φ ≫ (Over.sigmaGrpRestrictIso P q).hom.hom.hom.left) ≫
+      pullback.fst (Over.sigmaPresheafFst (P ⋙ forget GrpCat)) (yoneda.map q) =
+        Over.sigmaPresheafMap φ ≫ Over.sigmaPresheafRestrict q (P ⋙ forget GrpCat) :=
+    (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Over.sigmaGrpRestrictIso_hom_left_fst P q))
+  -- By definition, `baseChangeIso` is the image of `overMapCompAutomorphismPresheafIso` under
+  -- `Over.sigmaGrp T'` followed by `Over.sigmaGrpRestrictIso`, so `h'` computes the left-hand side.
+  refine h'.trans ?_
   ext U r
-  refine Eq.trans ?_ (baseChange_hom_app_apply x q U r).symm
-  exact (congrArg _ (Over.sigmaPresheafMap_app_apply _ U r)).trans
-    (Over.sigmaPresheafRestrict_app_apply q _ U _)
+  exact ((congrArg _ (Over.sigmaPresheafMap_app_apply φ U r)).trans
+    (Over.sigmaPresheafRestrict_app_apply q _ U _)).trans (baseChange_hom_app_apply x q U r).symm
 
 end BaseChange
 
@@ -225,11 +232,15 @@ lemma pointsMulEquiv_comp_groupSpaceIso_hom {U : Scheme.{u}} (f : U ⟶ T)
     (pointsMulEquiv y h f (p ≫ (groupSpaceIso h e).hom.hom.hom)).asIso.hom =
       (X.toSchPseudofunctor.map f.op.toLoc).toFunctor.map e.inv ≫
         (pointsMulEquiv x h f p).asIso.hom ≫
-          (X.toSchPseudofunctor.map f.op.toLoc).toFunctor.map e.hom :=
-  (congrArg (fun a : Aut ((X.toSchPseudofunctor.map f.op.toLoc).toFunctor.obj y) ↦ a.asIso.hom)
-    (Over.sigmaPointsMulEquiv_comp_map
-      (X.toSchPseudofunctor.automorphismPresheafIso e).hom p)).trans
-      (X.toSchPseudofunctor.automorphismPresheafIso_hom_app_hom e (op (Over.mk f)) _)
+          (X.toSchPseudofunctor.map f.op.toLoc).toFunctor.map e.hom := by
+  have h' : pointsMulEquiv y h f (p ≫ (groupSpaceIso h e).hom.hom.hom) =
+      (X.toSchPseudofunctor.automorphismPresheafIso e).hom.app (op (Over.mk f))
+        (pointsMulEquiv x h f p) := by
+    rw [groupSpaceIso, Functor.mapIso_hom]
+    -- `pointsMulEquiv` is `Over.sigmaPointsMulEquiv` for the presheaf of automorphism groups.
+    exact Over.sigmaPointsMulEquiv_comp_map _ p
+  rw [h']
+  exact X.toSchPseudofunctor.automorphismPresheafIso_hom_app_hom e (op (Over.mk f)) _
 
 /-- Conjugation by the identity of `x` is the identity of `G_x`. -/
 @[simp]

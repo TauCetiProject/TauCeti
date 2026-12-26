@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Yoneda
 public import TauCeti.CategoryTheory.Sites.Over.Basic
 import Mathlib.CategoryTheory.Limits.FunctorCategory.Shapes.Pullbacks
@@ -22,9 +23,13 @@ of `P` with `S'` over `S` (`Over.isPullback_sigmaPresheafRestrict`).
 ## Main declarations
 
 * `CategoryTheory.Over.sigmaPresheafFst`: the projection to the presheaf represented by `S`.
+* `CategoryTheory.Over.sigmaOver`, `CategoryTheory.Over.sigmaOverMap`: the total presheaf as an
+  object over the presheaf represented by `S`, and its action on morphisms.
 * `CategoryTheory.Over.sigmaPresheafRestrict`: the morphism from the total presheaf of the
   restriction of `P` along `q : S' ⟶ S` to that of `P`.
 * `CategoryTheory.Over.isPullback_sigmaPresheafRestrict`: the cartesian square.
+* `CategoryTheory.Over.sigmaOverRestrictIso`: the same as an isomorphism with the base change along
+  `q` in `Over (yoneda.obj S')`.
 -/
 
 public section
@@ -63,6 +68,22 @@ lemma sigmaPresheafMap_comp_sigmaPresheafFst {P Q : (Over S)ᵒᵖ ⥤ Type v} (
   ext T x
   simp
 
+/-- The total presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` of a presheaf `P` on `Over S`, as an object
+over the presheaf represented by `S`. -/
+abbrev sigmaOver (P : (Over S)ᵒᵖ ⥤ Type v) : Over (yoneda.obj S) :=
+  Over.mk (sigmaPresheafFst P)
+
+/-- A morphism over `h_S` to a total presheaf takes a section to a pair whose first component is the
+image of the section in `h_S`. -/
+lemma sigmaOver_left_app_fst {Q : (Over S)ᵒᵖ ⥤ Type v} {A : Over (yoneda.obj S)}
+    (a : A ⟶ sigmaOver Q)
+    (T : Cᵒᵖ) (t : A.left.obj T) : (a.left.app T t).1 = A.hom.app T t :=
+  congr($(Over.w a).app T t)
+
+/-- The morphism over `h_S` of total presheaves induced by a morphism of presheaves of sets. -/
+abbrev sigmaOverMap {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) : sigmaOver P ⟶ sigmaOver Q :=
+  Over.homMk (sigmaPresheafMap φ) (sigmaPresheafMap_comp_sigmaPresheafFst φ)
+
 /-- For `q : S' ⟶ S`, the morphism from the total presheaf of the restriction of `P` to `Over S'` to
 that of `P`, sending `⟨h, s⟩` to `⟨h ≫ q, s⟩`. -/
 def sigmaPresheafRestrict (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ Type v) :
@@ -95,10 +116,12 @@ lemma sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict (q : S' ⟶ S)
     sigmaPresheafMap (Functor.whiskerLeft (Over.map q).op φ) ≫ sigmaPresheafRestrict q Q =
       sigmaPresheafRestrict q P ≫ sigmaPresheafMap φ := by
   ext T x
-  exact ((congrArg _ (sigmaPresheafMap_app_apply _ T x)).trans
-    (sigmaPresheafRestrict_app_apply q Q T _)).trans
-      ((congrArg _ (sigmaPresheafRestrict_app_apply q P T x)).trans
-        (sigmaPresheafMap_app_apply φ T _)).symm
+  -- `simp` applies the two lemmas to explicit pairs only when it is given the pairs.
+  simp [sigmaPresheafRestrict_app_apply q Q T ⟨x.1, _⟩,
+    sigmaPresheafMap_app_apply φ T ⟨x.1 ≫ q, x.2⟩]
+  -- Both sides are now `φ` applied to `x.2`, over `(Over.map q).obj (mk x.1)` and `mk (x.1 ≫ q)`,
+  -- which are equal by definition.
+  rfl
 
 /-- **Base change of the total presheaf.** For `q : S' ⟶ S`, the total presheaf of the restriction
 of `P` to `Over S'` is the fibre product over `S` of `S'` and the total presheaf of `P`. -/
@@ -121,5 +144,32 @@ theorem isPullback_sigmaPresheafRestrict (q : S' ⟶ S) (P : (Over S)ᵒᵖ ⥤ 
     obtain rfl : k = h ≫ q := w
     exact ⟨⟨h, s⟩, sigmaPresheafRestrict_app_apply q P T ⟨h, s⟩,
       sigmaPresheafFst_app_apply ((Over.map q).op ⋙ P) T ⟨h, s⟩⟩
+
+/-- The total presheaf of the restriction of `P` along `q : S' ⟶ S` is the base change of the total
+presheaf of `P`, as objects over `h_{S'}`. -/
+noncomputable def sigmaOverRestrictIso (P : (Over S)ᵒᵖ ⥤ Type v) (q : S' ⟶ S) :
+    sigmaOver ((Over.map q).op ⋙ P) ≅ (Over.pullback (yoneda.map q)).obj (sigmaOver P) :=
+  Over.isoMk (isPullback_sigmaPresheafRestrict q P).isoPullback (by simp)
+
+/-- After projection to the total presheaf of `P`, the isomorphism `sigmaOverRestrictIso` is the
+morphism `(h, s) ↦ (h ≫ q, s)`. -/
+@[reassoc (attr := simp)]
+lemma sigmaOverRestrictIso_hom_left_fst (P : (Over S)ᵒᵖ ⥤ Type v) (q : S' ⟶ S) :
+    (sigmaOverRestrictIso P q).hom.left ≫ pullback.fst (sigmaPresheafFst P) (yoneda.map q) =
+      sigmaPresheafRestrict q P :=
+  (isPullback_sigmaPresheafRestrict q P).isoPullback_hom_fst
+
+/-- The base change isomorphism `sigmaOverRestrictIso` is natural in the presheaf. -/
+@[reassoc]
+lemma sigmaOverRestrictIso_hom_naturality {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) (q : S' ⟶ S) :
+    sigmaOverMap (Functor.whiskerLeft (Over.map q).op φ) ≫ (sigmaOverRestrictIso Q q).hom =
+      (sigmaOverRestrictIso P q).hom ≫ (Over.pullback (yoneda.map q)).map (sigmaOverMap φ) := by
+  have h (P : (Over S)ᵒᵖ ⥤ Type v) : (sigmaOverRestrictIso P q).hom.left ≫
+      pullback.snd (sigmaPresheafFst P) (yoneda.map q) = sigmaPresheafFst _ :=
+    Over.w (sigmaOverRestrictIso P q).hom
+  apply Over.OverMorphism.ext
+  apply pullback.hom_ext
+  · simp [sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict]
+  · simp [h]
 
 end CategoryTheory.Over

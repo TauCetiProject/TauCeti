@@ -26,8 +26,6 @@ points of the group object with values in `Y : Over S` is `P Y`.
 
 ## Main declarations
 
-* `CategoryTheory.Over.sigmaOver P`: the total presheaf of a presheaf of sets `P` on `Over S`, as an
-  object over `h_S`.
 * `CategoryTheory.Over.grpObjSigmaOver P`: the group law on `sigmaOver (P ⋙ forget GrpCat)` for a
   presheaf of groups `P`. On sections it is computed in the fibres
   (`sigmaOver_mul_left_app_of_eq`, `sigmaOver_one_left_app`, `sigmaOver_inv_left_app_of_eq`).
@@ -51,18 +49,6 @@ open scoped MonObj Obj
 variable {C : Type u} [Category.{v} C] {S S' : C}
 
 attribute [local instance] Over.cartesianMonoidalCategory
-
-/-- The total presheaf `T ↦ Σ (h : T ⟶ S), P (T, h)` of a presheaf `P` on `Over S`, as an object
-over the presheaf represented by `S`. -/
-abbrev sigmaOver (P : (Over S)ᵒᵖ ⥤ Type v) : Over (yoneda.obj S) :=
-  Over.mk (sigmaPresheafFst P)
-
-/-- A morphism over `h_S` to a total presheaf takes a section to a pair whose first component is the
-image of the section in `h_S`. -/
-lemma sigmaOver_left_app_fst {Q : (Over S)ᵒᵖ ⥤ Type v} {A : Over (yoneda.obj S)}
-    (a : A ⟶ sigmaOver Q)
-    (T : Cᵒᵖ) (t : A.left.obj T) : (a.left.app T t).1 = A.hom.app T t :=
-  congr($(Over.w a).app T t)
 
 section GrpObj
 
@@ -168,15 +154,32 @@ private def homInv (a : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
   homOfSec P (fun T t ↦ secInv (a.left.app T t)) (fun T t ↦ sigmaOver_left_app_fst a T t)
     fun g t ↦ (congrArg secInv (NatTrans.naturality_apply a.left g t)).trans (res_secInv _ g).symm
 
+/-! The operations on morphisms over `h_S` act on sections by the operations of the fibres. -/
+
+private lemma homMul_left_app (a b : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) (T : Cᵒᵖ)
+    (t : A.left.obj T) : (homMul P a b).left.app T t = secMul (a.left.app T t) (b.left.app T t)
+      ((sigmaOver_left_app_fst a T t).trans (sigmaOver_left_app_fst b T t).symm) :=
+  rfl
+
+private lemma homOne_left_app (T : Cᵒᵖ) (t : A.left.obj T) :
+    (homOne P A).left.app T t = secOne (A.hom.app T t) :=
+  rfl
+
+private lemma homInv_left_app (a : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) (T : Cᵒᵖ)
+    (t : A.left.obj T) : (homInv P a).left.app T t = secInv (a.left.app T t) :=
+  rfl
+
 private lemma homInv_homMul (a : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     homMul P (homInv P a) a = homOne P A :=
-  hom_ext_apply P fun T t ↦
-    show secMul (secInv (a.left.app T t)) (a.left.app T t) rfl = secOne (A.hom.app T t) from
-      (secInv_secMul _).trans (congrArg secOne (sigmaOver_left_app_fst a T t))
+  hom_ext_apply P fun T t ↦ by
+    simp only [homMul_left_app, homInv_left_app, homOne_left_app]
+    rw [secInv_secMul, sigmaOver_left_app_fst]
 
 private lemma homOne_homMul (a : A ⟶ sigmaOver (P ⋙ CategoryTheory.forget GrpCat)) :
     homMul P (homOne P A) a = a :=
-  hom_ext_apply P fun T t ↦ secOne_secMul (a.left.app T t) _ (sigmaOver_left_app_fst a T t).symm
+  hom_ext_apply P fun T t ↦ by
+    simp only [homMul_left_app, homOne_left_app]
+    exact secOne_secMul _ _ (sigmaOver_left_app_fst a T t).symm
 
 /-- The group of morphisms over `h_S` to the total presheaf of `P`, with the operations of the
 fibres. It is only used to construct `grpObjSigmaOver`, whose group of points it is. -/
@@ -255,10 +258,6 @@ lemma sigmaOver_inv_left_app_of_eq {h : T.unop ⟶ S} {s : P.obj (op (mk h))}
 end GrpObj
 
 section Functor
-
-/-- The morphism over `h_S` of total presheaves induced by a morphism of presheaves of sets. -/
-abbrev sigmaOverMap {P Q : (Over S)ᵒᵖ ⥤ Type v} (φ : P ⟶ Q) : sigmaOver P ⟶ sigmaOver Q :=
-  Over.homMk (sigmaPresheafMap φ) (sigmaPresheafMap_comp_sigmaPresheafFst φ)
 
 variable {P Q R : (Over S)ᵒᵖ ⥤ GrpCat.{v}}
 
@@ -455,20 +454,6 @@ section Restrict
 
 variable (P : (Over S)ᵒᵖ ⥤ GrpCat.{v}) (q : S' ⟶ S)
 
-/-- The total presheaf of the restriction of `P` along `q : S' ⟶ S` is the base change of the total
-presheaf of `P`, as objects over `h_{S'}`. -/
-def sigmaOverRestrictIso (P : (Over S)ᵒᵖ ⥤ Type v) (q : S' ⟶ S) :
-    sigmaOver ((Over.map q).op ⋙ P) ≅ (Over.pullback (yoneda.map q)).obj (sigmaOver P) :=
-  Over.isoMk (isPullback_sigmaPresheafRestrict q P).isoPullback (by simp)
-
-/-- After projection to the total presheaf of `P`, the isomorphism `sigmaOverRestrictIso` is the
-morphism `(h, s) ↦ (h ≫ q, s)`. -/
-@[reassoc (attr := simp)]
-lemma sigmaOverRestrictIso_hom_left_fst (P : (Over S)ᵒᵖ ⥤ Type v) (q : S' ⟶ S) :
-    (sigmaOverRestrictIso P q).hom.left ≫ pullback.fst (sigmaPresheafFst P) (yoneda.map q) =
-      sigmaPresheafRestrict q P :=
-  (isPullback_sigmaPresheafRestrict q P).isoPullback_hom_fst
-
 /-- **Base change of the group object of a presheaf of groups**, on underlying objects: for
 `q : S' ⟶ S`, the total presheaf of the restriction to `Over S'` of a presheaf of groups `P` is the
 base change along `q` of the total presheaf of `P`. It is `sigmaOverRestrictIso` for the presheaf of
@@ -515,8 +500,11 @@ morphism `(h, s) ↦ (h ≫ q, s)`. -/
 lemma sigmaGrpRestrictIso_hom_left_fst :
     (sigmaGrpRestrictIso P q).hom.hom.hom.left ≫
         pullback.fst (sigmaPresheafFst (P ⋙ CategoryTheory.forget GrpCat)) (yoneda.map q) =
-      sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) :=
-  sigmaOverRestrictIso_hom_left_fst (P ⋙ CategoryTheory.forget GrpCat) q
+      sigmaPresheafRestrict q (P ⋙ CategoryTheory.forget GrpCat) := by
+  rw [sigmaGrpRestrictIso, Grp.mkIso'_hom_hom_hom, sigmaGrpRestrictIsoX]
+  -- The objects over `h_{S'}` underlying the two group objects are those of `sigmaOverRestrictIso`
+  -- only after unfolding `sigmaGrp` and `Functor.mapGrp`, so `rw` does not apply here.
+  exact sigmaOverRestrictIso_hom_left_fst _ q
 
 /-- The base change isomorphism `sigmaGrpRestrictIso` is natural in the presheaf of groups. -/
 @[reassoc]
@@ -525,19 +513,11 @@ lemma sigmaGrpRestrictIso_hom_naturality {P Q : (Over S)ᵒᵖ ⥤ GrpCat.{v}} (
       (sigmaGrpRestrictIso P q).hom ≫
         (Over.pullback (yoneda.map q)).mapGrp.map ((sigmaGrp S).map φ) := by
   apply Grp.hom_ext
-  apply Over.OverMorphism.ext
-  refine pullback.hom_ext ?_ ((Over.w ((sigmaGrp S').map (Functor.whiskerLeft (Over.map q).op φ) ≫
-    (sigmaGrpRestrictIso Q q).hom).hom.hom).trans (Over.w ((sigmaGrpRestrictIso P q).hom ≫
-      (Over.pullback (yoneda.map q)).mapGrp.map ((sigmaGrp S).map φ)).hom.hom).symm)
-  -- After projection to the total presheaf of `Q`, both sides send `(h, s)` to `(h ≫ q, φ s)`.
-  refine (Category.assoc _ _ _).trans
-    ((congrArg (_ ≫ ·) (sigmaGrpRestrictIso_hom_left_fst Q q)).trans
-    ((sigmaPresheafMap_whiskerLeft_comp_sigmaPresheafRestrict q
-      (Functor.whiskerRight φ (CategoryTheory.forget GrpCat))).trans ?_))
-  refine Eq.trans ?_ (Category.assoc _ _ _).symm
-  rw [← sigmaGrpRestrictIso_hom_left_fst P q]
-  refine (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) ?_)
-  exact (pullback.lift_fst _ _ _).symm
+  -- The morphisms underlying `(sigmaGrp S).map φ`, `sigmaGrpRestrictIso` and the image of a
+  -- homomorphism under `Functor.mapGrp` are by definition `sigmaOverMap`, `sigmaOverRestrictIso`
+  -- and the image of the underlying morphism.
+  exact sigmaOverRestrictIso_hom_naturality
+    (Functor.whiskerRight φ (CategoryTheory.forget GrpCat)) q
 
 end Restrict
 
