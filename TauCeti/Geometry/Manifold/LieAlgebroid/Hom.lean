@@ -222,7 +222,8 @@ variable (A : LieAlgebroid I F₂ V₂) (φ : Cₛ^∞⟮I; F₁ →L[ℝ] F₂,
 /-- The Lie algebroid structure on `V₁` induced by a fibrewise injective bundle map `φ : V₁ → V₂`
 into a Lie algebroid `A` and an operation `br` on the smooth sections of `V₁` that `φ` maps to the
 bracket of `A`: the anchor is the anchor of `A` composed with `φ`, and the bracket is `br`. Then
-`φ` is a morphism of Lie algebroids (`TauCeti.LieAlgebroid.ofInjectiveHom`). -/
+`φ` is a morphism of Lie algebroids (`TauCeti.LieAlgebroid.ofInjectiveHom`). Modelled on
+`TauCeti.Comodule.ofInjective`. -/
 def ofInjective : LieAlgebroid I F₁ V₁ :=
   have hinj := φ.clmApply_injective hφ
   { anchor := A.anchor.clmComp φ
