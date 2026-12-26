@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Probability.IdentDistrib
+public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Topology.Instances.EReal.Lemmas
+import TauCeti.Analysis.SpecialFunctions.Log.LogLog
 import TauCeti.Analysis.SpecificLimits.QuotientIncrements
 import TauCeti.Probability.IdentDistrib.Basic
+import TauCeti.Probability.LawOfTheIteratedLogarithm.LowerHalf
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Instances.Real.ClusterPt
 
@@ -23,19 +27,24 @@ path on which they stay bounded: `X n / a (n + 1) → 0` almost surely by the fi
 lemma, since `∑ n P(|X 0| ^ p > ε ^ p n)` is finite when `E[|X 0| ^ p]` is. Their set of cluster
 points is then the whole interval between their lower and upper limits.
 
-In the law of the iterated logarithm for independent, identically distributed summands with mean
-`0` and variance `σ²`, the lower and upper limits of `S n / √(2 n log log n)` are `-σ` and `σ`, and
-the theorem here turns this into the statement that the cluster set is `[-σ, σ]`. No independence
-is assumed here.
+No independence is assumed for this. By the Hartman–Wintner law
+(`TauCeti.Probability.hartman_wintner`), for independent, identically distributed summands with mean
+`0` and variance `σ²` the lower and upper limits of `S n / √(2 n log log n)` are almost surely `-σ`
+and `σ`, so the cluster set of this sequence is almost surely `[-σ, σ]`.
 
 ## Main results
 
 * `TauCeti.Probability.ae_mapClusterPt_sum_div_iff_of_identDistrib`: almost surely, if the lower
   and upper limits of `S n / a n` in `EReal` are finite, then `c` is a cluster point of `S n / a n`
   if and only if it lies between them.
+* `TauCeti.Probability.hartman_wintner_clusterPt`: for independent identically distributed summands
+  with mean `0` and variance `σ²`, almost surely the cluster points of `S n / √(2 n log log n)` are
+  exactly the points of `[-σ, σ]`.
 
 ## References
 
+* P. Hartman and A. Wintner, *On the law of the iterated logarithm*, American Journal of
+  Mathematics 63 (1941).
 * Rick Durrett, *Probability: Theory and Examples*, 5th ed., Exercise 8.5.2.
 -/
 
@@ -73,5 +82,31 @@ theorem ae_mapClusterPt_sum_div_iff_of_identDistrib (hX : ∀ i, IdentDistrib (X
   exact mapClusterPt_atTop_iff_of_tendsto_sub
     (tendsto_div_add_one_sub_div (S := fun n ↦ ∑ i ∈ Finset.range n, X i ω) hS hratio
       (EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot hsup hinf))
+
+/-- **The cluster set in the Hartman–Wintner law of the iterated logarithm** (Durrett, Exercise
+8.5.2). Let `X 0, X 1, …` be independent and identically distributed with `E[X 0] = 0` and
+`E[X 0 ^ 2] = σ ^ 2 < ∞`. Then almost surely a real number `c` is a cluster point of
+`(∑ k < n, X k) / √(2 * n * log (log n))` if and only if `-σ ≤ c ≤ σ`. -/
+theorem hartman_wintner_clusterPt (hident : ∀ k, IdentDistrib (X k) (X 0) P P)
+    (hX : MemLp (X 0) 2 P) (hmean : ∫ ω, X 0 ω ∂P = 0) (hindep : iIndepFun X P) :
+    ∀ᵐ ω ∂P, ∀ c : ℝ,
+      MapClusterPt c atTop
+          (fun n : ℕ ↦ (∑ k ∈ Finset.range n, X k ω) / √(2 * n * Real.log (Real.log n))) ↔
+        c ∈ Set.Icc (-√(∫ ω, X 0 ω ^ 2 ∂P)) √(∫ ω, X 0 ω ^ 2 ∂P) := by
+  -- Once `log (log n) ≥ 1`, the scale satisfies `n ≤ √(2 * n * log (log n)) ^ 2`.
+  have ha : ∀ᶠ n : ℕ in atTop,
+      (n : ℝ) ≤ |√(2 * n * Real.log (Real.log n))| ^ ((2 : ℝ≥0) : ℝ) := by
+    filter_upwards [((Real.tendsto_log_atTop.comp Real.tendsto_log_atTop).comp
+      tendsto_natCast_atTop_atTop).eventually_ge_atTop 1] with n hn
+    simp only [Function.comp_apply] at hn
+    rw [abs_of_nonneg (Real.sqrt_nonneg _), NNReal.coe_ofNat, Real.rpow_two,
+      Real.sq_sqrt (by positivity)]
+    nlinarith [n.cast_nonneg (α := ℝ)]
+  filter_upwards [hartman_wintner hident hX hmean hindep,
+    ae_mapClusterPt_sum_div_iff_of_identDistrib hident (p := 2) (by exact_mod_cast hX) ha
+      TauCeti.tendsto_sqrt_two_mul_log_log_div_add_one] with ω ⟨hsup, hinf⟩ hω c
+  rw [← EReal.coe_neg] at hinf
+  rw [hω (hsup ▸ EReal.coe_ne_top _) (hinf ▸ EReal.coe_ne_bot _) c, hsup, hinf,
+    EReal.coe_le_coe_iff, EReal.coe_le_coe_iff, Set.mem_Icc]
 
 end TauCeti.Probability

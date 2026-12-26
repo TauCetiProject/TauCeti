@@ -127,16 +127,9 @@ theorem tendsto_sqrt_sum_integral_centeredTruncation_sq_mul_log_log_div
     Tendsto (fun n : ℕ ↦
       √(2 * (∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P) *
         log (log (∑ k ∈ Finset.range n, ∫ ω, centeredTruncation (X k) P (r k) ω ^ 2 ∂P))) /
-      √(2 * n * log (log n))) atTop (𝓝 √Var[Y; Q]) := by
-  have hratio := TauCeti.Real.tendsto_mul_log_log_div_mul_log_log_of_tendsto_div hvar
+      √(2 * n * log (log n))) atTop (𝓝 √Var[Y; Q]) :=
+  TauCeti.tendsto_sqrt_two_mul_log_log_div_sqrt_two_mul_log_log_of_tendsto_div hvar
     (tendsto_sum_integral_centeredTruncation_sq_div_of_identDistrib hident hY hr)
     tendsto_natCast_atTop_atTop
-  have hlog : Tendsto (fun x : ℝ ↦ log (log x)) atTop atTop :=
-    tendsto_log_atTop.comp tendsto_log_atTop
-  refine ((continuous_sqrt.tendsto _).comp hratio).congr' ?_
-  filter_upwards [(hlog.comp tendsto_natCast_atTop_atTop).eventually_gt_atTop 0] with n hn
-  simp only [Function.comp_apply] at hn ⊢
-  rw [mul_assoc, mul_assoc (2 : ℝ), ← sqrt_div' _ (mul_nonneg two_pos.le
-    (mul_nonneg (Nat.cast_nonneg n) hn.le)), mul_div_mul_left _ _ two_ne_zero]
 
 end TauCeti.Probability
