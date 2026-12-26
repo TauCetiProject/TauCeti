@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Catalan
 
 /-!
 # Power series with a left inverse for substitution
@@ -198,9 +199,8 @@ theorem substInvOfIsUnit_X_add_C_mul_X_sq (a : R) (h : IsUnit (coeff 1 (X + C a 
     (X + C a * X ^ 2).substInvOfIsUnit h =
       X * rescale (-a) (catalanSeries.map (Nat.castRingHom R)) := by
   -- the quadratic identity `C = 1 + X C²`, rescaled by `-a`
-  have hc := congrArg (fun f ↦ rescale (-a) (f.map (Nat.castRingHom R)))
-    catalanSeries_sq_mul_X_add_one
-  simp only [map_add, map_mul, map_pow, map_one, map_X, rescale_X, map_neg] at hc
+  have hc := congrArg (rescale (-a)) (X_mul_map_catalanSeries_sq_sub_add_one R)
+  simp only [map_add, map_sub, map_mul, map_pow, map_one, map_zero, rescale_X, map_neg] at hc
   generalize rescale (-a) (catalanSeries.map (Nat.castRingHom R)) = c at hc ⊢
   have hy : HasSubst (X * c) := .of_constantCoeff_zero' (by simp)
   refine (eq_substInvOfIsUnit_of_subst_eq_X _ (by simp) h hy ?_).symm
