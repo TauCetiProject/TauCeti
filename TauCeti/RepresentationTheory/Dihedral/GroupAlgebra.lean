@@ -123,7 +123,7 @@ private lemma letter_mul_word_mem (i : Bool) (j : Bool × Fin q × Bool) :
   have mem (a : Bool) (k : Fin q) (b : Bool) : word R q (a, k, b) ∈ S :=
     Submodule.subset_span ⟨_, rfl⟩
   obtain ⟨a, k, b⟩ := j
-  have : NeZero q := ⟨by have := k.isLt; omega⟩
+  have : NeZero q := k.neZero
   cases i <;> cases a
   · simpa [word, mul_assoc] using mem true k b
   · simp [word, ← mul_assoc]
@@ -193,7 +193,7 @@ private def model : WordAlgebra R q →ₐ[R] (C).nilCoxeterAlgebra R :=
     (fun _ ↦ (C).nilCoxeterT_simple_mul_self R _) (by
       rcases eq_or_ne q 0 with rfl | hq
       · simp
-      have h₂ : 2 ≤ 2 * q := by omega
+      have h₂ : 2 ≤ 2 * q := Nat.le_mul_of_pos_right 2 (Nat.pos_of_ne_zero hq)
       have h := (C).prod_map_nilCoxeterT_braidWord R 0 1
       -- The rank of I (2 * q) reduces to 2 only at default transparency.
       erw [braidWord, braidWord, coxeterMatrix_I_apply_of_ne h₂ zero_ne_one,
@@ -208,7 +208,7 @@ private def normal (j : J) : List (Fin 2) :=
 
 private theorem reduced (j : J) : (C).IsReduced (normal q j) := by
   obtain ⟨a, k, b⟩ := j
-  have h₂ : 2 ≤ 2 * q := by have := k.isLt; omega
+  have h₂ : 2 ≤ 2 * q := Nat.le_mul_of_pos_right 2 k.pos
   cases b <;> simp only [normal, Bool.false_eq_true, ↓reduceIte] <;>
     apply (C).isReduced_alternatingWord <;> left <;>
     simp only [coxeterMatrix_I_apply_of_ne h₂ zero_ne_one,
@@ -228,7 +228,7 @@ private theorem normal_injective :
   rw [(reduced q x).eq, (reduced q y).eq, normal_length, normal_length] at e
   obtain ⟨a, k, b⟩ := x
   obtain ⟨c, l, d⟩ := y
-  have h₂ : 2 ≤ 2 * q := by have := k.isLt; omega
+  have h₂ : 2 ≤ 2 * q := Nat.le_mul_of_pos_right 2 k.pos
   have ho : orderOf ((C).simple 0 * (C).simple 1) = 2 * q := by
     rw [(C).orderOf_simple_mul_simple, coxeterMatrix_I_apply_of_ne h₂ zero_ne_one]
   dsimp only at e
@@ -410,16 +410,12 @@ private def toGroupAlgebra : WordAlgebra R (2 ^ n) →ₐ[R] MonoidAlgebra R D :
   lift (reflectionDiff R (2 * 2 ^ n)) (reflectionDiff_mul_self R (2 * 2 ^ n))
     (reflectionDiff_mul_pow_comm R n)
 
-private theorem toGroupAlgebra_letter (i : Bool) :
-    toGroupAlgebra R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i :=
-  lift_letter _ _ _ _
-
 private theorem toGroupAlgebra_surjective : Function.Surjective (toGroupAlgebra R n) := by
   refine (AlgHom.range_eq_top _).mp ?_
   rw [← top_le_iff, ← adjoin_range_reflectionDiff R (2 * 2 ^ n)]
   apply Algebra.adjoin_le
   rintro _ ⟨i, rfl⟩
-  exact ⟨_, toGroupAlgebra_letter R n i⟩
+  exact ⟨letter R (2 ^ n) i, lift_letter _ _ _ i⟩
 
 private theorem toGroupAlgebra_bijective : Function.Bijective (toGroupAlgebra R n) := by
   have : Nontrivial R := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
@@ -438,7 +434,7 @@ def groupAlgebraEquiv : WordAlgebra R (2 ^ n) ≃ₐ[R] MonoidAlgebra R D :=
 theorem groupAlgebraEquiv_letter (i : Bool) :
     groupAlgebraEquiv R n (letter R (2 ^ n) i) = reflectionDiff R (2 * 2 ^ n) i :=
   (AlgEquiv.ofBijective_apply (toGroupAlgebra R n) (toGroupAlgebra_bijective R n)
-    (letter R (2 ^ n) i)).trans (toGroupAlgebra_letter R n i)
+    (letter R (2 ^ n) i)).trans (lift_letter _ _ _ i)
 
 @[simp]
 theorem groupAlgebraEquiv_symm_reflectionDiff (i : Bool) :
