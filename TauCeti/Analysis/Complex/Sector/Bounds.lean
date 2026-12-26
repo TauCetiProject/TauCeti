@@ -499,18 +499,6 @@ namespace Complex
 
 open Filter Bornology Topology
 
-/-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
-with `δ ≤ π`, including the boundary case `δ = π`. -/
-theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
-    Tendsto (fun x : ℝ => (x : ℂ)) atTop
-      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
-  refine tendsto_inf.2 ⟨?_, tendsto_principal.2 ?_⟩
-  · rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa only [norm_real] using tendsto_norm_atTop_atTop
-  · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
-    simp only [arg_ofReal_of_nonneg hx, abs_zero]
-    linarith
-
 /-- The ray `x e^{iθ}` tends to infinity in every closed sector `|arg z| ≤ θ'` with `|θ| ≤ θ'`. -/
 theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ| ≤ θ') :
     Tendsto (fun x : ℝ => (x : ℂ) * exp (θ * I)) atTop
@@ -523,6 +511,14 @@ theorem tendsto_ofReal_mul_exp_mul_I_cobounded_sector {θ θ' : ℝ} (hθ : |θ|
     rcases le_total |θ| π with h | h
     · exact (abs_arg_ofReal_mul_exp_mul_I hx h).trans_le hθ
     · exact (abs_arg_le_pi _).trans (h.trans hθ)
+
+/-- The positive real ray tends to infinity in every closed sector `|arg z| ≤ π - δ`
+with `δ ≤ π`, including the boundary case `δ = π`. -/
+theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
+    Tendsto (fun x : ℝ => (x : ℂ)) atTop
+      (cobounded ℂ ⊓ 𝓟 {z : ℂ | |arg z| ≤ π - δ}) := by
+  simpa using tendsto_ofReal_mul_exp_mul_I_cobounded_sector (θ := 0) (θ' := π - δ)
+    (by simpa using hδ)
 
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/
