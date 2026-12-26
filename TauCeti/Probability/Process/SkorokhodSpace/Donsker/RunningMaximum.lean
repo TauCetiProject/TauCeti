@@ -43,7 +43,7 @@ In the namespace `ProbabilityTheory.iIndepFun`:
 
 * `tendstoInDistribution_stepPath_partialSups_brownian`: convergence in law of the running maxima,
   as càdlàg paths.
-* `tendstoInDistribution_partialSups_abs`: the theorem of Erdős and Kac.
+* `tendstoInDistribution_inv_sqrt_mul_partialSups`: the theorem of Erdős and Kac.
 * `tendstoInDistribution_firstPassage_brownian`: convergence in law of the first-passage times.
 
 ## References
@@ -85,7 +85,7 @@ distributed square-integrable real variables, and let `S j` be the centred sum
 `∑ i < j, ξ i - j 𝔼[ξ 0]`. Then `max_{j ≤ n} S j / √n` converges in distribution to `|Z|`, where `Z`
 is a centred normal variable with the variance of `ξ 0`, on any probability space. If the variance
 is `0`, the limit is almost surely `0`. -/
-theorem tendstoInDistribution_partialSups_abs {Z : Ω' → ℝ} (hξ : iIndepFun ξ P)
+theorem tendstoInDistribution_inv_sqrt_mul_partialSups {Z : Ω' → ℝ} (hξ : iIndepFun ξ P)
     (hident : ∀ i, IdentDistrib (ξ i) (ξ 0) P P) (hL2 : MemLp (ξ 0) 2 P)
     (hZ : HasLaw Z (gaussianReal 0 Var[ξ 0; P].toNNReal) P') :
     TendstoInDistribution (fun (n : ℕ) ω ↦ (√n)⁻¹ *

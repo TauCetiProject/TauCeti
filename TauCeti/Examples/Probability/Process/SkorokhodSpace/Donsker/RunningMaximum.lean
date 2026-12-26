@@ -45,7 +45,7 @@ example (hξ : iIndepFun ξ P) (hlaw : ∀ i, HasLaw (ξ i) rademacherMeasure P)
       (fun ω ↦ |Z ω|) (fun _ ↦ P) P' := by
   have hvar : Var[ξ 0; P] = 1 := (hlaw 0).variance_rademacherMeasure
   have hmean : P[ξ 0] = 0 := (hlaw 0).integral_rademacherMeasure
-  simpa [hmean] using hξ.tendstoInDistribution_partialSups_abs
+  simpa [hmean] using hξ.tendstoInDistribution_inv_sqrt_mul_partialSups
     (fun i ↦ (hlaw i).identDistrib (hlaw 0)) ((hlaw 0).memLp_rademacherMeasure 2)
     (by simpa [hvar] using hZ)
 
