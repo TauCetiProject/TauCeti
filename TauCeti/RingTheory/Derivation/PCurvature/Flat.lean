@@ -55,8 +55,8 @@ section Horizontality
 
 variable (p : ℕ) [ExpChar A p]
 
-/-- **The `p`-curvature is horizontal** (Katz, (5.2.3)). For any flat connection `c`, the
-`p`-curvature `ψ(D)` commutes with every covariant derivative `∇_E`. -/
+/-- **The `p`-curvature is horizontal** (Katz, (5.2.1) and (5.2.3)). For any flat connection `c`,
+the `p`-curvature `ψ(D)` commutes with every covariant derivative `∇_E`. -/
 theorem IsFlat.commute_evalDerivation_pCurvature (hc : c.IsFlat)
     (D E : Derivation R A A) :
     Commute (c.evalDerivation E) ((c.pCurvature p D).restrictScalars R) := by
@@ -92,15 +92,6 @@ theorem IsFlat.commute_pCurvature (hc : c.IsFlat) (D E : Derivation R A A) :
     LinearMap.restrictScalars_comp]
   exact h.symm.eq
 
-/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_D` (Katz, (5.2.1)). -/
-theorem IsFlat.commute_pCurvature_evalDerivation (hc : c.IsFlat) (D : Derivation R A A) :
-    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation D) :=
-  (hc.commute_evalDerivation_pCurvature p D D).symm
-
-/-- For a flat connection, the `p`-curvature `ψ(D)` commutes with `∇_{D^[p]}` (Katz, (5.2.1)). -/
-theorem IsFlat.commute_pCurvature_evalDerivation_pPow (hc : c.IsFlat) (D : Derivation R A A) :
-    Commute ((c.pCurvature p D).restrictScalars R) (c.evalDerivation (D.pPow p)) :=
-  (hc.commute_evalDerivation_pCurvature p D (D.pPow p)).symm
 
 end Horizontality
 
