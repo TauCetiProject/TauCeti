@@ -301,7 +301,8 @@ noncomputable def langKernelMap {H : CommGrp (Over (Spec (CommRingCat.of k)))} (
   kernel.map _ _ ((CommGrp.forget₂Grp _).map φ) ((CommGrp.forget₂Grp _).map φ) <| by
     rw [← Functor.map_comp, ← Functor.map_comp, langMap_naturality]
 
-/-- The map between the kernels of the Lang maps is the restriction of the homomorphism. -/
+/-- The map between the kernels of the Lang maps is the restriction of the homomorphism. So on
+rational points it is the homomorphism itself. -/
 @[reassoc (attr := simp)]
 theorem langKernelMap_ι {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H) :
     (langKernelMap k a ha φ).hom.hom ≫ langKernelι k a ha H =
@@ -342,15 +343,6 @@ theorem langKernelRationalPointsMulEquiv_apply
     (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ (langKernel k a ha G).X) :
     langKernelRationalPointsMulEquiv k a ha G y = y ≫ langKernelι k a ha G :=
   (rfl)
-
-variable {G} in
-/-- On rational points, the map between the kernels of the Lang maps is the homomorphism itself. -/
-theorem langKernelRationalPointsMulEquiv_comp_langKernelMap
-    {H : CommGrp (Over (Spec (CommRingCat.of k)))} (φ : G ⟶ H)
-    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ (langKernel k a ha G).X) :
-    langKernelRationalPointsMulEquiv k a ha H (y ≫ (langKernelMap k a ha φ).hom.hom) =
-      langKernelRationalPointsMulEquiv k a ha G y ≫ φ.hom.hom.hom := by
-  simp
 
 end LangKernel
 
