@@ -49,6 +49,9 @@ Since `y ≡ x²` modulo `I`, the class of `x` generates `A`, and `A` is `k[T] �
   `TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex` and
   `TauCeti.card_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex`: the points of `I`; over `ℂ` they
   are the four points `(±1, 1)`, `(±i, −1)`, as many as `dim A`.
+* `TauCeti.zeroLocus_span_X_sq_sub_X_X_sq_sub_one` and
+  `TauCeti.ncard_zeroLocus_span_X_sq_sub_X_X_sq_sub_one`: over an ordered field, `I` has the two
+  points `(±1, 1)`.
 * `TauCeti.isRadical_span_X_sq_sub_X_X_sq_sub_one_iff`: `I` is radical exactly when `2 ≠ 0` in
   `k`.
 * `TauCeti.minpoly_mk_X_zero_span_X_sq_sub_X_X_sq_sub_one` and
@@ -305,6 +308,33 @@ theorem mem_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_iff {K : Type*} [Field K] [Al
     a ∈ zeroLocus K (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)) ↔
       a 0 ^ 2 = a 1 ∧ a 1 ^ 2 = 1 := by
   simp [zeroLocus_span, sub_eq_zero]
+
+variable (k) in
+/-- The points of `(x² − y, y² − 1)` over an ordered field are `(1, 1)` and `(−1, 1)`. -/
+theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one (K : Type*) [Field K] [Algebra k K]
+    [LinearOrder K] [IsStrictOrderedRing K] :
+    zeroLocus K (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k)) =
+      {![1, 1], ![-1, 1]} := by
+  ext a
+  simp only [mem_zeroLocus_span_X_sq_sub_X_X_sq_sub_one_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, funext_iff, Fin.forall_fin_two, Matrix.cons_val_zero,
+    Matrix.cons_val_one]
+  constructor
+  · rintro ⟨hx, hy⟩
+    have h1 : a 1 = 1 := by nlinarith [sq_nonneg (a 0)]
+    exact (sq_eq_one_iff.mp (hx.trans h1)).imp (⟨·, h1⟩) (⟨·, h1⟩)
+  · rintro (⟨h0, h1⟩ | ⟨h0, h1⟩) <;> simp [h0, h1]
+
+variable (k) in
+/-- The ideal `(x² − y, y² − 1)` has two points over an ordered field. -/
+theorem ncard_zeroLocus_span_X_sq_sub_X_X_sq_sub_one (K : Type*) [Field K] [Algebra k K]
+    [LinearOrder K] [IsStrictOrderedRing K] :
+    (zeroLocus K
+      (Ideal.span {X 0 ^ 2 - X 1, X 1 ^ 2 - 1} : Ideal (MvPolynomial (Fin 2) k))).ncard = 2 := by
+  rw [zeroLocus_span_X_sq_sub_X_X_sq_sub_one, Set.ncard_pair fun h ↦ ?_]
+  have := congrFun h 0
+  simp only [Matrix.cons_val_zero] at this
+  linarith [zero_lt_one' K]
 
 /-- The complex points of `(x² − y, y² − 1)` are `(1, 1)`, `(−1, 1)`, `(i, −1)` and `(−i, −1)`. -/
 theorem zeroLocus_span_X_sq_sub_X_X_sq_sub_one_complex [Algebra k ℂ] :
