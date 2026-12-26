@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Tree.LocallyFinite
 public import TauCeti.Combinatorics.Tree.Plane.Address
 public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+import Mathlib.Algebra.BigOperators.Fin
 import TauCeti.MeasureTheory.MeasurableSpace.Option
 
 /-!
@@ -558,6 +559,12 @@ theorem _root_.List.sum_map_vertexCount_eq_natCast_iff {L : List LocallyFiniteTr
     exact_mod_cast h
   · rintro ⟨f, hf, rfl⟩
     rw [← List.toPlaneForest?_eq_some_iff.1 hf, hsize]
+
+/-- The trees of a finite family have `n` vertices in total, with `n` finite, exactly when they form
+a finite plane forest with `n` vertices. -/
+theorem sum_vertexCount_eq_natCast_iff {r n : ℕ} {F : Fin r → LocallyFiniteTree} :
+    ∑ i, (F i).vertexCount = n ↔ ∃ f, (List.ofFn F).toPlaneForest? = some f ∧ f.size = n := by
+  simp [← List.sum_map_vertexCount_eq_natCast_iff, List.map_ofFn, List.sum_ofFn]
 
 /-- The depth-first word of a list of locally finite trees is a forest code for their number. -/
 theorem _root_.List.isForestCode_of_map_degrees_toPlaneForest?_eq {L : List LocallyFiniteTree}

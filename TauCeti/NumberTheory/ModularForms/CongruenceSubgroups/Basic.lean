@@ -827,11 +827,16 @@ vanishes. -/
 theorem T_mem_Gamma0 (N : ℕ) : ModularGroup.T ∈ Gamma0 N := by
   simp [ModularGroup.coe_T]
 
+/-- `T ^ N` lies in `Γ(N)`: its upper-right entry is `N` and its other entries are those of the
+identity. -/
+theorem T_pow_mem_Gamma (N : ℕ) : ModularGroup.T ^ N ∈ Gamma N := by
+  simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl
+
 /-- The normal closure of `T ^ N` in `SL(2, ℤ)` is contained in `Γ(N)` for every `N : ℕ`. -/
 theorem normalClosure_T_pow_le_Gamma (N : ℕ) :
     Subgroup.normalClosure ({ModularGroup.T ^ N} : Set SL(2, ℤ)) ≤ Gamma N :=
   Subgroup.normalClosure_le_normal
-    (Set.singleton_subset_iff.mpr (by simpa using ModularGroup_T_pow_mem_Gamma N N dvd_rfl))
+    (Set.singleton_subset_iff.mpr (T_pow_mem_Gamma N))
 
 /-! ### The Chinese-remainder decomposition `Γ(gcd a b) = Γ(a) ⊔ Γ(b)` -/
 

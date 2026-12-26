@@ -19,6 +19,8 @@ with infinity for an empty fiber. Time may be any conditionally complete linear 
 with a bottom element, including nonnegative real time. The infimum need not belong to
 the fiber, but it does when the fiber is well-founded and nonempty. Its strict sublevel
 events are projections of the set restricted to an initial time interval.
+The event that a set has a point strictly before a given time is such a projection on any
+preordered time, where the infimum need not exist; its measurability is stated in that generality.
 
 For standard Borel time with measurable open sets and a closed order, a progressive set's
 strict debut sublevels at time `t` are null-measurable with respect to `P.trim (ℱ.le t)`
@@ -179,6 +181,52 @@ namespace MeasurableSet
 
 open TauCeti
 
+section Preorder
+
+variable {ι Ω : Type*} [Preorder ι] [TopologicalSpace ι] [OrderClosedTopology ι]
+  [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
+  {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
+  {P : Measure Ω} [SFinite P] {s : Set (ι × Ω)}
+
+/-- For standard Borel time with measurable open sets and a closed order, the event that a
+progressive set has a point strictly before time `t` is null-measurable for the s-finite measure
+`P` trimmed to the current sigma algebra. No usual conditions are needed. -/
+theorem nullMeasurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (t : ι) :
+    @NullMeasurableSet Ω (ℱ t) {ω | ∃ u < t, (u, ω) ∈ s} (P.trim (ℱ.le t)) := by
+  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
+  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
+    rw [trim_eq_map]
+    infer_instance
+  let : MeasurableSpace Ω := ℱ t
+  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
+  let A : Set (Iic t × Ω) := {p | (p.1 : ι) < t ∧ ((p.1 : ι), p.2) ∈ s}
+  have hIio : MeasurableSet (Iio t) := by
+    have h : Iio t = Iic t \ Ici t := by
+      ext u
+      simp [lt_iff_le_not_ge]
+    exact h ▸ measurableSet_Iic.diff measurableSet_Ici
+  have hA : MeasurableSet A :=
+    (hIio.preimage (measurable_subtypeVal.comp measurable_fst)).inter hs'
+  have he : {ω | ∃ u < t, (u, ω) ∈ s} = Prod.snd '' A := by
+    ext ω
+    constructor
+    · rintro ⟨u, hut, hu⟩
+      exact ⟨(⟨u, hut.le⟩, ω), ⟨hut, hu⟩, rfl⟩
+    · rintro ⟨⟨⟨u, _⟩, ω⟩, ⟨hut, hu⟩, rfl⟩
+      exact ⟨u, hut, hu⟩
+  rw [he]
+  exact hA.nullMeasurableSet_image_snd
+
+/-- For standard Borel time with measurable open sets and a closed order, the event that a
+progressive set has a point strictly before time `t` is measurable at time `t` if the s-finite
+measure `P` trimmed to `ℱ t` is complete, in particular under `ℱ.IsComplete P`. -/
+theorem measurableSet_exists_lt (hs : MeasurableSet[ℱ.progressive] s) (P : Measure Ω)
+    [SFinite P] (t : ι) [(P.trim (ℱ.le t)).IsComplete] :
+    MeasurableSet[ℱ t] {ω | ∃ u < t, (u, ω) ∈ s} :=
+  (hs.nullMeasurableSet_exists_lt (P := P) t).measurable_of_complete
+
+end Preorder
+
 variable {ι Ω : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [MeasurableSpace ι] [OpensMeasurableSpace ι] [StandardBorelSpace ι]
   {mΩ : MeasurableSpace Ω} {ℱ : Filtration ι mΩ}
@@ -190,25 +238,7 @@ current sigma algebra. No usual conditions are needed. -/
 theorem nullMeasurableSet_debut_lt [OrderClosedTopology ι]
     (hs : MeasurableSet[ℱ.progressive] s) (t : ι) :
     @NullMeasurableSet Ω (ℱ t) {ω | debut s ω < t} (P.trim (ℱ.le t)) := by
-  have hs' := (ℱ.measurableSet_progressive_iff.mp hs) t
-  have : @SFinite Ω (ℱ t) (P.trim (ℱ.le t)) := by
-    rw [trim_eq_map]
-    infer_instance
-  let : MeasurableSpace Ω := ℱ t
-  let : StandardBorelSpace (Iic t) := measurableSet_Iic.standardBorel
-  let A : Set (Iic t × Ω) := {p | (p.1 : ι) < t ∧ ((p.1 : ι), p.2) ∈ s}
-  have hA : MeasurableSet A :=
-    (measurableSet_Iio.preimage (measurable_subtypeVal.comp measurable_fst)).inter hs'
-  have he : {ω | debut s ω < t} = Prod.snd '' A := by
-    ext ω
-    constructor
-    · intro hω
-      obtain ⟨u, hut, hu⟩ := debut_lt_coe_iff.mp hω
-      exact ⟨(⟨u, hut.le⟩, ω), ⟨hut, hu⟩, rfl⟩
-    · rintro ⟨⟨⟨u, _⟩, ω⟩, ⟨hut, hu⟩, rfl⟩
-      exact debut_lt_coe_iff.mpr ⟨u, hut, hu⟩
-  rw [he]
-  exact hA.nullMeasurableSet_image_snd
+  simpa only [debut_lt_coe_iff] using hs.nullMeasurableSet_exists_lt t
 
 /-- For standard Borel time with measurable open sets and a closed order, a progressive
 set's strict debut sublevel is measurable at time `t` if the s-finite measure `P` trimmed

@@ -39,6 +39,8 @@ complex `HomologicalComplex₂.total` is not used; the coproduct is formed direc
 * `TauCeti.MixedComplex.toCyclic`: the inclusion of the `u ^ 0`-column, `(M, b) ⟶ CC(M)`.
 * `TauCeti.MixedComplex.cyclicπZero`: the projection `CC(M)_n ⟶ M_n` onto the `u ^ 0`-column, a
   retraction of `TauCeti.MixedComplex.toCyclic`.
+* `TauCeti.MixedComplex.cyclicDescOfB`: the extension to `CC(M)`, by zero on the other columns, of a
+  chain map out of `(M, b)` which vanishes on the image of `B`.
 * `TauCeti.MixedComplex.toCyclicNatTrans`: the natural transformation `forget ⟶ CC` with
   components `TauCeti.MixedComplex.toCyclic`.
 
@@ -247,6 +249,54 @@ lemma cyclicπZero_naturality (f : M ⟶ N) (n : ℤ) :
   refine M.cyclic_hom_ext fun i ↦ ?_
   rcases i with _ | i <;>
     simp [cyclicι_cyclicMap_f_assoc, HomologicalComplex.XIsoOfEq_hom_naturality]
+
+/-! ### Morphisms out of the cyclic complex which vanish on `B` -/
+
+section DescOfB
+
+variable (M) {L : ChainComplex C ℤ} (q : M.complex ⟶ L) (hq : ∀ i j, M.B i j ≫ q.f j = 0)
+
+/-- A chain map `q` out of `(M, b)` which vanishes on the image of `B` extends to `CC(M)`, by zero
+on the columns of `u ^ (-i)` for `i ≥ 1`. -/
+noncomputable def cyclicDescOfB : M.cyclic ⟶ L where
+  f n := M.cyclicπZero n ≫ q.f n
+  comm' n m _ := by
+    refine M.cyclic_hom_ext fun i ↦ ?_
+    rcases i with _ | _ | i
+    · simp [cyclicι_d_zero_assoc]
+    · simp [cyclicι_d_succ_assoc, hq]
+    · simp [cyclicι_d_succ_assoc]
+
+/-- In each degree, `cyclicDescOfB q` is the projection onto the `u ^ 0`-column followed by `q`. -/
+@[simp]
+lemma cyclicDescOfB_f (n : ℤ) : (M.cyclicDescOfB q hq).f n = M.cyclicπZero n ≫ q.f n := (rfl)
+
+/-- The extension of `q` to `CC(M)` restricts to `q` on the `u ^ 0`-column. -/
+@[reassoc (attr := simp)]
+lemma toCyclic_cyclicDescOfB : M.toCyclic ≫ M.cyclicDescOfB q hq = q := by
+  ext n
+  simp
+
+/-- The extension of `q` to `CC(M)`, followed by a chain map `g`, is the extension of `q ≫ g`. -/
+@[reassoc]
+lemma cyclicDescOfB_comp {L' : ChainComplex C ℤ} (g : L ⟶ L') :
+    M.cyclicDescOfB q hq ≫ g =
+      M.cyclicDescOfB (q ≫ g) (fun i j ↦ by simp [reassoc_of% hq i j]) := by
+  ext n : 1
+  simp
+
+variable {M}
+
+/-- The extension to the cyclic complex is natural in the mixed complex. -/
+@[reassoc]
+lemma cyclicMap_cyclicDescOfB (f : N ⟶ M) :
+    cyclicMap f ≫ M.cyclicDescOfB q hq =
+      N.cyclicDescOfB (f.hom ≫ q) (fun i j ↦ by
+        rw [HomologicalComplex.comp_f, ← f.comm_B_assoc, hq, comp_zero]) := by
+  ext n : 1
+  simp [cyclicπZero_naturality_assoc]
+
+end DescOfB
 
 variable (C) in
 /-- The cyclic complex as a functor from mixed complexes to chain complexes. -/
