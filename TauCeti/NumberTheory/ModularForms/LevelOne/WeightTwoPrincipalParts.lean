@@ -152,16 +152,16 @@ theorem normalizedDerivOfComplex_j_pow (r : ℕ) :
   exact (mul_eq_zero.mp hzero).resolve_left
     (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero r)))
 
-private theorem laurentQExpansion_orderTop_leadingCoeff_of_constant_one
+private theorem laurentQExpansion_orderTop_leadingCoeff_of_ne_zero
     {h : ℝ} {f : ℍ → ℂ} (hf : AnalyticAt ℂ (cuspFunction h f) 0)
-    (h0 : cuspFunction h f 0 = 1) :
+    (h0 : cuspFunction h f 0 ≠ 0) :
     (TauCeti.UpperHalfPlane.laurentQExpansion h f).orderTop = 0 ∧
-      (TauCeti.UpperHalfPlane.laurentQExpansion h f).leadingCoeff = 1 := by
-  have hc : (qExpansion h f).coeff 0 = 1 := by
-    simpa only [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero,
-      Nat.factorial_zero, Nat.cast_one, inv_one, one_smul] using h0
+      (TauCeti.UpperHalfPlane.laurentQExpansion h f).leadingCoeff = cuspFunction h f 0 := by
+  have hc : (qExpansion h f).coeff 0 = cuspFunction h f 0 := by
+    simp only [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero,
+      Nat.factorial_zero, Nat.cast_one, inv_one, one_smul]
   have ho : (qExpansion h f).order = (0 : ENat) :=
-    PowerSeries.order_eq_nat.mpr ⟨hc.trans_ne one_ne_zero, by intro i hi; omega⟩
+    PowerSeries.order_eq_nat.mpr ⟨hc.trans_ne h0, by intro i hi; omega⟩
   constructor
   · rw [TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hf,
       PowerSeries.orderTop_coe, ho]
@@ -172,21 +172,23 @@ private theorem laurentQExpansion_orderTop_leadingCoeff_of_constant_one
 
 private theorem laurentQExpansion_E₄_orderTop_leadingCoeff :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₄).orderTop = 0 ∧
-      (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₄).leadingCoeff = 1 :=
-  laurentQExpansion_orderTop_leadingCoeff_of_constant_one
+      (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₄).leadingCoeff = 1 := by
+  have h0 : cuspFunction 1 _root_.ModularForm.E₄ 0 = 1 := by
+    simpa [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩
+  simpa only [h0] using laurentQExpansion_orderTop_leadingCoeff_of_ne_zero
     (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
-      one_mem_strictPeriods_SL) (by
-        simpa [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-          EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨2, rfl⟩)
+      one_mem_strictPeriods_SL) (h0.trans_ne one_ne_zero)
 
 private theorem laurentQExpansion_E₆_orderTop_leadingCoeff :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆).orderTop = 0 ∧
-      (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆).leadingCoeff = 1 :=
-  laurentQExpansion_orderTop_leadingCoeff_of_constant_one
+      (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆).leadingCoeff = 1 := by
+  have h0 : cuspFunction 1 _root_.ModularForm.E₆ 0 = 1 := by
+    simpa [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
+      EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩
+  simpa only [h0] using laurentQExpansion_orderTop_leadingCoeff_of_ne_zero
     (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
-      one_mem_strictPeriods_SL) (by
-        simpa [_root_.UpperHalfPlane.qExpansion_coeff, iteratedDeriv_zero] using
-          EisensteinSeries.E_qExpansion_coeff_zero (by omega) ⟨3, rfl⟩)
+      one_mem_strictPeriods_SL) (h0.trans_ne one_ne_zero)
 
 private theorem order_laurentQExpansion_discriminant :
     (TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.discriminant).order = 1 := by
@@ -221,43 +223,20 @@ private theorem laurentQExpansion_weightTwoSeed :
         TauCeti.UpperHalfPlane.laurentQExpansion 1 _root_.ModularForm.E₆ *
           (TauCeti.UpperHalfPlane.laurentQExpansion 1
             _root_.ModularForm.discriminant)⁻¹ := by
+  have h4 := (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄
+    one_pos one_mem_strictPeriods_SL).meromorphicAt
+  have h6 := (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆
+    one_pos one_mem_strictPeriods_SL).meromorphicAt
+  have hΔ := (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt
   rw [weightTwoSeed,
     TauCeti.UpperHalfPlane.laurentQExpansion_mul
       (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_mul
-        (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow
-          (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
-      one_mem_strictPeriods_SL).meromorphicAt 2)
-        (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
-      one_mem_strictPeriods_SL).meromorphicAt)
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv
-        (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt),
+        (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow h4 2) h6)
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_inv hΔ),
     TauCeti.UpperHalfPlane.laurentQExpansion_mul
-      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow
-        (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
-      one_mem_strictPeriods_SL).meromorphicAt 2)
-      (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₆ one_pos
-      one_mem_strictPeriods_SL).meromorphicAt,
-    TauCeti.UpperHalfPlane.laurentQExpansion_pow
-      (ModularFormClass.analyticAt_cuspFunction_zero _root_.ModularForm.E₄ one_pos
-      one_mem_strictPeriods_SL).meromorphicAt,
-    TauCeti.UpperHalfPlane.laurentQExpansion_inv
-      (TauCeti.ModularForm.analyticAt_cuspFunction_discriminant (N := 1)).meromorphicAt]
-
-private theorem orderTop_laurentQExpansion_weightTwoSeed :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).orderTop = -1 := by
-  rw [laurentQExpansion_weightTwoSeed, HahnSeries.orderTop_mul,
-    HahnSeries.orderTop_mul, HahnSeries.orderTop_pow,
-    laurentQExpansion_E₄_orderTop_leadingCoeff.1, laurentQExpansion_E₆_orderTop_leadingCoeff.1,
-    orderTop_laurentQExpansion_discriminant_inv]
-  norm_num
-
-private theorem leadingCoeff_laurentQExpansion_weightTwoSeed :
-    (TauCeti.UpperHalfPlane.laurentQExpansion 1 weightTwoSeed).leadingCoeff = 1 := by
-  rw [laurentQExpansion_weightTwoSeed, HahnSeries.leadingCoeff_mul,
-    HahnSeries.leadingCoeff_mul, HahnSeries.leadingCoeff_pow,
-    laurentQExpansion_E₄_orderTop_leadingCoeff.2, laurentQExpansion_E₆_orderTop_leadingCoeff.2,
-    leadingCoeff_laurentQExpansion_discriminant_inv]
-  norm_num
+      (TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pow h4 2) h6,
+    TauCeti.UpperHalfPlane.laurentQExpansion_pow h4,
+    TauCeti.UpperHalfPlane.laurentQExpansion_inv hΔ]
 
 private theorem laurentQExpansion_weightTwoBasis_eq_seed_mul (r : ℕ) :
     TauCeti.UpperHalfPlane.laurentQExpansion 1 (weightTwoBasis r) =
