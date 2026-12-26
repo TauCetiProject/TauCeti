@@ -8,15 +8,17 @@ module
 public import Mathlib.Topology.Instances.AddCircle.Real
 public import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.LinearAlgebra.Basis.SumExtend
+import TauCeti.Topology.Algebra.Module.CoordAddSubgroup
+import TauCeti.Topology.Circle.AddCircle
 
 /-!
 # Quotients by discrete subgroups are cylinders `Tʳ × ℝⁿ⁻ʳ`
 
-Let `L` be a discrete subgroup of a finite-dimensional real normed space `E` of dimension `n`.
-It need not span `E`. Then `L` is a free abelian group of some rank `r`, a `ℤ`-basis of `L` is
-linearly independent over `ℝ`, and completing it to a real basis of `E` gives coordinates in which
-`L` is the standard lattice `ℤʳ × 0`. Reducing the first `r` coordinates modulo one identifies
-the quotient with a cylinder:
+Let `L` be a discrete subgroup of a finite-dimensional Hausdorff real topological vector space `E`
+of dimension `n`. It need not span `E`. Then `L` is a free abelian group of some rank `r`, a
+`ℤ`-basis of `L` is linearly independent over `ℝ`, and completing it to a real basis of `E` gives
+coordinates in which `L` is the standard lattice `ℤʳ × 0`. Reducing the first `r` coordinates modulo
+one identifies the quotient with a cylinder:
 
 `E ⧸ L ≃ₜ+ (ℝ / ℤ)ʳ × ℝⁿ⁻ʳ`.
 
@@ -58,8 +60,8 @@ open Module Submodule
 
 namespace Module.Basis
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {ι κ : Type*} (B : Basis (ι ⊕ κ) ℝ E)
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] {ι κ : Type*} (B : Basis (ι ⊕ κ) ℝ E)
 
 /-- Cylinder coordinates for a real basis indexed by `ι ⊕ κ`: the `ι`-coordinates reduced modulo
 one, and the `κ`-coordinates. -/
@@ -89,65 +91,34 @@ integer combinations of the vectors `B (inl i)`. -/
 theorem ker_cylinderCoordinates :
     (B.cylinderCoordinates : E →+ UnitAddTorus ι × (κ → ℝ)).ker =
       (span ℤ (Set.range (B ∘ Sum.inl))).toAddSubgroup := by
-  have := Module.Finite.finite_basis B
-  have := Finite.sum_left κ (α := ι)
-  have := Finite.sum_right ι (β := κ)
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  classical
+  -- These are the vectors with integral coordinates at the `inl i` and no free coordinates.
+  have h := B.coordAddSubgroup_eq_sup (Set.empty_disjoint (Set.range Sum.inl))
+  rw [Set.image_empty, span_empty, bot_toAddSubgroup, bot_sup_eq, ← Set.range_comp] at h
+  rw [← h]
   ext x
-  rw [AddMonoidHom.mem_ker, Submodule.mem_toAddSubgroup]
-  constructor
-  · intro hx
-    have h₁ (i : ι) : ∃ n : ℤ, (n : ℝ) = B.repr x (.inl i) := by
-      obtain ⟨n, hn⟩ := AddSubgroup.mem_zmultiples_iff.mp <| by
-        simpa using congrFun (congrArg Prod.fst hx) i
-      exact ⟨n, by simpa using hn⟩
-    have h₂ (k : κ) : B.repr x (.inr k) = 0 := congrFun (congrArg Prod.snd hx) k
-    choose n hn using h₁
-    rw [← B.sum_repr x, Fintype.sum_sum_type]
-    simp only [h₂, zero_smul, Finset.sum_const_zero, add_zero, ← hn]
-    exact Submodule.sum_mem _ fun i _ ↦ by
-      rw [Int.cast_smul_eq_zsmul]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · intro hx
-    have hle : span ℤ (Set.range (B ∘ Sum.inl)) ≤
-        (B.cylinderCoordinates : E →+ UnitAddTorus ι × (κ → ℝ)).ker.toIntSubmodule := by
-      rw [Submodule.span_le]
-      rintro _ ⟨i, rfl⟩
-      rw [AddSubgroup.coe_toIntSubmodule, SetLike.mem_coe, AddMonoidHom.mem_ker,
-        AddMonoidHom.coe_ofClass, Function.comp_apply]
-      ext j
-      · rw [cylinderCoordinates_apply_fst, repr_self, Finsupp.single_apply]
-        split_ifs <;> simp
-      · simp
-    exact hle hx
+  simp only [AddMonoidHom.mem_ker, AddMonoidHom.coe_ofClass, Prod.ext_iff, funext_iff,
+    cylinderCoordinates_apply_fst, cylinderCoordinates_apply_snd, Prod.fst_zero, Prod.snd_zero,
+    Pi.zero_apply, UnitAddCircle.coe_eq_zero_iff, mem_coordAddSubgroup, Set.empty_union]
+  simp [Sum.forall]
+
+private theorem isOpenQuotientMap_cylinderCoordinates :
+    IsOpenQuotientMap B.cylinderCoordinates := by
+  have := Module.Finite.finite_basis B
+  have h : Function.Injective (Sum.elim (Sum.inr : κ → ι ⊕ κ) (Sum.inl : ι → ι ⊕ κ)) :=
+    Sum.inr_injective.sumElim Sum.inl_injective fun _ _ ↦ Sum.inr_ne_inl
+  have hc : ⇑B.cylinderCoordinates = Homeomorph.prodComm _ _ ∘ fun x ↦
+      ((fun k ↦ B.repr x (.inr k)), fun i ↦ (B.repr x (.inl i) : UnitAddCircle)) := by
+    ext x <;> simp
+  rw [hc]
+  exact (Homeomorph.prodComm _ _).isOpenQuotientMap.comp (B.isOpenQuotientMap_repr_prodMk_coe 1 h)
 
 /-- Every point of the cylinder has cylinder coordinates. -/
-theorem cylinderCoordinates_surjective : Function.Surjective B.cylinderCoordinates := by
-  have := Module.Finite.finite_basis B
-  rintro ⟨t, y⟩
-  choose x hx using fun i ↦ QuotientAddGroup.mk_surjective (t i)
-  refine ⟨B.equivFun.symm (Sum.elim x y), ?_⟩
-  ext i
-  · rw [cylinderCoordinates_apply_fst, ← B.equivFun_apply, LinearEquiv.apply_symm_apply]
-    exact hx i
-  · rw [cylinderCoordinates_apply_snd, ← B.equivFun_apply, LinearEquiv.apply_symm_apply]
-    rfl
+theorem cylinderCoordinates_surjective : Function.Surjective B.cylinderCoordinates :=
+  B.isOpenQuotientMap_cylinderCoordinates.surjective
 
 /-- Cylinder coordinates form an open map. -/
-theorem isOpenMap_cylinderCoordinates : IsOpenMap B.cylinderCoordinates := by
-  have := Module.Finite.finite_basis B
-  -- The real coordinates are a linear homeomorphism `E ≃ ℝ^ι × ℝ^κ`; reduction modulo one is an
-  -- open quotient map on each `ι`-coordinate.
-  let c := (B.equivFun.trans (LinearEquiv.sumArrowLequivProdArrow ι κ ℝ ℝ)).toContinuousLinearEquiv
-  have hc : ⇑B.cylinderCoordinates =
-      Prod.map (Pi.map fun _ ↦ ((↑) : ℝ → UnitAddCircle)) id ∘ c := by
-    ext x <;> simp [c, LinearEquiv.sumArrowLequivProdArrow]
-  rw [hc]
-  exact (IsOpenMap.prodMap (.piMap (fun _ ↦ QuotientAddGroup.isOpenMap_coe)
-    (.of_forall fun _ ↦ QuotientAddGroup.mk_surjective)) IsOpenMap.id).comp
-    c.toHomeomorph.isOpenMap
+theorem isOpenMap_cylinderCoordinates : IsOpenMap B.cylinderCoordinates :=
+  B.isOpenQuotientMap_cylinderCoordinates.isOpenMap
 
 variable {L : AddSubgroup E} (hL : L = (span ℤ (Set.range (B ∘ Sum.inl))).toAddSubgroup)
 
@@ -191,8 +162,8 @@ end Module.Basis
 
 namespace AddSubgroup
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  (L : AddSubgroup E) [DiscreteTopology L]
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] [T2Space E] [FiniteDimensional ℝ E] (L : AddSubgroup E) [DiscreteTopology L]
 
 /-- **Adapted bases of discrete subgroups.** A discrete subgroup `L` of rank `r` of a real space of
 dimension `n` is the integer span of the first `r` vectors of a real basis indexed by
@@ -202,7 +173,16 @@ theorem exists_basis_span_range_comp_inl_eq :
         Fin (finrank ℝ E - finrank ℤ L.toIntSubmodule)) ℝ E,
       (span ℤ (Set.range (B ∘ Sum.inl))).toAddSubgroup = L := by
   set r := finrank ℤ L.toIntSubmodule
-  have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
+  -- Finiteness and the rank comparison need a norm, so read `L` in `ℝⁿ`.
+  let φ := (Module.finBasis ℝ E).equivFunL
+  let M := L.toIntSubmodule.map (φ.toLinearEquiv.restrictScalars ℤ).toLinearMap
+  let eM : L.toIntSubmodule ≃ₗ[ℤ] M := (φ.toLinearEquiv.restrictScalars ℤ).submoduleMap _
+  have : DiscreteTopology M :=
+    have : DiscreteTopology L.toIntSubmodule := ‹DiscreteTopology L›
+    .of_continuous_injective (Y := L.toIntSubmodule) (f := eM.symm)
+      ((φ.symm.continuous.comp continuous_subtypeVal).subtype_mk _) eM.symm.injective
+  have : Module.Finite ℤ L.toIntSubmodule := .equiv eM.symm
+  have : Module.Free ℤ L.toIntSubmodule := .of_equiv eM.symm
   -- A `ℤ`-basis of `L`, read in `E`.
   let b := Module.finBasis ℤ L.toIntSubmodule
   let v : Fin r → E := fun i ↦ b i
@@ -213,7 +193,10 @@ theorem exists_basis_span_range_comp_inl_eq :
   have hv : LinearIndependent ℝ v := by
     rw [linearIndependent_iff_card_eq_finrank_span, Fintype.card_fin, Set.finrank,
       ← Submodule.span_span_of_tower ℤ, hspan]
-    exact (setFinrank_real_eq_finrank_int L.toIntSubmodule).symm
+    refine eM.finrank_eq.trans ?_
+    rw [← setFinrank_real_eq_finrank_int M, Set.finrank]
+    exact (congrArg (fun W : Submodule ℝ (Fin (finrank ℝ E) → ℝ) ↦ finrank ℝ W)
+      (Submodule.map_span _ _)).symm.trans (φ.toLinearEquiv.finrank_map_eq _)
   -- Complete it to a real basis and count the new vectors.
   let B₀ := Basis.sumExtend hv
   have := Module.Finite.finite_basis B₀

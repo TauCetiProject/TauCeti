@@ -8,9 +8,11 @@ module
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
-# A subgroup with compact quotient spans a finite-dimensional space
+# Compact quotients of finite-dimensional vector spaces
 
 Let `𝕜` be a complete nontrivially normed field (such as `ℝ`, `ℂ` or `ℚ_[p]`). An additive
 subgroup `L` of a finite-dimensional Hausdorff topological vector space `V` over `𝕜` whose quotient
@@ -18,14 +20,16 @@ subgroup `L` of a finite-dimensional Hausdorff topological vector space `V` over
 of `L`; it is continuous because `V` is finite-dimensional, so it descends to a continuous
 surjection `V ⧸ L → 𝕜`, whose range would be compact, and `𝕜` is not.
 
-Over `ℝ`, this is the half of the characterisation of lattices that produces the spanning
-condition of `IsZLattice` from compactness of the quotient; the other half, that a discrete
-subgroup is closed and that a lattice has compact quotient, is Mathlib's.
+Over `ℝ` the converse holds too: a subgroup spanning `V` contains the integer lattice of a basis of
+`V`, and the quotient by that lattice is already compact. So the quotient by an additive subgroup is
+compact if and only if the subgroup spans the space.
 
 ## Main results
 
 * `AddSubgroup.span_eq_top_of_compactSpace_quotient`: an additive subgroup with compact quotient
   spans the space.
+* `AddSubgroup.compactSpace_quotient_iff_span_eq_top`: in a real space, the quotient by an additive
+  subgroup is compact if and only if the subgroup spans the space.
 
 ## References
 
@@ -61,5 +65,38 @@ theorem span_eq_top_of_compactSpace_quotient (L : AddSubgroup V) [CompactSpace (
     obtain ⟨X, hX⟩ := LinearMap.surjective hf0 r
     exact ⟨QuotientAddGroup.mk X, by rw [QuotientAddGroup.lift_mk]; exact hX⟩
   exact noncompact_univ 𝕜 (Set.range_eq_univ.mpr hsurj ▸ isCompact_range hφ)
+
+end AddSubgroup
+
+namespace AddSubgroup
+
+variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
+  [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V]
+
+/-- The quotient of a finite-dimensional Hausdorff real topological vector space by an additive
+subgroup is compact if and only if the subgroup spans the space. -/
+theorem compactSpace_quotient_iff_span_eq_top (H : AddSubgroup V) :
+    CompactSpace (V ⧸ H) ↔ Submodule.span ℝ (H : Set V) = ⊤ := by
+  refine ⟨fun _ ↦ H.span_eq_top_of_compactSpace_quotient, fun h ↦ ?_⟩
+  -- The coordinates of a basis of `V` taken inside `H` carry the integer lattice into `H`.
+  obtain ⟨ι, b, hbH⟩ : ∃ (ι : Set V) (b : Module.Basis ι ℝ V), ∀ i, b i ∈ H :=
+    ⟨_, .ofSpan h.ge, fun i ↦ Module.Basis.ofSpan_subset h.ge (Set.mem_range_self i)⟩
+  have := FiniteDimensional.fintypeBasisIndex b
+  let e := b.equivFunL
+  let f := e.symm.toLinearEquiv.toLinearMap.toAddMonoidHom
+  let Λ := (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))).toAddSubgroup
+  -- The quotient by the integer lattice is compact, hence so is the quotient by its image.
+  have : CompactSpace (V ⧸ Λ.map f) :=
+    Λ.compactSpace_quotient_map e.symm.continuous e.symm.surjective
+  refine compactSpace_quotient_of_le (H := Λ.map f) <| AddSubgroup.map_le_iff_le_comap.2 ?_
+  dsimp only [Λ]
+  rw [Submodule.span_int_eq_addSubgroupClosure, AddSubgroup.closure_le]
+  refine Set.range_subset_iff.2 fun i ↦ ?_
+  have hi : f (Pi.basisFun ℝ ι i) = b i := by
+    classical
+    rw [Pi.basisFun_apply]
+    exact _root_.Basis.equivFun_symm_single b i
+  rw [SetLike.mem_coe, AddSubgroup.mem_comap, hi]
+  exact hbH i
 
 end AddSubgroup
