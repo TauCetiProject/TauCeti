@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Pi
+public import Mathlib.Dynamics.PeriodicPts.Defs
 public import Mathlib.RingTheory.HopfAlgebra.Convolution
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Convolution groups of algebra homomorphisms out of a Hopf algebra
@@ -49,19 +51,30 @@ the inverse.
   convolution monoids, with `AlgHom.ofConv_comp_mapValue` describing it on underlying
   homomorphisms, `AlgHom.mapValue_id`, `AlgHom.mapValue_comp` and `AlgHom.mapValue_mapValue`
   recording its functoriality in the value algebra, `AlgHom.mapValue_injective` recording that it
-  loses no information when `φ` does not, and `AlgHom.range_mapValue` describing its image.
+  loses no information when `φ` does not, `AlgHom.range_mapValue` describing its image and
+  `AlgHom.mapValue_surjective` recording that points lift when algebra homomorphisms do.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq_mapValue`: points preserve equalizers; when an
   injective `φ` maps onto the equalizer of `ψ₁` and `ψ₂`, the points coming from the source of `φ`
   are those on which `mapValue ψ₁` and `mapValue ψ₂` agree.
 * `AlgHom.mem_mrange_mapValue_iff_mapValue_eq`: when the image of an injective `φ` is the fixed
   ring of an endomorphism `τ`, the points coming from the source of `φ` are those fixed by
   `mapValue τ`.
+* `AlgHom.periodicPts_mapValue_subset_range`: when the image of an injective `φ` contains the
+  periodic points of an endomorphism `τ`, the periodic points of `mapValue τ` come from the source
+  of `φ`.
+* `AlgHom.iterate_mapValue`: the iterates of the action of an endomorphism of the value algebra on
+  points are the actions of its powers; `AlgEquiv.iterate_mapValue` is the form for automorphisms.
 * `AlgEquiv.mapValueMulEquiv`: an isomorphism of value algebras induces an isomorphism of
   convolution monoids.
 * `AlgHom.piValueMulEquiv`: points valued in a product of commutative algebras are families of
   points valued in the factors.
 * `AlgHom.mapValue_mapValue_ofId`: extending a base-valued point to `A` and then mapping it along
   `φ : A →ₐ[R] B` extends it to `B`.
+
+* `Algebra.TensorProduct.lift_comp_lTensor_counit`, `Algebra.TensorProduct.lift_comp_lTensor_comul`:
+  for `p : A →ₐ[R] S`, evaluation at `p` and at `Algebra.ofId R S` after `A ⊗ ε` is evaluation at
+  `p` and at the convolution unit `1`. Evaluation at `p`, `g` and `h` after `A ⊗ Δ` is evaluation at
+  `p` and at the convolution product `g * h`. Here `ε` is the counit and `Δ` the comultiplication.
 
 ## References
 
@@ -218,6 +231,13 @@ lemma range_mapValue (φ : A →ₐ[R] B) :
     exact ⟨g.ofConv, by simp⟩
   · simp [hg]
 
+/-- If post-composition with `φ` is surjective on algebra homomorphisms from `H`, then the map on
+points is surjective. -/
+lemma mapValue_surjective {φ : A →ₐ[R] B}
+    (hφ : Function.Surjective fun f : H →ₐ[R] A ↦ φ.comp f) :
+    Function.Surjective (mapValue (H := H) φ) := by
+  rw [← Set.range_eq_univ, range_mapValue, Set.range_eq_univ.mpr hφ, Set.preimage_univ]
+
 /-- For an injective homomorphism `φ` of value algebras, a point comes from a point valued in the
 source of `φ` exactly when each of its values lies in the range of `φ`. -/
 lemma mem_mrange_mapValue_iff {φ : A →ₐ[R] B} (hφ : Function.Injective φ)
@@ -251,6 +271,16 @@ lemma mem_mrange_mapValue_iff_mapValue_eq {φ : A →ₐ[R] B} (hφ : Function.I
   rw [mem_mrange_mapValue_iff_mapValue_eq_mapValue hφ (ψ₂ := AlgHom.id R B) hτ, mapValue_id,
     MonoidHom.id_apply]
 
+/-- When the image of an injective `φ : A →ₐ[R] B` contains the periodic points of an endomorphism
+`τ` of `B`, every periodic point of `mapValue τ` comes from a point valued in `A`. -/
+lemma periodicPts_mapValue_subset_range {φ : A →ₐ[R] B} (hφ : Function.Injective φ) {τ : B →ₐ[R] B}
+    (hτ : Function.periodicPts τ ⊆ Set.range φ) :
+    Function.periodicPts (mapValue (H := H) τ) ⊆ Set.range (mapValue φ) := by
+  rintro f ⟨n, hn, hf⟩
+  have heval (x : H) : Function.Semiconj (fun g : WithConv (H →ₐ[R] B) ↦ g.ofConv x)
+      (mapValue τ) τ := fun g ↦ by simp
+  exact (mem_mrange_mapValue_iff hφ).mpr fun x ↦ hτ ⟨n, hn, hf.map (heval x)⟩
+
 /-- `mapValue` preserves composition: `mapValue (ψ ∘ φ) = mapValue ψ ∘ mapValue φ`. -/
 lemma mapValue_comp (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) :
     mapValue (H := H) (ψ.comp φ) = (mapValue ψ).comp (mapValue φ) := by
@@ -262,11 +292,27 @@ lemma mapValue_mapValue (ψ : B →ₐ[R] C) (φ : A →ₐ[R] B) (f : WithConv 
     mapValue ψ (mapValue φ f) = mapValue (ψ.comp φ) f := by
   rw [mapValue_comp, MonoidHom.comp_apply]
 
+/-- The iterates of the map on points along an endomorphism `φ` of the value algebra are the maps
+along the powers of `φ`. -/
+lemma iterate_mapValue (φ : A →ₐ[R] A) (n : ℕ) :
+    (⇑(mapValue (H := H) φ))^[n] = mapValue (φ ^ n) := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    ext
+    simp [ih]
+
 /-- Extending a base-valued point to `A` and then mapping it along `φ : A →ₐ[R] B` extends it to
 `B`. -/
 lemma mapValue_mapValue_ofId (φ : A →ₐ[R] B) (g : WithConv (H →ₐ[R] R)) :
     mapValue φ (mapValue (Algebra.ofId R A) g) = mapValue (Algebra.ofId R B) g := by
   rw [← MonoidHom.comp_apply, ← mapValue_comp, Algebra.comp_ofId]
+
+/-- The iterates of the action of an automorphism `σ` on points are the actions of the powers of
+`σ`. -/
+lemma _root_.AlgEquiv.iterate_mapValue (σ : A ≃ₐ[R] A) (n : ℕ) (g : WithConv (H →ₐ[R] A)) :
+    (mapValue (σ : A →ₐ[R] A))^[n] g = mapValue ((σ ^ n : A ≃ₐ[R] A) : A →ₐ[R] A) g := by
+  rw [AlgHom.iterate_mapValue, ← AlgEquiv.toAlgHomHom_apply, ← AlgEquiv.toAlgHomHom_apply, map_pow]
 
 /-- An isomorphism `e : A ≃ₐ[R] B` of value algebras induces, by post-composition, an
 isomorphism of convolution monoids, with inverse induced by `e.symm`. -/
@@ -330,3 +376,39 @@ noncomputable instance convCommGroupOfSemiring : CommGroup (WithConv (H →ₐ[R
 end CommHopf
 
 end AlgHom
+
+namespace Algebra.TensorProduct
+
+variable {R H A S : Type*} [CommSemiring R] [Semiring H] [Semiring A] [Algebra R A]
+  [CommSemiring S] [Algebra R S]
+
+variable [Bialgebra R H]
+
+/-- Evaluation at a point `p` of `A` after the counit of `H` is evaluation at `p` and at the unit of
+the convolution monoid of points of `H`. -/
+theorem lift_comp_lTensor_counit (p : A →ₐ[R] S) :
+    (lift p (_root_.Algebra.ofId R S) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (counit (R := R) (A := H)).lTensor A =
+      (lift p (1 : WithConv (H →ₐ[R] S)).ofConv
+        fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    rw [AlgHom.convOne_def]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (_root_.Algebra.ofId R S) (Bialgebra.counitAlgHom R H))
+
+/-- Evaluation at `p`, `g` and `h` after the comultiplication of `H` is evaluation at `p` and at the
+convolution product `g * h`. -/
+theorem lift_comp_lTensor_comul (p : A →ₐ[R] S) (g h : WithConv (H →ₐ[R] S)) :
+    (lift p (lift g.ofConv h.ofConv
+        fun _ _ ↦ .all _ _) fun _ _ ↦ .all _ _).toLinearMap ∘ₗ
+        (comul (R := R) (A := H)).lTensor A =
+      (lift p (g * h).ofConv fun _ _ ↦ .all _ _).toLinearMap :=
+  by
+    have hm : (g * h).ofConv =
+        (productMap g.ofConv h.ofConv).comp (Bialgebra.comulAlgHom R H) :=
+      AlgHom.ext fun x ↦ AlgHom.convMul_apply g h x
+    rw [hm]
+    exact congrArg AlgHom.toLinearMap (AlgHom.productMap_comp_lTensor p
+      (productMap g.ofConv h.ofConv) (Bialgebra.comulAlgHom R H))
+
+end Algebra.TensorProduct

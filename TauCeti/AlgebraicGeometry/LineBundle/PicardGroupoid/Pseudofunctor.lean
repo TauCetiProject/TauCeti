@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.Groupoid.Discrete
 public import TauCeti.AlgebraicGeometry.Descent.FiniteLocallyFreeSheaf.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.PicardGroupoid.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.Core

@@ -186,11 +186,6 @@ theorem mem_circleTimesSphereTorusRegion_two_iff {x : UnitAddTorus (Fin 2)} :
 
 /-! ### Lifts to the plane -/
 
-/-- The height `x ↦ ε sin (2π x)` of `β`, read on `ℝ`, is continuous. -/
-private theorem continuous_circleTimesSphereHeight_coe (ε : ℝ) :
-    Continuous fun x : ℝ ↦ circleTimesSphereHeight ε x :=
-  (circleTimesSphereHeight ε).continuous.comp continuous_quotient_mk'
-
 /-- The height of `β` stays strictly between `-1` and `1` for `0 < ε < 1`. -/
 private theorem abs_circleTimesSphereHeight_lt_one (hε : 0 < ε) (hε₁ : ε < 1)
     (θ : UnitAddCircle) : -1 < circleTimesSphereHeight ε θ ∧ circleTimesSphereHeight ε θ < 1 :=

@@ -27,9 +27,14 @@ The boundary orientation is local. For a collar `c : ∂X × [0, 1) → X` of th
 orientation at `z ∈ ∂X` is the image of the local orientation of `M` at the point `c (z, 1 / 2)`
 under the collar suspension `Hₘ₊₁(X, X ∖ {c (z, 1 / 2)}) ≅ Hₘ(∂X, ∂X ∖ {z})`
 (`TauCeti.IsCollar.localHomologySuccIso`,
-`TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso`). In particular, on a
-connected interior with nonempty boundary, the boundary orientation determines the orientation
-(`TauCeti.HomologicalOrientation.boundary_injective`).
+`TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso`). The collar may be a
+local one: for a collar of an open part `D` of `∂X` whose points of positive depth lie outside
+`∂X`, the boundary orientation at `z ∈ D` is the collar suspension of the local orientation of `M`
+at `c (z, 1 / 2)`, followed by the inclusion of `D` into `∂X`
+(`TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso_of_subset`). The
+boundary orientation at a point of an open face of a manifold with corners can thus be computed in
+a chart at that point. In particular, on a connected interior with nonempty boundary, the boundary
+orientation determines the orientation (`TauCeti.HomologicalOrientation.boundary_injective`).
 
 So a chain of `X` relative to `∂X` representing `[X, ∂X]` has as boundary a cycle representing
 the fundamental class of `∂X` for the boundary orientation. For a compact oriented manifold with
@@ -64,6 +69,8 @@ which is the form in which it meets cubical fundamental chains.
   description of the local orientation, read with coefficients `ℤ`.
 * `TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso`: the boundary
   orientation at `z` is the collar suspension of the interior orientation at `c (z, 1 / 2)`.
+* `TauCeti.HomologicalOrientation.coe_boundary_apply_eq_localHomologySuccIso_of_subset`: the same
+  for a local collar of an open part of the boundary.
 * `TauCeti.HomologicalOrientation.boundary_injective`: on a connected interior with nonempty
   boundary, the boundary orientation determines the orientation.
 
@@ -214,6 +221,33 @@ theorem coe_boundary_apply_eq_localHomologySuccIso
           (o x).val) := by
   rw [coe_boundary_apply, hc.singularHomologyToLocalHomology_singularHomologyδ]
   exact congrArg _ (o.localHomologyRestriction_fundamentalClassRel_of_eq hn hι hιf hf hx)
+
+/-- **The boundary orientation read off a local collar.** Let `D` be a part of the boundary
+`∂X = X ∖ ι(M)`, collared in `X` by `c` whose points of positive depth lie outside `∂X`, as for a
+local collar in the sense of M. Brown (`TauCeti.IsLocallyCollaredAt`), so that `D` is open in
+`∂X`, and let `z ∈ D` and `x ∈ M`
+with `ι x = c (z, 1 / 2)`. The local orientation of the boundary orientation at `z` is the image of
+the local orientation of `M` at `x`, first in the local homology of `X` at `c (z, 1 / 2)`, then
+under the collar suspension `Hₘ₊₁(X, X ∖ {c (z, 1 / 2)}) ≅ Hₘ(D, D ∖ {z})`
+(`TauCeti.IsCollar.localHomologySuccIso`), and finally under the inclusion of `D` into `∂X`. So
+the boundary orientation at `z` is determined by the orientation of `M` along any local collar
+above `z`, which need not extend to a collar of the whole boundary. -/
+theorem coe_boundary_apply_eq_localHomologySuccIso_of_subset {D : Set X}
+    (hD : D ⊆ (range ι)ᶜ)
+    {c : ↥D × Ico (0 : ℝ) 1 → X} (hc : IsCollar (Subtype.val : ↥D → X) c)
+    (hcD : ∀ q, c q ∈ (range ι)ᶜ → (q.2 : ℝ) = 0) (z : ↥D) {x : M}
+    (hx : ι x = c (z, CollarModel.half)) :
+    (o.boundary (F := F) hn hι hιf hf rfl (Set.inclusion hD z)).val =
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.inclusion hD)
+        (T := {Set.inclusion hD z}) (ContinuousMap.preimage_inclusion_singleton hD z).subset m
+        ((hc.localHomologySuccIso (ModuleCat.of ℤ (ULift.{0} ℤ)) z m).hom
+          (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ⟨ι, hι.continuous⟩
+            (by rintro y (hy : ι y = _); exact hι.injective (hy.trans hx.symm)) (m + 1)
+            (o x).val)) := by
+  rw [coe_boundary_apply,
+    hc.singularHomologyToLocalHomology_singularHomologyδ_of_subset _ z hD hcD]
+  exact congrArg _ (congrArg _
+    (o.localHomologyRestriction_fundamentalClassRel_of_eq hn hι hιf hf hx))
 
 /-- **The boundary orientation determines the orientation of a connected interior.** If the
 interior `M` is connected and the boundary `∂X` is nonempty, two orientations of `M` with the same

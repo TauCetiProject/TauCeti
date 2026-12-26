@@ -40,6 +40,8 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
   name is justified.
 * `TauCeti.NumberField.complexConjugationAt_ne_one` and
   `TauCeti.NumberField.orderOf_complexConjugationAt`: it is nontrivial, of order two.
+* `TauCeti.NumberField.isUnramifiedAtInfinitePlaces_of_isMulTorsionFree`: a Galois extension
+  with torsion-free Galois group is unramified at all infinite places.
 * `TauCeti.NumberField.coe_stabilizer_eq_pair`: the stabilizer of `w` is exactly the pair
   `{1, c}`, with `TauCeti.NumberField.complexConjugationAt_mem_stabilizer` recording the
   membership, `TauCeti.NumberField.complexConjugationAt_smul_self` the same fact as the equation
@@ -54,10 +56,19 @@ there is no residue field, and no congruence `σ x ≡ x ^ q`.
 * `TauCeti.NumberField.isTotallyComplex_fixedField_of_complexConjugationAt_notMem`: the fixed field
   of a subgroup of the Galois group of a totally complex field, containing no complex
   conjugation, is totally complex.
+* `NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom`: conversely, in a tower
+  `F ⊆ K ⊆ Ω` with `K` totally complex, no complex conjugation in `Gal(Ω/F)` comes from
+  `Gal(Ω/K)`.
 
 The general tower facts these rest on — equivariance of the action along the tower, and the
 ramification of a complex induced place — are in
 `TauCeti/NumberTheory/NumberField/InfinitePlace/Tower.lean`.
+
+`NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom` is adapted from
+`New.Selmer.notMem_range_toGalPlus` in `src/New/Congruences/FirstOrder/KummerMaps.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean), where `K` is a CM field, `F` its maximal real
+subfield and `Ω` the algebraic closure of `ℚ`.
 
 ## References
 
@@ -107,6 +118,15 @@ theorem orderOf_complexConjugationAt (w : InfinitePlace L) (hw : w.IsRamified K)
     orderOf (complexConjugationAt K w hw) = 2 :=
   ComplexEmbedding.orderOf_isConj_two_of_ne_one (isConj_complexConjugationAt K w hw)
     (complexConjugationAt_ne_one K w hw)
+
+/-- In a Galois extension with torsion-free Galois group, every real place stays real.
+This applies to infinite as well as finite Galois extensions. -/
+theorem isUnramifiedAtInfinitePlaces_of_isMulTorsionFree [IsMulTorsionFree Gal(L/K)] :
+    IsUnramifiedAtInfinitePlaces K L := by
+  refine ⟨fun w ↦ ?_⟩
+  by_contra hw
+  exact complexConjugationAt_ne_one K w hw
+    (orderOf_ne_zero_iff.mp (by rw [orderOf_complexConjugationAt]; decide)).eq_one'
 
 /-- **The stabilizer of a ramified place is the pair `{1, c}`**, for `c` the conjugation at that
 place. -/
@@ -226,5 +246,18 @@ theorem isTotallyComplex_fixedField_of_complexConjugationAt_notMem [NumberField 
   simpa [ComplexEmbedding.conjugate_coe_eq] using h2⟩
 
 end Tower
+
+/-- **A complex conjugation does not fix a totally complex subfield.** In a tower `F ⊆ K ⊆ Ω` with
+`K` totally complex, a complex conjugation in `Gal(Ω/F)` does not come from `Gal(Ω/K)`. -/
+theorem _root_.NumberField.ComplexEmbedding.IsConj.notMem_range_restrictScalarsHom
+    {F K Ω : Type*} [Field F] [Field K] [Field Ω] [Algebra F K] [Algebra K Ω] [Algebra F Ω]
+    [IsScalarTower F K Ω] [IsTotallyComplex K] {ι : Ω →+* ℂ} {c : Gal(Ω/F)}
+    (hc : ComplexEmbedding.IsConj ι c) :
+    c ∉ (AlgEquiv.restrictScalarsHom F : Gal(Ω/K) →* Gal(Ω/F)).range := by
+  rintro ⟨τ, rfl⟩
+  -- `τ` and its restriction of scalars are the same ring automorphism of `Ω`
+  have hτ : ComplexEmbedding.IsConj ι τ := RingHom.ext fun x ↦ by
+    simpa using RingHom.congr_fun hc x
+  exact not_isReal_iff_isComplex.2 (IsTotallyComplex.isComplex _) (isReal_mk_iff.2 hτ.isReal_comp)
 
 end TauCeti.NumberField

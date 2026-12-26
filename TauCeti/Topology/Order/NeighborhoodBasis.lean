@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Order.LeftRightNhds
 public import Mathlib.Topology.Order.WithTop
+import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Neighborhood bases with optional order bounds
@@ -13,12 +15,60 @@ public import Mathlib.Topology.Order.WithTop
 `nhds_basis_Ioo_imp` presents the interval basis of an order topology using endpoints
 in the original order, by applying `nhds_basis_Ioo'` in the order with endpoints adjoined.
 `mem_closure_iff_forall_box_meets` uses that basis to characterize closure in finite products.
+`Set.Finite.exists_ordConnected_mem_nhds` gives a point an order-connected neighbourhood that
+avoids the other points of a finite set. `Filter.Eventually.exists_mem_Ioo_left` and
+`Filter.Eventually.exists_mem_Ioo_right` find a point of a given interval with a property that
+holds near one of its endpoints. `TauCeti.exists_mem_Ico_eventually_le_nhds` and
+`TauCeti.exists_mem_Ioc_eventually_ge_nhds` bound a neighborhood of an endpoint of an interval by a
+point of the interval, in an order which need not be dense.
 -/
 
 open Filter Set
 open scoped Topology
 
+/-- In an order topology every point has an order-connected neighbourhood that contains no other
+point of a given finite set. -/
+public theorem Set.Finite.exists_ordConnected_mem_nhds {R : Type*} [LinearOrder R]
+    [TopologicalSpace R] [OrderTopology R] {F : Set R} (hF : F.Finite) (x : R) :
+    ∃ N ∈ 𝓝 x, N.OrdConnected ∧ N ∩ F ⊆ {x} := by
+  have hFx : (F \ {x})ᶜ ∈ 𝓝 x := hF.sdiff.isClosed.isOpen_compl.mem_nhds (by simp)
+  obtain ⟨b, c, -, hN, hNF⟩ := exists_Icc_mem_subset_of_mem_nhds hFx
+  exact ⟨_, hN, ordConnected_Icc, fun y hy => by_contra fun h => hNF hy.1 ⟨hy.2, h⟩⟩
+
+/-- In a dense order, a property that holds near `x` on the left holds at a point of `(a, x)`, for
+every `a < x`. -/
+public theorem Filter.Eventually.exists_mem_Ioo_left {R : Type*} [LinearOrder R] [DenselyOrdered R]
+    [TopologicalSpace R] [OrderTopology R] {p : R → Prop} {a x : R} (h : ∀ᶠ y in 𝓝[<] x, p y)
+    (hax : a < x) : ∃ y ∈ Ioo a x, p y :=
+  haveI := nhdsLT_neBot_of_exists_lt ⟨a, hax⟩
+  (Filter.Eventually.and (Ioo_mem_nhdsLT hax) h).exists
+
+/-- In a dense order, a property that holds near `x` on the right holds at a point of `(x, b)`, for
+every `b > x`. -/
+public theorem Filter.Eventually.exists_mem_Ioo_right {R : Type*} [LinearOrder R] [DenselyOrdered R]
+    [TopologicalSpace R] [OrderTopology R] {p : R → Prop} {x b : R} (h : ∀ᶠ y in 𝓝[>] x, p y)
+    (hxb : x < b) : ∃ y ∈ Ioo x b, p y :=
+  haveI := nhdsGT_neBot_of_exists_gt ⟨b, hxb⟩
+  (Filter.Eventually.and (Ioo_mem_nhdsGT hxb) h).exists
+
 namespace TauCeti
+
+/-- If `a < c`, some point of `[a, c)` is an upper bound of a neighborhood of `a`. The point is `a`
+itself if `a ⋖ c`. -/
+public theorem exists_mem_Ico_eventually_le_nhds {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [ClosedIciTopology R] {a c : R} (hac : a < c) : ∃ d ∈ Ico a c, ∀ᶠ x in 𝓝 a, x ≤ d := by
+  by_cases h : a ⋖ c
+  · exact ⟨a, left_mem_Ico.2 hac, (eventually_lt_nhds hac).mono fun _ ↦ h.le_of_lt⟩
+  · obtain ⟨d, had, hdc⟩ := (not_covBy_iff hac).1 h
+    exact ⟨d, ⟨had.le, hdc⟩, eventually_le_nhds had⟩
+
+/-- If `c < b`, some point of `(c, b]` is a lower bound of a neighborhood of `b`. The point is `b`
+itself if `c ⋖ b`. -/
+public theorem exists_mem_Ioc_eventually_ge_nhds {R : Type*} [LinearOrder R] [TopologicalSpace R]
+    [ClosedIicTopology R] {b c : R} (hcb : c < b) : ∃ d ∈ Ioc c b, ∀ᶠ x in 𝓝 b, d ≤ x := by
+  obtain ⟨d, ⟨hbd, hdc⟩, hd⟩ := exists_mem_Ico_eventually_le_nhds (R := Rᵒᵈ) hcb.dual
+  exact ⟨d.ofDual, ⟨hdc, hbd⟩, hd⟩
+
 /-- In an order topology, intervals with optional lower and upper bounds form a neighborhood
 basis. A bound that does not strictly bound the center on the specified side is ignored. -/
 public theorem nhds_basis_Ioo_imp {R : Type*} [LinearOrder R] [TopologicalSpace R]

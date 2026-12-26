@@ -285,7 +285,7 @@ theorem coe_siegelNormalizedCharacter_eq
   have hy : ((v (Algebra.norm F (LinearMap.det (H.form.siegelDiagHom F p : Module.End E V))) :
       ℝ) : ℂ) ≠ 0 := by
     simpa [coe_siegelDetAbs_apply] using (H.siegelDetAbs F v p).ne_zero
-  simp only [siegelNormalizedCharacter, MonoidHom.mul_apply, MonoidHom.comp_apply, hδ, map_mul,
+  simp only [siegelNormalizedCharacter, mul_apply, MonoidHom.comp_apply, hδ, map_mul,
     map_pow, map_inv, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val,
     coe_siegelInducingCharacter_apply]
   simp only [ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass, MonoidHom.id_apply,

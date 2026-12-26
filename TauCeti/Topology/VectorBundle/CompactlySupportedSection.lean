@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Defs
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Topology.VectorBundle.Basic
-public import TauCeti.Topology.VectorBundle.Section
+public import TauCeti.Topology.VectorBundle.Section.Basic
 public import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.Algebra.Support
 import TauCeti.Topology.ContinuousMap.CompactlySupported
@@ -22,7 +22,10 @@ The compactly supported continuous sections of a real vector bundle `E` with nor
 submodule `TauCeti.compactlySupportedSections F E` of all sections: the sections `X` with
 `x ↦ (x, X x)` continuous into the total space and with fibre norm `x ↦ ‖X x‖` of compact support.
 It is stable under multiplication by continuous functions
-(`TauCeti.smul_mem_compactlySupportedSections`).
+(`TauCeti.smul_mem_compactlySupportedSections`), and it does not change when the model fibre is
+replaced by one whose total space carries the topology induced from the old one along the identity
+of points
+(`Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff`).
 
 Locally, such sections are compactly supported continuous maps into the model fibre. For a linear
 trivialization `e` and a map `ι : Ω → B` into its base set, `Bundle.Trivialization.localSection`
@@ -73,7 +76,7 @@ def compactlySupportedSections : Submodule ℝ (∀ x, E x) where
     refine ⟨hX.1.add_section ℝ hY.1, (hX.2.add hY.2).mono' fun x hx ↦ subset_tsupport _ ?_⟩
     intro h
     simp only [Pi.add_apply] at h
-    rw [add_eq_zero_iff_of_nonneg (norm_nonneg _) (norm_nonneg _), norm_eq_zero,
+    rw [add_eq_zero_iff_of_nonneg_left (norm_nonneg _) (norm_nonneg _), norm_eq_zero,
       norm_eq_zero] at h
     exact hx (by simp [h.1, h.2])
   zero_mem' := ⟨Trivialization.continuous_zeroSection ℝ (F := F) (E := E), by
@@ -104,6 +107,15 @@ theorem smul_mem_compactlySupportedSections {c : B → ℝ} (hc : Continuous c) 
     (hX : X ∈ compactlySupportedSections F E) :
     (fun x ↦ c x • X x) ∈ compactlySupportedSections F E :=
   continuous_smul_and_hasCompactSupport hc hX
+
+/-- Replacing the model fibre by one whose total space carries the topology induced from the old one
+along the identity of points does not change the compactly supported continuous sections. -/
+theorem _root_.Topology.IsInducing.mem_compactlySupportedSections_modelFiber_iff
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [TopologicalSpace (TotalSpace F' E)]
+    [FiberBundle F' E] [VectorBundle ℝ F' E]
+    (hi : IsInducing fun p : TotalSpace F' E ↦ TotalSpace.mk' F p.proj p.snd) {X : ∀ x, E x} :
+    X ∈ compactlySupportedSections F' E ↔ X ∈ compactlySupportedSections F E := by
+  simp only [mem_compactlySupportedSections_iff, hi.continuous_iff, Function.comp_def]
 
 end Sections
 

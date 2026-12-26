@@ -173,7 +173,7 @@ theorem eq_pendulumAngle_of_hasDerivAt {ω θ₀ : ℝ} (hθ₀ : |θ₀| < π) 
   -- the vector field `(x, y) ↦ (y, -ω² sin x)` of the system is globally Lipschitz
   have hsin : LipschitzWith 1 fun p : ℝ × ℝ ↦ sin p.1 := by
     simpa [Function.comp_def] using
-      lipschitzWith_sin.comp (LipschitzWith.prod_fst (α := ℝ) (β := ℝ))
+      lipschitzWith_sin.comp (LipschitzWith.prod_fst (X := ℝ) (Y := ℝ))
   have h2 : LipschitzWith (‖-ω ^ 2‖₊ * 1) fun p : ℝ × ℝ ↦ -ω ^ 2 * sin p.1 := by
     simpa only [smul_eq_mul, Function.comp_def] using (lipschitzWith_smul (-ω ^ 2)).comp hsin
   have h := ODE_solution_unique_univ (v := fun _ p ↦ (p.2, -ω ^ 2 * sin p.1)) (s := fun _ ↦ univ)

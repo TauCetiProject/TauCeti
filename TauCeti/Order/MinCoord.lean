@@ -20,8 +20,8 @@ coordinate by `c` translates both by `c` (`TauCeti.minCoord_add`, `TauCeti.maxCo
 subtracting the smallest coordinate lands on a point with nonnegative coordinates, one of which
 vanishes (`TauCeti.sub_minCoord_nonneg`, `TauCeti.exists_sub_minCoord_eq_zero`). They are the
 depth coordinates of the diagonal collars of the quadrant
-(`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the corner ball
-(`TauCeti.cornerBallFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
+(`TauCeti.euclideanQuadrantBoundaryProdHomeomorph`) and of the faces of a corner
+(`TauCeti.cornerFacesCollar`). Their continuity is in `TauCeti.Topology.Order.MinCoord`.
 
 When addition is monotone on both sides, `TauCeti.le_minCoord_add` gives
 superadditivity of the minimum and `TauCeti.maxCoord_add_le` gives subadditivity of the maximum.

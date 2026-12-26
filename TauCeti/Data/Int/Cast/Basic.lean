@@ -47,10 +47,10 @@ theorem cast_add_one {R : Type*} [AddGroupWithOne R] (m : ℤ) : ((m + 1 : ℤ) 
 their absolute values also have equal casts. -/
 theorem natCast_natAbs_eq_of_mul_nonneg {R : Type*} [AddGroupWithOne R] {z w : ℤ}
     (hzw : 0 ≤ z * w) (h : (z : R) = w) : (z.natAbs : R) = w.natAbs := by
-  rw [← Int.cast_natCast (R := R), ← Int.cast_natCast (R := R)]
+  simp only [← Int.cast_natCast (R := R)]
   rcases mul_nonneg_iff.mp hzw with ⟨hz, hw⟩ | ⟨hz, hw⟩
-  · rw [Int.natAbs_of_nonneg hz, Int.natAbs_of_nonneg hw, h]
-  · rw [Int.ofNat_natAbs_of_nonpos hz, Int.ofNat_natAbs_of_nonpos hw, Int.cast_neg, Int.cast_neg, h]
+  · simp only [Int.natAbs_of_nonneg hz, Int.natAbs_of_nonneg hw, h]
+  · simp only [Int.ofNat_natAbs_of_nonpos hz, Int.ofNat_natAbs_of_nonpos hw, Int.cast_neg, h]
 
 /-- Multiplying an integer by a natural number `c` multiplies its positive part by `c`. -/
 @[simp]

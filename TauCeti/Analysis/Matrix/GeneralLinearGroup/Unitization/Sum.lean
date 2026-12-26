@@ -52,7 +52,7 @@ theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a
     (hφψ : ∀ a b, φ a * ψ b = 0) : map χ = map φ * map ψ := by
   refine MonoidHom.ext fun x ↦ Subtype.ext ?_
   obtain ⟨n, u, hu, hx⟩ := exists_mk_eq x.property
-  simp only [MonoidHom.mul_apply, Subgroup.coe_mul, coe_map, ← hx, StableComponentGroup.map_mk,
+  simp only [mul_apply, Subgroup.coe_mul, coe_map, ← hx, StableComponentGroup.map_mk,
     ← map_mul]
   congr 1
   refine Units.ext ?_
@@ -63,7 +63,7 @@ theorem map_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a
 /-- Pointwise form of `TauCeti.UnitizationKOne.map_eq_mul_of_orthogonal`. -/
 theorem map_apply_eq_mul_of_orthogonal {φ ψ χ : A →⋆ₙₐ[ℂ] B} (hχ : ∀ a, χ a = φ a + ψ a)
     (hφψ : ∀ a b, φ a * ψ b = 0) (x : UnitizationKOne ℂ A) : map χ x = map φ x * map ψ x := by
-  rw [map_eq_mul_of_orthogonal hχ hφψ, MonoidHom.mul_apply]
+  rw [map_eq_mul_of_orthogonal hχ hφψ, mul_apply]
 
 /-- **Point-norm continuity of `K₁`.** If star homomorphisms `φ s` converge pointwise to `ψ`
 along a filter, then for every class `x` of `K₁(A)`, eventually `(φ s)_* x = ψ_* x`. -/

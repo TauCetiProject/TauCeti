@@ -90,7 +90,7 @@ theorem le_topologicalGeneratorRankNat_absoluteGaloisGroup
     (absoluteGaloisGroupProPQuotientMap p L).continuous (by
       intro x
       obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-      exact ⟨g, Subgroup.quotientMkContinuousMonoidHom_apply _ g⟩) hL
+      exact ⟨g, QuotientTopGroup.mk_apply _ g⟩) hL
   rw [topologicalGeneratorRankNat_absoluteGaloisGroupProP_of_mu p L _ hmu,
     ← Module.finrank_mul_finrank ℚ_[p] K L] at hpro
   -- `Nm + 2 ≤ 1 + m (d(G_K) - 1)` forces `N + 2 ≤ d(G_K)`.

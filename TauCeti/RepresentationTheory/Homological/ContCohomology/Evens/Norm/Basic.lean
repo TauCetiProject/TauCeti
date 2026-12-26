@@ -81,9 +81,8 @@ theorem evensNorm_gradedCohomologyClass (t : U.toSubgroup.LeftTransversal) {n : 
     U.evensNorm ((TopRep.gradedResolutionContraction
         (isSmoothDiscrete_trivialF2 U.toSubgroup)).gradedCohomologyClass w hw hinv
         ((TopRep.gradedResolutionTopRepDifferential_apply _ w).trans hdw)) =
-      ContinuousCohomology.coeffMap
+      (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ U.toSubgroup) * n)).map
         (smoothTensorInducedTrivialF2Iso G U.toSubgroup U.isOpen' t).hom.hom
-        (Fintype.card (G ⧸ U.toSubgroup) * n)
         (smoothTensorInducedDiagonalClass.{0, u, u} U.toSubgroup U.isOpen' t
           ⟨trivialF2 U.toSubgroup, isSmoothDiscrete_trivialF2 U.toSubgroup⟩
           (trivialF2_add_self U.toSubgroup) w hw hinv hdw) := by

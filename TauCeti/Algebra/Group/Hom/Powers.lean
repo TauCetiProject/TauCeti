@@ -5,17 +5,32 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.Hom.Instances
+public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.GroupTheory.Congruence.Hom
+import Mathlib.Order.Preorder.Finite
+import Mathlib.Tactic.Group
 import TauCeti.Algebra.Ring.Powers
 
 /-!
-# Powers of a character with infinite range
+# Powers of homomorphisms and of their values
 
 The natural powers `χ ^ n` of a monoid homomorphism `χ : G →* K` into a commutative semiring with
 cancellation away from zero (`IsCancelMulZero`) are pairwise distinct whenever `χ` has infinite
 range. This supplies families of distinct characters for Dedekind independence.
+
+If a homomorphism `f` out of a group has finite image on the kernel of a second homomorphism `d`,
+then two elements with the same value under `d` have values under `f` with a common nonzero power.
+For `f` a representation of the Weil group of a local field with finite inertia image and `d` the
+degree, this compares two lifts of Frobenius.
+
+## Main results
+
+* `MonoidHom.injective_pow_of_infinite_range`: the powers of a character with infinite range are
+  pairwise distinct.
+* `MonoidHom.exists_pow_eq_pow_of_finite_image_ker`: values of `f` at elements with the same image
+  under `d` have a common nonzero power.
 -/
 
 public section
@@ -31,7 +46,32 @@ theorem injective_pow_of_infinite_range {G K : Type*} [MulOneClass G] [CommSemir
   by_contra hne
   exact h ((TauCeti.finite_setOf_pow_eq_pow hne).subset <| Set.range_subset_iff.mpr fun g => by
     have hge := DFunLike.congr_fun hmn g
-    rw [MonoidHom.pow_apply, MonoidHom.pow_apply] at hge
+    rw [pow_apply, pow_apply] at hge
     exact hge)
+
+/-- **Common powers.** If the image under `f` of the kernel of `d` is finite, then for two elements
+`x` and `y` with `d x = d y` some nonzero powers of `f x` and `f y` with the same exponent agree. -/
+theorem exists_pow_eq_pow_of_finite_image_ker {G M N : Type*} [Group G] [Monoid M]
+    [MulOneClass N] (f : G →* M) (d : G →* N) (hf : (f '' (d.ker : Set G)).Finite) {x y : G}
+    (h : d x = d y) : ∃ n : ℕ, n ≠ 0 ∧ f x ^ n = f y ^ n := by
+  -- Every `x ^ k * (y ^ k)⁻¹` lies in the kernel of `d`, so two of them, for exponents `k₁` and
+  -- `k₁ + n + 1`, have the same image under `f`.
+  have hk (k : ℕ) : x ^ k * (y ^ k)⁻¹ ∈ d.ker := by
+    rw [← div_eq_mul_inv, div_mem_ker_iff]
+    exact (Con.ker d).pow k h
+  obtain ⟨k₁, k₂, hlt, heq⟩ := hf.exists_lt_map_eq_of_forall_mem
+    (f := fun k : ℕ ↦ f (x ^ k * (y ^ k)⁻¹)) fun k ↦ Set.mem_image_of_mem f (hk k)
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hlt
+  refine ⟨n + 1, n.succ_ne_zero, ?_⟩
+  calc f x ^ (n + 1)
+      = f (x ^ k₁)⁻¹ * f (x ^ (k₁ + n + 1) * (y ^ (k₁ + n + 1))⁻¹) * f (y ^ (k₁ + n + 1)) := by
+        simp only [← map_pow, ← map_mul]
+        congr 1
+        group
+    _ = f (x ^ k₁)⁻¹ * f (x ^ k₁ * (y ^ k₁)⁻¹) * f (y ^ (k₁ + n + 1)) := by rw [heq]
+    _ = f y ^ (n + 1) := by
+        simp only [← map_pow, ← map_mul]
+        congr 1
+        group
 
 end MonoidHom

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField.Circle
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.LevelAction
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Linear
+public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.OrbitPreimage
 
 /-!
 # The moment map of the diagonal circle action on a complex inner product space
@@ -34,7 +35,11 @@ acts freely away from the origin (`TauCeti.stabilizer_circle_eq_bot_of_ne_zero`)
 (`TauCeti.mem_levelSubMulAction_circle_iff`), and the circle acts freely on it
 (`TauCeti.isCancelSMul_levelSubMulAction_circle`). For `E = ℂⁿ⁺¹` the reduced spaces at these
 values are complex projective spaces, which
-`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ComplexProjectiveSpace` computes.
+`TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.ComplexProjectiveSpace` computes. At the
+singular value `0` the level is the origin
+(`TauCeti.mem_orbitPreimageSubMulAction_zero_circle_iff`), so the reduced space there is a point
+(`TauCeti.subsingleton_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle`,
+`TauCeti.nonempty_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle`).
 
 ## Main results
 
@@ -46,6 +51,9 @@ values are complex projective spaces, which
 * `TauCeti.differential_surjective_circle_of_apply_eq`,
   `TauCeti.isCancelSMul_levelSubMulAction_circle`: for `r ≠ 0` the value `-(r² / 2) ψ₀` is regular
   and the circle acts freely on its level.
+* `TauCeti.mem_orbitPreimageSubMulAction_zero_circle_iff`,
+  `TauCeti.subsingleton_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle`: the zero level
+  is the origin and the reduced space at `0` is a point.
 
 ## References
 
@@ -101,7 +109,7 @@ theorem hamiltonianTorusData_circle :
 
 end MomentMap
 
-/-! ### Regular values and free levels -/
+/-! ### Levels: the singular zero level, regular values and free levels -/
 
 section Level
 
@@ -117,6 +125,28 @@ theorem mem_levelSubMulAction_circle_iff {r : ℝ} {z : E} :
   refine ⟨fun hz ↦ ?_, fun hz ↦ by rw [hz]⟩
   have := smul_left_injective ℝ imCircleLieAlgebra_ne_zero hz
   linarith
+
+/-- **The zero level of the diagonal circle action is the origin**: the preimage of the coadjoint
+orbit `{0}` is the level of `-(r² / 2) ψ₀` for `r = 0`. -/
+theorem mem_orbitPreimageSubMulAction_zero_circle_iff {z : E} :
+    z ∈ h.orbitPreimageSubMulAction 0 ↔ z = 0 := by
+  have h₀ := mem_levelSubMulAction_circle_iff (h := h) (r := 0) (z := z)
+  simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
+    zero_smul, sq_eq_zero_iff, norm_eq_zero, h.mem_levelSubMulAction] at h₀
+  rw [h.mem_orbitPreimageSubMulAction_zero, h₀]
+
+/-- **The reduced space of the diagonal circle action at `0` has at most one point**: the zero
+level is the origin. -/
+theorem subsingleton_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle :
+    Subsingleton (MulAction.orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)) :=
+  ⟨Quotient.ind₂ fun x y ↦ congrArg (Quotient.mk _) <| Subtype.ext <| by
+    rw [mem_orbitPreimageSubMulAction_zero_circle_iff.1 x.property,
+      mem_orbitPreimageSubMulAction_zero_circle_iff.1 y.property]⟩
+
+/-- The reduced space of the diagonal circle action at `0` contains the orbit of the origin. -/
+theorem nonempty_orbitRel_quotient_orbitPreimageSubMulAction_zero_circle :
+    Nonempty (MulAction.orbitRel.Quotient Circle (h.orbitPreimageSubMulAction 0)) :=
+  ⟨Quotient.mk _ ⟨0, mem_orbitPreimageSubMulAction_zero_circle_iff.2 rfl⟩⟩
 
 /-- Every multiple `r u` of a unit vector `u` lies on the level of `-(r² / 2) ψ₀`. -/
 theorem smul_mem_levelSubMulAction_circle (r : ℝ) (u : sphere (0 : E) 1) :

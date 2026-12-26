@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Network.Decomposition
 public import TauCeti.Combinatorics.Network.Menger.Reduction.Vertex.Capacity
 public import TauCeti.Combinatorics.Network.MixedCapacity
 public import TauCeti.Combinatorics.Network.Path.Family
+public import TauCeti.Combinatorics.Network.Simplification
 
 /-!
 # Menger's theorem for vertex-disjoint directed paths
@@ -48,8 +49,9 @@ The counting bound `TauCeti.card_le_sum_of_not_reachableAvoiding` from
 on each arrow. Deleting all nonterminals costs less than this bound, so a minimum mixed separator
 contains no arrows. A maximum flow yields a packing of its value by
 `TauCeti.Flow.exists_paths_card_eq_val_card_filter_le`. For possibly infinite arrow types, first
-replace the family by one with a single arrow from `v` to `w` whenever `Q v w` is inhabited.
-This preserves the vertex sequences of walks.
+pass to the support digraph `TauCeti.supportDigraph Q`, with a single arrow from `v` to `w`
+whenever `Q v w` is inhabited, and lift its paths back by `TauCeti.ArrowWalk.ofSupportDigraph`. This
+preserves the vertex sequences of walks.
 
 ## References
 
@@ -108,21 +110,12 @@ theorem exists_paths_vertexSeparator_sum_eq [Finite V] [DecidableEq V] (c : V �
     ∃ (k : ℕ) (P : Fin k → ArrowWalk Q s t) (X : Finset V), (∀ i, (P i).IsPath) ∧
       (∀ v, v ≠ s → v ≠ t → #{i | v ∈ (P i).vertices} ≤ c v) ∧
       s ∉ X ∧ t ∉ X ∧ ¬ReachableAvoiding Q (X : Set V) s t ∧ ∑ v ∈ X, c v = k := by
-  -- Replace `Q` by the arrow family with one arrow from `v` to `w` whenever `Q v w` is inhabited,
-  -- which has the same walks up to their vertex sequences.
-  let R : V → V → Type := fun v w ↦ PLift (Nonempty (Q v w))
-  let φ : @Prefunctor V ⟨Q⟩ V ⟨R⟩ := @Prefunctor.mk V ⟨Q⟩ V ⟨R⟩ id fun e ↦ ⟨⟨e⟩⟩
-  let ψ : @Prefunctor V ⟨R⟩ V ⟨Q⟩ := @Prefunctor.mk V ⟨R⟩ V ⟨Q⟩ id fun e ↦ Classical.choice e.down
+  -- Pass to the support digraph of `Q`, which has finitely many arrows and the same walks up to
+  -- their vertex sequences.
   obtain ⟨k, P, X, hP, hPv, hs, ht, hX, hk⟩ := exists_paths_vertexSeparator_sum_eq_of_finite
-    (Q := R) c hst ⟨fun e ↦ hadj.false (Classical.choice e.down)⟩
-  refine ⟨k, fun i ↦ @Prefunctor.mapPath V ⟨R⟩ V ⟨Q⟩ ψ s t (P i), X, fun i ↦ ?_,
-    fun v hvs hvt ↦ ?_, hs, ht, fun h ↦ hX ?_, hk⟩
-  · rw [ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id ψ rfl]
-    exact (ArrowWalk.isPath_def _).1 (hP i)
-  · simpa only [ArrowWalk.vertices_mapPath_of_obj_eq_id ψ rfl] using hPv v hvs hvt
-  · obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
-    exact reachableAvoiding_def.2 ⟨@Prefunctor.mapPath V ⟨Q⟩ V ⟨R⟩ φ s t p,
-      by rwa [ArrowWalk.vertices_mapPath_of_obj_eq_id φ rfl]⟩
+    (Q := (supportDigraph Q).AdjHom) c hst (by simpa using hadj)
+  exact ⟨k, fun i ↦ (P i).ofSupportDigraph, X, fun i ↦ by simpa using hP i,
+    fun v hvs hvt ↦ by simpa using hPv v hvs hvt, hs, ht, by simpa using hX, hk⟩
 
 /-! ### Internally vertex-disjoint paths -/
 

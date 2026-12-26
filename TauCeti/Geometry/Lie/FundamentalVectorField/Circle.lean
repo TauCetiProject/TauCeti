@@ -49,6 +49,8 @@ rotations of the phase space of a planar mechanical system.
 * `TauCeti.InfinitesimalAction.orbitTangent_fundamental_circle`,
   `TauCeti.InfinitesimalAction.finrank_orbitTangent_fundamental_circle`: the orbit tangent space
   at `v` is the real span of `i v`, a line when `v ≠ 0`.
+* `ContinuousMonoidHom.groupLieAlgebraWeight`: the real weight `ξ ↦ Im (ι_* (dχ ξ))` of a
+  continuous character `χ : G → U(1)` on the tangent Lie algebra of `G`.
 -/
 
 public section
@@ -233,3 +235,28 @@ theorem InfinitesimalAction.finrank_orbitTangent_fundamental_circle [CompleteSpa
     ((fundamental_circle_mfderiv_circleExp_apply v).symm.trans h0)
 
 end TauCeti
+
+namespace ContinuousMonoidHom
+
+open TauCeti
+
+variable {EG HG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [TopologicalSpace HG]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace HG G] [Group G]
+
+variable (IG : ModelWithCorners ℝ EG HG) in
+/-- The **real weight** `ξ ↦ Im (ι_* (dχ ξ))` of a continuous character `χ : G → U(1)` on the
+tangent Lie algebra of `G`: the differential of `χ` at the identity, followed by the functional
+`TauCeti.imCircleLieAlgebra` that reads the Lie algebra of the circle as `ℝ`, with value `1` on
+the generator of `t ↦ exp (t i)`. -/
+def groupLieAlgebraWeight (χ : G →ₜ* Circle) : EG →L[ℝ] ℝ :=
+  LinearMap.toContinuousLinearMap imCircleLieAlgebra ∘L
+    (χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1)
+
+/-- The real weight of `χ` is the imaginary part of `ι_* (dχ ξ)`. -/
+theorem groupLieAlgebraWeight_apply {IG : ModelWithCorners ℝ EG HG} (χ : G →ₜ* Circle)
+    (ξ : GroupLieAlgebra IG G) :
+    χ.groupLieAlgebraWeight IG ξ =
+      imCircleLieAlgebra ((χ : G →* Circle).groupLieAlgebraMap IG (𝓡 1) ξ) :=
+  (rfl)
+
+end ContinuousMonoidHom

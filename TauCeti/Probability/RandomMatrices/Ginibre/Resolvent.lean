@@ -270,7 +270,7 @@ private theorem integral_rawGinibre_mul_resolvent {n : ℕ} (D : Matrix (Fin n) 
     intro x
     simp only [p, dilationLinear_single_inl, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
       Matrix.add_mul, Matrix.add_apply, Matrix.smul_apply, Complex.real_smul, U, V, R]
-    simp only [mul_single_one_mul_apply]
+    simp only [mul_single_mul_apply, mul_one]
     ring
   have h₂ : (∫ x, (x q : ℂ) * R x k l ∂P) =
       -(a : ℂ) * I * ((∫ x, U x ∂P) - ∫ x, V x ∂P) := by
@@ -278,11 +278,9 @@ private theorem integral_rawGinibre_mul_resolvent {n : ℕ} (D : Matrix (Fin n) 
     refine (integral_apply_mul_resolvent D a hw q k l).trans (integral_congr_ae (.of_forall ?_))
     intro x
     dsimp only [q]
-    rw [dilationLinear_single_inr, single_eq_smul_single_one _ _ I,
-      single_eq_smul_single_one _ _ (-I)]
-    simp only [Matrix.mul_smul,
-      Matrix.smul_mul, Matrix.mul_add, Matrix.add_mul, Matrix.add_apply, Matrix.smul_apply,
-      Complex.real_smul, smul_eq_mul, U, V, R, mul_single_one_mul_apply]
+    simp only [dilationLinear_single_inr, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_add,
+      Matrix.add_mul, Matrix.add_apply, Matrix.smul_apply, Complex.real_smul, U, V, R,
+      mul_single_mul_apply]
     ring
   have hint r := integrable_apply_mul_resolvent D a hw r k l
   constructor

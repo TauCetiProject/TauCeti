@@ -27,6 +27,8 @@ the fundamental identity alone forces each summand `e * f` down to `1`.
   the count is maximal exactly when `e = f = 1` at every prime above `P`.
 * `Ideal.bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank` —
   for `P` maximal, the same count makes the residue map `R ⧸ P → S ⧸ Q` bijective.
+* `Ideal.isSquare_quotientMk_of_ncard_primesOver_eq_finrank` — under the same count, an element of
+  `R` that is a square in `S` is a square modulo `P`.
 * `Ideal.ncard_primesOver_eq_finrank_tower_bot` — in a tower `R → S → T`, a maximal count of
   primes of `T` above `P` forces a maximal count of primes of `S` above `P`: complete splitting
   descends to subextensions.
@@ -98,6 +100,22 @@ theorem bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank
   let := Ideal.Quotient.field P
   rw [← Algebra.finrank_eq_one_iff_bijective_algebraMap, ← inertiaDeg_eq_of_isMaximal P Q]
   exact (ramificationIdx_eq_one_and_inertiaDeg_eq_one_of_ncard_primesOver_eq_finrank P Q hsplit).2
+
+/-- **A completely split prime makes square roots residual.** If `P` is maximal and the number
+of primes of `S` lying over `P` equals the rank of `S` over `R`, then every element of `R` that
+is a square in `S` is a square modulo `P`: its square root is congruent, modulo a prime above `P`,
+to an element of `R`. -/
+theorem isSquare_quotientMk_of_ncard_primesOver_eq_finrank
+    {R S : Type*} [CommRing R] [IsDomain R] [CommRing S] [Algebra R S] [Module.Finite R S]
+    [Module.Flat R S] [FaithfulSMul R S] (P : Ideal R) [P.IsMaximal]
+    (hsplit : (P.primesOver S).ncard = finrank R S) {d : R} (hd : IsSquare (algebraMap R S d)) :
+    IsSquare (Ideal.Quotient.mk P d) := by
+  obtain ⟨⟨Q, _, _⟩⟩ := P.nonempty_primesOver (S := S)
+  obtain ⟨δ, hδ⟩ := hd
+  have hbij := bijective_algebraMap_quotient_of_ncard_primesOver_eq_finrank P Q hsplit
+  obtain ⟨y, hy⟩ := hbij.2 (Ideal.Quotient.mk Q δ)
+  refine ⟨y, hbij.1 ?_⟩
+  rw [map_mul, hy, ← map_mul, ← hδ, Ideal.Quotient.algebraMap_mk_of_liesOver]
 
 /-- **Complete splitting descends to subextensions.** In a tower `R → S → T` of finite flat
 extensions, with `S → T` injective, if a prime `P` of `R` has as many primes above it in `T` as

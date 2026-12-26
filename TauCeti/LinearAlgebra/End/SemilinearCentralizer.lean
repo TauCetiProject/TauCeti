@@ -35,7 +35,8 @@ For a Frobenius `φ` on the crystalline cohomology of a variety over a `p`-adic 
 group of this centralizer is the group of automorphisms of the underlying `φ`-module. Hodge
 filtrations giving isomorphic filtered `φ`-modules form one orbit of this group, so its dimension
 bounds the dimension of that orbit. The main result is the dimension bound of Lawrence and
-Venkatesh: if every element of `E` fixed by `σ` comes from the field `F` and `φ` is surjective,
+Venkatesh: for finite-dimensional `V` over `E`, if the image of `F` contains all fixed elements
+and `φ` has spanning range,
 then `dim_F Z(φ) ≤ (dim_E V)²` (`finrank_semilinearCentralizer_le`). The bound needs neither
 finiteness of `E` over `F` nor finiteness of the order of `σ`. Its proof shows that elements of
 `Z(φ)` that are linearly independent over `F` stay linearly independent over `E` in
@@ -60,14 +61,14 @@ endomorphisms as the image of the endomorphism ring of `D`.
 
 ## Main results
 
-* `TauCeti.rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate`: for a surjection,
+* `TauCeti.rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate`: for spanning range,
   comparison of the two ranks when the coefficient semiring changes along an iterate.
 * `TauCeti.rank_semilinearCentralizer_iterate_eq_rank_centralizer_linearIterate`: the
   rank formula starting at a semilinear iterate with finite-order scalar twist.
 * `LinearEquiv.mem_centralizer_linearIterate_iff_conj_iterate`: the centralizer of a linear iterate
   consists of the endomorphisms fixed by the same iterate of conjugation.
 * `TauCeti.semilinearCentralizer_liftBaseChange_injective`: injectivity of the scalar-extension
-  map into endomorphisms for a surjective semilinear map.
+  map into endomorphisms for a semilinear map with spanning range.
 * `TauCeti.rank_semilinearCentralizer_eq_rank_centralizer_iterate` and
   `TauCeti.finrank_semilinearCentralizer_eq_finrank_centralizer_iterate`: cardinal rank over
   the fixed field agrees with rank over the ambient field, with finrank as a corollary.
@@ -180,10 +181,11 @@ variable {F E V : Type*} [CommRing F] [Field E] [Algebra F E]
   {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
 
 /-- **Descent for the semilinear centralizer.** If every element of `E` fixed by `σ` comes from
-`F` and `φ` is surjective, a family in `Z(φ)` that is linearly independent over `F` is linearly
+`F` and `φ` has spanning range, a family in `Z(φ)` linearly independent over `F` is linearly
 independent over `E` in `Module.End E V`. -/
 theorem linearIndependent_of_semilinearCentralizer
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ)
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤)
     {ι : Type*} {f : ι → semilinearCentralizer F σ hσ φ} (hf : LinearIndependent F f) :
     LinearIndependent E fun i ↦ (f i : Module.End E V) :=
   linearIndependent_of_intertwining hfix hφ
@@ -191,13 +193,24 @@ theorem linearIndependent_of_semilinearCentralizer
       (semilinearCentralizer F σ hσ φ).toSubmodule.subtype (Submodule.ker_subtype _)
 
 /-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
-of `E` fixed by `σ` comes from `F` and `φ` is surjective, then `dim_F Z(φ) ≤ (dim_E V)²`, as a
+of `E` fixed by `σ` comes from `F`, `φ` has spanning range, and `V` is finite-dimensional over `E`,
+then `dim_F Z(φ) ≤ (dim_E V)²` as a
 bound on the rank. -/
 theorem rank_semilinearCentralizer_le [FiniteDimensional E V]
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤) :
     Module.rank F (semilinearCentralizer F σ hσ φ) ≤ (Module.finrank E V ^ 2 : ℕ) := by
   rw [sq, ← Subalgebra.rank_toSubmodule]
   exact rank_le_of_intertwining hfix hφ fun _ ↦ (mem_semilinearCentralizer_iff (hσ := hσ)).1
+
+/-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
+of `E` fixed by `σ` comes from `F`, `φ` has spanning range and `V` has finite
+dimension over `E`, `dim_F Z(φ) ≤ (dim_E V)²`. -/
+theorem finrank_semilinearCentralizer_le [FiniteDimensional E V]
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤) :
+    Module.finrank F (semilinearCentralizer F σ hσ φ) ≤ Module.finrank E V ^ 2 :=
+  Module.finrank_le_of_rank_le (rank_semilinearCentralizer_le hfix hφ)
 
 end Descent
 
@@ -208,19 +221,12 @@ variable {F E V : Type*} [Field F] [Field E] [Algebra F E]
   {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
 
 /-- The semilinear centralizer is finite-dimensional over `F` when `V` is finite-dimensional over
-`E`, every element of `E` fixed by `σ` comes from `F` and `φ` is surjective. -/
+`E`, every element of `E` fixed by `σ` comes from `F` and `φ` has spanning range. -/
 theorem finiteDimensional_semilinearCentralizer [FiniteDimensional E V]
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤) :
     FiniteDimensional F (semilinearCentralizer F σ hσ φ) :=
-  Module.rank_lt_aleph0_iff.1 <|
-    (rank_semilinearCentralizer_le hfix hφ).trans_lt Cardinal.natCast_lt_aleph0
-
-/-- **Dimension of the semilinear centralizer** (Lawrence–Venkatesh, Lemma 2.1): if every element
-of `E` fixed by `σ` comes from `F` and `φ` is surjective, then `dim_F Z(φ) ≤ (dim_E V)²`. -/
-theorem finrank_semilinearCentralizer_le [FiniteDimensional E V]
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
-    Module.finrank F (semilinearCentralizer F σ hσ φ) ≤ Module.finrank E V ^ 2 :=
-  Module.finrank_le_of_rank_le (rank_semilinearCentralizer_le hfix hφ)
+  Module.finite_of_rank_le_nat (rank_semilinearCentralizer_le hfix hφ)
 
 end Dimension
 
@@ -282,14 +288,15 @@ variable {F M E V : Type*} [CommRing F] [CommSemiring M] [Field E]
   [AddCommMonoid V] [Module E V] [Module F V] [Module M V]
   [IsScalarTower F E V] [IsScalarTower M E V]
 
-/-- For surjective `φ`, if `σ` fixes precisely the image of `F`, then the rank over `F` of
+/-- For `φ` with spanning range, if `σ` fixes precisely the image of `F`, then the rank over `F` of
 the centralizer of `φ` is at most the rank of the centralizer of the `n`-fold iterate over any
 scalar semiring `M` embedded in `E` and fixed by `σ^[n]`. The space can have infinite dimension. -/
 theorem rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate
     {σ τ : E →+* E} (hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a)
     (hτ : ∀ a : M, τ (algebraMap M E a) = algebraMap M E a)
     {φ : V →ₛₗ[σ] V} {n : ℕ} (hn : (σ : E → E)^[n] = τ)
-    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range) (hφ : Function.Surjective φ) :
+    (hfix : ∀ x : E, σ x = x → x ∈ (algebraMap F E).range)
+    (hφ : Submodule.span E (Set.range φ) = ⊤) :
     Module.rank F (semilinearCentralizer F σ hσ φ) ≤
       Module.rank M (semilinearCentralizer M τ hτ (φ.semilinearIterate hn)) := by
   let := Module.addCommMonoidToAddCommGroup E (M := V)
@@ -302,7 +309,8 @@ theorem rank_semilinearCentralizer_le_rank_semilinearCentralizer_iterate
     ⟨b i, semilinearCentralizer_subset_semilinearCentralizer_iterate hσ hτ φ hn (b i).property⟩
   have hi : LinearIndependent M c := by
     apply LinearIndependent.of_comp B.toSubmodule.subtype
-    have hb := linearIndependent_of_semilinearCentralizer (f := b) hfix hφ s.property
+    have hb := linearIndependent_of_semilinearCentralizer (f := b) hfix
+      hφ s.property
     exact hb.restrict_scalars' M
   have : Nontrivial M := (algebraMap M E).domain_nontrivial
   exact hi.cardinal_le_rank
@@ -318,10 +326,10 @@ variable {F E V : Type*} [CommSemiring F] [Field E] [Algebra F E] [AddCommMonoid
   {σ : E →+* E} {hσ : ∀ a : F, σ (algebraMap F E a) = algebraMap F E a} {φ : V →ₛₗ[σ] V}
 
 /-- The scalar-extension map from the semilinear centralizer into endomorphisms is injective
-when the semilinear map is surjective and the coefficient semiring maps onto the fixed subfield. -/
+when the semilinear map has spanning range and the scalars map onto the fixed subfield. -/
 theorem semilinearCentralizer_liftBaseChange_injective
     (hfix : ∀ a : E, σ a = a → a ∈ Set.range (algebraMap F E))
-    (hφ : Function.Surjective φ) :
+    (hφ : Submodule.span E (Set.range φ) = ⊤) :
     Function.Injective
       ((semilinearCentralizer F σ hσ φ).toSubmodule.subtype.liftBaseChange E) := by
   let := Module.addCommMonoidToAddCommGroup E (M := V)
@@ -346,7 +354,8 @@ theorem semilinearCentralizer_liftBaseChange_injective
   let b := Module.Free.chooseBasis K D
   apply (LinearMap.liftBaseChange_injective_iff _ b).mpr
   exact linearIndependent_of_semilinearCentralizer (f := b)
-    (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩) hφ b.linearIndependent
+    (fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩)
+    hφ b.linearIndependent
 
 end ScalarExtension
 
@@ -415,7 +424,8 @@ theorem bijective_liftEquiv_semilinearCentralizer_inclusion (hσ : IsOfFinOrder 
         (congrArg AlgHom.toLinearMap (Subalgebra.val_comp_inclusion _))
     have hi : Injective ((Cφ).toSubmodule.subtype.comp (i.toLinearMap.liftBaseChange E)) := by
       rw [he]
-      exact semilinearCentralizer_liftBaseChange_injective (hσ := σ.commutes) hfix φ.surjective
+      exact semilinearCentralizer_liftBaseChange_injective (hσ := σ.commutes) hfix
+        (by erw [φ.surjective.range_eq, Submodule.span_univ])
     intro x y hxy
     apply hi
     exact congrArg Subtype.val hxy

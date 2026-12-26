@@ -27,6 +27,12 @@ when `K ⟶ L` is `ℵ₀`-pure in the sense of Mathlib's `IsCardinalPure`. Over
 source the finitely presentable modules are those with a finite presentation by representables,
 so both conditions are lifting conditions against finite presentations.
 
+Since finite presentability is a categorical property, an equivalence of module categories
+carries pure epimorphisms to pure epimorphisms
+(`CategoryTheory.Equivalence.isPureEpi_functor_map`), so the characterization of flatness through
+an epimorphism from a projective module shows that it preserves and reflects flatness
+(`CategoryTheory.Equivalence.flat_functor_obj_iff`).
+
 Finally, `TauCeti.ModCat.flat_lazard_tfae` collects the characterizations of flatness by
 finite-free factorization, filteredness of `FiniteFreeOver F`, small filtered colimits of finite
 free modules, and purity of epimorphisms.
@@ -37,6 +43,10 @@ free modules, and purity of epimorphisms.
   Théorème 1.2 and Corollaire 1.3, pp. 84–85 (finite-free factorization, filtered colimits and
   purity of surjections onto a flat module), and Lemme 2.2 and Théorème 2.3 (i) ⇔ (ii),
   pp. 86–87 (purity of the injection and lifting from finitely presented modules).
+* T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
+  Corollary (4.33), p. 134 (flatness through lifting from finitely presented modules), and §18A,
+  p. 481 (flatness is preserved by equivalences of module categories, since finite presentation
+  is).
 * B. Stenström, *Purity in functor categories*, J. Algebra 8 (1968), 352–361, §2, Definition of
   pure sequences and flat objects and Lemma 8 (a) ⇔ (c), p. 354.
 * W. Crawley-Boevey, *Locally finitely presented additive categories*, Comm. Algebra 22 (1994),
@@ -45,7 +55,7 @@ free modules, and purity of epimorphisms.
 
 public section
 
-universe v u
+universe v u u'
 
 open CategoryTheory Limits
 
@@ -181,3 +191,39 @@ theorem flat_lazard_tfae [EssentiallySmall.{v} C] (F : ModCat.{v} C) :
   tfae_finish
 
 end TauCeti.ModCat
+
+namespace CategoryTheory.Equivalence
+
+open TauCeti.ModCat
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+  {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
+  (E : TauCeti.ModCat.{v} C ≌ TauCeti.ModCat.{v} S)
+
+/-- An equivalence of module categories over essentially small preadditive categories carries
+pure epimorphisms to pure epimorphisms, since it preserves finite presentability. -/
+theorem isPureEpi_functor_map {L M : TauCeti.ModCat.{v} C} {p : L ⟶ M} (hp : IsPureEpi p) :
+    IsPureEpi (E.functor.map p) := by
+  refine ⟨fun P hP φ ↦ ?_⟩
+  have := (isFinitelyPresentable_iff_isFinitelyPresentedFunctor P).2 hP
+  obtain ⟨ψ, hψ⟩ := hp.exists_lift
+    ((isFinitelyPresentable_iff_isFinitelyPresentedFunctor (E.inverse.obj P)).1 inferInstance)
+    ((E.symm.toAdjunction.homEquiv P M).symm φ)
+  refine ⟨E.symm.toAdjunction.homEquiv P L ψ, ?_⟩
+  simpa [hψ] using (E.symm.toAdjunction.homEquiv_naturality_right ψ p).symm
+
+/-- An equivalence of module categories over essentially small preadditive categories preserves
+flatness. -/
+private theorem flat_functor_obj (F : TauCeti.ModCat.{v} C) [F.Flat] : (E.functor.obj F).Flat := by
+  have : Projective (E.functor.obj (Projective.over F)) :=
+    (E.map_projective_iff _).2 inferInstance
+  exact (E.isPureEpi_functor_map (Flat.isPureEpi (Projective.π F))).flat
+
+/-- **Flatness is a categorical property.** An equivalence of module categories over essentially
+small preadditive categories preserves and reflects flatness. -/
+@[simp]
+theorem flat_functor_obj_iff (F : TauCeti.ModCat.{v} C) : (E.functor.obj F).Flat ↔ F.Flat :=
+  ⟨fun _ ↦ (flat_iff_of_iso (E.unitIso.app F)).2 (E.symm.flat_functor_obj (E.functor.obj F)),
+    fun _ ↦ E.flat_functor_obj F⟩
+
+end CategoryTheory.Equivalence

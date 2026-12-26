@@ -19,7 +19,10 @@ one for each neighbour of `u`. The disjoint union is expressed using graph maps 
 sigma type and their supremum.
 
 This decomposition is the structural input to induction on the vertex set in identities
-for matching polynomials and path trees.
+for matching polynomials and path trees. Individually, each branch is the image of the graph
+embedding `SimpleGraph.pathTreePrependEmbedding`, and its range consists of the paths with a
+given second vertex (`SimpleGraph.range_pathTreePrependEmbedding`). Adjacent nonroot paths lie in
+the same branch (`SimpleGraph.snd_eq_of_pathTree_adj`).
 
 ## References
 
@@ -223,5 +226,81 @@ theorem pathTreeRootDeletionIso_symm_apply_tail
     (q.2.val.map (Embedding.induce _).toHom)).symm.trans
       (heq_of_eq (Walk.tail_cons ((G.mem_neighborSet u w).1 w.property)
         (q.2.val.map (Embedding.induce _).toHom))).symm
+
+/-- Prepending the edge `uw` embeds the path tree of `G - u` at a neighbour `w` of `u` into the
+path tree of `G` at `u`. Its range is the branch of paths whose second vertex is `w`
+(`SimpleGraph.range_pathTreePrependEmbedding`). -/
+def pathTreePrependEmbedding (w : G.neighborSet u) :
+    (G.induce ({u}ᶜ : Set V)).pathTree ⟨w, G.neighborSet_subset_compl u w.property⟩ ↪g
+      G.pathTree u where
+  toFun p := ⟨p.1.val, G.pathTreePrepend u w p.2⟩
+  inj' p q h := by
+    have hpq := (G.pathTreeRootDeletionIso u).injective (a₁ := ⟨w, p⟩) (a₂ := ⟨w, q⟩)
+      (Subtype.ext (by rwa [pathTreeRootDeletionIso_apply_val, pathTreeRootDeletionIso_apply_val]))
+    exact eq_of_heq (Sigma.mk.inj_iff.1 hpq).2
+  map_rel_iff' {p q} := G.pathTreePrepend_adj u w p q
+
+/-- The embedding of a branch keeps the endpoint of a path and prepends the edge `uw`. -/
+@[simp]
+theorem pathTreePrependEmbedding_apply (w : G.neighborSet u)
+    (p : Σ v, (G.induce ({u}ᶜ : Set V)).Path
+      ⟨w, G.neighborSet_subset_compl u w.property⟩ v) :
+    G.pathTreePrependEmbedding u w p = ⟨p.1.val, G.pathTreePrepend u w p.2⟩ := (rfl)
+
+/-- The root of the path tree lies in no branch: its second vertex is `u` itself, not a
+neighbour `w` of `u`. -/
+theorem pathTreeRoot_notMem_setOf_snd_eq (w : G.neighborSet u) :
+    G.pathTreeRoot u ∉ {p : Σ v, G.Path u v | p.2.val.snd = w.val} := fun h ↦
+  ((G.mem_neighborSet u w).1 w.property).ne ((G.snd_pathTreeRoot u).symm.trans h)
+
+/-- The branch of the path tree at a neighbour `w` of `u`, the image of the path tree of
+`G - u` at `w`, consists of the paths whose second vertex is `w`. -/
+theorem range_pathTreePrependEmbedding (w : G.neighborSet u) :
+    Set.range (G.pathTreePrependEmbedding u w) = {p | p.2.val.snd = w.val} := by
+  ext p
+  constructor
+  · rintro ⟨q, rfl⟩
+    rw [Set.mem_ofPred_eq, pathTreePrependEmbedding_apply, pathTreePrepend_val]
+    exact Walk.snd_cons _ _
+  · intro hp
+    rw [Set.mem_ofPred_eq] at hp
+    have hne : p ≠ G.pathTreeRoot u := by
+      rintro rfl
+      exact G.pathTreeRoot_notMem_setOf_snd_eq u w hp
+    obtain ⟨⟨w', q⟩, hq⟩ := (G.pathTreeRootDeletionIso u).surjective ⟨p, hne⟩
+    have hw : w' = w := by
+      apply Subtype.ext
+      have hsymm : (G.pathTreeRootDeletionIso u).symm ⟨p, hne⟩ = ⟨w', q⟩ := by
+        rw [← hq, RelIso.symm_apply_apply]
+      have hfst := G.pathTreeRootDeletionIso_symm_apply_fst u ⟨p, hne⟩
+      rw [hsymm] at hfst
+      exact hfst.trans hp
+    subst hw
+    refine ⟨q, ?_⟩
+    rw [pathTreePrependEmbedding_apply, ← pathTreeRootDeletionIso_apply_val, hq]
+
+/-- The embedding of a branch sends the root to the one-edge path from `u` to `w`, the root's
+neighbour in the path tree of `G` that ends at `w`. -/
+theorem pathTreePrependEmbedding_pathTreeRoot (w : G.neighborSet u) :
+    G.pathTreePrependEmbedding u w ((G.induce ({u}ᶜ : Set V)).pathTreeRoot _) =
+      (G.pathTreeRootNeighborSetEquiv u).symm w := by
+  rw [pathTreeRoot_def, pathTreePrependEmbedding_apply, pathTreeRootNeighborSetEquiv_symm_apply_coe]
+  refine Sigma.ext rfl (heq_of_eq (Subtype.ext ?_))
+  simp [pathTreePrepend_val]
+
+variable {G u} in
+/-- Two adjacent vertices of the path tree, neither of them the root, are paths with the same
+second vertex. -/
+theorem snd_eq_of_pathTree_adj {p q : Σ v, G.Path u v} (hpq : (G.pathTree u).Adj p q)
+    (hp : p ≠ G.pathTreeRoot u) (hq : q ≠ G.pathTreeRoot u) :
+    p.2.val.snd = q.2.val.snd := by
+  let e := G.pathTreeRootDeletionIso u
+  have hind : ((G.pathTree u).induce {G.pathTreeRoot u}ᶜ).Adj ⟨p, hp⟩ ⟨q, hq⟩ := induce_adj.2 hpq
+  have hadj := e.symm.map_adj_iff.2 hind
+  have hfst : (e.symm ⟨p, hp⟩).1 = (e.symm ⟨q, hq⟩).1 := by
+    by_contra hne
+    exact not_adj_iSup_map_sigmaMk_of_fst_ne _ hne hadj
+  rw [← G.pathTreeRootDeletionIso_symm_apply_fst u ⟨p, hp⟩,
+    ← G.pathTreeRootDeletionIso_symm_apply_fst u ⟨q, hq⟩, hfst]
 
 end SimpleGraph

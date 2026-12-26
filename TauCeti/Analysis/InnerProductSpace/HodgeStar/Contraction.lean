@@ -39,7 +39,8 @@ coclosed.
 ## Main results
 
 * `TauCeti.inner_wedgeLeft_eq_inner_koszulDifferential`: `⟪u ∧ x, y⟫ = ⟪x, ι_u y⟫` in every
-  degree, and `TauCeti.adjoint_wedgeLeft`: the adjoint of `ε_u` is `ι_u`.
+  degree, `TauCeti.adjoint_wedgeLeft`: the adjoint of `ε_u` is `ι_u`, and
+  `TauCeti.adjoint_koszulDifferential`: the adjoint of `ι_u` is `ε_u`.
 * `TauCeti.toContinuousLinearMap_wedgeLeft_comp_wedgeLeft`: `ε_u ε_u = 0` as bounded operators.
 * `TauCeti.hodgeLaplacian_wedgeLeft`: `ε_u ε_u* + ε_u* ε_u = ‖u‖²` in positive degrees, and
   `TauCeti.adjoint_wedgeLeft_comp_wedgeLeft_zero`: `ε_u* ε_u = ‖u‖²` on scalars, as identities of
@@ -90,6 +91,11 @@ theorem adjoint_wedgeLeft (u : V) (n : ℕ) :
     LinearMap.adjoint (ExteriorAlgebra.wedgeLeft u n) = koszulDifferential (innerₗ V u) n :=
   ((LinearMap.eq_adjoint_iff _ _).2 fun y x ↦ by
     rw [real_inner_comm, ← inner_wedgeLeft_eq_inner_koszulDifferential, real_inner_comm]).symm
+
+/-- The adjoint of the contraction by `⟪u, ·⟫` is exterior multiplication by `u`. -/
+theorem adjoint_koszulDifferential (u : V) (n : ℕ) :
+    LinearMap.adjoint (koszulDifferential (innerₗ V u) n) = ExteriorAlgebra.wedgeLeft u n := by
+  rw [← adjoint_wedgeLeft, LinearMap.adjoint_adjoint]
 
 /-- Exterior multiplication by `u` squares to zero as a bounded operator, `u ∧ u ∧ x = 0`. -/
 @[simp]

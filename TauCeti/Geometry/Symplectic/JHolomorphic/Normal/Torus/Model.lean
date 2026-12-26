@@ -238,9 +238,7 @@ theorem isPseudoholomorphic_proj_smoothNormalModelStructure :
     have h : ofComplexManifold ℂ ℂ = SmoothAlmostComplexStructure.const
         (LinearMap.toContinuousLinearMap (AlmostComplexStructure.ofComplexModule ℂ).toLinearMap)
         (AlmostComplexStructure.ofComplexModule ℂ).apply_apply :=
-      ofComplexManifold_self_eq_constSmooth.trans <| SmoothAlmostComplexStructure.ext fun z w ↦
-        (AlmostComplexStructure.constSmooth_apply _ z w).trans
-          (const_apply (LinearMap.toContinuousLinearMap _) _ z w).symm
+      ofComplexManifold_self_eq_constSmooth.trans (AlmostComplexStructure.constSmooth_eq_const _)
     rw [h]
     exact (isPseudoholomorphic_fst_smoothNormalModelStructure hν hμ).isPseudoholomorphicAt p
   have hmk : IsPseudoholomorphicAt (ofComplexManifold ℂ ℂ)

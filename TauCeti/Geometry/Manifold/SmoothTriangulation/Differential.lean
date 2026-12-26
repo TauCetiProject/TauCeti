@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.StarImmersion
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Immersion
 import Mathlib.Analysis.Convex.PathConnected
 import Mathlib.Order.Interval.Set.Infinite
 import Mathlib.Topology.Order.IntermediateValue
@@ -21,13 +20,14 @@ modelled on a finite-dimensional real space: on every closed simplex `κ` is an 
 simplex. Read in an extended chart `φ`, its differential at a point `b` sends a point `x` of a
 closed simplex containing `b` to the derivative from the right at `0` of `φ ∘ κ` along the segment
 from `b` to `x`. This differential is injective on the whole closed star of `b`, also for points
-of different simplices (`TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`). This
-is Munkres' Theorem 8.4: a homeomorphism onto a manifold which is non-degenerate on every closed
-simplex is an immersion of the complex. Consequently a smooth triangulation, read in a chart on a
-subcomplex whose image lies in the chart source, is a star immersion
-(`TauCeti.IsSmoothTriangulation.isStarImmersion_extChartAt_comp_realizationMap`), the form in which
-the secant approximation and rectification theorems for star immersions apply to it. The manifold
-`M` may have boundary or corners.
+of different simplices, so a smooth triangulation is a star immersion into `M`
+(`TauCeti.IsSmoothTriangulation.isStarMImmersion`). This is Munkres' Theorem 8.4: a homeomorphism
+onto a manifold which is non-degenerate on every closed simplex is an immersion of the complex.
+Read in a chart on a subcomplex whose image lies in the chart source, a smooth triangulation is
+therefore a Euclidean star immersion
+(`TauCeti.IsStarMImmersion.isStarImmersion_extChartAt_comp_realizationMap`), the form in which the
+secant approximation and rectification theorems for star immersions apply to it. The manifold `M`
+may have boundary or corners.
 
 That `κ` is a homeomorphism onto the manifold `M` is essential: the two edges `t ↦ (t, t ^ 2)` and
 `t ↦ (t, -t ^ 2)` leaving the origin of the plane form a topological embedding into the plane which
@@ -35,11 +35,10 @@ is an immersion on each edge, but its differential at the common vertex identifi
 
 ## Main results
 
-* `TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`: read in a chart, the
-  differential of a smooth triangulation at a point is injective on its closed star.
-* `TauCeti.IsSmoothTriangulation.isStarImmersion_extChartAt_comp_realizationMap`: a smooth
-  triangulation, read in a chart on a subcomplex whose image lies in the chart source, is a star
-  immersion.
+* `TauCeti.IsSmoothTriangulation.isStarMImmersion`: a smooth triangulation is a star immersion
+  into the manifold (Munkres, Theorem 8.4); its differential at a point, read in any chart whose
+  source contains the image of the point, is injective on the closed star of the point
+  (`TauCeti.IsStarMImmersion.eq_of_hasDerivWithinAt_extChartAt`).
 
 ## References
 
@@ -295,7 +294,7 @@ an extended chart whose source contains `κ b`. If `κ` has, in the chart, the s
 the right along the segments from `b` to points `x` and `y` of closed simplices containing `b`,
 then `x = y`. This is the star condition of `TauCeti.IsStarImmersion` for the chart
 representative of `κ`. -/
-theorem eq_of_hasDerivWithinAt_extChartAt (h : IsSmoothTriangulation I n κ) {x₀ : M}
+private theorem eq_of_hasDerivWithinAt_extChartAt (h : IsSmoothTriangulation I n κ) {x₀ : M}
     {σ τ : Face K} {b x : StandardSimplex σ.val} {b' y : StandardSimplex τ.val} {u : E}
     (hb : (b : ι →₀ ℝ) = b') (hb₀ : κ (faceInclusion K σ b) ∈ (extChartAt I x₀).source)
     (hx : HasDerivWithinAt (IccExtend zero_le_one
@@ -322,33 +321,12 @@ theorem eq_of_hasDerivWithinAt_extChartAt (h : IsSmoothTriangulation I n κ) {x�
   · exact heq
   · exact (false_of_hasDerivWithinAt_of_lt κ x₀ hb₀ hfin hD hbp rfl hy hx hlt).elim
 
-/-- **A smooth triangulation is a star immersion in charts.** Let `κ` be a `Cⁿ` triangulation of a
-weakly locally compact `Cⁿ` and `C¹` manifold, and `L` a subcomplex of `K` whose
-realization `κ` maps into the source of an extended chart `φ`. Then `φ ∘ κ` on `|L|` is a `Cⁿ`
-star immersion: it is an immersion on every closed simplex, and by Munkres' Theorem 8.4
-(`TauCeti.IsSmoothTriangulation.eq_of_hasDerivWithinAt_extChartAt`) its differential is injective
-on the closed star of every point. -/
-theorem isStarImmersion_extChartAt_comp_realizationMap [IsManifold I n M]
-    (h : IsSmoothTriangulation I n κ) {L : AbstractSimplicialComplex ι} (hLK : L ≤ K) {x₀ : M}
-    (hL : ∀ z, κ (realizationMap hLK z) ∈ (extChartAt I x₀).source) :
-    IsStarImmersion n (extChartAt I x₀ ∘ κ ∘ realizationMap hLK) := by
-  have hR (σ : Face L) (z : StandardSimplex σ.val) :
-      realizationMap hLK (faceInclusion L σ z) = faceInclusion K ⟨σ.val, hLK σ.property⟩ z :=
-    congrFun (realizationMap_comp_faceInclusion hLK σ) z
-  have hcomp (σ : Face L) : (extChartAt I x₀ ∘ κ ∘ realizationMap hLK) ∘ faceInclusion L σ =
-      extChartAt I x₀ ∘ κ ∘ faceInclusion K ⟨σ.val, hLK σ.property⟩ :=
-    funext fun z => by simp only [comp_apply, hR]
-  refine isStarImmersion_iff.mpr ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩
-  · rw [hcomp]
-    refine (isSmoothTriangulation_iff.mp h _).extChartAt_comp ?_
-    rintro _ ⟨z, rfl⟩
-    rw [comp_apply, ← hR]
-    exact hL _
-  · rw [← comp_assoc, hcomp, comp_assoc, comp_assoc] at hx hy
-    refine h.eq_of_hasDerivWithinAt_extChartAt (σ := ⟨σ.val, hLK σ.property⟩)
-      (τ := ⟨τ.val, hLK τ.property⟩) hb ?_ hx hy
-    rw [← hR]
-    exact hL _
+/-- **Munkres, Theorem 8.4: a smooth triangulation is a star immersion.** A `Cⁿ` triangulation of
+a weakly locally compact `C¹` manifold is a `Cⁿ` star immersion into the manifold: its
+differential is injective on the closed star of every point. -/
+theorem isStarMImmersion (h : IsSmoothTriangulation I n κ) : IsStarMImmersion I n κ :=
+  isStarMImmersion_iff.mpr ⟨isSmoothTriangulation_iff.mp h, fun _ _ _ _ _ _ _ hb hx hy =>
+    h.eq_of_hasDerivWithinAt_extChartAt hb (mem_extChartAt_source _) hx hy⟩
 
 end IsSmoothTriangulation
 

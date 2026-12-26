@@ -39,6 +39,8 @@ part of `f.normalization` over the open image of `f` is the normalization of `Y`
   normalization of a scheme-theoretically dominant morphism is scheme-theoretically dominant.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_toNormalization`: over the image of an open immersion
   `f : Y ⟶ J`, the normalization of `J` in `Y` is `Y`.
+* `AlgebraicGeometry.Scheme.Hom.isIso_pullbackSnd_fromNormalization_of_isIso`: when relative
+  normalization after flat base change is trivial, so is the pullback of the normalization.
 * `AlgebraicGeometry.Scheme.Hom.canonicallyOverNormalization`: the relative normalization of
   `f : Y ⟶ J` lies canonically over `J` through `f.fromNormalization`.
 * `AlgebraicGeometry.Scheme.Hom.isDominant_fromNormalization`: relative normalization of a dominant
@@ -142,6 +144,29 @@ theorem isPullback_toNormalization [IsOpenImmersion f] :
     ?_ (by simp) (by simp) (by simp)
   rw [asIso_hom, Iso.refl_hom, Category.comp_id, ← cancel_epi (inv (pullback.snd _ _)),
     IsIso.inv_hom_id_assoc, h, pullback.lift_fst]
+
+/-- If the relative normalization after a flat base change is trivial, then the pullback of
+the original normalization is trivial as well. -/
+theorem isIso_pullbackSnd_fromNormalization_of_isIso {X Y S : Scheme.{u}}
+    (f : X ⟶ Y) [QuasiCompact f] [QuasiSeparated f]
+    (g : S ⟶ Y) [Flat g]
+    [IsIso (pullback.snd f g).fromNormalization] :
+    IsIso (pullback.snd f.fromNormalization g) := by
+  let m := (pullback.snd f g).toNormalization ≫ f.normalizationPullback g
+  have sq : IsPullback (pullback.fst f g) m f.toNormalization
+      (pullback.fst f.fromNormalization g) := by
+    refine IsPullback.of_bot ?_ (by simp [m]) (IsPullback.of_hasPullback f.fromNormalization g)
+    simpa [m] using IsPullback.of_hasPullback f g
+  have : IsSchemeTheoreticallyDominant m := IsSchemeTheoreticallyDominant.of_isPullback sq
+  have := IsSchemeTheoreticallyDominant.of_comp (pullback.snd f g).toNormalization
+    (f.normalizationPullback g)
+  have : IsIso (f.normalizationPullback g ≫ pullback.snd f.fromNormalization g) := by
+    rw [Hom.normalizationPullback_snd]
+    infer_instance
+  have := IsClosedImmersion.of_comp (f.normalizationPullback g) (pullback.snd f.fromNormalization g)
+  have : IsIso (f.normalizationPullback g) :=
+    IsClosedImmersion.isIso_iff_ker_eq_bot.mpr (f.normalizationPullback g).ker_eq_bot
+  exact IsIso.of_isIso_comp_left (f.normalizationPullback g) _
 
 end AlgebraicGeometry.Scheme.Hom
 

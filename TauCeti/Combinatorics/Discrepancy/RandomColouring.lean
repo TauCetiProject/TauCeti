@@ -7,20 +7,24 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import TauCeti.Combinatorics.Discrepancy.Basic
+public import TauCeti.Combinatorics.Discrepancy.SetSystem
 import TauCeti.Probability.Distributions.Uniform.Finite.Hoeffding
 
 /-!
 # The random colouring bound for the discrepancy of a matrix
 
 If a real matrix `A` has `m` rows, each of squared Euclidean norm at most `s`, then its
-discrepancy is at most `√(2 s log (2m))`. For the incidence matrix of `m` sets on `n` points this
-reads `√(2 n log (2m))`.
+discrepancy is at most `√(2 s log (2m))`. A row of the incidence matrix of a family of sets has
+squared norm the size of the set, so `m` sets of size at most `s` have discrepancy at most
+`√(2 s log (2m))`, and `m` sets on `n` points have discrepancy at most `√(2 n log (2m))`.
 
 ## Main results
 
 * `Matrix.discrepancy_le_sqrt`: the random colouring bound
   `discrepancy A ≤ √(2 s log (2m))`.
+* `TauCeti.setSystemDisc_le_sqrt`: the same bound for `m` finite sets of size at most `s`, on any
+  type of points.
+* `TauCeti.setSystemDisc_le_sqrt_card`: the bound `√(2 n log (2m))` for `m` sets on `n` points.
 
 ## Implementation notes
 
@@ -102,3 +106,32 @@ theorem discrepancy_le_sqrt (A : Matrix ι V ℝ) (s : ℝ) (hs : ∀ i, ∑ j, 
   exact (hcard'.trans_lt hsum).false
 
 end Matrix
+
+namespace TauCeti
+
+variable {ι V : Type*} [Fintype ι]
+
+/-- **The random colouring bound for sets of bounded size.** A family of `m` finite sets, each with
+at most `s` points, has discrepancy at most `√(2 s log (2m))`. -/
+theorem setSystemDisc_le_sqrt (S : ι → Finset V) (s : ℝ) (hs : ∀ i, (#(S i) : ℝ) ≤ s) :
+    setSystemDisc S ≤ √(2 * s * log (2 * Fintype.card ι)) := by
+  classical
+  -- Only the finitely many points of the sets matter.
+  have hS : (fun i ↦ S i ∩ univ.biUnion S) = S :=
+    funext fun i ↦ inter_eq_left.2 (subset_biUnion_of_mem S (mem_univ i))
+  rw [← hS, ← setSystemDisc_subtype, setSystemDisc_eq_discrepancy]
+  refine Matrix.discrepancy_le_sqrt _ s fun i ↦ le_trans ?_ (hs i)
+  -- The squared norm of a row of an incidence matrix is the size of its set.
+  have hrow {W : Type _} [Fintype W] [DecidableEq W] (T : ι → Finset W) :
+      ∑ v, incidenceMatrix T i v ^ 2 = #(T i) := by
+    simp [incidenceMatrix_apply]
+  rw [hrow, card_subtype]
+  exact_mod_cast card_filter_le _ _
+
+/-- **The random colouring bound for families of sets.** A family of `m` sets on `n` points has
+discrepancy at most `√(2 n log (2m))`. -/
+theorem setSystemDisc_le_sqrt_card [Fintype V] (S : ι → Finset V) :
+    setSystemDisc S ≤ √(2 * Fintype.card V * log (2 * Fintype.card ι)) :=
+  setSystemDisc_le_sqrt S _ fun i ↦ Nat.cast_le.2 (card_le_univ (S i))
+
+end TauCeti

@@ -39,6 +39,8 @@ operator, and the supremum and infimum of its Rayleigh quotient there are eigenv
 `λ` depends only on the adjacency counts (`TauCeti.secondEigenvalue_eq_of_adjCount_eq`). These
 bounds are the input to the estimates for powers and zig-zag products of rotation maps.
 
+Port relabeling preserves the spectral parameter (`TauCeti.secondEigenvalue_relabelPorts`).
+
 For an involutive rotation map with at least two vertices and at least one port, this is
 the spectral expansion parameter λ(G) of Reingold, Vadhan, and Wigderson (Definition 2.2):
 the largest absolute eigenvalue on the zero-sum subspace, or the second-largest absolute
@@ -320,5 +322,11 @@ theorem secondEigenvalue_eq_of_adjCount_eq {P' : Type*} [Fintype P'] {R : V × P
     {R' : V × P' → V × P'} (h : adjCount R = adjCount R') :
     secondEigenvalue R = secondEigenvalue R' := by
   rw [secondEigenvalue, secondEigenvalue, normAdj_eq_of_adjCount_eq h]
+
+/-- Relabeling ports preserves the spectral parameter `secondEigenvalue`. -/
+@[simp] theorem secondEigenvalue_relabelPorts {P' : Type*} [Fintype P']
+    (e : P ≃ P') (R : V × P → V × P) :
+    secondEigenvalue (relabelPorts e R) = secondEigenvalue R :=
+  secondEigenvalue_eq_of_adjCount_eq (adjCount_relabelPorts e R)
 
 end TauCeti

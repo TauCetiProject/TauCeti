@@ -123,7 +123,7 @@ theorem transfer_comp_map_subtype_id (M : Rep R G) (S : Subgroup G) [S.FiniteInd
       S.index • 𝟙 _ := by
   rw [← TauCeti.groupHomology.indIso_inv_comp_map_counit, transfer_comp_indIso_inv_assoc,
     _root_.groupHomology.functor_map, ← _root_.groupHomology.map_id_comp,
-    TauCeti.Rep.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
+    Subgroup.resIndAdjunction_unit_app_comp_indResAdjunction_counit_app,
     _root_.groupHomology.map_id_nsmul_id]
 
 /-- A class in `Hₙ(G, M)` whose transfer to the finite-index subgroup `S` vanishes is killed by

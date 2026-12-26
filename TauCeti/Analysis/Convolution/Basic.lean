@@ -6,12 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convolution
+public import Mathlib.Topology.MetricSpace.Thickening
 public import Mathlib.Topology.Semicontinuity.Defs
 
 import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import TauCeti.MeasureTheory.Integral.Bochner.MeanZero
+import TauCeti.MeasureTheory.Integral.Dilation
 import TauCeti.MeasureTheory.Group.Prod
 
 /-!
@@ -32,6 +38,10 @@ convolution against a scalar kernel `ρ : G → 𝕜`: `ρ ⋆ (L ∘ f) = L (ρ
 `ρ ⋆ f` exists (`ContinuousLinearMap.convolution_lsmul_comp_comm`). This is the convolution form
 of `ContinuousLinearMap.integral_comp_comm`. It lets a mollification be moved through a continuous
 linear map, for instance to mollify the image of a function in a dual space.
+
+Convolution with a scalar kernel also preserves closed linear constraints: if `f` takes values
+almost everywhere in a closed submodule `C`, then `ρ ⋆ f` takes values in `C` everywhere, for every
+scalar kernel `ρ` (`MeasureTheory.convolution_mem_of_ae_mem`).
 
 Mollification by a nonnegative real kernel `ρ` of integral `1` supported in `ball 0 R` preserves
 one-sided bounds: a lower (upper) bound on `g` over `ball x₀ R` is a lower (upper) bound on
@@ -73,6 +83,12 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 `closedBall 0 t`, the first is at most `M` times the integral of `‖f x - f w‖ₑ` over
 `w ∈ closedBall x t`.
 
+On a finite-dimensional real normed space `E` of dimension `n` with an additive Haar measure,
+convolving with the dilation `k_ε y = ε⁻ⁿ • k (ε⁻¹ • y)`, `ε > 0`, of a real or complex kernel `k`
+averages `f` at scale `ε`: `(k_ε ⋆ f) x = ∫ k z • f (x - ε • z) dz`, and the convolution exists
+exactly when this integral does. For an even real kernel `ρ` the substitution `z ↦ -z` turns this
+into `(ρ_ε ⋆ f) x = ∫ ρ z • f (x + ε • z) dz`.
+
 ## Main declarations
 
 * `MeasureTheory.convolutionExists_of_ae_norm_le_of_integrable`,
@@ -84,11 +100,14 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `MeasureTheory.convolution_lsmul_comp_neg_apply_zero`: convolving with the reflection
   `t ↦ f (-t)` and evaluating at `0` gives the pairing `∫ L (f t) (g t)`, and `∫ f • g` for
   scalar `f`.
-* `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
+* `MeasureTheory.norm_convolution_le_integral_norm_mul_of_ae_norm_le`,
+  `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le`,
+  `MeasureTheory.norm_convolution_le_integral_norm_mul_norm`,
   `MeasureTheory.norm_convolution_lsmul_le_integral_norm_mul_norm` and
-  `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the sup bound (along a bilinear map and
-  along scalar multiplication) and the increment bound of the
-  convolution of an `L^∞` function with an integrable kernel.
+  `MeasureTheory.norm_convolution_lsmul_add_sub_le`: the bound by `‖L‖ ‖f‖₁ M`
+  (resp. `‖K‖₁ M` for scalar multiplication) when the second factor is at most `M` almost
+  everywhere, the sup bound (along a bilinear map and along scalar multiplication) and the
+  increment bound of the convolution of an `L^∞` function with an integrable kernel.
 * `MeasureTheory.MeasurePreserving.convolution_eq_integral_comp`: if a measure-preserving map
   `φ` carries `f` to `f₀`, then `(f ⋆ g) p = ∫ L (f₀ x) (g (p - φ x)) dμ(x)`.
 * `MeasureTheory.AEStronglyMeasurable.convolution_fst`: the convolution `(x, ω) ↦ (f ⋆ u(·, ω)) x`
@@ -101,6 +120,8 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   measure-preserving additive equivalence `e`.
 * `MeasureTheory.convolution_assoc_of_integrable_of_ae_norm_le`: pointwise associativity along
   compatible bilinear maps for two integrable fields and an essentially bounded function.
+* `MeasureTheory.convolution_mem_of_ae_mem`: if `f` lies almost everywhere in a closed submodule,
+  then `ρ ⋆ f` lies in it everywhere.
 * `ContinuousLinearMap.convolution_lsmul_comp_comm`: `ρ ⋆ (L ∘ f) = L (ρ ⋆ f)`.
 * `MeasureTheory.le_convolution_lsmul_of_forall_le` and
   `MeasureTheory.convolution_lsmul_le_of_forall_le`: one-sided bounds on a ball pass to the
@@ -119,6 +140,18 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   semicontinuity.
 * `MeasureTheory.convolution_indicator_eq_of_forall_sub_mem`: replacing `g` by its indicator on a
   set containing `x - support f` does not change `(f ⋆ g) x`.
+* `HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening`: if `g` is locally
+  integrable on an open `U` containing `x - tsupport f`, then `g` may be replaced by its locally
+  integrable indicator on a closed thickening of `x - tsupport f` without changing `f ⋆ g` near
+  `x`.
+* `MeasureTheory.support_convolution_subset_cthickening` and
+  `MeasureTheory.tsupport_convolution_subset_cthickening`: for a kernel `f` supported in
+  `ball 0 δ`, the (topological) support of `f ⋆ g` lies in the closed `δ`-neighbourhood of
+  `tsupport g`.
+* `MeasureTheory.support_convolution_subset_closedBall`: if `f` is supported in `closedBall 0 s`
+  and `g` in `closedBall 0 t`, then `f ⋆ g` is supported in `closedBall 0 (s + t)`.
+* `MeasureTheory.support_convolution_subset_ball`: if `f` is supported in `ball 0 s` and `g` in
+  `ball 0 t`, then `f ⋆ g` is supported in `ball 0 (s + t)`.
 * `MeasureTheory.indicator_convolution_eq_of_forall_sub_mem` and
   `MeasureTheory.convolutionExistsAt_indicator_iff_of_forall_sub_mem`: replacing `f` by its
   indicator on a set containing every `t` with `x - t ∈ support g` changes neither `(f ⋆ g) x` nor
@@ -128,6 +161,9 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_left_comp_sub`: the same
   identity with the pairing moved onto a locally integrable kernel,
   `∫ ψ (K ⋆ g) = ∫ g(t) (∫ ψ(x) K(x - t) dx) dt`.
+* `MeasureTheory.integral_mul_convolution_eq_integral_mul_integral_comp_add` and
+  `MeasureTheory.integrable_mul_integral_mul_comp_add`: the same identity written with translates
+  of `ψ`, `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(y + t) u(y) dy) dt`, and integrability of its right side.
 * `MeasureTheory.setIntegral_ball_eq_convolution`: the integral over `ball x r` is the
   convolution with the indicator of `ball 0 r`, evaluated at `x`.
 * `MeasureTheory.integral_mul_setIntegral_ball_eq`: the Fubini identity
@@ -135,6 +171,11 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
 * `MeasureTheory.continuous_setIntegral_ball`, `MeasureTheory.hasCompactSupport_setIntegral_ball`
   and `MeasureTheory.integrable_setIntegral_ball`: regularity of the ball integrals as a function
   of the centre.
+* `MeasureTheory.norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero`,
+  `MeasureTheory.norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero`:
+  if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable, `∫ g = 0` and `‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for
+  almost every `t`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`, without the
+  factor `‖L‖` for scalar multiplication.
 * `MeasureTheory.norm_convolution_le_of_integral_eq_zero`: convolution with a kernel of integral
   zero is bounded by the oscillation of the other factor.
 * `MeasureTheory.enorm_sub_convolution_lsmul_le` and
@@ -142,6 +183,14 @@ integrals of increments of `f`; when `ψ` has integral `1`, is bounded by `M` an
   `(ψ ⋆ f) x` is bounded by a `ψ`-weighted integral of the increments `‖f x - f w‖ₑ`.
 * `MeasureTheory.enorm_convolution_lsmul_sub_convolution_lsmul_le`: the increments of `ψ ⋆ f` are
   bounded by a `ψ`-weighted integral of the increments of the translates of `f`.
+* `MeasureTheory.convolution_dilation_eq_integral` and
+  `MeasureTheory.convolutionExistsAt_dilation_iff`: the convolution of `f` with the dilation
+  `k_ε y = ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` is the average `∫ k z • f (x - ε • z) dz`, and exists
+  exactly when that integral does.
+* `Function.Even.convolution_dilation_eq_integral` and
+  `Function.Even.convolutionExistsAt_dilation_iff`: the mollification by the dilation `ρ_ε`
+  of an even kernel is the average `∫ ρ z • f (x + ε z) dz`, and exists exactly when that
+  integral does.
 -/
 
 public section
@@ -289,9 +338,23 @@ end Assoc
 
 section Bounded
 
-variable {𝕜 G F : Type*} [RCLike 𝕜] [AddGroup G] [MeasurableSpace G] [MeasurableAdd G]
-  [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
+variable {𝕜 G F : Type*} [NontriviallyNormedField 𝕜] [AddGroup G] [MeasurableSpace G]
+  [MeasurableAdd G] [MeasurableNeg G] {μ : Measure G} [μ.IsAddLeftInvariant] [μ.IsNegInvariant]
   [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] {K : G → 𝕜}
+
+omit [NormedSpace ℝ F] in
+/-- **Convolving a function bounded almost everywhere by `M` with an integrable kernel** along a
+bilinear map `L` gives a function bounded everywhere by `‖L‖ ‖f‖₁ * M`. -/
+theorem norm_convolution_le_integral_norm_mul_of_ae_norm_le {E' F' : Type*}
+    [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace ℝ F']
+    [NormedSpace 𝕜 F'] {f : G → E'} (L : E' →L[𝕜] F →L[𝕜] F') (hf : Integrable f μ)
+    {g : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖g y‖ ≤ M) (x : G) :
+    ‖(f ⋆[L, μ] g) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * M := by
+  have hae : ∀ᵐ t ∂μ, ‖g (x - t)‖ ≤ M :=
+    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM
+  rw [convolution_def, ← integral_const_mul, ← integral_mul_const]
+  refine norm_integral_le_of_norm_le ((hf.norm.const_mul _).mul_const _) (hae.mono fun t ht ↦ ?_)
+  exact (L.le_opNorm₂ _ _).trans (by gcongr)
 
 omit [NormedSpace ℝ F] in
 /-- **Convolving an `L^∞` function with an integrable kernel** along a bilinear map `L` gives a
@@ -299,21 +362,24 @@ function bounded everywhere by `‖L‖ ‖f‖₁ ‖g‖_∞`. -/
 theorem norm_convolution_le_integral_norm_mul_norm {E' F' : Type*} [NormedAddCommGroup E']
     [NormedSpace 𝕜 E'] [NormedAddCommGroup F'] [NormedSpace ℝ F'] [NormedSpace 𝕜 F']
     {f : G → E'} (L : E' →L[𝕜] F →L[𝕜] F') (hf : Integrable f μ) (g : Lp F ∞ μ) (x : G) :
-    ‖(f ⋆[L, μ] (g : G → F)) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ‖g‖ := by
-  have hae : ∀ᵐ t ∂μ, ‖g (x - t)‖ ≤ ‖g‖ :=
-    (μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae (p := fun y ↦ ‖g y‖ ≤ ‖g‖)
-      (Lp.ae_norm_le_norm_top g)
-  rw [convolution_def, ← integral_const_mul, ← integral_mul_const]
-  refine norm_integral_le_of_norm_le ((hf.norm.const_mul _).mul_const _) (hae.mono fun t ht ↦ ?_)
-  exact (L.le_opNorm₂ _ _).trans (by gcongr)
+    ‖(f ⋆[L, μ] (g : G → F)) x‖ ≤ ‖L‖ * (∫ y, ‖f y‖ ∂μ) * ‖g‖ :=
+  norm_convolution_le_integral_norm_mul_of_ae_norm_le L hf (Lp.ae_norm_le_norm_top g) x
+
+/-- **Convolving a function bounded almost everywhere by `M` with an integrable kernel** gives a
+function bounded everywhere by `‖K‖₁ * M`. -/
+theorem norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le (hK : Integrable K μ)
+    {f : G → F} {M : ℝ} (hM : ∀ᵐ y ∂μ, ‖f y‖ ≤ M) (x : G) :
+    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * M := by
+  rw [convolution_lsmul]
+  exact norm_integral_smul_le hK
+    ((μ.measurePreserving_sub_left x).quasiMeasurePreserving.ae hM)
 
 /-- **Convolving an `L^∞` function with an integrable kernel** gives a function bounded
 everywhere by `‖K‖₁ ‖g‖_∞`. Compare Mathlib's `MeasureTheory.eNorm_convolution_le`, the extended
 form for Hölder conjugate exponents. -/
 theorem norm_convolution_lsmul_le_integral_norm_mul_norm (hK : Integrable K μ) (g : Lp F ∞ μ)
     (x : G) : ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] (g : G → F)) x‖ ≤ (∫ y, ‖K y‖ ∂μ) * ‖g‖ :=
-  (norm_convolution_le_integral_norm_mul_norm _ hK g x).trans
-    (by grw [ContinuousLinearMap.opNorm_lsmul_le, one_mul])
+  norm_convolution_lsmul_le_integral_norm_mul_of_ae_norm_le hK (Lp.ae_norm_le_norm_top g) x
 
 /-- **Increments of the convolution of an `L^∞` function** are controlled by the `L¹` modulus of
 continuity of the kernel: `‖(K ⋆ g) (x + h) - (K ⋆ g) x‖ ≤ ‖K (· + h) - K‖₁ ‖g‖_∞`. -/
@@ -369,6 +435,20 @@ theorem MeasurePreserving.convolution_eq_integral_comp {f f₀ : G → E} {g : G
   simp only [hx]
 
 end MeasurePreserving
+
+/-- **Convolution preserves a closed linear constraint.** If a function `f` takes values almost
+everywhere in a closed submodule `C`, then its convolution `ρ ⋆ f` with any scalar kernel `ρ` takes
+values in `C` at every point. At a point where the convolution integrand is not integrable, or if
+`F` is not complete, the convolution is `0`. -/
+theorem convolution_mem_of_ae_mem {𝕜 G F : Type*} [RCLike 𝕜] [AddGroup G] [MeasurableSpace G]
+    [MeasurableAdd₂ G] [MeasurableNeg G] {μ : Measure G} [SFinite μ] [μ.IsAddRightInvariant]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace 𝕜 F] (ρ : G → 𝕜) {C : Submodule 𝕜 F}
+    (hC : IsClosed (C : Set F)) {f : G → F} (hfC : ∀ᵐ s ∂μ, f s ∈ C) (t : G) :
+    (ρ ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] f) t ∈ C := by
+  rw [convolution_def]
+  refine integral_mem_of_isClosed hC ?_
+  filter_upwards [(quasiMeasurePreserving_sub_left_of_right_invariant μ t).ae hfC] with s hs
+  exact C.smul_mem (ρ s) hs
 
 end MeasureTheory
 
@@ -575,6 +655,71 @@ theorem convolution_indicator_eq_of_forall_sub_mem [Sub G] [MeasurableSpace G] {
   · simp [ht]
   · simp only [Set.indicator_of_mem (h t ht)]
 
+open Metric Set in
+/-- **Cutting off a function locally integrable on an open set.** Let `f` have compact support and
+`g` be locally integrable on the open set `U`, with `x - t ∈ U` for every `t` in the support of
+`f`. Then for some `δ`, the indicator of `g` on the closed `δ`-neighbourhood `K` of
+`x - tsupport f` is locally integrable, and replacing `g` by it changes `f ⋆ g` nowhere near
+`x`. -/
+theorem _root_.HasCompactSupport.exists_convolution_eventuallyEq_indicator_cthickening
+    [NormedAddCommGroup G] [ProperSpace G] [MeasurableSpace G] [OpensMeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} (hfc : HasCompactSupport f)
+    {U : Set G} (hU : IsOpen U) (hg : LocallyIntegrableOn g U μ) {x : G}
+    (hx : ∀ t ∈ tsupport f, x - t ∈ U) :
+    ∃ δ, LocallyIntegrable ((cthickening δ ((x - ·) '' tsupport f)).indicator g) μ ∧
+      f ⋆[L, μ] g =ᶠ[nhds x] f ⋆[L, μ] (cthickening δ ((x - ·) '' tsupport f)).indicator g := by
+  -- The reflected translate `x - tsupport f` has a compact neighbourhood in `U`.
+  have hK₀ : IsCompact ((x - ·) '' tsupport f) :=
+    hfc.isCompact.image (continuous_const.sub continuous_id)
+  obtain ⟨δ, hδ, hδU⟩ := hK₀.exists_cthickening_subset_open hU (image_subset_iff.2 hx)
+  refine ⟨δ, ((integrable_indicator_iff hK₀.cthickening.measurableSet).2
+    (hg.integrableOn_compact_subset hδU hK₀.cthickening)).locallyIntegrable, ?_⟩
+  filter_upwards [ball_mem_nhds x hδ] with z hz
+  exact (convolution_indicator_eq_of_forall_sub_mem _ fun t ht ↦
+    mem_cthickening_of_dist_le (z - t) (x - t) δ ((x - ·) '' tsupport f)
+      ⟨t, subset_tsupport _ ht, rfl⟩ (by rw [dist_sub_right]; exact (mem_ball.1 hz).le)).symm
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then `f ⋆ g` is supported in the closed
+`δ`-neighbourhood of the support of `g`. -/
+theorem support_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    Function.support (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  refine mem_cthickening_of_dist_le _ b δ _ (subset_tsupport _ hb) ?_
+  simpa [dist_eq_norm] using (mem_ball_zero_iff.1 (hf ha)).le
+
+/-- If the kernel `f` is supported in `ball 0 δ`, then the topological support of `f ⋆ g` lies in
+the closed `δ`-neighbourhood of the support of `g`. -/
+theorem tsupport_convolution_subset_cthickening [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {δ : ℝ}
+    (hf : Function.support f ⊆ ball 0 δ) :
+    tsupport (f ⋆[L, μ] g) ⊆ cthickening δ (tsupport g) :=
+  closure_minimal (support_convolution_subset_cthickening L hf) isClosed_cthickening
+
+/-- If `f` is supported in `closedBall 0 s` and `g` in `closedBall 0 t`, then `f ⋆ g` is supported
+in `closedBall 0 (s + t)`. -/
+theorem support_convolution_subset_closedBall [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {s t : ℝ}
+    (hf : Function.support f ⊆ closedBall 0 s) (hg : Function.support g ⊆ closedBall 0 t) :
+    Function.support (f ⋆[L, μ] g) ⊆ closedBall 0 (s + t) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  exact mem_closedBall_zero_iff.2 <| (norm_add_le a b).trans <|
+    add_le_add (mem_closedBall_zero_iff.1 (hf ha)) (mem_closedBall_zero_iff.1 (hg hb))
+
+/-- If `f` is supported in `ball 0 s` and `g` in `ball 0 t`, then `f ⋆ g` is supported in
+`ball 0 (s + t)`. -/
+theorem support_convolution_subset_ball [SeminormedAddCommGroup G] [MeasurableSpace G]
+    {μ : Measure G} (L : E →L[𝕜] E' →L[𝕜] F) {f : G → E} {g : G → E'} {s t : ℝ}
+    (hf : Function.support f ⊆ ball 0 s) (hg : Function.support g ⊆ ball 0 t) :
+    Function.support (f ⋆[L, μ] g) ⊆ ball 0 (s + t) := by
+  rintro _ hx
+  obtain ⟨a, ha, b, hb, rfl⟩ := support_convolution_subset L hx
+  exact mem_ball_zero_iff.2 <| (norm_add_le a b).trans_lt <|
+    add_lt_add (mem_ball_zero_iff.1 (hf ha)) (mem_ball_zero_iff.1 (hg hb))
+
 section Indicator
 
 variable [Sub G] (L : E →L[𝕜] E' →L[𝕜] F) {K : G → E} {f : G → E'} {s : Set G} {x : G}
@@ -674,6 +819,34 @@ theorem integral_mul_convolution_eq_integral_mul_integral_left_comp_sub [SFinite
   rw [convolution_symm (lsmul ℝ ℝ) (by ext; simp)]
   exact integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hg hgc
     (hK.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _
+
+/-- For a bounded a.e.-strongly measurable `ψ` and integrable `ρ` and `u`, the function
+`t ↦ ρ t * ∫ ψ(y + t) u(y) dy` pairing `u` with the translates of `ψ` is integrable. -/
+theorem integrable_mul_integral_mul_comp_add [SFinite μ] [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ}
+    (hψ : AEStronglyMeasurable ψ μ) {C : ℝ} (hC : ∀ x, ‖ψ x‖ ≤ C) (hρ : Integrable ρ μ)
+    (hu : Integrable u μ) :
+    Integrable (fun t ↦ ρ t * ∫ y, ψ (y + t) * u y ∂μ) μ := by
+  have hprod := (hρ.convolution_integrand (lsmul ℝ ℝ) hu).bdd_mul (hψ.comp_fst (ν := μ))
+    (.of_forall fun p ↦ hC p.1)
+  refine hprod.integral_prod_right.congr (.of_forall fun t ↦ ?_)
+  have htr : ∫ x, ψ x * u (x - t) ∂μ = ∫ y, ψ (y + t) * u y ∂μ := by
+    simpa using (integral_add_right_eq_self (μ := μ) (fun x ↦ ψ x * u (x - t)) t).symm
+  simp only [lsmul_apply, smul_eq_mul]
+  rw [← htr, ← integral_const_mul]
+  exact integral_congr_ae (.of_forall fun x ↦ by ring)
+
+/-- **Pairing a convolution with a test function, by translates.** For a continuous compactly
+supported `ψ`, an integrable compactly supported kernel `ρ` and a locally integrable `u`, Fubini
+gives `∫ ψ (ρ ⋆ u) = ∫ ρ(t) (∫ ψ(y + t) u(y) dy) dt`: the pairing with the convolution averages the
+pairings of `u` with the translates of `ψ`. -/
+theorem integral_mul_convolution_eq_integral_mul_integral_comp_add [SFinite μ]
+    [μ.IsAddRightInvariant] {ψ ρ u : G → ℝ} (hψ : Continuous ψ) (hψc : HasCompactSupport ψ)
+    (hρ : Integrable ρ μ) (hρc : HasCompactSupport ρ) (hu : LocallyIntegrable u μ) :
+    ∫ x, ψ x * (ρ ⋆[lsmul ℝ ℝ, μ] u) x ∂μ = ∫ t, ρ t * ∫ y, ψ (y + t) * u y ∂μ ∂μ := by
+  rw [integral_mul_convolution_eq_integral_mul_integral_comp_sub hψ hψc hρ hρc
+    (hu.locallyIntegrableOn Set.univ) fun _ _ _ _ ↦ Set.mem_univ _]
+  refine integral_congr_ae (.of_forall fun t ↦ congrArg (ρ t * ·) ?_)
+  simpa using (integral_add_right_eq_self (μ := μ) (fun x ↦ ψ x * u (x - t)) t).symm
 
 omit [BorelSpace G] [SecondCountableTopology G] in
 /-- The integrand of `ρ ⋆ f` against the indicator of a measurable set `s`, on the product `G × G`.
@@ -799,6 +972,58 @@ theorem integrable_setIntegral_ball [SFinite μ] [μ.IsAddRightInvariant]
 end BallIntegral
 
 section ZeroIntegral
+
+section MeanZero
+
+variable {𝕜 G F : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup G]
+  [MeasurableSpace G] [MeasurableAdd G] [MeasurableNeg G] {μ : Measure G}
+  [μ.IsAddLeftInvariant] [μ.IsNegInvariant] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F]
+
+/-- **Convolution with a function of integral zero**, along a bilinear map `L`. If
+`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
+with `∫ g ∂μ = 0`, then `‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ)`. -/
+theorem norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero {E E' : Type*}
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [NormedSpace 𝕜 E'] [CompleteSpace E'] (L : E →L[𝕜] E' →L[𝕜] F) {K : G → E} {g : G → E'}
+    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
+    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(K ⋆[L, μ] g) x‖ ≤ ‖L‖ * (Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ) := by
+  -- Since `∫ g = 0`, subtracting `L (K x) (g t)` from the integrand does not change the integral.
+  have h : ∫ t, (L (K (x - t)) (g t) - L (K x) (g t)) ∂μ = ∫ t, L (K (x - t)) (g t) ∂μ := by
+    simpa only [AddMonoidHom.coe_toRealLinearMap, AddMonoidHom.coe_ofClass] using
+      ContinuousLinearMap.integral_sub_comp_of_integral_eq_zero
+        ((L (K x) : E' →+ F).toRealLinearMap (L (K x)).continuous) hg hg0
+        fun t ↦ L (K (x - t)) (g t)
+  rw [convolution_eq_swap, ← h]
+  refine (norm_integral_le_of_norm_le ((hg1.const_mul Λ).const_mul ‖L‖)
+    (hK.mono fun t ht ↦ ?_)).trans_eq (by simp only [integral_const_mul])
+  calc ‖L (K (x - t)) (g t) - L (K x) (g t)‖
+      = ‖L (K (x - t) - K x) (g t)‖ := by rw [L.map_sub₂]
+    _ ≤ ‖L‖ * ‖K (x - t) - K x‖ * ‖g t‖ := L.le_opNorm₂ _ _
+    _ ≤ ‖L‖ * (Λ * ‖t‖) * ‖g t‖ := by gcongr
+    _ = ‖L‖ * (Λ * (‖t‖ * ‖g t‖)) := by ring
+
+/-- **Convolution of a scalar kernel with a function of integral zero.** If
+`‖K (x - t) - K x‖ ≤ Λ * ‖t‖` for almost every `t`, and if `g` and `t ↦ ‖t‖ ‖g t‖` are integrable
+with `∫ g ∂μ = 0`, then `‖(K ⋆ g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ`. -/
+theorem norm_convolution_lsmul_le_mul_integral_norm_mul_norm_of_integral_eq_zero
+    {K : G → 𝕜} {g : G → F}
+    (hg : Integrable g μ) (hg1 : Integrable (fun t ↦ ‖t‖ * ‖g t‖) μ)
+    (hg0 : ∫ y, g y ∂μ = 0) {Λ : ℝ} (x : G)
+    (hK : ∀ᵐ t ∂μ, ‖K (x - t) - K x‖ ≤ Λ * ‖t‖) :
+    ‖(K ⋆[ContinuousLinearMap.lsmul 𝕜 𝕜, μ] g) x‖ ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+  have h0 : 0 ≤ Λ * ∫ t, ‖t‖ * ‖g t‖ ∂μ := by
+    rw [← integral_const_mul]
+    exact integral_nonneg_of_ae (hK.mono fun t ht ↦
+      (mul_nonneg ((norm_nonneg _).trans ht) (norm_nonneg (g t))).trans_eq (mul_assoc _ _ _))
+  by_cases hF : CompleteSpace F
+  · exact (norm_convolution_le_mul_integral_norm_mul_norm_of_integral_eq_zero _ hg hg1 hg0 x
+      hK).trans (mul_le_of_le_one_left h0 ContinuousLinearMap.opNorm_lsmul_le)
+  · rwa [convolution_eq_zero_of_not_completeSpace hF, Pi.zero_apply, norm_zero]
+
+end MeanZero
 
 variable {𝕜 G E E' F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedSpace ℝ E] [CompleteSpace E] [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
@@ -928,4 +1153,66 @@ theorem AEStronglyMeasurable.convolution_fst (L : E →L[𝕜] E' →L[𝕜] F) 
 
 end Prod
 
+section Dilation
+
+variable {𝕜 E V : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure] [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace 𝕜 V]
+  [IsScalarTower ℝ 𝕜 V]
+
+/-- **Mollifying with a dilated kernel.** For `ε > 0`, the convolution of `f` with the dilation
+`y ↦ ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` is the average of `z ↦ f (x - ε • z)` against `k`. -/
+theorem convolution_dilation_eq_integral {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (f : E → V)
+    (x : E) :
+    ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x =
+      ∫ z, k z • f (x - ε • z) ∂μ := by
+  rw [convolution_lsmul]
+  exact TauCeti.integral_comp_inv_smul_smul hε k fun y ↦ f (x - y)
+
+/-- **Existence of mollifications by a dilated kernel.** For `ε > 0`, the convolution of `f`
+with the dilation `y ↦ ε⁻ⁿ • k (ε⁻¹ • y)` of a kernel `k` exists at `x` exactly when
+`z ↦ k z • f (x - ε • z)` is integrable. -/
+theorem convolutionExistsAt_dilation_iff {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (f : E → V) (x : E) :
+    ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) f x (lsmul 𝕜 𝕜) μ ↔
+      Integrable (fun z ↦ k z • f (x - ε • z)) μ := by
+  -- Substitute `y = ε • z`.
+  rw [ConvolutionExistsAt, ← integrable_comp_smul_iff μ _ hε.ne']
+  simp only [lsmul_apply, inv_smul_smul₀ hε.ne', smul_assoc]
+  exact integrable_smul_iff (inv_ne_zero (pow_ne_zero _ hε.ne')) _
+
+end Dilation
+
 end MeasureTheory
+
+namespace Function.Even
+
+open ContinuousLinearMap
+
+variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {ρ : E → ℝ}
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- **Mollifying with a dilated even kernel.** For `ε > 0`, the convolution of `f` with the
+dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` is the average of `z ↦ f (x + ε • z)`
+against `ρ`. This is `MeasureTheory.convolution_dilation_eq_integral` after `z ↦ -z`. -/
+theorem convolution_dilation_eq_integral (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
+    (x : E) :
+    ((fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) ⋆[lsmul ℝ ℝ, μ] f) x =
+      ∫ z, ρ z • f (x + ε • z) ∂μ := by
+  rw [MeasureTheory.convolution_dilation_eq_integral hε, ← integral_neg_eq_self]
+  simp [hρ _, sub_eq_add_neg]
+
+/-- **Existence of mollifications by a dilated even kernel.** For `ε > 0`, the convolution of `f`
+with the dilation `y ↦ ε⁻ⁿ ρ (ε⁻¹ • y)` of an even kernel `ρ` exists at `x` exactly when
+`z ↦ ρ z • f (x + ε • z)` is integrable. This is `MeasureTheory.convolutionExistsAt_dilation_iff`
+after `z ↦ -z`. -/
+theorem convolutionExistsAt_dilation_iff (hρ : ρ.Even) {ε : ℝ} (hε : 0 < ε) (f : E → F)
+    (x : E) :
+    ConvolutionExistsAt (fun y ↦ (ε ^ Module.finrank ℝ E)⁻¹ • ρ (ε⁻¹ • y)) f x (lsmul ℝ ℝ) μ ↔
+      Integrable (fun z ↦ ρ z • f (x + ε • z)) μ := by
+  -- Substitute `z ↦ -z` and use that `ρ` is even.
+  rw [MeasureTheory.convolutionExistsAt_dilation_iff hε, ← integrable_comp_smul_iff μ _
+    (neg_ne_zero.2 one_ne_zero)]
+  simp [hρ _, sub_eq_add_neg]
+
+end Function.Even

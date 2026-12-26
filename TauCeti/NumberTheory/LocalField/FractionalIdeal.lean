@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Ideal.Basic
 public import TauCeti.NumberTheory.LocalField.NormalizedValuation
+import TauCeti.RingTheory.Valuation.FractionalIdeal
 
 /-!
 # Principal fractional ideals of a nonarchimedean local field
@@ -39,19 +40,8 @@ reverse of divisibility, that is, the order of the valuation. -/
 theorem spanSingleton_le_spanSingleton_iff_valuation_le {x y : K} :
     FractionalIdeal.spanSingleton (nonZeroDivisors 𝒪[K]) x ≤
         FractionalIdeal.spanSingleton (nonZeroDivisors 𝒪[K]) y ↔
-      valuation K x ≤ valuation K y := by
-  rw [FractionalIdeal.spanSingleton_le_iff_mem, FractionalIdeal.mem_spanSingleton]
-  constructor
-  · rintro ⟨z, rfl⟩
-    rw [Subring.smul_def, smul_eq_mul, map_mul]
-    exact mul_le_of_le_one_left' z.property
-  · intro h
-    rcases eq_or_ne y 0 with rfl | hy
-    · exact ⟨0, by simp_all⟩
-    refine ⟨⟨x / y, ?_⟩, ?_⟩
-    · rw [Valuation.mem_integer_iff, map_div₀]
-      exact div_le_one_of_le₀ h zero_le
-    · rw [Subring.smul_def, smul_eq_mul, div_mul_cancel₀ x hy]
+      valuation K x ≤ valuation K y :=
+  (valuation K).spanSingleton_le_spanSingleton_iff_valuation_le
 
 end Valuation
 

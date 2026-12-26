@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.Analysis.InnerProductSpace.Frame.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
@@ -18,7 +19,8 @@ identified finite-dimensional subspace directly usable in operator constructions
 direction, Bessel's inequality makes the analysis map of an orthonormal family a contraction.
 
 The orthogonal projection onto the span of a finite orthonormal family is `x ↦ ∑ᵢ ⟪vᵢ, x⟫ vᵢ`,
-synthesis after analysis, that is, the frame operator of the family. So Bessel's inequality
+synthesis after analysis, that is, the frame operator of the family. In terms of the synthesis
+isometry `V` it is `V V†` (`Orthonormal.synthesisMapIsometry_comp_adjoint`). So Bessel's inequality
 becomes an equality on the span: `‖P x‖² = ∑ᵢ ‖⟪vᵢ, x⟫‖²`. The same formula shows that the
 projection onto the span of a continuous family of orthonormal families depends continuously on
 the parameter (`Orthonormal.continuous_starProjection`).
@@ -113,12 +115,17 @@ theorem norm_analysisMap_le (hv : Orthonormal 𝕜 v) (x : E) :
 theorem starProjection_apply_eq_sum (hv : Orthonormal 𝕜 v) {U : Submodule 𝕜 E}
     [U.HasOrthogonalProjection] (hU : Submodule.span 𝕜 (Set.range v) = U) (x : E) :
     U.starProjection x = ∑ i, ⟪v i, x⟫_𝕜 • v i := by
-  subst hU
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
-    (Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩))
-    fun w hw ↦ ?_
-  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).mp hw
-  simp [inner_sum, inner_smul_right, inner_sub_left, hv.inner_left_fintype]
+  simpa [inner_self_eq_norm_sq_to_K, hv.norm_eq_one] using
+    U.starProjection_eq_sum_of_pairwise_orthogonal hv.2 hU x
+
+/-- For the synthesis isometry `V` of a finite orthonormal family, `V V†` is the orthogonal
+projection onto the span `U` of the family. -/
+theorem synthesisMapIsometry_comp_adjoint [CompleteSpace E] (hv : Orthonormal 𝕜 v)
+    {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] (hU : Submodule.span 𝕜 (Set.range v) = U) :
+    hv.synthesisMapIsometry.toContinuousLinearMap ∘L
+      hv.synthesisMapIsometry.toContinuousLinearMap.adjoint = U.starProjection := by
+  ext x
+  simp [hv.starProjection_apply_eq_sum hU]
 
 omit [Fintype ι] in
 /-- The orthogonal projection onto the spans `U x` of a continuous family of finite orthonormal

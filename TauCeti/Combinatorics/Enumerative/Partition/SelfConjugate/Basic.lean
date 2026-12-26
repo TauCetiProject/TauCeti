@@ -147,7 +147,7 @@ private theorem hasProd_oddDistincts_of_t2Space (R : Type*) [CommSemiring R] [To
     HasProd (fun i : ℕ ↦ (1 + X ^ (2 * i + 1) : R⟦X⟧))
       (PowerSeries.mk fun n ↦ (#(oddDistincts n) : R)) := by
   let f : ℕ → ℕ → R := fun i c ↦ if ¬ Even i ∧ c = 1 then 1 else 0
-  have h := hasProd_genFun f
+  have h := hasProd_genFun' f
   have hF (i : ℕ) : (1 + ∑' j : ℕ, f (i + 1) (j + 1) • X ^ ((i + 1) * (j + 1)) : R⟦X⟧) =
       if ¬ Even (i + 1) then 1 + X ^ (i + 1) else 1 := by
     rw [tsum_eq_single 0 fun j hj ↦ by simp [f, hj]]

@@ -401,7 +401,7 @@ noncomputable def kerResidueParityPadicTwoEquiv (𝔭 : HeightOneSpectrum ℤ_[2
           simp [AddMonoidHom.mem_ker])
     ⟨fun s t h ↦ by
       have h' := wittRingPadicTwoEquiv.injective (congrArg Subtype.val h)
-      simp only [AddMonoidHom.prod_apply, AddMonoidHom.coe_fst, AddMonoidHom.zero_apply,
+      simp only [AddMonoidHom.prod_apply, AddMonoidHom.coe_fst, zero_apply,
         AddMonoidHom.coe_snd, Prod.mk.injEq] at h'
       exact Prod.ext h'.1 h'.2.2,
     fun ⟨x, hx⟩ ↦ by

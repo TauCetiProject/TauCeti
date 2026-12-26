@@ -38,9 +38,13 @@ coefficient in quotient integrals expressed as class sums.
 * `TauCeti.IsUnitaryLevel.haar_eq_inv_relIndex`: `vol(K) = [K₀ : K]⁻¹` for every level `K`, with
   the real-valued form `TauCeti.IsUnitaryLevel.haar_real_eq_inv_relIndex`.
 * Instances: `G_∞(s)` (`TauCeti.infiniteAdelicUnitaryGroup`), `G_f` and `G(s) = G_∞(s) × G_f`
-  (`TauCeti.adelicUnitaryGroup`) are second countable, and multiplication on `G(s)` is
-  measurable. As `G_f` is also locally compact, it is σ-compact, so its Haar measure is σ-finite
-  (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
+  (`TauCeti.adelicUnitaryGroup`) are second countable, `G(s)` is a Borel space, and multiplication
+  on `G(s)` is measurable. As `G_f` is also locally compact, it is σ-compact, so its Haar measure is
+  σ-finite (`MeasureTheory.Measure.IsHaarMeasure.sigmaFinite`).
+
+* `TauCeti.infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv`,
+  `TauCeti.adelicUnitaryGroup.measurableEmbedding_negEquiv`: the isomorphisms `G_∞(s) ≃ G_∞(-s)`
+  and `G(s) ≃ G(-s)` keeping the matrices are measurable embeddings.
 
 ## Attribution
 
@@ -49,6 +53,11 @@ The normalisation and the volume of a level follow the `MeasureSpace` instance o
 `New.measureReal_eq_inv_stdLevelIndex` (`src/Lib/Adelic/Reduction/DefiniteClassSums.lean`) of
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC,
 commit `72fead1`) [ShortProof]. The formalization here is independent of that code.
+
+The measurability of `g ↦ g⁻` is used in `New.Exchange.isForm_neg_iff_and_integral_neg`,
+`src/New/Determinant/Exchange/RemovingPlanes.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 
 ## References
 
@@ -143,11 +152,32 @@ variable {s : ι → ℤˣ}
 instance : SecondCountableTopology (adelicUnitaryGroup E s) :=
   TopologicalSpace.Subtype.secondCountableTopology _
 
+/-- `G(s)`, with the σ-algebra of `GL_n(E_∞) × GL_n(𝔸_f)`, is a Borel space. As an instance at
+every index type it is also found when the index type is a sum `ι ⊕ κ`, where instance search does
+not find the Borel structure of `GL_n(E_∞) × GL_n(𝔸_f)`. -/
+instance : BorelSpace (adelicUnitaryGroup E s) :=
+  Subtype.borelSpace _
+
 /-- Multiplication on `G(s)` is measurable for its Borel σ-algebra. -/
 instance : MeasurableMul (adelicUnitaryGroup E s) :=
   ContinuousMul.measurableMul
 
 end adelicUnitaryGroup
+
+/-- The isomorphism `G_∞(s) ≃ₜ* G_∞(-s)` is a measurable embedding. -/
+theorem infiniteAdelicUnitaryGroup.measurableEmbedding_negEquiv {s : ι → ℤˣ}
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E s)] [BorelSpace (infiniteAdelicUnitaryGroup E s)]
+    [MeasurableSpace (infiniteAdelicUnitaryGroup E (-s))]
+    [BorelSpace (infiniteAdelicUnitaryGroup E (-s))] :
+    MeasurableEmbedding (infiniteAdelicUnitaryGroup.negEquiv E s) :=
+  (infiniteAdelicUnitaryGroup.negEquiv E s).toHomeomorph.measurableEmbedding
+
+/-- The isomorphism `G(s) ≃ₜ* G(-s)` is a measurable embedding. -/
+theorem adelicUnitaryGroup.measurableEmbedding_negEquiv {s : ι → ℤˣ}
+    [MeasurableSpace (adelicUnitaryGroup E s)] [BorelSpace (adelicUnitaryGroup E s)]
+    [MeasurableSpace (adelicUnitaryGroup E (-s))] [BorelSpace (adelicUnitaryGroup E (-s))] :
+    MeasurableEmbedding (adelicUnitaryGroup.negEquiv E s) :=
+  (adelicUnitaryGroup.negEquiv E s).toHomeomorph.measurableEmbedding
 
 /-- When open sets are measurable, every principal level is measurable, including the
 trivial level of the zero ideal. -/

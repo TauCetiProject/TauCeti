@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Tight
 public import Mathlib.Topology.Metrizable.CompletelyMetrizable
+import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
 # Tight sets of measures
@@ -26,17 +27,33 @@ the finitely many exceptional members of a family for which a uniform tail bound
 * `MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_compl_le`: a tight set of measures
   has compact sets `K j` with uniform tail bounds `j⁻¹` whose union carries every measure of the
   set.
+* `IsProperMap.isTightMeasureSet_of_map`: a set of measures is tight if its image under a proper
+  map is.
+* `TauCeti.isTightMeasureSet_of_forall_exists_isCompact_closure`: a set of measures is tight if
+  countably many events of arbitrarily small mass can be removed so that what remains is relatively
+  compact.
 * `TauCeti.isTightMeasureSet_of_finite`: a finite set of finite measures is tight.
 * `TauCeti.isTightMeasureSet_range_of_finite`: a family of finite measures indexed by a finite type
   has tight range.
 * `TauCeti.isTightMeasureSet_range_of_eventually_eq`: a family of finite measures that is equal to
   a fixed measure off finitely many indices has tight range.
+* `MeasureTheory.IsTightMeasureSet.of_map`: a set of measures is tight if its images under a map
+  that tends to infinity at infinity, such as a closed embedding, are tight.
+* `MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac`,
+  `TauCeti.isTightMeasureSet_range_dirac_iff`: a family of Dirac masses is tight if and only if
+  their atoms lie in one compact set.
+* `Filter.Tendsto.isTightMeasureSet_range_dirac`: the Dirac masses at the terms of a convergent
+  sequence form a tight set.
+* `TauCeti.not_isTightMeasureSet_range_dirac_of_pairwise_le_dist`: the Dirac masses at infinitely
+  many points with mutual distances bounded below do not form a tight set.
+* `MeasureTheory.IsTightMeasureSet.ae_exists_mapClusterPt`: random elements with tight laws almost
+  surely have a cluster point along a nontrivial countably generated filter.
 -/
 
 public section
 
 open Filter MeasureTheory Set
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -59,6 +76,37 @@ theorem _root_.MeasureTheory.IsTightMeasureSet.exists_seq_isCompact_measure_comp
     ge_of_tendsto' ENNReal.tendsto_inv_nat_nhds_zero fun j ↦ ?_⟩
   exact (measure_mono (compl_subset_compl.2 (subset_iUnion K j))).trans (hKS j μ hμ)
 
+/-- **Tightness is reflected by proper maps.** If the images of the measures of `S` under a proper
+map `f`, almost everywhere measurable for each of them, form a tight set, then `S` is tight. This
+applies to closed embeddings. -/
+theorem _root_.IsProperMap.isTightMeasureSet_of_map {X Y : Type*} [MeasurableSpace X]
+    [TopologicalSpace X] [MeasurableSpace Y] [TopologicalSpace Y] {f : X → Y} (hf : IsProperMap f)
+    {S : Set (Measure X)} (hfm : ∀ μ ∈ S, AEMeasurable f μ)
+    (hS : IsTightMeasureSet (Measure.map f '' S)) : IsTightMeasureSet S := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  exact ⟨f ⁻¹' K, hf.isCompact_preimage hK, fun μ hμ ↦
+    (Measure.le_map_apply (hfm μ hμ) Kᶜ).trans (hKS _ (mem_image_of_mem _ hμ))⟩
+
+/-- **Tightness by removing countably many events.** A set `S` of measures is tight if, for every
+family of positive bounds `ε i` indexed by a countable type, there are events `B i` with
+`P (B i) ≤ ε i` for every `P ∈ S` such that the complement of their union is relatively compact. -/
+theorem isTightMeasureSet_of_forall_exists_isCompact_closure {ι β : Type*} [Countable ι]
+    [MeasurableSpace β] [TopologicalSpace β] {S : Set (Measure β)}
+    (h : ∀ ε : ι → ℝ≥0∞, (∀ i, 0 < ε i) → ∃ B : ι → Set β,
+      (∀ P ∈ S, ∀ i, P (B i) ≤ ε i) ∧ IsCompact (closure (⋃ i, B i)ᶜ)) :
+    IsTightMeasureSet S := by
+  refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun η hη ↦ ?_
+  obtain ⟨ε, hε, hsum⟩ := ENNReal.exists_pos_sum_of_countable' hη.ne' ι
+  obtain ⟨B, hBS, hB⟩ := h ε hε
+  refine ⟨_, hB, fun P hP ↦ ?_⟩
+  calc P (closure (⋃ i, B i)ᶜ)ᶜ ≤ P (⋃ i, B i) :=
+        measure_mono (compl_subset_comm.1 subset_closure)
+    _ ≤ ∑' i, P (B i) := measure_iUnion_le B
+    _ ≤ ∑' i, ε i := tsum_le_tsum (hBS P hP)
+    _ ≤ η := hsum.le
+
 /-- **A finite set of finite measures is tight.** Singletons are tight and tightness is closed
 under unions; the empty case routes through an arbitrary singleton, as Mathlib has no dedicated
 empty-set tightness lemma. -/
@@ -75,6 +123,23 @@ theorem isTightMeasureSet_range_of_finite {ι : Type*} [Finite ι] (μ : ι → 
     [∀ i, IsFiniteMeasure (μ i)] : IsTightMeasureSet (range μ) :=
   isTightMeasureSet_of_finite (finite_range μ) (by rintro _ ⟨i, rfl⟩; infer_instance)
 
+omit [TopologicalSpace.IsCompletelyPseudoMetrizableSpace α] [SecondCountableTopology α]
+  [BorelSpace α] in
+/-- **Tightness is reflected by maps that tend to infinity at infinity**, for instance by closed
+embeddings (`Topology.IsClosedEmbedding.tendsto_cocompact`). If `g` is such a map, almost everywhere
+measurable for every measure of a set `S`, and the images under `g` of the measures of `S` are
+tight, then `S` is tight. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.of_map {β : Type*} [TopologicalSpace β]
+    [MeasurableSpace β] {g : α → β} {S : Set (Measure α)}
+    (hS : IsTightMeasureSet (Measure.map g '' S)) (hgm : ∀ ν ∈ S, AEMeasurable g ν)
+    (hg : Tendsto g (cocompact α) (cocompact β)) : IsTightMeasureSet S := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hS ⊢
+  intro ε hε
+  obtain ⟨K, hK, hKS⟩ := hS ε hε
+  obtain ⟨K', hK', hsub⟩ := mem_cocompact.1 (hg hK.compl_mem_cocompact)
+  exact ⟨K', hK', fun ν hν ↦ (measure_mono hsub).trans <|
+    (Measure.le_map_apply (hgm ν hν) Kᶜ).trans (hKS _ (mem_image_of_mem _ hν))⟩
+
 /-- **Eventually constant families of finite measures are tight.** A family of finite measures
 that equals a fixed measure `ν` off finitely many indices has finite range, so it is tight. No
 finiteness assumption on `ν` is needed: `ν` lies in the range only if it is one of the `μ i`. -/
@@ -85,6 +150,82 @@ theorem isTightMeasureSet_range_of_eventually_eq {ι : Type*} {μ : ι → Measu
     (by rintro _ ⟨i, rfl⟩; infer_instance)
   rintro _ ⟨i, rfl⟩
   exact (em (μ i = ν)).imp id fun hi ↦ ⟨i, hi, rfl⟩
+
+/-- If a family of Dirac masses is tight, then their atoms lie in one compact set. No separation
+or measurability hypothesis is needed. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.exists_isCompact_forall_mem_of_dirac {ι β : Type*}
+    [MeasurableSpace β] [TopologicalSpace β] {x : ι → β}
+    (h : IsTightMeasureSet (range fun i ↦ Measure.dirac (x i))) :
+    ∃ K, IsCompact K ∧ ∀ i, x i ∈ K := by
+  obtain ⟨K, hK, hKx⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 h 2⁻¹ (by simp)
+  refine ⟨K, hK, fun i ↦ by_contra fun hi ↦ ?_⟩
+  have := hKx _ (mem_range_self i)
+  rw [Measure.dirac_apply_of_mem hi] at this
+  exact ENNReal.one_half_lt_one.not_ge this
+
+/-- **Tight families of Dirac masses.** A family of Dirac masses is tight if and only if their
+atoms lie in one compact set. -/
+theorem isTightMeasureSet_range_dirac_iff {ι β : Type*} [MeasurableSpace β] [TopologicalSpace β]
+    [R1Space β] [OpensMeasurableSpace β] {x : ι → β} :
+    IsTightMeasureSet (range fun i ↦ Measure.dirac (x i)) ↔ ∃ K, IsCompact K ∧ ∀ i, x i ∈ K := by
+  refine ⟨fun h ↦ h.exists_isCompact_forall_mem_of_dirac, fun ⟨K, hK, hKx⟩ ↦
+    isTightMeasureSet_iff_exists_isCompact_measure_compl_le.2 fun ε _ ↦ ⟨closure K, hK.closure, ?_⟩⟩
+  rintro _ ⟨i, rfl⟩
+  simp [Measure.dirac_apply' _ isClosed_closure.measurableSet.compl, subset_closure (hKx i)]
+
+/-- The Dirac masses at the terms of a convergent sequence form a tight set of measures. -/
+theorem _root_.Filter.Tendsto.isTightMeasureSet_range_dirac {β : Type*} [MeasurableSpace β]
+    [TopologicalSpace β] [R1Space β] [OpensMeasurableSpace β] {x : ℕ → β} {y : β}
+    (h : Tendsto x atTop (𝓝 y)) : IsTightMeasureSet (range fun n ↦ Measure.dirac (x n)) :=
+  isTightMeasureSet_range_dirac_iff.2 ⟨_, h.isCompact_insert_range,
+    fun n ↦ mem_insert_of_mem _ (mem_range_self n)⟩
+
+/-- The Dirac masses at infinitely many points with mutual distances bounded below by a positive
+constant do not form a tight set of measures. -/
+theorem not_isTightMeasureSet_range_dirac_of_pairwise_le_dist {ι β : Type*} [MeasurableSpace β]
+    [PseudoMetricSpace β] [Infinite ι] {x : ι → β} {ε : ℝ} (hε : 0 < ε)
+    (hx : Pairwise fun i j ↦ ε ≤ dist (x i) (x j)) :
+    ¬IsTightMeasureSet (range fun i ↦ Measure.dirac (x i)) := by
+  intro h
+  obtain ⟨K, hK, hKx⟩ := h.exists_isCompact_forall_mem_of_dirac
+  -- With the discrete topology on `ι`, the map `x` into the metric quotient of the space is a
+  -- closed embedding, hence proper.
+  let : TopologicalSpace ι := ⊥
+  have : DiscreteTopology ι := ⟨rfl⟩
+  have hfin := (Metric.isClosedEmbedding_of_pairwise_le_dist (f := SeparationQuotient.mk ∘ x) hε
+    (by simpa only [Function.comp_apply, SeparationQuotient.dist_mk] using hx)).isCompact_preimage
+    (hK.image SeparationQuotient.continuous_mk)
+  rw [eq_univ_of_forall (s := SeparationQuotient.mk ∘ x ⁻¹' _) fun i ↦ mem_image_of_mem _ (hKx i),
+    isCompact_iff_finite] at hfin
+  exact infinite_univ hfin
+
+/-- **Random elements with tight laws almost surely have a cluster point.** Let the laws of the
+random elements `Z i` be tight, and let `l` be a nontrivial countably generated filter on the index
+set. Then for almost every `ω` the family `Z i ω` has a cluster point along `l`. -/
+theorem _root_.MeasureTheory.IsTightMeasureSet.ae_exists_mapClusterPt {ι Ω β : Type*}
+    {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [MeasurableSpace β] [TopologicalSpace β]
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated] {Z : ι → Ω → β}
+    (h : IsTightMeasureSet (range fun i ↦ μ.map (Z i))) (hZ : ∀ i, AEMeasurable (Z i) μ) :
+    ∀ᵐ ω ∂μ, ∃ x, MapClusterPt x l fun i ↦ Z i ω := by
+  rw [ae_iff]
+  by_contra hne
+  obtain ⟨η, hη, hlt⟩ := exists_between (pos_iff_ne_zero.2 hne)
+  obtain ⟨K, hK, hKη⟩ := isTightMeasureSet_iff_exists_isCompact_measure_compl_le.1 h η hη
+  -- Without a cluster point, the family eventually leaves the compact set `K`.
+  have hev (ω) (hω : ¬∃ x, MapClusterPt x l fun i ↦ Z i ω) : ∀ᶠ i in l, Z i ω ∈ Kᶜ := by
+    by_contra hfr
+    obtain ⟨x, -, hx⟩ := hK.exists_mapClusterPt_of_frequently
+      ((not_eventually.1 hfr).mono fun i hi ↦ not_not.1 hi)
+    exact hω ⟨x, hx⟩
+  obtain ⟨u, hu⟩ := l.exists_seq_tendsto
+  obtain ⟨N, hN⟩ := exists_lt_measure_inter_setOf_forall_ge
+    (G := fun n ↦ {ω | (¬∃ x, MapClusterPt x l fun i ↦ Z i ω) → Z (u n) ω ∈ Kᶜ})
+    (.of_forall fun ω ↦ eventually_imp_distrib_left.2 fun hω ↦ hu.eventually (hev ω hω)) hlt
+  have hsub : {ω | ¬∃ x, MapClusterPt x l fun i ↦ Z i ω} ∩ {ω | ∀ n ≥ N,
+      (¬∃ x, MapClusterPt x l fun i ↦ Z i ω) → Z (u n) ω ∈ Kᶜ} ⊆ Z (u N) ⁻¹' Kᶜ :=
+    fun ω hω ↦ hω.2 N le_rfl hω.1
+  exact (hN.trans_le <| (measure_mono hsub).trans <|
+    (Measure.le_map_apply (hZ (u N)) Kᶜ).trans (hKη _ (mem_range_self (u N)))).false
 
 end TauCeti
 

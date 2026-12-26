@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Diagonal
 public import TauCeti.Analysis.InnerProductSpace.TensorProduct.Completion
 public import TauCeti.Order.Northcott.Prod
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Basic
 import TauCeti.Order.Northcott.Comparison
 
 /-!
@@ -19,7 +18,8 @@ Let `b` and `c` be Hilbert bases of inner product spaces `E` and `F` over `𝕜`
 completed Hilbert tensor product `E ⊗̂ F = UniformSpace.Completion (E ⊗[𝕜] F)`. They are
 orthonormal by Mathlib's `Orthonormal.tmul`, and their span is dense: its closure contains
 `x ⊗ₜ c j` for every `x`, since `b` spans a dense subspace of `E`, then `x ⊗ₜ y` for all `x` and
-`y`, and the pure tensors span a dense subspace of `E ⊗̂ F` (`TensorProduct.dense_span_coe_tmul`).
+`y`, and the pure tensors span a dense subspace of `E ⊗̂ F`
+(`TensorProduct.dense_span_coe_tmul_of_dense_span`).
 The coordinates of a pure tensor are the products of the coordinates of its factors
 (`HilbertBasis.tensorProduct_repr_coe_tmul_apply`), and the matrix coefficients of a tensor
 product `f ⊗ g` of operators are products of those of `f` and `g`
@@ -119,31 +119,12 @@ namespace HilbertBasis
 
 variable (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F)
 
-/-- The closed span of the pure tensors `b i ⊗ₜ c j` of two Hilbert bases is the whole completed
-tensor product. -/
-private theorem top_le_topologicalClosure_span_coe_tmul :
-    ⊤ ≤ (Submodule.span 𝕜 (Set.range fun p : ι × κ ↦
-      ((b p.1 ⊗ₜ[𝕜] c p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure := by
-  set S := (Submodule.span 𝕜 (Set.range fun p : ι × κ ↦
-    ((b p.1 ⊗ₜ[𝕜] c p.2 : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)))).topologicalClosure
-  have hS : IsClosed (S : Set (Completion (E ⊗[𝕜] F))) := Submodule.isClosed_topologicalClosure _
-  -- First `x ⊗ₜ c j ∈ S` for every `x`, then `x ⊗ₜ y ∈ S` for all `x` and `y`.
-  have hmem (x : E) (y : F) : ((x ⊗ₜ[𝕜] y : E ⊗[𝕜] F) : Completion (E ⊗[𝕜] F)) ∈ S := by
-    refine c.apply_mem_of_forall_apply_mem hS (Completion.toComplL ∘L mkL 𝕜 E F x)
-      (fun j ↦ ?_) y
-    exact b.apply_mem_of_forall_apply_mem hS (Completion.toComplL ∘L (mkL 𝕜 E F).flip (c j))
-      (fun i ↦ Submodule.le_topologicalClosure _ (Submodule.subset_span ⟨(i, j), rfl⟩)) x
-  rw [← dense_span_coe_tmul 𝕜 E F]
-  refine Submodule.topologicalClosure_minimal _ (Submodule.span_le.2 ?_) hS
-  rintro _ ⟨⟨x, y⟩, rfl⟩
-  exact hmem x y
-
 /-- **The Hilbert basis of a completed tensor product.** For Hilbert bases `b` of `E` and `c` of
 `F`, the pure tensors `b i ⊗ₜ c j` form a Hilbert basis of the completed Hilbert tensor product
 `E ⊗̂ F = UniformSpace.Completion (E ⊗[𝕜] F)`, indexed by `ι × κ`. -/
 protected def tensorProduct : HilbertBasis (ι × κ) 𝕜 (Completion (E ⊗[𝕜] F)) :=
   HilbertBasis.mk ((b.orthonormal.tmul c.orthonormal).comp_linearIsometry Completion.toComplₗᵢ)
-    (b.top_le_topologicalClosure_span_coe_tmul c)
+    (dense_span_coe_tmul_of_dense_span b.dense_span c.dense_span).ge
 
 /-- The `(i, j)` vector of the product basis is the pure tensor `b i ⊗ₜ c j`. -/
 @[simp]
@@ -282,7 +263,7 @@ variable (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) {lam : ι →
 private theorem setOf_add_eq_zero (hlam : ∀ i, 0 ≤ lam i) (hmu : ∀ j, 0 ≤ mu j) :
     {p : ι × κ | lam p.1 + mu p.2 = 0} = {i | lam i = 0} ×ˢ {j | mu j = 0} := by
   ext p
-  exact add_eq_zero_iff_of_nonneg (hlam p.1) (hmu p.2)
+  exact add_eq_zero_iff_of_nonneg_left (hlam p.1) (hmu p.2)
 
 /-- **The kernel of a tensor sum.** For nonnegative coefficients `λ` and `μ`, the kernel of the
 diagonal operator with coefficients `λ i + μ j` in the product basis is the closed span of the

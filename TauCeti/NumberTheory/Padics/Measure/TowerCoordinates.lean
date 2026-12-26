@@ -105,9 +105,9 @@ the tower is the pushforward of its coordinates at that level. -/
 private theorem finiteProjection_quotientMk {n : ℕ} {U : OpenNormalSubgroup Γ}
     [Finite (Γ ⧸ U.toSubgroup)] [DiscreteTopology (Γ ⧸ U.toSubgroup)]
     (h : (T.ker n : Subgroup Γ) ≤ U) (μ : D(Γ, R)) :
-    finiteProjection U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap μ =
+    finiteProjection (QuotientTopGroup.mk U.toSubgroup).toContinuousMap μ =
       (finiteProjection (T.q n).toContinuousMap μ).mapDomain (T.toQuotient h) := by
-  have hq : U.toSubgroup.quotientMkContinuousMonoidHom.toContinuousMap =
+  have hq : (QuotientTopGroup.mk U.toSubgroup).toContinuousMap =
       (⟨T.toQuotient h, continuous_of_discreteTopology⟩ : C(A n, Γ ⧸ U.toSubgroup)).comp
         (T.q n).toContinuousMap := by
     ext

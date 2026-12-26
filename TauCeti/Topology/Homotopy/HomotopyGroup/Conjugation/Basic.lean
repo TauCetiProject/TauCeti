@@ -304,6 +304,15 @@ theorem conjLoopReflPath_apply (ℓ : Ω X x) (s t : I) :
   rw [h, conjLoopReflHomotopy, ContinuousMap.Homotopy.cast_apply, reparamHomotopy_apply]
   exact Homotopy.reparam_apply ℓ conjReparam.continuous conjReparam.source conjReparam.target (s, t)
 
+/-- If a loop `ℓ` is pointwise the image under `f` of a loop `ℓ'`, every loop of the
+reparametrization `Path.conjLoopReflPath ℓ` is pointwise the image of the corresponding loop of
+`Path.conjLoopReflPath ℓ'`. -/
+theorem conjLoopReflPath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x' : Z}
+    {ℓ : Ω X x} {ℓ' : Ω Z x'} (h : ∀ t, ℓ t = f (ℓ' t)) (r t : I) :
+    conjLoopReflPath ℓ r t = f (conjLoopReflPath ℓ' r t) := by
+  rw [conjLoopReflPath_apply, conjLoopReflPath_apply]
+  exact extend_apply_of_apply f h _
+
 /-- At the constant loop, the reparametrization `Path.conjLoopReflPath` is the reverse of the
 contraction `Path.conjLoopContraction` of the conjugated constant loop. -/
 theorem conjLoopReflPath_refl (x : X) :

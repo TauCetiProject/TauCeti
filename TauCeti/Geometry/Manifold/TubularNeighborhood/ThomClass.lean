@@ -44,7 +44,8 @@ rank equals the dimension of the core, its cup square on `[N]` is the Euler numb
 `TauCeti.singularKronecker_singularCup_tubeExtension_self`). The class `η` here has coefficients
 `ULift ℤ` over `ℤ`, to which those statements are not transferred, and the identification of `x`
 with `[C]`, which compares the orientations of `C`, of `N_f` and of the ambient manifold through
-the tube, is not proved here.
+the tube, is not proved here; for an embedded pseudoholomorphic curve in a four-manifold it is
+made in `TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Normal.Tube`.
 
 ## References
 
@@ -168,6 +169,32 @@ theorem exists_pos_normalClass_mfderiv_tube (f : SmoothEmbedding I J ∞ M N)
           (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
           ((Bundle.zeroSectionTangentEquiv (I := I) x).symm (0, v))) = c x • v :=
   (Classical.choose_spec (f.exists_isOpenEmbedding_normalBundle hdim)).2.2.2.2
+
+/-- **The differential of the tube along the core.** At the zero vector over `x`, the differential
+of the tube of a smooth embedding `f` sends the image of a tangent vector `u` of `M` under the
+differential of the zero section to the image of `u` under the differential of `f`: the tube is
+`f` along the zero section. -/
+theorem mfderiv_tube_mfderiv_zeroSection (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) (x : M)
+    (u : TangentSpace I x) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    mfderiv (I.prod 𝓘(ℝ, P)) J (f.tube hdim)
+        (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn) x)
+        (mfderiv I (I.prod 𝓘(ℝ, P)) (zeroSection P (fun x ↦ f.isImmersion.NormalSpace x hn)) x
+          u) =
+      mfderiv I J f x u := by
+  intro hn
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  have h := (((f.contMDiff_tube hdim) _).mdifferentiableAt (by simp)).hasMFDerivAt.comp x
+    (mdifferentiableAt_zeroSection ℝ (fun x ↦ f.isImmersion.NormalSpace x hn)).hasMFDerivAt
+  rw [(h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun y ↦
+    (f.tube_zeroSection hdim y).symm)).mfderiv, ContinuousLinearMap.comp_apply]
+  -- `tangentSpaceCast` identifies the tangent spaces at `f x` and at the image of `0_x` under the
+  -- tube, both the model space `V`, by the identity map.
+  rfl
 
 /-- **The normal Thom extension of an oriented embedding**: for a smooth embedding `f : M → N` with
 closed image and an orientation `o` of its normal bundle `N_f` of rank `r + 1`, the class

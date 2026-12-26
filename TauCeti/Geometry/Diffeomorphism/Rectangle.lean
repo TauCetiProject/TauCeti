@@ -22,8 +22,6 @@ import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import TauCeti.Geometry.Manifold.Instances.Icc.Rectangle
 import TauCeti.Geometry.Manifold.Instances.Icc.Curve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Separation
-import TauCeti.Geometry.Manifold.Riemannian.Interval.Basic
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Geometry.Manifold.Instances.Real
 
@@ -552,9 +550,8 @@ theorem exists_pos_mfderiv_apply_one_zero_eq_of_mem_horizontalRectangleDiff (hn 
   -- That first coordinate is increasing, so its derivative is a nonnegative multiple of `1`.
   set r := derivWithin (fun t ↦ ((f (projIcc a b (Fact.out : a < b).le t, p.2)).1 : ℝ))
     (Icc a b) p.1
-  have hr₀ : 0 ≤ r := (Monotone.monotoneOn (fun _ _ hst ↦
-    (strictMono_fst_apply_of_mem_horizontalRectangleDiff hf p.2).monotone
-      (monotone_projIcc _ hst)) _).derivWithin_nonneg
+  have hr₀ : 0 ≤ r := (strictMono_fst_apply_of_mem_horizontalRectangleDiff hf
+    p.2).monotone.derivWithin_projIcc_nonneg _
   have hD : mfderiv ((𝓡∂ 1).prod (𝓡∂ 1)) ((𝓡∂ 1).prod (𝓡∂ 1)) f p
       ((1 : TangentSpace (𝓡∂ 1) p.1), (0 : TangentSpace (𝓡∂ 1) p.2)) =
         (r • (1 : TangentSpace (𝓡∂ 1) (f p).1), (0 : TangentSpace (𝓡∂ 1) (f p).2)) :=

@@ -19,7 +19,8 @@ Let `A` be a commutative ring with a pre-λ structure in which `1` is a line ele
 * `Ω[e₂] = Σ_μ s_μ`, the sum over the partitions `μ` whose diagram has all its columns of even
   length;
 * `Ω[h₂] = Σ_μ s_μ`, the sum over the partitions `μ` all of whose parts are even;
-* `Σ_λ s_λ = Ω · Ω[e₂] = (Σₙ eₙ) · Ω[h₂]`, the sum over all partitions `λ`.
+* `Σ_λ s_λ = Ω · Ω[e₂] = (Σₙ eₙ) · Ω[h₂]`, the sum over all partitions `λ`;
+* `Σ_λ s_λ = Ω[h₁ + e₂]`, the sum over all partitions `λ`.
 
 As `e₂` and `h₂` are homogeneous of degree `2`, the term of degree `m` of `Ω[e₂]` is `h_(m/2)[e₂]`
 for even `m` and vanishes for odd `m`
@@ -31,8 +32,9 @@ first two and the Pieri rule, in the form
 `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_hsymmSum_mul_mk_sum_forall_even_colLen`
 and
 `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_esymmSum_mul_mk_sum_forall_even_rowLen`.
-In `d` variables, `Ω[e₂]` and `Ω[h₂]` are the inverses of `∏_(i<j) (1 - xᵢ xⱼ)` and
-`∏_(i≤j) (1 - xᵢ xⱼ)`.
+The fourth is the third rewritten by `Ω = Ω[h₁]` and `Ω[h₁] Ω[e₂] = Ω[h₁ + e₂]`. In `d` variables,
+`Ω[e₂]`, `Ω[h₂]` and `Ω[h₁ + e₂]` are the inverses of `∏_(i<j) (1 - xᵢ xⱼ)`, `∏_(i≤j) (1 - xᵢ xⱼ)`
+and `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)`.
 
 ## Main results
 
@@ -43,11 +45,16 @@ In `d` variables, `Ω[e₂]` and `Ω[h₂]` are the inverses of `∏_(i<j) (1 - 
 * `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_hsymmSum_mul_plethysticExp`,
   `TauCeti.CompletedSymmetricFunction.mk_sum_stableSchur_eq_esymmSum_mul_plethysticExp`: the sum of
   all Schur functions is `Ω · Ω[e₂]` and `(Σₙ eₙ) · Ω[h₂]`.
+* `TauCeti.CompletedSymmetricFunction.plethysticExp_stableHsymm_one_add_stableEsymm_two`: the sum of
+  all Schur functions is `Ω[h₁ + e₂]`.
 * In `d` variables, `Ω[e₂]` and `Ω[h₂]` are the inverses of `∏_(i<j) (1 - xᵢ xⱼ)` and
   `∏_(i≤j) (1 - xᵢ xⱼ)`:
   `TauCeti.CompletedSymmetricFunction.specialization_plethysticExp_stableEsymm_two_mul_prod_one_sub`
   and
   `TauCeti.CompletedSymmetricFunction.specialization_plethysticExp_stableHsymm_two_mul_prod_one_sub`
+* In `d` variables, `Ω[h₁ + e₂]` is the inverse of `∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)`:
+  `specialization_plethysticExp_stableHsymm_one_add_stableEsymm_two_mul_prod_one_sub`, in the
+  namespace `TauCeti.CompletedSymmetricFunction`.
 
 ## References
 
@@ -66,6 +73,21 @@ namespace TauCeti
 open PreLambdaStructure
 
 namespace CompletedSymmetricFunction
+
+section CoeffZero
+
+variable {A : Type*} [CommSemiring A]
+
+/-- The image of `h₁ + e₂` in the completion has no term of degree `0`. -/
+theorem coeff_zero_toGradedCompletion_stableHsymm_one_add_stableEsymm_two :
+    PowerSeries.coeff 0
+      ((toGradedCompletion _ (of _ 1 (stableHsymm A 1) + of _ 2 (stableEsymm A 2)) :
+        CompletedSymmetricFunction A) : PowerSeries (SymmetricFunction A)) = 0 := by
+  rw [map_add, Subalgebra.coe_add, map_add,
+    coeff_toGradedCompletion_of_mem_ne (of_mem_summand 1 _) one_ne_zero,
+    coeff_toGradedCompletion_of_mem_ne (of_mem_summand 2 _) two_ne_zero, add_zero]
+
+end CoeffZero
 
 variable {A : Type*} [CommRing A] {Λ : PreLambdaStructure A}
 
@@ -117,6 +139,18 @@ theorem mk_sum_stableSchur_eq_esymmSum_mul_plethysticExp (h1 : Λ.IsLine 1) :
   rw [plethysticExp_stableHsymm_two h1]
   exact mk_sum_stableSchur_eq_esymmSum_mul_mk_sum_forall_even_rowLen
 
+/-- **Littlewood's identity for the sum of all Schur functions, as a plethystic exponential**: if
+`1` is a line element of the coefficients, `Σ_λ s_λ = Ω[h₁ + e₂]` in the completion, the sum over
+all partitions `λ`. -/
+theorem plethysticExp_stableHsymm_one_add_stableEsymm_two (h1 : Λ.IsLine 1) :
+    plethysticExp (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
+        (toGradedCompletion _ (of _ 1 (stableHsymm A 1) + of _ 2 (stableEsymm A 2)))
+        coeff_zero_toGradedCompletion_stableHsymm_one_add_stableEsymm_two =
+      mk fun n => ∑ μ : n.Partition, stableSchur A μ := by
+  rw [mk_sum_stableSchur_eq_hsymmSum_mul_plethysticExp h1, ← plethysticExp_stablePsum_one h1,
+    ← plethysticExp_add]
+  simp only [map_add, stablePsum_one]
+
 /-- **`Ω[e₂]` in `d` variables**: if `1` is a line element of the coefficients, the specialization
 of `Ω[e₂]` to `d` variables is the inverse of `∏_(i<j) (1 - xᵢ xⱼ)`. -/
 theorem specialization_plethysticExp_stableEsymm_two_mul_prod_one_sub (h1 : Λ.IsLine 1) (d : ℕ) :
@@ -136,6 +170,20 @@ theorem specialization_plethysticExp_stableHsymm_two_mul_prod_one_sub (h1 : Λ.I
       ∏ p : Fin d × Fin d with p.1 ≤ p.2, (1 - MvPowerSeries.X p.1 * MvPowerSeries.X p.2) = 1 := by
   rw [plethysticExp_stableHsymm_two h1]
   exact specialization_mk_sum_forall_even_rowLen_mul_prod_one_sub d
+
+/-- **`Ω[h₁ + e₂]` in `d` variables**: if `1` is a line element of the coefficients, the
+specialization of `Ω[h₁ + e₂]` to `d` variables is the inverse of
+`∏ᵢ (1 - xᵢ) ∏_(i<j) (1 - xᵢ xⱼ)`. -/
+theorem specialization_plethysticExp_stableHsymm_one_add_stableEsymm_two_mul_prod_one_sub
+    (h1 : Λ.IsLine 1) (d : ℕ) :
+    specialization A d (plethysticExp (symmetricFunction_lambda_mem_summand_of_ne_zero Λ)
+        (toGradedCompletion _ (of _ 1 (stableHsymm A 1) + of _ 2 (stableEsymm A 2)))
+        coeff_zero_toGradedCompletion_stableHsymm_one_add_stableEsymm_two) *
+      ((∏ i : Fin d, (1 - MvPowerSeries.X i)) *
+        ∏ p : Fin d × Fin d with p.1 < p.2, (1 - MvPowerSeries.X p.1 * MvPowerSeries.X p.2)) =
+      1 := by
+  rw [plethysticExp_stableHsymm_one_add_stableEsymm_two h1]
+  exact specialization_mk_sum_stableSchur_mul_prod_one_sub d
 
 end CompletedSymmetricFunction
 

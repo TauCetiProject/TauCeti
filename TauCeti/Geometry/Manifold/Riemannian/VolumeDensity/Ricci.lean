@@ -10,14 +10,17 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Normal
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Curvature.Volume
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
+import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
+import TauCeti.Geometry.Manifold.Riemannian.TangentSpace
 
 /-!
 # Ricci upper volume comparison on a normal ball
 
-The genuine exponential density comparison under a radial Ricci lower bound, integrated using
-normal coordinates, bounds the Riemannian volume of a normal ball by the constant-curvature
-model ball volume. The normal-domain hypothesis restricts this theorem to balls before the
-cut locus; no global cut-locus or Bishop–Gromov assertion is made.
+In positive dimension, the genuine exponential density comparison under a radial Ricci lower
+bound, integrated using normal coordinates, bounds the Riemannian volume of a normal ball by
+the constant-curvature model ball volume. The normal-domain hypothesis restricts this theorem to
+balls before the cut locus; no global cut-locus or Bishop–Gromov assertion is made.
 
 ## References
 
@@ -41,10 +44,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsRiemannianManifold I M] [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
   {p : M} {U : Set (TangentSpace I p)}
 
-/-- Smoothness supplies the continuity needed by the native volume. -/
-local instance instIsContinuousRiemannianBundle :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 /-- **Bishop upper volume comparison on a normal ball.** In positive dimension, a lower radial
 Ricci bound gives the constant-curvature model upper bound for the Riemannian volume of a ball
@@ -68,9 +68,7 @@ theorem riemannianVolume_ball_le_model_of_ricci (h : IsNormalDomain I M p U)
       Module.finrank ℝ E := finrank_euclideanSpace_fin
   have : Nontrivial (EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) :=
     Module.nontrivial_of_finrank_pos (hFdim.symm ▸ hdim)
-  let A : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃ₗᵢ[ℝ] TangentSpace I p :=
-    ((stdOrthonormalBasis ℝ (TangentSpace I p)).reindex
-      (finCongr (finrank_tangentSpace p))).repr.symm
+  let A := tangentEuclideanEquiv (I := I) p
   have hmodel :
       ∫⁻ x in Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) r,
         ENNReal.ofReal (curvatureSine (κ * ‖x‖ ^ 2) 1 ^ (Module.finrank ℝ E - 1)) =
@@ -94,5 +92,31 @@ theorem riemannianVolume_ball_le_model_of_ricci (h : IsNormalDomain I M p U)
   have hdensity := h.normDet_mfderiv_riemannianExp_le_curvatureSine_pow
     (hsub hAx) (hRic (A x) hAx)
   exact ENNReal.ofReal_le_ofReal (by simpa only [A.norm_map] using hdensity)
+
+/-- In positive dimension, the Bishop model-volume upper bound on a normal ball under the
+pointwise Ricci lower bound `(n - 1) κ` on that ball. -/
+theorem riemannianVolume_ball_le_model_of_ricci_on_ball
+    {r κ : ℝ} (h : IsNormalDomain I M p (Metric.ball 0 r))
+    (hdim : 0 < Module.finrank ℝ E)
+    (hRic : ∀ x ∈ Metric.ball p r, ∀ v : TangentSpace I x,
+      ((Module.finrank ℝ E - 1 : ℕ) : ℝ) * κ * ‖v‖ ^ 2 ≤
+        (leviCivitaConnection I M).ricciTensor x v v) :
+    riemannianVolume I M (Metric.ball p r) ≤
+      ENNReal.ofReal ((Module.finrank ℝ E : ℝ) * modelBallVolume κ (Module.finrank ℝ E) r) *
+        volume (Metric.ball (0 : EuclideanSpace ℝ (Fin (Module.finrank ℝ E))) 1) := by
+  refine h.riemannianVolume_ball_le_model_of_ricci hdim subset_rfl fun v hv t ht ↦ ?_
+  have htv := h.smul_mem hv ht.1.le ht.2.le
+  have hdom := h.subset_expDomain htv
+  have himage := Set.mem_image_of_mem (riemannianExp I M p) htv
+  rw [h.image_riemannianExp_ball subset_rfl, Metric.eball_ofReal] at himage
+  rw [← curveVelocity_riemannianExp_smul hdom]
+  have hs := hRic _ himage (curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t)
+  have hspeed : ‖curveVelocity I (fun s : ℝ ↦ riemannianExp I M p (s • v)) t‖ = ‖v‖ :=
+    calc
+      _ = ‖curveVelocity I (maximalGeodesic I M p v) t‖ :=
+        congrArg (fun f : ℝ → M ↦ ‖curveVelocity I f t‖) (funext (riemannianExp_smul p v))
+      _ = ‖v‖ :=
+        norm_curveVelocity_maximalGeodesic (mem_geodesicInterval_iff_smul_mem_expDomain.mpr hdom)
+  rwa [hspeed] at hs
 
 end TauCeti.Manifold.IsNormalDomain

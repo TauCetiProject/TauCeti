@@ -31,7 +31,8 @@ the domain and its weight depend on `R`: the fourth puncture `ψ(1)` moves towar
 grows. The iteration therefore runs along a family of domains
 (`TauCeti.SymplecticForm.`
 `exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry`), whose
-inputs, uniform in `R`, are the following; the first three are proved, the last is a hypothesis:
+inputs, uniform in `R`, are the following; the first three are proved, together in
+`TauCeti.SymplecticForm.exists_uniform_bounds_preglueComposition`, the last is a hypothesis:
 
 * **the Sobolev embeddings** `W^{1,p}_0 → C⁰_b` of the plumbed spheres have norms bounded
   independently of `R`, since the weights of spheres with moving input ends have bounded geometry
@@ -89,6 +90,104 @@ open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {q r : Puncture} {Ha Hb : Puncture → ℝ → V → ℝ} {x : ℝ → V} {u u' : ℝ × ℝ → V}
+
+/-- **The uniform inputs of the Newton step at the pre-glued compositions.** Under the hypotheses
+of `exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le`, let
+moreover `u` and `u'` have derivatives at most `B` in the cylindrical metric of `S`, and let
+`2 < p < ∞`. Then there are constants `E`, `B'` and `C'`, independent of `R`, such that
+
+* the Sobolev embeddings `W^{1,p}_0 → C⁰_b` of all spheres with three moving input ends have norm
+  at most `E`;
+* for every large `R`, `ρ_R^(-1/2) ∂t w_R` has norm at most `B'` on the plumbed sphere
+  `ℂ ∖ {c_q, ψ(1), c_r}`, for the pre-glued composition `w_R = preglueComposition q x u u' R`;
+* for every large `R`, the defect `ρ_R^(-1/2) F_R(w_R)` lies in `Lᵖ(ρ_R ds dt)` with norm at most
+  `C' e^{-κ R}`.
+
+These are the inputs, besides the right inverses, of the Newton iteration along the plumbed
+spheres. -/
+theorem exists_uniform_bounds_preglueComposition
+    (ω : SymplecticForm V) (hq : q ≠ inf) (hrq : r ≠ q) (hr : r ≠ inf) (hab : Hb q = Ha inf)
+    (hHa : ∀ p, Periodic (Ha p) 1) (hHas : ∀ p, ContDiff ℝ 1 (uncurry (Ha p)))
+    (hHs : ContDiff ℝ 2 (uncurry (Hb q))) {J : ℝ → ℝ × ℝ → V → AlmostComplexStructure V}
+    {Ja Jb : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ℝ → V → AlmostComplexStructure V}
+    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
+    (hJb : ∀ R z, (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R - 2 → J R z = Jb z)
+    (hJa : ∀ R w, Complex.equivRealProdCLM.symm w ≠ 0 →
+      2 - 2 * R ≤ (inf.endCoord (Complex.equivRealProdCLM.symm w)).re →
+        J R (realChart (q.plumbingMap (2 * R)) w) = Ja w)
+    {T : ℝ} (hJbe : ∀ ζ : ℝ × ℝ, T ≤ ζ.1 → Jb (positiveEndChart q ζ) = Je ζ.2)
+    (hJae : ∀ ζ : ℝ × ℝ, ζ.1 ≤ -T → Ja (endChart inf ζ) = Je ζ.2)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hb q t) (x t)) t) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ 1 u' thricePuncturedSphereReal)
+    (huF : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Jb z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u z = 0)
+    (hu'F : ∀ z ∈ thricePuncturedSphereReal,
+      ω.floerOperator (fun z y ↦ (Ja z y).toLinearMap.toContinuousLinearMap)
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+        u' z = 0)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (positiveEndChart q (s, t)) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) -
+          (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hu'x : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u' (endChart inf (s, t)) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdu'x : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ (u' ∘ endChart inf) (s, t) -
+          (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hb q t) (x t))‖ ≤
+        C * Real.exp (κ * s))
+    {B : ℝ}
+    (huB : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u z‖ ≤ B)
+    (hu'B : ∀ z ∈ thricePuncturedSphereReal, ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ u' z‖ ≤ B)
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞) :
+    ∃ E B' C' : ℝ,
+      (∀ c : Fin 3 → ℂ,
+        ‖continuousValue (V := V) p (hasBoundedGeometry_movingEndsWeight c)‖ ≤ E) ∧
+      (∀ᶠ R in atTop, ∀ z : ℝ × ℝ,
+        (∀ i, Complex.equivRealProdCLM.symm z ≠
+          ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i) →
+        ‖(√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+          fderiv ℝ (preglueComposition q x u u' R) z (0, 1)‖ ≤ B') ∧
+      ∀ᶠ R in atTop,
+        MemLp (fun z ↦
+            (√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+              ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z)
+                  x 1)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z)
+                  x Complex.I) (preglueComposition q x u u' R) z) p
+          (areaMeasure
+            {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+              ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}
+            (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter])) ∧
+        (eLpNorm (fun z ↦
+            (√(movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] z))⁻¹ •
+              ω.floerOperator (fun z y ↦ (J R z y).toLinearMap.toContinuousLinearMap)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z)
+                  x 1)
+                (fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z)
+                  x Complex.I) (preglueComposition q x u u' R) z) p
+          (areaMeasure
+            {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+              ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i}
+            (movingEndsWeight ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]))).toReal ≤
+          C' * Real.exp (-(κ * R)) := by
+  obtain ⟨E, hE⟩ := exists_forall_norm_continuousValue_movingEndsWeight_le (ι := Fin 3) (V := V)
+    hp hpt
+  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le
+    hq hrq hr hx hxp (hu.differentiableOn one_ne_zero) (hu'.differentiableOn one_ne_zero) hκ.le
+    huB hu'B hux hdux hu'x hdu'x
+  obtain ⟨C', hF⟩ :=
+    ω.exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le hq hrq
+      hr hab hHa hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x p
+  exact ⟨E, B', C', hE, hB', hF⟩
 
 /-- **Gluing two Floer pairs of pants broken at an orbit.** Let `q` and `r` be the two inputs of a
 pair of pants. Let `u` be a Floer pair of pants for the pair-of-pants data of Hamiltonians `H_b`
@@ -235,26 +334,14 @@ theorem exists_eventually_exists_norm_le_ae_floerConformal_preglueComposition_ad
             (preglueComposition q x u u' R z + continuousValue p
               (hasBoundedGeometry_movingEndsWeight
                 ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter]) ξ z) = 0 := by
-  -- The Sobolev embeddings of the plumbed spheres are bounded independently of `R`.
-  obtain ⟨E, hE⟩ := exists_forall_norm_continuousValue_movingEndsWeight_le (ι := Fin 3) (V := V)
-    hp hpt
-  -- The `t`-derivative of the pre-glued composition is bounded, and its defect is small.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le
-    hq hrq hr hx hxp (hu.differentiableOn one_ne_zero) (hu'.differentiableOn one_ne_zero) hκ.le
-    huB hu'B hux hdux hu'x hdu'x
-  obtain ⟨CF, hF⟩ :=
-    ω.exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le hq hrq
-      hr hab hHa hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x p
+  -- The Sobolev embeddings, the `t`-derivative and the defect are bounded uniformly in `R`.
+  obtain ⟨E, B', CF, hE, hB', hF⟩ := ω.exists_uniform_bounds_preglueComposition hq hrq hr hab hHa
+    hHas hHs hJe hJb hJa hJbe hJae hx hxp hu hu' huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
   -- The pre-glued composition is continuous on the plumbed sphere.
   have hxc : ContDiff ℝ 0 x :=
     contDiff_zero.2 (continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt)
-  have hw : ∀ᶠ R in atTop, ContinuousOn (preglueComposition q x u u' R)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact (contDiffOn_preglueComposition hq hxc hxp (hu.of_le zero_le_one)
-      (hu'.of_le zero_le_one) hR).continuousOn
+  have hw := (eventually_contDiffOn_preglueComposition hq hrq hr hxc hxp (hu.of_le zero_le_one)
+    (hu'.of_le zero_le_one)).mono fun _ h ↦ h.continuousOn
   exact ω.exists_eventually_exists_norm_le_ae_floerConformal_add_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)
     (fun R ↦ hasBoundedGeometry_movingEndsWeight _)
@@ -381,33 +468,21 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueComposition
     exact_mod_cast this
   have hu₁ := hu.of_le hℓ'
   have hu'₁ := hu'.of_le hℓ'
-  -- The Sobolev embeddings of the plumbed spheres are bounded independently of `R`.
-  obtain ⟨E, hE⟩ := exists_forall_norm_continuousValue_movingEndsWeight_le (ι := Fin 3) (V := V)
-    hp hpt
-  -- The `t`-derivative of the pre-glued composition is bounded, and its defect is small.
-  obtain ⟨B', hB'⟩ := exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueComposition_apply_le
-    hq hrq hr hx hxp (hu₁.differentiableOn one_ne_zero) (hu'₁.differentiableOn one_ne_zero) hκ.le
-    huB hu'B hux hdux hu'x hdu'x
-  obtain ⟨CF, hF⟩ :=
-    ω.exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueComposition_le hq hrq
-      hr hab hHa (fun p ↦ (hHas p).of_le (le_trans hℓ' le_self_add)) ((hHbs q).of_le h2) hJe hJb
-      hJa hJbe hJae hx hxp hu₁ hu'₁ huF hu'F hκ hux hdux hu'x hdu'x p
+  -- The Sobolev embeddings, the `t`-derivative and the defect are bounded uniformly in `R`.
+  obtain ⟨E, B', CF, hE, hB', hF⟩ := ω.exists_uniform_bounds_preglueComposition hq hrq hr hab hHa
+    (fun p ↦ (hHas p).of_le (le_trans hℓ' le_self_add)) ((hHbs q).of_le h2) hJe hJb hJa hJbe hJae
+    hx hxp hu₁ hu'₁ huF hu'F hκ hux hdux hu'x hdu'x huB hu'B hp hpt
   -- The orbit, the pre-glued composition and the plumbed perturbation are of class `C^ℓ`, and
   -- `C^(ℓ+1)` for the perturbation, on the plumbed sphere.
   have hxℓ : ContDiff ℝ ℓ x :=
     (ω.contDiff_of_hasDerivAt_hamiltonianVectorField (hHbs q) hx).of_le le_self_add
-  have hw : ∀ᶠ R in atTop, ContDiffOn ℝ ℓ (preglueComposition q x u u' R)
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
-    filter_upwards [eventually_ge_atTop 1] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
-    exact contDiffOn_preglueComposition hq hxℓ hxp hu hu' hR
+  have hw := eventually_contDiffOn_preglueComposition hq hrq hr hxℓ hxp hu hu'
   have hK (v : ℂ) : ∀ᶠ R in atTop, ContDiffOn ℝ (ℓ + 1)
       (uncurry fun z x ↦ plumbedPerturbation Ha Hb q (2 * R) (Complex.equivRealProdCLM.symm z) x v)
       ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
         ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} ×ˢ univ) := by
     filter_upwards [eventually_gt_atTop 2] with R hR
-    rw [setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+    rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
     exact contDiffOn_uncurry_plumbedPerturbation hq hHa hHb hHas hHbs hab (by linarith) v
   exact ω.exists_eventually_exists_floerOperator_eq_zero_of_forall_hasBoundedGeometry
     (w := fun R ↦ preglueComposition q x u u' R)

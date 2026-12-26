@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Category.Cat
 
+import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 import TauCeti.CategoryTheory.EssentialImage
 
@@ -191,8 +192,7 @@ private lemma associativity {b₀ b₁ b₂ b₃ : B} (f : b₀ ⟶ b₁) (g : b
     fun x ↦ ?_) y
   have hF := congrArg (D.toObj b₃).map (F.mapComp'_hom_app_comp_map_mapComp'_hom_app f.toLoc
     g.toLoc h.toLoc fg.toLoc gh.toLoc fgh.toLoc (congrArg Quiver.Hom.toLoc hfg)
-      (congrArg Quiver.Hom.toLoc hgh) (congrArg Quiver.Hom.toLoc hfgh)
-        (congrArg Quiver.Hom.toLoc hfgh') x)
+      (congrArg Quiver.Hom.toLoc hgh) (congrArg Quiver.Hom.toLoc hfgh) x)
   have hh := (D.toObjIso h).hom.naturality ((F.mapComp' f.toLoc g.toLoc fg.toLoc
     (congrArg Quiver.Hom.toLoc hfg)).hom.toNatTrans.app x)
   have hgh' := (D.mapComp g h gh hgh).hom.naturality ((D.toObjIso f).hom.app x)
@@ -215,7 +215,7 @@ private lemma left_unitality {b c : B} (f : b ⟶ c) (y : D.obj b) :
     (α := (D.mapComp (𝟙 b) f f hf).hom ≫ Functor.whiskerRight (D.mapId b).hom (D.map f))
     (β := 𝟙 (D.map f)) fun x ↦ ?_) y
   have hF := congrArg (D.toObj c).map (F.mapComp'_hom_app_comp_map_mapId'_hom_app (𝟙 b).toLoc rfl
-    f.toLoc (congrArg Quiver.Hom.toLoc hf) x)
+    f.toLoc x)
   have hn := (D.toObjIso f).hom.naturality
     ((F.mapId' (𝟙 b).toLoc rfl).hom.toNatTrans.app x)
   simp only [Functor.map_comp, Functor.map_id, Functor.comp_map] at hF hn
@@ -235,7 +235,7 @@ private lemma right_unitality {b c : B} (f : b ⟶ c) (y : D.obj b) :
     (α := (D.mapComp f (𝟙 c) f hf).hom ≫ Functor.whiskerLeft (D.map f) (D.mapId c).hom)
     (β := 𝟙 (D.map f)) fun x ↦ ?_) y
   have hF := congrArg (D.toObj c).map (F.mapComp'_hom_app_comp_mapId'_hom_app (𝟙 c).toLoc rfl
-    f.toLoc (congrArg Quiver.Hom.toLoc hf) x)
+    f.toLoc x)
   have hn := (D.mapId c).hom.naturality ((D.toObjIso f).hom.app x)
   simp only [Functor.map_comp, Functor.map_id, Functor.id_map, Functor.comp_obj] at hF hn
   rw [← cancel_epi ((D.toObjIso f).hom.app x)]

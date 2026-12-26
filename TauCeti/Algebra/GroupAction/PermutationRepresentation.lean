@@ -50,6 +50,8 @@ hypothesis as `faithfulSMul_of_normalClosure_eq_top`.
   bijection `e : α ≃ β`, such as an enumeration of `α`.
 * `Equiv.permutationRepresentation_apply`: it acts by `i ↦ e (g • e.symm i)`.
 * `Equiv.permutationRepresentation_injective`: it is injective when the action is faithful.
+* `Equiv.permutationRepresentation_surjective_iff`: it is surjective exactly when the action induces
+  every permutation of `α`.
 * `Equiv.permutationEmbedding`: the injection `G ↪ Equiv.Perm β`, with
   `Equiv.permutationEmbedding_apply` identifying its values.
 * `Equiv.permutationRepresentation_eq_conj` and
@@ -97,6 +99,14 @@ the enumerated points fixes every point, hence is the identity. -/
 theorem permutationRepresentation_injective [FaithfulSMul G α] (e : α ≃ β) :
     Function.Injective (permutationRepresentation (G := G) e) :=
   (e.permCongrHom.toEquiv.comp_injective _).2 MulAction.toPerm_injective
+
+/-- **The representation is surjective exactly when the action induces every permutation** of
+`α`. -/
+@[simp]
+theorem permutationRepresentation_surjective_iff (e : α ≃ β) :
+    Function.Surjective (permutationRepresentation (G := G) e) ↔
+      Function.Surjective (MulAction.toPermHom G α) :=
+  e.permCongrHom.toEquiv.comp_surjective _
 
 /-- **`G` injects into `Equiv.Perm β`**, for an enumeration `e` of the points and a faithful
 action on them. A consumer wanting the isomorphism onto the image instead writes

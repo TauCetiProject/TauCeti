@@ -13,8 +13,10 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.LinearAlgebra.Matrix.Polynomial.Basic
 
 /-!
 # Eigen-coordinates and eigenvalue multisets of a Hermitian matrix
@@ -96,6 +98,7 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
 * `Matrix.IsHermitian.eigenvalues_eq_zero_of_inner_ne_zero` — if the kernel of `B` lies in the
   kernel of a Hermitian `A`, an eigenvector of `B` with eigenvalue zero is orthogonal to every
   eigenvector of `A` with nonzero eigenvalue.
+* `Matrix.IsHermitian.ker_mulVecLin_le_iff_forall_inner_ne_zero` gives the converse as well.
 * `Matrix.IsHermitian.eq_of_forall_inner_ne_zero_imp_eigenvalues_eq` — two Hermitian matrices
   are equal if pairs from their chosen orthonormal eigenbases with nonzero overlap have equal
   eigenvalues;
@@ -109,10 +112,16 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   multiplies an eigenvector for `λ k₀` by the product of the gaps `λ k₀ - λ k`, `k ≠ k₀`;
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_of_simple` — a unit eigenvector `u` of a simple
   eigenvalue `λ k₀` satisfies `⟪u, C u⟫ = (Uᴴ C U) k₀ k₀` for every matrix `C`;
+* `Matrix.IsHermitian.transpose_eigenvectorUnitary_mul_mul` and
+  `Matrix.IsHermitian.eigenvectorUnitary_mulVec_dotProduct_mulVec` — for a real symmetric `H` and
+  `U = hH.eigenvectorUnitary`, `Uᵀ H U` is the diagonal matrix of eigenvalues and
+  `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`;
 * `Matrix.IsSymm.exists_orthogonal_diagonal` — a real symmetric matrix is `O * diagonal d * O⁻¹`
   for an invertible `O` with `O⁻¹ = Oᵀ`;
 * `Matrix.PosDef.exists_simultaneous_diagonal_real` — a real positive-definite matrix `A` and
   Hermitian matrix `C` admit `P : GL ι ℝ` with `Pᵀ * A * P = 1` and `Pᵀ * C * P = diagonal lam`;
+* `Matrix.PosDef.exists_det_add_smul_eq` — for a positive-definite `Y` and Hermitian `V` over
+  `ℝ` or `ℂ`, `det (Y + t • V) = det Y * ∏ᵢ (1 + t * μᵢ)` for some real numbers `μᵢ`;
 * `Matrix.IsHermitian.eigenvalues_apply_equivOfCardEq`,
   `Matrix.IsHermitian.eigenvalues₀_equivOfCardEq_symm` and
   `Matrix.IsHermitian.eigenvalues_ne_eigenvalues_equivOfCardEq` — the canonical equivalence
@@ -454,6 +463,32 @@ theorem eigenvalues_eq_zero_of_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHerm
   rw [hA.toEuclideanLin_eigenvectorBasis, inner_smul_left] at hsymm
   simpa [toLpLin_apply, hker, hij] using hsymm
 
+/-- For Hermitian matrices, the kernel of `B` lies in the kernel of `A` exactly when every
+eigenvector of `B` with eigenvalue zero is orthogonal to all eigenvectors of `A` with nonzero
+eigenvalue, for the chosen orthonormal eigenbases. -/
+theorem ker_mulVecLin_le_iff_forall_inner_ne_zero (hA : A.IsHermitian) (hB : B.IsHermitian) :
+    LinearMap.ker B.mulVecLin ≤ LinearMap.ker A.mulVecLin ↔
+      ∀ i j, ⟪hA.eigenvectorBasis i, hB.eigenvectorBasis j⟫_𝕜 ≠ 0 →
+        hB.eigenvalues j = 0 → hA.eigenvalues i = 0 := by
+  refine ⟨fun h i j ↦ hA.eigenvalues_eq_zero_of_inner_ne_zero hB h, fun h x hx ↦ ?_⟩
+  have hBx : toEuclideanLin B (WithLp.toLp 2 x) = 0 := by
+    rw [toLpLin_toLp, ← mulVecLin_apply, LinearMap.mem_ker.1 hx, WithLp.toLp_zero]
+  suffices hAx : toEuclideanLin A (WithLp.toLp 2 x) = 0 by
+    simpa [toLpLin_toLp] using hAx
+  have hle : Module.End.eigenspace (toEuclideanLin B) 0 ≤
+      Module.End.eigenspace (toEuclideanLin A) 0 := by
+    rw [hB.eigenvectorBasis.toBasis.eigenspace_eq_span_image hB.toEuclideanLin_eigenvectorBasis,
+      Submodule.span_le]
+    rintro _ ⟨j, hj, rfl⟩
+    refine (hA.eigenvectorBasis.toBasis.mem_eigenspace_iff_of_apply_eq_smul
+      hA.toEuclideanLin_eigenvectorBasis).2 fun i hi ↦ ?_
+    rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply,
+      OrthonormalBasis.coe_toBasis]
+    by_contra hij
+    exact hi (by rw [h i j hij (by simpa using hj), RCLike.ofReal_zero])
+  rw [Module.End.eigenspace_zero, Module.End.eigenspace_zero] at hle
+  exact hle hBx
+
 /-- Two Hermitian matrices are equal if pairs from their chosen orthonormal eigenbases
 with nonzero overlap have equal eigenvalues. -/
 theorem eq_of_forall_inner_ne_zero_imp_eigenvalues_eq (hA : A.IsHermitian) (hB : B.IsHermitian)
@@ -637,6 +672,30 @@ end Matrix.IsSymm
 
 namespace Matrix.IsHermitian
 
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {H : Matrix ι ι ℝ}
+
+/-- **Orthogonal diagonalization of a real symmetric matrix as a matrix product**: `Uᵀ H U` is the
+diagonal matrix of the eigenvalues of `H`, where `U = hH.eigenvectorUnitary`. -/
+theorem transpose_eigenvectorUnitary_mul_mul (hH : H.IsHermitian) :
+    (hH.eigenvectorUnitary : Matrix ι ι ℝ)ᵀ * H * hH.eigenvectorUnitary =
+      diagonal hH.eigenvalues := by
+  simpa [star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial] using
+    hH.star_eigenvectorUnitary_mul_mul_eigenvectorUnitary
+
+/-- **The quadratic form of a real symmetric matrix in its eigenbasis**: with
+`U = hH.eigenvectorUnitary`, `(U y)ᵀ H (U y) = ∑ λᵢ yᵢ²`. -/
+theorem eigenvectorUnitary_mulVec_dotProduct_mulVec (hH : H.IsHermitian) (y : ι → ℝ) :
+    ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y) ⬝ᵥ
+        (H *ᵥ ((hH.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ y)) =
+      ∑ i, hH.eigenvalues i * y i ^ 2 := by
+  rw [mulVec_mulVec, ← vecMul_transpose, ← dotProduct_mulVec, mulVec_mulVec, ← Matrix.mul_assoc,
+    hH.transpose_eigenvectorUnitary_mul_mul, dotProduct]
+  simp [mulVec_diagonal, sq, mul_left_comm]
+
+end Matrix.IsHermitian
+
+namespace Matrix.IsHermitian
+
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
 
 /-- Reindexing a sorted eigenvalue by the canonical finite equivalence gives the
@@ -690,21 +749,24 @@ theorem eq_smul_one_of_eigenvalues_eq (hA : A.IsHermitian) {c : ℝ}
     ← RCLike.real_smul_eq_coe_smul]
 
 open Polynomial in
+/-- In an orthonormal eigenvector basis of a Hermitian matrix, a polynomial in the matrix
+is diagonal with entries given by evaluating the polynomial at the eigenvalues. -/
+theorem aeval_eq_conjStarAlgAut_diagonal (hA : A.IsHermitian) (p : 𝕜[X]) :
+    aeval A p = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
+      (diagonal fun i ↦ p.eval (hA.eigenvalues i : 𝕜)) := by
+  conv_lhs => rw [hA.spectral_theorem, aeval_algHom_apply, aeval_diagonal]
+  simp only [Function.comp_apply]
+
+open Polynomial in
 /-- A Hermitian matrix is annihilated by `∏ (X - t)` over its distinct eigenvalues `t`, the
 distinct roots of its characteristic polynomial. -/
 theorem aeval_prod_X_sub_C_roots_toFinset_charpoly_eq_zero (hA : A.IsHermitian) :
     aeval A (∏ t ∈ A.charpoly.roots.toFinset, (X - C t)) = 0 := by
-  set P := ∏ t ∈ A.charpoly.roots.toFinset, (X - C t) with hP
-  have hz : aeval (RCLike.ofReal ∘ hA.eigenvalues : ι → 𝕜) P = 0 := by
-    funext i
-    rw [aeval_pi_apply₂, coe_aeval_eq_eval, hP, eval_prod]
-    refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
-    simp [hA.roots_charpoly_eq_eigenvalues]
-  have hA' : A = conjStarAlgAut 𝕜 (Matrix ι ι 𝕜) hA.eigenvectorUnitary
-      (diagonalAlgHom 𝕜 (RCLike.ofReal ∘ hA.eigenvalues)) := by
-    simpa only [diagonalAlgHom_apply] using hA.spectral_theorem
-  clear_value P
-  rw [hA', aeval_algHom_apply, aeval_algHom_apply, hz, map_zero, map_zero]
+  rw [hA.aeval_eq_conjStarAlgAut_diagonal, EmbeddingLike.map_eq_zero_iff, diagonal_eq_zero]
+  funext i
+  rw [eval_prod]
+  refine Finset.prod_eq_zero (i := (hA.eigenvalues i : 𝕜)) ?_ (by simp)
+  simp [hA.roots_charpoly_eq_eigenvalues]
 
 /-- The real part of the determinant of a Hermitian matrix is the product of its eigenvalues. -/
 theorem re_det_eq_prod_eigenvalues (hA : A.IsHermitian) :
@@ -793,6 +855,26 @@ theorem exists_simultaneous_diagonal_real {ι : Type*} [Fintype ι] [DecidableEq
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hP₁_mul, hOL]
   · simp [Units.val_mul, uP₁, Matrix.transpose_mul, Matrix.mul_assoc, hM_mul, hM_diag, hO_inv,
       hOL_mul, hOL]
+
+open scoped ComplexOrder in
+/-- **The determinant along a line.** If `Y` is positive definite and `V` is Hermitian, there are
+real numbers `μᵢ`, the generalized eigenvalues of `V` relative to `Y`, such that
+`det (Y + t V) = det Y * ∏ᵢ (1 + t μᵢ)` for every scalar `t`. -/
+theorem exists_det_add_smul_eq {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+    {Y V : Matrix ι ι 𝕜} (hY : Y.PosDef) (hV : V.IsHermitian) :
+    ∃ μ : ι → ℝ, ∀ t : 𝕜, det (Y + t • V) = det Y * ∏ i, (1 + t * (μ i : 𝕜)) := by
+  obtain ⟨P, hP⟩ := hY.exists_conjTranspose_mul_mul_eq_one
+  have hM := isHermitian_conjTranspose_mul_mul P hV
+  refine ⟨hM.eigenvalues, fun t ↦ ?_⟩
+  have h : Pᴴ * (Y + t • V) * P = 1 - (-t) • (Pᴴ * V * P) := by
+    simp only [neg_smul, sub_neg_eq_add, mul_add, add_mul, hP, mul_smul_comm, smul_mul_assoc]
+  have h' := congrArg det h
+  have hd := congrArg det hP
+  rw [det_mul, det_mul, hM.det_one_sub_smul] at h'
+  rw [det_mul, det_mul, det_one] at hd
+  simp only [neg_mul, sub_neg_eq_add] at h'
+  calc det (Y + t • V) = (det Pᴴ * det Y * det P) * det (Y + t • V) := by rw [hd, one_mul]
+    _ = det Y * ∏ i, (1 + t * (hM.eigenvalues i : 𝕜)) := by rw [← h']; ring
 
 end Matrix.PosDef
 

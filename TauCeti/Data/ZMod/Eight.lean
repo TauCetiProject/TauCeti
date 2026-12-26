@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
+public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.Data.ZMod.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Diagonal residue families modulo eight
@@ -29,6 +31,10 @@ the opposite residue modulo `4` forces rank at least four.
   `{-y, -5y}` modulo `8`.
 * `ZMod.four_mul_natCast`: `(4 : ZMod (2 ^ 3)) * k` equals `4` when `k` is odd and `0` when `k`
   is even.
+* `ZMod.sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one`: for a family of integers equal to `1` or `-1`,
+  the sum of `4 : ZMod 8` over the members equal to `-1` is `4` exactly when their product is `-1`.
+* `ZMod.intCast_sq_eq_one_of_odd_eight`, `ZMod.natCast_sq_eq_one_of_odd_eight`: an odd square is
+  `1` in `ZMod 8`.
 -/
 
 public section
@@ -111,5 +117,35 @@ theorem four_mul_natCast (k : ℕ) :
     rw [Nat.cast_succ, mul_add, mul_one, ih]
     rcases Nat.mod_two_eq_zero_or_one k with hk | hk <;>
       (rw [Nat.add_mod, hk]; decide)
+
+/-- **Counting `-1`s modulo eight.** If `f` takes only the values `1` and `-1` on a finset `s`,
+then the sum over `s` of `4 : ZMod 8` at the indices where `f` is `-1` is `4` when the product of
+`f` over `s` is `-1`, and `0` otherwise. -/
+theorem sum_ite_eq_neg_one_eq_ite_prod_eq_neg_one {ι : Type*} (s : Finset ι) {f : ι → ℤ}
+    (hf : ∀ j ∈ s, f j = 1 ∨ f j = -1) :
+    (∑ j ∈ s, if f j = -1 then (4 : ZMod (2 ^ 3)) else 0) =
+      if ∏ j ∈ s, f j = -1 then 4 else 0 := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha,
+      ih fun j hj ↦ hf j (Finset.mem_insert_of_mem hj)]
+    rcases hf a (Finset.mem_insert_self a s) with h1 | h1 <;>
+      rcases Finset.prod_eq_one_or_neg_one s fun j hj ↦ hf j (Finset.mem_insert_of_mem hj) with
+        h2 | h2 <;>
+      (rw [h1, h2]; decide)
+
+/-- The square of an odd integer is `1` modulo eight. -/
+theorem intCast_sq_eq_one_of_odd_eight {c : ℤ} (hc : Odd c) : (c : ZMod 8) ^ 2 = 1 := by
+  obtain ⟨u, rfl⟩ := hc
+  push_cast
+  generalize (u : ZMod 8) = U
+  revert U
+  decide
+
+/-- The square of an odd natural number is `1` modulo eight. -/
+theorem natCast_sq_eq_one_of_odd_eight {n : ℕ} (hn : Odd n) : (n : ZMod 8) ^ 2 = 1 := by
+  exact_mod_cast intCast_sq_eq_one_of_odd_eight (by exact_mod_cast hn : Odd (n : ℤ))
 
 end ZMod

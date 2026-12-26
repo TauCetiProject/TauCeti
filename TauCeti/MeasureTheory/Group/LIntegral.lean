@@ -12,6 +12,12 @@ import TauCeti.MeasureTheory.Group.Measure
 /-!
 # Translations in lower Lebesgue integrals over groups
 
+On an ordered commutative group with measurable translations, a right-invariant measure gives
+the substitution `u = x / d` on a closed interval (`TauCeti.setLIntegral_Icc_comp_div_right`,
+additive form `TauCeti.setLIntegral_Icc_comp_sub_right`). For a left-invariant measure also
+invariant under measurable inversion, `TauCeti.setLIntegral_Icc_comp_div_left` gives the
+reflection `u = d / x` (additive form `TauCeti.setLIntegral_Icc_comp_sub_left`).
+
 For a left and right invariant s-finite measure `μ` on a measurable group `G`, the change of
 variables `x = b(p) y k⁻¹`, averaged over an s-finite measure on the translation parameters
 `(p, k) ∈ P × K` with `K` a subgroup, moves a weight `g` from the old variable `y` to the new
@@ -29,6 +35,10 @@ integral of `(x, y) ↦ k (y / x) * g x` over `Ω × Ω` is at most `(∫ k) * �
 `MeasureTheory.lintegral_prod_kernel_sub_mul_le` for `k (y - x)`). Neither `k` nor `g` is assumed
 measurable.
 
+Conversely, if the left translates `y i * B` of a measurable set are disjoint and `f x` is at most
+`c` times `f` at every point of `x * B`, then `(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`
+(`MeasureTheory.tsum_mul_measure_le_lintegral`).
+
 This file also records `MeasureTheory.lintegral_inv_eq_self_of_aemeasurable` and
 `MeasureTheory.lintegral_neg_eq_self_of_aemeasurable`: on a `MeasurableSingletonClass`, an
 inversion- or negation-invariant measure preserves `lintegral` of almost everywhere measurable
@@ -39,6 +49,9 @@ integrands without requiring `MeasurableInv` or `MeasurableNeg`.
 The statement and proof are adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache
 2.0, Copyright 2026 Anthropic PBC), `src/Lib/Adelic/QuotientMeasure/IwasawaUnfolding.lean`
 (the Fubini and translation step of `New.lintegral_iwasawa`).
+`MeasureTheory.tsum_mul_measure_le_lintegral` is ported from `New.tsum_mul_measure_le_lintegral` in
+`src/Lib/Adelic/TraceFormula/KernelBound.lean` of leanprover-community/riemann-hypothesis at
+`bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -116,6 +129,34 @@ theorem lintegral_le_setLIntegral_tsum_mul {G ι : Type*} [Group G] [MeasurableS
     _ = ∫⁻ x in K, ∑' i, g (x * γ i) ∂μ :=
       (lintegral_tsum fun i ↦ (hg.comp (measurable_mul_const (γ i))).aemeasurable).symm
 
+/-- **Sums over disjoint translates against an integral.** Let `μ` be a left invariant measure on
+`G`, `B` a measurable set whose translates `y i * B` are pairwise disjoint, and `f` a function with
+`f x ≤ c * f (x * z)` for every `x` and every `z ∈ B`, where `c < ∞`. Then
+`(∑ᵢ f (y i)) * μ B ≤ c * ∫ f dμ`. The function `f` need not be measurable. -/
+theorem tsum_mul_measure_le_lintegral {G I : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableMul G] (μ : Measure G) [μ.IsMulLeftInvariant] {y : I → G} {B : Set G}
+    (hB : MeasurableSet B) (h_disjoint : ∀ i j : I, ∀ z ∈ B, ∀ z' ∈ B, y i * z = y j * z' → i = j)
+    {f : G → ℝ≥0∞} {c : ℝ≥0∞} (hc : c ≠ ∞) (h_le : ∀ x, ∀ z ∈ B, f x ≤ c * f (x * z)) :
+    (∑' i, f (y i)) * μ B ≤ c * ∫⁻ x, f x ∂μ := by
+  -- `S i = y i * B`; the sets `S i` cover each point at most once
+  let S (i : I) : Set G := (fun x ↦ (y i)⁻¹ * x) ⁻¹' B
+  have hS (i : I) : MeasurableSet (S i) := measurable_const_mul _ hB
+  have h_overlap (x : G) : {i | x ∈ S i}.encard ≤ 1 :=
+    Set.encard_le_one_iff.2 fun i j hi hj ↦ h_disjoint i j _ hi _ hj (by simp)
+  have h_term (i : I) : f (y i) * μ B ≤ ∫⁻ x in S i, c * f x ∂μ := by
+    rw [← measure_preimage_mul μ (y i)⁻¹ B, ← setLIntegral_const]
+    exact setLIntegral_mono' (hS i) fun x hx ↦ by simpa using h_le (y i) _ hx
+  calc (∑' i, f (y i)) * μ B ≤ ∑' i, ∫⁻ x in S i, c * f x ∂μ :=
+        ENNReal.tsum_mul_right.ge.trans (tsum_le_tsum h_term)
+    _ = ∫⁻ x, c * f x ∂Measure.sum (fun i ↦ μ.restrict (S i)) :=
+      (lintegral_sum_measure _ _).symm
+    _ ≤ ∫⁻ x, c * f x ∂μ := by
+      refine lintegral_mono' ((Measure.sum_restrict_le hS (M := 1) (by simpa using h_overlap)).trans
+        ?_) le_rfl
+      rw [one_nsmul]
+      exact Measure.restrict_le_self
+    _ = c * ∫⁻ x, f x ∂μ := lintegral_const_mul' _ _ hc
+
 /-- For an inversion-invariant measure `μ` on a `MeasurableSingletonClass`,
 `∫⁻ x, f x⁻¹ ∂μ = ∫⁻ x, f x ∂μ` for any `μ`-a.e. measurable `f`, without requiring
 `MeasurableInv G`. -/
@@ -130,3 +171,30 @@ theorem lintegral_inv_eq_self_of_aemeasurable {G : Type*} [Inv G] [MeasurableSpa
   exact h.symm
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+
+variable {G : Type*} [CommGroup G] [PartialOrder G] [IsOrderedMonoid G]
+  [MeasurableSpace G] [MeasurableMul G] {μ : Measure G}
+
+/-- Divide a closed interval by `d` in a lower integral against a right-invariant measure. -/
+@[to_additive /-- Translate a closed interval by `-d` in a lower integral against a right-invariant
+measure. -/]
+theorem setLIntegral_Icc_comp_div_right [μ.IsMulRightInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (x / d) ∂μ = ∫⁻ u in Icc (a / d) (b / d), f u ∂μ := by
+  rw [(measurePreserving_div_right μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divRight d) f, image_div_const_Icc]
+
+/-- Reflect a closed interval by `x ↦ d / x` in a lower integral against a measure invariant
+under left translations and inversion. -/
+@[to_additive /-- Reflect a closed interval by `x ↦ d - x` in a lower integral against a measure
+invariant under left translations and negation. -/]
+theorem setLIntegral_Icc_comp_div_left [MeasurableInv G] [μ.IsMulLeftInvariant]
+    [μ.IsInvInvariant] (f : G → ℝ≥0∞) {a b d : G} :
+    ∫⁻ x in Icc a b, f (d / x) ∂μ = ∫⁻ u in Icc (d / b) (d / a), f u ∂μ := by
+  rw [(Measure.measurePreserving_div_left μ d).setLIntegral_comp_emb
+    (measurableEmbedding_divLeft d) f, image_const_div_Icc]
+
+end TauCeti

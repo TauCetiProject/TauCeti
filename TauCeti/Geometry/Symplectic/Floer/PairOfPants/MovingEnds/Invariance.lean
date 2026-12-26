@@ -93,26 +93,6 @@ open Floer ConformalSobolev
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ι : Type*} [Fintype ι] {c a : ι → ℂ}
 
-omit [Fintype ι] in
-/-- Two functions on the plane that agree beyond `s = 2` in the chart of every input end and in the
-positive end chart of the output end agree at every point of the plane minus the centers off the
-truncation `Σ_2`. -/
-private theorem eq_of_notMem_preimage_puncturedSphereTruncation {X : Type*}
-    (ha : ∀ i, a i ≠ 0) {f f' : ℝ × ℝ → X}
-    (hf : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
-      f (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) =
-        f' (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ))
-    (hfout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 → f (positiveEndChart inf ζ) = f' (positiveEndChart inf ζ))
-    {z : ℝ × ℝ} (hz : ∀ i, Complex.equivRealProdCLM.symm z ≠ c i)
-    (hzK : z ∉ Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a 2) :
-    f z = f' z := by
-  rcases subset_preimage_puncturedSphereTruncation_union ha 2 hz with hK | (hin | hout)
-  · exact absurd hK hzK
-  · obtain ⟨i, ζ, hζ, rfl⟩ := mem_iUnion.1 hin
-    exact hf i ζ hζ.1
-  · obtain ⟨ζ, hζ, rfl⟩ := hout
-    exact hfout ζ hζ.1
-
 /-- **Continuity of the operators on a sphere with moving input ends along a family of data with
 fixed end data.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of the input ends be pairwise disjoint and
 lie in the disc `‖w‖ ≤ 2 exp (2π)`, with nonzero scales, and let the Hamiltonians be jointly `C²`

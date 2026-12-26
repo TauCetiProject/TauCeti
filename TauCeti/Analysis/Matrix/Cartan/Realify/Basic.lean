@@ -394,7 +394,7 @@ symplectic Lie algebra `𝔰𝔭(2n, ℝ)`. -/
 theorem TauCeti.GLSymplectic.mem_hermitianLieSubmodule_iff {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
     X ∈ (GLSymplectic n ℝ).hermitianLieSubmodule ↔
       X.IsHermitian ∧ X ∈ LieAlgebra.Symplectic.sp n ℝ := by
-  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem (isClosed_GLSymplectic n ℝ),
+  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem,
     mem_iff_mem_symplecticGroup, expUnit_coe, forall_exp_smul_mem_symplecticGroup_iff_mem_sp]
 
 /-- The symmetric part of the Lie algebra of the realified `GL(n, ℂ)` consists of the symmetric
@@ -403,7 +403,7 @@ matrices commuting with `J`. -/
 theorem Matrix.GeneralLinearGroup.mem_hermitianLieSubmodule_range_realify_iff
     {X : Matrix (n ⊕ n) (n ⊕ n) ℝ} :
     X ∈ (realify n ℂ).range.hermitianLieSubmodule ↔ X.IsHermitian ∧ Commute (J n ℝ) X := by
-  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem (isClosed_range_realify n ℂ),
+  simp only [Subgroup.mem_hermitianLieSubmodule_iff_forall_expUnit_mem,
     mem_range_realify_iff, expUnit_coe]
   exact and_congr_right fun hX ↦ ⟨fun h ↦ hX.commute_exp_iff.1 (by simpa using h 1),
     fun h t ↦ (h.smul_right t).exp_right⟩

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -12,7 +12,7 @@ import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 /-!
 # The energy space in an eigenbasis
 
-Let `B` be a bounded, coercive, symmetric bilinear form on a real Hilbert space `V` and
+Let `B` be a bounded, coercive, symmetric bilinear form on a real Banach space `V` and
 `J : V →L[ℝ] H` a continuous linear map into a real Hilbert space `H`. Suppose `H` has a Hilbert
 basis `b` of images `b i = J (u i)` of variational eigenvectors,
 
@@ -54,6 +54,11 @@ for `B`, with `B (u i) (u i) = κ i`, so the partial sums of the expansion of `w
 * `IsCoercive.hasSum_inner_smul`, `IsCoercive.hasSum_mul_inner_mul_inner`,
   `IsCoercive.hasSum_mul_inner_sq`: for injective `J`, the expansion of `w` converges to `w` and
   the form and the energy are diagonal.
+* `HilbertBasis.hasSum_apply_sq_div`: for the inner product form, the analogous dual norm
+  identity uses reciprocal eigenvalue weights.
+* `TauCeti.sum_apply_sq_div_le_norm_sq_div`: Bessel's inequality for a bounded functional `ℓ` on
+  `V` and any orthonormal family of images of eigenvectors, `∑ ℓ (u i)² / κ i ≤ ‖ℓ‖² / c`, where
+  `c` is a coercivity constant of `B`. Here `B` and `J` need not be bounded.
 * `IsCoercive.range_eq_diagonalPMap_sqrt_domain`, `IsCoercive.norm_diagonalPMap_sqrt_sq`: the
   range of `J` is the domain of the diagonal operator `√κ`, which measures the energy.
 
@@ -62,15 +67,20 @@ for `B`, with `B (u i) (u i) = κ i`, so the partial sums of the expansion of `w
 * L. C. Evans, *Partial Differential Equations*, 2nd ed., §6.5.1, Theorem 1 and its proof (the
   eigenfunctions of a symmetric elliptic operator, rescaled by `κ^{-1/2}`, form an orthonormal
   basis of the energy space for the form `B`).
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions).
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture).
 -/
 
 public section
 
+open Filter Set TopologicalSpace
 open scoped InnerProductSpace
 
 namespace IsCoercive
 
-variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+section NormedSpace
+
+variable {V H : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {B : V →L[ℝ] V →L[ℝ] ℝ} {J : V →L[ℝ] H} {ι : Type*} {b : HilbertBasis ι ℝ H} {κ : ι → ℝ}
   {u : ι → V}
@@ -198,4 +208,69 @@ theorem norm_diagonalPMap_sqrt_sq (hB : IsCoercive B) (hsymm : ∀ v w, B v w = 
   convert hasSum_mul_inner_sq hB hsymm hJ hJu heq w using 2 with i
   rw [Real.norm_eq_abs, sq_abs, mul_pow, Real.sq_sqrt (pos_of_hilbertBasis hB hJu heq i).le]
 
+end NormedSpace
+
+section InnerProductSpace
+
+variable {V H : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {J : V →L[ℝ] H} {ι : Type*} {κ : ι → ℝ} {u : ι → V}
+
+/-- The squared norm of a dual vector is the sum of its squared evaluations on the
+eigenvectors divided by their eigenvalues, when the energy form is the inner product. -/
+theorem _root_.HilbertBasis.hasSum_apply_sq_div (b : HilbertBasis ι ℝ H)
+    (hJ : Function.Injective J)
+    (hJu : ∀ i, J (u i) = b i)
+    (heq : ∀ i v, innerSL ℝ (u i) v = κ i * ⟪J (u i), J v⟫_ℝ)
+    (f : StrongDual ℝ V) : HasSum (fun i ↦ f (u i) ^ 2 / κ i) (‖f‖ ^ 2) := by
+  let g := (InnerProductSpace.toDual ℝ V).symm f
+  have hnorm : ‖g‖ = ‖f‖ := (InnerProductSpace.toDual ℝ V).symm.norm_map f
+  have h := IsCoercive.hasSum_mul_inner_sq TauCeti.isCoercive_innerSL
+    (fun v w ↦ by rw [innerSL_apply_apply, innerSL_apply_apply, real_inner_comm]) hJ hJu heq g
+  rw [innerSL_apply_apply, real_inner_self_eq_norm_sq, hnorm] at h
+  convert h using 1
+  ext i
+  have hpos := pos_of_hilbertBasis TauCeti.isCoercive_innerSL hJu heq i
+  have hi : f (u i) = κ i * ⟪b i, J g⟫_ℝ := by
+    rw [← (InnerProductSpace.toDual ℝ V).apply_symm_apply f,
+      InnerProductSpace.toDual_apply_apply, real_inner_comm, ← innerSL_apply_apply ℝ, heq, hJu]
+  rw [hi]
+  field_simp
+
+end InnerProductSpace
+
 end IsCoercive
+
+namespace TauCeti
+
+variable {V H : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+  {B : V →ₗ[ℝ] V →ₗ[ℝ] ℝ} {J : V →ₗ[ℝ] H} {ι : Type*} {κ : ι → ℝ} {u : ι → V}
+
+/-- **Bessel's inequality for a bounded functional.** Let `c ‖v‖² ≤ B v v` with `c > 0`, and let
+`u i` be variational eigenvectors, `B (u i) v = κ i ⟪J (u i), J v⟫`, with orthonormal images
+`J (u i)`. Then `∑ ℓ (u i)² / κ i ≤ ‖ℓ‖² / c` for every bounded functional `ℓ` on `V`: the
+`u i` are orthogonal for the form `B`, with `B (u i) (u i) = κ i`. The form `B` and the map `J` are
+only assumed linear. -/
+theorem sum_apply_sq_div_le_norm_sq_div {c : ℝ} (hc : 0 < c) (hB : ∀ v, c * ‖v‖ * ‖v‖ ≤ B v v)
+    (hu : Orthonormal ℝ fun i ↦ J (u i)) (heq : ∀ i v, B (u i) v = κ i * ⟪J (u i), J v⟫_ℝ)
+    (ℓ : V →L[ℝ] ℝ) (s : Finset ι) :
+    ∑ i ∈ s, ℓ (u i) ^ 2 / κ i ≤ ‖ℓ‖ ^ 2 / c := by
+  -- Test `ℓ` on `g = ∑ ℓ (u i) / κ i • u i`, for which `ℓ g = B g g` is the sum to be bounded.
+  set S := ∑ i ∈ s, ℓ (u i) ^ 2 / κ i
+  set g := ∑ i ∈ s, (ℓ (u i) / κ i) • u i
+  have hBg : B g g = S := by
+    refine (apply_sum_smul_sum_smul_eq_sum_mul_sq hu (fun _ ↦ rfl) heq _ s).trans
+      (Finset.sum_congr rfl fun i _ ↦ ?_)
+    rcases eq_or_ne (κ i) 0 with h | h
+    · simp [h]
+    · field_simp
+  have hℓg : ℓ g = S := by
+    simp only [g, S, map_sum, map_smul, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have h1 : c * ‖g‖ ^ 2 ≤ S := by rw [← hBg, sq, ← mul_assoc]; exact hB g
+  have h2 : S ≤ ‖ℓ‖ * ‖g‖ := hℓg ▸ (le_abs_self _).trans (ℓ.le_opNorm g)
+  rw [le_div_iff₀ hc]
+  nlinarith [sq_nonneg (‖ℓ‖ - c * ‖g‖)]
+
+end TauCeti

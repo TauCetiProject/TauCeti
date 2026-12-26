@@ -9,6 +9,7 @@ public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import TauCeti.Combinatorics.Enumerative.Partition.Basic
 public import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Algebra.Order.BigOperators.Antitone
+import TauCeti.Data.Multiset.Sort
 
 /-!
 # Partitions and Young diagrams
@@ -126,12 +127,12 @@ theorem prod_rowLen_ofPartition {M : Type*} [CommMonoid M] {n : ℕ} (ν : n.Par
   conv_rhs => rw [← map_univ_rowLen_ofPartition ν, Multiset.map_map]
   rw [Finset.prod_eq_multiset_prod, Function.comp_def]
 
-/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**, summed over one
-row for each part. -/
-theorem sum_fin_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
-    ∑ i : Fin ν.parts.card, (ofPartition ν).rowLen i = n := by
+/-- **The rows of the Young diagram of a partition of `n` have `n` cells in all**: for a
+partition `ν` of `n` with at most `N` parts, the first `N` rows hold `n` cells. -/
+theorem sum_fin_rowLen_ofPartition {n N : ℕ} {ν : n.Partition} (hν : ν.parts.card ≤ N) :
+    ∑ i : Fin N, (ofPartition ν).rowLen i = n := by
   rw [Fin.sum_univ_eq_sum_range (fun i => (ofPartition ν).rowLen i),
-    ← card_eq_sum_range_rowLen _ (colLen_zero_ofPartition ν).le, card_ofPartition]
+    ← card_eq_sum_range_rowLen _ ((colLen_zero_ofPartition ν).trans_le hν), card_ofPartition]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/
@@ -213,10 +214,7 @@ theorem sum_antidiagonal_card_filter_eq_one {n : ℕ} (Q : YoungDiagram → Prop
 single cell, and the other rows are empty. -/
 theorem rowLen_ofPartition_ones (n i : ℕ) :
     (ofPartition (TauCeti.Nat.Partition.ones n)).rowLen i = if i < n then 1 else 0 := by
-  have hsort : (Multiset.replicate n 1).sort (· ≥ ·) = List.replicate n 1 :=
-    List.eq_replicate_iff.mpr ⟨by simp, fun b hb =>
-      Multiset.eq_of_mem_replicate ((Multiset.mem_sort (· ≥ ·)).mp hb)⟩
-  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, hsort]
+  rw [rowLen_ofPartition, TauCeti.Nat.Partition.ones_parts, Multiset.sort_replicate]
   split_ifs with hi
   · exact List.getD_replicate (x := 1) hi
   · exact List.getD_eq_default _ _ (by simpa using hi)

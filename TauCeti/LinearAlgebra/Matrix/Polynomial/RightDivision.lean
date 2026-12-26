@@ -386,4 +386,27 @@ theorem eq_of_mul_charmatrix_eq_of_isCoprime {A B : Matrix n n R[X]} {S T : Matr
 
 end CommRing
 
+/-- Moving a monic linear factor from right to left preserves the matrix-polynomial degree. -/
+theorem natDegree_matPolyEquiv_charmatrix_mul_eq {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] (M : Matrix n n R[X]) (B₁ B₂ : Matrix n n R) :
+    (matPolyEquiv (charmatrix B₁ * M)).natDegree =
+      (matPolyEquiv (M * charmatrix B₂)).natDegree := by
+  rw [map_mul, map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix]
+  by_cases hM : matPolyEquiv M = 0
+  · simp [hM]
+  · have hnt : Nontrivial (Matrix n n R) :=
+      ⟨⟨(matPolyEquiv M).leadingCoeff, 0, leadingCoeff_ne_zero.mpr hM⟩⟩
+    rw [(monic_X_sub_C B₁).natDegree_mul' hM,
+      ((monic_X_sub_C B₂).natDegree_mul_comm (matPolyEquiv M)).symm,
+      (monic_X_sub_C B₂).natDegree_mul' hM, natDegree_X_sub_C, natDegree_X_sub_C]
+
+/-- Moving a monic linear factor from right to left preserves the matrix-polynomial leading
+coefficient. -/
+theorem leadingCoeff_matPolyEquiv_charmatrix_mul_eq {R n : Type*} [CommRing R] [Fintype n]
+    [DecidableEq n] (M : Matrix n n R[X]) (B₁ B₂ : Matrix n n R) :
+    (matPolyEquiv (charmatrix B₁ * M)).leadingCoeff =
+      (matPolyEquiv (M * charmatrix B₂)).leadingCoeff := by
+  rw [map_mul, map_mul, matPolyEquiv_charmatrix, matPolyEquiv_charmatrix,
+    leadingCoeff_monic_mul (monic_X_sub_C B₁), leadingCoeff_mul_monic (monic_X_sub_C B₂)]
+
 end Matrix

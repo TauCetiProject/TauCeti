@@ -121,8 +121,8 @@ theorem not_countable_image_wellOrderClass_inter_modelsOf :
     ¬ (Quotient.mk (isoSetoid L V) ''
       (wellOrderClass lt ∩ modelsOf (lastElementSentence lt))).Countable := by
   refine not_countable_image_mk_of_forall_exists_type_eq inter_subset_left
-    (fun h => not_countable_Ico_omega_one omega0_lt_omega_one
-      (countable_of_injective_of_countable_image succ_injective.injOn h)) ?_
+    (fun h => omega0_lt_omega_one.not_ge <| countable_Ico_omega_one_iff.1 <|
+      countable_of_injective_of_countable_image succ_injective.injOn h) ?_
   rintro _ ⟨γ, hγ, rfl⟩
   obtain ⟨c, hc, hct⟩ := exists_mem_wellOrderClass_type_eq (V := V) lt
     (hγ.1.trans (le_succ γ)) ((isSuccLimit_omega 1).succ_lt hγ.2)
@@ -136,9 +136,9 @@ theorem not_countable_image_wellOrderClass_sdiff_modelsOf :
     ¬ (Quotient.mk (isoSetoid L V) ''
       (wellOrderClass lt \ modelsOf (lastElementSentence lt))).Countable := by
   refine not_countable_image_mk_of_forall_exists_type_eq sdiff_subset
-    (fun h => not_countable_Ico_omega_one omega0_lt_omega_one
-      (countable_of_injective_of_countable_image
-        (fun β _ γ _ h => mul_left_cancel₀ omega0_ne_zero h) h)) ?_
+    (fun h => omega0_lt_omega_one.not_ge <| countable_Ico_omega_one_iff.1 <|
+      countable_of_injective_of_countable_image
+        (fun β _ γ _ h => mul_left_cancel₀ omega0_ne_zero h) h) ?_
   rintro _ ⟨γ, hγ, rfl⟩
   have hγ0 : 0 < γ := omega0_pos.trans_le hγ.1
   obtain ⟨c, hc, hct⟩ := exists_mem_wellOrderClass_type_eq (V := V) lt

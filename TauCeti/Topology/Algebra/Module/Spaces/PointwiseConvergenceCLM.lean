@@ -39,7 +39,9 @@ Closure membership yields finite-vector approximation witnesses in the set (via
 `ContinuousLinearMap`). Every closed operator-norm ball is closed in the topology of pointwise
 convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`). An
 intertwining relation `a ∘L v i = v i ∘L b` passes to a pointwise limit of the maps `v i`
-(`ContinuousLinearMap.comp_eq_comp_of_tendsto`).
+(`ContinuousLinearMap.comp_eq_comp_of_tendsto`); in particular, so do the absorption relations
+`v i * b = v i` and `a * v i = v i` (`ContinuousLinearMap.mul_eq_left_of_tendsto`,
+`ContinuousLinearMap.mul_eq_right_of_tendsto`).
 -/
 
 public section
@@ -255,5 +257,27 @@ theorem comp_eq_comp_of_tendsto {R E F ι : Type*} [Semiring R] [TopologicalSpac
   ext x
   refine tendsto_nhds_unique ((a.continuous.tendsto _).comp (hw x)) ?_
   simpa only [Function.comp_def, ← comp_apply, h] using hw (b x)
+
+section Absorption
+
+variable {R E ι : Type*} [Semiring R] [TopologicalSpace E] [T2Space E] [AddCommMonoid E]
+  [Module R E] {l : Filter ι} [l.NeBot] {v : ι → E →L[R] E} {w : E →L[R] E}
+
+/-- If `v i * b = v i` for every `i`, then a pointwise limit `w` of the maps `v i` satisfies
+`w * b = w`. -/
+theorem mul_eq_left_of_tendsto {b : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
+    (h : ∀ i, v i * b = v i) : w * b = w := by
+  have := comp_eq_comp_of_tendsto hw (a := .id R E) (b := b) fun i ↦ by rw [id_comp, ← mul_def, h]
+  rw [id_comp, ← mul_def] at this
+  exact this.symm
+
+/-- If `a * v i = v i` for every `i`, then a pointwise limit `w` of the maps `v i` satisfies
+`a * w = w`. -/
+theorem mul_eq_right_of_tendsto {a : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
+    (h : ∀ i, a * v i = v i) : a * w = w := by
+  have := comp_eq_comp_of_tendsto hw (a := a) (b := .id R E) fun i ↦ by rw [comp_id, ← mul_def, h]
+  rwa [comp_id, ← mul_def] at this
+
+end Absorption
 
 end ContinuousLinearMap

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicTopology.Singular.Reduced
 public import TauCeti.LinearAlgebra.FreeModule.CardQuotient
 public import TauCeti.LinearAlgebra.Determinant.Basic
 public import TauCeti.Algebra.Module.Torsion.Basic
-public import TauCeti.LinearAlgebra.FreeModule.SmithSubquotient
+public import TauCeti.LinearAlgebra.FreeModule.Smith.Subquotient
 public import Mathlib.RingTheory.Ideal.Int
 
 /-!

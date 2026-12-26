@@ -17,6 +17,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Lift
 -- `Matrix.exists_blockUnitriangular_mul_blockTriangular` is block row reduction.
 public import TauCeti.LinearAlgebra.Matrix.LDU
+-- `TauCeti.isPGroup_upperUnitriangularGroup` in prime characteristic.
+public import TauCeti.LinearAlgebra.Matrix.UnitriangularP
 
 import Mathlib.LinearAlgebra.Matrix.Adjugate
 
@@ -56,6 +58,8 @@ clears the entries of `g` above the diagonal by an upper-unitriangular matrix ac
   the diagonal and the diagonal congruences.
 * `TauCeti.comap_generalLinearGroupMap_upperTriangularGroup`: the preimage of the
   upper-triangular group under any ring homomorphism `f` is `B(ker f)`.
+* `TauCeti.isPGroup_map_upperUnitriangularCongruenceSubgroup`: if `R ⧸ I` has prime
+  characteristic `p`, the reduction of `U(I)` modulo `I` is a `p`-group.
 * `TauCeti.map_mem_upperUnitriangularCongruenceSubgroup`: a ring homomorphism `f` with
   `I ≤ J.comap f` maps `U(I)` into `U(J)`.
 * `TauCeti.exists_mem_upperUnitriangularCongruenceSubgroup_coe_eq`: for `I` in the Jacobson
@@ -173,6 +177,15 @@ theorem mem_upperUnitriangularCongruenceSubgroup_iff {g : GL m R} :
 theorem upperUnitriangularCongruenceSubgroup_le_upperTriangularCongruenceSubgroup :
     upperUnitriangularCongruenceSubgroup m I ≤ upperTriangularCongruenceSubgroup m I :=
   Subgroup.comap_mono UpperTriangularGroup.upperUnitriangularGroup_le_upperTriangularGroup
+
+/-- If `R ⧸ I` has prime characteristic `p`, the reduction modulo `I` of the upper-unitriangular
+congruence subgroup `U(I) ≤ GL_m(R)` is a `p`-group. -/
+theorem isPGroup_map_upperUnitriangularCongruenceSubgroup {p : ℕ} [Fact p.Prime]
+    [CharP (R ⧸ I) p] :
+    IsPGroup p ((upperUnitriangularCongruenceSubgroup m I).map
+      (GeneralLinearGroup.map (Ideal.Quotient.mk I))) :=
+  isPGroup_upperUnitriangularGroup.to_le <| Subgroup.map_le_iff_le_comap.mpr fun _ hg ↦
+    map_mem_upperUnitriangularGroup_iff.mpr hg
 
 /-- The upper-triangular congruence subgroup grows with the ideal. -/
 theorem upperTriangularCongruenceSubgroup_mono (h : I ≤ J) :

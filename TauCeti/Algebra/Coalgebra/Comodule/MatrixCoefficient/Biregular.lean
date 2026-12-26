@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Coalgebra.Comodule.Biregular
-public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum
+public import TauCeti.Algebra.Coalgebra.Comodule.DirectSum.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.ExternalTensor
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.DirectSum
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.LeftRegular

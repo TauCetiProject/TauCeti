@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Family
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
@@ -51,12 +52,8 @@ theorem apply_basis_basis_of_toMatrix₂_eq_one (hb : LinearMap.toMatrix₂ b b 
 /-- In a basis in which `B` has the identity matrix, the `i`-th coordinate of `x` is
 `B x (b i)`. -/
 theorem repr_apply_eq_apply_basis (hb : LinearMap.toMatrix₂ b b B = 1) (x : M) (i : ι) :
-    b.repr x i = B x (b i) := by
-  calc b.repr x i = ∑ j, b.repr x j * B (b j) (b i) := by
-        simp [apply_basis_basis_of_toMatrix₂_eq_one hb]
-    _ = B x (b i) := by
-        conv_rhs => rw [← b.sum_repr x]
-        simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul]
+    b.repr x i = B x (b i) :=
+  b.repr_apply_eq_apply_of_dual (apply_basis_basis_of_toMatrix₂_eq_one hb) x i
 
 end CommRing
 

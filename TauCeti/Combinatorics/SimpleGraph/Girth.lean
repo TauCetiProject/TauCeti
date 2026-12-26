@@ -23,6 +23,8 @@ are the facts behind the Moore bounds.
   distances from `x` when twice the first distance plus one is less than the extended girth.
 * `SimpleGraph.eq_of_adj_of_dist_add_one_eq`: a vertex `w` has at most one neighbour one step
   closer to `x` when twice the distance from `x` to `w` is less than the extended girth.
+* `SimpleGraph.Preconnected.exists_egirth_le_two_mul_dist_add_one`: a preconnected graph with a
+  cycle has, for every `x`, a vertex whose distance `d` from `x` satisfies `egirth ≤ 2d + 1`.
 -/
 
 public section
@@ -77,5 +79,31 @@ theorem eq_of_adj_of_dist_add_one_eq {v' : V} (hv : G.Adj v w) (hv' : G.Adj v' w
   have he : p.concat hv = p'.concat hv' :=
     Walk.eq_of_length_eq_dist (by simp [hp, hdv]) (by simp [hp', hdv']) hg
   exact (Walk.concat_inj he).1
+
+/-- In a preconnected graph with a cycle, every vertex `x` has a vertex `y` at a distance of at
+least about half the extended girth: `egirth ≤ 2 d(x, y) + 1`. -/
+theorem Preconnected.exists_egirth_le_two_mul_dist_add_one (hG : G.Preconnected)
+    (hcyc : ¬G.IsAcyclic) (x : V) : ∃ y, G.egirth ≤ 2 * (G.dist x y : ℕ∞) + 1 := by
+  classical
+  by_contra! hlt
+  obtain ⟨_, c, hc⟩ := not_isAcyclic_iff_exists_isCycle.1 hcyc
+  -- Let `y` be a vertex of a cycle farthest from `x`. Its two neighbours on the cycle are both one
+  -- step closer to `x`, so they are equal.
+  obtain ⟨y, hy, hmax⟩ := c.support.toFinset.exists_max_image (G.dist x)
+    ⟨_, List.mem_toFinset.2 c.start_mem_support⟩
+  rw [List.mem_toFinset] at hy
+  have hcloser (z : V) (hyz : G.Adj y z) (hz : z ∈ (c.rotate y hy).support) :
+      G.dist x z + 1 = G.dist x y := by
+    have hle := hmax z (by simpa using hz)
+    have hne := dist_ne_of_adj hyz (hG x y) (hlt y)
+    have := hyz.diff_dist_adj (u := x)
+    omega
+  have hc' := hc.rotate hy
+  have hsnd := (c.rotate y hy).adj_snd hc'.not_nil
+  have hpen := (c.rotate y hy).adj_penultimate hc'.not_nil
+  exact hc'.snd_ne_penultimate (eq_of_adj_of_dist_add_one_eq hsnd.symm hpen
+    (hcloser _ hsnd (Walk.getVert_mem_support _ _))
+    (hcloser _ hpen.symm (Walk.getVert_mem_support _ _))
+    (lt_of_le_of_lt le_self_add (hlt y)))
 
 end SimpleGraph

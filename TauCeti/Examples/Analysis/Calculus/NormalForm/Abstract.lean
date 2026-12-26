@@ -106,33 +106,23 @@ theorem not_exists_eqOn_graph_square :
 variable (n) in
 /-- The linear map `x ↦ (x, 0) : ℝ → ℝ²` as an abstract normal form, with coimage `ℝ`, cokernel
 `{0} × ℝ` and singular part `0`. -/
-def line : AbstractNormalForm ℝ ℝ (ℝ × ℝ) n where
-  linear := ContinuousLinearMap.inl ℝ ℝ ℝ
-  coimage := ⊤
-  cokernel := (ContinuousLinearMap.inr ℝ ℝ ℝ).range
-  isTopCompl_ker_coimage := by
-    rw [ContinuousLinearMap.coe_inl, Submodule.ker_inl]
-    exact isTopCompl_bot_top
-  isTopCompl_cokernel_range := by
-    have := (ContinuousLinearMap.inr ℝ ℝ ℝ).isTopCompl_range_ker_of_leftInverse
-      (ContinuousLinearMap.snd ℝ ℝ ℝ) fun _ ↦ rfl
-    rwa [ContinuousLinearMap.coe_snd, LinearMap.ker_snd, ← LinearMap.range_inl,
-      ← ContinuousLinearMap.coe_inl] at this
-  source := univ
-  isOpen_source := isOpen_univ
-  zero_mem_source := mem_univ 0
-  singular := 0
-  singular_mem_cokernel_of_mem_source _ _ := zero_mem _
-  singular_eq_zero_of_mem_source_of_mem_coimage _ _ _ := rfl
-  singular_eq_zero_of_notMem_source _ _ := rfl
-  contDiffOn_singular := contDiffOn_const
-  hasFDerivAt_singular_zero := hasFDerivAt_const 0 0
+def line : AbstractNormalForm ℝ ℝ (ℝ × ℝ) n :=
+  .ofLinear (ContinuousLinearMap.inl ℝ ℝ ℝ) ⊤ (ContinuousLinearMap.inr ℝ ℝ ℝ).range
+    (by
+      rw [ContinuousLinearMap.coe_inl, Submodule.ker_inl]
+      exact isTopCompl_bot_top)
+    (by
+      have := (ContinuousLinearMap.inr ℝ ℝ ℝ).isTopCompl_range_ker_of_leftInverse
+        (ContinuousLinearMap.snd ℝ ℝ ℝ) fun _ ↦ rfl
+      rwa [ContinuousLinearMap.coe_snd, LinearMap.ker_snd, ← LinearMap.range_inl,
+        ← ContinuousLinearMap.coe_inl] at this)
 
 theorem ker_linear_line : (line n).linear.ker = ⊥ := by
-  rw [line, ContinuousLinearMap.coe_inl, Submodule.ker_inl]
+  rw [line, AbstractNormalForm.ofLinear_linear, ContinuousLinearMap.coe_inl, Submodule.ker_inl]
 
-theorem mem_cokernel_line (t : ℝ) : ((0 : ℝ), t) ∈ (line n).cokernel :=
-  LinearMap.mem_range_self _ t
+theorem mem_cokernel_line (t : ℝ) : ((0 : ℝ), t) ∈ (line n).cokernel := by
+  rw [line, AbstractNormalForm.ofLinear_cokernel]
+  exact LinearMap.mem_range_self _ t
 
 /-- Up to the identification `t ↦ (0, t)` of `ℝ` with the cokernel `{0} × ℝ`, the immersion
 equivalence of `x ↦ (x, 0)` is the identity of `ℝ × ℝ`. -/

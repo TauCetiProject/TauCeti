@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Ideal.Operations
 import TauCeti.Algebra.Polynomial.Identities
+import TauCeti.Algebra.Polynomial.IterateComp
 
 /-!
 # Newton iteration for lifting roots of separable polynomials
@@ -108,9 +109,7 @@ theorem exists_map_sub_mem_pow_of_separable (φ : T →ₐ[K] R) {P : K[X]} (hP 
     have h := congrArg (aeval x) hbez
     simpa [hx] using h
   refine ⟨(fun z ↦ aeval z (X - g * P))^[m] t, ?_⟩
-  have hcomm : Function.Semiconj φ (fun z ↦ aeval z (X - g * P)) (fun z ↦ aeval z (X - g * P)) :=
-    fun z ↦ (aeval_algHom_apply φ z (X - g * P)).symm
-  rw [hcomm.iterate_right m t]
+  rw [Polynomial.algHom_iterate_aeval φ m t]
   exact Ideal.pow_le_pow_right m.lt_two_pow_self.le
     (TauCeti.Polynomial.iterate_aeval_sub_mem_ideal_pow_two_pow hx hg ht m)
 

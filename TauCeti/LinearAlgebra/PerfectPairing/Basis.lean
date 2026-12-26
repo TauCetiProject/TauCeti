@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
@@ -52,6 +53,8 @@ finite-dimensional vector space; here the scalars form any commutative semiring.
   determinant is a perfect pairing.
 * `Module.Basis.isUnit_det_of_isPerfPair`: the Gram matrix of a perfect pairing in finite bases has
   unit determinant.
+* `Matrix.isPerfPair_toBilin'_iff`: the bilinear form of a square matrix is a perfect pairing
+  exactly when the matrix is invertible.
 * `LinearMap.leftDualBasis`: the left dual basis of a finite basis for a perfect pairing, with
   `LinearMap.apply_leftDualBasis`, `LinearMap.eq_leftDualBasis_iff`, the left dual of a pairing
   given by a bijection of the index sets `LinearMap.coe_leftDualBasis_eq_comp_symm` and its
@@ -152,6 +155,18 @@ theorem isUnit_det_of_isPerfPair (b : Basis ι R M) (c : Basis ι R N) (B : M �
     (h : B.IsPerfPair) : IsUnit (LinearMap.toMatrix₂ b c B).det := by
   rw [← det_transpose, ← toMatrix_dualBasis_eq_transpose_toMatrix₂]
   exact (LinearMap.isUnit_det_toMatrix_iff_bijective b c.dualBasis B).2 h.bijective_left
+
+/-- **A bilinear form on `ι → R` is a perfect pairing exactly when its matrix is invertible.** -/
+theorem _root_.Matrix.isPerfPair_toBilin'_iff {A : Matrix ι ι R} :
+    (Matrix.toBilin' A).IsPerfPair ↔ IsUnit A := by
+  have hA : LinearMap.toMatrix₂ (Pi.basisFun R ι) (Pi.basisFun R ι) (Matrix.toBilin' A) = A := by
+    rw [LinearMap.toMatrix₂_basisFun]
+    exact LinearMap.BilinForm.toMatrix'_toBilin' A
+  rw [isUnit_iff_isUnit_det]
+  refine ⟨fun h ↦ ?_, fun h ↦ isPerfPair_of_isUnit_det (Pi.basisFun R ι) (Pi.basisFun R ι) _
+    (by rwa [hA])⟩
+  rw [← hA]
+  exact isUnit_det_of_isPerfPair (Pi.basisFun R ι) (Pi.basisFun R ι) _ h
 
 end CommRing
 

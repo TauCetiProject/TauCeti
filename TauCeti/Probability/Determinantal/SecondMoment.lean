@@ -22,8 +22,10 @@ formulas for bounded windows `B` and `B'` with integrable diagonal:
 * `Cov (N(B), N(B')) = -∫_B ∫_{B'} ‖K x y‖² dμ dμ` when `B` and `B'` are disjoint.
 
 So the counts of a determinantal process are sub-Poissonian, `Var N(B) ≤ 𝔼 N(B)`, and the counts
-of disjoint windows are negatively correlated. The mean count and the mixed moment `𝔼 N(B) N(B')`
-in `ℝ≥0∞` are in `TauCeti.Probability.Determinantal.PointProcess`.
+of disjoint windows are negatively correlated. With Chebyshev's inequality, sub-Poissonian
+variance bounds gap probabilities: `P(N(B) = 0) 𝔼 N(B) ≤ 1`, so `P(N(B) = 0) ≤ 1 / 𝔼 N(B)` when
+the mean count is positive. The mean count and the mixed moment `𝔼 N(B) N(B')` in `ℝ≥0∞` are in
+`TauCeti.Probability.Determinantal.PointProcess`.
 
 ## Main results
 
@@ -35,6 +37,8 @@ in `ℝ≥0∞` are in `TauCeti.Probability.Determinantal.PointProcess`.
 * `TauCeti.IsDeterminantal.variance_count_le_integral_count`,
   `TauCeti.IsDeterminantal.covariance_count_nonpos`: sub-Poissonian variance and negative
   correlation.
+* `TauCeti.IsDeterminantal.measureReal_count_eq_zero_mul_integral_le_one`: by Chebyshev's
+  inequality, `P(N(B) = 0) 𝔼 N(B) ≤ 1` for a bounded window `B`.
 
 ## References
 
@@ -193,6 +197,36 @@ theorem variance_count_le_integral_count [SigmaFinite μ] (h : IsDeterminantal P
       ∫ ω, (((N ω).count B).toNat : ℝ) ∂P := by
   rw [h.variance_count hK hB hBc hBi, h.integral_count hB hBc, sub_le_self_iff]
   exact integral_nonneg fun x ↦ integral_nonneg fun y ↦ by positivity
+
+/-- **The probability that a bounded window is empty, times its mean count, is at most `1`**: for
+an almost everywhere positive semidefinite kernel with integrable diagonal on the bounded window
+`B`, `P(N(B) = 0) · 𝔼 N(B) ≤ 1`, where `𝔼 N(B) = ∫_B K x x dμ`. When the mean count is positive,
+this is Chebyshev's inequality for the sub-Poissonian count,
+`P(N(B) = 0) ≤ Var N(B) / (𝔼 N(B))² ≤ 1 / 𝔼 N(B)`; when it is `0`, the product is `0`. -/
+theorem measureReal_count_eq_zero_mul_integral_le_one [SigmaFinite μ]
+    (h : IsDeterminantal P N K μ) (hK : IsAEPSDKernel K μ) (hB : MeasurableSet B)
+    (hBc : IsCompact (closure B)) (hBi : IntegrableOn (fun x ↦ RCLike.re (K x x)) B μ) :
+    P.real {ω | (N ω).count B = 0} * ∫ x in B, RCLike.re (K x x) ∂μ ≤ 1 := by
+  have := h.isProbabilityMeasure
+  set m := ∫ x in B, RCLike.re (K x x) ∂μ
+  have hm0 : 0 ≤ m := integral_nonneg_of_ae (ae_restrict_of_ae h.ae_re_apply_self_nonneg)
+  rcases hm0.eq_or_lt with hm | hm
+  · rw [← hm, mul_zero]
+    exact zero_le_one
+  set X : Ω → ℝ := fun ω ↦ (((N ω).count B).toNat : ℝ)
+  have hXm : ∫ ω, X ω ∂P = m := h.integral_count hB hBc
+  -- An empty window is a deviation of the count from its mean by at least the mean.
+  have hsub : {ω | (N ω).count B = 0} ⊆ {ω | m ≤ |X ω - ∫ ω, X ω ∂P|} := fun ω hω ↦ by
+    simp only [mem_ofPred_eq] at hω ⊢
+    simp only [X, hω, hXm, ENat.toNat_zero, Nat.cast_zero, zero_sub, abs_neg, abs_of_pos hm,
+      le_refl]
+  have hcheb : P.real {ω | (N ω).count B = 0} ≤ variance X P / m ^ 2 :=
+    ENNReal.toReal_le_of_le_ofReal (by positivity) ((measure_mono hsub).trans
+      (meas_ge_le_variance_div_sq (h.memLp_count_two hK hB hBc hBi) hm))
+  have hvar : variance X P ≤ m := hXm ▸ h.variance_count_le_integral_count hK hB hBc hBi
+  calc P.real {ω | (N ω).count B = 0} * m ≤ variance X P / m ^ 2 * m := by gcongr
+    _ ≤ m / m ^ 2 * m := by gcongr
+    _ = 1 := by field_simp
 
 end IsDeterminantal
 

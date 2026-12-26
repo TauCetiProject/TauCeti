@@ -264,6 +264,12 @@ theorem contDiff_nodalSmoothingCoeff {n : ℕ∞} :
     (contDiff_snd.sub contDiff_const))).mul (contDiff_const.sub (smoothTransition.contDiff.comp
     ((contDiff_fst.sub contDiff_snd).sub contDiff_const))))
 
+/-- The coefficient `κ(c, ·)` is smooth in the longitudinal coordinate, for every neck parameter
+`c`. -/
+theorem contDiff_nodalSmoothingCoeff_right {n : ℕ∞} (c : ℝ) :
+    ContDiff ℝ n (nodalSmoothingCoeff c) :=
+  contDiff_nodalSmoothingCoeff.comp (contDiff_const.prodMk contDiff_id)
+
 /-! ### The perturbation datum of the smoothed cylinder -/
 
 variable {M : Type*}

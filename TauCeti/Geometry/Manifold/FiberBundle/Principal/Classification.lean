@@ -38,7 +38,9 @@ bundle glued from it is equivariantly and `C^n`-isomorphic to `P`
 (`TauCeti.exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange`). Hence two principal
 bundles trivialized over the members of the same open cover are isomorphic exactly when their
 transition cocycles have the same class in the nonabelian Čech `H¹` of the cover
-(`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant`).
+(`TauCeti.NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant`), and a
+principal bundle has a global `C^n` section exactly when the class of its transition cocycle is the
+base point (`TauCeti.NonabelianCechH1.mk_coordChange_eq_one_iff_exists_section`).
 
 The base sets need only contain the members of the cover, so the atlas of a bundle need not be
 indexed by the cover: any cover each of whose members lies in the base set of some trivialization
@@ -411,6 +413,38 @@ theorem NonabelianCechH1.mk_coordChange_eq_mk_coordChange_iff_exists_equivariant
     refine ⟨fun b ↦ (ψ b).trans ((φ b).trans (ψ' b).symm), fun b p g ↦ ?_, ?_⟩
     · simp [hψ, hφ, hψ'symm]
     · exact hψ'inv.fiberwiseMap_comp (hφs.fiberwiseMap_comp hψs)
+
+include hU in
+omit indexAt hindex in
+/-- **A principal bundle has a smooth section exactly when its transition class is trivial.** Let
+`e i` be trivializations of the atlas of a `C^n` principal `G`-bundle `P` over the members of an
+open cover `U` of `B`. The class of their transition cocycle in the nonabelian Čech `H¹` of `U` is
+the base point exactly when `P` has a global section which is `C^n` for the charts through the
+fibre. -/
+theorem NonabelianCechH1.mk_coordChange_eq_one_iff_exists_section
+    (hcov : ∀ b, ∃ i, b ∈ U i) :
+    mk (fun i j b ↦ (e i).coordChange (e j) b 1)
+        (isContMDiffGroupCocycle_coordChange IB IG n e heU) = 1 ↔
+      ∃ s : ∀ b, P b, ContMDiff IB (IB.prod IG) n fun b ↦ homeomorph G P ⟨b, s b⟩ := by
+  choose indexAt hindex using hcov
+  have hcoc := isContMDiffGroupCocycle_coordChange IB IG n e heU
+  let Z := fiberBundleCoreOfGroupCocycle U _ hcoc.mul_eq G hU indexAt hindex hcoc.continuousOn
+  -- `P` is equivariantly isomorphic to the bundle glued from its transition cocycle.
+  obtain ⟨ψ, hψ, hψs⟩ :=
+    exists_equivariant_fiberBundleCoreOfGroupCocycle_coordChange (IB := IB) (IG := IG) (n := n) e
+      heU hU indexAt hindex
+  have hψinv : ContMDiff (IB.prod IG) (IB.prod IG) n
+      (fiberwiseMap (F := G) (F' := G) (E := P) (E' := Z.Fiber) fun b ↦ (ψ b).symm) :=
+    PrincipalBundle.contMDiff_symm_of_equivariant (P := Z.Fiber) (fun b ↦ ψ b)
+      (fun b g p ↦ hψ b p g) hψs
+  rw [mk_eq_one_iff_exists_section hU indexAt hindex]
+  constructor
+  · rintro ⟨s, hs⟩
+    refine ⟨fun b ↦ ψ b (s b), (hψs.comp hs).congr fun b ↦ ?_⟩
+    exact (fiberwiseMap_homeomorph (E := Z.Fiber) (E' := P) (fun b ↦ ψ b) ⟨b, s b⟩).symm
+  · rintro ⟨s, hs⟩
+    refine ⟨fun b ↦ (ψ b).symm (s b), (hψinv.comp hs).congr fun b ↦ ?_⟩
+    exact (fiberwiseMap_homeomorph (E := P) (E' := Z.Fiber) (fun b ↦ (ψ b).symm) ⟨b, s b⟩).symm
 
 end Transition
 

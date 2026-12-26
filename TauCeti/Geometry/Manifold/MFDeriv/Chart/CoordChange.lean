@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 
@@ -24,6 +26,12 @@ image of `x` (`TauCeti.contDiffAt_extend_comp_extChartAt_symm`), with invertible
 `e.extend I` undoes it back to the inverse of the preferred chart
 (`TauCeti.extend_symm_comp_extend_comp_extChartAt_symm_eventuallyEq`). Together these let a
 coordinate expression in the preferred chart be rewritten in any chart of the maximal atlas.
+
+On a manifold with boundary or corners a curve with a derivative within a set read in one
+extended chart has, read in another chart whose source contains its value, the tangent coordinate
+change of that derivative (`HasDerivWithinAt.extChartAt_comp_tangentCoordChange`). The curve
+need not be differentiable as a map into the manifold at any other parameter, and the parameter set
+may be a closed interval with the parameter at its end.
 -/
 
 public section
@@ -46,6 +54,24 @@ theorem fderiv_extChartAt_comp_extChartAt_symm [IsManifold I 1 M] [I.Boundaryles
     fderiv 𝕜 (extChartAt I y ∘ (extChartAt I x).symm) (extChartAt I x z) =
       tangentCoordChange I x y z := by
   rw [tangentCoordChange_def, I.range_eq_univ, fderivWithin_univ]
+
+/-- **Changing extended charts along a curve.** Let `γ` be a curve in a `C¹` manifold, continuous
+within `s` at `t`, whose value at `t` lies in the sources of the extended charts at `x` and at
+`y`. If `γ`, read in the chart at `x`, has derivative `u` within `s` at `t`, then read in the chart
+at `y` it has as derivative the tangent coordinate change of `u`. -/
+theorem _root_.HasDerivWithinAt.extChartAt_comp_tangentCoordChange [IsManifold I 1 M]
+    {γ : 𝕜 → M} {s : Set 𝕜} {t : 𝕜} {u : E} {x y : M}
+    (hd : HasDerivWithinAt (extChartAt I x ∘ γ) u s t) (hγ : ContinuousWithinAt γ s t)
+    (h : γ t ∈ (extChartAt I x).source ∩ (extChartAt I y).source) :
+    HasDerivWithinAt (extChartAt I y ∘ γ) (tangentCoordChange I x y (γ t) u) s t := by
+  have hT := (hasFDerivWithinAt_tangentCoordChange (I := I) h).comp_hasDerivWithinAt (x := t) hd
+    fun τ _ => by rw [Function.comp_apply, extChartAt_coe]; exact Set.mem_range_self _
+  -- Near `t` the curve stays in the source of the chart at `x`, where the transition from `x` to
+  -- `y` composed with the chart at `x` is the chart at `y`.
+  refine hT.congr_of_eventuallyEq ?_ ?_
+  · filter_upwards [hγ.preimage_mem_nhdsWithin (extChartAt_source_mem_nhds' h.1)] with τ hτ
+    simp only [Function.comp_apply, (extChartAt I x).left_inv hτ]
+  · simp only [Function.comp_apply, (extChartAt I x).left_inv h.1]
 
 section Transition
 

@@ -13,6 +13,8 @@ public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.Abelian
 
+import Mathlib.Algebra.Category.FGModuleCat.Colimits
+
 /-!
 # Exactness for finitely generated modules
 

@@ -33,11 +33,15 @@ over a general nontrivially normed field, it is analyticity.
 
 * `hasDerivAt_parameterCurve`: the parameter velocity differentiates the corresponding parameter
   curve.
+* `timeFDeriv_uncurry_mul`: the time derivative of a product from a joint derivative of the
+  first factor and the product, and a parameter-curve derivative of the second factor.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
   slice.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
   spatial part of the within derivative differentiates the fixed-parameter slice.
 * `fderiv_timeSlice`: the derivative of a fixed-parameter slice is its spatial Jacobian.
+* `LipschitzWith.norm_spatialFDeriv_le`: a `q`-Lipschitz slice has spatial Jacobian of norm at
+  most `q`, also at points of non-differentiability.
 * `ContDiffOn.spatialFDeriv_of_isOpen`: the spatial derivative of a jointly `C^(n+1)` map is `C^n`.
 * `ContDiffOn.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen`: the derivative of the fixed-parameter
   slice is `C^m` when the joint map is `C^n` with `m + 1 ≤ n`, including parameter boundaries.
@@ -48,6 +52,7 @@ over a general nontrivially normed field, it is analyticity.
 * `TauCeti.hasDerivAt_parameterCurve_uncurry`, `TauCeti.hasDerivAt_timeSlice_uncurry`: the same
   for a curried function `u`, as directional derivatives of `uncurry u`.
 * `TauCeti.hasDerivAt_comp_prodMk`: the chain rule along a curve `s ↦ F (s, γ s)`.
+* `DifferentiableAt.hasDerivAt_comp_diag`: differentiation along the diagonal from both slices.
 * `TauCeti.hasFDerivAt_apply_snd_fst`: the derivative of `(x, (t, e)) ↦ F t x`, in terms of the
   parameter velocity and the derivative of the slice `F t`.
 * `ContDiffAt.deriv_parameterCurve_eventuallyEq_timeFDeriv`: near a point, the derivatives of the
@@ -167,6 +172,17 @@ theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
   simpa only [timeFDeriv_apply, Function.comp_def, ContinuousLinearMap.inl_apply] using
     hF.hasFDerivAt.comp_hasDerivAt t (hasFDerivAt_prodMk_left t x).hasDerivAt
 
+/-- The time derivative of a product of two parametric maps. The second factor need only
+have a derivative along the parameter curve, provided the product is jointly differentiable. -/
+theorem timeFDeriv_uncurry_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
+    {f g : 𝕜 → E → A} {t : 𝕜} {x : E} {g' : A}
+    (hf : DifferentiableAt 𝕜 (Function.uncurry f) (t, x))
+    (hfg : DifferentiableAt 𝕜 (Function.uncurry fun t x ↦ f t x * g t x) (t, x))
+    (hg : HasDerivAt (fun s ↦ g s x) g' t) :
+    timeFDeriv (Function.uncurry fun t x ↦ f t x * g t x) t x =
+      timeFDeriv (Function.uncurry f) t x * g t x + f t x * g' :=
+  (hasDerivAt_parameterCurve hfg).unique ((hasDerivAt_parameterCurve hf).mul hg)
+
 /-- The spatial Jacobian is the derivative of the fixed-parameter slice `fun y ↦ F (t, y)`. -/
 theorem hasFDerivAt_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     {F : P × E → F'} {t : P} {x : E}
@@ -193,6 +209,15 @@ theorem fderiv_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
     (hF : DifferentiableAt 𝕜 F (t, x)) :
     fderiv 𝕜 (fun y => F (t, y)) x = spatialFDeriv (𝕜 := 𝕜) F x t :=
   TauCeti.fderiv_slice_right hF
+
+/-- The spatial derivative of a family with a `q`-Lipschitz slice `fun y ↦ F (t, y)` has norm at
+most `q` at every point. Where joint differentiability fails, the spatial derivative is zero. -/
+theorem LipschitzWith.norm_spatialFDeriv_le {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+    {F : P × E → F'} {t : P} {q : NNReal} (hL : LipschitzWith q fun y ↦ F (t, y)) (x : E) :
+    ‖spatialFDeriv (𝕜 := 𝕜) F x t‖ ≤ q := by
+  by_cases hF : DifferentiableAt 𝕜 F (t, x)
+  · exact (hasFDerivAt_timeSlice hF).le_of_lipschitz hL
+  · simp [spatialFDeriv_def, fderiv_zero_of_not_differentiableAt hF]
 
 namespace TauCeti
 
@@ -301,6 +326,15 @@ theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} 
       (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
   refine (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hγ)).congr_deriv ?_
   rw [timeFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- The derivative along the diagonal is the sum of the derivatives of the two slices. -/
+theorem _root_.DifferentiableAt.hasDerivAt_comp_diag {F : 𝕜 × 𝕜 → F'} {t : 𝕜} {a b : F'}
+    (hF : DifferentiableAt 𝕜 F (t, t))
+    (ha : HasDerivAt (fun s ↦ F (s, t)) a t) (hb : HasDerivAt (fun s ↦ F (t, s)) b t) :
+    HasDerivAt (fun s ↦ F (s, s)) (a + b) t := by
+  have hleft := (hasDerivAt_parameterCurve hF).unique ha
+  have hright := (hasFDerivAt_timeSlice hF).hasDerivAt.unique hb
+  simpa only [id_eq, hleft, hright] using hasDerivAt_comp_prodMk hF (hasDerivAt_id t)
 
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative

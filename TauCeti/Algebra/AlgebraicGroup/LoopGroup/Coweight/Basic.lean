@@ -31,20 +31,15 @@ groups and split tori. Here `R⸨t⸩` carries its coefficientwise `k`-algebra s
   `ψ ↦ t^(π ∘ ψ)` is a group homomorphism from the cocharacters of `D(M)` to `LG(R)`. On
   `D(M)` itself the character `m` takes the value `t^⟨m, ψ⟩` on `t^ψ`, so for nontrivial `R`
   the map `ψ ↦ t^ψ` is injective.
-* For the split torus `T` on `σ`, over an integral domain `R` every loop is `t^ψ g` for exactly
-  one cocharacter `ψ` and one positive loop `g`; uniqueness holds over every nontrivial ring.
-  Hence over a domain the left cosets of `L⁺T(R)` in `LT(R)` are the cocharacter lattice
-  (`TauCeti.SplitTorus.cocharacterLoopCosetEquiv`). Existence fails over nonreduced rings: by
-  `TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`, for a nonzero nilpotent
-  `ε` the loop `1 + ε t⁻¹` of `𝔾ₘ` is no product `t^n g`.
+* Over a nontrivial ring `R`, a loop of `D(M)` is `t^ψ g` for at most one cocharacter `ψ` and one
+  positive loop `g`. Over an integral domain every loop has this form; this is proved in
+  `TauCeti.Algebra.AlgebraicGroup.LoopGroup.DiagonalizableGroup`.
 
 ## Main definitions
 
 * `TauCeti.Cocharacter.loopPoint R l`: the loop `t^λ` of a cocharacter `l` over `R`.
 * `BialgHom.cocharacterLoopHom π R`: the homomorphism `ψ ↦ t^(π ∘ ψ)` from the cocharacters of
   `D(M)`.
-* `TauCeti.SplitTorus.cocharacterLoopCosetEquiv`: over an integral domain, the cocharacters of a
-  split torus are the left cosets of its positive loops in its loops.
 
 ## Main results
 
@@ -55,9 +50,8 @@ groups and split tori. Here `R⸨t⸩` carries its coefficientwise `k`-algebra s
 * `TauCeti.Cocharacter.mapDomain_loopPoint`: functoriality in the group.
 * `TauCeti.DiagonalizableGroup.pointsMulEquiv_loopPoint`: the character `m` of `D(M)` takes the
   value `t^⟨m, ψ⟩` on `t^ψ`, and `TauCeti.DiagonalizableGroup.loopPoint_injective`.
-* `TauCeti.SplitTorus.exists_eq_loopPoint_mul` and
-  `TauCeti.SplitTorus.loopPoint_mul_eq_loopPoint_mul_iff`: the decomposition `g = t^ψ g⁺` of the
-  loops of a split torus.
+* `TauCeti.DiagonalizableGroup.loopPoint_mul_eq_loopPoint_mul_iff`: uniqueness of the decomposition
+  `g = t^ψ g⁺` of a loop of `D(M)`.
 
 ## References
 
@@ -232,6 +226,39 @@ theorem loopPoint_injective [Nontrivial R] :
   simp only [pointsMulEquiv_loopPoint, pairing_def] at hm
   exact LaurentSeries.unitX_zpow_injective hm
 
+/-- The character `m` takes on a positive loop of `D(M)`, viewed as a loop, the image in `R⸨t⸩` of
+its value on the positive loop. -/
+theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg {k : Type u} {M : Type w} [CommSemiring k]
+    [CommGroup M] (R : Type x) [CommSemiring R] [Algebra k R]
+    (p : WithConv (MonoidAlgebra k M →ₐ[k] R⟦X⟧)) (m : M) :
+    pointsMulEquiv (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p) m =
+      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) (pointsMulEquiv p m) :=
+  DFunLike.congr_fun (pointsMulEquiv_mapValue _ p) m
+
+/-- **Uniqueness of the decomposition `t^ψ g`.** Over a nontrivial ring, the products `t^ψ g` of
+the loop of a cocharacter `ψ` of `D(M)` and a positive loop `g` determine `ψ` and `g`: for each
+character, `t ^ n` is the image of a unit of `R⟦t⟧` only for `n = 0`. -/
+theorem loopPoint_mul_eq_loopPoint_mul_iff [Nontrivial R] {ψ ψ' : M →* Multiplicative ℤ}
+    {p p' : WithConv (MonoidAlgebra k M →ₐ[k] R⟦X⟧)} :
+    loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ) *
+        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p =
+      loopPoint R ((BialgHom.id k (MonoidAlgebra k M)).cocharacter ψ') *
+        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p' ↔ ψ = ψ' ∧ p = p' := by
+  refine ⟨fun h ↦ ?_, fun ⟨hψ, hp⟩ ↦ hψ ▸ hp ▸ rfl⟩
+  -- For each character `t ^ (ψ m - ψ' m)` is the image of the unit power series `p' m / p m`.
+  have key (m : M) := (LaurentSeries.unitX_zpow_eq_map_ofPowerSeries_iff (R := R)
+    (n := pairing m ψ - pairing m ψ')
+    (v := pointsMulEquiv p' m / pointsMulEquiv p m)).1 <| by
+      have hm := DFunLike.congr_fun (congrArg pointsMulEquiv h) m
+      simp only [map_mul, mul_apply, pointsMulEquiv_loopPoint,
+        pointsMulEquiv_mapValue_ofPowerSeriesAlg] at hm
+      rw [zpow_sub, map_div, ← div_eq_mul_inv, div_eq_div_iff_mul_eq_mul]
+      exact hm.trans (mul_comm _ _)
+  constructor
+  · refine MonoidHom.ext fun m ↦ Multiplicative.toAdd.injective ?_
+    simpa only [pairing_def] using sub_eq_zero.1 (key m).1
+  · exact pointsMulEquiv.injective (MonoidHom.ext fun m ↦ (div_eq_one.1 (key m).2).symm)
+
 end DiagonalizableGroup
 
 namespace SplitTorus
@@ -252,91 +279,7 @@ theorem pointsMulEquiv_loopPoint (ψ : Multiplicative (σ →₀ ℤ) →* Multi
     DiagonalizableGroup.pointsMulEquiv_loopPoint, DiagonalizableGroup.pairing_def,
     cocharEquiv_apply]
 
-/-- The coordinates of a positive loop of the split torus, viewed as a loop, are the images of
-its coordinates in `R⸨t⸩`. -/
-theorem pointsMulEquiv_mapValue_ofPowerSeriesAlg
-    (p : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⟦X⟧)) (i : σ) :
-    pointsMulEquiv (AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p) i =
-      Units.map (HahnSeries.ofPowerSeries ℤ R : R⟦X⟧ →* R⸨X⸩) (pointsMulEquiv p i) :=
-  pointsMulEquiv_mapValue _ p i
-
-/-- **Loops of a split torus over a domain.** Over an integral domain `R`, every loop of the
-split torus is `t^ψ g` for a cocharacter `ψ` and a positive loop `g`: in each coordinate, a unit
-of `R⸨t⸩` is `t ^ n` times a unit of `R⟦t⟧`. Over a ring with a nonzero nilpotent this fails
-already for `𝔾ₘ`, by `TauCeti.MultiplicativeGroup.not_exists_eq_single_mul_ofPowerSeries`. -/
-theorem exists_eq_loopPoint_mul [IsDomain R]
-    (g : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⸨X⸩)) :
-    ∃ (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)
-      (p : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⟦X⟧)),
-      g = loopPoint R ((BialgHom.id k _).cocharacter ψ) *
-        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p := by
-  choose v hv using fun i ↦ LaurentSeries.exists_eq_unitX_zpow_mul (pointsMulEquiv g i)
-  refine ⟨cocharEquiv.symm fun i ↦ (pointsMulEquiv g i : R⸨X⸩).order, pointsMulEquiv.symm v, ?_⟩
-  refine pointsMulEquiv.injective (funext fun i ↦ ?_)
-  rw [map_mul, Pi.mul_apply, pointsMulEquiv_loopPoint, Equiv.apply_symm_apply,
-    pointsMulEquiv_mapValue_ofPowerSeriesAlg, MulEquiv.apply_symm_apply]
-  exact hv i
-
-/-- **Uniqueness of the decomposition `t^ψ g`.** Over a nontrivial ring, the products `t^ψ g` of
-the loop of a cocharacter `ψ` of the split torus and a positive loop `g` determine `ψ` and `g`:
-in each coordinate, `t ^ n` is the image of a unit of `R⟦t⟧` only for `n = 0`. -/
-theorem loopPoint_mul_eq_loopPoint_mul_iff [Nontrivial R]
-    {ψ ψ' : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ}
-    {p p' : WithConv (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)) →ₐ[k] R⟦X⟧)} :
-    loopPoint R ((BialgHom.id k _).cocharacter ψ) *
-        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p =
-      loopPoint R ((BialgHom.id k _).cocharacter ψ') *
-        AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p' ↔ ψ = ψ' ∧ p = p' := by
-  refine ⟨fun h ↦ ?_, fun ⟨hψ, hp⟩ ↦ hψ ▸ hp ▸ rfl⟩
-  -- In each coordinate `t ^ (ψᵢ - ψ'ᵢ)` is the image of the unit power series `p'ᵢ / pᵢ`.
-  have key (i : σ) := (LaurentSeries.unitX_zpow_eq_map_ofPowerSeries_iff (R := R)
-    (n := cocharEquiv ψ i - cocharEquiv ψ' i)
-    (v := pointsMulEquiv p' i / pointsMulEquiv p i)).1 <| by
-      have hi := congrFun (congrArg pointsMulEquiv h) i
-      simp only [map_mul, Pi.mul_apply, pointsMulEquiv_loopPoint,
-        pointsMulEquiv_mapValue_ofPowerSeriesAlg] at hi
-      rw [zpow_sub, map_div, ← div_eq_mul_inv, div_eq_div_iff_mul_eq_mul]
-      exact hi.trans (mul_comm _ _)
-  refine ⟨cocharEquiv.injective (funext fun i ↦ sub_eq_zero.1 (key i).1), ?_⟩
-  exact pointsMulEquiv.injective (funext fun i ↦ (div_eq_one.1 (key i).2).symm)
-
 end Points
-
-open _root_.TauCeti.HopfAlgebra in
-/-- **The positive-loop cosets of a split torus over a domain are its cocharacters.** Over an
-integral domain `R`, the map sending a cocharacter `ψ` of the split torus `T` to the left coset
-of `t^ψ` is a bijection onto `LT(R) / L⁺T(R)`. -/
-noncomputable def cocharacterLoopCosetEquiv (R : CommAlgCat.{w} k) [IsDomain R] :
-    (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) ≃
-      (loopGroup k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)))).obj R ⧸
-        ((positiveLoopToLoop k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)))).app R).hom.range :=
-  Equiv.ofBijective (fun ψ ↦ QuotientGroup.mk (loopPoint R ((BialgHom.id k _).cocharacter ψ))) <| by
-    refine ⟨fun ψ ψ' h ↦ ?_, fun q ↦ ?_⟩
-    · -- Two cocharacters with the same coset differ by a positive loop, so they are equal.
-      obtain ⟨p, hp⟩ := QuotientGroup.eq.1 h
-      have hp' : AlgHom.mapValue (HahnSeries.ofPowerSeriesAlg ℤ k) p =
-          (loopPoint R ((BialgHom.id k _).cocharacter ψ))⁻¹ *
-            loopPoint R ((BialgHom.id k _).cocharacter ψ') :=
-        (positiveLoopToLoop_app_apply k _ R p).symm.trans hp
-      refine ((loopPoint_mul_eq_loopPoint_mul_iff (R := R) (p := p) (p' := 1)).1 ?_).1
-      rw [hp', map_one, mul_one]
-      exact mul_inv_cancel_left (loopPoint R ((BialgHom.id k _).cocharacter ψ)) _
-    · -- Every coset contains the loop of a cocharacter, by `exists_eq_loopPoint_mul`.
-      induction q using QuotientGroup.induction_on with | H g =>
-      obtain ⟨ψ, p, rfl⟩ := exists_eq_loopPoint_mul R g
-      exact ⟨ψ, QuotientGroup.eq.2 ⟨p,
-        (positiveLoopToLoop_app_apply k _ R p).trans (inv_mul_cancel_left _ _).symm⟩⟩
-
-open _root_.TauCeti.HopfAlgebra in
-/-- `cocharacterLoopCosetEquiv` sends a cocharacter `ψ` to the left coset of its loop `t^ψ`. -/
--- Not `@[simp]`: `Functor.comp_obj` already rewrites the type of the left-hand side.
-theorem cocharacterLoopCosetEquiv_apply (R : CommAlgCat.{w} k) [IsDomain R]
-    (ψ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
-    cocharacterLoopCosetEquiv R ψ =
-      (QuotientGroup.mk (loopPoint R ((BialgHom.id k _).cocharacter ψ)) :
-        (loopGroup k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)))).obj R ⧸
-          ((positiveLoopToLoop k (MonoidAlgebra k (Multiplicative (σ →₀ ℤ)))).app R).hom.range) :=
-  (rfl)
 
 end SplitTorus
 

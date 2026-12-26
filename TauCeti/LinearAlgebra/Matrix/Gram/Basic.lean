@@ -125,7 +125,7 @@ theorem det_one_add_mul_transpose_ne_zero [CommRing R] [LinearOrder R] [IsStrict
     ← mulVec_transpose, dotProduct_zero] at hquad
   have h₁ : 0 ≤ v ⬝ᵥ v := Fintype.sum_nonneg fun i ↦ mul_self_nonneg (v i)
   have h₂ : 0 ≤ (Aᵀ *ᵥ v) ⬝ᵥ (Aᵀ *ᵥ v) := Fintype.sum_nonneg fun i ↦ mul_self_nonneg _
-  exact hv (dotProduct_self_eq_zero.mp ((add_eq_zero_iff_of_nonneg h₁ h₂).mp hquad).1)
+  exact hv (dotProduct_self_eq_zero.mp ((add_eq_zero_iff_of_nonneg_left h₁ h₂).mp hquad).1)
 
 omit [DecidableEq m] [Fintype n] in
 /-- With no rows or no columns, the Gram matrix `Aᵀ * A` of the columns of `A` is

@@ -9,11 +9,15 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Notation.Indicator
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Order.Interval.Finset.Fin
+public import Mathlib.Order.Interval.Set.Defs
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Lattice
 import Mathlib.Order.UpperLower.Basic
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
 import TauCeti.Data.Fintype.Sort
 
 /-!
@@ -38,6 +42,11 @@ is submodular, and by a theorem of Edmonds, for submodular `f` with `f ∅ = 0`,
 value of a linear function on the base polytope of `f`. This file develops the extension itself;
 those theorems are in `TauCeti.Combinatorics.Optimization.BasePolytope`.
 
+On the unit cube `[0, 1]^α` the extension of a set function with `f ∅ = 0` has the same least
+value as `f` (`TauCeti.isLeast_image_lovaszExtension_iff`), so minimizing `f` over the finitely many
+sets is equivalent to minimizing its extension over the cube, which for submodular `f` is a convex
+problem.
+
 ## Main declarations
 
 * `TauCeti.lovaszExtension`: the Lovász extension of a set function.
@@ -51,13 +60,17 @@ those theorems are in `TauCeti.Combinatorics.Optimization.BasePolytope`.
 * `TauCeti.lovaszExtension_add_left`, `TauCeti.lovaszExtension_smul_left`,
   `TauCeti.lovaszExtension_add_const_left`: linearity in `f`, and invariance under adding a
   constant to `f`.
+* `TauCeti.sub_le_lovaszExtension`: a lower bound `m` for `f` gives the lower bound `m - f ∅` for
+  the extension on the unit cube.
+* `TauCeti.isLeast_image_lovaszExtension_iff`: for `f ∅ = 0`, the least value of the extension
+  on the unit cube is the least value of `f`.
 
 ## References
 
 * L. Lovász, *Submodular functions and convexity*, in Mathematical Programming: The State of the
   Art (1983), 235–257.
 * F. Bach, *Learning with submodular functions: a convex optimization perspective*,
-  Definition 3.1 and Proposition 3.1.
+  Definition 3.1, Proposition 3.1 and Proposition 3.7.
 -/
 
 public section
@@ -262,5 +275,65 @@ theorem lovaszExtension_zero_left (w : α → ℝ) : lovaszExtension (0 : Finset
 theorem lovaszExtension_add_const_left (f : Finset α → ℝ) (c : ℝ) (w : α → ℝ) :
     lovaszExtension (fun S ↦ f S + c) w = lovaszExtension f w := by
   simp only [lovaszExtension_def, add_sub_add_right_eq_sub]
+
+/-! ### The least value on the unit cube -/
+
+/-- On the unit cube `[0, 1]^α`, the Lovász extension is bounded below by `m - f ∅` for every
+lower bound `m` of `f`. Submodularity is not needed. -/
+theorem sub_le_lovaszExtension {f : Finset α → ℝ} {m : ℝ} (hm : ∀ S, m ≤ f S) {w : α → ℝ}
+    (hw : w ∈ Set.Icc 0 1) : m - f ∅ ≤ lovaszExtension f w := by
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
+  rw [lovaszExtension_eq_sum_of_antitone f w σ.symm hσ]
+  -- the values of `f` at the initial segments, and the values of `w` along the listing
+  set g : ℕ → ℝ := fun c ↦ f {i | (σ i : ℕ) < c} with hg
+  set a : ℕ → ℝ := fun k ↦ if h : k < Fintype.card α then w (σ.symm ⟨k, h⟩) else 0 with ha
+  have hsum : ∑ k, w (σ.symm k) * (f {i | σ.symm.symm i ≤ k} - f {i | σ.symm.symm i < k}) =
+      ∑ k ∈ range (Fintype.card α), a k * (g (k + 1) - g k) := by
+    rw [← Fin.sum_univ_eq_sum_range]
+    refine sum_congr rfl fun k _ ↦ ?_
+    simp only [ha, hg, k.isLt, dite_true, Fin.eta, Equiv.symm_symm, Fin.le_def, Fin.lt_def,
+      Nat.lt_succ_iff]
+  have ha₀ (k : ℕ) : 0 ≤ a k := by
+    simp only [ha]
+    split_ifs
+    exacts [hw.1 _, le_rfl]
+  have ha₁ (k : ℕ) : a k ≤ 1 := by
+    simp only [ha]
+    split_ifs
+    exacts [hw.2 _, zero_le_one]
+  have hanti (c : ℕ) (hc : c + 1 < Fintype.card α) : a (c + 1) ≤ a c := by
+    simp only [ha, hc, (Nat.lt_succ_self c).trans hc, dite_true]
+    exact hσ (Fin.mk_le_mk.2 c.le_succ)
+  -- Abel's inequality: the partial sums `g k - g 0` of `g (k + 1) - g k` dominate those of the
+  -- sequence that is `m - g 0` at `0` and zero elsewhere
+  have key := sum_range_smul_le_sum_range_smul (f := fun k ↦ if k = 0 then m - g 0 else 0)
+    (g := fun k ↦ g (k + 1) - g k) (w := a) (N := Fintype.card α) (fun c _ ↦ by
+      rw [sum_range_sub g]
+      rcases c with _ | c
+      · simp
+      · simpa [hg] using hm {i | (σ i : ℕ) < c + 1}) hanti (ha₀ _)
+  have hg₀ : g 0 = f ∅ := by simp [hg]
+  simp only [smul_eq_mul, mul_ite, mul_zero, sum_ite_eq', mem_range, hg₀] at key
+  rw [hsum]
+  split_ifs at key <;> nlinarith [ha₀ 0, ha₁ 0, hm ∅]
+
+/-- For a set function `f` with `f ∅ = 0`, the least value of the Lovász extension on the unit
+cube `[0, 1]^α` is the least value of `f`: a real `m` is one exactly when it is the other. The
+least value on the cube is attained at the indicator of a set. Submodularity is not needed. -/
+theorem isLeast_image_lovaszExtension_iff {f : Finset α → ℝ} (h0 : f ∅ = 0) {m : ℝ} :
+    IsLeast (lovaszExtension f '' Set.Icc 0 1) m ↔ IsLeast (Set.range f) m := by
+  have hind (S : Finset α) : (S : Set α).indicator 1 ∈ Set.Icc (0 : α → ℝ) 1 :=
+    ⟨fun i ↦ by by_cases hi : i ∈ S <;> simp [hi], fun i ↦ by by_cases hi : i ∈ S <;> simp [hi]⟩
+  have hfwd {m : ℝ} (hm : IsLeast (Set.range f) m) :
+      IsLeast (lovaszExtension f '' Set.Icc 0 1) m := by
+    obtain ⟨⟨S, rfl⟩, hlow⟩ := hm
+    refine ⟨⟨_, hind S, by rw [lovaszExtension_indicator, h0, sub_zero]⟩, ?_⟩
+    rintro _ ⟨w, hw, rfl⟩
+    simpa [h0] using sub_le_lovaszExtension (fun T ↦ hlow ⟨T, rfl⟩) hw
+  refine ⟨fun hm ↦ ?_, hfwd⟩
+  -- `f` has a least value, which by the forward direction is the least value on the cube
+  obtain ⟨S, hS⟩ := Finite.exists_min f
+  have hS' : IsLeast (Set.range f) (f S) := ⟨⟨S, rfl⟩, by rintro _ ⟨T, rfl⟩; exact hS T⟩
+  rwa [hm.unique (hfwd hS')]
 
 end TauCeti

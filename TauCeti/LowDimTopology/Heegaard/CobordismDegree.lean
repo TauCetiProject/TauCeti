@@ -59,10 +59,24 @@ The normalizations of the degree are visible at this level.
   (`LinearMap.cobordismDegree_of_negDef`); for `χ = dim A` this is `(c² + dim A) / 4`. For a
   negative-definite plumbing `X` with a ball removed, a cobordism from `S³` with `χ = b₂(X)`, this
   is the familiar normalization `(K² + |V|) / 4` of the lattice correction term.
+* **Composition.** For a composite `W = W₁ ∪_Y W₂` of a cobordism `W₁` from `Y₀` to `Y` and a
+  cobordism `W₂` from `Y` to `Y₂`, the data of `W` and of the pieces are related by extension by
+  zero and restriction (`LinearMap.IsCobordismGluing`). For a symmetric intersection form of `W`
+  and a class `c` in the range of `j` whose restriction to `W₁` lies in the range of `j₁`, the
+  squares add (`LinearMap.IsCobordismGluing.relativeSquare_eq`). If the pairing of `W₁` is
+  nondegenerate in `H²(W₁)`, as Poincaré–Lefschetz duality makes it, the classes extended by zero
+  from the pieces contain their own orthogonal for the intersection form of `W`
+  (`LinearMap.IsCobordismGluing.orthogonal_le_sup`), and the signatures add: this is Novikov
+  additivity (`LinearMap.IsCobordismGluing.sigPos_sub_sigNeg_eq_add`). Euler characteristics add
+  as well, since `χ(Y) = 0`, so the degree of `W` is the sum of the degrees of the pieces
+  (`LinearMap.IsCobordismGluing.cobordismDegree_eq`), as the composition law of the cobordism maps
+  requires.
 
 ## Main definitions
 
 * `LinearMap.cobordismDegree`: the number `(c² - 2 χ - 3 σ) / 4`.
+* `LinearMap.IsCobordismGluing`: the data of a composite cobordism, related to those of its two
+  pieces.
 
 ## Main results
 
@@ -78,6 +92,12 @@ The normalizations of the degree are visible at this level.
   structure.
 * `LinearMap.cobordismDegree_of_negDef`: the degree `(c² - 2 χ + 3 dim A) / 4` of a
   negative-definite cobordism.
+* `LinearMap.IsCobordismGluing.relativeSquare_eq`: for a symmetric intersection form and a class
+  `c` in the range of `j` whose restriction to `W₁` lies in the range of `j₁`, the square of `c` is
+  the sum of the squares of its restrictions to the pieces.
+* `LinearMap.IsCobordismGluing.sigPos_sub_sigNeg_eq_add`: Novikov additivity of the signature.
+* `LinearMap.IsCobordismGluing.cobordismDegree_eq`: the degree of a composite cobordism is the sum
+  of the degrees of its pieces.
 
 ## References
 
@@ -88,6 +108,8 @@ The normalizations of the degree are visible at this level.
   four-manifolds with boundary*, Adv. Math. **173** (2003),
   [arXiv:math/0110170](https://arxiv.org/abs/math/0110170), §9 (the degree for negative-definite
   cobordisms).
+* M. F. Atiyah and I. M. Singer, *The index of elliptic operators: III*, Ann. of Math. **87**
+  (1968), 546–604, §7 (Novikov's additivity of the signature).
 -/
 
 public section
@@ -253,5 +275,183 @@ theorem cobordismDegree_blowup [FiniteDimensional K A] (hP : (P.compl₂ j).IsSy
     cobordismDegree_neg_mul_one]
 
 end Blowup
+
+section Glue
+
+variable {A₁ A₂ B₁ B₂ : Type*} [AddCommGroup A₁] [Module K A₁] [AddCommGroup A₂] [Module K A₂]
+  [AddCommGroup B₁] [Module K B₁] [AddCommGroup B₂] [Module K B₂]
+
+variable (P j) in
+/-- **The cohomological data of a composite cobordism.** Let `W₁` be a cobordism from `Y₀` to `Y`
+and `W₂` one from `Y` to `Y₂`, and let `W = W₁ ∪_Y W₂` be their composite. The data
+`(A, B, P, j)` of `W` (as in `LinearMap.cobordismDegree`, with `A = H²(W, ∂W; ℚ)` and
+`B = H²(W; ℚ)`) and the data `(Aᵢ, Bᵢ, Pᵢ, jᵢ)` of the pieces `Wᵢ` are related by the extensions
+by zero `eᵢ : H²(Wᵢ, ∂Wᵢ) → H²(W, ∂W)` and the restrictions `rᵢ : H²(W) → H²(Wᵢ)`:
+
+* the fundamental class `[W, ∂W]` restricts to `[Wᵢ, ∂Wᵢ]`, so `P (eᵢ x) b = Pᵢ x (rᵢ b)`;
+* a class extended by zero from one piece restricts to itself on that piece and to zero on the
+  other;
+* a relative class of `W` whose image in `H²(W₁)` vanishes vanishes on `Y`, so by the exact
+  sequence `H²(W, ∂W ∪ Y) → H²(W, ∂W) → H²(Y)` of the triple `(W, ∂W ∪ Y, ∂W)` it is the extension
+  by zero of a class of `H²(W, ∂W ∪ Y) = H²(W₁, ∂W₁) ⊕ H²(W₂, ∂W₂)`.
+
+These are the hypotheses of the composition law of the cobordism degree
+(`LinearMap.IsCobordismGluing.cobordismDegree_eq`). -/
+structure IsCobordismGluing (P₁ : A₁ →ₗ[K] B₁ →ₗ[K] K) (j₁ : A₁ →ₗ[K] B₁)
+    (P₂ : A₂ →ₗ[K] B₂ →ₗ[K] K) (j₂ : A₂ →ₗ[K] B₂) (e₁ : A₁ →ₗ[K] A) (e₂ : A₂ →ₗ[K] A)
+    (r₁ : B →ₗ[K] B₁) (r₂ : B →ₗ[K] B₂) : Prop where
+  /-- Pairing a class extended by zero from `W₁` happens on `W₁`. -/
+  apply_extend₁ : ∀ x b, P (e₁ x) b = P₁ x (r₁ b)
+  /-- Pairing a class extended by zero from `W₂` happens on `W₂`. -/
+  apply_extend₂ : ∀ x b, P (e₂ x) b = P₂ x (r₂ b)
+  /-- A class extended by zero from `W₁` restricts to itself on `W₁`. -/
+  restrict₁_extend₁ : ∀ x, r₁ (j (e₁ x)) = j₁ x
+  /-- A class extended by zero from `W₂` restricts to itself on `W₂`. -/
+  restrict₂_extend₂ : ∀ x, r₂ (j (e₂ x)) = j₂ x
+  /-- A class extended by zero from `W₂` restricts to zero on `W₁`. -/
+  restrict₁_extend₂ : ∀ x, r₁ (j (e₂ x)) = 0
+  /-- A class extended by zero from `W₁` restricts to zero on `W₂`. -/
+  restrict₂_extend₁ : ∀ x, r₂ (j (e₁ x)) = 0
+  /-- A relative class whose image in `H²(W₁)` vanishes is extended by zero from the pieces. -/
+  ker_le_sup : ker (r₁ ∘ₗ j) ≤ range e₁ ⊔ range e₂
+
+namespace IsCobordismGluing
+
+variable {P₁ : A₁ →ₗ[K] B₁ →ₗ[K] K} {j₁ : A₁ →ₗ[K] B₁} {P₂ : A₂ →ₗ[K] B₂ →ₗ[K] K}
+  {j₂ : A₂ →ₗ[K] B₂} {e₁ : A₁ →ₗ[K] A} {e₂ : A₂ →ₗ[K] A} {r₁ : B →ₗ[K] B₁} {r₂ : B →ₗ[K] B₂}
+  (hg : IsCobordismGluing P j P₁ j₁ P₂ j₂ e₁ e₂ r₁ r₂)
+include hg
+
+omit [LinearOrder K] in
+/-- The intersection form of `W₁` is the restriction of that of `W` to the classes extended by
+zero from `W₁`. -/
+theorem compl₂_apply₁ (x y : A₁) : P₁ x (j₁ y) = P (e₁ x) (j (e₁ y)) := by
+  rw [hg.apply_extend₁, hg.restrict₁_extend₁]
+
+omit [LinearOrder K] in
+/-- The intersection form of `W₂` is the restriction of that of `W` to the classes extended by
+zero from `W₂`. -/
+theorem compl₂_apply₂ (x y : A₂) : P₂ x (j₂ y) = P (e₂ x) (j (e₂ y)) := by
+  rw [hg.apply_extend₂, hg.restrict₂_extend₂]
+
+omit [LinearOrder K] in
+/-- The intersection form of `W₁` is symmetric when that of `W` is. -/
+theorem isSymm₁ (hP : (P.compl₂ j).IsSymm) : (P₁.compl₂ j₁).IsSymm :=
+  isSymm_def.2 fun x y ↦ by
+    simpa only [compl₂_apply, hg.compl₂_apply₁] using hP.eq (e₁ x) (e₁ y)
+
+omit [LinearOrder K] in
+/-- The intersection form of `W₂` is symmetric when that of `W` is. -/
+theorem isSymm₂ (hP : (P.compl₂ j).IsSymm) : (P₂.compl₂ j₂).IsSymm :=
+  isSymm_def.2 fun x y ↦ by
+    simpa only [compl₂_apply, hg.compl₂_apply₂] using hP.eq (e₂ x) (e₂ y)
+
+omit [LinearOrder K] in
+/-- **The square of `c₁` is additive under composition.** If `c` lies in the range of `j` and its
+restriction `c|W₁` lies in the range of `j₁`, as for `c₁(𝔰)` when its restrictions to `Y₀`, `Y` and
+`Y₂` are torsion, then `c² = (c|W₁)² + (c|W₂)²` for a symmetric intersection form of `W`. -/
+theorem relativeSquare_eq (hP : (P.compl₂ j).IsSymm) {c : B} (hc : c ∈ range j)
+    (hc₁ : r₁ c ∈ range j₁) :
+    P.relativeSquare j c = P₁.relativeSquare j₁ (r₁ c) + P₂.relativeSquare j₂ (r₂ c) := by
+  -- A lift `x` of `c` differs from the extension by zero of a lift `x₁` of `c|W₁` by a class
+  -- vanishing in `H²(W₁)`, hence extended by zero from classes `z₁`, `z₂` of the pieces.
+  obtain ⟨x, rfl⟩ := hc
+  obtain ⟨x₁, hx₁⟩ := hc₁
+  have hz : x - e₁ x₁ ∈ ker (r₁ ∘ₗ j) := by
+    simp [hg.restrict₁_extend₁, hx₁]
+  obtain ⟨_, ⟨z₁, rfl⟩, _, ⟨z₂, rfl⟩, hz₁₂⟩ := Submodule.mem_sup.1 (hg.ker_le_sup hz)
+  have hx : x = e₁ (x₁ + z₁) + e₂ z₂ := by
+    rw [map_add, add_assoc, hz₁₂, add_sub_cancel]
+  have hj₁ : j₁ z₁ = 0 := by
+    simpa [hg.restrict₁_extend₁, hg.restrict₁_extend₂, hx₁] using
+      congrArg (fun y ↦ r₁ (j y)) hz₁₂
+  have hj₂ : j₂ z₂ = r₂ (j x) := by
+    rw [hx]
+    simp [hg.restrict₂_extend₁, hg.restrict₂_extend₂]
+  -- `z₁` pairs to zero with `c|W₁ = j₁ x₁` by the symmetry of the intersection form of `W₁`.
+  have h₁ : P₁ z₁ (r₁ (j x)) = 0 := by
+    have := (hg.isSymm₁ hP).eq z₁ x₁
+    simp only [compl₂_apply, RingHom.id_apply] at this
+    rw [← hx₁, this, hj₁, map_zero]
+  rw [relativeSquare_apply hP, relativeSquare_eq_of_apply_eq (hg.isSymm₁ hP) hx₁,
+    relativeSquare_eq_of_apply_eq (hg.isSymm₂ hP) hj₂]
+  nth_rw 1 [hx]
+  simp only [map_add, LinearMap.add_apply, hg.apply_extend₁, hg.apply_extend₂, h₁, add_zero]
+
+/-- **The classes supported in the pieces contain their orthogonal.** If the intersection form of
+`W` is symmetric and the pairing of `W₁` is nondegenerate in its second argument, as
+Poincaré–Lefschetz duality makes the pairing `H²(W₁, ∂W₁; ℚ) × H²(W₁; ℚ) → ℚ`, then every relative
+class of `W` orthogonal, for the intersection form of `W`, to the classes extended by zero from the
+pieces is itself extended by zero from the pieces. -/
+theorem orthogonal_le_sup (hP : (P.compl₂ j).IsSymm) (hdual : Function.Injective P₁.flip) :
+    BilinForm.orthogonal (QuadraticMap.polarBilin (BilinMap.toQuadraticMap (P.compl₂ j)))
+        (range e₁ ⊔ range e₂) ≤ range e₁ ⊔ range e₂ := by
+  -- Such a class pairs to zero with the classes of `W₁`, so it vanishes in `H²(W₁)`.
+  intro x hx
+  refine hg.ker_le_sup (mem_ker.2 (hdual (ext fun y ↦ ?_)))
+  have h := (BilinForm.mem_orthogonal_iff).1 hx (e₁ y)
+    (Submodule.mem_sup_left (mem_range_self e₁ y))
+  have hsymm := hP.eq x (e₁ y)
+  simp only [QuadraticMap.polarBilin_apply_apply, BilinMap.polar_toQuadraticMap, compl₂_apply,
+    RingHom.id_apply] at h hsymm
+  rw [hsymm, ← two_mul, mul_eq_zero, hg.apply_extend₁] at h
+  simpa using h.resolve_left two_ne_zero
+
+/-- **Novikov additivity of the signature.** If the intersection form of the composite
+`W = W₁ ∪_Y W₂` is symmetric and the pairing of `W₁` is nondegenerate in its second argument, the
+signature of the intersection form of `W` is the sum of the signatures of the pieces. -/
+theorem sigPos_sub_sigNeg_eq_add [FiniteDimensional K A] [FiniteDimensional K A₁]
+    [FiniteDimensional K A₂] (hP : (P.compl₂ j).IsSymm) (hdual : Function.Injective P₁.flip) :
+    (sigPos (BilinMap.toQuadraticMap (P.compl₂ j)) : ℤ) -
+        sigNeg (BilinMap.toQuadraticMap (P.compl₂ j)) =
+      (sigPos (BilinMap.toQuadraticMap (P₁.compl₂ j₁)) -
+          sigNeg (BilinMap.toQuadraticMap (P₁.compl₂ j₁))) +
+        (sigPos (BilinMap.toQuadraticMap (P₂.compl₂ j₂)) -
+          sigNeg (BilinMap.toQuadraticMap (P₂.compl₂ j₂))) := by
+  -- Restricting to the classes extended by zero from the pieces keeps the signature, and the
+  -- pullback of that restriction along `e₁.coprod e₂` is the orthogonal sum of the pieces.
+  set Q := BilinMap.toQuadraticMap (P.compl₂ j)
+  have hU := hg.orthogonal_le_sup hP hdual
+  rw [← range_coprod] at hU
+  have hcomp : (Q.restrict (range (e₁.coprod e₂))).comp (e₁.coprod e₂).rangeRestrict =
+      (BilinMap.toQuadraticMap (P₁.compl₂ j₁)).prod (BilinMap.toQuadraticMap (P₂.compl₂ j₂)) := by
+    ext ⟨x₁, x₂⟩
+    simp only [Q, QuadraticMap.comp_apply, QuadraticMap.restrict_apply, rangeRestrict,
+      codRestrict_apply, coprod_apply, QuadraticMap.prod_apply, BilinMap.toQuadraticMap_apply,
+      compl₂_apply, map_add, LinearMap.add_apply, hg.apply_extend₁, hg.apply_extend₂,
+      hg.restrict₁_extend₁, hg.restrict₁_extend₂, hg.restrict₂_extend₁, hg.restrict₂_extend₂,
+      map_zero, add_zero, zero_add]
+  have hsurj := (e₁.coprod e₂).surjective_rangeRestrict
+  rw [← QuadraticForm.sigPos_sub_sigNeg_restrict_of_orthogonal_le Q hU,
+    ← QuadraticForm.sigPos_comp_of_surjective _ hsurj,
+    ← QuadraticForm.sigNeg_comp_of_surjective _ hsurj, hcomp, QuadraticForm.sigPos_prod,
+    QuadraticForm.sigNeg_prod]
+  push_cast
+  ring
+
+/-- **The composition law of the cobordism degree.** For a composite cobordism `W = W₁ ∪_Y W₂`
+with a symmetric intersection form whose first piece satisfies Poincaré–Lefschetz duality, and a
+class `c` in the range of `j` whose restriction to `W₁` is in the range of `j₁`, the degree of `W`
+at `c` with Euler characteristic `χ₁ + χ₂` is the sum of the degrees of the pieces at the
+restrictions of `c` with Euler characteristics `χ₁` and `χ₂`. Euler characteristics of the pieces
+add up to that of `W`, since the closed three-manifold `Y` has Euler characteristic `0`. So the
+grading shifts of the Heegaard Floer maps of `W₁` and `W₂` add up to that of the composite, as the
+composition law `F_{W₂, 𝔰|W₂} ∘ F_{W₁, 𝔰|W₁}` of Ozsváth and Szabó requires. -/
+theorem cobordismDegree_eq [FiniteDimensional K A] [FiniteDimensional K A₁]
+    [FiniteDimensional K A₂] (hP : (P.compl₂ j).IsSymm) (hdual : Function.Injective P₁.flip)
+    {c : B} (hc : c ∈ range j) (hc₁ : r₁ c ∈ range j₁) (χ₁ χ₂ : ℤ) :
+    P.cobordismDegree j c (χ₁ + χ₂) =
+      P₁.cobordismDegree j₁ (r₁ c) χ₁ + P₂.cobordismDegree j₂ (r₂ c) χ₂ := by
+  -- The squares add and the signatures add by Novikov additivity.
+  have hsig := congrArg (fun n : ℤ ↦ (n : K)) (hg.sigPos_sub_sigNeg_eq_add hP hdual)
+  push_cast at hsig
+  rw [cobordismDegree_def, cobordismDegree_def, cobordismDegree_def,
+    hg.relativeSquare_eq hP hc hc₁]
+  push_cast
+  linear_combination (-3 / 4 : K) * hsig
+
+end IsCobordismGluing
+
+end Glue
 
 end LinearMap

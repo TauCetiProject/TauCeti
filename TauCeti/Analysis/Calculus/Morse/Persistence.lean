@@ -140,7 +140,7 @@ theorem exists_pos_forall_morseIndex_eq [FiniteDimensional ℝ E]
   have hnd : a.val.toBilinForm.Nondegenerate :=
     LinearMap.BilinForm.Nondegenerate.ofSeparatingLeft h.separatingLeft
   obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff
-    (α := {B : E →L[ℝ] E →L[ℝ] ℝ // B.toBilinForm.IsSymm}) |>.1
+    (X := {B : E →L[ℝ] E →L[ℝ] ℝ // B.toBilinForm.IsSymm}) |>.1
     (ContinuousLinearMap.eventually_sigNeg_toBilinForm_eq_of_continuousAt (V := Subtype.val)
       a.property continuous_subtypeVal.continuousAt hnd)
   refine ⟨ε, hε, fun g y hg hlt ↦ ?_⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.RingTheory.FormalGroup.Frobenius.Factorization
 public import TauCeti.RingTheory.FormalGroup.Logarithm.InfiniteHeight
+import TauCeti.RingTheory.FormalGroup.Hom.Defect
 import TauCeti.RingTheory.FormalGroup.Obstruction
 import TauCeti.RingTheory.MvPowerSeries.Order
 import TauCeti.RingTheory.MvPowerSeries.Substitution
@@ -243,31 +244,6 @@ private theorem homogeneousComponent_homDefect_eq_zero_of_pow (hF : F.height p =
   rw [hk, homogeneousComponent_homDefect_eq_smul_lazardCocycle hf hp' hpK (hk ▸ hΦ),
     ← neg_sub, map_neg, ← pSeriesError, ← hk, hP₀, neg_zero, zero_smul, MvPolynomial.coe_zero]
 
-/-- Let `f` be a homomorphism from `F` to `G` up to degree `N`, with `N + 1` not a power of `p`.
-Then some multiple of `(X + Y)ᴹ - Xᴹ - Yᴹ` cancels the degree-`M = N + 1` part of the
-homomorphism defect: since `M` is not a power of `p`, `lazardGcd M` is invertible in `K`. -/
-private theorem exists_smul_add_homogeneousComponent_homDefect_eq_zero
-    {f : PowerSeries K} (hf : PowerSeries.constantCoeff f = 0) {N : ℕ}
-    (hpow : ¬∃ k, N + 1 = p ^ k) (hΦ : ((N + 1 : ℕ) : ℕ∞) ≤ (F.homDefect G f).order) :
-    ∃ c : K, ((c • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ (N + 1) -
-      MvPolynomial.X 0 ^ (N + 1) - MvPolynomial.X 1 ^ (N + 1)) : MvPolynomial (Fin 2) K) :
-        MvPowerSeries (Fin 2) K) + homogeneousComponent (N + 1) (F.homDefect G f) = 0 := by
-  have hp' := hp.out
-  have hpK : (p : K) = 0 := CharP.cast_eq_zero K p
-  obtain ⟨r, hr⟩ := exists_homogeneousComponent_homDefect_eq_smul_lazardCocycle hf
-    (by omega : N + 1 ≠ 0) hΦ
-  have hd : IsUnit ((TauCeti.lazardGcd (N + 1) : ℕ) : K) := by
-    have hcop : (TauCeti.lazardGcd (N + 1)).Coprime p := Nat.Coprime.symm <|
-      (Nat.Prime.coprime_iff_not_dvd hp').mpr fun h ↦
-        hpow ((TauCeti.prime_dvd_lazardGcd_iff hp' (by omega)).mp h)
-    have : IsCoprime ((TauCeti.lazardGcd (N + 1) : ℕ) : K) (p : K) := by
-      simpa using (Nat.isCoprime_iff_coprime.mpr hcop).intCast (R := K)
-    rwa [hpK, isCoprime_zero_right] at this
-  refine ⟨-r * ↑hd.unit⁻¹, ?_⟩
-  rw [hr, ← MvPolynomial.coe_add, ← TauCeti.lazardGcd_nsmul_lazardCocycle (by omega),
-    ← Nat.cast_smul_eq_nsmul K, smul_smul, mul_assoc, hd.val_inv_mul, mul_one, ← add_smul,
-    neg_add_cancel, zero_smul, MvPolynomial.coe_zero]
-
 /-- **The inductive step.** Let `F` and `G` have the same finite height `h` over a separably
 closed field, and let `f` be a homomorphism from `F` to `G` up to degree `N`, whose `p`-series
 failure vanishes in the degrees `pʲ p ^ h` with `pʲ ≤ N`. Then for a suitable `c`, `f + c X^(N + 1)`
@@ -294,18 +270,6 @@ private theorem exists_le_order_homDefect_add [IsSepClosed K] (hF : F.height p =
     exact PowerSeries.nat_le_order _ _ fun i hi ↦ by simp [PowerSeries.coeff_X_pow, hi.ne]
   have hfc (c : K) : PowerSeries.constantCoeff (f + c • PowerSeries.X ^ M) = 0 := by
     simp [hf, M]
-  -- after adding `c Xᴹ`, the defect in degree `M` changes by `c ((X + Y)ᴹ - Xᴹ - Yᴹ)`
-  have hord (c : K) (hc : ((c • ((MvPolynomial.X 0 + MvPolynomial.X 1) ^ M -
-      MvPolynomial.X 0 ^ M - MvPolynomial.X 1 ^ M) : MvPolynomial (Fin 2) K) :
-        MvPowerSeries (Fin 2) K) + homogeneousComponent M (F.homDefect G f) = 0) :
-      ((N + 2 : ℕ) : ℕ∞) ≤ (F.homDefect G (f + c • PowerSeries.X ^ M)).order := by
-    have hM' : (M : ℕ∞) ≤ (F.homDefect G (f + c • PowerSeries.X ^ M)).order := by
-      rw [← sub_add_cancel (F.homDefect G (f + c • PowerSeries.X ^ M)) (F.homDefect G f)]
-      exact le_order_add (le_order_homDefect_sub hf (hXM c))
-        (hΦ.trans' (by exact_mod_cast le_rfl))
-    refine succ_le_order_of_homogeneousComponent_eq_zero hM' ?_
-    rw [← sub_add_cancel (F.homDefect G (f + c • PowerSeries.X ^ M)) (F.homDefect G f), map_add,
-      homogeneousComponent_homDefect_add_sub hf (by omega), hc]
   -- the `p`-series failure is unchanged in degrees `pʲ p ^ h` with `pʲ < M`
   have hlow (c : K) {j : ℕ} (hj : p ^ j < M) : PowerSeries.coeff (p ^ j * p ^ h)
       (pSeriesError F G p (f + c • PowerSeries.X ^ M)) = 0 := by
@@ -325,19 +289,25 @@ private theorem exists_le_order_homDefect_add [IsSepClosed K] (hF : F.height p =
       (by rw [Nat.cast_pow, hpK, zero_pow hh])
       (by have := Nat.one_lt_pow hh hp'.one_lt; omega)
       (pow_ne_zero _ (F.coeff_nsmulSeries_ne_zero_of_height_eq hF))
-    refine ⟨c, hord c ?_, fun j hj ↦ ?_⟩
-    · -- `(X + Y) ^ pᵏ = X ^ pᵏ + Y ^ pᵏ` in characteristic `p`
-      rw [hΦ₀, _root_.add_zero, hk, add_pow_char_pow]
+    refine ⟨c, ?_, fun j hj ↦ ?_⟩
+    · -- adding `c Xᴹ` changes the defect in degree `M` by `c ((X + Y)ᴹ - Xᴹ - Yᴹ)`, which is `0`,
+      -- since `(X + Y) ^ pᵏ = X ^ pᵏ + Y ^ pᵏ` in characteristic `p`
+      have hM' := le_order_homDefect_sub_smul_X_pow hf hΦ (-c)
+      rw [neg_smul, sub_neg_eq_add] at hM'
+      refine succ_le_order_of_homogeneousComponent_eq_zero hM' ?_
+      rw [← sub_add_cancel (F.homDefect G (f + c • PowerSeries.X ^ M)) (F.homDefect G f), map_add,
+        homogeneousComponent_homDefect_add_sub (n := M) hf (by omega), hΦ₀, _root_.add_zero, hk,
+        add_pow_char_pow]
       simp
     · rcases hj.lt_or_eq with hj | hj
       · exact hlow c hj
       · rw [hj, coeff_pSeriesError_add hF hG hf (by omega)]
         linear_combination hc
-  · -- the defect in degree `M` is `r C_M`, where `d_M` is prime to `p`, hence a unit, and
-    -- `r C_M = (r d_M⁻¹) ((X + Y)ᴹ - Xᴹ - Yᴹ)`
-    obtain ⟨c, hc⟩ :=
-      exists_smul_add_homogeneousComponent_homDefect_eq_zero (F := F) (G := G) hf hpow hΦ
-    exact ⟨c, hord c hc, fun j hj ↦ hlow _ (hj.lt_of_ne fun h ↦ hpow ⟨j, h.symm⟩)⟩
+  · -- `d_M` is prime to `p`, hence a unit
+    obtain ⟨c, hc⟩ := exists_succ_le_order_homDefect_sub_smul_X_pow
+      (TauCeti.isUnit_lazardGcd hp' hpK (by omega) hpow) hf hΦ
+    exact ⟨-c, by rwa [neg_smul, ← sub_eq_add_neg],
+      fun j hj ↦ hlow _ (hj.lt_of_ne fun h ↦ hpow ⟨j, h.symm⟩)⟩
 
 section Construction
 
@@ -384,33 +354,22 @@ private theorem approx_zero_spec (hF : F.height p = h) (hG : G.height p = h) {c�
   have hv := G.coeff_nsmulSeries_ne_zero_of_height_eq hG
   have h₀ : (c₁ • PowerSeries.X ^ 1 : PowerSeries K) = 0 + c₁ • PowerSeries.X ^ 1 := by
     rw [_root_.zero_add]
-  refine ⟨by simp, by simp, ?_, fun j hj ↦ ?_⟩
-  · have h₁ : ((1 : ℕ) : ℕ∞) ≤ (F.homDefect G (c₁ • PowerSeries.X ^ 1 : PowerSeries K)).order := by
-      rw [← sub_zero (F.homDefect G _), ← homDefect_zero (F := F) (G := G)]
-      refine le_order_homDefect_sub (map_zero _) ?_
-      rw [sub_zero, Nat.cast_one]
-      exact PowerSeries.one_le_order_iff_constCoeff_eq_zero.mpr (by simp)
-    refine succ_le_order_of_homogeneousComponent_eq_zero h₁ ?_
-    have := homogeneousComponent_homDefect_add_sub (F := F) (G := G) (map_zero _)
-      one_ne_zero c₁
-    rw [← h₀, homDefect_zero, sub_zero] at this
-    rw [this]
-    simp
-  · obtain rfl : j = 0 := by
-      by_contra hj₀
-      have := Nat.one_lt_pow hj₀ hp'.one_lt
-      omega
-    have hc₁q : c₁ ^ p ^ h = c₁ * (PowerSeries.coeff (p ^ h) (F.nsmulSeries p) /
-        PowerSeries.coeff (p ^ h) (G.nsmulSeries p)) := by
-      rw [← hc₁, ← pow_succ']
-      congr 1
-      have := Nat.one_lt_pow (F.ne_zero_of_height_eq_natCast hF) hp'.one_lt
-      omega
-    rw [h₀, pow_zero, one_mul, ← one_mul (p ^ h),
-      coeff_pSeriesError_add hF hG (map_zero _) one_ne_zero, pSeriesError_zero, map_zero,
-      _root_.zero_add, pow_one, hc₁q]
-    field_simp
-    ring
+  refine ⟨by simp, by simp, F.two_le_order_homDefect G (by simp), fun j hj ↦ ?_⟩
+  obtain rfl : j = 0 := by
+    by_contra hj₀
+    have := Nat.one_lt_pow hj₀ hp'.one_lt
+    omega
+  have hc₁q : c₁ ^ p ^ h = c₁ * (PowerSeries.coeff (p ^ h) (F.nsmulSeries p) /
+      PowerSeries.coeff (p ^ h) (G.nsmulSeries p)) := by
+    rw [← hc₁, ← pow_succ']
+    congr 1
+    have := Nat.one_lt_pow (F.ne_zero_of_height_eq_natCast hF) hp'.one_lt
+    omega
+  rw [h₀, pow_zero, one_mul, ← one_mul (p ^ h),
+    coeff_pSeriesError_add hF hG (map_zero _) one_ne_zero, pSeriesError_zero, map_zero,
+    _root_.zero_add, pow_one, hc₁q]
+  field_simp
+  ring
 
 /-- **Existence of an isomorphism.** Two commutative formal group laws of the same finite height
 over a separably closed field of characteristic `p` are related by a homomorphism with nonzero

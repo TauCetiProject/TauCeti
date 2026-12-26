@@ -7,10 +7,11 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Product.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.JetPairing.Basic
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Denominator
-import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UnitaryIrreducible
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Unitary.Irreducible
 
 /-!
 # The Fock (jet) pairing inverts the Weyl Gram matrix up to the hook number
@@ -38,6 +39,11 @@ Since `G` is invertible over `ℂ` (`TauCeti.DualWeylModule.det_gramMatrix_ne_ze
   `TauCeti.DualWeylModule.jetPairing_gramPoly_gramPoly`: pairing `gramPoly` with a standard
   bideterminant or another `gramPoly` recovers `hookNumber * ξ U` and
   `hookNumber * (ξ ⬝ᵥ (G *ᵥ η))`.
+* `TauCeti.DualWeylModule.exists_gramPoly_eq_hookNumber_smul`: at a single place, the hook number
+  times any element of the dual Weyl module is `gramPoly R N μ hμ ζ` for some vector `ζ`.
+* `TauCeti.DualWeylModule.exists_prodGramPoly_eq_prod_hookNumber_smul`: at several places, the
+  product of the hook numbers times any element of the multi-place dual Weyl module is
+  `prodGramPoly R N μ hμ ζ` for some vector `ζ`.
 
 ## References
 
@@ -50,7 +56,11 @@ Adapted and generalized from `New.weylGram_mul_fockMatrix`, `New.fockPairing_toP
 and `New.fockPairing_toPoly_toPoly` in `src/Lib/GLn/SchurModule/GramMatrix.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC), revision
 `72fead1`, formulated here in the semistandard-tableau basis using `gramMatrix`,
-`jetPairingMatrix`, `hookNumber`, and Schur's lemma from `DualWeylModule/UnitaryIrreducible.lean`.
+`jetPairingMatrix`, `hookNumber`, and Schur's lemma from `DualWeylModule/Unitary/Irreducible.lean`.
+
+The hook number as a denominator is adapted from `New.GL.exists_toPoly_eq_hookNumber_smul` in
+`src/Lib/GLn/SchurModule/GramMatrix.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0).
 -/
 
 public section
@@ -119,6 +129,17 @@ theorem jetPairing_gramPoly_gramPoly
   simpa [gramPoly_apply] using
     jetPairing_sum_gramMatrix_mulVec_sum hμ (gramMatrix_mul_jetPairingMatrix hN hμ) ξ η
 
+/-- **The hook number clears the denominators of the dual Weyl module.** Over every commutative ring
+`R`, the hook number of `μ` times any element of `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)`
+is the Gram polynomial of some vector. -/
+theorem exists_gramPoly_eq_hookNumber_smul (hN : μ.colLen 0 ≤ N) (hμ : μ.colLen 0 ≤ n)
+    {f : MvPolynomial (Fin N × Fin n) R}
+    (hf : f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)) :
+    ∃ ζ : BoundedSSYT N μ → R, gramPoly R N μ hμ ζ = hookNumber R μ hN hμ • f := by
+  classical
+  simpa only [gramPoly_apply] using exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul
+    (gramMatrix_mul_jetPairingMatrix hN hμ) hμ hf
+
 end SinglePlace
 
 section MultiPlace
@@ -137,6 +158,21 @@ theorem prodGramMatrix_mul_kroneckerPi_jetPairingMatrix {R : Type*} [CommRing R]
   rw [prodGramMatrix_def, ← Matrix.kroneckerPi_mul]
   simp_rw [gramMatrix_mul_jetPairingMatrix (hN _) (hμ _)]
   rw [Matrix.kroneckerPi_smul, Matrix.kroneckerPi_one]
+
+/-- **The product of the hook numbers clears the denominators of the multi-place dual Weyl module.**
+Over every commutative ring `R`, the product of the hook numbers times any element of the
+multi-place dual Weyl module is the multi-place Gram polynomial of some vector. -/
+theorem exists_prodGramPoly_eq_prod_hookNumber_smul
+    {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N n : Φ → ℕ}
+    {μ : Φ → YoungDiagram} (hN : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R}
+    (hf : f ∈ multiDualWeylModule (n := n) R N fun τ s ↦ (μ τ).rowLen s) :
+    ∃ ζ : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R,
+      prodGramPoly R N μ hμ ζ = (∏ τ, hookNumber R (μ τ) (hN τ) (hμ τ)) • f := by
+  classical
+  simpa only [prodGramPoly_apply] using
+    exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_smul
+      (fun τ ↦ gramMatrix_mul_jetPairingMatrix (hN τ) (hμ τ)) hμ hf
 
 end MultiPlace
 

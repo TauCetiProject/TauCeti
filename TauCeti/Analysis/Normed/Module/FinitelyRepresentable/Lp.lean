@@ -81,7 +81,7 @@ theorem FinitelyRepresentable.eLpNorm_le_of_forall_comp [FiniteDimensional 𝕜 
   have hlim := ENNReal.Tendsto.mul_const ht (b := C * eLpNorm g q ν) (Or.inl one_ne_zero)
   apply ge_of_tendsto (by simpa using hlim)
   filter_upwards [self_mem_nhdsWithin,
-    nhdsWithin_le_nhds (Iio_mem_nhds (α := ℝ) zero_lt_one)] with ε hε hε₁
+    nhdsWithin_le_nhds (Iio_mem_nhds (X := ℝ) zero_lt_one)] with ε hε hε₁
   exact happrox ε hε hε₁
 
 end TauCeti

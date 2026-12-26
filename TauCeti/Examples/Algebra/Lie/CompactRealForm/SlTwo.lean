@@ -8,13 +8,12 @@ module
 public import TauCeti.Algebra.Lie.CompactRealForm.CartanInvolution
 public import TauCeti.Algebra.Lie.RestrictScalars
 public import TauCeti.Algebra.Lie.Sl2.Basic
-public import TauCeti.Algebra.Lie.Matrix.NegConjTranspose
 public import Mathlib.Algebra.Lie.Classical
+public import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Basic
 public import TauCeti.Algebra.Lie.SpecialLinear.ConjTranspose
 public import TauCeti.Examples.Algebra.Lie.CartanInvolution.Complex
 import Mathlib.Analysis.Complex.Basic
 import TauCeti.Algebra.Lie.Sl2.Killing
-import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Positive
 
 /-!
@@ -254,11 +253,9 @@ theorem coe_slFinTwoRealFormEquiv_symm_apply (X : isLieConjugation_slFinTwoEntry
 /-- **Under `Fix σ ≃ 𝔰𝔩₂(ℝ)`, `θ = στ` is the Cartan involution `X ↦ -Xᵀ` of `𝔰𝔩₂(ℝ)`.** -/
 theorem restrictRealForm_slFinTwoRealFormEquiv (Y : sl (Fin 2) ℝ) :
     θ (slFinTwoRealFormEquiv Y) =
-      slFinTwoRealFormEquiv
-        (LieSubalgebra.restrictNegConjTranspose (sl (Fin 2) ℝ)
-          (fun _ ↦ conjTranspose_mem_sl) Y) := by
+      slFinTwoRealFormEquiv (SpecialLinear.cartanInvolution (Fin 2) ℝ Y) := by
   ext i j
-  simp [conjTranspose_eq_transpose_of_trivial]
+  simp
 
 /-! ### The complex-linear Chevalley involution -/
 

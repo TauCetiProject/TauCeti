@@ -15,7 +15,11 @@ import TauCeti.Algebra.Order.Monoid.Unbundled.WithTop
 import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 import TauCeti.RingTheory.Valuation.Denominator
+import TauCeti.RingTheory.Valuation.Discrete.Basic
+import TauCeti.RingTheory.Valuation.FiniteExtension
+import TauCeti.RingTheory.Valuation.NontrivialComap
 import TauCeti.RingTheory.Valuation.Surjective
+import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
 /-!
@@ -29,6 +33,10 @@ generator and additive ramification scaling
 `Ideal.ramificationIdx` (on fields), and construct the base-normalized real additive valuation
 `w.realAddValOver K` together with its rational-value denominator bounds.
 
+For valuation subrings of fields the transfer goes both ways: along an algebraic extension `L / K`
+the restriction `A ∩ K` of a discrete valuation ring `A` is a discrete valuation ring, and along a
+finite extension the converse holds.
+
 ## Main definitions
 
 * `Valuation.realAddValOver`: the base-normalized real additive valuation
@@ -38,10 +46,18 @@ generator and additive ramification scaling
 
 * `Valuation.IsRankOneDiscrete.of_isFiniteRelIndex` and `Valuation.IsRankOneDiscrete.of_finite`:
   transfer of discreteness along finite-index and finite extensions.
+  `Valuation.IsRankOneDiscrete.of_moduleFinite_valuationSubring` is the case of a valuation ring
+  which is a finite module over that of `v`.
+* `ValuationSubring.isDiscreteValuationRing_comap_algebraMap` and
+  `ValuationSubring.isDiscreteValuationRing_of_isDiscreteValuationRing_comap`: a valuation subring
+  of an algebraic field extension `L / K` restricts to a discrete valuation ring of `K` when it is
+  one, and for `L / K` finite it is one when its restriction is.
 * `Valuation.generator_comap_eq_pow_ramificationIdx`, `Valuation.intAddVal_algebraMap`,
   `Valuation.normalizedRealAddVal_algebraMap`, and
   `Valuation.ramificationIdx_eq_ideal_ramificationIdx`: generator scaling, additive scaling, and
   agreement with `Ideal.ramificationIdx`.
+* `Valuation.ord_algebraMap_of_surjective`: for surjective `ℤᵐ⁰`-valued valuations, the order for
+  `w` is `w.ramificationIdx K` times the order for `v` on `K`.
 * `Valuation.normalization_comap_discreteNormalization` and `Valuation.ramificationIdx_eq_ordIndex`:
   compatibility with `ordIndex` and `normalization` on a division ring over a field.
 * `Valuation.realAddValOver_algebraMap`, `Valuation.exists_realAddValOver_eq_ratCast_iff_of_pos`,
@@ -94,6 +110,15 @@ theorem IsRankOneDiscrete.of_finite [Field K] [DivisionRing L] [Algebra K L] [Mo
     (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w] :
     w.IsRankOneDiscrete :=
   of_isFiniteRelIndex v w
+
+/-- **Discreteness passes to finite extensions of valuation rings.** If `w` extends a rank-one
+discrete valuation `v` along a field extension and the valuation ring of `w` is a finite module over
+that of `v`, then `w` is rank-one discrete. -/
+theorem IsRankOneDiscrete.of_moduleFinite_valuationSubring [Field K] [Field L] [Algebra K L]
+    (v : Valuation K ΓK) [v.IsRankOneDiscrete] (w : Valuation L ΓL) [v.HasExtension w]
+    [Module.Finite v.valuationSubring w.valuationSubring] : w.IsRankOneDiscrete :=
+  have := v.moduleFinite_of_moduleFinite_valuationSubring w
+  of_finite v w
 
 end Discreteness
 
@@ -174,6 +199,17 @@ theorem ord_discreteNormalization_algebraMap (x : K) :
       w.ramificationIdx K * ord v.discreteNormalization x := by
   rw [ord_def, discreteNormalization_algebraMap v w x, WithZero.log_pow, nsmul_eq_mul, ord_def,
     mul_neg]
+
+omit hv hw in
+/-- For surjective `ℤᵐ⁰`-valued valuations `v` of `K` and `w` of `L` with `v.HasExtension w`, the
+order for `w` of an element of `K` is `w.ramificationIdx K` times its order for `v`. -/
+theorem ord_algebraMap_of_surjective (v : Valuation K ℤᵐ⁰) (w : Valuation L ℤᵐ⁰)
+    [v.HasExtension w] (hv : Function.Surjective v) (hw : Function.Surjective w) (x : K) :
+    w.ord (algebraMap K L x) = w.ramificationIdx K * v.ord x := by
+  have := IsRankOneDiscrete.of_surjective hv
+  have := IsRankOneDiscrete.of_surjective hw
+  simpa [discreteNormalization_eq_self_of_surjective hv,
+    discreteNormalization_eq_self_of_surjective hw] using ord_discreteNormalization_algebraMap v w x
 
 /-- **Ramification scaling of `intAddVal`.** Restricting `w.intAddVal` along `algebraMap K L`
 multiplies `v.intAddVal` by `w.ramificationIdx K`. -/
@@ -476,3 +512,41 @@ end FieldBase
 end RealAddValOver
 
 end Valuation
+
+/-! ### Discrete valuation subrings along field extensions -/
+
+namespace ValuationSubring
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] (A : ValuationSubring L)
+
+/-- **Restriction of a discrete valuation ring along an algebraic extension.** If `L / K` is an
+algebraic field extension and the valuation subring `A` of `L` is a discrete valuation ring, then
+so is its restriction `A ∩ K`. Algebraicity is needed: the restriction of the `t`-adic valuation
+ring of `K(t)` to `K` is all of `K`. -/
+instance isDiscreteValuationRing_comap_algebraMap [Algebra.IsAlgebraic K L]
+    [IsDiscreteValuationRing A] : IsDiscreteValuationRing (A.comap (algebraMap K L)) := by
+  have : (A.valuation.comap (algebraMap K L)).IsNontrivial :=
+    Valuation.isNontrivial_comap_algebraMap A.valuation
+  have : IsCyclic (A.valuation.comap (algebraMap K L)).valueGroup :=
+    Subgroup.isCyclic_of_le (A.valuation.valueGroup_comap_le _)
+  have := Valuation.valuationSubring_isDiscreteValuationRing (A.valuation.comap (algebraMap K L))
+  rwa [Valuation.valuationSubring_comap, valuationSubring_valuation] at this
+
+variable (K) in
+/-- **Discreteness ascends along a finite extension.** If `L / K` is a finite field extension and
+the restriction `A ∩ K` of a valuation subring `A` of `L` is a discrete valuation ring, then so is
+`A`. Finiteness is needed: over the `p`-adic valuation ring of `ℚ` lie valuation subrings of the
+field `ℚ(p^(1/2), p^(1/4), …)`, and the value group of each of them contains the values of all
+the `p^(1/2^n)`, so it is not cyclic. -/
+theorem isDiscreteValuationRing_of_isDiscreteValuationRing_comap [Module.Finite K L]
+    [IsDiscreteValuationRing (A.comap (algebraMap K L))] : IsDiscreteValuationRing A := by
+  have : (A.valuation.comap (algebraMap K L)).HasExtension A.valuation := ⟨.refl⟩
+  have : (A.valuation.comap (algebraMap K L)).IsRankOneDiscrete := by
+    refine .of_isEquiv (v := (A.comap (algebraMap K L)).valuation) ?_
+    rw [Valuation.isEquiv_iff_valuationSubring, valuationSubring_valuation,
+      Valuation.valuationSubring_comap, valuationSubring_valuation]
+  have := Valuation.IsRankOneDiscrete.of_finite (A.valuation.comap (algebraMap K L)) A.valuation
+  have := Valuation.valuationSubring_isDiscreteValuationRing A.valuation
+  rwa [valuationSubring_valuation] at this
+
+end ValuationSubring

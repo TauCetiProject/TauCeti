@@ -179,15 +179,8 @@ theorem baseChangeK0_comp :
       baseChangeK0 (k := k) k'' :=
   ExactK0.ringHom_ext fun V => by
     rw [RingHom.comp_apply, baseChangeK0_of, baseChangeK0_of, baseChangeK0_of, FDRep.of_ρ']
-    exact ExactK0.of_congr ((AlgebraTensorModule.cancelBaseChange k k' k'' k'' V).toFDRepIso
-      fun g z => by
-        rw [FDRep.of_ρ', Representation.baseChange_apply]
-        induction z using TensorProduct.inductionOn with
-        | tmul a x =>
-            induction x using TensorProduct.inductionOn with
-            | tmul b y => simp
-            | add p q hp hq => simp only [map_add, tmul_add, hp, hq]
-        | add x y hx hy => simp_all)
+    exact ExactK0.of_congr
+      (Representation.baseChangeTowerEquiv (A := k') (B := k'') V.ρ).toFDRepIso
 
 end K0
 

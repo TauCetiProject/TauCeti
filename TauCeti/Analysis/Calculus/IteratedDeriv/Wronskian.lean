@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 
 /-!
 # The Wronskian of a finite family of functions
@@ -26,7 +27,11 @@ field and only need finitely many derivatives at a point:
   `f₀ ^ (n + 1)` times the Wronskian of the derivatives of the quotients `f_{i+1} / f₀`;
 * a nontrivial constant linear relation among the members near `x` forces the Wronskian to vanish
   at `x`, so a family with a nonzero Wronskian at a point is linearly independent on every
-  neighborhood of that point.
+  neighborhood of that point;
+* the derivative of the Wronskian of `f₀, …, f_n` is the determinant in which the derivatives of
+  order `n` are replaced by those of order `n + 1`. So if every `f_i` satisfies
+  `y⁽ⁿ⁺¹⁾ + c_n y⁽ⁿ⁾ + ⋯ + c₀ y = 0` at `x`, the Wronskian has derivative `-c_n W` at `x`
+  (Abel's identity).
 
 The quotient identity reduces the nonvanishing of the Wronskian of a linearly independent family
 of analytic functions to a family with one member fewer; see
@@ -48,6 +53,14 @@ of analytic functions to a family with one member fewer; see
 * `TauCeti.linearIndependent_domRestrict_of_derivWronskian_ne_zero`,
   `TauCeti.linearIndependent_of_derivWronskian_ne_zero`: a nonzero Wronskian at `x` makes the
   family linearly independent on every neighborhood of `x`, and in particular on `𝕜`.
+* `TauCeti.hasDerivAt_derivWronskian`: the derivative of the Wronskian.
+* `TauCeti.hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero`: Abel's identity
+  `W' = -c_n W` at a point where every member satisfies a linear equation of order `n + 1`.
+
+## References
+
+* E. A. Coddington, N. Levinson, *Theory of Ordinary Differential Equations*, McGraw-Hill, 1955,
+  Chapter 3 (the Wronskian of a linear equation of order `n`).
 -/
 
 public section
@@ -195,5 +208,54 @@ theorem linearIndependent_of_derivWronskian_ne_zero {f : Fin n → 𝕜 → 𝕜
   refine Fintype.linearIndependent_iff.mpr fun c hc ↦ funext_iff.mp (?_ : c = 0)
   by_contra hc0
   exact hW (derivWronskian_eq_zero_of_sum_smul_eventuallyEq_zero hf hc0 (.of_eq hc))
+
+/-- **The derivative of the Wronskian.** If the derivatives of orders `0, …, n` of every `f i` are
+differentiable at `x`, the Wronskian of `f₀, …, f_n` has at `x` the derivative obtained from
+`W(f)(x)` by replacing the derivatives of order `n` with those of order `n + 1`. -/
+theorem hasDerivAt_derivWronskian {f : Fin (n + 1) → 𝕜 → 𝕜} {x : 𝕜}
+    (hf : ∀ i, ∀ k ≤ n, DifferentiableAt 𝕜 (iteratedDeriv k (f i)) x) :
+    HasDerivAt (derivWronskian f)
+      ((of fun i j : Fin (n + 1) ↦ iteratedDeriv j (f i) x).updateCol (Fin.last n)
+        fun i ↦ iteratedDeriv (n + 1) (f i) x).det x := by
+  -- Work with the transpose, whose row `k` lists the derivatives of order `k`, so that
+  -- differentiating row `k` gives row `k + 1`.
+  let B : 𝕜 → Fin (n + 1) → Fin (n + 1) → 𝕜 := fun y k l ↦ iteratedDeriv k (f l) y
+  have hWB : derivWronskian f = fun y ↦ (of (B y)).det := by
+    funext y
+    rw [derivWronskian_apply, ← det_transpose, transpose_of]
+  have hB (k l : Fin (n + 1)) : DifferentiableAt 𝕜 (fun y ↦ B y k l) x :=
+    hf l k (Fin.is_le k)
+  have hd : DifferentiableAt 𝕜 (fun y ↦ (of (B y)).det) x := by
+    simp only [det_apply, of_apply]
+    fun_prop
+  have hrow (k : Fin (n + 1)) :
+      (fun l ↦ fderiv 𝕜 (fun y ↦ B y k l) x 1) = fun l ↦ iteratedDeriv (k + 1) (f l) x := by
+    funext l
+    rw [fderiv_apply_one_eq_deriv, iteratedDeriv_succ]
+  rw [hWB]
+  convert hd.hasFDerivAt.hasDerivAt using 1
+  simp only [fderiv_det_comp_eq_sum_updateRow B x hB, hrow, Fin.sum_univ_castSucc]
+  -- Replacing row `k < n` by its derivative duplicates row `k + 1`, so those terms vanish.
+  rw [Finset.sum_eq_zero fun k _ ↦ det_zero_of_row_eq (Fin.castSucc_lt_succ (i := k)).ne
+      (by ext l; simp [B, updateRow_ne (Fin.castSucc_lt_succ (i := k)).ne']),
+    zero_add, ← det_transpose, ← updateRow_transpose, transpose_of, Fin.val_last]
+
+/-- **Abel's identity** at a point. If the derivatives of orders `0, …, n` of every `f i` are
+differentiable at `x`, and every `f i` satisfies the linear equation
+`y⁽ⁿ⁺¹⁾ + c_n y⁽ⁿ⁾ + ⋯ + c₀ y = 0` at `x`, then the Wronskian of `f₀, …, f_n` has derivative
+`-c_n W(f)(x)` at `x`. -/
+theorem hasDerivAt_derivWronskian_of_iteratedDeriv_add_sum_eq_zero {f : Fin (n + 1) → 𝕜 → 𝕜}
+    {x : 𝕜} (hf : ∀ i, ∀ k ≤ n, DifferentiableAt 𝕜 (iteratedDeriv k (f i)) x)
+    {c : Fin (n + 1) → 𝕜}
+    (h : ∀ i, iteratedDeriv (n + 1) (f i) x + ∑ k, c k * iteratedDeriv k (f i) x = 0) :
+    HasDerivAt (derivWronskian f) (-c (Fin.last n) * derivWronskian f x) x := by
+  convert hasDerivAt_derivWronskian hf using 1
+  -- The column of derivatives of order `n + 1` is the combination `-∑ c_k` of the columns.
+  have hcol : (fun i ↦ iteratedDeriv (n + 1) (f i) x) = fun i ↦
+      ∑ k, (-c k) • (of fun i j : Fin (n + 1) ↦ iteratedDeriv j (f i) x) i k := by
+    funext i
+    simp only [of_apply, smul_eq_mul, neg_mul, Finset.sum_neg_distrib]
+    exact eq_neg_of_add_eq_zero_left (h i)
+  rw [hcol, det_updateCol_sum, derivWronskian_apply, smul_eq_mul]
 
 end TauCeti

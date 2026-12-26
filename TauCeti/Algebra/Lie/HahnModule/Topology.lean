@@ -87,7 +87,7 @@ theorem continuous_lie :
   · rw [ContinuousAt, map_zero, h0.tendsto_iff h0]
     refine fun N _ ↦ ⟨N - ((of R).symm x).order, trivial, fun y hy ↦ ?_⟩
     simpa [B] using lie_mem_lattice R L (mem_lattice_order R L x) hy
-  · rw [ContinuousAt, map_zero, AddMonoidHom.zero_apply, h0.tendsto_iff h0]
+  · rw [ContinuousAt, map_zero, zero_apply, h0.tendsto_iff h0]
     refine fun N _ ↦ ⟨N - ((of R).symm y).order, trivial, fun x hx ↦ ?_⟩
     simpa [B] using lie_mem_lattice R L hx (mem_lattice_order R L y)
 

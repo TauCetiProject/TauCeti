@@ -18,7 +18,9 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.ODE.Regularity
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
@@ -32,6 +34,10 @@ Along each loop, `u(s, t₂) - u(s, t₁)` is the integral of `X(t, u(s, t))` pl
 defect (`TauCeti.sub_eq_integral_add_integral_sliceDefect`). The defect only involves the
 `t`-derivative of `u`, so the reflected map `(s, t) ↦ u(-s, t)` has the same loops and the same
 squared defect integral (`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`).
+
+If the distance of each loop to a fixed loop `x` is at most a constant times the `L¹` norm of its
+defect, then `u - x` is square integrable wherever the defect is
+(`TauCeti.integrableOn_norm_sub_sq_of_forall_norm_sub_le_mul_integral`).
 
 This file contains the defect, its basic API and its asymptotics along an end. The accumulation
 of loops with square-integrable defect at periodic orbits (at both ends) is in
@@ -49,7 +55,9 @@ from two `C¹` maps to every point `u + μ (u' - u)` of the segment between them
 every continuous vector field that agrees with `X` along `x`
 (`TauCeti.tendstoUniformlyOn_sliceDefect_of_apply_eq`). The defect also tends to zero when the loops
 of `u` converge uniformly to a solution `x` and the derivatives of `u` to the derivative of the map
-`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), and it vanishes far along
+`(s, t) ↦ x(t)` (`TauCeti.tendstoUniformlyOn_sliceDefect_of_fderiv`), in particular when both
+converge at a rate, such as an exponential one
+(`TauCeti.tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le`), and it vanishes far along
 an end where `u` agrees near every point with the map `(s, t) ↦ x(t)`
 (`TauCeti.tendstoUniformly_and_sliceDefect_of_eventuallyEq`; in particular where `u` is that map
 beyond a height, `TauCeti.tendstoUniformly_and_sliceDefect_of_forall_le_eq`), as the interpolating
@@ -300,6 +308,60 @@ theorem setLIntegral_norm_sq_sliceDefect_comp_neg_fst :
 
 end Reflection
 
+section SquareIntegrable
+
+/-- **Square integrability from a slicewise estimate.** Let `u` be `C¹` on an open set containing
+a part `S × [0, 1]` of the cylinder on which the defect `∂t u - X_t(u)` is square integrable, and
+suppose that each loop `u(s, ·)` with `s ∈ S` is at distance at most
+`C ∫₀¹ ‖∂t u - X_t(u)‖ dt` from the loop `x`. Then `u - x` is square integrable on `S × [0, 1]`. -/
+theorem integrableOn_norm_sub_sq_of_forall_norm_sub_le_mul_integral
+    {X : ℝ → V → V} (hX : Continuous (uncurry X)) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContDiffOn ℝ 1 u U) {x : ℝ → V} (hx : Continuous x) {S : Set ℝ} (hS : MeasurableSet S)
+    (hSU : S ×ˢ Icc 0 1 ⊆ U) {C : ℝ}
+    (h : ∀ s ∈ S, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖u (s, t) - x t‖ ≤ C * ∫ τ in (0 : ℝ)..1, ‖sliceDefect X u (s, τ)‖)
+    (hD : ∫⁻ z in S ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤) :
+    IntegrableOn (fun z ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) := by
+  have hmS : MeasurableSet (S ×ˢ Icc (0 : ℝ) 1) := hS.prod measurableSet_Icc
+  have hDc : ContinuousOn (sliceDefect X u) (S ×ˢ Icc 0 1) :=
+    (continuousOn_sliceDefect hU hu hX).mono hSU
+  have hc : ContinuousOn (fun z : ℝ × ℝ ↦ ‖u z - x z.2‖ ^ 2) (S ×ˢ Icc 0 1) :=
+    (((hu.continuousOn.mono hSU).sub (hx.comp continuous_snd).continuousOn).norm).pow 2
+  have hmD : AEMeasurable (fun z ↦ ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2))
+      (volume.restrict (S ×ˢ Icc 0 1)) :=
+    ((hDc.norm.pow 2).aestronglyMeasurable hmS).aemeasurable.ennreal_ofReal
+  refine ⟨hc.aestronglyMeasurable hmS, (hasFiniteIntegral_iff_ofReal
+    (.of_forall fun z ↦ sq_nonneg _)).2 (lt_of_le_of_lt ?_
+      (ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := C ^ 2)) hD.lt_top))⟩
+  -- On each slice, the Cauchy–Schwarz inequality bounds `‖u - x‖²` by `C² ∫₀¹ ‖∂t u - X(u)‖²`.
+  have hslice (s : ℝ) (hs : s ∈ S) : ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖u (s, t) - x t‖ ^ 2) ≤
+      ENNReal.ofReal (C ^ 2) *
+        ∫⁻ t in Icc (0 : ℝ) 1, ENNReal.ofReal (‖sliceDefect X u (s, t)‖ ^ 2) := by
+    have hmk : MapsTo (fun t ↦ (s, t)) (Icc (0 : ℝ) 1) (S ×ˢ Icc 0 1) := fun _ ht ↦ ⟨hs, ht⟩
+    have hws : ContinuousOn (fun t ↦ u (s, t) - x t) (Icc 0 1) :=
+      ((hu.continuousOn.mono hSU).comp (Continuous.prodMk_right s).continuousOn hmk).sub
+        hx.continuousOn
+    have hDs : ContinuousOn (fun t ↦ sliceDefect X u (s, t)) (Icc 0 1) :=
+      hDc.comp (Continuous.prodMk_right s).continuousOn hmk
+    have hCS := integral_norm_sq_le_of_forall_norm_le_mul zero_le_one
+      ((hDs.norm.pow 2).intervalIntegrable_of_Icc zero_le_one) (h s hs)
+    rw [intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_of_le zero_le_one,
+      ← integral_Icc_eq_integral_Ioc, ← integral_Icc_eq_integral_Ioc, one_pow, one_mul] at hCS
+    have hiw : IntegrableOn (fun t ↦ ‖u (s, t) - x t‖ ^ 2) (Icc 0 1) :=
+      (hws.norm.pow 2).integrableOn_compact isCompact_Icc
+    have hiD : IntegrableOn (fun t ↦ ‖sliceDefect X u (s, t)‖ ^ 2) (Icc 0 1) :=
+      (hDs.norm.pow 2).integrableOn_compact isCompact_Icc
+    rw [← ofReal_integral_eq_lintegral_ofReal hiw (.of_forall fun t ↦ sq_nonneg _),
+      ← ofReal_integral_eq_lintegral_ofReal hiD (.of_forall fun t ↦ sq_nonneg _),
+      ← ENNReal.ofReal_mul (sq_nonneg C)]
+    exact ENNReal.ofReal_le_ofReal hCS
+  rw [Measure.volume_eq_prod,
+    setLIntegral_prod _ (hc.aestronglyMeasurable hmS).aemeasurable.ennreal_ofReal,
+    setLIntegral_prod _ hmD, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+  exact setLIntegral_mono' hS hslice
+
+end SquareIntegrable
+
 section Segment
 
 /-! ### Uniform asymptotics at an end, along a segment of maps -/
@@ -355,6 +417,28 @@ theorem tendstoUniformlyOn_sliceDefect_of_fderiv (hX : Continuous (uncurry X))
     simp [(hx t).deriv]
   simp only [hzero] at h
   exact h.congr (.of_forall fun s t _ ↦ by simp [sliceDefect_def])
+
+/-- If, eventually along `l`, the loops of `u` are within `b s` of a solution `x` of
+`x' = X(t, x)` and the derivatives of `u` within `b s` of the derivative `(σ, τ) ↦ τ X(t, x(t))` of
+the map `(s, t) ↦ x(t)` constant in `s`, on `t ∈ [0, 1]`, for a bound `b` tending to zero along
+`l`, such as an exponential bound `C e^{-κ s}` along an end, then the loops converge uniformly to
+`x` and the slice defects `∂t u - X_t(u)` tend uniformly to zero. -/
+theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le (hX : Continuous (uncurry X))
+    (hx : ∀ t, HasDerivAt x (X t (x t)) t) {b : ℝ → ℝ} (hb : Tendsto b l (𝓝 0))
+    (hux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1, ‖u (s, t) - x t‖ ≤ b s)
+    (hdux : ∀ᶠ s in l, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ u (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (X t (x t))‖ ≤ b s) :
+    TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1) ∧
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X u (s, t)) 0 l (Icc 0 1) := by
+  have hU : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1) :=
+    tendstoUniformlyOn_of_dist_le hb (hux.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]
+      exact hs t ht)
+  refine ⟨hU, tendstoUniformlyOn_sliceDefect_of_fderiv hX hx hU
+    ((tendstoUniformlyOn_of_dist_le hb (hdux.mono fun s hs t ht ↦ by
+      rw [dist_eq_norm]
+      exact hs t ht)).congr_right fun t _ ↦ ContinuousLinearMap.ext fun p ↦ ?_)⟩
+  simp [(hx t).hasFDerivAt.fderiv]
 
 /-- If the loops of `u` converge uniformly to a solution `x` of `x' = X(t, x)`, and `∂s u` and the
 slice defects `∂t u - X_t(u)` tend uniformly to zero, then the derivatives of `u` converge

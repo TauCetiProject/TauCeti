@@ -102,7 +102,8 @@ theorem primeCount_eq_integral_primeThetaStieltjes (S : Set (HeightOneSpectrum (
     primeCount K S x = ∫ t in Ioc 1 x, (Real.log t)⁻¹ ∂(primeThetaStieltjes K S).measure := by
   rw [← primeCountStieltjes_apply, primeCountStieltjes, summatoryStieltjes_apply,
     primeThetaStieltjes,
-    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by exact_mod_cast v.one_lt_absNorm)]
+    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by
+      exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top)]
   refine congrArg (summatory _ · x) (funext fun v ↦ ?_)
   by_cases hv : v ∈ S
   · rw [indicator_of_mem hv, indicator_of_mem hv, Pi.one_apply, smul_eq_mul,
@@ -115,7 +116,8 @@ theorem primeTheta_eq_integral_primeCountStieltjes (S : Set (HeightOneSpectrum (
     primeTheta K S x = ∫ t in Ioc 1 x, Real.log t ∂(primeCountStieltjes K S).measure := by
   rw [← primeThetaStieltjes_apply, primeThetaStieltjes, summatoryStieltjes_apply,
     primeCountStieltjes,
-    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by exact_mod_cast v.one_lt_absNorm)]
+    setIntegral_Ioc_summatoryStieltjes_of_lt _ _ _ (fun v ↦ by
+      exact_mod_cast Ideal.one_lt_absNorm v.ne_bot v.isPrime.ne_top)]
   refine congrArg (summatory _ · x) (funext fun v ↦ ?_)
   by_cases hv : v ∈ S
   · rw [indicator_of_mem hv, indicator_of_mem hv, Pi.one_apply, one_smul]

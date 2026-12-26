@@ -95,7 +95,7 @@ private theorem exists_character_apply_unitFive_apply_neg_one_ne_zero (n : ℕ) 
   have hχneg : χ (Additive.ofMul (-1)) ≠ 0 := by
     simp only [χ]
     split_ifs with h
-    · simp only [AddMonoidHom.add_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
+    · simp only [add_apply, AddMonoidHom.comp_apply, MonoidHom.toAdditive_apply_apply,
         toMul_ofMul, hρneg, h, zero_add, hδ]
       have hord := AddCircle.addOrderOf_period_div_of_ne_zero (1 : ℚ) (n := 2) (by decide)
       norm_num only [Nat.cast_ofNat] at hord

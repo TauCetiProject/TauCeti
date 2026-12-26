@@ -128,7 +128,7 @@ theorem hasNonzeroWeightVector_of_nonzeroJointWeight_commutator
   have hfixed (n : commutator (WithConv (H →ₐ[k] k))) : σ n = 1 := by
     ext v
     have hv := (mem_normalWeightSubcomodule _ χ v).mp v.property n
-    simp only [nonzeroJointWeight_commutator_eq_one χ, MonoidHom.one_apply,
+    simp only [nonzeroJointWeight_commutator_eq_one χ, one_apply,
       Units.val_one, one_smul] at hv
     exact hv
   -- The restricted operators commute because their group homomorphism kills every commutator.

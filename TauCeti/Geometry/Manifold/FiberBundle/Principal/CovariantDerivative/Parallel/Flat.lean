@@ -114,13 +114,12 @@ variable [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless]
 /-- **A parallel section is locally constant on the leaves of a flat connection**: for a flat
 connection form `A` and a zero-form `ξ` with `d_A ξ = 0`, the map `ξ` is locally constant on the
 total space with the leaf topology of `A`. -/
-theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+theorem isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero (hA : IsConnectionForm A)
     (hF : gaugeCurvature β A = 0) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hd : gaugeCovariantDeriv β A ξ = 0) :
     IsLocallyConstant fun x : WithHorizontalLeafTopology A ↦ ξ.val x.toTotalSpace 0 := by
   refine (IsLocallyConstant.iff_eventually_eq _).2 fun x ↦ ?_
-  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+  obtain ⟨s, U, hU, hs, b, hbU, rfl⟩ := exists_isHorizontalSectionOn_mem_image_mk hA hF x
   have hξ : MDifferentiable (IB.prod IG) 𝓘(ℝ, EG) fun y ↦ ξ.val y 0 :=
     ξ.contMDiff_apply_zero.mdifferentiable (by simp)
   -- `ξ ∘ s` has zero derivative on `U`, so it is constant near `b`.
@@ -178,7 +177,7 @@ theorem evalKerAdCovariantDeriv_mem_invariants (hA : IsConnectionForm A)
   -- Along the lift, `ξ` is constant.
   have hconst : η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 1).toTotalSpace 0 =
       η.val (hp.isCoveringMap.liftPath c.toContinuousMap ⟨x₀⟩ hc₀ 0).toTotalSpace 0 :=
-    ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hβ hA hF
+    ((WithHorizontalLeafTopology.isLocallyConstant_apply_of_gaugeCovariantDeriv_eq_zero hA hF
       hd).comp_continuous (ContinuousMap.continuous _)).apply_eq_of_preconnectedSpace 1 0
   rw [hΓ₁, hp.isCoveringMap.liftPath_zero, hη.apply_op_smul_zero] at hconst
   conv_lhs => rw [← hconst]

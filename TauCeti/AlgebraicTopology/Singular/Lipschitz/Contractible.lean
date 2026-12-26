@@ -64,7 +64,7 @@ variable {Y : Type u} [PseudoEMetricSpace Y]
 @[reassoc (attr := simp)]
 theorem ι_comp_lipschitzSingularSubcomplexConst {X : Type u} [PseudoEMetricSpace X] (y : Y) :
     (lipschitzSingularSubcomplex X).ι ≫ lipschitzSingularSubcomplexConst (of X) y =
-      (LipschitzWith.const (α := X) y).lipschitzSingularSubcomplexMap := by
+      (LipschitzWith.const (X := X) y).lipschitzSingularSubcomplexMap := by
   rw [← cancel_mono (lipschitzSingularSubcomplex Y).ι, Category.assoc,
     lipschitzSingularSubcomplexConst_comp_ι, LipschitzWith.lipschitzSingularSubcomplexMap_ι]
   rfl
@@ -82,7 +82,7 @@ def lipschitzSingularChainHomotopyEquivOfContraction {X : Type u} [PseudoEMetric
   homotopyHomInvId := by
     let R := ModuleCat.of ℤ (ULift.{u} ℤ)
     let F := (SSet.chainComplexFunctor (ModuleCat.{u} ℤ)).obj R
-    let hc := LipschitzWith.const (α := X) x
+    let hc := LipschitzWith.const (X := X) x
     have hcomp : hc.lipschitzSingularChainMap =
         lipschitzSingularChainInclusion X ≫
           SSet.chainComplexMap (lipschitzSingularSubcomplexConst (of X) x) R := by

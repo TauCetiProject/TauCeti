@@ -133,6 +133,16 @@ theorem inputEndPerturbation_eq_zero_of_le_norm_sub {w : ℂ}
     smoothTransition_endCoord_zero_eq_zero_of_le_norm_sub hw, zero_mul, zero_smul,
     ContinuousLinearMap.zero_comp]
 
+/-- The input end datum vanishes at the points of height at most `1` on its end, whatever its
+Hamiltonian. -/
+theorem inputEndPerturbation_eq_zero_of_re_le_one {w : ℂ}
+    (hw : (zero.endCoord ((w - c) / a)).re ≤ 1) (x : M) :
+    inputEndPerturbation c a H w x = 0 := by
+  ext v
+  simp [inputEndPerturbation_apply, positivePlanePerturbation_def,
+    smoothTransition.zero_of_nonpos
+      (show (zero.endCoord ((w - c) / a)).re - 1 ≤ 0 by linarith)]
+
 /-- At its center `c`, where the end coordinate takes the junk longitudinal value `0` (from
 `Complex.log 0 = 0`), the input end datum is `0`. -/
 @[simp]
@@ -199,6 +209,18 @@ theorem puncturedSpherePerturbation_def (c a : ι → ℂ) (H : ι → ℝ → M
     puncturedSpherePerturbation c a H Hout w x =
       ∑ i, inputEndPerturbation (c i) (a i) (H i) w x + negativePlanePerturbation Hout w x :=
   (rfl)
+
+/-- **Changing one input Hamiltonian.** The datum whose input Hamiltonian at `i` is `K` is the
+datum whose input Hamiltonian at `i` is `0`, plus the input end datum of `K` at `i`. -/
+theorem puncturedSpherePerturbation_update_eq_add [DecidableEq ι] {i : ι} (K : ℝ → M → ℝ) (w : ℂ)
+    (x : M) :
+    puncturedSpherePerturbation c a (update H i K) Hout w x =
+      puncturedSpherePerturbation c a (update H i 0) Hout w x +
+        inputEndPerturbation (c i) (a i) K w x := by
+  simp only [puncturedSpherePerturbation_def,
+    apply_update (fun j (K' : ℝ → M → ℝ) ↦ inputEndPerturbation (c j) (a j) K' w x),
+    Finset.sum_update_of_mem (Finset.mem_univ i), inputEndPerturbation_zero]
+  abel
 
 /-- Restricting the inputs to those of nonzero scale preserves the punctured-sphere datum. -/
 theorem puncturedSpherePerturbation_eq_subtype_ne_zero (c a : ι → ℂ) (H : ι → ℝ → M → ℝ)
@@ -399,9 +421,9 @@ open TauCeti.Complex (realChart) in
 continuation datum `β(s - 1) H_i(t) dt` in the coordinates of the end lift
 `z ↦ c i + a i φ₀(z)`. -/
 theorem perturbationPullback_realChart_puncturedSpherePerturbation
-    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {w : ℝ × ℝ} (hw : 0 < w.1)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {w : ℝ × ℝ} (hw : 0 < w.1)
     (v : ℝ × ℝ) (x : M) :
     perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -409,7 +431,7 @@ theorem perturbationPullback_realChart_puncturedSpherePerturbation
           Complex.I) v w x =
       (Complex.equivRealProdCLM.symm v).im * (smoothTransition (w.1 - 1) * H i w.2 x) := by
   rw [perturbationPullback_realChart _ (hasDerivAt_add_mul_cylindricalEndLift _ _ _), mul_assoc,
-    puncturedSpherePerturbation_cylindricalEndLift_of_pos hsep hout (hH i) (ha i)
+    puncturedSpherePerturbation_cylindricalEndLift_of_pos hsep hout hH ha
       (by simpa using hw)]
   simp
 
@@ -417,16 +439,16 @@ open TauCeti.Complex (realChart) in
 /-- On the part `s ≥ 2` of the input end `i`, the datum of a sphere with moving input ends is
 `H_i(t) dt` in the coordinates of the end lift `z ↦ c i + a i φ₀(z)`. -/
 theorem perturbationPullback_realChart_puncturedSpherePerturbation_of_two_le
-    (hH : ∀ i, Periodic (H i) 1) (ha : ∀ i, a i ≠ 0)
+    {i : ι} (hH : Periodic (H i) 1) (ha : a i ≠ 0)
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) (i : ι) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
     (v : ℝ × ℝ) :
     perturbationPullback (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) v ζ = fun x ↦ (Complex.equivRealProdCLM.symm v).im * H i ζ.2 x :=
   funext fun x ↦ by
-    rw [perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout i
+    rw [perturbationPullback_realChart_puncturedSpherePerturbation hH ha hsep hout
       (by linarith) v x, smoothTransition.one_of_one_le (by linarith), one_mul]
 
 /-- If the discs `‖w - c i‖ < ‖a i‖ / 2` lie in the disc `‖w‖ ≤ 2 exp (2π)`, then on the part

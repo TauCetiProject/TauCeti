@@ -49,8 +49,9 @@ The inputs are the polar decomposition of volume, Mathlib's
 `MeasureTheory.Measure.measurePreserving_homeomorphUnitSphereProd` and its integral forms such
 as `TauCeti.lintegral_eq_lintegral_toSphere_lintegral_Ioi`, the identification of its surface
 measure with Hausdorff measure, `TauCeti.euclideanHausdorffMeasure_restrict_sphere`, and
-the rescaling of Hausdorff measure on spheres,
-`TauCeti.euclideanHausdorffMeasure_restrict_sphere_eq_smul_map`. Null spherical slices come from
+the resulting integral formulas on `sphere c r`,
+`TauCeti.setLIntegral_sphere_eq_mul_lintegral_toSphere` and
+`TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`. Null spherical slices come from
 Eilenberg's inequality for the distance to the centre,
 `LipschitzOnWith.ae_euclideanHausdorffMeasure_inter_preimage_eq_zero`, and the radial derivatives
 from Mathlib's Lebesgue differentiation theorem on the line,
@@ -58,9 +59,6 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 
 ## Main results
 
-* `TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`: integration against Hausdorff measure on
-  `sphere c r` is integration against `volume.toSphere` on the unit sphere, scaled by
-  `r ^ (n - 1)`.
 * `TauCeti.lintegral_eq_lintegral_Ioi_setLIntegral_sphere`,
   `TauCeti.setLIntegral_ball_eq_lintegral_Ioo_setLIntegral_sphere`: nonnegative polar integration
   over the whole space and over balls.
@@ -71,8 +69,11 @@ from Mathlib's Lebesgue differentiation theorem on the line,
 * `TauCeti.locallyIntegrableOn_Ioi_setAverage_sphere`: local integrability in the radius of the
   spherical means of a locally integrable function.
 * `TauCeti.integral_eq_integral_Ioi_setIntegral_sphere`,
-  `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`: Bochner polar integration over
-  the whole space and over balls.
+  `TauCeti.setIntegral_ball_eq_integral_Ioo_setIntegral_sphere`,
+  `TauCeti.setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere`: Bochner polar
+  integration over the whole space, over balls, and over spherical shells.
+* `ContinuousOn.setIntegral_sphere`: continuity in the radius of sphere integrals of a function
+  continuous on a closed spherical shell with strictly positive inner radius.
 * `TauCeti.integral_fun_norm_eq_roundSphereVolume_smul`: Mathlib's polar coordinates for radial
   integrands on an `n`-dimensional inner product space, with the explicit constant
   `|Sⁿ⁻¹| = TauCeti.roundSphereVolume (n - 1)`: `∫ f(‖x‖) dx = |Sⁿ⁻¹| ∫₀^∞ y^{n-1} f(y) dy`.
@@ -99,28 +100,6 @@ namespace TauCeti
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
-/-- Integration against Mathlib's surface measure on the unit sphere, transported to the sphere
-`sphere c r` by `u ↦ c + r • u`, is integration against Hausdorff measure on `sphere c r`. -/
-private lemma setLIntegral_sphere_eq_mul_lintegral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
-    (f : E → ℝ≥0∞) :
-    ∫⁻ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] =
-      ENNReal.ofReal (r ^ (finrank ℝ E - 1)) *
-        ∫⁻ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
-  rw [setLIntegral_sphere_eq_mul_setLIntegral_sphere_zero_one _ c hr,
-    euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).lintegral_map,
-    ENNReal.ofReal_pow hr.le]
-
-/-- Integration against Mathlib's surface measure on the unit sphere, transported to the sphere
-`sphere c r` by `u ↦ c + r • u`, is integration against Hausdorff measure on `sphere c r`. -/
-theorem setIntegral_sphere_eq_smul_integral_toSphere (c : E) {r : ℝ} (hr : 0 < r)
-    (f : E → F) :
-    ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] = r ^ (finrank ℝ E - 1) •
-      ∫ u : sphere (0 : E) 1, f (c + r • (u : E)) ∂(volume : Measure E).toSphere := by
-  rw [setIntegral_sphere_eq_smul_setIntegral_sphere_zero_one _ c hr,
-    euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integral_map]
-
 /-- **Integration in polar coordinates against Hausdorff measure.** In a nontrivial real inner
 product space of dimension `n`, the integral of a measurable nonnegative function is the integral
 over the radii `r ∈ (0, ∞)` of its integrals against `(n - 1)`-dimensional Hausdorff measure on
@@ -133,7 +112,7 @@ theorem lintegral_eq_lintegral_Ioi_setLIntegral_sphere [Nontrivial E] (c : E)
   rw [← lintegral_add_left_eq_self f c, lintegral_eq_lintegral_toSphere_lintegral_Ioi hfc,
     lintegral_lintegral_swap (by fun_prop)]
   refine setLIntegral_congr_fun measurableSet_Ioi fun r hr ↦ ?_
-  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f,
+  rw [setLIntegral_sphere_eq_mul_lintegral_toSphere c hr f, ← ENNReal.ofReal_pow (le_of_lt hr),
     lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
 
 /-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
@@ -178,10 +157,7 @@ theorem ae_integrableOn_sphere (c : E) {f : E → F} (hf : Integrable f) :
       (ae_of_all _ fun r ↦ pow_pos r.property _) hint.prod_left_ae
   rw [ae_restrict_iff_subtype measurableSet_Ioi]
   filter_upwards [hae] with r hr
-  rw [integrableOn_sphere_iff _ c r.property, IntegrableOn,
-      euclideanHausdorffMeasure_restrict_sphere,
-    (MeasurableEmbedding.subtypeVal isClosed_sphere.measurableSet).integrable_map_iff]
-  exact hr
+  exact (integrableOn_sphere_iff_integrable_toSphere c r.property).2 hr
 
 /-- For an integrable function, the integrals against `(n - 1)`-dimensional Hausdorff measure on
 the spheres `sphere c r` are integrable in the radius `r ∈ (0, ∞)`. -/
@@ -212,6 +188,31 @@ theorem integral_eq_integral_Ioi_setIntegral_sphere [Nontrivial E] (c : E) {f : 
   exact setIntegral_congr_fun measurableSet_Ioi fun r hr ↦
     (setIntegral_sphere_eq_smul_integral_toSphere c hr f).symm
 
+/-- **Integration over a spherical shell in polar coordinates against Hausdorff measure.**
+For `0 ≤ r₁` and a function `f` integrable on the open shell `ball c r₂ \ closedBall c r₁`, its
+integral over the shell is the integral over the radii `r ∈ (r₁, r₂)` of its integrals against
+`(n - 1)`-dimensional Hausdorff measure on the spheres `sphere c r`. -/
+theorem setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere (c : E)
+    {r₁ r₂ : ℝ} (hr₁ : 0 ≤ r₁) {f : E → F}
+    (hf : IntegrableOn f (ball c r₂ \ closedBall c r₁)) :
+    ∫ x in ball c r₂ \ closedBall c r₁, f x =
+      ∫ r in Ioo r₁ r₂, ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hempty : ball c r₂ \ closedBall c r₁ = ∅ := eq_empty_of_forall_notMem fun x hx ↦
+      hx.2 (by simpa [Subsingleton.elim x c] using hr₁)
+    rw [hempty, Measure.restrict_empty, integral_zero_measure]
+    refine (setIntegral_eq_zero_of_forall_eq_zero fun r hr ↦ ?_).symm
+    rw [sphere_eq_empty_of_subsingleton (hr₁.trans_lt hr.1).ne', Measure.restrict_empty,
+      integral_zero_measure]
+  have hmp := measurePreserving_add_left (volume : Measure E) c
+  have hpre : (c + ·) ⁻¹' (ball c r₂ \ closedBall c r₁) = ball 0 r₂ \ closedBall 0 r₁ := by
+    rw [preimage_sdiff, preimage_add_ball, preimage_add_closedBall, sub_self]
+  rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addLeft c), hpre,
+    setIntegral_ball_sdiff_closedBall_zero_eq_integral_Ioo hr₁
+      (hpre ▸ (hmp.integrableOn_comp_preimage (measurableEmbedding_addLeft c)).2 hf)]
+  exact setIntegral_congr_fun measurableSet_Ioo fun r hr ↦
+    (setIntegral_sphere_eq_smul_integral_toSphere c (hr₁.trans_lt hr.1) f).symm
+
 /-- **Integration over a ball in polar coordinates against Hausdorff measure.** In a nontrivial
 real inner product space of dimension `n`, the integral over the ball `ball c R` of a function
 integrable there is the integral over the radii `r ∈ (0, R)` of its integrals against
@@ -220,14 +221,26 @@ theorem setIntegral_ball_eq_integral_Ioo_setIntegral_sphere [Nontrivial E] (c : 
     {f : E → F} (hf : IntegrableOn f (ball c R)) :
     ∫ x in ball c R, f x =
       ∫ r in Ioo 0 R, ∫ y in sphere c r, f y ∂μHE[finrank ℝ E - 1] := by
-  -- Translate the ball to the origin and use polar integration over balls about the origin.
-  have hmp := measurePreserving_add_left (volume : Measure E) c
-  have hpre : (c + ·) ⁻¹' ball c R = ball 0 R := by rw [preimage_add_ball, sub_self]
-  rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addLeft c), hpre,
-    setIntegral_ball_zero_eq_integral_Ioo
-      (hpre ▸ (hmp.integrableOn_comp_preimage (measurableEmbedding_addLeft c)).2 hf)]
-  exact setIntegral_congr_fun measurableSet_Ioo fun r hr ↦
-    (setIntegral_sphere_eq_smul_integral_toSphere c hr.1 f).symm
+  rw [← setIntegral_ball_sdiff_closedBall_eq_integral_Ioo_setIntegral_sphere c le_rfl
+      (hf.mono_set sdiff_subset), closedBall_zero]
+  exact (setIntegral_congr_set
+    (sdiff_ae_eq_self.2 (measure_mono_null inter_subset_right (measure_singleton c)))).symm
+
+/-- For a function `φ` continuous on a closed spherical shell `r₁ ≤ dist x c ≤ r₂` with `0 < r₁`,
+the sphere integral `s ↦ ∫ x in sphere c s, φ x ∂μHE[finrank ℝ E - 1]` is continuous on
+`[r₁, r₂]`. -/
+theorem _root_.ContinuousOn.setIntegral_sphere {φ : E → F} {c : E} {r₁ r₂ : ℝ}
+    (hφ : ContinuousOn φ (closedBall c r₂ \ ball c r₁)) (hr₁ : 0 < r₁) :
+    ContinuousOn (fun s : ℝ ↦ ∫ x in sphere c s, φ x ∂μHE[finrank ℝ E - 1]) (Icc r₁ r₂) := by
+  have hφ' : ContinuousOn (fun x ↦ φ (c + x)) (closedBall (0 : E) r₂ \ ball 0 r₁) :=
+    hφ.comp (continuousOn_const.add continuousOn_id) fun x hx ↦ by
+      simpa [dist_eq_norm] using hx
+  have hI : ContinuousOn (fun s : ℝ ↦ ∫ θ : sphere (0 : E) 1,
+      φ (c + s • (θ : E)) ∂(volume : Measure E).toSphere) (Icc r₁ r₂) :=
+    ContinuousOn.integral_toSphere_smul_uncurry hr₁.le (g := fun x _ ↦ φ (c + x))
+      (hφ'.comp continuousOn_fst fun _ hp ↦ hp.1)
+  refine ((continuousOn_id.pow (finrank ℝ E - 1)).smul hI).congr fun s hs ↦ ?_
+  exact setIntegral_sphere_eq_smul_integral_toSphere c (hr₁.trans_le hs.1) φ
 
 /-- **Null sets meet almost every sphere in a null set.** If `N` is Lebesgue-null, then for almost
 every radius `r` the slice `N ∩ sphere c r` is null for `(n - 1)`-dimensional Hausdorff measure.

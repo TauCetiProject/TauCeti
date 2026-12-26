@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.Enumerative.Partition.RankCrank
 public import TauCeti.Combinatorics.Enumerative.Partition.ResidueCount
 
 import TauCeti.RingTheory.RootsOfUnity.Orthogonality
+import TauCeti.RingTheory.RootsOfUnity.PrimeOrder
 
 /-!
 # Formal character filters for partition statistics
@@ -23,6 +24,12 @@ The signed-exponent reduction and residue grouping adapt
 [Axiom Math's higher Dyson rank formalization](https://github.com/AxiomMath/HigherDyson3/blob/1ac34d8d93279abed3204f7a63e87d8236599346/HigherDyson3/Dyson/ResidueClasses.lean#L75-L109)
 (Apache-2.0). Here the grouping is stated on native partition types with an arbitrary statistic,
 and the character filter uses the finite geometric-sum identity before scalar change.
+
+Conversely, for a prime modulus `p` and coefficients in a domain of characteristic zero, the
+vanishing of the character sum `∑_r N(r) ζ ^ r` at a primitive `p`-th root of unity forces all
+the residue counts `N(r)` to be equal, since the only integral relation among the powers of `ζ` is
+the vanishing of their sum
+(`Nat.Partition.residueCount_eq_of_sum_residueCount_mul_pow_eq_zero`).
 -/
 
 public section
@@ -133,5 +140,26 @@ theorem crankGenFun_characterFilter {R S : Type*} [CommSemiring R] [IsCancelMulZ
         map (LaurentPolynomial.eval₂ (RingHom.id S) ((Units.map f.toMonoidHom ζ) ^ j))
           (crankGenFun S) :=
   residueGenFun_characterFilter f ζ hζ (fun _ ↦ crank) r _ coeff_crankGenFun
+
+/-- **Equidistribution from a vanishing character sum.** In a domain of characteristic zero, the
+residue counts modulo a prime `p` of a partition statistic are all equal as soon as their
+character sum `∑_r N(r) ζ ^ r` at a primitive `p`-th root of unity `ζ` vanishes. -/
+theorem residueCount_eq_of_sum_residueCount_mul_pow_eq_zero {K : Type*} [CommRing K]
+    [IsDomain K] [CharZero K] {p n : ℕ} [hp : Fact p.Prime] {ζ : K} (hζ : IsPrimitiveRoot ζ p)
+    (stat : n.Partition → ℤ)
+    (h : ∑ r : ZMod p, (residueCount stat p r : K) * ζ ^ r.val = 0) (r s : ZMod p) :
+    residueCount stat p r = residueCount stat p s := by
+  have : NeZero p := ⟨hp.out.ne_zero⟩
+  set c : ℕ → ℤ := fun i ↦ residueCount stat p (i : ZMod p)
+  have hc : ∑ i ∈ range p, (c i : K) * ζ ^ i = 0 := by
+    rw [← h]
+    refine sum_nbij' (fun i ↦ (i : ZMod p)) ZMod.val (by simp) (by simp [ZMod.val_lt])
+      (fun i hi ↦ ZMod.val_cast_of_lt (mem_range.1 hi)) (by simp) fun i hi ↦ ?_
+    simp [c, ZMod.val_cast_of_lt (mem_range.1 hi)]
+  have hall := (hζ.sum_intCast_mul_pow_eq_zero_iff c).1 hc
+  have key (t : ZMod p) : residueCount stat p t = residueCount stat p 0 := by
+    have := hall t.val (ZMod.val_lt t)
+    simpa [c] using this
+  rw [key r, key s]
 
 end Nat.Partition

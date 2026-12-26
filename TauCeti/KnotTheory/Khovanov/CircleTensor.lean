@@ -284,10 +284,10 @@ section Grading
 variable (R : Type u) [CommRing R] (ι : Type*) [Fintype ι]
 
 /-- The **quantum grading** of the circle tensor: the basis vector of a labelling `l` spans its
-degree `TauCeti.Khovanov.labelingQuantumDegree ι l`. It is the grading of the free module on the
-labellings, transported along `TauCeti.Khovanov.circleBasis`. -/
+degree `TauCeti.Khovanov.labelingQuantumDegree ι l`. It is the grading
+`TauCeti.InternalGrading.ofBasis` of `TauCeti.Khovanov.circleBasis` by these degrees. -/
 noncomputable def circleQuantumGrading : InternalGrading R (CircleTensor R ι) ℤ :=
-  (InternalGrading.finsupp R (labelingQuantumDegree ι)).map (circleBasis R ι).repr.symm
+  InternalGrading.ofBasis (circleBasis R ι) (labelingQuantumDegree ι)
 
 variable {R ι}
 
@@ -296,15 +296,13 @@ labellings of other degrees vanish. -/
 theorem mem_circleQuantumGrading_piece_iff {p : ℤ} {x : CircleTensor R ι} :
     x ∈ (circleQuantumGrading R ι).piece p ↔
       ∀ l, (circleBasis R ι).repr x l ≠ 0 → labelingQuantumDegree ι l = p := by
-  rw [circleQuantumGrading, InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm,
-    InternalGrading.mem_finsupp_piece_iff]
+  rw [circleQuantumGrading, InternalGrading.mem_ofBasis_piece_iff]
 
 /-- The basis vector of a labelling is homogeneous of the degree of the labelling. -/
 theorem circleBasis_mem_circleQuantumGrading_piece (l : ι → Bool) :
     circleBasis R ι l ∈ (circleQuantumGrading R ι).piece (labelingQuantumDegree ι l) := by
-  rw [← Module.Basis.repr_symm_single_one, circleQuantumGrading,
-    InternalGrading.apply_mem_map_piece_iff]
-  exact InternalGrading.single_mem_finsupp_piece _ _
+  rw [circleQuantumGrading]
+  exact InternalGrading.basis_mem_ofBasis_piece _ _ l
 
 variable (R ι) in
 /-- The basis of the degree-`p` piece of the circle tensor formed by the basis vectors of the
@@ -314,7 +312,7 @@ noncomputable def circlePieceBasis (p : ℤ) :
       ((circleQuantumGrading R ι).piece p) :=
   (InternalGrading.finsuppPieceBasis R (labelingQuantumDegree ι) p).map
     ((circleBasis R ι).repr.symm.ofSubmodules _ _ (by
-      rw [circleQuantumGrading, InternalGrading.map_piece]))
+      rw [circleQuantumGrading, InternalGrading.ofBasis_piece]))
 
 /-- The basis vector of a labelling of degree `p` in the degree-`p` piece is its basis vector in
 the circle tensor. -/

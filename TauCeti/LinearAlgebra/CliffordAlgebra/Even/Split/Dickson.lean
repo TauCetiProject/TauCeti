@@ -39,6 +39,8 @@ Dickson invariant `ε`. So every idempotent is a Dickson invariant.
 ## Main definitions
 
 * `TauCeti.splitEvenDickson`: the Dickson invariant of an orthogonal automorphism of `q`.
+* `TauCeti.splitEvenDicksonKernel`: the subgroup of orthogonal automorphisms with Dickson
+  invariant `0`, a normal subgroup (`TauCeti.normal_splitEvenDicksonKernel`).
 
 ## Main results
 
@@ -95,7 +97,7 @@ private theorem equivOfIsometry_mul_ι_add (g : QuadraticMap.IsometryEquiv q q) 
 /-- A scalar killing the isotropic vector `fᵢ = (0, δᵢ)` in the Clifford algebra is zero. -/
 private theorem eq_zero_of_smul_ι_single_eq_zero {r : R} {i : Fin n}
     (h : r • ι q (0, Pi.single i 1) = 0) : r = 0 := by
-  refine algebraMap_injective_of_free q (Eq.trans ?_ (map_zero _).symm)
+  refine algebraMap_injective_of_projective q (Eq.trans ?_ (map_zero _).symm)
   have hpol : QuadraticMap.polar q (0, Pi.single i 1) (LinearMap.proj i, 0) = 1 := by
     simp [polar_splitEvenForm]
   rw [Algebra.algebraMap_eq_smul_one, ← ι_mul_ι_add_swap_of_polar_eq_one hpol, smul_add,
@@ -204,6 +206,41 @@ theorem splitEvenDickson_mul (g h : QuadraticMap.orthogonalGroup (splitEvenForm 
 theorem splitEvenDickson_one : splitEvenDickson (1 : QuadraticMap.orthogonalGroup q) = 0 := by
   apply splitEvenDickson_eq_of_evenEquivOfIsometry (b := 1)
   simp
+
+variable (R n) in
+/-- **The kernel of the Dickson invariant**: the orthogonal automorphisms of the split form with
+Dickson invariant `0`, those fixing the central idempotent of the even Clifford algebra. These are
+the points of the special orthogonal group scheme `SO(q) = ker D_q`
+(`TauCeti.QuadraticOrthogonal.splitDicksonKernelPointsMulEquiv`). -/
+noncomputable def splitEvenDicksonKernel : Subgroup (QuadraticMap.orthogonalGroup q) where
+  carrier := {g | splitEvenDickson g = 0}
+  mul_mem' {g h} (hg : splitEvenDickson g = 0) (hh : splitEvenDickson h = 0) := by
+    rw [Set.mem_ofPred_eq, splitEvenDickson_mul, hg, hh]
+    ring
+  one_mem' := splitEvenDickson_one
+  inv_mem' {g} (hg : splitEvenDickson g = 0) := by
+    have h := splitEvenDickson_mul g g⁻¹
+    rw [mul_inv_cancel, splitEvenDickson_one, hg] at h
+    rw [Set.mem_ofPred_eq]
+    linear_combination -h
+
+/-- An orthogonal automorphism lies in the kernel of the Dickson invariant exactly when its
+Dickson invariant is `0`. -/
+@[simp]
+theorem mem_splitEvenDicksonKernel {g : QuadraticMap.orthogonalGroup q} :
+    g ∈ splitEvenDicksonKernel R n ↔ splitEvenDickson g = 0 :=
+  Iff.rfl
+
+variable (R n) in
+/-- The kernel of the Dickson invariant is a normal subgroup: since the Dickson invariant is a
+homomorphism to `ℤ/2ℤ`, a conjugate `g h g⁻¹` has the Dickson invariant of `g g⁻¹ = 1` when `h` has
+Dickson invariant `0`. -/
+instance normal_splitEvenDicksonKernel : (splitEvenDicksonKernel R n).Normal where
+  conj_mem h (hh : splitEvenDickson h = 0) g := by
+    have h1 := splitEvenDickson_mul g g⁻¹
+    rw [mul_inv_cancel, splitEvenDickson_one] at h1
+    rw [mem_splitEvenDicksonKernel, splitEvenDickson_mul, splitEvenDickson_mul, hh]
+    linear_combination -h1
 
 /-! ### Base change, swaps and mixtures -/
 

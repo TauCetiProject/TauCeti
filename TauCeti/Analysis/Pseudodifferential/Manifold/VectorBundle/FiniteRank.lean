@@ -48,9 +48,11 @@ smooth for every trivialization `t` of `E`, which makes the kernel smooth in `y`
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`: on a
   compact manifold, the operator `f ↦ ∑ₖ ⟪uₖ, f⟫_{L²} wₖ` is given on smooth sections by an
   operator of order `-∞`.
-* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection`: the
-  orthogonal projection onto a finite-dimensional space of classes of smooth sections is given on
-  smooth sections by an operator of order `-∞`.
+* `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_starProjection`:
+  the orthogonal projection `Π_K` onto a finite-dimensional space `K` of classes of smooth
+  sections, followed by a linear map `T` sending `K` to classes of smooth sections, is given on
+  smooth sections by an operator of order `-∞`; for `T = 1` this is
+  `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProjection`.
 * `TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`:
   for a Hilbert basis `B` of a Hilbert space `H`, a bounded operator `A : L²(E, μ) → H` and a finite
   set `s` of indices such that the `A† (B i)` and the images `T (B i)` under a linear map `T` are
@@ -223,6 +225,33 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner
     (fun k _ ↦ (w k).isClosed_tsupport.isCompact) hQ, fun s ↦ ?_⟩
   simp [Q]
 
+/-- **Compressions by smooth sections have smooth kernels.** On a compact manifold, let `μ` be a
+finite measure with a smooth positive density and let the Hermitian metric of `E` be smooth. If a
+finite-dimensional subspace `K` of `L²(E, μ)` consists of classes of smooth sections and a linear
+map `T : L²(E, μ) → L²(F, μ)` sends `K` to classes of smooth sections, then `T ∘ Π_K`, for the
+orthogonal projection `Π_K` onto `K`, is given on smooth sections by an operator `Q` of order
+`-∞`: `[Q s] = T (Π_K [s])`. -/
+theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_starProjection
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (K : Submodule ℂ (LpSection ℂ V E 2 μ)) [FiniteDimensional ℂ K]
+    (hK : ∀ f ∈ K, ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f)
+    (T : LpSection ℂ V E 2 μ →ₗ[ℂ] LpSection ℂ W F 2 μ)
+    (hT : ∀ f ∈ K, ∃ w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯, T f = ContMDiffSection.toLp 2 μ w) :
+    ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯,
+      Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
+        ContMDiffSection.toLp 2 μ (Q s) = T (K.starProjection (ContMDiffSection.toLp 2 μ s)) := by
+  -- An orthonormal basis of `K` consisting of the classes of smooth sections `u k`, whose images
+  -- under `T` are the classes of smooth sections `w k`.
+  let B := stdOrthonormalBasis ℂ K
+  choose u hu using fun k ↦ hK _ (B k).property
+  choose w hw using fun k ↦ hT _ (B k).property
+  obtain ⟨Q, hQ, hQs⟩ :=
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ u w
+      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
+  exact ⟨Q, hQ, fun s ↦ by simp [hQs, B.starProjection_eq_sum_rankOne, hu, hw]⟩
+
 /-- **Projections onto smooth sections have smooth kernels.** On a compact manifold, let `μ` be a
 finite measure with a smooth positive density and let the Hermitian metric of `E` be smooth. If a
 finite-dimensional subspace `K` of `L²(E, μ)` consists of classes of smooth sections, the
@@ -236,14 +265,9 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProje
     (hK : ∀ f ∈ K, ∃ u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯, ContMDiffSection.toLp 2 μ u = f) :
     ∃ Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ s,
-        ContMDiffSection.toLp 2 μ (Q s) = K.starProjection (ContMDiffSection.toLp 2 μ s) := by
-  -- An orthonormal basis of `K` consisting of the classes of smooth sections `u k`.
-  let B := stdOrthonormalBasis ℂ K
-  choose u hu using fun k ↦ hK _ (B k).property
-  obtain ⟨Q, hQ, hQs⟩ :=
-    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul Finset.univ u u
-      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
-  exact ⟨Q, hQ, fun s ↦ by simp [hQs, B.starProjection_eq_sum_rankOne, hu]⟩
+        ContMDiffSection.toLp 2 μ (Q s) = K.starProjection (ContMDiffSection.toLp 2 μ s) :=
+  exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_starProjection hμ hE K hK
+    LinearMap.id fun f hf ↦ (hK f hf).imp fun _ h ↦ h.symm
 
 /-- **Finite-rank truncations by smooth sections have order `-∞`.** On a compact manifold, let `μ`
 be a finite measure with a smooth density `ρ` in every chart `e` of the maximal atlas, let the

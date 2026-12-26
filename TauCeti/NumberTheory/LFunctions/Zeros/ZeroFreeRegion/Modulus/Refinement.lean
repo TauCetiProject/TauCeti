@@ -14,7 +14,9 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 # Exceptional pairs under change of width or modulus
 
 At a fixed modulus `q`, `IsExceptionalPair.mono_width` widens the window because
-`Real.log q` is nonnegative.
+`Real.log q` is nonnegative. For `k : ℕ`, `IsExceptionalPair.cutoff_lt_of_le_pow` shows that
+the zero `β` of a width-`c` pair satisfies `1 - c₁ / log X < β` whenever `1 < X ≤ q ^ k`
+and `c ≤ c₁ / k`.
 
 When a progression is refined from modulus `m` to a multiple `M`, a real zero at level `m`
 lying in the narrower exceptional window at level `M` must give an exceptional pair at `M`
@@ -71,6 +73,25 @@ theorem IsExceptionalPair.pos {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ 
     (h : χ.IsExceptionalPair c β) (hc : c ≤ log q) : 0 < β := by
   have hdiv : c / log (q : ℝ) ≤ 1 := (div_le_iff₀ (h.width_pos.trans_le hc)).mpr (by simpa)
   linarith [h.cutoff_lt]
+
+/-- For a width-`c` exceptional pair at level `q`, the zero `β` lies above `1 - c₁ / log X`
+for every real `X` with `1 < X ≤ q ^ k` and every width `c₁` with `c ≤ c₁ / k`. -/
+theorem IsExceptionalPair.cutoff_lt_of_le_pow {q : ℕ} [NeZero q] {χ : DirichletCharacter ℂ q}
+    {c c₁ β X : ℝ} {k : ℕ} (h : χ.IsExceptionalPair c β) (hc : c ≤ c₁ / k) (hX₁ : 1 < X)
+    (hX : X ≤ (q : ℝ) ^ k) : 1 - c₁ / log X < β := by
+  have hq : (3 : ℝ) ≤ q := by exact_mod_cast three_le_level_of_ne_one h.ne_one
+  have hlogq : 0 < log (q : ℝ) := log_pos (by linarith)
+  have hlogX : 0 < log X := log_pos hX₁
+  have hlog_le : log X ≤ k * log (q : ℝ) := by
+    rw [← log_pow]
+    exact log_le_log (by linarith) hX
+  have hk : 0 < (k : ℝ) := pos_of_mul_pos_left (hlogX.trans_le hlog_le) hlogq.le
+  have hdiv : c / log (q : ℝ) ≤ c₁ / log X := by
+    rw [div_le_div_iff₀ hlogq hlogX]
+    calc c * log X ≤ c * (k * log (q : ℝ)) := mul_le_mul_of_nonneg_left hlog_le h.width_pos.le
+      _ = c * k * log (q : ℝ) := (mul_assoc _ _ _).symm
+      _ ≤ c₁ * log (q : ℝ) := mul_le_mul_of_nonneg_right ((le_div_iff₀ hk).mp hc) hlogq.le
+  exact lt_of_le_of_lt (sub_le_sub_left hdiv 1) h.cutoff_lt
 
 /-- A coarse exceptional pair lifts to the finer modulus if its zero is in the finer window. -/
 theorem IsExceptionalPair.changeLevel {m M : ℕ} [NeZero m] [NeZero M]

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.Basic
-public import TauCeti.AlgebraicGeometry.Curves.Smooth
+public import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.Proper
 
 /-!

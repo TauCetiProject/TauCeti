@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Measure.OpenPos
 
 Let `B = B(x₀, ρ) ⊆ ℝⁿ`, let `a` be measurable and uniformly elliptic on `B` with constants
 `0 < λ ≤ Λ`, and let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `B`, with no
-condition on the sign of `c`. For `f ∈ Lʳ(B)`, `r > max(1, n/2)`, and `F ∈ L^q(B; ℝⁿ)`,
+condition on the sign of `c`. For `f ∈ Lʳ(B)`, `r ≥ 1` with `r > n/2`, and `F ∈ L^q(B; ℝⁿ)`,
 `q > max(2, n)`, consider the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = f + ∂ᵢFⁱ` in `B`, `w = 0` on `∂B`.
@@ -78,12 +78,12 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
   [mu.IsAddHaarMeasure]
 
 /-- **Stampacchia's bound on a small ball for a bounded datum.** Let `n ≥ 1` be the dimension and
-let `r > 1` with `r > n/2`. There is `K > 0`, depending only on `n`, `r` and the normalization of
+let `r ≥ 1` with `r > n/2`. There is `K > 0`, depending only on `n`, `r` and the normalization of
 `mu`, such that every weak solution `w ∈ H¹₀(B)` of `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = g` on
 `B = B(x₀, ρ)`, with `a` uniformly elliptic, `‖b‖ ≤ β`, `2βρ ≤ λ` and `|g| ≤ M` almost everywhere
 on `B`, satisfies `|w| ≤ K ρ² M / λ` almost everywhere on `B`. -/
 private theorem exists_ae_abs_value_le_mul_sq_mul_div_of_ae_abs_le [Nonempty ι] {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ K : ℝ, 0 < K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {lam Lam beta M : ℝ}
       {g : EuclideanSpace ℝ ι → ℝ} {x₀ : EuclideanSpace ℝ ι} {ρ : ℝ}
@@ -141,14 +141,14 @@ private theorem exists_ae_abs_value_le_mul_sq_mul_div_of_ae_abs_le [Nonempty ι]
 
 omit [DecidableEq ι] in
 /-- The difference of two weak solutions of `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = (f - c zₖ) + ∂ᵢFⁱ`, `k = 1, 2`,
-solves `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = c (z₂ - z₁)`, when both data lie in `Lʳ(U)` with `r > 1` and
+solves `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = c (z₂ - z₁)`, when both data lie in `Lʳ(U)` with `r ≥ 1` and
 `n (2 - r) < 2 r`, so that they pair with `H¹₀(U)`. -/
 private theorem energyFormH1_sub_eq_setIntegral_mul_sub [Nonempty ι]
     {U : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f z₁ z₂ : EuclideanSpace ℝ ι → ℝ}
     {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {w₁ w₂ : W1p mu U 2} {r : ℝ≥0}
     (hUfin : mu U ≠ ∞) (hab : MemLp (fun x => energyIntegrand (a x) (b x) 0) ⊤ (mu.restrict U))
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r)
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r)
     (hf₁ : MemLp (fun x => f x - c x * z₁ x) r (mu.restrict U))
     (hf₂ : MemLp (fun x => f x - c x * z₂ x) r (mu.restrict U))
     (hw₁ : ∀ v : W1p0 mu U 2, energyFormH1 a b 0 w₁ (v : W1p mu U 2) =
@@ -170,13 +170,13 @@ private theorem energyFormH1_sub_eq_setIntegral_mul_sub [Nonempty ι]
 omit [DecidableEq ι] in
 /-- If `w` solves `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = (f - c z) + ∂ᵢFⁱ` on `U` and `w = z` almost everywhere,
 then `w` solves `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw + c w = f + ∂ᵢFⁱ`, when `f` and `c z` lie in `Lʳ(U)` with
-`r > 1` and `n (2 - r) < 2 r`. -/
+`r ≥ 1` and `n (2 - r) < 2 r`. -/
 private theorem energyFormH1_eq_setIntegral_sub_setIntegral_inner_of_ae_eq [Nonempty ι]
     {U : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c f z : EuclideanSpace ℝ ι → ℝ}
     {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {w : W1p mu U 2} {r : ℝ≥0}
     (hUfin : mu U ≠ ∞) (hab : MemLp (fun x => energyIntegrand (a x) (b x) 0) ⊤ (mu.restrict U))
-    (hc : MemLp c ⊤ (mu.restrict U)) (hr : 1 < r)
+    (hc : MemLp c ⊤ (mu.restrict U)) (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) * (2 - r) < 2 * r) (hf : MemLp f r (mu.restrict U))
     (hcz : MemLp (fun x => c x * z x) r (mu.restrict U))
     (hwz : W1p.value w =ᵐ[mu.restrict U] z)
@@ -198,14 +198,14 @@ private theorem energyFormH1_eq_setIntegral_sub_setIntegral_inner_of_ae_eq [None
     (W1p0.integrable_mul_value_of_memLp hUfin hr hrn' hcz v)]
   ring
 
-/-- **The contraction estimate.** Let `n ≥ 1` be the dimension and let `r > 1` with `r > n/2`.
+/-- **The contraction estimate.** Let `n ≥ 1` be the dimension and let `r ≥ 1` with `r > n/2`.
 There is `η ∈ (0, 1/2]`, depending only on `n`, `r` and the normalization of `mu`, such that the
 following holds on `B = B(x₀, ρ)` with `a` uniformly elliptic, `‖b‖ ≤ β`, `|c| ≤ γ`, `βρ ≤ ηλ` and
 `γρ² ≤ ηλ`. If `w₁, w₂ ∈ H¹₀(B)` solve `-∂ᵢ(aⁱʲ ∂ⱼw) + bⁱ ∂ᵢw = (f - c zₖ) + ∂ᵢFⁱ` for
 `z₁, z₂ ∈ L∞(B)`, then
 
 `|w₁ - w₂| ≤ ‖z₁ - z₂‖_{L∞(B)} / 2` almost everywhere on `B`. -/
-private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr : 1 < r)
+private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr : 1 ≤ r)
     (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ η : ℝ, 0 < η ∧ η ≤ 1 / 2 ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
@@ -248,7 +248,6 @@ private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr
     calc K * (gamma * ρ ^ 2) ≤ K * ((2 * K)⁻¹ * lam) := mul_le_mul_of_nonneg_left
           (hγρ.trans (mul_le_mul_of_nonneg_right (min_le_right _ _) hlam.le)) hK.le
       _ = lam / 2 := by field_simp
-  have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
   have hab := memLp_energyIntegrand_of_bounds (Omega := ⟨ball x₀ ρ, isOpen_ball⟩) (c := 0)
     (gamma := 0) h.upper_nonneg ha hb aestronglyMeasurable_const
     (fun _x hx eta xi => h.upper_bound hx eta xi) hb_bound
@@ -265,7 +264,8 @@ private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr
     (fun v => by
       rw [Submodule.coe_sub]
       exact energyFormH1_sub_eq_setIntegral_mul_sub measure_ball_lt_top.ne hab hr
-        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1 hrn) hf₁ hf₂ hw₁ hw₂ v)
+        (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) (by exact_mod_cast hr) hrn)
+        hf₁ hf₂ hw₁ hw₂ v)
   filter_upwards [hd, W1p.value_sub_ae (w₁ : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)
     (w₂ : W1p mu ⟨ball x₀ ρ, isOpen_ball⟩ 2)] with x hx hxs
   rw [Submodule.coe_sub, hxs, Pi.sub_apply] at hx
@@ -274,7 +274,7 @@ private theorem exists_ae_abs_value_sub_value_le [Nonempty ι] {r : ℝ≥0} (hr
   nlinarith [norm_nonneg (z₁ - z₂)]
 
 /-- **The Dirichlet problem with a mass coefficient of either sign on a small ball, with a
-bound.** Let `n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, and let `q > 2` with `q > n`.
+bound.** Let `n ≥ 1` be the dimension, let `r ≥ 1` with `r > n/2`, and let `q > 2` with `q > n`.
 There are `η > 0` and `K > 0`, depending only on `n`, `r`, `q` and the normalization of `mu`, such
 that the following holds. Let `a` be measurable and uniformly elliptic on `B = B(x₀, ρ)` with
 constants `λ, Λ`, let `b` and `c` be measurable with `‖b‖ ≤ β` and `|c| ≤ γ` on `B`, `c` of either
@@ -288,7 +288,7 @@ For `c ≥ 0` the smallness of `γρ²` is not needed:
 `TauCeti.PDE.exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_lowerOrder`.
 -/
 theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_of_mul_sq_le
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
+    [Nonempty ι] {r q : ℝ≥0} (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
     (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) :
     ∃ η K : ℝ, 0 < η ∧ 0 < K ∧ ∀ {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
@@ -311,8 +311,8 @@ theorem exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_l
               (eLpNorm f r (mu.restrict (ball x₀ ρ))).toReal +
             ρ ^ (1 - (Fintype.card ι : ℝ) / q) *
               (eLpNorm F q (mu.restrict (ball x₀ ρ))).toReal) / lam := by
-  have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
-  have hrn' := mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg (Fintype.card ι)) hr1 hrn
+  have hrn' := mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg (Fintype.card ι))
+    (by exact_mod_cast hr) hrn
   obtain ⟨K₁, hK₁, hsolve⟩ :=
     exists_forall_energyFormH1_eq_setIntegral_sub_setIntegral_inner_ae_abs_le_lowerOrder
       (mu := mu) hr hrn hq hqn

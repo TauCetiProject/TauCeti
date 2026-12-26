@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Etale.Pi
 public import Mathlib.RingTheory.Ideal.IdempotentFG
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Idempotents.BaseChange
+import TauCeti.RingTheory.Etale.Basic
 
 /-!
 # Étale algebras and idempotent decompositions
@@ -77,8 +78,6 @@ end Prod
 /-- A binary product of étale algebras is étale. -/
 instance prod {A : Type v} {B : Type w} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
     [Algebra.Etale R A] [Algebra.Etale R B] : Algebra.Etale R (A × B) := by
-  have : Algebra.Etale R (ULift.{w} A) := .of_equiv ULift.algEquiv.symm
-  have : Algebra.Etale R (ULift.{v} B) := .of_equiv ULift.algEquiv.symm
   have : Algebra.Etale R (ULift.{w} A × ULift.{v} B) := prod_of_univ
   exact .of_equiv (A := ULift.{w} A × ULift.{v} B)
     (.ofCommutes (ULift.ringEquiv.prodCongr ULift.ringEquiv) fun _ ↦ rfl)

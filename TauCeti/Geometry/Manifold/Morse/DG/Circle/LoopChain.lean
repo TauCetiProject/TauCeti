@@ -10,6 +10,9 @@ public import TauCeti.AlgebraicTopology.DGLocalSystem.CircleResolution
 public import TauCeti.Algebra.Homology.DG.Algebra.KoszulTwist
 public import TauCeti.Algebra.Homology.DG.Twisted.Complex
 public import TauCeti.Algebra.Homology.DG.Twisted.Augmentation
+import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.Units
 
 /-!
 # DG Morse homology of the circle with coefficients in its loop chains
@@ -242,14 +245,7 @@ theorem exists_twistedDifferential_eq_circleCos (hr : IsUnit r)
   -- Its image in the group ring is the unit `-g r` times `t - 1`.
   set g := MooreLoopSpace.fundamentalGroupHom y₀
     (circleCosHalfLoop θ (hθ circleCosMaxCrit) (hθ circleCosMinCrit) 1)
-  have ha : IsUnit (-single g r) :=
-    (IsUnit.map MonoidAlgebra.singleHom (x := (r, g)) (Prod.isUnit_iff.2 ⟨hr, Group.isUnit g⟩)).neg
-  -- Since `t` generates `π₁(Y, y₀)`, it commutes with `g`.
-  have hgt : Commute (single (FundamentalGroup.mapOfEq θ (hθ circleCosMaxCrit)
-      (MooreLoopSpace.fundamentalGroupHom 0 circleCosLoop)) 1 - 1) (single g r) := by
-    obtain ⟨k, hk⟩ := Subgroup.mem_zpowers_iff.1 (hgen ▸ Subgroup.mem_top g)
-    exact (MonoidAlgebra.single_commute_single (hk ▸ (Commute.refl _).zpow_right k)
-      (Commute.one_left r)).sub_left (Commute.one_left _)
+  have ha : IsUnit (-single g r) := (MonoidAlgebra.isUnit_single (Group.isUnit g) hr).neg
   -- Relabelling the maximum as a cell attached along `x` to the minimum, the complex is that of
   -- `TauCeti.cycleCellCocycle`, which resolves the ground ring.
   exact exists_twistedDifferential_eq_of_cycleCellCocycle _
@@ -257,7 +253,9 @@ theorem exists_twistedDifferential_eq_circleCos (hr : IsUnit r)
     (fun _ hv hεv ↦ exists_cycleCellCocycle_differential_eq_of_loopChainToGroupAlgebra_eq_mul hB hx
       _ hgen hinf ha (by
         rw [hX.loopChainToGroupAlgebra_barraudCorneaCocycle_m_circleCos_eq_one_sub_mul hdense hθ hc
-          S hS₁ hS₂, ← neg_sub, neg_mul, hgt.eq, neg_mul]) hv hεv) hu hε
+          S hS₁ hS₂, MonoidAlgebra.one_sub_single_mul_eq_neg_mul_single_sub_one
+          (Subgroup.commute_of_zpowers_eq_top hgen)])
+        hv hεv) hu hε
 
 end Homology
 

@@ -14,7 +14,8 @@ public import TauCeti.RepresentationTheory.Intertwining.DirectSum
 
 The inclusions into the concrete direct sum identify it with the categorical biproduct
 whenever the latter exists. This lets decompositions given on underlying modules be used
-with the universal property of a biproduct in `Rep`.
+with the universal property of a biproduct in `Rep`. Finite biproducts exist in `Rep k G`, since
+it is preadditive and has finite products (`Rep.hasFiniteBiproducts`).
 -/
 
 public section
@@ -24,6 +25,11 @@ open CategoryTheory CategoryTheory.Limits Representation
 namespace Rep
 
 universe u
+
+/-- Representations over a ring have finite biproducts. -/
+instance hasFiniteBiproducts {k G : Type*} [Ring k] [Monoid G] :
+    HasFiniteBiproducts (Rep.{u} k G) :=
+  .of_hasFiniteProducts
 
 /-- The canonical morphism from a biproduct of representations to their direct sum is an
 isomorphism. Its component on each summand is the inclusion of that summand. -/

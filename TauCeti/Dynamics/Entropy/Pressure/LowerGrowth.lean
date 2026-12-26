@@ -157,6 +157,18 @@ theorem pressureMeshSum_add_le_mul {C : ℝ} (hφ : ∀ x, φ x ≤ C)
   rw [Finset.mul_sum]
   exact Finset.sum_le_sum fun B _ ↦ pressureMeshWeight_inter_preimage_le A B
 
+/-- The mesh sum at time `n * k` is at most the `k`-th power of the mesh sum at time `n`, for
+`k ≠ 0`, when finite covers exist and the potential is bounded above. -/
+theorem pressureMeshSum_mul_le_pow {C : ℝ} (hφ : ∀ x, φ x ≤ C)
+    (hcover : ∀ n : ℕ, ∃ s, IsPressureMeshCover T U n s) (n : ℕ) {k : ℕ} (hk : k ≠ 0) :
+    pressureMeshSum T φ U (n * k) ≤ pressureMeshSum T φ U n ^ k := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero hk
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.mul_succ, pow_succ]
+    exact (pressureMeshSum_add_le_mul hφ hcover).trans (mul_le_mul_left (ih k.succ_ne_zero) _)
+
 private theorem pressureMeshSum_ne_top {C : ℝ} (hφ : ∀ x, φ x ≤ C)
     (hcover : ∃ s, IsPressureMeshCover T U n s) :
     pressureMeshSum T φ U n ≠ ∞ := by
@@ -215,7 +227,29 @@ theorem pressureNetSum_le_pressureMeshSum :
   exact Finset.sum_le_sum_of_injOn A hinj (Finset.image_subset_iff.2 fun x _ ↦ hAt x)
     (fun x _ ↦ le_iSup₂_of_le x (hxA x) le_rfl) fun _ _ _ ↦ zero_le
 
-private theorem IsPressureMeshCover.of_isDynCoverOf [V.IsSymm] (hVU : V ○ V ⊆ U)
+/-- **The mesh sums dominate the exponential of the pressure at every time.** For a bounded
+potential on a nonempty space admitting finite mesh covers, `exp (n p) ≤ pressureMeshSum T φ U n` at
+every time `n`, with no constant, where `p` is the growth rate of the net sums at the entourage
+`U`. -/
+theorem exp_mul_netPressureEntourage_le_pressureMeshSum [Nonempty X] {c C : ℝ}
+    (hc : ∀ x, c ≤ φ x) (hC : ∀ x, φ x ≤ C)
+    (hcover : ∀ n : ℕ, ∃ s, IsPressureMeshCover T U n s) (n : ℕ) :
+    EReal.exp (n * netPressureEntourage T φ U) ≤ pressureMeshSum T φ U n := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simpa using ofReal_exp_le_pressureMeshSum (T := T) (U := U) (n := 0) hc
+  rw [← ENNReal.exp_log (pressureMeshSum T φ U n)]
+  refine EReal.exp_monotone ?_
+  rw [netPressureEntourage_def, ← expGrowthSup_comp_mul_of_monotone_exp_mul (c := -c) hn,
+    ← expGrowthSup_pow]
+  · exact expGrowthSup_eventually_monotone <| (eventually_ne_atTop 0).mono fun k hk ↦
+      pressureNetSum_le_pressureMeshSum.trans (pressureMeshSum_mul_le_pow hC hcover n hk)
+  · rw [← funext (pressureNetSum_add_const_eq_exp_mul T φ (-c) U)]
+    exact pressureNetSum_monotone_time (φ := fun x ↦ φ x + -c)
+      (fun x ↦ by simpa using hc x) T U
+
+/-- The dynamical balls around the points of a `(V, n)`-spanning set of the space form a mesh cover
+at any entourage `U` containing `V ○ V`. -/
+theorem IsPressureMeshCover.of_isDynCoverOf [V.IsSymm] (hVU : V ○ V ⊆ U)
     {s : Finset X} (hs : IsDynCoverOf T univ V n s) :
     IsPressureMeshCover T U n (s.image fun x ↦ (dynEntourage T V n).ball x) := by
   classical
@@ -230,23 +264,42 @@ private theorem IsPressureMeshCover.of_isDynCoverOf [V.IsSymm] (hVU : V ○ V �
     exact dynEntourage_monotone T n hVU (dynEntourage_comp_subset T V V n
       (SetRel.mem_comp.2 ⟨z, hxz, SetRel.symm (dynEntourage T V n) hyz⟩))
 
-private theorem pressureMeshWeight_ball_le {δ : ℝ}
-    (hφ : ∀ x y, (x, y) ∈ V → φ x ≤ φ y + δ) (y : X) :
-    pressureMeshWeight T φ n ((dynEntourage T V n).ball y) ≤
-      ENNReal.ofReal (Real.exp (birkhoffSum T (fun x ↦ φ x + δ) n y)) := by
-  refine iSup₂_le fun x hx ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
-  exact Finset.sum_le_sum fun k hk ↦ hφ _ _ (mem_dynEntourage.1 hx k (Finset.mem_range.1 hk))
+/-- If the orbit weight of `x` is at most `w y` whenever the orbits of `x` and `y` are `V`-close up
+to time `n`, then the mesh sum at the squared entourage is at most the sum of `w` over any
+`(V, n)`-spanning set. -/
+private theorem pressureMeshSum_le_sum_of_isDynCoverOf [V.IsSymm] (hVU : V ○ V ⊆ U) {w : X → ℝ≥0∞}
+    (hw : ∀ x y, (x, y) ∈ dynEntourage T V n →
+      ENNReal.ofReal (Real.exp (birkhoffSum T φ n x)) ≤ w y)
+    {s : Finset X} (hs : IsDynCoverOf T univ V n s) :
+    pressureMeshSum T φ U n ≤ ∑ y ∈ s, w y := by
+  classical
+  refine (IsPressureMeshCover.of_isDynCoverOf hVU hs).pressureMeshSum_le.trans ?_
+  exact (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans
+    (Finset.sum_le_sum fun y _ ↦ pressureMeshWeight_le_iff.2 fun x hx ↦ hw x y hx)
 
 /-- A centered spanning cover gives a mesh cover at the squared entourage, with an error bounded
 by the oscillation of the potential at the original scale. -/
 theorem pressureMeshSum_le_pressureCoverSum_add_const [V.IsSymm] (hVU : V ○ V ⊆ U) {δ : ℝ}
     (hφ : ∀ x y, (x, y) ∈ V → φ x ≤ φ y + δ) :
     pressureMeshSum T φ U n ≤ pressureCoverSum T (fun x ↦ φ x + δ) V n := by
-  classical
-  refine le_pressureCoverSum_iff.2 fun s hs ↦ ?_
-  refine (IsPressureMeshCover.of_isDynCoverOf hVU hs).pressureMeshSum_le.trans ?_
-  exact (Finset.sum_image_le_of_nonneg fun _ _ ↦ zero_le).trans
-    (Finset.sum_le_sum fun y _ ↦ pressureMeshWeight_ball_le hφ y)
+  refine le_pressureCoverSum_iff.2 fun s hs ↦ pressureMeshSum_le_sum_of_isDynCoverOf hVU
+    (fun x y hxy ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)) hs
+  simp only [birkhoffSum]
+  exact Finset.sum_le_sum fun k hk ↦ hφ _ _ (mem_dynEntourage.1 hxy k (Finset.mem_range.1 hk))
+
+/-- A centered spanning cover gives a mesh cover at the squared entourage, with an error `exp K`
+where `K` bounds the distortion of the Birkhoff sums along orbit segments of length `n` that are
+close at the original scale. -/
+theorem pressureMeshSum_le_mul_pressureCoverSum [V.IsSymm] (hVU : V ○ V ⊆ U) {K : ℝ}
+    (hK : ∀ x y, (x, y) ∈ dynEntourage T V n → birkhoffSum T φ n x ≤ birkhoffSum T φ n y + K) :
+    pressureMeshSum T φ U n ≤ ENNReal.ofReal (Real.exp K) * pressureCoverSum T φ V n := by
+  have hK₀ : ENNReal.ofReal (Real.exp K) ≠ 0 := (ENNReal.ofReal_pos.2 (Real.exp_pos K)).ne'
+  rw [← ENNReal.inv_mul_le_iff hK₀ ENNReal.ofReal_ne_top, le_pressureCoverSum_iff]
+  intro s hs
+  rw [ENNReal.inv_mul_le_iff hK₀ ENNReal.ofReal_ne_top, Finset.mul_sum]
+  refine pressureMeshSum_le_sum_of_isDynCoverOf hVU (fun x y hxy ↦ ?_) hs
+  rw [← ENNReal.ofReal_mul (Real.exp_pos K).le, ← Real.exp_add, add_comm]
+  exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (hK x y hxy))
 
 /-- The pressure mesh sum vanishes on the empty space. -/
 @[simp]
@@ -268,7 +321,8 @@ theorem expGrowthSup_pressureMeshSum_eq_expGrowthInf {c C : ℝ}
     rw [hzero, expGrowthSup_zero, expGrowthInf_zero]
   · exact expGrowthSup_pressureMeshSum_eq_expGrowthInf_of_nonempty hc hC hcover
 
-private theorem exists_isPressureMeshCover [UniformSpace X] [CompactSpace X]
+/-- A uniformly continuous map of a compact space has a mesh cover at every entourage and time. -/
+theorem exists_isPressureMeshCover [UniformSpace X] [CompactSpace X]
     (hT : UniformContinuous T) (hU : U ∈ 𝓤 X) (n : ℕ) :
     ∃ s, IsPressureMeshCover T U n s := by
   obtain ⟨V, hV, hsymm, hVU⟩ := comp_symm_mem_uniformity_sets hU

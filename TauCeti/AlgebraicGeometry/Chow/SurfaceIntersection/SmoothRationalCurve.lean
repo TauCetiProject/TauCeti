@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Adjunction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.Curves.Genus.Zero
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 
 /-!
 # Smooth rational curves on surfaces
@@ -46,6 +46,8 @@ Cartier divisor `C` on a smooth projective surface over `k`:
 * `classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder`: if `C ≅ ℙ¹_k` and `K` has finite
   order in the Picard group of the integral surface, as on an Enriques or K3 surface, then
   `C · C = -2`.
+* `classIntersectionNumber_eq_self_add_two_of_anticanonical`: if `C ≅ ℙ¹_k` and the canonical
+  class of the integral surface is `K = d⁻¹`, then `C · d = C · C + 2`.
 * `classIntersectionNumber_self_eq_two_mul_genus_sub_two`: if `C` is smooth and geometrically
   connected and `C · K = 0`, then `C · C = 2g(C) - 2`.
 * `neg_two_le_classIntersectionNumber_self`,
@@ -133,6 +135,27 @@ theorem classIntersectionNumber_self_eq_neg_two_of_isOfFinOrder [IsIntegral X] :
   refine hI.classIntersectionNumber_self_eq_neg_two e ?_
   rw [(numericallyEquivalent_one_of_isOfFinOrder k hX.le hK).classIntersectionNumber_left,
     classIntersectionNumber_one_right]
+
+include e in
+/-- **Smooth rational curves against an anticanonical class.** If the canonical class of an
+integral smooth projective surface over `k` is `K = d⁻¹`, then an effective Cartier divisor
+`C ≅ ℙ¹_k` of class `c = [𝒪_X(C)]` satisfies `c · d = c · c + 2`. So a `(-1)`-curve has
+`c · d = 1`, and a `(-2)`-curve has `c · d = 0`. -/
+theorem classIntersectionNumber_eq_self_add_two_of_anticanonical [IsIntegral X]
+    {d : LineBundleClass X}
+    (hd : haveI := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+      LineBundleClass.mk ω = d⁻¹) :
+    B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ d =
+      B (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ +
+        2 := by
+  have := SmoothOfRelativeDimension.smooth 2 (X ↘ Spec (.of k))
+  have := isRegularLocalRing_stalk_of_smooth (X ↘ Spec (.of k))
+  have hX := (topologicalKrullDim_eq_of_smoothOfRelativeDimension (X ↘ Spec (.of k))
+    (n := 2)).le
+  have h := hI.classIntersectionNumber_self_add_classIntersectionNumber_eq_neg_two e
+  dsimp only at h
+  rw [hd, classIntersectionNumber_inv_right k hX _ d] at h
+  omega
 
 end ProjectiveLine
 

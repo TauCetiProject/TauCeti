@@ -9,11 +9,14 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Power.Cl
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.ClassicalOperator
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.ClassicalPower
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.NegativePower
+import TauCeti.Analysis.InnerProductSpace.Positive.Relative
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
-import TauCeti.Topology.VectorBundle.Riemannian.Induced
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Positivity
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ResolventParametrix.WeakParameter.PrincipalSymbol
+import TauCeti.Topology.VectorBundle.Riemannian.Induced.Basic
 
 /-!
-# The powers of a positive elliptic operator on a bundle are classical
+# The powers of a positive elliptic operator on a bundle and their principal symbols
 
 Let `E` be a smooth complex vector bundle over a compact manifold `M` modelled on `ℝⁿ`, whose
 fibres carry Hermitian inner products with continuous norms, `μ` a finite measure on `M` with a
@@ -61,11 +64,11 @@ Every negative and every positive real power of `A` is then classical, by compos
 (`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one`
 and `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_forall_lt_one`):
 
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`:
-  for every real `σ ≥ 0`, `A^{-σ}` is classical of order `-d σ` on smooth sections;
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`:
-  for every real `σ ≥ 0`, every smooth section lies in the domain of `A^σ`, and `A^σ` is classical
-  of order `d σ` on smooth sections.
+* For every real `σ ≥ 0`, `A^{-σ}` is classical of order `-d σ` on smooth sections:
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`.
+* For every real `σ ≥ 0`, every smooth section lies in the domain of `A^σ`, and `A^σ` is classical
+  of order `d σ` on smooth sections:
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`.
 
 **Positive principal symbols.** When the principal symbol `σ_d(P)(x, ξ)` is Hermitian and positive
 definite for the fibre metric at every nonzero covector, the chart symbol of `P` in every chart
@@ -76,6 +79,33 @@ So for every finite atlas of charts `eᵢ` with sources in the base sets of fram
 `φᵢ` adding up to `1`, every real power of `A` is classical
 (`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos` and
 `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inner_pos`).
+
+**Principal symbols.** At a covector `ξ ∈ T*ₓM` where `σ_d(P)(x, ξ)` is a positive and injective
+endomorphism of `E_x`, the operator `T` describing `A^{-σ}`, `0 < σ < 1`, differs from Seeley's
+chart quantization `∑ᵢ θᵢ Op(cᵢ) φᵢ` by an operator of order `-∞`, so its principal symbol is the
+real power `σ_d(P)(x, ξ) ^ (-σ)` of the continuous functional calculus of `E_x`
+(`TauCeti.sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg`).
+The fractional negative powers determine the principal symbols of all real powers
+(`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one`,
+`TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one`). For a
+Hermitian, positive definite principal symbol, `σ_d(P)(x, ξ)` is positive
+(`LinearMap.IsSymmetric.isPositive_of_re_inner_pos`) and injective
+(`TauCeti.isSectionClassicalElliptic_of_re_inner_apply_self_pos`) at every nonzero covector, so:
+
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos`:
+  for every real `σ ≥ 0`, `A^{-σ}` has principal symbol `σ_d(P) ^ (-σ)`;
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos`:
+  for every real `σ ≥ 0`, `A^σ` has principal symbol `σ_d(P) ^ σ`.
+
+**Positive realizations.** When the real parts of the Hermitian fibre metrics form a smooth
+Riemannian metric, the hypotheses on the principal symbol follow from those on `A` and the
+ellipticity of `P`: a symmetric nonnegative realization has a Hermitian principal symbol
+(`TauCeti.isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization`), positive
+definite at nonzero covectors for elliptic `P`
+(`TauCeti.IsSectionClassicalElliptic.re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization`).
+So for every elliptic classical `P` of order `d > 0` whose realization `A` is self-adjoint,
+strictly positive and has compact resolvent, every real power of `A` is classical, with principal
+symbol the corresponding power of `σ_d(P)`.
 
 This is the bundle form of
 `TauCeti.Analysis.Pseudodifferential.Manifold.ResolventParametrix.WeakParameter.ClassicalOperator`,
@@ -89,13 +119,23 @@ results for operators of Laplace type on bundles
 * `TauCeti.exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub`: the fractional
   negative powers are chart quantizations between the bundles of classical symbols modulo
   operators gaining every order from `L²(E, μ)`.
-* `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`,
-  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`:
-  with chart expansions, the real powers are classical pseudodifferential operators.
+* With chart expansions, the real powers are classical pseudodifferential operators:
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`,
+  `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansion`.
 * `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos`,
   `TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inner_pos`: for a
   Hermitian, positive definite principal symbol, the real powers are classical pseudodifferential
   operators.
+* `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos`,
+  `TauCeti.sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos`: their
+  principal symbols are the real powers `σ_d(P) ^ (-σ)` and `σ_d(P) ^ σ` of the principal symbol.
+* In the namespace `TauCeti.IsSectionClassicalElliptic`,
+  `exists_mem_sectionClassicalPseudodifferentialOperators_negPow`,
+  `exists_mem_sectionClassicalPseudodifferentialOperators_posPow`,
+  `sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow`,
+  `sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow`:
+  for an elliptic operator with a self-adjoint, strictly positive realization with compact
+  resolvent, the real powers are classical with principal symbols `σ_d(P) ^ (-σ)` and `σ_d(P) ^ σ`.
 
 ## References
 
@@ -280,7 +320,8 @@ namespace IsSectionClassicalElliptic
 include hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 /-- The fractional negative powers `A^{-σ}`, `0 < σ < 1`, of a positive elliptic operator on a
 bundle with chart expansions are classical pseudodifferential operators of order `-d σ` on smooth
-sections. -/
+sections, with principal symbol `σ_d(P)(x, ξ) ^ (-σ)` at every covector `ξ` at which `σ_d(P)(x, ξ)`
+is a positive and injective endomorphism of `E_x`. -/
 private theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one
     [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
     (hPe : IsSectionClassicalElliptic d P) (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le))
@@ -289,8 +330,13 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of
     (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       T ∈ sectionClassicalPseudodifferentialOperators (-(d * σ)) ∧
-      ∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
-        ContMDiffSection.toLp 2 μ (T u) := by
+      (∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+        ContMDiffSection.toLp 2 μ (T u)) ∧
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
+        (sectionClassicalPrincipalSymbol d P x ξ).IsPositive →
+        Function.Injective (sectionClassicalPrincipalSymbol d P x ξ) →
+        sectionClassicalPrincipalSymbol (-(d * σ)) T x ξ =
+          sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-(σ : ℝ)) x ξ := by
   -- Frame cutoffs `ρ₁ᵢ`, supported in the chart sources and equal to `1` over the supports of
   -- `φᵢ` and `θᵢ`.
   choose ρ₁ hρ₁s hρ₁ using fun i ↦
@@ -300,14 +346,38 @@ private theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of
       (e i).symm '' tsupport χ ⊆ (t i).baseSet :=
     ((e i).symm_image_tsupport_subset_source χ).trans (hE i)
   -- The chart quantization `Op(c)` describing `A^{-σ}`, and its remainders gaining every order.
-  obtain ⟨c', hc', -, -, H⟩ := exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub
-    hμ hΦ hρΦ he hE hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hPe hm.le ρ₁ ρ₁ hρ₁t hρ₁t
-    (fun i y hy ↦ hρ₁ i y (Or.inl hy)) (fun i y hy ↦ hρ₁ i y (Or.inr hy)) hA h hApos hker hσ hσ1
-  obtain ⟨T, hT, -, hTu⟩ :=
+  obtain ⟨c', hc', hc'p, -, H⟩ :=
+    exists_negPow_eq_sectionChartSobolevQuantization_classicalSymbol_sub hμ hΦ hρΦ he hE hφ hφψ
+      hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hPe hm.le ρ₁ ρ₁ hρ₁t hρ₁t
+      (fun i y hy ↦ hρ₁ i y (Or.inl hy)) (fun i y hy ↦ hρ₁ i y (Or.inr hy)) hA h hApos hker hσ hσ1
+  -- The operator `T` describing `A^{-σ}` differs from `Q = ∑ᵢ θᵢ Op(cᵢ) φᵢ` by order `-∞`.
+  obtain ⟨T, hT, hTQ, hTu⟩ :=
     exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_eq_quantization_sub
       hm hA h hApos hker hP hPe (zero_sub _) he hρ₁t hρ₁t (fun i ↦ hsupp i) (fun i ↦ hsupp i)
       (fun i y hy ↦ hρ₁ i y (Or.inl hy)) (fun i y hy ↦ hρ₁ i y (Or.inr hy)) hc' H
-  exact ⟨T, hT, hTu⟩
+  refine ⟨T, hT, hTu, fun x ξ hPξ hPinj ↦ ?_⟩
+  set Q := ∑ i, (e i).sectionChartQuantization (he i) (t i) (t i) (θ i) (φ i) (hsupp i) (hsupp i)
+    (c' i)
+  rw [← add_sub_cancel Q T, sectionClassicalPrincipalSymbol_add_of_mem_sub_one
+    (sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators _
+      hTQ)]
+  -- Over the support of `φᵢ`, where the cutoffs `ψᵢ`, `ψ₁ᵢ` and `θᵢ` are `1`, the chart symbol is
+  -- `aᵢ = pᵢ + qᵢ` with `qᵢ` of order `d - 1`: the expansion with `K = 1`.
+  have hψ (i : ι) {y} (hy : y ∈ tsupport (φ i)) : y ∈ tsupport (ψ i) :=
+    subset_tsupport _ (by simp [(hφψ i).self_of_nhdsSet y hy])
+  have hψ₁ (i : ι) {y} (hy : y ∈ tsupport (φ i)) : ψ₁ i y = 1 :=
+    (hψψ₁ i).self_of_nhdsSet y (hψ i hy)
+  obtain ⟨q, hq⟩ := hpa 1 one_ne_zero
+  have hpa₁ (i : ι) : ∃ k < d, ∃ q : Symbol n V V k, ∀ y ∈ tsupport (φ i), ∀ ξ,
+      (p i).coefficient (y, ξ) + q.coefficient (y, ξ) = (a i).coefficient (y, ξ) :=
+    ⟨d - 1, sub_one_lt d, Symbol.inclusion (by simp) (q i), fun y hy ξ ↦ by
+      simpa [Symbol.coefficient_inclusion] using hq i y (hψ i hy) ξ⟩
+  -- So `Q` has principal symbol `σ_d(P)(x, ξ) ^ (-σ)`, in the order `0 - d σ` of the `cᵢ`.
+  have hQ := sectionClassicalPrincipalSymbol_sum_sectionChartQuantization_eq_sectionSymbolRpow_neg
+    hP he hE hφ (fun i y hy ↦ hψ₁θ i y (subset_tsupport _ (by simp [hψ₁ i hy]))) ha hRneg hp hpd
+    hpa₁ (NNReal.coe_pos.2 hσ) (NNReal.coe_lt_one.2 hσ1) (zero_sub _)
+    (fun i y hy η hη hη0 ↦ by rw [hc'p i y η hη hη0, hψ₁ i hy, one_smul]) hPξ hPinj
+  rwa [← congrArg (fun k ↦ sectionClassicalPrincipalSymbol k Q x ξ) (zero_sub (d * σ))]
 
 include hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 /-- **The negative powers of a positive elliptic operator on a bundle with chart expansions are
@@ -330,8 +400,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansi
         ContMDiffSection.toLp 2 μ (T u) :=
   exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one hm hA h hApos hker
     hP hPe (fun _ hτ hτ1 ↦
-      hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one hμ hΦ hρΦ he hE
-        hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hm hA h hApos hker hτ hτ1) σ
+      (hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one hμ hΦ hρΦ he hE
+        hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hm hA h hApos hker hτ hτ1).imp
+          fun _ hT ↦ ⟨hT.1, hT.2.1⟩) σ
 
 include hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa in
 /-- **The positive powers of a positive elliptic operator on a bundle with chart expansions are
@@ -354,8 +425,9 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_expansi
         (𝒜 hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) :=
   exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h hApos hker hP
     (fun _ hτ hτ1 ↦
-      hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one hμ hΦ hρΦ he hE
-        hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hm hA h hApos hker hτ hτ1) σ
+      (hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_lt_one hμ hΦ hρΦ he hE
+        hφ hφψ hψψ₁ hψ₁θ ha hRneg hp hpd hbd hpa hP hm hA h hApos hker hτ hτ1).imp
+          fun _ hT ↦ ⟨hT.1, hT.2.1⟩) σ
 
 end IsSectionClassicalElliptic
 
@@ -364,7 +436,8 @@ end IsSectionClassicalElliptic
 include hE hφ in
 /-- The fractional negative powers `A^{-σ}`, `0 < σ < 1`, of an operator on a bundle with a
 Hermitian, positive definite principal symbol are classical pseudodifferential operators of order
-`-d σ` on smooth sections: with Seeley's cutoffs around the partition `φᵢ`, the chart symbols have
+`-d σ` on smooth sections, with principal symbol `σ_d(P)(x, ξ) ^ (-σ)` wherever `σ_d(P)(x, ξ)` is
+positive and injective: with Seeley's cutoffs around the partition `φᵢ`, the chart symbols have
 the expansions of
 `TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_expansion`,
 with the open left half-plane as the set of reciprocal parameters. -/
@@ -380,8 +453,13 @@ private theorem exists_mem_negPow_of_re_inner_pos_of_lt_one
     (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) :
     ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
       T ∈ sectionClassicalPseudodifferentialOperators (-(d * σ)) ∧
-      ∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
-        ContMDiffSection.toLp 2 μ (T u) := by
+      (∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+        ContMDiffSection.toLp 2 μ (T u)) ∧
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ),
+        (sectionClassicalPrincipalSymbol d P x ξ).IsPositive →
+        Function.Injective (sectionClassicalPrincipalSymbol d P x ξ) →
+        sectionClassicalPrincipalSymbol (-(d * σ)) T x ξ =
+          sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-(σ : ℝ)) x ξ := by
   -- Seeley's cutoffs: `ψᵢ = 1` near the support of `φᵢ`, `ψ₁ᵢ = 1` near that of `ψᵢ` and
   -- `θᵢ = 1` on that of `ψ₁ᵢ`, all supported in the chart targets.
   have hT (i : ι) (χ : 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) :
@@ -454,8 +532,8 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inne
         ContMDiffSection.toLp 2 μ (T u) := by
   have hPe := isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos
   exact hPe.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_forall_lt_one hm hA h
-    hApos hker hP (fun _ hτ hτ1 ↦ exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ hP
-      hsym hpos hm hA h hApos hker hτ hτ1) σ
+    hApos hker hP (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ
+      hP hsym hpos hm hA h hApos hker hτ hτ1).imp fun _ hT ↦ ⟨hT.1, hT.2.1⟩) σ
 
 include hE hφ in
 /-- **The positive powers of an operator on a bundle with a positive principal symbol are
@@ -480,7 +558,216 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inne
       ∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜 hm.le).posPow hA h σ).domain,
         (𝒜 hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) :=
   exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h hApos hker hP
-    (fun _ hτ hτ1 ↦ exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ hP hsym hpos hm
-      hA h hApos hker hτ hτ1) σ
+    (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ hP hsym hpos
+      hm hA h hApos hker hτ hτ1).imp fun _ hT ↦ ⟨hT.1, hT.2.1⟩) σ
+
+/-! ### Principal symbols of the powers -/
+
+include hE hφ in
+/-- **The principal symbols of the negative powers of an operator on a bundle with a positive
+principal symbol.** Let `E`, `P`, `μ`, `A` and the atlas be as in
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos`: `P` has
+order `d > 0` and a Hermitian, positive definite principal symbol, and `A` is self-adjoint, strictly
+positive and has compact resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth
+sections which is `A^{-σ}` there has principal symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ`
+(`TauCeti.sectionSymbolRpow`). At every nonzero covector `ξ ∈ T*ₓM` this is the real power of the
+positive endomorphism `σ_d(P)(x, ξ)` of `E_x` in the continuous functional calculus; at `ξ = 0`
+both sides vanish, by the convention of `TauCeti.sectionSymbolRpow`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos
+    [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
+    (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
+      ⟪sectionClassicalPrincipalSymbol d P x ξ v, w⟫_ℂ =
+        ⟪v, sectionClassicalPrincipalSymbol d P x ξ w⟫_ℂ)
+    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℂ)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+      ContMDiffSection.toLp 2 μ (T u))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol (-(d * σ)) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-(σ : ℝ)) x ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector]
+  -- The fractional negative powers have the principal symbols `σ_d(P)(x, ξ) ^ (-τ)`, and these
+  -- determine those of all negative powers.
+  have hPξ := LinearMap.IsSymmetric.isPositive_of_re_inner_pos (hsym x ξ) (hpos x ξ hξ)
+  have hPinj := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1
+    (isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos) x) ξ hξ).1
+  exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_forall_lt_one hA h
+    hApos hPξ (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ hP
+      hsym hpos hm hA h hApos hker hτ hτ1).imp fun _ hS ↦ ⟨hS.1, hS.2.1, hS.2.2 x ξ hPξ hPinj⟩) hT
+
+include hE hφ in
+/-- **The principal symbols of the positive powers of an operator on a bundle with a positive
+principal symbol.** Let `E`, `P`, `μ`, `A` and the atlas be as in
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos`: `P` has
+order `d > 0` and a Hermitian, positive definite principal symbol, and `A` is self-adjoint, strictly
+positive and has compact resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth
+sections which is `A^σ` there, as in
+`TauCeti.exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inner_pos`, has
+principal symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` (`TauCeti.sectionSymbolRpow`). At every
+nonzero covector `ξ ∈ T*ₓM` this is the real power of the positive endomorphism `σ_d(P)(x, ξ)` of
+`E_x` in the continuous functional calculus; at `ξ = 0` both sides vanish, by the convention of
+`TauCeti.sectionSymbolRpow`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos
+    [NeZero n] (hP : P ∈ sectionClassicalPseudodifferentialOperators d)
+    (hsym : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (v w : E x),
+      ⟪sectionClassicalPrincipalSymbol d P x ξ v, w⟫_ℂ =
+        ⟪v, sectionClassicalPrincipalSymbol d P x ξ w⟫_ℂ)
+    (hpos : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+      ∀ v : E x, v ≠ 0 → 0 < RCLike.re ⟪sectionClassicalPrincipalSymbol d P x ξ v, v⟫_ℂ)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜 hm.le).posPow hA h σ).domain,
+      (𝒜 hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol (d * σ) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) σ x ξ := by
+  rcases eq_or_ne ξ 0 with rfl | hξ
+  · simp [sectionClassicalPrincipalSymbol_zero_covector]
+  -- The fractional negative powers have the principal symbols `σ_d(P)(x, ξ) ^ (-τ)`, and these
+  -- determine those of all positive powers.
+  have hPξ := LinearMap.IsSymmetric.isPositive_of_re_inner_pos (hsym x ξ) (hpos x ξ hξ)
+  have hPinj := (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1
+    (isSectionClassicalElliptic_of_re_inner_apply_self_pos hpos) x) ξ hξ).1
+  exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_forall_lt_one hA h hApos
+    hker hPξ hPinj (fun _ hτ hτ1 ↦ (exists_mem_negPow_of_re_inner_pos_of_lt_one hμ hΦ hρΦ he hE hφ
+      hP hsym hpos hm hA h hApos hker hτ hτ1).imp
+        fun _ hS ↦ ⟨hS.1, hS.2.1, hS.2.2 x ξ hPξ hPinj⟩) hT
+
+/-! ### Positive realizations -/
+
+namespace IsSectionClassicalElliptic
+
+include hE hφ in
+/-- **The negative powers of a positive elliptic operator on a bundle are classical.** Let `E`
+carry a Hermitian metric whose real part is a smooth Riemannian metric, over a compact manifold of
+positive dimension, and let `P : Γ(E) → Γ(E)` be an elliptic classical pseudodifferential operator
+of order `d > 0`. Let `μ` be a finite measure with a smooth positive density, and suppose that the
+realization `A` of `P` in `L²(E, μ)` with domain `H^d(M; E)` is self-adjoint, strictly positive and
+has compact resolvent. Suppose that `M` has a finite atlas of charts `eᵢ` whose sources lie in the
+base sets of trivializations `tᵢ` of `E`, with cutoffs `φᵢ` whose readings on `M` add up to `1`.
+Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of order `-d σ`
+which is `A^{-σ}` on smooth sections: `A^{-σ} u = T u` for every smooth section `u`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_negPow [NeZero n]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (hPe : IsSectionClassicalElliptic d P)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) (σ : ℝ≥0) :
+    ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (-(d * σ)) ∧
+      ∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+        ContMDiffSection.toLp 2 μ (T u) := by
+  -- `A` is symmetric and nonnegative, so the principal symbol of `P` is Hermitian and positive
+  -- definite at every nonzero covector.
+  have hsym x ξ :=
+    (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm.le hP
+      hA.isFormalAdjoint hApos x ξ).isSymmetric
+  exact exists_mem_sectionClassicalPseudodifferentialOperators_negPow_of_re_inner_pos hμ hΦ hρΦ he
+    hE hφ hP hsym (fun x _ hξ _ hv ↦
+      re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization hμ hG hP hPe
+        hA.isFormalAdjoint hApos x hξ hv) hm hA h hApos hker σ
+
+include hE hφ in
+/-- **The positive powers of a positive elliptic operator on a bundle are classical.** Let `E`,
+`P`, `μ`, `A` and the atlas be as in
+`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow`:
+`P` is elliptic of order `d > 0`, and `A` is self-adjoint, strictly positive and has compact
+resolvent. Then for every real `σ ≥ 0` there is a classical pseudodifferential operator `T` of order
+`d σ` which is `A^σ` on smooth sections: every smooth section `u` lies in the domain of `A^σ`, and
+`A^σ u = T u`. -/
+theorem exists_mem_sectionClassicalPseudodifferentialOperators_posPow [NeZero n]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (hPe : IsSectionClassicalElliptic d P)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) (σ : ℝ≥0) :
+    ∃ T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯,
+      T ∈ sectionClassicalPseudodifferentialOperators (d * σ) ∧
+      ∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜 hm.le).posPow hA h σ).domain,
+        (𝒜 hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u) := by
+  -- `A` is symmetric and nonnegative, so the principal symbol of `P` is Hermitian and positive
+  -- definite at every nonzero covector.
+  have hsym x ξ :=
+    (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm.le hP
+      hA.isFormalAdjoint hApos x ξ).isSymmetric
+  exact exists_mem_sectionClassicalPseudodifferentialOperators_posPow_of_re_inner_pos hμ hΦ hρΦ he
+    hE hφ hP hsym (fun x _ hξ _ hv ↦
+      re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization hμ hG hP hPe
+        hA.isFormalAdjoint hApos x hξ hv) hm hA h hApos hker σ
+
+include hE hφ in
+/-- **The principal symbols of the negative powers of a positive elliptic operator on a bundle.**
+Let `E`, `P`, `μ`, `A` and the atlas be as in
+`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow`:
+`P` is elliptic of order `d > 0`, and `A` is self-adjoint, strictly positive and has compact
+resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth sections which is `A^{-σ}`
+there has principal symbol `σ_d(P)(x, ξ) ^ (-σ)` of order `-d σ`
+(`TauCeti.sectionSymbolRpow`). At every nonzero covector `ξ ∈ T*ₓM` this is the real power of the
+positive endomorphism `σ_d(P)(x, ξ)` of `E_x` in the continuous functional calculus; at `ξ = 0`
+both sides vanish, by the convention of `TauCeti.sectionSymbolRpow`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow [NeZero n]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (hPe : IsSectionClassicalElliptic d P)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, (𝒜 hm.le).negPow hA h σ (ContMDiffSection.toLp 2 μ u) =
+      ContMDiffSection.toLp 2 μ (T u))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol (-(d * σ)) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) (-(σ : ℝ)) x ξ := by
+  -- `A` is symmetric and nonnegative, so the principal symbol of `P` is Hermitian and positive
+  -- definite at every nonzero covector.
+  have hsym x ξ :=
+    (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm.le hP
+      hA.isFormalAdjoint hApos x ξ).isSymmetric
+  exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_neg_of_negPow_of_re_inner_pos hμ hΦ hρΦ
+    he hE hφ hP hsym (fun x _ hξ _ hv ↦
+      re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization hμ hG hP hPe
+        hA.isFormalAdjoint hApos x hξ hv) hm hA h hApos hker hT x ξ
+
+include hE hφ in
+/-- **The principal symbols of the positive powers of a positive elliptic operator on a bundle.**
+Let `E`, `P`, `μ`, `A` and the atlas be as in
+`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_negPow`:
+`P` is elliptic of order `d > 0`, and `A` is self-adjoint, strictly positive and has compact
+resolvent. Then for every real `σ ≥ 0`, every operator `T` on smooth sections which is `A^σ` there,
+as in
+`TauCeti.IsSectionClassicalElliptic.exists_mem_sectionClassicalPseudodifferentialOperators_posPow`,
+has principal symbol `σ_d(P)(x, ξ) ^ σ` of order `d σ` (`TauCeti.sectionSymbolRpow`). At every
+nonzero covector `ξ ∈ T*ₓM` this is the real power of the positive endomorphism `σ_d(P)(x, ξ)` of
+`E_x` in the continuous functional calculus; at `ξ = 0` both sides vanish, by the convention of
+`TauCeti.sectionSymbolRpow`. -/
+theorem sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow [NeZero n]
+    (hG : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators d) (hPe : IsSectionClassicalElliptic d P)
+    (hm : 0 < d) (hA : IsSelfAdjoint (𝒜 hm.le)) (h : (𝒜 hm.le).HasCompactResolvent)
+    (hApos : ∀ u : (𝒜 hm.le).domain, 0 ≤ RCLike.re ⟪(𝒜 hm.le) u, (u : LpSection ℂ V E 2 μ)⟫_ℂ)
+    (hker : (𝒜 hm.le).ker = ⊥) {σ : ℝ≥0} {T : Module.End ℂ Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hT : ∀ u, ∃ hu : ContMDiffSection.toLp 2 μ u ∈ ((𝒜 hm.le).posPow hA h σ).domain,
+      (𝒜 hm.le).posPow hA h σ ⟨_, hu⟩ = ContMDiffSection.toLp 2 μ (T u))
+    (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    sectionClassicalPrincipalSymbol (d * σ) T x ξ =
+      sectionSymbolRpow V (sectionClassicalPrincipalSymbol d P) σ x ξ := by
+  -- `A` is symmetric and nonnegative, so the principal symbol of `P` is Hermitian and positive
+  -- definite at every nonzero covector.
+  have hsym x ξ :=
+    (isPositive_sectionClassicalPrincipalSymbol_of_sectionChartSobolevRealization hμ hG hm.le hP
+      hA.isFormalAdjoint hApos x ξ).isSymmetric
+  exact sectionClassicalPrincipalSymbol_eq_sectionSymbolRpow_of_posPow_of_re_inner_pos hμ hΦ hρΦ he
+    hE hφ hP hsym (fun x _ hξ _ hv ↦
+      re_inner_sectionClassicalPrincipalSymbol_pos_of_sectionChartSobolevRealization hμ hG hP hPe
+        hA.isFormalAdjoint hApos x hξ hv) hm hA h hApos hker hT x ξ
+
+end IsSectionClassicalElliptic
 
 end TauCeti

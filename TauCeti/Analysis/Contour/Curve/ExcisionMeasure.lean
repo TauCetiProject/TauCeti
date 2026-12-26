@@ -22,7 +22,7 @@ measurability** makes each excised set null-measurable, so dominated convergence
 **Nullity of the times the curve spends exactly at a centre** gives the almost-everywhere
 convergence: away from those times the curve keeps a positive distance from the finite centre
 set, so the excision condition eventually fails outright
-(`TauCeti.eventually_not_exists_norm_sub_le`).
+(`Set.Finite.eventually_not_exists_norm_sub_le`).
 Injectivity on the interval is one convenient sufficient condition for the second — it makes those
 times finite — and is the general measure-theoretic fact `Set.InjOn.measure_setOf_mem_eq_zero`; a
 curve may revisit centres, so long as it does so on a null set of times.
@@ -128,7 +128,8 @@ theorem tendsto_intervalIntegral_excisionIndicator [NormedAddCommGroup E]
   · -- Off the null set of exact hits, the excision condition eventually fails outright.
     filter_upwards [measure_eq_zero_iff_ae_notMem.mp hnull] with t ht htab
     refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_not_exists_norm_sub_le fun h : γ t ∈ S => ht ⟨htab, h⟩]
+    filter_upwards [nhdsWithin_le_nhds
+        (S.finite_toSet.eventually_not_exists_norm_sub_le fun h : γ t ∈ S => ht ⟨htab, h⟩)]
       with ε hε
     exact (ite_eq_right hε).symm
 

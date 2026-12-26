@@ -11,6 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 import Mathlib.Topology.Algebra.ProperAction.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Topology.Algebra.Group.DirectedIntersection
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Limit
 
 /-!
 # Profinite groups: the finite-quotient limit description
@@ -25,8 +26,8 @@ The unbundled workhorse of profinite group theory, phrased for the type-class st
   element of `G` (`existsUnique_forall_mk_eq`; Ribes and Zalesskii, *Profinite Groups*,
   Proposition 1.1.4). This is the unbundled counterpart of `ProfiniteGrp.toLimit_surjective`
   and `ProfiniteGrp.toLimit_injective`, which describe the same identification for the
-  `ProfiniteGrp` category. The compactness input is
-  `IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed`.
+  `ProfiniteGrp` category. The compactness input is `exists_forall_quotientGroupMk_eq`, for a
+  family of open subgroups of a group which need not be compact.
 * Three companion forms of the same identification: a point of `G` is determined by its images
   in the finite quotients (`eq_of_forall_mk_eq`), a map into `G` is continuous as soon as all of
   its finite-quotient shadows are (`continuous_iff_forall_continuous_mk`), and a map into `G` has
@@ -64,6 +65,13 @@ section LimitDescription
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
   [TotallyDisconnectedSpace G]
 
+/-- Two elements of a profinite group with the same class modulo every open normal subgroup
+are equal. -/
+theorem eq_of_forall_mk_eq {x y : G}
+    (h : ∀ U : OpenNormalSubgroup G, (x : G ⧸ U.toSubgroup) = (y : G ⧸ U.toSubgroup)) : x = y := by
+  refine inv_mul_eq_one.mp (Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U ↦ ?_)
+  exact QuotientGroup.eq.mp (h U)
+
 /-- **Limit description of a profinite group** (unbundled). A family `x` of cosets of the open
 normal subgroups of a compact totally disconnected group `G` that is compatible along the
 canonical quotient maps is realized by a unique element of `G`: the natural map from `G` to
@@ -74,38 +82,12 @@ theorem existsUnique_forall_mk_eq (x : ∀ U : OpenNormalSubgroup G, G ⧸ (U : 
     (hcompat : ∀ (U V : OpenNormalSubgroup G) (_hle : (U : Subgroup G) ≤ V) (g : G),
       QuotientGroup.mk' (U : Subgroup G) g = x U → QuotientGroup.mk' (V : Subgroup G) g = x V) :
     ∃! g : G, ∀ U : OpenNormalSubgroup G, QuotientGroup.mk' (U : Subgroup G) g = x U := by
-  have hne : ∀ U : OpenNormalSubgroup G,
-      ((QuotientGroup.mk' (U : Subgroup G)) ⁻¹' {x U}).Nonempty := fun U =>
-    QuotientGroup.mk'_surjective (U : Subgroup G) (x U)
-  have hcl : ∀ U : OpenNormalSubgroup G,
-      IsClosed ((QuotientGroup.mk' (U : Subgroup G)) ⁻¹' {x U}) := fun U =>
-    isClosed_singleton.preimage (QuotientGroup.continuous_mk (N := (U : Subgroup G)))
-  have hdir : Directed (· ⊇ ·) fun U : OpenNormalSubgroup G =>
-      (QuotientGroup.mk' (U : Subgroup G)) ⁻¹' {x U} := by
-    rintro U V
-    refine ⟨U ⊓ V, fun g hgU => ?_, fun g hgV => ?_⟩
-    · rw [Set.mem_preimage, Set.mem_singleton_iff] at hgU ⊢
-      exact hcompat (U ⊓ V) U inf_le_left g hgU
-    · rw [Set.mem_preimage, Set.mem_singleton_iff] at hgV ⊢
-      exact hcompat (U ⊓ V) V inf_le_right g hgV
-  obtain ⟨g, hg⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    (fun U : OpenNormalSubgroup G => (QuotientGroup.mk' (U : Subgroup G)) ⁻¹' {x U}) hdir hne
-    (fun U ↦ (hcl U).isCompact) hcl
-  refine ⟨g, fun U => Set.mem_iInter.mp hg U, fun g' hg' => ?_⟩
-  have hgg : ∀ U : OpenNormalSubgroup G, QuotientGroup.mk' (U : Subgroup G) g = x U :=
-    fun U => Set.mem_iInter.mp hg U
-  have hgg' : ∀ U : OpenNormalSubgroup G, QuotientGroup.mk' (U : Subgroup G) g' = x U :=
-    fun U => hg' U
-  refine (inv_mul_eq_one.mp ?_).symm
-  refine Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U => ?_
-  exact QuotientGroup.eq.mp ((hgg U).trans (hgg' U).symm)
-
-/-- Two elements of a profinite group with the same class modulo every open normal subgroup
-are equal. -/
-theorem eq_of_forall_mk_eq {x y : G}
-    (h : ∀ U : OpenNormalSubgroup G, (x : G ⧸ U.toSubgroup) = (y : G ⧸ U.toSubgroup)) : x = y := by
-  refine inv_mul_eq_one.mp (Subgroup.eq_one_of_mem_iInf_openNormalSubgroup fun U ↦ ?_)
-  exact QuotientGroup.eq.mp (h U)
+  simp only [QuotientGroup.mk'_apply] at hcompat ⊢
+  have hopen (U : OpenNormalSubgroup G) : IsOpen ((U : Subgroup G) : Set G) := U.isOpen'
+  obtain ⟨g, hg⟩ := exists_forall_quotientGroupMk_eq
+    (H := fun U : OpenNormalSubgroup G ↦ (U : Subgroup G)) hopen
+    ((Subgroup.isClosed_of_isOpen _ (hopen (Classical.arbitrary _))).isCompact) x hcompat
+  exact ⟨g, hg, fun g' hg' ↦ eq_of_forall_mk_eq fun U ↦ (hg' U).trans (hg U).symm⟩
 
 /-- A map into a profinite group is continuous exactly when all of its composites with the
 quotient maps onto the finite quotients are.
@@ -115,19 +97,11 @@ the limit description can be checked one finite quotient at a time. -/
 theorem continuous_iff_forall_continuous_mk {X : Type*} [TopologicalSpace X] {f : X → G} :
     Continuous f ↔ ∀ U : OpenNormalSubgroup G,
       Continuous fun x ↦ (f x : G ⧸ U.toSubgroup) := by
-  refine ⟨fun hf U ↦ QuotientGroup.continuous_mk.comp hf, fun h ↦ ?_⟩
-  refine continuous_iff_continuousAt.mpr fun x₀ ↦ Filter.tendsto_def.mpr fun V hV ↦ ?_
-  obtain ⟨W, hWV, hWopen, hWx⟩ := mem_nhds_iff.mp hV
-  -- An open normal subgroup `U` small enough that the coset `f x₀ * U` stays inside `W`.
-  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
-    (hWopen.preimage (f := fun y ↦ f x₀ * y) (continuous_const.mul continuous_id))
-    (by simpa using hWx)
-  refine Filter.mem_of_superset
-    (((h U).isOpen_preimage _ (isOpen_discrete {(f x₀ : G ⧸ U.toSubgroup)})).mem_nhds rfl)
-    fun x hx ↦ ?_
-  have hmem : (f x₀)⁻¹ * f x ∈ U.toSubgroup := by
-    simpa using U.toSubgroup.inv_mem (QuotientGroup.eq.mp hx)
-  exact hWV (by simpa using hU hmem)
+  refine (isInducing_pi_quotientGroupMk (H := fun U : OpenNormalSubgroup G ↦ U.toSubgroup)
+    fun s hs ↦ ?_).continuous_iff.trans continuous_pi_iff
+  obtain ⟨W, hWs, hW, h1⟩ := mem_nhds_iff.1 hs
+  obtain ⟨U, hU⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hW h1
+  exact ⟨U, hU.trans hWs⟩
 
 /-- A map into a profinite group has dense range exactly when its composite with the quotient map
 onto every finite quotient is surjective: the cosets of the open normal subgroups form a basis of

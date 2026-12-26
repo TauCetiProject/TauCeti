@@ -11,6 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.GroupTheory.GroupAction.Basic
+import TauCeti.Data.Finset.Image
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
@@ -113,5 +114,26 @@ theorem eq_univ_of_sum_natCard_orbit_eq [Finite X] [Fintype (orbitRel.Quotient G
   exact (Finset.sum_lt_sum_of_subset (Finset.subset_univ S) (Finset.mem_univ ω) hω
     (Nat.pos_of_ne_zero ω.card_orbit_ne_zero) fun _ _ _ ↦ Nat.zero_le _).ne
     (h.trans sum_natCard_orbit.symm)
+
+/-- Representatives of distinct orbits cover all orbits exactly when their orbit sizes
+sum to the cardinality of the ambient type. -/
+theorem bijective_mk_iff_sum_natCard_orbit_eq [Finite X] {ι : Type*} [Fintype ι] (f : ι → X)
+    (hf : Function.Injective (fun i ↦ (⟦f i⟧ : orbitRel.Quotient G X))) :
+    Function.Bijective (fun i ↦ (⟦f i⟧ : orbitRel.Quotient G X)) ↔
+      ∑ i, Nat.card (orbit G (f i)) = Nat.card X := by
+  classical
+  let : Fintype (orbitRel.Quotient G X) := Fintype.ofFinite _
+  let q : ι → orbitRel.Quotient G X := fun i ↦ ⟦f i⟧
+  have hsum : ∑ ω ∈ Finset.univ.image q, Nat.card ω.orbit =
+      ∑ i, Nat.card (orbit G (f i)) := by
+    rw [Finset.sum_image hf.injOn]
+    simp only [orbitRel.Quotient.orbit_mk]
+  rw [← hsum]
+  constructor
+  · intro h
+    rw [Finset.image_univ_of_surjective (show Function.Surjective q from h.2)]
+    exact sum_natCard_orbit
+  · intro h
+    exact ⟨hf, Finset.image_univ_eq_univ_iff.mp (eq_univ_of_sum_natCard_orbit_eq h)⟩
 
 end MulAction

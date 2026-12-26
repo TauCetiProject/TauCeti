@@ -81,7 +81,7 @@ private lemma telescope_rho_piece_right_vertical (H : ℝ) :
     (Continuous.continuousOn (Differentiable.continuous fun s ↦
       ((hasDerivAt_fdBoundarySegment1 H s).differentiableAt.sub_const _)))
     (fun t _ ↦ (hasDerivAt_fdBoundarySegment1 H t).differentiableAt.sub_const _)
-    (by rw [hd]; exact continuousOn_const)
+    (by rw [hd]; exact intervalIntegrable_const)
     (fun t ht ↦ heval t ht ▸ fdBoundary_sub_rho_mem_slitPlane_of_lt_three H (by linarith [ht.2]))
     (fun t ht ↦ congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval t ⟨ht.1.le, ht.2.le⟩))
     (congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval 0 (left_mem_Icc.mpr (by norm_num))))
@@ -110,7 +110,7 @@ private lemma telescope_rho_piece_arc_first (H : ℝ) :
     (Differentiable.continuous fun s ↦
       (hasDerivAt_fdBoundarySegment2 s).differentiableAt.sub_const _).continuousOn
     (fun t _ ↦ (hasDerivAt_fdBoundarySegment2 t).differentiableAt.sub_const _)
-    (by rw [hd]; fun_prop)
+    (by rw [hd]; exact Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun t ht ↦ heval t ht ▸
       fdBoundary_sub_rho_mem_slitPlane_of_lt_three H (by linarith [ht.2]))
     (fun t ht ↦ congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval t ⟨ht.1.le, ht.2.le⟩))
@@ -144,7 +144,7 @@ private lemma telescope_rho_piece_arc_second (H : ℝ) (hδL : 0 < δL) (hδL1 :
     (Differentiable.continuous fun s ↦
       (hasDerivAt_fdBoundarySegment3 s).differentiableAt.sub_const _).continuousOn
     (fun t _ ↦ (hasDerivAt_fdBoundarySegment3 t).differentiableAt.sub_const _)
-    (by rw [hd]; fun_prop)
+    (by rw [hd]; exact Continuous.intervalIntegrable (by fun_prop) _ _)
     (fun t ht ↦ heval t ht ▸
       fdBoundary_sub_rho_mem_slitPlane_of_lt_three H (by linarith [ht.2]))
     (fun t ht ↦ congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval t ⟨ht.1.le, ht.2.le⟩))
@@ -176,7 +176,7 @@ private lemma telescope_rho_piece_left_vertical (hH : Real.sqrt 3 / 2 < H) (hδR
     (Continuous.continuousOn (Differentiable.continuous fun s ↦
       ((hasDerivAt_fdBoundarySegment4 H s).differentiableAt.sub_const _)))
     (fun t _ ↦ (hasDerivAt_fdBoundarySegment4 H t).differentiableAt.sub_const _)
-    (by rw [hd]; exact continuousOn_const)
+    (by rw [hd]; exact intervalIntegrable_const)
     (fun t ht ↦ heval t ht ▸
       fdBoundary_sub_rho_mem_slitPlane_of_three_lt hH.ne' (by linarith [ht.1]))
     (fun t ht ↦ congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval t ⟨ht.1.le, ht.2.le⟩))
@@ -204,7 +204,7 @@ private lemma telescope_rho_piece_ceiling (hH : Real.sqrt 3 / 2 < H) :
     (Differentiable.continuous fun s ↦
       (hasDerivAt_fdBoundarySegment5 H s).differentiableAt.sub_const _).continuousOn
     (fun t _ ↦ (hasDerivAt_fdBoundarySegment5 H t).differentiableAt.sub_const _)
-    (by rw [hd]; exact continuousOn_const)
+    (by rw [hd]; exact intervalIntegrable_const)
     (fun t ht ↦ heval t ht ▸
       fdBoundary_sub_rho_mem_slitPlane_of_three_lt hH.ne' (by linarith [ht.1]))
     (fun t ht ↦ congrArg (· - (UpperHalfPlane.ρ : ℂ)) (heval t ⟨ht.1.le, ht.2.le⟩))

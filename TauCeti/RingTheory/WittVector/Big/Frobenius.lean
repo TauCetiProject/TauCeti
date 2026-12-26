@@ -16,9 +16,14 @@ The Frobenius `F_n : W_S(R) → W_{S/n}(R)` shifts ghost components by multiplic
 of the index by `n`. Integral universal polynomials construct it over every commutative
 ring, including rings with torsion. It commutes with coefficient maps and restriction.
 
+For a prime `p`, the Frobenius `F_p` lifts the `p`-th power map: `F_p(x) ≡ x ^ p` modulo
+`p W_{S/p}(R)`, where `x ^ p` is restricted from `S` to `S / p`
+(`TauCeti.BigWittVector.frobenius_sub_pow_mem_span`).
+
 ## References
 
-* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), Lemma 1.4.
+* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), Lemma 1.4, and
+  Lemma 1.18 of arXiv:1006.3125v3.
 -/
 
 public section
@@ -183,5 +188,28 @@ theorem frobenius_zero (x : BigWittVector S R) : frobenius 0 x = 0 := by
     rw [TruncationSet.div_zero]
     infer_instance
   exact Subsingleton.elim _ _
+
+/-! ### The Frobenius congruence -/
+
+/-- **The Frobenius congruence.** For a prime `p`, the big Witt Frobenius `F_p` lifts the `p`-th
+power map modulo `p`: for `x ∈ W_S(R)`, the difference of `F_p(x)` and the `p`-th power of the
+restriction of `x` is divisible by `p` in `W_{S/p}(R)`. -/
+theorem frobenius_sub_pow_mem_span {p : ℕ} (hp : p.Prime) (x : BigWittVector S R) :
+    frobenius p x - restrict (S.div_le_self p) x ^ p ∈
+      Ideal.span {(p : BigWittVector (S / p) R)} := by
+  obtain ⟨x, rfl⟩ := map_surjective (S := S) (counit R) (counit_surjective R) x
+  obtain ⟨y, hy⟩ := exists_natCast_mul_ghostPolynomial_eq hp x.coeff
+  have h : (p : BigWittVector (S / p) (MvPolynomial R ℤ)) * mk' y =
+      frobenius p x - restrict (S.div_le_self p) x ^ p := by
+    refine ghostMap_injective (fun _ _ hq ↦ .of_ne_zero (Nat.cast_ne_zero.2 hq.ne_zero))
+      (funext fun k ↦ ?_)
+    have hk : ghostMap (mk' y) k = ghostPolynomial k y := by
+      rw [ghostMap_apply]
+      exact ghostPolynomial_congr fun d hd ↦ coeff_mk'_of_mem _ ((S / p).mem_of_dvd k.property hd)
+    simp only [map_mul, map_natCast, map_sub, map_pow, Pi.mul_apply, Pi.natCast_apply,
+      Pi.sub_apply, Pi.pow_apply, hk, hy k, ghostMap_frobenius, ghostMap_restrict]
+    simp only [ghostMap_apply]
+  rw [frobenius_map, ← map_restrict, ← map_pow, ← map_sub, ← h, map_mul, map_natCast]
+  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
 end TauCeti.BigWittVector

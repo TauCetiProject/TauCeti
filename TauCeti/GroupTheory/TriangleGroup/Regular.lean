@@ -82,7 +82,7 @@ theorem comap_stabilizer_toPerm_eq_ker (i : Fin n)
     (hi : MulAction.stabilizer t.monodromyGroup i = ⊥) :
     (MulAction.stabilizer (Perm (Fin n)) i).comap (toPerm t ha hb hc) =
       (toPerm t ha hb hc).ker :=
-  (toPerm t ha hb hc).comap_stabilizer_eq_ker i (by
+  ((toPerm t ha hb hc).comap_stabilizer_eq_ker_iff i).mpr (by
     rw [range_toPerm]
     exact hi)
 

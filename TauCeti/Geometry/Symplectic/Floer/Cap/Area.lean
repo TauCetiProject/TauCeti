@@ -655,7 +655,8 @@ theorem homotopyClass_loopwiseTrans (hw₁ : IsSmoothBasedHomotopy I γ₁ γ₁
   have hnat : HSpace.pathHmul hw₁.homotopyClass hw₂.homotopyClass ≫
       Path.collaredTransHom γ₁' γ₂' = Path.collaredTransHom γ₁ γ₂ ≫ R := by
     rw [homotopyClass_def, homotopyClass_def, HSpace.pathHmul_mk, Path.collaredTransHom_def,
-      Path.collaredTransHom_def, hR, collaredTransPath]
+      Path.collaredTransHom_def, Path.collaredTransPath_def, Path.collaredTransPath_def, hR,
+      collaredTransPath]
     have h := Path.Homotopic.map_trans_evalAt (Path.reparamHomotopy Path.collaredTransReparam
       Path.continuous_collaredTransReparam Path.collaredTransReparam_zero
       Path.collaredTransReparam_one) ((hw₁.toPath.prod hw₂.toPath).map

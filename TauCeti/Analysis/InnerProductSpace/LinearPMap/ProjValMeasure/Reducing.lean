@@ -38,6 +38,7 @@ charged by the spectral measure of some vector of `U`
   `P_A((t - ε, t + ε)) Q ≠ 0` for every `ε > 0`.
 * `IsSelfAdjoint.spectrum_restrict_eq_image_spectrumOf`: `σ(A|_U)` is the support of `P_A` on
   the vectors of `U`.
+* `IsSelfAdjoint.spectrum_eq_image_spectrumOf`: `σ(A)` is the support of `P_A`.
 
 ## References
 
@@ -118,15 +119,21 @@ charged by the spectral measure `μ^A_f` of some `f ∈ U`. -/
 theorem _root_.IsSelfAdjoint.spectrum_restrict_eq_image_spectrumOf (hA : IsSelfAdjoint A)
     (hR : A.IsReducing U) :
     (A.restrict hR.isInvariant.apply_mem).spectrum =
-      ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).spectrumOf (· ∈ U) := by
-  ext z
-  refine ⟨fun hz ↦ ?_, ?_⟩
-  · have him : z.im = 0 := (hR.isSelfAdjoint_restrict hA).spectrum_subset_im_eq_zero hz
-    rw [← Complex.re_add_im z, him, Complex.ofReal_zero, zero_mul, add_zero] at hz ⊢
-    exact ⟨z.re, ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo.2
-      ((hA.ofReal_mem_spectrum_restrict_iff hR z.re).1 hz), rfl⟩
-  · rintro ⟨t, ht, rfl⟩
-    exact (hA.ofReal_mem_spectrum_restrict_iff hR t).2
-      (ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo.1 ht)
+      ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).spectrumOf (· ∈ U) :=
+  (hR.isSelfAdjoint_restrict hA).spectrum_eq_image_of_forall_ofReal_mem_iff fun t ↦
+    (hA.ofReal_mem_spectrum_restrict_iff hR t).trans
+      ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo.symm
+
+/-- **The spectrum of a self-adjoint operator is the support of its spectral measure.** It
+consists of the real points `t` every neighbourhood of which is charged by the spectral measure
+`μ^A_f` of some vector `f`. -/
+theorem _root_.IsSelfAdjoint.spectrum_eq_image_spectrumOf (hA : IsSelfAdjoint A) :
+    A.spectrum = ((↑) : ℝ → ℂ) '' (A.spectralPVM hA).spectrumOf fun _ ↦ True :=
+  hA.spectrum_eq_image_of_forall_ofReal_mem_iff fun t ↦ by
+    have h := ProjValMeasure.mem_spectrumOf_mem_iff_forall_Ioo (P := A.spectralPVM hA) (U := ⊤)
+      (t := t)
+    simp only [Submodule.mem_top, Submodule.starProjection_top, ← ContinuousLinearMap.one_def,
+      mul_one] at h
+    exact (hA.ofReal_mem_spectrum_iff t).trans h.symm
 
 end LinearPMap

@@ -67,7 +67,7 @@ theorem surjective_map_sub_mul_map (s : WittVector p k) (F G : k →+* k)
     ((map F).toAddMonoidHom - (AddMonoidHom.mulLeft s).comp (map G).toAddMonoidHom) fun y ↦ ?_
   obtain ⟨t, ht⟩ := h y
   refine ⟨teichmuller p t, ?_⟩
-  simp only [Function.comp_apply, AddMonoidHom.sub_apply, AddMonoidHom.coe_comp,
+  simp only [Function.comp_apply, sub_apply, AddMonoidHom.coe_comp,
     AddMonoidHom.coe_mulLeft, map_sub, map_mul]
   simpa using ht
 

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Adjugate.CramerKernel
+public import TauCeti.LinearAlgebra.Matrix.Adjugate.Cramer.Kernel
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 

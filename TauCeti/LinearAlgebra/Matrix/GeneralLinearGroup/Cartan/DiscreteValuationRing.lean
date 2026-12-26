@@ -12,6 +12,7 @@ import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.InvariantFactor
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
 import TauCeti.RingTheory.Localization.IntegerMultiple
 
@@ -45,6 +46,9 @@ which reads the exponents off the valuations of minors.
   every diagonal matrix with unit entries into `g GLₙ(R) g⁻¹`, since writing `g = k d k'` with `d`
   diagonal, those matrices commute with `d`.
 
+The exponents in an integral matrix expressed as a diagonal of uniformizer powers up to
+integral changes of basis are nonnegative.
+
 ## References
 
 * I. G. Macdonald, *Spherical Functions on a Group of p-adic Type*, Ramanujan Institute (1971),
@@ -58,28 +62,6 @@ public section
 open Matrix DoubleCoset
 
 namespace TauCeti
-
-section Diagonal
-
-variable {R : Type*} [CommRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
-
-/-- A diagonal matrix of powers of `π`, with nonnegative exponents, is the image of the diagonal
-matrix of the same powers of `ϖ`. -/
-private theorem coe_diagGL_zpow_natCast (hπ : algebraMap R K ϖ = π) (α : Fin n → ℕ) :
-    ((GeneralLinearGroup.diagonal fun i ↦ π ^ (α i : ℤ) : GL (Fin n) K) : Matrix (Fin n) (Fin n)
-        K) =
-      (diagonal fun i ↦ ϖ ^ α i).map (algebraMap R K) := by
-  ext i j
-  by_cases hij : i = j <;> simp [hij, ← hπ]
-
-/-- Adding a common shift `m` to the exponents of `diag(π^a)` multiplies it by the scalar `π^m`. -/
-private theorem diagGL_zpow_add_const (a : Fin n → ℤ) (m : ℤ) :
-    (GeneralLinearGroup.diagonal fun i ↦ π ^ (a i + m) : GL (Fin n) K) =
-      GeneralLinearGroup.scalar (Fin n) (π ^ m) * GeneralLinearGroup.diagonal fun i ↦ π ^ a i := by
-  rw [← diagGL_const_mul]
-  simp only [_root_.zpow_add, mul_comm]
-
-end Diagonal
 
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ} {n : ℕ}
@@ -248,5 +230,67 @@ theorem exists_conj_diagGL_mem_conjAct (g : GL (Fin n) K) :
         GeneralLinearGroup.map (algebraMap R K) k₂ := by
         rw [hc.inv_mul_cancel]
     _ = _ := by group
+
+open Matrix.GeneralLinearGroup in
+/-- If integral changes of basis carry a diagonal of powers of a nonunit to an integral
+matrix, every exponent is nonnegative. -/
+theorem nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map
+    {R K ι : Type*} [CommRing R] [Field K] [Algebra R K] [FaithfulSMul R K]
+    [Fintype ι] [DecidableEq ι] {ϖ : R} {π : Kˣ} {g : GL ι K}
+    (hent : ∀ i j, (g : Matrix ι ι K) i j ∈ Set.range (algebraMap R K))
+    (hϖ : ¬ IsUnit ϖ) (hπ : algebraMap R K ϖ = π) {a : ι → ℤ} {x y : GL ι R}
+    (hg : g = map (algebraMap R K) x * GeneralLinearGroup.diagonal (fun k ↦ π ^ a k) *
+      map (algebraMap R K) y) (i : ι) :
+    0 ≤ a i := by
+  by_contra hi; push Not at hi
+  let m : ℕ := (-a i).toNat
+  have hmpos : 0 < m := by omega
+  have hma : a i = -(m : ℤ) := by omega
+  let hmat : Matrix ι ι K :=
+    ((x⁻¹ : GL ι R) : Matrix ι ι R).map (algebraMap R K) *
+      (g : Matrix ι ι K) *
+      ((y⁻¹ : GL ι R) : Matrix ι ι R).map (algebraMap R K)
+  have hdiag : hmat = ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL ι K) :
+      Matrix ι ι K) := by
+    have hGL : map (algebraMap R K) x⁻¹ * g * map (algebraMap R K) y⁻¹ =
+        GeneralLinearGroup.diagonal fun k ↦ π ^ a k := by rw [hg, map_inv, map_inv]; group
+    simpa only [hmat, Units.val_mul, val_map_apply, RingHom.mapMatrix_apply] using
+      congrArg (fun u : GL ι K ↦ (u : Matrix ι ι K)) hGL
+  let hS := (algebraMap R K).range
+  have hmem : hmat i i ∈ hS := by
+    exact Matrix.mul_apply_mem (s := hS)
+      (Matrix.mul_apply_mem (s := hS) (fun _ _ ↦ RingHom.mem_range_self _ _) hent)
+      (fun _ _ ↦ RingHom.mem_range_self _ _) i i
+  obtain ⟨r, hr⟩ := hmem
+  have hr' : algebraMap R K r = ((π : K) ^ m)⁻¹ := by
+    simpa [hdiag, coe_diagonal_apply, hma, Units.val_zpow_eq_zpow_val] using hr
+  have hmul : algebraMap R K (ϖ ^ m * r) = algebraMap R K 1 := by
+    rw [map_mul, map_one, hr', map_pow, hπ, mul_inv_cancel₀ (pow_ne_zero m π.ne_zero)]
+  exact hϖ ((isUnit_pow_iff hmpos.ne').mp
+    (isUnit_iff_exists_inv.mpr ⟨r, FaithfulSMul.algebraMap_injective R K hmul⟩))
+
+open Matrix.GeneralLinearGroup in
+/-- Associated elements give the same diagonal double coset for a fixed exponent vector. -/
+theorem doubleCoset_diagGL_zpow_eq_of_associated
+    {R K ι : Type*} [CommRing R] [CommRing K] [Algebra R K] [Fintype ι] [DecidableEq ι]
+    {ϖ₁ ϖ₂ : R} {π₁ π₂ : Kˣ} (hϖ : Associated ϖ₁ ϖ₂)
+    (hπ₁ : algebraMap R K ϖ₁ = π₁) (hπ₂ : algebraMap R K ϖ₂ = π₂) (a : ι → ℤ) :
+    doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₁ ^ a i)
+        (map (n := ι) (algebraMap R K)).range
+        (map (n := ι) (algebraMap R K)).range =
+      doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π₂ ^ a i)
+        (map (n := ι) (algebraMap R K)).range
+        (map (n := ι) (algebraMap R K)).range := by
+  obtain ⟨u, hu⟩ := hϖ
+  have hπu : π₂ = π₁ * Units.map (algebraMap R K).toMonoidHom u :=
+    Units.ext (by simpa [hπ₁, hπ₂] using (congrArg (algebraMap R K) hu).symm)
+  let d : GL ι K := map (algebraMap R K) (GeneralLinearGroup.diagonal fun i ↦ u ^ a i)
+  have hdiag : GeneralLinearGroup.diagonal (fun i ↦ π₂ ^ a i) =
+      GeneralLinearGroup.diagonal (fun i ↦ π₁ ^ a i) * d := by
+    dsimp only [d]; rw [map_diagGL, ← map_mul]
+    congr 1; funext i; simp [hπu, mul_zpow]
+  have hd : d ∈ (map (n := ι) (algebraMap R K)).range := ⟨_, rfl⟩
+  exact (doubleCoset_eq_of_mem (mem_doubleCoset.mpr
+    ⟨1, one_mem _, d, hd, by rw [one_mul, hdiag]⟩)).symm
 
 end TauCeti

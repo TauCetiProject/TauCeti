@@ -75,12 +75,12 @@ def ofProdContinuousLinearEquiv [TopologicalSpace M] [DiscreteTopology M] :
   left_inv := (ofProd c).left_inv
   right_inv := (ofProd c).right_inv
   continuous_toFun := by
-    obtain rfl := DiscreteTopology.eq_bot (α := M)
+    obtain rfl := DiscreteTopology.eq_bot (X := M)
     refine continuous_induced_rng.2 ?_
     rw [Equiv.symm_comp_self]
     exact @continuous_id _ (@instTopologicalSpaceProd L M _ ⊥)
   continuous_invFun := by
-    obtain rfl := DiscreteTopology.eq_bot (α := M)
+    obtain rfl := DiscreteTopology.eq_bot (X := M)
     exact continuous_induced_dom
 
 @[simp]

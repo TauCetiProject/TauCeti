@@ -1049,6 +1049,33 @@ theorem detLineCongr_neg_apply (f : M →ₗ[R] N) [Module.Free R (ker f)]
 
 end CommRing
 
+section Monoid
+
+variable {G : Type*} [Monoid G] (f : M →ₗ[R] N)
+  {ρ : G →* (M ≃ₗ[R] M)} {σ : G →* (N ≃ₗ[R] N)}
+  (h : ∀ g, f ∘ₗ (ρ g).toLinearMap = (σ g).toLinearMap ∘ₗ f)
+
+/-- A pair of actions intertwined by `f` induces an action on its determinant line.
+Over a linearly ordered commutative ring, composing with `LinearEquiv.orientationCharacter` gives
+the sign representation. -/
+def detLineAction : G →* (f.detLine ≃ₗ[R] f.detLine) where
+  toFun g := f.detLineCongr (ρ g) (σ g) (h g)
+  map_one' := by
+    rw [LinearEquiv.one_eq_refl, ← f.detLineCongr_refl]
+    exact f.detLineCongr_congr (by rw [map_one, LinearEquiv.one_eq_refl])
+      (by rw [map_one, LinearEquiv.one_eq_refl]) _ _
+  map_mul' g k := by
+    rw [LinearEquiv.mul_eq_trans, ← f.detLineCongr_trans]
+    exact f.detLineCongr_congr (by rw [map_mul, LinearEquiv.mul_eq_trans])
+      (by rw [map_mul, LinearEquiv.mul_eq_trans]) _ _
+
+@[simp]
+theorem detLineAction_apply (g : G) :
+    f.detLineAction h g = f.detLineCongr (ρ g) (σ g) (h g) :=
+  (rfl)
+
+end Monoid
+
 section Field
 
 variable {K : Type*} [Field K] {M N : Type*} [AddCommGroup M] [Module K M]

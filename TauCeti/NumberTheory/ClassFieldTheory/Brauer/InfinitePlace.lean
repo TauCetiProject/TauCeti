@@ -95,7 +95,7 @@ theorem infiniteInvMap_eq_realInv_comp (w : InfinitePlace K)
 /-- The invariant at a complex place always vanishes. -/
 theorem infiniteInvMap_eq_zero_of_isComplex (w : InfinitePlace K) (hw : w.IsComplex)
     (x : Br w.Completion) : infiniteInvMap w x = 0 := by
-  rw [infiniteInvMap_of_isComplex w hw, AddMonoidHom.zero_apply]
+  rw [infiniteInvMap_of_isComplex w hw, zero_apply]
 
 /-- At a real place the image of the invariant is precisely the two-torsion of `ℚ/ℤ`. -/
 theorem range_infiniteInvMap_of_isReal (w : InfinitePlace K) (hw : w.IsReal) :

@@ -127,6 +127,11 @@ theorem zero_notMem_rayDegrees (w : SupportedRay d) : (0 : N) ∉ w.rayDegrees :
   have : (0 : ℤ) = a := w.isPrimitive.zsmul_left_injective (by simpa using h)
   omega
 
+/-- A natural multiple on a supported ray has positive multiplier. -/
+theorem pos_of_nsmul_mem_rayDegrees {w : SupportedRay d} {m : N} {p : ℕ}
+    (h : p • m ∈ w.rayDegrees) : 0 < p :=
+  Nat.pos_of_ne_zero fun hp ↦ by simp [hp] at h
+
 /-- Every degree on a supported ray is nonzero. -/
 theorem ne_zero_of_mem_rayDegrees {w : SupportedRay d} {n : N}
     (hn : n ∈ w.rayDegrees) : n ≠ 0 := by

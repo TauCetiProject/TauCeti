@@ -16,6 +16,7 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.RingTheory.Ideal.AffineBlowup.StrictTransform
 import TauCeti.RingTheory.RegularLocalRing.AssociatedGraded
+import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
 # Exceptional multiplicities of total transforms under point blowups

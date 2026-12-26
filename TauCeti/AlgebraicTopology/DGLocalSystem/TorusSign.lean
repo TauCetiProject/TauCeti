@@ -118,7 +118,7 @@ theorem torusSignCharacter_apply (γ : MooreFreeLoopSpace Q)
 loops of free loops at `γ`. -/
 theorem torusSignCharacter_eq_one_iff (γ : MooreFreeLoopSpace Q) :
     torusSignCharacter c γ = 1 ↔ ∀ g, c (γ.torusClassHom (Additive.ofMul g)) = 0 := by
-  simp only [MonoidHom.ext_iff, torusSignCharacter_apply, MonoidHom.one_apply,
+  simp only [MonoidHom.ext_iff, torusSignCharacter_apply, one_apply,
     neg_one_uzpow_eq_one_iff]
 
 /-- **The torus sign character is natural under free loop maps**: precomposed with the map that

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Matrix.PositiveDeterminant
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.Topology.Algebra.Module.FiniteDimension.ToMatrix
 
 /-!
 # Smooth paths of orientation-preserving linear maps
@@ -42,20 +43,15 @@ theorem exists_contDiff_det_pos (L : E →L[ℝ] E) (hL : 0 < L.det) :
       fun t => ?_⟩
     simp [ContinuousLinearMap.det, LinearMap.det_eq_one_of_not_module_finite hfin]
   let b := Module.finBasis ℝ E
-  let T := ((Matrix.toLin b b).trans LinearMap.toContinuousLinearMap).toContinuousLinearEquiv
-  -- Compute the locally constructed transport through the chosen finite basis.
-  have hT (A) : T A = LinearMap.toContinuousLinearMap (Matrix.toLin b b A) := rfl
-  have hdet (A : Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ) :
-      (T A).det = A.det := by
-    simp only [hT, LinearMap.det_toContinuousLinearMap, LinearMap.det_toLin]
+  let T := (toMatrixCLE b).symm
   obtain ⟨δ, hδ, hδ0, hδ1, hδdet⟩ :=
-    Matrix.exists_contDiff_det_pos (T.symm L) (by simpa only [← hdet, T.apply_symm_apply] using hL)
-  refine ⟨fun t => T (δ t), T.contDiff.comp hδ, ?_, ?_, ?_⟩
-  · simp only [hδ0, hT, Matrix.toLin_one]
+    Matrix.exists_contDiff_det_pos (T.symm L)
+      (by rwa [← det_toMatrixCLE_symm b, T.apply_symm_apply])
+  refine ⟨fun t => T (δ t), T.contDiff.comp hδ, ?_, ?_, fun t => ?_⟩ <;> dsimp only
+  · rw [hδ0, toMatrixCLE_symm_one]
     rfl
-  · simp only [hδ1, T.apply_symm_apply]
-  · intro t
-    rw [hdet]
+  · rw [hδ1, T.apply_symm_apply]
+  · rw [det_toMatrixCLE_symm]
     exact hδdet t
 
 end ContinuousLinearMap

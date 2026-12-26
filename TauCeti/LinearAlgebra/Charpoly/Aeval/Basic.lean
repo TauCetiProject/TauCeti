@@ -9,7 +9,9 @@ public import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 public import Mathlib.RingTheory.Polynomial.Tower
 public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.Tschirnhaus
 
 /-!
 # Characteristic roots of a polynomial in an endomorphism
@@ -34,10 +36,17 @@ those of `F`.
 
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
+* `LinearMap.splits_map_charpoly_aeval`: if the characteristic polynomial of `f` splits over `S`,
+  so does that of `p(f)`. Here `S` can be any commutative `R`-algebra.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
-* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
+* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`;
+  `Matrix.aroots_charpoly_pow` is the same statement for a square matrix.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
   the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
+* `LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero`: a polynomial killing `f` vanishes at
+  every characteristic root of `f` in `S`.
+* `Matrix.mem_of_mem_roots_charpoly_of_aeval_eq_zero`: over an integral domain, the
+  characteristic roots of a matrix killed by `∏_{y ∈ μ} (X - y)` lie in `μ`.
 
 ## References
 
@@ -77,6 +86,16 @@ theorem map_charpoly_aeval_eq_prod_aroots (f : Module.End R M)
   rw [← charpoly_toMatrix (aeval f p) b, ← Matrix.charpoly_map, hpA,
     Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits (hfA ▸ hf), ← hfA]
   simp [aroots, eval_map_algebraMap]
+
+omit [IsDomain S] in
+/-- If the characteristic polynomial of an endomorphism `f` of a finite free module splits over a
+commutative ring `S`, then so does that of `p(f)` for every polynomial `p`. -/
+theorem splits_map_charpoly_aeval (f : Module.End R M)
+    (hf : (f.charpoly.map (algebraMap R S)).Splits) (p : R[X]) :
+    ((aeval f p).charpoly.map (algebraMap R S)).Splits := by
+  rw [charpoly_aeval_eq_resultant f p le_rfl,
+    ← tschirnhausPolynomial_eq_resultant f.charpoly_monic p le_rfl]
+  exact splits_map_tschirnhausPolynomial hf p
 
 /-- **Spectral mapping for characteristic roots.** If the characteristic polynomial of an
 endomorphism `f` of a finite free module splits over a domain `S`, then the characteristic roots
@@ -145,3 +164,32 @@ theorem aeval_pow_finrank_eq_zero_of_splits [IsDomain R]
     Polynomial.aeval_eq_zero_of_dvd_aeval_eq_zero hdvd (LinearMap.aeval_self_charpoly f)
 
 end LinearMap
+
+namespace Matrix
+
+variable {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [IsDomain S]
+  [Algebra R S]
+
+/-- If the characteristic polynomial of a square matrix `A` splits over a domain `S`, then the
+characteristic roots of `A ^ r` in `S` are the `r`-th powers of those of `A`, counted with
+algebraic multiplicity. -/
+theorem aroots_charpoly_pow (A : Matrix n n R) (hA : (A.charpoly.map (algebraMap R S)).Splits)
+    (r : ℕ) : (A ^ r).charpoly.aroots S = (A.charpoly.aroots S).map (· ^ r) := by
+  rw [← charpoly_mulVecLin, ← charpoly_mulVecLin, mulVecLin_pow]
+  exact LinearMap.aroots_charpoly_pow _ (by rwa [charpoly_mulVecLin]) r
+
+/-- Over an integral domain, the characteristic roots of a matrix `Z` killed by
+`∏_{y ∈ μ} (X - y)` lie in `μ`. -/
+theorem mem_of_mem_roots_charpoly_of_aeval_eq_zero [IsDomain R]
+    {Z : Matrix n n R} {μ : Multiset R} (h_kill : aeval Z (μ.map fun y ↦ X - C y).prod = 0)
+    {x : R} (hx : x ∈ Z.charpoly.roots) : x ∈ μ := by
+  -- read `Z` as the endomorphism `Z.mulVecLin` of `n → R`
+  have h := LinearMap.aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (S := R) Z.mulVecLin
+    (p := (μ.map fun y ↦ X - C y).prod) ?_ (z := x) ?_
+  · simpa [eval_multiset_prod, Multiset.prod_eq_zero_iff, sub_eq_zero, eq_comm] using h
+  · have hZ : Z.mulVecLin = toLinAlgEquiv' Z :=
+      LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
+    rw [hZ, aeval_algEquiv, AlgHom.comp_apply, h_kill, map_zero]
+  · simpa [aroots_def, charpoly_mulVecLin] using hx
+
+end Matrix

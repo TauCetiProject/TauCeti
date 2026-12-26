@@ -9,9 +9,9 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.Algebra.Structures
+import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Covectors
 
 /-!
 # The wedge product of a finite family of one-forms
@@ -19,8 +19,8 @@ import Mathlib.Geometry.Manifold.Algebra.Structures
 For one-forms `α 0, …, α (k - 1)` on a manifold, their wedge product
 `α 0 ∧ ⋯ ∧ α (k - 1)` is the `k`-form whose value on tangent vectors `v 0, …, v (k - 1)` is the
 determinant of the matrix `(α i (v j))` (`TauCeti.RoughForm.wedgeFamily`). It is built pointwise
-from Mathlib's row determinant `Matrix.detRowAlternating`, precomposed with the linear map
-`v ↦ (α i v)ᵢ`. For two one-forms it is the binary wedge product `α 0 ∧ α 1`
+from the wedge of continuous covectors `ContinuousAlternatingMap.wedgeCovectors`. For two one-forms
+it is the binary wedge product `α 0 ∧ α 1`
 (`TauCeti.RoughForm.wedgeFamily_two`).
 
 This is the form `dx₁ ∧ ⋯ ∧ dxₙ` of a family of coordinate one-forms, the standard way to produce a
@@ -75,9 +75,9 @@ namespace RoughForm
 on tangent vectors `v 0, …, v (k - 1)` is the determinant of the matrix `(α i (v j))`
 (`TauCeti.RoughForm.wedgeFamily_apply`). -/
 def wedgeFamily (α : Fin k → RoughForm I M ℝ 1) : RoughForm I M ℝ k := fun x ↦
-  (AlternatingMap.toContinuousAlternatingMap Matrix.detRowAlternating).compContinuousLinearMap
-    (ContinuousLinearMap.pi fun i ↦
-      (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α i x))
+  let L : Fin k → E →L[ℝ] ℝ := fun i ↦
+    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α i x)
+  ContinuousAlternatingMap.wedgeCovectors L
 
 /-- The wedge product of a family of one-forms is the determinant of the matrix of the one-forms
 evaluated on the tangent vectors. -/
@@ -85,16 +85,16 @@ evaluated on the tangent vectors. -/
 theorem wedgeFamily_apply (α : Fin k → RoughForm I M ℝ 1) (x : M)
     (v : Fin k → TangentSpace I x) :
     wedgeFamily α x v = (Matrix.of fun i j ↦ α i x ![v j]).det := by
-  -- Mathlib defines `Matrix.det` as `Matrix.detRowAlternating` evaluated on the rows of the
-  -- matrix; here the rows are `j ↦ (α i x (v j))ᵢ`.
-  have hrows : wedgeFamily α x v = (Matrix.of fun j i ↦ α i x fun _ ↦ v j).det := by
-    rw [wedgeFamily, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-      AlternatingMap.coe_toContinuousAlternatingMap]
-    rfl
-  rw [hrows, ← det_transpose]
+  let L : Fin k → E →L[ℝ] ℝ := fun i ↦
+    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)).symm (α i x)
+  dsimp only [wedgeFamily]
+  -- TangentSpace I x is the model space E; the explicit type keeps the normed-space
+  -- instance for the pointwise wedge on E.
+  change ContinuousAlternatingMap.wedgeCovectors L (show Fin k → E from v) = _
+  rw [ContinuousAlternatingMap.wedgeCovectors_apply]
   congr 1
   ext i j
-  rw [transpose_apply, of_apply, of_apply]
+  simp only [L, of_apply]
   exact congrArg (α i x) (funext fun l ↦ (Matrix.cons_val_fin_one (v j) ![] l).symm)
 
 /-- The wedge product of two one-forms as a family is their binary wedge product. -/

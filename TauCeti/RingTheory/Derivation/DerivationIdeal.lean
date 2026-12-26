@@ -34,7 +34,8 @@ elements `f ∈ I` (`Ideal.derivativeIdeal_def`). It satisfies the universal pro
 `Ideal.derivativeIdeal_le_iff`, commutes with suprema (`Ideal.derivativeIdeal_iSup`,
 `Ideal.derivativeIdeal_sup`), has explicit generators `Ideal.derivativeIdeal_span`, satisfies the
 Leibniz inclusion `Ideal.derivativeIdeal_mul_le`, and lowers ideal powers by at most one
-(`Ideal.derivativeIdeal_le_pow_of_le_pow_succ`).
+(`Ideal.derivativeIdeal_le_pow_of_le_pow_succ`), so that its `m`-th iterate lowers them by at most
+`m` (`Ideal.iterate_derivativeIdeal_le_pow`).
 -/
 
 public section
@@ -231,5 +232,15 @@ theorem derivativeIdeal_le_pow_of_le_pow_succ {n : ℕ} (h : I ≤ J ^ (n + 1)) 
   refine (derivativeIdeal_le_iff k).mpr ⟨h.trans (Ideal.pow_le_pow_right n.le_succ), ?_⟩
   intro D f hf
   simpa using D.apply_mem_pow_smul_top_of_mem_pow_succ (h hf)
+
+/-- The `m`-th iterated derivative ideal lowers ideal powers by at most `m`: if
+`I ≤ J ^ (n + m)` then `(derivativeIdeal k)^[m] I ≤ J ^ n`. -/
+theorem iterate_derivativeIdeal_le_pow {m n : ℕ} (h : I ≤ J ^ (n + m)) :
+    (derivativeIdeal k)^[m] I ≤ J ^ n := by
+  induction m generalizing I with
+  | zero => simpa using h
+  | succ m ih =>
+    rw [Function.iterate_succ_apply]
+    exact ih (derivativeIdeal_le_pow_of_le_pow_succ k (by rwa [← add_assoc] at h))
 
 end Ideal

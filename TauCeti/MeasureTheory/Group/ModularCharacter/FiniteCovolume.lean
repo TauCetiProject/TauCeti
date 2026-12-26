@@ -90,7 +90,7 @@ theorem isMulRightInvariant_of_measure_ne_top (hD : IsFundamentalDomain Λ D μ)
     (hDμ : μ D ≠ ∞) : μ.IsMulRightInvariant :=
   ⟨fun t ↦ by
     rw [map_right_mul_eq_modularCharacter_smul_of_regular,
-      hD.modularCharacter_eq_one_of_measure_ne_top hDμ, MonoidHom.one_apply, one_smul]⟩
+      hD.modularCharacter_eq_one_of_measure_ne_top hDμ, one_apply, one_smul]⟩
 
 end MeasureTheory.IsFundamentalDomain
 

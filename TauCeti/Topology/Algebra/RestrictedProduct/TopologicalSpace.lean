@@ -21,10 +21,15 @@ at single indices tend to `1`, and evaluation at an index is an open map.
 On a subspace lying in the reference sets at every index of some `T` with `𝓕 ≤ 𝓟 T` (over the
 cofinite filter: outside finitely many indices), the restricted-product topology agrees with the
 product topology.
+When all reference subgroups are the full factors, `Filter.restrictedProductTopContinuousMulEquiv`
+identifies the restricted product with the ordinary product as a topological group.
 A restricted product of nonempty clopen reference sets is weakly locally compact only if all but
 finitely many reference sets are compact
 (`eventually_isCompact_of_weaklyLocallyCompactSpace_restrictedProduct`), the converse of Mathlib's
 `RestrictedProduct.weaklyLocallyCompactSpace_of_cofinite`.
+A restricted product of totally disconnected spaces is totally disconnected
+(`RestrictedProduct.instTotallyDisconnectedSpace`).
+
 The instance `TauCeti.fact_isOpen_coe_subtype_val` passes openness of the reference sets to the
 restriction of the family to a subtype of the index type.
 
@@ -220,6 +225,36 @@ theorem discreteTopology_restrictedProduct (hA : ∀ᶠ i in cofinite, (A i).Sub
 
 variable {G : ι → Type v} [∀ i, Group (G i)] [∀ i, TopologicalSpace (G i)]
 
+/-- When every reference subgroup is the whole factor, the restricted product is the ordinary
+product, with its product topology, for any filter on the indices. -/
+@[to_additive /-- When every reference additive subgroup is the whole factor, the restricted
+product is the ordinary product, with its product topology, for any filter on the indices. -/]
+def _root_.Filter.restrictedProductTopContinuousMulEquiv (𝓕 : Filter ι) :
+    (Πʳ i, [G i, (⊤ : Subgroup (G i))]_[𝓕]) ≃ₜ* (∀ i, G i) where
+  toFun x := x
+  invFun x := ⟨x, .of_forall fun _ ↦ Subgroup.mem_top _⟩
+  left_inv _ := RestrictedProduct.ext _ _ fun _ ↦ rfl
+  right_inv _ := rfl
+  map_mul' _ _ := rfl
+  continuous_toFun := RestrictedProduct.continuous_coe
+  continuous_invFun :=
+    RestrictedProduct.isEmbedding_structureMap.continuous.comp
+      (continuous_pi fun i ↦ (continuous_apply i).subtype_mk fun _ ↦ Subgroup.mem_top _)
+
+/-- The equivalence with the full product preserves every coordinate. -/
+@[to_additive (attr := simp) /-- The equivalence with the full product preserves every
+coordinate. -/]
+theorem _root_.Filter.restrictedProductTopContinuousMulEquiv_apply (𝓕 : Filter ι)
+    (x : Πʳ i, [G i, (⊤ : Subgroup (G i))]_[𝓕]) (i : ι) :
+    Filter.restrictedProductTopContinuousMulEquiv 𝓕 x i = x i := (rfl)
+
+/-- Inserting an element of the full product preserves every coordinate. -/
+@[to_additive (attr := simp) /-- Inserting an element of the full product preserves every
+coordinate. -/]
+theorem _root_.Filter.restrictedProductTopContinuousMulEquiv_symm_apply (𝓕 : Filter ι)
+    (x : ∀ i, G i) (i : ι) :
+    (Filter.restrictedProductTopContinuousMulEquiv 𝓕).symm x i = x i := (rfl)
+
 /-- A restricted product of discrete groups relative to the trivial reference subgroups is
 discrete. -/
 instance discreteTopology_restrictedProduct_bot [∀ i, DiscreteTopology (G i)] :
@@ -266,3 +301,17 @@ instance fact_isOpen_coe_subtype_val {ι : Type*} {G : ι → Type*} {K : ι →
   ⟨fun i ↦ hB.out i.val⟩
 
 end TauCeti
+
+open scoped RestrictedProduct
+
+namespace RestrictedProduct
+
+/-- A restricted product of totally disconnected spaces, over any filter, is totally disconnected:
+it maps continuously and injectively into the full product. -/
+instance instTotallyDisconnectedSpace {ι : Type*} {R : ι → Type*} [∀ i, TopologicalSpace (R i)]
+    [∀ i, TotallyDisconnectedSpace (R i)] {A : ∀ i, Set (R i)} {𝓕 : Filter ι} :
+    TotallyDisconnectedSpace (Πʳ i, [R i, A i]_[𝓕]) :=
+  ⟨isTotallyDisconnected_of_image (f := fun x i ↦ x i) continuous_coe.continuousOn
+    DFunLike.coe_injective (isTotallyDisconnected_of_totallyDisconnectedSpace _)⟩
+
+end RestrictedProduct

@@ -6,16 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.TestFunction
+public import TauCeti.Analysis.Complex.ZeroMultiplicity
 public import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Calculus.ContDiff.Removable
-import TauCeti.Analysis.Complex.ZeroMultiplicity
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
@@ -44,6 +45,8 @@ sections of Hermitian lines: if `α` is holomorphic for the connection `i b`, th
 
 * `TauCeti.integral_laplacian_mul_log_norm_sq`: `Δ log |f|² = L + 4π ∑_z n(z) δ_z` as
   distributions.
+* `TauCeti.locallyIntegrable_log_norm_sq`: `log |f|²` is locally integrable whenever `f` has
+  continuous local factorizations `f(w) = (w - z) ^ n(z) v(w)`.
 
 ## References
 
@@ -78,6 +81,15 @@ private theorem contDiffAt_of_ne_zero
   filter_upwards [hfac] with w hw
   rw [hw, (isZeroMultiplicity_of_contDiffAt hn).eq_zero_iff.2 hz, pow_zero, one_mul]
 
+/-- Off `z`, the logarithm of `|(w - z) ^ k v|²` splits as `2 k log |w - z| + log |v|²`. -/
+private theorem log_norm_sq_sub_pow_mul {w z v : ℂ} (hwz : w ≠ z) (hv : v ≠ 0) (k : ℕ) :
+    Real.log (‖(w - z) ^ k * v‖ ^ 2) = 2 * k * Real.log ‖w - z‖ + Real.log (‖v‖ ^ 2) := by
+  have hwz' : ‖w - z‖ ≠ 0 := norm_ne_zero_iff.2 (sub_ne_zero.2 hwz)
+  rw [norm_mul, norm_pow, mul_pow, Real.log_mul (pow_ne_zero _ (pow_ne_zero _ hwz'))
+    (pow_ne_zero _ (norm_ne_zero_iff.2 hv)), ← pow_mul, Real.log_pow]
+  push_cast
+  ring
+
 /-- Near each point `z₀`, and off `z₀`, the function `log |f|² + 4π ∑ n_z G(· - z)` agrees with a
 function `C²` at `z₀`: writing `f = (w - z₀) ^ n z₀ * v` with `v` of class `C²`, the singular part
 `2 n_{z₀} log |w - z₀| = -4π n_{z₀} G(w - z₀)` of `log |f|²` cancels. -/
@@ -107,13 +119,7 @@ private theorem exists_contDiffAt_eventuallyEq_log_norm_sq_add
   filter_upwards [nhdsWithin_le_nhds hfac,
     nhdsWithin_le_nhds (hv.continuousAt.eventually_ne hv₀), self_mem_nhdsWithin]
     with w hw hvw hwz
-  have hwz' : ‖w - z₀‖ ≠ 0 := norm_ne_zero_iff.mpr (sub_ne_zero.mpr hwz)
-  have hlog : Real.log (‖f w‖ ^ 2) =
-      2 * n z₀ * Real.log ‖w - z₀‖ + Real.log (‖v w‖ ^ 2) := by
-    rw [hw]
-    simp [norm_pow, Real.log_mul, Real.log_pow, hwz', hvw]
-    ring
-  rw [hsplit w, hlog, planarNewtonianKernel_def]
+  rw [hsplit w, hw, log_norm_sq_sub_pow_mul hwz hvw, planarNewtonianKernel_def]
   field_simp
   ring
 
@@ -213,5 +219,32 @@ theorem integral_laplacian_mul_log_norm_sq
   rw [integral_congr_ae hLae, integral_sub hint₁ (hintK.const_mul _), integral_const_mul, hGreen,
     hKint, hsum]
   ring
+
+/-- **`log |f|²` is locally integrable.** If near every point `z` the function `f` factors as
+`f(w) = (w - z) ^ n z * v(w)` with `v` continuous at `z` and `v(z) ≠ 0`, then `log |f|²` is locally
+integrable: near `z` it equals `2 n_z log |w - z| + log |v(w)|²` off `z`, and is therefore bounded
+by the locally integrable `2 n_z |log |w - z||` plus a constant. -/
+theorem locallyIntegrable_log_norm_sq (hn : IsZeroMultiplicity f n) :
+    LocallyIntegrable fun w ↦ Real.log (‖f w‖ ^ 2) := by
+  intro z
+  obtain ⟨v, hv, hv₀, hfac⟩ := isZeroMultiplicity_iff.1 hn z
+  -- Near `z`, `v` does not vanish and `log |v|²` is bounded by some `C`.
+  have hlv : ContinuousAt (fun w ↦ |Real.log (‖v w‖ ^ 2)|) z :=
+    ((hv.norm.pow 2).log (pow_ne_zero 2 (norm_ne_zero_iff.2 hv₀))).abs
+  obtain ⟨r, hr, hU⟩ := Metric.eventually_nhds_iff_ball.1 ((hfac.and (hv.eventually_ne hv₀)).and
+    (hlv.eventually (ge_mem_nhds (lt_add_one |Real.log (‖v z‖ ^ 2)|))))
+  set C := |Real.log (‖v z‖ ^ 2)| + 1
+  refine ⟨Metric.closedBall z (r / 2), Metric.closedBall_mem_nhds z (half_pos hr), ?_⟩
+  have hB : IntegrableOn (fun w ↦ 2 * n z * |Real.log ‖z - w‖| + C)
+      (Metric.closedBall z (r / 2)) :=
+    ((integrableOn_closedBall_log_norm_sub z z _).abs.const_mul _).add
+      (integrableOn_const measure_closedBall_lt_top.ne)
+  refine hB.mono' (hn.continuous.norm.pow 2).measurable.log.aestronglyMeasurable ?_
+  filter_upwards [ae_restrict_mem measurableSet_closedBall, ae_restrict_of_ae
+    (measure_eq_zero_iff_ae_notMem.mp (measure_singleton z))] with w hw hwz
+  obtain ⟨⟨hfw, hvw⟩, hCw⟩ := hU w (Metric.closedBall_subset_ball (half_lt_self hr) hw)
+  rw [hfw, log_norm_sq_sub_pow_mul hwz hvw, norm_sub_rev w z, Real.norm_eq_abs]
+  refine (abs_add_le _ _).trans (add_le_add (le_of_eq ?_) hCw)
+  rw [abs_mul, abs_of_nonneg (by positivity)]
 
 end TauCeti

@@ -47,7 +47,8 @@ errors `TauCeti.NeymanPearson.npSumError P Q t T = ∫ T dP + t ∫ (1 - T) dQ` 
 
 * `TauCeti.isStatisticalTest_ratioThresholdTest`, `TauCeti.ratioThresholdTest_threshold`:
   `ratioThresholdTest` is a statistical test satisfying the Neyman–Pearson threshold conditions.
-* `TauCeti.sub_mul_sub_nonneg_of_lt_imp`: the pointwise Neyman–Pearson sign inequality.
+* `TauCeti.sub_mul_sub_nonneg_of_lt_imp`, `TauCeti.lt_imp_of_two_tail`: the pointwise Neyman–Pearson
+  sign inequality and two-tail threshold condition.
 * `TauCeti.integral_le_of_generalized_neyman_pearson`: the generalized Neyman–Pearson lemma for
   `μ`-integrable objective and constraint functions with signed multipliers.
 * `TauCeti.integral_le_of_neyman_pearson`: power comparison for a supplied test satisfying the
@@ -110,6 +111,21 @@ theorem sub_mul_sub_nonneg_of_lt_imp {u v a b : ℝ} (hv₀ : 0 ≤ v) (hv₁ : 
   · exact mul_nonneg (sub_nonneg.2 (hv₁.trans_eq (hab.1 h).symm)) (sub_pos.2 h).le
   · simp [h]
   · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.2 ((hab.2 h).symm ▸ hv₀)) (sub_neg.2 h).le
+
+/-- **Pointwise two-tail threshold condition.** If `u` equals `1` outside `[c₁, c₂]` and `0`
+inside `(c₁, c₂)`, while `a ≤ b` on `[c₁, c₂]` and `b ≤ a` outside `(c₁, c₂)`, then `u` equals
+`1` whenever `b < a` and `0` whenever `a < b`. -/
+theorem lt_imp_of_two_tail {t c₁ c₂ a b u : ℝ}
+    (hab : (c₁ ≤ t → t ≤ c₂ → a ≤ b) ∧ (t ≤ c₁ ∨ c₂ ≤ t → b ≤ a))
+    (htail : (t < c₁ ∨ c₂ < t → u = 1) ∧ (c₁ < t ∧ t < c₂ → u = 0)) :
+    (b < a → u = 1) ∧ (a < b → u = 0) := by
+  refine ⟨fun h ↦ htail.1 ?_, fun h ↦ htail.2 ?_⟩
+  · by_contra! hT
+    exact (hab.1 hT.1 hT.2).not_gt h
+  · by_contra! hT
+    by_cases h₁ : c₁ < t
+    · exact (hab.2 (.inr (hT h₁))).not_gt h
+    · exact (hab.2 (.inl (not_lt.1 h₁))).not_gt h
 
 /-- Integral expansion of `(φ - ψ) * (f₀ - ∑ i, k i * f i)` for a test `ψ` and a function `φ`
 whose products with `f₀` and the `f i` are integrable. -/

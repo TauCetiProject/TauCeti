@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.PowerSeries.Entire.Division
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Normalization
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.PowerSeries.Entire.Coprime
 import TauCeti.RingTheory.PowerSeries.Map
 import TauCeti.RingTheory.PowerSeries.Weierstrass.Nested
 
@@ -266,11 +267,8 @@ theorem IsEntirePreparation.isCoprime_of_isCoprime_mul_eq [CompleteSpace R]
     (h : IsEntirePreparation c d F P G) (hF : IsMulDistinguished c d F) (hc : 0 < c)
     {g a : Polynomial R} (hga : IsCoprime g a) (hgaP : g * a = P) :
     IsCoprime (IsEntire.polynomialHom g)
-      ⟨a * G, IsEntire.mem_subring.mpr ((isEntire_coe a).mul h.isEntire)⟩ := by
-  -- `g` is coprime to `a`, and to `G` since `g ∣ P`.
-  convert (hga.map IsEntire.polynomialHom).mul_right
-    ((h.isCoprime hF hc).of_isCoprime_of_dvd_left (map_dvd _ ⟨a, hgaP.symm⟩)) using 1
-  exact Subtype.ext (by simp)
+      ⟨a * G, IsEntire.mem_subring.mpr ((isEntire_coe a).mul h.isEntire)⟩ :=
+  h.isEntire.isCoprime_of_isCoprime_mul_eq (h.isCoprime hF hc) hga hgaP
 
 /-- **Nested normalised preparations.** Over an ultrametric normed commutative ring with
 multiplicative norm, let `F` be distinguished of degree `d` at a positive radius `c ≤ c'`. Then the

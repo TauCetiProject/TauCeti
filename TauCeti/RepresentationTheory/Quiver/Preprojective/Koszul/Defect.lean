@@ -180,12 +180,11 @@ private theorem exists_eq_mul_of_ne_zero [Module.Injective Π Π] {z : Π}
       π (ofArrow (Quiver.reverse b)) * z = 0) :
     ∃ c : Π, z = y * c := by
   -- Every scalar killing `y` kills `z`, since `Π` acts on both by the same scalars and `y ≠ 0`.
-  obtain ⟨c, hc⟩ := exists_eq_sum_mul_of_forall_mul_eq_zero (ι := Unit) (a := fun _ => y)
-    (x := z) fun r hr => by
-      obtain ⟨t, ht⟩ := exists_forall_mul_eq_smul k v r
-      have h0 : t • y = 0 := by rw [← ht y hy hyb]; exact hr ()
-      rw [ht z hz hzb, (smul_eq_zero.1 h0).resolve_right hy0, zero_smul]
-  exact ⟨c (), by simpa using hc⟩
+  rw [← dvd_def, dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero]
+  intro r hr
+  obtain ⟨t, ht⟩ := exists_forall_mul_eq_smul k v r
+  have h0 : t • y = 0 := by rw [← ht y hy hyb]; exact hr
+  rw [ht z hz hzb, (smul_eq_zero.1 h0).resolve_right hy0, zero_smul]
 
 end Kernel
 

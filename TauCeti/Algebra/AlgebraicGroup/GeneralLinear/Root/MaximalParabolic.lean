@@ -237,6 +237,13 @@ theorem rationalWeylGroupEquiv_kostantRep (r : Fin (n + 1)) :
     rationalWeylGroupEquiv.{u} n (kostantRep n r) = (Fin.cycleIcc r.rev (Fin.last n))⁻¹ := by
   rw [kostantRep, MulEquiv.apply_symm_apply]
 
+/-- **Kostant's representative `w_1` of `GL₂` is the simple reflection**, the transposition of the
+two coordinates, which is the longest element of the Weyl group. -/
+theorem rationalWeylGroupEquiv_kostantRep_one_one :
+    rationalWeylGroupEquiv.{u} 1 (kostantRep 1 1) = Equiv.swap 0 1 := by
+  rw [rationalWeylGroupEquiv_kostantRep]
+  decide
+
 /-- `w_r⁻¹` sends the coordinate `k < n` to the `k`-th coordinate other than `n - r`. -/
 @[simp]
 theorem rationalWeylGroupEquiv_kostantRep_symm_castSucc (r : Fin (n + 1)) (k : Fin n) :

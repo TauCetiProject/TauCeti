@@ -41,6 +41,12 @@ approximation follows from
 * `TauCeti.ContinuousRep.exists_isAttached_of_isApproximating`: existence of an attached
   continuous representation of `G_F` on `n → K` whose trace pairs with a family `r` lie in an
   approximating monoid `N`.
+* `TauCeti.ContinuousRep.exists_isAttached_of_mem_closure_span`: if a nonzero function `f` is a
+  uniform limit of combinations of functions `s` with representations `r s` on `n → K`, operators
+  that do not increase sup norms have the negated coefficients of `P` and of the Frobenius
+  polynomials of the `r s` as eigenvalues on `f` and the `s`, and `P` has degree at most
+  `Fintype.card n` and negated trace coefficient in a complete set, then a representation is
+  attached to `P`.
 
 ## Provenance
 
@@ -48,6 +54,9 @@ Adapted and generalized from `New.GaloisRep.exists_attached_of_isApproximatingMo
 `src/Lib/GaloisRep/Main/SplitCase.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+`TauCeti.ContinuousRep.exists_isAttached_of_mem_closure_span` is adapted from the first half of
+`New.GaloisRep.exists_attached_and_isCompatibleAt_of_mem_uniformClosure` in the same file of
+https://github.com/leanprover-community/riemann-hypothesis at revision `bc0e48a9c6`.
 -/
 
 public section
@@ -127,5 +136,47 @@ theorem exists_isAttached_of_isApproximating
     hr_frob' hP_deg hPQ_mem hU).mono fun y hy x hx j ↦ by
     subst hx
     simpa only [ContinuousRep.coe_mk] using hy j
+
+/-- **Attached representations of uniform limits.** Let `f ≠ 0` be a function `Z → K`, `K` an
+algebraically closed normed field of characteristic zero, in the uniform closure of the span of a
+set `S` of functions. Let each `s ∈ S` carry a continuous representation `r s` of
+`G_F = Field.absoluteGaloisGroup F` on `n → K` with Frobenius characteristic polynomials `Q s`
+along `mostFrobenii F`. Suppose that, for `j ≤ Fintype.card n` and along `mostFrobenii F`, some
+operator that does not increase sup norms has `f` and every `s ∈ S` as eigenvectors, with
+eigenvalues the negated coefficients of degree `j` of `P` and of the `Q s`. If `P` has
+`natDegree ≤ Fintype.card n` and negated trace coefficient in a complete set `L`, then there are
+`y i ∈ S` and a monoid `N` approximating along `atTop` that contains the eigenvalue pairs of `f`
+and the `y i` for every operator that does not increase sup norms, and a continuous representation
+`ρ` attached to `P` whose trace pairs with the `r (y i)` lie in `N`. -/
+theorem exists_isAttached_of_mem_closure_span {F K Z n : Type*} [Field F]
+    [∀ g : Field.absoluteGaloisGroup F, NeBot (mostFrobeniiAt F g)]
+    [NormedField K] [IsAlgClosed K] [CharZero K] [Fintype n] [Nonempty n]
+    {S : Set (Z → K)} {f : Z → K} (hf₀ : f ≠ 0)
+    (hf : UniformFun.ofFun f ∈
+      closure (UniformFun.ofFun '' (Submodule.span K S : Set (Z → K))))
+    (r : S → ContinuousRep (Field.absoluteGaloisGroup F) K (n → K))
+    (Q : S → HeightOneSpectrum (𝓞 F) → K[X])
+    (hr_frob : ∀ s, ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (r s y.frob).charpoly = Q s y.place)
+    {L : Set K} (hL : IsComplete L) {P : HeightOneSpectrum (𝓞 F) → K[X]}
+    (hP_deg : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F, (P y.place).natDegree ≤ Fintype.card n)
+    (hP_L : ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      -(P y.place).coeff (Fintype.card n - 1) ∈ L)
+    (hT : ∀ j ≤ Fintype.card n, ∀ᶠ y : FrobeniusDatum F in mostFrobenii F,
+      ∃ T : (Z → K) →ₗ[K] Z → K, (∀ (h : Z → K) (C : ℝ), (∀ x, ‖h x‖ ≤ C) → ∀ x, ‖T h x‖ ≤ C) ∧
+        T f = -(P y.place).coeff j • f ∧ ∀ s : S, T s = -(Q s y.place).coeff j • (s : Z → K)) :
+    ∃ (k : ℕ → ℕ) (c : ∀ m, Fin (k m) → K) (y : (Σ m, Fin (k m)) → S)
+      (N : Submonoid (K × ((Σ m, Fin (k m)) → K))), N.IsApproximating atTop c ∧
+      (∀ (T : (Z → K) →ₗ[K] Z → K) (t : K) (φ : (Σ m, Fin (k m)) → K),
+        (∀ (h : Z → K) (C : ℝ), (∀ x, ‖h x‖ ≤ C) → ∀ x, ‖T h x‖ ≤ C) →
+        T f = t • f → (∀ i, T (y i) = φ i • (y i : Z → K)) → (t, φ) ∈ N) ∧
+      ∃ ρ : ContinuousRep (Field.absoluteGaloisGroup F) K (n → K), ρ.IsAttached P id ∧
+        ∀ g, (ρ.toRepresentation.character g,
+          fun i ↦ (r (y i)).toRepresentation.character g) ∈ N := by
+  obtain ⟨k, c, y, N, hyS, hN, hmem⟩ := exists_isApproximating_of_mem_closure_span hf₀ hf
+  let y' : (Σ m, Fin (k m)) → S := fun i ↦ ⟨y i, hyS i⟩
+  obtain ⟨ρ, hρ, hρN⟩ := exists_isAttached_of_isApproximating hN (r := fun i ↦ r (y' i))
+    (Q := fun i ↦ Q (y' i)) (fun i ↦ hr_frob (y' i)) hL hP_deg hP_L fun j hj ↦
+      (hT j hj).mono fun _ ⟨T, hT, hTf, hTs⟩ ↦ hmem T _ _ hT hTf fun i ↦ hTs (y' i)
+  exact ⟨k, c, y', N, hN, hmem, ρ, hρ, hρN⟩
 
 end TauCeti.ContinuousRep

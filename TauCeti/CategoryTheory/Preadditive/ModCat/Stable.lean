@@ -100,8 +100,21 @@ theorem projInMod_factorIdeal_eq_comap :
   · exact hP.symm ▸
       (ExactStructure.abelian_isProjective_iff Q).2 (projective_of_isFiniteFree hQ)
   · rw [Functor.map_preimage]
-    exact E.isDeflation_comp _ _ (E.deflations.of_isIso e.hom)
+    exact E.isDeflation_comp _ _ (E.isDeflation_of_isIso e.hom)
       ((ExactStructure.abelian_isDeflation_iff p).2 hp)
+
+variable {C} in
+/-- Two morphisms of finitely presented modules agree in the finite stable category exactly when
+they agree in the projective stable category of all modules. -/
+theorem stableFPFunctor_map_eq_iff {X Y : (isFinitelyPresentedFunctor C).FullSubcategory}
+    (a b : X ⟶ Y) :
+    (stableFPFunctor C).map a = (stableFPFunctor C).map b ↔
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map a) =
+        (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map
+          ((ofFinitelyPresented C).map b) := by
+  rw [MorphismIdeal.quotientFunctor_map_eq_iff, MorphismIdeal.quotientFunctor_map_eq_iff,
+    projInMod_factorIdeal_eq_comap, MorphismIdeal.mem_comap_hom, Functor.map_sub]
 
 /-- The inclusion of finitely presented functors induces a functor to the projective stable
 category of `ModCat.{v} C`, where the module value universe `v` is the hom universe of `C`. -/

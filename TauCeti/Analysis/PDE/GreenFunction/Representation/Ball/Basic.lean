@@ -127,21 +127,11 @@ theorem integrable_ballGreenKernel_mul [Nonempty (Fin n)] {g : EuclideanSpace �
   exact (locallyIntegrable_newtonianKernel n).integrable_uncurry_mul_of_abs_le
     measurableSet_ball isBounded_ball (measurable_ballGreenKernel _).aestronglyMeasurable hC hg
 
-/-- For a pole in the open unit ball, the corrector is integrable on the ball. -/
-private theorem integrableOn_ball_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
-    (hx : ‖x‖ < 1) : IntegrableOn (ballGreenCorrector n x) (ball 0 1) :=
-  (HarmonicOnNhd.continuousOn (harmonicOnNhd_ballGreenCorrector_closedBall hx)).integrableOn_compact
-    (isCompact_closedBall 0 1) |>.mono_set ball_subset_closedBall
-
 /-- For a pole `x` in the closed unit ball, the Green kernel `G(x, ·)` is integrable on the ball. -/
 theorem integrableOn_ballGreenKernel {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
     IntegrableOn (ballGreenKernel n x) (ball 0 1) := by
-  rcases hx.lt_or_eq with hx | hx
-  · simp_rw [funext (ballGreenKernel_def x), newtonianKernel_sub_comm n _ x]
-    exact (integrableOn_ball_newtonianKernel_sub x 0 1).sub
-      (integrableOn_ball_ballGreenCorrector hx)
-  · simp_rw [funext (ballGreenKernel_eq_zero_of_norm_eq_one_left hx)]
-    exact integrableOn_zero
+  rw [← funext (rescaledBallGreenKernel_zero_one x)]
+  exact integrableOn_rescaledBallGreenKernel (by rwa [sub_zero])
 
 end Integrals
 
@@ -295,7 +285,8 @@ theorem setIntegral_ballGreenKernel_eq (hn : n ≠ 2) {x : EuclideanSpace ℝ (F
     exact (ENNReal.toReal_pos (measure_ball_pos volume 0 one_pos).ne' measure_ball_lt_top.ne).ne'
   simp_rw [ballGreenKernel_def, newtonianKernel_sub_comm n _ x]
   rw [integral_sub (integrableOn_ball_newtonianKernel_sub x 0 1)
-    (integrableOn_ball_ballGreenCorrector hx),
+    (hφ.continuousOn.integrableOn_compact (isCompact_closedBall 0 1) |>.mono_set
+      ball_subset_closedBall),
     HarmonicOnNhd.setIntegral_ball_eq hφ, ballGreenCorrector_zero_right,
     setIntegral_ball_newtonianKernel_sub_of_norm_sub_le hn (by rw [sub_zero]; exact hx.le),
     PDE.ballTorsionFunction_apply]

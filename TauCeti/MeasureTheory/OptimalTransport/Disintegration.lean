@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.CondDistrib
 public import TauCeti.MeasureTheory.OptimalTransport.Coupling
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Disintegrating transport plans
@@ -31,6 +32,7 @@ uniqueness of optimal plans.
 
 * `TauCeti.isCoupling_compProd` constructs a coupling from a source measure and a Markov kernel;
 * `TauCeti.isCoupling_compProd_iff` characterizes when that coupling has a specified target;
+* `TauCeti.IsCoupling.compProd` extends a base coupling by a kernel of fibre couplings;
 * `TauCeti.IsCoupling.compProd_condKernel` reconstructs a finite coupling from its source
   marginal and Mathlib's conditional kernel;
 * `TauCeti.IsCoupling.condKernel_comp` identifies the averaged conditional law with the target
@@ -90,6 +92,20 @@ theorem isCoupling_compProd_iff (μ : Measure X) [SFinite μ] (κ : Kernel X Y) 
     exact ⟨Measure.fst_compProd μ κ, (Measure.snd_compProd μ κ).trans h⟩
 
 namespace IsCoupling
+
+/-- Extend an s-finite coupling by an s-finite kernel coupling the fibre laws almost everywhere.
+Pairing each base coordinate with its fibre gives a coupling of the composition-products. -/
+theorem compProd {S T : Type*} [MeasurableSpace S] [MeasurableSpace T] [SFinite π]
+    {κ : Kernel X S} {η : Kernel Y T}
+    [IsSFiniteKernel κ] [IsSFiniteKernel η] {ξ : Kernel (X × Y) (S × T)} [IsSFiniteKernel ξ]
+    (hπ : IsCoupling π μ ν) (hξ : ∀ᵐ z ∂π, IsCoupling (ξ z) (κ z.1) (η z.2)) :
+    IsCoupling ((π ⊗ₘ ξ).map fun z ↦ ((z.1.1, z.2.1), (z.1.2, z.2.2)))
+      (μ ⊗ₘ κ) (ν ⊗ₘ η) := by
+  have h₁ : MeasurePreserving (Prod.map Prod.fst Prod.fst) (π ⊗ₘ ξ) (μ ⊗ₘ κ) :=
+    hπ.measurePreserving_fst.compProd measurable_fst (hξ.mono fun _ hz ↦ hz.measurePreserving_fst)
+  have h₂ : MeasurePreserving (Prod.map Prod.snd Prod.snd) (π ⊗ₘ ξ) (ν ⊗ₘ η) :=
+    hπ.measurePreserving_snd.compProd measurable_snd (hξ.mono fun _ hz ↦ hz.measurePreserving_snd)
+  exact isCoupling_map_prodMk_of_measurePreserving h₁ h₂
 
 variable [StandardBorelSpace Y] [Nonempty Y] [IsFiniteMeasure π]
 

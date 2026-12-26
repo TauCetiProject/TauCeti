@@ -160,7 +160,7 @@ theorem exists_addMonoidHom_forall_sameCycle_root_pos (hσ : σ ∈ t.diagramSym
     rw [← weightDegree_root_eq_of_sameCycle ht hσ hγ]
     exact t.weightDegree_root_pos ht hα
   · refine ⟨-t.weightDegree ht, fun γ hγ => ?_⟩
-    rw [AddMonoidHom.neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
+    rw [neg_apply, neg_pos, ← weightDegree_root_eq_of_sameCycle ht hσ hγ]
     exact t.weightDegree_root_neg ht hα
 
 /-! ## Sums and differences of two roots of one orbit -/

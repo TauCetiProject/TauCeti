@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Discriminant.Defs
 public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Basic
-public import TauCeti.NumberTheory.NumberField.Cyclotomic.RealSubfield
+public import TauCeti.NumberTheory.NumberField.Cyclotomic.Real.Subfield
 import TauCeti.Algebra.Group.Subgroup.ZPowers
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant

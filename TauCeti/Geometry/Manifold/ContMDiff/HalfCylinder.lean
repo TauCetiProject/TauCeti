@@ -38,7 +38,9 @@ with `u` there.
   every point there.
 * `TauCeti.eventually_eventuallyEq_comp_add_of_forall_mem_Ioo`: if two sequences of maps agree on
   bands `a < s < bₖ`, their translates by heights moving away from both ends of the bands
-  eventually have the same germ near every point.
+  eventually have the same germ near every point, and
+  `TauCeti.eventually_forall_mem_eventuallyEq_comp_add_of_forall_mem_Ioo`: at all the points of a
+  compact set at once.
 -/
 
 public section
@@ -134,5 +136,22 @@ theorem eventually_eventuallyEq_comp_add_of_forall_mem_Ioo {X : Type*} {u u' : �
   -- Near `p.2` the translated points stay in the band.
   filter_upwards [(isOpen_Ioo.preimage continuous_fst).mem_nhds hp.2] with w hw
   refine h _ _ ⟨?_, ?_⟩ <;> simp only [Prod.fst_add] <;> linarith [hw.1, hw.2, hp.1.1, hp.1.2]
+
+/-- If `u'ₖ` agrees with `uₖ` on the bands `a < s < bₖ`, and the heights `Rₖ` move away from both
+ends of the bands, `Rₖ → ∞` and `bₖ - Rₖ → ∞`, then for every compact set `K` the translates of
+`u'ₖ` and of `uₖ` by `(Rₖ, 0)` eventually have the same germ at every point of `K`. -/
+theorem eventually_forall_mem_eventuallyEq_comp_add_of_forall_mem_Ioo {X : Type*}
+    {u u' : ℕ → ℝ × ℝ → X} {a : ℝ} {b R : ℕ → ℝ}
+    (h : ∀ k (z : ℝ × ℝ), z.1 ∈ Ioo a (b k) → u' k z = u k z)
+    (hR : Tendsto R atTop atTop) (hbR : Tendsto (fun k ↦ b k - R k) atTop atTop)
+    {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
+    ∀ᶠ k in atTop, ∀ y ∈ K,
+      (fun w ↦ u' k (w + (R k, 0))) =ᶠ[𝓝 y] fun w ↦ u k (w + (R k, 0)) := by
+  -- Near the compact set `K`, uniformly, by the germs near each of its points.
+  have hK' : ∀ᶠ p : ℕ × (ℝ × ℝ) in atTop ×ˢ 𝓝ˢ K,
+      (fun w ↦ u' p.1 (w + (R p.1, 0))) =ᶠ[𝓝 p.2] fun w ↦ u p.1 (w + (R p.1, 0)) :=
+    hK.mem_prod_nhdsSet_of_forall fun y _ ↦
+      eventually_eventuallyEq_comp_add_of_forall_mem_Ioo h hR hbR y
+  exact hK'.curry.mono fun _ h ↦ h.self_of_nhdsSet
 
 end TauCeti

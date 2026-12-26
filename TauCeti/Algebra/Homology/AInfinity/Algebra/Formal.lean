@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.AInfinity.Algebra.Minimal
+public import TauCeti.Algebra.Homology.AInfinity.Algebra.Transfer.Cohomology
 
 /-!
 # Formal `A∞` algebras
@@ -14,8 +14,9 @@ The cohomology `H(A)` of an `A∞` algebra `A` is a graded nonunital algebra, he
 algebra with zero `m₁`, the cohomology product as `m₂`, and no higher operations; this is
 `AInfinityAlgebra.cohomologyAInfinityAlgebra`, and it is minimal.  The algebra `A` is *formal*
 when it admits an `A∞` quasi-isomorphism to this `A∞` algebra.  Over a field every `A∞`
-quasi-isomorphism has an `A∞` inverse up to homotopy, so there the direction of the
-quasi-isomorphism is immaterial.
+quasi-isomorphism has a quasi-isomorphism in the opposite direction, built from minimal models
+(`TauCeti.AInfinityHom.IsQuasiIso.quasiInverse`), so there the direction of the
+quasi-isomorphism is immaterial, and formality is invariant under quasi-isomorphism.
 Minimal models are exactly what distinguishes the two notions: a minimal algebra is identified
 with its cohomology as a graded algebra via `m₂`, while formality additionally asks that its higher
 operations can be removed up to quasi-isomorphism.
@@ -45,6 +46,12 @@ graded nonunital algebra with zero differential is formal.
 * `TauCeti.AInfinityAlgebra.IsMinimal.isFormal_iff_exists_isIso`: a minimal `A∞` structure with
   the grading and binary operation of a graded algebra is formal exactly when it is `A∞` isomorphic
   to that graded algebra.
+* `TauCeti.AInfinityAlgebra.isFormal_iff_exists_isQuasiIso_from_cohomology`: over a field, an `A∞`
+  algebra is formal exactly when its cohomology algebra has an `A∞` quasi-isomorphism to it.
+* `TauCeti.AInfinityHom.IsQuasiIso.isFormal_iff`: over a field, formality is invariant under
+  quasi-isomorphism.
+* `TauCeti.AInfinityAlgebra.isFormal_iff_exists_isIso_minimalModel`: over a field, an `A∞` algebra
+  is formal exactly when its minimal model is `A∞` isomorphic to its cohomology algebra.
 
 ## References
 
@@ -154,6 +161,53 @@ theorem IsIso.isFormal_iff {𝒜 : AInfinityAlgebra R A} {ℬ : AInfinityAlgebra
     fun hℬ ↦ hℬ.of_isQuasiIso hf.isQuasiIso⟩
 
 end AInfinityHom
+
+/-! ### Formality over a field -/
+
+section Field
+
+variable {K : Type*} [Field K] [Module K A] [Module K B]
+
+namespace AInfinityHom
+
+/-- Over a field, **formality is invariant under quasi-isomorphism**: if `𝒜 ⟶ ℬ` is an `A∞`
+quasi-isomorphism, then `𝒜` is formal exactly when `ℬ` is.  Formality of `ℬ` passes back to `𝒜`
+over any commutative ring (`TauCeti.AInfinityAlgebra.IsFormal.of_isQuasiIso`); over a field it also
+passes forward, along the quasi-inverse. -/
+theorem IsQuasiIso.isFormal_iff {𝒜 : AInfinityAlgebra K A} {ℬ : AInfinityAlgebra K B}
+    {f : AInfinityHom 𝒜 ℬ} (hf : f.IsQuasiIso) : 𝒜.IsFormal ↔ ℬ.IsFormal :=
+  ⟨fun h𝒜 ↦ h𝒜.of_isQuasiIso hf.isQuasiIso_quasiInverse, fun hℬ ↦ hℬ.of_isQuasiIso hf⟩
+
+end AInfinityHom
+
+namespace AInfinityAlgebra
+
+variable {𝒜 : AInfinityAlgebra K A}
+
+/-- Over a field, **formality does not depend on the direction of the quasi-isomorphism**: an
+`A∞` algebra is formal exactly when its cohomology algebra, with no operations besides `m₂`, has
+an `A∞` quasi-isomorphism to it. -/
+theorem isFormal_iff_exists_isQuasiIso_from_cohomology :
+    𝒜.IsFormal ↔ ∃ g : AInfinityHom 𝒜.cohomologyAInfinityAlgebra 𝒜, g.IsQuasiIso :=
+  (isFormal_def 𝒜).trans exists_isQuasiIso_comm
+
+/-- Over a field, an `A∞` algebra is formal exactly when its minimal model on cohomology is `A∞`
+isomorphic to the cohomology algebra with no operations besides `m₂`. -/
+theorem isFormal_iff_exists_isIso_minimalModel :
+    𝒜.IsFormal ↔
+      ∃ f : AInfinityHom 𝒜.minimalModel 𝒜.cohomologyAInfinityAlgebra, f.IsIso := by
+  have h₂ : 𝒜.minimalModel.m 2 = 𝒜.cohomologyAInfinityAlgebra.m 2 := MultilinearMap.ext fun x ↦ by
+    -- `minimalModel_m_two` is stated on a pair `![a, b]`, so write the tuple as one.
+    have hx : x = ![x 0, x 1] := funext fun i ↦ by fin_cases i <;> rfl
+    rw [cohomologyAInfinityAlgebra_m_two_apply, ← minimalModel_m_two, ← hx]
+  rw [𝒜.isQuasiIso_minimalModelProjection.isFormal_iff]
+  exact 𝒜.isMinimal_minimalModel.isFormal_iff_exists_isIso
+    𝒜.isMinimal_cohomologyAInfinityAlgebra (fun _ ↦ 𝒜.cohomologyAInfinityAlgebra_m_of_three_le)
+    (by rw [minimalModel_grading, cohomologyAInfinityAlgebra_grading]) h₂
+
+end AInfinityAlgebra
+
+end Field
 
 /-- The `A∞` algebra of a nonunital DG algebra with vanishing differential is formal. -/
 theorem IsNonUnitalDGAlgebra.isFormal_toAInfinityAlgebra_of_differential_eq_zero

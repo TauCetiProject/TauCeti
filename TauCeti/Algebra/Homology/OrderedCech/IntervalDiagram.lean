@@ -335,7 +335,7 @@ lemma IsFlag.erase {s : Finset (LinearExtension S)} (hs : IsFlag s) (hs₂ : 1 <
     (i : LinearExtension S) : IsFlag (s.erase i) :=
   hs.mono (erase_subset i s) (by
     rw [← card_pos]
-    have := pred_card_le_card_erase (s := s) (a := i)
+    have := card_sub_one_le_card_erase (s := s) (a := i)
     omega)
 
 section Complex

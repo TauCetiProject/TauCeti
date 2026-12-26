@@ -12,8 +12,7 @@ import TauCeti.RingTheory.PowerSeries.Dvd
 # Coprime polynomial factorisations of entire power series
 
 This file provides tools for manipulating coprime polynomial factorisations `H = Q * S` inside
-`PowerSeries.IsEntire.subring R`, where `Q : Polynomial R` has unit leading coefficient and
-`S : PowerSeries R` is entire.
+`PowerSeries.IsEntire.subring R`, where `Q` is a polynomial and `S` is an entire series.
 
 When `H(0) = 1`, the constant coefficient `Q(0)` is a unit, so rescaling by
 `b = Ring.inverse (Q.coeff 0)` reduces to the normalised factorisation
@@ -23,6 +22,8 @@ polynomial factorisations along `IsEntire.mapHom` (`PowerSeries.IsEntire.map_fac
 
 ## Main results
 
+* `PowerSeries.IsEntire.isCoprime_of_isCoprime_mul_eq`: a coprime splitting `Q = g * a`
+  gives a coprime factorisation `H = g * (a * S)`.
 * `PowerSeries.IsEntire.normalized_factorization`: rescales a coprime polynomial factorisation
   `u_series = Q * S` with `u_series(0) = 1` to the normalised case `(C b * Q)(0) = 1`.
 * `PowerSeries.IsEntire.map_factorization`: transports a coprime polynomial factorisation along a
@@ -34,6 +35,18 @@ public section
 namespace PowerSeries
 
 section Factorisation
+
+/-- If `Q` and `S` are coprime in the ring of entire series and `Q = g * a` with `g` and `a`
+coprime polynomials, then `g` is coprime to `a * S` in that ring. -/
+theorem IsEntire.isCoprime_of_isCoprime_mul_eq {R : Type*} [NormedCommRing R]
+    {Q g a : Polynomial R} {S : R⟦X⟧} (hS : S.IsEntire)
+    (hcop : IsCoprime (IsEntire.polynomialHom Q) ⟨S, IsEntire.mem_subring.mpr hS⟩)
+    (hga : IsCoprime g a) (hgaQ : g * a = Q) :
+    IsCoprime (IsEntire.polynomialHom g)
+      ⟨a * S, IsEntire.mem_subring.mpr ((isEntire_coe a).mul hS)⟩ := by
+  convert (hga.map IsEntire.polynomialHom).mul_right
+    (hcop.of_isCoprime_of_dvd_left (map_dvd _ ⟨a, hgaQ.symm⟩)) using 1
+  exact Subtype.ext (by simp)
 
 /-- Rescales a general coprime factorisation `u_series = Q * S` (with `u_series(0) = 1`) to the
 normalised case `(C b * Q)(0) = 1` via `b = Ring.inverse (Q.coeff 0)` and `S₁ = C (Q.coeff 0) * S`.

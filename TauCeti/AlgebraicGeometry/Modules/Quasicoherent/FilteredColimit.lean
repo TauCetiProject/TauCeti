@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Extension.FiniteTy
 public import Mathlib.Order.Shrink
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.GeneratingSections
 import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Quasi-coherent sheaves as filtered colimits of finite-type subsheaves
@@ -16,7 +17,10 @@ import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.Subobject
 On a quasi-compact quasi-separated scheme the finite-type quasi-coherent subobjects of a
 quasi-coherent module form a small filtered diagram whose colimit is the module itself.
 To see that it exhausts the module, a section on an affine open first lies in a finite-type
-submodule there, and this submodule extends to one on the scheme.
+submodule there, and this submodule extends to one on the scheme. As the finite-type subobjects are
+directed, finitely many sections over affine opens lie in a single finite-type quasi-coherent
+submodule (`AlgebraicGeometry.Scheme.Modules.exists_isFiniteType_mono_app_eq`); this is how
+finitely many sections of a pushforward are packaged into a finite-type module on the base.
 
 Smallness of ambient subobjects uses Mathlib's `IsGrothendieckAbelian.wellPowered` and
 `small_subobject`.
@@ -219,6 +223,20 @@ theorem exists_lift_section_finiteTypeSubobject [CompactSpace X] [QuasiSeparated
   refine ⟨b, g.app U ((Q.fromSpecSectionsEquiv hU).symm q), ?_⟩
   rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Subobject.ofMkLE_arrow hb]
   exact hqi
+
+/-- **Finitely many local sections lie in one finite-type submodule.** On a quasi-compact
+quasi-separated scheme, finitely many sections of a quasi-coherent module over affine opens are
+the images of sections of a single finite-type quasi-coherent submodule. -/
+theorem exists_isFiniteType_mono_app_eq [CompactSpace X] [QuasiSeparatedSpace X] {ι : Type*}
+    [Finite ι] {U : ι → X.Opens} (hU : ∀ i, IsAffineOpen (U i)) (s : ∀ i, Γ(M, U i)) :
+    ∃ (N : X.Modules) (_ : N.IsQuasicoherent) (_ : N.IsFiniteType) (j : N ⟶ M) (_ : Mono j)
+      (t : ∀ i, Γ(N, U i)), ∀ i, j.app (U i) (t i) = s i := by
+  choose k t ht using fun i ↦ exists_lift_section_finiteTypeSubobject M (hU i) (s i)
+  obtain ⟨B, hB⟩ := Finite.exists_le fun i ↦ (equivShrink (FiniteTypeSubobject M)).symm (k i)
+  refine ⟨(B.val : X.Modules), B.property.1, B.property.2, B.val.arrow, inferInstance,
+    fun i ↦ (Subobject.ofLE _ _ (hB i)).app (U i) (t i), fun i ↦ ?_⟩
+  rw [← ConcreteCategory.comp_apply, ← Hom.comp_app, Subobject.ofLE_arrow]
+  exact ht i
 
 /-- A quasi-coherent module on a quasi-compact quasi-separated scheme is the filtered colimit
 of its finite-type quasi-coherent subobjects. -/

@@ -65,6 +65,8 @@ one-parameter subgroup `T_μ`, the closure of `{exp (t μ) | t ∈ ℝ}`
 * `stabilizer_continuousAdjointRepresentation_eq_centralizer_closedOneParameterSubgroup`, in the
   `TauCeti.Lie` namespace: likewise `Z_G(Y)` is the centralizer of the closed one-parameter
   subgroup of `Y`.
+* `TauCeti.Lie.mem_invariants_adjointRepresentation_iff`: the invariants of the adjoint
+  representation are the vectors fixed by every `Ad_g`.
 * `TauCeti.Lie.mem_invariants_adjointRepresentation_comp_subtype_iff`: `μ` is fixed by the adjoint
   action of a subgroup `K` exactly when every `exp (t μ)` lies in the centralizer of `K`.
 
@@ -223,6 +225,14 @@ theorem adjointContinuousLinearMap_mem_range_ad {p : GroupLieAlgebra I G} {g : G
     (adjointRepresentation_apply (𝕜 := ℝ) g p).symm.trans (Representation.mem_stabilizer.mp hg)
   refine ⟨adjointContinuousLinearMap (I := I) g W, ?_⟩
   rw [LieAlgebra.ad_apply, LieAlgebra.ad_apply, adjointContinuousLinearMap_lie, hp]
+
+omit [FiniteDimensional ℝ E] [T2Space G] in
+/-- A vector lies in the invariants of the adjoint representation exactly when it is fixed by
+every `Ad_g`. -/
+theorem mem_invariants_adjointRepresentation_iff {μ : GroupLieAlgebra I G} :
+    μ ∈ (adjointRepresentation ℝ I G).invariants ↔
+      ∀ g : G, adjointContinuousLinearMap (I := I) g μ = μ := by
+  simp only [Representation.mem_invariants, adjointRepresentation_apply]
 
 /-- **Adjoint invariants are the one-parameter subgroups of the centralizer.** An element `μ` of
 the tangent Lie algebra is fixed by `Ad_k` for every `k` in a subgroup `K` exactly when its

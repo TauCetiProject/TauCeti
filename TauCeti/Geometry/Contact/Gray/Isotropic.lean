@@ -14,6 +14,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.CoordChange
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
@@ -681,21 +682,19 @@ private theorem trans_grayPartialDiffeomorph (s t : ℝ) (θ : PartialDiffeomorp
           (mpullback (Prod.mk t) (contMDiff_const.prodMk contMDiff_id) α).val (i q) =
         (mpullback (Prod.mk s) (contMDiff_const.prodMk contMDiff_id) α).val (i q) := by
   have hK (q : Q) := kerDistribution_eq_of_forall_apply_eq (hx q)
+  have hΦe := grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph hc s t
   set Φ := grayPartialDiffeomorph hc s t
   have hΦs (q : Q) : i q ∈ Φ.source := mem_grayPartialDiffeomorph_source hc (hK q) s t
-  have hΦsymm (q : Q) : Φ.symm (i q) = i q :=
-    (grayPartialDiffeomorph_symm_apply hc s t (i q)).trans
-      (timeDependentFlowOf_grayVectorField_apply_eq_self hc hx q t s)
   refine ⟨?_, ?_, fun q ↦ ?_, fun x hx' ↦ ?_, fun q ↦ ?_⟩
   · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_source]
-    exact ⟨hθs ⟨q, rfl⟩, by rw [mem_preimage, hθfix q]; exact hΦs q⟩
+    exact hΦe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_source_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hθs ⟨q, rfl⟩) (hθfix q)
+      (grayVectorField_apply_eq_zero hc hx q) s t
   · rintro _ ⟨q, rfl⟩
-    rw [PartialDiffeomorph.trans_target]
-    exact ⟨mem_grayPartialDiffeomorph_target hc (hK q) s t, by
-      rw [mem_preimage, hΦsymm q]; exact hθt ⟨q, rfl⟩⟩
-  · rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hθfix q,
-      grayPartialDiffeomorph_apply_eq_self hc (hK q) s t]
+    exact hΦe ▸ mem_trans_timeDependentFlowPartialDiffeomorph_target_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hθt ⟨q, rfl⟩) (grayVectorField_apply_eq_zero hc hx q) s t
+  · exact hΦe ▸ trans_timeDependentFlowPartialDiffeomorph_apply_eq_self_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hθfix q) (grayVectorField_apply_eq_zero hc hx q) s t
   · rw [PartialDiffeomorph.trans_source] at hx'
     obtain ⟨c, hc0, hcx⟩ := hθ x hx'.1
     have h := TauCeti.mpullback_comp_apply_eq_smul (θ.mdifferentiableAt (by simp) hx'.1)
@@ -776,15 +775,14 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_self
   have hA := hθd q (fun u ↦ Ring.inverse (correctedNormalMap α i s u q))
     (fun u ↦ hasDerivAt_ringInverse_correctedNormalMap hc hx s u q)
     (by rw [correctedNormalMap_self, Ring.inverse_one])
-  have hΦd : mfderiv I I (grayPartialDiffeomorph hc s t) (θ (i q)) = grayNormalMap α i s t q := by
-    rw [hθfix q, coe_grayPartialDiffeomorph hc]
-    rfl
-  have key : mfderiv I I (grayPartialDiffeomorph hc s t) (θ (i q)) (mfderiv I I θ (i q) v) = v := by
-    rw [hA, hΦd]
-    exact grayNormalMap_ringInverse_correctedNormalMap hc hx
-      ((formAt_apply s q v).trans (RoughForm.mem_ker.1 hv))
-  rw [PartialDiffeomorph.mfderiv_trans θ _ (by simp) (hsrc ⟨q, rfl⟩)]
-  exact key
+  have hd := grayPartialDiffeomorph_eq_timeDependentFlowPartialDiffeomorph hc s t ▸
+    mfderiv_trans_timeDependentFlowPartialDiffeomorph_apply_of_forall_eq_zero le_top
+      (contMDiff_grayVectorField hc) (hθs ⟨q, rfl⟩) (hθfix q)
+      (grayVectorField_apply_eq_zero hc hx q) s t v
+  rw [hd, hA]
+  -- `grayNormalMap α i s t q` is by definition the differential of the Gray flow at `i q`.
+  exact grayNormalMap_ringInverse_correctedNormalMap hc hx
+    ((formAt_apply s q v).trans (RoughForm.mem_ker.1 hv))
 
 end Main
 

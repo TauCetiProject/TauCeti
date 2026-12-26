@@ -392,14 +392,15 @@ theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint [FiniteDimensiona
   rw [hc.integral_inner_crFormalAdjoint_eq_terms hpq hξq φ, hrhs, hξ1, hJξI]
   ring
 
-/-- **Weak solutions with a weak derivative.** If `ξ` has weak derivative `Dξ` on `Ω`, with `ξ`
-and `Dξ` locally `L^q`, `1/p + 1/q ≤ 1` and `p, q` finite, then `ξ` is a weak solution of
-`∂_s ξ + J ∂_t ξ + S ξ = η` exactly when `Dξ 1 + J (Dξ I) + S ξ = η` almost everywhere on
-`Ω`. -/
+/-- **Weak solutions with a weak derivative.** Let `(J, DJ, S)` be Sobolev coefficients on `Ω`
+with exponent `p`. If `ξ` has weak derivative `Dξ` on `Ω`, with `ξ` and `Dξ` locally `L^q`,
+`1/p + 1/q ≤ 1` and `p, q` finite, then `ξ` is a weak solution of `∂_s ξ + J ∂_t ξ + S ξ = η`
+exactly when `Dξ 1 + J (Dξ I) + S ξ = η` almost everywhere on `Ω`. For such coefficients the
+equation forces `η` to be locally integrable on `Ω`. -/
 theorem IsSobolevCRCoefficients.isWeakCRSolution_iff_ae [FiniteDimensional ℝ V]
     (hc : IsSobolevCRCoefficients p Ω J DJ S) (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp : p ≠ ⊤) (hq : q ≠ ⊤)
     {Dξ : ℂ → ℂ →L[ℝ] V} (hξ : HasWeakFDerivOn volume Ω ξ Dξ) (hξq : MemLpLoc q Ω ξ)
-    (hDξq : MemLpLoc q Ω Dξ) (hη : LocallyIntegrableOn η Ω) :
+    (hDξq : MemLpLoc q Ω Dξ) :
     IsWeakCRSolution q Ω J DJ S ξ η ↔
       ∀ᵐ z ∂volume.restrict Ω, Dξ z 1 + J z (Dξ z I) + S z (ξ z) = η z := by
   have hq1 := ENNReal.inv_le_one.1 (le_add_self.trans hpq)
@@ -410,8 +411,9 @@ theorem IsSobolevCRCoefficients.isWeakCRSolution_iff_ae [FiniteDimensional ℝ V
         (hDξq.clm_comp (ContinuousLinearMap.apply ℝ V I)) hpq hloc)).add
       (hc.memLpLoc_zeroth.locallyIntegrableOn_clm_apply hξq hpq hloc)
   simp only [isWeakCRSolution_iff, hc.integral_inner_crFormalAdjoint hpq hp hq hξ hξq hDξq,
-    hc.integrable_inner_crFormalAdjoint hpq hξq, hξq, hη, true_and]
-  refine ⟨ae_eq_of_forall_integral_inner_eq hL hη, fun h φ => integral_congr_ae ?_⟩
+    hc.integrable_inner_crFormalAdjoint hpq hξq, hξq, true_and]
+  refine ⟨fun ⟨hη, h⟩ => ae_eq_of_forall_integral_inner_eq hL hη h,
+    fun h => ⟨hL.congr h, fun φ => integral_congr_ae ?_⟩⟩
   filter_upwards [ae_imp_of_ae_restrict h] with z hz
   by_cases hzΩ : z ∈ (Ω : Set ℂ)
   · rw [hz hzΩ]
@@ -430,12 +432,11 @@ theorem IsSobolevCRCoefficients.isWeakLinearCauchyRiemannOn_iff [FiniteDimension
   rw [TauCeti.isWeakLinearCauchyRiemannOn_iff, Opens.interior_coe, Ω.isOpen.interior_eq]
   constructor
   · rintro ⟨hcont, hξq, D, hD, hDq, hae⟩
-    exact ⟨hcont, (hc.isWeakCRSolution_iff_ae hpq hp hq hD hξq hDq locallyIntegrableOn_zero).2
+    exact ⟨hcont, (hc.isWeakCRSolution_iff_ae hpq hp hq hD hξq hDq).2
       (by simpa using hae), D, hD, hDq⟩
   · rintro ⟨hcont, hsol, D, hD, hDq⟩
     exact ⟨hcont, hsol.memLpLoc, D, hD, hDq, by
-      simpa using (hc.isWeakCRSolution_iff_ae hpq hp hq hD hsol.memLpLoc hDq
-        locallyIntegrableOn_zero).1 hsol⟩
+      simpa using (hc.isWeakCRSolution_iff_ae hpq hp hq hD hsol.memLpLoc hDq).1 hsol⟩
 
 end Holder
 
@@ -497,7 +498,6 @@ theorem isWeakCRSolution_iff_of_contDiffOn [FiniteDimensional ℝ V] (hJ : ContD
   have hξ' : ContinuousOn (fderiv ℝ ξ) Ω := hξ.continuousOn_fderiv_of_isOpen Ω.isOpen le_rfl
   have hc := IsSobolevCRCoefficients.of_contDiffOn hJ hS 2
   have hξw : HasWeakFDerivOn volume Ω ξ (fderiv ℝ ξ) := hξ.hasWeakFDerivOn_fderiv
-  have hη' : LocallyIntegrableOn η Ω := hη.locallyIntegrableOn Ω.isOpen.measurableSet
   have hL : ContinuousOn (fun z => fderiv ℝ ξ z 1 + J z (fderiv ℝ ξ z I) + S z (ξ z)) Ω :=
     ((hξ'.clm_apply continuousOn_const).add
       (hJ.continuousOn.clm_apply (hξ'.clm_apply continuousOn_const))).add
@@ -506,7 +506,7 @@ theorem isWeakCRSolution_iff_of_contDiffOn [FiniteDimensional ℝ V] (hJ : ContD
       IsWeakCRSolution 2 Ω J (fderiv ℝ J) S ξ η := by
     simp only [isWeakCRSolution_iff, hξ.continuousOn.memLpLoc, true_and]
   rw [key, hc.isWeakCRSolution_iff_ae (by simp [ENNReal.inv_two_add_inv_two]) (by simp) (by simp)
-    hξw hξ.continuousOn.memLpLoc hξ'.memLpLoc hη']
+    hξw hξ.continuousOn.memLpLoc hξ'.memLpLoc]
   exact ⟨fun h => Measure.eqOn_open_of_ae_eq h Ω.isOpen hL hη, fun h =>
     (ae_restrict_iff' Ω.isOpen.measurableSet).2 (.of_forall h)⟩
 

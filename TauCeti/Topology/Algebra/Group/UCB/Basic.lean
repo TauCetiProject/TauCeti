@@ -346,7 +346,7 @@ instance : Lattice (UCB G) :=
 @[to_additive instHasSolidNormAddUCB /-- The supremum norm of `AddUCB G` is solid for its pointwise
 order, as in `G →ᵇ ℝ`. -/]
 instance : HasSolidNorm (UCB G) where
-  solid _ _ h := HasSolidNorm.solid (α := G →ᵇ ℝ) h
+  solid _ _ h := HasSolidNorm.solid (E := G →ᵇ ℝ) h
 
 namespace UCB
 

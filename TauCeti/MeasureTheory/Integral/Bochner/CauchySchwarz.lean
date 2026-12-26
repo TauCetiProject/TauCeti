@@ -21,14 +21,19 @@ For square-integrable real functions `f` and `g`,
 (`TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq`). Mathlib states Hölder's inequality
 for real integrals with real exponents and roots
 (`MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg`); this is the squared form for `p = q = 2`,
-without roots or sign conditions, as it is used in energy estimates.
+without roots or sign conditions, as it is used in energy estimates. Applied to `u²` and `v²`,
+the Cauchy–Schwarz inequality gives the fourth-moment form `∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`
+(`TauCeti.integral_sq_mul_sq_le_sqrt_mul_sqrt`).
 
 Against the constant function `1` it gives the set-integral form
 `(∫ x in S, f x ∂μ)² ≤ μ(S) ∫ x in S, f x² ∂μ` on a set of finite measure
 (`TauCeti.sq_setIntegral_le_measureReal_mul_setIntegral_sq`), which needs only `f²`
 to be integrable on `S`. Applied to `|f|`, it bounds the integral of `|f|` over a measurable set
 `S` of finite measure by `√(∫ f² dμ) √(μ S)` for `f ∈ L²(μ)`
-(`TauCeti.integral_abs_indicator_le_sqrt_mul`). For a measure of total mass at most `1`, such as
+(`TauCeti.integral_abs_indicator_le_sqrt_mul`), and for a norm-valued function on a subset
+`s ⊆ Q` with `μ s < ∞` and `‖F‖²` integrable on `Q`,
+`∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`
+(`TauCeti.setIntegral_norm_le_sqrt_mul_sqrt`). For a measure of total mass at most `1`, such as
 a probability measure or its restriction to an event, the set-integral form becomes the
 first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
@@ -63,6 +68,21 @@ theorem sq_integral_mul_le_integral_sq_mul_integral_sq {α : Type*} [MeasurableS
         pow_le_pow_left₀ (integral_nonneg fun x ↦ by positivity) h 2
     _ = (∫ x, f x ^ 2 ∂μ) * ∫ x, g x ^ 2 ∂μ := by
         rw [mul_pow, Real.sq_sqrt hF, Real.sq_sqrt hG]
+
+/-- **The Cauchy–Schwarz inequality for products of squares**,
+`∫ u² v² ≤ √(∫ u⁴) √(∫ v⁴)`, for real functions with integrable fourth powers. -/
+theorem integral_sq_mul_sq_le_sqrt_mul_sqrt {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {u v : α → ℝ} (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v μ)
+    (hu4 : Integrable (fun x ↦ u x ^ 4) μ) (hv4 : Integrable (fun x ↦ v x ^ 4) μ) :
+    ∫ x, u x ^ 2 * v x ^ 2 ∂μ ≤ √(∫ x, u x ^ 4 ∂μ) * √(∫ x, v x ^ 4 ∂μ) := by
+  have h := sq_integral_mul_le_integral_sq_mul_integral_sq
+    ((memLp_two_iff_integrable_sq (f := fun x ↦ u x ^ 2) (by fun_prop)).2
+      (by simpa only [← pow_mul] using hu4))
+    ((memLp_two_iff_integrable_sq (f := fun x ↦ v x ^ 2) (by fun_prop)).2
+      (by simpa only [← pow_mul] using hv4))
+  simp only [← pow_mul] at h
+  rw [← Real.sqrt_mul (integral_nonneg fun x ↦ by positivity)]
+  exact (le_abs_self _).trans (Real.abs_le_sqrt h)
 
 /-- If `v` is almost everywhere strongly measurable and `w` is positive almost everywhere,
 integrability of `w * v²` and `w⁻¹` implies integrability of `v`. The square of the integral of `v`
@@ -125,6 +145,19 @@ theorem integral_abs_indicator_le_sqrt_mul {α : Type*} [MeasurableSpace α] {μ
     by_cases hx : x ∈ s <;> simp [hx]
   rw [heq, mul_comm, ← Real.sqrt_mul measureReal_nonneg]
   exact Real.le_sqrt_of_sq_le (hcs.trans (by gcongr))
+
+/-- Cauchy–Schwarz for the set integral of `‖F‖` over a finite-measure subset `s ⊆ Q`:
+`∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ)`. -/
+theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [Norm E]
+    {μ : Measure Ω} {s Q : Set Ω} {F : Ω → E} (hs : μ s ≠ ⊤) (hsQ : s ⊆ Q)
+    (hF : IntegrableOn (fun x => ‖F x‖ ^ 2) Q μ) :
+    ∫ x in s, ‖F x‖ ∂μ ≤ √(μ.real s) * √(∫ x in Q, ‖F x‖ ^ 2 ∂μ) := by
+  have hcs := sq_setIntegral_le_measureReal_mul_setIntegral_sq (μ := μ)
+    (fun x => ‖F x‖) s hs (hF.mono_set hsQ)
+  have hmono : ∫ x in s, ‖F x‖ ^ 2 ∂μ ≤ ∫ x in Q, ‖F x‖ ^ 2 ∂μ :=
+    setIntegral_mono_set hF (ae_of_all _ fun x => sq_nonneg ‖F x‖) (ae_of_all _ fun _ hx => hsQ hx)
+  rw [← Real.sqrt_mul measureReal_nonneg]
+  exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
 
 end TauCeti
 

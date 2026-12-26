@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -26,8 +27,9 @@ separates the weight error from the kernel translation error. The convergence re
 any filter with a countable basis; the quantitative estimates need no topology on the shift group.
 
 A kernel `G x y` on a bounded set `s` that is dominated by a translation kernel, `|G x y| ≤
-|K (x - y)| + C` with `K` only locally integrable, still integrates against integrable weights:
-`(x, y) ↦ G x y * g y` is integrable on `s × s`
+|K (x - y)| + C` with `K` only locally integrable, has row integrals `∫_s |G(x, y)| dx` bounded
+uniformly in `y ∈ s` (`MeasureTheory.setLIntegral_enorm_le_of_abs_le`), so it
+still integrates against integrable weights: `(x, y) ↦ G x y * g y` is integrable on `s × s`
 (`MeasureTheory.LocallyIntegrable.integrable_uncurry_mul_of_abs_le`), and the integral operator
 `g ↦ ∫_s G(·, y) g(y) dy` is bounded on `L¹(s)`
 (`MeasureTheory.LocallyIntegrable.exists_eLpNorm_setIntegral_mul_le_of_abs_le`). Green kernels
@@ -46,12 +48,16 @@ onto `f`:
 A kernel `k` continuous off the origin, against an integrable weight and a measure carried by a
 compact set `K`, gives an integrable integrand `y ↦ k (x - y) g(y)` at every point `x` off `K`
 (`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt`).
+
+A kernel nonnegative off the diagonal has nonnegative integrals against a measure `ν` finite on
+`s` at almost every point of `s`, for a measure without point masses: the exceptions are the
+countably many atoms of `ν` (`MeasureTheory.ae_setIntegral_nonneg_of_nonneg_of_ne`).
 -/
 
 public section
 
 open Filter
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 namespace Integrable
@@ -266,7 +272,7 @@ end Integrable
 
 /-! ### Kernels dominated by a locally integrable translation kernel -/
 
-namespace LocallyIntegrable
+section DominatedKernel
 
 open Metric
 
@@ -274,9 +280,11 @@ variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [BorelSpace E] [
   {μ : Measure E} [μ.IsAddRightInvariant] [IsFiniteMeasureOnCompacts μ] [NullSingletonClass μ]
 
 omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
-/-- The row integrals over a bounded set `s` of a kernel dominated by `|K (x - y)| + C` off the
-diagonal are bounded uniformly in `y ∈ s`. -/
-private theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
+/-- The row integrals over a set `s ⊆ closedBall 0 R` of a kernel dominated by `|K (x - y)| + C`
+off the diagonal are bounded, uniformly in `y ∈ s`, by
+`∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ + ‖C‖ₑ * μ s`. This bound is finite when `K` is locally
+integrable, `μ` is finite on compact sets and `μ s < ∞`. -/
+theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs : MeasurableSet s)
     {R C : ℝ} (hsR : s ⊆ closedBall 0 R) {G : E → E → ℝ}
     (hG : ∀ x ∈ s, ∀ y ∈ s, x ≠ y → |G x y| ≤ |K (x - y)| + C) {y : E} (hy : y ∈ s) :
     ∫⁻ x in s, ‖G x y‖ₑ ∂μ ≤ (∫⁻ w in closedBall 0 (2 * R), ‖K w‖ₑ ∂μ) + ‖C‖ₑ * μ s := by
@@ -303,6 +311,8 @@ private theorem setLIntegral_enorm_le_of_abs_le {K : E → ℝ} {s : Set E} (hs 
               setLIntegral_le_lintegral _ _
           _ = _ := by
             rw [lintegral_sub_right_eq_self _ y, lintegral_indicator measurableSet_closedBall]
+
+namespace LocallyIntegrable
 
 /-- **Integral operators with a locally integrable singularity on a bounded set.** Let `s` be a
 bounded measurable set and let the kernel `G` satisfy `|G x y| ≤ |K (x - y)| + C` at distinct
@@ -515,6 +525,8 @@ theorem continuousOn_setIntegral_mul_of_abs_le {K : E → ℝ} (hK : LocallyInte
 
 end LocallyIntegrable
 
+end DominatedKernel
+
 /-! ### Symmetric kernels -/
 
 namespace Integrable
@@ -570,5 +582,21 @@ theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup 
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 end Integrable
+
+/-! ### Kernels nonnegative off the diagonal -/
+
+/-- Off the diagonal let a kernel `K` be nonnegative on `s`, and let `ν` be a measure finite on
+`s`. Then for `μ`-almost every `x ∈ s`, where `μ` gives no mass to points, the integral
+`∫_s K(x, y) dν(y)` is nonnegative: the exceptions are the atoms of `ν`, a countable set. -/
+theorem ae_setIntegral_nonneg_of_nonneg_of_ne {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {μ ν : Measure X} [NullSingletonClass μ] {s : Set X}
+    (hs : MeasurableSet s) (hν : ν s ≠ ∞) {K : X → X → ℝ}
+    (hK : ∀ x ∈ s, ∀ y ∈ s, y ≠ x → 0 ≤ K x y) :
+    ∀ᵐ x ∂μ, x ∈ s → 0 ≤ ∫ y in s, K x y ∂ν := by
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hν
+  filter_upwards [Measure.ae_measure_singleton_eq_zero (μ := μ) (ν.restrict s)] with x hx0 hxs
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [ae_restrict_mem hs, measure_eq_zero_iff_ae_notMem.1 hx0] with y hy hyx
+  exact hK x hxs y hy fun h ↦ hyx (h ▸ rfl)
 
 end MeasureTheory

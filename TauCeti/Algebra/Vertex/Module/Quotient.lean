@@ -3,12 +3,12 @@ Copyright (c) 2026 Fedor K. Popov and the Tau Ceti contributors. All rights rese
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Fedor K. Popov, jcguu95
 -/
+-- Prepared by jcguu95@gmail.com, aided by Muse Spark, Codex, Claude.
 module
 
 public import TauCeti.Algebra.Vertex.Module.Hom
 public import TauCeti.Algebra.Vertex.Module.Restrict
 public import TauCeti.Algebra.Vertex.Quotient
-import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Quotients of weak modules
@@ -17,6 +17,7 @@ A subspace stable under every state mode gives a weak module on its canonical li
 quotient. Finite support, proved from field truncation, transports the full Jacobi identity
 along the quotient projection. The projection is a module morphism, and every morphism
 vanishing on the subspace factors uniquely through it. Morphism kernels are stable.
+A subspace of a stable quotient is stable exactly when its preimage is.
 A morphism vanishes on any initial subspace exactly when it factors uniquely through the
 quotient by that subspace's generated all-mode stable closure. Stable quotients commute
 with pullback along vertex-algebra morphisms.
@@ -41,23 +42,6 @@ variable {R V M N : Type*} [CommRing R] [AddCommGroup V] [Module R V]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {A : FormalVertexAxioms R V}
 
-private theorem jacobi_left_finite (B : A.WeakModule M) (a b : V) (x : M)
-    (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
-      Ring.choose m i • ((B.field (((A.field a)[[n + i]]) b))[[m + r - i]]) x) := by
-  obtain ⟨K, hK⟩ := (A.field a).exists_forall_ncoeff_add_apply_eq_zero b n
-  exact TauCeti.hasFiniteSupport_of_forall_eq_zero K fun i hi ↦ by simp [hK i hi]
-
-private theorem jacobi_right_finite (B : A.WeakModule M) (a b : V) (x : M)
-    (m n r : ℤ) : Function.HasFiniteSupport (fun i : ℕ ↦
-      ((-1 : ℤ) ^ i * Ring.choose n i) •
-        (((B.field a)[[m + n - i]]) (((B.field b)[[r + i]]) x) -
-          (n.negOnePow : ℤ) • ((B.field b)[[n + r - i]]) (((B.field a)[[m + i]]) x))) := by
-  obtain ⟨K₁, hK₁⟩ := (B.field b).exists_forall_ncoeff_add_apply_eq_zero x r
-  obtain ⟨K₂, hK₂⟩ := (B.field a).exists_forall_ncoeff_add_apply_eq_zero x m
-  apply TauCeti.hasFiniteSupport_of_forall_eq_zero (max K₁ K₂)
-  intro i hi
-  simp [hK₁ i (le_trans (le_max_left _ _) hi), hK₂ i (le_trans (le_max_right _ _) hi)]
-
 /-- A stable subspace gives a quotient weak module satisfying the full Jacobi identity. -/
 def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
     A.WeakModule (M ⧸ p) where
@@ -78,8 +62,8 @@ def quotient (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :
         p.mkQ (∑ᶠ i : ℕ, f i) = ∑ᶠ i : ℕ, p.mkQ (f i) :=
       p.mkQ.toAddMonoidHom.map_finsum hf
     have h := congrArg p.mkQ (B.jacobi a b x m n r)
-    rw [map_sum _ (jacobi_left_finite B a b x m n r),
-      map_sum _ (jacobi_right_finite B a b x m n r)] at h
+    rw [map_sum _ ((A.field a).hasFiniteSupport_jacobi_lhs B.field b x m n r),
+      map_sum _ (VertexOperator.hasFiniteSupport_jacobi_rhs B.field a b x m n r)] at h
     simp only [LinearMap.coe_mk, AddHom.coe_mk, Submodule.mkQ_apply,
       VertexOperator.ncoeff_quotient_mk_apply]
     simp only [map_zsmul, map_sub] at h
@@ -92,6 +76,12 @@ theorem quotient_field_apply (B : A.WeakModule M) (p : Submodule R M)
     (B.quotient p hB).field a =
       (B.field a).quotient (p := p) ((B.isStable_iff p).1 hB a) :=
   (rfl)
+
+/-- A subspace of a quotient weak module is stable exactly when its preimage in the ambient
+module is stable. -/
+theorem isStable_quotient_iff (B : A.WeakModule M) (p : Submodule R M) (hp : B.IsStable p)
+    (q : Submodule R (M ⧸ p)) : (B.quotient p hp).IsStable q ↔ B.IsStable (q.comap p.mkQ) := by
+  simp [isStable_iff, p.mkQ_surjective.forall]
 
 /-- The canonical quotient projection is a weak-module morphism. -/
 def quotientProjection (B : A.WeakModule M) (p : Submodule R M) (hB : B.IsStable p) :

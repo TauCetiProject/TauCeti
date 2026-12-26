@@ -15,6 +15,7 @@ import Mathlib.Algebra.Field.ZMod
 import Mathlib.RingTheory.Regular.Flat
 import Mathlib.Tactic.Algebraize
 import TauCeti.RingTheory.Regular.PrimePair
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # The Hasse invariant as Landweber's `v₁` for Weierstrass formal groups
@@ -219,7 +220,7 @@ theorem isRegular_natCast_coeff_invariantDifferential (hp : p.Prime) :
   refine ⟨isWeaklyRegular_pair_of_prime hprime (not_natCast_dvd_coeff_invariantDifferential hp),
     ?_⟩
   · -- the quotient by `(p, A) = I₂` is nonzero
-    rw [Ideal.ofList_cons, Ideal.ofList_singleton, ← Ideal.span_insert,
+    rw [Ideal.ofList_pair,
       ← heightIdeal_formalGroup_two curve hp, Ideal.smul_eq_mul, Ideal.mul_top]
     exact (heightIdeal_formalGroup_ne_top hp.one_lt 2).symm
 

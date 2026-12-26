@@ -415,7 +415,7 @@ theorem equivariantIndex_externalProductBlockCompletion (A : π₀ →ⁱL π₁
       ((hπ₁.externalTensorCompletion hρ₀).withLpProd (hπ₀.externalTensorCompletion hρ₁)),
     A.equivariantIndex_eq_sub_ker_adjoint hA hπ₀c hπ₁c hπ₀ hπ₁,
     B.equivariantIndex_eq_sub_ker_adjoint hB hρ₀c hρ₁c hρ₀ hρ₁]
-  simp only [map_sub, AddMonoidHom.sub_apply]
+  simp only [map_sub, sub_apply]
   rw [contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB,
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA hkB',
     contRepRingExternalTensor_of_ofContRepresentation _ _ hkA' hkB,

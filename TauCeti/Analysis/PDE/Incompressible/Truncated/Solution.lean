@@ -52,6 +52,8 @@ comparison.
 * `TauCeti.exists_norm_truncationCLM_le_of_isTruncatedNavierStokesSolution`: persistence of
   `H^{s+1}` regularity, `‖P_N u(t)‖_{H^{s+1}} ≤ ‖P_N u(0)‖_{H^{s+1}} e^{C M t}` when
   `‖u‖_{Hˢ} ≤ M`, uniformly in `N` and `ν`.
+* `TauCeti.exists_norm_le_mul_exp_integral_of_isTruncatedNavierStokesSolution`: the energy estimate
+  `‖u(t)‖_{Hˢ} ≤ ‖u(0)‖_{Hˢ} exp (C ∫₀ᵗ K)` when `‖∇u(τ)‖_∞ ≤ K τ`, uniformly in `N` and `ν`.
 
 ## Implementation notes
 
@@ -181,6 +183,22 @@ theorem laplacianTruncationCLM_truncatedSolenoidalRealProjectionCLM (N M : ℝ) 
     lerayProjectionCLM_eq_fourierOperatorMultiplierCLM,
     ← fourierOperatorMultiplierCLM_laplacianTruncationCLM,
     laplacianTruncationCLM_complexRealPartCLM]
+
+/-- **The projections drop out and the viscous term dissipates.** For a band-limited real
+solenoidal field `e` and `ν ≥ 0`, pairing `e` with `-P_N ℙ z + ν Δ_N e` gives at most
+`-Re ⟪e, z⟫`. This is the step shared by the energy estimates for the truncated equations. -/
+theorem re_inner_neg_truncationCLM_lerayProjectionCLM_add_smul_laplacianTruncationCLM_le
+    {ν N : ℝ} (hν : 0 ≤ ν) {e : H^{s}(E, E_ℂ)} (he : truncatedSolenoidalRealProjectionCLM N s e = e)
+    (z : H^{s}(E, E_ℂ)) :
+    (⟪e, -truncationCLM N s s (lerayProjectionCLM s z) +
+      (ν : ℂ) • laplacianTruncationCLM N s e⟫_ℂ).re ≤ -(⟪e, z⟫_ℂ).re := by
+  obtain ⟨hN, hP, -⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 he
+  have hΔ : (⟪e, (ν : ℂ) • laplacianTruncationCLM N s e⟫_ℂ).re ≤ 0 := by
+    rw [inner_smul_right, Complex.re_ofReal_mul, ← inner_conj_symm, Complex.conj_re]
+    exact mul_nonpos_of_nonneg_of_nonpos hν (re_inner_laplacianTruncationCLM_self_nonpos _ _)
+  rw [inner_add_right, inner_neg_right, ← inner_truncationCLM_left, hN,
+    ← inner_lerayProjectionCLM_left, hP, Complex.add_re, Complex.neg_re]
+  linarith
 
 /-! ### The energy estimate -/
 
@@ -534,5 +552,45 @@ theorem exists_norm_truncationCLM_le_of_isTruncatedNavierStokesSolution
   refine (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 ?_
   rw [mul_pow, hexp]
   exact h
+
+
+omit hs in
+/-- **The energy estimate for the truncated equations.** Let `s > d / 2 + 1`. There is `C ≥ 0` such
+that every solution `v` of the truncated equations on `[0, T]`, `ν ≥ 0`, whose real fields `V τ`
+satisfy `‖∇V(τ)‖ ≤ K τ` for a continuous `K`, has `‖v(t)‖ ≤ ‖v(0)‖ exp (C ∫₀ᵗ K)` on `[0, T]`,
+uniformly in `N` and `ν`. -/
+theorem exists_norm_le_mul_exp_integral_of_isTruncatedNavierStokesSolution
+    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
+    ∃ C, 0 ≤ C ∧ ∀ {ν N T : ℝ} {v : ℝ → H^{s}(E, E_ℂ)} {V : ℝ → E → E} {K : ℝ → ℝ}, 0 ≤ ν →
+      IsTruncatedNavierStokesSolution (by linarith) ν N T v →
+      (∀ τ ∈ Icc 0 T, ∀ x, toZeroAtInfty (by linarith) (v τ) x =
+        complexificationOfRealₗᵢ E (V τ x)) →
+      ContinuousOn K (Icc 0 T) → (∀ τ ∈ Icc 0 T, ∀ x, ‖fderiv ℝ (V τ) x‖ ≤ K τ) →
+      ∀ t ∈ Icc 0 T, ‖v t‖ ≤ ‖v 0‖ * Real.exp (C * ∫ τ in 0..t, K τ) := by
+  -- The argument of `exists_norm_truncationCLM_le_of_isTruncatedNavierStokesSolution`, with the
+  -- constant coefficient `C M` replaced by the time-dependent gradient bound `C K`.
+  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
+  obtain ⟨C, hC, hE⟩ := exists_abs_re_inner_convectiveCLM_le hs
+  refine ⟨C, hC, fun {ν N T v V K} hν hv hV hK hVK t ht ↦ ?_⟩
+  have hsub : Icc 0 t ⊆ Icc 0 T := Icc_subset_Icc_right ht.2
+  -- `‖v‖²` has derivative `2 Re ⟪v, F(v)⟫ ≤ 2 C K ‖v‖²`, where `F` is the truncated field.
+  have hle (τ : ℝ) (hτ : τ ∈ Icc 0 T) : 2 * (⟪v τ, truncatedNavierStokesField hs0 ν N (v τ)⟫_ℂ).re ≤
+      2 * (C * K τ) * ‖v τ‖ ^ 2 + 2 * 0 * ‖v τ‖ := by
+    have he := hv.truncatedSolenoidalRealProjectionCLM_eq τ hτ
+    obtain ⟨hN, hP, -⟩ := truncatedSolenoidalRealProjectionCLM_eq_self_iff.1 he
+    set z := convectiveCLM hs0 (v τ) (truncationCLM N (s + 1) s (v τ))
+    have hB : |(⟪z, v τ⟫_ℂ).re| ≤ C * K τ * ‖v τ‖ ^ 2 := hE hN (hV τ hτ) (hVK τ hτ)
+      (trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self hs (hV τ hτ) hP)
+    have hF := re_inner_neg_truncationCLM_lerayProjectionCLM_add_smul_laplacianTruncationCLM_le
+      hν he z
+    have hz : (⟪v τ, z⟫_ℂ).re = (⟪z, v τ⟫_ℂ).re := by rw [← inner_conj_symm, Complex.conj_re]
+    rw [← truncatedNavierStokesField_def, hz] at hF
+    linarith [neg_le_abs (⟪z, v τ⟫_ℂ).re]
+  have h := le_mul_exp_integral_of_deriv_sq_le ht.1 (Y := fun τ ↦ ‖v τ‖) (c := 0)
+    (K := fun τ ↦ C * K τ) (fun _ _ ↦ norm_nonneg _) ((hK.mono hsub).const_smul C)
+    (fun τ hτ ↦ mul_nonneg hC ((norm_nonneg _).trans (hVK τ (hsub hτ) 0))) le_rfl
+    (fun τ hτ ↦ ((hv.hasDerivWithinAt τ (hsub hτ)).norm_sq_re_inner ℂ).mono hsub)
+    (fun τ hτ ↦ hle τ (hsub hτ))
+  simpa only [zero_mul, add_zero, intervalIntegral.integral_const_mul] using h
 
 end TauCeti

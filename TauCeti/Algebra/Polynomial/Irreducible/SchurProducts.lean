@@ -184,8 +184,8 @@ private theorem isSchurExceptional_of_eval {g : ℤ[X]} (hg : g.Monic) (hk : 0 <
     rw [← filter_or, filter_true_of_mem hv]
   have hcard := card_union_le {a ∈ s | g.eval a = 1} {a ∈ s | g.eval a = -1}
   rw [hunion, hs] at hcard
-  have hAle := card_le_natDegree_of_forall_eval_eq hk hA
-  have hBle := card_le_natDegree_of_forall_eval_eq hk hB
+  have hAle := card_le_natDegree_of_forall_eval_eq (by rintro rfl; simp at hk) hA
+  have hBle := card_le_natDegree_of_forall_eval_eq (by rintro rfl; simp at hk) hB
   have hgB := hg.eq_prod_X_sub_C_add_C hk hB (by omega)
   rw [← hunion]
   refine isSchurExceptional_union (card_pos.mp (by omega)) (by omega) fun a ha ↦ ?_
@@ -319,8 +319,10 @@ theorem irreducible_prod_X_sub_C_sq_add_one (s : Finset ℤ) :
     · exact h1
     · omega
   -- Hence both degrees are at least `#s`, so that they are `#s`, and `g = h = P + 1`.
-  have hgle := card_le_natDegree_of_forall_eval_eq (by omega) fun a ha ↦ (hone a ha).1
-  have hhle := card_le_natDegree_of_forall_eval_eq (by omega) fun a ha ↦ (hone a ha).2
+  have hgle := card_le_natDegree_of_forall_eval_eq (by rintro rfl; simp at hg0)
+    fun a ha ↦ (hone a ha).1
+  have hhle := card_le_natDegree_of_forall_eval_eq (by rintro rfl; simp at hh0)
+    fun a ha ↦ (hone a ha).2
   rw [hg.eq_prod_X_sub_C_add_C (by omega) (fun a ha ↦ (hone a ha).1) (by omega),
     hh.eq_prod_X_sub_C_add_C (by omega) (fun a ha ↦ (hone a ha).2) (by omega), C_1] at hgh
   have : (2 : ℤ[X]) * P = 0 := by linear_combination hgh

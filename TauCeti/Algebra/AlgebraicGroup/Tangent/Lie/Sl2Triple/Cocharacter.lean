@@ -26,9 +26,9 @@ import TauCeti.Algebra.Lie.Sl2.Spectrum
 An `sl₂` triple `t : IsSl2Triple h e f` in `Lie(G)` grades `Lie(G)` into the `(n : k)`-eigenspaces
 `𝔤(n)` of `ad h`. Composing `IsSl2Triple.sl2CoordinateMap : H ⟶ O(SL₂)` with
 `SpecialLinear.simpleCorootCocharacter 1 k 0` upgrades this grading to `G = Spec H` via
-`IsSl2Triple.cocharacter : H →ₐc[k] k[T;T⁻¹]`, whose unit tangent differential is `h`. Via
-`AddMonoidAlgebra.toMultiplicativeBialgEquiv`, the `m`-weight space on any `H`-comodule equals the
-`(m : k)`-eigenspace of `h` (`weightSpace_cocharacter_eq_eigenspace`), so `t.cocharacter` acts on
+`IsSl2Triple.cocharacter : H →ₐc[k] k[T;T⁻¹]`, whose unit tangent differential is `h`.
+On any `H`-comodule the `m`-weight space equals the `(m : k)`-eigenspace of `h`
+(`cocharacterWeightSpace_cocharacter_eq_eigenspace`), so `t.cocharacter` acts on
 eigenspaces via `s ^ m` (`basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace`) and
 its adjoint action on `Lie(G)` is `TauCeti.gradingAut`
 (`adDerivationLieEquiv_pointsHom_cocharacter`). Moreover, `P_G(t.cocharacter)`,
@@ -74,14 +74,10 @@ theorem cocharacter_def (t : IsSl2Triple h e f) : t.cocharacter =
 @[simp] theorem derivationComp_cocharacter (t : IsSl2Triple h e f)
     (d : Derivation k (LaurentPolynomial k) (Bialgebra.CounitAlgebra k (LaurentPolynomial k) k)) :
     derivationComp (B := k) t.cocharacter d = MultiplicativeGroup.tangentLinearEquiv d • h := by
-  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply, t.derivationComp_sl2CoordinateMap,
-    SpecialLinear.tangentLieEquivSl_apply,
-    SpecialLinear.tangentMatrix_derivationComp_simpleCorootCocharacter, Fin.castSucc_zero,
-    Fin.succ_zero_eq_one]
-  have hsingle := (SpecialLinear.singleSubSingle (0 : Fin 2) 1 (R := k)).map_smul
-    (MultiplicativeGroup.tangentLinearEquiv d) 1
-  rw [smul_eq_mul, mul_one] at hsingle
-  rw [hsingle, map_smul, t.isSl2TripleOrZero.toLieHom_singleSubSingle k]
+  rw [cocharacter_def, derivationComp_comp, LinearMap.comp_apply,
+    SpecialLinear.derivationComp_simpleCorootCocharacter, map_smul,
+    t.derivationComp_sl2CoordinateMap_symm, Fin.castSucc_zero, Fin.succ_zero_eq_one,
+    t.isSl2TripleOrZero.toLieHom_singleSubSingle k]
 
 /-- The unit tangent vector of `𝔾ₘ` maps under `t.cocharacter` to `h`. -/
 theorem derivationComp_cocharacter_unit (t : IsSl2Triple h e f) :
@@ -122,27 +118,17 @@ action of a rational point `g` conjugates its attached cocharacter via `BialgHom
 theorem cocharacter_adDerivationLieEquiv (t : IsSl2Triple h e f) (g : WithConv (H →ₐ[k] k)) :
     (t.mapLieEquiv (Derivation.adDerivationLieEquiv k
         (Derivation.pointInCounitAlgebra k g))).cocharacter = t.cocharacter.conjCocharacter g := by
-  have hφ : derivationCompLieHom (B := k) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom =
-      (Derivation.adDerivationLieEquiv k (Derivation.pointInCounitAlgebra k g)).toLieHom := by
-    rw [TauCeti.derivationCompLieHom_pointConjugationBialgEquiv (B := k) g,
-      Derivation.mapValue_ofId_eq_pointInCounitAlgebra]
-  have hne : derivationCompLieHom (B := k) (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom h ≠
-      0 := hφ ▸ (t.mapLieEquiv _).h_ne_zero
-  have hmap := t.cocharacter_map
-    (_root_.CommHopfAlgCat.ofHom (HopfAlgebra.pointConjugationBialgEquiv g).toBialgHom) hne
-  simp only [hφ, _root_.CommHopfAlgCat.hom_ofHom] at hmap
-  rw [hmap]; apply BialgHom.ext; intro a; rw [BialgHom.comp_apply, BialgHom.conjCocharacter_apply]
-  exact congrArg t.cocharacter
-    (DFunLike.congr_fun (HopfAlgebra.pointConjugationBialgEquiv_toAlgHom g) a)
+  rw [cocharacter_def, cocharacter_def]
+  have hs := BialgHom.comp_smul_hom_eq_conjCocharacter (H := CommHopfAlgCat.of k H)
+    (SpecialLinear.simpleCorootCocharacter 1 k 0) g t.sl2CoordinateMap
+  rwa [t.smul_sl2CoordinateMap (H := CommHopfAlgCat.of k H) g] at hs
 
 /-- **Weight spaces of `t.cocharacter` are `h`-eigenspaces** on every `H`-comodule `V`. -/
-theorem weightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (V : Type w) [AddCommGroup V]
-    [Module k V] [Comodule k H V] (m : ℤ) :
-    DiagonalizableGroup.weightSpace V
-        (((AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).toBialgHom.comp
-          t.cocharacter).toCoalgHom) (Multiplicative.ofAdd m) =
+theorem cocharacterWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (V : Type w)
+    [AddCommGroup V] [Module k V] [Comodule k H V] (m : ℤ) :
+    t.cocharacter.cocharacterWeightSpace V m =
       Module.End.eigenspace (Comodule.differential (R := k) (H := H) (M := V) h) (m : k) := by
-  rw [t.cocharacter.weightSpace_cocharacter_eq_eigenspace V m, t.derivationComp_cocharacter_unit]
+  rw [t.cocharacter.cocharacterWeightSpace_eq_eigenspace V m, t.derivationComp_cocharacter_unit]
 
 /-- **Point action on eigenspaces.** For every `H`-comodule `V` and every unit `s : kˣ`, the point
 `t.cocharacter(s)` acts on the `(m : k)`-eigenspace of `Comodule.differential h` by `s ^ m`. -/
@@ -151,8 +137,8 @@ theorem basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace (t : Is
     (hv : v ∈ Module.End.eigenspace (Comodule.differential (R := k) (H := H) (M := V) h) (m : k)) :
     Comodule.basePointsRepresentation (H := H) V (Cocharacter.pointsHom k t.cocharacter s) v =
       ((s ^ m : kˣ) : k) • v :=
-  t.cocharacter.basePointsRepresentation_pointsHom_of_mem_weightSpace s
-    ((t.weightSpace_cocharacter_eq_eigenspace V m).symm ▸ hv)
+  t.cocharacter.basePointsRepresentation_pointsHom_of_mem_cocharacterWeightSpace s
+    ((t.cocharacterWeightSpace_cocharacter_eq_eigenspace V m).symm ▸ hv)
 
 /-- **Adjoint weight spaces of `t.cocharacter` are `ad h`-eigenspaces.** -/
 theorem adjointWeightSpace_cocharacter_eq_eigenspace (t : IsSl2Triple h e f) (m : ℤ) :
@@ -194,8 +180,8 @@ theorem adDerivationLieEquiv_pointsHom_cocharacter (t : IsSl2Triple h e f) (s : 
       (Cocharacter.pointsHom k t.cocharacter s))).toLinearEquiv.toLinearMap) fun j y hy ↦ ?_) d
   obtain ⟨x, rfl⟩ := (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k)).surjective y
   rw [← t.map_cotangentLinearEquiv_adjointWeightSpace j, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply, Derivation.adjointWeightSpace_eq_weightSpace,
-    t.weightSpace_cocharacter_eq_eigenspace] at hy
+    LinearEquiv.symm_apply_apply, t.cocharacter.adjointWeightSpace_eq_cocharacterWeightSpace,
+    t.cocharacterWeightSpace_cocharacter_eq_eigenspace] at hy
   have hact := t.basePointsRepresentation_pointsHom_cocharacter_of_mem_eigenspace
     (Module.Dual k (Bialgebra.CotangentSpace k H)) s hy
   have hend := Derivation.tangentScalarExtensionEquiv_adjointComodule_endOfPoint

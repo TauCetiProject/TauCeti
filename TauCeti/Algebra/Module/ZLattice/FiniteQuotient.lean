@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Topology.Algebra.Group.Quotient.Basic
+public import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 
 /-!
 # Finite quotients of tori
@@ -29,6 +30,10 @@ torus.
   is a full lattice. It is discrete by `AddSubgroup.instDiscreteTopologyComapMk'`.
 * `AddSubgroup.nonempty_quotient_continuousAddEquiv_unitAddTorus`: `(E ⧸ L) ⧸ F` is a product
   of additive circles, indexed by any finite type of cardinality `dim E`.
+* `LinearMap.instIsZLatticeRangeSupSpanInvNatCastSMul`: adjoining `(1 / m) • f l` to a full
+  lattice `f Λ` gives a full lattice, the lattice of the quotient of the torus `E ⧸ f Λ` by
+  translation by the torsion point `f l / m`. It is discrete by
+  `LinearMap.instDiscreteTopologyRangeSupSpanInvNatCastSMul`.
 
 ## References
 
@@ -72,3 +77,14 @@ theorem nonempty_quotient_continuousAddEquiv_unitAddTorus {ι : Type*} [Fintype 
   exact ⟨(quotientComapMk'ContinuousAddEquiv L F).trans b.quotientLatticeEquiv⟩
 
 end AddSubgroup
+
+/-- Adjoining `(1 / m) • f l` to a full lattice `f Λ` gives a full lattice
+`f Λ + ℤ · f l / m`, the lattice of the quotient of the torus `E ⧸ f Λ` by translation by the
+`m`-torsion point `f l / m`. It is discrete by
+`LinearMap.instDiscreteTopologyRangeSupSpanInvNatCastSMul`. -/
+instance LinearMap.instIsZLatticeRangeSupSpanInvNatCastSMul {𝕜 K Λ F : Type*} [DivisionRing 𝕜]
+    [NormedField K] [AddCommGroup Λ] [NormedAddCommGroup F] [NormedSpace K F] [Module 𝕜 F]
+    (f : Λ →ₗ[ℤ] F) [DiscreteTopology (LinearMap.range f)] [IsZLattice K (LinearMap.range f)]
+    {m : ℕ} (l : Λ) :
+    IsZLattice K (LinearMap.range f ⊔ ℤ ∙ ((m : 𝕜)⁻¹ • f l) : Submodule ℤ F) :=
+  IsZLattice.of_le le_sup_left

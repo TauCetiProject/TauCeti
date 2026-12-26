@@ -382,7 +382,6 @@ theorem gaussSign_dyadicCyclic_one_eq_one_or_eq_neg_one {θ : ℤ} (hθ : Odd θ
   obtain ⟨m, j, hj0, hj4, rfl⟩ : ∃ m j : ℤ, 0 ≤ j ∧ j < 4 ∧ t = 4 * m + j :=
     ⟨t / 4, t % 4, Int.emod_nonneg _ (by norm_num), Int.emod_lt_of_pos _ (by norm_num),
       by omega⟩
-  have h8 : (8 : ZMod 8) = 0 := rfl
   have hdiv (c : ℤ) (h : (2 * (4 * m + j) + 1) ^ 2 - 1 = 8 * c) :
       ((2 * (4 * m + j) + 1) ^ 2 - 1) / 8 = c := by
     rw [h, Int.mul_ediv_cancel_left _ (by norm_num)]
@@ -390,19 +389,19 @@ theorem gaussSign_dyadicCyclic_one_eq_one_or_eq_neg_one {θ : ℤ} (hθ : Odd θ
   · rw [hdiv (8 * m ^ 2 + 2 * m) (by ring)]
     left
     push_cast
-    linear_combination (4 * m ^ 2 + 2 * m : ZMod 8) * h8
+    linear_combination (4 * m ^ 2 + 2 * m : ZMod 8) * eight_eq_zero
   · rw [hdiv (8 * m ^ 2 + 6 * m + 1) (by ring)]
     right
     push_cast
-    linear_combination (4 * m ^ 2 + 4 * m + 1 : ZMod 8) * h8
+    linear_combination (4 * m ^ 2 + 4 * m + 1 : ZMod 8) * eight_eq_zero
   · rw [hdiv (8 * m ^ 2 + 10 * m + 3) (by ring)]
     left
     push_cast
-    linear_combination (4 * m ^ 2 + 6 * m + 2 : ZMod 8) * h8
+    linear_combination (4 * m ^ 2 + 6 * m + 2 : ZMod 8) * eight_eq_zero
   · rw [hdiv (8 * m ^ 2 + 14 * m + 6) (by ring)]
     right
     push_cast
-    linear_combination (4 * m ^ 2 + 8 * m + 4 : ZMod 8) * h8
+    linear_combination (4 * m ^ 2 + 8 * m + 4 : ZMod 8) * eight_eq_zero
 
 /-- **The Gauss-sum invariant of `v^{(2)}(2^k)` is `4k`.** This is Nikulin's value
 `sign v^{(2)}(2^k) ≡ 4k (mod 8)`; it also holds at `k = 0`, where the module is trivial. -/

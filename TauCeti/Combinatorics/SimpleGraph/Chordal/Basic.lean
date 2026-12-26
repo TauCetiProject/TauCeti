@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.Walk.Chord
 
 /-!
@@ -18,8 +19,8 @@ induced cycle graph is a cycle without a chord, so this is the usual definition;
 walks.
 
 Chordality passes to graphs induced-contained in a chordal graph, in particular to induced
-subgraphs and to isomorphic graphs. Complete graphs are chordal, and the cycle graphs on at least
-four vertices are not.
+subgraphs and to isomorphic graphs. Complete graphs and forests are chordal, and the cycle graphs on
+at least four vertices are not.
 
 ## Main definitions
 
@@ -31,8 +32,9 @@ four vertices are not.
   induced subgraphs.
 * `SimpleGraph.IsChordal.length_eq_three_of_isChordless`: in a chordal graph, every chordless cycle
   has length three.
-* `SimpleGraph.isChordal_top`, `SimpleGraph.not_isChordal_cycleGraph`: complete graphs are chordal,
-  and cycle graphs on at least four vertices are not.
+* `SimpleGraph.isChordal_top`, `SimpleGraph.IsAcyclic.isChordal`,
+  `SimpleGraph.not_isChordal_cycleGraph`: complete graphs and forests are chordal, and cycle graphs
+  on at least four vertices are not.
 
 ## References
 
@@ -83,6 +85,11 @@ theorem IsChordal.length_eq_three_of_isChordless (hG : G.IsChordal) {u : V} {p :
 theorem isChordal_top : (⊤ : SimpleGraph V).IsChordal := fun n hn h ↦ by
   have := cycleGraph_eq_top_iff.1 (eq_top_of_isIndContained_top h)
   lia
+
+/-- Forests are chordal: an acyclic graph contains no cycle graph on three or more vertices, induced
+or not. -/
+theorem IsAcyclic.isChordal (hG : G.IsAcyclic) : G.IsChordal := fun n hn h ↦
+  isAcyclic_iff_free_cycleGraph.1 hG n (by lia) h.isContained
 
 /-- A cycle graph on at least four vertices is not chordal. -/
 theorem not_isChordal_cycleGraph {n : ℕ} (hn : 4 ≤ n) : ¬(cycleGraph n).IsChordal :=

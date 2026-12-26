@@ -27,7 +27,7 @@ base `b` of its root system. The first two facts below are proved in
 * **`n⁺` consists of nilpotent elements.** The principal grading of `L` by the eigenvalues of
   `ad (2ρ^∨)`, where `2ρ^∨` is the sum of the positive coroots, puts the root space of a positive
   root `α` in degree `2 ht(α) > 0`
-  (`TauCeti.positiveNilradical_le_iSup_eigenspace_ad_twoWeylVector_flip`). An element of
+  (`TauCeti.iSup_eigenspace_ad_twoWeylVector_flip_pos_eq_positiveNilradical`). An element of
   positive degree raises the degree on every finite-dimensional module, on which `2ρ^∨` acts with
   integer eigenvalues as the neutral element of an `sl₂` triple, so it acts nilpotently
   (`TauCeti.isNilpotent_toEnd_of_mem_positiveNilradical`).

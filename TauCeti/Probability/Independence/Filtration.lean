@@ -22,6 +22,11 @@ increment `X t - X s`, `s ≤ t`, is independent of `ℱ s`. This is how Brownia
 filtration is defined, and it is the form in which a change of measure delivers independence. This
 file derives the consequences that do not depend on the law of the increments.
 
+In discrete time the same idea applies to the values themselves: if each `X (i + 1)` is
+independent of the preceding level `ℱ i`, then events of `X` at distinct later times are
+independent of one another and of the past. This is the independence of future trials used in
+optimal stopping, where the filtration may carry more information than the process.
+
 ## Main declarations
 
 * `MeasureTheory.Adapted.indep_comap_sub_of_indep_comap_sub`: increments independent of the past
@@ -46,6 +51,10 @@ file derives the consequences that do not depend on the law of the increments.
   `MeasureTheory.Adapted.indep_comap_shift_sub_rightCont`: almost-sure right continuity at a single
   time `s` passes future-increment independence from `ℱ` to the right-continuous slice
   `ℱ.rightCont s`.
+* `MeasureTheory.Adapted.measure_inter_biInter_preimage_eq_mul_prod` and
+  `MeasureTheory.Adapted.measure_biInter_preimage_eq_prod`: in discrete time, if each value
+  `X (i + 1)` is independent of `ℱ i`, an event of `ℱ m` and events of `X` at distinct times after
+  `m` multiply, and so do events of `X` at distinct times.
 -/
 
 public section
@@ -334,5 +343,62 @@ theorem indep_comap_shift_sub_rightCont [Add ι] [CanonicallyOrderedAdd ι] (hX 
   exact MeasurableSpace.comap_mono (Measurable.of_eval fun t ↦ measurable_pi_apply _).comap_le
 
 end RightCont
+
+end MeasureTheory.Adapted
+
+/-! ### Values independent of the preceding level in discrete time -/
+
+namespace MeasureTheory.Adapted
+
+open ProbabilityTheory
+
+variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ mΩ}
+  [MeasurableSpace E] {X : ℕ → Ω → E} {n : ℕ}
+
+/-- Let `X` be adapted to a filtration `ℱ` indexed by `ℕ`, with each value `X (i + 1)`,
+`i + 1 < n`, independent of the preceding level `ℱ i`. Then an event `A` of `ℱ m` and events
+`X j ∈ B j` at distinct times `m < j < n` are independent: the measure of their intersection is the
+product of their measures. -/
+theorem measure_inter_biInter_preimage_eq_mul_prod (hX : Adapted ℱ X)
+    (hindep : ∀ i, i + 1 < n → Indep (MeasurableSpace.comap (X (i + 1)) inferInstance) (ℱ i) μ)
+    {m : ℕ} {A : Set Ω} (hA : MeasurableSet[ℱ m] A) {t : Finset ℕ} (ht : ∀ j ∈ t, m < j ∧ j < n)
+    {B : ℕ → Set E} (hB : ∀ j ∈ t, MeasurableSet (B j)) :
+    μ (A ∩ ⋂ j ∈ t, X j ⁻¹' B j) = μ A * ∏ j ∈ t, μ (X j ⁻¹' B j) := by
+  classical
+  induction t using Finset.induction_on_max with
+  | empty => simp
+  | insert a s hlt ih =>
+    -- The latest time `a = b + 1` is independent of everything before it, which lies in `ℱ b`.
+    obtain ⟨b, rfl⟩ : ∃ b, a = b + 1 := ⟨a - 1, by have := ht a (s.mem_insert_self a); omega⟩
+    have hmeas : MeasurableSet[ℱ b] (A ∩ ⋂ j ∈ s, X j ⁻¹' B j) := by
+      refine (ℱ.mono (by have := ht _ (s.mem_insert_self _); omega) _ hA).inter
+        (Finset.measurableSet_biInter _ fun j hj ↦ ?_)
+      exact ℱ.mono (Nat.lt_succ_iff.1 (hlt j hj)) _ (hX j (hB j (Finset.mem_insert_of_mem hj)))
+    rw [Finset.set_biInter_insert, Set.inter_left_comm,
+      (Indep_iff _ _ μ).1 (hindep b (ht _ (s.mem_insert_self _)).2) _ _
+        (comap_measurable (X (b + 1)) (hB _ (s.mem_insert_self _))) hmeas,
+      ih (fun j hj ↦ ht j (Finset.mem_insert_of_mem hj))
+        (fun j hj ↦ hB j (Finset.mem_insert_of_mem hj)),
+      Finset.prod_insert fun h ↦ (hlt _ h).false]
+    ring
+
+/-- Let `X` be adapted to a filtration `ℱ` indexed by `ℕ`, with each value `X (i + 1)`,
+`i + 1 < n`, independent of the preceding level `ℱ i`. Then for a probability measure the events
+`X j ∈ B j` at distinct times `j < n` are independent: the measure of their intersection is the
+product of their measures. -/
+theorem measure_biInter_preimage_eq_prod [IsProbabilityMeasure μ] (hX : Adapted ℱ X)
+    (hindep : ∀ i, i + 1 < n → Indep (MeasurableSpace.comap (X (i + 1)) inferInstance) (ℱ i) μ)
+    {t : Finset ℕ} (ht : ∀ j ∈ t, j < n) {B : ℕ → Set E} (hB : ∀ j ∈ t, MeasurableSet (B j)) :
+    μ (⋂ j ∈ t, X j ⁻¹' B j) = ∏ j ∈ t, μ (X j ⁻¹' B j) := by
+  classical
+  rcases t.eq_empty_or_nonempty with rfl | hne
+  · simp
+  -- Split off the earliest time, an event of `ℱ` at that time.
+  have hmin := t.min'_mem hne
+  rw [← Finset.insert_erase hmin, Finset.set_biInter_insert,
+    Finset.prod_insert (Finset.notMem_erase _ _)]
+  exact hX.measure_inter_biInter_preimage_eq_mul_prod hindep (hX _ (hB _ hmin))
+    (fun j hj ↦ ⟨t.min'_lt_of_mem_erase_min' hne hj, ht j (Finset.mem_of_mem_erase hj)⟩)
+    fun j hj ↦ hB j (Finset.mem_of_mem_erase hj)
 
 end MeasureTheory.Adapted

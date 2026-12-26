@@ -103,8 +103,7 @@ theorem mk_eq_mk_iff_homothetic {I J : O.nonzeroFractionalIdeals} {L L' : Period
   rw [IdealClassMonoid.mk_eq_mk_iff, PeriodPair.homothetic_def]
   constructor
   · rintro ⟨x, hx⟩
-    refine ⟨Units.map σ.toMonoidHom x, SetLike.coe_injective ?_⟩
-    rw [hL', lattice_smul_eq_image_spanSingleton_mul hL x, hx]
+    exact ⟨_, lattice_eq_smul_of_spanSingleton_mul hL hL' x hx⟩
   · rintro ⟨c, hc⟩
     obtain ⟨x, -, hx⟩ := exists_eq_spanSingleton_mul_of_lattice_eq_smul hL hL' c hc
     exact ⟨x, hx⟩

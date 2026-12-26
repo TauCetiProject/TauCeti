@@ -33,8 +33,6 @@ On a complete subspace `K`, Lax–Milgram gives for every `v` some `x ∈ K` wit
 `ContinuousLinearMap.norm_le_of_coercive_of_sub_mem_orthogonal` for data `v = L w`), depending
 continuously on `v` (`ContinuousLinearMap.tendsto_of_coercive_of_sub_mem_orthogonal`). This is used
 for the weight independence of the compactness property of Hilbert complexes.
-For complex operators the same argument applied to a scalar shift bounds the
-real part of every spectral value below by the coercivity constant.
 For a positive invertible operator, the product of its quadratic form and its inverse
 quadratic form at a vector is at least the fourth power of its norm
 (`ContinuousLinearMap.norm_pow_four_le_re_inner_mul_re_inner_ringInverse`).
@@ -42,11 +40,19 @@ quadratic form at a vector is at least the fourth power of its norm
 These facts supply the invertibility and spectral half-plane steps in
 Lyapunov arguments comparing positive spectral subspaces.
 
-For an operator `T` on a real Hilbert space, quadratic-form bounds confine the real spectrum:
-`a ‖v‖² ≤ ⟪T v, v⟫` gives `spectrum ℝ T ⊆ [a, ∞)`
-(`ContinuousLinearMap.spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner`) and
-`⟪T v, v⟫ ≤ b ‖v‖²` gives `spectrum ℝ T ⊆ (-∞, b]`
-(`ContinuousLinearMap.spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq`).
+More generally, an upper numerical-range bound `RCLike.re ⟪A x, x⟫ ≤ a * ‖x‖²` gives
+`(RCLike.re z - a) * ‖x‖² ≤ RCLike.re ⟪(z • 1 - A) x, x⟫` at each such `x`
+(`ContinuousLinearMap.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply`) and the norm lower bound
+`(RCLike.re z - a) * ‖x‖ ≤ ‖(z • 1 - A) x‖`
+(`ContinuousLinearMap.re_sub_mul_norm_le_norm_smul_one_sub_apply`, via the vector-level helper
+`TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner`). Hence `z • 1 - A` is a unit for
+`a < RCLike.re z` (`ContinuousLinearMap.isUnit_smul_one_sub_of_re_inner_le`) with resolvent norm
+at most `(RCLike.re z - a)⁻¹`
+(`ContinuousLinearMap.norm_ringInverse_smul_one_sub_le_of_re_inner_le`, from the general bound
+`ContinuousLinearMap.norm_ringInverse_le_of_coercive`), and the spectrum over `ℝ` or `ℂ` lies in
+the closed half-plane `{z | RCLike.re z ≤ a}`
+(`ContinuousLinearMap.spectrum_subset_re_le_of_re_inner_le`, with the dual right half-plane bound
+`{z | a ≤ RCLike.re z}` in `ContinuousLinearMap.spectrum_subset_le_re_of_le_re_inner`).
 
 For an operator on a real inner product space, the form `⟪S (A v), v⟫` of `S` against `A` is
 bounded by `‖S‖ ‖A‖ ‖v‖²` (`ContinuousLinearMap.abs_inner_apply_apply_le`), a consequence of the
@@ -76,6 +82,11 @@ of perturbed barrier functions, for instance in the Monge–Ampère viscosity ar
 Conjugating a coercive operator `A₀` by a map `M` with a right inverse `N` keeps it coercive, with
 constant `c / (‖N‖ + 1)²` (`ContinuousLinearMap.mul_norm_sq_le_inner_comp_comp_adjoint`); this is
 how the ellipticity of a non-divergence-form operator survives a change of variables.
+If a continuous linear equivalence `P` of a real inner product space satisfies
+`p ‖v‖² ≤ ⟪P v, v⟫`, then its inverse satisfies `p ‖P⁻¹ g‖² ≤ ⟪g, P⁻¹ g⟫`
+(`ContinuousLinearEquiv.mul_norm_symm_apply_sq_le_inner`), so `‖P⁻¹ g‖² ≤ ⟪g, P⁻¹ g⟫ / p` for
+`0 < p` (`ContinuousLinearEquiv.norm_symm_apply_sq_le_inner_div`); this bounds the step of
+preconditioned gradient descent.
 
 ## Provenance
 
@@ -92,18 +103,82 @@ public section
 
 open scoped InnerProductSpace
 
+namespace TauCeti
+
+/-- A pointwise inner-product lower bound `c * ‖x‖ ^ 2 ≤ RCLike.re ⟪y, x⟫_𝕜` yields the norm
+lower bound `c * ‖x‖ ≤ ‖y‖`. -/
+theorem mul_norm_le_norm_of_mul_norm_sq_le_re_inner {𝕜 E : Type*} [RCLike 𝕜]
+    [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E] {c : ℝ} {x y : E}
+    (h : c * ‖x‖ ^ 2 ≤ RCLike.re ⟪y, x⟫_𝕜) : c * ‖x‖ ≤ ‖y‖ := by
+  rcases eq_or_ne ‖x‖ 0 with hx | hx
+  · simp [hx]
+  · have hxpos : 0 < ‖x‖ := (norm_nonneg x).lt_of_ne' hx
+    have h' := h.trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm y x))
+    exact (mul_le_mul_iff_left₀ hxpos).mp (by nlinarith [h'])
+
+end TauCeti
+
 namespace ContinuousLinearMap
 
-variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+variable {𝕜 E : Type*} [RCLike 𝕜]
+
+section Seminormed
+
+variable [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- A quadratic-form lower bound yields the corresponding norm lower bound. -/
 theorem mul_norm_le_norm_apply_of_coercive (N : E →L[𝕜] E) {c : ℝ}
     (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (z : E) :
-    c * ‖z‖ ≤ ‖N z‖ := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · have h := (hcoer z).trans ((RCLike.re_le_norm _).trans (norm_inner_le_norm _ _))
-    exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hz)).mp (by nlinarith [h])
+    c * ‖z‖ ≤ ‖N z‖ :=
+  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (hcoer z)
+
+/-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
+`‖Ring.inverse N‖ ≤ c⁻¹`. No completeness is needed: if `N` is not a unit, `Ring.inverse N = 0`. -/
+theorem norm_ringInverse_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) :
+    ‖Ring.inverse N‖ ≤ c⁻¹ :=
+  norm_ringInverse_le_of_forall_norm_le (inv_nonneg.mpr hc.le) fun x ↦
+    (le_inv_mul_iff₀ hc).mpr (N.mul_norm_le_norm_apply_of_coercive hcoer x)
+
+/-- An operator `N` with a uniformly coercive real quadratic form, with constant `c > 0`, satisfies
+`‖Ring.inverse N f‖ ≤ ‖f‖ / c` for every `f`. No completeness is needed: if `N` is not a unit,
+`Ring.inverse N = 0`. -/
+theorem norm_ringInverse_apply_le_of_coercive (N : E →L[𝕜] E) {c : ℝ}
+    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
+    ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
+  rw [div_eq_inv_mul]
+  exact ((Ring.inverse N).le_opNorm f).trans
+    (mul_le_mul_of_nonneg_right (N.norm_ringInverse_le_of_coercive hc hcoer) (norm_nonneg f))
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` at the vector `x`, then for every `z : 𝕜`,
+`(RCLike.re z - a) * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • 1 - A) x, x⟫_𝕜`. -/
+theorem re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
+    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) (z : 𝕜) :
+    (RCLike.re z - a) * ‖x‖ ^ 2 ≤ RCLike.re ⟪(z • (1 : E →L[𝕜] E) - A) x, x⟫_𝕜 := by
+  simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left, inner_smul_left, map_sub,
+    inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.re_mul_ofReal, RCLike.conj_re]
+  linarith
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` at the vector `x`, then for every `z : 𝕜`,
+`(RCLike.re z - a) * ‖x‖ ≤ ‖(z • 1 - A) x‖`. -/
+theorem re_sub_mul_norm_le_norm_smul_one_sub_apply (A : E →L[𝕜] E) {a : ℝ} {x : E}
+    (hA : RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) (z : 𝕜) :
+    (RCLike.re z - a) * ‖x‖ ≤ ‖(z • (1 : E →L[𝕜] E) - A) x‖ :=
+  TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner
+    (A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply hA z)
+
+/-- Resolvent bound `‖Ring.inverse (z • 1 - A)‖ ≤ (RCLike.re z - a)⁻¹` for an operator `A` with
+`RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` and `a < RCLike.re z`. No completeness is
+needed: if `z • 1 - A` is not a unit, `Ring.inverse (z • 1 - A) = 0`. -/
+theorem norm_ringInverse_smul_one_sub_le_of_re_inner_le (A : E →L[𝕜] E) {a : ℝ}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
+    ‖Ring.inverse (z • (1 : E →L[𝕜] E) - A)‖ ≤ (RCLike.re z - a)⁻¹ :=
+  norm_ringInverse_le_of_coercive _ (sub_pos.mpr hz) fun x ↦
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
+
+end Seminormed
+
+variable [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
 /-- The identity is coercive with constant `1`: `1 ‖v‖² ≤ re ⟪1 v, v⟫`. This is the hypothesis
 on a weight `G` of an equivalent inner product `⟪G ·, ·⟫` in the case `G = 1`. -/
@@ -123,15 +198,37 @@ theorem isInvertible_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ
     (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) : N.IsInvertible :=
   isInvertible_iff_isUnit.2 (isUnit_of_coercive N hc hcoer)
 
-/-- The solution `u = N⁻¹ f` of `N u = f` for an operator `N` with a uniformly coercive real
-quadratic form, with constant `c > 0`, satisfies `‖u‖ ≤ ‖f‖ / c`. -/
-theorem norm_ringInverse_apply_le_of_coercive [CompleteSpace E] (N : E →L[𝕜] E) {c : ℝ}
-    (hc : 0 < c) (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) (f : E) :
-    ‖Ring.inverse N f‖ ≤ ‖f‖ / c := by
-  have hNf := apply_ringInverse_apply (N.isUnit_of_coercive hc hcoer) f
-  have h := N.mul_norm_le_norm_apply_of_coercive hcoer (Ring.inverse N f)
-  rw [hNf] at h
-  rwa [le_div_iff₀ hc, mul_comm]
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then `z • 1 - A` is
+a unit for every `z : 𝕜` with `a < RCLike.re z`. -/
+theorem isUnit_smul_one_sub_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) {z : 𝕜} (hz : a < RCLike.re z) :
+    IsUnit (z • (1 : E →L[𝕜] E) - A) :=
+  isUnit_of_coercive _ (sub_pos.mpr hz) fun x ↦
+    A.re_sub_mul_norm_sq_le_re_inner_smul_one_sub_apply (hA x) z
+
+/-- If `RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2` for all `x` on a Hilbert space, then the spectrum of
+`A` lies in the closed half-plane `{z : 𝕜 | RCLike.re z ≤ a}`. -/
+theorem spectrum_subset_re_le_of_re_inner_le [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
+    (hA : ∀ x : E, RCLike.re ⟪A x, x⟫_𝕜 ≤ a * ‖x‖ ^ 2) :
+    spectrum 𝕜 A ⊆ {z : 𝕜 | RCLike.re z ≤ a} := by
+  intro z hz
+  by_contra hlt
+  rw [spectrum.mem_iff, Algebra.algebraMap_eq_smul_one] at hz
+  exact hz (A.isUnit_smul_one_sub_of_re_inner_le hA (not_le.mp hlt))
+
+/-- If `a * ‖x‖ ^ 2 ≤ RCLike.re ⟪A x, x⟫_𝕜` for all `x` on a Hilbert space, then the spectrum of
+`A` lies in the closed half-plane `{z : 𝕜 | a ≤ RCLike.re z}`. -/
+theorem spectrum_subset_le_re_of_le_re_inner [CompleteSpace E] (A : E →L[𝕜] E) {a : ℝ}
+    (hA : ∀ x : E, a * ‖x‖ ^ 2 ≤ RCLike.re ⟪A x, x⟫_𝕜) :
+    spectrum 𝕜 A ⊆ {z : 𝕜 | a ≤ RCLike.re z} := by
+  intro z hz
+  have hneg : ∀ x, RCLike.re ⟪(-A) x, x⟫_𝕜 ≤ (-a) * ‖x‖ ^ 2 := fun x ↦ by
+    simpa only [neg_apply, inner_neg_left, map_neg, neg_mul] using neg_le_neg (hA x)
+  have hmem : -z ∈ spectrum 𝕜 (-A) := by
+    rw [← spectrum.neg_eq]
+    exact Set.neg_mem_neg.mpr hz
+  have hle := (-A).spectrum_subset_re_le_of_re_inner_le hneg hmem
+  simpa only [Set.mem_ofPred_eq, map_neg, neg_le_neg_iff] using hle
 
 /-- **Lax–Milgram on a complete subspace.** If `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0` and `K` is a
 complete subspace, then every `v` has some `x ∈ K` with `N x - v` orthogonal to `K`. For `K = ⊤`
@@ -154,14 +251,9 @@ solution of `exists_mem_sub_mem_orthogonal_of_coercive` unique and Lipschitz in 
 theorem mul_norm_le_norm_of_coercive_of_sub_mem_orthogonal (N : E →L[𝕜] E) {K : Submodule 𝕜 E}
     {c : ℝ} (hcoer : ∀ z, c * ‖z‖ ^ 2 ≤ RCLike.re ⟪N z, z⟫_𝕜) {x v : E} (hx : x ∈ K)
     (hxv : N x - v ∈ Kᗮ) : c * ‖x‖ ≤ ‖v‖ := by
-  rcases eq_or_ne x 0 with rfl | hx0
-  · simp
-  have hre : RCLike.re ⟪N x, x⟫_𝕜 = RCLike.re ⟪v, x⟫_𝕜 := by
-    have h := K.inner_left_of_mem_orthogonal hx hxv
-    rw [inner_sub_left, sub_eq_zero] at h
-    rw [h]
-  have h := (hcoer x).trans (hre.trans_le ((RCLike.re_le_norm _).trans (norm_inner_le_norm v x)))
-  exact (mul_le_mul_iff_left₀ (norm_pos_iff.mpr hx0)).mp (by nlinarith [h])
+  have h := K.inner_left_of_mem_orthogonal hx hxv
+  rw [inner_sub_left, sub_eq_zero] at h
+  exact TauCeti.mul_norm_le_norm_of_mul_norm_sq_le_re_inner (h ▸ hcoer x)
 
 /-- **The bound of Lax–Milgram on a subspace, for data in the range of an operator.** If
 `c ‖z‖² ≤ re ⟪N z, z⟫` with `c > 0`, `x ∈ K` and `N x - L w` is orthogonal to `K`, then
@@ -344,52 +436,9 @@ theorem neg_mul_norm_sq_le_inner_sub (S A D : F →L[ℝ] F) (v : F) :
   rw [RCLike.re_to_real] at h₂
   linarith
 
-/-- A lower bound `a ‖v‖² ≤ ⟪T v, v⟫` for the quadratic form of an operator `T` on a real Hilbert
-space confines the spectrum of `T` to `[a, ∞)`. Self-adjointness is not needed. -/
-theorem spectrum_subset_Ici_of_forall_mul_norm_sq_le_inner [CompleteSpace F] (T : F →L[ℝ] F)
-    {a : ℝ} (h : ∀ v, a * ‖v‖ ^ 2 ≤ ⟪T v, v⟫_ℝ) : spectrum ℝ T ⊆ Set.Ici a := by
-  intro c hc
-  by_contra hnot
-  have hunit : IsUnit (T - algebraMap ℝ (F →L[ℝ] F) c) :=
-    isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ by
-      rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
-        one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq,
-        sub_mul]
-      exact sub_le_sub_right (h v) _
-  exact spectrum.mem_iff.1 hc (IsUnit.sub_iff.1 hunit)
-
-/-- An upper bound `⟪T v, v⟫ ≤ b ‖v‖²` for the quadratic form of an operator `T` on a real Hilbert
-space confines the spectrum of `T` to `(-∞, b]`. Self-adjointness is not needed. -/
-theorem spectrum_subset_Iic_of_forall_inner_le_mul_norm_sq [CompleteSpace F] (T : F →L[ℝ] F)
-    {b : ℝ} (h : ∀ v, ⟪T v, v⟫_ℝ ≤ b * ‖v‖ ^ 2) : spectrum ℝ T ⊆ Set.Iic b := by
-  intro c hc
-  by_contra hnot
-  refine spectrum.mem_iff.1 hc (isUnit_of_coercive _ (sub_pos.2 (not_le.1 hnot)) fun v ↦ ?_)
-  rw [RCLike.re_to_real, sub_apply, Algebra.algebraMap_eq_smul_one, smul_apply,
-    one_apply_eq_self, inner_sub_left, real_inner_smul_left, real_inner_self_eq_norm_sq, sub_mul]
-  exact sub_le_sub_left (h v) _
-
 end Real
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] [CompleteSpace E]
-
-/-- A uniform lower bound for the real quadratic form bounds real parts of spectral values below. -/
-theorem le_re_of_mem_spectrum_of_coercive (N : E →L[ℂ] E) {c : ℝ}
-    (hcoer : ∀ x, c * ‖x‖ ^ 2 ≤ (⟪N x, x⟫_ℂ).re)
-    {z : ℂ} (hz : z ∈ spectrum ℂ N) : c ≤ z.re := by
-  by_contra hnot
-  have hgap : 0 < c - z.re := sub_pos.mpr (lt_of_not_ge hnot)
-  have hunit : IsUnit (N - z • 1) := isUnit_of_coercive _ hgap fun x ↦ by
-    have hx := hcoer x
-    simp only [sub_apply, smul_apply, one_apply_eq_self, inner_sub_left,
-      inner_smul_left, map_sub]
-    simp only [inner_self_eq_norm_sq_to_K, ← RCLike.ofReal_pow, RCLike.re_mul_ofReal,
-      RCLike.conj_re]
-    -- Normalize the RCLike real projection to the complex field projection for arithmetic.
-    change (c - z.re) * ‖x‖ ^ 2 ≤ (⟪N x, x⟫_ℂ).re - z.re * ‖x‖ ^ 2
-    nlinarith
-  rw [spectrum.mem_iff] at hz
-  exact hz (by simpa [Algebra.algebraMap_eq_smul_one] using hunit.neg)
 
 /-- A positive invertible Lyapunov weight transports a coercive form bound to a spectral
 half-plane bound, with the square-root similarity made explicit in the constant. -/
@@ -419,10 +468,11 @@ theorem le_re_of_mem_spectrum_of_positive_lyapunov
   have hz' : z ∈ spectrum ℂ (e.conjContinuousAlgEquiv.toAlgEquiv W) := by
     rwa [AlgEquiv.spectrum_eq]
   rw [he] at hz'
-  exact le_re_of_mem_spectrum_of_coercive _
-    (coercive_conj_of_lyapunov B C W R Rinv
-      (CFC.rpow_nonneg (a := C) (y := (1 / 2 : ℝ))).isSelfAdjoint
-      hRR hRRinv hlyap hδ hB) hz'
+  simpa only [Set.mem_ofPred_eq, RCLike.re_to_complex] using
+    spectrum_subset_le_re_of_le_re_inner _
+      (coercive_conj_of_lyapunov B C W R Rinv
+        (CFC.rpow_nonneg (a := C) (y := (1 / 2 : ℝ))).isSelfAdjoint
+        hRR hRRinv hlyap hδ hB) hz'
 
 section Real
 
@@ -587,6 +637,24 @@ theorem lt_on_sphere_of_abs_increment_le {A : E →ₗ[ℝ] E} {g : E → ℝ} {
 end Real
 
 end LinearMap
+
+namespace ContinuousLinearEquiv
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- If `p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫` for every `v`, then `p * ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫`. -/
+theorem mul_norm_symm_apply_sq_le_inner (P : E ≃L[ℝ] E) {p : ℝ}
+    (hP : ∀ v, p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫_ℝ) (g : E) : p * ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫_ℝ := by
+  simpa using hP (P.symm g)
+
+/-- If `p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫` for every `v`, with `0 < p`, then
+`‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫ / p`. -/
+theorem norm_symm_apply_sq_le_inner_div (P : E ≃L[ℝ] E) {p : ℝ} (hp : 0 < p)
+    (hP : ∀ v, p * ‖v‖ ^ 2 ≤ ⟪P v, v⟫_ℝ) (g : E) : ‖P.symm g‖ ^ 2 ≤ ⟪g, P.symm g⟫_ℝ / p := by
+  rw [le_div_iff₀' hp]
+  exact P.mul_norm_symm_apply_sq_le_inner hP g
+
+end ContinuousLinearEquiv
 
 namespace TauCeti
 

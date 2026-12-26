@@ -82,6 +82,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.eval_charpoly_adjMatrix_largestEigenvalue`: `χ_A(θ₁) = 0`.
 * `SimpleGraph.eval_charpoly_adjMatrix_nonneg`, `SimpleGraph.eval_charpoly_adjMatrix_pos`:
   `χ_A(x) ≥ 0` for `x ≥ θ₁`, and `χ_A(x) > 0` for `x > θ₁`.
+* `SimpleGraph.abs_le_maxDegree_of_mem_adjSpectrum`: `|θ| ≤ Δ(G)` for every adjacency eigenvalue
+  `θ` (with `SimpleGraph.IsRegularOfDegree.abs_le_of_mem_adjSpectrum` for `k`-regular graphs).
 * `SimpleGraph.Embedding.le_largestEigenvalue_of_mem_adjSpectrum`: every adjacency eigenvalue of
   an induced subgraph is at most `θ₁` of the ambient graph.
 * `SimpleGraph.sum_map_pow_three_adjSpectrum`: `∑ θᵢ³ = 6t`, where `t` is the number of
@@ -95,6 +97,8 @@ adjacency spectrum with multiplicities.
 * `SimpleGraph.largestEigenvalue_eq_of_adjSpectrum_eq`: `θ₁` is determined by the adjacency
   spectrum.
 * `SimpleGraph.Iso.adjSpectrum_eq`: isomorphic graphs have the same adjacency spectrum.
+* `SimpleGraph.isRamanujan_iff_adjSpectrum`, `SimpleGraph.Iso.isRamanujan_iff`: the Ramanujan
+  property read on the adjacency spectrum, and its invariance under isomorphism.
 
 ## References
 
@@ -199,6 +203,16 @@ theorem card_adjSpectrum : Multiset.card G.adjSpectrum = Fintype.card V := by
 theorem adjSpectrum_eq_roots_charpoly : G.adjSpectrum = (G.adjMatrix ℝ).charpoly.roots := by
   simp [(G.isHermitian_adjMatrix ℝ).roots_charpoly_eq_eigenvalues₀, adjSpectrum_def,
     adjEigenvalues_def]
+
+/-- Adding `t` times the identity to the adjacency matrix shifts its spectrum by `t`. -/
+theorem roots_charpoly_adjMatrix_add_smul_one (t : ℝ) :
+    (G.adjMatrix ℝ + t • 1).charpoly.roots = G.adjSpectrum.map (· + t) := by
+  have hA := G.isHermitian_adjMatrix ℝ
+  have hAt : (G.adjMatrix ℝ + t • 1).IsHermitian :=
+    hA.add (isHermitian_one.smul (IsSelfAdjoint.all _))
+  rw [hAt.roots_charpoly_eq_eigenvalues₀, hA.eigenvalues₀_add_smul_one t hAt, adjSpectrum_def,
+    adjEigenvalues_def, Multiset.map_map]
+  exact Multiset.map_congr rfl fun i _ ↦ by simp [Pi.add_apply]
 
 /-- Membership in the adjacency spectrum is membership in the real spectrum of `A`. -/
 theorem mem_adjSpectrum_iff {θ : ℝ} : θ ∈ G.adjSpectrum ↔ θ ∈ spectrum ℝ (G.adjMatrix ℝ) := by
@@ -333,6 +347,29 @@ theorem le_largestEigenvalue_of_mem_adjSpectrum [Nonempty V] {θ : ℝ} (h : θ 
   obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
   exact G.adjEigenvalues_le_largestEigenvalue i
 
+/-- The Ramanujan property read on the adjacency spectrum: every eigenvalue `θ` with
+`|θ| ≠ q + 1` satisfies `|θ| ≤ 2 √q`. -/
+theorem isRamanujan_iff_adjSpectrum (q : ℕ) :
+    G.IsRamanujan q ↔ ∀ θ ∈ G.adjSpectrum, |θ| ≠ q + 1 → |θ| ≤ 2 * √q := by
+  simp [isRamanujan_iff_adjEigenvalues, adjSpectrum_def]
+
+/-- Every element of the adjacency spectrum has absolute value at most the maximum vertex
+degree. -/
+theorem abs_le_maxDegree_of_mem_adjSpectrum {θ : ℝ} (h : θ ∈ G.adjSpectrum) :
+    |θ| ≤ G.maxDegree := by
+  obtain ⟨i, -, rfl⟩ := Multiset.mem_map.1 h
+  exact G.abs_adjEigenvalues_le_maxDegree i
+
+variable {G} in
+/-- In a `k`-regular graph every adjacency eigenvalue has absolute value at most `k`. -/
+theorem IsRegularOfDegree.abs_le_of_mem_adjSpectrum {k : ℕ} (hk : G.IsRegularOfDegree k) {θ : ℝ}
+    (hθ : θ ∈ G.adjSpectrum) : |θ| ≤ k := by
+  have : Nonempty V := by
+    rw [← Fintype.card_pos_iff, ← G.card_adjSpectrum]
+    exact Multiset.card_pos_iff_exists_mem.2 ⟨θ, hθ⟩
+  rw [← hk.maxDegree_eq]
+  exact G.abs_le_maxDegree_of_mem_adjSpectrum hθ
+
 /-- The characteristic polynomial of the adjacency matrix vanishes at the largest adjacency
 eigenvalue. -/
 @[simp]
@@ -434,5 +471,9 @@ theorem largestEigenvalue_eq_of_adjSpectrum_eq [Nonempty V] [Nonempty W]
 theorem Iso.adjSpectrum_eq (e : G ≃g H) : G.adjSpectrum = H.adjSpectrum := by
   rw [adjSpectrum_eq_roots_charpoly, adjSpectrum_eq_roots_charpoly, ← e.reindex_adjMatrix ℝ,
     charpoly_reindex]
+
+/-- The Ramanujan property is invariant under graph isomorphism. -/
+theorem Iso.isRamanujan_iff (e : G ≃g H) {q : ℕ} : G.IsRamanujan q ↔ H.IsRamanujan q := by
+  rw [isRamanujan_iff_adjSpectrum, isRamanujan_iff_adjSpectrum, e.adjSpectrum_eq]
 
 end SimpleGraph

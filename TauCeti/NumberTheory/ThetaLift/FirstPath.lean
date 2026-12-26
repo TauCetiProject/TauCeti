@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.RepresentationTheory.FunLeft
 public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 public import TauCeti.RepresentationTheory.RelativeNorm
+public import TauCeti.RingTheory.RootsOfUnity.SumOfRootsOfUnity
 import Mathlib.GroupTheory.OrderOfElement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 
@@ -135,18 +136,21 @@ theorem exists_mul_eq_one_of_relNorm_ne_zero {f : EdgeTuple R r p q → C}
   simpa only [changeEdgeBases_apply] using hf _ (right_ne_zero_of_mul hx)
 
 /-- A coefficient of the symmetrized indicator is a sum of at most `[G : J]` roots of unity. -/
-theorem exists_sum_isOfFinOrder_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r p q))
+theorem isSumOfRootsOfUnity_relNorm_indicator [Finite G] (A : Set (EdgeTuple R r p q))
     (S : EdgeTuple R r p q) :
-    ∃ (s : Finset (G ⧸ J)) (z : G ⧸ J → C),
-      s.card ≤ Fintype.card (G ⧸ J) ∧ (∀ x ∈ s, IsOfFinOrder (z x)) ∧
-      (∑ x ∈ s, z x) = (edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S := by
+    IsSumOfRootsOfUnity (Fintype.card (G ⧸ J))
+      ((edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S) := by
   classical
-  refine ⟨Finset.univ.filter (fun x ↦ changeEdgeBases p q (g x.out) S ∈ A),
-    fun x ↦ edgeDetCharacter p q g χ x.out, Finset.card_le_univ _, fun x _ ↦ ?_, ?_⟩
-  · exact (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite x.out)
-  · rw [Finset.sum_filter, Representation.relNorm_apply, Finset.sum_apply]
+  have hsum : (edgeDatumRepresentation p q g χ).relNorm J (A.indicator 1) S =
+      ∑ x ∈ Finset.univ.filter (fun x : G ⧸ J ↦ changeEdgeBases p q (g x.out) S ∈ A),
+        edgeDetCharacter p q g χ x.out := by
+    rw [Finset.sum_filter, Representation.relNorm_apply, Finset.sum_apply]
     refine Finset.sum_congr rfl fun x _ ↦ ?_
     by_cases h : changeEdgeBases p q (g x.out) S ∈ A <;> simp [h, Set.indicator]
+  rw [hsum]
+  refine (IsSumOfRootsOfUnity.sum fun x _ ↦ .of_isOfFinOrder ?_).mono ?_
+  · exact (edgeDetCharacter p q g χ).isOfFinOrder (isOfFinOrder_of_finite x.out)
+  · simpa using Finset.card_le_univ _
 
 /-- Pairing the coset sum with a period that transforms by the edge character multiplies the
 original pairing by the number of cosets. -/

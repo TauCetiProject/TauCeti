@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Algebra.LieGroup
 public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import Mathlib.Geometry.Manifold.VectorBundle.Basic
+import TauCeti.Geometry.Manifold.ChartedSpace
 
 /-!
 # Twisting a holomorphic vector bundle at a point
@@ -83,6 +84,7 @@ this file are the bundle-level input to that comparison.
 * `TauCeti.contMDiff_pointTwistSection`, `TauCeti.pointTwistSection_eq_zero_iff` and
   `TauCeti.pointTwistCore_localTriv_pointTwistSection`: the canonical section of `𝒪(x)` is
   holomorphic and vanishes exactly at `x`, to first order.
+* `TauCeti.pointTwistSection_ne_zero`: the canonical section of `𝒪(x)` is not the zero section.
 
 ## References
 
@@ -457,6 +459,14 @@ theorem pointTwistDiv_bijective_of_ne {x z : X} (h : z ≠ x) :
   Function.bijective_iff_has_inverse.2
     ⟨pointTwistMul F E x z, pointTwistMul_pointTwistDiv h, pointTwistDiv_pointTwistMul h⟩
 
+/-- Away from `x`, `pointTwistMul` is an isomorphism of the fibres, with inverse
+`pointTwistDiv`. -/
+theorem isInvertible_pointTwistMul_of_ne {x z : X} (h : z ≠ x) :
+    (pointTwistMul F E x z).IsInvertible :=
+  .of_inverse (g := pointTwistDiv F E x z)
+    (ContinuousLinearMap.ext (pointTwistMul_pointTwistDiv h))
+    (ContinuousLinearMap.ext (pointTwistDiv_pointTwistMul h))
+
 /-- Away from `x`, the leading coefficient is `pointTwistDiv` multiplied by the centred chart
 coordinate. -/
 theorem pointTwistPoleMul_eq_smul_pointTwistDiv {x z : X} (h : z ≠ x)
@@ -736,17 +746,17 @@ theorem signedPointTwistCore_trivializationAt_smul {x a z : X} {s : Bool}
   exact smul_smul _ _ _
 
 open Classical in
-/-- The negative twist of a core multiplies its chart by the negative twist factor. -/
-theorem _root_.VectorBundleCore.negPointTwistCore_chart {ι : Type*}
+/-- The signed twist of a core multiplies its chart by the signed twist factor. -/
+theorem _root_.VectorBundleCore.signedPointTwistCore_chart {ι : Type*}
     (Z : VectorBundleCore ℂ X F ι)
-    {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
-    (trivializationAt F (signedPointTwistCore F Z.Fiber y false).Fiber a ⟨z, v⟩).2 =
-      signedPointTwistFactor y false (decide (z = y)) (decide (a = y)) z •
+    {s : Bool} {a z : X} (hz : z ∈ (trivializationAt F Z.Fiber a).baseSet) (y : X) (v : F) :
+    (trivializationAt F (signedPointTwistCore F Z.Fiber y s).Fiber a ⟨z, v⟩).2 =
+      signedPointTwistFactor y s (decide (z = y)) (decide (a = y)) z •
         (trivializationAt F Z.Fiber a ⟨z, v⟩).2 := by
   -- In a core the preferred chart at its own centre reads the fibre coordinate unchanged.
   simpa only [one_smul, mul_one, VectorBundleCore.trivializationAt,
     VectorBundleCore.localTrivAt_apply_mk] using
-    signedPointTwistCore_trivializationAt_smul (x := y) (s := false) hz v 1
+    signedPointTwistCore_trivializationAt_smul (x := y) (s := s) hz v 1
 
 end Bundle
 
@@ -877,6 +887,13 @@ theorem pointTwistSection_apply (x z : X) :
     rfl
   · simp only [h, decide_false, pointTwistFactor_self, iff_false]
     exact one_ne_zero (α := ℂ)
+
+/-- The canonical section of `𝒪(x)` is not the zero section: since `X` is modelled on `ℂ`, it has
+no isolated points, so it has a point other than `x`. -/
+theorem pointTwistSection_ne_zero (x : X) : pointTwistSection x ≠ 0 := by
+  have := ChartedSpace.perfectSpace (H := ℂ) (X := X)
+  obtain ⟨z, hz⟩ := (PerfectSpace.not_isolated x).nonempty_of_mem self_mem_nhdsWithin
+  exact fun h ↦ hz (pointTwistSection_eq_zero_iff.1 (congrFun h z))
 
 /-- In the chart of `𝒪(x)` at `x`, the canonical section is the centred chart coordinate, so its
 zero at `x` is simple. -/

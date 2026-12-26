@@ -21,8 +21,10 @@ scheme `Spec R[G]` is the *diagonalizable group* `D(G)`.
 This file records the functor-of-points calculation for `D(G)`: for every commutative
 `R`-algebra `A`, the convolution group of `R`-algebra homomorphisms `R[G] →ₐ[R] A` is the
 **character group** `G →* Aˣ`, with convolution corresponding to the pointwise product of
-characters. A point `f` is sent to the character `g ↦ f (single g 1)` (a unit of `A` with
-inverse `f (single g⁻¹ 1)`), and a character `χ` is sent to the algebra map extending it via
+characters. The point-character correspondence and its compatibility with convolution over
+commutative value algebras hold for any group `G`. A point `f` is sent to the character
+`g ↦ f (single g 1)` (a unit of `A` with inverse `f (single g⁻¹ 1)`), and a character `χ` is
+sent to the algebra map extending it via
 `MonoidAlgebra.lift`.
 
 Specializing to `G = Multiplicative ℤ` recovers the multiplicative group `𝔾ₘ` on the
@@ -65,7 +67,11 @@ universe u v w
 namespace DiagonalizableGroup
 
 variable {R : Type u} {A : Type v} {G : Type w}
-variable [CommSemiring R] [CommSemiring A] [Algebra R A] [CommGroup G]
+variable [CommSemiring R] [Group G]
+
+section PointCharacter
+
+variable [Semiring A] [Algebra R A]
 
 /-- The character of `G` read off from an `R[G]`-point: it sends `g` to the unit
 `f (single g 1)` of `A`, whose inverse is `f (single g⁻¹ 1)`. It is the monoid hom
@@ -104,14 +110,17 @@ theorem point_charOfPoint (f : MonoidAlgebra R G →ₐ[R] A) :
   · ext
 
 /-- Algebra maps out of `R[G]` are the same as characters `G →* Aˣ` of `G`. -/
-@[expose] noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
-  (MonoidAlgebra.lift R A G).symm.trans MonoidHom.toHomUnitsMulEquiv.toEquiv
+noncomputable def pointEquiv : (MonoidAlgebra R G →ₐ[R] A) ≃ (G →* Aˣ) :=
+  { toFun := charOfPoint
+    invFun := point
+    left_inv := point_charOfPoint
+    right_inv := charOfPoint_point }
 
 /-- The equivalence sends a point to the character read off from it. -/
 @[simp]
 theorem pointEquiv_apply (f : MonoidAlgebra R G →ₐ[R] A) :
     pointEquiv (R := R) (A := A) (G := G) f = charOfPoint f :=
-  rfl
+  (rfl)
 
 /-- The inverse equivalence sends a character to the point extending it. -/
 @[simp]
@@ -119,13 +128,17 @@ theorem pointEquiv_symm_apply (χ : G →* Aˣ) :
     (pointEquiv (R := R) (A := A) (G := G)).symm χ = point χ :=
   (pointEquiv (R := R) (A := A) (G := G)).symm_apply_eq.mpr (charOfPoint_point χ).symm
 
+end PointCharacter
+
+variable [CommSemiring A] [Algebra R A]
+
 /-- Reading off characters turns the convolution product of points into the pointwise
 product of characters. -/
 @[simp]
 theorem charOfPoint_convMul (f g : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     charOfPoint ((f * g).ofConv) = charOfPoint f.ofConv * charOfPoint g.ofConv := by
   ext x
-  rw [charOfPoint_apply_coe, MonoidHom.mul_apply, Units.val_mul, charOfPoint_apply_coe,
+  rw [charOfPoint_apply_coe, mul_apply, Units.val_mul, charOfPoint_apply_coe,
     charOfPoint_apply_coe, MonoidAlgebra.convMul_algHom_single_one]
 
 variable {B : Type*} [CommSemiring B] [Algebra R B]
@@ -155,6 +168,26 @@ group of characters of `G` valued in the units of `A`, under pointwise multiplic
 theorem pointsMulEquiv_apply (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
     pointsMulEquiv (R := R) (A := A) (G := G) f = charOfPoint f.ofConv :=
   rfl
+
+/-- The character read off from the unit of the convolution group of points is trivial. -/
+@[simp]
+theorem charOfPoint_convOne :
+    charOfPoint (1 : WithConv (MonoidAlgebra R G →ₐ[R] A)).ofConv = 1 := by
+  rw [← pointsMulEquiv_apply, map_one]
+
+/-- Reading off characters turns the convolution inverse of a point into the pointwise inverse of
+its character. -/
+@[simp]
+theorem charOfPoint_convInv (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) :
+    charOfPoint f⁻¹.ofConv = (charOfPoint f.ofConv)⁻¹ := by
+  simp only [← pointsMulEquiv_apply, map_inv]
+
+/-- Reading off characters turns the convolution powers of a point into the pointwise powers of its
+character. -/
+@[simp]
+theorem charOfPoint_convPow (f : WithConv (MonoidAlgebra R G →ₐ[R] A)) (n : ℕ) :
+    charOfPoint (f ^ n).ofConv = charOfPoint f.ofConv ^ n := by
+  simp only [← pointsMulEquiv_apply, map_pow]
 
 /-- The multiplicative point equivalence is natural in the value algebra. -/
 theorem pointsMulEquiv_mapValue (φ : A →ₐ[R] B)

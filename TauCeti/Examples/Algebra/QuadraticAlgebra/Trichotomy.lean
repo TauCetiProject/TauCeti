@@ -64,7 +64,7 @@ example :
     let e := algEquivProdOfSq u (a := -1) (by decide)
     norm (1 + ω : QuadraticAlgebra (ZMod 5) (-1) 0) = (e (1 + ω)).1 * (e (1 + ω)).2 ∧
       norm (1 + ω : QuadraticAlgebra (ZMod 5) (-1) 0) = 2 := by
-  exact ⟨norm_eq_fst_mul_snd_algEquivProdOfSq _ _ _, by norm_num [norm_def]⟩
+  exact ⟨norm_eq_fst_mul_snd_of_algHom_prod _ (AlgEquiv.injective _) _, by norm_num [norm_def]⟩
 
 /-- The trace is the sum of the split coordinates, which is `3+4 = 2` modulo five. -/
 example :
@@ -72,7 +72,7 @@ example :
     let e := algEquivProdOfSq u (a := -1) (by decide)
     trace (1 + ω : QuadraticAlgebra (ZMod 5) (-1) 0) = (e (1 + ω)).1 + (e (1 + ω)).2 ∧
       trace (1 + ω : QuadraticAlgebra (ZMod 5) (-1) 0) = 2 := by
-  exact ⟨trace_eq_fst_add_snd_algEquivProdOfSq _ _ _, by norm_num [trace_def]⟩
+  exact ⟨trace_eq_fst_add_snd_of_algHom_prod _ (AlgEquiv.injective _) _, by norm_num [trace_def]⟩
 
 /-- The quadratic involution exchanges `(3,4)` and `(4,3)` in the split algebra. -/
 example :
@@ -80,7 +80,7 @@ example :
     let e := algEquivProdOfSq u (a := -1) (by decide)
     e (star (1 + ω)) = (4, 3) := by
   dsimp only
-  rw [algEquivProdOfSq_star]
+  rw [algHom_prod_star_eq_swap _ (AlgEquiv.injective _)]
   rw [split_one_add_generator_image]
   rfl
 

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 import TauCeti.Topology.Algebra.Module.Determinant
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SimpleSpectrum
+import TauCeti.MeasureTheory.Integral.Lebesgue.PositiveDensity
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
 import TauCeti.Topology.Instances.Matrix
@@ -32,7 +33,12 @@ tests of the ordered eigenvalues.
 
 Weighting Frobenius volume by a function of the ordered eigenvalues weights the chamber factor of
 this decomposition by the same function, with an unchanged constant
-(`exists_withDensity_comp_orderedEigenvalues_eq_smul_map`). Conversely,
+(`exists_withDensity_comp_orderedEigenvalues_eq_smul_map`). For a probability law with such a
+density the constant is fixed by the total mass, so the law is `n!` times a known measure on the
+chamber, times Haar probability on the frames
+(`eq_map_prod_haarProb_of_withDensity_eq_smul_restrict`). In particular this holds when the density
+is `K w` for a function `w` of the eigenvalues and the measure on the chamber has density
+`Z⁻¹ w |det V|^β` (`eq_map_prod_haarProb_of_withDensity_ofReal_mul`). Conversely,
 `map_orderedEigenvalues_map_selfAdjointConj_diagonal` recovers a measure carried by the decreasing
 tuples as the ordered eigenvalue law of its pushforward under `(d, U) ↦ U diag(d) U⋆`, which is
 measurable by `measurable_selfAdjointConj_selfAdjointDiagonal`.
@@ -60,27 +66,6 @@ local notation "chamber" => Set.ofPred (fun d : Fin n → ℝ ↦ StrictAnti d)
 section Measure
 
 variable [MeasurableSpace 𝕜] [BorelSpace 𝕜]
-
-private theorem lintegral_angularDet_pos_lt_top (ν : Measure Angles) [ν.IsAddHaarMeasure]
-    {r : ℝ} (hr : 0 < r) :
-    (∫⁻ a in Metric.ball 0 r, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν) ∈
-      Ioo 0 ⊤ := by
-  let j : Angles → ℝ := fun a ↦ |(spectralAngularFDeriv a).det|
-  have hj : Continuous j := continuous_abs_det_spectralAngularFDeriv
-  have hj₀ : 0 < j 0 := by simp [j, spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]
-  have hball : 0 ∈ Metric.ball (0 : Angles) r := Metric.mem_ball_self hr
-  let s := Metric.ball (0 : Angles) r ∩ {a | 0 < j a}
-  have hs : IsOpen s := Metric.isOpen_ball.inter (isOpen_lt continuous_const hj)
-  have hspos : 0 < ν s := hs.measure_pos ν ⟨0, hball, hj₀⟩
-  refine ⟨?_, ?_⟩
-  · rw [setLIntegral_pos_iff hj.measurable.ennreal_ofReal]
-    exact hspos.trans_le (measure_mono fun a ha ↦
-      ⟨(ENNReal.ofReal_pos.mpr ha.2).ne', ha.1⟩)
-  · have hi : IntegrableOn j (Metric.ball 0 r) ν :=
-      (hj.continuousOn.integrableOn_compact (isCompact_closedBall (0 : Angles) r)).mono_set
-        Metric.ball_subset_closedBall
-    exact (hasFiniteIntegral_iff_ofReal (Filter.Eventually.of_forall fun _ ↦ abs_nonneg _)).mp
-      hi.hasFiniteIntegral
 
 private theorem lintegral_haarProb_conj_conj {f : Herm → ℝ≥0∞} (hf : Measurable f)
     (V : Frames) (A : Herm) :
@@ -120,33 +105,13 @@ private theorem setLIntegral_ordered_spectralPatch {d₀ : Fin n → ℝ} (hd₀
     {g : (Fin n → ℝ) → ℝ≥0∞} (hg : Measurable g) :
     (∫⁻ A : Herm in spectralMatrix 1 '' (chamber ×ˢ B), g (orderedEigenvalues A) ∂volume) =
       haarProb Frames ((fun U : Frames ↦ selfAdjointConj U (selfAdjointDiagonal d₀)) ⁻¹'
-        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume := by
-  let J : Set Herm := spectralMatrix 1 '' (chamber ×ˢ B)
-  let G : Herm → ℝ≥0∞ := J.indicator (g ∘ orderedEigenvalues)
-  have hG : Measurable G := (hg.comp continuous_orderedEigenvalues.measurable).indicator hJ
-  let H (A : Herm) (U : Frames) := G (selfAdjointConj U A)
-  rw [← lintegral_indicator hJ]
-  calc
-    (∫⁻ A, G A ∂volume) = ∫⁻ A, ∫⁻ U, H A U ∂haarProb Frames ∂volume :=
-      lintegral_eq_lintegral_lintegral_of_measurePreserving
-        continuous_selfAdjointConj.measurable.aemeasurable
-        (.of_forall measurePreserving_selfAdjointConj_volume) hG.aemeasurable
-    _ = _ := by
-      have hm : Measurable (fun A : Herm ↦ g (orderedEigenvalues A)) :=
-        hg.comp continuous_orderedEigenvalues.measurable
-      rw [← lintegral_const_mul _ hm]
-      refine lintegral_congr_ae ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm)
-        AbsolutelyContinuous.rfl).mono fun A hA ↦ ?_)
-      have hconj : Measurable (fun U : Frames ↦ selfAdjointConj U A) :=
-        (continuous_selfAdjointConj.comp (continuous_const.prodMk continuous_id)).measurable
-      -- On this orbit the test is constant, so only the Haar fraction contributes.
-      have heq : (fun U : Frames ↦ G (selfAdjointConj U A)) =
-          fun U ↦ J.indicator (fun _ ↦ g (orderedEigenvalues A)) (selfAdjointConj U A) := by
-        funext U
-        by_cases h : selfAdjointConj U A ∈ J <;> simp [G, h]
-      exact (congrArg (fun k ↦ ∫⁻ U : Frames, k U ∂haarProb Frames) heq).trans (by
-        rw [lintegral_indicator_const_comp hconj hJ,
-          haarProb_spectralPatch_preimage hd₀ hJ A hA, mul_comm])
+        (spectralMatrix 1 '' (chamber ×ˢ B))) * ∫⁻ A : Herm, g (orderedEigenvalues A) ∂volume :=
+  setLIntegral_eq_mul_lintegral_of_measurePreserving continuous_selfAdjointConj.measurable
+    (.of_forall measurePreserving_selfAdjointConj_volume) hJ
+    ((ae_strictAnti_orderedEigenvalues (volume : Measure Herm) AbsolutelyContinuous.rfl).mono
+      fun A hA ↦ haarProb_spectralPatch_preimage hd₀ hJ A hA)
+    (hg.comp continuous_orderedEigenvalues.measurable)
+    fun A U ↦ by simp only [orderedEigenvalues_selfAdjointConj]
 
 omit [MeasurableSpace 𝕜] [BorelSpace 𝕜] in
 private theorem measurable_vandermonde_weight :
@@ -230,7 +195,9 @@ theorem exists_lintegral_orderedEigenvalues_eq :
   have hc₀ : μ = (c₀ : ℝ≥0∞) • volume.prod ν := isAddLeftInvariant_eq_smul _ _
   have hc₀pos : 0 < c₀ := addHaarScalarFactor_pos_of_isAddHaarMeasure _ _
   let k := ∫⁻ a in B, ENNReal.ofReal |(spectralAngularFDeriv a).det| ∂ν
-  have hk : k ∈ Ioo 0 ⊤ := lintegral_angularDet_pos_lt_top ν hr
+  have hk : k ∈ Ioo 0 ⊤ := ν.setLIntegral_ball_ofReal_mem_Ioo
+    continuous_abs_det_spectralAngularFDeriv
+    (by simp [spectralAngularFDeriv_zero, ContinuousLinearMap.det_id]) hr
   refine ⟨q⁻¹ * (c₀ * k), ⟨ENNReal.mul_pos (ENNReal.inv_ne_zero.mpr hqfin)
     (ENNReal.mul_pos (ENNReal.coe_pos.mpr hc₀pos).ne' hk.1.ne').ne',
       ENNReal.mul_lt_top (ENNReal.inv_lt_top.mpr hq)
@@ -362,6 +329,65 @@ theorem exists_withDensity_comp_orderedEigenvalues_eq_smul_map :
       (hh.comp continuous_orderedEigenvalues.measurable).aemeasurable,
     withDensity_congr_ae hpull, ← prod_withDensity_left hh,
     ← withDensity_mul _ measurable_vandermonde_weight hh, Pi.mul_def]
+
+/-- **A probability law with a spectral density, in spectral coordinates.** Let `μ` be a
+probability measure on self-adjoint matrices with density `h` of the ordered eigenvalues against
+Frobenius volume, and let `M` be a measure on `Fin n → ℝ` giving the strictly decreasing chamber
+mass `1 / n!`. If weighting Lebesgue measure on the chamber by `h` times the absolute Vandermonde
+determinant, to power one over the reals and two over the complexes, gives a multiple of `M` on the
+chamber, then `μ` is the law of `U diag(λ) U⋆` for independent `λ`, distributed as `n!` times `M`
+on the chamber, and `U` with Haar probability law. -/
+theorem eq_map_prod_haarProb_of_withDensity_eq_smul_restrict
+    {μ : Measure Herm} [IsProbabilityMeasure μ] {h : (Fin n → ℝ) → ℝ≥0∞} (hh : Measurable h)
+    (hμ : μ = volume.withDensity fun A ↦ h (orderedEigenvalues A)) {M : Measure (Fin n → ℝ)}
+    (hM : M chamber = (n.factorial : ℝ≥0∞)⁻¹) {C : ℝ≥0∞}
+    (hC : ((volume.restrict chamber).withDensity fun d ↦
+      ENNReal.ofReal (|(vandermonde d).det| ^ Module.finrank ℝ 𝕜) * h d) = C • M.restrict chamber) :
+    μ = (((n.factorial : ℝ≥0∞) • M.restrict chamber).prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  obtain ⟨c, -, hspec⟩ := exists_withDensity_comp_orderedEigenvalues_eq_smul_map (n := n) (𝕜 := 𝕜)
+  have hΦ := measurable_selfAdjointConj_selfAdjointDiagonal (n := n) (𝕜 := 𝕜)
+  have hμ' : μ = (c * C) • ((M.restrict chamber).prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+    rw [hμ, hspec h hh, hC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable, smul_smul]
+  -- Both sides are probability measures and the chamber has mass `1 / n!`.
+  have hmass : c * C * (n.factorial : ℝ≥0∞)⁻¹ = 1 := by
+    have h1 := congrArg (· univ) hμ'
+    simp only [measure_univ, smul_apply, smul_eq_mul, Measure.map_apply hΦ MeasurableSet.univ,
+      preimage_univ, ← univ_prod_univ, Measure.prod_prod, Measure.restrict_apply_univ, hM,
+      mul_one] at h1
+    exact h1.symm
+  have hcC : c * C = n.factorial := by
+    rw [← one_mul (n.factorial : ℝ≥0∞), ← hmass, mul_assoc, ENNReal.inv_mul_cancel
+      (by exact_mod_cast n.factorial_ne_zero) (ENNReal.natCast_ne_top _), mul_one]
+  rw [hμ', hcC, Measure.prod_smul_left, Measure.map_smul _ hΦ.aemeasurable]
+
+/-- **A probability law with a spectral density, against a normalized chamber law.** Let `μ` be a
+probability measure on self-adjoint matrices with density `K w(λ)` against Frobenius volume, for a
+constant `K ≥ 0` and a function `w` of the ordered eigenvalues `λ`. Let `M` be the measure on
+`Fin n → ℝ` with density `Z⁻¹ w(x) |det V(x)| ^ β` for a constant `Z > 0`, where `V(x)` is the
+Vandermonde matrix and `β` is one over the reals and two over the complexes. If `M` gives the
+strictly decreasing chamber mass `1 / n!`, then `μ` is the law of `U diag(λ) U⋆` for independent
+`λ`, distributed as `n!` times `M` on the chamber, and `U` with Haar probability law. -/
+theorem eq_map_prod_haarProb_of_withDensity_ofReal_mul
+    {μ : Measure Herm} [IsProbabilityMeasure μ] {w : (Fin n → ℝ) → ℝ} (hw : Measurable w)
+    {K Z : ℝ} (hK : 0 ≤ K) (hZ : 0 < Z)
+    (hμ : μ = volume.withDensity fun A ↦ ENNReal.ofReal (K * w (orderedEigenvalues A)))
+    {M : Measure (Fin n → ℝ)} (hMw : M = volume.withDensity fun d ↦
+      ENNReal.ofReal (Z⁻¹ * (w d * |(vandermonde d).det| ^ Module.finrank ℝ 𝕜)))
+    (hM : M chamber = (n.factorial : ℝ≥0∞)⁻¹) :
+    μ = (((n.factorial : ℝ≥0∞) • M.restrict chamber).prod (haarProb Frames)).map
+      fun p ↦ selfAdjointConj p.2 (selfAdjointDiagonal p.1) := by
+  refine eq_map_prod_haarProb_of_withDensity_eq_smul_restrict
+    (h := fun d ↦ ENNReal.ofReal (K * w d)) (C := ENNReal.ofReal (K * Z))
+    (hw.const_mul K).ennreal_ofReal hμ hM ?_
+  rw [hMw, restrict_withDensity isOpen_setOf_strictAnti.measurableSet,
+    ← withDensity_smul' _ _ ENNReal.ofReal_ne_top]
+  refine withDensity_congr_ae (ae_of_all _ fun d ↦ ?_)
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (mul_nonneg hK hZ.le)]
+  congr 1
+  field_simp
 
 end Measure
 

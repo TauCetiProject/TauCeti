@@ -32,6 +32,8 @@ covariant derivatives used in Bochner and Weitzenböck formulas.
 
 * `CovariantDerivative.secondCovariantDerivative_sub_swap`: the Ricci identity with its torsion
   correction.
+* `CovariantDerivative.secondCovariantDerivative_sub_swap_of_torsion_eq_zero`: the Ricci identity
+  at a point of vanishing tangent-bundle torsion.
 * `CovariantDerivative.secondCovariantDerivative_sub_swap_of_isTorsionFree`: the Ricci identity
   `∇²σ(u, v) - ∇²σ(v, u) = R(u, v) σ` for a torsion-free connection on the tangent bundle.
 
@@ -85,6 +87,14 @@ theorem secondCovariantDerivative_sub_swap (hσ : CMDiff ∞ (T% σ)) (x : M)
   simp only [map_sub]
   abel
 
+/-- The Ricci identity at a point where the torsion of the tangent connection vanishes. -/
+theorem secondCovariantDerivative_sub_swap_of_torsion_eq_zero {x : M}
+    (ht : covT.torsion x = 0) (hσ : CMDiff ∞ (T% σ)) (u v : TangentSpace I x) :
+    cov.secondCovariantDerivative covT σ x u v - cov.secondCovariantDerivative covT σ x v u =
+      cov.curvatureTensor x u v (σ x) := by
+  rw [secondCovariantDerivative_sub_swap cov covT hσ x u v, ht]
+  simp
+
 /-- **The Ricci identity.** For a torsion-free connection `∇ᵀ` on the tangent bundle, the
 antisymmetrized difference of the second covariant derivative of a smooth section `σ` is the
 curvature of `∇` applied to `σ`: `∇²σ(u, v) - ∇²σ(v, u) = R(u, v) σ`. -/
@@ -92,9 +102,8 @@ theorem secondCovariantDerivative_sub_swap_of_isTorsionFree (ht : covT.IsTorsion
     (hσ : CMDiff ∞ (T% σ)) (x : M) (u v : TangentSpace I x) :
     cov.secondCovariantDerivative covT σ x u v - cov.secondCovariantDerivative covT σ x v u =
       cov.curvatureTensor x u v (σ x) := by
-  rw [secondCovariantDerivative_sub_swap cov covT hσ x u v,
-    (isTorsionFree_iff_torsion_eq_zero covT).1 ht]
-  simp
+  exact secondCovariantDerivative_sub_swap_of_torsion_eq_zero cov covT
+    (by simp [(isTorsionFree_iff_torsion_eq_zero covT).1 ht]) hσ u v
 
 /-- If the torsion of `∇ᵀ` and the curvature of `∇` both vanish at `x`, then the second
 covariant derivative of every section at `x` is symmetric. (For a section that is not smooth,
@@ -103,7 +112,7 @@ theorem secondCovariantDerivative_comm_of_curvatureTensor_eq_zero {x : M}
     (hT : covT.torsion x = 0) (hR : cov.curvatureTensor x = 0) (u v : TangentSpace I x) :
     cov.secondCovariantDerivative covT σ x u v = cov.secondCovariantDerivative covT σ x v u := by
   by_cases hσ : CMDiff ∞ (T% σ)
-  · rw [← sub_eq_zero, secondCovariantDerivative_sub_swap cov covT hσ x, hR, hT]
+  · rw [← sub_eq_zero, secondCovariantDerivative_sub_swap_of_torsion_eq_zero cov covT hT hσ, hR]
     simp
   · simp only [secondCovariantDerivative_of_not_contMDiff cov covT hσ, LinearMap.zero_apply]
 

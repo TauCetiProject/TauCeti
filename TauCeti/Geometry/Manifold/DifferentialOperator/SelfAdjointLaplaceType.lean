@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-import TauCeti.Geometry.Manifold.Riemannian.Basic
-import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
+import TauCeti.Geometry.Manifold.DifferentialOperator.Transpose.Riemannian
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
@@ -18,7 +17,7 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 Let `M` be a Riemannian manifold without boundary, with its Riemannian volume `dV`
 (`TauCeti.riemannianVolume`). By Green's second identity the Laplace–Beltrami operator
 `Δ = div ∘ grad` is formally self-adjoint with respect to `dV`: `∫ (Δf) g dV = ∫ f (Δg) dV`
-whenever `f` or `g` has compact support (`TauCeti.isFormalTranspose_smoothLaplaceBeltrami`).
+whenever `f` or `g` has compact support (`LinearMap.isFormalTranspose_smoothLaplaceBeltrami`).
 
 An operator `D` of Laplace type with constant `c` (`TauCeti.IsLaplaceType`) and `-c Δ` have the
 same principal symbol `ξ ↦ -(c ‖ξ‖²)` in the geometric convention, so `D + c Δ` has order at most
@@ -39,8 +38,6 @@ unless `w` is locally constant.
 
 ## Main results
 
-* `TauCeti.isFormalTranspose_smoothLaplaceBeltrami`: `Δ` is formally self-adjoint for the
-  Riemannian volume.
 * `TauCeti.IsLaplaceType.isFormalTranspose_self_iff`: an operator `D` of Laplace type with
   constant `c` is formally self-adjoint for the Riemannian volume if and only if
   `D = -c Δ + D 1`.
@@ -69,24 +66,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-/-- **Green's second identity as formal self-adjointness.** The Laplace–Beltrami operator
-`Δ = div ∘ grad` on the smooth functions of a manifold without boundary is formally self-adjoint
-for the Riemannian volume: `∫ (Δf) g dV = ∫ f (Δg) dV` whenever `f` or `g` has compact support. -/
-theorem isFormalTranspose_smoothLaplaceBeltrami :
-    (smoothLaplaceBeltrami I M).IsFormalTranspose (smoothLaplaceBeltrami I M)
-      (riemannianVolume I M) := by
-  rw [LinearMap.isFormalTranspose_iff]
-  rintro f g (hf | hg)
-  · simpa using (Manifold.integral_mul_laplaceBeltrami_right_eq_left
-      (f.contMDiff.of_le (by simp)) hf (g.contMDiff.of_le (by simp))).symm
-  · have h := Manifold.integral_mul_laplaceBeltrami_right_eq_left
-      (g.contMDiff.of_le (by simp)) hg (f.contMDiff.of_le (by simp))
-    simp only [smoothLaplaceBeltrami_apply]
-    simpa only [mul_comm] using h
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ 2} {c : ℝ}
 
@@ -112,7 +92,7 @@ theorem IsLaplaceType.isFormalTranspose_self_iff (hD : IsLaplaceType D c) :
       rw [hP, smoothPrincipalSymbol_add, smoothPrincipalSymbol_smul, hD.smoothPrincipalSymbol_eq,
         smoothPrincipalSymbol_smoothLaplaceBeltrami]
       ring
-    have hP0 := (h.add (isFormalTranspose_smoothLaplaceBeltrami.smul c) hsD (hsΔ c) hsD
+    have hP0 := (h.add (LinearMap.isFormalTranspose_smoothLaplaceBeltrami.smul c) hsD (hsΔ c) hsD
       (hsΔ c)).mem_differentialOperators_two_mul_of_self (k := 0) hP1
     -- An operator of order zero is multiplication by its value at `1`, and `Δ 1 = 0`.
     refine LinearMap.ext fun f ↦ ContMDiffMap.ext fun x ↦ ?_
@@ -128,7 +108,7 @@ theorem IsLaplaceType.isFormalTranspose_self_iff (hD : IsLaplaceType D c) :
     rw [h]
     have hV := LinearMap.mulLeft_mem_differentialOperators_zero (R := ℝ)
       ((D : C^∞⟮I, M; ℝ⟯ →ₗ[ℝ] C^∞⟮I, M; ℝ⟯) 1)
-    exact (isFormalTranspose_smoothLaplaceBeltrami.smul (-c)).add
+    exact (LinearMap.isFormalTranspose_smoothLaplaceBeltrami.smul (-c)).add
       (LinearMap.isFormalTranspose_mulLeft _) (hsΔ (-c))
       (tsupport_differentialOperators_apply_subset hV) (hsΔ (-c))
       (tsupport_differentialOperators_apply_subset hV)

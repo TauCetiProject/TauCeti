@@ -27,7 +27,7 @@ Since `7 ≡ 1 mod 3`, the polynomial `X² + X + 1` has the two roots `2` and `4
 public section
 
 open IsDedekindDomain NumberField IsLocalRing HeightOneSpectrum TauCeti.Cyclotomic Polynomial
-open Rat.HeightOneSpectrum (primesEquiv liesOver_asIdeal_primesEquiv_symm_iff)
+open Rat.HeightOneSpectrum (primesEquiv liesOver_asIdeal_iff)
 open scoped AdicCompletionExtension
 
 namespace TauCeti.Examples.CyclotomicCompletionSeven
@@ -164,8 +164,11 @@ example (v : HeightOneSpectrum (𝓞 F))
 
 /-- At each place over `7` the completion `F_v` is `ℚ₇`. -/
 example (v : HeightOneSpectrum (𝓞 F)) (hv : ((7 : ℕ) : 𝓞 F) ∈ v.asIdeal) :
-    Nonempty (v.adicCompletion F ≃A[ℚ] ℚ_[7]) :=
-  have := (liesOver_asIdeal_primesEquiv_symm_iff (R := ℤ) v.isPrime.ne_top ⟨7, Fact.out⟩).2 hv
-  ⟨adicCompletionEquivPadic v 7 (finrank_adicCompletion_eq_one v 7 (by decide))⟩
+    Nonempty (v.adicCompletion F ≃A[ℚ] ℚ_[7]) := by
+  have : v.asIdeal.LiesOver ((primesEquiv (R := ℤ)).symm ⟨7, Fact.out⟩).asIdeal := by
+    rw [liesOver_asIdeal_iff v.isPrime.ne_top,
+      Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := ℤ) ⟨7, Fact.out⟩]
+    exact hv
+  exact ⟨adicCompletionEquivPadic v 7 (finrank_adicCompletion_eq_one v 7 (by decide))⟩
 
 end TauCeti.Examples.CyclotomicCompletionSeven

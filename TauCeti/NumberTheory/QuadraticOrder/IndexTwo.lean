@@ -227,7 +227,7 @@ noncomputable def quotientSpanTwoRingEquivProd (ha : Even a) :
     QuadraticAlgebra ℤ a 1 ⧸ Ideal.span {(2 : QuadraticAlgebra ℤ a 1)} ≃+*
       ZMod 2 × ZMod 2 :=
   (Ideal.quotEquivOfEq (by rw [Nat.cast_ofNat])).trans <| (quotientSpanNatCastEquiv a 1 2).trans
-    (algEquivProdOfRoots 1 0 (by simp)
+    (algEquivProdOfRoots 1 0 1 (by simp)
       (by rw [mul_zero, neg_zero, ZMod.intCast_eq_zero_iff_even]; exact ha) (by simp)).toRingEquiv
 
 /-- `quotientSpanTwoRingEquivProd` evaluates the class of `x + yω` at `ω = 1` and `ω = 0`. -/

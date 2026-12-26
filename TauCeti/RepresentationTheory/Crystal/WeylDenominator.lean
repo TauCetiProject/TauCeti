@@ -90,12 +90,15 @@ theorem IsStringIndex.eq_of_eIter_eq_some (hκ : c.IsStringIndex κ) {x y : B} (
     have hε := c.ε_of_eIter_eq_some h'
     exact ih (hκ.eq_of_e_eq_some hx hx' (c.e_ne_none_iff.mpr (by omega))) h'
 
-/-- A string index is unchanged by the dot string reflection along the assigned root. -/
-theorem IsStringIndex.dotStringReflection (hκ : c.IsStringIndex κ) (hx : κ x = some i)
-    (hε : c.ε i x ≠ 0) : κ (c.dotStringReflection i x) = some i := by
+/-- A string index is unchanged by the dot string reflection along the assigned root. If raising
+along that root is not defined, the dot string reflection fixes the element. -/
+theorem IsStringIndex.dotStringReflection (hκ : c.IsStringIndex κ) (hx : κ x = some i) :
+    κ (c.dotStringReflection i x) = some i := by
+  by_cases hε : c.ε i x = 0
+  · rwa [dotStringReflection_of_ε_eq_zero hε]
   by_cases h : c.ε i x ≤ c.φ i x + 1
   · exact hκ.eq_of_fIter_eq_some hx (fIter_eq_some_dotStringReflection hε h)
-  · refine hκ.eq_of_eIter_eq_some hx (eIter_eq_some_dotStringReflection hε (by omega)) ?_
+  · refine hκ.eq_of_eIter_eq_some hx (eIter_eq_some_dotStringReflection (by omega)) ?_
     rw [ε_dotStringReflection hε]
     omega
 
@@ -127,7 +130,7 @@ theorem sum_dotAlternatization_single_eq_zero_of_isStringIndex (hκ : c.IsString
   · refine mem_filter.mpr ⟨mem_univ _, g x (hmem hx), c.e_ne_none_iff.mpr ?_⟩
     rw [ε_dotStringReflection (hε hx)]
     omega
-  · have hy := hκ.dotStringReflection (hg x (hmem hx)).1 (hε hx)
+  · have hy := hκ.dotStringReflection (hg x (hmem hx)).1
     have hi : ∀ h, g (c.dotStringReflection (g x (hmem hx)) x) h = g x (hmem hx) := fun h ↦ by
       have := (hg _ h).1
       rw [hy] at this
@@ -146,11 +149,9 @@ theorem weylDenominator_mul_formalCharacter_of_isStringIndex (hκ : c.IsStringIn
         dotAlternatization P b (single (c.wt x) 1) := by
   classical
   have hJ : weylDenominator P b * c.formalCharacter =
-      ∑ x, dotAlternatization P b (single (c.wt x) 1) := calc
-    _ = c.formalCharacter * dotAlternatization P b 1 := by rw [dotAlternatization_one, mul_comm]
-    _ = dotAlternatization P b (c.formalCharacter * 1) :=
-      (dotAlternatization_mul_of_isWeylInvariant P b c.isWeylInvariant_formalCharacter 1).symm
-    _ = _ := by rw [mul_one, formalCharacter_def, map_sum]
+      ∑ x, dotAlternatization P b (single (c.wt x) 1) := by
+    rw [← c.isWeylInvariant_formalCharacter.dotAlternatization_eq_weylDenominator_mul,
+      formalCharacter_def, map_sum]
   rw [hJ, ← sum_filter_add_sum_filter_not univ (fun x ↦ ∀ i, c.e i x = none),
     show (univ.filter fun x ↦ ¬ ∀ i, c.e i x = none) =
       univ.filter (fun x ↦ ∃ i, c.e i x ≠ none) by simp only [not_forall],

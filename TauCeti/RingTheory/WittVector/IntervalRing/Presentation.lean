@@ -308,7 +308,7 @@ theorem exists_restrictedSeries_toIntervalRing_eq (hρ : ρ₁ ≤ ρ₂) {n : �
     exact ⟨g, hg, (one_mul ‖(d : B)‖).symm ▸ hgn⟩
   have hx : x ∈ L.topologicalClosure := by
     rw [← SetLike.mem_coe, AddSubgroup.topologicalClosure_coe]
-    refine Dense.mono ?_ (Completion.denseRange_coe (α := B₀)) x
+    refine Dense.mono ?_ (Completion.denseRange_coe (X := B₀)) x
     rintro _ ⟨d, rfl⟩
     exact ⟨d, rfl⟩
   obtain ⟨g, hg, hgn⟩ := controlled_closure_of_complete one_pos hε hL x hx

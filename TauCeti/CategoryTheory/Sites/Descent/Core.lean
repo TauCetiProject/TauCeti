@@ -5,6 +5,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
+public import Mathlib.CategoryTheory.Groupoid.Discrete
 public import TauCeti.CategoryTheory.Bicategory.Functor.Core
 public import TauCeti.CategoryTheory.Sites.Descent.DescentData
 public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans

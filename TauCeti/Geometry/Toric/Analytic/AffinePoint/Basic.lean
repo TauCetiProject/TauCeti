@@ -104,7 +104,7 @@ theorem default_def :
 @[simp]
 theorem default_apply_single (s : S) :
     (default : AffineSemigroupComplexPoint S) (MonoidAlgebra.single (ofAdd s) 1) = 1 := by
-  rw [default_def, MonoidAlgebra.lift_single, one_smul, MonoidHom.one_apply]
+  rw [default_def, MonoidAlgebra.lift_single, one_smul, one_apply]
 
 /-- Two complex points of `S` that agree on every monomial are equal. -/
 @[ext]

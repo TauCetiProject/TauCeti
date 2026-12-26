@@ -111,7 +111,7 @@ variable {N : H →+ ℝ}
 private theorem neg_apply_add_of_sub {ι : Type*} {P : ι → Type*} [∀ i, AddTorsor H (P i)]
     {F : (Σ i, P i) → ℝ} (hF : ∀ i (h : H) (p : P i), F ⟨i, h +ᵥ p⟩ = F ⟨i, p⟩ - N h)
     (i : ι) (h : H) (p : P i) : F ⟨i, h +ᵥ p⟩ = (-N) h + F ⟨i, p⟩ := by
-  rw [hF, AddMonoidHom.neg_apply, sub_eq_neg_add]
+  rw [hF, neg_apply, sub_eq_neg_add]
 
 variable {ι₁ ι₀ : Type*} [Finite ι₁] [Finite ι₀] {P₁ : ι₁ → Type*}
   {P₀ : ι₀ → Type*} [∀ i, AddTorsor H (P₁ i)] [∀ k, AddTorsor H (P₀ k)]

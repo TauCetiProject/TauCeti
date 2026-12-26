@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import Mathlib.Algebra.MvPolynomial.Coeff
+import TauCeti.Data.Finsupp.Factorial
 
 /-!
 # Mixed derivatives of power series pulled back along linear forms
@@ -56,14 +57,11 @@ theorem prod_factorial_mul_coeff_subst_sum_smul_X [CommRing R]
     (f : R⟦X⟧) (a : σ → R) (d : σ →₀ ℕ) :
     (d.prod fun _ k ↦ (k ! : R)) * MvPowerSeries.coeff d (f.subst (∑ i, a i • MvPowerSeries.X i)) =
       ((d.degree ! : R) * coeff d.degree f) * d.prod (fun i k ↦ a i ^ k) := by
-  have hfact : (d.prod fun _ k ↦ (k ! : R)) * (d.multinomial : R) = (d.degree ! : R) := by
-    simpa only [Finsupp.prod, Finsupp.multinomial_eq, Finsupp.degree_apply, Nat.cast_mul,
-      Nat.cast_prod] using congrArg (fun n : ℕ ↦ (n : R)) (Nat.multinomial_spec d.support d)
   rw [coeff_subst_sum_smul_X f a d]
   calc
     _ = ((d.prod fun _ k ↦ (k ! : R)) * d.multinomial) * coeff d.degree f *
         d.prod (fun i k ↦ a i ^ k) := by ac_rfl
-    _ = _ := by rw [hfact]
+    _ = _ := by rw [d.prod_factorial_mul_multinomial]
 
 /-- A linear pullback with unit-norm coefficients on the tested support preserves the norm
 of the factorial-scaled coefficient. -/

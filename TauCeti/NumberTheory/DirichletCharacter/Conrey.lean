@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.Data.ZMod.OrderOf
 import TauCeti.RingTheory.ZMod.UnitsTwoPow
 
@@ -262,9 +262,9 @@ theorem conreyLocal_eq_one_iff {p e : ℕ} (hp : p.Prime) (m : (ZMod (p ^ e))ˣ)
       have h1 := DFunLike.congr_fun h (-1)
       have h5 := DFunLike.congr_fun h (ZMod.unitFive (n := e + 2))
       simp only [conreyTwoPow_add_two_apply, ZMod.unitsTwoPowEquiv_neg_one, toAdd_ofAdd,
-        ofAdd_zero, map_one, mul_one, MonoidHom.one_apply] at h1
+        ofAdd_zero, map_one, mul_one, one_apply] at h1
       simp only [conreyTwoPow_add_two_apply, ZMod.unitsTwoPowEquiv_five, toAdd_ofAdd, ofAdd_zero,
-        map_one, one_mul, MonoidHom.one_apply] at h5
+        map_one, one_mul, one_apply] at h5
       rw [zmodPairing_eq_one_iff, toAdd_ofAdd, toAdd_ofAdd, mul_one] at h1 h5
       apply (ZMod.unitsTwoPowEquiv e).injective
       rw [map_one, ← toAdd_eq_zero]
@@ -311,7 +311,7 @@ theorem conreyPairing_eq_one_iff {N : ℕ} [NeZero N] (m : (ZMod N)ˣ) :
   -- Pair `m` with the unit that is `u` modulo `p ^ v` and `1` modulo the other prime powers.
   let v : Π q : N.primeFactors, (ZMod (q ^ N.factorization q))ˣ := Pi.mulSingle p u
   have hu := DFunLike.congr_fun h ((ZMod.unitsEquivPi hN).symm v)
-  rw [conreyPairing_apply, MonoidHom.one_apply, Fintype.prod_eq_single p] at hu
+  rw [conreyPairing_apply, one_apply, Fintype.prod_eq_single p] at hu
   · simpa [v] using hu
   · intro q hq
     simp [v, Pi.mulSingle_eq_of_ne hq]
@@ -333,7 +333,7 @@ private theorem conreyHom_bijective (N : ℕ) [NeZero N] : Function.Bijective (c
   ext n : 1
   have := congrArg (fun χ : DirichletCharacter ℂ N ↦ χ n) hm
   rw [conreyHom_apply, MulChar.one_apply_coe] at this
-  rw [MonoidHom.one_apply, ← Circle.coe_eq_one]
+  rw [one_apply, ← Circle.coe_eq_one]
   exact this
 
 /-- **The Conrey labelling** of the Dirichlet characters modulo `N`: the isomorphism

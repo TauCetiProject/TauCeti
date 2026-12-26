@@ -626,7 +626,7 @@ def ofDiscreteModulePair (φ : H →* G) (f : M →ₗ[R] N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) :
     TopRep.res φ (ofDiscreteModule R G M) ⟶ ofDiscreteModule R H N :=
   TopRep.ofHom
-    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (α := M) (β := N)⟩
+    { toContinuousLinearMap := ⟨f, continuous_of_discreteTopology (X := M) (Y := N)⟩
       isIntertwining' h := by ext m; exact hf h m }
 
 -- `simp` reduces the carrier and the operators of the `abbrev` `TopRep.res φ` in implicit type

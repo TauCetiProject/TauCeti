@@ -232,7 +232,7 @@ theorem isOfFinOrder_embeddingCharacter_units (χ : HeckeCharacter K)
     ⟨f.ker.index, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, ?_⟩
   apply MonoidHom.ext
   intro u
-  simpa only [MonoidHom.pow_apply, MonoidHom.one_apply, map_pow] using
+  simpa only [pow_apply, one_apply, map_pow] using
     MonoidHom.mem_ker.mp (f.ker.pow_index_mem u)
 
 /-- Each embedding monomial value at a global integer unit is a root of unity, including units

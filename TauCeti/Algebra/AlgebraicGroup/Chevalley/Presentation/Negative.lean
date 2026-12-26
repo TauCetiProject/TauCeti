@@ -104,13 +104,6 @@ end Definition
 
 variable {t : DynkinType} {ht : t.Valid} {A : Type u} [CommRing A]
 
-/-- The negative roots are the roots of positive degree for the negated height degree. -/
-private theorem neg_weightDegree_root_pos_iff (γ : Fin t.numRoots) :
-    0 < (-t.weightDegree ht) ((t.simplyConnectedRootDatum ht).root γ) ↔
-      γ ∈ negRoots (t.rationalRootSystem ht) (t.rationalBase ht) := by
-  rw [AddMonoidHom.neg_apply, neg_pos]
-  exact t.weightDegree_root_neg_iff ht
-
 /-! ## Collection in the negative subgroup -/
 
 /-- **Ordered products in the negative subgroup of Steinberg's presented group.** Every element
@@ -125,7 +118,7 @@ theorem mem_steinbergNegativeSubgroup_iff_exists_list_prod {l : List (Fin t.numR
       ∃ u : Fin t.numRoots → A,
         (l.map fun γ => t.steinbergRootSubgroup ht A γ (ofAdd (u γ))).prod = g :=
   mem_steinbergSubsystemSubgroup_iff_exists_list_prod (-t.weightDegree ht)
-    neg_weightDegree_root_pos_iff hl hlneg
+    (fun _ ↦ t.neg_weightDegree_root_pos_iff ht) hl hlneg
 
 /-! ## Steinberg's homomorphism on the negative subgroup -/
 
@@ -146,7 +139,7 @@ over every commutative ring. -/
 theorem injOn_steinbergLift_steinbergNegativeSubgroup :
     Set.InjOn (D.steinbergLift A) (t.steinbergNegativeSubgroup ht A) :=
   D.injOn_steinbergLift_steinbergSubsystemSubgroup A (-t.weightDegree ht)
-    neg_weightDegree_root_pos_iff
+    fun _ ↦ t.neg_weightDegree_root_pos_iff ht
 
 variable {A} in
 /-- If the image of `f` is the equalizer of `i` and `j`, a negative unipotent point over `S`
@@ -158,7 +151,7 @@ theorem mem_map_negativePoints_iff_of_eqLocus {R S : Type*} [CommRing R] [CommRi
   rw [Subtype.ext_iff, D.negativePoints_def R]
   simp only [coe_mapNegativePoints_apply]
   exact D.mem_map_subsystemPoints_iff_of_degree (-t.weightDegree ht)
-    neg_weightDegree_root_pos_iff hf ((D.negativePoints_def S).le u.property)
+    (fun _ ↦ t.neg_weightDegree_root_pos_iff ht) hf ((D.negativePoints_def S).le u.property)
 
 end ChevalleyDatum
 
@@ -169,7 +162,7 @@ commutative ring. -/
 noncomputable def steinbergNegativeSubgroupEquiv :
     t.steinbergNegativeSubgroup ht A ≃* (t.scChevalleyDatum ht).negativePoints A :=
   (t.steinbergSubsystemSubgroupEquiv ht A _ (-t.weightDegree ht)
-    neg_weightDegree_root_pos_iff).trans
+    (fun _ ↦ t.neg_weightDegree_root_pos_iff ht)).trans
     (MulEquiv.subgroupCongr ((t.scChevalleyDatum ht).negativePoints_def A).symm)
 
 /-- The isomorphism `Û⁻ ≃* U⁻(A)` is Steinberg's homomorphism. -/

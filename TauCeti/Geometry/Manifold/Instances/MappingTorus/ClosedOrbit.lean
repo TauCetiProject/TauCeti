@@ -57,6 +57,8 @@ least period `k d` have the same period `k d` but disjoint images.
   least period `d`, as a bundled smooth embedding.
 * `TauCeti.SmoothMappingTorus.orbitTorus φ h`: the orbit torus `(s, θ) ↦ (s, γ θ)` of the closed
   orbit through a periodic point.
+* `TauCeti.SmoothMappingTorus.orbitTorusEmbedding h hn hd`: the orbit torus of a point of least
+  period `d`, as a bundled smooth embedding.
 
 ## Main results
 
@@ -544,6 +546,21 @@ theorem isSmoothEmbedding_orbitTorus_iff [I.Boundaryless] [FiniteDimensional ℝ
       minimalPeriod φ x = d := by
   refine ⟨fun he ↦ (injective_orbitTorus_iff h).1 he.isEmbedding.injective, fun hd ↦ ?_⟩
   exact Manifold.IsSmoothEmbedding.id.prodMap ((isSmoothEmbedding_closedOrbit_iff h hn).2 hd)
+
+/-- The orbit torus of a point of least period `d`, as a bundled `C^n` smooth embedding of the
+torus `(ℝ / ℤ) × (ℝ / dℤ)` into `(ℝ / ℤ) × Y_φ`. -/
+def orbitTorusEmbedding [I.Boundaryless] [FiniteDimensional ℝ E] (hn : 1 ≤ n)
+    (hd : minimalPeriod φ x = d) :
+    TauCeti.SmoothEmbedding (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) n
+      (UnitAddCircle × AddCircle (d : ℝ)) (UnitAddCircle × SmoothMappingTorus φ) :=
+  .ofIsSmoothEmbedding (orbitTorus φ h) ((isSmoothEmbedding_orbitTorus_iff h hn).2 hd)
+
+/-- The underlying map of `TauCeti.SmoothMappingTorus.orbitTorusEmbedding` is the orbit torus. -/
+@[simp]
+theorem coe_orbitTorusEmbedding [I.Boundaryless] [FiniteDimensional ℝ E] (hn : 1 ≤ n)
+    (hd : minimalPeriod φ x = d) :
+    ⇑(orbitTorusEmbedding h hn hd) = orbitTorus φ h :=
+  TauCeti.SmoothEmbedding.coe_ofIsSmoothEmbedding _ _
 
 end OrbitTorus
 

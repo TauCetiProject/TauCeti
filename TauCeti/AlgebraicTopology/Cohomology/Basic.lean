@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SingularHomology.Basic
 public import TauCeti.Algebra.Category.ModuleCat.RatAddCircle
 public import TauCeti.Algebra.Homology.LinearYoneda
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Basic
 
 /-!
 # Singular cochains and singular cohomology
@@ -51,10 +52,10 @@ take `C := ModuleCat k` and `R := k`: then `Cₙ(X; k)` is the free `k`-module o
   (`TopCat.singularCohomologyValueMap_naturality`). Along `TauCeti.uliftIntIso : ULift ℤ ≅ ℤ` it
   carries classes with values in `ULift ℤ`, such as Euler and Chern classes, to integral cohomology
   `TopCat.integralCohomology`.
-* `SSet.constCochain`: the constant `0`-cochain with value `e : R ⟶ M` on every
-  vertex of a simplicial set. `TopCat.constSingularCocycle` is the cocycle it defines
-  for a space `X`. For `e` the unit of a ring of coefficients, its class is the unit of the
-  cup product. Its class is preserved by pull-back along continuous maps
+* `TopCat.constSingularCocycle`: the cocycle of a space `X` given by the constant `0`-cochain
+  `SSet.constCochain` with value `e : R ⟶ M` on every vertex. For `e` the unit of a ring of
+  coefficients, its class is the unit of the cup product. Its class is preserved by
+  pull-back along continuous maps
   (`TopCat.singularCohomologyMap_homologyπ_constSingularCocycle`).
 
 ## References
@@ -168,6 +169,22 @@ lemma singularCohomologyMap_comp {X Y Z : TopCat.{w}} (f : X ⟶ Y) (g : Y ⟶ Z
       TopCat.singularCohomologyMap g n ≫ TopCat.singularCohomologyMap f n := by
   simp [TopCat.singularCohomologyMap, singularCochainComplexMap_comp,
     HomologicalComplex.homologyMap_comp]
+
+/-- Pulling back along a retraction and then along its section is the identity: if
+`g ≫ f = 𝟙 Y`, then `g^* (f^* c) = c` for every class `c` of `Y`. -/
+lemma singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id {X Y : TopCat.{w}}
+    {f : X ⟶ Y} {g : Y ⟶ X} (h : g ≫ f = 𝟙 Y) {n : ℕ} (c : Y.singularCohomology R k M n) :
+    TopCat.singularCohomologyMap g n (TopCat.singularCohomologyMap f n c) = c := by
+  rw [← ConcreteCategory.comp_apply, ← singularCohomologyMap_comp, h, singularCohomologyMap_id,
+    ConcreteCategory.id_apply]
+
+/-- Pulling back along a map with a section is injective: if `g ≫ f = 𝟙 Y`, then
+`f^* : H^n(Y) → H^n(X)` is injective, with left inverse `g^*`. -/
+lemma singularCohomologyMap_injective_of_comp_eq_id {X Y : TopCat.{w}} {f : X ⟶ Y} {g : Y ⟶ X}
+    (h : g ≫ f = 𝟙 Y) (n : ℕ) :
+    Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
+  Function.LeftInverse.injective (g := TopCat.singularCohomologyMap g n)
+    (singularCohomologyMap_singularCohomologyMap_apply_of_comp_eq_id h)
 
 /-- A homeomorphism induces an isomorphism on singular cohomology. -/
 instance isIso_singularCohomologyMap_of_isIso {X Y : TopCat.{w}} (f : X ⟶ Y) [IsIso f] (n : ℕ) :
@@ -411,35 +428,6 @@ end ValueCoefficients
 
 end TopCat
 
-namespace SSet
-
-section ConstCochain
-
-variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C] {R M : C}
-
-/-- The `0`-cochain of a simplicial set `K` which takes the value `e : R ⟶ M` on every vertex. -/
-def constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).X 0 ⟶ M :=
-  Cofan.IsColimit.desc (K.isColimitChainComplexXCofan R 0) fun _ ↦ e
-
-/-- The constant `0`-cochain with value `e` takes the value `e` on every vertex. -/
-@[reassoc (attr := simp)]
-lemma ιChainComplex_constCochain (K : SSet.{w}) (e : R ⟶ M)
-    (x : K _⦋0⦌) :
-    K.ιChainComplex x ≫ K.constCochain e = e :=
-  Cofan.IsColimit.fac _ _ x
-
-/-- The constant `0`-cochain is a cocycle: it takes the same value at both ends of an edge. -/
-@[reassoc (attr := simp)]
-lemma d_comp_constCochain (K : SSet.{w}) (e : R ⟶ M) :
-    (K.chainComplex R).d 1 0 ≫ K.constCochain e = 0 := by
-  ext σ
-  simp [Fin.sum_univ_two]
-
-end ConstCochain
-
-end SSet
-
 namespace TopCat
 
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] {R M : C}
@@ -475,7 +463,7 @@ lemma singularCohomologyMap_homologyπ_constSingularCocycle {X Y : TopCat.{w}} (
   apply HomologicalComplex.moduleCat_iCycles_injective
   rw [HomologicalComplex.moduleCat_iCycles_cyclesMap_apply,
     iCycles_constSingularCocycle, iCycles_constSingularCocycle]
-  refine (singularCochainComplexMap_f_apply f 0 _).trans (SSet.chainComplex_hom_ext fun x ↦ ?_)
-  simp [SSet.ι_chainComplexMap_f_assoc]
+  exact (singularCochainComplexMap_f_apply f 0 _).trans
+    (SSet.chainComplexMap_f_comp_constCochain _ _)
 
 end TopCat

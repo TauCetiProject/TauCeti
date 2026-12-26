@@ -44,6 +44,8 @@ unitary group `U(n) = Matrix.unitaryGroup ι ℂ` the identification with `𝔲(
 
 * `Unitary.lieAlgebraEquiv R`: the Lie algebra of `unitary R` is isomorphic to the skew-adjoint
   elements of `R`, by the differential of the inclusion at the identity.
+* `Unitary.mfderiv_comp_val_one_apply`: the differential at `1` of the restriction to `unitary R`
+  of a function on `R`.
 * `Unitary.skewAdjointPartLieAlgebra R`: the projection of `R` onto the Lie algebra of
   `unitary R` by the skew-adjoint part, a left inverse of `Unitary.lieAlgebraEquiv R` on the
   skew-adjoint elements.
@@ -144,6 +146,17 @@ theorem coe_lieAlgebraEquiv_apply (ξ : GroupLieAlgebra (model R) (unitary R)) :
     (lieAlgebraEquiv R ξ : R) =
       tangentSpaceCastModel 𝓘(ℝ, R) (1 : R) (mfderiv (model R) 𝓘(ℝ, R) Subtype.val 1 ξ) := by
   simp [lieAlgebraEquiv, ← LieEquiv.coe_toLinearEquiv, coe_lieAlgebraMap_apply]
+
+/-- The differential at `1` of the restriction to `unitary R` of a function `F` on `R`: it is the
+derivative of `F` at `1` along the skew-adjoint element attached to a tangent vector. -/
+theorem mfderiv_comp_val_one_apply {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {F : R → E} (hF : DifferentiableAt ℝ F 1) (ξ : GroupLieAlgebra (model R) (unitary R)) :
+    mfderiv (model R) 𝓘(ℝ, E) (fun g : unitary R ↦ F g) 1 ξ =
+      fderiv ℝ F 1 (lieAlgebraEquiv R ξ : R) := by
+  have hval := (contMDiff_val (R := R)).mdifferentiable (by simp) 1
+  have h := (hF.hasFDerivAt.hasMFDerivAt.comp (1 : unitary R) hval.hasMFDerivAt).mfderiv
+  rw [coe_lieAlgebraEquiv_apply]
+  exact DFunLike.congr_fun h ξ
 
 variable (R) in
 /-- The projection of `R` onto the Lie algebra of `unitary R`: the element of the Lie algebra that

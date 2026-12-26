@@ -9,6 +9,8 @@ public import TauCeti.RingTheory.StrictHenselization.Local
 public import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 public import Mathlib.FieldTheory.Separable
 import Mathlib.RingTheory.Etale.StandardEtale
+import Mathlib.RingTheory.Finiteness.Small
+import TauCeti.RingTheory.Etale.Basic
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -48,13 +50,13 @@ public section
 
 open IsLocalRing
 
-universe u w
+universe u v w
 
 namespace TauCeti.StrictHenselization
 
 section Pointed
 
-variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- Maps from an essentially finite type unramified `R`-algebra to the colimit of pointed étale
 neighbourhoods are determined by their composites with `toTarget`. -/
@@ -69,9 +71,9 @@ theorem toTarget_comp_injective (A : Type w) [CommRing A] [Algebra R A]
     Ideal.Quotient.eq, RingHom.mem_ker, map_sub, sub_eq_zero]
   exact DFunLike.congr_fun h a
 
-/-- Every point of an étale `R`-algebra `A` in the universe of `R` and `Ω` lifts through
+/-- Every point of an étale `R`-algebra `A` in `Type (max u v)` lifts through
 `toTarget`: the point makes `A` a pointed neighbourhood, and its stage map is a lift. -/
-private theorem exists_toTarget_comp_eq_of_small (A : Type u) [CommRing A] [Algebra R A]
+private theorem exists_toTarget_comp_eq_of_small (A : Type (max u v)) [CommRing A] [Algebra R A]
     [Algebra.Etale R A] (point : A →ₐ[R] Ω) :
     ∃ f : A →ₐ[R] algebra R Ω, (toTarget R Ω).comp f = point :=
   ⟨stage R Ω (.mk' A point), (toTarget_comp_stage R Ω _).trans (Neighbourhood.point_mk' A point)⟩
@@ -84,13 +86,9 @@ map `A → algebra R Ω`. For a local ring `R` and a separable closure `Ω` of i
 theorem toTarget_comp_bijective (A : Type w) [CommRing A] [Algebra R A] [Algebra.Etale R A] :
     Function.Bijective ((toTarget R Ω).comp : (A →ₐ[R] algebra R Ω) → A →ₐ[R] Ω) := by
   refine ⟨toTarget_comp_injective R Ω A, fun point ↦ ?_⟩
-  -- Replace `A` by an isomorphic quotient of a polynomial ring, which lives in `Type u`.
-  obtain ⟨n, s, hs⟩ := Algebra.FiniteType.iff_quotient_mvPolynomial''.mp
-    (inferInstance : Algebra.FiniteType R A)
-  let e := Ideal.quotientKerAlgEquivOfSurjective hs
-  have : Algebra.Etale R
-      (MvPolynomial (Fin n) R ⧸ RingHom.ker (s : MvPolynomial (Fin n) R →+* A)) :=
-    .of_equiv e.symm
+  -- Replace `A` by an isomorphic model in `Type (max u v)`.
+  have : Small.{max u v} A := Algebra.FiniteType.small (R := R)
+  let e : Shrink.{max u v} A ≃ₐ[R] A := Shrink.algEquiv R A
   obtain ⟨f, hf⟩ := exists_toTarget_comp_eq_of_small R Ω _ (point.comp e.toAlgHom)
   refine ⟨f.comp e.symm.toAlgHom, ?_⟩
   rw [← AlgHom.comp_assoc, hf, AlgHom.comp_assoc]
@@ -101,7 +99,7 @@ end Pointed
 
 section Field
 
-variable (R : Type u) {Ω : Type u} [CommRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) {Ω : Type v} [CommRing R] [Field Ω] [Algebra R Ω]
 
 /-- **Points of étale algebras, Stacks form.** Let `Ω` be a field. For an étale `R`-algebra `A`,
 a prime `𝔮` of `A` and an `R`-algebra map `φ : κ(𝔮) → Ω`, there is a unique `R`-algebra map
@@ -127,7 +125,7 @@ end Field
 
 section SeparableExtension
 
-variable (R Ω : Type u) [CommRing R] [IsLocalRing R] [Field Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [IsLocalRing R] [Field Ω] [Algebra R Ω]
   [Algebra (ResidueField R) Ω] [IsScalarTower R (ResidueField R) Ω]
   [Algebra.IsSeparable (ResidueField R) Ω]
 

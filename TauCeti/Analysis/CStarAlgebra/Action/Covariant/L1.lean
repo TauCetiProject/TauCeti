@@ -119,6 +119,21 @@ theorem integratedOperatorBochnerL1_apply {μ : Measure G} [μ.InnerRegularCompa
     P.integratedOperatorBochnerL1 μ f v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
   P.coefficient.integratedOperatorBochnerL1_apply P.continuous_orbit P.isUnitary.exists_norm_le f v
 
+open Filter Topology in
+/-- Pointwise strong convergence of both parts of a covariant pair gives strong convergence
+of the integrated operators for any fixed Bochner `L¹` coefficient function. -/
+theorem tendsto_integratedOperatorBochnerL1_apply {P : CovariantRepresentation α H}
+    {ι : Type*} {R : ι → CovariantRepresentation α H} {l : Filter ι} [l.IsCountablyGenerated]
+    {μ : Measure G} [μ.InnerRegularCompactLTTop]
+    (hπ : ∀ a v, Tendsto (fun i => (R i).coefficient a v) l (𝓝 (P.coefficient a v)))
+    (hU : ∀ g v, Tendsto (fun i => (R i).group g v) l (𝓝 (P.group g v)))
+    (f : Lp A 1 μ) (v : H) :
+    Tendsto (fun i => (R i).integratedOperatorBochnerL1 μ f v) l
+      (𝓝 (P.integratedOperatorBochnerL1 μ f v)) := by
+  simp only [integratedOperatorBochnerL1_apply]
+  exact tendsto_integral_coefficient_group hπ hU (L1.integrable_coeFn f) v fun i =>
+    ((R i).integrable_integrand_of_integrable (L1.integrable_coeFn f) v).aestronglyMeasurable
+
 @[simp]
 theorem integratedOperatorBochnerL1_toL1_apply {μ : Measure G} [μ.InnerRegularCompactLTTop]
     {f : G → A} (hf : Integrable f μ) (v : H) :

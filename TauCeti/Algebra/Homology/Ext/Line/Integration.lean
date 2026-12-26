@@ -129,7 +129,7 @@ theorem lineBaseCoeff_add_comp (h : Function.Bijective (lineMap Φ η S)) (a b :
 @[simp]
 theorem lineIntegrate_map (h : Function.Bijective (lineMap Φ η S)) (a : TotalExt.{w} S M) :
     lineIntegrate h (map Φ a) = 0 := by
-  simpa only [map_zero, AddMonoidHom.zero_apply, add_zero] using lineIntegrate_add_comp h a 0
+  simpa only [map_zero, zero_apply, add_zero] using lineIntegrate_add_comp h a 0
 
 @[simp]
 theorem lineIntegrate_comp_right (h : Function.Bijective (lineMap Φ η S)) (b : TotalExt.{w} S M) :
@@ -139,7 +139,7 @@ theorem lineIntegrate_comp_right (h : Function.Bijective (lineMap Φ η S)) (b :
 @[simp]
 theorem lineBaseCoeff_map (h : Function.Bijective (lineMap Φ η S)) (a : TotalExt.{w} S M) :
     lineBaseCoeff h (map Φ a) = a := by
-  simpa only [map_zero, AddMonoidHom.zero_apply, add_zero] using lineBaseCoeff_add_comp h a 0
+  simpa only [map_zero, zero_apply, add_zero] using lineBaseCoeff_add_comp h a 0
 
 @[simp]
 theorem lineBaseCoeff_comp_right (h : Function.Bijective (lineMap Φ η S)) (b : TotalExt.{w} S M) :

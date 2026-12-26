@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Proper
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Congr
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Degree.Basic
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Place
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Sheaf

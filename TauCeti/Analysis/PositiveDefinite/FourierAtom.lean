@@ -77,6 +77,15 @@ theorem fourierAtom_neg_eq_fourierChar (q v : V) :
     fourierAtom (-q) v = (Real.fourierChar (inner ℝ v q) : ℂ) := by
   rw [fourierAtom_eq_fourierChar, inner_neg_right, neg_neg]
 
+/-- On the real line, the Fourier atom at a negated frequency `-τ` is the positive-phase
+exponential `ξ ↦ exp (2πiξτ)`. -/
+theorem fourierAtom_neg_real (τ ξ : ℝ) :
+    fourierAtom (-τ) ξ = Complex.exp (2 * Real.pi * ξ * τ * I) := by
+  rw [fourierAtom_neg_eq_fourierChar, Real.fourierChar_apply]
+  congr 1
+  simp only [RCLike.inner_apply, conj_trivial, ofReal_mul, ofReal_ofNat]
+  ring
+
 /-- The raw exponential form of a Fourier atom. -/
 @[simp]
 theorem fourierAtom_apply (q : V) (v : V) :

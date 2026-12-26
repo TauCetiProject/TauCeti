@@ -62,7 +62,7 @@ theorem mem_sUnits_rat_iff_forall_padicValRat_eq_zero {S : Set ℕ} {x : ℚˣ} 
   rw [Set.mem_unit_iff]
   refine ⟨fun h p hp hpS ↦ ?_, fun h v hv ↦ ?_⟩
   · obtain ⟨v, hv⟩ := (primesEquiv (R := 𝓞 ℚ)).surjective (⟨p, hp⟩ : Nat.Primes)
-    have := h v (by simpa [hv] using hpS)
+    have := h v (by rw [Set.mem_ofPred_eq, hv]; exact hpS)
     rwa [valuation_eq_one_iff_padicValRat_eq_zero _ x.ne_zero, hv] at this
   · rw [valuation_eq_one_iff_padicValRat_eq_zero _ x.ne_zero]
     exact h _ (primesEquiv v).property hv

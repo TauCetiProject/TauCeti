@@ -156,7 +156,7 @@ noncomputable def characterContMDiffCoreOneIso :
     (ContinuousLinearEquiv.refl 𝕜 (Fin 1 → 𝕜))
     fun i j x _ _ ↦ by
       rw [toCore_characterContMDiffCore, characterFiniteRankCore_coordChange,
-        MonoidHom.one_apply, Units.val_one, one_smul]
+        one_apply, Units.val_one, one_smul]
 
 @[simp] theorem characterContMDiffCoreOneIso_hom_toHom :
     (hp.characterContMDiffCoreOneIso IB n).hom.toHom =

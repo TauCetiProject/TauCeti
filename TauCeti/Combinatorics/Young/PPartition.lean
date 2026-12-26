@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.PPartition
-public import TauCeti.Combinatorics.Young.StandardTableau.Skew
+public import TauCeti.Combinatorics.Young.StandardTableau.Skew.Basic
 
 /-!
 # Skew tableaux as P-partitions

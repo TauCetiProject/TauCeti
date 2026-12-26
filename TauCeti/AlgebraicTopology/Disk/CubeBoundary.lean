@@ -85,12 +85,9 @@ theorem exists_pos_radialHomeomorph_symm_coordinates
   let y := (EuclideanSpace.equiv (Fin n) ℝ)
     ((z : ULift.{u} (Metric.closedBall (0 : EuclideanSpace ℝ (Fin n)) 1)).down :
       EuclideanSpace ℝ (Fin n))
-  let r : ℝ := gauge ((EuclideanSpace.equiv (Fin n) ℝ) '' Metric.closedBall 0 1) y /
-    gauge (Metric.closedBall (0 : Fin n → ℝ) 1) y
-  have hr : 0 ≤ r := div_nonneg (gauge_nonneg _) (gauge_nonneg _)
-  have hF : (diskHomeomorphClosedBall n z : Fin n → ℝ) = r • y := by
-    rw [coe_diskHomeomorphClosedBall_apply, ContinuousLinearEquiv.unitBallHomeomorph_apply,
-      gaugeRescale_def]
+  obtain ⟨r, hr, hF⟩ : ∃ r : ℝ, 0 ≤ r ∧ (diskHomeomorphClosedBall n z : Fin n → ℝ) = r • y := by
+    rw [coe_diskHomeomorphClosedBall_apply]
+    exact ContinuousLinearEquiv.exists_nonneg_unitBallHomeomorph_eq_smul _ _
   have hnorm : ‖(diskHomeomorphClosedBall n z : Fin n → ℝ)‖ = 1 :=
     (norm_diskHomeomorphClosedBall_eq_one_iff z).2 ⟨_, rfl⟩
   have hrne : r ≠ 0 := by

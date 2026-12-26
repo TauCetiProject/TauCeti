@@ -42,7 +42,8 @@ the fundamental theorem of calculus applied to `t ↦ t / log t`, together with 
   `Li b - Li a = ∫ t in a..b, (log t)⁻¹` for `a, b > 1`.
 * `TauCeti.Real.hasDerivAt_logIntegral`, `TauCeti.Real.deriv_logIntegral` —
   its derivative `(log x)⁻¹` for `x > 1`.
-* `TauCeti.Real.le_logIntegral` — the elementary lower bound `(x - 2) / log x ≤ Li x`.
+* `TauCeti.Real.le_logIntegral` — the elementary lower bound `(x - 2) / log x ≤ Li x`
+  for `x > 1`.
 * `TauCeti.Real.logIntegral_le_sub_div_log_two` — the elementary upper bound
   `Li x ≤ (x - 2) / log 2` for `x > 1`.
 * `TauCeti.Real.logIntegral_eq_div_log_sub_add`,
@@ -127,6 +128,22 @@ theorem intervalIntegrable_one_add_log_div_sq {a b : ℝ} (ha : 1 < a) (hb : 1 <
   (continuousOn_one_add_log_div_sq.mono (t := uIcc a b) fun _ ht ↦
     lt_of_lt_of_le (lt_min ha hb) ht.1).intervalIntegrable
 
+/-- The weight `(√t log² t)⁻¹` is interval integrable between endpoints `a, b > 1`. -/
+theorem intervalIntegrable_inv_sqrt_mul_log_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t : ℝ ↦ (√t * Real.log t ^ 2)⁻¹) volume a b := by
+  refine ContinuousOn.intervalIntegrable fun t ht ↦ ?_
+  have ht1 : 1 < t := lt_of_lt_of_le (lt_min ha hb) ht.1
+  have hpos : 0 < √t * Real.log t ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (zero_lt_one.trans ht1)) (pow_pos (Real.log_pos ht1) 2)
+  exact (Real.continuous_sqrt.continuousAt.mul ((Real.continuousAt_log
+    (zero_lt_one.trans ht1).ne').pow 2)).inv₀ hpos.ne' |>.continuousWithinAt
+
+/-- For `t ≥ 0`, dividing by `t log² t` is dividing by `√t` and then by `√t log² t`:
+`y / (t log² t) = (y / √t) (√t log² t)⁻¹`. -/
+theorem div_mul_log_sq_eq_div_sqrt_mul_inv {t : ℝ} (y : ℝ) (ht : 0 ≤ t) :
+    y / (t * Real.log t ^ 2) = y / √t * (√t * Real.log t ^ 2)⁻¹ := by
+  rw [← div_eq_mul_inv, div_div, ← mul_assoc, Real.mul_self_sqrt ht]
+
 /-! ### The logarithmic integral -/
 
 /-- The **offset logarithmic integral** `Li x = ∫ t in 2..x, (log t)⁻¹`.
@@ -174,10 +191,14 @@ theorem logIntegral_nonneg {x : ℝ} (hx : 2 ≤ x) : 0 ≤ logIntegral x := by
   rw [logIntegral_def]
   simpa using integral_inv_log_pow_nonneg 1 one_lt_two hx
 
-/-- The elementary lower bound `(x - 2) / log x ≤ Li x`, by monotonicity of the logarithm. -/
-theorem le_logIntegral {x : ℝ} (hx : 2 ≤ x) : (x - 2) / Real.log x ≤ logIntegral x := by
+/-- The elementary lower bound `(x - 2) / log x ≤ Li x` for `x > 1`, by monotonicity of the
+logarithm. For `1 < x < 2` both sides are negative. -/
+theorem le_logIntegral {x : ℝ} (hx : 1 < x) : (x - 2) / Real.log x ≤ logIntegral x := by
   rw [logIntegral_def]
-  simpa using le_integral_inv_log_pow 1 one_lt_two hx
+  rcases le_total 2 x with h | h
+  · simpa using le_integral_inv_log_pow 1 one_lt_two h
+  · rw [intervalIntegral.integral_symm, le_neg, ← neg_div, neg_sub]
+    simpa using integral_inv_log_pow_le 1 hx h
 
 /-- The elementary upper bound `Li x ≤ (x - 2) / log 2` for `x > 1`, by monotonicity of the
 logarithm. For `1 < x < 2` both sides are negative. -/
@@ -193,12 +214,12 @@ theorem logIntegral_le_sub_div_log_two {x : ℝ} (hx : 1 < x) :
 
 /-- **The antiderivative identity for the logarithmic integral.** Integrating the derivative of
 `t ↦ t / log t` from `2` to `x` writes `Li x` as `x / log x` plus a constant and a remainder
-integral, which the asymptotic below shows is `o (x / log x)`. -/
-theorem logIntegral_eq_div_log_sub_add {x : ℝ} (hx : 2 ≤ x) :
+integral, which the asymptotic below shows is `o (x / log x)`. It holds for every `x > 1`. -/
+theorem logIntegral_eq_div_log_sub_add {x : ℝ} (hx : 1 < x) :
     logIntegral x =
       x / Real.log x - 2 / Real.log 2 + ∫ t in (2 : ℝ)..x, (Real.log t ^ 2)⁻¹ := by
   simpa only [logIntegral, pow_one, Nat.cast_one, one_mul] using
-    integral_inv_log_pow_eq_sub_add 1 one_lt_two (one_lt_two.trans_le hx)
+    integral_inv_log_pow_eq_sub_add 1 one_lt_two hx
 
 /-- `∫ t in 2..x, (log t ^ 2)⁻¹` is `o (x / log x)`, derived from
 `TauCeti.Real.isBigO_integral_inv_log_pow 2`. -/
@@ -234,7 +255,7 @@ theorem tendsto_logIntegral_mul_log_div_atTop :
   refine hmain.congr' ?_
   filter_upwards [eventually_ge_atTop (2 : ℝ)] with x hx
   have hlogx : 0 < Real.log x := Real.log_pos (by linarith)
-  rw [logIntegral_eq_div_log_sub_add hx]
+  rw [logIntegral_eq_div_log_sub_add (by linarith)]
   field_simp
 
 /-- **`Li x` is asymptotically equivalent to `x / log x`.** -/
@@ -594,7 +615,8 @@ theorem strictMonoOn_logIntegral_sub_div_log :
 theorem le_logIntegral_sub_div_log {x : ℝ} (hx : 2 ≤ x) :
     x / Real.log x ^ 2 - 2 / Real.log 2 - 2 / Real.log 2 ^ 2 ≤
       logIntegral x - x / Real.log x := by
-  rw [logIntegral_eq_div_log_sub_add hx, integral_inv_log_pow_eq_sub_add 2 one_lt_two (by linarith)]
+  rw [logIntegral_eq_div_log_sub_add (by linarith),
+    integral_inv_log_pow_eq_sub_add 2 one_lt_two (by linarith)]
   have hnn := integral_inv_log_pow_nonneg 3 one_lt_two hx
   norm_num
   linarith
@@ -604,7 +626,7 @@ theorem le_logIntegral_sub_div_log {x : ℝ} (hx : 2 ≤ x) :
 theorem lt_logIntegral_sub_div_log {x : ℝ} (hx : 2 < x) :
     x / Real.log x ^ 2 - 2 / Real.log 2 - 2 / Real.log 2 ^ 2 <
       logIntegral x - x / Real.log x := by
-  rw [logIntegral_eq_div_log_sub_add hx.le,
+  rw [logIntegral_eq_div_log_sub_add (by linarith),
     integral_inv_log_pow_eq_sub_add 2 one_lt_two (by linarith)]
   have hpos : 0 < ∫ t in (2 : ℝ)..x, (Real.log t ^ 3)⁻¹ :=
     lt_of_lt_of_le (div_pos (by linarith) (pow_pos (Real.log_pos (by linarith)) 3))
@@ -617,7 +639,7 @@ theorem logIntegral_sub_div_log_lt {x : ℝ} (hx : 2 ≤ x) :
     logIntegral x - x / Real.log x <
       x / Real.log x ^ 2 + 2 * Real.sqrt x / Real.log 2 ^ 3 + 16 * x / Real.log x ^ 3 -
         2 / Real.log 2 := by
-  rw [logIntegral_eq_div_log_sub_add hx]
+  rw [logIntegral_eq_div_log_sub_add (by linarith)]
   have hb := Real.integral_inv_log_pow_lt_div_add 2 hx
   norm_num at hb ⊢
   have hdist : 2 * (Real.sqrt x / Real.log 2 ^ 3 + 8 * x / Real.log x ^ 3) =

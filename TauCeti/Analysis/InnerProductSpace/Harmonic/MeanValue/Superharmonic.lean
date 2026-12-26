@@ -63,26 +63,13 @@ private theorem IsSuperharmonicOn.exists_harmonicOnNhd_le [Nontrivial E]
   obtain ⟨h, hh, hhc, hheq⟩ :=
     exists_harmonicOnNhd_ball_continuousOn_closedBall_eqOn_sphere (c := x)
       φ.continuous.continuousOn
-  refine ⟨h, hh, hh.subharmonicOn.le_of_liminf_sub_nonneg hs isOpen_ball
-    (ball_subset_closedBall.trans hsub) (fun y hy ↦ ?_) fun hb ↦ (hb isBounded_ball).elim, ?_⟩
-  · rw [frontier_ball x hR.ne'] at hy
-    have hlsc : LowerSemicontinuousOn (fun z ↦ s z - h z) (closedBall x R) := by
-      simp only [sub_eq_add_neg, ← EReal.coe_neg]
-      exact (hs.lowerSemicontinuousOn.mono hsub).add'
-        (continuous_coe_real_ereal.comp_continuousOn hhc.neg).lowerSemicontinuousOn
-        fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _))
-    have h0 : (0 : EReal) ≤ s y - h y :=
-      (EReal.sub_nonneg (.inr (EReal.coe_ne_top _)) (.inr (EReal.coe_ne_bot _))).2
-        (hheq hy ▸ hφ y hy)
-    have hy' : LowerSemicontinuousWithinAt (fun z ↦ s z - h z) (ball x R) y :=
-      (hlsc y (sphere_subset_closedBall hy)).mono ball_subset_closedBall
-    exact h0.trans hy'.le_liminf
-  · have hmem (θ : sphere (0 : E) 1) : x + R • (θ : E) ∈ sphere x R :=
-      range_add_smul_coe_sphere x hR ▸ mem_range_self θ
-    have hφh : (fun θ : sphere (0 : E) 1 ↦ φ (x + R • (θ : E))) =
-        fun θ : sphere (0 : E) 1 ↦ h (x + R • (θ : E)) := funext fun θ ↦ (hheq (hmem θ)).symm
-    rw [average_eq, hφh, hh.integral_toSphere_eq_of_continuousOn hhc hR, smul_smul,
-      inv_mul_cancel₀ μ.toSphere_real_univ_pos.ne', one_smul]
+  refine ⟨h, hh, hs.coe_le_of_harmonicOnNhd hsub hh hhc fun y hy ↦ hheq hy ▸ hφ y hy, ?_⟩
+  have hmem (θ : sphere (0 : E) 1) : x + R • (θ : E) ∈ sphere x R :=
+    range_add_smul_coe_sphere x hR ▸ mem_range_self θ
+  have hφh : (fun θ : sphere (0 : E) 1 ↦ φ (x + R • (θ : E))) =
+      fun θ : sphere (0 : E) 1 ↦ h (x + R • (θ : E)) := funext fun θ ↦ (hheq (hmem θ)).symm
+  rw [average_eq, hφh, hh.integral_toSphere_eq_of_continuousOn hhc hR, smul_smul,
+    inv_mul_cancel₀ μ.toSphere_real_univ_pos.ne', one_smul]
 
 /-- **The super-mean-value inequality on spheres.** A superharmonic function dominates its mean
 over every sphere `sphere x R`, `0 < R`, whose closed ball lies in the domain. -/

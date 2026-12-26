@@ -113,7 +113,7 @@ theorem divisorWeights_of_isEmpty [IsEmpty Phi.Ray] (a : Phi.Ray → ℤ) :
 /-- `u` is a weight of `D + div χ ^ m` exactly when `u + m` is a weight of `D`. -/
 theorem mem_divisorWeights_add_characterDivisor {a : Phi.Ray → ℤ} {m u : N →+ ℤ} :
     u ∈ Phi.divisorWeights (a + Phi.characterDivisor m) ↔ u + m ∈ Phi.divisorWeights a := by
-  simp only [mem_divisorWeights, Pi.add_apply, characterDivisor_apply, AddMonoidHom.add_apply]
+  simp only [mem_divisorWeights, Pi.add_apply, characterDivisor_apply, add_apply]
   exact forall_congr' fun _ ↦ by omega
 
 /-- Adding the divisor of the character `χ ^ m` translates the character weights by `-m`. -/
@@ -129,7 +129,7 @@ theorem add_mem_divisorWeights_add {a b : Phi.Ray → ℤ} {u w : N →+ ℤ}
     u + w ∈ Phi.divisorWeights (a + b) := fun rho ↦ by
   have := hu rho
   have := hw rho
-  simp only [Pi.add_apply, AddMonoidHom.add_apply]
+  simp only [Pi.add_apply, add_apply]
   omega
 
 /-- The weights of two divisors add to weights of their sum. -/
@@ -182,7 +182,7 @@ theorem mem_coneDivisorWeights_add_characterDivisor {sigma : Phi.cones} {a : Phi
     u ∈ Phi.coneDivisorWeights sigma (a + Phi.characterDivisor m) ↔
       u + m ∈ Phi.coneDivisorWeights sigma a := by
   simp only [mem_coneDivisorWeights, Pi.add_apply, characterDivisor_apply,
-    AddMonoidHom.add_apply]
+    add_apply]
   exact forall_congr' fun _ ↦ imp_congr_right fun _ ↦ by omega
 
 /-- Adding the divisor of the character `χ ^ m` translates the character weights on a cone by
@@ -201,7 +201,7 @@ theorem add_mem_coneDivisorWeights_add {sigma : Phi.cones} {a b : Phi.Ray → �
     u + w ∈ Phi.coneDivisorWeights sigma (a + b) := fun rho hrho ↦ by
   have := hu rho hrho
   have := hw rho hrho
-  simp only [Pi.add_apply, AddMonoidHom.add_apply]
+  simp only [Pi.add_apply, add_apply]
   omega
 
 /-- The weights of two divisors on a cone add to weights of their sum on that cone. -/
@@ -217,7 +217,7 @@ theorem add_mem_coneDivisorWeights {sigma : Phi.cones} {a : Phi.Ray → ℤ} {u 
     u + p ∈ Phi.coneDivisorWeights sigma a := fun rho hrho ↦ by
   have := hu rho hrho
   have := (Phi.mem_dualSemigroup_iff_forall_ray_le sigma p).1 hp rho hrho
-  rw [AddMonoidHom.add_apply]
+  rw [add_apply]
   omega
 
 /-- The sum of the dual semigroup and the divisor weights is contained in the weights. -/
@@ -245,7 +245,7 @@ theorem coneDivisorWeights_eq_vadd {sigma : Phi.cones} {a : Phi.Ray → ℤ} {m 
   rw [Set.mem_vadd_set_iff_neg_vadd_mem, SetLike.mem_coe, mem_dualSemigroup_iff_forall_ray_le,
     mem_coneDivisorWeights]
   refine forall_congr' fun rho ↦ imp_congr_right fun hrho ↦ ?_
-  rw [vadd_eq_add, AddMonoidHom.add_apply, AddMonoidHom.neg_apply, ← hm rho hrho]
+  rw [vadd_eq_add, add_apply, neg_apply, ← hm rho hrho]
   omega
 
 /-- On a regular cone the Cartier equations `m v_ρ = -a ρ` on the rays of the cone have an integral
@@ -293,7 +293,7 @@ theorem exists_nsmul_add_mem_coneDivisorWeights {sigma tau : Phi.cones} {m : N �
   obtain ⟨n, hn⟩ := Finite.bddAbove_range fun p : (↑s : Set (N →+ ℤ)) × Phi.Ray ↦
     (-a p.2 - p.1.val p.2.primitiveGenerator).toNat
   refine ⟨n, fun u hu ↦ mem_coneDivisorWeights.2 fun rho hρ ↦ ?_⟩
-  simp only [AddMonoidHom.add_apply, AddMonoidHom.nsmul_apply, nsmul_eq_mul]
+  simp only [add_apply, smul_apply, nsmul_eq_mul]
   by_cases hρτ : rho.toCone ≤ tau
   · have huτ := mem_coneDivisorWeights.1 (hs hu) rho hρτ
     have hmρ := (Phi.mem_dualSemigroup_iff_forall_ray_le sigma m).1 hm rho hρ

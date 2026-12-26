@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Normed.Module.GaussianSum.CentralLimit
 public import TauCeti.MeasureTheory.Function.LpSeminorm.MomentTransfer
 public import TauCeti.Probability.IndependentSeries.PartialSum
 public import TauCeti.Probability.Distributions.Rademacher.Basic
+public import TauCeti.Probability.RandomSums.Realization
 import TauCeti.Probability.Distributions.Rademacher.Realization
 
 /-!
@@ -74,6 +75,32 @@ theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
 end TauCeti.Probability
 
 namespace ProbabilityTheory.iIndepFun
+
+section MomentBound
+
+variable {Ω 𝕜 E : Type*} [MeasurableSpace Ω] [RCLike 𝕜] [MeasurableSpace 𝕜]
+  [BorelSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {μ : Measure Ω} {ν : Measure 𝕜} {a : ℕ → Ω → 𝕜} {S : Ω → E}
+  {p q : ℝ≥0∞} {K : ℝ≥0}
+
+/-- A uniform moment multiplier for a coefficient law transfers convergence of an independent
+series to a nonzero target moment and gives moment membership of its specified random limit.
+The coefficients must have the target moment; the normed target need not be complete. -/
+theorem memLp_and_tendsto_eLpNorm_partialSum_sub_of_momentBound
+    (hi : iIndepFun a μ) (ha : ∀ i, HasLaw (a i) ν μ)
+    (hm : MemLp (id : 𝕜 → 𝕜) q ν) (hb : TauCeti.MomentBound ν E q p K)
+    (x : ℕ → E) (hp : p ≠ 0) (hq : q ≠ 0)
+    (h : Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) p μ) atTop (𝓝 0)) :
+    MemLp S q μ ∧ Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ a i ω • x i) n - S) q μ) atTop (𝓝 0) := by
+  have hZ (i : ℕ) : MemLp (fun ω ↦ a i ω • x i) q μ := by
+    simpa only [Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply] using
+      (ContinuousLinearMap.toSpanSingleton 𝕜 (x i)).comp_memLp' ((ha i).memLp hm)
+  exact TauCeti.Probability.memLp_and_tendsto_eLpNorm_partialSum_sub_of_finsetSum_le_mul
+    hZ hp hq K (hi.eLpNorm_finsetSum_smul_le_of_momentBound ha hb x) h
+
+end MomentBound
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {μ : Measure Ω} {a : ℕ → Ω → ℝ} {S : Ω → E} {p q : ℝ}

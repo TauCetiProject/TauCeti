@@ -38,6 +38,8 @@ of the chart is mapped into a hypersurface.
 
 * `AlgebraicGeometry.LocallyQuasiFinite.of_formallyUnramified`: a formally unramified morphism
   locally of finite type is locally quasi-finite.
+* `AlgebraicGeometry.IsSeparated.of_locallyQuasiFinite_of_discreteTopology`: a locally quasi-finite
+  morphism to a scheme with discrete underlying space is separated.
 * `AlgebraicGeometry.Scheme.Hom.quasiFiniteAt_of_isAffineOpen_preimage`: a proper morphism is
   quasi-finite at points lying over an affine open whose inverse image is affine.
 * `AlgebraicGeometry.Scheme.Hom.QuasiFiniteAt.finite_residueField`: the residue field extension
@@ -73,6 +75,14 @@ of the chart is mapped into a hypersurface.
 * `AlgebraicGeometry.Scheme.IsQuasiAffine.of_locallyQuasiFinite`: a quasi-compact scheme with a
   separated, locally quasi-finite morphism locally of finite type to an affine scheme is
   quasi-affine, by Zariski's main theorem.
+* `isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite` and
+  `isMultiplicative_locallyOfFiniteType_inf_locallyQuasiFinite`: morphisms which are locally of
+  finite type and locally quasi-finite are stable under base change and composition.
+* `isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated` and
+  `isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated`:
+  separated morphisms which are locally of finite type and locally quasi-finite, locally
+  quasi-finite in the sense of the Stacks Project, form a class of morphisms stable under base
+  change and local on the target.
 
 ## References
 
@@ -91,7 +101,7 @@ of the chart is mapped into a hypersurface.
 
 public section
 
-open CategoryTheory AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry
 
 universe u
 
@@ -121,6 +131,15 @@ instance (priority := low) LocallyQuasiFinite.of_formallyUnramified {X Y : Schem
   have htype := htype.finiteType_appLE hU hV e
   algebraize [(f.appLE U V e).hom]
   exact RingHom.quasiFinite_algebraMap.mpr inferInstance
+
+/-- A locally quasi-finite morphism to a scheme with discrete underlying space, for instance to the
+spectrum of a field, is separated: its source and the fibre product of two copies of the source are
+discrete too. -/
+theorem IsSeparated.of_locallyQuasiFinite_of_discreteTopology {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [LocallyQuasiFinite f] [DiscreteTopology Y] : IsSeparated f := by
+  have : DiscreteTopology ↥(pullback f f) := isDiscrete_univ_iff.mp
+    ((pullback.fst f f ≫ f).isDiscrete_preimage (isDiscrete_univ_iff.mpr ‹_›))
+  exact ⟨.of_isPreimmersion _ (isClosed_discrete _)⟩
 
 /-- **Residue field extensions at a quasi-finite point are finite.** If `f` is quasi-finite at
 `x`, then `κ(x)` is a finite extension of `κ(f x)`. Stacks, Lemma 00PK. The proof is adapted from
@@ -350,5 +369,37 @@ theorem Scheme.Hom.exists_ne_zero_image_subset_zeroLocus {R : Type u} [CommRing 
   refine (PrimeSpectrum.mem_zeroLocus _ _).mpr (Set.singleton_subset_iff.mpr ?_)
   rw [hπz]
   exact (PrimeSpectrum.mem_vanishingIdeal _ _).mp hh _ ((hmem z).mpr hz)
+
+/-! Instance search does not apply Mathlib's instances for `⊓` and `HasRingHomProperty` to the
+intersection of being locally of finite type and locally quasi-finite, with or without being
+separated, so the instances are stated for it directly. -/
+
+/-- Being locally of finite type and locally quasi-finite is stable under base change. -/
+instance isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite :
+    MorphismProperty.IsStableUnderBaseChange (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) :=
+  .inf
+
+/-- Being locally of finite type and locally quasi-finite is stable under composition and holds for
+identities. -/
+instance isMultiplicative_locallyOfFiniteType_inf_locallyQuasiFinite :
+    MorphismProperty.IsMultiplicative (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite.{u}) :=
+  .inf
+
+/-- Separated morphisms which are locally of finite type and locally quasi-finite are stable under
+base change. -/
+instance isStableUnderBaseChange_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    MorphismProperty.IsStableUnderBaseChange
+      (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  .inf
+
+/-- Being separated, locally of finite type and locally quasi-finite is local on the target. -/
+instance isZariskiLocalAtTarget_locallyOfFiniteType_inf_locallyQuasiFinite_inf_isSeparated :
+    IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite ⊓ @IsSeparated) :=
+  have : IsZariskiLocalAtTarget @LocallyOfFiniteType.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFiniteType
+  have : IsZariskiLocalAtTarget @LocallyQuasiFinite.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyQuasiFinite
+  have : IsZariskiLocalAtTarget (@LocallyOfFiniteType.{u} ⊓ @LocallyQuasiFinite) := .inf _ _
+  .inf _ _
 
 end AlgebraicGeometry

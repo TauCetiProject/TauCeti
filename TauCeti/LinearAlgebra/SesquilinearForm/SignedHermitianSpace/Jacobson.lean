@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.ToQuadraticForm
 import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.Galois.Trace
+import TauCeti.FieldTheory.Separable.PrimeDegree
 import TauCeti.LinearAlgebra.QuadraticForm.TensorProduct
 import TauCeti.LinearAlgebra.QuadraticForm.Witt.Cancellation
 import TauCeti.RingTheory.Norm.Quadratic
@@ -61,8 +62,8 @@ open Submodule in
 equal Hermitian values, the quadratic forms of their orthogonal complements are isometric, by
 Witt cancellation of the isometric lines. -/
 private theorem equivalent_toQuadraticForm_orthogonalBilin
-    (H' : SignedHermitianSpace E W (σ : E →+* E) 1) (hσ : σ ≠ 1) {x : V} {y : W}
-    (hx : H.form x x ≠ 0) (hy : H'.form y y ≠ 0) (hxy : H.form x x = H'.form y y)
+    (H' : SignedHermitianSpace E W (σ : E →+* E) 1) {x : V} {y : W}
+    (hx : H.form x x ≠ 0) (hxy : H.form x x = H'.form y y)
     (hc : (H.form.domRestrict₁₂ ((E ∙ x).orthogonalBilin H.form)
       ((E ∙ x).orthogonalBilin H.form)).SeparatingLeft)
     (hc' : (H'.form.domRestrict₁₂ ((E ∙ y).orthogonalBilin H'.form)
@@ -70,7 +71,9 @@ private theorem equivalent_toQuadraticForm_orthogonalBilin
     (hq : (H.toQuadraticForm (F := F)).Equivalent H'.toQuadraticForm) :
     ((H.restrict ((E ∙ x).orthogonalBilin H.form) hc).toQuadraticForm (F := F)).Equivalent
       (H'.restrict ((E ∙ y).orthogonalBilin H'.form) hc').toQuadraticForm := by
-  have := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one F E hσ
+  have hy : H'.form y y ≠ 0 := hxy ▸ hx
+  have := Algebra.isSeparable_of_finrank_eq_two (NeZero.ne (2 : F))
+    (Algebra.IsQuadraticExtension.finrank_eq_two F E)
   let _ : RingHomSurjective (σ : E →+* E) := ⟨σ.surjective⟩
   have hl := H.separatingLeft_domRestrict_span_singleton hx
   have hl' := H'.separatingLeft_domRestrict_span_singleton hy
@@ -84,16 +87,6 @@ private theorem equivalent_toQuadraticForm_orthogonalBilin
   let _ : FiniteDimensional F (E ∙ x) := FiniteDimensional.trans F E (E ∙ x)
   exact TauCeti.equivalent_of_equivalent_prod
     (H.restrict (E ∙ x) hl).nondegenerate_toQuadraticForm hcancel
-
-/-- A Hermitian space whose quadratic form is isometric to that of a finite-dimensional Hermitian
-space is finite-dimensional. -/
-private theorem finiteDimensional_of_toQuadraticForm_equivalent [FiniteDimensional E V]
-    {H' : SignedHermitianSpace E W (σ : E →+* E) 1}
-    (h : (H.toQuadraticForm (F := F)).Equivalent H'.toQuadraticForm) : FiniteDimensional E W := by
-  obtain ⟨e⟩ := h
-  have : FiniteDimensional F V := FiniteDimensional.trans F E V
-  have : FiniteDimensional F W := e.toLinearEquiv.finiteDimensional
-  exact Module.Finite.of_restrictScalars_finite F E W
 
 open Submodule in
 /-- **Jacobson's theorem.** Let `E/F` be a quadratic extension of characteristic different from
@@ -112,14 +105,11 @@ theorem equivalent_iff_toQuadraticForm_equivalent [FiniteDimensional E V]
   intro n hn
   induction n generalizing V W with
   | zero =>
-    intro h
-    have := H.finiteDimensional_of_toQuadraticForm_equivalent h
-    obtain ⟨e⟩ := h
-    have hdim := e.toLinearEquiv.finrank_eq
-    rw [Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank F E V,
-      Algebra.IsQuadraticExtension.finrank_eq_two_mul_finrank F E W] at hdim
-    have := (Module.finrank_zero_iff (R := E) (M := V)).mp hn
-    refine IsometryEquiv.equivalent ⟨LinearEquiv.ofFinrankEq V W (by omega), fun x y ↦ ?_⟩
+    rintro ⟨e⟩
+    -- both spaces are zero
+    have : Subsingleton V := (Module.finrank_zero_iff (R := E)).mp hn
+    have : Subsingleton W := e.toLinearEquiv.symm.toEquiv.subsingleton
+    refine IsometryEquiv.equivalent ⟨0, fun x y ↦ ?_⟩
     rw [Subsingleton.elim x 0]
     simp
   | succ n ih =>
@@ -142,7 +132,7 @@ theorem equivalent_iff_toQuadraticForm_equivalent [FiniteDimensional E V]
     have hdim : finrank E V = finrank E ((E ∙ x) × (E ∙ x).orthogonalBilin H.form) :=
       hsplit.nonempty.some.toLinearEquiv.finrank_eq
     rw [Module.finrank_prod, finrank_span_singleton (b.ne_zero _)] at hdim
-    have hB := H.equivalent_toQuadraticForm_orthogonalBilin H' hσ hx hy hxy
+    have hB := H.equivalent_toQuadraticForm_orthogonalBilin H' hx hxy
       (H.separatingLeft_domRestrict_orthogonalBilin hl)
       (H'.separatingLeft_domRestrict_orthogonalBilin hl') ⟨e⟩
     exact hsplit.trans (((H.equivalent_restrict_span_singleton H' hx hy hxy).prod
@@ -155,12 +145,22 @@ end Jacobson
 /-- For `s` with `σ s = -s`, the restriction-of-scalars basis `b i, s • b i` of a Hermitian
 orthogonal basis `b` is orthogonal for the polar form of the quadratic form: the mixed values
 `Tr (s h (b i) (b i))` vanish because `s h (b i) (b i)` is negated by `σ`. -/
-private theorem isOrthoᵢ_associated_toQuadraticForm_smulTower [Invertible (2 : F)] (hσ : σ ≠ 1)
-    {s : E} (hs' : s ∉ Set.range (algebraMap F E)) (hsneg : σ s = -s)
+private theorem isOrthoᵢ_associated_toQuadraticForm_smulTower [Invertible (2 : F)] {s : E}
+    (hs' : s ∉ Set.range (algebraMap F E)) (hsneg : σ s = -s)
     {ι : Type*} (b : Basis ι E V) (hb : H.form.IsOrthoᵢ b) :
     (associated (H.toQuadraticForm (F := F))).IsOrthoᵢ
       ((quadraticExtensionBasis F E hs'
         (Algebra.IsQuadraticExtension.finrank_eq_two F E)).smulTower b) := by
+  -- for `σ = 1` the hypothesis `σ s = -s` would give `s = 0`
+  have hσ : σ ≠ 1 := by
+    rintro rfl
+    rw [AlgEquiv.one_apply] at hsneg
+    have h2 : (2 : E) ≠ 0 := by
+      simpa only [map_ofNat, map_zero] using
+        (algebraMap F E).injective.ne (Invertible.ne_zero (2 : F))
+    have hs0 : s = 0 :=
+      (mul_eq_zero.mp (by linear_combination hsneg : (2 : E) * s = 0)).resolve_left h2
+    exact hs' ⟨0, by rw [map_zero, hs0]⟩
   have := Algebra.IsQuadraticExtension.isGalois_of_algEquiv_ne_one F E hσ
   rw [LinearMap.isOrthoᵢ_def]
   rintro ⟨r, i⟩ ⟨t, j⟩ hne
@@ -227,7 +227,7 @@ theorem toQuadraticForm_equivalent_tmul [Invertible (2 : F)] (hσ : σ ≠ 1)
   have hrepr : (H.toQuadraticForm (F := F)).basisRepr v =
       weightedSumSquares F fun p : Fin 2 × ι ↦ ![1, -d] p.1 * a p.2 := by
     rw [basisRepr_eq_of_iIsOrtho _ _
-        (H.isOrthoᵢ_associated_toQuadraticForm_smulTower hσ hs' hsneg b hb)]
+        (H.isOrthoᵢ_associated_toQuadraticForm_smulTower hs' hsneg b hb)]
     simp only [H.toQuadraticForm_smulTower hσ hs' hs b a ha]
   exact QuadraticMap.Equivalent.trans
     ⟨hrepr ▸ (H.toQuadraticForm (F := F)).isometryEquivBasisRepr v⟩

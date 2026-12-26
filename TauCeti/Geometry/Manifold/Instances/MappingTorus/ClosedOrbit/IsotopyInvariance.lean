@@ -447,13 +447,6 @@ private abbrev carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M} (hx : I
   ContinuousMap.singularHomologyMap ℤ 1
     (congrDiffeotopy Φ hΦ le_rfl).symm.toHomeomorph.toContinuousMap (closedOrbitHomologyClass hx)
 
-/-- The carried class of a closed orbit of period `n` has time period `n`. -/
-private theorem intTimePeriodHom_carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
-    (hx : IsPeriodicPt ψ n x) : intTimePeriodHom φ (carriedClass hΦ hx) = n := by
-  rw [← intTimePeriodHom_closedOrbitHomologyClass hx,
-    ← intTimePeriodHom_comp_singularHomologyMap_symm_congrDiffeotopy Φ hΦ, AddMonoidHom.comp_apply,
-    LinearMap.toAddMonoidHom_coe]
-
 variable {ι : Type*} {x : ι → M} {d : ι → ℕ} (K : Type*) [CommRing K] [Algebra ℚ K]
 
 open scoped Classical in
@@ -500,7 +493,8 @@ private theorem finsum_labelledTerm_eq_zero (hΦ : ψ * Φ.final = φ)
     (hg : intTimePeriodHom φ g ≤ 0) :
     ∑ᶠ q : {q : ℕ × M // 0 < q.1 ∧ IsPeriodicPt ψ q.1 q.2}, labelledTerm K hΦ g q = 0 :=
   finsum_eq_zero_of_forall_eq_zero fun q ↦ ite_eq_right fun h ↦ by
-    have := intTimePeriodHom_carriedClass hΦ q.property.2
+    have : intTimePeriodHom φ (carriedClass hΦ q.property.2) = q.val.1 :=
+      intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ _
     rw [h] at this
     have := q.property.1
     omega
@@ -547,7 +541,9 @@ private theorem finsum_labelledTerm_eq_sum (hΦ : ψ * Φ.final = φ)
   · -- A closed orbit carrying to `g` has period `n`.
     by_cases hq : carriedClass hΦ q.property.2 = g
     · have hqn : q.val.1 = n := by
-        exact_mod_cast (intTimePeriodHom_carriedClass hΦ _).symm.trans ((congrArg _ hq).trans hg)
+        exact_mod_cast
+          (intTimePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ
+            _).symm.trans ((congrArg _ hq).trans hg)
       rw [ite_eq_left hqn]
     · rw [labelledTerm, ite_eq_right hq, ite_self]
   · -- On the fixed points of `ψ^[n]`, the term is the integer term of the signed count over `n`.
@@ -573,16 +569,10 @@ private theorem mem_filter_carriedClass_iff {n : ℕ} (hfin : (ptsOfPeriod ψ n)
       ∃ hy : IsPeriodicPt ψ n y, carriedClass hΦ hy = g :=
   Finset.mem_filter.trans ⟨fun h ↦ h.2, fun h ↦ ⟨hfin.mem_toFinset.2 h.1, h⟩⟩
 
-/-- The carried class of a closed orbit of period `n` has time period `n`, as a real number. -/
-private theorem timePeriodHom_carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
-    (hx : IsPeriodicPt ψ n x) : timePeriodHom φ (carriedClass hΦ hx) = n := by
-  rw [← intCast_intTimePeriodHom, intTimePeriodHom_carriedClass]
-  norm_cast
-
 /-- The carried class of a closed orbit of positive period has positive time period. -/
 private theorem timePeriodHom_carriedClass_pos (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
     (hx : IsPeriodicPt ψ n x) (hn : 0 < n) : 0 < timePeriodHom φ (carriedClass hΦ hx) := by
-  rw [timePeriodHom_carriedClass hΦ hx]
+  rw [timePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ hx]
   exact_mod_cast hn
 
 /-- The logarithm of the carried orbit zeta function of `ψ` has no terms of nonpositive period. -/
@@ -620,7 +610,8 @@ private theorem natCast_mul_coeff_orbitLog_carriedClass_of_le (hΦ : ψ * Φ.fin
     (fun i ↦ mk_mem_periodicPts (hd i) (hxd i)) hrep) hxd hd).to_subtype
   -- Read the coefficient at `g` as a coefficient of a univariate orbit logarithm.
   rw [coeff_orbitLog_eq_coeff_orbitLog_natCast (d := fun i : {i // d i ≤ C} ↦ d i)
-      (fun i ↦ timePeriodHom_carriedClass hΦ (hxd i)) (fun i ↦ hd i)
+      (fun i ↦ timePeriodHom_singularHomologyMap_symm_congrDiffeotopy_closedOrbitHomologyClass Φ hΦ
+        (hxd i)) (fun i ↦ hd i)
       (by simp [Filter.cofinite_eq_bot]) _ (by rw [← intCast_intTimePeriodHom, hg]; norm_cast),
     natCast_mul_coeff_orbitLog_natCast (d := fun i : {i // d i ≤ C} ↦ d i) (fun i ↦ hd i)
       (by simp [Filter.cofinite_eq_bot]) _ hn.ne']

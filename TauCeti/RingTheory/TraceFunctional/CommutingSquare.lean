@@ -88,13 +88,22 @@ original square commutes. -/
 theorem isCommutingSquare_map_iff (e : A ≃ₐ[K] A') {τ' : A' →ₗ[K] K} (he : ∀ a, τ' (e a) = τ a) :
     IsCommutingSquare (A₀.map (e : A →ₐ[K] A')) (A₁.map (e : A →ₐ[K] A'))
       (B₀.map (e : A →ₐ[K] A')) τ' ↔ IsCommutingSquare A₀ A₁ B₀ τ := by
-  simp only [isCommutingSquare_iff, e.surjective.forall, traceExpectation_map e he,
-    e.injective.eq_iff]
+  have hmap (C : Subalgebra K A) (a : A) :
+      (C.map (e : A →ₐ[K] A')).traceExpectation τ' (e a) = e (C.traceExpectation τ a) :=
+    traceExpectation_map (e : A →ₐ[K] A') e.injective he a
+  simp only [isCommutingSquare_iff, e.surjective.forall, hmap, e.injective.eq_iff]
 
 variable [FiniteDimensional K A₀] [FiniteDimensional K A₁] [FiniteDimensional K B₀]
   (h₀ : ∀ x ∈ A₀, (∀ y ∈ A₀, τ (x * y) = 0) → x = 0)
   (h₁ : ∀ x ∈ A₁, (∀ y ∈ A₁, τ (x * y) = 0) → x = 0)
   (hB : ∀ x ∈ B₀, (∀ y ∈ B₀, τ (x * y) = 0) → x = 0)
+
+omit [FiniteDimensional K A₁] [FiniteDimensional K B₀] in
+include h₀ in
+/-- The corner `A₀` of a commuting square lies in `A₁`. -/
+theorem IsCommutingSquare.le (h : IsCommutingSquare A₀ A₁ B₀ τ) : A₀ ≤ A₁ := fun a ha ↦ by
+  rw [← traceExpectation_of_mem h₀ ha, ← h.traceExpectation_traceExpectation]
+  exact traceExpectation_mem _
 
 omit [FiniteDimensional K A₁] in
 include h₀ hB in

@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.ProSimplicialSet.Pointed
-public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
+public import TauCeti.AlgebraicTopology.ProSimplicialSet.PiZero
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 
 /-!
 # A connected pro-simplicial set without a point
 
 The inverse tower with every level the nerve of the ordered set of natural numbers
-and with each successive transition induced by `n ↦ n + 1` has connected levels.
-It has no point: compatible vertices would satisfy `x₀ = xₙ + n` for every `n`.
+and with each successive transition induced by `n ↦ n + 1` has connected levels,
+so it is a connected pro-simplicial set. It has no point: compatible vertices would satisfy
+`x₀ = xₙ + n` for every `n`.
 Thus choosing a vertex at one level cannot supply a basepoint for a pro-space.
 -/
 
@@ -72,6 +72,10 @@ instance isConnected_natShiftTower_obj (i : ℕᵒᵖ) : (natShiftTower.obj i).I
     exact (SSet.π₀.sound (nerve.edgeMk (homOfLE (Nat.zero_le a)))).symm.trans
       (SSet.π₀.sound (nerve.edgeMk (homOfLE (Nat.zero_le b))))
   nonempty := ⟨nerveEquiv.symm (0 : ℕ)⟩
+
+/-- The shift tower is a connected pro-simplicial set. -/
+theorem isConnected_mk_natShiftTower : IsConnected (Pro.mk natShiftTower) :=
+  isConnected_mk natShiftTower fun _ ↦ inferInstance
 
 /-- The shift tower has no compatible actual vertices. -/
 theorem not_nonempty_natShiftTower_vertices : ¬ Nonempty (Vertices natShiftTower) := by

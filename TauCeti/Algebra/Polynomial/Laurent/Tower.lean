@@ -57,6 +57,7 @@ degree `0`.
 * `TauCeti.TowerPlus.coeff_X_smul`: multiplication by `U` shifts the coefficients.
 * `TauCeti.TowerPlus.X_pow_smul_single_of_le` and `TauCeti.TowerPlus.X_pow_smul_single_of_lt`:
   `Uʲ · a U⁻ᵈ = a U⁻⁽ᵈ⁻ʲ⁾` for `j ≤ d`, and `0` for `j > d`.
+* `TauCeti.TowerPlus.X_pow_smul_surjective`: every power of `U` acts surjectively.
 * `TauCeti.TowerPlus.mem_piece_iff`: the homogeneous elements of degree `2 d` are the `a U⁻ᵈ`.
 * `TauCeti.TowerPlus.X_pow_smul_mem_piece`: `Uʲ` lowers degrees by `2 j`.
 
@@ -232,6 +233,21 @@ theorem X_pow_smul_single_of_lt {j d : ℕ} (h : d < j) (a : R) :
   ext fun e => by
     rw [coeff_X_pow_smul, coeff_single, map_zero, ite_eq_right_iff]
     omega
+
+/-- **`U` acts surjectively on the tower**: the class of `f` is `U` times the class of
+`T (-1) * f`. -/
+theorem X_smul_surjective : Function.Surjective fun x : TowerPlus R => (X : R[X]) • x := by
+  intro y
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  refine ⟨Submodule.Quotient.mk (T (-1) * f), ?_⟩
+  simp only [X_smul_mk, ← mul_assoc, ← T_add, add_neg_cancel, T_zero, one_mul]
+
+/-- Every power of `U` acts surjectively on the tower. -/
+theorem X_pow_smul_surjective (j : ℕ) :
+    Function.Surjective fun x : TowerPlus R => (X : R[X]) ^ j • x := by
+  induction j with
+  | zero => exact fun y => ⟨y, by simp only [pow_zero, one_smul]⟩
+  | succ j ih => simpa [pow_succ, mul_smul, Function.comp_def] using ih.comp X_smul_surjective
 
 /-! ### The grading -/
 

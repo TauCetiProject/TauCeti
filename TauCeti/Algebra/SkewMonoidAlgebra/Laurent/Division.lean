@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Algebra.Ring.Action.Regular
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 
@@ -139,23 +138,19 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   have hd : Q * P = r' - r := by rw [sub_mul, sub_eq_sub_iff_add_eq_add, h, add_comm]
   have hw (i : ℤ) (hi : i < b ∨ b + (n : ℤ) ≤ i) : (r' - r).coeff (ofAdd i) = 0 := by
     rw [coeff_sub, sub_apply, hr' i hi, hr i hi, sub_zero]
-  by_cases hQ : Q = 0
-  · rw [hQ, zero_mul, eq_comm, sub_eq_zero] at hd
-    exact ⟨sub_eq_zero.mp hQ, hd.symm⟩
-  exfalso
-  set l := Q.laurentInfDegree
-  set u := Q.laurentSupDegree
-  have hlu : l ≤ u := Q.laurentInfDegree_le_laurentSupDegree
-  obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
-  rw [add_zero] at hbot
-  have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
-    htop.symm ▸ hPn.mul_smul_ne_zero _ (coeff_laurentSupDegree_ne_zero hQ)
-  have hu_lt : u < b := by
-    by_contra! hub
-    exact htop_ne (hd ▸ hw (u + n) (.inr (by omega)))
-  have hbot_ne : (Q * P).coeff (ofAdd l) ≠ 0 :=
-    hbot.symm ▸ hP₀.mul_smul_ne_zero _ (coeff_laurentInfDegree_ne_zero hQ)
-  exact hbot_ne (hd ▸ hw l (.inl (by omega)))
+  have hQ : Q = 0 := by
+    ext i
+    rw [coeff_zero, zero_apply]
+    obtain ⟨i, rfl⟩ := ofAdd.surjective i
+    rcases lt_or_ge i b with hi | hi
+    · exact coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_lower hd
+        (fun j hj ↦ hP j (.inl hj)) hP₀.mem_nonZeroDivisorsRight
+        (fun j hj ↦ hw j (.inl (by omega))) hi
+    · exact coeff_eq_zero_of_mul_eq_of_mem_nonZeroDivisorsRight_upper (m := b - 1) hd
+        (fun j hj ↦ hP j (.inr hj)) hPn.mem_nonZeroDivisorsRight
+        (fun j hj ↦ hw j (.inr (by omega))) (by omega)
+  rw [hQ, zero_mul, eq_comm, sub_eq_zero] at hd
+  exact ⟨sub_eq_zero.mp hQ, hd.symm⟩
 
 section Semiring
 

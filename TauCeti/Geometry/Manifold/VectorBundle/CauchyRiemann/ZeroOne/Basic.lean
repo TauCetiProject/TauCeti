@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
-public import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
 
 /-!
@@ -152,14 +151,8 @@ omit [NormedSpace ℝ F] [IsScalarTower ℝ ℂ F] [VectorBundle ℝ F V] in
 complex coefficient rank. This includes zero-dimensional models and zero-rank coefficients. -/
 theorem finrank_zeroOneFormSubmodule [FiniteDimensional ℂ F] (x : M) :
     finrank ℂ (j.zeroOneFormSubmodule (V := V) x) = finrank ℝ E / 2 * finrank ℂ F := by
-  let K := (-j).almostComplexStructureAt x
-  have hG : finrank ℝ (TangentSpace I x) =
-      2 * finrank ℂ (Fin (finrank ℝ E / 2) → ℂ) := by
-    simpa only [Module.finrank_fin_fun, VectorBundle.finrank_eq ℝ E (TangentSpace I) x] using
-      (Nat.two_mul_div_two_of_even K.even_finrank_real).symm
-  obtain ⟨φ, hφ⟩ := K.exists_linearEquiv_I_smul hG
-  have hφ' (z) : φ (Complex.I • z) = -(j x (φ z)) :=
-    (hφ z).trans (((-j).almostComplexStructureAt_apply x (φ z)).trans (j.neg_apply x (φ z)))
+  obtain ⟨φ, hφ⟩ := (-j).exists_linearEquiv_I_smul x
+  have hφ' (z) : φ (Complex.I • z) = -(j x (φ z)) := (hφ z).trans (j.neg_apply x (φ z))
   have : FiniteDimensional ℂ (V x) := VectorBundle.finiteDimensional ℂ F V x
   rw [(j.zeroOneFormLinearEquiv x φ hφ').finrank_eq, Module.finrank_linearMap,
     Module.finrank_fin_fun, VectorBundle.finrank_eq ℂ F V x]

@@ -55,8 +55,9 @@ read in the end chart and of `D_{w_R}`, which satisfy its hypotheses by
 `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_movingEnds`. These are the
 counterparts for spheres with moving input ends of the statements for the pair of pants
 (`TauCeti.SymplecticForm.eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul`) and
-for the recentred output end of the input-exchange family. The target is a symplectic vector space,
-and the input ends are not treated here.
+for the recentred output end of the input-exchange family. The target is a symplectic vector space.
+The input ends are treated in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.InputEnd.DetLine`.
 
 ## References
 

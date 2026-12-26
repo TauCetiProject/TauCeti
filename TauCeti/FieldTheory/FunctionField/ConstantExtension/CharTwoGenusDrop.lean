@@ -125,7 +125,7 @@ private theorem three_ne_zero_constants : (3 : constants 2) ≠ 0 := by
 
 /-- `k = 𝔽₂(t)` is the exact constant field of `F`. -/
 theorem isIntegrallyClosedIn_curveField : IsIntegrallyClosedIn (constants 2) curveField :=
-  isIntegrallyClosedIn_of_sq_eq_pow_three_add three_ne_zero_constants transcendental_curveY
+  isIntegrallyClosedIn_of_sq_eq_pow_three_add transcendental_curveY
     adjoin_curveX_curveY_eq_top curveY_sq
 
 /-- **The genus of `y ^ 2 = x ^ 3 + t` over `k = 𝔽₂(t)` is one.** -/

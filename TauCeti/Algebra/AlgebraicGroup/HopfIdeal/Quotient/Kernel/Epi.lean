@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.Category.Ring.Epi
 
 /-!
 # Homomorphisms with trivial kernel are monomorphisms
@@ -77,26 +78,15 @@ theorem epi_ofHom_of_mapPointsFunctor_app_injective (f : H ⟶ K)
     (hinj : ∀ A : CommAlgCat.{v} R,
       Function.Injective ((CommHopfAlgCat.Hom.mapPointsFunctor f).app A)) :
     Epi (CommRingCat.ofHom f.hom.toAlgHom.toRingHom) := by
-  refine ⟨fun {A} g h hgh ↦ ?_⟩
-  let : Algebra R A := (g.hom.comp (algebraMap R K)).toAlgebra
-  let g' : K →ₐ[R] A := { toRingHom := g.hom, commutes' := fun _ ↦ rfl }
-  have hcomm (r : R) : h.hom (algebraMap R K r) = algebraMap R A r := by
-    have he := RingHom.congr_fun (congrArg CommRingCat.Hom.hom hgh)
-      (algebraMap R H r)
-    -- The chosen algebra structure on `A` is restriction along `g`.
-    change h.hom (algebraMap R K r) = g.hom (algebraMap R K r)
-    rw [← f.hom.toAlgHom.commutes r]
-    exact he.symm
-  let h' : K →ₐ[R] A := { toRingHom := h.hom, commutes' := hcomm }
-  have he : (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv g') =
-      (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv h') := by
+  refine f.hom.toAlgHom.epi_ofHom_of_comp_injective fun A _ _ g h hgh ↦ ?_
+  have he : (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv g) =
+      (CommHopfAlgCat.Hom.mapPointsFunctor f).app (CommAlgCat.of R A) (toConv h) := by
     apply WithConv.ofConv_injective
     ext x
     rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply,
       CommHopfAlgCat.Hom.mapPointsFunctor_app_apply_apply]
-    exact RingHom.congr_fun (congrArg CommRingCat.Hom.hom hgh) x
-  have he' := congrArg WithConv.ofConv (hinj (CommAlgCat.of R A) he)
-  exact CommRingCat.hom_ext (congrArg AlgHom.toRingHom he')
+    exact AlgHom.congr_fun hgh x
+  exact congrArg WithConv.ofConv (hinj (CommAlgCat.of R A) he)
 
 /-- A homomorphism of affine groups with trivial scheme-theoretic kernel is a monomorphism of
 affine schemes: its coordinate map is an epimorphism of commutative rings. The kernel is tested

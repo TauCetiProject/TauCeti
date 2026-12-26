@@ -160,11 +160,9 @@ private theorem arrangementWall_subset_ker (P : (d.arrangementComplex h k).walls
 omit [DecidableEq N] in
 /-- Each wall of the finite arrangement has nonempty intrinsic interior. -/
 theorem arrangementWall_intrinsicInterior_nonempty
-    (P : (d.arrangementComplex h k).walls) : (intrinsicInterior ℝ (P : Set V)).Nonempty := by
-  let := h.finiteDimensional
-  have hP := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-  exact (intrinsicInterior_nonempty ((d.arrangementComplex h k).isConvexPolyhedron hP).convex).mpr
-    ((d.arrangementComplex h k).nonempty P hP)
+    (P : (d.arrangementComplex h k).walls) : (intrinsicInterior ℝ (P : Set V)).Nonempty :=
+  (d.arrangementComplex h k).intrinsicInterior_nonempty
+    (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
 
 /-- The finite KS complex with the middle sign factor as the label of each arrangement wall. -/
 def reconstructFinite (g : G) : KSComplex s d ℒ (d.arrangementComplex h k) k where

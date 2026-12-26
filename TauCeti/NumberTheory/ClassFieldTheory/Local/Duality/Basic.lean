@@ -96,28 +96,15 @@ instance instDiscreteTopologyTateDual (A : GalRep n F) : DiscreteTopology (tateD
     (InternalHom (Field.absoluteGaloisGroup F) A.V (muNRep n F).V))
 
 /-- The carrier of the Tate dual is the group of additive maps `A →+ μₙ`. -/
-def tateDualEquiv (A : GalRep n F) : (tateDual A).V ≃+ (A.V →+ (muNRep n F).V) where
-  toFun φ := InternalHom.evalPairing (Field.absoluteGaloisGroup F) φ
-  invFun f := InternalHom.of (Field.absoluteGaloisGroup F) f
-  -- `(tateDual A).V` is `InternalHom _ A.V (muNRep n F).V` only by unfolding `ofDiscreteModule`
-  -- (`ofDiscreteModule_V`), so `φ` is retyped before the `InternalHom` lemmas can match it.
-  left_inv φ := by
-    change InternalHom (Field.absoluteGaloisGroup F) A.V (muNRep n F).V at φ
-    exact (congrArg (InternalHom.of (Field.absoluteGaloisGroup F))
-      (InternalHom.evalPairing_apply φ)).trans (InternalHom.of_toAddMonoidHom φ)
-  -- The composite is stated on the `InternalHom` carrier so that `evalPairing_apply` matches.
-  right_inv f := by
-    change InternalHom.evalPairing (Field.absoluteGaloisGroup F)
-      (InternalHom.of (Field.absoluteGaloisGroup F) f) = f
-    rw [InternalHom.evalPairing_apply]
-  map_add' := map_add (InternalHom.evalPairing (Field.absoluteGaloisGroup F))
+def tateDualEquiv (A : GalRep n F) : (tateDual A).V ≃+ (A.V →+ (muNRep n F).V) :=
+  InternalHom.toAddMonoidHomAddEquiv (Field.absoluteGaloisGroup F) A.V (muNRep n F).V
 
 /-- The carrier equivalence of the Tate dual forgets only the conjugation action. This mentions the
 `InternalHom` carrier hidden by `tateDual`, so it is private; consumers use the `tateDualEquiv`
 API below. -/
 private theorem tateDualEquiv_apply (A : GalRep n F) (φ : (tateDual A).V) :
     tateDualEquiv A φ = φ.toAddMonoidHom :=
-  InternalHom.evalPairing_apply φ
+  InternalHom.toAddMonoidHomAddEquiv_apply φ
 
 /-- The action on the Tate dual is the conjugation action `homAction` on additive maps. -/
 theorem tateDualEquiv_ρ (A : GalRep n F) (g : Field.absoluteGaloisGroup F)
@@ -447,13 +434,13 @@ theorem tateDualityPairing_tateDualMap {A B : GalRep n F}
     (x : _root_.continuousCohomology.{0, u, u} i (tateDual B))
     (y : _root_.continuousCohomology.{0, u, u} j A) :
     tateDualityPairing A tr i j hij
-        ((ContinuousCohomology.coeffMap (tateDualMap f) i).hom x) y =
+        (((continuousCohomologyFunctor _ _ i).map (tateDualMap f)).hom x) y =
       tateDualityPairing B tr i j hij x
-        ((ContinuousCohomology.coeffMap f j).hom y) := by
+        (((continuousCohomologyFunctor _ _ j).map f).hom y) := by
   have hid : ∀ (X : GalRep n F) (m : ℕ)
       (z : _root_.continuousCohomology.{0, u, u} m X),
-      (ContinuousCohomology.coeffMap (𝟙 X) m).hom z = z := fun X m z => by
-    rw [ContinuousCohomology.coeffMap_id]
+      ((continuousCohomologyFunctor _ _ m).map (𝟙 X)).hom z = z := fun X m z => by
+    rw [CategoryTheory.Functor.map_id]
     rfl
   let Q : TauCeti.TopPairing (tateDual B) A (muNRep n F) :=
     { bil := (tateEvaluationPairing B).bil.compl₂ f.hom.toContinuousLinearMap.toLinearMap
@@ -480,13 +467,13 @@ theorem tateDualityPairing_pairingToTateDual {A B : GalRep n F}
     (x : _root_.continuousCohomology.{0, u, u} i A)
     (y : _root_.continuousCohomology.{0, u, u} j B) :
     tateDualityPairing B tr i j hij
-        ((ContinuousCohomology.coeffMap (pairingToTateDual P) i).hom x) y =
+        (((continuousCohomologyFunctor _ _ i).map (pairingToTateDual P)).hom x) y =
       tr (hij ▸ TopPairing.cup.{0, u, u} P i j x y) := by
   have hcup := P.cup_coeffMap (tateEvaluationPairing B) (pairingToTateDual P) (𝟙 _) (𝟙 _)
     (fun a b => by
       rw [TopRep.id_apply, TopRep.id_apply, tateEvaluationPairing_bil,
         tateDualEquiv_pairingToTateDual_apply]) i j x y
-  simp only [ContinuousCohomology.coeffMap_id, CategoryTheory.id_apply] at hcup
+  simp only [CategoryTheory.Functor.map_id, CategoryTheory.id_apply] at hcup
   rw [tateDualityPairing_def, hcup]
 
 end TauCeti.ClassFieldTheory

@@ -211,7 +211,7 @@ private theorem inverseDeterminantTwistMap_smul (x : X) (p : s.P x) (g : SpinC) 
   -- `(p • g, [p, 1] • (det g)⁻¹)` is `(p, [p, 1]) • (g, (det g)⁻¹)`, and `μ (g, (det g)⁻¹) = χ g`.
   refine (Extend.inl_smul μ hμ (P := FiberProd s.P s.inverseDeterminantBundle)
     (FiberProd.mk p (Extend.inl δ hδ p)) (g, δ g)).trans ?_
-  rw [spinCGroup.mulCircle_apply, MonoidHom.inv_apply, MonoidHom.coe_ofClass,
+  rw [spinCGroup.mulCircle_apply, inv_apply, MonoidHom.coe_ofClass,
     spinCGroup.chargeConj_eq_mul_ofCircle_inv_det]
   -- The sides differ only in the fibre `FiberProd s.P _ x` versus `(s.fiberProd Circle _).P x`,
   -- which agree by unfolding `OrthonormalFrameLift.fiberProd`.
@@ -365,8 +365,8 @@ private theorem twistChargeConjTwistMap_smul (x : X) (z : FiberProd s.P Q x)
     (FiberProd.mk z.fst (Extend.inl ψ hψ z)) (g.1, ψ g)).trans ?_
   have hg : μ (g.1, ψ g) = (χ).comp μ g := by
     obtain ⟨a, w⟩ := g
-    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, MonoidHom.inv_apply,
-      MonoidHom.mul_apply, MonoidHom.coe_fst, MonoidHom.coe_snd, spinCGroup.mulCircle_apply,
+    simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, inv_apply,
+      mul_apply, MonoidHom.coe_fst, MonoidHom.coe_snd, spinCGroup.mulCircle_apply,
       spinCGroup.chargeConj_mul_ofCircle, mul_inv]
   rw [hg]
   -- As above, the fibres `FiberProd s.P _ x` and `(s.fiberProd Circle _).P x` agree by unfolding.

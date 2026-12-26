@@ -9,12 +9,13 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossin
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Slice
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 import TauCeti.LinearAlgebra.Eigenspace.Det
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
 
 /-!
@@ -86,6 +87,8 @@ parametrix of the cylinder applies
 * `Floer.index_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL_eq_conleyZehnderIndex_sub`:
   the index of the weighted trivial cylinder on `W^{1,2}(ℝ × S¹, F)` is the Conley–Zehnder
   difference of its ends.
+* `Floer.memLp_jetCoeff_of_tendsto`: along a continuous path of loops with limits at both ends, the
+  coefficient field of the cylinder operator is essentially bounded.
 * `Floer.isFredholm_jetOperator_comp_subtypeL_of_tendsto`,
   `Floer.index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub`: along a path of loops between
   nondegenerate loops, the cylinder operator is Fredholm on `W^{1,2}(ℝ × S¹, F)`, with index the
@@ -218,27 +221,13 @@ private theorem exists_norm_sub_smul_const_I_apply_le (hlam : Continuous lam)
     (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop)) :
     ∃ K, ∀ s t, ‖(S - lam s • ContinuousMap.const (AddCircle (1 : ℝ))
       (I • ContinuousLinearMap.id ℝ F)) t‖ ≤ K := by
-  obtain ⟨L, hL⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
+  obtain ⟨L, hL⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
   refine ⟨‖S‖ + L * ‖I • ContinuousLinearMap.id ℝ F‖, fun s t ↦ ?_⟩
   rw [sub_apply, smul_apply, ContinuousMap.const_apply]
   refine (norm_sub_le _ _).trans (add_le_add (S.norm_coe_le_norm t) ?_)
   rw [norm_smul]
   gcongr
   exact hL s
-
-/-- The weight shifts `A - λ(s) ι` of the asymptotic operator `A = i (d/dt - S)` have an `L∞`
-class. -/
-private theorem exists_ae_eq_I_smul_loopOperator_sub_smul (hlam : Continuous lam)
-    (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop)) :
-    ∃ AL : Lp (CircleSobolev 1 F →L[ℝ] CircleSobolev 0 F) ∞ μ₀,
-      AL =ᵐ[μ₀] fun s ↦ I • CircleSobolev.loopOperator 1 S -
-        lam s • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ := by
-  have hc : Continuous fun s ↦ I • CircleSobolev.loopOperator 1 S -
-      lam s • (CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ :=
-    continuous_const.sub (hlam.smul continuous_const)
-  have hm := hc.memLp_top_of_tendsto (tendsto_const_nhds.sub (hbot.smul_const _))
-    (tendsto_const_nhds.sub (htop.smul_const _)) μ₀
-  exact ⟨hm.toLp _, hm.coeFn_toLp⟩
 
 /-- The weighted trivial cylinder on `W^{1,2}(ℝ × S¹, F)` is Fredholm exactly when the trajectory
 operator of the weight shifts `A - λ(s) ι` of its asymptotic operator is, with the same index. -/
@@ -288,7 +277,9 @@ theorem isFredholm_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL
     ((jetOperator 2 stripMeasure fun z ↦
         stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F) (fun t : ℝ ↦ S t) z -
           lam z.1 • ContinuousLinearMap.fst ℝ F (F × F)).comp (H1 F).subtypeL).IsFredholm := by
-  obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator_sub_smul (S := S) hlam hbot htop
+  have hAL := ((hlam.memLp_top_of_tendsto hbot htop μ₀).const_sub_smul_const
+    (I • CircleSobolev.loopOperator 1 S)
+    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)).coeFn_toLp
   exact (isFredholm_iff_and_index_eq hlam hbot htop hAL).1.2
     (WeakDerivStep.isFredholm_familyDomainTrajectoryOperator_sub_smul
       (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
@@ -321,10 +312,12 @@ theorem index_jetOperator_stationaryJetCoeff_sub_smul_fst_comp_subtypeL_eq_conle
           lam z.1 • ContinuousLinearMap.fst ℝ F (F × F)).comp (H1 F).subtypeL).index : ℝ) =
       (imInnerSymplecticForm F).conleyZehnderIndex Ψtop hΨtop -
         (imInnerSymplecticForm F).conleyZehnderIndex Ψbot hΨbot := by
-  obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator_sub_smul (S := S) hlam hbot htop
+  have hAL := ((hlam.memLp_top_of_tendsto hbot htop μ₀).const_sub_smul_const
+    (I • CircleSobolev.loopOperator 1 S)
+    ((CircleSobolev.inclusion (E := F) zero_le_one).restrictScalars ℝ)).coeFn_toLp
   rw [(isFredholm_iff_and_index_eq hlam hbot htop hAL).2]
   exact index_familyDomainTrajectoryOperator_sub_smul_eq_conleyZehnderIndex_sub hS hlam hbot htop
-    hbot' htop' AL hAL Ψbot Ψtop hΨbot hΨtop hΨbotf hΨtopf
+    hbot' htop' _ hAL Ψbot Ψtop hΨbot hΨtop hΨbotf hΨtopf
 
 /-! ### Paths of loops between nondegenerate loops -/
 
@@ -347,11 +340,11 @@ private theorem exists_ae_eq_I_smul_loopOperator (hSc : Continuous S)
 omit [FiniteDimensional ℂ F] in
 /-- The coefficient field of `∂s + i (∂t - S(s, t))` along a continuous path of loops with limits
 at both ends is essentially bounded. -/
-private theorem memLp_of_tendsto (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm))
+theorem memLp_jetCoeff_of_tendsto (hSc : Continuous S) (hbot : Tendsto S atBot (𝓝 Sm))
     (htop : Tendsto S atTop (𝓝 Sp))
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + I • (v.2.2 - S z.1 z.2 v.1)) :
     MemLp M ∞ stripMeasure := by
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hSc hbot
+  obtain ⟨K, hK⟩ := hSc.exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hbot
     htop
   exact memLp_of_ae_apply_eq hSc ⟨K, fun s t ↦ ((S s).norm_coe_le_norm t).trans (hK s)⟩ hM
 
@@ -386,7 +379,7 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto (hSc : Continuous S)
     ((jetOperator 2 stripMeasure M).comp (H1 F).subtypeL).IsFredholm := by
   obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator hSc hbot htop
   rw [isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
-    (memLp_of_tendsto hSc hbot htop hM) hM hAL]
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) hM hAL]
   exact WeakDerivStep.isFredholm_familyDomainTrajectoryOperator
     (CircleSobolev.isCompactOperator_inclusion zero_lt_one)
     (fun x y ↦ by simpa using CircleSobolev.real_inner_I_smul_loopOperator_comm 1 Sm hSm x y)
@@ -424,7 +417,7 @@ theorem index_jetOperator_comp_subtypeL_eq_conleyZehnderIndex_sub (hSc : Continu
         (imInnerSymplecticForm F).conleyZehnderIndex Ψm hΨm := by
   obtain ⟨AL, hAL⟩ := exists_ae_eq_I_smul_loopOperator hSc hbot htop
   rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-    (memLp_of_tendsto hSc hbot htop hM) hM hAL]
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) hM hAL]
   exact index_familyDomainTrajectoryOperator_eq_conleyZehnderIndex_sub hSc hbot htop hSm hSp hm hp
     hAL Ψm Ψp hΨm hΨp hΨmf hΨpf
 
@@ -464,20 +457,20 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto_of_two_le (hSc : Continu
     rw [hz, stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
     simp
   refine isFredholm_jetOperator_comp_subtypeL_of_isInvertible hpt
-    (memLp_of_tendsto hSc hbot htop hM) (memLp_stationaryJetCoeff hJc hSm₁.continuous)
+    (memLp_jetCoeff_of_tendsto hSc hbot htop hM) (memLp_stationaryJetCoeff hJc hSm₁.continuous)
     (memLp_stationaryJetCoeff hJc hSp₁.continuous)
     (isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hSm₁ hSm (hdet hm) hp2 hpt)
     (isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hSp₁ hSp (hdet hp) hp2 hpt)
     (hprin Sm) (hprin Sp) (fun ε hε ↦ ?_) (fun ε hε ↦ ?_)
   -- Far out on each end the coefficient field is within the distance of `S(s)` to the limit.
   · obtain ⟨a, ha⟩ := eventually_atBot.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 hbot ε hε)
     refine ⟨-a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_
     exact (dist_eq_norm (S z.1) Sm ▸ ha z.1 (by linarith)).le
   · obtain ⟨a, ha⟩ := eventually_atTop.1
-      (Metric.tendsto_nhds (α := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
+      (Metric.tendsto_nhds (X := C(AddCircle (1 : ℝ), F →L[ℝ] F)) |>.1 htop ε hε)
     refine ⟨a, ?_⟩
     filter_upwards [hM] with z hz hz1
     refine (norm_sub_stationaryJetCoeff_le hz).trans ?_

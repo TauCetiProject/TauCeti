@@ -207,7 +207,7 @@ theorem closedFormHomologyPeriod_suspensionClosedForm_singularHomologyCrossBilin
       closedFormHomologyPeriod (wedgeTimeForm φ)
         (TopCat.singularHomologyCrossBilinear ℤ (TopCat.of UnitAddCircle)
           (TopCat.of (SmoothMappingTorus φ)) p q 2 h α a) := by
-  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, AddMonoidHom.add_apply,
+  rw [suspensionClosedForm_eq_add, closedFormHomologyPeriod_add, add_apply,
     closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero hσc h hp, add_zero]
 
 /-- **The period of `ds ∧ dt` on `[ℝ / ℤ] × c` is the time period of `c`.** For a class

@@ -62,8 +62,8 @@ theorem setLIntegral_condInformation [IsFiniteMeasure μ] (hm : m ≤ mX) {a : X
     ∫⁻ x in a ⁻¹' {i}, condInformation μ m a x ∂μ =
       ENNReal.ofReal (∫ x, negMulLog (condAtomProb μ m a i x) ∂μ) := by
   rw [setLIntegral_congr_fun hi fun x hx ↦ condInformation_of_mem (μ := μ) (m := m) hx,
-    TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm hi
-      (measurable_atomInformation_condAtomProb a i),
+    TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm hi.nullMeasurableSet
+      (measure_ne_top _ _) (measurable_atomInformation_condAtomProb a i),
     ofReal_integral_eq_lintegral_ofReal (integrable_negMulLog_condAtomProb a i)
       ((condAtomProb_mem_Icc a i).mono fun _ hx ↦ negMulLog_nonneg hx.1 hx.2)]
   refine lintegral_congr_ae ((condAtomProb_mem_Icc (μ := μ) (m := m) a i).mono fun x hx ↦ ?_)

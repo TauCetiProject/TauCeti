@@ -29,8 +29,10 @@ provided by
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat`: finite locally free commutative,
   cocommutative Hopf algebras over a commutative ring.
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat.dualFunctor`: contravariant finite dualization.
+  It reverses composition by `dualMap_comp`.
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat.evalIso`: the objectwise double-dual evaluation
   isomorphism, natural in morphisms by `evalIso_hom_naturality` and bundled as `evalNatIso`.
+  Its underlying bialgebra map is given by `toBialgHom_evalIso_hom`.
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat.dualMap_evalIso_inv`: the triangle identity
   exhibiting finite dualization as involutive.
 * `TauCeti.FiniteLocallyFreeBicommutativeHopfAlgCat.cartierDuality`: the resulting
@@ -38,9 +40,13 @@ provided by
   directions. Its unit and counit are computed by the generic
   `CategoryTheory.Functor.dualityEquivalence_unitIso_hom_app` and its three companions; the
   specializations to `evalIso` hold by `rfl`.
+  In particular, `cartierDuality_counitIso_hom_app` and `cartierDuality_counitIso_inv_app`
+  identify the counit and its inverse with the two directions of `evalIso`.
 
 ## References
 
+* M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé VIIA, §3.3,
+  for Cartier duality.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 2.
 * J. S. Milne, *Algebraic Groups* (2017), Section 11.c, with Aside 11.17 for a base ring.
 -/
@@ -179,8 +185,10 @@ noncomputable def dualFunctor :
     simp only [unop_comp, toBialgHom_dualMap, toBialgHom_comp,
       ConvolutionDual.map_comp]
 
+-- Mark this and both functor projections of cartierDuality as definitional so that simp
+-- also reduces the implicit objects in composites of the counit and its inverse.
 /-- The object part of `dualFunctor` is the finite convolution dual. -/
-@[simp]
+@[defeq, simp]
 theorem dualFunctor_obj (H : (FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k)ᵒᵖ) :
     (dualFunctor (k := k)).obj H = dual H.unop :=
   (rfl)
@@ -191,6 +199,20 @@ theorem dualFunctor_map {H K : (FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k)�
     (f : H ⟶ K) :
     (dualFunctor (k := k)).map f = dualMap f.unop :=
   (rfl)
+
+/-- Finite dualization preserves identity morphisms. -/
+@[simp]
+theorem dualMap_id (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    dualMap (𝟙 H) = 𝟙 (dual H) := by
+  simpa only [dualFunctor_obj, Opposite.unop_op, dualFunctor_map, unop_id] using
+    dualFunctor.map_id (Opposite.op H)
+
+/-- Finite dualization reverses composition of Hopf algebra morphisms. -/
+@[simp]
+theorem dualMap_comp {A B C : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k}
+    (f : A ⟶ B) (g : B ⟶ C) : dualMap (f ≫ g) = dualMap g ≫ dualMap f := by
+  simpa only [dualFunctor_obj, Opposite.unop_op, dualFunctor_map, unop_comp,
+    Quiver.Hom.unop_op] using dualFunctor.map_comp g.op f.op
 
 /-- The finite-dual functor acts on underlying bialgebra morphisms by precomposition. -/
 @[simp↓]
@@ -206,6 +228,13 @@ noncomputable def evalIso (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
     H ≅ dual (dual H) :=
   ObjectProperty.isoMk (finiteLocallyFreeBicommutativeHopfAlgProperty k)
     (_root_.CommHopfAlgCat.isoMk (ConvolutionDual.evalBialgEquiv k H))
+
+/-- The bialgebra map underlying evaluation is the forward map of double-dual evaluation. -/
+@[simp]
+theorem toBialgHom_evalIso_hom (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    toBialgHom (evalIso H).hom = (ConvolutionDual.evalBialgEquiv k H).toBialgHom := by
+  simp only [toBialgHom, evalIso, ObjectProperty.isoMk_hom, ObjectProperty.homMk_hom,
+    _root_.CommHopfAlgCat.isoMk_hom, _root_.CommHopfAlgCat.hom_ofHom]
 
 /-- The forward map of `evalIso` evaluates finite-dual functionals. -/
 @[simp]
@@ -305,15 +334,37 @@ noncomputable def cartierDuality :
   (dualFunctor (k := k)).dualityEquivalence evalNatIso isInvolutiveDual_dualFunctor
 
 /-- The forward functor of `cartierDuality` is finite dualization. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_functor : (cartierDuality (k := k)).functor = dualFunctor :=
   (rfl)
 
 /-- The inverse functor of `cartierDuality` is finite dualization again. -/
-@[simp]
+@[defeq, simp]
 theorem cartierDuality_inverse :
     (cartierDuality (k := k)).inverse = (dualFunctor (k := k)).rightOp :=
   (rfl)
+
+/-- The inverse unit of Cartier duality is opposite to double-dual evaluation. -/
+@[simp]
+theorem cartierDuality_unitIso_inv_app (H : (FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k)ᵒᵖ) :
+    (cartierDuality (k := k)).unitIso.inv.app H = (evalIso H.unop).hom.op :=
+  (Functor.dualityEquivalence_unitIso_inv_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (congrArg Quiver.Hom.op (evalNatIso_hom_app H.unop))
+
+/-- The counit of Cartier duality is the inverse of evaluation into the double finite dual. -/
+@[simp]
+theorem cartierDuality_counitIso_hom_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.hom.app H = (evalIso H).inv :=
+  (Functor.dualityEquivalence_counitIso_hom_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_inv_app H)
+
+/-- The inverse counit of Cartier duality sends each element of `H` to evaluation at that
+element on the finite dual of `H`. -/
+@[simp]
+theorem cartierDuality_counitIso_inv_app (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} k) :
+    (cartierDuality (k := k)).counitIso.inv.app H = (evalIso H).hom :=
+  (Functor.dualityEquivalence_counitIso_inv_app dualFunctor evalNatIso
+    isInvolutiveDual_dualFunctor H).trans (evalNatIso_hom_app H)
 
 instance dualFunctorIsEquivalence : (dualFunctor (k := k)).IsEquivalence :=
   (cartierDuality (k := k)).isEquivalence_functor

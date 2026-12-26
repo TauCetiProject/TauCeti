@@ -9,12 +9,14 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.RepresentationTheory.Continuous.BanachRep.Basic
+public import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Surjectivity
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.NormalizedTrace
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
+import TauCeti.NumberTheory.Padics.PrincipalUnits
 import TauCeti.NumberTheory.Padics.UnitsCharacter
 import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
@@ -56,6 +58,10 @@ then `x = 0`.
 
 * `TauCeti.padicAlgClContinuousCyclotomicCharacter`: the continuous cyclotomic character on
   the native Galois group `Gal(PadicAlgCl p / K)`.
+* `TauCeti.GaloisRep.cyclotomicCharacterComp`: the cyclotomic character `χ ∘ j` of a group `Γ`
+  with a homomorphism `j` to `Gal(PadicAlgCl p / ℚ_[p])`.
+* `TauCeti.GaloisRep.cyclotomicRep`: `O(1)`, the action of such a `Γ` on a `ℤ_[p]`-algebra `O` by
+  the cyclotomic character.
 * `TauCeti.padicComplexTateTwistContinuousRep`: the twist on the fixed carrier `ℂ_p`.
 * `TauCeti.padicComplexTateTwist`: the associated bundled Banach representation.
 * `PadicComplex.twist i σ`: the scalar `χ(σ) ^ i ∈ ℂ_p` by which `σ` is twisted in `ℂ_p(i)`.
@@ -207,13 +213,7 @@ private theorem exists_apply_eq_and_cyclotomicCharacter_zpow_ne_one {i : ℤ} (h
     have := cyclotomicCharacter.spec p γ.toRingEquiv s hs
     rwa [hγ, IsUnit.unit_spec, h1, ZMod.val_one_eq_one_mod, ← pow_eq_pow_mod 1 hs, pow_one] at this
   · rw [hγ] at h
-    have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
-    simp only [Units.val_pow_eq_pow_val, IsUnit.unit_spec, Units.val_one] at h'
-    have h'' : (1 + p ^ (N + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
-    have : 1 < p ^ (N + 1) := Nat.one_lt_pow N.succ_ne_zero hp.out.one_lt
-    rcases Nat.pow_eq_one.mp h'' with h | h
-    · omega
-    · exact hi (Int.natAbs_eq_zero.mp h)
+    exact TauCeti.zpow_ne_one_of_coe_eq_one_add_pow (f := N) (by simp) hi h
 
 /-- The key estimate in Tate's argument: if `y` is invariant in `ℂ_p(i)`, `i ≠ 0`, then
 `1 ≤ p ‖1 - y w‖` for every `w ∈ ℚ_p(μ_{p^∞})`. -/
@@ -618,6 +618,39 @@ theorem padicAlgClContinuousCyclotomicCharacter_apply
   simp [padicAlgClContinuousCyclotomicCharacter]
 
 end CyclotomicCharacter
+
+namespace GaloisRep
+
+variable {p : ℕ} [Fact p.Prime] {O : Type*} [CommRing O] [Algebra ℤ_[p] O] {Γ : Type*} [Group Γ]
+
+/-- The cyclotomic character `χ ∘ j` of `Γ`. -/
+noncomputable def cyclotomicCharacterComp (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Γ →* ℤ_[p]ˣ :=
+  (padicAlgClContinuousCyclotomicCharacter p ℚ_[p]).toMonoidHom.comp j
+
+/-- The cyclotomic character of `Γ` at `γ` is that of `j γ`. -/
+theorem cyclotomicCharacterComp_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) :
+    cyclotomicCharacterComp j γ =
+      _root_.cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv := by
+  rw [cyclotomicCharacterComp, MonoidHom.comp_apply]
+  -- the monoid hom underlying a continuous monoid hom has the same values
+  exact padicAlgClContinuousCyclotomicCharacter_apply (p := p) (K := ℚ_[p]) (j γ)
+
+variable (O) in
+/-- `O(1)`: the action of `Γ` on `O` by the cyclotomic character. -/
+noncomputable def cyclotomicRep (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) :
+    Representation O Γ O :=
+  Representation.ofLinearCharacter
+    ((Units.map (algebraMap ℤ_[p] O).toMonoidHom).comp (cyclotomicCharacterComp j))
+
+/-- `γ` acts on `O(1)` by multiplication by `χ(j γ)`. -/
+@[simp]
+theorem cyclotomicRep_apply (j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) (γ : Γ) (x : O) :
+    GaloisRep.cyclotomicRep O j γ x = (cyclotomicCharacterComp j γ : ℤ_[p]) • x := by
+  rw [cyclotomicRep, Representation.ofLinearCharacter_apply, Algebra.smul_def, MonoidHom.comp_apply,
+    Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
+
+end GaloisRep
 
 variable (p : ℕ) [Fact p.Prime] (K : IntermediateField ℚ_[p] (PadicAlgCl p))
 

@@ -46,14 +46,7 @@ theorem IsRelativelyAmple.isAmple_of_isPullback_of_surjective_of_flat [IsAffine 
     (H : IsPullback g f' f p) : a.IsAmple := by
   have : CompactSpace S' := QuasiCompact.compactSpace_of_compactSpace p
   -- A finite affine refinement of the cover reduces to faithfully flat ring descent.
-  have : IsZariskiLocalAtSource (@Etale.{u}) :=
-    HasRingHomProperty.instIsZariskiLocalAtSource
-  have : MorphismProperty.ContainsIdentities (@Etale.{u}) :=
-    MorphismProperty.IsMultiplicative.toContainsIdentities
-  obtain ⟨T, q, hsurj, hetale, haffine⟩ := S'.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
-  have : Surjective q := hsurj
-  have : Etale q := hetale
-  have : IsAffine T := haffine
+  obtain ⟨T, q, _, _, _⟩ := S'.exists_hom_isAffine_etale
   let r := pullback.fst f' q
   let t := pullback.snd f' q
   have hT := (isRelativelyAmple_iff_isAmple _ _).mp

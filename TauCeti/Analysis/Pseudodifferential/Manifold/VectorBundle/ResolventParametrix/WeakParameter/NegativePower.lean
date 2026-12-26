@@ -12,7 +12,7 @@ import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.Positivity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Continuity
 import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.NegativePower
-import TauCeti.Topology.VectorBundle.Riemannian.Induced
+import TauCeti.Topology.VectorBundle.Riemannian.Induced.Basic
 
 /-!
 # Negative powers of a positive elliptic operator on a bundle from the weakly parametric parametrix

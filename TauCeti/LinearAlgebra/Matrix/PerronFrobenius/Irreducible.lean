@@ -244,9 +244,11 @@ theorem IsIrreducible.exists_mulVec_eq_smul (hA : A.IsIrreducible) :
 
 /-- An irreducible real matrix with a strictly positive eigenvector for `r` has a strictly positive
 left eigenvector for the same `r`. -/
-theorem IsIrreducible.exists_vecMul_eq_smul [Nonempty n] (hA : A.IsIrreducible)
+theorem IsIrreducible.exists_vecMul_eq_smul (hA : A.IsIrreducible)
     (hv : ∀ i, 0 < v i) (hAv : A *ᵥ v = r • v) :
     ∃ u : n → ℝ, (∀ i, 0 < u i) ∧ u ᵥ* A = r • u := by
+  cases isEmpty_or_nonempty n
+  · exact ⟨0, isEmptyElim, Subsingleton.elim _ _⟩
   obtain ⟨s, -, u, hu, hAu⟩ := hA.transpose.exists_mulVec_eq_smul
   rw [mulVec_transpose] at hAu
   refine ⟨u, hu, ?_⟩
@@ -290,8 +292,6 @@ theorem IsIrreducible.eq_zero_of_mulVec_eq_smul_of_dotProduct_eq_zero {u : n →
 real vector `y` satisfies `r y ≤ A y` entrywise, then `y` is an eigenvector for `r`. -/
 theorem IsIrreducible.mulVec_eq_smul_of_smul_le_mulVec (hA : A.IsIrreducible) (hv : ∀ i, 0 < v i)
     (hAv : A *ᵥ v = r • v) (hy : r • y ≤ A *ᵥ y) : A *ᵥ y = r • y := by
-  cases isEmpty_or_nonempty n
-  · exact funext isEmptyElim
   obtain ⟨u, hu, huA⟩ := hA.exists_vecMul_eq_smul hv hAv
   -- The defect `A y - r y` is nonnegative and orthogonal to the positive vector `u`.
   have h : u ⬝ᵥ (A *ᵥ y - r • y) = 0 := by

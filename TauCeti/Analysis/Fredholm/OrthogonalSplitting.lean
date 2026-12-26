@@ -270,6 +270,16 @@ theorem IsOrthogonalKerProjection.apply_eq_zero_iff (hι : Injective ι) {π : E
   exact eq_zero_of_mem_ker_of_forall_inner_eq_zero hι (h.mem_ker e) fun k hk ↦ by
     simpa [inner_sub_left, he k hk] using h.inner_sub_eq_zero e k hk
 
+/-- **The orthogonal kernel projection is the orthogonal projection of values:** `ι (π e)` is the
+orthogonal projection of `ι e` onto the image of the kernel under `ι`. -/
+theorem IsOrthogonalKerProjection.map_apply_eq_starProjection {π : E →L[𝕜] E}
+    (h : IsOrthogonalKerProjection ι T π) [(T.ker.map ι.toLinearMap).HasOrthogonalProjection]
+    (e : E) : ι (π e) = (T.ker.map ι.toLinearMap).starProjection (ι e) := by
+  refine (Submodule.eq_starProjection_of_mem_orthogonal
+    (Submodule.mem_map_of_mem (h.mem_ker e)) ((Submodule.mem_orthogonal' _ _).2 ?_)).symm
+  rintro _ ⟨k, hk, rfl⟩
+  simpa using h.inner_sub_eq_zero e k hk
+
 /-- The kernel of the orthogonal kernel projection is a complement of the kernel, for an injective
 `ι`. -/
 theorem IsOrthogonalKerProjection.isCompl_ker (hι : Injective ι) {π : E →L[𝕜] E}
@@ -363,6 +373,17 @@ is `ContinuousLinearMap.orthogonalKerProjection ι T`. -/
 theorem IsOrthogonalKerProjection.eq_orthogonalKerProjection (hι : Injective ι) {π : E →L[𝕜] E}
     (h : IsOrthogonalKerProjection ι T π) : π = orthogonalKerProjection ι T :=
   h.unique hι h.isOrthogonalKerProjection_orthogonalKerProjection
+
+/-- `ContinuousLinearMap.orthogonalKerProjection ι T` is idempotent for an injective `ι`, for
+every `T`: it is a projection onto the kernel, or `0`. -/
+theorem orthogonalKerProjection_orthogonalKerProjection (hι : Injective ι) (T : E →L[𝕜] F) (e : E) :
+    orthogonalKerProjection ι T (orthogonalKerProjection ι T e) =
+      orthogonalKerProjection ι T e := by
+  by_cases h : ∃ π, IsOrthogonalKerProjection ι T π
+  · obtain ⟨π, hπ⟩ := h
+    have hT := hπ.isOrthogonalKerProjection_orthogonalKerProjection
+    exact hT.apply_of_mem_ker hι (hT.mem_ker e)
+  · simp [orthogonalKerProjection, h]
 
 /-- For an injective `ι`, a right inverse of `T` with values `ι`-orthogonal to the kernel is
 `ContinuousLinearMap.orthogonalRightInverse ι T`. -/

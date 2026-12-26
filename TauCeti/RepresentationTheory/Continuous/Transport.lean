@@ -36,6 +36,8 @@ so nothing is lost by pinning a model.
   `ContinuousLinearEquiv.isIrreducible_congr` and
   `ContRepresentation.IsUnitary.congr`: the transport preserves continuity,
   irreducibility, and unitarity.
+* `ContRepresentation.IsUnitary.of_linearIsometryEquiv_apply_eq`: a representation intertwined
+  with a unitary one by a linear isometry equivalence is unitary.
 * `ContRepresentation.congr_refl` and `ContinuousLinearEquiv.congr_congr`: the
   transport is functorial, so "transportable onto" is an equivalence relation on representations
   (symmetry is `simp` from these two).
@@ -152,6 +154,17 @@ theorem _root_.ContRepresentation.IsUnitary.congr {π : ContRepresentation 𝕜 
     (hπ : IsUnitary π) (e : V ≃ₗᵢ[𝕜] W) :
     IsUnitary (ContinuousLinearEquiv.congr e.toContinuousLinearEquiv π) :=
   (isUnitary_iff_norm_map _).mpr fun g x ↦ by simp [hπ.norm_map]
+
+omit [TopologicalSpace G] in
+/-- A representation intertwined with a unitary representation by a linear isometry equivalence
+is unitary: if `e (π g x) = ρ g (e x)` for all `g` and `x`, then `ρ g` preserves norms because
+`π g`, `e` and `e⁻¹` do. -/
+theorem _root_.ContRepresentation.IsUnitary.of_linearIsometryEquiv_apply_eq
+    {π : ContRepresentation 𝕜 G V} {ρ : ContRepresentation 𝕜 G W} (hπ : IsUnitary π)
+    (e : V ≃ₗᵢ[𝕜] W) (he : ∀ g x, e (π g x) = ρ g (e x)) : IsUnitary ρ := by
+  refine (isUnitary_iff_norm_map _).2 fun g y ↦ ?_
+  obtain ⟨x, rfl⟩ := e.surjective y
+  rw [← he, LinearIsometryEquiv.norm_map, LinearIsometryEquiv.norm_map, hπ.norm_map]
 
 -- The `simp` lemmas below take the continuity of the transported representation, as it occurs on
 -- the left-hand side, and derive that of `π` on the right: a hypothesis occurring on the left only

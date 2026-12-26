@@ -71,13 +71,15 @@ variable {S T : Type u} [CommRing S] [CommRing T] {w : S}
     · rw [← Functor.map_comp, X.obj.d₀_comp_d₁]
       apply (forget₂ (FGModuleCat.{u} T) (ModuleCat.{u} T)).map_injective
       -- Forget the finite-generation wrapper to use the scalar-extension equation.
-      change F.map (w • 𝟙 X.obj.X₀) = f w • 𝟙 (F.obj X.obj.X₀)
-      exact (ModuleCat.extendScalars_map_smul_id f X.obj.X₀.obj)
+      change (ModuleCat.extendScalars f).map (w • 𝟙 X.obj.X₀.obj) =
+        f w • 𝟙 ((ModuleCat.extendScalars f).obj X.obj.X₀.obj)
+      rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
     · rw [← Functor.map_comp, X.obj.d₁_comp_d₀]
       apply (forget₂ (FGModuleCat.{u} T) (ModuleCat.{u} T)).map_injective
       -- Forget the finite-generation wrapper on the odd component as well.
-      change F.map (w • 𝟙 X.obj.X₁) = f w • 𝟙 (F.obj X.obj.X₁)
-      exact (ModuleCat.extendScalars_map_smul_id f X.obj.X₁.obj)
+      change (ModuleCat.extendScalars f).map (w • 𝟙 X.obj.X₁.obj) =
+        f w • 𝟙 ((ModuleCat.extendScalars f).obj X.obj.X₁.obj)
+      rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id]
     · let _ : Algebra S T := f.toAlgebra
       -- The scalar-extended component is the tensor product in Mathlib's projective instance.
       change Module.Projective T (TensorProduct S T X.obj.X₀)
@@ -232,7 +234,7 @@ original components with the target ring. -/
           change (ModuleCat.extendScalars f).map
               (w • 𝟙 ((forget₂ (FGModuleCat.{u} S) (ModuleCat.{u} S)).obj X.obj.X₀)) =
             (0 : T) • 𝟙 _
-          rw [ModuleCat.extendScalars_map_smul_id, hw]
+          rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id, hw]
           simp only [zero_smul]
         d₁_comp_d₀ := by
           rw [← F.map_comp, X.obj.d₁_comp_d₀]
@@ -240,7 +242,7 @@ original components with the target ring. -/
           change (ModuleCat.extendScalars f).map
               (w • 𝟙 ((forget₂ (FGModuleCat.{u} S) (ModuleCat.{u} S)).obj X.obj.X₁)) =
             (0 : T) • 𝟙 _
-          rw [ModuleCat.extendScalars_map_smul_id, hw]
+          rw [ModuleCat.extendScalars_map_smul, CategoryTheory.Functor.map_id, hw]
           simp only [zero_smul] }
     map := fun g =>
       { f₀ := F.map g.hom.f₀
@@ -412,6 +414,16 @@ instance quotientPeriodicComplex_additive :
     (quotientPeriodicComplex (S := S) (w := w)).Additive := by
   dsimp [quotientPeriodicComplex]
   infer_instance
+
+/-- The terms of the reduction modulo `w` of a matrix factorization are finite modules over
+`S/(w)`: they are the components of its scalar extension. -/
+instance finite_quotientPeriodicComplex_obj_X (X : MatrixFactorization S w) (i : ZMod 2) :
+    Module.Finite (S ⧸ Ideal.span {w}) ((quotientPeriodicComplex.obj X).X i) := by
+  rcases (by decide : ∀ j : ZMod 2, j = 0 ∨ j = 1) i with rfl | rfl
+  · rw [quotientPeriodicComplex_obj_X_zero]
+    infer_instance
+  · rw [quotientPeriodicComplex_obj_X_one]
+    infer_instance
 
 /-- The reduction modulo a non-zero-divisor potential `w` of a finite-projective matrix
 factorization is exact at its even component: the kernel of `d₀'` is the image of `d₁'`. -/

@@ -56,7 +56,7 @@ infinity, to a smooth map of the Riemann sphere, pseudoholomorphic for the froze
 class in `π₂(M)` has symplectic area between the quantum and the mass lost at its bubbling point
 (`exists_pos_forall_exists_sphereIntegral_mem_Icc_pantsContinuation_longNeck`, in the same
 namespace, from
-`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le` in
+`IsNondegenerate.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq` in
 `TauCeti.SmoothTwoForm`).
 
 ## Main results
@@ -68,8 +68,10 @@ namespace, from
   namespace: for closed `σ`, a pseudoholomorphic sphere at every such bubbling point, whose class
   has area between the quantum and the mass.
 
-Iterating the spheres to sphere trees, and the Floer cylinders of the inner Hamiltonians that break
-off between the truncation and the translated windows, are not treated here.
+The bubble trees at these bubbling points are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Bubble.Tree`. The
+Floer cylinders of the inner Hamiltonians that break off between the truncation and the translated
+windows are not treated here.
 
 ## References
 
@@ -156,34 +158,20 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_continuati
         ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ σ (w y)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineReal)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I w y stdComplexLineImag)) ≤ ENNReal.ofReal m := by
-  classical
   have hω := h₀.isNondegenerate
   have : T2Space M := .of_injective_continuous he_inj
     (continuous_iff_continuousAt.2 fun x ↦ (he x).continuousAt)
-  -- The structures of the family with every neck at `c₀`, extended by `J₀` off `S`.
-  let Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M := fun z ↦
-    if hz : z ∈ thricePuncturedSphereReal then
-      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩
-    else J₀
-  have hJf (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
-      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
-        ⟨equivRealProdCLM.symm z, hz⟩ :=
-    dite_eq_left hz
+  -- The structures of the family with every neck at `c₀`, extended off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, hJfσ⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s fun _ ↦ c₀
   obtain ⟨ν, hν, hbub⟩ :=
     hω.exists_forall_pos_forall_exists_rescale_lintegral_eval₂_le_ofReal_of_tendsto (U := U)
       (J := fun z ↦ (Jf z).almostComplexStructureAt) isCompact_univ (fun x _ ↦ he x)
       he_inj.injOn
-      (fun x _ ↦ ((h₀.contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
-        J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s (fun _ ↦ c₀) hJf x).mono
-          (prod_mono hUS subset_rfl)).of_le one_le_two)
+      (fun x _ ↦ ((hJfC x).mono (prod_mono hUS subset_rfl)).of_le one_le_two)
       (fun x _ ↦ hXs x) (fun x _ ↦ hXt x)
-      (fun z hz x ↦ hω.tames_iff.1 (by
-        rw [hJf z (hUS hz)]
-        exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
-      hκ (fun z hz x _ v ↦ by
-        simpa only [hJf z (hUS hz), IsNondegenerate.symplecticFormAt_apply,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using hJc z hz x v)
+      (fun z hz x ↦ hω.tames_iff.1 (hJft z (hUS hz)) x)
+      hκ (fun z hz x _ v ↦ (hJc z hz x v).trans_eq (hJfσ z (hUS hz) x v).symm)
       (fun z hz x _ ↦ hLs z hz x) (fun z hz x _ ↦ hLt z hz x)
       (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩)
   refine ⟨ν, hν, fun z₀ hz₀ Ω u v δ m r hΩ hΩU hz₀Ω hδ hr hu hfl hconc hv hm ↦ ?_⟩
@@ -417,14 +405,13 @@ private theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_neck (h₀
   refine hbub hz₀ hΩ hΩD hz₀Ω hδ hr
     (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
       fun w hw ↦ hχS k (hΩD hw))
-    (fun n y hy hyΩ ↦ ?_) hconc hv hm
-  have h := hfl n _ (hχS n (hΩD hyΩ))
-  rw [pairOfPantsContinuationAlmostComplex_realChart_endShift h₀ J₁ J₂ hJ₁ hJ₂ (hLc n)
-    (hDq y (hΩD hyΩ)) hy] at h
-  exact σ.isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuation hG hH
-    hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) (((hu n).contMDiffAt
-      (isOpen_thricePuncturedSphereReal.mem_nhds (hχS n (hΩD hyΩ)))).mdifferentiableAt
-        (by simp)) h
+    (fun n y hy hyΩ ↦
+      isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
+        J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
+        (((hu n).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (hχS n (hΩD hyΩ)))).mdifferentiableAt
+          (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
+    hconc hv hm
 
 section LongNeckBubble
 
@@ -830,26 +817,17 @@ theorem exists_pos_forall_exists_sphereIntegral_mem_Icc_pantsContinuation_longNe
     hsum, hbub, hbub'⟩ := h hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop
   refine ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
     hsum, fun z hzS hz ↦ ?_, fun q z hzS hz ↦ ?_⟩
-  -- Each bubble is holomorphic for a frozen structure of the family, smooth and uniformly tamed by
-  -- `σ`.
-  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hσc
+  -- Each bubble is holomorphic for a frozen structure of the family, smooth and tamed by `σ`.
+  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hσc
       (fun x ↦ hσ.tames_iff.1 (h₀.tames_pairOfPantsAlmostComplex J₁ hJ₁ _) x)
-      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply he he_inj hκ
-      (fun x w ↦ by
-        simpa only [IsNondegenerate.symplecticFormAt_apply,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
-          hJcT z (hΩD (hZ hz)) x w)
-      (hν z) (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hzS hz)
-  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_mul_norm_mvfderiv_sq_le hσc
+      (h₀.pairOfPantsAlmostComplex J₁ hJ₁ _).almostComplexStructureAt_apply (hν z)
+      (u := fun n ↦ u (φ n)) (k := (⊤ : ℕ∞)) (by simp) (hbub z hzS hz)
+  · exact hσ.exists_rescale_sphereIntegral_mem_Icc_of_forall_eq hσc
       (fun x ↦ hσ.tames_iff.1
         (h₀.tames_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c) _) x)
       (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
-        _).almostComplexStructureAt_apply he he_inj hκ
-      (fun x w ↦ by
-        simpa only [IsNondegenerate.symplecticFormAt_apply,
-          SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
-          hJc q z (hΩ'D q ((hneck q).1 hz)) x w)
-      (hν' q z) (u := fun n ↦ u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))
+        _).almostComplexStructureAt_apply (hν' q z)
+      (u := fun n ↦ u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))
       (k := (⊤ : ℕ∞)) (by simp) (hbub' q z hzS hz)
 
 end LongNeckBubble

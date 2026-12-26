@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Octonion.Automorphism
 public import TauCeti.RepresentationTheory.Intertwining.Cancellation
+public import TauCeti.RepresentationTheory.InvariantForm
 public import TauCeti.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -39,6 +40,8 @@ seven-dimensional representations `v ∘ ρ`.
 ## Main definitions
 
 * `TauCeti.Octonion.imaginaryRep`: the representation `v ∘ ρ` on the imaginary octonions.
+* `TauCeti.Octonion.imaginaryRepConjEquiv`: an automorphism `g` conjugating `ρ` to `ρ'`, as an
+  equivalence of `v ∘ ρ` with `v ∘ ρ'`.
 * `TauCeti.Octonion.octonionRepEquivProd`: the equivalence `octonionRep ρ ≃ 1 ⊕ imaginaryRep ρ`.
 
 ## Main results
@@ -46,6 +49,8 @@ seven-dimensional representations `v ∘ ρ`.
 * `TauCeti.Octonion.isSemisimpleRepresentation_octonionRep_iff`
 * `TauCeti.Octonion.nonempty_octonionRep_equiv_iff`
 * `TauCeti.Octonion.imaginaryRep_apply_eq_one_iff`: `imaginaryRep ρ` is a faithful image of `ρ`.
+* `TauCeti.Octonion.isInvariantForm_imaginaryRep_polarBilin_restrict`: `imaginaryRep ρ` preserves
+  the polar form of the norm on the imaginary octonions.
 
 ## References
 
@@ -97,6 +102,33 @@ theorem imaginaryRep_apply_eq_one_iff (ρ : Γ →* automorphismGroup R (Octonio
     fun h ↦ LinearMap.ext fun x ↦ Subtype.ext ?_⟩
   · simpa using congrArg Subtype.val (LinearMap.congr_fun h x)
   · simpa using congrArg Subtype.val (LinearEquiv.congr_fun h x)
+
+/-- **`v ∘ ρ` is orthogonal**: the representation `imaginaryRep ρ` preserves the polar form of the
+norm restricted to the imaginary octonions. -/
+theorem isInvariantForm_imaginaryRep_polarBilin_restrict
+    (ρ : Γ →* automorphismGroup R (Octonion R)) :
+    Representation.IsInvariantForm (imaginaryRep ρ)
+      (LinearMap.BilinForm.restrict (QuadraticMap.polarBilin (normQuadraticForm R))
+        (imaginary R)) :=
+  Representation.isInvariantForm_iff.2 fun γ x y => by
+    simp [polar_map_of_mem_automorphismGroup (ρ γ).property]
+
+/-- **Conjugate homomorphisms give equivalent `v ∘ ρ`**: if the octonion automorphism `g`
+conjugates `ρ γ` to `ρ' γ` for every `γ`, its restriction to the imaginary octonions intertwines
+`imaginaryRep ρ` with `imaginaryRep ρ'`. -/
+def imaginaryRepConjEquiv {ρ ρ' : Γ →* automorphismGroup R (Octonion R)}
+    (g : automorphismGroup R (Octonion R)) (hg : ∀ γ, MulAut.conj g (ρ γ) = ρ' γ) :
+    (imaginaryRep ρ).Equiv (imaginaryRep ρ') :=
+  .mk (restrictImaginary g) fun γ => LinearMap.ext fun x => Subtype.ext <| by
+    simp [← hg γ, MulAut.conj_apply, Subgroup.coe_mul]
+
+/-- The forward map of `imaginaryRepConjEquiv g hg` acts by the automorphism `g`. -/
+@[simp]
+theorem coe_imaginaryRepConjEquiv_apply {ρ ρ' : Γ →* automorphismGroup R (Octonion R)}
+    (g : automorphismGroup R (Octonion R)) (hg : ∀ γ, MulAut.conj g (ρ γ) = ρ' γ)
+    (x : imaginary R) :
+    (imaginaryRepConjEquiv g hg x : Octonion R) = (g : Octonion R ≃ₗ[R] Octonion R) x :=
+  coe_restrictImaginary_apply g x
 
 variable [Invertible (2 : R)]
 

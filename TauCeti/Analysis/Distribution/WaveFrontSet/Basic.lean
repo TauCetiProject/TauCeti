@@ -271,13 +271,13 @@ theorem localFourier_smulLeftCLM (T : 𝓓'(Ω, ℂ)) {g : E → ℝ} (hg : Cont
     (φ : 𝓓(Ω, ℂ)) (η : E) :
     (smulLeftCLM Ω ℂ ⊤ g T).localFourier φ η =
       T.localFourier (TestFunction.smulLeftCLM Ω ℂ ⊤ g φ) η :=
-  localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM hg T)
+  localFourier_eq_of_complexPairing_eq (complexPairing_smulLeftCLM g T)
     (TestFunction.smulLeftCLM_apply_apply hg) φ η
 
 /-- The localized Fourier transform of a multiple `g T`, for `g` smooth on `Ω` only, with cutoff
 `φ` is that of `T` with cutoff `g φ`. -/
 @[simp]
-theorem localFourier_smulLeftCLMOfContDiffOn [FiniteDimensional ℝ E] (T : 𝓓'(Ω, ℂ)) {g : E → ℝ}
+theorem localFourier_smulLeftCLMOfContDiffOn (T : 𝓓'(Ω, ℂ)) {g : E → ℝ}
     (hg : ContDiffOn ℝ ∞ g Ω) (φ : 𝓓(Ω, ℂ)) (η : E) :
     (smulLeftCLMOfContDiffOn hg T).localFourier φ η =
       T.localFourier (TestFunction.smulLeftCLMOfContDiffOn hg φ) η :=

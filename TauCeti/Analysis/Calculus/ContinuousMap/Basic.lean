@@ -124,7 +124,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Constant extension from a compact interval, bundled as a continuous linear map. -/
 private def intervalExtension (a b : ℝ) [Fact (a ≤ b)] :
     C(Set.Icc a b, E) →L[ℝ] C(ℝ, E) :=
-  (projIccCM (α := ℝ) (a := a) (b := b)).compCLM ℝ E
+  (projIccCM (X := ℝ) (a := a) (b := b)).compCLM ℝ E
 
 @[simp]
 private theorem intervalExtension_apply (a b : ℝ) [Fact (a ≤ b)]

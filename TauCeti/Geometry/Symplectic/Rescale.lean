@@ -33,6 +33,8 @@ they do preserve invariance because invariance is linear in the form.
   unchanged.
 * `TauCeti.SymplecticForm.isLagrangian_rescale_iff` and `isSymplectic_rescale_iff`: nonzero
   rescaling preserves and reflects Lagrangian and symplectic subspaces.
+* `TauCeti.SymplecticForm.isLagrangian_iff_of_forall_apply_eq_neg`: a form and its negative have
+  the same Lagrangian subspaces.
 
 The convention is the standard one from symplectic geometry: changing the overall positive scale
 of `ω` changes the metric scale but not the compatible almost complex structure.
@@ -157,6 +159,13 @@ lemma isLagrangian_rescale_iff (c : ℝ) (hc : c ≠ 0) :
 lemma IsLagrangian.rescale (h : ω.IsLagrangian L) (c : ℝ) (hc : c ≠ 0) :
     (ω.rescale c hc).IsLagrangian L :=
   (isLagrangian_rescale_iff c hc).mpr h
+
+/-- A subspace is Lagrangian for a form `ω' = -ω` exactly when it is Lagrangian for `ω`. -/
+lemma isLagrangian_iff_of_forall_apply_eq_neg {ω' : SymplecticForm V}
+    (h : ∀ u v, ω' u v = -ω u v) : ω'.IsLagrangian L ↔ ω.IsLagrangian L := by
+  have hω' : ω' = ω.rescale (-1) (by norm_num) :=
+    toBilinForm_injective (LinearMap.ext₂ fun u v ↦ by simpa [rescale_apply] using h u v)
+  rw [hω', isLagrangian_rescale_iff]
 
 /-- Nonzero rescaling preserves and reflects symplectic subspaces. -/
 @[simp]

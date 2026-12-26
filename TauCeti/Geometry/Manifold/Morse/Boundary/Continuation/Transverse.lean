@@ -45,6 +45,14 @@ coefficients of the mod-two continuation map are the intersection counts of a pa
 pseudo-gradients
 (`TauCeti.IsContinuationField.eventually_morseContinuationCoeff_eq_ncard_mpullback`).
 
+**Dimension one.** On a manifold of dimension `1` the unstable manifolds of the critical points of
+index `1` and the stable manifolds of those of index `0` are open, while the remaining ones are
+single critical points. So a continuation is transverse exactly when, for all sufficiently negative
+`a` and sufficiently positive `b`, no critical point of index `0` of `f₀` is carried by `φ_{a, b}`
+to a critical point of index `1` of `f₁`
+(`TauCeti.isTransverseContinuation_iff_of_finrank_eq_one`): the only possible failures of
+transversality are the trajectories from a minimum of `f₀` to a maximum of `f₁`.
+
 **Finiteness.** For a transverse continuation between Morse–Smale pseudo-gradients, the theory of
 Morse–Smale pairs (`TauCeti.Geometry.Manifold.Morse.Stable.Pair`) applies to `(X₀, Φ^* X₁)`: the
 continuation trajectories from `(p, 0)` to `(q, 1)` are finitely many when `ind q ≥ ind p`
@@ -68,6 +76,8 @@ its transition maps are the time maps of the flow of `X`, which preserve the sta
   by `TauCeti.isTransverseContinuation_iff`.
 * `TauCeti.isTransverseContinuation_iff_eventually_isMorseSmalePair`: transversality is the
   Morse–Smale condition for the pairs `(X₀, Φ^* X₁)`.
+* `TauCeti.isTransverseContinuation_iff_of_finrank_eq_one`: in dimension one, transversality
+  excludes exactly the trajectories from a minimum of `f₀` to a maximum of `f₁`.
 * `TauCeti.IsContinuationField.eventually_morseContinuationCoeff_eq_ncard_mpullback`: the
   continuation coefficients count the points of `W^u_{X₀}(p) ∩ W^s_{Φ^* X₁}(Φ⁻¹ q)`.
 * `TauCeti.IsTransverseContinuation.finite_morseContinuationSlice`,
@@ -150,6 +160,26 @@ theorem isTransverseContinuation_iff_eventually_isMorseSmalePair
         (hX₁.mpullback (continuationTransition C hVs a b)) := by
   refine eventually_congr (.of_forall fun a ↦ eventually_congr (.of_forall fun b ↦ ?_))
   rw [IsAdaptedPseudoGradient.isMorseSmalePair_mpullback_iff, coe_continuationTransition]
+
+include hVs in
+/-- **Transverse continuations in dimension one.** On a manifold of dimension `1`, a continuation
+along a smooth field `V` between pseudo-gradients adapted to Morse functions is transverse exactly
+when, for all sufficiently negative `a` and sufficiently positive `b`, the time-dependent flow from
+`a` to `b` carries no critical point of index `0` of `f₀` to a critical point of index `1` of `f₁`:
+the only continuation trajectories that can fail to be transverse run from a minimum of `f₀` to a
+maximum of `f₁`. -/
+theorem isTransverseContinuation_iff_of_finrank_eq_one {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hE : Module.finrank ℝ E = 1) :
+    IsTransverseContinuation C V hX₀ hX₁ ↔ ∀ᶠ a in atBot, ∀ᶠ b in atTop, ∀ x,
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ (timeDependentFlowOf (continuationSpaceField C V) a b x) = 0 →
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ (timeDependentFlowOf (continuationSpaceField C V) a b x) ≠
+          1 := by
+  rw [isTransverseContinuation_iff_eventually_isMorseSmalePair hVs]
+  refine eventually_congr (.of_forall fun a ↦ eventually_congr (.of_forall fun b ↦ ?_))
+  rw [hX₀.isMorseSmalePair_mpullback_iff_of_finrank_eq_one hX₁ _ hf₀ hE,
+    coe_continuationTransition]
 
 namespace IsContinuationField
 

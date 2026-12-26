@@ -7,9 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.Sl2.Character
 public import TauCeti.Algebra.Lie.Sl2.HighestWeight
-import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Algebra.Lie.Sl2.WeightMultiplicity
-import TauCeti.LinearAlgebra.Eigenspace.Finite
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
 /-!
 # The multiplicity of `V(n)` from the eigenspaces of `h`
@@ -29,9 +27,10 @@ summands with a weight `n` are those `V(n + 2k)`, and those with a weight `n + 2
 `1 - e^{-2}` of `sl₂` gives the coefficient `d_n - d_(n+2)` at the dominant weight `n`, which
 Weyl-alternating inversion
 (`TauCeti.coeff_formalCharacter_mul_weylDenominator_eq_isotypicMultiplicity`) identifies with
-the multiplicity of `L(n) ≅ V(n)`. The second formula follows by summing the first along
-`n, n + 2, n + 4, …`, together with the symmetry `d_(-i) = d_i`
-(`TauCeti.finrank_eigenspace_toEnd_neg`).
+the multiplicity of `L(n) ≅ V(n)`. The space of vectors of weight `n` killed by `E₀₁` also has
+dimension `d_n - d_(n+2)`, so the second formula follows from the first and
+`TauCeti.IsSl2TripleOrZero.finrank_eigenspace_intCast_eq_finsum`, which expresses `d_i` through the
+dimensions of these spaces.
 
 These are the graded multiplicities of a module restricted to `sl₂` along a triple, in which the
 dimensions `d_j` are the jumps of the weight filtration.
@@ -76,22 +75,6 @@ theorem isotypicMultiplicity_add_finrank_eigenspace (n : ℕ) :
     coeff_formalCharacter_mul_weylDenominator_slTwoWeight] at key
   omega
 
-/-- Summing `TauCeti.Sl2Std.isotypicMultiplicity_add_finrank_eigenspace` along
-`n, n + 2, …, n + 2(N - 1)`: `d_n = ∑_(k < N) m_(n+2k) + d_(n+2N)`. -/
-private theorem finrank_eigenspace_eq_sum_add_finrank_eigenspace (n N : ℕ) :
-    finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-        (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (n : K)) =
-      ∑ k ∈ Finset.range N,
-          isotypicMultiplicity K (SpecialLinear.sl (Fin 2) K) M (Sl2Std K (n + 2 * k)) +
-        finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-          (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace ((n + 2 * N : ℕ) : K)) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-    have hcast : ((n + 2 * N : ℕ) : K) + 2 = ((n + 2 * (N + 1) : ℕ) : K) := by push_cast; ring
-    rw [ih, Finset.sum_range_succ, add_assoc,
-      ← isotypicMultiplicity_add_finrank_eigenspace (n + 2 * N), hcast]
-
 /-- **The eigenspace dimensions from the multiplicities.** In a finite-dimensional
 `sl (Fin 2) K`-module, the dimension of the eigenspace of `h = E₀₀ - E₁₁` at an integer `i` is the
 sum of the multiplicities of the standard modules `V(|i| + 2k)`, `k : ℕ`, the only ones having
@@ -101,35 +84,12 @@ theorem finrank_eigenspace_eq_finsum_isotypicMultiplicity (i : ℤ) :
         (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (i : K)) =
       ∑ᶠ k : ℕ, isotypicMultiplicity K (SpecialLinear.sl (Fin 2) K) M
         (Sl2Std K (i.natAbs + 2 * k)) := by
-  -- By the symmetry `d_(-i) = d_i`, it suffices to treat `n = |i|`.
-  have hi : finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-      (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (i : K)) =
-        finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-          (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (i.natAbs : K)) := by
-    rcases Int.natAbs_eq i with h | h
-    · have hK : (i : K) = (i.natAbs : K) := by
-        rw [congrArg (Int.cast : ℤ → K) h, Int.cast_natCast]
-      rw [hK]
-    · have hK : (i : K) = -(i.natAbs : K) := by
-        rw [congrArg (Int.cast : ℤ → K) h, Int.cast_neg, Int.cast_natCast]
-      rw [hK,
-        ← finrank_eigenspace_toEnd_neg (isSl2Triple_single (R := K) (zero_ne_one' (Fin 2)))]
-  rw [hi]
-  -- `h` has finitely many eigenvalues, so `d_j = 0` for all large natural numbers `j`.
-  obtain ⟨B, hB⟩ := Filter.eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
-    (toEnd K (SpecialLinear.sl (Fin 2) K) M
-      (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eventually_cofinite_eigenspace_eq_bot
-        (Nat.cast_injective (R := K))
-  replace hB (j : ℕ) (hj : B ≤ j) : finrank K ((toEnd K (SpecialLinear.sl (Fin 2) K) M
-      (SpecialLinear.singleSubSingle (0 : Fin 2) 1 1)).eigenspace (j : K)) = 0 := by
-    rw [hB j hj, finrank_bot]
-  -- Telescope `m_n + d_(n+2) = d_n` along `n, n + 2, …` until `d` vanishes.
-  rw [finsum_eq_sum_range_of_forall_eq_zero (K := B),
-    finrank_eigenspace_eq_sum_add_finrank_eigenspace i.natAbs B, hB _ (by omega), add_zero]
-  intro k hkB
-  have := isotypicMultiplicity_add_finrank_eigenspace (K := K) (M := M) (i.natAbs + 2 * k)
-  rw [hB _ (by omega)] at this
-  omega
+  have t := (isSl2Triple_single (R := K) (zero_ne_one' (Fin 2))).isSl2TripleOrZero
+  rw [t.finrank_eigenspace_intCast_eq_finsum (K := K) (M := M) i]
+  -- Both `m_n` and the dimension of the primitive vectors of weight `n` are `d_n - d_(n+2)`.
+  refine finsum_congr fun k ↦ Nat.add_right_cancel
+    ((t.finrank_ker_toEnd_e_inf_eigenspace_add_finrank_eigenspace_add_two_natCast _).trans
+      (isotypicMultiplicity_add_finrank_eigenspace _).symm)
 
 end Sl2Std
 

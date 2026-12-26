@@ -9,9 +9,10 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.MeasureTheory.Function.Holder
+import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Measure.Support
@@ -26,7 +27,11 @@ continuous counterpart of Mathlib's `MonotoneOn.memLp_top`, and the restricted-m
 of `Continuous.memLp_top_of_hasCompactSupport`.
 
 Without compactness, a function continuous on a measurable set `s` and bounded there lies in
-`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`). Multiplication by such a function
+`L^∞(μ.restrict s)` (`ContinuousOn.memLp_top_restrict_of_bound`); so does one continuous on `s`
+that agrees off a compact `K ⊆ s` with a function in `L^∞(μ.restrict s)`
+(`ContinuousOn.memLp_top_restrict_of_eqOn_diff`). When `s` is null-measurable of finite measure,
+extending a function continuous and bounded on `s` by zero outside `s` lies in every `Lᵖ`
+(`TauCeti.memLp_indicator_of_continuousOn_of_norm_le`). Multiplication by such a function
 `φ`, with `‖φ‖ ≤ C` on `s`, scales the `Lᵖ(s)` seminorm by at most `C`
 (`ContinuousOn.eLpNorm_smul_restrict_le_of_norm_le`, the restricted form of
 `MeasureTheory.eLpNorm_smul_le_of_ae_norm_le`).
@@ -81,6 +86,41 @@ theorem ContinuousOn.memLp_top_restrict_of_bound [SecondCountableTopologyEither 
     (hC : ∀ x ∈ s, ‖f x‖ ≤ C) : MemLp f ∞ (μ.restrict s) :=
   memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs) C.toNNReal <| (ae_restrict_iff' hs).2 <|
     .of_forall fun x hx ↦ (ofReal_norm (f x)).symm.trans_le (ENNReal.ofReal_le_ofReal (hC x hx))
+
+/-- **Changing an essentially bounded function over a compact set.** A function `f` continuous on a
+measurable set `s` that agrees off a compact set `K ⊆ s` with a function `g` essentially bounded
+on `s` is essentially bounded on `s`: it is bounded on `K` by continuity. -/
+theorem ContinuousOn.memLp_top_restrict_of_eqOn_diff [SecondCountableTopologyEither X E]
+    {f g : X → E} {s K : Set X} {μ : Measure X} (hf : ContinuousOn f s) (hs : MeasurableSet s)
+    (hK : IsCompact K) (hKs : K ⊆ s) (hg : MemLp g ∞ (μ.restrict s)) (h : EqOn g f (s \ K)) :
+    MemLp f ∞ (μ.restrict s) := by
+  obtain ⟨C, hC⟩ :=
+    (hK.image_of_continuousOn (continuous_nnNorm.comp_continuousOn (hf.mono hKs))).bddAbove
+  have hg' : eLpNormEssSup g (μ.restrict s) ≠ ∞ := by
+    rw [← eLpNorm_exponent_top hg.aestronglyMeasurable]
+    exact hg.eLpNorm_ne_top
+  refine memLp_top_of_bound_eNorm (hf.aestronglyMeasurable hs)
+    (max C (eLpNormEssSup g (μ.restrict s)).toNNReal) ?_
+  filter_upwards [eNorm_ae_le_eLpNormEssSup g (μ.restrict s), ae_restrict_mem hs] with x hgx hx
+  by_cases hxK : x ∈ K
+  · exact (eNorm_le_coe.2 (hC ⟨x, hxK, rfl⟩)).trans (ENNReal.coe_le_coe.2 (le_max_left _ _))
+  · rw [← h ⟨hx, hxK⟩]
+    exact hgx.trans ((ENNReal.coe_toNNReal hg').symm.trans_le
+      (ENNReal.coe_le_coe.2 (le_max_right _ _)))
+
+/-- A function that is continuous and bounded on a null-measurable set of finite measure, extended
+by zero outside it, lies in every `Lᵖ` space. -/
+theorem TauCeti.memLp_indicator_of_continuousOn_of_norm_le [SecondCountableTopologyEither X E]
+    {μ : Measure X} {p : ℝ≥0∞} {s : Set X} (hs : NullMeasurableSet s μ) (hμs : μ s ≠ ∞)
+    {g : X → E} (hg : ContinuousOn g s) {M : ℝ} (hM : ∀ x ∈ s, ‖g x‖ ≤ M) :
+    MemLp (s.indicator g) p μ := by
+  obtain ⟨t, hts, ht, hst⟩ := hs.exists_measurable_subset_ae_eq
+  have : IsFiniteMeasure (μ.restrict t) :=
+    isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top hμs (measure_mono hts))
+  rw [memLp_indicator_iff_restrict hs, Measure.restrict_congr_set hst.symm]
+  exact MemLp.of_eNorm_bound ((hg.mono hts).aestronglyMeasurable ht) ENNReal.ofReal_ne_top
+    ((ae_restrict_iff' ht).2 (ae_of_all _ fun x hx ↦
+      ofReal_norm (g x) ▸ ENNReal.ofReal_le_ofReal (hM x (hts hx))))
 
 /-- **Multiplication by a bounded continuous factor on `Lᵖ(s)`.** Multiplying by a factor `φ`
 continuous on a measurable set `s` with `‖φ‖ ≤ C` on `s` scales the `Lᵖ(s)` seminorm by at
@@ -168,7 +208,7 @@ theorem Continuous.eLpNorm_eq_integral_rpow_norm {F : Type*} [NormedAddCommGroup
 theorem Continuous.memLp_top_of_tendsto {F : Type*} [NormedAddCommGroup F] {f : ℝ → F}
     {a b : F} (hf : Continuous f) (hbot : Filter.Tendsto f Filter.atBot (nhds a))
     (htop : Filter.Tendsto f Filter.atTop (nhds b)) (μ : Measure ℝ) : MemLp f ∞ μ :=
-  have ⟨M, hM⟩ := TauCeti.exists_forall_norm_le_of_tendsto hf hbot htop
+  have ⟨M, hM⟩ := hf.exists_forall_norm_le_of_tendsto hbot htop
   memLp_top_of_bound hf.aestronglyMeasurable M (.of_forall hM)
 
 /-- **Minkowski's inequality along a partition of unity by squares.** On a compact space with a

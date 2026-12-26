@@ -79,7 +79,7 @@ theorem ofCompletion_mem_connectedComponentOfOne (w : InfinitePlace K) (u : w.Co
       ext v
       exact ⟨fun h ↦ h hw, fun h _ ↦ h⟩
     · have := InfinitePlace.Completion.connectedSpace_units_of_isComplex hw
-      convert isPreconnected_univ (α := w.Completionˣ) using 1
+      convert isPreconnected_univ (X := w.Completionˣ) using 1
       ext v
       simpa using fun hw' ↦ (InfinitePlace.not_isReal_iff_isComplex.mpr hw hw').elim
   have himg := hP.image _ (IdeleGroup.continuous_ofCompletion R K w).continuousOn

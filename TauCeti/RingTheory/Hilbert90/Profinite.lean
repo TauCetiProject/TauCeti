@@ -39,7 +39,7 @@ fixed by `θ`, and `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` spl
 `ξ ≡ 1 [mod m]` with `ξ * ρ ξ = 1` as `ξ * ρ g = g` with `g ≡ 1 [mod m]` fixed by `θ`: both apply
 to the restriction of `ρ` to the fixed subring of `θ`, which is profinite
 (`TauCeti.isProfiniteRing_eqLocus`) and tame
-(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocus`).
+(`TauCeti.TameHilbert90.isTameAtLevel_restrictEqLocusOfComm`).
 
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
@@ -265,13 +265,14 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let ξF : F := ⟨ξ, hθξ⟩
-  have hrξ : ρ.restrictEqLocus h_comm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
-  have hr_tame : IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 (ξF - 1) :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
+  have hrξ : RingHom.restrictEqLocusOfComm ρ h_comm.symm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 (ξF - 1) :=
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
   obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
   obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
     (by rw [hξu, hrξ]) (by rw [hξu])
-  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * ρ.restrictEqLocus h_comm ((z⁻¹ : Fˣ) : F) = 1 := by
+  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF *
+      RingHom.restrictEqLocusOfComm ρ h_comm.symm ((z⁻¹ : Fˣ) : F) = 1 := by
     rw [← hξu, ← hz]
     simp [prod_range_succ, ← map_mul]
   refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
@@ -292,13 +293,13 @@ theorem exists_fixed_unit_mul_map_eq_self {θ ρ : R →+* R} (hθ : θ ^ p = 1)
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let mF : F := ⟨m, hθm⟩
-  have hr_tame : IsTameAtLevel (ρ.restrictEqLocus h_comm) 2 mF :=
-    isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit hρm
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocusOfComm ρ h_comm.symm) 2 mF :=
+    isTameAtLevel_restrictEqLocusOfComm hρρ h_comm hγ hγ_unit hρm
   obtain ⟨ξF, hξF⟩ := IsUnit.of_map F.subtype (⟨(ξ : R), hθξ⟩ : F) ξ.isUnit
   have hξ_sub : mF ∣ (ξF : F) - 1 :=
     dvd_eqLocus_of_coe_dvd hθ he (m := mF) (x := (ξF : F) - 1)
       (by simpa [mF, hξF] using hξ_one)
-  have hξ_prod : ∏ i ∈ range 2, (ρ.restrictEqLocus h_comm ^ i) (ξF : F) = 1 :=
+  have hξ_prod : ∏ i ∈ range 2, (RingHom.restrictEqLocusOfComm ρ h_comm.symm ^ i) (ξF : F) = 1 :=
     Subtype.ext (by simpa [prod_range_succ, hξF] using hξ_norm)
   obtain ⟨g, hg_one, hg⟩ := hr_tame.exists_mul_map_eq_of_prod_eq_one_of_isProfiniteRing
     hξ_sub hξ_prod

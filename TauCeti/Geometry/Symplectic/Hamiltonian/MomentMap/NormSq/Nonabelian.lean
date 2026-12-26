@@ -489,10 +489,7 @@ theorem exists_subset_isMinOn_convexHull_chamberMap
       (hD.chamberMap hT hB hsep hF ht hX μ x : t) ∈ convexHull ℝ s ∧
       IsMinOn (fun q : t ↦ B q q) (convexHull ℝ s) (hD.chamberMap hT hB hsep hF ht hX μ x) := by
   -- `K` is `Ad`-equivariant, as `B` is `Ad`-invariant, so `‖μ‖²` is invariant.
-  have hKG (g : G) (ν : Dual ℝ (GroupLieAlgebra I G)) :
-      K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν) := by
-    refine hsep.injective ?_
-    rw [hBK, adjointRepresentation_apply, ← coadjointRepresentation_apply_bilinForm hB, hBK]
+  have hKG := apply_coadjointRepresentation_of_bilinForm_apply_eq hB hsep hBK
   -- Some translate `g • x`, again critical, has value the covector of `μ₊ x ∈ t`.
   obtain ⟨g, hg⟩ := hD.exists_apply_smul_eq_chamberMap hT hB hsep hF ht hX h.apply_smul x
   exact h.toIsMomentMap.exists_subset_isMinOn_convexHull_of_apply_eq hσ hT.isTorus hσT hBs hpos hBK

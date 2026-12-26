@@ -90,6 +90,13 @@ open scoped Distributions BoundedContinuousFunction
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {Ω : Opens E}
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {n : ℕ∞}
 
+/-- Scalar multiplication by a constant `c : R` is continuous on test functions whenever it is
+continuous on `F` and commutes with real scalar multiplication. -/
+instance {R : Type*} [Semiring R] [Module R F] [SMulCommClass ℝ R F]
+    [ContinuousConstSMul R F] : ContinuousConstSMul R 𝓓^{n}(Ω, F) where
+  continuous_const_smul c :=
+    (postcompCLM (𝕜 := ℝ) (c • ContinuousLinearMap.id ℝ F)).continuous
+
 /-- A test function is zero as a bounded continuous function exactly when it is zero. -/
 @[simp]
 theorem toBoundedContinuousFunction_eq_zero (φ : 𝓓^{n}(Ω, F)) :

@@ -11,7 +11,6 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.Additive.Sidon.Basic
 import Mathlib.Data.Fintype.Option
 import Mathlib.FieldTheory.Finite.Extension
-import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Algebra.Basic
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
@@ -164,25 +163,11 @@ private theorem singer_pow_eq_mul [Finite k] (hθ : orderOf θ = n) {i j : ℕ}
 /-- Every representative of the line has an exponent in the generator's period. -/
 private theorem singerFactor_exists_pow [Finite k] (hθ : orderOf θ = n) (a : Option k) :
     ∃ i < n, θ ^ i = aeval θ (singerFactor a) := by
-  have hn := singer_order_pos k
   cases a with
-  | none => exact ⟨0, hn, by simp [singerFactor]⟩
+  | none => exact ⟨0, singer_order_pos k, by simp [singerFactor]⟩
   | some a =>
-    obtain ⟨hint, hdeg⟩ :=
-      FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq (by decide : 0 < 3) hθ
-    have hint_add : IsIntegral k (θ + algebraMap k L a) := hint.add isIntegral_algebraMap
-    have hdeg_add : (minpoly k (θ + algebraMap k L a)).natDegree = 3 := by
-      simp [minpoly.add_algebraMap, natDegree_comp, hdeg]
-    have hy0 : θ + algebraMap k L a ≠ 0 := by
-      intro hz
-      simp [hz, minpoly.zero] at hdeg_add
-    have hp : (θ + algebraMap k L a) ^ n = 1 := by
-      simpa only [hdeg_add] using
-        (minpoly.irreducible hint_add).pow_card_pow_natDegree_sub_one_eq_one
-          (minpoly.aeval k _) (minpoly.coeff_zero_ne_zero hint_add hy0)
-    have : NeZero n := ⟨hn.ne'⟩
-    obtain ⟨i, hi, he⟩ := (IsPrimitiveRoot.iff_orderOf.2 hθ).eq_pow_of_pow_eq_one hp
-    exact ⟨i, hi, by simpa [singerFactor] using he⟩
+    simpa [singerFactor] using
+      FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq (by decide : 1 < 3) hθ a
 
 /-- The residue of the exponent of the representative indexed by `a`. -/
 private noncomputable def singerResidue [Finite k] (hθ : orderOf θ = n) (a : Option k) : ZMod m :=

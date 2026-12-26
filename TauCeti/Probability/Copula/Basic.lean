@@ -36,6 +36,11 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `MeasureTheory.Measure.frechetLower_le_measureReal_Iic` and their conjunction
   `MeasureTheory.Measure.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
+* `TauCeti.IsCopula.frechetLower_le_measureReal_Iic`: the lower bound `W(u) ≤ C(u)` for a copula
+  `C`, at every `u` with all coordinates at most `1`;
+* `TauCeti.IsCopula.map_comp` and `MeasureTheory.Measure.measureReal_map_comp_equiv_Iic`:
+  reindexing the coordinates keeps a copula a copula, and along a bijection it reindexes the
+  joint distribution function;
 * `TauCeti.map_eval_comonotoneLaw` and
   `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has joint distribution function
   `x ↦ min_i cdf (μ i) (x i)`, and its `i`-th margin is `μ i` when `μ i` is a probability measure;
@@ -45,6 +50,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 * `MeasureTheory.Measure.map_eval_zero_countermonotoneLaw` and
   `MeasureTheory.Measure.map_eval_one_countermonotoneLaw`: the margins of the countermonotone law
   of probability measures `μ₁` and `μ₂` are `μ₁` and `μ₂`;
+* `TauCeti.isCopula_comonotoneLaw_uniform` and `TauCeti.isCopula_countermonotoneLaw_uniform`:
+  with uniform margins on `[0, 1]`, the comonotone and countermonotone laws are copulas;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
 
@@ -59,6 +66,9 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   properties and pitfalls*, preprint, ETH Zürich, November 1998
   (people.math.ethz.ch/~embrecht/ftp/pitfalls.pdf). (12), p. 13, and Thm 4, p. 24, for the
   bounds for joint laws; Thm 2, p. 14, for the attainment in two coordinates.
+* For a related formalization of the bounds for copulas and their attainment by the comonotone
+  and (in two coordinates) countermonotone copulas, see R. Coelho, formal-mathfin (Lean 4,
+  Apache-2.0), MathFin/Probability/Dependence/Copula.lean; nothing here is taken from it.
 -/
 
 public section
@@ -100,6 +110,25 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
     (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
+
+/-- Almost every point for a copula has all its coordinates strictly between `0` and `1`. -/
+theorem IsCopula.ae_mem_Ioo [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
+    ∀ᵐ u ∂C, ∀ i, u i ∈ Ioo (0 : ℝ) 1 := by
+  refine ae_all_iff.2 fun i ↦ ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
+  rw [hC.map_eval i, ← restrict_Ioo_eq_restrict_Icc]
+  exact ae_restrict_mem measurableSet_Ioo
+
+/-- Reindexing the coordinates of a copula along any map `f : ι → ι'` gives a copula: the `i`-th
+margin of the image law is the `f i`-th margin of `C`. -/
+theorem IsCopula.map_comp [Finite ι] {ι' : Type*} [Finite ι'] {C : Measure (ι' → ℝ)}
+    (hC : IsCopula C) (f : ι → ι') : IsCopula (C.map fun y i ↦ y (f i)) := by
+  have hf : Measurable fun (y : ι' → ℝ) (i : ι) ↦ y (f i) :=
+    Measurable.of_eval fun i ↦ measurable_pi_apply (f i)
+  have := hC.isProbabilityMeasure
+  refine isCopula_iff.2
+    ⟨(Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance, fun i ↦ ?_⟩
+  rw [Measure.map_map (measurable_pi_apply i) hf, Function.comp_def]
+  exact hC.map_eval (f i)
 
 /-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
 distribution function of `ν` at `x` is the distribution function of `C` at the vector of
@@ -172,6 +201,14 @@ theorem frechetLower_nonneg [Fintype ι] (u : ι → ℝ) : 0 ≤ frechetLower u
   rw [frechetLower_def]
   exact le_max_right _ _
 
+/-- The lower Fréchet-Hoeffding bound is monotone in the coordinatewise order. -/
+@[gcongr]
+theorem frechetLower_mono [Fintype ι] {u v : ι → ℝ} (h : u ≤ v) :
+    frechetLower u ≤ frechetLower v := by
+  rw [frechetLower_def, frechetLower_def]
+  gcongr with i
+  exact h i
+
 /-- In two coordinates, `W(u) = max (u 0 + u 1 - 1) 0`. -/
 @[simp]
 theorem frechetLower_fin_two (u : Fin 2 → ℝ) : frechetLower u = max (u 0 + u 1 - 1) 0 := by
@@ -192,6 +229,24 @@ theorem _root_.MeasureTheory.Measure.measureReal_Iic_le_cdf_map (ν : Measure (�
   rw [Measure.cdf_map ν _ (measurable_pi_apply i).aemeasurable]
   exact measureReal_mono fun y hy ↦ hy i
 
+/-- Reindexing a law `ν` on `ι' → ℝ` along a bijection `e : ι ≃ ι'` reindexes its joint
+distribution function: the image law gives the orthant below `u` the mass that `ν` gives the
+orthant below `u ∘ e.symm`. -/
+theorem _root_.MeasureTheory.Measure.measureReal_map_comp_equiv_Iic {ι' : Type*}
+    (ν : Measure (ι' → ℝ)) (e : ι ≃ ι') (u : ι → ℝ) :
+    (ν.map fun y i ↦ y (e i)).real (Iic u) = ν.real (Iic (u ∘ e.symm)) := by
+  -- The reindexing map is a measurable equivalence, so the image law needs no measurability of
+  -- `Iic u` (which would need a countable `ι`).
+  have hE : (fun (y : ι' → ℝ) (i : ι) ↦ y (e i)) =
+      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm := by
+    ext y i
+    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_symm_apply]
+  have hpre : (fun (y : ι' → ℝ) (i : ι) ↦ y (e i)) ⁻¹' Iic u = Iic (u ∘ e.symm) := by
+    ext y
+    simp only [mem_preimage, mem_Iic, Pi.le_def, Function.comp_apply]
+    exact ⟨fun h j ↦ by simpa using h (e.symm j), fun h i ↦ by simpa using h (e i)⟩
+  rw [measureReal_def, hE, MeasurableEquiv.map_apply, ← hE, hpre, measureReal_def]
+
 variable [Fintype ι]
 
 /-- **The lower Fréchet-Hoeffding bound.** The joint distribution function of a law on `ι → ℝ`
@@ -207,6 +262,16 @@ theorem _root_.MeasureTheory.Measure.frechetLower_le_measureReal_Iic (ν : Measu
   simp_rw [Measure.cdf_map ν _ (measurable_pi_apply _).aemeasurable, hIic]
   simpa using ν.sum_measureReal_sub_le_measureReal_iInter fun i ↦
     (measurableSet_Iic.preimage (measurable_pi_apply i)).nullMeasurableSet
+
+/-- **The lower Fréchet-Hoeffding bound for a copula.** The distribution function of a copula is at
+least `W` at every point `u` with all coordinates at most `1`, in particular on the cube. -/
+theorem IsCopula.frechetLower_le_measureReal_Iic {C : Measure (ι → ℝ)} (hC : IsCopula C)
+    {u : ι → ℝ} (hu : u ≤ 1) : frechetLower u ≤ C.real (Iic u) := by
+  have := hC.isProbabilityMeasure
+  refine (frechetLower_mono fun i ↦ ?_).trans (C.frechetLower_le_measureReal_Iic u)
+  rcases le_total 0 (u i) with h | h
+  · exact (hC.cdf_map_eval i ⟨h, hu i⟩).ge
+  · exact h.trans (cdf_nonneg _ _)
 
 /-- **The Fréchet-Hoeffding bounds.** For every law `ν` on `ι → ℝ` with marginal distribution
 functions `F i` and every `x`, `W(F(x)) ≤ H(x) ≤ F i (x i)` for each `i`. -/
@@ -305,6 +370,14 @@ theorem _root_.MeasureTheory.Measure.map_eval_one_countermonotoneLaw (μ₁ μ�
   rw [Measure.countermonotoneLaw_def,
     Measure.map_map (measurable_pi_apply 1) (μ₁.measurable_countermonotoneLaw_map μ₂)]
   simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+
+/-- The countermonotone law of two uniform laws on `[0, 1]`, the joint law of `U` and `1 - U`, is
+a copula. -/
+theorem isCopula_countermonotoneLaw_uniform :
+    IsCopula ((volume.restrict (Icc (0 : ℝ) 1)).countermonotoneLaw
+      (volume.restrict (Icc (0 : ℝ) 1))) := by
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  exact isCopula_iff.2 ⟨inferInstance, Fin.forall_fin_two.2 ⟨by simp, by simp⟩⟩
 
 /-- **Joint distribution function of the countermonotone law.** For any measures `μ₁` and `μ₂`
 on `ℝ`, the countermonotone law of `μ₁` and `μ₂`, the joint law of `μ₁.quantile U` and

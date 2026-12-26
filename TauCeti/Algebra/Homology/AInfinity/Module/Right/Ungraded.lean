@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Multilinear.Basic
 public import TauCeti.Algebra.CharP.Two
 public import TauCeti.Algebra.Homology.DG.Ungraded
 import TauCeti.Algebra.BigOperators.Finset.Range
+import TauCeti.Algebra.Homology.AInfinity.Module.Right.DGAct
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Comp.Split
 import TauCeti.LinearAlgebra.Multilinear.ContractNth
@@ -357,6 +358,20 @@ theorem act_zero_act_zero (a b : Fin 0 → A) (m : M) : Mm.act 0 a (Mm.act 0 b m
 theorem act_zero_comp_act_zero (a b : Fin 0 → A) : Mm.act 0 a ∘ₗ Mm.act 0 b = 0 :=
   LinearMap.ext (Mm.act_zero_act_zero a b)
 
+/-- The zero structure: every operation vanishes. Relations with values in it, or on it, have no
+composite terms on that side. -/
+@[no_expose] noncomputable instance : Zero (UngradedAInfinityRightModule d M) where
+  zero :=
+    { act := 0
+      stasheff := fun n a m => by
+        cases n <;> simp [ungradedStasheffComp_def, ungradedStasheffDiff_apply,
+          ungradedStasheffMul_succ_apply] }
+
+/-- The operations of the zero structure, as a family, are zero. -/
+@[simp]
+theorem zero_act : (0 : UngradedAInfinityRightModule d M).act = 0 :=
+  (rfl)
+
 /-! ### Submodules preserved by the operations -/
 
 section Restrict
@@ -674,38 +689,11 @@ end UngradedAInfinityRightModule
 
 /-! ### Differential modules as `A∞` modules -/
 
-namespace IsUngradedDGRightModule
-
 variable [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
 
-/-- The operations of a differential right module: `m₁ = dM`, `m₂` is the right action and
-`m_{n+1} = 0` for `n ≥ 2`. -/
-private noncomputable def dgAct (dM : M →ₗ[R] M) :
-    (n : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)
-  | 0 => MultilinearMap.constOfIsEmpty (RingHom.id R) _ dM
-  | 1 => MultilinearMap.ofSubsingleton (RingHom.id R) A (M →ₗ[R] M) 0
-    ((Algebra.lsmul R R M).toLinearMap ∘ₗ (opLinearEquiv R).toLinearMap)
-  | _ + 2 => 0
+namespace IsUngradedDGRightModule
 
-private theorem dgAct_apply_of_eq_zero (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 0) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = dM m := by
-  subst hn
-  rfl
-
-private theorem dgAct_apply_of_eq_one (dM : M →ₗ[R] M) {n : ℕ} (hn : n = 1) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = op (a ⟨0, by omega⟩) • m := by
-  subst hn
-  rfl
-
-private theorem dgAct_eq_zero_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) :
-    dgAct (R := R) (A := A) dM n = 0 := by
-  obtain ⟨n, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  rfl
-
-private theorem dgAct_apply_of_two_le (dM : M →ₗ[R] M) {n : ℕ} (hn : 2 ≤ n) (a : Fin n → A)
-    (m : M) : dgAct (R := R) dM n a m = 0 := by
-  rw [dgAct_eq_zero_of_two_le dM hn]
-  rfl
+open AInfinity
 
 variable {d : A →ₗ[R] A} {dM : M →ₗ[R] M}
 
@@ -755,20 +743,20 @@ noncomputable def toUngradedAInfinityRightModule [CharP R 2]
 @[simp]
 theorem toUngradedAInfinityRightModule_act_zero [CharP R 2] (hM : IsUngradedDGRightModule d dM)
     (a : Fin 0 → A) (m : M) : hM.toUngradedAInfinityRightModule.act 0 a m = dM m :=
-  (rfl)
+  dgAct_apply_of_eq_zero dM rfl a m
 
 /-- The operation `m₂` of a differential module viewed as an `A∞` module is its right action. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act_one [CharP R 2] (hM : IsUngradedDGRightModule d dM)
     (a : Fin 1 → A) (m : M) : hM.toUngradedAInfinityRightModule.act 1 a m = op (a 0) • m :=
-  (rfl)
+  dgAct_apply_of_eq_one dM rfl a m
 
 /-- The operations `m_{n+1}`, `n ≥ 2`, of a differential module viewed as an `A∞` module vanish. -/
 @[simp]
 theorem toUngradedAInfinityRightModule_act_add_two [CharP R 2]
     (hM : IsUngradedDGRightModule d dM) (n : ℕ) :
     hM.toUngradedAInfinityRightModule.act (n + 2) = 0 :=
-  (rfl)
+  dgAct_eq_zero_of_two_le dM (by omega)
 
 /-- The operations `m_{k+1}` of a differential module viewed as an `A∞` module vanish from arity
 `k = 2` on. -/

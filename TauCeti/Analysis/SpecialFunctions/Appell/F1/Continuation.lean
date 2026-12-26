@@ -25,6 +25,8 @@ For `0 < Re a < Re c`, Euler's integral supplies the continuation by
 The contiguous relations `Complex.regularizedAppellF1Series_shift_a` and
 `Complex.regularizedAppellF1Series_shift_c_sub_a` reduce the general case to this region
 using polynomial coefficients in `x` and `y`, without division by any parameter.
+`Complex.appellF1_shift_induction_on` gives the corresponding induction principle for
+properties of the four parameters.
 
 ## References
 
@@ -57,44 +59,67 @@ private theorem exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms (u v w : �
   intro p hp
   simpa only [ef hp, eg hp, ek hp] using (hs hp).symm
 
+/-- Induction on the parameters of Appell's `F₁` using the shifts in `a` and `c - a`.
+It suffices to prove the property in Euler's strip `0 < Re a < Re c`, to reduce
+`Re a ≤ 0` by raising `a`, and to reduce `0 < Re a` with `Re c ≤ Re a` by raising `c - a`. -/
+theorem appellF1_shift_induction_on {P : ℂ → ℂ → ℂ → ℂ → Prop} (a b b' c : ℂ)
+    (strip : ∀ a b b' c : ℂ, 0 < a.re → a.re < c.re → P a b b' c)
+    (shift_a : ∀ a b b' c : ℂ, a.re ≤ 0 →
+      P (a + 1) b b' c → P (a + 1) (b + 1) b' (c + 1) →
+      P (a + 1) b (b' + 1) (c + 1) → P a b b' c)
+    (shift_c_sub_a : ∀ a b b' c : ℂ, 0 < a.re → c.re ≤ a.re →
+      P a b b' (c + 1) → P (a + 1) (b + 1) b' (c + 2) →
+      P (a + 1) b (b' + 1) (c + 2) → P a b b' c) :
+    P a b b' c := by
+  -- First raise Re a. Only then choose how many shifts of c - a are needed.
+  suffices pos : ∀ a b b' c : ℂ, 0 < a.re → P a b b' c by
+    obtain ⟨m, hm⟩ := exists_nat_gt (-a.re)
+    induction m generalizing a b b' c with
+    | zero => exact pos a b b' c (by simpa using hm)
+    | succ m ih =>
+      rcases lt_or_ge 0 a.re with ha | ha
+      · exact pos a b b' c ha
+      rw [Nat.cast_succ] at hm
+      have ha₁ : -(a + 1).re < m := by
+        simp only [add_re, one_re]
+        linarith
+      apply shift_a a b b' c ha <;> exact ih _ _ _ _ ha₁
+  intro a b b' c ha
+  obtain ⟨n, hn⟩ := exists_nat_gt (a.re - c.re)
+  induction n generalizing a b b' c with
+  | zero => exact strip a b b' c ha (by simpa using hn)
+  | succ n ih =>
+    rcases lt_or_ge a.re c.re with hac | hac
+    · exact strip a b b' c ha hac
+    rw [Nat.cast_succ] at hn
+    have ha₁ : 0 < (a + 1).re := by simpa using add_pos ha zero_lt_one
+    have hac₁ : (a + 1).re - (c + 2).re < n := by
+      simp only [add_re, one_re, re_ofNat]
+      linarith
+    refine shift_c_sub_a a b b' c ha hac (ih _ _ _ _ ha ?_)
+      (ih _ _ _ _ ha₁ hac₁) (ih _ _ _ _ ha₁ hac₁)
+    simp only [add_re, one_re]
+    linarith
+
 /-- For all complex parameters, the regularized Appell `F₁` series agrees throughout
 `appellBidisc` with a function analytic on the principal domain `appellDomain1`. -/
 theorem exists_analyticOnNhd_eqOn_regularizedAppellF1Series (a b b' c : ℂ) :
     ∃ f, AnalyticOnNhd ℂ f appellDomain1 ∧
       Set.EqOn f (fun p => regularizedAppellF1Series a b b' c p.1 p.2) appellBidisc := by
-  -- First raise Re a. Only then choose how many shifts of c - a are needed.
-  obtain ⟨m, hm⟩ := exists_nat_gt (-a.re)
-  induction m generalizing a b b' c with
-  | zero =>
-    rw [Nat.cast_zero, neg_lt_zero] at hm
-    obtain ⟨n, hn⟩ := exists_nat_gt (a.re - c.re)
-    induction n generalizing a b b' c with
-    | zero =>
-      rw [Nat.cast_zero, sub_lt_zero] at hn
-      refine ⟨_, analyticOnNhd_appellF1EulerIntegral b b' hm hn, ?_⟩
-      intro p hp
-      simpa only [regularizedAppellF1Series_def] using
-        (hasSum_appellF1EulerIntegral b b' hm hn hp).tsum_eq.symm
-    | succ n ih =>
-      -- Every term raises Re (c - a) by one and preserves positivity of Re a.
-      rw [Nat.cast_succ] at hn
-      have ha : 0 < (a + 1).re := by simpa using add_pos hm zero_lt_one
-      have hac : (a + 1).re - (c + 2).re < n := by simp; linarith
-      exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms c (a * b) (a * b')
-        (ih a b b' (c + 1) hm (by simp; linarith))
-        (ih (a + 1) (b + 1) b' (c + 2) ha hac)
-        (ih (a + 1) b (b' + 1) (c + 2) ha hac)
-        (fun _ hp => regularizedAppellF1Series_shift_c_sub_a a b b' c hp)
-  | succ m ih =>
-    rw [Nat.cast_succ] at hm
-    have ha : -(a + 1).re < m := by simp; linarith
-    exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms 1 (-b) (-b')
-      (ih (a + 1) b b' c ha)
-      (ih (a + 1) (b + 1) b' (c + 1) ha)
-      (ih (a + 1) b (b' + 1) (c + 1) ha)
+  induction a, b, b', c using appellF1_shift_induction_on with
+  | strip a b b' c ha hac =>
+    refine ⟨_, analyticOnNhd_appellF1EulerIntegral b b' ha hac, ?_⟩
+    intro p hp
+    simpa only [regularizedAppellF1Series_def] using
+      (hasSum_appellF1EulerIntegral b b' ha hac hp).tsum_eq.symm
+  | shift_a a b b' c _ h₀ h₁ h₂ =>
+    exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms 1 (-b) (-b') h₀ h₁ h₂
       (fun _ hp => by
         simpa only [one_mul, neg_mul, sub_eq_add_neg] using
           regularizedAppellF1Series_shift_a a b b' c hp)
+  | shift_c_sub_a a b b' c _ _ h₀ h₁ h₂ =>
+    exact exists_analyticOnNhd_eqOn_appellBidisc_of_three_terms c (a * b) (a * b') h₀ h₁ h₂
+      (fun _ hp => regularizedAppellF1Series_shift_c_sub_a a b b' c hp)
 
 /-- For all complex parameters, the regularized Appell `F₁` series admits an analytic
 continuation from `appellSimplex` to `appellDomain1`. -/

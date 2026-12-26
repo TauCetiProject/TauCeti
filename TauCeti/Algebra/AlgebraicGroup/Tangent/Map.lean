@@ -51,10 +51,7 @@ noncomputable def tangentKerMap (φ : A' →ₐc[R] A) :
     tangentKer R A B →* tangentKer R A' B :=
   (((BialgHom.mapDomain (A := DualNumber (Bialgebra.CounitAlgebra R A' B)) φ).comp
       (tangentKer R A B).subtype).codRestrict (tangentKer R A' B)) fun ψ => by
-    have hψ : dualNumberReduction R A B ψ.val = 1 := by
-      have h : ψ.val ∈ tangentKer R A B := ψ.property
-      generalize ψ.val = v at h ⊢
-      rwa [tangentKer_def, MonoidHom.mem_ker] at h
+    have hψ := dualNumberReduction_tangentKer ψ
     rw [tangentKer_def, MonoidHom.mem_ker, dualNumberReduction_def]
     -- The reduction of `ψ` at the `A'` coefficient indexing is its `A`-side reduction:
     -- the two counit coefficient algebras share the carrier `B` and its instances.

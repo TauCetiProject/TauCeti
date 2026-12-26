@@ -54,6 +54,11 @@ three-spin vectors and draws four consequences, without the representation theor
   `TauCeti.SU2.coupledLeftCoeff_eq_coupledRightCoeff`, `TauCeti.SU2.recouplingCoefficient_reverse`:
   reversing the spins `(j₁, j₂, j₃)` exchanges the two coupled vectors, up to a sign, and leaves the
   recoupling coefficient unchanged.
+* `TauCeti.SU2.coupledLeftCoeff_swap`, `TauCeti.SU2.coupledRightCoeff_swap`,
+  `TauCeti.SU2.coupledLeftCoeff_eq_coupledRightCoeff_swap`,
+  `TauCeti.SU2.coupledRightCoeff_eq_coupledLeftCoeff_swap`: exchanging the two spins of an inner
+  coupling changes a coupled vector by a sign; exchanging the two factors of the outer coupling
+  turns a left coupled vector into a right one, and a right one into a left one, up to a sign.
 * `TauCeti.SU2.coupledLeftCoeff_raising`, `TauCeti.SU2.coupledRightCoeff_raising`,
   `TauCeti.SU2.coupledLeftCoeff_lowering`, `TauCeti.SU2.coupledRightCoeff_lowering`: raising and
   lowering act on the coupled vectors as on the standard basis vector `e_M` of spin `J`.
@@ -223,6 +228,42 @@ theorem coupledLeftCoeff_eq_coupledRightCoeff (a b c e D I p q r : ℕ) :
     coupledLeftCoeff a b c e D I p q r =
       (-1) ^ ((b + a - e) / 2 + (c + e - D) / 2) * coupledRightCoeff c b a e D I r q p := by
   rw [coupledRightCoeff_eq_coupledLeftCoeff, neg_one_pow_mul_neg_one_pow_mul]
+
+/-- **Exchange of the first two spins** in the left coupled vector:
+`|(j₁ j₂) j₁₂, j₃; J M⟩` is `(-1)^{j₁ + j₂ - j₁₂}` times `|(j₂ j₁) j₁₂, j₃; J M⟩`, with the first
+two product indices exchanged. -/
+theorem coupledLeftCoeff_swap (a b c e D I p q r : ℕ) :
+    coupledLeftCoeff a b c e D I p q r =
+      (-1) ^ ((a + b - e) / 2) * coupledLeftCoeff b a c e D I q p r := by
+  simp only [coupledLeftCoeff_def, mul_sum]
+  exact sum_congr rfl fun k _ ↦ by rw [clebschGordan_swap a b e]; ring
+
+/-- **Exchange in the outer coupling**: the left coupled vector `|(j₁ j₂) j₁₂, j₃; J M⟩` is
+`(-1)^{j₁₂ + j₃ - J}` times the right coupled vector `|j₃, (j₁ j₂) j₁₂; J M⟩` of the spins
+`(j₃, j₁, j₂)`, with the product indices permuted accordingly. -/
+theorem coupledLeftCoeff_eq_coupledRightCoeff_swap (a b c e D I p q r : ℕ) :
+    coupledLeftCoeff a b c e D I p q r =
+      (-1) ^ ((e + c - D) / 2) * coupledRightCoeff c a b e D I r p q := by
+  simp only [coupledLeftCoeff_def, coupledRightCoeff_def, mul_sum]
+  exact sum_congr rfl fun k _ ↦ by rw [clebschGordan_swap e c D]; ring
+
+/-- **Exchange in the outer coupling**: the right coupled vector `|j₁, (j₂ j₃) j₂₃; J M⟩` is
+`(-1)^{j₁ + j₂₃ - J}` times the left coupled vector `|(j₂ j₃) j₂₃, j₁; J M⟩` of the spins
+`(j₂, j₃, j₁)`, with the product indices permuted accordingly. -/
+theorem coupledRightCoeff_eq_coupledLeftCoeff_swap (a b c f D I p q r : ℕ) :
+    coupledRightCoeff a b c f D I p q r =
+      (-1) ^ ((a + f - D) / 2) * coupledLeftCoeff b c a f D I q r p := by
+  simp only [coupledLeftCoeff_def, coupledRightCoeff_def, mul_sum]
+  exact sum_congr rfl fun l _ ↦ by rw [clebschGordan_swap a f D]; ring
+
+/-- **Exchange of the last two spins** in the right coupled vector:
+`|j₁, (j₂ j₃) j₂₃; J M⟩` is `(-1)^{j₂ + j₃ - j₂₃}` times `|j₁, (j₃ j₂) j₂₃; J M⟩`, with the last
+two product indices exchanged. -/
+theorem coupledRightCoeff_swap (a b c f D I p q r : ℕ) :
+    coupledRightCoeff a b c f D I p q r =
+      (-1) ^ ((b + c - f) / 2) * coupledRightCoeff a c b f D I p r q := by
+  simp only [coupledRightCoeff_def, mul_sum]
+  exact sum_congr rfl fun l _ ↦ by rw [clebschGordan_swap b c f]; ring
 
 /-- **Reversal of the three spins**:
 `((j₁ j₂) j₁₂, j₃; J M | j₁, (j₂ j₃) j₂₃; J M) = ((j₃ j₂) j₂₃, j₁; J M | j₃, (j₂ j₁) j₁₂; J M)`,

@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.RingTheory.DualNumber
+import TauCeti.Algebra.Ring.BooleanRing.Free
+import TauCeti.CategoryTheory.Preadditive.CategoryAlgebra.Free
+import TauCeti.CategoryTheory.Preadditive.ModCat.GlobalDimension.Free
+import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.Matrix
 import TauCeti.RingTheory.GlobalDimension.Noetherian
 import TauCeti.RingTheory.RegularLocalRing.Basic
 import TauCeti.RingTheory.RegularLocalRing.ProjectiveDimension
@@ -21,7 +25,12 @@ small examples:
 
 * a field has weak global dimension `0`, and the zero ring has weak global dimension `⊥`;
 * `ℤ` has weak global dimension `1`;
-* the dual numbers `k[ε] = k[x] ⧸ (x²)` over a field `k` have infinite weak global dimension.
+* the dual numbers `k[ε] = k[x] ⧸ (x²)` over a field `k` have infinite weak global dimension;
+* the algebra `T₂(k)` of upper triangular `2 × 2` matrices over a field `k` has weak global
+  dimension `1`. It is the category algebra of the `k`-linear quiver `0 → 1`, so its left modules
+  are the modules over that category, which has weak global dimension `1`;
+* the free Boolean ring on any type has weak global dimension `0`, like every nonzero von Neumann
+  regular ring.
 -/
 
 namespace TauCeti
@@ -51,5 +60,28 @@ example : weakGlobalDimension.{u} (DualNumber k) = ⊤ := by
     have hε : (DualNumber.eps : DualNumber k) = 0 := mul_self_eq_zero.mp DualNumber.eps_mul_eps
     simpa using congr_arg TrivSqZeroExt.snd hε
   exact not_lt_top_iff.mp (hreg ∘ isRegularLocalRing_iff_globalDimension_lt_top.mpr)
+
+
+open CategoryTheory in
+/-- *weakGlobalDimension_upperTriangular*: the algebra `T₂(k)` of upper triangular `2 × 2`
+matrices over a field has weak global dimension `1`. It is the category algebra of the `k`-linear
+quiver `0 → 1`, the linearization `Free k (Fin 2)` of the order `0 < 1`, by
+`TauCeti.categoryAlgebraFreeRingEquiv` and `IncidenceAlgebra.upperTriangularAlgEquiv`. So its left
+modules are the modules over `Free k (Fin 2)` (`TauCeti.CategoryAlgebra.moduleCatEquivModCat`),
+which has weak global dimension `1` (`TauCeti.ModCat.weakGlobalDimension_free`). -/
+example :
+    weakGlobalDimension.{u} (Matrix.blockTriangularSubalgebra k k (id : Fin 2 → Fin 2)) = 1 := by
+  rw [weakGlobalDimension_eq_of_equivalence
+    ((ModuleCat.restrictScalarsEquivalenceOfRingEquiv
+      ((categoryAlgebraFreeRingEquiv k (Fin 2)).trans
+        (IncidenceAlgebra.upperTriangularAlgEquiv k k (Fin 2)).toRingEquiv)).trans
+      (CategoryAlgebra.moduleCatEquivModCat _))]
+  exact ModCat.weakGlobalDimension_free k (Fin 2)
+
+/-- *weakGlobalDimension_freeBooleanRing*: the free Boolean ring `𝔽₂[x_j : j ∈ J] ⧸ (x_j² - x_j)`
+has weak global dimension `0`. It is a Boolean ring, hence von Neumann regular, so every module
+over it is flat, and it is nonzero. -/
+example (J : Type u) : weakGlobalDimension.{u} (FreeBooleanRing J) = 0 :=
+  weakGlobalDimension_eq_zero_of_isVonNeumannRegularRing (FreeBooleanRing J)
 
 end TauCeti

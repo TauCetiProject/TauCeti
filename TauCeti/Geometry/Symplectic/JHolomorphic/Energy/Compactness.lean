@@ -137,7 +137,7 @@ theorem exists_pos_forall_tendstoUniformlyOn_subseq_of_small_energy
   let A : Set (D →ᵇ V) := {f | LipschitzWith C f ∧ ∀ z, f z ∈ K}
   have hclosed : IsClosed A := by
     have h₁ : IsClosed {f : D →ᵇ V | LipschitzWith C (f : D → V)} :=
-      (isClosed_setOfPred_lipschitzWith (α := D) (β := V) C).preimage
+      (isClosed_setOfPred_lipschitzWith (α := D) (X := V) C).preimage
         BoundedContinuousFunction.continuous_coe
     have h₂ : IsClosed {f : D →ᵇ V | ∀ z, f z ∈ K} := by
       simp only [ofPred_forall]

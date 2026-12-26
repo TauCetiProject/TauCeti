@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.Base
+public import Mathlib.Order.Comparable
+public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Root.RationalWeylGroup
 public import TauCeti.Algebra.Order.BigOperators.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
+public import TauCeti.LinearAlgebra.RootSystem.SaturatedSet.Basic
 
 /-!
 # The dominance order on coweights and weights of the general linear group
@@ -31,13 +33,28 @@ every cocharacter `ψ : t ↦ diag(t ^ ψ₀, …, t ^ ψₙ₋₁)` with `ψ₀
 and their inverses compare the total degrees, and the cocharacter with exponents
 `(-1, …, -1, 0, …, 0)` compares the leading partial sums.
 
+On the rational weights of `GL₂`, the order of the cone of nonnegative rational multiples of the
+simple root `e₀ - e₁` (`RootPairing.rootConeLE`) is read off from two cocharacters: `s ≤ s'`
+exactly when `s` and `s'` have the same pairing with the cocharacter `(1, 1)` of the scalar
+matrices, their central component, and the pairing of `s` with the cocharacter `(1, 0)`,
+`t ↦ diag(t, 1)`, is at most that of `s'`. On an integral weight `x` these two pairings are
+`x₀ + x₁` and `x₀`. Agreement on the coroots does not suffice: `(0, 0)`
+and `(1, 1)` both take the value `0` on every coroot, but they are incomparable, as their central
+components `0` and `2` differ.
+
 ## Main results
 
 * `TauCeti.GeneralLinear.dominates_iff_rootLE_flip`: the partial-sum dominance order on the
   coweights of `GL_(n+1)` is the coroot order of the standard base.
+* `TauCeti.GeneralLinear.comp_perm_mem_saturatedSet_iff`: permuting the entries of a coweight
+  of `GLₙ` does not affect membership in a saturated set for the coroot order.
 * `TauCeti.GeneralLinear.dominates_of_forall_pairing_le`: the partial-sum dominance order on the
   characters of the diagonal torus of `GLₙ` is detected by pairing with the cocharacters with
   weakly increasing exponents.
+* `TauCeti.GeneralLinear.rootConeLE_one_iff`: cone dominance on the rational weights of `GL₂`
+  compares the central components and the pairings with `(1, 0)`.
+* `TauCeti.GeneralLinear.forall_coroot'_eq_and_incompRel_integralWeight_zero_zero_one_one`:
+  `(0, 0)` and `(1, 1)` agree on every coroot but are incomparable.
 
 ## References
 
@@ -76,6 +93,23 @@ theorem dominates_iff_rootLE_flip {n : ℕ} {ν μ : ULift.{u} (Fin (n + 1)) →
   rw [hcoroot]
   exact ⟨fun h ↦ funext fun j ↦ congrFun h j.down, fun h ↦ funext fun j ↦ congrFun h (ULift.up j)⟩
 
+/-- **Permuting the entries of a coweight of `GLₙ` does not affect membership in a saturated
+set.** -/
+@[simp]
+theorem comp_perm_mem_saturatedSet_iff {n : ℕ} {b : (diagonalRootDatum.{u} n).flip.Base}
+    {μ lam : ULift.{u} (Fin n) → ℤ} (σ : Equiv.Perm (ULift.{u} (Fin n))) :
+    lam ∘ σ ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ ↔
+      lam ∈ (diagonalRootDatum.{u} n).flip.saturatedSet b μ := by
+  induction σ using Equiv.Perm.swap_induction_on generalizing lam with
+  | one => simp
+  | swap_mul τ i j hij ih =>
+    have hswap : lam ∘ Equiv.swap i j =
+        (diagonalRootDatum.{u} n).flip.reflection ⟨(i, j), hij⟩ lam := by
+      ext a
+      rw [← coreflection_eq_flip_reflection, diagonalRootDatum_coreflection_apply,
+        Function.comp_apply]
+    rw [Equiv.Perm.coe_mul, ← Function.comp_assoc, ih, hswap, reflection_mem_saturatedSet_iff]
+
 /-- **The dominance order on the characters of the diagonal torus of `GLₙ` is detected by the
 cocharacters with weakly increasing exponents.** Let `x = (x₀, …, xₙ₋₁)` and `y` be characters
 of the diagonal torus with `⟨x, ψ⟩ ≤ ⟨y, ψ⟩` for every cocharacter
@@ -110,5 +144,82 @@ theorem dominates_of_forall_pairing_le {n : ℕ} {x y : Multiplicative (ULift.{u
         absurd ((Fin.le_iff_val_le_val.mp hab).trans_lt hb) ha, le_rfl]
     simpa only [prefixSum_def, mul_ite, mul_neg, mul_one, mul_zero, ← Finset.sum_filter,
       Finset.sum_neg_distrib, neg_le_neg_iff] using hj
+
+/-! ### Cone dominance on the rational weights of `GL₂` -/
+
+open scoped TensorProduct
+
+/-- The pairing of a weight `x` of `GL₂` with the cocharacter `(1, 1)` of the scalar matrices, its
+central component, is `x₀ + x₁`. -/
+theorem toLinearMap_integralWeight_one_tmul_one (x : Fin 2 → ℤ) :
+    (rationalRootPairing.{u} 1).toLinearMap (integralWeight x) (1 ⊗ₜ 1) = x 0 + x 1 := by
+  rw [toLinearMap_integralWeight_tmul]
+  simp [Fin.sum_univ_succ]
+
+/-- The pairing of a weight `x` of `GL₂` with the cocharacter `(1, 0)`, `t ↦ diag(t, 1)`, is
+`x₀`. -/
+theorem toLinearMap_integralWeight_one_tmul_single_zero (x : Fin 2 → ℤ) :
+    (rationalRootPairing.{u} 1).toLinearMap (integralWeight x)
+      (1 ⊗ₜ Pi.single (ULift.up 0) 1) = x 0 := by
+  rw [toLinearMap_integralWeight_tmul]
+  simp [Pi.single_apply]
+
+/-- **Cone dominance on the rational weights of `GL₂`**: `s ≤ s'` exactly when `s` and `s'` have the
+same central component, their pairing with the cocharacter `(1, 1)` of the scalar matrices, and the
+pairing of `s` with the cocharacter `(1, 0)`, `t ↦ diag(t, 1)`, is at most that of `s'`. Both
+cocharacters are nonnegative on the simple root `e₀ - e₁`, and the first vanishes on it. -/
+theorem rootConeLE_one_iff (s s' : ℚ ⊗[ℤ] (ULift.{u} (Fin 2) →₀ ℤ)) :
+    (rationalRootPairing.{u} 1).rootConeLE (rationalRootBase 1) s s' ↔
+      (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ 1) =
+          (rationalRootPairing.{u} 1).toLinearMap s' (1 ⊗ₜ 1) ∧
+        (rationalRootPairing.{u} 1).toLinearMap s (1 ⊗ₜ Pi.single (ULift.up 0) 1) ≤
+          (rationalRootPairing.{u} 1).toLinearMap s' (1 ⊗ₜ Pi.single (ULift.up 0) 1) := by
+  constructor
+  · intro h
+    refine ⟨toLinearMap_apply_eq_of_rootConeLE _ _ h fun i hi ↦ ?_,
+      toLinearMap_apply_le_of_rootConeLE _ _ h fun i hi ↦ ?_⟩ <;>
+    · rw [support_rationalRootBase_one, Finset.mem_singleton] at hi
+      rw [hi, root'_tmul]
+      simp
+  · rintro ⟨h₁, h₂⟩
+    obtain ⟨c, rfl⟩ := exists_eq_sum_smul_integralWeight_single s
+    obtain ⟨c', rfl⟩ := exists_eq_sum_smul_integralWeight_single s'
+    -- In coordinates, `h₁` and `h₂` read `c₀ + c₁ = c'₀ + c'₁` and `c₀ ≤ c'₀`,
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, map_add, map_smul,
+      LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+      toLinearMap_integralWeight_one_tmul_one, toLinearMap_integralWeight_one_tmul_single_zero]
+      at h₁ h₂
+    norm_num [Pi.single_apply] at h₁ h₂
+    -- so `s' - s = (c'₀ - c₀) (e₀ - e₁)` is a nonnegative multiple of the simple root.
+    refine (rootConeLE_iff_exists_nonneg _ _).2 ⟨fun _ ↦ c' 0 - c 0, fun _ _ ↦ by linarith, ?_⟩
+    have hα : integralWeight.{u} ![1, -1] =
+        integralWeight (Pi.single 0 1) - integralWeight (Pi.single 1 1) := by
+      rw [← map_sub]
+      congr 1
+      funext a
+      fin_cases a <;> simp
+    rw [support_rationalRootBase_one, Finset.sum_singleton, root_diagonalSimpleRootIndex_one, hα]
+    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, Fin.succ_zero_eq_one]
+    rw [show c' 1 = c 0 + c 1 - c' 0 by linarith]
+    module
+
+/-- **Agreement on the coroots does not make weights comparable**: the weights `(0, 0)` and
+`(1, 1)` of `GL₂` take the same value `0` on every coroot, but neither lies below the other in
+cone dominance, as their central components `0` and `2` differ. -/
+theorem forall_coroot'_eq_and_incompRel_integralWeight_zero_zero_one_one :
+    (∀ p, (rationalRootPairing.{u} 1).coroot' p (integralWeight ![0, 0]) =
+        (rationalRootPairing.{u} 1).coroot' p (integralWeight ![1, 1])) ∧
+      IncompRel ((rationalRootPairing.{u} 1).rootConeLE (rationalRootBase 1))
+        (integralWeight ![0, 0]) (integralWeight ![1, 1]) := by
+  refine ⟨fun p ↦ ?_, ?_, ?_⟩
+  · -- Both weights are constant, so they pair to `0` with every coroot `e_i - e_j`.
+    obtain ⟨⟨⟨i⟩, ⟨j⟩⟩, -⟩ := p
+    rw [coroot'_integralWeight, coroot'_integralWeight]
+    fin_cases i <;> fin_cases j <;> simp
+  all_goals
+    rw [rootConeLE_one_iff, toLinearMap_integralWeight_one_tmul_one,
+      toLinearMap_integralWeight_one_tmul_one, toLinearMap_integralWeight_one_tmul_single_zero,
+      toLinearMap_integralWeight_one_tmul_single_zero]
+    norm_num
 
 end TauCeti.GeneralLinear

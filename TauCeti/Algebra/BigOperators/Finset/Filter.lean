@@ -24,6 +24,9 @@ level `m ≥ 1`.
 
 ## Main results
 
+* `Finset.prod_filter_eq_prod_subtype_of_injective`,
+  `Finset.sum_filter_eq_sum_subtype_of_injective`: reindexing along an injective map from a
+  subtype onto the filtered indices.
 * `Finset.prod_filter_or_eq_of_not`, `Finset.sum_filter_or_eq_of_not`: adjoining one point to
   the condition of a filtered product or sum.
 * `Finset.prod_filter_eq_one_of_ne`, `Finset.sum_filter_eq_zero_of_ne`: a filtered product or sum
@@ -44,11 +47,35 @@ level `m ≥ 1`.
   sum counts a baseline at every index and a correction at the indices satisfying the predicate.
 * `Finset.prod_subtype_le_eq_mul_lt`, `Finset.sum_subtype_le_eq_add_lt`: for an injective ranking,
   the product or sum over `{j // o j ≤ o k}` splits off the `k`-th factor from `{j // o j < o k}`.
+* `Finset.prod_apply_min_min_eq_prod_filter_lt`, `Finset.sum_apply_min_min_eq_sum_filter_lt`: a
+  product or sum over intervals `(s i, t i]` truncated at `T`, whose factors at degenerate intervals
+  are trivial, only involves the intervals with `s i < min (t i) T`.
 -/
 
 public section
 
 namespace Finset
+
+/-- Reindex a filtered product by an injective dependent map whose image is exactly the
+set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/
+@[to_additive /-- Reindex a filtered sum by an injective dependent map whose image is exactly
+the set of indices satisfying `q`. Only the subtype satisfying `p` needs a finite enumeration
+on the source side. -/]
+theorem prod_filter_eq_prod_subtype_of_injective {ι κ M : Type*} [Fintype κ] [CommMonoid M]
+    (p : ι → Prop) [Fintype (Subtype p)] (q : κ → Prop) [DecidablePred q]
+    (op : ∀ r, p r → κ)
+    (inj : ∀ {r s} {hr : p r} {hs : p s}, op r hr = op s hs → r = s)
+    (image : ∀ y, q y ↔ ∃ r h, op r h = y)
+    (f : κ → M) :
+    ∏ y with q y, f y = ∏ r : {r // p r}, f (op r.val r.property) := by
+  symm
+  refine prod_bij (fun r _ ↦ op r.val r.property)
+    (fun r _ ↦ mem_filter.mpr ⟨mem_univ _, (image _).mpr ⟨r, _, rfl⟩⟩)
+    (fun _ _ _ _ h ↦ Subtype.ext (inj h)) ?_ (fun _ _ ↦ rfl)
+  intro y hy
+  obtain ⟨r, hr, he⟩ := (image y).mp (mem_filter.mp hy).2
+  exact ⟨⟨r, hr⟩, mem_univ _, he⟩
 
 /-- Multiplying `if p i then a else 1` over `s` raises `a` to the number of elements of `s`
 satisfying `p`. -/
@@ -185,5 +212,23 @@ theorem prod_subtype_le_eq_mul_lt {ι α M : Type*} [Fintype ι] [LinearOrder α
   rw [← prod_subtype (univ.filter fun j ↦ o j ≤ o k) (fun _ ↦ mem_filter_univ _) f,
       ← prod_subtype (univ.filter fun j ↦ o j < o k) (fun _ ↦ mem_filter_univ _) f,
       filter_le_eq_insert_filter_lt ho k, prod_insert (by simp)]
+
+/-- Let `f i a b` be trivial for `a = b`. In a product of the `f i` over intervals `(s i, t i]`
+truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their left endpoint
+is not truncated. -/
+@[to_additive /-- Let `f i a b` vanish for `a = b`. In a sum of the `f i` over intervals
+`(s i, t i]` truncated at `T`, only the intervals with `s i < min (t i) T` contribute, and their
+left endpoint is not truncated. -/]
+theorem prod_apply_min_min_eq_prod_filter_lt {ι α M : Type*} [LinearOrder α] [CommMonoid M]
+    {I : Finset ι} {s t : ι → α} (T : α) {f : ι → α → α → M} (hst : ∀ i ∈ I, s i ≤ t i)
+    (hf : ∀ i ∈ I, ∀ a, f i a a = 1) :
+    ∏ i ∈ I, f i (min (s i) T) (min (t i) T) =
+      ∏ i ∈ I with s i < min (t i) T, f i (s i) (min (t i) T) := by
+  rw [prod_filter]
+  refine prod_congr rfl fun i hi ↦ ?_
+  split_ifs with h
+  · rw [min_eq_left (h.le.trans (min_le_right _ _))]
+  · rw [le_antisymm (min_le_min_right T (hst i hi)) (le_min (not_lt.1 h) (min_le_right _ _)),
+      hf i hi]
 
 end Finset

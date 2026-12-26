@@ -140,6 +140,12 @@ theorem linearHomotopy_def (β : ℝ → ℝ) (z : ℝ × ℝ) (x : V) :
     linearHomotopy β H₀ H₁ z x = H₀ z.2 x + β z.1 * (H₁ z.2 x - H₀ z.2 x) :=
   (rfl)
 
+/-- The linear homotopy from `0` to `H₁` with profile `β` is `β(s) H₁(t)`. -/
+@[simp]
+theorem linearHomotopy_zero_left (β : ℝ → ℝ) (H₁ : ℝ → V → ℝ) (z : ℝ × ℝ) (x : V) :
+    linearHomotopy β 0 H₁ z x = β z.1 * H₁ z.2 x := by
+  simp [linearHomotopy_def]
+
 /-- The linear homotopy is `H₀` where the profile vanishes. -/
 @[simp]
 theorem linearHomotopy_of_eq_zero {β : ℝ → ℝ} {z : ℝ × ℝ} (h : β z.1 = 0) (x : V) :

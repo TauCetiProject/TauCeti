@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Normalize
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 
 /-!
 # Fubini's theorem for Bochner spaces
@@ -289,7 +290,6 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
   by_cases hc : c = 0
   · rw [hc, indicator_zero, ← Pi.zero_def, curryLp_zero]
     exact stronglyMeasurable_zero
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   set G := {x : α | ν (Prod.mk x ⁻¹' A) < ∞}
   have hG : MeasurableSet G := measurableSet_lt (measurable_measure_prodMk_left hA) measurable_const
   have hS (k : ℕ) : ν (spanningSets ν k) ≠ ∞ := (measure_spanningSets_lt_top ν k).ne
@@ -308,7 +308,7 @@ private theorem stronglyMeasurable_curryLp_indicator [Fact (1 ≤ p)] (hp : p �
     rw [curryLp_of_not_memLp]
     · exact tendsto_const_nhds
     rw [indicator_section,
-      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp0 hp]
+      TauCeti.memLp_indicator_const_iff (measurable_prodMk_left hA).nullMeasurableSet hp]
     exact not_or.2 ⟨hc, not_not.2 (not_lt_top_iff.1 hx)⟩
 
 variable {μ : Measure α}

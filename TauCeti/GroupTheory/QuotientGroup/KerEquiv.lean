@@ -9,7 +9,11 @@ public import Mathlib.GroupTheory.QuotientGroup.Basic
 import TauCeti.Algebra.Group.Subgroup.Map
 
 /-!
-# Evaluating the first isomorphism theorem on a class
+# Comparing homomorphisms modulo subgroups and evaluating the first isomorphism theorem
+
+Two homomorphisms agree modulo a normal subgroup exactly when their pointwise ratios
+belong to it. For the kernel of a homomorphism, this is equivalent to equality after
+composition with that homomorphism.
 
 Mathlib packages the first isomorphism theorem for a surjective homomorphism `φ : G →* M` as
 `QuotientGroup.quotientKerEquivOfSurjective φ hφ : G ⧸ φ.ker ≃* M`. It is defined through
@@ -28,6 +32,9 @@ definitions. The first two are the group-theoretic counterparts of Mathlib's
 Mathlib.
 
 ## Main statements
+
+* `Subgroup.mk'_comp_eq_mk'_comp_iff` compares homomorphisms modulo a normal subgroup.
+* `MonoidHom.mk'_ker_comp_eq_iff` specializes the comparison to a kernel.
 
 * `TauCeti.QuotientGroup.quotientKerEquivOfSurjective_apply_mk`: the isomorphism
   `G ⧸ φ.ker ≃* M` sends the class of `g` to `φ g`; its additive counterpart is
@@ -228,3 +235,24 @@ theorem existsUnique_extend_of_sup_eq_top {G M : Type*} [Group G] [Monoid M]
   exact (DFunLike.congr_fun hR'_comp ⟨x, hx⟩).trans (DFunLike.congr_fun hR_comp ⟨x, hx⟩).symm
 
 end MonoidHom
+
+namespace Subgroup
+
+variable {Γ E : Type*} [MulOne Γ] [Group E] (K : Subgroup E) [K.Normal]
+
+/-- Two homomorphisms `ψ, φ : Γ →* E` have the same composite with the quotient map `E → E ⧸ K`
+exactly when `ψ γ * (φ γ)⁻¹ ∈ K` for all `γ`. -/
+theorem mk'_comp_eq_mk'_comp_iff {φ ψ : Γ →* E} :
+    (QuotientGroup.mk' K).comp ψ = (QuotientGroup.mk' K).comp φ ↔ ∀ γ, ψ γ * (φ γ)⁻¹ ∈ K := by
+  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_iff_div_mem, div_eq_mul_inv]
+
+end Subgroup
+
+/-- Two homomorphisms agree modulo a kernel exactly when their composites agree. -/
+theorem MonoidHom.mk'_ker_comp_eq_iff {Γ E Q : Type*} [MulOne Γ] [Group E] [MulOneClass Q]
+    (α : E →* Q) {φ ψ : Γ →* E} :
+    (QuotientGroup.mk' α.ker).comp ψ = (QuotientGroup.mk' α.ker).comp φ ↔
+      α.comp ψ = α.comp φ := by
+  simp only [DFunLike.ext_iff, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_iff_div_mem, MonoidHom.div_mem_ker_iff]

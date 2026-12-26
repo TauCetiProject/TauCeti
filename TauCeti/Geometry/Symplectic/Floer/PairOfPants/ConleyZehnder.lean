@@ -15,7 +15,6 @@ import TauCeti.Geometry.Symplectic.Floer.Sobolev.Catenation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.DecayingPerturbation
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Orbit
-import TauCeti.Topology.MetricSpace.Pseudo.Basic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Family.EndStructure
 import TauCeti.Geometry.Symplectic.Floer.Continuation.Path
 import TauCeti.Analysis.InnerProductSpace.Calculus
@@ -787,8 +786,8 @@ loops `y_q`, with slice defects tending uniformly to zero. Then for every `ε > 
 fields of the linearized operators of this datum along `u` and along `w` are within `ε` of each
 other off a compact subset of `S`: far out on each end both are close to the end model at `y_q`
 (`eventually_forall_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt`, in the namespace
-`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer, which loses at most a
-factor `2` (`TauCeti.ConformalBandChart.norm_le_two_mul_norm_comp_transferCoeff_one`). -/
+`TauCeti.SymplecticForm`), read through the jet coefficient of the transfer
+(`TauCeti.Floer.exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff`). -/
 private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContDiff ℝ 2 (uncurry (H q))) {y : Puncture → ℝ → F}
@@ -828,40 +827,12 @@ private theorem exists_isCompact_forall_norm_floerConformalJetCoeff_sub_le
         (imInnerSymplecticForm F).floerConformalJetCoeff cylindricalWeight
           (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε := by
-  -- Far out on every end both coefficient fields, read through the transfer, are within `ε / 4`
-  -- of the end model at the orbit.
-  obtain ⟨S₀, hS₀⟩ := eventually_atTop.1
-    ((eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hu hFu hux hδu (div_pos hε four_pos)).and
-    (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt hH hHs hyc
-      hw hFw hwx hδw (div_pos hε four_pos)))
-  -- The compact set is the truncation at the height `max S₀ 1`.
-  refine ⟨Complex.equivRealProdCLM.symm ⁻¹' truncation (max S₀ 1),
-    isCompact_preimage_truncation _, preimage_truncation_subset_thricePuncturedSphereReal _,
-    fun z hz hzK ↦ ?_⟩
-  obtain ⟨q, hq⟩ := exists_lt_fst_positiveEndCoord_of_notMem_truncation hz hzK
-  -- The point `z` is `φ'_q(ζ)` for its band coordinates `ζ = (s, t)`, with `t ∈ [0, 1)`.
-  have hζ₁ : (endBandCoord q z).1 = (positiveEndCoord q z).1 := by rw [endBandCoord_apply]
-  set ζ := endBandCoord q z
-  have hz' : positiveEndChart q ζ = z := by
-    rw [← apply_positiveEndCoord_eq_apply_endBandCoord (positiveEndChart_add_one q)]
-    exact positiveEndChart_positiveEndCoord_of_pos_fst_positiveEndCoord
-      (zero_lt_one.trans_le ((le_max_right S₀ 1).trans hq.le))
-  have ht : ζ.2 ∈ Icc (0 : ℝ) 1 := Ico_subset_Icc_self (endBandCoord_mem q z).2
-  obtain ⟨hu', hw'⟩ := hS₀ ζ.1 (hζ₁ ▸ (le_max_left S₀ 1).trans hq.le)
-  have h₁ := hu' q ζ.2 ht
-  have h₂ := hw' q ζ.2 ht
-  rw [Prod.mk.eta, hz'] at h₁ h₂
-  -- The transfer loses at most a factor `2`, since `r √ρ ≥ 1` on the end.
-  refine ((positiveEndBandChart q).norm_le_two_mul_norm_comp_transferCoeff_one
-    (one_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) _).trans ?_
-  rw [ContinuousLinearMap.sub_comp]
-  -- The triangle inequality through the end model.
-  have htri (A B E : F × F × F →L[ℝ] F) (hA : ‖A - E‖ < ε / 4) (hB : ‖B - E‖ < ε / 4) :
-      2 * ‖A - B‖ ≤ ε := by
-    linarith [norm_sub_le_norm_sub_add_norm_sub A E B, norm_sub_rev E B]
-  exact htri _ _ _ h₁ h₂
+          (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x I) w z‖ ≤ ε :=
+  exists_isCompact_forall_norm_sub_le_of_comp_transferCoeff
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hu hFu hux hδu hε).mono fun _ hs ↦ hs q)
+    (fun q _ hε ↦ (eventually_forall_puncture_norm_floerConformalJetCoeff_comp_transferCoeff_sub_lt
+      hH hHs hyc hw hFw hwx hδw hε).mono fun _ hs ↦ hs q) hε
 
 /-- **The index along a map with asymptotic ends, for the pair-of-pants datum.** Let `u` be `C¹`
 on `S`, solve the Floer equation of the pair-of-pants datum of `H` with the structure `i` beyond the
@@ -1038,38 +1009,6 @@ theorem
     hux hδ hFred
   exact ⟨hFJ, by rw [hindJ]; exact hind⟩
 
-/-- **Exponential convergence on an end gives the end hypotheses.** If the loops of `u ∘ φ'_q`
-converge to an orbit `y` of the end Hamiltonian `H'_q`, and the derivatives of `u ∘ φ'_q` to that
-of the stationary cylinder over `y`, at an exponential rate on `t ∈ [0, 1]`, then the loops
-converge uniformly and the slice defects of `u ∘ φ'_q` tend uniformly to zero. -/
-theorem tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp {H : Puncture → ℝ → F → ℝ}
-    {q : Puncture} (hHs : ContDiff ℝ 2 (uncurry (H q))) {y : ℝ → F}
-    (hy : ∀ t, HasDerivAt y
-      ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t)) t)
-    {u : ℝ × ℝ → F} {C κ : ℝ} (hκ : 0 < κ)
-    (hux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖(u ∘ positiveEndChart q) (s, t) - y t‖ ≤ C * Real.exp (-(κ * s)))
-    (hdux : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
-      ‖fderiv ℝ (u ∘ positiveEndChart q) (s, t) - (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight
-        ((imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t) (y t))‖ ≤
-          C * Real.exp (-(κ * s))) :
-    TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) y atTop (Icc 0 1) ∧
-    TendstoUniformlyOn (fun s t ↦ sliceDefect
-      (fun t ↦ (imInnerSymplecticForm F).hamiltonianVectorField (positiveEndHamiltonian H q t))
-        (u ∘ positiveEndChart q) (s, t)) 0 atTop (Icc 0 1) := by
-  have hc := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
-  have hU : TendstoUniformlyOn (fun s t ↦ u (positiveEndChart q (s, t))) y atTop (Icc 0 1) :=
-    tendstoUniformlyOn_of_dist_le hc (hux.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]
-      exact hs t ht)
-  refine ⟨hU, tendstoUniformlyOn_sliceDefect_of_fderiv
-    ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
-      (contDiff_uncurry_positiveEndHamiltonian hHs)).continuous hy hU
-    ((tendstoUniformlyOn_of_dist_le hc (hdux.mono fun s hs t ht ↦ by
-      rw [dist_eq_norm]
-      exact hs t ht)).congr_right fun t _ ↦ ContinuousLinearMap.ext fun p ↦ ?_)⟩
-  simp [(hy t).hasFDerivAt.fderiv]
-
 /-- **The index of a pair of pants converging to its orbits.** Let `F` be a finite-dimensional
 complex inner product space of complex dimension `n`, with the symplectic form `ω = Im ⟪·, ·⟫`,
 and let `H_q` be period-one, jointly `C³` Hamiltonians on the three ends `q` of the pair of pants
@@ -1138,8 +1077,10 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZeh
           (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) -
         Module.finrank ℂ F := by
   have hend (q : Puncture) :=
-    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le_exp ((hHs q).of_le (by norm_num)) (hy q)
-      (hκ q) (hux q) (hdux q)
+    tendstoUniformlyOn_and_sliceDefect_of_norm_sub_le
+      ((imInnerSymplecticForm F).contDiff_hamiltonianVectorField_uncurry (n := 1)
+        (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))).continuous
+      (hy q) (tendsto_const_mul_exp_neg_mul_atTop (C q) (hκ q)) (hux q) (hdux q)
   exact
     isFredholm_floerConformalSobolevOperator_and_index_eq_sum_orbitConleyZehnderIndex_sub_of_tendsto
         hH hHs hX hy hyp hnd hJ hJt hJr hJc hu hKs hKt hK hF (fun q ↦ (hend q).1)

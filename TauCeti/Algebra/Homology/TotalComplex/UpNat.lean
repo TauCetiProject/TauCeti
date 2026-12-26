@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Embedding.UpAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -282,7 +282,7 @@ def rowsSuccUpι :
   comm' := by
     rintro n _ rfl
     rcases n with _ | n
-    · exact (isZero_extend_X _ _ 0 fun i ↦ by simp).eq_of_src _ _
+    · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
     · dsimp only
       rw [extend_d_eq _ _ (embeddingUpAdd_f 1 n) (embeddingUpAdd_f 1 (n + 1))]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, rowsSuccUpιX_comm]
@@ -383,7 +383,7 @@ variable [HasZeroObject C]
 @[reassoc (attr := simp)]
 lemma rowsSuccUpι_rowZeroUpπ : rowsSuccUpι K ≫ rowZeroUpπ K = 0 := by
   ext (_ | n)
-  · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+  · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
   · rw [← cancel_epi (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso
       (embeddingUpAdd 1) (embeddingUpAdd_f 1 n)).inv]
     refine total.hom_ext _ fun p q h ↦ ?_
@@ -408,7 +408,7 @@ private def rowsSuccUpShortComplexXSplitting (n : ℕ) :
   | 0 =>
     { r := 0
       s := K.ιTotal (ComplexShape.up ℕ) 0 0 0 rfl
-      f_r := (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+      f_r := (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
       s_g := by simp
       id := by
         refine total.hom_ext _ fun p q h ↦ ?_
@@ -477,7 +477,7 @@ private def rowsSuccUpShortComplexMap :
   comm₁₂ := by
     refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
     rcases n with _ | n
-    · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+    · exact (isZero_extend_embeddingUpAdd_X _ (by simp)).eq_of_src _ _
     · simp only [HomologicalComplex.comp_f, rowsSuccUpι,
         extendMap_f _ (embeddingUpAdd 1) (embeddingUpAdd_f 1 n), Category.assoc,
         Iso.inv_hom_id_assoc, rowsSuccUpιX_naturality]

@@ -52,6 +52,8 @@ the full variable type is infinite.
 ## Main results
 
 * `Equiv.finsuppWeightEquiv`: reindexing is a bijection between the corresponding weight fibres.
+* `Finsupp.finite_of_nat_weight_le_of_finite_le`: nonzero natural weights with a finite sublevel
+  have finitely many exponent vectors of at most the given weight.
 * `Finsupp.finite_of_nat_weight_eq_of_finite_le`: nonzero natural weights with a finite sublevel
   have finite fibres of the given weight.
 
@@ -89,6 +91,8 @@ the full variable type is infinite.
 * `Finsupp.weight_add_const`: translating the weight vector `c` by `m` adds `degree w • m` to
   the weight of `w`.
 * `Finsupp.weight_eq_linearCombination`: the weight of `u` for `w` is `linearCombination R w u`.
+* `Finsupp.weight_eq_sum_of_support_subset`, `Finsupp.weight_eq_finsum`: the weight of `u` as a
+  sum over a finite set containing the support of `u`, and as a `finsum` over all indices.
 * `Finsupp.weight_comp`: the weight of `u` for the weights `f ∘ w` is `f (weight w u)`, for an
   additive map `f`.
 * `Finsupp.weight_lt_weight_of_toLex_lt`: for integer weights `y ≥ 0` with `B * y j < y i`
@@ -107,6 +111,8 @@ the full variable type is infinite.
 * `Finsupp.natCast_weight_eq_of_support_subset`: on monomials supported in a finite set `s`, the
   weight `weight w` agrees with any additive functional on `s → ℤ` taking the value `w i` on the
   `i`-th coordinate vector.
+* `Finset.mem_finsuppAntidiag_iff_degree`: the members of `s.finsuppAntidiag n` are the functions
+  of degree `n` supported in `s`.
 * `Finsupp.finite_degree_eq`, `Finsupp.finite_degree_le`: in finitely many variables there are
   finitely many exponent vectors of each degree, and of degree at most `n`.
 * `Finsupp.fintypeDegreeEq`: for a fintype of variables with decidable equality, the exponent
@@ -123,6 +129,10 @@ the full variable type is infinite.
   from `μ 0 + B * μ 1`.
 * `Finsupp.injOn_weight_pow`: uniqueness of base-`B` digits; the weight `i ↦ B ^ i` on `Fin m`,
   `d ↦ ∑ i, d i * B ^ i`, is injective on the exponent vectors with entries `< B`.
+* `Finsupp.finite_natCast_weight_eq`: for positive natural weights in finitely many variables,
+  each integer weight fibre is finite.
+* `Finsupp.shiftedWeightEqEquivSigma`: pairs of a label and an exponent vector of a given shifted
+  weight split by their label into weight fibres.
 * `Finsupp.finite_weightedStrip`: the weighted strip `{μ | μ 0 < B ∧ weight ![1, B] μ < N}` is
   finite. Polynomials in `Z = X 0` and `W = X 1` supported on it have `Z`-degree below `B`, which
   is the condition under which the power substitution `Z ↦ X, W ↦ X ^ B` is injective.
@@ -405,6 +415,20 @@ theorem weight_eq_linearCombination {R : Type*} [Semiring R] [AddCommMonoid M] [
     (w : σ → M) (u : σ →₀ R) : weight w u = linearCombination R w u :=
   rfl
 
+/-- The weight of `u` for the weights `w` is the sum of `u i • w i` over any finite set containing
+the support of `u`. -/
+theorem weight_eq_sum_of_support_subset {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) {u : σ →₀ R} {s : Finset σ} (h : u.support ⊆ s) :
+    weight w u = ∑ i ∈ s, u i • w i := by
+  rw [weight_apply, sum_of_support_subset u h (fun i c ↦ c • w i) fun _ _ ↦ zero_smul _ _]
+
+/-- The weight of `u` for the weights `w` is the finitely supported sum of `u i • w i` over all
+indices `i`. -/
+theorem weight_eq_finsum {R : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (w : σ → M) (u : σ →₀ R) : weight w u = ∑ᶠ i, u i • w i := by
+  rw [weight_eq_sum_of_support_subset w subset_rfl, finsum_eq_sum_of_support_subset]
+  exact fun i hi ↦ mem_support_iff.mpr fun h ↦ hi (by simp only [h, zero_smul])
+
 /-- The weight of `u` for the weights `f ∘ w` is the image under `f` of the weight of `u` for
 `w`. -/
 @[simp]
@@ -528,6 +552,16 @@ theorem natCast_weight_eq_of_support_subset {σ : Type*} [DecidableEq σ] {s : F
 
 end Finsupp
 
+namespace Finset
+
+/-- The members of `s.finsuppAntidiag n` are the functions of degree `n` supported in `s`. -/
+theorem mem_finsuppAntidiag_iff_degree {ι μ : Type*} [DecidableEq ι] [AddCommMonoid μ]
+    [HasAntidiagonal μ] [DecidableEq μ] {s : Finset ι} {n : μ} {f : ι →₀ μ} :
+    f ∈ s.finsuppAntidiag n ↔ f.degree = n ∧ f.support ⊆ s := by
+  simp only [mem_finsuppAntidiag', Finsupp.sum, Finsupp.degree_apply]
+
+end Finset
+
 namespace Finsupp
 
 /-- In finitely many variables there are finitely many exponent vectors of each degree. -/
@@ -644,27 +678,34 @@ theorem finite_weightedStrip (B N : ℕ) :
   · exact (finite_of_nat_weight_lt ![1, B] (Fin.forall_fin_two.2 ⟨one_ne_zero, hB.ne'⟩) N).subset
       fun _ h ↦ h.2
 
-/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
-theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+/-- Nonzero natural weights with a finite sublevel set at `n` admit only finitely many exponent
+vectors of weight at most `n`, even in infinitely many variables. -/
+theorem finite_of_nat_weight_le_of_finite_le {σ : Type*} (w : σ → ℕ)
     (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
-    {d : σ →₀ ℕ | weight w d = n}.Finite := by
+    {d : σ →₀ ℕ | weight w d ≤ n}.Finite := by
   classical
   let s : Set σ := {x | w x ≤ n}
   let e : s ↪ σ := Function.Embedding.subtype _
   have : Finite s := hfin.to_subtype
-  refine ((finite_of_nat_weight_eq (fun x : s => w x) (fun x => hw x) n).image
+  refine ((finite_of_nat_weight_le (fun x : s => w x) (fun x => hw x) n).image
     (embDomain e)).subset ?_
   intro d hd
   have hs : ↑d.support ⊆ Set.range e := by
     intro x hx
-    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans_eq hd
+    have hxw : w x ≤ n := (le_weight_of_ne_zero' w (mem_support_iff.mp hx)).trans hd
     exact ⟨⟨x, hxw⟩, rfl⟩
   refine ⟨comapDomain e d e.injective.injOn, ?_, embDomain_comapDomain hs⟩
   rw [Set.mem_ofPred_eq]
   calc
     _ = weight w (embDomain e (comapDomain e d e.injective.injOn)) := by
       simp only [weight_apply, sum_embDomain, e, Function.Embedding.subtype_apply]
-    _ = n := by rw [embDomain_comapDomain hs]; exact hd
+    _ ≤ n := by rw [embDomain_comapDomain hs]; exact hd
+
+/-- Nonzero natural weights with a finite sublevel set at degree n have a finite exponent fibre. -/
+theorem finite_of_nat_weight_eq_of_finite_le {σ : Type*} (w : σ → ℕ)
+    (hw : ∀ x, w x ≠ 0) (n : ℕ) (hfin : {x | w x ≤ n}.Finite) :
+    {d : σ →₀ ℕ | weight w d = n}.Finite :=
+  (finite_of_nat_weight_le_of_finite_le w hw n hfin).subset fun _ h ↦ h.le
 
 end Finsupp
 
@@ -781,5 +822,57 @@ theorem weight_eq_one_iff_of_pos {σ : Type*} (w : σ → ℕ) (hw : ∀ i, 0 < 
     exact he.symm
   · rintro ⟨i, hi, rfl⟩
     simp only [weight_single, one_smul, hi]
+
+end Finsupp
+
+namespace Finsupp
+
+section Count
+
+variable {σ β : Type*} [Finite σ]
+
+/-- Exponent vectors of a given integer weight are finite in number when all weights are
+positive: the integer-degree form of `Finsupp.finite_of_nat_weight_eq`. -/
+theorem finite_natCast_weight_eq (w : σ → ℕ) (hw : ∀ r, 0 < w r) (d : ℤ) :
+    Finite {a : σ →₀ ℕ // (weight w a : ℤ) = d} :=
+  Set.Finite.to_subtype (s := {a | (weight w a : ℤ) = d})
+    ((finite_of_nat_weight_eq w (fun r ↦ (hw r).ne') d.toNat).subset
+      fun a ha ↦ by simp only [Set.mem_ofPred_eq] at ha ⊢; omega)
+
+/-- Pairs `(j, a)` of a label and an exponent vector of shifted weighted degree `d` split by their
+label into exponent vectors of weight `d - s j`. -/
+def shiftedWeightEqEquivSigma (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ) :
+    {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d} ≃
+      Σ j, {a : σ →₀ ℕ // (weight (w j) a : ℤ) = d - s j} :=
+  (Equiv.subtypeProdEquivSigmaSubtype
+    fun j (a : σ →₀ ℕ) ↦ s j + weight (w j) a = d).trans
+      (Equiv.sigmaCongrRight fun j ↦ Equiv.subtypeEquivRight
+        (q := fun a ↦ (weight (w j) a : ℤ) = d - s j) fun a ↦ by omega)
+
+omit [Finite σ] in
+/-- The label of `shiftedWeightEqEquivSigma` is the label of the pair. -/
+@[simp]
+theorem shiftedWeightEqEquivSigma_apply_fst (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    (shiftedWeightEqEquivSigma s w d x).1 = x.val.1 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The exponent vector of `shiftedWeightEqEquivSigma` is the exponent vector of the pair. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_apply_snd (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (x : {x : β × (σ →₀ ℕ) // s x.1 + weight (w x.1) x.2 = d}) :
+    ((shiftedWeightEqEquivSigma s w d x).2 : σ →₀ ℕ) = x.val.2 := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+omit [Finite σ] in
+/-- The inverse of `shiftedWeightEqEquivSigma` reassembles the label and exponent vector. -/
+@[simp]
+theorem coe_shiftedWeightEqEquivSigma_symm_apply (s : β → ℤ) (w : β → σ → ℕ) (d : ℤ)
+    (j : β) (a : {a : σ →₀ ℕ // (weight (w j) a : ℤ) = d - s j}) :
+    ((shiftedWeightEqEquivSigma s w d).symm ⟨j, a⟩ : β × (σ →₀ ℕ)) = (j, a.val) := by
+  unfold shiftedWeightEqEquivSigma; rfl
+
+end Count
 
 end Finsupp

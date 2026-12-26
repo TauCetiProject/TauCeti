@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Integral.Average
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import Mathlib.Analysis.Calculus.Deriv.CompMul
 public import TauCeti.Analysis.Calculus.FDeriv.Comp
@@ -14,6 +16,7 @@ import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
@@ -52,6 +55,12 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
 `c * c`. On the complex plane, the Bochner case `MeasureTheory.Measure.integral_comp_smul` is
 restated likewise: pulling back by the real dilation `z ↦ t • z` divides the integral by `t²`.
 
+Dilation in the first coordinate preserves the product integral after compensation by the
+inverse Haar Jacobian. The parameter measure can be any s-finite measure for which the dilation
+factor is positive almost everywhere. For Lebesgue measure on the positive half-line, pairing a
+profile with the derivative of a test function along dilated rays gives the mass of the profile
+times the negative of the test value at the origin.
+
 ## Main declarations
 
 * `MeasureTheory.Measure.lintegral_comp_smul`:
@@ -78,6 +87,8 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `B(0, r)` to `B(c, R r)`, for `R > 0`, with factor `(R ^ n)⁻¹`.
 * `MeasureTheory.Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`: the corresponding
   scaling of the measure of a set under `z ↦ r⁻¹ • (x - z)`.
+* `MeasureTheory.Measure.setIntegral_ball_comp_inv_smul_sub`: for `R > 0`, the Bochner integral
+  over `B(c, R)` of `y ↦ g (R⁻¹ • (y - c))` is `Rⁿ` times the integral of `g` over the unit ball.
 * `MeasureTheory.Measure.map_mul_pi_addHaar_eq_smul`: the image of an additive Haar measure on
   `ℝ^ι` under `x ↦ (cᵢ xᵢ)ᵢ` is the measure scaled by `|∏ᵢ cᵢ|⁻¹`.
 * `TauCeti.integral_eq_smul_integral_add_mul`: `∫ y, F y = L • ∫ u, F (b + L * u)` on `ℝ` for
@@ -94,6 +105,17 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
 * `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0` the dilation `k_ε` has
   the same `L¹` norm as `k`, and `TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul_le`
   bounds its `L¹` norm by that of `k` for every real `ε`.
+* `TauCeti.lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul`: for `ε ≠ 0`,
+  `∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`, and
+  `TauCeti.lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul` drops the absolute value for `ε > 0`.
+* `MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul`: the dilation `k_ε` of
+  an a.e. strongly measurable function is a.e. strongly measurable for every real `ε`.
+* `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul`: for `ε ≠ 0`, the dilation `k_ε`
+  has the same `L¹` extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`, and
+  `TauCeti.lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le` bounds it by that of `k` for
+  every real `ε`.
+* `TauCeti.ae_norm_inv_pow_finrank_smul_comp_inv_smul_le`: an a.e. norm bound `‖k y‖ ≤ M` scales
+  to `‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` for every real `ε`.
 * `TauCeti.tendsto_integral_comp_inv_smul_smul`: for an integrable real or complex kernel `k` and
   a bounded function `g` continuous at `0`, the averages of `g` against `k_ε` converge to
   `(∫ k) • g 0` as `ε → 0⁺`.
@@ -107,6 +129,12 @@ restated likewise: pulling back by the real dilation `z ↦ t • z` divides the
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
 * `MeasureTheory.Measure.integral_comp_real_smul_complex`:
   `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
+* `MeasureTheory.Measure.integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul`:
+  dilation preserves integrability and the product integral for any s-finite parameter measure
+  with almost everywhere positive parameter.
+* `MeasureTheory.Measure.integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul`:
+  the ray pairing is integrable, and its integral factors as the mass of the profile times
+  the negative of the test value at the origin.
 -/
 
 public section
@@ -261,6 +289,28 @@ theorem setIntegral_ball_comp_add_smul {F : Type*} [NormedAddCommGroup F] [Norme
       Real.norm_of_nonneg hR.le, mul_lt_mul_iff_right₀ hR]
   rw [← hpre, setIntegral_comp_add_smul μ f c R, abs_of_pos (by positivity)]
 
+open Metric in
+/-- **Affine scaling of a Bochner integral over a ball.** For `R > 0`, the substitution
+`z = R⁻¹ • (y - c)` maps the ball `B(c, R)` onto the unit ball, with Jacobian `R⁻ⁿ` where `n` is
+the dimension of the ambient space:
+`∫_{B(c, R)} g (R⁻¹ • (y - c)) dy = Rⁿ • ∫_{B(0, 1)} g(z) dz`. As for
+`MeasureTheory.Measure.integral_comp_smul`, `g` need not be integrable. -/
+theorem setIntegral_ball_comp_inv_smul_sub {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (g : E → F) (c : E) {R : ℝ} (hR : 0 < R) :
+    ∫ y in ball c R, g (R⁻¹ • (y - c)) ∂μ = R ^ finrank ℝ E • ∫ z in ball 0 1, g z ∂μ := by
+  have hmem (y : E) : R⁻¹ • (y - c) ∈ ball (0 : E) 1 ↔ y ∈ ball c R := by
+    rw [mem_ball_zero_iff, mem_ball_iff_norm, norm_smul, norm_inv, Real.norm_of_nonneg hR.le,
+      inv_mul_lt_iff₀ hR, mul_one]
+  have hind : (ball c R).indicator (fun y ↦ g (R⁻¹ • (y - c))) =
+      fun y ↦ (ball (0 : E) 1).indicator g (R⁻¹ • (y - c)) := by
+    ext y
+    by_cases hy : y ∈ ball c R
+    · rw [Set.indicator_of_mem hy, Set.indicator_of_mem ((hmem y).2 hy)]
+    · rw [Set.indicator_of_notMem hy, Set.indicator_of_notMem (mt (hmem y).1 hy)]
+  rw [← integral_indicator measurableSet_ball, ← integral_indicator measurableSet_ball, hind,
+    integral_sub_right_eq_self (fun z ↦ (ball (0 : E) 1).indicator g (R⁻¹ • z)) c,
+    integral_comp_inv_smul_of_nonneg μ _ hR.le]
+
 /-- Multiplying the `i`-th coordinate of `ℝ^ι` by `cᵢ` is the linear map of the diagonal matrix
 of the `cᵢ`. -/
 private theorem mul_pi_eq_toLin'_diagonal {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
@@ -394,10 +444,10 @@ theorem integral_comp_inv_smul_smul {ε : ℝ} (hε : 0 < ε) (k : E → 𝕜) (
   simp_rw [h]
   exact integral_inv_pow_finrank_smul_comp_inv_smul hε G
 
-omit [MeasurableSpace E] [BorelSpace E] [RCLike 𝕜] [NormedSpace 𝕜 V] [IsScalarTower ℝ 𝕜 V] in
+omit [MeasurableSpace E] [BorelSpace E] in
 /-- On a zero-dimensional space every dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of `k` is `k` itself. -/
-private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero
-    (hd : finrank ℝ E = 0) (k : E → V) (ε : ℝ) (y : E) :
+private theorem inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero {W : Type*} [MulAction ℝ W]
+    (hd : finrank ℝ E = 0) (k : E → W) (ε : ℝ) (y : E) :
     (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y) = k y := by
   have : Subsingleton E := Module.finrank_zero_iff.1 hd
   simp only [hd, pow_zero, inv_one, one_smul, Subsingleton.elim (ε⁻¹ • y) y]
@@ -438,6 +488,76 @@ theorem integral_norm_inv_pow_finrank_smul_comp_inv_smul_le (k : E → V) (ε : 
   rcases eq_or_ne ε 0 with rfl | hε
   · simpa [zero_pow hd] using integral_nonneg fun y ↦ norm_nonneg (k y)
   · exact (integral_norm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- For `ε ≠ 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : ε ≠ 0)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal |(ε ^ finrank ℝ E)⁻¹| * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
+    Measure.lintegral_comp_inv_smul μ g hε, ← mul_assoc,
+    ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
+    inv_mul_cancel₀ (pow_ne_zero _ hε), abs_one, ENNReal.ofReal_one, one_mul]
+
+/-- For `ε > 0`, `L¹`-normalized dilation preserves the lower Lebesgue integral of `g : E → ℝ≥0∞`
+against an additive Haar measure:
+`∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ`. -/
+theorem lintegral_ofReal_inv_pow_finrank_mul_comp_inv_smul {ε : ℝ} (hε : 0 < ε)
+    (g : E → ℝ≥0∞) :
+    ∫⁻ x, ENNReal.ofReal (ε ^ finrank ℝ E)⁻¹ * g (ε⁻¹ • x) ∂μ = ∫⁻ x, g x ∂μ := by
+  simpa [abs_of_pos (inv_pos.2 (pow_pos hε _))] using
+    lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul (μ := μ) hε.ne' g
+
+/-- **Dilations of an a.e. strongly measurable function are a.e. strongly measurable**, at every
+real scale `ε`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [TopologicalSpace W] [SMul ℝ W] [ContinuousConstSMul ℝ W]
+    {k : E → W} (hk : AEStronglyMeasurable k μ) (ε : ℝ) :
+    AEStronglyMeasurable (fun y ↦ (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) μ := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [inv_zero, zero_smul]
+    exact aestronglyMeasurable_const
+  · exact (hk.comp_quasiMeasurePreserving
+      (Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε))).const_smul _
+
+/-- For `ε ≠ 0`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has the same `L¹`
+extended-norm integral `∫⁻ y, ‖k y‖ₑ ∂μ` as `k`. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) {ε : ℝ} (hε : ε ≠ 0) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ = ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  simp_rw [eNorm_smul, Real.eNorm_eq_ofReal_abs]
+  exact lintegral_ofReal_abs_inv_pow_finrank_mul_comp_inv_smul hε fun y ↦ ‖k y‖ₑ
+
+/-- At every real scale `ε`, the dilation `y ↦ ε⁻ᵈ • k (ε⁻¹ • y)` of a function `k` has `L¹`
+extended-norm integral at most `∫⁻ y, ‖k y‖ₑ ∂μ`: with equality for `ε ≠ 0`, while for `ε = 0`
+the dilation is `0` in positive dimension and `k` itself on a zero-dimensional space. -/
+theorem lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    (k : E → W) (ε : ℝ) :
+    ∫⁻ y, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ₑ ∂μ ≤ ∫⁻ y, ‖k y‖ₑ ∂μ := by
+  rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+  · simp only [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd, le_refl]
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp [zero_pow hd]
+  · exact (lintegral_eNorm_inv_pow_finrank_smul_comp_inv_smul k hε).le
+
+/-- If `‖k y‖ ≤ M` almost everywhere, then at every real scale `ε`,
+`‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M` almost everywhere. -/
+theorem ae_norm_inv_pow_finrank_smul_comp_inv_smul_le
+    {W : Type*} [SeminormedAddCommGroup W] [NormedSpace ℝ W]
+    {k : E → W} {M : ℝ} (hk : ∀ᵐ y ∂μ, ‖k y‖ ≤ M) (ε : ℝ) :
+    ∀ᵐ y ∂μ, ‖(ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)‖ ≤ |(ε ^ finrank ℝ E)⁻¹| * M := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · rcases eq_or_ne (finrank ℝ E) 0 with hd | hd
+    · filter_upwards [hk] with y hy
+      rw [inv_pow_finrank_smul_comp_inv_smul_of_finrank_eq_zero hd]
+      simpa [hd] using hy
+    · exact Eventually.of_forall fun y ↦ by simp [zero_pow hd]
+  · filter_upwards [(Measure.quasiMeasurePreserving_smul μ (inv_ne_zero hε)).ae hk] with y hy
+    rw [norm_smul, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left hy (abs_nonneg _)
 
 /-- **Dilations of an integrable kernel concentrate at the origin.** Let `k` be an integrable
 real or complex kernel and let `g` be an almost everywhere strongly measurable, essentially
@@ -563,3 +683,97 @@ theorem tendsto_integral_comp_inv_smul_smul_of_tendsto_average_norm_sub [Complet
 end Dilation
 
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+open Filter Set
+
+/-- If `t > 0` almost everywhere for an s-finite measure `ν`, dilation by `t⁻¹` in the first
+coordinate, compensated by the inverse Haar Jacobian, preserves integrability and the integral
+with respect to `μ.prod ν`. -/
+theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    {ν : Measure ℝ} [SFinite ν] (hν : ∀ᵐ t ∂ν, 0 < t)
+    {F : E × ℝ → V} (hiF : Integrable F (μ.prod ν)) :
+    Integrable (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
+      (μ.prod ν) ∧
+    (∫ p : E × ℝ, (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2)
+      ∂(μ.prod ν)) = ∫ p, F p ∂(μ.prod ν) := by
+  let n := Module.finrank ℝ E
+  let G (p : E × ℝ) := (p.2 ^ n)⁻¹ • F (p.2⁻¹ • p.1, p.2)
+  have hdil : QuasiMeasurePreserving (fun p : E × ℝ ↦ (p.2⁻¹ • p.1, p.2))
+      (μ.prod ν) (μ.prod ν) := by
+    have hm : Measurable (fun p : E × ℝ ↦ (p.2⁻¹ • p.1, p.2)) := by fun_prop
+    refine ⟨hm.aemeasurable, AbsolutelyContinuous.mk fun s hs hzero ↦ ?_⟩
+    rw [map_apply hm hs, prod_apply_symm (hm hs)]
+    rw [prod_apply_symm hs, lintegral_eq_zero_iff (measurable_measure_prodMk_right hs)] at hzero
+    apply (lintegral_eq_zero_iff (measurable_measure_prodMk_right (hm hs))).mpr
+    filter_upwards [hν, hzero] with t (ht : 0 < t) h
+    exact (quasiMeasurePreserving_smul μ (inv_ne_zero ht.ne')).preimage_null h
+  have hmG : AEStronglyMeasurable G (μ.prod ν) :=
+    (measurable_snd.pow_const n).inv.aestronglyMeasurable.smul
+      (hiF.aestronglyMeasurable.comp_quasiMeasurePreserving hdil)
+  obtain ⟨hslices, hnorm⟩ := (integrable_prod_iff' hiF.aestronglyMeasurable).mp hiF
+  have hiG : Integrable G (μ.prod ν) := by
+    refine (integrable_prod_iff' hmG).mpr ⟨?_, ?_⟩
+    · exact hslices.mono fun t hf ↦ hf.inv_pow_finrank_smul_comp_inv_smul t
+    · apply hnorm.congr
+      filter_upwards [hν] with t (ht : 0 < t)
+      exact (TauCeti.integral_norm_inv_pow_finrank_smul_comp_inv_smul (μ := μ)
+        (fun x ↦ F (x, t)) ht.ne').symm
+  refine ⟨hiG, ?_⟩
+  rw [integral_prod_symm _ hiG, integral_prod_symm _ hiF]
+  apply integral_congr_ae
+  filter_upwards [hν] with t (ht : 0 < t)
+  exact TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul (μ := μ) ht (fun x ↦ F (x, t))
+
+/-- The integral of a profile paired with the derivative along positively dilated rays
+factors as the mass of the profile times the negative of the test value at the origin. -/
+theorem integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [MeasurableSpace E] [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
+    {H φ : E → ℝ} (hiH : Integrable H μ)
+    (hφ : ContDiff ℝ 1 φ) (hc : HasCompactSupport φ) :
+    Integrable (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ *
+        (H (p.2⁻¹ • p.1) * fderiv ℝ φ p.1 (p.2⁻¹ • p.1)))
+      (μ.prod (volume.restrict (Ioi (0 : ℝ)))) ∧
+    (∫ x, ∫ t in Ioi (0 : ℝ), (t ^ Module.finrank ℝ E)⁻¹ *
+        (H (t⁻¹ • x) * fderiv ℝ φ x (t⁻¹ • x)) ∂volume ∂μ) =
+      (∫ x, H x ∂μ) * (-φ 0) := by
+  obtain ⟨C, hC⟩ := hc.exists_integral_Ioi_norm_fderiv_apply_ray_le hφ
+  let ν := volume.restrict (Ioi (0 : ℝ))
+  let F (p : E × ℝ) := H p.1 * fderiv ℝ φ (p.2 • p.1) p.1
+  let G (p : E × ℝ) := (p.2 ^ Module.finrank ℝ E)⁻¹ *
+    (H (p.2⁻¹ • p.1) * fderiv ℝ φ p.1 (p.2⁻¹ • p.1))
+  have hd := hφ.continuous_fderiv (by decide)
+  have hmF : AEStronglyMeasurable F (μ.prod ν) := hiH.aestronglyMeasurable.comp_fst.mul
+    ((hd.comp (continuous_snd.smul continuous_fst)).clm_apply continuous_fst).aestronglyMeasurable
+  have hiF : Integrable F (μ.prod ν) := by
+    refine (integrable_prod_iff hmF).mpr ⟨?_, ?_⟩
+    · exact ae_of_all _ fun z ↦ (hC z).1.const_mul (H z)
+    · apply (hiH.norm.mul_const C).mono' (hmF.norm.integral_prod_right')
+      filter_upwards with z
+      rw [Real.norm_of_nonneg (integral_nonneg fun _ ↦ norm_nonneg _)]
+      simp only [F, norm_mul, integral_const_mul]
+      exact mul_le_mul_of_nonneg_left (hC z).2 (norm_nonneg _)
+  obtain ⟨hi, he⟩ := integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul μ
+    (ν := ν) (ae_restrict_mem measurableSet_Ioi) hiF
+  have hG : (fun p : E × ℝ ↦ (p.2 ^ Module.finrank ℝ E)⁻¹ • F (p.2⁻¹ • p.1, p.2))
+      =ᵐ[μ.prod ν] G := by
+    have ht : ∀ᵐ t ∂ν, 0 < t := ae_restrict_mem measurableSet_Ioi
+    filter_upwards [(Measure.quasiMeasurePreserving_snd (μ := μ)).ae ht] with p hp
+    simp [F, G, smul_inv_smul₀ (ne_of_gt hp)]
+  have hiG := hi.congr hG
+  refine ⟨hiG, ?_⟩
+  rw [← integral_prod _ hiG, ← (integral_congr_ae hG), he, integral_prod _ hiF,
+    ← integral_mul_const]
+  apply integral_congr_ae
+  have hz : ∀ᵐ z ∂μ, z ≠ (0 : E) := by simp [ae_iff]
+  filter_upwards [hz] with z hz'
+  have hray : (∫ t in Ioi (0 : ℝ), fderiv ℝ φ (t • z) z) = -φ 0 := by
+    simpa only [zero_add] using hc.integral_Ioi_fderiv_apply_ray hφ 0 hz'
+  simp only [F, ν, integral_const_mul, hray]
+
+end MeasureTheory.Measure

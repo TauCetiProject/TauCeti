@@ -7,9 +7,12 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Quadratic.ChowlaSelberg
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Lattice
+public import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
+import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjugate.Section
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Isogeny.Integrality
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
-import TauCeti.NumberTheory.ComplexMultiplication.LatticeClass.Maximal
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.SquareIdealRepresentative
 import TauCeti.NumberTheory.NumberField.Global.Orders.Maximal
 import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice.PeriodBasis
@@ -19,17 +22,24 @@ import TauCeti.NumberTheory.NumberField.Quadratic.IdealLattice.PeriodBasis
 
 For a CM lattice `(L, t, a₁)` over `K = ℚ(√-d)`, `d ≡ 7 (mod 8)` prime, there is one `u ∈ ℂ` with
 `area(ℂ / Λ_{L'}) · |σ u|² = π · exp(γ - Re (L'/L)(1, χ_K)) · 2π / √d` for every automorphism `σ`
-of `ℂ` over `K` and every CM lattice `(L', t', σ a₁)`. It is not shown that `u` is a unit at every
-prime.
+of `ℂ` over `K` and every CM lattice `(L', t', σ a₁)`, and `‖ι' u‖ = 1` for every ring homomorphism
+`ι'` from `ℂ` into an ultrametric normed field, such as `ℂ_[p]`: `u` is a unit at every prime.
 
 With ideals `𝔠_𝒞`, one in each class, of product `(1)` and CM lattices `Λ_{D_𝒞} = μ_𝒞 𝔠_𝒞 Λ_L`, `u`
 is a `12 h`-th root of `∏ μ_𝒞¹² Δ(D_𝒞)`. Transporting isogenies both ways gives
 `Λ_{D_𝒞^σ} = σ(μ_𝒞) 𝔠_𝒞 Λ_{L'}`; then apply `TauCeti.NumberField.chowlaSelberg_classMean_covolume`.
+Multiplication by `μ_𝒞 c`, `c ∈ 𝔠_𝒞`, maps `Λ_L` into `Λ_{D_𝒞}`, and by `μ_𝒞⁻¹ c'`,
+`c' ∈ 𝔠_𝒞⁻¹`, maps `Λ_{D_𝒞}` into `Λ_L`, so these numbers are integral at every prime
+(`PeriodPair.IsCMLattice.norm_map_le_one_of_smul_le`). As `∏ 𝔠_𝒞 = (1)`, `∏ μ_𝒞` and its inverse
+are integral, and the discriminants are units
+(`PeriodPair.IsCMLattice.norm_map_weierstrassCurve_Δ_eq_one`).
 
 ## Main results
 
-* `TauCeti.NumberField.exists_covolume_mul_norm_sq_eq`: one scale `u` with
+* `TauCeti.NumberField.exists_covolume_mul_norm_sq_eq`: one scale `u`, a unit at every prime, with
   `area(Λ_{L'}) |σ u|² = π exp(γ - Re (L'/L)(1, χ)) 2π/√d` for all conjugate CM lattices.
+* `TauCeti.NumberField.norm_map_prod_div_eq_one`: if `Λ_L = x ι(A)` and `Λ_{M i} = y i ι(𝔠 i A)`
+  for CM lattices with `∏ 𝔠 i = 1`, then `∏ y i / x` is a unit at every prime.
 
 ## References
 
@@ -39,7 +49,13 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.CMLattice.scaledIdeal_map_mul_galConjugate_le`,
 `New.CMLattice.latticeModule_galConjugate_eq_mul`,
 `New.CMLattice.prod_area_mul_norm_disc_galConjugate` and `New.CMLattice.chowla_selberg` (its area
-clause only).
+clause). The unit clause of `New.CMLattice.chowla_selberg` and `New.CMLattice.norm_prod_le_one`,
+`New.QuadField.scaledIdeal_inv_mul_le_iff` and `New.CMLattice.prod_norm_eq_one`, in
+`src/Lib/CM/ChowlaSelberg.lean` of leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`,
+the same source, Apache 2.0, Copyright 2026 Anthropic, PBC), are adapted in
+`TauCeti.NumberField.norm_map_prod_div_eq_one` and the unit clause of
+`TauCeti.NumberField.exists_covolume_mul_norm_sq_eq`; there they are stated at the places
+`ℂ → ℂ_[p]`, here at every ring homomorphism from `ℂ` into an ultrametric normed field.
 -/
 
 public section
@@ -111,12 +127,7 @@ private theorem conj_mul_mem (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ) (hσ : ∀ x,
     (hD' : M'.IsNormalizedPointed r' (σ b₁)) {A B 𝔟 : FractionalIdeal (𝓞 K)⁰ K} {x y : ℂˣ}
     (hL : IsIdealLattice ι L A x) (hM : IsIdealLattice ι M B y) (h : 𝔟 * A ≤ B) {z : K}
     (hz : z ∈ 𝔟) {l : ℂ} (hl : l ∈ L'.lattice) : σ ((y : ℂ) / x) * ι z * l ∈ M'.lattice := by
-  obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := (y : ℂ) / x * ι z) fun _ hw ↦ by
-    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hw
-    obtain ⟨α, hα, rfl⟩ := (isIdealLattice_iff.mp hL l).1 hl
-    refine (isIdealLattice_iff.mp hM _).2 ⟨z * α, h (mul_mem_mul hz hα), ?_⟩
-    simp only [map_mul, smul_eq_mul]
-    field_simp
+  obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (hL.smul_le hM h hz)
   simpa [map_mul, hσ] using hC.conjugate_mul_mem hD hd hN σ hC' hD' hl
 
 /-- **Conjugation transports the lattice equation.** If `Λ_M = (y / x) ι(𝔠) Λ_L` for CM lattices
@@ -248,9 +259,50 @@ private theorem covolume_mul_norm_sq_of_idealLattices [NeZero d]
     (fun 𝒞 ↦ norm_ne_zero_iff.2 (M' 𝒞).weierstrassCurve_Δ_ne_zero)
     (by simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]) hvp hre
 
+omit [NumberField K] in
+/-- **The scales of a family of ideal multiples of a CM lattice multiply to a unit.** Let
+`d ≡ 7 (mod 8)` be squarefree, `(L, t, a₁)` and `(M i, r i, b i)` CM lattices with `Λ_L = x ι(A)`
+and `Λ_{M i} = y i ι(𝔠 i A)`, where `∏ i, 𝔠 i = 1`. Then `‖ι' (∏ i, y i / x)‖ = 1` for every ring
+homomorphism `ι'` from `ℂ` into an ultrametric normed field. -/
+theorem norm_map_prod_div_eq_one {F : Type*} [NormedField F] [IsUltrametricDist F]
+    (hd : d % 8 = 7) (hsq : Squarefree d) {T : Type*} [Fintype T] {L : PeriodPair}
+    {t a₁ : ℂ} (hC : L.IsCMLattice d t a₁) {M : T → PeriodPair} {r b : T → ℂ}
+    (hM : ∀ i, (M i).IsCMLattice d (r i) (b i)) {A : (FractionalIdeal (𝓞 K)⁰ K)ˣ}
+    {𝔠 : T → (FractionalIdeal (𝓞 K)⁰ K)ˣ} {x : ℂˣ} {y : T → ℂˣ} (hL : IsIdealLattice ι L A x)
+    (hMI : ∀ i, IsIdealLattice ι (M i) ↑(𝔠 i * A) (y i)) (h_prod : ∏ i, 𝔠 i = 1)
+    (ι' : ℂ →+* F) : ‖ι' (∏ i, (y i : ℂ) / x)‖ = 1 := by
+  cases isEmpty_or_nonempty T
+  · simp
+  -- a product `∏ s i` is integral if each `s i ι(𝔟 i)` is and `∏ 𝔟 i = 1`
+  have hle {s : T → ℂ} {𝔟 : T → (FractionalIdeal (𝓞 K)⁰ K)ˣ} (h𝔟 : ∏ i, 𝔟 i = 1)
+      (hs : ∀ i, ∀ z ∈ (𝔟 i : FractionalIdeal (𝓞 K)⁰ K), ‖ι' (s i * ι z)‖ ≤ 1) :
+      ‖ι' (∏ i, s i)‖ ≤ 1 := by
+    have h1 : (1 : K) ∈ ∏ i, ((𝔟 i : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) := by
+      have e : ∏ i, ((𝔟 i : FractionalIdeal (𝓞 K)⁰ K) : Submodule (𝓞 K) K) = 1 :=
+        (map_prod (FractionalIdeal.coeSubmoduleHom (𝓞 K)⁰ K) _ _).symm.trans (by
+          rw [← Units.coe_prod, h𝔟, Units.val_one, map_one])
+      rw [e]
+      exact Submodule.mem_one.mpr ⟨1, map_one _⟩
+    simpa using Submodule.prod_mul_map_mem_of_forall_mem (f := ι)
+      (O := ι'.integralScalarSubring.toSubsemiring) Finset.univ_nonempty
+      (fun i _ z hz ↦ RingHom.mem_integralScalarSubring.mpr
+        (hs i z (FractionalIdeal.mem_coeToSubmodule.mp hz))) h1
+  have h₁ : ‖ι' (∏ i, (y i : ℂ) / x)‖ ≤ 1 := hle h_prod fun i _ hz ↦
+    hC.norm_map_le_one_of_smul_le (hM i) hd hsq ι'
+      (hL.smul_le (hMI i) (Units.val_mul _ _).ge hz)
+  have h₂ : ‖ι' (∏ i, (x : ℂ) / y i)‖ ≤ 1 := hle (𝔟 := fun i ↦ (𝔠 i)⁻¹)
+    (by rw [Finset.prod_inv_distrib, h_prod, inv_one]) fun i _ hz ↦
+      (hM i).norm_map_le_one_of_smul_le hC hd hsq ι' ((hMI i).smul_le hL
+        (le_of_eq (by rw [← Units.val_mul, inv_mul_cancel_left])) hz)
+  have hmul : ‖ι' (∏ i, (y i : ℂ) / x)‖ * ‖ι' (∏ i, (x : ℂ) / y i)‖ = 1 := by
+    rw [← norm_mul, ← map_mul, ← Finset.prod_mul_distrib, Finset.prod_eq_one fun i _ ↦ by
+      rw [div_mul_div_cancel₀ x.ne_zero, div_self (y i).ne_zero], map_one, norm_one]
+  exact le_antisymm h₁ (hmul ▸ mul_le_of_le_one_right (norm_nonneg _) h₂)
+
 /-- **One scale for the conjugates of a CM lattice.** Let `d ≡ 7 (mod 8)` be prime, `K` quadratic
 of discriminant `-d` with `ι(𝓞 K) = ℤ + ℤ ω`, `χ` the character with `ζ_K = ζ · L(·, χ)` and
-`(L, t, a₁)` a CM lattice. There is `u` with `area(Λ_{L'}) |σ u|² = π exp(γ - Re (L'/L)(1, χ)) ·
+`(L, t, a₁)` a CM lattice. There is `u` with `‖ι' u‖ = 1` for every ring homomorphism `ι'` from
+`ℂ` into an ultrametric normed field, and `area(Λ_{L'}) |σ u|² = π exp(γ - Re (L'/L)(1, χ)) ·
 2π / √d` for every automorphism `σ` of `ℂ` fixing `ι(K)` and every CM lattice `(L', t', σ a₁)`. -/
 theorem exists_covolume_mul_norm_sq_eq [NeZero d] (hp : d.Prime)
     (hD : discr K = -(d : ℤ)) (hd : d % 8 = 7)
@@ -258,7 +310,8 @@ theorem exists_covolume_mul_norm_sq_eq [NeZero d] (hp : d.Prime)
     (χ : DirichletCharacter ℂ d)
     (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
     {L : PeriodPair} {t a₁ : ℂ} (hC : L.IsCMLattice d t a₁) :
-    ∃ u : ℂ, ∀ σ : ℂ ≃+* ℂ, (∀ x : K, σ (ι x) = ι x) →
+    ∃ u : ℂ, (∀ {F : Type*} [NormedField F] [IsUltrametricDist F] (ι' : ℂ →+* F), ‖ι' u‖ = 1) ∧
+      ∀ σ : ℂ ≃+* ℂ, (∀ x : K, σ (ι x) = ι x) →
       ∀ (L' : PeriodPair) (t' : ℂ), L'.IsCMLattice d t' (σ a₁) →
         ZLattice.covolume L'.lattice * ‖σ u‖ ^ 2 = π * Real.exp (Real.eulerMascheroniConstant -
           (deriv χ.LFunction 1 / χ.LFunction 1).re) * (2 * π / √d) := by
@@ -271,10 +324,20 @@ theorem exists_covolume_mul_norm_sq_eq [NeZero d] (hp : d.Prime)
   obtain ⟨A, x, hL⟩ := exists_isIdealLattice hιr (hst hC)
   choose M r b₁ y hM hMI using fun 𝒞 ↦
     exists_isCMLattice_isIdealLattice (d := d) hK hιr hy₀ (𝔠 𝒞 * A)
+  have hn : 12 * Fintype.card (ClassGroup (𝓞 K)) ≠ 0 :=
+    Nat.mul_ne_zero (by norm_num) Fintype.card_ne_zero
   obtain ⟨u, hu⟩ := IsAlgClosed.exists_pow_nat_eq
-    (∏ 𝒞, ((y 𝒞 : ℂ) / x) ^ 12 * (M 𝒞).weierstrassCurve.Δ)
-    (Nat.mul_pos (by norm_num : 0 < 12) (Fintype.card_pos (α := ClassGroup (𝓞 K))))
-  refine ⟨u, fun σ hσ L' t' hC' ↦ ?_⟩
+    (∏ 𝒞, ((y 𝒞 : ℂ) / x) ^ 12 * (M 𝒞).weierstrassCurve.Δ) (Nat.pos_of_ne_zero hn)
+  refine ⟨u, fun ι' ↦ ?_, fun σ hσ L' t' hC' ↦ ?_⟩
+  · -- `∏ μ_𝒞` and the discriminants are units, so `u ^ (12 h)` is one
+    have hsq : Squarefree d := hp.prime.squarefree
+    have hμ := norm_map_prod_div_eq_one hd hsq hC hM hL hMI h_prod ι'
+    have hΔ : ‖ι' (∏ 𝒞, (M 𝒞).weierstrassCurve.Δ)‖ = 1 := by
+      rw [map_prod, norm_prod]
+      exact Finset.prod_eq_one fun 𝒞 _ ↦ (hM 𝒞).norm_map_weierstrassCurve_Δ_eq_one hd hsq ι'
+    refine (pow_eq_one_iff_of_nonneg (norm_nonneg _) hn).1 ?_
+    rw [← norm_pow, ← map_pow, hu, Finset.prod_mul_distrib, Finset.prod_pow]
+    simp only [map_mul, map_pow, norm_mul, norm_pow, hμ, hΔ, one_pow, mul_one]
   obtain ⟨A', x', hL'⟩ := exists_isIdealLattice hιr (hst hC')
   choose M' r' hM' _ _ using fun 𝒞 ↦ (hM 𝒞).exists_galConjugate hd σ
   have hs (𝒞) : σ ((y 𝒞 : ℂ) / x) ≠ 0 := (map_ne_zero σ).2 (div_ne_zero (y 𝒞).ne_zero x.ne_zero)

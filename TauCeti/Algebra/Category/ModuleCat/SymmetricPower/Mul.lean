@@ -25,7 +25,7 @@ homogeneous laws of a commutative monoid object in graded modules, in the form t
 symmetric algebra of a sheaf of modules.
 
 The bilinear multiplication is Mathlib's `DirectSum.gMulLHom` for the grading
-`TauCeti.SymmetricAlgebra.gradedAlgebra` of the symmetric algebra by its homogeneous pieces, as
+`SymmetricAlgebra.gradedAlgebra` of the symmetric algebra by its homogeneous pieces, as
 Mathlib's `exteriorPower.wedge` does for exterior powers.
 
 ## Main declarations

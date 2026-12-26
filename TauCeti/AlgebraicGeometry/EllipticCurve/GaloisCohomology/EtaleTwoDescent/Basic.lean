@@ -204,17 +204,6 @@ private theorem mk_fCofactor_of_eq [W.toAffine.IsCharNeTwoNF] (p : W.toAffine.f.
     WeierstrassCurve.map_a₄, AdjoinRoot.algebraMap_eq]
   ring
 
-/-- At a root `x` of the `2`-division cubic with `x ≠ θ` in the factor field, the cofactor
-`f / (X - x)` vanishes there. -/
-private theorem mk_fCofactor_of_ne (p : W.toAffine.f.Factors) {x : K}
-    (hx : W.toAffine.f.eval x = 0) (hxe : ι p x ≠ θ p) :
-    AdjoinRoot.mk (p : K[X]) (W.toAffine.fCofactor x) = 0 := by
-  have hprod : AdjoinRoot.mk (p : K[X]) (W.toAffine.fCofactor x * (X - C x)) = 0 := by
-    rw [← W.toAffine.f_eq_mul_of_eval_eq_zero hx]
-    exact AdjoinRoot.mk_eq_zero.mpr p.dvd
-  rw [map_mul, map_sub, AdjoinRoot.mk_X, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at hprod
-  exact (mul_eq_zero.mp hprod).resolve_right (sub_ne_zero.mpr hxe.symm)
-
 /-- A non-root `x` of the `2`-division cubic is distinct from `θ` in the factor field. -/
 private theorem ne_root_of_eval_f_ne_zero (p : W.toAffine.f.Factors) {x : K}
     (hx : W.toAffine.f.eval x ≠ 0) : ι p x ≠ θ p := by
@@ -254,7 +243,7 @@ private theorem explicitFactor_eq_twoDescentUnit (p : W.toAffine.f.Factors)
         · rw [WeierstrassCurve.coe_twoDescentUnit_some_of_eq _ _ _ _ hxe,
             mk_fCofactor_of_eq W p hxe, hxe, sub_self, zero_add]
         · rw [WeierstrassCurve.coe_twoDescentUnit_some_of_ne _ _ _ _ hxe,
-            mk_fCofactor_of_ne W p hx hxe, add_zero]
+            W.toAffine.mk_fCofactor_of_ne p.dvd hx hxe, add_zero]
       · rw [W.toAffine.μX_of_eval_f_ne_zero hx, AdjoinRoot.modPowEquivPiFactors_unit]
         refine congrArg QuotientGroup.mk (Units.ext ?_)
         simp only [IsUnit.unit_spec]
@@ -502,14 +491,14 @@ private theorem isCoboundary₁_of_torsionCoeffWeilPairing_eq_zero [W.IsElliptic
     have h0 : e (γ T • z ((γ T)⁻¹ * g)) T = 0 := by
       calc e (γ T • z ((γ T)⁻¹ * g)) T = e (γ T • z ((γ T)⁻¹ * g)) (γ T • r T) := by rw [hγ T]
         _ = 0 := by rw [he, H _ _ hfix]
-    rw [hzg, map_add, AddMonoidHom.add_apply, h0, zero_add]
+    rw [hzg, map_add, add_apply, h0, zero_add]
   -- so `e₂(z(g), T) = m T - m (g⁻¹ T)`
   have hzm (g : AbsoluteGaloisGroup K) (T : W.TorsionCoeff 2) :
       e (z g) T = m T - m (g⁻¹ • T) := by
     have hg : (g * γ (g⁻¹ • T)) • r T = T := by
       rw [mul_smul, ← hr g⁻¹ T, hγ, smul_inv_smul]
     have h := hm hg
-    rw [hz _ _, map_add, AddMonoidHom.add_apply] at h
+    rw [hz _ _, map_add, add_apply] at h
     rw [← h, ← smul_inv_smul g T, he, smul_inv_smul,
       hm (by rw [hγ] : γ (g⁻¹ • T) • r (g⁻¹ • T) = g⁻¹ • T)]
     abel
@@ -525,7 +514,7 @@ private theorem isCoboundary₁_of_torsionCoeffWeilPairing_eq_zero [W.IsElliptic
   · rw [hS, map_zero]
   have hS' : g⁻¹ • S ≠ 0 := by rwa [ne_eq, smul_eq_zero_iff_eq]
   have hgP : e (g • P) S = e P (g⁻¹ • S) := by rw [← he g⁻¹, inv_smul_smul]
-  rw [map_sub, map_sub, AddMonoidHom.sub_apply, AddMonoidHom.sub_apply, hgP, hP hS, hP hS',
+  rw [map_sub, map_sub, sub_apply, sub_apply, hgP, hP hS, hP hS',
     hzm]
   abel
 
@@ -619,7 +608,7 @@ private theorem torsionCoeffWeilPairing_eq_zero_of_smul_eq (h2 : IsUnit ((2 : �
   · have hz0 : ((z : AbsoluteGaloisGroup K → W.TorsionCoeff 2) g : W.PointCoeff) =
         ((0 : W.TorsionCoeff 2) : W.PointCoeff) :=
       hinj (by rw [h0, ZeroMemClass.coe_zero, map_zero])
-    rw [Subtype.ext hz0, map_zero, AddMonoidHom.zero_apply]
+    rw [Subtype.ext hz0, map_zero, zero_apply]
   · rw [Subtype.ext (hinj (h1.trans hτT.symm)), WeierstrassCurve.torsionCoeffWeilPairing_self]
 
 /-- **A class of `H¹(G_K, E[2])` is detected by its factorwise images** (Silverman X.1.4): if its

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.UnitaryGroup
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.QuadraticForm.Matrix
 
@@ -47,24 +48,21 @@ theorem comp_mulVecLin_eigenvectorUnitary (Q : QuadraticMap ℝ (ι → ℝ) ℝ
     (hA : (LinearMap.BilinForm.toMatrix' (polarBilin Q)).IsHermitian) :
     Q.comp (hA.eigenvectorUnitary : Matrix ι ι ℝ).mulVecLin =
       weightedSumSquares ℝ fun i ↦ hA.eigenvalues i / 2 := by
-  set U : Matrix ι ι ℝ := (hA.eigenvectorUnitary : Matrix ι ι ℝ)
-  have hD : Uᵀ * LinearMap.BilinForm.toMatrix' (polarBilin Q) * U = diagonal hA.eigenvalues := by
-    have h := hA.conjStarAlgAut_star_eigenvectorUnitary
-    simp only [Unitary.conjStarAlgAut_apply, Unitary.coe_star, star_star] at h
-    simpa [U, Matrix.star_eq_conjTranspose, Matrix.conjTranspose_eq_transpose_of_trivial] using h
   ext x
-  have h2 : polar Q (U *ᵥ x) (U *ᵥ x) = 2 * Q (U *ᵥ x) := by
+  have h2 : polar Q ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x)
+      ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x) =
+        2 * Q ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x) := by
     rw [polar_self, two_nsmul, two_mul]
-  have hpol : polar Q (U *ᵥ x) (U *ᵥ x) = x ⬝ᵥ (diagonal hA.eigenvalues *ᵥ x) := by
-    rw [polar_eq_dotProduct_toMatrix'_mulVec, ← hD, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-      Matrix.dotProduct_mulVec x Uᵀ, Matrix.vecMul_transpose]
-  have hQ : Q (U *ᵥ x) = (x ⬝ᵥ (diagonal hA.eigenvalues *ᵥ x)) / 2 := by
-    rw [← hpol, h2]
-    ring
-  rw [comp_apply, Matrix.mulVecLin_apply, weightedSumSquares_apply, hQ, dotProduct,
-    Finset.sum_div]
+  -- `B_Q (U x, U x) = (U x)ᵀ A (U x) = ∑ λᵢ xᵢ²`
+  have hpol := polar_eq_dotProduct_toMatrix'_mulVec Q
+    ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x) ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x)
+  rw [hA.eigenvectorUnitary_mulVec_dotProduct_mulVec, h2] at hpol
+  have hQ : Q ((hA.eigenvectorUnitary : Matrix ι ι ℝ) *ᵥ x) =
+      (∑ i, hA.eigenvalues i * x i ^ 2) / 2 := by
+    linarith
+  rw [comp_apply, Matrix.mulVecLin_apply, weightedSumSquares_apply, hQ, Finset.sum_div]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Matrix.mulVec_diagonal, smul_eq_mul]
+  simp only [smul_eq_mul]
   ring
 
 /-- If the polar form of a real quadratic form `Q` is nondegenerate, no eigenvalue of its Gram

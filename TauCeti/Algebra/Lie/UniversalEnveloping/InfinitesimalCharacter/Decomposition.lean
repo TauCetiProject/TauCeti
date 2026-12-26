@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.PrimaryComponent
 public import TauCeti.Algebra.Lie.UniversalEnveloping.InfinitesimalCharacter.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Pi
 import TauCeti.Algebra.Algebra.Hom.Ker
@@ -37,6 +38,9 @@ the submodule.
 
 ## Main results
 
+* `TauCeti.UniversalEnvelopingAlgebra.mem_generalizedCharacter_iff_mem_primaryComponent`: for a
+  `U(L)`-module structure compatible with the Lie action, `M_χ` is the `ker χ`-primary component of
+  `M` as a module over the centre.
 * `TauCeti.UniversalEnvelopingAlgebra.iSupIndep_generalizedCharacter`: over a domain, the
   generalized eigenspaces of the centre in a torsion-free module are independent.
 * `TauCeti.UniversalEnvelopingAlgebra.isInternal_generalizedCharacter`: over a domain, if they span
@@ -48,6 +52,10 @@ the submodule.
 * `TauCeti.UniversalEnvelopingAlgebra.mem_iSup_generalizedCharacter_iff`: over a field, the vectors
   in the sum of the generalized eigenspaces are those killed by a finite product of kernels of
   characters.
+* `TauCeti.UniversalEnvelopingAlgebra.generalizedCharacter_eq_bot_of_forall_mem_prod`,
+  `TauCeti.UniversalEnvelopingAlgebra.finite_setOf_generalizedCharacter_ne_bot_of_forall_mem_prod`:
+  if a finite product of kernels of characters kills `M`, only the characters in the product have
+  nonzero generalized eigenspaces.
 * `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_injective`,
   `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_surjective`,
   `TauCeti.UniversalEnvelopingAlgebra.iSup_generalizedCharacter_eq_top_of_iSup_range_eq_top`,
@@ -77,6 +85,21 @@ variable [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup P] [Module R P] [LieRingModule L P] [LieModule R L P]
 
 local notation "U" => _root_.UniversalEnvelopingAlgebra R L
+
+/-! ### Primary components -/
+
+/-- **A generalized eigenspace of the centre is a primary component.** For a `U(L)`-module structure
+on `M` compatible with the `R`-structure and with the Lie action, the generalized `χ`-eigenspace is
+the `ker χ`-primary component of `M` as a module over the centre. -/
+theorem mem_generalizedCharacter_iff_mem_primaryComponent
+    [Module (_root_.UniversalEnvelopingAlgebra R L) M]
+    [IsScalarTower R (_root_.UniversalEnvelopingAlgebra R L) M]
+    (hcompat : ∀ (x : L) (m : M), _root_.UniversalEnvelopingAlgebra.ι R x • m = ⁅x, m⁆)
+    {χ : Subalgebra.center R U →ₐ[R] R} {m : M} :
+    m ∈ generalizedCharacter R L M χ ↔
+      m ∈ (RingHom.ker (χ : Subalgebra.center R U →+* R)).primaryComponent M := by
+  simp [Ideal.primaryComponent_mem, Submodule.mem_torsionBySet_iff, Subalgebra.smul_def,
+    representation_apply_eq_smul hcompat]
 
 /-! ### Independence -/
 
@@ -280,6 +303,7 @@ theorem mem_iSup_generalizedCharacter_iff {m : M} :
   -- As a module over the centre, `M` has the generalized eigenspaces as its primary components for
   -- the kernels of the characters.
   let := asModule K L M
+  have := isScalarTower_asModule K L M
   have hsmul (z : Subalgebra.center K U) (m : M) : z • m = centralAction K L M z m := by
     rw [Subalgebra.smul_def, asModule_smul_def, centralAction_apply]
   have hM (m : M) : m ∈ ⨆ χ, generalizedCharacter K L M χ ↔
@@ -288,8 +312,8 @@ theorem mem_iSup_generalizedCharacter_iff {m : M} :
     rw [← LieSubmodule.mem_toSubmodule, ← Submodule.mem_toAddSubmonoid,
       ← Submodule.mem_toAddSubmonoid, LieSubmodule.iSup_toSubmodule, Submodule.iSup_toAddSubmonoid,
       Submodule.iSup_toAddSubmonoid]
-    refine SetLike.ext_iff.mp (iSup_congr fun χ ↦ AddSubmonoid.ext fun m ↦ ?_) m
-    simp [Ideal.primaryComponent_mem, Submodule.mem_torsionBySet_iff, hsmul]
+    exact SetLike.ext_iff.mp (iSup_congr fun χ ↦ AddSubmonoid.ext fun m ↦
+      mem_generalizedCharacter_iff_mem_primaryComponent (asModule_ι_smul K L M)) m
   refine (hM m).trans <|
     (Ideal.mem_iSup_primaryComponent_iff fun _ _ ↦ AlgHom.isCoprime_ker).trans ?_
   simp only [Submodule.mem_torsionBySet_iff, SetLike.coe_sort_coe, Subtype.forall, hsmul]
@@ -303,6 +327,37 @@ theorem iSup_generalizedCharacter_eq_top_of_forall_mem_prod
     ⨆ χ, generalizedCharacter K L M χ = ⊤ :=
   eq_top_iff.mpr fun m _ ↦ mem_iSup_generalizedCharacter_iff.mpr
     ⟨s, fun z hz ↦ by rw [h z hz, LinearMap.zero_apply]⟩
+
+/-- If a finite product of kernels of characters of the centre kills a Lie module, then the
+generalized eigenspace of every character outside the product is zero. -/
+theorem generalizedCharacter_eq_bot_of_forall_mem_prod
+    (s : Multiset (Subalgebra.center K U →ₐ[K] K))
+    (h : ∀ z ∈ (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod, centralAction K L M z = 0)
+    {χ : Subalgebra.center K U →ₐ[K] K} (hχ : χ ∉ s) : generalizedCharacter K L M χ = ⊥ := by
+  -- `ker χ` is coprime to each factor of the product, hence to the product.
+  have hcop : IsCoprime (RingHom.ker (χ : Subalgebra.center K U →+* K))
+      (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod :=
+    Ideal.isCoprime_iff_sup_eq.mpr <| Ideal.sup_multiset_prod_eq_top fun q hq ↦ by
+      obtain ⟨ψ, hψ, rfl⟩ := Multiset.mem_map.mp hq
+      exact Ideal.isCoprime_iff_sup_eq.mp (AlgHom.isCoprime_ker fun h ↦ hχ (h ▸ hψ))
+  refine eq_bot_iff.mpr fun m hm ↦ ?_
+  obtain ⟨n, hn⟩ := mem_generalizedCharacter.mp hm
+  obtain ⟨a, ha, b, hb, hab⟩ := Ideal.isCoprime_iff_exists.mp (hcop.pow_left (m := n))
+  rw [LieSubmodule.mem_bot]
+  calc m = centralAction K L M (a + b) m := by rw [hab, map_one, one_apply_eq_self]
+    _ = 0 := by rw [map_add, LinearMap.add_apply, hn a ha, h b hb, LinearMap.zero_apply, add_zero]
+
+/-- If a finite product of kernels of characters of the centre kills a Lie module, then only
+finitely many characters have a nonzero generalized eigenspace. -/
+theorem finite_setOf_generalizedCharacter_ne_bot_of_forall_mem_prod
+    (s : Multiset (Subalgebra.center K U →ₐ[K] K))
+    (h : ∀ z ∈ (s.map fun χ : Subalgebra.center K U →ₐ[K] K ↦
+        RingHom.ker (χ : Subalgebra.center K U →+* K)).prod, centralAction K L M z = 0) :
+    {χ : Subalgebra.center K U →ₐ[K] K | generalizedCharacter K L M χ ≠ ⊥}.Finite :=
+  s.finite_toSet.subset fun _ hχ ↦ by_contra fun h' ↦
+    hχ (generalizedCharacter_eq_bot_of_forall_mem_prod s h h')
 
 /-- Over a field, a submodule of a Lie module that is the sum of its generalized eigenspaces for the
 centre is the sum of its own. -/

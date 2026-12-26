@@ -202,6 +202,16 @@ theorem constantCompositum_eq_top_of_eq_top (E : IntermediateField F F')
   rw [h] at hle
   exact eq_top_iff.2 fun z _ ↦ hle IntermediateField.mem_top
 
+/-- **Enlarging the adjoined field keeps the compositum everything**: if `F' = F · K` and `K` maps
+into `F'` through a field `E'`, then `F' = F · E'`. -/
+theorem constantCompositum_eq_top_of_isScalarTower {K F E' F' : Type*} [CommSemiring K] [Field F]
+    [Field E'] [Field F'] [Algebra K E'] [Algebra K F'] [Algebra E' F'] [Algebra F F']
+    [IsScalarTower K E' F'] (h : constantCompositum F K F' = ⊤) :
+    constantCompositum F E' F' = ⊤ := by
+  refine top_le_iff.mp (h ▸ (constantCompositum_le_iff F K F').2 fun c ↦ ?_)
+  rw [IsScalarTower.algebraMap_apply K E' F']
+  exact algebraMap_mem_constantCompositum F E' F' _
+
 variable {F k' F'} in
 /-- **Transitivity of constant composita in a tower**: if `F' = F · k'` and `F'' = F' · k''` in a
 compatible square of extensions, then `F'' = F · k''`. -/

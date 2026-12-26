@@ -24,14 +24,19 @@ By Remark 2.27 of Bhatt and Scholze, `lim_φ` is right adjoint to the inclusion 
 `δ`-rings into `δ`-rings. This file proves the bijection on hom-sets of that adjunction: for a
 perfect `δ`-ring `P`, composing with the zeroth coefficient is a bijection from `δ`-maps
 `P → lim_φ A` to `δ`-maps `P → A` (`TauCeti.DeltaRing.limPerfection.lift`). The inverse sends
-`g` to `x ↦ (g (φ⁻ⁿ x))_n`. Naturality of this bijection in `P` and `A` is not stated here.
+`g` to `x ↦ (g (φ⁻ⁿ x))_n`. It is natural in `P` and `A`: see
+`TauCeti.DeltaRingCat.limPerfectionAdjunction` for the adjunction of functors.
 
 ## Main definitions
 
 * `TauCeti.DeltaRing.limPerfection p A`: the inverse perfection `lim_φ A`, with its `δ`-structure
   `TauCeti.DeltaRing.instDeltaRingLimPerfection`.
 * `TauCeti.DeltaRing.limPerfection.coeff p A n`: the `n`-th coefficient `lim_φ A →+* A`.
+* `TauCeti.DeltaRing.limPerfection.map`: the `δ`-map `lim_φ A → lim_φ B` induced by a `δ`-map
+  `A → B`.
 * `TauCeti.DeltaRing.limPerfection.lift`: the hom-set bijection of the adjunction.
+* `TauCeti.DeltaRing.limPerfection.coeffZeroEquiv`: for perfect `A`, the zeroth coefficient is an
+  isomorphism `lim_φ A ≃+* A`.
 
 ## Main results
 
@@ -144,6 +149,35 @@ theorem coeff_frobeniusEquiv_symm (a : limPerfection p A) (n : ℕ) :
   conv_rhs => rw [← (isPerfect p A).frobenius_frobeniusEquiv_symm a]
   rw [coeff_succ_frobenius]
 
+section Map
+
+variable {B C : Type*} [CommRing B] [DeltaRing p B] [CommRing C] [DeltaRing p C]
+
+/-- The map `lim_φ A → lim_φ B` applying a `δ`-map `f : A → B` to every coefficient. -/
+def map (f : A →+* B) (hf : IsDeltaMap p f) : limPerfection p A →+* limPerfection p B :=
+  (RingHom.pi fun n ↦ f.comp (coeff p A n)).codRestrict _ fun a n ↦ by
+    simp only [RingHom.pi_apply, RingHom.comp_apply, ← hf.map_frobenius, frobenius_coeff_succ]
+
+@[simp]
+theorem coeff_map (f : A →+* B) (hf : IsDeltaMap p f) (n : ℕ) (a : limPerfection p A) :
+    coeff p B n (map f hf a) = f (coeff p A n a) :=
+  (rfl)
+
+/-- The map induced by a `δ`-map is a `δ`-map. -/
+theorem isDeltaMap_map (f : A →+* B) (hf : IsDeltaMap p f) : IsDeltaMap p (map f hf) :=
+  ⟨fun a ↦ ext fun n ↦ by simp [hf.map_delta]⟩
+
+variable (p A) in
+@[simp]
+theorem map_id : map (RingHom.id A) (isDeltaMap_id p A) = RingHom.id _ :=
+  RingHom.ext fun a ↦ ext fun n ↦ by simp
+
+theorem map_comp (g : B →+* C) (hg : IsDeltaMap p g) (f : A →+* B) (hf : IsDeltaMap p f) :
+    map (g.comp f) (hg.comp hf) = (map g hg).comp (map f hf) :=
+  RingHom.ext fun a ↦ ext fun n ↦ by simp
+
+end Map
+
 section Lift
 
 variable {P : Type*} [CommRing P] [DeltaRing p P] (hP : IsPerfect p P)
@@ -181,7 +215,7 @@ variable (p A) in
 /-- **The hom-set bijection of the adjunction between `lim_φ` and the inclusion of perfect
 `δ`-rings**: for a perfect `δ`-ring `P`, `δ`-maps `P → A` correspond to `δ`-maps `P → lim_φ A`,
 by composing with the zeroth coefficient (Bhatt and Scholze, *Prisms and prismatic cohomology*,
-Remark 2.27). Naturality in `P` and `A` is not stated here. -/
+Remark 2.27). -/
 noncomputable def lift :
     {g : P →+* A // IsDeltaMap p g} ≃ {f : P →+* limPerfection p A // IsDeltaMap p f} where
   toFun g := ⟨liftRingHom hP g.val g.property, isDeltaMap_liftRingHom hP g.val g.property⟩
@@ -209,6 +243,52 @@ theorem lift_symm_apply (f : {f : P →+* limPerfection p A // IsDeltaMap p f}) 
   (rfl)
 
 end Lift
+
+section Perfect
+
+variable (hA : IsPerfect p A)
+
+/-- **For a perfect `δ`-ring `A`, the zeroth coefficient is an isomorphism `lim_φ A ≃+* A`**: the
+counit of the adjunction is an isomorphism on perfect `δ`-rings. -/
+noncomputable def coeffZeroEquiv : limPerfection p A ≃+* A :=
+  RingEquiv.ofRingHom (coeff p A 0) (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).val
+    (RingHom.ext fun x ↦ by rw [RingHom.comp_apply, coeff_zero_lift])
+    (RingHom.ext fun a ↦ ext fun n ↦ by
+      rw [RingHom.comp_apply, coeff_lift, RingHom.id_apply, RingHom.id_apply]
+      induction n with
+      | zero => rw [Function.iterate_zero_apply]
+      | succ n ih =>
+        rw [Function.iterate_succ_apply', ih, ← frobenius_coeff_succ a n,
+          IsPerfect.frobeniusEquiv_symm_frobenius])
+
+/-- `coeffZeroEquiv` is the zeroth coefficient. -/
+@[simp]
+theorem coeffZeroEquiv_apply (a : limPerfection p A) : coeffZeroEquiv hA a = coeff p A 0 a :=
+  (rfl)
+
+/-- The inverse of `coeffZeroEquiv` sends `x` to the sequence `(φ⁻ⁿ x)_n`. -/
+@[simp]
+theorem coeff_coeffZeroEquiv_symm (x : A) (n : ℕ) :
+    coeff p A n ((coeffZeroEquiv hA).symm x) = hA.frobeniusEquiv.symm^[n] x :=
+  coeff_lift hA _ n x
+
+/-- The inverse of `coeffZeroEquiv` is a left inverse of the zeroth coefficient. -/
+@[simp]
+theorem coeffZeroEquiv_symm_coeff_zero (a : limPerfection p A) :
+    (coeffZeroEquiv hA).symm (coeff p A 0 a) = a := by
+  rw [RingEquiv.symm_apply_eq, coeffZeroEquiv_apply]
+
+/-- `coeffZeroEquiv` is a `δ`-map. -/
+theorem isDeltaMap_coeffZeroEquiv :
+    IsDeltaMap p (coeffZeroEquiv hA : limPerfection p A →+* A) :=
+  isDeltaMap_coeff p A 0
+
+/-- The inverse of `coeffZeroEquiv` is a `δ`-map. -/
+theorem isDeltaMap_coeffZeroEquiv_symm :
+    IsDeltaMap p ((coeffZeroEquiv hA).symm : A →+* limPerfection p A) :=
+  (lift p A hA ⟨RingHom.id A, isDeltaMap_id p A⟩).property
+
+end Perfect
 
 end limPerfection
 

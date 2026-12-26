@@ -186,7 +186,7 @@ theorem ramifiedWeight_le_one (d : ℕ) : ramifiedWeight d ≤ 1 := by
 primes, and every factor at a prime lies in `(0, 1)`. -/
 theorem ramifiedWeight_lt_one {d : ℕ} (h : 1 < d.primeFactors.card) : ramifiedWeight d < 1 := by
   have hne : (d.primeFactors.erase (d.primeFactors.sup id)).Nonempty := Finset.card_pos.mp <| by
-    have := pred_card_le_card_erase (s := d.primeFactors) (a := d.primeFactors.sup id)
+    have := card_sub_one_le_card_erase (s := d.primeFactors) (a := d.primeFactors.sup id)
     omega
   rw [ramifiedWeight_def]
   calc _ < ∏ _p ∈ d.primeFactors.erase (d.primeFactors.sup id), (1 : ℝ) :=

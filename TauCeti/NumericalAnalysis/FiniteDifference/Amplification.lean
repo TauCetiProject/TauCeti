@@ -27,6 +27,8 @@ of the step matrix zero.
 If the implicit symbol is nonzero at zero and has only finitely many zeros per period,
 a uniform power bound on regular grids forces `‖a θ‖ ≤ ‖b θ‖` everywhere, including
 the exceptional frequencies. Conversely the inequality gives the bound with constant one.
+`TauCeti.exists_forall_norm_sampled_div_pow_le_iff_of_analyticOnNhd` is the special case of a
+real analytic implicit symbol, whose finitely many zeros per period come for free.
 
 `TauCeti.exists_forall_norm_sampled_heatStepSymbol_div_pow_le_iff` gives the sharp mesh
 ratio restriction for the weighted heat scheme. Negative weights are allowed, so the
@@ -81,6 +83,21 @@ theorem exists_forall_norm_sampled_div_pow_le_iff {R : Type*} [Field R] [LinearO
     have hk := (pi_norm_le_iff_of_nonneg zero_le_one).mp hle k
     rwa [norm_div, div_le_one (norm_pos_iff.mpr (hreg k))] at hk
   · exact fun h ↦ ⟨1, fun N _ _ ↦ norm_sampled_div_pow_le_one h (fun k : ZMod N ↦ T * k.val / N)⟩
+
+/-- **Scalar von Neumann criterion for analytic symbols.** If the denominator is real analytic
+and nonzero at `0`, it has only finitely many zeros per period, so the sampled power bound on
+regular grids holds exactly when the numerator is dominated by the denominator everywhere. -/
+theorem exists_forall_norm_sampled_div_pow_le_iff_of_analyticOnNhd {𝕜 : Type*}
+    [NormedDivisionRing 𝕜] [NormedSpace ℝ 𝕜] {a b : ℝ → 𝕜} {T : ℝ} (hT : 0 < T)
+    (ha : Continuous a) (hb : AnalyticOnNhd ℝ b univ) (hpa : Function.Periodic a T)
+    (hpb : Function.Periodic b T) (hb₀ : b 0 ≠ 0) :
+    (∃ K : ℝ, ∀ (N : ℕ) [NeZero N], (∀ k : ZMod N, b (T * k.val / N) ≠ 0) →
+      ∀ n : ℕ, ‖fun k : ZMod N ↦ a (T * k.val / N) / b (T * k.val / N)‖ ^ n ≤ K) ↔
+      ∀ θ, ‖a θ‖ ≤ ‖b θ‖ :=
+  exists_forall_norm_sampled_div_pow_le_iff hT ha hb.continuous hpa hpb hb₀
+    ((hb.finite_setOf_mem_and_eq_zero_of_isCompact isPreconnected_univ (mem_univ 0) hb₀
+      (isCompact_Icc (a := 0) (b := T)) (subset_univ _)).subset
+        fun _ h ↦ ⟨Ico_subset_Icc_self h.1, h.2⟩)
 
 /-- Symbol of one explicit heat step with signed mesh ratio `r`. In the weighted scheme
 the explicit and implicit stencils use `r = (1 - w) * μ` and `r = -w * μ`, respectively. -/
@@ -144,14 +161,10 @@ theorem exists_forall_norm_sampled_heatStepSymbol_div_pow_le_iff (w : ℝ) {μ :
       (∀ k : ZMod N, heatStepSymbol (-w * μ) (2 * π * k.val / N) ≠ 0) →
       ∀ n : ℕ, ‖fun k : ZMod N ↦ heatStepSymbol ((1 - w) * μ) (2 * π * k.val / N) /
         heatStepSymbol (-w * μ) (2 * π * k.val / N)‖ ^ n ≤ K) ↔
-      2 * (1 - 2 * w) * μ ≤ 1 := by
-  have hb := analyticOnNhd_heatStepSymbol (-w * μ)
-  have hb₀ : heatStepSymbol (-w * μ) 0 ≠ 0 := by simp
-  have hfin := hb.finite_setOf_mem_and_eq_zero_of_isCompact isPreconnected_univ
-    (mem_univ 0) hb₀ (isCompact_Icc (a := 0) (b := 2 * π)) (subset_univ _)
-  exact (exists_forall_norm_sampled_div_pow_le_iff two_pi_pos
-    (analyticOnNhd_heatStepSymbol _).continuous hb.continuous (heatStepSymbol_periodic _)
-    (heatStepSymbol_periodic _) hb₀ (hfin.subset fun _ h ↦ ⟨Ico_subset_Icc_self h.1, h.2⟩)).trans
+      2 * (1 - 2 * w) * μ ≤ 1 :=
+  (exists_forall_norm_sampled_div_pow_le_iff_of_analyticOnNhd two_pi_pos
+    (analyticOnNhd_heatStepSymbol _).continuous (analyticOnNhd_heatStepSymbol _)
+    (heatStepSymbol_periodic _) (heatStepSymbol_periodic _) (by simp)).trans
     (forall_norm_heatStepSymbol_le_iff w hμ)
 
 end TauCeti

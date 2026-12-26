@@ -8,7 +8,6 @@ module
 public import TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus
 public import TauCeti.Topology.MetricSpace.Length
 import TauCeti.Topology.MetricSpace.Length.Dyadic
-import TauCeti.Topology.MetricSpace.Length.Lipschitz
 
 /-!
 # Geodesic segments in the asymptotic cone
@@ -65,13 +64,17 @@ theorem exists_approximate_asymptoticCone_midpoint
   let b := rayExtension η (s * L)
   have hab : dist a b / L < dist x y + δ := hT L (le_max_right U T)
   have hhalf : 0 ≤ dist a b / 2 := by positivity
-  obtain ⟨c, hac, hcb⟩ := IsLengthSpace.exists_dist_le_of_dist_le_add
-    (p := a) (x := b) hhalf hhalf (mul_pos hδ hL) (by linarith)
+  have hlt : dist b a < dist a b / 2 + (dist a b / 2 + δ * L) := by
+    rw [dist_comm b a]
+    linarith only [mul_pos hδ hL]
+  obtain ⟨c, hac, hcb⟩ := IsLengthSpace.exists_mem_closedBall_dist_lt hhalf
+    (add_pos_of_nonneg_of_pos hhalf (mul_pos hδ hL)) hlt
   have hac' : dist a c / L ≤ dist a b / L / 2 := by
-    simpa only [div_right_comm] using div_le_div_of_nonneg_right hac hL.le
+    simpa only [div_right_comm, dist_comm a c] using
+      div_le_div_of_nonneg_right (mem_closedBall.mp hac) hL.le
   have hcb' : dist c b / L ≤ dist a b / L / 2 + δ := by
     simpa only [add_div, div_right_comm, mul_div_cancel_right₀ _ hL.ne'] using
-      div_le_div_of_nonneg_right hcb hL.le
+      div_le_div_of_nonneg_right hcb.le hL.le
   have hpc : dist p c / L ≤ R := by
     have h := div_le_div_of_nonneg_right (dist_triangle p a c) hL.le
     rw [add_div, dist_rayExtension_base_mul_div γ r hL] at h

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.UqSl2.ClebschGordan.Dual.Basic
-public import TauCeti.Algebra.HopfAlgebra.Module.TensorDual
+public import TauCeti.Algebra.HopfAlgebra.Module.Tensor.Dual
 
 /-!
 # Rigid pairings of Clebsch–Gordan channels
@@ -106,7 +106,9 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_vec (hq : IsGenericQuantumPara
         (clebschGordanInclusion hq j y) =
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) y := by
-  rw [dualEquiv_ladderTensorDualEquiv_inclusion, apply_vec_eq_schurScalar_smul hq,
+  rw [dualEquiv_ladderTensorDualEquiv_inclusion,
+    apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _),
     map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
@@ -141,7 +143,9 @@ theorem dualEquiv_ladderTensorDualEquiv_inclusion_projection
       clebschGordanDualScalar (ε := ε) (δ := δ) hq i j *
         contragredientEquiv hq (vec q _ _ l) (clebschGordanProjection hq j y) := by
   rw [dualEquiv_ladderTensorDualEquiv_inclusion_eq_projection hq i j hij,
-    apply_vec_eq_schurScalar_smul hq, map_smul, LinearMap.smul_apply, smul_eq_mul]
+    apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _),
+      map_smul, LinearMap.smul_apply, smul_eq_mul]
   rfl
 
 /-- The normalization coefficient is the pairing of the highest vector of the reversed

@@ -159,7 +159,7 @@ theorem isNondegenerate_dyadicCyclic_iff : (dyadicCyclic k θ).IsNondegenerate �
         exact (AddCircle.coe_eq_zero_iff (1 : ℚ)).2 ⟨s * i, by push_cast; field_simp; ring⟩
       refine AddMonoidHom.ext fun y ↦ ?_
       obtain ⟨i, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ (j + 1)) y
-      -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+      -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
       exact hval i
     exact hx (FiniteBilinearModule.IsNondegenerate.injective h (hpair.trans (map_zero _).symm))
   · have hcop : IsCoprime ((2 : ℤ) ^ k) θ := by
@@ -170,7 +170,7 @@ theorem isNondegenerate_dyadicCyclic_iff : (dyadicCyclic k θ).IsNondegenerate �
     obtain ⟨j, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ k) x
     have h : (dyadicCyclic k θ).toFiniteBilinearModule.pairing (j : ZMod (2 ^ k))
         ((1 : ℤ) : ZMod (2 ^ k)) = 0 :=
-      -- The zero character evaluates to `0`; `AddMonoidHom.zero_apply` holds by `rfl`.
+      -- The zero character evaluates to `0`; `zero_apply` holds by `rfl`.
       DFunLike.congr_fun hx _
     rw [dyadicCyclic_pairing_intCast] at h
     -- The vanishing criterion takes an integer numerator and a natural denominator.

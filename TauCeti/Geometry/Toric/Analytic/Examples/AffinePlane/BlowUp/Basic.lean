@@ -452,7 +452,7 @@ private theorem blowUp_coordinate_formula (upper : Bool) (n : ℕ∞ω) (z : ℂ
     blowUpSemigroupEquiv, dualSemigroupEquiv_apply, dualSemigroupMap_apply,
     Fan.IsSubdivision.toFanHom_latticeMap, AddMonoidHom.id_apply,
     dualSemigroupProdEquiv_symm_apply, affineRayCharacter_apply,
-    AddSubmonoid.coe_zero, AddMonoidHom.zero_apply]
+    AddSubmonoid.coe_zero, zero_apply]
   cases upper <;> simp [blowUpShear]
 
 /-- On the upper chart, the actual toric blow-up map has the polynomial formula

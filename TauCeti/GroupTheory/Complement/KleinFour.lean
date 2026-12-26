@@ -109,7 +109,7 @@ theorem crossedProjection_isComplement'_kleinFour_stabilizer_smul (hα4 : Nat.ca
   have := isMulCommutative_kleinFour hα4.le
   have hconj : MulAction.stabilizer (alternatingGroup α) (v • a) =
       MulAut.conj (v : alternatingGroup α) • MulAction.stabilizer (alternatingGroup α) a := by
-    rw [Subgroup.smul_def, stabilizer_smul_eq_conj_smul]
+    rw [Subgroup.smul_def, ← MulAction.conj_smul_stabilizer]
   exact ((isComplement'_kleinFour_stabilizer hα4 a).eq_conj_smul_iff_crossedProjection_eq
     (isComplement'_kleinFour_stabilizer hα4 (v • a)) v).mp hconj g
 

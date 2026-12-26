@@ -148,7 +148,7 @@ theorem freeLoopTwist_ρ_apply (γ : MooreFreeLoopSpace X)
   split_ifs with h
   · rw [freeLoopTwist_eq_pullback_of_apply_eq_one h, pullback_ρ_apply,
       ofMonodromy_unitsMap_comp_ρ_apply]
-  · rw [freeLoopTwist_eq_one_of_apply_ne_one h, one_ρ, MonoidHom.one_apply]
+  · rw [freeLoopTwist_eq_one_of_apply_ne_one h, one_ρ, one_apply]
 
 /-- The monodromy of the twist: `χ` composed with the map of fundamental groups induced by
 evaluation at the base point, read in `Rˣ`, when `χ` takes the value `1` on `γ`, and trivial
@@ -353,7 +353,7 @@ theorem freeLoopTwist_ρ_rotationLoop (γ : MooreFreeLoopSpace X) :
   by_cases h : χ γ.basepoint (MooreLoopSpace.fundamentalGroupHom γ.basepoint γ.toMooreLoop) = 1
   · rw [freeLoopTwist_eq_pullback_of_apply_eq_one h,
       pullback_basepointMap_ofMonodromy_ρ_rotationLoop, h, map_one]
-  · rw [freeLoopTwist_eq_one_of_apply_ne_one h, one_ρ, MonoidHom.one_apply]
+  · rw [freeLoopTwist_eq_one_of_apply_ne_one h, one_ρ, one_apply]
 
 end RankOneLocalSystem
 

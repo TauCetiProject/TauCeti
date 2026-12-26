@@ -13,7 +13,8 @@ public import Mathlib.Topology.Algebra.MulAction
 
 Any scalar action of a discrete space on a discrete space is jointly continuous. This supplies
 the continuity hypothesis for discrete coefficient modules without requiring algebraic laws
-on the scalar action.
+on the scalar action. Every action on the one-point space is continuous
+(`PUnit.continuousSMul`), so a point is a `G`-space for every topological monoid `G`.
 
 A continuous action on a discrete space also restricts along an injective equivariant map: an
 injective map out of a discrete space into a discrete space is inducing. This gives the
@@ -24,6 +25,7 @@ field containing it, such as a fraction field.
 
 * `TauCeti.continuousSMul_of_discreteTopology`: scalar actions between discrete spaces are
   continuous.
+* `PUnit.continuousSMul`: every action on the one-point space is continuous.
 * `MulAction.isClosed_stabilizer_set`: stabilizers of clopen sets under a continuous action are
   closed; on a discrete space, all set stabilizers are.
 * `Function.Injective.continuousSMul_of_discreteTopology`: a continuous action on a discrete
@@ -44,6 +46,12 @@ instance (priority := 100) continuousSMul_of_discreteTopology {R M : Type*} [Top
   ⟨continuous_of_discreteTopology⟩
 
 end TauCeti
+
+universe u in
+/-- Every action on the one-point space is continuous. -/
+instance PUnit.continuousSMul {M : Type*} [TopologicalSpace M] [SMul M PUnit.{u + 1}] :
+    ContinuousSMul M PUnit.{u + 1} :=
+  ⟨continuous_of_const fun _ _ ↦ Subsingleton.elim _ _⟩
 
 section Injective
 

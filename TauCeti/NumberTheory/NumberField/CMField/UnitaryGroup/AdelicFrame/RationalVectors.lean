@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import TauCeti.Analysis.HeisenbergModel.SelfDualLattice
 public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Subspace
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.Algebra.Group.AddChar.Basic
@@ -48,10 +49,15 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
   rational vector in frame coordinates, and
   `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_rationalVectors_sq_eq_one_iff`: the kernels of
   the characters `u ↦ β_s(x⁻¹γ, u)²`.
+* `TauCeti.FramedHermitianSpace.forall_adelicHeisenbergDatum_sq_eq_one_iff`: for `t ≠ 0`, the
+  character `u ↦ β_s(x⁻¹γ, u)²` is trivial on the adelic points of a subspace `Z` exactly when `γ`
+  is orthogonal to `Z`.
 * `TauCeti.FramedHermitianSpace.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of
   the adelic Heisenberg datum.
 * `TauCeti.FramedHermitianSpace.adelicMulVec_map_rationalVectors_standard`: rational matrices
   carry rational vectors of standard spaces to rational vectors.
+* `TauCeti.FramedHermitianSpace.rationalVectors_standard_split`: the rational vectors of the
+  standard space split coordinatewise.
 * `TauCeti.FramedHermitianSpace.rationalVectors_injective`: distinct vectors of `E^ι` have
   distinct rational vectors.
 * `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`,
@@ -120,6 +126,20 @@ theorem rationalVectors_standard (γ : ι → E) :
     (FramedHermitianSpace.standard E ι).rationalVectors γ =
       (algebraMap E (InfiniteAdeleRing E) ∘ γ, algebraMap E 𝔸ᶠ[E] ∘ γ) := by
   simp [rationalVectors_apply, frame_standard]
+
+/-- **The rational vectors of the standard space split coordinatewise** along any bijection
+`e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem rationalVectors_standard_split {ι₁ ι₂ : Type*} [Fintype ι₁] [DecidableEq ι₁] [Fintype ι₂]
+    [DecidableEq ι₂] (e : ι₁ ⊕ ι₂ ≃ ι) (p : (ι₁ → E) × (ι₂ → E)) :
+    (standard E ι).rationalVectors
+        (((Equiv.sumArrowEquivProdArrow ι₁ ι₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E)))
+          p) =
+      adelicSplitEquiv E e
+        ((standard E ι₁).rationalVectors p.1, (standard E ι₂).rationalVectors p.2) := by
+  rw [adelicSplitEquiv_apply]
+  ext i <;>
+    · obtain ⟨j, rfl⟩ := e.surjective i
+      cases j <;> simp [rationalVectors_standard, Equiv.sumArrowEquivProdArrow]
 
 /-- A rational matrix `M : E^ι → E^κ` carries the rational vectors of the standard space on `ι`
 to those of the standard space on `κ`, by `γ ↦ M γ`. -/
@@ -227,6 +247,42 @@ theorem adelicHeisenbergDatum_rationalVectors_sq_eq_one_iff (t : E) (ht : t ∈ 
   constructor <;> intro h
   · simpa [h] using h_swap
   · simpa [h] using h_swap
+
+/-- For a nonzero skew-adjoint `t`, a rational vector `γ` is orthogonal to a subspace `Z` exactly
+when `β_s(x⁻¹ γ, x⁻¹ a)² = 1` for every adelic point `a` of `Z`. For `t = 0` the datum is trivial,
+so the equivalence fails. -/
+theorem forall_adelicHeisenbergDatum_sq_eq_one_iff (t : E) (ht : t ∈ skewAdjoint E) (ht₀ : t ≠ 0)
+    {Z : Submodule E (ι → E)} {γ : ι → E} :
+    (∀ a : Z.adelicPoints, adelicHeisenbergDatum ι t ht s (V.rationalVectors γ)
+      (V.adelicPointsFrameCoords Z a) ^ 2 = 1) ↔ ∀ z ∈ Z, V.gramForm γ z = 0 := by
+  simp only [adelicPointsFrameCoords_apply, adelicHeisenbergDatum_rationalVectors_sq_eq_one_iff,
+    ContinuousAddEquiv.apply_symm_apply]
+  have hz (z : ι → E) : V.gramForm γ z = ∑ i, (star γ ᵥ* V.gram) i * z i := by
+    rw [gramForm_apply, dotProduct_mulVec, dotProduct]
+  constructor
+  · intro h z hzZ
+    by_contra hne
+    -- The character `c ↦ ψ(2t (γ* J z) c)` of `𝔸` would be trivial.
+    refine isPrimitive_adeleAddChar (K := E) (a := algebraMap E 𝔸[E] (2 * t * V.gramForm γ z))
+      ((map_ne_zero _).2 (mul_ne_zero (mul_ne_zero two_ne_zero ht₀) hne)) ?_
+    ext c
+    have := h ⟨c • fun i ↦ algebraMap E 𝔸[E] (z i),
+      Z.adelicPoints.smul_mem c (Submodule.algebraMap_comp_mem_adelicPoints hzZ)⟩
+    rw [AddChar.mulShift_apply, one_apply, ← this, hz]
+    simp only [Pi.smul_apply, smul_eq_mul, map_mul, map_sum, Finset.mul_sum, Finset.sum_mul]
+    congr 3 with i
+    ring
+  · rintro h ⟨a, ha⟩
+    let ℓ : (ι → 𝔸[E]) →ₗ[𝔸[E]] 𝔸[E] :=
+      Fintype.linearCombination 𝔸[E] fun i ↦ algebraMap E 𝔸[E] (2 * t * (star γ ᵥ* V.gram) i)
+    have hℓ (b : ι → 𝔸[E]) :
+        ℓ b = ∑ i, algebraMap E 𝔸[E] (2 * t * (star γ ᵥ* V.gram) i) * b i := by
+      simp only [ℓ, Fintype.linearCombination_apply, smul_eq_mul, mul_comm]
+    have hker : Z.adelicPoints ≤ LinearMap.ker ℓ := Submodule.adelicPoints_le_iff.2 fun z hzZ ↦ by
+      rw [LinearMap.mem_ker, hℓ]
+      simp only [← map_mul, ← map_sum, mul_assoc, ← Finset.mul_sum, ← hz, h z hzZ, mul_zero,
+        map_zero]
+    rw [← hℓ, LinearMap.mem_ker.1 (hker ha), AddChar.map_zero_eq_one]
 
 /-- **The rational vectors are a self-dual lattice** of the adelic Heisenberg datum of a nonzero
 skew-adjoint `t ∈ E`: they are isotropic, the characters `u ↦ β_s(x⁻¹γ, u)²` have common kernel

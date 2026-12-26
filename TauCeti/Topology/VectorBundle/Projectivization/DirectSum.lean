@@ -156,16 +156,6 @@ theorem continuous_inr : Continuous (inr (𝕜 := 𝕜) (F₂ := F₂) (E₂ := 
 
 /-! ### Lines off a summand and their deformation -/
 
-variable (E₂) in
-/-- The first component `(v, w) ↦ v` of a fibre of `E₁ ⊕ E₂`, as a linear map. -/
-private abbrev fstMap (b : B) : HermitianSum 𝕜 E₁ E₂ b →ₗ[𝕜] E₁ b :=
-  LinearMap.fst 𝕜 (E₁ b) (E₂ b) ∘ₗ (HermitianSum.toProd b).toLinearMap
-
-variable (E₁) in
-/-- The second component `(v, w) ↦ w` of a fibre of `E₁ ⊕ E₂`, as a linear map. -/
-private abbrev sndMap (b : B) : HermitianSum 𝕜 E₁ E₂ b →ₗ[𝕜] E₂ b :=
-  LinearMap.snd 𝕜 (E₁ b) (E₂ b) ∘ₗ (HermitianSum.toProd b).toLinearMap
-
 variable (𝕜 F₁ E₁ F₂ E₂ V) in
 /-- The points of `P(E₁ ⊕ E₂)` whose line is not contained in `0 ⊕ E₂`: the lines on which the
 first component `(v, w) ↦ v` does not vanish (`TauCeti.ProjectiveBundle.mem_lineFstNeZero_iff`). -/
@@ -185,16 +175,20 @@ equivalently every, nonzero vector of its tautological line has a nonzero first 
 theorem mem_lineFstNeZero_iff
     {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 (F₁ × F₂) (HermitianSum 𝕜 E₁ E₂) V)}
     {w : HermitianSum 𝕜 E₁ E₂ y.proj} (hw : w ∈ tautologicalLine y) (hw₀ : w ≠ 0) :
-    y ∈ lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↔ (HermitianSum.toProd y.proj w).1 ≠ 0 :=
-  apply_rep_ne_zero_iff (fstMap E₂ y.proj) hw hw₀
+    y ∈ lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↔ (HermitianSum.toProd y.proj w).1 ≠ 0 := by
+  have h := apply_rep_ne_zero_iff (HermitianSum.fstL 𝕜 E₁ E₂ y.proj).toLinearMap hw hw₀
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply] at h
+  exact h
 
 /-- A point of `P(E₁ ⊕ E₂)` lies in `TauCeti.ProjectiveBundle.lineSndNeZero` exactly when some, or
 equivalently every, nonzero vector of its tautological line has a nonzero second component. -/
 theorem mem_lineSndNeZero_iff
     {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 (F₁ × F₂) (HermitianSum 𝕜 E₁ E₂) V)}
     {w : HermitianSum 𝕜 E₁ E₂ y.proj} (hw : w ∈ tautologicalLine y) (hw₀ : w ≠ 0) :
-    y ∈ lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↔ (HermitianSum.toProd y.proj w).2 ≠ 0 :=
-  apply_rep_ne_zero_iff (sndMap E₁ y.proj) hw hw₀
+    y ∈ lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↔ (HermitianSum.toProd y.proj w).2 ≠ 0 := by
+  have h := apply_rep_ne_zero_iff (HermitianSum.sndL 𝕜 E₁ E₂ y.proj).toLinearMap hw hw₀
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply] at h
+  exact h
 
 /-- Every line of `E₁ b ⊕ E₂ b` has a nonzero first or a nonzero second component. -/
 theorem lineFstNeZero_union_lineSndNeZero :
@@ -207,24 +201,28 @@ theorem lineFstNeZero_union_lineSndNeZero :
 
 /-- The lines with a nonzero first component form an open subset of `P(E₁ ⊕ E₂)`: the first
 component is continuous on total spaces. -/
-theorem isOpen_lineFstNeZero : IsOpen (lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
-  -- `lineFstNeZero` is by definition the set `{y | fstMap E₂ y.proj rep ≠ 0}` of
-  -- `isOpen_setOf_apply_rep_ne_zero`; the ascription unfolds it. The total space of
-  -- `HermitianSum 𝕜 E₁ E₂` has the topology of `E₁ ×ᵇ E₂` and `toProd` is the identity, so `fstMap`
-  -- on total spaces is the first projection of `E₁ ×ᵇ E₂`. The `by exact` checks that projection
-  -- against the `HermitianSum` statement only once its instances are fixed.
-  (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₁)
-    (φ := fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
-    (by exact FiberBundle.Prod.continuous_totalSpaceFst) :)
+theorem isOpen_lineFstNeZero : IsOpen (lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V) := by
+  -- After `HermitianSum.fstL_apply`, `lineFstNeZero` is by definition the set of
+  -- `isOpen_setOf_apply_rep_ne_zero`. The total space of `HermitianSum 𝕜 E₁ E₂` has the topology of
+  -- `E₁ ×ᵇ E₂` and `toProd` is the identity, so the first component on total spaces is the first
+  -- projection of `E₁ ×ᵇ E₂`.
+  have h := isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₁)
+    (φ := fun b ↦ (HermitianSum.fstL 𝕜 E₁ E₂ b).toLinearMap) (by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply]
+      exact FiberBundle.Prod.continuous_totalSpaceFst)
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply] at h
+  exact h
 
 /-- The lines with a nonzero second component form an open subset of `P(E₁ ⊕ E₂)`: the second
 component is continuous on total spaces. -/
-theorem isOpen_lineSndNeZero : IsOpen (lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) :=
-  -- As in `isOpen_lineFstNeZero`, with the second components: the ascription unfolds
-  -- `lineSndNeZero`, and `by exact` reads the second projection of `E₁ ×ᵇ E₂` as `sndMap`.
-  (isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₂)
-    (φ := sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
-    (by exact FiberBundle.Prod.continuous_totalSpaceSnd) :)
+theorem isOpen_lineSndNeZero : IsOpen (lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) := by
+  -- As in `isOpen_lineFstNeZero`, with the second components.
+  have h := isOpen_setOf_apply_rep_ne_zero (V := V) (F := F₁ × F₂) (F' := F₂)
+    (φ := fun b ↦ (HermitianSum.sndL 𝕜 E₁ E₂ b).toLinearMap) (by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply]
+      exact FiberBundle.Prod.continuous_totalSpaceSnd)
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply] at h
+  exact h
 
 /-- The image under `v ↦ (v, 0)` of the representative of `y` lies on the line `inl y`. -/
 private theorem inl_rep_mem_tautologicalLine
@@ -276,15 +274,25 @@ def lineSnd (y : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) :
 theorem lineFst_eq (y : lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V) {w : HermitianSum 𝕜 E₁ E₂ y.val.proj}
     (hw : w ∈ tautologicalLine y.val) (hw₀ : (HermitianSum.toProd y.val.proj w).1 ≠ 0) :
     lineFst V₁ y = lineOf V₁ (⟨y.val.proj, (HermitianSum.toProd y.val.proj w).1⟩ :
-      TotalSpace F₁ E₁) hw₀ :=
-  (lineOf_apply_eq_lineOf_apply_rep (fstMap E₂ y.val.proj) hw hw₀ y.property).symm
+      TotalSpace F₁ E₁) hw₀ := by
+  have h := lineOf_apply_eq_lineOf_apply_rep (V' := V₁) (F' := F₁)
+    (HermitianSum.fstL 𝕜 E₁ E₂ y.val.proj).toLinearMap hw
+    (by simpa only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply] using hw₀)
+    (by simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply]; exact y.property)
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply] at h
+  exact h.symm
 
 /-- `lineSnd y` is the line of the second component of any nonzero vector of the line `y`. -/
 theorem lineSnd_eq (y : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V) {w : HermitianSum 𝕜 E₁ E₂ y.val.proj}
     (hw : w ∈ tautologicalLine y.val) (hw₀ : (HermitianSum.toProd y.val.proj w).2 ≠ 0) :
     lineSnd V₂ y = lineOf V₂ (⟨y.val.proj, (HermitianSum.toProd y.val.proj w).2⟩ :
-      TotalSpace F₂ E₂) hw₀ :=
-  (lineOf_apply_eq_lineOf_apply_rep (sndMap E₁ y.val.proj) hw hw₀ y.property).symm
+      TotalSpace F₂ E₂) hw₀ := by
+  have h := lineOf_apply_eq_lineOf_apply_rep (V' := V₂) (F' := F₂)
+    (HermitianSum.sndL 𝕜 E₁ E₂ y.val.proj).toLinearMap hw
+    (by simpa only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply] using hw₀)
+    (by simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply]; exact y.property)
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply] at h
+  exact h.symm
 
 /-- The retraction onto `P(E₁)` is a retraction: it sends the image of a line of `E₁ b` back to
 that line. -/
@@ -307,24 +315,32 @@ theorem lineSnd_inr (y : TotalSpace (ℙ 𝕜 V₂) (ProjectiveBundle 𝕜 F₂ 
 /-- The retraction onto `P(E₁)` is continuous: the first component is continuous on total
 spaces. -/
 theorem continuous_lineFst : Continuous (lineFst (𝕜 := 𝕜) (F₁ := F₁) (E₁ := E₁) (F₂ := F₂)
-    (E₂ := E₂) (V := V) V₁) :=
-  -- `lineFst y` is by definition `lineOf` of `fstMap E₂ y.proj rep`, the generic form of
-  -- `continuous_lineOf_apply_rep` (with a trivial parameter); the ascription unfolds it. The first
-  -- projection of `E₁ ×ᵇ E₂` is `fstMap` on total spaces, as in `isOpen_lineFstNeZero`.
-  (continuous_lineOf_apply_rep (V' := V₁) (T := Unit) (t := fun _ ↦ ())
-    (φ := fun _ ↦ fstMap (𝕜 := 𝕜) (E₁ := E₁) E₂)
-    (by exact FiberBundle.Prod.continuous_totalSpaceFst.comp continuous_snd) continuous_const
-    continuous_subtypeVal fun y : lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ y.property :)
+    (E₂ := E₂) (V := V) V₁) := by
+  -- After `HermitianSum.fstL_apply`, `lineFst y` is by definition the `lineOf` of
+  -- `continuous_lineOf_apply_rep` (with a trivial parameter). The first component on total spaces
+  -- is the first projection of `E₁ ×ᵇ E₂`, as in `isOpen_lineFstNeZero`.
+  have h := continuous_lineOf_apply_rep (V' := V₁) (T := Unit) (t := fun _ ↦ ())
+    (φ := fun _ b ↦ (HermitianSum.fstL 𝕜 E₁ E₂ b).toLinearMap) (by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply]
+      exact FiberBundle.Prod.continuous_totalSpaceFst.comp continuous_snd) continuous_const
+    continuous_subtypeVal fun y : lineFstNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply]; exact y.property
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.fstL_apply] at h
+  exact h
 
 /-- The retraction onto `P(E₂)` is continuous: the second component is continuous on total
 spaces. -/
 theorem continuous_lineSnd : Continuous (lineSnd (𝕜 := 𝕜) (F₁ := F₁) (E₁ := E₁) (F₂ := F₂)
-    (E₂ := E₂) (V := V) V₂) :=
+    (E₂ := E₂) (V := V) V₂) := by
   -- As in `continuous_lineFst`, with the second components.
-  (continuous_lineOf_apply_rep (V' := V₂) (T := Unit) (t := fun _ ↦ ())
-    (φ := fun _ ↦ sndMap (𝕜 := 𝕜) (E₂ := E₂) E₁)
-    (by exact FiberBundle.Prod.continuous_totalSpaceSnd.comp continuous_snd) continuous_const
-    continuous_subtypeVal fun y : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ y.property :)
+  have h := continuous_lineOf_apply_rep (V' := V₂) (T := Unit) (t := fun _ ↦ ())
+    (φ := fun _ b ↦ (HermitianSum.sndL 𝕜 E₁ E₂ b).toLinearMap) (by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply]
+      exact FiberBundle.Prod.continuous_totalSpaceSnd.comp continuous_snd) continuous_const
+    continuous_subtypeVal fun y : lineSndNeZero 𝕜 F₁ E₁ F₂ E₂ V ↦ by
+      simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply]; exact y.property
+  simp only [ContinuousLinearMap.coe_coe, HermitianSum.sndL_apply] at h
+  exact h
 
 /-- The fibrewise linear map `(v, w) ↦ (a v, c w)` of `E₁ ⊕ E₂`. For `a = 1` it deforms the lines
 off `0 ⊕ E₂`, and for `c = 1` those off `E₁ ⊕ 0`. -/

@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.RingTheory.SimpleModule.Basic
 public import TauCeti.RingTheory.StableRange
+public import TauCeti.RingTheory.Jacobson.Semilocal
 import Mathlib.Algebra.Module.Projective
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.ToLin
@@ -54,7 +55,7 @@ ideal `5ℤ` is radical in that sense, but `ℤ` does not have stable range one 
 * `TauCeti.hasStableRangeLE_iff_of_surjective_of_ker_le_jacobson` and
   `TauCeti.hasStableRangeLE_quotient_iff_of_le_jacobson`: stable range does not change modulo a
   two-sided ideal contained in the Jacobson radical.
-* `TauCeti.hasStableRangeLE_one_of_isSemisimpleRing`: a semilocal ring has stable range at most
+* `TauCeti.hasStableRangeLE_one_of_isSemilocalRing`: a semilocal ring has stable range at most
   `1`.
 
 ## References
@@ -170,8 +171,8 @@ theorem hasStableRangeLE_quotient_iff_of_le_jacobson {R : Type*} [Ring R] {I : I
 
 /-- **Bass.** A semilocal ring, one whose quotient by its Jacobson radical is semisimple, has stable
 range at most `1`. -/
-theorem hasStableRangeLE_one_of_isSemisimpleRing (R : Type*) [Ring R]
-    [IsSemisimpleRing (R ⧸ Ring.jacobson R)] : HasStableRangeLE R 1 :=
+theorem hasStableRangeLE_one_of_isSemilocalRing (R : Type*) [Ring R]
+    [IsSemilocalRing R] : HasStableRangeLE R 1 :=
   (hasStableRangeLE_quotient_iff_of_le_jacobson le_rfl).mp
     (IsSemisimpleRing.hasStableRangeLE_one _)
 

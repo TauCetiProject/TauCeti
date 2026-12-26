@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.End
 public import Mathlib.MeasureTheory.Measure.QuasiMeasurePreserving
 public import Mathlib.Topology.Defs.Filter
 
@@ -38,8 +39,16 @@ neighborhood of the limit.
   pushforward is dominated by a multiple of `ν` is quasi-measure preserving.
 * `MeasureTheory.QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero`: `A ∩ f ⁻¹' B` is
   conull when `A` and `B` are.
+* `MeasureTheory.QuasiMeasurePreserving.toEquiv_zpow`: if an automorphism and its inverse are
+  quasi-measure preserving, so are all integer powers.
 * `MeasureTheory.QuasiMeasurePreserving.comp_iterate_ae_eq`: an almost-everywhere intertwining
   `π ∘ T =ᵐ[μ] S ∘ π` by a quasi-measure-preserving `T` passes to all iterates.
+* `MeasureTheory.QuasiMeasurePreserving.comp_ae_eq_self_congr`: almost everywhere invariance of a
+  function under a quasi-measure-preserving map depends only on its almost everywhere class.
+* `MeasureTheory.QuasiMeasurePreserving.of_comp_ae_eq`,
+  `MeasureTheory.QuasiMeasurePreserving.iff_of_comp_ae_eq`: quasi-measure-preservation transfers
+  along almost-everywhere intertwining quasi-measure-preserving maps with an almost-everywhere
+  inverse.
 * `MeasureTheory.exists_measurableSet_forall_mapsTo_of_ae`: for a countable family of
   quasi-measure-preserving maps, an almost-everywhere property holds on a measurable conull set
   that is forward invariant under every map in the family.
@@ -74,6 +83,20 @@ theorem QuasiMeasurePreserving.measure_compl_inter_preimage_eq_zero
   rw [compl_inter, ← preimage_compl]
   exact measure_union_null hA (hf.preimage_null hB)
 
+/-- If a measurable automorphism and its inverse are quasi-measure preserving, then so are all its
+integer powers. -/
+theorem QuasiMeasurePreserving.toEquiv_zpow {e : α ≃ᵐ α} (he : QuasiMeasurePreserving e μ μ)
+    (he' : QuasiMeasurePreserving e.symm μ μ) (n : ℤ) :
+    QuasiMeasurePreserving ⇑(e.toEquiv ^ n) μ μ := by
+  refine zpow_induction_right (P := fun σ : Equiv.Perm α ↦ QuasiMeasurePreserving ⇑σ μ μ) ?_
+    (fun σ hσ ↦ ?_) (fun σ hσ ↦ ?_) n
+  · rw [Equiv.Perm.coe_one]
+    exact .id μ
+  · rw [Equiv.Perm.coe_mul, MeasurableEquiv.coe_toEquiv]
+    exact hσ.comp he
+  · rw [Equiv.Perm.coe_mul, Equiv.Perm.coe_inv, MeasurableEquiv.coe_toEquiv_symm]
+    exact hσ.comp he'
+
 /-- If `T` is quasi-measure preserving and `π ∘ T = S ∘ π` almost everywhere, then
 `π ∘ T^[k] = S^[k] ∘ π` almost everywhere for every `k`. -/
 theorem QuasiMeasurePreserving.comp_iterate_ae_eq {γ : Type*} {T : α → α} {S : γ → γ}
@@ -86,6 +109,32 @@ theorem QuasiMeasurePreserving.comp_iterate_ae_eq {γ : Type*} {T : α → α} {
     have h₂ : S^[k] ∘ (π ∘ T) =ᵐ[μ] S^[k] ∘ (S ∘ π) := h.fun_comp _
     rw [Function.iterate_succ, Function.iterate_succ]
     exact h₁.trans h₂
+
+/-- Almost everywhere invariance of a function under a quasi-measure-preserving map depends only on
+the almost everywhere class of the function. -/
+theorem QuasiMeasurePreserving.comp_ae_eq_self_congr {γ : Type*} {T : α → α} {g g' : α → γ}
+    (hT : QuasiMeasurePreserving T μ μ) (h : g =ᵐ[μ] g') :
+    (fun x ↦ g (T x)) =ᵐ[μ] g ↔ (fun x ↦ g' (T x)) =ᵐ[μ] g' :=
+  ⟨fun hg ↦ (hT.ae_eq_comp h).symm.trans (hg.trans h),
+    fun hg' ↦ (hT.ae_eq_comp h).trans (hg'.trans h.symm)⟩
+
+/-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` satisfy `f ∘ g =ᵐ[ν] id` and
+`f ∘ T =ᵐ[μ] S ∘ f`, then quasi-measure-preservation transfers from `T` to `S`. -/
+theorem QuasiMeasurePreserving.of_comp_ae_eq {g : β → α} {T : α → α} {S : β → β}
+    (hT : QuasiMeasurePreserving T μ μ) (hf : QuasiMeasurePreserving f μ ν)
+    (hg : QuasiMeasurePreserving g ν μ) (hfg : f ∘ g =ᵐ[ν] id) (h : f ∘ T =ᵐ[μ] S ∘ f) :
+    QuasiMeasurePreserving S ν ν :=
+  (hf.comp (hT.comp hg)).congr ((hg.ae_eq_comp h).trans (hfg.fun_comp S))
+
+/-- If quasi-measure-preserving maps `f : α → β` and `g : β → α` are mutually inverse almost
+everywhere and intertwine `T` and `S` in both directions almost everywhere, then `T` is
+quasi-measure-preserving if and only if `S` is. -/
+theorem QuasiMeasurePreserving.iff_of_comp_ae_eq {g : β → α} {T : α → α} {S : β → β}
+    (hf : QuasiMeasurePreserving f μ ν) (hg : QuasiMeasurePreserving g ν μ)
+    (hl : g ∘ f =ᵐ[μ] id) (hr : f ∘ g =ᵐ[ν] id)
+    (hfT : f ∘ T =ᵐ[μ] S ∘ f) (hgS : g ∘ S =ᵐ[ν] T ∘ g) :
+    QuasiMeasurePreserving T μ μ ↔ QuasiMeasurePreserving S ν ν :=
+  ⟨fun hT ↦ hT.of_comp_ae_eq hf hg hr hfT, fun hS ↦ hS.of_comp_ae_eq hg hf hl hgS⟩
 
 section Invariant
 

@@ -25,7 +25,9 @@ through `ψ`: the first by Abel summation, the second by Dirichlet's hyperbola m
 Together they reduce Selberg's sum `∑_{n ≤ x} ((Λ * Λ)(n) - Λ(n) log n)` to values of `ψ`.
 
 It also records the differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` for `y ≤ x` as sums over the
-integers, respectively the primes, of the interval `(y, x]`.
+integers, respectively the primes, of the interval `(y, x]`. Bounding each `log p` by `log B` for
+`x ≤ B` bounds `θ(x) - θ(y)` by `log B` times the number of primes in `(y, x]`, and for `1 < B`
+this becomes a lower bound for that number of primes.
 
 ## Main results
 
@@ -35,6 +37,10 @@ integers, respectively the primes, of the interval `(y, x]`.
   bound on `θ` or `ψ` from `[2, ∞)` to `[0, ∞)`.
 * `Chebyshev.psi_sub_psi_eq_sum_Ioc`, `Chebyshev.theta_sub_theta_eq_sum_Ioc`: for `y ≤ x`, the
   differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
+* `Chebyshev.theta_sub_theta_le_card_mul_log`, `Chebyshev.theta_sub_theta_div_log_le_card`: for
+  `x ≤ B`, `θ(x) - θ(y)` is at most `log B` times the number of primes `y < p ≤ x`, since each
+  such prime contributes `log p ≤ log B`; hence for `x ≤ B` and `1 < B` that number of primes is
+  at least `(θ(x) - θ(y)) / log B`.
 * `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
   prime indicator times `log n`.
 * `Chebyshev.theta_ten`: `θ(10) = log 210`.
@@ -112,6 +118,25 @@ theorem theta_sub_theta_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
     θ x - θ y = ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p := by
   rw [theta, theta, sum_filter, sum_filter, sum_filter,
     ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
+
+/-- If `x ≤ B`, then `θ(x) - θ(y)` is at most `log B` times the number of primes `y < p ≤ x`. -/
+theorem theta_sub_theta_le_card_mul_log {y x B : ℝ} (hxB : x ≤ B) :
+    θ x - θ y ≤ #((Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime) * log B := by
+  rcases le_total y x with hyx | hxy
+  · rw [theta_sub_theta_eq_sum_Ioc hyx, ← nsmul_eq_mul]
+    refine sum_le_card_nsmul _ _ _ fun p hp ↦ ?_
+    obtain ⟨hp, hpp⟩ := mem_filter.mp hp
+    exact log_le_log (mod_cast hpp.pos)
+      (((Nat.le_floor_iff' hpp.ne_zero).mp (mem_Ioc.mp hp).2).trans hxB)
+  · rw [Ioc_eq_empty_of_le (Nat.floor_mono hxy), filter_empty, card_empty, Nat.cast_zero,
+      zero_mul, sub_nonpos]
+    exact theta_mono hxy
+
+/-- For `x ≤ B` and `1 < B`, the number of primes `y < p ≤ x` is at least
+`(θ(x) - θ(y)) / log B`. -/
+theorem theta_sub_theta_div_log_le_card {y x B : ℝ} (hxB : x ≤ B) (hB : 1 < B) :
+    (θ x - θ y) / log B ≤ #((Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime) :=
+  (div_le_iff₀ (log_pos hB)).mpr (theta_sub_theta_le_card_mul_log hxB)
 
 /-- `θ(10) = log 210`, the logarithm of the primorial `2 · 3 · 5 · 7`. -/
 theorem theta_ten : θ 10 = log 210 := by

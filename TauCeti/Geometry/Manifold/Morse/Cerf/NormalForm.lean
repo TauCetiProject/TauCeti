@@ -8,9 +8,11 @@ module
 public import TauCeti.Analysis.Calculus.Morse.Cerf.BirthDeath.Chart
 public import TauCeti.Geometry.Manifold.Morse.Cerf.Basic
 public import TauCeti.Geometry.Manifold.Morse.Index
+public import Mathlib.Analysis.Normed.Lp.ProdLp
 -- Private: used only inside proofs.
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
+import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
 /-!
 # Cerf's normal form of a birth–death point on a manifold
@@ -18,7 +20,7 @@ import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 Let `f t : M → ℝ` be a one-parameter family of functions on a boundaryless finite-dimensional
 manifold `M` with only birth–death degeneracies at `(t, x)`
 (`TauCeti.HasManifoldBirthDeathCriticalPointsOn`), and let `x` be a degenerate critical point of
-`f t`. Cerf's normal form says that near `(t, x)` there are coordinates `(s, y, z)` on `ℝ × M`,
+`f t`. Cerf's normal form says that near `(t, x)` there are coordinates `(s, (y, z))` on `ℝ × M`,
 keeping the parameter `s`, in which
 
 `f s = y³ / 3 - σ(s) y + c(s) - Σ_{i < λ} zᵢ² + Σ_{i ≥ λ} zᵢ²`,
@@ -31,7 +33,9 @@ increases through `t` when `σ'(t) > 0`, and dies there when `σ'(t) < 0`.
 
 The chart is the Euclidean normal-form chart `TauCeti.exists_birthDeathPotential_chart` of the
 family read in the preferred extended chart at `x`, composed with the product chart of `ℝ × M` at
-`(t, x)`. In that chart `(t, x)` is a birth–death point in the Euclidean sense
+`(t, x)`, with the `L²` product metric on the coordinates `(y, z)`, so that the slices of the chart
+at fixed `s` are charts of `M` into the Euclidean space `ℝ × ℝ^{dim M - 1}`. In that chart `(t, x)`
+is a birth–death point in the Euclidean sense
 (`TauCeti.HasBirthDeathCriticalPointsOn.exists_ker_eq_span_singleton_and_mul_ne_zero`).
 
 ## Main results
@@ -119,9 +123,9 @@ jointly of class `C^{2k + 15}` at `(t, x)`, with only birth–death degeneracies
 `x` be a degenerate critical point of `f t`.
 
 Then there are a chart `Ψ` of `ℝ × M` around `(t, x)` preserving the parameter in both directions,
-of class `C^{k + 1}` with `C^{k + 1}` inverse and sending `(t, x)` to `(t, 0, 0)`, and functions
+of class `C^{k + 1}` with `C^{k + 1}` inverse and sending `(t, x)` to `(t, 0)`, and functions
 `σ`, `c` of class `C^{k + 1}` with `σ(t) = 0` and `σ'(t) ≠ 0`, in which, writing
-`Ψ (s, w) = (s, y, z)` with `z` in `ℝ^{dim M - 1}`,
+`Ψ (s, w) = (s, (y, z))` with `(y, z)` in the `L²` product `ℝ × ℝ^{dim M - 1}`,
 
 `f s w = y³ / 3 - σ(s) y + c(s) - Σ_{i < λ} zᵢ² + Σ_{i ≥ λ} zᵢ²`,
 
@@ -131,17 +135,17 @@ theorem HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart
     (h : HasManifoldBirthDeathCriticalPointsOn I f {(t, x)})
     (hf : ContMDiffAt (𝓘(ℝ).prod I) 𝓘(ℝ) (2 * k + 15 : ℕ) (uncurry f) (t, x))
     (hc : x ∈ criticalPoints I (f t)) (hdeg : ¬ IsManifoldNondegenerateCriticalPoint I (f t) x) :
-    ∃ (σ c : ℝ → ℝ)
-      (Ψ : OpenPartialHomeomorph (ℝ × M) (ℝ × ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1)))),
+    ∃ (σ c : ℝ → ℝ) (Ψ : OpenPartialHomeomorph (ℝ × M)
+        (ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))),
       ContDiff ℝ (k + 1 : ℕ) σ ∧ ContDiff ℝ (k + 1 : ℕ) c ∧ σ t = 0 ∧ deriv σ t ≠ 0 ∧
-      (t, x) ∈ Ψ.source ∧ Ψ (t, x) = (t, 0, 0) ∧ (∀ p ∈ Ψ.source, (Ψ p).1 = p.1) ∧
+      (t, x) ∈ Ψ.source ∧ Ψ (t, x) = (t, 0) ∧ (∀ p ∈ Ψ.source, (Ψ p).1 = p.1) ∧
       (∀ q ∈ Ψ.target, (Ψ.symm q).1 = q.1) ∧
-      ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1)))
+      ContMDiffOn (𝓘(ℝ).prod I) 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
         (k + 1 : ℕ) Ψ Ψ.source ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))) (𝓘(ℝ).prod I)
-        (k + 1 : ℕ) Ψ.symm Ψ.target ∧
-      ∀ p ∈ Ψ.source, f p.1 p.2 = birthDeathPotential (σ p.1) (Ψ p).2.1 + c p.1 +
-        ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * (Ψ p).2.2 i ^ 2 := by
+      ContMDiffOn 𝓘(ℝ, ℝ × WithLp 2 (ℝ × EuclideanSpace ℝ (Fin (finrank ℝ E - 1))))
+        (𝓘(ℝ).prod I) (k + 1 : ℕ) Ψ.symm Ψ.target ∧
+      ∀ p ∈ Ψ.source, f p.1 p.2 = birthDeathPotential (σ p.1) (Ψ p).2.fst + c p.1 +
+        ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * (Ψ p).2.snd i ^ 2 := by
   set φ := extChartAt I x
   -- The family read in the preferred extended chart at `x` has a birth–death point at
   -- `(t, φ x)`.
@@ -161,10 +165,25 @@ theorem HasManifoldBirthDeathCriticalPointsOn.exists_birthDeathPotential_chart
   have hidx : morseIndex (fun y ↦ f t (φ.symm y)) (φ x) = manifoldMorseIndex I (f t) x :=
     manifoldMorseIndex_def.symm
   rw [hidx] at hΨf
-  obtain ⟨Ψ, hΨ⟩ := exists_birthDeathPotential_chart_of_extChartAt
-    (Q := fun z : EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) ↦
-      ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * z i ^ 2)
-    Ψ₀ h0 hΨ0 hΨ1 hΨsymm1 hΨ hΨinv hΨf
-  exact ⟨σ, c, Ψ, hσ, hc', hσ0, left_ne_zero_of_mul hσd.ne, hΨ⟩
+  obtain ⟨Ψc, htx, hΨt, hΨc1, -, hΨc, hΨcinv, hΨcf⟩ :=
+    exists_birthDeathPotential_chart_of_extChartAt
+      (Q := fun z : EuclideanSpace ℝ (Fin (finrank ℝ E - 1)) ↦
+        ∑ i, (if i.val < manifoldMorseIndex I (f t) x then -1 else 1) * z i ^ 2)
+      Ψ₀ h0 hΨ0 hΨ1 hΨsymm1 hΨ hΨinv hΨf
+  -- Give the coordinates `(y, z)` of the chart the `L²` metric.
+  set G := EuclideanSpace ℝ (Fin (finrank ℝ E - 1))
+  set L : (ℝ × ℝ × G) ≃L[ℝ] ℝ × WithLp 2 (ℝ × G) :=
+    (ContinuousLinearEquiv.refl ℝ ℝ).prodCongr (WithLp.prodContinuousLinearEquiv 2 ℝ ℝ G).symm
+  set Ψ := Ψc.transHomeomorph L.toHomeomorph
+  have hΨapp (p : ℝ × M) : Ψ p = ((Ψc p).1, WithLp.toLp 2 (Ψc p).2) := by simp [Ψ, L]
+  have hΨ1' : ∀ p ∈ Ψ.source, (Ψ p).1 = p.1 := fun p hp ↦ by
+    rw [hΨapp]
+    exact hΨc1 p hp
+  refine ⟨σ, c, Ψ, hσ, hc', hσ0, left_ne_zero_of_mul hσd.ne, by simpa [Ψ] using htx,
+    by rw [hΨapp, hΨt]; simp, hΨ1', fun q hq ↦ Ψ.fst_symm_of_fst_eq hΨ1' hq,
+    L.contDiff.contMDiff.comp_contMDiffOn hΨc,
+    hΨcinv.comp L.symm.contDiff.contMDiff.contMDiffOn fun q hq ↦ hq, fun p hp ↦ ?_⟩
+  simp only [hΨapp, WithLp.toLp_fst, WithLp.toLp_snd]
+  exact hΨcf p (by simpa [Ψ] using hp)
 
 end TauCeti

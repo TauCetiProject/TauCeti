@@ -56,7 +56,7 @@ two Borel measures on a topological space agree exactly when their quotient laws
 theorem separationQuotient_inj {μ ν : Measure X} :
     separationQuotient μ = separationQuotient ν ↔ μ = ν := by
   refine ⟨fun h ↦ ext fun s hs ↦ ?_, congrArg _⟩
-  rw [BorelSpace.measurable_eq (α := X), ← SeparationQuotient.isInducing_mk.comap_borel] at hs
+  rw [BorelSpace.measurable_eq (X := X), ← SeparationQuotient.isInducing_mk.comap_borel] at hs
   obtain ⟨t, ht, rfl⟩ := hs
   rw [← separationQuotient_apply μ ht, ← separationQuotient_apply ν ht, h]
 

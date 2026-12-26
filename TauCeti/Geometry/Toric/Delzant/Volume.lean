@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure
+public import TauCeti.Geometry.Toric.Algebraic.Lattice.Measure.FiniteIndex
 public import TauCeti.Geometry.Toric.Delzant.CornerChop
 public import TauCeti.Geometry.Toric.Delzant.Equiv
 public import TauCeti.Geometry.Toric.Delzant.Hirzebruch

@@ -8,8 +8,12 @@ module
 public import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.SpecificGroups.Affine.Basic
+import Mathlib.Algebra.Field.ZMod
 import Mathlib.Data.Finite.Perm
+import Mathlib.RingTheory.Fintype
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.Tactic.IntervalCases
+import TauCeti.Data.Nat.Factorial.Basic
 import TauCeti.GroupTheory.Perm.PermCongr
 import TauCeti.GroupTheory.Perm.Recognition
 
@@ -18,7 +22,8 @@ import TauCeti.GroupTheory.Perm.Recognition
 
 The one-dimensional affine group `TauCeti.AffineGroup F` of a division ring `F` acts on `F` by
 `x ↦ b + a x`. This action is `2`-transitive: any two distinct points can be sent to any two
-distinct points by an affine map. In particular it is primitive.
+distinct points by an affine map, and only one affine map does so, since an affine map fixing two
+distinct points is the identity. In particular the action is primitive.
 
 For a finite division ring with `q` elements the image of `AGL(1, F)` in the permutations of `F`
 therefore has order `q (q - 1)`, which is smaller than the order `q! / 2` of the alternating group
@@ -36,12 +41,20 @@ two counterexamples are stated in `TauCeti.GroupTheory.Perm.Jordan.Counterexampl
 
 ## Main results
 
+* `TauCeti.AffineGroup.existsUnique_smul_eq_and_smul_eq`: `AGL(1, F)` is sharply
+  `2`-transitive on `F`.
 * `TauCeti.AffineGroup.isPreprimitive`: `AGL(1, F)` acts primitively on `F`, being
   `2`-transitive.
-* `TauCeti.AffineGroup.natCard_range_toPermHom`: the permutation image of `AGL(1, F)` has order
-  `q (q - 1)`.
+* `TauCeti.AffineGroup.isCancelSMul_embedding_two`: `AGL(1, F)` acts freely on the ordered pairs
+  of distinct points, so over a division ring it is sharply `2`-transitive.
+* `TauCeti.AffineGroup.natCard_range_toPermHom_eq_card_mul_card_units`: over any ring the
+  permutation image of the affine group has order `|F| |Fˣ|`; over a division ring with `q`
+  elements this is `q (q - 1)` (`TauCeti.AffineGroup.natCard_range_toPermHom`).
 * `TauCeti.AffineGroup.not_alternatingGroup_le_range_toPermHom`: for `q ≥ 5` the image does not
   contain the alternating group.
+* `TauCeti.AffineGroup.range_toPermHom_eq_top_iff`: over any finite ring with `q` elements the image
+  is the full symmetric group exactly when `q ≤ 3`;
+  `TauCeti.AffineGroup.range_toPermHom_zmod_three_eq_top` is the case of `𝔽₃`.
 * `TauCeti.AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_compl_zero`: over a finite
   field with at least three elements the image contains a cycle with support `{0}ᶜ`.
 * `TauCeti.AffineGroup.exists_isCycle_mem_range_toPermHom_support_eq_univ`: in prime degree the
@@ -51,6 +64,8 @@ two counterexamples are stated in `TauCeti.GroupTheory.Perm.Jordan.Counterexampl
 
 * H. Wielandt, *Finite Permutation Groups*, §13.
 * J. D. Dixon and B. Mortimer, *Permutation Groups*, §3.3 and §7.7.
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
+  Invent. Math. 221 (2020), §2.6.
 -/
 
 public section
@@ -60,6 +75,30 @@ open Equiv Equiv.Perm Finset MulAction
 namespace TauCeti
 
 namespace AffineGroup
+
+/-- The affine group of a ring without zero divisors acts freely on the ordered pairs of distinct
+points: an affine map fixing two distinct points is the identity. Over a division ring, where the
+action is `2`-transitive, it is therefore sharply `2`-transitive. -/
+instance isCancelSMul_embedding_two {F : Type*} [Ring F] [NoZeroDivisors F] :
+    IsCancelSMul (AffineGroup F) (Fin 2 ↪ F) := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun g e he ↦ ?_
+  have hfix (i : Fin 2) : g • e i = e i := by rw [← smul_apply, he]
+  -- The linear part of `g` multiplies the nonzero difference `e 0 - e 1` by `1`.
+  have hright : (g.right : F) = 1 := by
+    have hne : e 0 - e 1 ≠ 0 := sub_ne_zero.mpr (e.injective.ne (by decide))
+    have := g.smul_sub_smul (e 0) (e 1)
+    rw [hfix, hfix] at this
+    exact mul_right_cancel₀ hne (this.symm.trans (one_mul _).symm)
+  have hleft : g.left.toAdd = 0 := by
+    have := hfix 0
+    rwa [AffineGroup.smul_def, hright, one_mul, add_eq_right] at this
+  exact AffineGroup.ext (by simpa using hleft) (by simpa using hright)
+
+/-- The image of the affine group in the permutations of the ring has order `|F| |Fˣ|`. -/
+theorem natCard_range_toPermHom_eq_card_mul_card_units {F : Type*} [Ring F] :
+    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * Nat.card Fˣ :=
+  (Nat.card_range_of_injective (f := toPermHom (AffineGroup F) F) toPerm_injective).trans
+    (card_affineGroup_eq_card_mul_card_units F)
 
 section DivisionRing
 
@@ -80,6 +119,20 @@ instance isMultiplyPretransitive_two : IsMultiplyPretransitive (AffineGroup F) F
     -- `c - s a + s b = c + s (b - a)`, and `s (b - a) = d - c` by the choice of `s`.
     rw [sub_add_eq_add_sub, add_sub_assoc, ← mul_sub, h, add_sub_cancel]
 
+/-- **The affine group of a division ring is sharply `2`-transitive**: two distinct points are sent
+to two given distinct points by exactly one affine map. -/
+theorem existsUnique_smul_eq_and_smul_eq {x₁ x₂ y₁ y₂ : F} (hx : x₁ ≠ x₂) (hy : y₁ ≠ y₂) :
+    ∃! g : AffineGroup F, g • x₁ = y₁ ∧ g • x₂ = y₂ := by
+  obtain ⟨g, hg₁, hg₂⟩ :=
+    (is_two_pretransitive_iff (G := AffineGroup F)).1 inferInstance hx hy
+  refine ⟨g, ⟨hg₁, hg₂⟩, fun h ⟨hh₁, hh₂⟩ ↦ ?_⟩
+  -- Both maps agree on the ordered pair `(x₁, x₂)`, on which the action is free.
+  refine IsCancelSMul.right_cancel h g (Function.Embedding.embFinTwo hx) ?_
+  ext i
+  fin_cases i
+  · simpa [smul_apply, Function.Embedding.embFinTwo_apply_zero] using hh₁.trans hg₁.symm
+  · simpa [smul_apply, Function.Embedding.embFinTwo_apply_one] using hh₂.trans hg₂.symm
+
 /-- The affine group of a division ring acts primitively on it. -/
 instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=
   isPreprimitive_of_is_two_pretransitive inferInstance
@@ -87,9 +140,8 @@ instance isPreprimitive : IsPreprimitive (AffineGroup F) F :=
 /-- The image of the affine group in the permutations of the division ring has order
 `|F| (|F| - 1)`. -/
 theorem natCard_range_toPermHom :
-    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * (Nat.card F - 1) :=
-  (Nat.card_congr (MonoidHom.ofInjective (f := toPermHom (AffineGroup F) F)
-    toPerm_injective).toEquiv.symm).trans (card_affineGroup F)
+    Nat.card (toPermHom (AffineGroup F) F).range = Nat.card F * (Nat.card F - 1) := by
+  rw [natCard_range_toPermHom_eq_card_mul_card_units, Nat.card_units]
 
 /-- **`AGL(1, F)` does not contain the alternating group** once `F` has at least five elements:
 its order `q (q - 1)` is smaller than `q! / 2`. -/
@@ -118,6 +170,29 @@ theorem exists_isCycle_mem_range_toPermHom_support_eq_univ [Fintype F] [Decidabl
     (Nat.card_eq_fintype_card (α := F) ▸ hp)
 
 end DivisionRing
+
+/-- **When the affine group is the full symmetric group.** For a finite ring `F` the affine
+permutations exhaust the permutations of `F` exactly when `|F| ≤ 3`. -/
+theorem range_toPermHom_eq_top_iff {F : Type*} [Ring F] [Finite F] :
+    (toPermHom (AffineGroup F) F).range = ⊤ ↔ Nat.card F ≤ 3 := by
+  cases subsingleton_or_nontrivial F
+  · exact iff_of_true (Subsingleton.elim _ _) (by simp)
+  rw [← Subgroup.card_eq_iff_eq_top, natCard_range_toPermHom_eq_card_mul_card_units, Nat.card_perm]
+  refine ⟨fun h ↦ Nat.le_three_of_factorial_le_mul_sub_one <| h.symm.le.trans <|
+    Nat.mul_le_mul_left _ (Nat.le_sub_one_of_lt (natCard_units_lt F)), fun h3 ↦ ?_⟩
+  -- A ring of order `2` or `3` is the prime field of that order, so has `|F| - 1` units.
+  have hF : 2 ≤ Nat.card F := Finite.one_lt_card
+  have hp : (Nat.card F).Prime := by interval_cases Nat.card F <;> decide
+  have : Fact (Nat.card F).Prime := ⟨hp⟩
+  have := Fintype.ofFinite F
+  have e := ZMod.ringEquivOfPrime F hp Fintype.card_eq_nat_card
+  rw [← Nat.card_congr (Units.mapEquiv e.toMulEquiv).toEquiv, Nat.card_units, Nat.card_zmod]
+  interval_cases Nat.card F <;> rfl
+
+/-- The affine group of `𝔽₃` is the full symmetric group of `𝔽₃`. -/
+theorem range_toPermHom_zmod_three_eq_top :
+    (toPermHom (AffineGroup (ZMod 3)) (ZMod 3)).range = ⊤ :=
+  range_toPermHom_eq_top_iff.2 (Nat.card_zmod 3).le
 
 section Field
 

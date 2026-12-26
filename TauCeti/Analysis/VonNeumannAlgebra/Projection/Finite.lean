@@ -111,8 +111,7 @@ theorem isFiniteProjection_iff_projectionEquivalent :
       IsStarProjection p ∧ p ∈ M ∧ ∀ q, ProjectionEquivalent M p q → q ≤ p → q = p := by
   refine ⟨fun hp ↦ ⟨hp.isStarProjection, hp.mem, fun _ ↦ hp.eq_of_projectionEquivalent⟩,
     fun ⟨hp, hpM, h⟩ ↦ ⟨hp, hpM, fun v hvM hvp hle ↦ h _ ?_ hle⟩⟩
-  have := ProjectionEquivalent.of_isStarProjection_star_mul_self hvM (hvp ▸ hp)
-  rwa [hvp] at this
+  exact .of_star_mul_self_eq hvM hp hvp
 
 /-- A projection of `M` is finite exactly when it is not an infinite projection
 (`TauCeti.IsInfiniteProjection`) of the C⋆-algebra `M`. -/
@@ -213,9 +212,7 @@ theorem isFiniteProjection_iSup {ι : Sort*} (z : ι → M.Projection)
     M.IsFiniteProjection (⨆ i, z i : M.Projection) := by
   set s : M.Projection := ⨆ i, z i
   refine ⟨s.isStarProjection, s.coe_mem, fun v hvM hv hle ↦ ?_⟩
-  have hequiv := ProjectionEquivalent.of_isStarProjection_star_mul_self hvM
-    (hv ▸ s.isStarProjection)
-  rw [hv] at hequiv
+  have hequiv := ProjectionEquivalent.of_star_mul_self_eq hvM s.isStarProjection hv
   set f : M.Projection := ⟨v * star v, hequiv.isStarProjection_right, hequiv.mem_right⟩
   -- Every `zᵢ` lies below `f`: cutting `s ∼ f` down by `zᵢ` gives `zᵢ ∼ zᵢ f ≤ zᵢ`.
   have hzf (i : ι) : z i ≤ f := by

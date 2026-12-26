@@ -99,8 +99,8 @@ private theorem h2MuToUnits_eqToHom
   rw [continuousCohomologyMap2_eq_map, ← ConcreteCategory.comp_apply, h2MuToUnits_def,
     h2KummerToUnits_def, ← TauCeti.ContinuousCohomology.coeffMap_eqToHom
       (ofDiscreteModule_trivialF2 (AbsoluteGaloisGroup K)),
-    ← TauCeti.ContinuousCohomology.coeffMap_comp, ← TauCeti.ContinuousCohomology.coeffMap_comp,
-    TauCeti.ContinuousCohomology.coeffMap_def, hpair]
+    ← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp,
+    continuousCohomologyFunctor_map, hpair]
 
 end Field
 

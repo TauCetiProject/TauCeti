@@ -111,6 +111,14 @@ theorem exists_periodPair_lattice_eq (hK : Module.finrank ℚ K = 2) {σ : K →
   simpa [Set.image_pair] using
     congrArg SetLike.coe (Submodule.map_span σ.toIntAlgHom.toLinearMap {b' 0, b' 1}).symm
 
+/-- An inclusion of fractional ideals induces an inclusion of their period lattices. -/
+theorem lattice_le_of_le {σ : K →+* ℂ} {L M : PeriodPair}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J)
+    (hIJ : I ≤ J) : L.lattice ≤ M.lattice := by
+  rw [← SetLike.coe_subset_coe, hL, hM]
+  exact Set.image_mono hIJ
+
 /-- As a `ℤ`-module, a lattice `σ(I)` is the image of `I` under `σ`. -/
 theorem lattice_eq_map_of_coe_lattice_eq {σ : K →+* ℂ} {L : PeriodPair}
     (hL : (L.lattice : Set ℂ) = σ '' I) :
@@ -229,12 +237,23 @@ theorem map_mem_leftOrder_lattice {σ : K →+* ℂ} {L : PeriodPair}
   rw [← Subalgebra.mem_toSubring, toSubring_leftOrder_lattice_eq_map hL]
   exact Subring.mem_map.mpr ⟨x, O.order_le_multiplierRing I x.property, rfl⟩
 
+/-- The embedding of the order into the multiplier ring of the lattice `σ(I)`. -/
+def toLeftOrder {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
+    O.toSubalgebra →+* L.lattice.leftOrder :=
+  (σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
+    (map_mem_leftOrder_lattice hL)
+
+/-- The multiplier attached to an order element `x` is `σ x`. -/
+@[simp]
+lemma coe_toLeftOrder {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I)
+    (x : O.toSubalgebra) : (toLeftOrder hL x : ℂ) = σ x :=
+  (rfl)
+
 /-- The action of the order on the points `E_I(ℂ)` of the curve of a fractional ideal `I`: `x ∈ O`
 acts by the scalar map of `σ x`, which lies in the multiplier ring of `σ(I)` because `x I ⊆ I`. -/
 def orderEndRingHom {σ : K →+* ℂ} {L : PeriodPair} (hL : (L.lattice : Set ℂ) = σ '' I) :
     O.toSubalgebra →+* AddMonoid.End L.weierstrassCurve.toAffine.Point :=
-  L.endRingHom.comp ((σ.toIntAlgHom.comp O.toSubalgebra.val).codRestrict L.lattice.leftOrder
-    (map_mem_leftOrder_lattice hL) : O.toSubalgebra →+* L.lattice.leftOrder)
+  L.endRingHom.comp (toLeftOrder hL)
 
 /-- An element `x` of the order acts on the curve of `I` by `P(z) ↦ P(σ(x) z)`. -/
 @[simp]
@@ -269,6 +288,15 @@ lemma lattice_smul_eq_image_spanSingleton_mul {σ : K →+* ℂ} {L : PeriodPair
     exact ⟨x * y, ⟨y, hy, rfl⟩, by simp⟩
   · rintro ⟨_, ⟨y, hy, rfl⟩, rfl⟩
     exact ⟨σ y, ⟨y, hy, rfl⟩, by simp⟩
+
+/-- A principal rescaling of fractional ideals gives the same rescaling of their lattices. -/
+theorem lattice_eq_smul_of_spanSingleton_mul {σ : K →+* ℂ} {L M : PeriodPair}
+    {J : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K}
+    (hL : (L.lattice : Set ℂ) = σ '' I) (hM : (M.lattice : Set ℂ) = σ '' J) (x : Kˣ)
+    (hx : spanSingleton (nonZeroDivisors O.toSubalgebra) (x : K) * I = J) :
+    M.lattice = (Units.map σ.toMonoidHom x • L).lattice := by
+  apply SetLike.coe_injective
+  rw [hM, lattice_smul_eq_image_spanSingleton_mul hL, hx]
 
 variable (O) in
 /-- The `j`-invariant of the curve `ℂ / σ(I)` of a nonzero fractional ideal `I`. -/

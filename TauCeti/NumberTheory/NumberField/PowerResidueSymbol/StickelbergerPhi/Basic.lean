@@ -245,12 +245,12 @@ private theorem map_stickelbergerPhi_of_isMaximal (P : Ideal (𝓞 K)) [P.IsMaxi
           powerResidueSymbol (P.map (σ : 𝓞 K →+* 𝓞 L)) m (τ x) := by
       obtain ⟨α, rfl⟩ := Quotient.mk_surjective x
       rw [map_powerResidueSymbol P σ α, ← quotientEquiv_mk P (P.map (σ : 𝓞 K →+* 𝓞 L)) σ rfl]
-    have hχ' := MulChar.map_inv_apply_of_map_apply hχ
+    have hχ' (x : 𝓞 K ⧸ P) := MulChar.map_inv_apply_of_map_apply (hχ x)
     rw [stickelbergerPhi_eq_mul_prod_jacobiSum P hP,
       stickelbergerPhi_eq_mul_prod_jacobiSum (P.map (σ : 𝓞 K →+* 𝓞 L)) (hN ▸ hP), map_mul,
       map_mul, map_natCast, map_prod, hχ', map_neg, map_one, hN]
     exact congrArg _ <| Finset.prod_congr rfl fun i _ =>
-      TauCeti.map_jacobiSum hχ' (MulChar.map_pow_apply_of_map_apply hχ' i)
+      TauCeti.map_jacobiSum hχ' fun x => MulChar.map_pow_apply_of_map_apply (hχ' x) i
   · rw [stickelbergerPhi_of_not_coprime P hP,
       stickelbergerPhi_of_not_coprime (P.map (σ : 𝓞 K →+* 𝓞 L)) (hN ▸ hP), map_one]
 

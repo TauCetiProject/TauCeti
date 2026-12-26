@@ -35,7 +35,9 @@ The basic properties are:
 * `ξ_χ` turns products into sums;
 * if `O` is a domain and `χ` is nontrivial, then `ξ_χ(c z) = ξ_χ(z)` for every `c ∈ Fˣ`, because
   the norm of `c` is fixed by `Δ` and `∑_δ χ(δ)⁻¹ = 0`. In particular `ξ_χ(-z) = ξ_χ(z)`, so the
-  normalizations `1 - ζ` and `ζ - 1` give the same element;
+  normalizations `1 - ζ` and `ζ - 1` give the same element. More generally, for nontrivial `χ`
+  in a domain, `ξ_χ(z)` only depends on the ratios `σ(N_{M/L} z) / N_{M/L} z`, so it lies in the
+  image of `O ⊗ E` for any group `E → Lˣ` containing them, such as the global units;
 * if `M/F` is also finite Galois, the image of `ξ_χ(z)` in `O ⊗ Mˣ` is the character sum
   `S_{χ ∘ res}(1 ⊗ z) = ∑_{δ ∈ Gal(M/F)} χ(δ|_L)⁻¹ ⊗ δ z` over the larger group, where
   `res : Gal(M/F) → Δ` is restriction. This is Rubin's product
@@ -59,6 +61,9 @@ The basic properties are:
   `TauCeti.charSumNorm_units_map_algebraMap_mul`: for a nontrivial character with values in a
   domain, `ξ_χ` vanishes when the norm is Galois invariant, and so is unchanged by the sign and by
   scalars from `F`.
+* `TauCeti.charSumNorm_mem_range_baseChange`: for a nontrivial character with values in a domain,
+  `ξ_χ(z)` lies in the image of `O ⊗ E → O ⊗ Lˣ` for every homomorphism `E →* Lˣ` whose range
+  contains the ratios `σ(N_{M/L} z) / N_{M/L} z`.
 * `TauCeti.baseChange_units_map_charSumNorm` and `TauCeti.baseChange_units_map_charSumNorm_eq_sum`:
   for `M/F` finite Galois, the image of `ξ_χ(z)` in `O ⊗ Mˣ` is the character sum of `1 ⊗ z` for
   the character `χ ∘ res` of `Gal(M/F)`.
@@ -166,6 +171,22 @@ theorem charSumNorm_units_map_algebraMap_mul [Algebra F M] [IsScalarTower F L M]
   have h : Algebra.norm L (algebraMap F M c) = algebraMap F L c ^ Module.finrank L M := by
     rw [IsScalarTower.algebraMap_apply F L M, Algebra.norm_algebraMap]
   simp [h]
+
+/-- **`ξ_χ(z)` comes from a group whose image contains the ratios of conjugates of the norm.**
+Let `f : E →* Lˣ` be a homomorphism of commutative groups (for instance the inclusion of the global
+units) whose range contains `σ(N_{M/L} z) / N_{M/L} z` for every `σ ∈ Gal(L/F)`. If `χ` is
+nontrivial with values in a domain, then `ξ_χ(z)` lies in the image of `O ⊗ E → O ⊗ Lˣ`, although
+`N_{M/L} z` itself need not lie in the range of `f`. -/
+theorem charSumNorm_mem_range_baseChange [IsDomain O] (hχ : χ ≠ 1) {E : Type*} [CommGroup E]
+    (f : E →* Lˣ) {z : Mˣ}
+    (hz : ∀ σ : L ≃ₐ[F] L,
+      σ • Units.map (Algebra.norm L) z / Units.map (Algebra.norm L) z ∈ f.range) :
+    charSumNorm χ z ∈ LinearMap.range (f.toAdditive.toIntLinearMap.baseChange O) := by
+  rw [charSumNorm_def]
+  refine charSum_apply_mem_of_forall_sub_mem _ χ hχ fun σ ↦ ?_
+  obtain ⟨e, he⟩ := hz σ
+  refine ⟨(1 : O) ⊗ₜ Additive.ofMul e, ?_⟩
+  simp [he, baseChange_apply, ← tmul_sub, ofMul_div]
 
 section Galois
 

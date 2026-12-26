@@ -600,7 +600,7 @@ theorem mapEquiv_apply_of_iso_shiftFunctor (h : e.functor ≅ shiftFunctor C (1 
     (x : TriangulatedK0 C) : mapEquiv e x = -x := by
   have key : (mapEquiv e).toAddMonoidHom = -AddMonoidHom.id (TriangulatedK0 C) :=
     hom_ext fun X => by
-      simp only [AddEquiv.coe_toAddMonoidHom, mapEquiv_of, AddMonoidHom.neg_apply,
+      simp only [AddEquiv.coe_toAddMonoidHom, mapEquiv_of, neg_apply,
         AddMonoidHom.id_apply]
       rw [of_congr (h.app X), of_shift_one]
   exact DFunLike.congr_fun key x

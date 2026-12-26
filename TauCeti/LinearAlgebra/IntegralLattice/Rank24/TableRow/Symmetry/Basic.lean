@@ -61,6 +61,8 @@ nontrivially on the glue alphabets (`coupledLatticeIsometry`,
 * `TauCeti.RootfulNiemeierType.apply_piGlueAlphabetCongr_mem_glueSubgroup_iff_of_glueWords`,
   `TauCeti.RootfulNiemeierType.coupledLatticeIsometry`: coupled componentwise root-lattice
   self-isometries and row permutations preserving the glue subgroup.
+* `TauCeti.RootfulNiemeierType.exists_rootIsometry_signedPerm`: a signed permutation of equal
+  components acts by the same signed permutation on the root discriminant group.
 
 ## References
 
@@ -415,7 +417,7 @@ theorem patternIsometryHom_literal {r : RootfulNiemeierType} (hr : r ≠ a5Fourt
     (word : List ℕ) (hp : GluePattern.literal word ∈ r.gluePatterns) :
     patternIsometryHom hr hp = 1 := by
   ext g
-  rw [Subsingleton.elim g 1, map_one, MonoidHom.one_apply]
+  rw [Subsingleton.elim g 1, map_one, map_one]
 
 /-- **For every row other than `A₅⁴ D₄`, each pattern symmetry group embeds faithfully into the
 isometry group of `N_r`.** -/
@@ -425,6 +427,69 @@ theorem patternIsometryHom_injective {r : RootfulNiemeierType} (hr : r ≠ a5Fou
   r.latticeIsometryHom_injective.comp fun _ _ hab ↦
     Subtype.ext <| (finCongr (length_eq_of_mem_gluePatterns hp)).permCongrHom.injective <|
       congrArg Subtype.val hab
+
+/-- If a table isometry acts in constant component coordinates by a signed permutation,
+it restricts to the root lattice and acts by that signed permutation on all discriminant
+classes in the corresponding glue coordinates. The sign is attached to the source. -/
+theorem exists_rootIsometry_signedPerm (r : RootfulNiemeierType) {n : ℕ} {T : DynkinType}
+    (ht : T.IsSimplyLaced) (hv : T.Valid) (p : Fin n ≃ Fin r.components.length)
+    (h : ∀ i, r.componentType (p i) = T)
+    (c : (∀ i, Fin (r.componentType i).rank → ℚ) → Fin n → Fin T.rank → ℚ)
+    (hc : ∀ x i j, c x i j = x (p i) (Fin.cast (congrArg rank (h i)).symm j))
+    (g : r.glueModule → ∀ _ : Fin n, T.glueAlphabet ht)
+    (hg : ∀ w, piGlueAlphabetCongr r.componentType r.isSimplyLaced_componentType p h
+      (hs := fun _ ↦ ht) w = g w)
+    (u : Fin n → ℤˣ) (σ : Equiv.Perm (Fin n)) (F : Isometry r.lattice r.lattice)
+    (hF : ∀ x j, c (F x) j = u (σ.symm j) • c x (σ.symm j)) :
+    ∃ f : Isometry r.rootLattice r.rootLattice, (∀ x, f x = F x) ∧
+      ∀ w : r.glueModule,
+        let d := glueWordIsometry r.componentType
+          r.isSimplyLaced_componentType r.valid_componentType
+        g (d.symm (f.discriminantGroupEquiv (d w))) =
+          fun j ↦ u (σ.symm j) • g w (σ.symm j) := by
+  let C : Isometry r.rootLattice (IntegralLattice.pi fun _ : Fin n ↦ T.rootLattice ht) :=
+    Isometry.piCongr' p.symm fun i ↦ (r.componentType (p i)).rootLatticeIsometryOfEq
+      (r.isSimplyLaced_componentType _) (h i) ht
+  let P := Isometry.piCongr (M' := fun _ ↦ T.rootLattice ht) σ
+    (fun i ↦ Isometry.unitsSMul (u i) (T.rootLattice ht))
+  have hC (x) : C x = c x := by
+    ext i j
+    unfold C
+    rw [hc, Isometry.piCongr'_apply, rootLatticeIsometryOfEq_apply]
+    -- The dependent coordinate index p.symm.symm i reduces to p i.
+    rfl
+  refine ⟨C.conjMulEquiv.symm P, fun x ↦ ?_, ?_⟩
+  · have hinj : Function.Injective (fun x ↦ C x) := C.injective
+    apply hinj
+    dsimp only
+    rw [Isometry.conjMulEquiv_symm_apply, Isometry.apply_symm_apply, hC, hC]
+    funext j
+    obtain ⟨i, rfl⟩ := σ.surjective j
+    unfold P
+    rw [hF, Equiv.symm_apply_apply, Isometry.piCongr_apply_apply,
+      Isometry.unitsSMul_apply, Units.smul_def]
+  let d := glueWordIsometry r.componentType r.isSimplyLaced_componentType r.valid_componentType
+  let D := glueWordIsometry (fun _ : Fin n ↦ T) (fun _ ↦ ht) (fun _ ↦ hv)
+  have hD (w : r.glueModule) : C.discriminantGroupEquiv (d w) = D (g w) := by
+    -- Identify the quadratic module carrier with the underlying discriminant group.
+    erw [← hg, ← Isometry.discriminantQuadraticIsometry_apply C (isEven_pi_rootLattice _ _)]
+    refine (discriminantQuadraticIsometry_piCongr'_glueWordIsometry _ _ r.valid_componentType
+      (s := fun _ ↦ T) (hs := fun _ ↦ ht) (fun _ ↦ hv) p.symm
+      (fun i ↦ (r.componentType (p i)).rootLatticeIsometryOfEq
+        (r.isSimplyLaced_componentType _) (h i) ht)
+      _ (fun i x ↦ glueAlphabetIsometry_ofEq (h i) _ _ _ _ x) w).trans ?_
+    exact congrArg D (funext fun i ↦ (piGlueAlphabetCongr_apply _ _ p h
+      (hs := fun _ ↦ ht) w i).symm)
+  intro w
+  apply EquivLike.injective D
+  -- The quadratic module carrier reduces to the underlying discriminant group.
+  erw [← hD, QuadraticMap.IsometryEquiv.apply_symm_apply]
+  erw [← Isometry.discriminantGroupEquiv_conjMulEquiv_apply C (C.conjMulEquiv.symm P) (d w),
+    MulEquiv.apply_symm_apply, hD]
+  erw [← Isometry.discriminantQuadraticIsometry_apply P (isEven_pi_rootLattice _ _)]
+  unfold P
+  rw [Isometry.piCongr_def]
+  exact discriminantQuadraticIsometry_signedPerm_glueWordIsometry hv u σ (g w)
 
 end RootfulNiemeierType
 

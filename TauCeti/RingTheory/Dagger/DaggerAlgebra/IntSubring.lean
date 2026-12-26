@@ -37,6 +37,9 @@ unit of `A` whose inverse again has supremum seminorm at most one.
 
 * `TauCeti.Dagger.intSubring K A`: the integral subring `A^int = τ⁻¹(Â°)` of a dagger algebra.
 * `TauCeti.Dagger.intSubalgebra K A`: the same ring as a subalgebra over the unit ball `K°` of `K`.
+* `TauCeti.Dagger.intUnitBallIdeal K A`: the open unit ball ideal `{a ∈ A^int | |a|sup < 1}`,
+  which is radical (`TauCeti.Dagger.isRadical_intUnitBallIdeal`); the quotient by it is the
+  reduction of `A`.
 * `AlgEquiv.mapIntSubalgebra`: the isomorphism of integral subalgebras induced by an isomorphism
   of dagger algebras.
 
@@ -124,7 +127,8 @@ theorem mem_intSubring_of_isNilpotent {a : A} (ha : IsNilpotent a) : a ∈ intSu
 variable (K A) in
 /-- The integral subring `A^int` as a `K°`-subalgebra of `A`, for the unit ball
 `K° = Subring.unitClosedBall K`: scalars of norm at most one lie in `A^int`
-(`algebraMap_mem_intSubring`). Its fibre over the residue field of `K°` is the reduction of `A`. -/
+(`algebraMap_mem_intSubring`). Its fibre over the residue field of `K°` is the special fibre of
+`A`. -/
 noncomputable def intSubalgebra : Subalgebra (Subring.unitClosedBall K) A where
   __ := (intSubring K A).toSubsemiring
   algebraMap_mem' c := algebraMap_mem_intSubring (Subring.mem_unitClosedBall.1 c.property)
@@ -198,6 +202,45 @@ theorem intSubring.mem_jacobson_of_supSeminorm_lt_one {a : intSubring K A}
     exact (mul_le_of_le_one_right (supSeminorm_nonneg _)
       (mem_intSubring_iff_supSeminorm_le_one.mp y.property)).trans_lt ha
   simpa [add_comm] using intSubring.isUnit_one_sub_of_supSeminorm_lt_one h
+
+variable (K A) in
+/-- The **open unit ball ideal** `{a ∈ A^int | |a|sup < 1}` of the integral subalgebra `A^int` of a
+dagger algebra `A`. For the residue-norm topology on `A` these are the topologically nilpotent
+elements of `A^int`
+(`TauCeti.Dagger.IsDaggerAlgebra.isTopologicallyNilpotent_iff_supSeminorm_lt_one`), so the
+quotient `A^int ⧸ {|·|sup < 1}` is the reduction `Ã = A° ⧸ A°°` of `A`; it is reduced
+(`isRadical_intUnitBallIdeal`). -/
+noncomputable def intUnitBallIdeal : Ideal (intSubalgebra K A) where
+  carrier := {a | supSeminorm K (a : A) < 1}
+  add_mem' {a b} ha hb := by
+    simpa using (IsDaggerAlgebra.supSeminorm_add_le (a : A) b).trans_lt (max_lt ha hb)
+  zero_mem' := by simp
+  smul_mem' c a ha := by
+    simpa using (IsDaggerAlgebra.supSeminorm_mul_le (c : A) a).trans_lt
+      ((mul_le_of_le_one_left (supSeminorm_nonneg _) (mem_intSubring_iff_supSeminorm_le_one.1
+        (mem_intSubalgebra.1 c.property))).trans_lt ha)
+
+/-- An element of `A^int` lies in the open unit ball ideal iff its supremum seminorm is less
+than one. -/
+@[simp]
+theorem mem_intUnitBallIdeal {a : intSubalgebra K A} :
+    a ∈ intUnitBallIdeal K A ↔ supSeminorm K (a : A) < 1 :=
+  Iff.rfl
+
+variable (K A) in
+/-- **The open unit ball ideal of `A^int` is radical**, since the supremum seminorm is
+power-multiplicative: `|a ^ n|sup = |a|sup ^ n`. -/
+theorem isRadical_intUnitBallIdeal : (intUnitBallIdeal K A).IsRadical := by
+  rintro a ⟨n, hn⟩
+  rcases eq_or_ne n 0 with rfl | hn0
+  · rw [pow_zero, ← Ideal.eq_top_iff_one] at hn
+    exact hn ▸ Submodule.mem_top
+  · rw [mem_intUnitBallIdeal, SubmonoidClass.coe_pow, supSeminorm_pow _ hn0] at hn
+    exact (pow_lt_one_iff_of_nonneg (supSeminorm_nonneg _) hn0).1 hn
+
+/-- The reduction `A^int ⧸ {|·|sup < 1}` of a dagger algebra is reduced. -/
+instance : IsReduced (intSubalgebra K A ⧸ intUnitBallIdeal K A) :=
+  (Ideal.isRadical_iff_quotient_reduced _).1 (isRadical_intUnitBallIdeal K A)
 
 namespace washnitzerAlgebra
 

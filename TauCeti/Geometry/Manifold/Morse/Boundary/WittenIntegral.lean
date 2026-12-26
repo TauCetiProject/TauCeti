@@ -48,8 +48,7 @@ trajectories leaving `p` run in opposite directions (in the namespace
 (`TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`). The sign records that the
 boundary coefficients orient the ends of the unstable line opposite to the outward-normal-first
 convention of Stokes' theorem; equivalently, `I_t` in degree zero and `-I_t` in degree one commute
-with the differentials. On the circle with `f = δ cos (2 (θ - r))` this is
-`TauCeti.IsAdaptedPseudoGradient.circleCosTwoWittenIntegralOne_wittenExtDerivₗ`.
+with the differentials.
 
 ## Main definitions
 
@@ -67,6 +66,9 @@ with the differentials. On the circle with `f = δ cos (2 (θ - r))` this is
   connected manifold with a critical point of index `0`, it is injective on the kernel of `d_t`.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single`: the value of the integration map on
   `1`-forms at a critical point of index `1`, as a signed sum of orbit integrals.
+* `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_single_eq_zero_of_support_subset`: a form
+  supported in the unstable manifold of `p` has Witten integral zero at the other critical points of
+  index `1`.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralOne_wittenExtDerivₗ`: the cochain identity
   `I_t (d_t g) = -(I_t g) ∘ ∂`.
 * `TauCeti.IsAdaptedPseudoGradient.wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero`: the
@@ -227,6 +229,28 @@ theorem wittenIntegralOne_single (h : hX.IsMorseSmale) (t : ℝ) (α : SmoothFor
     LinearMap.sum_apply]
   simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     orbitIntegralₗ_apply, smul_eq_mul]
+
+/-- **A Witten integral concentrated at one critical point.** Under the Morse–Smale condition, if
+`e^{t f} α` is supported in the unstable manifold of a critical point `p` of index `1`, the Witten
+integral of `α` vanishes at every other critical point `p'` of index `1`. -/
+theorem wittenIntegralOne_single_eq_zero_of_support_subset (h : hX.IsMorseSmale) {t : ℝ}
+    {α : SmoothForm 𝓘(ℝ, E) M ℝ 1}
+    {p p' : {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = 1}} (hpp : p' ≠ p)
+    (hα : Function.support (M := E [⋀^Fin 1]→L[ℝ] ℝ) (expSMulEquiv 1 f t α).val ⊆
+      hX.flow.unstableSet p.val.val) :
+    hX.wittenIntegralOne 𝔬 hf t α (Finsupp.single p' 1) = 0 := by
+  rw [wittenIntegralOne_single h]
+  have hzero (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) :
+      ∑ᶠ y ∈ hX.morseTrajectorySlice p'.val.val q.val.val,
+        (hX.indexOneTrajectorySign 𝔬 p' q y : ℝ) *
+          hX.orbitIntegral (expSMulEquiv 1 f t α) y = 0 := by
+    refine finsum_mem_eq_zero_of_forall_eq_zero fun y hy ↦ ?_
+    rw [orbitIntegral_eq_zero_of_forall_apply_flow_eq_zero fun s ↦ ?_, mul_zero]
+    -- The trajectory leaving `p'` lies in the unstable manifold of `p'`, disjoint from that of `p`.
+    have hu := (Flow.apply_mem_unstableSet_iff _ s).2 (hX.morseTrajectorySlice_subset _ _ hy).1
+    exact Function.notMem_support.1 fun hs ↦
+      (Flow.disjoint_unstableSet fun h ↦ hpp (Subtype.ext (Subtype.ext h))).ne_of_mem hu (hα hs) rfl
+  simp only [hzero, finsum_zero, neg_zero, mul_zero]
 
 /-- **The cochain identity of the Witten integration map in degree zero.** For an adapted
 pseudo-gradient of a Morse function satisfying the Morse–Smale condition and all orientation data,

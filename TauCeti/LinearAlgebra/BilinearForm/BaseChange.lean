@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.QuadraticForm.PosDef
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
+public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
@@ -54,6 +55,7 @@ compared with its real extension.
 * `IsBaseChange.bilinForm_tmul`: extension commutes with tensor products of bilinear forms.
 * `LinearMap.BilinForm.baseChange_rTensor_rTensor`: the canonical base change is natural along
   algebra maps of the scalars.
+* `LinearMap.BilinForm.baseChange_baseChange_apply`: base change is transitive in a tower.
 * `LinearMap.BilinForm.ker_baseChange`: the left kernel of a bilinear form commutes with a free
   scalar extension.
 * `LinearMap.SeparatingLeft.baseChange`: a free scalar extension preserves left separation.
@@ -72,6 +74,9 @@ compared with its real extension.
   the pullback along `TensorProduct.lid R M : R ⊗[R] M ≃ M`.
 * `LinearMap.BilinForm.baseChange_one_tmul_one_tmul`: scalar extension carries a form along
   `x ↦ 1 ⊗ₜ x`, with values mapped by `algebraMap`.
+* `LinearMap.BilinForm.iIsOrtho.baseChange`: scalar extension carries an orthogonal family
+  `v i` to the orthogonal family `1 ⊗ₜ v i`.
+* `LinearMap.BilinForm.isSymm_baseChange`: scalar extension preserves symmetric forms.
 * `LinearMap.BilinForm.IsAlt.baseChange`: scalar extension preserves alternating forms, using
   `LinearMap.BilinForm.IsSymm.tmul_isAlt` with the algebra's multiplication form.
 * `LinearMap.BilinForm.liftBaseChange`: lifting a form-preserving map preserves the
@@ -141,6 +146,20 @@ theorem baseChange_rTensor_rTensor {A' : Type*} [CommSemiring A'] [Algebra R A']
     induction y using TensorProduct.inductionOn with
     | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
     | tmul a' m' => simp [map_mul]
+
+/-- **Transitivity of base change of bilinear forms**: along a tower `R → A → A'`, the iterated base
+change of `B` is its base change to `A'`, under `A' ⊗[A] (A ⊗[R] M) ≃ A' ⊗[R] M`. -/
+theorem baseChange_baseChange_apply {A' : Type*} [CommSemiring A'] [Algebra R A'] [Algebra A A']
+    [IsScalarTower R A A'] (B : LinearMap.BilinForm R M) (x y : A' ⊗[A] (A ⊗[R] M)) :
+    (B.baseChange A).baseChange A' x y =
+      B.baseChange A' (AlgebraTensorModule.cancelBaseChange R A A' A' M x)
+        (AlgebraTensorModule.cancelBaseChange R A A' A' M y) := by
+  have h : (B.baseChange A).baseChange A' = (B.baseChange A').compl₁₂
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap
+      (AlgebraTensorModule.cancelBaseChange R A A' A' M).toLinearMap := by
+    ext
+    simp
+  exact LinearMap.congr_fun₂ h x y
 
 variable (A) in
 /-- **The kernel of a bilinear form commutes with free scalar extension.** The left kernel of the
@@ -254,6 +273,14 @@ theorem baseChange_add (B B' : LinearMap.BilinForm R M) :
   ext a x
   simp [add_smul]
 
+variable (A) in
+/-- Scalar extension of a symmetric bilinear form is symmetric. Mathlib's
+`LinearMap.BilinForm.IsSymm.baseChange` states this for `LinearMap.IsSymm`; this is the statement
+for `LinearMap.BilinForm.IsSymm`. -/
+theorem isSymm_baseChange {B : LinearMap.BilinForm R M}
+    (hB : LinearMap.BilinForm.IsSymm B) : LinearMap.BilinForm.IsSymm (B.baseChange A) :=
+  isSymm_iff.2 (IsSymm.baseChange A (isSymm_iff.1 hB))
+
 /-- Scalar extension of an alternating bilinear form is alternating. -/
 theorem IsAlt.baseChange {B : LinearMap.BilinForm R M} (hB : B.IsAlt) :
     (B.baseChange A).IsAlt :=
@@ -311,6 +338,12 @@ theorem baseChange_self_apply (B : LinearMap.BilinForm R M) (x y : R ⊗[R] M) :
 theorem baseChange_one_tmul_one_tmul (B : LinearMap.BilinForm R M) (x y : M) :
     B.baseChange A ((1 : A) ⊗ₜ x) ((1 : A) ⊗ₜ y) = algebraMap R A (B x y) := by
   rw [baseChange_tmul, mul_one, Algebra.algebraMap_eq_smul_one]
+
+/-- Scalar extension carries an orthogonal family `v i` to the orthogonal family `1 ⊗ₜ v i`. -/
+theorem iIsOrtho.baseChange {ι : Type*} {B : LinearMap.BilinForm R M} {v : ι → M}
+    (hv : B.iIsOrtho v) : (B.baseChange A).iIsOrtho fun i ↦ (1 : A) ⊗ₜ[R] v i :=
+  iIsOrtho_def.mpr fun i j hij ↦ by
+    rw [baseChange_one_tmul_one_tmul, iIsOrtho_def.mp hv i j hij, map_zero]
 
 end Arithmetic
 
@@ -747,7 +780,7 @@ private theorem posDef_toQuadraticMap_baseChange_of_isSymm {B : LinearMap.BilinF
   obtain ⟨v, hv⟩ := exists_orthogonal_basis (isSymm_iff.mp hB)
   set w := v.baseChange K
   have hassoc : QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap = B.baseChange K :=
-    QuadraticMap.associated_left_inverse K (IsSymm.baseChange K (isSymm_iff.mp hB)).eq
+    QuadraticMap.associated_left_inverse K (isSymm_baseChange K hB).eq
   have hw (i j) : B.baseChange K (w i) (w j) = algebraMap F K (B (v i) (v j)) := by
     simp [w, Basis.baseChange_apply, baseChange_tmul, Algebra.algebraMap_eq_smul_one]
   have hortho : (QuadraticMap.associated (R := K) (B.baseChange K).toQuadraticMap).IsOrthoᵢ w := by

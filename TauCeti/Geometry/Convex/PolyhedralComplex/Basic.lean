@@ -127,6 +127,12 @@ theorem eq_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h) {P Q : Set V
     (C.subset_of_mem_intrinsicInterior hP hQ hxP (intrinsicInterior_subset hxQ))
     (C.subset_of_mem_intrinsicInterior hQ hP hxQ (intrinsicInterior_subset hxP))
 
+/-- Every cell of a finite polyhedral complex has nonempty intrinsic interior. -/
+theorem intrinsicInterior_nonempty (C : FinitePolyhedralComplex h) {P : Set V}
+    (hP : P ∈ C.cells) : (intrinsicInterior ℝ P).Nonempty := by
+  have := h.finiteDimensional
+  exact (_root_.intrinsicInterior_nonempty (C.isConvexPolyhedron hP).convex).mpr (C.nonempty P hP)
+
 /-- The intrinsic interiors of distinct cells are disjoint. -/
 theorem disjoint_intrinsicInterior (C : FinitePolyhedralComplex h) {P Q : Set V}
     (hP : P ∈ C.cells) (hQ : Q ∈ C.cells) (hne : P ≠ Q) :
@@ -321,9 +327,19 @@ theorem mem_cellsOfCodimension {C : FinitePolyhedralComplex h} {k : ℕ} {P : Se
 noncomputable abbrev walls (C : FinitePolyhedralComplex h) : Finset (Set V) :=
   C.cellsOfCodimension 1
 
+/-- A wall is a convex polyhedron. -/
+theorem isConvexPolyhedron_wall (C : FinitePolyhedralComplex h) (P : C.walls) :
+    TauCeti.IsConvexPolyhedron (P : Set V) :=
+  C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1
+
+/-- The affine span of a wall has codimension one. -/
+theorem finrank_direction_affineSpan_wall_add_one (C : FinitePolyhedralComplex h) (P : C.walls) :
+    Module.finrank ℝ (affineSpan ℝ (P : Set V)).direction + 1 = Module.finrank ℝ V :=
+  (mem_cellsOfCodimension.mp P.property).2
+
 /-- Every wall of a finite polyhedral complex is closed. -/
 theorem isClosed_wall (C : FinitePolyhedralComplex h) (P : C.walls) : IsClosed (P : Set V) :=
-  (C.isConvexPolyhedron (mem_cellsOfCodimension.mp P.property).1).isClosed
+  (C.isConvexPolyhedron_wall P).isClosed
 
 /-- If the kernel of a real linear functional lies in a wall's direction, it equals that
 direction because the wall has codimension one. -/
@@ -333,6 +349,15 @@ theorem ker_eq_wall_direction_of_le {C : FinitePolyhedralComplex h} {P : C.walls
   have hdim := (mem_cellsOfCodimension.mp P.property).2
   refine f.ker_eq_of_le_of_ne_top hf fun he => ?_
   rw [he, finrank_top] at hdim
+  omega
+
+/-- A defining functional of a wall is nonzero since the wall has codimension one. -/
+theorem ne_zero_of_ker_eq_wall_direction {C : FinitePolyhedralComplex h} {P : C.walls}
+    {n : V →ₗ[ℝ] ℝ} (hn : LinearMap.ker n = (affineSpan ℝ (P : Set V)).direction) :
+    n ≠ 0 := by
+  intro he
+  have hd := (mem_cellsOfCodimension.mp P.property).2
+  rw [← hn, he, LinearMap.ker_zero, finrank_top] at hd
   omega
 
 /-- The joints of a complex are its cells of codimension two. -/

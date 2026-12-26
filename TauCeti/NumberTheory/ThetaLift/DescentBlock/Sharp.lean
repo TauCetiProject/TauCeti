@@ -59,7 +59,7 @@ theorem isSharpMatrixFn_descentBlockDatum (χ : ∀ w, MulChar (L w) ℂ) :
       simpa only [Matrix.map_map, RingHom.coe_comp] using
         congrArg (fun y : Matrix (ι ⊕ κ) ι _ ↦ y.map (Pi.evalRingHom K c)) hK
     dsimp only [pK] at hK'
-    simp only [hK', MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Units.coe_prod,
+    simp only [hK', prod_apply, MonoidHom.comp_apply, Units.coe_prod,
       MulChar.coe_toUnitHom, GeneralLinearGroup.val_det_apply]
     let Y (w : T) := x.map ((Pi.evalRingHom L w).comp (RingHom.snd _ _))
     let a (w : T) := (GeneralLinearGroup.map ((Pi.evalRingHom L w).comp (RingHom.snd _ _)) g).val

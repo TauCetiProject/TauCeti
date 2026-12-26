@@ -34,6 +34,8 @@ statements that use it.
   points.
 * `TauCeti.IsMorseSmale.of_forall` and `TauCeti.IsMorseSmale.transverse_at`: its introduction
   and pointwise elimination rules.
+* `TauCeti.isMorseSmale_iff`: the two rules together, as a characterization through the common
+  points of `W^u(p)` and `W^s(q)`.
 * `TauCeti.isMorseSmale_congr`: the predicate does not depend on the Lipschitz witness.
 * `TauCeti.IsMorseSmale.of_forall_exists_negativeGradientFlow`: for a `C²` function it suffices to
   check transversality at one point of each connecting trajectory.
@@ -96,12 +98,24 @@ theorem IsMorseSmale.transverse_at {f : E → ℝ} {K : ℝ≥0} {hf : Lipschitz
       Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y) = ⊤ :=
   h hp hq hy.1 hy.2
 
+/-- **Characterization of `IsMorseSmale`.** A function is Morse–Smale exactly when, at every point
+`y` of `W^u(p) ∩ W^s(q)` for nondegenerate critical points `p` and `q`, the spans of the tangent
+cones of the unstable set of `p` and the stable set of `q` together span the whole space. This
+packages the two membership hypotheses of the definition as membership in `W^u(p) ∩ W^s(q)`. -/
+theorem isMorseSmale_iff {f : E → ℝ} {K : ℝ≥0} {hf : LipschitzWith K (∇ f)} :
+    IsMorseSmale f hf ↔
+      ∀ ⦃p q y : E⦄, IsNondegenerateCriticalPoint f p → IsNondegenerateCriticalPoint f q →
+        y ∈ Flow.unstableSet (negativeGradientFlow f hf) p ∩
+          Flow.stableSet (negativeGradientFlow f hf) q →
+        Submodule.span ℝ (tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y) ⊔
+          Submodule.span ℝ (tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y) = ⊤ :=
+  ⟨fun h _ _ _ hp hq hy ↦ h.transverse_at hp hq hy, .of_forall⟩
+
 /-- **Independence of the Lipschitz witness.** The Morse–Smale condition does not depend on the
 Lipschitz bound used to define the negative-gradient flow. -/
 theorem isMorseSmale_congr (f : E → ℝ) {K K' : ℝ≥0} (hf : LipschitzWith K (∇ f))
     (hf' : LipschitzWith K' (∇ f)) : IsMorseSmale f hf ↔ IsMorseSmale f hf' := by
-  unfold IsMorseSmale
-  rw [negativeGradientFlow_congr f hf hf']
+  rw [isMorseSmale_iff, isMorseSmale_iff, negativeGradientFlow_congr f hf hf']
 
 /-- **One point per trajectory suffices.** For a `C²` function, the Morse–Smale condition holds as
 soon as, on the trajectory through each point `y` of `W^u(p) ∩ W^s(q)`, the unstable set of `p` and

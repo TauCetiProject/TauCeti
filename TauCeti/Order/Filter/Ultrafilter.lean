@@ -10,7 +10,10 @@ public import Mathlib.Order.Filter.CountableInter
 public import Mathlib.Order.Filter.Ultrafilter.Defs
 
 /-!
-# Lifting ultrafilters along maps, and countable incompleteness
+# Maps of ultrafilters and failures of intersection closure
+
+A pushforward is principal exactly when a fiber is large. A family of large sets whose
+intersection is small produces a nonprincipal pushforward to the family itself.
 
 Let `f : α → β` and let `𝒰` be an ultrafilter on `β`. If `f` carries every member of a filter `l`
 on `α` onto a member of `𝒰`, then `𝒰` is the image under `f` of an ultrafilter on `α` finer than
@@ -35,6 +38,37 @@ open Filter
 namespace Ultrafilter
 
 variable {α β : Type*}
+
+section
+
+open Set
+
+variable {I : Type*} {U : Ultrafilter I}
+
+/-- A pushforward is principal at exactly the values with a large fiber. -/
+@[simp] theorem map_eq_pure_iff {B : Type*} {f : I → B} {b : B} :
+    U.map f = pure b ↔ {i | f i = b} ∈ U := by
+  rw [← coe_injective.eq_iff, coe_pure, (U.map f).neBot.eq_pure_iff, mem_coe, mem_map]
+  rfl
+
+/-- If every member of `S` belongs to `U` but `⋂₀ S` does not, some map `I → S` pushes
+`U` forward to a nonprincipal ultrafilter. -/
+theorem exists_map_ne_pure_of_sInter_notMem {S : Set (Set I)}
+    (hs : ∀ s ∈ S, s ∈ U) (hn : ⋂₀ S ∉ U) :
+    ∃ f : I → S, ∀ j, U.map f ≠ pure j := by
+  classical
+  have hc := compl_mem_iff_notMem.mpr hn
+  have hex : ∀ i ∈ (⋂₀ S)ᶜ, ∃ j : S, i ∉ j.val := by
+    simp [mem_sInter]
+  obtain ⟨i, hi⟩ := nonempty_of_mem hc
+  have : Nonempty S := (hex i hi).nonempty
+  choose! f hf using hex
+  refine ⟨f, fun j hj ↦ ?_⟩
+  obtain ⟨x, hx, he, hm⟩ := nonempty_of_mem
+    (U.inter_mem hc (U.inter_mem (map_eq_pure_iff.mp hj) (hs j j.property)))
+  exact hf x hx (by rwa [he])
+
+end
 
 /-- **Lifting an ultrafilter along a map.** If `f` carries every member of a filter `l` onto a
 member of an ultrafilter `𝒰`, then `𝒰` is the image under `f` of an ultrafilter finer than `l`. -/

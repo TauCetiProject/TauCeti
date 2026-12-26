@@ -236,6 +236,12 @@ theorem hochschildDifferential_zero_apply (m : M) :
     hochschildCoface_zero_castSucc, hochschildCoface_last_apply]
   simp [sub_eq_add_neg]
 
+/-- The first Hochschild differential is the difference from the trivial coaction. -/
+theorem hochschildDifferential_zero_eq_coactSubTmulOne :
+    hochschildDifferential R H M 0 = coactSubTmulOne R H M :=
+  LinearMap.ext fun m ↦ (hochschildDifferential_zero_apply R H M m).trans
+    (coactSubTmulOne_apply R H M m).symm
+
 /-- On a vector of weight `g`, one with coaction `m ↦ m ⊗ g`, the Hochschild differential in
 degree zero is `m ↦ m ⊗ (g - 1)`. -/
 theorem hochschildDifferential_zero_apply_of_coact_eq_tmul (H : Type v) [Ring H]
@@ -248,9 +254,7 @@ theorem hochschildDifferential_zero_apply_of_coact_eq_tmul (H : Type v) [Ring H]
 the differential in degree zero is the fixed subcomodule. -/
 theorem ker_hochschildDifferential_zero :
     LinearMap.ker (hochschildDifferential R H M 0) = (fixedSubcomodule R H M).toSubmodule := by
-  ext m
-  rw [LinearMap.mem_ker, hochschildDifferential_zero_apply, sub_eq_zero,
-    Subcomodule.mem_toSubmodule, mem_fixedSubcomodule]
+  rw [hochschildDifferential_zero_eq_coactSubTmulOne, ker_coactSubTmulOne]
 
 variable {R H M} in
 /-- An invariant vector has zero Hochschild differential. -/
@@ -308,5 +312,20 @@ theorem exactAt_hochschildComplex_succ_iff (n : ℕ) :
       ∃ w : hochschildCochains R H M n,
         (ModuleCat.ofHom (hochschildDifferential R H M n)).hom w = z) ↔ _
   simp only [ModuleCat.hom_ofHom]
+
+/-- Exactness of the Hochschild complex in positive degree is exactness of the two
+successive differentials as functions. -/
+theorem exactAt_hochschildComplex_succ_iff_exact (n : ℕ) :
+    (hochschildComplex R H M).ExactAt (n + 1) ↔
+      Function.Exact (hochschildDifferential R H M n)
+        (hochschildDifferential R H M (n + 1)) := by
+  constructor
+  · intro h c
+    refine ⟨(exactAt_hochschildComplex_succ_iff R H M n).mp h c, ?_⟩
+    rintro ⟨b, rfl⟩
+    exact LinearMap.congr_fun
+      (hochschildDifferential_comp_hochschildDifferential R H M n) b
+  · intro h
+    exact (exactAt_hochschildComplex_succ_iff R H M n).mpr fun z hz ↦ (h z).mp hz
 
 end TauCeti.Comodule

@@ -28,8 +28,9 @@ is `(-1) ^ k`, where `k = dim ker T(t₀)` (`TauCeti.IsComplexLinearMap.`
 Transport from `0` to a point `s ∈ (0, t₀)` stays among invertible operators, so it carries the
 complex orientation of `A` to the orientation given by bijectivity (`TauCeti.IsComplexLinearMap.`
 `detLineOrientationTransport_rayOfNeZero_detLineCongrOfEq_of_isComplexPositiveDetLine`),
-and transport from `s` to `1` across the crossing multiplies the orientation given by
-bijectivity by `(-1) ^ k` (`TauCeti.detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul`).
+and transport from `s` to `1` across the crossing multiplies the determinant sign of that
+orientation, which is `1`, by `(-1) ^ k`
+(`TauCeti.detLineSign_detLineOrientationTransport_eq_neg_one_pow_mul`).
 
 In Taubes's count of pseudoholomorphic curves, this is how the untwisted normal operator of a
 positive hyperbolic orbit torus acquires the determinant sign `-1`: its segment from the
@@ -89,8 +90,6 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_parameterT
     rw [uIcc_of_le hs0.le] at ht
     exact ContinuousLinearMap.isInvertible_iff_isFredholm_and_bijective.2
       ⟨hTF t, hb t ⟨ht.1, by linarith [ht.2, ht₀.2]⟩ (by linarith [ht.2])⟩
-  have hb₁ : Function.Bijective ⇑(A + (1 : ℝ) • (B - A)) :=
-    hb 1 (right_mem_Icc.2 zero_le_one) (ht₀.2.ne')
   -- The complex orientation of `A` is that of a complex positive element `z`.
   obtain ⟨z, hz, hz0⟩ := hA.exists_isComplexPositiveDetLine
   rw [canonicalDetLineOrientation_def, hA.complexDetLineOrientation_eq hz hz0,
@@ -99,14 +98,13 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_of_parameterT
       hTc.continuousOn (fun t _ ↦ hTF t) (fun t _ ↦ hTF t),
     detLineOrientationTransport_rayOfNeZero_detLineCongrOfEq_of_isComplexPositiveDetLine
       hTc.continuousOn hinv _ hz hz0,
-    detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul (T' := B - A) hst ht₀.2
+    detLineSign_detLineOrientationTransport_eq_neg_one_pow_mul (T' := B - A) hst ht₀.2
       hTc.continuousOn (fun t _ ↦ hTF t)
       (fun t ht htt ↦ hb t ((uIcc_of_le (hst.trans ht₀.2).le ▸ ht).elim
         fun h₁ h₂ ↦ ⟨hs0.le.trans h₁, h₂⟩) htt)
       (by simpa using HasDerivAt.const_add A (HasDerivAt.smul_const (hasDerivAt_id t₀) (B - A))) hΓ]
-  -- The orientation given by bijectivity has sign `1`, and `(-1) ^ k` scales it.
-  rw [smul_rayOfNeZero, Module.Ray.detLineSign_rayOfNeZero hb₁, Units.smul_def,
-    LinearEquiv.map_smul, LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
-  simp [sign_pow]
+  -- The orientation given by bijectivity at `s` has sign `1`.
+  rw [Module.Ray.detLineSign_rayOfNeZero (hinv s right_mem_uIcc).bijective,
+    LinearEquiv.apply_symm_apply, sign_one, mul_one]
 
 end TauCeti

@@ -61,6 +61,8 @@ only after that factor is divided out.
   adds the diagonal shift by `(1, 1)`, and iterating it adds binomial multiples of the shifts.
 * `TauCeti.Bigraded.W_ne_zero`: `W` is not zero, so tensoring with it is injective by
   `mul_left_injective₀`.
+* `TauCeti.Bigraded.reindex_W`: an automorphism of bidegrees sending `(-1, -1)` to `(1, 1)` shifts
+  `W` by `(1, 1)`.
 * `TauCeti.Bigraded.exists_isReduced` and `TauCeti.Bigraded.IsReduced.eq_of_mul_W_pow_eq`: every
   series is a stabilization of a unique reduced one.
 * `TauCeti.Bigraded.isStablyEquiv_iff_reducedRep_eq`: the reduced representative is a complete
@@ -94,6 +96,9 @@ exposing the quotient and choice implementations downstream.
 /-- The Poincaré series of the stabilization factor `W`: one generator in bidegree `(0, 0)` and
 one in bidegree `(-1, -1)`. -/
 noncomputable def W : Series := 1 + single (-1, -1) 1
+
+/-- `W` is the sum of the monomials of bidegrees `(0, 0)` and `(-1, -1)`. -/
+theorem W_def : W = 1 + single (-1, -1) 1 := (rfl)
 
 /-- The coefficient of `W` in bidegree `(0, 0)`. -/
 @[simp]
@@ -152,11 +157,32 @@ invariants. -/
 theorem totalDim_mul_W_pow (P : Series) (k : ℕ) : totalDim (P * W ^ k) = 2 ^ k * totalDim P := by
   rw [map_mul, map_pow, totalDim_W, mul_comm]
 
+/-- If `e` sends the bidegree `(-1, -1)` to `(1, 1)`, reindexing `W` along `e` shifts it by
+`(1, 1)`: its generators in bidegrees `(0, 0)` and `(-1, -1)` go to bidegrees `(0, 0)` and
+`(1, 1)`. -/
+theorem reindex_W {e : ℤ × ℤ ≃+ ℤ × ℤ} (he : e (-1, -1) = (1, 1)) :
+    reindex e W = single (1, 1) 1 * W := by
+  have h0 : ((1, 1) : ℤ × ℤ) + (-1, -1) = 0 := Prod.ext (by simp) (by simp)
+  rw [W, map_add, map_one, reindex_single, he, mul_add, mul_one, single_mul_single, h0, mul_one,
+    ← one_def, add_comm]
+
+/-- If `e` sends the bidegree `(-1, -1)` to `(1, 1)`, reindexing `W ^ k` along `e` shifts it by
+`(k, k)`. -/
+theorem reindex_W_pow {e : ℤ × ℤ ≃+ ℤ × ℤ} (he : e (-1, -1) = (1, 1)) (k : ℕ) :
+    reindex e (W ^ k) = single ((k : ℤ), (k : ℤ)) 1 * W ^ k := by
+  rw [map_pow, reindex_W he, mul_pow, single_pow, one_pow]
+  congr 2
+  ext <;> simp
+
 section StablyEquiv
 
 /-- Two bigraded vector spaces are stably equivalent when they become isomorphic after tensoring
 each with some number of copies of `W`. -/
 def IsStablyEquiv (P Q : Series) : Prop := ∃ i j : ℕ, P * W ^ i = Q * W ^ j
+
+/-- Unfolding stable equivalence of series. -/
+theorem isStablyEquiv_iff {P Q : Series} : IsStablyEquiv P Q ↔ ∃ i j : ℕ, P * W ^ i = Q * W ^ j :=
+  Iff.rfl
 
 /-- Stable equivalence is reflexive. -/
 @[refl]

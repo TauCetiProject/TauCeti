@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Modules.DepthAtPoint
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Hartogs extension for coherent modules on schemes
@@ -83,7 +84,7 @@ theorem isIso_restrictAdjunction_unit_app_of_two_le_depth (F : X.Modules)
     {Y : Scheme.{u}} (j : Y ⟶ X) [IsOpenImmersion j] (h : ∀ x ∉ j.opensRange, 2 ≤ F.stalkDepth x) :
     IsIso ((restrictAdjunction j).unit.app F) := by
   refine Hom.isIso_of_isBasis _ (B := fun V : X.affineOpens ↦ V.val)
-    (by simpa only [Subtype.range_coe] using X.isBasis_affineOpens) fun V ↦ ?_
+    X.isBasis_range_affineOpens fun V ↦ ?_
   have := IsLocallyNoetherian.component_noetherian V
   have := F.finite_sections_of_isAffineOpen V.val V.property
   let f := V.property.fromSpec

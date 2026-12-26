@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.SpecificGroups.Alternating.KleinFour
 public import TauCeti.GroupTheory.FiniteAbelian.Duality
 public import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.Perm.Cycle.Reversal
 
 /-!
 # An odd permutation inverts every linear character of the alternating group
@@ -54,6 +55,10 @@ vacuously about the trivial character.
 
 ## Main statements
 
+Every homomorphism from a symmetric group on any type to a commutative monoid
+squares to one (`MonoidHom.perm_apply_sq_eq_one` and `MonoidHom.perm_sq_eq_one`).
+The remaining results concern alternating groups on finite types.
+
 * `MonoidHom.eq_one_of_map_conjNormal_eq_alternatingGroup`: **a linear character of the alternating
   group fixed by conjugation by an odd permutation is trivial.**
 * `MonoidHom.alternatingGroup_le_ker`: **every homomorphism from `Equiv.Perm α` to a commutative
@@ -96,6 +101,29 @@ the claim.
 public section
 
 open Equiv Equiv.Perm
+
+namespace MonoidHom
+
+variable {α M : Type*} [CommMonoid M]
+
+/-- Every homomorphism from a symmetric group to a commutative monoid takes
+values whose squares are one. -/
+@[simp]
+theorem perm_apply_sq_eq_one (χ : Perm α →* M) (σ : Perm α) : χ σ ^ 2 = 1 := by
+  obtain ⟨τ, ht, hs⟩ := σ.exists_involution_mul_eq_inv_mul
+  have hu : (τ * σ) ^ 2 = 1 := by
+    rw [sq, ← mul_assoc, hs, mul_assoc σ⁻¹ τ τ, ht, mul_one, inv_mul_cancel]
+  have h := congrArg χ hu
+  rw [map_pow, map_mul, mul_pow, sq, ← map_mul, ht, map_one, one_mul] at h
+  exact h
+
+/-- Every homomorphism from a symmetric group to a commutative monoid squares to one. -/
+@[simp]
+theorem perm_sq_eq_one (χ : Perm α →* M) : χ ^ 2 = 1 := by
+  ext σ
+  rw [_root_.pow_apply, _root_.one_apply, χ.perm_apply_sq_eq_one]
+
+end MonoidHom
 
 variable {α : Type*} [DecidableEq α] [Fintype α]
 
@@ -175,7 +203,7 @@ theorem map_conjNormal_alternatingGroup_eq_inv {M : Type*} [DivisionCommMonoid M
   have hone := eq_one_of_map_conjNormal_eq_alternatingGroup
     (χ.comp (MulAut.conjNormal s : MulAut (alternatingGroup α)).toMonoidHom * χ) hs fun y => by
       have hss : χ (MulAut.conjNormal (s * s) y) = χ y := map_conjNormal_val χ ⟨s * s, hsq⟩ y
-      simp only [MonoidHom.mul_apply, MonoidHom.coe_comp, Function.comp_apply,
+      simp only [_root_.mul_apply, MonoidHom.coe_comp, Function.comp_apply,
         MulEquiv.coe_toMonoidHom]
       rw [← MulAut.mul_apply, ← map_mul MulAut.conjNormal, hss, mul_comm]
   exact eq_inv_of_mul_eq_one_left (by simpa using DFunLike.congr_fun hone x)
@@ -223,7 +251,7 @@ and have order three. -/
 theorem alternatingGroup_pow_three (χ : alternatingGroup α →* M) : χ ^ 3 = 1 :=
   MonoidHom.eq_of_eqOn_dense alternatingGroup.closure_isThreeCycles_eq_top
     fun c (hc : (c : Perm α).IsThreeCycle) => by
-      rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← map_pow, ← hc.orderOf,
+      rw [_root_.pow_apply, _root_.one_apply, ← map_pow, ← hc.orderOf,
         Subgroup.orderOf_coe, pow_orderOf_eq_one, map_one]
 
 /-- **The linear characters of an alternating group are cube-root-of-unity valued**, the pointwise
@@ -231,7 +259,7 @@ form of `MonoidHom.alternatingGroup_pow_three`. -/
 @[simp]
 theorem alternatingGroup_apply_pow_three (χ : alternatingGroup α →* M)
     (x : alternatingGroup α) : χ x ^ 3 = 1 := by
-  rw [← MonoidHom.pow_apply, alternatingGroup_pow_three, MonoidHom.one_apply]
+  rw [← _root_.pow_apply, alternatingGroup_pow_three, _root_.one_apply]
 
 end CubeRoots
 

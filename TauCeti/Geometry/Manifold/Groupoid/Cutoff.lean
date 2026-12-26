@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.PartitionOfUnity.Cutoff
 public import TauCeti.Topology.CategoryTheory.Cutoff
 public import TauCeti.Topology.CategoryTheory.IsomorphismClasses
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Fiber.Sum
 
 /-!
 # Smooth cutoff functions for proper étale groupoids
@@ -35,8 +36,8 @@ the coarse space of isomorphism classes in a compact set
 (`TauCeti.exists_contMDiff_nonneg_isCompact_tsupport_inter_preimage`). The properness of the
 source-target map then gives the compactness condition of a cutoff function, and
 `c = β / ∑ᶠ a, β a.right` by `TauCeti.Quiver.isCutoff_div_finsum`. Near each object the denominator
-is a finite sum of `β` composed with the target and local inverses of the source
-(`IsLocalHomeomorph.eventually_finsum_mem_preimage_singleton_eq_sum`), hence `C^n`.
+is a finite sum of `β` composed with the target and local inverses of the source, hence `C^n`
+(`IsLocalDiffeomorph.contMDiffAt_finsum_mem_preimage_singleton`).
 
 ## References
 
@@ -104,22 +105,13 @@ theorem exists_isCutoff_contMDiff
   have hs' := hs.isLocalHomeomorph
   have ht' := ht.isLocalHomeomorph
   obtain ⟨β, hβs, hβ0, hβK, hpos⟩ := exists_contMDiff_nonneg_isCompact_preimage_inter I hp hs' ht'
+  -- The denominator is a sum of `β` composed with the target over the fibres of the source.
   refine ⟨_, isCutoff_div_finsum hs' hβ0 hβK hpos,
-    (hβs.of_le (by simp)).div₀ (fun x₀ ↦ ?_) fun x ↦
+    (hβs.of_le (by simp)).div₀ (fun x₀ ↦ hs.contMDiffAt_finsum_mem_preimage_singleton
+      (f := β ∘ Quiver.Total.right)
+      (fun K hK ↦ isCompact_preimage_left_inter_tsupport_comp ht'.continuous (hβK hK))
+      fun a _ ↦ ((hβs.of_le (by simp)).comp ht.contMDiff).contMDiffAt) fun x ↦
       (finsum_mem_preimage_left_singleton_pos hs' hβ0 hβK (hpos x)).ne'⟩
-  -- Near `x₀` the sum is a finite sum of `β` composed with the target and local inverses of the
-  -- source.
-  obtain ⟨F, hF, hev⟩ := hs'.eventually_finsum_mem_preimage_singleton_eq_sum
-    (f := β ∘ Quiver.Total.right)
-    (fun K hK ↦ isCompact_preimage_left_inter_tsupport_comp ht'.continuous (hβK hK))
-    (σ := fun a ↦ (hs a).localInverse)
-    (fun a ↦ (hs a).continuousAt_localInverse)
-    (fun a ↦ (hs a).localInverse_left_inv (hs a).localInverse_mem_target)
-    (fun a ↦ (hs a).localInverse_eventuallyEq_right) x₀
-  refine (ContMDiffAt.sum fun a ha ↦ ?_).congr_of_eventuallyEq hev
-  rw [← hF a ha]
-  exact (hβs.of_le (by simp)).contMDiffAt.comp _
-    (ht.contMDiff.contMDiffAt.comp _ (hs a).contMDiffAt_localInverse)
 
 end Quiver
 

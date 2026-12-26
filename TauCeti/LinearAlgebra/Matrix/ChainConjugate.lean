@@ -134,7 +134,8 @@ private lemma exists_apply_last_eq_one_apply_last [IsLocalRing R] {n : ℕ}
   · rw [det_mul]
     exact hσ.mul (isUnit_nonsing_inv_det v hv)
   · rw [det_mul]
-    exact (isUnit_det_of_diagonal_mul_eq_mul_diagonal ha₀ hv hW).mul hτ
+    exact (isUnit_det_of_diagonal_mul_eq_mul_diagonal
+      (fun i ↦ mem_nonZeroDivisors_of_ne_zero (ha₀ i)) hv hW).mul hτ
   · rw [mul_apply_eq_vecMul, (hvl.symm ▸ rfl : σ (Fin.last n) = v (Fin.last n)),
       ← mul_apply_eq_vecMul, mul_nonsing_inv v hv]
   · calc σ * v⁻¹ * diagonal a * (W * τ) = σ * v⁻¹ * (diagonal a * W) * τ := by
@@ -171,7 +172,8 @@ private lemma exists_apply_last_eq_one_apply_last_right [IsLocalRing R] {n : ℕ
     (isUnimodular_apply_of_isUnit_det hτ (Fin.last n))
   obtain ⟨v, hv, hvl, hvb⟩ := exists_isUnit_det_apply_last_eq hb hk₀ hrow
   obtain ⟨W, hW⟩ := exists_diagonal_mul_eq_mul_diagonal_iff.2 hvb
-  have hWu := isUnit_det_of_diagonal_mul_eq_mul_diagonal hb₀ hv hW
+  have hWu := isUnit_det_of_diagonal_mul_eq_mul_diagonal
+    (fun i ↦ mem_nonZeroDivisors_of_ne_zero (hb₀ i)) hv hW
   -- `v⁻¹ B = B W⁻¹`
   have hinv : v⁻¹ * diagonal b = diagonal b * W⁻¹ := by
     calc v⁻¹ * diagonal b = v⁻¹ * (diagonal b * W) * W⁻¹ := by

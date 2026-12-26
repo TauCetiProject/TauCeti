@@ -59,7 +59,9 @@ power bound with exponent strictly below `1 / 2`, as in the finite tests for Rad
 cotype.
 
 For `0 < α` and `0 < b`, every multiple `c r ^ α` is at most `b` for some `r ∈ (0, 1]`. This is
-how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. Likewise,
+how a small scale is chosen to absorb a term `c r ^ α X` into `X` in a priori estimates. The
+bound can be had at every small scale at once: some `ε₀ > 0` has `c ε ^ α ≤ b` for all
+`0 < ε ≤ ε₀`, as when one remainder term must be small uniformly in a parameter. Likewise,
 for `0 < α`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b > 0` at some scale `ε ∈ (0, ε₀]`, as
 when interpolation inequalities absorb a Hölder constant.
 
@@ -72,7 +74,9 @@ For `1 ≤ p`, the graph of `u ↦ u ^ p` on `[0, ∞)` lies above each of its t
 for `0 ≤ p ≤ 1`, `u ≥ 0`, and `v > 0`, concavity reverses the inequality:
 `u ^ p ≤ v ^ p + p * v ^ (p - 1) * (u - v)`. These are the convex and concave forms of
 Bernoulli's inequality made homogeneous, giving first-order optimality tests and secant-tangent
-comparisons for real powers.
+comparisons for real powers. Dropping a negative term from the concave form gives
+`u ^ p ≤ v ^ p + v ^ (p - 1) * u`, which splits a Hölder modulus of continuity into a uniform error
+and a Lipschitz modulus at the scale `v`.
 
 For `t ∈ [0, 1]` and any exponent `r`, the sum `(1 - t) ^ r + t ^ r` is positive, so it can be
 used as the normalizing denominator of a pair of weights.
@@ -159,6 +163,8 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.rpow_neg_div_pow`: `(b ^ (-(p : ℝ) / q)) ^ q = 1 / b ^ p` for `b ≥ 0` and `q ≠ 0`.
 * `Real.rpow_neg_div_lt_iff` and `Real.lt_rpow_neg_div_iff`: `b ^ (-p / q) < u ↔ 1 < u ^ q * b ^ p`
   and `u < b ^ (-p / q) ↔ u ^ q * b ^ p < 1` for `b > 0`, `u ≥ 0`, and `q ≠ 0`.
+* `Real.rpow_neg_inv_natCast_mem_ball`: `x ^ (-1 / n)` lies in the ball of radius `r > 0` about `0`
+  for `x > (r ^ n)⁻¹` and `n ≠ 0`.
 * `Real.sum_Icc_floor_rpow_one_div_le`:
   `∑ k ∈ Finset.Icc a ⌊y⌋₊, x ^ ((1 : ℝ) / k) ≤ max (y + 1 - a) 0 * x ^ ((1 : ℝ) / a)` for
   `x ≥ 0`, `a > 0`, and either `1 ≤ x` or `⌊y⌋₊ < a`.
@@ -173,12 +179,16 @@ a bound on a product of ordered successive minima bounds each minimum.
 * `Real.exists_pos_lt_one_lt_rpow`: for `θ < 1` and any `β`, some `τ ∈ (0, 1)` has `θ < τ ^ β`.
 * `Real.exists_pos_lt_one_half_le_rpow_of_lt_sqrt`: for `A < √x`, some `a ∈ (0, 1 / 2)` has
   `A ≤ x ^ a`.
+* `Real.exists_pos_forall_mul_rpow_le`: for `0 < α` and `0 < b`, some `ε₀ > 0` has
+  `c ε ^ α ≤ b` for every `0 < ε ≤ ε₀`.
 * `Real.exists_mul_rpow_le_rpow_mul`: for `0 < c` and `1 < X₀`, some `D` has `K X ^ B ≤ X ^ D y`
   whenever `X₀ ≤ X` and `c ≤ y`.
 * `Real.rpow_add_mul_rpow_sub_one_mul_sub_le_rpow`,
   `Real.rpow_add_mul_rpow_sub_one_mul_sub_lt_rpow`, and
   `Real.rpow_le_rpow_add_mul_rpow_sub_one_mul_sub`: convex and concave tangent-line inequalities
   for `u ↦ u ^ p`.
+* `Real.rpow_le_rpow_add_rpow_sub_one_mul`: `u ^ p ≤ v ^ p + v ^ (p - 1) * u` for `0 ≤ p ≤ 1`,
+  `0 ≤ u` and `0 < v`.
 * `Real.one_sub_rpow_add_rpow_pos`: `0 < (1 - t) ^ r + t ^ r` for `t ∈ [0, 1]`.
 * `Real.floor_mul_add_one_pow_lt`: `(⌊C B⌋₊ + 1) ^ D < (B + 1) ^ n` for `1 ≤ C`, `D < n` and
   `C ^ (D / (n - D)) < B + 1`.
@@ -283,6 +293,16 @@ theorem lt_rpow_neg_div_iff {b u : ℝ} {p q : ℕ} (hb : 0 < b) (hu : 0 ≤ u) 
   rw [← pow_lt_pow_iff_left₀ hu (by positivity) hq, rpow_neg_div_pow hb.le hq,
     lt_div_iff₀ (pow_pos hb p)]
 
+/-- For `r > 0`, `n ≠ 0` and `x > (r ^ n)⁻¹`, the point `x ^ (-1 / n)` lies in the ball of
+radius `r` about `0`. -/
+theorem rpow_neg_inv_natCast_mem_ball {r x : ℝ} {n : ℕ} (hr : 0 < r) (hn : n ≠ 0)
+    (hx : (r ^ n)⁻¹ < x) : x ^ (-(n : ℝ)⁻¹) ∈ Metric.ball (0 : ℝ) r := by
+  have hx0 : 0 < x := (inv_pos.mpr (pow_pos hr n)).trans hx
+  rw [mem_ball_zero_iff, norm_of_nonneg (rpow_nonneg hx0.le _),
+    ← pow_lt_pow_iff_left₀ (rpow_nonneg hx0.le _) hr.le hn, rpow_neg hx0.le, inv_pow,
+    rpow_inv_natCast_pow hx0.le hn]
+  exact inv_lt_of_inv_lt₀ (pow_pos hr n) hx
+
 /-- If `2 ≤ y` and `1 ≤ s`, then `y ^ (-s) ≤ 1 / 2`. -/
 theorem rpow_neg_le_half {y s : ℝ} (hy : 2 ≤ y) (hs : 1 ≤ s) : y ^ (-s) ≤ 1 / 2 :=
   calc y ^ (-s) ≤ (2 : ℝ) ^ (-s) := rpow_le_rpow_of_nonpos two_pos hy (by linarith)
@@ -357,6 +377,14 @@ theorem exists_pos_le_one_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb 
     (s := Set.Ioi 0) ((ht.eventually (eventually_le_nhds hb)).and (eventually_le_nhds one_pos))).and
     self_mem_nhdsWithin).exists
   exact ⟨r, hr, hr1, hrb⟩
+
+/-- For `0 < α` and `0 < b`, some `ε₀ > 0` has `c ε ^ α ≤ b` for every `0 < ε ≤ ε₀`: take
+`ε₀ ∈ (0, 1]` with `max c 0 * ε₀ ^ α ≤ b`. -/
+theorem exists_pos_forall_mul_rpow_le (c : ℝ) {α b : ℝ} (hα : 0 < α) (hb : 0 < b) :
+    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → c * ε ^ α ≤ b := by
+  obtain ⟨r, hr, -, hcr⟩ := exists_pos_le_one_mul_rpow_le (max c 0) hα hb
+  exact ⟨r, hr, fun ε hε hεr ↦ (mul_le_mul (le_max_left c 0) (rpow_le_rpow hε.le hεr hα.le)
+    (rpow_nonneg hε.le α) (le_max_right c 0)).trans hcr⟩
 
 /-- For `0 < α`, `0 < b` and `0 < ε₀`, every `c (ε ^ (1 + α) + ε ^ α)` is at most `b` for some
 scale `ε ∈ (0, ε₀]`. -/
@@ -447,6 +475,15 @@ theorem rpow_le_rpow_add_mul_rpow_sub_one_mul_sub {p u v : ℝ} (hp₀ : 0 ≤ p
   rw [rpow_sub_one hv.ne']
   calc u ^ p ≤ (1 + p * ((u - v) / v)) * v ^ p := h
     _ = v ^ p + p * (v ^ p / v) * (u - v) := by field_simp
+
+/-- **Comparing a power with a linear function at a scale.** For `0 ≤ p ≤ 1` and `0 < v`, the power
+`u ^ p` is at most `v ^ p + v ^ (p - 1) * u`. -/
+theorem rpow_le_rpow_add_rpow_sub_one_mul {p u v : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) (hu : 0 ≤ u)
+    (hv : 0 < v) : u ^ p ≤ v ^ p + v ^ (p - 1) * u := by
+  refine (rpow_le_rpow_add_mul_rpow_sub_one_mul_sub hp₀ hp₁ hu hv).trans ?_
+  have h₁ : p * (u - v) ≤ u := by nlinarith [mul_nonneg hp₀ hv.le]
+  have h₂ := mul_le_mul_of_nonneg_left h₁ (rpow_nonneg hv.le (p - 1))
+  linarith
 
 /-- **A Lipschitz bound for real powers away from zero.** For `p ≤ 1` and `0 < a`, the power
 `t ↦ t ^ p` is Lipschitz on `[a, ∞)` with constant `|p| a ^ (p - 1)`, the largest absolute value

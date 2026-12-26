@@ -45,6 +45,9 @@ the pulled back points `f^(-j N) (y j)` converge geometrically.
   to half an expansivity constant the shadowing point of a bi-infinite pseudo-orbit is unique.
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isPeriodicPt_forall_dist_iterate_le`:
   the closing lemma.
+* `exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq`, in the namespace
+  `Homeomorph.HasHyperbolicLocalProductStructure`: a pseudo-orbit that returns to its starting point
+  is shadowed by a periodic orbit.
 
 ## References
 
@@ -365,5 +368,27 @@ theorem exists_isPeriodicPt_forall_dist_iterate_le [CompactSpace X]
     calc dist z (f^[k] y) ≤ dist z y + dist (f^[k] y) y := dist_triangle_right _ _ _
       _ ≤ ε / 2 + ε / 2 := add_le_add hz0 (hy.le.trans (min_le_right _ _))
       _ = ε := add_halves ε
+
+/-- **Shadowing lemma** for periodic pseudo-orbits: for a homeomorphism `f` of a compact space with
+hyperbolic local product structure and every `ε > 0` there is `α > 0` such that every
+`α`-pseudo-orbit `x 0, …, x m` of `f` with `x m = x 0` is `ε`-shadowed by a point `y` with
+`f^[m] y = y`. -/
+theorem exists_isPeriodicPt_forall_dist_iterate_le_of_apply_eq [CompactSpace X]
+    (hf : f.HasHyperbolicLocalProductStructure) {ε : ℝ} (hε : 0 < ε) :
+    ∃ α > 0, ∀ (x : ℕ → X) (m : ℕ), (∀ n < m, dist (f (x n)) (x (n + 1)) < α) → x m = x 0 →
+      ∃ y, IsPeriodicPt f m y ∧ ∀ n ≤ m, dist (f^[n] y) (x n) ≤ ε := by
+  obtain ⟨η, hη, hclose⟩ := hf.exists_isPeriodicPt_forall_dist_iterate_le (half_pos hε)
+  obtain ⟨α, hα, hshadow⟩ := hf.exists_forall_dist_iterate_le
+    (CompactSpace.uniformContinuous_of_continuous f.continuous)
+    (β := min (η / 3) (ε / 2)) (by positivity)
+  refine ⟨α, hα, fun x m hx hm ↦ ?_⟩
+  -- the orbit of a shadowing point `z` nearly returns, so a periodic orbit follows it
+  obtain ⟨z, hz⟩ := hshadow x m hx
+  have h₀ : dist z (x 0) ≤ η / 3 := (hz 0 m.zero_le).trans (min_le_left _ _)
+  have h₁ : dist (f^[m] z) (x 0) ≤ η / 3 := hm ▸ (hz m le_rfl).trans (min_le_left _ _)
+  obtain ⟨y, hy, hyz⟩ := hclose z m (by linarith [dist_triangle_right (f^[m] z) z (x 0)])
+  exact ⟨y, hy, fun n hn ↦ by
+    linarith [dist_triangle (f^[n] y) (f^[n] z) (x n), hyz n hn,
+      (hz n hn).trans (min_le_right _ _)]⟩
 
 end Homeomorph.HasHyperbolicLocalProductStructure

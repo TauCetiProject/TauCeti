@@ -14,10 +14,11 @@ public import Mathlib.RingTheory.Spectrum.Maximal.Localization
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.Algebra.GroupWithZero.Indicator
 import Mathlib.Algebra.Module.LocalizedModule.Submodule
-import Mathlib.RingTheory.RingHom.Surjective
 import Mathlib.RingTheory.SurjectiveOnStalks
+import TauCeti.Algebra.Module.Equiv.Length
 import TauCeti.RingTheory.Ideal.Quotient.Semilocal
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Localization.AtPrime.Quotient
 
 /-!
 # The length of a quotient as a sum of local lengths
@@ -48,6 +49,8 @@ The comparison uses Mathlib's `isLocalizedModule_iff_isBaseChange` and `IsLocali
 
 * `IsLocalizedModule.length_eq_length_localizedModule`: the length of a localization of a module
   over the localized ring does not depend on the model of the localization.
+* `Ideal.length_localizedModule_self`: for a prime `𝔭`, the localization of the module `A` at `𝔭`
+  has the length of the ring `A_𝔭` over itself.
 * `Submonoid.length_localizedModule_under`: local lengths are unchanged
   after localizing the base ring and module.
 * `Module.length_le_of_isLocalizedModule`: localizing a module does not increase its length.
@@ -121,6 +124,16 @@ theorem IsLocalizedModule.length_eq_length_localizedModule {A S M N : Type*} [Co
   exact ((IsLocalizedModule.iso T f).extendScalarsOfIsLocalization T
     (Localization T)).length_eq.symm
 
+/-- **The localized ring has the length of the localized module.** For a prime `𝔭` of `A`, the
+localization at `𝔭` of the `A`-module `A` has the same length over `A_𝔭` as the ring `A_𝔭` over
+itself. -/
+@[simp]
+theorem Ideal.length_localizedModule_self {A : Type*} [CommRing A] (𝔭 : Ideal A) [𝔭.IsPrime] :
+    Module.length (Localization.AtPrime 𝔭) (LocalizedModule.AtPrime 𝔭 A) =
+      Module.length (Localization.AtPrime 𝔭) (Localization.AtPrime 𝔭) :=
+  (IsLocalizedModule.length_eq_length_localizedModule 𝔭.primeCompl
+    (Algebra.linearMap A (Localization.AtPrime 𝔭))).symm
+
 /-- Restricting scalars along a surjective algebra map preserves the length of the localization
 of a module at a prime above its contraction. -/
 theorem Module.length_localizedModule_under_of_surjective {R S : Type*} [CommRing R] [CommRing S]
@@ -190,26 +203,9 @@ theorem length_localization_quotient (J : Ideal B) (q : Ideal (B ⧸ J)) [q.IsPr
       Module.length (Localization.AtPrime (q.comap (Quotient.mk J)))
         (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸
           J.map (algebraMap B (Localization.AtPrime (q.comap (Quotient.mk J))))) := by
-  -- The localization `ψ : B_m → (B ⧸ J)_q` of `B → B ⧸ J` is surjective with kernel `J B_m`.
-  let ψ := Localization.localRingHom _ q (Quotient.mk J) rfl
-  have hψ : Function.Surjective ψ :=
-    RingHom.surjective_localRingHom_of_surjective _ Quotient.mk_surjective q
-  have hker : RingHom.ker ψ = J.map (algebraMap B _) := by
-    have hmap : ψ = IsLocalization.map (M := (q.comap (Quotient.mk J)).primeCompl)
-        (T := q.primeCompl) (Localization.AtPrime q) (Quotient.mk J)
-        (Localization.le_comap_primeCompl_iff.mpr le_rfl) := by
-      apply Localization.localRingHom_unique
-      exact IsLocalization.map_eq _
-    rw [hmap, IsLocalization.ker_map (Localization.AtPrime q) (Quotient.mk J)
-      (map_primeCompl_comap_of_surjective _ Quotient.mk_surjective q), mk_ker]
-  let _ : Algebra (Localization.AtPrime (q.comap (Quotient.mk J))) (Localization.AtPrime q) :=
-    ψ.toAlgebra
-  let e : (Localization.AtPrime (q.comap (Quotient.mk J)) ⧸ RingHom.ker ψ)
-      ≃ₐ[Localization.AtPrime (q.comap (Quotient.mk J))] Localization.AtPrime q :=
-    AlgEquiv.ofCommutes (e := RingHom.quotientKerEquivOfSurjective hψ) (by
-      simp [RingHom.algebraMap_toAlgebra])
-  rw [← Module.length_eq_of_surjective (S := Localization.AtPrime (q.comap (Quotient.mk J))) hψ,
-    ← e.toLinearEquiv.length_eq, (Submodule.quotEquivOfEq _ _ hker).length_eq]
+  have : q.LiesOver (q.comap (Quotient.mk J)) := ⟨by rw [under_def, Quotient.algebraMap_eq]⟩
+  rw [(Localization.AtPrime.quotientEquiv J (q.comap (Quotient.mk J)) q).toRingEquiv.length_self_eq,
+    ← Module.length_eq_of_surjective Quotient.mk_surjective]
 
 variable [IsLocalRing A] [Algebra.IsIntegral A B]
 

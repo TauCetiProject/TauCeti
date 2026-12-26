@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
 public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Basic
-public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.CharacterLattice
+public import TauCeti.Algebra.AlgebraicGroup.SplitTorus.Character.Lattice
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import Mathlib.Algebra.Group.Equiv.TypeTags
 public import Mathlib.LinearAlgebra.PerfectPairing.Basic
@@ -153,7 +153,7 @@ operation on the cocharacter lattice) corresponds to pointwise addition of coord
 theorem cocharEquiv_mul (ψ φ : Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ) :
     cocharEquiv (ψ * φ) = cocharEquiv ψ + cocharEquiv φ := by
   ext i
-  simp [MonoidHom.mul_apply, toAdd_mul]
+  simp [mul_apply, toAdd_mul]
 
 /-- The **cocharacter lattice `X_*(T)`** as a `ℤ`-module, bundled: the additive form of
 `cocharEquiv`, identifying `Additive (Multiplicative (σ →₀ ℤ) →* Multiplicative ℤ)` (the

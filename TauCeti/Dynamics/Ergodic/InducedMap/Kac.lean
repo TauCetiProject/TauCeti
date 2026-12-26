@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Dynamics.Ergodic.InducedMap
+import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Data.ENat.ENNReal
 
 /-!
@@ -50,8 +51,15 @@ the level decomposition
   `B = univ` of `TauCeti.measure_eq_sum_preimage_firstEntrySet_inter_add`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_iUnion_preimage`.
 * `TauCeti.measure_eq_tsum_lt_positiveReturnTime_inter_preimage`: the level decomposition.
+* `TauCeti.lintegral_eq_tsum_lt_positiveReturnTime`: integration over the excursions from `A`.
+* `TauCeti.lintegral_mul_positiveReturnTime_of_invariant`: Kac's formula with an invariant density,
+  `∫⁻ x in A, f x * positiveReturnTime T A x ∂μ = ∫⁻ x, f x ∂μ` for `f ∘ T = f`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_univ`,
   `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral`.
+* `TauCeti.lintegral_toNat_positiveReturnTime`, `TauCeti.integrable_toNat_positiveReturnTime`:
+  Kac's formula and integrability for the return time as a natural number, without ergodicity.
+* `MeasureTheory.QuasiMeasurePreserving.measure_ne_zero_of_iUnion_preimage_iterate`: a set
+  whose forward saturation has nonzero measure has nonzero measure.
 
 ## References
 
@@ -65,6 +73,13 @@ public section
 
 open MeasureTheory Set Filter Topology
 open scoped ENNReal
+
+/-- If the forward saturation `⋃ n, T^[n] ⁻¹' A` of `A` under a quasi-measure-preserving map has
+nonzero measure, then so does `A`. -/
+theorem MeasureTheory.QuasiMeasurePreserving.measure_ne_zero_of_iUnion_preimage_iterate
+    {X : Type*} [MeasurableSpace X] {μ : Measure X} {T : X → X} {A : Set X}
+    (hT : QuasiMeasurePreserving T μ μ) (h : μ (⋃ n, T^[n] ⁻¹' A) ≠ 0) : μ A ≠ 0 :=
+  mt (fun h₀ ↦ measure_iUnion_null fun n ↦ (hT.iterate n).preimage_null h₀) h
 
 namespace Ergodic
 
@@ -242,5 +257,93 @@ theorem kac_return_time_integral [IsProbabilityMeasure μ] (hT : Ergodic T μ)
   refine ⟨hfin.mono fun x hx ↦ by simpa using hx.ne, integrable_toReal_of_lintegral_ne_top
     hm.aemeasurable (by simp [hint]), ?_⟩
   rw [integral_toReal hm.aemeasurable hfin, hint, ENNReal.toReal_one]
+
+/-- **Integration over the excursions from `A`.** For a measure-preserving map `T` of a finite
+measure space and a measurable set `A` whose forward saturation has full measure, the integral of
+`f` is the sum over `k` of the integrals of `f ∘ T^[k]` over the points of `A` whose return time
+exceeds `k`. -/
+theorem lintegral_eq_tsum_lt_positiveReturnTime [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ)
+    (hA : MeasurableSet A) (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x ∂μ =
+      ∑' k : ℕ, ∫⁻ x in {x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A, f (T^[k] x) ∂μ := by
+  have hμ : μ = Measure.sum fun k : ℕ ↦
+      (μ.restrict ({x | (k : ℕ∞) < positiveReturnTime T A x} ∩ A)).map T^[k] := by
+    ext E hE
+    rw [Measure.sum_apply _ hE,
+      measure_eq_tsum_lt_positiveReturnTime_inter_preimage hT hA hsat hE]
+    refine tsum_congr fun k ↦ ?_
+    rw [Measure.map_apply (hT.measurable.iterate k) hE,
+      Measure.restrict_apply (hT.measurable.iterate k hE), inter_comm]
+  conv_lhs => rw [hμ]
+  rw [lintegral_sum_measure]
+  exact tsum_congr fun k ↦ lintegral_map hf (hT.measurable.iterate k)
+
+/-- **Kac's formula with an invariant density.** For a measure-preserving map `T` of a finite
+measure space, a measurable set `A` whose forward saturation has full measure and a measurable
+`T`-invariant `f`, the integral over `A` of `f` times the return time is the integral of `f`. -/
+theorem lintegral_mul_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞} (hf : Measurable f)
+    (hfT : f ∘ T = f) :
+    ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ = ∫⁻ x, f x ∂μ := by
+  have hiter (k : ℕ) (x : X) : f (T^[k] x) = f x :=
+    congrFun (Function.iterate_invariant hfT k) x
+  have hr : Measurable fun x ↦ (positiveReturnTime T A x : ℝ≥0∞) :=
+    (measurable_of_countable _).comp (measurable_positiveReturnTime hT.measurable hA)
+  have hE (k : ℕ) := (measurableSet_lt_positiveReturnTime hT.measurable hA k).inter hA
+  have hdens : ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ =
+      ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ.withDensity f := by
+    rw [restrict_withDensity hA, lintegral_withDensity_eq_lintegral_mul _ hf hr]
+    simp only [Pi.mul_apply]
+  rw [hdens, lintegral_eq_tsum_lt_positiveReturnTime hT hA hsat hf,
+    lintegral_positiveReturnTime_eq_tsum hT.measurable hA]
+  refine tsum_congr fun k ↦ ?_
+  rw [withDensity_apply _ (hE k)]
+  simp only [hiter]
+
+/-! ### Return times as natural numbers -/
+
+/-- For a measure-preserving map of a finite measure space, almost every point of `A` returns to
+`A` infinitely often, each time after a finite time. -/
+theorem ae_forall_positiveReturnTime_iterate_inducedMap_ne_top [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
+    ∀ᵐ x ∂μ.restrict A, ∀ j, positiveReturnTime T A ((inducedMap T A)^[j] x) ≠ ⊤ :=
+  ae_all_iff.2 fun j ↦
+    ((measurePreserving_inducedMap hT hA).iterate j).quasiMeasurePreserving.ae <|
+      (ae_restrict_iff' hA).2 <|
+        hT.conservative.ae_mem_imp_positiveReturnTime_ne_top hA.nullMeasurableSet
+
+/-- Integrals over `A` against the return time do not change when the return time is replaced by
+its value as a natural number. -/
+theorem lintegral_mul_toNat_positiveReturnTime [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) (f : X → ℝ≥0∞) :
+    ∫⁻ x in A, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ =
+      ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ := by
+  refine lintegral_congr_ae ?_
+  filter_upwards [ae_forall_positiveReturnTime_iterate_inducedMap_ne_top hT hA] with x hx
+  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (hx 0)
+  simp only [Function.iterate_zero, id_eq] at hn
+  simp [← hn]
+
+/-- **Kac's formula for return times as natural numbers.** For a measure-preserving map `T` of a
+finite measure space and a measurable set `A`, the integral of the return time over `A` is the
+measure of the set of points whose forward orbit meets `A`. -/
+theorem lintegral_toNat_positiveReturnTime [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
+    ∫⁻ x in A, ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ = μ (⋃ n, T^[n] ⁻¹' A) := by
+  simpa only [one_mul, lintegral_positiveReturnTime_eq_measure_iUnion_preimage hT hA] using
+    lintegral_mul_toNat_positiveReturnTime hT hA fun _ ↦ 1
+
+/-- For a measure-preserving map of a finite measure space, the return time to a measurable set
+`A` is integrable on `A`. -/
+theorem integrable_toNat_positiveReturnTime [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
+    Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) (μ.restrict A) := by
+  refine ⟨(measurable_from_top.comp
+    (measurable_toNat_positiveReturnTime hT.measurable hA)).aestronglyMeasurable, ?_⟩
+  rw [hasFiniteIntegral_iff_eNorm]
+  simp only [Real.eNorm_natCast, lintegral_toNat_positiveReturnTime hT hA]
+  exact measure_lt_top _ _
 
 end TauCeti

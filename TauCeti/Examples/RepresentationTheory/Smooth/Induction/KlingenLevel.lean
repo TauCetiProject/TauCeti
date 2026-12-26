@@ -33,19 +33,6 @@ open GSp
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The character `t ↦ ∏ j, a j ^ v(t j)` of `ι → ℚ_pˣ`. -/
-noncomputable def unramifiedTorusCharacter {ι : Type*} [Fintype ι] (a : ι → ℂˣ) :
-    (ι → ℚ_[p]ˣ) →* ℂˣ :=
-  ∏ j, (unramifiedCharacter ℚ_[p] (a j)).toMonoidHom.comp (Pi.evalMonoidHom _ j)
-
-/-- The character `t ↦ ∏ j, a j ^ v(t j)` is trivial on `ι → ℤ_pˣ`. -/
-theorem unramifiedTorusCharacter_unitsMap {ι : Type*} [Fintype ι] (a : ι → ℂˣ) (u : ι → ℤ_[p]ˣ) :
-    unramifiedTorusCharacter (p := p) a (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 := by
-  have h (v : ℤ_[p]ˣ) : Units.map (algebraMap ℤ_[p] ℚ_[p]) v = padicIntUnitsInclusion p v :=
-    Units.ext (by simp)
-  simp [unramifiedTorusCharacter, MonoidHom.finsetProd_apply, h,
-    -unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]
-
 /-- The Borel subgroup and the Klingen parahoric subgroup of `GSp₄(ℚ_p)` have `4` double cosets. -/
 example : Nat.card (DoubleCoset.Quotient (borel (Fin 2) ℚ_[p] : Set (GSp (Fin 2) ℚ_[p]))
     ((klingenLevel (Fin 2) (PadicInt.toZMod (p := p)) 0).map
@@ -54,7 +41,7 @@ example : Nat.card (DoubleCoset.Quotient (borel (Fin 2) ℚ_[p] : Set (GSp (Fin 
 
 /-- The Klingen invariants of an unramified principal series of `GSp₄(ℚ_p)` have dimension `4`. -/
 example (a : Fin 2 ⊕ Fin 2 → ℂˣ) :
-    let σ := ofLinearCharacter ((unramifiedTorusCharacter a).comp (borelDiag (Fin 2) ℚ_[p]))
+    let σ := ofLinearCharacter ((unramifiedTorusCharacter ℚ_[p] a).comp (borelDiag (Fin 2) ℚ_[p]))
     finrank ℂ (invariants (V := (σ.coind (borel (Fin 2) ℚ_[p]).subtype).smoothVectors.toSubmodule)
       ((σ.coind (borel (Fin 2) ℚ_[p]).subtype).smoothVectors.toRepresentation.comp
         ((klingenLevel (Fin 2) (PadicInt.toZMod (p := p)) 0).map
@@ -64,7 +51,7 @@ example (a : Fin 2 ⊕ Fin 2 → ℂˣ) :
 
 /-- The Iwahori invariants of an unramified principal series of `GL₂(ℚ_p)` have dimension `2`. -/
 example (a : Fin 1 ⊕ Fin 1 → ℂˣ) :
-    let σ := ofLinearCharacter ((unramifiedTorusCharacter a).comp (borelDiag (Fin 1) ℚ_[p]))
+    let σ := ofLinearCharacter ((unramifiedTorusCharacter ℚ_[p] a).comp (borelDiag (Fin 1) ℚ_[p]))
     finrank ℂ (invariants (V := (σ.coind (borel (Fin 1) ℚ_[p]).subtype).smoothVectors.toSubmodule)
       ((σ.coind (borel (Fin 1) ℚ_[p]).subtype).smoothVectors.toRepresentation.comp
         ((klingenLevel (Fin 1) (PadicInt.toZMod (p := p)) 0).map

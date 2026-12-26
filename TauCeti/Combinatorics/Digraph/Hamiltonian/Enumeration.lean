@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Digraph.Hamiltonian.Basic
 public import TauCeti.Combinatorics.Digraph.AdjMatrix
 public import Mathlib.LinearAlgebra.Matrix.RowCol
+import TauCeti.Data.List.Rotate
 import TauCeti.GroupTheory.Perm.Cycle.Notation
 
 /-!
@@ -45,7 +46,7 @@ private def rootedCyclePath
   refine ⟨(σ⁻¹).toList k, Perm.nodup_toList _ _, fun x => ?_, ?_⟩
   · exact Perm.mem_toList_iff.mpr ⟨hc.2 (Set.mem_univ _) (Set.mem_univ _), hk⟩
   · have h0 := Perm.toList_getElem_zero _ _ hk
-    have hform := hc.formPerm_toList k
+    have hform := hc.formPerm_toList (Set.subset_univ _) (Set.mem_univ k)
     cases hlist : (σ⁻¹).toList k with
     | nil => exact List.isChain_nil
     | cons a l =>
@@ -75,7 +76,8 @@ private theorem rootedCyclePath_bijective : Function.Bijective (rootedCyclePath 
     have hk : q.val.1 = r.val.1 := by
       exact hq0.symm.trans ((List.getElem_of_eq hl _).trans hr0)
     have hp := congrArg List.formPerm hl
-    rw [hq.formPerm_toList, hr.formPerm_toList, inv_inj] at hp
+    rw [hq.formPerm_toList (Set.subset_univ _) (Set.mem_univ _),
+      hr.formPerm_toList (Set.subset_univ _) (Set.mem_univ _), inv_inj] at hp
     exact Subtype.ext (Prod.ext hk hp)
   · rintro ⟨l, hl⟩
     have hn : 2 ≤ l.length := by

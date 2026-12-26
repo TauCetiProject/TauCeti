@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Functor
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.GradedMap
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Maps
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
 import TauCeti.RingTheory.GradedAlgebra.HomogeneousLocalization.Basic
 
 /-!
@@ -36,8 +37,14 @@ Veronese subring, becomes a closed subscheme of a projective space. Generation i
 positive degrees: the degree-zero part of the section ring `⨁ₙ L(nD)` over `R = k` is the field of
 constants, which is larger than `k` when `k` is not algebraically closed in the function field.
 
+For a surjection of graded algebras the image is the projective zero locus of
+the kernel. On points, `AlgebraicGeometry.Proj.map_asHomogeneousIdeal` identifies
+the homogeneous ideal of the image point with the inverse image of the prime.
+
 ## Main results
 
+* `AlgebraicGeometry.Proj.range_map_of_surjective` identifies the image of the
+  projective map of a graded surjection with the zero locus of its kernel.
 * `AlgebraicGeometry.Proj.isClosedImmersion_map_of_grade_subset_range`: `Proj.map f` is a closed
   immersion for every graded ring homomorphism `f` whose image contains every homogeneous element
   of positive degree.
@@ -117,5 +124,53 @@ theorem isClosedImmersion_map_gradedLift {R M : Type u} [CommRing R] [AddCommMon
         (hf i hi).trans (SymmetricAlgebra.adjoin_range_subset_range_gradedLift R 𝒜 f))) :=
   isClosedImmersion_map_of_grade_subset_range _ _ fun i hi ↦
     (hf i hi).trans (SymmetricAlgebra.adjoin_range_subset_range_gradedLift R 𝒜 f)
+
+end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Proj
+
+open _root_.ProjectiveSpectrum HomogeneousIdeal
+
+variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
+  {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
+
+/-- The projective image of a graded surjection is cut out by its kernel. -/
+theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjective f) :
+    Set.range (Proj.map f (irrelevant_le_map_of_surjective f hs)) =
+      zeroLocus 𝒜 (RingHom.ker f.toRingHom) := by
+  ext x
+  constructor
+  · rintro ⟨y, rfl⟩
+    let y' : ProjectiveSpectrum ℬ := y
+    have hy : y' ∈ zeroLocus ℬ ((RingHom.ker f.toRingHom).map f.toRingHom) := by
+      rw [RingHom.map_ker]
+      exact (mem_zeroLocus ℬ y' (⊥ : Ideal B)).mpr
+        (bot_le : (⊥ : Ideal B) ≤ y'.asHomogeneousIdeal.toIdeal)
+    exact (Set.ext_iff.mp (preimage_map_zeroLocus f _ _) y).mpr hy
+  · intro hx
+    -- The carrier of Proj is the projective spectrum. Give the point its
+    -- spectrum type to use the prime and relevance projections.
+    let x' : ProjectiveSpectrum 𝒜 := x
+    have hle : RingHom.ker f.toRingHom ≤ x'.asHomogeneousIdeal.toIdeal :=
+      (mem_zeroLocus _ x' _).mp hx
+    have he := (Ideal.comap_map_of_surjective f.toRingHom hs x'.asHomogeneousIdeal.toIdeal).trans
+      (sup_eq_left.mpr hle)
+    have := x'.isPrime
+    have hprime := Ideal.map_isPrime_of_surjective hs hle
+    have hn : ¬ irrelevant ℬ ≤ x'.asHomogeneousIdeal.map f := by
+      intro h
+      obtain ⟨i, hi, s, hsi, hsx⟩ := x'.exists_le_mem_notMem 1
+      refine hsx ?_
+      have hm := h (mem_irrelevant_of_mem ℬ (by omega : 0 < i) (Graded.map_mem f hsi))
+      rw [← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_map] at hm
+      rw [← HomogeneousIdeal.mem_iff, ← he, Ideal.mem_comap]
+      exact hm
+    refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
+    apply ProjectiveSpectrum.ext
+    rw [map_asHomogeneousIdeal f]
+    apply HomogeneousIdeal.ext
+    rw [HomogeneousIdeal.toIdeal_comap, HomogeneousIdeal.toIdeal_map]
+    exact he
 
 end AlgebraicGeometry.Proj

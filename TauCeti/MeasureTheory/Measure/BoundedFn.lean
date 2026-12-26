@@ -140,7 +140,7 @@ private theorem exists_measurableSet_preimage_inter_eq_of_isOpen {S : Set (Bound
 theorem exists_measurableSet_preimage_inter_eq {S : Set (BoundedFn T)} (hS : IsSeparable S)
     {A : Set (BoundedFn T)} (hA : MeasurableSet A) :
     ∃ C : Set (T → ℝ), MeasurableSet C ∧ (fun z : BoundedFn T ↦ ⇑z) ⁻¹' C ∩ S = A ∩ S := by
-  rw [BorelSpace.measurable_eq (α := BoundedFn T)] at hA
+  rw [BorelSpace.measurable_eq (X := BoundedFn T)] at hA
   induction A, hA using MeasurableSpace.generateFrom_induction with
   | hC U hU _ => exact exists_measurableSet_preimage_inter_eq_of_isOpen hS hU
   | empty => exact ⟨∅, .empty, by simp⟩

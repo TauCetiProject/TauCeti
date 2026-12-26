@@ -27,6 +27,8 @@ monotonicity of `|Γ(x + iy)| / Γ(x)` in `x > 0`, and the values of `|Γ|²` on
   `∏_{k ≥ 0} (1 + y²/(x + k)²) = Γ(x)² / |Γ(x + iy)|²` (DLMF 5.8.3).
 * `TauCeti.norm_Gamma_add_mul_I_le`: `|Γ(x + iy)| ≤ Γ(x)/Γ(x′) · |Γ(x′ + iy)|` for
   `0 < x ≤ x′`.
+* `TauCeti.Gamma_add_re_div_norm_Gamma_add_le`: `Γ(x + Re z)/|Γ(x + z)| ≤ Γ(Re z)/|Γ(z)|` for
+  `Re z > 0` and `x ≥ 0`.
 * `Real.norm_Gamma_mul_I_sq`: `|Γ(iy)|² = π / (y sinh(πy))` (DLMF 5.4.3).
 * `TauCeti.norm_Gamma_one_add_mul_I_sq`: `|Γ(1 + iy)|² = πy / sinh(πy)` for `y ≠ 0`.
 * `Nat.norm_Gamma_natCast_add_one_add_mul_I_sq`: the product formula for `|Γ(ℓ + 1 + iy)|²`.
@@ -147,6 +149,20 @@ theorem norm_Gamma_add_mul_I_le {x x' : ℝ} (hx : 0 < x) (hxx' : x ≤ x') (y :
   have := (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).mp hsq
   rw [div_mul_eq_mul_div, le_div_iff₀ hG']
   exact this
+
+/-- Along a horizontal line the ratio `Γ(x + Re z)/|Γ(x + z)|` is largest at `x = 0`: for
+`Re z > 0` and `x ≥ 0`, `Γ(x + Re z)/|Γ(x + z)| ≤ Γ(Re z)/|Γ(z)|`. -/
+theorem Gamma_add_re_div_norm_Gamma_add_le {z : ℂ} (hz : 0 < z.re) {x : ℝ} (hx : 0 ≤ x) :
+    Real.Gamma (x + z.re) / ‖Gamma (x + z)‖ ≤ Real.Gamma z.re / ‖Gamma z‖ := by
+  have hxz : 0 < x + z.re := by positivity
+  have h := norm_Gamma_add_mul_I_le hz (le_add_of_nonneg_left hx) z.im
+  have harg : ((x + z.re : ℝ) : ℂ) + z.im * I = x + z := by
+    push_cast
+    rw [add_assoc, re_add_im]
+  rw [re_add_im, harg, div_mul_eq_mul_div, le_div_iff₀ (Real.Gamma_pos_of_pos hxz)] at h
+  rw [div_le_div_iff₀ (norm_pos_iff.2 (Gamma_ne_zero_of_re_pos (by simpa using hxz)))
+    (norm_pos_iff.2 (Gamma_ne_zero_of_re_pos hz))]
+  linarith
 
 /-- **DLMF 5.4.3.** `|Γ(iy)|² = π / (y sinh(πy))` for real `y`. At `y = 0` both sides are `0`,
 since `Γ(0) = 0` and division by zero is `0`. -/

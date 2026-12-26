@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.Algebra.Group.Action.MulDistribMulAction
+import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
 
 /-!
 # Twists of period invariants and admissibility by scalar characters
@@ -139,17 +140,10 @@ theorem periodComparison_bijective_iff_of_zpow_twist (ρ σ : Representation F G
 theorem periodComparison_surjective_of_smul (ρ : Representation F G V) {χ : G → F} {u : Bˣ}
     (hu : ∀ g : G, g • (u : B) = algebraMap F B (χ g) * u)
     (hρ : ∀ (g : G) (v : V), ρ g v = χ g • v) :
-    Function.Surjective (ρ.periodComparison B E) := fun x ↦ by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v =>
-    have hinv : (u⁻¹ : Bˣ) • ((1 : B) ⊗ₜ[F] v) ∈ ρ.periodInvariants B E :=
-      ρ.mem_periodInvariants_iff.mpr fun g ↦ by
-        rw [periodAction_smul_inv_of_twist (1 : Representation F G V) ρ hu (by simpa using hρ),
-          periodAction_tmul, smul_one, MonoidHom.one_apply, one_apply_eq_self]
-    refine ⟨(b * (u : B)) ⊗ₜ ⟨(u⁻¹ : Bˣ) • ((1 : B) ⊗ₜ[F] v), hinv⟩, ?_⟩
-    simp only [periodComparison_tmul, Units.smul_def, mul_assoc, Units.mul_inv, mul_one,
-      smul_tmul', smul_eq_mul]
-  | add _ _ hx hy => obtain ⟨a, rfl⟩ := hx; obtain ⟨c, rfl⟩ := hy; exact ⟨a + c, map_add _ a c⟩
+    Function.Surjective (ρ.periodComparison B E) := by
+  refine periodComparison_surjective_of_smul_smul_eq B E (u⁻¹).isUnit hρ fun g ↦ ?_
+  refine Units.eq_inv_of_mul_eq_one_left ?_
+  rw [mul_smul_comm, ← smul_mul_assoc, Algebra.smul_def, ← hu, ← smul_mul', Units.mul_inv, smul_one]
 
 end Invariants
 

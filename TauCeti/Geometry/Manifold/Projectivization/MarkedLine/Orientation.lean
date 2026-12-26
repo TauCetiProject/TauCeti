@@ -30,7 +30,7 @@ of `A₀` modulo the rescalings `𝕜 ∙ A₀` model the tangent space of the s
 the projection at the marked point `0`, as in
 `TauCeti.Geometry.Manifold.Projectivization.MarkedLine`. By transversality the derivative of the
 evaluation induces an isomorphism between the two (`TauCeti.markedLineNormalEquiv`, built from
-the general `LinearMap.quotientComapEquivOfSupEqTop`).
+the general `LinearMap.quotientComapProdBotEquivOfSupEqTop`).
 
 Over `ℂ` this isomorphism is complex-linear, so it carries the canonical orientation of the
 tangent space of marked lines to the canonical orientation of the normal space
@@ -104,9 +104,8 @@ noncomputable def markedLineNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w]) (
         (LinearMap.ker φ).map (mfderivMk (markedLine φ v w (Pi.single 1 1))).toLinearMap) ×
         (Fin n → 𝕜) × (Fin n → 𝕜) :=
   (quotEquivOfEq _ _ (comap_markedPointsMFDeriv_markedLine hvw hv hw).symm).trans <|
-    (LinearMap.quotientComapEquivOfSupEqTop _ _
-      (range_markedPointsMFDeriv_markedLine_sup_eq_top hvw hv hw)).trans <|
-      (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl 𝕜 _) (quotEquivOfEqBot ⊥ rfl)
+    LinearMap.quotientComapProdBotEquivOfSupEqTop _ _
+      (range_markedPointsMFDeriv_markedLine_sup_eq_top hvw hv hw)
 
 /-- The normal derivative of the evaluation sends the class of a variation `A` to the class of
 the derivative of the projection at the marked point `0` along `A [0 : 1]`, and to the derivatives
@@ -161,16 +160,14 @@ noncomputable def markedLineEvalNormalEquiv (hvw : LinearIndependent 𝕜 ![v, w
   -- The tangent spaces of `ℙ²ⁿ⁺¹` and of `ℙⁿ × ℙⁿ × ℙⁿ` are their model spaces, so the derivative
   -- of the evaluation is read as a linear map between the model spaces. The kernel is elaborated
   -- last (`by exact`), so that it is stated on the model spaces too.
-  (quotEquivOfEqBot _
-    (by exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀)).symm.trans <|
-    (LinearMap.quotientComapEquivOfSupEqTop
-      (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜) (M := Fin (2 * n + 1) → 𝕜)
-        (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
-        (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
-          (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
-          (mk 𝕜 v₀ hv₀))) _
-      (range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀)).trans <|
-      (quotientProdEquiv _ ⊥).trans <| .prodCongr (.refl 𝕜 _) (quotEquivOfEqBot ⊥ rfl)
+  LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot
+    (ContinuousLinearMap.toLinearMap (R := 𝕜) (S := 𝕜) (M := Fin (2 * n + 1) → 𝕜)
+      (M₂ := (Fin n → 𝕜) × (Fin n → 𝕜) × (Fin n → 𝕜))
+      (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
+        (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
+        (mk 𝕜 v₀ hv₀))) _
+    (range_mfderiv_markedLineEval_sup_eq_top hvw hv hw hv₀ h₀)
+    (by exact comap_mfderiv_markedLineEval_eq_bot hvw hv hw hv₀ h₀)
 
 /-- The normal derivative of the evaluation sends a tangent vector `X` at `[v₀]` to the class of
 the first component of the derivative of the evaluation along `X`, and to its other two
@@ -186,11 +183,9 @@ theorem markedLineEvalNormalEquiv_apply (hvw : LinearIndependent 𝕜 ![v, w]) (
         (mfderiv 𝓘(𝕜, Fin (2 * n + 1) → 𝕜)
         (𝓘(𝕜, Fin n → 𝕜).prod (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, Fin n → 𝕜))) (markedLineEval 𝕜 n)
         (mk 𝕜 v₀ hv₀) X).2) := by
-  simp only [markedLineEvalNormalEquiv, LinearEquiv.trans_apply]
-  -- `erw`: the tangent spaces of the derivative are its model spaces only up to unfolding.
-  erw [quotEquivOfEqBot_symm_apply, LinearMap.quotientComapEquivOfSupEqTop_mk,
-    quotientProdEquiv_apply_mk, ContinuousLinearMap.coe_coe]
-  simp only [LinearEquiv.prodCongr_apply, LinearEquiv.refl_apply, quotEquivOfEqBot_apply_mk]
+  -- The tangent spaces of the derivative are its model spaces only up to unfolding, so the
+  -- computation rule is applied up to definitional unfolding.
+  exact LinearMap.prodQuotientEquivOfSupEqTopOfComapEqBot_apply _ _ _ _ X
 
 /-- **The two normal derivatives agree.** Along the derivative of the projection
 `𝕜²ⁿ⁺² ∖ 0 → ℙ²ⁿ⁺¹` at `v₀`, the normal derivative of the evaluation on `ℙ²ⁿ⁺¹` is the normal

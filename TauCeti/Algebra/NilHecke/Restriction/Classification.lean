@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.NilHecke.Restriction.GradedSimple
 public import TauCeti.Algebra.NilHecke.Restriction.OuterTensor
+public import TauCeti.Algebra.NilHecke.Coinvariant.Dimension
 
 /-!
 # Graded simple modules over two nilHecke blocks
@@ -34,6 +35,9 @@ which is defined over every commutative ring.
 ## Main results
 
 * `TauCeti.NilHeckeAlgebra.outerCoinvariantModule`: the graded outer coinvariant module.
+* `TauCeti.NilHeckeAlgebra.normalizedOuterCoinvariantModule`: the outer tensor product
+  `L(n) ⊠ L(m)` of the normalised simple modules, whose grading is the tensor product of their
+  gradings (`TauCeti.NilHeckeAlgebra.normalizedOuterCoinvariantModule_grading`).
 * `TauCeti.NilHeckeAlgebra.outerCoinvariantLift`: a vector killed by the crossings and the
   positive symmetric polynomials of both blocks gives a module map out of it, which
   `TauCeti.NilHeckeAlgebra.isHomogeneous_outerCoinvariantLift` shows is graded when the vector is
@@ -44,6 +48,8 @@ which is defined over every commutative ring.
   `NHₙ ⊗ NHₘ`-module is a shift of the outer coinvariant module**.
 * `TauCeti.NilHeckeAlgebra.isExhaustiveGradedSimpleFamily_outerCoinvariantModule`: the same
   statement in the language of exhaustive families of graded simples.
+* `TauCeti.NilHeckeAlgebra.exists_iso_shiftObj_normalizedOuterCoinvariantModule`: every graded
+  simple `NHₙ ⊗ NHₘ`-module is a shift of `L(n) ⊠ L(m)`.
 
 ## References
 
@@ -99,6 +105,24 @@ theorem gradedFiniteModules_outerCoinvariantModule :
     obtain ⟨b, rfl⟩ := coinvariantRepresentation_one_surjective (R := R) (n := m) c'
     refine Submodule.mem_span_singleton.2 ⟨a ⊗ₜ[R] b, ?_⟩
     simp [smul_eq_coinvariantRepresentation]
+
+variable (R n m) in
+/-- **The outer tensor product `L(n) ⊠ L(m)`** of the normalised coinvariant modules: the outer
+coinvariant module shifted down by `n(n-1)/2 + m(m-1)/2`. -/
+abbrev normalizedOuterCoinvariantModule : GradedModuleCat (tensorProductGrading R n m).piece :=
+  (outerCoinvariantModule R n m).shiftObj (-(n.choose 2 + m.choose 2 : ℤ))
+
+variable (R n m) in
+/-- The grading of `L(n) ⊠ L(m)` is the tensor product of the gradings of the normalised
+coinvariant modules `L(n)` and `L(m)`. -/
+theorem normalizedOuterCoinvariantModule_grading :
+    (normalizedOuterCoinvariantModule R n m).grading =
+      (normalizedCoinvariantModule R n).grading.tensorProduct
+        (normalizedCoinvariantModule R m).grading := by
+  refine InternalGrading.ext fun p ↦ ?_
+  rw [normalizedCoinvariantModule_grading, normalizedCoinvariantModule_grading,
+    InternalGrading.shift_tensorProduct_shift_piece]
+  simp [normalizedOuterCoinvariantModule]
 
 variable (K : Type*) [Field K] (n m) in
 /-- Over a field, the graded outer coinvariant module is a simple graded module. -/
@@ -363,6 +387,18 @@ theorem exists_iso_shiftObj_outerCoinvariantModule
   have : IsIso ψ := GradedModuleCat.isIso_of_apply_ne_zero ψ (x := 1 ⊗ₜ[K] 1) <| by
     simpa [ψ, hφ] using hv₀
   exact ⟨e, ⟨(asIso ψ).symm⟩⟩
+
+/-- Every graded simple `NHₙ ⊗ NHₘ`-module is a shift of `L(n) ⊠ L(m)`: the classification
+`TauCeti.NilHeckeAlgebra.exists_iso_shiftObj_outerCoinvariantModule` for the normalised outer
+tensor product. -/
+theorem exists_iso_shiftObj_normalizedOuterCoinvariantModule
+    (M : GradedModuleCat.{u} (tensorProductGrading K n m).piece) [Simple M] :
+    ∃ d : ℤ, Nonempty (M ≅ (normalizedOuterCoinvariantModule K n m).shiftObj d) := by
+  obtain ⟨e, ⟨φ⟩⟩ := exists_iso_shiftObj_outerCoinvariantModule M
+  set c : ℤ := n.choose 2 + m.choose 2
+  refine ⟨e + c, ⟨φ ≪≫ eqToIso ?_ ≪≫
+    ((GradedModuleCat.shiftFunctorAddIso _ (-c) (e + c)).app _).symm⟩⟩
+  rw [show -c + (e + c) = e by ring, GradedModuleCat.shiftFunctor_obj]
 
 variable (K n m) in
 /-- **The graded simple modules over two nilHecke blocks are the shifts of the outer coinvariant

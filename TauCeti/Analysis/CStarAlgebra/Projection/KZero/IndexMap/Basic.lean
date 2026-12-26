@@ -640,7 +640,7 @@ theorem map_comp_indexMap_eq_zero (hι : Function.Injective ι) (hπ : Function.
   obtain ⟨k, u, hu, hux⟩ := StableComponentGroup.exists_mem_unitary_mk_eq
     (x.toMul : StableComponentGroup (Unitization ℂ Q))
   rw [AddMonoidHom.comp_apply, indexMap_eq hι hπ h hu hux.symm, map_unitaryIndex_eq_zero,
-    AddMonoidHom.zero_apply]
+    zero_apply]
 
 /-- **`δ₁ ∘ K₁(π) = 0`.** The map `K₁(A) → K₁(Q)` followed by the index map is zero: the image of
 a unitary over `A⁺` lifts to it. -/
@@ -651,7 +651,7 @@ theorem indexMap_comp_map_eq_zero (hι : Function.Injective ι) (hπ : Function.
   obtain ⟨k, u, hu, hux⟩ := StableComponentGroup.exists_mem_unitary_mk_eq
     (x.toMul : StableComponentGroup (Unitization ℂ A))
   -- The image of `x` is the class of `π⁺(u)`, which lifts to the unitary `u`.
-  rw [AddMonoidHom.comp_apply, AddMonoidHom.zero_apply, indexMap_toAdditive_map hι hπ h π hu hux]
+  rw [AddMonoidHom.comp_apply, zero_apply, indexMap_toAdditive_map hι hπ h π hu hux]
   exact unitaryIndex_eq_zero_of_map_eq hι hπ h _ hu rfl
 
 /-- **The partial isometry formula.** If a unitary `u` over `Q⁺` lifts to `v` over `A⁺` whose

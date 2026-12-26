@@ -376,11 +376,8 @@ def antipodal (k : ℕ) : PointedMatchedCircle (4 * k) where
   matching := finRotate (4 * k) ^ (2 * k)
   isPerfectMatching := by
     refine isPerfectMatching_iff.mpr ⟨fun i ↦ ?_, fun i hi ↦ ?_⟩
-    · rw [← Perm.mul_apply, ← pow_add, show 2 * k + 2 * k = 4 * k by ring]
-      rcases eq_or_ne k 0 with rfl | hk
-      · simp
-      · simpa [orderOf_finRotate (by omega : 4 * k ≠ 0)] using
-          congrArg (· i) (pow_orderOf_eq_one (finRotate (4 * k)))
+    · rw [← Perm.mul_apply, ← pow_add, show 2 * k + 2 * k = 4 * k by ring, Fin.finRotate_pow_self,
+        Perm.one_apply]
     · have h := congrArg Fin.val hi
       have hi' := i.isLt
       rw [Fin.coe_finRotate_pow] at h

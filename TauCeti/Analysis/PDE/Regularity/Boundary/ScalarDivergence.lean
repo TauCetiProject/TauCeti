@@ -17,7 +17,7 @@ constants `0 < λ ≤ Λ`, and consider the Dirichlet problem
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` in `Ω`, `u = G` on `∂Ω`,
 
-with a scalar datum `f ∈ L² ∩ Lʳ(Ω)`, `r > 1`, `2 r > n + 1`, a divergence datum
+with a scalar datum `f ∈ L² ∩ Lʳ(Ω)`, `r ≥ 1`, `2 r > n + 1`, a divergence datum
 `F ∈ L^q(Ω; ℝⁿ⁺¹)`, `q > 2`, `q > n + 1`, and boundary values `G` that are bounded by `K₀` and
 `K₁`-Lipschitz on `Ω`. A weak solution is `u ∈ H¹(Ω)` with `u - g ∈ H¹₀(Ω)` for some `g ∈ H¹(Ω)`
 whose value is `G` almost everywhere, and `a(u, v) = ∫_Ω f v - ∫_Ω F · ∇v` for every
@@ -135,7 +135,7 @@ a constant uniform over the open sets inside a ball of radius `ρ` whose complem
 `θ` at the radii `s ≤ R`. -/
 private theorem exists_holderWith_preciseRepresentative_indicator_of_subset_ball
     {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r : ℝ≥0}, 1 ≤ r → (n : ℝ) + 1 < 2 * r →
     ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - ((n : ℝ) + 1) / r →
     ∃ C : ℝ, 0 < C ∧
@@ -256,7 +256,7 @@ private theorem exists_ae_eq_and_holderOnWith_of_subset_ball_divergence
 /-- **The global Hölder estimate for the Dirichlet problem with a scalar datum, a divergence
 datum and Lipschitz boundary values, under an exterior density condition.** Fix a proportion
 `θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`, `θ` and `n`, with the
-following property. Let `R > 0` and `ρ` be radii, let `r > 1` with `2 r > n + 1`, let `q > 2` with
+following property. Let `R > 0` and `ρ` be radii, let `r ≥ 1` with `2 r > n + 1`, let `q > 2` with
 `q > n + 1`, and let `0 < α < α₀` with `α < 2 - (n + 1)/r` and `α < 1 - (n + 1)/q`. There is
 `C > 0`, depending only on these quantities, such that the following holds on `ℝⁿ⁺¹`. Let
 `Ω ⊆ B(z, ρ)` be open, and suppose that the complement of `Ω` fills the proportion `θ` of every
@@ -275,7 +275,7 @@ that the scalar part of the problem can be solved by Lax–Milgram; its `L²` no
 estimate. -/
 theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence
     {lam Lam : ℝ} {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 ≤ r → (n : ℝ) + 1 < 2 * r →
     2 < (q : ℝ) → (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - ((n : ℝ) + 1) / r → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
     ∃ C : ℝ, 0 < C ∧

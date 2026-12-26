@@ -91,16 +91,12 @@ noncomputable def radicalLayerHomEquivExt (K : Submodule A P)
     (hK : K ≤ Module.jacobson A P) (N : ModuleCat.{max u v w} A)
     [IsSemisimpleModule A N] :
     ((K ⧸ Ring.jacobson A • (⊤ : Submodule A K)) →ₗ[A] N) ≃ₗ[k]
-      Ext (ModuleCat.of A (P ⧸ K)) N 1 := by
-  let e : ((K ⧸ Ring.jacobson A • (⊤ : Submodule A K)) →ₗ[A] N) ≃ₗ[k]
-      (K →ₗ[A] N) :=
-    (linearMapQuotientSMulTopEquiv K
-      (IsSemisimpleModule.jacobson_le_annihilator A N)).toLinearEquiv fun c f ↦ by
-      ext x
-      simp
-  exact e.trans ((ModuleCat.homLinearEquiv
-    (M := ModuleCat.of A K) (N := N) (S := k)).symm.trans
-      (K.homEquivExtOfLeJacobson (k := k) hK N))
+      Ext (ModuleCat.of A (P ⧸ K)) N 1 :=
+  (linearMapQuotientSMulTopEquiv k K
+    (IsSemisimpleModule.jacobson_le_annihilator A N)).trans
+    ((ModuleCat.homLinearEquiv
+      (M := ModuleCat.of A K) (N := N) (S := k)).symm.trans
+        (K.homEquivExtOfLeJacobson (k := k) hK N))
 
 /-- The radical-layer comparison sends a map to the pushout along its composite with
 the layer projection. -/
@@ -118,7 +114,8 @@ theorem radicalLayerHomEquivExt_apply (K : Submodule A P)
   congr 2
   apply ModuleCat.hom_ext
   ext x
-  exact linearMapQuotientSMulTopEquiv_apply K (IsSemisimpleModule.jacobson_le_annihilator A N) f x
+  exact linearMapQuotientSMulTopEquiv_apply k K
+    (IsSemisimpleModule.jacobson_le_annihilator A N) f x
 
 /-- The inverse radical-layer comparison recovers a map from its pushout class. -/
 @[simp]

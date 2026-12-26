@@ -45,7 +45,7 @@ the two is not made here, and the predicate `TauCeti.LivesOverFundamentalClass` 
 That predicate is read off the DG Morse complex of the sphere, for a Hurewicz fibration, by
 `livesOverFundamentalClass_iff_notMem_range_of_morseFibrationComparison_sphereHeight` in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.LivesOver`. The Hopf fibration is treated in the same
-top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`. On the circle the two
+top-column form in `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Basic`. On the circle the two
 critical points have consecutive indices, and the north pole is a cycle of the augmented complex
 exactly when the augmentation of the entry of the cocycle between the poles vanishes, which depends
 on the chain system; there the general statement

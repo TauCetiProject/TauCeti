@@ -7,7 +7,7 @@ module
 public import TauCeti.NumberTheory.QuadraticOrder.Basic
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
 public import TauCeti.NumberTheory.NumberField.Global.Orders.Discriminant
-import TauCeti.NumberTheory.NumberField.Discriminant.Stickelberger
+import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import Mathlib.NumberTheory.FundamentalDiscriminant
 
 /-!
@@ -69,7 +69,7 @@ theorem _root_.QuadraticAlgebra.discr_eq_iff_isFundamentalDiscr {D : ℤ} [Fact 
   constructor
   · intro h
     have hD : D % 4 = 0 ∨ D % 4 = 1 :=
-      h ▸ TauCeti.NumberField.discr_emod_four_eq_zero_or_one (QuadraticAlgebra ℚ (D : ℚ) 0)
+      h ▸ NumberField.discr_emod_four_eq_zero_or_one (QuadraticAlgebra ℚ (D : ℚ) 0)
     exact (numberFieldOrder_eq_maximal_iff D hD).mp <|
       (numberFieldOrder D hD).discr_eq_discr_iff.mp ((numberFieldOrder_discr D hD).trans h.symm)
   · intro hfund

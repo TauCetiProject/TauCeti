@@ -145,7 +145,7 @@ theorem dysonGenerator_resolventTransform_empiricalMeasureOfFintype (ℓ : ℂ �
           deriv (resolventTransform (empiricalMeasureOfFintype x : Measure ℝ)) z +
         ((2 / β - 1) / n) • ∫ t, resolvent z t ^ 3 ∂(empiricalMeasureOfFintype x : Measure ℝ)) := by
   have hr (t : ℝ) : HasDerivAt (resolvent z) (-resolvent z t ^ 2) t :=
-    spectrum.hasDerivAt_resolvent_const_left (Complex.mem_resolventSet_real hz t)
+    hasDerivAt_resolvent_const_left (Complex.mem_resolventSet_real hz t)
   have hr' (t : ℝ) :
       HasDerivAt (fun s ↦ -resolvent z s ^ 2) ((2 : ℝ) • resolvent z t ^ 3) t := by
     convert HasDerivAt.fun_neg (HasDerivAt.fun_pow (hr t) 2) using 1

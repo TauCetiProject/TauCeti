@@ -23,6 +23,8 @@ quotient torus. Mathlib's `QuotientGroup.lift` descends only homomorphisms, and 
 * `QuotientGroup.liftPeriodic_mk`: its value on the coset of `a` is `g a`.
 * `QuotientGroup.eq_liftPeriodic_iff`: it is the only function on `G ⧸ s` whose composite with
   the quotient map is `g`.
+* `QuotientGroup.apply_mul_mul_right_of_normal`: if `s` is normal, the right translates of an
+  `s`-invariant function are `s`-invariant.
 -/
 
 public section
@@ -63,5 +65,15 @@ theorem eq_liftPeriodic_iff {g : G → α} (hg : ∀ a, ∀ v ∈ s, g (a * v) =
   refine ⟨fun h ↦ h ▸ liftPeriodic_comp_mk s g hg, fun h ↦ funext fun x ↦ ?_⟩
   induction x using QuotientGroup.induction_on with
   | H a => rw [liftPeriodic_mk, ← h, Function.comp_apply]
+
+/-- **Translates of an invariant function are invariant.** If `g` is invariant under right
+multiplication by a normal subgroup `s`, then so is `x ↦ g (x * a)`, because `a⁻¹ s a = s`. -/
+@[to_additive /-- **Translates of a periodic function are periodic.** If `g` is invariant under
+addition of elements of a normal additive subgroup `s`, then so is `x ↦ g (x + a)`. -/]
+theorem apply_mul_mul_right_of_normal {s : Subgroup G} [s.Normal] {g : G → α}
+    (hg : ∀ x, ∀ v ∈ s, g (x * v) = g x) (a x v : G) (hv : v ∈ s) :
+    g (x * v * a) = g (x * a) := by
+  rw [← hg (x * a) (a⁻¹ * v * a) (by simpa using ‹s.Normal›.conj_mem v hv a⁻¹)]
+  simp only [mul_assoc, mul_inv_cancel_left]
 
 end QuotientGroup

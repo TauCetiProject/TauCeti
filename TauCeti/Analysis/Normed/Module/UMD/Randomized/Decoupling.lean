@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Cube
-import Mathlib.Analysis.Normed.Module.HahnBanach
+import TauCeti.Analysis.Normed.Module.HahnBanach.Basic
 
 /-!
 # Binary operator decoupling detects randomized UMD bounds
@@ -84,9 +84,8 @@ theorem cubeRandomBound_of_operator_decoupling (x : X) (hx : ‖x‖ ≠ 0)
           ((uniformOn Set.univ).prod (uniformOn Set.univ))
       (if upper then R else D) ≤ C * (if upper then D else R)) :
     CubeRandomBound E upper p C := by
-  obtain ⟨φ, -, hφ⟩ := exists_dual_vector 𝕜 x hx
-  let ψ : X →L[𝕜] 𝕜 := (‖x‖ : 𝕜)⁻¹ • φ
-  have hψ : ψ x = 1 := by simp [ψ, hφ, hx]
+  obtain ⟨ψ, hψ, -⟩ :=
+    exists_strongDual_apply_eq_one_norm_eq_inv_of_isRCLikeNormedField (𝕜 := 𝕜) hx
   rw [cubeRandomBound_iff]
   intro n v
   let T (k : ℕ) (a : Fin k → Bool) : X →L[𝕜] E := ψ.smulRight (v k a)

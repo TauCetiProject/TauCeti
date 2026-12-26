@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RealPeriod
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Reduced
+public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.ComponentCount
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Discriminant
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.GlobalExistence
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Integral
 
 /-!
 # The Néron lattice of an elliptic curve over `ℚ`
@@ -64,6 +67,9 @@ formula `12 h(E) = log |Δ_min(E)| - log (‖Δ(τ)‖ (Im τ)⁶) - 12 log (2 �
   contains the Néron lattice, with equality exactly when the equation is globally minimal.
 * `WeierstrassCurve.neronLattice_eq_periodLattice_map_map`: the Néron lattice is the period lattice
   of the reduced minimal model of `E` over `ℝ`, base changed to `ℂ`.
+* `WeierstrassCurve.minimalRealPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod`: the
+  real period `Ω_E` of a global minimal equation is the number of real components of `E` times the
+  least positive real period of the Néron lattice.
 * `WeierstrassCurve.conj_mem_neronLattice_iff`, `WeierstrassCurve.neronLattice_rectangular_of_pos`,
   `WeierstrassCurve.neronLattice_rhombic_of_neg`: the Néron lattice is stable under complex
   conjugation, rectangular for positive discriminant and rhombic for negative discriminant.
@@ -76,7 +82,8 @@ formula `12 h(E) = log |Δ_min(E)| - log (‖Δ(τ)‖ (Im τ)⁶) - 12 log (2 �
 * J. H. Silverman, *Advanced Topics in the Arithmetic of Elliptic Curves*, Graduate Texts in
   Mathematics 151, Springer, 1994, §V.2.
 * J. E. Cremona, *Algorithms for Modular Elliptic Curves*, 2nd ed., Cambridge University Press,
-  1997: the period lattice of a curve over `ℚ`, computed from a minimal equation.
+  1997: the period lattice of a curve over `ℚ`, computed from a minimal equation, and the real
+  period as the number of real components times the least positive real period.
 * P. Deligne, *Preuve des conjectures de Tate et de Shafarevitch (d'après G. Faltings)*,
   Séminaire Bourbaki 616 (1983/84), Exemple 1.4.
 -/
@@ -230,6 +237,24 @@ theorem conj_mem_neronLattice_iff {z : ℂ} : conj z ∈ E.neronLattice ↔ z �
 theorem leastPositiveRealPeriod_neronLattice_pos : 0 < E.neronLattice.leastPositiveRealPeriod := by
   rw [neronLattice_eq_periodLattice_map_map]
   exact leastPositiveRealPeriod_pos _
+
+/-- **The real period of an elliptic curve over `ℚ` from its Néron lattice**: `Ω_E` is the number
+of real components of `E` (`2` if `Δ_E > 0` and `1` otherwise) times the least positive real
+period of the Néron lattice `Λ_E`. -/
+theorem minimalRealPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod :
+    E.minimalRealPeriod =
+      (E.baseChange ℝ).realComponentCount * E.neronLattice.leastPositiveRealPeriod := by
+  obtain ⟨D, hD⟩ := exists_smul_eq_reducedMinimalModel E
+  -- The reduced minimal model is `D • E`, and a change of variables does not change the sign of
+  -- the discriminant.
+  have hcount : ((reducedMinimalModel E).baseChange ℝ).realComponentCount =
+      (E.baseChange ℝ).realComponentCount := by
+    rw [← hD, baseChange, baseChange, ← map_variableChange, realComponentCount_variableChange]
+  rw [minimalRealPeriod_def, realPeriod_eq_realComponentCount_mul_leastPositiveRealPeriod, hcount,
+    neronLattice_eq_periodLattice_map_map]
+  -- `rw [baseChange]` is not possible here: `periodLattice` also depends on the `IsElliptic`
+  -- instance.
+  simp only [baseChange]
 
 /-- **The Néron lattice of a curve of positive discriminant is rectangular**: if `0 < Δ(E)`, then
 with `x` the least positive real period of `Λ_E`, there is `y > 0` with `Λ_E = ℤ x ⊕ ℤ y i`. -/

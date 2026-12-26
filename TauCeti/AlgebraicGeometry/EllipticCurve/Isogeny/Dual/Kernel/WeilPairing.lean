@@ -78,7 +78,7 @@ theorem weilPairing_eq_zero_of_pointMap_eq_zero
   have h := φ.weilPairing_eq_weilPairing_dual φ.degree hd
     (S := R) (T := S) (S' := 0) (T' := P) hR hS
   have hz : weilPairing W₁ φ.degree hd R P = 0 := by
-    simpa only [map_zero, AddMonoidHom.zero_apply] using h.symm
+    simpa only [map_zero, zero_apply] using h.symm
   rw [← neg_weilPairing, hz, neg_zero]
 
 /-- **The isogeny Weil pairing** on the kernels of `φ` and `φ̂`. It is characterized by
@@ -100,12 +100,12 @@ def kerWeilPairing : (Hom.ofIsogeny φ).pointMapHom.ker →+
   · ext Q
     obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      map_zero, AddMonoidHom.zero_apply]
+      map_zero, zero_apply]
   · intro P P'
     ext Q
     obtain ⟨R, rfl⟩ := φ.torsionToDualKer_surjective Q
     simp only [lift, AddMonoidHom.liftOfSurjective, AddMonoidHom.liftOfRightInverse_comp_apply,
-      map_add, AddMonoidHom.add_apply]
+      map_add, add_apply]
 
 /-- The characteristic formula for the kernel pairing, without choosing a lift. -/
 @[simp]
@@ -159,7 +159,7 @@ theorem kerWeilPairing_bijective : Function.Bijective (φ.kerWeilPairing hd) := 
   have := Nat.finite_of_card_ne_zero ((hchars.trans hcard).trans_ne φ.degree_ne_zero)
   refine (Nat.bijective_iff_injective_and_card _).2 ⟨?_, ?_⟩
   · exact (injective_iff_map_eq_zero _).2 fun P hP ↦
-      φ.kerWeilPairing_nondegenerate_left hd fun Q ↦ by rw [hP, AddMonoidHom.zero_apply]
+      φ.kerWeilPairing_nondegenerate_left hd fun Q ↦ by rw [hP, zero_apply]
   · rw [hchars, hcard, φ.card_ker_pointMapHom_ofIsogeny]
 
 /-- The character of the dual kernel defined by `P` has image of order `ord(P)`. -/

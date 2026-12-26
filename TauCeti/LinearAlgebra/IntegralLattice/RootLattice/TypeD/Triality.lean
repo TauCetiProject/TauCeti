@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Discriminant.OrthogonalGroup
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.GlueAlphabet.Quaternary
 public import TauCeti.LinearAlgebra.IntegralLattice.RootLattice.TypeD.SimpleRoots
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
+import TauCeti.Algebra.Ring.GeomSum
 
 /-!
 # The triality isometry of `D₄`
@@ -228,7 +229,7 @@ theorem discriminantGroupEquiv_checkerboardTriality_typeD4QuaternaryDiscriminant
         (typeD4QuaternaryDiscriminantQuadraticIsometry hF hω y) =
       typeD4QuaternaryDiscriminantQuadraticIsometry hF hω (ω ^ 2 * y) := by
   obtain ⟨i, rfl⟩ := (finFourEquiv hF hω).surjective y
-  have hω3 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have hω3 := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   have hω₁ : ω ^ 2 * ω = 1 := by linear_combination hω3
   have hω₂ : ω ^ 2 * ω ^ 2 = ω := by linear_combination ω * hω3
   fin_cases i <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, finFourEquiv_apply,
@@ -297,7 +298,7 @@ theorem checkerboardScalarIsometry_eq_pow (a : Fˣ) {k : ℕ} (hk : (ω ^ 2) ^ k
     checkerboardScalarIsometry hF hω a = checkerboardTriality ^ k := by
   -- Both `ω²` and triality have order three, so only the exponent modulo three matters.
   have h3 : (ω ^ 2) ^ 3 = 1 := by
-    rw [← pow_mul, mul_comm, pow_mul, pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω,
+    rw [← pow_mul, mul_comm, pow_mul, pow_three_eq_one_of_sq_add_add_one_eq_zero hω,
       one_pow]
   have h1 : ω ^ 2 ≠ 1 := fun h ↦ one_ne_zero (α := F) <| by
     linear_combination ω * hω - (ω + 1) * h - ω * two_eq_zero_of_natCard_eq_four hF
@@ -532,7 +533,7 @@ theorem discriminantGroupEquiv_typeD4Triality_glueLabelEquiv (i : Fin 4) :
   refine (typeD4GlueAlphabetQuaternaryIsometry hF hω).symm_apply_eq.mpr ?_
   rw [typeD4GlueAlphabetQuaternaryIsometry_glueLabelEquiv hF hω (![0, 2, 3, 1] i),
     typeD4GlueAlphabetQuaternaryIsometry_glueLabelEquiv hF hω i]
-  have hω3 := pow_three_eq_one_of_sq_add_self_add_one_eq_zero hω
+  have hω3 := pow_three_eq_one_of_sq_add_add_one_eq_zero hω
   have hω4 : ω ^ 4 = ω := by linear_combination ω * hω3
   fin_cases i <;> simp [← pow_succ, ← pow_add, hω3, hω4]
 

@@ -290,33 +290,21 @@ theorem hasRapidVerticalDecay_mul_cexp_sum_pow {Φ : (ι → ℂ) → ℂ} {C : 
 theorem HasRapidVerticalDecay.comp_mulVec {κ : Type*} [Fintype κ] {ν : (κ → ℂ) → ℂ}
     (hν : HasRapidVerticalDecay ν) {A : Matrix κ ι ℝ} (hA : Function.Injective A.mulVec) :
     HasRapidVerticalDecay fun z ↦ ν (A.map (↑) *ᵥ z) := by
-  classical
   let := Matrix.linftyOpNormedAddCommGroup (m := κ) (n := ι) (α := ℝ)
-  let := Matrix.linftyOpNormedAddCommGroup (m := ι) (n := κ) (α := ℂ)
-  -- A left inverse `B` of `A`, which stays a left inverse after complexification.
-  obtain ⟨g, hg⟩ := A.mulVecLin.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hA)
-  set B := LinearMap.toMatrix' g
-  have hBA : B * A = 1 := by
-    have := LinearMap.toMatrix'_comp g A.mulVecLin
-    rwa [hg, LinearMap.toMatrix'_id, Matrix.toMatrix'_mulVecLin, eq_comm] at this
-  have hz (z : ι → ℂ) : B.map (↑) *ᵥ (A.map (↑) *ᵥ z) = z := by
-    simpa only [← funext Complex.ofRealHom_eq_coe] using
-      Matrix.map_mulVec_map_mulVec_of_mul_eq_one Complex.ofRealHom hBA z
-  -- `B` bounds `‖z‖` by a multiple of `‖A *ᵥ z‖`, and `A` sends vertical strips into vertical
+  -- `‖z‖` is bounded by a multiple of `‖A *ᵥ z‖`, and `A` sends vertical strips into vertical
   -- strips (`Matrix.norm_re_map_ofReal_mulVec_le`).
+  obtain ⟨c, hc0, hc⟩ := Matrix.exists_norm_le_mul_norm_map_ofReal_mulVec hA
   intro M r
   obtain ⟨C, hC⟩ := hν (‖A‖ * M) r
-  refine ⟨(1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r * max C 0, fun z hz' ↦ ?_⟩
-  have hw : 1 + ‖z‖ ≤ (1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖) := by
-    have h := Matrix.linfty_opNorm_mulVec (B.map ((↑) : ℝ → ℂ)) (A.map (↑) *ᵥ z)
-    rw [hz] at h
-    nlinarith [norm_nonneg (B.map ((↑) : ℝ → ℂ)), norm_nonneg (A.map (↑) *ᵥ z)]
+  refine ⟨(1 + c) ^ r * max C 0, fun z hz' ↦ ?_⟩
+  have hw : 1 + ‖z‖ ≤ (1 + c) * (1 + ‖A.map (↑) *ᵥ z‖) := by
+    nlinarith [hc z, norm_nonneg (A.map ((↑) : ℝ → ℂ) *ᵥ z)]
   calc
     (1 + ‖z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ ≤
-        ((1 + ‖B.map ((↑) : ℝ → ℂ)‖) * (1 + ‖A.map (↑) *ᵥ z‖)) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ := by
+        ((1 + c) * (1 + ‖A.map (↑) *ᵥ z‖)) ^ r * ‖ν (A.map (↑) *ᵥ z)‖ := by
       gcongr
-    _ = (1 + ‖B.map ((↑) : ℝ → ℂ)‖) ^ r *
-        ((1 + ‖A.map (↑) *ᵥ z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖) := by rw [mul_pow, mul_assoc]
+    _ = (1 + c) ^ r * ((1 + ‖A.map (↑) *ᵥ z‖) ^ r * ‖ν (A.map (↑) *ᵥ z)‖) := by
+      rw [mul_pow, mul_assoc]
     _ ≤ _ := by
       gcongr
       exact (hC _ (Matrix.norm_re_map_ofReal_mulVec_le A hz')).trans (le_max_left C 0)

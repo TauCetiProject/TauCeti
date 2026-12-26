@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Homotopy.CWApproximation.Basic
 public import TauCeti.AlgebraicTopology.Homotopy.Whitehead
 public import TauCeti.Topology.CWComplex.Classical.Sigma
-public import TauCeti.Topology.Homotopy.HomotopyGroup.PathComponent
+public import TauCeti.Topology.Homotopy.HomotopyGroup.WeakHomotopyEquivalence.Sigma
 
 /-!
 # CW approximation of an arbitrary space
@@ -20,7 +20,10 @@ disjoint union, over the path components `c` of `X`, of the CW approximations
 `TauCeti.sigmaCWApproximationMap X` is the map `cwApproximationMap X x_c` on the summand of `c`.
 
 It is a weak homotopy equivalence
-(`TauCeti.isWeakHomotopyEquivalence_sigmaCWApproximationMap`):
+(`TauCeti.isWeakHomotopyEquivalence_sigmaCWApproximationMap`), as is every map out of a disjoint
+union of path-connected spaces, one for each path component of `X`, that sends each summand into its
+path component by a map bijective on `πₖ` for `k ≥ 1`
+(`ContinuousMap.isWeakHomotopyEquivalence_sigma_of_forall_bijective`):
 
 * it is a bijection on path components, since each summand is path-connected and is sent into the
   path component it approximates (`TauCeti.zerothHomotopyMk_sigmaCWApproximationMap`);
@@ -154,38 +157,13 @@ instance cwType_sigmaCWApproximation : CWType (sigmaCWApproximation X) :=
 `TauCeti.sigmaCWApproximationMap X` from the CW complex `TauCeti.sigmaCWApproximation X` to `X` is a
 weak homotopy equivalence. -/
 theorem isWeakHomotopyEquivalence_sigmaCWApproximationMap :
-    (sigmaCWApproximationMap X).hom.IsWeakHomotopyEquivalence := by
-  refine isWeakHomotopyEquivalence_iff_joined.2 ⟨fun y ↦ ?_, fun a b hab ↦ ?_, fun n p ↦ ?_⟩
-  · -- The base point of the summand of the path component of `y` goes to a point joined to `y`.
-    refine ⟨⟨ZerothHomotopy.mk y, cwApproximationBasepoint X _⟩, ?_⟩
-    have h : Joined (Quotient.out (ZerothHomotopy.mk y)) y := Quotient.mk_out (s := pathSetoid X) y
-    rwa [← cwApproximationMap_cwApproximationBasepoint X (Quotient.out (ZerothHomotopy.mk y))] at h
-  · -- Points with joined images lie in the same summand, which is path-connected.
-    have hc : ZerothHomotopy.mk (sigmaCWApproximationMap X a) =
-        ZerothHomotopy.mk (sigmaCWApproximationMap X b) :=
-      ZerothHomotopy.sound hab.somePath
-    rw [zerothHomotopyMk_sigmaCWApproximationMap, zerothHomotopyMk_sigmaCWApproximationMap] at hc
-    obtain ⟨c, a⟩ := a
-    obtain ⟨c', b⟩ := b
-    obtain rfl : c = c' := hc
-    exact (PathConnectedSpace.joined a b).map continuous_sigmaMk
-  · -- On `πₙ₊₁` the map is the inverse of the inclusion of the summand of `p`, a bijection,
-    -- followed by the CW approximation of the path component of that summand.
-    obtain ⟨c, p⟩ := p
-    have hcomp : HomotopyGroup.map (N := Fin (n + 1)) (x := (⟨c, p⟩ : sigmaCWApproximation X))
-          (sigmaCWApproximationMap X).hom rfl ∘
-        HomotopyGroup.map (x := p)
-          (ContinuousMap.sigmaMk (X := fun c ↦ cwApproximation X (Quotient.out c)) c) rfl =
-        HomotopyGroup.map (cwApproximationMap X (Quotient.out c)).hom
-          (rfl : _ = (sigmaCWApproximationMap X).hom ⟨c, p⟩) :=
-      HomotopyGroup.map_comp_map_of_comp_eq (sigmaCWApproximationMap_comp_sigmaMk X c) _ _ _
-    have h : Function.Bijective (HomotopyGroup.map (N := Fin (n + 1))
-        (cwApproximationMap X (Quotient.out c)).hom
-          (rfl : _ = (sigmaCWApproximationMap X).hom ⟨c, p⟩)) :=
-      bijective_homotopyGroupMap_cwApproximationMap X (Quotient.out c) n p
-    rw [← hcomp] at h
-    exact (Function.Bijective.of_comp_iff _ (HomotopyGroup.bijective_map_sigmaMk
-      (Z := fun c ↦ cwApproximation X (Quotient.out c)) c p)).1 h
+    (sigmaCWApproximationMap X).hom.IsWeakHomotopyEquivalence :=
+  have (c : ZerothHomotopy X) : PathConnectedSpace (cwApproximation X (Quotient.out c)) :=
+    inferInstance
+  isWeakHomotopyEquivalence_sigma_of_forall_bijective
+    (fun c ↦ (cwApproximationMap X (Quotient.out c)).hom)
+    (fun c p ↦ zerothHomotopyMk_sigmaCWApproximationMap X ⟨c, p⟩)
+    fun c n p ↦ bijective_homotopyGroupMap_cwApproximationMap X (Quotient.out c) n p
 
 end Construction
 

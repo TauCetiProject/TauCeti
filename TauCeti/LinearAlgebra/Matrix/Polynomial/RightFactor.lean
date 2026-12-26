@@ -9,7 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Polynomial.RightDivision
 
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.LinearAlgebra.Matrix.Rank.KernelFinrankOne
+import TauCeti.LinearAlgebra.Matrix.Rank.Kernel.FinrankOne
 
 /-!
 # Kernel-line right linear factors of matrix polynomials

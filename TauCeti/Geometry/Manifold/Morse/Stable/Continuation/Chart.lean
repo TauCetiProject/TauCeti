@@ -23,8 +23,7 @@ of the faces at the source and at the target. The existence theorem for represen
 chain systems of fundamental classes
 (`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`), whose
 push-forwards are the continuation maps of DG Morse complexes, asks for the whole boundary to be a
-manifold of dimension `ind x - ind r - 1`. This file supplies the charts away from the corners, as
-`TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Interior` does for the trajectory spaces.
+manifold of dimension `ind x - ind r - 1`. This file supplies the charts away from the corners.
 
 Along a Morse–Smale map `φ`, in every dimension, the interiors of the faces
 (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior`), the composites at the
@@ -40,8 +39,8 @@ an unbroken configuration and an unbroken trajectory:
 * hence form a topological manifold of dimension `ind x - ind r - 1`
   (`IsMorseSmale.nonempty_chartedSpace_morseContinuationSpaceFaceInterior`).
 
-The corners, the configurations broken more than once, are charted in dimension two along the
-identity in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
+The corners, the configurations broken more than once, are charted in dimension two along a
+smooth Morse–Smale map in `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Corner`.
 
 ## Main results
 

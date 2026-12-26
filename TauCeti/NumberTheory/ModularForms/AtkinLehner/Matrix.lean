@@ -621,7 +621,7 @@ theorem IsAtkinLehnerMatrix.mul_comp_unitsMap_toHomUnits_gamma0Map_of_mul_self_e
     (ψ.comp (ZMod.unitsMap hQN) * φ.comp (ZMod.unitsMap (Nat.div_dvd_of_dvd hQN)))
         ((Gamma0Map N).toHomUnits ⟨γ, hγ⟩) =
       ψ (-1) * (φ (ZMod.unitOfCoprime Q (h.isExactDivisor hQ hQN).coprime))⁻¹ := by
-  rw [MonoidHom.mul_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
+  rw [mul_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
     h.unitsMap_toHomUnits_gamma0Map_of_mul_self_eq hQ hQN hγ hsq,
     h.unitsMap_div_toHomUnits_gamma0Map_of_mul_self_eq hQ hQN hM hγ hsq, map_inv]
 

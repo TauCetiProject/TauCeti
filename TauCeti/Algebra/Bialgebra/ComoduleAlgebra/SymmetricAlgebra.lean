@@ -30,7 +30,10 @@ The coinvariants are the polynomial functions invariant under the points of the 
 at the translate `m ↦ ψ(m₍₀₎) g(m₍₁₎)` of an `A`-valued point `ψ` by an `A`-point `g` is the
 coaction followed by evaluation, and it suffices to test the universal point `A = Sym M ⊗ H`.
 A point scaled by `Tᵐ`, `m ≠ 0`, under a point of the group with values in the Laurent polynomials,
-such as a cocharacter, lies on the zero fibre.
+such as a cocharacter, lies on the zero fibre. If a point of the group scales an `A`-valued point by
+`c : A`, then a homogeneous coinvariant of degree `n` vanishes there if `c ^ n - 1` is left regular.
+If this holds for the degrees of homogeneous generators of the coinvariants, then the scaled point
+lies on the zero fibre.
 
 ## Main declarations
 
@@ -50,6 +53,10 @@ such as a cocharacter, lies on the zero fibre.
   `Spec (Sym M)` is unchanged by the action of every `A`-point of `Spec H`.
 * `TauCeti.ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint`:
   a point scaled by a cocharacter lies on the zero fibre of the quotient map.
+* `TauCeti.ComoduleAlgebra.lift_eq_zero_of_endOfPoint_eq_mul` and
+  `ComoduleAlgebra.symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul`: the
+  vanishing of homogeneous coinvariants at a point scaled by `c`, and the criterion for such a point
+  to lie on the zero fibre.
 * `TauCeti.Comodule.Hom.map_symmetricAlgebraHilbertIdeal_le` and
   `TauCeti.Comodule.Hom.map_symmetricAlgebraHilbertIdeal`: a comodule morphism maps it into the
   corresponding ideal, and a comodule morphism with a comodule section, in particular a comodule
@@ -293,6 +300,54 @@ theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint
   simpa [hm, hn.ne'] using h
 
 end Points
+
+section Scaled
+
+variable {R H M A : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H] [AddCommMonoid M]
+  [Module R M] [Comodule R H M] [CommRing A] [Algebra R A] {ψ : M →ₗ[R] A} {g : H →ₐ[R] A} {c : A}
+
+attribute [local instance] symmetricAlgebra
+
+/-- **Homogeneous invariants vanish at a scaled point.** If a point `g` of `Spec H` scales the point
+`ψ` by `c`, then a homogeneous invariant of degree `n` vanishes at `ψ` if `c ^ n - 1` is left
+regular. -/
+theorem lift_eq_zero_of_endOfPoint_eq_mul
+    (hg : ∀ x : M, LinearMap.liftBaseChange A ψ (Comodule.endOfPoint M g (1 ⊗ₜ[R] x)) = c * ψ x)
+    {n : ℕ} (hn : IsLeftRegular (c ^ n - 1)) {p : SymmetricAlgebra R M}
+    (hp : p ∈ coinvariants R H (SymmetricAlgebra R M))
+    (hpn : p ∈ SymmetricAlgebra.homogeneousSubmodule R M n) :
+    SymmetricAlgebra.lift ψ p = 0 := by
+  have h := lift_liftBaseChange_endOfPoint_of_mem_coinvariants hp g ψ
+  rw [AlgHom.apply_eq_pow_mul_of_forall_ι_eq (SymmetricAlgebra.lift ψ) _ c
+    (fun x ↦ by simpa using hg x) hpn] at h
+  exact hn.mul_left_eq_zero_iff.mp (by rw [sub_mul, h, one_mul, sub_self])
+
+/-- **Scaled points lie on the zero fibre.** Suppose that a point `g` of `Spec H` scales the point
+`ψ` by `c`. If `c ^ n - 1` is left regular for the degree `n` of each element of a set of
+homogeneous generators of the invariants, then `ψ` lies on the zero fibre of the quotient map. -/
+theorem symmetricAlgebraHilbertIdeal_coinvariants_le_ker_lift_of_endOfPoint_eq_mul
+    (hg : ∀ x : M, LinearMap.liftBaseChange A ψ (Comodule.endOfPoint M g (1 ⊗ₜ[R] x)) = c * ψ x)
+    {s : Set (SymmetricAlgebra R M)}
+    (hs : Algebra.adjoin R s = coinvariants R H (SymmetricAlgebra R M))
+    (hc : ∀ p ∈ s, ∃ n, p ∈ SymmetricAlgebra.homogeneousSubmodule R M n ∧
+      IsLeftRegular (c ^ n - 1)) :
+    (coinvariants R H (SymmetricAlgebra R M)).symmetricAlgebraHilbertIdeal ≤
+      RingHom.ker (SymmetricAlgebra.lift ψ : SymmetricAlgebra R M →+* A) := by
+  refine Subalgebra.symmetricAlgebraHilbertIdeal_le_iff.mpr fun p hp hp₀ ↦ ?_
+  -- On the invariants, the value at `ψ` is the value at the origin, since this holds on `s`.
+  have h : SymmetricAlgebra.lift ψ p =
+      (Algebra.ofId R A).comp SymmetricAlgebra.algebraMapInv p := by
+    refine AlgHom.eqOn_adjoin_iff.mpr (fun x hx ↦ ?_) (hs ▸ hp)
+    obtain ⟨n, hxn, hn⟩ := hc x hx
+    rw [lift_eq_zero_of_endOfPoint_eq_mul hg hn (hs ▸ Algebra.subset_adjoin hx) hxn]
+    rcases n.eq_zero_or_pos with rfl | hpos
+    · have : Subsingleton A := IsLeftRegular.subsingleton (by simpa using hn)
+      exact Subsingleton.elim _ _
+    · rw [AlgHom.comp_apply, SymmetricAlgebra.mem_irrelevant_iff_algebraMapInv_eq_zero.mp
+        (HomogeneousIdeal.mem_irrelevant_of_mem _ hpos hxn), map_zero]
+  rw [RingHom.mem_ker, RingHom.coe_coe, h, AlgHom.comp_apply, hp₀, map_zero]
+
+end Scaled
 
 end ComoduleAlgebra
 

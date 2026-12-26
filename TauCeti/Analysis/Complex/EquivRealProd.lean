@@ -28,7 +28,9 @@ complement is finite (`TauCeti.finite_compl_setOf_forall_equivRealProdCLM_symm_n
 Euclidean norm `‖w‖` of the point `w` with real coordinates `z` has `‖w‖² = z.1² + z.2²`
 (`TauCeti.sq_norm_equivRealProdCLM_symm`) and lies between the sup norm `‖z‖`
 (`TauCeti.norm_le_norm_equivRealProdCLM_symm`) and twice it
-(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), so points in a sup-norm ball of radius `r`
+(`TauCeti.norm_equivRealProdCLM_symm_le_two_mul`), and so do the distances between two points
+(`TauCeti.norm_sub_le_norm_equivRealProdCLM_symm_sub`,
+`TauCeti.norm_equivRealProdCLM_symm_sub_le_two_mul`), so points in a sup-norm ball of radius `r`
 correspond to points of `ℂ` less than `2 r` apart
 (`TauCeti.norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball`), and the disc `‖w‖ ≤ r` lies
 in the square `‖z‖ ≤ r` (`TauCeti.setOf_norm_equivRealProdCLM_symm_le_subset_closedBall`), and
@@ -36,9 +38,11 @@ distances to a point compare in the same way (`TauCeti.norm_equivRealProdCLM_sub
 `TauCeti.norm_sub_equivRealProdCLM_symm_le_two_mul`), so discs and punctured discs map into the
 corresponding sup-norm balls (`TauCeti.mapsTo_equivRealProdCLM_ball`,
 `TauCeti.mapsTo_equivRealProdCLM_ball_diff_singleton`). Punctured neighbourhoods correspond
-(`TauCeti.map_equivRealProdCLM_nhdsNE`). The closed sup-norm ball of radius `r` about the real
-coordinates of `w` lies in the annulus `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real
-coordinates (`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
+(`TauCeti.map_equivRealProdCLM_nhdsNE`), and the real coordinates of `r w`, for a real factor
+`r ≠ 0`, tend to infinity as `w` does (`TauCeti.tendsto_equivRealProdCLM_smul_cocompact`). The
+closed sup-norm ball of radius `r` about the real coordinates of `w` lies in the annulus
+`|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real coordinates
+(`TauCeti.closedBall_equivRealProdCLM_subset_preimage_setOf_le_norm_sub_le`).
 Along a filter, closed discs `|w - p i| ≤ R i` with centres tending to `z₁` and radii tending to
 `0` eventually lie in any closed ball about `z₁` in the real coordinates
 (`TauCeti.eventually_forall_equivRealProdCLM_mem_closedBall`).
@@ -148,6 +152,18 @@ theorem norm_equivRealProdCLM_symm_le_two_mul (z : ℝ × ℝ) :
   rw [Real.norm_eq_abs] at h₁ h₂
   linarith
 
+/-- The sup distance between real coordinates `y` and `c` is at most the distance between the
+corresponding points of `ℂ`. -/
+theorem norm_sub_le_norm_equivRealProdCLM_symm_sub (y c : ℝ × ℝ) :
+    ‖y - c‖ ≤ ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm c‖ := by
+  simpa only [map_sub] using norm_le_norm_equivRealProdCLM_symm (y - c)
+
+/-- The distance between the points of `ℂ` with real coordinates `y` and `c` is at most twice the
+sup distance between `y` and `c`. -/
+theorem norm_equivRealProdCLM_symm_sub_le_two_mul (y c : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm y - Complex.equivRealProdCLM.symm c‖ ≤ 2 * ‖y - c‖ := by
+  simpa only [map_sub] using norm_equivRealProdCLM_symm_le_two_mul (y - c)
+
 /-- If `y` lies in the sup-norm ball of radius `r` about `z`, then the corresponding points of `ℂ`
 are less than `2 r` apart. -/
 theorem norm_equivRealProdCLM_symm_sub_lt_two_mul_of_mem_ball {y z : ℝ × ℝ} {r : ℝ}
@@ -198,6 +214,12 @@ theorem map_equivRealProdCLM_nhdsNE (p : ℝ × ℝ) :
     map Complex.equivRealProdCLM (𝓝[≠] (Complex.equivRealProdCLM.symm p)) = 𝓝[≠] p := by
   simpa using
     Complex.equivRealProdCLM.toHomeomorph.map_punctured_nhds_eq (Complex.equivRealProdCLM.symm p)
+
+/-- The real coordinates of `r w`, for a real factor `r ≠ 0`, tend to infinity as `w → ∞`. -/
+theorem tendsto_equivRealProdCLM_smul_cocompact {r : ℝ} (hr : r ≠ 0) :
+    Tendsto (fun w : ℂ ↦ Complex.equivRealProdCLM (r • w)) (cocompact ℂ) (cocompact (ℝ × ℝ)) :=
+  Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+    (Homeomorph.smulOfNeZero r hr).isClosedEmbedding.tendsto_cocompact
 
 /-- The closed sup-norm ball of radius `r` about the real coordinates of `w` lies in the annulus
 `|w - w₀| - 2r ≤ |z - w₀| ≤ |w - w₀| + 2r`, read in the real coordinates. -/

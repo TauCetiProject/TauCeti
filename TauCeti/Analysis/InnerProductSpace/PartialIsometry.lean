@@ -52,6 +52,8 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   iff `u† u` is a star projection.
 * `ContinuousLinearMap.isPartialIsometry_adjoint_iff`, `LinearMap.isPartialIsometry_adjoint_iff`:
   the adjoint of a partial isometry is a partial isometry.
+* `LinearMap.adjointIsometryOfCompAdjointEqId`: the adjoint of a finite-dimensional co-isometry
+  `u u† = 1` is a linear isometry.
 * `ContinuousLinearMap.isPartialIsometry_iff_isStarPartialIsometry`,
   `LinearMap.isPartialIsometry_iff_isStarPartialIsometry`: on endomorphisms the rectangular
   predicate agrees with Mathlib's star-monoid predicate `IsStarPartialIsometry`.
@@ -66,7 +68,9 @@ orthogonal projection onto `(ker u)ᗮ`, or merely some star projection.
   `ContinuousLinearMap.compression_mem_unitary`: compressing a unitary which, together with its
   adjoint, preserves the range gives a unitary.
 * `LinearMap.IsPartialIsometry.singularValues_eq`: the singular values of a finite-dimensional
-  partial isometry are `1`, repeated as often as its rank, followed by zeros.
+  partial isometry are `1`, repeated as often as its rank, followed by zeros, and
+  `LinearIsometry.singularValues_toLinearMap`: those of a linear isometry are `1`, repeated
+  `dim E` times.
 * `LinearMap.adjoint_comp_eq_zero_of_comp_adjoint_add_eq_id`: complementary final operators
   have orthogonal cross blocks if one block is a partial isometry.
 * `Submodule.exists_star_mul_self_eq_starProjection_and_starProjection_mul_eq_zero`: if `Kᗮ` is at
@@ -417,6 +421,24 @@ theorem IsPartialIsometry.adjoint (hu : u.IsPartialIsometry) : u.adjoint.IsParti
 theorem isPartialIsometry_adjoint_iff : u.adjoint.IsPartialIsometry ↔ u.IsPartialIsometry :=
   ⟨fun h => by simpa only [adjoint_adjoint] using h.adjoint, IsPartialIsometry.adjoint⟩
 
+/-- The adjoint of a co-isometry `u` (that is, `u u† = 1`), as a linear isometry. -/
+noncomputable def adjointIsometryOfCompAdjointEqId (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    F →ₗᵢ[𝕜] E :=
+  u.adjoint.isometryOfInner fun x y ↦ by
+    rw [adjoint_inner_left, ← comp_apply u u.adjoint, hu, id_apply]
+
+/-- The underlying linear map of `LinearMap.adjointIsometryOfCompAdjointEqId` is the adjoint. -/
+@[simp]
+theorem adjointIsometryOfCompAdjointEqId_toLinearMap (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    (adjointIsometryOfCompAdjointEqId hu).toLinearMap = u.adjoint :=
+  isometryOfInner_toLinearMap _ _
+
+/-- As a function, `LinearMap.adjointIsometryOfCompAdjointEqId` is the adjoint. -/
+@[simp]
+theorem coe_adjointIsometryOfCompAdjointEqId (hu : u ∘ₗ u.adjoint = LinearMap.id) :
+    ⇑(adjointIsometryOfCompAdjointEqId hu) = u.adjoint :=
+  coe_isometryOfInner _ _
+
 /-- A finite-dimensional linear map is a partial isometry iff `u† u` is a star projection. -/
 theorem isPartialIsometry_iff_isStarProjection_adjoint_comp_self :
     u.IsPartialIsometry ↔ IsStarProjection (u.adjoint ∘ₗ u) := by
@@ -471,6 +493,14 @@ end LinearMap
 theorem LinearIsometry.isPartialIsometry_toLinearMap [FiniteDimensional 𝕜 E]
     [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) : f.toLinearMap.IsPartialIsometry := by
   rw [LinearMap.isPartialIsometry_iff, f.adjoint_comp_self', LinearMap.comp_id]
+
+/-- The singular values of a linear isometry between finite-dimensional inner product spaces are
+`1`, repeated `dim E` times, followed by zeros. -/
+theorem LinearIsometry.singularValues_toLinearMap [FiniteDimensional 𝕜 E]
+    [FiniteDimensional 𝕜 F] (f : E →ₗᵢ[𝕜] F) (i : ℕ) :
+    f.toLinearMap.singularValues i = if i < Module.finrank 𝕜 E then 1 else 0 := by
+  rw [f.isPartialIsometry_toLinearMap.singularValues_eq,
+    LinearMap.finrank_range_of_inj f.injective]
 
 namespace Submodule
 

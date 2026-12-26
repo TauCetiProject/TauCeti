@@ -155,6 +155,22 @@ theorem phaseSymbol_smul (c t : ℝ) (ξ : E) :
     phaseSymbol (c • ω) t ξ = phaseSymbol ω (c * t) ξ := by
   simp only [phaseSymbol_apply, smul_apply, smul_eq_mul, mul_left_comm, mul_assoc]
 
+/-- `cos x = (e^{ix} + e^{-ix}) / 2` for the phases `x = ±t ω(ξ)`:
+`cos(t ω(ξ)) = (exp(i t ω(ξ)) + exp(-i t ω(ξ))) / 2`. -/
+theorem ofReal_cos_mul_eq_phaseSymbol (t : ℝ) (ξ : E) :
+    (Real.cos (t * ω ξ) : ℂ) = 2⁻¹ * (phaseSymbol ω t ξ + phaseSymbol ω (-t) ξ) := by
+  rw [phaseSymbol_apply, phaseSymbol_apply, Complex.ofReal_cos, Complex.cos]
+  push_cast
+  ring_nf
+
+/-- `sin x = i (e^{-ix} - e^{ix}) / 2` for the phases `x = ±t ω(ξ)`:
+`sin(t ω(ξ)) = i (exp(-i t ω(ξ)) - exp(i t ω(ξ))) / 2`. -/
+theorem ofReal_sin_mul_eq_phaseSymbol (t : ℝ) (ξ : E) :
+    (Real.sin (t * ω ξ) : ℂ) = 2⁻¹ * I * (phaseSymbol ω (-t) ξ - phaseSymbol ω t ξ) := by
+  rw [phaseSymbol_apply, phaseSymbol_apply, Complex.ofReal_sin, Complex.sin]
+  push_cast
+  ring_nf
+
 /-- The phase symbol is jointly continuous in time and frequency. -/
 theorem continuous_phaseSymbol_uncurry : Continuous fun p : ℝ × E ↦ phaseSymbol ω p.1 p.2 := by
   unfold phaseSymbol

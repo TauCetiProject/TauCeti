@@ -43,6 +43,22 @@ theorem integralUnitsReduction_eq_of_unitsProj_eq (v : HeightOneSpectrum R)
   rw [integralUnitsReduction, MonoidHom.comp_apply]
   exact congrArg _ (Subtype.ext hu)
 
+/-- If the component at `v` of an integral finite idele `x` is a unit `u` of the ring of integers at
+`v`, then the reduction of `x` at `v` is the residue class of `u`. -/
+theorem integralUnitsReduction_eq_map_residue (v : HeightOneSpectrum R) (x : integralUnits R K)
+    (u : (v.adicCompletionIntegers K)ˣ)
+    (hu : ((x : (FiniteAdeleRing R K)ˣ) : FiniteAdeleRing R K) v =
+      (u : v.adicCompletionIntegers K)) :
+    v.integralUnitsReduction x = Units.map (IsLocalRing.residue _).toMonoidHom u := by
+  have hs : unitsProj K v x =
+      ((v.adicCompletionIntegers K).unitGroupMulEquiv.symm u : (v.adicCompletion K)ˣ) :=
+    Units.ext <| by
+      rw [coe_unitsProj_apply, hu, ValuationSubring.coe_unitGroupMulEquiv_symm_apply]
+  rw [v.integralUnitsReduction_eq_of_unitsProj_eq x _ hs]
+  ext
+  rw [ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, MulEquiv.apply_symm_apply]
+  exact (IsLocalRing.residue_def _).symm
+
 /-- An integral finite idele with local component `1` has trivial reduction there. -/
 theorem integralUnitsReduction_eq_one_of_unitsProj_eq_one (v : HeightOneSpectrum R)
     (x : integralUnits R K) (h : unitsProj K v x = 1) : v.integralUnitsReduction x = 1 := by
@@ -82,14 +98,8 @@ theorem residue_integralProj_units (v : HeightOneSpectrum R)
     (hx : Units.map (integralAdeles R K).val.toRingHom u = (x : (FiniteAdeleRing R K)ˣ)) :
     IsLocalRing.residue _ (integralProj K v (u : integralAdeles R K)) =
       (v.integralUnitsReduction x : IsLocalRing.ResidueField (v.adicCompletionIntegers K)) := by
-  let t := Units.map (integralProj K v).toMonoidHom u
-  let s := (v.adicCompletionIntegers K).unitGroupMulEquiv.symm t
-  have hp : unitsProj K v x = (s : (v.adicCompletion K)ˣ) := by
-    rw [← hx]
-    apply Units.ext
-    simp [s, t, coe_unitsProj_apply]
-  rw [v.integralUnitsReduction_eq_of_unitsProj_eq x s hp,
-    ValuationSubring.coe_unitGroupToResidueFieldUnits_apply, MulEquiv.apply_symm_apply]
-  exact (congrArg (IsLocalRing.residue _) (Units.coe_map (integralProj K v).toMonoidHom u)).symm
+  rw [v.integralUnitsReduction_eq_map_residue x (Units.map (integralProj K v).toMonoidHom u)
+    (by rw [← hx]; simp)]
+  simp
 
 end IsDedekindDomain.HeightOneSpectrum

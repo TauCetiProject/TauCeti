@@ -31,6 +31,11 @@ coefficients and their antipode images.
 * `TauCeti.Comodule.matrixCoefficientTensor`: the induced linear map
   `Module.Dual R M ⊗[R] M →ₗ[R] C`.
 
+## Main results
+
+* `Module.Dual.counit_comp_matrixCoefficientLinear`: composing the matrix coefficient linear map
+  with the coalgebra counit recovers the original functional.
+
 ## Implementation notes
 
 The coalgebra `C` is a *phantom* parameter of `matrixCoefficient` and its relatives throughout
@@ -206,6 +211,14 @@ theorem counit_matrixCoefficient (φ : Module.Dual R M) (m : M) :
     LinearMap.comp_id, TensorProduct.map_tmul, LinearMap.id_apply, TensorProduct.lid_tmul,
     smul_eq_mul, mul_one] using h
 
+/-- Composing a matrix coefficient linear map with the counit recovers the functional. -/
+@[simp]
+theorem _root_.Module.Dual.counit_comp_matrixCoefficientLinear {V : Type*} [AddCommMonoid V]
+    [Module R V] [Comodule R C V] (φ : Module.Dual R V) :
+    Coalgebra.counit (R := R) (A := C) ∘ₗ matrixCoefficientLinear (C := C) φ = φ := by
+  ext m
+  rw [LinearMap.comp_apply, matrixCoefficientLinear_apply, counit_matrixCoefficient]
+
 /-- Matrix coefficients are natural in comodule morphisms: pushing the vector forward is
 the same as pulling the functional back. -/
 @[simp]
@@ -224,6 +237,15 @@ theorem matrixCoefficient_counit_self (c : C) :
     matrixCoefficient (R := R) (C := C) (M := C) (Coalgebra.counit (R := R) (A := C)) c = c := by
   simpa [matrixCoefficient_def, LinearMap.rTensor] using
     congrArg (TensorProduct.lid R C) (Coalgebra.rTensor_counit_comul (R := R) (A := C) c)
+
+/-- For a comodule morphism `Φ` to the regular comodule, the matrix coefficient of a vector
+against the functional `counit ∘ Φ` is its image under `Φ`. -/
+@[simp]
+theorem matrixCoefficient_counit_comp (Φ : Hom R C M C) (m : M) :
+    matrixCoefficient (R := R) (C := C)
+      ((Coalgebra.counit (R := R) (A := C)).comp Φ.toLinearMap) m = Φ m := by
+  rw [← matrixCoefficient_map Φ (Coalgebra.counit (R := R) (A := C)) m,
+    matrixCoefficient_counit_self]
 
 section GroupLike
 

@@ -145,6 +145,18 @@ theorem norm_le_one {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) :
     ‖P‖ ≤ 1 :=
   hP.1.norm_le
 
+/-- For a point `P` of `G(E, k)`, `0 ≤ ‖v - P v‖² / ‖v‖² ≤ 1`, since the complementary
+projection `1 - P` has operator norm at most `1`. -/
+theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k)
+    (v : E) : |‖v - P v‖ ^ 2 / ‖v‖ ^ 2| ≤ 1 := by
+  rw [abs_of_nonneg (by positivity)]
+  refine div_le_one_of_le₀ ?_ (by positivity)
+  have h : ‖v - P v‖ ≤ ‖v‖ := calc
+    ‖v - P v‖ = ‖(1 - P) v‖ := by simp
+    _ ≤ ‖1 - P‖ * ‖v‖ := (1 - P).le_opNorm v
+    _ ≤ ‖v‖ := mul_le_of_le_one_left (norm_nonneg _) hP.1.one_sub.norm_le
+  gcongr
+
 /-- A point of `G(E, k)` with `k ≠ 0` has operator norm `1`. -/
 theorem norm_eq_one {P : E →L[𝕜] E} (hP : P ∈ grassmannian 𝕜 E k) (hk : k ≠ 0) :
     ‖P‖ = 1 :=

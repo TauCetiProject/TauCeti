@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Ideal
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.KrullDimension.PowerSeries
+import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 
 /-!
 # Power series over a regular local ring
@@ -32,6 +33,10 @@ completeness of `O` and no finiteness of its residue field is needed for this.
   of the series whose constant coefficient lies in `𝔪`.
 * `TauCeti.PowerSeries.maximalIdeal_eq_span_insert_X`: generators of `𝔪` together with `X`
   generate the maximal ideal of `R⟦X⟧`.
+* `TauCeti.PowerSeries.bijective_algebraMap_residueField` and
+  `TauCeti.PowerSeries.finrank_residueField`: `R` and `R⟦X⟧` have the same residue field.
+* `TauCeti.PowerSeries.natCard_residueField`: over a field `k`, the residue field of `k⟦X⟧` has as
+  many elements as `k`.
 * `TauCeti.PowerSeries.isRegularLocalRing`: power series over a regular local ring form a regular
   local ring.
 * `TauCeti.PowerSeries.isRegularRing_quotient_span_X`: over a regular ring `R`, the quotient
@@ -119,9 +124,34 @@ theorem residueFieldEquiv_symm_residue (r : R) :
     residueFieldEquiv.symm (residue R r) = residue R⟦X⟧ (C r) := by
   rw [RingEquiv.symm_apply_eq, residueFieldEquiv_residue, constantCoeff_C]
 
+/-- The inclusion of the constant series induces the inverse of the residue field equivalence. -/
+theorem algebraMap_residueField_apply (x : ResidueField R) :
+    algebraMap (ResidueField R) (ResidueField R⟦X⟧) x = residueFieldEquiv.symm x := by
+  obtain ⟨r, rfl⟩ := residue_surjective x
+  rw [ResidueField.algebraMap_residue, residueFieldEquiv_symm_residue, algebraMap_eq]
+
+/-- The inclusion of the constant series induces a bijection of residue fields. -/
+theorem bijective_algebraMap_residueField :
+    Function.Bijective (algebraMap (ResidueField R) (ResidueField R⟦X⟧)) := by
+  rw [funext algebraMap_residueField_apply]
+  exact residueFieldEquiv.symm.bijective
+
+/-- The residue field of `R⟦X⟧` is finite over that of `R`. -/
+instance finite_residueField : Module.Finite (ResidueField R) (ResidueField R⟦X⟧) :=
+  .of_surjective (Algebra.linearMap _ _) bijective_algebraMap_residueField.2
+
+/-- The residue field of `R⟦X⟧` has degree one over that of `R`. -/
+theorem finrank_residueField : Module.finrank (ResidueField R) (ResidueField R⟦X⟧) = 1 :=
+  Module.finrank_of_bijective_algebraMap bijective_algebraMap_residueField
+
 /-- A finite residue field passes to the power series ring. -/
 instance [Finite (ResidueField R)] : Finite (ResidueField R⟦X⟧) :=
   .of_equiv _ residueFieldEquiv.symm.toEquiv
+
+/-- The residue field of `k⟦X⟧` over a field `k` has as many elements as `k`. -/
+theorem natCard_residueField {k : Type*} [Field k] :
+    Nat.card (ResidueField k⟦X⟧) = Nat.card k :=
+  (natCard_eq_natCard_residueField_of_surjective constantCoeff_surj).symm
 
 end IsLocalRing
 

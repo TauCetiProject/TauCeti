@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.Kummer.Cyclic
 public import TauCeti.RingTheory.Norm.RationalPoint
 public import TauCeti.RingTheory.Norm.Units
 import Mathlib.FieldTheory.SeparableDegree
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -88,10 +89,8 @@ private theorem exists_eval_one_mem_of_dvd_X_pow_sub_C {K : Type u} [Field K] (S
     have h := (IntermediateField.isSeparable_adjoin_simple_iff_isSeparable K (AdjoinRoot f)).2 hsep
     rw [IntermediateField.adjoin_root_eq_top f] at h
     exact (IntermediateField.isSeparable_top K (AdjoinRoot f)).1 h
-  have hθ : AdjoinRoot.root f ^ n = AdjoinRoot.of f (b : K) := by
-    have h := AdjoinRoot.mk_eq_zero.2 hdvd
-    rw [← AdjoinRoot.aeval_eq, map_sub, map_pow, aeval_X, aeval_C] at h
-    exact sub_eq_zero.1 h
+  have hθ : AdjoinRoot.root f ^ n = AdjoinRoot.of f (b : K) :=
+    dvd_X_pow_sub_C_iff_root_pow_eq.mp hdvd
   have hθ0 : AdjoinRoot.root f ≠ 0 := fun h ↦ by
     rw [h, zero_pow hn0, eq_comm, map_eq_zero_iff _ (AdjoinRoot.of f).injective] at hθ
     exact b.ne_zero hθ

@@ -292,7 +292,7 @@ private theorem singularChainComplexπ_f_pushforwardCapChainMap_f (q : ℕ) :
           ((P.singularCochainComplex (ModuleCat.of k k) k (ModuleCat.of k k)).iCycles n φ) q (q + n)
           (n.add_comm q)) ≫
         (((TopCat.toSSet.obj Y).chainComplex (ModuleCat.of k k)).extendXIso
-          (ComplexShape.embeddingDownNatAdd n) (ComplexShape.embeddingDownNatAdd_f n q)).inv := by
+          (ComplexShape.embeddingDownAdd n) (ComplexShape.embeddingDownAdd_f n q)).inv := by
   rw [pushforwardCapChainMap_def P p₀ (ModuleCat.of k k) n _
       (ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ),
     ChainComplex.capChainMap_f _ _ (ChainComplex.d_comp_linearYonedaObj_iCycles n (n + 1) φ) q
@@ -391,14 +391,14 @@ private theorem signedCapComponent_comp_d (q : ℕ) :
         (ModuleCat.of k k)).iCycles n φ)) hψ).comm (q + 1 + n) (q + n)
   rw [ChainComplex.capChainMap_f _ _ hψ (q + 1) _ (by omega),
     ChainComplex.capChainMap_f _ _ hψ q _ (by omega),
-    HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingDownNatAdd_f n (q + 1))
-      (ComplexShape.embeddingDownNatAdd_f n q)] at h
+    HomologicalComplex.extend_d_eq _ _ (ComplexShape.embeddingDownAdd_f n (q + 1))
+      (ComplexShape.embeddingDownAdd_f n q)] at h
   simp only [Category.assoc, Iso.inv_hom_id_assoc, ← Preadditive.zsmul_comp] at h
   -- `(singularChains k).obj X` is `(TopCat.toSSet.obj X).chainComplex (ModuleCat.of k k)` and
   -- `signedCapComponent` is `(-1)^(n q) • capComponent` only after unfolding, which `rw` does not
   -- see through, so the cancellation is applied by `refine` and `h` closes the goal by `exact`
   refine (cancel_mono (((TopCat.toSSet.obj Y).chainComplex (ModuleCat.of k k)).extendXIso
-    (ComplexShape.embeddingDownNatAdd n) (ComplexShape.embeddingDownNatAdd_f n q)).inv).1 ?_
+    (ComplexShape.embeddingDownAdd n) (ComplexShape.embeddingDownAdd_f n q)).inv).1 ?_
   exact h
 
 variable {P p₀ n} in
@@ -557,15 +557,15 @@ include hp₀ hφ in
 /-- The equivariant sign-corrected cap products, as a chain map from the singular chains of the
 ambient space in the degrees at least `n` to the singular chains of `Y` twisted by `χ`. -/
 private def capRestrictionHom :
-    (TauCeti.singularChainsRep k P.fst G).restriction (ComplexShape.embeddingDownNatAdd n) ⟶
+    (TauCeti.singularChainsRep k P.fst G).restriction (ComplexShape.embeddingDownAdd n) ⟶
       ((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
         (TauCeti.singularChainsRep k Y G) where
   f q := ((TauCeti.singularChainsRep k P.fst G).restrictionXIso _
-    (ComplexShape.embeddingDownNatAdd_f n q)).hom ≫ capRep P hp₀ χ hφ q (q + n) (n.add_comm q)
+    (ComplexShape.embeddingDownAdd_f n q)).hom ≫ capRep P hp₀ χ hφ q (q + n) (n.add_comm q)
   comm' i j hij := by
     obtain rfl : i = j + 1 := hij.symm
-    rw [HomologicalComplex.restriction_d_eq _ _ (ComplexShape.embeddingDownNatAdd_f n (j + 1))
-      (ComplexShape.embeddingDownNatAdd_f n j), Functor.mapHomologicalComplex_obj_d]
+    rw [HomologicalComplex.restriction_d_eq _ _ (ComplexShape.embeddingDownAdd_f n (j + 1))
+      (ComplexShape.embeddingDownAdd_f n j), Functor.mapHomologicalComplex_obj_d]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
     exact congrArg (_ ≫ ·) (capRep_comp_d P hp₀ χ hφ j)
 
@@ -575,8 +575,8 @@ ambient space to the singular chains of `Y` twisted by `χ` and shifted up by `n
 private def capAmbient :
     TauCeti.singularChainsRep k P.fst G ⟶
       (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-        (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n) :=
-  (ComplexShape.embeddingDownNatAdd n).liftExtend (capRestrictionHom P hp₀ χ hφ)
+        (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n) :=
+  (ComplexShape.embeddingDownAdd n).liftExtend (capRestrictionHom P hp₀ χ hφ)
     (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 include hp₀ hφ in
@@ -585,10 +585,10 @@ of `Y` in degree `q` with the shifted complex in degree `q + n`. -/
 private theorem capAmbient_f (q : ℕ) :
     (capAmbient P hp₀ χ hφ).f (q + n) = capRep P hp₀ χ hφ q (q + n) (n.add_comm q) ≫
       ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownNatAdd n)
-          (ComplexShape.embeddingDownNatAdd_f n q)).inv := by
-  refine ((ComplexShape.embeddingDownNatAdd n).liftExtend_f _ _
-    (ComplexShape.embeddingDownNatAdd_f n q)).trans ?_
+        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownAdd n)
+          (ComplexShape.embeddingDownAdd_f n q)).inv := by
+  refine ((ComplexShape.embeddingDownAdd n).liftExtend_f _ _
+    (ComplexShape.embeddingDownAdd_f n q)).trans ?_
   simp only [capRestrictionHom, Category.assoc, Iso.inv_hom_id_assoc]
 
 variable [MulAction G P.snd] [ContinuousConstSMul G P.snd]
@@ -614,7 +614,7 @@ private theorem singularChainsRepι_comp_capAmbient :
   ext m : 1
   rw [HomologicalComplex.comp_f, HomologicalComplex.zero_f]
   rcases lt_or_ge m n with hm | hm
-  · exact (HomologicalComplex.isZero_extend_embeddingDownNatAdd_X _ hm).eq_of_tgt _ _
+  · exact (HomologicalComplex.isZero_extend_embeddingDownAdd_X _ hm.not_ge).eq_of_tgt _ _
   · obtain ⟨q, rfl⟩ : ∃ q, m = q + n := ⟨m - n, by omega⟩
     rw [capAmbient_f, ← Category.assoc]
     convert Limits.zero_comp
@@ -630,7 +630,7 @@ twisted by `χ` and placed `n` degrees higher: `TopPair.pushforwardCapChainMap`,
 def singularChainsRepCap :
     P.singularChainsRep k G hP ⟶
       (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-        (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownNatAdd n) :=
+        (TauCeti.singularChainsRep k Y G)).extend (ComplexShape.embeddingDownAdd n) :=
   (CokernelCofork.IsColimit.desc' (P.isColimitCokernelCoforkSingularChainsRep k G hP)
     (capAmbient P hp₀ χ hφ) (singularChainsRepι_comp_capAmbient P hp₀ χ hφ hP)).val
 
@@ -670,7 +670,7 @@ theorem map_singularChainsRepCap_comp_singularChainsRepTwistExtendForget₂Iso_h
         (Category.id_comp _))))).symm
   rw [HomologicalComplex.comp_f]
   rcases lt_or_ge m n with hm | hm
-  · exact (HomologicalComplex.isZero_extend_embeddingDownNatAdd_X _ hm).eq_of_tgt _ _
+  · exact (HomologicalComplex.isZero_extend_embeddingDownAdd_X _ hm.not_ge).eq_of_tgt _ _
   · obtain ⟨q, rfl⟩ : ∃ q, m = q + n := ⟨m - n, by omega⟩
     refine Eq.trans ?_ (singularChainComplexπ_f_pushforwardCapChainMap_f P p₀ n φ q).symm
     rw [Functor.mapHomologicalComplex_map_f, capAmbient_f,
@@ -765,12 +765,12 @@ private def capHomotopyAmbient
     (TauCeti.singularChainsRep k P.fst G).X i ⟶
       ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
         (TauCeti.singularChainsRep k Y G)).extend
-          (ComplexShape.embeddingDownNatAdd (r + 1))).X (i + 1) :=
+          (ComplexShape.embeddingDownAdd (r + 1))).X (i + 1) :=
   if hi : r ≤ i then
     ((-1 : ℤ) ^ (i - r)) • (capRep P hp₀ χ hη (i - r) i (by omega) ≫
       ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownNatAdd (r + 1))
-          (i := i - r) (by rw [ComplexShape.embeddingDownNatAdd_f]; omega)).inv)
+        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownAdd (r + 1))
+          (i := i - r) (by rw [ComplexShape.embeddingDownAdd_f]; omega)).inv)
   else 0
 
 omit [MulAction G P.snd] [ContinuousConstSMul G P.snd] in
@@ -779,8 +779,8 @@ private theorem capHomotopyAmbient_eq
     (hη : IsSemiInvariantCochain χ η) (q i : ℕ) (h : r + q = i) :
     capHomotopyAmbient P hp₀ χ hη i = ((-1 : ℤ) ^ q) • (capRep P hp₀ χ hη q i h ≫
       ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
-        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownNatAdd (r + 1))
-          (i := q) (by rw [ComplexShape.embeddingDownNatAdd_f]; omega)).inv) := by
+        (TauCeti.singularChainsRep k Y G)).extendXIso (ComplexShape.embeddingDownAdd (r + 1))
+          (i := q) (by rw [ComplexShape.embeddingDownAdd_f]; omega)).inv) := by
   obtain rfl : q = i - r := by omega
   rw [capHomotopyAmbient]
   split_ifs with hi
@@ -815,7 +815,7 @@ private def capHomotopyRel
     (P.singularChainsRep k G hP).X i ⟶
       ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).obj
         (TauCeti.singularChainsRep k Y G)).extend
-          (ComplexShape.embeddingDownNatAdd (r + 1))).X (i + 1) :=
+          (ComplexShape.embeddingDownAdd (r + 1))).X (i + 1) :=
   (CokernelCofork.IsColimit.desc' (isColimitCokernelCoforkSingularChainsRepX P hP i)
     (capHomotopyAmbient P hp₀ χ hη i)
     (singularChainsRepι_f_comp_capHomotopyAmbient P hp₀ χ hP hη i)).val
@@ -857,8 +857,8 @@ private theorem singularChainsRepCap_sub_singularChainsRepCap
         capRep P hp₀ χ hψ q (q + r + 1) (by omega) ≫
           ((((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex
             _).obj (TauCeti.singularChainsRep k Y G)).extendXIso
-              (ComplexShape.embeddingDownNatAdd (r + 1)) (i := q)
-                (by rw [ComplexShape.embeddingDownNatAdd_f]; omega)).inv := fun hψ ↦
+              (ComplexShape.embeddingDownAdd (r + 1)) (i := q)
+                (by rw [ComplexShape.embeddingDownAdd_f]; omega)).inv := fun hψ ↦
       (HomologicalComplex.comp_f _ _ _).symm.trans
         ((congrArg (fun f ↦ HomologicalComplex.Hom.f f (q + r + 1))
           (singularChainsRepπ_singularChainsRepCap P hp₀ χ hψ hP)).trans
@@ -872,15 +872,15 @@ private theorem singularChainsRepCap_sub_singularChainsRepCap
       capHomotopyAmbient_eq P hp₀ χ hη q (q + r) (by omega),
       capHomotopyAmbient_eq P hp₀ χ hη (q + 1) (q + r + 1) (by omega),
       HomologicalComplex.extend_d_eq _ _ (i := q + 1) (j := q)
-        (by rw [ComplexShape.embeddingDownNatAdd_f]; omega)
-        (by rw [ComplexShape.embeddingDownNatAdd_f]; omega),
+        (by rw [ComplexShape.embeddingDownAdd_f]; omega)
+        (by rw [ComplexShape.embeddingDownAdd_f]; omega),
       ← Preadditive.sub_comp, capRep_sub_capRep P hp₀ χ hφ hφ' hη h q]
     -- the differential of the twisted chains is `(tensorLeft k_χ).map d`, that is `k_χ ◁ d`
     simp only [Preadditive.add_comp, Preadditive.zsmul_comp, Preadditive.comp_zsmul,
       Category.assoc, Iso.inv_hom_id_assoc, Functor.mapHomologicalComplex_obj_d,
       curriedTensor_obj_map]
   · -- Below `r + 1` the shifted complex is zero.
-    exact (HomologicalComplex.isZero_extend_embeddingDownNatAdd_X _ (by omega)).eq_of_tgt _ _
+    exact (HomologicalComplex.isZero_extend_embeddingDownAdd_X _ (by omega)).eq_of_tgt _ _
 
 include hp₀ in
 /-- **Capping with cohomologous semi-invariant cocycles gives equivariantly homotopic chain
@@ -941,7 +941,7 @@ theorem singularChainsRepMap_comp_singularChainsRepCap :
           hP ≫
         HomologicalComplex.extendMap
           (((tensorLeft (Rep.of (Representation.ofLinearCharacter χ))).mapHomologicalComplex _).map
-            (TauCeti.singularChainsRepMap k G h hh)) (ComplexShape.embeddingDownNatAdd n) := by
+            (TauCeti.singularChainsRepMap k G h hh)) (ComplexShape.embeddingDownAdd n) := by
   refine ((forget₂ (Rep.{u} k G) (ModuleCat.{u} k)).mapHomologicalComplex _).map_injective ?_
   rw [← cancel_mono (TauCeti.singularChainsRepTwistExtendForget₂Iso k Y' χ n).hom,
     Functor.map_comp, Functor.map_comp, Category.assoc, Category.assoc,

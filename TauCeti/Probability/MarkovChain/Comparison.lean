@@ -21,7 +21,16 @@ Repeated passages are counted with multiplicity. Singleton paths have length zer
 
 `dirichletForm_le_of_edgeLoad_le` bounds the target Dirichlet form by `B` times the source
 form when an admissible flow has load at most `B` times each positive source conductance
-between distinct states.
+between distinct states. The direct paths `TauCeti.Probability.directPaths` route every
+transition between distinct states along itself; they form a flow when every charged target
+transition is an edge of the source chain (`isPathFlow_directPaths`), and their load on a pair of
+distinct states is its target conductance (`edgeLoad_directPaths`). In these terms the comparison
+of conductances `dirichletForm_le_of_conductance_le` is the case of direct paths.
+
+On a finite space with measurable singletons, suppose a probability measure `π` charges
+two distinct states. When both measures are `π` and the target kernel redraws from `π`,
+the same load bound gives a lower bound of `B⁻¹` on the source kernel's spectral gap
+(`inv_le_spectralGap_of_edgeLoad_le`).
 
 The definitions require no Markov, stationarity, reversibility, or probability hypotheses.
 
@@ -33,11 +42,33 @@ The definitions require no Markov, stationarity, reversibility, or probability h
   Surveys 3 (2006), 89–111, Section 2.1 and Theorem 1: the multiplicity-weighted path comparison.
 * D. A. Levin and Y. Peres, with contributions by E. L. Wilmer, *Markov Chains and Mixing Times*,
   second edition, 2017, Theorem 13.20 and Corollary 13.23: deterministic and randomized paths.
+  Corollary 13.21 gives the canonical paths bound for reversible irreducible chains.
+  The notes on p. 199 trace the method to the following two papers.
+* M. Jerrum and A. Sinclair, *Approximating the permanent*, SIAM Journal on Computing 18
+  (1989), 1149–1178, introduced the method of canonical paths.
+* P. Diaconis and D. Stroock, *Geometric bounds for eigenvalues of Markov chains*,
+  Annals of Applied Probability 1 (1991), 36–61, developed the method further.
 -/
 
 public section
 
 open MeasureTheory
+
+namespace TauCeti.Probability
+
+/-- The flow that routes every transition between distinct states along itself, and every state
+to itself through the one-point path. -/
+noncomputable def directPaths {S : Type*} [DecidableEq S] (x y : S) : List S →₀ ℝ :=
+  Finsupp.single (if x = y then [x] else [x, y]) 1
+
+/-- The direct paths route `(x, y)` through `[x]` if `x = y` and through `[x, y]` otherwise. -/
+theorem directPaths_def {S : Type*} [DecidableEq S] :
+    (directPaths : S → S → List S →₀ ℝ) =
+      fun x y => Finsupp.single (if x = y then [x] else [x, y]) 1 := (rfl)
+
+end TauCeti.Probability
+
+open TauCeti.Probability
 
 namespace ProbabilityTheory.Kernel
 
@@ -147,6 +178,17 @@ theorem IsPathFlow.single {κ κ' : Kernel S S} {π π' : Measure S}
     subst l
     exact ⟨hpaths x y hxy, by simp⟩
   · simp
+
+/-- Direct paths form a flow as soon as every charged transition of the target chain between
+distinct states is an edge of the source chain. -/
+theorem isPathFlow_directPaths [DecidableEq S] {κ κ' : Kernel S S} {π π' : Measure S}
+    (h : ∀ x y, x ≠ y → 0 < π'.real {x} * (κ' x).real {y} → 0 < π.real {x} * (κ x).real {y}) :
+    IsPathFlow κ π κ' π' directPaths := by
+  refine IsPathFlow.single _ fun x y hxy => ?_
+  split_ifs with hne
+  · subst hne
+    exact IsChainPath.singleton κ π x
+  · exact (isChainPath_cons_cons κ π x y x y []).2 ⟨rfl, h x y hne hxy, IsChainPath.singleton κ π y⟩
 
 /-- The directed-edge load weights every contribution by the target conductance and flow weight,
 and multiplies the number of traversals by the path length. Repeated passages count separately;
@@ -259,6 +301,21 @@ theorem IsPathFlow.edgeLoad_eq_zero_of_conductance_eq_zero
   edgeLoad_eq_zero_of_isChain_of_conductance_eq_zero
     (fun _ _ hxy _ hl => (hν.isChainPath hxy hl).isChain) hzw
 
+/-- The load of the direct paths on a pair of distinct states is the target weight of that
+pair. -/
+theorem edgeLoad_directPaths [DecidableEq S] (κ' : Kernel S S) (π' : Measure S)
+    {z w : S} (hzw : z ≠ w) :
+    edgeLoad κ' π' directPaths z w = π'.real {z} * (κ' z).real {w} := by
+  rw [directPaths_def, edgeLoad_single, Finset.sum_eq_single z, Finset.sum_eq_single w]
+  · simp [hzw, List.consecutivePairs]
+  · intro y _ hy
+    by_cases hzy : z = y <;> simp [hzy, hy, List.consecutivePairs]
+  · simp
+  · intro x _ hx
+    refine Finset.sum_eq_zero fun y _ => ?_
+    by_cases hxy : x = y <;> simp [hxy, hx, List.consecutivePairs]
+  · simp
+
 private theorem sum_path_energy_eq (κ' : Kernel S S) (π' : Measure S)
     (ν : S → S → List S →₀ ℝ) (f : S → ℝ) :
     (∑ x, ∑ y, π'.real {x} * (κ' x).real {y} *
@@ -348,6 +405,28 @@ theorem dirichletForm_le_of_edgeLoad_le {κ κ' : Kernel S S} {π π' : Measure 
   have h := hroute.trans hload
   rw [henergy κ' π', henergy κ π] at h
   linarith
+
+/-- **Canonical paths.** Let `π` be a probability measure on a finite space with measurable
+singletons that gives positive mass to two distinct states. If a flow routes pairs of
+independent draws from `π` along paths of `κ` with load at most `B` times each positive
+conductance between distinct states, then the spectral gap of `κ` under `π` is at least
+`B⁻¹`. The kernel `κ` need not be Markov or preserve `π`. -/
+theorem inv_le_spectralGap_of_edgeLoad_le [MeasurableSingletonClass S] (κ : Kernel S S)
+    (π : Measure S) [IsProbabilityMeasure π] (htwo : ∃ x y, x ≠ y ∧ 0 < π {x} ∧ 0 < π {y})
+    {ν : S → S → List S →₀ ℝ} (hν : IsPathFlow κ π (Kernel.const S π) π ν) {B : ℝ}
+    (hB : ∀ z w, z ≠ w → 0 < π.real {z} * (κ z).real {w} →
+      edgeLoad (Kernel.const S π) π ν z w ≤ B * (π.real {z} * (κ z).real {w})) :
+    B⁻¹ ≤ κ.spectralGap π := by
+  obtain ⟨x, y, hxy, hx, hy⟩ := htwo
+  refine le_spectralGap ⟨({x} : Set S).indicator 1, ?_⟩ fun f hf => ?_
+  · intro h
+    have hconst := ae_iff_of_countable.mp (ae_eq_integral_of_variance_eq_zero MemLp.of_discrete h)
+    simpa [hxy.symm] using (hconst x hx.ne').trans (hconst y hy.ne').symm
+  · have hvar := (variance_nonneg f π).lt_of_ne' hf
+    have hle := dirichletForm_le_of_edgeLoad_le hν hB f
+    rw [dirichletForm_const_kernel] at hle
+    have hBpos := pos_of_mul_pos_left (hvar.trans_le hle) (κ.dirichletForm_nonneg π f)
+    exact (le_div_iff₀ hvar).2 ((inv_mul_le_iff₀ hBpos).2 hle)
 
 end Finite
 

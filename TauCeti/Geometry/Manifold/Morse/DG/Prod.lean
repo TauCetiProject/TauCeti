@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Kunneth.GroupAlgebra
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Product
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Prod.LocalCoefficient.Basic
 public import TauCeti.Geometry.Manifold.Morse.DG.Classical
@@ -36,13 +37,17 @@ results are in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`):
 * zero from `(p, q)` to `(p', q')` when `p ≠ p'` and `q ≠ q'`
   (`loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne`).
 
-Read through `R[π₁(Y₁ × Y₂)] ≅ R[π₁(Y₁)] ⊗ R[π₁(Y₂)]`, these are the entries of the tensor product
-of the matrices of the factors, with the Koszul sign on the second factor. The matrix of the
+Read through `R[π₁(Y₁ × Y₂)] ≅ R[π₁(Y₁) × π₁(Y₂)]`, induced by `FundamentalGroup.prodMulEquiv`,
+and the bijection of the critical points of the product with pairs, these are the entries of the
+tensor product `TauCeti.tensorGroupAlgebraMatrix` of the matrices of the factors, with the Koszul
+sign on the second factor (in the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+`mapDomainRingEquiv_loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod`). The matrix of the
 truncated cocycle is the differential of the twisted complex over the group ring whose acyclicity
 away from a minimum is the remaining hypothesis of the fibration theorem over an aspherical base
 (in the namespace `TauCeti.IsAdaptedPseudoGradient`,
 `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_of_trajectorySign`), for
-instance over a torus, a product of circles.
+instance over a torus, a product of circles; that acyclicity passes from the factors to the product
+in `TauCeti.Geometry.Manifold.Morse.DG.Aspherical.Prod`.
 
 Every trajectory of index difference one of the product moves a single factor
 (`TauCeti.IsAdaptedPseudoGradient.morseTrajectorySlice_prod_right`,
@@ -71,6 +76,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   moving the second factor.
 * `loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne`: the truncated entries of the
   product moving both factors vanish.
+* `mapDomainRingEquiv_loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod`: the truncated cocycle of
+  the product is the tensor product of the truncated cocycles of the factors.
 
 ## References
 
@@ -414,6 +421,85 @@ theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne
     exact finsum_of_isEmpty _
   · exact loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_not hX hY hf hg hdense hθ
       hc hind S hPQ
+
+include hXs hYs hf hg hind₁ hind₂ hind in
+/-- **The truncated cocycle of a product is the tensor product of the truncated cocycles of the
+factors.** Suppose that the chain systems `S₁`, `S₂` and `S` of `f`, `g` and the separated sum
+are graded by the Morse index and give each trajectory of index difference one its sign, for the
+orientations `𝔬`, `𝔬'` and `𝔬.prod 𝔬'` (the hypotheses of
+`loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right` and
+`loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left`). Read through the isomorphism
+`R[π₁(Y₁ × Y₂)] ≅ R[π₁(Y₁) × π₁(Y₂)]` induced by `FundamentalGroup.prodMulEquiv`, the image in the
+group ring of the entry from `(p, q)` to `(p', q')` of the Barraud–Cornea cocycle of the product is
+the entry of the tensor product `TauCeti.tensorGroupAlgebraMatrix` of the images of the cocycles of
+`f` and of `g`, with the Koszul sign `(-1) ^ ind p` on the second factor. -/
+theorem mapDomainRingEquiv_loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod
+    [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E') g)]
+    (hS₁ : ∀ {x y : criticalPoints 𝓘(ℝ, E) f}
+      (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) (w),
+      NormalizedCubicalChain.zeroEquiv _ R (S₁.chain x y 0) w =
+        hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+          (hXs.morseBrokenTrajectorySpaceEquivSlice hf (hdense₁ x y) hxy w))
+    (hS₂ : ∀ {x y : criticalPoints 𝓘(ℝ, E') g}
+      (hxy : manifoldMorseIndex 𝓘(ℝ, E') g x = manifoldMorseIndex 𝓘(ℝ, E') g y + 1) (w),
+      NormalizedCubicalChain.zeroEquiv _ R (S₂.chain x y 0) w =
+        hY.trajectorySign (𝔬'.chart x) (𝔬'.chart y) (𝔬'.orientation x) (𝔬'.orientation y) hxy
+          (hYs.morseBrokenTrajectorySpaceEquivSlice hg (hdense₂ x y) hxy w))
+    (hS : ∀ {x y : criticalPoints 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd)}
+      (hxy : manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (x : M × N) =
+        manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (y : M × N) + 1) (w),
+      NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+        (hX.prod hY).trajectorySign ((𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable).chart x)
+          ((𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable).chart y)
+          ((𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable).orientation x)
+          ((𝔬.prod 𝔬' hX.mdifferentiable hY.mdifferentiable).orientation y) hxy
+          ((hXs.prod hYs).morseBrokenTrajectorySpaceEquivSlice
+            (hf.comp_fst_add_comp_snd_chartedSpaceProd hg) (hdense x y) hxy w))
+    (x y : criticalPoints 𝓘(ℝ, E) f × criticalPoints 𝓘(ℝ, E') g) :
+    MonoidAlgebra.mapDomainRingEquiv R (FundamentalGroup.prodMulEquiv y₁ y₂)
+        (loopChainToGroupAlgebra (Y₁ × Y₂) (y₁, y₂) R
+          (((hX.prod hY).barraudCorneaCocycle (hf.comp_fst_add_comp_snd_chartedSpaceProd hg)
+            hdense hθ hc S).m
+            ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+              x)
+            ((criticalPointsCompFstAddCompSndEquiv f g hX.mdifferentiable hY.mdifferentiable).symm
+              y))) =
+      tensorGroupAlgebraMatrix ind₁
+        (fun p p' ↦ loopChainToGroupAlgebra Y₁ y₁ R
+          ((hX.barraudCorneaCocycle hf hdense₁ hθ₁ hc₁ S₁).m p p'))
+        (fun q q' ↦ loopChainToGroupAlgebra Y₂ y₂ R
+          ((hY.barraudCorneaCocycle hg hdense₂ hθ₂ hc₂ S₂).m q q')) x y := by
+  obtain ⟨p, q⟩ := x
+  obtain ⟨p', q'⟩ := y
+  set Φ := MonoidAlgebra.mapDomainRingEquiv R (FundamentalGroup.prodMulEquiv y₁ y₂)
+  -- `Φ` undoes the identification of `π₁(Y₁ × Y₂)` with the product used by the entry formulas.
+  have hΦ {G : Type u} [Monoid G] (i : G →* FundamentalGroup Y₁ y₁ × FundamentalGroup Y₂ y₂)
+      (a : MonoidAlgebra R G) :
+      Φ (MonoidAlgebra.mapDomainRingHom R
+        ((FundamentalGroup.prodMulEquiv y₁ y₂).symm.toMonoidHom.comp i) a) =
+        MonoidAlgebra.mapDomainRingHom R i a := by
+    rw [← RingEquiv.coe_toRingHom, MonoidAlgebra.toRingHom_mapDomainRingEquiv,
+      ← RingHom.comp_apply, ← MonoidAlgebra.mapDomainRingHom_comp, ← MonoidHom.comp_assoc]
+    exact congrArg (MonoidAlgebra.mapDomainRingHom R · a) (MonoidHom.ext fun g ↦ by simp)
+  rw [tensorGroupAlgebraMatrix_apply]
+  dsimp only
+  by_cases hp : p = p'
+  · subst hp
+    by_cases hq : q = q'
+    · -- Diagonal entries of a twisting cocycle vanish by one-sidedness.
+      subst hq
+      simp [TwistingCocycle.m_self]
+    · rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_left hXs hYs hf hg 𝔬 𝔬' hdense₂
+        hdense hθ₂ hθ hc₂ hc hind₂ hind S₂ S hS₂ hS, map_zsmul, hΦ, hind₁]
+      simp [hq, Units.smul_def, Int.coe_negOnePow_natCast]
+  · by_cases hq : q = q'
+    · subst hq
+      rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_right hXs hYs hf hg 𝔬 𝔬' hdense₁
+        hdense hθ₁ hθ hc₁ hc hind₁ hind S₁ S hS₁ hS, hΦ]
+      simp [hp]
+    · rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m_prod_eq_zero_of_ne hXs hYs hf hg hdense hθ
+        hc hind S hp hq, map_zero]
+      simp [hp, hq]
 
 end IsMorseSmale
 

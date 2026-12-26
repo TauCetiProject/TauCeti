@@ -9,10 +9,12 @@ public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Sigma
 public import Mathlib.Logic.Relation
 import Mathlib.Combinatorics.Quiver.Arborescence
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Fintype.BigOperators
 import TauCeti.Combinatorics.Quiver.Reachable
 import TauCeti.Dynamics.ForwardOrbit
 
@@ -40,6 +42,8 @@ directed matrix-tree theorem.
 
 * `TauCeti.IsArborescence.apply_eq_self_iff`: the root is the only fixed point of an
   arborescence, so a loop is never one of its arcs.
+* `TauCeti.isArborescence_of_forall_lt`: a parent function fixing the root and strictly
+  decreasing a natural-valued height at every other vertex is an arborescence.
 * `TauCeti.exists_isArborescence_of_reflTransGen`: if every vertex reaches the root along a
   relation, a parent function can be chosen along that relation to form an arborescence.
 * `TauCeti.IsArborescence.reflTransGen`: conversely, if every arc of an arborescence lies in a
@@ -49,12 +53,17 @@ directed matrix-tree theorem.
 * `TauCeti.arborescenceSum_pos_of_reflTransGen`: nonnegative off-diagonal weights have a
   positive arborescence sum whenever every vertex reaches the root along positive arcs.
 * `TauCeti.arborescenceSum_pos_iff`: for such weights this condition is also necessary.
+* `TauCeti.bijOn_bind_isArborescence_none`: parent functions `p : V → Option V`, with `none` as
+  the parent of a root, correspond to the arborescences on `Option V` converging to `none`.
 * `TauCeti.IsArborescence.iterate_card_sub_one`: `Fintype.card V - 1` iterations of `p` take
   every vertex to the root.
 * `TauCeti.isArborescence_iff_iterate_card_sub_one`: the converse, which makes
   `IsArborescence r` decidable.
+* `TauCeti.card_sigma_isArborescence`: weighting by arrow multiplicities counts arborescences
+  with a choice of one arrow to the parent at each nonroot vertex.
 * `TauCeti.map_arborescenceSum`: a ring homomorphism maps the arborescence sum of `w` to the
-  arborescence sum of the image weights.
+  arborescence sum of the image weights; `TauCeti.natCast_arborescenceSum` is the case of the cast
+  from `ℕ`.
 * `TauCeti.arborescenceSum_of_forall_eq_const`: if the star at `r` is the only arborescence
   converging to `r`, the arborescence sum at `r` is `∏ v ∈ univ.erase r, w v r`.
 * `TauCeti.arborescenceSum_of_subsingleton`: on one vertex the arborescence sum is `1`.
@@ -129,6 +138,18 @@ theorem IsArborescence.apply_apply_ne (hp : IsArborescence r p) {v : V} (hv : v 
   rw [heq] at hlt'
   omega
 
+/-- A parent function that fixes `r` and strictly decreases a natural-valued height `d` at every
+other vertex is an arborescence converging to `r`: iterating `p` from any vertex reaches `r`. -/
+theorem isArborescence_of_forall_lt {d : V → ℕ} (hr : p r = r)
+    (hd : ∀ v, v ≠ r → d (p v) < d v) : IsArborescence r p := by
+  refine ⟨hr, fun v ↦ ?_⟩
+  induction hn : d v using Nat.strong_induction_on generalizing v with
+  | ind n ih =>
+    by_cases hv : v = r
+    · exact ⟨0, hv⟩
+    · obtain ⟨k, hk⟩ := ih (d (p v)) (hn ▸ hd v hv) (p v) rfl
+      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+
 /-- If every arc `v → p v` of an arborescence converging to `r` lies in a relation `s`, then
 every vertex reaches `r` along `s`. -/
 theorem IsArborescence.reflTransGen {s : V → V → Prop} (h : IsArborescence r p)
@@ -162,14 +183,32 @@ theorem exists_isArborescence_of_reflTransGen {s : V → V → Prop}
   let p (v : V) := if hv : v = r then r else (step v hv).choose
   have hp (v : V) (hv : v ≠ r) : s v (p v) ∧ d (p v) < d v := by
     simpa only [p, dite_eq_right hv] using (step v hv).choose_spec
-  refine ⟨p, ⟨by simp [p], ?_⟩, fun v hv ↦ (hp v hv).1⟩
-  intro v
-  induction hd : d v using Nat.strong_induction_on generalizing v with
-  | ind n ih =>
-    by_cases hv : v = r
-    · exact ⟨0, hv⟩
-    · obtain ⟨k, hk⟩ := ih (d (p v)) (hd ▸ (hp v hv).2) (p v) rfl
-      exact ⟨k + 1, by rw [iterate_succ_apply, hk]⟩
+  exact ⟨p, isArborescence_of_forall_lt (by simp [p]) fun v hv ↦ (hp v hv).2,
+    fun v hv ↦ (hp v hv).1⟩
+
+/-! ### Parent functions `V → Option V`
+
+A function `p : V → Option V` assigns to each vertex its parent, or `none` to a root. Its extension
+`o ↦ o.bind p` to `Option V` fixes `none`, and it is an arborescence converging to `none` exactly
+when following parents from any vertex ends at a root: then `p` is a rooted forest on `V`. -/
+
+/-- An arborescence on `Option V` converging to `none` is the extension of its restriction to
+`V`. -/
+theorem IsArborescence.bind_comp_some {q : Option V → Option V} (hq : IsArborescence none q) :
+    (fun o ↦ o.bind (q ∘ some)) = q := by
+  funext o
+  cases o <;> simp [hq.apply_root]
+
+/-- The parent functions `p : V → Option V` whose extension to `Option V` converges to `none`
+correspond to the arborescences on `Option V` converging to `none`. -/
+theorem bijOn_bind_isArborescence_none :
+    Set.BijOn (fun (p : V → Option V) (o : Option V) ↦ o.bind p)
+      {p | IsArborescence none fun o : Option V ↦ o.bind p}
+      {q | IsArborescence none q} := by
+  refine ⟨fun _ hp ↦ hp, fun p _ q _ h ↦ funext fun v ↦ ?_, fun q hq ↦ ?_⟩
+  · simpa only [Option.bind_some] using congrFun h (some v)
+  · exact ⟨q ∘ some, by simpa only [Set.mem_ofPred_eq, hq.bind_comp_some] using hq,
+      hq.bind_comp_some⟩
 
 variable [Fintype V]
 
@@ -209,12 +248,28 @@ theorem arborescenceSum_def (w : V → V → R) (r : V) :
     arborescenceSum w r = ∑ p ∈ univ.filter (IsArborescence r), ∏ v ∈ univ.erase r, w v (p v) :=
   (rfl)
 
+/-- For a multidigraph, the arborescence sum with weights given by arrow multiplicities
+counts spanning arborescences with their actual arrows. Parallel arrows give distinct choices
+at each vertex other than the root. -/
+theorem card_sigma_isArborescence (Q : V → V → Type*) [∀ u v, Fintype (Q u v)] (r : V) :
+    Fintype.card (Σ p : {p : V → V // IsArborescence r p}, ∀ x : {x // x ≠ r}, Q x (p.val x)) =
+      arborescenceSum (fun u v ↦ Fintype.card (Q u v)) r := by
+  simp [arborescenceSum_def, ← sum_subtype_eq_sum_filter,
+    prod_subtype (univ.erase r) (p := (· ≠ r)) (by simp)]
+
 /-- A ring homomorphism `f` maps the arborescence sum of `w` at `r` to the arborescence sum of
 the weights `f (w u v)` at `r`. -/
 theorem map_arborescenceSum {F : Type*} [FunLike F R S] [RingHomClass F R S] (f : F)
     (w : V → V → R) (r : V) :
     f (arborescenceSum w r) = arborescenceSum (fun u v ↦ f (w u v)) r := by
   simp [arborescenceSum, map_sum, map_prod]
+
+/-- The arborescence sum of natural-number weights, cast to a commutative semiring, is the
+arborescence sum of the cast weights. -/
+@[simp, norm_cast]
+theorem natCast_arborescenceSum (w : V → V → ℕ) (r : V) :
+    ((arborescenceSum w r : ℕ) : R) = arborescenceSum (fun u v ↦ (w u v : R)) r :=
+  map_arborescenceSum (Nat.castRingHom R) w r
 
 /-- If the constant function with value `r` is the only arborescence converging to `r`, then the
 arborescence sum at `r` is the product of the weights `w v r` over the vertices `v ≠ r`. -/

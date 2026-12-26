@@ -11,6 +11,8 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.AdicCompletion.Functoriality
 import Mathlib.RingTheory.AdicCompletion.Topology
+import TauCeti.RingTheory.AdicCompletion.RingHom
+import TauCeti.RingTheory.MvPowerSeries.Ideal.Basic
 import TauCeti.Data.Finsupp.Weight
 
 /-!
@@ -106,9 +108,16 @@ an adic topology hypothesis.
   modulo the images of the variables, for which the target is Hausdorff.
 * `MvPowerSeries.eval₂_surjective` : evaluation at finitely many generators of `I` is surjective
   onto a complete ring when the coefficients reach every class modulo `I`.
+* `MvPowerSeries.ringHom_ext_of_mem` : in finitely many variables, ring homomorphisms from a power
+  series ring to an adically Hausdorff ring, sending the variables into the ideal, are determined
+  by their values on constants and variables.
+* `MvPowerSeries.algHom_ext_of_mem` : the same for `O`-algebra maps out of `O⟦X_i⟧`, which are
+  determined by their values on the variables.
 * `MvPowerSeries.exists_ringHom_of_isAdicComplete` : a ring homomorphism `A →+* R` into an
   `I`-adically complete ring and finitely many elements of `I` extend to a ring homomorphism
   `MvPowerSeries σ A →+* R` sending the variables to them.
+* `MvPowerSeries.exists_algHom_of_isAdicComplete` : the same for an `I`-adically complete
+  `O`-algebra, with an `O`-algebra map out of `O⟦X_i⟧`.
 * `MvPowerSeries.exists_surjective_ringHom_of_isAdicComplete` : the same as a statement about
   `I`-adically complete rings: a ring homomorphism `A →+* R` reaching every class modulo `I` and
   finitely many generators of `I` extend to a surjection `MvPowerSeries σ A →+* R`.
@@ -419,6 +428,30 @@ theorem eval₂_surjective [Finite σ] (hφ : Continuous φ) (hI : IsAdic I)
 
 end Surjective
 
+/-- **Homomorphisms out of a power series ring are determined by the constants and the variables**,
+in finitely many variables, when the target is Hausdorff for an ideal containing the images of the
+variables. -/
+theorem ringHom_ext_of_mem {σ R S : Type*} [Finite σ] [CommRing R] [CommRing S] {J : Ideal S}
+    [IsHausdorff J S] {φ ψ : MvPowerSeries σ R →+* S} (hC : φ.comp C = ψ.comp C)
+    (hX : ∀ i, φ (X i) = ψ (X i)) (hJ : ∀ i, φ (X i) ∈ J) : φ = ψ :=
+  -- Polynomials are dense for the ideal of the variables, and the two maps agree on them.
+  IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow
+    (ι := MvPolynomial.coeToMvPowerSeries.ringHom) (I := Ideal.span (Set.range X)) (J := J)
+    (fun n f ↦ ⟨truncTotal n f, by simpa using sub_truncTotal_mem_pow_span_range_X n f⟩)
+    (Ideal.span_le.mpr (Set.range_subset_iff.mpr hJ))
+    (Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ Ideal.mem_comap.mpr (hX i ▸ hJ i)))
+    (MvPolynomial.ringHom_ext (fun r ↦ by simpa using congr($hC r)) fun i ↦ by simpa using hX i)
+
+/-- In finitely many variables, `O`-algebra maps from `O⟦X_i⟧` to an `O`-algebra that is Hausdorff
+for an ideal `J` are determined by the images of the variables, once these lie in `J`. -/
+theorem algHom_ext_of_mem {σ O B : Type*} [Finite σ] [CommRing O] [CommRing B] [Algebra O B]
+    {J : Ideal B} [IsHausdorff J B] {φ ψ : MvPowerSeries σ O →ₐ[O] B}
+    (hX : ∀ i, φ (X i) = ψ (X i)) (hJ : ∀ i, φ (X i) ∈ J) : φ = ψ := by
+  refine AlgHom.toRingHom_injective (ringHom_ext_of_mem (RingHom.ext fun r ↦ ?_) hX hJ)
+  have hr : (C r : MvPowerSeries σ O) = algebraMap O _ r := by
+    rw [algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+  simp only [RingHom.comp_apply, AlgHom.coe_toRingHom, hr, AlgHom.commutes]
+
 /-- **Power series rings map to adically complete rings.** Let `R` be `I`-adically complete, let
 `s : A →+* R` be a ring homomorphism, and let `x` be a finite family of elements of `I`. Then there
 is a ring homomorphism `MvPowerSeries σ A →+* R` that restricts to `s` on constants and sends each
@@ -437,6 +470,16 @@ theorem exists_ringHom_of_isAdicComplete {σ A R : Type*} [Finite σ] [CommRing 
   · ext a
     simp [coe_eval₂Hom, eval₂_C]
   · simp [coe_eval₂Hom, eval₂_X]
+
+/-- **Power series rings map to adically complete algebras.** Let `R` be an `O`-algebra that is
+`I`-adically complete and let `x` be a finite family of elements of `I`. Then there is an
+`O`-algebra map `MvPowerSeries σ O →ₐ[O] R` sending each variable `X i` to `x i`. -/
+theorem exists_algHom_of_isAdicComplete {σ O R : Type*} [Finite σ] [CommRing O] [CommRing R]
+    [Algebra O R] {I : Ideal R} [IsAdicComplete I R] {x : σ → R} (hx : ∀ i, x i ∈ I) :
+    ∃ φ : MvPowerSeries σ O →ₐ[O] R, ∀ i, φ (X i) = x i := by
+  obtain ⟨φ, hC, hX⟩ := exists_ringHom_of_isAdicComplete (I := I) (algebraMap O R) hx
+  refine ⟨AlgHom.mk' φ fun r f ↦ ?_, hX⟩
+  rw [smul_eq_C_mul, map_mul, ← RingHom.comp_apply, hC, Algebra.smul_def]
 
 /-- **Power series rings map onto adically complete rings.** Let `R` be `I`-adically complete, let
 `s : A →+* R` reach every class of `R ⧸ I`, and let a finite family `x` generate `I`. Then there

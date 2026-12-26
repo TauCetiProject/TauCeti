@@ -57,6 +57,16 @@ theorem two_mul_natDegree_modByMonic_X_pow_half_lt (f : R[X]) {d : ℕ} (hd : 0 
   rw [natDegree_X_pow] at hdeg
   omega
 
+/-- Below half the reflection bound, a polynomial is recovered by truncating the difference
+between it and its bounded reciprocal. -/
+theorem sub_reflect_modByMonic_X_pow_half {p : R[X]} {d : ℕ} (hp : 2 * p.natDegree < d) :
+    (p - p.reflect d) %ₘ X ^ ((d + 1) / 2) = p := by
+  ext k
+  rw [coeff_modByMonic_X_pow_half]
+  split_ifs with hk
+  · rw [← neg_sub, coeff_neg, coeff_reflect_sub_self_of_two_mul_lt hp hk, neg_neg]
+  · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
+
 /-- An anti-reciprocal polynomial with zero middle coefficient is the reciprocal difference
 of its negative lower-half truncation. The degree bound ensures there are no terms beyond
 the interval on which reflection reverses exponents. -/

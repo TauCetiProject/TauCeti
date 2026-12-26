@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
+import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 
 /-!
 # Matrix star projections
@@ -122,8 +123,8 @@ theorem exists_isStarProjection_rank_eq {K : Type*} [Field K] [StarRing K] {r : 
   classical
   obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := Finset.univ) (by simpa using hr)
   refine ⟨diagonal ((s : Set m).indicator 1), isStarProjection_diagonal_indicator_one _, ?_⟩
-  rw [rank_diagonal, ← hs, ← Fintype.card_coe s]
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Set.indicator_apply])
+  rw [rank_diagonal_indicator_one, ← hs]
+  exact Fintype.card_coe s
 
 section NonUnitalSemiring
 

@@ -17,7 +17,11 @@ import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 `TauCeti.BiorthogonalAt` records scalar coordinates in `Lᵖ` together with tests at the
 conjugate exponent, and the moment identities `∫ aᵢ conj(bⱼ) = δᵢⱼ` needed for coefficient
-duality.
+duality. The identities transfer to the `Lᵖ` classes of the coordinates and tests
+(`TauCeti.BiorthogonalAt.integral_toLp_mul_conj`), the form used by finite biorthogonal
+projections.
+For one test `g` and finitely many functions `φᵢ` with `g φᵢ` integrable and `∫ g φᵢ = δᵢⱼ`, the
+integral of `g ∑ᵢ cᵢ φᵢ` is `cⱼ` (`TauCeti.integral_mul_sum_mul_of_biorthogonal`).
 
 On a σ-finite measure space, a finite family of `Lᵖ` classes admits essentially bounded
 biorthogonal tests exactly when it is linearly independent. Coordinates with biorthogonal tests,
@@ -67,6 +71,28 @@ theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0
   · subst j
     exact h.integral_mul_conj_self i
   · exact h.integral_mul_conj_of_ne hij
+
+/-- The Kronecker-delta pairing also holds for the `Lᵖ` classes of the coordinates and tests,
+the form of the biorthogonality hypothesis of `TauCeti.finiteBiorthogonalProjection`. -/
+theorem BiorthogonalAt.integral_toLp_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
+    (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
+    (∫ ω, (h.memLp_left i).toLp (a i) ω * conj ((h.memLp_right j).toLp (b j) ω) ∂μ) =
+      if i = j then 1 else 0 := by
+  rw [← h.integral_mul_conj i j]
+  refine integral_congr_ae ?_
+  filter_upwards [(h.memLp_left i).coeFn_toLp, (h.memLp_right j).coeFn_toLp] with ω h₁ h₂
+  rw [h₁, h₂]
+
+/-- **Coefficient recovery.** If, for every `i` of finitely many, `g * φ i` is integrable with
+integral `1` for `i = j` and `0` otherwise, then `g * ∑ i, c i * φ i` has integral `c j`. -/
+theorem integral_mul_sum_mul_of_biorthogonal {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
+    [Fintype ι] [DecidableEq ι] {μ : Measure Ω} {φ : ι → Ω → A} {g : Ω → A} (c : ι → A) {j : ι}
+    (hg : ∀ i, Integrable (fun ω ↦ g ω * φ i ω) μ)
+    (hgd : ∀ i, ∫ ω, g ω * φ i ω ∂μ = if i = j then 1 else 0) :
+    ∫ ω, g ω * ∑ i, c i * φ i ω ∂μ = c j := by
+  simp only [Finset.mul_sum, mul_left_comm (g _)]
+  rw [integral_finsetSum _ fun i _ ↦ (hg i).const_mul (c i)]
+  simp [integral_const_mul_of_integrable (hg _), hgd]
 
 variable {μ : Measure Ω} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Chebotarev.RamifiedPrimes
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 
 /-!

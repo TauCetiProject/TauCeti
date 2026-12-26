@@ -56,7 +56,7 @@ These results are the input of the Wang sequence which, together with the vanish
 for `q ≥ 2` (`TauCeti.fibrationLocalSystem_hopfSphere2_cohomologyGrading_eq_bot`), makes the
 twisted homology of `S²` with coefficients in the DG local system of the Hopf fibration the
 homology of `S³` (`TauCeti.isZero_sphereCellCocycle_hopfSphere2_homology`), and likewise its DG
-Morse homology; see `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf`.
+Morse homology; see `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Hopf.Basic`.
 
 ## Main results
 

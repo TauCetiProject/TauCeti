@@ -350,7 +350,7 @@ theorem isCompact_setOf_nonneg_hasMarginals (a : ι → ℝ) (b : κ → ℝ) :
           (Finset.mem_univ i)
       _ = A := hA.symm
   have hbox : IsCompact {P : Matrix ι κ ℝ | ∀ i j, P i j ∈ Set.Icc 0 A} :=
-    IsCompact.matrix (isCompact_Icc (α := ℝ))
+    IsCompact.matrix (isCompact_Icc (X := ℝ))
   exact IsCompact.of_isClosed_subset hbox hclosed
     fun P hP => fun i j => ⟨hP.1 i j, hbound P hP.1 hP.2 i j⟩
 

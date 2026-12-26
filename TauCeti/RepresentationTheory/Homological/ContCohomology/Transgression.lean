@@ -150,7 +150,7 @@ public section
 
 namespace TauCeti.ContCohomology
 
-open Subgroup (inverseConjugationHom inverseConjugationHom_apply)
+open _root_.Subgroup (inverseConjugationHom inverseConjugationHom_apply)
 open _root_.QuotientGroup (sectionOffset mul_sectionOffset sectionOffset_mul)
 
 universe u v
@@ -348,6 +348,12 @@ theorem d1_apply_coe_left (hf : IsTransgressionLift c f) (n : N) (g : G) :
     rw [← hconj]
     abel
   rw [d1_apply, hmul, hf.apply_mul, hf.apply_coe, hsmul]
+  abel
+
+/-- The coboundary of a transgression lift at `(g, n)`, with `n : N`, is `g • f 1`. -/
+theorem d1_apply_coe_right (hf : IsTransgressionLift c f) (g : G) (n : N) :
+    d1 G M f (g, n) = g • f 1 := by
+  rw [d1_apply, hf.apply_mul, hf.apply_coe, smul_add]
   abel
 
 /-- The coboundary of a transgression lift takes values fixed by `N`. -/
@@ -678,7 +684,7 @@ theorem exists_isTransgressionLift_of_explicitInfl2_eq_zero
       ((z : (G ⧸ N) × (G ⧸ N) → FixedPoints.addSubgroup N M) (g, h) : M) - g • (a : M) :=
     fun g h => by
       have := hf g h
-      simp only [cocyclesMap2_apply, Subgroup.quotientMkContinuousMonoidHom_apply,
+      simp only [cocyclesMap2_apply, QuotientTopGroup.mk_apply,
         AddSubgroup.coe_subtype] at this
       rw [← this, d1_apply]
       simp only [f₀, smul_sub]
@@ -958,6 +964,13 @@ noncomputable def transgression (hN : IsClosed (N : Set G)) :
     H1ConjInvariants G M N →+ H2 (G ⧸ N) (FixedPoints.addSubgroup N M) :=
   transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_isClosed G M N hN
 
+/-- The transgression of a profinite group is `transgressionOfLifts` for the lifts of
+`exists_isTransgressionLift_of_isClosed`. -/
+theorem transgression_def (hN : IsClosed (N : Set G)) :
+    transgression G M N hN =
+      transgressionOfLifts G M N fun _ => exists_isTransgressionLift_of_isClosed G M N hN :=
+  (rfl)
+
 /-- **The transgression through an arbitrary lift.** The transgression of the class of `c` is the
 class of the descended coboundary of *any* transgression lift of `c`, not only of the
 section-dependent `transgressionLift`. -/
@@ -1023,7 +1036,7 @@ theorem explicitInfl2_injective_of_subsingleton (hN : IsClosed (N : Set G))
     [Subsingleton (H1ConjInvariants G M N)] :
     Function.Injective (explicitInfl2 G M N) := by
   rw [← AddMonoidHom.ker_eq_bot_iff, ← fiveTerm_exact_H2Q G M N hN, AddMonoidHom.range_eq_bot_iff]
-  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, AddMonoidHom.zero_apply]
+  exact AddMonoidHom.ext fun x ↦ by rw [Subsingleton.elim x 0, map_zero, zero_apply]
 
 /-- **The order count of the five-term sequence.** The sequence
 

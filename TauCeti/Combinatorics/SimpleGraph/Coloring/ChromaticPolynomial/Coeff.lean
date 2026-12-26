@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import TauCeti.Combinatorics.SimpleGraph.Coloring.ChromaticPolynomial.Basic
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Finite
 import TauCeti.Combinatorics.SimpleGraph.Coloring.DeletionContraction
@@ -23,6 +24,7 @@ decrease the number of components, and contracting it keeps the number of compon
 
 ## Main results
 
+* `SimpleGraph.isMonicOfDegree_chromaticPolynomial`: `P_G` is monic of degree `n`.
 * `SimpleGraph.coeff_chromaticPolynomial_card_sub_one`: for `n ≥ 1`, `[t^{n-1}] P_G = -m`.
 * `SimpleGraph.coeff_chromaticPolynomial_alternating`: `[t^i] P_G = 0` for `i < c`, and
   `(-1)^{n-i} [t^i] P_G > 0` for `c ≤ i ≤ n`.
@@ -136,6 +138,12 @@ private theorem coeffFacts_chromaticPolynomial (n : ℕ) :
     (ConnectedComponent.card_le_card_of_le (G.deleteEdges_le _)) hm0 (by omega)
 
 variable {V : Type u} [Fintype V] (G : SimpleGraph V) [Fintype G.edgeSet]
+
+/-- The chromatic polynomial of a graph with `n` vertices is monic of degree `n`. -/
+theorem isMonicOfDegree_chromaticPolynomial :
+    G.chromaticPolynomial.IsMonicOfDegree (Fintype.card V) :=
+  have h := coeffFacts_chromaticPolynomial _ _ G rfl rfl
+  (isMonicOfDegree_iff _ _).2 ⟨natDegree_le_iff_coeff_eq_zero.2 h.coeff_gt, h.coeff_top⟩
 
 /-- For a graph with `n ≥ 1` vertices, the coefficient of `t^{n-1}` in the chromatic polynomial
 is minus the number of edges. -/

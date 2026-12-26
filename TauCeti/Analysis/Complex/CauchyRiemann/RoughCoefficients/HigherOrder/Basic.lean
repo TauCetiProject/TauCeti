@@ -68,38 +68,39 @@ namespace IsWeakCRSolution
 
 /-- **The equation for `∂_t ξ`.** Let `ξ` be a weak solution of `∂_s ξ + J ∂_t ξ + S ξ = η` on
 `Ω` with Sobolev coefficients, `1/p + 1/q ≤ 1` and `p, q` finite. Suppose that `ξ` has a weak
-derivative `Dξ ∈ L^q_loc`, that `S` has a weak derivative `DS ∈ Lᵖ_loc`, and that `η` has a weak
-derivative `Dη`. Then `∂_t ξ = Dξ · I` is a weak solution of
+derivative `Dξ ∈ L^q_loc`, that `S` has a weak derivative `DS ∈ Lᵖ_loc` in the direction `I`, and
+that `η` has a weak derivative `Dη` in the direction `I`. Then `∂_t ξ = Dξ · I` is a weak solution
+of
 
 `∂_s (∂_t ξ) + J ∂_t (∂_t ξ) + (S + ∂_t J) ∂_t ξ = ∂_t η - (∂_t S) ξ`. -/
 theorem apply_I_of_hasWeakFDerivOn [FiniteDimensional ℝ V] {p q : ℝ≥0∞}
     (h : IsWeakCRSolution q Ω J DJ S ξ η) (hc : IsSobolevCRCoefficients p Ω J DJ S)
-    (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp : p ≠ ⊤) (hq : q ≠ ⊤) {DS : ℂ → ℂ →L[ℝ] V →L[ℝ] V}
-    (hS : HasWeakFDerivOn volume Ω S DS) (hDS : MemLpLoc p Ω DS) {Dξ Dη : ℂ → ℂ →L[ℝ] V}
-    (hξ : HasWeakFDerivOn volume Ω ξ Dξ) (hDξ : MemLpLoc q Ω Dξ)
-    (hη : HasWeakFDerivOn volume Ω η Dη) :
+    (hpq : p⁻¹ + q⁻¹ ≤ 1) (hp : p ≠ ⊤) (hq : q ≠ ⊤) {DS : ℂ → V →L[ℝ] V}
+    (hS : HasWeakLineDerivOn volume Ω S DS I) (hDS : MemLpLoc p Ω DS) {Dξ : ℂ → ℂ →L[ℝ] V}
+    {Dη : ℂ → V} (hξ : HasWeakFDerivOn volume Ω ξ Dξ) (hDξ : MemLpLoc q Ω Dξ)
+    (hη : HasWeakLineDerivOn volume Ω η Dη I) :
     IsWeakCRSolution q Ω J DJ (fun z => S z + DJ z I) (fun z => Dξ z I)
-      (fun z => Dη z I - DS z I (ξ z)) := by
-  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hξ h.memLpLoc hDξ h.locallyIntegrableOn).1 h
+      (fun z => Dη z - DS z (ξ z)) := by
+  have heq := (hc.isWeakCRSolution_iff_ae hpq hp hq hξ h.memLpLoc hDξ).1 h
   -- The case `e = i` of the differentiated equation, with `(∂_t J) ∂_t ξ` moved into the
   -- zeroth-order coefficient.
-  have hT := (hc.isWeakCRSolution_partial hpq hp hq hξ h.memLpLoc hDξ heq
-    (hS.hasWeakLineDerivOn I) (hDS.clm_comp (apply ℝ (V →L[ℝ] V) I))
-    (hη.hasWeakLineDerivOn I)).add_zeroth (hc.memLpLoc_deriv_apply I) hpq
+  have hT := (hc.isWeakCRSolution_partial hpq hp hq hξ h.memLpLoc hDξ heq hS hDS
+    hη).add_zeroth (hc.memLpLoc_deriv_apply I) hpq
   exact (isWeakCRSolution_congr_ae .rfl .rfl .rfl .rfl
     (.of_forall fun z => by abel)).1 hT
 
-/-- **Interior `W^{k+1,q}` regularity** (McDuff–Salamon, Proposition B.4.9). Let `p > 2`, let
+/-- **Interior `W^{k+1,q}` regularity** (McDuff–Salamon, Proposition B.4.9). Let
 `J ∈ W^{1,p}_loc` with `J² = -1` and `S ∈ Lᵖ_loc`, and let `ξ ∈ L^q_loc` be a weak solution of
-`∂_s ξ + J ∂_t ξ + S ξ = η` with `1/p + 1/q < 1` and `q ≤ p`. If moreover `J, S ∈ W^{k,p}_loc` and
-`η ∈ W^{k,q}_loc`, then `ξ ∈ W^{k+1,q}_loc`.
+`∂_s ξ + J ∂_t ξ + S ξ = η` with `1/p + 1/q < 1` and `q ≤ p`, so that `p > 2`. If moreover
+`J, S ∈ W^{k,p}_loc` and `η ∈ W^{k,q}_loc`, then `ξ ∈ W^{k+1,q}_loc`.
 
 For `k = 0` this is `TauCeti.IsWeakCRSolution.memWkpLoc_one_of_le` with `r = q`. -/
 theorem memWkpLoc_succ [FiniteDimensional ℝ V] {p q : ℝ≥0} {k : ℕ}
     (h : IsWeakCRSolution q Ω J DJ S ξ η) (hc : IsSobolevCRCoefficients p Ω J DJ S)
-    (hp : 2 < p) (hJ2 : ∀ᵐ z ∂volume.restrict Ω, J z * J z = -1)
+    (hJ2 : ∀ᵐ z ∂volume.restrict Ω, J z * J z = -1)
     (hpq : (p : ℝ≥0∞)⁻¹ + (q : ℝ≥0∞)⁻¹ < 1) (hqp : q ≤ p) (hJ : MemWkpLoc p Ω k J)
     (hS : MemWkpLoc p Ω k S) (hη : MemWkpLoc q Ω k η) : MemWkpLoc q Ω (k + 1) ξ := by
+  have hp : 2 < p := mod_cast ENNReal.two_lt_left_of_inv_add_inv_lt_one_of_le hpq (mod_cast hqp)
   have hq : 1 < q := by
     have : (1 : ℝ≥0∞) < q := ENNReal.one_lt_right_of_inv_add_inv_lt_one hpq
     exact_mod_cast this
@@ -116,8 +117,9 @@ theorem memWkpLoc_succ [FiniteDimensional ℝ V] {p q : ℝ≥0} {k : ℕ}
     have hDJk : MemWkpLoc p Ω k DJ := hJ.memWkpLoc_of_hasWeakFDerivOn hc.hasWeakFDerivOn
     -- `∂_t ξ` solves an equation of the same kind with data one order lower, so
     -- `∂_t ξ ∈ W^{k+1,q}_loc` by the induction hypothesis.
-    have hT := h.apply_I_of_hasWeakFDerivOn hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hDS
-      hDSk.memLpLoc hDξ hDξk.memLpLoc hDη
+    have hT := h.apply_I_of_hasWeakFDerivOn hc hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top
+      (hDS.hasWeakLineDerivOn I) (hDSk.clm_comp (apply ℝ (V →L[ℝ] V) I)).memLpLoc hDξ
+      hDξk.memLpLoc (hDη.hasWeakLineDerivOn I)
     have hDSξ : MemWkpLoc q Ω k (fun z => DS z I (ξ z)) :=
       (hDSk.clm_comp (apply ℝ (V →L[ℝ] V) I)).bilin_of_memWkpLoc_succ
         (ContinuousLinearMap.id ℝ (V →L[ℝ] V)) hp hq hqp hξ
@@ -127,7 +129,7 @@ theorem memWkpLoc_succ [FiniteDimensional ℝ V] {p q : ℝ≥0} {k : ℕ}
         ((hDηk.clm_comp (apply ℝ V I)).sub hDSξ)
     -- `∂_s ξ = η - J ∂_t ξ - S ξ` almost everywhere, which is in `W^{k+1,q}_loc`.
     have heq := (hc.isWeakCRSolution_iff_ae hpq.le ENNReal.coe_ne_top ENNReal.coe_ne_top hDξ
-      hξ.memLpLoc hDξk.memLpLoc h.locallyIntegrableOn).1 h
+      hξ.memLpLoc hDξk.memLpLoc).1 h
     have h1 : MemWkpLoc q Ω (k + 1) (fun z => Dξ z 1) :=
       ((hη.sub (hJ.clm_apply_succ hp hq hqp hTk)).sub (hS.clm_apply_succ hp hq hqp hξ)).congr_ae
         (heq.mono fun z hz => by simp only [Pi.sub_apply, ← hz]; abel)

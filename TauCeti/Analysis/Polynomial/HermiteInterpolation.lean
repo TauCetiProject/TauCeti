@@ -57,6 +57,9 @@ ultrametric coefficient bound by `‖((s! : ℕ) : K)⁻¹‖`
 * `Polynomial.norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_le`,
   `Polynomial.norm_coeff_le_of_norm_eval_hasseDeriv_mul_pow_le`: `B`-weighted and unit-ball
   coefficient bounds from Cauchy-scaled Hasse jets `‖(hasseDeriv k f).eval (a i)‖ * ϱ ^ k ≤ C`.
+* `Polynomial.norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_mul_prod_le`: the
+  `B`-weighted coefficient bound from Hasse jets weighted by the product-refined Hermite basis
+  bound, which keeps the actual distances between the nodes.
 * `Polynomial.norm_coeff_hermiteJetEquiv_symm_le`: coefficient bound
   `C * (ϱ ^ ((∑ i, m i) - 1))⁻¹` for Hermite interpolation of Hasse jets bounded by `C`.
 * `Polynomial.exists_iterate_derivative_eval_eq_ite_of_isUltrametricDist`: existence of a
@@ -232,6 +235,28 @@ theorem norm_coeff_hermiteBasis_le {a : ι → R}
   (norm_coeff_hermiteBasis_le_inv_pow_sub ha m x ha1 hϱ0 hϱ1 hsep n).trans <|
     inv_anti₀ (pow_pos hϱ0 _) (pow_le_pow_of_le_one hϱ0.le hϱ1 (by omega))
 
+/-- **Product-refined weighted coefficient bound from Hasse jets.** Let `f` have degree below
+`∑ i, m i`, let all nodes have norm at most `B`, with pairwise unit differences of norm at least
+`ϱ ∈ (0, B]`. If every Hasse jet of `f`, weighted by the Hermite basis bound
+`B ^ k * (∏ j ≠ i, (B / ‖a i - a j‖) ^ m j) * (B / ϱ) ^ (m i - 1 - k)`, is at most `C ≥ 0`, then
+`‖f.coeff n‖ * B ^ n ≤ C`. Unlike
+`Polynomial.norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_le`, the loss at the node `a i`
+is the product of the actual distances to the other nodes rather than `ϱ ^ (∑ j, m j - 1)`. -/
+theorem norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_mul_prod_le [DecidableEq ι]
+    {a : ι → R} (ha : Pairwise fun i j ↦ IsUnit (a i - a j)) {m : ι → ℕ} {f : R[X]}
+    (hf : f.degree < ∑ i, m i) {B ϱ C : ℝ} (haB : ∀ i, ‖a i‖ ≤ B) (hϱ0 : 0 < ϱ) (hϱB : ϱ ≤ B)
+    (hsep : ∀ i j, i ≠ j → ϱ ≤ ‖a i - a j‖) (hC0 : 0 ≤ C)
+    (hjet : ∀ i, ∀ k < m i, ‖(hasseDeriv k f).eval (a i)‖ * B ^ k *
+      ((∏ j ∈ univ.erase i, (B / ‖a i - a j‖) ^ m j) * (B / ϱ) ^ (m i - 1 - k)) ≤ C) (n : ℕ) :
+    ‖f.coeff n‖ * B ^ n ≤ C := by
+  have hB0 : 0 ≤ B := hϱ0.le.trans hϱB
+  rw [← sum_eval_hasseDeriv_smul_hermiteBasis ha m hf]
+  refine norm_coeff_sum_mul_pow_le univ _ hB0 hC0 fun x _ ↦ ?_
+  have hb := norm_coeff_hermiteBasis_mul_pow_le_prod_mul_pow_mul_pow ha m x haB hϱ0 hϱB
+    (fun i hi ↦ hsep x.1 i (Ne.symm hi)) n
+  refine (norm_coeff_smul_mul_pow_le _ hB0 hb).trans (le_of_eq_of_le ?_ (hjet x.1 x.2 x.2.isLt))
+  ring
+
 /-- **Weighted polynomial coefficient bound from Cauchy-scaled Hasse jets.** If `f` has degree below
 `∑ i, m i`, all nodes have norm at most `B` with pairwise unit differences of norm at least
 `ϱ ∈ (0, B]`, and `‖(hasseDeriv k f).eval (a i)‖ * ϱ ^ k ≤ C` for all `i` and `k < m i`, then
@@ -242,26 +267,32 @@ theorem norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_le {a : ι → R}
     (hsep : ∀ i j, i ≠ j → ϱ ≤ ‖a i - a j‖) (hC0 : 0 ≤ C)
     (hjet : ∀ i, ∀ k < m i, ‖(hasseDeriv k f).eval (a i)‖ * ϱ ^ k ≤ C) (n : ℕ) :
     ‖f.coeff n‖ * B ^ n ≤ C * (B / ϱ) ^ ((∑ i, m i) - 1) := by
+  classical
   have hB0 : 0 ≤ B := hϱ0.le.trans hϱB
   have hBϱ0 : 0 ≤ B / ϱ := div_nonneg hB0 hϱ0.le
-  rw [← sum_eval_hasseDeriv_smul_hermiteBasis ha m hf]
-  refine norm_coeff_sum_mul_pow_le univ _ hB0 (by positivity) fun x _ ↦ ?_
-  have hb := norm_coeff_hermiteBasis_mul_pow_le_of_le_norm_sub ha m x haB hϱ0 hϱB
-    (fun i hi ↦ hsep x.1 i hi.symm) n
-  have hexp : (x.2 : ℕ) + ((∑ i, m i) - 1 - x.2) = (∑ i, m i) - 1 := by
-    have hm : m x.1 ≤ ∑ i, m i := single_le_sum (fun _ _ ↦ Nat.zero_le _) (mem_univ x.1)
-    have hx := x.2.isLt
+  refine norm_coeff_mul_pow_le_of_norm_eval_hasseDeriv_mul_pow_mul_prod_le ha hf haB hϱ0 hϱB hsep
+    (mul_nonneg hC0 (pow_nonneg hBϱ0 _)) (fun i k hk ↦ ?_) n
+  -- each distance to another node is at least `ϱ`, and `B ^ k = ϱ ^ k * (B / ϱ) ^ k`
+  have hprod : ∏ j ∈ univ.erase i, (B / ‖a i - a j‖) ^ m j ≤
+      (B / ϱ) ^ (∑ j ∈ univ.erase i, m j) := by
+    rw [← prod_pow_eq_pow_sum]
+    gcongr with j hj
+    exact hsep i j (mem_erase.1 hj).1.symm
+  have hexp : k + ((∑ j ∈ univ.erase i, m j) + (m i - 1 - k)) = (∑ j, m j) - 1 := by
+    have := sum_erase_add univ m (mem_univ i)
     omega
-  have hBpow : B ^ (x.2 : ℕ) = ϱ ^ (x.2 : ℕ) * (B / ϱ) ^ (x.2 : ℕ) := by
-    rw [← mul_pow, mul_div_cancel₀ _ hϱ0.ne']
-  refine (norm_coeff_smul_mul_pow_le _ hB0 hb).trans ?_
-  calc ‖(hasseDeriv x.2 f).eval (a x.1)‖ * (B ^ (x.2 : ℕ) * (B / ϱ) ^ ((∑ i, m i) - 1 - x.2))
-      = (‖(hasseDeriv x.2 f).eval (a x.1)‖ * ϱ ^ (x.2 : ℕ)) *
-          ((B / ϱ) ^ (x.2 : ℕ) * (B / ϱ) ^ ((∑ i, m i) - 1 - x.2)) := by rw [hBpow]; ring
-    _ = (‖(hasseDeriv x.2 f).eval (a x.1)‖ * ϱ ^ (x.2 : ℕ)) *
-          (B / ϱ) ^ ((∑ i, m i) - 1) := by rw [← pow_add, hexp]
-    _ ≤ C * (B / ϱ) ^ ((∑ i, m i) - 1) :=
-        mul_le_mul_of_nonneg_right (hjet x.1 x.2 x.2.isLt) (pow_nonneg hBϱ0 _)
+  calc ‖(hasseDeriv k f).eval (a i)‖ * B ^ k *
+        ((∏ j ∈ univ.erase i, (B / ‖a i - a j‖) ^ m j) * (B / ϱ) ^ (m i - 1 - k))
+      ≤ ‖(hasseDeriv k f).eval (a i)‖ * (ϱ ^ k * (B / ϱ) ^ k) *
+          ((B / ϱ) ^ (∑ j ∈ univ.erase i, m j) * (B / ϱ) ^ (m i - 1 - k)) := by
+        rw [← mul_pow, mul_div_cancel₀ _ hϱ0.ne']
+        gcongr
+    _ = ‖(hasseDeriv k f).eval (a i)‖ * ϱ ^ k * (B / ϱ) ^ ((∑ j, m j) - 1) := by
+        rw [← hexp, pow_add, pow_add]
+        ring
+    _ ≤ C * (B / ϱ) ^ ((∑ j, m j) - 1) := by
+        gcongr
+        exact hjet i k hk
 
 /-- **Ultrametric bound for Hasse-jet Hermite interpolation.** If the nodes lie in the closed unit
 ball with pairwise unit differences of norm at least `ϱ ∈ (0, 1]` and all prescribed Hasse jets have

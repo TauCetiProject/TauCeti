@@ -123,7 +123,7 @@ theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : 
   rcases eq_or_ne p q with rfl | hpq
   · -- `Φ_{p²}(X) = Φ_p(X^p)` and `Φ_p = 1 + X + ... + X^(p - 1)`
     have : Fact p.Prime := ⟨hp⟩
-    rw [← cyclotomic_expand_eq_cyclotomic hp dvd_rfl, coeff_expand hp.pos, cyclotomic_prime,
+    rw [← expand_cyclotomic_of_dvd dvd_rfl, coeff_expand hp.pos, cyclotomic_prime,
       coeff_sum_X_pow]
     split_ifs <;> simp
   have hcop := (Nat.coprime_primes hp hq).mpr hpq

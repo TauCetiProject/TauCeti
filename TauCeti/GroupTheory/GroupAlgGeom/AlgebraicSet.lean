@@ -467,7 +467,7 @@ theorem Rad_empty : Rad ι (∅ : Set (GX G X)) = I ι Set.univ := by
 /-- The radical of `S` is the whole of `G[X]` if and only if evaluation at every solution of `S` in
 `H` is trivial. -/
 theorem Rad_eq_top_iff : Rad ι S = ⊤ ↔ ∀ v ∈ V ι S, eval ι v = 1 := by
-  simp only [eq_top_iff', mem_Rad, MonoidHom.ext_iff, MonoidHom.one_apply]
+  simp only [eq_top_iff', mem_Rad, MonoidHom.ext_iff, one_apply]
   exact ⟨fun h v hv w => h w v hv, fun h w v hv => h v hv w⟩
 
 /-- The radical of a system without solutions in `H` is the whole of `G[X]`. -/

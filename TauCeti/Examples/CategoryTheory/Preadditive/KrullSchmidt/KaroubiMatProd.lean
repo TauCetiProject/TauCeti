@@ -10,8 +10,8 @@ public import TauCeti.CategoryTheory.Idempotents.MatSingleObj
 /-!
 # The objects of `Karoubi (Mat_ C₁)` for `End = k × k`
 
-Let `k` be a field and `C₁ = SingleObj (k × k)` the one-object category with endomorphism ring
-`k × k`. The objects of the abstract idempotent-complete category `Karoubi (Mat_ C₁)` are
+Let `k` be a division ring and `C₁ = SingleObj (k × k)` the one-object category with endomorphism
+ring `k × k`. The objects of the abstract idempotent-complete category `Karoubi (Mat_ C₁)` are
 classified by pairs `(m, n)` of natural numbers
 (`CategoryTheory.Idempotents.Karoubi.rankPair`): an object is an
 idempotent matrix `e` over `k × k`, and `(m, n)` are the ranks of its two components. Biproducts
@@ -20,7 +20,7 @@ add the pairs, every pair occurs, and the indecomposable objects are those with 
 
 The proof goes through the class of `e` in the monoid of idempotent matrices
 (`CategoryTheory.Idempotents.Karoubi.idempotentClass`), which splits along `k × k`
-(`TauCeti.IdempotentMonoid.prodEquiv`) and is `ℕ` over a field
+(`TauCeti.IdempotentMonoid.prodEquiv`) and is `ℕ` over a division ring
 (`TauCeti.IdempotentMonoid.finrankAddEquiv`).
 -/
 
@@ -56,7 +56,7 @@ open Limits TauCeti TauCeti.KaroubiMatProd
 
 universe u
 
-variable {k : Type u} [Field k]
+variable {k : Type u} [DivisionRing k]
 
 /-- The pair `(m, n)` of an object of `Karoubi (Mat_ C₁)`: the ranks of the two components of its
 idempotent. -/

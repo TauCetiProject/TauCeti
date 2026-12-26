@@ -293,7 +293,7 @@ theorem pushforward_smulLeftCLM (χ : 𝓓(Ω, ℝ)) (T : 𝓓'(Ω, F))
   obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) χ.hasCompactSupport.isCompact
     χ.tsupport_subset
   rw [pushforward_apply_eq_cutoffCompCLM f (hθ.filter_mono (nhdsSet_mono (inter_subset_left.trans
-    (inter_subset_right.trans ((dsupport_smulLeftCLM_subset_inter _ T).trans inter_subset_left))))),
+    (inter_subset_right.trans (dsupport_smulLeftCLM_subset_left T _))))),
     Distribution.smulLeftCLM_apply_apply, cutoffPushforwardCLM_apply]
   congr 1
   ext x

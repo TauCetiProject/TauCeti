@@ -21,7 +21,8 @@ For real `t`, the complex number `1 + t ^ 2` is nonzero (`Complex.one_add_ofReal
 needed to clear the denominator of kernels such as `t / (1 + t ^ 2)`.
 
 Multiplying a complex number by a natural number scales its imaginary part by that natural
-number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`).
+number (`Complex.im_natCast_mul`), preserving positivity (`Complex.im_natCast_mul_pos`). Dividing
+by a positive natural number also preserves positivity (`Complex.im_div_natCast_pos`).
 
 The points `n + 1 + iy` lie in the open right half-plane
 (`Complex.re_natCast_add_one_add_mul_I_pos`).
@@ -63,6 +64,12 @@ theorem im_natCast_mul_pos {k : ℕ} {z : ℂ} (hk : 0 < k) (hz : 0 < z.im) :
     0 < ((k : ℂ) * z).im := by
   rw [im_natCast_mul]
   exact mul_pos (Nat.cast_pos.mpr hk) hz
+
+/-- Dividing a complex number with positive imaginary part by a positive natural number
+preserves positivity of the imaginary part. -/
+theorem im_div_natCast_pos {k : ℕ} {z : ℂ} (hk : 0 < k) (hz : 0 < z.im) : 0 < (z / k).im := by
+  rw [div_natCast_im]
+  exact div_pos hz (Nat.cast_pos.mpr hk)
 
 /-- A positive shifted natural number plus a purely imaginary number has positive real part. -/
 theorem re_natCast_add_one_add_mul_I_pos (n : ℕ) (y : ℝ) :

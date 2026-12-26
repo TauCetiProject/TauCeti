@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.TwistingSheaf.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
@@ -98,19 +99,12 @@ private def fromTwistLocal (i : Fin 2) :
     ((if i = 0 then (1 : ℤ) else -1) • chartDifferential R i)
 
 
-private lemma chartCoordinate_eq (i : Fin 2) : chartCoordinate R i =
-    (projectiveLine R).presheaf.map (eqToHom (image_awayι_top R i)).op
-      (affineCoordinate R i) := by
-  apply (chartSectionsEquiv R i).injective
-  rw [chartCoordinate, RingEquiv.apply_symm_apply, affineCoordinate_def,
-    chartSectionsEquiv_awayToSection,
-    AlgEquiv.apply_symm_apply]
-
 private lemma chartCoordinate_res_mul (V : (projectiveLine R).Opens)
     (h₀ : V ≤ chartOpen R 0) (h₁ : V ≤ chartOpen R 1) :
     (projectiveLine R).presheaf.map (homOfLE h₀).op (chartCoordinate R 0) *
       (projectiveLine R).presheaf.map (homOfLE h₁).op (chartCoordinate R 1) = 1 := by
-  rw [chartCoordinate_eq, chartCoordinate_eq, ← Functor.map_comp_apply,
+  rw [chartCoordinate, chartCoordinate, chartSectionsEquiv_symm_X_eq_affineCoordinate,
+    chartSectionsEquiv_symm_X_eq_affineCoordinate, ← Functor.map_comp_apply,
     ← Functor.map_comp_apply]
   exact affineCoordinate_res_mul R V (h₀.trans (image_awayι_top R 0).le)
     (h₁.trans (image_awayι_top R 1).le)
@@ -122,7 +116,7 @@ private lemma twistGenerator_transition (V : (projectiveLine R).Opens)
       ((projectiveLine R).presheaf.map (homOfLE h₀).op (chartCoordinate R 0)) ^ 2 •
         Proj.twistingSheaf.chartGenerator (-2) (coord R 1) (coord_mem R 1)
           V (h₁.trans (image_awayι_top R 1).le) := by
-  rw [chartCoordinate_eq, ← Functor.map_comp_apply]
+  rw [chartCoordinate, chartSectionsEquiv_symm_X_eq_affineCoordinate, ← Functor.map_comp_apply]
   -- At degree two the integer cast is a numeral and the reverse of chart zero is chart one.
   exact chartGenerator_neg_transition R 2 0 V (h₀.trans (image_awayι_top R 0).le)
     (h₁.trans (image_awayι_top R 1).le)
@@ -298,6 +292,11 @@ def relativeDifferentialsIsoTwistingSheaf : (projectiveLine R).relativeDifferent
     Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (-2) :=
   (asIso (fromTwist R)).symm
 
+/-- Relative differentials on the projective line form an invertible sheaf. -/
+instance isInvertible_projectiveLine_relativeDifferentials :
+    SheafOfModules.isInvertible (projectiveLine R) ((projectiveLine R).relativeDifferentials R) :=
+  TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials R
+
 /-- On every open in a standard chart, the inverse comparison sends the twisting generator
 to the differential of the affine coordinate, with a negative sign on the second chart. -/
 @[simp]
@@ -317,7 +316,7 @@ lemma relativeDifferentialsIsoTwistingSheaf_inv_chartGenerator (i : Fin 2)
       (fromTwistLocal_generator R i V hi')
   have hcoord : (projectiveLine R).presheaf.map (homOfLE hi').op (chartCoordinate R i) =
       (projectiveLine R).presheaf.map (homOfLE hi).op (affineCoordinate R i) := by
-    rw [chartCoordinate_eq, ← Functor.map_comp_apply]
+    rw [chartCoordinate, chartSectionsEquiv_symm_X_eq_affineCoordinate, ← Functor.map_comp_apply]
     rfl
   let D := (projectiveLine R).universalDerivation R
   have hformula := h.trans ((map_zsmul

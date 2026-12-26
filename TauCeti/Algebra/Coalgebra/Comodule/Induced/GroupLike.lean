@@ -10,10 +10,11 @@ public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
-public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 import TauCeti.Algebra.Coalgebra.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.SemiInvariant.Functional
 import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
@@ -110,6 +111,27 @@ theorem _root_.LinearMap.mem_leftSemiInvariants {f : C →ₗ[R] D} {h : D} {c :
   rw [LinearMap.leftSemiInvariants, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
 
+/-- Left semi-invariance descends to a linear map with larger kernel: if
+`(f ⊗ id) Δ(c) = f c₀ ⊗ c`, then `(g ⊗ id) Δ(c) = g c₀ ⊗ c`. -/
+theorem _root_.LinearMap.leftSemiInvariants_le_of_ker_le
+    {E : Type*} [AddCommMonoid E] [Module R E] (f : C →ₗ[R] D) (g : C →ₗ[R] E)
+    (hfg : LinearMap.ker f ≤ LinearMap.ker g) {c₀ : C} :
+    f.leftSemiInvariants (f c₀) ≤ g.leftSemiInvariants (g c₀) := by
+  let : AddCommGroup C := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup D := Module.addCommMonoidToAddCommGroup R
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup R
+  intro c hc
+  rw [LinearMap.mem_leftSemiInvariants] at hc ⊢
+  have hex := Module.Flat.rTensor_exact C (LinearMap.exact_subtype_ker_map f)
+  obtain ⟨y, hy⟩ := (hex (Coalgebra.comul c - c₀ ⊗ₜ[R] c)).mp (by
+    rw [map_sub, hc, LinearMap.rTensor_tmul, sub_self])
+  have h0 : g ∘ₗ (LinearMap.ker f).subtype = 0 :=
+    LinearMap.ext fun x ↦ hfg x.property
+  have := congrArg (g.rTensor C) hy
+  rw [← LinearMap.rTensor_comp_apply, h0, map_sub, LinearMap.rTensor_zero,
+    LinearMap.zero_apply, LinearMap.rTensor_tmul, eq_comm, sub_eq_zero] at this
+  exact this
+
 end SemiInvariants
 
 end TauCeti.Comodule
@@ -150,16 +172,10 @@ attaches to `φ`. -/
 theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid M] [Module R M]
     [Comodule R C M] {χ : GroupLike R D} {f : C →ₗc[R] D} {φ : Module.Dual R M}
     (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
-    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f := by
-  have h : (f : C →ₗ[R] D) ∘ₗ matrixCoefficientLinear (C := C) φ =
-      LinearMap.toSpanSingleton R D (χ : D) ∘ₗ φ :=
-    LinearMap.ext fun m ↦ by simpa using hφ m
-  rw [mem_leftWeightSubcomodule, comul_matrixCoefficient, LinearMap.rTensor_def,
-    ← LinearMap.comp_apply, ← TensorProduct.map_comp, h, LinearMap.comp_id,
-    matrixCoefficient_def]
-  induction coact (R := R) (C := C) m with
-  | tmul x c => simp [TensorProduct.smul_tmul]
-  | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
+    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f :=
+  mem_leftWeightSubcomodule.mpr <|
+    LinearMap.rTensor_comul_matrixCoefficient
+      (LinearMap.mem_semiInvariantFunctionals.mpr fun v ↦ by simpa using hφ v) m
 
 /-- **The restriction of a function of left weight `χ`.** A function `F` with
 `F(b g) = χ(b) F(g)` restricts along `f` to `F(1) χ`: in terms of coalgebras, `f c = ε(c) • χ`. -/

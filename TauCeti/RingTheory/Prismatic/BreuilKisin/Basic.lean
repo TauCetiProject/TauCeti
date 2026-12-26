@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DeltaRing.Log.MonoidFrobenius
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
 public import TauCeti.RingTheory.DeltaRing.WittVector
 public import TauCeti.RingTheory.Polynomial.Eisenstein.DiscreteValuationRing
+public import TauCeti.RingTheory.WittVector.KisinMap
 public import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -47,6 +48,8 @@ condition `p ∈ I + φ(I) A` on the ideal `I = (E)` of the Breuil–Kisin prism
   the `p`-th power map (multiplication by `p` on `ℕ`) with the ring Frobenius.
 * `TauCeti.isDistinguished_powerSeries_wittVector_iff`: a power series over `W(k)` is
   distinguished exactly when its constant coefficient is.
+* `TauCeti.WittVector.isDeltaMap_kisinMap`: the Kisin map `W(k)⟦u⟧ → W(R)`, `u ↦ [ϖ]`, is a map
+  of `δ`-rings.
 * `TauCeti.isDistinguished_coe_of_isEisensteinAt`: Eisenstein polynomials are distinguished.
 * `TauCeti.natCast_mem_span_frobenius_of_isEisensteinAt`: `p ∈ (E, φ(E))`.
 
@@ -109,6 +112,16 @@ theorem constantCoeff_delta_powerSeries_wittVector (f : (WittVector p k)⟦X⟧)
 theorem isDistinguished_powerSeries_wittVector_iff (f : (WittVector p k)⟦X⟧) :
     IsDistinguished p f ↔ IsDistinguished p (PowerSeries.constantCoeff f) :=
   isDistinguished_powerSeries_iff WittVector.isRegular_natCast f
+
+/-- **The Kisin map is a map of `δ`-rings** `W(k)⟦u⟧ → W(R)`, `u ↦ [ϖ]`: it intertwines the
+Frobenius of `W(k)⟦u⟧`, which sends `u` to `u ^ p`, with the Witt vector Frobenius of `W(R)`, and
+`p` is a nonzerodivisor on `W(R)`. -/
+theorem WittVector.isDeltaMap_kisinMap {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p]
+    (σ : k →+* R) (ϖ : R) [IsAdicComplete (Ideal.span {ϖ}) R] :
+    IsDeltaMap p (WittVector.kisinMap p σ ϖ) := by
+  refine (isDeltaMap_iff_comp_frobenius _root_.WittVector.isRegular_natCast _).2
+    (RingHom.ext fun f ↦ ?_)
+  simp [WittVector.frobenius_kisinMap, frobenius_powerSeries_wittVector]
 
 end PerfectRing
 

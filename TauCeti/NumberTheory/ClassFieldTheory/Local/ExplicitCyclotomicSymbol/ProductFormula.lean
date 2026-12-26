@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.ExplicitCyclotomicSymbol.Basic
 import Mathlib.Data.Nat.Factorization.Induction
-import TauCeti.Data.ZMod.Divisibility
+import TauCeti.Data.ZMod.ChineseRemainder
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
@@ -66,7 +66,7 @@ private theorem symbolProd_apply (b : ℚˣ) :
       (∏ ℓ ∈ T.attach,
         haveI : Fact (ℓ : ℕ).Prime := ⟨hT ℓ ℓ.property⟩
         cyclotomicSymbol m ℓ (Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom b)) := by
-  simp only [symbolProd, MonoidHom.mul_apply, MonoidHom.finsetProd_apply, MonoidHom.comp_apply]
+  simp only [symbolProd, mul_apply, prod_apply, MonoidHom.comp_apply]
 
 /-- At `-1`, modulo every `p ^ k ∣ m`, the real symbol and the symbol at `p` are both `-1`, and
 the other symbols are trivial. -/

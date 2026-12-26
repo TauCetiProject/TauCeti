@@ -79,13 +79,9 @@ private theorem hasFDerivAt_sub_taylor_two {f : E → F} {f' : E → E →L[ℝ]
     (hy : HasFDerivAt f (f' y) y) :
     HasFDerivAt (fun x' ↦ f x' - f x - f' x (x' - x) - (2⁻¹ : ℝ) • S (x' - x) (x' - x))
       (f' y - f' x - S (y - x)) y := by
-  have hq : HasFDerivAt (fun y ↦ (2⁻¹ : ℝ) • S (y - x) (y - x)) (S (y - x)) y := by
-    refine (((S.hasFDerivAt_apply_self (y - x)).comp y
-      ((hasFDerivAt_id y).sub_const x)).const_smul (2⁻¹ : ℝ)).congr_fderiv
-        (ContinuousLinearMap.ext fun v ↦ ?_)
-    simp only [smul_apply, ContinuousLinearMap.comp_apply, add_apply,
-      ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply, hS v (y - x)]
-    module
+  have hq := (S.hasFDerivAt_inv_two_smul_apply_self_of_symm hS (y - x)).comp y
+    ((hasFDerivAt_id y).sub_const x)
+  rw [ContinuousLinearMap.comp_id] at hq
   exact (((hy.sub_const (f x)).sub
     ((f' x).hasFDerivAt.comp y ((hasFDerivAt_id y).sub_const x))).sub hq).congr_fderiv
       (by ext v; simp)

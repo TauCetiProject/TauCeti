@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Algebra.Subalgebra.Nilpotent
 public import TauCeti.RepresentationTheory.Quiver.AdmissibleIdeal.Kernel
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 public import TauCeti.RingTheory.Idempotents.Corner.RadicalLayer
 public import TauCeti.RingTheory.Morita.BasicAlgebra
+import TauCeti.Algebra.Algebra.Subalgebra.Nilpotent
 import TauCeti.RingTheory.Idempotents.LinearIndependent
 
 /-!
@@ -213,7 +213,6 @@ theorem _root_.CompleteOrthogonalIdempotents.exists_surjective_pathAlgebra_isAdm
       (∀ {i j : Q} (a : i ⟶ j), F (ofArrow a) ∈ Ring.jacobson A) ∧
       (∀ i j, Fintype.card (i ⟶ j) =
         Module.finrank k (radicalLayerCorner k (Ring.jacobson A) (e j) (e i))) := by
-  classical
   have : IsArtinianRing A := IsArtinianRing.of_finite k A
   have hJ : IsNilpotent (Ring.jacobson A) := IsSemiprimaryRing.isNilpotent
   -- The arrows `i ⟶ j` index a basis of the `(j, i)`-corner of `J ⧸ J ^ 2`.

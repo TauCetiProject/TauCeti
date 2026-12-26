@@ -37,6 +37,8 @@ results can be applied to every injective `A`, and records that it is holomorphi
 * `TauCeti.ComplexProjectiveSpace.mem_range_line_iff`: the points of the line of `A` are the lines
   of `ℂⁿ⁺²` in the plane `range A`; so two lines have the same points exactly when their planes
   agree (`TauCeti.ComplexProjectiveSpace.range_line_eq_range_line_iff`).
+* `TauCeti.ComplexProjectiveSpace.exists_mem_range_line`: two distinct points lie on a common
+  line.
 * `TauCeti.ComplexProjectiveSpace.line_apply_smul`: reparametrizing the line of `A` by a Möbius
   transformation `g` gives the line of `A ∘ g`.
 
@@ -136,5 +138,24 @@ theorem range_line_eq_range_line_iff {B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2
     Set.ext fun p ↦ (mem_range_line_iff hC p).trans (Projectivization.mem_range_map_iff hC _).symm
   rw [key, key, preimage_eq_preimage (homeomorphProjectivization (n + 1)).surjective,
     Projectivization.range_map_eq_range_map_iff]
+
+/-- **A line through two distinct points.** Two distinct points `p` and `q` of `CPⁿ⁺¹` lie on a
+common line: the line of the map `ℂ² → ℂⁿ⁺²` sending the standard basis to representatives of `p`
+and `q`, which is injective since the representatives are linearly independent. -/
+theorem exists_mem_range_line {p q : ComplexProjectiveSpace (n + 1)} (hpq : p ≠ q) :
+    ∃ (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Injective A),
+      p ∈ range (line A hA) ∧ q ∈ range (line A hA) := by
+  set e := homeomorphProjectivization (n + 1)
+  set v : Fin 2 → Fin (n + 2) → ℂ := ![(e p).rep, (e q).rep]
+  have hA : Injective (Fintype.linearCombination ℂ v) :=
+    (Projectivization.linearIndependent_pair_iff_ne.2
+      (e.injective.ne hpq)).fintypeLinearCombination_injective
+  -- A point lies on the line once its representative is a value of the map.
+  have hmem (r : ComplexProjectiveSpace (n + 1)) (i : Fin 2) (hi : v i = (e r).rep) :
+      r ∈ range (line _ hA) := by
+    rw [mem_range_line_iff, Projectivization.submodule_eq, Submodule.span_singleton_le_iff_mem,
+      ← hi]
+    exact ⟨Pi.single i 1, by rw [Fintype.linearCombination_apply_single, one_smul]⟩
+  exact ⟨_, hA, hmem p 0 rfl, hmem q 1 rfl⟩
 
 end TauCeti.ComplexProjectiveSpace

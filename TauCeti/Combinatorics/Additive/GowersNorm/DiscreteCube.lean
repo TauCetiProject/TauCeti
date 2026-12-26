@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.BooleanRing
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Data.Set.Piecewise
-public import Mathlib.InformationTheory.Hamming
+public import TauCeti.InformationTheory.Hamming
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.InformationTheory.Hamming
 
 /-!
 # The discrete cube
@@ -40,6 +38,9 @@ the cube is the product of the two halves `Fin.cons false ω` and `Fin.cons true
 `Fin.cons b ω` from their values on `ω` (`TauCeti.DiscreteCube.conjPow_cons`,
 `TauCeti.DiscreteCube.shift_cons`, `TauCeti.DiscreteCube.select_cons`), as the weight is by
 `TauCeti.hammingNorm_cons`.
+
+In positive dimension, exactly half the vertices have even weight and hence leave their factor
+unconjugated in the cube product (`TauCeti.natCard_even_hammingNorm`).
 
 ## References
 
@@ -72,11 +73,6 @@ theorem prod_cons {M : Type*} [CommMonoid M] {k : ℕ} (F : (Fin (k + 1) → Boo
 section ConjPow
 
 variable {ι : Type*} [Fintype ι]
-
-/-- The weight of a vertex is the number of its coordinates equal to `true`. -/
-theorem hammingNorm_eq_card_filter (ω : ι → Bool) :
-    hammingNorm ω = #{i | ω i = true} := by
-  simp only [hammingNorm, Bool.zero_eq_false, Bool.ne_false_iff]
 
 /-- The ring endomorphism `C^{|ω|}` of `ℂ`: complex conjugation when the weight `hammingNorm ω`
 of the vertex `ω` is odd, and the identity when it is even. -/
@@ -159,6 +155,22 @@ theorem conjPow_cons {k : ℕ} (b : Bool) (ω : Fin k → Bool) (z : ℂ) :
       if b then conj (conjPow ω z) else conjPow ω z := by
   cases b <;> by_cases h : Even (hammingNorm ω) <;>
     simp [conjPow_apply, hammingNorm_cons, Bool.zero_eq_false, h, Nat.even_add_one]
+
+/-- In positive dimension, the product of the conjugates `conjPow ω z` of a fixed `z` over all the
+vertices of the cube is the real number `‖z‖ ^ 2 ^ |ι|`: half of the factors are `z` and half are
+`conj z`. -/
+theorem prod_conjPow [DecidableEq ι] [Nonempty ι] (z : ℂ) :
+    ∏ ω : ι → Bool, conjPow ω z = (‖z‖ : ℂ) ^ 2 ^ Fintype.card ι := by
+  obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (Fintype.card_ne_zero (α := ι))
+  let e : Fin (k + 1) ≃ ι := (Fintype.equivFinOfCardEq hk).symm
+  rw [← (e.arrowCongr (Equiv.refl Bool)).prod_comp, hk, DiscreteCube.prod_cons]
+  have h (ω : Fin (k + 1) → Bool) : conjPow (e.arrowCongr (Equiv.refl Bool) ω) z = conjPow ω z := by
+    rw [← conjPow_comp_equiv e (e.arrowCongr (Equiv.refl Bool) ω)]
+    congr 2
+    ext i
+    simp
+  simp only [h, conjPow_cons, Bool.false_eq_true, ↓reduceIte, ← map_prod, Complex.mul_conj']
+  simp [norm_prod, pow_succ, pow_mul]
 
 end ConjPow
 

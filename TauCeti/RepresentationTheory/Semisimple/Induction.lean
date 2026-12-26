@@ -44,6 +44,11 @@ finite-index subgroup is exact, so `Ind_H^G` of a composition series of `ρ` is 
 `N ≤ H` above, `Ind_H^G (ρ^ss)` is semisimple, so induction commutes with semisimplification:
 `(Ind_H^G ρ)^ss ≅ Ind_H^G (ρ^ss)` (`Representation.nonempty_equiv_semisimplification_ind`).
 
+Conversely, along any injective homomorphism, if `Ind ρ` is semisimple then so is `ρ`
+(`Representation.isSemisimpleRepresentation_of_ind`): an equivariant projection of `Ind ρ` onto the
+image of `Ind S`, for a subrepresentation `S` of `ρ`, restricts through the generators `⟦1 ⊗ a⟧`
+and the equivariant retraction `Representation.IndV.retract` to one of `ρ` onto `S`.
+
 ## Main results
 
 * `Representation.isSemisimpleRepresentation_ind_comp_subtype`: if the restriction of `ρ` to `N`
@@ -55,6 +60,8 @@ finite-index subgroup is exact, so `Ind_H^G` of a composition series of `ρ` is 
 * `Representation.nonempty_equiv_semisimplification_ind`: when `H` contains a normal subgroup `N`
   of `G` with `[G : N]` invertible in `k`, the semisimplification of `Ind_H^G ρ` is `Ind_H^G` of
   the semisimplification of `ρ`.
+* `Representation.isSemisimpleRepresentation_of_ind`: conversely, along an injective
+  homomorphism, a representation whose induction is semisimple is semisimple.
 -/
 
 public section
@@ -164,5 +171,31 @@ theorem nonempty_equiv_semisimplification_ind (ρ : Representation k H U) (hNH :
   obtain ⟨e₁⟩ := nonempty_equiv_semisimplification_ind_semisimplification ρ
   obtain ⟨e₂⟩ := (ind H.subtype ρ.semisimplification).nonempty_equiv_semisimplification_iff.mpr this
   exact ⟨e₁.trans e₂⟩
+
+/-- **A representation whose induction is semisimple is semisimple.** Along an injective
+homomorphism `φ : G' →* G`, if `Ind_{G'}^G ρ` is semisimple then so is `ρ`; no finiteness of the
+index or of the dimension is needed. -/
+theorem isSemisimpleRepresentation_of_ind {G' : Type*} [Group G'] {φ : G' →* G}
+    (hφ : Function.Injective φ) (ρ : Representation k G' U)
+    [(ind φ ρ).IsSemisimpleRepresentation] : ρ.IsSemisimpleRepresentation := by
+  rw [isSemisimpleRepresentation_iff_forall_exists_equivariant_projection]
+  intro S
+  -- An equivariant projection `Q` of `Ind ρ` onto the image of `Ind S`, evaluated on the
+  -- generators `⟦1 ⊗ a⟧` and followed by the retraction `⟦φ x ⊗ a⟧ ↦ ρ x⁻¹ a`, is an equivariant
+  -- projection of `ρ` onto `S`.
+  let ι := S.subtype.ind φ
+  obtain ⟨Q, hQid, hQG⟩ := Subrepresentation.exists_equivariant_projection ι.range
+  refine S.exists_equivariant_projection_of_retract (fun g ↦ ind φ ρ (φ g)) (IndV.mk φ ρ 1)
+    (IndV.retract hφ ρ) (ι.range.toSubmodule.subtype ∘ₗ Q)
+    (fun a ↦ by simpa using IndV.retract_mk hφ ρ 1 a)
+    (fun g a ↦ (ind_apply_map_mk_one φ ρ g a).symm) (IndV.retract_ind_apply hφ ρ)
+    (fun g x ↦ by simpa using hQG (φ g) x) (fun a ha ↦ ?_) fun a ↦ ?_
+  · have hι : ι (IndV.mk φ _ 1 ⟨a, ha⟩) = IndV.mk φ ρ 1 a := by
+      rw [IntertwiningMap.ind_mk, Subrepresentation.coe_subtype]
+    simpa using congrArg Subtype.val (hQid ⟨IndV.mk φ ρ 1 a, IndV.mk φ _ 1 ⟨a, ha⟩, hι⟩)
+  -- The retraction is natural, so it carries the image of `Ind S` into `S`.
+  obtain ⟨y, hy⟩ := (Q (IndV.mk φ ρ 1 a)).property
+  rw [LinearMap.comp_apply, Submodule.subtype_apply, ← hy]
+  simp [ι, IntertwiningMap.retract_ind]
 
 end Representation

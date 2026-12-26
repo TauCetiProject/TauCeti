@@ -33,6 +33,8 @@ is a basis, this map reflects zero.
   of `z`.
 * `WeierstrassCurve.Affine.FunctionField.mapDifferential_invariantDifferential`: base change carries
   the invariant differential to the invariant differential.
+* `WeierstrassCurve.Affine.FunctionField.mapDifferential_smul_invariantDifferential`: it carries
+  `c ω` to `f c` times the invariant differential, for a constant `c`.
 * `WeierstrassCurve.Affine.FunctionField.mapDifferential_eq_zero_iff`: for an elliptic curve,
   base change of differentials reflects zero.
 
@@ -98,6 +100,14 @@ theorem mapDifferential_invariantDifferential (W : WeierstrassCurve.Affine F) (f
   rw [invariantDifferential_def, invariantDifferential_def]
   rw [(mapDifferential W f).map_smulₛₗ, mapDifferential_D]
   simp
+
+/-- Base change carries a constant multiple `c ω` of the invariant differential to `f c` times the
+invariant differential of the base-changed curve. -/
+theorem mapDifferential_smul_invariantDifferential (W : WeierstrassCurve.Affine F) (f : F →+* K)
+    (c : F) :
+    mapDifferential W f (c • invariantDifferential W) = f c • invariantDifferential (W.map f) := by
+  rw [← algebraMap_smul W.FunctionField c, (mapDifferential W f).map_smulₛₗ,
+    mapDifferential_invariantDifferential, FunctionField.map_algebraMap, algebraMap_smul]
 
 /-- **Base change of differentials reflects zero for an elliptic function field.** The invariant
 differential is a basis on both curves, and the coefficient embedding `FunctionField.map W f` is

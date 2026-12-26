@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
 public import Mathlib.Analysis.CStarAlgebra.PositiveLinearMap
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import Mathlib.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
@@ -38,6 +39,8 @@ with unital domain is `‖φ 1‖`.
 * `TauCeti.IsNPositive`: `n`-positivity of a complex-linear map, with
   `CompletelyPositiveMap.isNPositive` and `CompletelyPositiveMap.ofIsNPositive`: a linear map is
   completely positive exactly when it is `n`-positive for every `n`.
+* `TauCeti.IsNPositive.of_comp`: a linear map whose composite with an injective star homomorphism
+  is `n`-positive is itself `n`-positive.
 * `TauCeti.IsNPositive.mono`: an `n`-positive map is `m`-positive for `m ≤ n`, and
   `TauCeti.isNPositive_one_iff`: `1`-positivity is positivity.
 * `TauCeti.IsNPositive.map_cstarMatrix_nonneg_of_card_le`: an `n`-positive map is positive on
@@ -171,6 +174,16 @@ theorem IsNPositive.comp [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrdered
   have h : M.map ⇑(ψ ∘ₗ φ) = (M.map φ).map ψ := CStarMatrix.ext fun _ _ => by simp
   rw [h]
   exact hψ _ (hφ M hM)
+
+/-- A linear map whose composite with an injective star homomorphism is `n`-positive is itself
+`n`-positive. -/
+theorem IsNPositive.of_comp [NonUnitalCStarAlgebra C] [PartialOrder C] [StarOrderedRing C]
+    {n : ℕ} {φ : A →ₗ[ℂ] B} {Φ : B →⋆ₙₐ[ℂ] C} (hΦ : Function.Injective Φ)
+    (h : IsNPositive n ((Φ : B →ₗ[ℂ] C) ∘ₗ φ)) : IsNPositive n φ := fun M hM => by
+  rw [← NonUnitalStarAlgHom.map_le_map_iff (CStarMatrix.mapₙₐ (n := Fin n) Φ)
+    (CStarMatrix.map_injective hΦ), map_zero]
+  convert h M hM using 1
+  exact CStarMatrix.ext fun _ _ => by simp
 
 /-- An `n`-positive map is `m`-positive for every `m ≤ n`. -/
 theorem IsNPositive.mono {m n : ℕ} {φ : A →ₗ[ℂ] B} (hmn : m ≤ n) (hφ : IsNPositive n φ) :

@@ -6,26 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.MarchenkoPastur.Basic
-public import TauCeti.Probability.FreeProbability.Law.SSeries
+public import TauCeti.Probability.FreeProbability.Law.S.Transform
+import Mathlib.RingTheory.PowerSeries.WellKnown
 import TauCeti.Probability.Distributions.MarchenkoPastur.Moments
 
 /-!
-# The S-series of the Marchenko–Pastur laws
+# The S-series and S-transform of the Marchenko–Pastur laws
 
 The Marchenko–Pastur law `MP_y`, of mean `1`, has formal S-series
 `S_{MP_y}(z) = 1 / (1 + y z)` (`MeasureTheory.Measure.sSeries`). Since `MP_y` is compactly
 supported, hence moment-determinate, this identity characterizes `MP_y` among probability
 measures with nonzero mean.
 
+The formal S-series is the geometric series `∑ₙ (-y)ⁿ zⁿ`, so the S-transform
+(`MeasureTheory.Measure.sTransform`) is `S_{MP_y}(w) = 1 / (1 + y w)` on the whole disc
+`y |w| < 1`.
+
 ## Main results
 
 * `TauCeti.Probability.sSeries_marchenkoPastur`: `S_{MP_y} = (1 + y X)⁻¹`.
 * `TauCeti.Probability.eq_marchenkoPastur_of_sSeries_eq`: a probability measure with nonzero mean
   and S-series `(1 + y X)⁻¹` is `MP_y`.
+* `TauCeti.Probability.sSeries_marchenkoPastur_eq_mk`: `S_{MP_y} = ∑ₙ (-y)ⁿ Xⁿ`.
+* `TauCeti.Probability.sTransform_marchenkoPastur`: `S_{MP_y}(w) = 1 / (1 + y w)` for
+  `y |w| < 1`.
 
 ## References
 
 * A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lecture 18.
+* D. V. Voiculescu, K. J. Dykema, A. Nica, *Free Random Variables*, §3.6.
 -/
 
 public section
@@ -75,5 +84,23 @@ theorem eq_marchenkoPastur_of_sSeries_eq {μ : Measure ℝ} [IsProbabilityMeasur
     (.of_isCompact_of_measure_compl_eq_zero (isCompact_support_marchenkoPastur y)
       Measure.measure_compl_support) (by simp) hμ₀ (by simp)
     (h.trans (sSeries_marchenkoPastur y).symm)
+
+/-- The S-series `(1 + y X)⁻¹` of `MP_y` is the geometric series `∑ₙ (-y)ⁿ Xⁿ`. -/
+theorem sSeries_marchenkoPastur_eq_mk (y : ℝ≥0) :
+    (marchenkoPastur y).sSeries (by simp) = PowerSeries.mk fun n ↦ (-(y : ℝ)) ^ n := by
+  rw [sSeries_marchenkoPastur, eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
+  have h := congrArg (rescale (-(y : ℝ))) (mk_one_mul_one_sub_eq_one ℝ)
+  simpa [rescale_mk, rescale_X, sub_eq_add_neg] using h
+
+/-- **The S-transform of the Marchenko–Pastur law.** On the disc `y |w| < 1`, the law `MP_y` has
+S-transform `S_{MP_y}(w) = 1 / (1 + y w)`. -/
+theorem sTransform_marchenkoPastur (y : ℝ≥0) {w : ℂ} (hw : y * ‖w‖ < 1) :
+    (marchenkoPastur y).sTransform (by simp) w = (1 + y * w)⁻¹ := by
+  have hq : ‖-(y : ℂ) * w‖ < 1 := by simpa using hw
+  have h := (hasSum_geometric_of_norm_lt_one hq).tsum_eq
+  rw [neg_mul, sub_neg_eq_add] at h
+  rw [Measure.sTransform_eq_tsum, sSeries_marchenkoPastur_eq_mk, ← h]
+  exact tsum_congr fun n ↦ by
+    simp only [coeff_mk, Complex.ofReal_pow, Complex.ofReal_neg, ← mul_pow, neg_mul]
 
 end TauCeti.Probability

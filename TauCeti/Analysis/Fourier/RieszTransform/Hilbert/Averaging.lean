@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.RandomizedInterval
-public import TauCeti.Analysis.Fourier.Multiplier.Average
+public import TauCeti.Analysis.Fourier.Multiplier.Indicator
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Localized
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.OperatorLocalization
 import TauCeti.Probability.Distributions.Steinhaus.Product
@@ -68,26 +68,13 @@ theorem eLpNorm_sum_fourierInv_integral_intervalProjection_le_of_bound
       𝓕⁻ (fun ξ ↦ (∫ t, (A i t).comp (intervalProjectionSymbol X (a i t) (b i t) ξ)
         ∂μ) (g i ξ)) z.1) p (volume.prod ρ) ≤ (∫⁻ t, (B t : ℝ≥0∞) ∂μ) * R := by
   classical
-  let m (i : ι) (t : α) (ξ : ℝ) := (A i t).comp (intervalProjectionSymbol X (a i t) (b i t) ξ)
-  have hm (i : ι) : StronglyMeasurable (Function.uncurry (m i)) := by
-    have hs : MeasurableSet {z : α × ℝ | a i z.1 < z.2 ∧ z.2 < b i z.1} :=
-      (measurableSet_lt ((ha i).comp measurable_fst) measurable_snd).inter
-        (measurableSet_lt measurable_snd ((hb i).comp measurable_fst))
-    simp only [m, Function.uncurry_def, intervalProjectionSymbol_apply,
-      apply_ite, ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_zero]
-    exact ((hA i).comp_measurable measurable_fst).ite hs stronglyMeasurable_const
-  have hmB (i : ι) : ∀ᵐ z ∂μ.prod volume, ‖m i z.1 z.2‖ ≤ B z.1 := by
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hAB] with z hz
-    simp only [m, intervalProjectionSymbol_apply, apply_ite,
-      ContinuousLinearMap.comp_id, ContinuousLinearMap.comp_zero]
-    split_ifs
-    · exact hz i
-    · simp
-  refine (eLpNorm_sum_fourierInv_integral_symbol_apply_le hp m hm
-    (fun _ t ↦ B t) (fun _ ↦ hB) hmB g hg hslice).trans_eq ?_
-  have hmeas : AEMeasurable (fun t ↦ (B t : ℝ≥0∞)) μ := by
-    simpa only [ENNReal.ofReal_coe_nnreal] using hB.aestronglyMeasurable.aemeasurable.ennreal_ofReal
-  exact lintegral_mul_const'' _ hmeas
+  have hs (i : ι) : MeasurableSet {z : α × ℝ | z.2 ∈ Ioo (a i z.1) (b i z.1)} :=
+    (measurableSet_lt ((ha i).comp measurable_fst) measurable_snd).inter
+      (measurableSet_lt measurable_snd ((hb i).comp measurable_fst))
+  simpa only [← comp_intervalProjectionSymbol_eq_indicator] using
+    eLpNorm_sum_fourierInv_integral_indicator_le_of_bound hp
+      (fun i t ↦ Ioo (a i t) (b i t)) hs A hA B hB hAB g hg
+      (by simpa only [← intervalProjectionSymbol_apply_eq_indicator] using hslice)
 
 /-- Weighted averages of independently varying interval projections obey the same randomized
 Hilbert bound, multiplied by the integral of a common weight majorant. This holds on the

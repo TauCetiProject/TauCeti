@@ -365,6 +365,15 @@ theorem circleProdFirstHomologyEquiv_apply
           (TopCat.isoOfHomeo (e.symm.trans circleProdHomeomorphUnitAddTorus)).hom) 1).hom x) := by
   simp [circleProdFirstHomologyEquiv]
 
+/-- The inverse of the identification of the first homology of a parametrized torus with `ℤ²` reads
+`n ∈ ℤ²` as a class of `ℝ² / ℤ²` by `TauCeti.torusFirstHomologyEquiv`, then pushes it forward to
+`Y` along `TauCeti.circleProdHomeomorphUnitAddTorus` and `e`. -/
+theorem circleProdFirstHomologyEquiv_symm_apply (n : Fin 2 → ℤ) :
+    (circleProdFirstHomologyEquiv e).symm n =
+      singularHomologyMap ℤ 1 (circleProdHomeomorphUnitAddTorus.symm.trans e).toContinuousMap
+        ((torusFirstHomologyEquiv (fun _ : Fin 2 ↦ (1 : ℝ)) fun _ ↦ one_ne_zero).symm n) :=
+  (rfl)
+
 /-- The identification of the first homology of a parametrized torus with `ℤ²` sends the class of
 the `(p, q)` curve `t ↦ e (exp (2πipt), exp (2πiqt))` to `(p, q)`. -/
 theorem circleProdFirstHomologyEquiv_torusCurve (p q : ℤ) :

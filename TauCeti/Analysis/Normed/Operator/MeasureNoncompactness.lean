@@ -439,8 +439,8 @@ theorem ballNoncompactnessRadius_le_spectralRadius [NormedAddCommGroup E] [Norme
     T.ballNoncompactnessRadius ≤ spectralRadius ℂ T := by
   refine le_of_tendsto_of_tendsto'
     T.ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius
-    (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius T) fun n ↦ ?_
-  rw [one_div]
+    (pow_eNorm_pow_one_div_tendsto_nhds_spectralRadius T) fun n ↦ ?_
+  rw [one_div, eNorm_eq_nnNorm]
   exact ENNReal.rpow_le_rpow (ballMeasureNoncompactness_le_nnNorm _) (by positivity)
 
 end ContinuousLinearMap

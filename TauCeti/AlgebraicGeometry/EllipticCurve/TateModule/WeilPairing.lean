@@ -101,7 +101,7 @@ private def tateWeilAdd : TateModule ℓ W.toAffine.Point →+
     intro z
     apply TateModule.ext
     intro n
-    simp only [AddMonoidHom.add_apply, map_add, ← AddMonoidHom.comp_apply, TateModule.proj_lift]
+    simp only [add_apply, map_add, ← AddMonoidHom.comp_apply, TateModule.proj_lift]
     simp
 
 open scoped Classical in

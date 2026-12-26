@@ -9,6 +9,9 @@ public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ConstantGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
 
+public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.LinearAlgebra.TensorProduct.Basic
+
 /-!
 # Representations of finite constant groups as comodules
 
@@ -106,5 +109,53 @@ theorem basePointsRepresentation_toPoints (ρ : Representation R G V) (g : G) (v
     one_smul, zero_smul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 end Comodule
+
+section Indicators
+
+variable (R : Type u) [CommRing R] (G : Type v) [Fintype G]
+
+variable (V : Type w) [AddCommMonoid V] [Module R V]
+
+/-- The comodule of the trivial representation is the trivial comodule. -/
+theorem representationComodule_trivial [Group G] :
+    representationComodule R (Representation.trivial R G V) =
+      Comodule.trivial (R := R) (C := coordinateRing R G) (M := V) := by
+  classical
+  apply Comodule.ext
+  apply LinearMap.ext
+  intro v
+  rw [representationComodule_coact_apply, Comodule.trivial_coact_apply]
+  have hsum : ∑ g : G, delta R G g = 1 := by
+    simpa using (eq_sum_smul_delta R G 1).symm
+  simp only [Representation.trivial_apply, ← TensorProduct.tmul_sum, hsum]
+
+end Indicators
+
+section Points
+
+variable (R : Type u) [CommRing R] (G : Type v) [Group G] [Fintype G]
+variable (V : Type w) [AddCommMonoid V] [Module R V] [Comodule R (coordinateRing R G) V]
+
+/-- A comodule over the coordinate ring of a finite group is the comodule of its
+base-point representation. -/
+theorem representationComodule_basePointsRepresentation :
+    representationComodule R
+      ((Comodule.basePointsRepresentation (H := coordinateRing R G) V).comp (toPoints R G)) =
+      (inferInstance : Comodule R (coordinateRing R G) V) := by
+  classical
+  apply Comodule.ext
+  apply LinearMap.ext
+  intro m
+  rw [representationComodule_coact_apply]
+  refine (Finset.sum_congr rfl fun g _ ↦ ?_).trans
+    (LinearMap.sum_tensorComponent_tmul (delta R G) (fun g ↦ (eval R G g).toLinearMap)
+      (fun x ↦ by
+        simpa only [AlgHom.toLinearMap_apply, eval_apply] using (eq_sum_smul_delta R G x).symm)
+      (Comodule.coact (R := R) (C := coordinateRing R G) m))
+  congr 1
+  simpa only [MonoidHom.comp_apply, toPoints_apply] using
+    (Comodule.basePointsRepresentation_apply_eq_tensorComponent (toPoints R G g) m)
+
+end Points
 
 end TauCeti.ConstantGroup

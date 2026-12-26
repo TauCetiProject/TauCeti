@@ -18,6 +18,10 @@ orthogonal projection onto a subspace invariant under a symmetric endomorphism c
 More generally, an idempotent whose range and kernel are orthogonal both for the inner product and
 for the form of a symmetric endomorphism commutes with that endomorphism
 (`LinearMap.IsSymmetric.commute_of_isIdempotentElem`).
+A skew-adjoint endomorphism preserves the orthogonal complement of each subspace it preserves
+(`Submodule.orthogonal_mem_invtSubmodule_of_inner_map_eq_neg`); in particular so does an
+endomorphism preserving the inner product and squaring to `-1`, such as an orthogonal complex
+structure (`Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map`).
 
 For a bounded operator `A` on a Hilbert space and a complete subspace invariant under both `A`
 and its adjoint, the adjoint of the restriction of `A` is the restriction of the adjoint
@@ -26,6 +30,10 @@ and its adjoint, the adjoint of the restriction of `A` is the restriction of the
 subspace is self-adjoint (`IsSelfAdjoint.restrict`). The formula for the adjoint of a restriction
 also holds for an endomorphism of a finite-dimensional space and a subspace invariant under it and
 its adjoint (`LinearMap.adjoint_restrict`).
+
+A subspace invariant under a star homomorphism into the bounded operators on a Hilbert space is
+reducing, so its orthogonal projection commutes with every operator in the image
+(`NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem`).
 
 For a kernel, `Commute.starProjection_ker` deduces projection commutation
 from commutation with the operator and its adjoint. This kernel-projection argument is adapted
@@ -86,6 +94,30 @@ theorem isReducing_iff_commute_starProjection (U : Submodule 𝕜 E) [U.HasOrtho
     (LinearMap.IsIdempotentElem.commute_iff
     (ContinuousLinearMap.IsIdempotentElem.toLinearMap U.isIdempotentElem_starProjection)
     (T := A)).symm
+
+open scoped InnerProductSpace in
+/-- A skew-adjoint endomorphism preserves the orthogonal complement of every subspace it
+preserves: for `w ∈ Uᗮ` and `t ∈ U`, `⟪t, A w⟫ = -⟪A t, w⟫ = 0`. This is the skew-adjoint
+counterpart of `LinearMap.IsSymmetric.orthogonalComplement_mem_invtSubmodule`. -/
+theorem orthogonal_mem_invtSubmodule_of_inner_map_eq_neg {U : Submodule 𝕜 E}
+    {A : Module.End 𝕜 E} (hA : ∀ x y, ⟪A x, y⟫_𝕜 = -⟪x, A y⟫_𝕜)
+    (hU : U ∈ A.invtSubmodule) : Uᗮ ∈ A.invtSubmodule := by
+  refine (mem_invtSubmodule A).2 fun w hw ↦ ?_
+  rw [mem_comap, mem_orthogonal]
+  intro t ht
+  rw [← neg_neg ⟪t, A w⟫_𝕜, ← hA t w,
+    inner_right_of_mem_orthogonal (mem_comap.1 ((mem_invtSubmodule A).1 hU ht)) hw, neg_zero]
+
+open scoped InnerProductSpace in
+/-- An endomorphism that preserves the inner product and squares to `-1` is skew-adjoint, since
+`⟪A x, y⟫ = ⟪A (A x), A y⟫ = -⟪x, A y⟫`, so it preserves the orthogonal complement of every
+subspace it preserves. In particular, an orthogonal complex structure preserves the orthogonal
+complement of each of its complex subspaces. -/
+theorem orthogonal_mem_invtSubmodule_of_inner_map_map {U : Submodule 𝕜 E} {A : Module.End 𝕜 E}
+    (hA : ∀ x y, ⟪A x, A y⟫_𝕜 = ⟪x, y⟫_𝕜) (hA2 : ∀ x, A (A x) = -x)
+    (hU : U ∈ A.invtSubmodule) : Uᗮ ∈ A.invtSubmodule :=
+  orthogonal_mem_invtSubmodule_of_inner_map_eq_neg
+    (fun x y ↦ by rw [← hA (A x) y, hA2, inner_neg_left]) hU
 
 /-- The orthogonal projection onto a subspace invariant under a symmetric endomorphism commutes
 with that endomorphism. -/
@@ -183,6 +215,17 @@ theorem ContinuousLinearMap.isReducing_adjoint_iff [CompleteSpace E] [U.HasOrtho
     {A : E →L[𝕜] E} : U.IsReducing A.adjoint ↔ U.IsReducing A := by
   rw [isReducing_iff_mem_invtSubmodule_adjoint, isReducing_iff_mem_invtSubmodule_adjoint,
     adjoint_adjoint, and_comm]
+
+/-- A subspace invariant under a star representation `π` on a Hilbert space is reducing: its
+orthogonal projection commutes with every operator `π a`. -/
+theorem NonUnitalStarAlgHom.commute_starProjection_of_forall_apply_mem {D : Type*}
+    [NonUnitalNonAssocSemiring D] [Module 𝕜 D] [Star D] [CompleteSpace E]
+    [U.HasOrthogonalProjection] {π : D →⋆ₙₐ[𝕜] (E →L[𝕜] E)} (hU : ∀ a, ∀ x ∈ U, π a x ∈ U)
+    (a : D) : Commute U.starProjection (π a) := by
+  refine isReducing_coe_iff_commute_starProjection.1
+    (ContinuousLinearMap.isReducing_iff_mem_invtSubmodule_adjoint.2 ⟨hU a, ?_⟩)
+  rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star]
+  exact hU (star a)
 
 /-- A kernel invariant under an operator and its adjoint has a commuting projection. -/
 theorem Commute.starProjection_ker [CompleteSpace E] {B T : E →L[𝕜] E}

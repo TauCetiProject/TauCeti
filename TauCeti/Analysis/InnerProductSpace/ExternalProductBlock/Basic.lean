@@ -637,7 +637,7 @@ theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left
     -- Otherwise `w` lies in the kernel of the injective block of `A` and `0`.
     refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
       injective_externalProductBlock_of_left hA hA' (0 : W₀ →L[𝕜] W₁) ?_
-    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h.symm
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h.symm
     rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
     exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₁]) (by simp [h₂])
   rw [re_inner_externalProductBlock_ofReal_smul_apply]
@@ -656,7 +656,7 @@ theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right
     -- Otherwise `w` lies in the kernel of the injective block of `0` and `B`.
     refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
       injective_externalProductBlock_of_right hB hB' (0 : V₀ →L[𝕜] V₁) ?_
-    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (by positivity) (by positivity)).1 h.symm
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h.symm
     rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
     exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₂]) (by simp [h₁])
   rw [re_inner_externalProductBlock_ofReal_smul_apply]

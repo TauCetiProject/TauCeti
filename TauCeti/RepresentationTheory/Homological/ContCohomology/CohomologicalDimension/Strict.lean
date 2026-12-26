@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.HomologySequence
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
 # The strict cohomological dimension exceeds the ordinary one by at most one
@@ -33,9 +34,11 @@ by `p` on `Hⁱ(G, M)`, which is therefore injective, so no nonzero class of `H�
 a power of `p`: the `p`-primary component of `Hⁱ(G, M)` vanishes.
 
 The long exact sequence of continuous cohomology is available for coefficients in the universe of
-`G`, so the statements here fix the auxiliary universe parameter of the predicates of
-`TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic` to that of
-`G`, as in `TauCeti.cohomologicalDimensionLE_iff_forall_subsingleton_succ`.
+`G`, so the statements that compare the two dimensions fix the auxiliary universe parameter of the
+predicates of `TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.Basic`
+to that of `G`, as in `TauCeti.cohomologicalDimensionLE_iff_forall_subsingleton_succ`. The vanishing
+theorem `TauCeti.subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE` needs
+no such restriction.
 
 ## Main results
 
@@ -48,6 +51,9 @@ The long exact sequence of continuous cohomology is available for coefficients i
 * `TauCeti.StrictCohomologicalDimensionLE.primaryComponent_eq_bot_of_isSmoothDiscrete`: the strict
   vanishing predicate read on a smooth discrete object of `TopRep ℤ G`, such as the trivial
   module `ℤ`.
+* `TauCeti.subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE`: if
+  `StrictCohomologicalDimensionLE p G n` holds for every prime `p`, then `Hⁱ(G, M) = 0` for every
+  `i > n` and every discrete `M`.
 
 ## References
 
@@ -61,7 +67,7 @@ namespace TauCeti
 
 open CategoryTheory ContCohomology
 
-universe u
+universe u v
 
 variable {p : ℕ} {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G]
@@ -85,6 +91,21 @@ theorem StrictCohomologicalDimensionLE.primaryComponent_eq_bot_of_isSmoothDiscre
     exact Subsingleton.elim _ _
   rw [← hXX]
   exact strictCohomologicalDimensionLE_iff.1 h X.V i hi
+
+/-- **Vanishing above the strict cohomological dimension.** If
+`StrictCohomologicalDimensionLE p G n` holds for every prime `p`, then the whole group `Hⁱ(G, M)`
+vanishes for every `i > n` and every discrete `G`-module `M` with continuous action: it is a
+torsion group with trivial `p`-primary component for every prime `p`. No long exact sequence is
+used, so `M` can live in any universe that contains the one of `G`. -/
+theorem subsingleton_continuousCohomology_of_forall_strictCohomologicalDimensionLE {n : ℕ}
+    (h : ∀ p : ℕ, p.Prime → StrictCohomologicalDimensionLE.{v} p G n) (M : Type (max u v))
+    [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M]
+    [ContinuousSMul G M] {i : ℕ} (hi : n < i) :
+    Subsingleton (continuousCohomology i (ofDiscreteModule ℤ G M)) := by
+  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+  exact (ContinuousCohomology.isAddTorsion_continuousCohomology
+    j).subsingleton_of_forall_primaryComponent_eq_bot
+    fun p hp ↦ strictCohomologicalDimensionLE_iff.1 (h p hp) M (j + 1) hi
 
 /-- **Multiplication by `p` is injective above `cd_p + 1`.** For a compact group `G` with
 `CohomologicalDimensionLE p G n`, multiplication by `p` is injective on `Hⁱ(G, M)` for every
@@ -146,16 +167,19 @@ theorem CohomologicalDimensionLE.nsmul_right_injective {n : ℕ}
     exact (congrArg (fun f : I →+ M ↦ f (S₁.proj m))
       (DiscreteShortExact.ofAddSubgroup_incl I hI)).symm
   -- `Hⁱ(G, -)` is additive, so it sends `p • 𝟙` to `p • 𝟙`
-  have hmap : ContinuousCohomology.coeffMap (p • 𝟙 (ofDiscreteModule ℤ G M)) (j + 1) = p • 𝟙 _ :=
-    (ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
-      (congrArg (p • ·) ((ContinuousCohomology.continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
-  rw [hfac, ContinuousCohomology.coeffMap_comp] at hmap
+  have hmap : (continuousCohomologyFunctor _ _ (j + 1)).map (p • 𝟙 (ofDiscreteModule ℤ G M)) =
+    p • 𝟙 _ :=
+    (continuousCohomologyFunctor ℤ G (j + 1)).map_nsmul.trans
+      (congrArg (p • ·) ((continuousCohomologyFunctor ℤ G (j + 1)).map_id _))
+  rw [hfac, CategoryTheory.Functor.map_comp] at hmap
   have hcomp (x : continuousCohomology (j + 1) (ofDiscreteModule ℤ G M)) :
-      p • x = ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant) (j + 1)
-          (ContinuousCohomology.coeffMap
-            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) (j + 1) x) := by
-    simpa using (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
+      p • x = (continuousCohomologyFunctor _ _ (j + 1)).map
+        (ofDiscreteModuleMap S₂.incl.toIntLinearMap S₂.incl_equivariant)
+          ((continuousCohomologyFunctor _ _ (j + 1)).map
+            (ofDiscreteModuleMap S₁.proj.toIntLinearMap S₁.proj_equivariant) x) := by
+    simpa only [ConcreteCategory.comp_apply, TopModuleCat.hom_nsmul, smul_apply,
+      continuousCohomologyFunctor_obj, TopModuleCat.hom_id, ContinuousLinearMap.id_apply] using
+      (congrArg (fun f ↦ (f : continuousCohomology (j + 1) _ ⟶ _) x) hmap).symm
   refine fun x y hxy ↦ hinj₁ (hinj₂ ?_)
   rw [← hcomp, ← hcomp]
   exact hxy

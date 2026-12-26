@@ -19,10 +19,12 @@ import TauCeti.Algebra.Module.Torsion.Basic
 * The zero charge is a weak stability function on any essentially small abelian category. Its
   zero-charge subcategory is everything (`zeroCharge_zero`), and every nonzero object is semistable
   of slope `+∞` (`isSemistable_zero`).
+* On finitely generated modules over a Noetherian ring `R`, in any universe in which `R` is small,
+  in particular on finite-dimensional vector spaces, no weak stability function has the charge
+  `Z([V]) = (Module.finrank R V : ℂ)` (`not_exists_centralCharge_eq_finrank`). This includes the
+  zero ring, over which every module is zero but has `Module.finrank` equal to `1`.
 * On finitely generated `k[x]`-modules, `Z = i·rank` is a weak stability function (`rank`) whose
-  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`). On finite-dimensional
-  vector spaces no weak stability function has charge `dim` (`not_exists_centralCharge_eq_finrank`):
-  the charge `1` of `k` has argument `0`.
+  zero-charge subcategory is the torsion modules (`zeroCharge_rank_iff`).
 * With `Z = i·rank`, the short exact sequence `0 → x·k[x] → k[x] → k → 0` (`xSequence`) has slopes
   `0, 0, +∞` (`slope_xSequence`). So `μ(A) < μ(B)` holds while `μ(A) < μ(E)` fails
   (`slope_X₁_lt_slope_X₃_xSequence`): the strict see-saw holds only in the form of
@@ -55,11 +57,11 @@ variable (C : Type u) [Category.{v} C] [Abelian C] [EssentiallySmall.{w} C]
 the condition on nonzero charges is vacuous. -/
 def zero : WeakStabilityFunction.{w} C where
   centralCharge := 0
-  arg_pos _ h := absurd (AddMonoidHom.zero_apply _) h
+  arg_pos _ h := absurd (zero_apply _) h
 
 /-- **`Z = 0`: the zero-charge subcategory is everything.** -/
 theorem zeroCharge_zero : (zero C).zeroCharge = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ (zero C).zeroCharge_def.2 (AddMonoidHom.zero_apply _)
+  eq_top_iff.2 fun _ _ ↦ (zero C).zeroCharge_def.2 (zero_apply _)
 
 /-- **`Z = 0`: every nonzero object is semistable, of slope `+∞`.** -/
 theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
@@ -69,6 +71,35 @@ theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
     (zero C).slope_eq_top_of_zeroCharge h⟩
 
 end Zero
+
+/-! ### `Z = Module.finrank R` on finitely generated modules -/
+
+section Ring
+
+variable (R : Type u) [Ring R] [IsNoetherianRing R] [Small.{v} R]
+
+/-- **The charge `Z([V]) = (Module.finrank R V : ℂ)` is not a weak stability function** on finitely
+generated modules `V` over a Noetherian ring `R`, in any universe `v` in which `R` is small, in
+particular on finite-dimensional vector spaces. This includes the zero ring, over which every module
+is zero but has `Module.finrank` equal to `1` (`Module.finrank_subsingleton`). -/
+theorem not_exists_centralCharge_eq_finrank :
+    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{v} R),
+      ∀ V : FGModuleCat.{v} R, W.centralCharge (AbelianK0.of V) = Module.finrank R V := by
+  rintro ⟨W, hW⟩
+  cases subsingleton_or_nontrivial R
+  · -- over the zero ring, `Shrink R` is a zero object: its class in `K₀` is `0`, its finrank `1`
+    have h := hW (FGModuleCat.of R (Shrink.{v} R))
+    rw [AbelianK0.of_eq_zero_of_isZero (FGModuleCat.isZero_iff_subsingleton.2
+      (Shrink.linearEquiv R R).toEquiv.subsingleton), map_zero, Module.finrank_subsingleton,
+      Nat.cast_one] at h
+    exact zero_ne_one h
+  · -- the charge of `R`, as the module `Shrink R` in universe `v`, would be `1`, of argument `0`
+    have h := W.arg_pos (FGModuleCat.of R (Shrink.{v} R))
+    rw [hW, (Shrink.linearEquiv R R).finrank_eq, Module.finrank_self, Nat.cast_one,
+      Complex.arg_one] at h
+    exact lt_irrefl 0 (h one_ne_zero)
+
+end Ring
 
 /-! ### `Z = i·rank` on finitely generated `k[x]`-modules -/
 
@@ -133,16 +164,6 @@ theorem finrank_eq_add_of_eq {M N P : FGModuleCat.{u} k[X]}
 theorem zeroCharge_rank_iff {M : FGModuleCat.{u} k[X]} :
     (rank k).zeroCharge M ↔ Module.IsTorsion k[X] M := by
   simp [rank_centralCharge_of, Complex.I_ne_zero, ← Module.finrank_eq_zero_iff_isTorsion]
-
-/-- **`Z = dim` is not a weak stability function** on finite-dimensional vector spaces: the charge
-of `k` would be `1`, of argument `0`. -/
-theorem not_exists_centralCharge_eq_finrank :
-    ¬ ∃ W : WeakStabilityFunction.{u} (FGModuleCat.{u} k),
-      ∀ V : FGModuleCat.{u} k, W.centralCharge (AbelianK0.of V) = Module.finrank k V := by
-  rintro ⟨W, hW⟩
-  have h := W.arg_pos (FGModuleCat.of k k)
-  rw [hW, Module.finrank_self, Nat.cast_one, Complex.arg_one] at h
-  exact lt_irrefl 0 (h one_ne_zero)
 
 /-! ### The sequence `0 → x·k[x] → k[x] → k → 0` -/
 
@@ -218,7 +239,8 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
       have : Nontrivial Y :=
         not_subsingleton_iff_nontrivial.1 (mt FGModuleCat.isZero_iff_subsingleton.2 hY)
       have : Module.IsTorsionFree k[X] Y :=
-        (FGModuleCat.injective_of_mono i).moduleIsTorsionFree i.hom.hom (map_smul _)
+        ((FGModuleCat.mono_iff_injective i).1 inferInstance).moduleIsTorsionFree
+          i.hom.hom (map_smul _)
       exact Module.finrank_pos.ne'
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h

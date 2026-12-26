@@ -13,8 +13,8 @@ import Mathlib.RingTheory.Polynomial.RationalRoot
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.Algebra.Module.LocalizedModule.Lift
 import TauCeti.Analysis.Normed.Group.Quotient
+import TauCeti.Analysis.Normed.Module.Dual.Bounded
 import TauCeti.Analysis.Normed.Module.Finite.Basic
-import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Basis
 import TauCeti.RingTheory.Affinoid.MaximumModulus
 import TauCeti.RingTheory.Affinoid.MinimalPolynomial
 import TauCeti.RingTheory.Affinoid.NoetherNormalization
@@ -130,10 +130,10 @@ private theorem exists_linearMap_injective_norm_le_mul_supSeminorm
   have : FiniteDimensional (Frac n) L := Module.Finite.of_isLocalization T A (nonZeroDivisors T)
   let m := Module.finrank (Frac n) L
   let b := Module.finBasis (Frac n) L
-  have : Nonempty (Fin m) := ⟨⟨0, Module.finrank_pos⟩⟩
   -- Weak stability bounds the coordinates by the spectral norm.
-  obtain ⟨C, hC, hb⟩ := b.forall_exists_bound_spectralNorm_iff.mp fun φ ↦
+  obtain ⟨C₀, hb₀⟩ := (b.forall_exists_bound_dual_iff (spectralNorm (Frac n) L)).mp fun φ ↦
     (MvPowerSeries.isWeaklyStable_gaussFractionField (Fin n) K _).exists_bound_spectralNorm φ
+  have hC : 0 < max C₀ 1 := by positivity
   -- Clearing denominators, the coordinates of `s f` lie in `T` for some nonzero `s : T`.
   let θ : (Fin m → T) →ₗ[T] (Fin m → Frac n) :=
     LinearMap.piMap fun _ ↦ Algebra.linearMap T (Frac n)
@@ -151,7 +151,8 @@ private theorem exists_linearMap_injective_norm_le_mul_supSeminorm
   have hs : (s : T) ≠ 0 := nonZeroDivisors.coe_ne_zero s
   have hs' : algebraMap T (Frac n) s ≠ 0 :=
     (map_ne_zero_iff _ (IsFractionRing.injective T (Frac n))).mpr hs
-  refine ⟨m, Φ, fun f₁ f₂ h ↦ ?_, ‖(s : T)‖ * C, mul_pos (norm_pos_iff.mpr hs) hC, fun f ↦ ?_⟩
+  refine ⟨m, Φ, fun f₁ f₂ h ↦ ?_, ‖(s : T)‖ * max C₀ 1,
+    mul_pos (norm_pos_iff.mpr hs) hC, fun f ↦ ?_⟩
   · -- Equal coordinates of `s f₁` and `s f₂` force `f₁ = f₂`.
     refine IsFractionRing.injective A L (b.repr.injective (Finsupp.ext fun j ↦ ?_))
     have := congrArg (algebraMap T (Frac n)) (congr_fun h j)
@@ -161,8 +162,9 @@ private theorem exists_linearMap_injective_norm_le_mul_supSeminorm
     rw [← MvPowerSeries.norm_algebraMap_gaussFractionField, hΦ, norm_mul,
       MvPowerSeries.norm_algebraMap_gaussFractionField, mul_assoc]
     gcongr
-    exact (b.norm_repr_le_norm j).trans ((hb _).trans
-      (mul_le_mul_of_nonneg_left (spectralNorm_algebraMap_le_supSeminorm hA f) hC.le))
+    exact (norm_le_pi_norm (b.equivFun _) j).trans <| (hb₀ _).trans <|
+      (mul_le_mul_of_nonneg_right (le_max_left C₀ 1) (spectralNorm_nonneg _)).trans
+        (mul_le_mul_of_nonneg_left (spectralNorm_algebraMap_le_supSeminorm hA f) hC.le)
 
 end Domain
 

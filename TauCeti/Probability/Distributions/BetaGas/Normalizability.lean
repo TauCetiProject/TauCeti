@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Semicontinuity.Basic
 public import TauCeti.Probability.Distributions.BetaGas.Basic
-import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.MeasureTheory.Integral.Asymptotics
@@ -66,7 +66,7 @@ theorem prod_abs_sub_rpow_le_coord_prod (n : ℕ) {β : ℝ} (hβ : 0 ≤ β)
         _ = f i ^ β * f j ^ β :=
           Real.mul_rpow (by positivity) (by positivity)
     _ = ∏ i : Fin n, (f i ^ β) ^ (n - 1) := by
-      rw [Fin.prod_prod_Ioi_mul, ← Finset.prod_pow]
+      rw [Finset.prod_prod_Ioi_mul, Fintype.card_fin, ← Finset.prod_pow]
     _ = ∏ i : Fin n, f i ^ (β * ((n - 1 : ℕ) : ℝ)) := by
       apply Finset.prod_congr rfl
       intro i _

@@ -9,6 +9,9 @@ public import TauCeti.Analysis.CStarAlgebra.Action.Convolution.Translate
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Basic
 public import TauCeti.Analysis.CStarAlgebra.Representation.Integrated
 public import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.CStarAlgebra.Representation.Norm
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Vector-valued integrated forms of covariant pairs
@@ -82,6 +85,44 @@ theorem integratedOperator_apply (f : C_c(G, A)) (v : H) :
     P.integratedOperator μ f v = ∫ g, P.coefficient (f g) (P.group g v) ∂μ :=
   P.coefficient.integratedOperator_apply P.continuous_orbit P.isUnitary.exists_norm_le μ f v
 
+section StrongConvergence
+
+open Filter Topology
+
+variable {P μ} {ι : Type*} {R : ι → CovariantRepresentation α H}
+  {l : Filter ι} [l.IsCountablyGenerated]
+  (hπ : ∀ a v, Tendsto (fun i => (R i).coefficient a v) l (𝓝 (P.coefficient a v)))
+  (hU : ∀ g v, Tendsto (fun i => (R i).group g v) l (𝓝 (P.group g v)))
+
+include hπ hU
+
+omit [OpensMeasurableSpace G] [IsFiniteMeasureOnCompacts μ] in
+/-- Pointwise strong convergence of both parts of a covariant pair passes to the vector
+integral for an integrable coefficient function with a.e. strongly measurable integrands. -/
+theorem tendsto_integral_coefficient_group {f : G → A} (hf : Integrable f μ) (v : H)
+    (hm : ∀ i, AEStronglyMeasurable (fun g => (R i).coefficient (f g) ((R i).group g v)) μ) :
+    Tendsto (fun i => ∫ g, (R i).coefficient (f g) ((R i).group g v) ∂μ) l
+      (𝓝 (∫ g, P.coefficient (f g) (P.group g v) ∂μ)) := by
+  refine tendsto_integral_filter_of_dominated_convergence (fun g => ‖f g‖ * ‖v‖)
+    (.of_forall hm) (.of_forall fun i => .of_forall fun g => ?_)
+    (hf.norm.mul_const _) (.of_forall fun g => ?_)
+  · simpa only [one_mul] using (R i).coefficient.norm_apply_apply_le_of_opNorm_le
+      ((R i).isUnitary.norm_le_one g) (f g) v
+  · exact ContinuousLinearMap.tendsto_apply_of_eventually_norm_le
+      (T := fun i => (R i).coefficient (f g))
+      (.of_forall fun i => NonUnitalStarAlgHom.norm_apply_le (R i).coefficient (f g))
+      (hπ _ _) (hU g v)
+
+/-- Strong convergence on compactly supported functions requires only finiteness of the
+measure on compact sets, not inner regularity. -/
+theorem tendsto_integratedOperator_apply (f : C_c(G, A)) (v : H) :
+    Tendsto (fun i => (R i).integratedOperator μ f v) l (𝓝 (P.integratedOperator μ f v)) := by
+  simp only [integratedOperator_apply]
+  exact tendsto_integral_coefficient_group hπ hU f.integrable v fun i =>
+    ((R i).integrable_integrand μ f v).aestronglyMeasurable
+
+end StrongConvergence
+
 /-- The integrated form is bounded by the coefficient function's L¹ norm. -/
 theorem norm_integratedOperator_le (f : C_c(G, A)) :
     ‖P.integratedOperator μ f‖ ≤ ∫ g, ‖f g‖ ∂μ := by
@@ -151,8 +192,8 @@ Reducibility keeps the measure and its L¹ space unchanged. -/
 @[reducible] local instance : MeasurableSpace (Additive G) := ‹MeasurableSpace G›
 local instance : R1Space (Additive G) := ‹R1Space G›
 local instance : BorelSpace (Additive G) := ‹BorelSpace G›
-local instance : Measure.InnerRegularCompactLTTop (α := Additive G) μ :=
-  inferInstanceAs (Measure.InnerRegularCompactLTTop (α := G) μ)
+local instance : Measure.InnerRegularCompactLTTop (X := Additive G) μ :=
+  inferInstanceAs (Measure.InnerRegularCompactLTTop (X := G) μ)
 
 /-- On scalar multiples of a fixed coefficient, the integrated form factors through the existing
 scalar L¹ integrated form. The tagging equivalence permits an arbitrary multiplicative group.

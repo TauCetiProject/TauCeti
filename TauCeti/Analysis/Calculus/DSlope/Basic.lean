@@ -18,10 +18,14 @@ congruence, and coordinate factorization also use the derivative at the base poi
 
 ## Main results
 
+* `TauCeti.eqOn_of_sub_smul_eq_sub_smul`: functions continuous on an open set that agree after
+  multiplication by `t - c` agree on the whole set.
 * `TauCeti.sub_inv_smul_eq_dslope_add_sub_inv_smul`: off the base point `a`, the Cauchy kernel
   `(b - a)⁻¹ • f b` is `dslope f a b` plus the polar part `(b - a)⁻¹ • f a`.
 * `Function.Odd.even_dslope_zero`: the divided difference at `0` of an odd function is even.
 * `TauCeti.dslope_comm`: `dslope` is symmetric in its two point arguments.
+* `TauCeti.dslope_eq_zero_iff`: the zeros of `dslope` are the pairs of distinct points with the same
+  image and the diagonal pairs at zeros of the derivative.
 * `TauCeti.norm_dslope_eq_one_of_norm_sub_map_eq`: a map that moves two points exactly as far
   apart as they already are has unimodular difference quotient between them. This is the
   hypothesis the equality case of Schwarz's lemma
@@ -59,6 +63,20 @@ theorem eq_const_add_sub_smul_dslope {𝕜 E : Type*} [NontriviallyNormedField �
   funext z
   exact eq_add_of_sub_eq' (sub_smul_dslope f a z).symm
 
+/-- **Cancelling a linear factor.** Let `F` be a `𝕜`-module with a Hausdorff topology (no
+continuity of the operations is needed). Two functions `𝕜 → F` continuous on an open set `U` that
+agree on `U` after multiplication by `t - c` agree on all of `U`, also at `c`. This is the
+uniqueness of the continuous factor `dslope f c` in `f t - f c = (t - c) • dslope f c t`. -/
+theorem eqOn_of_sub_smul_eq_sub_smul {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [AddCommMonoid F] [Module 𝕜 F]
+    [TopologicalSpace F] [T2Space F] {U : Set 𝕜} (hU : IsOpen U) {g h : 𝕜 → F}
+    (hg : ContinuousOn g U) (hh : ContinuousOn h U) {c : 𝕜}
+    (hgh : ∀ t ∈ U, (t - c) • g t = (t - c) • h t) : Set.EqOn g h U :=
+  Set.EqOn.of_subset_closure (s := U ∩ {c}ᶜ)
+    (fun t ht ↦ smul_right_injective F (sub_ne_zero.2 ht.2) (hgh t ht.1)) hg hh
+    Set.inter_subset_left
+    ((dense_compl_singleton c).open_subset_closure_inter hU)
+
 /-- **The Cauchy kernel split through the divided difference.** Off the base point,
 `(b - a)⁻¹ • f b = dslope f a b + (b - a)⁻¹ • f a`: the divided difference is the regular part of
 the kernel and `(b - a)⁻¹ • f a` its polar part. -/
@@ -74,6 +92,16 @@ theorem dslope_comm {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCo
   rcases eq_or_ne b a with rfl | h
   · rfl
   · rw [dslope_of_ne f h, dslope_of_ne f h.symm, slope_comm]
+
+/-- The divided difference of `f` at `a` and `b` vanishes exactly when `a ≠ b` have the same image,
+or `a = b` is a zero of the derivative. -/
+theorem dslope_eq_zero_iff {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {f : 𝕜 → E} {a b : 𝕜} :
+    dslope f a b = 0 ↔ a ≠ b ∧ f a = f b ∨ a = b ∧ deriv f a = 0 := by
+  rcases eq_or_ne a b with rfl | h
+  · simp
+  · rw [← smul_eq_zero_iff_right (sub_ne_zero.2 h.symm), sub_smul_dslope, sub_eq_zero]
+    simp [h, eq_comm]
 
 /-- **A map preserving the distance between two points has unit difference quotient between
 them.** For `y ≠ x` with `‖g y - g x‖ = ‖y - x‖`, the difference quotient `dslope g x y` is

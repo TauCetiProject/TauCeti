@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
@@ -30,7 +31,8 @@ whose columns span the same `S`-submodule differ by a matrix of `GL_n(S)` on the
 (`Matrix.GeneralLinearGroup.exists_eq_mul_map_of_span_col_eq`). So the class of `det u` modulo
 the units of `S` depends on `g` alone. Saturating matrices are compatible with the operations on
 `g` that this class sees: `g u` is saturating for `g⁻¹`, `k'⁻¹ u` for `k g k'` with `k`,
-`k' ∈ GL_n(S)`, reindexing `u` is saturating for the reindexed `g`, and saturating matrices of
+`k' ∈ GL_n(S)`, reindexing `u` is saturating for the reindexed `g`, `1 ⊗ u` is saturating for
+`1 ⊗ g`, and saturating matrices of
 two blocks, or of two matrices cut along
 complementary idempotents of `S`, assemble to one of the assembled matrix.
 
@@ -54,9 +56,10 @@ modulo the integral units is the multiplier of `g`
   (`TauCeti.exists_det_mul_det_eq_of_span_col_eq_inf_of_span_col_eq_sup`).
 * `Matrix.GeneralLinearGroup.IsSaturating.inv`, `IsSaturating.map_mul_mul_map`,
   `IsSaturating.mul_map`, `IsSaturating.fromBlocksGL`, `IsSaturating.reindexGL`,
-  `IsSaturating.cutGL_mul_cutGL_one_sub`, `IsSaturating.map`: the compatibilities with inverses,
-  with `GL_n(S)` on both sides, with block-diagonal matrices, with reindexing, with cutting along
-  idempotents and with ring homomorphisms.
+  `IsSaturating.kroneckerHom_one_left`, `IsSaturating.cutGL_mul_cutGL_one_sub`,
+  `IsSaturating.map`: the compatibilities with inverses, with `GL_n(S)` on both sides, with
+  block-diagonal matrices, with reindexing, with `g ↦ 1 ⊗ g`, with cutting along idempotents and
+  with ring homomorphisms.
 
 ## References
 
@@ -79,6 +82,7 @@ descends from grh-lean), where it is stated for units of an arbitrary ring.
 public section
 
 open Matrix
+open scoped Kronecker
 
 namespace Matrix.GeneralLinearGroup
 
@@ -297,6 +301,23 @@ theorem IsSaturating.reindexGL {m : Type*} [Fintype m] [DecidableEq m] (e : n �
   · rw [← map_inv, Equiv.coe_reindexGL, hlk, Equiv.coe_reindexGL, submatrix_mul_equiv]
     exact congrFun₂ (submatrix_add l _) _ _
 
+/-- If `u` is saturating for `g`, then `1 ⊗ u` is saturating for `1 ⊗ g`. -/
+theorem IsSaturating.kroneckerHom_one_left {m : Type*} [Fintype m] [DecidableEq m]
+    (h : IsSaturating S g u) :
+    IsSaturating S (kroneckerHom ((1 : GL m A), g)) (kroneckerHom ((1 : GL m A), u)) := by
+  obtain ⟨l, hl, k, hk, hlk⟩ := h.exists_inv_eq
+  have h_mem {P : Matrix n n A} (hP : P ∈ S.matrix) : (1 : Matrix m m A) ⊗ₖ P ∈ S.matrix :=
+    Subalgebra.mem_matrix.2 fun i j ↦
+      S.mul_mem (Subalgebra.mem_matrix.1 (one_mem S.matrix) i.1 j.1)
+        (Subalgebra.mem_matrix.1 hP i.2 j.2)
+  refine ⟨?_, ?_, 1 ⊗ₖ l, h_mem hl, 1 ⊗ₖ k, h_mem hk, ?_⟩
+  · rw [coe_kroneckerHom]
+    exact h_mem h.val_mem
+  · rw [coe_kroneckerHom, coe_kroneckerHom, ← mul_kronecker_mul, Units.val_one, one_mul]
+    exact h_mem h.mul_val_mem
+  · rw [← map_inv, coe_kroneckerHom, coe_kroneckerHom, Prod.fst_inv, Prod.snd_inv, inv_one,
+      Units.val_one, hlk, ← mul_kronecker_mul, one_mul, kronecker_add]
+
 /-- **Cutting along an idempotent.** Let `e ∈ S` be an idempotent. If `u₁` is saturating for
 `g₁` and `u₂` for `g₂`, then the matrix equal to `u₁` along `e` and to `u₂` along `1 - e` is
 saturating for the matrix equal to `g₁` along `e` and to `g₂` along `1 - e`. -/
@@ -350,12 +371,8 @@ theorem IsSaturating.exists_det_eq_mul_of_transpose {u' : GL n A} (h : IsSaturat
     (w₁ := 1) (w₂ := (transposeMulEquiv n g).unop) (c := (transposeMulEquiv n g).unop * u')
     (d := inverseTranspose u)
     (by rwa [Units.val_one]) (by rwa [Units.val_one])
-  have h_det : det (inverseTranspose u) = (det u)⁻¹ := by
-    rw [← map_inv]
-    ext
-    simp [val_det_apply, coe_inverseTranspose, -coe_units_inv]
   refine ⟨t, ?_⟩
-  rw [map_mul, map_one, one_mul, h_det, mul_assoc, mul_right_inj] at ht
+  rw [map_mul, map_one, one_mul, det_inverseTranspose, mul_assoc, mul_right_inj] at ht
   rw [← ht, mul_comm (det u'), mul_inv_cancel_left]
 
 end Matrix.GeneralLinearGroup

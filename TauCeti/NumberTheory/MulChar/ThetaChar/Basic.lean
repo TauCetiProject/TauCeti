@@ -137,8 +137,10 @@ theorem thetaChar_compLocalHom {S F : Type*} [CommMonoid S] [FunLike F S K]
     (T.compLocalHom f).thetaChar n x = (T.thetaChar n (f x)).compLocalHom f := by
   ext y
   rw [compLocalHom_apply, thetaChar_def, thetaChar_def, thetaExponent_compLocalHom]
-  exact MulChar.map_pow_apply_of_map_apply (f := MonoidWithZeroHom.id ℂ)
-    (e := (f : S →* K)) (fun a ↦ T.compLocalHom_apply f a) _ (y : S)
+  have h := MulChar.map_pow_apply_of_map_apply (f := MulHom.id ℂ) (χ := T.compLocalHom f)
+    (χ' := T) (a := (y : S)) (b := f (y : S))
+    (by rw [MulHom.id_apply]; exact T.compLocalHom_apply f (y : S)) (T.thetaExponent n (f x))
+  rwa [MulHom.id_apply] at h
 
 /-- Core symmetry for `MulChar.thetaChar`: if `x ^ n = 1`, `N = n * m ≠ 0`, and
 `T z = exp (2πi / N) ^ a`, then `T.thetaChar n x (z ^ m) = (T ^ a) x`. -/
@@ -264,7 +266,7 @@ theorem expect_conj_thetaChar_mul_thetaChar [Fintype G] [DecidableEq K]
     refine ⟨fun h_one ↦ eq_of_forall_thetaChar_apply_eq T φ hφ hT hx hy fun g ↦ ?_,
       fun h_eq ↦ MonoidHom.ext fun g ↦ ?_⟩
     · have h_one_g := DFunLike.congr_fun h_one g
-      rw [hf, MonoidHom.one_apply] at h_one_g
+      rw [hf, _root_.one_apply] at h_one_g
       exact (inv_mul_eq_one₀ (norm_ne_zero_iff.1 (by rw [h_norm]; exact one_ne_zero))).1 h_one_g
     · subst h_eq
       simpa [f] using MulChar.one_apply ((Group.isUnit g).map φ)

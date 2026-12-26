@@ -26,8 +26,7 @@ off-diagonal basis direction has Frobenius norm `√2`, trace-inner-product `vol
 * `TauCeti.hermitianOrthonormalBasis`, `TauCeti.volume_hermitianMatrix_eq_smul_hermitianLebesgue`,
   `TauCeti.hermitianLebesgue_eq_smul_volume`, `TauCeti.hermitianLebesgue_zero`,
   `TauCeti.measurePreserving_hermitianFinOneEquiv`.
-* `Matrix.UnitaryGroup.measurePreserving_hermitianConj_volume`,
-  `Matrix.UnitaryGroup.measurePreserving_hermitianConj_hermitianLebesgue`.
+* `Matrix.UnitaryGroup.measurePreserving_hermitianConj_hermitianLebesgue`.
 
 ## References
 
@@ -204,15 +203,11 @@ end TauCeti
 namespace Matrix.UnitaryGroup
 open TauCeti
 
-/-- Unitary conjugation preserves `volume` on the complex Hermitian subspace. -/
-theorem measurePreserving_hermitianConj_volume {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ) :
-    MeasurePreserving (hermitianConj U) volume volume := measurePreserving_selfAdjointConj_volume U
-
 /-- Unitary conjugation preserves coordinate Lebesgue measure `TauCeti.hermitianLebesgue`. -/
 theorem measurePreserving_hermitianConj_hermitianLebesgue {p : ℕ}
     (U : Matrix.unitaryGroup (Fin p) ℂ) :
     MeasurePreserving (hermitianConj U) (hermitianLebesgue p) (hermitianLebesgue p) := by
   rw [hermitianLebesgue_eq_smul_volume]
-  exact (measurePreserving_hermitianConj_volume U).smul_measure _
+  exact (measurePreserving_selfAdjointConj_volume U).smul_measure _
 
 end Matrix.UnitaryGroup

@@ -19,6 +19,8 @@ so `IsProPSylow.eq_of_le` upgrades that containment to an equality.
 
 * `IsProPSylow.exists_map_conj_eq`: any two Sylow pro-`p` subgroups are conjugate.
 * `IsProPSylow.eq_of_normal`: a normal Sylow pro-`p` subgroup is unique.
+* `IsProPSylow.sInf_eq_of_normal`: if a normal Sylow pro-`p` subgroup exists, the intersection
+  of all Sylow pro-`p` subgroups equals it.
 
 ## References
 
@@ -50,6 +52,13 @@ theorem eq_of_normal (p : ℕ) [Fact p.Prime] (G : Type u) [Group G] [Topologica
     (hP : IsProPSylow p P) (hQ : IsProPSylow p Q) (hn : P.Normal) : P = Q := by
   obtain ⟨g, rfl⟩ := hP.exists_map_conj_eq hQ
   exact (@Subgroup.Normal.map_conj_eq G _ P hn g).symm
+
+/-- A normal Sylow pro-`p` subgroup of a compact totally disconnected group is the
+intersection of all Sylow pro-`p` subgroups. -/
+theorem sInf_eq_of_normal (hP : IsProPSylow p P) (hn : P.Normal) :
+    sInf {Q : Subgroup G | IsProPSylow p Q} = P := by
+  refine le_antisymm (sInf_le hP) (le_sInf fun Q hQ ↦ ?_)
+  exact (IsProPSylow.eq_of_normal p G P Q hP hQ hn).le
 
 end IsProPSylow
 

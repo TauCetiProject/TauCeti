@@ -81,6 +81,9 @@ from the linear gluing theorems at the end.
 * `exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart`, in
   the namespace `TauCeti.Floer`: the `t`-derivative of the pre-glued map in the metric is bounded
   uniformly in `R`.
+* `floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le`, in the namespace
+  `TauCeti.SymplecticForm`: far out on the moved end, a solution on `U` read in the end chart solves
+  the cylindrical Floer equation of the end data.
 
 The target is a symplectic vector space.
 
@@ -436,11 +439,14 @@ private theorem floerOperator_preglueAffineEnd_ae_eq_inv_smul_indicator_of_bandC
   rw [hz] at key
   rw [key, hΦs]
 
-/-- **The domain solution read in the moved end.** Under the hypotheses of
-`floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_affine` on `u`, at a point `ζ` beyond the
-height `T₀` whose image `A(φ'_q ζ)` under the moved chart lies in `U`, the map `u ∘ A` read in the
-chart `φ'_q` solves the cylindrical Floer equation of `(J_q, H'_q)`. -/
-private theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le
+/-- **The domain solution read in the moved end.** Let `A(w) = c + a w`, `a ≠ 0`, and let the
+datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond the height `T₀` on the end `q`, for a period-one
+Hamiltonian `H_q` of class `C²`, and the structures `J` read in the moved chart `A ∘ φ'_q` be a
+family `J_q(t)` there. If `u` is `C¹` on an open set `U` and solves the Floer equation of `K` there,
+then at a point `ζ` beyond the height `T₀` whose image `A(φ'_q ζ)` under the moved chart lies in
+`U`, the map `u ∘ A` read in the chart `φ'_q` solves the cylindrical Floer equation of
+`(J_q, H'_q)`. -/
+theorem floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero_of_le
     (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : IsOpen U) {q : Puncture} {c a : ℂ}
     (ha : a ≠ 0) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {T₀ : ℝ}
     (hKH : ∀ w y, T₀ ≤ q.endSign * (q.endCoord w).re →

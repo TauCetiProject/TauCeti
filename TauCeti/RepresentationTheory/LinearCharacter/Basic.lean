@@ -40,6 +40,7 @@ representation, and its irreducibility is what the Mackey criterion decides.
 ## Main results
 
 * `Representation.ofLinearCharacter_apply`: the action is multiplication by the character value.
+* `Representation.ofLinearCharacter_eq_smul_one`: as an endomorphism, the action is `χ g • 1`.
 * `Representation.asAlgebraHom_ofLinearCharacter_apply`: the group algebra acts on the line by the
   scalars of the algebra map `k[G] → k` extending the character.
 * `Representation.ofLinearCharacter_comp`: restriction of the representation is precomposition of
@@ -59,6 +60,8 @@ representation, and its irreducibility is what the Mackey criterion decides.
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.algebraMap_intertwiningMap_ofLinearCharacter_bijective`: the endomorphisms of
+  the line of a linear character are the scalars.
 * `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
   field, an irreducible finite-dimensional representation whose operators commute pairwise acts
   through a linear character.
@@ -110,6 +113,12 @@ def ofLinearCharacter [CommSemiring k] [Monoid G] (χ : G →* kˣ) : Representa
 theorem ofLinearCharacter_apply [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) (x : k) :
     ofLinearCharacter χ g x = (χ g : k) * x :=
   (rfl)
+
+/-- The representation associated to `χ` acts by the scalar endomorphisms `χ g • 1`. -/
+theorem ofLinearCharacter_eq_smul_one [CommSemiring k] [Monoid G] (χ : G →* kˣ) (g : G) :
+    ofLinearCharacter χ g = (χ g : k) • 1 := by
+  ext
+  simp
 
 /-- **The group algebra acts on the line of `χ` by scalars.** An element `x` of `k[G]` acts on
 the line `k` by multiplication by its image under the algebra map `k[G] → k` extending `χ`. -/
@@ -247,6 +256,15 @@ theorem nonempty_equiv_ofLinearCharacter_iff [CommSemiring k] [Monoid G] (χ ψ 
   apply EquivLike.injective f
   rw [hlin (χ g : k), hlin (ψ g : k)]
   simpa [hlin (χ g : k)] using IntertwiningMap.isIntertwining _ _ f.toIntertwiningMap g 1
+
+/-- The line of a character has scalar endomorphisms. -/
+theorem algebraMap_intertwiningMap_ofLinearCharacter_bijective [CommSemiring k] [Monoid G]
+    (χ : G →* kˣ) :
+    Function.Bijective
+      (algebraMap k (IntertwiningMap (ofLinearCharacter χ) (ofLinearCharacter χ))) := by
+  refine ⟨fun a b hab ↦ ?_, fun f ↦ ⟨f 1, IntertwiningMap.ext (LinearMap.ext_ring ?_)⟩⟩
+  · simpa using DFunLike.congr_fun hab (1 : k)
+  · simp
 
 section Stabilizer
 

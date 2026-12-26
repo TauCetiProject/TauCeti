@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
 public import TauCeti.Analysis.Fourier.LpSpace
 import Mathlib.Analysis.Fourier.PoissonSummation
+import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 import TauCeti.Analysis.Distribution.SchwartzSpace.ZLattice
 import TauCeti.Analysis.Fourier.ChangeOfVariables
@@ -39,6 +40,10 @@ of the points `n / (2 * B)`. The cardinal sine is normalized as `Real.sinc (π *
 * `TauCeti.IsBandLimited.hasSum_oversampling`: faster sampling allows a Schwartz kernel.
   Poisson summation gives a reconstruction formula for each frequency separately;
   `TauCeti.hasSum_fourierInv_of_no_alias` integrates it against an integrable spectrum.
+* `TauCeti.exists_schwartzMap_fourier_eq_one_and_eq_zero_iff`: for a step `T > 0`, a Schwartz
+  kernel with the pass band `[-B, B]` and the stop band `|ξ| ≥ 1 / T - B` exists exactly when
+  `2 * B * T < 1`, so `TauCeti.exists_schwartzMap_hasSum_oversampling` reconstructs every
+  signal of the band from samples taken faster than the critical rate.
 
 ## References
 
@@ -446,5 +451,55 @@ theorem IsBandLimited.hasSum_oversampling (hf : IsBandLimited B f)
   rw [abs_div, abs_of_pos hT]
   exact sub_le_sub (div_le_div_of_nonneg_right (by exact_mod_cast Int.one_le_abs hn) hT.le)
     (hband ξ hξ)
+
+/-- **Oversampling kernels exist exactly above the critical rate.** For a sampling step `T > 0`,
+there is a Schwartz kernel whose Fourier transform is `1` on `[-B, B]` and `0` where
+`|ξ| ≥ 1 / T - B` if and only if `2 B T < 1`. -/
+theorem exists_schwartzMap_fourier_eq_one_and_eq_zero_iff (hT : 0 < T) :
+    (∃ φ : 𝓢(ℝ, ℂ), (∀ ξ, |ξ| ≤ B → 𝓕 (φ : ℝ → ℂ) ξ = 1) ∧
+      ∀ ξ, 1 / T - B ≤ |ξ| → 𝓕 (φ : ℝ → ℂ) ξ = 0) ↔ 2 * B * T < 1 := by
+  constructor
+  -- For `0 ≤ B` and `2 B T ≥ 1` the two conditions contradict each other at `ξ = B`.
+  · rintro ⟨φ, h1, h0⟩
+    by_contra! h
+    have hB : 0 ≤ B := by
+      by_contra! hB
+      nlinarith
+    have hstop : 1 / T - B ≤ |B| := by
+      rw [abs_of_nonneg hB, sub_le_iff_le_add, div_le_iff₀ hT]
+      linarith
+    exact one_ne_zero ((h1 B (abs_of_nonneg hB).le).symm.trans (h0 B hstop))
+  · intro h
+    have hR : max B 0 < 1 / T - B := by
+      rw [lt_sub_iff_add_lt, lt_div_iff₀ hT]
+      rcases le_total B 0 with hB | hB
+      · rw [max_eq_right hB]
+        nlinarith
+      · rw [max_eq_left hB]
+        linarith
+    -- The inverse transform of a bump function equal to `1` on the closed ball of radius
+    -- `(max B 0 + (1 / T - B)) / 2` and supported in the open ball of radius `1 / T - B`
+    -- qualifies.
+    let b : ContDiffBump (0 : ℝ) :=
+      ⟨(max B 0 + (1 / T - B)) / 2, 1 / T - B, by linarith [le_max_right B 0], by linarith⟩
+    have hIn : b.rIn = (max B 0 + (1 / T - B)) / 2 := rfl
+    have hOut : b.rOut = 1 / T - B := rfl
+    refine ⟨𝓕⁻ (b.lowPassSchwartz one_ne_zero), fun ξ hξ => ?_, fun ξ hξ => ?_⟩ <;>
+      rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq,
+        ContDiffBump.lowPassSchwartz_apply, inv_one, one_smul]
+    · rw [b.one_of_mem_closedBall, Complex.ofReal_one]
+      rw [mem_closedBall_zero_iff, Real.norm_eq_abs]
+      linarith [le_max_left B 0]
+    · rw [b.zero_of_le_dist, Complex.ofReal_zero]
+      rwa [Real.dist_0_eq_abs, hOut]
+
+/-- **Oversampling with a Schwartz kernel.** Sampling at a step `T > 0` faster than the critical
+rate, `2 B T < 1`, one Schwartz kernel reconstructs every signal band-limited to `[-B, B]`
+unconditionally from its samples at spacing `T`. -/
+theorem exists_schwartzMap_hasSum_oversampling (hT : 0 < T) (h : 2 * B * T < 1) :
+    ∃ φ : 𝓢(ℝ, ℂ), ∀ f : ℝ → ℂ, IsBandLimited B f → ∀ t,
+      HasSum (fun n : ℤ => (T : ℂ) * f (n * T) * φ (t - n * T)) (f t) := by
+  obtain ⟨φ, h1, h0⟩ := (exists_schwartzMap_fourier_eq_one_and_eq_zero_iff hT).mpr h
+  exact ⟨φ, fun _ hf => hf.hasSum_oversampling φ h1 h0⟩
 
 end TauCeti

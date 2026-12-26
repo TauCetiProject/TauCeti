@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Norm
+public import TauCeti.Probability.RandomSums.CoefficientLaw
 public import TauCeti.Probability.Distributions.Steinhaus.Moment
 import TauCeti.Probability.Independence.Sign
 
@@ -15,10 +16,12 @@ import TauCeti.Probability.Independence.Sign
 For coefficients of modulus at most one, the random norm is bounded by the sum of the
 coordinate norms, at every moment. For a sign-symmetric unimodular coefficient law, every
 coordinate norm is bounded by the random norm at every moment at least one, including infinity.
-These are the finite-tuple estimates behind type one and cotype infinity.
+These are the finite-tuple estimates behind type one and cotype infinity. In particular, for such
+a law a tuple whose random sum vanishes almost surely is zero.
 
 The lower estimate uses sign randomization, so it applies to real signs and complex Haar
-phases alike. No completeness of the vector space is required.
+phases alike. `MeasureTheory.Measure.IsUnitLaw.norm_le_toReal_lawNorm` gives the
+real-valued coordinate bound for a unit law. No completeness of the vector space is required.
 
 ## References
 
@@ -102,6 +105,25 @@ theorem eNorm_le_lawNorm_of_ae_norm_eq_one
     ‖x i‖ₑ ≤ lawNorm ν s x :=
   (eNorm_le_lawNorm_one_of_ae_norm_eq_one hν x i).trans (lawNorm_mono_exponent hs x)
 
+/-- For a sign-symmetric unimodular law, a tuple whose random sum vanishes almost surely is
+zero. -/
+theorem eq_zero_of_ae_sum_smul_eq_zero (hν : ∀ᵐ z ∂ν, ‖z‖ = 1) {x : ι → E}
+    (hx : ∀ᵐ z ∂Measure.pi (fun _ : ι ↦ ν), ∑ i, z i • x i = 0) : x = 0 := by
+  have h1 : lawNorm ν 1 x = 0 := by rw [lawNorm_def]; exact eLpNorm_eq_zero_of_ae_zero hx
+  funext i
+  simpa [h1] using eNorm_le_lawNorm_one_of_ae_norm_eq_one hν x i
+
 end Lower
+
+/-- For a unit law each vector is at most the random norm at every exponent at least one. -/
+theorem IsUnitLaw.norm_le_toReal_lawNorm
+    {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [Fintype ι]
+    [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν : Measure 𝕜} [IsProbabilityMeasure ν] (hν : IsUnitLaw ν)
+    {s : ℝ≥0∞} (hs : 1 ≤ s) (x : ι → E) (i : ι) : ‖x i‖ ≤ (lawNorm ν s x).toReal := by
+  -- The coordinate bound is stated for the canonical Borel structure on `𝕜`.
+  obtain rfl : ‹MeasurableSpace 𝕜› = RCLike.measurableSpace := BorelSpace.measurable_eq
+  have := hν.symmetricLaw.isNegInvariant
+  simpa using ENNReal.toReal_mono ((hν.memLp_id s).lawNorm_ne_top x)
+    (eNorm_le_lawNorm_of_ae_norm_eq_one hν.ae_norm_eq_one hs x i)
 
 end MeasureTheory.Measure

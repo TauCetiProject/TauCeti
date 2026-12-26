@@ -134,7 +134,7 @@ theorem comap_coe_eq_measurableSpace_of_principal [∀ i, MeasurableSpace (R i)]
     [BorelSpace (Π i, R i)] {S : Set ι} :
     MeasurableSpace.pi.comap ((↑) : Πʳ i, [R i, A i]_[𝓟 S] → Π i, R i) =
       measurableSpace R A (𝓟 S) := by
-  rw [BorelSpace.measurable_eq (α := Π i, R i), isEmbedding_coe_of_principal.isInducing.comap_borel]
+  rw [BorelSpace.measurable_eq (X := Π i, R i), isEmbedding_coe_of_principal.isInducing.comap_borel]
   rfl
 
 /-- Whenever the full product `Π i, R i` is a `BorelSpace`, a map into a principal stage

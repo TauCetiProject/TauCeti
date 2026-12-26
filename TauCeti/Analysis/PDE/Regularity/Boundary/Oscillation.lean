@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 Let `a` be measurable and uniformly elliptic on an open set `Ω ⊆ ℝⁿ`, and let `u ∈ H¹(Ω)` be a
 weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f` with `u ≤ 0` on `∂Ω`, in the sense that `u⁺ ∈ H¹₀(Ω)`,
-and with `f ∈ Lʳ`, `r > 1`, `r > n/2`. Nothing is assumed about the regularity of `∂Ω`. This file
+and with `f ∈ Lʳ`, `r ≥ 1`, `r > n/2`. Nothing is assumed about the regularity of `∂Ω`. This file
 proves De Giorgi's estimate at boundary points: if the complement of `Ω` fills a fixed proportion
 `θ > 0` of the ball `B(x₀, R)`, then the supremum of `u⁺` drops by a fixed factor from
 `Ω ∩ B(x₀, 2R)` to `Ω ∩ B(x₀, R/2)`, up to the datum term `R^(2 - n/r) ‖f‖_{Lʳ} / λ`. If the
@@ -379,7 +379,7 @@ measurable and uniformly elliptic on `Ω`, and let `u ∈ H¹(Ω)` be a weak sub
 field `a'` agreeing with `a` on `Ω`, the zero extension `ū ∈ H¹₀(Ω')` of `u⁺` satisfies
 `a'(ū, v) ≤ ∫_{Ω'} f₀ v` for every nonnegative `v ∈ H¹(Ω')` with `f₀ v` integrable, where `f₀` is
 the zero extension of `f⁺`. In particular, when `f₀ v` is integrable for every `v ∈ H¹₀(Ω')`
-(for instance when `Ω'` has finite measure and `f ∈ Lʳ` with `r > max 1 (2n/(n+2))`,
+(for instance when `Ω'` has finite measure and `f ∈ Lʳ` with `r ≥ 1` and `r > 2n/(n+2)`,
 `TauCeti.W1p0.integrable_mul_value_of_memLp`), `ū` is a weak subsolution of
 `-∂ᵢ(a'ⁱʲ ∂ⱼū) ≤ f₀` on `Ω'`. -/
 theorem energyFormH1_extendByZeroL_posPart_le_setIntegral {Omega' : Opens (EuclideanSpace ℝ ι)}
@@ -499,7 +499,7 @@ private theorem energyFormH1_restrictL_sub_nonpos [Nonempty ι] {U : Opens (Eucl
         (mu.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) →
       energyFormH1 a' 0 0 ub v ≤ ∫ x in (⊤ : Opens (EuclideanSpace ℝ ι)), g x * W1p.value v x ∂mu)
     (hUm : MeasurableSet (U : Set (EuclideanSpace ℝ ι))) (hUfin : mu U ≠ ⊤) {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) * (2 - r) < 2 * r)
+    (hr : 1 ≤ r) (hrn : (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ) * (2 - r) < 2 * r)
     (hg : MemLp g r (mu.restrict U)) {w : W1p0 mu U 2}
     (hw : ∀ v : W1p0 mu U 2, energyFormH1 a' 0 0 (w : W1p mu U 2) (v : W1p mu U 2) =
       ∫ x in U, g x * W1p.value (v : W1p mu U 2) x ∂mu)
@@ -617,7 +617,7 @@ private theorem ae_value_le_mul_add_of_ae_value_sub_le {θ δ : ℝ}
   have hw' := (abs_le.1 (h3 hxU)).2
   nlinarith [le_max_left (W1p.value u x) 0]
 
-/-- Splitting off the datum on a ball. Let `n ≥ 1` be the dimension and let `r > 1` with
+/-- Splitting off the datum on a ball. Let `n ≥ 1` be the dimension and let `r ≥ 1` with
 `r > n/2`. There is `C > 0`, depending only on `n`, `r` and the normalization of `mu`, such that
 the following holds. Let `U = B(x₀, 2R)` and let `a'` be measurable and uniformly elliptic on
 `U`. If `ū ∈ H¹(ℝⁿ)` satisfies `a'(ū, v) ≤ ∫ g v` for every nonnegative `v ∈ H¹(ℝⁿ)` with `g v`
@@ -625,7 +625,7 @@ integrable, and `g ∈ Lʳ(U)`, then there is `w ∈ H¹(U)` with `ū|_U - w` a 
 homogeneous equation on `U` and `|w| ≤ C R^(2 - n/r) ‖g‖_{Lʳ(U)} / λ`: the weak solution
 `w ∈ H¹₀(U)` of `-∂ᵢ(a'ⁱʲ ∂ⱼw) = g`, bounded by Stampacchia's estimate. -/
 private theorem exists_energyFormH1_restrictL_sub_nonpos_and_ae_abs_le [Nonempty ι] {r : ℝ≥0}
-    (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
+    (hr : 1 ≤ r) (hrn : (Fintype.card ι : ℝ) < 2 * r) :
     ∃ C : ℝ, 0 < C ∧ ∀ {U : Opens (EuclideanSpace ℝ ι)} {a' : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {g : EuclideanSpace ℝ ι → ℝ} {ub : W1p mu ⊤ 2} {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
       (U : Set (EuclideanSpace ℝ ι)) = ball x₀ (2 * R) → 0 < R →
@@ -647,7 +647,7 @@ private theorem exists_energyFormH1_restrictL_sub_nonpos_and_ae_abs_le [Nonempty
           (eLpNorm g r (mu.restrict U)).toReal / lam := by
   set n : ℝ := (Fintype.card ι : ℝ)
   have hn : (0 : ℝ) < n := Nat.cast_pos.2 Fintype.card_pos
-  have hr1 : (1 : ℝ) < r := by exact_mod_cast hr
+  have hr1 : (1 : ℝ) ≤ r := by exact_mod_cast hr
   have hrn' : n * (2 - r) < 2 * r := mul_two_sub_lt_two_mul_of_lt_two_mul hn.le hr1 hrn
   obtain ⟨K, hK, hsolve⟩ := exists_forall_energyFormH1_eq_setIntegral_ae_abs_le (mu := mu) hr hrn
   refine ⟨K * 2 ^ (2 - n / r), by positivity, ?_⟩
@@ -684,7 +684,7 @@ theorem mul_measureReal_ball_le_measureReal_setOf_le_zero {θ R : ℝ}
 
 /-- **Reduction of the supremum at the boundary, with a right-hand side (De Giorgi).** Let `n ≥ 1`
 be the dimension and fix a proportion `θ > 0`. There is `δ ∈ (0, 1)`, depending only on `λ`, `Λ`,
-`θ`, the dimension and the normalization of the additive Haar measure `mu`, and for every `r > 1`
+`θ`, the dimension and the normalization of the additive Haar measure `mu`, and for every `r ≥ 1`
 with `r > n/2` there is `K > 0`, depending only on these quantities and on `r`, such that the
 following holds. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak
@@ -699,7 +699,7 @@ subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f`, that is `a(u, v) ≤ ∫_Ω f v`
 The ball `B(x₀, 2R)` need not lie in `Ω`, and no regularity of `∂Ω` is assumed. -/
 theorem exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff [Nonempty ι]
     {θ : ℝ} (hθ : 0 < θ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     ∃ K : ℝ, 0 < K ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M : ℝ},
@@ -798,13 +798,13 @@ theorem exists_ae_value_le_mul_of_mul_measureReal_le_measureReal_ball_diff [None
       θ * mu.real (ball x₀ R) ≤ mu.real (ball x₀ R \ (Omega : Set (EuclideanSpace ℝ ι))) →
       ∀ᵐ x ∂mu.restrict ((Omega : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (R / 2)),
         W1p.value u x ≤ (1 - δ) * M := by
-  -- Any exponent `r > max 1 (n/2)` will do, for instance `r = n + 1`.
+  -- Any exponent `r ≥ 1` with `r > n/2` will do, for instance `r = n + 1`.
   have hn : (1 : ℝ) ≤ Fintype.card ι := Nat.one_le_cast.2 Fintype.card_pos
   obtain ⟨δ, hδ0, hδ1, hred⟩ :=
     exists_ae_value_le_mul_add_of_mul_measureReal_le_measureReal_ball_diff (mu := mu)
       (lam := lam) (Lam := Lam) hθ
   obtain ⟨K, -, hred⟩ := hred (r := (Fintype.card ι : ℝ≥0) + 1)
-    (by rw [← NNReal.coe_lt_coe]; push_cast; linarith) (by push_cast; linarith)
+    le_add_self (by push_cast; linarith)
   refine ⟨δ, hδ0, hδ1, fun h ha hboundary hu hR hle hθR => ?_⟩
   simpa using hred (f := 0) h ha (MemLp.zero' ..) hboundary (fun v hv => by simpa using hu v hv) hR
     hle hθR
@@ -994,7 +994,7 @@ private theorem pow_mul_add_mul_le {q t M D K B : ℝ} {j : ℕ} (hq : 0 < q) (h
 /-- **Hölder decay at the boundary, with a right-hand side (De Giorgi).** Let `n ≥ 1` be the
 dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on `λ`, `Λ`,
 `θ`, the dimension and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`,
+property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`,
 depending only on these quantities, such that the following holds. Let `a` be measurable and
 uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of
 `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f` with `u⁺ ∈ H¹₀(Ω)` and `f ∈ Lʳ(Ω ∩ B(x₀, R))`. If `u ≤ M` almost everywhere on
@@ -1009,7 +1009,7 @@ The exponent `α₀ = log₄ (1 / (1 - δ))` is that of the reduction of the sup
 the datum. Both sides scale in the same way under dilations about `x₀`. -/
 theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
     [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
     α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -1072,7 +1072,7 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ba
 /-- **Hölder decay of weak solutions at the boundary, with a right-hand side (De Giorgi).** Let
 `n ≥ 1` be the dimension and fix a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending
 only on `λ`, `Λ`, `θ`, the dimension and the normalization of the additive Haar measure `mu`, with
-the following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
+the following property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There
 is `C > 0`, depending only on these quantities, such that the following holds. Let `a` be
 measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, and let `u ∈ H¹₀(Ω)` be a weak
 solution of
@@ -1087,7 +1087,7 @@ This is the boundary half of the global Hölder estimate for the Dirichlet probl
 boundary values (Gilbarg–Trudinger, Theorem 8.29). -/
 theorem exists_ae_abs_value_le_mul_rpow_mul_add_of_mul_measureReal_le_measureReal_ball_diff
     [Nonempty ι] {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
     α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}

@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Smooth
 public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Tangent.Weights
+public import TauCeti.Algebra.Bialgebra.ProductIdeal
 public import TauCeti.AlgebraicGeometry.Morphisms.UniversallyInjective.Basic
 import TauCeti.Algebra.AlgebraicGroup.Connected.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.BaseChange.Ideals
 import TauCeti.Algebra.AlgebraicGroup.Dynamic.Levi.Quotient
 import TauCeti.Algebra.AlgebraicGroup.FiniteType.Product
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
+import TauCeti.Algebra.Category.Ring.Epi
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ClosedPoints
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
@@ -27,11 +29,19 @@ import TauCeti.Topology.Irreducible
 
 The multiplication of the dynamic unipotent group with the opposite dynamic parabolic has
 complementary tangent directions. The two subgroups meet in the identity, so multiplication
-has unique factors over every value algebra. The equality of dimensions makes this product
-dominant for smooth connected affine groups over fields. The same dimension argument applied to
-open subsets of the product shows that their images contain dense opens. Distinct components
-of the opposite parabolic would give disjoint opens in the ambient group. This gives geometric
-connectedness of the parabolic and, by the limit morphism onto the Levi, of the Levi.
+has unique factors over every value algebra: it is a monomorphism of schemes
+(`BialgHom.mono_specMap_bigCellCoordinateMap`), over any base ring. The equality of dimensions
+makes this product dominant for smooth connected affine groups over fields. The same dimension
+argument applied to open subsets of the product shows that their images contain dense opens.
+Distinct components of the opposite parabolic would give disjoint opens in the ambient group. This
+gives geometric connectedness of the parabolic and, by the limit morphism onto the Levi, of the
+Levi.
+
+The product with the parabolic factor first has its own coordinate morphism
+`BialgHom.parabolicBigCellCoordinateMap`; the two orders differ by inversion
+(`BialgHom.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode`). For smooth groups over fields
+both products are open in the ambient group; see
+`TauCeti.Algebra.AlgebraicGroup.Dynamic.BigCell.OpenImmersion`.
 
 ## References
 
@@ -55,14 +65,14 @@ the opposite dynamic parabolic. -/
 noncomputable def bigCellCoordinateMap :
     H →ₐ[R] (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) :=
-  (Algebra.TensorProduct.map (Ideal.Quotient.mkₐ R _) (Ideal.Quotient.mkₐ R _)).comp
-    (Bialgebra.comulAlgHom R H)
+  Bialgebra.productCoordinateMap R _ _
 
 /-- The coordinate morphism is comultiplication followed by the two quotient maps. -/
 theorem bigCellCoordinateMap_toLinearMap :
     l.bigCellCoordinateMap.toLinearMap =
       TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
-        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul := (rfl)
+        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul :=
+  Bialgebra.productCoordinateMap_toLinearMap R _ _
 
 /-- Composing a point of the product with the coordinate morphism multiplies, in the point group
 of the ambient group, its unipotent factor by its opposite-parabolic factor. -/
@@ -71,10 +81,66 @@ theorem toConv_comp_bigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) →ₐ[R] A) :
     toConv (f.comp l.bigCellCoordinateMap) =
       toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _)) *
-        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) := by
-  rw [bigCellCoordinateMap, ← AlgHom.comp_assoc, AlgHom.toConv_comp_comulAlgHom]
-  simp only [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight]
+        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) :=
+  Bialgebra.toConv_comp_productCoordinateMap f
+
+/-- The coordinate morphism for multiplication of the opposite dynamic parabolic by the dynamic
+unipotent subgroup, the product in the other order. -/
+noncomputable def parabolicBigCellCoordinateMap :
+    H →ₐ[R] (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[R]
+      (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) :=
+  Bialgebra.productCoordinateMap R _ _
+
+/-- The coordinate morphism is comultiplication followed by the two quotient maps. -/
+theorem parabolicBigCellCoordinateMap_toLinearMap :
+    l.parabolicBigCellCoordinateMap.toLinearMap =
+      TensorProduct.map (Ideal.Quotient.mkₐ R _).toLinearMap
+        (Ideal.Quotient.mkₐ R _).toLinearMap ∘ₗ Coalgebra.comul :=
+  Bialgebra.productCoordinateMap_toLinearMap R _ _
+
+/-- Composing a point of the product with the coordinate morphism multiplies, in the point group
+of the ambient group, its opposite-parabolic factor by its unipotent factor. -/
+theorem toConv_comp_parabolicBigCellCoordinateMap {A : Type*} [CommRing A] [Algebra R A]
+    (f : (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[R]
+      (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) →ₐ[R] A) :
+    toConv (f.comp l.parabolicBigCellCoordinateMap) =
+      toConv ((f.comp Algebra.TensorProduct.includeLeft).comp (Ideal.Quotient.mkₐ R _)) *
+        toConv ((f.comp Algebra.TensorProduct.includeRight).comp (Ideal.Quotient.mkₐ R _)) :=
+  Bialgebra.toConv_comp_productCoordinateMap f
+
+/-- Inversion of both factors followed by their exchange, on the coordinate rings of the products
+of the dynamic unipotent subgroup and the opposite dynamic parabolic in the two orders. -/
+noncomputable def bigCellInversionAlgEquiv :
+    (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[R]
+      (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ≃ₐ[R]
+        (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) ⊗[R]
+          (H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) :=
+  (Algebra.TensorProduct.congr (HopfAlgebra.antipodeAlgEquiv (R := R))
+    (HopfAlgebra.antipodeAlgEquiv (R := R))).trans (Algebra.TensorProduct.comm R _ _)
+
+/-- The formula for `BialgHom.bigCellInversionAlgEquiv` on pure tensors. -/
+@[simp]
+theorem bigCellInversionAlgEquiv_tmul (x : H ⧸ l.unipotentDefiningHopfIdeal.toIdeal)
+    (y : H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal) :
+    l.bigCellInversionAlgEquiv (x ⊗ₜ y) =
+      HopfAlgebra.antipode R y ⊗ₜ HopfAlgebra.antipode R x := by
+  simp [bigCellInversionAlgEquiv]
+
+/-- **The two orders of multiplication differ by inversion**: `(u p)⁻¹ = p⁻¹ u⁻¹`. -/
+theorem bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode (x : H) :
+    l.bigCellInversionAlgEquiv (l.bigCellCoordinateMap (HopfAlgebra.antipode R x)) =
+      l.parabolicBigCellCoordinateMap x := by
+  -- Inversion on the factors cancels inversion on the ambient group, reversing their order.
+  rw [bigCellCoordinateMap, parabolicBigCellCoordinateMap, Bialgebra.productCoordinateMap_apply,
+    Bialgebra.productCoordinateMap_apply,
+    HopfAlgebra.antipode_comul_antidistrib_apply]
+  generalize Coalgebra.comul (R := R) x = z
+  induction z using TensorProduct.inductionOn with
+  | tmul x y =>
+    simp only [TensorProduct.comm_tmul, TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
+      bigCellInversionAlgEquiv_tmul, Ideal.Quotient.mkₐ_eq_mk,
+      ← HopfAlgebra.Quotient.antipode_mk, HopfAlgebra.antipode_antipode]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- Points of the product of the dynamic unipotent subgroup and the opposite dynamic parabolic
 are determined by their composites with the coordinate morphism: the factors of a product are
@@ -117,42 +183,33 @@ theorem comp_bigCellCoordinateMap_injective (A : Type*) [CommRing A] [Algebra R 
   · exact toConv_injective (CommHopfAlgCat.quotientPointsHom_injective G J S
       (congrArg (fun z ↦ z.2.val) hpair))
 
+/-- **Multiplication `U_G(λ) × P_G(-λ) → G` is a monomorphism**, over any base ring. -/
+theorem mono_specMap_bigCellCoordinateMap :
+    Mono (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
+  have := l.bigCellCoordinateMap.epi_ofHom_of_comp_injective l.comp_bigCellCoordinateMap_injective
+  rw [← Quiver.Hom.unop_op (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom), ← Scheme.Spec_map]
+  exact Scheme.Spec.map_mono _
+
 /-- Multiplication of the dynamic unipotent subgroup by the opposite parabolic is
 universally injective. -/
 theorem universallyInjective_specMap_bigCellCoordinateMap :
-    UniversallyInjective (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) := by
-  rw [UniversallyInjective.SpecMap_iff, CommRingCat.hom_ofHom]
-  intro K _ a b hab
-  let : Algebra R K := (a.comp (algebraMap R _)).toAlgebra
-  let a₀ : _ →ₐ[R] K := { a with commutes' := fun _ ↦ rfl }
-  let b₀ : _ →ₐ[R] K :=
-    { b with
-      commutes' := fun r ↦ by
-        have hr := DFunLike.congr_fun hab (algebraMap R H r)
-        -- Expose the algebra map application so `AlgHom.commutes` can rewrite it.
-        change a (l.bigCellCoordinateMap (algebraMap R H r)) =
-          b (l.bigCellCoordinateMap (algebraMap R H r)) at hr
-        rw [AlgHom.commutes] at hr
-        exact hr.symm }
-  have h₀ : a₀.comp l.bigCellCoordinateMap = b₀.comp l.bigCellCoordinateMap :=
-    AlgHom.ext fun x ↦ DFunLike.congr_fun hab x
-  exact congrArg AlgHom.toRingHom (l.comp_bigCellCoordinateMap_injective K h₀)
+    UniversallyInjective (Spec.map (CommRingCat.ofHom l.bigCellCoordinateMap.toRingHom)) :=
+  have := l.mono_specMap_bigCellCoordinateMap
+  inferInstance
 
 section Field
 
 variable {k H : Type u} [Field k] [CommRing H] [HopfAlgebra k H]
 variable (l : H →ₐc[k] LaurentPolynomial k)
 
-private theorem ringKrullDim_bigCell [Algebra.Smooth k H] :
+/-- For a smooth affine group over a field, the product of the dynamic unipotent subgroup and the
+opposite dynamic parabolic has the dimension of the group: the two factors have complementary
+tangent spaces. -/
+theorem ringKrullDim_bigCell [Algebra.Smooth k H] :
     ringKrullDim ((H ⧸ l.unipotentDefiningHopfIdeal.toIdeal) ⊗[k]
       (H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal)) = ringKrullDim H := by
   let I := l.unipotentDefiningHopfIdeal
   let J := parabolicDefiningHopfIdeal l.oppositeCocharacter
-  let G := FiniteTypeCommHopfAlgCat.of k H
-  let : Algebra.Smooth k (H ⧸ I.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_unipotentDefiningHopfIdeal (H := G) l)
-  let : Algebra.Smooth k (H ⧸ J.toIdeal) := (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_quotient_parabolicDefiningHopfIdeal (H := G) l.oppositeCocharacter)
   let : IsNoetherianRing (H ⧸ I.toIdeal) := Algebra.FiniteType.isNoetherianRing k _
   rw [ringKrullDim_tensorProduct_of_isNoetherianRing_of_finiteType,
     I.ringKrullDim_quotient_eq_finrank_lieSubalgebra_of_smooth,
@@ -209,37 +266,15 @@ theorem injective_map_parabolic_oppositeCocharacter_unipotent_comp_comul [Algebr
           (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap
         (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
         Coalgebra.comul) := by
-  let P := H ⧸ (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal
-  let U := H ⧸ l.unipotentDefiningHopfIdeal.toIdeal
-  let e := (Algebra.TensorProduct.congr (HopfAlgebra.antipodeAlgEquiv (R := k) (A := U))
-      (HopfAlgebra.antipodeAlgEquiv (R := k) (A := P))).trans (Algebra.TensorProduct.comm k U P)
-  have h (x : H) :
-      e (l.bigCellCoordinateMap (HopfAlgebra.antipode k x)) =
-        (TensorProduct.map
-          (Ideal.Quotient.mkₐ k
-            (parabolicDefiningHopfIdeal l.oppositeCocharacter).toIdeal).toLinearMap
-          (Ideal.Quotient.mkₐ k l.unipotentDefiningHopfIdeal.toIdeal).toLinearMap ∘ₗ
-          Coalgebra.comul) x := by
-    -- Inversion on the factors cancels inversion on the ambient group, reversing their order.
-    rw [LinearMap.comp_apply, bigCellCoordinateMap, AlgHom.comp_apply,
-      Bialgebra.comulAlgHom_apply, HopfAlgebra.antipode_comul_antidistrib_apply]
-    generalize Coalgebra.comul (R := k) x = z
-    induction z using TensorProduct.inductionOn with
-    | tmul x y =>
-      simp only [e, AlgEquiv.trans_apply, Algebra.TensorProduct.congr_apply,
-        TensorProduct.comm_tmul, TensorProduct.map_tmul, Algebra.TensorProduct.map_tmul,
-        AlgHom.toLinearMap_apply, HopfAlgebra.antipodeAlgEquiv_toAlgHom,
-        HopfAlgebra.antipodeAlgHom_apply, Ideal.Quotient.coe_mkₐ, Ideal.Quotient.mk_eq_mk,
-        ← HopfAlgebra.Quotient.antipode_mk, HopfAlgebra.antipode_antipode,
-        Algebra.TensorProduct.comm_tmul]
-    | add x y hx hy => simp only [map_add, hx, hy]
-  intro x y hxy
+  rw [← l.parabolicBigCellCoordinateMap_toLinearMap]
   have hinj := l.injective_map_unipotent_parabolic_oppositeCocharacter_comp_comul
   rw [← l.bigCellCoordinateMap_toLinearMap] at hinj
-  exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective
-    (by
-      simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
-        hinj (e.injective ((h x).trans (hxy.trans (h y).symm))))
+  intro x y hxy
+  simp only [AlgHom.toLinearMap_apply,
+    ← l.bigCellInversionAlgEquiv_bigCellCoordinateMap_antipode] at hxy
+  exact (HopfAlgebra.antipodeAlgEquiv (R := k) (A := H)).injective <| by
+    simpa only [HopfAlgebra.antipodeAlgEquiv_apply] using
+      hinj (l.bigCellInversionAlgEquiv.injective hxy)
 
 /-- Over an algebraically closed field, every nonempty open of the product of the dynamic
 unipotent subgroup and the opposite parabolic has image with dense interior. In particular,

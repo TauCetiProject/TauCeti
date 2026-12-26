@@ -35,7 +35,9 @@ quotient by the far components (`TauCeti.surgeryConeTail`), the elements whose c
 with `p ≤ s ≤ q` and `b_t` with `p + n ≤ t ≤ q` vanish
 (`TauCeti.toQuotientHomology_surgeryConeTail_bijective`,
 `TauCeti.surgeryConeTruncationEquiv`). The quotient is the finite mapping cone of
-`∏_{p ≤ s ≤ q} A_s → ∏_{p + n ≤ t ≤ q} B_t`.
+`∏_{p ≤ s ≤ q} A_s → ∏_{p + n ≤ t ≤ q} B_t`. Such `p` and `q` exist as soon as `v_s` is a
+quasi-isomorphism for all large `s` and `h_s` for all small `s`
+(`TauCeti.exists_toQuotientHomology_surgeryConeTail_bijective`).
 
 The far components split into an upper part, the coordinates above `q`, and a lower part, the
 coordinates of `A` below `p` and of `B` below `p + n`, both subcomplexes. On the upper part `𝔻` is
@@ -69,6 +71,8 @@ free of rank `1`.
   `h_s` are quasi-isomorphisms there.
 * `TauCeti.toQuotientHomology_surgeryConeTail_bijective`: the truncation of the mapping cone is a
   quasi-isomorphism.
+* `TauCeti.exists_toQuotientHomology_surgeryConeTail_bijective`: a truncation exists when the
+  `v_s` are quasi-isomorphisms for large `s` and the `h_s` for small `s`.
 
 ## References
 
@@ -382,6 +386,22 @@ theorem toQuotientHomology_surgeryConeTail_bijective (hn : 0 < n) {p q : ℤ} (h
   · obtain ⟨r, rfl⟩ := exists_eq_add (n := n) t
     simp [(hyu _ ht').2, (hyl r (by omega)).2]
   · rw [map_add, hcyu, hcyl, show xu + xl = x by simp [xl]]
+
+include hdA hdB hv hh in
+/-- **The surgery mapping cone has the homology of a finite cone.** For `n > 0`, if `v_s` is a
+quasi-isomorphism for all large `s` and `h_s` for all small `s`, then there are `p + n ≤ q + 1`
+such that the quotient of the mapping cone of `𝔻` by its far components `TauCeti.surgeryConeTail`
+induces a bijection on homology. -/
+theorem exists_toQuotientHomology_surgeryConeTail_bijective (hn : 0 < n)
+    (hvq : ∃ q, ∀ s, q < s → Function.Bijective (homologyMap (v s) (hdA s) (hdB s) (hv s)))
+    (hhp : ∃ p, ∀ s, s < p → Function.Bijective (homologyMap (h s) (hdA s) (hdB (s + n)) (hh s))) :
+    ∃ p q : ℤ, p + n ≤ q + 1 ∧
+      Function.Bijective (toQuotientHomology (mappingCone_surgeryConeMap_comp_self hdA hdB hv hh)
+        (surgeryConeTail_le_comap (dA := dA) (dB := dB) (v := v) (h := h) hn.le p q)) := by
+  obtain ⟨q, hq⟩ := hvq
+  obtain ⟨p, hp⟩ := hhp
+  exact ⟨p, max q (p + n - 1), by omega, toQuotientHomology_surgeryConeTail_bijective hdA hdB hv hh
+    hn (by omega) (fun s hs => hq s (lt_of_le_of_lt (le_max_left _ _) hs)) hp⟩
 
 /-- **Truncation of the surgery mapping cone**, as an isomorphism: for `n > 0` and
 `p + n ≤ q + 1`, if `v_s` is a quasi-isomorphism for every `s > q` and `h_s` for every `s < p`,

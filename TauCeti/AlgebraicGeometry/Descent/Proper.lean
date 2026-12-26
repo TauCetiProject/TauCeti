@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
+import TauCeti.AlgebraicGeometry.Descent.Diagonal
 import TauCeti.AlgebraicGeometry.Descent.MorphismProperty
 
 /-!
@@ -22,7 +23,8 @@ from a base change over any base scheme.
 Separatedness uses Tau Ceti's
 `IsClosedImmersion.descendsAlong_surjective_inf_flat_inf_quasiCompact` from
 `TauCeti.AlgebraicGeometry.Descent.MorphismProperty`, together with Mathlib's diagonal descent
-instance from `Mathlib.CategoryTheory.MorphismProperty.Descent`.
+instance from `Mathlib.CategoryTheory.MorphismProperty.Descent`, applied through
+`AlgebraicGeometry.descendsAlong_diagonal` from `TauCeti.AlgebraicGeometry.Descent.Diagonal`.
 Properness combines descent of separatedness, universal closedness and local finite type using
 Mathlib's `MorphismProperty.DescendsAlong.inf`. The latter two descent instances come from
 `Mathlib.AlgebraicGeometry.Morphisms.FlatDescent` and
@@ -54,12 +56,7 @@ instance IsSeparated.descendsAlong_surjective_inf_flat_inf_quasiCompact :
     IsStableUnderBaseChange.inf
   have : IsStableUnderBaseChange (@Surjective.{u} ⊓ @Flat ⊓ @QuasiCompact) :=
     IsStableUnderBaseChange.inf
-  -- Match Mathlib's diagonal descent instance before specializing the property.
-  have diagonalDescends (P : MorphismProperty Scheme.{u})
-      [DescendsAlong P (@Surjective ⊓ @Flat ⊓ @QuasiCompact)] [P.RespectsIso] :
-      DescendsAlong (diagonal P) (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
-    infer_instance
-  exact diagonalDescends @IsClosedImmersion
+  exact descendsAlong_diagonal @IsClosedImmersion _
 
 /-- Properness descends along surjective, flat, quasi-compact morphisms of schemes. -/
 instance IsProper.descendsAlong_surjective_inf_flat_inf_quasiCompact :

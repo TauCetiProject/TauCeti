@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Basic
 public import TauCeti.RingTheory.Isocrystal.StandardBlock
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Algebra.Module.LinearMap.Iterate
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.GroupTheory.GroupAction.Hom
 
@@ -62,6 +63,9 @@ are not proved here.
   `e_i` to `Φ^i (f e_0)`.
 * `TauCeti.FiniteIsocrystal.standardBlock_hom_ext`: morphisms out of `D(s, r)` agree once they
   agree on `e_0`.
+* `TauCeti.FiniteIsocrystal.frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate`: from a
+  vector `e` with `Φ ^ (d n) e = π ^ (d m) e` and coefficients `y` with `y (j + 1) = σ ^ n (y j)`
+  modulo `d`, the sum `v = ∑_(j < d) y j π ^ (-(m j)) Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m v`.
 * `TauCeti.FiniteIsocrystal.standardBlockShift_pow_rank_eq_diagonal`,
   `TauCeti.FiniteIsocrystal.standardBlockShift_pow_rank`: `Π ^ r = π ^ (-s)`, in the
   endomorphism algebra and on the underlying linear map.
@@ -221,6 +225,47 @@ theorem standardBlockHomEquiv_symm_apply (v : {v : D // D.frobenius^[r] v = π ^
     (standardBlockHomEquiv σ hπ s r D).symm v = standardBlockLift v.val v.property := (rfl)
 
 end Lift
+
+/-! ### Vectors with `Φ ^ n v = π ^ m • v` -/
+
+section Sum
+
+variable {E : Type*} {L : Type u} [CommRing E] [Field L] [Algebra E L] {σ : L ≃ₐ[E] L} {π : L}
+
+/-- If `σ` fixes `π ≠ 0`, `Φ ^ (d n) e = π ^ (d m) • e` and the coefficients `y : Fin d → L`
+satisfy `y (j + 1) = σ ^ n (y j)`, indices taken modulo `d`, then the vector
+`v = ∑_(j < d) y j • π ^ (-(m j)) • Φ ^ (j n) e` satisfies `Φ ^ n v = π ^ m • v`. So it gives a
+morphism out of `D(m, n)`; the constant coefficients `y = 1` are always allowed. -/
+theorem frobenius_iterate_sum_smul_zpow_smul_frobenius_iterate (hσπ : σ π = π) (hπ : π ≠ 0)
+    {D : FiniteIsocrystal.{u} σ} {n d : ℕ} {m : ℤ} {e : D}
+    (he : D.frobenius^[d * n] e = π ^ (d * m) • e) {y : Fin d → L}
+    (hy : ∀ j, y (finRotate d j) = (σ ^ n) (y j)) :
+    D.frobenius^[n] (∑ j : Fin d, y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e) =
+      π ^ m • ∑ j : Fin d, y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e := by
+  have hσ (k : ℤ) : σ^[n] (π ^ k) = π ^ k := iterate_fixed (by rw [map_zpow₀, hσπ]) n
+  rw [TauCeti.iterate_map_sum, Finset.smul_sum, ← Equiv.sum_comp (finRotate d)
+    fun j => π ^ m • y j • π ^ (-(m * (j : ℕ))) • D.frobenius^[(j : ℕ) * n] e]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [frobenius_iterate_smul, frobenius_iterate_smul, hσ, hy, AlgEquiv.coe_pow, smul_comm (π ^ m),
+    ← iterate_add_apply, smul_smul (π ^ m), ← zpow_add₀ hπ]
+  congr 1
+  -- The last term wraps around to the first one, through `Φ ^ (d n) e = π ^ (d m) • e`.
+  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero j.pos.ne'
+  induction j using Fin.lastCases with
+  | last =>
+    rw [finRotate_last, Fin.val_last, Fin.val_zero, Nat.zero_mul, iterate_zero_apply,
+      show n + d * n = (d + 1) * n by ring, he, smul_smul, ← zpow_add₀ hπ]
+    congr 2
+    push_cast
+    ring
+  | cast i =>
+    rw [coe_finRotate_of_ne_last (Fin.castSucc_ne_last i), Fin.val_castSucc,
+      show n + i * n = (i + 1) * n by ring]
+    congr 2
+    push_cast
+    ring
+
+end Sum
 
 /-! ### The endomorphism algebra of `D(s, r)` -/
 

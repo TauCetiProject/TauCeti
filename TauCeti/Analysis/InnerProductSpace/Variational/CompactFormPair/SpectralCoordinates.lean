@@ -84,7 +84,8 @@ theorem spectrum_closedFormOperator [CompleteSpace V] :
   have hlow : IsClosed low := by
     have hon : Orthonormal 𝕜 (fun i ↦ P.inclusion (u i)) := by
       simpa only [hb] using b.orthonormal
-    exact ((finite_setOf_eigenvalue_le hon heq _).image _).isClosed
+    exact ((finite_setOf_eigenvalue_le
+      (linearIndependent_of_orthonormal_inclusion hon) heq _).image _).isClosed
   have hclosed : IsClosed (low ∪ {w : 𝕜 | RCLike.re z + 1 ≤ RCLike.re w}) :=
     hlow.union (isClosed_le continuous_const RCLike.continuous_re)
   have hsubset : Set.range (fun i ↦ (lam i : 𝕜)) ⊆

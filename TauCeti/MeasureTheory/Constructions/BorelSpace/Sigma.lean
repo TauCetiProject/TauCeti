@@ -53,5 +53,5 @@ instance Sigma.borelSpace [Countable ι] [∀ i, TopologicalSpace (X i)]
     intro s
     rw [TauCeti.measurableSet_sigma_iff]
     simp only [MeasurableSpace.measurableSet_iInf, MeasurableSpace.map_def]
-    exact forall_congr' fun i => by rw [← BorelSpace.measurable_eq (α := X i)]
+    exact forall_congr' fun i => by rw [← BorelSpace.measurable_eq (X := X i)]
 

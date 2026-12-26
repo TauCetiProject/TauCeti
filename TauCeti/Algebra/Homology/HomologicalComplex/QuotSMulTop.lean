@@ -198,7 +198,7 @@ variable (K) {n₁ n₂ m : ℕ} (h : n₁ * n₂ = m)
 /-- Multiplication by `n₂`, as a chain map `K / n₁ K ⟶ K / m K` for `m = n₁ n₂`. -/
 noncomputable def quotSMulTopSMul : K.quotSMulTop n₁ ⟶ K.quotSMulTop m :=
   quotSMulTopDesc (n₂ • K.toQuotSMulTop m) fun i x ↦ by
-    simp only [nsmul_f_apply, AddCommGrpCat.hom_nsmul, AddMonoidHom.nsmul_apply, map_nsmul]
+    simp only [nsmul_f_apply, AddCommGrpCat.hom_nsmul, smul_apply, map_nsmul]
     rw [smul_smul, h, smul_toQuotSMulTop_f_apply]
 
 @[simp]

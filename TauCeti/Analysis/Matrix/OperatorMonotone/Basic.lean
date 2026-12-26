@@ -50,6 +50,8 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
   or concave functions are again so, and constants and the identity are all three.
 * `TauCeti.IsOperatorMonotoneOn.comp`: if `g` is operator monotone on `I` and maps `I` into `J`,
   and `f` is operator monotone on `J`, then `f ∘ g` is operator monotone on `I`.
+* `TauCeti.IsOperatorMonotoneOn.neg_comp_neg`: if `f` is operator monotone on `I`, then
+  `x ↦ -f (-x)` is operator monotone on `-I`.
 * `TauCeti.isOperatorMonotoneOn_of_tendsto`: a pointwise limit on `I`, along any nontrivial
   filter, of operator monotone functions on `I` is operator monotone on `I`.
 * `TauCeti.isOperatorConvexOn_sq_and_not_isMatrixMonotoneOn`: squaring is operator convex on
@@ -66,7 +68,7 @@ calculus `cfc f A`; since the spectrum of a matrix is finite, every `f` is conti
 public section
 
 open Filter Matrix Set Topology
-open scoped MatrixOrder ComplexOrder
+open scoped MatrixOrder ComplexOrder Pointwise
 
 namespace TauCeti
 
@@ -313,6 +315,19 @@ theorem comp (hf : IsMatrixMonotoneOn n f J) (hg : IsMatrixMonotoneOn n g I)
     rw [hAc, hBc]
     exact hf hA' hB' hAJ hBJ (hg hA hB hAI hBI hAB)
 
+/-- **Reflection.** If `f` is matrix monotone of order `n` on `I`, then `x ↦ -f (-x)` is matrix
+monotone of order `n` on the reflected set `-I`. -/
+theorem neg_comp_neg (hf : IsMatrixMonotoneOn n f I) :
+    IsMatrixMonotoneOn n (fun x ↦ -f (-x)) (-I) :=
+  fun A B hA hB hAI hBI hAB ↦ by
+    rw [cfc_neg, cfc_neg,
+      cfc_comp_neg f A ((A.finite_real_spectrum.image _).continuousOn _) hA.isSelfAdjoint,
+      cfc_comp_neg f B ((B.finite_real_spectrum.image _).continuousOn _) hB.isSelfAdjoint,
+      neg_le_neg_iff]
+    refine hf hB.neg hA.neg ?_ ?_ (neg_le_neg hAB)
+    · rwa [← spectrum.neg_eq, Set.neg_subset]
+    · rwa [← spectrum.neg_eq, Set.neg_subset]
+
 end IsMatrixMonotoneOn
 
 /-- **Pointwise limits.** A pointwise limit on `I`, along a nontrivial filter, of matrix monotone
@@ -370,6 +385,12 @@ monotone on `J`, then `f ∘ g` is operator monotone on `I`. -/
 theorem comp (hf : IsOperatorMonotoneOn f J) (hg : IsOperatorMonotoneOn g I)
     (hgIJ : MapsTo g I J) : IsOperatorMonotoneOn (f ∘ g) I :=
   fun n ↦ (hf n).comp (hg n) hgIJ
+
+/-- **Reflection.** If `f` is operator monotone on `I`, then `x ↦ -f (-x)` is operator monotone
+on the reflected set `-I`. -/
+theorem neg_comp_neg (hf : IsOperatorMonotoneOn f I) :
+    IsOperatorMonotoneOn (fun x ↦ -f (-x)) (-I) :=
+  fun n ↦ (hf n).neg_comp_neg
 
 end IsOperatorMonotoneOn
 

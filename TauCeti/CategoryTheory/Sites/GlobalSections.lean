@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.GlobalSections
 public import TauCeti.CategoryTheory.Sites.ConstantSheaf
+public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 
 /-!
 # Global sections: additivity, linearity and the terminal restriction
@@ -18,7 +19,9 @@ public import TauCeti.CategoryTheory.Sites.ConstantSheaf
 Global sections are additive for abelian coefficients: constant sheaves are additive and
 additivity passes to the right adjoint (`CategoryTheory.Sheaf.additive_Γ`). The canonical
 identification with sections at a terminal object is the actual global-section restriction map,
-with its inverse cancellation formula.
+with its inverse cancellation formula. Global sections preserve a short exact sequence whose
+last map is epimorphic on sections at a terminal object
+(`CategoryTheory.ShortComplex.ShortExact.map_Γ_of_epi_sections`).
 
 For a linear category `A` of coefficients, the category of `A`-valued sheaves on a site is linear,
 as a full subcategory of the linear category of presheaves. On a site with a terminal object `T`,
@@ -111,3 +114,19 @@ instance linear_Γ : (Γ J A).Linear R where
     simp [h, NatTrans.app_smul, Linear.comp_smul]
 
 end CategoryTheory.Sheaf
+
+namespace CategoryTheory.ShortComplex.ShortExact
+
+/-- Global sections preserve a short exact sequence when its final map is epimorphic
+on sections at a terminal object of the site. -/
+theorem map_Γ_of_epi_sections {C : Type*} [Category* C] {J : GrothendieckTopology C}
+    {A : Type*} [Category* A] [Abelian A] [HasSheafify J A] [HasTerminal C]
+    {T : C} (hT : IsTerminal T) {S : ShortComplex (Sheaf J A)} (hS : S.ShortExact)
+    [Epi (((sheafSections J A).obj (Opposite.op T)).map S.g)] :
+    (S.map (Sheaf.Γ J A)).ShortExact := by
+  have : Epi ((Sheaf.Γ J A).map S.g) := by
+    rw [← NatIso.naturality_2 (Sheaf.ΓNatIsoSheafSections J A hT) S.g]
+    infer_instance
+  exact hS.map_of_epi _
+
+end CategoryTheory.ShortComplex.ShortExact

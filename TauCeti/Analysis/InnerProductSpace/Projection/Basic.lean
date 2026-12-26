@@ -10,6 +10,8 @@ public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.LinearAlgebra.End.Idempotent
 
 /-!
 # Products and norms of orthogonal projections
@@ -22,6 +24,8 @@ satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a no
 codimension one.
 
 The orthogonal projection onto `𝕜 ∙ v` is `(‖v‖ ^ 2 : 𝕜)⁻¹ • rankOne 𝕜 v v`.
+For a finite pairwise-orthogonal family spanning `U`, its scalar projections sum to
+`U.starProjection`; zero vectors contribute zero.
 
 For finite-dimensional `U` and `V` with `dim V ≤ dim U`, a lower bound `k ‖u‖² ≤ ‖P_V u‖²` for
 `u ∈ U` transfers to the same lower bound `k ‖v‖² ≤ ‖P_U v‖²` for `v ∈ V`.
@@ -62,6 +66,9 @@ The submodule inclusion-adjoint identity is adapted from
 AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
 
 ## Main results
+
+* `Submodule.starProjection_eq_sum_of_pairwise_orthogonal`: projection coordinates for a finite
+  orthogonal family spanning a specified submodule, allowing zero vectors.
 
 * `Submodule.starProjection_congr`: equal subspaces have equal orthogonal projections, whatever
   instances provide them.
@@ -210,6 +217,20 @@ theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
       (Z.le_orthogonal_orthogonal (Z.starProjection_apply_mem x))
 
 variable (U V : Submodule 𝕜 E) [U.HasOrthogonalProjection] [V.HasOrthogonalProjection]
+
+/-- The kernel of the sum of two orthogonal projections is their common kernel. -/
+theorem ker_starProjection_add_starProjection :
+    (U.starProjection + V.starProjection).ker = Uᗮ ⊓ Vᗮ := by
+  rw [toLinearMap_add, (isSymmetricProjection_starProjection U).isPositive.ker_add
+    (isSymmetricProjection_starProjection V).isPositive, ker_starProjection, ker_starProjection]
+
+/-- Two projections agree precisely on sums of a common fixed vector and a common
+kernel vector. The two projections suffice even if the ambient space is incomplete. -/
+theorem ker_starProjection_sub_starProjection :
+    (U.starProjection - V.starProjection).ker = U ⊓ V ⊔ Uᗮ ⊓ Vᗮ := by
+  simpa only [toLinearMap_sub, range_starProjection, ker_starProjection] using
+    U.isIdempotentElem_starProjection.toLinearMap.ker_sub
+      V.isIdempotentElem_starProjection.toLinearMap
 
 /-- An orthogonal projection is idempotent, evaluated at a vector: `P_U (P_U x) = P_U x`. -/
 @[simp]
@@ -871,18 +892,9 @@ theorem IsStarProjection.range_one_sub {𝕜 E : Type*} [RCLike 𝕜] [NormedAdd
 theorem IsStarProjection.ker_add_le_ker_left {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] [CompleteSpace E] {p q : E →L[𝕜] E} (hp : IsStarProjection p)
     (hq : IsStarProjection q) : (p + q).ker ≤ p.ker := by
-  intro x hx
-  -- For a star projection `r`, `re ⟪x, r x⟫ = ‖r x‖ ^ 2`.
-  have hre : ∀ r : E →L[𝕜] E, IsStarProjection r → RCLike.re (inner 𝕜 x (r x)) = ‖r x‖ ^ 2 := by
-    intro r hr
-    rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), ← ContinuousLinearMap.adjoint_inner_right,
-      ← ContinuousLinearMap.star_eq_adjoint, hr.isSelfAdjoint.star_eq, ← mul_apply_eq_comp,
-      hr.isIdempotentElem.eq]
-  have h0 : RCLike.re (inner 𝕜 x ((p + q) x)) = 0 := by
-    rw [show (p + q) x = 0 by simpa using hx, inner_zero_right, map_zero]
-  rw [add_apply, inner_add_right, map_add, hre p hp, hre q hq] at h0
-  have hpx : ‖p x‖ ^ 2 = 0 := le_antisymm (by nlinarith [sq_nonneg ‖q x‖]) (sq_nonneg _)
-  simpa using hpx
+  rw [ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection] at hp hq
+  rw [ContinuousLinearMap.toLinearMap_add, hp.isPositive.ker_add hq.isPositive]
+  exact inf_le_left
 
 /-- The kernel of a sum of two star projections is contained in the kernel of the second one. -/
 theorem IsStarProjection.ker_add_le_ker_right {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
@@ -905,6 +917,46 @@ theorem starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne (v : E) :
   rw [starProjection_singleton]
   simp [div_eq_inv_mul, mul_smul]
 
+section OrthogonalFamily
+
+open Finset
+
+/-- The projection onto the span of a finite pairwise-orthogonal family is the sum of
+its scalar projections. Zero vectors are allowed and contribute zero. -/
+theorem starProjection_eq_sum_of_pairwise_orthogonal
+    {ι : Type*} [Fintype ι] (U : Submodule 𝕜 E) [U.HasOrthogonalProjection] {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0)
+    (hU : Submodule.span 𝕜 (Set.range v) = U) (M : E) :
+    U.starProjection M =
+      ∑ i, (⟪v i, M⟫_𝕜 / ⟪v i, v i⟫_𝕜) • v i := by
+  classical
+  subst hU
+  let c (i : ι) : 𝕜 := ⟪v i, M⟫_𝕜 / ⟪v i, v i⟫_𝕜
+  have hc (i : ι) : ⟪v i, M⟫_𝕜 = c i * ⟪v i, v i⟫_𝕜 := by
+    by_cases h : ⟪v i, v i⟫_𝕜 = 0
+    · have hi : v i = 0 := inner_self_eq_zero.mp h
+      rw [hi, inner_zero_left, inner_zero_right, mul_zero]
+    · exact (div_mul_cancel₀ _ h).symm
+  let P := ∑ j, c j • v j
+  have hsum (i : ι) : ∑ j, c j * ⟪v i, v j⟫_𝕜 = c i * ⟪v i, v i⟫_𝕜 := by
+    apply Finset.sum_eq_single i
+    · intro j _ hji
+      rw [hv hji.symm, mul_zero]
+    · simp
+  have hgen (i : ι) : ⟪M - P, v i⟫_𝕜 = 0 := by
+    apply inner_eq_zero_symm.mpr
+    simp only [P, inner_sub_right, inner_sum, inner_smul_right]
+    rw [hsum, hc, sub_self]
+  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero (v := P) ?_ ?_
+  · exact Submodule.sum_mem _ fun i _ ↦
+      Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · intro N hN
+    obtain ⟨a, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun 𝕜).mp hN
+    simp only [inner_sum, inner_smul_right, hgen, mul_zero, sum_const_zero]
+
+end OrthogonalFamily
+
+
 end Submodule
 
 namespace LinearIsometryEquiv
@@ -922,3 +974,15 @@ theorem conjStarAlgEquiv_starProjection (e : E ≃ₗᵢ[𝕜] F) (V : Submodule
   simpa using (Submodule.starProjection_map_apply e V x).symm
 
 end LinearIsometryEquiv
+
+namespace ClosedSubmodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- If a closed subspace admits an orthogonal projection, so does its orthogonal complement. -/
+instance instHasOrthogonalProjectionOrthogonal (U : ClosedSubmodule 𝕜 E)
+    [U.toSubmodule.HasOrthogonalProjection] : Uᗮ.toSubmodule.HasOrthogonalProjection := by
+  rw [toSubmodule_orthogonal_eq]
+  infer_instance
+
+end ClosedSubmodule

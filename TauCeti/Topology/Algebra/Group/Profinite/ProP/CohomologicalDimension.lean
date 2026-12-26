@@ -192,8 +192,8 @@ theorem IsProP.cohomologicalDimensionAt_le_of_forall_coeffMap_proj_surjective
       [DistribMulAction G C] [ContinuousSMul G C] [Finite C]
       (S : DiscreteShortExact G A B C),
       (∀ a : A, p • a = 0) → (∀ b : B, p • b = 0) → (∀ c : C, p • c = 0) →
-      Function.Surjective (ContinuousCohomology.coeffMap
-        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant) n)) :
+      Function.Surjective ((continuousCohomologyFunctor _ _ n).map
+        (ofDiscreteModuleMap S.proj.toIntLinearMap S.proj_equivariant))) :
     cohomologicalDimensionAt.{u} p G ≤ n := by
   rw [cohomologicalDimensionAt_le_iff_forall_finite_subsingleton_succ p G hp.out.ne_zero n]
   intro M _ _ _ _ _ _ hM

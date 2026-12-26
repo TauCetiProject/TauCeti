@@ -615,7 +615,8 @@ end RecouplingScalars
     (s : Fin (min m (n + p - 2 * (r : ℕ)) + 1)) (l : ℤ) :
     recouplingHom (ε := ε) (δ := δ) (ζ := ζ) hq i j r s (vec q _ _ l) =
       recouplingCoeff hq ε δ ζ i j r s • vec q _ _ l :=
-  apply_vec_eq_schurScalar_smul hq _ l
+  apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) _ l
 
 /-- `invRecouplingHom` acts on every ladder vector `v_l` by `invRecouplingCoeff`. -/
 @[simp] theorem invRecouplingHom_vec (hq : IsGenericQuantumParameter q) (r : Fin (min n p + 1))
@@ -623,7 +624,8 @@ end RecouplingScalars
     (j : Fin (min (m + n - 2 * (i : ℕ)) p + 1)) (l : ℤ) :
     invRecouplingHom (ε := ε) (δ := δ) (ζ := ζ) hq r s i j (vec q _ _ l) =
       invRecouplingCoeff hq ε δ ζ r s i j • vec q _ _ l :=
-  apply_vec_eq_schurScalar_smul hq _ l
+  apply_vec_eq_schurScalar_smul (quantumFactorial_ne_zero hq _)
+      (quantumFactorial_ne_zero hq _) _ l
 
 /-- Action of `clebschGordanRecouplingEquiv` on every ladder vector `v_l` of a left channel. -/
 @[simp] theorem clebschGordanRecouplingEquiv_single_vec (hq : IsGenericQuantumParameter q)

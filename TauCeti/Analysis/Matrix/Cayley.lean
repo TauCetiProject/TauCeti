@@ -50,6 +50,8 @@ symmetric matrix. This is the graph chart of the Lagrangian Grassmannian
 
 * `Matrix.IsHermitian.isUnit_det_one_add_I_smul`, `Matrix.IsHermitian.isUnit_det_one_sub_I_smul`:
   `1 ± i A` is invertible for Hermitian `A`.
+* `Matrix.IsHermitian.normSq_det_one_sub_I_smul`: `|det (1 - i A)|² = ∏ⱼ (1 + λⱼ²)` for Hermitian
+  `A` with eigenvalues `λⱼ`.
 * `Matrix.IsHermitian.cayley_mul_one_sub_I_smul`: the characterization
   `cayley A * (1 - i A) = 1 + i A`.
 * `Matrix.cayley_eq_inv_mul`: the factors may be taken in either order.
@@ -180,6 +182,13 @@ theorem det_one_sub_I_smul (hA : A.IsHermitian) :
   rw [← sub_neg_eq_add, ← neg_smul, hA.det_one_sub_smul, hA.det_one_sub_smul, map_prod]
   refine Finset.prod_congr rfl fun j _ => ?_
   simp [sub_eq_add_neg]
+
+/-- For a Hermitian matrix `A` with eigenvalues `λⱼ`, the squared modulus of `det (1 - i A)` is
+`∏ⱼ (1 + λⱼ²)`. -/
+theorem normSq_det_one_sub_I_smul (hA : A.IsHermitian) :
+    normSq (det (1 - I • A)) = ∏ j, (1 + hA.eigenvalues j ^ 2) := by
+  rw [hA.det_one_sub_smul, map_prod]
+  simp [normSq_apply, sq]
 
 /-- **The Cayley transform of a Hermitian matrix** `A` is characterized by
 `cayley A * (1 - i A) = 1 + i A`. -/

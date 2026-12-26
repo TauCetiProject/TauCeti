@@ -1,0 +1,276 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors and Mei contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors, Codex
+-/
+module
+
+public import TauCeti.Algebra.Lie.Graded.Completion
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Completed.Primitive
+
+/-!
+# Completed Lie algebras and primitive elements of completed enveloping algebras
+
+For `d : PositiveDegrees N` and a positive grading `ℒ`, the Lie inclusion descends to finite cutoffs
+(`truncatedLieToU`) and extends to a Lie homomorphism `completedLieToU` landing in the completed
+primitives of the first completed ideal, whose range consists of the elements with finite-order Lie
+representatives (`mem_range_completedLieToU_iff`). Both maps are injective whenever the canonical
+Lie inclusion is injective. Over a commutative rational algebra, `completedLieToU` identifies
+`d.completedLie ℒ` bijectively with the completed primitive elements of the first completed ideal
+(`completedPrimitiveEquiv`).
+
+## Attribution
+
+Adapted from `Mei/Algebra/Lie/UniversalEnveloping/Coproduct.lean`,
+`Mei/Algebra/Lie/UniversalEnveloping/CompletedLie.lean`, and
+`Mei/Algebra/Lie/UniversalEnveloping/Dynkin/Completion.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`89e818a8131530bb5a695081c1a5b01653ff6fea` (Apache 2.0). Original copyright and author credit are
+retained.
+-/
+
+public section
+
+open scoped TensorProduct
+
+namespace TauCeti.UniversalEnvelopingAlgebra
+
+open _root_.UniversalEnvelopingAlgebra
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+section CompletedLie
+
+variable {N R L : Type*} [AddCommMonoid N] [DecidableEq N] [CommRing R]
+  [LieRing L] [LieAlgebra R L] (d : PositiveDegrees N) (ℒ : N → Submodule R L)
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+
+local notation "U" => _root_.UniversalEnvelopingAlgebra R L
+local notation "hneg" => (fun n hn => d.eq_bot_of_degree_nonpos ℒ n (le_of_lt hn))
+local notation "F" => degreeFiltration ℒ d.degree hneg
+local notation "π" => LieIdeal.completionProjection (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ)
+
+/-- The canonical Lie map sends the degree ideal above cutoff `k` into filtration order `k + 1`. -/
+theorem ι_mem_degreeFiltration_of_mem_degreeIdeal {k : ℕ} {x : L}
+    (hx : x ∈ d.degreeIdeal ℒ k) : ι R x ∈ (F).ideal (k + 1) := by
+  have hx' : x ∈ d.degreeSubmodule ℒ k := by
+    rw [← d.degreeIdeal_toSubmodule ℒ k]; exact hx
+  rw [d.degreeSubmodule_def ℒ] at hx'
+  have h := (iSup_le fun n _ hy => ι_mem_degreeFiltration ℒ d.degree hneg hy
+    (by have := n.property; omega) :
+      _ ≤ (((F).ideal (k + 1)).restrictScalars R).comap (ι R).toLinearMap) hx'
+  rwa [Submodule.mem_comap, Submodule.restrictScalars_mem] at h
+
+/-- The canonical Lie homomorphism at a finite degree cutoff. -/
+noncomputable def truncatedLieToU (k : ℕ) : d.truncatedLie ℒ k →ₗ⁅R⁆ U ⧸ (F).ideal (k + 1) :=
+  (d.degreeIdeal ℒ k).liftQ ((Ideal.Quotient.mkₐ R ((F).ideal (k + 1))).toLieHom.comp (ι R)) (by
+    intro x hx
+    rw [LieHom.mem_ker, LieHom.comp_apply, AlgHom.toLieHom_apply, Ideal.Quotient.mkₐ_eq_mk,
+      Ideal.Quotient.eq_zero_iff_mem]
+    exact ι_mem_degreeFiltration_of_mem_degreeIdeal d ℒ hx)
+
+/-- The finite canonical Lie map sends a quotient class to the class of its enveloping image. -/
+@[simp] theorem truncatedLieToU_mk (k : ℕ) (x : L) :
+    truncatedLieToU d ℒ k (LieSubmodule.Quotient.mk x) =
+      Ideal.Quotient.mk ((F).ideal (k + 1)) (ι R x) := by simp [truncatedLieToU]
+
+/-- The finite canonical Lie image has vanishing `(k + 1)`-st power in the enveloping quotient. -/
+theorem truncatedLieToU_pow_eq_zero (k : ℕ) (x : d.truncatedLie ℒ k) :
+    truncatedLieToU d ℒ k x ^ (k + 1) = 0 := by
+  obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
+  simpa only [LieIdeal.mkQ_apply, truncatedLieToU_mk] using (F).mk_pow_eq_zero_of_mem_ideal_one
+    (ι_mem_degreeFiltration_one ℒ d.degree (fun n hn => d.eq_bot_of_degree_nonpos ℒ n hn) a) (k + 1)
+
+/-- The canonical image of each truncated Lie element is nilpotent. -/
+theorem isNilpotent_truncatedLieToU (k : ℕ) (x : d.truncatedLie ℒ k) :
+    IsNilpotent (truncatedLieToU d ℒ k x) :=
+  ⟨k + 1, truncatedLieToU_pow_eq_zero d ℒ k x⟩
+
+/-- The finite canonical Lie maps commute with lowering the degree cutoff. -/
+theorem factor_truncatedLieToU {k l : ℕ} (h : k ≤ l) (x : d.truncatedLie ℒ l) :
+    Ideal.Quotient.factor ((F).antitone (Nat.add_le_add_right h 1))
+        (truncatedLieToU d ℒ l x) =
+      truncatedLieToU d ℒ k (d.truncationMap ℒ h x) := by
+  obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ l).surjective_mkQ x
+  simp only [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.factor_mk,
+    PositiveDegrees.truncationMap_mk]
+
+/-- The canonical Lie homomorphism from the completed Lie algebra into the degree-completed
+enveloping algebra, defined levelwise by `truncatedLieToU`. -/
+noncomputable def completedLieToU : d.completedLie ℒ →ₗ⁅R⁆ (F).completion where
+  toFun x := ⟨fun k => truncatedLieToU d ℒ k.unop (π k.unop x),
+    ((F).mem_completion_iff _).mpr fun h => by
+      rw [factor_truncatedLieToU d ℒ h, PositiveDegrees.truncationMap_eq_factor]
+      exact congrArg (truncatedLieToU d ℒ _)
+        (LieIdeal.factor_completionProjection (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) h x)⟩
+  map_add' x y := (F).completion_ext fun k => by simp only [map_add, AlgFiltration.projection_apply]
+  map_smul' r x := (F).completion_ext fun k => by
+    have hs (z : (F).completion) : (F).projection k (r • z) = r • (F).projection k z := by
+      simpa only [AlgFiltration.projectionₐ_apply] using
+        map_smul ((F).projectionₐ (R := R) k) r z
+    rw [RingHom.id_apply, hs, AlgFiltration.projection_apply, AlgFiltration.projection_apply]
+    exact map_smul ((truncatedLieToU d ℒ k).comp (π k)) r x
+  map_lie' {x y} := (F).completion_ext fun k => by
+    simp only [LieRing.of_associative_ring_bracket, map_sub, map_mul,
+      AlgFiltration.projection_apply]
+    exact ((truncatedLieToU d ℒ k).comp (π k)).map_lie x y
+
+/-- The order-`k` projection of `completedLieToU` is `truncatedLieToU` on the order-`k`
+projection. -/
+@[simp] theorem projection_completedLieToU (k : ℕ) (x : d.completedLie ℒ) :
+    (F).projection k (completedLieToU d ℒ x) = truncatedLieToU d ℒ k (π k x) := by
+  rw [AlgFiltration.projection_apply, completedLieToU]; rfl
+
+/-- The completed canonical Lie map extends the original Lie inclusion `ι`. -/
+@[simp] theorem completedLieToU_toCompletion (x : L) :
+    completedLieToU d ℒ (LieIdeal.toCompletion (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) x) =
+      (F).toCompletion (ι R x) :=
+  (F).completion_ext fun k => by
+    rw [projection_completedLieToU, LieIdeal.completionProjection_toCompletion, LieIdeal.mkQ_apply,
+      truncatedLieToU_mk, AlgFiltration.projection_toCompletion]
+
+/-- Finite-order projections uniquely characterize `completedLieToU`. -/
+theorem completedLieToU_unique (f : d.completedLie ℒ →ₗ⁅R⁆ (F).completion)
+    (hf : ∀ k x, (F).projection k (f x) = truncatedLieToU d ℒ k (π k x)) :
+    f = completedLieToU d ℒ :=
+  LieHom.ext fun x => (F).completion_ext fun k =>
+    (hf k x).trans (projection_completedLieToU d ℒ k x).symm
+
+/-- Every completed Lie element maps into the first completed filtration ideal. -/
+theorem completedLieToU_mem_completionIdeal_one (x : d.completedLie ℒ) :
+    completedLieToU d ℒ x ∈ (F).completionIdeal 1 := by
+  rw [AlgFiltration.completionIdeal_succ, RingHom.mem_ker, projection_completedLieToU,
+    Subsingleton.elim (π 0 x) 0, map_zero]
+
+/-- The canonical completed Lie map lands in the completed primitive elements. -/
+theorem isCompletedPrimitive_completedLieToU (x : d.completedLie ℒ) :
+    (F).IsCompletedPrimitive R (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg)
+      (completedLieToU d ℒ x) := by
+  refine isCompletedPrimitive_of_forall_exists_ι ℒ d.degree hneg (fun k => ?_)
+  obtain ⟨a, ha⟩ := (d.degreeIdeal ℒ k).surjective_mkQ (π k x)
+  exact ⟨a, by rw [projection_completedLieToU, ← ha, LieIdeal.mkQ_apply, truncatedLieToU_mk]⟩
+
+/-- Homogeneous enveloping components of finite Lie representatives agree in low degrees. -/
+private theorem ι_component_eq_of_representatives (u : (F).completion) (a : ℕ → L)
+    (ha : ∀ k, Ideal.Quotient.mk ((F).ideal (k + 1)) (ι R (a k)) = (F).projection k u)
+    (k l : ℕ) (n : N) (hnk : d.degree n ≤ k) (hnl : d.degree n ≤ l) :
+    ι R (DirectSum.decompose ℒ (a k) n : L) = ι R (DirectSum.decompose ℒ (a l) n : L) := by
+  have hsmall : ∀ (i j : ℕ), i ≤ j → d.degree n ≤ i →
+      (DirectSum.decompose (homogeneousSubmodule ℒ) (ι R (a i)) n : U) =
+        (DirectSum.decompose (homogeneousSubmodule ℒ) (ι R (a j)) n : U) := fun i j hij hni => by
+    have he : Ideal.Quotient.mk ((F).ideal (i + 1)) (ι R (a i)) =
+        Ideal.Quotient.mk ((F).ideal (i + 1)) (ι R (a j)) := by
+      rw [ha i, ← Ideal.Quotient.factor_mk ((F).antitone (Nat.add_le_add_right hij 1)),
+        ha j, (F).factor_projection hij]
+    simpa only [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, sub_eq_zero] using
+      (mem_degreeFiltration_ideal_iff ℒ d.degree hneg).mp (Ideal.Quotient.eq.mp he) n (by omega)
+  simp only [← coe_decompose_mkAlgHom_ι ℒ, ← ι_apply]
+  exact (hsmall k (max k l) (le_max_left _ _) hnk).trans
+    (hsmall l (max k l) (le_max_right _ _) hnl).symm
+
+/-- A completed enveloping element comes from the completed Lie algebra exactly when every
+finite-order projection has a Lie representative. This holds over any commutative ring. -/
+theorem mem_range_completedLieToU_iff (u : (F).completion) :
+    u ∈ Set.range (completedLieToU d ℒ) ↔
+      ∀ k, (F).projection k u ∈ Set.range (truncatedLieToU d ℒ k) := by
+  classical
+  refine ⟨by rintro ⟨x, rfl⟩ k; exact ⟨π k x, (projection_completedLieToU d ℒ k x).symm⟩,
+    fun hu => ?_⟩
+  have hreps : ∀ k, ∃ a : L, Ideal.Quotient.mk ((F).ideal (k + 1)) (ι R a) = (F).projection k u :=
+    fun k => by
+      obtain ⟨x, hx⟩ := hu k; obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
+      exact ⟨a, by simpa only [LieIdeal.mkQ_apply, truncatedLieToU_mk] using hx⟩
+  choose a ha using hreps
+  let x : ∀ n, ℒ n := fun n => DirectSum.decompose ℒ (a (d.degree n).toNat) n
+  let J := fun k : ℕ => LieSubmodule.toSubmodule (d.degreeIdeal ℒ k)
+  have hJ : Antitone J := fun _ _ h =>
+    (LieSubmodule.toSubmodule_le_toSubmodule _ _).mpr (d.degreeIdeal_antitone ℒ h)
+  let := d.lieRingPi ℒ
+  let := d.lieAlgebraPi ℒ
+  let y := (d.completionLieEquivPi ℒ).symm x
+  refine ⟨y, (F).completion_ext fun k => ?_⟩
+  obtain ⟨z, hz⟩ := ModuleTower.quotientsπ_surjective J hJ k
+    ((ModuleTower.quotients J hJ).limπ k y)
+  rw [projection_completedLieToU, LieIdeal.completionProjection_eq_mk_of_limπ_eq _ _ k hz.symm,
+    truncatedLieToU_mk, ← ha k]
+  refine Ideal.Quotient.eq.mpr ((mem_degreeFiltration_ideal_iff ℒ d.degree hneg).mpr fun n hn => ?_)
+  have hc : d.completionComponent ℒ J hJ (fun k => d.degreeIdeal_toSubmodule ℒ k) n y = x n :=
+    d.completionComponent_completionLieEquivPi_symm ℒ x n
+  rw [d.completionComponent_eq_quotientComponent ℒ J hJ _ n k (by omega), ← hz,
+    d.quotientComponent_mk] at hc
+  simp only [DirectSum.decompose_sub, DirectSum.sub_apply, Submodule.coe_sub, ι_apply,
+    coe_decompose_mkAlgHom_ι, hc]
+  exact sub_eq_zero.mpr (ι_component_eq_of_representatives d ℒ u a ha _ k n
+    (Int.self_le_toNat _) (by omega))
+
+/-- The finite canonical Lie map is injective if the original Lie inclusion is injective. -/
+theorem truncatedLieToU_injective (hι : Function.Injective (ι R : L → U)) (k : ℕ) :
+    Function.Injective (truncatedLieToU d ℒ k) := by
+  refine (injective_iff_map_eq_zero _).mpr fun x hx => ?_
+  obtain ⟨a, rfl⟩ := (d.degreeIdeal ℒ k).surjective_mkQ x
+  rw [LieIdeal.mkQ_apply, truncatedLieToU_mk, Ideal.Quotient.eq_zero_iff_mem] at hx
+  have ha : a ∈ DirectSum.degreeTail ℒ d.degree (k + 1) := by
+    rw [← comap_degreeFiltration_ι ℒ d.degree hneg hι (k + 1),
+      Submodule.mem_comap, Submodule.restrictScalars_mem]
+    exact hx
+  exact (d.degreeIdeal ℒ k).mkQ_eq_zero.mpr ((d.mem_degreeIdeal_iff ℒ).mpr fun n hn =>
+    (DirectSum.mem_degreeTail_iff ℒ d.degree).mp ha n (by omega))
+
+/-- The completed canonical Lie map is injective if the original Lie inclusion is injective. -/
+theorem completedLieToU_injective (hι : Function.Injective (ι R : L → U)) :
+    Function.Injective (completedLieToU d ℒ) := fun x y hxy =>
+  LieIdeal.completion_ext (d.degreeIdeal ℒ) (d.degreeIdeal_antitone ℒ) fun k =>
+    truncatedLieToU_injective d ℒ hι k <| by
+      simpa only [projection_completedLieToU] using congrArg ((F).projection k) hxy
+
+section Rational
+
+variable [Algebra ℚ R]
+
+/-- Over a commutative rational algebra, the completed primitive elements of the degree-completed
+enveloping algebra are precisely the canonical images of completed Lie elements. -/
+theorem mem_range_completedLieToU_iff_isCompletedPrimitive (u : (F).completion) :
+    u ∈ Set.range (completedLieToU d ℒ) ↔
+      (F).IsCompletedPrimitive R
+        (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) u := by
+  refine ⟨by rintro ⟨x, rfl⟩; exact isCompletedPrimitive_completedLieToU d ℒ x, fun hu => ?_⟩
+  rw [mem_range_completedLieToU_iff]; intro k
+  obtain ⟨y, hy⟩ := (isCompletedPrimitive_iff_forall_exists_ι ℒ d.degree hneg).mp hu k
+  exact ⟨LieSubmodule.Quotient.mk y, by rw [truncatedLieToU_mk, hy]⟩
+
+/-- Over a commutative rational algebra, `completedLieToU` identifies `d.completedLie ℒ`
+bijectively with the completed primitive elements of the first completed ideal. -/
+noncomputable def completedPrimitiveEquiv :
+    d.completedLie ℒ ≃
+      {x : (F).completionIdeal 1 //
+        (F).IsCompletedPrimitive R
+          (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) x} :=
+  Equiv.ofBijective
+    (fun x => ⟨⟨completedLieToU d ℒ x, completedLieToU_mem_completionIdeal_one d ℒ x⟩,
+      isCompletedPrimitive_completedLieToU d ℒ x⟩)
+    ⟨fun _ _ hxy => completedLieToU_injective d ℒ (ι_injective_of_rat R L)
+        (congrArg (fun p => (p.val : (F).completion)) hxy),
+      fun p => by
+        obtain ⟨x, hx⟩ := (mem_range_completedLieToU_iff_isCompletedPrimitive d ℒ p.val).mpr
+          p.property
+        exact ⟨x, Subtype.ext (Subtype.ext hx)⟩⟩
+
+/-- The forward map of `completedPrimitiveEquiv` is `completedLieToU`. -/
+@[simp] theorem coe_completedPrimitiveEquiv (x : d.completedLie ℒ) :
+    ((completedPrimitiveEquiv d ℒ x : (F).completionIdeal 1) : (F).completion) =
+      completedLieToU d ℒ x := (rfl)
+
+/-- Applying `completedLieToU` to the inverse of `completedPrimitiveEquiv` recovers the primitive
+element. -/
+@[simp] theorem completedLieToU_completedPrimitiveEquiv_symm
+    (p : {x : (F).completionIdeal 1 //
+      (F).IsCompletedPrimitive R
+        (degreeFiltration_ideal_le_comap_comul_of_nonneg ℒ d.degree hneg) x}) :
+    completedLieToU d ℒ ((completedPrimitiveEquiv d ℒ).symm p) = p.val :=
+  congrArg (fun q => (q.val : (F).completion)) ((completedPrimitiveEquiv d ℒ).apply_symm_apply p)
+
+end Rational
+
+end CompletedLie
+
+end TauCeti.UniversalEnvelopingAlgebra

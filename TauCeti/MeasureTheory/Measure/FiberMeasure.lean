@@ -23,8 +23,8 @@ determined by disintegration against `ν` and continuity of fiber integrals of c
 continuous functions. This file does not construct fiber measures; instead it defines the relation
 `TauCeti.IsLeFiberMeasure μ ν π b l` asserting that `l` is at most the fiber measure `dμ / dν` over
 `b`, and proves that this relation is preserved under coordinate parametrizations, monotonicity,
-a.e. congruence, finite scaling, base homeomorphisms, two-step fibrations, and fiber-preserving
-maps.
+a.e. congruence, finite scaling, scaling of the base measure, base homeomorphisms, two-step
+fibrations, and fiber-preserving maps.
 
 ## Main definitions and results
 
@@ -37,6 +37,7 @@ maps.
 * `TauCeti.IsLeFiberMeasure.mono`, `TauCeti.IsLeFiberMeasure.congr`,
   `TauCeti.IsLeFiberMeasure.smul`, `TauCeti.IsLeFiberMeasure.comp_homeomorph`: basic closure
   properties.
+* `TauCeti.isLeFiberMeasure_smul_base_iff`: scaling the base measure divides the fiber measure.
 * `TauCeti.IsLeFiberMeasure.trans`: two-step fibration rule for `(π, π₂)`.
 * `TauCeti.IsLeFiberMeasure.map_prod` and `TauCeti.IsLeFiberMeasure.map`: pushforward along
   fiber-preserving families with almost everywhere continuous sections.
@@ -269,5 +270,26 @@ theorem map [OpensMeasurableSpace X'] [OpensMeasurableSpace B] {φ : X → X'} {
     (setLIntegral_map (hπ₀ hS_open.measurableSet) hK.measurable hφ).ge.trans (hS hS_open)
 
 end IsLeFiberMeasure
+
+/-- Scaling the base measure by `c` divides the fiber measure by `c`: for `c ≠ 0, ∞`, the measure
+`l` is at most the fiber measure `dμ / d(c • ν)` of `π` over `b` if and only if `c • l` is at most
+the fiber measure `dμ / dν`. -/
+theorem isLeFiberMeasure_smul_base_iff {μ l : Measure X} {ν : Measure B} {π : X → B} {b : B}
+    {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) :
+    IsLeFiberMeasure μ (c • ν) π b l ↔ IsLeFiberMeasure μ ν π b (c • l) := by
+  have key {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞) {ν : Measure B} {l : Measure X}
+      (hl : IsLeFiberMeasure μ (c • ν) π b l) : IsLeFiberMeasure μ ν π b (c • l) := by
+    intro K hK C hC
+    rw [lintegral_smul_measure]
+    calc c * ∫⁻ x, K x ∂l ≤ c * (c⁻¹ * C) := by
+          refine mul_le_mul_right (hl K hK _ (hC.mono fun S hS hS_open ↦ ?_)) c
+          rw [smul_apply, smul_eq_mul, mul_comm c⁻¹, mul_assoc, ← mul_assoc c⁻¹,
+            ENNReal.inv_mul_cancel hc₀ hc, one_mul]
+          exact hS hS_open
+      _ = C := by rw [← mul_assoc, ENNReal.mul_inv_cancel hc₀ hc, one_mul]
+  refine ⟨key hc₀ hc, fun hl ↦ ?_⟩
+  have h := key (ENNReal.inv_ne_zero.2 hc) (ENNReal.inv_ne_top.2 hc₀) (ν := c • ν)
+    (by rwa [smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul])
+  rwa [smul_smul, ENNReal.inv_mul_cancel hc₀ hc, one_smul] at h
 
 end TauCeti

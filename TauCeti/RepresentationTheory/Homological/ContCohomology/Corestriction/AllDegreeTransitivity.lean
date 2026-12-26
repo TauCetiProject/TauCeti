@@ -196,9 +196,9 @@ private theorem coeffMap_transIso_inv_eq_map (n : ℕ) :
       (Subgroup.map_subgroupOf_eq_of_le hVU) (Subgroup.subgroupOf_smul_eq U V M)
       isClosed_closure.isCompact
     _root_.ContinuousCohomology.resMap (ContinuousMonoidHom.id G) (shapiroTransPair U V hVU M) n =
-      coeffMap c.inv n := by
+      (continuousCohomologyFunctor _ _ n).map c.inv := by
   intro c
-  rw [coeffMap_def]
+  rw [continuousCohomologyFunctor_map]
   apply map_congr rfl
   apply ofDiscreteModulePair_heq_of_hom_apply rfl
   intro φ
@@ -355,7 +355,8 @@ theorem shapiroMap_trans (n : ℕ) :
     let c := DiscreteCoind.transIso (A := M) (U := U) (V := V.subgroupOf U) (W := V)
       (Subgroup.map_subgroupOf_eq_of_le hVU) (Subgroup.subgroupOf_smul_eq U V M)
       isClosed_closure.isCompact
-    coeffMap c.inv n ≫ shapiroMap U (DiscreteCoind U (V.subgroupOf U) M) n ≫
+    (continuousCohomologyFunctor _ _ n).map c.inv ≫
+      shapiroMap U (DiscreteCoind U (V.subgroupOf U) M) n ≫
         shapiroMap (V.subgroupOf U) M n =
       shapiroMap V M n ≫ subgroupOfMap U V hVU M n := by
   dsimp only
@@ -461,11 +462,13 @@ theorem corestriction_trans (hU : IsOpen (U : Set G)) (hV : IsOpen (V : Set G))
   simp only [← Category.assoc]
   rw [← shapiroMap_trans U V hVU M n]
   simp only [Category.assoc, shapiroMap_comp_corestriction]
-  rw [← shapiroMap_naturality_assoc U (DiscreteCoind U (V.subgroupOf U) M)
+  rw [← Category.assoc (shapiroMap U (DiscreteCoind U (V.subgroupOf U) M) n),
+    ← shapiroMap_naturality U (DiscreteCoind U (V.subgroupOf U) M)
     (DiscreteCoind.trace U (V.subgroupOf U) M).toAddMonoidHom
-    (fun u φ => _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) M) u φ) n]
+    (fun u φ => _root_.map_smul (DiscreteCoind.trace U (V.subgroupOf U) M) u φ) n,
+    Category.assoc]
   simp only [shapiroMap_comp_corestriction]
-  rw [← coeffMap_comp, ← coeffMap_comp]
+  rw [← CategoryTheory.Functor.map_comp, ← CategoryTheory.Functor.map_comp]
   rw [transIso_inv_comp_trace U V hVU M]
 
 end CorestrictionTrans

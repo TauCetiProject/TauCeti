@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
@@ -184,7 +184,7 @@ theorem intValuation_sub_one_eq_exp_neg_one {L : Type*} [Field L] [NumberField L
     have := ramificationIdx_eq (p * k) L w.asIdeal (k := 0) (by rw [zero_add, pow_one]) hpk
     rwa [pow_zero, one_mul] at this
   -- `v(p) = exp(-(p - 1))` and `v(p) = v(ζ - 1) ^ (p - 1)`.
-  have h := w.intValuation_natCast_eq_exp_neg_ramificationIdx (p := p)
+  have h := w.intValuation_natCast_eq_exp_neg_ramificationIdx (Nat.cast_ne_zero.mpr hp.ne_zero)
   rw [he, hζ.valuation_natCast_eq_valuation_sub_one_pow w.intValuation
     w.intValuation_le_one] at h
   refine (pow_left_inj₀ zero_le zero_le (Nat.sub_ne_zero_of_lt hp.one_lt)).1 (h.trans ?_)

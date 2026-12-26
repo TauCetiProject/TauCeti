@@ -53,6 +53,8 @@ the character of `-1` is a positive square root of `1`.
   measure is invariant under `g • ·` when `distribHaarChar A g * f (g • x) = f x`.
 * `MeasureTheory.integral_comp_smul_eq_inv_distribHaarChar_smul`: the corresponding change of
   variables for Bochner integrals.
+* `MeasureTheory.lintegral_comp_smul_eq_inv_distribHaarChar_mul`: the same for the lower Lebesgue
+  integral.
 * `MeasureTheory.distribHaarChar_eq_nnnorm_det`: a group acting `ℝ`-linearly on a
   finite-dimensional real space scales Haar measure by the absolute value of the determinant.
 * `MeasureTheory.distribHaarChar_real_eq`, `MeasureTheory.distribHaarChar_complex_eq`: the
@@ -218,6 +220,15 @@ theorem integral_comp_smul_eq_inv_distribHaarChar_smul {E : Type*} [NormedAddCom
   have he : MeasurableEmbedding (g • · : A → A) := (Homeomorph.smul g).measurableEmbedding
   rw [← he.integral_map, Measure.map_smul_eq_inv_distribHaarChar_smul,
     integral_smul_nnreal_measure, NNReal.smul_def, NNReal.coe_inv]
+
+/-- **Change of variables along the distributive Haar character, for the lower Lebesgue integral**:
+for an additive Haar measure `μ`, `∫⁻ x, f (g • x) ∂μ = (distribHaarChar A g)⁻¹ * ∫⁻ x, f x ∂μ`. No
+measurability hypothesis is needed. -/
+theorem lintegral_comp_smul_eq_inv_distribHaarChar_mul (f : A → ℝ≥0∞) (g : G) :
+    ∫⁻ x, f (g • x) ∂μ = (distribHaarChar A g : ℝ≥0∞)⁻¹ * ∫⁻ x, f x ∂μ := by
+  have he : MeasurableEmbedding (g • · : A → A) := (Homeomorph.smul g).measurableEmbedding
+  rw [← he.lintegral_map, Measure.map_smul_eq_inv_distribHaarChar_smul, lintegral_smul_measure,
+    ENNReal.smul_def, smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne']
 
 section Archimedean
 

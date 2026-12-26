@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple
+public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Simple.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.PeterWeyl
-import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Basic
+import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Decomposition
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Frobenius
+import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.LinearlyReductive.Characteristic
 
 /-!
 # The algebraic Peter–Weyl theorem for `SL₂`
@@ -41,15 +43,29 @@ This file proves the following about it.
   (`TauCeti.SpecialLinear.biregularCoact_peterWeylEquiv`), for the action
   `((a, b) · f)(g) = f(a⁻¹ g b)` on functions, the first factor acting on the `L(d)*` and the
   second on the `L(d)`.
-
-In positive characteristic `SL₂` is not linearly reductive
-(`TauCeti.SpecialLinear.not_linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra`), and no
-surjectivity is asserted there.
+* The map is surjective exactly when the field has characteristic zero: this is
+  `TauCeti.SpecialLinear.directSumMatrixCoefficientTensor_binaryFormsSocle_surjective_iff_charZero`.
+  Over every field its range is the sum of the coefficient spaces of all simple representations
+  of `SL₂` (`TauCeti.SpecialLinear.iSup_matrixCoefficientSubmodule_binaryFormsSocle`), which
+  contains the matrix coefficients of a representation exactly when that representation is
+  completely reducible. The binary forms `R_d` are completely reducible only when they are simple
+  (`TauCeti.SpecialLinear.isCompletelyReducible_binaryForms_iff`). So in characteristic `p` the
+  matrix coefficients of the binary forms of degree `p * m`, `m > 0`, are regular functions on
+  `SL₂` which are not all sums of matrix coefficients of simple representations
+  (`TauCeti.SpecialLinear.not_matrixCoefficientSubmodule_binaryForms_mul_char_le_iSup`); the
+  binary quadratic forms in characteristic two are the first example.
 
 ## Main declarations
 
 * `TauCeti.SpecialLinear.directSumMatrixCoefficientTensor_binaryFormsSocle_injective`: the
   coefficient map of the simple representations of `SL₂` is injective over every field.
+* `TauCeti.SpecialLinear.isCompletelyReducible_binaryForms_iff`: the binary forms of degree `d`
+  are completely reducible exactly when they are simple.
+* `TauCeti.SpecialLinear.matrixCoefficientSubmodule_binaryForms_le_iSup_iff`: the matrix
+  coefficients of the binary forms of degree `d` are sums of matrix coefficients of simple
+  representations exactly when the binary forms of degree `d` are simple.
+* `TauCeti.SpecialLinear.directSumMatrixCoefficientTensor_binaryFormsSocle_surjective_iff_charZero`:
+  the coefficient map is surjective exactly in characteristic zero.
 * `TauCeti.SpecialLinear.peterWeylEquiv`: the algebraic Peter–Weyl isomorphism of `SL₂` in
   characteristic zero, indexed by the dominant weights.
 * `TauCeti.SpecialLinear.peterWeylEquiv_symm_matrixCoefficient`: its inverse on a matrix
@@ -93,6 +109,81 @@ private theorem exists_hom_binaryFormsSocle_ne_zero_of_isAtom
   have := Comodule.nontrivial_of_isSimpleOrder k (coordinateHopfAlgebra k 2) S
   obtain ⟨d, g, hg⟩ := exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder (k := k) (L := S)
   exact ⟨d, g, Comodule.Hom.ne_zero_of_injective hg.1⟩
+
+/-! ### Complete reducibility and the sum of the simple coefficient spaces -/
+
+variable {k} in
+/-- **The binary forms of degree `d` are completely reducible exactly when they are simple,**
+that is, exactly when they are equal to their socle. By
+`TauCeti.SpecialLinear.binaryFormsSocle_eq_binaryForms_iff` this holds exactly when no binomial
+coefficient `d choose n`, `n ≤ d`, vanishes in `k`. -/
+theorem isCompletelyReducible_binaryForms_iff {d : ℕ} :
+    Comodule.IsCompletelyReducible k (coordinateHopfAlgebra k 2) (binaryForms k d) ↔
+      binaryFormsSocle k d = binaryForms k d := by
+  refine ⟨fun h ↦ ?_, fun h ↦ Subcomodule.isCompletelyReducible_of_isAtom
+    (h ▸ isAtom_binaryFormsSocle)⟩
+  -- A complement of the socle inside the binary forms is zero, as they are indecomposable.
+  obtain ⟨Q, hQ, hdisjoint, hsup⟩ := h.exists_complement_of_le binaryFormsSocle_le_binaryForms
+  rcases eq_bot_or_eq_bot_of_le_binaryForms_of_disjoint binaryFormsSocle_le_binaryForms hQ
+    hdisjoint with h₀ | h₀
+  · exact absurd h₀ binaryFormsSocle_ne_bot
+  · rw [← hsup, h₀, sup_bot_eq]
+
+/-- **The simple coefficient spaces of `SL₂`.** Over every field, the sum of the coefficient
+spaces of all simple representations of `SL₂` is the sum of the coefficient spaces of the socles
+`L(d)` of the binary forms. -/
+theorem iSup_matrixCoefficientSubmodule_binaryFormsSocle :
+    ⨆ d : ℕ, Comodule.matrixCoefficientSubmodule (R := k) (C := coordinateHopfAlgebra k 2)
+        (M := binaryFormsSocle k d) =
+      sSup (Comodule.simpleCoefficientSubmodules k (coordinateHopfAlgebra k 2)) := by
+  refine le_antisymm (iSup_le fun d ↦ le_sSup
+    Comodule.matrixCoefficientSubmodule_mem_simpleCoefficientSubmodules) (sSup_le fun P hP ↦ ?_)
+  obtain ⟨M, hM, rfl⟩ := Comodule.mem_simpleCoefficientSubmodules.mp hP
+  have := hM
+  have := Comodule.nontrivial_of_isSimpleOrder k (coordinateHopfAlgebra k 2) M
+  obtain ⟨d, g, hg⟩ := exists_hom_binaryFormsSocle_bijective_of_isSimpleOrder (k := k) (L := M)
+  rw [Comodule.matrixCoefficientSubmodule_eq_of_ne_zero (Comodule.Hom.ne_zero_of_injective hg.1)]
+  exact le_iSup (fun d : ℕ ↦ Comodule.matrixCoefficientSubmodule (R := k)
+    (C := coordinateHopfAlgebra k 2) (M := binaryFormsSocle k d)) d
+
+variable {k} in
+/-- **The matrix coefficients of the binary forms of degree `d` lie in the sum of the coefficient
+spaces of the simple representations of `SL₂` exactly when the binary forms of degree `d` are
+simple,** that is, exactly when they are equal to their socle. -/
+theorem matrixCoefficientSubmodule_binaryForms_le_iSup_iff {d : ℕ} :
+    Comodule.matrixCoefficientSubmodule (R := k) (C := coordinateHopfAlgebra k 2)
+        (M := binaryForms k d) ≤
+      ⨆ e : ℕ, Comodule.matrixCoefficientSubmodule (R := k) (C := coordinateHopfAlgebra k 2)
+        (M := binaryFormsSocle k e) ↔
+      binaryFormsSocle k d = binaryForms k d := by
+  rw [iSup_matrixCoefficientSubmodule_binaryFormsSocle,
+    ← Comodule.isCompletelyReducible_iff_matrixCoefficientSubmodule_le_sSup,
+    isCompletelyReducible_binaryForms_iff]
+
+/-- **In characteristic `p`, the matrix coefficients of the binary forms of degree `p * m`,
+`m > 0`, do not lie in the sum of the coefficient spaces of the simple representations of
+`SL₂`.** For `p = 2` and `m = 1` these are the binary quadratic forms in characteristic two. -/
+theorem not_matrixCoefficientSubmodule_binaryForms_mul_char_le_iSup (p : ℕ) [Fact p.Prime]
+    [CharP k p] {m : ℕ} (hm : 0 < m) :
+    ¬ Comodule.matrixCoefficientSubmodule (R := k) (C := coordinateHopfAlgebra k 2)
+        (M := binaryForms k (p * m)) ≤
+      ⨆ e : ℕ, Comodule.matrixCoefficientSubmodule (R := k) (C := coordinateHopfAlgebra k 2)
+        (M := binaryFormsSocle k e) := fun h ↦
+  not_isAtom_binaryForms_mul_char k p hm
+    (matrixCoefficientSubmodule_binaryForms_le_iSup_iff.mp h ▸ isAtom_binaryFormsSocle)
+
+/-- **The simple coefficient spaces exhaust the coordinate ring of `SL₂` exactly in
+characteristic zero.** The coefficient map `⨁ L(d)* ⊗ L(d) → O(SL₂)` of the simple
+representations of `SL₂` over a field `k` is surjective if and only if `k` has characteristic
+zero. -/
+theorem directSumMatrixCoefficientTensor_binaryFormsSocle_surjective_iff_charZero :
+    Function.Surjective (Comodule.directSumMatrixCoefficientTensor (R := k)
+      (C := coordinateHopfAlgebra k 2) fun d : ℕ ↦ ↥(binaryFormsSocle k d)) ↔ CharZero k := by
+  rw [← LinearMap.range_eq_top, Comodule.range_directSumMatrixCoefficientTensor,
+    iSup_matrixCoefficientSubmodule_binaryFormsSocle,
+    ← Coalgebra.isLinearlyReductive_iff_sSup_simpleCoefficientSubmodules_eq_top,
+    ← linearlyReductiveCommHopfAlgProperty_iff,
+    linearlyReductiveCommHopfAlgProperty_coordinateHopfAlgebra_iff k 2 le_rfl]
 
 variable [CharZero k]
 

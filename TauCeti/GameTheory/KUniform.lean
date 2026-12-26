@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.BigOperators.GroupWithZero.Action
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
 
@@ -19,16 +20,20 @@ A mixed strategy `x : ι → ℝ` is `k`-uniform if it is the uniform distributi
 `k` actions: `x a = count a s / k` for a multiset `s` of cardinality `k`. These are the mixed
 strategies with small supports and simple weights that sampling produces.
 
-The sampling theorem says that, against finitely many functions with values in `[0, 1]`, every
-mixed strategy `x` is matched from below up to `ε` (`x ⬝ᵥ f c - ε ≤ x' ⬝ᵥ f c` for every function
-`f c`) by a `k`-uniform strategy `x'` supported inside the support of `x`, as soon as
+Fix a mixed strategy `x` on a finite action type, `ε ≥ 0` and a finite family of functions
+into `[0, 1]`. The sampling theorem gives a `k`-uniform strategy `x'` supported inside the
+support of `x` with `x ⬝ᵥ f c - ε ≤ x' ⬝ᵥ f c` for every function `f c`, as soon as
 `Real.log |J| < 2 * k * ε ^ 2`, where `|J|` counts the functions. The proof draws `k` actions
-independently from `x`: by Hoeffding's inequality
+independently from `x`. By Hoeffding's inequality
 (`TauCeti.Probability.sum_filter_prod_weights_le_exp`) the draws lose at least `ε` on a fixed
 function with probability at most `Real.exp (-2 * k * ε ^ 2)`, and the union bound over the
-functions leaves a draw of positive probability that loses less than `ε` on all of them. Applied
-to the payoff functions of a game, it gives approximate equilibria with supports of logarithmic
-size.
+functions leaves a draw of positive probability that loses less than `ε` on all of them.
+
+Testing each function together with its complement gives a two-sided bound on the same sample
+when `Real.log (2 * |J|) < 2 * k * ε ^ 2`. For this bound the functions need only take values
+in `[0, 1]` on the support of `x`. In `TauCeti.GameTheory.Bimatrix.Sampling`, the bound on pure
+response payoffs gives a well-supported approximate equilibrium within the supports of a given
+exact equilibrium in a finite bimatrix game with payoffs in `[0, 1]`.
 
 ## Main definitions
 
@@ -40,6 +45,9 @@ size.
   `0`, and the `1`-uniform vectors are the pure strategies.
 * `TauCeti.IsKUniform.mem_simplex`: for `k ≠ 0`, a `k`-uniform vector is a mixed strategy.
 * `TauCeti.exists_isKUniform_ge`: the sampling theorem.
+* `TauCeti.exists_isKUniform_abs_sub_le`: on a finite action type, the bound
+  `Real.log (2 * |J|) < 2 * k * ε ^ 2` with `ε ≥ 0` gives two-sided error at most `ε` for a
+  finite family of tests taking values in `[0, 1]` on the support of `x`.
 
 ## References
 
@@ -185,5 +193,42 @@ theorem exists_isKUniform_ge [Fintype ι] {J : Type*} [Fintype J] (f : J → ι 
     simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
     simp only [Function.comp_apply]
     linarith
+
+/-- Let `x` be a mixed strategy on a finite action type and `f` a finite family of functions
+taking values in `[0, 1]` on its support. If `ε ≥ 0` and `log (2 * |J|) < 2 * k * ε ^ 2`, some
+`k`-uniform mixed strategy supported inside the support of `x` approximates all the expectations
+under `x` to within `ε`. -/
+theorem exists_isKUniform_abs_sub_le [Fintype ι] {J : Type*} [Fintype J] (f : J → ι → ℝ)
+    (hf : ∀ c a, x a ≠ 0 → f c a ∈ Set.Icc (0 : ℝ) 1) (hx : x ∈ simplex ι) {ε : ℝ}
+    (hε : 0 ≤ ε) (hk : Real.log (2 * Fintype.card J : ℕ) < 2 * k * ε ^ 2) :
+    ∃ x', IsKUniform k x' ∧ x' ∈ simplex ι ∧ (∀ a, x' a ≠ 0 → x a ≠ 0) ∧
+      ∀ c, |x' ⬝ᵥ f c - x ⬝ᵥ f c| ≤ ε := by
+  -- Extending by zero off the support leaves both expectations unchanged.
+  let g (c : J) (a : ι) := if x a = 0 then 0 else f c a
+  have hg (c : J) (a : ι) : g c a ∈ Set.Icc (0 : ℝ) 1 := by
+    simp only [g, ite_mem]
+    exact ⟨fun _ ↦ Set.left_mem_Icc.mpr zero_le_one, hf c a⟩
+  -- A lower bound for the complement gives an upper bound for the original test.
+  have htests : ∀ c a, Sum.elim g (fun j ↦ 1 - g j) c a ∈ Set.Icc (0 : ℝ) 1 := by
+    rintro (j | j) a
+    · simpa only [Sum.elim_inl] using hg j a
+    · simpa only [Sum.elim_inr, Pi.sub_apply, Pi.one_apply] using Set.Icc.one_sub_mem (hg j a)
+  obtain ⟨x', hu, hs, h⟩ := exists_isKUniform_ge _ htests hx hε (k := k)
+    (by simpa only [Fintype.card_sum, ← two_mul] using hk)
+  have hpos := (Real.log_natCast_nonneg _).trans_lt hk
+  have hk0 : k ≠ 0 := Nat.cast_ne_zero.mp (right_ne_zero_of_mul (left_ne_zero_of_mul hpos.ne'))
+  have hx' := hu.mem_simplex hk0
+  refine ⟨x', hu, hx', hs, fun c ↦ ?_⟩
+  have heq (z : ι → ℝ) (hz : ∀ a, z a ≠ 0 → x a ≠ 0) : z ⬝ᵥ g c = z ⬝ᵥ f c := by
+    simpa only [dotProduct, smul_eq_mul] using
+      univ.sum_smul_congr_of_ne_zero z (g c) (f c)
+        (fun a _ ha ↦ by simp only [g, ite_eq_right (hz a ha)])
+  have h₁ := h (Sum.inl c)
+  have h₂ := h (Sum.inr c)
+  simp only [Sum.elim_inl, Sum.elim_inr, dotProduct_sub, dotProduct_one,
+    (mem_simplex_iff.1 hx).2, (mem_simplex_iff.1 hx').2, heq x' hs,
+    heq x (fun _ ↦ id)] at h₁ h₂
+  rw [abs_sub_le_iff]
+  constructor <;> linarith only [h₁, h₂]
 
 end TauCeti

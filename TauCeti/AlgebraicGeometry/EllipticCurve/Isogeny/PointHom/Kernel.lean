@@ -176,9 +176,7 @@ theorem ker_eq_map_ker_toPointHom :
 (Silverman III.4.10(c)). -/
 -- Simplify before `mem_ker_iff` rewrites membership in the kernel subtype.
 @[simp↓] theorem card_ker_eq_degree : Nat.card φ.ker = φ.degree := by
-  rw [ker_eq_map_ker_toPointHom, ← φ.card_ker_toPointHom_eq_degree]
-  exact (Nat.card_congr (φ.toPointHom.ker.equivMapOfInjective _
-    (Point.equivBaseChangeSelf W₁).injective).toEquiv).symm
+  rw [card_ker_eq_card_ker_pointMapHom, card_ker_pointMapHom_ofIsogeny]
 
 omit [DecidableEq F] in
 /-- **The function field of `W₁` is Galois over the field pulled back along a separable isogeny**,

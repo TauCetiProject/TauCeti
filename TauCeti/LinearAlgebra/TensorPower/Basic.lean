@@ -33,6 +33,10 @@ identifies `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M` by appending one factor
 
 * `TauCeti.TensorPower.mulEquiv_comp_map`: `TensorPower.mulEquiv` intertwines tensor-power maps
   with the tensor-power map of the appended family.
+* `TauCeti.TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor`: the identification
+  `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M` carries `(f ⊗ 1) ⊗ 1` to `f ⊗ 1`.
+* `TauCeti.TensorPower.lTensor_isEmptyEquiv_trans_rid_comp_rTensor`: the identification
+  `P ⊗ ⨂^0 M ≅ P` carries `f ⊗ 1` to `f`.
 * `TensorPower.algebraMap₀_symm_map`, `TensorPower.oneEquiv_map`: a tensor-power map along
   `σ : R →+* S` is `σ` in degree `0` and its unique factor in degree `1`, under the
   identifications of `⨂[R]^0 M` with `R` and of `⨂[R]^1 M` with `M`.
@@ -123,6 +127,26 @@ theorem mulEquiv_conj_map {d e : ℕ} (f : Fin d → M →ₗ[R] M) (g : Fin e �
       PiTensorProduct.map (Fin.append f g) := by
   rw [LinearEquiv.conj_apply, mulEquiv_comp_map, LinearMap.comp_assoc,
     LinearEquiv.comp_symm, LinearMap.comp_id]
+
+/-- The identifications `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M`, by the associator followed by
+`TensorPower.mulEquiv`, carry `(f ⊗ 1) ⊗ 1` to `f ⊗ 1` for a linear map `f : P → Q`. -/
+theorem assoc_trans_lTensor_mulEquiv_comp_rTensor (k m : ℕ) {P Q : Type*} [AddCommMonoid P]
+    [Module R P] [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    ((TensorProduct.assoc R Q _ _).trans (TensorPower.mulEquiv.lTensor Q)).toLinearMap ∘ₗ
+        (f.rTensor (⨂[R]^k M)).rTensor (⨂[R]^m M) =
+      f.rTensor (⨂[R]^(k + m) M) ∘ₗ
+        ((TensorProduct.assoc R P _ _).trans (TensorPower.mulEquiv.lTensor P)).toLinearMap :=
+  TensorProduct.ext_threefold fun _ _ _ ↦ by simp
+
+/-- The identifications `P ⊗ ⨂^0 M ≅ P`, by `PiTensorProduct.isEmptyEquiv` followed by the right
+unitor, carry `f ⊗ 1` to `f` for a linear map `f : P → Q`. -/
+theorem lTensor_isEmptyEquiv_trans_rid_comp_rTensor {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor Q).trans (TensorProduct.rid R Q)).toLinearMap
+        ∘ₗ f.rTensor (⨂[R]^0 M) =
+      f ∘ₗ (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor P).trans
+        (TensorProduct.rid R P)).toLinearMap :=
+  TensorProduct.ext' fun _ _ ↦ by simp
 
 end map
 

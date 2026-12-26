@@ -21,11 +21,12 @@ fields split every finite group (`FDRep.finrank_hom_simple_simple`), and `𝔽�
 not `C₃`.
 
 Over a splitting field every block `B` of `k[G]` has a central character `λ_B : Z(k[G]) → k`.
-The block idempotent `e_B` is a nonzero idempotent, so it is not in the Jacobson radical and
-some maximal left ideal `I` misses it. The simple module `k[G]/I` has endomorphism ring `k`
-because `k` splits `G` (`TauCeti.finrank_end_eq_one_of_scalarSchur`), so its central character
+The block idempotent `e_B` is a nonzero central idempotent, so it acts as the identity on `k[G]/I`
+for some maximal left ideal `I` (`IsIdempotentElem.exists_isCoatom_forall_smul_eq_self`). The simple
+module `k[G]/I` has endomorphism ring `k` because `k` splits `G`
+(`TauCeti.finrank_end_eq_one_of_scalarSchur`), so its central character
 (`TauCeti.centralCharacterOfBijectiveAlgebraMap`) is defined; this gives `λ_B`, and
-`λ_B(e_B) = 1` since `e_B` acts by a nonzero idempotent scalar.
+`λ_B(e_B) = 1` since `e_B` acts as the identity.
 
 With central characters, scalar extension along a field homomorphism `k → k'` keeps blocks
 (`TauCeti.IsBlockIdempotent.centerMapRingHom`), and so the blocks of `k'[G]` are exactly the
@@ -70,25 +71,20 @@ theorem _root_.IsIdempotentElem.exists_algHom_apply_eq_one_of_scalarSchur
     {e : Subalgebra.center k k[G]} (he : IsIdempotentElem e) (h0 : e ≠ 0) :
     ∃ φ : Subalgebra.center k k[G] →ₐ[k] k, φ e = 1 := by
   have he' : IsIdempotentElem (e : k[G]) := he.map (Subalgebra.center k k[G]).val
-  -- A maximal left ideal `I` with `e ∉ I`.
-  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule k[G] k[G], IsCoatom I ∧ (e : k[G]) ∉ I := by
-    by_contra! h
-    have hJ : (e : k[G]) ∈ Ring.jacobson k[G] := Submodule.mem_sInf.2 fun I hI => h I hI
-    exact h0 (Subtype.ext (he'.eq_zero_of_mem_jacobson hJ))
+  obtain ⟨I, hI, hsmul⟩ := he'.exists_isCoatom_forall_smul_eq_self
+    (fun x ↦ (Subalgebra.mem_center_iff.1 e.property x).symm) (by simpa using h0)
   let M := k[G] ⧸ I
   have : IsSimpleModule k[G] M := (isSimpleModule_iff_isCoatom).2 hI
   have hbij := Algebra.finrank_eq_one_iff_bijective_algebraMap.1
     (finrank_end_eq_one_of_scalarSchur hk M)
   have hc := bijective_algebraMap_center_of_bijective hbij
   refine ⟨centralCharacterOfBijectiveAlgebraMap k k[G] M hc, ?_⟩
-  rcases (he.map (centralCharacterOfBijectiveAlgebraMap k k[G] M hc)).eq_zero_or_one with h | h
-  · -- `e` acts on `k[G]/I` by `0`, so `e = e • 1 ∈ I`.
-    refine absurd ?_ heI
-    have := smul_eq_centralCharacterOfBijectiveAlgebraMap_smul k k[G] M hc e
-      (Submodule.Quotient.mk 1)
-    rw [h, zero_smul, ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one] at this
-    exact (Submodule.Quotient.mk_eq_zero I).1 this
-  · exact h
+  -- `e` acts on the nonzero module `k[G]/I` both by its central character and as the identity.
+  have := IsSimpleModule.nontrivial k[G] M
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  exact smul_left_injective k hm <|
+    (smul_eq_centralCharacterOfBijectiveAlgebraMap_smul k k[G] M hc e m).symm.trans <|
+      (hsmul m).trans (one_smul k m).symm
 
 /-- **Blocks have central characters over a splitting field.** If every simple
 finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism space, every

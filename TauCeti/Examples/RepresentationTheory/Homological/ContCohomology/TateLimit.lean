@@ -196,7 +196,8 @@ theorem not_isMittagLeffler (hp : 1 < p) :
 finite coefficient projection. -/
 theorem exists_ne_zero_coeffMap_eq_zero (hp : 1 < p) :
     ∃ c : continuousCohomology 2 (Limits.limit (coefficients p)), c ≠ 0 ∧
-      ∀ n : ℕ, coeffMap (Limits.limit.π (coefficients p) (op n)) 2 c = 0 := by
+      ∀ n : ℕ,
+        (continuousCohomologyFunctor _ _ 2).map (Limits.limit.π (coefficients p) (op n)) c = 0 := by
   have := nontrivial_limOne p hp
   exact exists_ne_zero_coeffMap_eq_zero_of_nontrivial_limOne (coefficients p)
     (fun i ↦ by simp only [coefficients_obj_ρ_apply]; exact continuous_snd)

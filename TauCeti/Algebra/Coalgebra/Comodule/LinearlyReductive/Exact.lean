@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearHom.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Quotient

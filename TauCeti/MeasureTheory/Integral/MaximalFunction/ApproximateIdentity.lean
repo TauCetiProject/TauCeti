@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
+-- Proof-only: mollifying with a dilated kernel, `MeasureTheory.convolution_dilation_eq_integral`.
+import TauCeti.Analysis.Convolution.Basic
 -- Proof-only: Haar measures on finite-dimensional spaces are invariant under negation.
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: the layer-cake formulas `MeasureTheory.lintegral_eq_lintegral_measure_ofReal_le`
@@ -18,8 +20,8 @@ import TauCeti.MeasureTheory.Integral.Average
 -- Proof-only: Lebesgue points along open balls, `Measure.ae_tendsto_average_ball_norm_sub`.
 import TauCeti.MeasureTheory.Covering.MovingBall
 -- Proof-only: the affine and dilation laws `Measure.setLIntegral_comp_sub_smul`,
--- `Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul`,
--- `Measure.setLIntegral_ball_comp_sub_smul` and `TauCeti.integral_comp_inv_smul_smul`.
+-- `Measure.measure_eq_ofReal_mul_measure_preimage_sub_smul` and
+-- `Measure.setLIntegral_ball_comp_sub_smul`.
 import TauCeti.MeasureTheory.Integral.Dilation
 -- Proof-only: `Measure.quasiMeasurePreserving_sub_smul`.
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -223,12 +225,10 @@ private theorem norm_convolution_dilation_sub_smul_le (hk_meas : AEStronglyMeasu
   -- Rescale to `∫ k z • f (x - ε • z)` and subtract `∫ k z • v = (∫ k) • v`.
   have hconv : ((fun y => (ε ^ finrank ℝ E)⁻¹ • k (ε⁻¹ • y)) ⋆[lsmul 𝕜 𝕜, μ] f) x -
       (∫ y, k y ∂μ) • v = ∫ z, φ z ∂μ := by
-    rw [convolution_def]
-    simp only [lsmul_apply]
     have hkf : Integrable (fun z => k z • f (x - ε • z)) μ :=
       (hφ.add (hk_int.smul_const v)).congr (.of_forall fun z => by
         simp only [φ, Pi.add_apply, smul_sub, sub_add_cancel])
-    rw [integral_comp_inv_smul_smul hε k (fun y => f (x - y)), ← integral_smul_const,
+    rw [convolution_dilation_eq_integral hε k, ← integral_smul_const,
       ← integral_sub hkf (hk_int.smul_const v)]
     simp only [φ, smul_sub]
   rw [hconv, ← toReal_eNorm]

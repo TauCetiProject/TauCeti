@@ -99,8 +99,7 @@ theorem homeomorphProjectivization_conjugation_mk
   rw [conjugation_mk, homeomorphProjectivization_mk]
   congr 1
   ext i
-  rw [← EuclideanSpace.basisFun_inner, OrthonormalBasis.inner_conjugation,
-    EuclideanSpace.basisFun_inner, starRingEnd_apply, Pi.star_apply]
+  simp only [EuclideanSpace.basisFun_conjugation_apply, Pi.star_apply]
 
 /-- **Conjugation of a point in homogeneous coordinates**: the point `[v]` of `CPⁿ`, read through
 the homeomorphism `CPⁿ ≃ₜ ℙ ℂ (Fin (n + 1) → ℂ)`, goes to `[conj v]`. -/
