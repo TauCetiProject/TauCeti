@@ -13,9 +13,9 @@ public import Mathlib.CategoryTheory.Yoneda
 /-!
 # Derived colimits and homotopy-colimit cocones
 
-For a left adjoint to the localized constant-diagram functor, compatibility of its unit with the
-ordinary colimit unit characterizes homotopy-colimit cocones by invertibility of the derived
-comparison. This is the Hom-universal-property form of Cisinski, *Higher Categories and
+An adjunction `adj` between a left derived colimit functor and the localized constant-diagram
+functor, compatible with `α` via `hunit`, detects homotopy-colimit cocones by invertibility of the
+derived comparison. This is the Hom-universal-property form of Cisinski, *Higher Categories and
 Homotopical Algebra*, Definition 2.3.20 and §2.3.14.
 -/
 
