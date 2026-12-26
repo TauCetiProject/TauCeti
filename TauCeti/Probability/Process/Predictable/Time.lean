@@ -326,7 +326,7 @@ theorem exists_isPredictableTime_pairwise_disjoint_stochGraph {κ : Type*} [Coun
       Pairwise (Disjoint on fun n ↦ stochGraph (σ' n)) ∧
       ⋃ n, stochGraph (σ' n) = ⋃ k, stochGraph (σ k) := by
   refine exists_seq_pairwise_disjoint_stochGraph (IsPredictableTime.top 𝓕)
-    (fun σ hσ n _ ↦ (hσ n).piecewise_top ?_) hσ
+    (fun σ hσ n ↦ (hσ n).piecewise_top ?_) hσ
   simp only [ofPred_forall]
   exact .biInter (to_countable (Iio n)) fun m _ ↦
     ((hσ m).measurableSet_leftMeasurableSpace_eq (σ n)).compl

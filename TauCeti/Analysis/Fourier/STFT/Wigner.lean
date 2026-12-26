@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 public import TauCeti.MeasureTheory.Group.Inversion
 import TauCeti.MeasureTheory.Function.Lp.Dilation
+public import TauCeti.MeasureTheory.Function.Lp.Star
 import Mathlib.Tactic.Module
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
 
@@ -168,6 +169,12 @@ theorem coeFn_wignerL2 (f g : H) : ⇑(wignerL2 f g) =ᵐ[volume] wigner f g := 
 
 theorem memLp_wigner (f g : H) : MemLp (wigner f g) 2 :=
   (Lp.memLp (wignerL2 f g)).ae_eq (coeFn_wignerL2 f g)
+
+@[simp] theorem star_wignerL2 (f g : H) : star (wignerL2 f g) = wignerL2 g f := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (wignerL2 f g), coeFn_wignerL2 f g, coeFn_wignerL2 g f]
+    with z hs hf hg
+  rw [hs, Pi.star_apply, hf, hg, Complex.star_def, conj_wigner]
 
 /-- Wigner orthogonality, with the window pairing reversed. -/
 theorem inner_wignerL2 (k h f g : H) :

@@ -12,7 +12,12 @@ public import TauCeti.Probability.GaltonWatson.ConditionedTree
 import TauCeti.Analysis.SpecificLimits.NatCastDivSub
 import TauCeti.Combinatorics.Tree.Plane.FirstPassage
 import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated.Graft
+import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.ConditionalProbability.Fiber
+import TauCeti.Probability.GaltonWatson.GenerationSize
 import TauCeti.Probability.GaltonWatson.OffspringSum.Conditioning
+import TauCeti.Probability.GaltonWatson.SubtreeIndependence
 
 /-!
 # The spatial Markov property of size-conditioned Bienaymé–Galton–Watson trees
@@ -52,13 +57,16 @@ to Kesten's tree (`TauCeti.tendsto_integral_kestenLaw_iff_graftSet`).
 * `MeasureTheory.Measure.cond_vertexCount_bgwLaw_graftSet` and
   `MeasureTheory.Measure.tendsto_cond_vertexCount_bgwLaw_graftSet`: the same probability and limit
   for the BGW tree, as a random locally finite tree, conditioned to have `n` vertices.
+* `MeasureTheory.Measure.tendsto_cond_vertexCount_mem_bgwLaw_graftSet`: the limit for the BGW tree
+  conditioned to have its number of vertices in a set of sizes that tends to infinity.
 
 ## References
 
 * R. Abraham, J.-F. Delmas, *An introduction to Bienaymé–Galton–Watson trees and their
   local limits*, arXiv:1506.05571v3, §3.1.2, (23)–(25), pp. 15–16, for the events `𝕋(t, x)`, and
   the proof of Theorem 3.7, p. 20, where the limit is deduced from the ratios of the probabilities
-  of the conditioning events. The proof here uses conditioned offspring numbers instead.
+  of the conditioning events. The proof here uses conditioned offspring numbers instead. Remark
+  3.9, p. 19, passes from exact sizes to sizes at least `n` by averaging, as here for sets of sizes.
 * S. Janson, *Simply generated trees, conditioned Galton–Watson trees, random allocations and
   condensation*, arXiv:1112.0510v1 (2011), Theorem 10.7, p. 35, for the conditioned numbers, and
   Lemma 14.9, p. 65, for the same formula with the vertices of small depth.
@@ -222,5 +230,50 @@ theorem tendsto_cond_vertexCount_bgwLaw_graftSet (ν : Measure ℕ) [IsProbabili
   simp only [cond_vertexCount_bgwLaw_graftSet]
   rw [← prod_map_degreesOffSubtree fun k ↦ ν {k}]
   exact tendsto_sizeConditionedLaw_range_graft_of_offspringMean_eq_one ν hcrit h1 hx
+
+/-- **The local limit on sets of grafts, for sets of sizes.** Let `ν` be an offspring law of mean
+one, let `x` be a vertex of the finite tree `t`, and let `A i` be sets of sizes that tend to
+infinity: for every `n`, eventually all elements of `A i` are at least `n`. The probability that the
+BGW tree agrees with `t` off the subtree at `x`, conditioned on having its number of vertices in
+`A i`, converges to the same probability without conditioning, computed in
+`MeasureTheory.Measure.bgwLaw_graftSet`. The conditioning events are assumed to have positive
+probability eventually. The point mass at `1` is not excluded: its tree is the ray, and conditioning
+does not change its law. -/
+theorem tendsto_cond_vertexCount_mem_bgwLaw_graftSet (ν : Measure ℕ)
+    (hcrit : ν.offspringMean = 1) {ι : Type*} {l : Filter ι} {A : ι → Set ℕ∞}
+    (hA : Tendsto A l (𝓝 ⊤).smallSets)
+    (hpos : ∀ᶠ i in l, bgwLaw ν {T : LocallyFiniteTree | T.vertexCount ∈ A i} ≠ 0)
+    (hx : x ∈ t.vertices) :
+    Tendsto (fun i ↦ (bgwLaw ν)[t.toLocallyFinite.graftSet x |
+      {T : LocallyFiniteTree | T.vertexCount ∈ A i}]) l
+        (𝓝 (bgwLaw ν (t.toLocallyFinite.graftSet x))) := by
+  by_cases hν : IsProbabilityMeasure ν
+  swap
+  · simp [bgwLaw_of_not_isProbabilityMeasure hν, ProbabilityTheory.cond_eq_zero_of_meas_eq_zero,
+      tendsto_const_nhds]
+  have hmeas (S : Set ℕ∞) : MeasurableSet {T : LocallyFiniteTree | T.vertexCount ∈ S} :=
+    LocallyFiniteTree.measurable_vertexCount .of_discrete
+  by_cases h1 : ν {1} = 1
+  · -- The tree is deterministic, so it satisfies every condition of positive probability.
+    refine tendsto_const_nhds.congr' (hpos.mono fun i hi ↦ ?_)
+    rw [eq_dirac_of_measure_singleton_eq_one h1, bgwLaw_dirac] at hi ⊢
+    have hmem := (mem_ae_iff_prob_eq_one (hmeas (A i))).2
+      (dirac_apply_eq_zero_or_one.resolve_left hi)
+    simp only [cond_congr_ae (eventuallyEqSet_univ.2 hmem), cond_univ]
+  -- The limit along the sizes `d * j + 1` is a limit along all sizes of positive probability.
+  have hsize : Tendsto (fun n : ℕ∞ ↦ (bgwLaw ν)[t.toLocallyFinite.graftSet x |
+      {T : LocallyFiniteTree | T.vertexCount = n}])
+      (𝓝 ⊤ ⊓ 𝓟 {n | bgwLaw ν {T : LocallyFiniteTree | T.vertexCount = n} ≠ 0})
+        (𝓝 (bgwLaw ν (t.toLocallyFinite.graftSet x))) := by
+    rw [bgwLaw_graftSet]
+    exact Tendsto.mono_left
+      (tendsto_map'_iff.2 (tendsto_cond_vertexCount_bgwLaw_graftSet ν hcrit h1 hx))
+      (nhds_top_inf_principal_bgwLaw_vertexCount_ne_zero_le_map
+        ((ae_isFinite_bgwLaw_iff ν).2 ⟨hcrit.le, h1⟩))
+  -- The probability given a set of sizes is an average over these sizes. The events in `hsize` and
+  -- in the goal are, by definition, preimages of `{n}` and `A i` under `vertexCount`.
+  exact hsize.cond_preimage (f := LocallyFiniteTree.vertexCount)
+    (.of_forall fun n ↦ (hmeas {n}).nullMeasurableSet) hA hpos
+    (.of_forall fun i ↦ measure_ne_top _ _)
 
 end MeasureTheory.Measure

@@ -56,9 +56,8 @@ The proof has three steps.
   (`isBaseChange_toBasicOpenSections`).
 * `TauCeti.FormalScheme.Spf.pullbackTilde.globalSectionsEquiv M`: the isomorphism
   `M ≃ Γ(Spf A, i^* M~)`, for `A` noetherian.
-* `TauCeti.FormalScheme.Spf.pullbackTilde.isZero_obj_iff`,
-  `TauCeti.FormalScheme.Spf.isZero_completedTilde_obj_iff`: `i^* M~ = 0` if and only if `M = 0`,
-  for `A` noetherian.
+* `TauCeti.FormalScheme.Spf.pullbackTilde.fullyFaithful`: the functor `M ↦ i^* M~` is fully
+  faithful, for `A` noetherian. Hence so is `M ↦ M^Δ`.
 * `TauCeti.FormalScheme.Spf.pullbackTilde.isIso_unit_app_of_primaryComponent_eq_top`,
   `TauCeti.FormalScheme.Spf.pullbackTilde.basicOpenComparison_bijective_of_primaryComponent_eq_top`:
   if `M` is `I`-power torsion, then `M~ ≅ i_* i^* M~`, and
@@ -569,28 +568,68 @@ theorem globalSectionsEquiv_symm_toGlobalSections [IsNoetherianRing A] (m : M) :
     (globalSectionsEquiv M).symm (toGlobalSections M m) = m :=
   (globalSectionsEquiv M).symm_apply_apply m
 
-/-- For a module `M` over a noetherian adic ring `A`, the `𝒪`-module `i^* M~` on `Spf A` is zero if
-and only if `M` is. -/
+/-- The linear map `M → N` given by the effect of a morphism `i^* M~ ⟶ i^* N~` on global
+sections. -/
+private noncomputable def preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
+    (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) : M ⟶ N :=
+  toGlobalSections M ≫ (ModuleCat.restrictScalars (topSectionsIso A).inv.hom).map
+    ((Modules.sectionsFunctor (ofSpf A) ⊤).map φ) ≫ (globalSectionsEquiv N).symm.toModuleIso.hom
+
+private theorem toGlobalSections_preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
+    (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) (m : M) :
+    toGlobalSections N (preimage φ m) =
+      (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) := by
+  rw [← globalSectionsEquiv_apply]
+  -- by definition, `preimage φ m` is the image under `(globalSectionsEquiv N).symm` of the
+  -- right-hand side, because composition and restriction of scalars do not change values
+  exact (globalSectionsEquiv N).apply_symm_apply _
+
+variable (A) in
+/-- **The functor `M ↦ i^* M~` is fully faithful** for a noetherian adic ring `A`: a morphism
+`i^* M~ ⟶ i^* N~` is determined by its effect on global sections, which is an arbitrary linear map
+`M → N` (compare EGA I, Ch. I, 10.10.2, for `M` and `N` finite). -/
+noncomputable def fullyFaithful [IsNoetherianRing A] : (pullbackTilde A).FullyFaithful where
+  preimage := preimage
+  map_preimage φ := hom_ext fun m ↦ by
+    rw [sectionsFunctor_map_toGlobalSections, toGlobalSections_preimage]
+  preimage_map {M N} g := by
+    ext m
+    apply (toGlobalSections_bijective N).1
+    rw [toGlobalSections_preimage, sectionsFunctor_map_toGlobalSections]
+
+/-- The linear map `M → N` underlying a morphism `φ : i^* M~ ⟶ i^* N~` is the effect of `φ` on
+global sections. -/
 @[simp]
-theorem isZero_obj_iff [IsNoetherianRing A] :
-    IsZero ((pullbackTilde A).obj M) ↔ Subsingleton M := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (pullbackTilde A).map_isZero (ModuleCat.isZero_of_subsingleton M)⟩
-  have : Subsingleton ((Modules.sectionsFunctor (ofSpf A) ⊤).obj ((pullbackTilde A).obj M)) :=
-    ModuleCat.subsingleton_of_isZero ((Modules.sectionsFunctor (ofSpf A) ⊤).map_isZero h)
-  -- restriction of scalars, in the target of `toGlobalSections M`, keeps the underlying type
-  exact Function.Injective.subsingleton (β := (Modules.sectionsFunctor (ofSpf A) ⊤).obj
-    ((pullbackTilde A).obj M)) (toGlobalSections_bijective M).1
+theorem toGlobalSections_fullyFaithful_preimage [IsNoetherianRing A] {M N : ModuleCat.{u} A}
+    (φ : (pullbackTilde A).obj M ⟶ (pullbackTilde A).obj N) (m : M) :
+    toGlobalSections N ((fullyFaithful A).preimage φ m) =
+      (Modules.sectionsFunctor (ofSpf A) ⊤).map φ (toGlobalSections M m) := by
+  rw [← sectionsFunctor_map_toGlobalSections, (fullyFaithful A).map_preimage]
+
+instance [IsNoetherianRing A] : (pullbackTilde A).Full := (fullyFaithful A).full
+
+instance [IsNoetherianRing A] : (pullbackTilde A).Faithful := (fullyFaithful A).faithful
 
 end pullbackTilde
 
-/-- Over a noetherian adic ring `A`, the coherent module `M^Δ` is zero if and only if the finite
-module `M` is. -/
-@[simp]
-theorem isZero_completedTilde_obj_iff [IsNoetherianRing A] (M : FGModuleCat.{u} A) :
-    IsZero ((completedTilde A).obj M) ↔ Subsingleton M := by
-  refine Iff.trans ?_ (pullbackTilde.isZero_obj_iff M.obj)
-  rw [← completedTilde_obj_obj]
-  exact ⟨(Coh.ι (ofSpf A)).map_isZero,
-    .of_full_of_faithful_of_isZero (Coh.ι (ofSpf A)) ((completedTilde A).obj M)⟩
+/-- For `A` noetherian, `M ↦ M^Δ` is full as a functor into all `𝒪`-modules on `Spf A`. -/
+instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Full := by
+  rw [completedTilde_comp_ι]
+  infer_instance
+
+/-- For `A` noetherian, `M ↦ M^Δ` is faithful as a functor into all `𝒪`-modules on `Spf A`. -/
+instance [IsNoetherianRing A] : (completedTilde A ⋙ Coh.ι (ofSpf A)).Faithful := by
+  rw [completedTilde_comp_ι]
+  infer_instance
+
+/-- For `A` noetherian, the functor `M ↦ M^Δ` from finite `A`-modules to coherent modules on `Spf A`
+is full. -/
+instance [IsNoetherianRing A] : (completedTilde A).Full :=
+  .of_comp_faithful _ (Coh.ι (ofSpf A))
+
+/-- For `A` noetherian, the functor `M ↦ M^Δ` from finite `A`-modules to coherent modules on `Spf A`
+is faithful. -/
+instance [IsNoetherianRing A] : (completedTilde A).Faithful :=
+  .of_comp _ (Coh.ι (ofSpf A))
 
 end TauCeti.FormalScheme.Spf

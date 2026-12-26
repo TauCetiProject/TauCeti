@@ -13,15 +13,16 @@ public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 import Mathlib.CategoryTheory.RepresentedBy
+import TauCeti.CategoryTheory.Localization.Bousfield
 
 /-!
 # Reflective object properties
 
 Let `P` be a property of objects of a category with zero morphisms whose inclusion has a left
-adjoint, the reflection. An object `X` with no nonzero map to an object satisfying `P` has zero
-reflection (`CategoryTheory.ObjectProperty.isZero_ι_obj_reflector_obj_of_leftOrthogonal`): the
-unit `X ⟶ ι(L X)` vanishes, and maps out of `ι(L X)` to objects satisfying `P` are determined by
-their composite with it.
+adjoint `L`, the reflection. The reflection of an object `X` is zero exactly when `X` has no nonzero
+map to an object satisfying `P` (`CategoryTheory.ObjectProperty.isZero_ι_obj_leftAdjoint_obj_iff`):
+maps out of `ι(L X)` to objects satisfying `P` correspond to maps out of `X`, by composition with
+the unit `X ⟶ ι(L X)`.
 
 For any left adjoint `L` of the inclusion of `P`, maps from `ι(L X)` to an object satisfying `P`
 correspond to maps from `X` by precomposition with the unit
@@ -49,7 +50,9 @@ satisfying `P`, then `P ⊓ Q` is reflective
 `CategoryTheory.ObjectProperty.isRightAdjoint_ι_inf`): the reflection of `X` onto `P ⊓ Q`
 (`CategoryTheory.ObjectProperty.infReflector`) is the reflection onto `Q` of the reflection of `X`
 onto `P`. This builds reflections onto intersections one property at a time, for instance derived
-completion along a finitely generated ideal from derived completions along its generators.
+completion along a finitely generated ideal from derived completions along its generators. Under the
+same condition, the reflection onto `P` of the unit of the reflection onto `Q` is `Q`-local
+(`CategoryTheory.ObjectProperty.isLocal_reflector_map_unit_app`).
 
 Let `F ⊣ G` be an adjunction between `C` and `D` such that `G` sends objects satisfying `Q` to
 objects satisfying `P`. If `Q` is reflective, then `F` followed by the reflection onto `Q` is left
@@ -65,20 +68,6 @@ namespace CategoryTheory.ObjectProperty
 
 open Limits
 
-section Zero
-
-variable {C : Type*} [Category* C] [HasZeroMorphisms C] (P : ObjectProperty C) [Reflective P.ι]
-
-/-- The reflection of an object that is left orthogonal to `P` is zero. -/
-theorem isZero_ι_obj_reflector_obj_of_leftOrthogonal {X : C} (hX : P.leftOrthogonal X) :
-    IsZero (P.ι.obj ((reflector P.ι).obj X)) := by
-  rw [IsZero.iff_id_eq_zero]
-  apply (unitCompPartialBijective X (P.ι.obj_mem_essImage ((reflector P.ι).obj X))).symm.injective
-  rw [unitCompPartialBijective_symm_apply, unitCompPartialBijective_symm_apply, comp_zero]
-  exact (Category.comp_id _).trans (hX _ ((reflector P.ι).obj X).property)
-
-end Zero
-
 section Unit
 
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory}
@@ -89,6 +78,26 @@ theorem bijective_unit_app_comp (adj : L ⊣ P.ι) (X : C) {Y : C} (hY : P Y) :
     Function.Bijective fun f : P.ι.obj (L.obj X) ⟶ Y ↦ adj.unit.app X ≫ f :=
   -- Precomposition with the unit is the adjunction bijection, up to the full faithfulness of `ι`.
   ((fullyFaithfulι P).homEquiv.symm.trans (adj.homEquiv X ⟨Y, hY⟩)).bijective
+
+/-- Let `L` be a left adjoint of the inclusion of `P`, and let the property `R` imply `P`. If the
+morphism `f` is `R`-local, then so is its reflection `ι(L f)`. -/
+theorem isLocal_ι_map_leftAdjoint_map (adj : L ⊣ P.ι) {R : ObjectProperty C} (hR : R ≤ P)
+    {X Y : C} {f : X ⟶ Y} (hf : R.isLocal f) : R.isLocal (P.ι.map (L.map f)) := by
+  have hunit (Z : C) : R.isLocal (adj.unit.app Z) :=
+    fun _ hW ↦ bijective_unit_app_comp adj Z (hR _ hW)
+  -- This states the source of the unit as `X` rather than `(𝟭 C).obj X`, so that it rewrites.
+  have hu : f ≫ adj.unit.app Y = adj.unit.app X ≫ P.ι.map (L.map f) := (adj.unit_naturality f).symm
+  exact R.isLocal.of_precomp _ _ (hunit X) (hu ▸ R.isLocal.comp_mem _ _ hf (hunit Y))
+
+/-- For a left adjoint `L` of the inclusion of `P`, the reflection `ι(L X)` is zero exactly when `X`
+is left orthogonal to `P`, that is, has no nonzero map to an object satisfying `P`. -/
+theorem isZero_ι_obj_leftAdjoint_obj_iff [HasZeroMorphisms C] (adj : L ⊣ P.ι) {X : C} :
+    IsZero (P.ι.obj (L.obj X)) ↔ P.leftOrthogonal X := by
+  have h := adj.isBousfieldLocalization.leftOrthogonal_essImage
+  rw [adj.essImage_comp, essImage_ι] at h
+  refine (iff_of_eq (congrFun h X)).symm.trans
+    ⟨antitone_leftOrthogonal P.le_isoClosure X, fun hX Y f ⟨Z, hZ, ⟨e⟩⟩ ↦ ?_⟩
+  exact (cancel_mono e.hom).1 ((hX (f ≫ e.hom) hZ).trans zero_comp.symm)
 
 /-- For a left adjoint `L` of the inclusion of a property `P` closed under isomorphisms, the unit
 `X ⟶ ι(L X)` is an isomorphism exactly when `X` satisfies `P`. -/
@@ -249,6 +258,22 @@ onto `P ⊓ Q` is the reflection onto `Q` of the reflection of `X` onto `P`
 theorem isRightAdjoint_ι_inf : (P ⊓ Q).ι.IsRightAdjoint :=
   ⟨_, ⟨infReflectorAdjunction P Q h⟩⟩
 
+include h in
+/-- If the reflection onto `Q` sends objects satisfying `P` to objects satisfying `P`, then the
+reflection onto `P` of the unit `X ⟶ ι(L X)` of the reflection onto `Q` is `Q`-local: every morphism
+from the reflection of `X` onto `P` to an object satisfying `Q` factors uniquely through it. -/
+theorem isLocal_reflector_map_unit_app (X : C) :
+    Q.isLocal (P.ι.map ((reflector P.ι).map ((reflectorAdjunction Q.ι).unit.app X))) := by
+  -- Both reflections preserve locality for the objects satisfying `P` and `Q`. So the reflection of
+  -- the map onto `Q` is a local map between such objects, hence an isomorphism.
+  have hPQ (Y : C) : (P ⊓ Q) (Q.ι.obj ((reflector Q.ι).obj (P.ι.obj ((reflector P.ι).obj Y)))) :=
+    ⟨h _ ((reflector P.ι).obj Y).property, ((reflector Q.ι).obj _).property⟩
+  exact (isLocal_iff_isIso_comp_ι_map (reflectorAdjunction Q.ι) _).2 <|
+    ((P ⊓ Q).isLocal_iff_isIso _ (hPQ _) (hPQ _)).1 <|
+      isLocal_ι_map_leftAdjoint_map (reflectorAdjunction Q.ι) inf_le_right <|
+        isLocal_ι_map_leftAdjoint_map (reflectorAdjunction P.ι) inf_le_left
+          fun _ hZ ↦ bijective_unit_app_comp _ X hZ.2
+
 end Inf
 
 end CategoryTheory.ObjectProperty
@@ -312,26 +337,21 @@ end Restrict
 variable {C : Type*} [Category* C] {P : ObjectProperty C} {L : C ⥤ P.FullSubcategory} {X Y : C}
 
 /-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
-identifies the reflection of `X` with `Y`: the factorization of `f` through the unit is a `P`-local
-morphism between objects satisfying `P`, hence an isomorphism. -/
+identifies the reflection of `X` with `Y`: the unit is another such morphism
+(`CategoryTheory.ObjectProperty.isoOfIsLocal`). -/
 noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     P.ι.obj (L.obj X) ≅ Y :=
-  have hunit : P.isLocal (adj.unit.app X) :=
-    fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ
-  have : IsIso ((hunit.homEquiv Y hY).symm f) :=
-    (P.isLocal_iff_isIso _ (L.obj X).property hY).1 <| P.isLocal.of_precomp _ _ hunit <| by
-      rwa [← ObjectProperty.isLocal.homEquiv_apply hunit Y hY, Equiv.apply_symm_apply]
-  asIso ((hunit.homEquiv Y hY).symm f)
+  ObjectProperty.isoOfIsLocal (fun _ hZ ↦ ObjectProperty.bijective_unit_app_comp adj X hZ) hf
+    (L.obj X).property hY
 
 /-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
 `f`. -/
 @[reassoc (attr := simp)]
 theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f := by
-  rw [isoOfIsLocal, asIso_hom]
-  -- `hunit` is the locality of the unit, proved in the definition of `isoOfIsLocal`.
-  generalize_proofs hunit
-  rw [← hunit.homEquiv_apply Y hY, Equiv.apply_symm_apply]
+  rw [isoOfIsLocal]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 C).obj X`, which is `X` by definition.
+  exact ObjectProperty.comp_isoOfIsLocal_hom _ hf _ hY
 
 /-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
 `f` to the unit. -/
@@ -349,12 +369,8 @@ theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {
     (h : f ≫ v = u ≫ f') :
     P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
       (isoOfIsLocal adj f hf hY).hom ≫ v := by
-  refine (ObjectProperty.bijective_unit_app_comp adj X hY').1 ?_
-  -- These state the source of the unit as `X` rather than `(𝟭 C).obj X`, so that they rewrite.
-  have hu : adj.unit.app X ≫ P.ι.map (L.map u) = u ≫ adj.unit.app X' := adj.unit_naturality u
-  have hf₁ : adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
-    unit_app_comp_isoOfIsLocal_hom adj f hf hY
-  beta_reduce
-  rw [reassoc_of% hu, unit_app_comp_isoOfIsLocal_hom, reassoc_of% hf₁, h]
+  rw [isoOfIsLocal, isoOfIsLocal]
+  -- Not a rewrite: the source of the unit is stated as `(𝟭 C).obj X`, which is `X` by definition.
+  exact ObjectProperty.isoOfIsLocal_hom_naturality _ hf _ hY _ hf' _ hY' (adj.unit_naturality u) h
 
 end CategoryTheory.Adjunction
