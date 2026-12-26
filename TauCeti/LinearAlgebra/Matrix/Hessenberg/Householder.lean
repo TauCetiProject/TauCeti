@@ -56,25 +56,6 @@ open unitaryGroupOf
 
 variable {𝕜 : Type*} [RCLike 𝕜] {n : ℕ}
 
-/-- The step of the reduction at column `m`: a Householder reflector in a vector `w` vanishing at
-the coordinates `0, …, m` maps column `m` of `B` to a vector vanishing below the subdiagonal. -/
-private theorem exists_reflection_mulVec_col_apply_eq_zero (B : Matrix (Fin n) (Fin n) 𝕜)
-    (m : ℕ) :
-    ∃ w : Fin n → 𝕜, (∀ i : Fin n, i.val ≤ m → w i = 0) ∧
-      ∀ i j : Fin n, j.val = m → m + 1 < i.val →
-        (((reflection (isHermitian_one (α := 𝕜)) w : GL (Fin n) 𝕜) :
-          Matrix (Fin n) (Fin n) 𝕜) *ᵥ B.col j) i = 0 := by
-  by_cases hm : m + 1 < n
-  · obtain ⟨w, γ, hw, hHw, -⟩ := exists_reflection_mulVec_eq_add_single (B.col ⟨m, by omega⟩)
-      (s := Finset.univ.filter fun i : Fin n ↦ m < i.val) (i₀ := ⟨m + 1, hm⟩) (by simp)
-    refine ⟨w, fun i hi ↦ hw i (by simpa using hi), fun i j hj hi ↦ ?_⟩
-    have hj' : j = ⟨m, by omega⟩ := Fin.ext hj
-    have hii₀ : i ≠ ⟨m + 1, hm⟩ := fun h ↦ by simp [h] at hi
-    rw [hj', hHw]
-    simp [show m < i.val by omega, hii₀]
-  · -- There is no row below the subdiagonal of column `m`.
-    exact ⟨0, fun _ _ ↦ rfl, fun i _ _ hi ↦ absurd i.isLt (by omega)⟩
-
 /-- The reduction after `m` reflectors: for every `m` there are reflectors `H₀, …, H_{m-1}`, the
 `k`-th fixing the coordinates `0, …, k`, whose product `Q` makes the columns `j < m` of `Qᴴ A Q`
 vanish below the subdiagonal. -/
@@ -93,7 +74,7 @@ private theorem exists_householder_apply_eq_zero (A : Matrix (Fin n) (Fin n) �
       Matrix (Fin n) (Fin n) 𝕜)).prod
     set B := Qᴴ * A * Q
     -- The next reflector clears column `m` of `B` below the subdiagonal.
-    obtain ⟨w, hw, hBw⟩ := exists_reflection_mulVec_col_apply_eq_zero B m
+    obtain ⟨w, hw, -, hBw⟩ := exists_reflection_mul_apply_eq_zero B (m + 1) m
     refine ⟨Fin.snoc v w, fun k i hik ↦ ?_, fun i j hj hij ↦ ?_⟩
     · induction k using Fin.lastCases with
       | last => simpa using hw i (by simpa using hik)
@@ -120,10 +101,11 @@ private theorem exists_householder_apply_eq_zero (A : Matrix (Fin n) (Fin n) �
       · -- Column `j < m` of `B` vanishes below row `j + 1 ≤ m`, where `w` vanishes.
         rw [reflection_one_mulVec_eq_self fun l ↦ ?_]
         · exact hB i j hj hij
-        · by_cases hl : l.val ≤ m
+        · by_cases hl : l.val < m + 1
           · exact Or.inl (hw l hl)
           · exact Or.inr (hB l j hj (by omega))
-      · exact hBw i j hj (by omega)
+      · rw [← col_mul_eq_mulVec_col, col_apply]
+        exact hBw i j hj (by omega)
 
 /-- **Householder reduction to Hessenberg form.** Every square matrix `A` of order `n` over `ℝ` or
 `ℂ` is unitarily similar to an upper Hessenberg matrix `Qᴴ A Q` by the product

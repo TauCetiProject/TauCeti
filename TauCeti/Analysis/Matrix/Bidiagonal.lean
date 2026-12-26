@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
-public import TauCeti.LinearAlgebra.Matrix.Bidiagonal
+public import TauCeti.LinearAlgebra.Matrix.Bidiagonal.Basic
 
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Data.Matrix.Mul
