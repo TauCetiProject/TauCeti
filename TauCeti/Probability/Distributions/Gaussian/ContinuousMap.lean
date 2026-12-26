@@ -11,6 +11,7 @@ import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import TauCeti.MeasureTheory.Constructions.BorelSpace.ContinuousMap
+import TauCeti.Probability.Distributions.Gaussian.IsGaussianProcess
 import TauCeti.Probability.Distributions.Gaussian.Limit
 
 /-!
@@ -31,6 +32,8 @@ where `ρ` is a partition of unity subordinate to a cover by small balls centred
 
 * `ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_continuousMap`: a continuous Gaussian process
   has a Gaussian law on `C(K, F)`.
+* `ProbabilityTheory.IsGaussianProcess.continuousLinearMap_apply`: a continuous linear map between
+  spaces of continuous maps sends continuous Gaussian processes to continuous Gaussian processes.
 -/
 
 public section
@@ -61,3 +64,16 @@ theorem ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_continuousMap {K F : 
   exact hasGaussianLaw_of_ae_tendsto (fun n ↦ (hX.hasGaussianLaw (J n)).map_fun (L n))
     (ContinuousMap.aemeasurable_iff_eval.2 hX.aemeasurable)
     (ae_of_all P fun ω ↦ hρ (X ω))
+
+/-- A continuous linear map `L : C(K, F) → C(K', F')` sends continuous Gaussian processes to
+Gaussian processes. The map `L` may depend on the whole path, as an integral operator does. -/
+theorem ProbabilityTheory.IsGaussianProcess.continuousLinearMap_apply {K K' F F' : Type*}
+    [TopologicalSpace K] [CompactSpace K] [TopologicalSpace.MetrizableSpace K]
+    [TopologicalSpace K']
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+    [SecondCountableTopology F]
+    [NormedAddCommGroup F'] [NormedSpace ℝ F'] [MeasurableSpace F'] [BorelSpace F']
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X : Ω → C(K, F)} (hX : IsGaussianProcess (fun t ω ↦ X ω t) P)
+    (L : C(K, F) →L[ℝ] C(K', F')) : IsGaussianProcess (fun t ω ↦ L (X ω) t) P :=
+  hX.hasGaussianLaw_continuousMap.isGaussianProcess_apply fun t ↦ ContinuousMap.evalCLM ℝ t ∘L L
