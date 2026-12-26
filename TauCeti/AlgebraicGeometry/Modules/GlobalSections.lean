@@ -491,6 +491,16 @@ theorem presheaf_map_algebraMap {U V : X.Opens} (i : V ⟶ U) (c : k) :
     X.presheaf.map i.op (algebraMap k Γ(X, U) c) = algebraMap k Γ(X, V) c :=
   (ConcreteCategory.congr_hom ((X.baseRingToStructurePresheaf k).naturality i.op) c).symm
 
+/-- The section isomorphism of an open immersion over the base ring preserves scalars. -/
+@[simp]
+theorem Hom.appIso_hom_algebraMap {Y : Scheme.{u}} [Y.Over (Spec (.of k))]
+    (f : X ⟶ Y) [IsOpenImmersion f] [f.IsOver (Spec (.of k))]
+    (U : X.Opens) (c : k) :
+    (f.appIso U).hom (algebraMap k Γ(Y, f ''ᵁ U) c) = algebraMap k Γ(X, U) c := by
+  rw [Hom.appIso_hom', algebraMap_eq_baseRingToStructurePresheaf_app,
+    algebraMap_eq_baseRingToStructurePresheaf_app]
+  exact baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply k f (f.preimage_image_eq U).ge c
+
 end SectionsAlgebra
 
 end AlgebraicGeometry.Scheme

@@ -18,6 +18,9 @@ differential of its restriction. This permits affine computations of differentia
 on arbitrary schemes. The isomorphism is `relativeDifferentialsRestrictIso`, characterized by
 `relativeDifferentialsRestrictIso_hom_app_d` and `relativeDifferentialsRestrictIso_inv_app_d`.
 
+The definition `restrictDerivation` restricts an `R`-derivation of the structure sheaf along an open
+immersion.
+
 ## References
 
 * The Stacks Project, Section 29.33, Lemma 29.33.3 (Tag 01UM).
@@ -38,6 +41,38 @@ variable (R : Type u) [CommRing R] {X Y : Scheme.{u}}
   (f : X ⟶ Y) [hf : f.IsOver (Spec (.of R))]
 
 variable [IsOpenImmersion f]
+
+/-- On an open immersion over `Spec R`, an `R`-derivation restricts by identifying the functions
+on each open with the functions on its image. This is `Scheme.Hom.relativeRestrictDerivation` for
+the structure morphism of `Y`. -/
+def restrictDerivation {M : Y.Modules} (d : M.Derivation R) : (M.restrict f).Derivation R :=
+  let E := (Y ↘ Spec (.of R)).relativeRestrictDerivation f
+    ((Y.derivationOverSpecEquiv R M).symm d)
+  { d := E.d
+    d_mul := E.d_mul
+    d_map := E.d_map
+    d_app := fun {U} r ↦ by
+      -- The scalar map of the algebra structure on sections is `baseRingToStructurePresheaf`.
+      let := X.algebraOfOver (k := R)
+      let := Y.algebraOfOver (k := R)
+      have h : (f.appIso U.unop).inv ((X.baseRingToStructurePresheaf R).app U r) =
+          (Y.baseRingToStructurePresheaf R).app (op (f ''ᵁ U.unop)) r := by
+        apply_fun (f.appIso U.unop).hom using
+          (f.appIso U.unop).commRingCatIsoToRingEquiv.injective
+        rw [Iso.inv_hom_id_apply]
+        exact (Scheme.Hom.appIso_hom_algebraMap (k := R) f U.unop r).symm
+      refine ((Y ↘ Spec (.of R)).relativeRestrictDerivation_d f _ U.unop _).trans ?_
+      refine (Y.derivationOverSpecEquiv_symm_apply_d R d _).trans ?_
+      rw [h]
+      exact d.d_app r }
+
+/-- The restricted derivation differentiates the corresponding function on the image open. -/
+@[simp]
+lemma restrictDerivation_d {M : Y.Modules} (d : M.Derivation R) (U : X.Opens) (a : Γ(X, U)) :
+    (restrictDerivation R f d).d a = d.d ((f.appIso U).inv a) := by
+  unfold restrictDerivation
+  exact ((Y ↘ Spec (.of R)).relativeRestrictDerivation_d f _ U a).trans
+    (Y.derivationOverSpecEquiv_symm_apply_d R d _)
 
 /-- Relative differentials commute with restriction along an open immersion over `Spec R`.
 The inverse sends `d a` on `X` to the differential of the corresponding function on `Y`.
