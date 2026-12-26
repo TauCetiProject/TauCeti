@@ -563,8 +563,7 @@ theorem commute_simple_iff_of_ne {i i' : B} (hi : i ≠ i') :
     Commute (cs.simple i) (cs.simple i') ↔ M i i' = 2 := by
   refine ⟨fun h ↦ ?_, cs.commute_simple_of_eq_two⟩
   have hdvd : M i i' ∣ 2 := by
-    rw [← cs.orderOf_simple_mul_simple, orderOf_dvd_iff_pow_eq_one, h.mul_pow]
-    simp
+    simpa [cs.orderOf_simple_mul_simple] using h.orderOf_mul_dvd_lcm
   exact ((Nat.dvd_prime Nat.prime_two).mp hdvd).resolve_left (M.off_diagonal i i' hi)
 
 /-- **The simple reflections are pairwise distinct.** -/

@@ -105,17 +105,14 @@ private theorem commute_simple_of_commute_wordProd_of_notMem {l : List B} (hl : 
   induction l with
   | nil => simp
   | cons i l ih =>
-    obtain ⟨hi, hl⟩ := List.nodup_cons.mp hl
     -- The first letter is a left descent of the product, so it commutes with `s j`.
     have hij : Commute (s i) (s j) :=
       cs.commute_simple_of_isLeftDescent_of_commute (I := {k | k ∈ i :: l}) (J := {j})
         (by simpa using hj) (cs.wordProd_mem_parabolic fun _ hk ↦ hk)
-        (cs.simple_mem_parabolic rfl) h (by
-          rw [isLeftDescent_iff, wordProd_cons, cs.simple_mul_simple_cancel_left]
-          exact (cs.not_isLeftDescent_iff.mp (cs.not_isLeftDescent_wordProd_of_notMem hi)).symm)
+        (cs.simple_mem_parabolic rfl) h (cs.isReduced_of_nodup hl).isLeftDescent_wordProd_cons
     have hl' : Commute (cs.wordProd l) (s j) := by
       simpa [wordProd_cons] using hij.mul_left h
-    exact List.forall_mem_cons.mpr ⟨hij, ih hl (List.not_mem_of_not_mem_cons hj) hl'⟩
+    exact List.forall_mem_cons.mpr ⟨hij, ih hl.of_cons (List.not_mem_of_not_mem_cons hj) hl'⟩
 
 /-- **Commuting with a product of distinct simple reflections.** A simple reflection commutes with
 the product of a word without repeated letters exactly when it commutes with every letter. -/

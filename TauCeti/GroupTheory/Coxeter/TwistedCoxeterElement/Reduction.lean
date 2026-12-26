@@ -236,10 +236,8 @@ private theorem IsReductionPair.rotate (hτ : ∀ i, τ (j (cs.simple i)) = j (c
   rw [h.isReduced.eq, List.length_cons] at hw
   by_cases hdesc : cs.IsRightDescent (cs.wordProd L) (e i)
   · -- Then `e i` is a letter of `L`, and the claim for `L` gives that for `i :: L`.
-    have heL : e i ∈ L := by
-      by_contra hmem
-      refine cs.not_isLeftDescent_wordProd_of_notMem (l := L.reverse) (by simpa using hmem) ?_
-      rwa [cs.wordProd_reverse, cs.isLeftDescent_inv_iff]
+    have heL : e i ∈ L := cs.mem_of_isLeftDescent_of_mem_parabolic (J := {k | k ∈ L})
+      (inv_mem (cs.wordProd_mem_parabolic fun _ hk ↦ hk)) (cs.isLeftDescent_inv_iff.mpr hdesc)
     have hlen := cs.isRightDescent_iff.mp hdesc
     rw [← cs.wordProd_singleton, ← cs.wordProd_append, hL.eq] at hlen
     rw [hL.eq] at hsw
@@ -247,9 +245,9 @@ private theorem IsReductionPair.rotate (hτ : ∀ i, τ (j (cs.simple i)) = j (c
       ih l (h.tail ⟨e i, heL, sameCycle_apply_right.mpr (.refl e i)⟩)
     exact absurd ⟨l', n + 1, hl', hcov, hl'min, by simp only [List.length_cons]; omega,
       .mul i (by rw [hmul]; omega) (by rw [hconj, hmul]; omega) (by rwa [hmul])⟩ hbad
-  · have hred : cs.IsReduced (L ++ [e i]) := by
-      rw [IsReduced, cs.wordProd_append, cs.wordProd_singleton,
-        cs.not_isRightDescent_iff.mp hdesc, hL.eq, List.length_append, List.length_singleton]
+  · have hred : cs.IsReduced (L ++ [e i]) :=
+      hL.append_of_length_mul (cs.isReduced_of_nodup (List.nodup_singleton _))
+        (by simpa using cs.not_isRightDescent_iff.mp hdesc)
     refine ⟨⟨heI, hcomm⟩, h.append_left hred, fun ⟨l', n, hl', hcov, hl'min, hn, hpath⟩ ↦ hbad
       ⟨l', n, hl', hcov, hl'min, by simp at hn ⊢; omega, .conj i ?_ (by rwa [hconj])⟩⟩
     rw [hred.eq, List.length_append, List.length_singleton] at hsws

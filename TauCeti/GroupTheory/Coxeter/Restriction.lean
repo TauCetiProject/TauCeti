@@ -116,9 +116,8 @@ theorem isReduced_of_nodup (cs : CoxeterSystem M W) {l : List B} (hl : l.Nodup) 
   | nil => simp [IsReduced]
   | cons i l ih =>
     obtain ⟨hi, hl⟩ := List.nodup_cons.mp hl
-    rw [IsReduced, wordProd_cons,
-      cs.not_isLeftDescent_iff.mp (cs.not_isLeftDescent_wordProd_of_notMem hi), (ih hl).eq,
-      List.length_cons]
+    exact cs.isReduced_cons_of_not_isLeftDescent (cs.not_isLeftDescent_wordProd_of_notMem hi)
+      (ih hl) rfl
 
 /-- An element of `W_I` has minimal length in its coset modulo `W_J` when the two sets
 of nodes are disjoint. -/
