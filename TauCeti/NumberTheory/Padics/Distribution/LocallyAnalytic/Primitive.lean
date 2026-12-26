@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Polynomial
-import TauCeti.NumberTheory.Padics.PadicInt.Multiplicity
+import TauCeti.Algebra.Regular.NatCast
+import TauCeti.Algebra.Ring.Divisibility
+import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
 # Primitives of locally analytic functions
@@ -17,7 +19,7 @@ the primitive of `∑ₙ c(a, n) wⁿ` in the disc coordinate `w = (x - a) / pʰ
 unbounded. It does have one on the smaller discs of level `h + 1`. Re-expanded about the natural
 centre `b` of such a disc, `∑ₙ c(a, n) wⁿ = ∑ⱼ u(a', j) (w - b)ʲ`, and in the coordinate
 `v = (w - b) / p` of level `h + 1` its coefficients are `pʲ u(a', j)`. Since `n + 1` divides `pⁿ`
-in `ℤ_p` (`PadicInt.natCast_dvd_pow_of_lt`), the primitive in `v`, normalised to vanish at the
+in `ℤ_p` (`TauCeti.natCast_add_one_dvd_pow`), the primitive in `v`, normalised to vanish at the
 centre `b`,
 
 `∑ⱼ (pʲ / (j + 1)) u(a', j) vʲ⁺¹`,
@@ -79,15 +81,21 @@ variable {h : ℕ} {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoun
 
 /-! ### Re-expansion about the centres of the smaller discs -/
 
+/-- `j + 1` divides `pʲ` in `ℤ_p`. -/
+private theorem natCast_add_one_dvd_p_pow (p : ℕ) [Fact p.Prime] (j : ℕ) :
+    ((j + 1 : ℕ) : ℤ_[p]) ∣ (p : ℤ_[p]) ^ j := by
+  push_cast
+  exact TauCeti.natCast_add_one_dvd_pow Fact.out
+    (dvd_pow_self _ (Nat.sub_ne_zero_of_lt (Fact.out : p.Prime).one_lt))
+    (fun _ ↦ PadicInt.isUnit_natCast_of_coprime) j
+
 /-- An element `pʲ / (j + 1)` of `ℤ_p`. -/
 private noncomputable def primitiveScalar (p : ℕ) [Fact p.Prime] (j : ℕ) : ℤ_[p] :=
-  (PadicInt.natCast_dvd_pow_of_lt (p := p) j.succ_ne_zero
-    (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).choose
+  (natCast_add_one_dvd_p_pow p j).choose
 
 private theorem pow_eq_natCast_mul_primitiveScalar (j : ℕ) :
     (p : ℤ_[p]) ^ j = ((j + 1 : ℕ) : ℤ_[p]) * primitiveScalar p j :=
-  (PadicInt.natCast_dvd_pow_of_lt (p := p) j.succ_ne_zero
-    (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).choose_spec
+  (natCast_add_one_dvd_p_pow p j).choose_spec
 
 /-- The re-expansion of the series of level `h` about the natural centre `b` of each disc of level
 `h + 1`, in the coordinate `w - b`, where `w` is the disc coordinate of level `h`. -/
@@ -126,15 +134,9 @@ omit [IsUltrametricDist E] [CompleteSpace E] in
 private theorem tendsto_primitiveCoeff (d : AnalyticStage p (h + 1) E) :
     Tendsto (primitiveCoeff d) cofinite (𝓝 0) := by
   -- Lowering the degree by one is finite-to-one.
-  have hshift : Tendsto (fun i : ZMod (p ^ (h + 1)) × ℕ ↦ (i.1, i.2 - 1)) cofinite cofinite :=
-    Tendsto.cofinite_of_finite_preimage_singleton fun x ↦
-      ((Set.finite_singleton x).union (Set.finite_singleton (x.1, x.2 + 1))).subset fun i hi ↦ by
-        obtain ⟨a, n⟩ := i
-        obtain ⟨b, m⟩ := x
-        simp only [Set.mem_preimage, Set.mem_singleton_iff, Prod.mk.injEq] at hi
-        obtain ⟨rfl, hn⟩ := hi
-        simp only [Set.mem_union, Set.mem_singleton_iff, Prod.mk.injEq, true_and]
-        omega
+  have hshift : Tendsto (Prod.map id (· - 1) : ZMod (p ^ (h + 1)) × ℕ → _) cofinite cofinite := by
+    rw [← coprod_cofinite]
+    exact tendsto_id.prodMap_coprod (tendsto_tsub_const_cofinite 1)
   exact squeeze_zero_norm (norm_primitiveCoeff_le d)
     ((tendsto_zero_iff_norm_tendsto_zero.mp d.tendsto_cofinite).comp hshift)
 
@@ -240,15 +242,6 @@ open AnalyticStage
 variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
   [IsUltrametricDist E] [CompleteSpace E]
 
-omit [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] in
-/-- Multiplication by `p` is injective on `E` when `p` is invertible in a field `𝕜` acting on `E`.
--/
-private theorem isSMulRegular_natCast_p (𝕜 : Type*) [Field 𝕜] [NeZero (p : 𝕜)] [Module 𝕜 E] :
-    IsSMulRegular E (p : ℤ_[p]) := fun x y hxy ↦ by
-  have hp0 : (p : 𝕜) ≠ 0 := NeZero.ne _
-  simp only [Nat.cast_smul_eq_nsmul ℤ_[p], ← Nat.cast_smul_eq_nsmul 𝕜] at hxy
-  rw [← inv_smul_smul₀ hp0 x, hxy, inv_smul_smul₀ hp0 y]
-
 variable (𝕜 : Type*) [Field 𝕜] [NeZero (p : 𝕜)] [Module 𝕜 E] [ContinuousConstSMul 𝕜 E]
   [SMulCommClass ℤ_[p] 𝕜 E]
 
@@ -266,7 +259,7 @@ theorem derivative_surjective : Function.Surjective (derivative (p := p) (E := E
 /-- **The kernel of the derivative is the locally polynomial functions of degree `0`.** -/
 theorem ker_derivative :
     LinearMap.ker (derivative (p := p) (E := E) 𝕜) = locallyPolynomial p E 𝕜 0 := by
-  have hpE := isSMulRegular_natCast_p (p := p) (E := E) 𝕜
+  have hpE := PadicInt.isSMulRegular_natCast_p_of_module (p := p) 𝕜 (M := E)
   refine le_antisymm (fun f hf ↦ ?_) fun f hf ↦ ?_
   · obtain ⟨h, c, rfl⟩ := exists_ofStage 𝕜 f
     rw [LinearMap.mem_ker, derivative_ofStage, ← map_zero (ofStage 𝕜 h)] at hf
@@ -279,7 +272,8 @@ theorem ker_derivative :
     rw [AnalyticStage.derivative_apply, zero_apply,
       smul_eq_zero_iff_right (inv_ne_zero (pow_ne_zero _ (NeZero.ne _))),
       ← Nat.cast_smul_eq_nsmul ℤ_[p]] at hj
-    exact PadicInt.isSMulRegular_natCast hpE j.succ_ne_zero (hj.trans (smul_zero _).symm)
+    exact hpE.natCast_of_coprime_isUnit (fun _ ↦ PadicInt.isUnit_natCast_of_coprime)
+      j.succ_ne_zero (hj.trans (smul_zero _).symm)
   · rw [LinearMap.mem_ker]
     simpa using iterate_derivative_apply_eq_zero (n := 1) (by simp) hf
 
@@ -288,7 +282,7 @@ function has derivative zero exactly when it is locally constant. -/
 theorem derivative_eq_zero_iff_isLocallyConstant {f : LocallyAnalytic p 𝕜 E} :
     derivative 𝕜 f = 0 ↔ IsLocallyConstant (eval 𝕜 f) := by
   rw [← LinearMap.mem_ker, ker_derivative,
-    mem_locallyPolynomial_zero_iff (isSMulRegular_natCast_p (p := p) (E := E) 𝕜)]
+    mem_locallyPolynomial_zero_iff (PadicInt.isSMulRegular_natCast_p_of_module 𝕜)]
 
 end LocallyAnalytic
 

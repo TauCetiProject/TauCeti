@@ -26,10 +26,6 @@ a unit of `ℤ_p`. Hence `N` and `p ^ v_p(N)` are associated in `ℤ_[p]`, where
   for an integer `a ≠ 0`.
 * `PadicInt.intCast_dvd_intCast_iff_padicValInt_le`: nonzero integers `a` and `b` satisfy `a ∣ b`
   in `ℤ_[p]` exactly when `v_p(a) ≤ v_p(b)`.
-* `PadicInt.natCast_dvd_pow_of_lt`: a nonzero natural number `N < p ^ (k + 1)` divides `p ^ k` in
-  `ℤ_[p]`.
-* `PadicInt.isSMulRegular_natCast`: on a `ℤ_p`-module without `p`-torsion, every nonzero natural
-  number is a nonzerodivisor.
 -/
 
 public section
@@ -61,25 +57,5 @@ theorem intCast_dvd_intCast_iff_padicValInt_le {a b : ℤ} (ha : a ≠ 0) (hb : 
     (a : ℤ_[p]) ∣ (b : ℤ_[p]) ↔ padicValInt p a ≤ padicValInt p b := by
   rw [(associated_intCast_pow_padicValInt ha).dvd_iff_dvd_left, pow_p_dvd_int_iff,
     padicValInt_dvd_iff, or_iff_right hb]
-
-/-- A nonzero natural number `N < p ^ (k + 1)` divides `p ^ k` in `ℤ_[p]`, since `v_p(N) ≤ k`.
-For instance `N + 1` divides `p ^ N`. -/
-theorem natCast_dvd_pow_of_lt {N k : ℕ} (hN : N ≠ 0) (hNk : N < p ^ (k + 1)) :
-    (N : ℤ_[p]) ∣ (p : ℤ_[p]) ^ k := by
-  rw [(associated_natCast_pow_multiplicity hN).dvd_iff_dvd_left]
-  refine pow_dvd_pow _ (Nat.lt_succ_iff.mp ((Nat.pow_lt_pow_iff_right
-    (Fact.out : p.Prime).one_lt).mp ?_))
-  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (pow_multiplicity_dvd p N)).trans_lt hNk
-
-/-- If `p` is a nonzerodivisor on a `ℤ_p`-module, so is every nonzero natural number `N`: such a
-module is torsion-free as an abelian group. -/
-theorem isSMulRegular_natCast {M : Type*} [AddCommMonoid M] [Module ℤ_[p] M]
-    (hM : IsSMulRegular M (p : ℤ_[p])) {N : ℕ} (hN : N ≠ 0) : IsSMulRegular M (N : ℤ_[p]) := by
-  have hp := (Fact.out : p.Prime).one_lt
-  obtain ⟨σ, hσ⟩ := natCast_dvd_pow_of_lt (p := p) hN
-    ((Nat.lt_pow_self hp).trans (Nat.pow_lt_pow_right hp N.lt_succ_self))
-  have hreg := hM.pow N
-  rw [hσ, mul_comm] at hreg
-  exact hreg.of_mul
 
 end PadicInt
