@@ -124,11 +124,11 @@ theorem algebraicIndependent_iff_forall_transcendental_adjoin {s : Set E} :
   have := h.transcendental_adjoin (s := {y : s | y ≠ ⟨x, hx⟩}) (i := ⟨x, hx⟩) (by simp)
   rwa [hsx] at this
 
-/-- Let `x` be a family in `E` and `c` an element of an extension `M` of `E`. Then `c` is algebraic
-over the field `F(x)` if and only if it is a root of a nonzero polynomial whose coefficients are
-polynomial expressions in `x`. -/
-theorem _root_.IntermediateField.isAlgebraic_adjoin_range_iff {κ M : Type*} [Field M] [Algebra E M]
-    {x : κ → E} {c : M} :
+/-- Let `x` be a family in `E` and `c` an element of a nontrivial `E`-algebra `M`. Then `c` is
+algebraic over the field `F(x)` if and only if it is a root of a nonzero polynomial whose
+coefficients are polynomial expressions in `x`. -/
+theorem _root_.IntermediateField.isAlgebraic_adjoin_range_iff {κ M : Type*} [Ring M] [Nontrivial M]
+    [Algebra E M] {x : κ → E} {c : M} :
     IsAlgebraic (adjoin F (range x)) c ↔ ∃ Q : Polynomial (MvPolynomial κ F),
       Q.map ((algebraMap E M).comp (MvPolynomial.aeval (R := F) x : _ →+* E)) ≠ 0 ∧
         (Q.map ((algebraMap E M).comp (MvPolynomial.aeval (R := F) x : _ →+* E))).eval c = 0 := by

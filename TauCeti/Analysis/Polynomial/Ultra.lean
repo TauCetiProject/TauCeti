@@ -81,9 +81,10 @@ Over an ultrametric seminormed integral domain, if `y` satisfies `1 ≤ ‖y ^ j
 (`Polynomial.exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul`); when `p ≠ 0`,
 this covers every root of `p`.
 
-For a nonzero polynomial `q` that splits over an ultrametric normed field and `r ≥ 0`, all roots
-have distance at least `r` from `t` if and only if the Taylor coefficients `q_j` of `q` at `t`
-satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖` (`Polynomial.Splits.norm_coeff_taylor_mul_pow_le_norm_eval` and
+For a nonzero polynomial `q` that splits over an ultrametric normed commutative ring with
+multiplicative norm and `‖1‖ = 1`, and `r ≥ 0`, all roots have distance at least `r` from `t` if
+and only if the Taylor coefficients `q_j` of `q` at `t` satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖`
+(`Polynomial.Splits.norm_coeff_taylor_mul_pow_le_norm_eval` and
 `Polynomial.le_norm_sub_of_norm_coeff_taylor_mul_pow_le`).
 
 ## References
@@ -442,10 +443,11 @@ theorem exists_le_natDegree_forall_mem_roots_one_le_norm_one_sub_pow_mul {E : Ty
 
 section Taylor
 
-variable {M : Type*} [NormedField M] [IsUltrametricDist M]
+variable {M : Type*}
 
 /-- The Taylor bound for a product of linear factors `X - C c` with `r ≤ ‖t - c‖`. -/
-private theorem norm_coeff_taylor_multiset_prod_mul_pow_le {t : M} {r : ℝ} (hr : 0 ≤ r)
+private theorem norm_coeff_taylor_multiset_prod_mul_pow_le [SeminormedCommRing M] [NormOneClass M]
+    [NormMulClass M] [IsUltrametricDist M] {t : M} {r : ℝ} (hr : 0 ≤ r)
     (s : Multiset M) (hs : ∀ c ∈ s, r ≤ ‖t - c‖) (j : ℕ) :
     ‖(taylor t (s.map (X - C ·)).prod).coeff j‖ * r ^ j ≤ ‖(s.map (X - C ·)).prod.eval t‖ := by
   induction s using Multiset.induction_on generalizing j with
@@ -460,10 +462,12 @@ private theorem norm_coeff_taylor_multiset_prod_mul_pow_le {t : M} {r : ℝ} (hr
     · simpa [coeff_X, coeff_C, coeff_one] using hc
     · simp [coeff_X]
 
-/-- If a polynomial `q` over an ultrametric normed field splits, `0 ≤ r`, and every root `c`
-satisfies `r ≤ ‖t - c‖`, then the Taylor coefficients `q_j` of `q` at `t` satisfy
-`‖q_j‖ * r ^ j ≤ ‖q(t)‖`. -/
-theorem Splits.norm_coeff_taylor_mul_pow_le_norm_eval {q : M[X]} (hs : q.Splits) {t : M} {r : ℝ}
+/-- If a polynomial `q` over an ultrametric seminormed integral domain with multiplicative norm and
+`‖1‖ = 1` splits, `0 ≤ r`, and every root `c` satisfies `r ≤ ‖t - c‖`, then the Taylor coefficients
+`q_j` of `q` at `t` satisfy `‖q_j‖ * r ^ j ≤ ‖q(t)‖`. -/
+theorem Splits.norm_coeff_taylor_mul_pow_le_norm_eval [SeminormedCommRing M] [IsDomain M]
+    [NormOneClass M] [NormMulClass M] [IsUltrametricDist M] {q : M[X]} (hs : q.Splits) {t : M}
+    {r : ℝ}
     (hr : 0 ≤ r) (hq : ∀ c ∈ q.roots, r ≤ ‖t - c‖) (j : ℕ) :
     ‖(Polynomial.taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖ := by
   have hsplit := hs.eq_prod_roots
@@ -478,7 +482,8 @@ theorem Splits.norm_coeff_taylor_mul_pow_le_norm_eval {q : M[X]} (hs : q.Splits)
 
 /-- If the Taylor coefficients of a nonzero polynomial `q` at `t` satisfy
 `‖q_j‖ * r ^ j ≤ ‖q(t)‖`, then every root of `q` has distance at least `r` from `t`. -/
-theorem le_norm_sub_of_norm_coeff_taylor_mul_pow_le {q : M[X]} (hq0 : q ≠ 0) {t c : M} {r : ℝ}
+theorem le_norm_sub_of_norm_coeff_taylor_mul_pow_le [NormedCommRing M] [NormOneClass M]
+    [NormMulClass M] [IsUltrametricDist M] {q : M[X]} (hq0 : q ≠ 0) {t c : M} {r : ℝ}
     (hq : ∀ j, ‖(taylor t q).coeff j‖ * r ^ j ≤ ‖q.eval t‖) (hc : q.eval c = 0) :
     r ≤ ‖t - c‖ := by
   by_contra! hlt
