@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.ScalarConjugation
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.BaseChange
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
+import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient.Map
 
 /-!
@@ -161,6 +162,26 @@ theorem mapCocharacterQuotient_mk (φ : H' →ₐc[k] H) (ν : L ⊗[k] H →ₐ
     mapCocharacterQuotient φ (Quotient.mk _ ν) =
       Quotient.mk _ (ν.comp (Bialgebra.TensorProduct.map (BialgHom.id L L) φ)) :=
   MulActionHom.orbitRelQuotientMap_mk _ ν
+
+variable (k L H) in
+/-- The identity of `G` induces the identity on conjugacy classes of cocharacters. -/
+@[simp]
+theorem mapCocharacterQuotient_id :
+    mapCocharacterQuotient (L := L) (BialgHom.id k H) = id := by
+  refine funext <| Quotient.ind fun ν ↦ ?_
+  rw [mapCocharacterQuotient_mk, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
+
+/-- The map on conjugacy classes of cocharacters respects composition of homomorphisms. -/
+theorem mapCocharacterQuotient_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H'']
+    (φ : H' →ₐc[k] H) (ψ : H'' →ₐc[k] H')
+    (q : MulAction.orbitRel.Quotient (GaloisPoints k H L)
+      (L ⊗[k] H →ₐc[L] LaurentPolynomial L)) :
+    mapCocharacterQuotient (φ.comp ψ) q =
+      mapCocharacterQuotient ψ (mapCocharacterQuotient φ q) := by
+  induction q using Quotient.inductionOn with
+  | h ν =>
+    simp only [mapCocharacterQuotient_mk, TauCeti.Bialgebra.TensorProduct.map_id_comp,
+      BialgHom.comp_assoc]
 
 /-- Conjugation fixes the trivial cocharacter. -/
 @[simp]

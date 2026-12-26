@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GaloisPoints.Cocharacter
 public import TauCeti.GroupTheory.CrossedCocycle.Basic
 public import Mathlib.GroupTheory.GroupExtension.Defs
+import TauCeti.Algebra.Bialgebra.TensorProduct
 import TauCeti.GroupTheory.CrossedCocycle.Inflation
 
 /-!
@@ -216,14 +217,12 @@ variable (S H) in
 @[simp]
 theorem map_id : (map (BialgHom.id k H) : AlgebraicCocycle S H → _) = id := by
   refine funext fun b ↦ AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp)
-  ext x : 1
-  simp
+  rw [newton_map, TauCeti.Bialgebra.TensorProduct.map_id, BialgHom.comp_id, id_eq]
 
 theorem map_comp {H'' : Type*} [CommSemiring H''] [HopfAlgebra k H''] (φ : H' →ₐc[k] H)
     (ψ : H'' →ₐc[k] H') (b : AlgebraicCocycle S H) : b.map (φ.comp ψ) = (b.map φ).map ψ := by
   refine AlgebraicCocycle.ext ?_ (CrossedCocycle.ext fun w ↦ by simp [GaloisPoints.map_comp])
-  refine BialgHom.coe_toAlgHom_injective (Algebra.TensorProduct.ext_ring (AlgHom.ext fun h ↦ ?_))
-  simp
+  simp only [newton_map, TauCeti.Bialgebra.TensorProduct.map_id_comp, BialgHom.comp_assoc]
 
 /-- Functoriality is equivariant: `f(g • b) = f(g) • f(b)`. -/
 @[simp]
