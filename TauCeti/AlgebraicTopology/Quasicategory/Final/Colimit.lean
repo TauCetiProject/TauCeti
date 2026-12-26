@@ -145,6 +145,15 @@ theorem isColimit_map_iff_of_isFinal [Quasicategory L] (hf : IsFinal f) (h : f �
     ← isInitialVertex_app_iff_of_rlp_monomorphisms hb, ← NatTrans.comp_app_apply, hmb,
     NatTrans.id_app, types_id_apply]
 
+/-- Restriction along a right anodyne map preserves and reflects colimit cocones
+even when the indexing simplicial sets are not quasicategories. -/
+theorem isColimit_map_iff_of_rightAnodyneExtensions (hf : rightAnodyneExtensions f)
+    (h : f ≫ p ≫ 𝟙 C = r) (c : (coslice p) _⦋0⦌) :
+    IsColimit r ((map f (𝟙 C) h).app _ c) ↔ IsColimit p c := by
+  obtain rfl : f ≫ p = r := by simpa using h
+  rw [isColimit_iff, isColimit_iff,
+    isInitialVertex_app_iff_of_rlp_monomorphisms (rlp_map_of_rightAnodyneExtensions p hf)]
+
 /-- Restriction along a right anodyne map admits a section on cocones over `C`.
 This extends every cocone coherently, keeping the same cone point and preserving and
 reflecting the colimit property. The indexing simplicial sets need not be quasicategories. -/
@@ -164,9 +173,8 @@ theorem exists_section_map_of_rightAnodyneExtensions (p : L ⟶ C)
   · have h : m ≫ π _ = π p := by simp only [m, map_π, Category.comp_id]
     rw [← h, ← Category.assoc, hs, Category.id_comp]
   · have h : m.app _ (s.app _ c) = c := ConcreteCategory.congr_hom (NatTrans.congr_app hs _) c
-    -- The final-map criterion requires L to be a quasicategory. Here the trivial
-    -- fibration gives the conclusion for arbitrary L.
-    rw [isColimit_iff, isColimit_iff, ← isInitialVertex_app_iff_of_rlp_monomorphisms hm, h]
+    exact (isColimit_map_iff_of_rightAnodyneExtensions (p := p) (r := f ≫ p)
+      hf (by simp) (s.app _ c)).symm.trans (iff_of_eq (congrArg (IsColimit _) h))
 
 /-- For a final map `f : K ⟶ L` into a quasicategory, a diagram `p : L ⟶ C` in a quasicategory has a
 colimit cocone exactly when its restriction along `f` has one. -/

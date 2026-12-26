@@ -43,10 +43,10 @@ abbrev left (x : Window d) : ℤ := (OrderDual.ofDual x.val).fst
 /-- Right endpoint of a window. -/
 abbrev right (x : Window d) : ℤ := (OrderDual.ofDual x.val).snd
 
-lemma le (x : Window d) : x.left ≤ x.right :=
+lemma left_le_right (x : Window d) : x.left ≤ x.right :=
   (OrderDual.ofDual x.val).fst_le_snd
 
-lemma width (x : Window d) : x.right ≤ x.left + d :=
+lemma right_le_left_add (x : Window d) : x.right ≤ x.left + d :=
   (sub_le_iff_le_add'.mp x.property)
 
 @[ext]
@@ -72,14 +72,15 @@ private def span (d n k : ℕ) (h : k ≤ d) : Window d ⥤ Window d where
   obj x :=
     ⟨OrderDual.toDual
       ⟨⟨max (-((n + k : ℕ) : ℤ)) (min n x.left), max (-(n : ℤ)) (min ((n + k : ℕ) : ℤ) x.right)⟩,
-        by have := x.le; omega⟩,
+        by have := x.left_le_right; omega⟩,
       by
-        have := x.width
+        have := x.right_le_left_add
         dsimp [NonemptyInterval.length]
         omega⟩
-  map f := homOfLE
-    ⟨max_le_max le_rfl (min_le_min le_rfl (leOfHom f).1),
-      max_le_max le_rfl (min_le_min le_rfl (leOfHom f).2)⟩
+  map f := by
+    obtain ⟨hl, hr⟩ := le_iff.mp (leOfHom f)
+    exact homOfLE (le_iff.mpr ⟨max_le_max le_rfl (min_le_min le_rfl hl),
+      max_le_max le_rfl (min_le_min le_rfl hr)⟩)
 
 /-- Clip both endpoints to the integer interval `[-n,n]`. -/
 def clamp (d n : ℕ) : Window d ⥤ Window d := span d n 0 (Nat.zero_le _)
@@ -95,11 +96,11 @@ lemma clamp_obj_right (n : ℕ) (x : Window d) :
 /-- Clipping fixes intervals already inside the clipping range. -/
 lemma clamp_obj_eq (n : ℕ) (x : Window d) (h₁ : -(n : ℤ) ≤ x.left) (h₂ : x.right ≤ n) :
     (clamp d n).obj x = x := by
-  have := x.le
+  have := x.left_le_right
   apply Window.ext <;> simp only [clamp_obj_left, clamp_obj_right] <;> omega
 
 /-- The image of clipping consists of intervals inside the clipping range. -/
-lemma clamp_obj_bounds (d n : ℕ) (x : Window d) :
+lemma neg_le_clamp_obj_left_and_clamp_obj_right_le (d n : ℕ) (x : Window d) :
     -(n : ℤ) ≤ ((clamp d n).obj x).left ∧ ((clamp d n).obj x).right ≤ n := by
   rw [clamp_obj_left, clamp_obj_right]
   omega

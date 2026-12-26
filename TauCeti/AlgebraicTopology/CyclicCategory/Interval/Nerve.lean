@@ -40,7 +40,7 @@ instance (d : ℕ) [NeZero d] : SSet.IsWeaklyContractible (nerve (Window d)) := 
   let S := {w : Window d // -(n : ℤ) ≤ w.left ∧ w.right ≤ n}
   let i : S ⥤ Window d := (show Monotone (fun x : S ↦ x.val) from fun _ _ h ↦ h).functor
   let r : Window d ⥤ S :=
-    { obj w := ⟨(clamp d n).obj w, clamp_obj_bounds d n w⟩
+    { obj w := ⟨(clamp d n).obj w, neg_le_clamp_obj_left_and_clamp_obj_right_le d n w⟩
       map f := homOfLE ((clamp d n).map f).le }
   refine ⟨nerve S, ?_, a ≫ nerveMap r, nerveMap i, ?_⟩
   · -- Precompose the zigzag with inclusion and postcompose it with the retraction.

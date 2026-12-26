@@ -41,8 +41,8 @@ open CategoryTheory SSet Simplicial
 
 namespace TauCeti.ParacyclicCategory
 
-/-- Taking the interval hull is a homotopy equivalence on nerves, with inverse given by the
-simplex listing every integer of the interval. -/
+/-- The interval hull induces a weak homotopy equivalence from the nerve of the comma
+category to the nerve of the poset of windows. -/
 instance (T : ParacyclicCategoryᵒᵖ) : IsWeakHomotopyEquivalence (nerveMap (toWindow T)) := by
   refine IsWeakHomotopyEquivalence.of_homotopy _ (g := nerveMap (fromWindow T)) ?_ ?_
   · rw [← Functor.nerveMap_comp, ← TauCeti.nerveMap_id]
@@ -74,7 +74,7 @@ theorem rightAnodyneExtensions_nerveMap_fromSimplex_op :
 /-- **Nikolaus–Scholze, Corollary B.4**. The opposite paracyclic nerve is sifted,
 i.e. nonempty with final diagonal. -/
 instance : IsSifted (nerve ParacyclicCategoryᵒᵖ) :=
-  IsSifted.of_rightAnodyneExtensions rightAnodyneExtensions_nerveMap_fromSimplex_op
+  IsSifted.of_isFinal isFinal_nerveMap_fromSimplex_op
 
 /-- **Nikolaus–Scholze, Corollary B.4**. The opposite paracyclic nerve is weakly
 contractible. -/
@@ -88,10 +88,15 @@ instance : IsWeaklyContractible (nerve ParacyclicCategoryᵒᵖ) := by
 instance : IsWeaklyContractible (nerve ParacyclicCategory) :=
   (isWeaklyContractible_op_iff _).1 (IsWeaklyContractible.of_iso (nerve.opIso _))
 
-/-- Cofinality in the universe of a possibly large target quasicategory. -/
+/-- The universe lift of the nerve of the inclusion of the opposite simplex category
+in the opposite paracyclic category is final. -/
 theorem isFinal_uliftFunctor_map_nerveMap_fromSimplex_op :
     IsFinal (SSet.uliftFunctor.{u}.map (nerveMap fromSimplex.op)) :=
   rightAnodyneExtensions_nerveMap_fromSimplex_op.uliftFunctor_map.isFinal
+
+/-- The lifted opposite paracyclic nerve is sifted in every universe. -/
+instance : IsSifted (SSet.uliftFunctor.{u}.obj (nerve ParacyclicCategoryᵒᵖ)) :=
+  IsSifted.of_isFinal isFinal_uliftFunctor_map_nerveMap_fromSimplex_op
 
 variable {C : SSet.{u}} (X : SSet.uliftFunctor.obj (nerve ParacyclicCategoryᵒᵖ) ⟶ C)
 

@@ -52,7 +52,7 @@ private def hull (X : StructuredArrow T fromSimplex.op) : Window (T.unop.len + 1
       (show (X.right.unop.len : ℤ) ≤ 0 + 1 * ((X.right.unop.len : ℤ) + 1) by omega)).trans_eq h⟩
 
 private lemma hull_le (f : X ⟶ Y) : hull X ≤ hull Y := by
-  constructor
+  refine Window.le_iff.mpr ⟨?_, ?_⟩
   · exact (X.hom.unop.monotone_coe (Int.natCast_nonneg _)).trans_eq (cell_map f 0)
   · have h := cell_map f (Fin.last Y.right.unop.len)
     exact h.ge.trans (X.hom.unop.monotone_coe (by
@@ -64,7 +64,7 @@ private abbrev intervalCell (T : ParacyclicCategoryᵒᵖ) (I : Window (T.unop.l
   StructuredArrow.mk (Y := op ⦋(I.right - I.left).toNat⦌)
     (ofFin (I.right - I.left).toNat T.unop.len (fun i ↦ I.left + i)
       (fun _ _ h ↦ add_le_add_right (Int.ofNat_le.2 h) _)
-      (by simp; have := I.le; have := I.width; omega)).op
+      (by simp; have := I.left_le_right; have := I.right_le_left_add; omega)).op
 
 private lemma intervalCell_apply (I : Window (T.unop.len + 1))
     (i : Fin ((I.right - I.left).toNat + 1)) :
@@ -76,13 +76,14 @@ private lemma hull_intervalCell (T : ParacyclicCategoryᵒᵖ) (I : Window (T.un
   apply Window.ext
   · exact (intervalCell_apply (T := T) I 0).trans (by simp)
   · exact (intervalCell_apply (T := T) I (Fin.last _)).trans (by
-      rw [Fin.val_last, Int.toNat_of_nonneg (sub_nonneg.2 I.le), add_sub_cancel])
+      rw [Fin.val_last, Int.toNat_of_nonneg (sub_nonneg.2 I.left_le_right), add_sub_cancel])
 
 private lemma value_mem {I : Window (T.unop.len + 1)} (h : I ≤ hull X)
     (i : Fin (X.right.unop.len + 1)) :
     I.left ≤ X.hom.unop i ∧ X.hom.unop i ≤ I.right := by
-  refine ⟨h.1.trans (X.hom.unop.monotone_coe (Int.natCast_nonneg _)), ?_⟩
-  exact (X.hom.unop.monotone_coe (show (i : ℤ) ≤ X.right.unop.len by omega)).trans h.2
+  obtain ⟨hl, hr⟩ := Window.le_iff.mp h
+  refine ⟨hl.trans (X.hom.unop.monotone_coe (Int.natCast_nonneg _)), ?_⟩
+  exact (X.hom.unop.monotone_coe (show (i : ℤ) ≤ X.right.unop.len by omega)).trans hr
 
 private def offsets {I : Window (T.unop.len + 1)} (h : I ≤ hull X) :
     X.right.unop ⟶ ⦋(I.right - I.left).toNat⦌ :=
