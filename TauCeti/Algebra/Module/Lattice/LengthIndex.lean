@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Module.Lattice
 public import TauCeti.Algebra.Module.Submodule.Commensurable
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.RingTheory.Length.Free
+import TauCeti.RingTheory.Length.Finiteness
 import Mathlib.RingTheory.KrullDimension.PID
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.Algebra.Module.Submodule.Map
@@ -61,6 +62,7 @@ cardinality. Length also works over a discrete valuation ring with infinite resi
 * `Submodule.lengthIndex_pos_of_lt`: the index of a proper full sublattice is positive.
 * `Submodule.lengthIndex_mono_left`, `Submodule.lengthIndex_anti_right`: the index increases in its
   first argument and decreases in its second.
+* `Submodule.Commensurable.lengthIndex_prod`: indices add under products of commensurable pairs.
 * `Submodule.lengthIndex_map`: an injective linear map preserves the index.
 * `Submodule.lengthIndex_map_right_self_eq_log_ordFrac_det`: `idx(A, gA) = v(det g)`.
 * `Submodule.lengthIndex_smul_right_self`: `idx(A, aA) = v(a) · dim V` for `a ∈ Kˣ`.
@@ -191,6 +193,16 @@ theorem lengthIndex_map {f : M →ₗ[R] N} (hf : Function.Injective f) (A B : S
     lengthIndex (A.map f) (B.map f) = lengthIndex A B := by
   rw [lengthIndex_def, lengthIndex_def, length_quotient_comap_subtype_map hf,
     length_quotient_comap_subtype_map hf]
+
+/-- The length index of a product of commensurable pairs is the sum of the two indices. -/
+theorem Commensurable.lengthIndex_prod {A B : Submodule R M} {C D : Submodule R N}
+    (h : A.Commensurable B) (k : C.Commensurable D) :
+    (A.prod C).lengthIndex (B.prod D) = A.lengthIndex B + C.lengthIndex D := by
+  obtain ⟨h₁, h₂⟩ := commensurable_iff_length_ne_top.mp h
+  obtain ⟨k₁, k₂⟩ := commensurable_iff_length_ne_top.mp k
+  simp only [lengthIndex_def, length_quotient_comap_subtype_prod, ENat.toNat_add h₁ k₁,
+    ENat.toNat_add h₂ k₂, Nat.cast_add]
+  exact (sub_add_sub_comm ..).symm
 
 /-- Over a division ring the index is the relative dimension
 `dim (A ⧸ (A ⊓ B)) - dim (B ⧸ (A ⊓ B))`. -/
