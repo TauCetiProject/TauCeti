@@ -50,6 +50,10 @@ the pair for the Cauchy kernel at `z = b i`.
 * L. Grafakos, *Classical Fourier Analysis*, third edition, Graduate Texts in Mathematics 249,
   Springer, 2014, Example 5.1.3.
 * F. W. King, *Hilbert Transforms*, Volume 1, Cambridge University Press, 2009, §3.
+* B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>, commit `33d8c89`), files
+  `SFIT/Hilbert/Poles.lean`, which also proves the pairs for the indicator of an interval and for
+  the Cauchy kernel `(t + iα)⁻¹`, and `SFIT/Hilbert/Pairs.lean`, which also proves the two real
+  rational pairs.
 -/
 
 public section
