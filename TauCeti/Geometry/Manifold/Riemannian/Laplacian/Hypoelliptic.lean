@@ -9,8 +9,9 @@ public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
 import TauCeti.Geometry.Manifold.ContMDiff.LocalRepresentative
-import TauCeti.Geometry.Manifold.Riemannian.Laplacian.ChartDivergenceForm
+import TauCeti.Geometry.Manifold.Riemannian.Laplacian.Chart.DivergenceForm
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.EuclideanCoordinates
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
@@ -100,7 +101,7 @@ private theorem integral_divergenceForm_smul_comp_chartInvMap (p : M)
     (h : ∀ Φ : M → ℝ, ContMDiff I 𝓘(ℝ) ∞ Φ → HasCompactSupport Φ →
       ∫ x, (-laplaceBeltrami I Φ x + V x * Φ x) • u x ∂riemannianVolume I M =
         ∫ x, Φ x • f x ∂riemannianVolume I M) (φ : 𝓓(Ω, ℝ)) :
-    ∫ y, TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a W φ y •
+    ∫ y, TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a W φ y •
         u (chartInvMap (I := I) p y) =
       ∫ y, φ y • (chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) •
         f (chartInvMap (I := I) p y)) := by
@@ -114,7 +115,7 @@ private theorem integral_divergenceForm_smul_comp_chartInvMap (p : M)
     (setIntegral_eq_integral_of_forall_compl_eq_zero fun y hy ↦ by
       rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (θ.tsupport_subset h), zero_smul]).symm
   have hΔ := eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm p hΩt ha haΩ hΦ hΦφ
-  calc ∫ y, TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a W φ y • u (ψ y)
+  calc ∫ y, TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a W φ y • u (ψ y)
       = ∫ y in (Ω : Set _), ρ y • ((-laplaceBeltrami I Φ (ψ y) + V (ψ y) * Φ (ψ y)) •
           u (ψ y)) := by
         rw [hsupp]
@@ -122,7 +123,7 @@ private theorem integral_divergenceForm_smul_comp_chartInvMap (p : M)
         have hΔy := hΔ hy
         rw [chartWeighted_apply] at hΔy
         have hWy : W y = ρ y * V (ψ y) := by rw [hWΩ y hy, chartWeighted_apply]
-        rw [← mul_smul, TestFunction.divergenceForm_apply_eq_add _ a hW, ← hΔy, hWy, ← hΦφ y hy]
+        rw [← mul_smul, TestFunction.divergenceFormCLM_apply_eq_add _ a hW, ← hΔy, hWy, ← hΦφ y hy]
         congr 1
         ring
     _ = ∫ x, (-laplaceBeltrami I Φ x + V x * Φ x) • u x ∂riemannianVolume I M :=

@@ -24,7 +24,7 @@ from the Lipschitz function which equals one on a compact set `K` and vanishes a
 `K` is compact.
 
 On an incomplete manifold such cutoffs need not exist: they do not exist on a bounded open interval
-(`TauCeti.Manifold.not_exists_cutoff_Ioo_norm_mgradient_le_one`).
+(`TauCeti.Manifold.not_exists_contMDiff_hasCompactSupport_norm_mgradient_le_one_Ioo`).
 
 ## Main results
 

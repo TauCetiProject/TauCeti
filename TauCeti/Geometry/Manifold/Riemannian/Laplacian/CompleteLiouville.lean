@@ -28,7 +28,8 @@ square-integrable functions that solve the equation weakly.
 ## Main results
 
 * `TauCeti.Manifold.neg_inner_mgradient_sq_mul_le`: the pointwise estimate.
-* `TauCeti.Manifold.eq_zero_of_laplaceBeltrami_eq_mul`: the statement for `C²` functions.
+* `TauCeti.Manifold.eq_zero_of_memLp_of_laplaceBeltrami_eq_const_mul`: the statement for `C²`
+  functions.
 * `TauCeti.Manifold.ae_eq_zero_of_integral_neg_laplaceBeltrami_add_mul_smul_eq_zero`: the statement
   for weak solutions.
 
@@ -130,7 +131,7 @@ private theorem mul_setIntegral_sq_le_of_laplaceBeltrami_eq_mul {lam : ℝ} (hla
 /-- **No square-integrable solutions of `Δ a = λ a` for `λ > 0`.** On a complete Riemannian manifold
 without boundary, a square-integrable `C²` function `a` with `Δ a = λ a`, where `Δ = div grad` and
 `λ > 0`, vanishes. -/
-theorem eq_zero_of_laplaceBeltrami_eq_mul {lam : ℝ} (hlam : 0 < lam) {a : M → ℝ}
+theorem eq_zero_of_memLp_of_laplaceBeltrami_eq_const_mul {lam : ℝ} (hlam : 0 < lam) {a : M → ℝ}
     (ha : ContMDiff I 𝓘(ℝ) 2 a) (haL : MemLp a 2 (riemannianVolume I M))
     (h : ∀ x, laplaceBeltrami I a x = lam * a x) : a = 0 := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I
@@ -166,7 +167,7 @@ private theorem eq_zero_of_integral_neg_laplaceBeltrami_add_mul {lam : ℝ} (hla
   have hΔ := continuous_laplaceBeltrami ha2
   have hcont : Continuous fun x ↦ -laplaceBeltrami I a x + lam * a x :=
     hΔ.neg.add (continuous_const.mul ha.continuous)
-  refine eq_zero_of_laplaceBeltrami_eq_mul hlam ha2 haL fun x ↦ ?_
+  refine eq_zero_of_memLp_of_laplaceBeltrami_eq_const_mul hlam ha2 haL fun x ↦ ?_
   have hae := ae_eq_zero_of_integral_contMDiff_smul_eq_zero I
     (hcont.locallyIntegrable (μ := riemannianVolume I M)) fun Φ hΦ hΦc ↦ ?_
   · have hx := congrFun ((hcont.ae_eq_iff_eq _ continuous_const).1 hae) x

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.WaveFrontSet.DivergenceForm
+public import TauCeti.Analysis.Distribution.TestFunction.DivergenceForm
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Chart
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
@@ -24,7 +24,7 @@ of the Riemannian volume and `a = ρ G⁻¹` the coefficient matrix
 
 This file proves the formula for the smooth functions `Φ` whose coordinate reading is a test
 function, in particular for the transplants of the Euclidean test functions, in terms of the
-operator `TestFunction.divergenceForm`. The proof compares the integrals of the two sides against
+operator `TestFunction.divergenceFormCLM`. The proof compares the integrals of the two sides against
 test functions, by Green's identity on the manifold and integration by parts in the coordinates.
 
 ## Main results
@@ -92,7 +92,7 @@ private theorem integral_smul_chartWeighted_neg_laplaceBeltrami (p : M)
     {Φ : M → ℝ} (hΦ : ContMDiff I 𝓘(ℝ) ∞ Φ) {φ : 𝓓(Ω, ℝ)}
     (hΦφ : ∀ y ∈ Ω, Φ (chartInvMap (I := I) p y) = φ y) (η : 𝓓(Ω, ℝ)) :
     ∫ y, η y • chartWeighted (I := I) p (fun x ↦ -laplaceBeltrami I Φ x) y =
-      ∫ y, η y • TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a 0 φ y := by
+      ∫ y, η y • TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a 0 φ y := by
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
   have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
@@ -134,8 +134,8 @@ private theorem integral_smul_chartWeighted_neg_laplaceBeltrami (p : M)
           Finset.sum_eq_zero fun i _ ↦ by
             rw [← TestFunction.lineDerivOp_apply_eq_fderiv η, image_eq_zero_of_notMem_tsupport
               fun h ↦ hy (TestFunction.tsupport_subset _ h), mul_zero]
-    _ = ∫ y, η y • TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a 0 φ y := by
-        rw [← TestFunction.integral_divergenceForm_zero_mul _ ha]
+    _ = ∫ y, η y • TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a 0 φ y := by
+        rw [← TestFunction.integral_divergenceFormCLM_zero_mul _ ha]
         simp only [smul_eq_mul, mul_comm]
 
 omit [MeasurableSpace M] [BorelSpace M] in
@@ -153,7 +153,7 @@ theorem eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm (p : M)
     {Φ : M → ℝ} (hΦ : ContMDiff I 𝓘(ℝ) ∞ Φ) {φ : 𝓓(Ω, ℝ)}
     (hΦφ : ∀ y ∈ Ω, Φ (chartInvMap (I := I) p y) = φ y) :
     EqOn (chartWeighted (I := I) p fun x ↦ -laplaceBeltrami I Φ x)
-      (TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a 0 φ) Ω := by
+      (TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a 0 φ) Ω := by
   borelize M
   have : IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
@@ -163,8 +163,9 @@ theorem eqOn_chartWeighted_neg_laplaceBeltrami_divergenceForm (p : M)
     contMDiff_laplaceBeltrami (m := ∞) (k := ∞) (by simp) (by simp) (hΦ.of_le (by simp))
   have hcont : ContinuousOn (chartWeighted (I := I) p fun x ↦ -laplaceBeltrami I Φ x) Ω :=
     continuousOn_chartWeighted p hΩt hΔ.continuous.neg.continuousOn
-  have hcont' : ContinuousOn (TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a 0 φ) Ω :=
-    (TestFunction.divergenceForm (EuclideanSpace.basisFun _ ℝ) a 0 φ).continuous.continuousOn
+  have hcont' :
+      ContinuousOn (TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a 0 φ) Ω :=
+    (TestFunction.divergenceFormCLM Ω (EuclideanSpace.basisFun _ ℝ) a 0 φ).continuous.continuousOn
   refine Measure.eqOn_open_of_ae_eq (μ := volume) (Distribution.ofFun_injective (n := ⊤)
     (hcont.locallyIntegrableOn Ω.isOpen.measurableSet)
     (hcont'.locallyIntegrableOn Ω.isOpen.measurableSet) ?_) Ω.isOpen hcont hcont'

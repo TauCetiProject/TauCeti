@@ -20,8 +20,9 @@ at most `1 / 2`.
 
 ## Main results
 
-* `TauCeti.Manifold.not_exists_cutoff_Ioo_norm_mgradient_le_one`: no compactly supported smooth
-  function on `(0, 1)` with value one at `1 / 2` has gradient of length at most one.
+* `TauCeti.Manifold.not_exists_contMDiff_hasCompactSupport_norm_mgradient_le_one_Ioo`: no
+  compactly supported smooth function on `(0, 1)` with value one at `1 / 2` has gradient of length
+  at most one.
 -/
 
 public section
@@ -33,7 +34,7 @@ namespace TauCeti.Manifold
 
 /-- **There are no Gaffney cutoffs on the incomplete interval `(0, 1)`**: for the flat metric, no
 compactly supported smooth function with value one at `1 / 2` has gradient of length at most one. -/
-theorem not_exists_cutoff_Ioo_norm_mgradient_le_one :
+theorem not_exists_contMDiff_hasCompactSupport_norm_mgradient_le_one_Ioo :
     let U : Opens ℝ := ⟨Ioo 0 1, isOpen_Ioo⟩
     let g := (riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top
     let : RiemannianBundle (fun r : U ↦ TangentSpace 𝓘(ℝ) r) :=

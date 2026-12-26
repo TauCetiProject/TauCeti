@@ -91,11 +91,8 @@ theorem deficiencySubspace_initialNegLaplacian_eq_bot {lam : ℝ} (hlam : 0 < la
     congr 1
     simp only [θ, map_add, map_smul, Complex.ofReal_neg, map_neg, Complex.conj_ofReal]
     module
-  rw [L2.inner_def] at h0
-  rw [← h0]
-  refine integral_congr_ae ?_
-  filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) θ] with x hx
-  rw [hx, RCLike.inner_apply, hθ, Complex.real_smul, mul_comm]
+  rw [LieTestFunction.inner_toL2_left] at h0
+  simpa only [hθ, Complex.real_smul] using h0
 
 /-- **The maximal Laplacian of a complete Riemannian manifold is the Friedrichs Laplacian.** -/
 theorem adjoint_initialNegLaplacian_eq_friedrichsNegLaplacian :
@@ -145,25 +142,19 @@ theorem mem_graph_closure_initialNegLaplacian_iff {u w : Lp ℂ 2 (riemannianVol
       ∀ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) ∞ φ → HasCompactSupport φ →
         ∫ x, conj (complexNegLaplacian I φ x) * u x ∂riemannianVolume I M =
           ∫ x, conj (φ x) * w x ∂riemannianVolume I M := by
-  have hinner (φ : LieTestFunction I M) (v : Lp ℂ 2 (riemannianVolume I M)) :
-      ⟪LieTestFunction.toL2 (riemannianVolume I M) φ, v⟫_ℂ =
-        ∫ x, conj (φ x) * v x ∂riemannianVolume I M := by
-    rw [L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [LieTestFunction.coeFn_toL2 (riemannianVolume I M) φ] with x hx
-    rw [hx, RCLike.inner_apply, mul_comm]
   rw [closure_initialNegLaplacian_eq_adjoint,
     LinearPMap.mem_graph_adjoint_iff dense_domain_initialNegLaplacian]
   constructor
   · intro h φ hφ hφc
     have hz := h ⟨_, mem_domain_initialNegLaplacian_iff.2 ⟨⟨φ, hφ, hφc⟩, rfl⟩⟩
     rw [initialNegLaplacian_toL2] at hz
-    simpa only [inner_conj_symm, hinner, coe_testNegLaplacian, LieTestFunction.coe_mk] using
-      (congrArg conj hz).symm
+    simpa only [inner_conj_symm, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
+      LieTestFunction.coe_mk] using (congrArg conj hz).symm
   · rintro h ⟨z, hz⟩
     obtain ⟨φ, rfl⟩ := mem_domain_initialNegLaplacian_iff.1 hz
-    rw [initialNegLaplacian_toL2, ← inner_conj_symm, ← inner_conj_symm u, hinner, hinner,
-      coe_testNegLaplacian, h φ φ.contMDiff φ.hasCompactSupport]
+    rw [initialNegLaplacian_toL2, ← inner_conj_symm, ← inner_conj_symm u,
+      LieTestFunction.inner_toL2_left, LieTestFunction.inner_toL2_left, coe_testNegLaplacian,
+      h φ φ.contMDiff φ.hasCompactSupport]
 
 /-- **The domain of the self-adjoint Laplacian of a complete Riemannian manifold** is the domain of
 the maximal Laplacian: the square-integrable functions whose weak Laplacian is square-integrable. -/
