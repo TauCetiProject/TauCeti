@@ -33,7 +33,8 @@ If the curvature is in `L^{d/2} = L^k`, then the integral converges absolutely
 (`TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.integrableOn_bilinearWedgePow`), and
 `|χ_f(A)| ≤ C_f ‖F‖ᵏ` for the `L^k` norm of `F`, where `C_f = (2k)! / 2ᵏ ‖f‖` for the operator norm
 of `F`. The characteristic number is invariant under translations and dilations. If `f` is
-`Ad(G)`-invariant, it is also invariant under gauge transformations of class `G^{2,d/2}_loc`.
+`Ad(G)`-invariant and `d ≥ 3`, the characteristic number of a rough potential (class
+`W^{1,d/2}_loc`) is also invariant under gauge transformations of class `G^{2,d/2}_loc`.
 
 In Chern–Weil theory `f` is moreover symmetric. The results of this file do not need this.
 
@@ -48,7 +49,7 @@ In Chern–Weil theory `f` is moreover symmetric. The results of this file do no
 * `TauCeti.CompactMatrixStructureGroup.HasCurvatureOn.abs_characteristicNumber_le`: the bound
   by the `L^{d/2}` norm of the curvature.
 * `TauCeti.CompactMatrixStructureGroup.IsGaugeTransformOn.characteristicNumber_eq`: gauge
-  invariance.
+  invariance for rough potentials in dimension `d ≥ 3`.
 * `TauCeti.CompactMatrixStructureGroup.characteristicNumber_dilate`,
   `TauCeti.CompactMatrixStructureGroup.characteristicNumber_comp_add_right`: invariance under
   dilations and translations.
@@ -169,7 +170,7 @@ theorem HasCurvatureOn.characteristicNumber_add_left (h : S.HasCurvatureOn Ω A 
   simp only [h.characteristicNumber_eq, ContinuousMultilinearMap.add_bilinearWedgePow,
     _root_.add_apply]
   rcases eq_or_ne k 0 with rfl | hk
-  · simp [ContinuousMultilinearMap.bilinearWedgePow_def, mul_add]
+  · simp [ContinuousMultilinearMap.bilinearWedgePow_zero_apply, mul_add]
   exact integral_add (h.integrableOn_bilinearWedgePow hF hk e f)
     (h.integrableOn_bilinearWedgePow hF hk e f')
 

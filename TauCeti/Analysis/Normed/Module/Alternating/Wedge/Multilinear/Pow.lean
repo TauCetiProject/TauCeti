@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Normed.Module.Multilinear.Curry
 public import TauCeti.Analysis.Normed.Module.Alternating.Wedge.Multilinear.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Wedge.Pow.Basic
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.Data.Nat.Choose.Multinomial
+import TauCeti.Topology.Algebra.Module.Alternating.Wedge.TwoForm
 
 /-!
 # Evaluating a multilinear map on the wedge powers of a form
@@ -35,6 +38,7 @@ smoothness and its exterior derivative for a form on a manifold, to the wedge of
 * `ContinuousMultilinearMap.multilinearWedgePow_apply`: the signed permutation sum formula.
 * `ContinuousMultilinearMap.multilinearWedgePow_zero_apply`: for `k = 0` it is the constant `f`.
 * `ContinuousMultilinearMap.multilinearWedgePow_one_apply`: for `k = 1` it is `f(φ)`.
+* `ContinuousMultilinearMap.multilinearWedgePow_two_apply`: the six-term formula for `f(φ ∧ φ)`.
 * `ContinuousMultilinearMap.multilinearWedgePow_succ`: the recursion in `k`.
 * `ContinuousAlternatingMap.wedgePow_eq_multilinearWedgePow`: the wedge powers
   `ContinuousAlternatingMap.wedgePow` of a real form are the case of the product map.
@@ -171,6 +175,22 @@ theorem multilinearWedgePow_one_apply (f : V [×1]→L[ℝ] W) (φ : E [⋀^Fin 
   rw [Finset.sum_const, hcard, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, pow_one,
     inv_mul_cancel₀ hm, one_smul]
 
+/-- **The square of a two-form along a bilinear map**: `f(φ ∧ φ)` takes on `(a, b, c, d)` the
+sum, over the six ways to choose two of the four vectors for the first factor, of the signed
+values of `f`. -/
+theorem multilinearWedgePow_two_apply (f : V [×2]→L[ℝ] W) (φ : E [⋀^Fin 2]→L[ℝ] V)
+    (a b c d : E) :
+    f.multilinearWedgePow φ ![a, b, c, d] =
+      f ![φ ![a, b], φ ![c, d]] - f ![φ ![a, c], φ ![b, d]] + f ![φ ![a, d], φ ![b, c]] +
+        f ![φ ![b, c], φ ![a, d]] - f ![φ ![b, d], φ ![a, c]] + f ![φ ![c, d], φ ![a, b]] := by
+  let μ := TauCeti.continuousMultilinearCurryFin2 ℝ V W f
+  have hμ (x : Fin 2 → V) : f x = μ (x 0) (x 1) := by
+    simp [μ, show ![x 0, x 1] = x from FinVec.etaExpand_eq x]
+  rw [multilinearWedgePow_apply_eq_multilinearWedge f φ (by simp),
+    multilinearWedge_apply_eq_pairedWedge f μ hμ]
+  exact (ContinuousAlternatingMap.pairedWedge_apply_two_two μ μ.continuous₂ φ φ a b c d).trans
+    (by simp [μ])
+
 /-- **Recursion for `f(φ ∧ ⋯ ∧ φ)`.** With `f` curried in its last argument, `f(φ^{k+1})` is the
 paired wedge of `f.curryRight (φ^k)`, a form with values in `V →L[ℝ] W`, with `φ` along the
 evaluation pairing. -/
@@ -285,23 +305,19 @@ theorem smul_multilinearWedgePow (c : ℝ) (f : V [×k]→L[ℝ] W) (φ : E [⋀
 
 /-! ### Size and dependence on the form -/
 
-/-- Reindexing the arguments along `Fin.cast` does not increase the norm. -/
-private theorem norm_multilinearWedgePow_le_of_forall {f : V [×k]→L[ℝ] W}
-    {φ : E [⋀^Fin m]→L[ℝ] V} {C : ℝ} (hC : 0 ≤ C)
-    (h : ‖f.multilinearWedge fun _ ↦ φ‖ ≤ C) : ‖f.multilinearWedgePow φ‖ ≤ C := by
-  refine ContinuousAlternatingMap.opNorm_le_bound _ hC fun v ↦ ?_
-  rw [multilinearWedgePow_apply_eq_multilinearWedge f φ (sum_const_eq_mul k m)]
-  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ?_
-  have hv : ∏ i, ‖(v ∘ Fin.cast (sum_const_eq_mul k m)) i‖ = ∏ i, ‖v i‖ :=
-    (finCongr (sum_const_eq_mul k m)).prod_comp fun i ↦ ‖v i‖
-  rw [hv]
-  gcongr
+/-- Reindexing the arguments along `Fin.cast` does not increase the norm. Mathlib's
+`ContinuousMultilinearMap.norm_domDomCongr` is stated for a normed space of vectors. -/
+private theorem norm_le_of_forall_comp_cast {d d' : ℕ} (h : d = d') {ω : E [⋀^Fin d']→L[ℝ] W}
+    {η : E [⋀^Fin d]→L[ℝ] W} (hω : ∀ v, ω v = η (v ∘ Fin.cast h)) : ‖ω‖ ≤ ‖η‖ := by
+  subst h
+  exact ContinuousAlternatingMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
+    simpa [hω, Function.comp_def] using η.le_opNorm v
 
 private theorem multinomial_const (k m : ℕ) :
     (Nat.multinomial Finset.univ (fun _ : Fin k ↦ m) : ℝ) =
       (m * k).factorial / (m.factorial : ℝ) ^ k := by
-  have h := Nat.multinomial_spec Finset.univ (fun _ : Fin k ↦ m)
-  rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin, sum_const_eq_mul] at h
+  have h := Nat.factorial_pow_mul_multinomial_const (κ := Fin k) m
+  rw [Fintype.card_fin, mul_comm k m] at h
   rw [eq_div_iff (by positivity), mul_comm]
   exact_mod_cast h
 
@@ -309,7 +325,8 @@ private theorem multinomial_const (k m : ℕ) :
 theorem norm_multilinearWedgePow_le (f : V [×k]→L[ℝ] W) (φ : E [⋀^Fin m]→L[ℝ] V) :
     ‖f.multilinearWedgePow φ‖ ≤
       (m * k).factorial / (m.factorial : ℝ) ^ k * ‖f‖ * ‖φ‖ ^ k := by
-  refine norm_multilinearWedgePow_le_of_forall (by positivity) ?_
+  refine (norm_le_of_forall_comp_cast (sum_const_eq_mul k m)
+    (f.multilinearWedgePow_apply_eq_multilinearWedge φ _)).trans ?_
   simpa [multinomial_const] using f.norm_multilinearWedge_apply_le fun _ ↦ φ
 
 /-- **Lipschitz bound**: `‖f(φ ∧ ⋯ ∧ φ) - f(ψ ∧ ⋯ ∧ ψ)‖` is at most
@@ -329,17 +346,11 @@ theorem norm_multilinearWedgePow_sub_le (f : V [×k]→L[ℝ] W) (φ ψ : E [⋀
     rcases k.eq_zero_or_pos with rfl | hk
     · simp
     have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
-    rw [show ((fun _ ↦ φ) - fun _ ↦ ψ : Fin k → E [⋀^Fin m]→L[ℝ] V) = fun _ ↦ φ - ψ from rfl,
-      pi_norm_const, pi_norm_const, pi_norm_const, ← mul_assoc (k : ℝ)]
+    rw [Pi.sub_def, pi_norm_const, pi_norm_const, pi_norm_const, ← mul_assoc (k : ℝ)]
     gcongr
-  refine ContinuousAlternatingMap.opNorm_le_bound _ ((norm_nonneg _).trans h) fun v ↦ ?_
-  have hv : ∏ i, ‖(v ∘ Fin.cast (sum_const_eq_mul k m)) i‖ = ∏ i, ‖v i‖ :=
-    (finCongr (sum_const_eq_mul k m)).prod_comp fun i ↦ ‖v i‖
-  rw [_root_.sub_apply, multilinearWedgePow_apply_eq_multilinearWedge f φ (sum_const_eq_mul k m),
-    multilinearWedgePow_apply_eq_multilinearWedge f ψ (sum_const_eq_mul k m), ← _root_.sub_apply]
-  refine (ContinuousAlternatingMap.le_opNorm _ _).trans ?_
-  rw [hv]
-  gcongr
+  refine (norm_le_of_forall_comp_cast (sum_const_eq_mul k m) fun v ↦ ?_).trans h
+  simp only [_root_.sub_apply, multilinearWedgePow_apply_eq_multilinearWedge _ _
+    (sum_const_eq_mul k m)]
 
 /-- `f(φ ∧ ⋯ ∧ φ)` is continuous in the form `φ`. -/
 @[fun_prop]

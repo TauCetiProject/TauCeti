@@ -61,9 +61,9 @@ theorem HasCurvatureOn.abs_characteristicNumber_sub_le (h : S.HasCurvatureOn Ω 
           lpNorm (F - F') k (μ.restrict Ω)) := by
   rcases eq_or_ne k 0 with rfl | hk
   · simp [h.characteristicNumber_eq, h'.characteristicNumber_eq,
-      ContinuousMultilinearMap.bilinearWedgePow_def]
-  have hint := MemLp.integrable_add_norm_pow_mul_norm_sub (f := F) (g := F') hF hF' hk
-  have hle := MemLp.integral_add_norm_pow_mul_norm_sub_le (f := F) (g := F') hF hF' hk
+      ContinuousMultilinearMap.bilinearWedgePow_zero_apply]
+  have hint := MemLp.integrable_norm_add_norm_pow_mul_norm_sub (f := F) (g := F') hF hF' hk
+  have hle := MemLp.integral_norm_add_norm_pow_mul_norm_sub_le (f := F) (g := F') hF hF' hk
   rw [h.characteristicNumber_eq, h'.characteristicNumber_eq,
     ← integral_sub (h.integrableOn_bilinearWedgePow hF hk e f)
       (h'.integrableOn_bilinearWedgePow hF' hk e f), ← Real.norm_eq_abs]
@@ -85,7 +85,7 @@ theorem HasCurvatureOn.tendsto_characteristicNumber {ι : Type*} {l : Filter ι}
   rcases eq_or_ne k 0 with rfl | hk
   · refine tendsto_nhds_of_eventually_eq (hG.mono fun i hi => ?_)
     simp [h.characteristicNumber_eq, hi.characteristicNumber_eq,
-      ContinuousMultilinearMap.bilinearWedgePow_def]
+      ContinuousMultilinearMap.bilinearWedgePow_zero_apply]
   have hk1 : (1 : ℝ≥0∞) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
   set N := lpNorm F k (μ.restrict Ω)
   have hlim' : Tendsto (fun i => lpNorm (G i - F) k (μ.restrict Ω)) l (𝓝 0) := by

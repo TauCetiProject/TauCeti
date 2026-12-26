@@ -25,6 +25,8 @@ of bilinear maps has a smooth alternatization. As in Mathlib's `alternatizeUncur
   bilinear maps, as a continuous linear map into the continuous alternating two-forms.
 * `TauCeti.ContinuousAlternatingMap.alternatizeBilinCLM_apply`: it evaluates to
   `B (v 0) (v 1) - B (v 1) (v 0)`.
+* `TauCeti.ContinuousAlternatingMap.inv_two_smul_alternatizeBilinCLM_apply_of_skew`: for a skew `B`,
+  half the alternatization evaluates to `B (v 0) (v 1)`.
 * `TauCeti.ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le`: the alternatization of `B`
   has norm at most `2 ‖B‖`.
 * `ContinuousAlternatingMap.compContinuousLinearMap_apply_vecCons_two`: the pullback of a
@@ -62,6 +64,13 @@ lemma alternatizeBilinCLM_apply (B : E →L[𝕜] E →L[𝕜] F) (v : Fin 2 →
     alternatizeBilinCLM 𝕜 E F B v = B (v 0) (v 1) - B (v 1) (v 0) := by
   simp [alternatizeBilinCLM, ContinuousAlternatingMap.alternatizeUncurryFin_apply,
     Fin.sum_univ_two, Fin.removeNth_apply, sub_eq_add_neg]
+
+/-- Half the alternatization of a skew bilinear map `B` is `B`, read as an alternating map. -/
+lemma inv_two_smul_alternatizeBilinCLM_apply_of_skew [NeZero (2 : 𝕜)] {B : E →L[𝕜] E →L[𝕜] F}
+    (hB : ∀ v w, B w v = -B v w) (v : Fin 2 → E) :
+    ((2⁻¹ : 𝕜) • alternatizeBilinCLM 𝕜 E F B) v = B (v 0) (v 1) := by
+  rw [_root_.smul_apply, alternatizeBilinCLM_apply, hB (v 0) (v 1), sub_neg_eq_add, ← two_smul 𝕜,
+    inv_smul_smul₀ two_ne_zero]
 
 /-- Alternating the one-form induced by a bilinear map is its bilinear alternatization. -/
 lemma alternatizeUncurryFin_ofSubsingletonLIE_comp (B : E →L[𝕜] E →L[𝕜] F) :

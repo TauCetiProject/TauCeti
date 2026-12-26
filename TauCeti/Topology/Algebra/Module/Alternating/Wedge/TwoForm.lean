@@ -55,8 +55,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
 section VectorValued
 
-variable {F₁ F₂ F₃ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedAddCommGroup F₃] [NormedSpace ℝ F₃]
+variable {F₁ F₂ F₃ : Type*} [AddCommGroup F₁] [Module ℝ F₁] [TopologicalSpace F₁]
+  [AddCommGroup F₂] [Module ℝ F₂] [TopologicalSpace F₂]
+  [AddCommGroup F₃] [Module ℝ F₃] [TopologicalSpace F₃]
+  [IsTopologicalAddGroup F₃] [ContinuousConstSMul ℝ F₃]
 
 /-- Evaluating a two-form on the first two entries of a permuted four-tuple. -/
 private theorem apply_comp_castAdd (ω : E [⋀^Fin 2]→L[ℝ] F₁) (g : Fin 4 → E)

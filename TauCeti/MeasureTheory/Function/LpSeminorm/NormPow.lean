@@ -21,9 +21,9 @@ For a natural number `k` and `g, h ∈ Lᵏ⁺¹`, Hölder's inequality reads
 * `MeasureTheory.MemLp.integrable_norm_pow_mul_norm`,
   `MeasureTheory.MemLp.integral_norm_pow_mul_norm_le`: the integrability of `‖g‖ᵏ ‖h‖` and Hölder's
   inequality for it.
-* `MeasureTheory.MemLp.integral_add_norm_pow_mul_norm_sub_le`: Hölder's inequality for the function
-  `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which bounds the difference of the values of a `k`-homogeneous
-  polynomial at `f` and at `g`.
+* `MeasureTheory.MemLp.integral_norm_add_norm_pow_mul_norm_sub_le`: Hölder's inequality for the
+  function `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, which bounds the difference of the values of a
+  `k`-homogeneous polynomial at `f` and at `g`.
 -/
 
 public section
@@ -63,7 +63,7 @@ theorem MemLp.integral_norm_pow_mul_norm_le (hg : MemLp g (k + 1 : ℕ) μ)
   simpa only [hroot _ (norm_nonneg _), hroot _ lpNorm_nonneg, pow_one] using H
 
 /-- If `f` and `g` are in `Lᵏ`, then `(‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖` is integrable. -/
-theorem MemLp.integrable_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : MemLp g k μ)
+theorem MemLp.integrable_norm_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : MemLp g k μ)
     (hk : k ≠ 0) : Integrable (fun x ↦ (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖) μ := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
   refine ((hf.norm.add hg.norm).integrable_norm_pow_mul_norm (hf.sub hg)).congr
@@ -73,7 +73,7 @@ theorem MemLp.integrable_add_norm_pow_mul_norm_sub (hf : MemLp f k μ) (hg : Mem
 
 /-- **Hölder's inequality for the difference of `k`-homogeneous densities**: for `f` and `g` in
 `Lᵏ`, `∫ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖ ≤ (‖f‖ + ‖g‖)ᵏ⁻¹ ‖f - g‖`, with the `Lᵏ` norms on the right. -/
-theorem MemLp.integral_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : MemLp g k μ)
+theorem MemLp.integral_norm_add_norm_pow_mul_norm_sub_le (hf : MemLp f k μ) (hg : MemLp g k μ)
     (hk : k ≠ 0) :
     ∫ x, (‖f x‖ + ‖g x‖) ^ (k - 1) * ‖f x - g x‖ ∂μ ≤
       (lpNorm f k μ + lpNorm g k μ) ^ (k - 1) * lpNorm (f - g) k μ := by
