@@ -10,9 +10,11 @@ public import Mathlib.NumberTheory.RamificationInertia.Galois
 import TauCeti.FieldTheory.Galois.SquareRoot.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.NumberTheory.Multiquadratic.Galois.Basic
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Ramification
 import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Inertia
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Radical
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
@@ -92,12 +94,14 @@ theorem two_dvd_ramificationIdx_of_odd_padicValRat {B L : Type*} [CommRing B] [I
     (hs : s ^ 2 = algebraMap ℚ L q) (hq : Odd (padicValRat p q)) :
     2 ∣ w.asIdeal.ramificationIdx ℤ := by
   have hq0 : q ≠ 0 := by rintro rfl; simp at hq
-  -- Twice the valuation of `s` is `e v_p(q)`, up to sign.
-  have h := congrArg (fun x ↦ log (w.valuation L x)) hs
-  simp only [map_pow, log_pow, w.valuation_algebraMap_rat (p := p) hq0, log_exp,
-    nsmul_eq_mul] at h
-  have h2 : (2 : ℤ) ∣ w.asIdeal.ramificationIdx ℤ * padicValRat p q :=
-    ⟨-log (w.valuation L s), by push_cast at h; linarith⟩
-  exact_mod_cast (Int.isCoprime_two_left.mpr hq).dvd_of_dvd_mul_right h2
+  let v : HeightOneSpectrum ℤ := Rat.HeightOneSpectrum.primesEquiv.symm ⟨p, Fact.out⟩
+  have hv : v.asIdeal = Ideal.span {(p : ℤ)} :=
+    Rat.HeightOneSpectrum.asIdeal_primesEquiv_symm ⟨p, Fact.out⟩
+  have hvp : Rat.HeightOneSpectrum.natGenerator v = p :=
+    Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm ⟨p, Fact.out⟩
+  have : w.asIdeal.LiesOver v.asIdeal := hv ▸ inferInstance
+  exact dvd_ramificationIdx_of_pow_eq v w
+    (Rat.HeightOneSpectrum.valuation_eq_exp_neg_padicValRat v hq0)
+    (Int.isCoprime_two_left.mpr (hvp.symm ▸ hq.neg)) hs
 
 end IsDedekindDomain.HeightOneSpectrum
