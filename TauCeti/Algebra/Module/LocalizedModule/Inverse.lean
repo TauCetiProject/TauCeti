@@ -25,9 +25,10 @@ kernel and the cokernel uniformly under base change.
 * `IsLocalizedModule.exists_comp_eq_smul_id_of_map_bijective`: if `M` is finite, `N` is finitely
   presented and the localization of `f : M → N` is bijective, then `f` has an inverse up to an
   element of `S`.
-* `IsLocalizedModule.exists_pow_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective`:
-  under the hypotheses of the first result with `S` the powers of `π`, one power of `π` kills the
-  kernel and the cokernel of `P ⊗ f` for all `P`.
+* `IsLocalizedModule.exists_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective`: under the
+  same hypotheses, one element of `S` kills the kernel and the cokernel of `P ⊗ f` for all `P`.
+* `IsLocalizedModule.exists_pow_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective`: the case
+  of the powers of `π`, with one exponent for all `P`.
 
 ## References
 
@@ -81,8 +82,20 @@ theorem exists_comp_eq_smul_id_of_map_bijective (S : Submonoid R) (i : M →ₗ[
     simpa [mul_smul] using congr((t : R) • $hg x)
 
 /-- **Uniform torsion bound.** Let `f` be a linear map from a finite module to a finitely presented
-module that is bijective after inverting `π`. Then one power of `π` kills the kernel and the
+module whose localization at `S` is bijective. Then one element of `S` kills the kernel and the
 cokernel of `P ⊗ f` for all modules `P`. -/
+theorem exists_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective (S : Submonoid R)
+    (i : M →ₗ[R] M') (j : N →ₗ[R] N') [IsLocalizedModule S i] [IsLocalizedModule S j]
+    {f : M →ₗ[R] N} (hf : Function.Bijective (map S i j f)) :
+    ∃ s ∈ S, ∀ (P : Type*) [AddCommGroup P] [Module R P],
+      (∀ x : P ⊗[R] M, f.lTensor P x = 0 → s • x = 0) ∧
+        ∀ y : P ⊗[R] N, s • y ∈ LinearMap.range (f.lTensor P) := by
+  obtain ⟨s, hs, g, hfg, hgf⟩ := exists_comp_eq_smul_id_of_map_bijective S i j hf
+  exact ⟨s, hs, fun P _ _ ↦ ⟨fun _ ↦ LinearMap.smul_eq_zero_of_lTensor_eq_zero P hgf,
+    LinearMap.smul_mem_range_lTensor P hfg⟩⟩
+
+/-- The uniform torsion bound for the powers of `π`: if `f` is bijective after inverting `π`, then
+one power of `π` kills the kernel and the cokernel of `P ⊗ f` for all modules `P`. -/
 theorem exists_pow_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective (π : R)
     (i : M →ₗ[R] M') (j : N →ₗ[R] N') [IsLocalizedModule (.powers π) i]
     [IsLocalizedModule (.powers π) j] {f : M →ₗ[R] N}
@@ -90,8 +103,8 @@ theorem exists_pow_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective (π 
     ∃ a : ℕ, ∀ (P : Type*) [AddCommGroup P] [Module R P],
       (∀ x : P ⊗[R] M, f.lTensor P x = 0 → π ^ a • x = 0) ∧
         ∀ y : P ⊗[R] N, π ^ a • y ∈ LinearMap.range (f.lTensor P) := by
-  obtain ⟨_, ⟨a, rfl⟩, g, hfg, hgf⟩ := exists_comp_eq_smul_id_of_map_bijective (.powers π) i j hf
-  exact ⟨a, fun P _ _ ↦ ⟨fun _ ↦ LinearMap.smul_eq_zero_of_lTensor_eq_zero P hgf,
-    LinearMap.smul_mem_range_lTensor P hfg⟩⟩
+  obtain ⟨_, ⟨a, rfl⟩, h⟩ :=
+    exists_smul_eq_zero_and_smul_mem_range_lTensor_of_map_bijective (.powers π) i j hf
+  exact ⟨a, h⟩
 
 end IsLocalizedModule
