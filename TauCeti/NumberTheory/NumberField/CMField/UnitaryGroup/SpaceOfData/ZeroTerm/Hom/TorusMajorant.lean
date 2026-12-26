@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVolume
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Reduction
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -163,27 +162,11 @@ private theorem enorm_apply_homSlice_pairWeilRep_dyadicDiagonal [IsEmpty n₀]
               X.1 * ((dyadicDiagonal E fun i ↦ (x i : ℤ)).1 : Matrix p p _),
             (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2⁻¹ : GL n' _) : Matrix n' n' _) *
               X.2) f)‖ₑ := by
-  -- The idele `(det δ_∞, det δ_f)` is the determinant of `diag(2_∞ ^ x i)`.
-  have h_det : IdeleGroup.ofInfiniteIdele (𝓞 E) E
-        (GeneralLinearGroup.det (dyadicDiagonal E fun i ↦ (x i : ℤ)).1) *
-      IdeleGroup.ofFiniteIdele (𝓞 E) E
-        (GeneralLinearGroup.det (dyadicDiagonal E fun i ↦ (x i : ℤ)).2) =
-      GeneralLinearGroup.det (GeneralLinearGroup.diagonal fun i ↦ twoInf E ^ (x i : ℤ)) := by
-    rw [dyadicDiagonal_def, GeneralLinearGroup.prodEquiv_apply]
-    refine Units.ext (Prod.ext ?_ ?_)
-    · simp [Prod.mk_one_one]
-    · simp [Prod.mk_one_one]
-  have h_norm : √((ideleNorm (GeneralLinearGroup.det
-      (GeneralLinearGroup.diagonal fun i : p ↦ twoInf E ^ (x i : ℤ))) : NNReal) : ℝ) =
-      2 ^ (Fintype.card (InfinitePlace E) * ∑ i, x i) := by
-    rw [GeneralLinearGroup.coe_ideleNorm_det_diagGL_twoInf_zpow,
-      IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace, ← Nat.cast_sum, zpow_natCast,
-      Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]
-    ring
   have h_levi := D.homSlice_pairWeilRep_adelicLevi T W μ hθ h₄ h₇ hθ₀
     (a * (normOneAutomorphicRestriction W.υ ^ Fintype.card p)⁻¹) b
     (dyadicDiagonal E fun i ↦ (x i : ℤ)) 1 h X f
-  rw [inv_mul_cancel_right, h_det, h_norm] at h_levi
+  rw [inv_mul_cancel_right, sqrt_ideleNorm_det_dyadicDiagonal, ← Nat.cast_sum, zpow_natCast,
+    ← pow_mul] at h_levi
   simp only [h_levi, pairWeilRep_of_isEmpty, dyadicDiagonal_snd, Units.val_one,
     Matrix.mul_one, map_smul, smul_smul, eNorm_smul]
   congr 1
