@@ -160,9 +160,7 @@ theorem isClosedImmersion_restrictPreimage_presentationLimitPreAdicSpaceQuotient
       (T.image (Ideal.Quotient.mk J)) (Ideal.Quotient.mk J s) : Set (spa (S.quotient J).plus)) :=
     hu.trans (hid _ _)
   have hcl : IsClosedImmersion (CY.pairComap CX π) := by
-    change IsClosedImmersion (presentationLimitPreAdicSpacePairComap CY.pairOfDefinition
-      CX.pairOfDefinition CY.le_plus CX.le_plus CX.isSheaf π)
-    rw [presentationLimitPreAdicSpacePairComap_def]
+    rw [pairComap, presentationLimitPreAdicSpacePairComap_def]
     exact isClosedImmersion_presentationLimitPreAdicSpaceComap_of_isQuotientMapping CY.pair
       CY.pairOfDefinition CY.le_plus CX.pairOfDefinition CX.le_plus π hπ
       (isClosed_singleton.preimage π.continuous_toRingHom) CX.isSheaf
