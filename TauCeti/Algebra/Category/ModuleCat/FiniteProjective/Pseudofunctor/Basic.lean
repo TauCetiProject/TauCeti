@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Bicategory.Strict.Pseudofunctor
 public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 
+import Mathlib.LinearAlgebra.Dual.BaseChange
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.TensorProduct.Tower
 import Mathlib.RingTheory.Finiteness.Projective
@@ -49,6 +50,9 @@ of `S ⊗[R] M` by coordinates in `S`.
   every extension of scalars of `M`.
 
 ## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * [Stacks Project, Tag 00NV](https://stacks.math.columbia.edu/tag/00NV) for finite projective
   modules.
@@ -207,7 +211,7 @@ noncomputable def functional (f : R ⟶ S) {M : finiteProjectivePseudofunctor.{u
     (l : carrier M →ₗ[R.as] R.as) :
     carrier ((finiteProjectivePseudofunctor.map f).toFunctor.obj M) →ₗ[S.as] S.as :=
   let _ := f.as.hom.toAlgebra
-  (TensorProduct.AlgebraTensorModule.rid R.as S.as S.as).toLinearMap ∘ₗ l.baseChange S.as
+  Module.Dual.baseChange (R := R.as) (V := carrier M) S.as l
 
 @[simp]
 theorem functional_oneTmul (f : R ⟶ S) {M : finiteProjectivePseudofunctor.{u}.obj R}
@@ -215,6 +219,7 @@ theorem functional_oneTmul (f : R ⟶ S) {M : finiteProjectivePseudofunctor.{u}.
     functional f l (oneTmul f M x) = f.as.hom (l x) := by
   let _ := f.as.hom.toAlgebra
   rw [oneTmul_apply]
+  refine (Module.Dual.baseChange_apply_tmul (R := R.as) (V := carrier M) S.as l 1 x).trans ?_
   exact (Algebra.smul_def (l x) (1 : S.as)).trans (mul_one _)
 
 /-- A finite projective module `M` has a dual basis `(e i, l i)`, and the pairs

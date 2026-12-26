@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Pseudofunctor.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.FpqcStack
 public import TauCeti.CategoryTheory.Sites.Descent.ObjectProperty
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
@@ -55,7 +55,7 @@ variable (R : Type u) [CommRing R]
 pseudofunctor `moduleFamily R`. -/
 @[expose]
 def finiteProjective : (moduleFamily.{v} R).ObjectProperty where
-  prop S := finiteProjectiveModules S.as.unop.unop
+  prop S := isFiniteProjective.prop (.mk (CommRingCat.of S.as.unop.unop))
 
 /-- The property of being a finitely generated projective module of constant rank `n`, on the
 objects of the module pseudofunctor `moduleFamily R`. -/
@@ -81,13 +81,10 @@ theorem finiteProjectiveOfRank_prop_iff {n : ℕ} {M : ModuleCat.{v} S.as.unop.u
 
 /-- Finite projectivity is stable under extension of scalars. -/
 instance : (finiteProjective.{v} R).IsClosedUnderMapObj where
-  map_obj {S T M} hM f := by
-    let M : ModuleCat.{v} S.as.unop.unop := M
-    have ⟨_, _⟩ : Module.Finite S.as.unop.unop M ∧ Module.Projective S.as.unop.unop M :=
-      finiteProjective_prop_iff.1 hM
-    exact finiteProjective_prop_iff.2
-      ⟨ModuleCat.finite_extendScalars_obj f.as.unop.unop.hom.toRingHom M,
-        ModuleCat.projective_extendScalars_obj f.as.unop.unop.hom.toRingHom M⟩
+  map_obj {S T M} hM f :=
+    isFiniteProjective.map_obj (X := .mk (CommRingCat.of S.as.unop.unop))
+      (Y := .mk (CommRingCat.of T.as.unop.unop)) (M := M) hM
+      (CommRingCat.ofHom f.as.unop.unop.hom.toRingHom).toLoc
 
 instance : (finiteProjective.{v} R).IsClosedUnderIsomorphisms where
   isClosedUnderIsomorphisms S :=

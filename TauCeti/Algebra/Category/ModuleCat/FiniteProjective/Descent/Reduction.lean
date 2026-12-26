@@ -32,6 +32,9 @@ of elements over different members of the family can be compared in the one modu
 
 ## References
 
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
+
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Theorem 4.1.
 -/
@@ -75,6 +78,7 @@ private theorem toReduction_apply {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i)
       (mapCompIso (finiteProjectiveOver R') (f i) u q hu N).inv) (reduceMap ρ u (D.obj i) y) := by
   rw [toReduction, LinearMap.comp_apply]
 
+@[simp]
 theorem toReduction_oneTmul {Y : C} (q : Y ⟶ S) {i : ι} (u : Y ⟶ X i) (hu : u ≫ f i = q)
     (x : carrier (D.obj i)) : toReduction ρ e q u hu (oneTmul u _ x) =
       restrict (f i) u q hu N (linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ x)) := by
@@ -112,7 +116,7 @@ theorem exists_eq_smul_of_toReduction_eq_zero {Y : C} {r : R.obj (op Y)}
     (hu : u ≫ f i = q) {y} (hy : toReduction ρ e q u hu y = 0) : ∃ z, y = r • z := by
   rw [toReduction_apply] at hy
   exact exists_eq_smul_of_reduceMap_eq_zero ρ hr u
-    ((map_eq_zero_iff _ (injective_linearMap _)).mp hy)
+    ((map_eq_zero_iff _ (linearMap_injective_of_isIso _)).mp hy)
 
 /-- If `R(X i) → R'(X i)` is surjective, then every element of the restriction of `N` to `X i` is
 the reduction of an element of `D i`. -/

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Invariants
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Defs
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Gluing
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 
 /-!
@@ -15,6 +16,11 @@ For a `p`-adic lift `ρ : R ⟶ R'`, the sheaf condition for `R'` implies the sh
 along the same family. If `p ^ k` does not vanish everywhere, the image modulo `p` of a quotient by
 `p ^ k` is independent of the choice of quotient. This allows us to glue the successive corrections
 to a section of `R` using only gluing in `R'`.
+
+## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 -/
 
 public section
@@ -28,7 +34,7 @@ namespace TauCeti.finiteProjectiveOver.IsPadicLift
 variable {C : Type w} [Category.{v} C] {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ : R ⟶ R'} {p : ℕ}
   {ι : Type t} {S : C} {X : ι → C} {f : ∀ i, X i ⟶ S}
 
-private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : Glues R' f)
+private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f)
     {a : R.obj (op S)} (ha : ∀ i, (R.map (f i).op).hom a = 0) : a = 0 := by
   have := hρ.isAdicComplete S
   refine IsHausdorff.eq_zero_of_forall_exists_eq_pow_smul (r := (p : R.obj (op S))) fun k ↦ ?_
@@ -44,11 +50,11 @@ private theorem eq_zero_of_map_eq_zero (hρ : IsPadicLift ρ p) (hf : Glues R' f
         (fun i ↦ ?_) (fun _ ↦ map_zero _)
       obtain ⟨z, hz⟩ := hk (X i) ((R.map (f i).op).hom b) (by
         simpa only [hb, map_mul, map_pow, map_natCast] using ha i)
-      rw [← natTrans_map_apply, hz, map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
+      rw [← NatTrans.naturality_hom_apply_op, hz, map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
     obtain ⟨z, hz⟩ := hρ.dvd S b h
     exact ⟨z, by rw [hb, hz, pow_succ, mul_assoc]⟩
 
-private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : Glues R' f) {k : ℕ}
+private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f) {k : ℕ}
     (c : ∀ i, R.obj (op (X i)))
     (hc : ∀ ⦃Y : C⦄ ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j),
       u ≫ f i = v ≫ f j → (R.map u.op).hom (c i) = (R.map v.op).hom (c j))
@@ -67,23 +73,23 @@ private theorem exists_correction (hρ : IsPadicLift ρ p) (hf : Glues R' f) {k 
     obtain ⟨z, hz⟩ := hk Y ((R.map u.op).hom (y i) - (R.map v.op).hom (y j)) (by
       rw [mul_sub, sub_eq_zero]
       simpa only [hy, map_mul, map_pow, map_natCast] using hc u v huv)
-    rw [← natTrans_map_apply, ← natTrans_map_apply, ← sub_eq_zero, ← map_sub, hz,
+    rw [← NatTrans.naturality_hom_apply_op, ← NatTrans.naturality_hom_apply_op, ← sub_eq_zero, ← map_sub, hz,
       map_mul, map_natCast, hρ.natCast_eq_zero, zero_mul]
   obtain ⟨a, ha, -⟩ := hf _ hcompat
   obtain ⟨b, rfl⟩ := hρ.surjective S a
   refine ⟨b, fun i ↦ ?_⟩
   obtain ⟨z, hz⟩ := hρ.dvd (X i) (y i - (R.map (f i).op).hom b)
-    (by rw [map_sub, natTrans_map_apply, ha, sub_self])
+    (by rw [map_sub, NatTrans.naturality_hom_apply_op, ha, sub_self])
   exact ⟨z, by rw [hy, map_mul, map_pow, map_natCast, ← mul_sub, hz, pow_succ, mul_assoc]⟩
 
 /-- The sheaf condition for a family passes to a `p`-adic lift. -/
-theorem glues (hρ : IsPadicLift ρ p) (hf : Glues R' f) : Glues R f := by
+theorem isSheafFor (hρ : IsPadicLift ρ p) (hf : IsSheafFor R' f) : IsSheafFor R f := by
   intro c hc
   let Approx (k : ℕ) := {a : R.obj (op S) // ∀ i, ∃ z,
     c i - (R.map (f i).op).hom a = (p : R.obj (op (X i))) ^ k * z}
   choose b hb using fun k (a : Approx k) ↦ hρ.exists_correction hf
     (fun i ↦ c i - (R.map (f i).op).hom a.val) (fun Y i j u v huv ↦ by
-      rw [map_sub, map_sub, hc u v huv, map_map_apply R rfl, map_map_apply R huv.symm]) a.property
+      rw [map_sub, map_sub, hc u v huv, Functor.map_map_apply_op R rfl, Functor.map_map_apply_op R huv.symm]) a.property
   let a (k : ℕ) : Approx k :=
     Nat.rec (motive := Approx) ⟨0, fun i ↦ ⟨c i, by simp⟩⟩
       (fun k x ↦ ⟨x.val + (p : R.obj (op S)) ^ k * b k x, fun i ↦ by

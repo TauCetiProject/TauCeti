@@ -65,6 +65,9 @@ which is slow, does not occur.
 
 ## References
 
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
+
 * [Stacks Project, Tag 00NV](https://stacks.math.columbia.edu/tag/00NV) for finite projective
   modules.
 -/
@@ -140,7 +143,7 @@ theorem isIso_of_bijective {M N : Fiber R X} (φ : M ⟶ N)
   exact ⟨ObjectProperty.homMk e.inv, ObjectProperty.hom_ext _ e.hom_inv_id,
     ObjectProperty.hom_ext _ e.inv_hom_id⟩
 
-theorem injective_linearMap {M N : Fiber R X} (φ : M ⟶ N) [IsIso φ] :
+theorem linearMap_injective_of_isIso {M N : Fiber R X} (φ : M ⟶ N) [IsIso φ] :
     Function.Injective (linearMap φ) :=
   Function.LeftInverse.injective (g := linearMap (inv φ)) fun x ↦ by
     rw [← linearMap_comp_apply, IsIso.hom_inv_id, linearMap_id_apply]
@@ -316,6 +319,7 @@ theorem functional_oneTmul (u : Y ⟶ X) {M : Fiber R X}
     functional u l (oneTmul u M x) = (R.map u.op).hom (l x) :=
   finiteProjectivePseudofunctor.functional_oneTmul (ringMap R u) l x
 
+@[simp]
 theorem functional_restrict (u : Y ⟶ X) (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu)
     {M : Fiber R X} (l : carrier M →ₗ[R.obj (op X)] R.obj (op X)) (y) :
     functional gu l (restrict u g gu h M y) = (R.map g.op).hom (functional u l y) := by
@@ -341,7 +345,7 @@ theorem hom_ext_pullbackObj {u : Y ⟶ X} {g : Z ⟶ Y} {M : Fiber R X} {N : Fib
       linearMap ψ (oneTmul g _ (oneTmul u M x))) : φ = ψ :=
   hom_ext fun y ↦ comp_ext (oneTmul g _) (linearMap φ) (oneTmul g _) (linearMap ψ) rfl h y
 
-theorem map_map_apply (R : Cᵒᵖ ⥤ CommRingCat.{u}) {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
+theorem _root_.CategoryTheory.Functor.map_map_apply_op (R : Cᵒᵖ ⥤ CommRingCat.{u}) {u : Y ⟶ X} {g : Z ⟶ Y} {gu : Z ⟶ X}
     (h : g ≫ u = gu) (a : R.obj (op X)) :
     (R.map g.op).hom ((R.map u.op).hom a) = (R.map gu.op).hom a := by
   rw [← h, op_comp, R.map_comp, CommRingCat.hom_comp, RingHom.comp_apply]
@@ -362,7 +366,7 @@ section MapRing
 
 variable {R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R')
 
-theorem natTrans_map_apply (u : Y ⟶ X) (a : R.obj (op X)) :
+theorem _root_.CategoryTheory.NatTrans.naturality_hom_apply_op (u : Y ⟶ X) (a : R.obj (op X)) :
     (ρ.app (op Y)).hom ((R.map u.op).hom a) = (R'.map u.op).hom ((ρ.app (op X)).hom a) :=
   RingHom.congr_fun (congrArg CommRingCat.Hom.hom (ρ.naturality u.op)) a
 
@@ -386,6 +390,17 @@ noncomputable def reduce (M : Fiber R X) :
     carrier M →ₛₗ[(ρ.app (op X)).hom] carrier (mapRingObj ρ M) :=
   finiteProjectivePseudofunctor.oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
     (S := .mk (R'.obj (op X))) (ρ.app (op X)).toLoc M
+
+/-- The images of the reduction map span the extension of scalars. -/
+theorem span_range_reduce (M : Fiber R X) :
+    Submodule.span (R'.obj (op X)) (Set.range (reduce ρ M)) = ⊤ :=
+  finiteProjectivePseudofunctor.span_range_oneTmul (R := R.toPseudofunctor.obj (.mk (op X)))
+    (S := .mk (R'.obj (op X))) (ρ.app (op X)).toLoc M
+
+/-- A morphism out of a reduction is determined on the images of the original elements. -/
+theorem mapRingObj_hom_ext {M : Fiber R X} {N : Fiber R' X} {φ ψ : mapRingObj ρ M ⟶ N}
+    (h : ∀ x, linearMap φ (reduce ρ M x) = linearMap ψ (reduce ρ M x)) : φ = ψ :=
+  linearMap_injective (LinearMap.ext_on_range (span_range_reduce ρ M) h)
 
 /-- The morphism `R'(X) ⊗[R(X)] M ⟶ N` defined by a semilinear map `M → N`. -/
 noncomputable def reduceDesc {M : Fiber R X} {N : Fiber R' X}

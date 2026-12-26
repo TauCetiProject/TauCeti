@@ -27,7 +27,8 @@ the matrix algebra, bundled as a Lie subalgebra of its endomorphisms.
 In terms of matrices, the differential of `GLₙ → PGLₙ` sends a matrix `A` to the tangent vector
 `tangentOfMatrix n A`. Every tangent vector arises in this way (`tangentOfMatrix_surjective`), and
 two matrices give the same one exactly when they differ by a scalar matrix
-(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`).
+(`tangentOfMatrix_eq_iff`). This is natural in the coefficient algebra (`mapValue_tangentOfMatrix`)
+and compatible with extension of scalars (`tangentScalarExtensionEquiv_tmul_tangentOfMatrix`).
 
 ## References
 
@@ -38,6 +39,7 @@ two matrices give the same one exactly when they differ by a scalar matrix
 public section
 
 open Matrix
+open scoped TensorProduct
 
 namespace TauCeti.ProjectiveGeneralLinear
 
@@ -256,6 +258,18 @@ theorem mapValue_tangentOfMatrix {C : Type*} [CommRing C] [Algebra R C] (φ : B 
   rw [GeneralLinear.tangentLinearEquivMatrix_apply, tangentOfMatrix_tangentMatrix,
     Derivation.mapValue_derivationComp, ← tangentOfMatrix_tangentMatrix,
     GeneralLinear.tangentMatrix_mapValue]
+
+/-- Under the extension of scalars of the Lie algebra of `PGLₙ` to `B`, a tangent vector given by a
+matrix `X` over `R`, with coefficient `b`, becomes the tangent vector of the matrix `b X`. -/
+theorem tangentScalarExtensionEquiv_tmul_tangentOfMatrix
+    [Module.Projective R (Bialgebra.CotangentSpace R (coordinateHopfAlgebra n R))]
+    (b : B) (X : Matrix (Fin n) (Fin n) R) :
+    Derivation.tangentScalarExtensionEquiv
+        (b ⊗ₜ[R] (Derivation.cotangentLinearEquiv (R := R) (B := R)).symm (tangentOfMatrix n X)) =
+      tangentOfMatrix (R := R) n (b • X.map (algebraMap R B)) := by
+  rw [Derivation.tangentScalarExtensionEquiv_tmul, LinearEquiv.apply_symm_apply,
+    mapValue_tangentOfMatrix, map_smul, show ⇑(Algebra.ofId R B) = algebraMap R B from
+      funext (Algebra.ofId_apply B)]
 
 /-- The tangent Lie algebra of `PGLₙ` is the Lie subalgebra of inner derivations of its
 matrix algebra, bundled as the range of `LieAlgebra.ad`. This holds over every commutative

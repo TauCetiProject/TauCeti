@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Effective
-public import TauCeti.Algebra.Category.Ring.PerfAlg
 public import TauCeti.Algebra.Category.Ring.WittVector
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.Algebra.Category.Ring.Perfect
@@ -29,10 +28,13 @@ to the zeroth Witt coordinate. At length zero all modules are trivial.
 
 ## Main results
 
-* `TauCeti.PerfAlg.isEquivalence_toDescentData_wittPresheaf_of_structurePresheaf`
-* `TauCeti.PerfAlg.isEquivalence_toDescentData_truncatedWittPresheaf_of_structurePresheaf`
+* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_wittPresheaf_of_structurePresheaf`
+* `TauCeti.PerfectFpRingCat.isEquivalence_toDescentData_truncatedWittPresheaf_of_structurePresheaf`
 
 ## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Theorem 4.1 (ii).
@@ -45,52 +47,43 @@ open TauCeti.finiteProjectiveOver
 
 universe u
 
+/-- Below the truncation length, every element killed by `p^k` is divisible by `p`. -/
+theorem TruncatedWittVector.natCast_dvd_of_pow_mul_eq_zero {p m k : ℕ} [Fact p.Prime]
+    {A : Type*} [CommRing A] [PerfectRing A p] (hA : (p : A) = 0) (hk : k < m)
+    {a : TruncatedWittVector p m A} (h : (p : TruncatedWittVector p m A) ^ k * a = 0) :
+    (p : TruncatedWittVector p m A) ∣ a := by
+  rcases TauCeti.subsingleton_or_charP_of_natCast_eq_zero Fact.out hA with _ | _
+  · exact ⟨0, Subsingleton.elim _ _⟩
+  obtain ⟨a, rfl⟩ := WittVector.truncate_surjective p m A a
+  have h1 : (p : WittVector p A) ^ k * a ∈
+      RingHom.ker (WittVector.truncate (p := p) (R := A) m) := by
+    rw [RingHom.mem_ker, map_mul, map_pow, map_natCast, h]
+  rw [WittVector.ker_truncate, Ideal.mem_span_singleton] at h1
+  obtain ⟨c, hc⟩ := h1
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hk
+  have h2 : a = p * (p ^ n * c) :=
+    (WittVector.isRegular_natCast (p := p) (R := A)).left.pow k
+      (by linear_combination hc)
+  exact ⟨WittVector.truncate _ ((p : WittVector p A) ^ n * c),
+    by rw [h2, map_mul, map_natCast]⟩
+
 namespace TauCeti
 
-namespace PerfAlg
+namespace PerfectFpRingCat
 
 variable (p : ℕ)
 
-/-- The presheaf of rings `Spec A ↦ A` on perfect affine schemes. -/
-abbrev structurePresheaf : (PerfAlg.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
-  unopUnop _ ⋙ (isPerfectFpAlgebra p).ι
-
 variable [Fact p.Prime]
-
-/-- The presheaf of rings `Spec A ↦ W(A)` on perfect affine schemes. -/
-noncomputable abbrev wittPresheaf : (PerfAlg.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
-  structurePresheaf p ⋙ CommRingCat.wittVector p
-
-/-- The presheaf of rings `Spec A ↦ W_m(A)` on perfect affine schemes. -/
-noncomputable abbrev truncatedWittPresheaf (m : ℕ) : (PerfAlg.{u} p)ᵒᵖᵒᵖ ⥤ CommRingCat.{u} :=
-  structurePresheaf p ⋙ CommRingCat.truncatedWittVector p m
-
-/-- The reduction `W(A) → A`, the zeroth coordinate, as a morphism of presheaves of rings. -/
--- The body is exposed so that the components are seen to be the zeroth coordinates.
-@[expose]
-noncomputable def wittReduction : wittPresheaf.{u} p ⟶ structurePresheaf p where
-  app _ := CommRingCat.ofHom WittVector.constantCoeff
-  naturality _ _ f := by
-    ext x
-    exact WittVector.map_coeff ((structurePresheaf p).map f).hom x 0
-
-/-- The reduction `W_m(A) → A`, the zeroth coordinate, as a morphism of presheaves of rings. -/
--- The body is exposed so that the components are seen to be the zeroth coordinates.
-@[expose]
-noncomputable def truncatedWittReduction (m : ℕ) [NeZero m] :
-    truncatedWittPresheaf.{u} p m ⟶ structurePresheaf p where
-  app _ := CommRingCat.ofHom TruncatedWittVector.constantCoeff
-  naturality _ _ f := by
-    ext x
-    exact TruncatedWittVector.constantCoeff_map ((structurePresheaf p).map f).hom x
 
 /-! ### The reductions are `p`-adic lifts -/
 
 /-- The reduction `W(A) → A` of Witt vectors of perfect rings of characteristic `p` is a `p`-adic
 lift. -/
 theorem isPadicLift_wittReduction : IsPadicLift (wittReduction.{u} p) p where
-  surjective _ := WittVector.constantCoeff_surjective p
+  surjective Y := by rw [wittReduction_app_hom]; exact WittVector.constantCoeff_surjective p
   dvd Y a h := by
+    rw [wittReduction_app_hom] at h
+    -- Identify the presheaf value with its coefficient ring for divisibility.
     change WittVector p Y.unop.obj at a
     change (p : WittVector p Y.unop.obj) ∣ a
     apply Ideal.mem_span_singleton.mp
@@ -98,11 +91,13 @@ theorem isPadicLift_wittReduction : IsPadicLift (wittReduction.{u} p) p where
     exact h
   natCast_eq_zero Y := Y.unop.natCast_eq_zero
   isAdicComplete Y := by
+    -- Unfold the presheaf value to use the ring completeness criterion.
     change IsAdicComplete (Ideal.span {(p : WittVector p Y.unop.obj)}) (WittVector p Y.unop.obj)
     rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out Y.unop.natCast_eq_zero with _ | _ <;>
       infer_instance
   pow_eq_zero_or_dvd k := by
     refine .inr fun Y a h ↦ ?_
+    -- State divisibility in the Witt ring to use regularity of p.
     change (p : WittVector p Y.unop.obj) ∣ a
     rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out Y.unop.natCast_eq_zero with _ | _
     · exact ⟨0, Subsingleton.elim _ _⟩
@@ -114,8 +109,12 @@ theorem isPadicLift_wittReduction : IsPadicLift (wittReduction.{u} p) p where
 characteristic `p` is a `p`-adic lift. -/
 theorem isPadicLift_truncatedWittReduction (m : ℕ) [NeZero m] :
     IsPadicLift (truncatedWittReduction.{u} p m) p where
-  surjective _ := TruncatedWittVector.constantCoeff_surjective
+  surjective Y := by
+    rw [truncatedWittReduction_app_hom]
+    exact TruncatedWittVector.constantCoeff_surjective
   dvd Y a h := by
+    rw [truncatedWittReduction_app_hom] at h
+    -- Identify the presheaf value with its coefficient ring for divisibility.
     change TruncatedWittVector p m Y.unop.obj at a
     change (p : TruncatedWittVector p m Y.unop.obj) ∣ a
     rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out Y.unop.natCast_eq_zero with _ | _
@@ -124,6 +123,7 @@ theorem isPadicLift_truncatedWittReduction (m : ℕ) [NeZero m] :
     exact h
   natCast_eq_zero Y := Y.unop.natCast_eq_zero
   isAdicComplete Y := by
+    -- Unfold the presheaf value to use the ring completeness criterion.
     change IsAdicComplete (Ideal.span {(p : TruncatedWittVector p m Y.unop.obj)})
       (TruncatedWittVector p m Y.unop.obj)
     apply isAdicComplete_of_pow_smul_eq_bot (k := m)
@@ -131,30 +131,15 @@ theorem isPadicLift_truncatedWittReduction (m : ℕ) [NeZero m] :
     simp
   pow_eq_zero_or_dvd k := by
     rcases lt_or_ge k m with hk | hk
-    · refine .inr fun Y a h ↦ ?_
-      change TruncatedWittVector p m Y.unop.obj at a
-      change (p : TruncatedWittVector p m Y.unop.obj) ∣ a
-      change (p : TruncatedWittVector p m Y.unop.obj) ^ k * a = 0 at h
-      rcases subsingleton_or_charP_of_natCast_eq_zero Fact.out Y.unop.natCast_eq_zero with _ | _
-      · exact ⟨0, Subsingleton.elim _ _⟩
-      obtain ⟨a, rfl⟩ := WittVector.truncate_surjective p m Y.unop.obj a
-      have h1 : (p : WittVector p Y.unop.obj) ^ k * a ∈
-          RingHom.ker (WittVector.truncate (p := p) (R := Y.unop.obj) m) := by
-        rw [RingHom.mem_ker, map_mul, map_pow, map_natCast, h]
-      rw [WittVector.ker_truncate, Ideal.mem_span_singleton] at h1
-      obtain ⟨c, hc⟩ := h1
-      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_lt hk
-      have h2 : a = p * (p ^ n * c) :=
-        (WittVector.isRegular_natCast (p := p) (R := Y.unop.obj)).left.pow k
-          (by linear_combination hc)
-      exact ⟨WittVector.truncate _ ((p : WittVector p Y.unop.obj) ^ n * c),
-        by rw [h2, map_mul, map_natCast]⟩
+    · exact .inr fun Y _ h ↦
+        TruncatedWittVector.natCast_dvd_of_pow_mul_eq_zero Y.unop.natCast_eq_zero hk h
     · exact .inl fun Y ↦ pow_eq_zero_of_le hk
         (TruncatedWittVector.natCast_pow_eq_zero Y.unop.natCast_eq_zero m)
 
 section Descent
 
-variable {p} {κ : Type*} {A : PerfAlg.{u} p} {B : κ → PerfAlg.{u} p} {f : ∀ i, A ⟶ B i}
+variable {p} {κ : Type*} {A : PerfectFpRingCat.{u} p} {B : κ → PerfectFpRingCat.{u} p}
+  {f : ∀ i, A ⟶ B i}
   [((finiteProjectiveOver (structurePresheaf p)).toDescentData fun i ↦ (f i).op).IsEquivalence]
 
 /-- Effective descent of finite projective modules over a perfect base lifts to Witt vectors
@@ -178,6 +163,6 @@ theorem isEquivalence_toDescentData_truncatedWittPresheaf_of_structurePresheaf (
 
 end Descent
 
-end PerfAlg
+end PerfectFpRingCat
 
 end TauCeti

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.AdicCompletion.Basic
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Defs
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Cocycle
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.Reduction
 import TauCeti.RingTheory.AdicCompletion.Finite
@@ -41,6 +41,9 @@ cocycle with values in `N`, and if it is the coboundary of `z`, then a correctio
 
 ## References
 
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
+
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Theorem 4.1 (ii), where descent for Witt vectors of length `n` is reduced to length
   one.
@@ -55,37 +58,7 @@ universe u v w t
 
 namespace TauCeti.finiteProjectiveOver
 
-section Adic
-
-variable (A : Type*) {M : Type*} [CommRing A] [AddCommGroup M] [Module A M] {p : ℕ}
-
-private theorem exists_forall_eq_add_pow_nsmul [IsPrecomplete (Ideal.span {(p : A)}) M]
-    {x : ℕ → M} (h : ∀ k, ∃ z, x (k + 1) = x k + p ^ (k + 1) • z) :
-    ∃ L, ∀ k, ∃ z, L = x k + p ^ k • z := by
-  simp only [← Nat.cast_smul_eq_nsmul A, Nat.cast_pow] at h ⊢
-  refine IsPrecomplete.exists_forall_eq_add_pow_smul fun k ↦ ?_
-  obtain ⟨z, hz⟩ := h k
-  exact ⟨(p : A) • z, by rw [hz, pow_succ, mul_smul]⟩
-
-private theorem eq_zero_of_forall_exists_eq_pow_nsmul [IsHausdorff (Ideal.span {(p : A)}) M]
-    {x : M} (h : ∀ k, ∃ z, x = p ^ k • z) : x = 0 := by
-  simp only [← Nat.cast_smul_eq_nsmul A, Nat.cast_pow] at h
-  exact IsHausdorff.eq_zero_of_forall_exists_eq_pow_smul h
-
-end Adic
-
 variable {C : Type w} [Category.{v} C]
-
-/-- A morphism `ρ : R ⟶ R'` of presheaves of commutative rings is a *`p`-adic lift* if every `R(Y)`
-is `p`-adically complete with reduction `R'(Y) = R(Y) / p`, and if for each `k` either `p ^ k = 0`
-in all `R(Y)`, or every element of `R(Y)` killed by `p ^ k` is a multiple of `p`. -/
-structure IsPadicLift {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} (ρ : R ⟶ R') (p : ℕ) : Prop where
-  surjective (Y : C) : Function.Surjective (ρ.app (op Y)).hom
-  dvd (Y : C) (a : R.obj (op Y)) : (ρ.app (op Y)).hom a = 0 → (p : R.obj (op Y)) ∣ a
-  natCast_eq_zero (Y : C) : (p : R'.obj (op Y)) = 0
-  isAdicComplete (Y : C) : IsAdicComplete (Ideal.span {(p : R.obj (op Y))}) (R.obj (op Y))
-  pow_eq_zero_or_dvd (k : ℕ) : (∀ Y : C, (p : R.obj (op Y)) ^ k = 0) ∨
-    ∀ (Y : C) (a : R.obj (op Y)), (p : R.obj (op Y)) ^ k * a = 0 → (p : R.obj (op Y)) ∣ a
 
 variable {R R' : Cᵒᵖ ⥤ CommRingCat.{u}} {ρ : R ⟶ R'} {p : ℕ} {ι : Type t} {S : C} {X : ι → C}
   {f : ∀ i, X i ⟶ S}
@@ -110,7 +83,7 @@ variable {D : (finiteProjectiveOver R).DescentData f} {N : Fiber R' S}
 theorem IsInvariant.smul {x : ∀ i, carrier (D.obj i)} (hx : IsInvariant D x) (a : R.obj (op S)) :
     IsInvariant D fun i ↦ (R.map (f i).op).hom a • x i := fun Y q i j u v hu hv ↦ by
   rw [(oneTmul u _).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_smul, hx q u v hu hv,
-    map_map_apply R hu, map_map_apply R hv]
+    Functor.map_map_apply_op R hu, Functor.map_map_apply_op R hv]
 
 /-- If the elements of the ring `R(Y)` killed by `p ^ k` are multiples of `p`, then the same is
 true for elements of the restriction of a finite projective module. -/

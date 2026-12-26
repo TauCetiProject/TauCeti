@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Gluing
+public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Descent.PadicLift.Invariants
 import Mathlib.RingTheory.Nakayama
+import TauCeti.Algebra.Module.Projective.Lift
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.AdicCompletion.SpanSingleton
 
 /-!
@@ -29,11 +32,14 @@ with values in `R'`, and they vanish by effective descent for extensions of `R'`
 ## Main statements
 
 * `TauCeti.finiteProjectiveOver.IsPadicLift.exists_nonempty_iso`: a descent datum is effective if
-  its reduction is.
+  its reduction is effective and additive cocycles with values in `R'` split.
 * `TauCeti.finiteProjectiveOver.IsPadicLift.isEquivalence_toDescentData`: descent along `f` for `R'`
-  implies descent along `f` for `R`.
+  implies descent along `f` for `R` when `f` detects the unit ideal of `R'(S)`.
 
 ## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Theorem 4.1 (ii).
@@ -69,9 +75,9 @@ theorem IsPadicLift.exists_isIso_reduceDesc (hρ : IsPadicLift ρ p) (N : Fiber 
   · refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ ?_
     obtain ⟨x, rfl⟩ := reduce_surjective ρ (hρ.surjective S) _ y
     rw [linearMap_reduceDesc_reduce] at hy
-    obtain ⟨z, hz⟩ := hg' (m x) hy
+    obtain ⟨z, hz⟩ := Submodule.mem_span_singleton_smul_top_iff.mp ((hg' (m x)).mp hy)
     have hx : x = (p : R.obj (op S)) • m.symm z :=
-      m.injective (by rw [hz, map_smul, LinearEquiv.apply_symm_apply])
+      m.injective (by rw [← hz, map_smul, LinearEquiv.apply_symm_apply])
     rw [hx, LinearMap.map_smulₛₗ, map_natCast, hρ.natCast_eq_zero, zero_smul]
   · obtain ⟨x, rfl⟩ := hg y
     exact ⟨reduce ρ _ (m.symm x), by
@@ -101,7 +107,7 @@ private theorem IsPadicLift.exists_isInvariant_family (hρ : IsPadicLift ρ p)
         fun i ↦ by simp only [Prod.fst_add, Prod.snd_add, Pi.add_apply, map_add, hx.2, hy.2]⟩
       smul_mem' a x hx := ⟨hx.1.smul a, fun i ↦ by
         refine (congrArg _ ((reduce ρ _).map_smulₛₗ ((R.map (f i).op).hom a) (x.1 i))).trans ?_
-        rw [map_smul, hx.2 i, natTrans_map_apply]
+        rw [map_smul, hx.2 i, NatTrans.naturality_hom_apply_op]
         exact ((oneTmul (f i) N).map_smulₛₗ _ _).symm⟩ }
   let π : G →ₗ[R.obj (op S)] carrier N := LinearMap.snd _ _ _ ∘ₗ G.subtype
   have hπ : Function.Surjective π := fun n ↦ by
@@ -154,15 +160,19 @@ private theorem IsPadicLift.bijective_linearMap_desc (hρ : IsPadicLift ρ p) {M
     obtain ⟨x, hx⟩ := reduceMap_surjective ρ (hρ.surjective (X i)) (f i) M
       (linearMap (inv γ) (linearMap (mapObjHom (mapRing ρ) e i) (reduce ρ _ y)))
     refine ⟨x, Eq.symm ((Submodule.Quotient.eq _).mpr ?_)⟩
-    rw [← pow_one (Ideal.span {(p : R.obj (op (X i)))}),
-      mem_span_singleton_pow_smul_top_iff_exists, pow_one]
+    rw [Submodule.mem_span_singleton_smul_top_iff]
+    apply (exists_congr fun _ ↦ eq_comm).mp
     refine exists_eq_smul_of_reduce_eq_zero ρ (hρ.dvd (X i)) ?_
-    refine injective_linearMap (mapObjHom (mapRing ρ) e i) ?_
+    refine linearMap_injective_of_isIso (mapObjHom (mapRing ρ) e i) ?_
     rw [map_sub, map_sub, key, hx, ← linearMap_comp_apply, IsIso.inv_hom_id, linearMap_id_apply,
       sub_self, map_zero]
-  refine ⟨LinearMap.injective_of_surjective_of_forall_exists_eq_smul _ hr hsurj ?_, hsurj⟩
+  refine ⟨LinearMap.injective_of_surjective_of_ker_le_smul _ hr hsurj ?_, hsurj⟩
   intro y hy
-  refine exists_eq_smul_of_reduceMap_eq_zero ρ (hρ.dvd (X i)) (f i) (injective_linearMap γ ?_)
+  rw [LinearMap.mem_ker] at hy
+  rw [Submodule.mem_span_singleton_smul_top_iff]
+  apply (exists_congr fun _ ↦ eq_comm).mp
+  refine exists_eq_smul_of_reduceMap_eq_zero ρ (hρ.dvd (X i)) (f i)
+    (linearMap_injective_of_isIso γ ?_)
   rw [← key, hy, map_zero, map_zero, map_zero]
 
 /-- **Effective descent along a `p`-adic lift.** Let `ρ : R ⟶ R'` be a `p`-adic lift such that
@@ -186,11 +196,11 @@ theorem IsPadicLift.isEquivalence_toDescentData (hρ : IsPadicLift ρ p)
     [((finiteProjectiveOver R').toDescentData f).IsEquivalence]
     (hI : ∀ I : Ideal (R'.obj (op S)), (∀ i, I.map (R'.map (f i).op).hom = ⊤) → I = ⊤) :
     ((finiteProjectiveOver R).toDescentData f).IsEquivalence where
-  faithful := (hρ.glues (glues_of_full_of_faithful (f := f))).faithful
-  full := (hρ.glues (glues_of_full_of_faithful (f := f))).full
+  faithful := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).faithful
+  full := (hρ.isSheafFor (isSheafFor_of_full_of_faithful (f := f))).full
   essSurj := ⟨fun D ↦ by
     obtain ⟨N, ⟨e⟩⟩ := Functor.EssSurj.mem_essImage
       (F := (finiteProjectiveOver R').toDescentData f) (((mapRing ρ).mapDescentData f).obj D)
-    exact hρ.exists_nonempty_iso (glues_of_full_of_faithful.splitsCocycles hI) e⟩
+    exact hρ.exists_nonempty_iso (isSheafFor_of_full_of_faithful.splitsCocycles hI) e⟩
 
 end TauCeti.finiteProjectiveOver

@@ -63,6 +63,8 @@ convex.
   `TauCeti.isMonotoneSet_subdifferential` — its graph is a monotone set;
 * `StrictConvexOn.eq_of_mem_subdifferential` — a strictly convex function has disjoint
   subdifferentials at distinct points;
+* `TauCeti.mem_subdifferential_iff_of_forall_smul` — a subgradient at `x` of a positively
+  homogeneous function `f` is a `y` with `B · y ≤ f` and equality at `x`;
 * `TauCeti.convex_subdifferential` and `TauCeti.isClosed_subdifferential` — the subdifferential
   is convex, and closed for a topology making every `B x` continuous;
 * `TauCeti.convex_setOf_mem_subdifferential` — for a convex `f`, the points at which a fixed `y`
@@ -387,6 +389,33 @@ theorem subdifferential_eq_iInter (hr : f x = r) :
   ext y
   simp only [mem_subdifferential_iff, hr, ne_eq, EReal.coe_ne_bot, EReal.coe_ne_top,
     not_false_eq_true, true_and, Set.mem_iInter, Set.mem_ofPred_eq, EReal.coe_add]
+
+/-- **Subgradients of a positively homogeneous function.** If `f (t • x) = t * f x` for all `t > 0`,
+then `y` is a subgradient of `f` at `x` exactly when the linear functional `B · y` is at most `f`
+everywhere and equals `f` at `x`. Homogeneity is needed only at the point `x`. -/
+theorem mem_subdifferential_iff_of_forall_smul
+    (hf : ∀ t : ℝ, 0 < t → f (t • x) = t * f x) :
+    y ∈ subdifferential B f x ↔ (∀ z, (B z y : EReal) ≤ f z) ∧ f x = B x y := by
+  constructor
+  · intro h
+    obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
+      ⟨(f x).toReal, (EReal.coe_toReal (ne_top_of_mem_subdifferential B h)
+        (ne_bot_of_mem_subdifferential B h)).symm⟩
+    -- The subgradient inequality at `t • x` reads `r + (t - 1) * B x y ≤ t * r`.
+    have key (t : ℝ) (ht : 0 < t) : r + (t - 1) * B x y ≤ t * r := by
+      have h' := add_le_of_mem_subdifferential B h (t • x)
+      rw [hf t ht, hr] at h'
+      have h'' : r + B (t • x - x) y ≤ t * r := by exact_mod_cast h'
+      simpa only [map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
+        sub_one_mul] using h''
+    have hxy : r = B x y := by linarith [key 2 two_pos, key (1 / 2) one_half_pos]
+    refine ⟨fun z ↦ ?_, by rw [hr, hxy]⟩
+    have hz := add_le_of_mem_subdifferential B h z
+    rwa [hr, hxy, ← EReal.coe_add, map_sub, LinearMap.sub_apply, add_sub_cancel] at hz
+  · rintro ⟨hle, hx⟩
+    refine ⟨hx ▸ EReal.coe_ne_bot _, hx ▸ EReal.coe_ne_top _, fun z ↦ ?_⟩
+    rw [hx, ← EReal.coe_add, map_sub, LinearMap.sub_apply, add_sub_cancel]
+    exact hle z
 
 /-- The subdifferential is a convex set: it is an intersection of half-spaces, or empty. -/
 theorem convex_subdifferential (f : E → EReal) (x : E) : Convex ℝ (subdifferential B f x) := by

@@ -43,6 +43,9 @@ it with `F.map u.op.toLoc` are expensive to check. Giving the comparison a type 
 
 ## References
 
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
+
 * [Stacks Project, Tag 026A](https://stacks.math.columbia.edu/tag/026A) for descent data in a
   fibred category.
 -/
@@ -72,6 +75,11 @@ theorem mapCompIso_hom (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z 
     (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
     (mapCompIso F u g gu h M).hom = (F.mapComp' u.op.toLoc g.op.toLoc gu.op.toLoc
       (by rw [← h]; rfl)).hom.toNatTrans.app M := (rfl)
+
+theorem mapCompIso_inv (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) {X Y Z : C} (u : Y ⟶ X)
+    (g : Z ⟶ Y) (gu : Z ⟶ X) (h : g ≫ u = gu) (M : F.obj (.mk (op X))) :
+    (mapCompIso F u g gu h M).inv = (F.mapComp' u.op.toLoc g.op.toLoc gu.op.toLoc
+      (by rw [← h]; rfl)).inv.toNatTrans.app M := (rfl)
 
 section PullHom
 
@@ -104,6 +112,10 @@ def homApp {M M' : F.obj (.mk (op S))}
     (F.map (f i).op.toLoc).toFunctor.obj M ⟶ (F.map (f i).op.toLoc).toFunctor.obj M' :=
   ψ.hom i
 
+theorem homApp_eq {M M' : F.obj (.mk (op S))}
+    (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') (i : ι) :
+    homApp ψ i = ψ.hom i := (rfl)
+
 theorem homApp_comm {M M' : F.obj (.mk (op S))}
     (ψ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj M') {Y : C} (q : Y ⟶ S) {i j : ι}
     (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
@@ -129,6 +141,12 @@ def objIsoApp {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i
     (F.map (f i).op.toLoc).toFunctor.obj M ≅ D.obj i :=
   isoApp φ i
 
+theorem objIsoApp_hom {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i : ι) :
+    (objIsoApp φ i).hom = φ.hom.hom i := isoApp_hom φ i
+
+theorem objIsoApp_inv {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) (i : ι) :
+    (objIsoApp φ i).inv = φ.inv.hom i := isoApp_inv φ i
+
 theorem objIsoApp_comm {M : F.obj (.mk (op S))} (φ : (F.toDescentData f).obj M ≅ D) {Y : C}
     (q : Y ⟶ S) {i j : ι} (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q) (hv : v ≫ f j = q) :
     (F.map u.op.toLoc).toFunctor.map (objIsoApp φ i).hom ≫ D.hom q u v hu hv =
@@ -145,6 +163,16 @@ def objIsoMk {M : F.obj (.mk (op S))} (φ : ∀ i, (F.map (f i).op.toLoc).toFunc
           (F.map v.op.toLoc).toFunctor.map (φ j).hom) : (F.toDescentData f).obj M ≅ D :=
   DescentData.isoMk φ h
 
+@[simp]
+theorem objIsoApp_objIsoMk {M : F.obj (.mk (op S))}
+    (φ : ∀ i, (F.map (f i).op.toLoc).toFunctor.obj M ≅ D.obj i)
+    (h : ∀ ⦃Y : C⦄ (q : Y ⟶ S) ⦃i j : ι⦄ (u : Y ⟶ X i) (v : Y ⟶ X j) (hu : u ≫ f i = q)
+      (hv : v ≫ f j = q), (F.map u.op.toLoc).toFunctor.map (φ i).hom ≫ D.hom q u v hu hv =
+        ((mapCompIso F (f i) u q hu M).inv ≫ (mapCompIso F (f j) v q hv M).hom) ≫
+          (F.map v.op.toLoc).toFunctor.map (φ j).hom) (i : ι) :
+    objIsoApp (objIsoMk φ h) i = φ i :=
+  isoApp_isoMk (D₁ := (F.toDescentData f).obj M) (D₂ := D) φ h i
+
 section StrongTrans
 
 variable (η : F ⟶ G) {N : G.obj (.mk (op S))}
@@ -155,6 +183,8 @@ isomorphism from `η D` to the descent datum of an object `N` over `S`. -/
 def mapObjHom (i : ι) : (η.app (.mk (op (X i)))).toFunctor.obj (D.obj i) ⟶
     (G.map (f i).op.toLoc).toFunctor.obj N :=
   e.inv.hom i
+
+theorem mapObjHom_eq (i : ι) : mapObjHom η e i = e.inv.hom i := (rfl)
 
 instance (i : ι) : IsIso (mapObjHom η e i) :=
   ⟨e.hom.hom i, congrArg (fun φ ↦ φ.hom i) e.inv_hom_id, congrArg (fun φ ↦ φ.hom i) e.hom_inv_id⟩

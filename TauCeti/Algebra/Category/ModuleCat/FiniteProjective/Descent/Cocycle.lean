@@ -20,11 +20,12 @@ morphisms. An additive cocycle along `f` assigns to a pair of morphisms `u : Y �
 that `y u w = y u v + y v w`. It is a coboundary if `y u v = v^* z j - u^* z i` for a family of
 elements `z i ∈ R(X i)`.
 
-If descent of finite projective modules over `R` along `f` is effective, then every additive cocycle
-is a coboundary (`Glues.splitsCocycles`): the cocycle defines a descent datum on the free module of
-rank two, by the unipotent matrices with entry `y u v`, and the object which descends it is an
-extension of `R(S)` by itself, which splits. In terms of cohomology, `H¹` of the family with values
-in `R` vanishes. No exactness of the Čech complex is needed as input.
+Assume that finite projective modules satisfy effective descent along `f` and that an
+ideal of `R(S)` generating the unit ideal in every `R(X i)` is the unit ideal. Then each
+additive cocycle is a coboundary (`IsSheafFor.splitsCocycles`). Descend the rank-two free modules
+with unipotent transitions given by the cocycle. Unit-ideal detection makes the descended
+projection onto `R(S)` surjective, so it splits. The sheaf condition `IsSheafFor R f` supplies
+degree-zero exactness. No higher Čech exactness is assumed.
 
 ## Main definitions
 
@@ -35,10 +36,13 @@ in `R` vanishes. No exactness of the Čech complex is needed as input.
 
 * `TauCeti.finiteProjectiveOver.SplitsCocycles.exists_eq_sub`: then additive cocycles with values in
   a finite projective module over `R(S)` are coboundaries.
-* `TauCeti.finiteProjectiveOver.Glues.splitsCocycles`: effective descent implies that every additive
-  cocycle is a coboundary.
+* `TauCeti.finiteProjectiveOver.IsSheafFor.splitsCocycles`: effective descent and unit-ideal
+  detection imply that every additive cocycle is a coboundary.
 
 ## References
+
+* Adapted from the W2 drafts in `dadaurs/TauCeti`, directory `drafts/W2` at commit
+  `1818de12c886526fc8e7164b51a314b9d85dab2b`.
 
 * B. Bhatt and P. Scholze, *Projectivity of the Witt vector affine Grassmannian*, Invent. Math.
   209 (2017), Theorem 4.1 and Corollary 4.4.
@@ -138,7 +142,7 @@ private noncomputable def twistMap {Y : C} (q : Y ⟶ S) {j : ι} (v : Y ⟶ X j
     (c * (R.map q.op).hom (l x)) • oneTmul v _ (oneTmul (f j) N e)
   map_add' x x' := by simp only [map_add, mul_add, add_smul]; abel
   map_smul' a x := by
-    rw [(oneTmul (f j) N).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, map_map_apply R hv, map_smul,
+    rw [(oneTmul (f j) N).map_smulₛₗ, (oneTmul v _).map_smulₛₗ, Functor.map_map_apply_op R hv, map_smul,
       smul_eq_mul, map_mul, smul_add, smul_smul, mul_left_comm]
 
 /-- The transition morphism `1 + c (e ⊗ l)` between the restrictions of `N`. -/
@@ -181,7 +185,7 @@ private noncomputable def twist (hle : l e = 0) (hy : IsAddCocycle R f y) :
     refine hom_ext_pullbackObj fun x ↦ ?_
     rw [← restrict_oneTmul u g _ rfl, linearMap_pullHom, linearMap_twistHom, restrict_oneTmul,
       linearMap_twistHom, hy.comp, map_add, (restrict v g _ rfl _).map_smulₛₗ, restrict_oneTmul,
-      restrict_oneTmul, map_mul, map_map_apply R rfl]
+      restrict_oneTmul, map_mul, Functor.map_map_apply_op R rfl]
   hom_self Y q i u hu := by
     refine hom_ext_pullbackObj fun x ↦ ?_
     have h0 : y u u rfl = 0 := by simpa using hy.add u u u rfl rfl
@@ -212,7 +216,7 @@ private theorem restrict_eq_of_twistHom {E : Fiber R S} {e : carrier N}
   rw [linearMap_comp_apply, linearMap_map_oneTmul, linearMap_comp_apply,
     linearMap_mapCompIso_inv_hom_oneTmul, linearMap_map_oneTmul, linearMap_twistHom_oneTmul,
     ← linearMap_mapCompIso_hom_restrict (f j) v q hv] at h1
-  exact (injective_linearMap _ h1).symm
+  exact (linearMap_injective_of_isIso _ h1).symm
 
 end Twist
 
@@ -256,7 +260,8 @@ every additive cocycle along `f` with values in `R` is a coboundary.
 The hypothesis on ideals cannot be omitted. For the covering of the punctured affine plane by the
 two basic opens `D(x)` and `D(y)`, and `S` the affine plane, the other hypotheses hold, but the
 first cohomology of the punctured plane does not vanish. -/
-theorem Glues.splitsCocycles (h : Glues R f) [((finiteProjectiveOver R).toDescentData f).EssSurj]
+theorem IsSheafFor.splitsCocycles (h : IsSheafFor R f)
+    [((finiteProjectiveOver R).toDescentData f).EssSurj]
     (hI : ∀ I : Ideal (R.obj (op S)), (∀ i, I.map (R.map (f i).op).hom = ⊤) → I = ⊤) :
     SplitsCocycles R f := by
   intro y hy
