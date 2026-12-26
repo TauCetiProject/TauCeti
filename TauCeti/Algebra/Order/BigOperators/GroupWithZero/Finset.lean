@@ -39,6 +39,14 @@ products.
 `s` and `t` with equally many elements: if the function is nonnegative on `s`, `1 ≤ r`, and the
 values on `t \ s` are at least `r` times those on `s \ t`, the product over `t` is at least `r`
 times that over `s`.
+
+`Finset.prod_le_of_forall_one_lt_eq` bounds a product by a common upper bound `C ≥ 1` of its
+factors, if at most one factor is greater than `1`.
+
+`Finset.prod_pow_nonneg` and `Finset.prod_pow_le_prod_pow_mul_prod_pow` are about the weights
+`∏ i ∈ s, f i ^ n i` of exponent families `n : ι → ℕ`, as used for the weighted Mahler
+coefficients in `TauCeti/NumberTheory/Padics/MahlerBasis/BinomialAnalytic.lean`: they are
+nonnegative on nonnegative bases, and submultiplicative along `γ ≤ α + β` on bases `f i ≥ 1`.
 -/
 
 public section
@@ -130,6 +138,26 @@ theorem mul_prod_le_prod_of_card_eq [DecidableEq ι] {t : Finset ι} (hcard : #s
   · exact mul_le_mul_of_nonneg_left hsdiff
       (prod_nonneg_of_nonempty hst fun i hi ↦ hf i (mem_inter.1 hi).1)
 
+section ZeroLEOneClass
+
+variable [ZeroLEOneClass R]
+
+/-- If `0 ≤ f i` for every `i ∈ s`, then the weight `∏ i ∈ s, f i ^ n i` is nonnegative. -/
+theorem prod_pow_nonneg (hf : ∀ i ∈ s, 0 ≤ f i) (n : ι → ℕ) : 0 ≤ ∏ i ∈ s, f i ^ n i :=
+  prod_nonneg fun i hi ↦ pow_nonneg (hf i hi) _
+
+/-- If `1 ≤ f i` and `γ i ≤ α i + β i` for every `i ∈ s`, then the weight
+`∏ i ∈ s, f i ^ γ i` is at most `(∏ i ∈ s, f i ^ α i) * ∏ i ∈ s, f i ^ β i`. -/
+theorem prod_pow_le_prod_pow_mul_prod_pow (hf : ∀ i ∈ s, 1 ≤ f i) {α β γ : ι → ℕ}
+    (h : ∀ i ∈ s, γ i ≤ α i + β i) :
+    ∏ i ∈ s, f i ^ γ i ≤ (∏ i ∈ s, f i ^ α i) * ∏ i ∈ s, f i ^ β i := by
+  rw [← prod_mul_distrib]
+  refine prod_le_prod₀ (fun i hi ↦ pow_nonneg (zero_le_one.trans (hf i hi)) _) fun i hi ↦ ?_
+  rw [← pow_add]
+  exact pow_le_pow_right₀ (hf i hi) (h i hi)
+
+end ZeroLEOneClass
+
 end PosMulMono
 
 section PosMulStrictMono
@@ -177,6 +205,26 @@ theorem exists_mul_le_mul_of_prod_le_prod {σ : ι → ι} (hσ : Set.MapsTo σ 
     obtain ⟨i, hi, hgi⟩ := hpos
     have h0 : ∏ i ∈ s, g i * g (σ i) = 0 := prod_eq_zero hi (le_antisymm hgi (hg₂ i hi))
     exact (h0 ▸ hle).not_gt (prod_pos fun j hj ↦ (hg₂ j hj).trans_lt (hlt j hj))
+
+end LinearOrder
+
+section LinearOrder
+
+variable [LinearOrder R] [ZeroLEOneClass R] [PosMulMono R]
+
+/-- If `0 ≤ f i ≤ C` on a finset `s`, `1 ≤ C` and at most one `i ∈ s` has `1 < f i`, then
+`∏ i ∈ s, f i ≤ C`. -/
+theorem prod_le_of_forall_one_lt_eq {C : R} (h0 : ∀ i ∈ s, 0 ≤ f i) (hC : 1 ≤ C)
+    (hf : ∀ i ∈ s, f i ≤ C) (h : ∀ i ∈ s, ∀ j ∈ s, 1 < f i → 1 < f j → i = j) :
+    ∏ i ∈ s, f i ≤ C := by
+  classical
+  by_cases! hs : ∃ i ∈ s, 1 < f i
+  · obtain ⟨i, hi, hi1⟩ := hs
+    rw [← mul_prod_erase s f hi]
+    refine (mul_le_of_le_one_right (h0 i hi) (prod_le_one₀
+      (fun j hj ↦ h0 j (mem_of_mem_erase hj)) fun j hj ↦ ?_)).trans (hf i hi)
+    exact not_lt.1 fun hj1 ↦ ne_of_mem_erase hj (h j (mem_of_mem_erase hj) i hi hj1 hi1)
+  · exact (prod_le_one₀ h0 hs).trans hC
 
 end LinearOrder
 

@@ -10,6 +10,8 @@ public import TauCeti.Combinatorics.Tree.HomeomorphicEmbedding
 import TauCeti.Combinatorics.Tree.Kruskal
 import TauCeti.Data.List.Forall2
 import Mathlib.Basic.Finite.Sum
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Simplification orders are well-founded
@@ -18,6 +20,7 @@ A strict order on terms that is monotone and has the subterm property is a simpl
 Dershowitz's theorem says that over finitely many function symbols and finitely many variables a
 simplification order is well-founded. The proof reads a term as a plane tree whose nodes carry
 function symbols and variables, and applies Kruskal's tree theorem.
+We also show that comparing terms by decreasing node count is monotone in every argument.
 
 Dershowitz's termination theorem drops the finiteness of the signature and of the variables: a
 finite set of rewrite rules terminates when its rules decrease in a stable simplification order.
@@ -32,6 +35,7 @@ and of the rules occur, and Kruskal's theorem applies to plane trees with these 
 
 ## Main statements
 
+* `TauCeti.isMonotoneTermRel_size_toPlaneTree_gt` proves monotonicity of reverse node count.
 * `TauCeti.eq_or_rel_of_embeds_toPlaneTree`: if the tree of `s` embeds into the
   tree of `t`, then `s = t` or `s` lies below `t` in every transitive monotone relation with the
   subterm property.
@@ -98,6 +102,13 @@ namespace TauCeti
 open FirstOrder Language Term
 
 variable {L : Language} {α : Type*} {r : L.Term α → L.Term α → Prop}
+
+/-- Ordering terms by decreasing node count is monotone in every argument. -/
+theorem isMonotoneTermRel_size_toPlaneTree_gt :
+    IsMonotoneTermRel (InvImage (· > ·) (fun t : L.Term α => t.toPlaneTree.size)) :=
+  (isMonotoneTermRel_invImage_lt (fun _ v => 1 + ∑ i, v i)
+    (fun _ _ _ h => Nat.add_lt_add_left (Fintype.sum_strictMono h) 1)
+    (fun f ts => by simp [List.sum_ofFn, Function.comp_def])).flip
 
 /-- If the tree of `s` embeds into the tree of `t` with equal labels, then `s = t` or `s` lies below
 `t` in every transitive monotone relation with the subterm property. -/

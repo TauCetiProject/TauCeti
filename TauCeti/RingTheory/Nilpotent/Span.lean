@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.Span.Basic
 public import Mathlib.RingTheory.Nilpotent.Basic
-import Mathlib.Tactic.Abel
+import TauCeti.Algebra.Algebra.SuccessiveApproximation
 
 /-!
 # Multiplicative generation along a nilpotent scalar
@@ -23,6 +23,8 @@ set to be extended to arbitrary sums, one power of the variable at a time.
 
 public section
 
+open scoped Pointwise
+
 /-- If `t` is a nilpotent scalar, then `1 + t • y` is a unit. -/
 theorem IsNilpotent.isUnit_one_add_smul {T B : Type*} [CommRing T] [Semiring B]
     [Algebra T B] {t : T} (ht : IsNilpotent t) (y : B) : IsUnit (1 + t • y) := by
@@ -35,39 +37,24 @@ theorem IsNilpotent.isUnit_one_add_smul {T B : Type*} [CommRing T] [Semiring B]
 namespace Submonoid
 
 /-- To contain every `1 + t • x` for a nilpotent scalar `t`, it suffices for a submonoid
-to contain these elements for scalar multiples of a spanning set. -/
+to contain these elements for scalar multiples of a spanning set. This is the case `t ^ n = 0` of
+the approximation `Submonoid.exists_one_add_smul_mem_eq_add_pow_smul`. -/
 theorem one_add_smul_mem_of_isNilpotent_of_span_eq_top
     {S R : Type*} [CommRing S] [Semiring R] [Algebra S R] (M : Submonoid R)
     {t : S} (ht : IsNilpotent t) {s : Set R} (hs : Submodule.span S s = ⊤)
     (hgen : ∀ b ∈ s, ∀ c : S, 1 + (t * c) • b ∈ M) (x : R) : 1 + t • x ∈ M := by
   let : Ring R := Algebra.semiringToRing S
-  obtain ⟨n, hn⟩ := id ht
-  suffices h : ∀ k ≤ n, ∀ a : R, 1 + t ^ (k + 1) • a ∈ M by
-    simpa using h 0 (Nat.zero_le _) x
-  intro k hk
-  induction hk using Nat.decreasingInduction with
-  | self => simp [pow_succ, hn]
-  | of_succ k _ ih =>
-    intro a
-    have ha : a ∈ Submodule.span S s := hs ▸ Submodule.mem_top
-    induction ha using Submodule.closure_induction with
-    | zero => simp
-    | smul_mem c b hb => simpa [smul_smul, pow_succ', mul_assoc] using hgen b hb (t ^ k * c)
-    | add a b _ _ ha hb =>
-      -- The error in multiplying the two linear factors has order 2(k+1).
-      -- Their product is a unit, so a factor of order k+2 corrects it.
-      obtain ⟨u, hu⟩ := ((ht.pow_succ k).isUnit_one_add_smul a).mul
-        ((ht.pow_succ k).isUnit_one_add_smul b)
-      let e := t ^ k • (a * b)
-      have herr : t ^ (k + 1 + 1) • e = (t ^ (k + 1) • a) * (t ^ (k + 1) • b) := by
-        simp only [e, smul_mul_assoc, mul_smul_comm, smul_smul, ← pow_add]
-        congr 2
-        omega
-      have hfactor : (u : R) * (1 + t ^ (k + 1 + 1) • (↑u⁻¹ * (-e))) =
-          1 + t ^ (k + 1) • (a + b) := by
-        rw [mul_add, mul_smul_comm, ← mul_assoc, Units.mul_inv]
-        simp only [mul_one, one_mul, smul_neg, herr, hu, add_mul, mul_add, smul_add]
-        abel
-      exact hfactor ▸ M.mul_mem (hu ▸ M.mul_mem ha hb) (ih _)
+  obtain ⟨n, hn⟩ := ht
+  -- Approximate `1 + t • x` to order `n + 1` by an element of `M`; the error vanishes.
+  have hs' : ((⊤ : NonUnitalSubalgebra S R) : Set R) ⊆
+      AddSubmonoid.closure ((Set.univ : Set S) • s) := fun y _ ↦ by
+    rw [SetLike.mem_coe, ← Submodule.span_eq_closure, hs]
+    exact Submodule.mem_top
+  obtain ⟨w, -, hw, y, -, rfl⟩ := M.exists_one_add_smul_mem_eq_add_pow_smul (t := t)
+    (fun _ _ ↦ NonUnitalAlgebra.mem_top) hs' (by
+      rintro _ ⟨c, -, b, hb, rfl⟩ k
+      simpa [smul_smul, pow_succ', mul_assoc] using hgen b hb (t ^ k * c))
+    (NonUnitalAlgebra.mem_top (x := x)) n
+  simpa [hn] using hw
 
 end Submonoid

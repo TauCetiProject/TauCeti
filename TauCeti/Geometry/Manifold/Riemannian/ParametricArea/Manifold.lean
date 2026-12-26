@@ -77,7 +77,7 @@ theorem jacobian_nonneg (x : M) : 0 ≤ g.jacobian h f x := Real.sqrt_nonneg _
 the metric factor raised to the source dimension. -/
 theorem jacobian_le_of_inner_le {m' : ℕ∞ω}
     (h' : ContMDiffRiemannianMetric J m' F (TangentSpace J : N → Type _)) (x : M)
-    {c : ℝ} (hc : 0 ≤ c) (hle : ∀ v, h'.inner (f x) v v ≤ c * h.inner (f x) v v) :
+    {c : ℝ} (hle : ∀ v, h'.inner (f x) v v ≤ c * h.inner (f x) v v) :
     g.jacobian h' f x ≤ Real.sqrt c ^ Module.finrank ℝ E * g.jacobian h f x := by
   let b := Module.finBasis ℝ (TangentSpace I x)
   let v (i : Fin (Module.finrank ℝ (TangentSpace I x))) := mfderiv I J f x (b i)
@@ -86,7 +86,7 @@ theorem jacobian_le_of_inner_le {m' : ℕ∞ω}
     Real.sqrt_div (h.posSemidef_matrix_inner (f x) v).det_nonneg, ← mul_div_assoc]
   refine div_le_div_of_nonneg_right ?_ (Real.sqrt_nonneg _)
   simpa only [Fintype.card_fin, finrank_tangentSpace] using
-    h.sqrt_det_matrix_inner_le_of_inner_le h' (f x) v hc hle
+    h.sqrt_det_matrix_inner_le_of_inner_le h' (f x) v hle
 
 /-- At each point, an immersion's Jacobian is the relative volume density of its
 induced metric. -/
@@ -115,13 +115,13 @@ theorem parametricArea_def [LindelofSpace M] :
 with the dimension-dependent Jacobian factor. -/
 theorem parametricArea_le_of_inner_le [LindelofSpace M] {m' : ℕ∞ω}
     (h' : ContMDiffRiemannianMetric J m' F (TangentSpace J : N → Type _))
-    {c : ℝ} (hc : 0 ≤ c) (hle : ∀ x v, h'.inner (f x) v v ≤ c * h.inner (f x) v v) :
+    {c : ℝ} (hle : ∀ x v, h'.inner (f x) v v ≤ c * h.inner (f x) v v) :
     g.parametricArea h' f ≤
       ENNReal.ofReal (Real.sqrt c ^ Module.finrank ℝ E) * g.parametricArea h f := by
   rw [parametricArea_def, parametricArea_def, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   refine lintegral_mono fun x ↦ ?_
   rw [← ENNReal.ofReal_mul (pow_nonneg (Real.sqrt_nonneg _) _)]
-  exact ENNReal.ofReal_le_ofReal (g.jacobian_le_of_inner_le h f h' x.ofWithMetric hc (hle _))
+  exact ENNReal.ofReal_le_ofReal (g.jacobian_le_of_inner_le h f h' x.ofWithMetric (hle _))
 
 /-- For an immersion, parametric area equals the mass of the source manifold for the
 induced metric. -/

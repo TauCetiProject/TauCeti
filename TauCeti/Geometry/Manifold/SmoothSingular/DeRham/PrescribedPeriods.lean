@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Wedge
 public import TauCeti.Geometry.Manifold.SmoothSingular.Area
 public import TauCeti.Geometry.Manifold.SmoothSingular.DeRham.Equiv
 public import TauCeti.Geometry.Manifold.SmoothSingular.Period
@@ -38,6 +39,8 @@ cochain with the values of `η`, which vanishes on cycles, so the periods of `φ
 vanish is exact (`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`): its integration
 cochain vanishes on integral cycles, so, `ℝ` being injective, it is a coboundary. In degree one this
 is `TauCeti.mem_exactForms_one_iff_homologyPeriodHom_eq_zero`, stated there for periods along loops.
+So the periods of a wedge product of closed forms of positive degrees depend only on the periods of
+the factors (`TauCeti.closedFormHomologyPeriod_wedge_congr`).
 In degree two, read through the integrals `TauCeti.areaHom` over classes of `H₂(M; ℤ)`, a closed
 two-form is exact exactly when all these integrals vanish
 (`TauCeti.mem_exactForms_iff_areaHom_eq_zero`).
@@ -64,6 +67,8 @@ bounded area.
   map of a closed form.
 * `TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`: a closed form of positive degree is
   exact exactly when its period map vanishes.
+* `TauCeti.closedFormHomologyPeriod_wedge_congr`: the periods of a wedge product of closed forms
+  of positive degrees depend only on the periods of the factors.
 * `TauCeti.mem_exactForms_iff_areaHom_eq_zero`: a closed two-form is exact exactly when its
   integrals over all classes of `H₂(M; ℤ)` vanish.
 * `TauCeti.span_range_closedFormHomologyPeriod`: the period maps of closed forms span the real
@@ -258,6 +263,32 @@ theorem mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ : closedForms I 
   ext x
   exact (DFunLike.congr_fun hT (x : _ ⧸ d.ker)).symm.trans
     (intLinearMapAddEquivAddMonoidHom_symm_apply_apply T _).symm
+
+/-- **The periods of a wedge product depend only on the periods of the factors.** If the closed
+`(p + 1)`-forms `φ` and `φ'` have the same periods, and so do the closed `(q + 1)`-forms `θ` and
+`θ'`, then `φ ∧ θ` and `φ' ∧ θ'` have the same periods: the factors differ by exact forms
+(`TauCeti.mem_exactForms_iff_closedFormHomologyPeriod_eq_zero`), and so do the wedge products. -/
+theorem closedFormHomologyPeriod_wedge_congr {q : ℕ} {φ φ' : closedForms I M (p + 1)}
+    {θ θ' : closedForms I M (q + 1)}
+    (hφ : closedFormHomologyPeriod φ = closedFormHomologyPeriod φ')
+    (hθ : closedFormHomologyPeriod θ = closedFormHomologyPeriod θ') :
+    closedFormHomologyPeriod (⟨SmoothForm.wedge φ.val θ.val,
+        SmoothForm.wedge_mem_closedForms φ.property θ.property⟩ :
+          closedForms I M (p + 1 + (q + 1))) =
+      closedFormHomologyPeriod (⟨SmoothForm.wedge φ'.val θ'.val,
+        SmoothForm.wedge_mem_closedForms φ'.property θ'.property⟩ :
+          closedForms I M (p + 1 + (q + 1))) := by
+  have h₁ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (φ - φ')).2
+    (by rw [closedFormHomologyPeriod_sub, hφ, sub_self])
+  have h₂ := (mem_exactForms_iff_closedFormHomologyPeriod_eq_zero (θ - θ')).2
+    (by rw [closedFormHomologyPeriod_sub, hθ, sub_self])
+  rw [← sub_eq_zero, ← closedFormHomologyPeriod_sub]
+  refine closedFormHomologyPeriod_eq_zero_of_mem_exactForms _ ?_
+  have h := add_mem (SmoothForm.wedge_mem_exactForms_of_left_mem h₁ θ.property)
+    (SmoothForm.wedge_mem_exactForms_of_right_mem φ'.property h₂)
+  convert h using 1
+  simp only [Submodule.coe_sub, map_sub, LinearMap.sub_apply]
+  abel
 
 /-- **A closed two-form is exact exactly when its integrals over `H₂(M; ℤ)` vanish.** The integral
 `TauCeti.areaHom` is minus the period read with `ULift ℤ` coefficients, so this is
