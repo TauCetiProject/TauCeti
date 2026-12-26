@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.Divisible.Prufer
 public import TauCeti.NumberTheory.Padics.RatCast
+import TauCeti.Algebra.Group.Primary.Basic
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
@@ -123,5 +125,21 @@ theorem ratCirclePrimaryEquivPadicQuotient_symm_mk (q : ℚ)
       (Submodule.Quotient.mk (q : ℚ_[p])) = ⟨q, hq⟩ := by
   apply (ratCirclePrimaryEquivPadicQuotient p).injective
   rw [AddEquiv.apply_symm_apply, ratCirclePrimaryEquivPadicQuotient_apply]
+
+local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
+local notation "𝔭" => Ideal.span {(p : ℤ)}
+
+variable {A : Type*} [AddCommGroup A] [Module.Finite ℤ A] in
+/-- A single power of `p` kills all values of a `ℚ_p/ℤ_p`-valued character on a finitely
+generated abelian group. -/
+theorem _root_.AddMonoidHom.exists_pow_nsmul_eq_zero_padicQuotient (f : A →+ D) :
+    ∃ n : ℕ, p ^ n • f = 0 := by
+  have hD := (AddCommGroup.primaryComponent.isAddPGroup (AddCircle (1 : ℚ)) p).of_equiv
+    (ratCirclePrimaryEquivPadicQuotient p)
+  have h (x : D) : x ∈ (𝔭).primaryComponent D :=
+    (mem_primaryComponent_iff_exists_pow_nsmul p x).mpr (hD x)
+  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp
+    ((𝔭).mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
+  exact ⟨n, AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hn x⟩
 
 end TauCeti

@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import TauCeti.RingTheory.AdicCompletion.Basic
-import Mathlib.RingTheory.Ideal.Quotient.Index
 
 /-!
 # The p-adic completion of an abelian group as a topological module
@@ -25,8 +24,7 @@ of the p-adic integers via `PadicInt.adicCompletionRingEquiv`. The continuity cr
 of any topology on the original group.
 
 The completion vanishes exactly when multiplication by `p` is surjective
-(`subsingleton_iff_surjective_nsmul`). Finitely generated groups have finite reductions
-(`finite_quotient_span_pow_smul_top`), as needed for character biduality.
+(`subsingleton_iff_surjective_nsmul`).
 -/
 
 public section
@@ -67,14 +65,6 @@ theorem subsingleton_of_coprime (h : (Nat.card A).Coprime p) :
   subsingleton_iff_surjective_nsmul.mpr h.nsmul_right_bijective.surjective
 
 end
-
-/-- Every reduction of a finitely generated group modulo a power of a nonzero
-integer is finite. -/
-theorem finite_quotient_span_pow_smul_top (p : ℕ) [NeZero p] (A : Type*) [AddCommGroup A]
-    [Module.Finite ℤ A] (n : ℕ) : Finite (A ⧸ (Ideal.span {(p : ℤ)} ^ n • ⊤ : Submodule ℤ A)) := by
-  have : Finite (ℤ ⧸ Ideal.span {(p : ℤ)} ^ n) :=
-    Finite.of_equiv _ (Int.quotientSpanNatPowEquivZMod p n).symm.toEquiv
-  exact Submodule.finite_quotient_smul _ (Module.Finite.fg_top (R := ℤ) (M := A))
 
 variable (p : ℕ) (A : Type*) [AddCommGroup A]
 

@@ -553,6 +553,19 @@ end Ideal
 
 namespace TauCeti
 
+variable (p : ℕ) {B : Type*} [AddCommGroup B] [Module ℤ B]
+
+/-- Torsion by the `n`th power of the ideal `(p)` means annihilation by `p ^ n`. -/
+theorem mem_torsionBySet_pow_iff (b : B) (n : ℕ) :
+    b ∈ Submodule.torsionBySet ℤ B ↑(Ideal.span {(p : ℤ)} ^ n) ↔ p ^ n • b = 0 := by
+  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
+    Submodule.mem_torsionBy_iff, ← Nat.cast_pow, Nat.cast_smul_eq_nsmul ℤ]
+
+/-- The `(p)`-primary submodule consists of elements killed by some natural power of `p`. -/
+theorem mem_primaryComponent_iff_exists_pow_nsmul (b : B) :
+    b ∈ (Ideal.span {(p : ℤ)}).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
+  simp only [Ideal.primaryComponent_mem, mem_torsionBySet_pow_iff]
+
 /-- The additive `p`-primary component is the `(p)`-primary submodule over the integers. -/
 theorem primaryComponent_toIntSubmodule_eq (A : Type*) [AddCommGroup A] (p : ℕ) :
     (AddCommGroup.primaryComponent A p).toIntSubmodule =

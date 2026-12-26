@@ -270,3 +270,14 @@ variable {I} in
 ideal. -/
 theorem Ideal.subsingleton_adicCompletion_iff : Subsingleton (AdicCompletion I R) ↔ I = ⊤ := by
   rw [AdicCompletion.subsingleton_iff, smul_eq_mul, Ideal.mul_top]
+
+open AdicCompletion in
+variable {I} in
+/-- A completed element is congruent modulo the corresponding ideal power to the image
+of any representative of its residue. -/
+theorem Ideal.FG.smodEq_of_eval_eq (hI : I.FG) (M : Type*) [AddCommGroup M] [Module R M]
+    {n : ℕ} {x : AdicCompletion I M} {m : M}
+    (hm : eval I M n x = Submodule.Quotient.mk m) :
+    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
+  rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
+    Submodule.mkQ_apply, hm, sub_self]

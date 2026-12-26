@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.CharacterModule.Bidual
-import Mathlib.RingTheory.AdicCompletion.Completeness
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Characters and adic completion
@@ -25,13 +25,6 @@ namespace Ideal.FG
 
 variable {R : Type*} [CommRing R] {I : Ideal R} (hI : I.FG)
   (M : Type*) [AddCommGroup M] [Module R M]
-
-include hI in
-private theorem smodEq_of_eval_eq {n : ℕ} {x : AdicCompletion I M} {m : M}
-    (hm : eval I M n x = Submodule.Quotient.mk m) :
-    x ≡ of I M m [SMOD (I ^ n • ⊤ : Submodule R (AdicCompletion I M))] := by
-  rw [SModEq.sub_mem, pow_smul_top_eq_ker_eval hI, LinearMap.mem_ker, map_sub, eval_of,
-    mkQ_apply, hm, sub_self]
 
 /-- Restriction of ideal-power torsion characters along the completion map. -/
 def adicCharacterEquiv :

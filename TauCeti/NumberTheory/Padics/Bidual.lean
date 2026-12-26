@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Module.CharacterModule.Completion
 public import TauCeti.NumberTheory.Padics.Completion
 public import TauCeti.NumberTheory.Padics.PruferQuotient
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+import TauCeti.RingTheory.Finiteness.Cardinality
+import TauCeti.RingTheory.Ideal.Span.Basic
+import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 
 /-!
 # The p-adic character double dual
@@ -62,40 +65,7 @@ private theorem exists_circleLift (χ : CharacterModule A)
   simpa [circleEmbedding_apply, g] using!
     congrArg Subtype.val (AddMonoidHom.codRestrict_apply χ (ratCirclePrimaryComponent p) h x)
 
-omit [Fact p.Prime] in
-private theorem mem_torsionBySet_pow_iff {B : Type*} [AddCommGroup B] [m : Module ℤ B]
-    (b : B) (n : ℕ) :
-    b ∈ Submodule.torsionBySet ℤ B ↑(𝔭 ^ n) ↔ p ^ n • b = 0 := by
-  rw [Ideal.span_singleton_pow, Submodule.torsionBySet_ideal_span_singleton_eq,
-    Submodule.mem_torsionBy_iff]
-  have he : m.smul ((p : ℤ) ^ n) b = p ^ n • b := by
-    refine (int_smul_eq_zsmul m _ _).trans ?_
-    rw [← Int.natCast_pow, natCast_zsmul]
-  exact ⟨he.symm.trans, he.trans⟩
-
-omit [Fact p.Prime] in
-private theorem mem_primaryComponent_iff_exists_pow_nsmul {B : Type*} [AddCommGroup B]
-    [Module ℤ B] (b : B) :
-    b ∈ (𝔭).primaryComponent B ↔ ∃ n : ℕ, p ^ n • b = 0 := by
-  simp only [Ideal.primaryComponent_mem, mem_torsionBySet_pow_iff]
-
 variable [Module.Finite ℤ A]
-
-variable {A} in
-/-- A single power of `p` kills all values of a `ℚ_p/ℤ_p`-valued character on a finitely
-generated abelian group. -/
-theorem _root_.AddMonoidHom.exists_pow_nsmul_eq_zero_padicQuotient (f : A →+ D) :
-    ∃ n : ℕ, p ^ n • f = 0 := by
-  have h (x : D) : x ∈ (𝔭).primaryComponent D := by
-    obtain ⟨n, hn⟩ := AddCommGroup.mem_primaryComponent.mp
-      ((ratCirclePrimaryEquivPadicQuotient p).symm x).property
-    refine (mem_primaryComponent_iff_exists_pow_nsmul p x).mpr ⟨n, ?_⟩
-    apply circleEmbedding_injective p
-    rw [map_nsmul, map_zero, circleEmbedding_apply]
-    exact hn
-  obtain ⟨n, hn⟩ := (mem_primaryComponent_iff_exists_pow_nsmul p _).mp
-    ((𝔭).mem_primaryComponent_linearMap_of_finite h f.toIntLinearMap)
-  exact ⟨n, AddMonoidHom.ext fun x ↦ DFunLike.congr_fun hn x⟩
 
 -- Use the action by precomposition consistently with the general adic comparison.
 attribute [local instance high] CharacterModule.instModule Submodule.module
@@ -141,13 +111,12 @@ private theorem outerEquiv_apply (f : (𝔭).primaryComponent (CharacterModule A
 with its `p`-adic completion. Both duals use all additive homomorphisms. -/
 def padicCompletionEquivBidual :
     PadicCompletion p A ≃+ ((A →+ D) →+ D) := by
-  haveI := PadicCompletion.finite_quotient_span_pow_smul_top p A
   exact ((Ideal.FG.adicCompletionEquivCharacterBidual (I := 𝔭)
     (Submodule.fg_span_singleton _) A).toAddEquiv.trans (outerEquiv p A).symm).trans
       (padicCharacterEquiv p A).symm.addMonoidHomCongrLeft
 
 private theorem circleEmbedding_padicCompletionEquivBidual
-    (h : (𝔭).FG) [∀ n : ℕ, Finite (A ⧸ (𝔭 ^ n • ⊤ : Submodule ℤ A))]
+    (h : (𝔭).FG)
     (x : PadicCompletion p A) (f : A →+ D) :
     circleEmbedding p (padicCompletionEquivBidual p A x f) =
       h.adicCompletionEquivCharacterBidual A x (padicCharacterEquiv p A f) := by
@@ -157,7 +126,6 @@ private theorem circleEmbedding_padicCompletionEquivBidual
 /-- The completion map corresponds to evaluation on all characters. -/
 @[simp] theorem padicCompletionEquivBidual_of (x : A) (f : A →+ D) :
     padicCompletionEquivBidual p A (AdicCompletion.of 𝔭 A x) f = f x := by
-  have := PadicCompletion.finite_quotient_span_pow_smul_top p A
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   apply circleEmbedding_injective p
   rw [circleEmbedding_padicCompletionEquivBidual p A h,
@@ -169,7 +137,6 @@ theorem padicCompletionEquivBidual_apply_of_eval_eq (x : PadicCompletion p A) (f
     {n : ℕ} (hf : p ^ n • f = 0) {a : A}
     (ha : AdicCompletion.eval 𝔭 A n x = Submodule.Quotient.mk a) :
     padicCompletionEquivBidual p A x f = f a := by
-  have := PadicCompletion.finite_quotient_span_pow_smul_top p A
   let h : (𝔭).FG := Submodule.fg_span_singleton _
   have hχ : (padicCharacterEquiv p A f).val ∈
       Submodule.torsionBySet ℤ (CharacterModule A) ↑(𝔭 ^ n) := by

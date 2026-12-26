@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Padics.Completion
 public import TauCeti.RingTheory.AdicCompletion.Finsupp
 import TauCeti.NumberTheory.Padics.PruferQuotient
 import TauCeti.NumberTheory.Padics.PadicInt.Basic
-import TauCeti.RingTheory.AdicCompletion.Basic
 import Mathlib.RingTheory.TensorProduct.Nontrivial
 
 /-!
@@ -63,11 +62,11 @@ theorem nontrivial_padicQuotient_bidual : Nontrivial ((D →+ D) →+ D) := by
   have hx : x ≠ 0 := by simp [x, ZMod.toRatCirclePrimaryComponent_eq_zero]
   exact ⟨AddMonoidHom.eval x, 0, fun h ↦ hx (DFunLike.congr_fun h (AddMonoidHom.id D))⟩
 
-/-- At countable rank the tensor comparison misses the vector with coordinates `p ^ i`. -/
+/-- The tensor comparison is not surjective for the free abelian group on `ℕ`. -/
 example : ¬ Function.Surjective
     (AdicCompletion.ofTensorProduct (Ideal.span {(p : ℤ)}) (ℕ →₀ ℤ)) :=
   AdicCompletion.not_surjective_ofTensorProduct_finsupp
-    (Int.natCast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
+    (IsRegular.of_ne_zero (Int.natCast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)).left
     (Nat.prime_iff_prime_int.mp Fact.out).not_isUnit
 
 variable (ℓ : ℕ) [Fact ℓ.Prime]
