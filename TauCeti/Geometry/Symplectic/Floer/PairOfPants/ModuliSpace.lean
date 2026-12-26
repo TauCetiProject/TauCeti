@@ -293,16 +293,20 @@ private theorem IsFloerPairOfPants.halfCylinder (hu : IsFloerPairOfPants ω K J 
     (hu.contMDiffOn hω hK hJ) hu.isComplexLinearMap hA0 (hAl 0)
   exact ⟨h₁, h₂, h₃, h₄⟩
 
-/-- The ends of a Floer pair of pants in a closed manifold: the asymptotic loops are orbits, and the
-derivatives converge to those of the stationary cylinders over them. -/
+/-- The ends of a Floer pair of pants in a closed manifold: the asymptotic loops are orbits, the
+derivatives converge to those of the stationary cylinders over them, and so `∂ₛu → 0`. -/
 private theorem IsFloerPairOfPants.asymptotics_aux (hu : IsFloerPairOfPants ω K J x u)
     (q : Puncture) :
     x q ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 ∧
-      ∀ (t : ℝ) (w : ℝ × ℝ), Tendsto (fun z ↦ (⟨u (positiveEndChart q z),
+      (∀ (t : ℝ) (w : ℝ × ℝ), Tendsto (fun z ↦ (⟨u (positiveEndChart q z),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) z w⟩ : TangentBundle I M))
         (atTop ×ˢ 𝓝 t)
-        (𝓝 ⟨x q t, w.2 • ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)⟩) := by
+        (𝓝 ⟨x q t, w.2 • ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)⟩)) ∧
+      ∀ t : ℝ, Tendsto (fun z : ℝ × ℝ ↦ (⟨u (positiveEndChart q z),
+          Manifold.curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ :
+            TangentBundle I M))
+        (atTop ×ˢ 𝓝 t) (𝓝 ⟨x q t, 0⟩) := by
   obtain ⟨hJq, hJqt, hJqp⟩ := endStructures hω hJ hJt hJe
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hu.halfCylinder hω hK hKH hH hHs hJ hJt hJe q
   have hH' := contMDiff_uncurry_positiveEndHamiltonian (q := q)
@@ -312,6 +316,8 @@ private theorem IsFloerPairOfPants.asymptotics_aux (hu : IsFloerPairOfPants ω K
   exact ⟨hω.mem_periodicSolutions_of_floer_of_tendsto_atTop hH' hHp hJ' (hJqt q) (hJqp q) h₁ h₂ h₃
       h₄ (hu.tendsto_apply q),
     hω.tendsto_tangentBundle_mfderiv_atTop_of_floer hH' hHp hJ' (hJqt q) (hJqp q) h₁ h₂ h₃ h₄
+      (hu.tendsto_apply q),
+    hω.tendsto_curveVelocity_fst_atTop_of_floer hH' hHp hJ' (hJqt q) (hJqp q) h₁ h₂ h₃ h₄
       (hu.tendsto_apply q)⟩
 
 /-- The asymptotic loops of a Floer pair of pants in a closed manifold are one-periodic orbits of
@@ -332,7 +338,7 @@ theorem IsFloerPairOfPants.tendsto_tangentBundle_mfderiv (hu : IsFloerPairOfPant
     Tendsto (fun z ↦ (⟨u (positiveEndChart q z),
         mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ positiveEndChart q) z w⟩ : TangentBundle I M)) (atTop ×ˢ 𝓝 t)
       (𝓝 ⟨x q t, w.2 • ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x q t)⟩) :=
-  (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe q).2 t w
+  (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe q).2.1 t w
 
 /-- **`∂ₛu → 0` along the ends of a Floer pair of pants.** The velocities of the curves
 `s ↦ u(φ'_q(s, t))` along every end `q` converge in the tangent bundle to zero over the orbit `x_q`,
@@ -344,15 +350,8 @@ theorem IsFloerPairOfPants.tendsto_curveVelocity_fst (hu : IsFloerPairOfPants ω
     Tendsto (fun z : ℝ × ℝ ↦ (⟨u (positiveEndChart q z),
         Manifold.curveVelocity I (fun s ↦ u (positiveEndChart q (s, z.2))) z.1⟩ :
           TangentBundle I M))
-      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x q t, 0⟩) := by
-  have h := hu.tendsto_tangentBundle_mfderiv hω hK hKH hH hHs hJ hJt hJe q t (1, 0)
-  rw [zero_smul] at h
-  refine h.congr' ?_
-  filter_upwards [(eventually_gt_atTop 0).prod_inl _] with z hz
-  have hd := ((hu.halfCylinder hω hK hKH hH hHs hJ hJt hJe q).1.contMDiffAt
-    ((isOpen_Ioi.prod isOpen_univ).mem_nhds ⟨hz, mem_univ _⟩)).mdifferentiableAt (by simp)
-  exact congrArg (Bundle.TotalSpace.mk' E (u (positiveEndChart q z)))
-    (Manifold.curveVelocity_eq_mfderiv_fst (f := fun a b ↦ u (positiveEndChart q (a, b))) hd).symm
+      (atTop ×ˢ 𝓝 t) (𝓝 ⟨x q t, 0⟩) :=
+  (hu.asymptotics_aux hω hK hKH hH hHs hJ hJt hJe q).2.2 t
 
 end Asymptotics
 

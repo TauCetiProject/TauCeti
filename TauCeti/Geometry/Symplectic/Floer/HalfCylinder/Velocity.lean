@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.LimitOrbit
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
-import TauCeti.Geometry.Manifold.MFDeriv.Curve.Convergence
+import TauCeti.Geometry.Manifold.MFDeriv.Convergence
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 import TauCeti.Geometry.Symplectic.Floer.Stationary
@@ -75,17 +75,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [T2Space M]
-  [CompactSpace M] in
-/-- The translate by `c` of a map which is smooth for `s > a` is differentiable for `s > r`, if
-`a ≤ r + c`. -/
-private theorem mdifferentiableOn_comp_add {a r c : ℝ} {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u (Ioi a ×ˢ univ)) (hc : a ≤ r + c) :
-    MDifferentiableOn 𝓘(ℝ, ℝ × ℝ) I (fun z ↦ u (z + (c, 0))) (Ioi r ×ˢ univ) :=
-  (hu.mdifferentiableOn (by simp)).comp
-    (differentiable_id.add_const _).mdifferentiable.mdifferentiableOn fun z hz ↦
-      ⟨hc.trans_lt (by simpa using hz.1), mem_univ _⟩
-
 variable (hω : ω.IsNondegenerate) (hH : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry H))
   (hHper : Periodic H 1)
   (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target))
@@ -147,7 +136,9 @@ private theorem exists_subseq_tendsto_mfderiv_comp_add {R : ℕ → ℝ} (hR : T
   have key := tendsto_tangentBundle_mfderiv_of_tendstoLocallyUniformlyOn hemb.continuous
     hemb.injective (u := fun n z ↦ u (z + (R (φ n), 0))) (isOpen_Ioi.prod isOpen_univ)
     ((hRφ.eventually_ge_atTop (a - r)).mono fun n hn ↦
-      mdifferentiableOn_comp_add hu (sub_le_iff_le_add'.1 hn)) (hv.mono hsub) (hconv.mono hsub)
+      ((hu.mdifferentiableOn (by simp)).comp_add_right _).mono fun z hz ↦
+        ⟨(sub_le_iff_le_add'.1 hn).trans_lt (by simpa using hz.1), mem_univ _⟩)
+    (hv.mono hsub) (hconv.mono hsub)
     (fun α ↦ (hd α).mono (inter_subset_inter_left _ hsub)) (z₀ := z₀) ⟨hr, mem_univ _⟩ w
   exact key.congr fun p ↦ congrArg (fun L : ℝ × ℝ →L[ℝ] TangentSpace I _ ↦
     (⟨u (p.2 + (R (φ p.1), 0)), L w⟩ : TangentBundle I M)) (mfderiv_comp_add_right u _ _)

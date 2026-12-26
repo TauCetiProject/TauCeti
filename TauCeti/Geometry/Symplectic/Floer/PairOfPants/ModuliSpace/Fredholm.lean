@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ConleyZehnder.Linearization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.ModuliSpace
-import TauCeti.Geometry.Symplectic.Floer.Chart.Endomorphism
+import TauCeti.Geometry.Symplectic.Floer.Chart
 
 /-!
 # The linearized operator at a point of the moduli space of Floer pairs of pants
@@ -23,8 +23,8 @@ that in a closed symplectic manifold its index is
 
 `2 c₁(A) + μ(x_0, κ_0) + μ(x_1, κ_1) - μ(x_∞, κ_∞) - n`
 
-(`TauCeti.SmoothTwoForm.IsFloerPairOfPants.isFredholm_and_index_eq`), the virtual dimension of the
-moduli space at `u`.
+(`IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq`, in the
+namespace `TauCeti.SmoothTwoForm`), the virtual dimension of the moduli space at `u`.
 
 The Fredholm and index theorems for the linearized operator along a solution `u`
 (`TauCeti.Floer.IsPairOfPantsFrame.isFredholm_jetOperator_floerFrameConformalJetCoeff` and
@@ -195,7 +195,7 @@ where `A` is the class of the period group by which the cap class glued from `κ
 `A` of a homomorphism `c` on `H₂(M; ℤ)` which is the first Chern number of `σ` on spherical classes
 (the hypothesis `hc`), and `μ` is the grading of capped orbits
 (`TauCeti.Floer.CappedOrbit.grading`). -/
-theorem IsFloerPairOfPants.isFredholm_and_index_eq
+theorem IsFloerPairOfPants.isFredholm_jetOperator_floerFrameConformalJetCoeff_and_index_eq
     (hu : IsFloerPairOfPants σ K J (fun q t ↦ (x q).val (q.endSign * t)) u) (hσ : σ.IsSymplectic)
     (hc : ∀ y a, c (hurewiczIntHom M y 1 a) = hσ.isNondegenerate.firstChernHom y a)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
