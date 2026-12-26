@@ -16,12 +16,13 @@ import TauCeti.CategoryTheory.Comma.Over.Pullback
 # Torsors over henselian local rings
 
 Let `R` be a henselian local ring with residue field `κ` and `G` a smooth group scheme over
-`Spec R`. All torsors here are for the fppf topology. A `G`-torsor `X` is smooth over `R`, so by
-Hensel's lemma every `κ`-point of its special fibre lifts to a section: `X` is trivial exactly when
-its special fibre is. More precisely, the special fibre determines a `G`-torsor up to isomorphism
-when `G` is affine: the equivariant morphisms `X ⟶ Y` are the sections of the contracted product
-`X ×^G Y`, which is again smooth over `R`, so an equivariant morphism of special fibres implies an
-equivariant morphism over `R`. This is the injectivity of the restriction map `H¹(R, G) → H¹(κ, G)`.
+`Spec R`. A `G`-torsor `X`, for any topology coarser than the fpqc topology, is smooth over `R`, so
+by Hensel's lemma every `κ`-point of its special fibre lifts to a section: `X` has a section exactly
+when its special fibre has one. From here on, let all torsors be for the fppf topology. The special
+fibre determines a `G`-torsor up to isomorphism when `G` is affine: the equivariant morphisms
+`X ⟶ Y` are the sections of the contracted product `X ×^G Y`, which is again smooth over `R`, so an
+equivariant morphism of special fibres implies an equivariant morphism over `R`. This is the
+injectivity of the restriction map `H¹(R, G) → H¹(κ, G)`.
 
 When `κ` is finite, Lang's theorem supplies `κ`-points. So for `G` smooth and commutative with
 connected special fibre every `G`-torsor has a section over `R`, and `H¹(R, G) = 1` for `G` affine.
@@ -29,14 +30,15 @@ This applies to the completed local rings `𝒪_v` of a curve over a finite fiel
 cannot be dropped: over `R = 𝔽_p⟦t⟧`, the kernel `α_p` of Frobenius on the additive group is
 connected and finite flat, but `x ^ p = t` defines an `α_p`-torsor with no section.
 
-The lifting results are stated for torsors over an arbitrary scheme `S` and a morphism
-`j : Spec R ⟶ S`: a section of the base change of `X` along `j` is a lift of `j` to `X`
-(`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
+The lifting results are stated for torsors over an arbitrary scheme `S`, for a topology coarser than
+the fpqc topology, and a morphism `j : Spec R ⟶ S`: a section of the base change of `X` along `j` is
+a lift of `j` to `X` (`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 ## Main results
 
 * `TauCeti.GroupScheme.exists_comp_hom_eq_iff_localClosedPoint`: a torsor under a smooth group
-  scheme has a section over `R` if and only if it has one over the residue field.
+  scheme, for a topology coarser than the fpqc topology, has a section over `R` if and only if it
+  has one over the residue field.
 * `TauCeti.GroupScheme.exists_isModHom_iff_pullback_localClosedPoint`: there is an equivariant
   morphism from a torsor to a smooth affine scheme with an action of `G` if and only if there is
   one on special fibres.
@@ -44,7 +46,9 @@ The lifting results are stated for torsors over an arbitrary scheme `S` and a mo
   under a smooth affine group scheme have the same class if and only if their special fibres do.
 * `TauCeti.GroupScheme.exists_comp_hom_eq_of_finite_residueField` and
   `TauCeti.GroupScheme.subsingleton_nonabelianH1_of_finite_residueField`: over a finite residue
-  field, torsors under a smooth commutative group scheme with connected special fibre are trivial.
+  field, a torsor under a smooth commutative group scheme with connected special fibre has a section
+  over `R`, for every topology coarser than the fpqc topology. If the group scheme is also affine,
+  all fppf torsors under its sheaf of points are trivial.
 
 ## References
 
@@ -70,26 +74,29 @@ section Lift
 variable {S : Scheme.{u}} (j : Spec R ⟶ S) {G : Grp (Over S)} {X : Over S} [ModObj G.X X]
 
 /-- **Torsors under smooth group schemes over a henselian local ring.** For a torsor `X` under a
-smooth group scheme over `S`, a morphism `j : Spec R ⟶ S` lifts to `X` if and only if its
-restriction to the residue field does. -/
+smooth group scheme over `S`, for a topology coarser than the fpqc topology, a morphism
+`j : Spec R ⟶ S` lifts to `X` if and only if its restriction to the residue field does. -/
 theorem exists_comp_hom_eq_iff_localClosedPoint [Smooth G.X.hom]
-    (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.fpqcTopology)
+    (h : (J.over S).IsTorsor G X) :
     (∃ s : Spec R ⟶ X.left, s ≫ X.hom = j) ↔
       ∃ x : Spec (.of (ResidueField R)) ⟶ X.left, x ≫ X.hom = R.localClosedPoint ≫ j := by
-  have := smooth_of_isTorsor Scheme.fppfTopology_le_fpqcTopology h
+  have := smooth_of_isTorsor hJ h
   refine ⟨fun ⟨s, hs⟩ ↦ ⟨R.localClosedPoint ≫ s, by rw [Category.assoc, hs]⟩, fun ⟨x, hx⟩ ↦ ?_⟩
   obtain ⟨s, hs, -⟩ := R.exists_lift_localClosedPoint_comp j X.hom x hx
   exact ⟨s, hs⟩
 
 /-- **Triviality of torsors over a henselian local ring with finite residue field.** Let `X` be a
-torsor under a smooth commutative group scheme `G` over `S`. A morphism `j : Spec R ⟶ S` lifts to
-`X` if the fibre of `G` over the residue field of `R` is connected. -/
+torsor under a smooth commutative group scheme `G` over `S`, for a topology coarser than the fpqc
+topology. A morphism `j : Spec R ⟶ S` lifts to `X` if the residue field of `R` is finite and the
+fibre of `G` over it is connected. -/
 theorem exists_comp_hom_eq_of_finite_residueField [Finite (ResidueField R)] [IsCommMonObj G.X]
     [Smooth G.X.hom]
     [ConnectedSpace ↥((Over.pullback (R.localClosedPoint ≫ j)).obj G.X).left]
-    (h : (Scheme.fppfTopology.over S).IsTorsor G X) :
+    {J : GrothendieckTopology Scheme.{u}} (hJ : J ≤ Scheme.fpqcTopology)
+    (h : (J.over S).IsTorsor G X) :
     ∃ s : Spec R ⟶ X.left, s ≫ X.hom = j := by
-  rw [exists_comp_hom_eq_iff_localClosedPoint R j h]
+  rw [exists_comp_hom_eq_iff_localClosedPoint R j hJ h]
   let p := R.localClosedPoint ≫ j
   let : ModObj ((Over.pullback p).mapGrp.obj G).X ((Over.pullback p).obj X) :=
     (Over.pullback p).modObjObj G.X X
@@ -99,7 +106,7 @@ theorem exists_comp_hom_eq_of_finite_residueField [Finite (ResidueField R)] [IsC
     Functor.isCommMonObj_obj (F := Over.pullback p) (M := G.X)
   have : ConnectedSpace ((Over.pullback p).mapGrp.obj G).X.left := by
     rwa [Functor.mapGrp_obj_X]
-  obtain ⟨x⟩ := nonempty_rationalPoint_of_isTorsor (ResidueField R) (isTorsor_pullback_obj p h)
+  obtain ⟨x⟩ := nonempty_rationalPoint_of_isTorsor (ResidueField R) hJ (isTorsor_pullback_obj p h)
   have hp := (Over.exists_comp_pullback_obj_hom_eq_iff p X (𝟙 _)).1 ⟨x.left, Over.w x⟩
   rwa [Category.id_comp] at hp
 
@@ -174,7 +181,7 @@ theorem subsingleton_nonabelianH1_of_finite_residueField [Finite (ResidueField R
   have : ConnectedSpace ↥((Over.pullback (R.localClosedPoint ≫ 𝟙 _)).obj G.X).left := by
     rwa [Category.comp_id]
   exact subsingleton_nonabelianH1_iff.2 fun _ _ h ↦
-    exists_comp_hom_eq_of_finite_residueField R (𝟙 _) h
+    exists_comp_hom_eq_of_finite_residueField R (𝟙 _) Scheme.fppfTopology_le_fpqcTopology h
 
 end Classification
 
