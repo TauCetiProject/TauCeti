@@ -68,6 +68,12 @@ namespace MeasureTheory.Measure
 
 variable {E : Type*} [MeasurableSpace E]
 
+/-- The restriction of `μ` to the balls centred in `s` gives the balls with radius in `t` the mass
+`μ (s ×ˢ t)`. -/
+private theorem restrict_prod_univ_apply_univ_prod (μ : Measure (E × ℝ)) (s : Set E) {t : Set ℝ}
+    (ht : MeasurableSet t) : μ.restrict (s ×ˢ univ) (univ ×ˢ t) = μ (s ×ˢ t) := by
+  rw [restrict_apply (.prod .univ ht), prod_inter_prod, univ_inter, inter_univ]
+
 section PseudoMetric
 
 variable [PseudoMetricSpace E] {μ ν : Measure (E × ℝ)} {x : E} {α : ℝ}
@@ -97,7 +103,7 @@ theorem not_renormEvent_of_measure_eq_zero (h : μ (ball x (10 * α) ×ˢ Ioi 0)
     refine eq_empty_of_forall_notMem fun y hy ↦ mem_ballUnion_iff.1 hy ?_
     refine measure_mono_null (t := univ ×ˢ Ioi 0)
       (fun p hp ↦ ⟨mem_univ _, dist_nonneg.trans_lt hp⟩) ?_
-    rwa [restrict_apply (.prod .univ measurableSet_Ioi), prod_inter_prod, univ_inter, inter_univ]
+    rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ioi]
   rw [renormEvent_iff, not_not, h0, empty_union]
   refine (connectedComponentIn_subset _ _).trans fun y hy ↦ ?_
   have := pos_of_mem_ball hy
@@ -152,10 +158,21 @@ theorem measurableSet_setOf_renormEvent [LocallyConnectedSpace E] [SecondCountab
   have hm : Measurable fun μ : Measure (E × ℝ) ↦
       μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α) :=
     (measurable_restrict (isOpen_ball.measurableSet.prod .univ)).add_const _
-  convert hm (measurableSet_setOf_exists_mem_connectedComponentIn_ballUnion {x} (ball x (8 * α))ᶜ)
-    using 1
-  ext μ
-  simp [renormEvent_iff, not_subset, and_comm]
+  -- The set whose component is taken is the ball union of that configuration.
+  have hU (μ : Measure (E × ℝ)) :
+      (μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α)).ballUnion =
+        (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α := by
+    rw [ballUnion_add, ballUnion_dirac]
+  have hevent : {μ : Measure (E × ℝ) | μ.RenormEvent x α} =
+      (fun μ : Measure (E × ℝ) ↦ μ.restrict (ball x (10 * α) ×ˢ univ) + dirac (x, α)) ⁻¹'
+        {μ : Measure (E × ℝ) | ∃ z ∈ ({x} : Set E), ∃ y ∈ (ball x (8 * α))ᶜ,
+          y ∈ connectedComponentIn μ.ballUnion z} := by
+    ext μ
+    simp only [mem_preimage, mem_ofPred_eq, mem_singleton_iff, exists_eq_left, mem_compl_iff, hU,
+      renormEvent_iff, not_subset]
+    exact exists_congr fun y ↦ and_comm
+  rw [hevent]
+  exact hm (measurableSet_setOf_exists_mem_connectedComponentIn_ballUnion {x} (ball x (8 * α))ᶜ)
 
 end PseudoMetric
 
@@ -163,19 +180,26 @@ section Normed
 
 variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure (E × ℝ)} {x : E} {α : ℝ}
 
-/-- **A criterion for the renormalisation event.** Let `α > 0` and let `P` be a preconnected
-set which contains a point at distance at most `α` from `x` and is not contained in
-`ball x (8 * α)`. If the points of `P` in `closedBall x (8 * α)` are covered by the balls centred in
-`ball x (10 * α)`, then `μ.RenormEvent x α` holds. -/
-theorem renormEvent_of_isPreconnected (hα : 0 < α) {P : Set E} (hP : IsPreconnected P)
+/-- **A criterion for the renormalisation event.** Let `P` be a preconnected set which contains a
+point at distance at most `α` from `x` and is not contained in `ball x (8 * α)`. If the points of
+`P` in `closedBall x (8 * α)` are covered by the balls centred in `ball x (10 * α)`, then
+`μ.RenormEvent x α` holds. These hypotheses force `α > 0`. -/
+theorem renormEvent_of_isPreconnected {P : Set E} (hP : IsPreconnected P)
     (hPx : (P ∩ closedBall x α).Nonempty) (hP8 : ¬ P ⊆ ball x (8 * α))
     (hcover : P ∩ closedBall x (8 * α) ⊆ (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion) :
     μ.RenormEvent x α := by
+  obtain ⟨z, hzP, hzx⟩ := hPx
+  have hzU := hcover ⟨hzP, closedBall_subset_closedBall
+    (by linarith [dist_nonneg.trans (mem_closedBall.1 hzx)]) hzx⟩
+  -- Some ball centred in `ball x (10 * α)` contains `z`, so `α` is positive.
+  have hα : 0 < α := by
+    by_contra! hα
+    rw [ball_eq_empty.2 (by linarith), empty_prod, restrict_empty, ballUnion_zero] at hzU
+    exact notMem_empty z hzU
   rw [renormEvent_iff]
   set V := (μ.restrict (ball x (10 * α) ×ˢ univ)).ballUnion ∪ ball x α
   intro hC
-  obtain ⟨z, hzP, hzx⟩ := hPx
-  have hzV : z ∈ V := .inl (hcover ⟨hzP, closedBall_subset_closedBall (by linarith) hzx⟩)
+  have hzV : z ∈ V := .inl hzU
   -- `z` lies in the closure of `ball x α`, hence in the component of `x`.
   have hz : z ∈ connectedComponentIn V x := by
     rw [← closure_connectedComponentIn_inter_self]
@@ -201,7 +225,7 @@ theorem renormEvent_zero_of_le_clusterDiam (hα : 0 < α)
     rw [connectedComponentIn_eq_empty h0, ediam_empty, nonpos_iff_eq_zero,
       ENNReal.ofReal_eq_zero] at hD
     linarith
-  refine renormEvent_of_isPreconnected hα isPreconnected_connectedComponentIn
+  refine renormEvent_of_isPreconnected isPreconnected_connectedComponentIn
     ⟨0, mem_connectedComponentIn h0, mem_closedBall_self hα.le⟩ (fun hS ↦ ?_) fun p hp ↦ ?_
   · have := hD.trans ((ediam_mono hS).trans ediam_ball_le)
     rw [show (2 : ℝ≥0∞) = ENNReal.ofReal 2 by simp, ← ENNReal.ofReal_mul zero_le_two,
@@ -221,7 +245,7 @@ theorem renormEvent_zero_of_le_clusterDiam (hα : 0 < α)
 `ball x (100 * α)` has radius at least `α`, the criterion for `μ.RenormEvent k α` needs only a cover
 by the balls centred in `ball x (100 * α)`, because those which reach `closedBall k (8 * α)` have
 their centre in `ball k (10 * α)`. -/
-private theorem renormEvent_of_isPreconnected_of_small {k : E} (hα : 0 < α)
+private theorem renormEvent_of_isPreconnected_of_small {k : E}
     (hsmall : μ (ball x (100 * α) ×ˢ Ici α) = 0) {P : Set E} (hP : IsPreconnected P)
     (hPk : (P ∩ closedBall k α).Nonempty) (hP8 : ¬ P ⊆ ball k (8 * α))
     (hcover : P ∩ closedBall k (8 * α) ⊆
@@ -230,7 +254,7 @@ private theorem renormEvent_of_isPreconnected_of_small {k : E} (hα : 0 < α)
   rw [h100] at hcover
   suffices h : (μ.restrict (ball x (100 * α) ×ˢ univ)).RenormEvent k α from
     h.mono restrict_le_self
-  refine renormEvent_of_isPreconnected hα hP hPk hP8 fun p hp ↦
+  refine renormEvent_of_isPreconnected hP hPk hP8 fun p hp ↦
     mem_ballUnion_restrict_of_measure_sdiff_eq_zero (hcover hp) ?_
   refine measure_mono_null (t := univ ×ˢ Ici α) ?_ ?_
   · rintro ⟨c, r⟩ ⟨hc, hcs⟩
@@ -238,8 +262,8 @@ private theorem renormEvent_of_isPreconnected_of_small {k : E} (hα : 0 < α)
     simp only [mem_prod, mem_ball, mem_univ, and_true, not_lt] at hcs
     simp only [mem_ofPred_eq] at hc
     refine ⟨mem_univ _, mem_Ici.2 ?_⟩
-    linarith [dist_triangle_left c k p]
-  · rwa [restrict_apply (.prod .univ measurableSet_Ici), prod_inter_prod, univ_inter, inter_univ]
+    linarith [dist_triangle_left c k p, dist_nonneg (x := p) (y := k)]
+  · rwa [restrict_prod_univ_apply_univ_prod μ _ measurableSet_Ici]
 
 /-- **The second inclusion, on the inner sphere.** Suppose that `μ.RenormEvent x (10 * α)` holds
 and that no ball centred in `ball x (100 * α)` has radius at least `α`. If every point of the
@@ -276,7 +300,7 @@ theorem RenormEvent.exists_mem_of_sphere_ten (h : μ.RenormEvent x (10 * α))
     exact this.le
   obtain ⟨k, hkN, hpk⟩ := hN p (le_antisymm hpx hpge)
   have hkx : dist k x ≤ 11 * α := by linarith [dist_triangle_left k x p, mem_closedBall.1 hpx]
-  refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small (P := insert p U) hα hsmall
+  refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small (P := insert p U) hsmall
     (isPreconnected_connectedComponentIn.subset_closure (subset_insert _ _)
       (insert_subset hp subset_closure)) ⟨p, mem_insert _ _, hpk⟩ (fun hsub ↦ ?_) ?_⟩
   · have := mem_ball.1 (hsub (mem_insert_of_mem _ hyU))
@@ -305,7 +329,7 @@ theorem RenormEvent.exists_mem_of_sphere_eighty (h : μ.RenormEvent x (10 * α))
     ⟨by simp only [dist_self]; linarith, (by linarith : 80 * α ≤ dist y x)⟩
   obtain ⟨k, hkN, hzk⟩ := hN z hz
   have hkx : 79 * α ≤ dist k x := by linarith [dist_triangle z k x, mem_sphere.1 hz]
-  refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small hα hsmall
+  refine ⟨k, hkN, renormEvent_of_isPreconnected_of_small hsmall
     isPreconnected_connectedComponentIn ⟨z, hzC, hzk⟩ (fun hsub ↦ ?_) fun q hq ↦ ?_⟩
   · have := mem_ball'.1 (hsub hxC)
     linarith
