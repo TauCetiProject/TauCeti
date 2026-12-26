@@ -27,7 +27,8 @@ The convolution `(f ⋆ₘ[μ] g) x = ∫ y, f y * g (y⁻¹ * x) ∂μ` of scal
   multiplication.
 * `MeasureTheory.mconvolution_indicator_count`: for the counting measure, the convolution of
   indicators of finite sets counts the representations `a * b = x`, as `Finset.convolution`
-  does.
+  does. Its integrand is computed by `Set.indicator_one_mul_indicator_one_inv_mul`, which holds
+  for any sets.
 -/
 
 public section
@@ -70,20 +71,26 @@ theorem mconvolution_map_ofAdd_apply {A : Type*} [AddCommGroup A] [MeasurableSpa
   rw [mconvolution_def, convolution_def, he.integral_map]
   simp [neg_add_eq_sub]
 
+/-- The integrand `y ↦ 1_A y * 1_B (y⁻¹ * x)` of the convolution of the indicators of `A` and `B`
+at `x` is the indicator of `A ∩ x • B⁻¹`, the set of `a ∈ A` with `a⁻¹ * x ∈ B`. -/
+theorem _root_.Set.indicator_one_mul_indicator_one_inv_mul [Group G] (A B : Set G) (x : G) :
+    (fun y ↦ A.indicator (1 : G → 𝕜) y * B.indicator 1 (y⁻¹ * x)) =
+      (A ∩ x • B⁻¹).indicator 1 := by
+  ext y
+  rw [Set.inter_indicator_one, Pi.mul_apply]
+  congr 1
+  exact Set.indicator_const_eq_indicator_const (by simp [Set.mem_smul_set_iff_inv_smul_mem])
+
 /-- The convolution of indicators of finite sets with respect to the counting measure counts the
 representations `a * b = x` with `a ∈ A` and `b ∈ B`, as `Finset.convolution` does. -/
 theorem mconvolution_indicator_count [Group G] [MeasurableSingletonClass G] [DecidableEq G]
     (A B : Finset G) (x : G) :
     ((A : Set G).indicator (1 : G → 𝕜) ⋆ₘ[count] (B : Set G).indicator 1) x =
       (A.convolution B x : 𝕜) := by
-  have hmem (y : G) : y⁻¹ * x ∈ (B : Set G) ↔ y ∈ ((x • B⁻¹ : Finset G) : Set G) := by
-    simp [Set.mem_smul_set_iff_inv_smul_mem]
   have h : (fun y ↦ (A : Set G).indicator (1 : G → 𝕜) y * (B : Set G).indicator 1 (y⁻¹ * x)) =
       ((A ∩ x • B⁻¹ : Finset G) : Set G).indicator 1 := by
-    ext y
-    rw [Finset.coe_inter, Set.inter_indicator_one, Pi.mul_apply]
-    congr 1
-    exact Set.indicator_const_eq_indicator_const (hmem y)
+    rw [Set.indicator_one_mul_indicator_one_inv_mul, Finset.coe_inter, Finset.coe_smul_finset,
+      Finset.coe_inv]
   calc ((A : Set G).indicator (1 : G → 𝕜) ⋆ₘ[count] (B : Set G).indicator 1) x
       = ((A ∩ x • B⁻¹).card : 𝕜) := by
         rw [mconvolution_def, h, Pi.one_def, integral_indicator_const _ (Finset.measurableSet _),
