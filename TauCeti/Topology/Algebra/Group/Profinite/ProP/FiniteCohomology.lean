@@ -20,13 +20,13 @@ finiteness dévissage `TauCeti.IsProP.finite_continuousCohomology_of_forall_natC
 with `𝔽_p` as the test module: a trivial discrete `G`-module of order `p` has the cohomology of
 `𝔽_p` (`TauCeti.finite_continuousCohomology_iff_finite_cohomFp_of_natCard_eq`).
 
-For compact `G`, the degree-`2` statement is restated on the explicit cocycle model `H2 G M`. For a
-profinite pro-`p` group, through the permutation module `Coind_U^G 𝔽_p` of an open subgroup `U` and
-Shapiro's lemma in every degree, it gives that `Hⁿ(U, 𝔽_p)` is finite whenever `Hⁿ(G, 𝔽_p)` is. No
-bound on the cohomological dimension of `G` enters: finiteness of `Hⁿ(G, 𝔽_p)` alone controls the
-finite coefficients in degree `n`. For a finitely presented pro-`p` group `H²(G, 𝔽_p)` is finite, so
-`H²(G, M)` is finite for every finite `p`-primary `M`; the case of a Demushkin group, where
-`H²(G, 𝔽_p)` is one-dimensional, is the one Tate's duality argument uses.
+For locally compact `G`, the degree-`2` statement is restated on the explicit cocycle model `H2 G
+M`. For a profinite pro-`p` group, through the permutation module `Coind_U^G 𝔽_p` of an open
+subgroup `U` and Shapiro's lemma in every degree, it gives that `Hⁿ(U, 𝔽_p)` is finite whenever
+`Hⁿ(G, 𝔽_p)` is. No bound on the cohomological dimension of `G` enters: finiteness of `Hⁿ(G, 𝔽_p)`
+alone controls the finite coefficients in degree `n`. For a finitely presented pro-`p` group `H²(G,
+𝔽_p)` is finite, so `H²(G, M)` is finite for every finite `p`-primary `M`; the case of a Demushkin
+group, where `H²(G, 𝔽_p)` is one-dimensional, is the one Tate's duality argument uses.
 
 ## Main results
 
@@ -65,18 +65,17 @@ theorem IsProP.finite_continuousCohomology_of_finite_cohomFp (hG : IsProP p G) {
       (finite_continuousCohomology_iff_finite_cohomFp_of_natCard_eq A hA htriv n).2
         ‹Finite (cohomFp p G n)›) M hM
 
-variable [CompactSpace G]
-
-/-- **Finiteness of `H²` on finite `p`-primary modules.** Let `G` be a compact pro-`p` group
-with `H²(G, 𝔽_p)` finite. Then the explicit `H²(G, M)` is finite for every finite discrete
+/-- **Finiteness of `H²` on finite `p`-primary modules.** Let `G` be a locally compact pro-`p`
+group with `H²(G, 𝔽_p)` finite. Then the explicit `H²(G, M)` is finite for every finite discrete
 `p`-primary `G`-module `M`. -/
-theorem IsProP.finite_H2 (hG : IsProP p G) [Finite (cohomFp p G 2)] (M : Type u) [AddCommGroup M]
-    [TopologicalSpace M] [DiscreteTopology M] [DistribMulAction G M] [ContinuousSMul G M]
-    [Finite M] (hM : IsAddPGroup p M) : Finite (H2 G M) :=
+theorem IsProP.finite_H2 [LocallyCompactSpace G] (hG : IsProP p G) [Finite (cohomFp p G 2)]
+    (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
+    [DistribMulAction G M] [ContinuousSMul G M] [Finite M] (hM : IsAddPGroup p M) :
+    Finite (H2 G M) :=
   have := hG.finite_continuousCohomology_of_finite_cohomFp (n := 2) M hM
   Finite.of_equiv _ (explicitH2AddEquivContinuousCohomology G M).symm.toEquiv
 
-variable [TotallyDisconnectedSpace G]
+variable [CompactSpace G] [TotallyDisconnectedSpace G]
 
 attribute [local instance] TopRep.distribMulAction continuousSMul_trivialFp
 
