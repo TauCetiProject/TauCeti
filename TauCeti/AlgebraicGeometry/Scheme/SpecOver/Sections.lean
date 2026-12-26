@@ -95,16 +95,14 @@ lemma comp_algSpec_map_eq_of_comp_eq {A A' : CommAlgCat.{u} R} {t : A ⟶ A'} {p
     (hx' : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫ x' =
       (algSpec (CommRingCat.of R)).map p'.op) :
     x' ≫ (algSpec (CommRingCat.of R)).map t.op = x := by
-  -- The structure morphism of `Spec R` has the section `u`, so it can be cancelled.
-  let u : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
-      (algSpec (CommRingCat.of R)).obj (op (.of R R)) :=
-    x' ≫ (algSpec (CommRingCat.of R)).map (CommAlgCat.ofHom (Algebra.ofId R A')).op
-  have hsu : u ≫ toUnit _ = 𝟙 _ := toUnit_unique _ _
+  -- The structure morphism of `Spec R` is inverse to the unit isomorphism, so it can be cancelled.
   have hm : toUnit ((algSpec (CommRingCat.of R)).obj (op (.of R R))) ≫
       x' ≫ (algSpec (CommRingCat.of R)).map t.op = toUnit _ ≫ x := by
     rw [hx, ← Category.assoc, hx']
     exact ((algSpec (CommRingCat.of R)).map_comp _ _).symm.trans
       (congrArg (fun q : A ⟶ .of R R ↦ (algSpec (CommRingCat.of R)).map q.op) h)
-  simpa only [← Category.assoc, hsu, Category.id_comp] using congrArg (u ≫ ·) hm
+  let e := Functor.Monoidal.εIso (algSpec (CommRingCat.of R))
+  rw [toUnit_unique (toUnit _) e.inv] at hm
+  exact (cancel_epi e.inv).1 hm
 
 end TauCeti

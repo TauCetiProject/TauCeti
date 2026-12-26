@@ -16,17 +16,18 @@ import TauCeti.GroupTheory.CrossedCocycle.Restriction.CoordinateRing
 /-!
 # Closed gauge orbits of crossed cocycles and of tuples
 
-Let a monoid `Q` act on an affine group `Spec K` over a commutative ring `k`, and let `Spec H` be an
-affine group with a homomorphism `ν` to `Spec K`. The main case is `H = K` and `ν` the identity. For
+Let a monoid `Q` act on a group functor `N` on commutative algebras over a commutative ring `k`
+that preserves injective maps, for example the points of an affine group `Spec K`. Let `Spec H` be an
+affine group with a homomorphism `ν` to `N`. The main case is `H = K` and `ν` the identity. For
 a homomorphism `θ : Δ →* Q`, the group `Spec H` acts by gauge transformations on the scheme of the
-crossed cocycles of `Δ` with values in `Spec K`.
+crossed cocycles of `Δ` with values in `N`.
 
 Let `f : Δ →* Δ'` be a surjective homomorphism over `Q`. The restriction along `f` is an equivariant
 closed immersion of the scheme for `Δ'` into the scheme for `Δ`. So the orbit of a crossed cocycle
 of `Δ'` is closed exactly when the orbit of its restriction is closed.
 
 If `Δ'` is a group with generators `s i`, then we take for `Δ` the free group on the index type.
-Its crossed cocycles are the tuples of points of `Spec K`. The action of the scheme `Spec H` moves a
+Its crossed cocycles are the tuples of points of `N`. The action of the scheme `Spec H` moves a
 tuple `x` by `g` to the tuple `ν g * x i * (θ (s i) • ν g)⁻¹`, where `•` is the action `φ`. It comes
 from the right action `x i ↦ (ν g)⁻¹ * x i * (θ (s i) • ν g)` of the coaction, composed with
 `g ↦ g⁻¹`.
@@ -66,25 +67,25 @@ local notation "𝐗[" R ", " A "]" =>
 
 attribute [local instance] ComoduleAlgebra.specModObj
 
-variable {k H K : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] [CommRing K]
-  [_root_.HopfAlgebra k K] {Q : Type v} [Monoid Q]
-  (φ : ∀ R, Q →* MulAut ((HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K)).obj R))
-  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q)
-    (n : (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K)).obj R),
-    (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K)).map f (φ R q n) =
-      φ T q ((HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K)).map f n))
-  (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶
-    HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+variable {k H : Type u} [CommRing k] [CommRing H] [_root_.HopfAlgebra k H] {Q : Type v} [Monoid Q]
+  (N : CommAlgCat.{u} k ⥤ GrpCat.{u})
+  (hN : ∀ ⦃S T : CommAlgCat.{u} k⦄ (g : S ⟶ T),
+    Function.Injective g.hom → Function.Injective (N.map g))
+  (φ : ∀ R, Q →* MulAut (N.obj R))
+  (hφ : ∀ ⦃R T : CommAlgCat.{u} k⦄ (f : R ⟶ T) (q : Q) (n : N.obj R),
+    N.map f (φ R q n) = φ T q (N.map f n))
+  (ν : HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := H) ⟶ N)
 
+include hN in
 /-- **Closed orbits and restriction.** Let `f : Δ →* Δ'` be a surjective homomorphism over `Q`, and
 let `c` be the restriction along `f` of a crossed cocycle `c'` of `Δ'`. Let `x` and `x'` be the
 rational points of the schemes of crossed cocycles that correspond to `c` and `c'`. The gauge orbit
 of `x` is closed if and only if the gauge orbit of `x'` is closed. -/
 theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w'} [Monoid Δ']
     {θ : Δ →* Q} {θ' : Δ' →* Q} {A A' : CommAlgCat.{u} k}
-    (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+    (e : (crossedCocycleFunctor N
       (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A)
-    (e' : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+    (e' : (crossedCocycleFunctor N
       (fun R ↦ (φ R).comp θ') fun _ _ f δ n ↦ hφ f (θ' δ) n).CorepresentableBy A')
     {f : Δ →* Δ'} (hf : Function.Surjective f) (h : ∀ δ, θ' (f δ) = θ δ)
     {c : CrossedCocycle ((φ (.of k k)).comp θ)} {c' : CrossedCocycle ((φ (.of k k)).comp θ')}
@@ -98,21 +99,19 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
     letI := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
     letI := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
     IsClosed (SchemeAction.orbit 𝐆[k, H] x) ↔ IsClosed (SchemeAction.orbit 𝐆[k, H] x') := by
-  let := (gaugeAction _ φ hφ ν θ e).toComoduleAlgebra
+  obtain rfl : θ'.comp f = θ := MonoidHom.ext h
+  let := (gaugeAction _ φ hφ ν (θ'.comp f) e).toComoduleAlgebra
   let := (gaugeAction _ φ hφ ν θ' e').toComoduleAlgebra
   -- `t` classifies the restriction of the universal crossed cocycle `d` of `Δ'`.
   let d : CrossedCocycle ((φ A').comp θ') := e'.homEquiv (𝟙 A')
-  let d₀ : CrossedCocycle ((φ A').comp θ) :=
-    { toFun δ := d (f δ)
-      map_mul' a b := by
-        rw [map_mul, d.apply_mul, MonoidHom.comp_apply, MonoidHom.comp_apply, h] }
+  let d₀ : CrossedCocycle ((φ A').comp (θ'.comp f)) := d.comap f
   let t : A ⟶ A' := (e.homEquiv (Y := A')).symm d₀
-  have ht (δ : Δ) : DFunLike.coe (F := CrossedCocycle ((φ A').comp θ)) (e.homEquiv t) δ =
+  have ht (δ : Δ) : DFunLike.coe (F := CrossedCocycle ((φ A').comp (θ'.comp f))) (e.homEquiv t) δ =
       DFunLike.coe (F := CrossedCocycle ((φ A').comp θ')) (e'.homEquiv (𝟙 A')) (f δ) :=
-    congrArg (fun c : CrossedCocycle ((φ A').comp θ) ↦ c δ)
-      ((e.homEquiv (Y := A')).apply_symm_apply d₀)
+    (congrArg (fun c : CrossedCocycle ((φ A').comp (θ'.comp f)) ↦ c δ)
+      ((e.homEquiv (Y := A')).apply_symm_apply d₀)).trans (d.comap_apply f δ)
   have ht' := surjective_of_homEquiv_apply_eq _ φ hφ e e' ht
-    HopfAlgebra.pointsFunctor_map_injective hf
+    hN hf
   -- The point of the restriction is the composite with `t`.
   have hct : t ≫ (e'.homEquiv (Y := .of k k)).symm c' = (e.homEquiv (Y := .of k k)).symm c := by
     refine (Equiv.eq_symm_apply _).2 (CrossedCocycle.ext fun δ ↦ ?_)
@@ -128,7 +127,7 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
       (gaugeAction_coactAlgHom_comp _ φ hφ e e' ht ν h).trans <|
         (congrArg (fun q ↦ (Algebra.TensorProduct.map t.hom (AlgHom.id k H)).comp q)
           (ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra
-            (gaugeAction _ φ hφ ν θ e))).symm
+            (gaugeAction _ φ hφ ν (θ'.comp f) e))).symm
   have : IsClosedImmersion m.left := by
     -- `t` is `CommAlgCat.ofHom t.hom` up to eta.
     rw [show m.left = Spec.map (CommRingCat.ofHom (t.hom : A →+* A')) from
@@ -137,18 +136,19 @@ theorem isClosed_orbit_iff_of_surjective {Δ : Type w} [Monoid Δ] {Δ' : Type w
   rw [← hxm]
   exact SchemeAction.isClosed_orbit_comp_iff 𝐆[k, H] x' m m.left.isClosedEmbedding
 
+include hN in
 /-- **Closed orbits of crossed cocycles and of tuples.** Let `s i` be generators of a group `Γ`, and
-let `c` be a crossed cocycle of `Γ` with values in the rational points of `Spec K`. Let `Spec T`
-represent the tuples of points of `Spec K`, with the gauge action of the crossed cocycles of the
+let `c` be a crossed cocycle of `Γ` with values in the rational points of `N`. Let `Spec T`
+represent the tuples of points of `N`, with the gauge action of the crossed cocycles of the
 free group. The gauge orbit of `c` is closed if and only if the orbit of the tuple of the values
 `c (s i)` is closed. The action on tuples is given in coordinates by
 `homEquiv_gaugeAction_act_apply`. -/
 theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ →* Q} {s : I → Γ}
     (hs : Subgroup.closure (Set.range s) = ⊤) {A T : CommAlgCat.{u} k}
-    (e : (crossedCocycleFunctor (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+    (e : (crossedCocycleFunctor N
       (fun R ↦ (φ R).comp θ) fun _ _ f δ n ↦ hφ f (θ δ) n).CorepresentableBy A)
     (E : (FunctorToTypes.pi fun _ : I ↦
-      HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K) ⋙
+      N ⋙
         forget _root_.GrpCat).CorepresentableBy T)
     (c : CrossedCocycle ((φ (.of k k)).comp θ))
     {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ 𝐗[k, T]}
@@ -164,13 +164,13 @@ theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ
     IsClosed (SchemeAction.orbit 𝐆[k, H] x) ↔ IsClosed (SchemeAction.orbit 𝐆[k, H] y) := by
   let c₀ : CrossedCocycle ((φ (.of k k)).comp (θ.comp (FreeGroup.lift s))) :=
     c.comap (FreeGroup.lift s)
-  let F := freeGroupIso (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+  let F := freeGroupIso N
     (fun R ↦ (φ R).comp (θ.comp (FreeGroup.lift s))) fun _ _ f δ n ↦
       hφ f (θ.comp (FreeGroup.lift s) δ) n
   have hc₀ : ((E.ofIso F.symm).homEquiv (Y := .of k k)).symm c₀ =
       (E.homEquiv (Y := .of k k)).symm fun i ↦ c (s i) := by
     exact (ofIso_freeGroupIso_symm_homEquiv_symm
-      (HopfAlgebra.pointsFunctor.{u, u, u} (R := k) (H := K))
+      N
       (fun R ↦ (φ R).comp (θ.comp (FreeGroup.lift s)))
       (fun _ _ f δ n ↦ hφ f (θ.comp (FreeGroup.lift s) δ) n) E c₀).trans
         (congrArg (E.homEquiv (Y := .of k k)).symm (funext fun i ↦
@@ -178,7 +178,7 @@ theorem isClosed_orbit_tuple_iff {I : Type w} {Γ : Type w'} [Group Γ] {θ : Γ
             (congrArg (fun δ ↦ c δ) FreeGroup.lift_apply_of)))
   have hx₀ := hx.trans
     (congrArg (fun p : T ⟶ .of k k ↦ (algSpec (CommRingCat.of k)).map p.op) hc₀.symm)
-  exact isClosed_orbit_iff_of_surjective φ hφ ν (E.ofIso F.symm) e
+  exact isClosed_orbit_iff_of_surjective N hN φ hφ ν (E.ofIso F.symm) e
     (FreeGroup.lift_surjective_iff_closure_range_eq_top.2 hs) (fun _ ↦ rfl)
     (fun δ ↦ c.comap_apply (FreeGroup.lift s) δ) hx₀ hy
 
