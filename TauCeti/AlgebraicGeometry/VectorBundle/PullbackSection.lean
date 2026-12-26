@@ -8,14 +8,16 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.SectionEvaluation
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.Modules.Pullback.SectionEvaluation
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Pullback of global sections of finite locally free sheaves
 
 For a morphism of schemes `g : Y ⟶ X` and a finite locally free sheaf `E` on `X`, a global
 section `s` of `E` pulls back to a global section `pullbackSection g E s` of the finite locally
-free sheaf `g^* E`, semilinearly over the pullback of functions. This is `AlgebraicGeometry.Scheme.Hom.pullbackSections` for the underlying
-sheaf of modules, read in the finite locally free sheaf `(pullback g).obj E`.
+free sheaf `g^* E`, semilinearly over the pullback of functions. This is
+`AlgebraicGeometry.Scheme.Hom.pullbackSections` for the underlying sheaf of modules, read in the
+finite locally free sheaf `(pullback g).obj E`.
 
 Pullback of sections is natural in `E`, and the comparisons `𝟙^* E ≅ E` and
 `f^* g^* E ≅ (f ≫ g)^* E` carry pulled-back sections to pulled-back sections. Sections which freely
@@ -61,15 +63,9 @@ lemma pullbackSection_def (g : Y ⟶ X) (E : FiniteLocallyFreeSheaf X) (s : Γ(E
       (eqToHom (pullback_obj_obj g E).symm).app ⊤ (g.pullbackSections E.obj ⊤ s) := (rfl)
 
 /-!
-The opens `g ⁻¹ᵁ ⊤` and `⊤` agree by definition, but not syntactically, so `rw` cannot use the lemmas
-on `Scheme.Hom.pullbackSections` for sections over `⊤`. Below they enter as terms.
+The opens `g ⁻¹ᵁ ⊤` and `⊤` agree by definition, but not syntactically, so `rw` cannot use the
+lemmas on `Scheme.Hom.pullbackSections` for sections over `⊤`. Below they enter as terms.
 -/
-
-/-- A composite of morphisms of sheaves of modules acts on sections by applying its factors in
-turn. -/
-private lemma comp_app_apply {M N K : X.Modules} (φ : M ⟶ N) (ψ : N ⟶ K) {U : X.Opens}
-    (s : Γ(M, U)) : (φ ≫ ψ).app U s = ψ.app U (φ.app U s) := by
-  rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
 
 /-- Pullback of global sections is natural in the finite locally free sheaf. -/
 -- The comparisons below are not simp lemmas: simp first rewrites the underlying morphism on the
@@ -81,9 +77,9 @@ lemma pullback_map_app_pullbackSection (g : Y ⟶ X) {E F : FiniteLocallyFreeShe
   have h : eqToHom (pullback_obj_obj g E).symm ≫ ((pullback g).map φ).hom =
       (Scheme.Modules.pullback g).map φ.hom ≫ eqToHom (pullback_obj_obj g F).symm := by simp
   rw [pullbackSection_def, pullbackSection_def]
-  refine (comp_app_apply _ _ _).symm.trans ?_
+  refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
-  exact (comp_app_apply _ _ _).trans
+  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans
     (congrArg _ (g.pullbackSections_naturality E.obj ⊤ φ.hom s))
 
 /-- The comparison `𝟙^* E ≅ E` carries the pullback of a section along the identity to that
@@ -93,7 +89,7 @@ lemma pullbackId_hom_app_app_pullbackSection (E : FiniteLocallyFreeSheaf X) (s :
   have h : eqToHom (pullback_obj_obj (𝟙 X) E).symm ≫ ((pullbackId X).hom.app E).hom =
       (Scheme.Modules.pullbackId X).hom.app E.obj := by simp
   rw [pullbackSection_def]
-  refine (comp_app_apply _ _ _).symm.trans ?_
+  refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
   exact Scheme.Hom.pullbackSections_id E.obj ⊤ s
 
@@ -121,13 +117,14 @@ lemma pullbackComp_hom_app_app_pullbackSection (f : Z ⟶ Y) (g : Y ⟶ X)
       (f.pullbackSections _ ⊤ (g.pullbackSections E.obj ⊤ s)) =
         (f ≫ g).pullbackSections E.obj ⊤ s := by
     refine (congrArg _ (g.pullbackSections_comp E.obj ⊤ f s).symm).trans ?_
-    refine (comp_app_apply _ _ _).symm.trans ?_
+    refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
     rw [Iso.inv_hom_id_app, Scheme.Modules.Hom.id_app]
     exact ConcreteCategory.id_apply _
   rw [pullbackSection_def f, pullbackSection_def (f ≫ g), hf]
-  refine (comp_app_apply _ _ _).symm.trans ((comp_app_apply _ _ _).symm.trans ?_)
+  refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
+  refine (Scheme.Modules.Hom.comp_app_apply _ _ _).symm.trans ?_
   rw [h]
-  exact (comp_app_apply _ _ _).trans (congrArg _ hc)
+  exact (Scheme.Modules.Hom.comp_app_apply _ _ _).trans (congrArg _ hc)
 
 /-- The pullback along `g` of the evaluation of a family `s` of global sections of `E` is the
 evaluation of the family of pulled-back sections of `g^* E`, under `g^* 𝒪_X^{(ι)} ≅ 𝒪_Y^{(ι)}`. -/

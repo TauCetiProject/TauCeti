@@ -126,6 +126,19 @@ def isoMk {C D : FramedModificationChain n U}
       rw [← h i]
       simpa using app_frame_of_eq_id C he i }
 
+/-- Isomorphisms between the chains underlying `F.obj C` and `G.obj C`, natural in the framed chain
+`C` and carrying frames to frames, give an isomorphism of functors `F ≅ G`. Below `F` and `G` act on
+the underlying chains by functors `F'` and `G'` of chains, by definition, and the naturality squares
+are those of an isomorphism `F' ≅ G'`. -/
+private def natIsoMk {X' : Scheme.{u}} {U' : Fin k → X'.Opens}
+    {F G : FramedModificationChain n U ⥤ FramedModificationChain n U'}
+    (e : ∀ C, (F.obj C).toModificationChain ≅ (G.obj C).toModificationChain)
+    (h : ∀ C i, ((e C).hom.app (Fin.last k)).hom.app ⊤ ((F.obj C).frame i) = (G.obj C).frame i)
+    (he : ∀ {C D} (f : C ⟶ D), (F.map f).toChain ≫ (e D).hom = (e C).hom ≫ (G.map f).toChain) :
+    F ≅ G :=
+  NatIso.ofComponents (fun C ↦ isoMk (e C) (h C)) fun f ↦ hom_ext <| by
+    rw [comp_toChain, comp_toChain, isoMk_hom_toChain, isoMk_hom_toChain, he]
+
 section Trivialization
 
 /-- The trivialization `𝒪_X^n ≅ E_k` of the last bundle given by the frame. -/
@@ -146,8 +159,12 @@ lemma app_frame_iff {C D : FramedModificationChain n U}
     (∀ i, φ.hom.app ⊤ (C.frame i) = D.frame i) ↔
       C.trivialization.hom ≫ φ = D.trivialization.hom := by
   have h : (C.trivialization.hom ≫ φ).hom = (D.bundle (Fin.last k)).obj.obj.sectionEvaluation
-      fun i ↦ φ.hom.app ⊤ (C.frame i) := Scheme.Modules.sectionEvaluation_comp _ _ _
-  refine ⟨fun hφ ↦ ObjectProperty.hom_ext _ (h.trans (congrArg _ (funext hφ))), fun hφ i ↦ ?_⟩
+      fun i ↦ φ.hom.app ⊤ (C.frame i) := by
+    rw [ObjectProperty.FullSubcategory.comp_hom, trivialization_hom_hom]
+    -- By definition the module underlying `free X _` is Mathlib's free module.
+    exact Scheme.Modules.sectionEvaluation_comp _ _ _
+  refine ⟨fun hφ ↦ ObjectProperty.hom_ext _ ?_, fun hφ i ↦ ?_⟩
+  · rw [h, trivialization_hom_hom, funext hφ]
   refine congrFun (Scheme.Modules.sectionEvaluation_injective _ (h.symm.trans ?_)) i
   rw [hφ, trivialization_hom_hom]
 
@@ -171,13 +188,18 @@ def ofTrivialization (C : ModificationChain n U)
 
 @[simp] lemma trivialization_ofTrivialization (C : ModificationChain n U)
     (e : free X (ULift.{u} (Fin n)) ≅ (C.bundle (Fin.last k)).obj) :
-    (ofTrivialization C e).trivialization = e :=
-  Iso.ext (ObjectProperty.hom_ext _ (Scheme.Modules.sectionEvaluation_unitHomEquivTop _ _))
+    (ofTrivialization C e).trivialization = e := by
+  refine Iso.ext (ObjectProperty.hom_ext _ ?_)
+  rw [trivialization_hom_hom]
+  -- By definition of `ofTrivialization` the frame consists of the images of the basis sections.
+  exact Scheme.Modules.sectionEvaluation_unitHomEquivTop _ _
 
 @[simp] lemma ofTrivialization_trivialization (C : FramedModificationChain n U) :
     ofTrivialization C.toModificationChain C.trivialization = C := by
   obtain ⟨C, s, hs⟩ := C
   refine congr(⟨C, $(funext fun i ↦ ?_), _⟩)
+  -- By definition the `i`-th section of the frame on the left is the image of the `i`-th basis
+  -- section under the evaluation of `s`.
   exact (Equiv.eq_symm_apply _).mp
     (Scheme.Modules.ιFree_sectionEvaluation (C.bundle (Fin.last k)).obj.obj s i)
 
@@ -269,10 +291,9 @@ def restrict (h : ∀ j, V j ≤ U j) :
 
 /-- Restricting the modifications to the same opens does nothing. -/
 def restrictRefl : restrict (n := n) (fun j ↦ le_refl (U j)) ≅ 𝟭 _ :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    (ModificationChain.restrictRefl.app C.toModificationChain)
-    (app_frame_of_eq_id C (ModificationChain.restrictRefl_hom_app_app _ _)))
-    fun f ↦ hom_ext (ModificationChain.restrictRefl.hom.naturality f.toChain)
+  natIsoMk (fun C ↦ ModificationChain.restrictRefl.app C.toModificationChain)
+    (fun C ↦ app_frame_of_eq_id C (ModificationChain.restrictRefl_hom_app_app _ _))
+    fun f ↦ ModificationChain.restrictRefl.hom.naturality f.toChain
 
 @[simp] lemma restrictRefl_hom_app_toChain (C : FramedModificationChain n U) :
     (restrictRefl.hom.app C).toChain =
@@ -285,10 +306,9 @@ def restrictRefl : restrict (n := n) (fun j ↦ le_refl (U j)) ≅ 𝟭 _ :=
 /-- Restricting the modifications twice is restricting them once. -/
 def restrictTrans {W : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, W j ≤ V j) :
     restrict (n := n) h ⋙ restrict h' ≅ restrict fun j ↦ (h' j).trans (h j) :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    ((ModificationChain.restrictTrans h h').app C.toModificationChain)
-    (app_frame_of_eq_id C (ModificationChain.restrictTrans_hom_app_app h h' _ _)))
-    fun f ↦ hom_ext ((ModificationChain.restrictTrans h h').hom.naturality f.toChain)
+  natIsoMk (fun C ↦ (ModificationChain.restrictTrans h h').app C.toModificationChain)
+    (fun C ↦ app_frame_of_eq_id C (ModificationChain.restrictTrans_hom_app_app h h' _ _))
+    fun f ↦ (ModificationChain.restrictTrans h h').hom.naturality f.toChain
 
 @[simp] lemma restrictTrans_hom_app_toChain {W : Fin k → X.Opens} (h : ∀ j, V j ≤ U j)
     (h' : ∀ j, W j ≤ V j) (C : FramedModificationChain n U) :
@@ -338,8 +358,10 @@ def pullback (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) :
 /-- The trivialization of the last bundle of a pulled-back framed chain is the pullback of the
 trivialization, under `g^* 𝒪_X^n ≅ 𝒪_Y^n`. -/
 @[simp] lemma trivialization_pullback_obj (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
-    (C : FramedModificationChain n U) : ((pullback g h).obj C).trivialization =
-      (pullbackFreeIso g _).symm ≪≫ (FiniteLocallyFreeSheaf.pullback g).mapIso C.trivialization := by
+    (C : FramedModificationChain n U) :
+    ((pullback g h).obj C).trivialization =
+      (pullbackFreeIso g _).symm ≪≫
+        (FiniteLocallyFreeSheaf.pullback g).mapIso C.trivialization := by
   have hC := FiniteLocallyFreeSheaf.pullback_map_sectionEvaluation g
     (C.bundle (Fin.last k)).obj C.frame
   refine Iso.ext ((Iso.eq_inv_comp _).mpr (ObjectProperty.hom_ext _ ?_))
@@ -353,11 +375,10 @@ opens. -/
 def pullbackRestrict {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (h' : ∀ j, W' j ≤ W j) :
     pullback (n := n) g h ⋙ restrict h' ≅ pullback g fun j ↦ (h' j).trans (h j) :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    ((ModificationChain.pullbackRestrict g h h').app C.toModificationChain)
-    (app_frame_of_eq_id ((pullback g h).obj C)
-      (ModificationChain.pullbackRestrict_hom_app_app g h h' _ _)))
-    fun f ↦ hom_ext ((ModificationChain.pullbackRestrict g h h').hom.naturality f.toChain)
+  natIsoMk (fun C ↦ (ModificationChain.pullbackRestrict g h h').app C.toModificationChain)
+    (fun C ↦ app_frame_of_eq_id ((pullback g h).obj C)
+      (ModificationChain.pullbackRestrict_hom_app_app g h h' _ _))
+    fun f ↦ (ModificationChain.pullbackRestrict g h h').hom.naturality f.toChain
 
 @[simp] lemma pullbackRestrict_hom_app_toChain {W' : Fin k → Y.Opens} (h : ∀ j, W j ≤ g ⁻¹ᵁ U j)
     (h' : ∀ j, W' j ≤ W j) (C : FramedModificationChain n U) :
@@ -374,11 +395,10 @@ chain. -/
 def restrictPullback {V : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ j, W j ≤ g ⁻¹ᵁ V j) :
     restrict (n := n) h ⋙ pullback g h' ≅
       pullback g fun j ↦ (h' j).trans (g.preimage_mono (h j)) :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    ((ModificationChain.restrictPullback g h h').app C.toModificationChain)
-    (app_frame_of_eq_id ((pullback g fun j ↦ (h' j).trans (g.preimage_mono (h j))).obj C)
-      (ModificationChain.restrictPullback_hom_app_app g h h' _ _)))
-    fun f ↦ hom_ext ((ModificationChain.restrictPullback g h h').hom.naturality f.toChain)
+  natIsoMk (fun C ↦ (ModificationChain.restrictPullback g h h').app C.toModificationChain)
+    (fun C ↦ app_frame_of_eq_id ((pullback g fun j ↦ (h' j).trans (g.preimage_mono (h j))).obj C)
+      (ModificationChain.restrictPullback_hom_app_app g h h' _ _))
+    fun f ↦ (ModificationChain.restrictPullback g h h').hom.naturality f.toChain
 
 @[simp] lemma restrictPullback_hom_app_toChain {V : Fin k → X.Opens} (h : ∀ j, V j ≤ U j)
     (h' : ∀ j, W j ≤ g ⁻¹ᵁ V j) (C : FramedModificationChain n U) :
@@ -393,11 +413,11 @@ def restrictPullback {V : Fin k → X.Opens} (h : ∀ j, V j ≤ U j) (h' : ∀ 
 /-- Pulling back a framed chain along the identity is restricting its modifications. -/
 def pullbackId (h : ∀ j, V j ≤ U j) :
     pullback (n := n) (𝟙 X) (W := V) (U := U) h ≅ restrict h :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    ((ModificationChain.pullbackId h).app C.toModificationChain) fun i ↦ by
+  natIsoMk (fun C ↦ (ModificationChain.pullbackId h).app C.toModificationChain)
+    (fun C i ↦ by
       rw [Iso.app_hom, ModificationChain.pullbackId_hom_app_app]
       exact pullbackId_hom_app_app_pullbackSection _ (C.frame i))
-    fun f ↦ hom_ext ((ModificationChain.pullbackId h).hom.naturality f.toChain)
+    fun f ↦ (ModificationChain.pullbackId h).hom.naturality f.toChain
 
 @[simp] lemma pullbackId_hom_app_toChain (h : ∀ j, V j ≤ U j) (C : FramedModificationChain n U) :
     ((pullbackId h).hom.app C).toChain =
@@ -412,11 +432,11 @@ def pullbackComp (f : Z ⟶ Y) {W' : Fin k → Z.Opens} (h : ∀ j, W j ≤ g �
     (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) :
     pullback (n := n) g h ⋙ pullback f h' ≅
       pullback (f ≫ g) fun j ↦ (h' j).trans (f.preimage_mono (h j)) :=
-  NatIso.ofComponents (fun C ↦ isoMk
-    ((ModificationChain.pullbackComp g f h h').app C.toModificationChain) fun i ↦ by
+  natIsoMk (fun C ↦ (ModificationChain.pullbackComp g f h h').app C.toModificationChain)
+    (fun C i ↦ by
       rw [Iso.app_hom, ModificationChain.pullbackComp_hom_app_app]
       exact pullbackComp_hom_app_app_pullbackSection f g _ (C.frame i))
-    fun φ ↦ hom_ext ((ModificationChain.pullbackComp g f h h').hom.naturality φ.toChain)
+    fun φ ↦ (ModificationChain.pullbackComp g f h h').hom.naturality φ.toChain
 
 @[simp] lemma pullbackComp_hom_app_toChain (f : Z ⟶ Y) {W' : Fin k → Z.Opens}
     (h : ∀ j, W j ≤ g ⁻¹ᵁ U j) (h' : ∀ j, W' j ≤ f ⁻¹ᵁ W j) (C : FramedModificationChain n U) :

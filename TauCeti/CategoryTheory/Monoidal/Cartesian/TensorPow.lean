@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
+public import TauCeti.CategoryTheory.Yoneda.HomFamily
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Basic
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
@@ -23,45 +24,13 @@ Coordinate permutations give an action by automorphisms of the tensor power. The
 projections are pairwise distinct when the two projections from the tensor square are distinct.
 The block product formula computes the product of a weight over two concatenated tuples.
 
-In any category, `homFamilyPresheaf X I` is the presheaf of `I`-indexed families of morphisms into
-`X`, for an arbitrary index type `I`. In a cartesian monoidal category and for `I = Fin n` it is
-represented by the `n`-th tensor power of `X` (`tensorPow.representableBy`).
+The `n`-th tensor power of `X` represents the presheaf `homFamilyPresheaf X (Fin n)` of `n`-tuples
+of morphisms into `X` (`tensorPow.representableBy`).
 -/
 
 public section
 
 open CategoryTheory MonoidalCategory CartesianMonoidalCategory
-
-universe w v u
-
-namespace TauCeti
-
-variable {C : Type u} [Category.{v} C] (X : C)
-
-/-- The presheaf sending `T` to the `I`-indexed families of morphisms `T ⟶ X`. In a cartesian
-monoidal category and for `I = Fin n` it is represented by the `n`-th tensor power of `X`, see
-`tensorPow.representableBy`. -/
-@[expose, simps]
-def homFamilyPresheaf (I : Type w) : Cᵒᵖ ⥤ Type (max w v) where
-  obj T := I → (T.unop ⟶ X)
-  map φ := TypeCat.ofHom fun x i ↦ φ.unop ≫ x i
-
-/-- Reindexing of families of morphisms along a map `ζ : I → J`: it sends `(y_j)_{j ∈ J}` to
-`(y_{ζ i})_{i ∈ I}`. The universes of `I` and `J` agree so that both presheaves have the same
-target. -/
-@[expose, simps]
-def homFamilyPresheafMap {I J : Type w} (ζ : I → J) :
-    homFamilyPresheaf X J ⟶ homFamilyPresheaf X I where
-  app T := TypeCat.ofHom fun y i ↦ y (ζ i)
-
-@[simp] lemma homFamilyPresheafMap_id (I : Type w) :
-    homFamilyPresheafMap X (id : I → I) = 𝟙 _ := (rfl)
-
-@[reassoc (attr := simp)]
-lemma homFamilyPresheafMap_comp {I J K : Type w} (ξ : I → J) (ζ : J → K) :
-    homFamilyPresheafMap X ζ ≫ homFamilyPresheafMap X ξ = homFamilyPresheafMap X (ζ ∘ ξ) := (rfl)
-
-end TauCeti
 
 namespace TauCeti.tensorPow
 
@@ -260,6 +229,19 @@ def representableBy (X : C) (n : ℕ) :
 
 @[simp] lemma representableBy_homEquiv {T : C} (X : C) (n : ℕ) :
     (representableBy X n).homEquiv (X := T) = homEquiv n := (rfl)
+
+/-- Under `representableBy`, reindexing of tuples along `ζ : Fin m → Fin n` is composition with the
+morphism of tensor powers whose `i`-th coordinate is the coordinate `ζ i`. For surjective `ζ` this
+is the diagonal `X^n ⟶ X^m`. -/
+lemma homFamilyPresheafMap_app_representableBy_homEquiv {T : C} (X : C) {m n : ℕ}
+    (ζ : Fin m → Fin n) (a : T ⟶ tensorPow X n) :
+    (homFamilyPresheafMap X ζ).app (.op T) ((representableBy X n).homEquiv a) =
+      (representableBy X m).homEquiv (a ≫ lift m fun i ↦ π X n (ζ i)) := by
+  rw [homFamilyPresheafMap_app, representableBy_homEquiv, representableBy_homEquiv]
+  have h : (fun i ↦ homEquiv n a (ζ i)) = homEquiv m (a ≫ lift m fun i ↦ π X n (ζ i)) := by
+    ext1 i; simp
+  -- By definition the reindexing evaluates to the left-hand side.
+  exact h
 
 /-- Appending the last coordinate of a tuple agrees with its cartesian tensor-power lift. -/
 theorem lift_comp_tensorPowSuccIso_hom {T X : C} (n : ℕ)
