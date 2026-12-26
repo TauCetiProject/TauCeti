@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Component.SimpleFactor
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Product
+import Mathlib.LinearAlgebra.RootSystem.BaseExists
 import TauCeti.LinearAlgebra.RootSystem.Flip
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
 
