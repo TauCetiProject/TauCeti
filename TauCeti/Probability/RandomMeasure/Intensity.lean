@@ -80,6 +80,14 @@ theorem _root_.AEMeasurable.intensity_apply_eq_zero_iff (hN : AEMeasurable N P) 
     fun _ ↦ measure_eq_zero_iff_ae_notMem.2, fun h ↦ ?_⟩
   exact (bind_apply₀ hB hN).trans (lintegral_eq_zero_of_ae_eq_zero h)
 
+/-- If a measurable set has finite intensity, its real intensity is the mean real mass
+`𝔼 N(B)`. -/
+theorem toReal_intensity_apply (hN : AEMeasurable N P) {B : Set X} (hB : MeasurableSet B)
+    (hfin : intensity P N B ≠ ∞) : (intensity P N B).toReal = ∫ ω, (N ω B).toReal ∂P := by
+  have hNB := (measurable_coe hB).comp_aemeasurable hN
+  rw [intensity_apply hN hB] at hfin ⊢
+  exact (integral_toReal hNB (ae_lt_top' hNB hfin)).symm
+
 /-- **Campbell's formula**: `∫ f d(intensity P N) = 𝔼 ∫ f dN` for `f ≥ 0`, an identity in
 `ℝ≥0∞` with no integrability assumption. -/
 theorem lintegral_intensity (hN : AEMeasurable N P) {f : X → ℝ≥0∞}
