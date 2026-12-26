@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Submonoid.Support
 public import Mathlib.LinearAlgebra.RootSystem.Base
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Height
+import TauCeti.Algebra.BigOperators.Finset.Involution
 import TauCeti.Algebra.Group.Submonoid.GroupCompletion
 import TauCeti.LinearAlgebra.RootSystem.Reduced
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
@@ -45,6 +46,8 @@ positive root is a nonnegative integer combination of the simple coroots.
   half of the roots are positive, and `TauCeti.posRootsFinset_eq_filter`,
   `TauCeti.card_posRootsFinset` read `TauCeti.posRootsFinset` as the filter of the positivity
   predicate and its cardinality as the cardinality of `TauCeti.posRoots`.
+* `TauCeti.sum_toNat_eq_sum_posRootsFinset_natAbs` says that the positive parts of an odd integer
+  function on the roots add up to its absolute values on the positive roots.
 * `TauCeti.ncard_setOf_isPos_and_coroot'_ne_zero_eq_ncard_setOf_coroot'_neg` says the positive
   roots not orthogonal to a weight are as many as the roots pairing negatively with it.
 * `RootPairing.root_reflectionPerm_self` says the root of the self-reflection of `i` is the
@@ -313,6 +316,20 @@ lemma isPos_reflectionPerm_self_iff_mem_negRoots (i : ι) :
   let := P.indexNeg
   rw [← RootPairing.indexNeg_neg, mem_negRoots]
   exact RootPairing.Base.IsPos.neg_iff_not b i
+
+/-- **Pairing the roots `±α`**: if `F` takes opposite integer values at opposite roots, the sum of
+its positive parts over all roots is the sum of its absolute values over the positive roots. -/
+lemma sum_toNat_eq_sum_posRootsFinset_natAbs [Fintype ι] {F : ι → ℤ}
+    (hF : ∀ i, F (P.reflectionPerm i i) = -F i) :
+    ∑ i, (F i).toNat = ∑ i ∈ posRootsFinset P b, (F i).natAbs := by
+  classical
+  rw [posRootsFinset_eq_filter, Finset.sum_filter]
+  refine Finset.sum_eq_sum_of_involution _ (fun i ↦ P.reflectionPerm i i) (by simp)
+    (fun i _ ↦ reflectionPerm_self_involutive P i) (fun i _ hi ↦ ?_) fun i _ _ ↦ ?_
+  · have h : F i = 0 := by have := hF i; rw [hi] at this; omega
+    simp [h]
+  · simp only [hF, isPos_reflectionPerm_self_iff_mem_negRoots, mem_negRoots]
+    split_ifs <;> omega
 
 /-- The negative of a negative root is positive. -/
 lemma reflectionPerm_self_mem_posRoots_iff_mem_negRoots (i : ι) :
