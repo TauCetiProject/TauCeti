@@ -28,6 +28,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.ResidueField
 import TauCeti.AlgebraicGeometry.Scheme.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -399,13 +400,9 @@ theorem eq_one_of_pullback_slices_eq_one {U V W : Over (Spec (.of K))} [IsProper
   -- The slice over `w₀` is the fibre over its image, up to extension of the residue field.
   have Hw : IsPullback
       (CartesianMonoidalCategory.lift (𝟙 (U ⊗ V)) (toUnit (U ⊗ V) ≫ w₀)).left (U ⊗ V).hom
-      (snd (U ⊗ V) W).left w₀.left := by
-    refine IsPullback.of_right (h₁₂ := (fst (U ⊗ V) W).left) (h₂₂ := W.hom)
-      (v₁₃ := (U ⊗ V).hom) ?_ ?_ HQ
-    · have : IsIso (𝟙 (𝟙_ (Over (Spec (.of K)))).left) := IsIso.id _
-      rw [← Over.comp_left, lift_fst, hpt w₀]
-      exact .of_horiz_isIso ⟨(Category.id_comp _).trans (Category.comp_id (U ⊗ V).hom).symm⟩
-    · rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left]
+      (snd (U ⊗ V) W).left w₀.left :=
+    HQ.flip.of_sections (hpt w₀) (by rw [← Over.comp_left, lift_fst, Over.id_left])
+      (by rw [← Over.comp_left, lift_snd, Over.comp_left, Over.toUnit_left])
   -- `pullback_fiberι_pullback_eq_one_iff` below needs `(U ⊗ V) ⊗ W ⟶ W` to be proper and
   -- geometrically integral, which it is as a base change of `U ⊗ V ⟶ Spec K`.
   have : IsProper (snd (U ⊗ V) W).left := MorphismProperty.of_isPullback HQ inferInstance
