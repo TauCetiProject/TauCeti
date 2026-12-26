@@ -67,6 +67,7 @@ and starting point `g⁺` has no other feasible point than `g⁺` and `g⁻`.
   `h` are at most those of `g`.
 * `TauCeti.IsConformal.refl`, `TauCeti.IsConformal.trans`, `TauCeti.IsConformal.antisymm`: the
   conformal order is a partial order.
+* `Matrix.isUnit_of_smul_mem_graverBasis`: if `d • h` is a Graver element, then `d` is a unit.
 * `Matrix.graverBasis_finite`: the Graver basis of an integer matrix is finite.
 * `Matrix.exists_graverBasis_multiset_sum_eq`: every move is the sum of a multiset of Graver
   elements, each conformal to it.
@@ -175,6 +176,17 @@ theorem IsConformal.sub_left (hhg : IsConformal h g) : IsConformal (g - h) g := 
   rw [isConformal_iff_toNat_le] at *
   exact fun j => by have := hhg j; simp only [Pi.sub_apply]; omega
 
+/-- For an integer `d` with sign `sign d`, the vector `sign d • h` is conformal to `d • h`. -/
+theorem _root_.Int.isConformal_sign_smul (d : ℤ) (h : ι → ℤ) :
+    IsConformal (d.sign • h) (d • h) := by
+  rcases eq_or_ne d 0 with rfl | hd
+  · simp
+  refine isConformal_iff.2 fun j => ⟨?_, ?_⟩ <;> simp only [Pi.smul_apply, smul_eq_mul]
+  · rw [mul_mul_mul_comm, Int.sign_mul_self_eq_abs]
+    exact mul_nonneg (abs_nonneg d) (mul_self_nonneg _)
+  · rw [abs_mul, abs_mul, Int.abs_sign_of_ne_zero hd]
+    exact mul_le_mul_of_nonneg_right (Int.one_le_abs hd) (abs_nonneg _)
+
 /-- If `h ⊑ g`, then the absolute values of `h` and `g - h` add up to that of `g` in every
 coordinate. -/
 theorem IsConformal.natAbs_add_natAbs_sub (hhg : IsConformal h g) (j : ι) :
@@ -226,6 +238,15 @@ theorem neg_mem_graverBasis_iff : -g ∈ A.graverBasis ↔ g ∈ A.graverBasis :
   refine ⟨neg_ne_zero.2 hg0, by rw [mulVec_neg, hgA, neg_zero], fun h h0 hA hhg => ?_⟩
   rw [← neg_neg h, isConformal_neg] at hhg
   rw [← hmin (-h) (neg_ne_zero.2 h0) (by rw [mulVec_neg, hA, neg_zero]) hhg, neg_neg]
+
+/-- If an integer multiple `d • h` is a Graver element, then `d` is a unit. -/
+theorem isUnit_of_smul_mem_graverBasis {d : ℤ} (hg : d • h ∈ A.graverBasis) : IsUnit d := by
+  obtain ⟨hd0, hh0⟩ := smul_ne_zero_iff.1 (ne_zero_of_mem_graverBasis hg)
+  have hA := (smul_eq_zero_iff_right hd0).1 <| mulVec_smul A d h ▸ (mem_graverBasis.1 hg).2.1
+  -- The move `sign d • h` is conformal to `d • h`, so the two are equal.
+  have heq := eq_of_isConformal_of_mem_graverBasis hg (smul_ne_zero (by simpa using hd0) hh0)
+    (by rw [mulVec_smul, hA, smul_zero]) (d.isConformal_sign_smul h)
+  rw [← smul_left_injective ℤ hh0 heq, Int.isUnit_iff_natAbs_eq, Int.natAbs_sign_of_ne_zero hd0]
 
 /-- **Finiteness of the Graver basis** (Graver). An integer matrix has finitely many Graver
 elements. -/

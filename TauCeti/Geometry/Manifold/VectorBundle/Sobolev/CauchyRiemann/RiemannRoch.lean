@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.VectorBundle.RestrictScalars
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Evaluation
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.LineReduction
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Surjective
@@ -444,10 +445,9 @@ private theorem exists_isLineIndex_one (y : M) (hp : 1 < p) (hp_top : p ≠ ⊤)
     ∃ i, IsLineIndex M p 1 i ∧ (0 < 1 + eulerChar M → 0 < i) := by
   let : VectorBundle ℝ ℂ (pointTwistCore ℂ (Trivial M ℂ) y).Fiber :=
     VectorBundle.restrictScalars ℝ ℂ ℂ _
+  -- Found once here, since repeating this instance search below is slow.
   have : ContMDiffVectorBundle ∞ ℂ (pointTwistCore ℂ (Trivial M ℂ) y).Fiber 𝓘(ℝ, ℂ) :=
-    ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-      (inferInstance :
-        ContMDiffVectorBundle ∞ ℂ (pointTwistCore ℂ (Trivial M ℂ) y).Fiber 𝓘(ℂ, ℂ))
+    inferInstance
   obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := ℂ)
     (V := (pointTwistCore ℂ (Trivial M ℂ) y).Fiber)
   have hdeg := evalFundamentalClass_complexEulerClass_pointTwist_trivial y
@@ -545,11 +545,6 @@ section Tangent
 local instance instVectorBundleRealRiemannRochTangent :
     VectorBundle ℝ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) :=
   VectorBundle.restrictScalars ℝ ℂ ℂ _
-
-local instance instContMDiffVectorBundleRealRiemannRochTangent :
-    ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℝ, ℂ) :=
-  ContMDiffVectorBundle.restrictScalars_modelWithCornersSelf ℝ
-    (inferInstance : ContMDiffVectorBundle ∞ ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type) 𝓘(ℂ, ℂ))
 
 variable (A : FiniteBundleAtlas ℂ M ℂ (TangentSpace 𝓘(ℂ, ℂ) : M → Type))
   {D : (Π x : M, TangentSpace 𝓘(ℂ, ℂ) x) →

@@ -33,7 +33,9 @@ modified-Bessel development in
   `E_ν' = -E_{ν+1}/2` (`Complex.hasDerivAt_besselJEntire`) and the recurrence
   `E_ν(y) = 2 (ν + 1) E_{ν+1}(y) - y E_{ν+2}(y)` (`Complex.besselJEntire_eq_mul_sub_mul`), and
   `J_ν(z) = zᵛ E_ν(z²)` (`Complex.besselJ_eq_cpow_mul_besselJEntire`). In particular `J_ν` is
-  measurable (`Complex.measurable_besselJ`).
+  measurable (`Complex.measurable_besselJ`). With principal branches,
+  `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex `x`
+  (`Complex.besselJ_two_mul_cpow_one_div_two`).
 * The function `t ↦ J_ν(at)` of a real variable: for every complex `a` it is `a^ν t^ν E_ν(a² t²)`
   for `t ≥ 0` (`Complex.besselJ_mul_ofReal`) and has derivative `(ν/t) J_ν(at) − a J_{ν+1}(at)`
   (`Complex.hasDerivAt_besselJ_const_mul_ofReal`), equivalently `a J_{ν−1}(at) − (ν/t) J_ν(at)`
@@ -64,7 +66,8 @@ modified-Bessel development in
 * `Complex.besselJEntire`, `Complex.hasSum_besselJEntire`, `Complex.besselJEntire_zero_right`,
   `Complex.differentiable_besselJEntire`,
   `Complex.hasDerivAt_besselJEntire`, `Complex.besselJEntire_eq_mul_sub_mul`,
-  `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.measurable_besselJ`
+  `Complex.besselJ_eq_cpow_mul_besselJEntire`, `Complex.besselJ_two_mul_cpow_one_div_two`,
+  `Complex.measurable_besselJ`
 * `Complex.besselJ_mul_ofReal`, `Complex.two_mul_div_mul_besselJ_const_mul`,
   `HasDerivAt.besselJ_const_mul_sub_one_of_add_one`, `Complex.hasDerivAt_besselJ_const_mul_ofReal`,
   `Complex.hasDerivAt_besselJ_const_mul_ofReal'`, `Complex.hasDerivAt_besselJ_intCast_const_mul`
@@ -179,6 +182,20 @@ theorem besselJ_eq_cpow_mul_besselJEntire (m u : ℂ) :
     rw [← ofNat_mul_cpow, mul_div_cancel₀ _ two_ne_zero]
   rw [besselJ_def, besselJEntire_def, hu, show -u ^ 2 / 4 = -(u / 2) ^ 2 by ring]
   field_simp
+
+/-- `J_ν(2 √x) = x^{ν/2} ₀𝐅₁(; ν + 1; -x)` for every complex order `ν` and every complex `x`, with
+the principal square root and principal powers: the principal square root halves the argument of
+`x`, so the `ν`-th power of `√x` is `x^{ν/2}`. -/
+theorem besselJ_two_mul_cpow_one_div_two (ν x : ℂ) :
+    besselJ ν (2 * x ^ (1 / 2 : ℂ)) = x ^ (ν / 2) * regularizedHGFun 0 {ν + 1} (-x) := by
+  have him : (log x * (1 / 2 : ℂ)).im = x.arg / 2 := by
+    rw [mul_one_div, div_ofNat_im, log_im]
+  have hpow : (x ^ (1 / 2 : ℂ)) ^ ν = x ^ (ν / 2) := by
+    rw [← cpow_mul, one_div_mul_eq_div]
+    · linarith [neg_pi_lt_arg x, Real.pi_pos]
+    · linarith [arg_le_pi x, Real.pi_pos]
+  simp only [besselJ_def]
+  rw [mul_div_cancel_left₀ _ two_ne_zero, hpow, one_div, cpow_ofNat_inv_pow]
 
 /-- `J_ν` is measurable on `ℂ` for every complex order `ν`, although it need not be continuous
 across the cut of `zᵛ`. -/

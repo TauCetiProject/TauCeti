@@ -14,11 +14,14 @@ import Mathlib.Analysis.Complex.Conformal
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.MeanValue
+import TauCeti.Algebra.Star.Module
 import TauCeti.Analysis.Asymptotics.VectorPolynomial
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Complex.OperatorNorm
 import TauCeti.Analysis.InnerProductSpace.Adjoint.Finrank
 import TauCeti.Analysis.InnerProductSpace.KulkarniNomizu
+import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # The conformal Killing operator on Euclidean space
@@ -193,6 +196,7 @@ theorem conformalKillingOperator_sub (hX : DifferentiableAt ℝ X x) (hY : Diffe
     sub_eq_add_neg]
 
 /-- The conformal Killing operator of a constant multiple. -/
+@[simp]
 theorem conformalKillingOperator_const_smul (c : ℝ) (X : E → E) (x : E) :
     conformalKillingOperator (c • X) x = c • conformalKillingOperator X x := by
   simp only [conformalKillingOperator_eq_traceFreePart, fderiv_const_smul_field, Pi.smul_apply,
@@ -258,6 +262,13 @@ theorem conformalKillingOperator_affine_add_quadratic (a b : E) {A : E →L[ℝ]
 /-! ### The derivatives of a conformal Killing field and of its conformal factor -/
 
 omit [FiniteDimensional ℝ E] in
+/-- If the symmetric part of `T` is `c • id`, then `c = ⟪T e, e⟫` for a unit vector `e`. -/
+private theorem eq_inner_of_inner_add_inner {T : E →L[ℝ] E} {c : ℝ} {e : E} (he : ‖e‖ = 1)
+    (h : ⟪T e, e⟫ + ⟪e, T e⟫ = 2 * c * ⟪e, e⟫) : c = ⟪T e, e⟫ := by
+  rw [real_inner_self_eq_norm_sq, he, real_inner_comm (T e) e] at h
+  linarith
+
+omit [FiniteDimensional ℝ E] in
 /-- The conformal factor `f` is one derivative less regular than `X`, because `f = ⟪DX e, e⟫` for
 a unit vector `e`. -/
 private theorem contDiffAt_of_inner_fderiv_add [Nontrivial E] {f : E → ℝ} {m n : ℕ∞ω}
@@ -267,10 +278,7 @@ private theorem contDiffAt_of_inner_fderiv_add [Nontrivial E] {f : E → ℝ} {m
   obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
   have hf : ContDiffAt ℝ m (fun y ↦ ⟪fderiv ℝ X y e, e⟫) x :=
     ((hX.fderiv_right hmn).clm_apply contDiffAt_const).inner ℝ contDiffAt_const
-  refine hf.congr_of_eventuallyEq (h.mono fun y hy ↦ ?_)
-  have := hy e e
-  rw [real_inner_self_eq_norm_sq, he, real_inner_comm (fderiv ℝ X y e) e] at this
-  linarith
+  exact hf.congr_of_eventuallyEq (h.mono fun y hy ↦ eq_inner_of_inner_add_inner he (hy e e))
 
 omit [FiniteDimensional ℝ E] in
 /-- **The second derivative of a conformal Killing field.** If the symmetric part of `DX` is
@@ -412,10 +420,7 @@ private theorem exists_eq_of_conformalKillingOperator_eq_zero (hn : 3 ≤ finran
   have hfX : ∀ x ∈ U, ∀ u v,
       ⟪fderiv ℝ X x u, v⟫ + ⟪u, fderiv ℝ X x v⟫ = 2 * f x * ⟪u, v⟫ := fun x hx ↦ by
     obtain ⟨c, hc⟩ := conformalKillingOperator_eq_zero_iff.mp (hL x hx)
-    have : c = f x := by
-      have := hc e e
-      rw [real_inner_self_eq_norm_sq, he, real_inner_comm (fderiv ℝ X x e) e] at this
-      linarith
+    have : c = f x := eq_inner_of_inner_add_inner he (hc e e)
     exact this ▸ hc
   obtain ⟨a, b, B, hB⟩ := exists_eq_quadratic_add hn hX hU hU' hfX
   -- The symmetric part of `B` is a multiple `c` of the identity.
@@ -474,10 +479,8 @@ theorem affine_add_quadratic_eq_zero_of_tendsto_zero [Nontrivial E] {a b : E}
     a = 0 ∧ b = 0 ∧ A = 0 ∧ c = 0 := by
   have key (v : E) (hv : v ≠ 0) :
       a = 0 ∧ A v + c • v = 0 ∧ (2 * ⟪b, v⟫) • v - ‖v‖ ^ 2 • b = 0 := by
-    have hv' : Tendsto (fun t : ℝ ↦ t • v) atTop (cocompact E) := by
-      rw [← Metric.cobounded_eq_cocompact, ← tendsto_norm_atTop_iff_cobounded]
-      simp only [norm_smul]
-      exact tendsto_norm_atTop_atTop.atTop_mul_const (norm_pos_iff.mpr hv)
+    have hv' : Tendsto (fun t : ℝ ↦ t • v) atTop (cocompact E) :=
+      (isClosedEmbedding_smul_left (𝕜 := ℝ) hv).tendsto_cocompact.mono_left atTop_le_cocompact
     -- Along the line `t ↦ t • v` the field is a quadratic polynomial in `t`.
     let q : ℕ → E
       | 0 => a
@@ -496,14 +499,11 @@ theorem affine_add_quadratic_eq_zero_of_tendsto_zero [Nontrivial E] {a b : E}
     rw [real_inner_self_eq_norm_sq, ← sub_smul, smul_eq_zero, or_iff_left hb] at h0
     have hpos : 0 < ‖b‖ ^ 2 := by positivity
     linarith
-  have hskew (u : E) : ⟪A u, u⟫ = 0 := by
-    have h1 : ⟪A u, u⟫ = -⟪u, A u⟫ := by
-      rw [← adjoint_inner_right, hA, neg_apply, inner_neg_right]
-    rw [real_inner_comm] at h1 ⊢
-    linarith
+  have hAv : ⟪A v, v⟫ = 0 := inner_apply_self_eq_zero_of_skew (f := A)
+    (fun x y ↦ by rw [← adjoint_inner_right, hA, neg_apply, inner_neg_right]) v
   have hc : c = 0 := by
     have := congr(⟪$((key v hv).2.1), v⟫)
-    rw [inner_add_left, hskew, real_inner_smul_left, inner_zero_left, zero_add, mul_eq_zero] at this
+    rw [inner_add_left, hAv, real_inner_smul_left, inner_zero_left, zero_add, mul_eq_zero] at this
     exact this.resolve_right (by simpa using hv)
   refine ⟨(key v hv).1, hb, ContinuousLinearMap.ext fun u ↦ ?_, hc⟩
   rcases eq_or_ne u 0 with rfl | hu
@@ -567,9 +567,7 @@ theorem finrank_conformalKillingFields (hn : 3 ≤ finrank ℝ E) :
     finrank ℝ (conformalKillingFields E) = (finrank ℝ E + 1) * (finrank ℝ E + 2) / 2 := by
   have : Nontrivial E := nontrivial_of_finrank_pos (R := ℝ) (by omega)
   have hskew {A : E →L[ℝ] E} : A ∈ skewAdjoint.submodule ℝ (E →L[ℝ] E) ↔ adjoint A = -A := by
-    -- The analogue of Mathlib's `selfAdjoint.toAddSubgroup_submodule`.
-    have h : (skewAdjoint.submodule ℝ (E →L[ℝ] E)).toAddSubgroup = skewAdjoint (E →L[ℝ] E) := rfl
-    rw [← Submodule.mem_toAddSubgroup, h, skewAdjoint.mem_iff, star_eq_adjoint]
+    rw [skewAdjoint.mem_submodule, star_eq_adjoint]
   have hinj : Function.Injective (explicitField E) := by
     refine (injective_iff_map_eq_zero _).mpr fun ⟨a, A, c, b⟩ h ↦ ?_
     obtain ⟨rfl, rfl, hA, rfl⟩ := affine_add_quadratic_eq_zero_of_tendsto_zero (a := a)
@@ -608,10 +606,6 @@ theorem conformalKillingOperator_eq_zero_iff_differentiableAt_complex {X : ℂ �
   rw [conformalKillingOperator_eq_zero_iff, differentiableAt_complex_iff_differentiableAt_real,
     and_iff_right hX]
   set L := fderiv ℝ X z
-  have hL (u : ℂ) : L u = u.re • L 1 + u.im • L Complex.I := by
-    rw [← map_smul, ← map_smul, ← map_add]
-    congr 1
-    apply Complex.ext <;> simp
   constructor
   · rintro ⟨c, hc⟩
     have h1 := hc 1 1
@@ -630,7 +624,7 @@ theorem conformalKillingOperator_eq_zero_iff_differentiableAt_complex {X : ℂ �
       linarith
   · intro h
     refine ⟨(L 1).re, fun u v ↦ ?_⟩
-    rw [hL u, hL v, h]
+    rw [L.apply_eq_re_smul_one_add_im_smul_I u, L.apply_eq_re_smul_one_add_im_smul_I v, h]
     simp only [Complex.real_smul, smul_eq_mul, Complex.inner, map_add, map_mul,
       Complex.conj_ofReal, Complex.conj_I, neg_mul, mul_neg, Complex.mul_re, Complex.add_re,
       Complex.ofReal_re, Complex.conj_re, Complex.ofReal_im, Complex.conj_im, zero_mul, neg_zero,
