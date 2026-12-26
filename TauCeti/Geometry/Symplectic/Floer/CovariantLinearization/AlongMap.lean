@@ -32,7 +32,10 @@ when the structures `J(z, ·)` and the Hamiltonian vector fields of `K_s(z, ·)`
 jointly in the domain and target points, and `ξ` is `C¹`, then `D_u ξ` is continuous into the
 tangent bundle (`TauCeti.SmoothTwoForm.continuousAt_floerLinearization`). Consequently the
 zeroth-order coefficient of `D_u` in a `C¹` frame along `u` is continuous
-(`TauCeti.SmoothTwoForm.continuousAt_floerFrameCoeff`).
+(`TauCeti.SmoothTwoForm.continuousAt_floerFrameCoeff`). The hypothesis on the Hamiltonian vector
+fields holds when `K_s` and `K_t` are the components of a perturbation which is `C²` in the domain
+and target points
+(`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation`).
 
 ## References
 
@@ -94,6 +97,24 @@ theorem apply_floerFrameCoeff_of_mdifferentiableAt {F : Type*} [NormedAddCommGro
       ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w v) z :=
   ω.apply_floerFrameCoeff cov J Ks Kt u hΦi (fun v ↦ (hΦ v).differentiableAt_sectionCoord_fst)
     (fun v ↦ (hΦ v).differentiableAt_sectionCoord_snd) v
+
+variable {ω} in
+/-- **Regularity of the Hamiltonian vector fields of a perturbation.** Let `K` be a family of
+one-forms on `ℂ` with values in the functions on `M`, and let its component `K(·)(v)` be `C²` at a
+point `q` of `ℂ × M`. Then the Hamiltonian vector fields of the functions `K(z, ·)(v)` are jointly
+`C¹` at `q`. -/
+theorem IsNondegenerate.contMDiffAt_hamiltonianVectorField_perturbation (hω : ω.IsNondegenerate)
+    {K : ℂ → M → ℂ →L[ℝ] ℝ} {v : ℂ} {q : (ℝ × ℝ) × M}
+    (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
+      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) q) :
+    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) I.tangent 1 (fun p : (ℝ × ℝ) × M ↦
+      (⟨p.2, ω.hamiltonianVectorField
+        (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M)) q := by
+  let G : ℝ × ℝ → M → ℝ := fun w x ↦ K (Complex.equivRealProdCLM.symm w) x v
+  have hG : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (1 + 1) (Function.uncurry G) q := by
+    rw [one_add_one_eq_two]
+    exact hK
+  exact hω.contMDiffAt_hamiltonianVectorField_uncurry (by simp) hG
 
 variable [T2Space M] [ContMDiffCovariantDerivative cov (⊤ : ℕ∞)]
 

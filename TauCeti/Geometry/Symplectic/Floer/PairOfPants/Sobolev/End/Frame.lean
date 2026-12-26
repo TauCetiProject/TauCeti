@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.Conformal
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Frame
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.End.Model
+import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.Frame
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 
@@ -79,21 +80,6 @@ variable {J : ℝ × ℝ → ∀ x : M, AlmostComplexStructure (TangentSpace I x
 
 variable [FiniteDimensional ℂ F] {ω : SmoothTwoForm I M} {K : ℂ → M → ℂ →L[ℝ] ℝ}
 
-/-- The Hamiltonian vector fields of a component of a perturbation which is `C²` near a point of
-the graph of `u` are `C¹` there. -/
-private theorem contMDiffAt_hamiltonianVectorField_perturbation (hω : ω.IsNondegenerate)
-    {z : ℝ × ℝ} {v : ℂ} (hK : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 2
-      (fun p : (ℝ × ℝ) × M ↦ K (Complex.equivRealProdCLM.symm p.1) p.2 v) (z, u z)) :
-    ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) I.tangent 1 (fun p : (ℝ × ℝ) × M ↦
-      (⟨p.2, ω.hamiltonianVectorField
-        (fun x ↦ K (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩ : TangentBundle I M))
-      (z, u z) := by
-  let G : ℝ × ℝ → M → ℝ := fun w x ↦ K (Complex.equivRealProdCLM.symm w) x v
-  have hG : ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (1 + 1) (uncurry G) (z, u z) := by
-    rw [one_add_one_eq_two]
-    exact hK
-  exact hω.contMDiffAt_hamiltonianVectorField_uncurry (by simp) hG
-
 /-- **The coefficient field of the linearized operator is continuous on the pair of pants**, when
 the structures `J` are `C¹` and the perturbation `K` is `C²` near the graph of `u`. -/
 theorem continuousOn_floerFrameConformalJetCoeff [T2Space M] (hω : ω.IsNondegenerate)
@@ -115,8 +101,8 @@ theorem continuousOn_floerFrameConformalJetCoeff [T2Space M] (hω : ω.IsNondege
   (ω.continuousAt_floerFrameConformalJetCoeff cov (isWeight_cylindricalWeight.pos z hz)
     (isWeight_cylindricalWeight.continuousOn.continuousAt
       (isOpen_thricePuncturedSphereReal.mem_nhds hz)) (hJ z hz)
-    (contMDiffAt_hamiltonianVectorField_perturbation hω (hK 1 z hz))
-    (contMDiffAt_hamiltonianVectorField_perturbation hω (hK Complex.I z hz))
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK 1 z hz))
+    (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK Complex.I z hz))
     (hΦ.isInvertible z hz) fun v ↦ hΦ.contMDiffAt v z hz).continuousWithinAt
 
 /-! ### The limits at the ends -/
@@ -176,7 +162,7 @@ theorem floerFrameConformalJetCoeff_positiveEndChart_comp_transferCoeff (hω : �
     have : IsManifold I 2 M := .of_le (n := ((⊤ : ℕ∞) : WithTop ℕ∞)) (by simp)
     exact ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 ((hK v).comp _ hslice)).mono
       fun y hy ↦ hy.mdifferentiableAt two_ne_zero
-  have hXd (v : ℂ) := (contMDiffAt_hamiltonianVectorField_perturbation hω (hK v)).comp _
+  have hXd (v : ℂ) := (hω.contMDiffAt_hamiltonianVectorField_perturbation (hK v)).comp _
     (hslice.of_le one_le_two)
   have h := ω.floerFrameConformalJetCoeff_comp_transferCoeff cov (positiveEndBandChart q)
     (ρ := cylindricalWeight) (J := J) (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)

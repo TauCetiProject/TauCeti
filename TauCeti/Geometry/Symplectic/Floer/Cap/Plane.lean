@@ -75,6 +75,8 @@ plane is counted
 
 ## Main results
 
+* `TauCeti.Floer.PSSPlane.endLoopHomotopy_apply_of_apply`: the free homotopy of loops traced by the
+  end loops of the image of a plane under a map.
 * `TauCeti.Floer.PSSPlane.continuous_endLoopHomotopy_family`: the end loops of a continuous family
   of planes trace a continuous family of free homotopies of loops, whose asymptotic loops may move.
 * `TauCeti.Floer.PSSPlane.exists_continuous_rawCap_family`: the caps of a continuous family of
@@ -205,6 +207,19 @@ theorem endLoopHomotopy_apply_of_mem_Ioo (p : PSSPlane) (hu : Continuous u)
     p.endLoopHomotopy hu hγ (r, t) = u (Complex.equivRealProdCLM (p.cylindricalEndLift
       (↑(p.endSign * Real.log (r / (1 - r))) + ↑(t : ℝ) * Complex.I))) :=
   (asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t).trans (p.endLoopMap_apply u _)
+
+/-- **The free homotopy traced by an image.** Let the map `u` of the plane be `v ∘ u'` for a map
+`u'` of the plane into `Z`, and let the loop `γ` be the image under `v` of the loop `γ'` to which
+the end loops of `u'` converge. Then the free homotopy of loops traced by the end loops of `u` is
+the image under `v` of the one traced by the end loops of `u'`. -/
+theorem endLoopHomotopy_apply_of_apply (p : PSSPlane) {Z : Type*} [TopologicalSpace Z] (v : Z → X)
+    {u' : ℝ × ℝ → Z} {y' : Z} {γ' : Path y' y'} (hu : Continuous u)
+    (hγ : ∀ t : unitInterval, Tendsto (p.endLoopMap u) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)))
+    (hu' : Continuous u')
+    (hγ' : ∀ t : unitInterval, Tendsto (p.endLoopMap u') (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ' t)))
+    (h : ∀ z, u z = v (u' z)) (hγγ' : ∀ t, γ t = v (γ' t)) (q : unitInterval × unitInterval) :
+    p.endLoopHomotopy hu hγ q = v (p.endLoopHomotopy hu' hγ' q) :=
+  asymptoticLoopHomotopy_apply_of_apply v _ _ _ _ _ _ _ _ (fun _ ↦ h _) (fun _ ↦ h 0) hγγ' q
 
 /-- **The raw cap of a plane.** For a continuous map `u` of the plane whose end loops converge to
 the loop `γ`, the cap of `γ` swept by the end loops: the trivial cap of the constant loop at the
