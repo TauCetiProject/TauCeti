@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.RealSolutions
 import Mathlib.Analysis.Complex.TaylorSeries
 import TauCeti.Analysis.Calculus.IteratedDeriv.Leibniz
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Wronskian
 
 /-!
@@ -256,13 +257,11 @@ theorem hasSum_exp_neg_pi_mul_I_div_four_mul_parabolicCylinderOdd (a : ℝ) (z :
       (Complex.exp (-(π * I / 4)) *
         parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * z)) := by
   obtain ⟨hf, hode⟩ := oscillatory_weber_ode_parabolicCylinderOdd a
-  -- `e^{−iπ/4} e^{iπ/4} = 1`
-  have h : Complex.exp (-(π * I / 4)) * Complex.exp (π * I / 4) = 1 := by
-    rw [← Complex.exp_add, neg_add_cancel, Complex.exp_zero]
   have hd : deriv (fun z => Complex.exp (-(π * I / 4)) *
       parabolicCylinderOdd (-(I * a)) (Complex.exp (π * I / 4) * z)) 0 = 1 := by
     simp only [deriv_const_mul_field', deriv_comp_mul_left, mul_zero,
-      deriv_parabolicCylinderOdd_zero_right, smul_eq_mul, mul_one, h]
+      deriv_parabolicCylinderOdd_zero_right, smul_eq_mul, mul_one,
+      exp_neg_pi_mul_I_div_four_mul_exp_pi_mul_I_div_four]
   simpa [hd] using hasSum_of_oscillatory_weber_ode hf hode z
 
 /-- The Maclaurin series of the even solution of the oscillatory Weber equation converges
