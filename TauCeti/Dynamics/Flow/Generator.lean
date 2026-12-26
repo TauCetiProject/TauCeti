@@ -22,7 +22,7 @@ The generator is the velocity at zero of an orbit. Differentiating the flow law 
 that orbits are integral curves of the generator. Its tangent section has one fewer
 derivative than the joint flow, and a differentiable semiconjugacy transports generators.
 For a function `a` and a map `f`, the map `y ↦ ϕ^(a y) (f y)` has differential
-`v ↦ Dϕ^(a y) (df v) + da(v) X` (`Flow.mfderiv_apply_comp_apply`).
+`v ↦ Dϕ^(a y) (df v) + da(v) X` (`Flow.mfderiv_apply_comp`).
 
 See J. M. Lee, *Introduction to Smooth Manifolds*, second edition, Chapter 9.
 -/
@@ -191,6 +191,19 @@ theorem mfderiv_apply_comp_apply {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M}
   -- `ContinuousLinearMap.prod_apply` fails: the values lie in the tangent space of `ℝ × M`, which
   -- is the product of the tangent spaces only after unfolding `TangentSpace`.
   exact h
+
+/-- **The chain rule for a flow at a variable time**, as an identity of continuous linear maps: the
+differential of `y ↦ ϕ^(a y) (f y)` is `Dϕ^(a y) ∘ df + da ⊗ X`, with the generator `X` of `ϕ` taken
+at `ϕ^(a y) (f y)`. -/
+theorem mfderiv_apply_comp {ϕ : Flow ℝ M} {a : N → ℝ} {f : N → M} {y : N}
+    (hϕ : MDifferentiableAt (𝓘(ℝ).prod I) I (uncurry ϕ.toFun) (a y, f y))
+    (ha : MDifferentiableAt J 𝓘(ℝ) a y) (hf : MDifferentiableAt J I f y) :
+    mfderiv J I (fun y ↦ ϕ (a y) (f y)) y =
+      (mfderiv I I (ϕ (a y)) (f y)).comp (mfderiv J I f y) +
+        (mvfderiv J a y).smulRight (ϕ.generator I (ϕ (a y) (f y))) :=
+  ContinuousLinearMap.ext fun v ↦ by
+    rw [mfderiv_apply_comp_apply hϕ ha hf, add_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.smulRight_apply]
 
 /-- A differentiable map intertwining time maps sends the first generator to the second. -/
 theorem mfderiv_generator_of_semiconj {ϕ : Flow ℝ M} {ψ : Flow ℝ N} {f : M → N} {x : M}
