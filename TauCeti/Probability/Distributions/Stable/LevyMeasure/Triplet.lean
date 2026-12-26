@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Stable.Basic
+public import TauCeti.Probability.Distributions.Stable.Tails
 public import TauCeti.Probability.InfinitelyDivisible.Affine
+import TauCeti.Probability.InfinitelyDivisible.Gaussian
+import TauCeti.Probability.InfinitelyDivisible.Uniqueness
 
 /-!
 # The Lévy–Khintchine triplet of a stable law
@@ -20,6 +23,11 @@ its triplet is the image triplet.
 
 At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriplet_gaussianReal`.
 
+The Lévy measure of the law of scale `s` and location `m` is `s ^ α • stableLevyMeasure α β`. It has
+no atoms, and the masses of `(x, ∞)` and `(-∞, -x)`, for `x > 0`, are `C (1 + β) (s / x) ^ α` and
+`C (1 - β) (s / x) ^ α`, with `C` the constant `TauCeti.Probability.stableTailConstant α`. These
+statements include the shape `α = 2` and the scale `s = 0`, for which the Lévy measure is zero.
+
 ## Main definitions
 
 * `TauCeti.Probability.stableLevyTriplet α β`: the triplet of the standard stable law.
@@ -28,6 +36,12 @@ At `α = 2` the law is normal and its triplet is given by `TauCeti.hasLevyTriple
 
 * `TauCeti.Probability.exponent_stableLevyTriplet`: its exponent is `stableCharacteristicExponent`.
 * `TauCeti.Probability.hasLevyTriplet_stableMeasure`: the triplet of `stableMeasure α β s m`.
+* `TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure`: the Lévy measure of
+  `stableMeasure α β s m`, for all valid parameters.
+* `TauCeti.HasLevyTriplet.levyMeasure_singleton_of_stableMeasure`,
+  `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Ioi_of_stableMeasure`,
+  `TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasure`: the atoms and the tails of
+  the Lévy measure of `stableMeasure α β s m`.
 
 ## References
 
@@ -129,5 +143,64 @@ theorem hasLevyTriplet_stableMeasure (hα : α ∈ Ioo 0 2) (hβ : |β| ≤ 1) {
   hasLevyTriplet_iff.2 fun t ↦ by
     rw [charFun_stableMeasure (Ioo_subset_Ioc_self hα) hβ, LevyTriplet.exponent_mapAffine,
       exponent_stableLevyTriplet hα hβ, add_comm, Complex.ofReal_mul]
+
+/-! ### The Lévy measure of a stable law -/
+
+section
+
+variable {s : ℝ≥0} {m : ℝ} {T : LevyTriplet}
+
+/-- **The Lévy measure of a stable law** `S₀(α, β, s, m)` is `s ^ α` times the standard stable Lévy
+measure. For `α = 2` or `s = 0` both are zero. -/
+theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) :
+    T.levyMeasure = ENNReal.ofReal ((s : ℝ) ^ α) • stableLevyMeasure α β := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rcases eq_or_ne s 0 with rfl | hs
+  · rw [stableMeasure_zero_scale hα hβ, ← ProbabilityTheory.gaussianReal_zero_var] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _), zero_rpow hα.1.ne']
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · rw [stableMeasure_two hβ] at h
+    simp [h.unique (hasLevyTriplet_gaussianReal _ _), stableLevyMeasure_eq_zero_of_not]
+  · rw [h.unique (hasLevyTriplet_stableMeasure ⟨hα.1, hα2⟩ hβ hs m),
+      LevyTriplet.mapAffine_levyMeasure, stableLevyTriplet_levyMeasure,
+      map_const_mul_stableLevyMeasure α β (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hs))]
+
+/-- The Lévy measure of a stable law has no atoms. -/
+theorem _root_.TauCeti.HasLevyTriplet.levyMeasure_singleton_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) (x : ℝ) : T.levyMeasure {x} = 0 := by
+  simp [h.levyMeasure_of_stableMeasure]
+
+/-- **The right tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
+`C (1 + β) (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. For `α = 2` or `s = 0` both
+sides are `0`. -/
+theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Ioi_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) {x : ℝ} (hx : 0 < x) :
+    T.levyMeasure.real (Ioi x) = stableTailConstant α * (1 + β) * (s / x) ^ α := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rw [h.levyMeasure_of_stableMeasure, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal (by positivity)]
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · simp [stableLevyMeasure_eq_zero_of_not]
+  rw [measureReal_stableLevyMeasure_Ioi ⟨hα.1, hα2⟩ hβ hx, div_rpow s.coe_nonneg hx.le,
+    rpow_neg hx.le]
+  ring
+
+/-- **The left tail of the Lévy measure of a stable law** `S₀(α, β, s, m)` is
+`C (1 - β) (s / x) ^ α` for `x > 0`, with `C = stableTailConstant α`. For `α = 2` or `s = 0` both
+sides are `0`. -/
+theorem _root_.TauCeti.HasLevyTriplet.measureReal_levyMeasure_Iio_of_stableMeasure
+    (h : HasLevyTriplet (stableMeasure α β s m) T) {x : ℝ} (hx : 0 < x) :
+    T.levyMeasure.real (Iio (-x)) = stableTailConstant α * (1 - β) * (s / x) ^ α := by
+  obtain ⟨hα, hβ⟩ := isProbabilityMeasure_stableMeasure_iff.1 h.isProbabilityMeasure
+  rw [h.levyMeasure_of_stableMeasure, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal (by positivity)]
+  rcases hα.2.eq_or_lt with rfl | hα2
+  · simp [stableLevyMeasure_eq_zero_of_not]
+  rw [measureReal_stableLevyMeasure_Iio ⟨hα.1, hα2⟩ hβ hx, div_rpow s.coe_nonneg hx.le,
+    rpow_neg hx.le]
+  ring
+
+end
 
 end TauCeti.Probability
