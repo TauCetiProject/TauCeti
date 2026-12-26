@@ -21,7 +21,8 @@ Let `S` be a commutative ring, `M` a commutative additive monoid and `n` a lengt
 `Wₙ(S)[M] → Wₙ(S[M])` which is the coefficient map on `Wₙ(S)` and sends the monomial of exponent
 `m` to its Teichmüller representative compares the monoid algebra over `Wₙ(S)` with the truncated
 Witt vectors of the monoid algebra over `S`. It is usually not surjective: for `M = ℕ` and `S ≠ 0`
-the element `V[T]` of `W₂(S[T])` is not in its range.
+the element `V[T]` of `W₂(S[T])` is not in its range. The analogue for full Witt vectors is
+`RingHom.addMonoidAlgebraToWittVector`.
 
 For `x = ∑ xₘ m` whose coefficients all lie in `Vⁱ`, the coordinate `i` of the image of `x` is
 `∑ xₘ,ᵢ (pⁱ m)`. This gives injectivity when multiplication by `p` is injective on `M`, with no
