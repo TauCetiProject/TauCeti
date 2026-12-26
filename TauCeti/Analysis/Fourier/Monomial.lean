@@ -38,6 +38,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.exists_fourier_one_apply_eq`: `fourier 1` takes every value of modulus `1`.
 * `TauCeti.fourier_add_eq_mul`, `TauCeti.star_fourier`: `fourier (m + n) = fourier m * fourier n`
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
+* `TauCeti.prod_fourier_apply`: a finite product of Fourier monomials at a point is the monomial
+  at the sum of their frequencies.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
   of points into `fourier n x * fourier n y` and `fourier n x * fourier (-n) y`.
 * `TauCeti.contDiff_fourier_coe`: the lift `x ↦ e^{2πinx/T}` of `fourier n` to `ℝ` is smooth.
@@ -127,6 +129,14 @@ theorem fourier_add_eq_mul (m n : ℤ) :
     AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
   ext x
   rw [AddCircle.fourier_add, mul_apply]
+
+/-- A finite product of Fourier monomials at a point is the monomial at the sum of their
+frequencies. -/
+theorem prod_fourier_apply {ι : Type*} (s : Finset ι) (n : ι → ℤ) (x : AddCircle T) :
+    ∏ i ∈ s, AddCircle.fourier (n i) x = AddCircle.fourier (∑ i ∈ s, n i) x := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [Finset.prod_cons, Finset.sum_cons, AddCircle.fourier_add, ih]
 
 /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
 @[simp]
@@ -398,15 +408,11 @@ the circle character of the pairing of the two integer vectors:
 `mFourier n (fun i ↦ m i • t) = fourier (∑ i, n i * m i) t`. -/
 theorem mFourier_apply_zsmul (n m : d → ℤ) (t : UnitAddCircle) :
     mFourier n (fun i ↦ m i • t) = AddCircle.fourier (∑ i, n i * m i) t := by
-  classical
   simp only [mFourier, ContinuousMap.coe_mk]
   have he (a b : ℤ) : AddCircle.fourier a (b • t) = AddCircle.fourier (a * b) t := by
     simp only [AddCircle.fourier_apply, mul_smul]
   simp_rw [he]
-  induction Finset.univ (α := d) using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.sum_insert hi, AddCircle.fourier_add, ih]
+  exact TauCeti.prod_fourier_apply _ _ _
 
 /-- Multivariate Fourier monomials take values in the unit circle. -/
 @[simp]

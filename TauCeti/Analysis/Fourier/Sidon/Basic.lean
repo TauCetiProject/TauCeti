@@ -65,6 +65,21 @@ theorem familySidonBound_iff_forall_finset (φ : ι → C(K, ℂ)) (Λ : Set ι)
   · intro h a
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h a.support a
 
+/-- Equivalently, a Sidon bound can be tested on finite sets of indices contained in the
+selected index set, with coefficients given on all indices. -/
+theorem familySidonBound_iff_forall_finset_subset (φ : ι → C(K, ℂ)) (Λ : Set ι) (C : ℝ≥0) :
+    FamilySidonBound φ Λ C ↔ ∀ s : Finset ι, ↑s ⊆ Λ → ∀ a : ι → ℂ,
+      ∑ i ∈ s, ‖a i‖ ≤ (C : ℝ) * ‖∑ i ∈ s, a i • φ i‖ := by
+  classical
+  rw [familySidonBound_iff_forall_finset]
+  constructor
+  · intro h s hs a
+    simpa only [Finset.sum_subtype_of_mem (fun i ↦ ‖a i‖) hs,
+      Finset.sum_subtype_of_mem (fun i ↦ a i • φ i) hs] using h (s.subtype (· ∈ Λ)) (a ·)
+  · intro h s a
+    simpa using h (s.map (Function.Embedding.subtype _)) (by simp)
+      fun i ↦ if hi : i ∈ Λ then a ⟨i, hi⟩ else 0
+
 /-- Restricting the index set preserves any Sidon bound. -/
 theorem FamilySidonBound.mono {φ : ι → C(K, ℂ)} {Λ Γ : Set ι} {C : ℝ≥0}
     (h : FamilySidonBound φ Γ C) (hΛ : Λ ⊆ Γ) : FamilySidonBound φ Λ C := by
