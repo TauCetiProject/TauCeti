@@ -37,7 +37,9 @@ initial slice `{⊥} × Ω`.
 ## Main statements
 
 * `TauCeti.SimpleProcess.exists_eq_indicator_sUnion`: the indicator of a finite union of elementary
-  predictable sets, times a constant, is the process of a simple process.
+  predictable sets, times a constant, is the process of a simple process. In particular
+  (`MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_prod_univ`) a process which is
+  constant up to a time `T` and vanishes after `T` is the process of a simple process.
 * `TauCeti.SimpleProcess.exists_eLpNorm_sub_lt`: simple processes approximate strongly predictable
   processes in `Lᵖ(ν)`.
 * `TauCeti.SimpleProcess.denseRange_toL2Predictable`: simple processes are dense in
@@ -143,6 +145,18 @@ theorem exists_eq_indicator_of_mem_supClosure {R : Set (ι × Ω)}
   obtain ⟨S, hS, hS_sub, rfl⟩ := hR
   rw [Finset.sup'_eq_sup, Finset.sup_id_set_eq_sUnion]
   exact exists_eq_indicator_sUnion S.finite_toSet hS_sub c
+
+/-- The process equal to a constant `c` on the times `t ≤ T`, and to `0` at later times, is the
+process of a simple process. -/
+theorem _root_.MeasureTheory.Filtration.exists_simpleProcess_eq_indicator_Iic_prod_univ
+    (𝓕 : Filtration ι mΩ) (T : ι) (c : E) :
+    ∃ W : SimpleProcess E 𝓕, uncurry ⇑W = (Iic T ×ˢ (univ : Set Ω)).indicator fun _ ↦ c := by
+  obtain ⟨W, hW⟩ := exists_eq_indicator_sUnion (𝓕 := 𝓕)
+    (S := {{⊥} ×ˢ univ, Ioc ⊥ T ×ˢ univ}) (toFinite _) (pair_subset
+      (𝓕.singleton_bot_prod_mem_elementarySets .univ)
+      (𝓕.Ioc_prod_mem_elementarySets ⊥ T .univ)) c
+  exact ⟨W, by
+    rw [hW, sUnion_pair, ← union_prod, ← insert_eq, insert_left_Ioc bot_le, Icc_bot]⟩
 
 /-! ### Approximation in `Lᵖ` of the predictable σ-algebra -/
 

@@ -268,17 +268,16 @@ theorem exists_tameFrame_exponents {L : Type*} [Field L] {K : Type*} [Field K] [
 /-! ### The generating hypothesis is necessary -/
 
 /-- **The identity pair does not have sharp tame-frame exponents.** Suppose the finite group of
-`2`-power roots of unity of `L` has order two and `Aut_K(L)` is finite and nontrivial. There are
+`2`-power roots of unity of `L` has order two and `Aut_K(L)` is nontrivial. There are
 no exponents through which the identity pair acts on those roots for which the corresponding
 two-generator quotient of `ℤ_2[Aut_K(L)]` also has order two.
 
-Indeed, the action equations on `-1` force both exponents to be odd. Reduction modulo two then
-makes both relations vanish, so the quotient surjects onto `𝔽₂[Aut_K(L)]`, which has at least
-four elements. This shows that the generating hypothesis of `exists_tameFrame_exponents` cannot
-be omitted. -/
-theorem not_exists_tameFrame_exponents_one_one (L : Type*) [Field L]
-    (K : Type*) [Field K] [Algebra K L] [Finite (L ≃ₐ[K] L)] [Nontrivial (L ≃ₐ[K] L)]
-    (hchar : (2 : L) ≠ 0) (hfinite : Finite (pPowerRootsOfUnity 2 L))
+Indeed, whatever the exponents, this quotient does not have order two
+(`TauCeti.MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two`). This shows that the
+generating hypothesis of `exists_tameFrame_exponents` cannot be omitted. -/
+theorem not_exists_tameFrame_exponents_one_one (L : Type*) [CommSemiring L]
+    (K : Type*) [CommSemiring K] [Algebra K L] [Nontrivial (L ≃ₐ[K] L)]
+    (hfinite : Finite (pPowerRootsOfUnity 2 L))
     (hq : localRootOfUnityOrder 2 L hfinite = 2) :
     ¬ ∃ a b : ℕ,
       (∀ ζ ∈ pPowerRootsOfUnity 2 L, Units.map ((1 : L ≃ₐ[K] L) : L →* L) ζ = ζ ^ a) ∧
@@ -286,26 +285,8 @@ theorem not_exists_tameFrame_exponents_one_one (L : Type*) [Field L]
       Nat.card (MonoidAlgebra ℤ_[2] (L ≃ₐ[K] L) ⧸ Ideal.span
         {single (1 : L ≃ₐ[K] L) (1 : ℤ_[2]) - a,
           single (1 : L ≃ₐ[K] L) (1 : ℤ_[2]) - b}) = localRootOfUnityOrder 2 L hfinite := by
-  classical
-  rintro ⟨a, b, ha, hb, hcard⟩
-  have hneg : (-1 : Lˣ) ∈ pPowerRootsOfUnity 2 L :=
-    (mem_pPowerRootsOfUnity_iff 2 L _).2 ⟨1, by norm_num⟩
-  have hne : (-1 : Lˣ) ≠ 1 := by
-    intro h
-    have hval := congrArg Units.val h
-    simp only [Units.val_neg, Units.val_one] at hval
-    have htwo := congrArg (fun x : L ↦ x + 1) hval
-    norm_num at htwo
-    exact hchar htwo.symm
-  have exponent_odd {n : ℕ}
-      (hn : ∀ ζ ∈ pPowerRootsOfUnity 2 L,
-        Units.map ((1 : L ≃ₐ[K] L) : L →* L) ζ = ζ ^ n) : Odd n :=
-    (neg_one_pow_eq_neg_one_iff_odd (R := Lˣ) hne).1 <| by
-      simpa using (hn (-1) hneg).symm
-  have haodd : Odd a := exponent_odd ha
-  have hbodd : Odd b := exponent_odd hb
-  exact MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two haodd hbodd
-    (hcard.trans hq)
+  rintro ⟨a, b, -, -, hcard⟩
+  exact MonoidAlgebra.natCard_quotient_span_one_sub_natCast_ne_two (hcard.trans hq)
 
 /-- The identity pair on the unramified quadratic extension `ℚ₂(ζ₃)/ℚ₂` does not admit sharp
 tame-frame exponents. This is the concrete rejection test showing that the generating hypothesis
@@ -325,7 +306,7 @@ theorem not_exists_tameFrame_exponents_one_one_unramifiedQuadratic :
         localRootOfUnityOrder 2 UnramifiedQuadratic
           (finite_pPowerRootsOfUnity (by norm_num)) := by
   let _ := nontrivial_algEquiv_unramifiedQuadratic
-  exact not_exists_tameFrame_exponents_one_one UnramifiedQuadratic ℚ_[2] (by norm_num)
+  exact not_exists_tameFrame_exponents_one_one UnramifiedQuadratic ℚ_[2]
     (finite_pPowerRootsOfUnity (by norm_num)) localRootOfUnityOrder_two_unramifiedQuadratic
 
 end TauCeti

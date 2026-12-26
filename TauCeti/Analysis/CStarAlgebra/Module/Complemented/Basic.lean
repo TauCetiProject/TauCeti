@@ -286,6 +286,12 @@ noncomputable def IsOrthogonallyComplemented.starProjection {F : CStarSubmodule 
     (hF : F.IsOrthogonallyComplemented) : E →L[ℂ] E :=
   F.toSubmodule.projectionL F.orthogonal.toSubmodule hF.isTopCompl
 
+/-- The orthogonal projection is the continuous projection along the orthogonal complement. -/
+theorem IsOrthogonallyComplemented.starProjection_eq_projectionL {F : CStarSubmodule A E}
+    (hF : F.IsOrthogonallyComplemented) :
+    hF.starProjection = F.toSubmodule.projectionL F.orthogonal.toSubmodule hF.isTopCompl := by
+  rfl
+
 @[simp]
 theorem IsOrthogonallyComplemented.coe_orthogonalProjectionOnto_apply {F : CStarSubmodule A E}
     (hF : F.IsOrthogonallyComplemented) (x : E) :

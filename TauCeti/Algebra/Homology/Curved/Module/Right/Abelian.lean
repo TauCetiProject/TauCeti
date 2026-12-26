@@ -123,7 +123,6 @@ theorem shortExact_cokernelπ {K Q : CurvedDGRightModuleCat.{u, u, u} h}
         eqToHom_refl, Category.comp_id])
   have hcolim : IsColimit (CokernelCofork.ofπ (cokernelπ f) (comp_cokernelπ f)) :=
     (IsColimit.equivIsoColimit e).symm (cokernelIsColimit f)
-  have : Epi (cokernelπ f) := epi_of_isColimit_cofork hcolim
   exact { exact := ShortComplex.exact_of_g_is_cokernel _ hcolim }
 
 end TauCeti.CurvedDGRightModuleCat

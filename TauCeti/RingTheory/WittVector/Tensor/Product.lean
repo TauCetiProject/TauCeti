@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RingTheory.Ideal.Span
 public import Mathlib.RingTheory.WittVector.Basic
-import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.Ideal.TensorProduct
 import TauCeti.RingTheory.WittVector.Units
 
@@ -41,10 +40,8 @@ theorem lTensor_subtype_span_p_injective_of_isReduced {p : ℕ} [Fact p.Prime] {
     [CommRing R] [CommRing S] [IsReduced S]
     [Algebra (WittVector p R) (WittVector p S)] :
     Injective ((Ideal.span {(p : WittVector p R)}).subtype.lTensor (WittVector p S)) := by
-  refine (LinearMap.lTensor_inj_iff_rTensor_inj _ _).2
-    (IsSMulRegular.span_singleton_subtype_rTensor_injective ?_)
-  rw [← isSMulRegular_algebraMap_iff (WittVector p S), map_natCast,
-    isSMulRegular_iff_mem_nonZeroDivisors]
+  refine Ideal.span_singleton_subtype_lTensor_injective ?_
+  rw [map_natCast]
   -- `W(S)` has no `p`-torsion.
   exact p_mem_nonZeroDivisors_of_isReduced
 

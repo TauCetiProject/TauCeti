@@ -34,6 +34,8 @@ directions when `Γ_{g,U}` acts properly discontinuously on `ℍ`.
 ## Main results
 
 * `TauCeti.AdelicExamples.GL2.componentGroupPSL_mono`: `U' ≤ U` gives an inclusion of images.
+* `TauCeti.AdelicExamples.GL2.componentGroupPSL_eq_map_sl2zToPSL2R`: if `Γ_{g,U}` comes from
+  `Γ ≤ SL₂(ℤ)`, its image in `PSL₂(ℝ)` is that of `Γ`.
 * `TauCeti.AdelicExamples.GL2.conjAct_smul_componentGroupPSL`: the image of `Γ_{qgu,U}` in
   `PSL₂(ℝ)` is the conjugate of that of `Γ_{g,U}` by the image of `q`.
 * `TauCeti.AdelicExamples.GL2.componentQuotientConjHomeomorph_mk` and
@@ -79,6 +81,23 @@ theorem mem_componentGroupPSL_iff {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ
       ∃ γ : GL(2, ℚ)⁺, (γ : GL (Fin 2) ℚ) ∈ componentGroup U g ∧ ratPosToPSL2R γ = x := by
   simp [componentGroupPSL, Subgroup.mem_map, Subgroup.mem_subgroupOf]
 
+/-- If `Γ_{g,U}` is the image in `GL₂(ℚ)` of a subgroup `Γ` of `SL₂(ℤ)`, then its image in
+`PSL₂(ℝ)` is that of `Γ`. -/
+theorem componentGroupPSL_eq_map_sl2zToPSL2R {U : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))}
+    {g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} {Γ : Subgroup SL(2, ℤ)}
+    (h : componentGroup U g = Γ.map (SpecialLinearGroup.mapGL (n := Fin 2) (R := ℤ) ℚ)) :
+    componentGroupPSL U g = Γ.map sl2zToPSL2R := by
+  ext x
+  rw [mem_componentGroupPSL_iff, Subgroup.mem_map]
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    obtain ⟨δ, hδ, hδγ⟩ := Subgroup.mem_map.1 (h ▸ hγ)
+    exact ⟨δ, hδ, (ratPosToPSL2R_eq_sl2zToPSL2R hδγ.symm).symm⟩
+  · rintro ⟨δ, hδ, rfl⟩
+    have hmem : SpecialLinearGroup.mapGL ℚ δ ∈ componentGroup U g :=
+      h ▸ Subgroup.mem_map_of_mem _ hδ
+    exact ⟨⟨_, componentGroup_le_glpos U g hmem⟩, hmem, ratPosToPSL2R_eq_sl2zToPSL2R rfl⟩
+
 /-- Shrinking `U` shrinks the image of `Γ_{g,U}` in `PSL₂(ℝ)`. -/
 theorem componentGroupPSL_mono {U U' : Subgroup (GL (Fin 2) (FiniteAdeleRing ℤ ℚ))} (h : U' ≤ U)
     (g : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)) : componentGroupPSL U' g ≤ componentGroupPSL U g :=
@@ -117,7 +136,8 @@ def componentQuotientConjHomeomorph {U : Subgroup (GL (Fin 2) (FiniteAdeleRing �
     orbitRel.Quotient (componentGroupPSL U g) ℍ ≃ₜ
       orbitRel.Quotient (componentGroupPSL U (GeneralLinearGroup.map
         (algebraMap ℚ (FiniteAdeleRing ℤ ℚ)) (q : GL (Fin 2) ℚ) * g * u)) ℍ :=
-  Subgroup.quotientConjHomeomorph (conjAct_smul_componentGroupPSL g q hu)
+  TauCeti.MulAction.orbitRelQuotientSMulHomeomorph (ratPosToPSL2R q)
+    (conjAct_smul_componentGroupPSL g q hu)
 
 /-- The homeomorphism `Γ_{g,U}\ℍ ≃ₜ Γ_{qgu,U}\ℍ` sends the orbit of `z` to the orbit of `q • z`,
 for the action of the real matrix `q`. -/
@@ -127,7 +147,8 @@ theorem componentQuotientConjHomeomorph_mk {U : Subgroup (GL (Fin 2) (FiniteAdel
     {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) (z : ℍ) :
     componentQuotientConjHomeomorph g q hu (Quotient.mk _ z) =
       Quotient.mk _ (GeneralLinearGroup.map (algebraMap ℚ ℝ) (q : GL (Fin 2) ℚ) • z) := by
-  rw [componentQuotientConjHomeomorph, Subgroup.quotientConjHomeomorph_mk, ratPosToPSL2R_smul]
+  rw [componentQuotientConjHomeomorph, TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_mk,
+    ratPosToPSL2R_smul]
 
 /-- The inverse of the homeomorphism `Γ_{g,U}\ℍ ≃ₜ Γ_{qgu,U}\ℍ` sends the orbit of `z` to the
 orbit of `q⁻¹ • z`, for the action of the real matrix `q⁻¹`. -/
@@ -137,8 +158,8 @@ theorem componentQuotientConjHomeomorph_symm_mk
     (q : GL(2, ℚ)⁺) {u : GL (Fin 2) (FiniteAdeleRing ℤ ℚ)} (hu : u ∈ U) (z : ℍ) :
     (componentQuotientConjHomeomorph g q hu).symm (Quotient.mk _ z) =
       Quotient.mk _ (GeneralLinearGroup.map (algebraMap ℚ ℝ) (q : GL (Fin 2) ℚ)⁻¹ • z) := by
-  rw [componentQuotientConjHomeomorph, Subgroup.quotientConjHomeomorph_symm,
-    Subgroup.quotientConjHomeomorph_mk, ← map_inv, ratPosToPSL2R_smul, Subgroup.coe_inv]
+  rw [componentQuotientConjHomeomorph, TauCeti.MulAction.orbitRelQuotientSMulHomeomorph_symm_mk,
+    ← map_inv, ratPosToPSL2R_smul, Subgroup.coe_inv]
 
 /-- **The homeomorphism `Γ_{g,U}\ℍ ≃ₜ Γ_{qgu,U}\ℍ` is holomorphic** when `Γ_{g,U}` acts properly
 discontinuously on `ℍ`. Its inverse is induced by `q⁻¹`
@@ -150,7 +171,7 @@ theorem mdifferentiable_componentQuotientConjHomeomorph
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ)
       (conjAct_smul_componentGroupPSL g q hu) (continuous_const_smul _)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (componentQuotientConjHomeomorph g q hu) :=
-  Subgroup.mdifferentiable_quotientConjHomeomorph _
+  Subgroup.mdifferentiable_orbitRelQuotientSMulHomeomorph _
 
 /-- **The inverse of `Γ_{g,U}\ℍ ≃ₜ Γ_{qgu,U}\ℍ` is holomorphic** when `Γ_{g,U}` acts properly
 discontinuously on `ℍ`; it is induced by `z ↦ q⁻¹ • z`. -/
@@ -161,7 +182,7 @@ theorem mdifferentiable_componentQuotientConjHomeomorph_symm
     letI := TauCeti.properlyDiscontinuousSMul_of_conjAct_smul_eq (X := ℍ)
       (conjAct_smul_componentGroupPSL g q hu) (continuous_const_smul _)
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (componentQuotientConjHomeomorph g q hu).symm :=
-  Subgroup.mdifferentiable_quotientConjHomeomorph_symm _
+  Subgroup.mdifferentiable_orbitRelQuotientSMulHomeomorph_symm _
 
 end AdelicExamples.GL2
 

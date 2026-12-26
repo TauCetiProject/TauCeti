@@ -56,6 +56,8 @@ subgroups carries `L` into `L'`.
   sends the coset of `g` to `g • f [1]`, and its range is the orbit of `f [1]`.
 * `TauCeti.smul_mk_eq_mk_mul_of_smul_mk_one`: an operator on `G ⧸ H` commuting with the left action
   of `G` and sending `[1]` to `[a]` is right multiplication by `a`.
+* `TauCeti.smul_eq_self_of_mem_of_mk_smul_eq`: if the action of `G` factors through `G ⧸ U`, then
+  `U` acts trivially.
 * `QuotientGroup.smul_eq_self_of_mem_normalCore`: an element of the normal core of `H` acts
   trivially on `G ⧸ H`, so two elements whose quotient lies in the normal core of `H` act alike
   (`QuotientGroup.smul_eq_smul_of_mul_inv_mem_normalCore`).
@@ -164,6 +166,12 @@ theorem smul_mk_eq_mk_mul_of_smul_mk_one {M : Type*} [SMul M (G ⧸ H)] [SMulCom
     m • (g : G ⧸ H) = ((g * a : G) : G ⧸ H) := by
   rw [apply_mk_eq_smul (f := (m • ·)) (fun g q ↦ (smul_comm g m q).symm) g, h,
     MulAction.Quotient.smul_mk, smul_eq_mul]
+
+/-- If the action of `G` on `Y` factors through `G ⧸ U`, then `U` acts trivially. -/
+theorem smul_eq_self_of_mem_of_mk_smul_eq {Y : Type*} [MulAction G Y] {U : Subgroup G} [U.Normal]
+    [MulAction (G ⧸ U) Y] (hW : ∀ (g : G) (y : Y), (g : G ⧸ U) • y = g • y) {u : G} (hu : u ∈ U)
+    (y : Y) : u • y = y := by
+  rw [← hW, (QuotientGroup.eq_one_iff u).2 hu, one_smul]
 
 end TauCeti
 

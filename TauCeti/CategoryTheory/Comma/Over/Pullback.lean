@@ -81,15 +81,16 @@ forgetful functor is a left adjoint
 (`CategoryTheory.Over.isLeftAdjoint_pullback_comp_forget_of_monoidalClosed`).
 
 A morphism over `S'` to the base change of an object over `S` is determined by its composite with
-the projection (`CategoryTheory.Over.hom_ext_of_isPullback`).
+the projection (`CategoryTheory.Over.hom_ext_of_isPullback`). A morphism `t : T ⟶ S'` lifts to the
+base change of `X` along `p : S' ⟶ S` exactly when `t ≫ p` lifts to `X`
+(`CategoryTheory.Over.exists_comp_pullback_obj_hom_eq_iff`).
 
 Finally, `CategoryTheory.IsPullback.overPullbackCompMapIso` is the Beck–Chevalley isomorphism of a
 pullback square `fst ≫ f = snd ≫ g`: `Over.pullback fst ⋙ Over.map snd ≅ Over.map f ⋙
 Over.pullback g`. Consequently base change along `fst` is bijective on morphisms `B ⟶ f^* A`
 exactly when base change along `g` is bijective on morphisms `f_! B ⟶ A`
-(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). An isomorphism over `W₁₂` between
-the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i₂` exhibits the base change of
-`Y₁`, mapped into `Y₂`, as the base change of `Y₂` along `i₂`
+(`CategoryTheory.IsPullback.bijective_over_pullback_map_iff`). An isomorphism over `T` from
+`Z ⟶ T` to the base change of `Y ⟶ S` along `T ⟶ S` exhibits `Z` as a pullback of `Y`
 (`CategoryTheory.IsPullback.of_over_pullback_iso`).
 
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
@@ -113,6 +114,17 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+/-- A morphism `t : T ⟶ S'` lifts to the base change of `X` along `p : S' ⟶ S` if and only if
+`t ≫ p` lifts to `X`. For `t = 𝟙 S'`, the base change of `X` along `p` has a section if and only if
+`p` lifts to `X`. -/
+theorem exists_comp_pullback_obj_hom_eq_iff {S S' T : C} (p : S' ⟶ S) [HasPullbacksAlong p]
+    (X : Over S) (t : T ⟶ S') :
+    (∃ s, s ≫ ((Over.pullback p).obj X).hom = t) ↔ ∃ s : T ⟶ X.left, s ≫ X.hom = t ≫ p := by
+  simp only [pullback_obj_hom]
+  refine ⟨fun ⟨s, hs⟩ ↦ ⟨s ≫ pullback.fst _ _, ?_⟩, fun ⟨s, hs⟩ ↦
+    ⟨pullback.lift s t hs, pullback.lift_snd ..⟩⟩
+  rw [Category.assoc, pullback.condition, reassoc_of% hs]
 
 /-- A morphism over `S'` to a base change is determined by its composite with the projection. -/
 theorem hom_ext_of_isPullback {S S' : C} {f : S' ⟶ S} {G : Over S} {G' : Over S'}
@@ -862,15 +874,19 @@ theorem bijective_over_pullback_map_iff [HasPullbacksAlong f] (sq : IsPullback f
   simp_rw [Category.assoc]
   exact (Iso.homFromEquiv (Z := A) e.symm).bijective.of_comp_iff' _
 
-/-- Let `Y₁` over `W₁` and `Y₂` over `W₂` have base changes along `i₁ : W₁₂ ⟶ W₁` and
-`i₂ : W₁₂ ⟶ W₂` identified by an isomorphism `e` over `W₁₂`. The base change `Y₁ ×_{W₁} W₁₂`,
-mapped into `Y₂` through `e`, is the base change of `Y₂` along `i₂`. This is the cartesian square
-over `i₂` needed to glue `Y₁` and `Y₂` along `e`. -/
-theorem of_over_pullback_iso {W₁ W₂ W₁₂ : C} {i₁ : W₁₂ ⟶ W₁} {i₂ : W₁₂ ⟶ W₂}
-    [HasPullbacksAlong i₁] [HasPullbacksAlong i₂] {Y₁ : Over W₁} {Y₂ : Over W₂}
-    (e : (Over.pullback i₁).obj Y₁ ≅ (Over.pullback i₂).obj Y₂) :
-    IsPullback (e.hom.left ≫ pullback.fst Y₂.hom i₂) (pullback.snd Y₁.hom i₁) Y₂.hom i₂ := by
-  have hw : e.hom.left ≫ pullback.snd Y₂.hom i₂ = pullback.snd Y₁.hom i₁ := Over.w e.hom
+/-- Let `Z` over `T` be identified with the base change of `Y` over `S` along `f : T ⟶ S` by an
+isomorphism `e` over `T`. Then `Z`, mapped into `Y` through `e`, is the base change of `Y` along
+`f`. When `Z` is itself the base change of some `Y'` along `T ⟶ S'`, this is the cartesian square
+over `f` needed to glue `Y'` and `Y` along `e`.
+
+`CategoryTheory.IsPullback.of_over_iso` is the analogue with the base map as the first factor of
+the pullback. For an isomorphism over `T` it assumes pullbacks along `Y.hom`. Here the base map is
+the second factor, as in `Over.pullback`, and pullbacks along `f` suffice. -/
+theorem of_over_pullback_iso {S T : C} {f : T ⟶ S} [HasPullbacksAlong f] {Z : Over T} {Y : Over S}
+    (e : Z ≅ (Over.pullback f).obj Y) :
+    IsPullback (e.hom.left ≫ pullback.fst Y.hom f) Z.hom Y.hom f := by
+  -- The structure map of `(Over.pullback f).obj Y` is `pullback.snd Y.hom f` by definition.
+  have hw : e.hom.left ≫ pullback.snd Y.hom f = Z.hom := Over.w e.hom
   exact IsPullback.of_iso_pullback ⟨by rw [Category.assoc, pullback.condition, reassoc_of% hw]⟩
     ((Over.forget _).mapIso e) rfl hw
 

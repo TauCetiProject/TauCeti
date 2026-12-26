@@ -649,10 +649,8 @@ theorem _root_.OrthonormalBasis.exists_eq_sum_lineDerivOp_and_norm_le {ι : Type
     have hcomm (i : ι) : ∂_{b i} (TemperedDistribution.fourierMultiplierCLM F
         (annularSymbol (max B 1) R (b i)) (f : 𝓢'(E, F))) =
           TemperedDistribution.fourierMultiplierCLM F (annularSymbol (max B 1) R (b i))
-            (∂_{b i} (f : 𝓢'(E, F))) := by
-      rw [← coe_annularSymbolSchwartz (max B 1) hR]
-      exact TemperedDistribution.lineDerivOp_fourierMultiplierCLM
-        (annularSymbolSchwartz (max B 1) hR (b i)).hasTemperateGrowth _ _
+            (∂_{b i} (f : 𝓢'(E, F))) :=
+      TemperedDistribution.lineDerivOp_fourierMultiplierCLM _ _ _
     simp_rw [← hh, LineDeriv.lineDerivOp_smul, hcomm, ← Finset.smul_sum,
       b.sum_fourierMultiplierCLM_annularSymbol_lineDerivOp hB hR hf', smul_smul,
       inv_mul_cancel₀ h2π, one_smul]

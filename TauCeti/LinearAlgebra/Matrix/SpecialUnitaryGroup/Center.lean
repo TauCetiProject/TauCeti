@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Basic.Complex.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.RingTheory.RootsOfUnity.Basic
+import Mathlib.RingTheory.RootsOfUnity.Complex
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
@@ -44,6 +45,8 @@ When `n` is nonempty, `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity` ident
   `Matrix.specialUnitaryGroup.centerEquivRootsOfUnity_eq_iff`: over `ℂ` with nonempty index
   type `n`, multiplicative identification of `Z(SU(n))` with `rootsOfUnity (card n) ℂ` and its
   scalar-matrix evaluation lemmas.
+* `Matrix.specialUnitaryGroup.natCard_center`: over `ℂ` with nonempty index type `n`, the center
+  has order `Fintype.card n`.
 * `Matrix.specialUnitaryGroup.finite_center`: over `ℂ`, the center of `SU(n)` is finite.
 -/
 
@@ -258,6 +261,11 @@ theorem centerEquivRootsOfUnity_eq_iff [Nonempty n]
     exact (scalar_centerEquivRootsOfUnity A).symm
   · rw [← MulEquiv.eq_symm_apply]
     exact Subtype.ext <| Subtype.ext <| by rw [h, coe_centerEquivRootsOfUnity_symm]
+
+/-- For nonempty index type `n`, the center of `SU(n, ℂ)` has order `Fintype.card n`. -/
+theorem natCard_center [Nonempty n] :
+    Nat.card (Subgroup.center (specialUnitaryGroup n ℂ)) = Fintype.card n := by
+  rw [Nat.card_congr (centerEquivRootsOfUnity (n := n)).toEquiv, Complex.card_rootsOfUnity]
 
 /-- Over `ℂ`, the center of `SU(n)` is finite: it is trivial when `n` is empty, and the group of
 `card n`-th roots of unity otherwise. -/

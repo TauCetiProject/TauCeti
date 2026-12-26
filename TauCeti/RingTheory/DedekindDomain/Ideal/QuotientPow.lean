@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Ideal.Norm.AbsNorm
+import TauCeti.RingTheory.Ideal.Quotient.PowTransition
 
 /-!
 # Quotients by consecutive powers of an ideal
@@ -39,9 +40,8 @@ namespace Ideal
 compatibility condition under which `LinearMap.mulLeft B a` descends, via `Submodule.mapQ`, to a
 `B`-linear map `B ⧸ I → B ⧸ I ^ (n + 1)`. -/
 theorem le_comap_mulLeft_pow_succ {B : Type*} [CommSemiring B] {I : Ideal B} {a : B} {n : ℕ}
-    (ha : a ∈ I ^ n) : I ≤ Submodule.comap (LinearMap.mulLeft B a) (I ^ (n + 1)) := fun x hx ↦ by
-  rw [Submodule.mem_comap, LinearMap.mulLeft_apply, pow_succ]
-  exact mul_mem_mul ha hx
+    (ha : a ∈ I ^ n) : I ≤ Submodule.comap (LinearMap.mulLeft B a) (I ^ (n + 1)) := by
+  simpa using le_comap_mulLeft_pow_add ha 1
 
 variable {B : Type*} [CommRing B] {P : Ideal B} {a : B} {n : ℕ}
 

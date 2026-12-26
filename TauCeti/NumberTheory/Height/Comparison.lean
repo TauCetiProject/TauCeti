@@ -21,7 +21,9 @@ functions in terms of the degree of the rational minimal polynomial.
 The statements include transcendental elements under the conventions that their primitive
 minimal polynomial is `1`, their rational minimal polynomial is `0`, and both heights are `1`.
 Using `mahlerMeasure_eq_absMulHeight₁_pow`, the same estimates give lower and upper bounds on
-the degree-th power of the absolute multiplicative height in terms of `naiveHeight`.
+the degree-th power of the absolute multiplicative height in terms of `naiveHeight`. In a number
+field `K` of degree `n` this bounds the naive height of `x` by `2ⁿ` times the relative height
+`Height.mulHeight₁ x`.
 
 ## References
 
@@ -31,7 +33,7 @@ the degree-th power of the absolute multiplicative height in terms of `naiveHeig
 
 public section
 
-open NumberField Polynomial
+open Height Module NumberField Polynomial
 
 namespace TauCeti
 
@@ -77,6 +79,16 @@ theorem naiveHeight_le_two_pow_mul_absMulHeight₁_pow (x : F) :
     naiveHeight x ≤ 2 ^ (minpoly ℚ x).natDegree * absMulHeight₁ x ^ (minpoly ℚ x).natDegree := by
   rw [← mahlerMeasure_eq_absMulHeight₁_pow]
   exact naiveHeight_le_two_pow_mul_mahlerMeasure x
+
+/-- In a number field of degree `n`, the naive height of `x` is at most `2ⁿ` times the relative
+height of `x`. -/
+theorem naiveHeight_le_two_pow_finrank_mul_mulHeight₁ {K : Type*} [Field K] [NumberField K]
+    (x : K) : naiveHeight x ≤ 2 ^ finrank ℚ K * mulHeight₁ x := by
+  have hd : (minpoly ℚ x).natDegree ≤ finrank ℚ K := minpoly.natDegree_le x
+  rw [← absMulHeight₁_pow_finrank x]
+  refine (naiveHeight_le_two_pow_mul_absMulHeight₁_pow x).trans (mul_le_mul
+    (pow_le_pow_right₀ one_le_two hd) (pow_le_pow_right₀ (one_le_absMulHeight₁ x) hd)
+    (pow_nonneg (zero_le_one.trans (one_le_absMulHeight₁ x)) _) (by positivity))
 
 /-- The `d`-th power of the absolute multiplicative height is at most the naive height times
 `Real.sqrt (d + 1)`, where `d` is the degree of the rational minimal polynomial. -/
