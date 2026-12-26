@@ -68,7 +68,7 @@ of `L`.
 * `Submodule.isFullLattice_span`: the span of a finite set spanning the ambient module is a full
   lattice; `Module.Basis.isFullLattice_span_range` specializes this to the span of a finite basis.
 * `Submodule.isFullLattice_span_singleton`: over a ring inside a field `K`, the span of a vector
-  spanning over `K` is a full lattice.
+  spanning over `K` is a full lattice; `Submodule.isFullLattice_one` is the case of `R` in `K`.
 * `Submodule.isFullLattice_comap_of_isLocalization`: pullback of a full lattice along an injective
   linear map over a localization of a Noetherian commutative ring.
 * `Submodule.isFullLattice_comap`: the specialization to the total ring of fractions.
@@ -928,6 +928,12 @@ theorem isFullLattice_span_singleton {K : Type*} [Field K] [Algebra R K] [Faithf
   · let b : Basis Unit K V :=
       .mk (v := fun _ => v) (LinearIndependent.of_subsingleton () hv0) (by simp [hv])
     simpa only [b, Basis.coe_mk, Set.range_const] using IsFullLattice.span_range_basis (R := R) K b
+
+/-- The image of `R` in a field `K` is a full lattice, when `R → K` is injective. -/
+instance isFullLattice_one {K : Type*} [Field K] [Algebra R K] [FaithfulSMul R K] :
+    (1 : Submodule R K).IsFullLattice K := by
+  rw [one_eq_span]
+  exact isFullLattice_span_singleton R (by simp)
 
 end Span
 
