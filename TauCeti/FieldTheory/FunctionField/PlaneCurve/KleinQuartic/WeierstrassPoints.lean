@@ -16,7 +16,7 @@ import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Norm
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 import TauCeti.FieldTheory.RatFunc.Transcendental
-import TauCeti.RingTheory.Norm.Minpoly
+import TauCeti.RingTheory.PowerBasis
 
 /-!
 # The Weierstrass points of the Klein quartic
@@ -205,11 +205,10 @@ private theorem ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero {x y : F}
 private theorem ord_smul_add_smul_add_smul_nonneg {x y : F} (h : x ^ 3 * y + y ^ 3 + x = 0)
     (P : Place k F) (hx : 0 ≤ P.ord x) (α β γ : k) : 0 ≤ P.ord (α • (1 : F) + β • x + γ • y) := by
   have hy := ord_nonneg_of_pow_three_mul_add_pow_three_add_eq_zero h P hx
-  have hc : ∀ c : k, algebraMap k F c ∈ P.integers := fun c ↦
-    P.mem_integers_iff_ord_nonneg.mpr (P.ord_algebraMap c).ge
   rw [← P.mem_integers_iff_ord_nonneg] at hx hy ⊢
   simp only [Algebra.smul_def, mul_one]
-  exact add_mem (add_mem (hc α) (mul_mem (hc β) hx)) (mul_mem (hc γ) hy)
+  exact add_mem (add_mem (P.algebraMap_mem_integers α) (mul_mem (P.algebraMap_mem_integers β) hx))
+    (mul_mem (P.algebraMap_mem_integers γ) hy)
 
 end Place
 
@@ -226,14 +225,21 @@ private theorem minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero
     (by simp only [map_add, map_mul, map_pow, aeval_X, aeval_C, hX]; linear_combination h)
     (by monicity!)).symm
 
+/-- In that situation `v` is integral over `k(X)`. -/
+private theorem isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero
+    (hX : algebraMap (RatFunc k) F RatFunc.X = u) (h : u ^ 3 * v + v ^ 3 + u = 0) :
+    IsIntegral (RatFunc k) v :=
+  minpoly.ne_zero_iff.mp (by
+    rw [minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
+    exact Monic.ne_zero (by monicity!))
+
 /-- If moreover `v` generates `F` over `k(X)`, then `F / k(X)` has degree `3`. -/
 private theorem finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero
     (hX : algebraMap (RatFunc k) F RatFunc.X = u) (hgen : (RatFunc k)⟮v⟯ = ⊤)
     (h : u ^ 3 * v + v ^ 3 + u = 0) : Module.finrank (RatFunc k) F = 3 := by
-  have hmin := minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h
-  have hv : IsIntegral (RatFunc k) v :=
-    minpoly.ne_zero_iff.mp (by rw [hmin]; exact Monic.ne_zero (by monicity!))
-  rw [← IntermediateField.finrank_top', ← hgen, IntermediateField.adjoin.finrank hv, hmin]
+  rw [← IntermediateField.finrank_top', ← hgen,
+    IntermediateField.adjoin.finrank (isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero hX h),
+    minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
   compute_degree!
 
 /-- If `X` acts as `u`, `v` generates `F` over `k(X)` and `u³ v + v³ + u = 0`, then the norm of
@@ -243,15 +249,15 @@ private theorem norm_sub_algebraMap_of_pow_three_mul_add_pow_three_add_eq_zero
     (h : u ^ 3 * v + v ^ 3 + u = 0) (c : RatFunc k) :
     Algebra.norm (RatFunc k) (v - algebraMap (RatFunc k) F c) =
       -(c ^ 3 + RatFunc.X ^ 3 * c + RatFunc.X) := by
-  have hfin := finrank_eq_three_of_pow_three_mul_add_pow_three_add_eq_zero hX hgen h
-  have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
-  rw [Algebra.norm_eq_coeff_zero_minpoly_pow, minpoly.sub_algebraMap,
-    minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h]
-  have hdeg : ((X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X).comp (X + C c)).natDegree = 3 := by
-    rw [natDegree_comp, natDegree_X_add_C, mul_one]
+  -- `v` generates a power basis of `F` over `k(X)`, whose minimal polynomial is the quartic.
+  have hv := isIntegral_of_pow_three_mul_add_pow_three_add_eq_zero hX h
+  have hN := (PowerBasis.ofAdjoinSimpleEqTop hv hgen).norm_gen_sub_algebraMap c
+  rw [PowerBasis.ofAdjoinSimpleEqTop_gen, PowerBasis.ofAdjoinSimpleEqTop_dim,
+    minpoly_eq_of_pow_three_mul_add_pow_three_add_eq_zero hX h] at hN
+  have hdeg : (X ^ 3 + C (RatFunc.X ^ 3) * X + C RatFunc.X : (RatFunc k)[X]).natDegree = 3 := by
     compute_degree!
-  rw [hdeg, hfin, coeff_zero_eq_eval_zero, eval_comp]
-  simp only [eval_add, eval_mul, eval_pow, eval_X, eval_C, zero_add]
+  rw [hN, hdeg]
+  simp only [eval_add, eval_mul, eval_pow, eval_X, eval_C]
   ring
 
 end Norm
@@ -274,14 +280,15 @@ private theorem ord_lt_four_of_pow_three_mul_add_pow_three_add_eq_zero
   have : FiniteDimensional (RatFunc k) F := Module.finite_of_finrank_pos (by omega)
   set f := α • (1 : F) + β • u + γ • v with hfdef
   -- The rational place below `P` is the place of some `X - a`, and `f` is regular over it.
-  have hX₀ := (ord_algebraMap_nonneg_iff k (RatFunc k) P RatFunc.X).mp (by rwa [hX])
+  have hX₀ : RatFunc.X ∈ (P.restrict k (RatFunc k)).integers :=
+    (mem_integers_restrict_iff k (RatFunc k) P _).mpr (hX ▸ P.mem_integers_iff_ord_nonneg.mpr hu)
   obtain ⟨a, ha⟩ := exists_eq_adicOfIrreducible_X_sub_C_of_X_mem_integers
     (Nat.eq_one_of_mul_eq_one_right
-      ((degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) P).symm.trans hP))
-    ((P.restrict k (RatFunc k)).mem_integers_iff_ord_nonneg.mpr hX₀)
+      ((degree_eq_degree_restrict_mul_relativeDegree k (RatFunc k) P).symm.trans hP)) hX₀
   have hreg : ∀ Q : Place k F, Q.restrict k (RatFunc k) = P.restrict k (RatFunc k) →
       0 ≤ Q.ord f := fun Q hQ ↦ ord_smul_add_smul_add_smul_nonneg h Q
-    (by rw [← hX, ord_algebraMap_nonneg_iff k (RatFunc k) Q, hQ]; exact hX₀) α β γ
+    (Q.mem_integers_iff_ord_nonneg.mp
+      (hX ▸ (mem_integers_restrict_iff k (RatFunc k) Q _).mp (hQ ▸ hX₀))) α β γ
   -- It suffices to write the norm of `f` as a polynomial without a root of multiplicity four.
   suffices ∃ ψ : k[X], Algebra.norm (RatFunc k) f = algebraMap k[X] (RatFunc k) ψ ∧
       ¬ (X - C a) ^ 4 ∣ ψ by
