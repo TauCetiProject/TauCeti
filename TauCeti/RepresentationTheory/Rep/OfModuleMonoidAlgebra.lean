@@ -23,11 +23,6 @@ basis of `N`. This computes the complex of maps from a free resolution to `A`.
   `k[G]`-module `N` as `k[G]`-linear maps.
 * `Rep.ofModuleMonoidAlgebraHomEquivOfBasis β A`: for a basis `β` of `N`, the morphisms as families
   of elements of `A`, the values on the basis.
-
-## Main results
-
-* `Rep.ofModuleMonoidAlgebra_hom_smul`: a morphism out of the representation of a `k[G]`-module
-  commutes with the action of `k[G]`.
 -/
 
 public section
@@ -72,13 +67,6 @@ theorem asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply
 theorem ofModuleMonoidAlgebraHomLinearEquiv_symm_apply_hom (f : N →ₗ[k[G]] A.ρ.asModule) (x : N) :
     ((ofModuleMonoidAlgebraHomLinearEquiv N A).symm f).hom x = A.ρ.asModuleEquiv (f x) := by
   rw [← asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply, LinearEquiv.apply_symm_apply]
-
-/-- A morphism of representations out of a `k[G]`-module commutes with the action of `k[G]`. -/
-theorem ofModuleMonoidAlgebra_hom_smul (f : ofModuleMonoidAlgebra.obj N ⟶ A) (r : k[G]) (x : N) :
-    (f.hom (r • x : N) : A) = A.ρ.asAlgebraHom r (f.hom x) := by
-  rw [← asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply, map_smul,
-    Representation.asModuleEquiv_map_smul,
-    asModuleEquiv_ofModuleMonoidAlgebraHomLinearEquiv_apply]
 
 variable {σ : Type*} (β : Module.Basis σ k[G] N)
 

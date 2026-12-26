@@ -15,7 +15,7 @@ import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
 import TauCeti.LinearAlgebra.Basis.Basic
-import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.Homological.Augmentation.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 import TauCeti.RepresentationTheory.Rep.OfModuleMonoidAlgebra
 import TauCeti.RingTheory.KoszulComplex.Basis
@@ -78,38 +78,21 @@ variable (k) in
 private def koszulFunctional : Module.Dual k[G] (ι → k[G]) :=
   Fintype.linearCombination k[G] fun i ↦ MonoidAlgebra.single (b i).toMul (1 : k) - 1
 
-variable (k G) in
-/-- The augmentation `k[G] → k`, with values in the module of the trivial representation. -/
-private def augmentationMap : k[G] →ₗ[k[G]] toModuleMonoidAlgebra.obj (trivial k G k) :=
-  LinearMap.toSpanSingleton k[G] _ ((trivial k G k).ρ.asModuleEquiv.symm (1 : k))
-
-private theorem asModuleEquiv_augmentationMap (r : k[G]) :
-    (trivial k G k).ρ.asModuleEquiv (augmentationMap k G r) =
-      MonoidAlgebra.augmentation k G r := by
-  refine ((trivial k G k).ρ.asModuleEquiv_map_smul r _).trans ?_
-  rw [LinearEquiv.apply_symm_apply]
-  simp
-
-private theorem exact_koszulFunctional_augmentationMap :
-    Function.Exact (koszulFunctional k b) (augmentationMap k G) := by
-  intro r
-  have hz : augmentationMap k G r = 0 ↔ r ∈ RingHom.ker (MonoidAlgebra.augmentation k G) := by
-    rw [RingHom.mem_ker, ← asModuleEquiv_augmentationMap]
-    exact (LinearEquiv.map_eq_zero_iff _).symm
-  rw [hz, ← MonoidAlgebra.range_linearCombination_eq_ker_augmentation
-    b.subgroupClosure_range_toMul_eq_top, koszulFunctional, LinearMap.mem_range, Set.mem_range]
+private theorem exact_koszulFunctional_augmentationToTrivial :
+    Function.Exact (koszulFunctional k b) (Representation.augmentationToTrivial k G) := by
+  rw [LinearMap.exact_iff, Representation.ker_augmentationToTrivial,
+    ← MonoidAlgebra.range_linearCombination_eq_ker_augmentation
+      b.subgroupClosure_range_toMul_eq_top, koszulFunctional]
 
 variable (k) in
 /-- The Koszul complex of the family `b i - 1` in `k[G]`, as a projective resolution of the trivial
 representation. -/
 private def koszulResolution : ProjectiveResolution (trivial k G k) :=
   (ofModuleMonoidAlgebra.mapProjectiveResolution
-    (koszulComplex.projectiveResolution (φ := koszulFunctional k b) (augmentationMap k G)
-      (fun x ↦ ⟨algebraMap k k[G] ((trivial k G k).ρ.asModuleEquiv x),
-        (trivial k G k).ρ.asModuleEquiv.injective <| by
-          rw [asModuleEquiv_augmentationMap]
-          simp⟩)
-      (exact_koszulFunctional_augmentationMap b)
+    (koszulComplex.projectiveResolution (φ := koszulFunctional k b)
+      (X := toModuleMonoidAlgebra.obj (trivial k G k)) (Representation.augmentationToTrivial k G)
+      (Representation.augmentationToTrivial_surjective k G)
+      (exact_koszulFunctional_augmentationToTrivial b)
       fun n ↦ (koszulComplex.exactAt_succ_iff _ n).mpr
         (b.exact_koszulDifferential_single_sub_one k n))).ofIso
     (equivalenceModuleMonoidAlgebra.unitIso.app (trivial k G k)).symm
