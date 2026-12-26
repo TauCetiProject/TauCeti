@@ -119,17 +119,8 @@ theorem fppfHomogeneousQuotientSchemeMap_standardWeight_eq_flagSchemeForget (h :
           (fun l : Fin Jᶜ.card ↦ (Finset.Iic (Jᶜ.orderEmbOfFin rfl l).castSucc)ᶜ.card)
           (Finset.orderEmbOfFinSubset (Finset.compl_subset_compl.mpr h) rfl rfl).monotone ≫
         eqToHom (by simp [Function.comp_def]) := by
-  -- Identify the standard and coordinate flag presentations via their forward maps.
-  have hflag (L : Finset (Fin n)) :
-      fppfHomogeneousQuotientStandardWeightIsoFlagScheme R L =
-        fppfHomogeneousQuotientIsoFlagScheme R _
-          (fun _ _ h' ↦ Finset.Iic_subset_Iic.mpr
-            (Fin.castSucc_le_castSucc_iff.mpr ((Lᶜ.orderEmbOfFin rfl).monotone h')))
-          _ (standardWeight_lt_iff_exists_orderEmbOfFin L) := by
-    apply Iso.ext
-    erw [fppfHomogeneousQuotientStandardWeightIsoFlagScheme_hom,
-      fppfHomogeneousQuotientIsoFlagScheme_hom]
-  rw [hflag J, hflag K]
+  rw [fppfHomogeneousQuotientStandardWeightIsoFlagScheme_def,
+    fppfHomogeneousQuotientStandardWeightIsoFlagScheme_def]
   refine fppfHomogeneousQuotientSchemeMap_eq_flagSchemeForget R _ _ _ _ _ _ _ _ ?_ _
   funext i
   simp
@@ -158,18 +149,13 @@ theorem fppfHomogeneousQuotientSchemeMap_standardWeight_empty_eq_flagSchemeπ (a
         (fppfHomogeneousQuotientStandardWeightIsoGrassmannian R a) =
       Over.homMk (flagSchemeπ R (Fin (n + 1) → R) (fun i : Fin n ↦ n - i) a)
         (flagSchemeπ_toSpec _ _ _ _) := by
-  have hmap := schemeMap_eq_flagSchemeπ_of_ranks R (fun i : Fin n ↦ Finset.Iic i.castSucc)
+  rw [fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme_def,
+    fppfHomogeneousQuotientStandardWeightIsoGrassmannian_def]
+  exact schemeMap_eq_flagSchemeπ_of_ranks R (fun i : Fin n ↦ Finset.Iic i.castSucc)
     (fun _ _ h ↦ Finset.Iic_subset_Iic.mpr (Fin.castSucc_le_castSucc_iff.mpr h))
     _ standardWeight_empty_lt_iff_exists_mem_Iic _ a (standardWeight_compl_singleton_lt_iff a)
     (weightParabolicDefiningHopfIdeal_standardWeight_antitone R (Finset.empty_subset _))
     (fun i ↦ n - i) (funext fun i ↦ by simp [Finset.card_compl, Fin.card_Iic])
-  -- Compare forward maps after transporting the ranks on both sides of the projection.
-  rw [eq_comm, fppfHomogeneousQuotientSchemeMap_eq_iff] at hmap ⊢
-  simp only [Iso.trans_hom, eqToIso.hom] at hmap
-  erw [fppfHomogeneousQuotientIsoFlagScheme_hom, fppfHomogeneousQuotientIsoGrassmannian_hom] at hmap
-  rw [fppfHomogeneousQuotientStandardWeightEmptyIsoFlagScheme_hom,
-    fppfHomogeneousQuotientStandardWeightIsoGrassmannian_hom]
-  exact hmap
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
 
