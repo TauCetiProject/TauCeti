@@ -290,6 +290,10 @@ its underlying morphism. -/
 instance instFaithfulForget : (forget C).Faithful where
   map_injective h := ext _ _ h
 
+-- These lemmas state identity-component equations in `C`. They apply by `exact` to centre-level
+-- goals because the centre objects and identity tensorators agree with those of `C` only after
+-- unfolding their wrappers; `simp` does not see through those wrappers.
+
 /-- An identity commutes with equal components of half-braidings. -/
 lemma id_whiskerRight_comp_eq {X U : C} {f g : X ⊗ U ⟶ U ⊗ X} (h : f = g) :
     𝟙 X ▷ U ≫ f = g ≫ U ◁ 𝟙 X := by

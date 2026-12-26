@@ -224,6 +224,7 @@ def toCenterOfEquivalence : e.functor.RelativeCenter ⥤ Center D where
     rw [f.comm_assoc, whisker_exchange]
     dsimp only [Functor.id_obj]⟩
 
+-- See the `Center.id_*` helper comment for the unfolding behind the `exact` terms below.
 instance : (toCenterOfEquivalence e).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := Center.mkIso (Iso.refl _) fun V ↦

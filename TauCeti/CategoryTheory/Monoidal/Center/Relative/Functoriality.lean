@@ -241,6 +241,7 @@ def toCenter : (𝟭 C).RelativeCenter ⥤ Center C where
 
 /-- Transporting half-braidings along the identity functor of `C` is an equivalence from the
 centre of `C` to the centre of `𝟭 C`, with inverse `toCenter C`. -/
+-- See the `Center.id_*` helper comment for the unfolding behind the `exact` terms below.
 @[expose, simps! functor inverse unitIso_hom_app_f unitIso_inv_app_f counitIso_hom_app_f
   counitIso_inv_app_f]
 def centerEquiv : Center C ≌ (𝟭 C).RelativeCenter where
@@ -283,6 +284,7 @@ noncomputable instance : (centerEquiv C).functor.Monoidal :=
 
 /-- The functor `toCenter C` is monoidal, with identity unit and tensorator: the unit and tensor
 products of the centre of `𝟭 C` have the same objects and half-braidings as those of `Center C`. -/
+-- See the `Center.id_*` helper comment for the unfolding behind the `exact` terms below.
 noncomputable instance : (toCenter C).Monoidal :=
   Functor.CoreMonoidal.toMonoidal
     { εIso := Center.mkIso (Iso.refl _) fun U ↦ by
