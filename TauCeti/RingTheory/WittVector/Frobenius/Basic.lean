@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
+import TauCeti.Algebra.Group.End
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.WittVector.Big.Ghost
 import TauCeti.RingTheory.WittVector.MapEquiv
@@ -255,10 +256,8 @@ representative `[r]` to `[r] ^ p ^ k`. -/
 @[simp]
 theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
     (frobenius (p := p) (R := R)^[k]) (teichmuller p r) = teichmuller p r ^ p ^ k := by
-  induction k with
-  | zero => simp
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
+  simpa only [pow_one, mul_one] using
+    TauCeti.iterate_map_pow_eq_pow_pow_mul frobenius (frobenius_teichmuller (p := p) r) k 1
 
 end Teichmuller
 
