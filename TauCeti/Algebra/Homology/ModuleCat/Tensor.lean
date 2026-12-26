@@ -5,11 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Colimits
+public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Symmetric
+public import Mathlib.Algebra.Category.ModuleCat.Products
+public import Mathlib.Algebra.Homology.Monoidal
+public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
+public import TauCeti.Algebra.Homology.Monoidal.Braiding
 public import TauCeti.Algebra.Homology.Monoidal.Summand
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Differential
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Symmetry
+import TauCeti.Algebra.Homology.ModuleCat.Single
 
 /-!
 # Morphisms of complexes of modules on pure tensors
@@ -52,6 +60,12 @@ are determined by their values on such pure tensors.
 * `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.associator_inv_f_ιTensorObj_tmul`: the associator and its inverse on pure
   tensors.
+* `HomologicalComplex.tensor_tensor_X_hom_ext`: morphisms out of a term of `(K ⊗ L) ⊗ M` agree
+  once they agree on the elements `(x ⊗ y) ⊗ z`.
+* `CochainComplex.isSMulRegular_tensorObj_X`: multiplication by `f` is injective on the terms of
+  `C ⊗ D` if it is injective on every `Cᵖ ⊗ D^q`, in particular if it is on the terms of one
+  complex and the terms of the other are flat.
+* `CochainComplex.isSMulRegular_tensorUnit_X`: the same for the terms of the unit complex.
 -/
 public section
 
@@ -270,3 +284,67 @@ lemma associator_inv_f_ιTensorObj_tmul (X Y Z : HomologicalComplex (ModuleCat.{
 end Unitor
 
 end HomologicalComplex
+
+namespace HomologicalComplex
+
+variable {R : Type v} [CommRing R]
+variable {I : Type} [AddCommMonoid I] {c : ComplexShape I} [c.TensorSigns] [DecidableEq I]
+
+/-- Two morphisms out of a term of `(K ⊗ L) ⊗ M` agree once they agree on the elements
+`(x ⊗ y) ⊗ z`. -/
+lemma tensor_tensor_X_hom_ext {K L M : HomologicalComplex (ModuleCat.{v} R) c} {n : I}
+    {Z : ModuleCat.{v} R} {φ ψ : ((K ⊗ L) ⊗ M).X n ⟶ Z}
+    (h : ∀ (p q r : I) (hn : p + q + r = n) (x : K.X p) (y : L.X q) (z : M.X r),
+      φ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
+          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z)) =
+        ψ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
+          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z))) : φ = ψ := by
+  refine mapBifunctor₁₂.hom_ext fun p q r hn ↦ ?_
+  rw [mapBifunctor₁₂.ι_eq_whiskerRight K L M p q r (p + q) n rfl hn]
+  exact ModuleCat.hom_ext (TensorProduct.ext_threefold fun x y z ↦ h p q r hn x y z)
+
+end HomologicalComplex
+
+namespace CochainComplex
+
+variable {R : Type v} [CommRing R] {f : R}
+
+section Regular
+
+variable {C D : CochainComplex (ModuleCat.{v} R) ℤ}
+
+/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is injective on every
+`Cᵖ ⊗ D^q`. -/
+lemma isSMulRegular_tensorObj_X (h : ∀ p q, IsSMulRegular (C.X p ⊗ D.X q : ModuleCat R) f)
+    (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f := by
+  -- The term of degree `n` is by definition the coproduct of the `Cᵖ ⊗ D^q` with `p + q = n`.
+  let e := (ModuleCat.coprodIsoDirectSum
+    fun i : (fun i : ℤ × ℤ ↦ i.fst + i.snd) ⁻¹' {n} ↦
+      C.X i.val.fst ⊗ D.X i.val.snd).toLinearEquiv
+  have h' : IsSMulRegular (DirectSum _
+      fun i : (fun i : ℤ × ℤ ↦ i.fst + i.snd) ⁻¹' {n} ↦
+        (C.X i.val.fst ⊗ D.X i.val.snd : ModuleCat R)) f :=
+    fun x y hxy ↦ DFinsupp.ext fun i ↦ h _ _ (DFunLike.congr_fun hxy i)
+  exact h'.of_injective e.toLinearMap e.injective
+
+/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is so on the terms of `C` and
+the terms of `D` are flat. -/
+lemma isSMulRegular_tensorObj_X_of_flat_right (hC : ∀ n, IsSMulRegular (C.X n) f)
+    [∀ n, Module.Flat R (D.X n)] (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f :=
+  isSMulRegular_tensorObj_X (fun p q ↦ (hC p).rTensor (D.X q)) n
+
+/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is so on the terms of `D` and
+the terms of `C` are flat. -/
+lemma isSMulRegular_tensorObj_X_of_flat_left (hD : ∀ n, IsSMulRegular (D.X n) f)
+    [∀ n, Module.Flat R (C.X n)] (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f :=
+  isSMulRegular_tensorObj_X (fun p q ↦ (hD q).lTensor (C.X p)) n
+
+/-- If `f` is a nonzerodivisor of `R`, multiplication by `f` is injective on the terms of the unit
+complex. -/
+lemma isSMulRegular_tensorUnit_X (hf : IsSMulRegular R f) (n : ℤ) :
+    IsSMulRegular ((𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)).X n) f :=
+  HomologicalComplex.isSMulRegular_single_obj_X (.up ℤ) (N := 𝟙_ (ModuleCat.{v} R)) hf 0 n
+
+end Regular
+
+end CochainComplex

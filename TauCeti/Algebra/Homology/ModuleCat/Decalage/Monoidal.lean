@@ -9,9 +9,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
 public import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.Algebra.Homology.ModuleCat.Decalage.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.Tensor
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
-import Mathlib.Algebra.Category.ModuleCat.Products
-import TauCeti.Algebra.Homology.ModuleCat.Tensor
 
 /-!
 # The product on principal décalage
@@ -44,8 +43,6 @@ décalage occurs in it.
   `CochainComplex.principalDecalageμ_right_unitality`: associativity and unitality.
 * `CochainComplex.principalDecalageμ_braided`: compatibility with the Koszul braiding, the signed
   interchange `x ⊗ y ↦ (-1)^(p * q) y ⊗ x`.
-* `CochainComplex.isSMulRegular_tensorObj_X_of_flat_right`: multiplication by `f` is injective on
-  the terms of `C ⊗ D` if it is so on the terms of `C` and the terms of `D` are flat.
 
 ## References
 
@@ -62,49 +59,6 @@ namespace CochainComplex
 
 variable {R : Type u} [CommRing R] {f : R}
 
-section Regular
-
-variable {C D : CochainComplex (ModuleCat.{u} R) ℤ}
-
-/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is injective on every
-`Cᵖ ⊗ D^q`. -/
-lemma isSMulRegular_tensorObj_X (h : ∀ p q, IsSMulRegular (C.X p ⊗ D.X q : ModuleCat R) f)
-    (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f := by
-  -- The term of degree `n` is by definition the coproduct of the `Cᵖ ⊗ D^q` with `p + q = n`.
-  let e := (ModuleCat.coprodIsoDirectSum
-    fun i : (fun i : ℤ × ℤ ↦ i.fst + i.snd) ⁻¹' {n} ↦
-      C.X i.val.fst ⊗ D.X i.val.snd).toLinearEquiv
-  have h' : IsSMulRegular (DirectSum _
-      fun i : (fun i : ℤ × ℤ ↦ i.fst + i.snd) ⁻¹' {n} ↦
-        (C.X i.val.fst ⊗ D.X i.val.snd : ModuleCat R)) f :=
-    fun x y hxy ↦ DFinsupp.ext fun i ↦ h _ _ (DFunLike.congr_fun hxy i)
-  exact h'.of_injective e.toLinearMap e.injective
-
-/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is so on the terms of `C` and
-the terms of `D` are flat. -/
-lemma isSMulRegular_tensorObj_X_of_flat_right (hC : ∀ n, IsSMulRegular (C.X n) f)
-    [∀ n, Module.Flat R (D.X n)] (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f :=
-  isSMulRegular_tensorObj_X (fun p q ↦ (hC p).rTensor (D.X q)) n
-
-/-- Multiplication by `f` is injective on the terms of `C ⊗ D` if it is so on the terms of `D` and
-the terms of `C` are flat. -/
-lemma isSMulRegular_tensorObj_X_of_flat_left (hD : ∀ n, IsSMulRegular (D.X n) f)
-    [∀ n, Module.Flat R (C.X n)] (n : ℤ) : IsSMulRegular ((C ⊗ D).X n) f :=
-  isSMulRegular_tensorObj_X (fun p q ↦ (hD q).lTensor (C.X p)) n
-
-/-- If `f` is a nonzerodivisor of `R`, multiplication by `f` is injective on the terms of the unit
-complex. -/
-lemma isSMulRegular_tensorUnit_X (hf : IsSMulRegular R f) (n : ℤ) :
-    IsSMulRegular ((𝟙_ (CochainComplex (ModuleCat.{u} R) ℤ)).X n) f := by
-  obtain rfl | hn := eq_or_ne n 0
-  · let e := (singleObjXSelf (.up ℤ) 0 (𝟙_ (ModuleCat.{u} R))).toLinearEquiv
-    exact IsSMulRegular.of_injective (M := R) e.toLinearMap e.injective hf
-  · have := ModuleCat.isZero_iff_subsingleton.1
-      (isZero_single_obj_X (.up ℤ) 0 (𝟙_ (ModuleCat.{u} R)) n hn)
-    exact fun _ _ _ ↦ Subsingleton.elim (α := ((single _ _ 0).obj (𝟙_ (ModuleCat.{u} R))).X n) _ _
-
-end Regular
-
 /-- `HomologicalComplex.tensorObj_X_hom_ext` for the monoidal tensor product `K ⊗ L`. With the
 statement for `HomologicalComplex.tensorObj K L`, `simp` does not find the lemmas on `K ⊗ L`. -/
 private lemma tensor_X_hom_ext {K L : CochainComplex (ModuleCat.{u} R) ℤ} {n : ℤ}
@@ -114,21 +68,8 @@ private lemma tensor_X_hom_ext {K L : CochainComplex (ModuleCat.{u} R) ℤ} {n :
         ψ.hom ((ιTensorObj K L p q n hn).hom (x ⊗ₜ[R] y))) : φ = ψ :=
   tensorObj_X_hom_ext h
 
-/-- Two morphisms out of a term of `(K ⊗ L) ⊗ M` agree once they agree on the elements
-`(x ⊗ y) ⊗ z`. -/
-private lemma tensor_tensor_X_hom_ext {K L M : CochainComplex (ModuleCat.{u} R) ℤ} {n : ℤ}
-    {Z : ModuleCat.{u} R} {φ ψ : ((K ⊗ L) ⊗ M).X n ⟶ Z}
-    (h : ∀ (p q r : ℤ) (hn : p + q + r = n) (x : K.X p) (y : L.X q) (z : M.X r),
-      φ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
-          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z)) =
-        ψ.hom ((ιTensorObj (K ⊗ L) M (p + q) r n hn).hom
-          ((ιTensorObj K L p q (p + q) rfl).hom (x ⊗ₜ[R] y) ⊗ₜ[R] z))) : φ = ψ := by
-  refine mapBifunctor₁₂.hom_ext fun p q r hn ↦ ?_
-  rw [mapBifunctor₁₂.ι_eq_whiskerRight K L M p q r (p + q) n rfl hn]
-  exact ModuleCat.hom_ext (TensorProduct.ext_threefold fun x y z ↦ h p q r hn x y z)
-
 /-- `HomologicalComplex.associator_hom_f_ιTensorObj_tmul` for cochain complexes, on the elements of
-`tensor_tensor_X_hom_ext`. In this form `rw` finds it. -/
+`HomologicalComplex.tensor_tensor_X_hom_ext`. In this form `rw` finds it. -/
 private lemma associator_tmul {K L M : CochainComplex (ModuleCat.{u} R) ℤ} (p q r n : ℤ)
     (h : p + q + r = n) (h' : p + (q + r) = n) (x : K.X p) (y : L.X q) (z : M.X r) :
     ((α_ K L M).hom.f n).hom ((ιTensorObj (K ⊗ L) M (p + q) r n h).hom
@@ -206,6 +147,15 @@ private lemma ι_μ_tmul (p q n : ℤ) (h : p + q = n) (x : (C.principalDecalage
   (ConcreteCategory.congr_hom (principalDecalageLift_f_comp_principalDecalageι ..) _).trans
     (tensorMap_tmul ..)
 
+/-- On the summand of bidegree `(p, q)`, the product followed by the inclusion of `E_f(C ⊗ D)` into
+`C ⊗ D` is the tensor product of the two inclusions. -/
+@[reassoc (attr := simp)]
+lemma ι_principalDecalageμ_f_comp_principalDecalageι (p q n : ℤ) (h : p + q = n) :
+    ιTensorObj (C.principalDecalage f hC) (D.principalDecalage f hD) p q n h ≫
+        (principalDecalageμ hC hD hCD).f n ≫ (C ⊗ D).principalDecalageι f hCD n =
+      (C.principalDecalageι f hC p ⊗ₘ D.principalDecalageι f hD q) ≫ ιTensorObj C D p q n h :=
+  ModuleCat.hom_ext (TensorProduct.ext' fun x y ↦ ι_μ_tmul hC hD hCD p q n h x y)
+
 /-- The product sends `x ⊗ y` to `x ⊗ y`. -/
 @[simp]
 lemma principalDecalageμ_f_ι_tmul_val (p q n : ℤ) (h : p + q = n) (x : C.decalageSubmodule f p)
@@ -261,7 +211,7 @@ lemma principalDecalageμ_associativity
       (α_ _ _ _).hom ≫ C.principalDecalage f hC ◁ principalDecalageμ hD hK hDK ≫
         principalDecalageμ hC hDK hCDK' := by
   refine principalDecalage_hom_ext hCDK' fun n ↦
-    tensor_tensor_X_hom_ext fun p q r h x y z ↦ ?_
+    HomologicalComplex.tensor_tensor_X_hom_ext fun p q r h x y z ↦ ?_
   have h' : p + (q + r) = n := (add_assoc p q r).symm.trans h
   simp only [comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
   rw [whiskerRight_f_ιTensorObj_tmul, ι_map_apply, ι_μ_tmul, ι_μ_tmul,

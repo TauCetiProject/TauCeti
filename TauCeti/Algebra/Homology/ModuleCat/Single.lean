@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.Single
 public import Mathlib.Algebra.Homology.SingleHomology
+public import Mathlib.RingTheory.Regular.IsSMulRegular
 
 /-!
 # Single complexes of modules on a directed union of submodules
@@ -22,6 +23,9 @@ degree `0` of `A[0]` with a module `A` is the identity on elements
 
 For a module `X`, the identification of `X` with the degree `0` cycles of the cochain complex
 `X[0]` sends an element `x` to the cycle `x` (`CochainComplex.iCycles_singleObjCyclesSelfIso_inv`).
+
+If multiplication by `f` is injective on `N`, then it is injective on every term of the single
+complex on `N` (`HomologicalComplex.isSMulRegular_single_obj_X`).
 -/
 
 public section
@@ -65,6 +69,17 @@ are stated on `(singleObjXSelf _ 0 _).inv r`, which it would rewrite. -/
 lemma singleObjXSelf_inv_apply (c : ComplexShape ℤ) (A : ModuleCat R) (a : A) :
     (singleObjXSelf c 0 A).inv a = a :=
   (rfl)
+
+/-- If multiplication by `f` is injective on a module `N`, then it is injective on every term of
+the single complex on `N`. -/
+lemma isSMulRegular_single_obj_X {R : Type*} [CommRing R] {ι : Type*} [DecidableEq ι]
+    (c : ComplexShape ι) {N : ModuleCat R} {f : R} (hN : IsSMulRegular N f) (i n : ι) :
+    IsSMulRegular (((single (ModuleCat R) c i).obj N).X n) f := by
+  by_cases hn : n = i
+  · subst hn
+    exact ((singleObjXSelf c n N).toLinearEquiv.isSMulRegular_congr f).2 hN
+  · have := ModuleCat.subsingleton_of_isZero (isZero_single_obj_X c i N n hn)
+    exact Function.injective_of_subsingleton _
 
 end HomologicalComplex
 
