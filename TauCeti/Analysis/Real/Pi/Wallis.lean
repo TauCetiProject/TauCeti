@@ -89,9 +89,10 @@ theorem tendsto_centralBinom_mul_sqrt_pi_mul_div_four_pow :
       √((n : ℝ) / (2 * n + 1) * π / Wallis.W n) := by
     have hc : (0 : ℝ) < n.centralBinom := mod_cast n.centralBinom_pos
     have h16 : (16 : ℝ) ^ n = (4 ^ n) ^ 2 := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-    rw [eq_comm, Real.sqrt_eq_iff_mul_self_eq (by have := Wallis.W_pos n; positivity)
-      (by positivity), Wallis.W_eq_div_centralBinom_sq, h16, ← pow_two, div_pow, mul_pow,
-      sq_sqrt (by positivity)]
+    rw [Wallis.W_eq_div_centralBinom_sq, h16]
+    symm
+    rw [Real.sqrt_eq_iff_eq_sq (by positivity) (by positivity)]
+    rw [div_pow, mul_pow, sq_sqrt (by positivity)]
     field_simp
   have hlim := (((Stirling.tendsto_self_div_two_mul_self_add_one.mul_const π).div
     Wallis.tendsto_W_nhds_pi_div_two (by positivity)).sqrt)

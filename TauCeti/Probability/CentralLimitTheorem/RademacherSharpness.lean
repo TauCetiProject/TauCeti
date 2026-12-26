@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.Cdf.KolmogorovDist
 public import TauCeti.Probability.Distributions.Rademacher.Basic
 import TauCeti.Analysis.Real.Pi.Wallis
+import TauCeti.Probability.Distributions.Gaussian.SmallBall
 import TauCeti.Probability.RandomWalk.Endpoints
 
 /-!
@@ -107,22 +108,6 @@ private theorem sum_range_notMem_Ioo_of_sign {x : ℕ → ℝ} (hx : ∀ i, x i 
   have h₂' : (n + 2 * j : ℤ) < -((n % 2 : ℕ) : ℤ) + 2 := by exact_mod_cast h₂
   omega
 
-/-- The standard normal law gives an interval `(a, b)` contained in `[-r, r]` at least the mass
-`(b - a) exp (-r² / 2) / √(2π)`. -/
-private theorem mul_exp_le_measureReal_gaussianReal_Ioo {a b r : ℝ} (ha : -r ≤ a) (hb : b ≤ r) :
-    (b - a) * ((√(2 * π))⁻¹ * Real.exp (-r ^ 2 / 2)) ≤ (gaussianReal 0 1).real (Set.Ioo a b) := by
-  rcases le_total b a with hab | hab
-  · exact (mul_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)).trans measureReal_nonneg
-  have hint := (integrable_gaussianPDFReal 0 1).integrableOn (s := Set.Ioo a b)
-  rw [measureReal_def, gaussianReal_apply_eq_integral 0 one_ne_zero,
-    ENNReal.toReal_ofReal (integral_nonneg fun x ↦ gaussianPDFReal_nonneg 0 1 x)]
-  have h := setIntegral_ge_of_const_le_real (c := (√(2 * π))⁻¹ * Real.exp (-r ^ 2 / 2))
-    measurableSet_Ioo (by simp) (fun x hx ↦ ?_) hint
-  · rwa [Real.volume_real_Ioo_of_le hab, mul_comm] at h
-  · have hxr : x ^ 2 ≤ r ^ 2 := sq_le_sq' (ha.trans hx.1.le) (hx.2.le.trans hb)
-    simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
-    gcongr
-
 /-- **An explicit lower bound for the normal approximation of sums of signs.** Let the variables
 `X 0, X 1, …` take the values `±1`; no independence is needed. For every `n ≥ 1`, the product of
 `√n` and the Kolmogorov distance between the law of `(∑ i < n, X i) / √n` and `N(0, 1)` is at
@@ -147,16 +132,26 @@ theorem inv_sqrt_mul_exp_le_sqrt_mul_kolmogorovDist_sum [IsProbabilityMeasure P]
     filter_upwards [ae_all_iff.2 hX] with ω hω hmem
     exact sum_range_notMem_Ioo_of_sign hω n
       ⟨(div_lt_div_iff_of_pos_right hs).1 hmem.1, (div_lt_div_iff_of_pos_right hs).1 hmem.2⟩
-  have hgauss := mul_exp_le_measureReal_gaussianReal_Ioo (a := -c / √n) (b := (-c + 2) / √n)
-    (r := 2 / √n) (by rw [← neg_div]; gcongr; linarith) (by gcongr; linarith)
   have hdist := (abs_le.1 (abs_measureReal_Ioo_sub_le_two_mul_kolmogorovDist
     (P.map fun ω ↦ (∑ i ∈ range n, X i ω) / √n) (gaussianReal 0 1) (-c / √n) ((-c + 2) / √n))).1
   rw [h₀] at hdist
   have hexp : -(2 / √n) ^ 2 / 2 = -2 / (n : ℝ) := by
     rw [div_pow, Real.sq_sqrt (Nat.cast_nonneg n)]
     ring
-  have hlen : (-c + 2) / √n - -c / √n = 2 / √n := by ring
-  rw [hexp, hlen] at hgauss
+  have := nullSingletonClass_gaussianReal (μ := 0) (v := 1) one_ne_zero
+  have hgauss : gaussianPDFReal 0 1 (2 / √n) * (2 / √n) ≤
+      (gaussianReal 0 1).real (Set.Ioo (-c / √n) ((-c + 2) / √n)) := by
+    rw [measureReal_congr Ioo_ae_eq_Icc]
+    have h := ofReal_mul_le_gaussianReal_Icc 0 ((1 - c) / √n) 1 (1 / √n)
+    rw [sub_zero, ← sub_div, ← add_div, show 1 - c - 1 = -c by ring,
+      show 1 - c + 1 = -c + 2 by ring, ← mul_div_assoc, mul_one] at h
+    refine le_trans ?_ ((ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).mp h)
+    apply mul_le_mul_of_nonneg_right _ (by positivity)
+    apply antitoneOn_gaussianPDFReal 0 1 (Set.mem_Ici.mpr (by positivity))
+      (Set.mem_Ici.mpr (by positivity))
+    rw [abs_of_nonneg (div_nonneg (sub_nonneg.mpr hc₁) hs.le), ← add_div]
+    exact div_le_div_of_nonneg_right (by linarith) hs.le
+  simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero, hexp] at hgauss
   calc (√(2 * π))⁻¹ * Real.exp (-2 / n)
       = √n * (2 / √n * ((√(2 * π))⁻¹ * Real.exp (-2 / n)) / 2) := by field_simp
     _ ≤ _ := by gcongr; linarith

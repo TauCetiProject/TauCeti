@@ -314,8 +314,7 @@ theorem abs_measureReal_Ioo_sub_le_two_mul_kolmogorovDist (μ ν : Measure ℝ)
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a b : ℝ) :
     |μ.real (Ioo a b) - ν.real (Ioo a b)| ≤ 2 * kolmogorovDist μ ν := by
   rcases le_or_gt b a with hab | hab
-  · simpa [Ioo_eq_empty hab.not_gt] using (abs_nonneg _).trans
-      (abs_cdf_sub_cdf_le_kolmogorovDist μ ν a)
+  · simpa [Ioo_eq_empty hab.not_gt] using kolmogorovDist_nonneg μ ν
   have h (ρ : Measure ℝ) [IsProbabilityMeasure ρ] :
       ρ.real (Ioo a b) = ρ.real (Iio b) - ρ.real (Iic a) := by
     rw [← measureReal_sdiff (Iic_subset_Iio.2 hab) measurableSet_Iic]
