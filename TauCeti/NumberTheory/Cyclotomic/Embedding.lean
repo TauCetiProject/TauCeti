@@ -66,7 +66,7 @@ theorem bijective_embeddingExponent [CharZero K] [Algebra ℚ L] [IsCyclotomicEx
     Function.Bijective (hζ.embeddingExponent hξ) := by
   refine (Function.bijective_iff_existsUnique _).2 fun a ↦ ?_
   simp only [embeddingExponent_eq_iff]
-  obtain ⟨f, hf, huniq⟩ := hζ.existsUnique_algHom_apply_eq
+  obtain ⟨f, hf, huniq⟩ := hζ.existsUnique_algHom_apply_eq ℚ
     (Polynomial.cyclotomic.irreducible_rat (NeZero.pos q))
     (hξ.pow_of_coprime _ (ZMod.val_coe_unit_coprime a))
   refine ⟨f.toRingHom, by simpa using hf, fun τ hτ ↦ ?_⟩
