@@ -31,7 +31,7 @@ local notation "π" => Ideal.Quotient.mk (span {(d : B)})
 local notation "N" => filtration φ (span {(d : B)})
 
 /-- The divided Frobenius ring map for the Nygaard filtration itself. -/
-def symbol : (N).AssociatedGraded →+* (B ⧸ span {d})[X] :=
+@[expose] def symbol : (N).AssociatedGraded →+* (B ⧸ span {d})[X] :=
   gradedSymbol φ hd N (fun _ ↦ by rw [filtration_ideal])
 
 theorem symbol_injective : Function.Injective (symbol φ hd) :=
