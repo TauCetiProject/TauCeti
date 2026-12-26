@@ -7,7 +7,8 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.End
 public import Mathlib.CategoryTheory.Monoidal.Skeleton
-public import TauCeti.CategoryTheory.Monoidal.Center.RegularBimodule
+public import TauCeti.CategoryTheory.Monoidal.Center.RegularBimodule.Basic
+public import TauCeti.CategoryTheory.Monoidal.Functor.LiftFaithful
 public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
@@ -28,6 +29,10 @@ viewing `C` as its regular bimodule.  The construction below needs only a monoid
 packages the underlying endofunctor equivalence; it does not formalize the Brauer--Picard higher
 groupoid.
 
+The right-linear identity and composition instances used here adapt the corresponding
+`LaxLeftLinear`, `OplaxLeftLinear` and `LeftLinear` instances in
+`TauCeti.CategoryTheory.Monoidal.Action.LinearFunctor`; the right-action instances now live there.
+
 ## References
 
 * [P. Etingof, D. Nikshych, V. Ostrik, *Fusion categories and homotopy theory*][eno10], §2.1,
@@ -37,81 +42,6 @@ groupoid.
 public section
 
 universe v u
-
-namespace CategoryTheory.Functor
-
-open MonoidalCategory
-open MonoidalRightAction
-
-variable {C : Type*} [Category* C] [MonoidalCategory C]
-  {D : Type*} [Category* D] [MonoidalRightAction C D]
-  {D' : Type*} [Category* D'] [MonoidalRightAction C D']
-  {D'' : Type*} [Category* D''] [MonoidalRightAction C D'']
-
-namespace LaxRightLinear
-
-variable (C D) in
-/-- The identity functor is lax right-linear, with identity lineators. -/
-@[simps]
-instance id : (𝟭 D).LaxRightLinear C where
-  μᵣ _ _ := 𝟙 _
-
-variable (F : D ⥤ D') (G : D' ⥤ D'') [F.LaxRightLinear C] [G.LaxRightLinear C]
-
-/-- The composite of lax right-linear functors is lax right-linear. -/
-@[simps]
-instance comp : (F ⋙ G).LaxRightLinear C where
-  μᵣ d c := μᵣ G (F.obj d) c ≫ G.map (μᵣ F d c)
-  μᵣ_naturality_right d _ _ f := by simp [← G.map_comp, -Functor.map_comp]
-  μᵣ_naturality_left f c := by simp [← G.map_comp, -Functor.map_comp]
-  μᵣ_associativity d c c' := by
-    simp [← G.map_comp, -Functor.map_comp, ← μᵣ_associativity_assoc G]
-  μᵣ_unitality d := by simp [← G.map_comp, ← μᵣ_unitality]
-
-end LaxRightLinear
-
-namespace OplaxRightLinear
-
-variable (C D) in
-/-- The identity functor is oplax right-linear, with identity lineators. -/
-@[simps]
-instance id : (𝟭 D).OplaxRightLinear C where
-  δᵣ _ _ := 𝟙 _
-
-variable (F : D ⥤ D') (G : D' ⥤ D'') [F.OplaxRightLinear C] [G.OplaxRightLinear C]
-
-/-- The composite of oplax right-linear functors is oplax right-linear. -/
-@[simps]
-instance comp : (F ⋙ G).OplaxRightLinear C where
-  δᵣ d c := G.map (δᵣ F d c) ≫ δᵣ G (F.obj d) c
-  δᵣ_naturality_right d _ _ f := by simp [← G.map_comp_assoc]
-  δᵣ_naturality_left f c := by simp [← G.map_comp_assoc]
-  δᵣ_associativity d c c' := by
-    simp [← G.map_comp_assoc, -Functor.map_comp, ← δᵣ_naturality_left_assoc]
-  δᵣ_unitality_inv d := by simp
-
-end OplaxRightLinear
-
-namespace RightLinear
-
-open LaxRightLinear OplaxRightLinear
-
-variable (C D) in
-/-- The identity functor is right-linear, with identity lineators. -/
-instance id : (𝟭 D).RightLinear C where
-  μᵣ_comp_δᵣ _ _ := Category.id_comp _
-  δᵣ_comp_μᵣ _ _ := Category.id_comp _
-
-variable (F : D ⥤ D') (G : D' ⥤ D'') [F.RightLinear C] [G.RightLinear C]
-
-/-- The composite of right-linear functors is right-linear. -/
-instance comp : (F ⋙ G).RightLinear C where
-  μᵣ_comp_δᵣ d c := by simp [← G.map_comp_assoc]
-  δᵣ_comp_μᵣ d c := by simp [← G.map_comp]
-
-end RightLinear
-
-end CategoryTheory.Functor
 
 namespace TauCeti.RegularBimoduleFunctor
 
@@ -167,20 +97,8 @@ def tensorHom {F₁ F₂ G₁ G₂ : RegularBimoduleFunctor C} (f : F₁ ⟶ F�
     tensorObj F₁ G₁ ⟶ tensorObj F₂ G₂ where
   hom := f.hom ◫ g.hom
   isLeftLinear := NatTrans.IsLeftLinear.hcomp f.hom g.hom
-  μᵣ_comp_app m d := by
-    simp only [Functor.LaxRightLinear.comp_μᵣ, Functor.comp_obj, NatTrans.hcomp_app,
-      comp_whiskerRight, Category.assoc]
-    have hg := g.hom.naturality (μᵣ F₁.toFunctor m d)
-    dsimp only [selfRightAction_actionObj] at hg
-    slice_lhs 2 3 => rw [hg]
-    slice_lhs 1 2 => rw [g.μᵣ_comp_app]
-    simp only [Category.assoc, ← G₂.toFunctor.map_comp]
-    rw [f.μᵣ_comp_app]
-    simp only [G₂.toFunctor.map_comp]
-    have h := selfRightAction_μᵣ_naturality_left
-      (F := G₂.toFunctor) (f.hom.app m) d
-    slice_rhs 2 3 => rw [h]
-    simp only [Category.assoc]
+  μᵣ_comp_app m d :=
+    NatTrans.μᵣ_comp_app_hcomp f.hom g.hom f.μᵣ_comp_app g.μᵣ_comp_app m d
 
 /-- Forget the two module structures and their compatibility. -/
 @[expose, simps]
@@ -235,7 +153,7 @@ theorem monoidal_tensorUnit_toFunctor_obj (m : C) :
   rfl
 
 /-- The data exhibiting the forgetful functor as a strict monoidal inducing functor. -/
-noncomputable def forgetInducingData : Monoidal.InducingFunctorData (forget C) := by
+private noncomputable def forgetInducingData : Monoidal.InducingFunctorData (forget C) := by
   letI : MonoidalCategory (C ⥤ C) := endofunctorMonoidalCategory C
   exact
     { μIso := fun _ _ ↦ Iso.refl _
@@ -243,31 +161,37 @@ noncomputable def forgetInducingData : Monoidal.InducingFunctorData (forget C) :
       whiskerLeft_eq := by
         intro X _ _ f
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change ((Hom.hom (𝟙 X)) ◫ f.hom).app m = _
         simp [forget]
       whiskerRight_eq := by
         intro _ _ f Y
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change (f.hom ◫ Hom.hom (𝟙 Y)).app m = _
         simp [forget]
       tensorHom_eq := by
         intro _ _ _ _ f g
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change (f.hom ◫ g.hom).app m = _
         simp [forget]
       associator_eq := by
         intro X Y Z
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change (associator X Y Z).hom.hom.app m = _
         simp [associator, forget, tensorObj]
       leftUnitor_eq := by
         intro X
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change (leftUnitor X).hom.hom.app m = _
         simp [leftUnitor, forget, tensorObj, tensorUnit]
       rightUnitor_eq := by
         intro X
         ext m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
         change (rightUnitor X).hom.hom.app m = _
         simp [rightUnitor, forget, tensorObj, tensorUnit] }
 
@@ -290,21 +214,42 @@ theorem monoidal_whiskerRight_hom {F G : RegularBimoduleFunctor C} (f : F ⟶ G)
 
 @[simp]
 theorem monoidal_associator_hom (F G H : RegularBimoduleFunctor C) :
-    Hom.hom (α_ F G H).hom = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).hom := by
-  change (associator F G H).hom.hom = _
-  simp [associator]
+    Hom.hom (α_ F G H).hom = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).hom := rfl
 
 @[simp]
 theorem monoidal_leftUnitor_hom (F : RegularBimoduleFunctor C) :
-    Hom.hom (λ_ F).hom = (Functor.leftUnitor F.toFunctor).hom := by
-  change (leftUnitor F).hom.hom = _
-  simp [leftUnitor]
+    Hom.hom (λ_ F).hom = (Functor.leftUnitor F.toFunctor).hom := rfl
 
 @[simp]
 theorem monoidal_rightUnitor_hom (F : RegularBimoduleFunctor C) :
-    Hom.hom (ρ_ F).hom = (Functor.rightUnitor F.toFunctor).hom := by
-  change (rightUnitor F).hom.hom = _
-  simp [rightUnitor]
+    Hom.hom (ρ_ F).hom = (Functor.rightUnitor F.toFunctor).hom := rfl
+
+@[simp]
+theorem forget_ε : Functor.LaxMonoidal.ε (forget C) = 𝟙 _ := rfl
+
+@[simp]
+theorem forget_μ (F G : RegularBimoduleFunctor C) :
+    Functor.LaxMonoidal.μ (forget C) F G = 𝟙 _ := rfl
+
+@[simp]
+theorem forget_η : Functor.OplaxMonoidal.η (forget C) = 𝟙 _ := rfl
+
+@[simp]
+theorem forget_δ (F G : RegularBimoduleFunctor C) :
+    Functor.OplaxMonoidal.δ (forget C) F G = 𝟙 _ := rfl
+
+@[simp]
+theorem monoidal_associator_inv (F G H : RegularBimoduleFunctor C) :
+    Hom.hom (α_ F G H).inv = (Functor.associator F.toFunctor G.toFunctor H.toFunctor).inv :=
+  rfl
+
+@[simp]
+theorem monoidal_leftUnitor_inv (F : RegularBimoduleFunctor C) :
+    Hom.hom (λ_ F).inv = (Functor.leftUnitor F.toFunctor).inv := rfl
+
+@[simp]
+theorem monoidal_rightUnitor_inv (F : RegularBimoduleFunctor C) :
+    Hom.hom (ρ_ F).inv = (Functor.rightUnitor F.toFunctor).inv := rfl
 
 /-- The underlying endofunctor of `ofCenter` is tensoring on the right. -/
 noncomputable def ofCenterForgetIso :
@@ -314,20 +259,19 @@ noncomputable def ofCenterForgetIso :
 /-- The unit comparison for tensoring on the right, lifted to bimodule endofunctors. -/
 noncomputable def ofCenterUnitIso :
     𝟙_ (RegularBimoduleFunctor C) ≅ (ofCenter C).obj (𝟙_ (Center C)) :=
-  let e : (𝟙_ (RegularBimoduleFunctor C)).toFunctor ≅
-      ((ofCenter C).obj (𝟙_ (Center C))).toFunctor :=
-    NatIso.ofComponents (fun m ↦ (MonoidalCategory.rightUnitor m).symm) (fun f ↦ by
-      change f ≫ (ρ_ _).inv = (ρ_ _).inv ≫ f ▷ (𝟙_ C)
-      simp)
+  let e := (rightUnitorNatIso C).symm
   @isoMk C _ _ _ _ e
     { μₗ_comp_app := by
         intro c m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
+        -- The regular action and lifted natural-isomorphism wrappers are definitionally equal.
         change μₗ (Functor.id C) c m ≫ (ρ_ (c ⊗ m)).inv =
           c ◁ (ρ_ m).inv ≫ μₗ (tensorRight (𝟙_ C)) c m
         simp only [Functor.LaxLeftLinear.id_μₗ, tensorRight_μₗ]
         dsimp only [selfLeftAction_actionObj, selfLeftAction_actionHomRight]
         simp } (by
     intro m d
+    -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ (Functor.id C) m d ≫ (ρ_ (m ⊗ d)).inv =
       (ρ_ m).inv ▷ d ≫
         μᵣ ((ofCenter C).obj (𝟙_ (Center C))).toFunctor m d
@@ -341,15 +285,12 @@ noncomputable def ofCenterUnitIso :
 /-- The tensor comparison for tensoring on the right, lifted to bimodule endofunctors. -/
 noncomputable def ofCenterTensorIso (X Y : Center C) :
     (ofCenter C).obj X ⊗ (ofCenter C).obj Y ≅ (ofCenter C).obj (X ⊗ Y) :=
-  let e : ((ofCenter C).obj X ⊗ (ofCenter C).obj Y).toFunctor ≅
-      ((ofCenter C).obj (X ⊗ Y)).toFunctor :=
-    NatIso.ofComponents (fun m ↦ MonoidalCategory.associator m X.1 Y.1) (fun f ↦ by
-      change (f ▷ X.1) ▷ Y.1 ≫ (α_ _ X.1 Y.1).hom =
-        (α_ _ X.1 Y.1).hom ≫ f ▷ (X.1 ⊗ Y.1)
-      simp)
+  let e := (tensorRightTensor X.1 Y.1).symm
   @isoMk C _ _ _ _ e
     { μₗ_comp_app := by
         intro c m
+        -- Expose the copied monoidal-structure projection under the inducing functor.
+        -- The regular action and lifted natural-isomorphism wrappers are definitionally equal.
         change μₗ (tensorRight X.1 ⋙ tensorRight Y.1) c m ≫
           (α_ (c ⊗ m) X.1 Y.1).hom =
             c ◁ (α_ m X.1 Y.1).hom ≫ μₗ (tensorRight (X.1 ⊗ Y.1)) c m
@@ -359,6 +300,7 @@ noncomputable def ofCenterTensorIso (X Y : Center C) :
           curriedTensor_map_app]
         simp } (by
     intro m d
+    -- Expose only the regular-action and natural-isomorphism projections for the lineator law.
     change μᵣ (tensorObj ((ofCenter C).obj X) ((ofCenter C).obj Y)).toFunctor m d ≫
       (α_ (m ⊗ d) X.1 Y.1).hom =
         (α_ m X.1 Y.1).hom ▷ d ≫ μᵣ ((ofCenter C).obj (X ⊗ Y)).toFunctor m d
@@ -371,108 +313,75 @@ noncomputable def ofCenterTensorIso (X Y : Center C) :
       curriedTensor_map_app, curriedTensor_obj_map]
     monoidal)
 
-/-- The tensor comparison for `ofCenter` is natural in its left argument. -/
-theorem ofCenterTensorIso_hom_natural_left {X Y : Center C} (f : X ⟶ Y)
-    (Z : Center C) :
-    (ofCenter C).map f ▷ (ofCenter C).obj Z ≫ (ofCenterTensorIso Y Z).hom =
-      (ofCenterTensorIso X Z).hom ≫ (ofCenter C).map (f ▷ Z) := by
-  apply (forget C).map_injective
-  ext m
-  simp only [ofCenterTensorIso, ofCenter, forget_map, comp_hom,
-    monoidal_whiskerRight_hom, Functor.hcomp_id,
-    NatTrans.comp_app, monoidal_tensorObj_toFunctor_obj, Functor.whiskerRight_app,
-    Center.tensor_fst, Center.whiskerRight_f, isoMk_hom_hom]
-  change (m ◁ f.f) ▷ Z.1 ≫ (α_ m Y.1 Z.1).hom =
-    (α_ m X.1 Z.1).hom ≫ m ◁ (f.f ▷ Z.1)
-  monoidal
+@[simp]
+theorem ofCenterForgetIso_hom_app_app (X : Center C) (m : C) :
+    ((ofCenterForgetIso (C := C)).hom.app X).app m = 𝟙 (m ⊗ X.1) := rfl
 
-/-- The tensor comparison for `ofCenter` is natural in its right argument. -/
-theorem ofCenterTensorIso_hom_natural_right {X Y : Center C} (Z : Center C)
-    (f : X ⟶ Y) :
-    (ofCenter C).obj Z ◁ (ofCenter C).map f ≫ (ofCenterTensorIso Z Y).hom =
-      (ofCenterTensorIso Z X).hom ≫ (ofCenter C).map (Z ◁ f) := by
-  apply (forget C).map_injective
-  ext m
-  simp only [ofCenterTensorIso, ofCenter, forget_map, comp_hom,
-    monoidal_whiskerLeft_hom, Functor.id_hcomp,
-    NatTrans.comp_app, monoidal_tensorObj_toFunctor_obj, Functor.whiskerLeft_app,
-    Center.tensor_fst, Center.whiskerLeft_f, isoMk_hom_hom]
-  change (m ⊗ Z.1) ◁ f.f ≫ (α_ m Z.1 Y.1).hom =
-    (α_ m Z.1 X.1).hom ≫ m ◁ (Z.1 ◁ f.f)
-  monoidal
+@[simp]
+theorem ofCenterForgetIso_inv_app_app (X : Center C) (m : C) :
+    ((ofCenterForgetIso (C := C)).inv.app X).app m = 𝟙 (m ⊗ X.1) := rfl
 
-/-- The tensor comparison for `ofCenter` respects associators. -/
-theorem ofCenterTensorIso_associativity (X Y Z : Center C) :
-    (ofCenterTensorIso X Y).hom ▷ (ofCenter C).obj Z ≫
-        (ofCenterTensorIso (X ⊗ Y) Z).hom ≫ (ofCenter C).map (α_ X Y Z).hom =
-      (α_ ((ofCenter C).obj X) ((ofCenter C).obj Y) ((ofCenter C).obj Z)).hom ≫
-        (ofCenter C).obj X ◁ (ofCenterTensorIso Y Z).hom ≫
-          (ofCenterTensorIso X (Y ⊗ Z)).hom := by
-  apply (forget C).map_injective
-  ext m
-  simp only [ofCenterTensorIso, ofCenter, forget_map, comp_hom,
-    monoidal_whiskerRight_hom, Functor.hcomp_id,
-    NatTrans.comp_app, monoidal_tensorObj_toFunctor_obj, Functor.whiskerRight_app,
-    Center.tensor_fst,
-    Center.associator_hom_f, monoidal_associator_hom, monoidal_whiskerLeft_hom,
-    Functor.id_hcomp, Functor.associator_hom_app, Functor.comp_obj,
-    Functor.whiskerLeft_app, Category.id_comp, isoMk_hom_hom,
-    NatIso.ofComponents_hom_app]
-  change ((α_ m X.1 Y.1).hom ▷ Z.1) ≫ (α_ m (X.1 ⊗ Y.1) Z.1).hom ≫
-      m ◁ (α_ X.1 Y.1 Z.1).hom =
-    (α_ (m ⊗ X.1) Y.1 Z.1).hom ≫ (α_ m X.1 (Y.1 ⊗ Z.1)).hom
-  monoidal
+@[simp]
+theorem ofCenterUnitIso_hom_hom_app (m : C) :
+    (ofCenterUnitIso (C := C)).hom.hom.app m = (ρ_ m).inv := rfl
 
-/-- The tensor comparison for `ofCenter` respects the left unitor. -/
-theorem ofCenterTensorIso_left_unitality (X : Center C) :
-    (λ_ ((ofCenter C).obj X)).hom =
-      (ofCenterUnitIso (C := C)).hom ▷ (ofCenter C).obj X ≫
-        (ofCenterTensorIso (𝟙_ (Center C)) X).hom ≫ (ofCenter C).map (λ_ X).hom := by
-  apply (forget C).map_injective
-  ext m
-  simp only [ofCenterUnitIso, ofCenterTensorIso, ofCenter, forget_map, comp_hom,
-    monoidal_whiskerRight_hom, Functor.hcomp_id, NatTrans.comp_app,
-    monoidal_tensorObj_toFunctor_obj, monoidal_tensorUnit_toFunctor_obj,
-    Functor.whiskerRight_app,
-    Center.tensor_fst, Center.leftUnitor_hom_f, monoidal_leftUnitor_hom,
-    Functor.leftUnitor_hom_app, isoMk_hom_hom]
-  change 𝟙 _ = ((ρ_ m).inv ▷ X.1) ≫ (α_ m (𝟙_ C) X.1).hom ≫
-    m ◁ (λ_ X.1).hom
-  monoidal
+@[simp]
+theorem ofCenterUnitIso_inv_hom_app (m : C) :
+    (ofCenterUnitIso (C := C)).inv.hom.app m = (ρ_ m).hom := rfl
 
-/-- The tensor comparison for `ofCenter` respects the right unitor. -/
-theorem ofCenterTensorIso_right_unitality (X : Center C) :
-    (ρ_ ((ofCenter C).obj X)).hom =
-      (ofCenter C).obj X ◁ (ofCenterUnitIso (C := C)).hom ≫
-        (ofCenterTensorIso X (𝟙_ (Center C))).hom ≫ (ofCenter C).map (ρ_ X).hom := by
-  apply (forget C).map_injective
-  ext m
-  simp only [ofCenterUnitIso, ofCenterTensorIso, ofCenter, forget_map, comp_hom,
-    monoidal_whiskerLeft_hom, Functor.id_hcomp, NatTrans.comp_app,
-    monoidal_tensorObj_toFunctor_obj, monoidal_tensorUnit_toFunctor_obj,
-    Functor.whiskerLeft_app, Center.tensor_fst,
-    Center.rightUnitor_hom_f, monoidal_rightUnitor_hom,
-    Functor.rightUnitor_hom_app, isoMk_hom_hom]
-  change 𝟙 _ = (ρ_ (m ⊗ X.1)).inv ≫ (α_ m X.1 (𝟙_ C)).hom ≫
-    m ◁ (ρ_ X.1).hom
-  monoidal
+@[simp]
+theorem ofCenterTensorIso_hom_hom_app (X Y : Center C) (m : C) :
+    (ofCenterTensorIso X Y).hom.hom.app m = (α_ m X.1 Y.1).hom := rfl
 
-/-- Tensoring on the right upgrades `ofCenter` to a monoidal functor. The tensorator has the
-order dictated by diagrammatic functor composition: first tensor by `X`, then by `Y`. -/
+@[simp]
+theorem ofCenterTensorIso_inv_hom_app (X Y : Center C) (m : C) :
+    (ofCenterTensorIso X Y).inv.hom.app m = (α_ m X.1 Y.1).inv := rfl
+
+open Functor.LaxMonoidal Functor.OplaxMonoidal
+
+/-- The forgetful image of the unit comparison is the unit comparison of tensoring right. -/
+private theorem ofCenterUnitIso_image :
+    ε (forget C) ≫ (forget C).map (ofCenterUnitIso (C := C)).hom ≫
+        (ofCenterForgetIso (C := C)).hom.app (𝟙_ (Center C)) =
+      ε (Center.forget C ⋙ tensoringRight C) := by
+  ext m
+  simp [Functor.LaxMonoidal.comp_ε, ofCenterForgetIso]
+
+/-- The forgetful image of the tensor comparison is the tensor comparison of tensoring right. -/
+private theorem ofCenterTensorIso_image (X Y : Center C) :
+    μ (forget C) _ _ ≫ (forget C).map (ofCenterTensorIso X Y).hom ≫
+        (ofCenterForgetIso (C := C)).hom.app (X ⊗ Y) =
+      ((ofCenterForgetIso (C := C)).hom.app X ⊗ₘ
+        (ofCenterForgetIso (C := C)).hom.app Y) ≫
+        μ (Center.forget C ⋙ tensoringRight C) X Y := by
+  ext m
+  simp [Functor.LaxMonoidal.comp_μ, ofCenterForgetIso]
+
+/-- Tensoring on the right is monoidal, with coherence lifted along the faithful forgetful
+functor. The tensorator applies tensoring by `X` first and tensoring by `Y` second. -/
 noncomputable instance ofCenterMonoidal : (ofCenter C).Monoidal :=
-  Functor.CoreMonoidal.toMonoidal
-    { εIso := ofCenterUnitIso (C := C)
-      μIso := ofCenterTensorIso (C := C)
-      μIso_hom_natural_left := ofCenterTensorIso_hom_natural_left
-      μIso_hom_natural_right := ofCenterTensorIso_hom_natural_right
-      associativity := ofCenterTensorIso_associativity
-      left_unitality := ofCenterTensorIso_left_unitality
-      right_unitality := ofCenterTensorIso_right_unitality }
+  (Functor.CoreMonoidal.ofFaithful (ofCenterForgetIso (C := C))
+    (ofCenterUnitIso (C := C)) (ofCenterTensorIso (C := C))
+    ofCenterUnitIso_image ofCenterTensorIso_image).toMonoidal
+
+@[simp]
+theorem ofCenter_ε_hom_app (m : C) :
+    (Hom.hom (ε (ofCenter C))).app m = (ρ_ m).inv := rfl
+
+@[simp]
+theorem ofCenter_η_hom_app (m : C) :
+    (Hom.hom (η (ofCenter C))).app m = (ρ_ m).hom := rfl
+
+@[simp]
+theorem ofCenter_μ_hom_app (X Y : Center C) (m : C) :
+    (Hom.hom (μ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).hom := rfl
+
+@[simp]
+theorem ofCenter_δ_hom_app (X Y : Center C) (m : C) :
+    (Hom.hom (δ (ofCenter C) X Y)).app m = (α_ m X.1 Y.1).inv := rfl
 
 noncomputable instance centerEquivalenceFunctorMonoidal :
-    (centerEquivalence C).functor.Monoidal := by
-  change (ofCenter C).Monoidal
-  infer_instance
+    (centerEquivalence C).functor.Monoidal := ofCenterMonoidal
 
 /-- The inverse of the centre equivalence carries the monoidal structure induced by its functor. -/
 noncomputable instance centerEquivalenceInverseMonoidal :
@@ -487,6 +396,15 @@ regular-bimodule endofunctors under composition. -/
 noncomputable def invertibleClassMulEquiv :
     (Skeleton (Center C))ˣ ≃* (Skeleton (RegularBimoduleFunctor C))ˣ :=
   Units.mapEquiv (Skeleton.mulEquiv (centerEquivalence C))
+
+@[simp]
+theorem invertibleClassMulEquiv_val (X : (Skeleton (Center C))ˣ) :
+    ↑(invertibleClassMulEquiv (C := C) X) = Skeleton.monoidHom (ofCenter C) (↑X) := rfl
+
+@[simp]
+theorem invertibleClassMulEquiv_symm_val (F : (Skeleton (RegularBimoduleFunctor C))ˣ) :
+    ↑((invertibleClassMulEquiv (C := C)).symm F) =
+      Skeleton.monoidHom (toCenter C) (↑F) := rfl
 
 end TauCeti.RegularBimoduleFunctor
 
