@@ -12,6 +12,7 @@ public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.LocallyConvex.FinalTopology
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Lie.TestFunction.Basic
+public import TauCeti.Geometry.Manifold.VectorField.Frame.Deriv
 
 import Mathlib.Topology.ContinuousMap.BoundedCompactlySupported
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -246,6 +247,11 @@ def leftDeriv (X : GroupLieAlgebra I G) : LieTestFunction I G →ₗ[ℂ] LieTes
 theorem leftDeriv_apply (X : GroupLieAlgebra I G) (a : LieTestFunction I G) (g : G) :
     leftDeriv X a g = mvfderiv I a g (mulRightInvariantVectorField X g) :=
   (rfl)
+
+/-- Left differentiation of test functions is the derivative along right-invariant vector fields. -/
+theorem coe_leftDeriv (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :
+    ⇑(leftDeriv X a) = frameDeriv I mulRightInvariantVectorField X a :=
+  funext fun g ↦ by rw [leftDeriv_apply, frameDeriv_apply]
 
 /-- Left differentiation does not enlarge the topological support. -/
 theorem tsupport_leftDeriv_subset (X : GroupLieAlgebra I G) (a : LieTestFunction I G) :

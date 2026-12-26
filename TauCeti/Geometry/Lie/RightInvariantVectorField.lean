@@ -33,6 +33,7 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `mulRightInvariantVectorField_apply`: its value is the derivative of right multiplication.
 * `mulRightInvariantVectorField_add`: the construction preserves addition.
 * `mulRightInvariantVectorField_smul`: the construction preserves scalar multiplication.
+* `mulRightInvariantVectorField_neg`: the construction preserves negation.
 * `inverse_mfderiv_mul_right`: derivatives of inverse right translations are inverse maps.
 * `TauCeti.injective_mfderiv_mul_right`: derivatives of right translations are injective.
 * `mpullback_mulRightInvariantVectorField`: right-invariant fields are invariant under right
@@ -131,6 +132,11 @@ theorem mulRightInvariantVectorField_smul (c : 𝕜) (v : GroupLieAlgebra I G) :
   simp only [Pi.smul_apply, mulRightInvariantVectorField_apply, map_smul]
   -- `TangentSpace I g` inherits scalar multiplication from `E`; there is no lemma-based rewrite.
   exact Eq.refl _
+
+/-- The right-invariant vector field construction preserves negation. -/
+theorem mulRightInvariantVectorField_neg (v : GroupLieAlgebra I G) :
+    mulRightInvariantVectorField (-v) = -mulRightInvariantVectorField v := by
+  simpa only [neg_one_smul] using mulRightInvariantVectorField_smul (-1 : 𝕜) v
 
 section Pullback
 
