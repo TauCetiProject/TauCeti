@@ -60,10 +60,8 @@ variable {k : Type u} [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [X.IsCu
   {E : Type*} [Field E] [Algebra K E] [Algebra F E] [Algebra k E]
   [IsScalarTower k K E] [IsScalarTower k F E]
 
-/-- A drop of the function-field genus after algebraic extension of constants rules out
-smoothness of every proper integral curve with that function field. A smooth curve with exact
-constants would be geometrically integral, and its genus would be unchanged by every extension of
-constants. -/
+/-- If `F / k` has exact constants and its genus drops after an algebraic extension of
+constants, then no proper integral curve with function field `F` is smooth over `k`. -/
 theorem not_smooth_of_genus_lt (e : F ≃ₐ[k] X.functionField) (hk : IsIntegrallyClosedIn k F)
     (h : TauCeti.constantCompositum F K E = ⊤) (hlt : TauCeti.genus K E < TauCeti.genus k F) :
     ¬ Smooth (X ↘ Spec (.of k)) := by
@@ -101,10 +99,10 @@ theorem exists_codimensionOnePoint_notMem_smoothLocus_of_genus_lt
   exact ⟨⟨p, (TauCeti.AlgebraicGeometry.Scheme.coheight_eq_one_iff_ne_genericPoint
     (IsCurveOver.topologicalKrullDim_eq_one k).le).mpr hpη⟩, hpn⟩
 
-/-- **A genus drop rules out geometric regularity.** If the genus of the function field drops
-after an algebraic extension of constants, then no proper integral curve `X` with that function
-field is geometrically regular: its base change `X ×_k Spec L` to any perfect extension field
-`L / k` is not a regular scheme, although `X` itself may be regular. -/
+/-- **A genus drop rules out geometric regularity.** Let `F / k` have exact constants. If its
+genus drops after an algebraic extension of constants, then no proper integral curve `X` with
+function field `F` is geometrically regular: its base change `X ×_k Spec L` to any perfect
+extension field `L / k` is not a regular scheme, although `X` itself may be regular. -/
 theorem not_isRegular_pullback_of_genus_lt (e : F ≃ₐ[k] X.functionField)
     (hk : IsIntegrallyClosedIn k F) (h : TauCeti.constantCompositum F K E = ⊤)
     (hlt : TauCeti.genus K E < TauCeti.genus k F) (L : Type u) [Field L] [Algebra k L]
