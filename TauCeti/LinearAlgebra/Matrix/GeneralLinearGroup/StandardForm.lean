@@ -58,7 +58,7 @@ Choosing a standard form gives the value function `Ideal.standardFormValue`, def
 * `TauCeti.HasStableRangeLE.nonempty_standardForm`: existence of standard forms under the stable
   range and completion hypotheses, `TauCeti.HasStableRangeLE.nonempty_standardForm_succ`: the same
   one rank higher.
-* `TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular`,
+* `TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two`,
   `TauCeti.HasStableRangeLE.nonempty_standardForm_add_three`: over a ring of stable range at most
   two, the completion hypothesis holds in every rank at least two, and standard forms exist in
   every rank at least three.
@@ -1024,7 +1024,7 @@ theorem HasStableRangeLE.nonempty_standardForm_succ (hA : HasStableRangeLE A n)
 /-- **Relative transitivity in every rank at least two**: over a commutative ring of stable range at
 most two, every vector of `Um(A, I)` of length `k + 2` is the first column of a matrix of
 `GL_{k+2}(A, I)`. In rank two this is Bézout completion, which needs no stable range hypothesis. -/
-theorem HasStableRangeLE.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular
+theorem HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two
     (hA : HasStableRangeLE A 2) {k : ℕ} {v : Fin (k + 2) → A} (hv : v ∈ I.relUnimodular 0) :
     ∃ a ∈ (GeneralLinearGroup.map (n := Fin (k + 2)) (Ideal.Quotient.mk I)).ker,
       (a : Matrix (Fin (k + 2)) (Fin (k + 2)) A) *ᵥ Pi.single 0 1 = v := by
@@ -1042,12 +1042,12 @@ theorem HasStableRangeLE.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular
 /-- **Existence of standard forms in every rank at least three**: over a commutative ring of stable
 range at most two, every matrix of `GL_{k+3}(A, I)` has a standard form at level `I`. The
 transitivity hypothesis of `TauCeti.HasStableRangeLE.nonempty_standardForm` is
-`TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular`. -/
+`TauCeti.HasStableRangeLE.exists_mem_ker_mulVec_single_eq_add_two`. -/
 theorem HasStableRangeLE.nonempty_standardForm_add_three (hA : HasStableRangeLE A 2) {k : ℕ}
     {g : GL (Fin (k + 3)) A}
     (hg : g ∈ (GeneralLinearGroup.map (n := Fin (k + 3)) (Ideal.Quotient.mk I)).ker) :
     Nonempty (I.StandardForm g) :=
   (hA.mono (Nat.le_add_left 2 k)).nonempty_standardForm
-    (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular hv) hg
+    (fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_add_two hv) hg
 
 end TauCeti

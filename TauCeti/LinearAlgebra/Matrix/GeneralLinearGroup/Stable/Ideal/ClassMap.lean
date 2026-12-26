@@ -47,6 +47,8 @@ this is surjective stability for relative `K₁`
   `TauCeti.specialIdealAlgebraicK1.mkSL_extendSLKer_castLEEmb`,
   `TauCeti.specialIdealAlgebraicK1.mkSL_transvectionKer`: the class map on `SLₙ(A, I)` is
   invariant under conjugation by `SLₙ(A)` and under stabilization, and kills transvections.
+* `TauCeti.specialIdealAlgebraicK1.commutator_le_map_ker_mkSL`: the kernel of the class map on
+  `SLₙ(A, I)` contains `⁅SLₙ(A), SLₙ(A, I)⁆`.
 * `TauCeti.idealAlgebraicK1.mkGL_surjective`, `TauCeti.specialIdealAlgebraicK1.mkSL_surjective`:
   the class maps are surjective in size at least the stable range.
 
@@ -248,9 +250,8 @@ private theorem stableLift_eq_one (g : congruenceSubgroup I.toTwoSided)
     set v := stabilizeGL A ((le_max_right N n).trans (Nat.le_add_left _ m)) u
     have hv : v ∈ TauCeti.elementarySubgroup (Fin (m + max N n)) A :=
       map_stabilizeGL_elementarySubgroup_le _ (Subgroup.mem_map_of_mem _ hu)
-    refine ⟨MulAut.conjNormal (e : StableGeneralLinearGroup A) g, ?_, by
-      rw [Subgroup.subtype_apply, MulAut.conjNormal_apply,
-        show (g : StableGeneralLinearGroup A) = x from hgx]; rfl⟩
+    rw [Subgroup.subtype_apply, Subgroup.subtype_apply] at hgx
+    refine ⟨MulAut.conjNormal (e : StableGeneralLinearGroup A) g, ?_, by simp [hgx]⟩
     rw [SetLike.mem_coe, MonoidHom.mem_ker, stableLift_eq κ hstab _
       ⟨v * (y : GL (Fin (m + max N n)) A) * v⁻¹, (MonoidHom.normal_ker _).conj_mem _ y.property v⟩
         (by simp [v, hy, hue, of_stabilizeGL]), hconj _ v hv y _ rfl,
@@ -271,7 +272,7 @@ private theorem stableLift_eq_one (g : congruenceSubgroup I.toTwoSided)
     set t : (GeneralLinearGroup.map (n := Fin (m + N)) (Ideal.Quotient.mk I)).ker :=
       ⟨transvectionUnit hij a, transvectionUnit_mem_ker_map_quotientMk hij ha'⟩
     have ht : of A (m + N) t = y := by
-      rw [← stableTransvection_eq_of p a hi hj, hp]; rfl
+      rw [← stableTransvection_eq_of p a hi hj, hp, Subgroup.subtype_apply]
     refine ⟨⟨_, of_mem_congruenceSubgroup_toTwoSided_iff.2 t.property⟩, ?_, ht⟩
     rw [SetLike.mem_coe, MonoidHom.mem_ker, stableLift_eq κ hstab _ t rfl]
     exact map_eq_one_of_coe_eq_transvectionUnit_of_three_le_card (by simp; omega) (hconj N) hij t
@@ -337,6 +338,17 @@ theorem mkSL_conjNormal (x : SpecialLinearGroup (Fin n) A)
   rw [coe_mkSL, coe_mkSL]
   exact (congrArg _ (Subtype.ext (by simp))).trans
     (idealAlgebraicK1.mkGL_conjNormal (SpecialLinearGroup.toGL x) _)
+
+variable (n I) in
+/-- The commutators of matrices of `SLₙ(A)` with matrices of `SLₙ(A, I)` have trivial class in
+`SK₁(A, I)`. -/
+theorem commutator_le_map_ker_mkSL :
+    ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
+      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ ≤
+        (mkSL n I).ker.map (Subgroup.subtype _) :=
+  Subgroup.commutator_le.2 fun x _ g hg ↦
+    ⟨MulAut.conjNormal x ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, by simp [MonoidHom.mem_ker],
+      by simp [commutatorElement_def]⟩
 
 /-- **Compatibility with stabilization**: a matrix of `SLₘ(A, I)` and its extension by the identity
 in `SLₙ(A, I)` have the same class. -/

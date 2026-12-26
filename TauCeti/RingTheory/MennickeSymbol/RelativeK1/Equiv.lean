@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.ExtensionConditions
 public import TauCeti.RingTheory.MennickeSymbol.RelativeK1.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.RelativeK1
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.SpecialLinear
+import TauCeti.RingTheory.MennickeSymbol.RankThree
 import TauCeti.RingTheory.MennickeSymbol.SpecialLinear
 import TauCeti.RingTheory.StableRange.Commutative
 
@@ -41,8 +41,6 @@ map is `⁅Eₙ(A), SLₙ(A, I)⁆ = ⁅SLₙ(A), SLₙ(A, I)⁆`.
 
 ## Main results
 
-* `Ideal.IsMennickeSymbol.extensionConditions_kubotaGL`: Kubota's homomorphism satisfies the
-  conditions of Bass, Milnor and Serre.
 * `TauCeti.specialIdealAlgebraicK1.ofMennickeGroup_injective`: `C_I →* SK₁(A, I)` is injective.
 * `TauCeti.specialIdealAlgebraicK1.mkSL_two_eq_one_iff`: the class of a matrix of `SL₂(A, I)` is
   trivial exactly when the generator of `C_I` attached to its first row is trivial.
@@ -69,20 +67,9 @@ public section
 
 noncomputable section
 
-open Ideal (MennickePair MennickeGroup IsMennickeSymbol)
+open Ideal (MennickePair MennickeGroup)
 open Matrix (GeneralLinearGroup SpecialLinearGroup)
 open scoped MatrixGroups commutatorElement
-
-/-- **Kubota's homomorphism satisfies the conditions of Bass, Milnor and Serre**, over a Dedekind
-domain: it takes the same value at matrices in oriented relation, is invariant under conjugation by
-elementary and diagonal matrices, and is inverted by transposition. -/
-theorem Ideal.IsMennickeSymbol.extensionConditions_kubotaGL {A : Type*} [CommRing A]
-    [IsDedekindDomain A] {I : Ideal A} {C : Type*} [Group C] {s : MennickePair I → C}
-    (hs : IsMennickeSymbol s) : I.ExtensionConditions hs.kubotaGL where
-  eq_of_orientedRel _ _ := hs.kubotaGL_eq_of_orientedRel
-  conj_elementary _ := hs.kubotaGL_conj_of_mem_elementarySubgroup
-  conj_diagonal := hs.kubotaGL_conj_diagonal
-  transpose_eq_one x hx := by rw [hs.kubotaGL_unop_transposeMulEquivKerMap, hx, inv_one]
 
 namespace TauCeti.specialIdealAlgebraicK1
 
@@ -205,21 +192,19 @@ theorem map_ker_mkSL : (mkSL n I).ker.map (Subgroup.subtype _) =
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ := by
   set E := (elementarySubgroup (Fin n) A).comap SpecialLinearGroup.toGL
   set K := (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker
-  refine le_antisymm ?_ (Subgroup.commutator_le.2 fun e _ g hg ↦ ?_)
-  · -- the quotient map of `K` by `⁅E, K⁆` is invariant under conjugation by `E`
-    have hN : (⁅E, K⁆.subgroupOf K).Normal :=
-      Subgroup.normal_subgroupOf_of_le_normalizer (Subgroup.normalizer_commutator_ge_right E K)
-    rintro _ ⟨g, hg, rfl⟩
-    have h := liftSL_mkSL hn (κ := QuotientGroup.mk' (⁅E, K⁆.subgroupOf K)) (fun e he g ↦ by
-      rw [← div_eq_one, ← map_div, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
-        Subgroup.mem_subgroupOf]
-      simpa [div_eq_mul_inv, commutatorElement_def] using
-        Subgroup.commutator_mem_commutator (show e ∈ E from he) g.property) g
-    rw [MonoidHom.mem_ker.1 hg, map_one, eq_comm, QuotientGroup.mk'_apply,
-      QuotientGroup.eq_one_iff] at h
-    exact h
-  · refine ⟨MulAut.conjNormal e ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, ?_, by simp [commutatorElement_def]⟩
-    rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, mkSL_conjNormal, map_inv, mul_inv_cancel]
+  refine le_antisymm ?_
+    ((Subgroup.commutator_mono le_top le_rfl).trans (commutator_le_map_ker_mkSL n I))
+  -- the quotient map of `K` by `⁅E, K⁆` is invariant under conjugation by `E`
+  have hN : (⁅E, K⁆.subgroupOf K).Normal :=
+    Subgroup.normal_subgroupOf_of_le_normalizer (Subgroup.normalizer_commutator_ge_right E K)
+  rintro _ ⟨g, hg, rfl⟩
+  have h := liftSL_mkSL hn (κ := QuotientGroup.mk' (⁅E, K⁆.subgroupOf K)) (fun e he g ↦ by
+    rw [← div_eq_one, ← map_div, QuotientGroup.mk'_apply, QuotientGroup.eq_one_iff,
+      Subgroup.mem_subgroupOf]
+    simpa [div_eq_mul_inv, commutatorElement_def] using
+      Subgroup.commutator_mem_commutator (show e ∈ E from he) g.property) g
+  rwa [MonoidHom.mem_ker.1 hg, map_one, eq_comm, QuotientGroup.mk'_apply,
+    QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf] at h
 
 include hn in
 /-- Over a Dedekind domain and for `n ≥ 3`, a matrix of `SLₙ(A, I)` has trivial class in
@@ -240,12 +225,9 @@ theorem commutator_top_ker_map_quotientMk :
     ⁅(⊤ : Subgroup (SpecialLinearGroup (Fin n) A)),
       (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ =
     ⁅(elementarySubgroup (Fin n) A).comap SpecialLinearGroup.toGL,
-      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ := by
-  refine le_antisymm (Subgroup.commutator_le.2 fun x _ g hg ↦ ?_)
+      (SpecialLinearGroup.map (n := Fin n) (Ideal.Quotient.mk I)).ker⁆ :=
+  le_antisymm ((commutator_le_map_ker_mkSL n I).trans (map_ker_mkSL I hn).le)
     (Subgroup.commutator_mono le_top le_rfl)
-  rw [← map_ker_mkSL I hn]
-  refine ⟨MulAut.conjNormal x ⟨g, hg⟩ * ⟨g, hg⟩⁻¹, ?_, by simp [commutatorElement_def]⟩
-  rw [SetLike.mem_coe, MonoidHom.mem_ker, map_mul, mkSL_conjNormal, map_inv, mul_inv_cancel]
 
 include hn in
 /-- **Injective stability.** Over a Dedekind domain and for `3 ≤ n ≤ m`, a matrix of `SLₙ(A, I)`

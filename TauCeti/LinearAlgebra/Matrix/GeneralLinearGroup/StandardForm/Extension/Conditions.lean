@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension.Basic
 public import Mathlib.RingTheory.DedekindDomain.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.LastInterchange
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.RankThree
@@ -116,15 +116,6 @@ theorem ExtensionConditions.conj_permutationGL [MulOneClass C]
     simp only [hy_eq]
     group
 
-omit [NeZero n] in
-/-- The off-diagonal entries of the first row of a matrix congruent to the identity modulo `I` lie
-in `I`. -/
-private theorem apply_zero_mem_of_mem_ker {x : GL (Fin (n + 1)) A}
-    (hx : x ∈ (GeneralLinearGroup.map (n := Fin (n + 1)) (Ideal.Quotient.mk I)).ker)
-    {j : Fin (n + 1)} (hj : j ≠ 0) : (x : Matrix (Fin (n + 1)) (Fin (n + 1)) A) 0 j ∈ I := by
-  simpa [Matrix.one_apply_ne hj.symm] using
-    (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hx 0 j
-
 /-- If `k` is in oriented relation with `L(a, y) e_{n,0}(t c)` at the first index, for `c` the lower
 left entry of `k`, then `k = L(a', y') e_{n,0}(c)` for a matrix `a'` related to `a`. -/
 private theorem exists_eq_leftCornerGL_mul_of_orientedRel {t : A} {a : GL (Fin n) A}
@@ -138,8 +129,8 @@ private theorem exists_eq_leftCornerGL_mul_of_orientedRel {t : A} {a : GL (Fin n
     ∃ (a' : GL (Fin n) A) (y' : Fin n → A), k = leftCornerGL a' y' * transvectionUnit hne c ∧
       I.OrientedRel 0 t (a : Matrix (Fin n) (Fin n) A) (a' : Matrix (Fin n) (Fin n) A) := by
   -- divide by the related matrices `e_{n,0}(t c)` and `e_{n,0}(c)`
-  have hR' := hR.mul (orientedRel_transvectionUnit_col (I := I) hne t (-c)) fun _ ↦
-    apply_zero_mem_of_mem_ker hrow
+  have hR' := hR.mul (orientedRel_transvectionUnit_col (I := I) hne t (-c)) fun _ hj ↦
+    GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hrow hj.symm
   rw [← Units.val_mul, ← Units.val_mul, mul_neg, ← transvectionUnit_inv,
     mul_inv_cancel_right] at hR'
   -- the last row of the quotient of `k` is the last standard row
@@ -177,9 +168,7 @@ theorem StandardForm.exists_orientedRel_a {t : A} {g h : GL (Fin (n + 1)) A}
   have hne : Fin.last n ≠ 0 := Fin.last_pos'.ne'
   -- the parameter of `g` is `t c`, for `c` the lower left entry of `h`
   set c := (h : Matrix (Fin (n + 1)) (Fin (n + 1)) A) (Fin.last n) 0
-  have hc : c ∈ I := by
-    simpa [Matrix.one_apply_ne hne] using
-      (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hh (Fin.last n) 0
+  have hc : c ∈ I := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hh hne
   have htp (j : Fin n) : (t • s.p) j ∈ I := I.mul_mem_left _ (s.p_mem j)
   -- divide `g` by `R(b, p)` and `h` by the related matrix `R(b, t p)`
   have hgR : g * (rightCornerGL (s.b : GL (Fin n) A) s.p)⁻¹ =
@@ -194,7 +183,8 @@ theorem StandardForm.exists_orientedRel_a {t : A} {g h : GL (Fin (n + 1)) A}
       ((rightCornerGL_mem_ker_map_quotientMk_iff I _ _).2 ⟨s.b.property, s.p_mem⟩)))
     (by
       rw [← hgR, Units.val_mul, Units.val_mul]
-      refine hR.mul ?_ fun _ ↦ apply_zero_mem_of_mem_ker s.mem_ker
+      refine hR.mul ?_ fun _ hj ↦
+        GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk s.mem_ker hj.symm
       simp only [rightCornerGL_inv, smul_vecMul, ← smul_neg]
       exact orientedRel_rightCornerGL _ _)
   rw [mul_inv_eq_iff_eq_mul] at hay
@@ -285,6 +275,6 @@ theorem ExtensionConditions.elementarySubgroup_le_conjStabilizer [Ring.Dimension
   | succ k =>
     exact (hA.mono (Nat.le_add_left 2 k)).elementarySubgroup_le_conjStabilizer
       hκ.eq_of_orientedRel hκ.conj_elementary (hκ.conj_permutationGL _) hκ.transpose_eq_one
-      fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_of_mem_relUnimodular hv
+      fun _ hv ↦ hA.exists_mem_ker_mulVec_single_eq_add_two hv
 
 end Ideal

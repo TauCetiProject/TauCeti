@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Stable.Ideal.ClassMap
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.ExtensionConditions
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm.Extension.Conditions
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.RingTheory.StableRange.Commutative
 
@@ -66,21 +66,20 @@ private theorem exists_extension_one {A : Type*} [CommRing A] {I : Ideal A} {C :
         ∀ (a : (GeneralLinearGroup.map (n := Fin 1) (Ideal.Quotient.mk I)).ker)
           (x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker),
           (x : GL (Fin 2) A) = stabilizeGL A (Nat.le_succ 1) a → ψ x = κ a := by
-  let δ : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker →*
-      (GeneralLinearGroup.map (n := Fin 1) (Ideal.Quotient.mk I)).ker :=
-    (((GeneralLinearGroup.scalar (Fin 1)).comp GeneralLinearGroup.det).comp
-      (Subgroup.subtype _)).codRestrict _ fun x ↦ by
-        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MonoidHom.comp_apply,
-          GeneralLinearGroup.map_scalar, ← GeneralLinearGroup.map_det, Subgroup.subtype_apply,
-          MonoidHom.mem_ker.1 x.property, map_one, map_one]
+  have hmem (x : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker) :
+      (((GeneralLinearGroup.scalar (Fin 1)).comp GeneralLinearGroup.det).comp
+        (Subgroup.subtype _)) x ∈
+          (GeneralLinearGroup.map (n := Fin 1) (Ideal.Quotient.mk I)).ker := by
+    simp [GeneralLinearGroup.map_scalar, ← GeneralLinearGroup.map_det,
+      MonoidHom.mem_ker.1 x.property]
+  let δ := MonoidHom.codRestrict _ _ hmem
   have hδ {x x' : (GeneralLinearGroup.map (n := Fin 2) (Ideal.Quotient.mk I)).ker}
       (h : GeneralLinearGroup.det (x : GL (Fin 2) A) = GeneralLinearGroup.det (x' : GL (Fin 2) A)) :
       κ.comp δ x = κ.comp δ x' :=
     congrArg κ (Subtype.ext (by simp [δ, h]))
-  refine ⟨κ.comp δ, ⟨fun t _ x x' h ↦ hδ (Units.ext h.det_eq), fun e _ x x' h ↦ hδ (by simp [h]),
-    fun d x x' h ↦ hδ ?_, fun x hx ↦ (hδ (by simp)).trans hx⟩, fun a x hx ↦
-      congrArg κ (Subtype.ext (by simp [δ, hx, ← GeneralLinearGroup.eq_scalar_det]))⟩
-  rw [h, map_mul, map_mul, map_inv, mul_right_comm, mul_inv_cancel, one_mul]
+  exact ⟨κ.comp δ, ⟨fun t _ x x' h ↦ hδ (Units.ext h.det_eq), fun e _ x x' h ↦ hδ (by simp [h]),
+    fun d x x' h ↦ hδ (by simp [h, mul_right_comm]), fun x hx ↦ (hδ (by simp)).trans hx⟩,
+    fun a x hx ↦ congrArg κ (Subtype.ext (by simp [δ, hx, ← GeneralLinearGroup.eq_scalar_det]))⟩
 
 /-- **The extension step**: a homomorphism on `GLₙ(A, I)`, `n ≥ 1`, that satisfies the conditions
 of Bass, Milnor and Serre extends along stabilization to a homomorphism on `GL_{n+1}(A, I)` that

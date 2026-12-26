@@ -62,7 +62,7 @@ and `y` has entries in `I` (`TauCeti.unitsMap_mapMatrix_leftCornerGL_eq_one_iff`
   exchanging two indices other than `0`.
 * `TauCeti.leftCornerGL_mem_elementarySubgroup`, `TauCeti.rightCornerGL_mem_elementarySubgroup`:
   corner matrices with an elementary block are elementary.
-* `TauCeti.leftCornerGL_diagonal`, `TauCeti.rightCornerGL_diagonal`: corner matrices with a
+* `TauCeti.leftCornerGL_diagGL`, `TauCeti.rightCornerGL_diagGL`: corner matrices with a
   diagonal block are diagonal.
 * `TauCeti.leftCornerGL_one_mem`, `TauCeti.rightCornerGL_one_mem`: a subgroup that contains the
   elementary matrices of the last column, respectively the first row, contains the unipotent corner
@@ -456,7 +456,7 @@ theorem coe_leftCornerGL_mul_transvectionUnit_mul_rightCornerGL_last_zero (a : G
 /-! ## Diagonal matrices as corner matrices -/
 
 /-- The left corner matrix `L(d, 0)` of a diagonal matrix `d` is diagonal, with last entry `1`. -/
-theorem leftCornerGL_diagonal (u : Fin n → Aˣ) :
+theorem leftCornerGL_diagGL (u : Fin n → Aˣ) :
     leftCornerGL (GeneralLinearGroup.diagonal u) 0 =
       GeneralLinearGroup.diagonal (Fin.snoc u 1 : Fin (n + 1) → Aˣ) := by
   ext i j
@@ -465,7 +465,7 @@ theorem leftCornerGL_diagonal (u : Fin n → Aˣ) :
 
 /-- The right corner matrix `R(d, 0)` of a diagonal matrix `d` is diagonal, with first entry
 `1`. -/
-theorem rightCornerGL_diagonal (u : Fin n → Aˣ) :
+theorem rightCornerGL_diagGL (u : Fin n → Aˣ) :
     rightCornerGL (GeneralLinearGroup.diagonal u) 0 =
       GeneralLinearGroup.diagonal (Fin.cons 1 u : Fin (n + 1) → Aˣ) := by
   ext i j

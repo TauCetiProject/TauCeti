@@ -330,14 +330,14 @@ theorem fromBlocksGL_inv_mul_mem_commutator {g h : GL ι A}
     upperBlockGL_mem_commutator_elementarySubgroup_ker hn fun i _ ↦ by
       by_cases hi : i = i₀
       · exact hi ▸ hU
-      · simpa [← hhU, Pi.mulSingle_apply, hi, Matrix.one_apply_ne hi] using
-          (Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hh i i₀
+      · simpa [← hhU, Pi.mulSingle_apply, hi] using
+          Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hh hi
   have hv : lowerBlockGL (of fun (_ : Unit) j ↦ if j = i₀ then 0 else U i₀ j) ∈ ⁅E, K⁆ :=
     lowerBlockGL_mem_commutator_elementarySubgroup_ker hn fun _ j ↦ by
       by_cases hj : j = i₀
       · simp [hj]
       · simpa [← hgU, Pi.mulSingle_apply, hj, Matrix.one_apply_ne' hj] using
-          (Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 hg i₀ j
+          Matrix.GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk hg (Ne.symm hj)
   obtain ⟨j, hj⟩ := exists_ne i₀
   have hs := transvectionUnit_mem_commutator_elementarySubgroup_ker (I := I)
     (Sum.inl_ne_inr (a := i₀) (b := ())) (Sum.inl_injective.ne hj.symm) Sum.inl_ne_inr hU
@@ -403,8 +403,8 @@ theorem map_eq_one_of_coe_eq_transvectionUnit {i j : ι} (hij : i ≠ j) {c : A}
   rcases eq_or_ne j i₀ with rfl | hj
   · exact map_eq_one_of_coe_eq_transvectionUnit_col hrel hij x hx
   have hc : c ∈ I := by
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 x.property i j
-    rwa [hx, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at this
+    have := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk x.property hij
+    rwa [hx, coe_transvectionUnit_apply_same] at this
   have hX := transvectionUnit_mem_ker_map_quotientMk hi hc
   have hY := (MonoidHom.normal_ker _).conj_mem _ (inv_mem hX) (transvectionUnit hj.symm 1)
   have hcomm := commutatorElement_transvectionUnit hi hj.symm hij c 1

@@ -496,8 +496,8 @@ theorem transvectionUnit_mem_leftMultipliers
     ⟨transvectionUnit Fin.last_pos'.ne' t, ht⟩ ∈
       (I.standardFormValueOneHom κ hrel hconj).leftMultipliers := by
   have htI : -t ∈ I := by
-    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 ht (Fin.last n) 0
-    rw [coe_transvectionUnit_apply_same, Matrix.one_apply_ne Fin.last_pos'.ne', sub_zero] at this
+    have := GeneralLinearGroup.apply_mem_of_mem_ker_map_quotientMk ht Fin.last_pos'.ne'
+    rw [coe_transvectionUnit_apply_same] at this
     exact I.neg_mem this
   have h₀₁ := (MonoidHom.normal_ker _).conj_mem _ ht (signedCycleGL n)⁻¹
   rw [inv_inv, signedCycleGL_inv_mul_transvectionUnit_mul_signedCycleGL] at h₀₁

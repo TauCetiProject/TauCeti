@@ -48,14 +48,6 @@ open Matrix TauCeti
 
 variable {A : Type*} [CommRing A] {I : Ideal A} {n : ℕ} [NeZero n]
 
-/-- A diagonal matrix with entries congruent to `1` modulo `I` is congruent to the identity. -/
-private theorem diagonal_mem_ker {N : ℕ} (w : Fin N → Aˣ)
-    (hw : ∀ i, w i ∈ (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker) :
-    GeneralLinearGroup.diagonal w ∈
-      (GeneralLinearGroup.map (n := Fin N) (Ideal.Quotient.mk I)).ker := by
-  rw [MonoidHom.mem_ker, map_diagGL, ← map_one GeneralLinearGroup.diagonal]
-  exact congrArg _ (funext fun i ↦ MonoidHom.mem_ker.1 (hw i))
-
 /-- **Standard forms of matrices of determinant one**: if `g ∈ GL_{n+1}(A)`, `n ≥ 2`, has
 determinant one and a standard form at level `I`, then it has a standard form at level `I` whose
 blocks both have determinant one. -/
@@ -66,24 +58,21 @@ theorem Ideal.StandardForm.exists_det_eq_one (hn : 2 ≤ n) {g : GL (Fin (n + 1)
   set u : Aˣ := (GeneralLinearGroup.det (s.a : GL (Fin n) A))⁻¹
   have hdet : GeneralLinearGroup.det (s.b : GL (Fin n) A) = u := by
     rw [← s.mul_eq, map_mul, map_mul, det_leftCornerGL, det_rightCornerGL] at hg
-    rw [eq_inv_iff_mul_eq_one, mul_comm]
-    simpa using hg
+    simpa [u, eq_inv_iff_mul_eq_one, mul_comm] using hg
   have hu : u ∈ (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker := by
     rw [← GeneralLinearGroup.map_det_ker_map_quotientMk (n := Fin n)]
     exact inv_mem (Subgroup.mem_map_of_mem _ s.a.property)
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   let w : Fin (m + 1) → Aˣ := Pi.mulSingle 0 u
   have hw (i) : w i ∈ (Units.map (Ideal.Quotient.mk I : A →* A ⧸ I)).ker := by
-    obtain rfl | hi := eq_or_ne i 0
-    · simpa only [w, Pi.mulSingle_eq_same] using hu
-    · simp only [w, Pi.mulSingle_eq_of_ne hi, one_mem]
+    obtain rfl | hi := eq_or_ne i 0 <;> simp_all [w, -MonoidHom.mem_ker]
   -- the diagonal matrix `diag(1, u, 1, …, 1)` is both `L(diag(1, w), 0)` and `R(diag(w, 1), 0)`
   set v : Fin (m + 3) → Aˣ := Fin.cons 1 (Fin.snoc w 1)
   have hL : leftCornerGL (GeneralLinearGroup.diagonal (Fin.cons 1 w : Fin (m + 2) → Aˣ)) 0 =
       GeneralLinearGroup.diagonal v := by
-    rw [leftCornerGL_diagonal, ← Fin.cons_snoc_eq_snoc_cons]
+    rw [leftCornerGL_diagGL, ← Fin.cons_snoc_eq_snoc_cons]
   have hR : rightCornerGL (GeneralLinearGroup.diagonal (Fin.snoc w 1 : Fin (m + 2) → Aˣ)) 0 =
-      GeneralLinearGroup.diagonal v := rightCornerGL_diagonal _
+      GeneralLinearGroup.diagonal v := rightCornerGL_diagGL _
   -- it commutes with `e_{n,0}(t)`, so it can be moved from the right corner to the left one
   have hD : GeneralLinearGroup.diagonal v * transvectionUnit Fin.last_pos'.ne' s.t =
       transvectionUnit Fin.last_pos'.ne' s.t * GeneralLinearGroup.diagonal v := by
@@ -101,9 +90,12 @@ theorem Ideal.StandardForm.exists_det_eq_one (hn : 2 ≤ n) {g : GL (Fin (n + 1)
       (GeneralLinearGroup.diagonal v)⁻¹ * rightCornerGL (s.b : GL (Fin (m + 2)) A) s.p := by
     simp only [← hR, rightCornerGL_inv, rightCornerGL_mul_rightCornerGL]
     simp
-  refine ⟨⟨s.a * ⟨_, diagonal_mem_ker (Fin.cons 1 w) (Fin.cases (one_mem _) hw)⟩, s.y, s.t,
-    ⟨_, diagonal_mem_ker (Fin.snoc w 1) (Fin.lastCases (by simp) (by simpa using hw))⟩⁻¹ * s.b, s.p,
-    s.y_mem, s.t_mem, s.p_mem, ?_⟩, ?_, ?_⟩
+  have hcons := (GeneralLinearGroup.diagGL_mem_ker_map_quotientMk_iff I
+    (t := (Fin.cons 1 w : Fin (m + 2) → Aˣ))).2 (Fin.cases (one_mem _) hw)
+  have hsnoc := (GeneralLinearGroup.diagGL_mem_ker_map_quotientMk_iff I
+    (t := (Fin.snoc w 1 : Fin (m + 2) → Aˣ))).2 (Fin.lastCases (by simp) (by simpa using hw))
+  refine ⟨⟨s.a * ⟨_, hcons⟩, s.y, s.t, ⟨_, hsnoc⟩⁻¹ * s.b, s.p, s.y_mem, s.t_mem, s.p_mem, ?_⟩,
+    ?_, ?_⟩
   · simp only [Subgroup.coe_mul, Subgroup.coe_inv]
     rw [hla, hrb, mul_assoc (leftCornerGL _ _), hD]
     simpa [mul_assoc] using s.mul_eq
