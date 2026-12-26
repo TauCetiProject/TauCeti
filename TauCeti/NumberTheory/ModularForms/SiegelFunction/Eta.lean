@@ -154,7 +154,7 @@ theorem prod_siegelFunction_zero_div_eq_eta {n : ℕ} (hn : 0 < n) {τ : ℂ} (h
       ((∏' j : ℕ, (1 - (q ^ (m + 1)) ^ (j + 1))) ^ 2 / (∏' j : ℕ, (1 - q ^ (j + 1))) ^ 2) := by
     rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, hqn, ← hq_def, mul_div_mul_comm, mul_pow,
       hE, div_pow]
-  rw [hg, hΘ, hη, ← neg_one_pow_mul_prod_exp_eq_I_pow, neg_pow]
+  rw [Nat.add_sub_cancel, hg, hΘ, hη, ← neg_one_pow_mul_prod_exp_eq_I_pow m, neg_pow]
   push_cast
   field_simp
 
