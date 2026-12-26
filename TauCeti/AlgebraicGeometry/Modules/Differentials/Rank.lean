@@ -38,16 +38,16 @@ When `X` is smooth of relative dimension one over `Spec R`, as a smooth curve ov
   dimension `n` over an arbitrary base `S`, and
   `AlgebraicGeometry.Scheme.Hom.isVectorBundleOfRank_relativeDifferentials`: `Ω_{X/S}` is then a
   vector bundle of rank `n`;
-* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials`: the same
-  sheaf as a finite locally free sheaf of constant rank `n`;
+* `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.FixedRank.relativeDifferentials`: the
+  sheaf `Ω_{X/R}` over `Spec R` as a finite locally free sheaf of constant rank `n`;
 * `TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.rank_relativeDifferentials_of_isOpenImmersion`:
-  the rank is unchanged by restriction along an open immersion over `Spec R`;
+  the rank of `Ω_{X/R}` is unchanged by restriction along an open immersion over `Spec R`;
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_of_forall_rank_relativeDifferentials_eq`:
   conversely to the first item, a smooth scheme over `Spec R` on which `Ω_{X/R}` has constant
   rank `d` is smooth of relative dimension `d`;
 * `TauCeti.AlgebraicGeometry.isInvertible_relativeDifferentials` and
   `TauCeti.AlgebraicGeometry.InvertibleSheaf.relativeDifferentials`: in relative dimension one
-  it is an invertible sheaf;
+  over `Spec R`, `Ω_{X/R}` is an invertible sheaf;
 * `TauCeti.AlgebraicGeometry.free_kaehlerDifferential_stalk`,
   `TauCeti.AlgebraicGeometry.finite_kaehlerDifferential_stalk` and
   `TauCeti.AlgebraicGeometry.finrank_kaehlerDifferential_stalk`: on a scheme smooth of relative

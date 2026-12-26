@@ -20,7 +20,7 @@ The affine-base version follows by `Scheme.relativeDifferentialsOverSpecIso`.
 This produces the cotangent bundle of a smooth scheme without any Noetherian or field
 hypothesis, packaged as the finite locally free sheaves `Scheme.Hom.relativeDifferentialsBundle`,
 for a smooth morphism, and `FiniteLocallyFreeSheaf.relativeDifferentials`, over `Spec R`. Their
-rank, and their invertibility in relative dimension one, are in
+rank, and the invertibility of the sheaf `Ω_{X/R}` over `Spec R` in relative dimension one, are in
 `TauCeti.AlgebraicGeometry.Modules.Differentials.Rank`.
 
 ## References
