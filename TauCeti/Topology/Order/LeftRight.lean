@@ -36,8 +36,14 @@ The file also describes the one-sided neighbourhoods `𝓝[s ∩ Iio a] a` and `
 set `s`: they are nontrivial when `s` is dense and `a` is not isolated on that side, and countably
 generated when `s` is countable, even if the space is not first countable.
 
+The file also records that the initial segments `Iic u` converge pointwise to `Iic t` as `u`
+decreases to `t`, and to `Iio t` as `u` increases to `t`.
+
 ## Main declarations
 
+* `TauCeti.eventually_nhdsGT_mem_Iic_iff`, `TauCeti.eventually_nhdsLT_mem_Iic_iff`: each `s` is
+  eventually in `Iic u` exactly when it is in `Iic t`, along `𝓝[>] t`, or in `Iio t`, along
+  `𝓝[<] t`.
 * `Dense.nhdsWithin_inter_Iio_neBot` and `Dense.nhdsWithin_inter_Ioi_neBot`: a dense set accumulates
   at `a` from each side on which `a` is not isolated.
 * `Set.Countable.isCountablyGenerated_nhdsWithin_inter_Iio` and
@@ -85,6 +91,35 @@ generated when `s` is countable, even if the space is not first countable.
 public section
 
 open Set
+
+section InitialSegments
+
+open Filter
+open scoped Topology
+
+variable {ι : Type*} [LinearOrder ι] [TopologicalSpace ι]
+
+/-- As `u` decreases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iic t`. -/
+theorem TauCeti.eventually_nhdsGT_mem_Iic_iff [ClosedIciTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[>] t, s ∈ Iic u ↔ s ∈ Iic t := by
+  rcases le_or_gt s t with hst | hts
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [hst, hst.trans (le_of_lt hu)]
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds hts)] with u hu
+    simp [not_le.2 hts, not_le.2 hu]
+
+/-- As `u` increases to `t`, each point `s` is eventually in `Iic u` exactly when it is in
+`Iio t`. -/
+theorem TauCeti.eventually_nhdsLT_mem_Iic_iff [ClosedIicTopology ι] (t s : ι) :
+    ∀ᶠ u in 𝓝[<] t, s ∈ Iic u ↔ s ∈ Iio t := by
+  rcases lt_or_ge s t with hst | hts
+  · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hst)] with u hu
+    simp [hst, le_of_lt hu]
+  · filter_upwards [self_mem_nhdsWithin] with u hu
+    simp [not_lt.2 hts, not_le.2 (lt_of_lt_of_le hu hts)]
+
+end InitialSegments
 
 section OneSidedNeighbourhoods
 
