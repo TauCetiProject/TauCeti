@@ -15,6 +15,7 @@ import TauCeti.Analysis.Fredholm.Basic
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.NormalForm.LevelSet
+import TauCeti.Geometry.Manifold.NormalForm.Theorem
 
 /-!
 # Checks of the local regular value theorem on Banach manifolds
@@ -81,10 +82,12 @@ theorem hasFDerivAt_sq_sub_sq_zero :
   simp
 
 /-- In the identity charts, `(x, y) ↦ x² − y²` is its own normal form at `0`, with linear part
-`0`, and the zero set of its Kuranishi map is the union of the two diagonals. -/
+`0` and singular part `(x, y) ↦ x² − y²`, and the zero set of its Kuranishi map is the union of the
+two diagonals. -/
 theorem exists_normalFormAt_sq_sub_sq :
     ∃ h : NormalFormAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ) ω (fun p : ℝ × ℝ ↦ p.1 ^ 2 - p.2 ^ 2) 0,
-      h.normalForm.linear = 0 ∧
+      ⇑h.domChart = id ∧ ⇑h.codChart = id ∧ h.normalForm.linear = 0 ∧
+        h.normalForm.singular = (fun p : ℝ × ℝ ↦ p.1 ^ 2 - p.2 ^ 2) ∧
         {v | v ∈ h.normalForm.linear.ker ∧ h.normalForm.singular v = 0} =
           {v | v.1 = v.2 ∨ v.1 = -v.2} := by
   have hker : (0 : ℝ × ℝ →L[ℝ] ℝ).ker.IsTopCompl ⊥ := by
@@ -123,7 +126,7 @@ theorem exists_normalFormAt_sq_sub_sq :
       mapsTo := ?_
       normalForm := A
       target_subset_source := ?_
-      eqOn := ?_ }, rfl, ?_⟩
+      eqOn := ?_ }, ?_, ?_, rfl, rfl, ?_⟩
   · simp [e]
   · simp [e]
   · simp [e']
@@ -131,6 +134,10 @@ theorem exists_normalFormAt_sq_sub_sq :
   · simp [e, A]
   · intro v _
     simp [e, e', A, AbstractNormalForm.apply_def]
+  · funext v
+    simp [e]
+  · funext v
+    simp [e']
   · ext v
     simp [A, sub_eq_zero, sq_eq_sq_iff_eq_or_eq_neg]
 
