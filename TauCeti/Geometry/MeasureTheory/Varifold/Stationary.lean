@@ -280,6 +280,12 @@ theorem firstVariation_eq_zero_of_weight_eq_zero {X : 𝓓^{1}(W, E)} (hXU : tsu
   exact tangentialDivergence_eq_zero_of_notMem_tsupport
     (fun hx ↦ hp (subset_toMeasurable _ _ (hXU hx))) _
 
+/-- The total first variation of a set of zero weight is `0`. -/
+theorem firstVariationMass_eq_zero_of_weight_eq_zero (h : weight V U = 0) :
+    firstVariationMass V U = 0 :=
+  nonpos_iff_eq_zero.1 <| firstVariationMass_le_iff.2 fun X hXU _ ↦ by
+    rw [firstVariation_eq_zero_of_weight_eq_zero hXU h, ENNReal.ofReal_zero]
+
 /-- **Lower semicontinuity of the total first variation** (Simon, *Lectures on Geometric Measure
 Theory*, 40.7(1)). If `V_j → V` as varifolds, then `‖δV‖(U) ≤ lim inf_j ‖δV_j‖(U)` for every
 set `U`. -/

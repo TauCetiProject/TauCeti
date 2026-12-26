@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.Embedding
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.AdString
 
 /-!
@@ -44,6 +45,13 @@ there is no finiteness assumption on the Cartan datum.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEquiv_negativeHalf`: if
   `Tᵢ(x⁻) = y⁻`, then `Tᵢ^S(Φ(x⁻)) = Φ(y⁻)`, where `Φ = kashiwaraEquiv D q` and
   `x⁻ = negativeHalf D q x`.
+* `saitoBraidOperator_kashiwaraEmbedding_eq_kashiwaraEmbedding_iff`, in the same namespace: for
+  Kashiwara's embedding `κ : f → U`, `Tᵢ^S(κ(x)) = κ(y)` if and only if `Tᵢ(x⁻) = y⁻`, where now
+  `x⁻ = negativeHalfInv D hq x`.
+* `saitoBraidOperator_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff`,
+  `saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff`, in the same
+  namespace: `Tᵢ^S` (respectively its inverse) sends `κ(x)` into the image of `κ` if and only if the
+  right (respectively left) skew derivative of `x` vanishes.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_saitoBraidOperator_eq_iff`: two words in the `Tᵢ^S`
   agree if and only if the same words in the `Tᵢ` agree.
 
@@ -97,6 +105,47 @@ theorem saitoBraidOperator_kashiwaraEquiv_negativeHalf {i : ι}
     saitoBraidOperator hgen i (kashiwaraEquiv D q (negativeHalf D q x)) =
       kashiwaraEquiv D q (negativeHalf D q y) := by
   rw [saitoBraidOperator_kashiwaraEquiv, h]
+
+/-! ### Kashiwara's embedding -/
+
+section KashiwaraEmbedding
+
+variable (hq : q ≠ 0) {i : ι} {x y : Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹)}
+
+/-- **Saito's and Lusztig's braid operators give the same elements of `f`.** Let `f` be the half
+algebra of the bicharacter `q^(-(αᵢ, αⱼ))`, let `κ : f → U` be Kashiwara's embedding `θᵢ ↦ Fᵢ Kᵢ`,
+and let `x⁻ = negativeHalfInv D hq x` be the image of `x` under `θᵢ ↦ Fᵢ`. Then
+`Tᵢ^S(κ(x)) = κ(y)` if and only if `Tᵢ(x⁻) = y⁻`. -/
+theorem saitoBraidOperator_kashiwaraEmbedding_eq_kashiwaraEmbedding_iff :
+    saitoBraidOperator hgen i (kashiwaraEmbedding D hq x) = kashiwaraEmbedding D hq y ↔
+      braidOperator hgen i (negativeHalfInv D hq x) = negativeHalfInv D hq y := by
+  rw [← kashiwaraEquiv_negativeHalfInv, ← kashiwaraEquiv_negativeHalfInv,
+    saitoBraidOperator_kashiwaraEquiv, EmbeddingLike.apply_eq_iff_eq]
+
+/-- For `x` in the half algebra `f` of the bicharacter `q^(-(αᵢ, αⱼ))`, `Tᵢ^S` sends `κ(x)` into the
+image of Kashiwara's embedding `κ` if and only if the right skew derivative of `x` vanishes. -/
+theorem saitoBraidOperator_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff :
+    saitoBraidOperator hgen i (kashiwaraEmbedding D hq x) ∈ (kashiwaraEmbedding D hq).range ↔
+      halfRemoveRight _ (cartanBraiding_symm D q⁻¹) i x = 0 := by
+  obtain ⟨x, rfl⟩ := (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
+    (cartanBraiding_inv_mul_cancel D hq)).surjective x
+  rw [kashiwaraEmbedding_apply, AlgEquiv.symm_apply_apply, saitoBraidOperator_kashiwaraEquiv,
+    kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff,
+    braidOperator_negativeHalf_mem_range_negativeHalf_iff, halfRemoveRight_halfEquivInv_eq_zero_iff]
+
+/-- For `x` in the half algebra `f` of the bicharacter `q^(-(αᵢ, αⱼ))`, `(Tᵢ^S)⁻¹` sends `κ(x)` into
+the image of Kashiwara's embedding `κ` if and only if the left skew derivative of `x` vanishes. -/
+theorem saitoBraidOperator_symm_kashiwaraEmbedding_mem_range_kashiwaraEmbedding_iff :
+    (saitoBraidOperator hgen i).symm (kashiwaraEmbedding D hq x) ∈
+        (kashiwaraEmbedding D hq).range ↔
+      halfRemove _ (cartanBraiding_symm D q⁻¹) i x = 0 := by
+  obtain ⟨x, rfl⟩ := (halfEquivInv (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
+    (cartanBraiding_inv_mul_cancel D hq)).surjective x
+  rw [kashiwaraEmbedding_apply, AlgEquiv.symm_apply_apply, saitoBraidOperator_symm_kashiwaraEquiv,
+    kashiwaraEquiv_mem_range_kashiwaraEmbedding_iff,
+    braidOperator_symm_negativeHalf_mem_range_negativeHalf_iff, halfRemove_halfEquivInv_eq_zero_iff]
+
+end KashiwaraEmbedding
 
 /-! ### Values on the generators -/
 

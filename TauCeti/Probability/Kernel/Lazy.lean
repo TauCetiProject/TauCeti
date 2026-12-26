@@ -80,6 +80,12 @@ theorem lazyKernel_apply_of_notMem (κ : Kernel α α) {x : α} {s : Set α} (hs
     (hx : x ∉ s) : lazyKernel κ x s = 2⁻¹ * κ x s := by
   simp [Measure.dirac_apply' x hs, hx]
 
+/-- Away from its starting point, the lazy kernel moves with half the probability of `κ`. -/
+theorem lazyKernel_real_apply_of_notMem (κ : Kernel α α) {x : α} {s : Set α}
+    (hs : MeasurableSet s) (hx : x ∉ s) : (lazyKernel κ x).real s = 2⁻¹ * (κ x).real s := by
+  rw [measureReal_def, lazyKernel_apply_of_notMem κ hs hx, ENNReal.toReal_mul, measureReal_def]
+  simp
+
 /-- On a set containing its starting point, the lazy kernel adds the holding weight `1 / 2` to half
 the weight of `κ`. In particular the holding probability `lazyKernel κ x {x}` is
 `2⁻¹ * (1 + κ x {x})`. -/

@@ -529,7 +529,7 @@ variable {E 𝕜 G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Finite
 /-- Row operator-norm integral bound for a Riesz-dominated kernel on `μ.restrict Ω`. -/
 private theorem ae_row_lintegral_enorm_le_of_riesz_bound [Nontrivial E] {Ω : Set E}
     (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω) {K : E → E → G →L[𝕜] H} {α C : ℝ}
-    (hα : 0 < α) (hC : 0 ≤ C)
+    (hα : 0 < α)
     (hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)) :
     ∀ᵐ x ∂μ.restrict Ω, ∫⁻ y in Ω, ‖K x y‖ₑ ∂μ ≤
       ((C * ((finrank ℝ E : ℝ) * μ.real (ball 0 1) / α) * diam Ω ^ α).toNNReal : ℝ≥0∞) := by
@@ -538,7 +538,7 @@ private theorem ae_row_lintegral_enorm_le_of_riesz_bound [Nontrivial E] {Ω : Se
   calc ∫⁻ y in Ω, ‖K x y‖ₑ ∂μ
       ≤ ∫⁻ y in Ω, ENNReal.ofReal C * ‖x - y‖ₑ ^ (α - finrank ℝ E) ∂μ :=
         lintegral_mono_ae
-          (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hC (hK x hx))
+          (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ (hK x hx))
     _ = ENNReal.ofReal C * ∫⁻ y in Ω, ‖x - y‖ₑ ^ (α - finrank ℝ E) ∂μ :=
         lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
     _ ≤ ENNReal.ofReal C * ENNReal.ofReal ((finrank ℝ E : ℝ) * μ.real (ball 0 1) *
@@ -546,18 +546,18 @@ private theorem ae_row_lintegral_enorm_le_of_riesz_bound [Nontrivial E] {Ω : Se
             ((finrank ℝ E : ℝ) + (α - finrank ℝ E)))) :=
         mul_le_mul_right (setLIntegral_enorm_sub_rpow_le_of_mem_closure hs hb (subset_closure hx)) _
     _ = ENNReal.ofReal (C * ((finrank ℝ E : ℝ) * μ.real (ball 0 1) / α) * diam Ω ^ α) := by
-        rw [add_sub_cancel, ← ENNReal.ofReal_mul hC]
+        rw [add_sub_cancel, ← ENNReal.ofReal_mul' (by positivity)]
         congr 1; ring
     _ = _ := (ENNReal.ofNNReal_toNNReal _).symm
 
 /-- Column operator-norm integral bound for a Riesz-dominated kernel on `μ.restrict Ω`. -/
 private theorem ae_col_lintegral_enorm_le_of_riesz_bound [Nontrivial E] {Ω : Set E}
     (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω) {K : E → E → G →L[𝕜] H} {α C : ℝ}
-    (hα : 0 < α) (hC : 0 ≤ C)
+    (hα : 0 < α)
     (hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)) :
     ∀ᵐ y ∂μ.restrict Ω, ∫⁻ x in Ω, ‖K x y‖ₑ ∂μ ≤
       ((C * ((finrank ℝ E : ℝ) * μ.real (ball 0 1) / α) * diam Ω ^ α).toNNReal : ℝ≥0∞) :=
-  ae_row_lintegral_enorm_le_of_riesz_bound (K := fun y x => K x y) hΩ hb hα hC
+  ae_row_lintegral_enorm_le_of_riesz_bound (K := fun y x => K x y) hΩ hb hα
     fun y hy x hx hyx => by rw [norm_sub_rev]; exact hK x hx y hy hyx.symm
 
 omit [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure] in
@@ -575,34 +575,37 @@ private theorem lintegral_enorm_apply_le_mul_rieszPotential {T : E → G →L[�
 
 /-- Pointwise Bochner integrability at `x ∈ closure Ω` for an operator-valued family `T` dominated
 by a Riesz kernel of order `α` above the critical threshold `n / p` (or `p = 1` and `n ≤ α`). -/
-theorem integrableOn_apply_of_riesz_bound_of_mem_closure [Nontrivial E] {Ω : Set E}
+theorem integrableOn_apply_of_riesz_bound_of_mem_closure {Ω : Set E}
     (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω) {T : E → G →L[𝕜] H} {u : E → G}
-    {x : E} (hx : x ∈ closure Ω) (hT_meas : AEStronglyMeasurable T (μ.restrict Ω))
-    {α C : ℝ} (hC : 0 ≤ C)
+    {x : E} (hx : x ∈ closure Ω) (hT_meas : AEStronglyMeasurable T (μ.restrict Ω)) {α C : ℝ}
     (hT : ∀ y ∈ Ω, x ≠ y → ‖T y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E))
     {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hα : (finrank ℝ E : ℝ) * p.toReal⁻¹ < α ∨ (p = 1 ∧ (finrank ℝ E : ℝ) ≤ α))
     (hu : MemLp u p (μ.restrict Ω)) :
-    IntegrableOn (fun y => T y (u y)) Ω μ :=
-  ⟨isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂ hT_meas
+    IntegrableOn (fun y => T y (u y)) Ω μ := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · exact Integrable.of_finite.integrableOn
+  exact ⟨isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂ hT_meas
     hu.aestronglyMeasurable,
     (lintegral_enorm_apply_le_mul_rieszPotential ENNReal.ofReal_ne_top
-      (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hC hT)).trans_lt
+      (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hT)).trans_lt
       (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
         (rieszPotential_restrict_lt_top_of_mem_closure hb hx hp hα hu))⟩
 
 /-- Almost-everywhere Bochner integrability on `Ω` for `u ∈ Lᵖ(Ω)` (`1 ≤ p ≤ ∞`) against a
 Riesz-dominated operator kernel of any positive order `α > 0`. -/
-theorem ae_integrableOn_apply_of_riesz_bound [Nontrivial E] {Ω : Set E}
+theorem ae_integrableOn_apply_of_riesz_bound {Ω : Set E}
     (hΩ : MeasurableSet Ω) (hb : Bornology.IsBounded Ω) {K : E → E → G →L[𝕜] H} {u : E → G}
     (hK_meas : AEStronglyMeasurable (uncurry K) ((μ.restrict Ω).prod (μ.restrict Ω)))
-    {α C : ℝ} (hα : 0 < α) (hC : 0 ≤ C)
+    {α C : ℝ} (hα : 0 < α)
     (hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E))
     {p : ℝ≥0∞} (hp : 1 ≤ p) (hu : MemLp u p (μ.restrict Ω)) :
-    ∀ᵐ x ∂μ.restrict Ω, IntegrableOn (fun y => K x y (u y)) Ω μ :=
-  ae_integrable_apply_of_memLp hK_meas hu hp
-    (ae_row_lintegral_enorm_le_of_riesz_bound hΩ hb hα hC hK)
-    (ae_col_lintegral_enorm_le_of_riesz_bound hΩ hb hα hC hK)
+    ∀ᵐ x ∂μ.restrict Ω, IntegrableOn (fun y => K x y (u y)) Ω μ := by
+  rcases subsingleton_or_nontrivial E with _ | _
+  · exact .of_forall fun _ => Integrable.of_finite.integrableOn
+  exact ae_integrable_apply_of_memLp hK_meas hu hp
+    (ae_row_lintegral_enorm_le_of_riesz_bound hΩ hb hα hK)
+    (ae_col_lintegral_enorm_le_of_riesz_bound hΩ hb hα hK)
 
 variable [NormedSpace ℝ H]
 
@@ -640,7 +643,7 @@ theorem norm_setIntegral_apply_le_of_riesz_bound [Nontrivial E] {Ω : Set E}
     ofReal_norm, ENNReal.ofReal_mul hconst_nn, ENNReal.ofReal_toReal hu.eLpNorm_lt_top.ne,
     mul_assoc C, ENNReal.ofReal_mul hC, mul_assoc]
   exact (enorm_integral_apply_le_mul_rieszPotential ENNReal.ofReal_ne_top
-    (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hC hT)).trans
+    (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hT)).trans
     (mul_le_mul_right (rieszPotential_restrict_le_of_mem_closure hb hx hp hα u) _)
 
 /-- **`Lᵖ → L^q` `eLpNorm` bound for a Riesz-dominated operator kernel on a bounded measurable
@@ -663,7 +666,7 @@ theorem eLpNorm_setIntegral_apply_le_of_riesz_bound [Nontrivial E] {Ω : Set E}
         filter_upwards [ae_restrict_mem hΩ] with x hx
         have hdom : ∀ᵐ y ∂μ.restrict Ω, ‖K x y‖ₑ ≤ 0 * ‖x - y‖ₑ ^ (α - finrank ℝ E) := by
           simpa using
-            ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ le_rfl (hK x hx)
+            ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ (hK x hx)
         simpa using enorm_integral_apply_le_mul_rieszPotential (u := u) ENNReal.zero_ne_top hdom
       rw [eLpNorm_congr_ae hzero]
       simp
@@ -687,7 +690,7 @@ theorem eLpNorm_setIntegral_apply_le_of_riesz_bound [Nontrivial E] {Ω : Set E}
     filter_upwards [ae_restrict_mem hΩ] with x hx
     rw [eNorm_eq_self]
     exact enorm_integral_apply_le_mul_rieszPotential ENNReal.ofReal_ne_top
-      (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ hC (hK x hx))
+      (ae_enorm_le_ofReal_mul_enorm_sub_rpow_of_norm_le (μ := μ) hΩ (hK x hx))
   calc eLpNorm (fun x => ∫ y in Ω, K x y (u y) ∂μ) q (μ.restrict Ω)
       ≤ eLpNorm (fun x => ENNReal.ofReal C * rieszPotential (μ.restrict Ω) α u x)
           q (μ.restrict Ω) :=
@@ -749,22 +752,22 @@ diagonal on `Ω` for `α > 0`, constructed via `TauCeti.integralOperatorLp`. -/
 def integralOperatorLpOfRieszBound [Nontrivial E] {Ω : Set E} (hΩ : MeasurableSet Ω)
     (hb : Bornology.IsBounded Ω) (K : E → E → G →L[𝕜] H) (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (hK_meas : AEStronglyMeasurable (uncurry K) ((μ.restrict Ω).prod (μ.restrict Ω)))
-    {α C : ℝ} (hα : 0 < α) (hC : 0 ≤ C)
+    {α C : ℝ} (hα : 0 < α)
     (hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)) :
     Lp G p (μ.restrict Ω) →L[𝕜] Lp H p (μ.restrict Ω) :=
   integralOperatorLp K p hK_meas
-    (ae_row_lintegral_enorm_le_of_riesz_bound hΩ hb hα hC hK)
-    (ae_col_lintegral_enorm_le_of_riesz_bound hΩ hb hα hC hK)
+    (ae_row_lintegral_enorm_le_of_riesz_bound hΩ hb hα hK)
+    (ae_col_lintegral_enorm_le_of_riesz_bound hΩ hb hα hK)
 
 /-- `TauCeti.integralOperatorLpOfRieszBound` acts almost everywhere on `Ω` by
 `x ↦ ∫ y in Ω, K x y (u y) ∂μ`. -/
 theorem coeFn_integralOperatorLpOfRieszBound [Nontrivial E] {Ω : Set E} {hΩ : MeasurableSet Ω}
     {hb : Bornology.IsBounded Ω} {K : E → E → G →L[𝕜] H} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {hK_meas : AEStronglyMeasurable (uncurry K) ((μ.restrict Ω).prod (μ.restrict Ω))}
-    {α C : ℝ} {hα : 0 < α} {hC : 0 ≤ C}
+    {α C : ℝ} {hα : 0 < α}
     {hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)}
     (u : Lp G p (μ.restrict Ω)) :
-    integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hC hK u =ᵐ[μ.restrict Ω]
+    integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hK u =ᵐ[μ.restrict Ω]
       fun x => ∫ y in Ω, K x y (u y) ∂μ :=
   coeFn_integralOperatorLp u
 
@@ -773,10 +776,10 @@ under `TauCeti.integralOperatorLpOfRieszBound`. -/
 theorem integralOperatorLpOfRieszBound_eq_iff [Nontrivial E] {Ω : Set E} {hΩ : MeasurableSet Ω}
     {hb : Bornology.IsBounded Ω} {K : E → E → G →L[𝕜] H} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {hK_meas : AEStronglyMeasurable (uncurry K) ((μ.restrict Ω).prod (μ.restrict Ω))}
-    {α C : ℝ} {hα : 0 < α} {hC : 0 ≤ C}
+    {α C : ℝ} {hα : 0 < α}
     {hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)}
     {u : Lp G p (μ.restrict Ω)} {v : Lp H p (μ.restrict Ω)} :
-    integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hC hK u = v ↔
+    integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hK u = v ↔
       (fun x => ∫ y in Ω, K x y (u y) ∂μ) =ᵐ[μ.restrict Ω] v :=
   integralOperatorLp_eq_iff
 
@@ -785,9 +788,9 @@ theorem integralOperatorLpOfRieszBound_eq_iff [Nontrivial E] {Ω : Set E} {hΩ :
 theorem norm_integralOperatorLpOfRieszBound_le [Nontrivial E] {Ω : Set E} {hΩ : MeasurableSet Ω}
     {hb : Bornology.IsBounded Ω} {K : E → E → G →L[𝕜] H} {p : ℝ≥0∞} [Fact (1 ≤ p)]
     {hK_meas : AEStronglyMeasurable (uncurry K) ((μ.restrict Ω).prod (μ.restrict Ω))}
-    {α C : ℝ} {hα : 0 < α} {hC : 0 ≤ C}
-    {hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)} :
-    ‖integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hC hK‖ ≤
+    {α C : ℝ} {hα : 0 < α}
+    {hK : ∀ x ∈ Ω, ∀ y ∈ Ω, x ≠ y → ‖K x y‖ ≤ C * ‖x - y‖ ^ (α - finrank ℝ E)} (hC : 0 ≤ C) :
+    ‖integralOperatorLpOfRieszBound hΩ hb K p hK_meas hα hK‖ ≤
       C * ((finrank ℝ E : ℝ) * μ.real (ball 0 1) / α) * diam Ω ^ α := by
   refine norm_integralOperatorLp_le_max.trans ?_
   rw [max_self, Real.coe_toNNReal _ (by positivity)]

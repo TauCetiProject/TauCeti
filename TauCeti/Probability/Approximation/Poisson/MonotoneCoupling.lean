@@ -37,8 +37,10 @@ written there.
 Write `pᵢ` for the probability that the `i`-th indicator is `true`. Then `E[xᵢ g(x)]` is `pᵢ`
 times the mean of `g` under the conditioned law. Under the coupling `γ` for the index `i`, with
 pairs `(x, y)`, this gives `E[pᵢ f(W + 1) - xᵢ f(W)] = pᵢ E_γ[f(W(x) + 1) - f(W(y))]`, and the
-monotonicity makes `W(x) + 1 - W(y)` nonnegative. With the Lipschitz constant `D` of `f` each
-summand is at most `D (pᵢ (λ + 1) - E[xᵢ W])`, and these sum to `D (λ - Var W)`. The Chen-Stein
+monotonicity makes `W(x) + 1 - W(y)` nonnegative, so in the general coupling bound
+`TauCeti.Probability.abs_integral_stein_summand_le_of_isCoupling` the absolute value can be
+dropped. With the Lipschitz constant `D` of `f` each summand is at most
+`D (pᵢ (λ + 1) - E[xᵢ W])`, and these sum to `D (λ - Var W)`. The Chen-Stein
 reduction `TauCeti.Probability.tvDist_le_of_abs_integral_stein_le` turns this into the bound on
 `tvDist`.
 
@@ -81,66 +83,18 @@ private theorem abs_integral_stein_summand_le {ξ : Measure (ι → Bool)} [IsPr
     |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) - (x i).toNat * f (occurrences x)) ∂ξ| ≤
       D * (ξ.real {x | x i = true} * (intensity ξ + 1) -
         ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) := by
-  have hL : ∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) -
-      (x i).toNat * f (occurrences x)) ∂ξ = ξ.real {x | x i = true} *
-        (∫ x, f (occurrences x + 1) ∂ξ - ∫ x, f (occurrences x) ∂ξ[|{x | x i = true}]) := by
-    rw [integral_sub .of_finite .of_finite, integral_const_mul,
-      integral_toNat_mul_eq_measureReal_mul_integral_cond, mul_sub]
-  have hR : D * (ξ.real {x | x i = true} * (intensity ξ + 1) -
-      ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) = ξ.real {x | x i = true} *
-        (D * (∫ x, (occurrences x : ℝ) ∂ξ + 1 -
-          ∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}])) := by
-    rw [integral_toNat_mul_eq_measureReal_mul_integral_cond ξ i fun x ↦ (occurrences x : ℝ),
-      integral_occurrences ξ]
-    ring
-  rw [hL, hR, abs_mul, abs_of_nonneg measureReal_nonneg]
   rcases eq_or_ne (ξ {x | x i = true}) 0 with h0 | h0
-  · simp [measureReal_def, h0]
-  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
+  · have hp : ξ.real {x | x i = true} = 0 := by simp [measureReal_def, h0]
+    simp [hp, integral_neg, integral_toNat_mul_eq_measureReal_mul_integral_cond]
   obtain ⟨γ, hγ, hmono⟩ := hc h0
-  have := hγ.isProbabilityMeasure
-  -- Transfer the four means to the coupling `γ`, where the pairs can be compared pointwise.
-  have e₁ : ∫ z, f (occurrences z.1 + 1) ∂γ = ∫ x, f (occurrences x + 1) ∂ξ :=
-    hγ.integral_comp_fst (f := fun x ↦ f (occurrences x + 1))
-      (measurable_of_finite _).aestronglyMeasurable
-  have e₂ : ∫ z, f (occurrences z.2) ∂γ = ∫ x, f (occurrences x) ∂ξ[|{x | x i = true}] :=
-    hγ.integral_comp_snd (f := fun x ↦ f (occurrences x))
-      (measurable_of_finite _).aestronglyMeasurable
-  have e₃ : ∫ z, (occurrences z.1 : ℝ) ∂γ = ∫ x, (occurrences x : ℝ) ∂ξ :=
-    hγ.integral_comp_fst (f := fun x ↦ (occurrences x : ℝ))
-      (measurable_of_finite _).aestronglyMeasurable
-  have e₄ : ∫ z, (occurrences z.2 : ℝ) ∂γ = ∫ x, (occurrences x : ℝ) ∂ξ[|{x | x i = true}] :=
-    hγ.integral_comp_snd (f := fun x ↦ (occurrences x : ℝ))
-      (measurable_of_finite _).aestronglyMeasurable
-  have hmean : ∫ z, D * ((occurrences z.1 : ℝ) + 1 - occurrences z.2) ∂γ =
-      D * (∫ z, (occurrences z.1 : ℝ) ∂γ + 1 - ∫ z, (occurrences z.2 : ℝ) ∂γ) := by
-    simp [integral_const_mul, integral_sub, integral_add, Integrable.of_finite]
-  rw [← e₁, ← e₂, ← e₃, ← e₄, ← hmean, ← integral_sub .of_finite .of_finite]
-  refine abs_integral_le_integral_abs.trans (integral_mono_ae .of_finite .of_finite ?_)
+  rw [← measureReal_mul_integral_sub_eq_of_isCoupling hγ]
+  refine (abs_integral_stein_summand_le_of_isCoupling hγ hf).trans_eq ?_
+  congr 2
+  refine integral_congr_ae ?_
   filter_upwards [hmono] with z hz
   have hle : ((occurrences z.2 : ℕ) : ℝ) ≤ occurrences z.1 + 1 := by
     exact_mod_cast occurrences_le_occurrences_add_one hz
-  have h := hf (occurrences z.1 + 1) (occurrences z.2)
-  push_cast at h
-  rwa [abs_of_nonneg (a := (occurrences z.1 : ℝ) + 1 - occurrences z.2) (by linarith)] at h
-
-/-- The terms `pᵢ (λ + 1) - E[xᵢ W]` sum to `λ - Var W`. -/
-private theorem sum_measureReal_mul_sub_integral_eq (ξ : Measure (ι → Bool))
-    [IsProbabilityMeasure ξ] :
-    ∑ i, (ξ.real {x | x i = true} * (intensity ξ + 1) -
-        ∫ x, ((x i).toNat : ℝ) * occurrences x ∂ξ) =
-      intensity ξ - variance (fun x ↦ (occurrences x : ℝ)) ξ := by
-  have hsq : ∀ x : ι → Bool, (occurrences x : ℝ) ^ 2 =
-      ∑ i, ((x i).toNat : ℝ) * occurrences x := fun x ↦ by
-    rw [sq, ← Finset.sum_mul]
-    congr 1
-    rw [occurrences_eq_sum_toNat, Nat.cast_sum]
-  rw [Finset.sum_sub_distrib, ← Finset.sum_mul, ← coe_intensity,
-    ← integral_finsetSum _ fun _ _ ↦ .of_finite, ← integral_congr_ae (.of_forall hsq),
-    variance_eq_sub .of_discrete]
-  simp only [Pi.pow_apply]
-  rw [integral_occurrences]
-  ring
+  exact abs_of_nonneg (by linarith)
 
 /-- Under monotone couplings, the variance of the number of occurrences is at most its mean, the
 intensity. Suppose that for each `i` with `P(xᵢ = true) ≠ 0` there is a coupling `γ` of `ξ` with

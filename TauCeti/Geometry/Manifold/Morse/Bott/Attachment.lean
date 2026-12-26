@@ -323,7 +323,7 @@ include hs₀ hf hμ₀ in
 `s + 2t < 2ε`, so `f = c - s + t < c + ε`. -/
 private theorem setOf_tubeMilnorFunction_le (hμ : ∀ r, 0 ≤ μ r) :
     {x | tubeMilnorFunction f s t W μ x ≤ c + ε} = {x | f x ≤ c + ε} :=
-  setOf_lowerOn_le Subsingleton.pairwise (fun _ _ _ ↦ hμ _) fun _ x hxW hμx ↦ by
+  setOf_lowerOn_le (fun _ _ _ ↦ hμ _) fun _ x hxW hμx ↦ by
     have h : s x + 2 * t x < 2 * ε := not_le.1 fun h ↦ hμx (hμ₀ _ h)
     rw [hf x hxW]
     linarith [hs₀ x hxW]

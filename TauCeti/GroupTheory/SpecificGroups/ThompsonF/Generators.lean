@@ -41,6 +41,7 @@ With the convention `(f * g) t = f (g t)`, the generators satisfy the relations
   `TauCeti.ThompsonF.x_apply_eq_sub`, `TauCeti.ThompsonF.x_apply_eq_two_mul_sub_one`: the values
   of `x n` on the four intervals `[0, 1 - 2⁻ⁿ]`, `[1 - 2⁻ⁿ, 1 - 2⁻ⁿ⁻¹]`, `[1 - 2⁻ⁿ⁻¹, 1 - 2⁻ⁿ⁻²]`
   and `[1 - 2⁻ⁿ⁻², 1]`.
+* `TauCeti.ThompsonF.x_apply_lt`: `x n` moves every point of `(1 - 2⁻ⁿ, 1)` to the left.
 * `TauCeti.ThompsonF.inv_x_zero_mul_shift_mul_x_zero`: `(x 0)⁻¹ * shift f * x 0 = shift (shift f)`.
 * `TauCeti.ThompsonF.x_succ_eq`: `x (n + 1) = (x 0)⁻¹ ^ n * x 1 * x 0 ^ n`.
 * `TauCeti.ThompsonF.inv_x_mul_x_mul_x`: `(x k)⁻¹ * x n * x k = x (n + 1)` for `k < n`.
@@ -255,6 +256,19 @@ theorem x_apply_eq_two_mul_sub_one (n : ℕ) {t : ℝ}
     simp only [two_pow_succ_inv, mem_Icc] at ht ih ⊢
     rw [x_succ_apply, ih ⟨by linarith, by linarith⟩]
     ring
+
+/-- `x n` moves every point of `(1 - 2⁻ⁿ, 1)` to the left. -/
+theorem x_apply_lt (n : ℕ) {t : ℝ} (ht : t ∈ Ioo (1 - (2 ^ n)⁻¹ : ℝ) 1) :
+    (x n : ℝ ≃o ℝ) t < t := by
+  induction n generalizing t with
+  | zero =>
+    norm_num at ht
+    rw [x_zero_apply ⟨ht.1.le, ht.2.le⟩, xZeroFun]
+    exact max_lt (by linarith) (max_lt (by linarith) (by linarith))
+  | succ n ih =>
+    simp only [two_pow_succ_inv, mem_Ioo] at ht ih
+    rw [x_succ_apply]
+    linarith [ih (t := 2 * t - 1) ⟨by linarith, by linarith⟩]
 
 /-! ### Relations -/
 

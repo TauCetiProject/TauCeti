@@ -18,9 +18,12 @@ unordered pairs induced by an equivalence of their entries. It also lifts inject
 set `s` to injectivity of `Sym2.map` on the set `s.sym2` of unordered pairs with entries in `s`
 (`Set.InjOn.sym2Map`), and shows that maps with disjoint ranges induce maps of unordered pairs with
 disjoint ranges (`Sym2.disjoint_range_map`). The number of entries of a pair equal to a point only
-depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). Finally, `Set.pairPartner P a`
-chooses a partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a`
-itself if there is none.
+depends on the unordered pair (`Sym2.card_filter_eq_of_mk_eq`). The pairs `s(a, b)` with a fixed
+entry `a` are not diagonal when `b ≠ a` (`Sym2.coe_image_mk_right_subset_compl_diagSet`), and
+the pairs joining `a` to a finite set `s` and `b` to a finite set `t` are disjoint when `a ≠ b`
+and `b ∉ s` (`Sym2.disjoint_image_mk_image_mk`). Finally, `Set.pairPartner P a` chooses a
+partner of `a` for a set `P` of unordered pairs: some `b` with `s(a, b) ∈ P`, or `a` itself if
+there is none.
 -/
 
 public section
@@ -99,6 +102,25 @@ theorem other_eq_other_iff {v : α} {z z' : Sym2 α} (hz : v ∈ z) (hz' : v ∈
     rw [(Sym2.other_spec hz).symm, (Sym2.other_spec hz').symm, h]
   · rintro rfl
     rfl
+
+/-- The pairs joining a point `a` to the elements of a finite set not containing `a` are not
+diagonal. -/
+theorem coe_image_mk_right_subset_compl_diagSet [DecidableEq α] {a : α} {s : Finset α}
+    (ha : a ∉ s) : (s.image (s(a, ·)) : Set (Sym2 α)) ⊆ diagSetᶜ := by
+  intro e he
+  obtain ⟨b, hb, rfl⟩ := Finset.mem_image.1 he
+  simpa using fun h : a = b ↦ ha (h ▸ hb)
+
+/-- The pairs `s(a, x)` with `x ∈ s` and the pairs `s(b, y)` with `y ∈ t` are disjoint when
+`a ≠ b` and `b ∉ s`. -/
+theorem disjoint_image_mk_image_mk [DecidableEq α] {a b : α} (hab : a ≠ b) {s t : Finset α}
+    (hb : b ∉ s) : Disjoint (s.image (s(a, ·))) (t.image (s(b, ·))) := by
+  refine Finset.disjoint_left.2 fun e hse hte ↦ ?_
+  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hse
+  obtain ⟨y, -, hxy⟩ := Finset.mem_image.1 hte
+  rcases Sym2.eq_iff.1 hxy with ⟨h, -⟩ | ⟨h, -⟩
+  · exact hab h.symm
+  · exact hb (h.symm ▸ hx)
 
 end Sym2
 

@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Energy
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.HigherIntegrability
 public import TauCeti.Geometry.Symplectic.JHolomorphic.WeakDerivative
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Puncture
 import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
@@ -16,7 +17,6 @@ import TauCeti.Geometry.Symplectic.Floer.Compactness.Basic
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.JHolomorphic.Line
 import TauCeti.Geometry.Symplectic.JHolomorphic.RemovableSingularity
-import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
 # Removal of finite-energy punctures of Floer solutions
@@ -47,6 +47,10 @@ and the second coordinate of its extension extends `u`. The bounds on `J` and `X
 compact set, so the graph is used on the smaller disc `B(z₀, R / 2)` when the data are only given
 on the open disc `B(z₀, R)`; off `z₀` the solution is smooth, which extends the conclusions back to
 `B(z₀, R)`.
+
+The finite energy `∫ ‖∂ₛu‖²` is in turn read off a pointwise bound `‖∂ₛu‖² ≤ A e + B` by an
+integrable energy density `e` on the punctured disc
+(`TauCeti.integrableOn_sq_norm_fderiv_apply_ball_of_le_mul_add`).
 
 ## Main results
 
@@ -370,15 +374,9 @@ private theorem exists_mem_tendsto_comp_equivRealProdCLM (hg : ∀ v w, ω v (J�
       c * ‖v‖ ^ 2 ≤ ω v (J' (y, (u ∘ equivRealProdCLM) y) v) := fun y hy v ↦ by
     simpa [J'] using hJc _ (hmem y hy) v
   -- The energy density bounds `‖∂ₛu‖²`, so `∫ ‖∂ₛu‖²` is finite on the disc.
-  have hS : MeasurableSet (ball y₀ r \ {y₀}) := measurableSet_ball.diff (measurableSet_singleton _)
   have henergy : IntegrableOn (fun y ↦ ‖fderiv ℝ (u ∘ equivRealProdCLM) y 1‖ ^ 2) (ball y₀ r) := by
-    refine (integrableOn_of_le_mul_add (g := fun y ↦ ‖fderiv ℝ (u ∘ equivRealProdCLM) y 1‖ ^ 2)
-      (A := 2 / c) (B := 2 * M ^ 2) hS
-      ((measure_mono sdiff_subset).trans_lt measure_ball_lt_top).ne
-      ((((hu.continuousOn_fderiv_of_isOpen (isOpen_ball.sdiff isClosed_singleton)
-        (by norm_num)).clm_apply continuousOn_const).norm.pow 2).aestronglyMeasurable hS)
-      (hint.mono_set sdiff_subset) (fun _ _ ↦ by positivity) fun y hy ↦ ?_).congr_set_ae
-      (sdiff_null_ae_eq_self (measure_singleton _)).symm
+    refine integrableOn_sq_norm_fderiv_apply_ball_of_le_mul_add (A := 2 / c) (B := 2 * M ^ 2)
+      1 (hu.of_le (by norm_num)) hint fun y hy ↦ ?_
     rw [fderiv_comp_equivRealProdCLM_one]
     refine (ω.norm_fderiv_stdComplexLineReal_sq_le hc (htame y hy) (hfl y hy)).trans ?_
     have h := ((X' _).le_opNorm 1).trans (mul_le_mul_of_nonneg_right (hM _ (hmem y hy))
