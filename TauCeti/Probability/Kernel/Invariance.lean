@@ -87,8 +87,8 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
   exchanging the coordinates preserves the two-time law.
 * `ProbabilityTheory.Kernel.isReversible_iff_on_disjoint`: detailed balance can be checked on
   disjoint measurable sets.
-* `ProbabilityTheory.Kernel.isReversible_id`: every measure satisfies detailed balance for the
-  identity kernel.
+* `ProbabilityTheory.Kernel.isReversible_id`, `ProbabilityTheory.Kernel.isReversible_zero`: every
+  measure satisfies detailed balance for the identity kernel and for the zero kernel.
 * `ProbabilityTheory.Kernel.isReversible_of_ae_eq_withDensity`: a kernel whose rows have a
   symmetric density with respect to `π` satisfies detailed balance with respect to `π`.
 * `ProbabilityTheory.Kernel.IsReversible.withDensity_bind`: under detailed balance, the law
@@ -286,6 +286,11 @@ theorem isReversible_id (π : Measure α) : Kernel.id.IsReversible π := by
   simp only [Kernel.id_apply, Measure.dirac_apply' _ hA, Measure.dirac_apply' _ hB,
     lintegral_indicator_one hA, lintegral_indicator_one hB, Measure.restrict_apply hA,
     Measure.restrict_apply hB, Set.inter_comm]
+
+/-- Every measure satisfies detailed balance for the zero kernel: both fluxes vanish. -/
+@[simp]
+theorem isReversible_zero (π : Measure α) : (0 : Kernel α α).IsReversible π := fun _ _ _ _ => by
+  simp
 
 /-- A kernel whose rows have a symmetric density with respect to `π`, `κ x = π.withDensity (k x)`
 for `π`-almost every `x` with `k x y = k y x`, satisfies detailed balance with respect to `π`. -/

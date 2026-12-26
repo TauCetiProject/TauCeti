@@ -8,9 +8,8 @@ module
 public import TauCeti.QuantumGroups.Frobenius.ModifiedDatum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization.DividedPower
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.HigherOrder
 import TauCeti.QuantumGroups.QuantumInteger.RootOfUnity.Serre
 
 /-!
@@ -47,14 +46,12 @@ coefficients in `ℤ[v, v⁻¹]`, and so hold in `U_k`.
 
 public section
 
-open Finset LaurentPolynomial TensorProduct
+open Finset LaurentPolynomial
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] {D : CartanDatum ι X Y}
   {k : Type*} [Field k] [Algebra ℤ[T;T⁻¹] k] {L : ℕ} {i j : ι}
-
-local notation "K₀" => FractionRing ℤ[T;T⁻¹]
 
 omit [DecidableEq ι] in
 /-- The relation `ℓᵢ (-aᵢⱼ*) = ℓⱼ (-aᵢⱼ)` in natural numbers, in terms of the length of the Serre
@@ -71,12 +68,6 @@ private theorem exists_serreLength_eq (hL : 0 < L) (hij : i ≠ j) : ∃ m c : �
     (D.modifiedDatum L hL).serreLength_eq_toNat_add_one hij, ?_⟩
   zify
   linear_combination (D.frobeniusOrder L i : ℤ) * hc - (D.frobeniusOrder L j : ℤ) * hm - h1
-
-omit [DecidableEq ι] in
-/-- The length `1 - aᵢⱼ` of the Serre relation of `D`, for `aᵢⱼ = -m`. -/
-private theorem serreLength_eq_of_cartan_eq (hij : i ≠ j) {m : ℕ} (hm : D.cartan i j = -m) :
-    D.serreLength i j = m + 1 := by
-  rw [D.serreLength_eq_toNat_add_one hij, hm, neg_neg, Int.toNat_natCast]
 
 /-- The argument for `Eᵢ`, `Eⱼ` and for `Fᵢ`, `Fⱼ`: `x` multiplies like the divided powers of `Eᵢ`,
 and `x` and `y` satisfy the specializations of the generic relations of length `n > ℓⱼ (-aᵢⱼ)`. -/
@@ -115,17 +106,12 @@ theorem sum_specializedDividedE_frobeniusOrder_eq_zero (hL : 0 < L)
       (specializedDividedE D k i
           (D.frobeniusOrder L i * ((D.modifiedDatum L hL).serreLength i j - s)) *
         specializedDividedE D k j (D.frobeniusOrder L j) *
-        specializedDividedE D k i (D.frobeniusOrder L i * s)) = 0 := by
-  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀
-  refine sum_frobeniusOrder_eq_zero hL hζ hij
-    (specializedDividedE_mul_eq_quantumBinomial_smul D k i) fun m hm n hn => ?_
-  have h : qCommString (laurentParameter K₀ ^ D.symmetrizer i) (D.cartan i j)
-      (e D (laurentParameter K₀) i) (e D (laurentParameter K₀) j) (m + 1) = 0 := by
-    rw [← adStringE_def, ← serreLength_eq_of_cartan_eq hij hm,
-      adStringE_serreLength_eq_zero hij (quantumFactorial_ne_zero (hv i) _)]
-  rw [specializedDividedE_def D k j]
-  exact sum_specializedDividedE_mul_tmul_mul_eq_zero i _
-    (qCommString_quantumDividedPower_eq_zero _ h _ (quantumFactorial_ne_zero (hv i) n) hn)
+        specializedDividedE D k i (D.frobeniusOrder L i * s)) = 0 :=
+  sum_frobeniusOrder_eq_zero hL hζ hij
+    (specializedDividedE_mul_eq_quantumBinomial_smul D k i) fun m hm n hn =>
+      sum_specializedDividedE_mul_specializedDividedE_mul_eq_zero k hij (by
+        rw [hm, neg_neg, mul_comm]
+        exact_mod_cast hn)
 
 /-- **The Serre relations of the modified datum** for the elements `Fᵢ^(ℓᵢ)` at a root of unity: for
 `i ≠ j`, if `ζ²` has order `L ≥ 1`. -/
@@ -135,16 +121,11 @@ theorem sum_specializedDividedF_frobeniusOrder_eq_zero (hL : 0 < L)
       (specializedDividedF D k i
           (D.frobeniusOrder L i * ((D.modifiedDatum L hL).serreLength i j - s)) *
         specializedDividedF D k j (D.frobeniusOrder L j) *
-        specializedDividedF D k i (D.frobeniusOrder L i * s)) = 0 := by
-  have hv := isGenericQuantumParameter_laurentParameter_pow_symmetrizer D K₀
-  refine sum_frobeniusOrder_eq_zero hL hζ hij
-    (specializedDividedF_mul_eq_quantumBinomial_smul D k i) fun m hm n hn => ?_
-  have h : qCommString (laurentParameter K₀ ^ D.symmetrizer i) (D.cartan i j)
-      (f D (laurentParameter K₀) i) (f D (laurentParameter K₀) j) (m + 1) = 0 := by
-    rw [← serreLength_eq_of_cartan_eq hij hm, qCommString_serreLength,
-      serreF_eq_zero D _ hij (quantumFactorial_ne_zero (hv i) _), smul_zero]
-  rw [specializedDividedF_def D k j]
-  exact sum_specializedDividedF_mul_tmul_mul_eq_zero i _
-    (qCommString_quantumDividedPower_eq_zero _ h _ (quantumFactorial_ne_zero (hv i) n) hn)
+        specializedDividedF D k i (D.frobeniusOrder L i * s)) = 0 :=
+  sum_frobeniusOrder_eq_zero hL hζ hij
+    (specializedDividedF_mul_eq_quantumBinomial_smul D k i) fun m hm n hn =>
+      sum_specializedDividedF_mul_specializedDividedF_mul_eq_zero k hij (by
+        rw [hm, neg_neg, mul_comm]
+        exact_mod_cast hn)
 
 end TauCeti.QuantizedEnvelopingAlgebra

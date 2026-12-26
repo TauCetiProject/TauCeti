@@ -102,6 +102,14 @@ theorem hitBefore_eq_zero_of_subset {A B : Set V} (h : A ⊆ B) : N.hitBefore A 
 theorem hitBefore_self (A : Set V) : N.hitBefore A A = 0 :=
   hitBefore_eq_zero_of_subset Set.Subset.rfl
 
+/-- Enlarging the set `A` can only increase the probability of entering `A` strictly
+before `B`. -/
+theorem hitBefore_mono_left {A A' : Set V} (h : A ⊆ A') (B : Set V) (x : V) :
+    N.hitBefore A B x ≤ N.hitBefore A' B x := by
+  rw [hitBefore_def, hitBefore_def]
+  exact measureReal_mono fun ω hω =>
+    (Function.hittingAfter_set_antitone ω 0 h).trans_lt hω
+
 /-- Hitting probabilities are nonnegative. -/
 theorem hitBefore_nonneg (A B : Set V) (x : V) : 0 ≤ N.hitBefore A B x :=
   measureReal_nonneg

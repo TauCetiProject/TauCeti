@@ -70,6 +70,8 @@ inverting a single non-zero-divisor: its basis over the total ring of fractions 
 * `Module.mem_freeLocus_of_surjective_of_ker_le_torsion`: if a surjection has torsion kernel, the
   free locus of its source is contained in the free locus of its target.
 * `Module.rankAtStalk_fin_fun`: the free module `R^k` has rank `k` at every prime.
+* `Module.rankAtStalk_eq_finrank_of_isDomain`: over a domain, the rank of a module at every prime
+  is its rank over the domain.
 * `Module.rankAtStalk_prod_of_subsingleton`: adding a module that vanishes at `p` does not change
   the rank at `p`.
 * `Module.exists_isIdempotentElem_basicOpen_eq_rankAtStalk_preimage`: the locus where the rank of
@@ -425,6 +427,14 @@ theorem exists_rankAtStalk_prod_quotient_eq_max {R : Type*} (M : Type*) [CommRin
   · have := hM.not.mpr hp
     omega
 
+/-- Over a domain `R`, the rank of a module `M` at every prime is `finrank R M`. -/
+@[simp]
+theorem rankAtStalk_eq_finrank_of_isDomain {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
+    [AddCommGroup M] [Module R M] (p : PrimeSpectrum R) : rankAtStalk M p = finrank R M :=
+  (IsLocalization.finrank_eq _ p.asIdeal.primeCompl p.asIdeal.primeCompl_le_nonZeroDivisors).trans
+    (IsLocalizedModule.finrank_eq p.asIdeal.primeCompl
+      (LocalizedModule.mkLinearMap p.asIdeal.primeCompl M) p.asIdeal.primeCompl_le_nonZeroDivisors)
+
 open scoped TensorProduct in
 /-- The rank of a finite flat module at a maximal ideal `P` is the dimension of its reduction
 modulo `P` over the field `R ⧸ P`. -/
@@ -450,8 +460,8 @@ dimension `finrank R M` over `R ⧸ P`. -/
 theorem finrank_quotient_tensorProduct_eq_finrank {R : Type*} (M : Type*) [CommRing R] [IsDomain R]
     [AddCommGroup M] [Module R M] [Module.Finite R M] [Module.Flat R M] (P : Ideal R)
     [hP : P.IsMaximal] : finrank (R ⧸ P) ((R ⧸ P) ⊗[R] M) = finrank R M :=
-  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans <| by
-    rw [rankAtStalk_eq, Ideal.finrank_fiber_eq_finrank]
+  (finrank_quotient_tensorProduct_eq_rankAtStalk M ⟨P, hP⟩).trans
+    (rankAtStalk_eq_finrank_of_isDomain M _)
 
 end Module
 

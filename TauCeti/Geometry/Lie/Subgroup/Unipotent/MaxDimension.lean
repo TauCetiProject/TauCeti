@@ -59,8 +59,7 @@ theorem MaximumUnipotent.maximal (hv : V.MaximumUnipotent H) :
   refine ⟨hv.1, ?_⟩
   intro W hw hle
   have he : V.linearLieSubalgebra.toSubmodule = W.linearLieSubalgebra.toSubmodule :=
-    Submodule.eq_of_le_of_finrank_le (Subgroup.linearLieSubalgebra_mono hle)
-      (hv.2 hw (Submodule.finrank_mono (Subgroup.linearLieSubalgebra_mono hle)))
+    Submodule.eq_of_le_of_finrank_le (Subgroup.linearLieSubalgebra_mono hle) (MaximalFor.le hv hw)
   exact Subgroup.le_of_linearLieSubalgebra_le hw.closed
     (isConnected_iff_connectedSpace.mpr hw.connected).isPreconnected he.ge
 
@@ -74,9 +73,10 @@ theorem exists_maximumUnipotent_of_isClosedEmbedding (L : Subgroup G)
   obtain ⟨V, hv⟩ := exists_maximumUnipotent (L.map ρ)
   have hp := hv.1
   have he := Subgroup.map_comap_eq_self (hp.le.trans (Subgroup.map_le_range ρ L))
-  refine ⟨V.comap ρ, ⟨hp.comap hρ, ?_⟩, he.symm ▸ hv⟩
+  refine ⟨V.comap ρ, ⟨hp.comap hρ.isEmbedding, ?_⟩, he.symm ▸ hv⟩
   intro W hw hle
   exact Subgroup.map_le_iff_le_comap.mp
-    (Maximal.le_of_ge hv.maximal (hw.map hρ) (he.ge.trans (Subgroup.map_mono hle)))
+    (Maximal.le_of_ge hv.maximal (hw.map hρ.continuous hρ.isClosedMap)
+      (he.ge.trans (Subgroup.map_mono hle)))
 
 end Subgroup

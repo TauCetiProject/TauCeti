@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Transport
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Automorphism
 
@@ -75,6 +76,11 @@ preserving the Cartan matrix extends uniquely to a based automorphism
   the pairings of a weight with the positive coroots.
 * `RootPairing.Base.mem_basedAut_iff_smul_openDominantChamber`: over a linearly ordered
   coefficient ring, an automorphism is based exactly when it preserves the open dominant chamber.
+* `RootPairing.Base.rootLE_smul_smul_iff_of_mem_basedAut` and
+  `RootPairing.Base.rootConeLE_smul_smul_iff_of_mem_basedAut`: a based automorphism preserves
+  integral root dominance and cone dominance.
+* `RootPairing.Base.smul_twoWeylVector_of_mem_basedAut`: a based automorphism fixes the sum `2ρ` of
+  the positive roots.
 * `RootPairing.Base.isComplement'_weylGroup_basedAut`: **the Weyl group complements the based
   automorphisms**.
 * `RootPairing.Base.existsUnique_basedAut_of_cartanMatrix`: for a root system, each symmetry of
@@ -188,6 +194,15 @@ theorem image_posRoots_of_mem_basedAut [CharZero R] (h : g ∈ b.basedAut) :
     g.indexEquiv '' posRoots P b = posRoots P b := by
   rw [← posRoots_map, map_eq_of_mem_basedAut h]
 
+/-- **A based automorphism fixes `2ρ`**, the sum of the positive roots, since it permutes them. -/
+theorem smul_twoWeylVector_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.basedAut) :
+    g • twoWeylVector P b = twoWeylVector P b := by
+  rw [twoWeylVector_def, Finset.smul_sum]
+  refine Finset.sum_equiv g.indexEquiv (fun i ↦ ?_)
+    fun i _ ↦ (Equiv.root_indexEquiv_eq_smul ..).symm
+  rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
+    b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
+
 /-- **An automorphism is based exactly when it carries the positive roots onto themselves.** -/
 theorem mem_basedAut_iff_image_posRoots [CharZero R] [Finite ι] [IsDomain R]
     [P.IsCrystallographic] :
@@ -216,6 +231,24 @@ theorem posCorootSum_smul_of_mem_basedAut [CharZero R] [Finite ι] (h : g ∈ b.
   · rw [mem_posRootsFinset, mem_posRootsFinset, mem_posRoots, mem_posRoots,
       b.isPos_indexEquiv_iff (mem_basedAut_iff_forall_mem_support.mp h)]
   · rw [coroot'_smul, _root_.Equiv.symm_apply_apply]
+
+/-- A based automorphism preserves cone dominance. -/
+theorem rootConeLE_smul_smul_iff_of_mem_basedAut [PartialOrder R] [IsOrderedRing R]
+    (h : g ∈ b.basedAut) {x y : M} :
+    P.rootConeLE b (g • x) (g • y) ↔ P.rootConeLE b x y := by
+  have key {g : P.Aut} (h : g ∈ b.basedAut) {x y : M} (hxy : P.rootConeLE b x y) :
+      P.rootConeLE b (g • x) (g • y) := by
+    rw [rootConeLE_iff_sub_mem_hull] at hxy ⊢
+    rw [← smul_sub]
+    refine Submodule.span_induction (p := fun v _ ↦ g • v ∈ _) ?_ (by simp)
+      (fun _ _ _ _ hv hw ↦ by simpa only [smul_add] using add_mem hv hw)
+      (fun c _ _ hv ↦ by
+        rw [← Nonneg.coe_smul, smul_comm g]
+        exact Submodule.smul_mem _ c hv) hxy
+    rintro _ ⟨i, hi, rfl⟩
+    rw [← Equiv.root_indexEquiv_eq_smul]
+    exact PointedCone.subset_hull ⟨_, mem_basedAut_iff_forall_mem_support.mp h i hi, rfl⟩
+  exact ⟨fun hxy ↦ by simpa using key (inv_mem h) hxy, key h⟩
 
 section Chamber
 
