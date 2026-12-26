@@ -131,6 +131,7 @@ theorem closure_shift_lamp : Subgroup.closure {shift, lamp} = ⊤ := by
   exact mul_mem (hinl _) (hinr _)
 
 /-- Two homomorphisms out of `ℤ ≀ ℤ` that agree on the shift and on the lamp are equal. -/
+@[ext]
 theorem hom_ext {G : Type*} [Group G] {f f' : IntWreathInt →* G} (hs : f shift = f' shift)
     (hl : f lamp = f' lamp) : f = f' := by
   refine MonoidHom.eq_of_eqOn_dense closure_shift_lamp ?_
