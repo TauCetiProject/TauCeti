@@ -35,6 +35,9 @@ field in which `P` splits the roots of `P` come in pairs `α`, `q / α`, one pai
   coefficient of `h`; `TauCeti.roots_weilLift_eq_bind` is the resulting description of its roots.
 * `TauCeti.map_add_div_roots_weilLift`: over a field, for `q ≠ 0` and `deg h = g`, if the Weil lift
   of `h` splits, then its roots, sent to `α + q / α`, are the roots of `h`, each twice.
+* `TauCeti.exists_roots_weilLift_eq_add_map_div`: over a field, for `deg h = g`, if the Weil lift
+  of `h` splits, then its roots are `S + S.map (q / ·)` and those of `h` are
+  `S.map (α ↦ α + q / α)` for some multiset `S`, one root from each reciprocal pair.
 * `TauCeti.splits_of_splits_weilLift`: over a field, for `deg h ≤ g`, if the Weil lift splits,
   then `h` splits.
 * `TauCeti.rootMultiplicity_weilLift_of_sq_eq`: for a non-zero-divisor `s` with `s ^ 2 = q` and
@@ -49,9 +52,10 @@ field in which `P` splits the roots of `P` come in pairs `α`, `q / α`, one pai
   `P = ∏_{u ∈ h_P.aroots K} (X ^ 2 - u X + q)`; `TauCeti.IsWeilSymmetric.aroots_eq_bind` is the
   resulting description of the roots of `P`, whenever the leading coefficient of `P` is nonzero
   in `K`.
-* `TauCeti.IsWeilSymmetric.exists_aroots_eq_add_map_div`: over a field in which `P` splits and its
-  leading coefficient is nonzero, the roots of `P` are `S + S.map (q / ·)` and those of `h_P` are
-  `S.map (α ↦ α + q / α)` for some multiset `S`, one root from each reciprocal pair.
+* `TauCeti.IsWeilSymmetric.exists_aroots_eq_add_map_div`: the reciprocal-pair statement for a
+  symmetric integer polynomial `P` that splits over a field in which its leading coefficient is
+  nonzero: the roots of `P` are `S + S.map (q / ·)` and those of `h_P` are
+  `S.map (α ↦ α + q / α)` for some multiset `S`.
 
 ## References
 
@@ -153,6 +157,44 @@ theorem map_add_div_roots_weilLift (hq : q ≠ 0) (hg : h.natDegree = g)
     Multiset.bind_cons, Multiset.map_id', two_nsmul]
   rw [Multiset.bind_singleton, Multiset.map_id']
 
+/-- **The roots of `h` are the `α + q / α`, one per reciprocal pair of roots of the Weil lift.**
+Over a field, for `deg h = g`, if the Weil lift of `h` in degree `g` splits, then there is a
+multiset `S`, consisting of one root from each pair `α`, `q / α` of roots of the Weil lift, such
+that the roots of the Weil lift are `S + S.map (q / ·)` and those of `h` are
+`S.map (fun α ↦ α + q / α)`. -/
+theorem exists_roots_weilLift_eq_add_map_div (hg : h.natDegree = g)
+    (hs : (weilLift q g h).Splits) :
+    ∃ S : Multiset K, (weilLift q g h).roots = S + S.map (q / ·) ∧
+      h.roots = S.map fun α ↦ α + q / α := by
+  rcases eq_or_ne h 0 with rfl | h0
+  · exact ⟨0, by simp⟩
+  have hW0 := weilLift_ne_zero q hg.le h0
+  have hh := splits_of_splits_weilLift hg.le hs
+  have hx (u : K) : ∃ x : K, u ∈ h.roots → x * (u - x) = q ∧ u - x = q / x := by
+    rcases eq_or_ne q 0 with rfl | hq0
+    · exact ⟨u, fun _ ↦ by simp⟩
+    by_cases hu : u ∈ h.roots
+    · have hQ := isMonicOfDegree_sub_add_two u q
+      have hQs := hs.of_dvd hW0 (X_sq_sub_C_mul_X_add_C_dvd_weilLift hg.le (isRoot_of_mem_roots hu))
+      obtain ⟨x, hx⟩ := hQs.exists_eval_eq_zero
+        (by rw [degree_eq_natDegree hQ.ne_zero, hQ.natDegree_eq]; decide)
+      obtain ⟨hx0, rfl⟩ := (sq_sub_mul_add_eq_zero_iff hq0).1 (by simpa using hx)
+      exact ⟨x, fun _ ↦ ⟨by rw [add_sub_cancel_left, mul_div_cancel₀ _ hx0],
+        add_sub_cancel_left _ _⟩⟩
+    · exact ⟨0, fun hu' ↦ absurd hu' hu⟩
+  choose x hx using hx
+  have hroots (u : K) (hu : u ∈ h.roots) : (X ^ 2 - C u * X + C q).roots = {x u, u - x u} :=
+    roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff.2 ⟨(add_sub_cancel _ _).symm, (hx u hu).1.symm⟩
+  refine ⟨h.roots.map x, ?_, ?_⟩
+  · rw [roots_weilLift_eq_bind hg hh, Multiset.map_map, Multiset.bind_congr hroots]
+    simp_rw [Multiset.insert_eq_cons, ← Multiset.singleton_add, Multiset.bind_add,
+      Multiset.bind_singleton, Function.comp_def]
+    exact congrArg _ (Multiset.map_congr rfl fun u hu ↦ (hx u hu).2)
+  · rw [Multiset.map_map]
+    conv_lhs => rw [← Multiset.map_id h.roots]
+    refine Multiset.map_congr rfl fun u hu ↦ ?_
+    rw [Function.comp_apply, ← (hx u hu).2, add_sub_cancel, id]
+
 end Field
 
 /-- **The multiplicity of a square root `s` of `q` in the Weil lift is twice the multiplicity of
@@ -195,7 +237,7 @@ variable {q g : ℕ} {P : ℤ[X]}
 /-- If the leading coefficient of a symmetric `P` is nonzero in `K`, then its real Weil polynomial,
 mapped to `K`, has degree `g`. -/
 private theorem natDegree_map_realWeilPolynomial (hP : IsWeilSymmetric q g P) {K : Type*}
-    [CommRing K] (hlc : (P.leadingCoeff : K) ≠ 0) :
+    [Ring K] (hlc : (P.leadingCoeff : K) ≠ 0) :
     ((realWeilPolynomial q g P).map (algebraMap ℤ K)).natDegree = g := by
   refine natDegree_eq_of_le_of_coeff_ne_zero
     (natDegree_map_le.trans (natDegree_realWeilPolynomial_le q g P)) ?_
@@ -276,37 +318,9 @@ theorem exists_aroots_eq_add_map_div (hP : IsWeilSymmetric q g P) (hq : 0 < q) {
     [Field K] (hlc : (P.leadingCoeff : K) ≠ 0) (hs : (P.map (algebraMap ℤ K)).Splits) :
     ∃ S : Multiset K, P.aroots K = S + S.map (fun α ↦ (q : K) / α) ∧
       (realWeilPolynomial q g P).aroots K = S.map fun α ↦ α + (q : K) / α := by
-  have hg := hP.natDegree_map_realWeilPolynomial hlc
-  have hW0 : P.map (algebraMap ℤ K) ≠ 0 := by
-    rw [← leadingCoeff_ne_zero, leadingCoeff_map_of_leadingCoeff_ne_zero] <;> simpa using hlc
-  rw [hP.map_algebraMap_eq_weilLift hq K] at hs hW0
-  have hh := splits_of_splits_weilLift hg.le hs
-  have hx (u : K) : ∃ x : K, u ∈ (realWeilPolynomial q g P).aroots K →
-      x * (u - x) = q ∧ u - x = q / x := by
-    rcases eq_or_ne (q : K) 0 with hq0 | hq0
-    · exact ⟨u, fun _ ↦ by simp [hq0]⟩
-    by_cases hu : u ∈ (realWeilPolynomial q g P).aroots K
-    · have hQ := isMonicOfDegree_sub_add_two u (q : K)
-      have hQs := hs.of_dvd hW0 (X_sq_sub_C_mul_X_add_C_dvd_weilLift hg.le (isRoot_of_mem_roots hu))
-      obtain ⟨x, hx⟩ := hQs.exists_eval_eq_zero
-        (by rw [degree_eq_natDegree hQ.ne_zero, hQ.natDegree_eq]; decide)
-      obtain ⟨hx0, rfl⟩ := (sq_sub_mul_add_eq_zero_iff hq0).1 (by simpa using hx)
-      exact ⟨x, fun _ ↦ ⟨by rw [add_sub_cancel_left, mul_div_cancel₀ _ hx0],
-        add_sub_cancel_left _ _⟩⟩
-    · exact ⟨0, fun h ↦ absurd h hu⟩
-  choose x hx using hx
-  have hroots (u : K) (hu : u ∈ (realWeilPolynomial q g P).aroots K) :
-      (X ^ 2 - C u * X + C (q : K)).roots = {x u, u - x u} :=
-    roots_X_sq_sub_C_mul_X_add_C_eq_pair_iff.2 ⟨(add_sub_cancel _ _).symm, (hx u hu).1.symm⟩
-  refine ⟨((realWeilPolynomial q g P).aroots K).map x, ?_, ?_⟩
-  · rw [hP.aroots_eq_bind hq hlc hh, Multiset.map_map, Multiset.bind_congr hroots]
-    simp_rw [Multiset.insert_eq_cons, ← Multiset.singleton_add, Multiset.bind_add,
-      Multiset.bind_singleton, Function.comp_def]
-    exact congrArg _ (Multiset.map_congr rfl fun u hu ↦ (hx u hu).2)
-  · rw [Multiset.map_map]
-    conv_lhs => rw [← Multiset.map_id ((realWeilPolynomial q g P).aroots K)]
-    refine Multiset.map_congr rfl fun u hu ↦ ?_
-    rw [Function.comp_apply, ← (hx u hu).2, add_sub_cancel, id]
+  rw [hP.map_algebraMap_eq_weilLift hq K] at hs
+  rw [aroots_def, aroots_def, hP.map_algebraMap_eq_weilLift hq K]
+  exact exists_roots_weilLift_eq_add_map_div (hP.natDegree_map_realWeilPolynomial hlc) hs
 
 end IsWeilSymmetric
 
