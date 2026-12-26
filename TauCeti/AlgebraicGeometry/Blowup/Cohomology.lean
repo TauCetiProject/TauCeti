@@ -478,9 +478,13 @@ private theorem isIso_app_blowupToBase_of_isAffineOpen {U : X.Opens} (hU : IsAff
   have h₂ : IsIso hU.isoSpec.inv.appTop := Scheme.Γ.map_isIso hU.isoSpec.inv.op
   have hs : IsIso ((π ∣_ U).appTop ≫ e.hom.appTop) :=
     he'.symm ▸ (inferInstance : IsIso (hU.isoSpec.inv.appTop ≫ f.appTop))
-  have hπ : IsIso (π ∣_ U).appTop :=
+  have hπ : IsIso ((π ∣_ U).app ⊤) :=
     @IsIso.of_isIso_comp_right _ _ _ _ _ ((π ∣_ U).appTop) e.hom.appTop h₁ hs
-  exact ((π).isIso_appTop_morphismRestrict_iff U).mp hπ
+  rw [morphismRestrict_app'] at hπ
+  have hU' : U.ι ''ᵁ ⊤ = U := by simp
+  have hV' : ((π) ⁻¹ᵁ U).ι ''ᵁ ⊤ = (π) ⁻¹ᵁ U := by simp
+  rw [Scheme.Hom.app_eq_appLE]
+  exact ((π).appLE_congr _ hU' hV' (fun m ↦ IsIso m)).1 hπ
 
 /-- **Blowing up a regular point of a surface preserves functions.** Let `p` be a closed point of a
 locally Noetherian scheme `X` whose local ring is regular of dimension two. The blowup of `X` at
