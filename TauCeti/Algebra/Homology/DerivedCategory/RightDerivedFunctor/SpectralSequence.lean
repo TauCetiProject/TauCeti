@@ -175,14 +175,9 @@ lemma rightDerivedSpectralObjectAbutmentIso_hom_naturality {X Y : C} (f : X ⟶ 
     (((F.rightDerivedSpectralObjectFunctor H).map f).hom (n : ℤ)).app
         (ComposableArrows.mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫
       (F.rightDerivedSpectralObjectAbutmentIso Y n e).hom =
-    (F.rightDerivedSpectralObjectAbutmentIso X n e).hom ≫ Ψ.map f := by
-  have h₁ := TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_hom_naturality H
-    (F.rightDerivedFunctor.map ((singleFunctor C 0).map f)) (n : ℤ)
-  have h₂ := e.hom.naturality f
-  simp only [Functor.comp_map] at h₂
-  simp only [rightDerivedSpectralObjectAbutmentIso_hom, rightDerivedSpectralObjectFunctor,
-    Functor.comp_map, Category.assoc]
-  rw [reassoc_of% h₁, h₂]
+    (F.rightDerivedSpectralObjectAbutmentIso X n e).hom ≫ Ψ.map f :=
+  TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso_trans_hom_naturality H
+    (L := singleFunctor C 0 ⋙ F.rightDerivedFunctor) f n e
 
 section Edge
 

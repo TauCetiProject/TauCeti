@@ -30,8 +30,16 @@ identified with `R^{p+q}(g ∘ f)_* F` in
 `CategoryTheory.Functor.rightDerivedCompSpectralObjectAbutmentIso`, through the composite
 isomorphism `CategoryTheory.Functor.rightDerivedCompHomologyIso`.
 
-The same construction applies to a complex `K` in `D(C)` in place of `X[0]`: the truncations of
-`RF(K)` under `H⁰ ∘ RG` give the spectral sequence
+More generally, for any complex `L` in `D(D)` the truncations of `L` under `H⁰ ∘ RG` give the
+hypercohomology spectral sequence
+
+`E₂^{p,q} = RᵖG(Hᵠ(L)) ⇒ H^{p+q}(RG(L))`
+
+(`CategoryTheory.Functor.rightHyperderivedSpectralSequence`), natural in `L`, which strongly
+converges for `L ≥ a` (`rightHyperderivedSpectralSequenceStrongConvergence`) and is first quadrant
+when `L ≥ 0`. Its terms with `p < 0` vanish
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`).
+For `L = RF(K)`, with `K` a complex in `D(C)` in place of `X[0]`, it is the spectral sequence
 
 `E₂^{p,q} = RᵖG(Hᵠ(RF(K))) ⇒ H^{p+q}(RG(RF(K)))`
 
@@ -48,6 +56,10 @@ first quadrant when `K ≥ 0`. Its abutment is identified with `H^{p+q}(R(F ⋙ 
   quadrant, with `rightDerivedCompSpectralSequenceStrongConvergence`.
 * `CategoryTheory.Functor.rightDerivedCompSpectralSequenceSecondPageXIso`: the page-two terms
   `RᵖG(RᵠF(X))`, with their naturality in `X`.
+* `CategoryTheory.Functor.rightHyperderivedSpectralSequence`: the hypercohomology spectral
+  sequence `RᵖG(Hᵠ(L)) ⇒ H^{p+q}(RG(L))` of a complex `L`, with
+  `rightHyperderivedSpectralSequenceStrongConvergence` for `L ≥ a` and the page-two terms in
+  `rightHyperderivedSpectralSequenceSecondPageXIso`, natural in `L`.
 * `CategoryTheory.Functor.rightDerivedFunctorCompSpectralSequence`: the spectral sequence of a
   complex `K`, with `rightDerivedFunctorCompSpectralSequenceStrongConvergence` for `K ≥ a` and
   the page-two terms `RᵖG(Hᵠ(RF(K)))` in `rightDerivedFunctorCompSpectralSequenceSecondPageXIso`.
@@ -142,14 +154,91 @@ lemma rightDerivedCompSpectralSequenceSecondPageXIso_hom_naturality {X Y : C} (f
 
 section Complex
 
+/-- The spectral object of the truncations of a complex `L` in `D(D)` under `H⁰ ∘ RG`, as a
+functor of `L`. -/
+noncomputable abbrev rightHyperderivedSpectralObjectFunctor :
+    DerivedCategory D ⥤ Abelian.SpectralObject E EInt :=
+  TStructure.t.spectralObjectFunctor ⋙
+    Triangulated.SpectralObject.mapHomologicalFunctorFunctor
+      (G.rightDerivedFunctor ⋙ homologyFunctor E 0) EInt
+
+/-- The spectral object of the truncations of a complex `L` in `D(D)` under `H⁰ ∘ RG`. -/
+noncomputable abbrev rightHyperderivedSpectralObject (L : DerivedCategory D) :
+    Abelian.SpectralObject E EInt :=
+  G.rightHyperderivedSpectralObjectFunctor.obj L
+
+/-- The hypercohomology spectral sequence `E₂^{p,q} = RᵖG(Hᵠ(L)) ⇒ H^{p+q}(RG(L))` of a complex
+`L` in `D(D)`. -/
+noncomputable abbrev rightHyperderivedSpectralSequence (L : DerivedCategory D) :=
+  (G.rightHyperderivedSpectralObject L).spectralSequence coreE₂Cohomological
+
+omit [HasInjectiveResolutions D] [EnoughInjectives D] in
+/-- For `L ≥ 0` the spectral object of the truncations of `L` under `H⁰ ∘ RG` is first quadrant,
+as `H⁰ ∘ RG` vanishes on `D^{≥1}`. -/
+instance (L : DerivedCategory D) [L.IsGE 0] :
+    (G.rightHyperderivedSpectralObject L).IsFirstQuadrant :=
+  have : TStructure.t.IsGE L 0 := ‹L.IsGE 0›
+  TStructure.t.isFirstQuadrant_mapHomologicalFunctor_spectralObject _
+    G.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE L
+
+omit [HasInjectiveResolutions D] [EnoughInjectives D] in
+/-- **Strong convergence for a complex bounded below.** For `L ≥ a`, the hypercohomology
+spectral sequence of `G` on `L` strongly converges in every total degree `n` to the finite
+filtration of `H^n(RG(L))` defined by the truncations of `L`. -/
+noncomputable def rightHyperderivedSpectralSequenceStrongConvergence (L : DerivedCategory D)
+    (a : ℤ) [L.IsGE a] :
+    (G.rightHyperderivedSpectralSequence L).StrongConvergence
+      (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
+      (G.rightHyperderivedSpectralObject L).filteredAbutment :=
+  have : TStructure.t.IsGE L a := ‹L.IsGE a›
+  (G.rightHyperderivedSpectralObject L).strongConvergenceOfHasConvergenceBounds Set.univ
+    fun n _ ↦ ⟨_, _, TStructure.t.hasConvergenceBounds_mapHomologicalFunctor_spectralObject _
+      G.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE L (a := a) n⟩
+
+omit [EnoughInjectives D] in
+/-- The degree `p, q` term on page `2` of the hypercohomology spectral sequence of `G` on a
+complex `L` is `RᵖG(Hᵠ(L))`. The `p`th shift of `H⁰ ∘ RG` (for the composite shift sequence) is
+`RG ⋙ homologyFunctor E p`, so `rightDerivedFunctorHomologyIso` identifies it with `RᵖG` on
+objects in degree `0`. Only `p ≥ 0` is needed, the terms with `p < 0` vanishing
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`),
+while `q` ranges over the integers since `L` need not lie in `D^{≥0}`. -/
+noncomputable def rightHyperderivedSpectralSequenceSecondPageXIso (L : DerivedCategory D)
+    (p : ℕ) (q : ℤ) :
+    ((G.rightHyperderivedSpectralSequence L).page 2).X (p, q) ≅
+      (G.rightDerived p).obj ((homologyFunctor D q).obj L) :=
+  spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0) L p q ≪≫
+    (G.rightDerivedFunctorHomologyIso p).app _
+
+omit [EnoughInjectives D] in
+/-- The page-two identification of the hypercohomology spectral sequence is the page-two term of
+the truncation spectral object of `L`, followed by the identification `Hᵖ(RG(M[0])) ≅ RᵖG(M)`. -/
+lemma rightHyperderivedSpectralSequenceSecondPageXIso_hom (L : DerivedCategory D) (p : ℕ)
+    (q : ℤ) :
+    (G.rightHyperderivedSpectralSequenceSecondPageXIso L p q).hom =
+      (spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0) L p q).hom ≫
+        (G.rightDerivedFunctorHomologyIso p).hom.app _ :=
+  (rfl)
+
+omit [EnoughInjectives D] in
+/-- The page-two identification of the hypercohomology spectral sequence commutes with morphisms
+in `D(D)`. -/
+@[reassoc]
+lemma rightHyperderivedSpectralSequenceSecondPageXIso_hom_naturality
+    {L L' : DerivedCategory D} (f : L ⟶ L') (p : ℕ) (q : ℤ) :
+    spectralSequencePageXMap coreE₂Cohomological
+        (G.rightHyperderivedSpectralObjectFunctor.map f) 2 le_rfl (p, q) ≫
+        (G.rightHyperderivedSpectralSequenceSecondPageXIso L' p q).hom =
+      (G.rightHyperderivedSpectralSequenceSecondPageXIso L p q).hom ≫
+        (G.rightDerived p).map ((homologyFunctor D q).map f) :=
+  spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_trans_hom
+    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) f p q (G.rightDerivedFunctorHomologyIso p)
+
 /-- The spectral object of the truncations of `RF(K)` under `H⁰ ∘ RG`, as a functor of the
 complex `K` in `D(C)`. Precomposed with `X ↦ X[0]` it is `rightDerivedCompSpectralObjectFunctor`
 (`singleFunctor_comp_rightDerivedFunctorCompSpectralObjectFunctor`). -/
 noncomputable abbrev rightDerivedFunctorCompSpectralObjectFunctor :
     DerivedCategory C ⥤ Abelian.SpectralObject E EInt :=
-  F.rightDerivedFunctor ⋙ TStructure.t.spectralObjectFunctor ⋙
-    Triangulated.SpectralObject.mapHomologicalFunctorFunctor
-      (G.rightDerivedFunctor ⋙ homologyFunctor E 0) EInt
+  F.rightDerivedFunctor ⋙ G.rightHyperderivedSpectralObjectFunctor
 
 /-- The spectral object of the truncations of `RF(K)` under `H⁰ ∘ RG`, for a complex `K` in
 `D(C)`. -/
@@ -167,7 +256,8 @@ lemma singleFunctor_comp_rightDerivedFunctorCompSpectralObjectFunctor :
   (rfl)
 
 /-- The cohomological spectral sequence `E₂^{p,q} = RᵖG(Hᵠ(RF(K))) ⇒ H^{p+q}(RG(RF(K)))` of a
-composite of right derived functors on a complex `K` in `D(C)`. -/
+composite of right derived functors on a complex `K` in `D(C)`: the hypercohomology spectral
+sequence of `G` on `RF(K)`. -/
 noncomputable abbrev rightDerivedFunctorCompSpectralSequence (K : DerivedCategory C) :=
   (rightDerivedFunctorCompSpectralObject F G K).spectralSequence coreE₂Cohomological
 
@@ -178,10 +268,8 @@ omit [HasInjectiveResolutions D] [EnoughInjectives D] in
 and `H⁰ ∘ RG` vanishes on `D^{≥1}`. -/
 instance (K : DerivedCategory C) [K.IsGE 0] :
     (rightDerivedFunctorCompSpectralObject F G K).IsFirstQuadrant :=
-  have : TStructure.t.IsGE (F.rightDerivedFunctor.obj K) 0 :=
-    F.isGE_rightDerivedFunctor_obj K 0
-  TStructure.t.isFirstQuadrant_mapHomologicalFunctor_spectralObject _
-    G.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE _
+  have : (F.rightDerivedFunctor.obj K).IsGE 0 := F.isGE_rightDerivedFunctor_obj K 0
+  inferInstanceAs (G.rightHyperderivedSpectralObject (F.rightDerivedFunctor.obj K)).IsFirstQuadrant
 
 omit [HasInjectiveResolutions C] [HasInjectiveResolutions D] [EnoughInjectives D] in
 /-- **Strong convergence for a complex bounded below.** For `K ≥ a`, the spectral sequence of a
@@ -192,28 +280,21 @@ noncomputable def rightDerivedFunctorCompSpectralSequenceStrongConvergence (K : 
     (rightDerivedFunctorCompSpectralSequence F G K).StrongConvergence
       (TauCeti.BidegreeAssignment.cohomological 2) Set.univ
       (rightDerivedFunctorCompSpectralObject F G K).filteredAbutment :=
-  have : TStructure.t.IsGE (F.rightDerivedFunctor.obj K) a :=
-    F.isGE_rightDerivedFunctor_obj K a
-  (rightDerivedFunctorCompSpectralObject F G K).strongConvergenceOfHasConvergenceBounds Set.univ
-    fun n _ ↦ ⟨_, _, TStructure.t.hasConvergenceBounds_mapHomologicalFunctor_spectralObject _
-      G.isZero_homologyFunctor_zero_rightDerivedFunctor_obj_of_isGE _ (a := a) n⟩
+  have : (F.rightDerivedFunctor.obj K).IsGE a := F.isGE_rightDerivedFunctor_obj K a
+  G.rightHyperderivedSpectralSequenceStrongConvergence (F.rightDerivedFunctor.obj K) a
 
 omit [EnoughInjectives C]
 
 omit [HasInjectiveResolutions C] [EnoughInjectives D] in
 /-- The degree `p, q` term on page `2` of the spectral sequence of a composite on a complex `K`
-is `RᵖG(Hᵠ(RF(K)))`. The `p`th shift of `H⁰ ∘ RG` (for the composite shift sequence) is
-`RG ⋙ homologyFunctor E p`, so `rightDerivedFunctorHomologyIso` identifies it with `RᵖG` on
-objects in degree `0`. Only `p ≥ 0` is needed, the terms with `p < 0` vanishing
-(`isZero_rightDerivedFunctorCompSpectralSequence_page_two_X_of_neg`), while `q` ranges over the
-integers since `K` need not lie in `D^{≥0}`. -/
+is `RᵖG(Hᵠ(RF(K)))`: the page-two identification
+`rightHyperderivedSpectralSequenceSecondPageXIso` of the hypercohomology spectral sequence of
+`G` on `RF(K)`. -/
 noncomputable def rightDerivedFunctorCompSpectralSequenceSecondPageXIso (K : DerivedCategory C)
     (p : ℕ) (q : ℤ) :
     ((rightDerivedFunctorCompSpectralSequence F G K).page 2).X (p, q) ≅
       (G.rightDerived p).obj ((homologyFunctor D q).obj (F.rightDerivedFunctor.obj K)) :=
-  spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
-      (F.rightDerivedFunctor.obj K) p q ≪≫
-    (G.rightDerivedFunctorHomologyIso p).app _
+  G.rightHyperderivedSpectralSequenceSecondPageXIso (F.rightDerivedFunctor.obj K) p q
 
 omit [HasInjectiveResolutions C] [EnoughInjectives D] in
 /-- The page-two identification for complexes is the page-two term of the truncation spectral
@@ -236,21 +317,7 @@ lemma rightDerivedFunctorCompSpectralSequenceSecondPageXIso_hom_naturality
         (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G L p q).hom =
       (rightDerivedFunctorCompSpectralSequenceSecondPageXIso F G K p q).hom ≫
         (G.rightDerived p).map ((homologyFunctor D q).map (F.rightDerivedFunctor.map f)) :=
-  spectralSequencePageXMap_comp_spectralSequenceFirstPageXIso_trans_hom
-    (G.rightDerivedFunctor ⋙ homologyFunctor E 0) (F.rightDerivedFunctor.map f) p q
-    (G.rightDerivedFunctorHomologyIso p)
-
-omit [HasInjectiveResolutions C] [EnoughInjectives D] in
-/-- The terms `E₂^{p,q}` with `p < 0` of the spectral sequence of a composite on a complex
-vanish: `E₂^{p,q} = Hᵖ(RG(Hᵠ(RF(K))[0]))` and `RG` sends an object in degree `0` to `D^{≥0}`. -/
-lemma isZero_rightDerivedFunctorCompSpectralSequence_page_two_X_of_neg (K : DerivedCategory C)
-    {p : ℤ} (hp : p < 0) (q : ℤ) :
-    IsZero (((rightDerivedFunctorCompSpectralSequence F G K).page 2).X (p, q)) :=
-  have := G.isGE_rightDerivedFunctor_obj_singleFunctor_obj
-    ((homologyFunctor D q).obj (F.rightDerivedFunctor.obj K))
-  (isZero_of_isGE _ 0 p hp).of_iso
-    (spectralSequenceFirstPageXIso (G.rightDerivedFunctor ⋙ homologyFunctor E 0)
-      (F.rightDerivedFunctor.obj K) p q)
+  G.rightHyperderivedSpectralSequenceSecondPageXIso_hom_naturality (F.rightDerivedFunctor.map f) p q
 
 end Complex
 

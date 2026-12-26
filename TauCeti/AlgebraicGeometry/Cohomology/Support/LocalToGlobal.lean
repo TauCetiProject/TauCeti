@@ -262,7 +262,7 @@ def derivedLocalToGlobalSpectralSequenceStrongConvergence (a : ℤ) [K.IsGE a] :
 /-- The degree `p, q` term on page `2` of the local-to-global spectral sequence of a complex `K`
 is the cohomology `Hᵖ(X, 𝓗^q_Z(K))` of the local cohomology sheaf `𝓗^q_Z(K) = Hᵠ(RH_Z(K))`, as an
 `R`-module. The terms with `p < 0` vanish
-(`CategoryTheory.Functor.isZero_rightDerivedFunctorCompSpectralSequence_page_two_X_of_neg`). -/
+(`TStructure.isZero_mapHomologicalFunctor_spectralObject_page_two_X_of_add_le`). -/
 def derivedLocalToGlobalSpectralSequenceSecondPageXIso (p : ℕ) (q : ℤ) :
     ((derivedLocalToGlobalSpectralSequence Z R K).page 2).X (p, q) ≅
       (integerCoherentCohomologyFunctor R X p).obj
