@@ -8,12 +8,14 @@ module
 public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative.Kernel
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Grading
+import TauCeti.Algebra.Group.Units.Hom
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.ChevalleyInvolution
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.SimpleRootFactorization
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.BraidOperator.Basic
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Halves
 
 /-!
-# Braid operators on the positive part of the integral form
+# Braid operators on the halves of the integral form
 
 Let `A = ℤ[v, v⁻¹]`, let `U_A^+` be the positive part of the integral form of the quantized
 enveloping algebra of a Cartan datum, and let `Tᵢ` be Lusztig's braid operator, for `v` with every
@@ -23,6 +25,10 @@ and `U_A^+ ∩ Tᵢ⁻¹(U_A^+)` of those killed by the left skew derivative `L�
 graded pieces of these two intersections. The operator `Tᵢ⁻¹` identifies the pieces of the first
 with those of the second, up to the reflection `sᵢ` of the degree, and the anti-involution `reverse`
 identifies them in the same degree.
+
+For the negative part `U_A^-` it defines the graded pieces of `U_A^- ∩ Tᵢ(U_A^-)` and
+`U_A^- ∩ Tᵢ⁻¹(U_A^-)`. The Chevalley involution identifies them with those for `U_A^+`, with the
+opposite degree.
 
 ## Main definitions and results
 
@@ -36,6 +42,11 @@ identifies them in the same degree.
   `decompose_mem_integralFormPositiveBraidSymmPiece`: the two intersections contain the homogeneous
   components of their elements.
 * `integralFormPositiveBraidPieceReverse`: `reverse` from the first onto the second in degree `β`.
+* `integralFormNegativeBraidPiece`, `integralFormNegativeBraidSymmPiece`: the parts of degree `β` of
+  `U_A^- ∩ Tᵢ(U_A^-)` and `U_A^- ∩ Tᵢ⁻¹(U_A^-)`.
+* `chevalleyInvolution_mem_integralFormNegativeBraidPiece_iff`,
+  `chevalleyInvolution_mem_integralFormNegativeBraidSymmPiece_iff`: their description by the
+  Chevalley involution.
 
 ## References
 
@@ -241,5 +252,74 @@ theorem coe_integralFormPositiveBraidPieceReverse (i : ι) (β : ι →₀ ℤ)
 theorem coe_integralFormPositiveBraidPieceReverse_symm (i : ι) (β : ι →₀ ℤ)
     (x : integralFormPositiveBraidSymmPiece hgen i β) :
     ((integralFormPositiveBraidPieceReverse hgen i β).symm x : U) = reverse D v x := (rfl)
+
+/-- The anti-involution `reverse` maps `x` into the part of degree `β` of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`
+exactly when `x` is in that of `U_A^+ ∩ Tᵢ(U_A^+)`. -/
+theorem reverse_mem_integralFormPositiveBraidSymmPiece_iff {i : ι} {β : ι →₀ ℤ} {x : U} :
+    reverse D v x ∈ integralFormPositiveBraidSymmPiece hgen i β ↔
+      x ∈ integralFormPositiveBraidPiece hgen i β := by
+  constructor
+  · intro h
+    simpa only [coe_integralFormPositiveBraidPieceReverse_symm, reverse_reverse] using
+      ((integralFormPositiveBraidPieceReverse hgen i β).symm ⟨_, h⟩).property
+  · intro h
+    simpa only [coe_integralFormPositiveBraidPieceReverse] using
+      (integralFormPositiveBraidPieceReverse hgen i β ⟨x, h⟩).property
+
+/-! ### The negative part -/
+
+/-- The part of degree `β` of `U_A^- ∩ Tᵢ(U_A^-)`. -/
+def integralFormNegativeBraidPiece (i : ι) (β : ι →₀ ℤ) : Submodule ℤ[T;T⁻¹] U :=
+  integralFormNegativePiece D K β ⊓ (Subalgebra.toSubmodule (integralFormNegative D K)).comap
+    ((braidOperator hgen i).symm.toLinearMap.restrictScalars ℤ[T;T⁻¹])
+
+/-- The part of degree `β` of `U_A^- ∩ Tᵢ⁻¹(U_A^-)`. -/
+def integralFormNegativeBraidSymmPiece (i : ι) (β : ι →₀ ℤ) : Submodule ℤ[T;T⁻¹] U :=
+  integralFormNegativePiece D K β ⊓ (Subalgebra.toSubmodule (integralFormNegative D K)).comap
+    ((braidOperator hgen i).toLinearMap.restrictScalars ℤ[T;T⁻¹])
+
+@[simp]
+theorem mem_integralFormNegativeBraidPiece {i : ι} {β : ι →₀ ℤ} {x : U} :
+    x ∈ integralFormNegativeBraidPiece hgen i β ↔ x ∈ integralFormNegativePiece D K β ∧
+      (braidOperator hgen i).symm x ∈ integralFormNegative D K := Iff.rfl
+
+@[simp]
+theorem mem_integralFormNegativeBraidSymmPiece {i : ι} {β : ι →₀ ℤ} {x : U} :
+    x ∈ integralFormNegativeBraidSymmPiece hgen i β ↔ x ∈ integralFormNegativePiece D K β ∧
+      braidOperator hgen i x ∈ integralFormNegative D K := Iff.rfl
+
+/-- The powers of `-vᵢ` are units of `A`, so an `A`-subalgebra contains a multiple of `x` by one of
+them exactly when it contains `x`. -/
+private theorem neg_pow_zpow_smul_mem_iff (S : Subalgebra ℤ[T;T⁻¹] U) (d : ℕ) (n : ℤ) {x : U} :
+    (-v ^ d) ^ n • x ∈ S ↔ x ∈ S := by
+  let u : ℤ[T;T⁻¹]ˣ := -(isUnit_T (R := ℤ) d).unit
+  have hu : algebraMap ℤ[T;T⁻¹] K u = -v ^ d := by
+    rw [Units.val_neg, IsUnit.unit_spec, map_neg, algebraMap_T_eq_laurentParameter_zpow,
+      zpow_natCast]
+  rw [← hu, ← map_units_zpow, algebraMap_smul, ← Units.smul_def]
+  exact (Subalgebra.toSubmodule S).smul_mem_iff' (u ^ n)
+
+/-- The Chevalley involution maps `x` into the part of degree `β` of `U_A^- ∩ Tᵢ(U_A^-)` exactly
+when `x` is in the part of degree `-β` of `U_A^+ ∩ Tᵢ(U_A^+)`. -/
+theorem chevalleyInvolution_mem_integralFormNegativeBraidPiece_iff {i : ι} {β : ι →₀ ℤ} {x : U} :
+    chevalleyInvolution D v x ∈ integralFormNegativeBraidPiece hgen i β ↔
+      x ∈ integralFormPositiveBraidPiece hgen i (-β) := by
+  rw [mem_integralFormNegativeBraidPiece, mem_integralFormPositiveBraidPiece,
+    chevalleyInvolution_mem_integralFormNegativePiece_iff]
+  refine and_congr_right fun hx => ?_
+  rw [braidOperator_symm_chevalleyInvolution hgen i (mem_integralFormPositivePiece.1 hx).2,
+    neg_pow_zpow_smul_mem_iff, chevalleyInvolution_mem_integralFormNegative_iff]
+
+/-- The Chevalley involution maps `x` into the part of degree `β` of `U_A^- ∩ Tᵢ⁻¹(U_A^-)` exactly
+when `x` is in the part of degree `-β` of `U_A^+ ∩ Tᵢ⁻¹(U_A^+)`. -/
+theorem chevalleyInvolution_mem_integralFormNegativeBraidSymmPiece_iff {i : ι} {β : ι →₀ ℤ}
+    {x : U} :
+    chevalleyInvolution D v x ∈ integralFormNegativeBraidSymmPiece hgen i β ↔
+      x ∈ integralFormPositiveBraidSymmPiece hgen i (-β) := by
+  rw [mem_integralFormNegativeBraidSymmPiece, mem_integralFormPositiveBraidSymmPiece,
+    chevalleyInvolution_mem_integralFormNegativePiece_iff]
+  refine and_congr_right fun hx => ?_
+  rw [braidOperator_chevalleyInvolution hgen i (mem_integralFormPositivePiece.1 hx).2,
+    neg_pow_zpow_smul_mem_iff, chevalleyInvolution_mem_integralFormNegative_iff]
 
 end TauCeti.QuantizedEnvelopingAlgebra
