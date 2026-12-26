@@ -441,6 +441,13 @@ lemma modifiedDatum_root (L : ℕ) (hL : 0 < L) :
 lemma modifiedDatum_coroot (L : ℕ) (hL : 0 < L) :
     (D.modifiedDatum L hL).coroot = D.modifiedCoroot L := (rfl)
 
+/-- `⟨ν, hᵢ⟩ = ℓᵢ ⟨ν, hᵢ*⟩` for `ν ∈ X*`. -/
+lemma pairing_coroot_eq_frobeniusOrder_mul {L : ℕ} (hL : 0 < L) (ν : D.modifiedWeightLattice L)
+    (i : ι) : D.pairing (ν : X) (D.coroot i) = D.frobeniusOrder L i *
+      (D.modifiedDatum L hL).pairing ν ((D.modifiedDatum L hL).coroot i) := by
+  rw [modifiedDatum_pairing, modifiedDatum_coroot, Dual.eval_apply, modifiedCoroot_apply,
+    Int.mul_ediv_cancel' ((D.mem_modifiedWeightLattice_iff L (ν : X)).1 ν.property i)]
+
 @[simp]
 lemma modifiedDatum_symmetrizer (L : ℕ) (hL : 0 < L) (i : ι) :
     (D.modifiedDatum L hL).symmetrizer i = D.frobeniusOrder L i ^ 2 * D.symmetrizer i := by
