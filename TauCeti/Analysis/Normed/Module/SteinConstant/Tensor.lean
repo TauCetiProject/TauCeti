@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.SteinConstant
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.MeasureTheory.Integral.TensorCoordinates
 import TauCeti.Probability.Independence.InfinitePi
@@ -36,8 +37,8 @@ tensor of the two conditioned sums. Averaging over the inner copies bounds the `
 combined numerator below by the product of the two numerators, and the `L∞` norm of the
 combined denominator above by the product of the two denominators.
 
-On Qiu's iterated mixed norms this makes the Stein constants of the coordinates grow
-geometrically with the depth of the iteration.
+On Qiu's iterated mixed norms with `p ≠ q`, this makes the Stein constants of the coordinates
+grow at least geometrically with the depth of the iteration.
 
 ## References
 
@@ -101,14 +102,6 @@ section Product
 variable {Ω T : Type} [mΩ : MeasurableSpace Ω] [mT : MeasurableSpace T]
   (μ : Measure Ω) [IsProbabilityMeasure μ] (ν : Measure T) [IsProbabilityMeasure ν]
 
-/-- Reading the first `n` inner copies of the combined experiment. -/
-private theorem measurePreserving_prodMap_restrict (n : ℕ) :
-    MeasurePreserving (Prod.map id fun t : ℕ → T ↦ fun k : Fin n ↦ t k)
-      (μ.prod (Measure.infinitePi fun _ : ℕ ↦ ν)) (μ.prod (Measure.pi fun _ : Fin n ↦ ν)) := by
-  refine (MeasurePreserving.id μ).prod ?_
-  simpa only [Measure.infinitePi_eq_pi] using
-    measurePreserving_infinitePi_comp_of_injective (fun _ : ℕ ↦ ν) Fin.val_injective
-
 /-- A product coefficient of the combined experiment is a.e. strongly measurable. -/
 private theorem aestronglyMeasurable_mul_comp {u : Ω → 𝕜} {v : T → 𝕜}
     (hu : AEStronglyMeasurable u μ) (hv : AEStronglyMeasurable v ν) (k : ℕ) :
@@ -127,6 +120,46 @@ private theorem aestronglyMeasurable_sum_sum_mul_smul {n m : ℕ} {u : Fin n →
       (μ.prod (Measure.infinitePi fun _ ↦ ν)) :=
   Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ Finset.aestronglyMeasurable_fun_sum _ fun l _ ↦
     (aestronglyMeasurable_mul_comp μ ν (hu k) (hv l) k).smul_const _
+
+omit [IsScalarTower ℝ 𝕜 E] [IsProbabilityMeasure μ] in
+/-- On finitely many inner copies, the outer moduli weighted by the inner norms of the copies
+are a.e. strongly measurable. -/
+private theorem aestronglyMeasurable_sum_norm_smul_ofReal_norm_smul {n m : ℕ} (i : Fin n ↪ ι)
+    (j : Fin m ↪ κ) {α : Fin n → Ω → 𝕜} {β : Fin m → T → 𝕜}
+    (hα : ∀ k, AEStronglyMeasurable (α k) μ) (hβ : ∀ l, AEStronglyMeasurable (β l) ν) :
+    AEStronglyMeasurable (fun w : Ω × (Fin n → T) ↦
+        ∑ k, ‖∑ l, β l (w.2 k) • y (j l)‖ • (‖α k w.1‖ : 𝕜) • x (i k))
+      (μ.prod (Measure.pi fun _ ↦ ν)) := by
+  have hR : AEStronglyMeasurable (fun t ↦ ‖∑ l, β l t • y (j l)‖) ν :=
+    (Finset.aestronglyMeasurable_fun_sum _ fun l _ ↦ (hβ l).smul_const _).norm
+  have heval (k : Fin n) : AEStronglyMeasurable (fun t : Fin n → T ↦ ‖∑ l, β l (t k) • y (j l)‖)
+      (Measure.pi fun _ ↦ ν) :=
+    hR.comp_measurePreserving (measurePreserving_eval _ k)
+  have hg (k : Fin n) : AEStronglyMeasurable (fun ω ↦ (‖α k ω‖ : 𝕜) • x (i k)) μ :=
+    (RCLike.continuous_ofReal.comp_aestronglyMeasurable (hα k).norm).smul_const _
+  exact Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (heval k).comp_snd.smul (hg k).comp_fst
+
+/-- **Transport to finitely many inner copies.** By the tensor norm formula, the `Lʳ` norm of a
+combination with product coefficients on the combined experiment is the `Lʳ` norm, on the first
+`n` inner copies, of the outer moduli weighted by the inner norms of the copies. -/
+private theorem eLpNorm_sum_sum_mul_smul_eq
+    (hz : ∀ (s : Finset ι) (u : Finset κ) (c : ι → κ → 𝕜),
+      ‖∑ a ∈ s, ∑ b ∈ u, c a b • z (a, b)‖ = ‖∑ a ∈ s, (‖∑ b ∈ u, c a b • y b‖ : 𝕜) • x a‖)
+    {n m : ℕ} (i : Fin n ↪ ι) (j : Fin m ↪ κ) {α : Fin n → Ω → 𝕜} {β : Fin m → T → 𝕜}
+    (hα : ∀ k, AEStronglyMeasurable (α k) μ) (hβ : ∀ l, AEStronglyMeasurable (β l) ν)
+    (r : ℝ≥0∞) :
+    eLpNorm (fun w : Ω × (ℕ → T) ↦ ∑ k, ∑ l, (α k w.1 * β l (w.2 k)) • z (i k, j l)) r
+        (μ.prod (Measure.infinitePi fun _ ↦ ν)) =
+      eLpNorm (fun w : Ω × (Fin n → T) ↦
+          ∑ k, ‖∑ l, β l (w.2 k) • y (j l)‖ • (‖α k w.1‖ : 𝕜) • x (i k)) r
+        (μ.prod (Measure.pi fun _ ↦ ν)) := by
+  have hH := aestronglyMeasurable_sum_norm_smul_ofReal_norm_smul μ ν (x := x) (y := y) i j hα hβ
+  -- Reading the first `n` inner copies of the combined experiment.
+  have hπ := (MeasurePreserving.id μ).prod
+    (measurePreserving_infinitePi_pi_comp_of_injective (fun _ : ℕ ↦ ν) (Fin.val_injective (n := n)))
+  rw [← eLpNorm_comp_measurePreserving hH hπ]
+  exact eLpNorm_congr_norm_ae (aestronglyMeasurable_sum_sum_mul_smul μ ν hα hβ _)
+    (hH.comp_measurePreserving hπ) (.of_forall fun w ↦ norm_sum_sum_mul_smul hz i j _ _)
 
 /-- The filtration of the combined experiment: at time `(m + 1) * k + l`, for `l ≤ m`, it
 reveals the outer level `k`, the inner copies before `k` and level `l` of inner copy `k`. -/
@@ -149,12 +182,7 @@ private theorem condExp_productFiltration_ae_eq (F : Filtration ℕ mΩ) (G : Fi
   set P := μ.prod (Measure.infinitePi fun _ : ℕ ↦ ν)
   have hπ : MeasurePreserving ((fun t : ℕ → T ↦ t k) ∘ Prod.snd) P ν :=
     Probability.measurePreserving_eval_snd_prod_infinitePi (μ := μ) (fun _ : ℕ ↦ ν) k
-  -- A function of a measure-preserving image is measurable for the pulled-back σ-algebra.
-  have hcomap {β : Type} [mβ : MeasurableSpace β] {ρ : Measure β} {g : Ω × (ℕ → T) → β}
-      (hg : MeasurePreserving g P ρ) {f : β → 𝕜} (hf : AEStronglyMeasurable f ρ) :
-      AEStronglyMeasurable[mβ.comap g] (f ∘ g) P :=
-    ⟨hf.mk f ∘ g, hf.stronglyMeasurable_mk.comp_measurable (comap_measurable g),
-      hg.quasiMeasurePreserving.ae_eq_comp hf.ae_eq_mk⟩
+  have hπ₁ : MeasurePreserving Prod.fst P μ := measurePreserving_fst
   have h := Filtration.condExp_lexicographic_bilin_ae_eq (F.comap measurable_fst)
     (fun k ↦ G.comap ((measurable_pi_apply k).comp measurable_snd))
     (fun k ↦ mT.comap fun w : Ω × (ℕ → T) ↦ w.2 k)
@@ -164,14 +192,16 @@ private theorem condExp_productFiltration_ae_eq (F : Filtration ℕ mΩ) (G : Fi
     ((Filtration.comap_apply _ _ _).trans_le (MeasurableSpace.comap_mono (F.le k)))
     (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi (μ := μ) (m := mΩ) fun _ : ℕ ↦ ν)
     (ContinuousLinearMap.mul ℝ 𝕜) hl (f := a ∘ Prod.fst) (g := b ∘ (fun t : ℕ → T ↦ t k) ∘ Prod.snd)
-    (hcomap measurePreserving_fst ha.aestronglyMeasurable)
-    (measurePreserving_fst.integrable_comp_of_integrable ha) (hcomap hπ hb.aestronglyMeasurable)
+    ((hπ₁.map_eq.symm ▸ ha.aestronglyMeasurable).comp_ae_measurable' hπ₁.aemeasurable)
+    (hπ₁.integrable_comp_of_integrable ha)
+    ((hπ.map_eq.symm ▸ hb.aestronglyMeasurable).comp_ae_measurable' hπ.aemeasurable)
     (hπ.integrable_comp_of_integrable hb)
+  rw [productFiltration]
   filter_upwards [h, condExp_prod_fst (ν := Measure.infinitePi fun _ : ℕ ↦ ν) (F.le k)
     ha.aestronglyMeasurable, hπ.condExp_comap (G.le l) hb.aestronglyMeasurable] with w hw h₁ h₂
   simp only [ContinuousLinearMap.mul_apply', Filtration.comap_apply] at hw
   rw [h₁, h₂] at hw
-  exact hw
+  simpa only [Function.comp_apply] using hw
 
 /-- **Numerator of the combined test.** Averaging over independent inner copies bounds the `L¹`
 norm of the tensor of two sums below by the product of their `L¹` norms. -/
@@ -193,19 +223,13 @@ private theorem eLpNorm_mul_eLpNorm_le_eLpNorm_tensor
   have hg (k : Fin n) : AEStronglyMeasurable (g k) μ :=
     (RCLike.continuous_ofReal.comp_aestronglyMeasurable (hα k).norm).smul_const _
   set H : Ω × (Fin n → T) → E := fun w ↦ ∑ k, R (w.2 k) • g k w.1
-  have hH : AEStronglyMeasurable H (μ.prod (Measure.pi fun _ ↦ ν)) := by
-    have heval (k : Fin n) : AEStronglyMeasurable (fun t : Fin n → T ↦ R (t k))
-        (Measure.pi fun _ ↦ ν) :=
-      hR.aestronglyMeasurable.comp_measurePreserving (measurePreserving_eval _ k)
-    exact Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (heval k).comp_snd.smul (hg k).comp_fst
+  have hH : AEStronglyMeasurable H (μ.prod (Measure.pi fun _ ↦ ν)) :=
+    aestronglyMeasurable_sum_norm_smul_ofReal_norm_smul μ ν i j hα
+      fun l ↦ (hβ l).aestronglyMeasurable
   -- Transport the combined numerator to finitely many inner copies.
   have htrans : eLpNorm (fun w : Ω × (ℕ → T) ↦ ∑ k, ∑ l, (α k w.1 * β l (w.2 k)) • z (i k, j l))
-      1 (μ.prod (Measure.infinitePi fun _ ↦ ν)) = eLpNorm H 1 (μ.prod (Measure.pi fun _ ↦ ν)) := by
-    rw [← eLpNorm_comp_measurePreserving hH (measurePreserving_prodMap_restrict μ ν n)]
-    exact eLpNorm_congr_norm_ae
-      (aestronglyMeasurable_sum_sum_mul_smul μ ν hα (fun l ↦ (hβ l).aestronglyMeasurable) _)
-      (hH.comp_measurePreserving (measurePreserving_prodMap_restrict μ ν n))
-      (.of_forall fun w ↦ norm_sum_sum_mul_smul hz i j _ _)
+      1 (μ.prod (Measure.infinitePi fun _ ↦ ν)) = eLpNorm H 1 (μ.prod (Measure.pi fun _ ↦ ν)) :=
+    eLpNorm_sum_sum_mul_smul_eq μ ν hz i j hα (fun l ↦ (hβ l).aestronglyMeasurable) 1
   -- Each fixed outer point gives the product lower bound for the inner average.
   have hpoint (ω : Ω) : ENNReal.ofReal ((∫ t, R t ∂ν) * ‖∑ k, g k ω‖) ≤
       ∫⁻ t, ‖∑ k, R (t k) • g k ω‖ₑ ∂Measure.pi fun _ ↦ ν := by
@@ -250,12 +274,6 @@ private theorem eLpNorm_tensor_le_eLpNorm_mul_eLpNorm
   have hQ : AEStronglyMeasurable Q ν := hsum.aestronglyMeasurable.norm
   have hf (k : Fin n) : AEStronglyMeasurable (f k) μ :=
     (RCLike.continuous_ofReal.comp_aestronglyMeasurable (ha k).norm).smul_const _
-  set H : Ω × (Fin n → T) → E := fun w ↦ ∑ k, Q (w.2 k) • f k w.1
-  have hH : AEStronglyMeasurable H (μ.prod (Measure.pi fun _ ↦ ν)) := by
-    have heval (k : Fin n) : AEStronglyMeasurable (fun t : Fin n → T ↦ Q (t k))
-        (Measure.pi fun _ ↦ ν) :=
-      hQ.comp_measurePreserving (measurePreserving_eval _ k)
-    exact Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦ (heval k).comp_snd.smul (hf k).comp_fst
   -- Signs do not change the norm of a combination of the moduli.
   have hsign : ∀ᵐ ω ∂μ, ∀ ε : Fin n → ℤˣ, ‖∑ k, ε k • f k ω‖ ≤ ‖∑ k, f k ω‖ := by
     refine .of_forall fun ω ε ↦ le_of_eq ?_
@@ -267,16 +285,12 @@ private theorem eLpNorm_tensor_le_eLpNorm_mul_eLpNorm
           refine congrArg _ (Finset.sum_congr rfl fun k _ ↦ ?_)
           rcases Int.units_eq_one_or (ε k) with h | h <;> simp [c, hf_def, h]
   have hbound : ∀ᵐ t ∂ν, |Q t| ≤ B := by
-    filter_upwards [ae_le_eLpNormEssSup (μ := ν) (f := fun t ↦ ∑ l, b l t • y (j l))] with t ht
-    rw [abs_norm, ← ENNReal.ofReal_le_iff_le_toReal hsum.eLpNorm_ne_top, ofReal_norm,
-      eLpNorm_exponent_top hsum.aestronglyMeasurable]
-    exact ht
-  calc _ = eLpNorm H ∞ (μ.prod (Measure.pi fun _ ↦ ν)) := by
-        rw [← eLpNorm_comp_measurePreserving hH (measurePreserving_prodMap_restrict μ ν n)]
-        exact eLpNorm_congr_norm_ae
-          (aestronglyMeasurable_sum_sum_mul_smul μ ν ha (fun l ↦ (hb l).aestronglyMeasurable) _)
-          (hH.comp_measurePreserving (measurePreserving_prodMap_restrict μ ν n))
-          (.of_forall fun w ↦ norm_sum_sum_mul_smul hz i j _ _)
+    filter_upwards [ae_le_lpNorm_exponent_top hsum] with t ht
+    rw [← toReal_eLpNorm] at ht
+    rwa [abs_norm]
+  calc _ = eLpNorm (fun w : Ω × (Fin n → T) ↦ ∑ k, Q (w.2 k) • f k w.1) ∞
+        (μ.prod (Measure.pi fun _ ↦ ν)) :=
+        eLpNorm_sum_sum_mul_smul_eq μ ν hz i j ha (fun l ↦ (hb l).aestronglyMeasurable) ∞
     _ ≤ ENNReal.ofReal B * eLpNorm (fun ω ↦ ∑ k, f k ω) ∞ μ :=
         eLpNorm_sum_smul_comp_eval_le hsign (fun _ ↦ hQ) ENNReal.toReal_nonneg (fun _ ↦ hbound) hf ∞
     _ = _ := by
@@ -378,10 +392,12 @@ private theorem steinConstant_mul_eLpNorm_le
 
 end RealScalars
 
-/-- **Stein constants of tensor families** (Qiu). Let `x` be a 1-unconditional family and
-`z` a family indexed by pairs, whose finite combinations have the iterated norm
-`‖∑ᵢ ∑ⱼ cᵢⱼ z (i, j)‖ = ‖∑ᵢ ‖∑ⱼ cᵢⱼ yⱼ‖ xᵢ‖` built from `x` and a family `y`. Then the Stein
-constant of `z` is at least the product of the Stein constants of `x` and `y`. -/
+/-- **Stein constants of tensor families** (Qiu). Let `x` be a 1-unconditional family, in the
+sense that the norm of a finite combination depends only on the moduli of its coefficients (over
+`ℂ` this is stronger than invariance under sign changes). Let `z` be a family indexed by pairs,
+whose finite combinations have the iterated norm `‖∑ᵢ ∑ⱼ cᵢⱼ z (i, j)‖ = ‖∑ᵢ ‖∑ⱼ cᵢⱼ yⱼ‖ xᵢ‖`
+built from `x` and a family `y`. Then the Stein constant of `z` is at least the product of the
+Stein constants of `x` and `y`. -/
 theorem steinConstant_mul_steinConstant_le
     (hx : ∀ (s : Finset ι) (c : ι → 𝕜), ‖∑ a ∈ s, (‖c a‖ : 𝕜) • x a‖ = ‖∑ a ∈ s, c a • x a‖)
     (hz : ∀ (s : Finset ι) (u : Finset κ) (c : ι → κ → 𝕜),

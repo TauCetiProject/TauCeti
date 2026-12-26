@@ -344,6 +344,26 @@ theorem basis_apply (n : ℕ) (k : Index n) :
   rw [← Module.Basis.equivFun_symm_apply, basis, Module.Basis.equivFun_ofEquivFun,
     LinearEquiv.symm_symm]
 
+/-- A combination of basis vectors over a finite set of leaves has the coefficients, extended by
+zero, as its leaf values. -/
+theorem finsetSum_smul_basis (n : ℕ) (s : Finset (Index n)) (c : Index n → 𝕜) :
+    ∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k =
+      leafEquiv (p := p) (q := q) 𝕜 𝕜 n fun k ↦ if k ∈ s then c k else 0 := by
+  rw [← sum_smul_basis]
+  simp [ite_smul, Finset.sum_ite_mem]
+
+variable {𝕜} in
+/-- The norm of a finite combination of the coordinate basis depends only on the norms of its
+coefficients. -/
+theorem norm_sum_smul_basis_congr (n : ℕ) {s : Finset (Index n)} {c d : Index n → 𝕜}
+    (h : ∀ k ∈ s, ‖c k‖ = ‖d k‖) :
+    ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ =
+      ‖∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k‖ := by
+  rw [finsetSum_smul_basis, finsetSum_smul_basis]
+  refine norm_leafEquiv_congr fun k ↦ ?_
+  split_ifs with hk
+  exacts [h k hk, rfl]
+
 variable {𝕜} in
 /-- The coordinate basis of an iterate is 1-unconditional: changing the signs of the
 coefficients does not change the norm of a finite combination. -/
@@ -351,14 +371,9 @@ theorem norm_sum_units_smul_smul_basis (n : ℕ) (s : Finset (Index n)) (c : Ind
     (ε : Index n → ℤˣ) :
     ‖∑ k ∈ s, ε k • c k • basis (p := p) (q := q) 𝕜 n k‖ =
       ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ := by
-  have hs (d : Index n → 𝕜) : ∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k =
-      ∑ k, (if k ∈ s then d k else 0) • basis (p := p) (q := q) 𝕜 n k := by
-    simp [ite_smul, Finset.sum_ite_mem]
-  simp_rw [← smul_assoc, hs, sum_smul_basis]
-  refine norm_leafEquiv_congr fun k ↦ ?_
-  split_ifs
-  · rcases Int.units_eq_one_or (ε k) with h | h <;> simp [h]
-  · rfl
+  simp_rw [← smul_assoc]
+  exact norm_sum_smul_basis_congr n fun k _ ↦ by
+    rcases Int.units_eq_one_or (ε k) with h | h <;> simp [h]
 
 variable {𝕜 E} in
 /-- The norm of an iterate of depth `n + 1` is the norm, in the first block `ℓ^p_2(ℓ^q_2)`, of
@@ -367,26 +382,49 @@ theorem norm_leafEquiv_succ (n : ℕ) (y : Index (n + 1) → E) :
     ‖leafEquiv (p := p) (q := q) 𝕜 E (n + 1) y‖ =
       ‖leafEquiv (p := p) (q := q) ℝ ℝ 1
         fun a ↦ ‖leafEquiv (p := p) (q := q) 𝕜 E n fun k ↦ y ⟨a.1, a.2.1, k⟩‖‖ := by
-  have h (i j : Fin 2) : ‖leafEquiv (p := p) (q := q) 𝕜 E (n + 1) y i j‖ =
-      ‖leafEquiv (p := p) (q := q) ℝ ℝ 1
-        (fun a ↦ ‖leafEquiv (p := p) (q := q) 𝕜 E n fun k ↦ y ⟨a.1, a.2.1, k⟩‖) i j‖ := by
-    rw [leafEquiv_succ_apply, leafEquiv_succ_apply, leafEquiv_zero_apply, Real.norm_eq_abs,
-      abs_norm]
-  exact le_antisymm (PiLp.norm_mono fun i ↦ PiLp.norm_mono fun j ↦ (h i j).le)
-    (PiLp.norm_mono fun i ↦ PiLp.norm_mono fun j ↦ (h i j).ge)
+  refine PiLp.norm_eq_of_forall_norm_eq fun i ↦ PiLp.norm_eq_of_forall_norm_eq fun j ↦ ?_
+  rw [leafEquiv_succ_apply, leafEquiv_succ_apply, leafEquiv_zero_apply, Real.norm_eq_abs,
+    abs_norm]
 
 /-- Over `ℝ` or `ℂ`, a finite combination of the coordinate basis has the same norm as the
 combination with the moduli of its coefficients. -/
 theorem norm_sum_ofReal_norm_smul_basis {𝕜 : Type*} [RCLike 𝕜] (n : ℕ) (s : Finset (Index n))
     (c : Index n → 𝕜) :
     ‖∑ k ∈ s, (‖c k‖ : 𝕜) • basis (p := p) (q := q) 𝕜 n k‖ =
-      ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ := by
-  have hs (d : Index n → 𝕜) : ∑ k ∈ s, d k • basis (p := p) (q := q) 𝕜 n k =
-      ∑ k, (if k ∈ s then d k else 0) • basis (p := p) (q := q) 𝕜 n k := by
-    simp [ite_smul, Finset.sum_ite_mem]
-  simp_rw [hs, sum_smul_basis]
-  refine norm_leafEquiv_congr fun k ↦ ?_
-  split_ifs <;> simp
+      ‖∑ k ∈ s, c k • basis (p := p) (q := q) 𝕜 n k‖ :=
+  norm_sum_smul_basis_congr n fun k _ ↦ by simp
+
+/-- The leaves of depth `n + 1` are the pairs of a first-block position and a leaf of depth `n`
+below it. -/
+def indexSuccEquiv (n : ℕ) : Index 1 × Index n ≃ Index (n + 1) where
+  toFun w := ⟨w.1.1, w.1.2.1, w.2⟩
+  invFun k := (⟨k.1, k.2.1, PUnit.unit⟩, k.2.2)
+  left_inv := by rintro ⟨⟨i, j, ⟨⟩⟩, k⟩; rfl
+  right_inv := by rintro ⟨i, j, k⟩; rfl
+
+/-- The coordinates of depth `n + 1` form the tensor family of the first-block coordinates and
+the coordinates of depth `n`: a finite combination has the norm of the first-block combination
+of the norms of its depth-`n` blocks. -/
+theorem norm_sum_sum_smul_basis_indexSuccEquiv {𝕜 : Type*} [RCLike 𝕜] (n : ℕ)
+    (s : Finset (Index 1)) (u : Finset (Index n)) (c : Index 1 → Index n → 𝕜) :
+    ‖∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1) (indexSuccEquiv n (a, k))‖ =
+      ‖∑ a ∈ s, (‖∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k‖ : 𝕜) •
+        basis (p := p) (q := q) 𝕜 1 a‖ := by
+  -- Reindex the double sum by the leaves of depth `n + 1` below `s` and `u`.
+  have hlhs : ∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1)
+        (indexSuccEquiv n (a, k)) =
+      ∑ K ∈ (s ×ˢ u).map (indexSuccEquiv n).toEmbedding,
+        c ((indexSuccEquiv n).symm K).1 ((indexSuccEquiv n).symm K).2 •
+          basis (p := p) (q := q) 𝕜 (n + 1) K := by
+    rw [Finset.sum_map, Finset.sum_product]
+    simp
+  rw [hlhs, finsetSum_smul_basis, finsetSum_smul_basis, norm_leafEquiv_succ]
+  simp_rw [finsetSum_smul_basis]
+  refine norm_leafEquiv_congr fun a ↦ ?_
+  rcases a with ⟨i, j, ⟨⟩⟩
+  -- By definition, `indexSuccEquiv` splits a leaf into its first-block position and its leaf.
+  have he (k : Index n) : (indexSuccEquiv n).symm ⟨i, j, k⟩ = (⟨i, j, PUnit.unit⟩, k) := rfl
+  by_cases ha : (⟨i, j, PUnit.unit⟩ : Index 1) ∈ s <;> simp [ha, he, ← Pi.zero_def]
 
 end QiuIterate
 end TauCeti

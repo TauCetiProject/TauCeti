@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import TauCeti.Analysis.Normed.Lp.PiLp.QiuIterate.Basic
 public import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Basic
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Coordinates
-public import TauCeti.Analysis.Normed.Module.UMD.Randomized.DirectSum
 import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Normed.Lp.ProdLp.FinTwo
 import TauCeti.Analysis.Normed.Lp.ProdLp.QiuProjection.Norm
@@ -37,8 +37,9 @@ coordinates of depth `n`, so their Stein constant is at least the product of tho
 constants (`TauCeti.steinConstant_mul_steinConstant_le`). Hence the Stein constant of the
 coordinates of depth `n + 1` is at least `c(p, q) ^ (n + 1)`, and the upper randomized UMD
 constant of the iterate of depth `n` is at least `c(p, q) ^ n`. Off the diagonal these grow
-geometrically, so the ℓʳ sum of all iterates, reflexive for `1 < r < ∞`, has
-infinite upper randomized UMD constant: it is a reflexive space without UMD.
+geometrically, so the ℓˢ sum of all iterates has infinite upper randomized UMD constant at every
+finite exponent `r ≥ 1`. For `1 < s < ∞` this sum is reflexive, so it is a reflexive space
+without UMD.
 
 ## References
 
@@ -212,50 +213,6 @@ section Tensor
 
 variable {𝕜 : Type*} [RCLike 𝕜]
 
-/-- The leaves of depth `n + 1` are the pairs of a first-block position and a leaf of depth `n`
-below it. -/
-private def indexSuccEquiv (n : ℕ) : Index 1 × Index n ≃ Index (n + 1) where
-  toFun w := ⟨w.1.1, w.1.2.1, w.2⟩
-  invFun k := (⟨k.1, k.2.1, PUnit.unit⟩, k.2.2)
-  left_inv := by rintro ⟨⟨i, j, ⟨⟩⟩, k⟩; rfl
-  right_inv := by rintro ⟨i, j, k⟩; rfl
-
-/-- The coordinates of depth `n + 1` form the tensor family of the first-block coordinates and
-the coordinates of depth `n`. -/
-private theorem norm_sum_sum_smul_basis_indexSuccEquiv (n : ℕ) (s : Finset (Index 1))
-    (u : Finset (Index n)) (c : Index 1 → Index n → 𝕜) :
-    ‖∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1) (indexSuccEquiv n (a, k))‖ =
-      ‖∑ a ∈ s, (‖∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k‖ : 𝕜) •
-        basis (p := p) (q := q) 𝕜 1 a‖ := by
-  -- Extend the coefficients by zero outside `s` and `u`.
-  set d : Index 1 → Index n → 𝕜 := fun a k ↦ if a ∈ s ∧ k ∈ u then c a k else 0
-  have hd (a : Index 1) (ha : a ∈ s) :
-      ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k = leafEquiv (p := p) (q := q) 𝕜 𝕜 n (d a) := by
-    rw [← sum_smul_basis]
-    simp [d, ha, ite_smul, Finset.sum_ite_mem]
-  have hd₀ (a : Index 1) (ha : a ∉ s) : d a = 0 := funext fun k ↦ by simp [d, ha]
-  have hlhs :
-      ∑ a ∈ s, ∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 (n + 1) (indexSuccEquiv n (a, k)) =
-      leafEquiv (p := p) (q := q) 𝕜 𝕜 (n + 1)
-        fun K ↦ d ((indexSuccEquiv n).symm K).1 ((indexSuccEquiv n).symm K).2 := by
-    rw [← sum_smul_basis, ← (indexSuccEquiv n).sum_comp, Fintype.sum_prod_type]
-    simp only [Equiv.symm_apply_apply]
-    rw [← Finset.sum_subset (Finset.subset_univ s) fun a _ ha ↦ by simp [hd₀ a ha]]
-    refine Finset.sum_congr rfl fun a ha ↦ ?_
-    rw [← Finset.sum_subset (Finset.subset_univ u) fun k _ hk ↦ by simp [d, hk]]
-    exact Finset.sum_congr rfl fun k hk ↦ by simp [d, ha, hk]
-  have hrhs : ∑ a ∈ s, (‖∑ k ∈ u, c a k • basis (p := p) (q := q) 𝕜 n k‖ : 𝕜) •
-        basis (p := p) (q := q) 𝕜 1 a =
-      leafEquiv (p := p) (q := q) 𝕜 𝕜 1
-        fun a ↦ (‖leafEquiv (p := p) (q := q) 𝕜 𝕜 n (d a)‖ : 𝕜) := by
-    rw [← sum_smul_basis]
-    exact (Finset.sum_congr rfl fun a ha ↦ by rw [hd a ha]).trans
-      (Finset.sum_subset (Finset.subset_univ s) fun a _ ha ↦ by simp [hd₀ a ha])
-  rw [hlhs, hrhs, norm_leafEquiv_succ]
-  refine norm_leafEquiv_congr fun a ↦ ?_
-  rcases a with ⟨i, j, ⟨⟩⟩
-  simp [indexSuccEquiv]
-
 /-- **Stein constants along Qiu's iterates.** The Stein constant of the coordinates of depth
 `n + 1` is at least the product of the Stein constants of the first-block coordinates and of the
 coordinates of depth `n`. -/
@@ -295,16 +252,25 @@ theorem ofReal_norm_qiuProjection_pow_le_betaRandom (n : ℕ) {r : ℝ≥0∞} (
       (steinConstant_basis_le_betaRandom p q (n + 1) hr hr_top)
 
 variable (𝕜) in
-/-- **A reflexive space without UMD** (Qiu). Off the diagonal `p ≠ q`, the ℓʳ sum of the
-iterates has infinite optimal upper randomized UMD constant at every finite exponent `r ≥ 1`. -/
-theorem betaRandom_lp_eq_top_of_ne (hpq : p ≠ q) {r : ℝ≥0∞} [Fact (1 ≤ r)] (hr_top : r ≠ ∞) :
-    UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) r) true r = ∞ := by
+/-- **The ℓˢ sum of Qiu's iterates fails UMD** (Qiu). Off the diagonal `p ≠ q`, the ℓˢ sum of
+the iterates has infinite optimal upper randomized UMD constant at every finite exponent
+`r ≥ 1`, for every sum exponent `s ≥ 1`. For `1 < s < ∞` this sum is reflexive by
+`TauCeti.QiuIterate.surjective_inclusionInDoubleDual_lp`, so it is then a reflexive space
+without UMD. -/
+theorem betaRandom_lp_eq_top_of_ne (hpq : p ≠ q) {s : ℝ≥0∞} [Fact (1 ≤ s)] {r : ℝ≥0∞}
+    (hr : 1 ≤ r) (hr_top : r ≠ ∞) :
+    UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) s) true r = ∞ := by
   have hle (n : ℕ) : UMD.betaRandom (QiuIterate p q 𝕜 n) true r ≤
-      UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) r) true r :=
-    UMD.le_betaRandom_iff.2 fun C hC ↦ ((UMD.randomBound_lp_iff hr_top).1 hC n).betaRandom_le
+      UMD.betaRandom (lp (fun n ↦ QiuIterate p q 𝕜 n) s) true r := by
+    classical
+    -- Each iterate sits isometrically in the ℓˢ sum as its `n`th coordinate.
+    let T : QiuIterate p q 𝕜 n →ₗᵢ[ℝ] lp (fun n ↦ QiuIterate p q 𝕜 n) s :=
+      { toLinearMap := lp.lsingle s n
+        norm_map' := lp.norm_single (zero_lt_one.trans_le (Fact.out : 1 ≤ s)) n }
+    exact T.finitelyRepresentable.betaRandom_le true r
   refine top_unique (le_of_tendsto' (ENNReal.tendsto_pow_atTop_nhds_top_iff.2
     (ENNReal.one_lt_ofReal.mpr (one_lt_norm_qiuProjection (𝕜 := 𝕜) hpq))) fun n ↦ ?_)
-  exact (ofReal_norm_qiuProjection_pow_le_betaRandom p q n Fact.out hr_top).trans (hle n)
+  exact (ofReal_norm_qiuProjection_pow_le_betaRandom p q n hr hr_top).trans (hle n)
 
 end Tensor
 
