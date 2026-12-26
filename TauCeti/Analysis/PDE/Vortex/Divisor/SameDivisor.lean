@@ -21,11 +21,11 @@ with zero divisor the roots of `P_c`. They differ by a continuous factor vanishi
 So let `Y` be a space, for instance the product of a four-manifold with a parameter space of
 configurations of points in the normal planes of a curve. If one line bundle over `Y` has a section
 which is locally the pullback of the universal section, and another has a section which is locally
-the pullback of the universal vortex section along the same maps, the two sections have the same
-divisor (`TauCeti.Vortex.sameDivisor_of_eventually_eq_universalVortexSection`). Points of the
-configurations may collide. By `TauCeti.VectorBundle.SameDivisor.exists_continuousLinearEquiv` the
-two line bundles are then isomorphic, by an isomorphism carrying one section to the other, as soon
-as the zeros have empty interior.
+the pullback of the universal vortex section along the same continuous maps, the two sections have
+the same divisor (`TauCeti.Vortex.sameDivisor_of_eventually_eq_universalVortexSection`). Points of
+the configurations may collide. By `TauCeti.VectorBundle.SameDivisor.exists_continuousLinearEquiv`
+the two line bundles are then isomorphic, by an isomorphism carrying one section to the other, as
+soon as the zeros have empty interior.
 
 ## References
 
@@ -46,9 +46,9 @@ variable {Y F F' : Type*} [TopologicalSpace Y] {E : Y → Type*} [∀ y, AddComm
   [FiberBundle F' E'] [VectorBundle ℂ F' E'] {s : ∀ y, E y} {s' : ∀ y, E' y}
 
 /-- **The vortex map preserves divisors in families.** Let `s` and `s'` be sections of two line
-bundles over `Y`. Suppose that near every point there are a map `κ` to `ℂᵐ × ℂ`, for some `m`, and
-local frames in which `s` reads `(c, w) ↦ P_c(w)` and `s'` reads the universal vortex section, both
-composed with `κ`. Then `s` and `s'` have the same divisor. -/
+bundles over `Y`. Suppose that near every point there are a map `κ` to `ℂᵐ × ℂ`, for some `m`,
+continuous near the point, and local frames in which `s` reads `(c, w) ↦ P_c(w)` and `s'` reads
+the universal vortex section, both composed with `κ`. Then `s` and `s'` have the same divisor. -/
 theorem sameDivisor_of_eventually_eq_universalVortexSection
     (h : ∀ y₀, ∃ (m : ℕ) (κ : Y → (Fin m → ℂ) × ℂ) (σ : ∀ y, E y) (σ' : ∀ y, E' y),
       ∀ᶠ y in 𝓝 y₀, ContinuousAt κ y ∧
