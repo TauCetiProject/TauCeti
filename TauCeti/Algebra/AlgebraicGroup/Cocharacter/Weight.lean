@@ -48,9 +48,10 @@ A morphism of comodules `f : V → W` commutes with the projections
 (`BialgHom.weightFiltrationMap`), functorial in `f`. Their exactness is proved in
 `TauCeti.Algebra.AlgebraicGroup.Cocharacter.Weight.Exact`.
 
-For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections and
-filtration of a representation of `G` restricted to `K` are those of the composite cocharacter
-(`BialgHom.cocharacterWeightProj_corestrict` and `BialgHom.weightFiltration_corestrict`).
+For a homomorphism of groups `K → G` and a cocharacter of `K`, the weight projections, weight
+spaces and filtration of a representation of `G` restricted to `K` are those of the composite
+cocharacter (`BialgHom.cocharacterWeightProj_corestrict`,
+`BialgHom.cocharacterWeightSpace_corestrict` and `BialgHom.weightFiltration_corestrict`).
 
 ## References
 
@@ -491,6 +492,16 @@ theorem cocharacterWeightProj_corestrict (l : K →ₐc[R] LaurentPolynomial R) 
     ext x
     simp
   rw [h]
+
+/-- The weight spaces of a corestricted comodule are those of the composite cocharacter. -/
+@[simp]
+theorem cocharacterWeightSpace_corestrict (l : K →ₐc[R] LaurentPolynomial R) (φ : H →ₐc[R] K)
+    (n : ℤ) :
+    (letI : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+     l.cocharacterWeightSpace M n) = (l.comp φ).cocharacterWeightSpace M n := by
+  let : Comodule R K M := Comodule.Corestrict φ.toCoalgHom
+  rw [← range_cocharacterWeightProj, ← range_cocharacterWeightProj,
+    cocharacterWeightProj_corestrict]
 
 /-- The weight filtration of a corestricted comodule is that of the composite cocharacter. -/
 @[simp]
