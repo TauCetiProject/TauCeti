@@ -118,6 +118,8 @@ the character of this algebra attached to that oper.
 * `TauCeti.LaurentCoordinateAlgebra.eval_eq_comp`, `TauCeti.LaurentCoordinateAlgebra.eval_coord`,
   `TauCeti.LaurentCoordinateAlgebra.eval_map`: evaluation is independent of the admissible stage,
   is the coefficient on coordinates and is natural in the coefficients.
+* `TauCeti.LaurentCoordinateAlgebra.forall_proj_eq_zero_eval_eq_zero_iff`: the kernel of the
+  projection to the stage `N` cuts out the tuples with poles bounded by `N`.
 * `TauCeti.LaurentCoordinateAlgebra.continuous_iff_exists_proj_eq_zero`: an additive map with
   discrete values, for instance a character, is continuous exactly when it kills the kernel of some
   projection.
@@ -574,6 +576,15 @@ theorem eval_eq_zero_of_proj_eq_zero {q : ι → LaurentSeries R} (hq : ∃ N, I
     (hN : IsPoleBound q N) {x : LaurentCoordinateAlgebra ι k} (hx : proj N x = 0) :
     eval (k := k) q hq x = 0 := by
   rw [eval_eq_comp hq hN, AlgHom.comp_apply, hx, map_zero]
+
+variable (k) in
+/-- The kernel of the projection to the stage `N` cuts out the tuples with poles bounded by `N`:
+all its elements vanish at `q` exactly when `N` bounds the poles of `q`. -/
+theorem forall_proj_eq_zero_eval_eq_zero_iff {q : ι → LaurentSeries R}
+    (hq : ∃ N, IsPoleBound q N) {N : ℕ} :
+    (∀ x : LaurentCoordinateAlgebra ι k, proj N x = 0 → eval q hq x = 0) ↔ IsPoleBound q N :=
+  ⟨fun h ↦ isPoleBound_iff.2 fun i j hj ↦ by simpa using h _ (proj_coord_of_lt i hj),
+    fun hN _ ↦ eval_eq_zero_of_proj_eq_zero hq hN⟩
 
 /-- Evaluation is natural in the coefficient algebra: evaluating at the image of `q` under a
 coefficientwise algebra map `f` is evaluating at `q` and then applying `f`. -/

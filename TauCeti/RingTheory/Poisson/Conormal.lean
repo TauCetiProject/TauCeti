@@ -34,6 +34,8 @@ bracket with `da`, `a ∈ I`. This induces the action of the conormal Lie–Rine
 * `TauCeti.PoissonBracket.Conormal`: the module `I ⧸ I ^ 2` with the instances `LieRing`,
   `LieAlgebra`, `LieRingModule`, `LieRinehartRing` and `LieRinehartAlgebra` given by `π`. The class
   of an element of `I` is `TauCeti.PoissonBracket.toConormal`.
+* `TauCeti.PoissonBracket.conormalEquivCotangent`: the identification of the underlying module with
+  `Ideal.Cotangent`.
 * `TauCeti.PoissonBracket.IsPoissonHom.conormalMap`: the morphism of Lie–Rinehart algebras induced
   by a Poisson homomorphism.
 
@@ -66,29 +68,44 @@ section Conormal
 
 variable (π : PoissonBracket R A) {I : Ideal A} (hI : ∀ a ∈ I, ∀ b ∈ I, π a b ∈ I)
 
-/-- The bracket of `I`, on classes modulo `I ^ 2`. -/
-private noncomputable def conormalBracket (x y : I.Cotangent) : I.Cotangent :=
-  Quotient.liftOn₂' x y (fun a b ↦ I.toCotangent ⟨π a b, hI a a.property b b.property⟩)
-    fun a b a' b' ha hb ↦ by
-      replace ha : (a - a' : A) ∈ I ^ 2 := I.toCotangent_eq.1 (Quotient.sound ha)
-      replace hb : (b - b' : A) ∈ I ^ 2 := I.toCotangent_eq.1 (Quotient.sound hb)
-      have h : π a b - π a' b' = π a (b - b') - π b' (a - a') := by
-        rw [map_sub, map_sub, ← π.apply_skew b' a, ← π.apply_skew b' a']
-        ring
-      rw [Ideal.toCotangent_eq, h]
-      exact sub_mem ((π a).apply_mem_pow_of_forall_mem (hI a a.property) hb)
-        ((π b').apply_mem_pow_of_forall_mem (hI b' b'.property) ha)
+/-- The difference of two brackets, in terms of the differences of the arguments. -/
+private theorem apply_sub_apply (a a' b b' : A) :
+    π a b - π a' b' = π a (b - b') - π b' (a - a') := by
+  rw [map_sub, map_sub, ← π.apply_skew b' a, ← π.apply_skew b' a']
+  ring
 
-/-- The Hamiltonian derivation of an element of `I`, on classes modulo `I`. -/
+/-- The bracket of `I`, on classes modulo `I ^ 2`, computed on chosen representatives. -/
+private noncomputable def conormalBracket (x y : I.Cotangent) : I.Cotangent :=
+  let a : I := Function.surjInv I.toCotangent_surjective x
+  let b : I := Function.surjInv I.toCotangent_surjective y
+  I.toCotangent ⟨π a b, hI a a.property b b.property⟩
+
+/-- The bracket does not depend on the representatives. -/
+private theorem conormalBracket_toCotangent (a b : I) :
+    conormalBracket π hI (I.toCotangent a) (I.toCotangent b) =
+      I.toCotangent ⟨π a b, hI a a.property b b.property⟩ := by
+  rw [conormalBracket, Ideal.toCotangent_eq, apply_sub_apply]
+  exact sub_mem
+    ((π _).apply_mem_pow_of_forall_mem (hI _ (Subtype.property _))
+      (I.toCotangent_eq.1 (Function.surjInv_eq _ _)))
+    ((π b).apply_mem_pow_of_forall_mem (hI b b.property)
+      (I.toCotangent_eq.1 (Function.surjInv_eq _ _)))
+
+/-- The Hamiltonian derivation of an element of `I`, on classes modulo `I`, computed on chosen
+representatives. -/
 private noncomputable def conormalAction (x : I.Cotangent) (c : A ⧸ I) : A ⧸ I :=
-  Quotient.liftOn₂' x c (fun a c ↦ Ideal.Quotient.mk I (π a c)) fun a c a' c' ha hc ↦ by
-    replace ha : (a - a' : A) ∈ I ^ 2 := I.toCotangent_eq.1 (Quotient.sound ha)
-    replace hc : c - c' ∈ I := Ideal.Quotient.eq.1 (Quotient.sound hc)
-    have h : π a c - π a' c' = π a (c - c') - π c' (a - a') := by
-      rw [map_sub, map_sub, ← π.apply_skew c' a, ← π.apply_skew c' a']
-      ring
-    rw [Ideal.Quotient.eq, h]
-    exact sub_mem (hI a a.property _ hc) ((π c').apply_mem_of_mem_sq ha)
+  let a : I := Function.surjInv I.toCotangent_surjective x
+  let b : A := Function.surjInv Ideal.Quotient.mk_surjective c
+  Ideal.Quotient.mk I (π a b)
+
+include hI in
+/-- The action does not depend on the representatives. -/
+private theorem conormalAction_toCotangent_mk (a : I) (c : A) :
+    conormalAction π (I.toCotangent a) (Ideal.Quotient.mk I c) = Ideal.Quotient.mk I (π a c) := by
+  rw [conormalAction, Ideal.Quotient.eq, apply_sub_apply]
+  exact sub_mem
+    (hI _ (Subtype.property _) _ (Ideal.Quotient.eq.1 (Function.surjInv_eq _ _)))
+    ((π c).apply_mem_of_mem_sq (I.toCotangent_eq.1 (Function.surjInv_eq _ _)))
 
 /-- The **conormal Lie–Rinehart algebra** of an ideal `I` with `{I, I} ⊆ I`: the module `I ⧸ I ^ 2`
 over `A ⧸ I`, with the bracket `⁅[a], [b]⁆ = [{a, b}]` and the action `⁅[a], [c]⁆ = [{a, c}]` on
@@ -128,6 +145,21 @@ theorem toConormal_eq_iff {a b : I} :
 theorem toConormal_eq_zero_iff {a : I} : π.toConormal hI a = 0 ↔ (a : A) ∈ I ^ 2 :=
   I.toCotangent_eq_zero a
 
+/-- The module underlying the conormal Lie–Rinehart algebra is the cotangent module `I ⧸ I ^ 2` of
+the ideal. -/
+noncomputable def conormalEquivCotangent : π.Conormal hI ≃ₗ[A ⧸ I] I.Cotangent :=
+  .refl _ _
+
+/-- The identification with the cotangent module preserves classes. -/
+@[simp]
+theorem conormalEquivCotangent_toConormal (a : I) :
+    π.conormalEquivCotangent hI (π.toConormal hI a) = I.toCotangent a := (rfl)
+
+/-- The inverse of the identification with the cotangent module preserves classes. -/
+@[simp]
+theorem conormalEquivCotangent_symm_toCotangent (a : I) :
+    (π.conormalEquivCotangent hI).symm (I.toCotangent a) = π.toConormal hI a := (rfl)
+
 @[no_expose]
 noncomputable instance : Bracket (π.Conormal hI) (π.Conormal hI) := ⟨conormalBracket π hI⟩
 
@@ -135,7 +167,8 @@ noncomputable instance : Bracket (π.Conormal hI) (π.Conormal hI) := ⟨conorma
 @[simp]
 theorem toConormal_lie_toConormal (a b : I) :
     ⁅π.toConormal hI a, π.toConormal hI b⁆ =
-      π.toConormal hI ⟨π a b, hI a a.property b b.property⟩ := (rfl)
+      π.toConormal hI ⟨π a b, hI a a.property b b.property⟩ :=
+  conormalBracket_toCotangent π hI a b
 
 noncomputable instance : LieRing (π.Conormal hI) where
   add_lie := (π.toConormal_surjective hI).forall₃.2 fun a b c ↦ by
@@ -152,12 +185,13 @@ noncomputable instance : LieRing (π.Conormal hI) where
 
 /-- The conormal Lie–Rinehart algebra acts on `A ⧸ I` through the Hamiltonian derivations. -/
 @[no_expose]
-noncomputable instance : Bracket (π.Conormal hI) (A ⧸ I) := ⟨conormalAction π hI⟩
+noncomputable instance : Bracket (π.Conormal hI) (A ⧸ I) := ⟨conormalAction π⟩
 
 /-- The class of `a` acts on `A ⧸ I` by the Hamiltonian derivation `{a, ·}`. -/
 @[simp]
 theorem toConormal_lie_mk (a : I) (c : A) :
-    ⁅π.toConormal hI a, Ideal.Quotient.mk I c⁆ = Ideal.Quotient.mk I (π a c) := (rfl)
+    ⁅π.toConormal hI a, Ideal.Quotient.mk I c⁆ = Ideal.Quotient.mk I (π a c) :=
+  conormalAction_toCotangent_mk π hI a c
 
 noncomputable instance : LieRingModule (π.Conormal hI) (A ⧸ I) where
   add_lie := (π.toConormal_surjective hI).forall₂.2 fun a b ↦
@@ -199,8 +233,9 @@ instance : LieRinehartAlgebra R (A ⧸ I) (π.Conormal hI) where
       simp [Algebra.smul_def, Ideal.Quotient.mk_algebraMap]
   lie_smul r := (π.toConormal_surjective hI).forall.2 fun a ↦
     Ideal.Quotient.mk_surjective.forall.2 fun c ↦ by
-      rw [← Ideal.Quotient.mkₐ_eq_mk R, ← map_smul, Ideal.Quotient.mkₐ_eq_mk, toConormal_lie_mk,
-        toConormal_lie_mk, Derivation.map_smul, ← Ideal.Quotient.mkₐ_eq_mk R, map_smul]
+      have h (d : A) : r • Ideal.Quotient.mk I d = Ideal.Quotient.mk I (r • d) :=
+        (map_smul (Ideal.Quotient.mkₐ R I) r d).symm
+      simp [h]
 
 /-- **The action on differentials is induced by the Koszul bracket**: the projection
 `Ω[A⁄R] → Ω[A ⧸ I⁄R]` carries `ω ↦ [da, ω]`, for `a ∈ I`, to the action of the class of `a`. -/
@@ -235,7 +270,8 @@ private noncomputable def conormalLinearMap (hIJ : I ≤ J.comap f) :
 
 private theorem conormalLinearMap_toConormal (hIJ : I ≤ J.comap f) (a : I) :
     conormalLinearMap hI hJ hIJ (π.toConormal hI a) =
-      ρ.toConormal hJ ⟨f a, hIJ a.property⟩ := (rfl)
+      ρ.toConormal hJ ⟨f a, hIJ a.property⟩ :=
+  I.mapCotangent_toCotangent J f hIJ a
 
 /-- **Functoriality of the conormal Lie–Rinehart algebra**: a Poisson homomorphism `f` with
 `f(I) ⊆ J` induces the morphism `[a] ↦ [f a]` of Lie–Rinehart algebras over `A ⧸ I → B ⧸ J`. -/
@@ -250,9 +286,8 @@ noncomputable def conormalMap (hf : IsPoissonHom π ρ f) (hIJ : I ≤ J.comap f
     simp [conormalLinearMap_toConormal, hf.map_apply]
   map_smul_apply' := Ideal.Quotient.mk_surjective.forall.2 fun c ↦
     (π.toConormal_surjective hI).forall.2 fun a ↦ by
-      rw [quotient_mk_smul_of_isScalarTower, ← map_smul, Ideal.quotient_map_mkₐ,
-        Ideal.Quotient.mkₐ_eq_mk, quotient_mk_smul_of_isScalarTower, LieHom.coe_mk,
-        conormalLinearMap_toConormal, conormalLinearMap_toConormal, ← map_smul]
+      simp only [quotient_mk_smul_of_isScalarTower, ← map_smul, LieHom.coe_mk,
+        conormalLinearMap_toConormal, Ideal.quotient_map_mkₐ, Ideal.Quotient.mkₐ_eq_mk]
       exact congrArg _ (Subtype.ext (by simp))
   apply_lie' := Ideal.Quotient.mk_surjective.forall.2 fun c ↦
     (π.toConormal_surjective hI).forall.2 fun a ↦ by

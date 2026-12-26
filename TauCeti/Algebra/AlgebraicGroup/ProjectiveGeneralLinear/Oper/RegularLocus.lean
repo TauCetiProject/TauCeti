@@ -164,11 +164,9 @@ theorem forall_mem_regularOperIdeal_eval_eq_zero_iff {q : S⸨X⸩}
     (hq : ∃ N, IsPoleBound (fun _ : Unit ↦ q) N) :
     (∀ f ∈ regularOperIdeal R, eval (fun _ ↦ q) hq f = 0) ↔
       q ∈ (HahnSeries.ofPowerSeries ℤ S).range := by
-  refine ⟨fun h ↦ LaurentSeries.mem_range_ofPowerSeries_iff.2 fun j hj ↦ ?_, fun h f hf ↦ ?_⟩
-  · simpa using h _ (coord_mem_regularOperIdeal hj)
-  · exact eval_eq_zero_of_proj_eq_zero hq (isPoleBound_iff.2 fun _ j hj ↦
-      LaurentSeries.mem_range_ofPowerSeries_iff.1 h j (by simpa using hj))
-        (mem_regularOperIdeal_iff.1 hf)
+  simp only [mem_regularOperIdeal_iff, forall_proj_eq_zero_eval_eq_zero_iff, isPoleBound_iff,
+    Nat.cast_zero, neg_zero, forall_const]
+  exact LaurentSeries.mem_range_ofPowerSeries_iff.symm
 
 /-- The value at the regular oper with coordinate `q`, a power series, of a function on regular
 opers. -/
@@ -181,7 +179,9 @@ noncomputable def regularOperEval (q : S⟦X⟧) :
 @[simp]
 theorem regularOperEval_mk (q : S⟦X⟧) (f : LaurentCoordinateAlgebra Unit R) :
     regularOperEval q (Ideal.Quotient.mk (regularOperIdeal R) f) =
-      eval (fun _ ↦ (q : S⸨X⸩)) (exists_isPoleBound _) f := (rfl)
+      eval (fun _ ↦ (q : S⸨X⸩)) (exists_isPoleBound _) f := by
+  rw [regularOperEval, Ideal.Quotient.liftₐ_apply]
+  exact Ideal.Quotient.lift_mk _ _ _
 
 end Eval
 
@@ -245,6 +245,7 @@ theorem completedOperPoisson_operCompletion (f g : MvPolynomial ℤ R) :
   ((isPoissonHom_operCompletion R).map_apply f g).symm
 
 /-- The bracket of two coordinates. -/
+@[simp]
 theorem completedOperPoisson_coord_coord (i j : ℤ) :
     completedOperPoisson R (coord () i) (coord () j) =
       operCompletion R (operPoisson R (X i) (X j)) := by
@@ -285,7 +286,7 @@ theorem exists_completedOperPoisson_notMem_regularOperIdeal [Nontrivial R] :
     ∃ f ∈ regularOperIdeal R, ∃ g, completedOperPoisson R f g ∉ regularOperIdeal R := by
   refine ⟨coord () (-1), coord_mem_regularOperIdeal (by norm_num), coord () 0, ?_⟩
   have h : completedOperPoisson R (coord () (-1)) (coord () 0) = coord () 1 := by
-    simp [completedOperPoisson_coord_coord]
+    simp
   rw [h, coord_mem_regularOperIdeal_iff]
   norm_num
 
@@ -297,6 +298,11 @@ regular opers. -/
 abbrev RegularOperConormal : Type _ :=
   (completedOperPoisson R).Conormal (I := regularOperIdeal R) fun _ hf _ hg ↦
     completedOperPoisson_mem_regularOperIdeal hf hg
+
+/-- A shortcut: the search for this instance through the algebra structures of the inverse limit
+exceeds the default limit. -/
+noncomputable local instance : Module (LaurentCoordinateAlgebra Unit R) (regularOperIdeal R) :=
+  Submodule.module _
 
 variable (R) in
 /-- The conormal vector `[H_a]` of the vector field `a ∂_X`, for a polynomial `a`. -/
@@ -339,8 +345,8 @@ theorem regularOperEval_conormalVectorField_lie_coord {S : Type*} [CommRing S] [
       (operLieDeriv (((a.map (algebraMap R S) : S[X]) : S⟦X⟧) : S⸨X⸩) q).coeff j := by
   rw [conormalVectorField_apply, PoissonBracket.toConormal_lie_mk, regularOperEval_mk,
     ← operCompletion_X, completedOperPoisson_operCompletion, eval_operCompletion,
-    aeval_operPoisson_operFunctional_X, LaurentPolynomial.toLaurentSeries_toLaurent,
-    HahnSeries.mapRingHom_apply, HahnSeries.map_ofPowerSeries, Polynomial.polynomial_map_coe]
+    aeval_operPoisson_operFunctional_X]
+  simp [LaurentPolynomial.toLaurentSeries_toLaurent, HahnSeries.mapRingHom_apply]
 
 end Bracket
 
