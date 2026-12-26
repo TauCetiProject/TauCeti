@@ -89,8 +89,8 @@ theorem bijective_homotopyGroupMap_hopfSphere2 {N : Type*} (hN : 3 ≤ Nat.card 
     (homeomorphSphere2_mk v)).bijective.comp (bijective_homotopyGroupMap_mk v)
 
 /-- For `k ≥ 3`, the isomorphism `π_k(S³, v) ≃* π_k(S², h v)` induced by the Hopf map `h`, with
-`π_k` modelled on `I^N` for a finite type `N` of cardinality `k`. -/
-def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [Finite N] [DecidableEq N] [Nonempty N]
+`π_k` modelled on `I^N` for a type `N` with `Nat.card N = k`. -/
+def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [DecidableEq N] [Nonempty N]
     (hN : 3 ≤ Nat.card N) (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) :
     HomotopyGroup N (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) v ≃*
       HomotopyGroup N Sphere2 (hopfSphere2 v) :=
@@ -98,7 +98,7 @@ def hopfSphere2HomotopyGroupMulEquiv {N : Type*} [Finite N] [DecidableEq N] [Non
     (bijective_homotopyGroupMap_hopfSphere2 hN v)
 
 @[simp]
-theorem hopfSphere2HomotopyGroupMulEquiv_apply {N : Type*} [Finite N] [DecidableEq N] [Nonempty N]
+theorem hopfSphere2HomotopyGroupMulEquiv_apply {N : Type*} [DecidableEq N] [Nonempty N]
     (hN : 3 ≤ Nat.card N) (v : sphere (0 : EuclideanSpace ℂ (Fin 2)) 1)
     (a : HomotopyGroup N (sphere (0 : EuclideanSpace ℂ (Fin 2)) 1) v) :
     hopfSphere2HomotopyGroupMulEquiv hN v a = HomotopyGroup.map hopfSphere2 rfl a :=
