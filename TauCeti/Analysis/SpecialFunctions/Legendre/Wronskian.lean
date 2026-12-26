@@ -21,7 +21,9 @@ The associated Legendre equation (DLMF 14.2.2, 14.21.1) of degree `ν` and order
 which is the Sturm–Liouville equation `((1 - z²) w')' + q w = 0` with
 `q = ν (ν + 1) - μ² / (1 - z²)`. A solution on an open set `V ⊆ ℂ` is a function complex
 differentiable on `V` that satisfies the equation at each point of `V`, with `deriv` and
-`deriv^[2]`; the equation is not packaged as a predicate. The Wronskian `𝒲{f, g}` is written out
+`deriv^[2]`; the equation is not packaged as a predicate. On a set that contains a singular point
+`±1` the equation is only required at the points of `V` with `1 - z² ≠ 0`, since `μ² / (1 - z²)` is
+meaningless at `±1`. The Wronskian `𝒲{f, g}` is written out
 as `f z * deriv g z - deriv f z * g z`.
 
 This file proves the facts about Wronskians that replace the general theory of linear
@@ -55,6 +57,8 @@ whose leading coefficient `1 - z²` is nonzero off `{1, -1}`.
 
 public section
 
+open scoped Topology
+
 namespace TauCeti
 
 variable {f g w : ℂ → ℂ} {V : Set ℂ}
@@ -73,6 +77,13 @@ private theorem legendreEquation_sturmLiouville {ν μ z : ℂ}
 private theorem hasDerivAt_one_sub_sq (z : ℂ) : HasDerivAt (fun x : ℂ ↦ 1 - x ^ 2) (-2 * z) z := by
   convert (hasDerivAt_pow 2 z).const_sub 1 using 1
   ring
+
+/-- Near every point `z`, except possibly at `z` itself, `1 - y²` is nonzero. -/
+private theorem eventually_one_sub_sq_ne_zero (z : ℂ) : ∀ᶠ y in 𝓝[≠] z, 1 - y ^ 2 ≠ 0 := by
+  have hfin : {y : ℂ | 1 - y ^ 2 = 0}.Finite := by
+    refine (Set.toFinite {1, -1}).subset fun y (hy : 1 - y ^ 2 = 0) ↦ ?_
+    exact mul_self_eq_one_iff.1 (by linear_combination -hy)
+  exact nhdsNE_le_cofinite z hfin.compl_mem_cofinite
 
 /-- **Lagrange's identity for the associated Legendre equation.** If `f` solves the associated
 Legendre equation with degree `ν₁` and order `μ₁` at `z`, and `g` with degree `ν₂` and order `μ₂`,
@@ -93,29 +104,44 @@ theorem hasDerivAt_one_sub_sq_mul_wronskian_of_legendreEquation {ν₁ μ₁ ν�
 
 /-- **Abel's identity for the associated Legendre equation** (Olver, Ch. 5 §12.3): for two
 solutions `f`, `g` of the associated Legendre equation with the same degree `ν` and order `μ` on a
-preconnected open set `V`, the product `(1 - z²) 𝒲{f, g}(z)` is constant on `V`. -/
+preconnected open set `V`, the product `(1 - z²) 𝒲{f, g}(z)` is constant on `V`. The set `V` may
+contain the singular points `±1`, where the equation is not required. -/
 theorem one_sub_sq_mul_wronskian_eq_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V)
     (hVc : IsPreconnected V) (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V)
-    (hfe : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
+    (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * f z = 0)
-    (hge : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
+    (hge : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * g z = 0)
     {x z : ℂ} (hx : x ∈ V) (hz : z ∈ V) :
     (1 - x ^ 2) * (f x * deriv g x - deriv f x * g x) =
-      (1 - z ^ 2) * (f z * deriv g z - deriv f z * g z) :=
-  mul_wronskian_eq_of_sturmLiouville (p := fun x ↦ 1 - x ^ 2) hV hVc
-    (fun z _ ↦ hasDerivAt_one_sub_sq z) hf (hf.deriv hV) hg (hg.deriv hV)
-    (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz))
-    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz)) hx hz
+      (1 - z ^ 2) * (f z * deriv g z - deriv f z * g z) := by
+  set F : ℂ → ℂ := fun x ↦ (1 - x ^ 2) * (f x * deriv g x - deriv f x * g x)
+  have hF : DifferentiableOn ℂ F V := by
+    have hf' := hf.deriv hV
+    have hg' := hg.deriv hV
+    fun_prop
+  -- Off `±1` this is Lagrange's identity; at `±1` it follows by continuity of `deriv F`.
+  have hF' : V.EqOn (deriv F) 0 := fun z hz ↦ by
+    have hlim : Filter.Tendsto (deriv F) (𝓝[≠] z) (𝓝 (deriv F z)) :=
+      ((hF.deriv hV).continuousOn.continuousAt (hV.mem_nhds hz)).tendsto.mono_left
+        nhdsWithin_le_nhds
+    refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr' ?_)
+    filter_upwards [nhdsWithin_le_nhds (hV.mem_nhds hz), eventually_one_sub_sq_ne_zero z]
+      with y hy hy0
+    have h := hasDerivAt_one_sub_sq_mul_wronskian_of_legendreEquation
+      (hf.analyticAt (hV.mem_nhds hy)) (hg.analyticAt (hV.mem_nhds hy)) (hfe y hy hy0)
+      (hge y hy hy0)
+    simpa using h.deriv.symm
+  exact hV.is_const_of_deriv_eq_zero hVc hF hF' hx hz
 
 /-- On a preconnected open set `V`, the Wronskian `𝒲{f, g}` of two solutions of the associated
 Legendre equation with the same degree `ν` and order `μ` vanishes nowhere on `V` as soon as it is
 nonzero at one point `z₀ ∈ V` with `1 - z₀² ≠ 0`. -/
 theorem wronskian_ne_zero_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V) (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V)
-    (hfe : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
+    (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * f z = 0)
-    (hge : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
+    (hge : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * g z = 0)
     {z₀ z : ℂ} (hz₀ : z₀ ∈ V) (hz₀' : 1 - z₀ ^ 2 ≠ 0)
     (hW : f z₀ * deriv g z₀ - deriv f z₀ * g z₀ ≠ 0) (hz : z ∈ V) :
@@ -132,11 +158,11 @@ nonzero Wronskian `𝒲{f, g}` at one point `z₀ ∈ V`, then every solution `w
 theorem exists_eq_mul_add_mul_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V)
     (hVc : IsPreconnected V)
     (hf : DifferentiableOn ℂ f V) (hg : DifferentiableOn ℂ g V) (hw : DifferentiableOn ℂ w V)
-    (hfe : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
+    (hfe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] f z - 2 * z * deriv f z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * f z = 0)
-    (hge : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
+    (hge : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] g z - 2 * z * deriv g z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * g z = 0)
-    (hwe : ∀ z ∈ V, (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
+    (hwe : ∀ z ∈ V, 1 - z ^ 2 ≠ 0 → (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
       (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0)
     {z₀ : ℂ} (hz₀ : z₀ ∈ V) (hW : f z₀ * deriv g z₀ - deriv f z₀ * g z₀ ≠ 0) :
     ∃ α β : ℂ, ∀ z ∈ V, w z = α * f z + β * g z := by
@@ -150,8 +176,8 @@ theorem exists_eq_mul_add_mul_of_legendreEquation {ν μ : ℂ} (hV : IsOpen V)
       (fun h' ↦ hz.2.2 (Set.mem_singleton_iff.mpr (by linear_combination h')))
   exact hV.exists_eq_mul_add_mul_of_secondOrderLinearEquation hVc hS (P := fun z ↦ 1 - z ^ 2)
     (Q := fun z ↦ -2 * z) (R := fun z ↦ ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) hP hf hg hw
-    (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1))
-    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1))
-    (fun z hz ↦ legendreEquation_sturmLiouville (hwe z hz.1)) hz₀ hW
+    (fun z hz ↦ legendreEquation_sturmLiouville (hfe z hz.1 (hP z hz)))
+    (fun z hz ↦ legendreEquation_sturmLiouville (hge z hz.1 (hP z hz)))
+    (fun z hz ↦ legendreEquation_sturmLiouville (hwe z hz.1 (hP z hz))) hz₀ hW
 
 end TauCeti
