@@ -78,7 +78,7 @@ theorem _root_.RingHom.exists_rayClassCharacter_sexticResidueSymbol_unit_mul_pro
       exact hv (hπS i v (h0 ▸ v.asIdeal.zero_mem))
   obtain ⟨𝔪, Ψ, hs, -, hΨ⟩ :=
     ι.exists_rayClassCharacter_powerResidueSymbolIdeal_prod_pow (n := 6) hg
-  choose k hk using hζ.exists_coe_unit_eq_neg_toInteger_pow
+  choose k hk using hζ.exists_coe_unit_eq_neg_toInteger_pow_of_three
   refine ⟨𝔪, fun p ↦ Ψ fun o ↦ o.elim (k p.1 : ZMod 6) p.2, fun v hv ↦ ?_, ?_, fun u e I ↦ ?_⟩
   · have hvp := v.isPrime
     rw [hs, Fintype.prod_option, Nat.cast_ofNat] at hv

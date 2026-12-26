@@ -31,8 +31,8 @@ elementary facts about `ℤ[ζ]` complementing Mathlib's `Cyclotomic.Three`:
   trace `-1` and norm `1`;
 * `IsPrimitiveRoot.norm_intCast_add_intCast_mul_toInteger_of_three`: the norm of `a + b ζ` is
   `a² - ab + b²`;
-* `IsPrimitiveRoot.exists_coe_unit_eq_neg_toInteger_pow`: every unit of `ℤ[ζ]` is a power of the
-  primitive sixth root of unity `-ζ`;
+* `IsPrimitiveRoot.exists_coe_unit_eq_neg_toInteger_pow_of_three`: every unit of `ℤ[ζ]` is a
+  power of the primitive sixth root of unity `-ζ`;
 * `TauCeti.exists_gal_apply_eq_sq_of_three`: complex conjugation, the automorphism of `𝓞 K`
   corresponding to `-1 ∈ (ZMod 3)ˣ`, squares every cube root of unity;
 * `TauCeti.intCast_norm_eq_mul_of_three`, `TauCeti.apply_apply_eq_self_of_three`: a ring
@@ -125,8 +125,8 @@ theorem norm_intCast_add_intCast_mul_toInteger_of_three [NumberField K]
 
 /-- Every unit of `𝓞 K = ℤ[ζ]`, one of `±1, ±ζ, ±ζ²`, is a power of the primitive sixth root of
 unity `-ζ`. -/
-theorem exists_coe_unit_eq_neg_toInteger_pow [NumberField K] [IsCyclotomicExtension {3} ℚ K]
-    (u : (𝓞 K)ˣ) : ∃ k : ℕ, (u : 𝓞 K) = (-hζ.toInteger) ^ k := by
+theorem exists_coe_unit_eq_neg_toInteger_pow_of_three [NumberField K]
+    [IsCyclotomicExtension {3} ℚ K] (u : (𝓞 K)ˣ) : ∃ k : ℕ, (u : 𝓞 K) = (-hζ.toInteger) ^ k := by
   have h := IsCyclotomicExtension.Rat.Three.Units.mem hζ u
   have h3 := hζ.toInteger_cube_eq_one
   simp only [List.mem_cons, List.not_mem_nil, or_false] at h
