@@ -451,7 +451,7 @@ theorem bijective_compareLeft (hs : UniversalPatching R R₁ R₂ L) :
     (can R R₁ R₂ L (Fin n → R)).compareLeft D.compareLeft (left_comp_compareLeft _ _)
     (left_comp_compareLeft _ _) (exact_baseChange_sectionsMap φ hφ₁ hφ₂ R₁ hsec)
     (exact_left_kerHom φ hφ₁ hφ₂) hK
-    (h.bijective_compareLeft_can _ (h.injective_patchingDiagonal _))
+    (h.bijective_compareLeft_can _)
     (LinearMap.baseChange_surjective R₁ hsec) hφ₁
 
 /-- **Kedlaya–Liu, Lemma 1.3.9(a)**: under `UniversalPatching`, the second comparison map
@@ -468,7 +468,7 @@ theorem bijective_compareRight (hs : UniversalPatching R R₁ R₂ L) :
     (can R R₁ R₂ L (Fin n → R)).compareRight D.compareRight (right_comp_compareRight _ _)
     (right_comp_compareRight _ _) (exact_baseChange_sectionsMap φ hφ₁ hφ₂ R₂ hsec)
     (exact_right_kerHom φ hφ₁ hφ₂) (h.surjective_compareRight hK)
-    (h.bijective_compareRight_can _ (h.injective_patchingDiagonal _))
+    (h.bijective_compareRight_can _)
     (LinearMap.baseChange_surjective R₂ hsec) hφ₂
 
 /-- **Kedlaya–Liu, Lemma 1.3.9(b)**: under universal comparison surjectivity and maximal-ideal
