@@ -207,11 +207,6 @@ theorem add_of_lt (htm : t ∈ maximalIdeal O) (hde : d < e)
   rw [show x + y = x * (1 + y / x) by rw [mul_add, mul_one, mul_div_cancel₀ _ hx.ne_zero]]
   simpa using hx.mul h
 
-/-- If `t ∈ 𝔪` and `d > 0`, an element with leading term `t ^ d` lies in the image of `𝔪`. -/
-theorem mem_coeSubmodule (htm : t ∈ maximalIdeal O) (hd : 0 < d) (hx : HasLeadingZPow t d x) :
-    x ∈ IsLocalization.coeSubmodule K (maximalIdeal O) :=
-  (IsLocalization.mem_coeSubmodule K _).mpr (hx.exists_mem_maximalIdeal htm hd)
-
 /-- For `d ≥ 0`, multiplication by an element with leading term `t ^ d` preserves the image of every
 ideal of `O`. -/
 theorem mul_mem_coeSubmodule {I : Ideal O} (hd : 0 ≤ d) (hx : HasLeadingZPow t d x)
@@ -226,7 +221,7 @@ theorem mul_mem_coeSubmodule {I : Ideal O} (hd : 0 ≤ d) (hx : HasLeadingZPow t
 theorem one_sub (htm : t ∈ maximalIdeal O) (hd : 0 < d) (hx : HasLeadingZPow t d x) :
     HasLeadingZPow t 0 (1 - x) := by
   rw [hasLeadingZPow_zero_iff_sub_one_mem hx.algebraMap_ne_zero, sub_sub_cancel_left]
-  exact neg_mem (hx.mem_coeSubmodule htm hd)
+  exact neg_mem ((IsLocalization.mem_coeSubmodule K _).mpr (hx.exists_mem_maximalIdeal htm hd))
 
 end HasLeadingZPow
 

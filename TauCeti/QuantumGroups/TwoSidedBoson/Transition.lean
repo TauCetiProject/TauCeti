@@ -100,7 +100,8 @@ private theorem mul_mem_of_sub_ite_mem (ha : a ∈ IsLocalRing.maximalIdeal A)
     (hu : HasLeadingZPow a d u) (hd : 0 < d) (hx : x - (if P then 1 else 0) ∈ 𝔪) : u * x ∈ 𝔪 := by
   split_ifs at hx
   · rw [← hasLeadingZPow_zero_iff_sub_one_mem hu.algebraMap_ne_zero] at hx
-    exact (hu.mul hx).mem_coeSubmodule ha (by simpa using hd)
+    exact (IsLocalization.mem_coeSubmodule K _).2
+      ((hu.mul hx).exists_mem_maximalIdeal ha (by simpa using hd))
   · exact hu.mul_mem_coeSubmodule hd.le (by simpa using hx)
 
 end Congruence
