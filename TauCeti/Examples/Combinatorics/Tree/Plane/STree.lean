@@ -13,7 +13,9 @@ public import TauCeti.Combinatorics.Tree.Plane.STree.Path
 
 The two plane `{2}`-trees with `5` vertices and `3` leaves have the words `[2, 2, 0, 0, 0]` and
 `[2, 0, 2, 0, 0]`. This file computes their step sequences, their paths below the diagonal, which
-end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`.
+end at `(2, 2)`, and their bracketings `((xx)x)` and `(x(xx))`. They are also the plane trees of the
+two binary trees with `2` internal nodes. There are `catalan 3 = 5` plane `{2}`-trees with `7`
+vertices and `4` leaves.
 
 The other examples are boundary cases: a leaf is an `S`-tree for every `S`, also if `0 ∉ S`; the
 step `(0, 0)` occurs if `1 ∈ S`; `()` is not a bracketing, even if `0 ∈ S`; and there is no plane

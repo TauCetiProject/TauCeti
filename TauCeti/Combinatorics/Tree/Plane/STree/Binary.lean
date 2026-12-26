@@ -16,7 +16,9 @@ left and a right subtree. Reading `nil` as a leaf and `node () l r` as a vertex 
 children `l` and `r`, in this order, turns a binary tree into a plane tree in which every vertex
 has `0` or `2` children, that is, a plane `{2}`-tree. The internal nodes of the binary tree are the
 vertices with two children and its empty subtrees are the leaves, so a binary tree with `n` internal
-nodes gives a plane tree with `n + 1` leaves and `2n + 1` vertices.
+nodes gives a plane tree with `n + 1` leaves and `2n + 1` vertices. The map forgets the labels, so
+it is defined for binary trees `BinaryTree α` with labels in any type, but only on `BinaryTree Unit`
+is it injective.
 
 This is a bijection, so the plane `{2}`-trees with `2n + 1` vertices and `n + 1` leaves are counted
 by the Catalan number `catalan n`, and through bracketings the binary trees with `n` internal nodes
@@ -62,39 +64,39 @@ namespace BinaryTree
 /-- The plane tree of a binary tree: the empty binary tree is a leaf, and a binary tree with a root
 and the subtrees `l` and `r` is a root with two children, whose subtrees are those of `l` and `r`
 in this order. -/
-def toPlaneTree : BinaryTree Unit → PlaneTree Unit
+def toPlaneTree {α : Type*} : BinaryTree α → PlaneTree Unit
   | nil => leaf ()
   | node _ l r => .node () [l.toPlaneTree, r.toPlaneTree]
 
-@[simp] theorem toPlaneTree_nil : (nil : BinaryTree Unit).toPlaneTree = leaf () := by
+@[simp] theorem toPlaneTree_nil {α : Type*} : (nil : BinaryTree α).toPlaneTree = leaf () := by
   rw [toPlaneTree]
 
-@[simp] theorem toPlaneTree_node (a : Unit) (l r : BinaryTree Unit) :
+@[simp] theorem toPlaneTree_node {α : Type*} (a : α) (l r : BinaryTree α) :
     (node a l r).toPlaneTree = .node () [l.toPlaneTree, r.toPlaneTree] := by
   rw [toPlaneTree]
 
 /-- The plane tree of a binary tree with `n` internal nodes has `2n + 1` vertices. -/
-@[simp] theorem size_toPlaneTree (t : BinaryTree Unit) :
+@[simp] theorem size_toPlaneTree {α : Type*} (t : BinaryTree α) :
     t.toPlaneTree.size = 2 * t.numNodes + 1 := by
   induction t with
   | nil => simp
   | node a l r hl hr => simp [hl, hr]; omega
 
 /-- The leaves of the plane tree of a binary tree are the empty subtrees of the binary tree. -/
-@[simp] theorem leafCount_toPlaneTree (t : BinaryTree Unit) :
+@[simp] theorem leafCount_toPlaneTree {α : Type*} (t : BinaryTree α) :
     t.toPlaneTree.leafCount = t.numLeaves := by
   induction t with
   | nil => simp
   | node a l r hl hr => simp [hl, hr]
 
 /-- The plane tree of a binary tree is a `{2}`-tree. -/
-@[simp] theorem isSTree_toPlaneTree (t : BinaryTree Unit) : t.toPlaneTree.IsSTree {2} := by
+@[simp] theorem isSTree_toPlaneTree {α : Type*} (t : BinaryTree α) : t.toPlaneTree.IsSTree {2} := by
   induction t with
   | nil => simp
   | node a l r hl hr => simp [hl, hr]
 
-/-- A binary tree is determined by its plane tree. -/
-theorem toPlaneTree_injective : Function.Injective toPlaneTree := by
+/-- A binary tree with unlabelled nodes is determined by its plane tree. -/
+theorem toPlaneTree_injective : Function.Injective (toPlaneTree : BinaryTree Unit → _) := by
   intro s
   induction s with
   | nil => rintro (_ | ⟨_, _, _⟩) h <;> simp [leaf_def] at h ⊢
@@ -105,8 +107,13 @@ theorem toPlaneTree_injective : Function.Injective toPlaneTree := by
         true_and] at h
       rw [hl h.1, hr h.2]
 
+/-- Two binary trees with unlabelled nodes have the same plane tree only if they are equal. -/
+@[simp] theorem toPlaneTree_inj {s t : BinaryTree Unit} : s.toPlaneTree = t.toPlaneTree ↔ s = t :=
+  toPlaneTree_injective.eq_iff
+
 /-- The plane trees of binary trees are the plane `{2}`-trees. -/
-theorem range_toPlaneTree : Set.range toPlaneTree = {t | t.IsSTree {2}} := by
+theorem range_toPlaneTree :
+    Set.range (toPlaneTree : BinaryTree Unit → _) = {t | t.IsSTree {2}} := by
   refine Set.Subset.antisymm (Set.range_subset_iff.2 isSTree_toPlaneTree) fun t ht ↦ ?_
   induction t with
   | step a ts ih =>
@@ -122,7 +129,8 @@ theorem range_toPlaneTree : Set.range toPlaneTree = {t | t.IsSTree {2}} := by
 binary trees with `n` internal nodes onto the plane `{2}`-trees with `2n + 1` vertices and `n + 1`
 leaves. -/
 theorem bijOn_toPlaneTree (n : ℕ) :
-    Set.BijOn toPlaneTree {t | t.numNodes = n} (sTrees {2} (2 * n + 1) (n + 1)) := by
+    Set.BijOn (toPlaneTree : BinaryTree Unit → _) {t | t.numNodes = n}
+      (sTrees {2} (2 * n + 1) (n + 1)) := by
   refine ⟨fun t ht ↦ ?_, toPlaneTree_injective.injOn, fun t ht ↦ ?_⟩
   · simp [ht.out, numLeaves_eq_numNodes_succ]
   · obtain ⟨hS, hn, -⟩ := mem_sTrees_iff.1 ht
