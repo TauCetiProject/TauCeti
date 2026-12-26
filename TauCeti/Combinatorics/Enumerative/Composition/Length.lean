@@ -77,17 +77,14 @@ theorem erase_boundaries_subset_Icc (c : Composition n) :
 /-- A composition with `k` parts has `k - 1` interior boundaries. -/
 theorem card_erase_boundaries (c : Composition n) :
     #(((c.boundaries.map Fin.valEmbedding).erase 0).erase n) = c.length - 1 := by
-  rw [erase_boundaries_eq_image_sizeUpTo, card_image_of_injOn, Nat.card_Icc, Nat.add_sub_cancel]
-  -- The partial sums strictly increase up to `c.length`.
-  have hlt {i j : ℕ} (hij : i < j) (hj : j ≤ c.length) : c.sizeUpTo i < c.sizeUpTo j := by
-    have := c.sizeUpTo_add_sub_le hij.le hj
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · -- For `n = 0` there are no parts, and `{1, …, 0 - 1}` is empty.
+    rw [c.length_eq_zero.2 rfl, card_eq_zero, ← subset_empty]
+    exact c.erase_boundaries_subset_Icc
+  · rw [card_erase_of_mem (mem_erase.2 ⟨hn.ne', mem_map.2 ⟨_, c.last_mem_boundaries, rfl⟩⟩),
+      card_erase_of_mem (a := 0) (mem_map.2 ⟨0, c.zero_mem_boundaries, rfl⟩), card_map,
+      card_boundaries_eq_succ_length]
     omega
-  intro i hi j hj hij
-  simp only [coe_Icc, Set.mem_Icc] at hi hj
-  rcases lt_trichotomy i j with h | h | h
-  · exact absurd hij (hlt h (by omega)).ne
-  · exact h
-  · exact absurd hij (hlt h (by omega)).ne'
 
 /-- A composition is determined by its interior boundaries. -/
 theorem erase_boundaries_injective :
