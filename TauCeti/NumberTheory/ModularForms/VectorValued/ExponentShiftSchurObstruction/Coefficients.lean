@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Int.Interval
 public import TauCeti.LinearAlgebra.Finsupp.LSum
 public import Mathlib.LinearAlgebra.Finsupp.SumProd
+public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.Logic.Equiv.Sum
 
 /-!
@@ -145,7 +146,8 @@ noncomputable def oldIndexEquiv {I : Type*} (m : I → ℤ) :
     (Equiv.sumCongr (commonSubtypeEquiv m) (removedSubtypeEquiv m))
 /-- Splitting the old index preserves its underlying component and exponent. -/
 theorem sum_elim_oldIndexEquiv {I : Type*} (m : I → ℤ) (p : PrincipalIndex I) :
-    Sum.elim Subtype.val Subtype.val (oldIndexEquiv m p) = p.val := by
+    Sum.elim (fun c : CommonIndex m => c.val) (fun r : RemovedIndex m => r.val)
+      (oldIndexEquiv m p) = p.val := by
   by_cases h : p.val.snd ≤ m p.val.fst
   · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, commonSubtypeEquiv_val]
   · simp [oldIndexEquiv, h, Sum.elim_inl, Sum.elim_inr, removedSubtypeEquiv_val]
@@ -202,7 +204,8 @@ noncomputable def shiftedIndexEquiv {I : Type*} (m : I → ℤ) :
 
 /-- Splitting the shifted index adds its component shift to the integer label. -/
 theorem sum_elim_shiftedIndexEquiv {I : Type*} (m : I → ℤ)
-    (p : PrincipalIndex I) : Sum.elim Subtype.val Subtype.val (shiftedIndexEquiv m p) =
+    (p : PrincipalIndex I) : Sum.elim (fun c : CommonIndex m => c.val) (fun a : AddedIndex m => a.val)
+      (shiftedIndexEquiv m p) =
       (p.val.fst, p.val.snd + m p.val.fst) := by
   unfold shiftedIndexEquiv
   simp only [Equiv.trans_apply]
