@@ -29,9 +29,9 @@ weight `λ`, together with `Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`. In full
 * `Eᵢ^(r) v_λ = 0` for `r > 0`;
 * `Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`.
 
-This module is `integralWeylModule D λ`. It is the case `K = ℚ(v)` of a construction relative to a
+This module is `IntegralWeylModule D λ`. It is the case `K = ℚ(v)` of a construction relative to a
 field `K` with a ring map `A → K`: the **relative quotient** `W_K(λ)`, which is
-`presentedWeylModule D K λ`, is the quotient, by the same relations, of the subalgebra
+`PresentedWeylModule D K λ`, is the quotient, by the same relations, of the subalgebra
 `integralForm D K` of the quantized enveloping algebra over `K`. So `W_A(λ) = W_K(λ)` for
 `K = ℚ(v)`. When the image of `v` in `K` is a root of unity, a vanishing `[n]_v!` makes some toral
 binomials zero in the algebra over `K`, and `W_K(λ)` is zero for every `λ`
@@ -59,13 +59,13 @@ highest vector, is not treated here.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModule D lam`: the `U_A`-module `W_A(λ)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IntegralWeylModule D lam`: the `U_A`-module `W_A(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylRelations D K lam`: the relations of `v_λ`;
   `TauCeti.QuantizedEnvelopingAlgebra.forall_mem_presentedWeylRelations_iff` lists them.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule D K lam`: the relative quotient
+* `TauCeti.QuantizedEnvelopingAlgebra.PresentedWeylModule D K lam`: the relative quotient
   `W_K(λ)` by them.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylHighestVector D K lam`: the generator `v_λ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleLift`: the universal property of
+* `TauCeti.QuantizedEnvelopingAlgebra.PresentedWeylModule.lift`: the universal property of
   `W_K(λ)`, the map `W_K(λ) → M` given by a vector of `M` which satisfies the relations. For
   `K = ℚ(v)` it is the universal property of `W_A(λ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylKernel D K lam`: the `A`-submodule
@@ -73,19 +73,20 @@ highest vector, is not treated here.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModule_hom_ext`: `U_A`-linear maps out of
+* `TauCeti.QuantizedEnvelopingAlgebra.PresentedWeylModule.hom_ext`: `U_A`-linear maps out of
   `W_K(λ)` which agree on `v_λ` are equal.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_smul_presentedWeylHighestVector_eq`: `W_K(λ)` is
-  `U_A⁻ v_λ`.
+* `exists_integralFormNegative_smul_presentedWeylHighestVector_eq`, in the namespace
+  `TauCeti.QuantizedEnvelopingAlgebra`: `W_K(λ)` is `U_A⁻ v_λ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.subsingleton_presentedWeylModule`: relative to a field in
   which the image of `v` is a root of unity, the quotient is zero.
 
 When the image of `v` in `K` is not a root of unity:
 
-* `TauCeti.QuantizedEnvelopingAlgebra.smul_presentedWeylHighestVector_eq_zero_iff`: the kernel.
-* `TauCeti.QuantizedEnvelopingAlgebra.presentedWeylModuleEquiv`: `W_K(λ)` as a quotient of `U_A⁻`,
-  and `TauCeti.QuantizedEnvelopingAlgebra.integralWeylModuleEquiv`: the case of `ℚ(v)`, which has no
-  hypothesis.
+* `smul_presentedWeylHighestVector_eq_zero_iff_mem_presentedWeylKernel`, in the namespace
+  `TauCeti.QuantizedEnvelopingAlgebra`: the kernel.
+* `TauCeti.QuantizedEnvelopingAlgebra.PresentedWeylModule.quotKernelEquiv`: `W_K(λ)` as a quotient
+  of `U_A⁻`, and `TauCeti.QuantizedEnvelopingAlgebra.IntegralWeylModule.quotKernelEquiv`: the case
+  of `ℚ(v)`, which has no hypothesis.
 
 The presentation and its API follow the module
 `TauCeti.QuantizedEnvelopingAlgebra.IrreducibleIntegrable` over the field `K`, with its relations
@@ -186,18 +187,18 @@ theorem forall_mem_presentedWeylRelations_iff {P : integralForm D K → Prop} :
 /-- The module over `integralForm D K` with a generator `v_λ` and the relations
 `presentedWeylRelations D K lam`: those of a highest-weight vector of weight `λ`, together with
 `Fᵢ^(n) v_λ = 0` for `n > ⟨λ, hᵢ⟩`. This is the **relative quotient** `W_K(λ)`: for
-`K = ℚ(v)` it is the Weyl module `W_A(λ)`, called `integralWeylModule D lam`, and when the image of
+`K = ℚ(v)` it is the Weyl module `W_A(λ)`, called `IntegralWeylModule D lam`, and when the image of
 `v` in `K` is a root of unity it is zero (`subsingleton_presentedWeylModule`). -/
-abbrev presentedWeylModule : Type _ :=
+abbrev PresentedWeylModule : Type _ :=
   integralForm D K ⧸ Submodule.span (integralForm D K) (presentedWeylRelations D K lam)
 
 /-- **The Weyl module `W_A(λ)` over Lusztig's integral form** `U_A = integralForm D ℚ(v)`, by
 generators and relations. `R ⊗_A W_A(λ)` is its base change to a commutative `A`-algebra `R`, for
 instance to a field in which the image of `v` is a root of unity. -/
-abbrev integralWeylModule (lam : X) : Type _ := presentedWeylModule D (FractionRing ℤ[T;T⁻¹]) lam
+abbrev IntegralWeylModule (lam : X) : Type _ := PresentedWeylModule D (FractionRing ℤ[T;T⁻¹]) lam
 
 /-- The generator `v_λ` of `W_K(λ)`, the class of `1`. -/
-noncomputable def presentedWeylHighestVector : presentedWeylModule D K lam :=
+noncomputable def presentedWeylHighestVector : PresentedWeylModule D K lam :=
   Submodule.Quotient.mk 1
 
 local notation "vl" => presentedWeylHighestVector D K lam
@@ -207,17 +208,17 @@ variable {D K lam}
 /-- The class of `x ∈ U_A` in `W_K(λ)` is `x v_λ`. -/
 @[simp]
 theorem mk_eq_smul_presentedWeylHighestVector (x : 𝒰) :
-    (Submodule.Quotient.mk x : presentedWeylModule D K lam) = x • vl :=
+    (Submodule.Quotient.mk x : PresentedWeylModule D K lam) = x • vl :=
   Submodule.Quotient.mk_eq_smul_mk_one _ x
 
 /-- `x v_λ = 0` exactly when `x` is in the left ideal generated by the relations. -/
-theorem smul_presentedWeylHighestVector_eq_zero_iff_mem_span {x : 𝒰} :
+theorem smul_presentedWeylHighestVector_eq_zero_iff {x : 𝒰} :
     x • vl = 0 ↔ x ∈ Submodule.span 𝒰 (presentedWeylRelations D K lam) := by
   rw [← mk_eq_smul_presentedWeylHighestVector, Submodule.Quotient.mk_eq_zero]
 
 private theorem smul_eq_of_sub_mem {x : 𝒰} {a : ℤ[T;T⁻¹]}
     (h : x - algebraMap ℤ[T;T⁻¹] 𝒰 a ∈ presentedWeylRelations D K lam) : x • vl = a • vl := by
-  have h0 := smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mpr (Submodule.subset_span h)
+  have h0 := smul_presentedWeylHighestVector_eq_zero_iff.mpr (Submodule.subset_span h)
   exact (sub_eq_zero.mp ((sub_smul x _ vl).symm.trans h0)).trans (algebraMap_smul 𝒰 a vl)
 
 /-- `K_y v_λ = v^⟨λ, y⟩ v_λ`. -/
@@ -244,7 +245,7 @@ theorem simpleToralBinomial_smul_presentedWeylHighestVector (i : ι) (n : ℕ) :
 @[simp]
 theorem quantumDividedPower_e_succ_smul_presentedWeylHighestVector (i : ι) (r : ℕ) :
     (⟨_, quantumDividedPower_e_mem_integralForm i (r + 1)⟩ : 𝒰) • vl = 0 :=
-  smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mpr <|
+  smul_presentedWeylHighestVector_eq_zero_iff.mpr <|
     Submodule.subset_span <| mem_presentedWeylRelations_iff.mpr
       (.inr (.inr (.inr (.inl ⟨i, r, rfl⟩))))
 
@@ -253,14 +254,14 @@ theorem quantumDividedPower_e_succ_smul_presentedWeylHighestVector (i : ι) (r :
 theorem quantumDividedPower_f_smul_presentedWeylHighestVector {i : ι} {n : ℕ}
     (h : D.coweight lam i < n) :
     (⟨_, quantumDividedPower_f_mem_integralForm i n⟩ : 𝒰) • vl = 0 :=
-  smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mpr <|
+  smul_presentedWeylHighestVector_eq_zero_iff.mpr <|
     Submodule.subset_span <| mem_presentedWeylRelations_iff.mpr
       (.inr (.inr (.inr (.inr ⟨i, n, h, rfl⟩))))
 
 /-- **`W_K(λ)` is zero when the image of `v` in `K` is a root of unity**, for every `λ`. So it is
 then not the specialization of the Weyl module `W_A(λ)`, which is a base change of `W_A(λ)`. -/
 theorem subsingleton_presentedWeylModule (hv : ¬ IsGenericQuantumParameter v) :
-    Subsingleton (presentedWeylModule D K lam) := by
+    Subsingleton (PresentedWeylModule D K lam) := by
   rw [← forall_quantumFactorial_ne_zero_iff] at hv
   push Not at hv
   obtain ⟨n, hn⟩ := hv
@@ -277,6 +278,8 @@ theorem subsingleton_presentedWeylModule (hv : ¬ IsGenericQuantumParameter v) :
 
 /-! ### The universal property -/
 
+namespace PresentedWeylModule
+
 section Lift
 
 variable {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M] [Module (integralForm D K) M]
@@ -285,7 +288,7 @@ variable {M : Type*} [AddCommGroup M] [Module ℤ[T;T⁻¹] M] [Module (integral
 /-- **The universal property of `W_K(λ)`**: a vector `m` of a `U_A`-module which satisfies the
 relations of a highest-weight vector of weight `λ`, together with `Fᵢ^(n) m = 0` for
 `n > ⟨λ, hᵢ⟩`, defines the `U_A`-linear map `W_K(λ) → M`, `x v_λ ↦ x m`. -/
-noncomputable def presentedWeylModuleLift (m : M)
+noncomputable def lift (m : M)
     (hk : ∀ y, (⟨_, k_mem_integralForm y⟩ : 𝒰) • m = (T (D.pairing lam y) : ℤ[T;T⁻¹]) • m)
     (ht : ∀ y c n, (⟨_, toralBinomial_mem_integralForm y c n⟩ : 𝒰) • m =
       signedLaurentQuantumBinomial (D.pairing lam y + c) n • m)
@@ -294,7 +297,7 @@ noncomputable def presentedWeylModuleLift (m : M)
     (he : ∀ i r, (⟨_, quantumDividedPower_e_mem_integralForm i (r + 1)⟩ : 𝒰) • m = 0)
     (hf : ∀ (i : ι) (n : ℕ), D.coweight lam i < n →
       (⟨_, quantumDividedPower_f_mem_integralForm i n⟩ : 𝒰) • m = 0) :
-    presentedWeylModule D K lam →ₗ[𝒰] M :=
+    PresentedWeylModule D K lam →ₗ[𝒰] M :=
   (Submodule.span 𝒰 (presentedWeylRelations D K lam)).liftQ (LinearMap.toSpanSingleton 𝒰 M m) <|
     Submodule.span_le.mpr <| forall_mem_presentedWeylRelations_iff.mpr <| by
       simp only [SetLike.mem_coe, LinearMap.mem_ker, LinearMap.toSpanSingleton_apply, sub_smul,
@@ -302,7 +305,7 @@ noncomputable def presentedWeylModuleLift (m : M)
       exact ⟨hk, ht, hs, he, hf⟩
 
 @[simp]
-theorem presentedWeylModuleLift_presentedWeylHighestVector (m : M)
+theorem lift_presentedWeylHighestVector (m : M)
     (hk : ∀ y, (⟨_, k_mem_integralForm y⟩ : 𝒰) • m = (T (D.pairing lam y) : ℤ[T;T⁻¹]) • m)
     (ht : ∀ y c n, (⟨_, toralBinomial_mem_integralForm y c n⟩ : 𝒰) • m =
       signedLaurentQuantumBinomial (D.pairing lam y + c) n • m)
@@ -311,20 +314,22 @@ theorem presentedWeylModuleLift_presentedWeylHighestVector (m : M)
     (he : ∀ i r, (⟨_, quantumDividedPower_e_mem_integralForm i (r + 1)⟩ : 𝒰) • m = 0)
     (hf : ∀ (i : ι) (n : ℕ), D.coweight lam i < n →
       (⟨_, quantumDividedPower_f_mem_integralForm i n⟩ : 𝒰) • m = 0) :
-    presentedWeylModuleLift m hk ht hs he hf vl = m := by
-  rw [presentedWeylModuleLift, presentedWeylHighestVector, Submodule.liftQ_apply,
+    lift m hk ht hs he hf vl = m := by
+  rw [lift, presentedWeylHighestVector, Submodule.liftQ_apply,
     LinearMap.toSpanSingleton_apply, one_smul]
 
 omit [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] (integralForm D K) M] in
 /-- Two `U_A`-linear maps out of `W_K(λ)` that agree on `v_λ` are equal. -/
 @[ext high]
-theorem presentedWeylModule_hom_ext {g g' : presentedWeylModule D K lam →ₗ[𝒰] M}
+theorem hom_ext {g g' : PresentedWeylModule D K lam →ₗ[𝒰] M}
     (h : g vl = g' vl) : g = g' := by
   refine LinearMap.ext fun w => ?_
   obtain ⟨u, rfl⟩ := Submodule.Quotient.mk_surjective _ w
   rw [mk_eq_smul_presentedWeylHighestVector, map_smul, map_smul, h]
 
 end Lift
+
+end PresentedWeylModule
 
 /-! ### `W_K(λ)` is generated over the negative part -/
 
@@ -340,7 +345,7 @@ private theorem exists_smul_eq_of_mem_adjoin {s : Set U}
     rw [← Algebra.comap_val_adjoin hle, Subalgebra.mem_comap, Subalgebra.coe_val]
     exact hx
   have h' := Subalgebra.mem_map.mpr
-    ⟨_, h, (rfl : Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] (presentedWeylModule D K lam) _ = _)⟩
+    ⟨_, h, (rfl : Algebra.lsmul ℤ[T;T⁻¹] ℤ[T;T⁻¹] (PresentedWeylModule D K lam) _ = _)⟩
   rw [AlgHom.map_adjoin] at h'
   refine TauCeti.exists_smul_eq_of_mem_adjoin ?_ h'
   rintro _ ⟨y, hy, rfl⟩
@@ -376,8 +381,8 @@ private theorem exists_smul_eq_of_mem_torus_mul_positive {x : U}
 variable (D K lam) in
 /-- The `A`-linear map `U_A⁻ → W_K(λ)`, `x ↦ x v_λ`. -/
 private noncomputable def negativeToPresentedWeylModule :
-    integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] presentedWeylModule D K lam :=
-  ((LinearMap.toSpanSingleton 𝒰 (presentedWeylModule D K lam) vl).restrictScalars ℤ[T;T⁻¹]).comp
+    integralFormNegative D K →ₗ[ℤ[T;T⁻¹]] PresentedWeylModule D K lam :=
+  ((LinearMap.toSpanSingleton 𝒰 (PresentedWeylModule D K lam) vl).restrictScalars ℤ[T;T⁻¹]).comp
     (Subalgebra.inclusion (integralFormNegative_le_integralForm D K)).toLinearMap
 
 private theorem negativeToPresentedWeylModule_apply (x : integralFormNegative D K) :
@@ -390,14 +395,15 @@ private theorem negativeToPresentedWeylModule_apply (x : integralFormNegative D 
 
 /-- **`W_K(λ) = U_A⁻ v_λ`**, for every field `K` over `ℤ[v, v⁻¹]`. When the image of `v` in `K` is a
 root of unity both sides are zero. -/
-theorem exists_smul_presentedWeylHighestVector_eq (w : presentedWeylModule D K lam) :
+theorem exists_integralFormNegative_smul_presentedWeylHighestVector_eq
+    (w : PresentedWeylModule D K lam) :
     ∃ (x : U) (hx : x ∈ integralFormNegative D K),
       (⟨x, integralFormNegative_le_integralForm D K hx⟩ : 𝒰) • vl = w := by
   by_cases hv : IsGenericQuantumParameter v
   swap
   · have := subsingleton_presentedWeylModule (D := D) (lam := lam) hv
     exact ⟨0, zero_mem _, Subsingleton.elim _ _⟩
-  let φ : 𝒰 →ₗ[ℤ[T;T⁻¹]] presentedWeylModule D K lam :=
+  let φ : 𝒰 →ₗ[ℤ[T;T⁻¹]] PresentedWeylModule D K lam :=
     (LinearMap.toSpanSingleton 𝒰 _ vl).restrictScalars ℤ[T;T⁻¹]
   have hφ (u : 𝒰) : φ u = u • vl := by
     rw [LinearMap.restrictScalars_apply, LinearMap.toSpanSingleton_apply]
@@ -422,7 +428,7 @@ theorem exists_smul_presentedWeylHighestVector_eq (w : presentedWeylModule D K l
 variable (D K lam) in
 /-- The `A`-submodule `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)` of the quantized enveloping algebra. When the
 image of `v` in `K` is not a root of unity, it is the kernel of `U_A⁻ → W_K(λ)`, `x ↦ x v_λ`: see
-`smul_presentedWeylHighestVector_eq_zero_iff`. -/
+`smul_presentedWeylHighestVector_eq_zero_iff_mem_presentedWeylKernel`. -/
 noncomputable def presentedWeylKernel : Submodule ℤ[T;T⁻¹] U :=
   ⨆ (i : ι) (n : ℕ) (_ : D.coweight lam i < n),
     Subalgebra.toSubmodule (integralFormNegative D K) * Submodule.span ℤ[T;T⁻¹] {dF[i, n]}
@@ -620,15 +626,15 @@ end HighestWeight
 
 /-- **The kernel of `U_A⁻ → W_K(λ)`**: for `x ∈ U_A⁻`, `x v_λ = 0` exactly when `x` is in
 `Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n)`, when `v` is not a root of unity in `K`. -/
-theorem smul_presentedWeylHighestVector_eq_zero_iff (hv : IsGenericQuantumParameter v) {x : U}
-    (hx : x ∈ integralFormNegative D K) :
+theorem smul_presentedWeylHighestVector_eq_zero_iff_mem_presentedWeylKernel
+    (hv : IsGenericQuantumParameter v) {x : U} (hx : x ∈ integralFormNegative D K) :
     (⟨x, integralFormNegative_le_integralForm D K hx⟩ : 𝒰) • vl = 0 ↔
       x ∈ presentedWeylKernel D K lam := by
   constructor
   · intro h
     obtain ⟨j, hj, hjx⟩ := smul_mem_map_presentedWeylKernel_of_mem_span hv
       (vermaVector_mem_weightSpace (lam := lam)) e_smul_vermaVector
-      (smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mp h)
+      (smul_presentedWeylHighestVector_eq_zero_iff.mp h)
     rw [evalAt_apply] at hjx
     have h0 : x - j = 0 := by
       refine (mem_span_vermaRelations_iff_of_mem_integralFormNegative (lam := lam)
@@ -648,7 +654,7 @@ theorem smul_presentedWeylHighestVector_eq_zero_iff (hv : IsGenericQuantumParame
       exact Submodule.smul_mem _ _ (Submodule.subset_span <|
         mem_presentedWeylRelations_iff.mpr (.inr (.inr (.inr (.inr ⟨i, n, hn, rfl⟩)))))
     obtain ⟨z, hz, rfl⟩ := hP h
-    exact smul_presentedWeylHighestVector_eq_zero_iff_mem_span.mpr hz
+    exact smul_presentedWeylHighestVector_eq_zero_iff.mpr hz
 
 private theorem ker_negativeToPresentedWeylModule (hv : IsGenericQuantumParameter v) :
     LinearMap.ker (negativeToPresentedWeylModule D K lam) =
@@ -656,41 +662,42 @@ private theorem ker_negativeToPresentedWeylModule (hv : IsGenericQuantumParamete
   Submodule.ext fun x => by
     rw [LinearMap.mem_ker, negativeToPresentedWeylModule_apply, Submodule.mem_comap,
       AlgHom.toLinearMap_apply, Subalgebra.coe_val]
-    exact smul_presentedWeylHighestVector_eq_zero_iff hv x.property
+    exact smul_presentedWeylHighestVector_eq_zero_iff_mem_presentedWeylKernel hv x.property
 
 private theorem negativeToPresentedWeylModule_surjective :
     Function.Surjective (negativeToPresentedWeylModule D K lam) := fun w => by
-  obtain ⟨x, hx, h⟩ := exists_smul_presentedWeylHighestVector_eq w
+  obtain ⟨x, hx, h⟩ := exists_integralFormNegative_smul_presentedWeylHighestVector_eq w
   exact ⟨⟨x, hx⟩, (negativeToPresentedWeylModule_apply _).trans h⟩
 
 /-- **`W_K(λ)` as a quotient of `U_A⁻`**, when `v` is not a root of unity in `K`: the `A`-linear
 equivalence
 `U_A⁻ / Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n) ≃ W_K(λ)` sending the class of `x` to `x v_λ`. -/
-noncomputable def presentedWeylModuleEquiv (hv : IsGenericQuantumParameter v) :
+noncomputable def PresentedWeylModule.quotKernelEquiv (hv : IsGenericQuantumParameter v) :
     (integralFormNegative D K ⧸
       (presentedWeylKernel D K lam).comap (integralFormNegative D K).val.toLinearMap)
-      ≃ₗ[ℤ[T;T⁻¹]] presentedWeylModule D K lam :=
+      ≃ₗ[ℤ[T;T⁻¹]] PresentedWeylModule D K lam :=
   (Submodule.quotEquivOfEq _ _ (ker_negativeToPresentedWeylModule hv).symm).trans
     ((negativeToPresentedWeylModule D K lam).quotKerEquivOfSurjective
       negativeToPresentedWeylModule_surjective)
 
 @[simp]
-theorem presentedWeylModuleEquiv_mk (hv : IsGenericQuantumParameter v)
+theorem PresentedWeylModule.quotKernelEquiv_mk (hv : IsGenericQuantumParameter v)
     (x : integralFormNegative D K) :
-    presentedWeylModuleEquiv (lam := lam) hv (Submodule.Quotient.mk x) =
+    PresentedWeylModule.quotKernelEquiv (lam := lam) hv (Submodule.Quotient.mk x) =
       (⟨x, integralFormNegative_le_integralForm D K x.property⟩ : 𝒰) • vl := by
-  rw [presentedWeylModuleEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
+  rw [PresentedWeylModule.quotKernelEquiv, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk, negativeToPresentedWeylModule_apply]
 
 variable (D lam) in
 /-- **`W_A(λ)` as a quotient of `U_A⁻`**, over `U_A = integralForm D ℚ(v)`: the `A`-linear
 equivalence `U_A⁻ / Σᵢ Σ_(n > ⟨λ, hᵢ⟩) U_A⁻ Fᵢ^(n) ≃ W_A(λ)` sending the class of `x` to `x v_λ`. -/
-noncomputable abbrev integralWeylModuleEquiv :
+noncomputable abbrev IntegralWeylModule.quotKernelEquiv :
     (integralFormNegative D (FractionRing ℤ[T;T⁻¹]) ⧸
       (presentedWeylKernel D (FractionRing ℤ[T;T⁻¹]) lam).comap
         (integralFormNegative D (FractionRing ℤ[T;T⁻¹])).val.toLinearMap)
-      ≃ₗ[ℤ[T;T⁻¹]] integralWeylModule D lam :=
-  presentedWeylModuleEquiv (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹]))
+      ≃ₗ[ℤ[T;T⁻¹]] IntegralWeylModule D lam :=
+  PresentedWeylModule.quotKernelEquiv
+    (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹]))
 
 end QuantizedEnvelopingAlgebra
 
