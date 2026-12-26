@@ -42,6 +42,8 @@ map can likewise be read as an `AlternatingMap` on `Fin 2`, and these two readin
   finite sums.
 * The `AlternatingMap.map_vecCons_*` lemmas restate the multilinear ones for the coercion of an
   alternating map, as Mathlib's `AlternatingMap.map_vecCons_add` does for the first argument.
+* `MultilinearMap.ext_vecCons`: two multilinear maps in two variables are equal when they agree on
+  all pairs `![x, y]`.
 * `MultilinearMap.isSymm_toBilinMap`: the scalar-valued form is symmetric when `m` is unchanged by
   swapping its two arguments.
 * `MultilinearMap.isAlt_toBilinMap`: the map is alternating when `m` vanishes on a repeated
@@ -107,6 +109,12 @@ section VecCons
 
 variable {S S' M P : Type*} [Semiring S] [Semiring S'] {σ : S →+* S'} [AddCommMonoid M]
   [Module S M] [AddCommMonoid P] [Module S' P] (m : (Fin 2 → M) →ₘₛₗ[σ] P)
+
+/-- Two multilinear maps in two variables that agree on all pairs `![x, y]` are equal. -/
+theorem ext_vecCons {m n : (Fin 2 → M) →ₘₛₗ[σ] P} (h : ∀ x y, m ![x, y] = n ![x, y]) : m = n := by
+  ext f
+  rw [← FinVec.etaExpand_eq f]
+  exact h (f 0) (f 1)
 
 /-- A multilinear map in two variables is additive in its first argument. -/
 theorem map_vecCons_add_left (x x' y : M) : m ![x + x', y] = m ![x, y] + m ![x', y] :=
@@ -185,10 +193,7 @@ theorem isAlt_toBilinMap {m : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V)
 `m` is a `![x, y]`, and the bilinear map records the value of `m` there. -/
 theorem toBilinMap_injective :
     Function.Injective (toBilinMap : MultilinearMap (RingHom.id R) (fun _ : Fin 2 => V) N → _) := by
-  intro m n h
-  ext f
-  rw [← FinVec.etaExpand_eq f]
-  exact congr($h (f 0) (f 1))
+  exact fun m n h => ext_vecCons fun x y => congr($h x y)
 
 end MultilinearMap
 

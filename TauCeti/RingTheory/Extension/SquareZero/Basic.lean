@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.FiveLemma
+public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.CategoryTheory.IsomorphismClasses
 public import Mathlib.RingTheory.Ideal.Maps
+public import TauCeti.Algebra.TrivSqZeroExt.Basic
+public import TauCeti.RingTheory.Extension.AlgExtensionHom
 
 /-!
 # Square-zero extensions of algebras and their isomorphism classes
@@ -22,16 +24,17 @@ complex, and the set `Exal_A(B, M)` of their isomorphism classes is the target o
 deformation-theoretic obstruction classes.
 
 Morphisms of extensions are `A`-algebra maps compatible with the projections and the kernel
-identifications. By the five lemma every such morphism is bijective, so square-zero extensions of
-`B` by `M` form a groupoid; `Exal` is its set of isomorphism classes. The trivial extension
-`TrivSqZeroExt B M`, with multiplication `(b, m) (b', m') = (b b', b m' + b' m)`, gives the zero
-class, and an extension has the zero class exactly when its projection admits an `A`-algebra
-section. Every extension of `A` itself splits.
+identifications (`TauCeti.AlgExtensionHom`). By the five lemma every such morphism is bijective, so
+square-zero extensions of `B` by `M` form a groupoid; `Exal` is its set of isomorphism classes. The
+trivial extension `TrivSqZeroExt B M`, with multiplication
+`(b, m) (b', m') = (b b', b m' + b' m)`, gives the zero class, and an extension has the zero class
+exactly when its projection admits an `A`-algebra section. Every extension of `A` itself splits.
 
 ## Main definitions
 
 * `TauCeti.SquareZeroExtension A B M`: square-zero extensions of `B` by `M` over `A`.
-* `TauCeti.SquareZeroExtension.Hom`: morphisms of extensions, and the groupoid structure.
+* `TauCeti.SquareZeroExtension.extensionCategory`: the groupoid structure, whose morphisms are
+  given by `TauCeti.AlgExtensionHom`.
 * `TauCeti.SquareZeroExtension.Splitting`: `A`-algebra sections of the projection.
 * `TauCeti.SquareZeroExtension.squareZero`: the trivial extension `TrivSqZeroExt B M`.
 * `TauCeti.Exal A B M`: isomorphism classes of square-zero extensions, with `0` the class of
@@ -40,7 +43,6 @@ section. Every extension of `A` itself splits.
 ## Main results
 
 * `TauCeti.SquareZeroExtension.sq_ker_π`: the kernel of the projection has square zero.
-* `TauCeti.SquareZeroExtension.Hom.bijective`: morphisms of extensions are bijective.
 * `TauCeti.SquareZeroExtension.extensionClass_eq_zero_iff`: an extension has the zero class if
   and only if it splits.
 * `TauCeti.Exal.subsingleton_self`: `Exal_A(A, M)` is zero.
@@ -116,94 +118,17 @@ theorem sq_ker_π : RingHom.ker (E.π : E.Ring →+* B) ^ 2 = ⊥ := by
   obtain ⟨n, rfl⟩ := (E.exact y).1 hy
   simp
 
-/-- A morphism of square-zero extensions of `B` by `M`: an `A`-algebra map compatible with the
-projections to `B` and the inclusions of `M`. Every morphism is bijective
-(`TauCeti.SquareZeroExtension.Hom.bijective`). -/
-structure Hom (E F : SquareZeroExtension.{w} A B M) where
-  /-- The underlying `A`-algebra map. -/
-  toAlgHom : E.Ring →ₐ[A] F.Ring
-  π_toAlgHom (x : E.Ring) : F.π (toAlgHom x) = E.π x
-  toAlgHom_ι (m : M) : toAlgHom (E.ι m) = F.ι m
-
-attribute [simp] Hom.π_toAlgHom Hom.toAlgHom_ι
-
-namespace Hom
+/-- The groupoid of square-zero extensions of `B` by `M`. The morphisms are the `A`-algebra maps
+compatible with the projections to `B` and the inclusions of `M` (`TauCeti.AlgExtensionHom`), and
+every morphism is an isomorphism by `TauCeti.AlgExtensionHom.bijective`. -/
+noncomputable instance extensionCategory : Groupoid (SquareZeroExtension.{w} A B M) :=
+  AlgExtensionHom.groupoid ι π ι_injective exact π_surjective
 
 variable {E} {F : SquareZeroExtension.{w} A B M}
 
-theorem toAlgHom_injective : Function.Injective (toAlgHom : Hom E F → E.Ring →ₐ[A] F.Ring) := by
-  rintro ⟨f, _, _⟩ ⟨g, _, _⟩ rfl
-  rfl
-
-/-- The five lemma for square-zero extensions: a morphism of extensions of `B` by `M` is
-bijective. -/
-theorem bijective (f : Hom E F) : Function.Bijective f.toAlgHom :=
-  -- Mathlib's five lemma for the exact rows `M →0→ M →ι→ E →π→ B →0→ B`, with identity maps
-  -- on the outer four terms and `f` in the middle.
-  AddMonoidHom.bijective_of_surjective_of_bijective_of_bijective_of_injective
-    0 E.ι E.π.toAddMonoidHom 0 0 F.ι F.π.toAddMonoidHom 0 (.id M) (.id M)
-    f.toAlgHom.toAddMonoidHom (.id B) (.id B) (by ext; simp) (by ext; simp) (by ext; simp)
-    (by ext; simp) (fun _ ↦ by simp) E.exact
-    (fun b ↦ iff_of_true rfl (E.π_surjective b))
-    (fun _ ↦ by simp) F.exact
-    (fun b ↦ iff_of_true rfl (F.π_surjective b))
-    Function.surjective_id Function.bijective_id Function.bijective_id Function.injective_id
-
-/-- The `A`-algebra isomorphism underlying a morphism of square-zero extensions. -/
-noncomputable def toAlgEquiv (f : Hom E F) : E.Ring ≃ₐ[A] F.Ring :=
-  AlgEquiv.ofBijective f.toAlgHom f.bijective
-
-@[simp]
-theorem toAlgEquiv_apply (f : Hom E F) (x : E.Ring) : f.toAlgEquiv x = f.toAlgHom x :=
-  (rfl)
-
-@[simp]
-theorem toAlgHom_toAlgEquiv_symm_apply (f : Hom E F) (y : F.Ring) :
-    f.toAlgHom (f.toAlgEquiv.symm y) = y :=
-  f.toAlgEquiv.apply_symm_apply y
-
-@[simp]
-theorem toAlgEquiv_symm_toAlgHom_apply (f : Hom E F) (x : E.Ring) :
-    f.toAlgEquiv.symm (f.toAlgHom x) = x :=
-  f.toAlgEquiv.symm_apply_apply x
-
-end Hom
-
-/-- The groupoid of square-zero extensions of `B` by `M`: every morphism of extensions is an
-isomorphism by `TauCeti.SquareZeroExtension.Hom.bijective`. -/
-noncomputable instance extensionCategory : Groupoid (SquareZeroExtension.{w} A B M) where
-  Hom := Hom
-  id E := ⟨AlgHom.id A E.Ring, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  comp f g := ⟨g.toAlgHom.comp f.toAlgHom, by simp, by simp⟩
-  inv f :=
-    { toAlgHom := f.toAlgEquiv.symm
-      π_toAlgHom y := by simpa using (f.π_toAlgHom (f.toAlgEquiv.symm y)).symm
-      toAlgHom_ι m := by simp [AlgEquiv.symm_apply_eq] }
-  inv_comp f := Hom.toAlgHom_injective <| AlgHom.ext fun y ↦ by simp
-  comp_inv f := Hom.toAlgHom_injective <| AlgHom.ext fun x ↦ by simp
-
-variable {E} {F G : SquareZeroExtension.{w} A B M}
-
 @[ext]
 theorem hom_ext {f g : E ⟶ F} (h : ∀ x, f.toAlgHom x = g.toAlgHom x) : f = g :=
-  Hom.toAlgHom_injective (AlgHom.ext h)
-
-@[simp]
-theorem id_toAlgHom : Hom.toAlgHom (𝟙 E) = AlgHom.id A E.Ring :=
-  (rfl)
-
-@[simp]
-theorem comp_toAlgHom (f : E ⟶ F) (g : F ⟶ G) :
-    (f ≫ g).toAlgHom = g.toAlgHom.comp f.toAlgHom :=
-  (rfl)
-
-@[simp]
-theorem inv_toAlgHom_apply (f : E ⟶ F) (x : E.Ring) : (inv f).toAlgHom (f.toAlgHom x) = x :=
-  congr($(IsIso.hom_inv_id f).toAlgHom x)
-
-@[simp]
-theorem toAlgHom_inv_apply (f : E ⟶ F) (y : F.Ring) : f.toAlgHom ((inv f).toAlgHom y) = y :=
-  congr($(IsIso.inv_hom_id f).toAlgHom y)
+  AlgExtensionHom.ext (AlgHom.ext h)
 
 variable (E) in
 /-- A splitting of a square-zero extension: an `A`-algebra section of its projection. -/
@@ -255,7 +180,7 @@ variable (A B M) [Module Bᵐᵒᵖ M] [IsCentralScalar B M] [Module A M] [IsSca
   π_surjective b := ⟨inl b, fst_inl M b⟩
   ι := (inrHom B M).toAddMonoidHom
   ι_injective := inr_injective
-  exact x := ⟨fun h ↦ ⟨x.snd, ext (by simpa using h.symm) rfl⟩, by rintro ⟨m, rfl⟩; simp⟩
+  exact := exact_inr_fst B M
   mul_ι x m := ext (by simp) (by simp)
 
 @[simp]
