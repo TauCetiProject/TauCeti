@@ -290,20 +290,6 @@ private theorem exists_invariant_and_sectionClassicalPrincipalSymbol_eq_external
       hE₀ hE₁ hF₀ hF₁
   exact ⟨q₁, q₂, R, hR, hRe, hRG, hq₁, hq₂, hq₁pos, hq₂pos, hq₁G, hq₂G, hRA⟩
 
-/-- The straight-line homotopy between two positive multiples of a bijective linear map consists of
-bijective maps. -/
-private theorem bijective_smul_smul_add_smul_smul_of_eq_smul {U U' : Type*} [AddCommGroup U]
-    [Module ℂ U] [AddCommGroup U'] [Module ℂ U'] {A B : U →ₗ[ℂ] U'} (hA : Function.Bijective A)
-    {r w τ : ℝ} (hr : 0 < r) (hw : 0 < w) (hB : B = (w : ℂ) • A) (hτ : τ ∈ Set.Icc (0 : ℝ) 1) :
-    Function.Bijective ((1 - τ : ℂ) • (r : ℂ) • A + (τ : ℂ) • B) := by
-  have hpos : 0 < (1 - τ) * r + τ * w := by
-    rcases hτ.2.eq_or_lt with rfl | hτ₁
-    · simpa using hw
-    · exact add_pos_of_pos_of_nonneg (mul_pos (sub_pos.2 hτ₁) hr) (mul_nonneg hτ.1 hw.le)
-  rw [hB]
-  exact LinearMap.bijective_smul_smul_add_smul_smul_of_forall_mem_Icc
-    (fun σ _ ↦ by rwa [← add_smul, sub_add_cancel, one_smul]) hτ hr.le hw.le hpos
-
 /-- **The equivariant index is multiplicative for elliptic operators of any orders `≥ 0`.** Let
 compact Lie groups `G` and `H` act smoothly on compact manifolds `M₁` and `M₂`, not both of
 dimension `0` (`n₁ + n₂ > 0`), preserving finite measures `μ` and `ν` with smooth positive
@@ -425,12 +411,16 @@ theorem sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor_of_eq_s
   exact (sectionChartSobolevEquivariantIndex_eq_of_sectionExternalProductCotangentSymbol_adjoint
     (hμ := hμ.prod hν) (hμG := IndependentProd.measurePreserving_smul hμG hνH) χ χ hq₁0 hq₂0 hq₁pos
     hq₂pos hq₁'0 hq₂'0 hq₁'pos hq₂'pos
-    (fun _ hτ x ξ hξ ↦ bijective_smul_smul_add_smul_smul_of_eq_smul
-      (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ)
-      (hr₁ x ξ hξ) (hw₁ x ξ hξ) (hσP₁ x ξ hξ) hτ)
-    (fun _ hτ y η hη ↦ bijective_smul_smul_add_smul_smul_of_eq_smul
-      (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y) η hη)
-      (hr₂ y η hη) (hw₂ y η hη) (hσQ₁ y η hη) hτ) zero_le_one hR hRe hR' hR'e
+    (fun _ hτ x ξ hξ ↦ by
+      rw [hσP₁ x ξ hξ]
+      exact LinearMap.bijective_smul_smul_add_smul_smul
+        (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hPe x) ξ hξ)
+        hτ (hr₁ x ξ hξ) (hw₁ x ξ hξ))
+    (fun _ hτ y η hη ↦ by
+      rw [hσQ₁ y η hη]
+      exact LinearMap.bijective_smul_smul_add_smul_smul
+        (isSectionClassicalEllipticAt_iff.1 (isSectionClassicalElliptic_iff.1 hQe y) η hη)
+        hτ (hr₂ y η hη) (hw₂ y η hη)) zero_le_one hR hRe hR' hR'e
     hRA hR'A _ hRG hR'G _ _).trans
     (hP₁e.sectionChartSobolevEquivariantIndex_eq_contRepRingExternalTensor hΦ₀ hΦ₁ hΨ₀ hΨ₁ hE₀ hE₁
       hF₀ hF₁ hP₁ hP₁G hQ₁ hQ₁e hQ₁H χ one_pos hq₁' hq₂' hq₁'pos hq₂'pos hq₁'G hq₂'G hR' hR'e hR'G

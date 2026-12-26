@@ -123,6 +123,45 @@ theorem IsContMDiff.contMDiffOn_linearIsometryEquiv_symm [LieGroup IG n G]
       hp.symm
   · exact congrArg _ (Φ.linearIsometryEquiv_symm_apply_section p.1 (fun x ↦ t.symmL 𝕜 x v) p.2)
 
+/-- Let `A q : E (a q) → E (c q)` be linear maps between fibres, parametrized by a manifold `N`,
+whose expressions in the preferred trivializations at `a q₀` and `c q₀` are `C^n` at `q₀` for each
+fixed vector of the model fibre. If `c` and the family of vectors `v q ∈ E (a q)` are `C^n` at `q₀`,
+then so is `q ↦ A q (v q)`, as a map to the total space. -/
+private theorem contMDiffAt_mk_apply_of_symmL [IsScalarTower ℝ 𝕜 F] [FiniteDimensional 𝕜 F]
+    {EN HN : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {J : ModelWithCorners ℝ EN HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
+    {a c : N → M} {A : ∀ q, E (a q) →L[𝕜] E (c q)} {v : ∀ q, E (a q)} {q₀ : N}
+    (hA : ∀ w : F, ContMDiffAt J 𝓘(ℝ, F) n
+      (fun q ↦ (trivializationAt F E (c q₀)).continuousLinearMapAt 𝕜 (c q)
+        (A q ((trivializationAt F E (a q₀)).symmL 𝕜 (a q) w))) q₀)
+    (hc : ContMDiffAt J I n c q₀)
+    (hv : ContMDiffAt J (I.prod 𝓘(ℝ, F)) n (fun q ↦ TotalSpace.mk' F (a q) (v q)) q₀) :
+    ContMDiffAt J (I.prod 𝓘(ℝ, F)) n (fun q ↦ TotalSpace.mk' F (c q) (A q (v q))) q₀ := by
+  obtain ⟨ha, hw⟩ := contMDiffAt_totalSpace_iff.1 hv
+  refine contMDiffAt_totalSpace_iff.2 ⟨hc, ?_⟩
+  set t := trivializationAt F E (a q₀)
+  set t' := trivializationAt F E (c q₀)
+  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
+  -- The chart expressions of the fibre maps, as real-linear maps, depend smoothly on `q` because
+  -- their values at each fixed vector do.
+  let X : N → F →L[ℝ] F := fun q ↦
+    (t'.continuousLinearMapAt 𝕜 (c q) ∘L A q ∘L t.symmL 𝕜 (a q)).restrictScalars ℝ
+  have hXv (q : N) (w : F) :
+      X q w = t'.continuousLinearMapAt 𝕜 (c q) (A q (t.symmL 𝕜 (a q) w)) := by
+    simp only [X, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply]
+  have hX : ContMDiffAt J 𝓘(ℝ, F →L[ℝ] F) n X q₀ :=
+    contMDiffAt_clm_apply.2 fun w ↦ by simpa only [hXv] using hA w
+  refine (hX.clm_apply hw).congr_of_eventuallyEq ?_
+  filter_upwards [ha.continuousAt.preimage_mem_nhds
+      (t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E _)),
+    hc.continuousAt.preimage_mem_nhds
+      (t'.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F E _))] with q hq hq'
+  -- In the chart `t'`, the image vector is the chart expression applied to the coordinates in `t`.
+  have hvq : v q = t.symmL 𝕜 (a q) (t (TotalSpace.mk' F (a q) (v q))).2 := by
+    rw [t.symmL_apply hq]
+    exact (t.symm_apply_apply_mk hq _).symm
+  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hq', hXv, ← hvq]
+
 /-- **A smooth action moves smooth sections smoothly.** If the isometric action `Φ` is `C^n` and
 `(g, x) ↦ g⁻¹ • x` is `C^n`, then for a `C^n` section `s` of `E` the moved section
 `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is `C^n` jointly in the group element and the point. -/
@@ -132,35 +171,16 @@ theorem IsContMDiff.contMDiff_apply_section [IsScalarTower ℝ 𝕜 F] [FiniteDi
     ContMDiff (IG.prod I) (I.prod 𝓘(ℝ, F)) n
       fun q : G × M ↦ TotalSpace.mk' F q.2 (Φ q.1 q.2 (s (q.1⁻¹ • q.2))) := by
   intro q₀
-  refine contMDiffAt_totalSpace_iff.2 ⟨contMDiff_snd q₀, ?_⟩
   set t := trivializationAt F E (q₀.1⁻¹ • q₀.2)
   set t' := trivializationAt F E q₀.2
-  -- The coordinates in `t` of the section, at the moved point.
-  set w : G × M → F := fun q ↦ (t (TotalSpace.mk' F (q.1⁻¹ • q.2) (s (q.1⁻¹ • q.2)))).2
-  have hw : ContMDiffAt (IG.prod I) 𝓘(ℝ, F) n w q₀ :=
-    (contMDiffAt_totalSpace_iff.1 ((hs _).comp q₀ (hsmul q₀))).2
-  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
   have hU : {p : G × M | p.2 ∈ t'.baseSet ∧ p.1⁻¹ • p.2 ∈ t.baseSet} ∈ nhds q₀ :=
     ((t'.open_baseSet.preimage continuous_snd).inter
       (t.open_baseSet.preimage hsmul.continuous)).mem_nhds
         ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
-  -- The chart expressions of the fibre maps, as real-linear maps, depend smoothly on `(g, x)`
-  -- because their values at each fixed vector do.
-  let X : G × M → F →L[ℝ] F := fun p ↦ (t'.continuousLinearMapAt 𝕜 p.2 ∘L
-    (Φ p.1 p.2).toContinuousLinearMap ∘L t.symmL 𝕜 (p.1⁻¹ • p.2)).restrictScalars ℝ
-  have hXv (p : G × M) (v : F) :
-      X p v = t'.continuousLinearMapAt 𝕜 p.2 (Φ p.1 p.2 (t.symmL 𝕜 (p.1⁻¹ • p.2) v)) := by
-    simp only [X, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.comp_apply,
-      LinearIsometry.coe_toContinuousLinearMap]
-  have hX : ContMDiffAt (IG.prod I) 𝓘(ℝ, F →L[ℝ] F) n X q₀ :=
-    contMDiffAt_clm_apply.2 fun v ↦ by simpa only [hXv] using (h t t' v).contMDiffAt hU
-  refine (hX.clm_apply hw).congr_of_eventuallyEq ?_
-  filter_upwards [hU] with p hp
-  -- In the chart `t'`, the moved section is the chart expression of the action applied to `w p`.
-  have hsw : s (p.1⁻¹ • p.2) = t.symmL 𝕜 (p.1⁻¹ • p.2) (w p) := by
-    rw [t.symmL_apply hp.2]
-    exact (t.symm_apply_apply_mk hp.2 _).symm
-  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hp.1, hsw, hXv]
+  exact contMDiffAt_mk_apply_of_symmL (A := fun q ↦ (Φ q.1 q.2).toContinuousLinearMap)
+    (fun w ↦ by
+      simpa only [LinearIsometry.coe_toContinuousLinearMap] using (h t t' w).contMDiffAt hU)
+    (contMDiff_snd q₀) ((hs _).comp q₀ (hsmul q₀))
 
 /-- **A smooth action is smooth on the total space.** If the isometric action `Φ` is `C^n`, then so
 is the map `(g, v) ↦ g⁻¹ • v` on `G × TotalSpace F E`, which sends a vector `v` over `x` to
@@ -176,37 +196,21 @@ theorem IsContMDiff.contMDiff_mk_linearIsometryEquiv_symm [IsScalarTower ℝ �
       fun q : G × TotalSpace F E ↦ (q.1, q.2.proj) :=
     contMDiff_fst.prodMk ((contMDiff_proj E).comp contMDiff_snd)
   have hsmul := contMDiff_inv_smul (G := G) (M := M) IG I n
-  refine contMDiffAt_totalSpace_iff.2 ⟨(hsmul.comp hproj) q₀, ?_⟩
   set t := trivializationAt F E q₀.2.proj
   set t' := trivializationAt F E (q₀.1⁻¹ • q₀.2.proj)
-  -- The coordinates in `t` of the vector.
-  have hw : ContMDiffAt (IG.prod (I.prod 𝓘(ℝ, F))) 𝓘(ℝ, F) n
-      (fun q : G × TotalSpace F E ↦ (t q.2).2) q₀ :=
-    (contMDiffAt_totalSpace_iff.1 (contMDiff_snd q₀)).2
-  have : FiniteDimensional ℝ F := FiniteDimensional.trans ℝ 𝕜 F
   have hU : {p : G × M | p.2 ∈ t.baseSet ∧ p.1⁻¹ • p.2 ∈ t'.baseSet} ∈
       nhds (q₀.1, q₀.2.proj) :=
     ((t.open_baseSet.preimage continuous_snd).inter
       (t'.open_baseSet.preimage hsmul.continuous)).mem_nhds
         ⟨mem_baseSet_trivializationAt F E _, mem_baseSet_trivializationAt F E _⟩
-  -- The chart expressions of the inverse fibre maps, as real-linear maps, depend smoothly on
-  -- `(g, x)` because their values at each fixed vector do.
-  let X : G × M → F →L[ℝ] F := fun p ↦ (t'.continuousLinearMapAt 𝕜 (p.1⁻¹ • p.2) ∘L
-    (Φ.linearIsometryEquiv p.1 p.2).symm.toContinuousLinearEquiv.toContinuousLinearMap ∘L
-      t.symmL 𝕜 p.2).restrictScalars ℝ
-  have hXv (p : G × M) (v : F) : X p v = t'.continuousLinearMapAt 𝕜 (p.1⁻¹ • p.2)
-      ((Φ.linearIsometryEquiv p.1 p.2).symm (t.symmL 𝕜 p.2 v)) := rfl
-  have hX : ContMDiffAt (IG.prod I) 𝓘(ℝ, F →L[ℝ] F) n X (q₀.1, q₀.2.proj) :=
-    contMDiffAt_clm_apply.2 fun v ↦ by
-      simpa only [hXv] using (h.contMDiffOn_linearIsometryEquiv_symm t t' v).contMDiffAt hU
-  refine ((hX.comp q₀ (hproj q₀)).clm_apply hw).congr_of_eventuallyEq ?_
-  filter_upwards [hproj.continuous.continuousAt.preimage_mem_nhds hU] with q hq
-  -- In the chart `t'`, the moved vector is the chart expression applied to the coordinates.
-  have hv : q.2.snd = t.symmL 𝕜 q.2.proj (t q.2).2 := by
-    rw [t.symmL_apply hq.1]
-    exact (t.symm_apply_apply_mk hq.1 _).symm
-  rw [← t'.continuousLinearMapAt_apply_of_mem 𝕜 hq.2, Function.comp_apply, hXv]
-  exact congrArg _ (congrArg _ hv)
+  exact contMDiffAt_mk_apply_of_symmL
+    (A := fun q : G × TotalSpace F E ↦
+      (Φ.linearIsometryEquiv q.1 q.2.proj).symm.toLinearIsometry.toContinuousLinearMap)
+    (fun w ↦ by
+      simpa only [LinearIsometry.coe_toContinuousLinearMap,
+        LinearIsometryEquiv.coe_toLinearIsometry, Function.comp_def] using
+        ((h.contMDiffOn_linearIsometryEquiv_symm t t' w).contMDiffAt hU).comp q₀ (hproj q₀))
+    ((hsmul.comp hproj) q₀) (contMDiff_snd q₀)
 
 /-- A `C^n` isometric action moves continuous sections continuously: for a continuous section `s`,
 the moved section `(g, x) ↦ Φ g x (s (g⁻¹ • x))` is jointly continuous. -/
