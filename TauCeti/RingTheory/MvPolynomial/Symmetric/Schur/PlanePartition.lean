@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.QInteger
-public import TauCeti.Combinatorics.Young.Rect.PlanePartition
+public import TauCeti.Combinatorics.Young.PlanePartition.Box.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HookContent
 
@@ -36,6 +36,9 @@ semiring `ℕ[q]` where `qᵏ` is a regular element, gives **MacMahon's box form
 and evaluating at `q` transports it to every commutative semiring. At `q = 1` it counts the plane
 partitions in the box: for `a = b = c = 2` there are `(3 · 4 · 4 · 5) / (1 · 2 · 2 · 3) = 20`.
 
+Through the box model `TauCeti.PlanePartition.boxEquiv` both formulas hold for the plane partitions
+`TauCeti.PlanePartition` with at most `a` rows, at most `b` columns and entries at most `c`.
+
 ## Main results
 
 * `TauCeti.aeval_pow_diagramSchurPoly_rect`: for every element `q` of a commutative `R`-algebra,
@@ -45,12 +48,15 @@ partitions in the box: for `a = b = c = 2` there are `(3 · 4 · 4 · 5) / (1 ·
   at every element `q` of every commutative semiring.
 * `TauCeti.card_boxPlanePartition_mul_prod`: its value at `q = 1`, the number of plane partitions in
   the box times `∏_(i < a) ∏_(j < b) (i + j + 1)` is `∏_(i < a) ∏_(j < b) (i + j + c + 1)`.
+* `TauCeti.PlanePartition.boxPoly_mul_prod`, `TauCeti.PlanePartition.card_isInBox_mul_prod`: the two
+  formulas for the plane partitions `TauCeti.PlanePartition` that lie in the box.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
   Section 5, Examples.
-* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Sections 7.20 and 7.21.
+* P. A. MacMahon, *Combinatory Analysis*, Vol. 2.
+* R. P. Stanley, *Enumerative Combinatorics*, Vol. 2, Sections 7.20 and 7.21, Theorem 7.21.7.
 -/
 
 public section
@@ -108,5 +114,27 @@ theorem card_boxPlanePartition_mul_prod (a b c : ℕ) :
     Fintype.card (BoxPlanePartition a b c) * ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
       ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
   simpa using sum_boxPlanePartition_mul_prod a b c (1 : ℕ)
+
+namespace PlanePartition
+
+/-- **MacMahon's box formula for the plane partitions in a box**, in `ℤ[q]`: the generating
+polynomial `∑ q ^ |π|` of the plane partitions with at most `a` rows, at most `b` columns and
+entries at most `c`, times `∏_(i < a) ∏_(j < b) [i + j + 1]_q`, is
+`∏_(i < a) ∏_(j < b) [i + j + c + 1]_q`. -/
+theorem boxPoly_mul_prod (a b c : ℕ) :
+    boxPoly a b c * ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + 1) =
+      ∏ i ∈ range a, ∏ j ∈ range b, qInteger Polynomial.X (i + j + c + 1) := by
+  rw [boxPoly_eq_sum_boxPlanePartition, sum_boxPlanePartition_mul_prod]
+
+/-- **The number of plane partitions in a box**: the number of plane partitions with at most `a`
+rows, at most `b` columns and entries at most `c`, times `∏_(i < a) ∏_(j < b) (i + j + 1)`, is
+`∏_(i < a) ∏_(j < b) (i + j + c + 1)`. -/
+theorem card_isInBox_mul_prod (a b c : ℕ) :
+    Nat.card {π : PlanePartition // π.IsInBox a b c} *
+        ∏ i ∈ range a, ∏ j ∈ range b, (i + j + 1) =
+      ∏ i ∈ range a, ∏ j ∈ range b, (i + j + c + 1) := by
+  rw [Nat.card_congr (boxEquiv a b c), Nat.card_eq_fintype_card, card_boxPlanePartition_mul_prod]
+
+end PlanePartition
 
 end TauCeti
