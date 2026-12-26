@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Algebra
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
-import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
+import TauCeti.Geometry.Manifold.VectorBundle.ContinuousMultilinearMap.Apply
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FiniteSpan
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleDistribution.Duality
@@ -42,7 +42,7 @@ one bundle `W`; the bundle may be a direct sum.
 
 The proof reduces to products with scalar functions. By compactness there are finitely many smooth
 sections `t j` of `W` and smooth sections `c j` of its dual with `v = ∑ j, c j v • t j`
-(`TauCeti.exists_fin_spanning_contMDiffSection`, `TauCeti.exists_contMDiff_coeff_of_span`), and so
+(`TauCeti.exists_fin_contMDiffSection_sum_smul_eq`), and so
 
 `φ(u₁, …, uₖ) = ∑_J c_{J 1}(u₁) ⋯ c_{J k}(uₖ) • φ(t_{J 1}, …, t_{J k})`,
 
@@ -66,11 +66,15 @@ scalar functions is the bilinear case
 
 ## References
 
+* T. Runst and W. Sickel, *Sobolev Spaces of Fractional Order, Nemytskij Operators, and Nonlinear
+  Partial Differential Equations*, de Gruyter Series in Nonlinear Analysis and Applications 3,
+  de Gruyter, 1996, Chapter 4 (pointwise multiplication in Bessel-potential spaces `H^s_p(ℝⁿ)`,
+  which form an algebra for `1 < p < ∞` and `s > n / p`).
 * M. E. Taylor, *Partial Differential Equations III: Nonlinear Equations*, 2nd ed., Applied
-  Mathematical Sciences 117, Springer, 2011, Chapter 13, Proposition 3.7 (the algebra `H^s(ℝⁿ)`,
-  `s > n / 2`).
+  Mathematical Sciences 117, Springer, 2011, Chapter 13, Proposition 3.7 (the case `p = 2`: the
+  algebra `H^s(ℝⁿ)`, `s > n / 2`).
 * R. A. Adams and J. J. F. Fournier, *Sobolev Spaces*, 2nd ed., Pure and Applied Mathematics 140,
-  Academic Press, 2003, Theorem 4.39 (products).
+  Academic Press, 2003, Theorem 4.39 (the case of integer order: products in `W^{k,p}`).
 -/
 
 public section
@@ -137,16 +141,6 @@ variable
   (A₂ : SquareChartPartition κ₂ 𝓘(ℝ, E) (G₂ →L[ℝ] ℝ)
     fun x ↦ W₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
 
-variable (E G₂ W₂) in
-/-- Multiplication of vectors of `W₂` by scalars, as a smooth fibrewise bilinear map
-`ℝ × W₂ → W₂`. -/
-private def smulSection : Cₛ^∞⟮𝓘(ℝ, E); ℝ →L[ℝ] G₂ →L[ℝ] G₂,
-    fun x ↦ Trivial M ℝ x →L[ℝ] W₂ x →L[ℝ] W₂ x⟯ where
-  toFun x := (ContinuousLinearMap.id ℝ ℝ).smulRight (ContinuousLinearMap.id ℝ (W₂ x))
-  contMDiff_toFun x :=
-    (contMDiff_const_trivialHom (ContinuousLinearMap.id ℝ ℝ) x).clm_bundle_smulRight <| by
-      simpa using (ContMDiffSection.clmId 𝓘(ℝ, E) G₂ ∞ W₂).contMDiff x
-
 /-- Successive multiplication by scalar elements of `H^{s,p}` given by locally integrable functions
 `a i` is multiplication by the function `∏ i, a i`, and the product is locally integrable. -/
 private theorem scalarProd_fin (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p)
@@ -157,19 +151,20 @@ private theorem scalarProd_fin (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) < s * p
       (∀ i, R.besselPotentialToDistribution s p (f i) = ofSection 𝓘(ℝ, E) ℝ (a i)) →
       LocallyIntegrableSection 𝓘(ℝ, E) G₂ (fun x ↦ (∏ i, (a i x : ℝ)) • v x) ∧
         A₂.besselPotentialToDistribution s p
-          ((List.ofFn fun i ↦ R.besselPotentialBilinOfFinrankLtL A₂ A₂ (smulSection E G₂ W₂) hp hsp
-            (f i)).prod β) = ofSection 𝓘(ℝ, E) G₂ fun x ↦ (∏ i, (a i x : ℝ)) • v x
+          ((List.ofFn fun i ↦ R.besselPotentialBilinOfFinrankLtL A₂ A₂
+            (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp (f i)).prod β) =
+          ofSection 𝓘(ℝ, E) G₂ fun x ↦ (∏ i, (a i x : ℝ)) • v x
   | 0, f, a, _, _ => by simpa using ⟨hv, hβ⟩
   | n + 1, f, a, ha, hf => by
     obtain ⟨hl, hd⟩ := scalarProd_fin hp hsp hv hβ n (fun i ↦ ha i.succ) fun i ↦ hf i.succ
     have h := R.besselPotentialToDistribution_besselPotentialBilinOfFinrankLtL A₂ A₂
-      (smulSection E G₂ W₂) hp hsp (ha 0) hl (hf 0) hd
+      (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp (ha 0) hl (hf 0) hd
     have hl' := locallyIntegrableSection_bilin_of_finrank_lt_mul (A := R) (A' := A₂)
-      (smulSection E G₂ W₂) hp hsp (ha 0) hl
+      (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp (ha 0) hl
       (hf 0 ▸ R.memBesselPotential_besselPotentialToDistribution _)
       (hd ▸ A₂.memBesselPotential_besselPotentialToDistribution _)
-    have hsmul (x : M) (r : ℝ) (w : W₂ x) : smulSection E G₂ W₂ x r w = r • w := rfl
-    simp only [hsmul, smul_smul, ← Fin.prod_univ_succ fun i ↦ (a i _ : ℝ)] at h hl'
+    simp only [ContMDiffSection.clmSMul_apply, smul_smul,
+      ← Fin.prod_univ_succ fun i ↦ (a i _ : ℝ)] at h hl'
     exact ⟨hl', by simpa only [List.ofFn_succ, List.prod_cons, mul_apply_eq_comp] using h⟩
 
 /-- The version of `scalarProd_fin` for families indexed by a finite type, multiplied in the order
@@ -184,8 +179,9 @@ private theorem scalarProd_fintype {ι : Type*} [Fintype ι] {n : ℕ} (e : Fin 
     (hβ : A₂.besselPotentialToDistribution s p β = ofSection 𝓘(ℝ, E) G₂ v) :
     LocallyIntegrableSection 𝓘(ℝ, E) G₂ (fun x ↦ (∏ i, (a i x : ℝ)) • v x) ∧
       A₂.besselPotentialToDistribution s p
-        ((List.ofFn fun k ↦ R.besselPotentialBilinOfFinrankLtL A₂ A₂ (smulSection E G₂ W₂) hp hsp
-          (f (e k))).prod β) = ofSection 𝓘(ℝ, E) G₂ fun x ↦ (∏ i, (a i x : ℝ)) • v x := by
+        ((List.ofFn fun k ↦ R.besselPotentialBilinOfFinrankLtL A₂ A₂
+          (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp (f (e k))).prod β) =
+        ofSection 𝓘(ℝ, E) G₂ fun x ↦ (∏ i, (a i x : ℝ)) • v x := by
   have h := scalarProd_fin R A₂ hp hsp hv hβ _ (fun i ↦ ha (e i)) fun i ↦ hf (e i)
   simpa only [fun x ↦ e.prod_comp fun i ↦ (a i x : ℝ)] using h
 
@@ -194,36 +190,6 @@ end Scalar
 /-! ### Evaluation of multilinear bundle maps on smooth sections -/
 
 variable {ι : Type*} [Fintype ι]
-
-/-- Evaluation of multilinear maps `W × ⋯ × W → W₂` at a family of smooth sections of `W`, as a
-smooth bundle map. -/
-private def evalSection (t : ι → Cₛ^∞⟮𝓘(ℝ, E); G, W⟯) :
-    Cₛ^∞⟮𝓘(ℝ, E); ContinuousMultilinearMap ℝ (fun _ : ι ↦ G) G₂ →L[ℝ] G₂,
-      fun x ↦ ContinuousMultilinearMap ℝ (fun _ : ι ↦ W x) (W₂ x) →L[ℝ] W₂ x⟯ where
-  toFun x :=
-    have := VectorBundle.continuousSMul ℝ G W x
-    ContinuousMultilinearMap.apply ℝ (fun _ : ι ↦ W x) (W₂ x) fun l ↦ t l x
-  contMDiff_toFun := (contMDiff_hom_bundle_iff _).2 <|
-    ContMDiff.continuousMultilinearMap_bundle_apply contMDiff_id fun l ↦
-      (t l).contMDiff.comp (contMDiff_proj _)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-variable (E G W) in
-/-- Finitely many smooth sections `t j` of `W` and smooth coordinate functionals `c j` with
-`∑ j, c j v • t j = v`. -/
-private theorem exists_coframe : ∃ (m : ℕ) (t : Fin m → Cₛ^∞⟮𝓘(ℝ, E); G, W⟯)
-    (c : Fin m → Cₛ^∞⟮𝓘(ℝ, E); G →L[ℝ] ℝ, fun x ↦ W x →L[ℝ] Trivial M ℝ x⟯),
-      ∀ x v, ∑ j, (c j x v : ℝ) • t j x = v := by
-  have := VectorBundle.isTopologicalAddGroup ℝ G W
-  have := VectorBundle.continuousSMul ℝ G W
-  obtain ⟨m, t, ht⟩ := exists_fin_spanning_contMDiffSection (I := 𝓘(ℝ, E)) (n := ∞) (F := G)
-    (V := W)
-  obtain ⟨d, hd, hdt⟩ := exists_contMDiff_coeff_of_span (k := ⊤) (fun j ↦ (t j).contMDiff)
-    fun x v ↦ (Submodule.mem_span_range_iff_exists_fun ℝ).1 (ht x ▸ Submodule.mem_top)
-  exact ⟨m, t, fun j ↦ ⟨fun x ↦ (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j).comp
-      (d x), fun x ↦ (contMDiff_const_trivialHom
-        (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin m ↦ ℝ) j) x).clm_bundle_comp (hd x)⟩,
-    hdt⟩
 
 variable
   (P : SquareChartPartition ν 𝓘(ℝ, E) (ContinuousMultilinearMap ℝ (fun _ : ι ↦ G) G₂ →L[ℝ] ℝ)
@@ -248,11 +214,12 @@ private def multilinearApplyOfCoframe (hp : 1 < p) (hsp : (finrank ℝ E : ℝ) 
     P.besselPotentialSpace s p →L[ℝ] ContinuousMultilinearMap ℝ
       (fun _ : ι ↦ A.besselPotentialSpace s p) (A₂.besselPotentialSpace s p) :=
   let _ := Classical.decEq ι
-  expansionL (R.besselPotentialBilinOfFinrankLtL A₂ A₂ (smulSection E G₂ W₂) hp hsp)
+  expansionL
+    (R.besselPotentialBilinOfFinrankLtL A₂ A₂ (ContMDiffSection.clmSMul 𝓘(ℝ, E) G₂ ∞ W₂) hp hsp)
     (fun (J : ι → Fin m) l ↦ A.besselPotentialMapCLM R (c (J l)).contMDiff s
       (by exact_mod_cast hp) ENNReal.coe_ne_top)
     fun J ↦ P.besselPotentialMapCLM A₂
-      (evalSection (G₂ := G₂) (W₂ := W₂) fun l ↦ t (J l)).contMDiff s
+      (ContMDiffSection.continuousMultilinearMapApply G₂ W₂ fun l ↦ t (J l)).contMDiff s
       (by exact_mod_cast hp) ENNReal.coe_ne_top
 
 /-- For a coframe, the operator built from it is represented by the pointwise application, which is
@@ -283,13 +250,11 @@ private theorem multilinearApplyOfCoframe_apply (htc : ∀ x v, ∑ j, (c j x v 
     (fun l ↦ (A.besselPotentialToDistribution_besselPotentialMapCLM R (c (J l)).contMDiff hp'
       ENNReal.coe_ne_top (β l)).trans (by rw [hβ l, mapCLM_ofSection _ (hu l)]))
     (hφ.clm_bundle_apply
-      (evalSection (G₂ := G₂) (W₂ := W₂) fun l ↦ t (J l)).contMDiff.continuous)
+      (ContMDiffSection.continuousMultilinearMapApply G₂ W₂ fun l ↦ t (J l)).contMDiff.continuous)
     ((P.besselPotentialToDistribution_besselPotentialMapCLM A₂
-      (evalSection (G₂ := G₂) (W₂ := W₂) fun l ↦ t (J l)).contMDiff hp' ENNReal.coe_ne_top
-      α).trans (by rw [hα, mapCLM_ofSection _ hφ]))
-  have heval (J : ι → Fin m) (y : M) :
-      evalSection (G₂ := G₂) (W₂ := W₂) (fun l ↦ t (J l)) y (φ y) = φ y fun l ↦ t (J l) y := rfl
-  simp only [heval] at hterm
+      (ContMDiffSection.continuousMultilinearMapApply G₂ W₂ fun l ↦ t (J l)).contMDiff hp'
+      ENNReal.coe_ne_top α).trans (by rw [hα, mapCLM_ofSection _ hφ]))
+  simp only [ContMDiffSection.continuousMultilinearMapApply_apply] at hterm
   simp only [hsum]
   refine ⟨.sum _ fun J _ ↦ (hterm J).1, ?_⟩
   rw [ofSection_sum _ fun J _ ↦ (hterm J).1, ← Finset.sum_congr rfl fun J _ ↦ (hterm J).2,
@@ -314,8 +279,8 @@ def besselPotentialMultilinearApplyOfFinrankLtL (hp : 1 < p) (hsp : (finrank ℝ
   -- An auxiliary partition for scalar functions, and an auxiliary coframe of `W`.
   let R := (exists_squareChartPartition (I := 𝓘(ℝ, E)) (F := ℝ →L[ℝ] ℝ)
     (V := fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)).choose_spec.some
-  multilinearApplyOfCoframe P A A₂ R (exists_coframe E G W).choose_spec.choose
-    (exists_coframe E G W).choose_spec.choose_spec.choose hp hsp
+  have h := exists_fin_contMDiffSection_sum_smul_eq (I := 𝓘(ℝ, E)) (F := G) (V := W) (k := ⊤)
+  multilinearApplyOfCoframe P A A₂ R h.choose_spec.choose h.choose_spec.choose_spec.choose hp hsp
 
 /-- `TauCeti.SquareChartPartition.besselPotentialMultilinearApplyOfFinrankLtL` sends elements whose
 distributional sections are those of a locally integrable section `φ` of the bundle of multilinear
@@ -334,7 +299,8 @@ theorem besselPotentialToDistribution_besselPotentialMultilinearApplyOfFinrankLt
         (P.besselPotentialMultilinearApplyOfFinrankLtL A A₂ hp hsp α β) =
       ofSection 𝓘(ℝ, E) G₂ fun y ↦ φ y fun l ↦ u l y :=
   (multilinearApplyOfCoframe_apply P A A₂ _ _ _
-    (exists_coframe E G W).choose_spec.choose_spec.choose_spec hp hsp hφ hu hα hβ).2
+    (exists_fin_contMDiffSection_sum_smul_eq (I := 𝓘(ℝ, E)) (F := G) (V := W)
+      (k := ⊤)).choose_spec.choose_spec.choose_spec hp hsp hφ hu hα hβ).2
 
 variable {P A}
 
@@ -354,7 +320,8 @@ theorem locallyIntegrableSection_multilinear_of_finrank_lt_mul (hp : 1 < p)
     (V := fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
   obtain ⟨_, ⟨A₂⟩⟩ := exists_squareChartPartition (I := 𝓘(ℝ, E)) (F := G₂ →L[ℝ] ℝ)
     (V := fun x ↦ W₂ x →L[ℝ] DensityBundle 𝓘(ℝ, E) M x)
-  obtain ⟨m, t, c, htc⟩ := exists_coframe E G W
+  obtain ⟨m, t, c, htc⟩ := exists_fin_contMDiffSection_sum_smul_eq (I := 𝓘(ℝ, E)) (F := G)
+    (V := W) (k := ⊤)
   exact (multilinearApplyOfCoframe_apply P A A₂ R t c htc hp hsp hφ hu
     (P.besselPotentialToDistribution_ofMemBesselPotential hφP)
     fun l ↦ A.besselPotentialToDistribution_ofMemBesselPotential (huA l)).1

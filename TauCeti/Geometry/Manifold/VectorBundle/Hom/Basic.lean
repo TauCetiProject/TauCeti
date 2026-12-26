@@ -16,6 +16,7 @@ import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Data.Bundle
 import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.Section
+import TauCeti.Geometry.Manifold.VectorBundle.Bilinear.SmulRight
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
@@ -69,6 +70,8 @@ corresponding native section operation is `ContMDiffSection.clmComp`; it require
 or completeness assumption. It is associative (`ContMDiffSection.clmComp_assoc`) with unit the
 identity bundle map `ContMDiffSection.clmId`, and a `C^n` bundle map `φ` over the identity sends a
 `C^n` section `s` to the `C^n` section `x ↦ φ x (s x)` (`ContMDiffSection.clmApply`).
+Multiplication of vectors by scalars is the `C^n` section `ContMDiffSection.clmSMul` of the bundle
+of bilinear maps from the trivial line bundle and `V₁` to `V₁`.
 Multiplying a `C^n` hom-bundle section by a constant scalar acting on the target fibres gives a
 `C^n` section (`TauCeti.Manifold.contMDiffOn_hom_const_smul`), with no finiteness or regularity
 assumption on the bundles.
@@ -544,6 +547,20 @@ theorem clmComp_clmApply (ψ : Cₛ^n⟮I; F₂ →L[𝕜] F₃, fun x ↦ V₂ 
     (ψ.clmComp φ).clmApply s = ψ.clmApply (φ.clmApply s) := by
   ext x
   simp
+
+variable (I F₁ n V₁) in
+/-- Multiplication of the vectors of `V₁` by scalars, as a `C^n` section of the bundle of bilinear
+maps `𝕜 × V₁ → V₁`, the first factor being the trivial line bundle. -/
+def clmSMul [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] :
+    Cₛ^n⟮I; 𝕜 →L[𝕜] F₁ →L[𝕜] F₁, fun x ↦ Trivial M 𝕜 x →L[𝕜] V₁ x →L[𝕜] V₁ x⟯ where
+  toFun x := (ContinuousLinearMap.id 𝕜 𝕜).smulRight (ContinuousLinearMap.id 𝕜 (V₁ x))
+  contMDiff_toFun x :=
+    (TauCeti.contMDiff_const_trivialHom (ContinuousLinearMap.id 𝕜 𝕜) x).clm_bundle_smulRight <| by
+      simpa using (clmId I F₁ n V₁).contMDiff x
+
+@[simp]
+theorem clmSMul_apply [∀ x, IsTopologicalAddGroup (V₁ x)] [∀ x, ContinuousSMul 𝕜 (V₁ x)] (x : M)
+    (r : 𝕜) (v : V₁ x) : clmSMul I F₁ n V₁ x r v = r • v := (rfl)
 
 end ContMDiffSection
 
