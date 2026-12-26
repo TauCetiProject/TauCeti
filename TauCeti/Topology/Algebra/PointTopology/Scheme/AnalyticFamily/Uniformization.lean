@@ -81,6 +81,10 @@ nonzero integer `m`.
 * `TauCeti.SchemePointTopology.IsUniformization.quotientKerEquiv`: for a uniformisation `e` of
   the complex points by a finite-dimensional `V`, the induced isomorphism of topological groups
   `V / ker e ≃ A(ℂ)`.
+* `TauCeti.SchemePointTopology.IsUniformization.isMulCommutative_points`: a uniformised group of
+  points is commutative.
+* `TauCeti.SchemePointTopology.IsUniformization.isOpenQuotientMap`: a uniformisation of the complex
+  points by a finite-dimensional space is an open quotient map.
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
   full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
@@ -170,6 +174,12 @@ variable {e : V →+ Additive (Points (R := R) A.hom)}
 theorem isAnalyticFamilyAt (h : IsUniformization e) (z : V) :
     IsAnalyticFamilyAt (fun z ↦ mapAlgHom (IsScalarTower.toAlgHom k R ℂ) (e z).toMul) z :=
   (h.isAnalyticImmersionAt z).isAnalyticFamilyAt
+
+/-- A uniformised group of points is commutative, being a quotient of a vector space. -/
+theorem isMulCommutative_points (h : IsUniformization e) :
+    IsMulCommutative (Points (R := R) A.hom) :=
+  Function.Surjective.isMulCommutative (M := Multiplicative V)
+    (f := AddMonoidHom.toMultiplicativeLeft e) fun x ↦ h.surjective (.ofMul x)
 
 /-- A `ℤ`-submodule that is the kernel of a uniformisation is discrete. -/
 theorem discreteTopology (h : IsUniformization e) {L : Submodule ℤ V}
@@ -491,6 +501,14 @@ theorem quotientKerEquiv_mk [FiniteDimensional ℂ V] {e : V →+ Additive (Poin
   have : T2Space (Additive (Points (R := ℂ) A.hom)) :=
     inferInstanceAs (T2Space (Points (R := ℂ) A.hom))
   simp [quotientKerEquiv]
+
+/-- A uniformisation of the complex points is an open quotient map. -/
+theorem isOpenQuotientMap [FiniteDimensional ℂ V] {e : V →+ Additive (Points (R := ℂ) A.hom)}
+    (h : IsUniformization e) : IsOpenQuotientMap e := by
+  have he : ⇑e = h.quotientKerEquiv ∘ QuotientAddGroup.mk := funext fun v ↦ by simp
+  rw [he]
+  exact h.quotientKerEquiv.toHomeomorph.isOpenQuotientMap.comp
+    QuotientAddGroup.isOpenQuotientMap_mk
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of
