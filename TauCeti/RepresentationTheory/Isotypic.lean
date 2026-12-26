@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
@@ -51,6 +52,9 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   representation whose isotypic components are finite-dimensional has finite multiplicities.
 * `Representation.iSupIndep_isotypicComponent`: the isotypic components of pairwise inequivalent
   irreducible representations are independent.
+* `Representation.exists_asAlgebraHom_eq_ite`: for finitely many pairwise inequivalent
+  finite-dimensional irreducible representations, some element of `k[G]` acts as the identity on
+  one of them and as zero on the others.
 * `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
   isotypic components of a family containing every irreducible subrepresentation up to
   equivalence.
@@ -294,6 +298,29 @@ theorem iSupIndep_isotypicComponent [∀ i, (σ i).IsIrreducible]
   simp only [Function.comp_apply, Submodule.orderIsoMapComap_apply, mem_isotypicComponent_iff,
     Submodule.mem_map_equiv]
   exact (Submodule.restrictScalars_mem k _ _).symm
+
+open scoped MonoidAlgebra in
+/-- **Separating pairwise inequivalent irreducible representations.** For finitely many pairwise
+inequivalent finite-dimensional irreducible representations `σ j`, some element of `k[G]` acts as
+the identity on `σ i` and as zero on every other `σ j`
+(`IsSemisimpleModule.exists_forall_smul_eq_ite_of_pairwise` for the `k[G]`-modules `σ j`). By
+`Representation.asAlgebraHom_apply_of_mem_isotypicComponent`, it then acts on every representation
+as the projection onto the `σ i`-isotypic component along the other `σ j`-isotypic components. -/
+theorem exists_asAlgebraHom_eq_ite [Finite ι] [DecidableEq ι] [∀ i, (σ i).IsIrreducible]
+    [∀ i, FiniteDimensional k (W i)] (hσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) (i : ι) :
+    ∃ e : k[G], ∀ j, (σ j).asAlgebraHom e = if i = j then 1 else 0 := by
+  have (j : ι) : IsSimpleModule k[G] (σ j).asModule :=
+    (irreducible_iff_isSimpleModule_asModule (σ j)).1 inferInstance
+  have : Module.Finite (Module.End k[G] (∀ j, (σ j).asModule)) (∀ j, (σ j).asModule) :=
+    Module.Finite.of_restrictScalars_finite k _ _
+  obtain ⟨e, he⟩ := IsSemisimpleModule.exists_forall_smul_eq_ite_of_pairwise
+    (T := fun j ↦ (σ j).asModule) (fun i j hij ↦
+      ⟨fun f ↦ hij (hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 ⟨f⟩))⟩) i
+  refine ⟨e, fun j ↦ ?_⟩
+  split_ifs with hij
+  · exact (asAlgebraHom_eq_one_iff_forall_smul_eq_self _).2 fun m ↦ by rw [he, ite_eq_left hij]
+  · exact (mem_annihilator_asModule_iff _).1 <| Module.mem_annihilator.2 fun m ↦ by
+      rw [he, ite_eq_right hij]
 
 /-- **A semisimple representation is the sum of the isotypic components** of a family of
 representations to one of which each irreducible subrepresentation is equivalent. -/
