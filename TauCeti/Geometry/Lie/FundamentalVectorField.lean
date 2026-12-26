@@ -37,7 +37,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
 * `TauCeti.fundamentalVectorField_add`, `TauCeti.fundamentalVectorField_smul`: `ξ ↦ ξ_M` is
   linear.
 * `TauCeti.contMDiff_fundamentalVectorField`: for a `C^n` action, `ξ_M` is a `C^m` vector field
-  whenever `m + 1 ≤ n`.
+  whenever `m + 1 ≤ n`; `TauCeti.contMDiff_fundamentalVectorField_comp` is the joint version, in
+  which `ξ` and the point vary.
 * `TauCeti.fundamentalVectorField_eq_zero_of_forall_smul_eq`: `ξ_M` vanishes at fixed points, so
   the infinitesimal action of a trivial action is zero
   (`TauCeti.InfinitesimalAction.fundamental_eq_zero_of_forall_smul_eq`).
@@ -318,40 +319,53 @@ theorem mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant {F : Type*} [N
   rw [mvfderiv, ContinuousLinearMap.comp_apply,
     mfderiv_fundamentalVectorField_eq_zero_of_smul_invariant hf horbit hfx ξ, map_zero]
 
+/-- **Joint smoothness of fundamental vector fields.** For a `C^n` action and `m + 1 ≤ n`, the
+value `(ξ y)_M (f y)` depends `C^m` on `y` when `ξ : N → Lie(G)` and `f : N → M` are `C^m`. -/
+theorem contMDiff_fundamentalVectorField_comp {m n : ℕ∞ω} [IsManifold I 1 G] [IsManifold I' 1 M]
+    [ContMDiffSMul I I' n G M] (hmn : m + 1 ≤ n) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] {K : Type*} [TopologicalSpace K] {J : ModelWithCorners 𝕜 F K} {N : Type*}
+    [TopologicalSpace N] [ChartedSpace K N] {ξ : N → E} {f : N → M}
+    (hξ : ContMDiff J 𝓘(𝕜, E) m ξ) (hf : ContMDiff J I' m f) :
+    ContMDiff J I'.tangent m (fun y : N =>
+      (⟨f y, fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y)⟩ : TangentBundle I' M)) := by
+  /- The value at `y` is the tangent map of the action `A : G × M → M` applied to the tangent
+  vector `(ξ y, 0)` at `(1, f y)`, and the tangent map of a `C^n` map is `C^m`. -/
+  have hA : ContMDiff (I.prod I') I' n (fun p : G × M => p.1 • p.2) :=
+    ContMDiffSMul.contMDiff_smul
+  have hT := (hA.contMDiff_tangentMap hmn).comp
+    (contMDiff_equivTangentBundleProd_symm (I := I) (M := G) (I' := I') (M' := M))
+  have hF : ContMDiff J (I.tangent.prod I'.tangent) m
+      (fun y : N => ((⟨1, ξ y⟩ : TangentBundle I G), (⟨f y, 0⟩ : TangentBundle I' M))) :=
+    (contMDiff_tangentBundle_mk_constBase hξ (1 : G)).prodMk (contMDiff_tangentBundle_mk_zero hf)
+  refine (hT.comp hF).congr fun y => ?_
+  have hdiff : MDifferentiableAt (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, f y) :=
+    (hA.of_le (le_add_self.trans hmn)).mdifferentiableAt one_ne_zero
+  have key : mfderiv (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, f y) (ξ y, 0) =
+      fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y) := by
+    refine (mfderiv_prod_eq_add_apply (v := ((ξ y, 0) : E × E')) hdiff).trans ?_
+    have h0 : mfderiv I' I' (fun z : M => (1 : G) • z) (f y) (0 : E') = 0 :=
+      ContinuousLinearMap.map_zero _
+    dsimp only
+    rw [h0, add_zero]
+    exact (fundamentalVectorField_apply (I := I) (ξ y) (f y)).symm
+  simp +instances only [comp_apply, tangentMap, equivTangentBundleProd, Equiv.coe_fn_symm_mk]
+  -- The base point of the computed tangent vector is `1 • f y`; generalize it to avoid a
+  -- dependent rewrite.
+  have hmk : ∀ (z : M) (v : E'), z = f y →
+      v = fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y) →
+      (⟨f y, fundamentalVectorField (I := I) (G := G) I' (ξ y) (f y)⟩ : TangentBundle I' M) =
+        ⟨z, v⟩ := by
+    rintro z v rfl rfl
+    rfl
+  exact hmk _ _ (one_smul G (f y)) key
+
 /-- For a `C^n` action, the fundamental vector field of `ξ` is a `C^m` vector field when
 `m + 1 ≤ n`. -/
 theorem contMDiff_fundamentalVectorField {m n : ℕ∞ω} [IsManifold I 1 G] [IsManifold I' 1 M]
     [ContMDiffSMul I I' n G M] (hmn : m + 1 ≤ n) (ξ : GroupLieAlgebra I G) :
     ContMDiff I' I'.tangent m
-      (fun x : M => (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) := by
-  /- The value at `x` is the tangent map of the action `A : G × M → M` applied to the tangent
-  vector `(ξ, 0)` at `(1, x)`, and the tangent map of a `C^n` map is `C^m`. -/
-  have hA : ContMDiff (I.prod I') I' n (fun p : G × M => p.1 • p.2) :=
-    ContMDiffSMul.contMDiff_smul
-  have hT := (hA.contMDiff_tangentMap hmn).comp
-    (contMDiff_equivTangentBundleProd_symm (I := I) (M := G) (I' := I') (M' := M))
-  have hF : ContMDiff I' (I.tangent.prod I'.tangent) m
-      (fun x : M => ((⟨1, ξ⟩ : TangentBundle I G), (⟨x, 0⟩ : TangentBundle I' M))) :=
-    (contMDiff_tangentBundle_mk_constBase contMDiff_const (1 : G)).prodMk
-      (contMDiff_tangentBundle_mk_zero contMDiff_id)
-  refine (hT.comp hF).congr fun x => ?_
-  have hdiff : MDifferentiableAt (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, x) :=
-    (hA.of_le (le_add_self.trans hmn)).mdifferentiableAt one_ne_zero
-  have key : mfderiv (I.prod I') I' (fun p : G × M => p.1 • p.2) (1, x) (ξ, 0) =
-      fundamentalVectorField I' ξ x := by
-    refine (mfderiv_prod_eq_add_apply (v := ((ξ, 0) : E × E')) hdiff).trans ?_
-    have h0 : mfderiv I' I' (fun z : M => (1 : G) • z) x (0 : E') = 0 :=
-      ContinuousLinearMap.map_zero _
-    dsimp only
-    rw [h0, add_zero, fundamentalVectorField_apply]
-  simp +instances only [comp_apply, tangentMap, equivTangentBundleProd, Equiv.coe_fn_symm_mk]
-  -- The base point of the computed tangent vector is `1 • x`; generalize it to avoid a dependent
-  -- rewrite.
-  have hmk : ∀ (y : M) (v : E'), y = x → v = fundamentalVectorField I' ξ x →
-      (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M) = ⟨y, v⟩ := by
-    rintro y v rfl rfl
-    rfl
-  exact hmk _ _ (one_smul G x) key
+      (fun x : M => (⟨x, fundamentalVectorField I' ξ x⟩ : TangentBundle I' M)) :=
+  contMDiff_fundamentalVectorField_comp hmn contMDiff_const contMDiff_id
 
 /-- Each orbit map `h ↦ h • x` relates the right-invariant vector field of `ξ` on `G` to the
 fundamental vector field `ξ_M`. -/
