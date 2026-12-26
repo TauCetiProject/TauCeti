@@ -616,19 +616,24 @@ theorem map_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : �
       tensorPowSection (L.presheaf.map i.op e) n := by
   simpa only [tensorPowProdSection_const] using map_tensorPowProdSection i fun _ : Fin n ↦ e
 
-/-- The tensor powers of a morphism `φ : L ⟶ M` send `eⁿ` to `(φ e)ⁿ`. -/
+/-- The tensor powers of a morphism `φ : L ⟶ M` send a product of sections to the product of their
+images. -/
+@[simp]
+theorem tensorPowMap_app_tensorPowProdSection {M : X.Modules} (φ : L ⟶ M) {U : X.Opens} {m : ℕ}
+    (e : Fin m → Γ(L, U)) :
+    (tensorPowMap φ m).app U (tensorPowProdSection e) =
+      tensorPowProdSection fun a ↦ φ.app U (e a) := by
+  rw [tensorPowProdSection_eq_mapTensorPowMk, tensorPowProdSection_eq_mapTensorPowMk]
+  -- the action of the functor `Γₛ(U)` on a morphism is the map on sections over `U`, by definition
+  exact (Γₛ(U)).map_tensorPowMap_mapTensorPowMk φ m e
+
+/-- The tensor powers of a morphism `φ : L ⟶ M` send `eⁿ` to `(φ e)ⁿ`: the case of a constant family
+of `tensorPowMap_app_tensorPowProdSection`. -/
 @[simp]
 theorem tensorPowMap_app_tensorPowSection {M : X.Modules} (φ : L ⟶ M) {U : X.Opens} (e : Γ(L, U))
     (n : ℕ) : (tensorPowMap φ n).app U (tensorPowSection e n) = tensorPowSection (φ.app U e) n := by
-  induction n with
-  | zero =>
-    rw [tensorPowMap_zero, tensorPowSection_zero, tensorPowSection_zero]
-    -- The component of the identity of `𝒪_X` is the identity of `Γ(X, U)`.
-    rfl
-  | succ n ih =>
-    rw [tensorPowMap_succ, tensorPowSection_succ, tensorPowSection_succ, ← ih]
-    -- `tensorPow L (n + 1)` is `L ⊗ tensorPow L n` by definition.
-    exact tensorHom_app_tmulRight (F := L) φ (tensorPowMap φ n) _ e
+  simpa only [tensorPowProdSection_const] using
+    tensorPowMap_app_tensorPowProdSection φ fun _ : Fin n ↦ e
 
 /-- Tensoring with `eⁿ` commutes with restriction. -/
 theorem map_tmulRight_tensorPowSection {U W : X.Opens} (i : W ⟶ U) (e : Γ(L, U)) (n : ℕ)

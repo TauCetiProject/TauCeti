@@ -24,8 +24,8 @@ pulls back along `f` to a global section of `f^* (L^{⊗m})`, which the `m`-th t
 global sections (`AlgebraicGeometry.Scheme.Hom.IsSectionLift`), so it is an `R`-linear map
 `Γ(Y, L^{⊗m}) →ₗ[R] Γ(X, M^{⊗m})` (`pullbackTensorPowSectionsOfIso`), and the nonvanishing locus
 of the image of a section is the preimage of the nonvanishing locus of the section
-(`nonvanishingLocus_pullbackTensorPowSectionsOfIso`). It is functorial in `f` and carries the power
-`sᵐ` of a section of `L` to the power of the pullback of `s`.
+(`nonvanishingLocus_pullbackTensorPowSectionsOfIso`). It is functorial in `f` and carries products
+of sections of `L` to the products of their pullbacks.
 
 Taking for `e` a comparison of twisted canonical lines, this is the pullback of pluriforms along
 a morphism with invertible cotangent map, and their restriction to a smooth fiber.
@@ -43,10 +43,12 @@ a morphism with invertible cotangent map, and their restriction to a smooth fibe
 * `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso_pullbackId` and
   `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso_comp`: the identity and composition
   laws.
-* `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso_tensorPowSection`: pullback commutes
-  with powers of a section.
-* `AlgebraicGeometry.Scheme.Modules.smulTensorPowSectionEquiv`: a nowhere-vanishing section `e` of
-  `M` identifies the global sections of `M^{⊗n}` with the global functions, through `r ↦ r • eⁿ`.
+* `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso_tensorPowProdSection` and
+  `TauCeti.AlgebraicGeometry.pullbackTensorPowSectionsOfIso_tensorPowSection`: pullback commutes
+  with products of sections and with powers of a section.
+* `AlgebraicGeometry.Scheme.Modules.smulTensorPowSectionEquiv`: a section `e` of `M` over
+  an open `U` which vanishes nowhere on `U` identifies the sections of `M^{⊗n}` over `U` with the
+  functions on `U`, through `r ↦ r • eⁿ`.
 -/
 
 public section
@@ -79,21 +81,23 @@ theorem mulTensorPowSections_ne_zero [IsReduced X] [IrreducibleSpace X] {U : X.O
     nonvanishingLocus_eq_bot_iff]
   exact tmulRight_ne_zero hs ht
 
-/-- **Coordinates in a power of a nowhere-vanishing section.** If a global section `e` of a line
-bundle `M` vanishes nowhere, then `r ↦ r • eⁿ` identifies the global functions with the global
-sections of `M^{⊗n}`. -/
-noncomputable def smulTensorPowSectionEquiv {e : Γ(M, ⊤)} (he : M.nonvanishingLocus e = ⊤) (n : ℕ) :
-    Γ(X, ⊤) ≃ₗ[Γ(X, ⊤)] Γ(TauCeti.tensorPow M n, ⊤) :=
+/-- **Coordinates in a power of a nowhere-vanishing section.** If a section `e` of a line bundle `M`
+over an open `U` vanishes nowhere on `U`, then `r ↦ r • eⁿ` identifies the functions on `U` with the
+sections of `M^{⊗n}` over `U`. -/
+noncomputable def smulTensorPowSectionEquiv {U : X.Opens} {e : Γ(M, U)}
+    (he : M.nonvanishingLocus e = U) (n : ℕ) :
+    Γ(X, U) ≃ₗ[Γ(X, U)] Γ(TauCeti.tensorPow M n, U) :=
   LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (tensorPowSection e n)) <| by
-    have h := bijective_smul_tensorPowSection e (bijective_smul_of_nonvanishingLocus_eq he) n ⊤
+    have h := bijective_smul_tensorPowSection e (bijective_smul_of_nonvanishingLocus_eq he) n U
       (𝟙 _)
     simp only [op_id, CategoryTheory.Functor.map_id, ConcreteCategory.id_apply] at h
     -- `LinearMap.toSpanSingleton _ _ s` is the function `r ↦ r • s` by definition
     exact h
 
 @[simp]
-theorem smulTensorPowSectionEquiv_apply {e : Γ(M, ⊤)} (he : M.nonvanishingLocus e = ⊤) (n : ℕ)
-    (r : Γ(X, ⊤)) : smulTensorPowSectionEquiv he n r = r • tensorPowSection e n :=
+theorem smulTensorPowSectionEquiv_apply {U : X.Opens} {e : Γ(M, U)}
+    (he : M.nonvanishingLocus e = U) (n : ℕ) (r : Γ(X, U)) :
+    smulTensorPowSectionEquiv he n r = r • tensorPowSection e n :=
   (rfl)
 
 end AlgebraicGeometry.Scheme.Modules
@@ -140,25 +144,37 @@ theorem pullbackTensorPowSectionsOfIso_smul {m : ℕ} (r : Γ(Y, ⊤))
       f.appTop r • pullbackTensorPowSectionsOfIso R f e m s :=
   (f.isSectionLift_of_iso (pullbackTensorPowIsoOfIso f e m)).linearMap_smul r s
 
-/-- **Pullback commutes with powers of a section**: the pullback of `sᵐ` is the `m`-th power of the
-pullback of `s`, a section of `f^* L` transported by `e : f^* L ≅ M`. -/
-theorem pullbackTensorPowSectionsOfIso_tensorPowSection (s : Γ(L.obj, ⊤)) (m : ℕ) :
-    pullbackTensorPowSectionsOfIso R f e m (Scheme.Modules.tensorPowSection s m) =
-      Scheme.Modules.tensorPowSection
-        (e.hom.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s)) m := by
+/-- **Pullback commutes with products of sections**: the pullback of the product of `m` sections of
+`L` is the product of their pullbacks, sections of `f^* L` transported by `e : f^* L ≅ M`. -/
+@[simp]
+theorem pullbackTensorPowSectionsOfIso_tensorPowProdSection {m : ℕ} (s : Fin m → Γ(L.obj, ⊤)) :
+    pullbackTensorPowSectionsOfIso R f e m (Scheme.Modules.tensorPowProdSection s) =
+      Scheme.Modules.tensorPowProdSection fun a ↦
+        e.hom.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s a)) := by
   -- `f^* L` as a line bundle has underlying module `f^* L` by definition; `key` is typed with the
   -- latter
   have key (a : (Scheme.Modules.pullback f).obj L.obj ⟶ M.obj) :
       (((Scheme.Modules.pullback f).mapTensorPowIso L.obj m).hom ≫
           TauCeti.tensorPowMap a m).app ⊤ (f.pullbackSectionsLE _ ⊤ ⊤ f.preimage_top.ge
-            (Scheme.Modules.tensorPowSection s m)) =
-        Scheme.Modules.tensorPowSection
-          (a.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s)) m := by
+            (Scheme.Modules.tensorPowProdSection s)) =
+        Scheme.Modules.tensorPowProdSection fun i ↦
+          a.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge (s i)) := by
     rw [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
-      Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowSection,
-      Scheme.Modules.tensorPowMap_app_tensorPowSection]
+      Scheme.Hom.mapTensorPowIso_hom_app_pullbackSectionsLE_tensorPowProdSection,
+      Scheme.Modules.tensorPowMap_app_tensorPowProdSection]
   rw [pullbackTensorPowSectionsOfIso_apply, pullbackTensorPowIsoOfIso_hom]
   exact key e.hom.hom
+
+/-- **Pullback commutes with powers of a section**: the pullback of `sᵐ` is the `m`-th power of the
+pullback of `s`. This is the case of a constant family of
+`pullbackTensorPowSectionsOfIso_tensorPowProdSection`. -/
+@[simp]
+theorem pullbackTensorPowSectionsOfIso_tensorPowSection (s : Γ(L.obj, ⊤)) (m : ℕ) :
+    pullbackTensorPowSectionsOfIso R f e m (Scheme.Modules.tensorPowSection s m) =
+      Scheme.Modules.tensorPowSection
+        (e.hom.hom.app ⊤ (f.pullbackSectionsLE L.obj ⊤ ⊤ f.preimage_top.ge s)) m := by
+  simpa only [Scheme.Modules.tensorPowProdSection_const] using
+    pullbackTensorPowSectionsOfIso_tensorPowProdSection R f e fun _ : Fin m ↦ s
 
 /-- Pullback of sections of tensor powers along the identity is the identity. -/
 theorem pullbackTensorPowSectionsOfIso_pullbackId (L : InvertibleSheaf X) (m : ℕ) :

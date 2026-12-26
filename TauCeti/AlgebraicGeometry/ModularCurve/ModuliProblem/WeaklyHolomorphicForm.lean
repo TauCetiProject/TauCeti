@@ -56,6 +56,9 @@ and replacing `η` by `u • η` for a unit `u` multiplies it by `u⁻ᵏ` (`coe
 * `ModuliProblem.weaklyHolomorphicForms.coefficient_units_smul` and
   `ModuliProblem.weaklyHolomorphicForms.coefficient_map`: the coefficient has weight `-k` in the
   differential and commutes with base change.
+* `ModuliProblem.weaklyHolomorphicForms.coefficient_comap` and
+  `ModuliProblem.weaklyHolomorphicForms.coefficient_baseChange`: the coefficient is compatible with
+  morphisms of moduli problems and with extension of scalars.
 
 ## References
 
@@ -245,6 +248,14 @@ theorem baseChange_apply (F : P.weaklyHolomorphicForms k) (X : EllObj (Spec (.of
       EllObj.mapDifferentialPowerSections φ X k (F ((EllObj.map _).obj X) α) :=
   (rfl)
 
+/-- Extension of scalars is natural in the moduli problem. -/
+theorem baseChange_comap (ψ : P ⟶ Q) (F : Q.weaklyHolomorphicForms k) :
+    baseChange φ (comap ψ F) =
+      comap (Functor.whiskerLeft (EllObj.map (Spec.map (CommRingCat.ofHom φ))).op ψ)
+        (baseChange φ F) := by
+  ext X α
+  simp
+
 /-- **Compatibility with extension of scalars.** Let `U` represent `P` over `R` and let `U'`
 represent its restriction to `R'`, for example the base change of `U` to `R'`. The section
 attached to the extension of scalars of `F` is the pullback of the section attached to `F` along the
@@ -303,6 +314,12 @@ theorem coefficient_smul (r : R) :
       Scheme.Modules.baseRingToGlobalSections R Y.base r * coefficient F α hη := by
   simp [coefficient_eq_iff, mul_smul]
 
+/-- The coefficient of `comap ψ F` on `(E/S, α)` is the coefficient of `F` on `(E/S, ψ α)`. -/
+@[simp]
+theorem coefficient_comap (F : Q.weaklyHolomorphicForms k) (ψ : P ⟶ Q) :
+    coefficient (comap ψ F) α hη = coefficient F (ψ.app (op Y) α) hη := by
+  rw [coefficient_eq_iff, comap_apply, coefficient_smul_tensorPowSection]
+
 /-- **The weight of the coefficient.** Multiplying the differential `η` by a unit `u` multiplies the
 coefficient of a form of weight `k` by `u⁻ᵏ`. -/
 theorem coefficient_units_smul (u : Γ(Y.base, ⊤)ˣ) :
@@ -321,6 +338,20 @@ theorem coefficient_map (f : X ⟶ Y) :
       f.base.appTop (coefficient F α hη) := by
   rw [coefficient_eq_iff, ← EllObj.Hom.pullbackDifferentialPower_tensorPowSection,
     ← EllObj.Hom.pullbackDifferentialPower_smul, coefficient_smul_tensorPowSection, apply_map]
+
+/-- The coefficient of the extension of scalars of `F` on an elliptic curve `E/S` over an
+`R'`-scheme is the coefficient of `F` on `E/S`, with `S` regarded as an `R`-scheme. -/
+@[simp]
+theorem coefficient_baseChange {R' : Type u} [CommRing R'] (φ : R →+* R')
+    {X : EllObj (Spec (.of R'))} (α : (P.restrict (Spec.map (CommRingCat.ofHom φ))).obj (op X))
+    {η : Γ(X.curve.invariantDifferentialLine.obj, ⊤)}
+    (hη : X.curve.invariantDifferentialLine.obj.nonvanishingLocus η = ⊤) :
+    coefficient (baseChange φ F) α hη =
+      coefficient (Y := (EllObj.map (Spec.map (CommRingCat.ofHom φ))).obj X) F α hη := by
+  refine (coefficient_eq_iff _ _ _).mpr ?_
+  rw [baseChange_apply, EllObj.mapDifferentialPowerSections_apply]
+  -- `EllObj.map` changes neither the base nor the curve, by definition
+  exact (coefficient_smul_tensorPowSection F _ _).symm
 
 end Coefficient
 
