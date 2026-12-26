@@ -94,6 +94,8 @@ Remark 4.3.7). At a rational place the latter is the residue `TauCeti.Place.kaeh
   derivative of the Laurent expansion of `z`.
 * `TauCeti.Place.derivativeOfSeparating_mem_integers`: for a separating uniformizer `t` at a
   place `P` with separable residue field, `dz/dt` is integral at `P` whenever `z` is.
+* `TauCeti.Place.derivation_mem_integers`: for such `t` and `P`, a derivation `D` of `F / k`
+  preserves the valuation ring of `P` if `D t` is integral at `P`.
 * `TauCeti.Place.iterate_derivativeOfSeparating_sub_zsmul_mem_filtration`: if `z` vanishes to
   order at least `m`, then `dⁱz/dtⁱ ≡ m (m - 1) ⋯ (m - i + 1) z / tⁱ` modulo order `m - i + 1`.
 * `TauCeti.Place.normalized_entry_sub_mem_filtration_one`: normalizing the `i`-th iterated
@@ -214,6 +216,17 @@ theorem derivativeOfSeparating_mem_integers {z : F} (hz : z ∈ P.integers) :
     simpa [P.mem_filtration_iff, P.mem_integers_iff] using hz
   have h := P.derivativeOfSeparating_sub_zsmul_mem_filtration ht htr hz'
   simpa [P.mem_filtration_iff, P.mem_integers_iff] using h
+
+include ht in
+/-- **Regularity of a derivation at a place is tested on one uniformizer**: let `P` be a place whose
+residue field is separable over `k`, and let `t` have order one at `P`, with `F` separable over
+`k(t)`. If `D t` is integral at `P`, then the `k`-derivation `D` of `F` preserves the valuation ring
+of `P`. -/
+theorem derivation_mem_integers {D : Derivation k F F} (hD : D t ∈ P.integers) {z : F}
+    (hz : z ∈ P.integers) : D z ∈ P.integers := by
+  have htr : Transcendental k t := P.transcendental_of_ord_ne_zero (by omega)
+  rw [D.apply_eq_derivativeOfSeparating_smul htr z, smul_eq_mul]
+  exact P.integers.mul_mem _ _ (P.derivativeOfSeparating_mem_integers ht htr hz) hD
 
 include ht in
 /-- Differentiation with respect to a prime element lowers the order at `P` by at most one. -/
