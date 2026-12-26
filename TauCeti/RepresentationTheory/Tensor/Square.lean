@@ -64,11 +64,12 @@ open scoped TensorProduct
 
 universe u v w
 
+variable {R : Type u} {G : Type v} {M : Type w}
+
 namespace Representation
 
 section Splitting
 
-variable {R : Type} {G : Type v} {M : Type w}
 variable [CommRing R] [Invertible (2 : R)] [Monoid G]
 variable [AddCommGroup M] [Module R M]
 
@@ -109,7 +110,7 @@ section Characters
 
 open TauCeti.LinearMap (trace_eq_zero_of_not_finite)
 
-variable {R : Type u} {G : Type v} {M : Type w} [CommRing R] [Monoid G]
+variable [CommRing R] [Monoid G]
 variable [AddCommGroup M] [Module R M] [Module.Free R M]
 
 /-- On a free module over a commutative ring, the square of the character is the sum of the
@@ -157,7 +158,6 @@ end Characters
 
 section Field
 
-variable {R : Type} {G : Type v} {M : Type w}
 variable [Field R] [Monoid G] [AddCommGroup M] [Module R M]
 
 /-- **The character of the symmetric square**, `χ_{Sym²}(g) = ½(χ(g)² + χ(g²))`, away from
