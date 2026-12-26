@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import TauCeti.Algebra.Notation.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftStep
 
 /-!
@@ -637,12 +638,10 @@ private theorem exists_measurableSet_isCadlag_indicator [Preorder ι] {ℱ : Fil
     [ℱ.IsComplete P] [Zero E] (hc : ∀ᵐ ω ∂P, IsCadlag (X · ω)) :
     ∃ G : Set Ω, (∀ t, MeasurableSet[ℱ t] G) ∧ (∀ ω, IsCadlag fun t ↦ G.indicator (X t) ω) ∧
       (fun t ↦ G.indicator (X t)) ≡ᵐ[P] X := by
-  refine ⟨{ω | IsCadlag (X · ω)},
-    fun t ↦ .of_compl (Filtration.IsComplete.measurableSet_of_null hc t), fun ω ↦ ?_,
+  exact ⟨{ω | IsCadlag (X · ω)},
+    fun t ↦ .of_compl (Filtration.IsComplete.measurableSet_of_null hc t),
+    fun ω ↦ TauCeti.isCadlag_indicator fun hω ↦ hω,
     hc.mono fun ω hω t ↦ indicator_of_mem hω _⟩
-  by_cases hω : IsCadlag (X · ω)
-  · simp [indicator, hω]
-  · simp [indicator, hω]
 
 /-- On a complete filtration, a strongly adapted process with almost surely càdlàg paths is
 indistinguishable from a strongly adapted process all of whose paths are càdlàg. -/
