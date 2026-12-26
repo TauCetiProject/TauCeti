@@ -24,7 +24,8 @@ shorter horizons are recorded explicitly for time-product measures used in stoch
 integration; on `(0, t]` (and `(0, t] × Ω`), cutting off at `(s, ∞)` agrees almost everywhere
 with cutting off at `(s, t]` (`indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure`,
 `indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod`). Integrals for time measure are interval
-integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`). The time integral
+integrals over `(0,T]` (`TauCeti.Probability.integral_timeMeasure`), and integrability against it
+is interval integrability (`TauCeti.Probability.integrable_timeMeasure_iff`). The time integral
 `t ↦ ∫_(0,t] g s ds` of a function integrable on every finite horizon is continuous
 (`TauCeti.Probability.continuous_integral_timeMeasure`; on one horizon,
 `TauCeti.Probability.continuousOn_integral_timeMeasure`), and continuous functions lie
@@ -117,25 +118,30 @@ theorem timeMeasure_univ (T : ℝ≥0) : timeMeasure T univ = T := by
       rw [timeMeasure_def, Measure.restrict_apply_univ, Measure.restrict_apply_self]
     _ = T := by simp
 
+/-- The coercion to `ℝ` carries time measure to Lebesgue measure on `(0,T]`. -/
+@[simp]
+theorem map_coe_timeMeasure (T : ℝ≥0) :
+    (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
+  rw [timeMeasure_def, ← Measure.comap_coe_nnreal_restrict_Ioc,
+    NNReal.isClosedEmbedding_coe.measurableEmbedding.map_comap, NNReal.range_coe, NNReal.coe_zero,
+    Measure.restrict_restrict measurableSet_Ici,
+    inter_eq_right.2 (Ioc_subset_Icc_self.trans Icc_subset_Ici_self)]
+
 /-- Integration against time measure is the interval integral over `(0,T]` of the function
 extended to real time by truncation at zero. -/
 theorem integral_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (T : ℝ≥0)
     (g : ℝ≥0 → E) : ∫ s, g s ∂timeMeasure T = ∫ r in (0 : ℝ)..T, g r.toNNReal := by
-  have he : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
-    NNReal.isClosedEmbedding_coe.measurableEmbedding
-  have hmap : (timeMeasure T).map ((↑) : ℝ≥0 → ℝ) = volume.restrict (Ioc (0 : ℝ) T) := by
-    ext s hs
-    rw [he.map_apply, timeMeasure_apply T (he.measurable hs), Measure.restrict_apply hs]
-    congr 1
-    ext x
-    simp only [mem_image, mem_inter_iff, mem_preimage, mem_Ioc]
-    refine ⟨?_, fun hx ↦ ⟨x.toNNReal, ?_, Real.coe_toNNReal x hx.2.1.le⟩⟩
-    · rintro ⟨y, ⟨hy, hy0, hyT⟩, rfl⟩
-      exact ⟨hy, NNReal.coe_pos.2 hy0, NNReal.coe_le_coe.2 hyT⟩
-    · rw [Real.coe_toNNReal x hx.2.1.le]
-      exact ⟨hx.1, Real.toNNReal_pos.2 hx.2.1, Real.toNNReal_le_iff_le_coe.2 hx.2.2⟩
-  rw [intervalIntegral.integral_of_le T.coe_nonneg, ← hmap, he.integral_map]
+  rw [intervalIntegral.integral_of_le T.coe_nonneg, ← map_coe_timeMeasure,
+    NNReal.isClosedEmbedding_coe.measurableEmbedding.integral_map]
   simp
+
+/-- A function is integrable against time measure exactly when its extension to real time by
+truncation at zero is interval integrable on `[0,T]`. -/
+theorem integrable_timeMeasure_iff {E : Type*} [NormedAddCommGroup E] {T : ℝ≥0} {g : ℝ≥0 → E} :
+    Integrable g (timeMeasure T) ↔ IntervalIntegrable (fun r ↦ g r.toNNReal) volume 0 T := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le T.coe_nonneg, IntegrableOn,
+    ← map_coe_timeMeasure, NNReal.isClosedEmbedding_coe.measurableEmbedding.integrable_map_iff]
+  simp [Function.comp_def]
 
 /-- For a function on real time, integration against time measure is the interval integral. -/
 theorem integral_coe_timeMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (T : ℝ≥0)
