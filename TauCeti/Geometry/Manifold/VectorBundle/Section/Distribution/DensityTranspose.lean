@@ -298,25 +298,9 @@ theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F 
 theorem IsDensityTranspose.add {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
     {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
     (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
-    (A + A').IsDensityTranspose (B + B') := fun φ t ↦ by
-  borelize E
-  borelize E'
-  have hl : (fun y ↦ (B + B') φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
-      (fun y ↦ B φ y (t y)) + fun y ↦ B' φ y (t y) := by
-    funext y
-    rw [_root_.add_apply, BundleTest.add_apply, _root_.add_apply, Pi.add_apply]
-  have hr : (fun x ↦ φ x ((A + A') t x) : RoughDensity I M (Module.finrank ℝ E)) =
-      (fun x ↦ φ x (A t x)) + fun x ↦ φ x (A' t x) := by
-    funext x
-    rw [_root_.add_apply, BundleTest.add_apply, map_add, Pi.add_apply]
-  -- The pairings of dual-density tests with bundle tests are integrable, so the defining
-  -- identity of a density transpose is additive.
-  have ht := t.contMDiff.continuous.locallyIntegrableSection J
-  rw [hl, hr, integralDensity_add (ht.integrableDensity _) (ht.integrableDensity _),
-    integralDensity_add
-      ((A t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ)
-      ((A' t).contMDiff.continuous.locallyIntegrableSection I |>.integrableDensity φ),
-    hA φ t, hA' φ t]
+    (A + A').IsDensityTranspose (B + B') := by
+  -- `A + A' = A - ((A' - A') - A')`, and likewise for the transposes.
+  simpa using hA.sub ((hA'.sub hA').sub hA')
 
 end
 

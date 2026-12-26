@@ -147,34 +147,20 @@ theorem continuous_sectionPseudodifferentialDualCLM_apply {G : Type*} [AddCommGr
     (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦ sectionPseudodifferentialDualCLM P.val P.property T :=
-  (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
-    (L := fun P ↦ sectionPseudodifferentialCLM P.val P.property)
-    ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
-      fun _ hS ↦ hS.isVonNBounded ℝ).comp
-        continuous_sectionPseudodifferentialCLM) T).congr fun P ↦ by
+  ((((ContinuousLinearMap.toUniformConvergenceCLM _ G {S | IsCompact S}).symm
+    T).postcompCompactConvergenceCLM (BundleTest 𝓘(ℝ, CoordinateSpace n) V E)).continuous.comp
+      ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
+        fun _ hS ↦ hS.isVonNBounded ℝ).comp continuous_sectionPseudodifferentialCLM)).congr
+    fun P ↦ by
       ext Φ
-      rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
-        sectionPseudodifferentialDualCLM_apply]
+      rw [Function.comp_apply, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+        ContinuousLinearMap.toUniformConvergenceCLM_symm_apply, Function.comp_apply,
+        ContinuousLinearMap.toUniformConvergenceCLM_apply, sectionPseudodifferentialDualCLM_apply]
 
 /-! ### Dual-density tests and distributional sections -/
 
 variable [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℝ (E x)]
   [∀ x, IsTopologicalAddGroup (F x)] [∀ x, ContinuousSMul ℝ (F x)]
-
-/-- The identity `∫ (Pᵗ φ) (t) = ∫ φ (P t)`, as an identity of functionals of `φ` and `t`. -/
-private theorem ofSection_densityTranspose_apply
-    {P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (φ : DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F)
-    (t : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
-    BundleDistribution.ofSection _ V (⇑t)
-        ((sectionPseudodifferentialCLM P hP).densityTranspose φ) =
-      ofSectionApplyCLM φ (sectionPseudodifferentialCLM P hP t) := by
-  rw [ofSectionApplyCLM_apply,
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    BundleDistribution.ofSection_apply
-      ((sectionPseudodifferentialCLM P hP t).contMDiff.continuous.locallyIntegrableSection _),
-    integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply]
 
 /-- **The density transpose of a test depends continuously on the operator.** Over a compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, for a dual-density test `φ` of `F`, the dual-density test `Pᵗ φ`
@@ -207,7 +193,11 @@ theorem continuous_densityTranspose_sectionPseudodifferentialCLM_apply
       exact congrFun h t) (continuous_pi fun t ↦ ?_)
   refine ((ofSectionApplyCLM φ).continuous.comp
     (continuous_sectionPseudodifferentialCLM_apply t)).congr fun P ↦ ?_
-  exact (ofSection_densityTranspose_apply P.property φ t).symm
+  have := DFunLike.congr_fun ((isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM
+    P.property).extendBundleDistributionCLM_ofSection t) φ
+  rw [ContinuousLinearMap.extendBundleDistributionCLM_apply] at this
+  simp only [Function.comp_apply, ofSectionApplyCLM_apply, e, g, AddMonoidHom.mk'_apply]
+  exact this.symm
 
 /-- **The density transpose depends continuously on the operator**, for the topology of uniform
 convergence on bounded sets of dual-density tests. -/
@@ -231,13 +221,16 @@ theorem continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_appl
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
       (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM u :=
-  (ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply
-    (L := fun P ↦ (sectionPseudodifferentialCLM P.val P.property).densityTranspose)
-    ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
-      fun _ hS ↦ hS.isVonNBounded ℝ).comp
-        continuous_densityTranspose_sectionPseudodifferentialCLM) u).congr fun P ↦ by
+  ((((ContinuousLinearMap.toUniformConvergenceCLM _ ℝ {S | IsCompact S}).symm
+    u).postcompCompactConvergenceCLM
+      (DualDensityTest 𝓘(ℝ, CoordinateSpace n) M W F)).continuous.comp
+      ((ContinuousLinearMap.toUniformConvergenceCLM_continuous _ _ {S | IsCompact S}
+        fun _ hS ↦ hS.isVonNBounded ℝ).comp
+          continuous_densityTranspose_sectionPseudodifferentialCLM)).congr fun P ↦ by
       ext φ
-      rw [ContinuousLinearMap.precompCompactConvergenceCLM_apply_apply,
+      rw [Function.comp_apply, ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply,
+        ContinuousLinearMap.toUniformConvergenceCLM_symm_apply, Function.comp_apply,
+        ContinuousLinearMap.toUniformConvergenceCLM_apply,
         ContinuousLinearMap.extendBundleDistributionCLM_apply]
 
 end Real

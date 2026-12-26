@@ -16,9 +16,6 @@ The native pre/postcomposition operators preserve the topology of uniform conver
 sets. Their generated application rules return a continuous semilinear map through a native type
 copy; the pointwise rules here evaluate that map without unfolding those copies at call sites.
 They are intended for explicit rewriting: the generated map-valued rules fire first under `simp`.
-If continuous semilinear maps `L a` depend continuously on a parameter `a`, uniformly on compact
-sets, then so does `T ∘ L a` for a fixed `T`
-(`ContinuousLinearMap.continuous_precompCompactConvergenceCLM_apply`).
 
 Mathlib makes `E →SL_c[σ] F` a topological vector space over the field `𝕜₂` of `F` for which the
 maps are semilinear (`CompactConvergenceCLM.continuousSMul`). Scalars of any other normed field
@@ -56,22 +53,6 @@ theorem postcompCompactConvergenceCLM_apply_apply
   rw [postcompCompactConvergenceCLM_apply]
   -- The same type-copy reduction evaluates composition and leaves both map topologies intact.
   rfl
-
-/-- **Precomposition is continuous in the operator.** If the continuous semilinear maps
-`L a : E → F` depend continuously on a parameter `a`, uniformly on compact sets, then so does
-`T ∘ L a`, for a fixed continuous semilinear map `T : F → G`. -/
-theorem continuous_precompCompactConvergenceCLM_apply {A : Type*} [TopologicalSpace A]
-    [IsTopologicalAddGroup F] {L : A → E →SL_c[σ] F} (hL : Continuous L) (T : F →SL_c[τ] G) :
-    Continuous fun a ↦ (L a).precompCompactConvergenceCLM G T := by
-  let : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
-  have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
-  let : UniformSpace G := IsTopologicalAddGroup.rightUniformSpace G
-  have : IsUniformAddGroup G := isUniformAddGroup_of_addCommGroup
-  -- Composition with the uniformly continuous `T` is uniformly continuous on `UniformOnFun`.
-  refine (UniformConvergenceCLM.isEmbedding_coeFn ρ G {S : Set E | IsCompact S}).continuous_iff.2 ?_
-  exact (UniformOnFun.postcomp_uniformContinuous
-    (T : F →SL[τ] G).uniformContinuous).continuous.comp
-      ((UniformConvergenceCLM.isEmbedding_coeFn σ F {S : Set E | IsCompact S}).continuous.comp hL)
 
 end ContinuousLinearMap
 

@@ -100,6 +100,30 @@ variable {n : ℕ} [NeZero n] {M : Type*} [TopologicalSpace M] [ChartedSpace (Co
   [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)]
   {m : ℝ} {ι κ : Type*} [Fintype ι] [Fintype κ]
 
+omit [∀ x, IsScalarTower ℝ ℂ (E x)] in
+/-- The closed-graph argument behind the operator-norm continuity theorems below. Let `L P` be
+bounded operators into a Banach space `Y` of functionals on tests, embedded by an injective `j`
+with continuous values on each test, and suppose that `j (L P u) = T P (i u)` for an action `T P`
+which is additive in `P` and depends continuously on `P` at each point. Then `L` is continuous in
+the operator norm. -/
+private theorem continuous_of_toDistribution_eq {X Y D D' : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [NormedAddCommGroup Y] [NormedSpace ℝ Y] [CompleteSpace Y] [AddCommGroup D]
+    [Module ℝ D] [TopologicalSpace D] {j : Y → D →L_c[ℝ] ℝ} (hj_add : ∀ v w, j (v + w) = j v + j w)
+    (hj : Function.Injective j) (hjc : ∀ ψ, Continuous fun v ↦ j v ψ)
+    {L : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m → X →L[ℝ] Y}
+    (T : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E) (W := W) (F := F)
+      m → D' → D →L_c[ℝ] ℝ) (hT : ∀ P Q v, T (P + Q) v = T P v + T Q v)
+    (hTc : ∀ v, Continuous fun P ↦ T P v) (i : X → D') (hLT : ∀ P u, j (L P u) = T P (i u)) :
+    Continuous L := by
+  refine continuous_of_forall_continuous_apply_apply
+    (j := .mk' (fun v ψ ↦ j v ψ) fun v w ↦ by ext; simp [hj_add])
+    (DFunLike.coe_injective.comp hj)
+    (continuous_pi hjc) (fun P Q u ↦ funext fun ψ ↦ ?_) fun u ↦ continuous_pi fun ψ ↦ ?_
+  · simp only [AddMonoidHom.mk'_apply, Pi.add_apply, hLT, hT, _root_.add_apply]
+  · simp only [AddMonoidHom.mk'_apply, hLT]
+    exact (ContinuousEvalConst.continuous_eval_const ψ).comp (hTc (i u))
+
 /-! ### Transposes, on functionals on bundle tests -/
 
 section Transpose
@@ -116,20 +140,15 @@ theorem continuous_besselPotentialSectionPseudodifferentialDualCLM {p : ℝ≥0�
     (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
-      A.besselPotentialSectionPseudodifferentialDualCLM B s p P.property hp hp_top := by
-  refine continuous_of_forall_continuous_apply_apply
-    (j := .mk' (fun v ψ ↦ B.besselPotentialToDistribution (s - m) p v ψ) fun v w ↦ by ext; simp)
-    (DFunLike.coe_injective.comp (B.besselPotentialToDistribution_injective))
-    (continuous_pi (B.continuous_besselPotentialToDistribution_apply _ p))
-    (fun P Q u ↦ funext fun ψ ↦ ?_) fun u ↦ continuous_pi fun ψ ↦ ?_
-  · simp only [AddMonoidHom.mk'_apply, Pi.add_apply,
-      besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM]
-    exact DFunLike.congr_fun (DFunLike.congr_fun (sectionPseudodifferentialDualCLM_add
-      P.property Q.property (P + Q).property) _) ψ
-  · simp only [AddMonoidHom.mk'_apply,
-      besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM]
-    exact (ContinuousEvalConst.continuous_eval_const ψ).comp
-      (continuous_sectionPseudodifferentialDualCLM_apply (A.besselPotentialToDistribution s p u))
+      A.besselPotentialSectionPseudodifferentialDualCLM B s p P.property hp hp_top :=
+  continuous_of_toDistribution_eq (map_add _) B.besselPotentialToDistribution_injective
+    (B.continuous_besselPotentialToDistribution_apply _ p)
+    (fun P ↦ sectionPseudodifferentialDualCLM P.val P.property)
+    (fun P Q ↦ DFunLike.congr_fun
+      (sectionPseudodifferentialDualCLM_add P.property Q.property (P + Q).property))
+    continuous_sectionPseudodifferentialDualCLM_apply (A.besselPotentialToDistribution s p)
+    fun P ↦ besselPotentialToDistribution_besselPotentialSectionPseudodifferentialDualCLM A B
+      P.property hp hp_top
 
 /-- **The transpose is continuous in the operator norm on the Besov scale.** Over a compact manifold
 modelled on `ℝⁿ`, `n ≠ 0`, for all `1 ≤ p, q ≤ ∞`, the transpose `T ↦ T ∘ P` from the functionals of
@@ -139,20 +158,14 @@ of `E` depends continuously, in the operator norm, on the classical pseudodiffer
 theorem continuous_besovSectionPseudodifferentialDualCLM
     (φ : ContDiffBump (0 : CoordinateSpace n)) (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
-        (W := W) (F := F) m ↦ A.besovSectionPseudodifferentialDualCLM B φ s p q P.property := by
-  refine continuous_of_forall_continuous_apply_apply
-    (j := .mk' (fun v ψ ↦ B.besovToDistribution φ (s - m) p q v ψ) fun v w ↦ by ext; simp)
-    (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ))
-    (continuous_pi (B.continuous_besovToDistribution_apply φ _ p q))
-    (fun P Q u ↦ funext fun ψ ↦ ?_) fun u ↦ continuous_pi fun ψ ↦ ?_
-  · simp only [AddMonoidHom.mk'_apply, Pi.add_apply,
-      besovToDistribution_besovSectionPseudodifferentialDualCLM]
-    exact DFunLike.congr_fun (DFunLike.congr_fun (sectionPseudodifferentialDualCLM_add
-      P.property Q.property (P + Q).property) _) ψ
-  · simp only [AddMonoidHom.mk'_apply,
-      besovToDistribution_besovSectionPseudodifferentialDualCLM]
-    exact (ContinuousEvalConst.continuous_eval_const ψ).comp
-      (continuous_sectionPseudodifferentialDualCLM_apply (A.besovToDistribution φ s p q u))
+        (W := W) (F := F) m ↦ A.besovSectionPseudodifferentialDualCLM B φ s p q P.property :=
+  continuous_of_toDistribution_eq (map_add _) (B.besovToDistribution_injective φ)
+    (B.continuous_besovToDistribution_apply φ _ p q)
+    (fun P ↦ sectionPseudodifferentialDualCLM P.val P.property)
+    (fun P Q ↦ DFunLike.congr_fun
+      (sectionPseudodifferentialDualCLM_add P.property Q.property (P + Q).property))
+    continuous_sectionPseudodifferentialDualCLM_apply (A.besovToDistribution φ s p q)
+    fun P ↦ besovToDistribution_besovSectionPseudodifferentialDualCLM A B φ P.property
 
 end Transpose
 
@@ -173,22 +186,16 @@ theorem continuous_besselPotentialSectionPseudodifferentialCLM {p : ℝ≥0∞} 
     (s : ℝ) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
         (W := W) (F := F) m ↦
-      A.besselPotentialSectionPseudodifferentialCLM B s p P.property hp hp_top := by
-  refine continuous_of_forall_continuous_apply_apply
-    (j := .mk' (fun v ψ ↦ B.besselPotentialToDistribution (s - m) p v ψ) fun v w ↦ by ext; simp)
-    (DFunLike.coe_injective.comp (B.besselPotentialToDistribution_injective))
-    (continuous_pi (B.continuous_besselPotentialToDistribution_apply _ p))
-    (fun P Q u ↦ funext fun ψ ↦ ?_) fun u ↦ continuous_pi fun ψ ↦ ?_
-  · simp only [AddMonoidHom.mk'_apply, Pi.add_apply,
-      besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCLM]
-    exact DFunLike.congr_fun (DFunLike.congr_fun
-      (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add P.property Q.property
-        (P + Q).property) _) ψ
-  · simp only [AddMonoidHom.mk'_apply,
-      besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCLM]
-    exact (ContinuousEvalConst.continuous_eval_const ψ).comp
-      (continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
-        (A.besselPotentialToDistribution s p u))
+      A.besselPotentialSectionPseudodifferentialCLM B s p P.property hp hp_top :=
+  continuous_of_toDistribution_eq (map_add _) B.besselPotentialToDistribution_injective
+    (B.continuous_besselPotentialToDistribution_apply _ p)
+    (fun P ↦ (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM)
+    (fun P Q ↦ DFunLike.congr_fun (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add
+      P.property Q.property (P + Q).property))
+    continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
+    (A.besselPotentialToDistribution s p)
+    fun P ↦ besselPotentialToDistribution_besselPotentialSectionPseudodifferentialCLM A B
+      P.property hp hp_top
 
 /-- **Operator-norm continuity on the Besov scale of distributional sections.** Over a compact
 manifold modelled on `ℝⁿ`, `n ≠ 0`, for every real `s` and all `1 ≤ p, q ≤ ∞`, the action
@@ -198,22 +205,15 @@ order `m` on distributional sections depends continuously on `P`, in the operato
 theorem continuous_besovSectionPseudodifferentialCLM (φ : ContDiffBump (0 : CoordinateSpace n))
     (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
     Continuous fun P : sectionClassicalPseudodifferentialOperators (n := n) (V := V) (E := E)
-        (W := W) (F := F) m ↦ A.besovSectionPseudodifferentialCLM B φ s p q P.property := by
-  refine continuous_of_forall_continuous_apply_apply
-    (j := .mk' (fun v ψ ↦ B.besovToDistribution φ (s - m) p q v ψ) fun v w ↦ by ext; simp)
-    (DFunLike.coe_injective.comp (B.besovToDistribution_injective φ))
-    (continuous_pi (B.continuous_besovToDistribution_apply φ _ p q))
-    (fun P Q u ↦ funext fun ψ ↦ ?_) fun u ↦ continuous_pi fun ψ ↦ ?_
-  · simp only [AddMonoidHom.mk'_apply, Pi.add_apply,
-      besovToDistribution_besovSectionPseudodifferentialCLM]
-    exact DFunLike.congr_fun (DFunLike.congr_fun
-      (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add P.property Q.property
-        (P + Q).property) _) ψ
-  · simp only [AddMonoidHom.mk'_apply,
-      besovToDistribution_besovSectionPseudodifferentialCLM]
-    exact (ContinuousEvalConst.continuous_eval_const ψ).comp
-      (continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
-        (A.besovToDistribution φ s p q u))
+        (W := W) (F := F) m ↦ A.besovSectionPseudodifferentialCLM B φ s p q P.property :=
+  continuous_of_toDistribution_eq (map_add _) (B.besovToDistribution_injective φ)
+    (B.continuous_besovToDistribution_apply φ _ p q)
+    (fun P ↦ (sectionPseudodifferentialCLM P.val P.property).extendBundleDistributionCLM)
+    (fun P Q ↦ DFunLike.congr_fun (extendBundleDistributionCLM_sectionPseudodifferentialCLM_add
+      P.property Q.property (P + Q).property))
+    continuous_extendBundleDistributionCLM_sectionPseudodifferentialCLM_apply
+    (A.besovToDistribution φ s p q)
+    fun P ↦ besovToDistribution_besovSectionPseudodifferentialCLM A B P.property
 
 /-- **The index on `H^{s,p}` is locally constant along continuous families of elliptic operators.**
 On a compact manifold modelled on `ℝⁿ`, `n ≠ 0`, let `y ↦ P y` be a family of elliptic classical
