@@ -16,7 +16,8 @@ For a homomorphism `f : G ⟶ H` from a group object to a monoid object, with ke
 `i : K ⟶ G`, the square with upper map `(k, g) ↦ i(k) * g` and left map `(k, g) ↦ g`
 is cartesian. Thus the kernel pair of `f` is `K × G`, even when `f` is not an epimorphism.
 This is the geometric identity used to transfer properties of a kernel to a faithfully flat
-homomorphism of group schemes.
+homomorphism of group schemes. More generally, the fibre of `f` over the image of a point `T ⟶ G` is
+`K × T` (`TauCeti.isPullback_mul_comp_of_isPullback_one`).
 
 The kernel is specified by its pullback square over the identity, so the result also applies
 to an unbundled group object and a chosen model of its kernel. Neither commutativity nor a
@@ -45,20 +46,28 @@ universe u v
 variable {C : Type u} [Category.{v} C] [CartesianMonoidalCategory C]
   {K G H : C} [GrpObj G] [MonObj H]
 
+/-- The fibre of a monoid homomorphism `f : G ⟶ H` from a group object over the image `x ≫ f` of a
+point `x : T ⟶ G` is trivial: it is the product of the kernel with `T`, through
+`(k, t) ↦ k * x(t)`. -/
+theorem isPullback_mul_comp_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G)
+    (h : IsPullback i (toUnit K) f η[H]) {T : C} (x : T ⟶ G) :
+    IsPullback ((fst K T ≫ i) * (snd K T ≫ x)) (snd K T) f (x ≫ f) := by
+  refine IsPullback.of_isLimit' ⟨by simp [MonObj.mul_comp, h.w, ← Hom.one_def]⟩ ?_
+  let k (s : PullbackCone f (x ≫ f)) : s.pt ⟶ K :=
+    h.lift (s.fst * (s.snd ≫ x)⁻¹) (toUnit s.pt) (by
+      rw [MonObj.mul_comp, s.condition, ← Category.assoc, ← MonObj.mul_comp]
+      simp [Hom.one_def])
+  have hk (s : PullbackCone f (x ≫ f)) : k s ≫ i = s.fst * (s.snd ≫ x)⁻¹ := h.lift_fst ..
+  refine PullbackCone.IsLimit.mk _ (fun s ↦ lift (k s) s.snd) (by simp [MonObj.comp_mul, hk])
+    (by simp) fun s m hm₁ hm₂ ↦ hom_ext _ _ (h.hom_ext ?_ (by simp)) (by simpa using hm₂)
+  simpa [hk, eq_mul_inv_iff_mul_eq, ← hm₂, MonObj.comp_mul] using hm₁
+
 /-- The kernel pair of a monoid homomorphism from a group object is the product of its kernel
 with its source, with the two projections given by multiplication and the second projection. -/
 theorem isPullback_mul_of_isPullback_one (f : G ⟶ H) [IsMonHom f] (i : K ⟶ G)
     (h : IsPullback i (toUnit K) f η[H]) :
     IsPullback ((fst K G ≫ i) * snd K G) (snd K G) f f := by
-  refine IsPullback.of_isLimit' ⟨by simp [MonObj.mul_comp, h.w, ← Hom.one_def]⟩ ?_
-  let k (s : PullbackCone f f) : s.pt ⟶ K :=
-    h.lift (s.fst * s.snd⁻¹) (toUnit s.pt) (by
-      rw [MonObj.mul_comp, s.condition, ← MonObj.mul_comp]
-      simp [Hom.one_def])
-  have hk (s : PullbackCone f f) : k s ≫ i = s.fst * s.snd⁻¹ := h.lift_fst ..
-  refine PullbackCone.IsLimit.mk _ (fun s ↦ lift (k s) s.snd) (by simp [MonObj.comp_mul, hk])
-    (by simp) fun s m hm₁ hm₂ ↦ hom_ext _ _ (h.hom_ext ?_ (by simp)) (by simpa using hm₂)
-  simpa [hk, eq_mul_inv_iff_mul_eq, ← hm₂, MonObj.comp_mul] using hm₁
+  simpa using isPullback_mul_comp_of_isPullback_one f i h (𝟙 G)
 
 /-- A morphism `i : K ⟶ M` into a monoid object is a monomorphism if the first projection and
 translation along `i` form the kernel pair of some morphism `q : M ⟶ X`. -/
