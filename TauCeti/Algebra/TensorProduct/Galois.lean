@@ -69,6 +69,7 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   uniquely exactly when it is equivariant.
 * `AlgHom.galoisDescend`: descent of an equivariant algebra morphism.
 * `AlgHom.existsUnique_map_eq_iff`: equivariance characterizes unique descent.
+* `AlgEquiv.galoisDescend`: descent of an equivariant algebra isomorphism.
 
 ## References
 
@@ -429,3 +430,38 @@ theorem existsUnique_map_eq_iff :
     simpa using h.trans (F.one_tmul_galoisDescend hF a).symm
 
 end AlgHom
+
+namespace AlgEquiv
+
+variable {k L A B : Type*} [Field k] [Field L] [Algebra k L]
+variable [Semiring A] [Semiring B] [Algebra k A] [Algebra k B]
+variable [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
+
+/-- Descent of an algebra isomorphism commuting with the scalar-factor action of the automorphisms
+of `L`, along a field extension `L / k` whose automorphism group has fixed field `k`. -/
+noncomputable def galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) : A ≃ₐ[k] B := by
+  letI := Module.addCommMonoidToAddCommGroup k (M := A)
+  letI := Module.addCommMonoidToAddCommGroup k (M := B)
+  refine .ofAlgHom ((e : L ⊗[k] A →ₐ[L] L ⊗[k] B).galoisDescend fun σ x ↦ ?_)
+    ((e.symm : L ⊗[k] B →ₐ[L] L ⊗[k] A).galoisDescend fun σ x ↦ ?_)
+    (AlgHom.ext fun b ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+    (AlgHom.ext fun a ↦ Algebra.TensorProduct.includeRight_injective (A := L)
+      (algebraMap k L).injective ?_)
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact he σ x
+  · rw [TauCeti.ScalarAut.tensorProductMap_eq_smul, TauCeti.ScalarAut.tensorProductMap_eq_smul]
+    exact e.symm_apply_eq.2 (by rw [he]; exact congrArg (σ • ·) (e.apply_symm_apply x).symm)
+  · simp
+  · simp
+
+/-- The descended isomorphism is characterized on the original algebra inside its scalar
+extension. -/
+@[simp]
+theorem one_tmul_galoisDescend (e : L ⊗[k] A ≃ₐ[L] L ⊗[k] B)
+    (he : ∀ (σ : L ≃ₐ[k] L) (x : L ⊗[k] A), e (σ • x) = σ • e x) (a : A) :
+    1 ⊗ₜ[k] e.galoisDescend he a = e (1 ⊗ₜ[k] a) := by
+  simp [galoisDescend]
+
+end AlgEquiv
