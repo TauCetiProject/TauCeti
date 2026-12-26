@@ -86,8 +86,8 @@ orbits of bounded period in a compact window is an open condition on the vector 
 * `TauCeti.eventually_mem_flowDomain_param`, `TauCeti.contMDiffAt_flowOf_param`: the flow of a
   `C^n` family is defined on an open set of parameters, times and points, and is `C^n` there.
 * `ContMDiff.eventually_surjective_mfderiv_flowOf_param`: surjectivity of the endpoint
-  derivative in parameter and time persists near the given parameter, time and initial point.
-  Both manifolds can have infinite-dimensional Banach models.
+  derivative in parameter and time persists near the given interior parameter, time and
+  initial point. Both manifolds can have infinite-dimensional Banach models.
 * `ContMDiff.surjective_mfderiv_flowOf_param_iff` characterizes this surjectivity for parameters
   in a Banach space using the parameter derivative and the field at the endpoint.
 * `TauCeti.hasFDerivAt_extChartAt_flowOf_param` computes the joint parameter and time derivative
@@ -461,23 +461,31 @@ theorem contMDiffAt_flowOf_param {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M] 
     (Eventually.of_forall fun y ↦ ?_)
   simp only [comp_apply, flowOf_verticalField ((hv.apply_param y.1).of_le hn1)]
 
-omit [T2Space N] in
-/-- For a jointly `C¹` family on boundaryless Banach manifolds, surjectivity of the endpoint
-derivative in parameter and time persists as the parameter, time and initial point vary.
-Only the manifold carrying the fields needs to be Hausdorff. -/
+omit [T2Space N] [BoundarylessManifold J N] in
+/-- For a jointly `C¹` family of fields on a Hausdorff boundaryless Banach manifold,
+surjectivity of the endpoint derivative in parameter and time persists as the parameter,
+time and initial point vary. The parameter manifold may have boundary and need not be
+Hausdorff, provided the base parameter is an interior point. -/
 theorem _root_.ContMDiff.eventually_surjective_mfderiv_flowOf_param
     (hv : ContMDiff (J.prod I) I.tangent 1
       (fun z : N × M ↦ (⟨z.2, v z.1 z.2⟩ : TangentBundle I M)))
-    (hP : (t, x) ∈ flowDomain (v a₀))
+    (ha₀ : J.IsInteriorPoint a₀) (hP : (t, x) ∈ flowDomain (v a₀))
     (hs : Surjective (mfderiv (J.prod 𝓘(ℝ)) I
       (fun q ↦ flowOf (v q.1) q.2 x) (a₀, t))) :
     ∀ᶠ z in 𝓝 (a₀, t, x), z.2 ∈ flowDomain (v z.1) ∧
       Surjective (mfderiv (J.prod 𝓘(ℝ)) I
         (fun q ↦ flowOf (v q.1) q.2 z.2.2) (z.1, z.2.1)) := by
   classical
-  -- Only a neighbourhood of the base parameter needs to be Hausdorff.
+  -- Restrict the parameter to a Hausdorff open subset of the interior.
   have : T2Space H₁ := J.isClosedEmbedding.toIsEmbedding.t2Space
-  obtain ⟨U, ha, hU⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
+  obtain ⟨W, haW, hW⟩ := ChartedSpace.exists_opens_mem_t2Space H₁ a₀
+  let U : TopologicalSpace.Opens N := ⟨(W : Set N) ∩ J.interior N,
+    W.isOpen.inter (J.isOpen_interior one_ne_zero)⟩
+  have ha : a₀ ∈ U := ⟨haW, ha₀⟩
+  have : T2Space U :=
+    (Topology.IsEmbedding.inclusion (show (U : Set N) ⊆ W from inter_subset_left)).t2Space
+  have : BoundarylessManifold J U :=
+    ⟨fun a ↦ J.isInteriorPoint_iff_isInteriorPoint_val.mpr a.property.2⟩
   let r (a : N) : U := if h : a ∈ U then ⟨a, h⟩ else ⟨a₀, ha⟩
   have hr : ContMDiffAt J J 1 r a₀ := U.contMDiffAt_retraction ⟨a₀, ha⟩ ha
   have he : ∀ᶠ a in 𝓝 a₀, (r a).val = a :=
