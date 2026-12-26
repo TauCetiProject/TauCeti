@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Place.Filtration
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Perturbation
+import TauCeti.RingTheory.LocalRing.Residue
 
 /-!
 # Integral changes of frame at a place
@@ -38,9 +39,7 @@ theorem exists_eq_mul_map_of_sub_mem_filtration (P : Place k F) (g : GL n F)
       P.isUniformizer_iff_ord_eq_one.mp ht, mul_one]
     exact (P.filtration m).neg_mem_iff.mp (by simpa using h i j)
   let C := Matrix.of fun i j ↦ (⟨_, hc i j⟩ : P.integers)
-  have hJ : ϖ ∈ Ring.jacobson P.integers := by
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal, IsLocalRing.mem_maximalIdeal]
-    exact hϖ.not_isUnit
+  have hJ := TauCeti.IsLocalRing.mem_jacobson_iff_not_isUnit.mpr hϖ.not_isUnit
   have he (i j : n) : t ^ (m - 1) * (g⁻¹).val i j ∈ Set.range (algebraMap P.integers F) := by
     have hmem : t ^ (m - 1) * (g⁻¹).val i j ∈ P.integers := by
       have hmul := (P.mul_mem_filtration_add_ord_iff
