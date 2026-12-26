@@ -13,8 +13,8 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 # Rescaling module-valued Laurent series and their finite jets
 
 Dilation by a unit acts on degree `i` by its `i`-th power, including negative degrees.
-This action is semilinear over Laurent series and commutes with coefficient extension
-on finite windows. The inverse limit comparison is in the completion file.
+This action is semilinear over Laurent series and power series. It commutes with
+coefficient extension on finite windows. The inverse limit comparison is in the completion file.
 -/
 
 public noncomputable section
@@ -77,6 +77,7 @@ theorem support_rescale (q : Rˣ) (x : HahnModule ℤ R V) :
   simp [rescale_apply]
 
 /-- Parameter dilation is semilinear for the dilation of scalar Laurent series. -/
+@[simp]
 theorem rescale_smul (q : Rˣ) (p : R⸨X⸩) (x : HahnModule ℤ R V) :
     rescale V q (p • x) = TauCeti.LaurentSeries.rescale q p • rescale V q x := by
   apply HahnModule.ext
@@ -90,6 +91,12 @@ theorem rescale_smul (q : Rˣ) (p : R⸨X⸩) (x : HahnModule ℤ R V) :
   have he : ij.1 + ij.2 = i := hij.2.2
   rw [TauCeti.LaurentSeries.coeff_rescale, coeff_rescale, ← he, zpow_add, Units.val_mul,
     mul_smul, mul_smul, smul_comm (↑(q ^ ij.2) : R)]
+
+/-- Dilation intertwines the power series action with substitution `X ↦ qX`. -/
+@[simp]
+theorem rescale_powerSeries_smul (q : Rˣ) (p : R⟦X⟧) (x : HahnModule ℤ R V) :
+    rescale V q (p • x) = PowerSeries.rescale (q : R) p • rescale V q x := by
+  rw [powerSeries_smul, powerSeries_smul, rescale_smul, TauCeti.LaurentSeries.rescale_coe]
 
 @[simp]
 theorem rescale_mem_lattice_iff (q : Rˣ) (x : HahnModule ℤ R V) (a : ℤ) :
@@ -149,12 +156,12 @@ theorem latticeRescale_mul (q r : Rˣ) (a : ℤ) :
 
 /-- Dilation on a lattice is semilinear over the power series ring with respect to
 `PowerSeries.rescale q`. -/
+@[simp]
 theorem latticeRescale_smul (q : Rˣ) (a : ℤ) (p : R⟦X⟧) (x : powerSeriesLattice R V a) :
     latticeRescale V q a (p • x) = PowerSeries.rescale (q : R) p • latticeRescale V q a x := by
   apply Subtype.ext
   rw [latticeRescale_apply, Submodule.coe_smul_of_tower, Submodule.coe_smul_of_tower,
-    latticeRescale_apply, HahnModule.powerSeries_smul, HahnModule.powerSeries_smul,
-    rescale_smul, LaurentSeries.rescale_coe]
+    latticeRescale_apply, rescale_powerSeries_smul]
 
 section Windows
 variable {S : Type*} [CommRing S] (W : Type*) [AddCommGroup W] [Module S W]
@@ -203,6 +210,7 @@ theorem latticeQuotientInclusion_rescale (q : Sˣ) {a b : ℤ} (h : a ≤ b) (c 
       latticeQuotientInclusion_mk, latticeQuotientRescale_mk]
 
 /-- Window dilation is semilinear for rescaling the scalar power series. -/
+@[simp]
 theorem latticeQuotientRescale_smul (q : Sˣ) (a b : ℤ) (p : S⟦X⟧)
     (x : latticeQuotient S W a b) :
     latticeQuotientRescale W q a b (p • x) =
@@ -213,7 +221,7 @@ theorem latticeQuotientRescale_smul (q : Sˣ) (a b : ℤ) (p : S⟦X⟧)
       smul_latticeQuotient_mk]
     apply congrArg Submodule.Quotient.mk
     apply Subtype.ext
-    simp only [HahnModule.powerSeries_smul, rescale_smul, LaurentSeries.rescale_coe]
+    exact rescale_powerSeries_smul q p y.val
 
 @[simp]
 theorem latticeQuotientRescale_one (a b : ℤ) :
