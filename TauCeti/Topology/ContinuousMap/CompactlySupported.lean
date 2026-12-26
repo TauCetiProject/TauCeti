@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import Mathlib.Analysis.RCLike.ContinuousMap
 public import Mathlib.Topology.Order.Compact
+import TauCeti.Algebra.Order.Module.Field
 
 /-!
 # Maps on compactly supported continuous functions
@@ -141,18 +142,11 @@ theorem abs_le_mul_of_forall_le {F : Type*} [SeminormedAddCommGroup F] [NormedSp
       linarith [le_abs_self C]
     simp [hLf]
   -- Rescale `f` by `± c⁻¹` to a function of norm at most one.
-  have hunit (s : ℝ) (hs : |s| = c⁻¹) : s * L f ≤ C := by
-    rw [← smul_eq_mul, ← map_smul]
-    refine hK (s • f) (hts s) fun x ↦ ?_
-    rw [smul_apply]
-    exact (norm_smul_le s (f x)).trans <| by
-      rw [Real.norm_eq_abs, hs, inv_mul_le_one₀ hc0]
-      exact hfc x
-  have h₁ := (inv_mul_le_iff₀ hc0).1 (hunit c⁻¹ (abs_of_pos (inv_pos.2 hc0)))
-  have h₂ := (inv_mul_le_iff₀ hc0).1
-    (by simpa using hunit (-c⁻¹) (by rw [abs_neg, abs_of_pos (inv_pos.2 hc0)]) : c⁻¹ * -L f ≤ C)
-  rw [abs_le]
-  constructor <;> linarith
+  refine L.abs_apply_le_mul_of_forall_smul_le hc0 fun s hs ↦ hK (s • f) (hts s) fun x ↦ ?_
+  rw [smul_apply]
+  exact (norm_smul_le s (f x)).trans <| by
+    rw [Real.norm_eq_abs, hs, inv_mul_le_one₀ hc0]
+    exact hfc x
 
 section ExtendZero
 

@@ -26,6 +26,14 @@ disk it is nonnegative (`TauCeti.planarGreenKernelDisk_nonneg`) and at most
 `(2π)⁻¹ log (2R / ‖z - a‖)` (`TauCeti.planarGreenKernelDisk_le`), so it is dominated by the
 Newtonian kernel up to a constant (`TauCeti.abs_planarGreenKernelDisk_le`).
 
+Off the diagonal the kernel is `Φ(z - a)` minus its corrector `TauCeti.planarGreenCorrectorDisk`,
+the reflected logarithmic term normalized by the constant `(2π)⁻¹ log R`
+(`TauCeti.planarGreenKernelDisk_eq_sub_planarGreenCorrectorDisk`). The corrector is harmonic in the
+disk (`TauCeti.harmonicOnNhd_planarGreenCorrectorDisk`), jointly smooth up to the boundary circle in
+one variable (`TauCeti.contDiffOn_planarGreenCorrectorDisk`), and equal to `Φ(z - a)` when the pole
+lies on the circle
+(`TauCeti.planarGreenCorrectorDisk_eq_planarNewtonianKernel_sub_of_norm_sub_eq_left`).
+
 The normalization follows the standard method-of-images formula in Evans,
 *Partial Differential Equations*, Chapter 2, Section 2.2.
 -/
@@ -252,6 +260,102 @@ theorem abs_planarGreenKernelDisk_le {c a z : ℂ} {R : ℝ} (ha : ‖a - c‖ �
   have h₂ := le_abs_self ((2 * Real.pi)⁻¹ * Real.log (2 * R))
   rw [planarNewtonianKernel_def] at h₁ ⊢
   linarith
+
+/-! ### The corrector -/
+
+/-- The corrector of the Dirichlet Green kernel of the disk `Metric.ball c R`:
+`Φ(1 - conj a' * z') - (2π)⁻¹ log R` in the normalized coordinates `a' = R⁻¹ • (a - c)` and
+`z' = R⁻¹ • (z - c)`, where `Φ = TauCeti.planarNewtonianKernel`. The constant makes the Green kernel
+`Φ(z - a)` minus the corrector (`TauCeti.planarGreenKernelDisk_eq_sub_planarGreenCorrectorDisk`). -/
+def planarGreenCorrectorDisk (c : ℂ) (R : ℝ) (a z : ℂ) : ℝ :=
+  planarNewtonianKernel (1 - starRingEnd ℂ (R⁻¹ • (a - c)) * (R⁻¹ • (z - c))) -
+    (2 * Real.pi)⁻¹ * Real.log R
+
+/-- The defining formula for the corrector of the Green kernel of a disk. -/
+theorem planarGreenCorrectorDisk_def (c : ℂ) (R : ℝ) (a z : ℂ) :
+    planarGreenCorrectorDisk c R a z =
+      planarNewtonianKernel (1 - starRingEnd ℂ (R⁻¹ • (a - c)) * (R⁻¹ • (z - c))) -
+        (2 * Real.pi)⁻¹ * Real.log R := by
+  rw [planarGreenCorrectorDisk]
+
+/-- The corrector of the unit disk is the reflected logarithmic term `Φ(1 - conj a * z)`. -/
+@[simp] theorem planarGreenCorrectorDisk_zero_one (a z : ℂ) :
+    planarGreenCorrectorDisk 0 1 a z = planarNewtonianKernel (1 - starRingEnd ℂ a * z) := by
+  simp [planarGreenCorrectorDisk_def]
+
+/-- The corrector of the Green kernel of a disk is symmetric in the pole and the point. -/
+theorem planarGreenCorrectorDisk_comm (c : ℂ) (R : ℝ) (a z : ℂ) :
+    planarGreenCorrectorDisk c R a z = planarGreenCorrectorDisk c R z a := by
+  rw [planarGreenCorrectorDisk_def, planarGreenCorrectorDisk_def,
+    planarNewtonianKernel_one_sub_conj_mul_comm]
+
+/-- Off the diagonal the Green kernel of a disk is the Newtonian kernel minus the corrector:
+`G(a, z) = Φ(z - a) - φ(a, z)`. -/
+theorem planarGreenKernelDisk_eq_sub_planarGreenCorrectorDisk {c a z : ℂ} {R : ℝ} (hR : R ≠ 0)
+    (hza : z ≠ a) :
+    planarGreenKernelDisk c R a z =
+      planarNewtonianKernel (z - a) - planarGreenCorrectorDisk c R a z := by
+  rw [planarGreenKernelDisk_def, planarGreenKernel_def, planarGreenCorrectorDisk_def, ← smul_sub,
+    sub_sub_sub_cancel_right,
+    planarNewtonianKernel_smul (inv_ne_zero hR) (sub_ne_zero.2 hza), Real.log_inv]
+  ring
+
+/-- For a pole `a` on the circle `‖a - c‖ = R` the corrector is the Newtonian kernel `Φ(z - a)`,
+at every point `z ≠ a`. -/
+theorem planarGreenCorrectorDisk_eq_planarNewtonianKernel_sub_of_norm_sub_eq_left {c a z : ℂ}
+    {R : ℝ} (hR : R ≠ 0) (ha : ‖a - c‖ = R) (hza : z ≠ a) :
+    planarGreenCorrectorDisk c R a z = planarNewtonianKernel (z - a) := by
+  have h := planarGreenKernelDisk_eq_sub_planarGreenCorrectorDisk (c := c) hR hza
+  rw [planarGreenKernelDisk_comm, planarGreenKernelDisk_eq_zero_of_norm_sub_eq ha] at h
+  linarith
+
+/-- **The corrector is harmonic in the disk**, for a pole in the disk. -/
+theorem harmonicOnNhd_planarGreenCorrectorDisk {c a : ℂ} {R : ℝ} (ha : ‖a - c‖ < R) :
+    HarmonicOnNhd (planarGreenCorrectorDisk c R a) (Metric.ball c R) := by
+  intro z hz
+  have h := (harmonicAt_planarGreenKernelDisk_sub_newtonianKernel ha
+    (mem_ball_iff_norm.1 hz)).neg.sub (harmonicAt_const ((2 * Real.pi)⁻¹ * Real.log R))
+  convert h using 1
+  funext w
+  simp only [planarGreenCorrectorDisk_def, Pi.sub_apply, Pi.neg_apply, planarGreenKernelDisk_def,
+    planarGreenKernel_def, ← smul_sub, sub_sub_sub_cancel_right]
+  ring
+
+/-- The corrector of the Green kernel of a disk is jointly smooth wherever
+`‖a - c‖ * ‖z - c‖ ≠ R ^ 2`, in particular when one of the points lies in the closed disk and the
+other in the open disk. -/
+theorem contDiffOn_planarGreenCorrectorDisk (c : ℂ) (R : ℝ) {k : WithTop ℕ∞} :
+    ContDiffOn ℝ k (fun p : ℂ × ℂ ↦ planarGreenCorrectorDisk c R p.1 p.2)
+      {p | ‖p.1 - c‖ * ‖p.2 - c‖ ≠ R ^ 2} := by
+  intro p hp
+  simp only [planarGreenCorrectorDisk_def]
+  have hinner : ContDiff ℝ k fun p : ℂ × ℂ ↦
+      1 - starRingEnd ℂ (R⁻¹ • (p.1 - c)) * (R⁻¹ • (p.2 - c)) :=
+    contDiff_const.sub ((Complex.conjCLE.contDiff.comp
+      ((contDiff_fst.sub contDiff_const).const_smul R⁻¹)).mul
+      ((contDiff_snd.sub contDiff_const).const_smul R⁻¹))
+  refine (((contDiffAt_planarNewtonianKernel fun h ↦ hp ?_).comp p hinner.contDiffAt).sub
+    contDiffAt_const).contDiffWithinAt
+  -- If the reflected term vanishes, its two factors have norms with product `1`.
+  have hn := congrArg norm (sub_eq_zero.1 h)
+  rw [norm_one, norm_mul, Complex.norm_conj, norm_smul, norm_smul, norm_inv, Real.norm_eq_abs] at hn
+  have hR : |R| ≠ 0 := fun h0 ↦ by simp [h0] at hn
+  have h2 : ‖p.1 - c‖ * ‖p.2 - c‖ = |R| ^ 2 := by
+    field_simp at hn
+    linarith
+  rw [h2, sq_abs]
+
+/-- The corrector of the Green kernel of a disk is jointly measurable. -/
+@[fun_prop]
+theorem measurable_planarGreenCorrectorDisk (c : ℂ) (R : ℝ) :
+    Measurable (Function.uncurry (planarGreenCorrectorDisk c R)) := by
+  have h : Function.uncurry (planarGreenCorrectorDisk c R) = fun p : ℂ × ℂ ↦
+      planarNewtonianKernel (1 - starRingEnd ℂ (R⁻¹ • (p.1 - c)) * (R⁻¹ • (p.2 - c))) -
+        (2 * Real.pi)⁻¹ * Real.log R :=
+    funext fun p ↦ planarGreenCorrectorDisk_def c R p.1 p.2
+  rw [h]
+  have hconj : Measurable (starRingEnd ℂ) := Complex.continuous_conj.measurable
+  fun_prop
 
 end TauCeti
 

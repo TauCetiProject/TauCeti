@@ -126,7 +126,7 @@ theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
   have h : LinearMap.IsAdjointPair B B (Algebra.lsmul K K M (k D q y))
       (Algebra.lsmul K K M (k D q y)) := fun v w => by
     simpa only [Algebra.lsmul_coe] using hB.apply_k_smul y v w
-  exact h.apply_eq_zero_of_mem_genEigenspace (sub_ne_zero.mpr hy).isUnit
+  exact h.apply_eq_zero_of_mem_genEigenspace (.of_ne_zero (sub_ne_zero.mpr hy))
     (Module.End.mem_genEigenspace_one.mpr <| by
       simpa only [Algebra.lsmul_coe] using mem_weightSpace.mp hv y)
     (Module.End.mem_genEigenspace_one.mpr <| by

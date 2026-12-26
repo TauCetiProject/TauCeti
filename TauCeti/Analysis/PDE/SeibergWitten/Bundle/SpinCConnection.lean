@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.SmoothCliffordMul
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Clifford
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.HalfSpinor
+import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
 
 /-!
 # The `Spinᶜ` connection on the half-spinor bundles is Clifford compatible
@@ -50,6 +51,8 @@ of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`.
 * `TauCeti.SpinCStructure.covariantDerivative_cliffordMul_connectionForm`: the `Spinᶜ` connection
   on the half-spinor bundles satisfies the Leibniz rule for Clifford multiplication by the vectors
   of `E` and the metric connection on `E`.
+* `TauCeti.SpinCStructure.contMDiff_totalSpace_vectorEquiv`: the identification of the vectors of
+  `E` with the associated bundle `Λ¹_s = P ×_{Spinᶜ(4)} V` is a smooth bundle map.
 * `TauCeti.SpinCStructure.contMDiff_cliffordMulL`: Clifford multiplication is a smooth section of
   `Hom(E, Hom(W^ε, W^{-ε}))`.
 
@@ -169,6 +172,19 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   (s : SpinCStructure F E 4)
 
 omit [T2Space B] [SigmaCompactSpace B] in
+/-- In the frame `p` of `s`, the class of `v ∈ E y` in `P ×_{Spinᶜ(4)} ℝ⁴` is `[p, κ_p v]`. -/
+private theorem equivOfEquivariant_symm_apply {y : B} (p : s.P y) (v : E y) :
+    (AssociatedBundle.equivOfEquivariant rot s.frameFiber s.frameFiber_op_smul
+      (fun _ _ ↦ rfl) y).symm
+        ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm v) =
+      AssociatedBundle.mk SpinC p ((s.frameAt p).symm v) := by
+  rw [Equiv.symm_apply_eq, AssociatedBundle.equivOfEquivariant_mk]
+  apply (associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).injective
+  rw [(associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).apply_symm_apply v,
+    associatedLinearIsometryEquiv_mk, OrthonormalFrameLift.frame_frameFiber,
+    LinearIsometryEquiv.apply_symm_apply]
+
+omit [T2Space B] [SigmaCompactSpace B] in
 /-- In the frames of `s`, Clifford multiplication by `v ∈ E y` is the descent of model Clifford
 multiplication in coordinates, evaluated on the class of `v` in `P ×_{Spinᶜ(4)} ℝ⁴`. -/
 private theorem cliffordMul_eq_bilinearMap (hε : ε' = -ε) {y : B} (v : E y)
@@ -180,17 +196,8 @@ private theorem cliffordMul_eq_bilinearMap (hε : ε' = -ε) {y : B} (v : E y)
           (fun _ _ ↦ rfl) y).symm
           ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm v)) φ := by
   obtain ⟨p, φ, rfl⟩ := AssociatedBundle.exists_mk φ
-  have hv : (AssociatedBundle.equivOfEquivariant rot s.frameFiber s.frameFiber_op_smul
-      (fun _ _ ↦ rfl) y).symm
-        ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm v) =
-      AssociatedBundle.mk SpinC p ((s.frameAt p).symm v) := by
-    rw [Equiv.symm_apply_eq, AssociatedBundle.equivOfEquivariant_mk]
-    apply (associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).injective
-    rw [(associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).apply_symm_apply v,
-      associatedLinearIsometryEquiv_mk, OrthonormalFrameLift.frame_frameFiber,
-      LinearIsometryEquiv.apply_symm_apply]
-  rw [hv, AssociatedBundle.bilinearMap_mk, cliffordMul_mk, cliffordMulCoord_apply_apply,
-    vectorFrame_apply_eq_repr_symm]
+  rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.bilinearMap_mk, cliffordMul_mk,
+    cliffordMulCoord_apply_apply, vectorFrame_apply_eq_repr_symm]
 
 variable [ContMDiffFiberBundle ∞ SpinC s.P IB IC]
   (hs : ContMDiff (IB.prod IC) (IB.prod IO) ∞
@@ -227,6 +234,28 @@ theorem covariantDerivative_cliffordMul_connectionForm (hcov : cov.IsMetricCompa
   rwa [funext fun y ↦ cliffordMul_eq_bilinearMap s hε (Y y) (ψ y)]
 
 
+omit [FiniteDimensional ℝ EB] [SigmaCompactSpace B] [T2Space B] [IsManifold IB ∞ B]
+  [ContMDiffFiberBundle ∞ SpinC s.P IB IC] in
+include hs in
+/-- **The vectors of `E` are a smooth associated bundle.** For a smooth `Spinᶜ` structure on the
+smooth Riemannian bundle `E`, the fibrewise isometries `E x ≃ Λ¹_s x = P_x ×_{Spinᶜ(4)} V`
+(`TauCeti.SpinCStructure.vectorEquiv`) form a smooth map of total spaces. -/
+theorem contMDiff_totalSpace_vectorEquiv :
+    ContMDiff (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, VectorModel hQ b)) ∞
+      (fun v : TotalSpace F E ↦ (⟨v.proj, s.vectorEquiv hQ b v.proj v.snd⟩ :
+        TotalSpace (VectorModel hQ b) (s.vectorBundle hQ b))) := by
+  -- The coordinates of `b` identify `P ×_{Spinᶜ(4)} ℝ⁴` with `Λ¹_s`.
+  let L : EuclideanSpace ℝ (Fin 4) →L[ℝ] VectorModel hQ b :=
+    ((VectorModel.toVector (hQ := hQ) (b := b)).trans b.repr).symm.toContinuousLinearEquiv
+  have hL (g : SpinC) (w : EuclideanSpace ℝ (Fin 4)) : L (g • w) = g • L w := repr_symm_smul g w
+  refine (ContMDiff.associatedBundleContinuousLinearMap L hL
+    (contMDiff_totalSpace_equivOfEquivariant_symm s hs (fun _ _ ↦ rfl))).congr fun v ↦ ?_
+  congr 1
+  obtain ⟨p⟩ := s.nonempty_P v.proj
+  rw [equivOfEquivariant_symm_apply s p, AssociatedBundle.continuousLinearMap_mk,
+    vectorEquiv_apply s p, vectorFrame_apply_eq_repr_symm]
+  simp [L]
+
 omit [SigmaCompactSpace B] in
 include hs in
 /-- **Clifford multiplication is a smooth bundle map.** For a smooth `Spinᶜ` structure on the
@@ -242,19 +271,13 @@ theorem contMDiff_cliffordMulL (hε : ε' = -ε) :
           s.halfSpinorBundle o hQ b ρ hρ ε' y) x (s.cliffordMulL o hQ b ρ hρ hε x)) := by
   rw [TauCeti.Manifold.contMDiff_hom_iff]
   intro Y hY
-  -- `c(Y) = β(Ψ Y, -)` for the descent of model Clifford multiplication `β` in coordinates, and
-  -- `Ψ Y` is a smooth section of `P ×_{Spinᶜ(4)} ℝ⁴`.
-  have hΨ : ContMDiff IB (IB.prod 𝓘(ℝ, EuclideanSpace ℝ (Fin 4))) ∞
-      (fun y ↦ TotalSpace.mk' (EuclideanSpace ℝ (Fin 4)) y
-        ((AssociatedBundle.equivOfEquivariant rot s.frameFiber s.frameFiber_op_smul
-          (fun _ _ ↦ rfl) y).symm
-          ((associatedLinearIsometryEquiv ℝ F E (EuclideanSpace ℝ (Fin 4)) y).symm (Y y)))) :=
-    (contMDiff_totalSpace_equivOfEquivariant_symm s hs (fun _ _ ↦ rfl)).comp hY
-  refine (hΨ.associatedBundleBilinearMapLeft (cliffordMulCoord o hQ b ρ hρ hε)
-    (cliffordMulCoord_smul_smul hε)).congr fun y ↦ ?_
+  -- `c(Y)` is the descent of model Clifford multiplication, evaluated on the smooth section of
+  -- `Λ¹_s` given by `Y`.
+  refine ((contMDiff_cliffordMulVectorBundle s hε).clm_bundle_apply
+    ((contMDiff_totalSpace_vectorEquiv (hQ := hQ) (b := b) s hs).comp hY)).congr fun y ↦ ?_
   congr 1
   ext φ
-  rw [cliffordMulL_apply_apply, cliffordMul_eq_bilinearMap]
+  rw [cliffordMulL_apply_apply, cliffordMulVectorBundle_vectorEquiv]
 
 end Connection
 

@@ -14,10 +14,11 @@ public import Mathlib.GroupTheory.Index
 # Subgroups of the opposite group
 
 Passing from a subgroup `H` of `G` to the subgroup `H.op` of the opposite group `Gᵐᵒᵖ` preserves
-indices and relative indices, and turns conjugation by `g` into conjugation by `op g⁻¹`.
+finiteness, indices and relative indices, and turns conjugation by `g` into conjugation by `op g⁻¹`.
 
 ## Main results
 
+* `Subgroup.instFiniteOp`: `H.op` is finite when `H` is.
 * `Subgroup.relIndex_op`, `Subgroup.index_op`: `H.op` has the same (relative) index as `H`.
 * `Subgroup.isFiniteRelIndex_op_iff`, `Subgroup.finiteIndex_op_iff`: `H.op` has finite (relative)
   index exactly when `H` does. The implications from `H` to `H.op` are instances.
@@ -32,6 +33,10 @@ open scoped Pointwise
 namespace Subgroup
 
 variable {G : Type*} [Group G]
+
+@[to_additive]
+instance instFiniteOp (H : Subgroup G) [Finite H] : Finite H.op :=
+  .of_equiv _ H.equivOp
 
 /-- Passing to the opposite group preserves relative indices. -/
 @[to_additive (attr := simp) /-- Passing to the opposite group preserves relative indices. -/]

@@ -47,6 +47,8 @@ corresponding cumulative sum. Quantile formulas and endpoint limits are in
   `Convexity.StdSimplex.integral_map_categoricalMeasure` give integrability and integration for
   labelled categorical laws;
 * `TauCeti.Probability.measurable_categoricalMeasure` proves parameter measurability;
+* `Measurable.exists_categoricalMeasure_eq` writes a random probability measure as the categorical
+  law of a random probability vector;
 * `TauCeti.Probability.continuous_categoricalMeasure` proves weak continuity on the full simplex,
   including zero weights;
 * `TauCeti.Probability.map_categoricalMeasure` aggregates categories;
@@ -148,6 +150,25 @@ theorem measurable_categoricalMeasure :
       (f := fun (p : StdSimplex NNReal I) i ↦ (p.weights i : ENNReal)) (g := id) fun i ↦
       measurable_coe_nnreal_ennreal.comp
         ((measurable_pi_apply i).comp StdSimplex.measurable_toFun_comp_weights))
+
+variable [MeasurableSingletonClass I] {Ω : Type*} [MeasurableSpace Ω]
+
+/-- A random probability vector is measurable exactly when its categorical law is. -/
+theorem measurable_categoricalMeasure_comp_iff {p : Ω → StdSimplex ℝ≥0 I} :
+    Measurable (fun ω ↦ categoricalMeasure (p ω)) ↔ Measurable p := by
+  refine ⟨fun h ↦ StdSimplex.measurable_iff_toFun_comp_weights.2 <| measurable_pi_iff.2 fun i ↦ ?_,
+    measurable_categoricalMeasure.comp⟩
+  simpa using ((Measure.measurable_coe (measurableSet_singleton i)).comp h).ennreal_toNNReal
+
+/-- A random probability measure on a finite type with measurable singletons is the categorical
+law of a random probability vector. -/
+theorem _root_.Measurable.exists_categoricalMeasure_eq {ν : Ω → ProbabilityMeasure I}
+    (hν : Measurable ν) :
+    ∃ p : Ω → StdSimplex ℝ≥0 I, Measurable p ∧ ∀ ω, categoricalMeasure (p ω) = ν ω := by
+  choose p hp using fun ω ↦ Measure.exists_categoricalMeasure_eq (ν ω : Measure I)
+  refine ⟨p, measurable_categoricalMeasure_comp_iff.1 ?_, hp⟩
+  simp only [hp]
+  exact hν.subtypeVal
 
 end Measurability
 
