@@ -23,11 +23,14 @@ import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
 This file classifies the ramified rank-one models `ramifiedRankOne r p a c` and the pure
 rational-slope normal forms `E(r, a, c)` constructed in `PureNormalForm.Basic`.
 
-The two Hom vanishing tests and the isomorphism criterion for pure normal forms
-work without a splitting assumption on roots of unity. After `r` steps each basis
-vector returns to its own line. The order of a nonzero matrix entry then detects
-the slope, and any nonzero Laurent coefficient detects the class of `c^r` modulo
-powers of `q`. The decomposition of Hom by roots of unity, the identification of Hom with
+The Hom vanishing tests and the isomorphism criterion for pure normal forms
+work without a splitting assumption on roots of unity. For ranks `r` and `s`,
+both systems return to their respective basis lines after `r * s` steps. Comparing
+orders in a nonzero matrix entry forces the two slopes to agree. For equal ranks,
+`r` steps suffice, and any nonzero Laurent coefficient then detects the class of
+`c^r` modulo powers of `q`.
+
+The decomposition of Hom by roots of unity, the identification of Hom with
 the coefficient field, the endomorphism ring equivalence and Krull–Schmidt uniqueness
 still assume that the roots of unity split.
 
@@ -40,6 +43,8 @@ still assume that the roots of unity split.
   `TauCeti.meromorphicGerms.endRamifiedRankOneRingEquiv`, and
   `TauCeti.meromorphicGerms.simple_ramifiedRankOne`: Hom, End, isomorphism, and simplicity theory
   for the rank-one ramified models.
+* `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_slope_ne`: every morphism
+  vanishes when `a₁/r ≠ a₂/s`, allowing different ranks and different roots of `q`.
 * `TauCeti.meromorphicGerms.pureNormalFormHomAddEquivPi`,
   `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_ne`,
   `TauCeti.meromorphicGerms.subsingleton_hom_pureNormalForm_of_notMem_zpowers`,
