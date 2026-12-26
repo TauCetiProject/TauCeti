@@ -206,15 +206,11 @@ theorem exists_eventually_exists_apply_eq_zero_ae_floerConformal_add
     hκ hw hwB hp hpt hF hJc hGc hJ'c hG'c hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt A.toNNReal
   -- The right inverse of `D_{w_R}` whose range is the kernel of the constraint.
   have hsol := (h.and hS).mono fun R ⟨hR, S, hS₁, hS₂, hSA⟩ ↦ by
-    have hinv := ContinuousLinearMap.isInvertible_prod_comm.1 (.of_inverse hS₁ hS₂)
-    have hSk := ContinuousLinearMap.eq_kerSection hinv (g := S.comp (.inl ℝ _ _)) fun y ↦
-      congrArg Prod.swap (DFunLike.congr_fun hS₁ (y, 0))
-    have hsec := hR _ (ContinuousLinearMap.ext (ContinuousLinearMap.apply_kerSection_right hinv))
-      (hSk ▸ ((ContinuousLinearMap.opNorm_comp_le _ _).trans (mul_le_of_le_one_right
-        (norm_nonneg _) (ContinuousLinearMap.norm_inl_le_one ℝ _ _))).trans
-          (hSA.trans (Real.le_coe_toNNReal A)))
-    rwa [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
-      ContinuousLinearMap.range_kerSection hinv] at hsec
+    obtain ⟨Q, hQ, hQr, hQn⟩ :=
+      ContinuousLinearMap.exists_comp_eq_id_range_eq_ker_norm_le hS₁ hS₂
+        (hSA.trans (Real.le_coe_toNNReal A))
+    have hsec := hR Q hQ hQn
+    rwa [← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range, hQr] at hsec
   obtain ⟨ξ, hξ⟩ := Filter.skolem.1 hsol
   exact ⟨C', r, ξ, hr, hξ⟩
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Coefficient
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Constraint
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Section
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Kernel
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing.Coefficient
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.AbsolutelyContinuous
@@ -78,29 +79,6 @@ open Floer ContinuousLinearMap
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- Read in the end chart, the operator of the cylinder piece on `W^{1,p}` is `D_v` followed by the
-invertible multiplication by `k ≠ 0` times the rotation `a' + b' J_t(v)` of the end chart, so it has
-the kernel of `D_v`. -/
-private theorem ker_jetOperator_smul_endModelRotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    (q : Puncture) {p : ℝ≥0∞} [Fact (1 ≤ p)] {Hv : ℝ × ℝ → V → ℝ}
-    (hHv : ContDiff ℝ 2 (uncurry Hv)) {Jq : ℝ → V → AlmostComplexStructure V}
-    (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
-    {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
-    {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) {k : ℝ} (hk : k ≠ 0) :
-    ((jetOperator p StripSobolev.stripMeasure fun ζ ↦
-      (k • endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ).comp
-        (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.W1p V p).subtypeL).ker =
-      (ω.floerSobolevOperator p (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) Hv v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff_of_contDiff ω q hHv hJq hv hvB
-  rw [floerSobolevOperator_def]
-  refine ker_jetOperator_comp_comp (hRot.const_smul k) hFv (.of_forall fun ζ ↦ ?_) _
-  have hinv := endModelRotation_neg_comp_endModelRotation q (fun t ↦ Jq t (v (ζ.1, t))) ζ
-  exact (smul_right_injective V hk).comp
-    (LeftInverse.injective fun w ↦ DFunLike.congr_fun hinv w)
-
 /-- **The linearized operator along the pre-glued pair of pants, with the end constraint, is
 uniformly invertible.** Let `2 < p < ∞`. Under the hypotheses of
 `exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueEnd`, in the namespace
@@ -149,9 +127,6 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
     (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
       ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight
         (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) (x t))‖ ≤ C * Real.exp (κ * s))
-    (hM : MemLp (ω.floerConformalJetCoeff cylindricalWeight
-      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u) ∞
-        (volume.restrict thricePuncturedSphereReal))
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 2 < p) (hpt : p ≠ ∞)
     {Qu : Lp V p (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
       ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p}
@@ -182,6 +157,12 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt
           (preglueEnd q x u v R)).prod (endConstraint q p z₀ l R)) =
             ContinuousLinearMap.id ℝ _ ∧ ‖S‖ ≤ A := by
+  -- The coefficient field along `u` is essentially bounded, since `D_u` has a right inverse.
+  have : Nontrivial V := ⟨_, 0, fun h ↦ hl ((congrArg l h).trans (map_zero l))⟩
+  have := (positiveEndBandChart q).nontrivial_Lp_areaMeasure (W := V) isWeight_cylindricalWeight hpt
+  rw [floerConformalW1pOperator_def] at hQu hDu
+  have hM := (memLp_of_jetOperator_comp_comp_eq_id hQu).mono_ac_top
+    isWeight_cylindricalWeight.volume_restrict_absolutelyContinuous
   have hHv := contDiff_uncurry_positiveEndHamiltonian_snd hHs
   obtain ⟨-, hMG, hNG, B, hglued⟩ :=
     exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued ω hH q hHs hJq hJqp hJ
@@ -191,17 +172,16 @@ theorem exists_eventually_exists_inverse_floerConformalW1pOperator_preglueEnd_pr
     (norm_endModelRotation_comp_floerJetCoeff_le ω (q := q) hvB) hMG hNG hglued
   obtain ⟨Q₂, hQ₂⟩ := exists_jetOperator_smul_endModelRotation_comp_floerJetCoeff_comp_eq_id ω q
     hHv hJq hv hvB hk.ne' hQv
-  -- The cylinder piece has the kernel of `D_v`.
-  have hker := ker_jetOperator_smul_endModelRotation_comp_floerJetCoeff ω q (p := p) hHv hJq hv hvB
-    hk.ne'
+  -- The cylinder piece has the kernel of `D_v`: the factor `k` and the rotation are injective.
+  have hker := (ker_jetOperator_comp_comp (p := p)
+    (memLp_top_const (k • ContinuousLinearMap.id ℝ V)) (hRot.clm_comp ∞ hFv)
+    (.of_forall fun _ ↦ smul_right_injective V hk.ne') (CylinderSobolev.W1p V p).subtypeL).trans
+      (ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω q p hHv hJq hv hvB)
   simp only [smul_comp] at hQ₂ hker
   have hζ' := hker.ge (LinearMap.mem_ker.2 hζ)
-  rw [floerConformalW1pOperator_def] at hQu hDu
   obtain ⟨δ, hδ, R₀, A, h⟩ :=
     Floer.exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint q hp hpt
-      (hM.mono_ac_top ConformalSobolev.areaMeasure_absolutelyContinuous)
-      ((hRot.clm_comp ∞ hFv).const_smul k) hMG' hNG' hQu hDu hQ₂
-      (hker ▸ hdim) (LinearMap.mem_ker.1 hζ') hl B
+      hMG' hNG' hQu hDu hQ₂ (hker ▸ hdim) (LinearMap.mem_ker.1 hζ') hl B
   refine ⟨A, ?_⟩
   filter_upwards [hglued' δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   rw [floerConformalW1pOperator_def]

@@ -37,6 +37,7 @@ variable {U : Set (ℝ × ℝ)} (Φ : ConformalBandChart U) {ρ β : ℝ × ℝ 
 
 /-- On the jet of a test section `ξ` of the cylinder, the transfer along the chart is the jet of the
 transferred test section `β · (ξ ∘ ψ)`. -/
+@[simp]
 theorem transferW1p_toW1p (hρ : ConformalSobolev.IsWeight U ρ) (hp : p ≠ ∞)
     (hψ : ∀ ξ : ℝ × ℝ → V, ContDiff ℝ 2 ξ → (∀ s t, ξ (s, t + 1) = ξ (s, t)) →
       ∀ z, z ≠ Φ.center → ContDiffAt ℝ 2 (ξ ∘ Φ.bandCoord) z)

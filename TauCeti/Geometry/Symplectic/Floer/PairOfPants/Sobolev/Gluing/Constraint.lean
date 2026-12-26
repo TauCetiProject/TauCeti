@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder.W1p
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.W1p
+import Mathlib.RingTheory.SimpleModule.Rank
 import TauCeti.Analysis.Fredholm.Constraint
 import TauCeti.Analysis.Sobolev.Conformal.BandChart.Gluing.LowerBound
-import TauCeti.Analysis.Sobolev.Conformal.BandChart.W1p.ContinuousValue
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Gluing
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Restriction
 
@@ -37,7 +37,7 @@ independently of `R`
   end, is nearly in the kernel of `D'`
   (`TauCeti.ConformalBandChart.exists_forall_ge_norm_jetOperator_areaTransfer_translateLp_le`), and
   its end constraint is `l (y z₀) ≠ 0`. With it a right inverse of `D'` is corrected to one of the
-  pair (`ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le`).
+  pair (`ContinuousLinearMap.exists_inverse_prod_of_norm_comp_le`).
 * **It is two-sided**, since the pair is injective: `‖ξ‖` is at most a constant times
   `‖D' ξ‖ + |l (ξ (φ'_q(z₀ + (2R, 0))))|`
   (`TauCeti.ConformalBandChart.exists_forall_ge_norm_le_jetOperator_endGluing`). No knowledge of
@@ -89,33 +89,6 @@ theorem norm_endConstraint_le (q : Puncture) (z₀ : ℝ × ℝ) (l : V →L[ℝ
   rw [endConstraint_apply, mul_assoc]
   exact l.le_opNorm_of_le ((BoundedContinuousFunction.norm_coe_le_norm _ _).trans
     (ContinuousLinearMap.le_opNorm _ ξ))
-
-/-- **The value of a far-end transfer.** For `2 < p < ∞`, beyond the height `2` of the end `q` the
-continuous representative of the far-end transfer of `x ∈ W^{1,p}(ℝ × S¹, V)`, read in the positive
-end chart, is that of `x`. -/
-theorem continuousValue_farEndTransferW1p_positiveEndChart (q : Puncture) (hp : 2 < p)
-    (hpt : p ≠ ∞) (x : CylinderSobolev.W1p V p) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) :
-    ConformalSobolev.continuousValue p hasBoundedGeometry_cylindricalWeight
-        (farEndTransferW1p q hp.le hpt x) (positiveEndChart q ζ) =
-      CylinderSobolev.continuousValue p x ζ := by
-  have hψ (ξ : ℝ × ℝ → V) (hξ : ContDiff ℝ 2 ξ) (hξp : ∀ s t, ξ (s, t + 1) = ξ (s, t))
-      (z : ℝ × ℝ) (hz : z ≠ (positiveEndBandChart q).center) :
-      ContDiffAt ℝ 2 (ξ ∘ (positiveEndBandChart q).bandCoord) z :=
-    positiveEndBandChart_bandCoord q ▸
-      contDiffAt_comp_endBandCoord q hξ hξp (ne_positiveEndBandChart_center_iff.1 hz)
-  have hβU (z : ℝ × ℝ) (hz : z ∈ tsupport (endCutoff q 1))
-      (hc : z ≠ (positiveEndBandChart q).center) : z ∈ thricePuncturedSphereReal :=
-    mem_thricePuncturedSphereReal_of_mem_tsupport_endCutoff q le_rfl hz
-      (ne_positiveEndBandChart_center_iff.1 hc)
-  have hx : farEndTransferW1p q hp.le hpt x = (positiveEndBandChart q).transferW1p
-      isWeight_cylindricalWeight hpt hψ (contDiff_endCutoff q 1) hβU
-        (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl) x :=
-    Subtype.ext (by rw [coe_farEndTransferW1p, ConformalBandChart.coe_transferW1p])
-  have h := (positiveEndBandChart q).continuousValue_transferW1p_chart
-    hasBoundedGeometry_cylindricalWeight hp hpt hψ (contDiff_endCutoff q 1) hβU
-      (memLp_areaTransferCoeff_endCutoff q hp.le le_rfl) x ζ
-  rw [hx, ← positiveEndBandChart_chart, h, positiveEndBandChart_chart,
-    endCutoff_positiveEndChart_eq_one q (by linarith), one_smul]
 
 section Glued
 
@@ -209,6 +182,74 @@ private theorem exists_forall_ge_exists_endConstraint_eq_one (hp : 2 < p) (hpt :
       (by simp only [Prod.fst_add]; linarith), CylinderSobolev.continuousValue_translate hp hpt,
       hz, hl]
 
+/-- The operator of the cylinder piece, whose kernel is a line on which the value `l (y z₀)` does
+not vanish, is bounded below together with this value. -/
+private theorem exists_forall_norm_le_of_finrank_ker_eq_one
+    {Q : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQ : ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).comp Q =
+      ContinuousLinearMap.id ℝ _)
+    (hker : Module.finrank ℝ
+      ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).ker = 1)
+    {y : CylinderSobolev.W1p V p}
+    (hy : jetOperator p stripMeasure N (y : Lp (V × V × V) p stripMeasure) = 0)
+    (hl : l (CylinderSobolev.continuousValue p y z₀) ≠ 0) :
+    ∃ C, ∀ x : CylinderSobolev.W1p V p,
+      ‖x‖ ≤ C * (‖jetOperator p stripMeasure N (x : Lp (V × V × V) p stripMeasure)‖ +
+        ‖l (CylinderSobolev.continuousValue p x z₀)‖) := by
+  have : FiniteDimensional ℝ
+    ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).ker :=
+      .of_finrank_eq_succ hker
+  have : IsSimpleModule ℝ
+    ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).ker :=
+      isSimpleModule_iff_finrank_eq_one.2 hker
+  exact ContinuousLinearMap.exists_forall_norm_le_of_injective_domRestrict_ker hQ
+    (ℓ := (l.comp (BoundedContinuousFunction.evalCLM ℝ z₀)).comp
+      (CylinderSobolev.continuousValue p))
+    (LinearMap.injective_of_ne_zero fun h ↦ hl (DFunLike.congr_fun h ⟨y, hy⟩))
+
+/-- An operator on `S` that is bounded below together with the end constraint is injective together
+with it. -/
+private theorem injective_prod_endConstraint_of_norm_le {C : ℝ}
+    (h : ∀ x : ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p,
+      ‖x‖ ≤ C * (‖jetOperator p (ConformalSobolev.areaMeasure thricePuncturedSphereReal
+        cylindricalWeight) M' (x : Lp (V × V × V) p _)‖ + ‖endConstraint q p z₀ l R x‖)) :
+    Function.Injective (((jetOperator p
+      (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M').comp
+        (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
+          (endConstraint q p z₀ l R)) := by
+  refine (injective_iff_map_eq_zero _).2 fun x hx ↦ norm_le_zero_iff.1 ((h x).trans_eq ?_)
+  have hx₁ : jetOperator p (ConformalSobolev.areaMeasure thricePuncturedSphereReal
+    cylindricalWeight) M' (x : Lp (V × V × V) p _) = 0 := congrArg Prod.fst hx
+  have hx₂ : endConstraint q p z₀ l R x = 0 := congrArg Prod.snd hx
+  rw [hx₁, hx₂, norm_zero, norm_zero, add_zero, mul_zero]
+
+omit [CompleteSpace V] in
+/-- The coefficient fields of two operators with right inverses, on `S` and on the cylinder, are
+essentially bounded. -/
+private theorem memLp_and_memLp_of_comp_eq_id (q : Puncture) (hpt : p ≠ ∞)
+    {Q₁ : Lp W p (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) →L[ℝ]
+      ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p}
+    (hQ₁ : ((jetOperator p
+      (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) M).comp
+        (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).comp Q₁ =
+          ContinuousLinearMap.id ℝ _)
+    {Q₂ : Lp W p stripMeasure →L[ℝ] CylinderSobolev.W1p V p}
+    (hQ₂ : ((jetOperator p stripMeasure N).comp (CylinderSobolev.W1p V p).subtypeL).comp Q₂ =
+      ContinuousLinearMap.id ℝ _) :
+    MemLp M ∞ (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight) ∧
+      MemLp N ∞ stripMeasure := by
+  cases subsingleton_or_nontrivial W with
+  | inl _ =>
+    have h (T : V × V × V →L[ℝ] W) : 0 = T :=
+      ContinuousLinearMap.ext fun _ ↦ Subsingleton.elim (α := W) _ _
+    exact ⟨(memLp_top_const (0 : V × V × V →L[ℝ] W)).ae_eq (.of_forall fun z ↦ h (M z)),
+      (memLp_top_const (0 : V × V × V →L[ℝ] W)).ae_eq (.of_forall fun z ↦ h (N z))⟩
+  | inr _ =>
+    have := (positiveEndBandChart q).nontrivial_Lp_areaMeasure (W := W) isWeight_cylindricalWeight
+      hpt
+    have := StripSobolev.nontrivial_Lp_stripMeasure (E := W) hpt
+    exact ⟨memLp_of_jetOperator_comp_comp_eq_id hQ₁, memLp_of_jetOperator_comp_comp_eq_id hQ₂⟩
+
 end Glued
 
 /-- **Gluing a cylinder operator with a one-dimensional kernel into an end, with one constraint.**
@@ -224,9 +265,7 @@ with error `δ`, and bounded by `B`, the operator `(D', ℓ_R) : W^{1,p}_0(S, V)
 norm at most `C`. -/
 theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [CompleteSpace W]
     (q : Puncture) (hp : 2 < p) (hpt : p ≠ ∞) {M : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hM : MemLp M ∞ (ConformalSobolev.areaMeasure thricePuncturedSphereReal cylindricalWeight))
-    {N : ℝ × ℝ → V × V × V →L[ℝ] W} (hN : MemLp N ∞ stripMeasure)
-    {G : ℝ → V × V × V →L[ℝ] W}
+    {N : ℝ × ℝ → V × V × V →L[ℝ] W} {G : ℝ → V × V × V →L[ℝ] W}
     (hMG : TendstoUniformlyOn (fun s t ↦ (M (positiveEndChart q (s, t))).comp
       ((positiveEndBandChart q).areaTransferCoeff p cylindricalWeight (fun _ ↦ 1) (s, t))) G atTop
         (Icc 0 1))
@@ -269,6 +308,7 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
             (ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p).subtypeL).prod
               (endConstraint q p z₀ l R)) = ContinuousLinearMap.id ℝ _ ∧
         ‖S‖ ≤ C := by
+  obtain ⟨hM, hN⟩ := memLp_and_memLp_of_comp_eq_id q hpt hQ₁ hQ₂
   -- The estimates of the two pieces: `D` is invertible, and `D_N` is with the constraint at `z₀`.
   have h₁ (x : ConformalSobolev.W1p V thricePuncturedSphereReal cylindricalWeight p) :
       ‖x‖ ≤ ‖Q₁‖ * ‖jetOperator p (ConformalSobolev.areaMeasure thricePuncturedSphereReal
@@ -276,9 +316,7 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
     have hx := LinearMap.ker_eq_bot.1 hinj (DFunLike.congr_fun hQ₁ (jetOperator p _ M
       (x : Lp (V × V × V) p _)))
     exact (congrArg norm hx).symm.trans_le (Q₁.le_opNorm _)
-  obtain ⟨A₂, h₂⟩ := ContinuousLinearMap.exists_forall_norm_le_of_finrank_ker_eq_one hQ₂ hker
-    (y := y) (ℓ := (l.comp (BoundedContinuousFunction.evalCLM ℝ z₀)).comp
-      (CylinderSobolev.continuousValue p)) hy hl
+  obtain ⟨A₂, h₂⟩ := exists_forall_norm_le_of_finrank_ker_eq_one hQ₂ hker hy hl
   rw [← positiveEndBandChart_chart q] at hMG
   obtain ⟨δ₁, hδ₁, R₁, C₁, hlow⟩ := exists_forall_ge_norm_le_of_isEndGlued hp hpt hM hN hMG hNG h₁
     h₂ B
@@ -301,7 +339,14 @@ theorem exists_forall_ge_exists_inverse_jetOperator_prod_endConstraint [Complete
   have h2 := (min_le_right δ₁ (min δ₂ δ₃)).trans (min_le_left _ _)
   obtain ⟨Q, hQ, hQC⟩ := hright R hR.2.1 M' hM' hMB (hcore.mono fun _ h hz ↦ (h hz).trans h2)
     (hend.mono fun _ h hz ↦ (h hz).trans h2)
-  exact ContinuousLinearMap.exists_inverse_prod_of_norm_apply_le hQ (hQC.trans (le_max_left _ _))
-    (hK ▸ norm_endConstraint_le q z₀ l R) hem heD hel (hlow R hR.1 M' (hg.mono (min_le_left _ _)))
+  have hel' : (endConstraint q p z₀ l R).comp (.toSpanSingleton ℝ e) =
+      ContinuousLinearMap.id ℝ ℝ := ContinuousLinearMap.ext_ring (by simpa using hel)
+  exact ContinuousLinearMap.exists_inverse_prod_of_norm_comp_le hQ (P := .toSpanSingleton ℝ e)
+    (δ := 1 / (2 * (1 + K * max C₂ 0)))
+    (hQC.trans (le_max_left _ _)) (hK ▸ norm_endConstraint_le q z₀ l R)
+    (by rwa [ContinuousLinearMap.norm_toSpanSingleton])
+    (by rwa [ContinuousLinearMap.comp_toSpanSingleton, ContinuousLinearMap.norm_toSpanSingleton])
+    (by rw [hel', sub_self, norm_zero]; positivity) (le_of_eq (by field_simp))
+    (injective_prod_endConstraint_of_norm_le (hlow R hR.1 M' (hg.mono (min_le_left _ _))))
 
 end TauCeti.Floer

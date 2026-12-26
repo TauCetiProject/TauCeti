@@ -58,20 +58,20 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 /-- **The cylinder piece read through a rotation has the kernel of `D_v`.** Let `e` be a continuous
 field of unit vectors on the cylinder. The operator of the coefficient field of `D_v` followed by
 the rotation of `J_t(v)` by `e` (`TauCeti.AlmostComplexStructure.rotation`) has the kernel of
-`D_v`, since the rotation is injective. Here `D_v` is the linearized operator of the Floer data
-`(J_t, 0, H_{(s, t)})` along `v`, for a jointly `C²` Hamiltonian `H_{(s, t)}`. -/
-theorem ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
-    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+`D_v`, since the rotation is injective. Here `D_v` is the linearized operator on `W^{1,p}` of the
+Floer data `(J_t, 0, H_{(s, t)})` along `v`, for a jointly `C²` Hamiltonian `H_{(s, t)}`. -/
+theorem ker_jetOperator_rotation_comp_floerJetCoeff (ω : SymplecticForm V) (p : ℝ≥0∞)
+    [Fact (1 ≤ p)] {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
     {Jq : ℝ → V → AlmostComplexStructure V}
     (hJq : ContDiff ℝ 1 fun p : ℝ × V ↦ (Jq p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v) {e : ℝ × ℝ → ℝ × ℝ} (hec : Continuous e)
     (he : ∀ ζ, (e ζ).1 ^ 2 + (e ζ).2 ^ 2 = 1)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
-    ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
+    ((jetOperator p stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
-      (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+          Hv v ζ)).comp (CylinderSobolev.W1p V p).subtypeL).ker =
+      (ω.floerSobolevOperator p (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) Hv v).ker := by
   obtain ⟨hRot, -, hFv⟩ := ω.memLp_rotation_and_floerJetCoeff hHv hJq hv hec he hvB
   rw [floerSobolevOperator_def]
@@ -96,7 +96,7 @@ theorem finiteDimensional_ker_jetOperator_rotation_comp_floerJetCoeff (ω : Symp
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ ((Jq ζ.2 (v ζ)).rotation (e ζ)).comp
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJq hv hec he hvB]
+  rw [ker_jetOperator_rotation_comp_floerJetCoeff ω 2 hHv hJq hv hec he hvB]
   infer_instance
 
 /-- **The cylinder piece read through a rotation is onto when `D_v` is.** For a continuous field
@@ -191,7 +191,7 @@ theorem bijective_endGluingKerMap_rotation_comp_floerJetCoeff (ω : SymplecticFo
         (ω.floerJetCoeff (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
           Hv v ζ))
       (rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ)) := by
-  have hker := ker_jetOperator_rotation_comp_floerJetCoeff ω hHv hJq hv hec he hvB
+  have hker := ker_jetOperator_rotation_comp_floerJetCoeff ω 2 hHv hJq hv hec he hvB
   generalize rightInverse_prod_zero_coprod_endGluedStabilizer_zero ω B R hQ = hQ'
   revert hQ' hQ h
   rw [floerConformalSobolevOperator_def, floerConformalSobolevOperator_def, ← hker]

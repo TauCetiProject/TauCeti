@@ -79,11 +79,11 @@ line of the extended operator is read off this sequence in
   dimension of `G`, a right inverse of `D.prod L` is a two-sided inverse
   (`ContinuousLinearMap.comp_prod_eq_id_of_finrank_ker_eq`), so along a filter such operators with
   uniform bounds are eventually invertible, with uniformly bounded inverses
-  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). For one constraint and an
-  operator with a one-dimensional kernel, the pair is bounded below as soon as the constraint does
-  not vanish on the kernel (`ContinuousLinearMap.exists_forall_norm_le_of_finrank_ker_eq_one`), and
-  a lower bound of the pair can replace the dimension of the kernel in making the right inverse
-  two-sided (`ContinuousLinearMap.exists_inverse_prod_of_norm_apply_le`). The restriction of such an
+  (`ContinuousLinearMap.eventually_exists_inverse_prod_of_tendsto`). For an operator with a
+  finite-dimensional kernel on which the constraints are injective, the pair is bounded below
+  (`ContinuousLinearMap.exists_forall_norm_le_of_injective_domRestrict_ker`), and injectivity of the
+  pair can replace the dimension of the kernel in making the right inverse two-sided
+  (`ContinuousLinearMap.exists_inverse_prod_of_norm_comp_le`). The restriction of such an
   inverse to `F × 0`, a right inverse of `D` with range `ker L`, is the map `L.kerSection D` of
   `TauCeti.Analysis.Normed.Operator.Splitting.Basic`.
 
@@ -521,62 +521,47 @@ theorem exists_rightInverse_prod_of_norm_comp_le [CompleteSpace F] [CompleteSpac
   exact (norm_add_le _ _).trans (add_le_add (Q.le_of_opNorm_le_of_le hQC (_root_.norm_fst_le z))
     (P.le_of_opNorm_le_of_le hP (hres z)))
 
-/-- **A lower bound with one constraint.** Let `A : E → F` have a bounded right inverse and a
-one-dimensional kernel, on which the functional `ℓ` does not vanish. Then `A` and `ℓ` together are
-bounded below: `‖x‖ ≤ C (‖A x‖ + ‖ℓ x‖)` for a constant `C`. -/
-theorem exists_forall_norm_le_of_finrank_ker_eq_one [CompleteSpace 𝕜] [CompleteSpace F]
-    {A : E →L[𝕜] F} {Q : F →L[𝕜] E} (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F)
-    (hA : finrank 𝕜 A.ker = 1) {ℓ : E →L[𝕜] 𝕜} {y : E} (hy : A y = 0) (hℓ : ℓ y ≠ 0) :
+/-- **A lower bound with constraints.** Let `A : E → F` have a bounded right inverse and a
+finite-dimensional kernel, on which the constraints `ℓ : E → G` are injective. Then `A` and `ℓ`
+together are bounded below: `‖x‖ ≤ C (‖A x‖ + ‖ℓ x‖)` for a constant `C`. -/
+theorem exists_forall_norm_le_of_injective_domRestrict_ker [CompleteSpace 𝕜]
+    {A : E →L[𝕜] F} [FiniteDimensional 𝕜 A.ker] {Q : F →L[𝕜] E}
+    (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F) {ℓ : E →L[𝕜] G}
+    (hℓ : Function.Injective (ℓ.toLinearMap.domRestrict A.ker)) :
     ∃ C, ∀ x, ‖x‖ ≤ C * (‖A x‖ + ‖ℓ x‖) := by
-  have : FiniteDimensional 𝕜 A.ker := .of_finrank_eq_succ hA
-  obtain ⟨S, hS, -⟩ := exists_rightInverse_prod_of_norm_comp_le hQ
-    (P := toSpanSingleton 𝕜 ((ℓ y)⁻¹ • y)) (ℓ := ℓ) (δ := 0) le_rfl le_rfl
-    le_rfl (by rw [comp_toSpanSingleton]; simp [hy])
-    (by
-      refine (norm_eq_zero.2 (sub_eq_zero.2 (ext_ring ?_))).le
-      simp [hℓ]) (by simp)
-  have hS' := comp_prod_eq_id_of_finrank_ker_eq (hA.trans (by simp)) hS
-  refine ⟨‖S‖, fun x ↦ ?_⟩
-  calc ‖x‖ = ‖S (A x, ℓ x)‖ := congrArg norm (DFunLike.congr_fun hS' x).symm
-    _ ≤ ‖S‖ * ‖(A x, ℓ x)‖ := S.le_opNorm _
-    _ ≤ ‖S‖ * (‖A x‖ + ‖ℓ x‖) := by
-        gcongr
-        exact norm_prod_le_iff.2 ⟨le_add_of_nonneg_right (norm_nonneg _),
-          le_add_of_nonneg_left (norm_nonneg _)⟩
+  obtain ⟨K, -, hK⟩ := (ℓ.toLinearMap.domRestrict A.ker).exists_antilipschitzWith
+    (LinearMap.ker_eq_bot.2 hℓ)
+  refine ⟨‖Q‖ + K * (1 + ‖ℓ‖ * ‖Q‖), fun x ↦ ?_⟩
+  -- `x - Q (A x)` lies in the kernel of `A`, where `ℓ` is bounded below.
+  have hx : x - Q (A x) ∈ A.ker := by
+    have h : A (Q (A x)) = A x := DFunLike.congr_fun hQ (A x)
+    rw [LinearMap.mem_ker, coe_coe, map_sub, h, sub_self]
+  have h₁ : ‖x - Q (A x)‖ ≤ K * ‖ℓ (x - Q (A x))‖ := by
+    simpa using hK.le_mul_dist ⟨_, hx⟩ 0
+  have hQA := Q.le_opNorm (A x)
+  have h₂ : ‖ℓ (x - Q (A x))‖ ≤ ‖ℓ x‖ + ‖ℓ‖ * (‖Q‖ * ‖A x‖) := by
+    rw [map_sub]
+    exact (norm_sub_le _ _).trans (add_le_add_right (ℓ.le_opNorm_of_le hQA) _)
+  calc ‖x‖ ≤ ‖Q (A x)‖ + ‖x - Q (A x)‖ := by simpa using norm_add_le (Q (A x)) (x - Q (A x))
+    _ ≤ ‖Q‖ * ‖A x‖ + K * (‖ℓ x‖ + ‖ℓ‖ * (‖Q‖ * ‖A x‖)) :=
+        add_le_add hQA (h₁.trans (by gcongr))
+    _ ≤ (‖Q‖ + K * (1 + ‖ℓ‖ * ‖Q‖)) * (‖A x‖ + ‖ℓ x‖) := by
+        have : 0 ≤ ‖Q‖ * ‖ℓ x‖ + K * ‖A x‖ + K * (‖ℓ‖ * ‖Q‖) * ‖ℓ x‖ := by positivity
+        linarith
 
-/-- **Inverses of an operator with one constraint.** Let `Q` be a bounded right inverse of
-`A : E → F`, and let `e` be an approximate kernel element of `A` normalized by the functional `ℓ`:
-`ℓ e = 1`, and `‖A e‖` is small compared with the bounds `‖Q‖ ≤ C` and `‖ℓ‖ ≤ L`. Then
-`x ↦ (A x, ℓ x)` has a bounded right inverse, and if `A` and `ℓ` together are bounded below, it is a
-two-sided inverse. Its norm is at most `2 (C + m (1 + L C))` for a bound `m` of `‖e‖`, whatever the
-constant of the lower bound. -/
-theorem exists_inverse_prod_of_norm_apply_le [CompleteSpace 𝕜] [CompleteSpace F]
-    {A : E →L[𝕜] F} {Q : F →L[𝕜] E} (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F)
-    {ℓ : E →L[𝕜] 𝕜} {C C₁ L m : ℝ} (hQC : ‖Q‖ ≤ C) (hℓ : ‖ℓ‖ ≤ L) {e : E} (he : ‖e‖ ≤ m)
-    (hAe : ‖A e‖ ≤ 1 / (2 * (1 + L * C))) (hℓe : ℓ e = 1)
-    (hlow : ∀ x, ‖x‖ ≤ C₁ * (‖A x‖ + ‖ℓ x‖)) :
-    ∃ S : F × 𝕜 →L[𝕜] E, (A.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _ ∧
+/-- **Inverses of an operator with constraints.** Under the hypotheses of
+`ContinuousLinearMap.exists_rightInverse_prod_of_norm_comp_le`, if `x ↦ (A x, ℓ x)` is injective,
+then its bounded right inverse is a two-sided inverse, of norm at most `2 (C + m (1 + L C))`. -/
+theorem exists_inverse_prod_of_norm_comp_le [CompleteSpace F] [CompleteSpace G]
+    {A : E →L[𝕜] F} {ℓ : E →L[𝕜] G} {Q : F →L[𝕜] E} (hQ : A.comp Q = ContinuousLinearMap.id 𝕜 F)
+    {P : G →L[𝕜] E} {C L m δ : ℝ}
+    (hQC : ‖Q‖ ≤ C) (hℓ : ‖ℓ‖ ≤ L) (hP : ‖P‖ ≤ m) (hAP : ‖A.comp P‖ ≤ δ)
+    (hℓP : ‖ℓ.comp P - ContinuousLinearMap.id 𝕜 G‖ ≤ δ) (hδ : δ * (1 + L * C) ≤ 1 / 2)
+    (hinj : Function.Injective (A.prod ℓ)) :
+    ∃ S : F × G →L[𝕜] E, (A.prod ℓ).comp S = ContinuousLinearMap.id 𝕜 _ ∧
       S.comp (A.prod ℓ) = ContinuousLinearMap.id 𝕜 _ ∧ ‖S‖ ≤ 2 * (C + m * (1 + L * C)) := by
-  have hC : 0 ≤ C := (norm_nonneg _).trans hQC
-  have hL : 0 ≤ L := (norm_nonneg _).trans hℓ
-  obtain ⟨S, hS, hSn⟩ := exists_rightInverse_prod_of_norm_comp_le hQ
-    (P := toSpanSingleton 𝕜 e) (m := m) (δ := 1 / (2 * (1 + L * C))) hQC hℓ
-    (by rwa [norm_toSpanSingleton]) (by rwa [comp_toSpanSingleton, norm_toSpanSingleton])
-    (by
-      have h : ℓ.comp (toSpanSingleton 𝕜 e) = ContinuousLinearMap.id 𝕜 𝕜 :=
-        ext_ring (by simp [hℓe])
-      rw [h, sub_self, norm_zero]
-      positivity)
-    (by field_simp; rfl)
-  refine ⟨S, hS, ContinuousLinearMap.ext fun x ↦ ?_, hSn⟩
-  -- `S (A x, ℓ x)` and `x` have the same image under `(A, ℓ)`, which is injective.
-  have h := DFunLike.congr_fun hS (A.prod ℓ x)
-  have hA : A (S (A.prod ℓ x)) = A x := congrArg Prod.fst h
-  have hℓ' : ℓ (S (A.prod ℓ x)) = ℓ x := congrArg Prod.snd h
-  have h0 := hlow (S (A.prod ℓ x) - x)
-  rw [map_sub, map_sub, hA, hℓ', sub_self, sub_self, norm_zero, norm_zero, add_zero, mul_zero]
-    at h0
-  exact sub_eq_zero.1 (norm_le_zero_iff.1 h0)
+  obtain ⟨S, hS, hSn⟩ := exists_rightInverse_prod_of_norm_comp_le hQ hQC hℓ hP hAP hℓP hδ
+  exact ⟨S, hS, ContinuousLinearMap.ext fun x ↦ hinj (DFunLike.congr_fun hS (A.prod ℓ x)), hSn⟩
 
 /-- **Uniform invertibility of operators bordered by constraints.** Let `D i : E → F` be operators
 between Banach spaces with uniformly bounded right inverses, whose kernels have the finite
