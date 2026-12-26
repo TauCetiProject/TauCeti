@@ -21,12 +21,12 @@ as `PositiveLinearMap.gnsRadonNikodym f g`, lies in the commutant of the GNS rep
 satisfies `0 ≤ T ≤ C • 1` and `‖T‖ ≤ C`, and represents `g` by
 `⟪[a]_f, T [b]_f⟫ = g (a⋆ b)`. It is uniquely determined by this inner-product identity.
 
-For a unital C⋆-algebra `B`, positive operators `T` in the commutant of `π_f(B)` induce positive
-vector functionals `PositiveLinearMap.gnsVectorPositiveFunctional f hT hTpos`
+Conversely, positive operators `T` in the commutant of `π_f(A)` induce positive vector functionals
+`PositiveContinuousLinearMap.gnsVectorPositiveFunctional f hT hTpos`
 (`TauCeti.Analysis.CStarAlgebra.GNS.VectorFunctional`), and the two constructions are inverse to
-each other (`PositiveLinearMap.gnsVectorFunctional_gnsRadonNikodym`,
-`PositiveLinearMap.gnsRadonNikodym_gnsVectorPositiveFunctional`). This establishes the order
-bijection between dominated positive functionals and positive operators in the GNS commutant.
+each other (`PositiveContinuousLinearMap.gnsVectorFunctional_gnsRadonNikodym`,
+`PositiveContinuousLinearMap.gnsRadonNikodym_gnsVectorPositiveFunctional`). This establishes the
+order bijection between dominated positive functionals and positive operators in the GNS commutant.
 
 ## Main definitions
 
@@ -48,9 +48,8 @@ bijection between dominated positive functionals and positive operators in the G
   commutant operator representing a dominated positive functional.
 * `PositiveLinearMap.gnsRadonNikodym_le_gnsRadonNikodym_iff`: order equivalence between dominated
   positive functionals and their GNS Radon–Nikodym operators.
-* `PositiveLinearMap.gnsVectorFunctional_gnsRadonNikodym` and
-  `PositiveLinearMap.gnsRadonNikodym_gnsVectorPositiveFunctional`: inverse laws for unital
-  algebras.
+* `PositiveContinuousLinearMap.gnsVectorFunctional_gnsRadonNikodym` and
+  `PositiveContinuousLinearMap.gnsRadonNikodym_gnsVectorPositiveFunctional`: inverse laws.
 
 ## References
 
@@ -62,7 +61,7 @@ public section
 
 noncomputable section
 
-open ContinuousLinearMap UniformSpace
+open ContinuousLinearMap
 open scoped ComplexOrder InnerProductSpace
 
 namespace PositiveLinearMap
@@ -157,8 +156,7 @@ theorem inner_gnsRadonNikodym_toGNS {f g : A →ₚ[ℂ] ℂ} {C : ℝ}
     (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) (a b : A) :
     ⟪f.toGNS a, f.gnsRadonNikodym g (f.toGNS b)⟫_ℂ = g (star a * b) := by
   rw [gnsRadonNikodym, ContinuousLinearMap.coe_comp, Function.comp_apply, adjoint_inner_right,
-    gnsDominationMap_apply_toGNS hfg, gnsDominationMap_apply_toGNS hfg]
-  simp [toGNS_apply, Completion.inner_coe, preGNS_inner_def]
+    gnsDominationMap_apply_toGNS hfg, gnsDominationMap_apply_toGNS hfg, inner_toGNS]
 
 /-- If `g ≤ C • f` with `0 ≤ C`, then the GNS Radon–Nikodym operator has norm at most `C`. -/
 theorem opNorm_gnsRadonNikodym_le {f g : A →ₚ[ℂ] ℂ} {C : ℝ} (hC : 0 ≤ C)
@@ -261,27 +259,37 @@ theorem inner_gnsVector_gnsRadonNikodym {f g : B →ₚ[ℂ] ℂ} {C : ℝ}
     ⟪f.gnsVector, f.gnsRadonNikodym g (f.gnsStarAlgHom a f.gnsVector)⟫_ℂ = g a := by
   simpa [gnsVector_def, toGNS_apply] using inner_gnsRadonNikodym_toGNS hfg 1 a
 
-/-- The vector functional of the GNS Radon–Nikodym operator of `g` recovers `g`. -/
-theorem gnsVectorFunctional_gnsRadonNikodym {f g : B →ₚ[ℂ] ℂ} {C : ℝ}
-    (hfg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * f a) (a : B) :
-    f.gnsVectorFunctional (f.gnsRadonNikodym g) a = g a :=
-  (gnsVectorFunctional_apply f _ a).trans (inner_gnsVector_gnsRadonNikodym hfg a)
-
-/-- The GNS Radon–Nikodym operator of the positive vector functional of a positive commutant
-operator `T` recovers `T`. -/
-theorem gnsRadonNikodym_gnsVectorPositiveFunctional (f : B →ₚ[ℂ] ℂ) {T : f.GNS →L[ℂ] f.GNS}
-    (hT : T ∈ Set.centralizer (Set.range f.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
-    f.gnsRadonNikodym (f.gnsVectorPositiveFunctional hT hTpos) = T :=
-  (eq_gnsRadonNikodym_of_inner_eq (C := ‖T‖)
-    (fun _ ha => by
-      simpa only [PositiveContinuousLinearMap.coe_toPositiveLinearMap,
-        gnsVectorPositiveFunctional_apply] using
-        gnsVectorFunctional_le_opNorm_mul f hT hTpos.isSelfAdjoint ha)
-    fun a b => by
-      simpa only [PositiveContinuousLinearMap.coe_toPositiveLinearMap,
-        gnsVectorPositiveFunctional_apply] using
-        (gnsVectorFunctional_star_mul f hT a b).symm).symm
-
 end Unital
 
 end PositiveLinearMap
+
+namespace PositiveContinuousLinearMap
+
+variable {A : Type*} [NonUnitalCStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- The vector functional of the GNS Radon–Nikodym operator of `g` recovers `g`. -/
+theorem gnsVectorFunctional_gnsRadonNikodym {τ : A →P[ℂ] ℂ} {g : A →ₚ[ℂ] ℂ} {C : ℝ}
+    (hg : ∀ a, 0 ≤ a → g a ≤ (C : ℂ) * τ a) (a : A) :
+    τ.gnsVectorFunctional (τ.gnsRadonNikodym g) a = g a := by
+  -- The two linear functionals agree on the elements `star b * b`, which span `A`.
+  suffices (τ.gnsVectorFunctional (τ.gnsRadonNikodym g)).toLinearMap = g.toLinearMap from
+    LinearMap.congr_fun this a
+  refine LinearMap.ext_on CStarAlgebra.span_nonneg fun x hx => ?_
+  obtain ⟨b, rfl⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.1 hx
+  exact (τ.gnsVectorFunctional_star_mul (PositiveLinearMap.gnsRadonNikodym_mem_centralizer hg)
+    b b).trans (PositiveLinearMap.inner_gnsRadonNikodym_toGNS hg b b)
+
+/-- The GNS Radon–Nikodym operator of the positive vector functional of a positive commutant
+operator `T` recovers `T`. -/
+theorem gnsRadonNikodym_gnsVectorPositiveFunctional (τ : A →P[ℂ] ℂ) {T : τ.GNS →L[ℂ] τ.GNS}
+    (hT : T ∈ Set.centralizer (Set.range τ.gnsNonUnitalStarAlgHom)) (hTpos : T.IsPositive) :
+    τ.gnsRadonNikodym (τ.gnsVectorPositiveFunctional hT hTpos) = T :=
+  (PositiveLinearMap.eq_gnsRadonNikodym_of_inner_eq (C := ‖T‖)
+    (fun _ ha => by
+      simpa only [coe_toPositiveLinearMap, gnsVectorPositiveFunctional_apply] using
+        τ.gnsVectorFunctional_le_opNorm_mul hT hTpos.isSelfAdjoint ha)
+    fun a b => by
+      simpa only [coe_toPositiveLinearMap, gnsVectorPositiveFunctional_apply] using
+        (τ.gnsVectorFunctional_star_mul hT a b).symm).symm
+
+end PositiveContinuousLinearMap

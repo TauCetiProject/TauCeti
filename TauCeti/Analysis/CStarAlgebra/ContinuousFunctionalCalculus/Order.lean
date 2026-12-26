@@ -36,6 +36,10 @@ algebras with a real continuous functional calculus (`IsStrictlyPositive.add_non
 * `TauCeti.convex_setOf_isStrictlyPositive`: `{p : A | IsStrictlyPositive p}` is convex over `ℝ`.
 * `IsSelfAdjoint.le_norm_smul_one`: a self-adjoint element of a unital C⋆-algebra is at most
   its norm times `1`.
+* `StarSubalgebra.le_of_forall_nonneg_mem`: inclusion of star subalgebras of a unital C⋆-algebra
+  can be tested on nonnegative elements.
+* `Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem`: the commutant of a star-closed set is
+  scalar as soon as its nonnegative elements are.
 -/
 
 public section
@@ -117,6 +121,41 @@ theorem IsSelfAdjoint.le_norm_smul_one {A : Type*} [CStarAlgebra A] [PartialOrde
     [StarOrderedRing A] {a : A} (ha : IsSelfAdjoint a) : a ≤ ‖a‖ • (1 : A) := by
   rw [← Algebra.algebraMap_eq_smul_one]
   exact ha.le_algebraMap_norm_self
+
+open scoped ComplexStarModule in
+/-- Inclusion of star subalgebras of a unital C⋆-algebra can be tested on nonnegative elements. The
+subalgebras need not be closed. -/
+theorem StarSubalgebra.le_of_forall_nonneg_mem {A : Type*} [CStarAlgebra A] [PartialOrder A]
+    [StarOrderedRing A] {S T : StarSubalgebra ℂ A} (h : ∀ x ∈ S, 0 ≤ x → x ∈ T) : S ≤ T := by
+  -- A self-adjoint `y` is the difference of the nonnegative elements `‖y‖ • 1` and `‖y‖ • 1 - y`.
+  have hsa {y : A} (hy : IsSelfAdjoint y) (hyS : y ∈ S) : y ∈ T := by
+    have hS : algebraMap ℂ A ‖y‖ - y ∈ S := sub_mem (algebraMap_mem S _) hyS
+    have hle : y ≤ algebraMap ℂ A ‖y‖ := by
+      simpa [Algebra.algebraMap_eq_smul_one] using hy.le_norm_smul_one
+    simpa using sub_mem (algebraMap_mem T (‖y‖ : ℂ)) (h _ hS (sub_nonneg.2 hle))
+  intro x hx
+  rw [← realPart_add_I_smul_imaginaryPart x]
+  refine add_mem (hsa (ℜ x).property ?_) (T.smul_mem (hsa (ℑ x).property ?_) _)
+  · rw [realPart_apply_coe, ← Complex.coe_smul]
+    exact S.smul_mem (add_mem hx (star_mem hx)) _
+  · rw [imaginaryPart_apply_coe, ← Complex.coe_smul (2 : ℝ)⁻¹]
+    exact S.smul_mem (S.smul_mem (sub_mem hx (star_mem hx)) _) _
+
+/-- The commutant of a star-closed subset of a unital C⋆-algebra consists of the scalars as soon as
+its nonnegative elements are scalars. -/
+theorem Set.centralizer_eq_range_algebraMap_of_forall_nonneg_mem {A : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] {s : Set A} (hs : ∀ x ∈ s, star x ∈ s)
+    (h : ∀ x ∈ s.centralizer, 0 ≤ x → x ∈ Set.range (algebraMap ℂ A)) :
+    s.centralizer = Set.range (algebraMap ℂ A) := by
+  have hmem {x : A} : x ∈ StarSubalgebra.centralizer ℂ s ↔ x ∈ s.centralizer :=
+    (StarSubalgebra.mem_centralizer_iff ℂ).trans
+      ⟨fun hx y hy => (hx y hy).1, fun hx y hy => ⟨hx y hy, hx _ (hs y hy)⟩⟩
+  have hle : StarSubalgebra.centralizer ℂ s ≤ ⊥ :=
+    StarSubalgebra.le_of_forall_nonneg_mem fun x hx hx₀ =>
+      StarSubalgebra.mem_bot.2 (h x (hmem.1 hx) hx₀)
+  refine Set.Subset.antisymm (fun x hx => StarSubalgebra.mem_bot.1 (hle (hmem.2 hx))) ?_
+  rintro _ ⟨z, rfl⟩ y -
+  exact (Algebra.commutes z y).symm
 
 /-- A nonnegative scalar in a complex C⋆-algebra is the image of its norm. -/
 theorem TauCeti.eq_algebraMap_norm_of_nonneg {A : Type*} [CStarAlgebra A] [PartialOrder A]

@@ -28,7 +28,8 @@ consequences:
   scaling by a nonnegative real multiplies the norm. Normalizing a nonzero positive functional by
   its operator norm (`PositiveContinuousLinearMap.normalize`) produces a norm-one functional
   (`PositiveContinuousLinearMap.opNorm_normalize`), and a state on a unital C⋆-algebra
-  (`PositiveContinuousLinearMap.normalize_map_one`).
+  (`PositiveContinuousLinearMap.normalize_map_one`). Scaling the normalization by the norm recovers
+  the functional (`PositiveContinuousLinearMap.nnNorm_smul_normalize`).
 
 ## Pullback and lifting along star homomorphisms
 
@@ -154,6 +155,17 @@ private theorem opNorm_pos_of_ne_zero {ψ : E →P[ℂ] ℂ} (hψ : (ψ : E →L
     0 < ‖(ψ : E →L[ℂ] ℂ)‖ :=
   (ContinuousLinearMap.opNorm_nonneg _).lt_of_ne' fun h =>
     hψ <| by ext x; simpa [h] using (ψ : E →L[ℂ] ℂ).le_opNorm x
+
+/-- A positive functional is its norm times its normalization. -/
+@[simp]
+theorem nnNorm_smul_normalize (ψ : E →P[ℂ] ℂ) : ‖(ψ : E →L[ℂ] ℂ)‖₊ • ψ.normalize = ψ := by
+  ext a
+  by_cases hψ : (ψ : E →L[ℂ] ℂ) = 0
+  · have ha : ψ a = 0 := by simpa using DFunLike.congr_fun hψ a
+    simp [ha]
+  · rw [smul_apply, normalize_apply, NNReal.smul_def, coe_nnNorm, Complex.real_smul, ← mul_assoc,
+      ← Complex.ofReal_mul, mul_inv_cancel₀ (opNorm_pos_of_ne_zero hψ).ne', Complex.ofReal_one,
+      one_mul]
 
 /-- Normalizing a nonzero positive functional yields a norm-one positive functional. -/
 theorem opNorm_normalize (ψ : E →P[ℂ] ℂ) (hψ : (ψ : E →L[ℂ] ℂ) ≠ 0) :

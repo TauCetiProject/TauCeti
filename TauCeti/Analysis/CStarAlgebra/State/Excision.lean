@@ -188,7 +188,7 @@ theorem exists_excision_of_mem_extremePoints_stateSpace {φ : WeakDual ℂ A}
     rw [f.gnsNonUnitalStarAlgHom_apply_gnsVector, f.inner_gnsVector_coe,
       StateSpace.toPositiveLinearMap_apply]
   have hπ : f.gnsNonUnitalStarAlgHom.IsIrreducible :=
-    isIrreducible_gnsNonUnitalStarAlgHom_of_mem_extremePoints_stateSpace (φ := ⟨φ, hφ.1⟩) hφ
+    (isIrreducible_gnsNonUnitalStarAlgHom_iff_mem_extremePoints_stateSpace ⟨φ, hφ.1⟩).2 hφ
   have hξ : ‖f.gnsVector‖ = 1 := f.norm_gnsVector (by
     rw [StateSpace.toPositiveLinearMap_apply]
     exact map_one_of_mem_stateSpace hφ.1)
