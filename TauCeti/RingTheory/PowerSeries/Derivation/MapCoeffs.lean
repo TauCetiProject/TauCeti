@@ -18,7 +18,10 @@ This is the formal power series analogue of `Derivation.mapCoeffs` in
 A derivation of the coefficient algebra extends coefficientwise to the entire formal power
 series algebra. The extension satisfies the Leibniz rule and commutes with formal differentiation.
 It is the action of a constant power series of operators (`Derivation.endEquiv_C_apply`).
-No convergence, rank, or characteristic assumption is required.
+The extension requires no convergence, rank, or characteristic assumption.
+
+Over a `ℚ`-algebra the extension satisfies the chain rule `D (exp (a X)) = D a X exp (a X)`
+(`Derivation.mapCoeffsPowerSeries_rescale_exp`).
 -/
 
 public section

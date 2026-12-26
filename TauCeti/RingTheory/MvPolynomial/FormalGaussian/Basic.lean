@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Enumerative.PerfectMatching.Weighted
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.LinearAlgebra.End.LocallyNilpotent
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.MvPolynomial.Basic
 
@@ -204,14 +205,21 @@ theorem wickContraction_aeval_toMvPolynomial (C : Matrix τ τ R) (A : Matrix σ
   have h (j : τ) (P : MvPolynomial σ R) : pderiv j (aeval A.toMvPolynomial P) =
       ∑ i, A i j • aeval A.toMvPolynomial (pderiv i P) := by
     simp [pderiv_aeval, pderiv_toMvPolynomial, smul_eq_C_mul, mul_comm]
-  simp only [wickContraction_apply, h, map_sum, map_smul, Derivation.map_smul, Matrix.mul_apply,
-    transpose_apply, smul_sum, sum_smul, sum_mul, smul_smul]
-  simp only [← Fintype.sum_prod_type']
-  refine Fintype.sum_equiv ⟨fun x ↦ (x.2.2.2, x.2.2.1, x.2.1, x.1),
-    fun x ↦ (x.2.2.2, x.2.2.1, x.2.1, x.1), fun _ ↦ rfl, fun _ ↦ rfl⟩ _ _ fun x ↦ ?_
-  simp only [Equiv.coe_fn_mk]
-  congr 1
-  ring
+  calc C.wickContraction (aeval A.toMvPolynomial P)
+    _ = ∑ k, ∑ l, ∑ j, ∑ i, (A i k * C k l * A j l) •
+          aeval A.toMvPolynomial (pderiv i (pderiv j P)) := by
+      simp only [wickContraction_apply, h, map_sum, Derivation.map_smul, smul_sum, smul_smul]
+      refine sum_congr rfl fun k _ ↦ sum_congr rfl fun l _ ↦ sum_congr rfl fun j _ ↦
+        sum_congr rfl fun i _ ↦ ?_
+      congr 1
+      ring
+    _ = ∑ i, ∑ j, ∑ l, ∑ k, (A i k * C k l * A j l) •
+          aeval A.toMvPolynomial (pderiv i (pderiv j P)) := by
+      refine sum_comm_cycle.trans <| (sum_congr rfl fun j _ ↦ sum_comm_cycle).trans <|
+        sum_comm.trans <| sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ sum_comm
+    _ = aeval A.toMvPolynomial ((A * C * Aᵀ).wickContraction P) := by
+      simp only [wickContraction_apply, map_sum, map_smul, Matrix.mul_apply, transpose_apply,
+        sum_mul, sum_smul]
 
 /-- Contraction commutes with a change of coefficients. -/
 theorem map_wickContraction {S : Type*} [CommSemiring S] (f : R →+* S) (C : Matrix σ σ R)
@@ -226,35 +234,14 @@ variable [Algebra ℚ R]
 
 private theorem half_smul_add_self (a : R) : (2⁻¹ : ℚ) • (a + a) = a := by module
 
-private theorem sum_wickContraction_pow_eq (C : Matrix σ σ R) {P : MvPolynomial σ R} {m n : ℕ}
-    (hm : P.totalDegree < 2 * m) (hmn : m ≤ n) :
-    ∑ k ∈ range n, (2 ^ k * k ! : ℚ)⁻¹ • constantCoeff ((C.wickContraction ^ k) P) =
-      ∑ k ∈ range m, (2 ^ k * k ! : ℚ)⁻¹ • constantCoeff ((C.wickContraction ^ k) P) := by
-  refine (sum_subset (range_mono hmn) fun k _ hk ↦ ?_).symm
-  rw [mem_range, not_lt] at hk
-  rw [C.wickContraction_pow_eq_zero (by omega), map_zero, smul_zero]
-
 /-- The **formal Gaussian functional** of covariance `C`: the linear functional
 `P ↦ [exp (½ ∑ᵢⱼ Cᵢⱼ ∂ᵢ ∂ⱼ) P](0)` on polynomials. The exponential series is finite on each
 polynomial, and it may be truncated anywhere past half the degree (`Matrix.formalGaussian_eq_sum`).
 The normalised bracket of a Gaussian weight `exp (-½ vᵀ M v)` is `M⁻¹.formalGaussian`. -/
-noncomputable def formalGaussian (C : Matrix σ σ R) : MvPolynomial σ R →ₗ[R] R where
-  toFun P := ∑ k ∈ range (P.totalDegree + 1),
-    (2 ^ k * k ! : ℚ)⁻¹ • constantCoeff ((C.wickContraction ^ k) P)
-  map_add' P Q := by
-    have h := totalDegree_add P Q
-    rw [← C.sum_wickContraction_pow_eq (n := max P.totalDegree Q.totalDegree + 1)
-        (by omega) (by omega),
-      ← C.sum_wickContraction_pow_eq (P := P) (n := max P.totalDegree Q.totalDegree + 1)
-        (by omega) (by omega),
-      ← C.sum_wickContraction_pow_eq (P := Q) (n := max P.totalDegree Q.totalDegree + 1)
-        (by omega) (by omega)]
-    simp [sum_add_distrib]
-  map_smul' c P := by
-    rw [← C.sum_wickContraction_pow_eq (n := P.totalDegree + 1)
-        (by omega) (by have := totalDegree_smul_le c P; omega)]
-    simp only [map_smul, smul_sum, RingHom.id_apply, constantCoeff_smul]
-    exact sum_congr rfl fun k _ ↦ smul_comm _ _ _
+noncomputable def formalGaussian (C : Matrix σ σ R) : MvPolynomial σ R →ₗ[R] R :=
+  lcoeff R 0 ∘ₗ Module.End.locallyNilpotentSeries C.wickContraction
+    (fun P ↦ ⟨P.totalDegree + 1, C.wickContraction_pow_eq_zero (by omega)⟩)
+    fun k ↦ (2 ^ k * k ! : ℚ)⁻¹
 
 /-- The exponential series of the formal Gaussian functional, truncated at any order past half the
 degree of the polynomial. -/
@@ -262,9 +249,9 @@ theorem formalGaussian_eq_sum (C : Matrix σ σ R) {P : MvPolynomial σ R} {n : 
     (hP : P.totalDegree < 2 * n) :
     C.formalGaussian P =
       ∑ k ∈ range n, (2 ^ k * k ! : ℚ)⁻¹ • constantCoeff ((C.wickContraction ^ k) P) := by
-  rcases le_total n (P.totalDegree + 1) with h | h
-  · exact C.sum_wickContraction_pow_eq hP h
-  · exact (C.sum_wickContraction_pow_eq (by omega) h).symm
+  rw [formalGaussian, LinearMap.comp_apply,
+    Module.End.locallyNilpotentSeries_apply_eq_sum _ _ _ (C.wickContraction_pow_eq_zero hP)]
+  simp [constantCoeff_eq]
 
 /-- The formal Gaussian functional is normalised: constants have themselves as value. -/
 @[simp]
