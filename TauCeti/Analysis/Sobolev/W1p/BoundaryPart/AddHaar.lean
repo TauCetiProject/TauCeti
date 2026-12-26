@@ -12,11 +12,12 @@ public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 # `W^{1,p}_Γ(Ω)` does not depend on the choice of Haar measure
 
 The space `W^{1,p}_Γ(Ω)` of Sobolev functions vanishing on `Γ`
-(`TauCeti.w1pVanishingOnSubmodule`) is the closure in `W^{1,p}(Ω)` of restrictions of test
-functions. For two additive Haar measures `μ` and `ν`, the identity on functions
-`TauCeti.W1p.addHaarEquivL μ ν` is a homeomorphism of the spaces `W^{1,p}(Ω)` built on `μ` and on
-`ν` which keeps every such restriction, so it carries `W^{1,p}_Γ(Ω)` for `μ` onto `W^{1,p}_Γ(Ω)`
-for `ν`. No regularity of `Ω` or of `Γ` is needed, and `p = ∞` is allowed.
+(`TauCeti.w1pVanishingOnSubmodule`) is the closure in `W^{1,p}(Ω)` of the restrictions to `Ω` of
+test functions on the whole space whose support is disjoint from `closure Γ`. For two additive
+Haar measures `μ` and `ν`, the identity on functions `TauCeti.W1p.addHaarEquivL μ ν` is a
+homeomorphism of the spaces `W^{1,p}(Ω)` built on `μ` and on `ν` which keeps every such
+restriction, so it carries `W^{1,p}_Γ(Ω)` for `μ` onto `W^{1,p}_Γ(Ω)` for `ν`. No
+regularity of `Ω` or of `Γ` is needed, and `p = ∞` is allowed.
 
 ## Main result
 

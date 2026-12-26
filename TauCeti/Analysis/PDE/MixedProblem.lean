@@ -540,24 +540,26 @@ section Lipschitz
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {V : Opens (WithLp 2 (ℝ × E))} {L : ℝ≥0}
-  {ι : Type*} [Fintype ι] [DecidableEq ι] {Omega : Opens (EuclideanSpace ℝ ι)}
+  {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpace ℝ ι)}
+  [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
   {Γ : Set (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
   {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {lam Lam : ℝ}
 
 namespace IsUniformlyEllipticAE
 
 /-- **Coercivity of the mixed problem on a Lipschitz domain.** Let an affine isometry `e` carry
-the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let `Γ`
-meet the frontier of `Ω` in a set of positive surface measure. For a measurable inverse-coercive
-principal coefficient `a` with lower constant `λ`, a drift vanishing almost everywhere, and an
-essentially bounded mass coefficient `c ≥ 0`, the energy form is coercive on `H¹_Γ(Ω)`, with
-constant `λ / (1 + P²)` for a Poincaré–Friedrichs constant `P` of `(Ω, Γ)`. -/
+the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, let `μ` be an
+additive Haar measure, and let `Γ` meet the frontier of `Ω` in a set of positive surface measure.
+For a measurable inverse-coercive principal coefficient `a` with lower constant `λ`, a drift
+vanishing almost everywhere, and an essentially bounded mass coefficient `c ≥ 0`, the energy form
+is coercive on `H¹_Γ(Ω)`, with constant `λ / (1 + P²)` for a Poincaré–Friedrichs constant `P` of
+`(Ω, Γ)`. -/
 theorem isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomainWith
-    (h : IsUniformlyEllipticAE volume (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hc : MemLp c ⊤ (volume.restrict Omega)) (hb : b =ᵐ[volume.restrict Omega] 0)
-    (hc_nonneg : ∀ᵐ x ∂volume.restrict Omega, 0 ≤ c x)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega))
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : MemLp c ⊤ (mu.restrict Omega)) (hb : b =ᵐ[mu.restrict Omega] 0)
+    (hc_nonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hVb : Bornology.IsBounded (V : Set (WithLp 2 (ℝ × E))))
     (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
@@ -568,23 +570,23 @@ theorem isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomainWith
     IsCoercive (energyFormH1LVanishingOn hcoeff Γ) := by
   obtain ⟨P, -, hP⟩ :=
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-      (p := 2) ENNReal.ofNat_ne_top hV hVb e hVΩ hconn hΓ
+      (mu := mu) (p := 2) ENNReal.ofNat_ne_top hV hVb e hVΩ hconn hΓ
   exact h.isCoercive_energyFormH1LVanishingOn_of_poincare ha hc hb hc_nonneg hP hcoeff
 
 /-- **The mixed problem on a Lipschitz domain.** Let an affine isometry `e` carry the connected
-open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and let `Γ` meet the
-frontier of `Ω` in a set of positive surface measure. For a measurable inverse-coercive principal
-coefficient `a`, a drift vanishing almost everywhere and an essentially bounded mass coefficient
-`c ≥ 0`, every Dirichlet datum `g ∈ H¹(Ω)` and every forcing `ℓ ∈ (H¹_Γ(Ω))*`, there is exactly
-one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
+open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, let `μ` be an additive Haar
+measure, and let `Γ` meet the frontier of `Ω` in a set of positive surface measure. For a
+measurable inverse-coercive principal coefficient `a`, a drift vanishing almost everywhere and an
+essentially bounded mass coefficient `c ≥ 0`, every Dirichlet datum `g ∈ H¹(Ω)` and every forcing
+`ℓ ∈ (H¹_Γ(Ω))*`, there is exactly one `u ∈ H¹(Ω)` with `u - g ∈ H¹_Γ(Ω)` and
 
 `∫_Ω ⟨a ∇u, ∇v⟩ + c u v = ℓ v` for every `v ∈ H¹_Γ(Ω)`. -/
 theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_isLipschitzDomainWith
-    (h : IsUniformlyEllipticAE volume (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (hc : MemLp c ⊤ (volume.restrict Omega)) (hb : b =ᵐ[volume.restrict Omega] 0)
-    (hc_nonneg : ∀ᵐ x ∂volume.restrict Omega, 0 ≤ c x)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega))
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (hc : MemLp c ⊤ (mu.restrict Omega)) (hb : b =ᵐ[mu.restrict Omega] 0)
+    (hc_nonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hVb : Bornology.IsBounded (V : Set (WithLp 2 (ℝ × E))))
     (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
@@ -592,31 +594,31 @@ theorem existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq_of_i
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
-    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
-    ∃! u : W1p volume Omega 2, u - g ∈ w1pVanishingOnSubmodule volume Omega 2 Γ ∧
-      ∀ v : W1pVanishingOn volume Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    ∃! u : W1p mu Omega 2, u - g ∈ w1pVanishingOnSubmodule mu Omega 2 Γ ∧
+      ∀ v : W1pVanishingOn mu Omega 2 Γ, energyFormH1 a b c u v = ℓ v :=
   existsUnique_sub_mem_w1pVanishingOnSubmodule_forall_energyFormH1_eq hcoeff
     (h.isCoercive_energyFormH1LVanishingOn_of_isLipschitzDomainWith ha hc hb hc_nonneg hcoeff hV
       hVb e hVΩ hconn hΓ) g ℓ
 
 /-- **Dirichlet's principle for the mixed problem on a Lipschitz domain.** Let an affine isometry
-`e` carry the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, and
-let `Γ` meet the frontier of `Ω` in a set of positive surface measure. For a measurable
-inverse-coercive principal coefficient `a`, symmetric almost everywhere, a drift vanishing almost
-everywhere and an essentially bounded mass coefficient `c ≥ 0`, every Dirichlet datum
-`g ∈ H¹(Ω)` and every forcing `ℓ ∈ (H¹_Γ(Ω))*`, the energy
+`e` carry the connected open set `Ω ⊆ EuclideanSpace ℝ ι` onto a bounded Lipschitz domain `V`, let
+`μ` be an additive Haar measure, and let `Γ` meet the frontier of `Ω` in a set of positive surface
+measure. For a measurable inverse-coercive principal coefficient `a`, symmetric almost
+everywhere, a drift vanishing almost everywhere and an essentially bounded mass coefficient
+`c ≥ 0`, every Dirichlet datum `g ∈ H¹(Ω)` and every forcing `ℓ ∈ (H¹_Γ(Ω))*`, the energy
 
 `J(w) = (∫_Ω ⟨a ∇(g + w), ∇(g + w)⟩ + c (g + w)²) / 2 - ℓ w`
 
 has exactly one minimizer `w₀` on `H¹_Γ(Ω)`, and `g + w₀` is the solution of the mixed problem
 (`TauCeti.PDE.isMinOn_iff_mixedSolutionL_eq`). -/
 theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1_of_isLipschitzDomainWith
-    (h : IsUniformlyEllipticAE volume (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (volume.restrict Omega))
-    (ha_symm : ∀ᵐ x ∂volume.restrict Omega, (a x).IsSymm)
-    (hc : MemLp c ⊤ (volume.restrict Omega)) (hb : b =ᵐ[volume.restrict Omega] 0)
-    (hc_nonneg : ∀ᵐ x ∂volume.restrict Omega, 0 ≤ c x)
-    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (volume.restrict Omega))
+    (h : IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
+    (ha : AEStronglyMeasurable a (mu.restrict Omega))
+    (ha_symm : ∀ᵐ x ∂mu.restrict Omega, (a x).IsSymm)
+    (hc : MemLp c ⊤ (mu.restrict Omega)) (hb : b =ᵐ[mu.restrict Omega] 0)
+    (hc_nonneg : ∀ᵐ x ∂mu.restrict Omega, 0 ≤ c x)
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega))
     (hV : (V : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hVb : Bornology.IsBounded (V : Set (WithLp 2 (ℝ × E))))
     (e : EuclideanSpace ℝ ι ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
@@ -624,12 +626,12 @@ theorem existsUnique_w1pVanishingOn_isMinOn_energyFormH1_of_isLipschitzDomainWit
     (hconn : IsPreconnected (Omega : Set (EuclideanSpace ℝ ι)))
     (hΓ : (μHE[finrank ℝ E] : Measure (EuclideanSpace ℝ ι))
       (Γ ∩ frontier (Omega : Set (EuclideanSpace ℝ ι))) ≠ 0)
-    (g : W1p volume Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn volume Omega 2 Γ)) :
-    ∃! w₀ : W1pVanishingOn volume Omega 2 Γ, IsMinOn (fun w : W1pVanishingOn volume Omega 2 Γ =>
-      energyFormH1 a b c (g + (w : W1p volume Omega 2)) (g + (w : W1p volume Omega 2)) / 2 - ℓ w)
+    (g : W1p mu Omega 2) (ℓ : StrongDual ℝ (W1pVanishingOn mu Omega 2 Γ)) :
+    ∃! w₀ : W1pVanishingOn mu Omega 2 Γ, IsMinOn (fun w : W1pVanishingOn mu Omega 2 Γ =>
+      energyFormH1 a b c (g + (w : W1p mu Omega 2)) (g + (w : W1p mu Omega 2)) / 2 - ℓ w)
         univ w₀ := by
   -- With the drift replaced by `0`, almost everywhere symmetry of `a` makes the form symmetric.
-  have hsymm (u v : W1p volume Omega 2) : energyFormH1 a b c u v = energyFormH1 a b c v u := by
+  have hsymm (u v : W1p mu Omega 2) : energyFormH1 a b c u v = energyFormH1 a b c v u := by
     rw [energyFormH1_congr_ae .rfl hb .rfl, energyFormH1_congr_ae .rfl hb .rfl v,
       energyFormH1_comm_of_isSymm_ae ha_symm]
   exact existsUnique_w1pVanishingOn_isMinOn_energyFormH1 hcoeff

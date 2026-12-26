@@ -610,17 +610,18 @@ theorem
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 /-- **The Poincaré–Friedrichs inequality on an isometric copy of a Lipschitz domain.** Let an
 affine isometry `e` carry the open set `U` of a finite-dimensional inner product space onto a
-bounded Lipschitz domain `Ω ⊆ ℝ × E`, let `U` be connected, let `1 ≤ p < ∞`, and let `Γ'` meet
-the frontier of `U` in a set of positive surface measure. Then there is a constant `C` with
-`‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. -/
+bounded Lipschitz domain `Ω ⊆ ℝ × E`, let `U` be connected, let `μ` be an additive Haar measure,
+let `1 ≤ p < ∞`, and let `Γ'` meet the frontier of `U` in a set of positive surface measure. Then
+there is a constant `C` with `‖u‖_{Lᵖ(U)} ≤ C ‖∇u‖_{Lᵖ(U)}` for every `u ∈ W^{1,p}_{Γ'}(U)`. -/
 theorem
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_affineIsometryEquiv
-    (hp : p ≠ (∞ : ℝ≥0∞)) (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
+    {mu : Measure F} [mu.IsAddHaarMeasure] (hp : p ≠ (∞ : ℝ≥0∞))
+    (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : Bornology.IsBounded (Ω : Set (WithLp 2 (ℝ × E))))
     (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E)) (hΩU : (Ω : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' U)
     (hconn : IsPreconnected (U : Set F))
     (hΓ : (μHE[finrank ℝ E] : Measure F) (Γ' ∩ frontier (U : Set F)) ≠ 0) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule volume U p Γ',
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ u ∈ w1pVanishingOnSubmodule mu U p Γ',
       ‖W1p.value u‖ ≤ C * ‖W1p.gradient u‖ := by
   -- `U` is the image of `Ω` under `e⁻¹`, so it is a bounded Lipschitz domain.
   have hU : (U : Set F) = e.symm '' Ω := by
@@ -628,8 +629,8 @@ theorem
   rw [e.linearIsometryEquiv.finrank_snd] at hΓ
   exact
     W1p.exists_norm_value_le_mul_norm_gradient_of_mem_w1pVanishingOnSubmodule_of_isLipschitzDomain
-      hp (hU ▸ hΩ.isLipschitzDomain.image e.symm) (hU ▸ e.symm.lipschitzWith.isBounded_image hb)
-      hconn hΓ
+      (mu := mu) hp (hU ▸ hΩ.isLipschitzDomain.image e.symm)
+      (hU ▸ e.symm.lipschitzWith.isBounded_image hb) hconn hΓ
 
 end Intrinsic
 
