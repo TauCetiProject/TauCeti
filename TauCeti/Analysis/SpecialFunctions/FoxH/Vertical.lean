@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.FoxH.Basic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Affine
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Basic.Complex.BigOperators
 
 /-!
 # Fox `H` kernels on vertical strips and lines
@@ -76,14 +78,10 @@ private theorem StripBound.mul {S : Set ℂ} {r r' : ℝ} {f g : ℂ → ℂ} (h
   obtain ⟨C, hC, K, hf⟩ := hf
   obtain ⟨C', hC', K', hg⟩ := hg
   refine ⟨C * C', mul_nonneg hC hC', K + K', fun s hs => ?_⟩
-  rw [norm_mul]
-  calc ‖f s‖ * ‖g s‖
-      ≤ (C * (1 + |s.im|) ^ K * Real.exp (r * |s.im|)) *
-          (C' * (1 + |s.im|) ^ K' * Real.exp (r' * |s.im|)) :=
-        mul_le_mul (hf s hs) (hg s hs) (norm_nonneg _) (by positivity)
-    _ = C * C' * (1 + |s.im|) ^ (K + K') * Real.exp ((r + r') * |s.im|) := by
-        rw [pow_add, add_mul, Real.exp_add]
-        ring
+  have h := mul_le_mul_one_add_abs_rpow_mul_exp (R₁ := K) (R₂ := K') (norm_nonneg _)
+    (norm_nonneg _) (by simpa only [Real.rpow_natCast] using hf s hs)
+    (by simpa only [Real.rpow_natCast] using hg s hs)
+  rwa [← norm_mul, ← Nat.cast_add, Real.rpow_natCast] at h
 
 /-- A product over a list of factors with strip bounds has a strip bound, with the sum of the
 rates. -/
@@ -250,17 +248,6 @@ private theorem logAsymp_Gamma_add_mul (c : ℂ) {d : ℝ} (hd : d ≠ 0) (σ : 
   rw [hre, abs_mul, hε, mul_one]
   ring
 
-/-- A sum over a list of the affine expressions `p Re x.1 + q x.2 + r`. -/
-private theorem sum_map_affine (L : List (ℂ × ℝ)) (p q r : ℝ) :
-    (L.map fun x => p * x.1.re + q * x.2 + r).sum =
-      p * (L.map Prod.fst).sum.re + q * (L.map Prod.snd).sum + r * L.length := by
-  induction L with
-  | nil => simp
-  | cons x L ih =>
-    simp only [List.map_cons, List.sum_cons, List.length_cons, ih, add_re]
-    push_cast
-    ring
-
 /-- On the line `s = σ + ε τ i`, `|ε| = 1`, the kernel has
 `log ‖K(s)‖ = γ(σ) log τ - πΔτ/2 + O(1)`, with a limit for the remainder. -/
 private theorem logAsymp_foxHKernel (σ : ℝ) {ε : ℝ} (hε : |ε| = 1) :
@@ -294,11 +281,11 @@ private theorem logAsymp_foxHKernel (σ : ℝ) {ε : ℝ} (hε : |ε| = 1) :
       (hb x (P.aBot_pos hx)).inv.of_eq (by ring) (by ring)
   refine ((((hbTop.mul haTop).mul hbBot).mul haBot).congr fun τ =>
     (P.foxHKernel_def _).symm).of_eq ?_ ?_
-  · simp only [sum_map_affine, verticalExponent_def, kappa_def, List.map_append, List.sum_append,
-      List.length_append, sub_re, add_re]
+  · simp only [List.sum_map_mul_re_add_mul_add, verticalExponent_def, kappa_def, List.map_append,
+      List.sum_append, List.length_append, sub_re, add_re]
     push_cast
     ring
-  · simp only [sum_map_affine, delta_def]
+  · simp only [List.sum_map_mul_re_add_mul_add, delta_def]
     ring
 
 /-- On the line `s = σ + ε τ i`, `|ε| = 1`, `‖K(s)‖ / (τ ^ γ(σ) e^{-πΔτ/2})` tends to a positive

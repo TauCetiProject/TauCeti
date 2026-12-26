@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Vertical
 public import Mathlib.Basic.Real.Sign
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Basic.Complex.Basic
 
 /-!
 # The Gamma function of an affine argument on vertical strips and lines
@@ -48,17 +49,6 @@ open Complex ComplexConjugate Real Filter Set Topology
 
 namespace TauCeti
 
-/-- The real part of `c + d s` lies within `|d| max |u| |v|` of `Re c` when `u ≤ Re s ≤ v`. -/
-private theorem re_add_mul_mem_Icc (c : ℂ) (d : ℝ) {u v : ℝ} {s : ℂ} (hu : u ≤ s.re)
-    (hv : s.re ≤ v) :
-    (c + d * s).re ∈ Icc (c.re - |d| * max |u| |v|) (c.re + |d| * max |u| |v|) := by
-  have h : |d * s.re| ≤ |d| * max |u| |v| := by
-    rw [abs_mul]
-    exact mul_le_mul_of_nonneg_left (abs_le_max_abs_abs hu hv) (abs_nonneg d)
-  have hre : (c + d * s).re = c.re + d * s.re := by simp
-  rw [hre]
-  exact ⟨by linarith [(abs_le.1 h).1], by linarith [(abs_le.1 h).2]⟩
-
 /-- **The Gamma function of an affine argument on a vertical strip, away from its poles.** For a
 complex shift `c`, a real slope `d`, real `u`, `v` and `η > 0` there are `C > 0` and `K : ℕ` with
 `‖Γ(c + d s)‖ ≤ C (1 + |Im s|) ^ K e^{-π |d| |Im s| / 2}` whenever `u ≤ Re s ≤ v` and
@@ -71,7 +61,7 @@ theorem exists_norm_Gamma_add_mul_le (c : ℂ) (d : ℝ) {u v η : ℝ} (hη : 0
   refine ⟨C * ((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|), by positivity, K,
     fun s hu hv hsep => ?_⟩
   have hz : (((c + d * s).re : ℂ) + ((c + d * s).im : ℂ) * I) = c + d * s := re_add_im _
-  have hx := re_add_mul_mem_Icc c d hu hv
+  have hx := re_add_ofReal_mul_mem_Icc c d hu hv
   have hbound := h _ (c + d * s).im hx.1 hx.2 fun n => by rw [hz]; exact hsep n
   rw [hz] at hbound
   have him : (c + d * s).im = c.im + d * s.im := by simp
@@ -97,7 +87,7 @@ theorem exists_norm_inv_Gamma_add_mul_le (c : ℂ) (d : ℝ) (u v : ℝ) :
   set K := ⌈1 / 2 - (c.re - |d| * max |u| |v|)⌉₊
   refine ⟨C * ((1 + |c.im|) * (1 + |d|)) ^ K * Real.exp (π / 2 * |c.im|), by positivity, K,
     fun s hu hv => ?_⟩
-  have hx := re_add_mul_mem_Icc c d hu hv
+  have hx := re_add_ofReal_mul_mem_Icc c d hu hv
   have hbound := h _ hx
   have him : (c + d * s).im = c.im + d * s.im := by simp
   rw [him] at hbound
