@@ -346,8 +346,7 @@ private theorem lintegral_enorm_sub_apply_le {F : Type*} [NormedAddCommGroup F] 
       ball_subset_ball (le_mul_of_one_le_left hr.le (one_le_pow₀ one_le_two)) hx
     have hak : ‖(⨍ y in ball c (2 ^ (k + 2) * r), b y) - a‖ₑ ≤
         ((k + 2 : ℕ) + 1) * 2 ^ n * M := by
-      refine (enorm_setAverage_ball_sub_setAverage_ball_le hb.aestronglyMeasurable c hr
-        (k + 2)).trans ?_
+      refine (enorm_setAverage_ball_sub_setAverage_ball_le c r (k + 2)).trans ?_
       rw [Module.finrank_fintype_fun_eq_card]
       gcongr
     calc ENNReal.ofReal (c' k) * ∫⁻ z in ball c (2 ^ (k + 2) * r), g z
@@ -483,7 +482,7 @@ private theorem setLAverage_enorm_smul_sub_sub_setAverage_le {F : Type*} [Normed
   have hI : ∫⁻ y in B, ‖b y - a‖ₑ * ‖T f y‖ₑ ≤
       (bmoHolderConst n 1 q + 2 ^ n) * M * (2 ^ n : ℝ≥0∞) ^ q⁻¹ * volume B * X ^ q⁻¹ := by
     refine setLIntegral_enorm_sub_mul_enorm_le hb hM (Lp.aestronglyMeasurable _) hq hx ?_
-    have h0 := enorm_setAverage_ball_sub_setAverage_ball_le hb.aestronglyMeasurable c hr 0
+    have h0 := enorm_setAverage_ball_sub_setAverage_ball_le (μ := volume) (b := b) c r 0
     simp only [pow_zero, one_mul, Nat.cast_zero, zero_add,
       Module.finrank_fintype_fun_eq_card] at h0
     exact h0.trans (by gcongr)
