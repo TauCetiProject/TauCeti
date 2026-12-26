@@ -27,6 +27,8 @@ converge absolutely for every Schwartz `f` when `0 < re s`.
 
 * `TauCeti.integrable_norm_rpow_mul_one_add_norm_rpow_neg`: `‖x‖ ^ t (1 + ‖x‖) ^ (-r)` is
   integrable for `-d < t` and `t + d < r`.
+* `TauCeti.integrable_inv_one_add_norm_sq_pow_smul_norm_cpow`: the complex power `‖x‖ ^ z`
+  divided by `(1 + ‖x‖²)^k` is integrable for `-d < re z < 2k - d`.
 * `SchwartzMap.integrable_norm_rpow_mul_norm_of_neg_finrank_lt`: `‖x‖ ^ t ‖f x‖` is integrable for
   every Schwartz `f` and `-d < t`.
 * `SchwartzMap.integrable_norm_rpow_smul_of_neg_finrank_lt`: so is the vector-valued function
@@ -84,6 +86,29 @@ theorem integrable_norm_rpow_mul_one_add_norm_rpow_neg {t r : ℝ}
           mul_le_mul_of_nonneg_right key (by positivity)
       _ = 2 ^ |t| * (1 + ‖x‖) ^ (-(r - t)) := by
           rw [mul_assoc, ← Real.rpow_add hpos, neg_sub, sub_eq_add_neg]
+
+variable {μ} in
+omit [Nontrivial E] in
+/-- A radial power of locally integrable order is integrable after division by
+`(1 + ‖x‖²)^k` whenever the resulting order at infinity is less than `-dim E`. -/
+theorem integrable_inv_one_add_norm_sq_pow_smul_norm_cpow
+    {z : ℂ} {k : ℕ} (hz : -(finrank ℝ E : ℝ) < z.re) (hk : z.re + finrank ℝ E < 2 * k) :
+    Integrable (fun x : E ↦ ((1 + ‖x‖ ^ 2) ^ k)⁻¹ • (‖x‖ : ℂ) ^ z) μ := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have hz' : z ≠ 0 := by
+      rintro rfl
+      simp [finrank_zero_of_subsingleton] at hz
+    refine (integrable_zero E ℂ μ).congr (.of_forall fun x ↦ ?_)
+    simp [Subsingleton.elim x 0, Complex.zero_cpow hz']
+  have h := integrable_norm_rpow_mul_one_add_norm_rpow_neg μ hz hk
+  refine (h.const_mul ((2 : ℝ) ^ (k : ℝ))).mono' (by fun_prop) ?_
+  filter_upwards [μ.ae_ne 0] with x hx
+  rw [norm_smul, Real.norm_of_nonneg (by positivity),
+    Complex.norm_cpow_eq_rpow_re_of_pos (norm_pos_iff.mpr hx), mul_left_comm, mul_comm]
+  have hb := rpow_neg_one_add_norm_sq_le x (r := 2 * (k : ℝ)) (by linarith)
+  rw [neg_div, mul_div_cancel_left₀ _ (by norm_num : (2 : ℝ) ≠ 0),
+    Real.rpow_neg (by positivity), Real.rpow_natCast] at hb
+  gcongr
 
 end TauCeti
 
