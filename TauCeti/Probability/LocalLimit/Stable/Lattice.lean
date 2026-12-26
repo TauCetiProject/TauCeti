@@ -7,9 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
 public import TauCeti.Analysis.Bochner.CharFun.Inversion
-public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.LocalLimit.MaximalSpan.Basic
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.Probability.Distributions.Stable.Classification
 import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Norming
 import TauCeti.Probability.LocalLimit.CharFun
@@ -37,6 +38,10 @@ is assumed beyond nondegeneracy: `ν` is then a stable law of some index `0 < α
 summands with infinite variance in the domain of attraction of the normal law, and norming
 constants that are not of the form `n ^ (1 / α)`.
 
+The existence of a maximal span is no restriction: since `ν` is not a point mass, neither is the law
+of `X 0`, and a law on `ℤ` that is not a point mass has a maximal span `d`, on a coset `c + dℤ`
+(`MeasureTheory.TendstoInDistribution.exists_hasMaximalSpan`).
+
 Nondegeneracy of `ν` cannot be dropped. For the simple random walk `Sₙ / n → 0` in probability, but
 `n P(Sₙ = 0) → ∞` along the even `n`, while the density of `δ₀` in the above sense is `0`.
 
@@ -56,6 +61,8 @@ the change of variable `X i = x₀ + h Y i`.
 
 * `ProbabilityTheory.iIndepFun.localLimit_stable_lattice`: the local limit theorem for integer
   summands.
+* `MeasureTheory.TendstoInDistribution.exists_hasMaximalSpan`: identically distributed integer
+  summands whose normalized sums have a limit law that is not a point mass have a maximal span.
 * `ProbabilityTheory.iIndepFun.localLimit_stable_lattice_real`: the local limit theorem for real
   summands whose law has maximal span `h` on a coset `x₀ + hℤ`.
 
@@ -113,6 +120,40 @@ theorem _root_.ProbabilityTheory.iIndepFun.localLimit_stable_lattice {X : ℕ �
     (hindep'.tendsto_norming_atTop hident' ha hν hconv) hconv (div_pos Real.pi_pos hd) hG ?_
   filter_upwards [hbound, ha] with n hn han t ht
   exact hn t (by rwa [abs_of_pos han])
+
+/-- **Integer summands attracted to a law that is not a point mass have a maximal span.** Let
+`X 0, X 1, …` be identically distributed integer random variables, and suppose that
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` converges in distribution to a law that is not a point mass, for
+some real constants `a n` and `b n`. Then the law of `X 0` has a maximal span `d`, on some coset
+`c + dℤ`. Independence is not needed. So `ProbabilityTheory.iIndepFun.localLimit_stable_lattice`
+applies to all independent summands of this kind, if `a n > 0` for large `n`. -/
+theorem _root_.MeasureTheory.TendstoInDistribution.exists_hasMaximalSpan {X : ℕ → Ω → ℤ}
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, (X i ω : ℝ) - b n) / a n)
+      atTop id (fun _ ↦ P) ν)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (hν : ¬ IsDegenerate ν) :
+    ∃ c d, (P.map (X 0)).HasMaximalSpan c d := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  have := (Measure.isProbabilityMeasure_map_iff (hX 0)).2 inferInstance
+  refine Measure.exists_hasMaximalSpan_iff_not_isDegenerate.2 fun hdeg ↦
+    hν (isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ ?_)
+  -- If `X 0` is almost surely equal to a constant `c`, then so is every `X i`.
+  obtain ⟨c, hc⟩ := isDegenerate_iff.1 hdeg
+  have hXc (i : ℕ) : ∀ᵐ ω ∂P, X i ω = c := by
+    refine ae_of_ae_map (p := (· = c)) (hX i) ?_
+    rw [(hident i).map_eq, hc]
+    exact (ae_dirac_iff .of_discrete).2 rfl
+  -- The normalized sums are then almost surely constant, so their characteristic functions have
+  -- modulus one.
+  have hmap (n : ℕ) : P.map (fun ω ↦ (∑ i ∈ Finset.range n, (X i ω : ℝ) - b n) / a n) =
+      Measure.dirac ((n * c - b n) / a n) := by
+    rw [Measure.map_congr (g := fun _ ↦ (n * c - b n) / a n)]
+    · simp
+    · filter_upwards [ae_all_iff.2 hXc] with ω hω
+      simp [hω]
+  have hlim := (tendsto_charFun_apply_of_tendsto hconv.tendsto (tendsto_const_nhds (x := t))).norm
+  simp only [Measure.coe_toProbabilityMeasure, hmap, (isDegenerate_dirac _).norm_charFun_eq_one,
+    Measure.map_id] at hlim
+  exact tendsto_nhds_unique hlim tendsto_const_nhds
 
 /-- **The lattice local limit theorem for real summands in a stable domain of attraction.** Let
 `X 0, X 1, …` be independent identically distributed real random variables whose law is carried by
