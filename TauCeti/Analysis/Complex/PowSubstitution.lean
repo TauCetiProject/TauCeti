@@ -27,8 +27,9 @@ computes that singularity and the resulting integrability of the derivative.
 
 * **The branch point.** The substitution maps the disc `B(0, ρ)` onto the disc `B(x, ρᵈ)`
   (`TauCeti.image_add_pow_ball`), so it maps the neighbourhoods of `0` onto those of `x`
-  (`TauCeti.map_add_pow_nhds_zero`), and a branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with
-  values in any topological space, is continuous at `x` when `u` is continuous at `0`
+  (`TauCeti.map_add_pow_nhds_zero`; for `x = 0`, `TauCeti.eventually_pow_nhds_zero_iff`), and a
+  branch `V` over `B(x, ρᵈ)` with `V (x + zᵈ) = u z`, with values in any topological space, is
+  continuous at `x` when `u` is continuous at `0`
   (`TauCeti.continuousAt_of_forall_add_pow_eq`).
 * **The branch derivative.** If `s` is a neighbourhood of `z ≠ 0` and `u` is real differentiable
   at `z`, then `V` is real differentiable at `x + zᵈ`, and its derivative is the derivative of
@@ -185,6 +186,13 @@ theorem map_add_pow_nhds_zero (hd : d ≠ 0) (x : ℂ) :
     (by simp [zero_pow hd])) ((nhds_basis_ball.map _).ge_iff.2 fun ρ hρ ↦ ?_)
   rw [image_add_pow_ball hd x hρ.le]
   exact ball_mem_nhds x (pow_pos hρ d)
+
+/-- **Germs at the branch point of a power map.** For `d ≠ 0`, a property holds near `0` if and
+only if it holds at `z ^ d` for all `z` near `0` (`TauCeti.map_add_pow_nhds_zero`). -/
+theorem eventually_pow_nhds_zero_iff (hd : d ≠ 0) {p : ℂ → Prop} :
+    (∀ᶠ z in 𝓝 0, p (z ^ d)) ↔ ∀ᶠ y in 𝓝 0, p y := by
+  conv_rhs => rw [← map_add_pow_nhds_zero hd 0]
+  simp only [zero_add, eventually_map]
 
 /-- **Continuity of a branch at the branch point.** If `V (x + zᵈ) = u z` on a disc `B(0, ρ)` and
 `u` is continuous at `0`, then `V` is continuous at `x`: the substitution `z ↦ x + zᵈ` maps the
