@@ -10,9 +10,7 @@ public import Mathlib.Algebra.Colimit.DirectLimit
 public import Mathlib.Algebra.Category.Ring.Basic
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.RingHom.Flat
-public import TauCeti.Algebra.Category.CommAlgCat.Basic
 import Mathlib.Algebra.Category.Ring.FilteredColimits
-import TauCeti.Algebra.Category.CommAlgCat.FilteredColimits
 import TauCeti.Algebra.Colimit.DirectLimit
 import TauCeti.CategoryTheory.Limits.ConcreteCategory.Basic
 
@@ -44,9 +42,6 @@ trivial. The same argument shows that the algebraic `DirectLimit` of a directed 
 * `RingHom.Flat.of_isColimit_codomain`: a ring homomorphism into the point of a colimit cocone of a
   small filtered diagram of commutative rings is flat if it is induced by compatible flat ring
   homomorphisms into the stages.
-* `CategoryTheory.Limits.IsColimit.flat`: the point of a colimit cocone of a filtered diagram of
-  flat commutative `R`-algebras is flat, for an index category that is essentially small in the
-  universe of the algebras.
 * `TauCeti.Module.Flat.directLimit`: the direct limit of a nonempty directed system of flat
   `R`-algebras is flat over `R`.
 
@@ -59,7 +54,7 @@ public section
 
 open CategoryTheory Limits
 
-universe u w
+universe u
 
 namespace Module.Flat
 
@@ -144,32 +139,6 @@ theorem of_isColimit_codomain {J : Type u} [SmallCategory J] [IsFiltered J]
   rw [← hi, ← hy' i, ← c.w t, ConcreteCategory.comp_apply]
 
 end RingHom.Flat
-
-namespace CategoryTheory.Limits.IsColimit
-
-/-- The colimit of a filtered diagram of flat commutative `R`-algebras is flat over `R`, if the
-index category is essentially small in the universe of the algebras. -/
-@[stacks 05UU]
-theorem flat {R : Type u} [CommRing R] {J : Type*} [Category* J] [IsFiltered J]
-    [EssentiallySmall.{w} J] {F : J ⥤ CommAlgCat.{w} R} [hF : ∀ j, Module.Flat R (F.obj j)]
-    {c : Cocone F} (hc : IsColimit c) : Module.Flat R c.pt := by
-  let e := (equivSmallModel.{w} J).symm
-  have := IsFiltered.of_equivalence e.symm
-  have hRing := isColimitOfPreserves (forget₂ (CommAlgCat R) CommRingCat) (hc.whiskerEquivalence e)
-  apply RingHom.flat_algebraMap_iff.mp
-  refine RingHom.Flat.of_isColimit_codomain hRing (algebraMap R c.pt)
-    (fun j ↦ algebraMap R (F.obj (e.functor.obj j))) ?_ ?_ ?_
-  · intro j k t
-    simpa only [Functor.comp_map, CommAlgCat.forget₂_commRingCat_map, CommRingCat.hom_ofHom]
-      using (F.map (e.functor.map t)).hom.comp_algebraMap
-  · intro j
-    simpa only [Functor.mapCocone_ι_app, Cocone.whisker_ι, Functor.whiskerLeft_app,
-      CommAlgCat.forget₂_commRingCat_map, CommRingCat.hom_ofHom, Functor.mapCocone_pt,
-      Cocone.whisker_pt, CommAlgCat.forget₂_commRingCat_obj, Functor.const_obj_obj,
-      CommRingCat.coe_of] using (c.ι.app (e.functor.obj j)).hom.comp_algebraMap
-  · exact fun j ↦ (RingHom.flat_algebraMap_iff (S := F.obj (e.functor.obj j))).mpr (hF _)
-
-end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti.Module
 
