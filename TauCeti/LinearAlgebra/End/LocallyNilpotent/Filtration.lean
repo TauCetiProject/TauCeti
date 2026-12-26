@@ -21,7 +21,8 @@ and in particular `F 0 ≤ wordKer f N` (`Module.End.le_wordKer_of_filtration`).
 
 More sharply, repeated steps `F j = F (j + 1)` do not increase the nilpotence exponent: for any
 start index `d ≤ N`, `F d ≤ wordKer f #{j ∈ Finset.Ico d N | F j ≠ F (j + 1)}`
-(`Module.End.le_wordKer_of_filtration_card_ne`). When `F 0 = ⊤`, this yields `wordKer f h = ⊤`
+(`Module.End.le_wordKer_card_filter_ne_of_filtration`). When `F 0 = ⊤`, this yields
+`wordKer f h = ⊤`
 where `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`, the algebraic engine behind the
 Deligne–Katz nilpotence bound for the Gauss–Manin connection (Katz, Corollary 7.5), applied to
 the conjugate filtration on `ℋ^m_dR(X/S)` and the `p`-curvature operators `ψ_p(D)` (whose graded
@@ -30,11 +31,11 @@ strict jump `F k ≠ F (k + 1)` forces a nonzero `E_2` term and the jump count i
 
 ## Main results
 
-* `Module.End.le_wordKer_of_filtration_card_ne`: for `d ≤ N`,
+* `Module.End.le_wordKer_card_filter_ne_of_filtration`: for `d ≤ N`,
   `F d ≤ wordKer f #{j ∈ Finset.Ico d N | F j ≠ F (j + 1)}`.
 * `Module.End.le_wordKer_of_filtration`: `F (N - d) ≤ wordKer f d` for every `d : ℕ`.
-* `Module.End.wordKer_eq_top_of_filtration_card_ne`: `wordKer f #{k < N | F k ≠ F (k + 1)} = ⊤`
-  when `F 0 = ⊤` and `F N = ⊥`.
+* `Module.End.wordKer_card_filter_ne_eq_top_of_filtration`:
+  `wordKer f #{k < N | F k ≠ F (k + 1)} = ⊤` when `F 0 = ⊤` and `F N = ⊥`.
 * `Module.End.wordKer_eq_top_of_filtration`: `wordKer f N = ⊤` when `F 0 = ⊤` and `F N = ⊥`.
 
 ## References
@@ -52,7 +53,7 @@ variable {R M ι : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
 /-- **Sharp filtration-shift nilpotence bound.** If `F N = ⊥` and every `f i` shifts `F k` into
 `F (k + 1)` for all `k < N`, then for every `d ≤ N`, `F d` is annihilated by all composites of
 length equal to the number of strict jumps `j ∈ [d, N)` with `F j ≠ F (j + 1)`. -/
-theorem le_wordKer_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ → Submodule R M}
+theorem le_wordKer_card_filter_ne_of_filtration {f : ι → Module.End R M} {F : ℕ → Submodule R M}
     {d N : ℕ} [DecidablePred fun j ↦ F j ≠ F (j + 1)]
     (hd : d ≤ N) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     F d ≤ wordKer f ((Finset.Ico d N).filter fun j ↦ F j ≠ F (j + 1)).card := by
@@ -86,7 +87,7 @@ theorem le_wordKer_of_filtration {f : ι → Module.End R M} {F : ℕ → Submod
     (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) (d : ℕ) :
     F (N - d) ≤ wordKer f d := by
   classical
-  refine (le_wordKer_of_filtration_card_ne (Nat.sub_le N d) hN hshift).trans <|
+  refine (le_wordKer_card_filter_ne_of_filtration (Nat.sub_le N d) hN hshift).trans <|
     monotone_wordKer f <| (Finset.card_filter_le _ _).trans ?_
   rw [Nat.card_Ico]
   omega
@@ -94,13 +95,13 @@ theorem le_wordKer_of_filtration {f : ι → Module.End R M} {F : ℕ → Submod
 /-- **Jump-count nilpotence bound.** If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into
 `F (k + 1)` for all `k < N`, then `wordKer f h = ⊤` where
 `h = #{k ∈ Finset.range N | F k ≠ F (k + 1)}`. -/
-theorem wordKer_eq_top_of_filtration_card_ne {f : ι → Module.End R M} {F : ℕ → Submodule R M}
-    {N : ℕ} [DecidablePred fun k ↦ F k ≠ F (k + 1)]
+theorem wordKer_card_filter_ne_eq_top_of_filtration {f : ι → Module.End R M}
+    {F : ℕ → Submodule R M} {N : ℕ} [DecidablePred fun k ↦ F k ≠ F (k + 1)]
     (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     wordKer f ((Finset.range N).filter fun k ↦ F k ≠ F (k + 1)).card = ⊤ :=
   top_le_iff.mp <| by
     simpa only [h0, Nat.Ico_zero_eq_range] using
-      le_wordKer_of_filtration_card_ne (Nat.zero_le N) hN hshift
+      le_wordKer_card_filter_ne_of_filtration (Nat.zero_le N) hN hshift
 
 /-- If `F 0 = ⊤`, `F N = ⊥`, and every `f i` shifts `F k` into `F (k + 1)` for all `k < N`, then
 `wordKer f N = ⊤`. -/
@@ -108,7 +109,8 @@ theorem wordKer_eq_top_of_filtration {f : ι → Module.End R M} {F : ℕ → Su
     (h0 : F 0 = ⊤) (hN : F N = ⊥) (hshift : ∀ i, ∀ k < N, (F k).map (f i) ≤ F (k + 1)) :
     wordKer f N = ⊤ := by
   classical
-  exact top_le_iff.mp <| (wordKer_eq_top_of_filtration_card_ne h0 hN hshift).symm.le.trans <|
+  exact top_le_iff.mp <|
+    (wordKer_card_filter_ne_eq_top_of_filtration h0 hN hshift).symm.le.trans <|
     monotone_wordKer f <| (Finset.card_filter_le _ _).trans_eq (Finset.card_range N)
 
 end Module.End
