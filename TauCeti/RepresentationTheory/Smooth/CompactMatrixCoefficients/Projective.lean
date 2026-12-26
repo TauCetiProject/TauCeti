@@ -154,7 +154,9 @@ private theorem exists_sesqForm_eq [IsSmooth ρ] {X : Type*} [MulAction G X]
       have hk := LinearMap.congr_fun (mem_stabilizer.1 (hl (inv_mem k.property))) w
       rwa [dual_apply, Dual.transpose_apply, inv_inv] at hk
   have hw := smoothAverage_apply_mem_invariants (ρ.comp (K : Subgroup G).subtype) hK w
-  exact h₁.symm.trans ((LinearMap.congr_fun hu ⟨_, hw⟩).trans h₂)
+  have h₃ := LinearMap.congr_fun hu ⟨_, hw⟩
+  rw [hΨ, LinearMap.comp_apply, Submodule.subtype_apply] at h₃
+  exact h₁.symm.trans (h₃.trans h₂)
 
 /-- **An irreducible compact representation splits off a permutation representation.** Over `ℝ` or
 `ℂ`, let `ρ` be irreducible and admissible with compactly supported matrix coefficients, and let

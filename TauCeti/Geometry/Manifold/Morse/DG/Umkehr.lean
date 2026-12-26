@@ -328,10 +328,10 @@ theorem shiftMap_dgMorseComplexUmkehrHom_naturality {𝓕 𝓖 : DGLocalSystem Y
           (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
           (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
             ((DGLocalSystem.pullback R g hg).map ψ)) :=
-  (Functor.shiftMap_comp' _ _ _ _ _ _).symm.trans
-    ((congrArg (fun u ↦ (HomologicalComplex.homologyFunctor (ModuleCat R) (ComplexShape.up ℤ)
-      0).shiftMap u k k' hk) (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
-        hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T ψ)).trans (Functor.shiftMap_comp _ _ _ _ _ _))
+  -- `(homologyFunctor _ _ k).map` is `homologyMap _ k` (`HomologicalComplex.homologyFunctor_map`).
+  CochainComplex.homologyMap_comp_homologyFunctor_shiftMap_of_comm
+    (hX₀.dgMorseComplexUmkehrHom_naturality φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ
+      g hg H Tm T ψ) k k' hk
 
 /-! ### Independence of the continuation chain system -/
 

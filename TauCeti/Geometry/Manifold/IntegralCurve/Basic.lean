@@ -68,6 +68,9 @@ the field.
   Conversely, `HasMFDerivAt.hasDerivAt_extChartAt_comp` shows that a curve read in a fixed
   extended chart has the coordinate expression of its velocity as velocity, so an integral curve
   solves the coordinate equation there.
+* `TauCeti.exists_mem_nhds_continuousOn_tangentCoordChange`: a vector field continuous near a
+  point has a coordinate expression in the extended chart there which is continuous near the image
+  of the point.
 * `IsMIntegralCurveOn.eqOn_of_contDiffOn_extChartAt`: uniqueness of integral curves on an open
   interval, with the field regular in one fixed chart only.
 
@@ -411,6 +414,56 @@ theorem IsMIntegralCurveAt.of_extChartAt_symm
   exact isMIntegralCurveAt_iff.mpr ⟨s, hs,
     IsMIntegralCurveOn.of_extChartAt_symm_of_hasDerivWithinAt
       (fun t ht ↦ (haux t ht).1.hasDerivWithinAt) fun t ht ↦ interior_subset (haux t ht).2⟩
+
+/-- A vector field continuous on a neighbourhood of `x₀` reads, in the extended chart at `x₀`, as a
+map of the model space continuous on a neighbourhood of the image of `x₀`. The point `x₀` may lie
+on the boundary: off the range of the model, the inverse chart factors through `I.symm`. -/
+theorem TauCeti.exists_mem_nhds_continuousOn_tangentCoordChange
+    {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+    {v : (x : M) → TangentSpace I x} {x₀ : M} {U : Set M}
+    (hv : ContinuousOn (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) U) (hU : U ∈ 𝓝 x₀) :
+    ∃ S ∈ 𝓝 (extChartAt I x₀ x₀), ContinuousOn (fun y ↦
+      tangentCoordChange I ((extChartAt I x₀).symm y) x₀ ((extChartAt I x₀).symm y)
+        (v ((extChartAt I x₀).symm y))) S := by
+  set e : E → E := fun y ↦
+    tangentCoordChange I ((extChartAt I x₀).symm y) x₀ ((extChartAt I x₀).symm y)
+      (v ((extChartAt I x₀).symm y))
+  -- The inverse extended chart factors through `I.symm`, which is continuous on all of `E`.
+  set S := I.symm ⁻¹' ((chartAt H x₀).target ∩ (chartAt H x₀).symm ⁻¹' interior U)
+  have hS : IsOpen S := I.continuous_symm.isOpen_preimage _ <|
+    (chartAt H x₀).continuousOn_symm.isOpen_inter_preimage (chartAt H x₀).open_target
+      isOpen_interior
+  refine ⟨S, hS.mem_nhds ?_, fun y hy ↦ ?_⟩
+  · simp only [S, mem_preimage, mem_inter_iff, extChartAt_coe, Function.comp_apply,
+      I.left_inv, (chartAt H x₀).map_source (mem_chart_source H x₀), true_and,
+      (chartAt H x₀).left_inv (mem_chart_source H x₀)]
+    exact mem_interior_iff_mem_nhds.2 hU
+  set z := I.symm y
+  have hz : z ∈ (chartAt H x₀).target := hy.1
+  have hyt : I z ∈ (extChartAt I x₀).target := by
+    rw [extChartAt_target, mem_inter_iff, mem_preimage, I.left_inv]
+    exact ⟨hz, mem_range_self _⟩
+  have hsymm : (extChartAt I x₀).symm (I z) = (extChartAt I x₀).symm y := by
+    simp only [extChartAt_coe_symm, Function.comp_apply, I.left_inv, z]
+  have hsrc : (extChartAt I x₀).symm (I z) ∈ (chartAt H x₀).source := by
+    rw [← extChartAt_source I]
+    exact (extChartAt I x₀).map_target hyt
+  -- Continuity of the section near `(extChartAt I x₀).symm y` is read in the chart at `x₀`.
+  have h := (contMDiffAt_iff_of_mem_source (I := I) (I' := I.tangent) (n := 0)
+    (f := fun x ↦ (⟨x, v x⟩ : TangentBundle I M)) (x := x₀)
+    (y := (⟨x₀, v x₀⟩ : TangentBundle I M)) hsrc
+    ((TangentBundle.mem_chart_source_iff _ _).2 hsrc)).1
+    ((contMDiffOn_zero_iff.2 hv).contMDiffAt (mem_interior_iff_mem_nhds.1 (hsymm ▸ hy.2)))
+  rw [(extChartAt I x₀).right_inv hyt] at h
+  -- The fibre coordinate of the chart of `TM` at `(x₀, v x₀)` is the tangent coordinate change.
+  have he : ContinuousWithinAt e (range I) (I z) :=
+    continuous_snd.continuousAt.comp_continuousWithinAt h.2.continuousWithinAt
+  have hee : e ∘ (I ∘ I.symm) = e := funext fun y' ↦
+    congrArg (fun x : M ↦ (tangentCoordChange I x x₀ x (v x) : E)) <| by
+      simp only [Function.comp_apply, extChartAt_coe_symm, I.left_inv]
+  rw [← hee]
+  exact he.comp (f := I ∘ I.symm) (x := y)
+    (I.continuous.comp I.continuous_symm).continuousWithinAt fun _ _ ↦ mem_range_self _
 
 /-- **Local step of fixed-chart uniqueness.** Near a time of `Ioo a b` where two integral curves
 agree, they agree, provided one of them stays in a fixed extended chart, over an open set on which
