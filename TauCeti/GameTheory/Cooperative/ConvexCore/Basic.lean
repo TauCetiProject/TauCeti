@@ -122,16 +122,9 @@ example (σ : Fin 3 ≃ Fin (Fintype.card (Fin 3))) :
     marginalVector (fun S : Finset (Fin 3) ↦ (S.card : ℝ) ^ 2) σ ∈
       core (fun S : Finset (Fin 3) ↦ (S.card : ℝ) ^ 2) := by
   apply marginalVector_mem_core_of_isSubmodular_neg (hzero := by simp)
-  rw [isSubmodular_def]
-  intro S T
-  have hcard : ((S ∪ T).card : ℝ) + (S ∩ T).card = S.card + T.card := by
-    exact_mod_cast card_union_add_card_inter S T
-  have hS : ((S ∩ T).card : ℝ) ≤ S.card := by
-    exact_mod_cast card_le_card inter_subset_left
-  have hT : ((S ∩ T).card : ℝ) ≤ T.card := by
-    exact_mod_cast card_le_card inter_subset_right
-  simp only [Pi.neg_apply]
-  nlinarith [mul_nonneg (sub_nonneg.mpr hS) (sub_nonneg.mpr hT)]
+  exact (isSubmodular_comp_card_iff (g := fun k ↦ -(k : ℝ) ^ 2)).mpr fun k _ ↦ by
+    push_cast
+    nlinarith
 
 example : ¬ ∀ σ : Fin 3 ≃ Fin (Fintype.card (Fin 3)),
     marginalVector (fun S : Finset (Fin 3) ↦ if 2 ≤ S.card then (1 : ℝ) else 0) σ ∈

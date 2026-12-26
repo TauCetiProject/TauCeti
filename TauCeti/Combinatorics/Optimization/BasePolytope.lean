@@ -13,7 +13,7 @@ public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Data.Fintype.Lattice
 import Mathlib.Topology.Algebra.Group.ContinuousInv
 import TauCeti.Data.Fintype.Sort
-import TauCeti.GameTheory.Cooperative.ConvexCore
+import TauCeti.GameTheory.Cooperative.ConvexCore.Basic
 import TauCeti.GameTheory.Cooperative.Weber
 
 /-!
