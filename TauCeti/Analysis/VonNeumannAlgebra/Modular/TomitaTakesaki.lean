@@ -23,7 +23,9 @@ The projection relation and `TauCeti.Modular.integral_weighted_orbit_eq_inner`
 identify scalar integrals of the conjugated commutant. The Fourier uniqueness
 argument of Lemma 4.8 then gives membership at each time. This inclusion and
 the commutation criterion give `conjOperator_modularConjugation_mem_iff` and
-`mapsTo_modularGroup_conjStarAlgEquiv`. The existence statement is
+`mapsTo_conjStarAlgEquiv_modularGroup`. The membership criteria for conjugation of
+the algebra are `conjOperator_modularConjugation_mem_commutant_iff` and
+`conjStarAlgEquiv_modularGroup_mem_iff`. The existence statement is
 `exists_conj_commutant_eq_of_isCyclic_of_isSeparating`.
 
 Adapted from Bora Basa's `ModularTheory.TomitaTakesaki.Commutation`.
@@ -154,17 +156,37 @@ public theorem conjStarAlgEquiv_conjOperator_mem (hc : M.IsCyclic Ω) (hs : M.Is
     (by simpa using hθ) phase.map_zero_apply hreg hP hV.isSelfAdjoint hUP hUT rel u v).2⟩
 
 /-- Modular conjugation interchanges the algebra and its commutant. -/
-public theorem conjOperator_modularConjugation_mem_iff (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω)
-    (y : Op) : (standardSubspace hc hs).modularConjugation.conjOperator y ∈ M ↔ y ∈ M.commutant :=
+@[simp] public theorem conjOperator_modularConjugation_mem_iff (hc : M.IsCyclic Ω)
+    (hs : M.IsSeparating Ω) (y : Op) :
+    (standardSubspace hc hs).modularConjugation.conjOperator y ∈ M ↔ y ∈ M.commutant :=
   ((forall_conjStarAlgEquiv_conjOperator_mem_iff hc hs).mp
     (conjStarAlgEquiv_conjOperator_mem hc hs)).1 y
 
+/-- Modular conjugation takes the algebra onto its commutant. The higher priority lets
+`simp` remove the conjugation before `mem_commutant_iff` expands membership. -/
+@[simp high] public theorem conjOperator_modularConjugation_mem_commutant_iff (hc : M.IsCyclic Ω)
+    (hs : M.IsSeparating Ω) (x : Op) :
+    (standardSubspace hc hs).modularConjugation.conjOperator x ∈ M.commutant ↔ x ∈ M := by
+  have h := (conjOperator_modularConjugation_mem_iff hc hs
+    ((standardSubspace hc hs).modularConjugation.conjOperator.symm x)).symm
+  rwa [LinearIsometryEquiv.apply_symm_apply, LinearIsometryEquiv.conjOperator_symm,
+    StandardSubspace.modularConjugation_symm] at h
+
 /-- The modular unitaries preserve the algebra by conjugation. -/
-public theorem mapsTo_modularGroup_conjStarAlgEquiv (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω)
+public theorem mapsTo_conjStarAlgEquiv_modularGroup (hc : M.IsCyclic Ω) (hs : M.IsSeparating Ω)
     (t : ℝ) : Set.MapsTo ((standardSubspace hc hs).modularGroup t).conjStarAlgEquiv
       (M : Set _) (M : Set _) :=
   ((forall_conjStarAlgEquiv_conjOperator_mem_iff hc hs).mp
     (conjStarAlgEquiv_conjOperator_mem hc hs)).2 t
+
+/-- Conjugation by each modular unitary preserves and reflects algebra membership. -/
+@[simp] public theorem conjStarAlgEquiv_modularGroup_mem_iff (hc : M.IsCyclic Ω)
+    (hs : M.IsSeparating Ω) (t : ℝ) (x : Op) :
+    ((standardSubspace hc hs).modularGroup t).conjStarAlgEquiv x ∈ M ↔ x ∈ M := by
+  refine ⟨fun hx => ?_, fun hx => mapsTo_conjStarAlgEquiv_modularGroup hc hs t hx⟩
+  have h := mapsTo_conjStarAlgEquiv_modularGroup hc hs (-t) hx
+  rwa [← StandardSubspace.modularGroup_symm, ← LinearIsometryEquiv.symm_conjStarAlgEquiv,
+    StarAlgEquiv.symm_apply_apply] at h
 
 /-- Every element of the commutant is of the form J x J for an algebra element. -/
 public theorem mem_commutant_iff_exists_modularConjugation (hc : M.IsCyclic Ω)
