@@ -407,7 +407,6 @@ theorem finrank_ker_twistedLinearOperator_eq_finrank_quotient_range (hM : Contin
     Module.finrank ℝ (LinearMap.ker (twistedLinearOperator hM hper ε)) =
       Module.finrank ℝ
         (twistedContinuous X d ε ⧸ LinearMap.range (twistedLinearOperator hM hper ε)) :=
-  have := FiniteDimensional.completeSpace ℝ X
   finrank_ker_monodromyLinearOperator_eq_finrank_quotient_range hM _ hd
     (isUnit_iff_ne_zero.2 hε).smul_bijective
 
