@@ -190,8 +190,8 @@ private theorem IsReductionPair.reducesToTwistedCoxeter_cons
   have hL : cs.IsReduced L := h.isReduced.drop 1
   rw [h.isReduced.eq, List.length_cons] at hw
   rw [hL.eq] at hsw hsws
-  rw [(cs.isReduced_of_nodup (nodup_of_pairwise_not_sameCycle h.pairwise)).eq] at hw hsw
-  rw [(cs.isReduced_of_nodup (nodup_of_pairwise_not_sameCycle h.pairwise_append)).eq,
+  rw [(cs.isReduced_of_nodup h.pairwise.nodup).eq] at hw hsw
+  rw [(cs.isReduced_of_nodup h.pairwise_append.nodup).eq,
     List.length_append, List.length_singleton] at hsws
   have h₁ : ℓ' (j (cs.simple i) * (j (cs.wordProd (i :: L)) * u * j (cs.wordProd l))) + 1 =
       ℓ' (j (cs.wordProd (i :: L)) * u * j (cs.wordProd l)) := by rw [hmul]; omega
@@ -345,7 +345,7 @@ private theorem IsReductionPair.reducesToTwistedCoxeter [Finite B]
   clear hk hkm
   induction n generalizing i with
   | zero => exact ((cs.commute_wordProd_simple_iff_of_nodup
-      (nodup_of_pairwise_not_sameCycle h.pairwise)).mp (hJ i hi).2 m hm).symm
+      h.pairwise.nodup).mp (hJ i hi).2 m hm).symm
   | succ n hn =>
     have := ((hn (e.symm i) (by simpa [J] using hi)).map j).map τ
     simp only [hτ, e.apply_symm_apply] at this
@@ -388,7 +388,7 @@ theorem exists_hasReductionPath_isTwistedCoxeterElement [Finite B]
       ⟨hL, List.Pairwise.nil, by simp, by simpa [Set.eq_univ_iff_forall] using hcover, by
         simpa using cs.isMinimalCosetRep_one I⟩
   refine ⟨_, n, isTwistedCoxeterElement_iff.mpr ⟨l, hl, hcov, rfl⟩, hmin, ?_, by simpa using hpath⟩
-  rw [(cs.isReduced_of_nodup (nodup_of_pairwise_not_sameCycle hl)).eq, hL.eq]
+  rw [(cs.isReduced_of_nodup hl.nodup).eq, hL.eq]
   simpa using hn
 
 end CoxeterSystem

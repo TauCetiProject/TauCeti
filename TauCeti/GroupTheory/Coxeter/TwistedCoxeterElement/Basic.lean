@@ -99,7 +99,7 @@ theorem length_eq (h : cs.IsTwistedCoxeterElement e w) :
     q.inductionOn fun i ↦
       have ⟨j, hj, hij⟩ := hmem i
       List.mem_map.mpr ⟨j, hj, Quotient.sound hij.symm⟩
-  rw [(cs.isReduced_of_nodup (nodup_of_pairwise_not_sameCycle hl)).eq,
+  rw [(cs.isReduced_of_nodup hl.nodup).eq,
     ← Nat.card_congr (Equiv.ofBijective _ (hnd.getBijectionOfForallMemList _ hcover).property)]
   simp
 
