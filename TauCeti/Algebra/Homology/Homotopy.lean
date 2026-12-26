@@ -81,8 +81,10 @@ index is a difference.
 maps out of the coproduct are homotopic as soon as their restrictions to every summand are.
 Dually, `Homotopy.ofIsLimit` glues homotopies along a product of complexes computed degreewise.
 
-`Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities of a
-homotopy between maps of `ℕ`-indexed chain complexes of modules, evaluated on elements.
+`Homotopy.comm_apply_of_rel` is the homotopy identity of a homotopy between maps of complexes of
+modules, evaluated on elements of a degree with a differential into it and one out of it.
+`Homotopy.comm_zero_apply` and `Homotopy.comm_succ_apply` are the homotopy identities for
+`ℕ`-indexed chain complexes.
 
 `CochainComplex.nonempty_homotopy_mkHomToSingle_zero_iff` characterizes null-homotopic chain maps
 from a cochain complex `K` to an object `A` placed in degree `i`: the map given by `φ : Kⁱ ⟶ A` is
@@ -627,9 +629,19 @@ end OfIsLimit
 
 section ModuleCat
 
-variable {R : Type*} [Ring R] {P Q : ChainComplex (ModuleCat R) ℕ} {e e' : P ⟶ Q}
+variable {R : Type*} [Ring R]
 
 namespace Homotopy
+
+/-- The homotopy identity on elements, in a degree `i` with differentials `i ⟶ j` and `k ⟶ i`. -/
+theorem comm_apply_of_rel {ι : Type*} {c : ComplexShape ι}
+    {K L : HomologicalComplex (ModuleCat R) c} {f g : K ⟶ L} (h : Homotopy f g) {i j k : ι}
+    (hij : c.Rel i j) (hki : c.Rel k i) (x : K.X i) :
+    f.f i x = h.hom j i (K.d i j x) + L.d k i (h.hom i k x) + g.f i x := by
+  rw [h.comm i, dNext_eq _ hij, prevD_eq _ hki]
+  simp
+
+variable {P Q : ChainComplex (ModuleCat R) ℕ} {e e' : P ⟶ Q}
 
 /-- The homotopy identity in degree zero, on elements: the difference of the two maps is the
 boundary of the homotopy. -/
@@ -643,10 +655,8 @@ theorem comm_zero_apply (h : Homotopy e e') (x : P.X 0) :
 theorem comm_succ_apply (h : Homotopy e e') (n : ℕ) (x : P.X (n + 1)) :
     e.f (n + 1) x =
       h.hom n (n + 1) (P.d (n + 1) n x) + Q.d (n + 2) (n + 1) (h.hom (n + 1) (n + 2) x) +
-        e'.f (n + 1) x := by
-  have hc := h.comm (n + 1)
-  rw [dNext_succ_chainComplex, prevD_chainComplex] at hc
-  simpa [add_assoc] using congrArg (fun φ : P.X (n + 1) ⟶ Q.X (n + 1) ↦ φ x) hc
+        e'.f (n + 1) x :=
+  h.comm_apply_of_rel (ComplexShape.down_mk _ _ rfl) (ComplexShape.down_mk _ _ rfl) x
 
 /-- On a cycle, the difference of homotopic maps is the boundary of the homotopy. -/
 theorem d_hom_apply_of_d_eq_zero (h : Homotopy e e') {n : ℕ} (x : P.X n)
