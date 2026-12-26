@@ -18,8 +18,9 @@ import TauCeti.AlgebraicGeometry.Quotient.FiniteGroup.Glued.Restrict
 Let `𝒫` be a relatively representable moduli problem over `Ell/B`, and let `𝒬` be a rigidifier: a
 representable moduli problem, étale and surjective over `Ell/B`, with an action of a finite group
 `G` which is transitive on the level structures of elliptic curves over algebraically closed fields.
-Then `(𝒫, 𝒬)` is represented by a scheme `𝕄(𝒫, 𝒬)` with an action of `G`, and the quotient `𝕄(𝒫,
-𝒬)/G` is a coarse moduli scheme for `𝒫`. Here `𝒫` need not be rigid.
+Then `(𝒫, 𝒬)` is represented by a scheme `𝕄(𝒫, 𝒬)` with an action of `G`. If the `G`-invariant
+affine opens cover `𝕄(𝒫, 𝒬)`, for instance if it is affine over `B`, then the quotient `𝕄(𝒫, 𝒬)/G`
+is a coarse moduli scheme for `𝒫`. Here `𝒫` need not be rigid.
 
 For `N ≥ 3` invertible on `B`, the naive full level problem `[Γ(N)]^naive` with the action of
 `GL₂(ℤ/N)` is a rigidifier, so that every relatively representable `𝒫` which is affine over `Ell/B`
@@ -52,8 +53,9 @@ variable {B : Scheme.{u}} {P Q : ModuliProblem B} {V : EllObj B}
 
 /-- **The quotient of the rigidified moduli scheme is a coarse moduli scheme.** Let `V` represent
 `(𝒫, 𝒬)`, where `𝒬` is étale and surjective over `Ell/B` with an action `ρ` of a finite group `G`
-transitive on geometric points. Then the projection from `𝕄(𝒫, 𝒬) = V.base` to its quotient by `G`
-is a coarse atlas for `𝒫`. -/
+transitive on geometric points, and suppose that the `G`-invariant affine opens cover
+`𝕄(𝒫, 𝒬) = V.base`. Then the projection from `V.base` to its quotient by `G` is a coarse atlas for
+`𝒫`. -/
 theorem isCoarseAtlas_projection (D : Q.RelRepData) (he : D.HasProperty @Etale)
     (hs : D.HasProperty @Surjective) (hρ : ActsTransitivelyOnGeometricPoints ρ)
     (hσ : HasInvariantAffineCover (simultaneousBaseAction R ρ)) :

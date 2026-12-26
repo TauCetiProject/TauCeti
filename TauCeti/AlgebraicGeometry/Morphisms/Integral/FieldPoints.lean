@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Integral.Normal
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.Normal
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.ResidueField
+import TauCeti.RingTheory.IntegralClosure.ExtendAlgHom
 
 /-!
 # Integral morphisms with lifts of field-valued points
@@ -72,8 +73,7 @@ theorem isIso_of_isIntegralHom_of_fieldValuedPoint_lifts [IsIntegral X] [IsNorma
 extending the field. -/
 theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Type u} [Field K]
     [IsAlgClosed K] (t : Spec (.of K) ⟶ Y) : ∃ x : Spec (.of K) ⟶ X, x ≫ f = t := by
-  -- the fibre product is the spectrum of a nonzero integral `K`-algebra `A`, and the residue field
-  -- of `A` at a maximal ideal is `K`
+  -- the fibre product is the spectrum of a nonzero integral `K`-algebra, which maps to `K`
   let W := pullback f t
   have : IsAffine W := isAffine_of_isAffineHom (pullback.snd f t)
   have : Nonempty W := ⟨((pullback.snd f t).surjective default).choose⟩
@@ -82,20 +82,11 @@ theorem exists_comp_eq_of_isIntegralHom [IsIntegralHom f] [Surjective f] {K : Ty
   have hi : φ.hom.IsIntegral := by
     rw [← IsIntegralHom.SpecMap_iff, hφ]
     infer_instance
-  obtain ⟨m, hm⟩ := Ideal.exists_maximal Γ(W, ⊤)
-  let ψ := φ ≫ CommRingCat.ofHom (Ideal.Quotient.mk m)
-  have hψ : Function.Bijective ψ.hom := by
-    let := ψ.hom.toAlgebra
-    have : Algebra.IsIntegral K (Γ(W, ⊤) ⧸ m) :=
-      ⟨hi.trans _ _ ((Ideal.Quotient.mk m).isIntegral_of_surjective Ideal.Quotient.mk_surjective)⟩
-    exact IsAlgClosed.algebraMap_bijective_of_isIntegral
-  have : IsIso ψ := (ConcreteCategory.isIso_iff_bijective ψ).mpr hψ
-  have h : Spec.map ψ = Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫ W.isoSpec.inv ≫
-      pullback.snd f t := by rw [Spec.map_comp, hφ]
-  refine ⟨inv (Spec.map ψ) ≫ Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk m)) ≫
-    W.isoSpec.inv ≫ pullback.fst f t, ?_⟩
-  simp only [Category.assoc]
-  rw [pullback.condition, IsIso.inv_comp_eq, h]
-  simp only [Category.assoc]
+  obtain ⟨χ, hχ⟩ := φ.hom.exists_ringHom_comp_eq_of_isIntegral (RingHom.id K) hi
+    (by rw [(RingHom.injective_iff_ker_eq_bot _).mp φ.hom.injective]; exact bot_le)
+  have hφχ : φ ≫ CommRingCat.ofHom χ = 𝟙 _ := CommRingCat.hom_ext hχ
+  refine ⟨Spec.map (CommRingCat.ofHom χ) ≫ W.isoSpec.inv ≫ pullback.fst f t, ?_⟩
+  rw [Category.assoc, Category.assoc, pullback.condition, ← Category.assoc W.isoSpec.inv, ← hφ,
+    ← Spec.map_comp_assoc, hφχ, Spec.map_id, Category.id_comp]
 
 end AlgebraicGeometry.Scheme.Hom

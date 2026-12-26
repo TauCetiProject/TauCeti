@@ -57,20 +57,20 @@ variable {B' : Scheme.{u}} {j : B' ⟶ B} (C : CoarseModuliData (P.restrict j))
 /-- The **partial classifying morphism**: for coarse moduli data `C` of the restriction of `𝒫` along
 `j : B' ⟶ B`, a level structure `α` on an object `X` of `Ell/B` is classified, after restriction to
 the inverse image of `B'` in the base of `X`, by a morphism to `C.M`. -/
-noncomputable def classifyOn (X : EllObj B) (α : P.obj (op X)) :
+private noncomputable def classifyOn (X : EllObj B) (α : P.obj (op X)) :
     pullback X.structureMap j ⟶ C.M :=
   C.classify (X.pullback j) (P.map (X.pullbackHom j).op α)
 
 /-- The partial classifying morphism is a morphism over `B'`. -/
 @[reassoc (attr := simp)]
-theorem classifyOn_over (X : EllObj B) (α : P.obj (op X)) :
+private theorem classifyOn_over (X : EllObj B) (α : P.obj (op X)) :
     C.classifyOn X α ≫ C.structureMap = pullback.snd X.structureMap j :=
   C.classify_over _ _
 
 /-- Naturality of the partial classifying morphism along an arrow `f : X ⟶ Y`, tested on a
 `W`-valued point `w` of the inverse image of `B'` in the base of `X` with image `w'` in that of `Y`.
 -/
-theorem classifyOn_natural {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y))
+private theorem classifyOn_natural {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y))
     {W : Scheme.{u}} (w : W ⟶ pullback X.structureMap j) (w' : W ⟶ pullback Y.structureMap j)
     (h₁ : w ≫ pullback.fst _ _ ≫ f.base = w' ≫ pullback.fst _ _)
     (h₂ : w ≫ pullback.snd _ _ = w' ≫ pullback.snd _ _) :
@@ -89,11 +89,14 @@ theorem classifyOn_natural {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y))
   have hw : w ≫ pullback.map X.structureMap j Y.structureMap j f.base (𝟙 B') (𝟙 B) (by simp)
       (by simp) = w' := pullback.hom_ext (by simpa using h₁) (by simpa using h₂)
   rw [h, he, ← hw]
+  -- the base of `Y.pullback j` is the fibre product, by `EllObj.pullback_base`
   exact (Category.assoc _ _ _).symm
 
 /-- For an object `X` of `Ell/B'`, regarded as an object of `Ell/B`, and a morphism `c` from its
 base to `B₂` over `B`: the section `(𝟙, c)` of the projection from the inverse image of `B₂` in the
-base of `X`. -/
+base of `X`. The base and the structure morphism of `(EllObj.map j).obj X` are `X.base` and
+`X.structureMap ≫ j`, by `EllObj.map_obj_base` and `EllObj.map_obj_structureMap`; this definition
+and the lemmas on it are the place where the two are identified. -/
 private noncomputable def mapLift {B₂ : Scheme.{u}} {j₂ : B₂ ⟶ B} (X : EllObj B') (c : X.base ⟶ B₂)
     (hc : c ≫ j₂ = X.structureMap ≫ j) :
     X.base ⟶ pullback ((EllObj.map j).obj X).structureMap j₂ :=
@@ -200,6 +203,7 @@ private theorem exists_transition [IsOpenImmersion i] [Mono j₂] (h₁ : C₁.I
     refine (C₂.classifyOn_natural ((EllObj.map j₁).map f) α _
       (f.base ≫ mapLift Y (c ≫ t) (comp_overlap_snd w hc)) ?_ ?_).trans (Category.assoc _ _ _)
     · rw [mapLift_fst_assoc, Category.assoc, mapLift_fst, EllObj.map_map_base]
+      -- the base of `(EllObj.map j₁).obj Y` is `Y.base`, by `EllObj.map_obj_base`
       exact (Category.comp_id _).symm
     · rw [mapLift_snd, Category.assoc, Category.assoc, mapLift_snd]
   refine ⟨φ, fun X α W p ↦ ?_⟩
@@ -219,6 +223,7 @@ private theorem exists_transition [IsOpenImmersion i] [Mono j₂] (h₁ : C₁.I
     rw [hα, C₁.classify_natural, hr]
     exact p.c_fst
   refine (hφ Y α' p.c hc).trans (C₂.classifyOn_natural _ α _ _ ?_ ?_)
+  -- the base of `Y` is `W`, by definition of `baseChangeFunctor`
   · rw [hq]
     exact (mapLift_fst_assoc Y _ _ _).trans p.fst_eq
   · exact (mapLift_snd Y _ _).trans (p.c_snd w)
@@ -282,17 +287,18 @@ section Charts
 
 variable {B' : Scheme.{u}} {j : B' ⟶ B} (C : CoarseModuliData (P.restrict j)) {M : Scheme.{u}}
   {ι : C.M ⟶ M} {γ : ∀ X : EllObj B, P.obj (op X) → (X.base ⟶ M)}
-  (hγ : ∀ X α, pullback.fst X.structureMap j ≫ γ X α = C.classifyOn X α ≫ ι)
 
-include hγ in
 /-- The glued classifying morphisms `γ` extend those of `C`. -/
-private theorem classify_comp (X : EllObj B') (α : (P.restrict j).obj (op X)) :
+private theorem classify_comp
+    (hγ : ∀ X α, pullback.fst X.structureMap j ≫ γ X α = C.classifyOn X α ≫ ι)
+    (X : EllObj B') (α : (P.restrict j).obj (op X)) :
     C.classify X α ≫ ι = γ ((EllObj.map j).obj X) α := by
   rw [← C.mapLift_classifyOn X α, Category.assoc, ← hγ, mapLift_fst_assoc]
 
-include hγ in
 /-- Glued classifying morphisms are natural over the inverse image of `B'`. -/
-private theorem fst_comp_natural {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)) :
+private theorem fst_comp_natural
+    (hγ : ∀ X α, pullback.fst X.structureMap j ≫ γ X α = C.classifyOn X α ≫ ι)
+    {X Y : EllObj B} (f : X ⟶ Y) (α : P.obj (op Y)) :
     pullback.fst X.structureMap j ≫ γ X (P.map f.op α) =
       pullback.fst X.structureMap j ≫ f.base ≫ γ Y α := by
   let m : pullback X.structureMap j ⟶ pullback Y.structureMap j :=
@@ -317,27 +323,33 @@ private theorem exists_classify_comp_eq {Z : Scheme.{u}}
   exact ⟨ψ, hψ, fun X α ↦ (hψ _ _).trans <| (hg (X.pullbackHom j) α).trans <|
     congrArg (· ≫ g X α) (EllObj.pullbackHom_base j X)⟩
 
-include hγ in
 /-- Geometric points of `M` which lie in `C.M` are classified by an elliptic curve with level
 structure. -/
-private theorem exists_eq_of_comp (k : Type u) [Field k] [IsAlgClosed k]
+private theorem exists_eq_of_comp
+    (hγ : ∀ X α, pullback.fst X.structureMap j ≫ γ X α = C.classifyOn X α ≫ ι)
+    (k : Type u) [Field k] [IsAlgClosed k]
     (t : Spec (.of k) ⟶ C.M) :
     ∃ (s : Spec (.of k) ⟶ B) (E : EllipticCurveGeom (Spec (.of k))) (α : P.obj (op ⟨_, s, E⟩)),
       γ ⟨_, s, E⟩ α = t ≫ ι := by
   obtain ⟨s, E, α, h⟩ := C.surjective_algClosed k t
+  -- `(EllObj.map j).obj ⟨_, s, E⟩` is `⟨_, s ≫ j, E⟩`, by definition of `EllObj.map`
   exact ⟨s ≫ j, E, α, (C.classify_comp hγ ⟨_, s, E⟩ α).symm.trans (congrArg (· ≫ ι) h)⟩
 
-include hγ in
 /-- Elliptic curves with level structure over a geometric point of `B'` which have the same image in
 `M` are isomorphic. -/
-private theorem exists_iso_of_eq [Mono ι] (k : Type u) [Field k] [IsAlgClosed k]
+private theorem exists_iso_of_eq
+    (hγ : ∀ X α, pullback.fst X.structureMap j ≫ γ X α = C.classifyOn X α ≫ ι)
+    [Mono ι] (k : Type u) [Field k] [IsAlgClosed k]
     (s : Spec (.of k) ⟶ B') (E E' : EllipticCurveGeom (Spec (.of k)))
     (α : P.obj (op ⟨_, s ≫ j, E⟩)) (α' : P.obj (op ⟨_, s ≫ j, E'⟩))
     (h : γ ⟨_, s ≫ j, E⟩ α = γ ⟨_, s ≫ j, E'⟩ α') :
     ∃ σ : (⟨_, s ≫ j, E⟩ : EllObj B) ≅ ⟨_, s ≫ j, E'⟩,
       σ.hom.base = 𝟙 _ ∧ P.map σ.hom.op α' = α := by
+  -- `(EllObj.map j).obj ⟨_, s, E⟩` is `⟨_, s ≫ j, E⟩`, by definition of `EllObj.map`
   obtain ⟨σ, hσ, hα⟩ := C.injective_algClosed k s E E' α α' <| (cancel_mono ι).mp <|
     (C.classify_comp hγ ⟨_, s, E⟩ α).trans (h.trans (C.classify_comp hγ ⟨_, s, E'⟩ α').symm)
+  -- `(EllObj.map j).mapIso σ` has the same morphism of bases as `σ`, by `EllObj.map_map_base`, and
+  -- `P.restrict j` is the composite of `EllObj.map j` with `P`
   exact ⟨(EllObj.map j).mapIso σ, hσ, hα⟩
 
 end Charts

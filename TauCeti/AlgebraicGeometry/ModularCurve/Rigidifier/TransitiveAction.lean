@@ -12,7 +12,7 @@ import TauCeti.AlgebraicGeometry.Descent.Galois
 /-!
 # Transitive actions on a rigidifier
 
-Let a group `G` act on a moduli problem `𝒬` over `Ell/B`. This file studies the condition that `G`
+Let `G` act on a moduli problem `𝒬` over `Ell/B`. This file studies the condition that `G`
 permutes transitively the `𝒬`-structures on every elliptic curve over an algebraically closed field.
 For `N ≠ 0` it holds for `GL₂(ℤ/N)` acting on the naive full level problem `[Γ(N)]^naive`.
 
@@ -82,7 +82,7 @@ theorem actsTransitivelyOnGeometricPoints_gammaNaiveAction {N : ℕ} [NeZero N] 
     adjugateTranspose_adjugateTranspose (Fintype.card_fin 2)]
   exact hg.symm
 
-variable {G : Type*} [Group G] {ρ : G →* Aut Q}
+variable {G : Type*} [Monoid G] {ρ : G →* Aut Q}
 
 /-- If `G` acts transitively on geometric points, then it permutes transitively the points of the
 representing scheme `𝒬_{E/S}` over a geometric point of `S`. -/

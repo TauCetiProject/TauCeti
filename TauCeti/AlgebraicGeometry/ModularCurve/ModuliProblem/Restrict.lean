@@ -90,7 +90,9 @@ theorem RelRepData.restrict_rep (D : P.RelRepData) (X : EllObj B') :
 restriction. -/
 theorem RelRepData.HasProperty.restrict {D : P.RelRepData} {W : MorphismProperty Scheme.{u}}
     (h : D.HasProperty W) : (D.restrict p).HasProperty W :=
-  (hasProperty_iff _).2 fun X ↦ (hasProperty_iff _).1 h ((EllObj.map p).obj X)
+  (hasProperty_iff _).2 fun X ↦ by
+    rw [D.restrict_rep]
+    exact (hasProperty_iff _).1 h ((EllObj.map p).obj X)
 
 /-- **Representing objects commute with change of the base scheme.** If `P` is represented by the
 object `U` of `Ell/B`, then its restriction to `Ell/B'` along `p : B' ⟶ B` is represented by the

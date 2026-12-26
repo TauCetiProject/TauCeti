@@ -57,8 +57,8 @@ form for functions on an affine `𝕄(𝒫, [Γ(N)])`
 
 * `TauCeti.AlgebraicGeometry.ModuliProblem.simultaneousAction`: the action of `G` on an object
   representing `(𝒫, 𝒬)`, induced by an action of `G` on `𝒬`.
-* `TauCeti.AlgebraicGeometry.ModuliProblem.simultaneousBaseAction`: for a group `G`, the induced
-  action on the scheme `𝕄(𝒫, 𝒬)`.
+* `TauCeti.AlgebraicGeometry.ModuliProblem.simultaneousBaseAction`: the induced action
+  on the scheme `𝕄(𝒫, 𝒬)`.
 * `TauCeti.AlgebraicGeometry.ModuliProblem.simultaneousSectionsAction`: for a group `G`, the
   induced action on the ring of functions `Γ(𝕄(𝒫, 𝒬), ⊤)`, by pullback along inverses.
 
@@ -130,6 +130,24 @@ theorem homEquiv_comp_simultaneousAction_inv (g : G) {X : EllObj B} (f : X ⟶ V
   exact Prod.ext (Functor.Monoidal.whiskerLeft_app_apply_fst _ _)
     (Functor.Monoidal.whiskerLeft_app_apply_snd _ _)
 
+/-- **The action on the simultaneous moduli scheme.** If `G` acts on `𝒬` and `V` represents
+`(𝒫, 𝒬)`, then `G` acts on the scheme `𝕄(𝒫, 𝒬) = V.base`: `g` acts as the morphism of bases of the
+automorphism `σ_g` of `simultaneousAction`. -/
+noncomputable def simultaneousBaseAction : G →* Aut V.base :=
+  ((EllObj.forget B ⋙ Over.forget B).mapAut V).comp (simultaneousAction R ρ)
+
+/-- An element `g` acts on `𝕄(𝒫, 𝒬)` as the morphism of bases of `σ_g`. -/
+@[simp]
+theorem simultaneousBaseAction_asIso_hom (g : G) :
+    (simultaneousBaseAction R ρ g).asIso.hom = (simultaneousAction R ρ g).asIso.hom.base :=
+  -- the forgetful functors send `σ_g` to its morphism of bases by `EllObj.forget_map`
+  congrArg Iso.hom ((EllObj.forget B ⋙ Over.forget B).mapAut_apply_asIso V _)
+
+/-- The action on `𝕄(𝒫, 𝒬)` is over the base scheme `B`. -/
+theorem simultaneousBaseAction_asIso_hom_comp_structureMap (g : G) :
+    (simultaneousBaseAction R ρ g).asIso.hom ≫ V.structureMap = V.structureMap := by
+  rw [simultaneousBaseAction_asIso_hom, EllObj.Hom.base_structureMap]
+
 /-- **A rigid problem makes a free action on a rigidifier free on the simultaneous moduli scheme**
 (the freeness step in Katz and Mazur's proof of Theorem 4.7.0). Let `𝒫` be rigid, let `G` act on
 `𝒬` freely over nonempty bases, and let `V` represent `(𝒫, 𝒬)`. If a point `x : T ⟶ V.base` with
@@ -186,24 +204,6 @@ end Monoid
 section Group
 
 variable {G : Type*} [Group G] (ρ : G →* Aut Q)
-
-/-- **The action on the simultaneous moduli scheme.** If a group `G` acts on `𝒬` and `V` represents
-`(𝒫, 𝒬)`, then `G` acts on the scheme `𝕄(𝒫, 𝒬) = V.base`: `g` acts as the morphism of bases of the
-automorphism `σ_g` of `simultaneousAction`. -/
-noncomputable def simultaneousBaseAction : G →* Aut V.base :=
-  ((EllObj.forget B ⋙ Over.forget B).mapAut V).comp (simultaneousAction R ρ)
-
-/-- An element `g` acts on `𝕄(𝒫, 𝒬)` as the morphism of bases of `σ_g`. -/
-@[simp]
-theorem simultaneousBaseAction_asIso_hom (g : G) :
-    (simultaneousBaseAction R ρ g).asIso.hom = (simultaneousAction R ρ g).asIso.hom.base :=
-  -- the forgetful functors send `σ_g` to its morphism of bases by `EllObj.forget_map`
-  congrArg Iso.hom ((EllObj.forget B ⋙ Over.forget B).mapAut_apply_asIso V _)
-
-/-- The action on `𝕄(𝒫, 𝒬)` is over the base scheme `B`. -/
-theorem simultaneousBaseAction_asIso_hom_comp_structureMap (g : G) :
-    (simultaneousBaseAction R ρ g).asIso.hom ≫ V.structureMap = V.structureMap := by
-  rw [simultaneousBaseAction_asIso_hom, EllObj.Hom.base_structureMap]
 
 /-- **The action on the functions of the simultaneous moduli scheme.** If a group `G` acts on `𝒬`
 and `V` represents `(𝒫, 𝒬)`, then `G` acts on the ring of functions `Γ(𝕄(𝒫, 𝒬), ⊤)` by pullback

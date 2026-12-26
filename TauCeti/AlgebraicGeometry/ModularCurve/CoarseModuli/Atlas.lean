@@ -113,9 +113,21 @@ theorem classify_natural {X Y : EllObj B} (g : X ⟶ Y) (α : P.obj (op Y)) :
     h.classify X (P.map g.op α) = g.base ≫ h.classify Y α :=
   (descInvariant_naturality q _ _ g α).symm
 
+/-- The morphism `q` classifies `s`. -/
+@[simp]
+theorem classify_self : h.classify V s = q := descInvariant_self q _ _
+
 /-- The classifying morphism of a pullback of `s` along `r` is `r` followed by `q`. -/
 theorem classify_map {X : EllObj B} (r : X ⟶ V) : h.classify X (P.map r.op s) = r.base ≫ q := by
-  rw [h.classify_natural, classify, descInvariant_self]
+  rw [h.classify_natural, h.classify_self]
+
+/-- The classifying morphisms are morphisms over `B`. -/
+@[reassoc (attr := simp)]
+theorem classify_over (X : EllObj B) (α : P.obj (op X)) : h.classify X α ≫ f = X.structureMap :=
+  congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
+    (t := fun X α ↦ h.classify X α ≫ f) (u := fun X _ ↦ X.structureMap)
+    h.isFppfLocallyPullback (fun g α ↦ by rw [h.classify_natural, Category.assoc])
+    (fun g _ ↦ g.base_structureMap) (by rw [h.classify_self, h.comp_structureMap])) X) α
 
 /-- The classifying morphisms have the universal property of a coarse moduli scheme over every open
 subscheme of `M`. -/
@@ -128,11 +140,15 @@ theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion 
         (by rw [Category.assoc, hc, h.classify_natural]) = a.base ≫ g Y α c hc) :
     ∃! φ : O ⟶ Z, ∀ (X : EllObj B) (α : P.obj (op X)) (c : X.base ⟶ O)
       (hc : c ≫ i = h.classify X α), c ≫ φ = g X α c hc := by
-  -- `VO` is the restriction of `V` to the inverse image of `O`
+  -- `p` is the projection to `V` of its restriction to the inverse image of `O`. Here and below,
+  -- the base of `V.baseChangeFunctor.obj T` is `T.left`, by definition of `baseChangeFunctor`
   let p := V.baseChangeFunctorHom (Over.mk (pullback.fst q i))
   have hp : p.base = pullback.fst q i := EllObj.baseChangeFunctorHom_base _
   have hcO : pullback.snd q i ≫ i = h.classify _ (P.map p.op s) := by
     rw [h.classify_map, hp]; exact pullback.condition.symm
+  have hgc {X : EllObj B} {α α' : P.obj (op X)} {c c' : X.base ⟶ O} (hα : α = α') (hc' : c = c')
+      (hc : c ≫ i = h.classify X α) : g X α c hc = g X α' c' (by rw [← hα, ← hc', hc]) := by
+    subst hα hc'; rfl
   let m : pullback q i ⟶ Z := g _ (P.map p.op s) (pullback.snd q i) hcO
   have hm {W : EllObj B} (k : W ⟶ V) (c : W.base ⟶ O) (hk : k.base ≫ q = c ≫ i) :
       pullback.lift k.base c hk ≫ m = g W (P.map k.op s) c (by rw [h.classify_map, hk]) := by
@@ -146,9 +162,9 @@ theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion 
       rw [← Functor.map_comp_apply, ← op_comp, ha]
     calc pullback.lift k.base c hk ≫ m = a.base ≫ m := congrArg (· ≫ m) hab.symm
       _ = _ := (hg a (P.map p.op s) (pullback.snd q i) hcO).symm
-      _ = _ := by congr 1
+      _ = _ := hgc has hac _
   obtain ⟨φ, hφ, hφu⟩ := h.existsUnique_comp_eq i m fun k l c hk hl hkl ↦ by
-    rw [hm, hm]; congr 1
+    rw [hm, hm]; exact hgc hkl rfl _
   refine ⟨φ, fun X α c hc ↦ ?_, fun ψ hψ ↦ hφu ψ (hψ (V.baseChangeFunctor.obj _) (P.map p.op s)
     (pullback.snd q i) hcO)⟩
   obtain ⟨𝒰, h𝒰⟩ := (isFppfLocallyPullback_iff s α).mp (h.isFppfLocallyPullback X α)
@@ -162,7 +178,7 @@ theorem existsUnique_classify {O Z : Scheme.{u}} (i : O ⟶ M) [IsOpenImmersion 
   calc a.base ≫ c ≫ φ = pullback.lift k.base (a.base ≫ c) hkc ≫ pullback.snd q i ≫ φ := by
         rw [pullback.lift_snd_assoc]; exact (Category.assoc _ _ _).symm
     _ = g _ (P.map k.op s) (a.base ≫ c) _ := by rw [hφ, hm]
-    _ = g _ (P.map a.op α) (a.base ≫ c) _ := by congr 1
+    _ = g _ (P.map a.op α) (a.base ≫ c) _ := hgc hk rfl _
     _ = a.base ≫ g X α c hc := hg a α c hc
 
 /-- Two level structures over an algebraically closed field with the same classifying morphism are
@@ -180,6 +196,7 @@ theorem exists_iso_of_classify_eq {K : Type u} [Field K] [IsAlgClosed K] {b : Sp
     rw [EllObj.comp_base, EllObj.baseChangeFunctorHom_base]
     -- the base of `W.baseChangeFunctor.obj T` is `T.left` by definition of `baseChangeFunctor`
     rfl
+  -- likewise, the base of `⟨_, b, E⟩` is `Spec K`
   let a : (⟨_, b, E⟩ : EllObj B) ⟶ W.baseChangeFunctor.obj (Over.mk e) :=
     EllObj.Hom.lift (p ≫ k) r (𝟙 (Spec (.of K))) (by rw [hpk, ← hk]; exact Category.id_comp _)
   let a' : (⟨_, b, E'⟩ : EllObj B) ⟶ W.baseChangeFunctor.obj (Over.mk e) :=
@@ -197,11 +214,15 @@ theorem exists_iso_of_classify_eq {K : Type u} [Field K] [IsAlgClosed K] {b : Sp
       rw [← EllObj.comp_base, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
     rw [hab, hab'] at h₁
     exact (Category.comp_id _).symm.trans h₁
-  · have h₁ : (a ≫ inv a') ≫ r' = (a ≫ p) ≫ l := by
-      rw [← ha', Category.assoc, IsIso.inv_hom_id_assoc, Category.assoc]
-    rw [Iso.trans_hom, asIso_hom, Iso.symm_hom, asIso_inv, ← Functor.map_comp_apply,
-      ← op_comp, h₁, op_comp, Functor.map_comp_apply, ← hkl, ← Functor.map_comp_apply, ← op_comp,
-      Category.assoc, ha]
+  · have h₁ : (asIso a ≪≫ (asIso a').symm).hom ≫ r' = (a ≫ p) ≫ l := by
+      rw [← ha', Iso.trans_hom, Iso.symm_hom, asIso_hom, asIso_inv, Category.assoc,
+        IsIso.inv_hom_id_assoc, Category.assoc]
+    have h₂ (m : W ⟶ V) : P.map ((a ≫ p) ≫ m).op s = P.map (a ≫ p).op (P.map m.op s) := by
+      rw [op_comp, Functor.map_comp_apply]
+    calc P.map (asIso a ≪≫ (asIso a').symm).hom.op (P.map r'.op s)
+        = P.map ((a ≫ p) ≫ l).op s := by rw [← Functor.map_comp_apply, ← op_comp, h₁]
+      _ = P.map ((a ≫ p) ≫ k).op s := by rw [h₂, h₂, hkl]
+      _ = P.map r.op s := by rw [Category.assoc, ha]
 
 /-- The coarse moduli data attached to a coarse atlas. The definition is exposed because the
 statements about its structure map and classifying morphisms only typecheck when its scheme unfolds
@@ -211,14 +232,7 @@ noncomputable def coarseModuliData : CoarseModuliData P where
   M := M
   structureMap := f
   classify := h.classify
-  classify_over X α := by
-    refine congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
-      (t := fun X α ↦ h.classify X α ≫ f) (u := fun X _ ↦ X.structureMap)
-      h.isFppfLocallyPullback (fun g α ↦ by rw [h.classify_natural, Category.assoc])
-      (fun g _ ↦ g.base_structureMap) ?_) X) α
-    have := h.classify_map (𝟙 V)
-    rw [op_id, Functor.map_id_apply, EllObj.id_base, Category.id_comp] at this
-    rw [this, h.comp_structureMap]
+  classify_over := h.classify_over
   classify_natural := h.classify_natural
   universal Z g hg := by
     obtain ⟨φ, hφ, hφu⟩ := h.existsUnique_classify (𝟙 M) (fun X α _ _ ↦ g X α)

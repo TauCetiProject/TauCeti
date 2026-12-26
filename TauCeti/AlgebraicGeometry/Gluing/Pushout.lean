@@ -423,10 +423,13 @@ lemma isIso_pushout_desc (hcover : α.opensRange ⊔ β.opensRange = ⊤) :
   simpa only [Scheme.Hom.coe_opensRange, TopologicalSpace.Opens.coe_top] using
     (range_pushout_desc f g α β h.w).trans hcover'
 
+omit [IsOpenImmersion f] [IsOpenImmersion g] in
 include h in
 /-- A cartesian square of open immersions covering `S` is also a pushout square: a morphism out of
 `S` is a pair of morphisms out of the two charts which agree on the overlap. -/
 lemma isPushout_of_isPullback (hcover : α.opensRange ⊔ β.opensRange = ⊤) : IsPushout f g α β :=
+  have : IsOpenImmersion f := MorphismProperty.of_isPullback h.flip ‹IsOpenImmersion β›
+  have : IsOpenImmersion g := MorphismProperty.of_isPullback h ‹IsOpenImmersion α›
   have := isIso_pushout_desc f g α β h hcover
   .of_iso_pushout h.toCommSq (asIso (pushout.desc α β h.w)).symm (by simp) (by simp)
 

@@ -219,10 +219,7 @@ theorem existsUnique_comp_eq_of_etale_of_transitive {X P Z : Scheme.{u}} {π : P
             ((congr($hp _)).trans (Scheme.fromSpecAlgebraicClosure_apply _ _ _))⟩ }
   have hw : pullback.fst π π ≫ h = pullback.snd π π ≫ h :=
     𝒰.hom_ext _ _ fun (i : ι) ↦ by simp [𝒰, t, hh]
-  have he {T : Scheme.{u}} (a b : T ⟶ P) (hab : a ≫ π = b ≫ π) : a ≫ h = b ≫ h := by
-    simpa using pullback.lift a b hab ≫= hw
-  exact ⟨EffectiveEpi.desc π h he, EffectiveEpi.fac π h he,
-    fun d hd ↦ EffectiveEpi.uniq π h he d hd⟩
+  exact π.existsUnique_comp_eq_of_pullback_fst_comp_eq_snd_comp π h h hw
 
 end Transitive
 
