@@ -159,9 +159,8 @@ theorem graphCoefficientSequence_g (s t : E →[G] V) (M : Rep.{u} k G) :
 
 /-- The morphism of coefficient sequences of a `G`-graph that a morphism `f : M ⟶ M'` of
 representations induces: `f` itself, and postcomposition with `f` on the cochains on the vertices
-and on the edges. The body is exposed so that its components are the maps of internal homs
-definitionally, as for `TauCeti.graphCoefficientSequence`. -/
-@[expose, simps] def graphCoefficientSequenceMap (s t : E →[G] V) {M M' : Rep.{u} k G}
+and on the edges. -/
+def graphCoefficientSequenceMap (s t : E →[G] V) {M M' : Rep.{u} k G}
     (f : M ⟶ M') : graphCoefficientSequence k s t M ⟶ graphCoefficientSequence k s t M' where
   τ₁ := f
   τ₂ := (Rep.ihom (Rep.ofMulAction k G V)).map f
@@ -174,6 +173,21 @@ definitionally, as for `TauCeti.graphCoefficientSequence`. -/
     refine (map_smul f.hom _ m).symm.trans ?_
     exact congrArg f.hom (constCochain_hom_apply k V M m x).symm
   comm₂₃ := ((MonoidalClosed.pre (graphBoundary k s t)).naturality f).symm
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₁ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₁ = f :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₂ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₂ = (Rep.ihom (Rep.ofMulAction k G V)).map f :=
+  (rfl)
+
+@[simp]
+theorem graphCoefficientSequenceMap_τ₃ (s t : E →[G] V) {M M' : Rep.{u} k G} (f : M ⟶ M') :
+    (graphCoefficientSequenceMap k s t f).τ₃ = (Rep.ihom (Rep.ofMulAction k G E)).map f :=
+  (rfl)
 
 /-- If the oriented chain sequence of a `G`-graph is short exact, so is its coefficient sequence
 `0 ⟶ M ⟶ Homₖ(k[V], M) ⟶ Homₖ(k[E], M) ⟶ 0`, for every representation `M`. The underlying

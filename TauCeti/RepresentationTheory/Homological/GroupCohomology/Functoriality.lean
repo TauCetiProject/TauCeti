@@ -242,9 +242,10 @@ theorem map_bijective {H : Type u} [Group H] {A : Rep k H} {B : Rep k G} {f : G 
   let e' : A.V ≃ₗ[k] B.V := LinearEquiv.ofBijective φ.hom.toLinearMap hφ
   have he (h : H) : e'.toLinearMap ∘ₗ A.ρ h = B.ρ (e h) ∘ₗ e'.toLinearMap := by
     obtain ⟨g, rfl⟩ := hf.surjective h
-    rw [show e (f g) = g from (MulEquiv.ofBijective f hf).symm_apply_apply g]
+    rw [← MulEquiv.ofBijective_apply f hf, MulEquiv.symm_apply_apply]
     exact LinearMap.ext fun v ↦ Rep.hom_comm_apply φ g v
-  have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans (map_congr rfl rfl n)
+  have h : (mapIso e e' he n).hom = map f φ n := (mapIso_hom _ _ _ n).trans <|
+    map_congr (by ext; simp [e]) (by ext; simp [e']) n
   exact h ▸ (mapIso e e' he n).toLinearEquiv.bijective
 
 /-- In degree zero, a compatible pair `(f, φ)` with `φ` injective induces an injection: on

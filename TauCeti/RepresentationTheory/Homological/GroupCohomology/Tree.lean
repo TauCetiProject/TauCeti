@@ -167,6 +167,7 @@ theorem _root_.Rep.treeδ_naturality {M' : Rep.{u} k G} (f : M ⟶ M')
   rw [Rep.treeδ_apply, Rep.treeδ_apply]
   have hδ := _root_.groupCohomology.δ_naturality (graphCoefficientSequence_shortExact k h M)
     (graphCoefficientSequence_shortExact k h M') (graphCoefficientSequenceMap k s t f) n (n + 1) rfl
+  rw [graphCoefficientSequenceMap_τ₁, graphCoefficientSequenceMap_τ₃] at hδ
   refine congr(($hδ).hom ((M.groupCohomologyIhomOfMulActionEquiv he n).symm z)).trans
     (congrArg (δ (graphCoefficientSequence_shortExact k h M') n (n + 1) rfl) ?_)
   refine (LinearEquiv.eq_symm_apply _).2 (funext fun j ↦ ?_)
