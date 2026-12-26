@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Order.SuccPred.Tree
 public import Mathlib.Order.Sigma
-public import Mathlib.Data.Set.Card
+public import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Decomposing a rooted tree at its root
@@ -31,11 +31,9 @@ variable {T : RootedTree}
 /-- The root lies outside every immediate subtree. Thus on finite trees the number of
 vertices decreases strictly on passing to any immediate subtree. -/
 theorem card_subtree_lt [Finite T] (s : T.subtrees) :
-    Nat.card (SubRootedTree.coeTree s.val) < Nat.card T := by
-  apply Set.ncard_lt_card (s := Set.Ici s.val.root)
-  intro h
-  exact s.val.root_ne_bot_of_mem_subtrees s.property
-    (le_bot_iff.mp (Set.mem_Ici.mp (h.symm ▸ Set.mem_univ (⊥ : T))))
+    Nat.card (SubRootedTree.coeTree s.val) < Nat.card T :=
+  Finite.card_subtype_lt (p := (· ∈ s.val)) (x := (⊥ : T))
+    (s.val.bot_mem_iff.not.mpr (s.val.root_ne_bot_of_mem_subtrees s.property))
 
 variable {ι : Type*} {α : ι → Type*} [∀ i, PartialOrder (α i)]
 
