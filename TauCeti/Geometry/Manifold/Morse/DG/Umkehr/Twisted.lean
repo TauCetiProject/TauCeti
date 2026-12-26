@@ -66,7 +66,10 @@ coefficient ring, as in `𝔽₂`
 
 The laws `id_! = id` and `(ψ ∘ φ)_! = φ_! ∘ ψ_!` for the twisted Umkehr maps are proved in
 `TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Identity` and
-`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Composition`.
+`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Composition`. For an
+orientation-true map between manifolds of the same dimension, `φ_* ∘ φ_!` is chain homotopic to
+multiplication by a scalar when the DG Morse complex of `-f₁` with loop-chain coefficients is a
+Brown model (`TauCeti.Geometry.Manifold.Morse.DG.Umkehr.Twisted.Degree`).
 
 ## Main definitions
 
