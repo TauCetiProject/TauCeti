@@ -264,7 +264,7 @@ private theorem exists_iso_pullback_fromNormalization {Y Y' : Scheme.{u}} (f : Y
 open immersion such that the local rings of `X` at the points outside `U` are integrally closed
 domains, and let `𝒲` be an open cover of `X`. If, over every chart `Wᵢ` of `𝒲`, the restriction of a
 finite étale cover `V` of `U` to `U ×_X Wᵢ` extends to a finite étale cover of `Wᵢ`, then `V`
-extends to a finite étale cover of `X`. It is the relative normalization of `X` in `V`. -/
+extends to a finite étale cover of `X`. -/
 theorem essImage_pullback_of_openCover
     (hX : ∀ x ∉ Set.range j, IsDomain (X.presheaf.stalk x) ∧
       IsIntegrallyClosed (X.presheaf.stalk x))

@@ -17,7 +17,7 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.RegularDivisor
 import TauCeti.AlgebraicGeometry.FiniteEtale.SpreadingOut
 import TauCeti.AlgebraicGeometry.FiniteEtale.ZariskiLocal
 import TauCeti.AlgebraicGeometry.Morphisms.CodimensionOne.TamelyRamifiedAlong
-import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.AlgebraicGeometry.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.Scheme.Regular.LocalRing
 import TauCeti.RingTheory.RegularLocalRing.Normal
@@ -121,16 +121,6 @@ theorem essImage_pullback_puncturedSpectrum_ι_of_isUnramifiedInCodimOne {A : Ty
 
 variable {X : Scheme.{u}} [IsLocallyNoetherian X] {U : X.Opens}
 
-omit [IsLocallyNoetherian X] in
-/-- A point outside a retrocompact dense open has codimension at least one. -/
-private theorem one_le_coheight_of_notMem [QuasiCompact U.ι] (hU : Dense (U : Set X)) {x : X}
-    (hx : x ∉ U) : 1 ≤ Order.coheight x := by
-  have := Opens.isDominant_ι hU
-  obtain ⟨u, hu⟩ := U.ι.exists_specializes_of_isDominant x
-  exact Order.one_le_iff_pos.mpr <| Order.coheight_pos.mpr fun hmax ↦ hx <|
-    (Scheme.le_iff_specializes.mp (hmax (Scheme.le_iff_specializes.mpr hu))).mem_open
-      U.isOpen u.property
-
 /-- A finite étale cover `V` of a dense open `U`, unramified over `X` in codimension one, extends to
 an open `W ⊇ U` containing any given codimension-one point `ξ ∉ U` at which `X` is regular. -/
 private theorem exists_essImage_pullback_homOfLE (hU : Dense (U : Set X))
@@ -145,7 +135,7 @@ private theorem exists_essImage_pullback_homOfLE (hU : Dense (U : Set X))
   have hT : g ⁻¹ᵁ U = IsLocalRing.puncturedSpectrum (X.presheaf.stalk (ξ : X)) := by
     refine Scheme.fromSpecStalk_preimage_eq_puncturedSpectrum hξ fun y hy hyξ ↦ ?_
     by_contra hne
-    have h1 := one_le_coheight_of_notMem hU hy
+    have h1 := Scheme.Opens.one_le_coheight_of_notMem hU hy
     have h2 := Order.coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hyξ)
       fun h ↦ hne (hyξ.antisymm (Scheme.le_iff_specializes.mp h)).eq)
     rw [ξ.property] at h2
@@ -166,11 +156,8 @@ private theorem exists_essImage_pullback_homOfLE (hU : Dense (U : Set X))
       (pullback T.ι).essImage V' := by
     subst hT
     exact essImage_pullback_puncturedSpectrum_ι_of_isUnramifiedInCodimOne V' hV'
-  obtain ⟨Y, ⟨e⟩⟩ := key hT _ hVT
   -- The extension spreads out to a neighbourhood of `ξ`.
-  obtain ⟨W, hW, hξW, V', ⟨e'⟩, -⟩ :=
-    exists_pullback_iso_of_isPullback_fromSpecStalk (isPullback_morphismRestrict g U) V Y e
-  exact ⟨W, hW, hξW, V', ⟨e'⟩⟩
+  exact exists_essImage_pullback_homOfLE_of_fromSpecStalk V (key hT _ hVT)
 
 /-- **Extension of finite étale covers across a complement of regular points.** Let `X` be a locally
 Noetherian scheme and `U` a dense open subscheme such that the local ring `𝒪_{X,x}` is regular at
@@ -216,7 +203,7 @@ theorem essImage_pullback_ι_of_isUnramifiedInCodimOne (hU : Dense (U : Set X))
         exists_essImage_pullback_homOfLE hU (fun ξ ↦ hreg ξ) V hV ⟨x, h⟩ hxU
       exact hx (le_iSup (fun W : J ↦ W.val) ⟨W, hW, hVW⟩ hxW)
     have h2 : 1 + 1 ≤ Order.coheight x :=
-      Order.add_one_le_of_lt ((one_le_coheight_of_notMem hU hxU).lt_of_ne' hne)
+      Order.add_one_le_of_lt ((Scheme.Opens.one_le_coheight_of_notMem hU hxU).lt_of_ne' hne)
     rw [one_add_one_eq_two] at h2
     exact (WithBot.coe_le_coe.mpr h2).trans_eq (ringKrullDim_stalk_eq_coheight x).symm
   obtain ⟨Y, ⟨e⟩⟩ :=

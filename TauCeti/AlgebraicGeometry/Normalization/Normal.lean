@@ -175,11 +175,7 @@ theorem Hom.isIso_fromNormalization_of_isOpenImmersion {X Y : Scheme.{u}}
         rwa [range_fromSpecStalk] at this
       exact hp.mem_open f.isOpenEmbedding.isOpen_range hy⟩
     have : IsIso (pullback.snd f g) := Flat.isIso_of_surjective_of_mono _
-    have : IsIso ((pullback.snd f g).toNormalization ≫ (pullback.snd f g).fromNormalization) := by
-      rw [toNormalization_fromNormalization]
-      infer_instance
-    have := IsIso.of_isIso_comp_left (pullback.snd f g).toNormalization
-      (pullback.snd f g).fromNormalization
+    have := (pullback.snd f g).isIso_fromNormalization_of_isIso
     exact f.isIso_pullbackSnd_fromNormalization_of_isIso g
   · obtain ⟨_, _⟩ := hY y hy
     have : IsNormalScheme (Spec (Y.presheaf.stalk y)) := (isNormalScheme_Spec_iff _).mpr ‹_›

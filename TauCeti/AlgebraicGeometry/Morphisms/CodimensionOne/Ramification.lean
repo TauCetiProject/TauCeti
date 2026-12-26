@@ -58,9 +58,10 @@ valuation ring are carried by the statements that use them, not by the definitio
 * `AlgebraicGeometry.Scheme.Hom.isUnramifiedInCodimOne_of_isOpenImmersion`: if the codimension
   one points outside `U` have regular local rings, every open subscheme of `U`, for instance the
   trivial cover `𝟙 U`, is unramified over `X` in codimension one.
-* `AlgebraicGeometry.Scheme.Hom.IsUnramifiedInCodimOne.of_comp`: being unramified in codimension
-  one descends along a surjection `Z ⟶ Y`; in particular it is invariant under isomorphisms of
-  covers.
+* `AlgebraicGeometry.Scheme.Hom.IsUnramifiedInCodimOne.of_comp`: if the codimension
+  one points outside `U` have regular local rings and `f` is locally quasi-finite, being unramified
+  in codimension one descends to `f` along a surjection `Z ⟶ Y`; in particular it is then invariant
+  under isomorphisms of covers.
 * `AlgebraicGeometry.Scheme.Hom.IsUnramifiedInCodimOne.baseChange` and
   `AlgebraicGeometry.Scheme.Hom.IsTamelyRamifiedInCodimOne.baseChange`: being unramified, resp.
   tamely ramified, in codimension one is stable under base change along `g : X' ⟶ X`, if `g` maps
@@ -166,11 +167,11 @@ theorem isUnramifiedInCodimOne_of_isOpenImmersion [IsOpenImmersion f]
   exact TauCeti.Algebra.isUnramifiedWRT_of_isFractionRing _ _
 
 /-- **Descent of unramifiedness in codimension one along a surjection.** Suppose that the
-codimension-one points of `X` outside `U` have regular local rings and that the residue fields of
-`f : Y ⟶ U` are finite. If `Z ⟶ Y` is surjective and `Z ⟶ Y ⟶ U` is unramified over `X` in
-codimension one, then so is `f`: the residue field of a point of `Y` embeds in that of a point of
-`Z` over it. For `p` an isomorphism, this says that being unramified in codimension one depends only
-on the isomorphism class of the cover. -/
+codimension-one points of `X` outside `U` have regular local rings and that `f : Y ⟶ U` is locally
+quasi-finite, so that its residue field extensions are finite. If `p : Z ⟶ Y` is surjective and
+`p ≫ f : Z ⟶ U` is unramified over `X` in codimension one, then so is `f`. For `p` an isomorphism,
+this says that being unramified in codimension one depends only on the isomorphism class of the
+cover. -/
 theorem IsUnramifiedInCodimOne.of_comp {Z : Scheme.{u}} (p : Z ⟶ Y) [Surjective p]
     [LocallyQuasiFinite f]
     (hX : ∀ ξ : CodimensionOnePoint X, (ξ : X) ∉ U → IsRegularLocalRing (X.presheaf.stalk ξ))
