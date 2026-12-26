@@ -18,10 +18,11 @@ public import Mathlib.RingTheory.TensorProduct.Basic
 -- proofs, and the matrix, complex and quaternion modules only by the worked examples at the end.
 import Mathlib.Algebra.Central.Matrix
 import Mathlib.Basic.Complex.Basic
-import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
+import Mathlib.RingTheory.SimpleRing.Congr
 import Mathlib.RingTheory.SimpleRing.Matrix
 import Mathlib.RingTheory.TensorProduct.Finite
 import TauCeti.Algebra.Central.Quaternion
+import TauCeti.Algebra.CentralSimple.BaseChange
 import TauCeti.Algebra.CentralSimple.Bimodule
 import TauCeti.Algebra.CentralSimple.TensorProduct
 import TauCeti.LinearAlgebra.TensorProduct.Basic
@@ -56,8 +57,9 @@ particular linear for the right action of `A`, hence is multiplication on the le
 * `TauCeti.skolemNoether`: the form for a central simple source `B` and a simple target `A`.
 * `TauCeti.exists_unit_conj_of_algEquiv`: every `K`-algebra automorphism of a finite-dimensional
   central simple `K`-algebra is inner.
-* `TauCeti.exists_unit_conj_subalgebra_val`: a `K`-algebra homomorphism out of a central simple
-  subalgebra `B ⊆ A` is conjugate to the inclusion of `B`.
+* `TauCeti.exists_unit_conj_subalgebra_val`: a `K`-algebra homomorphism `B →ₐ[K] A` out of a
+  subalgebra `B ⊆ A` is conjugate to the inclusion of `B`, under the same condition on
+  `B ⊗[K] Aᵐᵒᵖ`.
 
 ## Implementation notes
 
@@ -111,15 +113,12 @@ theorem exists_unit_conj_of_isSimpleRing_tensorProduct_mulOpposite [FiniteDimens
     ∃ u : Aˣ, ∀ x : B, g x = (u : A) * f x * (↑u⁻¹ : A) := by
   have : Nontrivial Aᵐᵒᵖ := TensorProduct.nontrivial_right (R := K) (M := B)
   have : Nontrivial A := MulOpposite.unop_injective.nontrivial
-  -- The simple ring `B ⊗[K] Aᵐᵒᵖ` maps to `A ⊗[K] Aᵐᵒᵖ` through `f`, injectively, so `f` is
-  -- injective and `B` inherits finite-dimensionality.
-  have hf : Function.Injective f := by
-    refine (injective_iff_map_eq_zero f).2 fun b hb ↦ ?_
-    have hinj : Function.Injective (Algebra.TensorProduct.map f (AlgHom.id K Aᵐᵒᵖ)) :=
-      (Algebra.TensorProduct.map f (AlgHom.id K Aᵐᵒᵖ)).toRingHom.injective
-    refine Algebra.TensorProduct.includeLeft_injective (S := K) (B := Aᵐᵒᵖ)
-      (algebraMap K Aᵐᵒᵖ).injective (hinj ?_)
-    simp [hb]
+  -- `B` is simple because `B ⊗[K] Aᵐᵒᵖ` is, so `f` is injective and `B` inherits
+  -- finite-dimensionality.
+  have : IsSimpleRing (Aᵐᵒᵖ ⊗[K] B) :=
+    .of_ringEquiv (Algebra.TensorProduct.comm K B Aᵐᵒᵖ).toRingEquiv inferInstance
+  have : IsSimpleRing B := .of_baseChange (K := K) (L := Aᵐᵒᵖ)
+  have hf : Function.Injective f := f.toRingHom.injective
   have : FiniteDimensional K B := FiniteDimensional.of_injective f.toLinearMap hf
   have : FiniteDimensional K Aᵐᵒᵖ := Module.Finite.equiv (MulOpposite.opLinearEquiv K)
   have hrank : Module.finrank K (Bimodule f) = Module.finrank K (Bimodule g) :=
@@ -174,13 +173,14 @@ theorem exists_unit_conj_of_algEquiv [Algebra.IsCentral K A] [IsSimpleRing A]
     ∃ u : Aˣ, ∀ x : A, e x = (u : A) * x * (↑u⁻¹ : A) :=
   skolemNoether K (AlgHom.id K A) e.toAlgHom
 
-/-- A `K`-algebra homomorphism out of a **central simple** subalgebra `B` of a finite-dimensional
-simple `K`-algebra `A` is conjugate to the inclusion of `B`: it extends to an inner automorphism of
-`A`. -/
-theorem exists_unit_conj_subalgebra_val [IsSimpleRing A] [FiniteDimensional K A]
-    (B : Subalgebra K A) [Algebra.IsCentral K B] [IsSimpleRing B] (f : B →ₐ[K] A) :
+/-- A `K`-algebra homomorphism to a finite-dimensional `K`-algebra `A` out of a subalgebra `B` of
+`A` such that `B ⊗[K] Aᵐᵒᵖ` is simple is conjugate to the inclusion of `B`: it extends to an inner
+automorphism of `A`. The simplicity is found by instance search when `A` and `B` are simple and one
+of them is central over `K`, for instance for a subfield `B` of a central simple `A`. -/
+theorem exists_unit_conj_subalgebra_val [FiniteDimensional K A] (B : Subalgebra K A)
+    [IsSimpleRing (↥B ⊗[K] Aᵐᵒᵖ)] (f : B →ₐ[K] A) :
     ∃ u : Aˣ, ∀ x : B, f x = (u : A) * (x : A) * (↑u⁻¹ : A) :=
-  skolemNoether K B.val f
+  exists_unit_conj_of_isSimpleRing_tensorProduct_mulOpposite K B.val f
 
 end SkolemNoether
 
