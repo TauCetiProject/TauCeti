@@ -104,10 +104,8 @@ theorem firstChernClass_eq_characterFirstChernClass {E : X → Type}
       (spinCGroup.detContinuousMonoidHom (realCliffordForm n 0) hQn) := by
   rw [firstChernClass_def]
   exact PrincipalBundle.lineFirstChernClass_eq_characterFirstChernClass s.P _
-    (DeterminantModel.finrank_eq_one n) DeterminantModel.toComplex.toContinuousLinearEquiv
-    fun g w ↦ by
-      rw [LinearIsometryEquiv.coe_toContinuousLinearEquiv, DeterminantModel.toComplex_smul,
-        spinCGroup.detContinuousMonoidHom_apply, Circle.smul_def, smul_eq_mul]
+    (DeterminantModel.finrank_eq_one n) fun g w ↦ by
+      rw [DeterminantModel.smul_eq_det_smul, spinCGroup.detContinuousMonoidHom_apply]
 
 variable {Y : Type} [TopologicalSpace Y] (s : SpinCStructure F E n) (f : C(Y, X))
 
