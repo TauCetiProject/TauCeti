@@ -215,6 +215,10 @@ private noncomputable def classify (X : CommAlgCat.{v} k) :
 private theorem quotientMk_comp_classify (X : CommAlgCat.{v} k) (z : CrossedCocycle (φ X)) :
     CommAlgCat.quotientMk _ ≫ classify P φ hφ e hf E hrels X z = E.homEquiv.symm (z.comap f) :=
   CommAlgCat.hom_ext <| AlgHom.ext fun x ↦ by
+    -- The last line unfolds `classify`. Each `Equiv.trans` applies its two equivalences in turn.
+    -- `Equiv.ofInjective` gives `E.homEquiv.symm (z.comap f)`, `Equiv.subtypeEquiv` turns it into
+    -- its algebra map by `ConcreteCategory.homEquiv`, and `ConcreteCategory.homEquiv.symm` is
+    -- `CommAlgCat.ofHom`. So `classify z` is `Ideal.Quotient.liftₐEquiv` of that algebra map.
     rw [CommAlgCat.hom_comp, CommAlgCat.hom_quotientMk, AlgHom.comp_apply,
       Ideal.Quotient.mkₐ_eq_mk]
     exact Ideal.Quotient.liftₐEquiv_apply_mk k _ _ x
