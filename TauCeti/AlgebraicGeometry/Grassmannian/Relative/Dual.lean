@@ -138,14 +138,15 @@ private theorem grassmannianDualHom_comp_grassmannianDualInv :
     rw [grassmannianDualHom, Scheme.Modules.Hom.grassmannianClassifyingHom_toBase]
   let j := (grassmannianToBase E.obj k).grassmannianClassifiedKernelι _ hD
   -- the functionals in the kernel classified by `grassmannianDualHom` vanish on the universal
-  -- subbundle, because `r` factors through the quotient by this kernel
+  -- subbundle, because `r` and the quotient by this kernel have the same classifying morphism
   have hj : j ≫ r = 0 := by
-    have hr := r.grassmannianClassifiedQuotientπ_grassmannianClassifiedQuotientIsoOfEq_hom
-      (Q := (E.grassmannianUniversalSubbundle k).dual)
-      (fun _ ↦ E.rank_dual_grassmannianClassifiedSubbundle _ _ _ (h _)) _ hD
-      (by rw [grassmannianDualHom])
-    rw [← hr, Scheme.Hom.grassmannianClassifiedKernelι_grassmannianClassifiedQuotientπ_assoc,
-      zero_comp]
+    refine (Scheme.Modules.Hom.grassmannianClassifyingHom_eq_iff_comp_eq_zero
+      (Q' := (E.grassmannianUniversalSubbundle k).dual)
+      (Scheme.Hom.rank_grassmannianClassifiedQuotient _ _ hD) r
+      (fun _ ↦ E.rank_dual_grassmannianClassifiedSubbundle _ _ _ (h _))
+      (Scheme.Hom.shortExact_grassmannianClassifiedKernel _ _ hD).exact).1 ?_
+    rw [Scheme.Modules.Hom.grassmannianClassifyingHom_grassmannianClassifiedQuotientπ,
+      grassmannianDualHom]
   -- so evaluation `π^* E ⟶ L^∨` on that kernel `L` vanishes on the universal subbundle
   have h0 : grassmannianUniversalKernelι E.obj k ≫
       (Scheme.Modules.pullback _).map (doubleDualMap E.obj) ≫ j.pullbackDualMap = 0 := by
