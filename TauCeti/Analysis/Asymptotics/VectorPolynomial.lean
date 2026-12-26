@@ -51,11 +51,14 @@ theorem eq_zero_of_tendsto_sum_pow_smul {𝕜 F : Type*} [NormedField 𝕜] [Add
         simpa using ((hinv.pow n).smul h).sub h2
       refine tendsto_nhds_unique (tendsto_const_nhds.congr' ?_) h1
       filter_upwards [hne] with t ht
-      rw [sum_range_succ, smul_add, smul_sum, smul_smul, ← mul_pow, inv_mul_cancel₀ ht, one_pow,
-        one_smul, eq_sub_iff_add_eq, add_comm]
-      refine congrArg (· + a n) (sum_congr rfl fun i hi ↦ ?_)
-      rw [smul_smul, ← Nat.sub_add_cancel (mem_range.mp hi).le, pow_add, mul_assoc, ← mul_pow,
-        inv_mul_cancel₀ ht, one_pow, mul_one, Nat.add_sub_cancel]
+      have hlead : t⁻¹ ^ n • t ^ n • a n = a n := by
+        rw [inv_pow, inv_smul_smul₀ (pow_ne_zero n ht)]
+      have hlower : t⁻¹ ^ n • ∑ i ∈ range n, t ^ i • a i =
+          ∑ i ∈ range n, t⁻¹ ^ (n - i) • a i := by
+        rw [smul_sum]
+        refine sum_congr rfl fun i hi ↦ ?_
+        rw [smul_smul, inv_pow_sub₀ ht (mem_range.mp hi).le, inv_pow]
+      rw [sum_range_succ, smul_add, hlower, hlead, add_sub_cancel_left]
     intro i hi
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with hi | rfl
     · exact ih (by simpa [sum_range_succ, hn] using h) i hi
