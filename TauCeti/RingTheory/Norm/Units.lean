@@ -44,7 +44,8 @@ finiteness where the value is computed.
 * `TauCeti.normGroup_eq_top_iff` characterizes the full norm group by surjectivity on units.
 * In a free algebra, powers by the rank are norms (`TauCeti.pow_finrank_mem_normGroup`), also after
   base change. For any algebra, base change sends norms to norms
-  (`TauCeti.map_normGroup_le_normGroup_baseChange`).
+  (`TauCeti.map_normGroup_le_normGroup_baseChange`). So an element with a root of this degree in the
+  new base ring becomes a norm (`TauCeti.map_mem_normGroup_baseChange_of_pow_eq`).
 * `TauCeti.normGroup_eq_top_of_isRootableBy`: the full group for a nonzero finite free algebra when
   the units of the base are divisible.
 * `TauCeti.map_normUnits_normGroup`: in a tower of free algebras `B/A/R`, the norm from `A` to `R`
@@ -249,6 +250,19 @@ theorem range_powMonoidHom_le_normGroup_baseChange [Module.Free R S] (F : Type*)
   nontriviality F
   have : Nontrivial R := (algebraMap R F).domain_nontrivial
   exact range_powMonoidHom_le_normGroup (by rw [Module.finrank_baseChange])
+
+/-- If `S` is a free `R`-algebra of rank `n`, then an element of `Rˣ` that has an `n`-th root in
+a commutative `R`-algebra `F` is a norm from the base change `F ⊗ S`. -/
+theorem map_mem_normGroup_baseChange_of_pow_eq [Module.Free R S] {F : Type*} [CommRing F]
+    [Algebra R F] {n : ℕ} (hn : Module.finrank R S = n) {a : Rˣ} {x : F}
+    (hx : x ^ n = algebraMap R F a) :
+    Units.map (algebraMap R F : R →* F) a ∈ normGroup F (F ⊗[R] S) := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · have h1 : Units.map (algebraMap R F : R →* F) a = 1 := Units.ext (by simpa using hx.symm)
+    exact h1 ▸ one_mem _
+  have hu : IsUnit x := (isUnit_pow_iff hn0).mp (hx ▸ a.isUnit.map (algebraMap R F))
+  refine range_powMonoidHom_le_normGroup_baseChange R S F ⟨hu.unit, Units.ext ?_⟩
+  simpa [hn] using hx
 
 end BaseChange
 
