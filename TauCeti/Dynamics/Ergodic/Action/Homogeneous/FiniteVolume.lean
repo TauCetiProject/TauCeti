@@ -8,7 +8,6 @@ module
 public import Mathlib.GroupTheory.GroupAction.Basic
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
-public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.MeasureTheory.Group.Action
@@ -18,9 +17,9 @@ import TauCeti.Dynamics.Ergodic.Action.Map
 /-!
 # Translation of closed orbits of finite volume
 
-`Subgroup.HasFiniteVolumeOrbit` records that an orbit is closed and carries an
+`Subgroup.HasClosedFiniteVolumeOrbit` records that an orbit is closed and carries an
 invariant probability. Ratner's orbit closure and equidistribution theorems
-use these orbits. `Subgroup.HasFiniteVolumeOrbit.map_conj` changes the base
+use these orbits. `Subgroup.HasClosedFiniteVolumeOrbit.map_conj` changes the base
 point and conjugates the acting subgroup. This lets us compare orbits through
 a common point.
 
@@ -41,12 +40,6 @@ namespace Subgroup
 variable {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G} {x : X}
   [MeasurableSpace X] {μ : Measure X}
 
-private theorem conjAct_smul_eq_map (g : G) (H : Subgroup G) :
-    ConjAct.toConjAct g • H = H.map (MulAut.conj g).toMonoidHom := by
-  -- The endomorphism associated to the conjugation action of `g` is `MulAut.conj g`.
-  rw [Subgroup.pointwise_smul_def]
-  rfl
-
 /-- The translated measure gives the complement of the conjugate orbit the same mass
 as the original measure gives the complement of the original orbit. -/
 theorem measure_map_smul_compl_orbit_map_conj [MeasurableConstSMul G X] (g : G) :
@@ -58,16 +51,16 @@ theorem measure_map_smul_compl_orbit_map_conj [MeasurableConstSMul G X] (g : G) 
 variable [TopologicalSpace X]
 
 /-- The orbit is closed and carries an invariant probability. -/
-structure HasFiniteVolumeOrbit (H : Subgroup G) (x : X) : Prop where
+structure HasClosedFiniteVolumeOrbit (H : Subgroup G) (x : X) : Prop where
   isClosed_orbit : IsClosed (orbit H x)
   exists_isProbabilityMeasure : ∃ σ : Measure X, IsProbabilityMeasure σ ∧ σ (orbit H x)ᶜ = 0 ∧
     ∀ l : H, MeasurePreserving (fun y : X ↦ l • y) σ σ
 
 /-- If `H` has a closed orbit of finite volume through `x`, its conjugate by `g` has
 a closed orbit of finite volume through `g • x`. -/
-theorem HasFiniteVolumeOrbit.map_conj [ContinuousConstSMul G X] [MeasurableConstSMul G X]
-    (hv : HasFiniteVolumeOrbit H x) (g : G) :
-    HasFiniteVolumeOrbit (H.map (MulAut.conj g).toMonoidHom) (g • x) := by
+theorem HasClosedFiniteVolumeOrbit.map_conj [ContinuousConstSMul G X] [MeasurableConstSMul G X]
+    (hv : HasClosedFiniteVolumeOrbit H x) (g : G) :
+    HasClosedFiniteVolumeOrbit (H.map (MulAut.conj g).toMonoidHom) (g • x) := by
   obtain ⟨μ, hμ, ho, hi⟩ := hv.exists_isProbabilityMeasure
   have := SMulInvariantMeasure.of_measurePreserving hi
   have := smulInvariantMeasure_map_conj (H := H) (μ := μ) g

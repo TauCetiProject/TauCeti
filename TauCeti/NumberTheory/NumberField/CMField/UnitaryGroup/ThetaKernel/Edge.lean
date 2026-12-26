@@ -37,6 +37,8 @@ built.
 * `TauCeti.ParamsCorrespond.symm`: the correspondence is symmetric.
 * `TauCeti.ParamsCorrespond.neg`: negating the parameters preserves the correspondence, with
   the signs `(-s, t)` and the weights `card n - γ`, `card n' - γ'`.
+* `TauCeti.ParamsCorrespond.le_div_two_add`: for the signs `1`, the second weight satisfies
+  `γ' w ≤ l w i / 2 + card n / 2`.
 * `TauCeti.jointHarmonic_def`: the joint harmonic is the product over the infinite places of
   the renamed chosen polynomials.
 * `TauCeti.isJointHarmonic_jointHarmonicAt`: the chosen polynomial is a joint harmonic
@@ -50,6 +52,12 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `New.jointHarmonicAt` and `New.jointHarmonic`. Here the block rule is
 `TauCeti.DiscreteSeries.IsBlockRule` with the gap `500 (n + n') ^ 3` made explicit, and the
 joint harmonics are those of `TauCeti.IsJointHarmonic`.
+
+`TauCeti.ParamsCorrespond.le_div_two_add` is adapted from
+`New.Exchange.le_div_two_add_of_paramsCorrespond` in
+`src/New/Determinant/AuxiliaryForms/LastPath.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean. Here the ranks are not compared.
 -/
 
 public section
@@ -119,6 +127,15 @@ theorem ParamsCorrespond.neg (h : ParamsCorrespond γ γ' l l' s t) :
     ParamsCorrespond (fun w ↦ Fintype.card n - γ w) (fun w ↦ Fintype.card n' - γ' w)
       (-l) (-l') (-s) t :=
   fun w ↦ (h w).neg
+
+omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq n'] in
+/-- If the parameters `l` and `l'` correspond for the signs `1` and the weights `γ`, `γ'`, then
+the second weight is bounded by half the entries of the first parameter:
+`γ' w ≤ l w i / 2 + card n / 2` at every infinite place `w` and index `i` (in integer
+division). -/
+theorem ParamsCorrespond.le_div_two_add (h : ParamsCorrespond γ γ' l l' 1 1)
+    (w : InfinitePlace E) (i : n) : γ' w ≤ l w i / 2 + Fintype.card n / 2 :=
+  (h.isMatching w).le_div_two_add i fun _ ↦ rfl
 
 end ParamsCorrespondLemmas
 

@@ -37,7 +37,7 @@ variable {G X : Type*} [Group G] [TopologicalSpace G] [TopologicalSpace X]
 the acting subgroup. This orbit carries an invariant probability. -/
 def HasHomogeneousOrbitClosure (U : Subgroup G) (x : X) : Prop :=
   ∃ L : Subgroup G, U ≤ L ∧ IsClosed (L : Set G) ∧ ConnectedSpace L ∧
-    closure (orbit U x) = orbit L x ∧ L.HasFiniteVolumeOrbit x
+    closure (orbit U x) = orbit L x ∧ L.HasClosedFiniteVolumeOrbit x
 
 theorem hasHomogeneousOrbitClosure_iff {U : Subgroup G} {x : X} :
     HasHomogeneousOrbitClosure U x ↔

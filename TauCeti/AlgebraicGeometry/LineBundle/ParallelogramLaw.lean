@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Pairing.Kernel
 public import TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram
 
 /-!
@@ -26,6 +27,8 @@ along multiples of a point and, when `G` is commutative, on the pairing
 * `LineBundleClass.ParallelogramLaw.pairing_pow_left` and
   `LineBundleClass.ParallelogramLaw.pairing_zpow_left`: `⟨n x, y⟩_c = n⟨x, y⟩_c` for `n ∈ ℕ` and
   `n ∈ ℤ`, and `LineBundleClass.ParallelogramLaw.pairing_inv_left`: `⟨−x, y⟩_c = −⟨x, y⟩_c`;
+* `LineBundleClass.ParallelogramLaw.mem_pairingKernel_pow`: a point killed by `m` is in the kernel
+  of the pairing of `cᵐ`;
 * `LineBundleClass.ParallelogramLaw.pairing_mul_zpow_left`:
   `⟨x + n y, z⟩_c = (1 − n)⟨x, z⟩_c + n⟨x + y, z⟩_c` for `n ∈ ℤ`;
 * `LineBundleClass.ParallelogramLaw.pairing_comp_div_zpow_id_of_adjoint_of_adjoint_div_id`: if
@@ -188,6 +191,12 @@ lemma pairing_zpow_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) (
 lemma pairing_inv_left (hc : ParallelogramLaw c) {T : Over S} (x y : T ⟶ G) :
     pairing c x⁻¹ y = (pairing c x y)⁻¹ := by
   simpa using hc.pairing_zpow_left x y (-1)
+
+/-- A point killed by `m` is in the kernel of the pairing of `cᵐ`. -/
+theorem mem_pairingKernel_pow (hc : ParallelogramLaw c) {T : Over S} {z : T ⟶ G} {m : ℕ}
+    (hz : z ^ m = 1) : z ∈ pairingKernel (c ^ m) T := by
+  rw [mem_pairingKernel_iff, pairing_pow, ← hc.pairing_pow_left, ← MonObj.comp_pow, hz,
+    MonObj.comp_one, pairing_one_left]
 
 /-- The pairing is affine along the powers of a point in its first argument:
 `⟨x yⁿ, z⟩_c = ⟨x, z⟩_c^{1 − n} · ⟨x y, z⟩_cⁿ`, additively

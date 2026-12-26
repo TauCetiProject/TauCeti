@@ -105,6 +105,15 @@ theorem mem_closedForms_iff_mextDerivₗ_eq_zero {k : ℕ} (φ : SmoothForm I M 
     φ ∈ closedForms I M k ↔ mextDerivₗ I (F := ℝ) k φ = 0 :=
   LinearMap.mem_ker
 
+variable {I} in
+/-- Transporting a smooth form along an equality of degrees does not change whether it is
+closed. -/
+theorem cast_mem_closedForms_iff {a b : ℕ} (h : a = b) {φ : SmoothForm I M ℝ a} :
+    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M ℝ q) h φ ∈ closedForms I M b ↔
+      φ ∈ closedForms I M a := by
+  subst h
+  rfl
+
 variable (M) in
 /-- Exact forms are exterior derivatives of smooth forms in positive degree, and zero in
  degree zero. -/
@@ -193,6 +202,16 @@ theorem mk_eq_moduleCatHomologyClass (k : ℕ) :
           rw [LinearMap.comp_apply]
           exact deRhamComplex_d_eq_zero_of_mem_closedForms I k φ.property :=
   (rfl)
+
+variable {I} in
+/-- The transport along an equality of degrees of the class of a closed form is the class of the
+transported form. This compares classes in degrees such as `2 * (k + l)` and `2 * k + 2 * l`, which
+are equal but not by definition. -/
+theorem cast_mk {a b : ℕ} (h : a = b) (φ : closedForms I M a) :
+    LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ deRhamCohomology I M q) h (mk I a φ) =
+      mk I b ⟨_, (cast_mem_closedForms_iff h).2 φ.property⟩ := by
+  subst h
+  rfl
 
 /-- Every de Rham cohomology class is represented by a closed smooth form. -/
 theorem mk_surjective (k : ℕ) : Function.Surjective (mk I (M := M) k) := by

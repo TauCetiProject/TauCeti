@@ -171,8 +171,7 @@ theorem smulInvariantMeasure_map_conj [MeasurableConstSMul K X] (g : K)
   refine ((measurableEmbedding_const_smul g).smulInvariantMeasure_map_iff_of_surjective
     ((MulAut.conj g).toMonoidHom.subgroupMap_surjective H) ?_).mpr inferInstance
   intro a y
-  -- The subgroup map acts through conjugation. Both subtype actions use the ambient action.
-  change g • ((a : K) • y) = (g * (a : K) * g⁻¹) • (g • y)
-  rw [mul_smul, inv_smul_smul, mul_smul]
+  simp only [Subgroup.smul_def, MonoidHom.subgroupMap_apply_coe, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, mul_smul, inv_smul_smul]
 
 end Subgroup
