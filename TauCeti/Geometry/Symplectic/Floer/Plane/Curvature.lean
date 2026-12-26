@@ -209,14 +209,16 @@ theorem perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_
     (p : PSSPlane) {K : ℂ → X → ℂ →L[ℝ] ℝ} {H : ℝ → X → ℝ} {T₀ : ℝ}
     (hKH : ∀ w x, w ≠ 0 → T₀ ≤ p.endSign * (p.endCoord w).re →
       K w x = H (p.endCoord w).im x • p.endAngularForm w)
-    (hH : Periodic H 1) {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
+    {ζ : ℝ × ℝ} (hζ : T₀ ≤ p.endSign * ζ.1) :
     perturbationPullback (realChart p.cylindricalEndLift)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal ζ =
       fun _ ↦ 0 := by
   funext x
-  rw [p.perturbationPullback_realChart_cylindricalEndLift_of_le hKH hH hζ]
-  simp [stdComplexLineReal_eq]
+  rw [perturbationPullback_realChart _ (p.hasDerivAt_cylindricalEndLift _),
+    hKH _ x (p.cylindricalEndLift_ne_zero _) (by simpa using hζ), smul_apply,
+    ← deriv_cylindricalEndLift, endAngularForm_cylindricalEndLift]
+  simp
 
 /-- On the part `ε s ≥ T₀` of the end, where `K = H(t) dt`, the pullback of `K` along the end lift
 in real coordinates has `dt` component `H(t)`. -/

@@ -194,7 +194,7 @@ theorem floerLinearization_comp_realChart_cylindricalEndLift (ω : SymplecticFor
     (hK Complex.I) (hX 1) (hX Complex.I) ((floerOperator_eq_zero_iff ω J _ _ u _).2 hfl))
   have hKH (w : ℂ) (x : V) (_ : w ≠ 0) (hw : 2 ≤ p.endSign * (p.endCoord w).re) :=
     perturbation_eq_smul_endAngularForm (H := H) hw x
-  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hH hζ
+  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ
   have hKt := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ
   exact ω.floerLinearization_congr_data _ _ rfl hKs.symm hKt.symm
 
@@ -247,7 +247,7 @@ theorem floerLinearizationCoeff_comp_realChart_cylindricalEndLift_eq_sub (ω : S
     (hK Complex.I) (hX 1) (hX Complex.I))
   have hKH (w : ℂ) (x : V) (_ : w ≠ 0) (hw : 2 ≤ p.endSign * (p.endCoord w).re) :=
     perturbation_eq_smul_endAngularForm (H := H) hw x
-  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hH hζ
+  have hKs := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ
   have hKt := p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ
   exact ω.floerLinearizationCoeff_congr_data _ rfl hKs.symm hKt.symm
 

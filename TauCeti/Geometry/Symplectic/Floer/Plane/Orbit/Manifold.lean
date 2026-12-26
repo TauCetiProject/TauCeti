@@ -134,7 +134,7 @@ private theorem perturbedMFDeriv_comp_realChart_positive (ω : SmoothTwoForm I M
   have hz' : 2 ≤ positive.endSign * z.1 := by rwa [endSign_positive, one_mul]
   exact ω.perturbedMFDeriv_congr_perturbation _
     (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le
-      hKH hH hz').symm
+      hKH hz').symm
     (positive.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le
       hKH hH hz').symm
 
@@ -155,7 +155,7 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_realChart_positive (ω : Smooth
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2)
         (u ∘ realChart positive.cylindricalEndLift) z).toLinearMap :=
-  positive.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift_of_le ω
+  ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift (p := positive)
     (T₀ := 2) (fun _ y _ hw ↦ perturbation_eq_smul_endAngularForm hw y) hH
     (by rwa [endSign_positive, one_mul]) hu (mdifferentiableAt_perturbation_target hH hHs _ _)
     hfloer

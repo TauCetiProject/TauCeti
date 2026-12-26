@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Grading
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 import TauCeti.Geometry.Symplectic.Floer.Cap.FramedCap
 import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.FrameSpace
 import TauCeti.Topology.FiberBundle.Separation

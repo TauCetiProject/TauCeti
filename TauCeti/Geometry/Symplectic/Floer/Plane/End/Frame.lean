@@ -121,7 +121,7 @@ private theorem conj_smul_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondege
     (hω.mdifferentiableAt_hamiltonianVectorField_perturbation (hK Complex.I _))
     ((ω.floerOperator_eq_zero_iff J _ _ hu).2 (hfl _))
   have hs :=
-    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hH hζ.le
+    p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineReal_of_le hKH hζ.le
   have ht :=
     p.perturbationPullback_realChart_cylindricalEndLift_stdComplexLineImag_of_le hKH hH hζ.le
   -- Far out on the end the pulled-back data are the data of the cylinder.
@@ -218,7 +218,7 @@ theorem tendstoUniformlyOn_floerFrameCoeff_cylindricalEndLift (hω : ω.IsNondeg
   have hlim := hΘ.tendstoUniformlyOn_floerFrameCoeff hω cov htor hHs isCompact_Icc
     (fun t _ ↦ hJₑ.contMDiffAt) (fun t _ ↦ hx t) (.of_forall fun s t _ ↦ hud (s, t))
     (hle.mono fun s hs t _ ↦ by
-      have h := p.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift_of_le ω
+      have h := ω.isComplexLinearMap_perturbedMFDeriv_comp_realChart_cylindricalEndLift
         (ζ := (s, t)) hKH hH hs.le (hu _)
         (fun v ↦ (eventually_mdifferentiableAt_perturbation (hK v _)).self_of_nhds) (hfl _)
       rwa [hJe (s, t) hs.le] at h) hus'

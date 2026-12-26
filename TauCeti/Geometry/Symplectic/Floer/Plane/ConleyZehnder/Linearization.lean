@@ -7,15 +7,15 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Orbit
-public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane
+public import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.Basic
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.ConformalJet
 public import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+import TauCeti.Geometry.Symplectic.Floer.Cap.Plane.FrameIndex
 import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization.AlongMap
 import TauCeti.Geometry.Symplectic.Floer.EndLinearization.OrbitFrame.ConleyZehnder
 import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.AsymptoticLoop
-import TauCeti.Geometry.Symplectic.Floer.Plane.ConleyZehnder.Cap
 import TauCeti.Geometry.Symplectic.Floer.Plane.End.Frame
 
 /-!
@@ -239,7 +239,7 @@ private theorem isFredholm_and_index_eq_frameConleyZehnderIndex (p : PSSPlane)
     hHs hJe hJₑ hJ hK hfl hχs hχJ hχe hΘ hdom
     (fun t ht ↦ by rw [hflow]; exact hus t ht)
   have hind := p.isFredholm_and_index_eq_of_path
-    (continuous_floerFrameCoeff cov hω hJ hK (fun _ ↦ ContinuousLinearMap.isInvertible_equiv) hχs)
+    (hω.continuous_floerFrameCoeff cov hJ hK (fun _ ↦ ContinuousLinearMap.isInvertible_equiv) hχs)
     hΘ.contDiff_trivializedCoeff.continuous hS (hΘ.im_inner_trivializedCoeff_add_eq_zero hω)
     (hΘ.not_hasEigenvalue_dysonSeriesLeft_trivializedCoeff hx) hend (framePath _ _)
     (apply_framePath_apply hρ (continuous_orbitLinearizedFlow hX x) hΦσ)
