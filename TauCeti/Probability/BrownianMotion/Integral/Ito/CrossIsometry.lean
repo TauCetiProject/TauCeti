@@ -9,6 +9,7 @@ public import TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry
 public import TauCeti.Probability.BrownianMotion.Vector.Filtered
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.Independence.Filtration
+import TauCeti.Probability.Independence.Sup
 import TauCeti.Probability.Process.ElementaryDensity
 
 /-!
@@ -28,14 +29,14 @@ a dense subspace of predictable L².
 ## Main results
 
 * `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_sub_mul_mul_sub_of_ne`: for
-  `i ≠ j`, square-integrable heights `ξ`, `η` known at the left endpoints of `(s, t]` and
-  `(u, v]` satisfy `E[ξ (B_i t - B_i s) · η (B_j v - B_j u)] = 0`, whatever the relative
-  position of the two intervals.
+  `i ≠ j`, heights `ξ`, `η` known at the left endpoints of `(s, t]` and `(u, v]` satisfy
+  `E[ξ (B_i t - B_i s) · η (B_j v - B_j u)] = 0`, whatever the relative position of the two
+  intervals and without integrability of the heights.
 * `TauCeti.Probability.IsFilteredPreBrownianVector.inner_l2Integral`: the finite-horizon L²
   integrals against `B i` and `B j` satisfy `⟪∫ f dB_i, ∫ g dB_j⟫ = δ_ij ⟪f, g⟫`.
-* `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_of_ne` and
-  `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul`: the cross-isometry for Itô
-  integrals, `E[I_T J_T] = δ_ij E ∫_(0,T] H K`.
+* `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_of_ne_of_isItoIntegral` and
+  `TauCeti.Probability.IsFilteredPreBrownianVector.integral_mul_of_isItoIntegral`: the
+  cross-isometry for Itô integrals, `E[I_T J_T] = δ_ij E ∫_(0,T] H K`.
 
 ## References
 
@@ -53,102 +54,92 @@ namespace TauCeti.Probability.IsFilteredPreBrownianVector
 variable {Ω ι : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℝ≥0 mΩ}
   {B : ι → ℝ≥0 → Ω → ℝ} {i j : ι} {ξ η : Ω → ℝ} {s t u v : ℝ≥0}
 
-/-- The product of increments of two distinct coordinates on intervals with a common start is
-centred. -/
-private theorem integral_sub_mul_sub_of_ne (hB : IsFilteredPreBrownianVector ℱ B P)
-    (hij : i ≠ j) (u t v : ℝ≥0) :
-    ∫ ω, (B i t ω - B i u ω) * (B j v ω - B j u ω) ∂P = 0 := by
-  have hi := (hB.toIsPreBrownianVector.isPreBrownianReal i)
-  have hj := (hB.toIsPreBrownianVector.isPreBrownianReal j)
-  have hind : IndepFun (fun ω ↦ B i t ω - B i u ω) (fun ω ↦ B j v ω - B j u ω) P :=
-    (hB.toIsPreBrownianVector.iIndepFun.indepFun hij).comp
-      ((measurable_pi_apply t).sub (measurable_pi_apply u))
-      ((measurable_pi_apply v).sub (measurable_pi_apply u))
-  rw [hind.integral_fun_mul_eq_mul_integral
-    ((hi.integrable_eval t).sub (hi.integrable_eval u)).aestronglyMeasurable
-    ((hj.integrable_eval v).sub (hj.integrable_eval u)).aestronglyMeasurable,
-    integral_sub (hi.integrable_eval t) (hi.integrable_eval u), hi.integral_eval,
-    hi.integral_eval, sub_self, zero_mul]
-
-/-- The vector increments after `u` are independent of `ℱ u`, so every variable known at `u` is
-independent of the product of two later coordinate increments started at `u`. -/
-private theorem indepFun_sub_mul_sub (hB : IsFilteredPreBrownianVector ℱ B P)
-    (hut : u ≤ t) (huv : u ≤ v) {ζ : Ω → ℝ} (hζ : StronglyMeasurable[ℱ u] ζ) :
-    IndepFun ζ (fun ω ↦ (B i t ω - B i u ω) * (B j v ω - B j u ω)) P := by
+/-- For `i ≠ j`, the increment of `B j` after `u` is independent of the information at `u`
+together with an increment of `B i` after `u`: the vector increments after `u` are independent
+of `ℱ u`, and distinct coordinates are independent. -/
+private theorem indep_sup_comap_sub (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j)
+    (hut : u ≤ t) (huv : u ≤ v) :
+    Indep (ℱ u ⊔ .comap (fun ω ↦ B i t ω - B i u ω) inferInstance)
+      (.comap (fun ω ↦ B j v ω - B j u ω) inferInstance) P := by
   let := hB.toIsPreBrownianVector.isProbabilityMeasure
+  have hWi := hB.isFilteredPreBrownianReal i
+  have hWj := hB.isFilteredPreBrownianReal j
   let X : ℝ≥0 → Ω → ι → ℝ := fun r ω k ↦ B k r ω
   have hX : Adapted ℱ X := fun r ↦ by
     let : MeasurableSpace Ω := ℱ r
     exact Measurable.of_eval fun k ↦ hB.adapted k r
-  have hi : IndepFun (fun ω (r : Set.Ici u) ↦ X r ω - X u ω) ζ P :=
-    indep_of_indep_of_le_right (hX.indep_comap_sub_Ici (fun _ _ hst ↦ hB.indep_sub hst) u)
-      hζ.measurable.comap_le
-  have hg : Measurable fun x : Set.Ici u → ι → ℝ ↦ x ⟨t, hut⟩ i * x ⟨v, huv⟩ j := by
-    fun_prop
-  exact (hi.comp hg measurable_id).symm
+  -- The increments of the vector process after `u` are independent of `ℱ u`.
+  have hfut := hX.indep_comap_sub_Ici (fun _ _ hst ↦ hB.indep_sub hst) u
+  have hle (r : Set.Ici u) (k : ι) :
+      MeasurableSpace.comap (fun ω ↦ B k r ω - B k u ω) inferInstance ≤
+        .comap (fun ω (r : Set.Ici u) ↦ X r ω - X u ω) inferInstance := by
+    have hΔ := comap_measurable (m := inferInstance) fun ω (r : Set.Ici u) ↦ X r ω - X u ω
+    exact (((measurable_pi_apply k).comp (measurable_pi_apply r)).comp hΔ).comap_le
+  have hpast : Indep (ℱ u) (.comap (fun ω ↦ B i t ω - B i u ω) inferInstance ⊔
+      .comap (fun ω ↦ B j v ω - B j u ω) inferInstance) P :=
+    indep_of_indep_of_le_right hfut.symm (sup_le (hle ⟨t, hut⟩ i) (hle ⟨v, huv⟩ j))
+  -- The two coordinate increments are independent.
+  have hcoord : Indep (.comap (fun ω ↦ B i t ω - B i u ω) inferInstance)
+      (.comap (fun ω ↦ B j v ω - B j u ω) inferInstance) P :=
+    (IndepFun_iff_Indep _ _ _).1 <| (hB.toIsPreBrownianVector.iIndepFun.indepFun hij).comp
+      ((measurable_pi_apply t).sub (measurable_pi_apply u))
+      ((measurable_pi_apply v).sub (measurable_pi_apply u))
+  rw [sup_comm]
+  exact hcoord.sup_left hpast (hWi.adapted.measurable.sub hWi.adapted.measurable).comap_le
+    (ℱ.le u) (hWj.adapted.measurable.sub hWj.adapted.measurable).comap_le
 
-/-- The first interval ends before the second begins. -/
-private theorem integral_mul_sub_mul_mul_sub_of_ne_of_le_of_le
-    (hB : IsFilteredPreBrownianVector ℱ B P) (hst : s ≤ t) (htu : t ≤ u) (huv : u ≤ v)
-    (hξ : StronglyMeasurable[ℱ s] ξ) (hη : StronglyMeasurable[ℱ u] η) :
-    ∫ ω, (ξ ω * (B i t ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) ∂P = 0 := by
-  have hW := hB.isFilteredPreBrownianReal i
-  have hknown : StronglyMeasurable[ℱ u] (fun ω ↦ (ξ ω * (B i t ω - B i s ω)) * η ω) :=
-    ((hξ.mono (ℱ.mono (hst.trans htu))).mul
-      ((hW.adapted.stronglyAdapted.stronglyMeasurable_le htu).sub
-        (hW.adapted.stronglyAdapted.stronglyMeasurable_le (hst.trans htu)))).mul hη
-  simpa only [mul_assoc] using
-    (hB.isFilteredPreBrownianReal j).integral_mul_sub_eq_zero huv hknown
-
-/-- The first interval starts no later than the second. Its increment splits at `u` into a part
-known at `u` and a part after `u`, which is independent of `ℱ u`. -/
+/-- The case where the first interval starts no later than the second. If it ends by `u`, the
+first factor is known at `u`, and the later increment of `B j` is centered and independent of it.
+Otherwise the increment of `B j` after `u` is independent of the information at `u` together with
+the increment of `B i` after `u`, and these determine the first factor. -/
 private theorem integral_mul_sub_mul_mul_sub_of_ne_of_le
     (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j) (hst : s ≤ t) (huv : u ≤ v)
-    (hsu : s ≤ u) (hξ : StronglyMeasurable[ℱ s] ξ) (hη : StronglyMeasurable[ℱ u] η)
-    (hξ₂ : MemLp ξ 2 P) (hη₂ : MemLp η 2 P) :
+    (hsu : s ≤ u) (hξ : StronglyMeasurable[ℱ s] ξ) (hη : StronglyMeasurable[ℱ u] η) :
     ∫ ω, (ξ ω * (B i t ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) ∂P = 0 := by
-  by_cases htu : t ≤ u
-  · exact hB.integral_mul_sub_mul_mul_sub_of_ne_of_le_of_le hst htu huv hξ hη
-  have hut : u ≤ t := (lt_of_not_ge htu).le
   have hWi := hB.isFilteredPreBrownianReal i
   have hWj := hB.isFilteredPreBrownianReal j
-  have hξu := hξ.mono (ℱ.mono hsu)
-  have hi₁ : Integrable (fun ω ↦
-      (ξ ω * (B i u ω - B i s ω)) * (η ω * (B j v ω - B j u ω))) P :=
-    (hWi.memLp_mul_sub hsu hξ hξ₂).integrable_mul (hWj.memLp_mul_sub huv hη hη₂)
-  have hi₂ : Integrable (fun ω ↦
-      (ξ ω * (B i t ω - B i u ω)) * (η ω * (B j v ω - B j u ω))) P :=
-    (hWi.memLp_mul_sub hut hξu hξ₂).integrable_mul (hWj.memLp_mul_sub huv hη hη₂)
-  have hexpand (ω : Ω) : (ξ ω * (B i t ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) =
-      (ξ ω * (B i u ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) +
-        (ξ ω * η ω) * ((B i t ω - B i u ω) * (B j v ω - B j u ω)) := by ring
-  have hlate : ∫ ω, (ξ ω * η ω) * ((B i t ω - B i u ω) * (B j v ω - B j u ω)) ∂P = 0 := by
-    have hζ : StronglyMeasurable[ℱ u] fun ω ↦ ξ ω * η ω := hξu.mul hη
-    refine ((hB.indepFun_sub_mul_sub (i := i) (j := j) hut huv hζ).integral_fun_mul_eq_mul_integral
-      (hζ.mono (ℱ.le u)).aestronglyMeasurable
-      (((hWi.adapted.measurable.sub hWi.adapted.measurable).mul
-        (hWj.adapted.measurable.sub hWj.adapted.measurable))).aestronglyMeasurable).trans ?_
-    rw [hB.integral_sub_mul_sub_of_ne hij u t v, mul_zero]
-  have hi₂' : Integrable (fun ω ↦
-      (ξ ω * η ω) * ((B i t ω - B i u ω) * (B j v ω - B j u ω))) P :=
-    hi₂.congr (Filter.Eventually.of_forall fun ω ↦ by ring)
-  simp_rw [hexpand]
-  rw [integral_add hi₁ hi₂', hlate, add_zero]
-  exact hB.integral_mul_sub_mul_mul_sub_of_ne_of_le_of_le hsu le_rfl huv hξ hη
+  rcases le_total t u with htu | hut
+  · exact hWj.integral_mul_sub_mul_mul_sub_eq_zero_of_adapted hWi.adapted hst htu huv hξ hη
+  set m := ℱ u ⊔ .comap (fun ω ↦ B i t ω - B i u ω) inferInstance
+  have hum : ℱ u ≤ m := le_sup_left
+  have hF : Measurable[m] fun ω ↦ ξ ω * (B i t ω - B i s ω) * η ω := by
+    have hsplit : (fun ω ↦ ξ ω * (B i t ω - B i s ω) * η ω) =
+        fun ω ↦ ξ ω * ((B i t ω - B i u ω) + (B i u ω - B i s ω)) * η ω := by
+      ext ω
+      ring
+    rw [hsplit]
+    exact ((hξ.measurable.mono ((ℱ.mono hsu).trans hum) le_rfl).mul
+      (((comap_measurable _).mono le_sup_right le_rfl).add
+        (((hWi.adapted u).sub (hWi.adapted.measurable_le hsu)).mono hum le_rfl))).mul
+      (hη.measurable.mono hum le_rfl)
+  have hind : IndepFun (fun ω ↦ ξ ω * (B i t ω - B i s ω) * η ω)
+      (fun ω ↦ B j v ω - B j u ω) P :=
+    (IndepFun_iff_Indep _ _ _).2
+      (indep_of_indep_of_le_left (hB.indep_sup_comap_sub hij hut huv) hF.comap_le)
+  have hmean : ∫ ω, B j v ω - B j u ω ∂P = 0 := by
+    simpa using hWj.integral_mul_sub_eq_zero huv (stronglyMeasurable_const (b := (1 : ℝ)))
+  calc ∫ ω, (ξ ω * (B i t ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) ∂P
+      = ∫ ω, (ξ ω * (B i t ω - B i s ω) * η ω) * (B j v ω - B j u ω) ∂P := by
+        simp only [mul_assoc]
+    _ = 0 := by
+        rw [hind.integral_fun_mul_eq_mul_integral
+          (hF.mono (sup_le (ℱ.le u) (hWi.adapted.measurable.sub
+            hWi.adapted.measurable).comap_le) le_rfl).aestronglyMeasurable
+          (hWj.adapted.measurable.sub hWj.adapted.measurable).aestronglyMeasurable, hmean,
+          mul_zero]
 
 /-- **Orthogonality of elementary integrals against distinct coordinates.** For `i ≠ j`, heights
-`ξ` and `η` that are square integrable and known at the left endpoints of `(s, t]` and `(u, v]`
-satisfy `E[ξ (B_i t - B_i s) · η (B_j v - B_j u)] = 0`. The intervals may overlap, be nested or
-be disjoint. -/
+`ξ` and `η` known at the left endpoints of `(s, t]` and `(u, v]` satisfy
+`E[ξ (B_i t - B_i s) · η (B_j v - B_j u)] = 0`. The intervals may overlap, be nested or be
+disjoint, and no integrability of the heights is needed. -/
 theorem integral_mul_sub_mul_mul_sub_of_ne (hB : IsFilteredPreBrownianVector ℱ B P)
     (hij : i ≠ j) (hst : s ≤ t) (huv : u ≤ v)
-    (hξ : StronglyMeasurable[ℱ s] ξ) (hη : StronglyMeasurable[ℱ u] η)
-    (hξ₂ : MemLp ξ 2 P) (hη₂ : MemLp η 2 P) :
+    (hξ : StronglyMeasurable[ℱ s] ξ) (hη : StronglyMeasurable[ℱ u] η) :
     ∫ ω, (ξ ω * (B i t ω - B i s ω)) * (η ω * (B j v ω - B j u ω)) ∂P = 0 := by
   rcases le_total s u with hsu | hus
-  · exact hB.integral_mul_sub_mul_mul_sub_of_ne_of_le hij hst huv hsu hξ hη hξ₂ hη₂
+  · exact hB.integral_mul_sub_mul_mul_sub_of_ne_of_le hij hst huv hsu hξ hη
   · simpa only [mul_comm] using
-      hB.integral_mul_sub_mul_mul_sub_of_ne_of_le hij.symm huv hst hus hη hξ hη₂ hξ₂
+      hB.integral_mul_sub_mul_mul_sub_of_ne_of_le hij.symm huv hst hus hη hξ
 
 /-- The finite-horizon L² integrals against two distinct coordinates are orthogonal on predictable
 rectangles. -/
@@ -171,8 +162,6 @@ private theorem inner_l2Integral_indicatorConstLp_of_ne (hB : IsFilteredPreBrown
   rw [integral_congr_ae (g := fun ω ↦ (A.indicator (fun _ ↦ (1 : ℝ)) ω * (B i t ω - B i s ω)) *
     (A'.indicator (fun _ ↦ (1 : ℝ)) ω * (B j v ω - B j u ω))) ?_]
   · exact hB.integral_mul_sub_mul_mul_sub_of_ne hij hst.le huv.le hξ hη
-      ((memLp_const 1).indicator (ℱ.le _ _ hA).nullMeasurableSet)
-      ((memLp_const 1).indicator (ℱ.le _ _ hA').nullMeasurableSet)
   filter_upwards [(hB.isFilteredPreBrownianReal i).coeFn_l2Integral_indicatorConstLp_Ioc_prod_of_le
       hst.le htT hA 1,
     (hB.isFilteredPreBrownianReal j).coeFn_l2Integral_indicatorConstLp_Ioc_prod_of_le
@@ -223,33 +212,27 @@ theorem inner_l2Integral [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ 
 Brownian-integrable `H` and `K`, an Itô integral `I` of `H` against `B i` and an Itô integral
 `J` of `K` against `B j` satisfy `E[I_T J_T] = 0` at every horizon `T`. Path continuity of `B` is
 not needed. -/
-theorem integral_mul_of_ne (hB : IsFilteredPreBrownianVector ℱ B P) (hij : i ≠ j)
-    {H K I J : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
-    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (T : ℝ≥0) :
+theorem integral_mul_of_ne_of_isItoIntegral (hB : IsFilteredPreBrownianVector ℱ B P)
+    (hij : i ≠ j) {H K I J : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H)
+    (hK : BrownianIntegrable ℱ P K) (hI : IsItoIntegral ℱ P (B i) H I)
+    (hJ : IsItoIntegral ℱ P (B j) K J) (T : ℝ≥0) :
     ∫ ω, I T ω * J T ω ∂P = 0 := by
-  have hWi := hB.isFilteredPreBrownianReal i
-  have hWj := hB.isFilteredPreBrownianReal j
-  have h := hB.inner_l2Integral_of_ne hij T ((hH.memLp_predictableMeasure T).toLp _)
-    ((hK.memLp_predictableMeasure T).toLp _)
-  rw [← hI.toLp_eq_l2Integral hWi hH T, ← hJ.toLp_eq_l2Integral hWj hK T, L2.inner_def] at h
-  simp only [RCLike.inner_apply, conj_trivial] at h
-  rw [← h]
-  refine integral_congr_ae ?_
-  filter_upwards [(hI.memLp hWi hH T).coeFn_toLp, (hJ.memLp hWj hK T).coeFn_toLp] with ω h₁ h₂
-  rw [h₁, h₂]
-  ring
+  rw [hI.integral_mul_eq_inner_l2Integral (hB.isFilteredPreBrownianReal i)
+    (hB.isFilteredPreBrownianReal j) hH hK hJ T]
+  exact hB.inner_l2Integral_of_ne hij T _ _
 
 /-- **The cross-isometry of Itô integrals.** For Brownian-integrable `H` and `K`, an Itô
 integral `I` of `H` against `B i` and an Itô integral `J` of `K` against `B j` satisfy
 `E[I_T J_T] = δ_ij E ∫_(0,T] H K` at every horizon `T`. -/
-theorem integral_mul [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ B P) (i j : ι)
-    {H K I J : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
-    (hI : IsItoIntegral ℱ P (B i) H I) (hJ : IsItoIntegral ℱ P (B j) K J) (T : ℝ≥0) :
+theorem integral_mul_of_isItoIntegral [DecidableEq ι] (hB : IsFilteredPreBrownianVector ℱ B P)
+    (i j : ι) {H K I J : ℝ≥0 → Ω → ℝ} (hH : BrownianIntegrable ℱ P H)
+    (hK : BrownianIntegrable ℱ P K) (hI : IsItoIntegral ℱ P (B i) H I)
+    (hJ : IsItoIntegral ℱ P (B j) K J) (T : ℝ≥0) :
     ∫ ω, I T ω * J T ω ∂P =
       if i = j then ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P else 0 := by
   split_ifs with hij
   · subst hij
     exact IsItoIntegral.integral_mul (hB.isFilteredPreBrownianReal i) hH hK hI hJ T
-  · exact hB.integral_mul_of_ne hij hH hK hI hJ T
+  · exact hB.integral_mul_of_ne_of_isItoIntegral hij hH hK hI hJ T
 
 end TauCeti.Probability.IsFilteredPreBrownianVector
