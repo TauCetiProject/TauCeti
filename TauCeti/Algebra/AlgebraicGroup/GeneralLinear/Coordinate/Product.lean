@@ -19,7 +19,8 @@ For a finite family of dimensions, the product of the general linear groups is t
 subscheme of the space of matrix families where the product of their determinants is
 invertible. Its coordinate ring is the localization of the joint polynomial ring away
 from that product. This file gives the universal evaluation map, identifies its points
-with families of invertible matrices, and proves that polynomial coordinates embed over
+with families of invertible matrices, provides the generic point and extensionality by values,
+and proves that polynomial coordinates embed over
 every commutative ring. Every regular function becomes polynomial after multiplication
 by a power of the determinant product. For integer exponents `e_τ`, `detZPow` is the unit
 `∏_τ det_τ ^ e_τ` of the coordinate ring.
@@ -45,7 +46,9 @@ namespace TauCeti.GeneralLinear.Product
 
 open MvPolynomial Matrix
 
-variable (R : Type*) [CommRing R] {Φ : Type*} [Fintype Φ] (N : Φ → ℕ)
+universe u v
+
+variable (R : Type u) [CommRing R] {Φ : Type v} [Fintype Φ] (N : Φ → ℕ)
 
 /-- The product of the determinants of the generic matrix blocks, in their joint
 polynomial ring. -/
@@ -219,6 +222,45 @@ theorem pointsEquiv_comp {B : Type*} [CommRing B] [Algebra R B]
       fun τ ↦ GeneralLinearGroup.map φ.toRingHom (pointsEquiv R N A f τ) := by
   funext τ
   exact DFunLike.congr_fun (GeneralLinearGroup.map_comp f.toRingHom φ.toRingHom) _
+
+/-- Values of regular functions are natural in the value algebra. -/
+theorem map_eval {B : Type*} [CommRing B] [Algebra R B]
+    (φ : A →ₐ[R] B) (g : ∀ τ, GL (Fin (N τ)) A) (F : CoordinateRing R N) :
+    φ (eval g F) = eval (fun τ ↦ GeneralLinearGroup.map (φ : A →+* B) (g τ)) F := by
+  refine DFunLike.congr_fun (f := φ.comp (eval g)) (algHom_ext fun τ i j ↦ ?_) F
+  simp
+
+variable (R N) in
+/-- The generic point of `∏_τ GL(N_τ)`: the family of the generic invertible matrices over the
+coordinate ring. -/
+noncomputable def genericPoint (τ : Φ) : GL (Fin (N τ)) (CoordinateRing R N) :=
+  pointsEquiv R N (CoordinateRing R N) (AlgHom.id R _) τ
+
+/-- The matrix of the generic point at a place is the generic matrix. -/
+@[simp]
+theorem coe_genericPoint (τ : Φ) : (genericPoint R N τ).val = genericMatrix R N τ := by
+  ext i j
+  simp [genericPoint]
+
+/-- The value of a regular function at the generic point is the function itself. -/
+@[simp]
+theorem eval_genericPoint (F : CoordinateRing R N) : eval (genericPoint R N) F = F :=
+  DFunLike.congr_fun (eval_pointsEquiv (AlgHom.id R (CoordinateRing R N))) F
+
+/-- Every point is the specialization of the generic point along evaluation. -/
+@[simp]
+theorem map_eval_genericPoint (g : ∀ τ, GL (Fin (N τ)) A) (τ : Φ) :
+    GeneralLinearGroup.map (eval (R := R) g : CoordinateRing R N →+* A) (genericPoint R N τ) =
+      g τ := by
+  ext i j
+  simp
+
+/-- A regular function on `∏_τ GL(N_τ)` is determined by its values at the points in all
+commutative `R`-algebras. -/
+theorem ext_eval {F F' : CoordinateRing R N}
+    (h : ∀ (A : Type (max u v)) [CommRing A] [Algebra R A] (g : ∀ τ, GL (Fin (N τ)) A),
+      eval g F = eval g F') : F = F' := by
+  simpa using h _ (genericPoint R N)
 
 variable (R N)
 
