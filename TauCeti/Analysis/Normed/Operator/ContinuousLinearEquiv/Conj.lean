@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import TauCeti.Topology.Algebra.Module.Equiv.RestrictScalars
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Conjugating operators by a continuous linear equivalence
@@ -33,10 +34,8 @@ variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGro
 /-- Conjugating an operator by a continuous linear equivalence multiplies its norm by at most the
 norms of the equivalence and of its inverse: `‖e ∘ T ∘ e⁻¹‖ ≤ ‖e‖ ‖T‖ ‖e⁻¹‖`. -/
 theorem norm_conjContinuousAlgEquiv_apply_le (e : E ≃L[𝕜] F) (T : E →L[𝕜] E) :
-    ‖e.conjContinuousAlgEquiv T‖ ≤ ‖(e : E →L[𝕜] F)‖ * ‖T‖ * ‖(e.symm : F →L[𝕜] E)‖ := by
-  rw [conjContinuousAlgEquiv_apply, mul_assoc]
-  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-    (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+    ‖e.conjContinuousAlgEquiv T‖ ≤ ‖(e : E →L[𝕜] F)‖ * ‖T‖ * ‖(e.symm : F →L[𝕜] E)‖ :=
+  ContinuousLinearMap.opNorm_comp_comp_le _ _ _
 
 variable {R : Type*} [SeminormedRing R] [NormedAlgebra 𝕜 R] [Module R E] [IsBoundedSMul R E]
   [IsScalarTower 𝕜 R E] [Module R F] [IsBoundedSMul R F] [IsScalarTower 𝕜 R F]

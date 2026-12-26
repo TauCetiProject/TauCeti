@@ -281,7 +281,6 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_s
   set e := (trivializationAt F E b₀).continuousLinearEquivAt ℂ b hb
   have hsymm (ξ : E b) : ‖e ξ‖ ≤ M * ‖ξ‖ := (e : E b →L[ℂ] F).le_of_opNorm_le hA' ξ
   refine ⟨hbc, hbr, hb, by simpa only [inv_inv] using hsymm, fun t ht ξ hξ z ↦ ?_⟩
-  have hξ1 : ‖ξ‖ ≤ 1 := hξ.trans (inv_le_one_of_one_le₀ hM)
   have hξ' : ‖e ξ‖ ≤ 1 := (hsymm ξ).trans <| by
     rw [← mul_inv_cancel₀ (by positivity : M ≠ 0)]
     gcongr
@@ -292,7 +291,8 @@ private theorem exists_forall_pseudoholomorphicDisc_eq_continuousLinearEquivAt_s
     ((hbt t₁ ⟨ht₁, le_rfl⟩).map_of_le_div hA hA' hJb ht.1 ht.2).mono hη'₁
   have := hmap e.symm hA hA' _ (J b) t
     ((hbt t (hle ht)).mono ((min_le_right _ _).trans (div_le_self hη₁.le (one_le_pow₀ hM)))) hsE
-    (fun x _ ↦ hJb (t • x)) _ hξ' (by rwa [ContinuousLinearEquiv.symm_apply_apply]) z
+    (fun x _ ↦ hJb (t • x)) _ hξ'
+    (by rw [ContinuousLinearEquiv.symm_apply_apply]; exact hξ.trans (inv_le_one_of_one_le₀ hM)) z
   rwa [ContinuousLinearEquiv.symm_apply_apply] at this
 
 /-- Near every point `b₀` the discs in the fibres have the properties `IsDiscPoint`, with one bound
@@ -328,8 +328,9 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
     have : ContMDiffVectorBundle n F E I := .of_le (n := (n + 2 : ℕ∞ω)) le_self_add
     obtain ⟨hjoint, hfix⟩ := hsmooth ht.1 isOpen_ball hn
       (fun p hp ↦ (hcoord t ht p hp).1.mono (min_le_right _ _)) fun p hp ↦ (hcoord t ht p hp).2
-    have hmem := mk_mem_prod hbr (show (trivializationAt F E b₀ ⟨b, ξ⟩).2 ∈ ball (0 : F) 1 from
-      mem_ball_zero_iff.2 ((hsymm ξ).trans_lt (by rwa [inv_mul_lt_one₀ hc])))
+    have hmem := mk_mem_prod hbr (show (trivializationAt F E b₀ ⟨b, ξ⟩).2 ∈ ball (0 : F) 1 by
+      simpa only [Trivialization.continuousLinearEquivAt_apply] using
+        mem_ball_zero_iff.2 ((hsymm ξ).trans_lt (by rwa [inv_mul_lt_one₀ hc])))
     -- Near `(b, ξ)`, the discs are read in the trivialization at `b₀`.
     have hv : ∀ᶠ v : TotalSpace F E in 𝓝 ⟨b, ξ⟩, ∀ z, pseudoholomorphicDisc (J v.proj) t v.snd z =
         (trivializationAt F E b₀).symm v.proj (pseudoholomorphicDisc
@@ -337,7 +338,8 @@ private theorem exists_pos_eventually_isDiscPoint {n : ℕ} [IsManifold I (n + 2
       filter_upwards [(FiberBundle.continuous_proj F E).continuousAt.eventually hbn,
         (ContinuousFiberNorm.continuous_norm (F := F) (E := E)).continuousAt.eventually
           (Iio_mem_nhds hξ)] with v ⟨_, _, _, _, hveq⟩ hvn z
-      exact hveq t ht v.snd (le_of_lt hvn) z
+      simpa only [Trivialization.continuousLinearEquivAt_apply,
+        Trivialization.continuousLinearEquivAt_symm_apply] using hveq t ht v.snd hvn.le z
     have hco₁ := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
       (n := 1) (v := ⟨b, ξ⟩) hb hbc
     have hco := (trivializationAt F E b₀).contMDiffAt_extChartAt_proj_prodMk_snd (IB := I)
