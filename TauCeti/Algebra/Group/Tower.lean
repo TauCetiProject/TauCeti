@@ -54,6 +54,9 @@ When the groups are abelian this orbit set is the cokernel of the shift map
 * `TauCeti.GroupTower.subsingleton_limOne_of_surjective`: towers with surjective transition maps
   have trivial `lim¹`.
 * `TauCeti.GroupTower.limOneEquivConj`: change of the reference family.
+* `TauCeti.GroupTower.Hom.mem_range_limMap_iff`: when the transition maps are surjective on the
+  kernels of a morphism of towers, a compatible family lies in the image of the induced map of
+  limits exactly when each of its coordinates is an image.
 
 ## References
 
@@ -329,6 +332,49 @@ lemma Hom.limMap_id : (Hom.id r).limMap = MonoidHom.id r.lim :=
 lemma Hom.limMap_comp (f : Hom r s) (f' : Hom s t) :
     (f.comp f').limMap = f'.limMap.comp f.limMap :=
   (rfl)
+
+/-- An element of `lim G` lies in the kernel of `f.limMap` exactly when each of its coordinates lies
+in the kernel of `f.app n`. -/
+lemma Hom.mem_ker_limMap_iff (f : Hom r s) {g : r.lim} :
+    g ∈ f.limMap.ker ↔ ∀ n, r.proj n g ∈ (f.app n).ker := by
+  simp only [MonoidHom.mem_ker, Subtype.ext_iff, funext_iff, coe_limMap_apply, proj_apply,
+    OneMemClass.coe_one, Pi.one_apply]
+
+/-- **Lifting compatible families along a morphism of towers.** If each transition map `rₙ` carries
+the kernel of `f.app (n + 1)` onto the kernel of `f.app n`, then a compatible family of `lim H` is
+the image of a compatible family of `lim G` as soon as each of its coordinates is the image of some
+element of `Gₙ`. -/
+theorem Hom.mem_range_limMap_iff (f : Hom r s)
+    (hker : ∀ n, (f.app n).ker ≤ (f.app (n + 1)).ker.map (r n)) {x : s.lim} :
+    x ∈ f.limMap.range ↔ ∀ n, s.proj n x ∈ (f.app n).range := by
+  refine ⟨fun ⟨g, hg⟩ n ↦ ⟨r.proj n g, by rw [← hg, proj_apply, proj_apply, coe_limMap_apply]⟩,
+    fun hx ↦ ?_⟩
+  choose u hu using hx
+  -- The tower of kernels of `f`, along the restrictions of the `rₙ`; `hker` says its transition
+  -- maps are surjective.
+  let κ : GroupTower fun n ↦ (f.app n).ker := fun n ↦
+    ((r n).comp (f.app (n + 1)).ker.subtype).codRestrict _ fun k ↦ by
+      rw [MonoidHom.mem_ker, MonoidHom.comp_apply, Subgroup.coe_subtype, ← f.comm,
+        (f.app (n + 1)).mem_ker.mp k.property, map_one]
+  have hκ_coe (n : ℕ) (k : (f.app (n + 1)).ker) : (κ n k : G n) = r n k := by
+    simp only [κ, MonoidHom.codRestrict_apply, MonoidHom.comp_apply, Subgroup.coe_subtype]
+  have hκ (n : ℕ) : Function.Surjective (κ n) := fun k ↦ by
+    obtain ⟨k', hk', hk'k⟩ := hker n k.property
+    exact ⟨⟨k', hk'⟩, Subtype.ext ((hκ_coe n _).trans hk'k)⟩
+  -- The defects `uₙ⁻¹ rₙ(uₙ₊₁)` of the preimages `u` lie in the kernels; the twisted action of the
+  -- kernel tower carries the identity family to them, and correcting `u` accordingly gives a
+  -- compatible family of preimages.
+  have hd (n : ℕ) : (u n)⁻¹ * r n (u (n + 1)) ∈ (f.app n).ker := by
+    rw [MonoidHom.mem_ker, map_mul, map_inv, ← f.comm, hu, hu, proj_apply, proj_apply,
+      map_coe_succ, inv_mul_cancel]
+  have := κ.isPretransitive_of_surjective hκ
+  obtain ⟨c, hc⟩ := MulAction.exists_smul_eq (∀ n, (f.app n).ker) (⟨1⟩ : κ.Twisted)
+    ⟨fun n ↦ ⟨_, hd n⟩⟩
+  refine ⟨⟨fun n ↦ u n * c n, fun n ↦ ?_⟩, s.lim_ext fun n ↦ ?_⟩
+  · have hcn := congrArg Subtype.val (congrFun (congrArg Twisted.val hc) n)
+    simp only [val_smul, Pi.one_apply, mul_one, Subgroup.coe_mul, Subgroup.coe_inv, hκ_coe] at hcn
+    rw [map_mul, inv_mul_eq_iff_eq_mul.mp hcn.symm, mul_assoc, inv_mul_cancel_right]
+  · simp [hu, (f.app n).mem_ker.mp (c n).property]
 
 /-- The map `∏ₙ Gₙ → ∏ₙ Hₙ` of twisted products given levelwise by a morphism of towers. -/
 def Hom.twistedMap (f : Hom r s) (x : r.Twisted) : s.Twisted :=
