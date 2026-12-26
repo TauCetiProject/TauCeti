@@ -448,10 +448,9 @@ private lemma principalIntersection_single_of_specializes_section [DecidableEq X
     rw [Closeds.coe_mk, Closeds.coe_closure, ← Set.image_univ]
     exact ((genericPoint_spec _).image t.continuous).def
   have hj : j (genericPoint _) = x := subschemeι_genericPoint_vanishingIdeal_closure_singleton x
-  have hne : j.appTop f ≠ 0 := fun h0 ↦ by
-    rw [← hj, ← Scheme.Hom.mem_preimage, Scheme.preimage_basicOpen_top, h0,
-      Scheme.basicOpen_zero] at hxf
-    exact hxf
+  have hne : j.appTop f ≠ 0 := fun h0 ↦
+    germToFunctionField_vanishingIdeal_closure_singleton_eq_zero_iff.mp
+      ((congrArg _ h0).trans (map_zero _)) hxf
   have h := congrArg (AlgebraicCycle.map j height height)
     (principalIntersection_single_genericPoint_of_vanishingIdeal_eq hne hker)
   rwa [map_principalIntersection, AlgebraicCycle.map_height_single_of_isClosedImmersion,
