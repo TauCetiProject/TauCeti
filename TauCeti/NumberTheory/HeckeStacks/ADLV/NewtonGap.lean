@@ -59,7 +59,8 @@ the strict gap holds for every nonzero dominant `λ`
 
 * `RootPairing.Base.leviKottwitz_ne_of_rootConeStrongLT` and
   `RootPairing.Base.exists_isParabolicAlcove_forall_leviKottwitz_ne`: a strict gap excludes every
-  class of a proper Levi subgroup with the given Newton point. The second is for irreducible `P`.
+  class of a proper Levi subgroup with Newton point conjugate to `ν`. The second is for irreducible
+  `P`.
 * `RootPairing.Base.rootConeLE_smoothAverage_doubleFlatOfWeyl`: if `λ^◇ ≥ ν + 2ρ^∨`, then
   `(λ_w^♭♭)^◇ ≥ ν`.
 
@@ -72,7 +73,7 @@ the strict gap holds for every nonzero dominant `λ`
 * U. Görtz, X. He and S. Nie, *Erratum: P-alcoves and nonemptiness of affine Deligne–Lusztig
   varieties*, Proposition 0.0.2. It corrects Proposition 3.5.1 of the paper: the intersection of
   `[b]` with `M_J` is known to contain at most one class of `M_J` only if `[b]` is basic. This is
-  why the results here exclude all the classes of `M_J` with the given Newton point.
+  why the results here exclude all the classes of `M_J` with Newton point conjugate to `ν`.
 -/
 
 public section
@@ -95,11 +96,11 @@ variable {J : Set b.support} (hJ : ∀ γ, b.basedAutSupportPerm ⟨μ γ, hμ �
 
 include hJ
 
-/-- **A strict Newton gap excludes every class of a proper Levi subgroup.** Let `J` be a proper
-`Γ`-stable set of simple roots, `ν` a dominant coweight and `ν ≪ λ^◇`. Let `f` and `z`
-lie in `P∨ ⋊ W_J`, where `f` has translation part `-λ` and some power `(z γ)ⁿ` with `n ≠ 0` is the
-translation by `-n (u ν)` for an element `u` of the Weyl group. Then `z` and `f` have different
-Kottwitz invariants for the Levi subgroup of `J`. -/
+/-- **A strict Newton gap excludes every class of a proper Levi subgroup with Newton point conjugate
+to `ν`.** Let `J` be a proper `Γ`-stable set of simple roots, `ν` a dominant coweight and
+`ν ≪ λ^◇`. Let `f` and `z` lie in `P∨ ⋊ W_J`, where `f` has translation part `-λ` and some
+power `(z γ)ⁿ` with `n ≠ 0` is the translation by `-n (u ν)` for an element `u` of the Weyl group.
+Then `z` and `f` have different Kottwitz invariants for the Levi subgroup of `J`. -/
 theorem leviKottwitz_ne_of_rootConeStrongLT [Finite ι] [P.IsCrystallographic] [P.IsReduced]
     (hJ' : J ≠ Set.univ) {ν lam : N} (hν : ν ∈ dominantChamber P.flip b.flip)
     (hgap : P.flip.rootConeStrongLT b.flip ν ((P.dualGaloisRepresentation μ).smoothAverage hΓ lam))

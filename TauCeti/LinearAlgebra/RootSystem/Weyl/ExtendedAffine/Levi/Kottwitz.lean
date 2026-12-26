@@ -102,8 +102,10 @@ variable {b J μ}
 theorem mk_leviKottwitzKer_coweightLatticeHom (γ : Γ) (v : P.coweightLattice) :
     (Submodule.Quotient.mk (P.coweightLatticeHom (μ γ) v) : _ ⧸ b.leviKottwitzKer J μ) =
       Submodule.Quotient.mk v :=
-  (Submodule.Quotient.eq _).mpr <| mem_sup_right <| by
-    simpa using Coinvariants.sub_mem_ker (ρ := P.coweightLatticeRepresentation μ) γ v
+  (Submodule.Quotient.eq _).mpr <| by
+    rw [leviKottwitzKer_def]
+    exact mem_sup_right <| by
+      simpa using Coinvariants.sub_mem_ker (ρ := P.coweightLatticeRepresentation μ) γ v
 
 variable [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
 
@@ -123,7 +125,8 @@ theorem mk_leviKottwitzKer_coweightLatticeHom_of_mem_parabolic {w : P.weylGroup}
         rw [← hw, ← mul_apply_eq_comp, ← map_mul, Subgroup.coe_inv, mul_inv_cancel, map_one,
           one_apply_eq_self] }
   refine (CoxeterSystem.parabolic_le_iff _ (H := H)).mpr (fun j hj v ↦ ?_) hw v
-  rw [weylCoxeterSystem_simple, weylGroup.coe_ofIdx, Submodule.Quotient.eq]
+  rw [weylCoxeterSystem_simple, weylGroup.coe_ofIdx, Submodule.Quotient.eq,
+    leviKottwitzKer_def]
   refine mem_sup_left (mem_comap.mpr ?_)
   obtain ⟨z, hz⟩ := P.mem_coweightLattice.mp v.property j
   have h := congr($(P.coweightAffineHom_reflection j) (v : N))
@@ -138,7 +141,8 @@ theorem exists_mk_leviKottwitzKer_apply_eq {f : N ≃ᵃ[R] N}
     (hf : f ∈ b.leviExtendedAffineWeylGroup J) (v : P.coweightLattice) :
     ∃ h : f v ∈ P.coweightLattice,
       (Submodule.Quotient.mk ⟨f v, h⟩ : _ ⧸ b.leviKottwitzKer J μ) =
-        Submodule.Quotient.mk ⟨f 0, leviExtendedAffineWeylGroup_apply_zero_mem hf⟩ +
+        Submodule.Quotient.mk
+            ⟨f 0, apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup hf⟩ +
           Submodule.Quotient.mk v := by
   obtain ⟨x, hx, w, hw, rfl⟩ := mem_leviExtendedAffineWeylGroup_iff.mp hf
   have h : (AffineEquiv.constVAdd R N x * P.coweightAffineHom w) v =
@@ -156,23 +160,28 @@ noncomputable def leviKottwitz :
     b.leviExtendedAffineWeylGroup J →*
       Multiplicative (P.coweightLattice ⧸ b.leviKottwitzKer J μ) :=
   MonoidHom.mk' (fun f ↦ .ofAdd (Submodule.Quotient.mk
-    ⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩)) fun f g ↦ by
+    ⟨(f : N ≃ᵃ[R] N) 0,
+     apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup f.property⟩)) fun f g ↦ by
       obtain ⟨_, hfg⟩ := exists_mk_leviKottwitzKer_apply_eq (μ := μ) f.property
-        ⟨(g : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem g.property⟩
+        ⟨(g : N ≃ᵃ[R] N) 0,
+         apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup g.property⟩
       simp only [Subgroup.coe_mul, AffineEquiv.coe_mul, Function.comp_apply, hfg, ofAdd_add]
 
 /-- The Kottwitz homomorphism is the class of the translation part, by definition. -/
 theorem leviKottwitz_apply (f : b.leviExtendedAffineWeylGroup J) :
     b.leviKottwitz J μ f = .ofAdd (Submodule.Quotient.mk
-      ⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩) :=
+      ⟨(f : N ≃ᵃ[R] N) 0,
+       apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup f.property⟩) :=
   (rfl)
 
 /-- **Two elements of `W_{ext,J}` have the same Kottwitz invariant** exactly when their translation
 parts differ by an element of `Q_J∨ + ⟨γ v - v⟩`. -/
 theorem leviKottwitz_eq_iff {f g : b.leviExtendedAffineWeylGroup J} :
     b.leviKottwitz J μ f = b.leviKottwitz J μ g ↔
-      (⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩ -
-        ⟨(g : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem g.property⟩ :
+      (⟨(f : N ≃ᵃ[R] N) 0,
+        apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup f.property⟩ -
+        ⟨(g : N ≃ᵃ[R] N) 0,
+         apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup g.property⟩ :
           P.coweightLattice) ∈ b.leviKottwitzKer J μ := by
   rw [leviKottwitz_apply, leviKottwitz_apply, EmbeddingLike.apply_eq_iff_eq, Submodule.Quotient.eq]
 
@@ -180,7 +189,8 @@ theorem leviKottwitz_eq_iff {f g : b.leviExtendedAffineWeylGroup J} :
 in `Q_J∨ + ⟨γ v - v⟩`. -/
 theorem leviKottwitz_eq_one_iff {f : b.leviExtendedAffineWeylGroup J} :
     b.leviKottwitz J μ f = 1 ↔
-      (⟨(f : N ≃ᵃ[R] N) 0, leviExtendedAffineWeylGroup_apply_zero_mem f.property⟩ :
+      (⟨(f : N ≃ᵃ[R] N) 0,
+        apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup f.property⟩ :
         P.coweightLattice) ∈ b.leviKottwitzKer J μ := by
   rw [leviKottwitz_apply, ofAdd_eq_one, Submodule.Quotient.mk_eq_zero]
 
@@ -209,8 +219,9 @@ theorem leviKottwitz_coweightAffineHom {w : P.weylGroup}
   convert zero_mem (b.leviKottwitzKer J μ)
   simp
 
-/-- The Kottwitz homomorphism is surjective, already on the translations. -/
+/-- The Kottwitz homomorphism is surjective. -/
 theorem leviKottwitz_surjective : Function.Surjective (b.leviKottwitz J μ) := fun q ↦ by
+  -- Every class is already the value at a translation.
   obtain ⟨x, hx⟩ := Submodule.Quotient.mk_surjective _ q.toAdd
   exact ⟨⟨_, constVAdd_mem_leviExtendedAffineWeylGroup_iff.mpr x.property⟩, by simp [hx]⟩
 
@@ -223,8 +234,9 @@ theorem leviKottwitz_conj {γ : Γ} {f : N ≃ᵃ[R] N} (hf : f ∈ b.leviExtend
       b.leviExtendedAffineWeylGroup J) :
     b.leviKottwitz J μ ⟨_, hγ⟩ = b.leviKottwitz J μ ⟨f, hf⟩ := by
   rw [leviKottwitz_apply, leviKottwitz_apply,
-    ← mk_leviKottwitzKer_coweightLatticeHom γ ⟨f 0, leviExtendedAffineWeylGroup_apply_zero_mem hf⟩]
-  refine congrArg (Multiplicative.ofAdd ∘ Submodule.Quotient.mk) (Subtype.ext ?_)
+    ← mk_leviKottwitzKer_coweightLatticeHom γ
+      ⟨f 0, apply_zero_mem_coweightLattice_of_mem_leviExtendedAffineWeylGroup hf⟩]
+  refine congrArg (fun v ↦ Multiplicative.ofAdd (Submodule.Quotient.mk v)) (Subtype.ext ?_)
   simp [← map_inv]
 
 /-- **Twisted powers and the Kottwitz homomorphism**: for `z` in `W_{ext,J}` and `γ` in `Γ`, the
@@ -269,23 +281,30 @@ theorem smoothAverage_mem_span_of_mem_leviKottwitzKer (hΓ : HasUnitProOrder R �
       span R (P.coroot '' (Subtype.val '' J)) := by
   let A := (P.dualGaloisRepresentation μ).smoothAverage hΓ
   let S := span R (P.coroot '' (Subtype.val '' J))
-  suffices b.leviKottwitzKer J μ ≤
-      (S.restrictScalars ℤ).comap (A.restrictScalars ℤ ∘ₗ P.coweightLattice.subtype) from this hv
+  have hmem {x : P.coweightLattice} :
+      x ∈ (S.restrictScalars ℤ).comap (A.restrictScalars ℤ ∘ₗ P.coweightLattice.subtype) ↔
+        A x ∈ S := by
+    rw [mem_comap, LinearMap.comp_apply, LinearMap.restrictScalars_apply, subtype_apply,
+      restrictScalars_mem]
+  refine hmem.mp ((?_ : b.leviKottwitzKer J μ ≤ _) hv)
   rw [leviKottwitzKer_def]
-  refine sup_le (fun x hx ↦ ?_) (span_le.mpr ?_)
-  · refine S.convex.smoothAverage_mem hΓ fun γ ↦ ?_
+  refine sup_le (fun x hx ↦ hmem.mpr ?_) (span_le.mpr ?_)
+  · rw [mem_comap, subtype_apply] at hx
+    refine S.convex.smoothAverage_mem hΓ fun γ ↦ ?_
     -- `Γ` permutes the simple coroots of `J`, so it preserves their span.
     have hS : S ≤ S.comap (P.dualGaloisRepresentation μ γ) := by
       refine span_le.mpr ?_
       rintro _ ⟨_, ⟨j, hj, rfl⟩, rfl⟩
-      refine subset_span ⟨_, ⟨_, (hJ γ).subset ⟨j, hj, rfl⟩, rfl⟩, ?_⟩
-      rw [dualGaloisRepresentation_coroot, coe_basedAutSupportPerm_apply]
-    exact hS (span_le_restrictScalars ℤ R _ hx)
+      rw [SetLike.mem_coe, mem_comap, dualGaloisRepresentation_coroot,
+        ← coe_basedAutSupportPerm_apply (δ := ⟨μ γ, hμ γ⟩)]
+      exact subset_span ⟨_, ⟨_, (hJ γ).subset ⟨j, hj, rfl⟩, rfl⟩, rfl⟩
+    exact mem_comap.mp (hS (span_subset_span ℤ R _ hx))
   · -- The differences `γ v - v` have average zero.
     rintro _ ⟨⟨γ, v⟩, rfl⟩
     have h := (P.dualGaloisRepresentation μ).smoothAverage_apply_apply hΓ γ (v : N)
     rw [dualGaloisRepresentation_apply, dualGaloisAction_apply,
       Equiv.autFlip_smul_coweight] at h
+    rw [SetLike.mem_coe, hmem]
     simp [A, h]
 
 end Average

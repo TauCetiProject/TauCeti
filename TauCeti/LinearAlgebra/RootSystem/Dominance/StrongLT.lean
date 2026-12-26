@@ -9,11 +9,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Dominance
 public import TauCeti.LinearAlgebra.RootSystem.Component.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.BasedAut
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.Base.SpanInt
-import TauCeti.LinearAlgebra.RootSystem.Component.Base
 import TauCeti.LinearAlgebra.RootSystem.Dominance.Majorant
-import TauCeti.LinearAlgebra.RootSystem.Indivisible
 
 /-!
 # Strong cone dominance
@@ -45,9 +42,6 @@ the centre of every proper standard Levi subgroup.
 * `RootPairing.rootConeStrongLT_zero_of_mem_openDominantChamber`: a strictly dominant weight in the
   span of the roots is `≫ 0`.
 * `RootPairing.rootConeStrongLT_of_add_twoWeylVector_rootConeLE`: if `x + 2ρ ≤ y`, then `x ≪ y`.
-* `RootPairing.Base.pos_of_sum_smul_root_mem_dominantChamber`: if a simple root occurs with positive
-  coefficient in a dominant combination of simple roots, so does every simple root of the same
-  irreducible component.
 * `RootPairing.rootConeStrongLT_zero_of_mem_dominantChamber`: in an irreducible root system a
   nonzero dominant weight is `≫ 0`.
 
@@ -207,8 +201,7 @@ theorem rootConeStrongLT_smul {c : R} (hc : 0 < c) {x y : M} (h : P.rootConeStro
   exact ⟨c • d, fun i hi ↦ mul_pos hc (hd i hi), by
     simp only [← smul_sub, h, smul_sum, Pi.smul_apply, smul_assoc]⟩
 
-/-- **If `x + 2ρ ≤ y`, then `x ≪ y`**, since every simple root occurs in `2ρ`, the sum of the
-positive roots, with a positive coefficient. -/
+/-- **If `x + 2ρ ≤ y`, then `x ≪ y`**, where `2ρ` is the sum of the positive roots. -/
 theorem rootConeStrongLT_of_add_twoWeylVector_rootConeLE [Finite ι] {x y : M}
     (h : P.rootConeLE b (x + twoWeylVector P b) y) : P.rootConeStrongLT b x y := by
   classical
@@ -249,46 +242,6 @@ theorem rootConeStrongLT_smul_iff {K : Type*} [Field K] [LinearOrder K] [IsStric
 section LinearOrder
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [Finite ι] {P : RootPairing ι R M N} {b : P.Base}
-
-namespace Base
-
-omit [Finite ι] in
-/-- If `αⱼ` does not occur in a nonnegative combination `x` of simple roots, then
-`⟨x, αⱼ^∨⟩ ≤ cᵢ ⟨αᵢ, αⱼ^∨⟩` for the coefficient `cᵢ` of every simple root `αᵢ`. -/
-private theorem coroot'_sum_smul_root_le_mul_pairing {c : ι → R} (hc : ∀ i ∈ b.support, 0 ≤ c i)
-    {i j : ι} (hi : i ∈ b.support) (hj : j ∈ b.support) (hcj : c j = 0) :
-    P.coroot' j (∑ k ∈ b.support, c k • P.root k) ≤ c i * P.pairing i j := by
-  classical
-  simp only [map_sum, map_smul, smul_eq_mul, root_coroot'_eq_pairing]
-  rw [← add_sum_erase _ _ hi]
-  refine add_le_of_nonpos_right (sum_nonpos fun k hk ↦ ?_)
-  obtain ⟨-, hk⟩ := mem_erase.mp hk
-  obtain rfl | hkj := eq_or_ne k j
-  · simp [hcj]
-  · exact mul_nonpos_of_nonneg_of_nonpos (hc k hk) (b.pairing_le_zero_of_ne hkj hk hj)
-
-/-- **Positivity spreads over an irreducible component**: if a simple root `αᵢ` occurs with positive
-coefficient in a dominant combination of simple roots, then so does every simple root of the
-irreducible component of `αᵢ`. -/
-theorem pos_of_sum_smul_root_mem_dominantChamber [P.IsCrystallographic] {c : ι → R}
-    (hc : ∑ i ∈ b.support, c i • P.root i ∈ dominantChamber P b) {i j : ι} (hi : i ∈ b.support)
-    (hj : j ∈ b.support) (hij : P.componentOf i = P.componentOf j) (hci : 0 < c i) : 0 < c j := by
-  have := b.isReduced
-  have h : (diagramGraph b.cartanMatrix).Reachable ⟨i, hi⟩ ⟨j, hj⟩ :=
-    b.reachable_nonorthogonalGraph_iff.mp (SimpleGraph.ConnectedComponent.exact hij)
-  rw [b.diagramGraph_cartanMatrix_eq_comap, SimpleGraph.reachable_iff_reflTransGen] at h
-  -- It suffices to pass from a simple root `αₖ` to a neighbour `αₗ` in the Dynkin diagram.
-  refine h.head_induction_on (motive := fun (k : b.support) _ ↦ 0 < c k → 0 < c j) id
-    (fun {k l} hkl _ ih hk ↦ ih ?_) hci
-  refine (nonneg_of_sum_smul_root_mem_dominantChamber hc l.property).lt_of_ne' fun hl ↦ ?_
-  obtain ⟨hne, horth⟩ := P.nonorthogonalGraph_adj.mp hkl
-  have hpair : P.pairing k l < 0 := (b.pairing_le_zero_of_ne hne k.property l.property).lt_of_ne
-    fun h0 ↦ horth ⟨h0, P.pairing_eq_zero_iff'.mp h0⟩
-  exact (((mem_dominantChamber P b _).mp hc l l.property).trans
-    (coroot'_sum_smul_root_le_mul_pairing (fun _ ↦ nonneg_of_sum_smul_root_mem_dominantChamber hc)
-      k.property l.property hl)).not_gt (mul_neg_of_pos_of_neg hk hpair)
-
-end Base
 
 /-- **A strictly dominant weight in the span of the roots is `≫ 0`**. -/
 theorem rootConeStrongLT_zero_of_mem_openDominantChamber {x : M}

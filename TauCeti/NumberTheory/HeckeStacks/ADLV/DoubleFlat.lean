@@ -129,11 +129,11 @@ theorem root'_twistedDual (hσ : σ ∈ b.basedAut) {r : N}
   rw [twistedDual_def, dominantRepresentative_neg, dominantRepresentative_eq_self_iff.mpr hσr,
     ← flip_coroot', coroot'_oppositionAut_smul, flip_coroot', σ.root'_coweightEquiv_apply]
 
-/-- The twisted dual depends on `σ` only through its based part, because `-σ⁻¹ r` moves in its Weyl
-orbit when `σ` is multiplied by an element of the Weyl group. -/
+/-- The twisted dual depends on `σ` only through its based part. -/
 @[simp]
 theorem twistedDual_basedPart [P.IsReduced] (r : N) :
     b.twistedDual (b.basedPart σ) r = b.twistedDual σ r := by
+  -- Multiplying `σ` by an element of the Weyl group moves `-σ⁻¹ r` in its Weyl orbit.
   obtain ⟨w, hw, h⟩ := b.exists_weylGroup_mul_eq_basedPart σ
   have hsmul (g : P.Aut) : -g.coweightEquiv r = Equiv.autFlip P g⁻¹ • -r := by
     rw [map_inv, eq_inv_smul_iff]
@@ -375,12 +375,13 @@ theorem sub_sub_twistedDual_rootLE_doubleFlatOfWeyl (lam : N) :
       (b.doubleFlatOfWeyl σ y lam) :=
   b.sub_sub_twistedDual_rootLE_doubleFlat σ _ _
 
-/-- **`λ_w^♭♭` lies above `λ - 2ρ^∨` in cone dominance**: the correction `ρ_J^∨ + η_J^∨` takes a
-value at most `2` on each simple root, and `2ρ^∨` takes the value `2`. -/
+/-- **`λ - 2ρ^∨ ≤ λ_w^♭♭` in cone dominance**, for every coweight `λ`. -/
 theorem rootConeLE_sub_twoWeylVector_doubleFlatOfWeyl (lam : N) :
     P.flip.rootConeLE b.flip (lam - twoWeylVector P.flip b.flip) (b.doubleFlatOfWeyl σ y lam) := by
   classical
   let r := b.fundamentalCoweightSum ((weylCoxeterSystem P b).leftDescents y)
+  -- The correction `r + η` takes a value at most `2` on each simple root, and `2ρ^∨` takes the
+  -- value `2`.
   have hdom : twoWeylVector P.flip b.flip - (r + b.twistedDual σ r) ∈
       dominantChamber P.flip b.flip := by
     have hr {i : ι} (hi : i ∈ b.support) : P.root' i r ≤ 1 := by
