@@ -159,21 +159,23 @@ private noncomputable def restrictIso :
         ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ) ⋙
           ofModuleSkewMonoidAlgebra A G ≅ restrict.{v} hφ :=
   (Functor.associator _ _ _).symm ≪≫
-    Iso.compInverseIso (H := equivalenceModuleSkewMonoidAlgebra A G) (restrictCompIso hφ).symm
+    Functor.isoWhiskerRight (restrictCompIso hφ).symm (ofModuleSkewMonoidAlgebra A G) ≪≫
+      Functor.associator _ _ _ ≪≫
+        Functor.isoWhiskerLeft (restrict hφ) (unitNatIso A G).symm ≪≫ Functor.rightUnitor _
 
 /-- The isomorphism `restrictIso` is the identity on elements. -/
 private theorem restrictAddEquiv_restrictIso (Y : EquivariantModuleCat.{v} A H)
     (m : (ofModuleSkewMonoidAlgebra A G).obj
       ((ModuleCat.restrictScalars (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y))) :
     restrictAddEquiv hφ Y (((restrictIso hφ).hom.app Y).hom m) = ofModuleAddEquiv m := by
-  -- By definition, the component of `restrictIso` at `Y` is the image of the inverse of
-  -- `restrictCompIso` followed by the inverse unit of the equivalence. The types agree only by
-  -- unfolding `equivalenceModuleSkewMonoidAlgebra`, so `Iso.compInverseIso_hom_app` does not
-  -- rewrite here, and the steps are composed as terms.
+  -- The component of `restrictIso` at `Y` is the image of the inverse of `restrictCompIso`
+  -- followed by the inverse of the round-trip comparison.
   have h : ((restrictIso hφ).hom.app Y).hom m =
       ((restrictCompIso hφ).inv.app Y).hom (ofModuleAddEquiv (M := (ModuleCat.restrictScalars
-        (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) :=
-    (unitIso_inv_hom_apply _ _).trans
+        (SkewMonoidAlgebra.mapDomainRingHom hφ)).obj (.of _ Y)) m) := by
+    simp only [restrictIso, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
+      Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app, unitNatIso_inv_app]
+    exact (unitIso_inv_hom_apply _ _).trans
       (ofModuleSkewMonoidAlgebra_map_hom_apply ((restrictCompIso hφ).inv.app Y) m)
   exact (congrArg _ h).trans (restrictCompIso_inv_app_apply hφ Y _)
 
@@ -267,13 +269,15 @@ noncomputable def induceCompIso :
         BalancedExtension.functor (SkewMonoidAlgebra.mapDomainRingHom hφ) :=
   Functor.isoWhiskerLeft (toModuleSkewMonoidAlgebra A G ⋙
     BalancedExtension.functor (SkewMonoidAlgebra.mapDomainRingHom hφ))
-      (equivalenceModuleSkewMonoidAlgebra A H).counitIso
+      (counitNatIso A H)
 
 /-- The isomorphism `induceCompIso` is `induceAddEquiv` on elements. Not `@[simp]`: its left-hand
 side mentions composite functors, which `simp` unfolds. -/
 theorem induceCompIso_hom_app_apply (X : EquivariantModuleCat.{v} A G) (x : (induce hφ).obj X) :
-    ((induceCompIso hφ).hom.app X).hom x = induceAddEquiv hφ X x :=
-  counitIso_hom_hom_apply _ x
+    ((induceCompIso hφ).hom.app X).hom x = induceAddEquiv hφ X x := by
+  simp only [induceCompIso, Functor.isoWhiskerLeft_hom, Functor.whiskerLeft_app,
+    counitNatIso_hom_app]
+  exact counitIso_hom_hom_apply _ x
 
 /-- **Frobenius reciprocity**: induction along `φ` is left adjoint to restriction. -/
 noncomputable def induceAdjunction : induce.{max v u w₂} hφ ⊣ restrict.{max v u w₂} hφ :=
