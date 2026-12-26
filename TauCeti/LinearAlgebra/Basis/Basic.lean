@@ -90,6 +90,8 @@ vectors indexed by `κ` are parametrized by their values on the vectors indexed 
   values on a finite integer basis, weighted by the coordinates.
 * `Module.Basis.addSubgroupClosure_range_eq_top`: a `ℤ`-basis of an abelian group generates it
   as an additive group.
+* `Module.Basis.subgroupClosure_range_toMul_eq_top`: a `ℤ`-basis of `Additive G`, for a commutative
+  group `G`, generates `G`.
 * `Module.Basis.addMonoidHom_comp_ne_zero`: an additive map preserving one takes a nonzero value
   on some integer basis vector if `1 ≠ 0` in the target.
 * `Module.Basis.ne_neg`: over a ring in which `2 ≠ 0`, no basis vector is the negative of a basis
@@ -415,6 +417,14 @@ theorem apply_eq_sum_repr_zsmul {M N F : Type*} [AddCommGroup M] [AddCommGroup N
 theorem addSubgroupClosure_range_eq_top {M : Type*} [AddCommGroup M] (b : Basis ι ℤ M) :
     AddSubgroup.closure (Set.range b) = ⊤ := by
   rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
+
+/-- A `ℤ`-basis of the additive form of a commutative group generates the group. -/
+@[simp]
+theorem subgroupClosure_range_toMul_eq_top {G : Type*} [CommGroup G]
+    (b : Basis ι ℤ (Additive G)) : Subgroup.closure (Set.range fun i ↦ (b i).toMul) = ⊤ := by
+  apply Subgroup.toAddSubgroup.injective
+  rw [Subgroup.toAddSubgroup_closure, map_top, ← b.addSubgroupClosure_range_eq_top,
+    Set.range_comp', Additive.toMul.injective.preimage_image]
 
 /-- An additive map preserving one cannot vanish on an integer basis if `1 ≠ 0` in the target.
 The basis need not be finite. -/

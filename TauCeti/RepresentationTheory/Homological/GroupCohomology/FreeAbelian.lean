@@ -12,9 +12,9 @@ public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RingTheory.KoszulComplex.CochainComplex
 import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import Mathlib.Algebra.Homology.Embedding.StupidTrunc
-import TauCeti.Algebra.Group.Subgroup.Closure
 import TauCeti.Algebra.MonoidAlgebra.RelationModule.Basic
 import TauCeti.CategoryTheory.Abelian.Projective.Resolution
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Resolution
 import TauCeti.RepresentationTheory.Rep.OfModuleMonoidAlgebra
@@ -69,14 +69,6 @@ open scoped MonoidAlgebra
 
 namespace Rep
 
-/-- A `ℤ`-basis of a commutative group generates it. -/
-private theorem closure_range_toMul_basis {G ι : Type*} [CommGroup G]
-    (b : Module.Basis ι ℤ (Additive G)) :
-    Subgroup.closure (Set.range fun i ↦ (b i).toMul) = ⊤ := by
-  refine ((MulEquiv.multiplicativeAdditive G).closure_range_comp_eq_top_iff
-    (Multiplicative.ofAdd ∘ b)).mpr ((Subgroup.closure_range_ofAdd_comp_eq_top_iff _).mpr ?_)
-  rw [← Submodule.span_int_eq_addSubgroupClosure, b.span_eq, Submodule.top_toAddSubgroup]
-
 variable {k G : Type u} [CommRing k] [CommGroup G] {ι : Type}
 
 variable [Fintype ι] (b : Module.Basis ι ℤ (Additive G))
@@ -105,7 +97,7 @@ private theorem exact_koszulFunctional_augmentationMap :
     rw [RingHom.mem_ker, ← asModuleEquiv_augmentationMap]
     exact (LinearEquiv.map_eq_zero_iff _).symm
   rw [hz, ← MonoidAlgebra.range_linearCombination_eq_ker_augmentation
-    (closure_range_toMul_basis b), koszulFunctional, LinearMap.mem_range, Set.mem_range]
+    b.subgroupClosure_range_toMul_eq_top, koszulFunctional, LinearMap.mem_range, Set.mem_range]
 
 variable (k) in
 /-- The Koszul complex of the family `b i - 1` in `k[G]`, as a projective resolution of the trivial
