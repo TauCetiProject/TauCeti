@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RepresentationTheory.Basic
 public import TauCeti.MeasureTheory.Group.HaarMeasureWithValues.Basic
+public import TauCeti.Topology.Algebra.Group.SmoothCharacter
+import TauCeti.Topology.Algebra.Group.ContinuousAut.CompactOpenSubgroup
 
 /-!
 # The module of Haar measures with values in a ring
@@ -50,6 +52,10 @@ action of `G`.
   `TauCeti.HaarMeasureWithValues.finrank_eq_one`: `Haar(G, A)` is free of rank one.
 * `TauCeti.HaarMeasureWithValues.rightTranslation_apply_eq_smul`: right translation by `g`
   multiplies every Haar measure by `χ_G(g)`.
+* `TauCeti.HaarMeasureWithValues.apply_op_smul`: `μ(K g) = χ_G(g) μ(K)` for every compact open `K`.
+* `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_apply_of_mem`: `χ_G` is trivial on every
+  compact open subgroup, also when its pro-order is not invertible.
+* `TauCeti.HaarMeasureWithValues.isSmoothCharacter_rightTranslationCharacter`: `χ_G` is smooth.
 * `TauCeti.HaarMeasureWithValues.rightTranslationCharacter_eq`: `χ_G` does not depend on `U₀`.
 * `TauCeti.HaarMeasureWithValues.coe_rightTranslationCharacter_apply_eq_relIndex`: the index
   formula for `χ_G(g)`.
@@ -223,6 +229,12 @@ theorem rightTranslation_apply_eq_smul (g : G) (μ : HaarMeasureWithValues A G) 
     rightTranslation A A G g μ = (rightTranslationCharacter A hU₀ h g : A) • μ :=
   rightTranslation_eq_normalized_smul hU₀ h g μ
 
+/-- Translating a compact open set on the right by `g` multiplies its volume by `χ_G(g)`. -/
+theorem apply_op_smul (g : G) (μ : HaarMeasureWithValues A G) (K : CompactOpens G) :
+    μ (op g • K) = rightTranslationCharacter A hU₀ h g * μ K := by
+  rw [← rightTranslation_apply_apply (R := A), rightTranslation_apply_eq_smul hU₀ h,
+    toCompactOpensAddContent_smul, CompactOpensAddContent.smul_apply, smul_eq_mul]
+
 /-- The character of right translation does not depend on the compact open subgroup of invertible
 pro-order used to compute it. -/
 theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
@@ -234,13 +246,26 @@ theorem rightTranslationCharacter_eq {U₁ : OpenSubgroup G} (hU₁ : IsCompact 
   rw [rightTranslation_apply_eq_smul hU₁ h₁ g] at key
   simpa using key.symm
 
-/-- Right translation by an element of `U₀` fixes every Haar measure. -/
-theorem rightTranslationCharacter_apply_of_mem {g : G} (hg : g ∈ U₀) :
-    rightTranslationCharacter A hU₀ h g = 1 := by
-  have : op g • U₀.toCompactOpens hU₀ = U₀.toCompactOpens hU₀ :=
-    CompactOpens.ext (by simpa using op_smul_coe_set hg)
-  ext
-  simp [this]
+/-- The character of right translation is trivial on every compact open subgroup `U₁`. The pro-order
+of `U₁` need not be invertible. -/
+theorem rightTranslationCharacter_apply_of_mem {U₁ : OpenSubgroup G} (hU₁ : IsCompact (U₁ : Set G))
+    {g : G} (hg : g ∈ U₁) : rightTranslationCharacter A hU₀ h g = 1 := by
+  -- An open subgroup `N ≤ U₀` normalized by `U₁` satisfies `N g = g N` and has unit volume.
+  obtain ⟨N, hN, -, hconj⟩ := CompactOpenSubgroup.exists_le_conj_smul_eq ⟨U₁, hU₁⟩ U₀
+  have hcoset : op g • N.toOpenSubgroup.toCompactOpens N.isCompact =
+      g • N.toOpenSubgroup.toCompactOpens N.isCompact := by
+    have key := ContinuousAut.toCompactOpens_conj_smul_compactOpenSubgroup g N
+    simp only [hconj g hg] at key
+    simpa only [op_inv, smul_inv_smul] using congrArg (op g • ·) key
+  refine Units.ext <| ((isUnit_normalized_apply_toCompactOpens_iff hU₀ h _ N.isCompact).2
+    (h.mono_openSubgroup hU₀ hN)).mul_right_cancel ?_
+  rw [← apply_op_smul, hcoset, apply_smul, Units.val_one, one_mul]
+
+/-- The character of right translation is smooth: it is trivial on the open subgroup `U₀`. -/
+theorem isSmoothCharacter_rightTranslationCharacter :
+    IsSmoothCharacter (rightTranslationCharacter A hU₀ h) :=
+  isSmoothCharacter_iff.2 <| Subgroup.isOpen_of_openSubgroup (U := U₀) _ fun _ hg ↦
+    MonoidHom.mem_ker.2 (rightTranslationCharacter_apply_of_mem hU₀ h hU₀ hg)
 
 /-- **Index formula for the character of right translation.** For the conjugate
 `U = g⁻¹ U₀ g`, `χ_G(g) = [U : U ∩ U₀] * [U₀ : U ∩ U₀]⁻¹`, the inverse of the modular character
