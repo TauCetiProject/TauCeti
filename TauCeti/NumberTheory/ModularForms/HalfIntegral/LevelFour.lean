@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.MulModularForm
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.AdjoinNegOne
+public import TauCeti.NumberTheory.ModularForms.HalfIntegral.DiamondOperators
 public import TauCeti.NumberTheory.ModularForms.EisensteinSeries.WeightTwo.LevelFour
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.Fricke
 public import TauCeti.NumberTheory.ModularForms.HalfIntegral.SturmBound
@@ -31,6 +33,10 @@ their first `⌊k/2⌋ + 1` Fourier coefficients is unitriangular. They span bec
 bound `TauCeti.HalfIntegralForm.sturmCoeffsₗ_injective` on `Γ₀(4)`, of index `6`, those first
 `⌊k/2⌋ + 1` coefficients determine a form.
 
+At level `4`, every diamond operator is trivial. Consequently, every form on `Γ₁(4)` has
+trivial character and is the restriction of a unique form on `Γ₀(4)`, so the two spaces have
+the same dimension.
+
 The second part of the file counts the cusp forms:
 
   `dim S_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ - 1` for `k ≥ 2`, and `S_{k+1/2}(Γ₀(4)) = 0` for `k ≤ 1`.
@@ -53,6 +59,8 @@ from the constant term `-1/64` of `F` at the cusp `0`
 * `TauCeti.HalfIntegralForm.cohenForm k j`: the form `θ^{2(k-2j)+1} F^j` of weight `k + 1/2` on
   `Γ₀(4)`, for `j ≤ ⌊k/2⌋`.
 * `TauCeti.HalfIntegralForm.cohenBasis k`: these forms, as a basis.
+* `TauCeti.HalfIntegralForm.gamma0FourEquivGamma1Four`: restriction from `Γ₀(4)` to `Γ₁(4)`
+  as a linear equivalence.
 
 ## Main results
 
@@ -61,6 +69,10 @@ from the constant term `-1/64` of `F` at the cusp `0`
 * `TauCeti.HalfIntegralForm.sturmLength_Gamma0_four`: on `Γ₀(4)` the Sturm length is `⌊k/2⌋ + 1`.
 * `TauCeti.HalfIntegralForm.linearIndependent_cohenForm`: these forms are linearly independent.
 * `TauCeti.HalfIntegralForm.finrank_four`: `dim M_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ + 1`.
+* `TauCeti.HalfIntegralForm.diamondOp_four`: every diamond operator at level `4` is the identity.
+* `TauCeti.HalfIntegralForm.charSpace_one_four`: every form on `Γ₁(4)` has trivial character.
+* `TauCeti.HalfIntegralForm.finrank_Gamma1_four`: the same dimension formula on `Γ₁(4)`.
+
 * `TauCeti.HalfIntegralForm.coeff_zero_frickeOperator_cohenForm_one`:
   `(W₄ (θ^{2k-3} F))(∞) = 1/16`.
 * `TauCeti.HalfIntegralForm.finrank_cuspSpace_four`: `dim S_{k+1/2}(Γ₀(4)) = ⌊k/2⌋ - 1` for
@@ -190,6 +202,55 @@ theorem finrank_four (k : ℕ) : Module.finrank ℂ (HalfIntegralForm k (Gamma0 
     (sturmCoeffsₗ_injective (k := k) le_rfl (T_mem_Gamma0 4))
   rw [Module.finrank_fin_fun, sturmLength_Gamma0_four] at h
   exact le_antisymm h (by simpa using (linearIndependent_cohenForm k).fintype_card_le_finrank)
+
+/-! ### Level four -/
+
+/-- **Every diamond operator at level `4` is the identity**: the units modulo `4` are `±1`. -/
+@[simp]
+theorem diamondOp_four (d : (ZMod 4)ˣ) : diamondOp (dvd_refl 4) k d = LinearMap.id := by
+  have key : ∀ d : (ZMod 4)ˣ, d = 1 ∨ d = -1 := by decide
+  rcases key d with rfl | rfl
+  · exact diamondOp_one _
+  · exact diamondOp_neg_one _
+
+/-- **Every form on `Γ₁(4)` has trivial character**: `M_{k+1/2}(4, 1)` is the whole space. -/
+theorem charSpace_one_four : charSpace (dvd_refl 4) k 1 = ⊤ := by
+  refine eq_top_iff.mpr fun f _ ↦ (mem_charSpace_iff _).mpr fun d ↦ ?_
+  have hd : ((1 : DirichletCharacter ℂ 4) d : ℂ) = 1 := MulChar.one_apply_coe d
+  rw [diamondOp_four, hd, one_smul, LinearMap.id_apply]
+
+/-- Restriction from `Γ₀(4)` to `Γ₁(4)` is bijective on forms of weight `k + 1/2`: every
+form on `Γ₁(4)` is the restriction of a unique form on `Γ₀(4)`. -/
+theorem restrict_Gamma1_four_bijective :
+    Function.Bijective (restrict (k := k) (Gamma1_le_Gamma0 4)) := by
+  refine ⟨restrict_injective _, LinearMap.range_eq_top.mp ?_⟩
+  rw [← charSpace_one_eq_range (dvd_refl 4), charSpace_one_four]
+
+/-- Restriction from `Γ₀(4)` to `Γ₁(4)` as a `ℂ`-linear equivalence of forms of weight
+`k + 1/2`. -/
+noncomputable def gamma0FourEquivGamma1Four (k : ℕ) :
+    HalfIntegralForm k (Gamma0 4) ≃ₗ[ℂ] HalfIntegralForm k (Gamma1 4) :=
+  LinearEquiv.ofBijective (restrict (Gamma1_le_Gamma0 4)) restrict_Gamma1_four_bijective
+
+/-- The equivalence `TauCeti.HalfIntegralForm.gamma0FourEquivGamma1Four` does not change the
+underlying function. -/
+@[simp]
+theorem coe_gamma0FourEquivGamma1Four (f : HalfIntegralForm k (Gamma0 4)) :
+    ⇑(gamma0FourEquivGamma1Four k f) = f := by
+  simp [gamma0FourEquivGamma1Four]
+
+/-- The inverse equivalence also preserves the underlying function. -/
+@[simp]
+theorem coe_gamma0FourEquivGamma1Four_symm (f : HalfIntegralForm k (Gamma1 4)) :
+    ⇑((gamma0FourEquivGamma1Four k).symm f) = f := by
+  conv_rhs => rw [← (gamma0FourEquivGamma1Four k).apply_symm_apply f]
+  rw [coe_gamma0FourEquivGamma1Four]
+
+/-- **Cohen's dimension formula on `Γ₁(4)`**: `dim M_{k+1/2}(Γ₁(4)) = ⌊k/2⌋ + 1`, the same as on
+`Γ₀(4)` (`TauCeti.HalfIntegralForm.finrank_four`). -/
+theorem finrank_Gamma1_four (k : ℕ) :
+    Module.finrank ℂ (HalfIntegralForm k (Gamma1 4)) = k / 2 + 1 := by
+  rw [← (gamma0FourEquivGamma1Four k).finrank_eq, finrank_four]
 
 /-- **Cohen's basis** of the forms of weight `k + 1/2` on `Γ₀(4)`: the forms
 `θ^{2(k-2j)+1} F^j`, `0 ≤ j ≤ ⌊k/2⌋` (`TauCeti.HalfIntegralForm.cohenForm`). -/
