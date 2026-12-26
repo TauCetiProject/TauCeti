@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.ModuliProblem.InvariantDesc
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Basic
 public import TauCeti.AlgebraicGeometry.ModularCurve.Simultaneous.Basic
 
+import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
+
 /-!
 # An fppf covering family for the cyclic moduli problem
 
@@ -160,5 +162,27 @@ theorem gammaZero_invariant_ext_of_levelThree (h₃ : ∀ b : B, (3 : B.residueF
     (X : EllObj B) (a : (gammaZero B N).obj (op X)) : t X a = u X a :=
   congrFun (congrFun (invariant_ext_of_isFppfLocallyPullback
     (fun _ a ↦ isFppfLocallyPullback_gammaOneLevelThreeCyclic h₃ a) ht hu e) X) a
+
+variable {K : Type u} [Field K] [IsAlgClosed K]
+  {b : Spec (.of K) ⟶ B} {E : EllipticCurveGeom (Spec (.of K))}
+
+/-- Over an algebraically closed field of characteristic different from three, a cyclic
+subgroup admits a lift to the universal family with generator and level-three basis. -/
+theorem exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed (h : (3 : K) ≠ 0)
+    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B))) :
+    ∃ f : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N,
+      (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) = a := by
+  let X : EllObj B := ⟨_, b, E⟩
+  obtain ⟨P, hP, hI⟩ := (gammaZeroEquiv X a).property.exists_generator_of_isAlgClosed
+  obtain ⟨φ, hφ⟩ := E.exists_isFiberwiseInjective (N := 3) (by simpa using h)
+  let u : (gammaOne B N ⊗ gammaNaive B 3).obj (op X) :=
+    ⟨(gammaOneEquiv X).symm ⟨P, hP⟩, (naiveLevelEquiv X).symm ⟨φ, hφ⟩⟩
+  refine ⟨(gammaOneLevelThreeRepresentableBy B N).homEquiv.symm u, ?_⟩
+  rw [← gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
+    Equiv.apply_symm_apply]
+  apply (gammaZeroEquiv X).injective
+  apply Subtype.ext
+  rw [gammaZeroEquiv_gammaOneToGammaZero_app]
+  simpa only [u, Equiv.apply_symm_apply] using hI.symm
 
 end TauCeti.AlgebraicGeometry.ModuliProblem

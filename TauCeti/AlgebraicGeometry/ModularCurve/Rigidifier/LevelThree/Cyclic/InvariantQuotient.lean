@@ -32,24 +32,6 @@ namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable (B : Scheme.{u}) (N : ℕ)
 
-/-- The simultaneous action on the base of the universal family. -/
-noncomputable def gammaOneLevelThreeBaseAction :
-    CyclicLevelThreeGroup N →* Aut (gammaOneLevelThreeFamily B N).base :=
-  ((EllObj.forget B ⋙ Over.forget B).mapAut _).comp (gammaOneLevelThreeAction B N)
-
-/-- Forgetting the curve takes the simultaneous change of markings to its base map. -/
-@[simp]
-theorem gammaOneLevelThreeBaseAction_asIso_hom (g : CyclicLevelThreeGroup N) :
-    (gammaOneLevelThreeBaseAction B N g).asIso.hom =
-      (gammaOneLevelThreeAction B N g).asIso.hom.base :=
-  (rfl)
-
-/-- Changes of markings act over the base. -/
-theorem gammaOneLevelThreeBaseAction_structureMap (g : CyclicLevelThreeGroup N) :
-    (gammaOneLevelThreeBaseAction B N g).asIso.hom ≫ (gammaOneLevelThreeFamily B N).structureMap =
-      (gammaOneLevelThreeFamily B N).structureMap := by
-  rw [gammaOneLevelThreeBaseAction_asIso_hom, EllObj.Hom.base_structureMap]
-
 /-- The preimages of affine opens in the base form an invariant affine cover. -/
 theorem hasInvariantAffineCover_gammaOneLevelThreeBaseAction :
     HasInvariantAffineCover (gammaOneLevelThreeBaseAction B N) :=

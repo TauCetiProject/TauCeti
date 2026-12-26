@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ModularCurve.Rigidifier.LevelThree.Cyclic.Coarse.Basic
-import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.FieldPoints
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 
 /-!
@@ -26,32 +25,13 @@ public section
 
 universe u
 
-open AlgebraicGeometry CategoryTheory MonoidalCategory Opposite
+open AlgebraicGeometry CategoryTheory Opposite
 
 namespace TauCeti.AlgebraicGeometry.ModuliProblem
 
 variable {B : Scheme.{u}} {K : Type u} [Field K] [IsAlgClosed K] {N : ℕ}
   (h₃ : ∀ b : B, (3 : B.residueField b) ≠ 0)
   {b : Spec (.of K) ⟶ B} {E F : EllipticCurveGeom (Spec (.of K))}
-
-/-- Over an algebraically closed field of characteristic different from three, a cyclic
-subgroup admits a lift to the universal family with generator and level-three basis. -/
-theorem exists_hom_gammaOneLevelThreeFamily_of_isAlgClosed (h : (3 : K) ≠ 0)
-    (a : (gammaZero B N).obj (op (⟨_, b, E⟩ : EllObj B))) :
-    ∃ f : (⟨_, b, E⟩ : EllObj B) ⟶ gammaOneLevelThreeFamily B N,
-      (gammaZero B N).map f.op (gammaOneLevelThreeCyclic B N) = a := by
-  let X : EllObj B := ⟨_, b, E⟩
-  obtain ⟨P, hP, hI⟩ := (gammaZeroEquiv X a).property.exists_generator_of_isAlgClosed
-  obtain ⟨φ, hφ⟩ := E.exists_isFiberwiseInjective (N := 3) (by simpa using h)
-  let u : (gammaOne B N ⊗ gammaNaive B 3).obj (op X) :=
-    ⟨(gammaOneEquiv X).symm ⟨P, hP⟩, (naiveLevelEquiv X).symm ⟨φ, hφ⟩⟩
-  refine ⟨(gammaOneLevelThreeRepresentableBy B N).homEquiv.symm u, ?_⟩
-  rw [← gammaOneToGammaZero_app_gammaOneLevelThreeRepresentableBy_homEquiv_fst,
-    Equiv.apply_symm_apply]
-  apply (gammaZeroEquiv X).injective
-  apply Subtype.ext
-  rw [gammaZeroEquiv_gammaOneToGammaZero_app]
-  simpa only [u, Equiv.apply_symm_apply] using hI.symm
 
 variable (hN : ∀ b : B, (N : B.residueField b) ≠ 0)
 
