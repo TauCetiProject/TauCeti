@@ -280,11 +280,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 /-- **Real parts determine the reading of a conjugate-linear functional.** Let `T` be a
 conjugate-linear functional and `S` a distribution on the model space with values in a complex inner
-product space `F'`, identified with the model fibre by `e`. If over an open set `B` of the chart
-target the real parts `Re ⟪w, S⟫` are the chart components of `Re T` along `e⁻¹ w`, then the
-components `⟪w, S⟫` themselves are the chart components of `T`. -/
+product space `F'`, mapped to the model fibre by a complex-linear `L`. If over an open set `B` of
+the chart target the real parts `Re ⟪w, S⟫` are the chart components of `Re T` along `L w`, then
+the components `⟪w, S⟫` themselves are the chart components of `T`. -/
 theorem restrictCLM_inner_eq_of_re_eq {F' : Type*} [NormedAddCommGroup F']
-    [InnerProductSpace ℂ F'] (e : F ≃L[ℂ] F') {c : OpenPartialHomeomorph M E}
+    [InnerProductSpace ℂ F'] (L : F' →ₗ[ℂ] F) {c : OpenPartialHomeomorph M E}
     (hc : ContMDiffOn I 𝓘(ℝ, E) ∞ c c.source)
     {t : Trivialization F (π F V)} [MemTrivializationAtlas t] (hct : c.source ⊆ t.baseSet)
     {T : BundleTest I F V →L_c[ℝ] ℂ}
@@ -293,10 +293,10 @@ theorem restrictCLM_inner_eq_of_re_eq {F' : Type*} [NormedAddCommGroup F']
     (h : ∀ w, (Distribution.restrictCLM (Distribution.mapCLM (ofRealCLM ∘L reCLM)
         (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S)) : 𝓓'(B, ℂ)) =
       Distribution.restrictCLM (t.chartComponent c hc hct
-        (reCLM.postcompCompactConvergenceCLM _ T) (e.symm w))) (w : F') :
+        (reCLM.postcompCompactConvergenceCLM _ T) (L w))) (w : F') :
     (Distribution.restrictCLM (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) S) :
         𝓓'(B, ℂ)) =
-      Distribution.restrictCLM (t.chartComponent c hc hct T (e.symm w)) := by
+      Distribution.restrictCLM (t.chartComponent c hc hct T (L w)) := by
   ext φ
   have h₁ := congr($(h w) φ)
   have h₂ := congr($(h (Complex.I • w)) φ)

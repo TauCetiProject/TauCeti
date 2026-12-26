@@ -149,10 +149,12 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
     simp only [smulLeftDualCLM_apply,
       ContinuousLinearMap.postcompCompactConvergenceCLM_apply_apply]
   -- So the components of `U` and `Op(b) U` are the chart components of `ρ T` and its transpose.
-  have hY' := restrictCLM_inner_eq_of_re_eq (B := B) (S := Symbol.quantizeDistribution hb U) eV
-    hcd hcE hρP fun v ↦ by rw [hY v, hre, sectionPseudodifferentialDualCLM_postcomp]
-  have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U) eW hcd hcF
-    hρT fun w ↦ by
+  have hY' := restrictCLM_inner_eq_of_re_eq (B := B) (S := Symbol.quantizeDistribution hb U)
+    eV.symm.toLinearMap hcd hcE hρP fun v ↦ by
+      rw [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv, hY v, hre,
+        sectionPseudodifferentialDualCLM_postcomp]
+  have hU' := restrictCLM_inner_eq_of_re_eq (B := ⟨c.target, c.open_target⟩) (S := U)
+    eW.symm.toLinearMap hcd hcF hρT fun w ↦ by
       rw [hU w, hre]
       ext φ
       simp
@@ -164,7 +166,8 @@ private theorem isMicrolocallyAt_smulLeftDualCLM_of_conjLinear [SigmaCompactSpac
   refine (isMicrolocallyAt_iff hPr _ hcd hcs hcF hxc ξ).2 fun w ↦ ?_
   have hw := hreg (eW w)
   rw [← hPr.restrictCLM_iff (Ω' := ⟨c.target, c.open_target⟩) le_top (c.map_source hxc), hU',
-    hPr.restrictCLM_iff le_rfl (c.map_source hxc), eW.symm_apply_apply] at hw
+    hPr.restrictCLM_iff le_rfl (c.map_source hxc), LinearEquiv.coe_toLinearMap,
+    ContinuousLinearEquiv.coe_toLinearEquiv, eW.symm_apply_apply] at hw
   exact hw
 
 /-- **Elliptic regularity for conjugate-linear functionals**, for a pair of invariant notions of

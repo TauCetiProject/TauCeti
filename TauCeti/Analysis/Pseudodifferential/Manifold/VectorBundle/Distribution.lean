@@ -429,6 +429,7 @@ theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
   simp [-Complex.coe_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
 /-- The action of a pseudodifferential operator on bundle tests is complex-linear. -/
+@[simp]
 theorem sectionPseudodifferentialCLM_smul (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (a : ℂ) (s : BundleTest 𝓘(ℝ, CoordinateSpace n) V E) :
     sectionPseudodifferentialCLM P hP (a • s) = a • sectionPseudodifferentialCLM P hP s := by

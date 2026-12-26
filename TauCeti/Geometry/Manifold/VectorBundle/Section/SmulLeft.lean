@@ -141,6 +141,7 @@ theorem smulLeftCLM_add (f g : C^∞⟮I, M; ℝ⟯) :
 
 /-- Multiplying tests by a smooth real function commutes with the scalars of a normed field
 extension `𝕜` of `ℝ` acting on the bundle. -/
+@[simp]
 theorem smulLeftCLM_smul_of_normedAlgebra {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [NormedAlgebra ℝ 𝕜] [NormedSpace 𝕜 F] [IsScalarTower ℝ 𝕜 F] [∀ x, Module 𝕜 (V x)]
     [∀ x, IsScalarTower ℝ 𝕜 (V x)] [VectorBundle 𝕜 F V] (ρ : C^∞⟮I, M; ℝ⟯) (a : 𝕜)
