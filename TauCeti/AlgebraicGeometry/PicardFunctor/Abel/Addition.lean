@@ -57,6 +57,7 @@ variable {m n : ℕ} {M N P : Over S}
 
 /-- **The Abel morphisms carry sums of divisors to sums of classes.** The class of the sum of two
 divisors of degrees `m` and `n` is the sum of their classes in `Picᵐ⁺ⁿ_{X/S}`. -/
+@[reassoc]
 theorem effectiveCartierSum_comp_abelMorphismOfDegree :
     em.effectiveCartierSum en ep ≫
         abelMorphismOfDegree f ep (picardComponentRepresentableBy f ((m + n : ℕ) : ℤ)) =
@@ -73,6 +74,7 @@ end Sum
 
 /-- **Adding a point to a divisor adds its class.** The class of the sum of a divisor of degree `d`
 and a point of the curve is the sum of the class of the divisor and the class of the point. -/
+@[reassoc]
 theorem effectiveCartierAddition_comp_abelMorphismOfDegree {d : ℕ} {D D' : Over S}
     (e : (relativeEffectiveCartierDegreeSubfunctor f d).toFunctor.RepresentableBy D)
     (e' : (relativeEffectiveCartierDegreeSubfunctor f (d + 1)).toFunctor.RepresentableBy D')
