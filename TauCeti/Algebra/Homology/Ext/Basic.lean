@@ -66,7 +66,11 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `S.X₂` is injective
   (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
 * in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
-  along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), and every
+  along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), dually
+  pushing `hS.extClass` forward along `a : S.X₁ ⟶ Y` vanishes exactly when `a` extends along `S.f`
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_comp_mk₀_eq_zero_iff`), and `hS.extClass = 0`
+  iff `S.f` is a split monomorphism
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_eq_zero_iff_isSplitMono`); moreover every
   class of `Ext¹(X, S.X₁)` comes from such a morphism when `Ext¹(X, S.X₂) = 0`, for instance when
   `S.X₂` is injective (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
 * restriction along `S.f` is a bijection `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)` when the cokernel
@@ -567,6 +571,22 @@ theorem mk₀_comp_extClass_eq_zero_iff {X : C} (a : X ⟶ S.X₃) :
     refine ⟨Ext.addEquiv₀ b, (Ext.mk₀_bijective _ _).1 ?_⟩
     simpa only [← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply] using hb
   · rw [← hb, ← Ext.mk₀_comp_mk₀_assoc, hS.comp_extClass, Ext.comp_zero]
+
+/-- **Extending along the kernel inclusion.** If `S` is short exact, pushing the extension class
+forward along `a : S.X₁ ⟶ Y` vanishes exactly when `a` extends along `S.f`. -/
+theorem extClass_comp_mk₀_eq_zero_iff {Y : C} (a : S.X₁ ⟶ Y) :
+    hS.extClass.comp (Ext.mk₀ a) (add_zero 1) = 0 ↔ ∃ b : S.X₂ ⟶ Y, S.f ≫ b = a := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ ?_⟩
+  · obtain ⟨b, hb⟩ := Ext.contravariant_sequence_exact₁ hS Y (Ext.mk₀ a) rfl h
+    refine ⟨Ext.addEquiv₀ b, (Ext.mk₀_bijective _ _).1 ?_⟩
+    simpa only [← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply] using hb
+  · rw [← hb, ← Ext.mk₀_comp_mk₀, hS.extClass_comp_assoc]
+
+/-- The extension class of a short exact sequence vanishes if and only if its monomorphism
+splits. -/
+theorem extClass_eq_zero_iff_isSplitMono : hS.extClass = 0 ↔ IsSplitMono S.f := by
+  rw [← Ext.comp_mk₀_id hS.extClass, hS.extClass_comp_mk₀_eq_zero_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ ⟨⟨w, hw⟩⟩, fun ⟨⟨h⟩⟩ ↦ ⟨h.retraction, h.id⟩⟩
 
 /-- **Restriction to a subobject with projective quotient**: if `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is
 short exact and `S.X₃` is projective, precomposition with `S.f` is a bijection
