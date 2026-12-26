@@ -18,24 +18,24 @@ import TauCeti.RingTheory.Ideal.Span.Basic
 # Principal congruence levels of the similitude group of a symplectic lattice
 
 Let `L` be a symplectic `O`-lattice and `G` its similitude group scheme over `ℤ`, whose points over
-a commutative ring `R` are the `O ⊗ R`-linear similitudes of `R ⊗ L`. Write `Ẑ` for the integral
+a commutative ring `R` are the `O ⊗ R`-linear similitudes of `R ⊗ L`. Write `Ô` for the integral
 finite adeles of `ℚ`. For an integer `N ≥ 1` this file defines the **principal congruence level**
 
-  `K(N) = ker (G(Ẑ) → G(ℤ/N)) = {g ∈ G(Ẑ) : g ≡ 1 mod N}`
+  `K(N) = ker (G(Ô) → G(ℤ/N)) = {g ∈ G(Ô) : g ≡ 1 mod N}`
 
 as a subgroup of `G(𝔸_f)`, where `𝔸_f` is the ring of finite adeles of `ℚ`. It is compact and open,
-it is normalised by `G(Ẑ)`, and `K(N) ⊆ K(M)` if `M` divides `N`. For `N ≥ 3` it is neat.
+it is normalised by `G(Ô)`, and `K(N) ⊆ K(M)` if `M` divides `N`. For `N ≥ 3` it is neat.
 
 The finite adelic points `G(𝔸_f)` are those of the generic fibre `SymplecticOLattice.genericFibre`,
 as in `TauCeti.AdelicPoints.FiniteAdelicPoints`. They depend on a basis of the lattice, which is
-used to write down the coordinate Hopf algebra; the groups `G(Ẑ)` and `G(ℤ/N)` do not.
+used to write down the coordinate Hopf algebra; the groups `G(Ô)` and `G(ℤ/N)` do not.
 
 ## Main declarations
 
 * `TauCeti.SymplecticOLattice.genericFibre`: the coordinate Hopf algebra over `ℚ` of the similitude
   group.
-* `TauCeti.SymplecticOLattice.similitudeReduction`: the reduction `G(Ẑ) → G(ℤ/N)`.
-* `TauCeti.SymplecticOLattice.integralSimilitudeEmbedding`: the embedding `G(Ẑ) → G(𝔸_f)`.
+* `TauCeti.SymplecticOLattice.similitudeReduction`: the reduction `G(Ô) → G(ℤ/N)`.
+* `TauCeti.SymplecticOLattice.integralSimilitudeEmbedding`: the embedding `G(Ô) → G(𝔸_f)`.
 * `TauCeti.SymplecticOLattice.principalLevel`: the principal level `K(N)`, with
   `TauCeti.SymplecticOLattice.map_ker_similitudeReduction`: it is the image of the kernel of
   reduction.
@@ -73,7 +73,7 @@ section Reduction
 variable (N : ℕ) [NeZero N]
 
 /-- **Reduction modulo `N`** of the similitudes over the integral finite adeles, the homomorphism
-`G(Ẑ) → G(ℤ/N)`. -/
+`G(Ô) → G(ℤ/N)`. -/
 def similitudeReduction : L.similitudePoints (integralAdeles ℤ ℚ) →* L.similitudePoints (ZMod N) :=
   L.similitudeMap (integralAdelesToZMod N)
 
@@ -94,7 +94,7 @@ end Reduction
 /-! ### Integral points in the finite adelic points -/
 
 /-- The points of a Hopf algebra over `ℤ` do not depend on the structure of `ℤ`-algebra on the value
-ring `S`, which is unique. The ring `Ẑ` has such a structure as a ring and another one as a
+ring `S`, which is unique. The ring `Ô` has such a structure as a ring and another one as a
 subalgebra of the finite adeles, and they do not agree by unfolding definitions. -/
 private def intPointsCongr {H S : Type*} [CommRing H] [HopfAlgebra ℤ H] [CommRing S]
     (i₁ i₂ : Algebra ℤ S) :
@@ -118,8 +118,8 @@ private theorem mapValue_toIntAlgHom_eq_one_iff {H S T : Type*} [CommRing H] [Ho
     HopfAlgebra.mem_congruenceSubgroup_iff]
   exact forall_congr' fun h ↦ by rw [eq_intCast]; rfl
 
-/-- The points of the coordinate Hopf algebra of the similitude group over `Ẑ`, as a subalgebra of
-the finite adeles, are the similitudes over `Ẑ`. -/
+/-- The points of the coordinate Hopf algebra of the similitude group over `Ô`, as a subalgebra of
+the finite adeles, are the similitudes over `Ô`. -/
 private def integralPointsEquiv :
     L.similitudePoints (integralAdeles ℤ ℚ) ≃*
       WithConv (L.coordinate b →ₐ[ℤ] integralAdeles ℤ ℚ) :=
@@ -130,15 +130,15 @@ private theorem integralPointsEquiv_apply (p : L.similitudePoints (integralAdele
       ((L.coordinatePoints b (integralAdeles ℤ ℚ)).symm p).ofConv h :=
   intPointsCongr_apply _ _ _ h
 
-/-- **The embedding `G(Ẑ) → G(𝔸_f)`** of the similitudes over the integral finite adeles in the
+/-- **The embedding `G(Ô) → G(𝔸_f)`** of the similitudes over the integral finite adeles in the
 finite adelic points of the similitude group. -/
 def integralSimilitudeEmbedding :
     L.similitudePoints (integralAdeles ℤ ℚ) →* FiniteAdelicPoints ℤ ℚ (L.genericFibre b) :=
   (IntegralModel.pointsMap (O := ℤ) (A := L.coordinate b) (BialgEquiv.refl ℚ (L.genericFibre b))
     (integralAdeles ℤ ℚ)).comp (L.integralPointsEquiv b).toMonoidHom
 
-/-- The point of `G(𝔸_f)` attached to a similitude `p` over `Ẑ`, restricted to the coordinate ring
-over `ℤ`, has the values of the point of `G(Ẑ)` attached to `p`. -/
+/-- The point of `G(𝔸_f)` attached to a similitude `p` over `Ô`, restricted to the coordinate ring
+over `ℤ`, has the values of the point of `G(Ô)` attached to `p`. -/
 -- Not `@[simp]`: `simp` rewrites the left-hand side to a value at `1 ⊗ₜ h`.
 theorem baseChangePointsMulEquiv_symm_integralSimilitudeEmbedding
     (p : L.similitudePoints (integralAdeles ℤ ℚ)) (h : L.coordinate b) :
@@ -149,7 +149,7 @@ theorem baseChangePointsMulEquiv_symm_integralSimilitudeEmbedding
   exact IntegralModel.pointsMap_apply_one_tmul (O := ℤ) (A := L.coordinate b)
     (BialgEquiv.refl ℚ (L.genericFibre b)) (integralAdeles ℤ ℚ) (L.integralPointsEquiv b p) h
 
-/-- The map `G(Ẑ) → G(𝔸_f)` is injective. -/
+/-- The map `G(Ô) → G(𝔸_f)` is injective. -/
 theorem integralSimilitudeEmbedding_injective :
     Function.Injective (L.integralSimilitudeEmbedding b) :=
   (IntegralModel.pointsMap_injective (O := ℤ) (A := L.coordinate b)
@@ -158,7 +158,7 @@ theorem integralSimilitudeEmbedding_injective :
 
 /-! ### The principal levels -/
 
-/-- **The principal congruence level** `K(N) = {g ∈ G(Ẑ) : g ≡ 1 mod N}` of the similitude group of
+/-- **The principal congruence level** `K(N) = {g ∈ G(Ô) : g ≡ 1 mod N}` of the similitude group of
 a symplectic `O`-lattice, a subgroup of `G(𝔸_f)`. -/
 def principalLevel (N : ℕ) : Subgroup (FiniteAdelicPoints ℤ ℚ (L.genericFibre b)) :=
   IntegralModel.principalLevel (R := ℤ) (A := L.coordinate b)
@@ -188,7 +188,7 @@ theorem integralSimilitudeEmbedding_mem_principalLevel_iff {N : ℕ} [NeZero N]
   rfl
 
 /-- **The principal level is the kernel of reduction**: `K(N)` is the image in `G(𝔸_f)` of the
-kernel of `G(Ẑ) → G(ℤ/N)`. -/
+kernel of `G(Ô) → G(ℤ/N)`. -/
 theorem map_ker_similitudeReduction (N : ℕ) [NeZero N] :
     (L.similitudeReduction N).ker.map (L.integralSimilitudeEmbedding b) =
       L.principalLevel b N := by
@@ -203,7 +203,7 @@ theorem map_ker_similitudeReduction (N : ℕ) [NeZero N] :
     rwa [SetLike.mem_coe, MonoidHom.mem_ker,
       ← L.integralSimilitudeEmbedding_mem_principalLevel_iff b, hp]
 
-/-- `K(1) = G(Ẑ)`. -/
+/-- `K(1) = G(Ô)`. -/
 @[simp]
 theorem principalLevel_one :
     L.principalLevel b 1 = (L.integralSimilitudeEmbedding b).range := by
@@ -217,7 +217,7 @@ theorem principalLevel_le_of_dvd {M N : ℕ} (h : M ∣ N) :
   IntegralModel.principalLevel_mono _ <| Ideal.span_singleton_le_span_singleton.mpr <|
     Int.natCast_dvd_natCast.mpr h
 
-/-- The principal levels are normalised by `G(Ẑ)`. -/
+/-- The principal levels are normalised by `G(Ô)`. -/
 theorem conj_mem_principalLevel {N : ℕ} {g : FiniteAdelicPoints ℤ ℚ (L.genericFibre b)}
     (hg : g ∈ L.principalLevel b N) (p : L.similitudePoints (integralAdeles ℤ ℚ)) :
     L.integralSimilitudeEmbedding b p * g * (L.integralSimilitudeEmbedding b p)⁻¹ ∈
