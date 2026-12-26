@@ -47,6 +47,9 @@ first column `(a, b)`.
 * `Ideal.mem_relUnimodular_iff_comp`: membership through the reduction map `A → A ⧸ I`.
 * `Ideal.relUnimodular_bot`, `Ideal.relUnimodular_top`: the levels `0` and `A`.
 * `Ideal.smul_mem_relUnimodular_iff`: matrices congruent to `1` modulo `I` preserve `Um(A, I)`.
+* `Module.IsUnimodular.exists_dotProduct_eq_one_of_sub_one_mem`: over any ring, a unimodular row
+  whose `i₀`-th coordinate is `1` modulo a left ideal `I` has a right inverse congruent to
+  `e_{i₀}`.
 * `TauCeti.HasStableRangeLE.exists_isUnimodular_add_mul_mem`: relative shortening over any ring,
   with coefficients in a two-sided ideal `I`.
 * `TauCeti.HasStableRangeLE.exists_add_mul_mem_relUnimodular`: shortening `Um(A, I)` in rank
@@ -211,6 +214,20 @@ theorem exists_specialLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.re
   rw [mulVec_mulVec, ← SpecialLinearGroup.coe_mul, inv_mul_cancel_right]
 
 end Ideal
+
+/-! ## Right inverses congruent to a basis vector -/
+
+/-- **Normalised right inverses.** If `w` is a unimodular row over a ring and `w i₀ ≡ 1` modulo a
+left ideal `I`, then `w` has a right inverse congruent to `e_{i₀}` modulo `I`. -/
+theorem Module.IsUnimodular.exists_dotProduct_eq_one_of_sub_one_mem {R ι : Type*} [Ring R]
+    [Fintype ι] [DecidableEq ι] {I : Ideal R} {i₀ : ι} {w : ι → R} (hw : Module.IsUnimodular R w)
+    (h₀ : w i₀ - 1 ∈ I) :
+    ∃ b : ι → R, (∀ i, b i - (Pi.single i₀ 1 : ι → R) i ∈ I) ∧ w ⬝ᵥ b = 1 := by
+  obtain ⟨b, hb⟩ := TauCeti.Module.isUnimodular_pi_iff.mp hw
+  refine ⟨fun i ↦ (Pi.single i₀ 1 : ι → R) i + b i * (1 - w i₀), fun i ↦ ?_, ?_⟩
+  · simpa using I.mul_mem_left (b i) (by simpa using neg_mem h₀ : 1 - w i₀ ∈ I)
+  · simp only [dotProduct, mul_add, ← mul_assoc, Finset.sum_add_distrib, ← Finset.sum_mul, hb]
+    simp [Pi.single_apply]
 
 /-! ## Relative stable range -/
 
