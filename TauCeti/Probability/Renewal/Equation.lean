@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.NNReal
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 public import TauCeti.Probability.Renewal.Measure
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.NNReal
 
 /-!
 # Convolution with a measure on the half-line and the renewal equation
@@ -162,26 +163,11 @@ interval integral on the real line. The identity holds for every `h`, with no me
 integrability hypothesis. -/
 theorem renewalConv_smul_nnvolume (c : ℝ≥0∞) (h : ℝ≥0 → ℝ) (t : ℝ≥0) :
     renewalConv h (c • nnvolume) t = c.toReal * ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-  have he : MeasurableEmbedding ((↑) : ℝ≥0 → ℝ) :=
-    NNReal.isEmbedding_coe.measurableEmbedding (NNReal.range_coe ▸ measurableSet_Ici)
-  have hpre : ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ) = Iic t := by
-    ext s
-    simp
   -- Transfer the integral to the real line and reflect `[0, t]` about its midpoint.
   have hint : ∫ s in Iic t, h (t - s) ∂nnvolume = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-    calc ∫ s in Iic t, h (t - s) ∂nnvolume
-        = ∫ s in ((↑) : ℝ≥0 → ℝ) ⁻¹' Iic (t : ℝ), h (t - (s : ℝ).toNNReal) ∂nnvolume := by
-          simp only [hpre, Real.toNNReal_coe]
-      _ = ∫ x in Icc 0 (t : ℝ), h (t - x.toNNReal) := by
-          rw [← he.setIntegral_map (fun x ↦ h (t - x.toNNReal)), map_coe_nnvolume,
-            Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici]
-      _ = ∫ x in (0 : ℝ)..t, h (t - x).toNNReal := by
-          rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le t.coe_nonneg]
-          refine intervalIntegral.integral_congr fun x hx ↦ ?_
-          rw [uIcc_of_le t.coe_nonneg] at hx
-          simp only [NNReal.sub_def, Real.coe_toNNReal x hx.1]
-      _ = ∫ x in (0 : ℝ)..t, h x.toNNReal := by
-          simp [intervalIntegral.integral_comp_sub_left (fun x ↦ h x.toNNReal) (t : ℝ)]
+    simp only [NNReal.sub_def]
+    rw [setIntegral_Iic_nnvolume_comp_coe (fun x ↦ h (t - x).toNNReal),
+      intervalIntegral.integral_comp_sub_left (fun x ↦ h x.toNNReal), sub_self, sub_zero]
   rw [renewalConv_def, Measure.restrict_smul, integral_smul_measure, hint, smul_eq_mul]
 
 /-- Convolution with `c` times Lebesgue measure on the half-line converges to `c ∫₀^∞ h`

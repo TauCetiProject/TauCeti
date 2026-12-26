@@ -29,9 +29,10 @@ Consequently a degenerate triple, whose isomorphism is the restriction of an iso
 all of `X`, has class `0`, so adding a triple `(G, G, id)` does not change a class, and
 `[F, E, σ⁻¹] = -[E, F, σ]`. The first three relations present Weibel's relative group
 `TauCeti.RelativeK0` of the restriction functor from bundles over `X` to bundles over `Y`, and
-`K(X, Y)` is its quotient by homotopy. No compactness or closedness is assumed here; the
-identification with the reduced group of the quotient `X/Y` for a compact Hausdorff `X` and a
-closed `Y` (Karoubi, II.2.35) is not part of this file.
+`K(X, Y)` is its quotient by homotopy. No compactness or closedness is assumed here. For real or
+complex bundles, a compact Hausdorff `X` and a closed `Y`, homotopy imposes no further relation, and
+`K(X, Y)` is the reduced group of the quotient `X/Y` (Karoubi, II.2.35); both are proved in
+`TauCeti/Topology/KTheory/Relative/Excision.lean`.
 
 The difference map `K(X, Y) → K⁰(X)`, `[E, F, σ] ↦ [E] - [F]`, is an isomorphism when `Y` is
 empty (`TauCeti.RelativeTopologicalKZero.toTopologicalKZeroEquivOfIsEmpty`), and `K(X, X) = 0`.
@@ -93,6 +94,17 @@ noncomputable def homotopySubgroup (Y : Set X) :
     (σ₀ σ₁ : A.pullback (ContinuousMap.subtypeVal Y) ≅ D.pullback (ContinuousMap.subtypeVal Y)),
       σ₀.FiniteRankAtlasHomotopic σ₁ ∧ z = RelativeK0.of ⟨A, D, σ₀⟩ - RelativeK0.of ⟨A, D, σ₁⟩}
 
+/-- A subgroup contains the homotopy relations as soon as it contains the generating ones. -/
+theorem homotopySubgroup_le_iff {Y : Set X}
+    {K : AddSubgroup (RelativeK0.{max u v} (restrictFunctor 𝕜 X Y))} :
+    homotopySubgroup Y ≤ K ↔ ∀ (A D : FiniteRankAtlas 𝕜 X)
+      (σ₀ σ₁ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D),
+        σ₀.FiniteRankAtlasHomotopic σ₁ →
+          RelativeK0.of ⟨A, D, σ₀⟩ - RelativeK0.of ⟨A, D, σ₁⟩ ∈ K := by
+  refine (AddSubgroup.closure_le _).trans ⟨fun h A D σ₀ σ₁ hσ ↦ h ⟨A, D, σ₀, σ₁, hσ, rfl⟩, ?_⟩
+  rintro h _ ⟨A, D, σ₀, σ₁, hσ, rfl⟩
+  exact h A D σ₀ σ₁ hσ
+
 end RelativeTopologicalKZero
 
 variable (𝕜 X) in
@@ -117,6 +129,11 @@ noncomputable def mk :
 
 theorem mk_surjective : Function.Surjective (mk : RelativeK0 (restrictFunctor 𝕜 X Y) → _) :=
   QuotientAddGroup.mk'_surjective _
+
+/-- The kernel of the quotient map consists of the homotopy relations. -/
+theorem mk_eq_zero_iff {z : RelativeK0.{max u v} (restrictFunctor 𝕜 X Y)} :
+    mk z = 0 ↔ z ∈ homotopySubgroup Y :=
+  QuotientAddGroup.eq_zero_iff z
 
 /-- The class `[E, F, σ]` of a relative triple, given as an object of the categorical pullback
 of the restriction functor along itself. -/
@@ -208,9 +225,8 @@ noncomputable def lift {G : Type*} [AddCommGroup G]
       (σ₀ σ₁ : (restrictFunctor 𝕜 X Y).obj A ≅ (restrictFunctor 𝕜 X Y).obj D),
         σ₀.FiniteRankAtlasHomotopic σ₁ → a.obj ⟨A, D, σ₀⟩ = a.obj ⟨A, D, σ₁⟩) :
     RelativeTopologicalKZero 𝕜 X Y →+ G :=
-  QuotientAddGroup.lift _ (RelativeK0.lift a) <| (AddSubgroup.closure_le _).2 <| by
-    rintro _ ⟨A, D, σ₀, σ₁, h, rfl⟩
-    rw [SetLike.mem_coe, AddMonoidHom.mem_ker, map_sub, RelativeK0.lift_of, RelativeK0.lift_of,
+  QuotientAddGroup.lift _ (RelativeK0.lift a) <| homotopySubgroup_le_iff.2 fun A D σ₀ σ₁ h ↦ by
+    rw [AddMonoidHom.mem_ker, map_sub, RelativeK0.lift_of, RelativeK0.lift_of,
       ha A D σ₀ σ₁ h, sub_self]
 
 @[simp]
@@ -237,10 +253,8 @@ variable (𝕜 X Y) in
 /-- The difference map `K(X, Y) → K⁰(X)`, sending the class of a triple `(E, F, σ)` to
 `[E] - [F]`. -/
 noncomputable def toTopologicalKZero : RelativeTopologicalKZero 𝕜 X Y →+ TopologicalKZero 𝕜 X :=
-  QuotientAddGroup.lift _ (RelativeK0.toSplitK0 _) <| by
-    refine (AddSubgroup.closure_le _).2 ?_
-    rintro _ ⟨A, D, σ₀, σ₁, -, rfl⟩
-    simp
+  QuotientAddGroup.lift _ (RelativeK0.toSplitK0 _) <|
+    homotopySubgroup_le_iff.2 fun _ _ _ _ _ ↦ by simp
 
 @[simp]
 theorem toTopologicalKZero_of (x : (restrictFunctor 𝕜 X Y) ⊡ (restrictFunctor 𝕜 X Y)) :

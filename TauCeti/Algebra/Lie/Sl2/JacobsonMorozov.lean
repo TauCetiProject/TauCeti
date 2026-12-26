@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.AdjointAction.ExpAdSubgroup
 public import TauCeti.Algebra.Lie.Killing.AdNilpotent
 public import TauCeti.Algebra.Lie.Sl2.Morozov
 import TauCeti.Algebra.Lie.AdjointAction.CentralizerFiltration
+import TauCeti.Algebra.Lie.AdjointAction.Regular
 import TauCeti.Algebra.Lie.Killing.Basic
 import TauCeti.Algebra.Lie.Sl2.RangeKer
 
@@ -60,6 +61,8 @@ lemma.
   `IsSl2Triple.h_mem_orbit_of_e_mem_orbit`: consequently, triples whose nilpositive elements are
   conjugate under the group `Int(L)` of inner automorphisms are themselves `Int(L)`-conjugate, and
   in particular have `Int(L)`-conjugate neutral elements.
+* `IsSl2Triple.finrank_eigenspace_ad_eq_of_e_mem_orbit`: the neutral elements of such triples have
+  the same weight multiplicities on the adjoint representation.
 
 ## References
 
@@ -277,5 +280,15 @@ theorem h_mem_orbit_of_e_mem_orbit (t : IsSl2Triple h e f) {h' e' f' : L}
     h' ∈ MulAction.orbit (intLieAlgebra K L) h := by
   obtain ⟨g, hg, hgh, -⟩ := t.exists_mem_intLieAlgebra_smul_eq_of_e_mem_orbit t' he
   exact ⟨⟨g, hg⟩, hgh⟩
+
+/-- **The weight multiplicities of the adjoint representation depend only on the orbit.** If the
+nilpositive elements of two `sl₂` triples `(h, e, f)` and `(h', e', f')` are conjugate under
+`Int(L)`, then `ad h` and `ad h'` have eigenspaces of the same dimensions. -/
+theorem finrank_eigenspace_ad_eq_of_e_mem_orbit (t : IsSl2Triple h e f) {h' e' f' : L}
+    (t' : IsSl2Triple h' e' f') (he : e' ∈ MulAction.orbit (intLieAlgebra K L) e) (μ : K) :
+    Module.finrank K ((ad K L h').eigenspace μ) = Module.finrank K ((ad K L h).eigenspace μ) := by
+  obtain ⟨g, rfl⟩ := t.h_mem_orbit_of_e_mem_orbit t' he
+  rw [← (intLieAlgebraLieEquiv g).finrank_eigenspace_ad_apply h μ, intLieAlgebraLieEquiv_apply,
+    ← Subgroup.smul_def]
 
 end IsSl2Triple

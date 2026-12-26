@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.CompleteReducibility
 public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.IntegrallyClosed
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal
 
 /-!
 # The ring of conjugation invariants of a reductive group
@@ -35,7 +35,7 @@ reductivity hypothesis, `Conj_G` is normal when `G` is an integral normal scheme
 
 These are the general properties of affine quotients by linearly reductive groups, from
 `TauCeti.ComoduleAlgebra.finiteType_coinvariants` and
-`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.StableIdeal`, applied to the conjugation comodule
+`TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Stable.Ideal`, applied to the conjugation comodule
 algebra `TauCeti.HopfAlgebra.conjugationComoduleAlgebra`, which is not an instance because `H`
 already carries its regular comodule algebra structure.
 

@@ -134,6 +134,16 @@ theorem eq_zero_of_frobenius_mul_p_pow_eq {a : K(p, k)} {n : ℕ} (hn : n ≠ 0)
 
 end Domain
 
+/-! ### Inverting the image of `p` -/
+
+/-- If `K(p, k)` is `W(k)[1/p]`, for instance by `isLocalizationAway_p`, and `W(k)` is an
+`R`-algebra, then `K(p, k)` is also the localization of `W(k)` at the image of `p : R`. -/
+instance isLocalizationAway_algebraMap_natCast {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k]
+    {R : Type*} [CommSemiring R] [Algebra R (WittVector p k)]
+    [h : IsLocalization.Away (p : WittVector p k) K(p, k)] :
+    IsLocalization.Away (algebraMap R (WittVector p k) p) K(p, k) := by
+  rwa [map_natCast]
+
 /-! ### The `p`-adic valuation -/
 
 section Valuation

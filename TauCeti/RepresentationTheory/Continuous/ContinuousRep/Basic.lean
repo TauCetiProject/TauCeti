@@ -939,6 +939,24 @@ theorem coe_unitsMapCharacter_apply (χ : Γ →ₜ* Aˣ) (g : Γ) :
   ContinuousMonoidHom.coe_unitsMap_apply _ _
 
 omit [IsTopologicalSemiring B] in
+/-- As a homomorphism, the extended character is the character followed by the map of unit groups
+induced by `A → B`. -/
+theorem toMonoidHom_unitsMapCharacter (χ : Γ →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : Γ →* Bˣ) =
+      (Units.map (algebraMap A B : A →* B)).comp (χ : Γ →* Aˣ) :=
+  MonoidHom.ext fun g ↦ Units.ext <| by simp
+
+omit [IsTopologicalSemiring B] in
+/-- Extending the coefficients of a character of a group along an injective map `A → B` preserves
+its kernel. Injectivity is needed: along `ℤ → ZMod 2` every character becomes trivial, also the
+identity of `ℤˣ`. -/
+theorem ker_unitsMapCharacter {G : Type*} [Group G] [TopologicalSpace G]
+    (h : Function.Injective (algebraMap A B)) (χ : G →ₜ* Aˣ) :
+    (unitsMapCharacter B χ : G →* Bˣ).ker = (χ : G →* Aˣ).ker := by
+  rw [toMonoidHom_unitsMapCharacter]
+  exact MonoidHom.ker_comp_of_injective _ _ (Units.map_injective h)
+
+omit [IsTopologicalSemiring B] in
 /-- Extending the coefficients of a character commutes with precomposition. -/
 theorem unitsMapCharacter_comp {Γ' : Type*} [Monoid Γ'] [TopologicalSpace Γ'] (χ : Γ →ₜ* Aˣ)
     (f : Γ' →ₜ* Γ) : unitsMapCharacter B (χ.comp f) = (unitsMapCharacter B χ).comp f := by

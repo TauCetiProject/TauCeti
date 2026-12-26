@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.Algebra.Module.LinearMap.Polynomial
 public import TauCeti.Algebra.MvPolynomial.Affine
 public import TauCeti.RingTheory.Norm.NonZeroDivisors
 public import TauCeti.RingTheory.NormTrace.BaseChange
@@ -14,7 +16,27 @@ public import TauCeti.RingTheory.NormTrace.BaseChange
 
 The determinant of left multiplication by the universal element specializes to the
 norm of any element after extending scalars. At the identity its value is one, so
-the polynomial is nonzero over a nontrivial base ring.
+the polynomial is nonzero over a nontrivial base ring. It is the determinant polynomial
+`LinearMap.detPoly` of left multiplication, hence homogeneous of degree the number of
+basis elements, and over an algebra without zero divisors its only zero is `0`.
+
+## Main results
+
+* `Module.Basis.map_normForm`: the norm form specializes to the norm in every scalar extension.
+* `Module.Basis.normForm_eq_detPoly`: the norm form is the determinant polynomial of left
+  multiplication.
+* `Module.Basis.eval_normForm`: the norm form evaluates at `x` to the norm of `∑ xᵢ bᵢ`.
+* `Module.Basis.isHomogeneous_normForm`: the norm form is homogeneous of degree `Nat.card ι`.
+* `Module.Basis.eval_normForm_eq_zero_iff`: if the algebra is a domain, the only zero of the norm
+  form is `0`.
+
+## References
+
+* R. Lidl and H. Niederreiter, *Finite Fields*, 2nd ed., Cambridge University Press, 1997,
+  Example 6.7, pp. 272–273, for the norm form of an extension of finite fields.
+* The evaluation at scalars, the homogeneity and the zeros of the norm form are adapted from
+  B. Braams, `lean-POLY`, file `POLY/FiniteField/ChevalleyWarning.lean`,
+  <https://github.com/bjbraams/lean-POLY>.
 -/
 
 public section
@@ -37,14 +59,32 @@ theorem normForm_def [Fintype ι] :
     b.normForm = Algebra.norm (MvPolynomial ι R) (∑ i, (X i : MvPolynomial ι R) ⊗ₜ[R] b i) := by
   simp [normForm, affinePointsEquiv_apply]
 
-variable [Finite ι] {S : Type*} [CommRing S] [Algebra R S]
+/-- The norm form is the determinant polynomial `LinearMap.detPoly` of left multiplication. -/
+theorem normForm_eq_detPoly [Fintype ι] [DecidableEq ι] [Module.Free R A] [Module.Finite R A] :
+    b.normForm = LinearMap.detPoly (Algebra.lmul R A).toLinearMap b := by
+  rw [LinearMap.detPoly_eq_det_sum_X_smul, normForm_def, Algebra.norm_apply, map_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ext a
+  simp [TensorProduct.smul_tmul']
 
 /-- Evaluation computes the norm after extension of scalars. -/
-theorem map_normForm (f : MvPolynomial ι R →ₐ[R] S) :
+theorem map_normForm [Finite ι] {S : Type*} [CommRing S] [Algebra R S]
+    (f : MvPolynomial ι R →ₐ[R] S) :
     f b.normForm = Algebra.norm S (b.affinePointsEquiv S f) := by
   let := Fintype.ofFinite ι
   rw [b.affinePointsEquiv_apply, b.norm_sum_tmul_eq_aeval, ← b.normForm_def]
   exact DFunLike.congr_fun (aeval_unique f) b.normForm
+
+/-- The norm form evaluates at `x` to the norm of `∑ xᵢ bᵢ`. -/
+@[simp]
+theorem eval_normForm [Fintype ι] (x : ι → R) :
+    eval x b.normForm = Algebra.norm R (∑ i, x i • b i) := by
+  have h := b.map_normForm (aeval x : MvPolynomial ι R →ₐ[R] R)
+  rw [← Algebra.norm_eq_of_algEquiv (Algebra.TensorProduct.lid R A), affinePointsEquiv_apply] at h
+  simpa [coe_aeval_eq_eval] using h
+
+variable [Finite ι] {S : Type*} [CommRing S] [Algebra R S]
 
 /-- Evaluation at the identity gives one. -/
 @[simp]
@@ -71,5 +111,31 @@ theorem normForm_baseChange (S : Type*) [CommRing S] [Algebra R S] :
     (Algebra.TensorProduct.basis S b).normForm = MvPolynomial.map (algebraMap R S) b.normForm := by
   let := Fintype.ofFinite ι
   rw [normForm_def, normForm_def, TauCeti.Algebra.norm_sum_X_tmul_tensorProductBasis]
+
+/-- The norm form is homogeneous of degree the number of basis elements. -/
+theorem isHomogeneous_normForm : b.normForm.IsHomogeneous (Nat.card ι) := by
+  classical
+  let := Fintype.ofFinite ι
+  rcases subsingleton_or_nontrivial R with hR | hR
+  · rw [Subsingleton.elim b.normForm 0]
+    exact isHomogeneous_zero _ _ _
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  rw [normForm_eq_detPoly, ← Module.finrank_eq_nat_card_basis b]
+  exact LinearMap.isHomogeneous_detPoly _ b
+
+/-- The only zero of the norm form of a domain is `0`: the norm of a nonzero element is nonzero,
+and `∑ xᵢ bᵢ = 0` only for `x = 0`. It is a `simp↓` lemma, to apply before
+`Module.Basis.eval_normForm` rewrites the left-hand side. -/
+@[simp↓]
+theorem eval_normForm_eq_zero_iff [IsDomain A] (x : ι → R) :
+    eval x b.normForm = 0 ↔ x = 0 := by
+  let := Fintype.ofFinite ι
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  -- `R` embeds in the nontrivial free algebra `A`, so it is a domain
+  have := Function.Injective.isDomain (algebraMap R A) (FaithfulSMul.algebraMap_injective R A)
+  rw [eval_normForm, Algebra.norm_eq_zero_iff, ← equivFun_symm_apply,
+    LinearEquiv.map_eq_zero_iff]
 
 end Module.Basis
