@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Homology.DerivedCategory.Plus.SingleTriangle
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.Homology
 public import TauCeti.CategoryTheory.Abelian.RightDerived
+import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Plus.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # The long exact sequence of right derived functors
@@ -29,7 +31,7 @@ connecting morphism is an isomorphism `RⁿF(X₃) ≅ Rⁿ⁺¹F(X₁)`
 (`CategoryTheory.Functor.rightDerivedδIso`). At its left end, `R⁰F` preserves
 monomorphisms (`CategoryTheory.Functor.preservesMonomorphisms_rightDerived_zero`), even when `F`
 does not: in the bounded below derived category, `RF⁺(X[0])` has no cohomology in negative degrees
-(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj_singleFunctor_obj`). As a consequence of
+(`CategoryTheory.Functor.isGE_rightDerivedFunctorPlus_obj`). As a consequence of
 the long exact sequence, a left exact functor sends a short exact sequence with `R¹F(X₁) = 0` to a
 short exact sequence (`CategoryTheory.Functor.shortExact_map_of_isZero_rightDerived_one`).
 
@@ -288,17 +290,14 @@ include hS in
 /-- The map `R⁰F(X₁) ⟶ R⁰F(X₂)` of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is a
 monomorphism: the long exact sequence starts with `0 ⟶ R⁰F(X₁)`. -/
 private lemma mono_rightDerived_zero_map_f : Mono ((F.rightDerived 0).map S.f) := by
-  -- In the long exact cohomology sequence of the image triangle, the term `H⁻¹(RF⁺(X₃[0]))`
-  -- before `H⁰(RF⁺(X₁[0]))` vanishes.
-  have hmono := ((Plus.homologyFunctor D 0).homologySequence_exact₁ _
-    (F.mapTriangle_obj_plusSingleTriangle_distinguished hS) (-1) 0 (by lia)).mono_g
-    ((DerivedCategory.isZero_of_isGE
-      (Plus.ι.obj (F.rightDerivedFunctorPlus.obj ((Plus.singleFunctor C 0).obj S.X₃))) 0 (-1)
-      (by lia)).eq_of_src _ _)
-  -- The second map of that sequence is `H⁰(RF⁺(S.f))`, which is `R⁰F(S.f)` up to isomorphism.
-  -- It is restated here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
-  -- definitionally the shift-by-`0` form of `Plus.homologyFunctor D 0` appearing in
-  -- `homologySequence_exact₁`, as for `plusHomologyδ`.
+  -- The third vertex `RF⁺(X₃[0])` of the image triangle has no cohomology in negative degrees.
+  have hmono := mono_homologyFunctor_map_mor₁_of_isGE _
+    (Plus.ι.map_distinguished _ (F.mapTriangle_obj_plusSingleTriangle_distinguished hS))
+    ((Plus.isGE_ι_obj_iff _ 0).2 <|
+      F.isGE_rightDerivedFunctorPlus_obj ((Plus.singleFunctor C 0).obj S.X₃) 0) le_rfl
+  -- So `H⁰(RF⁺(S.f))` is a monomorphism, and it is `R⁰F(S.f)` up to isomorphism. It is restated
+  -- here through the `ℕ`-indexed `Plus.homologyFunctor D (0 : ℕ)`, which is
+  -- `Plus.ι ⋙ homologyFunctor D 0` by definition.
   have : Mono ((Plus.singleFunctor C 0 ⋙ F.rightDerivedFunctorPlus ⋙
       Plus.homologyFunctor D (0 : ℕ)).map S.f) := hmono
   rw [← Iso.inv_hom_id_app_assoc (F.rightDerivedFunctorPlusHomologyIso 0) S.X₁

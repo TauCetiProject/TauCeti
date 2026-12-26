@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
-public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
+public import Mathlib.CategoryTheory.Triangulated.TStructure.TExact
+public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLEGT
 
 /-!
 # Cohomology of the truncations of the canonical t-structure
@@ -29,10 +30,23 @@ truncation functors act on cohomology and identifies the objects of the heart wi
   gives a distinguished triangle whose first two objects are isomorphic to `A` placed in degree `c`
   and to `L`, and whose third object is `≤ c - 1`
   (`DerivedCategory.exists_distTriang_of_epi_comp_pOpcycles`).
-* The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
+* In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z ≥ n`, the map `X ⟶ Y` induces an
+  isomorphism on `Hᵠ` for `q < n` (`DerivedCategory.isIso_homologyFunctor_map_mor₁_of_isGE`) and a
+  monomorphism for `q = n` (`DerivedCategory.mono_homologyFunctor_map_mor₁_of_isGE`). If `X ≤ n`,
+  the map `Y ⟶ Z` induces an isomorphism on `Hᵠ` for `n < q`
+  (`DerivedCategory.isIso_homologyFunctor_map_mor₂_of_isLE`) and an epimorphism for `q = n`
+  (`DerivedCategory.epi_homologyFunctor_map_mor₂_of_isLE`).
+* So the map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`
   (`DerivedCategory.isIso_homologyFunctor_map_truncLTι_app`), and the map `X ⟶ τ_{≥n} X` induces an
-  isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`). Both
-  follow from the long exact cohomology sequence of the truncation triangle.
+  isomorphism on `Hᵠ` for `n ≤ q` (`DerivedCategory.isIso_homologyFunctor_map_truncGEπ_app`).
+* Let `G` be a triangulated functor from a pretriangulated category with a t-structure to `D(C)`,
+  with its canonical t-structure. If `G` is left t-exact, the map `G(τ_{≤ n} X) ⟶ G(X)` induces an
+  isomorphism on `Hᵠ` for `q ≤ n`
+  (`CategoryTheory.Functor.isIso_homologyFunctor_map_map_truncLEι_app`) and a monomorphism
+  for `q ≤ n + 1` (`CategoryTheory.Functor.mono_homologyFunctor_map_map_truncLEι_app`). If `G` is
+  right t-exact instead, the map `G(X) ⟶ G(τ_{≥ n} X)` induces an isomorphism on `Hᵠ` for `n ≤ q`
+  (`CategoryTheory.Functor.isIso_homologyFunctor_map_map_truncGEπ_app`) and an epimorphism for
+  `n - 1 ≤ q` (`CategoryTheory.Functor.epi_homologyFunctor_map_map_truncGEπ_app`).
 * An object `Y` that is both `≥ q` and `≤ q` is isomorphic to its cohomology `Hᵠ(Y)` placed in
   degree `q` (`DerivedCategory.isoSingleFunctorHomology`), by an isomorphism which induces the
   canonical one on `Hᵠ` (`DerivedCategory.homologyFunctor_map_isoSingleFunctorHomology_hom`).
@@ -56,6 +70,8 @@ truncation functors act on cohomology and identifies the objects of the heart wi
 ## References
 
 * A. A. Beilinson, J. Bernstein, P. Deligne, *Faisceaux pervers*, Astérisque 100 (1982), §1.3.
+* [Stacks Project, Lemma 13.16.1 (Tag 05TC)](https://stacks.math.columbia.edu/tag/05TC), for a left
+  t-exact functor `G` which is a right derived functor
 -/
 
 public section
@@ -141,33 +157,57 @@ theorem exists_distTriang_of_epi_comp_pOpcycles (L : CochainComplex C ℤ) (c : 
     (t.isLE_of_iso e c) (inferInstanceAs ((Q.obj L).IsLE c))
     ((epi_homologyFunctor_map_Q_map_iff φ c).2 this)⟩
 
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z ≥ n`, the map `Hᵠ(X) ⟶ Hᵠ(Y)` is a
+monomorphism for `q ≤ n`. -/
+lemma mono_homologyFunctor_map_mor₁_of_isGE (T : Pretriangulated.Triangle (DerivedCategory C))
+    (hT : T ∈ distTriang _) {q n : ℤ} (h₃ : T.obj₃.IsGE n) (hqn : q ≤ n) :
+    Mono ((homologyFunctor C q).map T.mor₁) :=
+  (HomologySequence.mono_homologyMap_mor₁_iff _ hT (q - 1) q).2
+    ((T.obj₃.isZero_of_isGE n (q - 1) (by lia)).eq_of_src _ _)
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `Z ≥ n`, the map `Hᵠ(X) ⟶ Hᵠ(Y)` is an
+isomorphism for `q < n`. -/
+lemma isIso_homologyFunctor_map_mor₁_of_isGE (T : Pretriangulated.Triangle (DerivedCategory C))
+    (hT : T ∈ distTriang _) {q n : ℤ} (h₃ : T.obj₃.IsGE n) (hqn : q < n) :
+    IsIso ((homologyFunctor C q).map T.mor₁) := by
+  have := mono_homologyFunctor_map_mor₁_of_isGE T hT h₃ hqn.le
+  have : Epi ((homologyFunctor C q).map T.mor₁) :=
+    (HomologySequence.epi_homologyMap_mor₁_iff _ hT q).2
+      ((T.obj₃.isZero_of_isGE n q hqn).eq_of_tgt _ _)
+  exact isIso_of_mono_of_epi _
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n`, the map `Hᵠ(Y) ⟶ Hᵠ(Z)` is an
+epimorphism for `n ≤ q`. -/
+lemma epi_homologyFunctor_map_mor₂_of_isLE (T : Pretriangulated.Triangle (DerivedCategory C))
+    (hT : T ∈ distTriang _) {q n : ℤ} (h₁ : T.obj₁.IsLE n) (hnq : n ≤ q) :
+    Epi ((homologyFunctor C q).map T.mor₂) :=
+  (HomologySequence.epi_homologyMap_mor₂_iff _ hT q (q + 1)).2
+    ((T.obj₁.isZero_of_isLE n (q + 1) (by lia)).eq_of_tgt _ _)
+
+/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` with `X ≤ n`, the map `Hᵠ(Y) ⟶ Hᵠ(Z)` is an
+isomorphism for `n < q`. -/
+lemma isIso_homologyFunctor_map_mor₂_of_isLE (T : Pretriangulated.Triangle (DerivedCategory C))
+    (hT : T ∈ distTriang _) {q n : ℤ} (h₁ : T.obj₁.IsLE n) (hnq : n < q) :
+    IsIso ((homologyFunctor C q).map T.mor₂) := by
+  have := epi_homologyFunctor_map_mor₂_of_isLE T hT h₁ hnq.le
+  have : Mono ((homologyFunctor C q).map T.mor₂) :=
+    (HomologySequence.mono_homologyMap_mor₂_iff _ hT q).2
+      ((T.obj₁.isZero_of_isLE n q hnq).eq_of_src _ _)
+  exact isIso_of_mono_of_epi _
+
 /-- The map `τ_{<n} X ⟶ X` induces an isomorphism on `Hᵠ` for `q < n`. -/
 lemma isIso_homologyFunctor_map_truncLTι_app (X : DerivedCategory C) {q n : ℤ} (hqn : q < n) :
-    IsIso ((homologyFunctor C q).map ((t.truncLTι n).app X)) := by
-  have hT := t.triangleLTGE_distinguished n X
-  have h₀ : IsZero ((homologyFunctor C q).obj ((t.truncGE n).obj X)) :=
-    isZero_of_isGE _ n q hqn
-  have h₁ : IsZero ((homologyFunctor C (q - 1)).obj ((t.truncGE n).obj X)) :=
-    isZero_of_isGE _ n (q - 1) (by lia)
-  have : Mono ((homologyFunctor C q).map ((t.truncLTι n).app X)) :=
-    (HomologySequence.mono_homologyMap_mor₁_iff _ hT (q - 1) q).2 (h₁.eq_of_src _ _)
-  have : Epi ((homologyFunctor C q).map ((t.truncLTι n).app X)) :=
-    (HomologySequence.epi_homologyMap_mor₁_iff _ hT q).2 (h₀.eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+    IsIso ((homologyFunctor C q).map ((t.truncLTι n).app X)) :=
+  -- `τ_{<n} X ⟶ X` is the first map of the truncation triangle, with third object `τ_{≥n} X`
+  isIso_homologyFunctor_map_mor₁_of_isGE _ (t.triangleLTGE_distinguished n X)
+    (t.isGE_truncGE_obj X n n) hqn
 
 /-- The map `X ⟶ τ_{≥n} X` induces an isomorphism on `Hᵠ` for `n ≤ q`. -/
 lemma isIso_homologyFunctor_map_truncGEπ_app (X : DerivedCategory C) {q n : ℤ} (hnq : n ≤ q) :
-    IsIso ((homologyFunctor C q).map ((t.truncGEπ n).app X)) := by
-  have hT := t.triangleLTGE_distinguished n X
-  have h₀ : IsZero ((homologyFunctor C q).obj ((t.truncLT n).obj X)) :=
-    isZero_of_isLE _ (n - 1) q (by lia)
-  have h₁ : IsZero ((homologyFunctor C (q + 1)).obj ((t.truncLT n).obj X)) :=
-    isZero_of_isLE _ (n - 1) (q + 1) (by lia)
-  have : Mono ((homologyFunctor C q).map ((t.truncGEπ n).app X)) :=
-    (HomologySequence.mono_homologyMap_mor₂_iff _ hT q).2 (h₀.eq_of_src _ _)
-  have : Epi ((homologyFunctor C q).map ((t.truncGEπ n).app X)) :=
-    (HomologySequence.epi_homologyMap_mor₂_iff _ hT q (q + 1)).2 (h₁.eq_of_tgt _ _)
-  exact isIso_of_mono_of_epi _
+    IsIso ((homologyFunctor C q).map ((t.truncGEπ n).app X)) :=
+  -- `X ⟶ τ_{≥n} X` is the second map of the truncation triangle, with first object `τ_{<n} X`
+  isIso_homologyFunctor_map_mor₂_of_isLE _ (t.triangleLTGE_distinguished n X)
+    (t.isLE_truncLT_obj X n (n - 1)) (by lia)
 
 section Heart
 
@@ -416,3 +456,54 @@ lemma truncGETruncLTIsoSingleFunctor_hom_naturality {X X' : DerivedCategory C} (
     homologyTruncGETruncLTIso_hom_naturality]
 
 end DerivedCategory
+
+namespace CategoryTheory.Functor
+
+open DerivedCategory
+
+variable {C T : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
+  [Category* T] [Preadditive T] [HasZeroObject T] [HasShift T ℤ]
+  [∀ n : ℤ, (shiftFunctor T n).Additive] [Pretriangulated T]
+  (G : T ⥤ DerivedCategory C) [G.CommShift ℤ] [G.IsTriangulated] (t : TStructure T)
+
+/-- A left t-exact functor `G` to the derived category sends `τ_{≤ n} X ⟶ X` to a map which is a
+monomorphism on `Hᵠ` for `q ≤ n + 1`. -/
+lemma mono_homologyFunctor_map_map_truncLEι_app [G.LeftTExact t DerivedCategory.TStructure.t]
+    (X : T) {q n : ℤ} (hqn : q ≤ n + 1) :
+    Mono ((homologyFunctor C q).map (G.map ((t.truncLEι n).app X))) :=
+  -- the map is the first map of the image under `G` of the triangle `τ_{≤ n} X ⟶ X ⟶ τ_{≥ n + 1} X`
+  mono_homologyFunctor_map_mor₁_of_isGE _
+    (G.map_distinguished _ (t.triangleLEGE_distinguished n (n + 1) rfl X))
+    (G.isGE_obj t _ ((t.truncGE (n + 1)).obj X) (n + 1)) hqn
+
+/-- **Left t-exact functors and truncations.** A left t-exact functor `G` to the derived category
+sends `τ_{≤ n} X ⟶ X` to a map which is an isomorphism on `Hᵠ` for `q ≤ n`. -/
+lemma isIso_homologyFunctor_map_map_truncLEι_app [G.LeftTExact t DerivedCategory.TStructure.t]
+    (X : T) {q n : ℤ} (hqn : q ≤ n) :
+    IsIso ((homologyFunctor C q).map (G.map ((t.truncLEι n).app X))) :=
+  -- the map is the first map of the image under `G` of the triangle `τ_{≤ n} X ⟶ X ⟶ τ_{≥ n + 1} X`
+  isIso_homologyFunctor_map_mor₁_of_isGE _
+    (G.map_distinguished _ (t.triangleLEGE_distinguished n (n + 1) rfl X))
+    (G.isGE_obj t _ ((t.truncGE (n + 1)).obj X) (n + 1)) (by lia)
+
+/-- A right t-exact functor `G` to the derived category sends `X ⟶ τ_{≥ n} X` to a map which is an
+epimorphism on `Hᵠ` for `n - 1 ≤ q`. -/
+lemma epi_homologyFunctor_map_map_truncGEπ_app [G.RightTExact t DerivedCategory.TStructure.t]
+    (X : T) {q n : ℤ} (hnq : n - 1 ≤ q) :
+    Epi ((homologyFunctor C q).map (G.map ((t.truncGEπ n).app X))) :=
+  -- the map is the second map of the image under `G` of the triangle `τ_{< n} X ⟶ X ⟶ τ_{≥ n} X`
+  epi_homologyFunctor_map_mor₂_of_isLE _
+    (G.map_distinguished _ (t.triangleLTGE_distinguished n X))
+    (G.isLE_obj t _ ((t.truncLT n).obj X) (n - 1)) hnq
+
+/-- **Right t-exact functors and truncations.** A right t-exact functor `G` to the derived category
+sends `X ⟶ τ_{≥ n} X` to a map which is an isomorphism on `Hᵠ` for `n ≤ q`. -/
+lemma isIso_homologyFunctor_map_map_truncGEπ_app [G.RightTExact t DerivedCategory.TStructure.t]
+    (X : T) {q n : ℤ} (hnq : n ≤ q) :
+    IsIso ((homologyFunctor C q).map (G.map ((t.truncGEπ n).app X))) :=
+  -- the map is the second map of the image under `G` of the triangle `τ_{< n} X ⟶ X ⟶ τ_{≥ n} X`
+  isIso_homologyFunctor_map_mor₂_of_isLE _
+    (G.map_distinguished _ (t.triangleLTGE_distinguished n X))
+    (G.isLE_obj t _ ((t.truncLT n).obj X) (n - 1)) (by lia)
+
+end CategoryTheory.Functor
