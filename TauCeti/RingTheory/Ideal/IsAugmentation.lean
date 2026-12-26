@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Ideal.Maps
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Flat.Basic
 
-import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.MvPolynomial.Homogeneous
 import TauCeti.RingTheory.Ideal.Extended
 

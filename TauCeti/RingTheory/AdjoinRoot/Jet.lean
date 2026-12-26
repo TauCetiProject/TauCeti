@@ -92,7 +92,7 @@ theorem evalJet_injective
   intro y
   obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
   have he : Ideal.Quotient.mkₐ R (Ideal.span {t}) t = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton t))
+    Ideal.Quotient.mk_singleton_self t
   rw [evalJet_mk, Ideal.Quotient.eq_zero_iff_dvd,
     AlgHom.pow_dvd_aeval_iff _ hi he ht, AdjoinRoot.mk_eq_zero]
   exact id

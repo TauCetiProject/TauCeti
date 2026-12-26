@@ -14,7 +14,6 @@ import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
 import TauCeti.RingTheory.Regular.PrimePair
-import TauCeti.RingTheory.Ideal.Span.Basic
 
 /-!
 # Fontaine's map `θ` on `B⁺_max`: surjectivity and kernel
