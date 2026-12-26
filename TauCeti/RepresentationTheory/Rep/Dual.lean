@@ -74,6 +74,16 @@ theorem dualMap_hom_apply {V W : Rep.{w} R G} (f : V ⟶ W)
     (dualMap f).hom φ x = φ (f.hom x) := by
   simp [dualMap]
 
+/-- Evaluation into the double dual commutes with equivariant maps. -/
+@[reassoc]
+theorem doubleDualEval_naturality {V W : Rep.{max u w} R G} (f : V ⟶ W) :
+    f ≫ W.doubleDualEval = V.doubleDualEval ≫ dualMap (dualMap f) := by
+  apply Rep.hom_ext
+  apply Representation.IntertwiningMap.toLinearMap_injective
+  simpa only [Rep.hom_comp_toLinearMap, doubleDualEval, dualMap, Rep.hom_ofHom,
+    Representation.IntertwiningMap.toLinearMap_dualMap] using
+    (Module.Dual.eval_naturality f.hom.toLinearMap).symm
+
 /-- Transposing the identity representation morphism gives the identity. -/
 @[simp]
 theorem dualMap_id (V : Rep.{w} R G) : dualMap (𝟙 V) = 𝟙 V.dual := by
@@ -97,19 +107,29 @@ noncomputable def doubleDualIso (V : Rep.{max u w} R G) [Module.IsReflexive R V]
     V ≅ V.dual.dual :=
   Rep.mkIso V.ρ.dualDualEquiv
 
+/-- The forward map of the double-dual isomorphism is evaluation. -/
 @[simp]
+theorem doubleDualIso_hom (V : Rep.{max u w} R G) [Module.IsReflexive R V] :
+    V.doubleDualIso.hom = V.doubleDualEval := by
+  ext x φ
+  rw [doubleDualIso, Rep.mkIso_hom_hom_toLinearMap, Representation.Equiv.coe_toLinearMap,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  exact (V.ρ.dualDualEquiv_apply x φ).trans (V.doubleDualEval_hom_apply x φ).symm
+
+-- Try the pointwise rule before simp rewrites the forward map to doubleDualEval.
+/-- The double-dual isomorphism applies the dual vector to the given vector. -/
+@[simp↓]
 theorem doubleDualIso_hom_apply (V : Rep.{max u w} R G) [Module.IsReflexive R V]
     (x : V) (φ : Module.Dual R V) :
     (doubleDualIso V).hom.hom x φ = φ x := by
-  simp [doubleDualIso]
+  rw [doubleDualIso_hom, doubleDualEval_hom_apply]
 
 /-- Evaluation into the double dual is natural on reflexive representations. -/
 @[reassoc]
 theorem doubleDualIso_naturality {V W : Rep.{max u w} R G}
     [Module.IsReflexive R V] [Module.IsReflexive R W] (f : V ⟶ W) :
     f ≫ (doubleDualIso W).hom = (doubleDualIso V).hom ≫ dualMap (dualMap f) := by
-  ext
-  simp [dualMap, doubleDualIso]
+  simpa only [doubleDualIso_hom] using doubleDualEval_naturality f
 
 /-- The contragredient representation twisted by a character `χ : G →* Rˣ`: the element `g` acts on
 a linear form `n` by `χ g • n ∘ g⁻¹`. -/

@@ -80,15 +80,19 @@ def tateComplexDualEquiv (i j : ℤ) (h : i + j = -1) :
     (tateComplex M.dual).X i ≃ₗ[k] ((tateComplex M).X j ⟶ ModuleCat.of k k) :=
   (eq_tateDualDegree h).symm ▸ tateComplexDualEquivAt M i
 
--- At the computed complementary degree the transport is along reflexivity.
-private theorem tateComplexDualEquiv_ofNat (n : ℕ) :
-    tateComplexDualEquiv M (n : ℤ) (-(n + 1 : ℤ)) (by omega) =
-      tateComplexDualEquivAt M (n : ℤ) :=
+-- At the computed complementary degrees the transport is along reflexivity.
+private theorem tateComplexDualEquiv_ofNat_hom_apply (n : ℕ)
+    (f : (tateComplex M.dual).X (n : ℤ)) (c : (tateComplex M).X (-(n + 1 : ℤ))) :
+    (tateComplexDualEquiv M (n : ℤ) (-(n + 1 : ℤ)) (by omega) f).hom c =
+      Finsupp.lsum k f c :=
   rfl
 
-private theorem tateComplexDualEquiv_negSucc (n : ℕ) :
-    tateComplexDualEquiv M (-(n + 1 : ℤ)) (n : ℤ) (by omega) =
-      tateComplexDualEquivAt M (-(n + 1 : ℤ)) :=
+open scoped Classical in
+private theorem tateComplexDualEquiv_negSucc_hom_apply (n : ℕ)
+    (f : (tateComplex M.dual).X (-(n + 1 : ℤ))) (x : (tateComplex M).X (n : ℤ)) :
+    (tateComplexDualEquiv M (-(n + 1 : ℤ)) (n : ℤ) (by omega) f).hom x =
+      (LinearMap.lsum k (fun _ : Fin n → G ↦ M) k
+        (Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin n → G) f)) x :=
   rfl
 
 /-- In nonnegative degree the pairing evaluates an inhomogeneous cochain on a single bar chain. -/
@@ -99,8 +103,7 @@ theorem tateComplexDualEquiv_ofNat_single (n : ℕ)
       (by omega) f).hom
         (Finsupp.single g x) = f g x := by
   classical
-  rw [tateComplexDualEquiv_ofNat M n]
-  exact Finsupp.lsum_single k f g x
+  rw [tateComplexDualEquiv_ofNat_hom_apply, Finsupp.lsum_single]
 
 /-- In negative degree the pairing evaluates a single bar chain on an inhomogeneous cochain. -/
 @[simp↓]
@@ -111,12 +114,7 @@ theorem tateComplexDualEquiv_negSucc_single (n : ℕ)
       (by omega) (Finsupp.single g f)).hom x =
         f (x g) := by
   classical
-  rw [tateComplexDualEquiv_negSucc M n]
-  -- Unfold the component equivalence to evaluate the finite product pairing on a singleton.
-  change (LinearMap.lsum k (fun _ : Fin n → G ↦ M) k
-    (Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin n → G) (Finsupp.single g f))) x =
-      f (x g)
-  rw [Finsupp.linearEquivFunOnFinite_single]
+  rw [tateComplexDualEquiv_negSucc_hom_apply, Finsupp.linearEquivFunOnFinite_single]
   simp [LinearMap.lsum_apply, Pi.single_apply, DFunLike.ite_apply]
 
 /-- At the norm splice, the degree-zero pairing evaluates on a single bar chain. -/
@@ -135,17 +133,15 @@ theorem tateComplexDualEquiv_neg_one_single
 
 open _root_.groupCohomology groupHomology in
 private theorem tateComplexDualEquiv_d_ofNat (n : ℕ) (f : (tateComplex M.dual).X (n : ℤ)) :
-    tateComplexDualEquiv M (n + 1 : ℤ) (-(n + 2 : ℤ)) (by omega)
+    tateComplexDualEquiv M (n.succ : ℤ) (-(n.succ + 1 : ℤ)) (by omega)
         (inhomogeneousCochains.d M.dual n f) =
       inhomogeneousChains.d M n ≫ tateComplexDualEquiv M (n : ℤ) (-(n + 1 : ℤ))
         (by omega) f := by
   classical
-  simp only [tateComplexDualEquiv_ofNat]
   apply ModuleCat.hom_ext
   ext c
-  -- In these degrees the pairing is the evaluation of a cochain on a finitely supported chain.
-  change Finsupp.lsum k (inhomogeneousCochains.d M.dual n f) c =
-    Finsupp.lsum k f (inhomogeneousChains.d M n c)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, tateComplexDualEquiv_ofNat_hom_apply M (n + 1),
+    tateComplexDualEquiv_ofNat_hom_apply M n]
   simpa only [Finsupp.lsum_apply] using M.sum_inhomogeneousCochains_d_dual n f c
 
 open _root_.groupCohomology groupHomology in
@@ -153,19 +149,13 @@ private theorem tateComplexDualEquiv_d_negSucc (n : ℕ)
     (f : (Fin (n + 1) → G) →₀ Module.Dual k M) :
     tateComplexDualEquiv M (-(n + 1 : ℤ)) (n : ℤ) (by omega)
         (inhomogeneousChains.d M.dual n f) =
-      inhomogeneousCochains.d M n ≫ tateComplexDualEquiv M (-(n + 2 : ℤ))
-        (n + 1 : ℤ) (by omega) f := by
+      inhomogeneousCochains.d M n ≫ tateComplexDualEquiv M (-(n.succ + 1 : ℤ))
+        (n.succ : ℤ) (by omega) f := by
   classical
-  simp only [tateComplexDualEquiv_negSucc]
   apply ModuleCat.hom_ext
   ext x
-  -- In negative degrees the pairing is a finite sum of evaluations on a cochain.
-  change (LinearMap.lsum k (fun _ : Fin n → G ↦ M) k
-      (Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin n → G)
-        (inhomogeneousChains.d M.dual n f))) x =
-    (LinearMap.lsum k (fun _ : Fin (n + 1) → G ↦ M) k
-      (Finsupp.linearEquivFunOnFinite k (Module.Dual k M) (Fin (n + 1) → G) f))
-        (inhomogeneousCochains.d M n x)
+  rw [ModuleCat.hom_comp, LinearMap.comp_apply, tateComplexDualEquiv_negSucc_hom_apply M n,
+    tateComplexDualEquiv_negSucc_hom_apply M (n + 1)]
   simp only [LinearMap.lsum_apply, LinearMap.sum_apply, LinearMap.comp_apply,
     LinearMap.proj_apply, Finsupp.linearEquivFunOnFinite_apply]
   have he := M.dual.sum_inhomogeneousCochains_d_dual n (M.doubleDualEval.hom ∘ x) f
