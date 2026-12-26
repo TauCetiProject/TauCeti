@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.OfWeierstrass
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.VariableChange.Geom
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
-import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import Mathlib.AlgebraicGeometry.EllipticCurve.IsomOfJ
 import Mathlib.AlgebraicGeometry.EllipticCurve.ModelsWithJ
 
