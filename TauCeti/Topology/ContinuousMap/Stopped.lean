@@ -12,7 +12,8 @@ import TauCeti.Topology.ContinuousMap.Glue.Halves
 # Stopping a continuous path
 
 `TauCeti.stopAt a` holds a path constant after time `a`. For fixed `a`, this operation is
-continuous in the compact-open topology by `TauCeti.continuous_stopAt`.
+continuous in the compact-open topology by `TauCeti.continuous_stopAt`. It commutes with scalar
+multiplication by `TauCeti.stopAt_smul`.
 
 For `a ≥ 1/2`, a path is determined by the path stopped at `a` and by the reversed path stopped at
 `a`, which read it on `[0, a]` and on `[1 - a, 1]`. For paths in a Hausdorff space, this is a closed
@@ -35,6 +36,13 @@ noncomputable def stopAt {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α
 @[simp]
 theorem stopAt_apply {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) (t : I) :
     stopAt a f t = f (min t a) := (rfl)
+
+/-- Stopping a path at a fixed time commutes with scalar multiplication. -/
+@[simp]
+theorem stopAt_smul {R α : Type*} [TopologicalSpace α] [SMul R α] [ContinuousConstSMul R α]
+    (a : I) (c : R) (f : C(I, α)) : stopAt a (c • f) = c • stopAt a f := by
+  ext t
+  simp
 
 /-- Stopping at a fixed time is continuous for the compact-open topology. -/
 @[fun_prop]
