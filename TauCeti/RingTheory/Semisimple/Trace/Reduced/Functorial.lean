@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Semisimple.Trace.Reduced
+import Mathlib.Algebra.Central.Matrix
+import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 import TauCeti.Algebra.Algebra.Bilinear
 import TauCeti.Algebra.Star.Opposite
+import TauCeti.Algebra.Subalgebra.Center.Basic
 import TauCeti.RingTheory.Semisimple.Trace.Form
 import TauCeti.RingTheory.Trace.Regular.AlgHom
-import TauCeti.RingTheory.Trace.Regular.Opposite
 import TauCeti.RingTheory.TwoSidedIdeal.Pi
 
 /-!
@@ -20,21 +22,24 @@ The reduced trace `Trd_{B/F}` of a finite-dimensional semisimple algebra over a 
 (`TauCeti.Algebra.semisimpleReducedTrace`) is defined through the isotypic components of `B` as a
 left module over itself, which are the simple factors of `B`. This file shows that it depends only
 on the algebra `B`: it is preserved by isomorphisms of algebras, and on a finite product of algebras
-it is the sum of the reduced traces of the factors. If `F` has characteristic zero, it is also
-preserved by passage to the opposite algebra and by `F`-linear involutions.
+it is the sum of the reduced traces of the factors. It is also preserved by passage to the opposite
+algebra and by `F`-linear involutions.
 
-All four statements compare the simple factors of two algebras. The isotypic components of the
+The first two statements compare the simple factors of two algebras. The isotypic components of the
 regular module of a semisimple ring are its minimal nonzero two-sided ideals
 (`TauCeti.asIdeal_mem_isotypicComponents_iff`), a description which is symmetric in left and right
 and preserved by isomorphisms. On a simple factor `c`, the reduced trace is the regular trace
 divided by the degree of `c`, which is computed from the dimensions of `c` and of its centre.
 
+The statement for opposite algebras follows from these two and the Wedderburn-Artin theorem, by
+comparison with the reduced trace of a central simple algebra (`TauCeti.Algebra.reducedTrace`) on
+each simple factor. An `F`-linear involution is an isomorphism with the opposite algebra.
+
 ## Main results
 
 * `TauCeti.Algebra.semisimpleReducedTrace_algEquiv`: invariance under isomorphisms of algebras.
-* `TauCeti.Algebra.semisimpleReducedTrace_op`: `Trd(bᵒᵖ) = Trd(b)` in characteristic zero.
-* `TauCeti.Algebra.semisimpleReducedTrace_star`: `Trd(b*) = Trd(b)` for an `F`-linear involution, in
-  characteristic zero.
+* `TauCeti.Algebra.semisimpleReducedTrace_op`: `Trd(bᵒᵖ) = Trd(b)`.
+* `TauCeti.Algebra.semisimpleReducedTrace_star`: `Trd(b*) = Trd(b)` for an `F`-linear involution.
 * `TauCeti.Algebra.semisimpleReducedTrace_pi`: on a finite product the reduced trace is the sum of
   the reduced traces of the components.
 -/
@@ -107,33 +112,6 @@ theorem semisimpleReducedTrace_algEquiv (e : B ≃ₐ[F] B') (b : B) :
   · simpa [Algebra.regularTraceForm_apply] using Algebra.regularTraceForm_algHom_apply e.toAlgHom
       e.injective e.toLinearEquiv.finrank_eq y 1
 
-/-- **The reduced trace of the opposite algebra** is that of the algebra. -/
-@[simp]
-theorem semisimpleReducedTrace_op [CharZero F] (b : B) :
-    semisimpleReducedTrace F Bᵐᵒᵖ (op b) = semisimpleReducedTrace F B b := by
-  refine LinearMap.congr_fun
-    (f := (semisimpleReducedTrace F Bᵐᵒᵖ).comp (opLinearEquiv F : B ≃ₗ[F] Bᵐᵒᵖ).toLinearMap)
-    (addMonoidHom_ext_of_isAtom fun I hI x hx ↦ ?_) b
-  refine semisimpleReducedTrace_eq_of_isAtom
-    (e := (opLinearEquiv F : B ≃ₗ[F] Bᵐᵒᵖ).toLinearMap) (opLinearEquiv F).injective hI
-    ((TwoSidedIdeal.opOrderIso.isAtom_iff I).mpr hI) (fun y ↦ ?_) (fun y _ ↦ ?_)
-    (fun y _ ↦ ?_) hx
-  · simp only [TwoSidedIdeal.opOrderIso_apply, TwoSidedIdeal.mem_op_iff,
-      LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
-    exact ⟨fun hy ↦ ⟨unop y, hy, op_unop y⟩, by rintro ⟨z, hz, rfl⟩; rwa [unop_op]⟩
-  · rw [LinearEquiv.coe_toLinearMap, coe_opLinearEquiv, ← SetLike.mem_coe, ← SetLike.mem_coe,
-      Subalgebra.coe_center, Subalgebra.coe_center]
-    exact op_mem_center_iff
-  · rw [LinearEquiv.coe_toLinearMap, coe_opLinearEquiv]
-    exact Algebra.trace_lmul_op nondegenerate_regularTraceForm y
-
-/-- **The reduced trace is invariant under involutions** which are linear over the base field. -/
-@[simp]
-theorem semisimpleReducedTrace_star [CharZero F] [StarRing F] [TrivialStar F] [StarRing B]
-    [StarModule F B] (b : B) :
-    semisimpleReducedTrace F B (star b) = semisimpleReducedTrace F B b := by
-  rw [← semisimpleReducedTrace_op, ← starOpAlgEquiv_apply F, semisimpleReducedTrace_algEquiv]
-
 section Pi
 
 variable {ι : Type*} [Finite ι] {A : ι → Type*} [∀ i, Ring (A i)] [∀ i, Algebra F (A i)]
@@ -172,6 +150,39 @@ theorem semisimpleReducedTrace_pi [Fintype ι] (a : ∀ i, A i) :
   simp
 
 end Pi
+
+omit [FiniteDimensional F B] [IsSemisimpleRing B] in
+/-- The simple case of `semisimpleReducedTrace_op`: over the centre, the reduced trace is the
+regular trace divided by the degree, and the regular trace is computed by `reducedTrace`. -/
+private theorem semisimpleReducedTrace_op_of_isCentral (Z : Type*) [Field Z] [Algebra F Z]
+    [Algebra Z B] [IsScalarTower F Z B] [Algebra.IsCentral Z B] [IsSimpleRing B]
+    [FiniteDimensional F Z] [FiniteDimensional Z B] (b : B) :
+    semisimpleReducedTrace F Bᵐᵒᵖ (op b) = semisimpleReducedTrace F B b := by
+  have hdeg : deg Z Bᵐᵒᵖ = deg Z B :=
+    deg_eq_of_finrank_eq (opLinearEquiv Z : B ≃ₗ[Z] Bᵐᵒᵖ).symm.finrank_eq
+  rw [semisimpleReducedTrace_eq_inv_deg_mul_trace_of_isScalarTower Z,
+    semisimpleReducedTrace_eq_inv_deg_mul_trace_of_isScalarTower Z,
+    trace_mulLeft_eq_deg_mul_trace_reducedTrace Z, trace_mulLeft_eq_deg_mul_trace_reducedTrace Z,
+    hdeg, reducedTrace_op]
+
+/-- **The reduced trace of the opposite algebra** is that of the algebra. -/
+@[simp]
+theorem semisimpleReducedTrace_op (b : B) :
+    semisimpleReducedTrace F Bᵐᵒᵖ (op b) = semisimpleReducedTrace F B b := by
+  -- By the Wedderburn-Artin theorem it suffices to treat matrix algebras over division algebras.
+  obtain ⟨n, D, d, _, _, _, _, ⟨e⟩⟩ :=
+    IsSemisimpleRing.exists_algEquiv_pi_matrix_divisionRing_finite F B
+  rw [← semisimpleReducedTrace_algEquiv ((AlgEquiv.op e).trans (AlgEquiv.piMulOpposite F _)),
+    semisimpleReducedTrace_pi, ← semisimpleReducedTrace_algEquiv e, semisimpleReducedTrace_pi]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have := Subalgebra.finite_centerAlgebra_of_finite (R := F) (A := D i)
+  exact semisimpleReducedTrace_op_of_isCentral (Subalgebra.center F (D i)) (e b i)
+
+/-- **The reduced trace is invariant under involutions** which are linear over the base field. -/
+@[simp]
+theorem semisimpleReducedTrace_star [StarRing F] [TrivialStar F] [StarRing B] [StarModule F B]
+    (b : B) : semisimpleReducedTrace F B (star b) = semisimpleReducedTrace F B b := by
+  rw [← semisimpleReducedTrace_op, ← starOpAlgEquiv_apply F, semisimpleReducedTrace_algEquiv]
 
 end Algebra
 
