@@ -116,25 +116,25 @@ def ofBasis [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
 @[simp] theorem ofBasis_width [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
     (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
     (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
-    (ofBasis w hw M b r hr hb).width = w := rfl
+    (ofBasis w hw M b r hr hb).width = w := by rfl
 
 /-- The basis constructor preserves the prescribed monodromy. -/
 @[simp] theorem ofBasis_monodromy [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
     (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
     (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
-    (ofBasis w hw M b r hr hb).monodromy = M := rfl
+    (ofBasis w hw M b r hr hb).monodromy = M := by rfl
 
 /-- The basis constructor uses the supplied coordinates. -/
 @[simp] theorem ofBasis_eigenbasis [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
     (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
     (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
-    (ofBasis w hw M b r hr hb).eigenbasis = b.equivFun := rfl
+    (ofBasis w hw M b r hr hb).eigenbasis = b.equivFun := by rfl
 
 /-- The basis constructor preserves the supplied normalized shifts. -/
 @[simp] theorem ofBasis_shift [Finite ι] (w : ℝ) (hw : 0 < w) (M : V ≃ₗ[ℂ] V)
     (b : Module.Basis ι ℂ V) (r : ι → ℂ) (hr : ∀ j, (r j).re ∈ Ico 0 1)
     (hb : ∀ j, M (b j) = Complex.exp (2 * Real.pi * Complex.I * r j) • b j) :
-    (ofBasis w hw M b r hr hb).shift = r := rfl
+    (ofBasis w hw M b r hr hb).shift = r := by rfl
 
 /-- Every finite-dimensional semisimple complex automorphism admits cusp data at a prescribed
 positive width. This packages the normalized eigenbasis supplied by
