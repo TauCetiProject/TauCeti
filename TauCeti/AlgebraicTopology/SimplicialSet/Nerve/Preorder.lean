@@ -29,6 +29,10 @@ is sent to an upper bound.
   that are monotone along edges.
 * `CategoryTheory.nerve.hom_ext_of_preorder`: maps to the nerve of a preorder agree when they agree
   on vertices.
+* `CategoryTheory.nerve.range_nerveMap_subtype`: the diagram in `nerve P` given by the inclusion of
+  a subset `s` of `P` has the elements of `s` as vertices.
+* `CategoryTheory.nerve.small_sigma`: the simplices of the nerve of a small preorder form a small
+  type.
 * `CategoryTheory.nerve.mono_nerveMap_of_injective`: an injective monotone map induces a
   monomorphism of nerves.
 * `CategoryTheory.nerve.mem_range_nerveMap_app_iff`: a chain comes from the source of an order
@@ -41,7 +45,7 @@ public section
 
 open CategoryTheory Opposite Simplicial
 
-universe u
+universe w u
 
 namespace CategoryTheory.nerve
 
@@ -141,6 +145,27 @@ lemma homEquivOfPreorder_apply_coe (f : X ⟶ nerve P) (x : X _⦋0⦌) :
 lemma homEquivOfPreorder_symm_apply (g : {g : X _⦋0⦌ → P // ∀ ⦃x y⦄, X.Edge x y → g x ≤ g y}) :
     homEquivOfPreorder.symm g = homOfVertex g.val g.property :=
   (rfl)
+
+/-- The inclusion of a subset `s` of `P` induces a map `nerve s ⟶ nerve P` whose values on vertices
+are the elements of `s`. -/
+lemma range_nerveMap_subtype (s : Set P) :
+    (Set.range fun v : (nerve s) _⦋0⦌ ↦
+      nerveEquiv ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v)) = s := by
+  have key (v : (nerve s) _⦋0⦌) : nerveEquiv
+      ((nerveMap (Subtype.val_monotone (· ∈ s)).functor).app _ v) = (nerveEquiv v).val := by
+    obtain ⟨x, rfl⟩ := nerveEquiv.symm.surjective v
+    rw [nerveMap_app_nerveEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply,
+      Monotone.functor_obj]
+  simp only [key]
+  exact (nerveEquiv.surjective.range_comp Subtype.val).trans Subtype.range_coe
+
+variable (P) in
+/-- The simplices of the nerve of a `w`-small preorder form a `w`-small type, since a simplex is
+determined by its vertices. -/
+instance small_sigma [Small.{w} P] : Small.{w} (Σ n : ℕ, (nerve P) _⦋n⦌) :=
+  have (n : ℕ) : Small.{w} ((nerve P) _⦋n⦌) :=
+    small_of_injective (f := fun x : (nerve P) _⦋n⦌ ↦ x.obj) fun _ _ ↦ nerve.ext_of_isThin
+  inferInstance
 
 @[simp] theorem representableBy_homEquiv_obj {m n : ℕ} {α : Type u} [Preorder α]
     (e : α ≃o Fin (n + 1)) (θ : ⦋m⦌ ⟶ ⦋n⦌) (i : Fin (m + 1)) :

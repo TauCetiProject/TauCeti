@@ -40,7 +40,8 @@ at each step, then `a` is summable with `∑ a ≤ e 0 - m`. If `∑ a` diverges
 converges, then `|b i| < ε` for infinitely many `i`, for every `ε > 0`. A summable real family
 times a bounded one is summable, so a summable real family is square summable. Mixing families
 `ν i`, each nonnegative and summing to one, with nonnegative weights `a i` summing to `A` gives a
-family summing to `A`.
+family summing to `A`. For nonnegative `a i` and any fixed `b > 0`, the terms
+`a i / (a i + b) ^ 2` and `a i / (a i ^ 2 + 1)` are summable together.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -100,6 +101,8 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   when both are.
 * `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
   `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
+* `TauCeti.summable_div_add_sq_iff`: for `a i ≥ 0` and `b > 0`, the families
+  `a i / (a i + b) ^ 2` and `a i / (a i ^ 2 + 1)` are summable together.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each term `m i` times is summable
@@ -109,6 +112,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
 * `Filter.Tendsto.exists_summable_mul_div_pow`: if `r : ι → ℝ` tends to infinity along
   `Filter.cofinite`, then for any natural multiplicities `m : ι → ℕ` there exist exponents
   `p : ι → ℕ` such that `∑' i, m i * (R / r i) ^ (p i + 1) < ∞` for every `R > 0`.
+* `Filter.Tendsto.summable_div_pow_succ`: for a sequence `r : ℕ → ℝ` tending to infinity, the
+  exponents `p n = n` work without multiplicities: `∑' n, (R / r n) ^ (n + 1) < ∞` for every
+  real `R`.
 * `TauCeti.summable_pow_natAbs`, `TauCeti.tsum_pow_natAbs`,
   `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
   sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
@@ -452,6 +458,31 @@ theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
     (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
   exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
 
+/-- For nonnegative `a i` and any `b > 0`, the terms `a i / (a i + b) ^ 2` and
+`a i / (a i ^ 2 + 1)` are bounded by constant multiples of each other, so they are summable
+together. -/
+theorem summable_div_add_sq_iff {ι : Type*} {a : ι → ℝ} (ha : ∀ i, 0 ≤ a i) {b : ℝ}
+    (hb : 0 < b) :
+    Summable (fun i ↦ a i / (a i + b) ^ 2) ↔ Summable fun i ↦ a i / (a i ^ 2 + 1) := by
+  refine ⟨fun h ↦ .of_nonneg_of_le (fun i ↦ ?_) (fun i ↦ ?_) (h.mul_left (2 * (1 + b ^ 2))),
+    fun h ↦ .of_nonneg_of_le (fun i ↦ ?_) (fun i ↦ ?_) (h.mul_left (1 + (b ^ 2)⁻¹))⟩ <;>
+    have := ha i
+  · positivity
+  · have h1 : (a i + b) ^ 2 ≤ 2 * (1 + b ^ 2) * (a i ^ 2 + 1) := by
+      nlinarith [sq_nonneg (a i - b), sq_nonneg (a i * b)]
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity), mul_right_comm,
+      mul_comm (a i)]
+    gcongr
+  · positivity
+  · have h1 : a i ^ 2 + 1 ≤ (1 + (b ^ 2)⁻¹) * (a i + b) ^ 2 := by
+      have h2 : (b ^ 2)⁻¹ * b ^ 2 = 1 := inv_mul_cancel₀ (by positivity)
+      calc a i ^ 2 + 1 = a i ^ 2 + (b ^ 2)⁻¹ * b ^ 2 := by rw [h2]
+        _ ≤ (a i + b) ^ 2 + (b ^ 2)⁻¹ * (a i + b) ^ 2 := by gcongr <;> linarith
+        _ = _ := by ring
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity), mul_right_comm,
+      mul_comm (a i)]
+    gcongr
+
 /-- Weighted powers with real weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
 theorem summable_mul_pow_of_le {ι : Type*} {w : ι → ℝ} {degree : ι → ℕ}
@@ -720,3 +751,18 @@ theorem Filter.Tendsto.exists_summable_mul_div_pow {ι : Type*} {r : ι → ℝ}
         rw [add_right_comm, add_assoc, pow_add]; ring
     _ ≤ 1 * (1 / 2 : ℝ) ^ (idx i + 1) := by gcongr
     _ = (1 / 2 : ℝ) ^ (idx i + 1) := one_mul _
+
+/-- If a real sequence `r` tends to infinity, then `∑' n, (R / r n) ^ (n + 1)` converges for every
+real `R`. For `r n = ‖a n‖`, this says that the variable genera `p n = n` are admissible for the
+canonical product with zeros `a n`. -/
+theorem Filter.Tendsto.summable_div_pow_succ {r : ℕ → ℝ} (hr : Tendsto r atTop atTop) (R : ℝ) :
+    Summable fun n ↦ (R / r n) ^ (n + 1) := by
+  -- Eventually `|R| / r n ≤ 1 / 2`, so the terms are eventually at most `2 ^ -(n + 1)`.
+  refine .of_norm_bounded_eventually
+    ((summable_nat_add_iff 1).mpr summable_geometric_two) ?_
+  filter_upwards [Nat.cofinite_eq_atTop ▸ hr.eventually_gt_atTop (2 * |R|)] with n hn
+  have hpos : 0 < r n := lt_of_le_of_lt (by positivity) hn
+  rw [Real.norm_eq_abs, abs_pow, abs_div, abs_of_pos hpos]
+  refine pow_le_pow_left₀ (by positivity) ?_ _
+  rw [div_le_iff₀ hpos]
+  linarith

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Basic
 public import TauCeti.RepresentationTheory.Dual
-import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CharacterLattice.Functoriality
 
 /-!
 # Galois coinvariants of the cocharacter lattice of a torus
@@ -48,20 +47,6 @@ open MultiplicativeTypeCommHopfAlgCat
 
 variable {k : Type u} [Field k]
 
-/-- The character--cocharacter pairing is Galois-invariant, for the representations on the two
-lattices. -/
-private theorem characterCocharacterPairing_representation (T : TorusCommHopfAlgCat k)
-    (σ : Field.absoluteGaloisGroup k)
-    (x : Additive (CommHopfAlgCat.geometricCharacterGroup T.obj.obj))
-    (f : cocharacterLattice (toMultiplicativeTypeCommHopfAlgCat T)) :
-    characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)
-        (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
-          (CommHopfAlgCat.geometricCharacterGroup T.obj.obj) σ x)
-        (cocharacterGaloisRepresentation (toMultiplicativeTypeCommHopfAlgCat T) σ f) =
-      characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T) x f := by
-  rw [CommHopfAlgCat.ofMulDistribMulAction_geometricCharacterGroup_apply_apply]
-  exact characterCocharacterPairing_galois_invariant _ σ x f
-
 /-- The map `X_*(T)_Γ → Hom(X^*(T)^Γ, ℤ)` from the Galois coinvariants of the cocharacters of a
 torus to the dual of its Galois-invariant characters, induced by the character--cocharacter
 pairing. -/
@@ -71,7 +56,8 @@ noncomputable def cocharacterCoinvariantsPairing (T : TorusCommHopfAlgCat k) :
         (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).invariants →ₗ[ℤ] ℤ :=
   Representation.coinvariantsPairing _ _
     (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T))
-    (characterCocharacterPairing_representation T)
+    (characterCocharacterPairing_representation
+      (toMultiplicativeTypeCommHopfAlgCat T))
 
 /-- The class of a cocharacter pairs with a Galois-invariant character as the cocharacter does. -/
 @[simp]
@@ -108,7 +94,8 @@ noncomputable def cocharacterCoinvariantsQuotTorsionEquiv (T : TorusCommHopfAlgC
       Module.Dual ℤ (Representation.ofMulDistribMulAction (Field.absoluteGaloisGroup k)
         (CommHopfAlgCat.geometricCharacterGroup T.obj.obj)).invariants :=
   have := cocharacterLattice_module_finite T
-  Representation.coinvariantsQuotTorsionEquiv _ _ (characterCocharacterPairing_representation T)
+  Representation.coinvariantsQuotTorsionEquiv _ _ (characterCocharacterPairing_representation
+      (toMultiplicativeTypeCommHopfAlgCat T))
     (LinearMap.IsPerfPair.bijective_left
       (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T)))
 
@@ -120,7 +107,8 @@ theorem cocharacterCoinvariantsQuotTorsionEquiv_mk (T : TorusCommHopfAlgCat k)
     cocharacterCoinvariantsQuotTorsionEquiv T (Submodule.Quotient.mk c) =
       cocharacterCoinvariantsPairing T c :=
   have := cocharacterLattice_module_finite T
-  Representation.coinvariantsQuotTorsionEquiv_mk _ _ (characterCocharacterPairing_representation T)
+  Representation.coinvariantsQuotTorsionEquiv_mk _ _ (characterCocharacterPairing_representation
+      (toMultiplicativeTypeCommHopfAlgCat T))
     (LinearMap.IsPerfPair.bijective_left
       (characterCocharacterPairing (toMultiplicativeTypeCommHopfAlgCat T))) c
 
