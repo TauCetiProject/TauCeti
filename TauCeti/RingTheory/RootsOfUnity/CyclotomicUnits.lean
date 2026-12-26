@@ -73,6 +73,8 @@ Invertibility of `n` is needed: `1 - (-1) = 2` is not a unit of `ℤ_[2]`.
   `v (z - 1) < 1`.
 * `TauCeti.isUnit_sub_one_of_pow_eq_one`, `TauCeti.isUnit_one_sub_of_pow_eq_one`: `ζ - 1` and
   `1 - ζ` are units for a root of unity `ζ ≠ 1` of invertible order.
+* `TauCeti.isUnit_sub_of_pow_eq_one`: distinct roots of unity of invertible order differ by a unit;
+  `TauCeti.pairwise_isUnit_sub_primitiveRoots` is the case of the primitive `n`-th roots of unity.
 * `RingHom.isUnit_geom_sum_of_isLocalHom`: pulling back `IsPrimitiveRoot.geom_sum_isUnit`
   along a local ring homomorphism.
 * `RingHom.mul_pow_sub_one_dvd_pow_sub_one_of_isLocalHom`,
@@ -236,6 +238,29 @@ theorem isUnit_sub_one_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ :
 theorem isUnit_one_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ : A} {n : ℕ}
     (hζ : ζ ^ n = 1) (hζ1 : ζ ≠ 1) (hn : IsUnit (n : A)) : IsUnit (1 - ζ) := by
   simpa using (isUnit_sub_one_of_pow_eq_one hζ hζ1 hn).neg
+
+/-- **Distinct roots of unity of invertible order differ by a unit**: in a domain `A`, if
+`ζ ^ n = 1`, `ω ^ n = 1`, `ζ ≠ ω` and `n` is a unit of `A`, then `ζ - ω` is a unit. -/
+theorem isUnit_sub_of_pow_eq_one {A : Type*} [CommRing A] [IsDomain A] {ζ ω : A} {n : ℕ}
+    (hζ : ζ ^ n = 1) (hω : ω ^ n = 1) (h : ζ ≠ ω) (hn : IsUnit (n : A)) : IsUnit (ζ - ω) := by
+  have hn0 : n ≠ 0 := by
+    rintro rfl
+    simp at hn
+  -- `ω ^ (n - 1)` is the inverse of `ω`, and `ζ * ω ^ (n - 1) ≠ 1` is an `n`-th root of unity.
+  have hinv : ω ^ (n - 1) * ω = 1 := by rw [pow_sub_one_mul hn0, hω]
+  have hpow : (ζ * ω ^ (n - 1)) ^ n = 1 := by
+    rw [mul_pow, hζ, one_mul, pow_right_comm, hω, one_pow]
+  have hne : ζ * ω ^ (n - 1) ≠ 1 := fun h' ↦ h (by linear_combination ω * h' - ζ * hinv)
+  have hsub : ζ - ω = (ζ * ω ^ (n - 1) - 1) * ω := by linear_combination -ζ * hinv
+  exact hsub ▸ (isUnit_sub_one_of_pow_eq_one hpow hne hn).mul (.of_pow_eq_one hω hn0)
+
+/-- If `n` is a unit of the domain `A`, the pairwise differences of the primitive `n`-th roots of
+unity of `A` are units. -/
+theorem pairwise_isUnit_sub_primitiveRoots {A : Type*} [CommRing A] [IsDomain A] {n : ℕ}
+    (hn : IsUnit (n : A)) :
+    Pairwise fun ξ η : primitiveRoots n A ↦ IsUnit (ξ - η : A) := fun ξ η h ↦
+  isUnit_sub_of_pow_eq_one (isPrimitiveRoot_of_mem_primitiveRoots ξ.property).pow_eq_one
+    (isPrimitiveRoot_of_mem_primitiveRoots η.property).pow_eq_one (Subtype.coe_ne_coe.2 h) hn
 
 end TauCeti
 

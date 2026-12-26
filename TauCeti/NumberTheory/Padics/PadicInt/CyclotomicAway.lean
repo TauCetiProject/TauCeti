@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.CyclotomicAway
 
+import TauCeti.NumberTheory.Cyclotomic.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Padics.FractionField
 
@@ -59,7 +60,7 @@ def awayQuotientEquivCyclotomicField :
     (by simp [PadicInt.maximalIdeal_eq_span_p] :
       (p : ℤ_[p]) ∈ IsLocalRing.maximalIdeal ℤ_[p])).trans
     (((IsCyclotomicExtension.zeta_spec p ℚ_[p] (CyclotomicField p ℚ_[p])).adjoinRootCyclotomicEquiv
-      (by simpa using irreducible_cyclotomic_prime_pow_ratPadic p 1)).restrictScalars ℤ_[p])
+      ℚ_[p] (by simpa using irreducible_cyclotomic_prime_pow_ratPadic p 1)).restrictScalars ℤ_[p])
 
 /-- The isomorphism sends the class of `X` to `ζ_p - 1`. -/
 @[simp]
