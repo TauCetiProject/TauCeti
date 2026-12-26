@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.OrbitSum
 public import TauCeti.RepresentationTheory.Continuous.SemilinearRep.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.Basic
 import Mathlib.Analysis.Normed.Operator.Banach
+import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.MetricSpace.Ultra.Pi
 import TauCeti.Analysis.Normed.Operator.Compact.Finite.Rank
 import TauCeti.Analysis.Normed.Group.Ultra
