@@ -31,7 +31,7 @@ Hausdorff measure restricted to the closed simplex agrees with volume restricted
 
 public section
 
-open MeasureTheory Module Set Function
+open MeasureTheory Module Set
 open scoped NNReal
 
 namespace Affine.Simplex
@@ -94,26 +94,6 @@ theorem euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero {i j : F
   have h0 := hausdorffMeasure_of_dimH_lt hdim
   rw [NNReal.coe_natCast] at h0
   rw [Measure.euclideanHausdorffMeasure_def, smul_apply, measure_mono_null hsub h0, smul_zero]
-
-/-- Integrating over the frontier of a full-dimensional open simplex amounts to summing
-the integrals over its closed facets, since their overlaps have zero surface measure. -/
-theorem setIntegral_frontier_interior_closedInterior_eq_sum [NeZero n] (hrank : finrank ℝ E = n)
-    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {f : E → G}
-    (hf : IntegrableOn f (frontier (interior K.closedInterior)) μHE[n - 1]) :
-    ∫ x in frontier (interior K.closedInterior), f x ∂μHE[n - 1] =
-      ∑ i, ∫ x in (K.faceOpposite i).closedInterior, f x ∂μHE[n - 1] := by
-  have : FiniteDimensional ℝ E := .of_finrank_pos (hrank.symm ▸ NeZero.pos n)
-  have hK := K.affineSpan_eq_top hrank
-  have hdisj : Pairwise (AEDisjoint μHE[n - 1] on fun i => (K.faceOpposite i).closedInterior) :=
-    fun i j hij => by
-      refine measure_mono_null ?_
-        (K.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero hK hij)
-      exact fun x hx => ⟨K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.1,
-        K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.2⟩
-  rw [K.frontier_interior_closedInterior hK] at hf ⊢
-  rw [integral_iUnion_ae (fun i =>
-    (K.faceOpposite i).isCompact_closedInterior.measurableSet.nullMeasurableSet) hdisj hf,
-    tsum_fintype]
 
 /-- On a full-dimensional simplex in a real inner product space, normalized Hausdorff
 measure on the closed simplex equals volume restricted to the open cell. -/

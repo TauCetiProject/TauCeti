@@ -61,7 +61,7 @@ outer normal there is `nᵢ`.
 
 public section
 
-open MeasureTheory Metric Module Set Filter TopologicalSpace TauCeti
+open MeasureTheory Metric Module Set Filter Function TopologicalSpace TauCeti
 open scoped ENNReal NNReal Topology RealInnerProductSpace
 
 namespace Affine.Simplex
@@ -78,9 +78,9 @@ private theorem interior_interior_closedInterior_nonempty (hrank : finrank ℝ E
   rw [interior_interior]
   exact K.interior_closedInterior_nonempty hrank
 
-/-- On the closed facet opposite `vᵢ`, the outer normal of the open cell agrees with the
-facet normal `nᵢ` at `Hⁿ⁻¹`-almost every point. -/
-theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
+/-- On the closed facet opposite `vᵢ`, `Hⁿ⁻¹`-almost every point lies in the reduced boundary of
+the open cell, with outer normal the facet normal `nᵢ`. -/
+private theorem ae_outerNormal_interior_closedInterior_eq (hrank : finrank ℝ E = n) (hn : 2 ≤ n)
     (i : Fin (n + 1)) :
     ∀ᵐ x ∂μHE[n - 1], x ∈ (K.faceOpposite i).closedInterior →
       outerNormal volume ⊤ (interior K.closedInterior) x = K.facetNormal i := by
@@ -117,6 +117,7 @@ private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le
     (hu : ∀ x ∈ K.closedInterior, ContDiffAt ℝ 1 u x) :
     ∫ x in K.closedInterior, LinearMap.trace ℝ E (fderiv ℝ u x : E →ₗ[ℝ] E) =
       ∑ i, ∫ x in (K.faceOpposite i).closedInterior, ⟪u x, K.facetNormal i⟫ ∂μHE[n - 1] := by
+  have hK := K.affineSpan_eq_top hrank
   have hne := K.interior_interior_closedInterior_nonempty hrank
   -- Replace `u` by a compactly supported `C¹` field `φ` equal to it near the closed simplex, and
   -- apply the divergence theorem of the convex open cell.
@@ -131,11 +132,20 @@ private theorem setIntegral_trace_fderiv_eq_sum_setIntegral_inner_of_two_le
       (K.convex_closedInterior.addHaar_frontier volume))]
     refine setIntegral_congr_fun K.isCompact_closedInterior.isClosed.measurableSet fun x hx => ?_
     rw [(hφu x hx).fderiv_eq]
+  -- The frontier is the union of the facets, which overlap in `Hⁿ⁻¹`-null sets.
+  have hdisj : Pairwise (AEDisjoint μHE[n - 1] on fun i => (K.faceOpposite i).closedInterior) :=
+    fun i j hij => by
+      refine measure_mono_null ?_
+        (K.euclideanHausdorffMeasure_setOf_coord_eq_zero_and_coord_eq_zero hK hij)
+      exact fun x hx => ⟨K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.1,
+        K.coord_affineBasis_eq_zero_of_mem_closedInterior_faceOpposite hK hx.2⟩
   have hint :=
     K.convex_closedInterior.interior.integrableOn_frontier_inter_inner_outerNormal (hrank ▸ hn) hne
       ⊤ hφ.continuous hφc
-  simp only [hrank, Opens.coe_top, inter_univ] at hint
-  rw [hL, hGG, K.setIntegral_frontier_interior_closedInterior_eq_sum hrank hint]
+  simp only [hrank, Opens.coe_top, inter_univ, K.frontier_interior_closedInterior hK] at hint
+  rw [hL, hGG, K.frontier_interior_closedInterior hK,
+    integral_iUnion_ae (fun i => (K.faceOpposite i).isCompact_closedInterior.isClosed.measurableSet
+      |>.nullMeasurableSet) hdisj hint, tsum_fintype]
   -- On each facet the outer normal is the facet normal and `φ = u`.
   refine Finset.sum_congr rfl fun i _ => setIntegral_congr_ae
     (K.faceOpposite i).isCompact_closedInterior.isClosed.measurableSet ?_

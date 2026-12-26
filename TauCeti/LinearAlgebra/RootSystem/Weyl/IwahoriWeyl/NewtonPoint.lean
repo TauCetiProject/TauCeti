@@ -246,11 +246,27 @@ theorem extendedAffineWeylGroupToCoinvariants_conj (γ : Γ) (f : P.extendedAffi
     P.extendedAffineWeylGroupToCoinvariants μ (P.conjExtendedAffineWeylGroup (μ γ) f) =
       P.extendedAffineWeylGroupToCoinvariants μ f := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, conjExtendedAffineWeylGroup_apply_zero,
-    ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply, ← dualGaloisRepresentation_apply,
-    hodgeSharp_dualGaloisRepresentation, extendedAffineWeylGroupToCoinvariants_apply]
+    ← dualGaloisRepresentation_apply_eq_coweightEquiv_symm, hodgeSharp_dualGaloisRepresentation,
+    extendedAffineWeylGroupToCoinvariants_apply]
 
 variable {μ} {σ : P.extendedAffineWeylGroup →* P.extendedAffineWeylGroup}
-  (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+
+/-- The Kottwitz homomorphism is invariant under every endomorphism `σ` which acts on the
+translation parts modulo the coroot lattice as an element `γ` of `Γ`, such as the action of
+Frobenius for an inner form
+(`RootPairing.IsInnerFrobenius.map_apply_zero_sub_mem_corootSpan`). -/
+theorem extendedAffineWeylGroupToCoinvariants_map_of_sub_mem {γ : Γ} {f : P.extendedAffineWeylGroup}
+    (hσ : (σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0) ∈ P.corootSpan ℤ) :
+    P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
+      P.extendedAffineWeylGroupToCoinvariants μ f := by
+  have h : P.hodgeSharp μ ((σ f).val 0 - (μ γ).coweightEquiv.symm (f.val 0)) = 0 := by
+    rw [← LinearMap.mem_ker, ker_hodgeSharp]
+    exact Submodule.mem_sup_left hσ
+  rw [← extendedAffineWeylGroupToCoinvariants_conj μ γ f,
+    extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
+    conjExtendedAffineWeylGroup_apply_zero, sub_eq_zero.mp ((map_sub _ _ _).symm.trans h)]
+
+variable (hσ : ∀ f, P.extendedAffineWeylGroupToCoinvariants μ (σ f) =
     P.extendedAffineWeylGroupToCoinvariants μ f)
 
 /-- **The Kottwitz class of a `σ`-conjugacy class** of the Iwahori–Weyl group, for an endomorphism
@@ -343,8 +359,7 @@ theorem fundamentalGroupCoinvariantsRepresentation_extendedAffineWeylGroupToCoin
         (P.conjExtendedAffineWeylGroup (μ γ) f)).toAdd := by
   rw [extendedAffineWeylGroupToCoinvariants_apply, extendedAffineWeylGroupToCoinvariants_apply,
     toAdd_ofAdd, toAdd_ofAdd, fundamentalGroupCoinvariantsRepresentation_hodgeSharp,
-    conjExtendedAffineWeylGroup_apply_zero, ← Equiv.autFlip_smul_coweight, ← dualGaloisAction_apply,
-    ← dualGaloisRepresentation_apply]
+    conjExtendedAffineWeylGroup_apply_zero, dualGaloisRepresentation_apply_eq_coweightEquiv_symm]
 
 end KottwitzNormal
 
@@ -366,7 +381,7 @@ theorem newtonPoint_map_of_eq_conjExtendedAffineWeylGroup
     rw [funext hσ]
     exact MulEquiv.injective _
   have he : (μ γ).coweightEquiv.symm.toLinearMap = P.dualGaloisRepresentation μ γ :=
-    LinearMap.ext fun x ↦ by simp
+    LinearMap.ext fun x ↦ (P.dualGaloisRepresentation_apply_eq_coweightEquiv_symm μ γ x).symm
   rw [← he]
   refine MonoidHom.newtonPoint_map_of_injective _ σ w hinj (fun _ ↦ rfl) fun g y ↦ ?_
   rw [Subgroup.subtype_apply, Subgroup.subtype_apply, hσ,
