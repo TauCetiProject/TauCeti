@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Data.List.Zip
-import Mathlib.Algebra.BigOperators.Group.Finset.Basic
-import Mathlib.Algebra.Group.Units.Equiv
 
 /-!
 # Differences of consecutive entries of a list
@@ -18,8 +15,7 @@ are described by `List.getElem_zipWith_sub_tail_append_singleton`.
 
 The equation `List.consecutivePairs_cons_cons` splits the first pair from the consecutive pairs of
 the tail, and `List.consecutivePairs_scanl_cons` does the same for the successive values of a left
-fold. For a word `w` in a finite group, `List.sum_count_consecutivePairs_scanl_mul` counts the steps
-from `z` to `z * s` in the paths of partial products of `w`, over all starting points.
+fold.
 -/
 
 public section
@@ -35,27 +31,6 @@ theorem consecutivePairs_scanl_cons {α β : Type*} (f : β → α → β) (b : 
     ((a :: l).scanl f b).consecutivePairs =
       (b, f b a) :: (l.scanl f (f b a)).consecutivePairs := by
   cases l <;> simp [consecutivePairs_cons_cons]
-
-/-- For a word `w` in a finite group, the paths of partial products `x, x w₁, x w₁ w₂, …` step from
-`z` to `z * s` as many times, over all starting points `x`, as `s` occurs in `w`: each occurrence of
-`s` gives this step for exactly one `x`. -/
-@[to_additive
-/-- For a word `w` in a finite additive group, the paths of partial sums `x, x + w₁, x + w₁ + w₂, …`
-step from `z` to `z + s` as many times, over all starting points `x`, as `s` occurs in `w`: each
-occurrence of `s` gives this step for exactly one `x`. -/]
-theorem sum_count_consecutivePairs_scanl_mul {G : Type*} [Group G] [Fintype G] [DecidableEq G]
-    (z s : G) (w : List G) :
-    ∑ x, (w.scanl (· * ·) x).consecutivePairs.count (z, z * s) = w.count s := by
-  induction w with
-  | nil => simp [consecutivePairs]
-  | cons a t ih =>
-    have hshift := Equiv.sum_comp (Equiv.mulRight a)
-      fun x ↦ (t.scanl (· * ·) x).consecutivePairs.count (z, z * s)
-    simp only [Equiv.coe_mulRight, ih] at hshift
-    simp only [consecutivePairs_scanl_cons, count_cons, Finset.sum_add_distrib, hshift]
-    congr 1
-    rw [Finset.sum_eq_single z (by simp +contextual) (by simp)]
-    simp
 
 /-- The entry at `i` of the differences of consecutive entries of `l`, closed up by `b`, is the
 difference from `l[i]` to the next entry of `l`, or to `b` at the last index. -/

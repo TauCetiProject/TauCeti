@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.MarkovChain.Comparison
 public import TauCeti.Probability.MarkovChain.RandomWalk
-import TauCeti.Data.List.Zip
+import TauCeti.Algebra.BigOperators.Group.List.ConsecutivePairs
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.Measure
 
