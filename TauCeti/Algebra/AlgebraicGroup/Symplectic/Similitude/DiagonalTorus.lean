@@ -85,22 +85,6 @@ namespace TauCeti.SymplecticSimilitude
 
 universe u v w
 
-/-! ### Diagonal similitudes -/
-
-section Diagonal
-
-variable {R : Type u} [CommRing R] {g : ℕ} {A : Type w} [CommRing A] [Algebra R A]
-
-/-- **Diagonal similitudes**: `(diag(x), c)` lies in `GSp₂g(A)` exactly when the entries
-`x_i` and `x_(g+i)` of each hyperbolic pair multiply to `c`. -/
-theorem mk_diagonal_mem_pointsSubgroup_iff {x : Fin (g + g) → Aˣ} {c : Aˣ} :
-    (GeneralLinearGroup.diagonal x, c) ∈ pointsSubgroup R g A ↔
-      ∀ i : Fin g, x (Fin.castAdd g i) * x (i.addNat g) = c := by
-  simp only [mem_pointsSubgroup_iff, GeneralLinearGroup.coe_diagonal_apply,
-    diagonal_mul_JFin_mul_transpose_eq_smul_iff, ← Units.val_mul, Units.val_inj]
-
-end Diagonal
-
 /-! ### The torus point of a character -/
 
 section Characters
@@ -353,20 +337,6 @@ theorem diagonalTorusCoordinateMap_multiplier :
     coe_pointsMulEquiv_id] at h
   exact h.symm
 
-/-- The weights `e_t` and `eᵢ` generate the weight lattice as a group. -/
-private theorem closure_multiplierWeight_standardWeight :
-    Subgroup.closure (insert (Multiplicative.ofAdd (multiplierWeight g))
-      (Set.range fun i ↦ Multiplicative.ofAdd (standardWeight i))) = ⊤ := by
-  refine eq_top_iff.mpr fun w _ ↦ ?_
-  rw [← ofAdd_toAdd w, eq_zsmul_multiplierWeight_add_sum (Multiplicative.toAdd w), ofAdd_add,
-    ofAdd_zsmul, ofAdd_sum]
-  refine Subgroup.mul_mem _
-    (Subgroup.zpow_mem _ (Subgroup.subset_closure (Set.mem_insert _ _)) _)
-    (Subgroup.prod_mem _ fun i _ ↦ ?_)
-  rw [ofAdd_zsmul]
-  exact Subgroup.zpow_mem _
-    (Subgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_range_self i))) _
-
 /-- **The inverse multiplier coordinate restricts to the monomial `t⁻¹`** on the diagonal
 torus. -/
 @[simp]
@@ -396,8 +366,14 @@ theorem diagonalTorusCoordinateMap_surjective :
     ⟨x, hx.trans (MonoidAlgebra.of_apply R G _).symm⟩
   -- The monomials at `±e_t` and `±eᵢ` lie in the image, and generate `R[X_g]`.
   have hT : Submonoid.closure (T ∪ T⁻¹) = ⊤ := by
-    rw [← Subgroup.closure_toSubmonoid, closure_multiplierWeight_standardWeight,
-      Subgroup.top_toSubmonoid]
+    have hT' : Multiplicative.ofAdd ⁻¹' T =
+        insert (multiplierWeight g) (Set.range standardWeight) := by
+      ext
+      simp [T]
+    have hG : Subgroup.closure T = ⊤ := by
+      rw [← Subgroup.toAddSubgroup'.injective.eq_iff, Subgroup.toAddSubgroup'_closure, hT',
+        closure_insert_multiplierWeight_range_standardWeight, OrderIso.map_top]
+    rw [← Subgroup.closure_toSubmonoid, hG, Subgroup.top_toSubmonoid]
   refine (AlgHom.range_eq_top f).mp (eq_top_iff.mpr ?_)
   rw [← MonoidAlgebra.adjoin_image_of_eq_top (R := R) hT, Algebra.adjoin_le_iff]
   rintro _ ⟨x, (rfl | ⟨i, rfl⟩) | hx, rfl⟩
