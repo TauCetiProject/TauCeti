@@ -433,6 +433,24 @@ open HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C]
 
+/-- If cofibrations and trivial fibrations form a weak factorization system on `C`, then they do
+so on `Under X`. -/
+instance isWeakFactorizationSystem_cofibrations_trivialFibrations [CategoryWithCofibrations C]
+    [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)] (X : C) :
+    IsWeakFactorizationSystem (cofibrations (Under X)) (trivialFibrations (Under X)) := by
+  rw [cofibrations_under_def, trivialFibrations_under_eq]
+  infer_instance
+
+/-- If trivial cofibrations and fibrations form a weak factorization system on `C`, then they do
+so on `Under X`. -/
+instance isWeakFactorizationSystem_trivialCofibrations_fibrations [CategoryWithCofibrations C]
+    [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)] (X : C) :
+    IsWeakFactorizationSystem (trivialCofibrations (Under X)) (fibrations (Under X)) := by
+  rw [trivialCofibrations_under_eq, fibrations_under_def]
+  infer_instance
+
 /-- For a morphism `x : X ⟶ X'` in a category `C` with fibrations and weak equivalences,
 precomposition with `x` is right Quillen from `Under X'` to `Under X`. -/
 instance isRightQuillen_map [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
@@ -443,6 +461,20 @@ instance isRightQuillen_map [CategoryWithFibrations C] [CategoryWithWeakEquivale
   trivialFibrations_le := by
     rw [trivialFibrations_under_eq, trivialFibrations_under_eq, inverseImage_under_map]
 
+/-- Let `C` be a category in which cofibrations and trivial fibrations, as well as trivial
+cofibrations and fibrations, form weak factorization systems (for example a model category), and
+let `x : X ⟶ X'` be a morphism along which pushouts exist. Then pushout along `x` and
+precomposition with `x` form a Quillen adjunction `Under.mapPushoutAdj x` between `Under X` and
+`Under X'`. -/
+instance isQuillen_mapPushoutAdj
+    [CategoryWithCofibrations C] [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [IsWeakFactorizationSystem (cofibrations C) (trivialFibrations C)]
+    [IsWeakFactorizationSystem (trivialCofibrations C) (fibrations C)]
+    {X X' : C} (x : X ⟶ X') [Limits.HasPushoutsAlong x] :
+    (Under.mapPushoutAdj x).IsQuillen := by
+  rw [Adjunction.isQuillen_iff_isRightQuillen]
+  infer_instance
+
 end CategoryTheory.Under
 
 namespace CategoryTheory.Adjunction
@@ -451,8 +483,6 @@ open HomotopicalAlgebra
 
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
   {F : C ⥤ D} {G : D ⥤ C}
-
-section
 
 variable [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
   [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
@@ -482,32 +512,19 @@ instance isQuillen_underPostAdjunctionLeft (adj : F ⊣ G) [adj.IsQuillen] (X : 
   let _ := IsQuillen.isLeftQuillen adj
   exact isQuillen_of_isLeftQuillen _
 
-end
-
-/-- A Quillen adjunction `adj : F ⊣ G` between model categories `C` and `D` and an object
-`Y : D` induce a Quillen adjunction `Under.postAdjunctionRight adj` between
-`Under (G.obj Y)` and `Under Y`. Its right adjoint is `Under.post G`; the model category
-structure on `D` supplies the pushouts used by its left adjoint. -/
-instance isQuillen_underPostAdjunctionRight [ModelCategory C] [ModelCategory D]
-    (adj : F ⊣ G) [adj.IsQuillen] (Y : D) :
+/-- Let `D` be a category with pushouts in which cofibrations and trivial fibrations, as well as
+trivial cofibrations and fibrations, form weak factorization systems (for example a model
+category). A Quillen adjunction `adj : F ⊣ G` and an object `Y : D` induce a Quillen adjunction
+`Under.postAdjunctionRight adj` between `Under (G.obj Y)` and `Under Y`. Its right adjoint is
+`Under.post G`; its left adjoint is `Under.post F` followed by pushout along
+`adj.counit.app Y`. -/
+instance isQuillen_underPostAdjunctionRight [CategoryWithFibrations D]
+    [IsWeakFactorizationSystem (cofibrations D) (trivialFibrations D)]
+    [IsWeakFactorizationSystem (trivialCofibrations D) (fibrations D)]
+    [Limits.HasPushouts D] (adj : F ⊣ G) [adj.IsQuillen] (Y : D) :
     (Under.postAdjunctionRight (Y := Y) adj).IsQuillen := by
-  rw [isQuillen_iff_isRightQuillen]
-  exact Functor.IsRightQuillen.underPost (hG := adj.isRightQuillen) Y
+  let _ := IsQuillen.isLeftQuillen adj
+  let _ := IsQuillen.isLeftQuillen (Under.mapPushoutAdj (adj.counit.app Y))
+  exact isQuillen_of_isLeftQuillen _
 
 end CategoryTheory.Adjunction
-
-namespace CategoryTheory.Under
-
-open HomotopicalAlgebra
-
-variable {C : Type u} [Category.{v} C]
-
-/-- For a morphism `x : X ⟶ X'` in a model category `C`, pushout along `x` and precomposition
-with `x` form a Quillen adjunction `Under.mapPushoutAdj x` between `Under X` and `Under X'`.
-The model category structure on `C` supplies the pushouts used by the left adjoint. -/
-instance isQuillen_mapPushoutAdj [ModelCategory C] {X X' : C} (x : X ⟶ X') :
-    (Under.mapPushoutAdj x).IsQuillen := by
-  rw [Adjunction.isQuillen_iff_isRightQuillen]
-  infer_instance
-
-end CategoryTheory.Under
