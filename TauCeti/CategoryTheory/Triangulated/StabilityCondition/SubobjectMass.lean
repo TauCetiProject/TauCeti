@@ -78,16 +78,14 @@ private theorem norm_Z_le_of_mem {φ : ℝ} {A : C} (hφ : φ ∈ Ioc 0 1) (hA :
       (σ.Z (v (TriangulatedK0.of A))).re + (σ.Z (v (TriangulatedK0.of A))).im -
         2 * if 1 / 2 < φ then (σ.Z (v (TriangulatedK0.of A))).re else 0 := by
   refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-  rw [abs_of_nonneg (σ.im_Z_nonneg_of_interval (σ.slicing.P_le_interval hφ _ hA))]
+  rw [abs_of_nonneg (σ.im_Z_nonneg_of_interval_Icc
+    (σ.slicing.P_le_interval (Ioc_subset_Icc_self hφ) _ hA))]
   split_ifs with h
-  · rw [abs_of_nonpos (σ.re_Z_nonpos_of_interval
-      (σ.slicing.P_le_interval (I := Ioc (1 / 2) 1) ⟨h, hφ.2⟩ _ hA))]
+  · rw [abs_of_nonpos (σ.re_Z_nonpos_of_interval_Icc
+      (σ.slicing.P_le_interval (I := Icc (1 / 2) (3 / 2)) ⟨h.le, by linarith [hφ.2]⟩ _ hA))]
     linarith
-  · have hre : 0 ≤ (σ.Z (v (TriangulatedK0.of A))).re := by
-      simpa using σ.re_exp_mul_Z_nonneg_of_interval
-        (σ.slicing.P_le_interval (mem_singleton φ) _ hA) 0
-        (by rintro _ rfl; constructor <;> linarith [hφ.1])
-    simp [abs_of_nonneg hre]
+  · have hφ' : φ ∈ Icc (-(1 / 2)) (1 / 2) := ⟨by linarith [hφ.1], not_lt.1 h⟩
+    simp [abs_of_nonneg (σ.re_Z_nonneg_of_interval_Icc (σ.slicing.P_le_interval hφ' _ hA))]
 
 variable [IsTriangulated C]
 
@@ -169,11 +167,13 @@ theorem mass_le_re_Z_add_three_mul_mass {X Y : (σ.slicing.tStructure 0).heart.F
     simpa using σ.slicing.interval_Ioc_of_epi (cokernel.π g) (by simpa using hA')
   have hgZ := congrArg Complex.re (hK g)
   have hfZ := congrArg Complex.im (hK f)
-  have hfQ := σ.im_Z_nonneg_of_interval (by simpa using σ.slicing.interval_Ioc_obj (cokernel f))
+  have hfQ := σ.im_Z_nonneg_of_interval_Icc (σ.slicing.interval_mono Ioc_subset_Icc_self _
+    (by simpa using σ.slicing.interval_Ioc_obj (cokernel f)))
   have hYZ := (Complex.im_le_norm _).trans (σ.norm_Z_le_mass Y.obj)
   rw [Complex.add_re] at hgZ
   rw [Complex.add_im] at hfZ
-  linarith [σ.re_Z_nonpos_of_interval hQ]
+  linarith [σ.re_Z_nonpos_of_interval_Icc (σ.slicing.interval_mono
+    (Ioc_subset_Icc_self.trans (Icc_subset_Icc_right (by norm_num))) _ hQ)]
 
 end PreStabilityCondition
 

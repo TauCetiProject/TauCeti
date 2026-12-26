@@ -332,27 +332,42 @@ theorem exists_interval_Ioc_of_lt_phiPlus (t : Slicing C) {φ a b : ℝ} (hE : s
     linarith [not_lt.1 (mt (hk l).2 (not_lt.2 hl)), mem_Ioi.1 hx]
   · simpa using s.hom_eq_zero hχ hB hE (f ≫ F.ι k)
 
-/-- Cutting an interval along an upper set `U` of phases gives the extension product of its
-parts inside and outside `U`, in that order. In particular, taking the whole line gives a
-truncation triangle for every object. -/
-theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ) [OrdConnected I]
+/-- Cutting a set `I` of phases, not necessarily an interval, along an upper set `U` gives the
+extension product of its parts inside and outside `U`, in that order. In particular, taking the
+whole line gives a truncation triangle for every object. -/
+theorem interval_eq_extensionProduct [IsTriangulated C] (I : Set ℝ)
     {U : Set ℝ} (hU : IsUpperSet U) :
     s.interval I = extensionProduct (s.interval (I ∩ U)) (s.interval (I ∩ Uᶜ)) := by
-  refine le_antisymm ?_ (extensionProduct_le_of_isTriangulatedClosed₂
-    (s.interval_mono inter_subset_left) (s.interval_mono inter_subset_left))
-  have := hU.ordConnected
   have := hU.compl.ordConnected
-  intro E hE
-  obtain ⟨F, hF⟩ := s.interval_iff.mp hE
-  -- Cut the filtration after its factors with phase in `U`.
-  obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt (Q := (F.phase · ∈ U)) fun _ _ hij hj ↦
-    hU (F.phase_strictAnti.antitone hij) hj
-  refine monotone_extensionProduct_left _ ?_ _ (F.extensionProduct_singleton_obj k
-    (s.interval (I ∩ Uᶜ)) fun i hi ↦ s.P_le_interval (I := I ∩ Uᶜ)
-      ⟨hF i, mt (hk i).1 (Fin.lt_def.not.1 hi.not_gt)⟩ _ (F.mem_factor i))
-  rintro _ ⟨⟩
-  exact F.prop_obj_of_forall_factor _ k fun j hj ↦
-    s.P_le_interval (I := I ∩ U) ⟨hF j, (hk j).2 (Fin.lt_def.1 hj)⟩ _ (F.mem_factor j)
+  -- Filtrations of `X` and `B` with phases in `U` and in `Uᶜ` concatenate.
+  have key {X E B : C} {f : X ⟶ E} {g : E ⟶ B} {δ : B ⟶ X⟦(1 : ℤ)⟧}
+      (hT : Triangle.mk f g δ ∈ distTriang C) (F : HNFiltration s.P X) (G : HNFiltration s.P B)
+      (hF : ∀ i, F.phase i ∈ U) (hG : ∀ i, G.phase i ∈ Uᶜ) :
+      s.interval I E ↔ (∀ i, F.phase i ∈ I) ∧ ∀ i, G.phase i ∈ I := by
+    obtain ⟨H, hH⟩ := F.exists_of_distTriang G hT fun i j ↦
+      lt_of_not_ge fun h ↦ hG j (hU h (hF i))
+    simp only [s.interval_iff_forall_phase_mem H, ← range_subset_iff, hH, union_subset_iff]
+  ext E
+  constructor
+  · intro hE
+    obtain ⟨F, -⟩ := s.interval_iff.mp hE
+    -- Cut the filtration after its factors with phase in `U`.
+    obtain ⟨k, hk⟩ := Fin.exists_forall_iff_val_lt (Q := (F.phase · ∈ U)) fun _ _ hij hj ↦
+      hU (F.phase_strictAnti.antitone hij) hj
+    obtain ⟨_, B, f, g, δ, hT, ⟨⟩, hB⟩ := F.extensionProduct_singleton_obj k (s.interval Uᶜ)
+      fun i hi ↦ s.P_le_interval (mt (hk i).1 (Fin.lt_def.not.1 hi.not_gt)) _ (F.mem_factor i)
+    obtain ⟨G, hG⟩ := s.interval_iff.mp hB
+    have hFk : ∀ i, (F.truncate k).phase i ∈ U := by
+      rw [← range_subset_iff, F.range_truncate_phase]
+      rintro _ ⟨i, hi, rfl⟩
+      exact (hk i).2 (Fin.lt_def.1 hi)
+    have h := (key hT (F.truncate k) G hFk hG).1 hE
+    exact ⟨_, B, f, g, δ, hT, s.interval_iff.2 ⟨_, fun i ↦ ⟨h.1 i, hFk i⟩⟩,
+      s.interval_iff.2 ⟨G, fun i ↦ ⟨h.2 i, hG i⟩⟩⟩
+  · rintro ⟨X, B, f, g, δ, hT, hX, hB⟩
+    obtain ⟨F, hF⟩ := s.interval_iff.mp hX
+    obtain ⟨G, hG⟩ := s.interval_iff.mp hB
+    exact (key hT F G (fun i ↦ (hF i).2) fun i ↦ (hG i).2).2 ⟨fun i ↦ (hF i).1, fun i ↦ (hG i).1⟩
 
 /-- For an upper set `U` of phases, every object admits a truncation triangle with phases in
 `U` on the left and in its complement on the right. -/
