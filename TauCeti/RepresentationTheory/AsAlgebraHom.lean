@@ -194,12 +194,11 @@ theorem mem_centralizer_range_asAlgebraHom_iff (ρ : Representation k G V) {x : 
 
 /-- The centralizer of the monoid-algebra action of a representation of a free monoid is the
 centralizer of the generators. -/
-theorem centralizer_range_asAlgebraHom {A W ι : Type*} [CommRing A] [AddCommGroup W] [Module A W]
-    (τ : Representation A (FreeMonoid ι) W) :
-    Subalgebra.centralizer A (Set.range τ.asAlgebraHom) =
-      Subalgebra.centralizer A (Set.range fun i ↦ τ (.of i)) := by
+theorem centralizer_range_asAlgebraHom {ι : Type*} (ρ : Representation k (FreeMonoid ι) V) :
+    Subalgebra.centralizer k (Set.range ρ.asAlgebraHom) =
+      Subalgebra.centralizer k (Set.range fun i ↦ ρ (.of i)) := by
   ext x
-  rw [τ.mem_centralizer_range_asAlgebraHom_iff, Subalgebra.mem_centralizer_iff,
+  rw [ρ.mem_centralizer_range_asAlgebraHom_iff, Subalgebra.mem_centralizer_iff,
     Set.forall_mem_range]
   refine ⟨fun h i ↦ (h _).symm, fun h g ↦ ?_⟩
   induction g using FreeMonoid.inductionOn with
