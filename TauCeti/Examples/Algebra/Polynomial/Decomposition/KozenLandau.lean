@@ -107,7 +107,7 @@ example : kozenLandau (X ^ 4 + X : ℚ[X]) 2 = none := by
   simp [h3] at h1
 
 /-- Over `𝔽₂`, `X⁴ + X²` is both `X² ∘ (X² + X)` and `(X² + X) ∘ X²`: normal decompositions with
-outer degree `r` need not be unique if `r` is not a unit. -/
+outer degree `r` need not be unique if `r` is a zero divisor. -/
 example : IsNormalDecomposition (X ^ 4 + X ^ 2 : (ZMod 2)[X]) 2 (X ^ 2) (X ^ 2 + X) ∧
     IsNormalDecomposition (X ^ 4 + X ^ 2 : (ZMod 2)[X]) 2 (X ^ 2 + X) (X ^ 2) := by
   have h2 : (2 : (ZMod 2)[X]) = 0 := CharP.cast_eq_zero (ZMod 2)[X] 2
