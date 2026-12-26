@@ -54,6 +54,9 @@ along an orbit of this flow is its integral over the circle
 (`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
 the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
 
+Multiplication by a nonzero integer on the circle preserves the lower integral of every function,
+measurable or not (`AddCircle.lintegral_comp_zsmul`).
+
 For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
 (`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
 `1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
@@ -107,6 +110,35 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- Multiplication by a nonzero integer on the circle `ℝ / Tℤ` preserves the lower integral of
+every function, measurable or not. -/
+theorem lintegral_comp_zsmul (g : AddCircle T → ℝ≥0∞) {n : ℤ} (hn : n ≠ 0) :
+    ∫⁻ y : AddCircle T, g (n • y) = ∫⁻ y : AddCircle T, g y := by
+  have hmp := Measure.measurePreserving_zsmul (volume : Measure (AddCircle T)) hn
+  refine le_antisymm ?_ (by simpa only [hmp.map_eq] using lintegral_map_le g hmp.aemeasurable)
+  -- A measurable minorant `u` of `y ↦ g (n • y)` is dominated by a measurable function of
+  -- `n • y`, the supremum of `u` over the preimages of a point.
+  obtain ⟨u, hu, hle, heq⟩ :=
+    exists_measurable_le_lintegral_eq volume fun y : AddCircle T ↦ g (n • y)
+  have : Countable {k : AddCircle T | n • k = 0} :=
+    (AddCircle.finite_torsion_of_isSMulRegular_int T n
+      (smul_right_injective ℝ hn)).countable.to_subtype
+  let s (z : AddCircle T) : AddCircle T := ((AddCircle.equivIco T 0 z : ℝ) / n : ℝ)
+  have hs (z : AddCircle T) : n • s z = z := by
+    rw [← AddCircle.coe_zsmul, zsmul_eq_mul, mul_div_cancel₀ _ (Int.cast_ne_zero.2 hn),
+      AddCircle.coe_equivIco]
+  have hsm : Measurable s := AddCircle.measurable_mk'.comp
+    ((measurable_subtypeVal.comp (AddCircle.measurableEquivIco T 0).measurable).div_const _)
+  let w (z : AddCircle T) : ℝ≥0∞ := ⨆ k : {k : AddCircle T | n • k = 0}, u (s z + k)
+  have hw : Measurable w := .iSup fun k ↦ hu.comp (hsm.add_const _)
+  rw [heq]
+  calc ∫⁻ y, u y ≤ ∫⁻ y, w (n • y) := lintegral_mono fun y ↦ by
+        refine le_iSup_of_le ⟨y - s (n • y), by simp [smul_sub, hs]⟩ ?_
+        simp
+    _ = ∫⁻ y, w y := hmp.lintegral_comp hw
+    _ ≤ ∫⁻ y, g y := lintegral_mono fun z ↦ iSup_le fun k ↦
+        (hle _).trans_eq (show g (n • (s z + k)) = g z by rw [smul_add, hs, k.property, add_zero])
 
 /-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
 theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
