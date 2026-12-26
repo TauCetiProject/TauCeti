@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Comp
 public import TauCeti.Topology.MetricSpace.Holder
+import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Holder.IsBigO
 import TauCeti.Analysis.Normed.Operator.Holder
 
@@ -22,21 +23,25 @@ sum of multilinear expressions in the derivatives of `g` at `τ z` of order at m
 derivatives of `τ` at `z` of order at most `k`, and Mathlib's
 `FormalMultilinearSeries.taylorComp_sub_taylorComp_isBigO` reduces the Hölder estimate to Hölder
 estimates for those factors. The derivatives of `τ`, and those of `g` of order less than `k`, are
-`C^1`, hence locally Lipschitz, and a Lipschitz bound gives an `α`-Hölder bound at distances at
-most one (`ContDiffAt.isBigO_sub_dist_rpow`). The derivative of order `k` of `g` is Hölder by
-hypothesis, and `τ` is locally Lipschitz (`HolderOnWith.isBigO_comp_sub_dist_rpow`). The
-resulting estimate gives a Hölder bound on a ball (`Asymptotics.IsBigO.exists_holderOnWith_ball`).
+`C^1`, hence locally Lipschitz on a convex source by the real mean-value estimate, and a Lipschitz
+bound gives an `α`-Hölder bound at distances at most one
+(`ContDiffWithinAt.isBigO_sub_dist_rpow_of_convex`). The derivative of order `k` of `g` is Hölder by
+hypothesis, and `τ` is locally Lipschitz
+(`HolderOnWith.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith`). The resulting estimate gives a Hölder
+bound on a relative ball (`Asymptotics.IsBigO.exists_holderOnWith_inter_ball`).
 
-On a convex source that need only be relatively open, positive-order composition
-also preserves the Hölder exponent when both factors are only `C^k` with Hölder
-top derivative (`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_convex`).
-The lower derivative factors use the real mean-value estimate within the source.
+The argument is carried out on a convex source, which need not be open, over `ℝ` or `ℂ`
+(`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex`); the version
+on a neighbourhood of `z₀` follows by restricting to a ball. With `τ` a transition map between two
+charts, possibly at a boundary or corner point, this is the estimate behind the independence of the
+Hölder spaces `C^{k,α}` of a compact manifold from the choice of charts.
+
+On a convex source, positive-order composition also preserves the Hölder exponent when both factors
+are only `C^k` with Hölder top derivative
+(`TauCeti.exists_holderOnWith_iteratedFDerivWithin_comp_of_convex`).
 This is the local counterpart of the positive-order composition estimate in
 de la Llave and Obaya, *Regularity of the composition operator in spaces of
 Hölder functions*, §4.
-
-This is the estimate behind the independence of the Hölder spaces `C^{k,α}` of a compact manifold
-from the choice of charts: with `τ` a transition map between two charts.
 
 In the other order, a `C²` map `g` after a `C¹` map `p` with `α`-Hölder derivative has
 `α`-Hölder derivative on a ball (`TauCeti.exists_ball_contDiffOn_holderOnWith_fderiv_comp`): the
@@ -95,39 +100,56 @@ private theorem isBigO_iteratedFDerivWithin_comp_of_factors {l : Filter E} (hs :
   rw [iteratedFDerivWithin_comp (hg _ (hst ha.1)) (hτ _ ha.1) hut hus ha.1 hst le_rfl,
     iteratedFDerivWithin_comp (hg _ (hst ha.2)) (hτ _ ha.2) hut hus ha.2 hst le_rfl]
 
-/-- The Hölder estimate for the top derivative of a composite on an open set `u`, in the form
-`D z - D w = O(dist z w ^ α)` near `(z₀, z₀)`. -/
-private theorem isBigO_iteratedFDerivWithin_comp_sub {u : Set E} (hα : α ≤ 1) (hu : IsOpen u)
-    (hz₀ : z₀ ∈ u) (hut : UniqueDiffOn 𝕜 t) (hτ : ContDiffOn 𝕜 (k + 1) τ u)
-    (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ u t) {K : Set F} (hτK : ∀ᶠ z in 𝓝 z₀, τ z ∈ K)
-    {C : ℝ≥0} (hH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k g t) K) :
-    (fun a : E × E ↦ iteratedFDerivWithin 𝕜 k (g ∘ τ) u a.1 -
-      iteratedFDerivWithin 𝕜 k (g ∘ τ) u a.2) =O[𝓝 z₀ ×ˢ 𝓝 z₀]
-        fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
-  have hu' : u ∈ 𝓝 z₀ := hu.mem_nhds hz₀
-  have hτk : ContDiffOn 𝕜 k τ u := hτ.of_le (by simp)
-  have hτt : τ z₀ ∈ t := hst hz₀
-  -- The derivatives of `τ` of order at most `k` are `C^1` at `z₀`.
-  have hτm (m : ℕ) (hm : m ≤ k) : ContDiffAt 𝕜 1 (iteratedFDerivWithin 𝕜 m τ u) z₀ :=
-    (ContDiffWithinAt.iteratedFDerivWithin_right (hτ z₀ hz₀) hu.uniqueDiffOn
-      (by exact_mod_cast (by omega : 1 + m ≤ k + 1)) hz₀).contDiffAt hu'
-  -- The derivatives of `g` of order at most `k`, along `τ`, are continuous at `z₀`.
-  have hgc (m : ℕ) (hm : m ≤ k) :
-      ContinuousAt (fun z ↦ iteratedFDerivWithin 𝕜 m g t (τ z)) z₀ :=
-    (((hg.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hut) _ hτt).comp
-      (ContDiffWithinAt.continuousWithinAt (hτ z₀ hz₀)) hst).continuousAt hu'
-  exact isBigO_iteratedFDerivWithin_comp_of_factors hu' hu.uniqueDiffOn hut hτk hg hst
-    (fun m hm ↦ (hτm m hm).continuousAt.tendsto) (fun m hm ↦ (hgc m hm).tendsto)
-    (fun m hm ↦ by
-      rcases hm.lt_or_eq with hm | rfl
-      · -- Below the top order, the derivatives of `g` along `τ` are `C^1`.
-        refine ContDiffAt.isBigO_sub_dist_rpow (𝕜 := 𝕜)
-          (φ := fun z ↦ iteratedFDerivWithin 𝕜 m g t (τ z)) ?_ one_ne_zero hα
-        exact (ContDiffWithinAt.comp z₀ (ContDiffWithinAt.iteratedFDerivWithin_right (hg _ hτt)
-          hut (by exact_mod_cast (by omega : 1 + m ≤ k)) hτt)
-          (ContDiffWithinAt.of_le (hτ z₀ hz₀) (by simp)) hst).contDiffAt hu'
-      · exact hH.isBigO_comp_sub_dist_rpow ((hτ.of_le (by simp) z₀ hz₀).contDiffAt hu') hτK)
-    (fun m hm ↦ (hτm m hm).isBigO_sub_dist_rpow one_ne_zero hα)
+/-- The factors `D^m g ∘ τ`, `m ≤ k`, of the Faà di Bruno formula at a point `z₀` of a convex
+source. If `τ` is `C^1` within `s` at `z₀` and the `k`th derivative of `g` is `α`-Hölder near
+`τ z₀`, they are continuous and satisfy an `α`-Hölder estimate near `z₀` within `s`. -/
+private theorem tendsto_and_isBigO_iteratedFDerivWithin_comp_right [NormedSpace ℝ E]
+    [IsScalarTower ℝ 𝕜 E] (hα : α ≤ 1) (hs : Convex ℝ s) (hz : z₀ ∈ s) (hut : UniqueDiffOn 𝕜 t)
+    (hτ : ContDiffWithinAt 𝕜 1 τ s z₀) (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ s t) {K : Set F}
+    (hK : K ∈ 𝓝[t] (τ z₀)) {C : ℝ≥0} (hH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k g t) K)
+    {m : ℕ} (hm : m ≤ k) :
+    Tendsto (fun z ↦ iteratedFDerivWithin 𝕜 m g t (τ z)) (𝓝[s] z₀)
+        (𝓝 (iteratedFDerivWithin 𝕜 m g t (τ z₀))) ∧
+      (fun a : E × E ↦ iteratedFDerivWithin 𝕜 m g t (τ a.1) -
+        iteratedFDerivWithin 𝕜 m g t (τ a.2)) =O[𝓝[s] z₀ ×ˢ 𝓝[s] z₀]
+          fun a ↦ dist a.1 a.2 ^ (α : ℝ) := by
+  refine ⟨((hg.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hut _ (hst hz)).comp
+    hτ.continuousWithinAt hst).tendsto, ?_⟩
+  obtain hm | rfl := hm.lt_or_eq
+  · -- Below the top order, the derivatives of `g` along `τ` are `C^1`.
+    exact (((hg _ (hst hz)).iteratedFDerivWithin_right hut
+      (by exact_mod_cast (by omega : 1 + m ≤ k)) (hst hz)).comp z₀ hτ
+        hst).isBigO_sub_dist_rpow_of_convex hs hα
+  · -- At the top order, `τ` is Lipschitz near `z₀` within `s`.
+    let : NormedSpace ℝ F := .restrictScalars ℝ 𝕜 F
+    have : IsScalarTower ℝ 𝕜 F := .restrictScalars ℝ 𝕜 F
+    obtain ⟨L, W, hW, hL⟩ := (hτ.restrict_scalars ℝ).exists_lipschitzOnWith hs
+    exact hH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hL
+      ((tendsto_nhdsWithin_iff.mpr ⟨hτ.continuousWithinAt,
+        mem_of_superset self_mem_nhdsWithin hst⟩).eventually hK)
+
+/-- **The Hölder chain rule for the top derivative on a convex source.** Let `τ` be `C^{k+1}` on a
+convex set `s` of unique differentiability, mapping it into a set `t` of unique differentiability on
+which `g` is `C^k`. If the `k`th derivative of `g` within `t` is `α`-Hölder on a neighbourhood of
+`τ z₀` within `t`, with `α ≤ 1`, then the `k`th derivative of `g ∘ τ` within `s` is `α`-Hölder on
+the points of `s` in a ball around `z₀`. The set `s` need not be open, so this applies to transition
+maps between charts at a boundary or corner point. -/
+theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex
+    [NormedSpace ℝ E] [IsScalarTower ℝ 𝕜 E] (hα : α ≤ 1) (hs : Convex ℝ s) (hz : z₀ ∈ s)
+    (hus : UniqueDiffOn 𝕜 s) (hut : UniqueDiffOn 𝕜 t) (hτ : ContDiffOn 𝕜 (k + 1) τ s)
+    (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ s t) {K : Set F} (hK : K ∈ 𝓝[t] (τ z₀)) {C : ℝ≥0}
+    (hH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k g t) K) :
+    ∃ r > 0, ∃ L : ℝ≥0,
+      HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (s ∩ Metric.ball z₀ r) := by
+  have hgτ (m : ℕ) (hm : m ≤ k) := tendsto_and_isBigO_iteratedFDerivWithin_comp_right hα hs hz hut
+    ((hτ z₀ hz).of_le (by simp)) hg hst hK hH hm
+  -- The derivatives of `τ` of order at most `k` are `C^1` within `s` at `z₀`.
+  have hτm (m : ℕ) (hm : m ≤ k) : ContDiffWithinAt 𝕜 1 (iteratedFDerivWithin 𝕜 m τ s) s z₀ :=
+    (hτ z₀ hz).iteratedFDerivWithin_right hus (by exact_mod_cast (by omega : 1 + m ≤ k + 1)) hz
+  exact (isBigO_iteratedFDerivWithin_comp_of_factors self_mem_nhdsWithin hus hut
+    (hτ.of_le (by simp)) hg hst (fun m hm ↦ (hτm m hm).continuousWithinAt.tendsto)
+    (fun m hm ↦ (hgτ m hm).1) (fun m hm ↦ (hgτ m hm).2)
+    (fun m hm ↦ (hτm m hm).isBigO_sub_dist_rpow_of_convex hs hα)).exists_holderOnWith_inter_ball
 
 /-- **The Hölder chain rule for the top derivative.** Let `τ` be `C^{k+1}` on a neighbourhood `s`
 of `z₀`, mapping it into a set `t` of unique differentiability on which `g` is `C^k`. If the `k`th
@@ -139,69 +161,43 @@ theorem exists_holderOnWith_iteratedFDerivWithin_comp (hα : α ≤ 1) (hs : s �
     (hH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k g t) K) :
     ∃ r > 0, ∃ L : ℝ≥0,
       HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (Metric.ball z₀ r) := by
-  -- Work on the open set `interior s`, where the derivatives within `s` are unchanged.
-  have hs' : interior s ∈ 𝓝 z₀ := interior_mem_nhds.mpr hs
-  have hτ' : ContDiffOn 𝕜 (k + 1) τ (interior s) := hτ.mono interior_subset
-  have hst' : MapsTo τ (interior s) t := hst.mono_left interior_subset
-  have hτK : ∀ᶠ z in 𝓝 z₀, τ z ∈ K :=
-    (tendsto_nhdsWithin_iff.mpr ⟨((hτ'.continuousOn _ (mem_of_mem_nhds hs')).continuousAt
-      hs').tendsto, mem_of_superset hs' hst'⟩).eventually hK
-  refine ((isBigO_iteratedFDerivWithin_comp_sub hα isOpen_interior (mem_of_mem_nhds hs') hut hτ'
-    hg hst' hτK hH).congr' ?_ EventuallyEq.rfl).exists_holderOnWith_ball
-  have hint (z : E) (hz : z ∈ interior s) :
-      iteratedFDerivWithin 𝕜 k (g ∘ τ) (interior s) z = iteratedFDerivWithin 𝕜 k (g ∘ τ) s z :=
-    iteratedFDerivWithin_congr_set
-      ((eventuallyEqSet_univ.mpr (isOpen_interior.mem_nhds hz)).trans
-        (eventuallyEqSet_univ.mpr (mem_interior_iff_mem_nhds.mp hz)).symm) k
-  filter_upwards [prod_mem_prod hs' hs'] with a ha
-  rw [hint _ ha.1, hint _ ha.2]
-
-section Relative
-
-variable {E₁ F₁ G₁ : Type*}
-  [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  [NormedAddCommGroup G₁] [NormedSpace ℝ G₁]
-  {s₁ : Set E₁} {t₁ : Set F₁} {τ₁ : E₁ → F₁} {g₁ : F₁ → G₁} {z₁ : E₁}
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  have : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
+  -- Work on a ball inside `s`, which is convex and open.
+  obtain ⟨ε, hε, hεs⟩ := Metric.mem_nhds_iff.mp hs
+  obtain ⟨r, hr, L, hL⟩ :=
+    exists_holderOnWith_iteratedFDerivWithin_comp_of_contDiffOn_succ_of_convex hα
+    (convex_ball z₀ ε) (Metric.mem_ball_self hε) Metric.isOpen_ball.uniqueDiffOn hut
+    (hτ.mono hεs) hg (hst.mono_left hεs) hK hH
+  refine ⟨min ε r, lt_min hε hr, L, ?_⟩
+  have hle : Metric.ball z₀ (min ε r) ⊆ Metric.ball z₀ ε :=
+    Metric.ball_subset_ball (min_le_left _ _)
+  refine (hL.mono (subset_inter hle (Metric.ball_subset_ball (min_le_right _ _)))).congr
+    fun z hz ↦ ?_
+  rw [← iteratedFDerivWithin_inter_open (s := s) Metric.isOpen_ball (hle hz),
+    inter_eq_self_of_subset_right hεs]
 
 /-- On a convex source, composing two maps with Hölder top derivative preserves the
 same local Hölder exponent in every positive order. The derivative is taken within
 the original source set. -/
-theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_convex (hk : 0 < k) (hα : α ≤ 1)
-    (hs : Convex ℝ s₁) (hz : z₁ ∈ s₁) (hus : UniqueDiffOn ℝ s₁) (hut : UniqueDiffOn ℝ t₁)
-    (hτ : ContDiffOn ℝ k τ₁ s₁) (hg : ContDiffOn ℝ k g₁ t₁) (hst : MapsTo τ₁ s₁ t₁)
-    {U : Set E₁} (hU : U ∈ 𝓝[s₁] z₁) {V : Set F₁} (hV : V ∈ 𝓝[t₁] (τ₁ z₁))
-    {C D : ℝ≥0} (hτH : HolderOnWith C α (iteratedFDerivWithin ℝ k τ₁ s₁) U)
-    (hgH : HolderOnWith D α (iteratedFDerivWithin ℝ k g₁ t₁) V) :
+theorem exists_holderOnWith_iteratedFDerivWithin_comp_of_convex [NormedSpace ℝ E]
+    [IsScalarTower ℝ 𝕜 E] (hk : 0 < k) (hα : α ≤ 1) (hs : Convex ℝ s) (hz : z₀ ∈ s)
+    (hus : UniqueDiffOn 𝕜 s) (hut : UniqueDiffOn 𝕜 t) (hτ : ContDiffOn 𝕜 k τ s)
+    (hg : ContDiffOn 𝕜 k g t) (hst : MapsTo τ s t) {U : Set E} (hU : U ∈ 𝓝[s] z₀) {V : Set F}
+    (hV : V ∈ 𝓝[t] (τ z₀)) {C D : ℝ≥0} (hτH : HolderOnWith C α (iteratedFDerivWithin 𝕜 k τ s) U)
+    (hgH : HolderOnWith D α (iteratedFDerivWithin 𝕜 k g t) V) :
     ∃ r > 0, ∃ L : ℝ≥0,
-      HolderOnWith L α (iteratedFDerivWithin ℝ k (g₁ ∘ τ₁) s₁) (s₁ ∩ Metric.ball z₁ r) := by
-  have hτ₁ : ContDiffWithinAt ℝ 1 τ₁ s₁ z₁ :=
-    (hτ z₁ hz).of_le (by exact_mod_cast hk)
-  have htc : Tendsto τ₁ (𝓝[s₁] z₁) (𝓝[t₁] τ₁ z₁) :=
-    tendsto_nhdsWithin_iff.mpr ⟨hτ₁.continuousWithinAt, mem_of_superset self_mem_nhdsWithin hst⟩
-  obtain ⟨L, W, hW, hL⟩ := hτ₁.exists_lipschitzOnWith hs
-  have hτc (m : ℕ) (hm : m ≤ k) :
-      ContinuousWithinAt (iteratedFDerivWithin ℝ m τ₁ s₁) s₁ z₁ :=
-    hτ.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hus z₁ hz
-  have hgc (m : ℕ) (hm : m ≤ k) :
-      ContinuousWithinAt (fun z ↦ iteratedFDerivWithin ℝ m g₁ t₁ (τ₁ z)) s₁ z₁ :=
-    ((hg.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hut) _ (hst hz)).comp
-      hτ₁.continuousWithinAt hst
-  refine (isBigO_iteratedFDerivWithin_comp_of_factors (z₀ := z₁) self_mem_nhdsWithin hus hut
-    hτ hg hst (fun m hm ↦ (hτc m hm).tendsto) (fun m hm ↦ (hgc m hm).tendsto)
+      HolderOnWith L α (iteratedFDerivWithin 𝕜 k (g ∘ τ) s) (s ∩ Metric.ball z₀ r) := by
+  have hgτ (m : ℕ) (hm : m ≤ k) := tendsto_and_isBigO_iteratedFDerivWithin_comp_right hα hs hz hut
+    ((hτ z₀ hz).of_le (by exact_mod_cast hk)) hg hst hV hgH hm
+  exact (isBigO_iteratedFDerivWithin_comp_of_factors self_mem_nhdsWithin hus hut hτ hg hst
+    (fun m hm ↦ (hτ.continuousOn_iteratedFDerivWithin (by exact_mod_cast hm) hus z₀ hz).tendsto)
+    (fun m hm ↦ (hgτ m hm).1) (fun m hm ↦ (hgτ m hm).2)
     (fun m hm ↦ by
       obtain hm | rfl := hm.lt_or_eq
-      · have hd : ContDiffWithinAt ℝ 1 (iteratedFDerivWithin ℝ m g₁ t₁) t₁ (τ₁ z₁) :=
-          (hg _ (hst hz)).iteratedFDerivWithin_right hut
-            (by exact_mod_cast (by omega : 1 + m ≤ k)) (hst hz)
-        exact (hd.comp z₁ hτ₁ hst).isBigO_sub_dist_rpow_of_convex hs hα
-      · exact hgH.isBigO_comp_sub_dist_rpow_of_lipschitzOnWith hW hL (htc.eventually hV))
-    (fun m hm ↦ by
-      obtain hm | rfl := hm.lt_or_eq
-      · exact ((hτ z₁ hz).iteratedFDerivWithin_right hus
+      · exact ((hτ z₀ hz).iteratedFDerivWithin_right hus
           (by exact_mod_cast (by omega : 1 + m ≤ k)) hz).isBigO_sub_dist_rpow_of_convex hs hα
       · exact hτH.isBigO_sub_dist_rpow hU)).exists_holderOnWith_inter_ball
-
-end Relative
 
 /-- **A `C²` map after a `C^{1,α}` map is `C^{1,α}`.** If `p` is `C¹` on a neighbourhood `s` of
 `z₀` with `α`-Hölder derivative there, `α ≤ 1`, and `g` is `C²` at `p z₀`, then `g ∘ p` is `C¹`

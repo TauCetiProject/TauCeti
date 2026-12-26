@@ -219,6 +219,19 @@ theorem MemChartHolder.norm_chartIteratedFDeriv_sub_le {f : C^n⟮I, M; 𝓘(�
   simpa only [chartHolderNorm, dist_eq_norm, ContinuousMap.restrict_apply, Subtype.dist_eq] using
     hf.holderWith.dist_le (⟨z, hz⟩ : K) ⟨w, hw⟩
 
+/-- The Hölder bound on the coordinate derivative of `f` in the chart at `x`, read on the image of
+the coordinate set `K` in the model vector space. -/
+theorem MemChartHolder.holderOnWith_image {f : C^n⟮I, M; 𝓘(𝕜, F), F⟯}
+    (hf : MemChartHolder x K k hk α f) :
+    HolderOnWith (chartHolderNorm x K k hk α f) α
+      (iteratedFDerivWithin 𝕜 k (f ∘ (extChartAt I x).symm) (extChartAt I x).target)
+      (Subtype.val '' K) := by
+  have hC := (memChartHolder_iff.mp hf).holderWith
+  rw [← chartHolderNorm_def] at hC
+  rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
+  simpa only [ContinuousMap.restrict_apply, chartIteratedFDeriv_self_target_apply,
+    Subtype.edist_eq] using hC ⟨p, hp⟩ ⟨q, hq⟩
+
 /-- On a map whose coordinate derivative is Hölder on `K`, the Hölder seminorm is at most `C`
 exactly when `C` bounds the oscillation of the `k`th coordinate derivative on `K` against the
 `α`th power of the distance. -/

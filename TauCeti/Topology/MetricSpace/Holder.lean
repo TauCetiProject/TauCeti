@@ -158,6 +158,9 @@ every compact subset of an open subset of a locally compact space is continuous 
   every point of `k` has a neighbourhood `T` with `f` Hölder on `T ∩ s`, then `f` is Hölder on `s`;
   the points of `k` need not lie in `s`, so Hölder bounds up to the frontier of an open set with
   compact closure patch to a Hölder bound on the set.
+* `TauCeti.exists_holderOnWith_inter_ball_of_forall_isCompact`: conversely, a function that is
+  Hölder on every compact subset of a relative neighbourhood `S` of a point of `S` is Hölder on a
+  relative ball around it, with no local compactness assumption.
 * `IsCompact.exists_holderOnWith_of_eventuallyEq`: a function that is constant near each point of
   a compact set `K` is Hölder of every exponent on `K`.
 * `le_mul_edist_rpow_iff`: between distinct points, a bound by a multiple of `edist x y ^ r` is a
@@ -915,6 +918,39 @@ theorem IsCompact.exists_holderOnWith_of_forall_mem_nhds_inter {X Y : Type*}
   refine ((hball z (htk z hzt)).dist_le ⟨hz (mem_ball_self hδ), hx⟩ ⟨hyz, hy⟩).trans ?_
   gcongr
   exact_mod_cast Finset.single_le_sum (fun _ _ => zero_le) hzt
+
+/-- **Hölder bounds on compact sets are local Hölder bounds.** Let `S` be a neighbourhood of
+`z ∈ S` within `R`. If `f` is `α`-Hölder on every compact subset of `S`, then it is `α`-Hölder on
+the points of `R` in a ball around `z`. The space need not be locally compact: if no ball worked,
+pairs of points violating the bound with constants `n → ∞` would converge to `z`, and together with
+`z` they form a compact set. -/
+theorem TauCeti.exists_holderOnWith_inter_ball_of_forall_isCompact {X Y : Type*}
+    [PseudoMetricSpace X] [PseudoEMetricSpace Y] {R S : Set X} {z : X} (hS : S ∈ 𝓝[R] z)
+    (hz : z ∈ S) {α : ℝ≥0} {f : X → Y}
+    (hf : ∀ K ⊆ S, IsCompact K → ∃ C : ℝ≥0, HolderOnWith C α f K) :
+    ∃ r > 0, ∃ C : ℝ≥0, HolderOnWith C α f (R ∩ Metric.ball z r) := by
+  obtain ⟨ρ, hρ, hρS⟩ := Metric.mem_nhdsWithin_iff.1 hS
+  by_contra! h
+  have hpos (n : ℕ) : 0 < ρ / (n + 1) := by positivity
+  have hle (n : ℕ) : ρ / (n + 1) ≤ ρ := div_le_self hρ.le (by simp)
+  have hlim : Tendsto (fun n : ℕ ↦ ρ / (n + 1)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
+  have hbad (n : ℕ) := h _ (hpos n) n
+  simp only [HolderOnWith, not_forall, not_le] at hbad
+  choose x hx y hy hxy using hbad
+  have hcompact {u : ℕ → X} (hu : ∀ n : ℕ, u n ∈ R ∩ Metric.ball z (ρ / (n + 1))) :
+      IsCompact (insert z (range u)) :=
+    (tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ ↦ dist_nonneg)
+      (fun n ↦ (Metric.mem_ball.1 (hu n).2).le) hlim)).isCompact_insert_range
+  have hsub {u : ℕ → X} (hu : ∀ n : ℕ, u n ∈ R ∩ Metric.ball z (ρ / (n + 1))) :
+      insert z (range u) ⊆ S := by
+    rintro _ (rfl | ⟨n, rfl⟩)
+    · exact hz
+    · exact hρS ⟨Metric.ball_subset_ball (hle n) (hu n).2, (hu n).1⟩
+  obtain ⟨C, hC⟩ := hf _ (union_subset (hsub hx) (hsub hy)) ((hcompact hx).union (hcompact hy))
+  obtain ⟨n, hn⟩ := exists_nat_ge C
+  refine (hxy n).not_ge ((hC _ (.inl (.inr ⟨n, rfl⟩)) _ (.inr (.inr ⟨n, rfl⟩))).trans ?_)
+  gcongr
 
 /-- A function that is constant near each point of a compact set `K` is `α`-Hölder on `K` for every
 exponent `α`, with no upper bound on `α`. Compare
