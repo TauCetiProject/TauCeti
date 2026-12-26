@@ -126,6 +126,14 @@ theorem dvd_powerBoundedSubring_iff (S : Subring R) [NonarchimedeanRing S] {ϖ :
     ((S.isPowerBounded_coe_iff hϖ hmem).mp (hcv ▸ hc))⟩, Subtype.ext ?_⟩
   simp [← hv]
 
+/-- A subring of a uniform Huber ring that contains a pseudouniformiser of the ring is uniform. -/
+theorem isUniform_of_isPseudoUniformizer_mem [IsUniform R] (S : Subring R) {ϖ : R}
+    (hϖ : IsPseudoUniformizer ϖ) (hmem : ϖ ∈ S) : IsUniform S := by
+  refine isUniform_iff.mpr ((S.isBounded_image_subtype_iff hϖ hmem).mp
+    ((IsUniform.isBounded_setOf_isPowerBounded (A := R)).subset ?_))
+  rintro _ ⟨x, hx, rfl⟩
+  exact (S.isPowerBounded_coe_iff hϖ hmem).mpr hx
+
 /-- **Uniformity descends to smaller subrings.** If `S ≤ T` are subrings of a Huber ring and `S`
 contains a pseudouniformiser of the ambient ring, then `S` is uniform as soon as `T` is: the
 power-bounded elements of `S` are power-bounded in `T`, and both subrings test boundedness in

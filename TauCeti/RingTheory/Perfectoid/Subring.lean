@@ -78,10 +78,7 @@ theorem isPerfectoidTateRing_of_subset_closure {p : ℕ} [NeZero p] {R : Type*} 
   have hunit : IsUnit (⟨ϖ, hmem⟩ : T) :=
     IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext hmul)
   have hpb {x : T} : IsPowerBounded (x : R) ↔ IsPowerBounded x := T.isPowerBounded_coe_iff hϖ hmem
-  have : IsUniform T := isUniform_iff.mpr <| (T.isBounded_image_subtype_iff hϖ hmem).mp <|
-    (IsUniform.isBounded_setOf_isPowerBounded (A := R)).subset <| by
-      rintro _ ⟨x, hx, rfl⟩
-      exact hpb.mpr hx
+  have : IsUniform T := T.isUniform_of_isPseudoUniformizer_mem hϖ hmem
   let π : powerBoundedSubring T :=
     ⟨⟨ϖ, hmem⟩, mem_powerBoundedSubring.mpr (hpb.mp (mem_powerBoundedSubring.mp ϖ.property))⟩
   have hπ : IsUnit ((π ^ p : powerBoundedSubring T) : T) := by simpa [π] using hunit.pow p
@@ -154,6 +151,11 @@ subspace topology (`isPerfectoidTateRing_perfectoidHull`). It depends on a choic
 noncomputable def perfectoidHull : Subring R :=
   (ϖ.hullCore C).topologicalClosure
 
+/-- The core of the hull is dense in the hull. -/
+private theorem coe_perfectoidHull :
+    (ϖ.perfectoidHull C : Set R) = _root_.closure (ϖ.hullCore C : Set R) :=
+  (rfl)
+
 /-- The perfectoid hull is closed. -/
 theorem isClosed_perfectoidHull : IsClosed (ϖ.perfectoidHull C : Set R) :=
   Subring.isClosed_topologicalClosure _
@@ -170,7 +172,7 @@ theorem root_mem_perfectoidHull (n : ℕ) : ϖ.root n ∈ ϖ.perfectoidHull C :=
 
 /-- The perfectoid hull contains the inverse of `ϖ`. -/
 @[simp]
-theorem inverse_root_zero_mem_perfectoidHull :
+theorem ringInverse_root_zero_mem_perfectoidHull :
     Ring.inverse (ϖ.root 0) ∈ ϖ.perfectoidHull C :=
   Subring.le_topologicalClosure _ (ϖ.subset_hullCore C (.inr (.inl rfl)))
 
@@ -184,13 +186,13 @@ instance isTateRing_perfectoidHull : IsTateRing (ϖ.perfectoidHull C) := by
   refine Subring.isTateRing_of_isPseudoUniformizer _ u (hu ▸ ϖ.isPseudoUniformizer_root_zero)
     (hu ▸ ϖ.root_mem_perfectoidHull C 0) ?_
   rw [← Ring.inverse_unit, hu]
-  exact ϖ.inverse_root_zero_mem_perfectoidHull C
+  exact ϖ.ringInverse_root_zero_mem_perfectoidHull C
 
 /-- **The perfectoid hull is a perfectoid Tate ring** for the subspace topology. -/
 instance isPerfectoidTateRing_perfectoidHull : IsPerfectoidTateRing p (ϖ.perfectoidHull C) := by
   have := IsPerfectoidTateRing.isUniform p (R := R)
   refine (ϖ.perfectoidHull C).isPerfectoidTateRing_of_subset_closure (D := ϖ.hullCore C)
-    subset_rfl (ϖ := ϖ.rootPB 0)
+    (ϖ.coe_perfectoidHull C).subset (ϖ := ϖ.rootPB 0)
     (by simpa using ϖ.isPseudoUniformizer_root_zero) (by simp) (by simp)
     (ϖ.rootPB_pow_dvd 0) fun x hx ↦ ?_
   have hroot : ϖ.approxRoot x = (ϖ.exists_rootPB_zero_pow_dvd_sub_pow x).choose :=
@@ -214,6 +216,12 @@ theorem isRingOfIntegralElements_perfectoidHull {Rplus : Subring R}
 
 variable {C}
 
+/-- A larger set has a larger perfectoid hull. -/
+@[gcongr]
+theorem perfectoidHull_mono {C' : Set R} (h : C ⊆ C') : ϖ.perfectoidHull C ≤ ϖ.perfectoidHull C' :=
+  Subring.topologicalClosure_mono <| sInf_le_sInf fun _ hS ↦
+    ⟨(union_subset_union_left _ h).trans hS.1, hS.2⟩
+
 /-- **The perfectoid hull of a countable set is separable.** -/
 theorem separableSpace_perfectoidHull (hC : C.Countable) :
     TopologicalSpace.SeparableSpace (ϖ.perfectoidHull C) := by
@@ -222,7 +230,7 @@ theorem separableSpace_perfectoidHull (hC : C.Countable) :
   have hcore : (ϖ.hullCore C : Set R).Countable :=
     hS.mono (SetLike.coe_subset_coe.mpr (sInf_le ⟨hCS, hmaps⟩))
   refine ⟨Subtype.val ⁻¹' (ϖ.hullCore C : Set R), hcore.preimage Subtype.val_injective,
-    Subtype.dense_iff.mpr (subset_rfl.trans (closure_mono ?_))⟩
+    Subtype.dense_iff.mpr ((ϖ.coe_perfectoidHull C).subset.trans (closure_mono ?_))⟩
   exact fun x hx ↦ ⟨⟨x, Subring.le_topologicalClosure _ hx⟩, hx, rfl⟩
 
 /-- The perfectoid hull of a countable set has at most continuum many elements. -/
