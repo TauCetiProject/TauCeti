@@ -8,7 +8,7 @@ module
 public import Mathlib.NumberTheory.ModularForms.ProperlyDiscontinuous
 public import TauCeti.NumberTheory.ModularForms.AdelicComponentGroup.Integral
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 
 /-!

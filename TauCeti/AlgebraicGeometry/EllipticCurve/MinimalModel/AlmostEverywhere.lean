@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+public import TauCeti.FieldTheory.RatFunc.Specialization
 import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
@@ -25,6 +26,11 @@ that Kummer classes, and hence Selmer classes, are unramified outside a finite s
 The statements use the ring of integers `𝒪[K_v]` of the canonical valuative relation, so that
 they apply directly to local Galois cohomology. An elliptic integral model means that its
 discriminant is a unit in that ring, a stronger condition than just ellipticity over `K_v`.
+
+Over the rational function field `K(T)`, the same argument applies to the specializations at the
+points `T = t`: an elliptic equation has coefficients regular at `t` and a discriminant that does
+not vanish at `t` for all but finitely many `t ∈ K`, so it is the base change of an integral model
+over the ring of functions regular at `t` whose specialization at `t` is elliptic.
 
 ## References
 
@@ -97,3 +103,37 @@ theorem exists_finset_isElliptic_integralModel_adicCompletion (W : WeierstrassCu
     fun v hv => (hout v hv).2, fun v hv => (hout v hv).1⟩
 
 end TauCeti
+
+namespace WeierstrassCurve
+
+open TauCeti.RationalSpecialization
+
+/-- **Good reduction at almost every parameter.** An elliptic curve over `K(T)` has, for all but
+finitely many `t ∈ K`, an integral model over the ring of functions regular at `T = t` whose
+specialization at `t` is an elliptic curve over `K`. The model base changes to the given equation
+itself. -/
+theorem eventually_isElliptic_integralModel_map_regularEval {K : Type*} [Field K]
+    (W : WeierstrassCurve (RatFunc K)) [W.IsElliptic] :
+    ∀ᶠ t : K in Filter.cofinite, ∃ _ : IsIntegral (regularSubring t) W,
+      ((integralModel (regularSubring t) W).map (regularEval t)).IsElliptic := by
+  have hΔ : {t : K | W.Δ ∈ regularSubring t ∧ RatFunc.eval (RingHom.id K) t W.Δ = 0}.Finite :=
+    Set.not_infinite.mp fun h ↦ W.isUnit_Δ.ne_zero <|
+      RatFunc.eq_zero_of_infinite_eval_eq_zero _ h fun _ ht ↦ ht.2
+  refine Filter.eventually_cofinite.mpr <| (((((W.a₁.finite_setOf_notMem_regularSubring.union
+    W.a₂.finite_setOf_notMem_regularSubring).union W.a₃.finite_setOf_notMem_regularSubring).union
+    W.a₄.finite_setOf_notMem_regularSubring).union W.a₆.finite_setOf_notMem_regularSubring).union
+    hΔ).subset fun t ht ↦ ?_
+  simp only [Set.mem_union, Set.mem_ofPred_eq] at ht ⊢
+  by_contra! h
+  obtain ⟨⟨⟨⟨⟨h₁, h₂⟩, h₃⟩, h₄⟩, h₆⟩, h⟩ := h
+  have : IsIntegral (regularSubring t) W :=
+    isIntegral_of_exists_lift _ ⟨⟨_, h₁⟩, rfl⟩ ⟨⟨_, h₂⟩, rfl⟩ ⟨⟨_, h₃⟩, rfl⟩ ⟨⟨_, h₄⟩, rfl⟩
+      ⟨⟨_, h₆⟩, rfl⟩
+  have hΔ' : ((integralModel (regularSubring t) W).Δ : RatFunc K) = W.Δ := by
+    simpa only [Algebra.algebraMap_ofSubring, Subring.subtype_apply] using
+      integralModel_Δ_eq (regularSubring t) W
+  refine ht ⟨this, ⟨?_⟩⟩
+  rw [map_Δ, regularEval_apply, hΔ', isUnit_iff_ne_zero]
+  exact h (hΔ' ▸ (integralModel (regularSubring t) W).Δ.property)
+
+end WeierstrassCurve
