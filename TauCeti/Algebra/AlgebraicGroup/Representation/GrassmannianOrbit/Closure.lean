@@ -199,29 +199,10 @@ instance a Dedekind domain, when the group is flat over `R`. -/
 theorem flat_grassmannianOrbitClosureToSpec [IsDomain R]
     (hR : ∀ s : Spec (.of R), ValuationRing ((Spec (.of R)).presheaf.stalk s))
     [Module.Flat R H] (W : G(k, M; R)) : Flat (grassmannianOrbitClosureToSpec H W) := by
-  let K := (Spec (.of R)).functionField
-  have : FaithfulSMul R K := inferInstanceAs (FaithfulSMul R (Spec (.of R)).functionField)
-  let j : Spec (.of (K ⊗[R] H)) ⟶ Spec (.of H) := Spec.map (CommRingCat.ofHom
-    (Algebra.TensorProduct.includeRight : H →ₐ[R] K ⊗[R] H).toRingHom)
-  have : IsSchemeTheoreticallyDominant j :=
-    (AlgebraicGeometry.isSchemeTheoreticallyDominant_SpecMap_iff _).2
-      (Algebra.TensorProduct.includeRight_injective (FaithfulSMul.algebraMap_injective R K))
-  -- The generic point of `Spec R` is the spectrum of the function field.
-  have hK : (Spec (.of R)).fromSpecStalk (genericPoint _) =
-      Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
-    rw [Spec.fromSpecStalk_eq]
-    -- the algebra structure on the function field is the germ map from the global sections
-    rfl
-  have h : Flat ((j ≫ grassmannianOrbitMap H W).ker.subschemeι ≫ toSpec R M k) :=
-    Scheme.Hom.flat_imageι_comp_of_valuationRing (p := toSpec R M k) hR
-    (j ≫ grassmannianOrbitMap H W)
-    (Spec.map (CommRingCat.ofHom (algebraMap K (K ⊗[R] H)))) (by
-      rw [Category.assoc, grassmannianOrbitMap_toSpec, hK]
-      -- this is the cartesian square of the tensor product
-      exact (isPullback_SpecMap_of_isPushout _ _ _ _
-        (CommRingCat.isPushout_tensorProduct R K H)).w.symm)
-  -- Since `H` embeds into `K ⊗[R] H`, the two orbit morphisms have the same ideal sheaf.
-  rwa [j.ker_comp_of_isSchemeTheoreticallyDominant] at h
+  have : Flat (grassmannianOrbitMap H W ≫ toSpec R M k) := by
+    rw [grassmannianOrbitMap_toSpec]
+    exact Flat.SpecMap_iff.2 (RingHom.flat_algebraMap_iff.2 ‹_›)
+  exact Scheme.Hom.flat_imageι_comp_of_flat hR _
 
 /-- If `W` is fixed by the group, that is, the universal point of `Spec H` maps `W` into
 `H ⊗[R] W`, then the orbit closure of `W` is the base `Spec R`. -/

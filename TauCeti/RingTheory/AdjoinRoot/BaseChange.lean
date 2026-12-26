@@ -43,6 +43,7 @@ noncomputable def algebraOfMapEq : Algebra (AdjoinRoot f) (AdjoinRoot g) :=
 
 /-- The structure map of `AdjoinRoot.algebraOfMapEq` sends the class of a polynomial to the class of
 its image. -/
+@[simp]
 theorem algebraMap_mk_of_map_eq (p : R[X]) :
     letI := algebraOfMapEq h
     algebraMap (AdjoinRoot f) (AdjoinRoot g) (mk f p) = mk g (p.map (algebraMap R R')) :=
