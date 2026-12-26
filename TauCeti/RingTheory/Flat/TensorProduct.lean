@@ -732,8 +732,10 @@ theorem comap_lTensor_smul_top_le {R M N V : Type*} [CommRing R] [AddCommGroup M
     rwa [LinearMap.ker_comp, Submodule.ker_mkQ]
   intro x hx
   have hgx : g.lTensor V x = 0 := by
-    rw [LinearMap.lTensor_comp_apply]
-    exact LinearMap.smul_top_le_ker_lTensor_mkQ J hx
+    rw [LinearMap.lTensor_comp_apply, ← AlgebraTensorModule.coe_lTensor (A := R),
+      ← LinearMap.mem_ker, AlgebraTensorModule.ker_lTensor_mkQ_ideal_smul_top,
+      Algebra.algebraMap_self, Ideal.map_id]
+    exact hx
   -- By flatness, the kernel of `V ⊗ g` is the image of `V ⊗ ker g`.
   obtain ⟨y, rfl⟩ := (Module.Flat.lTensor_exact V (LinearMap.exact_subtype_ker_map g) x).mp hgx
   rw [← Submodule.subtype_comp_inclusion _ _ hker, LinearMap.lTensor_comp_apply,
