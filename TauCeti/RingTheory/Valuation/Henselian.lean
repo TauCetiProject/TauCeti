@@ -245,22 +245,19 @@ theorem exists_isRoot_of_valuation_eval_lt_sq (A : ValuationSubring K)
 
 /-- Let `W` prolong a henselian valuation subring `V` of `K` to `L`. If an element `x` of
 value one has its `n`-th power in `K` and `W.valuation (x - algebraMap K L a)` is less than
-`W.valuation (n : L) ^ 2` for some `a : V`, then `x` belongs to `K`. -/
+`W.valuation (n : L)` for some `a : V`, then `x` belongs to `K`. -/
 theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring K)
     [HenselianLocalRing V] {W : ValuationSubring L}
     (hVW : W.comap (algebraMap K L) = V) {n : ℕ} {x : L} {c : K} {a : V}
     (hxc : x ^ n = algebraMap K L c) (hx : W.valuation x = 1)
-    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L) ^ 2) :
+    (ha : W.valuation (x - algebraMap K L a) < W.valuation (n : L)) :
     ∃ b : K, x = algebraMap K L b := by
   have hle := valuation_algebraMap_le_iff hVW
   have hn1 : W.valuation (n : L) ≤ 1 := W.valuation.map_natCast_le_one n
-  have hnsq : W.valuation (n : L) ^ 2 ≤ W.valuation (n : L) := by
-    rw [pow_two]
-    exact mul_le_of_le_one_right' hn1
   have ha1 : W.valuation (algebraMap K L a) = 1 :=
     (W.valuation.map_eq_of_sub_lt (by
       rw [hx, W.valuation.map_sub_swap]
-      exact ha.trans_le (hnsq.trans hn1))).trans hx
+      exact ha.trans_le hn1)).trans hx
   let cV : V := ⟨c, hVW ▸ mem_comap.mpr
     ((W.valuation_le_one_iff _).mp (by rw [← hxc, map_pow, hx, one_pow]))⟩
   let f : V[X] := X ^ n - C cV
@@ -270,15 +267,21 @@ theorem exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt (V : ValuationSubring
     simp [f, derivative_X_pow, ha1]
   have herr : W.valuation (algebraMap K L (f.eval a : V)) < W.valuation (n : L) ^ 2 := by
     rw [hf, W.valuation.map_sub_swap]
-    refine lt_of_le_of_lt ?_ ha
-    simpa only [one_pow, mul_one] using W.valuation.map_pow_sub_pow_le (c := 1) hx.le ha1.le n
+    have ha0 := W.valuation.ne_zero_iff.mp (ha1.trans_ne one_ne_zero)
+    have hratio : W.valuation (x / algebraMap K L a - 1) < W.valuation (n : L) := by
+      simpa only [div_sub_one ha0, map_div₀, ha1, div_one] using ha
+    have hpow := W.valuation.map_one_add_pow_sub_one_of_lt hratio
+    rw [add_sub_cancel, div_pow, div_sub_one (pow_ne_zero n ha0), map_div₀, map_pow, ha1,
+      one_pow, div_one] at hpow
+    rw [hpow, pow_two]
+    exact mul_lt_mul_of_pos_left hratio (zero_le.trans_lt ha)
   obtain ⟨b, hb, hba⟩ := V.exists_isRoot_of_valuation_eval_lt_sq (f := f) (a := a)
     ((lt_iff_lt_of_le_iff_le (hle _ _)).mp (by simpa [pow_two, hd] using herr))
   have hba' := ((hle _ _).mpr hba)
   simp only [map_mul, map_sub, hd] at hba'
   have hclose : W.valuation (x - algebraMap K L b) < W.valuation (n : L) := by
     rw [← sub_add_sub_cancel x (algebraMap K L a)]
-    refine (W.valuation.map_add _ _).trans_lt (max_lt (ha.trans_le hnsq) ?_)
+    refine (W.valuation.map_add _ _).trans_lt (max_lt ha ?_)
     rw [W.valuation.map_sub_swap]
     exact lt_of_mul_lt_mul_right (hba'.trans_lt (by simpa [pow_two] using herr)) zero_le
   have hb1 : W.valuation (algebraMap K L b) = 1 :=

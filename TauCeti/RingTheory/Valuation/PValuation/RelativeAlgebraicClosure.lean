@@ -149,7 +149,7 @@ theorem algebraicClosure_eq_bot (hV : IsPadicallyClosed p d V) (hW : IsPValuatio
   let M := algebraicClosure K L
   let U := W.comap (algebraMap M L)
   have hU : U.comap (algebraMap K M) = V := W.comap_comap_algebraMap.trans hVW
-  have hM : IsPValuation p d U := h.isPValuation_comap_of_sameRank hW hVW
+  have hM : IsPValuation p d U := h.isPValuation_comap_of_comap_eq hW hVW
   have hsurj := h.algebraMap_surjective_of_forall_exists_valuation_eq hM hU
     fun y ↦ h.exists_valuation_eq_algebraMap_of_isPresburgerGroup hM hU hΓ
       (Algebra.IsAlgebraic.isAlgebraic y)

@@ -108,7 +108,7 @@ theorem exists_dvd_and_isPValuation_comap {W : ValuationSubring L} (h : IsPValua
 
 /-- In a tower of fields `L / M / K`, if the p-valuations on `K` and `L` have the same
 p-rank, then the induced p-valuation on `M` has that p-rank. -/
-theorem isPValuation_comap_of_sameRank {V : ValuationSubring K} {W : ValuationSubring L}
+theorem isPValuation_comap_of_comap_eq {V : ValuationSubring K} {W : ValuationSubring L}
     (hV : IsPValuation p d V) (hW : IsPValuation p d W)
     {M : Type*} [Field M] [Algebra K M] [Algebra M L] [Algebra K L] [IsScalarTower K M L]
     (hVW : W.comap (algebraMap K L) = V) : IsPValuation p d (W.comap (algebraMap M L)) := by

@@ -321,7 +321,7 @@ theorem algebraMap_surjective_of_forall_exists_valuation_eq [Algebra.IsAlgebraic
     IntermediateField.adjoin.finiteDimensional (Algebra.IsIntegral.isIntegral x)
   set W' := W.comap (algebraMap M L)
   have hVW' : W'.comap (algebraMap K M) = V := W.comap_comap_algebraMap.trans hVW
-  have hW' : IsPValuation p d W' := hV.isPValuation_comap_of_sameRank hW hVW
+  have hW' : IsPValuation p d W' := hV.isPValuation_comap_of_comap_eq hW hVW
   have hval' (y : M) : ∃ c : K, W'.valuation y = W'.valuation (algebraMap K M c) := by
     obtain ⟨c, hc⟩ := hval y
     have hle := ValuationSubring.valuation_algebraMap_le_iff (W := W) (V := W') rfl (y : M)

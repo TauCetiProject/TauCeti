@@ -61,18 +61,17 @@ theorem exists_radical_valuation_eq [HenselianLocalRing W] (hV : IsPValuation p 
   have ht0 : t ≠ 0 := W.valuation.ne_zero_iff.mp (by rwa [ht, W.valuation.ne_zero_iff])
   exact ⟨⟨Units.mk0 t ht0, mem_radicalSubgroup_iff.mpr ⟨n, hn, a, ha⟩⟩, ht⟩
 
-private theorem exists_valuation_sub_lt_natCast_sq (hV : IsPValuation p d V)
+private theorem exists_valuation_sub_lt_natCast (hV : IsPValuation p d V)
     (hW : IsPValuation p d W) (hVW : W.comap (algebraMap K L) = V)
     {n : ℕ} (hn : n ≠ 0) {x : L} (hx : x ∈ W) :
-    ∃ a : V, W.valuation (x - algebraMap K L a) < W.valuation (n : L) ^ 2 := by
+    ∃ a : V, W.valuation (x - algebraMap K L a) < W.valuation (n : L) := by
   have := hW.charZero
   let k := n.factorization p
   obtain ⟨a, ha, z, hz, hxaz⟩ :=
-    hV.exists_eq_algebraMap_add_pow_mul_of_comap_eq hW hVW (k * 2 + 1) hx
+    hV.exists_eq_algebraMap_add_pow_mul_of_comap_eq hW hVW (k + 1) hx
   refine ⟨⟨a, ha⟩, ?_⟩
   rw [hxaz, add_sub_cancel_left, map_mul, map_pow,
-    W.valuation.map_natCast_eq_pow_factorization hW.prime hW.valuation_natCast_lt_one hn,
-    ← pow_mul]
+    W.valuation.map_natCast_eq_pow_factorization hW.prime hW.valuation_natCast_lt_one hn]
   exact (mul_le_of_le_one_right' ((W.valuation_le_one_iff _).mpr hz)).trans_lt
     (pow_lt_pow_right_of_lt_one₀
       (W.valuation.pos_iff.mpr (Nat.cast_ne_zero.mpr hW.prime.ne_zero))
@@ -92,7 +91,7 @@ theorem exists_eq_algebraMap_of_pow_eq_of_valuation_eq [HenselianLocalRing V]
     rw [map_div₀, hx, div_self (W.valuation.ne_zero_iff.mpr haL)]
   have hpow : (x / algebraMap K L a) ^ n = algebraMap K L (c / a ^ n) := by
     rw [div_pow, hxc, map_div₀, map_pow]
-  obtain ⟨y, hy⟩ := hV.exists_valuation_sub_lt_natCast_sq hW hVW hn
+  obtain ⟨y, hy⟩ := hV.exists_valuation_sub_lt_natCast hW hVW hn
     ((W.valuation_le_one_iff _).mp hunit.le)
   obtain ⟨b, hb⟩ := V.exists_eq_algebraMap_of_pow_eq_of_valuation_sub_lt hVW hpow hunit hy
   exact ⟨b * a, by rw [map_mul, ← hb, div_mul_cancel₀ _ haL]⟩
@@ -179,7 +178,7 @@ theorem adjoin_radicalSubgroup_eq_top (hV : IsPValuation p d V)
   have hUV : U.comap (algebraMap K M) = V := W.comap_comap_algebraMap.trans hVW
   have : HenselianLocalRing W := henselianLocalRing_of_comap_eq hVW
   have : HenselianLocalRing U := henselianLocalRing_of_comap_eq hUV
-  have hU : IsPValuation p d U := hV.isPValuation_comap_of_sameRank hW hVW
+  have hU : IsPValuation p d U := hV.isPValuation_comap_of_comap_eq hW hVW
   have hsurj := hU.algebraMap_surjective_of_forall_exists_valuation_eq hW rfl fun x ↦ by
     rcases eq_or_ne x 0 with rfl | hx
     · exact ⟨0, by simp⟩
