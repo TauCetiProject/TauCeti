@@ -44,7 +44,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : ℝ × E �
 
 /-- A causal curve of the cone field `(0, v)` with `v` continuous has the velocity `v` at every
 time. -/
-theorem IsCausalCurve.hasDerivWithinAt (hx : IsCausalCurve (fun q ↦ (0, v q)) D J x)
+theorem IsCausalCurve.hasDerivWithinAt_of_zero (hx : IsCausalCurve (fun q ↦ (0, v q)) D J x)
     (hv : ContinuousOn v D) {t : ℝ} (ht : t ∈ J) :
     HasDerivWithinAt x (v (t, x t)) J t := by
   have hcont : ContinuousOn (fun r ↦ v (r, x r)) J :=
@@ -74,7 +74,7 @@ theorem IsCausalCurve.hasDerivWithinAt (hx : IsCausalCurve (fun q ↦ (0, v q)) 
 theorem isCausalCurve_zero_iff (hv : ContinuousOn v D) :
     IsCausalCurve (fun q ↦ (0, v q)) D J x ↔ J.OrdConnected ∧ (∀ t ∈ J, (t, x t) ∈ D) ∧
       ∀ t ∈ J, HasDerivWithinAt x (v (t, x t)) J t := by
-  refine ⟨fun h ↦ ⟨h.ordConnected, h.mem, fun t ht ↦ h.hasDerivWithinAt hv ht⟩,
+  refine ⟨fun h ↦ ⟨h.ordConnected, h.mem, fun t ht ↦ h.hasDerivWithinAt_of_zero hv ht⟩,
     fun ⟨hJ, hD, hx⟩ ↦ ⟨hJ, hD, fun t ht ↦ ?_, ?_⟩⟩
   · have hcont : ContinuousOn (fun r ↦ v (r, x r)) J := hv.comp
       (continuousOn_id.prodMk fun r hr ↦ (hx r hr).continuousWithinAt) hD
@@ -196,6 +196,6 @@ theorem exists_material_curve_of_mem_futureDomainOfDependence [CompleteSpace E]
   have hinextκ : IsPastInextendible κ D p J x := hinext.of_material_curve hD hv hx
   obtain ⟨rfl, hxS⟩ :=
     hinextκ.eq_Icc_and_mem_of_mem_futureDomainOfDependence hxκ hD.subset hS hp
-  exact ⟨x, hx.apply_fst, hxS, hx.mem, fun t ht ↦ hx.hasDerivWithinAt hv.continuousOn ht⟩
+  exact ⟨x, hx.apply_fst, hxS, hx.mem, fun t ht ↦ hx.hasDerivWithinAt_of_zero hv.continuousOn ht⟩
 
 end TauCeti.CompressibleEuler

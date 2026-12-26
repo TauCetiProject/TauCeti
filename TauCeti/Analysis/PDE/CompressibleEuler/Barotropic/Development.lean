@@ -43,7 +43,8 @@ the slice `ρ ↦ P(ρ, s₀)` on `J`.
 * `TauCeti.CompressibleEuler.EquationOfState.isDevelopment_entropySlice_iff`: the comparison for the
   slice of an equation of state at a constant entropy.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.Development`: the partially ordered type of
-  developments of barotropic data.
+  developments of barotropic data. The order and compatibility are those of
+  `TauCeti.PartialSolution`.
 * `TauCeti.CompressibleEuler.BarotropicEquationOfState.Development.orderIsoFull`: the isomorphism of
   partially ordered sets between the developments of barotropic data and the full developments of
   the same data with constant entropy.
@@ -279,121 +280,27 @@ theorem IsDevelopment.eq_empty_iff (h : e.IsDevelopment t₀ Λ S Ubar D U) : D 
 /-! ### The partially ordered set of developments -/
 
 /-- The developments of the barotropic data `Ū` on `S` at the time `t₀`, for the pressure law `e`
-and the group `Λ` of periods. The field is a function on the whole spacetime; it is normalised to
-vanish off the domain, so that a development is determined by its domain and the values of its field
-there (`Development.ext`). Every pair satisfying `IsDevelopment` gives a term of this type
-(`IsDevelopment.toDevelopment`). -/
-structure Development (e : BarotropicEquationOfState) (t₀ : ℝ)
+and the group `Λ` of periods, ordered by extension. The field of a development is a function on the
+whole spacetime; it is normalised to vanish off the domain, so that a development is determined by
+its domain and the values of its field there (`PartialSolution.ext`). Every pair satisfying
+`IsDevelopment` gives a term of this type (`IsDevelopment.toDevelopment`). -/
+abbrev Development (e : BarotropicEquationOfState) (t₀ : ℝ)
     (Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))) (S : Set (EuclideanSpace ℝ (Fin n)))
-    (Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) where
-  /-- The domain `D` of the development. -/
-  domain : Set (ℝ × EuclideanSpace ℝ (Fin n))
-  /-- The solution `U` of the development. -/
-  field : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)
-  /-- The pair `(D, U)` is a development. -/
-  isDevelopment : e.IsDevelopment t₀ Λ S Ubar domain field
-  /-- The field vanishes off the domain. -/
-  field_eq_zero_of_notMem : ∀ q ∉ domain, field q = 0
+    (Ubar : EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :=
+  PartialSolution (e.IsDevelopment t₀ Λ S Ubar)
+
+/-- The domain and the field of a term of `Development` form a development. -/
+theorem Development.isDevelopment (d : e.Development t₀ Λ S Ubar) :
+    e.IsDevelopment t₀ Λ S Ubar d.domain d.field := d.prop
 
 /-- The development given by a pair `(D, U)`; the field is `U` on `D` and vanishes off `D`. -/
-noncomputable def IsDevelopment.toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    e.Development t₀ Λ S Ubar where
-  domain := D
-  field := D.indicator U
-  isDevelopment := h.congr eqOn_indicator
-  field_eq_zero_of_notMem _ hq := indicator_of_notMem hq U
-
-/-- The domain of the development given by `(D, U)` is `D`. -/
-@[simp]
-theorem IsDevelopment.domain_toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    h.toDevelopment.domain = D := (rfl)
-
-/-- The field of the development given by `(D, U)` is `U`, extended by zero from `D`. -/
-@[simp]
-theorem IsDevelopment.field_toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
-    h.toDevelopment.field = D.indicator U := (rfl)
+noncomputable abbrev IsDevelopment.toDevelopment (h : e.IsDevelopment t₀ Λ S Ubar D U) :
+    e.Development t₀ Λ S Ubar :=
+  .ofIndicator D U (h.congr eqOn_indicator)
 
 namespace Development
 
-variable {d d₁ d₂ : e.Development t₀ Λ S Ubar}
-
-/-- Two developments of the same data are equal if they have the same domain and their fields agree
-on it. -/
-@[ext (iff := false)]
-theorem ext (hD : d₁.domain = d₂.domain) (hU : EqOn d₁.field d₂.field d₁.domain) : d₁ = d₂ := by
-  have h : d₁.field = d₂.field := funext fun q ↦ by
-    by_cases hq : q ∈ d₁.domain
-    · exact hU hq
-    · rw [d₁.field_eq_zero_of_notMem q hq, d₂.field_eq_zero_of_notMem q (hD ▸ hq)]
-  cases d₁
-  cases d₂
-  subst hD h
-  rfl
-
-/-- Two developments of the same data are equal exactly when they have the same domain and their
-fields agree on it. -/
-theorem ext_iff :
-    d₁ = d₂ ↔ d₁.domain = d₂.domain ∧ EqOn d₁.field d₂.field d₁.domain :=
-  ⟨fun h ↦ h ▸ ⟨rfl, eqOn_refl _ _⟩, fun h ↦ ext h.1 h.2⟩
-
-/-- A development is the one given by its domain and its field. -/
-@[simp]
-theorem toDevelopment_isDevelopment (d : e.Development t₀ Λ S Ubar) :
-    d.isDevelopment.toDevelopment = d :=
-  ext rfl eqOn_indicator
-
-/-- Equality of barotropic developments in terms of pairs `(D, U)` which need not be normalised. -/
-@[simp]
-theorem toDevelopment_inj {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment = h₂.toDevelopment ↔ D₁ = D₂ ∧ EqOn U₁ U₂ D₁ := by
-  simp only [ext_iff, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine and_congr_right fun hD ↦ forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq, indicator_of_mem (hD ▸ hq)]
-
-/-- **Barotropic developments are partially ordered by extension**: `(D₁, U₁) ≤ (D₂, U₂)` when
-`D₁ ⊆ D₂` and `U₂ = U₁` on `D₁`. -/
-instance instPartialOrder : PartialOrder (e.Development t₀ Λ S Ubar) where
-  le d₁ d₂ := d₁.domain ⊆ d₂.domain ∧ EqOn d₂.field d₁.field d₁.domain
-  le_refl _ := ⟨Subset.rfl, eqOn_refl _ _⟩
-  le_trans _ _ _ h₁₂ h₂₃ := ⟨h₁₂.1.trans h₂₃.1, (h₂₃.2.mono h₁₂.1).trans h₁₂.2⟩
-  le_antisymm _ _ h₁₂ h₂₁ := ext (h₁₂.1.antisymm h₂₁.1) h₁₂.2.symm
-
-/-- The order of developments: the domain grows and the fields agree on the smaller domain. -/
-theorem le_iff :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain ∧ EqOn d₂.field d₁.field d₁.domain := Iff.rfl
-
-/-- The order of barotropic developments in terms of pairs `(D, U)` which need not be
-normalised. -/
-@[simp]
-theorem toDevelopment_le_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment ≤ h₂.toDevelopment ↔ D₁ ⊆ D₂ ∧ EqOn U₂ U₁ D₁ := by
-  simp only [le_iff, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine and_congr_right fun hsub ↦ forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq, indicator_of_mem (hsub hq)]
-
-/-- Two developments of the same data are compatible when their fields agree on the intersection of
-their domains. -/
-def Compatible (d₁ d₂ : e.Development t₀ Λ S Ubar) : Prop :=
-  EqOn d₁.field d₂.field (d₁.domain ∩ d₂.domain)
-
-/-- The definition of compatibility. -/
-theorem compatible_def :
-    d₁.Compatible d₂ ↔ EqOn d₁.field d₂.field (d₁.domain ∩ d₂.domain) := Iff.rfl
-
-/-- Compatibility of barotropic developments in terms of pairs `(D, U)` which need not be
-normalised. -/
-@[simp]
-theorem compatible_toDevelopment_iff {D₁ D₂ : Set (ℝ × EuclideanSpace ℝ (Fin n))}
-    {U₁ U₂ : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)}
-    (h₁ : e.IsDevelopment t₀ Λ S Ubar D₁ U₁) (h₂ : e.IsDevelopment t₀ Λ S Ubar D₂ U₂) :
-    h₁.toDevelopment.Compatible h₂.toDevelopment ↔ EqOn U₁ U₂ (D₁ ∩ D₂) := by
-  simp only [compatible_def, IsDevelopment.domain_toDevelopment, IsDevelopment.field_toDevelopment]
-  refine forall₂_congr fun q hq ↦ ?_
-  rw [indicator_of_mem hq.1, indicator_of_mem hq.2]
+variable {d₁ d₂ : e.Development t₀ Λ S Ubar}
 
 /-! ### Comparison with the full system -/
 
@@ -408,50 +315,50 @@ noncomputable def orderIsoFull (s₀ : ℝ) :
   toFun d := ((isDevelopment_toEquationOfState_iff s₀).2 d.isDevelopment).toDevelopment
   invFun d := (IsDevelopment.of_toEquationOfState d.isDevelopment).toDevelopment
   left_inv d := by
-    refine ext (by simp) fun q hq ↦ ?_
+    refine PartialSolution.ext (by simp) fun q hq ↦ ?_
     replace hq : q ∈ d.domain := by simpa using hq
     simp [hq]
   right_inv d := by
-    refine EquationOfState.Development.ext (by simp) fun q hq ↦ ?_
+    refine PartialSolution.ext (by simp) fun q hq ↦ ?_
     replace hq : q ∈ d.domain := by simpa using hq
     have := d.isDevelopment.entropy_eq_of_initial (fun _ _ ↦ rfl) hq
     ext1
     · simp [hq]
     · ext1 <;> simp [hq, this]
   map_rel_iff' {d₁ d₂} := by
-    simp only [Equiv.coe_fn_mk, EquationOfState.Development.toDevelopment_le_toDevelopment_iff,
-      le_iff]
-    refine and_congr_right fun _ ↦ forall₂_congr fun q _ ↦ ?_
+    refine (PartialSolution.ofIndicator_le_ofIndicator_iff _ _).trans
+      (and_congr_right fun _ ↦ forall₂_congr fun q _ ↦ ?_)
     simp [Prod.ext_iff]
 
 /-- The comparison with the full system keeps the domain. -/
 @[simp]
 theorem domain_orderIsoFull (s₀ : ℝ) (d : e.Development t₀ Λ S Ubar) :
     (orderIsoFull s₀ d).domain = d.domain :=
-  EquationOfState.IsDevelopment.domain_toDevelopment _
+  PartialSolution.domain_ofIndicator _
 
 /-- On its domain, the full development of a barotropic development has the same density and
 velocity, and the entropy `s₀`. -/
 theorem field_orderIsoFull (s₀ : ℝ) (d : e.Development t₀ Λ S Ubar)
     {q : ℝ × EuclideanSpace ℝ (Fin n)} (hq : q ∈ d.domain) :
     (orderIsoFull s₀ d).field q = ((d.field q).1, (d.field q).2, s₀) :=
-  (congrFun (EquationOfState.IsDevelopment.field_toDevelopment _) q).trans (indicator_of_mem hq _)
+  (congrFun (PartialSolution.field_ofIndicator _) q).trans (indicator_of_mem hq _)
 
 /-- The inverse of the comparison with the full system keeps the domain. -/
 @[simp]
 theorem domain_orderIsoFull_symm (s₀ : ℝ)
     (d : e.toEquationOfState.Development t₀ Λ S (fun x ↦ ((Ubar x).1, (Ubar x).2, s₀))) :
     ((orderIsoFull s₀).symm d).domain = d.domain :=
-  IsDevelopment.domain_toDevelopment (IsDevelopment.of_toEquationOfState d.isDevelopment)
+  PartialSolution.domain_ofIndicator _
 
 /-- The barotropic development of a full development of constant entropy forgets the entropy. -/
+@[simp]
 theorem field_orderIsoFull_symm (s₀ : ℝ)
     (d : e.toEquationOfState.Development t₀ Λ S (fun x ↦ ((Ubar x).1, (Ubar x).2, s₀)))
     (q : ℝ × EuclideanSpace ℝ (Fin n)) :
     ((orderIsoFull s₀).symm d).field q = ((d.field q).1, (d.field q).2.1) := by
   have h : ((orderIsoFull s₀).symm d).field =
       d.domain.indicator fun q ↦ ((d.field q).1, (d.field q).2.1) :=
-    (IsDevelopment.of_toEquationOfState d.isDevelopment).field_toDevelopment
+    PartialSolution.field_ofIndicator _
   by_cases hq : q ∈ d.domain
   · rw [h, indicator_of_mem hq]
   · rw [h, indicator_of_notMem hq, d.field_eq_zero_of_notMem q hq]
@@ -461,42 +368,11 @@ theorem field_orderIsoFull_symm (s₀ : ℝ)
 @[simp]
 theorem compatible_orderIsoFull_iff (s₀ : ℝ) :
     (orderIsoFull s₀ d₁).Compatible (orderIsoFull s₀ d₂) ↔ d₁.Compatible d₂ := by
-  rw [EquationOfState.Development.compatible_def, compatible_def, domain_orderIsoFull,
+  rw [PartialSolution.compatible_def, PartialSolution.compatible_def, domain_orderIsoFull,
     domain_orderIsoFull]
   refine forall₂_congr fun q hq ↦ ?_
   rw [field_orderIsoFull s₀ d₁ hq.1, field_orderIsoFull s₀ d₂ hq.2]
   simp [Prod.ext_iff]
-
-/-- A barotropic development is compatible with itself. -/
-@[refl, simp]
-theorem Compatible.refl (d : e.Development t₀ Λ S Ubar) : d.Compatible d := eqOn_refl _ _
-
-instance instReflCompatible : Std.Refl (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨Compatible.refl⟩
-
-/-- Compatibility of barotropic developments is symmetric. -/
-@[symm]
-theorem Compatible.symm (h : d₁.Compatible d₂) : d₂.Compatible d₁ :=
-  (compatible_orderIsoFull_iff 0).1 ((compatible_orderIsoFull_iff 0).2 h).symm
-
-instance instSymmCompatible : Std.Symm (Compatible (e := e) (t₀ := t₀) (Λ := Λ) (S := S)
-    (Ubar := Ubar)) := ⟨fun _ _ ↦ Compatible.symm⟩
-
-/-- Compatibility of barotropic developments passes to smaller developments. -/
-theorem Compatible.mono {d₁' d₂' : e.Development t₀ Λ S Ubar} (h : d₁.Compatible d₂)
-    (h₁ : d₁' ≤ d₁) (h₂ : d₂' ≤ d₂) : d₁'.Compatible d₂' :=
-  (compatible_orderIsoFull_iff 0).1 <| ((compatible_orderIsoFull_iff 0).2 h).mono
-    ((orderIsoFull 0).monotone h₁) ((orderIsoFull 0).monotone h₂)
-
-/-- Two barotropic developments with a common extension are compatible. -/
-theorem compatible_of_le_of_le (h₁ : d₁ ≤ d) (h₂ : d₂ ≤ d) : d₁.Compatible d₂ :=
-  (Compatible.refl d).mono h₁ h₂
-
-/-- Among compatible barotropic developments, one extends another exactly when its domain is
-larger. -/
-theorem Compatible.le_iff_domain_subset (h : d₁.Compatible d₂) :
-    d₁ ≤ d₂ ↔ d₁.domain ⊆ d₂.domain :=
-  ⟨fun hle ↦ hle.1, fun hsub ↦ ⟨hsub, fun _ hq ↦ (h ⟨hq, hsub hq⟩).symm⟩⟩
 
 end Development
 
