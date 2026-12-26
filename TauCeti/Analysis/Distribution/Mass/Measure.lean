@@ -497,11 +497,6 @@ theorem massMeasure_smul (a : ℝ) (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) :
     rw [massMeasure_of_not_hasLocallyFiniteMass hS, massMeasure_of_not_hasLocallyFiniteMass hS']
     simp
 
-/-- The mass measure of the zero functional is zero. -/
-@[simp]
-theorem massMeasure_zero : massMeasure (0 : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) = 0 :=
-  (massMeasure_eq_zero_iff (by simpa using hasLocallyFiniteMass_zero)).2 (by simp)
-
 /-- The mass measure is invariant under negation: `‖-S‖ = ‖S‖`. -/
 @[simp]
 theorem massMeasure_neg (S : 𝓓^{n}(Ω, F) →L[ℝ] ℝ) : massMeasure (-S) = massMeasure S := by
