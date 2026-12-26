@@ -20,12 +20,13 @@ For Lie algebras `L` and `L'`, this file records some facts about the ideals of 
 ## Main results
 
 * `LieIdeal.isAtom_comap_inf_ker`: if `f : M → L` maps `ker g` onto `L` and `ker f ⊓ ker g = ⊥`,
-  then a simple ideal `I` of `L` gives the simple ideal `f⁻¹(I) ⊓ ker g` of `M`. Conversely, every
-  simple ideal of `M` contained in `ker g` has this form, already if `f` is only surjective
-  (`LieIdeal.exists_isAtom_comap_inf_ker_eq`).
-* `LieIdeal.map_comap_inf_ker`, `LieIdeal.comap_map_inf_ker`: under these hypotheses `I ↦ f⁻¹(I) ⊓
-  ker g` and `J ↦ f(J)` are inverse to each other on the ideals `I` of `L` and the ideals `J` of `M`
-  contained in `ker g`. The second lemma needs only that `f` is surjective.
+  then a simple ideal `I` of `L` gives the simple ideal `f⁻¹(I) ⊓ ker g` of `M`.
+* `LieIdeal.exists_isAtom_comap_inf_ker_eq`: conversely, if `f` is surjective and
+  `ker f ⊓ ker g = ⊥`, then every simple ideal of `M` contained in `ker g` has this form.
+* `LieIdeal.map_comap_inf_ker`: if `f` maps `ker g` onto `L`, then `f(f⁻¹(I) ⊓ ker g) = I` for every
+  ideal `I` of `L`.
+* `LieIdeal.comap_map_inf_ker`: if `f` is surjective and `ker f ⊓ ker g = ⊥`, then
+  `f⁻¹(f(J)) ⊓ ker g = J` for every ideal `J` of `M` contained in `ker g`.
 * `LieIdeal.not_isLieAbelian_comap_inf_ker`: if `f` maps `ker g` onto `L` and `I` is not abelian,
   then neither is `f⁻¹(I) ⊓ ker g`.
 * `LieIdeal.isAtom_comap_fst_inf_ker_snd`, `LieIdeal.isAtom_comap_snd_inf_ker_fst`: a simple
