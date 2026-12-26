@@ -342,7 +342,7 @@ theorem lie_dividedE_dividedF_of_ne {i j : ι} (hij : i ≠ j) (m n : ℕ) :
 private theorem algebraMap_laurentQuantumFactorial (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1)
     (d n : ℕ) : algebraMap ℤ[T;T⁻¹] R
       (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) = n.factorial := by
-  rw [algebraMap_laurentEval_of_eq_one (algebraMap_genericUnit_pow hR d),
+  rw [algebraMap_laurentEval_of_eq_one (algebraMap_genericUnit_pow_eq_one hR d),
     laurentEval_one_laurentQuantumFactorial]
 
 omit [DecidableEq ι] in

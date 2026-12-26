@@ -47,7 +47,7 @@ theorem algebraMap_T_eq_one (h : algebraMap R[T;T⁻¹] A (T 1) = 1) (n : ℤ) :
 
 /-- If `T` maps to `1` in an `R[T;T⁻¹]`-algebra, then so does every power of the unit `T`. The
 exponent is a natural number; for integer powers of `T` see `TauCeti.algebraMap_T_eq_one`. -/
-theorem algebraMap_genericUnit_pow (h : algebraMap R[T;T⁻¹] A (T 1) = 1) (n : ℕ) :
+theorem algebraMap_genericUnit_pow_eq_one (h : algebraMap R[T;T⁻¹] A (T 1) = 1) (n : ℕ) :
     algebraMap R[T;T⁻¹] A (genericUnit R ^ n : R[T;T⁻¹]ˣ) = 1 := by
   rw [Units.val_pow_eq_pow_val, genericUnit_val, map_pow, h, one_pow]
 
