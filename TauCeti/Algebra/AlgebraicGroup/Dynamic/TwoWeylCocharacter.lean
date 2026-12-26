@@ -59,9 +59,9 @@ connected group `G` over a field, the second one gives an equality of groups: th
   `BialgHom.adjointWeightSpace_eq_bot_of_rootSpan_eq_top_of_odd_pairing`: odd weights
   of `2ρ^∨` do not occur when all nontrivial adjoint weights are roots, nor when the roots span the
   character lattice. The variants ending in `of_pairing_eq_neg_one` are for the weight `-1`.
-* `BialgHom.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter`: in
-  characteristic zero, if the roots span the character lattice, `Lie U_G(2ρ^∨)` is layer `2` of the
-  filtration by the eigenvalues of `ad 2ρ^∨`.
+* `BialgHom.comap_lieSubalgebra_unipotentDefiningHopfIdeal_cocharacter_twoWeylCocharacter`: over
+  a domain of characteristic zero, if the roots span the character lattice, `Lie U_G(2ρ^∨)` is layer
+  `2` of the filtration by the eigenvalues of `ad 2ρ^∨`.
 
 ## References
 
