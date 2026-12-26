@@ -13,8 +13,8 @@ import TauCeti.AlgebraicGeometry.Sites.Fpqc
 # Lifting points along coverings of schemes
 
 An fpqc covering sieve of the spectrum of a field `K` contains the morphism `Spec L ⟶ Spec K` of a
-field extension `L` of `K`. Every point of a scheme lies in the image of an open map which belongs to
-a given fppf covering sieve, since flat morphisms locally of finite presentation are open.
+field extension `L` of `K`. Every point of a scheme lies in the image of an open map which belongs
+to a given fppf covering sieve, since flat morphisms locally of finite presentation are open.
 
 ## Main results
 
