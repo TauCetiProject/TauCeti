@@ -21,6 +21,11 @@ inclusion of `Spec H`. Then the points `π (c δ) * s (η δ)` of
 tuple in `Δ^I`, an equivariant point of `(Spec H ⋊ Q)^I`, which acts on the bundles of its
 representations.
 
+## Main definitions
+
+* `TauCeti.CommHopfAlgCat.iteratedTensorProductEquivariantPointsHom`: the homomorphism from the
+  tuples of equivariant points to the equivariant points of the product.
+
 ## Main results
 
 * `TauCeti.CommHopfAlgCat.iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints`: a tuple
@@ -70,5 +75,35 @@ theorem iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints
   rw [map_mul, map_mul, Pi.mul_apply, Pi.mul_apply, iteratedTensorProductPointsMulEquiv_mapValue,
     iteratedTensorProductPointsMulEquiv_mapValue, hπ, MulEquiv.apply_symm_apply]
   exact mem_equivariantPoints.1 (hx i)
+
+/-- The homomorphism from the tuples of equivariant `A`-points of the groups `Spec (K i)`, for the
+homomorphisms `π i`, to the equivariant `A`-points of their product, for the homomorphism with the
+components `π i`. -/
+noncomputable def iteratedTensorProductEquivariantPointsHom :
+    (∀ i, equivariantPoints (A := A) ((π i).hom : K i →ₐ[k] H)) →*
+      equivariantPoints (A := A)
+        ((iteratedTensorProductDesc k K π).hom : iteratedTensorProduct k K →ₐ[k] H) :=
+  ((iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A) K).symm.toMonoidHom.comp
+    (MonoidHom.piMap fun i ↦
+      (equivariantPoints (A := A) ((π i).hom : K i →ₐ[k] H)).subtype)).codRestrict _
+    fun x ↦ iteratedTensorProductPointsMulEquiv_symm_mem_equivariantPoints K π _
+      fun i ↦ (x i).property
+
+/-- The point of a tuple of equivariant points is the point of the product with these
+components. -/
+@[simp]
+theorem coe_iteratedTensorProductEquivariantPointsHom_apply
+    (x : ∀ i, equivariantPoints (A := A) ((π i).hom : K i →ₐ[k] H)) :
+    (iteratedTensorProductEquivariantPointsHom K π x :
+        WithConv (iteratedTensorProduct k K →ₐ[k] A)) =
+      (iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A) K).symm fun i ↦ (x i).val :=
+  (rfl)
+
+/-- The component `i` of the point of a tuple `x` of equivariant points is `x i`. -/
+theorem iteratedTensorProductPointsMulEquiv_iteratedTensorProductEquivariantPointsHom
+    (x : ∀ i, equivariantPoints (A := A) ((π i).hom : K i →ₐ[k] H)) (i : ι) :
+    iteratedTensorProductPointsMulEquiv k (CommAlgCat.of k A) K
+      (iteratedTensorProductEquivariantPointsHom K π x).val i = (x i).val := by
+  rw [coe_iteratedTensorProductEquivariantPointsHom_apply, MulEquiv.apply_symm_apply]
 
 end TauCeti.CommHopfAlgCat
