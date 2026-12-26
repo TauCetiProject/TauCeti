@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap
 public import TauCeti.LinearAlgebra.Finsupp.Transvection
-import TauCeti.Geometry.Manifold.Morse.Bott.Flow
 import TauCeti.LinearAlgebra.Finsupp.TriangularIntMatrix
 
 /-!
