@@ -318,6 +318,11 @@ theorem gluing_patchingTriplesExtendScalars_commSqEquiv (T : π₁.PatchingTripl
   have e₂ := LinearMap.congr_fun
     (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv _ _ _ _
       (op_comp_op_eq_op_comp_op h₂.symm) T.snd) (map (RingHom.op ψ) T.iso.hom.hom.hom x)
+  -- Evaluate `key` at `x`. By definition a composite of morphisms applies them in turn, and
+  -- `finiteProjectiveModulesExtendScalars` acts on them by `BalancedExtension.map`. The lemmas that
+  -- say so do not rewrite the left-hand side of `key`, because the first component of the extended
+  -- triple occurs there both as `((patchingTriplesExtendScalars h₁ h₂).obj T).fst` and as the
+  -- extension of scalars of `T.fst`.
   exact (PatchingTriples.gluing_apply _ _).trans <|
     (congrArg ((patchingTriplesExtendScalars h₁ h₂).obj T).iso.hom.hom.hom e₁.symm).trans <|
       congr($(key).hom.hom x).trans <| e₂.trans

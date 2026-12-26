@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Basic
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Equivalence
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Groupoid
 public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Categorical.Pasting
@@ -202,14 +203,7 @@ lemma mapComp_w {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z)
 def mapIdIso (X : Cᵒᵖ) : map α β (𝟙 X) ≅ 𝟭 (Fiber α β X) :=
   mkNatIso (Functor.isoWhiskerLeft (π₁ _ _) (Cat.Hom.toNatIso (F.mapId' (𝟙 X).toLoc)))
     (Functor.isoWhiskerLeft (π₂ _ _) (Cat.Hom.toNatIso (G.mapId' (𝟙 X).toLoc)))
-    (by
-      ext x
-      simp only [Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.associator_hom_app,
-        Functor.associator_inv_app, Functor.whiskerLeft_app, catCommSq_iso_hom_app,
-        Category.id_comp]
-      -- The identity lives over `(π₂ _ _).obj x`, which is only definitionally `x.snd`.
-      erw [Category.comp_id]
-      exact mapId_w α β X x)
+    (mkNatIso_coherence (map α β (𝟙 X)) (𝟭 (Fiber α β X)) _ _ (mapId_w α β X))
 
 /-- The composition isomorphism of the 2-fiber product at a factorization `f ≫ g = fg`, from the
 composition comparisons of `F` and `G`. -/
@@ -220,14 +214,8 @@ def mapCompIso {X Y Z : Cᵒᵖ} (f : X ⟶ Y) (g : Y ⟶ Z) (fg : X ⟶ Z) (h :
       (Cat.Hom.toNatIso (F.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
     (Functor.isoWhiskerLeft (π₂ _ _)
       (Cat.Hom.toNatIso (G.mapComp' f.toLoc g.toLoc fg.toLoc (congrArg Quiver.Hom.toLoc h))))
-    (by
-      ext x
-      simp only [Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.associator_hom_app,
-        Functor.associator_inv_app, Functor.whiskerLeft_app, catCommSq_iso_hom_app,
-        Category.id_comp]
-      -- The identity lives over `(π₂ _ _).obj x`, which is only definitionally `x.snd`.
-      erw [Category.comp_id]
-      exact mapComp_w α β f g fg (congrArg Quiver.Hom.toLoc h) x)
+    (mkNatIso_coherence (map α β fg) (map α β f ⋙ map α β g) _ _
+      (mapComp_w α β f g fg (congrArg Quiver.Hom.toLoc h)))
 
 end twoFiberProduct
 

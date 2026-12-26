@@ -83,8 +83,10 @@ theorem mem_range_patchedModuleFunctor_map_iff {T T' : π₁.PatchingTriples π�
     {r : T' ⟶ T} (h : i ≫ r ≫ i = i)
     {x : PatchedModule (op_pullback_comm_sq π₁ π₂) T'.gluing.toLinearMap} :
     x ∈ ((patchedModuleFunctor π₁ π₂ hπ).map i).hom.hom.range ↔
-      i.fst.hom.hom (r.fst.hom.hom x.fst) = x.fst ∧ i.snd.hom.hom (r.snd.hom.hom x.snd) = x.snd := by
+      i.fst.hom.hom (r.fst.hom.hom x.fst) = x.fst ∧
+        i.snd.hom.hom (r.snd.hom.hom x.snd) = x.snd := by
   rw [patchedModuleFunctor_map_hom_hom]
+  -- By definition the components of `i ≫ r ≫ i` apply those of `i`, `r` and `i` in turn.
   exact PatchedModule.mem_range_map_iff (PatchingTriples.gluing_map i)
     (PatchingTriples.gluing_map r) (fun x ↦ congr($(h).fst.hom.hom x))
     (fun x ↦ congr($(h).snd.hom.hom x))
@@ -98,6 +100,7 @@ theorem mem_range_patchedModuleFunctor_map_iff_of_idempotent {T : π₁.Patching
     x ∈ ((patchedModuleFunctor π₁ π₂ hπ).map e).hom.hom.range ↔
       e.fst.hom.hom x.fst = x.fst ∧ e.snd.hom.hom x.snd = x.snd := by
   rw [mem_range_patchedModuleFunctor_map_iff hπ (by rw [he, he])]
+  -- By definition the components of `e ≫ e` apply those of `e` twice.
   exact and_congr (Eq.congr_left congr($(he).fst.hom.hom x.fst))
     (Eq.congr_left congr($(he).snd.hom.hom x.snd))
 

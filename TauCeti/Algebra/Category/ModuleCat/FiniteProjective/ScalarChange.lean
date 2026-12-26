@@ -377,9 +377,9 @@ variable {A B C : Type u} [Ring A] [Ring B] [Ring C] (f : A →+* B) (g : B →+
 along a ring homomorphism `k` equal to `g ∘ f` is naturally isomorphic to extending them along `f`
 and then along `g`, through the inverse of `C ⊗_B (B ⊗_A P) ≃ C ⊗_A P`,
 `t ⊗ (s ⊗ p) ↦ (t * g s) ⊗ p` (`TauCeti.BalancedExtension.cancelBaseChange`). The equation `hk`
-admits homomorphisms that are not syntactically the composite, such as
-`RingHom.op (g.comp f) : Rᵐᵒᵖ →+* Tᵐᵒᵖ`. This is the form of `TauCeti.BalancedExtension.functorComp`
-for finitely generated projective modules. -/
+admits homomorphisms that are not syntactically the composite, such as `RingHom.op (v.comp u)` for
+`u : R →+* S` and `v : S →+* T`, which equals `(RingHom.op v).comp (RingHom.op u)`. This is the form
+of `TauCeti.BalancedExtension.functorComp` for finitely generated projective modules. -/
 noncomputable def finiteProjectiveModulesExtendScalarsOfCompIso :
     k.finiteProjectiveModulesExtendScalars ≅
       f.finiteProjectiveModulesExtendScalars ⋙ g.finiteProjectiveModulesExtendScalars :=

@@ -143,8 +143,8 @@ theorem exists_tripleMap_iso [F.Additive] [IsIdempotentComplete C] [T'.Full]
     simpa [θ, α, hr] using
       congrArg (e.inv.app P ≫ ·) (e.hom.naturality (j ≫ biprod.fst)).symm
   -- The isomorphism of the image triple is replaced as a term, because rewriting it leaves the
-  -- image in the types of the composites, where the category laws no longer match. The same holds in
-  -- the next two proofs.
+  -- image in the types of the composites, where the category laws no longer match. The next two
+  -- proofs do the same.
   exact ⟨⟨P, Q, α⟩, ⟨mkIso θ (Iso.refl _) (hθ.trans
     congr($(tripleMap_obj_iso_hom F G e ⟨P, Q, α⟩) ≫ T'.map (𝟙 (F.obj Q))).symm)⟩⟩
 

@@ -121,6 +121,7 @@ theorem finiteProjectiveModulesExtendScalarsCompIso_inv_app_hom_eq_commSqEquiv_s
   LinearMap.ext fun x ↦ (LinearEquiv.eq_symm_apply _).2 <|
     (LinearMap.congr_fun (finiteProjectiveModulesExtendScalarsCompIso_hom_app_hom_eq_commSqEquiv
       f₁ g₁ f₂ g₂ h P) _).symm.trans
+        -- By definition the composite of the two morphisms applies them in turn.
         congr($((finiteProjectiveModulesExtendScalarsCompIso
           f₁ g₁ f₂ g₂ h).inv_hom_id_app P).hom.hom x)
 
