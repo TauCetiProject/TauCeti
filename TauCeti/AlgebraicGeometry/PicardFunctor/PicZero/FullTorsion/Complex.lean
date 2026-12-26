@@ -94,8 +94,8 @@ theorem exists_isSeparable_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_co
   have := X.isFinite_torsion_picardComponent_zero hℓK
   have := X.etale_torsion_picardComponent_zero hℓK
   exact X.exists_isSeparable_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom hℓ
-    (IsLocalRing.closedPoint K) (X.finrank_torsion_picardComponent_zero_complex
-      (by exact_mod_cast hℓ.ne_zero) _)
+    (IsLocalRing.closedPoint K) ((X.finrank_torsion_picardComponent_zero_complex
+      (by exact_mod_cast hℓ.ne_zero) _).trans (by rw [Int.natAbs_natCast]))
 
 /-- **Full `ℓ`-torsion of the Picard group over a subfield of `ℂ`, with the degree bound.** Let `X`
 be a smooth proper geometrically connected curve of genus `g ≥ 2` over a subfield `K` of `ℂ`, and
@@ -117,8 +117,9 @@ theorem exists_finrank_le_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_of_
   have := X.isFinite_torsion_picardComponent_zero hℓK
   have := X.etale_torsion_picardComponent_zero hℓK
   have h := X.exists_finrank_le_and_section_and_nonempty_mulEquiv_ker_zpowGroupHom_of_two_le_genus
-    hℓ (IsLocalRing.closedPoint K) (X.finrank_torsion_picardComponent_zero_complex
-      (by exact_mod_cast hℓ.ne_zero) _) (by rwa [genus_def] at hg)
+    hℓ (IsLocalRing.closedPoint K) ((X.finrank_torsion_picardComponent_zero_complex
+      (by exact_mod_cast hℓ.ne_zero) _).trans (by rw [Int.natAbs_natCast]))
+    (by rwa [genus_def] at hg)
   rwa [← genus_def] at h
 
 end AlgebraicGeometry.Scheme

@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.Basic
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Jacobian
-import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
+import TauCeti.AlgebraicGeometry.AbelianVariety.End.Degree
 import TauCeti.AlgebraicGeometry.Curves.Picard.Smooth
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Etale
 import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Finite
@@ -82,8 +82,7 @@ characteristic: `[n]` is an isogeny for `n ≠ 0`, and `Pic⁰_{X/K}[n]` is its 
 theorem finrank_torsion_picardComponent_zero (hn : n ≠ 0) (s : Spec (.of K)) :
     (GroupScheme.torsion (CommGrp.mk (picardComponent (X ↘ Spec (.of K)) 0)) n).X.hom.finrank s =
       AbelianVariety.deg (AbelianVariety.mulBy (jacobian (X ↘ Spec (.of K))) n) := by
-  rw [Subsingleton.elim s (IsLocalRing.closedPoint K), ← commGrpMk_jacobian_toOver,
-    GroupScheme.torsion_eq_kernel, AbelianVariety.intCast_asHom_eq_mulBy_hom,
-    AbelianVariety.deg_eq_finrank_kernel (AbelianVariety.isIsogeny_mulBy _ hn)]
+  rw [← commGrpMk_jacobian_toOver]
+  exact (jacobian (X ↘ Spec (.of K))).finrank_torsion_eq_deg_mulBy hn s
 
 end AlgebraicGeometry.Scheme
