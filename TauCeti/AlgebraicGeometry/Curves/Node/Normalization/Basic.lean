@@ -50,7 +50,8 @@ incidence data of the dual graph of the curve.
   a scheme over the field through the blowup morphism
   (`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is proper over the field.
 * `AlgebraicGeometry.Scheme.smoothOfRelativeDimension_blowupToBase_singularLocus_comp`: the blowup
-  is smooth of relative dimension one over the field, perfect or not.
+  of a nodal curve, proper or not, is smooth of relative dimension one over the field, perfect or
+  not.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
 * `AlgebraicGeometry.Scheme.normalizationIsoBlowupSingularLocus` identifies the normalization

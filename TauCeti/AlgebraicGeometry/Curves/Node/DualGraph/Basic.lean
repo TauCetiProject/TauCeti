@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.Curves.Node.Normalization.Basic
 public import TauCeti.AlgebraicGeometry.Curves.Normalization
 public import TauCeti.AlgebraicGeometry.IrreducibleOfConnectedDomainStalk
 import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
-import TauCeti.AlgebraicGeometry.Geometrically.Connected
+import TauCeti.AlgebraicGeometry.Geometrically.SepClosed
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 
 /-!
@@ -76,10 +76,8 @@ The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to 
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint` and
   `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_endpoint_eq_iff`: the endpoints of an edge are
   the components carrying the two points over the node.
-* `AlgebraicGeometry.Scheme.dualGraphHalfEdgeEquiv_mem_iff` and
-  `AlgebraicGeometry.Scheme.natCard_inter_preimage_compl_smoothLocus_eq_valence`: a half-edge
-  lies on a component exactly when its endpoint is that vertex, so the number of points of a
-  component over the nodes is the valence of its vertex.
+* `AlgebraicGeometry.Scheme.natCard_inter_preimage_compl_smoothLocus_eq_valence`: the number of
+  points of a component over the nodes is the valence of its vertex.
 * `AlgebraicGeometry.Scheme.map_ends_dualGraph_eq_of_marking`: the dual graphs of a curve with
   two markings have the same edge ends.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv_marking` and
@@ -194,7 +192,7 @@ connected: it is connected, and stays so after every extension of the base field
 instance geometricallyConnected_blowupComponent [IsSepClosed K]
     (v : irreducibleComponents (X.singularLocus K).blowup) :
     GeometricallyConnected ((X.blowupComponent v).toScheme ↘ Spec (.of K)) :=
-  Scheme.Hom.geometricallyConnected_of_isSepClosed _
+  TauCeti.geometricallyConnected_of_isSepClosed _
 
 variable (K) in
 /-- The components of the blowup cover it: every point lies on its own irreducible component. -/
@@ -408,10 +406,10 @@ theorem dualGraphVertexEquiv_endpoint_eq_iff (e : (X.dualGraph p).Edge) (i : Fin
   irreducibleComponentOf_eq_iff
 
 /-- **The half-edges of the dual graph are the branch points.** For a prestable curve `X` over a
-separably closed field with normalization `ν : X^ν ⟶ X`, the pairs of an edge `e` of the dual
-graph and an index `i : Fin 2` correspond to the points of `X^ν` lying over the nodes of `X`, that
-is, outside the inverse image of the smooth locus: the pair `(e, i)` gives the `i`-th point over
-the node of `e`, in the labelling `AlgebraicGeometry.Scheme.branchPointEquiv`. -/
+separably closed field, with `ν : X^ν ⟶ X` the blowup of its singular subscheme, the pairs of an
+edge `e` of the dual graph and an index `i : Fin 2` correspond to the points of `X^ν` lying over the
+nodes of `X`, that is, outside the inverse image of the smooth locus: the pair `(e, i)` gives the
+`i`-th point over the node of `e`, in the labelling `AlgebraicGeometry.Scheme.branchPointEquiv`. -/
 def dualGraphHalfEdgeEquiv :
     (X.dualGraph p).Edge × Fin 2 ≃
       ↥((X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X))ᶜ :=
@@ -419,30 +417,22 @@ def dualGraphHalfEdgeEquiv :
     (Equiv.sigmaEquivProdOfEquiv fun x ↦ (X.branchPointEquiv x).symm).symm.trans <|
       Equiv.sigmaSubtypeFiberEquivSubtype (X.singularLocus K).blowupToBase fun _ ↦ Iff.rfl
 
-/-- The point of the normalization at the half-edge `(e, i)` is the `i`-th point over the node of
-the edge `e`. -/
+/-- The point of the blowup at the half-edge `(e, i)` is the `i`-th point over the node of the
+edge `e`. -/
 @[simp]
 theorem coe_dualGraphHalfEdgeEquiv (h : (X.dualGraph p).Edge × Fin 2) :
     (X.dualGraphHalfEdgeEquiv p h : (X.singularLocus K).blowup) =
       X.branchPointEquiv (X.dualGraphEdgeEquiv p h.1) h.2 :=
   -- Each of the three equivalences composed in `dualGraphHalfEdgeEquiv` keeps the point of the
-  -- normalization; Mathlib has no evaluation lemma for `Equiv.sigmaEquivProdOfEquiv` and
+  -- blowup; Mathlib has no evaluation lemma for `Equiv.sigmaEquivProdOfEquiv` and
   -- `Equiv.sigmaSubtypeFiberEquivSubtype`, so their definitions are unfolded here, once.
   (rfl)
 
-/-- The point of the normalization at the half-edge `(e, i)` lies on the component `v` exactly when
-the `i`-th endpoint of `e` is the vertex of `v`. -/
-theorem dualGraphHalfEdgeEquiv_mem_iff (h : (X.dualGraph p).Edge × Fin 2)
-    (v : irreducibleComponents (X.singularLocus K).blowup) :
-    (X.dualGraphHalfEdgeEquiv p h : (X.singularLocus K).blowup) ∈
-        (v : Set (X.singularLocus K).blowup) ↔
-      (X.dualGraph p).endpoint h.1 h.2 = (X.dualGraphVertexEquiv p).symm v := by
-  rw [Equiv.eq_symm_apply, X.dualGraphVertexEquiv_endpoint_eq_iff, coe_dualGraphHalfEdgeEquiv]
-
 /-- **The number of branch points on a component is the valence of its vertex.** For a prestable
-curve `X` over a separably closed field with normalization `ν : X^ν ⟶ X`, the number of points of
-a component `v` of `X^ν` lying over the nodes of `X` is the valence of `v` in the dual graph. A node
-both of whose branches lie on `v` has two points over it on `v`, and counts twice. -/
+curve `X` over a separably closed field, with `ν : X^ν ⟶ X` the blowup of its singular subscheme,
+the number of points of a component `v` of `X^ν` lying over the nodes of `X` is the valence of `v`
+in the dual graph. A node both of whose branches lie on `v` has two points over it on `v`, and
+counts twice. -/
 theorem natCard_inter_preimage_compl_smoothLocus_eq_valence
     (v : irreducibleComponents (X.singularLocus K).blowup) :
     Nat.card ↥((v : Set (X.singularLocus K).blowup) ∩
@@ -450,9 +440,12 @@ theorem natCard_inter_preimage_compl_smoothLocus_eq_valence
       (X.dualGraph p).valence ((X.dualGraphVertexEquiv p).symm v) := by
   rw [DualGraph.valence_def, ← Fintype.card_subtype, ← Nat.card_eq_fintype_card,
     Nat.card_congr ((X.dualGraphHalfEdgeEquiv p).subtypeEquiv
+      (p := fun h ↦ (X.dualGraph p).endpoint h.1 h.2 = (X.dualGraphVertexEquiv p).symm v)
       (q := fun b ↦ b.val ∈ (v : Set (X.singularLocus K).blowup))
-      fun h ↦ (X.dualGraphHalfEdgeEquiv_mem_iff p h v).symm), Set.preimage_compl, Set.inter_comm]
-  exact (Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _)).symm
+      fun h ↦ by simpa only [Equiv.eq_symm_apply, coe_dualGraphHalfEdgeEquiv] using
+        X.dualGraphVertexEquiv_endpoint_eq_iff p h.1 h.2 v),
+    Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter _ _)]
+  exact Nat.card_congr (Equiv.subtypeEquivRight fun x ↦ by simp [and_comm])
 
 /-- The dual graphs of a curve with two markings `p` and `p'` have the same edge ends: the ends
 of an edge for `p` and of the edge at the same node for `p'` are the same components of the

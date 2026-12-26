@@ -60,13 +60,13 @@ identification is not used here.
 
 * `AlgebraicGeometry.Scheme.etale_branchSchemeToSingularLocus`: the branch scheme of a nodal curve
   over a field is étale over its singular subscheme.
-* `AlgebraicGeometry.Scheme.etale_comap_blowupToBase_singularLocus_subschemeι_comp`: the closed
-  subscheme of the blowup cut out by the inverse image of the singular ideal is étale over the
-  field.
 * `AlgebraicGeometry.Scheme.isFinite_branchSchemeToSingularLocus`: it is finite over the singular
   subscheme.
 * `AlgebraicGeometry.Scheme.finrank_branchSchemeToSingularLocus`: it has rank two over every point
   of the singular subscheme.
+* `AlgebraicGeometry.Scheme.etale_comap_blowupToBase_singularLocus_subschemeι_comp`: for a nodal
+  curve over a field, the closed subscheme of the blowup cut out by the inverse image of the
+  singular ideal is étale over the field.
 * `AlgebraicGeometry.Scheme.exists_isPullback_branchSchemeToSingularLocus`: the branch scheme
   commutes with flat base change of the base ring.
 

@@ -48,8 +48,10 @@ log-canonical degree `TauCeti.DualGraph.logCanonicalDegree` without markings.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 10.3.1: the normalization
   and the dual graph of a semistable curve over an algebraically closed field.
 
-The sources count branch points over the complex numbers or an algebraically closed field. Here the
-degree is computed over a separably closed field, the generality in which the dual graph is defined.
+The Stacks Project counts the two points over a split node over an arbitrary field. The dual graph
+and the degree formulas in the other sources are for curves over the complex numbers or an
+algebraically closed field. Here the degree is computed over a separably closed field, the
+generality in which the dual graph is defined.
 -/
 
 public section
@@ -82,11 +84,6 @@ theorem intersectionNumber_blowupComponent_comap_singularLocus
   let J := (X.singularLocus K).comap (X.singularLocus K).blowupToBase
   have hJ : J.IsEffectiveCartier := (X.singularLocus K).isEffectiveCartier_comap_blowupToBase
   have hJ' : (J.comap (X.blowupComponent v).ι).IsEffectiveCartier := hJ.comap _
-  obtain ⟨s⟩ : Nonempty (Spec (.of K)) := inferInstance
-  rw [LineBundleClass.intersectionNumber_mk_toInvertibleSheaf K _ hJ hJ' s,
-    ← X.natCard_inter_preimage_compl_smoothLocus_eq_valence p v]
-  have : IsFinite ((J.comap (X.blowupComponent v).ι).subschemeι ≫
-      (X.blowupComponent v).toScheme ↘ Spec (.of K)) := hJ'.isFinite_subschemeι_comp
   -- The divisor of `J` on the component is an open subscheme of the scheme of branch points.
   have hpb := J.isPullback_comap_subschemeι (X.blowupComponent v).ι
   have : IsOpenImmersion (IdealSheafData.subschemeMap (J.comap (X.blowupComponent v).ι) J
@@ -98,15 +95,13 @@ theorem intersectionNumber_blowupComponent_comap_singularLocus
     rw [blowupComponent_over, hpb.w_assoc]
     infer_instance
   -- So its degree is the number of its points, the points of `v` over the nodes.
-  have hrange : Set.range ((J.comap (X.blowupComponent v).ι).subschemeι ≫
-      (X.blowupComponent v).ι) = (v : Set (X.singularLocus K).blowup) ∩
+  have himage : (X.blowupComponent v).ι '' ((X.blowupComponent v).ι ⁻¹' (J.support : Set _)) =
+      (v : Set (X.singularLocus K).blowup) ∩
         (X.singularLocus K).blowupToBase ⁻¹' ((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ := by
-    rw [IdealSheafData.range_subschemeι_comp]
-    simp only [J, IdealSheafData.support_comap, TopologicalSpace.Closeds.coe_preimage,
+    simp [J, Set.image_preimage_eq_inter_range, Set.inter_comm,
       X.support_singularLocus_eq_compl_smoothLocus]
-    rw [Set.image_preimage_eq_inter_range, Opens.range_ι, coe_blowupComponent, Set.inter_comm]
-  rw [← Scheme.Hom.natCard_source_eq_finrank_of_etale, neg_inj, Nat.cast_inj,
-    ← Nat.card_range_of_injective ((J.comap (X.blowupComponent v).ι).subschemeι ≫
-      (X.blowupComponent v).ι).isEmbedding.injective, hrange]
+  rw [LineBundleClass.intersectionNumber_mk_toInvertibleSheaf_eq_neg_natCard_of_etale K _ hJ hJ',
+    ← X.natCard_inter_preimage_compl_smoothLocus_eq_valence p v, ← himage,
+    Nat.card_image_of_injective (X.blowupComponent v).ι.isEmbedding.injective]
 
 end AlgebraicGeometry.Scheme
