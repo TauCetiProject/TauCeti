@@ -13,6 +13,7 @@ import TauCeti.Analysis.CompletelyMonotone.Power
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.MellinTransform.PowerLog
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # The positive inverse Mellin kernels `x^{-a} (log (1/x))^{m-1} / (m-1)!`
@@ -145,25 +146,21 @@ theorem logPowerKernel_le_mul_rpow_neg {σ : ℝ} (hσ : a < σ) (hx : 0 ≤ x) 
   rw [logPowerKernel_of_mem_Ioc hx1]
   set y := -Real.log x
   have hy : 0 ≤ y := neg_nonneg.mpr (Real.log_nonpos hx1.1.le hx1.2)
-  have hexp := Real.pow_div_factorial_le_exp (x := (σ - a) * y) (mul_nonneg hε.le hy) (m - 1)
-  have hxe : Real.exp ((σ - a) * y) = x ^ (-(σ - a)) := by
+  -- `y^{m-1} x^{σ-a} = y^{m-1} exp (-(σ - a) y) ≤ (m-1)! / (σ - a)^{m-1}` with `y = log (1/x)`
+  have h := TauCeti.pow_mul_exp_neg_mul_le hε hy (m - 1)
+  have hxe : Real.exp (-(σ - a) * y) = x ^ (σ - a) := by
     rw [Real.rpow_def_of_pos hx1.1]
     congr 1
     ring
-  have hsplit : x ^ (-σ) = x ^ (-a) * x ^ (-(σ - a)) := by
-    rw [← Real.rpow_add hx1.1]
+  have hsplit : x ^ (-σ) = x ^ (-a) / x ^ (σ - a) := by
+    rw [← Real.rpow_sub hx1.1]
     ring_nf
-  -- `(σ - a)^{m-1} y^{m-1} / (m-1)! ≤ exp ((σ - a) y) = x^{a-σ}` with `y = log (1/x)`
-  calc x ^ (-a) * y ^ (m - 1) / (m - 1).factorial
-      = x ^ (-a) * ((σ - a) * y) ^ (m - 1) / (m - 1).factorial * ((σ - a) ^ (m - 1))⁻¹ := by
-        rw [mul_pow]
-        field_simp
-    _ ≤ x ^ (-a) * x ^ (-(σ - a)) * ((σ - a) ^ (m - 1))⁻¹ := by
-        rw [mul_div_assoc, ← hxe]
-        gcongr
-    _ = ((σ - a) ^ (m - 1))⁻¹ * x ^ (-σ) := by
-        rw [hsplit]
-        ring
+  have hxσ : 0 < x ^ (σ - a) := Real.rpow_pos_of_pos hx1.1 _
+  rw [hxe, ← le_div_iff₀ hxσ] at h
+  rw [div_le_iff₀ (Nat.cast_pos.mpr (Nat.factorial_pos _)), hsplit]
+  calc x ^ (-a) * y ^ (m - 1)
+      ≤ x ^ (-a) * ((m - 1).factorial / (σ - a) ^ (m - 1) / x ^ (σ - a)) := by gcongr
+    _ = ((σ - a) ^ (m - 1))⁻¹ * (x ^ (-a) / x ^ (σ - a)) * (m - 1).factorial := by ring
 
 /-- For `σ > a`, the function `t ↦ I_{a,m}(x t)` is integrable against every measure `μ` carried by
 `(0, ∞)` with `∫ t^{-σ} dμ < ∞`. -/

@@ -152,10 +152,10 @@ theorem integral_logPowerKernel_mul_le (ha : 0 ≤ a) (hm : 2 ≤ m) {μ ν : Me
 
 /-- **Positive Mellin comparison.** Let `a ≥ 0`, `a < σ`, `m ≥ 2` and `x > 0`, and let `μ`, `ν` be
 measures carried by `(0, ∞)` with `∫ t^{-σ} dν < ∞`, whose integrated distribution functions
-satisfy `∫_{t < T} μ (-∞, t] dt ≤ ∫_{t < T} ν (-∞, t] dt` for every `T`; then also
-`∫ t^{-σ} dμ < ∞`. The inverse Mellin transforms on the line `Re s = σ` of `(s - a)^{-m} μ̂(s)` and
-`(s - a)^{-m} ν̂(s)` at `x`, with `μ̂(s) = ∫ t^{-s} dμ(t)`, are real, nonnegative and ordered in
-the same way (in the order of `ComplexOrder`). -/
+satisfy `∫_{t < T} μ (-∞, t] dt ≤ ∫_{t < T} ν (-∞, t] dt` for every `T` (no moment assumption on
+`μ` is needed; it follows from the one on `ν`). The inverse Mellin transforms on the line
+`Re s = σ` of `(s - a)^{-m} μ̂(s)` and `(s - a)^{-m} ν̂(s)` at `x`, with `μ̂(s) = ∫ t^{-s} dμ(t)`,
+are real, nonnegative and ordered in the same way (in the order of `ComplexOrder`). -/
 theorem mellinInv_inv_sub_pow_mul_integral_cpow_neg_le (ha : 0 ≤ a) (hm : 2 ≤ m) (hσ : a < σ)
     (hx : 0 < x) {μ ν : Measure ℝ} [SFinite μ] [SFinite ν] (hμ : μ (Iic 0) = 0)
     (hν : ν (Iic 0) = 0) (hνσ : Integrable (fun t ↦ t ^ (-σ)) ν)

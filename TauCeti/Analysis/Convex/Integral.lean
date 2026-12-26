@@ -58,7 +58,7 @@ multiplication by a real number and continuity is automatic).
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
 `ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. A function convex
-on `(0, ∞)` with limit `0` at `+∞` is the integral of minus its right derivative over `(t, ∞)`
+on `(c, ∞)` with limit `0` at `+∞` is the integral of minus its right derivative over `(t, ∞)`
 (`ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`). On a whole
 finite-dimensional space of positive dimension, the exponential of a convex function is never
 integrable for an additive Haar measure (`ConvexOn.lintegral_exp_eq_top`).
@@ -114,7 +114,7 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
   on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
-* `ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`: a function that is convex on `(0, ∞)` and
+* `ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin`: a function that is convex on `(c, ∞)` and
   tends to `0` at `+∞` is the integral of minus its right derivative.
 * `ConvexOn.lintegral_exp_eq_top`: the exponential of a convex function on a finite-dimensional
   real normed space of positive dimension has infinite integral for every additive Haar measure.
@@ -447,17 +447,17 @@ theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure 
 /-! ### Convex functions as integrals of their right derivatives -/
 
 open Filter in
-/-- A function `f` that is convex on `(0, ∞)` and tends to `0` at `+∞` is the integral of minus its
-right derivative: `f t = ∫_{v > t} (-f'₊(v)) dv` for `t > 0`. -/
-theorem ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin {f : ℝ → ℝ}
-    (hconv : ConvexOn ℝ (Ioi 0) f) (hlim : Tendsto f atTop (𝓝 0)) {t : ℝ} (ht : 0 < t) :
+/-- A function `f` that is convex on `(c, ∞)` and tends to `0` at `+∞` is the integral of minus its
+right derivative: `f t = ∫_{v > t} (-f'₊(v)) dv` for `t > c`. -/
+theorem ConvexOn.ofReal_eq_setLIntegral_Ioi_neg_derivWithin {f : ℝ → ℝ} {c : ℝ}
+    (hconv : ConvexOn ℝ (Ioi c) f) (hlim : Tendsto f atTop (𝓝 0)) {t : ℝ} (ht : c < t) :
     ENNReal.ofReal (f t) = ∫⁻ v in Ioi t, ENNReal.ofReal (-derivWithin f (Ioi v) v) := by
-  have hanti := hconv.antitoneOn_of_tendsto (IsUpperSet.Ioi 0) hlim
+  have hanti := hconv.antitoneOn_of_isBoundedUnder (IsUpperSet.Ioi c) hlim.isBoundedUnder_le
   set g : ℝ → ℝ := fun v ↦ -derivWithin f (Ioi v) v
   -- the fundamental theorem of calculus with right derivatives on `[t, b]`
   have hFTC (b : ℝ) (hb : t ≤ b) :
       ENNReal.ofReal (f t - f b) = ∫⁻ v in Ioc t b, ENNReal.ofReal (g v) := by
-    have hsub : uIcc t b ⊆ Ioi 0 := fun v hv ↦ by
+    have hsub : uIcc t b ⊆ Ioi c := fun v hv ↦ by
       rw [uIcc_of_le hb] at hv; exact ht.trans_le hv.1
     have hmono : MonotoneOn (fun v ↦ derivWithin f (Ioi v) v) (uIcc t b) :=
       hconv.monotoneOn_rightDeriv.mono (by rwa [interior_Ioi])
