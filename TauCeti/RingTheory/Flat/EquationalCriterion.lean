@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.QuotSMulTop
-import Mathlib.RingTheory.Flat.EquationalCriterion
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -32,6 +32,10 @@ combination of solutions of the system modulo `J`.
   an ideal `J`.
 * `Module.Flat.exists_eq_sum_smul_add_smul_of_sum_smul_mem`: its case `J = (x)`, with the error
   term written as `x` times a vector.
+* `Module.Flat.isTrivialRelation_of_isTrivialRelation_smul`: if `M ⧸ x M` is flat over `R ⧸ (x)`
+  and `x` is regular on `R` and `M`, a vector `v` with `x • v` a trivial relation is itself a
+  trivial relation. In terms of `Tor`, `x` is a nonzerodivisor on `Tor₁ ^ R (R ⧸ I, M)` for
+  every finitely generated ideal `I`.
 
 ## References
 
@@ -136,6 +140,43 @@ theorem exists_eq_sum_smul_add_smul_of_sum_smul_mem
   refine ⟨k, A, Y, z, fun i ↦ ?_, fun s t ↦ Ideal.mem_span_singleton.mp (hfA s t)⟩
   rw [(hz i).2]
   abel
+
+/-- If `x` is a nonzerodivisor on `R` and on `M` and `M ⧸ x M` is flat over `R ⧸ (x)`, then a
+vector `v` for which `x • v` is a trivial relation for `c` is itself a trivial relation for `c`.
+In particular, `x` is a nonzerodivisor on `Tor₁ ^ R (R ⧸ I, M)` for every finitely generated
+ideal `I`, as the quotient of the relations of `c` by the trivial ones is this `Tor` group for
+`I` spanned by the entries of `c`. -/
+theorem isTrivialRelation_of_isTrivialRelation_smul
+    [Flat (R ⧸ Ideal.span {x}) (QuotSMulTop x M)] (hxR : IsSMulRegular R x)
+    (hxM : IsSMulRegular M x) {ι : Type*} [Fintype ι] {c : ι → R} {v : ι → M}
+    (h : IsTrivialRelation c (x • v)) : IsTrivialRelation c v := by
+  obtain ⟨l, a, y, hy, ha⟩ := h
+  -- `y` solves the system `a` modulo `x M`, so up to `x M` it is a combination of solutions of
+  -- the system modulo `x`.
+  obtain ⟨k, A, Y, w, hyw, haA⟩ := exists_eq_sum_smul_add_smul_of_sum_smul_mem a y fun s ↦ by
+    rw [← hy s]
+    exact Submodule.smul_mem_pointwise_smul _ _ _ trivial
+  choose E hE using haA
+  -- Cancelling `x` writes `v` through the generators `Y` and `w`.
+  have hv (s : ι) : v s = ∑ t, E s t • Y t + ∑ j, a s j • w j := by
+    refine hxM ?_
+    calc x • v s = ∑ j, a s j • y j := hy s
+      _ = ∑ t, (∑ j, a s j * A j t) • Y t + x • ∑ j, a s j • w j := by
+        simp only [hyw, smul_add, Finset.sum_add_distrib, Finset.smul_sum, Finset.sum_smul,
+          smul_smul]
+        rw [Finset.sum_comm]
+        simp only [mul_comm x, ← smul_smul]
+      _ = x • (∑ t, E s t • Y t + ∑ j, a s j • w j) := by
+        simp only [hE, smul_add, Finset.smul_sum, smul_smul]
+  refine ⟨k + l, fun s ↦ Fin.append (E s) (a s), Fin.append Y w, fun s ↦ ?_, fun t ↦ ?_⟩
+  · simp [Fin.sum_univ_add, hv s]
+  · refine Fin.addCases (fun t ↦ hxR ?_) (fun j ↦ by simpa using ha j) t
+    simp only [Fin.append_left, smul_eq_mul, mul_zero, Finset.mul_sum]
+    calc ∑ s, x * (c s * E s t) = ∑ s, c s * ∑ j, a s j * A j t :=
+          Finset.sum_congr rfl fun s _ ↦ by rw [hE]; ring
+      _ = ∑ j, (∑ s, c s * a s j) * A j t := by
+          simp only [Finset.mul_sum, Finset.sum_mul, mul_assoc]; exact Finset.sum_comm
+      _ = 0 := by simp [ha]
 
 end Relative
 
