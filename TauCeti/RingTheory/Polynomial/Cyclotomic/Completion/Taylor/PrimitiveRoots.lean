@@ -136,17 +136,6 @@ theorem continuous_taylorAtPrimitiveRoots [TopologicalSpace A] (hn : n ∈ S) :
   let := PowerSeries.WithPiTopology.instTopologicalSpace A
   exact continuous_pi fun ξ ↦ by simpa using continuous_taylorAt hn (ξ : A) _
 
-/-! ### All primitive roots as one root -/
-
-omit [NeZero n] in
-/-- `Φ_n` divides every polynomial over `R ⊆ A` vanishing at the root `(ξ)_ξ` of `Φ_n` in
-`∏_ξ A`, if `A` contains a primitive `n`-th root of unity. -/
-private theorem cyclotomic_dvd_of_aeval_primitiveRoots_val_eq_zero [FaithfulSMul R A] {ζ : A}
-    (hζ : IsPrimitiveRoot ζ n) {p : R[X]}
-    (hp : aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) p = 0) : cyclotomic n R ∣ p :=
-  hζ.cyclotomic_dvd_iff_forall_aeval_eq_zero.2 fun ξ hξ ↦ by
-    simpa [aeval_pi_apply] using congrFun hp ⟨ξ, hξ⟩
-
 /-! ### Injectivity -/
 
 /-- **The order of the joint expansion.** Let `A` be a domain containing `R` and a primitive `n`-th
@@ -157,7 +146,7 @@ theorem forall_X_pow_dvd_taylorAtPrimitiveRoots_iff [FaithfulSMul R A] {ζ : A}
     (∀ ξ, PowerSeries.X ^ k ∣ taylorAtPrimitiveRoots A (Set.mem_singleton n) x ξ) ↔
       fromPoly R {n} (cyclotomic n R) ^ k ∣ x := by
   rw [← X_pow_dvd_taylorAt_iff (B := primitiveRoots n A → A) aeval_primitiveRoots_val_cyclotomic
-    (fun p ↦ cyclotomic_dvd_of_aeval_primitiveRoots_val_eq_zero (R := R) (A := A) (p := p) hζ)
+    (fun _ ↦ hζ.cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero.2)
     aeval_primitiveRoots_val_derivative_cyclotomic_mem_nonZeroDivisors]
   simp only [PowerSeries.X_pow_dvd_iff]
   exact ⟨fun h m hm ↦ funext fun ξ ↦ by simpa using h ξ m hm,
@@ -176,7 +165,7 @@ theorem taylorAtPrimitiveRoots_injective [FaithfulSMul R A] (hS : IsCycloAdjConn
   intro x y hxy
   refine restrict_injective_of_isCycloAdjConnected hS (Set.singleton_nonempty n) hnS <|
     taylorAt_singleton_injective (B := primitiveRoots n A → A) aeval_primitiveRoots_val_cyclotomic
-      (fun p ↦ cyclotomic_dvd_of_aeval_primitiveRoots_val_eq_zero (R := R) (A := A) (p := p) hζ)
+      (fun _ ↦ hζ.cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero.2)
       aeval_primitiveRoots_val_derivative_cyclotomic_mem_nonZeroDivisors ?_
   ext k ξ
   simpa using congrArg (PowerSeries.coeff k) (congrFun hxy ξ)

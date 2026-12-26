@@ -33,9 +33,10 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   `Φ_e(X + 1)` for such a root `ζ`.
 * `Polynomial.aeval_primitiveRoots_val_cyclotomic`: the primitive `n`-th roots of unity `ξ` of a
   domain `A` form together a root of `Φ_n` in `∏_ξ A`.
-* `IsPrimitiveRoot.cyclotomic_dvd_iff_forall_aeval_eq_zero`: over a subring of a domain `A`
-  containing a primitive `n`-th root of unity, `Φ_n` divides exactly the polynomials vanishing at
-  all primitive `n`-th roots of unity of `A`.
+* `IsPrimitiveRoot.cyclotomic_dvd_iff_forall_aeval_eq_zero`,
+  `IsPrimitiveRoot.cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero`: over a subring of a domain
+  `A` containing a primitive `n`-th root of unity, `Φ_n` divides exactly the polynomials vanishing
+  at all primitive `n`-th roots of unity of `A`, that is at the root of `Φ_n` in `∏_ξ A`.
 * `Polynomial.nthRoots_one_eq_cons_roots_sum_range_X_pow`: the `n`-th roots of unity are `1`
   together with the roots of `∑ k < n, X ^ k`, over any integral domain.
 * `Polynomial.roots_sum_range_X_pow`, `Polynomial.roots_X_pow_add_one`, and
@@ -106,6 +107,16 @@ theorem cyclotomic_dvd_iff_forall_aeval_eq_zero {n : ℕ} {R A : Type*} [CommRin
     (cyclotomic.monic n R), map_cyclotomic, cyclotomic_eq_prod_X_sub_primitiveRoots hζ,
     Finset.prod_X_sub_C_dvd_iff]
   simp only [IsRoot.def, eval_map_algebraMap]
+
+/-- Let `A` be a domain containing `R` and a primitive `n`-th root of unity. The cyclotomic
+polynomial `Φ_n` divides a polynomial over `R` exactly when that polynomial vanishes at the root
+`(ξ)_ξ` of `Φ_n` in `∏_ξ A` formed by all primitive `n`-th roots of unity `ξ` of `A`. -/
+theorem cyclotomic_dvd_iff_aeval_primitiveRoots_val_eq_zero {n : ℕ} {R A : Type*} [CommRing R]
+    [CommRing A] [IsDomain A] [Algebra R A] [FaithfulSMul R A] {ζ : A} (hζ : IsPrimitiveRoot ζ n)
+    {p : R[X]} :
+    cyclotomic n R ∣ p ↔ aeval (fun ξ : primitiveRoots n A ↦ (ξ : A)) p = 0 := by
+  rw [hζ.cyclotomic_dvd_iff_forall_aeval_eq_zero, aeval_pi_apply, _root_.funext_iff]
+  simp only [Subtype.forall, Pi.zero_apply]
 
 end IsPrimitiveRoot
 
