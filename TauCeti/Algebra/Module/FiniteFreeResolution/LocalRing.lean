@@ -17,6 +17,10 @@ public import Mathlib.RingTheory.LocalRing.Module
 A finite module of projective dimension at most `n` over a Noetherian local ring has a finite
 free resolution of length at most `n`. Convert a bounded finite projective resolution term by
 term using freeness of finite projective modules over local rings.
+
+Without the Noetherian hypothesis, a module over a local ring has a finite free resolution of
+length at most `n` exactly when it has a resolution of length at most `n` by finitely generated
+projective modules (`TauCeti.Module.isFPD_iff_hasFiniteFreeResolutionLE`).
 -/
 
 public section
@@ -59,5 +63,22 @@ theorem HasFiniteFreeResolutionLE.of_hasProjectiveDimensionLE
     HasFiniteFreeResolutionLE R n M := by
   obtain ⟨r, hr⟩ := TauCeti.exists_finiteProjectiveResolution_of_hasProjectiveDimensionLE hM
   exact (of_finiteProjectiveResolution r).mono hr
+
+/-- **Over a local ring, finite projective resolutions can be taken free**: a module has a
+resolution of length at most `n` by finitely generated projective modules exactly when it has one
+by finite free modules. -/
+theorem isFPD_iff_hasFiniteFreeResolutionLE {R : Type u} [CommRing R] [IsLocalRing R] {n : ℕ}
+    {M : Type u} [AddCommGroup M] [Module R M] :
+    IsFPD R M n ↔ HasFiniteFreeResolutionLE R n M := by
+  refine ⟨fun h ↦ ?_, HasFiniteFreeResolutionLE.isFPD⟩
+  induction n generalizing M with
+  | zero =>
+    obtain ⟨_, _⟩ := IsFPD.zero_iff.mp h
+    have : Module.Free R M := Module.free_of_flat_of_isLocalRing
+    exact hasFiniteFreeResolutionLE_zero
+  | succ n ih =>
+    have := h.isPseudoCoherentOver.finite
+    obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' R M
+    exact hasFiniteFreeResolutionLE_succ_iff.mpr ⟨k, f, hf, ih ((IsFPD.succ_iff_ker hf).mp h)⟩
 
 end TauCeti.Module
