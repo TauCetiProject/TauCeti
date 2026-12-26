@@ -597,12 +597,10 @@ theorem exists_contMDiffOn_jet_eq {n : ℕ∞ω} [IsManifold I n M]
       (extChartAt I x x) (extChartAt I x y)) (FirstJetBundle.baseSet (H := H) F V x) :=
     ((contDiff_finiteJetPolynomial r _ _).contMDiff.comp_contMDiffOn
       contMDiffOn_extChartAt).mono fun y hy ↦ ((mem_baseSet_iff F V).1 hy).2
-  refine ((ManifoldTotalSpace.contMDiff_homeomorph_symm n F V I).comp_contMDiffOn
-    ((ManifoldTotalSpace.contMDiffOn_trivialization_symm (IB := I) (IF := 𝓘(𝕜, F)) e).comp
-      (contMDiffOn_id.prodMk hP) fun y hy ↦ e.mem_target.2 ((mem_baseSet_iff F V).1 hy).1)).congr
-    fun y hy ↦ ?_
-  rw [Function.comp_apply, Function.comp_apply, Homeomorph.symm_apply_apply, id,
-    ← e.mk_symm ((mem_baseSet_iff F V).1 hy).1, taylorSection]
+  exact ((ManifoldTotalSpace.contMDiff_homeomorph_symm n F V I).comp_contMDiffOn
+    (ManifoldTotalSpace.contMDiffOn_totalSpaceMk_trivialization_symm e hP
+      fun y hy ↦ ((mem_baseSet_iff F V).1 hy).1)).congr fun y _ ↦ by
+    rw [Function.comp_apply, Homeomorph.symm_apply_apply, taylorSection]
 
 /-! ### Smoothness of the holonomic prolongation -/
 
