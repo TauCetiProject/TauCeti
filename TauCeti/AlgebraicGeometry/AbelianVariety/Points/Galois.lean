@@ -12,6 +12,7 @@ public import TauCeti.FieldTheory.GaloisCohomology.DiscreteGalRep
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LowDegree
 public import TauCeti.Topology.Algebra.GroupAction.ForcedDiscrete
 public import TauCeti.Topology.Algebra.GroupAction.QuotientAddGroup
+import TauCeti.FieldTheory.GaloisCohomology.ResMapExplicit
 import TauCeti.RepresentationTheory.Continuous.TopRep.Zsmul
 
 /-!
@@ -53,6 +54,9 @@ homomorphism `φ : A ⟶ B` induces an equivariant map `A(Lˢ) → B(Lˢ)`, whos
 * `AbelianVariety.pointCoeffBaseChange_smul`: `A(Lˢ) → A(Mˢ)` is equivariant along `G_M → G_L`.
 * `AbelianVariety.ker_pointCoeffMap_mulBy`: the kernel of `[n]` on `A(Lˢ)` is the `n`-torsion.
 * `AbelianVariety.pointRepH1Equiv_explicitCoeff1`: `pointRepH1Equiv` is natural in `A`.
+* `AbelianVariety.explicitMap1_eq_zero_of_resMap_pointRepH1Equiv_eq_zero`: a class whose image under
+  `pointRepH1Equiv` restricts to zero over an extension `M` of `K` has zero pullback along every
+  embedding `Kˢ → Mˢ`.
 
 ## References
 
@@ -572,6 +576,21 @@ theorem pointRepH1Equiv_apply (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) 
           (fun g P ↦ (pointRepEquiv_smul g P).trans (TopRep.distribMulAction_smul _ g _).symm)
           x) :=
   galRepOfModuleH1Equiv_apply ℤ K (A.PointCoeff K) x
+
+/-- **A class of `H¹(K, A)` that is trivial in `H¹(M, A(Kˢ))` pulls back to zero**, for an extension
+`M` of `K`, along any embedding `τ : Kˢ → Mˢ` and any equivariant map `f` from `A(Kˢ)` to a
+topological `G_M`-module. -/
+theorem explicitMap1_eq_zero_of_resMap_pointRepH1Equiv_eq_zero {P : Type*} [AddCommGroup P]
+    [TopologicalSpace P] [IsTopologicalAddGroup P] [DistribMulAction (AbsoluteGaloisGroup M) P]
+    [ContinuousSMul (AbsoluteGaloisGroup M) P]
+    (τ : SeparableClosure K →ₐ[K] SeparableClosure M) (f : A.PointCoeff K →+ P)
+    (hf : ∀ (g : AbsoluteGaloisGroup M) (Q : A.PointCoeff K),
+      f (absoluteGaloisGroupMap τ g • Q) = g • f Q)
+    {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)}
+    (hx : (_root_.ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
+      (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0) :
+    explicitMap1 _ _ _ _ (absoluteGaloisGroupMap τ) f continuous_of_discreteTopology hf x = 0 :=
+  explicitMap1_absoluteGaloisGroupMap_eq_zero_of_resMap_eq_zero ℤ τ f hf hx
 
 /-- **The map of representations `A(Kˢ) → B(Kˢ)`** of a homomorphism `φ : A ⟶ B`. -/
 def pointRepMap (φ : A ⟶ B) : A.pointRep ⟶ B.pointRep :=

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Basic
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Etale
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Cohomology
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
@@ -282,6 +281,7 @@ theorem kerRes_kummerMap {M : Type u} [Field M] [Algebra K M] [Algebra L M] [IsS
 /-- **The Kummer map is natural in commutative squares**: for `φ ≫ β = α ≫ φ'`, the map
 `H¹(G_L, A(Lˢ)[φ]) → H¹(G_L, A'(Lˢ)[φ'])` induced by `α` sends the Kummer class of `P` to that of
 `β(P)`. -/
+@[simp]
 theorem explicitCoeff1_kerCoeffMap_kummerMap (φ' : A' ⟶ B') [Etale (Hom.toSchemeHom φ')]
     (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ') (P : B.Points L) :
     explicitCoeff1 _ _ (kerCoeffMap L α β h) continuous_of_discreteTopology (kummerMap L φ P) =

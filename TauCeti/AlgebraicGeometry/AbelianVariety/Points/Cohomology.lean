@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Points.Galois
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
 import TauCeti.FieldTheory.GaloisCohomology.EmbeddingIndependence
-import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality.Zsmul
 import TauCeti.RepresentationTheory.Homological.ContCohomology.Torsion
 
 /-!
@@ -45,6 +44,10 @@ A commutative square `φ ≫ β = α ≫ φ'` of homomorphisms induces a map `A(
 * `AbelianVariety.pointRes_explicitCoeff1_pointCoeffMap` and
   `AbelianVariety.pointRes_explicitCoeff1_kerSubtype`: restriction commutes with the maps induced
   by a homomorphism and by the inclusion of its kernel.
+* `AbelianVariety.pointRes_eq_zero_of_resMap_eq_zero`: a class that is trivial in
+  `H¹(M, A(Kˢ))` is trivial in `H¹(M, A(Mˢ))`.
+* `AbelianVariety.explicitCoeff1_pointCoeffMap_mul`: the map induced on `H¹(G_L, A(Lˢ))` by a
+  homomorphism is additive for the pointwise group law on homomorphisms.
 * `AbelianVariety.explicitCoeff1_pointCoeffMap_mulBy`: `[n]` acts on `H¹(G_L, A(Lˢ))` as
   multiplication by `n`.
 * `AbelianVariety.isAddTorsion_H1_pointCoeff`: `H¹(G_L, A(Lˢ))` is a torsion group.
@@ -63,20 +66,48 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 open TauCeti.ContCohomology
+open scoped Hom
 
 universe u
 
 variable {K : Type u} [Field K] {A B A' B' : AbelianVariety K}
   {L : Type u} [Field L] [Algebra K L] {M : Type u} [Field M] [Algebra K M]
 
-/-! ### Multiplication by integers and torsion -/
+/-! ### The group law on homomorphisms, and torsion -/
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+`H¹(G_L, A(Lˢ))`. -/
+@[simp]
+theorem explicitCoeff1_pointCoeffMap_mul (φ ψ : A ⟶ B) :
+    explicitCoeff1 _ _ (pointCoeffMap L (φ * ψ)) continuous_of_discreteTopology =
+      explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology +
+        explicitCoeff1 _ _ (pointCoeffMap L ψ) continuous_of_discreteTopology :=
+  explicitCoeff1_eq_add _ _ _ _ _ _ _ _ (pointCoeffMap_mul φ ψ)
+
+/-- The trivial homomorphism induces the zero map on `H¹(G_L, A(Lˢ))`. -/
+theorem explicitCoeff1_pointCoeffMap_one :
+    explicitCoeff1 _ _ (pointCoeffMap L (1 : A ⟶ B)) continuous_of_discreteTopology = 0 :=
+  explicitCoeff1_eq_zero _ _ _ _ fun P ↦ by
+    rw [pointCoeffMap_one, DistribMulActionHom.zero_apply]
+
+/-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
+multiple of its map on `H¹(G_L, A(Lˢ))`. -/
+@[simp]
+theorem explicitCoeff1_pointCoeffMap_zpow (φ : A ⟶ B) (n : ℤ) :
+    explicitCoeff1 _ _ (pointCoeffMap L (φ ^ n)) continuous_of_discreteTopology =
+      n • explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology := by
+  simpa only [AddMonoidHom.mk'_apply, toMul_zsmul, toMul_ofMul] using
+    map_zsmul (AddMonoidHom.mk' (fun g : Additive (A ⟶ B) ↦
+      explicitCoeff1 _ _ (pointCoeffMap L g.toMul) continuous_of_discreteTopology)
+        fun g h ↦ explicitCoeff1_pointCoeffMap_mul g.toMul h.toMul) n (Additive.ofMul φ)
 
 /-- **The endomorphism `[n]` acts on `H¹(G_L, A(Lˢ))` as multiplication by `n`.** -/
 @[simp]
 theorem explicitCoeff1_pointCoeffMap_mulBy (n : ℤ)
     (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :
-    explicitCoeff1 _ _ (pointCoeffMap L (mulBy A n)) continuous_of_discreteTopology x = n • x :=
-  explicitCoeff1_eq_zsmul _ _ _ _ (pointCoeffMap_mulBy n) x
+    explicitCoeff1 _ _ (pointCoeffMap L (mulBy A n)) continuous_of_discreteTopology x = n • x := by
+  simp only [mulBy_eq_zpow, explicitCoeff1_pointCoeffMap_zpow, pointCoeffMap_id]
+  rw [smul_apply, explicitCoeff1_id, AddMonoidHom.id_apply]
 
 variable (A L) in
 /-- **`H¹(G_L, A(Lˢ))` is a torsion group**: a class is split by a finite extension of `L`, whose
@@ -95,6 +126,7 @@ variable {φ : A ⟶ B} {φ' : A' ⟶ B'}
 
 /-- The map on the cohomology of kernels induced by a commutative square is compatible with
 `H¹(G, A[φ]) → H¹(G, A)`. -/
+@[simp]
 theorem explicitCoeff1_kerSubtype_kerCoeffMap (α : A ⟶ A') (β : B ⟶ B') (h : φ ≫ β = α ≫ φ')
     (x : H1 (AbsoluteGaloisGroup L) (KerCoeff L φ)) :
     explicitCoeff1 _ _ (pointCoeffMap L φ').kerSubtype continuous_of_discreteTopology
@@ -244,5 +276,16 @@ theorem pointRes_eq_zero_of_algHom {N : Type u} [Field N] [Algebra K N] [Algebra
       ← IsScalarTower.algebraMap_apply L M N]
   rw [← pointRes_pointRes τ (IsSepClosed.lift : SeparableClosure M →ₐ[M] SeparableClosure N) τ',
     hx, map_zero]
+
+/-- **A class that is trivial in `H¹(M, A(Kˢ))` is trivial in `H¹(M, A(Mˢ))`.** Let `M` be an
+extension of `K`. If the restriction to the absolute Galois group of `M` of a class of `H¹(K, A)`
+vanishes with coefficients in `A(Kˢ)`, then its restriction `A.pointRes τ` with coefficients in
+`A(Mˢ)` vanishes, for any embedding `τ` of separable closures. -/
+theorem pointRes_eq_zero_of_resMap_eq_zero (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
+    {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)}
+    (hx : (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
+      (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0) : A.pointRes τ x = 0 := by
+  rw [pointRes_eq_explicitMap1]
+  exact explicitMap1_eq_zero_of_resMap_pointRepH1Equiv_eq_zero τ _ _ hx
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

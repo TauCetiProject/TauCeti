@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Selmer
-import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
+import TauCeti.AlgebraicGeometry.AbelianVariety.Dimension.Zero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Ample
 
 /-!

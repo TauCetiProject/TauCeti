@@ -44,10 +44,12 @@ that map is an isomorphism (Milne, Remark 3.10), but this is not proved here.
 * `AbelianVariety.shafarevichTateGroup_eq_shafarevichTateGroup`: independence of the embeddings.
 * `AbelianVariety.pointRes_mem_shafarevichTateGroup`: restriction to an extension of `L` maps the
   Tate–Shafarevich group into the one of the extension.
+* `AbelianVariety.mem_ker_shafarevichTateMap_iff` and
+  `AbelianVariety.mem_ker_classicalShaMap_iff`: the kernels of the induced maps, in `H¹`.
+* `AbelianVariety.shafarevichTateMap_mul` and `AbelianVariety.classicalShaMap_mul`: the induced maps
+  are additive for the pointwise group law on homomorphisms.
 * `AbelianVariety.shafarevichTateMap_mulBy` and `AbelianVariety.classicalShaMap_mulBy`: `[n]`
   induces multiplication by `n`.
-* `AbelianVariety.pointRes_eq_zero_of_resMap_eq_zero`: a class that is trivial in
-  `H¹(M, A(Kˢ))` is trivial in `H¹(M, A(Mˢ))`.
 * `AbelianVariety.shaToClassicalSha_injective` and `AbelianVariety.shaToClassicalSha_shaMap`: the
   comparison with `A.sha` is injective and natural in `A`.
 
@@ -65,6 +67,7 @@ open CategoryTheory AlgebraicGeometry
 namespace TauCeti.AlgebraicGeometry.AbelianVariety
 
 open TauCeti.ContCohomology TauCeti.GlobalNumberFields
+open scoped Hom
 
 universe u
 
@@ -178,6 +181,14 @@ theorem coe_shafarevichTateMap (φ : A ⟶ B) (x : A.shafarevichTateGroup τ) :
         (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) :=
   (rfl)
 
+/-- **The kernel of the map of Tate–Shafarevich groups**: the classes of `A.shafarevichTateGroup τ`
+that `φ` sends to zero in `H¹(G_L, B(Lˢ))`. -/
+theorem mem_ker_shafarevichTateMap_iff {φ : A ⟶ B} {x : A.shafarevichTateGroup τ} :
+    x ∈ (shafarevichTateMap τ φ).ker ↔
+      explicitCoeff1 _ _ (pointCoeffMap L φ) continuous_of_discreteTopology
+        (x : H1 (AbsoluteGaloisGroup L) (A.PointCoeff L)) = 0 := by
+  rw [AddMonoidHom.mem_ker, ← ZeroMemClass.coe_eq_zero, coe_shafarevichTateMap]
+
 @[simp]
 theorem shafarevichTateMap_id : shafarevichTateMap τ (𝟙 A) = .id _ :=
   AddMonoidHom.ext fun x ↦ Subtype.ext <| by
@@ -196,6 +207,50 @@ theorem shafarevichTateMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     exact DFunLike.congr_fun (explicitCoeff1_comp _ _ _ _ continuous_of_discreteTopology
       continuous_of_discreteTopology) _
 
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+Tate–Shafarevich groups. -/
+@[simp]
+theorem shafarevichTateMap_mul (φ ψ : A ⟶ B) :
+    shafarevichTateMap τ (φ * ψ) = shafarevichTateMap τ φ + shafarevichTateMap τ ψ :=
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    simp only [coe_shafarevichTateMap, explicitCoeff1_pointCoeffMap_mul, add_apply,
+      AddSubgroup.coe_add]
+
+/-- The trivial homomorphism induces the zero map on Tate–Shafarevich groups. -/
+@[simp]
+theorem shafarevichTateMap_one : shafarevichTateMap τ (1 : A ⟶ B) = 0 :=
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    simp only [coe_shafarevichTateMap, explicitCoeff1_pointCoeffMap_one, zero_apply,
+      ZeroMemClass.coe_zero]
+
+/-- A finite product of homomorphisms, for the pointwise group law, induces the sum of their maps on
+Tate–Shafarevich groups. -/
+@[simp]
+theorem shafarevichTateMap_finset_prod {J : Type*} (s : Finset J) (g : J → (A ⟶ B)) :
+    shafarevichTateMap τ (∏ j ∈ s, g j) = ∑ j ∈ s, shafarevichTateMap τ (g j) := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons j s hj ih => rw [Finset.prod_cons, Finset.sum_cons, shafarevichTateMap_mul, ih]
+
+/-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
+multiple of its map on Tate–Shafarevich groups. -/
+@[simp]
+theorem shafarevichTateMap_zpow (φ : A ⟶ B) (n : ℤ) :
+    shafarevichTateMap τ (φ ^ n) = n • shafarevichTateMap τ φ :=
+  AddMonoidHom.ext fun x ↦ Subtype.ext <| by
+    simp only [coe_shafarevichTateMap, explicitCoeff1_pointCoeffMap_zpow, smul_apply,
+      AddSubgroup.coe_zsmul]
+
+/-- The pointwise inverse of a homomorphism induces the negated map on Tate–Shafarevich groups. -/
+@[simp]
+theorem shafarevichTateMap_inv (φ : A ⟶ B) :
+    shafarevichTateMap τ φ⁻¹ = -shafarevichTateMap τ φ :=
+  AddMonoidHom.ext fun x ↦ by
+    rw [neg_apply]
+    refine eq_neg_of_add_eq_zero_left <|
+      (DFunLike.congr_fun (shafarevichTateMap_mul τ φ⁻¹ φ) x).symm.trans ?_
+    rw [inv_mul_cancel, shafarevichTateMap_one, zero_apply]
+
 /-- **The endomorphism `[n]` acts on the Tate–Shafarevich group as multiplication by `n`.** -/
 @[simp]
 theorem shafarevichTateMap_mulBy (n : ℤ) (x : A.shafarevichTateGroup τ) :
@@ -213,65 +268,6 @@ theorem ker_shafarevichTateMap_mulBy (n : ℤ) :
   exact (Submodule.mem_torsionBy_iff n x).symm
 
 end Family
-
-/-! ### Comparison with the coefficients `A(Kˢ)` -/
-
-section Comparison
-
-attribute [local instance] TopRep.distribMulAction
-
-/-- **A class that is trivial in `H¹(M, A(Kˢ))` is trivial in `H¹(M, A(Mˢ))`.** Let `M` be an
-extension of `K`. If the restriction to the absolute Galois group of `M` of a class of `H¹(K, A)`
-vanishes with coefficients in `A(Kˢ)`, then its restriction `A.pointRes τ` with coefficients in
-`A(Mˢ)` vanishes, for any embedding `τ` of separable closures. -/
-theorem pointRes_eq_zero_of_resMap_eq_zero {M : Type u} [Field M] [Algebra K M]
-    (τ : SeparableClosure K →ₐ[K] SeparableClosure M)
-    {x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)}
-    (hx : (ContinuousCohomology.resMap (Field.absoluteGaloisGroup.map (algebraMap K M))
-      (𝟙 (A.pointRep.res _)) 1).hom (A.pointRepH1Equiv x) = 0) : A.pointRes τ x = 0 := by
-  let ρ := Field.absoluteGaloisGroup.map (algebraMap K M)
-  -- `ρ` is restriction along some embedding `τ'` of separable closures; use it instead of `τ`.
-  obtain ⟨τ', hτ'⟩ := exists_absoluteGaloisGroupMap_eq_map K M
-  rw [pointRes_eq_pointRes τ τ']
-  -- `Y` is `A(Kˢ)` as a representation of the absolute Galois group of `M`.
-  let Y : TopRep ℤ (Field.absoluteGaloisGroup M) :=
-    TopRep.res (ρ : Field.absoluteGaloisGroup M →* Field.absoluteGaloisGroup K) A.pointRep
-  have : DiscreteTopology Y.V := inferInstanceAs (DiscreteTopology A.pointRep.V)
-  let e : A.PointCoeff K ≃+ Y.V := A.pointRepEquiv
-  have hsmul (g : Field.absoluteGaloisGroup M) (P : A.PointCoeff K) :
-      g • e P = e (absoluteGaloisGroupMap τ' (absoluteGaloisGroupRestrictEquiv M g) • P) := by
-    rw [← hτ']
-    exact (A.pointRepEquiv_smul (ρ g) P).symm
-  have : ContinuousSMul (Field.absoluteGaloisGroup M) Y.V :=
-    ⟨(continuous_smul (M := Field.absoluteGaloisGroup K) (X := A.pointRep.V)).comp
-      (ρ.continuous.prodMap continuous_id)⟩
-  rw [pointRepH1Equiv_apply] at hx
-  have h0 := Y.explicitH1AddEquivContinuousCohomologyOfDiscrete.injective <|
-    (A.pointRep.explicitH1AddEquivContinuousCohomologyOfDiscrete_map Y ρ (𝟙 _)
-      (AddMonoidHom.id A.pointRep.V) (fun _ ↦ rfl) _).symm.trans <| hx.trans (map_zero _).symm
-  -- Push the vanishing class forward along `A(Kˢ) → A(Mˢ)`.
-  let q : Y.V →+ A.PointCoeff M :=
-    (A.pointCoeffBaseChange τ').comp e.symm.toAddMonoidHom
-  have hqe (P : A.PointCoeff K) : q (e P) = A.pointCoeffBaseChange τ' P :=
-    congrArg _ (e.symm_apply_apply P)
-  have hq (g : AbsoluteGaloisGroup M) (y : Y.V) :
-      q ((absoluteGaloisGroupRestrictEquiv M).symm g • y) = g • q y := by
-    obtain ⟨P, rfl⟩ := e.surjective y
-    rw [hsmul, ContinuousMulEquiv.apply_symm_apply, hqe, hqe, pointCoeffBaseChange_smul]
-  have h1 := congrArg (explicitMap1 _ Y.V _ _
-    (absoluteGaloisGroupRestrictEquiv M).symm.toContinuousMonoidHom q
-    continuous_of_discreteTopology hq) h0
-  rw [map_zero] at h1
-  refine Eq.trans ?_ h1
-  rw [pointRes_eq_explicitMap1]
-  refine DFunLike.congr_fun ((explicitMap1_congr_of_eq _ _ _ _ _ _ _ _ ?_ ?_).trans
-    ((explicitMap1_comp ..).trans (congrArg (AddMonoidHom.comp _) (explicitMap1_comp ..)))) x
-  · refine ContinuousMonoidHom.ext fun g ↦ ?_
-    refine (congrArg _ ((absoluteGaloisGroupRestrictEquiv M).apply_symm_apply g).symm).trans ?_
-    exact (hτ' _).symm
-  · exact AddMonoidHom.ext fun P ↦ (hqe P).symm
-
-end Comparison
 
 /-! ### Number fields -/
 
@@ -342,6 +338,14 @@ theorem coe_classicalShaMap (φ : A ⟶ B) (x : A.classicalSha) :
         (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) :=
   (rfl)
 
+/-- **The kernel of the map of classical Tate–Shafarevich groups**: the classes of `A.classicalSha`
+that `φ` sends to zero in `H¹(G_K, B(Kˢ))`. -/
+theorem mem_ker_classicalShaMap_iff {φ : A ⟶ B} {x : A.classicalSha} :
+    x ∈ (classicalShaMap φ).ker ↔
+      explicitCoeff1 _ _ (pointCoeffMap K φ) continuous_of_discreteTopology
+        (x : H1 (AbsoluteGaloisGroup K) (A.PointCoeff K)) = 0 :=
+  mem_ker_shafarevichTateMap_iff _
+
 @[simp]
 theorem classicalShaMap_id : classicalShaMap (𝟙 A) = .id _ :=
   shafarevichTateMap_id _
@@ -351,6 +355,38 @@ theorem classicalShaMap_id : classicalShaMap (𝟙 A) = .id _ :=
 theorem classicalShaMap_comp (φ : A ⟶ B) (ψ : B ⟶ C) :
     classicalShaMap (φ ≫ ψ) = (classicalShaMap ψ).comp (classicalShaMap φ) :=
   shafarevichTateMap_comp _ φ ψ
+
+/-- The product of two homomorphisms in the pointwise group law induces the sum of their maps on
+classical Tate–Shafarevich groups. -/
+@[simp]
+theorem classicalShaMap_mul (φ ψ : A ⟶ B) :
+    classicalShaMap (φ * ψ) = classicalShaMap φ + classicalShaMap ψ :=
+  shafarevichTateMap_mul _ φ ψ
+
+/-- The trivial homomorphism induces the zero map on classical Tate–Shafarevich groups. -/
+@[simp]
+theorem classicalShaMap_one : classicalShaMap (1 : A ⟶ B) = 0 :=
+  shafarevichTateMap_one _
+
+/-- A finite product of homomorphisms, for the pointwise group law, induces the sum of their maps on
+classical Tate–Shafarevich groups. -/
+@[simp]
+theorem classicalShaMap_finset_prod {J : Type*} (s : Finset J) (g : J → (A ⟶ B)) :
+    classicalShaMap (∏ j ∈ s, g j) = ∑ j ∈ s, classicalShaMap (g j) := 
+  shafarevichTateMap_finset_prod _ s g
+
+/-- An integer power of a homomorphism, for the pointwise group law, induces the corresponding
+multiple of its map on classical Tate–Shafarevich groups. -/
+@[simp]
+theorem classicalShaMap_zpow (φ : A ⟶ B) (n : ℤ) :
+    classicalShaMap (φ ^ n) = n • classicalShaMap φ :=
+  shafarevichTateMap_zpow _ φ n
+
+/-- The pointwise inverse of a homomorphism induces the negated map on classical
+Tate–Shafarevich groups. -/
+@[simp]
+theorem classicalShaMap_inv (φ : A ⟶ B) : classicalShaMap φ⁻¹ = -classicalShaMap φ := 
+  shafarevichTateMap_inv _ φ
 
 /-- **The endomorphism `[n]` acts on the classical Tate–Shafarevich group as multiplication by
 `n`.** -/
