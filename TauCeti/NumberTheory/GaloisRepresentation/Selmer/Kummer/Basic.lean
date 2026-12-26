@@ -28,7 +28,8 @@ A map `ψ : Gal(Ω/E) → ℤ/ℓ^ν` has **Kummer type** of exponent `e`
 (`TauCeti.GaloisRep.HasKummerType`) if it is locally constant for the Krull topology and, on `G_ν`,
 it is a homomorphism with `ψ ∘ σ = -ψ` and `ψ(g a g⁻¹) = χ(g) ^ (e + 1) ψ(a)`. The motivating
 examples come from dual Selmer classes over a CM field: restrict the class to `G_ν` and extend by
-`0` to `Gal(Ω/E)`. That these have Kummer type is not proved here. The results below are the steps
+`0` to `Gal(Ω/E)`; Kummer maps of relation settings have Kummer type by
+`TauCeti.GaloisRep.IsKummerMap.hasKummerType`. The results below are the steps
 of the choice of Taylor–Wiles places in a triangle that use only this type. The first only uses
 that `ψ` is additive on the kernel of `χ` and multiplied by `χ(γ) ^ (e + 1)` under conjugation by
 one fixed `γ`, and specialises `MonoidHom.exists_forall_apply_eq_zero_and_apply_eq_prod`, stated for

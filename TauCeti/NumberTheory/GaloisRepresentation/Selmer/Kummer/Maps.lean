@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Algebra.AddCircle
-public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.KummerType
+public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Kummer.Basic
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.RelationSetting
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.FieldTheory.KrullTopology
