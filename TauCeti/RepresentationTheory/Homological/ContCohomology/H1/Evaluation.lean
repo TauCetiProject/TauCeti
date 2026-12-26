@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.ExplicitFunctoriality
+
+import TauCeti.RepresentationTheory.Homological.ContCohomology.Unramified
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Naturality of evaluation on continuous first cohomology
@@ -14,6 +18,23 @@ An equivariant map sends differences `g • m - m` to differences, hence acts on
 quotients by `g - 1`. This action commutes with evaluating cocycles at `g`, even when
 evaluation fails to be bijective. In particular, this compares procyclic evaluation
 isomorphisms for different classes of coefficients.
+
+The evaluation `H1.evalCoinvariants g x` of a class at `g` in `M ⧸ (g - 1)M` vanishes when `x`
+restricts to zero on a subgroup containing `g`
+(`Subgroup.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero`). Whether it vanishes does not change
+when `g` is multiplied by an element acting trivially at which a representing cocycle vanishes
+(`TauCeti.ContCohomology.H1.evalCoinvariants_mk_mul_eq_zero_iff`). On an irreducible module over a
+field, a class nonzero on a normal subgroup `N` acting trivially is detected by evaluation at some
+element of every coset `N g` for which `g - 1` is not surjective
+(`TauCeti.ContCohomology.H1.exists_evalCoinvariants_mul_ne_zero`): otherwise a representing cocycle
+would take all its values on `N` in the proper subspace `(g - 1)M`, while those values span a
+nonzero invariant subspace.
+
+## References
+
+* CaptainSude (pseudonymous), *Every elliptic curve over a CM number field is modular*,
+  GitHub release v1.0.0 (2026), proof of Lemma 3.4, for
+  `TauCeti.ContCohomology.H1.exists_evalCoinvariants_mul_ne_zero`.
 -/
 
 public section
@@ -147,6 +168,30 @@ theorem H1.evalCoinvariants_inv_eq_zero_iff (g : G) (x : H1 G M) :
     rw [H1.evalCoinvariants_mk_eq_zero_iff, H1.evalCoinvariants_mk_eq_zero_iff]
     exact ⟨fun h ↦ by simpa using hdir g⁻¹ z h, hdir g z⟩
 
+/-- **Vanishing of the evaluation is unchanged by a trivially acting element killed by the
+cocycle.** If `u` acts trivially on `M` and the cocycle `z` vanishes at `u`, then the class of `z`
+evaluates to zero at `g * u` exactly when it does at `g`. -/
+theorem H1.evalCoinvariants_mk_mul_eq_zero_iff (z : Z1 G M) (g : G) {u : G}
+    (hu : ∀ m : M, u • m = m) (hzu : (z : G → M) u = 0) :
+    H1.evalCoinvariants (g * u) (z : H1 G M) = 0 ↔ H1.evalCoinvariants g (z : H1 G M) = 0 := by
+  rw [H1.evalCoinvariants_mk_eq_zero_iff, H1.evalCoinvariants_mk_eq_zero_iff,
+    apply_mul_eq_of_mem_Z1 z.property g hzu]
+  simp only [mul_smul, hu]
+
+/-- **A class restricting to zero on `U` evaluates to zero at every element of `U`.** If
+`explicitRes1 G M U x = 0` and `γ ∈ U`, then `H1.evalCoinvariants γ x = 0`. -/
+theorem _root_.Subgroup.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero (U : Subgroup G)
+    {γ : G} (hγ : γ ∈ U) {x : H1 G M} (hx : explicitRes1 G M U x = 0) :
+    H1.evalCoinvariants γ x = 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+    rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hx
+    obtain ⟨m, hm⟩ := hx
+    have hγm := hm ⟨γ, hγ⟩
+    simp only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,
+      Subgroup.smul_def, AddMonoidHom.id_apply] at hγm
+    exact (H1.evalCoinvariants_mk_eq_zero_iff γ z).2 ⟨m, hγm⟩
+
 /-- **Restriction vanishes iff coinvariant evaluation at a detecting element vanishes.** If `γ ∈ U`
 and every cocycle representing `x` that vanishes at `γ` vanishes throughout `U`, then
 `explicitRes1 G M U x = 0` if and only if `H1.evalCoinvariants γ x = 0`. -/
@@ -154,25 +199,50 @@ theorem _root_.Subgroup.explicitRes1_eq_zero_iff_evalCoinvariants_eq_zero (U : S
     (hγ : γ ∈ U) {x : H1 G M}
     (hvan : ∀ z : Z1 G M, (z : H1 G M) = x → (z : G → M) γ = 0 → ∀ g ∈ U, (z : G → M) g = 0) :
     explicitRes1 G M U x = 0 ↔ H1.evalCoinvariants γ x = 0 := by
-  rw [H1.evalCoinvariants_eq_zero_iff]
-  constructor
-  · intro hx
-    induction x using QuotientAddGroup.induction_on with
-    | H z =>
-      rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff] at hx
-      obtain ⟨m, hm⟩ := hx
-      let b : Z1 G M := ⟨d0 G M m, B1_le_Z1 G M (d0_mem_B1 m)⟩
-      refine ⟨z - b, ?_, ?_⟩
-      · have hb : (b : H1 G M) = 0 := H1pi_eq_zero_iff.mpr (d0_mem_B1 m)
-        rw [QuotientAddGroup.mk_sub, hb, sub_zero]
-      · have hγm := hm ⟨γ, hγ⟩
-        simp only [cocyclesMap1_apply, ContinuousMonoidHom.subgroupSubtype_apply,
-          Subgroup.smul_def] at hγm
-        simp [b, d0_apply, hγm]
-  · rintro ⟨z, rfl, hzγ⟩
-    rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff]
-    refine ⟨0, fun u ↦ ?_⟩
-    simpa [cocyclesMap1_apply] using (hvan z rfl hzγ u u.property).symm
+  refine ⟨U.evalCoinvariants_eq_zero_of_explicitRes1_eq_zero hγ, fun hx ↦ ?_⟩
+  obtain ⟨z, rfl, hzγ⟩ := (H1.evalCoinvariants_eq_zero_iff γ x).1 hx
+  rw [explicitRes1_mk, H1pi_eq_zero_iff, mem_B1_iff]
+  refine ⟨0, fun u ↦ ?_⟩
+  simpa [cocyclesMap1_apply] using (hvan z rfl hzγ u u.property).symm
+
+/-- **Coinvariant evaluation detects classes on an irreducible module.** Let `M` be an irreducible
+representation of `G` over a field `k`, `N` a normal subgroup acting trivially on `M` and `x` a
+class whose restriction to `N` is nonzero. If `g - 1` is not surjective on `M`, then
+`H1.evalCoinvariants (n * g) x ≠ 0` for some `n ∈ N`. -/
+theorem H1.exists_evalCoinvariants_mul_ne_zero {k : Type*} [Field k] [Module k M]
+    [SMulCommClass G k M] [(Representation.ofDistribMulAction k G M).IsIrreducible]
+    {N : Subgroup G} [N.Normal] (hN : ∀ (n : N) (m : M), (n : G) • m = m) {x : H1 G M}
+    (hx : explicitRes1 G M N x ≠ 0) {g : G}
+    (hg : LinearMap.range (Representation.ofDistribMulAction k G M g - 1) ≠ ⊤) :
+    ∃ n ∈ N, H1.evalCoinvariants (n * g) x ≠ 0 := by
+  induction x using QuotientAddGroup.induction_on with
+  | H z =>
+  by_contra! h
+  set W := LinearMap.range (Representation.ofDistribMulAction k G M g - 1)
+  -- On `N g` the cocycle takes values in `W = (g - 1)M`, hence so it does on `N`.
+  have hmem (n : G) (hn : n ∈ N) : (z : G → M) (n * g) ∈ W := by
+    obtain ⟨m, hm⟩ := (H1.evalCoinvariants_mk_eq_zero_iff _ z).1 (h n hn)
+    refine ⟨m, ?_⟩
+    rw [← hm, mul_smul, hN ⟨n, hn⟩]
+    simp
+  have hval (n : G) (hn : n ∈ N) : (z : G → M) n ∈ W := by
+    have h1 := hmem 1 N.one_mem
+    rw [one_mul] at h1
+    simpa [map_mul_of_smul_eq_self_of_mem_Z1 z.property (hN ⟨n, hn⟩) g] using
+      W.sub_mem (hmem n hn) h1
+  -- The values on `N` form a nonzero `G`-stable set, since `z (a n a⁻¹) = a • z n`.
+  obtain ⟨n, hn⟩ : ∃ n : N, (z : G → M) n ≠ 0 := by
+    by_contra! h0
+    exact hx ((N.explicitRes1_mk_eq_zero_iff_of_smul_eq_self hN z).2 h0)
+  refine hg (top_le_iff.1 ?_)
+  rw [← Representation.IsIrreducible.span_range_apply_eq_top
+    (ρ := Representation.ofDistribMulAction k G M) hn, Submodule.span_le]
+  rintro _ ⟨a, rfl⟩
+  have hc : (z : G → M) (a * n * a⁻¹) = a • (z : G → M) n := by
+    have h := groupCohomology.smul_apply_inv_mul_mul_of_isCocycle₁ (mem_Z1_iff.1 z.property).2 a⁻¹ n
+    rwa [inv_inv, hN n, sub_self, zero_add, inv_smul_eq_iff] at h
+  have := hval _ (‹N.Normal›.conj_mem _ n.property a)
+  rwa [hc] at this
 
 end GroupEvalCoinvariants
 
