@@ -85,11 +85,8 @@ theorem mem_grading_rightDual_piece_iff (M : TypeOneModuleCat D k) {μ : X}
 theorem finrank_grading_rightDual_piece (M : TypeOneModuleCat D k) (μ : X) :
     Module.finrank k ((Mᘁ : TypeOneModuleCat D k).grading.piece μ) =
       Module.finrank k (M.grading.piece (-μ)) := by
-  rw [grading_rightDual, InternalGrading.map_piece]
-  refine (LinearEquiv.finrank_map_eq
-    (dualEquiv k (IntegralFormBaseChange D k) M.obj).symm _).trans ?_
-  rw [InternalGrading.dual_piece, (M.grading.dualPieceEquiv μ).finrank_eq,
-    Subspace.dual_finrank_eq]
+  rw [grading_rightDual]
+  exact finrank_map_dual_piece M.grading _ μ
 
 end TypeOneModuleCat
 
