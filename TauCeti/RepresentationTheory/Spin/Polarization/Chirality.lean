@@ -12,9 +12,12 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Fock.Basic
 -- Private: the involution eigenspaces, orthonormal-basis orthogonality, the parity of the
 -- dimension, list products of endomorphisms and the half-spin dimensions are used only inside
 -- proofs.
+import TauCeti.Analysis.Normed.Module.QuadraticMap
+import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 import TauCeti.Geometry.Symplectic.Finrank
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
+import TauCeti.LinearAlgebra.Eigenspace.Smul
 import TauCeti.LinearAlgebra.End.Basic
 import TauCeti.RepresentationTheory.Spin.Dimension
 
@@ -35,7 +38,8 @@ induced by `J`, that is, when some positively oriented orthonormal basis has the
 `(u₁, J u₁, …, u_ℓ, J u_ℓ)`: then **`Γ` acts on `⋀ W` by exterior parity**, the grade involution
 of the exterior algebra. Consequently the positive half-spinors are the even forms, which contain
 the vacuum `1`, the negative half-spinors are the odd forms, and both have complex dimension
-`2 ^ (ℓ - 1)` when `ℓ ≠ 0`. Reversing the orientation negates `Γ`
+`2 ^ (ℓ - 1)` when `ℓ ≠ 0`; when `ℓ = 0` the dimensions are `1` and `0`. Reversing the
+orientation negates `Γ`
 (`CliffordAlgebra.complexVolume_neg_orientation`) and so interchanges the two labels.
 
 In dimension four `Γ` is the chirality element `-c(e₁) c(e₂) c(e₃) c(e₄)`
@@ -56,9 +60,12 @@ of `V` is always of this kind.
   `TauCeti.AlmostComplexStructure.eigenspace_fockAction_complexVolume_neg_one`: the `+1` and `-1`
   eigenspaces of `Γ` are the even and odd half-spin summands `TauCeti.spinPlus` and
   `TauCeti.spinMinus`.
-* `TauCeti.AlmostComplexStructure.finrank_eigenspace_fockAction_complexVolume_one` and
-  `TauCeti.AlmostComplexStructure.finrank_eigenspace_fockAction_complexVolume_neg_one`: both
-  half-spinor spaces have complex dimension `2 ^ (ℓ - 1)`.
+* `TauCeti.AlmostComplexStructure.finrank_eigenspace_fockAction_complexVolume_one_of_ne_zero` and
+  `TauCeti.AlmostComplexStructure.finrank_eigenspace_fockAction_complexVolume_neg_one`: for
+  `ℓ ≠ 0` and either orientation, both half-spinor spaces have complex dimension `2 ^ (ℓ - 1)`.
+* `TauCeti.AlmostComplexStructure.finrank_eigenspace_fockAction_complexVolume_one`: the positive
+  half-spinor count including dimension zero, for the orientation of an orthonormal basis. There
+  the natural-number exponent `ℓ - 1` is `0`, as is right.
 * `TauCeti.AlmostComplexStructure.realFockAction_chirality`,
   `TauCeti.AlmostComplexStructure.positiveHalfSpinors_realFockAction` and
   `TauCeti.AlmostComplexStructure.eigenspace_realFockAction_chirality_neg_one`: the
@@ -175,31 +182,73 @@ theorem eigenspace_fockAction_complexVolume_neg_one (b : OrthonormalBasis (Fin n
   rw [Module.End.mem_eigenspace_iff, J.fockAction_complexVolume hQJ hQnd hQ b hb hbJ,
     AlgHom.toLinearMap_apply, neg_one_smul, involute_eq_neg_iff, mem_spinMinus]
 
+/-- In positive dimension both eigenspaces of `Γ` have dimension `2 ^ (n / 2 - 1)`, whatever the
+orientation of `V`: for one orientation they are the even and the odd forms, and reversing the
+orientation exchanges them. -/
+private theorem finrank_eigenspace_fockAction_complexVolume_of_ne_zero
+    (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
+    finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) 1) =
+        2 ^ (n / 2 - 1) ∧
+      finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) (-1)) =
+        2 ^ (n / 2 - 1) := by
+  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by
+    rw [Fact.out (p := finrank ℝ V = n)]; omega)
+  -- An adapted basis induces one of the two orientations.
+  obtain ⟨b, hbJ⟩ : ∃ b : OrthonormalBasis (Fin n) ℝ V,
+      ∀ (k : ℕ) (hk : 2 * k + 1 < n), b ⟨2 * k + 1, hk⟩ = J (b ⟨2 * k, by omega⟩) := by
+    obtain ⟨ℓ, rfl⟩ : ∃ ℓ, n = 2 * ℓ := by
+      obtain ⟨ℓ, hℓ⟩ := even_of_almostComplexStructure (n := n) J
+      exact ⟨ℓ, by omega⟩
+    obtain ⟨b, hb⟩ := J.exists_adapted_orthonormalBasis
+      (fun v ↦ QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ hQ (hQJ v)) ℓ Fact.out
+    exact ⟨b, fun k hk ↦ hb ⟨k, by omega⟩⟩
+  have hplus : finrank ℂ (Module.End.eigenspace
+      (J.fockAction hQJ hQnd (complexVolume Q b.toBasis.orientation)) 1) = 2 ^ (n / 2 - 1) := by
+    rw [J.eigenspace_fockAction_complexVolume_one hQJ hQnd hQ b rfl hbJ, finrank_spinPlus _,
+      J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
+  have hminus : finrank ℂ (Module.End.eigenspace
+      (J.fockAction hQJ hQnd (complexVolume Q b.toBasis.orientation)) (-1)) =
+      2 ^ (n / 2 - 1) := by
+    rw [J.eigenspace_fockAction_complexVolume_neg_one hQJ hQnd hQ b rfl hbJ,
+      finrank_spinMinus _ (J.spinPolarizationData_W_ne_bot hQJ hQnd),
+      J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
+  obtain rfl | rfl := o.eq_or_eq_neg b.toBasis.orientation
+    (by rw [Nat.card_fin, Fact.out (p := finrank ℝ V = n)])
+  · exact ⟨hplus, hminus⟩
+  · rw [complexVolume_neg_orientation, map_neg, Module.End.eigenspace_neg,
+      Module.End.eigenspace_neg, neg_neg]
+    exact ⟨hminus, hplus⟩
+
 /-- In positive dimension `n` the positive half-spinors of the Fock module have complex dimension
-`2 ^ (n / 2 - 1)`. -/
-theorem finrank_eigenspace_fockAction_complexVolume_one (hn : n ≠ 0)
-    (b : OrthonormalBasis (Fin n) ℝ V) (hb : b.toBasis.orientation = o)
-    (hbJ : ∀ (k : ℕ) (hk : 2 * k + 1 < n), b ⟨2 * k + 1, hk⟩ = J (b ⟨2 * k, by omega⟩)) :
+`2 ^ (n / 2 - 1)`, for either orientation of `V`. -/
+theorem finrank_eigenspace_fockAction_complexVolume_one_of_ne_zero
+    (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
+    finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) 1) =
+      2 ^ (n / 2 - 1) :=
+  (J.finrank_eigenspace_fockAction_complexVolume_of_ne_zero hQJ hQnd hQ o hn).1
+
+/-- If `o` is the orientation of some orthonormal basis of `V`, the positive half-spinors of the
+Fock module in dimension `n` have complex dimension `2 ^ (n / 2 - 1)`. In positive dimension every
+orientation is of this kind. In dimension zero the condition selects the positive orientation, the
+dimension is `1`, as given by the subtraction of natural numbers, and for the opposite orientation
+it would be `0`. -/
+theorem finrank_eigenspace_fockAction_complexVolume_one
+    (b : OrthonormalBasis (Fin n) ℝ V) (hb : b.toBasis.orientation = o) :
     finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) 1) =
       2 ^ (n / 2 - 1) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by
-    rw [Fact.out (p := finrank ℝ V = n)]; omega)
-  rw [J.eigenspace_fockAction_complexVolume_one hQJ hQnd hQ b hb hbJ,
-    finrank_spinPlus _,
-    J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
+  rcases eq_or_ne n 0 with hn | hn
+  · rw [J.eigenspace_fockAction_complexVolume_one hQJ hQnd hQ b hb fun k hk ↦ by omega,
+      finrank_spinPlus _, J.finrank_spinPolarizationData_W hQJ hQnd,
+      Fact.out (p := finrank ℝ V = n)]
+  · exact J.finrank_eigenspace_fockAction_complexVolume_one_of_ne_zero hQJ hQnd hQ o hn
 
 /-- In positive dimension `n` the negative half-spinors of the Fock module have complex dimension
-`2 ^ (n / 2 - 1)`. -/
-theorem finrank_eigenspace_fockAction_complexVolume_neg_one (hn : n ≠ 0)
-    (b : OrthonormalBasis (Fin n) ℝ V) (hb : b.toBasis.orientation = o)
-    (hbJ : ∀ (k : ℕ) (hk : 2 * k + 1 < n), b ⟨2 * k + 1, hk⟩ = J (b ⟨2 * k, by omega⟩)) :
+`2 ^ (n / 2 - 1)`, for either orientation of `V`. -/
+theorem finrank_eigenspace_fockAction_complexVolume_neg_one
+    (o : Orientation ℝ V (Fin n)) (hn : n ≠ 0) :
     finrank ℂ (Module.End.eigenspace (J.fockAction hQJ hQnd (complexVolume Q o)) (-1)) =
-      2 ^ (n / 2 - 1) := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by
-    rw [Fact.out (p := finrank ℝ V = n)]; omega)
-  rw [J.eigenspace_fockAction_complexVolume_neg_one hQJ hQnd hQ b hb hbJ,
-    finrank_spinMinus _ (J.spinPolarizationData_W_ne_bot hQJ hQnd),
-    J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = n)]
+      2 ^ (n / 2 - 1) :=
+  (J.finrank_eigenspace_fockAction_complexVolume_of_ne_zero hQJ hQnd hQ o hn).2
 
 end ComplexVolume
 
@@ -248,24 +297,20 @@ theorem eigenspace_realFockAction_chirality_neg_one (b : OrthonormalBasis (Fin 4
   rw [Module.End.mem_eigenspace_iff, J.realFockAction_chirality hQJ hQnd hQ b hb hb₁ hb₃,
     AlgHom.toLinearMap_apply, neg_one_smul, involute_eq_neg_iff, mem_spinMinus]
 
-/-- The positive half-spinors of the Fock module have complex dimension two. -/
-theorem finrank_positiveHalfSpinors_realFockAction (b : OrthonormalBasis (Fin 4) ℝ V)
-    (hb : b.toBasis.orientation = o) (hb₁ : b 1 = J (b 0)) (hb₃ : b 3 = J (b 2)) :
+/-- The positive half-spinors of the Fock module have complex dimension two, for either
+orientation of `V`. -/
+theorem finrank_positiveHalfSpinors_realFockAction (o : Orientation ℝ V (Fin 4)) :
     finrank ℂ (positiveHalfSpinors o (J.realFockAction hQJ hQnd)) = 2 := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  rw [J.positiveHalfSpinors_realFockAction hQJ hQnd hQ b hb hb₁ hb₃,
-    finrank_spinPlus _,
-    J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = 4)]
+  rw [positiveHalfSpinors_eq_eigenspace, realFockAction_apply, ofBaseChangeAux_chirality,
+    J.finrank_eigenspace_fockAction_complexVolume_one_of_ne_zero hQJ hQnd hQ o four_ne_zero]
   norm_num
 
-/-- The negative half-spinors of the Fock module have complex dimension two. -/
-theorem finrank_eigenspace_realFockAction_chirality_neg_one (b : OrthonormalBasis (Fin 4) ℝ V)
-    (hb : b.toBasis.orientation = o) (hb₁ : b 1 = J (b 0)) (hb₃ : b 3 = J (b 2)) :
+/-- The negative half-spinors of the Fock module have complex dimension two, for either
+orientation of `V`. -/
+theorem finrank_eigenspace_realFockAction_chirality_neg_one (o : Orientation ℝ V (Fin 4)) :
     finrank ℂ (Module.End.eigenspace (J.realFockAction hQJ hQnd (chirality Q o)) (-1)) = 2 := by
-  have : Nontrivial V := Module.nontrivial_of_finrank_eq_succ (Fact.out : finrank ℝ V = 4)
-  rw [J.eigenspace_realFockAction_chirality_neg_one hQJ hQnd hQ b hb hb₁ hb₃,
-    finrank_spinMinus _ (J.spinPolarizationData_W_ne_bot hQJ hQnd),
-    J.finrank_spinPolarizationData_W hQJ hQnd, Fact.out (p := finrank ℝ V = 4)]
+  rw [realFockAction_apply, ofBaseChangeAux_chirality,
+    J.finrank_eigenspace_fockAction_complexVolume_neg_one hQJ hQnd hQ o four_ne_zero]
   norm_num
 
 end Chirality

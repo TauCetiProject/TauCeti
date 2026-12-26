@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.Fock.Basic
 public import TauCeti.Geometry.Symplectic.Complex.OrthonormalBasis
 -- Private: the polar form of `Q v = -‖v‖²` (`CliffordAlgebra.OrthonormalBasis`) and the Clifford
 -- `*`-representation criterion (`CliffordAlgebra.Hermitian.Complex`) are used only inside proofs.
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthonormalBasis
 import TauCeti.LinearAlgebra.CliffordAlgebra.Hermitian.Complex
 
@@ -435,10 +436,8 @@ theorem exists_basis_polar_tmulConj (hQ : ∀ v, Q v = -‖v‖ ^ 2) (ℓ : ℕ)
     ∃ b : Basis (Fin ℓ) ℂ (J.spinPolarizationData hQJ hQnd).W,
       ∀ i j, polar (Q.baseChange ℂ) (tmulConj V (b i : ℂ ⊗[ℝ] V)) (b j) =
         if i = j then -2 else 0 := by
-  have hJ (v : V) : ‖J v‖ = ‖v‖ := by
-    have h := hQJ v
-    rw [hQ, hQ, neg_inj] at h
-    exact (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).mp h
+  have hJ (v : V) : ‖J v‖ = ‖v‖ :=
+    QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ hQ (hQJ v)
   have hpolar := QuadraticMap.polar_eq_neg_two_inner hQ
   obtain ⟨u, hu⟩ := J.exists_adapted_orthonormalBasis hJ ℓ hdim
   have hinner (a c : Fin (2 * ℓ)) : ⟪u a, u c⟫ = if a = c then 1 else 0 :=

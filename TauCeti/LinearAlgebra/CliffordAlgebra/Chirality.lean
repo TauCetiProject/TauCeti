@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.Bivector.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Complex
 -- Private: the orthogonal-basis computations are used only inside proofs.
 import TauCeti.Algebra.CharP.Invertible
+import TauCeti.Analysis.Normed.Module.QuadraticMap
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.CliffordAlgebra.OrthogonalBasis
@@ -688,10 +689,8 @@ theorem map_chirality (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hQ' : ∀ v, Q' v = -‖
     (e : Q.IsometryEquiv Q') :
     map e.toIsometry (chirality Q o) = chirality Q' (o.map (Fin 4) e.toLinearEquiv) := by
   -- For these forms `e` preserves the norm.
-  have he (v : V) : ‖e v‖ = ‖v‖ := by
-    have h := e.map_app v
-    rw [hQ, hQ', neg_inj] at h
-    exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 h
+  have he (v : V) : ‖e v‖ = ‖v‖ :=
+    QuadraticForm.norm_eq_norm_of_eq_neg_norm_sq hQ' hQ (e.map_app v)
   rw [chirality_eq_neg_volumeElement, map_neg, map_volumeElement o e he,
     chirality_eq_neg_volumeElement]
 
