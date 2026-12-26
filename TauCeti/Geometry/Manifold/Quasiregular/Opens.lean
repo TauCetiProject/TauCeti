@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import TauCeti.Geometry.Manifold.Quasiregular.InnerDistortion
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 import TauCeti.Geometry.Manifold.Measure.Opens
+import TauCeti.Geometry.Manifold.Riemannian.Restriction.Orientation
 import TauCeti.Geometry.Manifold.Sobolev.Map.Opens
 
 /-!
@@ -38,8 +39,6 @@ local: the shear `(x, y) ↦ (x, y + x³/3)` of `ℝ²` is quasiregular on every
 
 ## Main results
 
-* `TauCeti.Manifold.Orientation.orientedJacobian_tangentSpaceOpenLinearIsometryEquiv`: the
-  identification of the tangent spaces of `U` and `M` has oriented Jacobian one.
 * `TauCeti.Manifold.Orientation.outerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.innerDistortion_comp_subtypeVal_le`,
   `TauCeti.Manifold.Orientation.maximalDistortion_comp_subtypeVal_le`: restriction does not increase
@@ -80,20 +79,6 @@ variable {E H M F G N : Type*}
 namespace Manifold.Orientation
 
 /-! ### Pointwise distortions of the restriction -/
-
-/-- The identification of the tangent spaces of `U` and of `M` at `x ∈ U` is an isometry for the
-restricted metric which carries the restricted orientation to that of `M`, so its Jacobian is
-one. -/
-theorem orientedJacobian_tangentSpaceOpenLinearIsometryEquiv {U : Opens M} (x : U) :
-    letI := (oM.restrict U).fact_finrank_tangentSpace x
-    letI := oM.fact_finrank_tangentSpace x
-    ((oM.restrict U).orientationAt x).orientedJacobian (oM.orientationAt x)
-      (Manifold.tangentSpaceOpenLinearIsometryEquiv (I := I) U x).toLinearMap = 1 := by
-  let := (oM.restrict U).fact_finrank_tangentSpace x
-  let := oM.fact_finrank_tangentSpace x
-  refine _root_.Orientation.orientedJacobian_linearIsometryEquiv_of_map_eq _ _ _ ?_
-  rw [Manifold.toLinearEquiv_tangentSpaceOpenLinearIsometryEquiv]
-  exact map_orientationAt_restrict oM U x
 
 omit [FiniteDimensional ℝ E] [IsManifold I 1 M] [FiniteDimensional ℝ F] [IsManifold J 1 N]
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)] in
