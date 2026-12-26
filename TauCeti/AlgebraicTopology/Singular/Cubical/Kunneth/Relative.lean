@@ -56,7 +56,8 @@ degrees matter for the homology of the product in degree `m + 1`
 `X` and a map `g : A → B` inducing isomorphisms on homology in degrees at most `n`, the map
 `g × id_X` induces an isomorphism from the kernel of `Hₙ₊₁(A × X) ⟶ Hₙ₊₁(A)` to that of
 `Hₙ₊₁(B × X) ⟶ Hₙ₊₁(B)`
-(`ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`), one degree above those where `g` does.
+(`ContinuousMap.bijOn_singularHomologyMap_prodMap_id_ker_fst`), one degree above those where `g`
+does.
 
 ## Main definitions
 
@@ -76,8 +77,9 @@ degrees matter for the homology of the product in degree `m + 1`
   connecting morphism of `X × (Y, B)` on a relative cross product.
 * `TopPair.isIso_singularHomologyMap_prodLeftMap`,
   `TopPair.isIso_singularHomologyMap_prodLeftMap_succ`: products of homology isomorphisms.
-* `ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`: the product of a map with the identity
-  of a path-connected space, one degree above the range where the map is a homology isomorphism.
+* `ContinuousMap.bijOn_singularHomologyMap_prodMap_id_ker_fst`: the product of a map with the
+  identity of a path-connected space, one degree above the range where the map is a homology
+  isomorphism.
 
 ## References
 
@@ -438,10 +440,9 @@ theorem isIso_singularHomologyMap_prodLeftMap_succ [NoZeroDivisors k] [IsPrincip
       IsZero (P.singularHomology (ModuleCat.of k k) q) ∧
         IsZero (P'.singularHomology (ModuleCat.of k k) q)) :
     IsIso (TopPair.singularHomologyMap (prodLeftMap f g) (ModuleCat.of k k) (m + 1)) := by
-  refine isIso_singularHomologyMap_prodLeftMap_of_tensorHom k g f ?_
-  have key := isIso_homologyMap_tensorHom_succ ((normalizedCubicalChainComplex k).map g)
-    (cubicalChainComplexMap k f) m fun p q hpq ↦ ?_
-  · exact key
+  refine isIso_singularHomologyMap_prodLeftMap_of_tensorHom k g f
+    (isIso_homologyMap_tensorHom_succ ((normalizedCubicalChainComplex k).map g)
+      (cubicalChainComplexMap k f) m fun p q hpq ↦ ?_)
   exact (h p q hpq).imp
     (fun h ↦ ⟨(isIso_homologyMap_normalizedCubicalChainComplex_map_iff g p).2 h.1,
       (isIso_homologyMap_cubicalChainComplexMap_iff k f q).2 h.2⟩)
@@ -460,7 +461,7 @@ variable (k : Type u) [CommRing k] {A B X : Type u} [TopologicalSpace A] [Topolo
 /-- Let `X` be a path-connected space and let `g : A → B` be a continuous map inducing isomorphisms
 on `Hₚ` for `p ≤ n`, with coefficients in a principal ideal domain. Then `g × id_X` restricts to a
 bijection from the kernel of `Hₙ₊₁(A × X) ⟶ Hₙ₊₁(A)` to the kernel of `Hₙ₊₁(B × X) ⟶ Hₙ₊₁(B)`. -/
-theorem bijOn_ker_singularHomologyMap_prodMap_id [NoZeroDivisors k] [IsPrincipalIdealRing k]
+theorem bijOn_singularHomologyMap_prodMap_id_ker_fst [NoZeroDivisors k] [IsPrincipalIdealRing k]
     [PathConnectedSpace X] (g : C(A, B)) {n : ℕ}
     (hg : ∀ p ≤ n, Function.Bijective (singularHomologyMap k p g)) :
     Set.BijOn (singularHomologyMap k (n + 1) (g.prodMap (.id X)))
@@ -471,8 +472,9 @@ theorem bijOn_ker_singularHomologyMap_prodMap_id [NoZeroDivisors k] [IsPrincipal
   let G := TopPair.singularHomologyMap (TopPair.prodLeftMap (𝟙 P) (TopCat.ofHom g))
     (ModuleCat.of k k) (n + 1)
   have hG : Function.Bijective G := by
-    have : PathConnectedSpace P.fst := ‹PathConnectedSpace X›
-    have : Nonempty P.snd := ⟨(⟨x₀, rfl⟩ : ({x₀} : Set X))⟩
+    -- the spaces of the pair `P` are by definition `X` and `{x₀}`
+    have : PathConnectedSpace P.fst := inferInstanceAs (PathConnectedSpace X)
+    have : Nonempty P.snd := inferInstanceAs (Nonempty ({x₀} : Set X))
     have h₀ := P.isZero_singularHomology_zero (ModuleCat.of k k)
     refine (ConcreteCategory.isIso_iff_bijective _).1
       (TopPair.isIso_singularHomologyMap_prodLeftMap_succ k (TopCat.ofHom g) (𝟙 P) fun p i hpi ↦ ?_)
@@ -484,6 +486,9 @@ theorem bijOn_ker_singularHomologyMap_prodMap_id [NoZeroDivisors k] [IsPrincipal
   have hπ (c) : G ((P.prodLeft (.of A)).singularHomologyπ (ModuleCat.of k k) (n + 1) c) =
       (P.prodLeft (.of B)).singularHomologyπ (ModuleCat.of k k) (n + 1)
         (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) :=
+    -- The ambient map of `prodLeftMap (𝟙 P) g` is by definition `g.prodMap (.id X)`, and
+    -- `singularHomologyMap` is by definition the map on the homology of singular simplicial sets
+    -- (`singularHomologyMap_eq_homologyMap_toSSet_map`).
     (ConcreteCategory.congr_hom (TopPair.singularHomologyπ_naturality
       (TopPair.prodLeftMap (𝟙 P) (TopCat.ofHom g)) (ModuleCat.of k k) (n + 1)) c).symm
   have hfst (c) (hc : singularHomologyMap k (n + 1) (.fst : C(A × X, A)) c = 0) :
@@ -491,8 +496,8 @@ theorem bijOn_ker_singularHomologyMap_prodMap_id [NoZeroDivisors k] [IsPrincipal
         (singularHomologyMap k (n + 1) (g.prodMap (.id X)) c) = 0 := by
     rw [← singularHomologyMap_comp, show ContinuousMap.fst.comp (g.prodMap (.id X)) = g.comp .fst
       from rfl, singularHomologyMap_comp, hc, map_zero]
-  have hA := bijOn_ker_singularHomologyMap_fst k A x₀ (n + 1)
-  have hB := bijOn_ker_singularHomologyMap_fst k B x₀ (n + 1)
+  have hA := bijOn_singularHomologyπ_ker_singularHomologyMap_fst k A x₀ (n + 1)
+  have hB := bijOn_singularHomologyπ_ker_singularHomologyMap_fst k B x₀ (n + 1)
   refine ⟨hfst, fun c hc c' hc' h ↦ ?_, fun d hd ↦ ?_⟩
   · exact hA.injOn hc hc' (hG.1 ((hπ c).trans ((congrArg _ h).trans (hπ c').symm)))
   · obtain ⟨e, he⟩ := hG.2 ((P.prodLeft (.of B)).singularHomologyπ (ModuleCat.of k k) (n + 1) d)

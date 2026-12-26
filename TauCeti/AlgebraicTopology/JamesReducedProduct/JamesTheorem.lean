@@ -40,7 +40,7 @@ sides have the same description in terms of lower degrees.
   (`TauCeti.JamesReducedProduct.map_singularHomologyMap_mulLetter_ker_fst_eq_top`).
 * Since `X` is path-connected, `j × id_X` is bijective between these two kernels in degree `n + 1`
   as soon as `j` induces isomorphisms in degrees at most `n`
-  (`ContinuousMap.bijOn_ker_singularHomologyMap_prodMap_id`).
+  (`ContinuousMap.bijOn_singularHomologyMap_prodMap_id_ker_fst`).
 
 So `j` is an isomorphism on homology by induction on the degree. The induction does not use the
 homology of `J X` as an algebra. It is carried out with coefficients in a principal ideal domain;
@@ -127,7 +127,7 @@ private theorem bijective_singularHomologyMap_jamesMap (k : Type u) [CommRing k]
     have hκ : Function.Bijective (singularHomologyMap k (n + 1) κ) :=
       (bijective_singularHomologyMap_iff κ).2
         (isIso_singularHomologyFunctor_map_generatedByCounit (ModuleCat.of k k) _ (.of _) (n + 1))
-    have hj := bijOn_ker_singularHomologyMap_prodMap_id k (X := X) (n := n) j fun p hp ↦
+    have hj := bijOn_singularHomologyMap_prodMap_id_ker_fst k (X := X) (n := n) j fun p hp ↦
       ih p (by omega)
     have hmul := singularHomologyMap_jamesMap_mulLetter k u hu (n + 1)
     constructor

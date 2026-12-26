@@ -199,13 +199,12 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
       preimage_deformation_one_mem_nhdsSet := by
         filter_upwards [hp₂.tendsto_nhdsSet (fun p hp ↦ (hrange p).1 hp)
           N.preimage_deformation_one_mem_nhdsSet] with p hp using (hrange _).2 hp }
-  let H : C(I × (P.snd × Q.fst), P.snd × Q.fst) :=
-    ⟨fun p ↦ (p.2.1, N.deformation (p.1, p.2.2)), by fun_prop⟩
   have hmap (x : P.snd × Q.fst) :
       ((Hom.fst (P.prodExcisionMap Q) x).val : P.fst × Q.fst) = (P.map x.1, x.2) :=
     (congrArg Subtype.val (P.prodExcisionMap_fst_apply Q x)).trans (P.coe_prodSubspaceInl_apply Q x)
   refine isIso_singularHomologyMap_of_neighborhoodDeformation R (P.prodExcisionMap Q)
-    ?_ ?_ ?_ N' H (fun x ↦ Prod.ext rfl (N.deformation_zero _)) (fun t x ↦ Subtype.ext ?_) n
+    ?_ ?_ ?_ N' (N.preimageSnd P.snd).deformation (N.preimageSnd P.snd).deformation_zero
+    (fun t x ↦ Subtype.ext ?_) n
   · intro x hx
     obtain ⟨b, hb⟩ := (hrange _).1 hx
     exact ⟨(x.1, b), Prod.ext rfl (hb.trans (congrArg Prod.snd (hmap x)))⟩
@@ -220,7 +219,10 @@ theorem isIso_singularHomologyMap_prodExcisionMap_of_neighborhoodDeformation
       have hap' : Hom.fst (P.prodExcisionMap Q) (a, p₂ p) ∈
           (range (P.prodExcisionPair Q).map)ᶜ := by rwa [hap]
       exact ⟨⟨(a, p₂ p), hap'⟩, Subtype.ext hap⟩
-  · exact (hmap _).trans (Prod.ext (congrArg Prod.fst (hmap x)).symm
+  · refine (congrArg (fun y : P.snd × Q.fst ↦
+      ((Hom.fst (P.prodExcisionMap Q) y).val : P.fst × Q.fst))
+        (N.preimageSnd_deformation_apply P.snd (t, x))).trans ?_
+    exact (hmap _).trans (Prod.ext (congrArg Prod.fst (hmap x)).symm
       (congrArg (fun y ↦ N.deformation (t, y)) (congrArg Prod.snd (hmap x))).symm)
 
 /-- Let `P = (X, A)` and `Q = (Y, B)` be pairs such that `A` is a retract of `X` and `B` is closed

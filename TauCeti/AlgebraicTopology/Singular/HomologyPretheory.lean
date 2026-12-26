@@ -38,7 +38,8 @@ sequence `0 ⟶ Hₙ(A) ⟶ Hₙ(X) ⟶ Hₙ(X, A) ⟶ 0` is split exact if `A` 
 stated for the maps `TopPair.singularHomologyπ`, and transported along the identification
 `TopPair.singularHomologyPretheoryHₚIso` of the relative groups. For the pair `A × (X, x₀)` and the
 projection to `A`, the first splitting identifies the homology of the pair with the classes of
-`A × X` which vanish in the homology of `A` (`ContinuousMap.bijOn_ker_singularHomologyMap_fst`).
+`A × X` which vanish in the homology of `A`
+(`ContinuousMap.bijOn_singularHomologyπ_ker_singularHomologyMap_fst`).
 
 The source is Eilenberg--Steenrod, *Foundations of Algebraic Topology*, Chapters I--III.
 -/
@@ -354,7 +355,7 @@ variable (k : Type u) [Ring k] (A : Type u) [TopologicalSpace A] {X : Type u} [T
 
 /-- The homology of `A × X` splits off that of `A`: for a point `x₀` of `X`, the map
 `Hₙ(A × X) ⟶ Hₙ(A × (X, x₀))` restricts to a bijection from the classes which vanish in `Hₙ(A)`. -/
-theorem bijOn_ker_singularHomologyMap_fst (x₀ : X) (n : ℕ) :
+theorem bijOn_singularHomologyπ_ker_singularHomologyMap_fst (x₀ : X) (n : ℕ) :
     Set.BijOn (α := ((singularChains k).obj (.of (A × X))).homology n)
       (((TopPair.ofSubset (X := .of X) {x₀}).prodLeft (.of A)).singularHomologyπ
         (ModuleCat.of k k) n)

@@ -419,17 +419,20 @@ theorem epi_singularHomologyπ_prodLeft_generatedBy {X : TopCat.{u}} (B : Set X)
   have hc : Hom.fst (prodLeftMap c (𝟙 Z)) =
       Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X := by
     rw [prodLeftMap_fst, ofSubsetMap_fst, id_tensorHom]
+    -- the source of the counit at `X` is by definition the space `WithGeneratedByTopology G X`
     exact congrArg (Z ◁ ·) (TopCat.hom_ext (GeneratedByTopCat.adjCounit_app_hom G X).symm)
   -- the products with `Z` have the same singular simplices
   refine epi_singularHomologyπ_of_isIso_toSSet R (prodLeftMap c (𝟙 Z)) ?_ (fun x hx ↦ ?_) h
   · have : IsIso (toSSet.map (Z ◁ (GeneratedByTopCat.adjCounit (X := G)).app X)) := by
       rw [Functor.Monoidal.map_whiskerLeft]
       infer_instance
+    -- by definition, the ambient spaces of the two pairs are the source and target of this map
     exact hc ▸ this
   · have hx' := (mem_range_prodLeft_map (P := ofSubset B)).1 hx
     rw [range_ofSubset_map, prodLeftMap_fst, ofSubsetMap_fst] at hx'
     refine (mem_range_prodLeft_map (x := x)).2 ?_
     rw [range_ofSubset_map]
+    -- the second component of the image of `x` is by definition the counit applied to that of `x`
     exact hx'
 
 /-- **The relative homology of a refinement**: the isomorphism `Hₙ(k(X), B; R) ≅ Hₙ(X, B; R)`

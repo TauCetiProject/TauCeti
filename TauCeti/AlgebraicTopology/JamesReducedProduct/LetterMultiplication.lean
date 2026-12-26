@@ -115,11 +115,9 @@ theorem epi_singularHomologyπ_prodLeft_filtrationPair (r : ℕ) (Z : TopCat.{u}
     -- `J_0 X` is a point, so it is a retract of `J_1 X`
     let ρ : (filtrationPair X x₀ 0).fst ⟶ (filtrationPair X x₀ 0).snd :=
       TopCat.ofHom (.const _ ⟨⟨1, one_mem_filtration _⟩, one_mem_filtration _⟩)
-    have hρ : (filtrationPair X x₀ 0).map ≫ ρ = 𝟙 _ := by
-      refine TopCat.ext fun w ↦ Subtype.ext (Subtype.ext ?_)
-      have hw : ((w.val : filtration X x₀ (0 + 1)) : JamesReducedProduct X x₀) = 1 := by
-        simpa using w.property
-      exact hw.symm
+    have : Subsingleton (filtrationPair X x₀ 0).snd :=
+      (TopCat.homeoOfIso (filtrationPairSndIso X x₀ 0)).symm.injective.subsingleton
+    have hρ : (filtrationPair X x₀ 0).map ≫ ρ = 𝟙 _ := TopCat.ext fun _ ↦ Subsingleton.elim _ _
     exact (TopPair.singularHomologySplittingOfRetraction _ (Z ◁ ρ)
       ((whiskerLeft_comp _ _ _).symm.trans ((congrArg (Z ◁ ·) hρ).trans (whiskerLeft_id _ _)))
         n).epi_g
@@ -145,8 +143,9 @@ private theorem exists_singularHomologyπ_filtrationMulLetter_eq (r n : ℕ)
       refine isHomeomorph_iff_isQuotientMap_injective.2
         ⟨isQuotientMap_filtrationMulLetter h 0, fun z z' hz ↦ ?_⟩
       have h₁ (z : filtrationProdLetter X x₀ 0) :
-          ((WithGeneratedByTopology.equiv z).1 : JamesReducedProduct X x₀) = 1 := by
-        simpa using (WithGeneratedByTopology.equiv z).1.property
+          ((WithGeneratedByTopology.equiv z).1 : JamesReducedProduct X x₀) = 1 :=
+        congrArg Subtype.val
+          (Subsingleton.elim (WithGeneratedByTopology.equiv z).1 ⟨1, one_mem_filtration 0⟩)
       replace hz := congrArg Subtype.val hz
       rw [coe_filtrationMulLetter, coe_filtrationMulLetter, h₁, h₁, one_mul, one_mul,
         letter_inj] at hz
@@ -168,7 +167,9 @@ private theorem exists_singularHomologyπ_filtrationMulLetter_eq (r n : ℕ)
     have h₃ := ConcreteCategory.congr_hom (TopPair.singularHomologyπ_naturality
       (filtrationMulLetterPair X x₀ r) (ModuleCat.of k k) n) y
     rw [TopPair.ofSubsetMap_fst] at h₃
-    exact ⟨y, h₃.trans hz⟩
+    refine ⟨y, ?_⟩
+    rw [ContinuousMap.singularHomologyMap_eq_homologyMap_toSSet_map]
+    exact h₃.trans hz
 
 end Epi
 
@@ -278,8 +279,6 @@ theorem map_singularHomologyMap_mulLetter_ker_fst_eq_top (k : Type u) [CommRing 
   | zero =>
     intro c
     -- `J_0 X` is a point
-    have : Unique (filtration X x₀ 0) :=
-      ⟨⟨⟨1, one_mem_filtration 0⟩⟩, fun w ↦ Subtype.ext (by simpa using w.property)⟩
     have h₀ := isZero_singularHomologyFunctor_of_contractibleSpace (ModuleCat.of k k)
       (TopCat.of (filtration X x₀ 0)) n.succ_ne_zero
     rw [singularHomologyFunctor_obj_obj] at h₀
@@ -290,21 +289,24 @@ theorem map_singularHomologyMap_mulLetter_ker_fst_eq_top (k : Type u) [CommRing 
     intro c
     -- `c` is the sum of the image of a class `y` under multiplication and a class of `J_r X`
     obtain ⟨y, hy⟩ := exists_singularHomologyπ_filtrationMulLetter_eq k h hN r (n + 1) c
-    obtain ⟨c', hc'⟩ := (ShortComplex.moduleCat_exact_iff _).1
-      ((filtrationPair X x₀ r).singularHomology_exact_space (ModuleCat.of k k) (n + 1))
-      (c - singularHomologyMap k (n + 1) (filtrationMulLetter X x₀ r) y)
-      ((map_sub _ _ _).trans (sub_eq_zero.2 hy.symm))
+    -- the first map in the exact sequence of the pair is by definition induced by the inclusion
+    obtain ⟨c', hc'⟩ : ∃ c' : ((singularChains k).obj (.of {w : filtration X x₀ (r + 1) |
+          (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r})).homology (n + 1),
+        singularHomologyMap k (n + 1) (.subtypeVal _) c' =
+          c - singularHomologyMap k (n + 1) (filtrationMulLetter X x₀ r) y :=
+      (ShortComplex.moduleCat_exact_iff _).1
+        ((filtrationPair X x₀ r).singularHomology_exact_space (ModuleCat.of k k) (n + 1)) _
+        ((map_sub _ _ _).trans (sub_eq_zero.2 hy.symm))
     have h₁ : singularHomologyMap k (n + 1) (.subtypeVal (filtration X x₀ (r + 1)))
         (c - singularHomologyMap k (n + 1) (filtrationMulLetter X x₀ r) y) ∈ D := by
-      let ρ := (filtrationPairSndIso X x₀ r).inv.hom
+      let ρ : C({w : filtration X x₀ (r + 1) | (w : JamesReducedProduct X x₀) ∈ filtration X x₀ r},
+        filtration X x₀ r) := (filtrationPairSndIso X x₀ r).inv.hom
       -- both composites are the inclusion of `J_r X` in `J X`
       have hρ : (ContinuousMap.subtypeVal (filtration X x₀ (r + 1))).comp (.subtypeVal _) =
           (ContinuousMap.subtypeVal (filtration X x₀ r)).comp ρ :=
         ContinuousMap.ext fun w ↦ (coe_filtrationPairSndIso_inv r w).symm
-      refine mem_of_eq_of_mem ((congrArg _ hc'.symm).trans ?_)
-        (ih (singularHomologyMap k (n + 1) ρ c'))
-      exact ((singularHomologyMap_comp _ (.subtypeVal _) c').symm.trans
-        (congrArg (singularHomologyMap k (n + 1) · c') hρ)).trans (singularHomologyMap_comp _ ρ c')
+      rw [← hc', ← singularHomologyMap_comp, hρ, singularHomologyMap_comp]
+      exact ih _
     have h₂ := singularHomologyMap_filtrationMulLetter_sub_mem k y
     have h₃ := D.add_mem h₁ (D.add_mem h₂ (ih (singularHomologyMap k (n + 1)
       (.comp .fst (WithGeneratedByTopology.counit _ _)) y)))
