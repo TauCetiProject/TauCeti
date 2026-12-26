@@ -280,9 +280,16 @@ theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_add_of_vmoModul
   obtain ⟨w, hw, hgw, hvw, hB, hBR⟩ := hadj x₀ hR hRr₀ hκ ham hell hη g H hg hH
   set D := eLpNorm H r.conjExponent volume + ENNReal.ofReal (√κ)⁻¹ *
     eLpNorm g r.conjExponent volume
-  -- Reciprocity, and the two parts of the scalar datum.
+  -- Reciprocity with the adjoint solution in `W^{1,p'}`, and the two parts of the scalar datum.
+  have : Fact (1 ≤ p.conjExponent) :=
+    ⟨(ENNReal.one_lt_conjExponent (ne_top_of_le_ne_top hr_top hpr)).le⟩
+  obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq hgw hvw hw
+  have e₁ : ∫ x, (f₁ + f₂) x * W1p.value w' x = ∫ x, (f₁ + f₂) x * W1p.value w x :=
+    integral_congr_ae (hv1.mono fun x hx => by simp only [hx])
+  have e₂ : ∫ x, ⟪G x, W1p.gradient w' x⟫_ℝ = ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ :=
+    integral_congr_ae (hv2.mono fun x hx => by simp only [hx])
   rw [integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p (ne_top_of_le_ne_top hr_top hpr)
-    (ENNReal.conjExponent_ne_top hp) hell ham hG (hf₁.add hf₂) (hH _) (hg _) hu hgw hvw hw]
+    (ENNReal.conjExponent_ne_top hp) hell ham hG (hf₁.add hf₂) (hH _) (hg _) hu hw', e₁, e₂]
   have hsplit : ∫ x, (f₁ + f₂) x * W1p.value w x =
       (∫ x, f₁ x * W1p.value w x) + ∫ x in ball x₀ R, f₂ x * W1p.value w x := by
     rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by rw [hsupp x hx, zero_mul],

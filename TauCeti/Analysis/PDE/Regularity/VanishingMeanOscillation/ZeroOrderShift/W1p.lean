@@ -56,7 +56,9 @@ most `λ δ` and `κ ≥ 16 λ / r₀²`, with the estimate
 For `p < 2` a solution in `W^{1,p}(ℝ^{n+1})` need not lie in `H¹(ℝ^{n+1})`, and its data need not
 lie in `L²`, so neither the energy method nor the estimate in `H¹` applies to it directly. It can
 still be tested against solutions of the adjoint equation at the conjugate exponent
-(`TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p`).
+(`TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p`); an `H¹` solution
+whose value and gradient lie in `Lᵖ` is a `W^{1,p}` solution
+(`TauCeti.PDE.exists_w1p_forall_integral_eq`).
 
 ## The argument
 
@@ -610,16 +612,21 @@ private theorem forall_integral_eq_of_tendsto (ha : AEStronglyMeasurable a volum
       exact (norm_inner_le_norm _ _).trans (by rw [mul_comm]; gcongr; exact hgφP x)
   exact tendsto_nhds_unique (hL.congr fun k => h k φ) hR
 
-/-- A solution `u ∈ H¹(ℝ^{n+1})` of the shifted equation whose value and weak gradient lie in `Lᵖ`
-is a solution in `W^{1,p}(ℝ^{n+1})`, with the same value and gradient. -/
-private theorem exists_w1p_forall_integral_eq {u : W1p volume (⊤ : Opens E) 2}
+/-- A solution `u ∈ H¹(ℝ^{n+1})` of the shifted equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` whose
+value and weak gradient lie in `Lᵖ` is a solution in `W^{1,p}(ℝ^{n+1})`, with the same value and
+gradient: there is `v ∈ W^{1,p}(ℝ^{n+1})` with `v = u` and `∇v = ∇u` almost everywhere and
+`∫ ⟨∇φ, a ∇v⟩ + κ v φ = ∫ f φ + ∫ ⟪G, ∇φ⟫` for every test function `φ`. -/
+theorem exists_w1p_forall_integral_eq {u : W1p volume (⊤ : Opens E) 2}
     (hgp : MemLp (W1p.gradient u : E → E) p volume) (hvp : MemLp (W1p.value u : E → ℝ) p volume)
     {G : E → E} {f : E → ℝ}
     (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
       energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
         ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
     ∃ v : W1p volume (⊤ : Opens E) p, W1p.value v =ᵐ[volume] W1p.value u ∧
-      W1p.gradient v =ᵐ[volume] W1p.gradient u ∧ IsWeakSolution a κ f G v := by
+      W1p.gradient v =ᵐ[volume] W1p.gradient u ∧
+      ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
+          (W1p.gradient v x) + κ * W1p.value v x * φ x) ∂volume =
+        ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
   obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp u
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hvp)
     (by simpa only [Opens.coe_top, Measure.restrict_univ] using hgp)
@@ -831,14 +838,16 @@ private theorem integral_add_integral_eq_of_isWeakSolution {q : ℝ≥0∞} [Fac
 /-- **Reciprocity of the shifted equation and its adjoint, for conjugate exponents.** Let `p` and
 `q` be finite Hölder conjugate exponents and let `a` be measurable and uniformly elliptic. Let
 `u ∈ W^{1,p}(ℝ^{n+1})` solve `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` weakly with `f, G ∈ Lᵖ`, and let
-`w ∈ H¹(ℝ^{n+1})`, with value and gradient in `L^q`, solve the adjoint equation
-`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H` weakly with `g, H ∈ L^q`. Then
+`w ∈ W^{1,q}(ℝ^{n+1})` solve the adjoint equation `-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H` weakly with
+`g, H ∈ L^q`. Then
 
 `∫ g u + ∫ ⟪H, ∇u⟫ = ∫ f w + ∫ ⟪G, ∇w⟫`.
 
-The solution `u` need not have finite energy; compare
-`TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose`, where both do. -/
-theorem integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p {q : ℝ≥0∞}
+Neither solution need have finite energy; compare
+`TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose`, where both do. An adjoint
+solution in `H¹(ℝ^{n+1})` with value and gradient in `L^q` is one in `W^{1,q}(ℝ^{n+1})`
+(`TauCeti.PDE.exists_w1p_forall_integral_eq`). -/
+theorem integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p {q : ℝ≥0∞} [Fact (1 ≤ q)]
     [p.HolderConjugate q] (hp_top : p ≠ ⊤) (hq_top : q ≠ ⊤) {lam : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) (ha : AEStronglyMeasurable a volume)
     {u : W1p volume (⊤ : Opens E) p} {G H : E → E} {f g : E → ℝ} (hG : MemLp G p volume)
@@ -846,23 +855,16 @@ theorem integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p {q : ℝ�
     (hu : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm (a x) (∇ (φ : E → ℝ) x)
         (W1p.gradient u x) + κ * W1p.value u x * φ x) ∂volume =
       ∫ x, f x * φ x ∂volume + ∫ x, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume)
-    {w : W1p volume (⊤ : Opens E) 2} (hgw : MemLp (W1p.gradient w : E → E) q volume)
-    (hvw : MemLp (W1p.value w : E → ℝ) q volume)
-    (hw : ∀ φ : 𝓓((⊤ : Opens E), ℝ),
-      energyFormH1 (fun x => (a x)ᵀ) 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-        ∫ x, g x * φ x ∂volume + ∫ x, ⟪H x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
+    {w : W1p volume (⊤ : Opens E) q}
+    (hw : ∀ φ : 𝓓((⊤ : Opens E), ℝ), ∫ x, (matrixBilinearForm ((a x)ᵀ) (∇ (φ : E → ℝ) x)
+        (W1p.gradient w x) + κ * W1p.value w x * φ x) ∂volume =
+      ∫ x, g x * φ x ∂volume + ∫ x, ⟪H x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) :
     ∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume =
       ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
-  have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq (p := q) hgw hvw hw
-  have e1 : ∫ x, f x * W1p.value w x ∂volume = ∫ x, f x * W1p.value w' x ∂volume :=
-    integral_congr_ae (hv1.mono fun x hx => by simp only [hx])
-  have e2 : ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume = ∫ x, ⟪G x, W1p.gradient w' x⟫_ℝ ∂volume :=
-    integral_congr_ae (hv2.mono fun x hx => by simp only [hx])
   -- Testing each equation with the other solution.
-  rw [e1, e2, ← integral_add_integral_eq_of_isWeakSolution hq_top hell ha hG hf hu w',
+  rw [← integral_add_integral_eq_of_isWeakSolution hq_top hell ha hG hf hu w,
     ← integral_add_integral_eq_of_isWeakSolution (p := q) hp_top hell.transpose
-      ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha) hH hg hw' u]
+      ((continuous_id.matrix_transpose).comp_aestronglyMeasurable ha) hH hg hw u]
   congr 1
   · exact integral_congr_ae (ae_of_all _ fun x => matrixBilinearForm_transpose_apply _ _ _)
   · exact integral_congr_ae (ae_of_all _ fun x => by ring)
@@ -908,12 +910,14 @@ private theorem exists_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModu
   refine eLpNorm_add_sqrt_mul_eLpNorm_le_of_forall_exists_integral_eq (q := q) hκ0
     (W1p.memLp_value u).aestronglyMeasurable (W1p.memLp_gradient u).aestronglyMeasurable
     fun g H hg2 hH2 hgq hHq => ?_
-  -- The adjoint solution with data `(g, H)`, whose value and gradient lie in `L^q`.
+  -- The adjoint solution with data `(g, H)`, in `W^{1,q}`.
   obtain ⟨w, hw, -⟩ := hell.transpose.existsUnique_forall_energyFormH1_eq_of_pos haT hκ0 hH2 hg2
   obtain ⟨hgw, hvw, hB⟩ := hmain hr₀ hκ haT hell.transpose hηT w H g hH2 hg2 hHq hgq hw
+  obtain ⟨w', hv1, hv2, hw'⟩ := exists_w1p_forall_integral_eq (p := q) hgw hvw hw
   -- Testing each equation with the other solution.
-  exact ⟨W1p.value w, W1p.gradient w, integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p
-    hp_top hq_top hell ham hG hf hHq hgq hu hgw hvw hw, hB⟩
+  exact ⟨W1p.value w', W1p.gradient w',
+    integral_mul_add_integral_inner_eq_of_forall_transpose_of_w1p hp_top hq_top hell ham hG hf hHq
+      hgq hu hw', by rwa [eLpNorm_congr_ae hv1, eLpNorm_congr_ae hv2]⟩
 
 /-- **Krylov's whole-space estimate for `W^{1,p}` solutions.** Let `2 < p < ∞` and `0 < λ ≤ Λ`.
 There are constants `C` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following

@@ -104,15 +104,22 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- **The localized problem, with a zero-order shift.** Let `p ≤ r`, let `u ∈ W^{1,p}(Ω)` solve
+/-- **The localized problem, with a zero-order shift.** Let `p ≤ r` with `p < ∞`, let `a` be
+measurable, its bilinear form of norm at most `Λ`, let `u ∈ W^{1,p}(Ω)` solve
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, and let `f`, `G` and `u - m` lie in `Lʳ(V)`,
-`V = B(x₀, R) ⊆ Ω`. For a cutoff `ζ` supported in `V`, with `|ζ| ≤ 1`, `‖∇ζ‖ ≤ L` and `ζ = 1` on
-`B(x₀, s)`, the function `w = ζ (u - m)` solves `-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = f₁ + f₂ - div H` on the
-whole space, where
+`V = B(x₀, R) ⊆ Ω`. Let `ζ` be a smooth cutoff supported in `V`, with `|ζ| ≤ 1`, `‖∇ζ‖ ≤ L`
+and `ζ = 1` on `B(x₀, s)`, and let `κ ≥ 0`. Then there are
+`w ∈ W^{1,p}(ℝ^{n+1})` and data `H`, `f₁`, `f₂ ∈ Lᵖ`, with `f₂ = 0` off `V`, such that `w` solves
+`-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = f₁ + f₂ - div H` weakly on the whole space and
 
-`f₁ = ζ f + κ ζ (u - m) + ⟪G, ∇ζ⟫`, `f₂ = -⟨∇ζ, a ∇u⟩` and `H = ζ G + (u - m) a ∇ζ`.
+* `‖∇u‖_{Lʳ(B(x₀, s))} ≤ ‖∇w‖_{Lʳ}`;
+* `‖H‖_{Lʳ} ≤ ‖G‖_{Lʳ(V)} + Λ L ‖u - m‖_{Lʳ(V)}`;
+* `‖f₁‖_{Lʳ} ≤ ‖f‖_{Lʳ(V)} + κ ‖u - m‖_{Lʳ(V)} + L ‖G‖_{Lʳ(V)}`;
+* `‖f₂‖_{Lᵖ} ≤ Λ L ‖∇u‖_{Lᵖ(V)}`.
 
-The data `f₁` and `H` are bounded in `Lʳ`; only `f₂`, which contains `∇u`, is merely in `Lᵖ`. -/
+So `f₁` and `H` are bounded in `Lʳ`, and only `f₂` is merely bounded in `Lᵖ`. In the construction,
+`w = ζ (u - m)` extended by zero, `f₁ = ζ f + κ ζ (u - m) + ⟪G, ∇ζ⟫`, `f₂ = -⟨∇ζ, a ∇u⟩` and
+`H = ζ G + (u - m) a ∇ζ` on `V`, all three vanishing off `V`. -/
 theorem exists_shifted_wholeSpace_cutoff {p r : ℝ≥0∞} [Fact (1 ≤ p)] (hpr : p ≤ r)
     (hp_top : p ≠ ⊤) {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (ham : AEStronglyMeasurable a volume) {Λ : ℝ} (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Λ)
