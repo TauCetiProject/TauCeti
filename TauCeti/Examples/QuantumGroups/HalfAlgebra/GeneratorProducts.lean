@@ -111,17 +111,12 @@ variable {I X Y k : Type*} [AddCommGroup X] [AddCommGroup Y] [Field k] [Decidabl
 local notation "v" => (RatFunc.X : RatFunc k)
 local notation "θ" => halfGenerator (cartanBraiding D v) (cartanBraiding_symm D v)
 
-omit [DecidableEq I] in
-/-- The substitution `v ↦ v⁻¹` inverts the braiding of a Cartan datum over `k(v)`. So
-`halfBar_three_fifths_four_fifths` applies to it. -/
-theorem branchPointAut_cartanBraiding_mul_cartanBraiding (i j : I) :
+-- The substitution `v ↦ v⁻¹` inverts the braiding of a Cartan datum over `k(v)`, so
+-- `halfBar_three_fifths_four_fifths` applies to it.
+example (i j : I) :
     (TauCeti.RatFunc.branchPointAut k (swap 0 2) : RatFunc k →+* RatFunc k)
       (cartanBraiding D v i j) * cartanBraiding D v i j = 1 := by
-  have h : (v ^ D.symmetrizer i) ^ D.cartan i j ≠ 0 :=
-    zpow_ne_zero _ (pow_ne_zero _ RatFunc.X_ne_zero)
-  simp only [cartanBraiding_apply, RingHom.coe_coe, map_zpow₀, map_pow,
-    TauCeti.RatFunc.branchPointAut_swap_zero_two_X, inv_pow, inv_zpow]
-  exact inv_mul_cancel₀ h
+  simpa using cartanBraiding_inv_mul_cancel D (RatFunc.X_ne_zero (K := k)) i j
 
 /-! ### The vector lies in the form over the Laurent polynomials -/
 
@@ -146,44 +141,6 @@ theorem three_fifths_four_fifths_mem_adjoin (i j : I) :
 
 /-! ### The norm of the vector for Lusztig's form -/
 
-/-- The expansion at `v = ∞` of `(1 - v^(-2d))⁻¹ (1 - v^(-2e))⁻¹ (1 + c v^(-n))` is the power series
-`P` in `v⁻¹` with `(1 - v^(-2d)) (1 - v^(-2e)) P = 1 + c v^(-n)`. -/
-private theorem exists_powerSeries_eq (c : k) {d e : ℕ} (hd : 0 < d) (he : 0 < e) (n : ℕ) :
-    ∃ P : k⟦X⟧, (P : k⸨X⸩) =
-        (Place.infty k).laurentSeriesExpansion (Place.degree_infty k) Place.ord_infty_inv_X
-          ((1 - ((v ^ d) ^ 2)⁻¹)⁻¹ * (1 - ((v ^ e) ^ 2)⁻¹)⁻¹ *
-            (1 + algebraMap k (RatFunc k) c * (v ^ n)⁻¹)) ∧
-      (1 - PowerSeries.X ^ (2 * d)) * (1 - PowerSeries.X ^ (2 * e)) * P =
-        1 + PowerSeries.C c * PowerSeries.X ^ n := by
-  set φ := (Place.infty k).laurentSeriesExpansion (Place.degree_infty k) Place.ord_infty_inv_X
-  let ψ := algebraMap k⟦X⟧ k⸨X⸩
-  have hX : φ v⁻¹ = ψ PowerSeries.X := by
-    rw [Place.laurentSeriesExpansion_infty_eq_algebraMap, map_inv₀,
-      TauCeti.RatFunc.branchPointAut_swap_zero_two_X, inv_inv, LaurentSeries.coe_algebraMap,
-      PowerSeries.coe_X]
-    exact RatFunc.coe_X
-  have hC : φ (algebraMap k (RatFunc k) c) = ψ (PowerSeries.C c) := by
-    rw [Place.laurentSeriesExpansion_infty_eq_algebraMap, AlgEquiv.commutes,
-      LaurentSeries.coe_algebraMap, ← Polynomial.coe_C,
-      IsScalarTower.algebraMap_apply k (Polynomial k) (RatFunc k), Polynomial.algebraMap_eq]
-    exact (RatFunc.coe_coe (Polynomial.C c)).symm
-  have hunit {m : ℕ} (hm : 0 < m) :
-      (1 - PowerSeries.X ^ (2 * m) : k⟦X⟧) * (1 - PowerSeries.X ^ (2 * m))⁻¹ = 1 :=
-    PowerSeries.mul_inv_cancel _ (by simp [hm.ne'])
-  have hinv {m : ℕ} (hm : 0 < m) :
-      φ (1 - ((v ^ m) ^ 2)⁻¹)⁻¹ = ψ (1 - PowerSeries.X ^ (2 * m))⁻¹ := by
-    rw [map_inv₀]
-    refine inv_eq_of_mul_eq_one_right ?_
-    rw [← pow_mul, mul_comm m, ← inv_pow, map_sub, map_one, map_pow, hX, ← map_pow,
-      ← map_one ψ, ← map_sub, ← map_mul, hunit hm]
-  refine ⟨(1 - PowerSeries.X ^ (2 * d))⁻¹ * (1 - PowerSeries.X ^ (2 * e))⁻¹ *
-    (1 + PowerSeries.C c * PowerSeries.X ^ n), ?_, ?_⟩
-  · rw [← LaurentSeries.coe_algebraMap, map_mul φ, map_mul φ, hinv hd, hinv he, ← inv_pow,
-      map_add φ, map_one φ, map_mul φ, hC, map_pow φ, hX]
-    simp only [ψ, map_mul, map_add, map_one, map_pow]
-  · linear_combination (1 + PowerSeries.C c * PowerSeries.X ^ n) *
-      ((1 - PowerSeries.X ^ (2 * e)) * (1 - PowerSeries.X ^ (2 * e))⁻¹ * hunit hd + hunit he)
-
 /-- **A norm that is `1` at `v = ∞` but not integral.** Let `k` have characteristic zero, and let
 `i ≠ j` with `aᵢⱼ ≠ 0`. The norm of `(3 θᵢ θⱼ + 4 θⱼ θᵢ) / 5` for Lusztig's form is expanded at
 `v = ∞` by a power series `P` in `v⁻¹` with constant coefficient `1`, and `P` does not have integral
@@ -202,7 +159,8 @@ theorem exists_powerSeries_lusztigHalfPairing_three_fifths_four_fifths [CharZero
   have hm0 : m ≠ 0 := by rintro rfl; simp [hm] at h0
   have hd := D.symmetrizer_pos i
   have he := D.symmetrizer_pos j
-  obtain ⟨P, hP, hP'⟩ := exists_powerSeries_eq (24 / 25 : k) hd he (D.symmetrizer i * m)
+  obtain ⟨P, hP, hP'⟩ := Place.exists_powerSeries_eq_laurentSeriesExpansion_infty (24 / 25 : k)
+    (Nat.mul_pos two_pos hd) (Nat.mul_pos two_pos he) (D.symmetrizer i * m)
   have hn : D.symmetrizer i * m ≠ 0 := mul_ne_zero hd.ne' hm0
   have h2 : (24 / 25 : k) * 25 = 24 := by norm_num
   refine ⟨P, ?_, ?_, fun P₀ e => ?_, fun hij hji => ?_⟩
