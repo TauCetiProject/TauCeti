@@ -9,7 +9,7 @@ public import Mathlib.Analysis.LocallyConvex.Polar
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.UniformConvergence
-public import TauCeti.Analysis.LocallyConvex.IsWeak
+public import TauCeti.Topology.Algebra.Module.IsWeak
 
 /-!
 # Polar topologies
@@ -32,7 +32,8 @@ weakly compact subsets of `F`.
 
 * `LinearMap.isTopologicalAddGroup_polarTopology`: a polar topology is a group topology.
 * `LinearMap.continuousSMul_polarTopology_iff`: it is a vector topology if and only if every
-  member of `𝔖` is weakly bounded, that is, every `x ↦ ‖B x y‖` is bounded on it.
+  member of `𝔖` is weakly bounded, that is, for each `x` the function `y ↦ ‖B x y‖` is bounded on
+  it.
 * `LinearMap.withSeminorms_polarSeminormFamily`: in that case it is the topology of the seminorms
   `x ↦ ⨆ y ∈ S, ‖B x y‖`, so it is locally convex (`LinearMap.polynormableSpace_polarTopology`).
 * `LinearMap.hasBasis_nhds_zero_polarTopology`: the polars of scalar multiples of finite unions of
@@ -287,7 +288,7 @@ variable [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] (B :
   (𝔖 : Set (Set F))
 
 /-- A polar topology makes `E` a topological vector space if and only if every member of `𝔖` is
-weakly bounded: each `x ↦ ‖B x y‖` is bounded on it. -/
+weakly bounded: for each `x : E`, the function `y ↦ ‖B x y‖` is bounded on it. -/
 theorem continuousSMul_polarTopology_iff :
     @ContinuousSMul 𝕜 E _ _ (polarTopology B 𝔖) ↔
       ∀ S ∈ 𝔖, ∀ x, BddAbove ((fun y ↦ ‖B x y‖) '' S) := by

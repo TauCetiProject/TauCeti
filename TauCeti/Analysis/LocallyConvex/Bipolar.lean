@@ -9,7 +9,7 @@ public import TauCeti.Analysis.LocallyConvex.Polar.Basic
 public import Mathlib.Analysis.LocallyConvex.Bipolar
 public import Mathlib.Analysis.LocallyConvex.WeakDual
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import TauCeti.Analysis.LocallyConvex.IsWeak
+public import TauCeti.Topology.Algebra.Module.IsWeak
 public import TauCeti.Topology.Algebra.Module.Orthogonal
 
 /-!
@@ -40,8 +40,9 @@ adjoining zero matters for the empty set). This file derives consequences of it.
   instance `LinearMap.IsWeak.isCompatibleDual`) and polynormable, which gives
   `LinearMap.IsWeak.flip_polar_polar_eq_closedAbsConvexHull_insert_zero` with no further
   topological hypotheses.
-* A linear functional on `E` that is bounded by one on the polar of a nonempty compact absolutely
-  convex set `K ⊆ F` is given by a point of `K` (`LinearMap.exists_mem_flip_eq_of_isCompact`).
+* If `F` carries a topology for which every `B x` is continuous, a linear functional on `E` that is
+  bounded by one on the polar of a nonempty compact absolutely convex set `K ⊆ F` is `x ↦ B x y` for
+  some `y ∈ K` (`LinearMap.exists_mem_flip_eq_of_isCompact`).
 
 The pairing and both polars are Mathlib's `topDualPairing`, `StrongDual.polar`, and
 `LinearMap.polar`; no separate bipolar carrier is introduced.

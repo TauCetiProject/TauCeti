@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Montel
-public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.LocallyConvex.Bipolar
 public import TauCeti.Analysis.LocallyConvex.Bounded
 public import TauCeti.Analysis.LocallyConvex.DoubleDual
@@ -73,7 +72,7 @@ theorem exists_mem_applyₗ_eq {K : Set E} (hK : IsCompact K) (hKa : AbsConvex �
   obtain ⟨x, hx, hxφ⟩ := (topDualPairing 𝕜 E).exists_mem_flip_eq_of_isCompact
     (fun f ↦ f.continuous) hK hKa hKn (f := φ.toLinearMap)
     fun f hf ↦ hφ f ((StrongDual.mem_polar_iff _ _).2 hf)
-  exact ⟨x, hx, ContinuousLinearMap.ext fun f ↦ DFunLike.congr_fun hxφ f⟩
+  exact ⟨x, hx, ContinuousLinearMap.ext fun f ↦ by simpa using DFunLike.congr_fun hxφ f⟩
 
 end IsCompact
 

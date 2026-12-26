@@ -134,8 +134,7 @@ theorem isCompact_polar_of_mem_nhds (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜) [B.
     StrongDual.toWeakDual.surjective.comp (IsCompatibleDual.toStrongDual_surjective B)
   have hpre : B.polar s = e ⁻¹' WeakDual.polar 𝕜 s := by
     ext y
-    rw [WeakDual.polar_def]
-    rfl
+    simp [e, LinearMap.polar_mem_iff, WeakDual.polar_def]
   rw [hpre]
   exact he.isCompact_preimage' (WeakDual.isCompact_polar_of_mem_nhds hs)
     fun f _ ↦ hsurj f

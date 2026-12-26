@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.LocallyConvex.Bipolar
-public import TauCeti.Analysis.LocallyConvex.IsWeak
 public import TauCeti.Analysis.LocallyConvex.Polar.Topology
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakSpace.Bounded
 public import TauCeti.Topology.Algebra.Module.IsCompatibleDual
+public import TauCeti.Topology.Algebra.Module.IsWeak
 import TauCeti.Analysis.LocallyConvex.Polynormable
 import TauCeti.Analysis.LocallyConvex.WeakDual.BanachAlaoglu
 
@@ -90,7 +90,8 @@ theorem mem_mackeyFamily_iff_of_isWeak [t : TopologicalSpace F] [hB : B.flip.IsW
     K ∈ mackeyFamily B ↔ AbsConvex 𝕜 K ∧ IsCompact K := by
   rw [mem_mackeyFamily_iff, ← (isWeak_iff_eq_weakTopology B.flip).1 hB]
 
-/-- Each `x ↦ ‖B x y‖` is bounded on the members of the Mackey family. -/
+/-- For each `x : E`, the function `y ↦ ‖B x y‖` is bounded above on every member of the Mackey
+family. -/
 theorem bddAbove_image_norm_of_mem_mackeyFamily (hK : K ∈ mackeyFamily B) (x : E) :
     BddAbove ((fun y ↦ ‖B x y‖) '' K) := by
   let _ : TopologicalSpace F := weakTopology B.flip
@@ -243,12 +244,9 @@ theorem mackeyTopology_le [t : TopologicalSpace E] [PolynormableSpace 𝕜 E] [B
       ⟨B.polar U, ⟨absConvex_polar U, isCompact_polar_of_mem_nhds B hU⟩, ?_⟩
     rw [flip_polar_polar_eq_closedAbsConvexHull_insert_zero_of_polynormableSpace]
     exact closedAbsConvexHull_min (insert_subset (mem_of_mem_nhds hU) subset_rfl) hUa hUc
-  have hadd := isTopologicalAddGroup_mackeyTopology B
-  refine le_of_nhds_le_nhds fun x ↦ ?_
-  have key (t' : TopologicalSpace E) [IsTopologicalAddGroup E] : map (x + ·) (𝓝 0) = 𝓝 x :=
-    map_add_left_nhds_zero x
-  rw [← key t, ← @key (mackeyTopology B) hadd]
-  exact map_mono hnhds
+  -- The identity is continuous, since it is a group homomorphism continuous at zero.
+  exact continuous_id_iff_le.1 <| @continuous_of_tendsto_nhds_zero E (mackeyTopology B) _
+    (isTopologicalAddGroup_mackeyTopology B) E _ _ t _ _ _ (AddMonoidHom.id E) hnhds
 
 variable {B} in
 /-- A topology between `τ(E, F)` and `σ(E, F)` is compatible with the pairing. This half of the

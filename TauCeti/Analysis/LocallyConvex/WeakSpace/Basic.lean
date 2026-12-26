@@ -71,16 +71,12 @@ theorem closure_eq_of_forall_continuous_iff {𝕜 E : Type*} [RCLike 𝕜] [AddC
     have := PolynormableSpace.isTopologicalAddGroup 𝕜 E
     have := (PolynormableSpace.withSeminorms 𝕜 E).continuousSMul
     ⟨inferInstance, inferInstance, (PolynormableSpace.withSeminorms 𝕜 E).toLocallyConvexSpace⟩
-  -- The identity maps the closure for `t` into the closure for `t'`.
-  have key (t t' : TopologicalSpace E) [@PolynormableSpace 𝕜 E _ _ _ t]
-      [@PolynormableSpace 𝕜 E _ _ _ t']
-      (h : ∀ f : E →ₗ[𝕜] 𝕜, Continuous[t', _] f → Continuous[t, _] f) :
-      closure[t] s ⊆ closure[t'] s := by
-    obtain ⟨_, _, _⟩ := loc t
-    obtain ⟨_, _, _⟩ := loc t'
-    simpa using @LinearMap.image_closure_of_convex 𝕜 E E _ _ _ _ _ _ _ _ _ t _ _ _ t' _ _ _ s hs
-      LinearMap.id fun f ↦ h _ f.continuous
-  exact (key t₁ t₂ fun f ↦ (h f).2).antisymm (key t₂ t₁ fun f ↦ (h f).1)
+  obtain ⟨_, _, _⟩ := loc t₁
+  obtain ⟨_, _, _⟩ := loc t₂
+  have himage (u : Set E) : LinearEquiv.refl 𝕜 E '' u = u := by ext; simp
+  simpa only [himage] using @LinearEquiv.image_closure_of_convex 𝕜 E E _ _ _ _ _ _ _ _ _ t₁ _ _ _ t₂
+    _ _ _ s hs (LinearEquiv.refl 𝕜 E) (fun f ↦ (h _).2 f.continuous)
+    fun f ↦ (h _).1 (@map_continuous _ _ _ t₁ _ _ _ f)
 
 /-- Two locally convex topologies on `E` with the same continuous linear functionals have the same
 closed convex sets. -/
