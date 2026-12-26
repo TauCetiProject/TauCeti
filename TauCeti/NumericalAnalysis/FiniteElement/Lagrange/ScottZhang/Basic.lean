@@ -17,7 +17,9 @@ continuous linear degree of freedom on the Sobolev space of the mesh domain.
 The degree of freedom is a polynomial moment over an incident cell or, whenever
 possible, an incident facet. Facets lying in the frontier of the mesh region have
 priority. This choice ensures that zero-boundary functions have zero coefficients
-at the nodes on all such facets. Each functional reproduces polynomials on one incident cell
+at the nodes on all such facets. The weight of the moment reproduces the nodal values of
+polynomials (`TauCeti.SimplicialMesh.IsScottZhangNodeFunctional.exists_moment`), so each functional
+reproduces polynomials on one incident cell
 (`TauCeti.SimplicialMesh.IsScottZhangNodeFunctional.exists_apply_eq_of_value_restrictL_ae_eq`). In
 dimension one the facets are points, and a functional at a point of a facet evaluates the continuous
 representative of its argument there
@@ -111,6 +113,51 @@ theorem exists_scottZhangNodeFunctional (hk : 0 < k) (hp : p ≠ ⊤)
 
 variable {M} {hp : p ≠ ⊤} {a : M.globalNodes k}
   {L : StrongDual ℝ (W1p volume M.domainOpens p)}
+
+/-- **Scott–Zhang functionals as reproducing moments.** A Scott–Zhang nodal functional at a node `a`
+integrates a polynomial weight `g` of degree at most `k`, reproducing evaluation at `a` on such
+polynomials, either against the trace on a facet containing `a`, or, if no facet contains `a`,
+against the function on a cell containing `a`. -/
+theorem IsScottZhangNodeFunctional.exists_moment (hL : M.IsScottZhangNodeFunctional hp a L) :
+    (∃ i j, a.val ∈ ((M.cell i).faceOpposite j).closedInterior ∧
+      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
+        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
+          ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x * f x ∂μHE[n] = f a) ∧
+        ∀ u, L u = ∫ x in ((M.cell i).faceOpposite j).closedInterior, g x *
+          (M.cell i).facetTrace finrank_euclideanSpace_fin hp j
+            (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x ∂μHE[n]) ∨
+    ∃ i, a.val ∈ (M.cell i).closedInterior ∧
+      (∀ i' j, a.val ∉ ((M.cell i').faceOpposite j).closedInterior) ∧
+      ∃ g ∈ polynomialsDegLE (Fin (n + 1)) k,
+        (∀ f ∈ polynomialsDegLE (Fin (n + 1)) k,
+          ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+            g x * f x = f a) ∧
+        ∀ u, L u = ∫ x in ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          g x * W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) x := by
+  have hbdd (i : Fin M.numCells) :
+      Bornology.IsBounded ((M.cell i).cellOpen : Set (EuclideanSpace ℝ (Fin (n + 1)))) := by
+    simpa only [Simplex.coe_cellOpen] using (M.cell i).isBounded_interior_closedInterior
+  cases hL with
+  | facet i j ha _ g T hT hrep =>
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (R := fun (w : W1p volume (M.cell i).cellOpen p) (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        W1p.value w =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT
+      (fun _ f hf ↦ (M.cell i).facetTrace_ae_eq_of_continuousOn finrank_euclideanSpace_fin hp j
+        (contDiff_of_mem_polynomialsDegLE (n := 0) f.property).continuous.continuousOn hf)
+      (fun f ↦ ⟨Wkp.firstOrder 0 (Wkp.polynomialL (hbdd i) 1 k f), by
+        simpa only [Wkp.value_firstOrder] using
+          Wkp.value_polynomialL_ae (hbdd i) 1 k f⟩)).mpr hrep
+    exact .inl ⟨i, j, ha, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
+  | cell i ha hface g T hT hrep =>
+    have hrep' := (a.val.integral_moment_eq_eval_iff
+      (μ := volume.restrict ((M.cell i).cellOpen : Set _)) (v := fun v x ↦ v x)
+      (R := fun (v : Lp ℝ p (volume.restrict ((M.cell i).cellOpen : Set _)))
+          (f : polynomialsDegLE (Fin (n + 1)) k) ↦
+        v =ᵐ[volume.restrict ((M.cell i).cellOpen : Set _)] f)
+      g.val hT (fun _ _ h ↦ h)
+      (fun f ↦ ⟨_, Wkp.value_polynomialL_ae (hbdd i) 0 k f⟩)).mpr hrep
+    exact .inr ⟨i, ha, hface, g, g.property, fun f hf ↦ hrep' ⟨f, hf⟩, fun u ↦ hT _⟩
 
 /-- **Local polynomial reproduction.** A Scott–Zhang nodal functional has an incident cell such that
 it evaluates at its node every Sobolev function represented on that cell by a polynomial of degree

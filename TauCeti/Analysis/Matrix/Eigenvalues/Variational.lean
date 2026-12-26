@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.InnerProductSpace.KyFan
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Spectrum
 
 /-!
 # Ky Fan's principles for Hermitian matrices
@@ -37,7 +38,11 @@ operator statement `LinearMap.IsSymmetric.prefixSum_eigenvalues_add_le`.
 ## Main results
 
 * `Matrix.IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec`: Ky Fan's maximum principle.
+* `Matrix.IsHermitian.isGreatest_re_star_dotProduct_mulVec`: the case `k = 1`, for the largest
+  eigenvalue `⨆ i, hA.eigenvalues i`.
 * `Matrix.IsHermitian.isLeast_sum_re_star_dotProduct_mulVec`: Ky Fan's minimum principle.
+* `Matrix.IsHermitian.isLeast_re_star_dotProduct_mulVec`: the case `k = 1`, for the smallest
+  eigenvalue `⨅ i, hA.eigenvalues i`.
 * `Matrix.IsHermitian.prefixSum_eigenvalues₀_add_le`: Ky Fan's inequality
   `∑_{i < k} λᵢ(A + B) ≤ ∑_{i < k} λᵢ(A) + ∑_{i < k} λᵢ(B)`.
 
@@ -78,6 +83,21 @@ private theorem setOf_sum_re_star_dotProduct_mulVec_eq (A : Matrix ι ι 𝕜) (
     exact ⟨fun a ↦ (w a).ofLp, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.1
       (by simpa only [WithLp.toLp_ofLp] using hw), rfl⟩
 
+omit [DecidableEq ι] in
+/-- The values of `re (v* A v)` over vectors with `v* v = 1` are those of `∑ₐ re (uₐ* A uₐ)` over
+families `u : Fin 1 → ι → 𝕜` with `uₐ* u_b = δₐ_b`. -/
+private theorem setOf_re_star_dotProduct_mulVec_eq (A : Matrix ι ι 𝕜) :
+    {t | ∃ v : ι → 𝕜, star v ⬝ᵥ v = 1 ∧ t = RCLike.re (star v ⬝ᵥ A *ᵥ v)} =
+      {t | ∃ u : Fin 1 → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
+        t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))} := by
+  ext t
+  simp only [Set.mem_ofPred_eq, Fin.forall_fin_one, Fin.sum_univ_one, ite_true]
+  constructor
+  · rintro ⟨v, hv⟩
+    exact ⟨fun _ ↦ v, hv⟩
+  · rintro ⟨u, hu⟩
+    exact ⟨u 0, hu⟩
+
 /-- **Ky Fan's maximum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
 `λ₀ + ⋯ + λₖ₋₁` of the `k` largest eigenvalues of `A` is the largest value of
 `∑ₐ re (uₐ* A uₐ)` over families `u₀, …, uₖ₋₁` with `uₐ* u_b = δₐ_b`. -/
@@ -90,6 +110,17 @@ theorem IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian
     TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
   exact (isSymmetric_toEuclideanLin_iff.mpr hA).isGreatest_sum_re_inner_apply_self
     finrank_euclideanSpace hk
+
+/-- **The Rayleigh principle for the largest eigenvalue.** The largest eigenvalue of a Hermitian
+matrix `A` is the largest value of `re (v* A v)` over vectors `v` with `v* v = 1`. -/
+theorem IsHermitian.isGreatest_re_star_dotProduct_mulVec [Nonempty ι] (hA : A.IsHermitian) :
+    IsGreatest {t | ∃ v : ι → 𝕜, star v ⬝ᵥ v = 1 ∧ t = RCLike.re (star v ⬝ᵥ A *ᵥ v)}
+      (⨆ i, hA.eigenvalues i) := by
+  have h0 : Fin.castLE Fintype.card_pos (0 : Fin 1) =
+      (⟨0, Fintype.card_pos⟩ : Fin (Fintype.card ι)) := Fin.ext rfl
+  have h := hA.isGreatest_sum_re_star_dotProduct_mulVec (k := 1) Fintype.card_pos
+  rwa [← setOf_re_star_dotProduct_mulVec_eq, Fin.sum_univ_one, h0,
+    ← hA.iSup_eigenvalues_eq_eigenvalues₀] at h
 
 /-- **Ky Fan's minimum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
 `λₙ₋₁ + ⋯ + λₙ₋ₖ` of the `k` smallest eigenvalues of `A` is the least value of
@@ -104,6 +135,18 @@ theorem IsHermitian.isLeast_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian) {
     TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
   exact (isSymmetric_toEuclideanLin_iff.mpr hA).isLeast_sum_re_inner_apply_self
     finrank_euclideanSpace hk
+
+/-- **The Rayleigh principle for the smallest eigenvalue.** The smallest eigenvalue of a Hermitian
+matrix `A` is the least value of `re (v* A v)` over vectors `v` with `v* v = 1`. -/
+theorem IsHermitian.isLeast_re_star_dotProduct_mulVec [Nonempty ι] (hA : A.IsHermitian) :
+    IsLeast {t | ∃ v : ι → 𝕜, star v ⬝ᵥ v = 1 ∧ t = RCLike.re (star v ⬝ᵥ A *ᵥ v)}
+      (⨅ i, hA.eigenvalues i) := by
+  have h0 : Fin.rev (Fin.castLE Fintype.card_pos (0 : Fin 1)) =
+      (⟨Fintype.card ι - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ : Fin (Fintype.card ι)) :=
+    Fin.ext (by simp [Fin.val_rev])
+  have h := hA.isLeast_sum_re_star_dotProduct_mulVec (k := 1) Fintype.card_pos
+  rwa [← setOf_re_star_dotProduct_mulVec_eq, Fin.sum_univ_one, h0,
+    ← hA.iInf_eigenvalues_eq_eigenvalues₀] at h
 
 /-- **Ky Fan's inequality for Hermitian matrices.** The sum of the `k` largest eigenvalues of
 `A + B` is at most the sum of the `k` largest eigenvalues of `A` plus that of `B`. -/

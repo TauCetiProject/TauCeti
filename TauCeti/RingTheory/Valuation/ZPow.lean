@@ -26,6 +26,8 @@ For a valuation with values in `ℤᵐ⁰` and an element `x` of additive valuat
 * `Valuation.eq_of_mul_eq_mul_of_map_eq_zpow`: if `v x` is neither `0` nor `1`, an equation
   `c' * d = e * c`, where `c` and `c'` have the same nonzero valuation and `d`, `e` have those of
   `x ^ m`, `x ^ n`, forces `m = n`.
+* `Valuation.eq_zero_of_apply_eq_zpow_mul`: if `σ` preserves `v`, and `v u ≠ 1` for a unit `u`, then
+  `σ c = u ^ n * c` with `n ≠ 0` forces `c = 0`.
 * `Valuation.map_zpow_of_eq_exp_neg_one`: if `v x = exp (-1)`, then `v (x ^ m) = exp (-m)`.
 -/
 
@@ -50,6 +52,14 @@ theorem eq_of_mul_eq_mul_of_map_eq_zpow {x c c' d e : K} (hx : v x ≠ 0) (hx' :
   refine zpow_right_injective₀ (pos_iff_ne_zero.2 hx) hx'
     (mul_left_cancel₀ ((map_ne_zero v).2 hc) ?_)
   simpa only [map_mul, hc', hd, he, mul_comm] using congrArg v h
+
+/-- A map `σ` that preserves the valuation `v` has no eigenvector whose eigenvalue is a nonzero
+power of a unit `u` with `v u ≠ 1`: if `σ c = u ^ n * c` and `n ≠ 0`, then `c = 0`. -/
+theorem eq_zero_of_apply_eq_zpow_mul {σ : K → K} (hv : ∀ x, v (σ x) = v x) {u : Kˣ} (hu : v u ≠ 1)
+    {n : ℤ} (hn : n ≠ 0) {c : K} (hc : σ c = ((u ^ n : Kˣ) : K) * c) : c = 0 := by
+  by_contra h₀
+  exact hn (v.eq_of_mul_eq_mul_of_map_eq_zpow (x := u) (d := 1) (m := 0)
+    ((map_ne_zero v).2 u.ne_zero) hu h₀ (hv c) (by simp) (by simp) ((mul_one _).trans hc)).symm
 
 open scoped WithZero in
 /-- An integer power `x ^ m` of an element with `v x = exp (-1)` has the valuation `exp (-m)`. -/

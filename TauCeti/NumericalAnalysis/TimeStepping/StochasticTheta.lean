@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.BrownianMotion.Basic
 public import TauCeti.Probability.SDE.ThetaMethod
-import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.SpecificLimits.Normed
 import Mathlib.Probability.Independence.Integration
 import TauCeti.Probability.BrownianMotion.Filtered
 import TauCeti.Probability.Moments.Basic
@@ -87,11 +87,9 @@ theorem tendsto_thetaAmplification_pow_mul_iff (hh : 0 < h) (hden : 1 - θ * r *
     (hx : x ≠ 0) :
     Tendsto (fun n : ℕ ↦ thetaAmplification r σ θ h ^ n * x ^ 2) atTop (𝓝 0) ↔
       r + σ ^ 2 / 2 + (1 - 2 * θ) * r ^ 2 * h / 2 < 0 := by
-  have hmul := tendsto_const_smul_iff₀ (f := fun n : ℕ ↦ thetaAmplification r σ θ h ^ n)
-    (l := atTop) (a := 0) (pow_ne_zero 2 hx)
-  simp only [smul_eq_mul, mul_comm (x ^ 2), zero_mul] at hmul
-  rw [hmul, tendsto_pow_atTop_nhds_zero_iff, abs_of_nonneg (thetaAmplification_nonneg r σ θ hh.le),
-    thetaAmplification_lt_one_iff hh hden]
+  rw [tendsto_pow_mul_nhds_zero_iff]
+  simp only [pow_eq_zero_iff two_ne_zero, hx, imp_false, not_le, Real.norm_eq_abs,
+    abs_of_nonneg (thetaAmplification_nonneg r σ θ hh.le), thetaAmplification_lt_one_iff hh hden]
 
 /-- **The explicit Euler–Maruyama method** (`θ = 0`) is mean-square stable if and only if
 `h < -2 (r + σ² / 2) / r²`. When `r + σ² / 2 < 0` this is a genuine step restriction; when
