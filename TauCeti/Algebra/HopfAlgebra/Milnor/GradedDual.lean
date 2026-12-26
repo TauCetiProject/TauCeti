@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Milnor.FiniteChain
+import Mathlib.Algebra.Algebra.Subalgebra.Directed
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Data.Finsupp.Choose
 import TauCeti.Data.Finsupp.Interval
 import TauCeti.LinearAlgebra.Basis.Basic
@@ -33,6 +35,7 @@ subalgebras, whose union is the graded dual.
 ## Main definitions
 
 * `TauCeti.MilnorHopfAlgebra.dualMonomial`: the functional dual to a monomial.
+* `TauCeti.MilnorHopfAlgebra.gradedDual`: the graded dual, as a subalgebra of the convolution dual.
 * `TauCeti.MilnorHopfAlgebra.gradedDualBasis`: Milnor's basis of the graded dual.
 * `TauCeti.MilnorHopfAlgebra.profileSubalgebra`: the subalgebra of a profile function, with basis
   `TauCeti.MilnorHopfAlgebra.profileSubalgebraBasis`.
@@ -44,6 +47,8 @@ subalgebras, whose union is the graded dual.
   monomials.
 * `TauCeti.MilnorHopfAlgebra.ofConv_dualMonomial_mul_dualMonomial_prod`: the leading term of
   Milnor's product formula.
+* `TauCeti.MilnorHopfAlgebra.mem_gradedDual_iff_exists_forall_le_weight`: for `p ≠ 1`, the members
+  of the graded dual are the functionals vanishing on all monomials of large degree.
 * `TauCeti.MilnorHopfAlgebra.mem_profileSubalgebra_iff_forall_prod`: membership in the subalgebra of
   a profile function, in terms of the values on the monomials.
 * `TauCeti.MilnorHopfAlgebra.moduleFree_profileSubalgebra`: the subalgebra of a profile function is
@@ -144,12 +149,18 @@ private theorem xi_pow_eq_prod (j k : ℕ) : (xi (j + 1) ^ k : MilnorHopfAlgebra
   (Finsupp.prod_single_index (h := fun i k ↦ xi (i + 1) ^ k) (pow_zero _)).symm
 
 omit [ExpChar R p] in
+/-- A generator, written as a monomial. -/
+private theorem xi_eq_prod (j : ℕ) : (xi (j + 1) : MilnorHopfAlgebra R p) =
+    (Finsupp.single j 1).prod fun i k ↦ xi (i + 1) ^ k := by
+  rw [← xi_pow_eq_prod, pow_one]
+
+omit [ExpChar R p] in
 /-- Splitting off one generator from a monomial. -/
 private theorem prod_add_single_xi (t : ℕ →₀ ℕ) (i : ℕ) :
     ((t + Finsupp.single i 1).prod fun i k ↦ (xi (i + 1) : MilnorHopfAlgebra R p) ^ k) =
       xi (i + 1) * t.prod fun i k ↦ xi (i + 1) ^ k := by
   rw [Finsupp.prod_add_index' (fun _ ↦ pow_zero _) fun _ _ _ ↦ pow_add .., mul_comm,
-    ← xi_pow_eq_prod, pow_one]
+    ← xi_eq_prod]
 
 omit [ExpChar R p] in
 /-- The value of `dualMonomial R p r ⊗ dualMonomial R p s` at the product of `z` and the tensor of
@@ -238,12 +249,12 @@ theorem ofConv_dualMonomial_mul_dualMonomial_prod {r s t : ℕ →₀ ℕ}
   rw [prod_add_single_xi, Bialgebra.comul_mul, comul_xi, sum_mul, map_sum, map_sum,
     sum_eq_add (0, i + 1) (i + 1, 0) (by simp) _ (by simp) (by simp)]
   · -- The two extreme terms of `Δ ξ (i + 1)` give Pascal's rule.
-    have h0 : (xi 0 : MilnorHopfAlgebra R p) = (0 : ℕ →₀ ℕ).prod fun i k ↦ xi (i + 1) ^ k := by
-      rw [Finsupp.prod_zero_index, xi_zero]
-    have h1 := xi_pow_eq_prod (R := R) (p := p) i 1
-    rw [pow_one] at h1
-    simp only [xi_zero, one_pow, pow_zero, pow_one]
-    rw [← xi_zero, h0, h1, mul'_map_dualMonomial_tmul_mul, mul'_map_dualMonomial_tmul_mul]
+    have h0 (k : ℕ) : (xi 0 ^ k : MilnorHopfAlgebra R p) =
+        (0 : ℕ →₀ ℕ).prod fun i k ↦ xi (i + 1) ^ k := by
+      rw [Finsupp.prod_zero_index, xi_zero, one_pow]
+    simp only [pow_zero, pow_one]
+    rw [h0, ← pow_one (xi 0 : MilnorHopfAlgebra R p), h0, xi_eq_prod i,
+      mul'_map_dualMonomial_tmul_mul, mul'_map_dualMonomial_tmul_mul]
     simp only [zero_le, true_and, and_true, tsub_zero]
     exact ite_add_ite_eq_prod_choose ih' hdeg
   · -- The mixed terms of `Δ ξ (i + 1)` lower the total exponent by at least two.
@@ -252,9 +263,7 @@ theorem ofConv_dualMonomial_mul_dualMonomial_prod {r s t : ℕ →₀ ℕ}
       rintro rfl; exact h1 (by simpa using hq))
     obtain ⟨v, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (n := v) (by
       rintro rfl; exact h2 (by simpa using hq))
-    have hv := xi_pow_eq_prod (R := R) (p := p) v 1
-    rw [pow_one] at hv
-    rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, xi_pow_eq_prod u, hv,
+    rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one, xi_pow_eq_prod u, xi_eq_prod v,
       mul'_map_dualMonomial_tmul_mul]
     split_ifs with hab
     · obtain ⟨⟨r, rfl⟩, ⟨s, rfl⟩⟩ := hab.imp exists_add_of_le exists_add_of_le
@@ -283,6 +292,52 @@ theorem linearIndependent_dualMonomial : LinearIndependent R (dualMonomial R p) 
 variable [ExpChar R p]
 
 /-! ### The graded dual -/
+
+variable (R p) in
+/-- **The graded dual of the Milnor Hopf algebra**: the functionals which vanish on some ideal of
+the finite chain (`TauCeti.MilnorHopfAlgebra.mem_gradedDual_iff`). -/
+noncomputable def gradedDual : Subalgebra R (ConvolutionDual R (MilnorHopfAlgebra R p)) :=
+  ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra
+
+variable (R p) in
+/-- The graded dual is the union of the annihilators of the ideals of the finite chain. -/
+theorem gradedDual_eq_iSup : gradedDual R p =
+    ⨆ N, ((chainHopfIdeal R p N).toIdeal.restrictScalars R).dualAnnihilatorSubalgebra := (rfl)
+
+/-- The members of the graded dual are the functionals vanishing on some ideal of the chain. -/
+theorem mem_gradedDual_iff {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
+    φ ∈ gradedDual R p ↔ ∃ N, ∀ x ∈ chainHopfIdeal R p N, φ.ofConv x = 0 := by
+  rw [gradedDual, ← SetLike.mem_coe, Subalgebra.coe_iSup_of_directed
+    (dualAnnihilatorSubalgebra_chainHopfIdeal_monotone R p).directed_le, Set.mem_iUnion]
+  simp only [SetLike.mem_coe, Submodule.mem_dualAnnihilatorSubalgebra,
+    Submodule.restrictScalars_mem, HopfIdeal.mem_toIdeal]
+
+/-- **The union of the dual chain is the graded dual**: for `p ≠ 1`, a functional on the Milnor Hopf
+algebra vanishes on some ideal of the chain exactly when it vanishes on all monomials in the `ξₙ` of
+large degree, where `ξₙ` has degree `p ^ n - 1`. -/
+theorem mem_gradedDual_iff_exists_forall_le_weight (hp : p ≠ 1)
+    {φ : ConvolutionDual R (MilnorHopfAlgebra R p)} :
+    φ ∈ gradedDual R p ↔
+      ∃ d, ∀ c : ℕ →₀ ℕ, d ≤ c.weight (fun s ↦ p ^ (s + 1) - 1) →
+        φ.ofConv (c.prod fun s k ↦ xi (s + 1) ^ k) = 0 := by
+  have hp : 1 < p := lt_of_le_of_ne (expChar_pos R p) hp.symm
+  rw [mem_gradedDual_iff]
+  constructor
+  · rintro ⟨N, hN⟩
+    -- Only finitely many monomials lie in the box of index `N`; the others are in the ideal.
+    have hfin : {c : ℕ →₀ ℕ | ∀ s, c s < p ^ (N - (s + 1))}.Finite :=
+      ((range N).finsupp fun s ↦ range (p ^ (N - (s + 1)))).finite_toSet.subset fun c hc ↦
+        (Finsupp.forall_lt_iff_mem_finsupp_range (fun s hs ↦ by
+          rw [Nat.sub_eq_zero_of_le (by grind), pow_zero]) c).mp hc
+    obtain ⟨d, hd⟩ := (hfin.image fun c ↦ c.weight fun s ↦ p ^ (s + 1) - 1).bddAbove
+    refine ⟨d + 1, fun c hc ↦ hN _ (prod_xi_pow_mem_chainHopfIdeal_iff.mpr ?_)⟩
+    by_contra! hbox
+    exact absurd (hd (Set.mem_image_of_mem _ hbox)) (by omega)
+  · rintro ⟨d, hd⟩
+    refine ⟨d, ?_⟩
+    rw [chainHopfIdeal_eq_profileHopfIdeal, forall_mem_profileHopfIdeal_eq_zero_iff]
+    -- The monomials in the ideal lie outside the box of index `d`.
+    exact fun c hc ↦ hd c (le_weight_of_exists_pow_le hp hc)
 
 /-- The functionals dual to the monomials lie in the graded dual. -/
 theorem dualMonomial_mem_gradedDual (hp : p ≠ 1) (c : ℕ →₀ ℕ) :
@@ -323,16 +378,17 @@ private theorem mem_span_image_dualMonomial {φ : ConvolutionDual R (MilnorHopfA
 variable (R p) in
 /-- **Milnor's basis of the graded dual**: the functionals dual to the monomials. -/
 noncomputable def gradedDualBasis (hp : p ≠ 1) : Module.Basis (ℕ →₀ ℕ) R (gradedDual R p) :=
-  .ofSpanEq (U := Subalgebra.toSubmodule (gradedDual R p)) (linearIndependent_dualMonomial R p) <|
-    le_antisymm
-      (Submodule.span_le.mpr <| Set.range_subset_iff.mpr (dualMonomial_mem_gradedDual hp))
-      fun _ hφ ↦ Submodule.span_mono (Set.image_subset_range _ _) (mem_span_image_dualMonomial hφ)
+  (Module.Basis.ofSpanEq (linearIndependent_dualMonomial R p) <| le_antisymm
+    (Submodule.span_le.mpr <| Set.range_subset_iff.mpr (dualMonomial_mem_gradedDual hp))
+    fun _ hφ ↦ Submodule.span_mono (Set.image_subset_range _ _)
+      (mem_span_image_dualMonomial hφ)).map (gradedDual R p).toSubmoduleEquiv
 
 @[simp]
 theorem coe_gradedDualBasis (hp : p ≠ 1) (c : ℕ →₀ ℕ) :
     (gradedDualBasis R p hp c : ConvolutionDual R (MilnorHopfAlgebra R p)) =
-      dualMonomial R p c :=
-  Module.Basis.coe_ofSpanEq ..
+      dualMonomial R p c := by
+  rw [gradedDualBasis, Module.Basis.map_apply, Subalgebra.coe_toSubmoduleEquiv_apply,
+    Module.Basis.coe_ofSpanEq]
 
 /-- The coordinates of a functional in Milnor's basis are its values on the monomials. -/
 @[simp]
@@ -340,8 +396,8 @@ theorem gradedDualBasis_repr (hp : p ≠ 1) (φ : gradedDual R p) (c : ℕ →�
     (gradedDualBasis R p hp).repr φ c =
       (φ : ConvolutionDual R (MilnorHopfAlgebra R p)).ofConv
         (c.prod fun s k ↦ xi (s + 1) ^ k) :=
-  repr_eq_ofConv _ (gradedDual R p).val.toLinearMap Function.injective_id
-    (fun _ ↦ coe_gradedDualBasis ..) φ c
+  repr_eq_ofConv (gradedDualBasis R p hp) (gradedDual R p).val.toLinearMap Function.injective_id
+    (coe_gradedDualBasis hp) φ c
 
 /-! ### The subalgebras attached to profile functions -/
 
@@ -401,19 +457,19 @@ variable (R p) in
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
 noncomputable def profileSubalgebraBasis :
     Module.Basis {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)} R (profileSubalgebra R p hh) :=
-  let b : Module.Basis _ R ((profileSubalgebra R p hh).map (gradedDual R p).val) :=
-    .ofSpanEq ((linearIndependent_dualMonomial R p).comp _ Subtype.val_injective)
-      (span_range_dualMonomial_eq hh)
-  b.map ((profileSubalgebra R p hh).equivMapOfInjective _ Subtype.val_injective).symm.toLinearEquiv
+  (Module.Basis.ofSpanEq ((linearIndependent_dualMonomial R p).comp _ Subtype.val_injective)
+    (span_range_dualMonomial_eq hh)).map ((Subalgebra.toSubmoduleEquiv _).trans
+      ((profileSubalgebra R p hh).equivMapOfInjective _ Subtype.val_injective).symm.toLinearEquiv)
 
 @[simp]
 theorem coe_profileSubalgebraBasis (c : {c : ℕ →₀ ℕ // ∀ s, c s < p ^ h (s + 1)}) :
     ((profileSubalgebraBasis R p hh c : gradedDual R p) :
       ConvolutionDual R (MilnorHopfAlgebra R p)) = dualMonomial R p c := by
-  rw [profileSubalgebraBasis, Module.Basis.map_apply, AlgEquiv.toLinearEquiv_apply,
+  rw [profileSubalgebraBasis, Module.Basis.map_apply, LinearEquiv.trans_apply,
+    AlgEquiv.toLinearEquiv_apply,
     ← Subalgebra.coe_val, ← Subalgebra.coe_equivMapOfInjective_apply _ _ Subtype.val_injective,
-    AlgEquiv.apply_symm_apply]
-  exact Module.Basis.coe_ofSpanEq ..
+    AlgEquiv.apply_symm_apply, Subalgebra.coe_toSubmoduleEquiv_apply, Module.Basis.coe_ofSpanEq,
+    Function.comp_apply]
 
 /-- The coordinates of an element of the subalgebra of `h` in Milnor's basis are its values on the
 monomials in which each `ξₛ` has exponent less than `p ^ h s`. -/
