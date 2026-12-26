@@ -541,4 +541,60 @@ public theorem strongInnerAnodyneExtensions_relative_restrictedDiagonalMap (n : 
   erw [Subcomplex.range_comp, Subcomplex.preimage_image]
   rfl
 
+/-- Retract the ordinal onto a nonempty subset by rounding down, using the least element
+of the subset below the first breakpoint. -/
+private lemma exists_retraction (S : Set (Fin (n + 1))) (hS : S.Nonempty) :
+    ∃ r : ⦋n⦌ ⟶ ⦋n⦌, (∀ i ∈ S, r.toOrderHom i = i) ∧ ∀ j, r.toOrderHom j ∈ S := by
+  classical
+  let s := S.toFinset
+  have hs : s.Nonempty := ⟨hS.choose, Set.mem_toFinset.mpr hS.choose_spec⟩
+  let t (i : Fin (n + 1)) := s.filter (· ≤ max i (s.min' hs))
+  have ht (i) : (t i).Nonempty :=
+    ⟨_, Finset.mem_filter.mpr ⟨s.min'_mem hs, le_max_right _ _⟩⟩
+  have hm : Monotone fun i => (t i).max' (ht i) := by
+    intro i j hij
+    apply Finset.le_max'
+    obtain ⟨h, h'⟩ := Finset.mem_filter.mp ((t i).max'_mem (ht i))
+    exact Finset.mem_filter.mpr ⟨h, h'.trans (max_le_max_right _ hij)⟩
+  refine ⟨SimplexCategory.mkHom ⟨_, hm⟩, fun i hi => ?_, fun j => ?_⟩
+  · have hi' : i ∈ s := Set.mem_toFinset.mpr hi
+    refine ((t i).max'_eq_iff (ht i) i).2 ⟨Finset.mem_filter.mpr
+      ⟨hi', le_max_left _ _⟩, fun j hj => ?_⟩
+    exact (Finset.mem_filter.mp hj).2.trans (max_le le_rfl (s.min'_le i hi'))
+  · exact Set.mem_toFinset.mp (Finset.mem_filter.mp ((t j).max'_mem (ht j))).1
+
+/-- Every simplex of the restricted diagonal admits a common retraction. It fixes the
+simplex and takes values in the fixed points of every endomorphism fixing the simplex.
+Indeed, the latter condition is exactly pointwise fixation of both coordinates. -/
+public theorem exists_common_retraction {n : ℕ} {m : SimplexCategoryᵒᵖ}
+    (x : (restrictedDiagonal (compactificationBisimplex.{u}.obj ⦋n⦌)).obj m) :
+    ∃ r : ⦋n⦌ ⟶ ⦋n⦌,
+      (restrictedDiagonalFunctor.map (compactificationBisimplex.map r)).app m x = x ∧
+      ∀ f : ⦋n⦌ ⟶ ⦋n⦌,
+        (restrictedDiagonalFunctor.map (compactificationBisimplex.map f)).app m x = x →
+        r ≫ f = r := by
+  change compactificationBisimplex.obj ⦋m.unop.len⦌ ⟶ compactificationBisimplex.obj ⦋n⦌ at x
+  let c := homEquiv m.unop.len n x
+  let S := Set.range (fun j => (c j).val.1) ∪ Set.range (fun j => (c j).val.2)
+  have fixed (f : ⦋n⦌ ⟶ ⦋n⦌) :
+      (restrictedDiagonalFunctor.map (compactificationBisimplex.map f)).app m x = x ↔
+        ∀ i ∈ S, f.toOrderHom i = i := by
+    change x ≫ compactificationBisimplex.map f = x ↔ _
+    constructor
+    · intro h
+      have he (j) := homEquiv_postcomp_apply f x j
+      rw [h] at he
+      rintro _ (⟨j, rfl⟩ | ⟨j, rfl⟩)
+      · exact congrArg Prod.fst (he j).symm
+      · exact congrArg Prod.snd (he j).symm
+    · intro h
+      apply (homEquiv m.unop.len n).injective
+      refine OrderHom.ext _ _ (funext fun j => Subtype.ext ?_)
+      rw [homEquiv_postcomp_apply]
+      exact Prod.ext (h _ (Or.inl ⟨j, rfl⟩)) (h _ (Or.inr ⟨j, rfl⟩))
+  obtain ⟨r, hr, hr'⟩ := exists_retraction S ⟨_, Or.inl ⟨0, rfl⟩⟩
+  refine ⟨r, (fixed r).2 hr, fun f hf => ?_⟩
+  exact SimplexCategory.Hom.ext _ _ (OrderHom.ext _ _
+    (funext fun j => (fixed f).1 hf _ (hr' j)))
+
 end TauCeti.compactificationBisimplex
