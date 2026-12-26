@@ -172,14 +172,8 @@ private theorem sum_integral_fderiv_mul_divKernel_sub [FiniteDimensional ℝ E] 
     simpa only [sub_add_cancel] using hy.comp_sub_right t
   rw [← integral_finsetSum _ fun i _ ↦ hint i]
   simp_rw [sum_fderiv_mul_divKernel b μ]
-  -- The kernel has divergence `δ₀`; move the pole to `t`.
-  have hdiv := integral_inner_divergenceKernel_gradient (μ := μ) (φ := fun y ↦ φ (y + t))
-    (hφ.comp (contDiff_id.add contDiff_const)) (hφc.comp_homeomorph (Homeomorph.addRight t))
-  simp only [inner_gradient_right, conj_trivial, fderiv_comp_add_right, zero_add] at hdiv
-  have hshift := integral_add_right_eq_self (μ := μ)
-    (fun x ↦ fderiv ℝ φ x (divergenceKernel μ (x - t))) t
-  simp only [add_sub_cancel_right] at hshift
-  rw [integral_neg, ← hshift, hdiv, neg_neg]
+  -- The kernel with pole `t` has divergence `δₜ`.
+  rw [integral_neg, hφ.integral_fderiv_apply_divergenceKernel_sub hφc t, neg_neg]
 
 /-- The gradient of the Newtonian potential of `h`, assembled from its components along an
 orthonormal basis. -/

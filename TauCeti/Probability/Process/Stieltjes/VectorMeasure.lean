@@ -12,9 +12,10 @@ public import Mathlib.Probability.Process.Adapted
 # Finite-horizon vector measures of adapted processes
 
 For strongly adapted processes valued in a complete normed group with BV paths on a finite
-horizon, fixed-set evaluations of the derivative vector measure are strongly measurable at the
-horizon. This supplies finite-variation integrators without assuming that the original path is
-increasing or globally BV. The open initial endpoint excludes an initial atom.
+horizon, fixed-set evaluations of the finite-horizon Stieltjes vector measure
+`BoundedVariationOn.vectorMeasureIcc` are strongly measurable at the horizon. The time order may
+have gaps, as in `ℕ`. This supplies finite-variation integrators without assuming that the original
+path is increasing or globally BV. The open initial endpoint excludes an initial atom.
 
 For continuous real paths, the predictable variation parts from
 `MeasureTheory.StronglyAdapted.exists_stieltjesFunction_sub_stieltjesFunction` identify it with
@@ -31,7 +32,7 @@ namespace MeasureTheory.StronglyAdapted
 variable {Ω : Type*} {m : MeasurableSpace Ω}
   {R : Type*} [LinearOrder R] [TopologicalSpace R] [OrderTopology R]
   [CompactIccSpace R] [MeasurableSpace R] [BorelSpace R]
-  [SecondCountableTopology R] [DenselyOrdered R]
+  [SecondCountableTopology R]
   {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
   {ℱ : Filtration R m} {X : R → Ω → E} {a b : R}
 

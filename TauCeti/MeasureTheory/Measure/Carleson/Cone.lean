@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 
 /-!
 # Nontangential cones
@@ -32,6 +32,8 @@ This is the cone of aperture `α` over a point of a pseudometric space, distinct
 * `TauCeti.Carleson.coneAt_mono`: for `0 ≤ α ≤ β`, `Γ_α(x) ⊆ Γ_β(x)`.
 * `TauCeti.Carleson.isOpen_coneAt`, `TauCeti.Carleson.measurableSet_coneAt`: nontangential cones
   are open and measurable.
+* `TauCeti.Carleson.measurableSet_setOf_snd_mem_coneAt`: if the distance is measurable on `X × X`,
+  the cone relation `{(x, p) | p ∈ Γ_α(x)}` is measurable in `X × (X × ℝ)`.
 
 ## References
 
@@ -106,5 +108,14 @@ theorem isOpen_coneAt (α : ℝ) (x : X) : IsOpen (coneAt α x) := by
 theorem measurableSet_coneAt [MeasurableSpace X] [OpensMeasurableSpace X] (α : ℝ)
     (x : X) : MeasurableSet (coneAt α x) :=
   (isOpen_coneAt α x).measurableSet
+
+/-- If the distance is a measurable function on `X × X`, then the cone relation
+`{(x, p) | p ∈ Γ_α(x)}` is a measurable subset of `X × (X × ℝ)`. -/
+theorem measurableSet_setOf_snd_mem_coneAt [MeasurableSpace X]
+   (hd : Measurable fun q : X × X => dist q.1 q.2) (α : ℝ) :
+    MeasurableSet {q : X × (X × ℝ) | q.2 ∈ coneAt α q.1} := by
+  simp only [mem_coneAt]
+  exact measurableSet_lt (hd.comp (measurable_snd.fst.prodMk measurable_fst))
+    (measurable_snd.snd.const_mul α)
 
 end TauCeti.Carleson

@@ -16,10 +16,11 @@ public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 `b`'s simple roots. This is an explicit relation, not an order instance on the ambient module.
 It is translation invariant and antisymmetric, and on integral simple-root coordinates it is
 coordinatewise comparison. In particular, it is not the order obtained by saturating the root
-monoid: a fraction of a simple root need not be an allowed increment. A coweight positive on the
-simple roots is strictly increasing along it
-(`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`). In a nonempty finite family of vectors, some
-member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
+monoid: a fraction of a simple root need not be an allowed increment. A coweight, or any
+additive map to an ordered group, that is positive on the simple roots is strictly increasing along
+it (`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`, `RootPairing.map_lt_map_of_rootLE_of_ne`).
+In a nonempty finite family of vectors, some member does not become another by adding a positive
+root (`RootPairing.exists_forall_ne_add_root`).
 Two weights have a common upper bound exactly when their difference lies in the root lattice
 (`RootPairing.exists_rootLE_and_rootLE_iff`).
 Only finitely many natural multiples of a nonzero vector of the positive root cone lie below a given
@@ -150,21 +151,38 @@ theorem rootLE_iff_eq_of_support_eq_empty (hb : b.support = ∅) {x y : M} :
     P.rootLE b x y ↔ x = y := by
   simp [rootLE_iff_exists_nat, hb, sub_eq_zero, eq_comm]
 
-/-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
-`x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`, because `y - x` is a natural sum of simple roots in
-which some simple root occurs. -/
-theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
-    (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
-    P.toLinearMap x c < P.toLinearMap y c := by
+/-- **An additive map nonnegative on the simple roots is monotone for integral dominance**: if
+`x ≤ y` then `f x ≤ f y`, because `y - x` is a natural sum of simple roots. -/
+theorem map_le_map_of_rootLE {A : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
+    (f : M →+ A) (hf : ∀ i ∈ b.support, 0 ≤ f (P.root i)) {x y : M} (h : P.rootLE b x y) :
+    f x ≤ f y := by
+  rw [← sub_nonneg, ← map_sub]
+  exact map_nonneg_of_mem_posRootCone f hf ((P.rootLE_iff_sub_mem_posRootCone b).mp h)
+
+/-- **An additive map positive on the simple roots is strictly monotone for integral dominance**: if
+`x ≤ y` and `x ≠ y` then `f x < f y`, because `y - x` is a natural sum of simple roots in which some
+simple root occurs. -/
+theorem map_lt_map_of_rootLE_of_ne {A : Type*} [AddCommGroup A] [Preorder A] [IsOrderedAddMonoid A]
+    (f : M →+ A) (hf : ∀ i ∈ b.support, 0 < f (P.root i)) {x y : M} (h : P.rootLE b x y)
+    (hne : x ≠ y) : f x < f y := by
   -- translation is an order isomorphism, so it is strictly monotone
-  have : AddLeftStrictMono R := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
+  have : AddLeftStrictMono A := ⟨fun a _ _ h ↦ (OrderIso.addLeft a).strictMono h⟩
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   obtain ⟨i, hi, hni⟩ :=
     Finset.exists_ne_zero_of_sum_ne_zero (hn.symm.trans_ne (sub_ne_zero.mpr hne.symm))
-  rw [← sub_pos, ← LinearMap.sub_apply, ← map_sub, hn, map_sum, LinearMap.sum_apply]
-  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul, LinearMap.smul_apply]
-  · exact nsmul_nonneg (hc j hj).le _
-  · exact nsmul_pos (hc i hi) (left_ne_zero_of_smul hni)
+  rw [← sub_pos, ← map_sub, hn, map_sum]
+  refine Finset.sum_pos' (fun j hj ↦ ?_) ⟨i, hi, ?_⟩ <;> rw [map_nsmul]
+  · exact nsmul_nonneg (hf j hj).le _
+  · exact nsmul_pos (hf i hi) (left_ne_zero_of_smul hni)
+
+/-- **A coweight positive on the simple roots is strictly monotone for integral dominance**: if
+`x ≤ y` and `x ≠ y`, then `⟨x, c⟩ < ⟨y, c⟩`. This is the case of the additive map `⟨·, c⟩` in
+`RootPairing.map_lt_map_of_rootLE_of_ne`. -/
+theorem toLinearMap_apply_lt_of_rootLE_of_ne [Preorder R] [IsOrderedAddMonoid R] {x y : M}
+    (h : P.rootLE b x y) (hne : x ≠ y) {c : N} (hc : ∀ i ∈ b.support, 0 < P.root' i c) :
+    P.toLinearMap x c < P.toLinearMap y c := by
+  simpa using P.map_lt_map_of_rootLE_of_ne b (P.toLinearMap.flip c).toAddMonoidHom
+    (by simpa [root'] using hc) h hne
 
 variable [CharZero R]
 

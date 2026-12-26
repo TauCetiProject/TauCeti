@@ -9,38 +9,31 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
 
 /-!
-# Continuity of finite Kronecker products of matrices
+# Continuity of Kronecker products of finite families of matrices
 
-The entries of the Kronecker product of a finite family of matrices are finite products of entries
-of the factors. So over a commutative topological monoid the Kronecker product of continuously
-varying matrices is continuous, for the entrywise product topology, and so is the Kronecker power
-of a continuously varying matrix.
-
-## Main results
-
-* `Continuous.matrix_kroneckerPi`: continuity of the Kronecker product of a finite family.
-* `Continuous.matrix_kroneckerPower`: continuity of the Kronecker power.
+Every entry of `Matrix.kroneckerPi A` is a finite product of entries of the factors, so the
+Kronecker product of a finite family of continuous matrix-valued maps is continuous. In particular
+the Kronecker product `Matrix.kroneckerPiHom` of a finite family of continuous matrix
+representations, their tensor product, is continuous, and so is the Kronecker power
+`Matrix.kroneckerPower` of a continuous matrix-valued map.
 -/
 
 public section
 
-open Matrix
-
-variable {X R S : Type*} [TopologicalSpace X] [TopologicalSpace R] [CommMonoid R] [ContinuousMul R]
-  [Fintype S]
-
-/-- The Kronecker product of a finite family of continuous matrix-valued functions is
-continuous. -/
+/-- The Kronecker product of a finite family of continuous matrix-valued maps is continuous. -/
 @[continuity, fun_prop]
-theorem Continuous.matrix_kroneckerPi {a b : S → Type*} {A : X → ∀ s, Matrix (a s) (b s) R}
-    (hA : ∀ s, Continuous fun x ↦ A x s) : Continuous fun x ↦ kroneckerPi (A x) := by
-  refine continuous_matrix fun p q ↦ ?_
-  simp only [kroneckerPi_apply]
-  exact continuous_finsetProd _ fun s _ ↦ (hA s).matrix_elem _ _
+theorem Continuous.matrix_kroneckerPi {X R S : Type*} [Fintype S] {a b : S → Type*}
+    [TopologicalSpace X] [CommMonoid R] [TopologicalSpace R] [ContinuousMul R]
+    {A : ∀ s, X → Matrix (a s) (b s) R} (hA : ∀ s, Continuous (A s)) :
+    Continuous fun x ↦ Matrix.kroneckerPi fun s ↦ A s x :=
+  continuous_matrix fun β α ↦ by
+    simp only [Matrix.kroneckerPi_apply]
+    exact continuous_finsetProd _ fun s _ ↦ (hA s).matrix_elem _ _
 
-/-- The Kronecker power of a continuous matrix-valued function is continuous. -/
+/-- The Kronecker power of a continuous matrix-valued map is continuous. -/
 @[continuity, fun_prop]
-theorem Continuous.matrix_kroneckerPower {m n : Type*} {A : X → Matrix m n R}
+theorem Continuous.matrix_kroneckerPower {X R S m n : Type*} [Fintype S] [TopologicalSpace X]
+    [CommMonoid R] [TopologicalSpace R] [ContinuousMul R] {A : X → Matrix m n R}
     (hA : Continuous A) : Continuous fun x ↦ (A x).kroneckerPower S := by
-  simp only [kroneckerPower_eq_kroneckerPi]
+  simp only [Matrix.kroneckerPower_eq_kroneckerPi]
   exact .matrix_kroneckerPi fun _ ↦ hA
