@@ -26,10 +26,11 @@ derivatives are `t j * ∂V_A/∂t j = log (z j)`. In terms of the formal Nahm s
 it is the coefficient of `(q - 1)⁻¹` in `log F_A`; this is proved in
 `TauCeti.NumberTheory.NahmSeries.FormalSeries.Residue`, with the poles at the other roots of unity.
 
-The matrix of the second Euler derivatives of `V_A` is the inverse of `-A - diag (z / (1 - z))`,
-once the series `1 - z j` are inverted. The coefficients of degree at most two are given by the
-entries of `A`, so that `V_A` determines `A`. The duality `V_{1 - A} = -V_A` and the coefficients of
-the pure powers `t j` and `t j ^ 2` do not need the symmetry of `A`.
+The *logarithmic Hessian* of `V_A` is the matrix of its second Euler derivatives `t i * ∂/∂t i (t j
+* ∂V_A/∂t j)`, that is, its Hessian in the coordinates `log (t i)`. It is the inverse of `-A - diag
+(z / (1 - z))`, once the series `1 - z j` are inverted. The coefficients of degree at most two are
+given by the entries of `A`, so that `V_A` determines `A`. The duality `V_{1 - A} = -V_A` and the
+coefficients of the pure powers `t j` and `t j ^ 2` do not need the symmetry of `A`.
 
 The logarithm of a power series with constant coefficient `1` is `MvPowerSeries.logOf`, and the
 dilogarithm of a power series without constant term is written as a composite with
@@ -47,8 +48,8 @@ dilogarithm of a power series without constant term is written as a composite wi
 * `TauCeti.coeff_single_nahmResiduePotential`, `TauCeti.coeff_single_two_nahmResiduePotential`,
   `TauCeti.coeff_single_add_single_nahmResiduePotential`: the coefficients of degree one and two.
 * `TauCeti.nahmResiduePotential_injOn`: the residue potential determines the symmetric matrix `A`.
-* `TauCeti.hessian_nahmResiduePotential_mul`, `TauCeti.map_hessian_nahmResiduePotential_mul`: the
-  matrix of second Euler derivatives.
+* `TauCeti.logHessian_nahmResiduePotential_mul`, `TauCeti.map_logHessian_nahmResiduePotential_mul`:
+  the logarithmic Hessian.
 * `TauCeti.map_nahmResiduePotential`, `TauCeti.nahmResiduePotential_submatrix`,
   `TauCeti.nahmResiduePotential_fromBlocks`, `TauCeti.nahmResiduePotential_one_sub`: coefficient
   maps, permutations of the coordinates, block diagonal sums, and `V_{1 - A} = -V_A`.
@@ -319,14 +320,14 @@ theorem nahmResiduePotential_injOn [Nontrivial R] :
 
 /-! ### The logarithmic Hessian -/
 
-section Hessian
+section LogHessian
 
 variable [DecidableEq ι]
 
 /-- **The logarithmic Hessian without denominators.** For a symmetric matrix `A` the matrix `H` of
 the second Euler derivatives `t i ∂/∂t i (t j ∂V_A/∂t j)` satisfies
 `H * (A * diag (1 - z) + diag z) = -diag (1 - z)`. -/
-theorem hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) :
+theorem logHessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) :
     (of fun i j ↦ X i * pderiv i (X j * pderiv j (nahmResiduePotential R A))) *
         (A.map ((↑) : ℤ → MvPowerSeries ι R) *
           diagonal (fun j ↦ 1 - (deformedNahmSolution R A j : MvPowerSeries ι R)) +
@@ -350,13 +351,13 @@ theorem hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) 
 /-- **The logarithmic Hessian.** After a ring homomorphism `f` that makes the series `1 - z j`
 invertible, for instance to the localization at the product of the variables, the matrix of the
 second Euler derivatives of the residue potential is the inverse of `-A - diag (z / (1 - z))`. -/
-theorem map_hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) {B : Type*}
+theorem map_logHessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSymm) {B : Type*}
     [CommRing B] (f : MvPowerSeries ι R →+* B) {w : ι → Bˣ}
     (hw : ∀ j, (w j : B) = f (1 - (deformedNahmSolution R A j : MvPowerSeries ι R))) :
     (of fun i j ↦ X i * pderiv i (X j * pderiv j (nahmResiduePotential R A))).map f *
         (-A.map ((↑) : ℤ → B) -
           diagonal fun j ↦ f (deformedNahmSolution R A j : MvPowerSeries ι R) * ↑(w j)⁻¹) = 1 := by
-  have h := congrArg f.mapMatrix (hessian_nahmResiduePotential_mul (R := R) hA)
+  have h := congrArg f.mapMatrix (logHessian_nahmResiduePotential_mul (R := R) hA)
   have hA' : (A.map ((↑) : ℤ → MvPowerSeries ι R)).map f = A.map ((↑) : ℤ → B) := by
     ext
     simp
@@ -371,7 +372,7 @@ theorem map_hessian_nahmResiduePotential_mul {A : Matrix ι ι ℤ} (hA : A.IsSy
   rw [← neg_neg (1 : Matrix ι ι B), ← h', ← Matrix.mul_neg, neg_add]
   simp [sub_eq_add_neg]
 
-end Hessian
+end LogHessian
 
 /-! ### Coefficient maps, permutations, block sums and duality -/
 
