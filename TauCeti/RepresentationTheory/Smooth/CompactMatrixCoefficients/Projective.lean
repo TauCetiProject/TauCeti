@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Star.Basic
 public import TauCeti.RepresentationTheory.Smooth.CompactMatrixCoefficients
 public import TauCeti.RepresentationTheory.Smooth.Projective
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.RepresentationTheory.OfMulAction.SesquilinearForm
 import TauCeti.RepresentationTheory.Smooth.Dual.Annihilator
 import TauCeti.RepresentationTheory.Smooth.Dual.Exact
 import TauCeti.RepresentationTheory.Smooth.Dual.SesquilinearForm
@@ -74,7 +75,15 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
   let i := ρ.cosetMatrixCoefficient K l hl
   have hi : Injective i := (IsIrreducible.injective_or_eq_zero i).resolve_right
     fun h ↦ hl0 ((ρ.cosetMatrixCoefficient_eq_zero_iff K l hl).1 h)
-  obtain ⟨v, hv, hvl⟩ := exists_sesqForm_eq_of_injective i hi K hl
+  -- The form on the permutation representation restricts to a definite invariant form on `ρ`.
+  let B := (sesqForm.comp i.toLinearMap).compl₂ i.toLinearMap
+  have hdef (x : V) (hx : x ≠ 0) : B x x ≠ 0 :=
+    fun h ↦ hx ((map_eq_zero_iff i hi).1 (sesqForm_self_eq_zero.1 h))
+  obtain ⟨v, hv, hvl⟩ :=
+    (isInvariantSesqForm_sesqForm.comp_compl₂ i).exists_forall_apply_eq hdef K hl
+  replace hvl (w : V) : sesqForm (i v) (i w) = l w := by
+    simpa only [LinearMap.compl₂_apply, LinearMap.comp_apply,
+      IntertwiningMap.toLinearMap_apply] using hvl w
   refine ⟨v, hv, IntertwiningMap.ext (LinearMap.ext fun w ↦ ?_)⟩
   -- The left inverse is adjoint to `i`.
   have hadj (w' : V) (f : 𝕜[G ⧸ (K : Subgroup G)]) :
@@ -91,9 +100,7 @@ theorem exists_cosetLift_comp_cosetMatrixCoefficient_eq_id [HasCompactMatrixCoef
   -- The form is definite on the image of `i`, so the pairings determine a vector of `ρ`.
   simp only [IntertwiningMap.toLinearMap_apply, IntertwiningMap.comp_apply,
     IntertwiningMap.id_apply]
-  exact LinearMap.eq_of_forall_sesq_eq
-    (B := ((sesqForm.comp i.toLinearMap).compl₂ i.toLinearMap).flip)
-    (fun x hx h ↦ hx ((map_eq_zero_iff i hi).1 (sesqForm_self_eq_zero.1 h))) fun y ↦ hadj y (i w)
+  exact LinearMap.eq_of_forall_sesq_eq (B := B.flip) hdef fun y ↦ hadj y (i w)
 
 end Representation
 
