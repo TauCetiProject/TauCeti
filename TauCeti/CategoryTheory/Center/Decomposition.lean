@@ -235,9 +235,8 @@ noncomputable def imageFunctorCompIso :
   NatIso.ofComponents (fun X => q.isIdentityOn.isoMk (imageObjIso hp hq (hG X))) (by
     intro X Y f
     refine ObjectProperty.hom_ext _ ?_
-    -- the components of the two composite functors are definitionally these morphisms
-    change ((imageFunctor hq).map (G.map f)).hom ≫ (imageObjIso hp hq (hG Y)).hom =
-      (imageObjIso hp hq (hG X)).hom ≫ G.map ((imageFunctor hp).map f).hom
+    simp only [ObjectProperty.FullSubcategory.comp_hom, Functor.comp_map, ObjectProperty.lift_map_hom,
+      ObjectProperty.isoMk_hom_hom, ObjectProperty.homMk_hom, ObjectProperty.ι_map]
     rw [← cancel_mono (G.map (imageι hp Y))]
     simp only [Category.assoc, imageObjIso_hom_map_imageι, imageFunctor_map_hom_imageι,
       ← G.map_comp]

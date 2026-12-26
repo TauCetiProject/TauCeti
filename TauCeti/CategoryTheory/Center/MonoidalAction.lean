@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Center.Basic
 public import Mathlib.CategoryTheory.Monoidal.End
-public import TauCeti.CategoryTheory.Monoidal.Scalar.Center
+public import TauCeti.CategoryTheory.Monoidal.Scalar
 
 /-!
 # The centre of a category with a monoidal action
@@ -58,9 +59,8 @@ theorem map_app_mapEndTensorUnit (e : End (𝟙_ T)) (N : T)
     endofunctorMonoidalCategory_whiskerRight_app, endofunctorMonoidalCategory_leftUnitor_hom_app,
     endofunctorMonoidalCategory_leftUnitor_inv_app,
     endofunctorMonoidalCategory_rightUnitor_hom_app,
-    endofunctorMonoidalCategory_rightUnitor_inv_app] at hX
-  -- the components of the unitors of `C ⥤ C` are identities, up to definitional equality
-  erw [Category.id_comp, Category.comp_id, Category.id_comp, Category.comp_id] at hX
+    endofunctorMonoidalCategory_rightUnitor_inv_app, endofunctorMonoidalCategory_tensorObj_obj,
+    endofunctorMonoidalCategory_tensorUnit_obj, Category.id_comp, Category.comp_id] at hX
   exact hX.symm
 
 end Functor
