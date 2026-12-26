@@ -396,6 +396,15 @@ def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk :
       (Nat.sub_add_cancel hmk).symm) ≪≫
     cellDiskPullbackPairSingularHomologyIso hp M m (k - m) j
 
+/-- The subtraction-indexed fibre identification transports the degree along `k = k - m + m`
+before applying the identification in additive degrees. -/
+lemma cellDiskPullbackPairSingularHomologyIsoSub_def {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
+    cellDiskPullbackPairSingularHomologyIsoSub hp M j hmk =
+      eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology M)
+        (Nat.sub_add_cancel hmk).symm) ≪≫
+        cellDiskPullbackPairSingularHomologyIso hp M m (k - m) j :=
+  (rfl)
+
 /-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
 theorem isZero_singularHomology_cellDiskPullbackPair {m k : ℕ}
     (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
@@ -435,9 +444,8 @@ lemma cellDiskPullbackPairSingularHomologyIso_hom_naturality (hp' : serreFibrati
       _ = f (cellDiskPullbackFiberHomeomorph p C n j x) :=
           congrArg f (coe_cellDiskPullbackFiberHomeomorph_apply n j x).symm
       _ = g (cellDiskPullbackFiberHomeomorph p C n j x) := (hg _).symm
-  rw [cellDiskPullbackPairSingularHomologyIso,
-    cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Iso.trans_hom,
-    Functor.mapIso_hom, Functor.mapIso_hom, cellDiskPullbackPairHom, reassoc_of% nat,
+  simp only [cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Functor.mapIso_hom]
+  rw [cellDiskPullbackPairHom, reassoc_of% nat,
     ← Functor.map_comp, hg₀, Functor.map_comp, Category.assoc]
 
 variable {M} {N : ModuleCat.{u} R} (φ : M ⟶ N) in
@@ -457,9 +465,8 @@ lemma cellDiskPullbackPairSingularHomologyIso_hom_coefficient_naturality (n q : 
   -- over its centre, are natural in the coefficients.
   have h := singularHomologyPreimageSphereIso_hom_coefficient_naturality M φ
     (mem_serreFibrations_pullbackFst hp (cellULiftMap C n j)) q (q + n) (by simp)
-  rw [cellDiskPullbackPairSingularHomologyIso,
-    cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Iso.trans_hom,
-    Functor.mapIso_hom, Functor.mapIso_hom, ← reassoc_of% h, Category.assoc, NatTrans.naturality]
+  simp only [cellDiskPullbackPairSingularHomologyIso, Iso.trans_hom, Functor.mapIso_hom]
+  rw [← reassoc_of% h, Category.assoc, NatTrans.naturality]
 
 end CellDisk
 

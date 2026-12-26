@@ -37,16 +37,16 @@ For example, multiplication by `2` on `ℤ` does so when `Hq(-; ℤ)` of these f
 `M` over the path components of `F`, so it makes `φ` itself an isomorphism unless all these fibres
 are empty.
 
-**Abutment.** The morphism comes from the morphism of spectral objects
-`TauCeti.TopCat.serreSpectralObjectCoefficientMap`. On the abutment in degree `-n` that is the map
-`Hₙ(E; M) ⟶ Hₙ(E; N)` induced by `φ`
-(`TauCeti.chainFiltrationAbutmentIso_hom_coefficient_naturality`).
+**Abutment.** The underlying map of spectral objects is
+`CochainComplex.spectralObjectMap (filteredSpaceCoefficientFiltrationMap
+(monotone_preimageSkeleton (C := C) p) φ)`. In degree `-n`, apply
+`TauCeti.spectralObjectMap_chainFiltrationMap_abutment_comp` to the singular chain map
+induced by `φ` to identify the map on the abutment with `Hₙ(E; M) ⟶ Hₙ(E; N)`.
 
 ## Main definitions
 
 * `TauCeti.TopCat.serreSpectralSequenceCoefficientMap`: the morphism of Serre spectral sequences
   induced by a morphism of coefficients.
-* `TauCeti.TopCat.serreSpectralObjectCoefficientMap`: the morphism of their spectral objects.
 
 ## Main results
 
@@ -91,17 +91,6 @@ the skeleta. -/
 abbrev serreSpectralSequenceCoefficientMap :
     serreSpectralSequence C p M ⟶ serreSpectralSequence C p N :=
   filteredSpaceSpectralSequenceCoefficientMap (monotone_preimageSkeleton p) φ
-
-variable (C p) in
-/-- **The morphism of spectral objects of Serre spectral sequences induced by a morphism of
-coefficients** `φ : M ⟶ N`. Its morphism of spectral sequences is
-`TauCeti.TopCat.serreSpectralSequenceCoefficientMap`
-(`TauCeti.filteredSpaceSpectralSequenceCoefficientMap_def`), and on the abutment in degree `-n` it
-is the map `Hₙ(E; M) ⟶ Hₙ(E; N)` induced by `φ`
-(`TauCeti.chainFiltrationAbutmentIso_hom_coefficient_naturality`). -/
-abbrev serreSpectralObjectCoefficientMap :
-    serreSpectralObject C p M ⟶ serreSpectralObject C p N :=
-  filteredSpaceSpectralObjectCoefficientMap (monotone_preimageSkeleton p) φ
 
 /-- **The first page of the morphism of Serre spectral sequences induced by a morphism of
 coefficients.** For a Serre fibration `p`, the identifications `E¹_{k,q} ≅ ⨁ⱼ Hq(p⁻¹(χⱼ(0)); M)` of
@@ -163,7 +152,7 @@ theorem isIso_serreSpectralSequenceCoefficientMap_hom_two_f_iff (hp : serreFibra
       isIso_comp_left_iff]
     exact (quasiIsoAt_iff_isIso_homologyMap _ q).symm.trans ((quasiIsoAt_sigmaMap_iff f).trans
       (forall_congr' fun j ↦ quasiIsoAt_iff_isIso_homologyMap (f j) q))
-  simp only [TauCeti.singularHomologyFunctor_map_app]
+  simp only [TauCeti.singularHomologyFunctor_map_app, ← TauCeti.singularChainComplexFunctor_map_app]
   exact key
 
 end TopCat
