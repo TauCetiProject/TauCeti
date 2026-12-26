@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Deligne
 public import Mathlib.Analysis.MellinTransform
 import TauCeti.Analysis.MellinTransform
+import TauCeti.Analysis.MellinTransform.Convolution
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 
@@ -87,48 +88,17 @@ theorem integral_cpow_mul_integral_cexp_neg_mul_sq_sub_mul_Ioi {b s w : ℂ} (hb
         ∫ v in Ioi (0 : ℝ), cexp (-b * (v : ℂ) ^ 2 - (z + w * r) * v) =
       Gamma s * w ^ (-s) *
         ∫ v in Ioi (0 : ℝ), (v : ℂ) ^ (-s) * cexp (-b * (v : ℂ) ^ 2 - z * v) := by
-  set f : ℝ → ℝ → ℂ := fun r v =>
-    (r : ℂ) ^ (s - 1) * cexp (-b * (v : ℂ) ^ 2 - (z + w * r) * v) with hf
-  -- For fixed `v`, the integrand in `r` is that of the Gamma integral with rate `w v`.
-  have hfe (r v : ℝ) : f r v = cexp (-b * (v : ℂ) ^ 2 - z * v) *
-      ((r : ℂ) ^ (s - 1) * cexp (-(w * v * r))) := by
-    rw [mul_left_comm, ← Complex.exp_add]
-    simp only [hf]
-    ring_nf
-  have hre {v : ℝ} (hv : 0 < v) : 0 < (w * v).re := by
-    rw [re_mul_ofReal]
-    exact mul_pos hw hv
-  have hnorm {r v : ℝ} (hr : 0 < r) : ‖f r v‖ = Real.exp (-b.re * v ^ 2 - z.re * v) *
-      (r ^ (s.re - 1) * Real.exp (-(w.re * v * r))) := by
-    have h₁ := norm_cpow_mul_cexp_neg_mul_sq_sub_mul 0 (s - 1) (w * v) hr
-    have h₂ : (-b * (v : ℂ) ^ 2 - z * v).re = -b.re * v ^ 2 - z.re * v := by simp [sq]
-    simp only [neg_zero, zero_mul, zero_sub, zero_re, sub_re, one_re, re_mul_ofReal] at h₁
-    rw [hfe, norm_mul, h₁, norm_exp, h₂]
-  have hint : Integrable (Function.uncurry f)
-      ((volume.restrict (Ioi 0)).prod (volume.restrict (Ioi 0))) := by
-    refine (integrable_prod_iff' (Measurable.aestronglyMeasurable
-      (by simp only [hf, Function.uncurry_def]; fun_prop))).2 ⟨?_, ?_⟩
-    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : 0 < v)
-      simp only [Function.uncurry_apply_pair, hfe]
-      exact (integrableOn_cpow_mul_exp_neg_mul_Ioi hs₀ (hre hv)).const_mul _
-    · refine ((integrableOn_rpow_mul_exp_neg_mul_sq_sub_mul_Ioi (s := -s.re) hb (by linarith)
-        z.re).const_mul (w.re ^ (-s.re) * Real.Gamma s.re)).congr ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with v (hv : 0 < v)
-      have hwv := mul_pos hw hv
-      simp only [Function.uncurry_apply_pair]
-      rw [setIntegral_congr_fun measurableSet_Ioi fun r (hr : 0 < r) => hnorm hr,
-        integral_const_mul, Real.integral_rpow_mul_exp_neg_mul_Ioi hs₀ hwv, one_div,
-        Real.inv_rpow hwv.le, ← Real.rpow_neg hwv.le, Real.mul_rpow hw.le hv.le]
-      ring
-  calc _ = ∫ r in Ioi (0 : ℝ), ∫ v in Ioi (0 : ℝ), f r v := by
-        simp only [hf, integral_const_mul]
-    _ = ∫ v in Ioi (0 : ℝ), ∫ r in Ioi (0 : ℝ), f r v := integral_integral_swap hint
-    _ = _ := by
-        rw [← integral_const_mul]
-        refine setIntegral_congr_fun measurableSet_Ioi fun v (hv : 0 < v) => ?_
-        simp only [hfe]
-        rw [integral_const_mul, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs₀ (hre hv),
-          mul_comm w, ofReal_mul_cpow hv.le]
-        ring
+  -- The inner integral is `∫₀^∞ f(v) h(r v) dv` with `f v = e^{-b v² - z v}` and `h u = e^{-w u}`.
+  have hf : MellinConvergent (fun v : ℝ => cexp (-b * (v : ℂ) ^ 2 - z * v)) (1 - s) :=
+    integrableOn_cpow_mul_cexp_neg_mul_sq_sub_mul_Ioi hb (by simpa using hs₁) z
+  have hh : MellinConvergent (fun u : ℝ => cexp (-(w * u))) s :=
+    integrableOn_cpow_mul_exp_neg_mul_Ioi hs₀ hw
+  have h := (hasMellin_integral_mul_comp_mul hf hh).2
+  simp only [mellin, smul_eq_mul, integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs₀ hw,
+    ← Complex.exp_add, sub_sub_cancel_left] at h
+  rw [mul_comm, ← h]
+  congr! 6 with r v
+  push_cast
+  ring
 
 end TauCeti
