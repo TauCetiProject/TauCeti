@@ -10,7 +10,7 @@ import Mathlib.Order.Interval.Set.Infinite
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Algebra.Polynomial.Degree.Operations
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Count
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.RingTheory.Polynomial.HasseWronskian
 import TauCeti.RingTheory.Polynomial.Wronskian
 

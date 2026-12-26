@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Sl2.Centralizer
 public import TauCeti.Algebra.Lie.Sl2.Principal
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 import TauCeti.Algebra.Lie.Weights.Dimension
-import TauCeti.Data.Multiset.CountLE
+import TauCeti.Data.Multiset.Count.LE
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Bases
 
 /-!
