@@ -38,8 +38,6 @@ homotopy equivalence it is weakly equivalent to `P_b X`
   replacement is a Serre fibration.
 * `TauCeti.TopCat.isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl`: for a Serre
   fibration, the fibre is weakly equivalent to the fibre of its Moore-path replacement.
-* `TauCeti.MoorePathPullback.isHurewiczFibration_proj`: the pullback of the based path fibration
-  along any map is a Hurewicz fibration.
 * `TauCeti.MoorePathPullback.isWeakHomotopyEquivalence_toMoorePathFrom`: the pullback of the based
   path fibration along a weak homotopy equivalence is weakly equivalent to the path space.
 
@@ -52,7 +50,7 @@ public section
 
 open CategoryTheory
 
-universe u w
+universe u
 
 namespace TauCeti.MooreReplacement
 
@@ -91,15 +89,6 @@ theorem isWeakHomotopyEquivalence_preimageMap_mooreReplacementIncl (hp : serreFi
 end TauCeti.TopCat
 
 namespace TauCeti.MoorePathPullback
-
-/-- **The pullback of the based path fibration `P_b X → X` along any map `f : D → X` is a Hurewicz
-fibration** over `D`, for test spaces in every universe. -/
-theorem isHurewiczFibration_proj {D X : Type*} [TopologicalSpace D] [TopologicalSpace X]
-    (f : C(D, X)) (b : X) : IsHurewiczFibration.{w} (proj f b) := by
-  convert ((MoorePathFrom.isHurewiczFibration_endpoint.{w} b).pullback f).comp_homeomorph
-    (homeomorphPullback f b) using 1
-  ext x : 1
-  simp
 
 variable {X Y : Type u} [TopologicalSpace X] [TopologicalSpace Y] {f : C(Y, X)}
 
