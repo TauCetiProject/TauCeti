@@ -47,6 +47,8 @@ when `k` is an algebraically closed field and the identity component of `G` is r
 * `TauCeti.CrossedCocycle.isSemisimple_smul_iff`: invariance under gauge.
 * `TauCeti.CrossedCocycle.isSemisimple_comap_iff`: restriction along a surjective homomorphism.
 * `TauCeti.CrossedCocycle.isSemisimple_iff_exists_smul_eq`: the criterion by limits.
+* `TauCeti.CrossedCocycle.isSemisimple_iff_of_closure_range_eq_top`: in the criterion by limits, the
+  values at a family of generators of `Γ` are enough.
 * `TauCeti.CrossedCocycle.IsSemisimple.exists_smul_eq_limit`: the conjugacy with the projection to a
   Levi subgroup.
 * `TauCeti.CrossedCocycle.isSemisimple_of_isCocomm`: the case of a commutative group `G`.
@@ -131,6 +133,22 @@ theorem isCocharacterLimit_iff_limit_eq :
     refine ⟨F, by simpa using hF, ?_⟩
     simpa using left_eq_of_semidirectPoint_eq ρ hd
 
+/-- Let the family `x` generate `Γ`. A crossed cocycle has a limit along a cocharacter exactly when
+the limits of its values at the members of `x` exist. -/
+theorem exists_isCocharacterLimit_iff_of_closure_range_eq_top {ι : Type*} {x : ι → Γ}
+    (hx : Subgroup.closure (Set.range x) = ⊤) :
+    (∃ b, IsCocharacterLimit l a b) ↔ ∀ i, ∃ F : WithConv (H →ₐ[k] Polynomial A),
+      ofPolyPoint A F = genericPoint A l * constPoint A (a (x i)) *
+        (pointsAction ρ (LaurentPolynomial A) (η (x i)) (genericPoint A l))⁻¹ := by
+  refine ⟨fun ⟨_, hb⟩ i ↦ (isCocharacterLimit_iff.mp hb (x i)).imp fun _ ↦ And.left,
+    fun h ↦ ?_⟩
+  apply exists_isCocharacterLimit
+  have key : (⊤ : Subgroup Γ) ≤ (parabolic A (l.comp (action ρ).coordinateInl.hom)).comap
+      ((semidirectPoint ρ A).comp a.toSemidirectHom) := by
+    rw [← hx, Subgroup.closure_le, Set.range_subset_iff]
+    exact fun i ↦ semidirectPoint_mem_parabolic_iff.mpr (by simpa using h i)
+  exact fun γ ↦ by simpa using semidirectPoint_mem_parabolic_iff.mp (key (Subgroup.mem_top γ))
+
 /-- A crossed cocycle and its limit along a cocharacter `λ` differ by values in the dynamic
 unipotent subgroup `U(λ)`. -/
 theorem IsCocharacterLimit.mul_inv_mem_unipotent (h : IsCocharacterLimit l a b) (γ : Γ) :
@@ -177,6 +195,31 @@ theorem isSemisimple_iff_exists_smul_eq :
     refine ⟨_, mapDomain_mem_unipotent (action ρ).coordinateInl.hom l hu, ?_⟩
     rintro _ ⟨γ, rfl⟩
     exact (isCocharacterLimit_iff_limit_eq.mp hd γ).2.trans (hconj u γ).symm
+
+/-- **The criterion by limits on generators.** Let the family `x` generate `Γ`. A crossed cocycle
+`c` is semisimple exactly when, for each cocharacter `λ` of `G` along which the values of `c` at all
+members of `x` have limits, these limits are the values of the gauge transform of `c` by one point
+of the dynamic unipotent subgroup `U(λ)`. -/
+theorem isSemisimple_iff_of_closure_range_eq_top {ι : Type*} {x : ι → Γ}
+    (hx : Subgroup.closure (Set.range x) = ⊤) :
+    c.IsSemisimple ↔ ∀ (l : H →ₐc[k] LaurentPolynomial k)
+      (F : ι → WithConv (H →ₐ[k] Polynomial k)),
+      (∀ i, ofPolyPoint k (F i) = genericPoint k l * constPoint k (c (x i)) *
+        (pointsAction ρ (LaurentPolynomial k) (η (x i)) (genericPoint k l))⁻¹) →
+        ∃ u ∈ unipotent k l, ∀ i, (u • c) (x i) = evalZeroPoint k (F i) := by
+  rw [isSemisimple_iff_exists_smul_eq]
+  refine forall_congr' fun l ↦ ⟨fun h F hF ↦ ?_, fun h d hd ↦ ?_⟩
+  · obtain ⟨d, hd⟩ :=
+      (exists_isCocharacterLimit_iff_of_closure_range_eq_top hx).mpr fun i ↦ ⟨F i, hF i⟩
+    obtain ⟨u, hu, rfl⟩ := h d hd
+    refine ⟨u, hu, fun i ↦ ?_⟩
+    obtain ⟨F', hF', hd'⟩ := isCocharacterLimit_iff.mp hd (x i)
+    rw [← hd', ofPolyPoint_injective k (hF'.trans (hF i).symm)]
+  · choose F hF hFd using fun i ↦ isCocharacterLimit_iff.mp hd (x i)
+    obtain ⟨u, hu, hud⟩ := h F hF
+    refine ⟨u, hu, toSemidirectHom_injective <| MonoidHom.eq_of_eqOn_dense hx ?_⟩
+    rintro _ ⟨i, rfl⟩
+    ext1 <;> simp [-smul_apply, hud, hFd]
 
 /-- **Limits in a parabolic subgroup stable under the action.** Let `c` be semisimple and let `λ` be
 a cocharacter that the action fixes. If a gauge transform `g • c` has values in `P(λ)`, then it is
