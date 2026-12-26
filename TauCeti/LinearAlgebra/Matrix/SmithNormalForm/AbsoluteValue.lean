@@ -9,11 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 public import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
-import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
 import TauCeti.LinearAlgebra.Matrix.Divisibility
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
-import TauCeti.LinearAlgebra.Matrix.Rank
-import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.AbsoluteValue
+import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Rank
+import TauCeti.LinearAlgebra.Matrix.RectangularDiagonal.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.Basic
 import TauCeti.RingTheory.Localization.IntegerMultiple
 import TauCeti.RingTheory.Valuation.FinsetDvd
@@ -42,7 +41,10 @@ The existence comes from the Smith normal form over `O_v`
 denominators cleared; the divisibility chain of its diagonal is the ordering of the absolute values.
 The minors are compared through divisibility in `O_v`, where a minor dividing all the others exists
 because divisibility is total. The perturbation bound is the bound for `D` itself
-(`Matrix.IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le`), transported along `U⁻¹ · V⁻¹`.
+(`Matrix.IsRectDiag.card_lt_abv_rectDiag_le_rank_of_abv_sub_le`), transported along `U⁻¹ · V⁻¹`,
+and the count of the nonzero entries is `Matrix.IsRectDiag.rectDiag_ne_zero_iff_lt_rank`, which
+holds for every such factorization over an integral domain. The perturbation bound is stated for a
+real absolute value, the other results for values in any linearly ordered semifield.
 
 ## Main results
 
@@ -66,7 +68,8 @@ open Finset
 
 namespace Matrix
 
-variable {K : Type*} [Field K] {v : AbsoluteValue K ℝ} {m n : ℕ}
+variable {K S : Type*} [Field K] [Semifield S] [LinearOrder S] [IsStrictOrderedRing S]
+  {v : AbsoluteValue K S} {m n : ℕ}
 
 variable (hv : IsNonarchimedean v)
 
@@ -206,35 +209,17 @@ theorem rectDiag_ne_zero_iff_lt_rank (hD : D.IsRectDiag) (hd : Antitone fun i �
     (h : M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val) (i : Fin m) :
     D.rectDiag i ≠ 0 ↔ (i : ℕ) < M.rank := by
-  rw [← Nat.succ_le_iff, le_rank_iff_exists_det_submatrix_ne_zero]
-  constructor
-  · intro hi
-    have hin : (i : ℕ) < n := not_imp_comm.1 (rectDiag_of_not_lt D) hi
-    obtain ⟨f, g, hfg⟩ := exists_abv_det_submatrix_eq_prod_abv_rectDiag hv hD hd h
-      (Nat.succ_le_of_lt i.isLt) (Nat.succ_le_of_lt hin)
-    -- the leading diagonal entries are nonzero, so this minor is nonzero
-    have hne : (M.submatrix f g).det ≠ 0 := by
-      rw [← v.pos_iff, hfg]
-      refine prod_pos fun j _ ↦ v.pos_iff.2 fun hj ↦ hi ?_
-      have hji : Fin.castLE (Nat.succ_le_of_lt i.isLt) j ≤ i :=
-        Fin.le_def.2 (by simpa using Nat.le_of_lt_succ j.isLt)
-      rw [← v.eq_zero]
-      exact le_antisymm ((hd hji).trans_eq (by simp only [hj, map_zero])) (v.nonneg _)
-    exact ⟨⟨f, injective_row_indices_of_det_submatrix_ne_zero hne⟩,
-      ⟨g, injective_col_indices_of_det_submatrix_ne_zero hne⟩, hne⟩
-  · rintro ⟨r, c, hrc⟩
-    have hle := abv_det_submatrix_le_prod_abv_rectDiag hv (U := U.val) (V := V.val) hD hd
-      (by simpa only [GeneralLinearGroup.val_map_apply] using h) (Nat.succ_le_of_lt i.isLt) r c
-    have hpos : 0 < ∏ j : Fin (i + 1), v (D.rectDiag (Fin.castLE _ j)) :=
-      (v.pos hrc).trans_le hle
-    intro hi
-    rw [prod_eq_zero (mem_univ (Fin.last i)) (by simp [Fin.castLE, hi])] at hpos
-    exact lt_irrefl _ hpos
+  refine hD.rectDiag_ne_zero_iff_lt_rank (fun i j hij hi ↦ ?_) h i
+  have hj : v (D.rectDiag j) ≤ v (D.rectDiag i) := hd hij
+  rw [hi, map_zero] at hj
+  exact v.eq_zero.1 (hj.antisymm (v.nonneg _))
 
 /-- **Perturbation of the elementary divisors.** If `M = U * D * V` with `U`, `V` invertible over
 the valuation ring and `D` rectangular diagonal, and every entry of `M - Z` has absolute value at
 most `ε ≥ 0`, then at most `rank Z` diagonal entries of `D` have absolute value larger than `ε`. -/
-theorem card_lt_abv_rectDiag_le_rank (hD : D.IsRectDiag)
+theorem card_lt_abv_rectDiag_le_rank {v : AbsoluteValue K ℝ} (hv : IsNonarchimedean v)
+    {U : GL (Fin m) (v.valuationSubring hv)} {V : GL (Fin n) (v.valuationSubring hv)}
+    (hD : D.IsRectDiag)
     (h : M = (GeneralLinearGroup.map (v.valuationSubring hv).subtype U).val * D *
       (GeneralLinearGroup.map (v.valuationSubring hv).subtype V).val)
     {Z : Matrix (Fin m) (Fin n) K} {ε : ℝ} (hε : 0 ≤ ε) (hZ : ∀ i j, v (M i j - Z i j) ≤ ε) :

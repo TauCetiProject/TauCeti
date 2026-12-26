@@ -165,21 +165,14 @@ theorem exists_isRectDiag_smith_normal_form_of_preValuationRing [PreValuationRin
       exact hL'
     · rw [det_mul, hQ₁, one_mul, det_cornerBlockSucc, one_mul]
       exact hQ'
-    · -- the blockwise product of the corner blocks with the eliminated matrix
-      calc cornerBlockSucc 1 L' * L₁ * A' * (Q₁ * cornerBlockSucc 1 Q')
+    · calc cornerBlockSucc 1 L' * L₁ * A' * (Q₁ * cornerBlockSucc 1 Q')
           = cornerBlockSucc 1 L' * (L₁ * A' * Q₁) * cornerBlockSucc 1 Q' := by
             simp only [Matrix.mul_assoc]
         _ = _ := by
-            rw [h₁, ← h']
-            refine ext_fin_succ ?_ (fun l ↦ ?_) (fun k ↦ ?_) (fun k l ↦ ?_)
-            · simp [Matrix.mul_apply, Fin.sum_univ_succ]
-            · simp [Matrix.mul_apply, Fin.sum_univ_succ]
-            · simp [Matrix.mul_apply, Fin.sum_univ_succ]
-            · simp only [Matrix.mul_apply, Fin.sum_univ_succ, cornerBlockSucc_succ_succ,
-                cornerBlockSucc_succ_zero, cornerBlockSucc_zero_succ, fromBlocksFinSucc_succ_succ,
-                fromBlocksFinSucc_succ_zero, Pi.zero_apply, Matrix.smul_apply, smul_eq_mul,
-                zero_mul, mul_zero, zero_add, Finset.sum_const_zero, Finset.sum_mul, Finset.mul_sum]
-              exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by ring
+            rw [h₁, cornerBlockSucc_eq_fromBlocksFinSucc, cornerBlockSucc_eq_fromBlocksFinSucc,
+              fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero,
+              fromBlocksFinSucc_zero_mul_fromBlocksFinSucc_zero, Matrix.mul_smul,
+              Matrix.smul_mul, h', one_mul, mul_one]
     · induction a using Fin.cases with
       | zero => induction b using Fin.cases <;> simp
       | succ a =>
