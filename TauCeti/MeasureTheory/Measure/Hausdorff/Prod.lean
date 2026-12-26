@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.MetricSpace.BoxCountingDimension
-import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Measure.Hausdorff.BallCover
 import TauCeti.MeasureTheory.Measure.Hausdorff.Frostman
 import TauCeti.MeasureTheory.Measure.PowerBound
+import TauCeti.MeasureTheory.Measure.Regular
+import TauCeti.Topology.EMetricSpace.Diam
 import TauCeti.Topology.MetricSpace.HausdorffDimension
 
 /-!
@@ -72,80 +74,8 @@ variable {X Y : Type*} [EMetricSpace X] [EMetricSpace Y]
 most `2 δ`. -/
 private theorem ediam_prod_closedEBall_le {t : Set X} {δ : ℝ≥0∞} (ht : ediam t ≤ δ) (y : Y) :
     ediam (t ×ˢ closedEBall y δ) ≤ 2 * δ :=
-  ediam_le fun _ hp _ hq => max_le
-    (((edist_le_ediam_of_mem hp.1 hq.1).trans ht).trans (le_mul_of_one_le_left' one_le_two))
-    ((edist_le_ediam_of_mem hp.2 hq.2).trans ediam_closedEBall_le)
-
-/-- For `N(δ, B) ≤ C δ ^ (-β)`, the products of a set `t` of diameter at most `δ` with the balls of
-radius `δ` about a minimal cover of `B` have `(α + β)`-dimensional sum at most
-`C * 2 ^ (α + β) * δ ^ α`. -/
-private theorem tsum_ediam_prod_closedEBall_le {t : Set X} {B : Set Y} {δ C β : ℝ≥0} {α : ℝ}
-    (hα : 0 ≤ α) (hδ : 0 < δ) (ht : ediam t ≤ δ)
-    (hB : (coveringNumber δ B : ℝ≥0∞) ≤ C * (δ : ℝ≥0∞)⁻¹ ^ (β : ℝ)) :
-    ∑' y : minimalCover δ B, ediam (t ×ˢ closedEBall (y : Y) δ) ^ (α + β) ≤
-      C * 2 ^ (α + β) * (δ : ℝ≥0∞) ^ α := by
-  have h0 : (δ : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 hδ.ne'
-  have hαβ : 0 ≤ α + β := add_nonneg hα β.coe_nonneg
-  have hcard : ENat.card (minimalCover δ B) ≤ coveringNumber δ B := by
-    rw [ENat.card_coe_set_eq]
-    by_cases h : coveringNumber δ B = ⊤
-    · simp [h]
-    · exact (encard_minimalCover h).le
-  calc ∑' y : minimalCover δ B, ediam (t ×ˢ closedEBall (y : Y) δ) ^ (α + β)
-      ≤ ∑' _ : minimalCover δ B, (2 * (δ : ℝ≥0∞)) ^ (α + β) :=
-        tsum_le_tsum fun y =>
-          ENNReal.rpow_le_rpow (ediam_prod_closedEBall_le ht (y : Y)) hαβ
-    _ ≤ coveringNumber δ B * (2 * (δ : ℝ≥0∞)) ^ (α + β) := by
-        rw [ENNReal.tsum_const]
-        gcongr
-    _ ≤ C * (δ : ℝ≥0∞)⁻¹ ^ (β : ℝ) * (2 * (δ : ℝ≥0∞)) ^ (α + β) := by gcongr
-    _ = C * 2 ^ (α + β) * (δ : ℝ≥0∞) ^ α * ((δ : ℝ≥0∞) ^ (β : ℝ) * ((δ : ℝ≥0∞) ^ (β : ℝ))⁻¹) := by
-        rw [ENNReal.mul_rpow_of_nonneg _ _ hαβ, ENNReal.rpow_add _ _ h0 ENNReal.coe_ne_top,
-          ENNReal.inv_rpow]
-        ring
-    _ = C * 2 ^ (α + β) * (δ : ℝ≥0∞) ^ α := by
-        rw [ENNReal.mul_inv_cancel (by simp [h0]) (by simp [h0]), mul_one]
-
-/-- A set `A` with `μH[α] A < c` has, for every `δ > 0`, a countable cover by sets `tₙ` of diameter
-at most `δₙ`, for some radii `0 < δₙ ≤ δ` with `∑ δₙ ^ α < c`. -/
-private theorem exists_cover_radii_tsum_lt [MeasurableSpace X] [BorelSpace X] {A : Set X} {α : ℝ}
-    {c : ℝ≥0∞} (hA : μH[α] A < c) {δ : ℝ≥0} (hδ : 0 < δ) :
-    ∃ (ι : Type) (_ : Countable ι) (t : ι → Set X) (r : ι → ℝ≥0), A ⊆ ⋃ i, t i ∧
-      (∀ i, 0 < r i ∧ r i ≤ δ ∧ ediam (t i) ≤ r i) ∧ ∑' i, (r i : ℝ≥0∞) ^ α < c := by
-  have hδ2 : (0 : ℝ≥0∞) < (δ / 2 : ℝ≥0) := ENNReal.coe_pos.2 (half_pos hδ)
-  rw [hausdorffMeasure_apply] at hA
-  have h := (le_iSup₂ _ hδ2).trans_lt hA
-  simp only [iInf_lt_iff] at h
-  obtain ⟨t, hAt, htδ, hsum⟩ := h
-  -- enlarge the diameters of the nonempty sets to positive radii, at an arbitrarily small cost
-  obtain ⟨e, he0, hesum⟩ :=
-    ENNReal.exists_pos_sum_of_countable (tsub_pos_of_lt hsum).ne' ℕ
-  have hlt (n : ℕ) : ediam (t n) < δ :=
-    (htδ n).trans_lt (ENNReal.coe_lt_coe.2 (half_lt_self hδ))
-  choose η hη0 hηδ hη using fun n =>
-    ENNReal.exists_pos_forall_mem_Icc_rpow_le_add (hlt n) (ENNReal.coe_ne_zero.2 (he0 n).ne') α
-  have hr (n : ℕ) : ((ediam (t n) + η n).toNNReal : ℝ≥0∞) = ediam (t n) + η n :=
-    ENNReal.coe_toNNReal (ne_top_of_le_ne_top ENNReal.coe_ne_top (hηδ n))
-  refine ⟨{n // (t n).Nonempty}, inferInstance, fun n => t n,
-    fun n => (ediam (t n) + η n).toNNReal, fun x hx => ?_, fun n => ⟨?_, ?_, ?_⟩, ?_⟩
-  · obtain ⟨n, hn⟩ := mem_iUnion.1 (hAt hx)
-    exact mem_iUnion.2 ⟨⟨n, x, hn⟩, hn⟩
-  · rw [← ENNReal.coe_pos, hr]
-    exact (ENNReal.coe_pos.2 (hη0 n)).trans_le le_add_self
-  · rw [← ENNReal.coe_le_coe, hr]
-    exact hηδ n
-  · rw [hr]
-    exact le_self_add
-  calc ∑' n : {n // (t n).Nonempty}, ((ediam (t n) + η n).toNNReal : ℝ≥0∞) ^ α
-      ≤ ∑' n : {n // (t n).Nonempty}, ((⨆ _ : (t n).Nonempty, ediam (t n) ^ α) + e n) :=
-        tsum_le_tsum fun n => by
-          rw [hr, ciSup_pos n.property]
-          exact hη n _ ⟨le_self_add, le_rfl⟩
-    _ ≤ ∑' n, ((⨆ _ : (t n).Nonempty, ediam (t n) ^ α) + e n) :=
-        tsum_comp_le_tsum_of_injective Subtype.val_injective
-          fun n => (⨆ _ : (t n).Nonempty, ediam (t n) ^ α) + (e n : ℝ≥0∞)
-    _ = (∑' n, ⨆ _ : (t n).Nonempty, ediam (t n) ^ α) + ∑' n, (e n : ℝ≥0∞) := tsum_add
-    _ < c := by simpa [add_comm] using lt_tsub_iff_left.1 hesum
+  (ediam_prod_le _ _).trans
+    (max_le (ht.trans (le_mul_of_one_le_left' one_le_two)) ediam_closedEBall_le)
 
 /-- If `N(ε, B) ≤ C ε ^ (-β)` for `0 < ε ≤ δ` and `μH[α] A` is finite, then `A ×ˢ B` has a countable
 cover by sets of diameter at most `2 δ` with `(α + β)`-dimensional sum at most
@@ -159,24 +89,23 @@ private theorem exists_cover_prod_tsum_le {Y : Type v} [EMetricSpace Y] [Measura
       (∀ i, ediam (t i) ≤ 2 * δ) ∧
       ∑' i, ediam (t i) ^ (α + β) ≤ C * 2 ^ (α + β) * (μH[α] A + δ) := by
   obtain ⟨ι, hι, t, r, hAt, hr, hsum⟩ :=
-    exists_cover_radii_tsum_lt (ENNReal.lt_add_right hA (ENNReal.coe_ne_zero.2 hδ.ne')) hδ
-  have hBr (i : ι) := hB (r i) (hr i).1 (hr i).2.1
-  have hfin (i : ι) : coveringNumber (r i) B ≠ ⊤ := ENat.toENNReal_ne_top.1 <|
-    ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      (ENNReal.rpow_ne_top_of_nonneg β.coe_nonneg
-        (ENNReal.inv_ne_top.2 (ENNReal.coe_ne_zero.2 (hr i).1.ne')))) (hBr i)
+    exists_cover_radii_tsum_rpow_lt (ENNReal.lt_add_right hA (ENNReal.coe_ne_zero.2 hδ.ne')) hδ
+  have hr0 (i : ι) : 0 < r i := ENNReal.coe_pos.1 (pos_of_gt (hr i).2.1)
+  have hBr (i : ι) := hB (r i) (hr0 i) (hr i).2.2
   have (i : ι) : Countable (minimalCover (r i) B) := finite_minimalCover.countable.to_subtype
   refine ⟨Σ i, minimalCover (r i) B, inferInstance,
     fun p => t p.1 ×ˢ closedEBall (p.2 : Y) (r p.1), fun p hp => ?_, fun p => ?_, ?_⟩
   · obtain ⟨i, hi⟩ := mem_iUnion.1 (hAt hp.1)
-    obtain ⟨y, hy, hpy⟩ := isCover_minimalCover (hfin i) hp.2
+    obtain ⟨y, hy, hpy⟩ := isCover_minimalCover
+      (coveringNumber_ne_top_of_le_mul_inv_rpow (hr0 i) (hBr i)) hp.2
     exact mem_iUnion.2 ⟨⟨i, y, hy⟩, hi, hpy⟩
-  · refine (ediam_prod_closedEBall_le (hr p.1).2.2 _).trans ?_
+  · refine (ediam_prod_closedEBall_le (hr p.1).2.1.le _).trans ?_
     gcongr
-    exact (hr p.1).2.1
+    exact (hr p.1).2.2
   · rw [tsum_sigma']
-    calc _ ≤ ∑' i, C * 2 ^ (α + β) * (r i : ℝ≥0∞) ^ α := tsum_le_tsum fun i =>
-          tsum_ediam_prod_closedEBall_le hα (hr i).1 (hr i).2.2 (hBr i)
+    calc _ ≤ ∑' i, C * 2 ^ (α + β) * (r i : ℝ≥0∞) ^ α := tsum_le_tsum fun i => by
+          simpa using tsum_minimalCover_rpow_le (add_nonneg hα β.coe_nonneg) (hr0 i) (hBr i)
+            fun y => ediam_prod_closedEBall_le (hr i).2.1.le (y : Y)
       _ ≤ C * 2 ^ (α + β) * (μH[α] A + δ) := by
           rw [ENNReal.tsum_mul_left]
           gcongr
@@ -289,9 +218,7 @@ private theorem exists_isCompact_subset_hausdorffMeasure_ne_zero {X : Type*}
     · rw [Real.toNNReal_of_nonpos h, NNReal.coe_zero]
       exact (one_pos.trans_le (one_le_hausdorffMeasure_zero_of_nonempty
         (nonempty_of_measure_ne_zero hα))).ne'
-  obtain ⟨K, hK, rfl⟩ := hA
-  obtain ⟨n, hn⟩ := exists_measure_pos_of_not_measure_iUnion_null h
-  exact ⟨K n, subset_iUnion K n, hK n, hn.ne'⟩
+  exact hA.exists_isCompact_subset_measure_ne_zero h
 
 /-- The product of two σ-compact sets of nonzero `α`- and `β`-dimensional Hausdorff measure in
 finite-dimensional real normed spaces has nonzero `(α + β)`-dimensional Hausdorff measure. -/
