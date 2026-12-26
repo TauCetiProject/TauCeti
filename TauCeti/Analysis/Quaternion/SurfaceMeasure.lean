@@ -9,9 +9,8 @@ public import TauCeti.Analysis.Quaternion.AffineFace
 public import TauCeti.Analysis.Convex.NormalCone.Basic
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Analysis.InnerProductSpace.NormDet
-import TauCeti.MeasureTheory.Function.AreaFormula.Integral
+import TauCeti.Geometry.Euclidean.Volume.Affine
 import TauCeti.Analysis.InnerProductSpace.ExteriorPower.Basic
-import Mathlib.Analysis.Calculus.FDeriv.Affine
 import TauCeti.Analysis.Distribution.TestFunction.BoxCurrent
 
 /-!
@@ -33,7 +32,7 @@ in the normal, which keeps the order of quaternion factors in all four Cauchy in
   arXiv:0711.2699v5, §2.2, equation (18) and the outward-first convention before Lemma 6.
 * The coordinate inclusion `TauCeti.boxFaceMap` and the frame identity
   `exteriorPower.exists_orthonormal_span_eq_and_ιMulti_eq_norm_smul`.
-* The Bochner area formula `TauCeti.integral_image_eq_integral_normDet_fderiv_smul`.
+* The affine area formula `AffineMap.setIntegral_euclideanHausdorffMeasure_image`.
 -/
 
 public section
@@ -83,9 +82,7 @@ theorem normDet_affineFaceChart :
   rw [h]
   congr 1
   ext r s
-  simp only [Matrix.gram_apply,
-    real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
-    ← map_sub, norm_dq, ← toLp_sub]
+  simp only [Matrix.gram_apply, inner_dq_dq]
 
 /-- On a nondegenerate face the unit parameter normal is the signed value of `Dq` on an
 orthonormal frame of the tangent space, in the order induced by the chart. -/
@@ -167,26 +164,15 @@ arbitrary ordered coefficients, including for a collapsed face where both integr
 theorem integral_affineFace_eq_integral_normalize (B : (Fin 4 → ℝ) → ℍ →L[ℝ] E) :
     ∫ u in Icc (0 : Fin 3 → ℝ) 1, B (p + L (j.insertNth c u)) (L.affineFaceNormal j) =
       ∫ x in L.affineFace p j c, B (ofLp x) (normalize (L.affineFaceNormal j)) ∂μHE[3] := by
-  by_cases hz : L.affineFaceNormal j = 0
-  · simp [hz]
-  let A := L.affineFaceChart p j c
-  have hi : Function.Injective A.linear := by
-    rw [← LinearMap.ker_eq_bot]
-    by_contra h
-    exact hz (norm_eq_zero.mp ((L.normDet_affineFaceChart p j c).symm.trans
-      (LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr h)))
-  have hd (u) : fderiv ℝ A u = A.linear.toContinuousLinearMap :=
-    (ContinuousAffineMap.mk A A.continuous_of_finiteDimensional).fderiv
   have hem : MeasurableEmbedding (@ofLp 2 (Fin 3 → ℝ)) := by
     rw [← MeasurableEquiv.coe_toLp_symm]
     exact (MeasurableEquiv.toLp 2 (Fin 3 → ℝ)).symm.measurableEmbedding
-  have h := TauCeti.integral_image_eq_integral_normDet_fderiv_smul
-    (s := ofLp ⁻¹' Icc (0 : Fin 3 → ℝ) 1) (hem.measurable measurableSet_Icc)
-    (f := A) (fun u _ ↦ by rw [hd]; exact hi)
-    (A.linear_injective_iff.mp hi).injOn (fun x ↦ B (ofLp x) (normalize (L.affineFaceNormal j)))
   rw [← (PiLp.volume_preserving_ofLp (Fin 3)).setIntegral_preimage_emb hem,
     affineFace_eq_image_affineFaceChart]
-  simpa [hd, A, normDet_affineFaceChart, ← map_smul] using h.symm
+  have h := (L.affineFaceChart p j c).setIntegral_euclideanHausdorffMeasure_image
+    (ofLp ⁻¹' Icc (0 : Fin 3 → ℝ) 1) (fun x ↦ B (ofLp x) (normalize (L.affineFaceNormal j)))
+  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume] at h
+  simpa [← integral_smul, ← map_smul] using h.symm
 
 /-- A bound on the geometric integrand along the unit normal suffices for the face
 estimate. No bound on the operator norm in other directions is needed. -/
@@ -210,36 +196,13 @@ theorem rawAffineBoundary_eq_sum_integral_normalize (B : (Fin 4 → ℝ) → ℍ
   simp only [rawAffineBoundary_eq, integral_affineFace_eq_integral_normalize, map_neg,
     integral_neg, sub_eq_add_neg]
 
-/-- Pairing a displacement with the oriented area vector extracts the change of the
-transverse parameter times the signed determinant. In particular all tangents are orthogonal
-to this vector. -/
-theorem inner_affineFaceNormal_dq (v : Fin 4 → ℝ) :
-    ⟪L.affineFaceNormal j, dq (L v)⟫ =
-      LinearMap.det L.toLinearMap * v j := by
-  have h := (Pi.basisFun ℝ (Fin 4)).det_comp L.toLinearMap
-    (Fin.cons v (fun r ↦ Pi.single (j.succAbove r) 1))
-  rw [Fin.comp_cons] at h
-  simp only [Pi.basisFun_det_apply, coe_coe, Function.comp_def] at h
-  have hid : ⟪dq v, (ContinuousLinearMap.id ℝ (Fin 4 → ℝ)).affineFaceNormal j⟫ = v j := by
-    rw [affineFaceNormal_id]
-    fin_cases j <;> simp [Quaternion.inner_def, dq_apply]
-  simp only [affineFaceNormal_eq, ContinuousLinearMap.id_apply, inner_smul_right,
-    inner_dq_Dq] at hid
-  rw [real_inner_comm, affineFaceNormal_eq, inner_smul_right, inner_dq_Dq]
-  rw [h, mul_left_comm, hid]
-
-/-- Signed normal displacement from any point of the slice at `c` to the point with
-parameter `v`. The factor multiplying `v j - c` is the signed height of the parallelepiped. -/
-theorem inner_normalize_affineFaceNormal_sub {c : ℝ} {x : EuclideanSpace ℝ (Fin 4)}
-    (hx : x ∈ L.affineFace p j c) (v : Fin 4 → ℝ) :
-    ⟪normalize (L.affineFaceNormal j), dq (p + L v) - dq (ofLp x)⟫ =
-      ‖L.affineFaceNormal j‖⁻¹ *
-        (LinearMap.det L.toLinearMap * (v j - c)) := by
-  rw [affineFace_eq_image] at hx
-  obtain ⟨u, _, rfl⟩ := hx
-  rw [NormedSpace.normalize, real_inner_smul_left, ofLp_toLp]
-  rw [← _root_.map_sub, add_sub_add_left_eq_sub, ← _root_.map_sub, inner_affineFaceNormal_dq]
-  simp
+/-- Signed normal displacement between arbitrary parameter points. The factor multiplying
+`v j - w j` is the signed height of the parallelepiped. -/
+theorem inner_normalize_affineFaceNormal_sub (v w : Fin 4 → ℝ) :
+    ⟪normalize (L.affineFaceNormal j), dq (p + L v) - dq (p + L w)⟫ =
+      ‖L.affineFaceNormal j‖⁻¹ * (LinearMap.det L.toLinearMap * (v j - w j)) := by
+  rw [NormedSpace.normalize, real_inner_smul_left, ← _root_.map_sub, add_sub_add_left_eq_sub,
+    ← _root_.map_sub, inner_affineFaceNormal_dq, Pi.sub_apply]
 
 end ContinuousLinearMap
 
@@ -248,14 +211,6 @@ namespace ContinuousLinearEquiv
 open ContinuousLinearMap TauCeti
 
 variable (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ)) (j : Fin 4)
-
-/-- No face of a nondegenerate parallelepiped has zero area vector. -/
-@[simp]
-theorem affineFaceNormal_ne_zero : L.toContinuousLinearMap.affineFaceNormal j ≠ 0 := by
-  intro hz
-  have h := L.toContinuousLinearMap.inner_affineFaceNormal_dq j 1
-  rw [hz, inner_zero_left, Pi.one_apply, mul_one] at h
-  exact L.toLinearEquiv.isUnit_det'.ne_zero h.symm
 
 variable (p : Fin 4 → ℝ) {x : EuclideanSpace ℝ (Fin 4)}
 
@@ -267,12 +222,15 @@ theorem innerSL_normalize_affineFaceNormal_mem_normalCone_iff
     innerSL ℝ (normalize (L.toContinuousLinearMap.affineFaceNormal j)) ∈
       normalCone ((fun v ↦ dq (p + L v)) '' Icc 0 1) (dq (ofLp x)) ↔
         0 < LinearMap.det L.toLinearMap := by
+  rw [affineFace_eq_image] at hx
+  obtain ⟨u, _, rfl⟩ := hx
+  rw [ofLp_toLp]
   have hp := inv_pos.mpr (norm_pos_iff.mpr (L.affineFaceNormal_ne_zero j))
   have cancel (t : ℝ) : ‖L.toContinuousLinearMap.affineFaceNormal j‖⁻¹ * t ≤ 0 ↔ t ≤ 0 :=
     smul_nonpos_iff_nonpos_of_pos_left hp
   simp only [mem_normalCone_iff, forall_mem_image, innerSL_apply_apply,
-    ← ContinuousLinearEquiv.coe_coe,
-    L.toContinuousLinearMap.inner_normalize_affineFaceNormal_sub p j hx, cancel]
+    ← ContinuousLinearEquiv.coe_coe, inner_normalize_affineFaceNormal_sub,
+    Fin.insertNth_apply_same, cancel]
   constructor
   · intro h
     exact lt_of_le_of_ne (by simpa using @h 0 (left_mem_Icc.mpr zero_le_one))
@@ -286,11 +244,13 @@ theorem innerSL_neg_normalize_affineFaceNormal_mem_normalCone_iff
     innerSL ℝ (-normalize (L.toContinuousLinearMap.affineFaceNormal j)) ∈
       normalCone ((fun v ↦ dq (p + L v)) '' Icc 0 1) (dq (ofLp x)) ↔
         0 < LinearMap.det L.toLinearMap := by
+  rw [affineFace_eq_image] at hx
+  obtain ⟨u, _, rfl⟩ := hx
+  rw [ofLp_toLp]
   have hp := inv_pos.mpr (norm_pos_iff.mpr (L.affineFaceNormal_ne_zero j))
   simp only [mem_normalCone_iff, forall_mem_image, innerSL_apply_apply, inner_neg_left,
-    ← ContinuousLinearEquiv.coe_coe,
-    L.toContinuousLinearMap.inner_normalize_affineFaceNormal_sub p j hx,
-    neg_nonpos, mul_nonneg_iff_of_pos_left hp, sub_zero]
+    ← ContinuousLinearEquiv.coe_coe, inner_normalize_affineFaceNormal_sub,
+    Fin.insertNth_apply_same, neg_nonpos, mul_nonneg_iff_of_pos_left hp, sub_zero]
   constructor
   · intro h
     exact lt_of_le_of_ne (by simpa using @h 1 (right_mem_Icc.mpr zero_le_one))

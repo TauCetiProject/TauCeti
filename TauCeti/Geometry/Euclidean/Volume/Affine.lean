@@ -59,6 +59,29 @@ theorem AffineMap.euclideanHausdorffMeasure_restrict_image (f : P →ᵃ[ℝ] Q)
 
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
 
+open MeasureTheory.Measure in
+/-- Integration over an affine image in the dimension of the source uses the constant
+Jacobian of the linear part. The set and integrand are arbitrary, and a noninjective
+map has null image in this dimension. -/
+theorem AffineMap.setIntegral_euclideanHausdorffMeasure_image (f : P →ᵃ[ℝ] Q)
+    (s : Set P) (g : Q → G) :
+    ∫ y in f '' s, g y ∂μHE[finrank ℝ E] =
+      f.linear.normDet • ∫ x in s, g (f x) ∂μHE[finrank ℝ E] := by
+  by_cases hi : Function.Injective f.linear
+  · let e := IsometryEquiv.vaddConst (Classical.arbitrary P)
+    have : PolishSpace P := e.symm.toHomeomorph.isClosedEmbedding.polishSpace
+    have hf := f.continuous_of_finiteDimensional.measurableEmbedding (f.linear_injective_iff.mp hi)
+    have hm : (μHE[finrank ℝ E]).comap f = ENNReal.ofReal f.linear.normDet • μHE[finrank ℝ E] := by
+      ext t _
+      rw [hf.comap_apply, f.euclideanHausdorffMeasure_image, smul_apply, smul_eq_mul]
+    rw [← restrict_restrict_of_subset (image_subset_range f s), ← hf.map_comap,
+      hf.restrict_map, hf.integral_map, hf.injective.preimage_image]
+    rw [hm, restrict_smul, integral_smul_measure,
+      ENNReal.toReal_ofReal (LinearMap.normDet_nonneg _)]
+  · have hz := LinearMap.normDet_eq_zero_iff_ker_ne_bot.mpr (mt LinearMap.ker_eq_bot.mp hi)
+    rw [setIntegral_measure_zero _ (by rw [f.euclideanHausdorffMeasure_image, hz,
+      ENNReal.ofReal_zero, zero_mul]), hz, zero_smul]
+
 /-- Change of variables for intrinsic volume on a subset of an affine subspace. -/
 theorem AffineEquiv.setIntegral_euclideanHausdorffMeasure_image (e : P ≃ᵃ[ℝ] Q)
     {T : AffineSubspace ℝ P} {s : Set P} (hs : s ⊆ T) (u : Q → G) :

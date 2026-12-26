@@ -101,6 +101,20 @@ theorem norm_affineFaceNormal_sq (L : (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ))
       (Matrix.gram ℝ fun r ↦ dq (L (Pi.single (j.succAbove r) 1))).det := by
   rw [norm_affineFaceNormal, norm_Dq_sq]
 
+/-- Pairing a displacement with the oriented area vector extracts the change of the
+transverse parameter times the signed determinant. In particular all tangents are orthogonal
+to this vector. -/
+theorem inner_affineFaceNormal_dq (L : (Fin 4 → ℝ) →L[ℝ] (Fin 4 → ℝ)) (j : Fin 4)
+    (v : Fin 4 → ℝ) :
+    ⟪L.affineFaceNormal j, dq (L v)⟫ =
+      LinearMap.det L.toLinearMap * v j := by
+  have hid : ⟪dq v, (ContinuousLinearMap.id ℝ (Fin 4 → ℝ)).affineFaceNormal j⟫ = v j := by
+    rw [affineFaceNormal_id, inner_dq_dq, PiLp.toLp_single, EuclideanSpace.inner_single_right]
+    simp
+  simp only [affineFaceNormal_eq, ContinuousLinearMap.id_apply, inner_smul_right] at hid
+  rw [real_inner_comm, affineFaceNormal_eq, inner_smul_right, L.inner_dq_Dq_map,
+    mul_left_comm, hid]
+
 /-- Precomposing `L` with a diagonal scaling `diag d` multiplies the `j`-th face normal by the
 product `∏ r, d (j.succAbove r)` of the three tangential scale factors, including when some scale
 factor is zero or negative. -/
@@ -621,6 +635,15 @@ end ContinuousLinearMap
 open ContinuousLinearMap
 
 namespace ContinuousLinearEquiv
+
+/-- No face of a nondegenerate parallelepiped has zero area vector. -/
+@[simp]
+theorem affineFaceNormal_ne_zero (L : (Fin 4 → ℝ) ≃L[ℝ] (Fin 4 → ℝ)) (j : Fin 4) :
+    L.toContinuousLinearMap.affineFaceNormal j ≠ 0 := by
+  intro hz
+  have h := L.toContinuousLinearMap.inner_affineFaceNormal_dq j 1
+  rw [hz, inner_zero_left, Pi.one_apply, mul_one] at h
+  exact L.toLinearEquiv.isUnit_det'.ne_zero h.symm
 
 /-- Evaluation of a weighted surface coefficient on an affine face is precisely the
 cofactor pullback of its four coordinate fluxes. No continuity of the coefficient is needed. -/
