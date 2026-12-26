@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.GaloisAdmissible.LinearFrobenius
+import TauCeti.LinearAlgebra.End.Aeval
 
 /-!
 # Functoriality of `B_max`-admissibility
@@ -120,26 +121,23 @@ theorem IsKilledBy.of_linearEquiv {R : Type*} [Semiring R] [Module R V] [SMulCom
   obtain ⟨hpot, β, hβ, hP⟩ := isKilledBy_iff_exists.1 h
   refine isKilledBy_iff_exists.2
     ⟨hpot.of_surjective (e : V →ₗ[ℤ_[ℓ]] W) he e.surjective, _, hβ.of_linearEquiv e he hs, ?_⟩
-  -- Conjugation by the base change of `e` is a ring homomorphism that carries `β` to its conjugate
-  -- and the action of `R` on `V` to that on `W`.
-  let φ : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V) →+* Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] W) :=
-    (e.baseChange ℤ_[ℓ] (BMax ℓ) V W).conjRingEquiv
-  have hφ (γ : Module.End (BMax ℓ) (BMax ℓ ⊗[ℤ_[ℓ]] V)) :
-      φ γ = (e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ) ∘ₗ γ ∘ₗ
-        (e.symm : W →ₗ[ℤ_[ℓ]] V).baseChange (BMax ℓ) := by
-    refine LinearMap.ext fun x ↦ ?_
-    simp only [φ, RingHom.coe_coe, LinearEquiv.conjRingEquiv_apply_apply,
-      ← LinearEquiv.baseChange_symm, ← LinearEquiv.coe_baseChange, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap]
-  have hcoeff : φ.comp (baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V) =
-      baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R W := by
-    ext1 a
-    rw [RingHom.comp_apply, hφ, baseChangeToModuleEnd_apply, baseChangeToModuleEnd_apply,
-      ← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
+  -- The base change `E` of `e` intertwines `β` with its conjugate and the action of `R` on `V` with
+  -- that on `W`, hence the values of `P`; and `E` is surjective.
+  let E := (e : V →ₗ[ℤ_[ℓ]] W).baseChange (BMax ℓ)
+  have hE : Function.Surjective E := LinearMap.baseChange_surjective _ e.surjective
+  have hβE : E ∘ₗ β = (E ∘ₗ β ∘ₗ (e.symm : W →ₗ[ℤ_[ℓ]] V).baseChange (BMax ℓ)) ∘ₗ E := by
+    rw [LinearMap.comp_assoc, LinearMap.comp_assoc, ← LinearMap.baseChange_comp]
+    simp
+  have hRE (a : R) : E ∘ₗ baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R V a =
+      baseChangeToModuleEnd ℤ_[ℓ] (BMax ℓ) R W (RingHom.id R a) ∘ₗ E := by
+    rw [baseChangeToModuleEnd_apply, baseChangeToModuleEnd_apply, ← LinearMap.baseChange_comp,
+      ← LinearMap.baseChange_comp]
     congr 1
-    ext w
+    ext v
     simp [hR]
-  rw [← hφ, ← hcoeff, ← Polynomial.hom_eval₂, hP, map_zero]
+  have key := E.comp_eval₂_eq_eval₂_map_comp hβE hRE P
+  rw [hP, LinearMap.comp_zero, Polynomial.map_id] at key
+  exact (LinearMap.cancel_right hE).1 (key.symm.trans (LinearMap.zero_comp E).symm)
 
 end Equiv
 
