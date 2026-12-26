@@ -36,7 +36,8 @@ the fibre through that point. An injective equivariant map preserves and reflect
 relation. An injective map, equivariant at a point, preserves its stabilizer and, already for
 monoid actions, whether it is fixed; no `MulActionHom` structure is needed. Injectivity on a set
 containing the orbit of the point is enough for the stabilizer. If such a map is equivariant along a
-surjective homomorphism of the acting groups, the stabilizer of the image is the image of the
+homomorphism of the acting groups, the stabilizer of the point is the preimage of the stabilizer of
+its image; if the homomorphism is surjective, the stabilizer of the image is the image of the
 stabilizer.
 
 An equivariant map `X →[G] Y` sends each point to a point whose stabilizer contains the
@@ -67,8 +68,10 @@ extended by its inverse on the orbit of `b` when the orbits differ, and by the i
 * `TauCeti.MulAction.stabilizer_eq_of_injective`, `TauCeti.MulAction.stabilizer_eq_of_injOn`,
   `TauCeti.MulAction.image_fixedPoints_of_bijective`: an equivariant map injective on an orbit
   preserves stabilizers, and a bijective one carries the fixed points onto the fixed points.
-* `TauCeti.MulAction.stabilizer_eq_map_of_injOn`: a map that is injective on an orbit and
-  equivariant along a surjective homomorphism of groups carries stabilizers to their images.
+* `TauCeti.MulAction.comap_stabilizer_eq_of_injOn`, `TauCeti.MulAction.stabilizer_eq_map_of_injOn`:
+  for a map that is injective on an orbit and equivariant along a homomorphism `φ` of groups, the
+  stabilizer upstairs is the preimage under `φ` of the one downstairs; if `φ` is surjective, the one
+  downstairs is the image of the one upstairs.
 * `TauCeti.MulAction.orbitRel_apply_iff_of_injective`: an injective equivariant map preserves and
   reflects the orbit relation.
 * `MulActionHom.exists_comp_eq_iff`: an equivariant map lifts along an equivariant map exactly
@@ -300,16 +303,24 @@ end OrbitRel
 
 section Injective
 
+/-- For a map injective on a set `s` containing the orbit of `x`, and equivariant at `x` along a
+homomorphism `φ` of the acting groups, the stabilizer of `x` is the preimage under `φ` of the
+stabilizer of the image of `x`. -/
+theorem MulAction.comap_stabilizer_eq_of_injOn {H Z : Type*} [Group H] [MulAction H Z]
+    {φ : G →* H} {f : X → Z} {s : Set X} (hf : Set.InjOn f s) {x : X} (hs : ∀ g : G, g • x ∈ s)
+    (he : ∀ g : G, f (g • x) = φ g • f x) : (stabilizer H (f x)).comap φ = stabilizer G x := by
+  have hx : x ∈ s := by simpa using hs 1
+  ext g
+  simp [← he, hf.eq_iff (hs g) hx]
+
 /-- A map injective on a set `s` containing the orbit of `x`, and equivariant at `x`, sends `x` to
 a point with the same stabilizer. This applies to an equivariant partial homeomorphism whose source
 is invariant. -/
 theorem MulAction.stabilizer_eq_of_injOn (f : X → Y) {s : Set X} (hf : Set.InjOn f s) {x : X}
     (hs : ∀ g : G, g • x ∈ s) (he : ∀ g : G, f (g • x) = g • f x) :
     stabilizer G (f x) = stabilizer G x := by
-  have hx : x ∈ s := by simpa using hs 1
-  ext g
-  rw [mem_stabilizer_iff, mem_stabilizer_iff, ← he g]
-  exact ⟨fun h ↦ hf (hs g) hx h, fun h ↦ by rw [h]⟩
+  simpa only [Subgroup.comap_id] using comap_stabilizer_eq_of_injOn (φ := MonoidHom.id G) hf hs
+    fun g ↦ by rw [he, MonoidHom.id_apply]
 
 /-- An injective map that is equivariant at `x` sends `x` to a point with the same stabilizer. -/
 theorem MulAction.stabilizer_eq_of_injective (f : X → Y) (hf : Function.Injective f) {x : X}
@@ -323,11 +334,7 @@ theorem MulAction.stabilizer_eq_map_of_injOn {H Z : Type*} [Group H] [MulAction 
     {φ : G →* H} (hφ : Function.Surjective φ) {f : X → Z} {s : Set X} (hf : Set.InjOn f s) {x : X}
     (hs : ∀ g : G, g • x ∈ s) (he : ∀ g : G, f (g • x) = φ g • f x) :
     stabilizer H (f x) = (stabilizer G x).map φ := by
-  have hx : x ∈ s := by simpa using hs 1
-  have hcomap : (stabilizer H (f x)).comap φ = stabilizer G x := by
-    ext g
-    simp [← he, hf.eq_iff (hs g) hx]
-  rw [← hcomap, Subgroup.map_comap_eq_self_of_surjective hφ]
+  rw [← comap_stabilizer_eq_of_injOn hf hs he, Subgroup.map_comap_eq_self_of_surjective hφ]
 
 end Injective
 
