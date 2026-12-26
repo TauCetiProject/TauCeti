@@ -31,9 +31,6 @@ elements killed by a power of `I`, and `IS` for the extended ideal `I.map (algeb
 
 ## Main results
 
-* `TauCeti.tensorProduct_mk_bijective_of_isTorsionBySet`: if `M` is killed by `I`, then
-  `M → S ⊗[R] M` is bijective. This needs that `R ⧸ I → S ⧸ IS` is bijective, but not that `S` is
-  flat over `R`.
 * `TauCeti.tensorProduct_mk_bijective_of_primaryComponent_eq_top`: if `M` is `I`-power torsion,
   then `M → S ⊗[R] M`, `m ↦ 1 ⊗ m`, is bijective.
 * `TauCeti.tensorProduct_mk_surjective_of_primaryComponent_eq_top`: this map is surjective as soon

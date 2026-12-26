@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Patching.Data
 public import TauCeti.RingTheory.Patching.GlueingPair
-import TauCeti.Algebra.Module.Torsion.Finite
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -187,35 +186,6 @@ private theorem GlueingPair.mk_bijective_of_pow_smul_eq_zero (h : GlueingPair R'
   tensorProduct_mk_bijective_of_isTorsionBySet (h.quotientMap_bijective n)
     ((Module.isTorsionBySet_span_singleton_iff _).mpr hN)
 
-/-- For a glueing pair, a module in which every element is killed by a power of `f` maps
-injectively to its base change to `R'`. -/
-private theorem GlueingPair.mk_injective_of_forall_exists_pow_smul_eq_zero (h : GlueingPair R' f)
-    {T : Type*} [AddCommGroup T] [Module R T] (hT : ∀ t : T, ∃ n : ℕ, f ^ n • t = 0) :
-    Function.Injective (TensorProduct.mk R R' T 1) := by
-  rw [injective_iff_map_eq_zero]
-  intro t ht
-  -- `t ⊗ 1` already vanishes over a finitely generated submodule, which one power of `f` kills
-  let t' : Submodule.span R {t} := ⟨t, Submodule.mem_span_singleton_self t⟩
-  have h0 : (Submodule.span R {t}).subtype.rTensor R' (t' ⊗ₜ 1) =
-      (Submodule.span R {t}).subtype.rTensor R' 0 := by
-    have := congrArg (TensorProduct.comm R R' T) ht
-    rwa [TensorProduct.mk_apply, TensorProduct.comm_tmul, map_zero,
-      show (0 : T ⊗[R] R') = (Submodule.span R {t}).subtype.rTensor R' 0 by rw [map_zero]] at this
-  obtain ⟨N, hNfg, hle, hN⟩ :=
-    Submodule.FG.exists_rTensor_fg_inclusion_eq (Submodule.fg_span_singleton t) h0
-  obtain ⟨s, rfl⟩ := hNfg
-  have : Module.Finite R (Submodule.span R (s : Set T)) := .of_fg ⟨s, rfl⟩
-  obtain ⟨_, ⟨n, rfl⟩, hkill⟩ := Module.IsTorsion'.exists_isTorsionBy_of_finite
-    (S := Submonoid.powers f) (M := Submodule.span R (s : Set T)) fun x ↦
-      (hT x).elim fun n hn ↦ ⟨⟨_, n, rfl⟩, Subtype.ext hn⟩
-  have hx : Submodule.inclusion hle t' = 0 := by
-    refine (h.mk_bijective_of_pow_smul_eq_zero fun x ↦ hkill (x := x)).injective ?_
-    have := congrArg (TensorProduct.comm R _ R') hN
-    rw [map_zero, map_zero, LinearMap.rTensor_tmul, TensorProduct.comm_tmul] at this
-    rw [map_zero]
-    exact this
-  exact congrArg Subtype.val hx
-
 variable {M : Type*} [AddCommGroup M] [Module R M] [Module.Flat R' (R' ⊗[R] M)]
   {K F : Type*} [AddCommGroup K] [Module R K] [AddCommGroup F] [Module R F] [Module.Flat R F]
   {i : K →ₗ[R] F} {π : F →ₗ[R] M}
@@ -273,8 +243,9 @@ private theorem GlueingPair.exists_smul_eq_of_baseChange_eq_zero (h : GlueingPai
     (hM : IsGlueable R' f M) (hi : Function.Injective i) (hex : Function.Exact i π)
     {t : R' ⊗[R] K} (ht : i.baseChange R' t = 0) :
     ∃ u, i.baseChange R' u = 0 ∧ f • u = t := by
-  obtain ⟨R₂, L, _, _, _, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare
-  have : Module.Flat R R₂ := IsLocalization.flat R₂ (Submonoid.powers f)
+  obtain ⟨L, _, _, _, _, _, _, _, hsq⟩ := h.exists_exactSquare (Localization.Away f)
+  have : Module.Flat R (Localization.Away f) :=
+    IsLocalization.flat (Localization.Away f) (Submonoid.powers f)
   let φ (X : Type _) [AddCommGroup X] [Module R X] : R' ⊗[R] X →ₗ[R] L ⊗[R] X :=
     (IsScalarTower.toAlgHom R R' L).toLinearMap.rTensor X
   obtain ⟨c, hc⟩ : ∃ c : L, algebraMap R L f * c = 1 := by
@@ -283,7 +254,8 @@ private theorem GlueingPair.exists_smul_eq_of_baseChange_eq_zero (h : GlueingPai
     exact this.exists_right_inv
   obtain ⟨⟨a, b⟩, hab⟩ := hsq.surjective_patchingDifference K (c • φ K t)
   -- the images of `a` and `b` in `F` agree over the overlap
-  have hF : patchingDifference R R' R₂ L F (i.baseChange R' a, i.baseChange R₂ b) = 0 := by
+  have hF : patchingDifference R R' (Localization.Away f) L F
+      (i.baseChange R' a, i.baseChange (Localization.Away f) b) = 0 := by
     have key := congr(i.baseChange L $hab)
     have hφ : i.baseChange L (φ K t) = 0 := by
       rw [← LinearMap.rTensor_baseChange, ht, map_zero]
@@ -293,7 +265,7 @@ private theorem GlueingPair.exists_smul_eq_of_baseChange_eq_zero (h : GlueingPai
     simp only [LinearMap.rTensor_baseChange]
     exact key
   obtain ⟨k, ha, hb⟩ := hsq.exists_eq_one_tmul_of_patchingDifference_eq_zero
-    ((isGlueable_iff_injective_patchingDiagonal R₂).mp hM) hi hex hF
+    ((isGlueable_iff_injective_patchingDiagonal _).mp hM) hi hex hF
   have hau : i.baseChange R' (a - 1 ⊗ₜ k) = 0 := by
     rw [map_sub, LinearMap.baseChange_tmul, ha, sub_self]
   refine ⟨a - 1 ⊗ₜ k, hau, ?_⟩
@@ -506,7 +478,8 @@ theorem GlueingPair.flat_iff (h : GlueingPair R' f) :
         (TensorProduct.mk R R₂ M 1)).mp (hT x).2
       exact ⟨n, Subtype.ext hn⟩
     have h0 : (⟨t, ht⟩ : T) = 0 :=
-      h.mk_injective_of_forall_exists_pow_smul_eq_zero htor (Subsingleton.elim _ _)
+      (tensorProduct_mk_bijective_of_isTorsion' h.quotientMap_bijective
+        ((Submodule.isTorsion'_powers_iff f).mpr htor)).injective (Subsingleton.elim _ _)
     exact congrArg Subtype.val h0
   exact Module.Flat.of_linearEquiv (Submodule.quotEquivOfEqBot T hbot).symm
 
