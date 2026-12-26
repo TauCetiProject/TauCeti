@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lorentz.Space
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.MeasureTheory.Function.Lorentz.Distribution
+import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 
 /-!
@@ -70,6 +71,29 @@ theorem lorentzEmbeddingConstant_le {q r : ℝ} (hq : 1 ≤ q) (hqr : q < r) :
         div_le_div_of_nonneg_right
           (Real.rpow_le_self_of_one_le hB (by linarith [one_div_pos.mpr hr0])) hq0.le
     _ = _ := by field_simp
+
+/-- The factor in the Lorentz domination bound for a cotype-`q` target is at most three
+once the Lebesgue exponent is at least `2q`. -/
+theorem rpow_mul_lorentzEmbeddingConstant_le_three {q r : ℝ} (hq : 1 ≤ q) (hr : 2 * q ≤ r) :
+    q ^ (1 / q) * lorentzEmbeddingConstant q r ≤ 3 := by
+  have hq₀ : 0 < q := zero_lt_one.trans_le hq
+  have hqr : q < r := by linarith
+  have hL : lorentzEmbeddingConstant q r ≤ 2 :=
+    (lorentzEmbeddingConstant_le hq hqr).trans ((div_le_iff₀ (by linarith)).2 (by linarith))
+  -- The tangent to log at 5/2 gives log q ≤ (2/5) q, and 2/5 < log (3/2).
+  have hpow : q ^ (1 / q) ≤ 3 / 2 := by
+    rw [Real.rpow_def_of_pos hq₀, mul_one_div, ← Real.le_log_iff_exp_le (by norm_num),
+      Real.log_div (by norm_num) (by norm_num)]
+    refine le_trans ?_ (show 2 / 5 ≤ Real.log 3 - Real.log 2 by
+      linarith [Real.log_three_gt_d9, Real.log_two_lt_d9])
+    have ht := Real.log_le_sub_one_of_pos (show 0 < q / (5 / 2) by positivity)
+    rw [Real.log_div hq₀.ne' (by norm_num)] at ht
+    have hc : Real.log (5 / 2) ≤ 1 :=
+      (Real.log_le_iff_le_exp (by norm_num)).2 (by linarith [Real.exp_one_gt_d9])
+    rw [div_le_iff₀ hq₀]
+    linarith
+  exact (mul_le_mul hpow hL (lorentzEmbeddingConstant_pos hq₀ hqr (hq.trans_lt hqr)).le
+    (by norm_num)).trans (by norm_num)
 
 variable {α ε : Type*} [MeasurableSpace α] [TopologicalSpace ε]
   {μ : Measure α} {f : α → ε}
