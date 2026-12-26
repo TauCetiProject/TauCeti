@@ -29,6 +29,7 @@ image is the kernel of the Newton map, the set of classes with trivial Newton po
 
 * `TauCeti.AlgebraicH1 S H`: the classes of algebraic 1-cocycles of the extension `S` in the affine
   group with coordinate Hopf algebra `H`.
+* `TauCeti.AlgebraicH1.lift`: the descent of an invariant map on algebraic 1-cocycles.
 * `TauCeti.AlgebraicH1.map`: functoriality in `G`.
 * `TauCeti.AlgebraicH1.newtonPoint`: the Newton map, natural in `G`
   (`TauCeti.AlgebraicH1.newtonPoint_map`).
@@ -92,6 +93,28 @@ theorem mk_eq_mk_iff {b b' : AlgebraicCocycle S H} :
 @[simp]
 theorem mk_smul (g : GaloisPoints k H L) (b : AlgebraicCocycle S H) : mk (g • b) = mk b :=
   (mk_eq_mk_iff.mpr ⟨g, rfl⟩).symm
+
+/-- **Descent to classes.** A map on algebraic 1-cocycles that is invariant under `G(L)` descends to
+`H¹_alg(W, G(L))`. -/
+noncomputable def lift {α : Type*} (f : AlgebraicCocycle S H → α)
+    (hf : ∀ (g : GaloisPoints k H L) b, f (g • b) = f b) : AlgebraicH1 S H → α :=
+  TauCeti.MulAction.orbitRelQuotientLift f hf
+
+section Lift
+
+variable {α : Type*} {f : AlgebraicCocycle S H → α}
+  {hf : ∀ (g : GaloisPoints k H L) b, f (g • b) = f b}
+
+@[simp]
+theorem lift_mk (b : AlgebraicCocycle S H) : lift f hf (mk b) = f b :=
+  TauCeti.MulAction.orbitRelQuotientLift_mk b
+
+/-- A map on `H¹_alg(W, G(L))` is the descent of `f` exactly when it sends the class of `b` to
+`f b`. -/
+theorem eq_lift_iff {F : AlgebraicH1 S H → α} : F = lift f hf ↔ ∀ b, F (mk b) = f b :=
+  TauCeti.MulAction.eq_orbitRelQuotientLift_iff.trans funext_iff
+
+end Lift
 
 /-- The base point of `H¹_alg(W, G(L))`, the class of the trivial algebraic 1-cocycle. -/
 noncomputable instance : One (AlgebraicH1 S H) := ⟨mk 1⟩
@@ -163,12 +186,10 @@ theorem newtonPoint_map (φ : H' →ₐc[k] H) (x : AlgebraicH1 S H) :
 algebraic 1-cocycle is the same as its Newton point, so the Newton map identifies `H¹_alg(W, G(L))`
 with the set of conjugacy classes of cocharacters of `G_L`. -/
 theorem newtonPoint_bijective [Subsingleton (L ≃ₐ[k] L)] :
-    Function.Bijective (newtonPoint : AlgebraicH1 S H → _) := by
-  refine ⟨MulActionHom.orbitRelQuotientMap_injective _
-    AlgebraicCocycle.newtonPoint_bijective.injective Function.surjective_id, fun q ↦ ?_⟩
-  obtain ⟨ν, rfl⟩ := Quotient.mk_surjective q
-  obtain ⟨b, rfl⟩ := AlgebraicCocycle.newtonPoint_bijective (S := S).surjective ν
-  exact ⟨mk b, newtonPoint_mk b⟩
+    Function.Bijective (newtonPoint : AlgebraicH1 S H → _) :=
+  ⟨MulActionHom.orbitRelQuotientMap_injective _
+    AlgebraicCocycle.newtonPoint_bijective.injective Function.surjective_id,
+    MulActionHom.orbitRelQuotientMap_surjective _ AlgebraicCocycle.newtonPoint_bijective.surjective⟩
 
 end AlgebraicH1
 
@@ -186,8 +207,7 @@ variable {k L W : Type*} [CommSemiring k] [CommRing L] [Algebra k L] [Group W]
 /-- **Basic classes.** A class of algebraic 1-cocycles is *basic* if the Newton point `ν` of its
 elements is central, that is, if it factors through the center of `G`. -/
 def IsBasic (x : AlgebraicH1 S H) : Prop :=
-  TauCeti.MulAction.orbitRelQuotientLift (G := GaloisPoints k H L)
-    (fun b : AlgebraicCocycle S H ↦
+  lift (fun b : AlgebraicCocycle S H ↦
       HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom))
     (fun g _ ↦ propext (isCentralPoint_smul_cocharacter_iff g)) x
 
@@ -195,7 +215,7 @@ def IsBasic (x : AlgebraicH1 S H) : Prop :=
 @[simp]
 theorem isBasic_mk_iff {b : AlgebraicCocycle S H} : (mk b).IsBasic ↔
     HopfAlgebra.IsCentralPoint (R := L) (H := L ⊗[k] H) (toConv b.newtonPoint.toAlgHom) :=
-  iff_of_eq (TauCeti.MulAction.orbitRelQuotientLift_mk b)
+  iff_of_eq (lift_mk b)
 
 /-- **The Newton point of a basic class** is an invariant of the class, and not only its conjugacy
 class. -/
