@@ -5,20 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLog
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.Basic
 public import TauCeti.Analysis.Convex.Conjugate.Basic
 public import TauCeti.Probability.LargeDeviations.Basic
+import TauCeti.Analysis.Analytic.ExponentialIntegral
+import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.EffectiveDomain.Cover
+import TauCeti.Analysis.Convex.EffectiveDomain.Infimum
+import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.EReal.Operations
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.Pi
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import Mathlib.Topology.Instances.EReal.Lemmas
 
@@ -73,6 +80,8 @@ subject to the truncation at zero.
 * `MeasureTheory.Measure.logMGF_mono`, `MeasureTheory.Measure.logMGF_smul`,
   `MeasureTheory.Measure.sampleMeanLaw_mono`, `MeasureTheory.Measure.sampleMeanLaw_smul`: `ν.logMGF`
   and `ν.sampleMeanLaw n` for larger and for scaled measures.
+* `TauCeti.Probability.coe_legendreRate_le_add_const`: adding a constant `r ≥ 0` to `Λ` lowers the
+  Legendre transform by at most `r`.
 * `MeasureTheory.Measure.coe_legendreRate_logMGF_le_add`: scaling a measure by `c ≥ 1` lowers its
   Cramér rate by at most `log c`.
 * `MeasureTheory.Measure.coe_mul_log_lintegral_exp_div_sampleMeanLaw`: the logarithmic moment
@@ -85,9 +94,12 @@ subject to the truncation at zero.
   rate vanishes at `m`.
 * `MeasureTheory.Measure.logMGF_sampleMeanLaw_smul`: the logarithmic moment generating
   function of a sample mean at a scaled argument.
-* `MeasureTheory.Measure.sampleMeanLaw_mono`: the law of the sample mean is monotone in `ν`.
-* `MeasureTheory.Measure.pow_measure_le_sampleMeanLaw_of_convex`: the sample mean is in a convex set
-  if all observations are.
+* `MeasureTheory.Measure.pow_measure_le_sampleMeanLaw_of_convex`: the law of the mean of `n + 1`
+  observations gives a convex set `s` mass at least `ν s ^ (n + 1)`.
+* `MeasureTheory.Measure.iSup_logMGF_restrict_closedBall`: the logarithmic moment generating
+  functions of the restrictions to balls have that of the measure as their supremum.
+* `MeasureTheory.Measure.differentiable_toReal_logMGF`: the logarithmic moment generating function
+  of a measure with bounded support is differentiable.
 
 ## References
 
@@ -152,6 +164,15 @@ theorem coe_legendreRate_le_iff {Λ : E → EReal} {x : E} {a : EReal} :
 theorem sub_le_coe_legendreRate (Λ : E → EReal) (t x : E) :
     (⟪t, x⟫ : EReal) - Λ t ≤ legendreRate Λ x :=
   (coe_legendreRate_le_iff.1 le_rfl).2 t
+
+/-- Adding a constant `r ≥ 0` to `Λ` lowers the Legendre transform by at most `r`. -/
+theorem coe_legendreRate_le_add_const (Λ : E → EReal) {r : ℝ} (hr : 0 ≤ r) (x : E) :
+    (legendreRate Λ x : EReal) ≤ legendreRate (fun t ↦ Λ t + (r : EReal)) x + r := by
+  rw [coe_legendreRate_eq_max, coe_legendreRate_eq_max, fenchelConjugate_add_const]
+  refine max_le (add_nonneg (le_max_left _ _) (EReal.coe_nonneg.2 hr)) ?_
+  calc fenchelConjugate (innerₗ E) Λ x
+      = fenchelConjugate (innerₗ E) Λ x - (r : EReal) + r := EReal.sub_add_cancel.symm
+    _ ≤ _ := add_le_add (le_max_right _ _) le_rfl
 
 /-- If `⟪t, v⟫ ≤ r` throughout the effective domain of `Λ`, then `legendreRate Λ y + r`
 bounds the rate at `y + v` whenever this bound is nonnegative. -/
@@ -227,27 +248,11 @@ theorem isGoodRateFunction_legendreRate {E : Type*} [NormedAddCommGroup E]
 `(x, ∞)` is at most its value at `x`, by convexity. -/
 theorem biInf_Ioi_legendreRate_le {Λ : ℝ → EReal} {x y : ℝ} (hxy : x < y)
     (hy : legendreRate Λ y ≠ ∞) : ⨅ z ∈ Ioi x, legendreRate Λ z ≤ legendreRate Λ x := by
-  by_cases hx : legendreRate Λ x = ∞
-  · simp [hx]
-  have hbound (s : ℝ) (hs : s ∈ Ioo (0 : ℝ) 1) : ((⨅ z ∈ Ioi x, legendreRate Λ z : ℝ≥0∞) : EReal) ≤
-      (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal) := by
-    have h := le_coe_of_convex_epigraph (f := fun z ↦ (legendreRate Λ z : EReal))
-      (convex_epigraph_legendreRate Λ) (x := x) (y := y) (by simpa using hx) (by simpa using hy)
-      (sub_nonneg.2 hs.2.le) hs.1.le (by ring)
-    simp only [EReal.toReal_coe_ennreal] at h
-    refine le_trans (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ ?_)) h
-    rw [mem_Ioi, smul_eq_mul, smul_eq_mul]
-    nlinarith [hs.1]
-  have hlim : Tendsto (fun s : ℝ ↦
-      (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal))
-      (𝓝[>] 0) (𝓝 (legendreRate Λ x)) := by
-    have hc : Continuous fun s : ℝ ↦
-        (((1 - s) * (legendreRate Λ x).toReal + s * (legendreRate Λ y).toReal : ℝ) : EReal) :=
-      continuous_coe_real_ereal.comp (by fun_prop)
-    have h := (hc.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0))
-    simpa [EReal.coe_ennreal_toReal hx] using h
-  refine EReal.coe_ennreal_le_coe_ennreal_iff.1 (ge_of_tendsto hlim ?_)
-  filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs using hbound s hs
+  have h := (convex_epigraph_legendreRate Λ).biInf_openSegment_le_of_convex_epigraph
+    (f := fun z ↦ (legendreRate Λ z : EReal)) (x := x) (y := y) (by simpa using hy)
+  rw [openSegment_eq_Ioo hxy] at h
+  exact EReal.coe_ennreal_le_coe_ennreal_iff.1 (le_trans (le_iInf₂ fun z hz ↦
+    EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hz.1)) h)
 
 end TauCeti.Probability
 
@@ -303,22 +308,13 @@ theorem coe_le_logMGF_iff (t : E) (r : ℝ) :
 /-- Scaling a measure by `c ≥ 1` lowers its Cramér rate by at most `log c`. -/
 theorem coe_legendreRate_logMGF_le_add {c : ℝ≥0} (hc : 1 ≤ c) (ν : Measure E) (x : E) :
     (legendreRate ν.logMGF x : EReal) ≤ legendreRate (c • ν).logMGF x + (Real.log c : EReal) := by
-  refine coe_legendreRate_le_iff.2 ⟨add_nonneg (EReal.coe_ennreal_nonneg _)
-    (EReal.coe_nonneg.2 (Real.log_nonneg hc)), fun t ↦ ?_⟩
   have hc₀ : 0 < (c : ℝ) := zero_lt_one.trans_le hc
-  have hΛ : (c • ν).logMGF t = (Real.log c : EReal) + ν.logMGF t := by
-    rw [← ENNReal.log_ofReal_of_pos hc₀, ENNReal.ofReal_coe_nnreal, ← logMGF_smul]
-    rfl
-  have h := sub_le_coe_legendreRate (c • ν).logMGF t x
-  rw [hΛ] at h
-  calc (⟪t, x⟫ : EReal) - ν.logMGF t
-      = (⟪t, x⟫ : EReal) - ((Real.log c : EReal) + ν.logMGF t) + (Real.log c : EReal) := by
-        generalize ν.logMGF t = a
-        induction a with
-        | bot => simp
-        | top => simp
-        | coe a => exact_mod_cast (by ring : ⟪t, x⟫ - a = ⟪t, x⟫ - (Real.log c + a) + Real.log c)
-    _ ≤ _ := add_le_add_left h _
+  have hΛ : (c • ν).logMGF = fun t ↦ ν.logMGF t + (Real.log c : EReal) := by
+    funext t
+    rw [← ENNReal.log_ofReal_of_pos hc₀, ENNReal.ofReal_coe_nnreal, add_comm, ← logMGF_smul,
+      Measure.coe_nnreal_smul]
+  rw [hΛ]
+  exact coe_legendreRate_le_add_const ν.logMGF (Real.log_nonneg hc) x
 
 variable [OpensMeasurableSpace E]
 
@@ -468,6 +464,62 @@ theorem legendreRate_logMGF_integral (hν : Integrable id ν) :
 
 end Normed
 
+section BoundedSupport
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+
+/-- **The logarithmic moment generating functions of the restrictions to balls** of radius `k`
+about `0` have the supremum `ν.logMGF`. -/
+theorem iSup_logMGF_restrict_closedBall (ν : Measure E) (t : E) :
+    ⨆ k : ℕ, (ν.restrict (Metric.closedBall 0 k)).logMGF t = ν.logMGF t := by
+  have hd : Directed (· ⊆ ·) fun k : ℕ ↦ Metric.closedBall (0 : E) k :=
+    directed_of_isDirected_le fun _ _ h ↦ Metric.closedBall_subset_closedBall (Nat.cast_le.2 h)
+  simp only [logMGF_def]
+  rw [← setLIntegral_univ, ← Metric.iUnion_closedBall_nat (0 : E),
+    setLIntegral_iUnion_of_directed _ hd]
+  exact (ENNReal.logOrderIso.map_iSup _).symm
+
+variable {ν : Measure E} {K : ℝ}
+
+/-- The exponential moments of a finite measure with bounded support are finite. -/
+theorem logMGF_lt_top_of_ae_norm_le [IsFiniteMeasure ν] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) :
+    ν.logMGF t < ⊤ := by
+  rw [logMGF_def, lt_top_iff_ne_top, Ne, ENNReal.log_eq_top_iff, ← Ne, ← lt_top_iff_ne_top]
+  calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν
+      ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (‖t‖ * K)) ∂ν := by
+        refine lintegral_mono_ae ?_
+        filter_upwards [hK] with x hx
+        gcongr
+        exact (real_inner_le_norm t x).trans (by gcongr)
+    _ < ⊤ := by
+        rw [lintegral_const]
+        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top ν univ)
+
+/-- **The logarithmic moment generating function of a measure with bounded support is
+differentiable.** If the measure is not finite, then it is `⊤` and its real value is `0`. -/
+theorem differentiable_toReal_logMGF [BorelSpace E] [SecondCountableTopology E]
+    (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
+    Differentiable ℝ fun t ↦ (ν.logMGF t).toReal := by
+  have h (t : E) : (ν.logMGF t).toReal = Real.log (∫ x, Real.exp ⟪t, x⟫ ∂ν) := by
+    rw [logMGF_def, ENNReal.toReal_log, integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)]
+  simp only [h]
+  by_cases hν : IsFiniteMeasure ν
+  swap
+  · have h₀ (t : E) : ∫ x, Real.exp ⟪t, x⟫ ∂ν = 0 :=
+      integral_exp_inner_eq_zero_of_not_isFiniteMeasure (T := id) hK hν t
+    simp [h₀]
+  rcases eq_zero_or_neZero ν with rfl | _
+  · simp
+  intro t
+  have hd := hasFDerivAt_integral_exp_inner_smul (T := id) aestronglyMeasurable_id hK
+    (integrable_const (1 : ℝ)) t
+  simp only [id_eq, smul_eq_mul, mul_one] at hd
+  exact hd.differentiableAt.log
+    (integral_exp_pos (integrable_exp_inner aestronglyMeasurable_id hK t)).ne'
+
+end BoundedSupport
+
 /-! ### Sample means -/
 
 section SampleMean
@@ -537,16 +589,15 @@ theorem sampleMeanLaw_smul (c : ℝ≥0) (ν : Measure E) [SigmaFinite ν] (n : 
   fun_prop
 
 omit [OpensMeasurableSpace E] in
-/-- If all `n + 1` observations are in a convex set, then so is their mean. -/
+/-- For a convex set `s`, not necessarily measurable, the law of the mean of `n + 1` observations
+gives `s` mass at least `ν s ^ (n + 1)`, since the mean lies in `s` when all observations do. -/
 theorem pow_measure_le_sampleMeanLaw_of_convex (ν : Measure E) [SigmaFinite ν] {s : Set E}
     (hs : Convex ℝ s) (n : ℕ) : ν s ^ (n + 1) ≤ ν.sampleMeanLaw n s := by
   have h : ν s ^ (n + 1) = Measure.pi (fun _ : Fin (n + 1) ↦ ν) (univ.pi fun _ ↦ s) := by
     rw [Measure.pi_pi, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
   rw [h, sampleMeanLaw_def]
   refine (measure_mono fun y hy ↦ ?_).trans (le_map_apply (by fun_prop) s)
-  rw [mem_preimage, Finset.smul_sum]
-  exact hs.sum_mem (fun _ _ ↦ by positivity) (by simp [Nat.cast_add_one_ne_zero (R := ℝ) n])
-    fun i _ ↦ hy i (mem_univ i)
+  simpa using hs.inv_card_smul_sum_mem Finset.univ_nonempty fun i _ ↦ hy i (mem_univ i)
 
 /-- The exponential moment of a sample mean at `(n + 1) • t` is the `(n + 1)`-st power
 of that of one observation, including infinite exponential moments. -/
@@ -585,8 +636,7 @@ theorem coe_mul_log_lintegral_exp_div_sampleMeanLaw (ν : Measure E) [SigmaFinit
   have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   simp only [NNReal.coe_inv, NNReal.coe_natCast, div_inv_eq_mul, mul_comm _ ((n + 1 : ℕ) : ℝ)]
   rw [← Nat.cast_add_one] at h
-  rw [h, ← EReal.coe_coe_eq_natCast, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hn,
-    EReal.coe_one, one_mul]
+  rw [h, ← EReal.coe_coe_eq_natCast, EReal.coe_inv_mul_cancel_left hn]
 
 end SampleMean
 

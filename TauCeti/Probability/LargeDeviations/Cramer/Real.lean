@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.LargeDeviations.LegendreRate
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.Chernoff
 import TauCeti.Probability.LargeDeviations.Cramer.LowerBound
 import TauCeti.Probability.LargeDeviations.Cramer.UpperBound
@@ -27,9 +28,9 @@ principle gives the upper bound only. For the lower bound there are two cases.
 
 * If `I` is finite at some point beyond `x`, then `inf_{y > x} I y ≤ I x` as `I` is convex, and the
   bound for the open half-line `(x, ∞)` is enough.
-* Otherwise `ν` has no mass beyond `x`, by Chernoff's bound for one observation. Then `x` is the
-  essential supremum of `ν`, `P(M_n ≥ x) ≥ ν {x} ^ (n + 1)`, and `I x ≥ -log ν {x}`, by letting
-  the slope tend to `∞`.
+* Otherwise `ν` has no mass beyond `x`, by Chernoff's bound for one observation. Then `x` is an
+  essential upper bound of `ν`, `P(M_n ≥ x) ≥ ν {x} ^ (n + 1)`, and `I x ≥ -log ν {x}`, by letting
+  the slope tend to `∞`. If `ν {x} = 0`, both sides of the limit are `-∞`.
 
 ## Main results
 
@@ -147,8 +148,7 @@ theorem tendsto_log_sampleMeanLaw_Ici (ν : Measure ℝ) [IsProbabilityMeasure �
   have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
   calc ENNReal.log (ν (Ici x))
       = (((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) * ENNReal.log (ν (Ici x) ^ (n + 1)) := by
-        rw [ENNReal.log_pow, ← EReal.coe_coe_eq_natCast, ← mul_assoc, ← EReal.coe_mul,
-          inv_mul_cancel₀ hn, EReal.coe_one, one_mul]
+        rw [ENNReal.log_pow, ← EReal.coe_coe_eq_natCast, EReal.coe_inv_mul_cancel_left hn]
     _ ≤ _ := mul_le_mul_of_nonneg_left
         (ENNReal.log_monotone (pow_measure_le_sampleMeanLaw_of_convex ν (convex_Ici x) n))
         (EReal.coe_nonneg.2 (by positivity))

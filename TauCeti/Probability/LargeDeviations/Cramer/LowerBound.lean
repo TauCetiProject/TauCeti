@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.Probability.LargeDeviations.LegendreRate
-import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
-import TauCeti.Analysis.Analytic.ExponentialIntegral
-import TauCeti.Analysis.Convex.Biconjugate
+import TauCeti.Analysis.Convex.Conjugate.Biconjugate
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
+import TauCeti.Data.EReal.Operations
 import TauCeti.Probability.LargeDeviations.GartnerEllis.Steep
 import TauCeti.Topology.Instances.EReal
 import TauCeti.Topology.Semicontinuity.EpiConvergence
@@ -46,10 +44,6 @@ real line, and it needs no case distinction on the support of `ν`.
 
 * `MeasureTheory.Measure.neg_biInf_legendreRate_le_liminf_sampleMeanLaw`: the lower bound of
   Cramér's theorem for open sets.
-* `MeasureTheory.Measure.iSup_logMGF_restrict_closedBall`: the logarithmic moment generating
-  functions of the restrictions to balls have that of the measure as their supremum.
-* `MeasureTheory.Measure.differentiable_toReal_logMGF`: the logarithmic moment generating function
-  of a measure with bounded support is differentiable.
 
 ## References
 
@@ -68,64 +62,7 @@ open scoped ENNReal NNReal RealInnerProductSpace
 namespace MeasureTheory.Measure
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
-  [BorelSpace E]
-
-omit [BorelSpace E] in
-/-- **The logarithmic moment generating functions of the restrictions to balls** of radius `k`
-about `0` have the supremum `ν.logMGF`. -/
-theorem iSup_logMGF_restrict_closedBall (ν : Measure E) (t : E) :
-    ⨆ k : ℕ, (ν.restrict (Metric.closedBall 0 k)).logMGF t = ν.logMGF t := by
-  have hd : Directed (· ⊆ ·) fun k : ℕ ↦ Metric.closedBall (0 : E) k :=
-    directed_of_isDirected_le fun _ _ h ↦ Metric.closedBall_subset_closedBall (Nat.cast_le.2 h)
-  simp only [logMGF_def]
-  rw [← setLIntegral_univ, ← Metric.iUnion_closedBall_nat (0 : E),
-    setLIntegral_iUnion_of_directed _ hd]
-  exact (ENNReal.logOrderIso.map_iSup _).symm
-
-section Bounded
-
-variable {ν : Measure E} {K : ℝ}
-
-omit [BorelSpace E] in
-/-- The exponential moments of a finite measure with bounded support are finite. -/
-theorem logMGF_lt_top_of_ae_norm_le [IsFiniteMeasure ν] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) (t : E) :
-    ν.logMGF t < ⊤ := by
-  rw [logMGF_def, lt_top_iff_ne_top, Ne, ENNReal.log_eq_top_iff, ← Ne, ← lt_top_iff_ne_top]
-  calc ∫⁻ x, ENNReal.ofReal (Real.exp ⟪t, x⟫) ∂ν
-      ≤ ∫⁻ _, ENNReal.ofReal (Real.exp (‖t‖ * K)) ∂ν := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [hK] with x hx
-        gcongr
-        exact (real_inner_le_norm t x).trans (by gcongr)
-    _ < ⊤ := by
-        rw [lintegral_const]
-        exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top ν univ)
-
-/-- **The logarithmic moment generating function of a measure with bounded support is
-differentiable.** If the measure is not finite, then it is `⊤` and its real value is `0`. -/
-theorem differentiable_toReal_logMGF [SecondCountableTopology E] (hK : ∀ᵐ x ∂ν, ‖x‖ ≤ K) :
-    Differentiable ℝ fun t ↦ (ν.logMGF t).toReal := by
-  have h (t : E) : (ν.logMGF t).toReal = Real.log (∫ x, Real.exp ⟪t, x⟫ ∂ν) := by
-    rw [logMGF_def, ENNReal.toReal_log, integral_eq_lintegral_of_nonneg_ae
-      (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)]
-  simp only [h]
-  by_cases hν : IsFiniteMeasure ν
-  swap
-  · have h₀ (t : E) : ∫ x, Real.exp ⟪t, x⟫ ∂ν = 0 :=
-      integral_exp_inner_eq_zero_of_not_isFiniteMeasure (T := id) hK hν t
-    simp [h₀]
-  rcases eq_zero_or_neZero ν with rfl | _
-  · simp
-  intro t
-  have hd := hasFDerivAt_integral_exp_inner_smul (T := id) aestronglyMeasurable_id hK
-    (integrable_const (1 : ℝ)) t
-  simp only [id_eq, smul_eq_mul, mul_one] at hd
-  exact hd.differentiableAt.log
-    (integral_exp_pos (integrable_exp_inner aestronglyMeasurable_id hK t)).ne'
-
-end Bounded
-
-variable [FiniteDimensional ℝ E]
+  [BorelSpace E] [FiniteDimensional ℝ E]
 
 /-- The lower bound of Cramér's theorem for a law with bounded support, by the Gärtner–Ellis
 theorem. -/
@@ -195,9 +132,7 @@ private theorem neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one {ν : Me
     -((⨅ x ∈ G, legendreRate ν.logMGF x : ℝ≥0∞) : EReal) ≤
       liminf (fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n G))
         atTop := by
-  simp_rw [EReal.coe_ennreal_iInf]
-  rw [EReal.neg_le]
-  refine le_iInf₂ fun x hx ↦ ?_
+  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx ↦ EReal.neg_le.1 ?_
   rw [← lscRegularization_iInf_legendreRate hν, lscRegularization_def]
   refine le_liminf_of_le (by isBoundedDefault) ?_
   filter_upwards [hG.mem_nhds hx] with y hy
@@ -239,29 +174,23 @@ theorem neg_biInf_legendreRate_le_liminf_sampleMeanLaw {ν : Measure E} [IsFinit
     conv_rhs => rw [hνp]
     exact coe_legendreRate_logMGF_le_add hc p x
   have hlog (n : ℕ) : ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (ν.sampleMeanLaw n G) =
-      ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (p.sampleMeanLaw n G) + l := by
+      l + ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (p.sampleMeanLaw n G) := by
     have hn : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
     conv_lhs => rw [hνp]
     rw [sampleMeanLaw_smul, smul_apply, ENNReal.smul_def, smul_eq_mul, ENNReal.coe_pow,
       ENNReal.log_mul_add, ENNReal.log_pow, hl, EReal.left_distrib_of_nonneg_of_ne_top
         (EReal.coe_nonneg.2 (NNReal.coe_nonneg _)) (EReal.coe_ne_top _),
-      ← EReal.coe_coe_eq_natCast, ← mul_assoc, ← EReal.coe_mul, NNReal.coe_inv,
-      NNReal.coe_natCast, inv_mul_cancel₀ hn, EReal.coe_one, one_mul, add_comm]
-  have hlim := EReal.liminf_add_of_right_tendsto (l := atTop)
-    (u := fun n : ℕ ↦ ((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) * ENNReal.log (p.sampleMeanLaw n G))
-    (tendsto_const_nhds (x := (l : EReal))) (.inr (EReal.coe_ne_top l)) (.inr (EReal.coe_ne_bot l))
-  simp only [hlog]
-  refine le_trans ?_ hlim.ge
-  simp_rw [EReal.coe_ennreal_iInf]
-  rw [EReal.neg_le]
-  refine le_iInf₂ fun x hx ↦ EReal.neg_le.1 ?_
-  calc -(legendreRate ν.logMGF x : EReal) = -(legendreRate ν.logMGF x + (l : EReal)) + l := by
+      ← EReal.coe_coe_eq_natCast, NNReal.coe_inv, NNReal.coe_natCast,
+      EReal.coe_inv_mul_cancel_left hn]
+  simp only [hlog, EReal.liminf_coe_add]
+  refine TauCeti.EReal.neg_coe_ennreal_biInf_le_iff.2 fun x hx ↦ ?_
+  calc -(legendreRate ν.logMGF x : EReal) = l + -(legendreRate ν.logMGF x + (l : EReal)) := by
         rw [EReal.neg_add (.inr (EReal.coe_ne_top l)) (.inr (EReal.coe_ne_bot l)),
-          EReal.sub_add_cancel]
-    _ ≤ -(legendreRate p.logMGF x : EReal) + l :=
-        add_le_add_left (EReal.neg_le_neg_iff.2 (hrate x)) _
-    _ ≤ _ := add_le_add_left ((EReal.neg_le_neg_iff.2
+          add_comm (l : EReal), EReal.sub_add_cancel]
+    _ ≤ l + -(legendreRate p.logMGF x : EReal) :=
+        add_le_add le_rfl (EReal.neg_le_neg_iff.2 (hrate x))
+    _ ≤ _ := add_le_add le_rfl ((EReal.neg_le_neg_iff.2
         (EReal.coe_ennreal_le_coe_ennreal_iff.2 (biInf_le _ hx))).trans
-          (neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hp₁ hG)) _
+          (neg_biInf_legendreRate_le_liminf_of_measure_univ_le_one hp₁ hG))
 
 end MeasureTheory.Measure
