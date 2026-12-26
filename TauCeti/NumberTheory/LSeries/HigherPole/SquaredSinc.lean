@@ -69,8 +69,8 @@ controlled by boundary values of a Laplace transform on a compact segment only.
 * `integral_squaredSinc_tail_le`: the mass of `{v | a ≤ |v|}` is at most `2 / (π λ a)`.
 * `one_sub_le_intervalIntegral_squaredSinc`: the mass of `[-h, h]` is at least
   `1 - 2 / (π λ h)`.
-* `tendsto_integral_squaredSinc_smul`: the kernel is an approximate identity: its averages of a
-  bounded function continuous at the origin tend to the value there as `λ → ∞`.
+* `tendsto_integral_squaredSinc_smul`: the kernel is an approximate identity: its averages of an
+  essentially bounded function continuous at the origin tend to the value there as `λ → ∞`.
 * `fourier_triangle`: Mathlib's Fourier transform `𝓕` of the triangle `max 0 (1 - |y| / (2λ))` is
   `2π K_λ(2π ·)`.
 * `integral_exp_mul_I_mul_squaredSinc`: `∫ v, e^{i t v} K_λ(v) dv = max 0 (1 - |t| / (2λ))`.
@@ -299,11 +299,11 @@ theorem one_sub_le_intervalIntegral_squaredSinc (hell : 0 < ell) (hh : 0 < h) :
   have := integral_squaredSinc_tail_add_intervalIntegral hell hh
   linarith [integral_squaredSinc_tail_le hell.le hh]
 
-/-- **The kernel is an approximate identity.** For a bounded function `f` continuous at the origin,
-the averages `∫ v, K_λ(v) f(v) dv` tend to `f 0` as `λ → ∞`. This is
+/-- **The kernel is an approximate identity.** For an essentially bounded function `f` continuous at
+the origin, the averages `∫ v, K_λ(v) f(v) dv` tend to `f 0` as `λ → ∞`. This is
 `TauCeti.tendsto_integral_comp_inv_smul_smul` for the dilations `K_λ(v) = λ K_1(λ v)` of `K_1`. -/
 theorem tendsto_integral_squaredSinc_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-    [CompleteSpace F] {f : ℝ → F} {M : ℝ} (hf : AEStronglyMeasurable f) (hM : ∀ v, ‖f v‖ ≤ M)
+    [CompleteSpace F] {f : ℝ → F} {M : ℝ} (hf : AEStronglyMeasurable f) (hM : ∀ᵐ v, ‖f v‖ ≤ M)
     (h0 : ContinuousAt f 0) :
     Tendsto (fun ell ↦ ∫ v, squaredSinc ell v • f v) atTop (𝓝 (f 0)) := by
   have hscale (ell v : ℝ) : squaredSinc ell v = ell * squaredSinc 1 (ell * v) := by
@@ -311,7 +311,7 @@ theorem tendsto_integral_squaredSinc_smul {F : Type*} [NormedAddCommGroup F] [No
     ring
   simpa only [Function.comp_def, Module.finrank_self, pow_one, inv_inv, smul_eq_mul, ← hscale,
     squaredSinc_mass one_pos, one_smul] using
-    (tendsto_integral_comp_inv_smul_smul (integrable_squaredSinc 1) hf (ae_of_all _ hM) h0).comp
+    (tendsto_integral_comp_inv_smul_smul (integrable_squaredSinc 1) hf hM h0).comp
       tendsto_inv_atTop_nhdsGT_zero
 
 /-! ### The triangle formula -/

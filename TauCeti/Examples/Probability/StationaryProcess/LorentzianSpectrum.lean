@@ -38,9 +38,8 @@ private theorem fourier_autocov_of_exp (hα : 0 < α)
     (hX : autocov X = fun τ ↦ ((σ ^ 2 * Real.exp (-(α * |τ|)) : ℝ) : ℂ)) (ξ : ℝ) :
     𝓕 (autocov X) ξ = ((2 * α * σ ^ 2 / (α ^ 2 + (2 * π * ξ) ^ 2) : ℝ) : ℂ) := by
   have h : autocov X = ((σ ^ 2 : ℝ) : ℂ) • fun τ : ℝ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
-    rw [hX]
     funext τ
-    simp
+    simp [hX]
   rw [h, Real.fourier_const_smul, Pi.smul_apply, fourier_exp_neg_mul_abs hα, smul_eq_mul,
     ← ofReal_mul]
   congr 1
@@ -86,8 +85,9 @@ theorem autocov_expLp_cauchyMeasure (α : ℝ≥0) :
     autocov (fun t : ℝ ↦ (cauchyMeasure 0 (α / (2 * NNReal.pi))).expLp (2 * π * t)) =
       fun τ ↦ (Real.exp (-(α * |τ|)) : ℂ) := by
   funext τ
-  rw [autocov_def, Measure.inner_expLp_expLp, mul_zero, sub_zero, Probability.charFun_cauchyMeasure,
-    abs_mul, abs_of_pos Real.two_pi_pos, ofReal_zero, mul_zero, zero_mul, zero_sub, ofReal_exp]
+  rw [autocov_def, Measure.inner_expLp_expLp, Probability.charFun_cauchyMeasure]
+  simp only [mul_zero, zero_mul, sub_zero, zero_sub, ofReal_zero]
+  rw [abs_mul, abs_of_pos Real.two_pi_pos, ofReal_exp]
   congr 1
   push_cast [NNReal.coe_real_pi]
   field_simp

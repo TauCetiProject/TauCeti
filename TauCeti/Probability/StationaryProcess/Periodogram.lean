@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Integrability.Hat
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Integral.Bochner.Lp
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The periodogram of a stationary family
@@ -34,10 +35,10 @@ power in the window:
   transform of the autocovariance damped by the triangle `max 0 (1 - |τ| / T)`, which is the
   fraction of the window available at lag `τ`.
 
-As a function of the frequency the periodogram is integrable, and integrating it against a bounded
-function averages that function over the Fejér kernel and then over the spectral measure
-(`TauCeti.IsInnerStationary.integral_periodogram_smul`). In particular its total mass is the power
-`‖X 0‖²` of the family, for every window of positive length
+As a function of the frequency the periodogram is integrable, and integrating it against an
+essentially bounded function averages that function over the Fejér kernel and then over the spectral
+measure (`TauCeti.IsInnerStationary.integral_periodogram_smul`). In particular its total mass is the
+power `‖X 0‖²` of the family, for every window of positive length
 (`TauCeti.IsInnerStationary.integral_periodogram`).
 
 The first two formulas follow from identities for arbitrary integrable weights, with the time
@@ -223,11 +224,11 @@ theorem integrable_periodogram (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
   rw [funext (hX.periodogram_eq_integral_squaredSinc hc T)]
   exact (integrable_squaredSinc_sub_prod _ _).integral_prod_left
 
-/-- **Testing the periodogram.** The integral of a bounded function `g` against the periodogram is
-the integral against the spectral measure of the averages of `g` over the Fejér kernel. -/
+/-- **Testing the periodogram.** The integral of an essentially bounded `g` against the periodogram
+is the integral against the spectral measure of the averages of `g` over the Fejér kernel. -/
 theorem integral_periodogram_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     (hX : IsInnerStationary ℂ X) (hc : ContinuousAt X 0) (T : ℝ) {g : ℝ → F} {M : ℝ}
-    (hg : AEStronglyMeasurable g) (hM : ∀ ξ, ‖g ξ‖ ≤ M) :
+    (hg : AEStronglyMeasurable g) (hM : ∀ᵐ ξ, ‖g ξ‖ ≤ M) :
     ∫ ξ, periodogram X T ξ • g ξ =
       ∫ η, (∫ v, squaredSinc (π * T) v • g (η - v)) ∂spectralMeasure X := by
   by_cases hF : CompleteSpace F
@@ -239,7 +240,7 @@ theorem integral_periodogram_smul {F : Type*} [NormedAddCommGroup F] [NormedSpac
     dsimp only
     rw [← integral_sub_left_eq_self (fun ξ ↦ squaredSinc (π * T) (η - ξ) • g ξ) volume η]
     simp only [sub_sub_cancel]
-  · exact (integrable_squaredSinc_sub_prod _ _).smul_bdd M hg.comp_fst (ae_of_all _ fun p ↦ hM p.1)
+  · exact (integrable_squaredSinc_sub_prod _ _).smul_bdd M hg.comp_fst (ae_of_ae_fst hM)
 
 /-- For every window of positive length, the integral of the periodogram over all frequencies is
 the power `‖X 0‖ ^ 2` of the family. -/
@@ -259,13 +260,13 @@ theorem periodogram_eq_fourier (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
   set w : ℝ → ℂ := fun τ ↦ ((max 0 (1 - |τ| / T) : ℝ) : ℂ)
   have hwi : Integrable w := (integrable_max_zero_one_sub_abs_div hT).ofReal
   -- The Fejér kernel is the inverse Fourier transform of the triangle.
-  have hK (η : ℝ) : (squaredSinc (π * T) (η - ξ) : ℂ) = 𝓕⁻ w (-ξ + η) := by
-    have h := fourier_triangle (ell := T / 2) (by positivity) (ξ - η)
-    rw [mul_div_cancel₀ T two_ne_zero] at h
-    rw [Real.fourierInv_eq_fourier_neg, neg_add', neg_neg, h, ← neg_sub ξ η, squaredSinc_neg_right,
-      squaredSinc_def, squaredSinc_def]
-    congr 1
-    field_simp
+  have hK (x : ℝ) : (squaredSinc (π * T) x : ℂ) = 𝓕⁻ w x := by
+    have hscale : squaredSinc (π * T) x = 2 * π * squaredSinc (T / 2) (2 * π * -x) := by
+      rw [mul_neg, squaredSinc_neg_right, squaredSinc_def, squaredSinc_def]
+      field_simp
+    have h := fourier_triangle (ell := T / 2) (by positivity) (-x)
+    rw [mul_div_cancel₀ T two_ne_zero, ← hscale] at h
+    rw [Real.fourierInv_eq_fourier_neg, h]
   -- Averaging the translates of `𝓕⁻ w` over the spectral measure multiplies `w` by the
   -- autocovariance.
   have hw : (fun τ : ℝ ↦ charFun (spectralMeasure X) ((2 * π) • τ) • w τ) =
@@ -275,7 +276,7 @@ theorem periodogram_eq_fourier (hX : IsInnerStationary ℂ X) (hc : ContinuousAt
   have h := hwi.integral_fourierInv_add_eq (spectralMeasure X) (-ξ)
   rw [hw, Real.fourierInv_eq_fourier_neg, neg_neg] at h
   rw [hX.periodogram_eq_integral_squaredSinc hc, ← integral_complex_ofReal]
-  simp_rw [hK]
+  simp_rw [hK, sub_eq_neg_add _ ξ]
   exact h
 
 end IsInnerStationary
